@@ -41,8 +41,15 @@ deps/SDL2               submodule SDL 2.32.10 (5d249570)
    - `SDL_FINGERDOWN/MOTION/UP` → acara `NV_EVENT_MULTITOUCH`, dengan tindakan + 2 jari (x1,y1,x2,y2).
    - Format ni sama macam Java Android asal hantar, jadi `ANDMain.cpp` → `AND_TouchEvent` dan butang skrin asal berjalan macam di Android.
    - Had 2 jari serentak, sama macam game Android asal.
-4. **Fail**
-   - Data game: `Documents/gamedata/`. Isi: APK `assets/` + `main.obb` + `patch.obb`, ikut `port/linux/setup-data.sh`. Disalin guna app Files atau, nanti (F4), dimuat turun launcher.
+4. **Fail** (keputusan user 8 Dis 2026: **tiada OBB, tiada muat turun**)
+   - Data game: fail lepas dalam `Documents/gamedata/`, disalin sendiri guna app Files. Panduan: `docs/PANDUAN_DATA_IOS.md`.
+     - `assets/`: fail GTA dari APK, diambil dari `mobile/app/src/main/assets` repo private `Eeykal46/MALAYCITY_FULL` (baca sahaja; fail dalam `assetfile.txt` sahaja, buang `cef`, `launcher`, `mcui`, `settings.ini`). Tak masuk repo ni.
+     - `main/`, `patch/`: isi dua OBB yang dah diextract, dalam folder berasingan.
+   - App tak buka OBB langsung (`AND_FileGetArchiveName` pulang laluan yang tak wujud, `CFileMgr::Initialise` langkau). Semua fail lewat `NvAPKOpen` (`SDL_ios.cpp`) + indeks `mc_ios_fail.cpp`.
+   - Susunan cari = Android: APK (`assets/`, nama tanpa folder lewat `assetfile.txt`) → isi OBB (`main/` → `patch/` → akar `gamedata`) → folder simpanan (NvFOpen sendiri). Tanpa kira huruf besar/kecil.
+   - **Main menang atas patch** untuk fail yang ada dalam kedua-dua: `ZIPFile::FindFromStorage` cari arkib ikut susunan daftar, dan `CFileMgr::Initialise` daftar main dulu. Sebab tu folder diasingkan, bukan patch ditindih atas main. (Sama ada main dan patch berkongsi nama fail: belum diketahui.)
+   - Fail lepas dibuka sebagai fail "APK" (`NvFIsApkFile`): baca terus, bukan async berperingkat `AND_FileUpdate` macam OBB di Android. Fungsinya sama; masa muat mungkin berbeza.
+   - Video intro dicari dalam arkib (`ANDMovie.cpp`, `ZIPFile::FindFromStorage`): tanpa OBB tak jumpa, tapi `AND_PlayMovie` memang stub.
    - Simpanan permainan: `Documents/save/`.
 5. **Bunyi**
    - **Cuba dulu: OpenAL.framework Apple** (keputusan 8 Dis). Game cuma guna API OpenAL 1.1 biasa (23 fungsi `al*`/`alc*`, tiada sambungan SOFT), jadi tak perlu bina apa-apa. Deprecated; ada dalam iOS SDK 26.5, masa jalan di iOS 26 **belum disahkan**.

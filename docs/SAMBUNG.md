@@ -1,7 +1,7 @@
 # SAMBUNG DARI SINI
 
 **Fasa sekarang:** F1 iOS, GTA SA biasa (belum SA-MP)
-**Kemas kini terakhir:** 08 Dec 2026 19:01
+**Kemas kini terakhir:** 08 Dec 2026 20:05
 
 ## Dah siap
 - Langkah 1: CI iOS (`.github/workflows/ios.yml`) compile **709/709 unit GTA + OS wrapper** untuk iOS arm64 (Xcode 26.6, iOS SDK 26.5), 0 ralat. Run lulus: https://github.com/Eeykal46/malaycity-engine/actions/runs/48015636335
@@ -14,17 +14,17 @@
   - **Uji pertama di iPhone (8 Dis 19:00):** iPhone 13 Pro, **iOS 27.2.1**, dipasang guna ESign 5.0.2 (sijil pihak ketiga). App buka, landskap, mesej "Game data not found" keluar. Data game belum disalin, jadi game sendiri belum diuji.
 
 ## Langkah seterusnya
-1. **User pasang dan uji** (ajar satu langkah satu masa, tunggu user jawab):
-   1. ~~Muat turun ipa~~, ~~pasang guna ESign~~, ~~buka app sekali (mesej data tiada)~~: siap 8 Dis.
-   2. Semak folder Files > On My iPhone > MALAYCITY ada `gamedata`, `save`, `log.txt`.
-   3. Files > On My iPhone > MALAYCITY > gamedata: salin folder `assets` dari APK GTA SA 2.10, dan dua OBB (`main...obb`, `patch...obb`; nama asal Android pun diterima).
-   4. Buka app, uji ikut senarai dalam RANCANGAN_F1. Kalau crash/hitam: kongsi `log.txt` (folder MALAYCITY).
-2. Baiki ikut `log.txt` (alamat crash dibaca dengan artifact `MalayCity-dSYM`).
-3. Lepas main menu keluar: ikon app (tunjuk demo gambar dulu), video intro, papan kekunci skrin.
+**Keputusan user 8 Dis 2026: data iOS = fail lepas sahaja (tiada OBB, tiada muat turun).** Kod dah ikut (`platform/mc_ios_fail.cpp`, `SDL_ios.cpp`). Panduan penuh: `docs/PANDUAN_DATA_IOS.md`.
+1. **User sediakan data** (ajar satu langkah satu masa, tunggu user jawab), ikut `docs/PANDUAN_DATA_IOS.md`:
+   - B: main OBB → rename `.zip` → extract → folder `main` (semak isi: `texdb`, `audio`, `data`... terus di dalam).
+   - C: patch OBB → folder `patch` (asing, jangan gabung ke `main`).
+   - A: `assets` dari repo MALAYCITY_FULL (Download ZIP di Safari) → `gamedata/assets`, buang `cef`, `launcher`, `mcui`, `settings.ini`.
+2. Pasang ipa baru dari run CI terbaru (ada sokongan fail lepas), buka app, hantar `log.txt`.
+3. Baiki ikut `log.txt` (alamat crash dibaca dengan artifact `MalayCity-dSYM`).
+4. Lepas main menu keluar: ikon app (tunjuk demo gambar dulu), video intro, papan kekunci skrin.
 
 ## Tunggu user
-- Dua OBB (`main.8...obb` 1.97 GB, `patch.8...obb` 625 MB, nama asal Android) dah disalin ke gamedata (8 Dis 19:25); log sahkan app jumpa `main.8.com.rockstargames.gtasa.obb`.
-- **Tinggal folder `assets` dari APK GTA SA** (user cari APK). Lepas tu buka app, hantar keputusan/`log.txt`.
+- Extract OBB + salin assets ikut `docs/PANDUAN_DATA_IOS.md`, pasang ipa baru, hantar `log.txt`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
@@ -35,3 +35,4 @@
 | 8 Dis 2026 | eeeykal46 | Semak langkah 1+2: betul (game/ tak diubah, flag ikut asal, logik sentuhan OK, CI lulus). Tiada perubahan kod. |
 | 8 Dis 2026 | chat lain | F1 langkah 3: link MalayCity.app (pustaka OBJECT, OpenAL.framework, SDL2main, -dead_strip) + Info.plist + .ipa artifact di CI, ccache. Baiki label asm CStats (Mach-O). Belum dipasang. |
 | 8 Dis 2026 | chat lain | Uji pertama: MalayCity.ipa dipasang (ESign) di iPhone 13 Pro iOS 27.2.1, app buka dalam landskap, mesej data tiada keluar. Data belum disalin. |
+| 8 Dis 2026 | chat lain | Keputusan user: data iOS fail lepas (tiada OBB). Indeks gamedata (assets → main → patch → akar, tanpa kira huruf; main menang atas patch macam asal), OBB tak dibuka. Panduan `docs/PANDUAN_DATA_IOS.md`. MALAYCITY_FULL dibaca sahaja. |
