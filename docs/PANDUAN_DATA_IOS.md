@@ -61,4 +61,13 @@ Buka app. Kalau data tak lengkap, mesej keluar dan sebut bahagian mana yang tiad
 - "The game files from the APK are missing": `gamedata/assets/assetfile.txt` tiada.
 - "The extracted OBB data is missing": `texdb/menu/menu.pvr.dat` tiada dalam `main`, `patch` atau akar `gamedata`.
 
-`log.txt` (Files > MALAYCITY) cetak bilangan fail APK dan fail OBB yang dijumpai, dan folder `main`/`patch` yang dikenal.
+## E. Log (Files > On My iPhone > MALAYCITY)
+
+- `log.txt`: run sekarang. Setiap baris ada masa (saat sejak app dibuka) dan nama thread. Isi:
+  bilangan + saiz data setiap tempat (apk, main, patch, akar), amaran folder salinan "Keep Both" (`data 2`), fail sama
+  nama dan yang mana dipakai, setiap fail yang game buka dan dari mana (atau `TIADA`), maklumat GL dan format tekstur,
+  frame pertama, setiap 5 saat FPS + memori + sentuhan + ralat GL, thread, gamepad, kitar hayat, dan crash.
+- `log_sebelum.txt`: log run sebelum ni (crash tak hilang bila app dibuka semula).
+- `fail.txt`: senarai penuh fail data yang app jumpa (jenis, sumber, saiz, laluan).
+
+Hantar fail-fail ni sebagai **lampiran** dalam chat (butang + > fail), bukan screenshot.
