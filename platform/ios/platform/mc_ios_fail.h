@@ -12,8 +12,8 @@ extern "C" {
 
 // Imbas sekali masa mula (sebelum thread game). Kedua-dua folder berakhir dengan '/'.
 //   folder_apk   MalayCity.app/assets/ (folder launcher/ di dalamnya diabaikan); boleh tiada
-//   folder_data  folder data launcher (Documents/). Diabaikan di akar: save/ (simpanan), gamedata/ (salinan manual
-//                lama), Inbox/, dan nama bermula '.' (.mc_index.json, .mc_manifest.json)
+//   folder_data  folder data launcher (Documents/), yang juga folder fail user macam Android. Diabaikan di akar:
+//                save/ dan gamedata/ (cara lama), Inbox/, dan nama bermula '.' (.mc_index.json, .mc_manifest.json)
 void mc_ios_fail_indeks(const char *folder_apk, const char *folder_data);
 
 // Buang indeks (sebelum imbas semula, contohnya selepas kembali ke launcher).

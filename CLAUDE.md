@@ -6,7 +6,7 @@ Pemilik: Eeykal46. Dia boleh sambung dari mana-mana akaun/chat. **Repo ini ialah
 ## Mula setiap sesi
 1. `git submodule update --init` (source GTA dalam `game/gtasa-android-matching`, dikunci pada commit dalam `game/UPSTREAM.txt`; SDL2 dalam `deps/SDL2`).
 2. Baca **`docs/SAMBUNG.md`**: fasa sekarang dan langkah seterusnya. Mula dari situ.
-3. Rujuk `docs/PELAN_FASA.md` (F0–F11) dan rancangan fasa (contoh `platform/ios/RANCANGAN_F1.md`).
+3. Rujuk `docs/PELAN_FASA.md` (F0–F12, urutan iOS: F2 launcher → F3 data + boot → F4 SA-MP asas) dan rancangan fasa (contoh `platform/ios/RANCANGAN_F1.md`, `platform/ios/launcher/README.md`).
 
 ## Tamat setiap sesi (WAJIB)
 - Kemas kini `docs/SAMBUNG.md`: tukar "Langkah seterusnya", tambah satu baris log.
@@ -16,9 +16,9 @@ Pemilik: Eeykal46. Dia boleh sambung dari mana-mana akaun/chat. **Repo ini ialah
 
 ## Peraturan tetap
 - Jawab dalam **Bahasa Melayu santai, pendek**. Ajar langkah demi langkah dengan ayat mudah.
-- Push **hanya** ke repo ini. Repo lain milik user (`MalayCity`, `malaycity-ios`, `MALAYCITY_FULL`, `gtav-malaycity`) jangan sentuh.
+- Push **hanya** ke repo ini. Repo lain milik user (`MalayCity`, `malaycity-ios`, `MALAYCITY_FULL`, `gtav-malaycity`) jangan sentuh. `MALAYCITY_FULL` (private) boleh **dibaca sahaja**: sumber launcher iOS dan client SA-MP Android.
 - **Jangan ubah `game/`.** Kod MALAYCITY dalam `mc/` dan `platform/`. Kalau GTA perlu panggil kita, guna fail `.patch` kecil dalam `mc/pintu/`, ditampal ke salinan masa build.
-- SA-MP disalin dari client Android MALAYCITY, bukan dari `malaycity.dll` PC.
+- SA-MP disalin dari client Android MALAYCITY, bukan dari `malaycity.dll` PC. **TIADA HOOK langsung** (tiada alamat memori, offset libGTASA atau pustaka hook); kod dalam `mc/samp/core` + `mc/samp/game_mobile`, pintu satu baris dalam `mc/pintu` (senarai: `mc/pintu/README.md`). Butiran: `docs/PELAN_FASA.md` bahagian "Peraturan SA-MP".
 - Kerja separuh-separuh. Setiap batch ada panduan uji, dan skrip PAWN bila sudah sampai SA-MP.
 - PC dan Android dibaiki serentak, supaya kekal sama.
 - UI: tiada warna kuning. Tunjuk demo gambar dulu, user pilih, baru tulis kod.

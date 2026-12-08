@@ -2,6 +2,11 @@
 
 Sasaran: `MalayCity.app` (arm64, iOS 15+) yang boleh main single player dari data 2.10. Belum ada SA-MP.
 
+> **Kemas kini 8 Dis 2026 (malam), arahan baru user:** data tak lagi disalin sendiri. Launcher (`launcher/`, dari
+> `MALAYCITY_FULL/ios`) dibuka dulu dan muat turun data ke `Documents/` macam Android; fail APK GTA dibundle dalam
+> `MalayCity.app/assets/`; tiada OBB. Bahagian "Fail" di bawah yang sebut `gamedata/`, OBB atau salinan manual dah
+> lapuk. Urutan baru: `docs/PELAN_FASA.md` F2 (launcher) → F3 (data + boot) → F4 (SA-MP asas).
+
 ## Apa yang dah disahkan (8 Dis 2026)
 - **Semua 709 unit source** (679 C++, 30 C: game + RenderWare + OS wrapper + pustaka) **compile untuk arm64 dengan clang moden (17)** dan `char` bertanda, iaitu sifat ABI Apple. Kosong ralat.
   - Uji guna header Android NDK. Header iOS SDK diuji nanti di CI macOS.

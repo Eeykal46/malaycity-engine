@@ -11,9 +11,33 @@ Projek lama (`malaycity_full`, PC `mcclient`) **tidak disentuh**. Backupnya iala
 Keputusan asas (8 Dis 2026):
 - Source GTA: `Almamu/gtasa-android-matching` (GPL-3), disalin ke `game/` dan **tak diubah**. Kod kita duduk dalam `mc/` + `platform/`. Baris "GTA panggil kita" disimpan sebagai fail `.patch` kecil dalam `mc/pintu/`.
 - SA-MP disalin dari **client Android sekarang**. `malaycity.dll` PC tak diguna. Sistem yang PC ada tapi Android tiada ditulis semula dengan bersih.
-- Semua platform guna satu set data game 2.10 (`malaycity.com/mobile/`).
+- Semua platform guna satu set data game 2.10 (`malaycity.com/mobile/`), dimuat turun oleh launcher.
 - Lesen: GPL-3. Source projek ni public bila diedar. Kredit Almamu + notis hak cipta Rockstar dikekalkan.
 - Turutan platform: **iOS dulu**, lepas tu Android, lepas tu PC.
+
+## Arahan user 8 Dis 2026 (malam): urutan iOS
+Matlamat: app iOS jadi macam app Android lama: **buka app → launcher → muat turun data → main SA-MP di server MALAYCITY**.
+1. Launcher masuk app, butang MAIN berfungsi (**F2**).
+2. Data dimuat turun, game boleh boot; main biasa sekali untuk uji (**F3**).
+3. SA-MP asas: connect, spawn, jalan kaki, chat (**F4**).
+
+Launcher = launcher iOS dalam `MALAYCITY_FULL/ios`. Data = yang launcher muat turun (fail lepas, sama macam Android): tiada
+OBB, tiada assets.zip, user tak salin fail sendiri. Fail APK GTA (Fonts, Text, Textures, data, audio, scache*) dari
+`MALAYCITY_FULL/mobile/app/src/main/assets` dibundle dalam app, **tak masuk repo public ni**. `MALAYCITY_FULL` dibaca
+sahaja: jangan ubah, jangan push.
+
+## Peraturan SA-MP (WAJIB)
+1. **TIADA HOOK langsung**: tiada tampal alamat memori, tiada pustaka hook (ARMHook, Dobby, Substrate dll), tiada offset
+   atau alamat libGTASA.
+2. `game/` tak diubah, dan fail SA-MP tak dicampur dengan fail GTA. Semua kod SA-MP dalam folder sendiri:
+   - `mc/samp/core`: rangkaian, RakNet, RPC, pemain, kenderaan, objek. Tiada kod GTA di sini.
+   - `mc/samp/game_mobile`: jambatan ke GTA. Panggil fungsi GTA terus ikut nama (contoh `CPed::SetPosition`), tanpa
+     alamat.
+   - `mc/pintu`: fail `.patch` kecil untuk tempat GTA perlu panggil SA-MP (contoh setiap frame, lukis HUD). Ditampal ke
+     SALINAN masa build. Satu baris panggilan sahaja setiap pintu. Semua pintu disenaraikan dalam `mc/pintu/README.md`.
+3. Logik SA-MP diambil dari client Android kita (`MALAYCITY_FULL/mobile`), ditulis semula tanpa hook ikut cara di atas.
+4. Separuh-separuh. Mula dengan asas: connect, spawn, jalan kaki, chat. Setiap batch ada panduan uji + skrip PAWN untuk
+   user uji di server.
 
 ---
 
@@ -24,59 +48,67 @@ Keputusan asas (8 Dis 2026):
 - [x] Repo GitHub `Eeykal46/malaycity-engine` (public). Satu-satunya repo yang Claude dibenarkan push. `game/` ialah submodule Almamu.
 - [ ] CI: build automatik iOS (macOS runner), Android (Linux), Windows. (iOS: .ipa terhasil di CI 8 Dis)
 
-## F1: iOS, GTA SA biasa (single player), belum ada SA-MP
+## F1: iOS, enjin GTA asas
 - [x] Uji compile semua unit GTA untuk arm64 dengan clang moden + `char` bertanda (ABI Apple): 709/709 lulus (header Android NDK). Header iOS SDK 26.5 di CI: 709/709 + OS wrapper lulus (8 Dis).
-- [ ] Lapisan platform iOS (`platform/ios/`), ikut port Linux Almamu: (ditulis + compile di CI 8 Dis; belum diuji di iPhone)
+- [x] Build: CMake + Ninja, arm64, `.ipa` tanpa tandatangan (CI macOS). (ipa terhasil + disemak di CI 8 Dis: arm64, iOS 15+, plist sah)
+- [x] Pasang di iPhone user guna sideload (ESign / Sideloadly / SideStore). (8 Dis: ESign 5.0.2, iPhone 13 Pro iOS 27.2.1, app buka)
+- [ ] Lapisan platform iOS (`platform/ios/`), ikut port Linux Almamu: (ditulis + compile di CI 8 Dis; diuji bila game boot, F3)
   - [ ] Tetingkap + OpenGL ES 2 (SDL2/EAGL). Pelan B: ANGLE (GLES → Metal) kalau GLES tiada di iOS 26.
   - [ ] Sentuhan: jari SDL → acara `NV_EVENT_MULTITOUCH`, laluan asal Android yang uruskan.
-  - [ ] Fail: data di `Documents/` app (boleh disalin guna app Files), simpanan permainan di `Documents/save/`.
+  - [ ] Fail: fail APK GTA dalam `MalayCity.app/assets/`, data dari launcher + fail user (simpanan, `gta_sa.set`, `Adjustable.cfg`) dalam `Documents/`, macam folder `files/` Android.
   - [ ] Bunyi: OpenAL.framework Apple dulu; OpenAL Soft (CoreAudio) kalau gagal di iOS 26.
   - [ ] App ke latar belakang: jeda render (iOS matikan app kalau GL dipanggil di latar belakang).
   - [ ] Stub: Social Club, billing, cloud, haptik, video (sama macam port Linux).
-- [x] Build: CMake + Ninja, arm64, `.ipa` tanpa tandatangan (CI macOS). (ipa terhasil + disemak di CI 8 Dis: arm64, iOS 15+, plist sah; belum dipasang)
-- [x] Pasang di iPhone user guna sideload (ESign / Sideloadly / SideStore). (8 Dis: ESign 5.0.2, iPhone 13 Pro iOS 27.2.1, app buka)
-- [ ] Panduan uji F1: masuk menu, main mission pertama, simpan/muat, bunyi, sentuhan, jeda/sambung.
 
-## F2: Android, GTA SA biasa dari source
+## F2: iOS, launcher dalam app + butang MAIN (urutan 1)
+- [ ] Launcher iOS (`MALAYCITY_FULL/ios`) dipindah ke `platform/ios/launcher`: WKWebView + `index.html` + jambatan `MCNative` 11/11, muat turun, tetapan, query server. Dibuka dulu oleh `SDL_main`, MAIN mula enjin. Compile + paut di CI.
+- [ ] Launcher keluar bila app dibuka di iPhone (landskap).
+- [ ] Muat turun data dari `malaycity.com/mobile/` di iPhone (tekstur PVR sahaja).
+- [ ] MAIN: launcher ditutup, enjin GTA mula (`log.txt`: "launcher ditutup, enjin GTA mula").
+- [ ] Samakan dengan launcher Android terkini (tema CYBER UJI83+, `launcher.json`, video latar, mod pembangun, semakan fail dikunci): ikut keputusan user.
+
+## F3: iOS, data + game boot (urutan 2)
+- [ ] Fail APK GTA dibundle dalam app (CMake `MC_APK_ASSETS`, ikut `assetfile.txt` sahaja), tak masuk repo. Cara CI dapat fail tu belum diputuskan (artifact CI repo public boleh dimuat turun sesiapa yang log masuk GitHub).
+- [ ] Game boot ke menu utama.
+- [ ] Main biasa sekali (single player): mission pertama, simpan/muat, bunyi, sentuhan, jeda/sambung. Panduan uji.
+
+## F4: iOS, SA-MP asas (urutan 3), ikut Peraturan SA-MP di atas
+- [ ] `mc/samp/core`: RakNet + sambung ke server (host, port, kata laluan dari launcher, dalam memori: `mc_launcher_*`).
+- [ ] Spawn.
+- [ ] Jalan kaki (sync pemain).
+- [ ] Chat.
+- Setiap batch: panduan uji + skrip PAWN.
+
+## F5: Android, dari source yang sama
 - [ ] `libmalaycity.so` (armv7 + arm64) dari source yang sama, dalam rangka APK baru (package lain supaya tak bertembung dengan app lama masa uji).
-- [ ] Uji sama tepat dengan `libGTASA.so` asal (single player).
+- [ ] Uji sama tepat dengan `libGTASA.so` asal (single player), kemudian launcher + SA-MP asas yang sama.
 
-## F3: PC (Windows), GTA SA biasa
+## F6: PC (Windows)
 - [ ] Lapisan Windows: SDL2 + ANGLE (GLES → D3D11) + OpenAL Soft, keyboard/mouse/pad (dah ada dalam source mobile).
 - [ ] `malaycity.exe` 32-bit dulu (64-bit x86 belum compile dalam source ni).
-- [ ] Panduan uji F3.
+- [ ] Launcher HTML yang sama dalam WebView2, SA-MP asas yang sama.
 
-## F4: Launcher sama untuk 3 platform
-- [ ] Launcher HTML yang sama (dari launcher Android sekarang) dalam webview setiap platform: Android WebView, iOS WKWebView, Windows WebView2.
-- [ ] Muat turun + semak data dari `malaycity.com/mobile/` (manifest.php sedia ada), tetapan, kemas kini.
-
-## F5: Asas SA-MP (online)
-- [ ] Salin teras client Android ke `mc/samp/core`: RakNet, sambung server, RPC asas.
-- [ ] `mc/samp/game_mobile`: panggil GTA terus ikut nama (tiada alamat).
-- [ ] Pintu pertama (`mc/pintu/*.patch`): setiap frame, ped update, lukis HUD.
-- [ ] Sambung ke server MALAYCITY: spawn, jalan kaki, chat. Uji di 3 platform (kod sama).
-
-## F6: SA-MP penuh, ikut `SENARAI_SAMP.md`, separuh demi separuh
+## F7: SA-MP penuh, ikut `SENARAI_SAMP.md`, separuh demi separuh
 - Kenderaan, objek, textdraw, label 3D, dialog, pickup, checkpoint, menu, gang zone, objek lekat, audio stream, kamera, dan lain-lain.
 - Setiap batch: skrip PAWN uji + panduan uji.
 
-## F7: UI MALAYCITY
+## F8: UI MALAYCITY
 - Chat, dialog, scoreboard, ESC, settings, HUD, panel emoji: satu set fail HTML untuk 3 platform.
 
-## F8: Sistem MALAYCITY
+## F9: Sistem MALAYCITY
 - Voice, CEF/pelayar, baju, cinema, mod loader, kenderaan/ID baru, limit (sekarang terus dalam source, bukan patch FLA), emoji.
 
-## F9: Keselamatan & prestasi
+## F10: Keselamatan & prestasi
 - Semakan anti-cheat di server (source client terbuka).
 - Laporan crash dengan nama fungsi, auto-LOD ikut telefon, memori.
 
-## F10: Edaran
+## F11: Edaran
 - Android: ganti APK lama.
 - PC: installer.
 - iOS: sideload dulu. Edaran awam diputuskan kemudian (App Store / TestFlight besar kemungkinan tolak).
 - Terbit source GPL + kredit. Saluran kemas kini.
 
-## F11: Selenggara
+## F12: Selenggara
 - Ambil pembaikan baru dari Almamu (sebab `game/` tak disentuh).
 - Naik taraf grafik PC.
 - Pilihan: `mc/samp/game_pc` (sa_modern) kalau suatu hari pemain PC nak grafik PC asli.
@@ -87,4 +119,6 @@ Keputusan asas (8 Dis 2026):
 - Repo Almamu boleh kena DMCA. Kita ada salinan dalam `game/` + backup.
 - iOS 26: OpenGL ES (deprecated) dan alat sideload. Kena uji awal.
 - Patch Linux Almamu `hud.cpp.patch` tak padan dengan commit `3522df1`: patch upstream pun boleh basi, jadi pintu kita mesti kecil dan disemak setiap kali kemas kini.
-- Data game tetap hak cipta Rockstar.
+- Data game tetap hak cipta Rockstar. Fail APK GTA tak masuk repo; tapi `.ipa` yang mengandungi fail tu ialah edaran juga.
+- `manifest.json` dikongsi dengan Android: kalau `app.minVersionCode` dinaikkan melebihi `CFBundleVersion` iOS (nombor run CI), launcher iOS minta "kemas kini app" dengan pautan APK.
+- Apple umum (WWDC 2025) kitar hayat UIScene wajib untuk app yang dibina dengan SDK selepas iOS 26. SDL2 2.32 dan launcher guna kitar hayat lama: bila runner CI dapat Xcode/SDK iOS 27, kunci versi Xcode atau tambah sokongan UIScene.

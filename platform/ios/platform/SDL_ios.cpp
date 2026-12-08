@@ -7,7 +7,8 @@
 // - kitar hayat: thread GL diparkir sebelum app ke latar belakang (iOS bunuh app yang guna GL di latar belakang)
 // - launcher dulu (platform/ios/launcher, macam LauncherActivity Android): muat turun data, MAIN, baru enjin mula
 // - fail, macam Android: fail APK GTA dalam MalayCity.app/assets/, data lain fail lepas yang launcher muat turun ke
-//   Documents/ (tiada OBB), simpanan dalam Documents/save/; semua nampak dalam app Files kecuali fail APK
+//   Documents/ (tiada OBB), dan fail user (simpanan, tetapan) dalam folder yang sama; semua nampak dalam app Files
+//   kecuali fail APK
 // - thread game dapat stack sekurang-kurangnya 1 MiB macam Android (lalai Darwin cuma 512 KiB)
 // - log ke Documents/log.txt (log run lepas: log_sebelum.txt): launcher, data yang dijumpai, setiap fail yang game
 //   buka (sekali setiap fail), GL, thread, FPS + memori setiap 5 s, kitar hayat, gamepad, crash
@@ -862,12 +863,9 @@ int main(int argc, char *argv[])
     if (!mc_ios_folder_app(app, sizeof(app)))
         snprintf(app, sizeof(app), ".");
     snprintf(AppAssetPath, sizeof(AppAssetPath), "%s/assets/", app);
-    snprintf(StorageRootBuffer, sizeof(StorageRootBuffer), "%s/Documents/save/", home);
     // NvFOpen letak ni di depan laluan mutlak (fail arkib), yang relatif kepadanya di Android
     StorageBaseRootBuffer[0] = 0;
-    mkdir(StorageRootBuffer, 0755);
     mc_ios_log("fail APK: %s", AppAssetPath);
-    mc_ios_log("simpanan: %s", StorageRootBuffer);
 
     // Launcher dulu, macam LauncherActivity Android sebelum activity game: muat turun data, nama, MAIN. Kalau data
     // masih tak lengkap selepas MAIN, beritahu pemain dan kembali ke launcher.
@@ -880,9 +878,13 @@ int main(int argc, char *argv[])
             return 1;
         }
         snprintf(DataPath, sizeof(DataPath), "%s/", mc_launcher_folder_data());
-        mc_ios_log("data: %s", DataPath);
-        mc_ios_log("pemain: %s, server %s, versi server %s", mc_launcher_nama(), mc_launcher_host()[0] ? "ada" : "TIADA",
-                   mc_launcher_versi_server());
+        // Macam Android: folder game (getExternalFilesDir, WarMedia.GetGameBaseDirectory) ialah folder muat turun
+        // launcher DAN folder fail user. Jadi simpanan (GTASAsf*.b), gta_sa.set dan Adjustable.cfg (keep=true dalam
+        // manifest, dibaca dari kawasan user oleh CTouchInterface::LoadFromFile) duduk di situ juga.
+        snprintf(StorageRootBuffer, sizeof(StorageRootBuffer), "%s", mc_launcher_folder_data());
+        mc_ios_log("data + simpanan: %s", DataPath);
+        mc_ios_log("pemain: %s, server %s, versi server %s", mc_launcher_nama(),
+                   mc_launcher_host()[0] ? "ada" : "TIADA", mc_launcher_versi_server());
         Uint32 indexStart = SDL_GetTicks();
         mc_ios_fail_kosongkan();
         mc_ios_fail_indeks(AppAssetPath, DataPath);

@@ -1,5 +1,15 @@
 # mc/: kod MALAYCITY
 
-- `samp/core/`: client SA-MP (RakNet, rangkaian, RPC, pemain/kenderaan/objek). Disalin dari client Android, **tanpa alamat memori atau hook**. (F5)
-- `samp/game_mobile/`: jambatan ke GTA. Panggil fungsi GTA terus ikut nama (contoh `CPed::SetModelIndex`). (F5)
-- `pintu/`: fail `.patch` kecil, satu untuk setiap tempat GTA perlu panggil kita (frame, ped update, HUD, input). Ditampal ke **salinan** source masa build; `game/` asal tak berubah. Patch yang gagal tampal akan hentikan build (tak senyap).
+Peraturan wajib: `docs/PELAN_FASA.md` bahagian "Peraturan SA-MP" (tiada hook, tiada alamat/offset libGTASA, `game/` tak
+diubah, kod SA-MP tak dicampur dengan fail GTA).
+
+- `samp/core/`: client SA-MP (RakNet, rangkaian, RPC, pemain/kenderaan/objek). Logik dari client Android
+  (`MALAYCITY_FULL/mobile`), ditulis semula **tanpa alamat memori atau hook**. **Tiada kod GTA di sini.** (F4)
+- `samp/game_mobile/`: jambatan ke GTA. Panggil fungsi GTA terus ikut nama (contoh `CPed::SetPosition`), tanpa
+  alamat. (F4)
+- `pintu/`: fail `.patch` kecil, satu untuk setiap tempat GTA perlu panggil kita (frame, ped update, HUD, input). Satu
+  baris panggilan sahaja setiap pintu. Ditampal ke **salinan** source masa build; `game/` asal tak berubah. Patch yang
+  gagal tampal akan hentikan build (tak senyap). Senarai semua pintu: `pintu/README.md`.
+
+Server SA-MP (host, port, kata laluan, versi) datang dari launcher dalam memori: `mc_launcher_*`
+(`platform/ios/platform/mc_ios_launcher.h`), bukan dari fail.
