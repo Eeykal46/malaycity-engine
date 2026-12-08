@@ -79,5 +79,13 @@ foreach(t gtasa_game gtasa_thirdparty oswrapper_ios)
   target_compile_definitions(${t} PRIVATE ${GAME_DEFINES})
 endforeach()
 
+# zlib 1.1.3 + libpng 1.6.34 baca TARGET_OS_MAC sebagai Mac Klasik: include/mc_ios_tanpa_macklasik.h
+foreach(src IN LISTS THIRDPARTY_SOURCES)
+  if(src MATCHES "/thirdparty/(zlib-1\\.1\\.3|libpng-1\\.6\\.34)/")
+    set_property(SOURCE ${src} APPEND PROPERTY COMPILE_OPTIONS
+                 -include ${CMAKE_CURRENT_SOURCE_DIR}/include/mc_ios_tanpa_macklasik.h)
+  endif()
+endforeach()
+
 set_property(SOURCE ${GAME}/src/RWMBR/SDK/tool/png/rtpng.cpp APPEND PROPERTY COMPILE_OPTIONS
              -include ${CMAKE_CURRENT_SOURCE_DIR}/include/rtpng_compat.h)
