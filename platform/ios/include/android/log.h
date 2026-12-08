@@ -1,4 +1,6 @@
-// The NDK's log API, on stderr.
+// C/C++, platform/ios/include/android/log.h, iOS arm64.
+// API log NDK. Asal: port/linux/include/android/log.h (Almamu, GPL-3: terus ke stderr). Di iOS ke mc_ios_log_android
+// (platform/mc_ios_sistem.c): satu baris dengan masa dan nama thread, ke Documents/log.txt.
 #pragma once
 
 #include <stdio.h>
@@ -15,4 +17,12 @@ enum
     ANDROID_LOG_FATAL,
 };
 
-#define __android_log_print(prio, tag, ...) (fprintf(stderr, "[%s] ", tag), fprintf(stderr, __VA_ARGS__), fputc('\n', stderr))
+#ifdef __cplusplus
+extern "C" {
+#endif
+void mc_ios_log_android(int prio, const char *tag, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
+#ifdef __cplusplus
+}
+#endif
+
+#define __android_log_print mc_ios_log_android

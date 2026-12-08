@@ -4,7 +4,34 @@
 // SDL_ios.cpp di hujung ganti nv_event, nv_apk_file, nv_thread, war_gamepad, war_media dan papan kekunci Android.
 // Berbanding port Linux, ANDPointing.cpp asal ikut serta: iOS ada skrin sentuh.
 #include "OSWrapper/OS_AND/ANDDebug.cpp"
+
+// Log setiap fail yang game buka (sekali setiap fail + keputusan): OS_FileOpen asal (ANDFile.cpp) dinamakan semula,
+// dan OS_FileOpen di bawah panggil ia lalu tulis ke log. NvAPKOpen (SDL_ios.cpp) isi McFailLaluan bila ia yang jumpa.
+#include "mc_ios_fail.h"
+#include "mc_ios_sistem.h"
+static thread_local const char *McFailLaluan;
+
+#define OS_FileOpen mc_ios_OS_FileOpen_asal
 #include "OSWrapper/OS_AND/ANDFile.cpp"
+#undef OS_FileOpen
+
+OSFileError OS_FileOpen(OSFileDataArea area, OSFile *intoFile, const char *filename, OSFileAccessType access)
+{
+    McFailLaluan = NULL;
+    OSFileError err = mc_ios_OS_FileOpen_asal(area, intoFile, filename, access);
+    const char *mode = access == OSFAT_Write       ? "tulis"
+                       : access == OSFAT_ReadWrite ? "baca+tulis"
+                       : access == OSFAT_ReadAsync ? "baca-async"
+                                                   : "baca";
+    // dari mana: data game (laluan relatif kepada gamedata), atau folder simpanan (NvFOpen / fopen asal)
+    const char *where = err != OSFE_NoError ? "TIADA" : McFailLaluan ? mc_ios_fail_relatif(McFailLaluan) : "save/";
+    char key[700];
+    snprintf(key, sizeof(key), "%s|%s|%s", mode, err == OSFE_NoError ? where : "TIADA", filename ? filename : "");
+    if (mc_ios_fail_kali_pertama(key))
+        mc_ios_log("fail %s%s %s -> %s", mode, area == OSFDA_User ? " (user)" : "", filename ? filename : "(null)",
+                   where);
+    return err;
+}
 #include "OSWrapper/OS_AND/ANDGamepad.cpp"
 #include "OSWrapper/OS_AND/ANDLanguage.cpp"
 #include "OSWrapper/OS_AND/ANDMain.cpp"

@@ -6,7 +6,10 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <execinfo.h>
 #include <mach-o/dyld.h>
+#include <mach/mach.h>
+#include <os/proc.h>
 #include <pthread.h>
+#include <stdarg.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -19,6 +22,95 @@
 #include <unistd.h>
 
 static int LogFd = STDERR_FILENO;
+static pthread_mutex_t LogLock = PTHREAD_MUTEX_INITIALIZER;
+static struct timespec LogMula;
+static unsigned long long LogBait;
+#define MC_LOG_HAD_BAIT (64ULL * 1024 * 1024)
+
+static double SaatSejakMula(void)
+{
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (double)(now.tv_sec - LogMula.tv_sec) + (now.tv_nsec - LogMula.tv_nsec) / 1e9;
+}
+
+static void NamaThread(char *out, size_t size)
+{
+    if (pthread_main_np())
+    {
+        snprintf(out, size, "utama");
+        return;
+    }
+    if (pthread_getname_np(pthread_self(), out, size) != 0 || !out[0])
+    {
+        uint64_t id = 0;
+        pthread_threadid_np(NULL, &id);
+        snprintf(out, size, "t%llu", (unsigned long long)id);
+    }
+}
+
+static void LogBaris(const char *tag, const char *fmt, va_list args)
+{
+    char line[2048];
+    char thread[32];
+    NamaThread(thread, sizeof(thread));
+    int n = snprintf(line, sizeof(line), "[%9.3f %-12.12s] %s%s", SaatSejakMula(), thread, tag ? tag : "",
+                     tag ? ": " : "");
+    if (n < 0 || n >= (int)sizeof(line))
+        return;
+    int m = vsnprintf(line + n, sizeof(line) - n, fmt, args);
+    if (m < 0)
+        return;
+    size_t len = (size_t)n + (size_t)m;
+    if (len > sizeof(line) - 2)
+        len = sizeof(line) - 2;
+    while (len && line[len - 1] == '\n')
+        len--;
+    line[len++] = '\n';
+    pthread_mutex_lock(&LogLock);
+    if (LogBait < MC_LOG_HAD_BAIT)
+    {
+        LogBait += len;
+        if (LogBait >= MC_LOG_HAD_BAIT)
+        {
+            static const char penuh[] = "*** log penuh (64 MB), baris seterusnya tak ditulis\n";
+            write(LogFd, penuh, sizeof(penuh) - 1);
+        }
+        else
+            write(LogFd, line, len);
+    }
+    pthread_mutex_unlock(&LogLock);
+}
+
+void mc_ios_log(const char *fmt, ...)
+{
+    va_list args;
+    va_start(args, fmt);
+    LogBaris(NULL, fmt, args);
+    va_end(args);
+}
+
+void mc_ios_log_android(int prio, const char *tag, const char *fmt, ...)
+{
+    va_list args;
+    va_start(args, fmt);
+    LogBaris(tag, fmt, args);
+    va_end(args);
+}
+
+unsigned int mc_ios_memori_mb(void)
+{
+    task_vm_info_data_t info;
+    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+    if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count) != KERN_SUCCESS)
+        return 0;
+    return (unsigned int)(info.phys_footprint / (1024 * 1024));
+}
+
+unsigned int mc_ios_memori_baki_mb(void)
+{
+    return (unsigned int)(os_proc_available_memory() / (1024 * 1024));
+}
 
 int mc_ios_folder_rumah(char *buf, size_t size)
 {
@@ -117,8 +209,10 @@ void mc_ios_tangkap_crash_thread(void)
         free(ss.ss_sp);
 }
 
-void mc_ios_log_mula(const char *path)
+void mc_ios_log_mula(const char *path, const char *path_sebelum)
 {
+    clock_gettime(CLOCK_MONOTONIC, &LogMula);
+    rename(path, path_sebelum);
     if (freopen(path, "w", stderr))
     {
         setvbuf(stderr, NULL, _IONBF, 0);
@@ -135,9 +229,11 @@ void mc_ios_log_mula(const char *path)
     if (sysctlbyname("kern.osproductversion", versi, &size, NULL, 0) != 0)
         strcpy(versi, "?");
     fprintf(stderr, "MALAYCITY iOS | %s | %s | iOS %s\n", masa, mc_ios_model(), versi);
+    fprintf(stderr, "log run lepas: %s\n", path_sebelum);
     // alamat muat binari: untuk tukar alamat dalam backtrace kepada nama fungsi (atos/llvm-symbolizer)
     fprintf(stderr, "binari %s dimuat di %p (slide %#lx)\n", _dyld_get_image_name(0), (void *)_dyld_get_image_header(0),
             (unsigned long)_dyld_get_image_vmaddr_slide(0));
+    fprintf(stderr, "memori app %u MB, baki sebelum had iOS %u MB\n", mc_ios_memori_mb(), mc_ios_memori_baki_mb());
 
     struct sigaction action;
     memset(&action, 0, sizeof(action));

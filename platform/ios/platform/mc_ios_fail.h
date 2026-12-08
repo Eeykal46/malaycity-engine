@@ -23,6 +23,15 @@ const char *mc_ios_fail_data(const char *relatif);
 unsigned int mc_ios_fail_bilangan_asset(void);
 unsigned int mc_ios_fail_bilangan_data(void);
 
+// Tulis ke log: bilangan + saiz setiap tempat, folder salinan "Keep Both", fail sama nama; senarai penuh ke fail.
+void mc_ios_fail_lapor(const char *senarai);
+
+// Laluan relatif kepada gamedata (untuk log), atau laluan asal kalau di luar gamedata.
+const char *mc_ios_fail_relatif(const char *laluan);
+
+// 1 kali pertama kunci ni dilihat (log sekali sahaja untuk setiap fail), kemudian 0.
+int mc_ios_fail_kali_pertama(const char *kunci);
+
 #ifdef __cplusplus
 }
 #endif
