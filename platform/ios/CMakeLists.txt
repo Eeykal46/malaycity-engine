@@ -1,6 +1,6 @@
 # CMake, platform/ios/CMakeLists.txt, iOS arm64 (iOS 15+).
-# Langkah 1 F1: compile semua unit GTA untuk iOS sebagai pustaka statik, untuk lihat ralat header iOS SDK.
-# Belum link app: lapisan SDL/sentuhan/bunyi dan MalayCity.app datang di langkah 2-3 (RANCANGAN_F1.md).
+# Unit GTA + lapisan iOS (OS wrapper, SDL2, stub, log) sebagai pustaka statik. Belum link app: MalayCity.app dan
+# .ipa datang di langkah seterusnya (RANCANGAN_F1.md).
 #
 #   cmake -S platform/ios -B build/ios -G Ninja -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 \
 #         -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
@@ -69,10 +69,26 @@ target_compile_options(gtasa_game PRIVATE ${GAME_FLAGS} -ffinite-math-only)
 add_library(gtasa_thirdparty STATIC ${THIRDPARTY_SOURCES})
 target_compile_options(gtasa_thirdparty PRIVATE ${GAME_FLAGS})
 
-# OS wrapper POSIX GTA (unit platform asal: build release, NDEBUG)
-add_library(oswrapper_ios STATIC platform/OSWrapperIOS.cpp)
+# SDL2 2.32.10 (deps/SDL2, submodule), static: tetingkap + konteks GLES2 (UIKit/EAGL), sentuhan, gamepad, kitar hayat
+if(NOT EXISTS ${REPO}/deps/SDL2/CMakeLists.txt)
+  message(FATAL_ERROR "SDL2 tiada di ${REPO}/deps/SDL2: jalankan git submodule update --init")
+endif()
+set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+set(SDL_STATIC ON CACHE BOOL "" FORCE)
+set(SDL_TEST OFF CACHE BOOL "" FORCE)
+set(SDL_VULKAN OFF CACHE BOOL "" FORCE)
+set(SDL2_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
+set(SDL2_DISABLE_UNINSTALL ON CACHE BOOL "" FORCE)
+add_subdirectory(${REPO}/deps/SDL2 ${CMAKE_BINARY_DIR}/SDL2)
+
+# OS wrapper GTA + lapisan SDL iOS (unity build, unit platform asal: build release, NDEBUG) + stub servis Android
+add_library(oswrapper_ios STATIC platform/OSWrapperIOS.cpp platform/Stubs.cpp)
 target_compile_options(oswrapper_ios PRIVATE ${GAME_FLAGS} -ffinite-math-only)
 target_compile_definitions(oswrapper_ios PRIVATE NDEBUG)
+target_link_libraries(oswrapper_ios PRIVATE SDL2::SDL2-static)
+
+# Folder rumah, log dan crash ke Documents/log.txt (header Apple, dipisah dari unit GTA)
+add_library(sistem_ios STATIC platform/mc_ios_sistem.c)
 
 foreach(t gtasa_game gtasa_thirdparty oswrapper_ios)
   target_include_directories(${t} PRIVATE ${GAME_INCLUDES})
