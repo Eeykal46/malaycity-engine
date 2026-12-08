@@ -145,6 +145,7 @@ void NVEventEGLUnmakeCurrent()
 // Setiap MC_LOG_STATUS_MS: FPS, memori, sentuhan, ralat GL (dari thread GL, yang pegang konteks)
 #define MC_LOG_STATUS_MS 5000
 static SDL_atomic_t TouchEvents;
+static Uint32 RebindSwaps;  // swap yang jumpa renderbuffer lain terikat (diikat semula ke paparan), dalam tempoh ini
 
 static void LogStatus()
 {
@@ -162,9 +163,10 @@ static void LogStatus()
     if (now - last < MC_LOG_STATUS_MS)
         return;
     GLenum error = glGetError();
-    mc_ios_log("status: %.1f FPS, frame %u, memori %u MB (baki %u MB), sentuhan %d, ralat GL %#x",
+    mc_ios_log("status: %.1f FPS, frame %u, memori %u MB (baki %u MB), sentuhan %d, ralat GL %#x, ikat semula %u",
                frames * 1000.0f / (now - last), totalFrames, mc_ios_memori_mb(), mc_ios_memori_baki_mb(),
-               SDL_AtomicSet(&TouchEvents, 0), error);
+               SDL_AtomicSet(&TouchEvents, 0), error, RebindSwaps);
+    RebindSwaps = 0;
     while (error != GL_NO_ERROR && (error = glGetError()) != GL_NO_ERROR)
         ;
     last = now;
@@ -175,25 +177,39 @@ void NVEventEGLSwapBuffers()
 {
     if (SDL_AtomicGet(&InBackground))
         return;
-    // diagnosis 3 frame pertama: apa yang terikat masa swap, dan ralat GL sebelum / selepas present
-    static int semakSwap;
-    GLenum sebelum = GL_NO_ERROR;
-    if (semakSwap < 3)
+    static Uint32 swaps;
+    static int diagSwaps, diagRebinds;
+    swaps++;
+    GLint rb = 0;
+    glGetIntegerv(GL_RENDERBUFFER_BINDING, &rb);
+    const bool rebind = ViewColorbuffer && (GLuint)rb != ViewColorbuffer;
+    // diagnosis: 3 swap pertama, dan 3 swap pertama yang perlu ikat semula (lepas game cipta render target)
+    const bool diag = diagSwaps < 3 || (rebind && diagRebinds < 3);
+    GLint fb = 0;
+    GLenum frameError = GL_NO_ERROR;
+    if (diag)
     {
-        GLint fb = 0, rb = 0;
         glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fb);
-        glGetIntegerv(GL_RENDERBUFFER_BINDING, &rb);
-        sebelum = glGetError();
-        mc_ios_log("swap %d: framebuffer %d (paparan %u), renderbuffer %d (paparan %u), ralat GL sebelum %#x",
-                   semakSwap + 1, fb, ViewFramebuffer, rb, ViewColorbuffer, sebelum);
+        // kosongkan ralat dari lukisan frame ni, supaya ralat selepas present datang dari present sahaja
+        for (GLenum e; (e = glGetError()) != GL_NO_ERROR;)
+            if (frameError == GL_NO_ERROR)
+                frameError = e;
     }
-    if (ViewColorbuffer)
-        glBindRenderbuffer(GL_RENDERBUFFER, ViewColorbuffer);
-    SDL_GL_SwapWindow(Window);
-    if (semakSwap < 3)
+    if (rebind)
     {
-        mc_ios_log("swap %d: ralat GL selepas present %#x", semakSwap + 1, glGetError());
-        semakSwap++;
+        RebindSwaps++;
+        glBindRenderbuffer(GL_RENDERBUFFER, ViewColorbuffer);
+    }
+    SDL_GL_SwapWindow(Window);
+    if (diag)
+    {
+        mc_ios_log("swap %u: framebuffer %d (paparan %u), renderbuffer %d (paparan %u)%s, ralat GL frame %#x, "
+                   "selepas present %#x",
+                   swaps, fb, ViewFramebuffer, rb, ViewColorbuffer, rebind ? " diikat semula" : "", frameError,
+                   glGetError());
+        diagSwaps++;
+        if (rebind)
+            diagRebinds++;
     }
     LogStatus();
 }
