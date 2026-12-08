@@ -22,10 +22,10 @@ Keputusan asas (8 Dis 2026):
 - [x] Rangka folder projek baru + salinan source GTA (`game/`, submodule, commit dalam `game/UPSTREAM.txt`).
 - [x] Pelan fasa (fail ni) + `docs/NOTA.txt` + titik sambung `docs/SAMBUNG.md` + `CLAUDE.md`.
 - [x] Repo GitHub `Eeykal46/malaycity-engine` (public). Satu-satunya repo yang Claude dibenarkan push. `game/` ialah submodule Almamu.
-- [ ] CI: build automatik iOS (macOS runner), Android (Linux), Windows.
+- [ ] CI: build automatik iOS (macOS runner), Android (Linux), Windows. (iOS: compile unit lulus di CI 8 Dis; .ipa belum)
 
 ## F1: iOS, GTA SA biasa (single player), belum ada SA-MP
-- [x] Uji compile semua unit GTA untuk arm64 dengan clang moden + `char` bertanda (ABI Apple): 709/709 lulus (header Android NDK; header iOS SDK diuji di CI).
+- [x] Uji compile semua unit GTA untuk arm64 dengan clang moden + `char` bertanda (ABI Apple): 709/709 lulus (header Android NDK). Header iOS SDK 26.5 di CI: 709/709 + OS wrapper lulus (8 Dis).
 - [ ] Lapisan platform iOS (`platform/ios/`), ikut port Linux Almamu:
   - [ ] Tetingkap + OpenGL ES 2 (SDL2/EAGL). Pelan B: ANGLE (GLES → Metal) kalau GLES tiada di iOS 26.
   - [ ] Sentuhan: jari SDL → acara `NV_EVENT_MULTITOUCH`, laluan asal Android yang uruskan.

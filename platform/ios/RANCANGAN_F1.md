@@ -5,6 +5,9 @@ Sasaran: `MalayCity.app` (arm64, iOS 15+) yang boleh main single player dari dat
 ## Apa yang dah disahkan (8 Dis 2026)
 - **Semua 709 unit source** (679 C++, 30 C: game + RenderWare + OS wrapper + pustaka) **compile untuk arm64 dengan clang moden (17)** dan `char` bertanda, iaitu sifat ABI Apple. Kosong ralat.
   - Uji guna header Android NDK. Header iOS SDK diuji nanti di CI macOS.
+- **CI iOS (8 Dis 2026, Xcode 26.6, iOS SDK 26.5): 709/709 unit + OS wrapper compile, 0 ralat** (`.github/workflows/ios.yml`).
+  - Baiki yang perlu: zlib/libpng baca `TARGET_OS_MAC` sebagai Mac Klasik (`include/mc_ios_tanpa_macklasik.h`); ANDThread guna gettid/affinity/setname Linux (dialih dalam `platform/OSWrapperIOS.cpp`).
+  - SDK 26.5 masih ada `OpenGLES.framework` dan `OpenAL.framework` (SDK sahaja; masa jalan belum diuji).
   - Dua fail ada ruang dalam nama (`WidgetButtonVCShoot .cpp`, `MSVC PC files/XboxHelper.cpp`). Skrip build mesti quote path.
 - Source arm64 Almamu dah **byte-identical** dengan `libGTASA.so` arm64 asal. Laluan 64-bit (`__aarch64__`, pool 64-bit) memang betul dan teruji.
 - Port Linux Almamu cuma ~765 baris kod platform. Lapisan iOS bermula dari situ.
@@ -24,7 +27,7 @@ platform/ios/
 
 ## Kerja ikut bahagian
 1. **Build**
-   - CMake `-G Xcode -DCMAKE_SYSTEM_NAME=iOS`, arm64.
+   - CMake `-DCMAKE_SYSTEM_NAME=iOS`, arm64. Semakan compile guna Ninja (`ninja -k 0` senarai semua ralat); generator untuk `.app` diputuskan di langkah .ipa.
    - `-funsigned-char`: sama dengan Android arm64, supaya logik game sama tepat.
    - Flag lain: `-fno-strict-aliasing -fno-math-errno -std=gnu++14`.
    - SDL2 di-compile static dari source.
@@ -41,7 +44,7 @@ platform/ios/
    - Simpanan permainan: `Documents/save/`.
 5. **Bunyi**
    - OpenAL Soft dengan backend CoreAudio.
-   - Pilihan B: OpenAL.framework Apple (deprecated; **belum disahkan** masih wujud di iOS 26).
+   - Pilihan B: OpenAL.framework Apple (deprecated; ada dalam iOS SDK 26.5, masa jalan di iOS 26 **belum disahkan**).
 6. **Kitar hayat**
    - App ke latar belakang (`SDL_APP_WILLENTERBACKGROUND`) → `NV_EVENT_PAUSE`, berhenti panggil GL.
    - Kembali ke depan → `NV_EVENT_RESUME`.
