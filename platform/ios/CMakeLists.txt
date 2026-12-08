@@ -94,8 +94,8 @@ target_compile_options(oswrapper_ios PRIVATE ${GAME_FLAGS} -ffinite-math-only)
 target_compile_definitions(oswrapper_ios PRIVATE NDEBUG)
 target_link_libraries(oswrapper_ios PRIVATE SDL2::SDL2-static)
 
-# Folder rumah, log dan crash ke Documents/log.txt (header Apple, dipisah dari unit GTA)
-add_library(sistem_ios OBJECT platform/mc_ios_sistem.c)
+# Folder rumah, log + crash (Documents/log.txt), indeks fail data gamedata (dipisah dari header GTA)
+add_library(sistem_ios OBJECT platform/mc_ios_sistem.c platform/mc_ios_fail.cpp)
 
 foreach(t gtasa_game gtasa_thirdparty oswrapper_ios)
   target_include_directories(${t} PRIVATE ${GAME_INCLUDES})

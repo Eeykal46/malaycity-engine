@@ -5,7 +5,8 @@
 // - sentuhan: SDL_FINGER* jadi NV_EVENT_MULTITOUCH (format Java Android asal), jadi ANDMain + ANDPointing.cpp asal
 //   yang uruskan joystick, butang dan kamera; tiada tetikus, dan game kekal dalam mod sentuh
 // - kitar hayat: thread GL diparkir sebelum app ke latar belakang (iOS bunuh app yang guna GL di latar belakang)
-// - fail: Documents/gamedata (data game) dan Documents/save (simpanan), nampak dalam app Files
+// - fail: Documents/gamedata (fail lepas: assets APK + isi OBB yang dah diextract, tiada OBB) dan Documents/save
+//   (simpanan), nampak dalam app Files
 // - thread game dapat stack sekurang-kurangnya 1 MiB macam Android (lalai Darwin cuma 512 KiB)
 // - log + crash ditulis ke Documents/log.txt
 #include <SDL.h>
@@ -15,6 +16,7 @@
 
 #include "OSWrapper/OS_AND/BUILD/jnilibs/nv_apk_file/nv_apk_file.h"
 #include "OSWrapper/OS_AND/BUILD/jnilibs/nv_thread/nv_thread.h"
+#include "mc_ios_fail.h"
 #include "mc_ios_sistem.h"
 
 // Had jari serentak: AND_TouchEvent (ANDPointing.cpp) simpan dua titik, sama macam game Android
@@ -518,7 +520,9 @@ void NvUtilInit()
 {
 }
 
-// Fail: assets APK sebagai fail biasa dalam Documents/gamedata/assets
+// Fail: semua data game ialah fail lepas dalam Documents/gamedata (keputusan 8 Dis 2026: tiada OBB, tiada muat turun).
+// Susunan cari, sama macam Android: fail APK (assets/), kemudian isi OBB (main/, patch/, akar gamedata), kemudian
+// NvFOpen sendiri cuba folder simpanan. Semua tanpa kira huruf besar/kecil (mc_ios_fail.cpp).
 
 // assetfile.txt senaraikan assets: game minta ikut nama sahaja, tanpa folder ("AMERICAN.GXT" ialah Text/american.gxt),
 // macam FindFileName nv_apk_file di Android
@@ -526,7 +530,8 @@ static OSArray<char *> AssetNames;
 
 static void LoadAssetNames()
 {
-    FILE *list = fopen("assets/assetfile.txt", "rb");
+    const char *path = mc_ios_fail_asset("assetfile.txt");
+    FILE *list = path ? fopen(path, "rb") : NULL;
     if (!list)
         return;
     char line[512];
@@ -565,9 +570,14 @@ NvAPKFile *NvAPKOpen(const char *path)
             *c = '/';
     }
     const char *name = normal[0] == '.' && normal[1] == '/' ? normal + 2 : normal;
-    char full[1024];
-    snprintf(full, sizeof(full), "%sassets/%s", DataPath, FindAsset(name));
-    return (NvAPKFile *)fopen(full, "rb");
+    if (!name[0])
+        return NULL;
+    // fail APK; assetfile.txt beri folder kepada nama tanpa folder, macam FindFileName Android
+    const char *full = mc_ios_fail_asset(FindAsset(name));
+    // isi OBB: di Android ni dibuka dari arkib zip (ZIPFile::OpenFromStorage), ikut laluan penuh sahaja
+    if (!full)
+        full = mc_ios_fail_data(name);
+    return full ? (NvAPKFile *)fopen(full, "rb") : NULL;
 }
 
 void NvAPKClose(NvAPKFile *file)
@@ -627,35 +637,13 @@ int AND_FileRename(const char *oldFilename, const char *newFilename, int overWri
     return rename(oldFilename, newFilename) == 0;
 }
 
-// OBB boleh disalin dengan nama pendek (main.obb) atau nama asal Android (main.8.com.rockstargames.gtasa.obb), supaya
-// pemain tak perlu tukar nama dalam app Files. Pulang laluan mutlak: NvFOpen letak StorageBaseRootBuffer ("") + "/"
-// di depan, dan ZIPFile simpan laluan dalam char[260].
-static void ArchivePath(char *out, size_t size, const char *shortName, const char *androidName)
-{
-    snprintf(out, size, "%s%s", DataPath, shortName);
-    if (access(out, F_OK) == 0)
-        return;
-    char android[1024];
-    snprintf(android, sizeof(android), "%s%s", DataPath, androidName);
-    if (access(android, F_OK) == 0)
-        snprintf(out, size, "%s", android);
-}
-
+// OBB tak digunakan (keputusan 8 Dis 2026: pemain extract sendiri, fail lepas dalam gamedata). Laluan ni tak pernah
+// wujud, jadi ZIP_FileCreate gagal dan CFileMgr::Initialise langkau kedua-dua arkib; setiap fail dicari lewat
+// NvAPKOpen. Fail .obb yang tertinggal dalam gamedata tak dibuka.
 char *AND_FileGetArchiveName(OSFileArchive type)
 {
     char *name = (char *)malloc(1024);
-    switch (type)
-    {
-    case OSFA_DataMain:
-        ArchivePath(name, 1024, "main.obb", "main.8.com.rockstargames.gtasa.obb");
-        break;
-    case OSFA_DataPatch:
-        ArchivePath(name, 1024, "patch.obb", "patch.8.com.rockstargames.gtasa.obb");
-        break;
-    default:
-        name[0] = 0;
-        break;
-    }
+    snprintf(name, 1024, "%s.tiada-obb/%s", DataPath, type == OSFA_DataPatch ? "patch.obb" : "main.obb");
     return name;
 }
 
@@ -768,16 +756,27 @@ void nvGetSystemCapabilities(NvSysCaps *syscaps, bool getGLESFeatures)
 
 // main (SDL_main: SDL panggil dari UIApplicationMain selepas app siap dilancar)
 
-static bool DataReady()
+// Fail penanda: assetfile.txt (APK), dan pangkalan tekstur menu PVR (OBB): game paksa format PVR untuk "menu"
+// (MobileMenu.cpp, Init_overlay.cpp), dan iOS pilih PVR untuk semua (GL_IMG_texture_compression_pvrtc)
+#define MC_PENANDA_APK "assetfile.txt"
+#define MC_PENANDA_OBB "texdb/menu/menu.pvr.dat"
+
+static const char *MissingData()
 {
-    char path[1024];
-    struct stat info;
-    ArchivePath(path, sizeof(path), "main.obb", "main.8.com.rockstargames.gtasa.obb");
-    if (stat(path, &info) != 0)
-        return false;
-    fprintf(stderr, "arkib utama: %s\n", path);
-    snprintf(path, sizeof(path), "%sassets", DataPath);
-    return stat(path, &info) == 0 && S_ISDIR(info.st_mode);
+    if (!mc_ios_fail_asset(MC_PENANDA_APK))
+    {
+        fprintf(stderr, "tiada %s dalam gamedata/assets\n", MC_PENANDA_APK);
+        return "The game files from the APK are missing.\n\nIn the Files app, open On My iPhone > MALAYCITY > gamedata "
+               "and put the GTA files from the APK assets folder in a folder named assets. Then open the app again.";
+    }
+    if (!mc_ios_fail_data(MC_PENANDA_OBB))
+    {
+        fprintf(stderr, "tiada %s dalam data OBB (main/, patch/ atau akar gamedata)\n", MC_PENANDA_OBB);
+        return "The extracted OBB data is missing.\n\nIn the Files app, open On My iPhone > MALAYCITY > gamedata and "
+               "put what is inside main OBB in a folder named main, and patch OBB in a folder named patch. Then open "
+               "the app again.";
+    }
+    return NULL;
 }
 
 int main(int argc, char *argv[])
@@ -809,13 +808,15 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    if (chdir(DataPath) != 0 || !DataReady())
+    Uint32 indexStart = SDL_GetTicks();
+    mc_ios_fail_indeks(DataPath);
+    fprintf(stderr, "fail APK: %u, fail data OBB: %u (indeks %u ms)\n", mc_ios_fail_bilangan_asset(),
+            mc_ios_fail_bilangan_data(), SDL_GetTicks() - indexStart);
+    const char *missing = MissingData();
+    if (chdir(DataPath) != 0 || missing)
     {
-        fprintf(stderr, "data game tiada dalam %s\n", DataPath);
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MALAYCITY",
-                                 "Game data not found.\n\nIn the Files app, open On My iPhone > MALAYCITY > gamedata "
-                                 "and copy in the assets folder from the APK and the two OBB files (main and patch). "
-                                 "Then open the app again.",
+        fprintf(stderr, "data game tak lengkap dalam %s\n", DataPath);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MALAYCITY", missing ? missing : "Game data folder missing.",
                                  NULL);
         SDL_Quit();
         return 1;
@@ -824,7 +825,7 @@ int main(int argc, char *argv[])
     SDL_AddEventWatch(AppEvents, NULL);
     OpenControllers();
     LoadAssetNames();
-    fprintf(stderr, "assets disenaraikan: %u\n", AssetNames.n());
+    fprintf(stderr, "assets disenaraikan (assetfile.txt): %u\n", AssetNames.n());
 
     NVEventAppMain(1, argv);
 
