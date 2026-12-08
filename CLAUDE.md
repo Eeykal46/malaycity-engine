@@ -1,0 +1,27 @@
+# Untuk Claude (baca dulu)
+
+Projek: **MALAYCITY Engine**. GTA SA (source mobile 2.10 Almamu) + client SA-MP MALAYCITY, satu source untuk iOS, Android, PC.
+Pemilik: Eeykal46. Dia boleh sambung dari mana-mana akaun/chat. **Repo ini ialah satu-satunya ingatan bersama.**
+
+## Mula setiap sesi
+1. `git submodule update --init` (source GTA dalam `game/gtasa-android-matching`, dikunci pada commit dalam `game/UPSTREAM.txt`).
+2. Baca **`docs/SAMBUNG.md`**: fasa sekarang dan langkah seterusnya. Mula dari situ.
+3. Rujuk `docs/PELAN_FASA.md` (F0–F11) dan rancangan fasa (contoh `platform/ios/RANCANGAN_F1.md`).
+
+## Tamat setiap sesi (WAJIB)
+- Kemas kini `docs/SAMBUNG.md`: tukar "Langkah seterusnya", tambah satu baris log.
+- Tambah catatan dalam `docs/NOTA.txt`. Tambah sahaja, jangan padam. Masa: `TZ=Asia/Kuala_Lumpur date`.
+- Tick `docs/PELAN_FASA.md` hanya untuk benda yang **dah diuji**.
+- Commit + push ke repo ini (`Eeykal46/malaycity-engine`, branch `main`).
+
+## Peraturan tetap
+- Jawab dalam **Bahasa Melayu santai, pendek**. Ajar langkah demi langkah dengan ayat mudah.
+- Push **hanya** ke repo ini. Repo lain milik user (`MalayCity`, `malaycity-ios`, `MALAYCITY_FULL`, `gtav-malaycity`) jangan sentuh.
+- **Jangan ubah `game/`.** Kod MALAYCITY dalam `mc/` dan `platform/`. Kalau GTA perlu panggil kita, guna fail `.patch` kecil dalam `mc/pintu/`, ditampal ke salinan masa build.
+- SA-MP disalin dari client Android MALAYCITY, bukan dari `malaycity.dll` PC.
+- Kerja separuh-separuh. Setiap batch ada panduan uji, dan skrip PAWN bila sudah sampai SA-MP.
+- PC dan Android dibaiki serentak, supaya kekal sama.
+- UI: tiada warna kuning. Tunjuk demo gambar dulu, user pilih, baru tulis kod.
+- Jangan hantar fail build (ipa/apk/exe) kecuali user minta.
+- Data game (APK/OBB/IMG) jangan masuk repo.
+- Kredit Almamu + GPL-3 kekal (`KREDIT.md`, `LICENSE`).

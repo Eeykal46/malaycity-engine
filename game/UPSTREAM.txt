@@ -1,0 +1,7 @@
+upstream: https://github.com/Almamu/gtasa-android-matching
+commit:   3522df1564fa94741cebb7b71bcb704e87d20e52
+tarikh:   2026-12-03 11:32:10 +0100
+lesen:    GPL-3.0 (LICENSE)
+nota:     salinan TIDAK DISENTUH. Semua perubahan MALAYCITY di luar folder ini (mc/, platform/, mc/pintu/*.patch).
+bentuk:   git submodule (dikunci pada commit di atas). Kemas kini hanya dengan sengaja (F11).
+risiko:   kalau repo Almamu hilang (DMCA), salinan tetap ada di zip backup / mana-mana clone; tukar url dalam .gitmodules.

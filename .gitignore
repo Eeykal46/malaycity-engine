@@ -1,0 +1,19 @@
+# hasil build
+build/
+out/
+*.o
+*.a
+*.so
+*.ipa
+*.apk
+*.exe
+*.dll
+# data game (hak cipta Rockstar, jangan masuk repo)
+gamedata/
+*.obb
+*.img
+*.txd
+*.dff
+# lain-lain
+.DS_Store
+*.zip

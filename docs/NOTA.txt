@@ -1,0 +1,20 @@
+NOTA PROJEK MALAYCITY ENGINE (tambah sahaja, jangan padam; masa ikut Asia/Kuala_Lumpur)
+
+[08 Dec 2026 10:30] F0 MULA
+- Keputusan user: source GTA Android (mobile 2.10, Almamu) untuk iOS + Android + PC; SA-MP disalin dari client Android sekarang (malaycity.dll PC tak diguna); mula dari iOS.
+- Projek lama tak disentuh. Backup: MALAYCITY_PROJEK_LAMA_20261208_1026.zip (317 MB, termasuk .git) dihantar ke user.
+- game/gtasa-android-matching = salinan upstream (commit dalam game/UPSTREAM.txt), TAK DISENTUH.
+- Pelan: docs/PELAN_FASA.md.
+- Dapatan: port/linux/patches/Code/FrontEnd/hud.cpp.patch upstream tak padan dengan commit 3522df1 (patch basi di upstream).
+
+[08 Dec 2026 10:33] F0/F1 SEMAKAN
+- Uji compile: 709/709 unit compile untuk arm64 dengan clang 17 + char bertanda (ABI Apple), kosong ralat (header Android NDK; header iOS SDK diuji di CI macOS nanti).
+- 2 fail ada ruang dalam nama (WidgetButtonVCShoot .cpp, MSVC PC files/XboxHelper.cpp): skrip build mesti quote path.
+- Rancangan iOS: platform/ios/RANCANGAN_F1.md. Dokumen: README.md, KREDIT.md, README dalam mc/ platform/ data/ tools/.
+
+[08 Dec 2026 15:34] PINDAH CHAT
+- User nak sambung sementara di akaun lain. Zip MALAYCITY_ENGINE_F0.zip (tanpa game/, lihat docs/PINDAH_CHAT.md) dihantar.
+
+[08 Dec 2026 15:43] REPO
+- Repo GitHub Eeykal46/malaycity-engine (public) dicipta oleh user; game/ kini git submodule Almamu dikunci pada 3522df1 (kandungan disahkan sama dengan salinan tadi).
+- Titik sambung: docs/SAMBUNG.md + CLAUDE.md (dibaca setiap sesi, dikemas kini setiap tamat sesi). docs/PINDAH_CHAT.md diganti dengan ini.
