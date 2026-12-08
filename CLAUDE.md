@@ -4,7 +4,7 @@ Projek: **MALAYCITY Engine**. GTA SA (source mobile 2.10 Almamu) + client SA-MP 
 Pemilik: Eeykal46. Dia boleh sambung dari mana-mana akaun/chat. **Repo ini ialah satu-satunya ingatan bersama.**
 
 ## Mula setiap sesi
-1. `git submodule update --init` (source GTA dalam `game/gtasa-android-matching`, dikunci pada commit dalam `game/UPSTREAM.txt`).
+1. `git submodule update --init` (source GTA dalam `game/gtasa-android-matching`, dikunci pada commit dalam `game/UPSTREAM.txt`; SDL2 dalam `deps/SDL2`).
 2. Baca **`docs/SAMBUNG.md`**: fasa sekarang dan langkah seterusnya. Mula dari situ.
 3. Rujuk `docs/PELAN_FASA.md` (F0–F11) dan rancangan fasa (contoh `platform/ios/RANCANGAN_F1.md`).
 

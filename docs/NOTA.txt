@@ -29,3 +29,21 @@ NOTA PROJEK MALAYCITY ENGINE (tambah sahaja, jangan padam; masa ikut Asia/Kuala_
 - Token shim GL/EGL (25) disemak di CI lawan header Khronos NDK 29: semua sama.
 - SDK 26.5 masih ada OpenGLES.framework, OpenAL.framework, GLKit.framework (header/SDK sahaja; masa jalan di iOS 26 belum diuji).
 - Untuk langkah 2: eglGetProcAddress iOS mesti pulangkan fungsi kosong untuk glAlphaFuncQCOM (RQES2State.cpp panggil tanpa semak NULL).
+
+[08 Dec 2026 18:20] F1 LANGKAH 2: LAPISAN iOS
+- deps/SDL2: submodule SDL 2.32.10 (tag release-2.32.10, 5d249570), shallow. CMake SDL 2.32 sokong iOS terus (SDL2-static + SDL2main uikit). SDL_VULKAN off.
+- platform/SDL_ios.cpp (dari SDL.cpp port Linux), di-#include di hujung OSWrapperIOS.cpp:
+  * tetingkap: skrin penuh landskap, ALLOW_HIGHDPI (windowSize = saiz piksel drawable), RGBA8 (lalai SDL iOS RGB565), depth 24/stencil 8, RETAINED_BACKING 0.
+  * sentuhan: SDL_FINGER* -> NV_EVENT_MULTITOUCH, 2 slot tetap, slot kosong kekal kedudukan terakhir (elak heuristik (0,0) dalam ProcessEvents ANDMain). ANDPointing.cpp asal masuk unity build (port Linux stub semua fungsi sentuhan). SDL_HINT_TOUCH_MOUSE_EVENTS=0.
+  * kitar hayat: pemerhati SDL_APP_WILLENTERBACKGROUND (dipanggil terus dalam pam acara) buat kesan NV_EVENT_PAUSE (OSET_Pause hanya kalau AND_AppStarted) + tunggu thread GL lepas konteks (kiraan thread yang pegang konteks, had 2 s, glFinish bila lepas). Swap dilangkau di latar belakang. DIDENTERFOREGROUND -> NV_EVENT_RESUME, LOWMEMORY -> NV_EVENT_LOMEM.
+  * fail: Documents/gamedata/ (chdir), Documents/save/ (StorageRootBuffer), StorageBaseRootBuffer "". Data tiada -> mesej (Inggeris) dan keluar.
+  * thread: NVThreadSpawnJNIThread salin detach + schedparam, stack >= 1 MiB (Darwin 512 KiB, bionic ~1 MiB), sigaltstack setiap thread.
+  * wake lock: OS_ScreenSetWakeLock dari thread game cuma set atomik; UIKit diubah di thread utama.
+  * eglGetProcAddress = SDL_GL_GetProcAddress, glAlphaFuncQCOM -> fungsi kosong.
+  * AND_DeviceType: RAM<<6 | teras>1 | telefon (ANDSystem: bit 0 set = OSDF_Phone; komen port Linux "tablet (bit 0)" salah). AND_GetDeviceInfo(1)=1 (skrin sentuh) -> butang Social Club (stub) muncul dalam Settings.
+- OSWrapperIOS.cpp: semafor POSIX diganti mutex+cond (Darwin sem_init pulang -1 ENOSYS -> sem_wait tak menunggu -> RenderQueue Flush/Finish rosak).
+- platform/mc_ios_sistem.c (C, header Apple diasing dari unit GTA): CFCopyHomeDirectoryURL, log ke Documents/log.txt (stderr+stdout), pengendali crash (isyarat, pc/lr/sp, backtrace, alamat muat binari).
+- Stubs.cpp: salinan port Linux tanpa resetPointer (ANDPointing.cpp takrif).
+- OpenAL: keputusan cuba OpenAL.framework Apple dulu (game guna 23 fungsi OpenAL 1.1 biasa). OpenAL Soft kalau gagal.
+- CI run 48038265096 (5a9c53e): 983 langkah Ninja, 0 gagal (709 unit GTA + SDL2 + lapisan iOS). Semakan sintaks SDL_ios.cpp juga dibuat di Linux (clang 18) dengan header GL palsu.
+- BELUM: link, Info.plist, .app/.ipa, uji di iPhone. Pengguna pasang IPA guna ESign di iPhone.

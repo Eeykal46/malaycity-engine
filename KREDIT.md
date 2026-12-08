@@ -3,7 +3,8 @@
 - **Source GTA SA (mobile 2.10):** [Almamu/gtasa-android-matching](https://github.com/Almamu/gtasa-android-matching) dan semua penyumbangnya. GPL-3.0. Commit yang disalin ada dalam `game/UPSTREAM.txt`.
 - **Lapisan platform** dalam `platform/` bermula dari `port/linux` dalam repo yang sama (GPL-3.0), diubah untuk iOS/Android/Windows.
 - **Pustaka pihak ketiga** (dalam `game/.../thirdparty/`): zlib 1.1.3, libjpeg 6b, libpng 1.6.34, mpg123 1.13.3, OpenAL Soft 1.15.1, pembantu NVIDIA Tegra. Lesen masing-masing kekal.
-- **Bakal ditambah:** SDL2 (zlib licence), OpenAL Soft baru (LGPL-2), ANGLE (BSD), RakNet (BSD, dari client Android SA-MP).
+- **SDL2** 2.32.10 (`deps/SDL2`, submodule [libsdl-org/SDL](https://github.com/libsdl-org/SDL)): zlib licence.
+- **Bakal ditambah:** OpenAL Soft baru (LGPL-2) kalau perlu, ANGLE (BSD), RakNet (BSD, dari client Android SA-MP).
 - **SA-MP:** protokol dan client asal milik pasukan SA-MP. Kod client dalam `mc/samp/` disalin dari client Android MALAYCITY.
 
 Grand Theft Auto: San Andreas © Rockstar Games / Take-Two Interactive. Repo ni **tidak** mengandungi data game (APK, OBB, model, tekstur, audio). Pemain mesti guna data sendiri.

@@ -18,9 +18,11 @@ Sasaran: `MalayCity.app` (arm64, iOS 15+) yang boleh main single player dari dat
 platform/ios/
   CMakeLists.txt        senarai unit dijana dari game/.../config (macam port/linux/units.py)
   platform/SDL_ios.cpp  dari port/linux/platform/SDL.cpp + sentuhan + kitar hayat iOS
-  platform/OSWrapperIOS.cpp   dari OSWrapperLinux.cpp
+  platform/OSWrapperIOS.cpp   dari OSWrapperLinux.cpp (+ ANDPointing.cpp asal, semafor Darwin)
   platform/Stubs.cpp    dari port Linux (Social Club, billing, cloud, video, haptik)
-  include/              header jenis Android palsu (jni.h, android/log.h, asset_manager.h)
+  platform/mc_ios_sistem.c    folder rumah, log + crash ke Documents/log.txt
+  include/              header jenis Android palsu (jni.h, android/log.h, asset_manager.h), shim GLES2/EGL
+deps/SDL2               submodule SDL 2.32.10 (5d249570)
   Info.plist            landskap sahaja, UIFileSharingEnabled + LSSupportsOpeningDocumentsInPlace (folder app nampak dalam Files)
   LaunchScreen.storyboard, ikon
 ```
@@ -43,8 +45,9 @@ platform/ios/
    - Data game: `Documents/gamedata/`. Isi: APK `assets/` + `main.obb` + `patch.obb`, ikut `port/linux/setup-data.sh`. Disalin guna app Files atau, nanti (F4), dimuat turun launcher.
    - Simpanan permainan: `Documents/save/`.
 5. **Bunyi**
-   - OpenAL Soft dengan backend CoreAudio.
-   - Pilihan B: OpenAL.framework Apple (deprecated; ada dalam iOS SDK 26.5, masa jalan di iOS 26 **belum disahkan**).
+   - **Cuba dulu: OpenAL.framework Apple** (keputusan 8 Dis). Game cuma guna API OpenAL 1.1 biasa (23 fungsi `al*`/`alc*`, tiada sambungan SOFT), jadi tak perlu bina apa-apa. Deprecated; ada dalam iOS SDK 26.5, masa jalan di iOS 26 **belum disahkan**.
+   - Kalau tiada bunyi / crash di iOS 26: OpenAL Soft baru dengan backend CoreAudio.
+   - `PauseOpenSLES`/`AudioSetHRTF` masih stub (macam port Linux): bunyi tak dijeda oleh game sendiri bila app ke latar belakang (iOS sendiri yang hentikan).
 6. **Kitar hayat**
    - App ke latar belakang (`SDL_APP_WILLENTERBACKGROUND`) → `NV_EVENT_PAUSE`, berhenti panggil GL.
    - Kembali ke depan → `NV_EVENT_RESUME`.
@@ -56,10 +59,23 @@ platform/ios/
    - GitHub Actions `macos-latest`, build `.app` tanpa tandatangan, zip jadi `MalayCity.ipa` (`Payload/`).
    - Muat turun sebagai artifact.
 9. **Pasang**
-   - User ada PC Windows: **Sideloadly** (Windows) + Apple ID percuma. Atau SideStore/AltStore.
+   - User biasa pasang IPA terus di iPhone guna **ESign**. Atau PC Windows: **Sideloadly** + Apple ID percuma. Atau SideStore/AltStore.
    - Apple ID percuma: tandatangan tamat dalam 7 hari (pasang semula), had 3 app.
    - iPhone perlu **Developer Mode** dihidupkan.
    - Sokongan iOS 26 untuk setiap alat: **belum disahkan**, semak sebelum uji.
+
+## Lapisan iOS (langkah 2, 8 Dis 2026): apa yang dibuat dan kenapa
+Semua ni compile di CI, **belum diuji di iPhone**.
+- **Tetingkap:** skrin penuh landskap, saiz piksel sebenar Retina (`SDL_GL_GetDrawableSize`), RGBA8 (lalai SDL di iOS RGB565), depth 24 + stencil 8, tanpa retained backing.
+- **Sentuhan:** `SDL_FINGER*` → `NV_EVENT_MULTITOUCH`, 2 slot tetap (jari ketiga diabaikan). Setiap acara bawa tindakan + kedudukan kedua-dua slot. Slot kosong kekal dengan kedudukan terakhir, bukan (0,0): `ProcessEvents` (ANDMain) anggap (0,0) di slot kedua sebagai "jari diangkat" dan boleh tukar slot. `ANDPointing.cpp` asal yang hantar ke `LIB_InputEvent`. Tetikus palsu SDL dimatikan.
+- **Kitar hayat:** `SDL_APP_WILLENTERBACKGROUND` dipanggil terus dalam pam acara: kesan `NV_EVENT_PAUSE` dibuat di situ (`OSET_Pause` kalau game dah mula), kemudian tunggu thread GL lepaskan konteks (`GraphicsThread` RenderQueue.cpp berhenti bila `IsAndroidPaused`), had 2 s, dengan `glFinish`. Swap dilangkau bila di latar belakang. Kembali ke depan → `NV_EVENT_RESUME`.
+- **Semafor:** Darwin tak sokong `sem_init` (pulang -1); tanpa ganti `RenderQueue::Flush/Finish` tak tunggu thread GL. Diganti mutex + cond dalam `OSWrapperIOS.cpp`.
+- **Stack thread:** lalai Darwin 512 KiB, bionic ~1 MiB. `NVThreadSpawnJNIThread` beri sekurang-kurangnya 1 MiB.
+- **Fail:** `Documents/gamedata/` (data, `chdir` ke sini), `Documents/save/` (`StorageRootBuffer`), laluan mutlak untuk OBB (`ZIPFile` simpan dalam `char[260]`, laluan iOS ~105 aksara). Kalau `main.obb` atau `assets/` tiada, app tunjuk mesej (Bahasa Inggeris) dan keluar.
+- **Log:** `Documents/log.txt` (stderr + stdout, ditulis semula setiap buka): model, versi iOS, alamat muat binari, dan bila crash: isyarat, pc/lr/sp, backtrace. Setiap thread ada tindanan isyarat ganti (crash stack penuh pun tercatat).
+- **Peranti:** `AND_DeviceType` = RAM MB << 6 | teras > 1 | telefon (bukan iPad). `AND_GetDeviceInfo(1)` = 1 (ada skrin sentuh). Kesan sampingan: menu Settings tunjuk butang Social Club (stub, tak buat apa-apa).
+- **GL:** `eglGetProcAddress` lewat SDL; `glAlphaFuncQCOM` dapat fungsi kosong.
+- **Risiko yang diketahui:** pemuatan awal game (`OS_ApplicationInitialize/Startup`) di thread utama tanpa pam acara UIKit: kalau lama, iOS mungkin bunuh app (watchdog). Susun atur semula view SDL (`layoutSubviews`) guna konteks GL di thread utama: hanya berlaku bila saiz berubah.
 
 ## Ujian F1 (panduan penuh ditulis bila build pertama siap)
 - [ ] App buka, logo + menu utama keluar.
@@ -73,4 +89,6 @@ platform/ios/
 ## Belum diketahui / risiko
 - Fungsi Android yang dipanggil game tapi tiada stub (hanya nampak masa link di Xcode). Tambah stub ikut senarai link error.
 - Video intro: stub (macam port Linux), dibaiki kemudian.
+- Papan kekunci skrin (`OS_KeyboardRequest`): stub, macam port Linux.
+- Sendeng (accelerometer, `NV_EVENT_ACCEL`): belum disambung.
 - Prestasi GLES di atas Metal (dalaman Apple) pada iPhone baru: dijangka OK, belum diuji.

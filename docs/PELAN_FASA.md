@@ -26,15 +26,15 @@ Keputusan asas (8 Dis 2026):
 
 ## F1: iOS, GTA SA biasa (single player), belum ada SA-MP
 - [x] Uji compile semua unit GTA untuk arm64 dengan clang moden + `char` bertanda (ABI Apple): 709/709 lulus (header Android NDK). Header iOS SDK 26.5 di CI: 709/709 + OS wrapper lulus (8 Dis).
-- [ ] Lapisan platform iOS (`platform/ios/`), ikut port Linux Almamu:
+- [ ] Lapisan platform iOS (`platform/ios/`), ikut port Linux Almamu: (ditulis + compile di CI 8 Dis; belum diuji di iPhone)
   - [ ] Tetingkap + OpenGL ES 2 (SDL2/EAGL). Pelan B: ANGLE (GLES → Metal) kalau GLES tiada di iOS 26.
   - [ ] Sentuhan: jari SDL → acara `NV_EVENT_MULTITOUCH`, laluan asal Android yang uruskan.
   - [ ] Fail: data di `Documents/` app (boleh disalin guna app Files), simpanan permainan di `Documents/save/`.
-  - [ ] Bunyi: OpenAL Soft (CoreAudio).
+  - [ ] Bunyi: OpenAL.framework Apple dulu; OpenAL Soft (CoreAudio) kalau gagal di iOS 26.
   - [ ] App ke latar belakang: jeda render (iOS matikan app kalau GL dipanggil di latar belakang).
   - [ ] Stub: Social Club, billing, cloud, haptik, video (sama macam port Linux).
 - [ ] Build: CMake → Xcode, arm64, `.ipa` tanpa tandatangan (CI macOS).
-- [ ] Pasang di iPhone user guna sideload (SideStore / AltStore). Kena semak sokongan iOS 26.
+- [ ] Pasang di iPhone user guna sideload (ESign / Sideloadly / SideStore). Kena semak sokongan iOS 26.
 - [ ] Panduan uji F1: masuk menu, main mission pertama, simpan/muat, bunyi, sentuhan, jeda/sambung.
 
 ## F2: Android, GTA SA biasa dari source
