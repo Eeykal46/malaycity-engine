@@ -61,7 +61,7 @@ sahaja: jangan ubah, jangan push.
   - [ ] Stub: Social Club, billing, cloud, haptik, video (sama macam port Linux).
 
 ## F2: iOS, launcher dalam app + butang MAIN (urutan 1)
-- [ ] Launcher iOS (`MALAYCITY_FULL/ios`) dipindah ke `platform/ios/launcher`: WKWebView + `index.html` + jambatan `MCNative` 11/11, muat turun, tetapan, query server. Dibuka dulu oleh `SDL_main`, MAIN mula enjin. Compile + paut di CI.
+- [x] Launcher iOS (`MALAYCITY_FULL/ios`) dipindah ke `platform/ios/launcher`: WKWebView + `index.html` + jambatan `MCNative` 11/11, muat turun, tetapan, query server. Swift compile + dipaut dalam MalayCity, `index.html` dalam bundle (CI run 48070786327, 8 Dis). Belum diuji di iPhone.
 - [ ] Launcher keluar bila app dibuka di iPhone (landskap).
 - [ ] Muat turun data dari `malaycity.com/mobile/` di iPhone (tekstur PVR sahaja).
 - [ ] MAIN: launcher ditutup, enjin GTA mula (`log.txt`: "launcher ditutup, enjin GTA mula").
