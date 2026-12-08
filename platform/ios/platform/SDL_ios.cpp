@@ -13,6 +13,7 @@
 // - log ke Documents/log.txt (log run lepas: log_sebelum.txt): launcher, data yang dijumpai, setiap fail yang game
 //   buka (sekali setiap fail), GL, thread, FPS + memori setiap 5 s, kitar hayat, gamepad, crash
 #include <SDL.h>
+#include <SDL_syswm.h>
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
 #include <sys/stat.h>
@@ -41,6 +42,12 @@ static char AppAssetPath[512];
 
 static SDL_Window *Window;
 static SDL_GLContext Context;
+// Framebuffer + renderbuffer warna paparan SDL (UIKit, CAEAGLLayer). Di iOS skrin BUKAN framebuffer 0: SDL cipta FBO
+// sendiri, dan renderbuffer warna dia MESTI terikat bila SDL_GL_SwapWindow dipanggil (presentRenderbuffer, lihat
+// SDL_syswm.h "colorbuffer"). Game Android (RQES2Texture.cpp RQ_Command_rqTargetCreate) ikat renderbuffer render
+// target dan tak pulangkan, sebab di Android EGL tak kisah. Tanpa ikat semula: iOS present renderbuffer yang salah,
+// GL_INVALID_OPERATION (0x502) setiap frame dan skrin hitam walaupun game jalan 60 FPS (uji iPhone 8 Dis 2026).
+static GLuint ViewFramebuffer, ViewColorbuffer;
 static SDL_GameController *Controllers[4];
 
 // Window
@@ -79,6 +86,18 @@ bool NVEventEGLInit()
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MALAYCITY", "Couldn't start OpenGL ES 2.", NULL);
         exit(1);
     }
+    SDL_SysWMinfo info;
+    SDL_VERSION(&info.version);
+    if (SDL_GetWindowWMInfo(Window, &info) && info.subsystem == SDL_SYSWM_UIKIT)
+    {
+        ViewFramebuffer = info.info.uikit.framebuffer;
+        ViewColorbuffer = info.info.uikit.colorbuffer;
+    }
+    GLint fb = 0, rb = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fb);
+    glGetIntegerv(GL_RENDERBUFFER_BINDING, &rb);
+    mc_ios_log("paparan GL SDL: framebuffer %u, renderbuffer warna %u (terikat sekarang: %d, %d)", ViewFramebuffer,
+               ViewColorbuffer, fb, rb);
     // saiz dalam piksel sebenar (skrin Retina): renderer dan koordinat sentuhan guna saiz yang sama
     SDL_GL_GetDrawableSize(Window, &windowSize[0], &windowSize[1]);
     mc_ios_log("skrin %dx%d piksel (%dx%d titik)", windowSize[0], windowSize[1], w, h);
@@ -156,7 +175,26 @@ void NVEventEGLSwapBuffers()
 {
     if (SDL_AtomicGet(&InBackground))
         return;
+    // diagnosis 3 frame pertama: apa yang terikat masa swap, dan ralat GL sebelum / selepas present
+    static int semakSwap;
+    GLenum sebelum = GL_NO_ERROR;
+    if (semakSwap < 3)
+    {
+        GLint fb = 0, rb = 0;
+        glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fb);
+        glGetIntegerv(GL_RENDERBUFFER_BINDING, &rb);
+        sebelum = glGetError();
+        mc_ios_log("swap %d: framebuffer %d (paparan %u), renderbuffer %d (paparan %u), ralat GL sebelum %#x",
+                   semakSwap + 1, fb, ViewFramebuffer, rb, ViewColorbuffer, sebelum);
+    }
+    if (ViewColorbuffer)
+        glBindRenderbuffer(GL_RENDERBUFFER, ViewColorbuffer);
     SDL_GL_SwapWindow(Window);
+    if (semakSwap < 3)
+    {
+        mc_ios_log("swap %d: ralat GL selepas present %#x", semakSwap + 1, glGetError());
+        semakSwap++;
+    }
     LogStatus();
 }
 
