@@ -841,7 +841,7 @@ static const char *MissingData()
     if (!mc_ios_fail_data(MC_PENANDA_DATA))
     {
         mc_ios_log("tiada %s dalam folder data launcher", MC_PENANDA_DATA);
-        return "The game data is not complete. Let the launcher finish the download, then press MAIN again.";
+        return "The game data is not complete. Let the launcher finish the download, then press PLAY again.";
     }
     return NULL;
 }

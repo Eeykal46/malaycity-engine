@@ -65,7 +65,8 @@ sahaja: jangan ubah, jangan push.
 - [ ] Launcher keluar bila app dibuka di iPhone (landskap).
 - [ ] Muat turun data dari `malaycity.com/mobile/` di iPhone (tekstur PVR sahaja).
 - [ ] MAIN: launcher ditutup, enjin GTA mula (`log.txt`: "launcher ditutup, enjin GTA mula").
-- [ ] Samakan dengan launcher Android terkini (tema CYBER UJI83+, `launcher.json`, video latar, mod pembangun, semakan fail dikunci): ikut keputusan user.
+- [x] Tema CYBER (index.html + media Android, keputusan user 8 Dis selepas demo gambar) + jambatan sama dengan LauncherActivity terkini: `copyText`, `launcher.json`, video latar, mod pembangun, `lowRam`, `pause`/`resume`, `manifest.php` + sandaran. Tetapan yang belum berfungsi di iOS disorok (firstPerson, voice, muzik + butang bunyi). Compile + paut + bundle di CI (run 48075956558). Belum diuji di iPhone.
+- [ ] Belum dibawa dari Android: fail dikunci (`lock`, UJI70) + buang fail tambahan (UJI71) sebelum main, cache video latar, `.mc_dev` untuk client game.
 
 ## F3: iOS, data + game boot (urutan 2)
 - [ ] Fail APK GTA dibundle dalam app (CMake `MC_APK_ASSETS`, ikut `assetfile.txt` sahaja), tak masuk repo. Cara CI dapat fail tu belum diputuskan (artifact CI repo public boleh dimuat turun sesiapa yang log masuk GitHub).
