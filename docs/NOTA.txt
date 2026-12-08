@@ -54,3 +54,15 @@ NOTA PROJEK MALAYCITY ENGINE (tambah sahaja, jangan padam; masa ikut Asia/Kuala_
 - Sentuhan (SDL_ios.cpp TouchEvent) disemak lawan ANDMain.cpp ProcessEvents: UP berulang dilangkau, heuristik (0,0) slot 2 tak tercetus, jari ketiga diabaikan. OK.
 - Tick PELAN_FASA jujur (belum diuji = belum tick).
 - Nota: ESign biasanya guna sijil pihak ketiga; kalau sijil ditarik balik app tak boleh buka. Sideloadly (Apple ID sendiri) lebih stabil.
+
+[08 Dec 2026 18:52] F1 LANGKAH 3: LINK + MalayCity.ipa
+- CMake: gtasa_game, gtasa_thirdparty, oswrapper_ios, sistem_ios jadi pustaka OBJECT; MalayCity (MACOSX_BUNDLE) dipaut dari semua objek (macam port Linux, tiada arkib: pemula statik semua unit ikut serta) + SDL2main + SDL2-static + OpenAL/OpenGLES/CoreFoundation framework, -Wl,-dead_strip, LINKER_LANGUAGE CXX. cmake_minimum_required 3.24 ($<LINK_LIBRARY:FRAMEWORK>). Runner: CMake 4.5.1.
+- SDL_HIDAPI OFF: HIDAPI iOS guna CoreBluetooth (perlu NSBluetoothAlwaysUsageDescription, kalau tak app boleh crash). Gamepad MFi/Xbox/PS tetap lewat GameController.framework.
+- app/Info.plist.in (configure_file @ONLY): bundle com.eeykal46.malaycity, nama papar MALAYCITY, versi 0.1.0, CFBundleVersion = github.run_number, MinimumOSVersion 15.0, DT* dari xcrun, landskap, UIRequiresFullScreen, UIStatusBarHidden, UIFileSharingEnabled + LSSupportsOpeningDocumentsInPlace, UILaunchScreen kosong (tanpa storyboard/ibtool; tanpa skrin pelancaran iOS jalankan app dalam mod serasi kecil).
+- Link pertama: 2 simbol tak jumpa sahaja: _ZN6CStats21GetPercentageProgressEv, _ZN6CStats24GetTimesMissionAttemptedEh, dari label __asm__ dalam Code/FrontEnd/Telemetry.cpp (nama ELF; Mach-O tambah '_' pada nama C++). Baiki: platform/mc_ios_simbol.cpp takrif dua label tu -> CStats sebenar.
+- SDL_ios.cpp: OBB diterima sebagai main.obb/patch.obb atau main.8.com.rockstargames.gtasa.obb/patch.8...; mesej data tiada sebut "two OBB files".
+- CI: ccache (actions/cache restore + save if: always()), run kedua 880/881 hit. Bungkus: plutil -lint, dsymutil, Payload/ -> MalayCity.ipa. ringkas_ralat.py kini lapor simbol tak jumpa/berganda.
+- Run 48043616225 (6543e39): lulus. MalayCity.ipa 2.8 MB, arm64, LC_BUILD_VERSION platform 2 (iOS) minos 15.0 sdk 26.5, Info.plist sah. Kod asal arm64 ~5.0 MB (jumlah text_bytes units-arm64.csv); CI kini cetak saiz __text untuk banding.
+- Artifact tak boleh dimuat turun dari sesi Claude (blob storage disekat proksi); semakan isi ipa dibuat dalam CI.
+- Push pertama ditolak: sesi lain (akaun eeeykal46) push commit semakan docs (15ccc3d). Rebase, tiada konflik.
+- BELUM: pasang di iPhone, uji. Ikon belum ada (perlu demo gambar dulu).

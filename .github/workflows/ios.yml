@@ -118,6 +118,7 @@ jobs:
             ls -lh build/ios/MalayCity.ipa | awk '{print $5, $NF}'
             ls "$APP"
             lipo -info "$APP/MalayCity"
+            size -m "$APP/MalayCity" | grep -E "Section (__text|__mod_init_func|__init_offsets)|total" || true
             otool -l "$APP/MalayCity" | grep -A5 LC_BUILD_VERSION | grep -E "platform|minos|sdk"
             otool -L "$APP/MalayCity" | tail -n +2
             plutil -p "$APP/Info.plist" | grep -E "CFBundleIdentifier|CFBundleVersion|CFBundleShortVersionString|MinimumOSVersion|DTSDKName"

@@ -22,7 +22,7 @@ Keputusan asas (8 Dis 2026):
 - [x] Rangka folder projek baru + salinan source GTA (`game/`, submodule, commit dalam `game/UPSTREAM.txt`).
 - [x] Pelan fasa (fail ni) + `docs/NOTA.txt` + titik sambung `docs/SAMBUNG.md` + `CLAUDE.md`.
 - [x] Repo GitHub `Eeykal46/malaycity-engine` (public). Satu-satunya repo yang Claude dibenarkan push. `game/` ialah submodule Almamu.
-- [ ] CI: build automatik iOS (macOS runner), Android (Linux), Windows. (iOS: compile unit lulus di CI 8 Dis; .ipa belum)
+- [ ] CI: build automatik iOS (macOS runner), Android (Linux), Windows. (iOS: .ipa terhasil di CI 8 Dis)
 
 ## F1: iOS, GTA SA biasa (single player), belum ada SA-MP
 - [x] Uji compile semua unit GTA untuk arm64 dengan clang moden + `char` bertanda (ABI Apple): 709/709 lulus (header Android NDK). Header iOS SDK 26.5 di CI: 709/709 + OS wrapper lulus (8 Dis).
@@ -33,7 +33,7 @@ Keputusan asas (8 Dis 2026):
   - [ ] Bunyi: OpenAL.framework Apple dulu; OpenAL Soft (CoreAudio) kalau gagal di iOS 26.
   - [ ] App ke latar belakang: jeda render (iOS matikan app kalau GL dipanggil di latar belakang).
   - [ ] Stub: Social Club, billing, cloud, haptik, video (sama macam port Linux).
-- [ ] Build: CMake → Xcode, arm64, `.ipa` tanpa tandatangan (CI macOS).
+- [x] Build: CMake + Ninja, arm64, `.ipa` tanpa tandatangan (CI macOS). (ipa terhasil + disemak di CI 8 Dis: arm64, iOS 15+, plist sah; belum dipasang)
 - [ ] Pasang di iPhone user guna sideload (ESign / Sideloadly / SideStore). Kena semak sokongan iOS 26.
 - [ ] Panduan uji F1: masuk menu, main mission pertama, simpan/muat, bunyi, sentuhan, jeda/sambung.
 

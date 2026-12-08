@@ -55,9 +55,14 @@ deps/SDL2               submodule SDL 2.32.10 (5d249570)
 7. **Lain-lain**
    - Skrin penuh, sorok home indicator, kawasan notch (safe area).
    - Pad Bluetooth (MFi/Xbox/PS) lewat SDL GameController, sama macam port Linux.
-8. **CI**
-   - GitHub Actions `macos-latest`, build `.app` tanpa tandatangan, zip jadi `MalayCity.ipa` (`Payload/`).
-   - Muat turun sebagai artifact.
+8. **CI** (siap 8 Dis 2026, `.github/workflows/ios.yml`)
+   - GitHub Actions `macos-latest` (macOS 26, Xcode 26.6), CMake + Ninja (bukan Xcode): `MalayCity.app` tanpa tandatangan, zip `Payload/` jadi `MalayCity.ipa`.
+   - Artifact: `MalayCity-ipa`, `MalayCity-dSYM`, `ios-compile-log` (30 hari / 90 hari).
+   - ccache disimpan antara run (walaupun build gagal): run kedua ~880/881 objek dari cache.
+   - Semua bahagian pustaka OBJECT dipaut terus (macam port Linux), `-dead_strip`. Bundle ID `com.eeykal46.malaycity`, versi 0.1.0, nombor build = nombor run CI.
+   - `Info.plist` (`app/Info.plist.in`): landskap, skrin penuh, status bar tersorok, `UIFileSharingEnabled` + `LSSupportsOpeningDocumentsInPlace`, `UILaunchScreen` kosong (tanpa storyboard, iOS 14+). Belum ada ikon.
+   - SDL dibina tanpa HIDAPI (gamepad lewat GameController.framework; HIDAPI iOS guna Bluetooth, perlu izin dalam Info.plist).
+   - Link: hanya 2 simbol tak jumpa: `Telemetry.cpp` panggil `CStats::GetPercentageProgress` / `GetTimesMissionAttempted` lewat label asm dengan nama ELF; di Mach-O nama C++ ada `_` tambahan. `platform/mc_ios_simbol.cpp` takrif label tu.
 9. **Pasang**
    - User biasa pasang IPA terus di iPhone guna **ESign**. Atau PC Windows: **Sideloadly** + Apple ID percuma. Atau SideStore/AltStore.
    - Apple ID percuma: tandatangan tamat dalam 7 hari (pasang semula), had 3 app.
@@ -71,7 +76,7 @@ Semua ni compile di CI, **belum diuji di iPhone**.
 - **Kitar hayat:** `SDL_APP_WILLENTERBACKGROUND` dipanggil terus dalam pam acara: kesan `NV_EVENT_PAUSE` dibuat di situ (`OSET_Pause` kalau game dah mula), kemudian tunggu thread GL lepaskan konteks (`GraphicsThread` RenderQueue.cpp berhenti bila `IsAndroidPaused`), had 2 s, dengan `glFinish`. Swap dilangkau bila di latar belakang. Kembali ke depan → `NV_EVENT_RESUME`.
 - **Semafor:** Darwin tak sokong `sem_init` (pulang -1); tanpa ganti `RenderQueue::Flush/Finish` tak tunggu thread GL. Diganti mutex + cond dalam `OSWrapperIOS.cpp`.
 - **Stack thread:** lalai Darwin 512 KiB, bionic ~1 MiB. `NVThreadSpawnJNIThread` beri sekurang-kurangnya 1 MiB.
-- **Fail:** `Documents/gamedata/` (data, `chdir` ke sini), `Documents/save/` (`StorageRootBuffer`), laluan mutlak untuk OBB (`ZIPFile` simpan dalam `char[260]`, laluan iOS ~105 aksara). Kalau `main.obb` atau `assets/` tiada, app tunjuk mesej (Bahasa Inggeris) dan keluar.
+- **Fail:** `Documents/gamedata/` (data, `chdir` ke sini; OBB nama `main.obb`/`patch.obb` atau nama asal Android `main.8.com.rockstargames.gtasa.obb`), `Documents/save/` (`StorageRootBuffer`), laluan mutlak untuk OBB (`ZIPFile` simpan dalam `char[260]`, laluan iOS ~105 aksara). Kalau `main.obb` atau `assets/` tiada, app tunjuk mesej (Bahasa Inggeris) dan keluar.
 - **Log:** `Documents/log.txt` (stderr + stdout, ditulis semula setiap buka): model, versi iOS, alamat muat binari, dan bila crash: isyarat, pc/lr/sp, backtrace. Setiap thread ada tindanan isyarat ganti (crash stack penuh pun tercatat).
 - **Peranti:** `AND_DeviceType` = RAM MB << 6 | teras > 1 | telefon (bukan iPad). `AND_GetDeviceInfo(1)` = 1 (ada skrin sentuh). Kesan sampingan: menu Settings tunjuk butang Social Club (stub, tak buat apa-apa).
 - **GL:** `eglGetProcAddress` lewat SDL; `glAlphaFuncQCOM` dapat fungsi kosong.
