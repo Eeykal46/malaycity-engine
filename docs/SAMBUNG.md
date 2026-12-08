@@ -1,7 +1,7 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F3 iOS: fail APK GTA kini dalam app (dari repo awam kuzia15/samp-mobile) → uji game boot pertama kali
-**Kemas kini terakhir:** 08 Dec 2026 22:25
+**Fasa sekarang:** F2/F3 iOS: muat turun data di iPhone (dibaiki: bar tersekat) → kemudian uji game boot pertama kali
+**Kemas kini terakhir:** 08 Dec 2026 22:36
 
 ## Arahan user terkini (8 Dis 2026 malam; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -37,15 +37,19 @@
   `app/src/main/assets`, tanpa token), `-DMC_APK_ASSETS` → 122 fail unik dalam `MalayCity.app/assets/` (ikut
   `assetfile.txt`; JapaneseFont.png memang tiada). ipa ~10 MB. Run 48079943932 lulus; run 48080686851 = kira tanpa pendua.
 
+- Uji iPhone 8 Dis 22:31 (ipa run 48080686851): launcher CYBER keluar, fon dimuat (Tektur, Mono, Inter), tetapan
+  disorok betul, muat turun mula (674 MB, "UPDATING") TAPI bar kaku di 86 KB, 0 KB/s, `texdb/gta_int.img`. Punca:
+  RangeFetch lama muat ke fail sementara + salin ke .mcpart bila selesai, kemajuan dari task.progress → bar kaku
+  sepanjang fail besar, putus = bait fail hilang. Dibaiki (19e5930): strim terus ke .mcpart (macam Android), log
+  kemajuan setiap 10 s, semakan disirikan, masa latar belakang iOS. Run 48083243203.
+
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-1. **[dah diberi]** Pasang ipa run 48080686851 (artifact `MalayCity-ipa`, ada fail APK GTA) guna ESign, buka app.
-   Dijangka: launcher CYBER → semak kemas kini → muat turun (tekstur PVR). Minta screenshot + `log.txt`
-   (`[JS] [MC-IOS] fon:`, `tetapan disorok`, `launcher.json`). Ipa lama (48070786327, 48076553010) dah lapuk.
-2. Lepas muat turun siap: taip nama, tekan PLAY. Dijangka: launcher tutup → enjin GTA mula (PERTAMA KALI lepas data
-   check). Minta `log.txt` + `log_sebelum.txt` (kalau crash) dan screenshot. Baca alamat crash guna artifact
-   `MalayCity-dSYM` run yang sama.
-3. Baiki ikut log sampai menu utama GTA keluar, kemudian main biasa sekali (F3: mission pertama, simpan/muat, bunyi,
-   sentuhan, jeda/sambung) + panduan uji.
+1. **[dah diberi]** Pasang ipa run 48083243203 guna ESign (tindih yang lama, data dalam Files kekal), buka app, biar
+   muat turun jalan (wifi, app terbuka). Bar patut bergerak + KB/s. Minta screenshot + `log.txt` (cari
+   `muat turun mula`, `muat turun: x / y MB, z KB/s` setiap 10 s, `gagal`, `tamat`).
+2. Lepas muat turun siap: taip nama, tekan PLAY. Dijangka: launcher tutup → enjin GTA mula (PERTAMA KALI). Minta
+   `log.txt` + `log_sebelum.txt` (kalau crash) dan screenshot. Baca alamat crash guna artifact `MalayCity-dSYM` run sama.
+3. Baiki ikut log sampai menu utama GTA keluar, kemudian main biasa sekali (F3) + panduan uji.
 4. F4 SA-MP asas separuh-separuh: connect → spawn → jalan kaki → chat; setiap batch panduan uji + skrip PAWN
    (Peraturan SA-MP dalam PELAN_FASA). Logik dari client Android MALAYCITY_FULL/mobile, tulis semula tanpa hook. Server
    dari launcher dalam memori (`mc_launcher_*`). Bila client sokong First Person / Voice, buang dari
@@ -53,7 +57,7 @@
 5. `Documents/gamedata` (salinan manual lama) boleh dipadam bila user perlukan ruang (ajar bila sesuai).
 
 ## Tunggu user
-- Pasang ipa run 48080686851, buka app, hantar screenshot launcher + `log.txt`.
+- Pasang ipa run 48083243203, biar muat turun jalan, hantar screenshot + `log.txt`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
@@ -69,3 +73,4 @@
 | 8 Dis 2026 | chat lain | Arahan baru user (launcher → data → SA-MP, tiada hook). F2: launcher iOS MALAYCITY_FULL/ios dalam `platform/ios/launcher` (Swift dipaut ke MalayCity, MAIN mula enjin), data + fail user dalam folder launcher, APK dari bundle, PVR sahaja. PELAN_FASA disusun semula (F0–F12). |
 | 8 Dis 2026 | chat lain | Demo gambar tema CYBER (tools/demo); user setuju. F2: launcher iOS tema CYBER (HTML + media Android), jambatan disamakan dengan LauncherActivity terkini (copyText, launcher.json, video latar, mod pembangun, manifest.php), tetapan yang belum berfungsi disorok. CI lulus. |
 | 8 Dis 2026 | chat lain | F3: fail APK GTA dibundle masa build dari repo awam kuzia15/samp-mobile (pilihan user; 123 fail sama md5 dengan MALAYCITY_FULL), tanpa token, tak masuk repo. CI lulus (ipa ~10 MB). |
+| 8 Dis 2026 | chat lain | Uji iPhone: launcher CYBER OK, muat turun kaku di 86 KB. Dibaiki: strim terus ke .mcpart (kemajuan + sambung di tengah fail), log muat turun 10 s, semakan disirikan, masa latar belakang. |
