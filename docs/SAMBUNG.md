@@ -19,7 +19,7 @@
    - B: main OBB → rename `.zip` → extract → folder `main` (semak isi: `texdb`, `audio`, `data`... terus di dalam).
    - C: patch OBB → folder `patch` (asing, jangan gabung ke `main`).
    - A: `assets` dari repo MALAYCITY_FULL (Download ZIP di Safari) → `gamedata/assets`, buang `cef`, `launcher`, `mcui`, `settings.ini`.
-2. Pasang ipa baru dari run CI terbaru (ada sokongan fail lepas), buka app, hantar `log.txt`.
+2. Pasang ipa baru (sokongan fail lepas): https://github.com/Eeykal46/malaycity-engine/actions/runs/48054061534 (artifact `MalayCity-ipa`), buka app, hantar `log.txt`.
 3. Baiki ikut `log.txt` (alamat crash dibaca dengan artifact `MalayCity-dSYM`).
 4. Lepas main menu keluar: ikon app (tunjuk demo gambar dulu), video intro, papan kekunci skrin.
 
