@@ -30,6 +30,12 @@ sahaja: semua yang tersenarai dalam `assetfile.txt` dalam folder tu (122 fail, Â
 Bukan GTA (buang): folder `cef`, `launcher`, `mcui`, dan fail `settings.ini`.
 `Textures/fonts/JapaneseFont.png` tiada dalam repo (cuma perlu untuk bahasa Jepun).
 
+**Cara cepat (8 Dis 2026):** Claude sediakan `assets.zip` (7.1 MB) dalam chat: 122 fail yang tersenarai dalam
+`assetfile.txt`, saiz disemak sama dengan repo, fail terus di akar zip. Simpan ke Files, tekan sekali (jadi folder
+`assets`), pindah folder tu ke `gamedata`. Zip ni **tak** disimpan dalam repo ni.
+
+Cara manual:
+
 1. Safari (log masuk GitHub): buka `https://github.com/Eeykal46/MALAYCITY_FULL`, tekan butang **Code**, pilih
    **Download ZIP** (Â±84 MB). Kalau butang tak nampak: **aA** > **Request Desktop Website**.
 2. Files > **Downloads**: tekan `MALAYCITY_FULL-main.zip` sekali. Folder `MALAYCITY_FULL-main` keluar.
