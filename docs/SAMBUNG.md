@@ -1,7 +1,7 @@
 # SAMBUNG DARI SINI
 
 **Fasa sekarang:** F1 iOS, GTA SA biasa (belum SA-MP)
-**Kemas kini terakhir:** 08 Dec 2026 18:52
+**Kemas kini terakhir:** 08 Dec 2026 19:01
 
 ## Dah siap
 - Langkah 1: CI iOS (`.github/workflows/ios.yml`) compile **709/709 unit GTA + OS wrapper** untuk iOS arm64 (Xcode 26.6, iOS SDK 26.5), 0 ralat. Run lulus: https://github.com/Eeykal46/malaycity-engine/actions/runs/48015636335
@@ -11,20 +11,19 @@
 - Langkah 3: **`MalayCity.ipa` terhasil di CI** (2.8 MB, arm64, iOS 15+, SDK 26.5, tanpa tandatangan). Run: https://github.com/Eeykal46/malaycity-engine/actions/runs/48043616225
   - Artifact `MalayCity-ipa` (pasang), `MalayCity-dSYM` (baca alamat crash), `ios-compile-log`. Simpan 30 hari.
   - Link cuma perlukan satu baiki: label asm `Telemetry.cpp` (nama ELF CStats) → `platform/mc_ios_simbol.cpp`.
-  - **Belum dipasang / belum diuji di iPhone.**
+  - **Uji pertama di iPhone (8 Dis 19:00):** iPhone 13 Pro, **iOS 27.2.1**, dipasang guna ESign 5.0.2 (sijil pihak ketiga). App buka, landskap, mesej "Game data not found" keluar. Data game belum disalin, jadi game sendiri belum diuji.
 
 ## Langkah seterusnya
 1. **User pasang dan uji** (ajar satu langkah satu masa, tunggu user jawab):
-   1. Muat turun artifact `MalayCity-ipa` dari run Actions terbaru (perlu log masuk GitHub) → buka zip dalam Files → `MalayCity.ipa`.
-   2. Pasang guna ESign (atau Sideloadly di PC).
-   3. Buka app sekali: keluar mesej "Game data not found" dan folder `gamedata` dicipta.
-   4. Files > On My iPhone > MALAYCITY > gamedata: salin folder `assets` dari APK GTA SA 2.10, dan dua OBB (`main...obb`, `patch...obb`; nama asal Android pun diterima).
-   5. Buka app, uji ikut senarai dalam RANCANGAN_F1. Kalau crash/hitam: kongsi `log.txt` (folder MALAYCITY).
+   1. ~~Muat turun ipa~~, ~~pasang guna ESign~~, ~~buka app sekali (mesej data tiada)~~: siap 8 Dis.
+   2. Semak folder Files > On My iPhone > MALAYCITY ada `gamedata`, `save`, `log.txt`.
+   3. Files > On My iPhone > MALAYCITY > gamedata: salin folder `assets` dari APK GTA SA 2.10, dan dua OBB (`main...obb`, `patch...obb`; nama asal Android pun diterima).
+   4. Buka app, uji ikut senarai dalam RANCANGAN_F1. Kalau crash/hitam: kongsi `log.txt` (folder MALAYCITY).
 2. Baiki ikut `log.txt` (alamat crash dibaca dengan artifact `MalayCity-dSYM`).
 3. Lepas main menu keluar: ikon app (tunjuk demo gambar dulu), video intro, papan kekunci skrin.
 
 ## Tunggu user
-- Pasang ipa + salin data + hantar keputusan/`log.txt`.
+- Semak folder MALAYCITY dalam Files, salin data game, hantar keputusan/`log.txt`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
@@ -34,3 +33,4 @@
 | 8 Dis 2026 | chat lain | F1 langkah 2: lapisan iOS (SDL2 2.32.10, sentuhan NV_EVENT_MULTITOUCH, parkir GL sebelum latar belakang, semafor + stack thread Darwin, Documents, log/crash). CI compile 0 ralat. Belum link. |
 | 8 Dis 2026 | eeeykal46 | Semak langkah 1+2: betul (game/ tak diubah, flag ikut asal, logik sentuhan OK, CI lulus). Tiada perubahan kod. |
 | 8 Dis 2026 | chat lain | F1 langkah 3: link MalayCity.app (pustaka OBJECT, OpenAL.framework, SDL2main, -dead_strip) + Info.plist + .ipa artifact di CI, ccache. Baiki label asm CStats (Mach-O). Belum dipasang. |
+| 8 Dis 2026 | chat lain | Uji pertama: MalayCity.ipa dipasang (ESign) di iPhone 13 Pro iOS 27.2.1, app buka dalam landskap, mesej data tiada keluar. Data belum disalin. |

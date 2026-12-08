@@ -34,7 +34,7 @@ Keputusan asas (8 Dis 2026):
   - [ ] App ke latar belakang: jeda render (iOS matikan app kalau GL dipanggil di latar belakang).
   - [ ] Stub: Social Club, billing, cloud, haptik, video (sama macam port Linux).
 - [x] Build: CMake + Ninja, arm64, `.ipa` tanpa tandatangan (CI macOS). (ipa terhasil + disemak di CI 8 Dis: arm64, iOS 15+, plist sah; belum dipasang)
-- [ ] Pasang di iPhone user guna sideload (ESign / Sideloadly / SideStore). Kena semak sokongan iOS 26.
+- [x] Pasang di iPhone user guna sideload (ESign / Sideloadly / SideStore). (8 Dis: ESign 5.0.2, iPhone 13 Pro iOS 27.2.1, app buka)
 - [ ] Panduan uji F1: masuk menu, main mission pertama, simpan/muat, bunyi, sentuhan, jeda/sambung.
 
 ## F2: Android, GTA SA biasa dari source
