@@ -17,3 +17,4 @@ gamedata/
 # lain-lain
 .DS_Store
 *.zip
+.ccache/

@@ -1,5 +1,7 @@
 # GitHub Actions: build iOS.
-# Compile semua unit GTA + SDL2 + lapisan iOS untuk iOS arm64 (pustaka statik). Belum ada MalayCity.app / .ipa (langkah 3).
+# Bina MalayCity.app untuk iOS arm64 (unit GTA + SDL2 + lapisan iOS), bungkus jadi MalayCity.ipa tanpa tandatangan.
+# Artifact: MalayCity-ipa (pasang guna ESign/Sideloadly), MalayCity-dSYM (baca alamat crash dalam log.txt),
+# ios-compile-log (log penuh + ringkasan ralat).
 name: iOS
 
 on:
@@ -33,13 +35,26 @@ permissions:
 
 jobs:
   compile:
-    name: Compile unit GTA (iOS arm64)
+    name: Build MalayCity.ipa (iOS arm64)
     runs-on: macos-latest
     timeout-minutes: 60
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPRESS: "1"
+      CCACHE_MAXSIZE: 2G
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
+
+      # objek yang dah dicompile disimpan antara run: unit GTA yang tak berubah tak dicompile semula
+      - name: Ambil ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: ccache-ios-${{ github.sha }}
+          restore-keys: ccache-ios-
 
       - name: Alat dan SDK
         run: |
@@ -58,7 +73,10 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
           command -v ninja >/dev/null || brew install ninja
+          command -v ccache >/dev/null || brew install ccache
           ninja --version
+          ccache --version | head -1
+          ccache -z
 
       - name: Semak token GL/EGL lawan Khronos
         run: python3 tools/ci/semak_token_gl.py platform/ios/include "${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
@@ -67,8 +85,10 @@ jobs:
         run: >
           cmake -S platform/ios -B build/ios -G Ninja
           -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_OBJC_COMPILER_LAUNCHER=ccache
+          -DMC_BUILD=${{ github.run_number }}
 
-      - name: Compile semua unit (teruskan walaupun ada ralat)
+      - name: Compile + link (teruskan walaupun ada ralat)
         id: compile
         run: |
           set +e
@@ -81,6 +101,46 @@ jobs:
           python3 tools/ci/ringkas_ralat.py build/ios/compile.log "$GITHUB_WORKSPACE" build/ios/ralat.md build/ios/ralat.tsv
           cat build/ios/ralat.md >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Bungkus MalayCity.ipa
+        id: ipa
+        if: steps.compile.outputs.rc == '0'
+        run: |
+          APP=build/ios/MalayCity.app
+          test -x "$APP/MalayCity"
+          plutil -lint "$APP/Info.plist"
+          dsymutil "$APP/MalayCity" -o build/ios/MalayCity.app.dSYM
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          (cd build/ipa && zip -qry ../ios/MalayCity.ipa Payload)
+          {
+            echo "## MalayCity.ipa"
+            echo '```'
+            ls -lh build/ios/MalayCity.ipa | awk '{print $5, $NF}'
+            ls "$APP"
+            lipo -info "$APP/MalayCity"
+            otool -l "$APP/MalayCity" | grep -A5 LC_BUILD_VERSION | grep -E "platform|minos|sdk"
+            otool -L "$APP/MalayCity" | tail -n +2
+            plutil -p "$APP/Info.plist" | grep -E "CFBundleIdentifier|CFBundleVersion|CFBundleShortVersionString|MinimumOSVersion|DTSDKName"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Simpan MalayCity.ipa
+        if: steps.ipa.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalayCity-ipa
+          path: build/ios/MalayCity.ipa
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Simpan dSYM
+        if: steps.ipa.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalayCity-dSYM
+          path: build/ios/MalayCity.app.dSYM
+          retention-days: 30
+
       - name: Simpan log
         if: always()
         uses: actions/upload-artifact@v4
@@ -91,6 +151,19 @@ jobs:
             build/ios/ralat.md
             build/ios/ralat.tsv
           if-no-files-found: ignore
+
+      - name: Statistik ccache
+        if: always()
+        run: ccache -s || true
+
+      # disimpan walaupun build gagal, supaya run seterusnya (yang baiki ralat) laju
+      - name: Simpan ccache
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ccache-ios-${{ github.sha }}
 
       - name: Keputusan
         run: test "${{ steps.compile.outputs.rc }}" = "0"

@@ -627,17 +627,30 @@ int AND_FileRename(const char *oldFilename, const char *newFilename, int overWri
     return rename(oldFilename, newFilename) == 0;
 }
 
-// Laluan mutlak; NvFOpen letak StorageBaseRootBuffer ("") + "/" di depan, dan ZIPFile simpan dalam char[260]
+// OBB boleh disalin dengan nama pendek (main.obb) atau nama asal Android (main.8.com.rockstargames.gtasa.obb), supaya
+// pemain tak perlu tukar nama dalam app Files. Pulang laluan mutlak: NvFOpen letak StorageBaseRootBuffer ("") + "/"
+// di depan, dan ZIPFile simpan laluan dalam char[260].
+static void ArchivePath(char *out, size_t size, const char *shortName, const char *androidName)
+{
+    snprintf(out, size, "%s%s", DataPath, shortName);
+    if (access(out, F_OK) == 0)
+        return;
+    char android[1024];
+    snprintf(android, sizeof(android), "%s%s", DataPath, androidName);
+    if (access(android, F_OK) == 0)
+        snprintf(out, size, "%s", android);
+}
+
 char *AND_FileGetArchiveName(OSFileArchive type)
 {
     char *name = (char *)malloc(1024);
     switch (type)
     {
     case OSFA_DataMain:
-        snprintf(name, 1024, "%smain.obb", DataPath);
+        ArchivePath(name, 1024, "main.obb", "main.8.com.rockstargames.gtasa.obb");
         break;
     case OSFA_DataPatch:
-        snprintf(name, 1024, "%spatch.obb", DataPath);
+        ArchivePath(name, 1024, "patch.obb", "patch.8.com.rockstargames.gtasa.obb");
         break;
     default:
         name[0] = 0;
@@ -759,9 +772,10 @@ static bool DataReady()
 {
     char path[1024];
     struct stat info;
-    snprintf(path, sizeof(path), "%smain.obb", DataPath);
+    ArchivePath(path, sizeof(path), "main.obb", "main.8.com.rockstargames.gtasa.obb");
     if (stat(path, &info) != 0)
         return false;
+    fprintf(stderr, "arkib utama: %s\n", path);
     snprintf(path, sizeof(path), "%sassets", DataPath);
     return stat(path, &info) == 0 && S_ISDIR(info.st_mode);
 }
@@ -800,8 +814,8 @@ int main(int argc, char *argv[])
         fprintf(stderr, "data game tiada dalam %s\n", DataPath);
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MALAYCITY",
                                  "Game data not found.\n\nIn the Files app, open On My iPhone > MALAYCITY > gamedata "
-                                 "and copy in the assets folder from the APK, main.obb and patch.obb. Then open the "
-                                 "app again.",
+                                 "and copy in the assets folder from the APK and the two OBB files (main and patch). "
+                                 "Then open the app again.",
                                  NULL);
         SDL_Quit();
         return 1;

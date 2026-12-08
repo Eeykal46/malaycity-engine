@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ringkas log compile Ninja (ninja -k 0): unit gagal, ralat paling kerap.
+"""Ringkas log compile Ninja (ninja -k 0): unit gagal, ralat paling kerap, simbol link tak jumpa / berganda.
 
     python3 tools/ci/ringkas_ralat.py <compile.log> <akar repo> <keluar.md> <keluar.tsv>
 
@@ -15,6 +15,40 @@ import sys
 ERROR = re.compile(r"^(.*?):(\d+):(\d+): (?:fatal )?error: (.*)$")
 SOURCE = re.compile(r'\s-c\s+("[^"]+"|\S+)')
 PROGRESS = re.compile(r"^\[(\d+)/(\d+)\]")
+UNDEF_SYMBOL = re.compile(r'^\s+"(.+)", referenced from:\s*$')
+REFERRER = re.compile(r"^\s{4,}(.+?) in (\S+)\s*$")
+DUPLICATE = re.compile(r"^(?:ld: )?duplicate symbol '?(.+?)'? in:\s*$")
+
+
+def link_problems(lines):
+    """{simbol: perujuk pertama} untuk "Undefined symbols", dan senarai simbol berganda"""
+    undefined, duplicates = {}, []
+    symbol = None
+    in_block = False
+    for line in lines:
+        if line.startswith("Undefined symbols for architecture"):
+            in_block = True
+            symbol = None
+            continue
+        m = DUPLICATE.match(line)
+        if m:
+            duplicates.append(m.group(1))
+            continue
+        if not in_block:
+            continue
+        m = UNDEF_SYMBOL.match(line)
+        if m:
+            symbol = m.group(1)
+            undefined.setdefault(symbol, "")
+            continue
+        m = REFERRER.match(line)
+        if m and symbol is not None:
+            if not undefined[symbol]:
+                undefined[symbol] = f"{m.group(1)} ({os.path.basename(m.group(2))})"
+            continue
+        if line.startswith("ld:") or not line.startswith(" "):
+            in_block = False
+    return undefined, duplicates
 
 
 def main():
@@ -59,6 +93,8 @@ def main():
                 by_msg[msg] += 1
                 where.setdefault(msg, (rel(file), line))
 
+    undefined, duplicates = link_problems(lines)
+
     with open(out_tsv, "w") as f:
         for src, errs in failed:
             first = f"{rel(errs[0][0])}:{errs[0][1]}: {errs[0][2]}" if errs else "(tiada baris error dalam log)"
@@ -76,10 +112,23 @@ def main():
             md.append(f"- `{rel(src)}`: {first}")
     else:
         md.append("Semua unit compile tanpa ralat.")
+    if undefined:
+        md += ["", f"### Simbol tak jumpa masa link ({len(undefined)})", "", "| Simbol | Dirujuk oleh |", "|---|---|"]
+        for symbol, referrer in sorted(undefined.items()):
+            md.append(f"| `{symbol}` | `{referrer}` |")
+    if duplicates:
+        md += ["", f"### Simbol berganda ({len(duplicates)})", ""]
+        md += [f"- `{d}`" for d in sorted(set(duplicates))]
     with open(out_md, "w") as f:
         f.write("\n".join(md) + "\n")
 
     print(f"Unit gagal: {len(failed)} (langkah Ninja: {total})")
+    if undefined:
+        print(f"Simbol tak jumpa: {len(undefined)}")
+        for symbol, referrer in sorted(undefined.items()):
+            print(f"  UNDEF {symbol}  <-  {referrer}")
+    for d in sorted(set(duplicates)):
+        print(f"  DUP {d}")
     for msg, n in by_msg.most_common(40):
         file, line = where[msg]
         print(f"  {n:4d}  {msg}  [{file}:{line}]")

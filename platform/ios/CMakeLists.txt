@@ -1,11 +1,14 @@
 # CMake, platform/ios/CMakeLists.txt, iOS arm64 (iOS 15+).
-# Unit GTA + lapisan iOS (OS wrapper, SDL2, stub, log) sebagai pustaka statik. Belum link app: MalayCity.app dan
-# .ipa datang di langkah seterusnya (RANCANGAN_F1.md).
+# Unit GTA + lapisan iOS (OS wrapper, SDL2, stub, log) dipaut jadi MalayCity.app. .ipa dibungkus oleh CI
+# (.github/workflows/ios.yml).
 #
 #   cmake -S platform/ios -B build/ios -G Ninja -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 \
 #         -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
 #   ninja -C build/ios -k 0
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.24)
+if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+  set(CMAKE_OSX_DEPLOYMENT_TARGET 15.0 CACHE STRING "iOS paling rendah")
+endif()
 project(malaycity C CXX)
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
@@ -61,12 +64,15 @@ set(GAME_FLAGS
   $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>)
 set(GAME_DEFINES PNG_ARM_NEON_OPT=0 GLES_SILENCE_DEPRECATION)
 
+# Semua bahagian ialah pustaka OBJECT dan dipaut terus ke MalayCity (macam port Linux, dan macam libGTASA.so yang
+# paut setiap objek): tiada arkib statik, jadi pemula statik setiap unit ikut serta walaupun tiada siapa rujuk unitnya.
+
 # game + RenderWare: -ffinite-math-only macam cc.sh (unit bukan pustaka)
-add_library(gtasa_game STATIC ${GAME_SOURCES})
+add_library(gtasa_game OBJECT ${GAME_SOURCES})
 target_compile_options(gtasa_game PRIVATE ${GAME_FLAGS} -ffinite-math-only)
 
 # zlib, libjpeg, libpng, mpg123: flag per-pustaka dari thirdparty.csv (units.py)
-add_library(gtasa_thirdparty STATIC ${THIRDPARTY_SOURCES})
+add_library(gtasa_thirdparty OBJECT ${THIRDPARTY_SOURCES})
 target_compile_options(gtasa_thirdparty PRIVATE ${GAME_FLAGS})
 
 # SDL2 2.32.10 (deps/SDL2, submodule), static: tetingkap + konteks GLES2 (UIKit/EAGL), sentuhan, gamepad, kitar hayat
@@ -77,18 +83,19 @@ set(SDL_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL_STATIC ON CACHE BOOL "" FORCE)
 set(SDL_TEST OFF CACHE BOOL "" FORCE)
 set(SDL_VULKAN OFF CACHE BOOL "" FORCE)
+set(SDL_HIDAPI OFF CACHE BOOL "" FORCE)  # gamepad lewat GameController.framework; HIDAPI iOS guna Bluetooth (perlu izin)
 set(SDL2_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
 set(SDL2_DISABLE_UNINSTALL ON CACHE BOOL "" FORCE)
 add_subdirectory(${REPO}/deps/SDL2 ${CMAKE_BINARY_DIR}/SDL2)
 
 # OS wrapper GTA + lapisan SDL iOS (unity build, unit platform asal: build release, NDEBUG) + stub servis Android
-add_library(oswrapper_ios STATIC platform/OSWrapperIOS.cpp platform/Stubs.cpp)
+add_library(oswrapper_ios OBJECT platform/OSWrapperIOS.cpp platform/Stubs.cpp)
 target_compile_options(oswrapper_ios PRIVATE ${GAME_FLAGS} -ffinite-math-only)
 target_compile_definitions(oswrapper_ios PRIVATE NDEBUG)
 target_link_libraries(oswrapper_ios PRIVATE SDL2::SDL2-static)
 
 # Folder rumah, log dan crash ke Documents/log.txt (header Apple, dipisah dari unit GTA)
-add_library(sistem_ios STATIC platform/mc_ios_sistem.c)
+add_library(sistem_ios OBJECT platform/mc_ios_sistem.c)
 
 foreach(t gtasa_game gtasa_thirdparty oswrapper_ios)
   target_include_directories(${t} PRIVATE ${GAME_INCLUDES})
@@ -105,3 +112,23 @@ endforeach()
 
 set_property(SOURCE ${GAME}/src/RWMBR/SDK/tool/png/rtpng.cpp APPEND PROPERTY COMPILE_OPTIONS
              -include ${CMAKE_CURRENT_SOURCE_DIR}/include/rtpng_compat.h)
+
+# MalayCity.app
+set(MC_VERSI "0.1.0" CACHE STRING "Versi app (CFBundleShortVersionString)")
+set(MC_BUILD "1" CACHE STRING "Nombor build (CFBundleVersion); CI guna nombor run")
+set(MC_BUNDLE_ID "com.eeykal46.malaycity" CACHE STRING "Bundle ID")
+execute_process(COMMAND xcrun --sdk iphoneos --show-sdk-version OUTPUT_VARIABLE MC_SDK_VERSI
+                OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+configure_file(app/Info.plist.in ${CMAKE_BINARY_DIR}/Info.plist @ONLY)
+
+add_executable(MalayCity MACOSX_BUNDLE
+  $<TARGET_OBJECTS:gtasa_game> $<TARGET_OBJECTS:gtasa_thirdparty>
+  $<TARGET_OBJECTS:oswrapper_ios> $<TARGET_OBJECTS:sistem_ios>)
+set_target_properties(MalayCity PROPERTIES
+  LINKER_LANGUAGE CXX
+  MACOSX_BUNDLE_INFO_PLIST ${CMAKE_BINARY_DIR}/Info.plist)
+# SDL2main: main() UIKit yang panggil SDL_main (main dalam SDL_ios.cpp). Bunyi: OpenAL.framework Apple (RANCANGAN_F1).
+target_link_libraries(MalayCity PRIVATE SDL2::SDL2main SDL2::SDL2-static
+                      "$<LINK_LIBRARY:FRAMEWORK,OpenAL>" "$<LINK_LIBRARY:FRAMEWORK,OpenGLES>"
+                      "$<LINK_LIBRARY:FRAMEWORK,CoreFoundation>")
+target_link_options(MalayCity PRIVATE -Wl,-dead_strip)
