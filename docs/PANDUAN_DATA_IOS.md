@@ -8,8 +8,8 @@
   **Files > On My iPhone > MALAYCITY** (`Documents/` app): `texdb/`, `models/`, `anim/`, `audio/`, `data/`, `fonts/`,
   `Text/`, `SAMP/`, `stream.ini`, `Adjustable.cfg`. Tekstur **PVR sahaja** (varian DXT/ETC Android tak dimuat turun).
   Muat turun boleh sambung semula; skrin tak auto-kunci semasa muat turun.
-- **Fail APK GTA** (Fonts, Text, Textures, data, audio, scache*, `assetfile.txt`) ada dalam app sendiri (dibundle masa
-  build, tak masuk repo). Belum: PELAN_FASA F3.
+- **Fail APK GTA** (Fonts, Text, Textures, data, audio, scache*, `assetfile.txt`) ada dalam app sendiri: CI ambil
+  masa build dari repo awam `kuzia15/samp-mobile` (GTA-2.10), tak masuk repo ni.
 - **Simpanan permainan dan tetapan GTA** (`GTASAsf*.b`, `gta_sa.set`, `Adjustable.cfg`): terus dalam folder MALAYCITY,
   macam folder `files/` Android.
 - **Log:** `MALAYCITY/log.txt` (run ni), `log_sebelum.txt` (run lepas), `fail.txt` (semua fail data yang enjin jumpa).

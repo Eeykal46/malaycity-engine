@@ -8,4 +8,4 @@
 - **Bakal ditambah:** OpenAL Soft baru (LGPL-2) kalau perlu, ANGLE (BSD), RakNet (BSD, dari client Android SA-MP).
 - **SA-MP:** protokol dan client asal milik pasukan SA-MP. Kod client dalam `mc/samp/` disalin dari client Android MALAYCITY.
 
-Grand Theft Auto: San Andreas © Rockstar Games / Take-Two Interactive. Repo ni **tidak** mengandungi data game (APK, OBB, model, tekstur, audio). Pemain mesti guna data sendiri.
+Grand Theft Auto: San Andreas © Rockstar Games / Take-Two Interactive. Repo ni **tidak** mengandungi data game (APK, OBB, model, tekstur, audio). Fail APK GTA dalam `.ipa` diambil masa build oleh CI dari repo awam [kuzia15/samp-mobile](https://github.com/kuzia15/samp-mobile) (cawangan GTA-2.10, commit dikunci dalam `.github/workflows/ios.yml`); data lain dimuat turun oleh launcher dari `malaycity.com`.

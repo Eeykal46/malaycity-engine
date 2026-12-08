@@ -69,7 +69,7 @@ sahaja: jangan ubah, jangan push.
 - [ ] Belum dibawa dari Android: fail dikunci (`lock`, UJI70) + buang fail tambahan (UJI71) sebelum main, cache video latar, `.mc_dev` untuk client game.
 
 ## F3: iOS, data + game boot (urutan 2)
-- [ ] Fail APK GTA dibundle dalam app (CMake `MC_APK_ASSETS`, ikut `assetfile.txt` sahaja), tak masuk repo. Cara CI dapat fail tu belum diputuskan (artifact CI repo public boleh dimuat turun sesiapa yang log masuk GitHub).
+- [ ] Fail APK GTA dibundle dalam app (CMake `MC_APK_ASSETS`, ikut `assetfile.txt` sahaja), tak masuk repo. Keputusan user 8 Dis: CI ambil dari repo awam `kuzia15/samp-mobile` (GTA-2.10, commit `c67c8bd`; 123 fail sama md5 dengan MALAYCITY_FULL).
 - [ ] Game boot ke menu utama.
 - [ ] Main biasa sekali (single player): mission pertama, simpan/muat, bunyi, sentuhan, jeda/sambung. Panduan uji.
 
