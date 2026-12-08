@@ -89,7 +89,7 @@ set(SDL2_DISABLE_UNINSTALL ON CACHE BOOL "" FORCE)
 add_subdirectory(${REPO}/deps/SDL2 ${CMAKE_BINARY_DIR}/SDL2)
 
 # OS wrapper GTA + lapisan SDL iOS (unity build, unit platform asal: build release, NDEBUG) + stub servis Android
-add_library(oswrapper_ios OBJECT platform/OSWrapperIOS.cpp platform/Stubs.cpp)
+add_library(oswrapper_ios OBJECT platform/OSWrapperIOS.cpp platform/Stubs.cpp platform/mc_ios_simbol.cpp)
 target_compile_options(oswrapper_ios PRIVATE ${GAME_FLAGS} -ffinite-math-only)
 target_compile_definitions(oswrapper_ios PRIVATE NDEBUG)
 target_link_libraries(oswrapper_ios PRIVATE SDL2::SDL2-static)
