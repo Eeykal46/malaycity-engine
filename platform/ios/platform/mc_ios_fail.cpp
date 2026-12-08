@@ -1,9 +1,10 @@
 // C++, platform/ios/platform/mc_ios_fail.cpp, iOS arm64.
-// Indeks fail lepas dalam Documents/gamedata. Game minta fail dengan ejaan huruf yang tak tetap ("DATA\SCRIPT\..."),
-// dan di Android OBB (ZIPFile::Find) serta APK (FindFileName) dicari tanpa kira huruf besar/kecil. Sistem fail iPhone
-// tak begitu, jadi semua fail diindeks sekali masa mula: kunci = laluan relatif huruf kecil, nilai = laluan sebenar.
-// Indeks juga lapor ke log: bilangan dan saiz setiap tempat, fail sama nama (yang mana dipakai), folder yang nampak
-// macam salinan app Files ("data 2"), dan senarai penuh ke fail.txt.
+// Indeks fail data game. Game minta fail dengan ejaan huruf yang tak tetap ("DATA\SCRIPT\..."), dan di Android APK
+// (FindFileName) serta OBB (ZIPFile::Find) dicari tanpa kira huruf besar/kecil. Sistem fail iPhone tak begitu, jadi
+// semua fail diindeks sekali masa mula: kunci = laluan relatif huruf kecil, nilai = laluan sebenar.
+// Dua tempat (mc_ios_fail.h): fail APK dalam MalayCity.app/assets/, dan fail lepas yang launcher muat turun ke
+// Documents/. Indeks juga lapor ke log: bilangan dan saiz setiap tempat, folder yang diabaikan, fail sama nama (beza
+// huruf sahaja), dan senarai penuh ke fail.txt.
 #include "mc_ios_fail.h"
 #include "mc_ios_sistem.h"
 
@@ -25,13 +26,15 @@ namespace
 struct Fail
 {
     std::string laluan;  // penuh
-    std::string sumber;  // "apk", "main:<folder>", "patch:<folder>", "akar"
+    std::string sumber;  // "apk" atau "data"
     long long saiz;
 };
 
 typedef std::unordered_map<std::string, Fail> Indeks;
 
-std::string Gamedata;
+std::string FolderApk;   // .../MalayCity.app/assets/
+std::string AkarApp;     // .../MalayCity.app/ (laluan log fail APK jadi "assets/...")
+std::string FolderData;  // .../Documents/
 Indeks AssetIndeks;
 Indeks DataIndeks;
 
@@ -42,9 +45,9 @@ struct Ringkasan
     long long bait = 0;
 };
 std::vector<Ringkasan> Tempat;
+std::vector<std::string> Diabaikan;
 std::vector<std::string> SamaNama;  // "kunci | dipakai ... | diabai ..."
 unsigned int BilanganSamaNama;
-std::vector<std::string> NamaPelik;
 
 std::unordered_set<std::string> SudahDilog;
 pthread_mutex_t SudahDilogLock = PTHREAD_MUTEX_INITIALIZER;
@@ -111,15 +114,6 @@ std::vector<Entri> Isi(const std::string &folder)
     return entries;
 }
 
-// Folder yang app Files cipta bila tampal nama yang dah ada dan pilih "Keep Both": "data 2", "texdb 3"
-void SemakNamaPelik(const std::string &relatif, const std::string &nama)
-{
-    size_t space = nama.rfind(' ');
-    if (space != std::string::npos && space + 1 < nama.size() &&
-        std::all_of(nama.begin() + space + 1, nama.end(), [](char c) { return isdigit((unsigned char)c) != 0; }))
-        NamaPelik.push_back(relatif + nama);
-}
-
 void Tambah(Indeks &indeks, const std::string &kunci, const Fail &fail)
 {
     std::pair<Indeks::iterator, bool> added = indeks.emplace(kunci, fail);
@@ -127,13 +121,13 @@ void Tambah(Indeks &indeks, const std::string &kunci, const Fail &fail)
         return;
     BilanganSamaNama++;
     if (SamaNama.size() < 200)
-        SamaNama.push_back(added.first->first + " | dipakai " + added.first->second.sumber + " (" +
-                           std::to_string(added.first->second.saiz) + " B) | diabai " + fail.sumber + " (" +
+        SamaNama.push_back(added.first->first + " | dipakai " + added.first->second.laluan + " (" +
+                           std::to_string(added.first->second.saiz) + " B) | diabai " + fail.laluan + " (" +
                            std::to_string(fail.saiz) + " B)");
 }
 
 // Masukkan setiap fail bawah folder (relatif = laluan dalam indeks). Kunci yang dah ada tak ditindih: yang diimbas dulu
-// menang, dan yang kalah dicatat.
+// menang (susunan nama tetap), dan yang kalah dicatat.
 void Imbas(const std::string &folder, const std::string &relatif, Indeks &indeks, Ringkasan &ringkas, int dalam = 0)
 {
     if (dalam > 16)
@@ -142,7 +136,6 @@ void Imbas(const std::string &folder, const std::string &relatif, Indeks &indeks
     {
         if (e.folder)
         {
-            SemakNamaPelik(relatif, e.nama);
             Imbas(folder + e.nama + "/", relatif + e.nama + "/", indeks, ringkas, dalam + 1);
             continue;
         }
@@ -153,10 +146,13 @@ void Imbas(const std::string &folder, const std::string &relatif, Indeks &indeks
     }
 }
 
-bool BermulaDengan(const std::string &lower, const char *prefix)
+// Akar folder data: bukan data game
+bool DiabaikanDiAkarData(const Entri &e)
 {
-    size_t n = strlen(prefix);
-    return lower == prefix || (lower.size() > n && lower.compare(0, n, prefix) == 0 && lower[n] == '.');
+    if (e.nama.empty() || e.nama[0] == '.')
+        return true;  // .mc_index.json, .mc_manifest.json (launcher), .Trash
+    std::string lower = HurufKecil(e.nama);
+    return e.folder && (lower == "save" || lower == "gamedata" || lower == "inbox");
 }
 
 const char *Cari(const Indeks &indeks, const char *relatif)
@@ -165,7 +161,7 @@ const char *Cari(const Indeks &indeks, const char *relatif)
     return it == indeks.end() ? NULL : it->second.laluan.c_str();
 }
 
-void TulisSenarai(FILE *out, const char *jenis, const Indeks &indeks)
+void TulisSenarai(FILE *out, const Indeks &indeks)
 {
     std::vector<const Indeks::value_type *> rows;
     for (const Indeks::value_type &row : indeks)
@@ -173,88 +169,93 @@ void TulisSenarai(FILE *out, const char *jenis, const Indeks &indeks)
     std::sort(rows.begin(), rows.end(),
               [](const Indeks::value_type *a, const Indeks::value_type *b) { return a->first < b->first; });
     for (const Indeks::value_type *row : rows)
-        fprintf(out, "%s\t%s\t%lld\t%s\n", jenis, row->second.sumber.c_str(), row->second.saiz,
+        fprintf(out, "%s\t%lld\t%s\n", row->second.sumber.c_str(), row->second.saiz,
                 mc_ios_fail_relatif(row->second.laluan.c_str()));
 }
 }
 
-extern "C" void mc_ios_fail_indeks(const char *gamedata)
+extern "C" void mc_ios_fail_indeks(const char *folder_apk, const char *folder_data)
 {
-    Gamedata = gamedata;
-    std::vector<Entri> mains, patches, others;
-    for (const Entri &e : Isi(Gamedata))
+    FolderApk = folder_apk ? folder_apk : "";
+    FolderData = folder_data ? folder_data : "";
+    AkarApp.clear();
+    if (FolderApk.size() > 1)
     {
-        std::string lower = HurufKecil(e.nama);
-        if (e.folder)
-            SemakNamaPelik("", e.nama);
-        if (e.folder && lower == "assets")
-        {
-            Ringkasan ringkas;
-            ringkas.sumber = "apk";
-            Imbas(Gamedata + e.nama + "/", "", AssetIndeks, ringkas);
-            Tempat.push_back(ringkas);
-        }
-        else if (e.folder && BermulaDengan(lower, "main"))
-            mains.push_back(e);
-        else if (e.folder && BermulaDengan(lower, "patch"))
-            patches.push_back(e);
-        else
-            others.push_back(e);
+        size_t slash = FolderApk.rfind('/', FolderApk.size() - 2);
+        if (slash != std::string::npos)
+            AkarApp = FolderApk.substr(0, slash + 1);
     }
-    for (const Entri &e : mains)
+
+    Ringkasan apk;
+    apk.sumber = "apk";
+    for (const Entri &e : Isi(FolderApk))
     {
-        Ringkasan ringkas;
-        ringkas.sumber = "main:" + e.nama;
-        Imbas(Gamedata + e.nama + "/", "", DataIndeks, ringkas);
-        Tempat.push_back(ringkas);
-    }
-    for (const Entri &e : patches)
-    {
-        Ringkasan ringkas;
-        ringkas.sumber = "patch:" + e.nama;
-        Imbas(Gamedata + e.nama + "/", "", DataIndeks, ringkas);
-        Tempat.push_back(ringkas);
-    }
-    // isi OBB yang digabung terus dalam gamedata (fail dan folder lain di akar)
-    Ringkasan akar;
-    akar.sumber = "akar";
-    for (const Entri &e : others)
-    {
+        if (e.folder && HurufKecil(e.nama) == "launcher")
+            continue;  // HTML launcher, bukan fail GTA
         if (e.folder)
         {
-            Imbas(Gamedata + e.nama + "/", e.nama + "/", DataIndeks, akar);
+            Imbas(FolderApk + e.nama + "/", e.nama + "/", AssetIndeks, apk);
             continue;
         }
-        akar.fail++;
-        akar.bait += e.saiz;
-        Fail fail = {Gamedata + e.nama, "akar", e.saiz};
+        apk.fail++;
+        apk.bait += e.saiz;
+        Fail fail = {FolderApk + e.nama, "apk", e.saiz};
+        Tambah(AssetIndeks, HurufKecil(e.nama), fail);
+    }
+    Tempat.push_back(apk);
+
+    Ringkasan data;
+    data.sumber = "data";
+    for (const Entri &e : Isi(FolderData))
+    {
+        if (DiabaikanDiAkarData(e))
+        {
+            Diabaikan.push_back(e.nama + (e.folder ? "/" : ""));
+            continue;
+        }
+        if (e.folder)
+        {
+            Imbas(FolderData + e.nama + "/", e.nama + "/", DataIndeks, data);
+            continue;
+        }
+        data.fail++;
+        data.bait += e.saiz;
+        Fail fail = {FolderData + e.nama, "data", e.saiz};
         Tambah(DataIndeks, HurufKecil(e.nama), fail);
     }
-    if (akar.fail)
-        Tempat.push_back(akar);
+    Tempat.push_back(data);
+}
+
+extern "C" void mc_ios_fail_kosongkan(void)
+{
+    AssetIndeks.clear();
+    DataIndeks.clear();
+    Tempat.clear();
+    Diabaikan.clear();
+    SamaNama.clear();
+    BilanganSamaNama = 0;
 }
 
 extern "C" void mc_ios_fail_lapor(const char *senarai)
 {
-    mc_ios_log("data: %u fail APK, %u fail OBB", (unsigned int)AssetIndeks.size(), (unsigned int)DataIndeks.size());
+    mc_ios_log("data: %u fail APK (dalam app), %u fail data (folder launcher)", (unsigned int)AssetIndeks.size(),
+               (unsigned int)DataIndeks.size());
     for (const Ringkasan &r : Tempat)
-        mc_ios_log("  %-40s %6u fail %9.1f MB", r.sumber.c_str(), r.fail, r.bait / 1048576.0);
-    if (Tempat.empty())
-        mc_ios_log("  (gamedata kosong)");
-    for (const std::string &nama : NamaPelik)
-        mc_ios_log("AMARAN folder macam salinan app Files (Keep Both): %s", nama.c_str());
+        mc_ios_log("  %-6s %6u fail %9.1f MB", r.sumber.c_str(), r.fail, r.bait / 1048576.0);
+    for (const std::string &nama : Diabaikan)
+        mc_ios_log("  diabaikan (bukan data game): %s", nama.c_str());
     if (BilanganSamaNama)
     {
-        mc_ios_log("fail sama nama dalam data: %u (yang dipakai ikut susunan main, patch, akar)", BilanganSamaNama);
+        mc_ios_log("fail sama nama (beza huruf besar/kecil sahaja): %u", BilanganSamaNama);
         for (const std::string &row : SamaNama)
             mc_ios_log("  sama: %s", row.c_str());
     }
     FILE *out = fopen(senarai, "w");
     if (out)
     {
-        fprintf(out, "# jenis\tsumber\tbait\tlaluan (relatif kepada gamedata)\n");
-        TulisSenarai(out, "apk", AssetIndeks);
-        TulisSenarai(out, "obb", DataIndeks);
+        fprintf(out, "# sumber\tbait\tlaluan (assets/... = dalam app, lain-lain = relatif kepada Documents)\n");
+        TulisSenarai(out, AssetIndeks);
+        TulisSenarai(out, DataIndeks);
         fclose(out);
         mc_ios_log("senarai penuh fail data: %s", senarai);
     }
@@ -272,8 +273,15 @@ extern "C" const char *mc_ios_fail_data(const char *relatif)
 
 extern "C" const char *mc_ios_fail_relatif(const char *laluan)
 {
-    size_t n = Gamedata.size();
-    return n && !strncmp(laluan, Gamedata.c_str(), n) ? laluan + n : laluan;
+    if (!laluan)
+        return "";
+    size_t n = FolderData.size();
+    if (n && !strncmp(laluan, FolderData.c_str(), n))
+        return laluan + n;
+    n = AkarApp.size();
+    if (n && !strncmp(laluan, AkarApp.c_str(), n))
+        return laluan + n;
+    return laluan;
 }
 
 extern "C" int mc_ios_fail_kali_pertama(const char *kunci)

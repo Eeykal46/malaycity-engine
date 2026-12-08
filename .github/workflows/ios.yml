@@ -108,6 +108,9 @@ jobs:
           APP=build/ios/MalayCity.app
           test -x "$APP/MalayCity"
           plutil -lint "$APP/Info.plist"
+          # launcher: HTML dalam bundle (assets/launcher, macam APK Android) dan pintu masuk Swift dipaut
+          test -f "$APP/assets/launcher/index.html" || { echo "::error::assets/launcher/index.html tiada dalam MalayCity.app"; exit 1; }
+          nm "$APP/MalayCity" | grep -q " T _mc_launcher_jalankan$" || { echo "::error::simbol mc_launcher_jalankan (Swift) tiada"; exit 1; }
           dsymutil "$APP/MalayCity" -o build/ios/MalayCity.app.dSYM
           rm -rf build/ipa && mkdir -p build/ipa/Payload
           cp -R "$APP" build/ipa/Payload/
@@ -117,6 +120,8 @@ jobs:
             echo '```'
             ls -lh build/ios/MalayCity.ipa | awk '{print $5, $NF}'
             ls "$APP"
+            echo "assets/launcher: $(cd "$APP/assets/launcher" && find . -type f | sort | tr '\n' ' ')"
+            echo "fail APK GTA dalam app: $(cd "$APP/assets" && find . -type f -not -path './launcher/*' | wc -l | tr -d ' ')"
             lipo -info "$APP/MalayCity"
             size -m "$APP/MalayCity" | grep -E "Section (__text|__mod_init_func|__init_offsets)|total" || true
             otool -l "$APP/MalayCity" | grep -A5 LC_BUILD_VERSION | grep -E "platform|minos|sdk"

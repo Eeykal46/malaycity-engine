@@ -12,6 +12,9 @@ extern "C" {
 // Folder rumah app (bekas sandbox, yang ada Documents/). 0 kalau gagal.
 int mc_ios_folder_rumah(char *buf, size_t size);
 
+// Folder sumber MalayCity.app (di iOS: akar bundle, yang ada assets/), tanpa '/' di hujung. 0 kalau gagal.
+int mc_ios_folder_app(char *buf, size_t size);
+
 // stderr + stdout ke fail log (ditulis semula setiap kali app dibuka; log lama disimpan sebagai path_sebelum, supaya
 // crash run lepas tak hilang), baris pengenalan (model, versi iOS, RAM, alamat muat binari), dan pengendali crash yang
 // tulis isyarat + backtrace ke log yang sama.
@@ -22,6 +25,9 @@ void mc_ios_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
 // __android_log_print game (include/android/log.h) lalu ke sini.
 void mc_ios_log_android(int prio, const char *tag, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
+
+// Satu baris teks tanpa format (launcher Swift: mcLog).
+void mc_ios_log_teks(const char *teks);
 
 // Memori app yang iOS kira untuk had (phys_footprint), dan baki sebelum iOS bunuh app (os_proc_available_memory), MB.
 unsigned int mc_ios_memori_mb(void);

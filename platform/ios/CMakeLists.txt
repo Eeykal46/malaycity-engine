@@ -1,9 +1,9 @@
 # CMake, platform/ios/CMakeLists.txt, iOS arm64 (iOS 15+).
-# Unit GTA + lapisan iOS (OS wrapper, SDL2, stub, log) dipaut jadi MalayCity.app. .ipa dibungkus oleh CI
-# (.github/workflows/ios.yml).
+# Unit GTA + lapisan iOS (OS wrapper, SDL2, stub, log) + launcher (Swift, WKWebView) dipaut jadi MalayCity.app. .ipa
+# dibungkus oleh CI (.github/workflows/ios.yml).
 #
 #   cmake -S platform/ios -B build/ios -G Ninja -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 \
-#         -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
+#         -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 [-DMC_APK_ASSETS=<folder assets APK>]
 #   ninja -C build/ios -k 0
 cmake_minimum_required(VERSION 3.24)
 if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
@@ -94,8 +94,8 @@ target_compile_options(oswrapper_ios PRIVATE ${GAME_FLAGS} -ffinite-math-only)
 target_compile_definitions(oswrapper_ios PRIVATE NDEBUG)
 target_link_libraries(oswrapper_ios PRIVATE SDL2::SDL2-static)
 
-# Folder rumah, log + crash (Documents/log.txt), indeks fail data gamedata (dipisah dari header GTA)
-add_library(sistem_ios OBJECT platform/mc_ios_sistem.c platform/mc_ios_fail.cpp)
+# Folder rumah, log + crash (Documents/log.txt), indeks fail data, hasil launcher (dipisah dari header GTA)
+add_library(sistem_ios OBJECT platform/mc_ios_sistem.c platform/mc_ios_fail.cpp platform/mc_ios_launcher.c)
 
 foreach(t gtasa_game gtasa_thirdparty oswrapper_ios)
   target_include_directories(${t} PRIVATE ${GAME_INCLUDES})
@@ -121,14 +121,89 @@ execute_process(COMMAND xcrun --sdk iphoneos --show-sdk-version OUTPUT_VARIABLE 
                 OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 configure_file(app/Info.plist.in ${CMAKE_BINARY_DIR}/Info.plist @ONLY)
 
+# Launcher (platform/ios/launcher: Swift + WKWebView, dari MALAYCITY_FULL/ios). swiftc dipanggil terus jadi SATU fail
+# objek (whole module), dan clang++ kekal pemaut: peraturan Swift CMake lama compile Swift dalam langkah link, yang
+# perlukan swiftc jadi pemaut untuk 700+ objek C++. Runtime Swift ada dalam iOS (/usr/lib/swift, iOS 12.2+); pustaka
+# keserasian statik (libswiftCompatibility*.a) dari toolchain.
+file(GLOB MC_LAUNCHER_SWIFT CONFIGURE_DEPENDS
+     ${CMAKE_CURRENT_SOURCE_DIR}/launcher/*.swift ${CMAKE_CURRENT_SOURCE_DIR}/launcher/Bridge/*.swift)
+execute_process(COMMAND xcrun --sdk iphoneos --show-sdk-path OUTPUT_VARIABLE MC_SDK_PATH
+                OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+execute_process(COMMAND xcrun --sdk iphoneos --find swiftc OUTPUT_VARIABLE MC_SWIFTC
+                OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+if(NOT MC_SDK_PATH OR NOT MC_SWIFTC)
+  message(FATAL_ERROR "xcrun tak jumpa iPhoneOS SDK atau swiftc: launcher Swift perlukan Xcode")
+endif()
+get_filename_component(MC_SWIFT_BIN ${MC_SWIFTC} DIRECTORY)
+get_filename_component(MC_SWIFT_LIB_TOOLCHAIN ${MC_SWIFT_BIN}/../lib/swift/iphoneos ABSOLUTE)
+message(STATUS "swiftc: ${MC_SWIFTC}")
+message(STATUS "pustaka Swift: ${MC_SDK_PATH}/usr/lib/swift, ${MC_SWIFT_LIB_TOOLCHAIN}")
+set(MC_LAUNCHER_OBJ ${CMAKE_BINARY_DIR}/launcher/MCLauncher.o)
+add_custom_command(OUTPUT ${MC_LAUNCHER_OBJ}
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/launcher
+  COMMAND ${MC_SWIFTC} -sdk ${MC_SDK_PATH} -target arm64-apple-ios${CMAKE_OSX_DEPLOYMENT_TARGET}
+          -swift-version 5 -O -g -whole-module-optimization -parse-as-library -module-name MalayCityLauncher
+          -import-objc-header ${CMAKE_CURRENT_SOURCE_DIR}/launcher/mc_launcher_swift.h
+          -emit-object -o ${MC_LAUNCHER_OBJ} ${MC_LAUNCHER_SWIFT}
+  DEPENDS ${MC_LAUNCHER_SWIFT} ${CMAKE_CURRENT_SOURCE_DIR}/launcher/mc_launcher_swift.h
+  COMMENT "Swift: launcher (${CMAKE_OSX_DEPLOYMENT_TARGET}, whole module)"
+  VERBATIM)
+set_source_files_properties(${MC_LAUNCHER_OBJ} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+
+# Fail dalam bundle, susunan sama dengan APK Android: MalayCity.app/assets/launcher/index.html (+ media/), dan fail APK
+# GTA dalam MalayCity.app/assets/ (pilihan, MC_APK_ASSETS: hak cipta Rockstar, tak pernah masuk repo ni).
+set(MC_BUNDLE_FAIL "")
+file(GLOB_RECURSE MC_LAUNCHER_ASET CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/launcher/assets/*)
+foreach(f IN LISTS MC_LAUNCHER_ASET)
+  file(RELATIVE_PATH rel ${CMAKE_CURRENT_SOURCE_DIR}/launcher ${f})
+  get_filename_component(dir ${rel} DIRECTORY)
+  set_source_files_properties(${f} PROPERTIES MACOSX_PACKAGE_LOCATION ${dir} HEADER_FILE_ONLY TRUE)
+  list(APPEND MC_BUNDLE_FAIL ${f})
+endforeach()
+
+# MC_APK_ASSETS: folder assets APK MALAYCITY (mobile/app/src/main/assets). Yang dibundle HANYA fail yang tersenarai
+# dalam assetfile.txt (fail GTA: Fonts, Text, Textures, data, audio, scache*, ...) + assetfile.txt sendiri; launcher/,
+# cef/, mcui/ dan settings.ini Android tak ikut.
+set(MC_APK_ASSETS "" CACHE PATH "Folder assets APK (fail GTA) untuk dibundle ke MalayCity.app/assets; kosong = tiada")
+if(MC_APK_ASSETS)
+  if(NOT EXISTS ${MC_APK_ASSETS}/assetfile.txt)
+    message(FATAL_ERROR "MC_APK_ASSETS: tiada assetfile.txt dalam ${MC_APK_ASSETS}")
+  endif()
+  file(STRINGS ${MC_APK_ASSETS}/assetfile.txt MC_APK_SENARAI)
+  set(MC_APK_ADA 0)
+  set(MC_APK_TIADA "")
+  foreach(rel assetfile.txt ${MC_APK_SENARAI})
+    string(STRIP "${rel}" rel)
+    if(rel STREQUAL "" OR rel MATCHES "^[0-9]+$" OR rel MATCHES "(^|/)\\.\\.(/|$)")
+      continue()  # baris pertama ialah bilangan fail
+    endif()
+    set(f ${MC_APK_ASSETS}/${rel})
+    if(NOT EXISTS ${f} OR IS_DIRECTORY ${f})
+      list(APPEND MC_APK_TIADA ${rel})
+      continue()
+    endif()
+    get_filename_component(dir assets/${rel} DIRECTORY)
+    set_source_files_properties(${f} PROPERTIES MACOSX_PACKAGE_LOCATION ${dir} HEADER_FILE_ONLY TRUE)
+    list(APPEND MC_BUNDLE_FAIL ${f})
+    math(EXPR MC_APK_ADA "${MC_APK_ADA} + 1")
+  endforeach()
+  list(LENGTH MC_APK_TIADA MC_APK_TIADA_N)
+  message(STATUS "fail APK GTA dibundle: ${MC_APK_ADA}, tiada: ${MC_APK_TIADA_N} ${MC_APK_TIADA}")
+else()
+  message(STATUS "fail APK GTA: tidak dibundle (MC_APK_ASSETS kosong)")
+endif()
+
 add_executable(MalayCity MACOSX_BUNDLE
   $<TARGET_OBJECTS:gtasa_game> $<TARGET_OBJECTS:gtasa_thirdparty>
-  $<TARGET_OBJECTS:oswrapper_ios> $<TARGET_OBJECTS:sistem_ios>)
+  $<TARGET_OBJECTS:oswrapper_ios> $<TARGET_OBJECTS:sistem_ios>
+  ${MC_LAUNCHER_OBJ} ${MC_BUNDLE_FAIL})
 set_target_properties(MalayCity PROPERTIES
   LINKER_LANGUAGE CXX
   MACOSX_BUNDLE_INFO_PLIST ${CMAKE_BINARY_DIR}/Info.plist)
 # SDL2main: main() UIKit yang panggil SDL_main (main dalam SDL_ios.cpp). Bunyi: OpenAL.framework Apple (RANCANGAN_F1).
+# UIKit, WebKit, Foundation, CryptoKit dan pustaka Swift dipaut sendiri lewat autolink dalam MCLauncher.o.
 target_link_libraries(MalayCity PRIVATE SDL2::SDL2main SDL2::SDL2-static
                       "$<LINK_LIBRARY:FRAMEWORK,OpenAL>" "$<LINK_LIBRARY:FRAMEWORK,OpenGLES>"
-                      "$<LINK_LIBRARY:FRAMEWORK,CoreFoundation>")
-target_link_options(MalayCity PRIVATE -Wl,-dead_strip)
+                      "$<LINK_LIBRARY:FRAMEWORK,CoreFoundation>" "$<LINK_LIBRARY:FRAMEWORK,WebKit>")
+target_link_options(MalayCity PRIVATE -Wl,-dead_strip
+                    -L${MC_SDK_PATH}/usr/lib/swift -L${MC_SWIFT_LIB_TOOLCHAIN} -Wl,-rpath,/usr/lib/swift)

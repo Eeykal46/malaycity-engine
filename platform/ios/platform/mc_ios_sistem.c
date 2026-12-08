@@ -98,6 +98,11 @@ void mc_ios_log_android(int prio, const char *tag, const char *fmt, ...)
     va_end(args);
 }
 
+void mc_ios_log_teks(const char *teks)
+{
+    mc_ios_log("%s", teks ? teks : "");
+}
+
 unsigned int mc_ios_memori_mb(void)
 {
     task_vm_info_data_t info;
@@ -126,6 +131,17 @@ int mc_ios_folder_rumah(char *buf, size_t size)
     if (!home || snprintf(buf, size, "%s", home) >= (int)size)
         return 0;
     return 1;
+}
+
+int mc_ios_folder_app(char *buf, size_t size)
+{
+    CFBundleRef bundle = CFBundleGetMainBundle();
+    CFURLRef url = bundle ? CFBundleCopyResourcesDirectoryURL(bundle) : NULL;
+    if (!url)
+        return 0;
+    Boolean ok = CFURLGetFileSystemRepresentation(url, true, (UInt8 *)buf, (CFIndex)size);
+    CFRelease(url);
+    return ok ? 1 : 0;
 }
 
 const char *mc_ios_model(void)

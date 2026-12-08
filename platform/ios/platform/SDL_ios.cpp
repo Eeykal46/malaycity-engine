@@ -5,11 +5,12 @@
 // - sentuhan: SDL_FINGER* jadi NV_EVENT_MULTITOUCH (format Java Android asal), jadi ANDMain + ANDPointing.cpp asal
 //   yang uruskan joystick, butang dan kamera; tiada tetikus, dan game kekal dalam mod sentuh
 // - kitar hayat: thread GL diparkir sebelum app ke latar belakang (iOS bunuh app yang guna GL di latar belakang)
-// - fail: Documents/gamedata (fail lepas: assets APK + isi OBB yang dah diextract, tiada OBB) dan Documents/save
-//   (simpanan), nampak dalam app Files
+// - launcher dulu (platform/ios/launcher, macam LauncherActivity Android): muat turun data, MAIN, baru enjin mula
+// - fail, macam Android: fail APK GTA dalam MalayCity.app/assets/, data lain fail lepas yang launcher muat turun ke
+//   Documents/ (tiada OBB), simpanan dalam Documents/save/; semua nampak dalam app Files kecuali fail APK
 // - thread game dapat stack sekurang-kurangnya 1 MiB macam Android (lalai Darwin cuma 512 KiB)
-// - log ke Documents/log.txt (log run lepas: log_sebelum.txt): data yang dijumpai, setiap fail yang game buka (sekali
-//   setiap fail), GL, thread, FPS + memori setiap 5 s, kitar hayat, gamepad, crash
+// - log ke Documents/log.txt (log run lepas: log_sebelum.txt): launcher, data yang dijumpai, setiap fail yang game
+//   buka (sekali setiap fail), GL, thread, FPS + memori setiap 5 s, kitar hayat, gamepad, crash
 #include <SDL.h>
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
@@ -18,6 +19,7 @@
 #include "OSWrapper/OS_AND/BUILD/jnilibs/nv_apk_file/nv_apk_file.h"
 #include "OSWrapper/OS_AND/BUILD/jnilibs/nv_thread/nv_thread.h"
 #include "mc_ios_fail.h"
+#include "mc_ios_launcher.h"
 #include "mc_ios_sistem.h"
 
 // Had jari serentak: AND_TouchEvent (ANDPointing.cpp) simpan dua titik, sama macam game Android
@@ -31,8 +33,10 @@ bool DoInitGraphics = true;
 char StorageRootBuffer[512];
 char StorageBaseRootBuffer[512];
 
-// <rumah>/Documents/gamedata/, dengan '/' di hujung: assets/ APK, main.obb, patch.obb
+// Folder data launcher (<rumah>/Documents/), dengan '/' di hujung: fail lepas yang dimuat turun ikut manifest.json
 static char DataPath[512];
+// <MalayCity.app>/assets/, dengan '/' di hujung: fail APK GTA yang dibundle
+static char AppAssetPath[512];
 
 static SDL_Window *Window;
 static SDL_GLContext Context;
@@ -575,9 +579,9 @@ void NvUtilInit()
 {
 }
 
-// Fail: semua data game ialah fail lepas dalam Documents/gamedata (keputusan 8 Dis 2026: tiada OBB, tiada muat turun).
-// Susunan cari, sama macam Android: fail APK (assets/), kemudian isi OBB (main/, patch/, akar gamedata), kemudian
-// NvFOpen sendiri cuba folder simpanan. Semua tanpa kira huruf besar/kecil (mc_ios_fail.cpp).
+// Fail (arahan user 8 Dis 2026: macam app Android): fail APK GTA dalam MalayCity.app/assets/, data lain fail lepas yang
+// launcher muat turun ke Documents/, tiada OBB. Susunan cari, sama macam Android: APK dulu, kemudian folder data,
+// kemudian NvFOpen sendiri cuba folder simpanan. Semua tanpa kira huruf besar/kecil (mc_ios_fail.cpp).
 
 // assetfile.txt senaraikan assets: game minta ikut nama sahaja, tanpa folder ("AMERICAN.GXT" ialah Text/american.gxt),
 // macam FindFileName nv_apk_file di Android
@@ -629,7 +633,8 @@ NvAPKFile *NvAPKOpen(const char *path)
         return NULL;
     // fail APK; assetfile.txt beri folder kepada nama tanpa folder, macam FindFileName Android
     const char *full = mc_ios_fail_asset(FindAsset(name));
-    // isi OBB: di Android ni dibuka dari arkib zip (ZIPFile::OpenFromStorage), ikut laluan penuh sahaja
+    // fail data launcher (Documents/): di Android fail lepas dalam folder files/ (fopen lewat StorageRootBuffer dalam
+    // NvFOpen), ikut laluan penuh sahaja
     if (!full)
         full = mc_ios_fail_data(name);
     if (!full)
@@ -695,9 +700,8 @@ int AND_FileRename(const char *oldFilename, const char *newFilename, int overWri
     return rename(oldFilename, newFilename) == 0;
 }
 
-// OBB tak digunakan (keputusan 8 Dis 2026: pemain extract sendiri, fail lepas dalam gamedata). Laluan ni tak pernah
-// wujud, jadi ZIP_FileCreate gagal dan CFileMgr::Initialise langkau kedua-dua arkib; setiap fail dicari lewat
-// NvAPKOpen. Fail .obb yang tertinggal dalam gamedata tak dibuka.
+// OBB tak digunakan (data = fail lepas dari launcher, macam app Android MALAYCITY). Laluan ni tak pernah wujud, jadi
+// ZIP_FileCreate gagal dan CFileMgr::Initialise langkau kedua-dua arkib; setiap fail dicari lewat NvAPKOpen.
 char *AND_FileGetArchiveName(OSFileArchive type)
 {
     char *name = (char *)malloc(1024);
@@ -819,27 +823,24 @@ void nvGetSystemCapabilities(NvSysCaps *syscaps, bool getGLESFeatures)
     syscaps->mem_total_mb = SDL_GetSystemRAM();
 }
 
-// main (SDL_main: SDL panggil dari UIApplicationMain selepas app siap dilancar)
+// main (SDL_main: SDL panggil dari UIApplicationMain selepas app siap dilancar, pada main thread)
 
-// Fail penanda: assetfile.txt (APK), dan pangkalan tekstur menu PVR (OBB): game paksa format PVR untuk "menu"
-// (MobileMenu.cpp, Init_overlay.cpp), dan iOS pilih PVR untuk semua (GL_IMG_texture_compression_pvrtc)
+// Fail penanda: assetfile.txt (fail APK dalam app), dan pangkalan tekstur menu PVR (data launcher): game paksa format
+// PVR untuk "menu" (MobileMenu.cpp, Init_overlay.cpp), dan iOS pilih PVR untuk semua (GL_IMG_texture_compression_pvrtc)
 #define MC_PENANDA_APK "assetfile.txt"
-#define MC_PENANDA_OBB "texdb/menu/menu.pvr.dat"
+#define MC_PENANDA_DATA "texdb/menu/menu.pvr.dat"
 
 static const char *MissingData()
 {
     if (!mc_ios_fail_asset(MC_PENANDA_APK))
     {
-        mc_ios_log("tiada %s dalam gamedata/assets", MC_PENANDA_APK);
-        return "The game files from the APK are missing.\n\nIn the Files app, open On My iPhone > MALAYCITY > gamedata "
-               "and put the GTA files from the APK assets folder in a folder named assets. Then open the app again.";
+        mc_ios_log("tiada %s dalam %s: fail APK GTA belum dibundle dalam build ni", MC_PENANDA_APK, AppAssetPath);
+        return "This build of the app does not contain the GTA files from the APK yet, so the game cannot start.";
     }
-    if (!mc_ios_fail_data(MC_PENANDA_OBB))
+    if (!mc_ios_fail_data(MC_PENANDA_DATA))
     {
-        mc_ios_log("tiada %s dalam data OBB (main/, patch/ atau akar gamedata)", MC_PENANDA_OBB);
-        return "The extracted OBB data is missing.\n\nIn the Files app, open On My iPhone > MALAYCITY > gamedata and "
-               "put what is inside main OBB in a folder named main, and patch OBB in a folder named patch. Then open "
-               "the app again.";
+        mc_ios_log("tiada %s dalam folder data launcher", MC_PENANDA_DATA);
+        return "The game data is not complete. Let the launcher finish the download, then press MAIN again.";
     }
     return NULL;
 }
@@ -857,14 +858,44 @@ int main(int argc, char *argv[])
     snprintf(previous, sizeof(previous), "%s/Documents/log_sebelum.txt", home);
     mc_ios_log_mula(path, previous);
 
-    snprintf(DataPath, sizeof(DataPath), "%s/Documents/gamedata/", home);
+    char app[400];
+    if (!mc_ios_folder_app(app, sizeof(app)))
+        snprintf(app, sizeof(app), ".");
+    snprintf(AppAssetPath, sizeof(AppAssetPath), "%s/assets/", app);
     snprintf(StorageRootBuffer, sizeof(StorageRootBuffer), "%s/Documents/save/", home);
     // NvFOpen letak ni di depan laluan mutlak (fail arkib), yang relatif kepadanya di Android
     StorageBaseRootBuffer[0] = 0;
-    mkdir(DataPath, 0755);
     mkdir(StorageRootBuffer, 0755);
-    mc_ios_log("data: %s", DataPath);
+    mc_ios_log("fail APK: %s", AppAssetPath);
     mc_ios_log("simpanan: %s", StorageRootBuffer);
+
+    // Launcher dulu, macam LauncherActivity Android sebelum activity game: muat turun data, nama, MAIN. Kalau data
+    // masih tak lengkap selepas MAIN, beritahu pemain dan kembali ke launcher.
+    snprintf(path, sizeof(path), "%s/Documents/fail.txt", home);
+    for (;;)
+    {
+        if (!mc_launcher_jalankan())
+        {
+            mc_ios_log("launcher tak dapat dibuka");
+            return 1;
+        }
+        snprintf(DataPath, sizeof(DataPath), "%s/", mc_launcher_folder_data());
+        mc_ios_log("data: %s", DataPath);
+        mc_ios_log("pemain: %s, server %s, versi server %s", mc_launcher_nama(), mc_launcher_host()[0] ? "ada" : "TIADA",
+                   mc_launcher_versi_server());
+        Uint32 indexStart = SDL_GetTicks();
+        mc_ios_fail_kosongkan();
+        mc_ios_fail_indeks(AppAssetPath, DataPath);
+        mc_ios_log("indeks data: %u ms", SDL_GetTicks() - indexStart);
+        mc_ios_fail_lapor(path);
+        const char *missing = MissingData();
+        if (!missing && chdir(DataPath) != 0)
+            missing = "The game data folder cannot be opened.";
+        if (!missing)
+            break;
+        mc_ios_log("data game tak lengkap: kembali ke launcher");
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MALAYCITY", missing, NULL);
+    }
 
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");  // sentuhan terus sebagai sentuhan, bukan tetikus palsu
@@ -880,20 +911,6 @@ int main(int argc, char *argv[])
     SDL_GetVersion(&linked);
     mc_ios_log("SDL %d.%d.%d, RAM %d MB, %d teras, %s", linked.major, linked.minor, linked.patch, SDL_GetSystemRAM(),
                SDL_GetCPUCount(), SDL_IsTablet() ? "tablet" : "telefon");
-    Uint32 indexStart = SDL_GetTicks();
-    mc_ios_fail_indeks(DataPath);
-    mc_ios_log("indeks gamedata: %u ms", SDL_GetTicks() - indexStart);
-    snprintf(path, sizeof(path), "%s/Documents/fail.txt", home);
-    mc_ios_fail_lapor(path);
-    const char *missing = MissingData();
-    if (chdir(DataPath) != 0 || missing)
-    {
-        mc_ios_log("data game tak lengkap dalam %s", DataPath);
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MALAYCITY", missing ? missing : "Game data folder missing.",
-                                 NULL);
-        SDL_Quit();
-        return 1;
-    }
 
     SDL_AddEventWatch(AppEvents, NULL);
     OpenControllers();

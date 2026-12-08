@@ -23,7 +23,8 @@ OSFileError OS_FileOpen(OSFileDataArea area, OSFile *intoFile, const char *filen
                        : access == OSFAT_ReadWrite ? "baca+tulis"
                        : access == OSFAT_ReadAsync ? "baca-async"
                                                    : "baca";
-    // dari mana: data game (laluan relatif kepada gamedata), atau folder simpanan (NvFOpen / fopen asal)
+    // dari mana: data game ("assets/..." dalam app, lain-lain relatif kepada Documents), atau folder simpanan (NvFOpen /
+    // fopen asal)
     const char *where = err != OSFE_NoError ? "TIADA" : McFailLaluan ? mc_ios_fail_relatif(McFailLaluan) : "save/";
     char key[700];
     snprintf(key, sizeof(key), "%s|%s|%s", mode, err == OSFE_NoError ? where : "TIADA", filename ? filename : "");
