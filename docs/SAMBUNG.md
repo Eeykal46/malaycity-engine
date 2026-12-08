@@ -23,8 +23,8 @@
 3. Lepas main menu keluar: ikon app (tunjuk demo gambar dulu), video intro, papan kekunci skrin.
 
 ## Tunggu user
-- **User belum ada data game** (8 Dis). Perlu salinan GTA SA sendiri (beli di Google Play): APK + dua OBB dari peranti/emulator Android. Source padan versi 2.10; data versi lain belum diuji.
-- Lepas ada data: salin ke Files > On My iPhone > MALAYCITY > gamedata, hantar keputusan/`log.txt`.
+- Dua OBB (`main.8...obb` 1.97 GB, `patch.8...obb` 625 MB, nama asal Android) dah disalin ke gamedata (8 Dis 19:25); log sahkan app jumpa `main.8.com.rockstargames.gtasa.obb`.
+- **Tinggal folder `assets` dari APK GTA SA** (user cari APK). Lepas tu buka app, hantar keputusan/`log.txt`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
