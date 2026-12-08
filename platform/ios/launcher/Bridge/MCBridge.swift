@@ -66,6 +66,10 @@ final class MCBridge: NSObject {
 
     private var pemerhati: [NSObjectProtocol] = []
 
+    /// Satu baris gilir untuk semakan (padanan ExecutorService `bg` satu thread LauncherActivity): ready, check dan
+    /// tukar mod pembangun tak boleh semak manifest serentak (manifest, senarai fail dan indeks dikongsi).
+    private let bg = DispatchQueue(label: "mc.launcher.bg", qos: .userInitiated)
+
     /// Launcher ditutup (MAIN): buang pemerhati kitar hayat.
     func lepas() {
         pemerhati.forEach { NotificationCenter.default.removeObserver($0) }
@@ -206,7 +210,7 @@ final class MCBridge: NSObject {
 
         switch fn {
         case "ready":
-            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            bg.async { [weak self] in
                 guard let self else { return }
                 self.emit("state", self.stateJson())
                 self.doCheck()
@@ -214,7 +218,7 @@ final class MCBridge: NSObject {
             loadContent()
 
         case "check":
-            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            bg.async { [weak self] in
                 self?.doCheck()
             }
             loadContent()   // cuba semula selepas offline
@@ -249,7 +253,7 @@ final class MCBridge: NSObject {
             if k == "devMode" {
                 // UJI77: bukan settings.ini - tetapan launcher (peribadi). Semak semula fail ikut mod baru.
                 let on = v == "true"
-                DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                bg.async { [weak self] in
                     guard let self else { return }
                     UserDefaults.standard.set(on, forKey: "devMode")
                     self.downloader.setDev(id: MCBridge.idPeranti, wanted: on)

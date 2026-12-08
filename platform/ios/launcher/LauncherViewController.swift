@@ -181,6 +181,7 @@ final class LauncherViewController: UIViewController {
         // bateri pada skrin menu).
         bridge.onBusyChange = { [weak self] busy in
             UIApplication.shared.isIdleTimerDisabled = busy
+            self?.tugasLatarBelakang(busy)
             self?.webView?.evaluateJavaScript(
                 "console.log('[MC-IOS] auto-lock dimatikan: \(busy)')",
                 completionHandler: nil)
@@ -229,9 +230,32 @@ final class LauncherViewController: UIViewController {
     override var prefersHomeIndicatorAutoHidden: Bool { true }
     override var prefersStatusBarHidden: Bool { true }
 
+    /// Semasa muat turun: minta masa tambahan iOS bila app ke latar belakang (lebih kurang 30 s), supaya tukar app
+    /// sekejap tak putuskan muat turun. Lepas tu iOS gantung app; buka semula = sambung dari .mcpart.
+    private var tugasLatar: UIBackgroundTaskIdentifier = .invalid
+
+    private func tugasLatarBelakang(_ busy: Bool) {
+        if busy, tugasLatar == .invalid {
+            tugasLatar = UIApplication.shared.beginBackgroundTask(withName: "MALAYCITY muat turun") { [weak self] in
+                mcLog("[MC-IOS] masa latar belakang iOS tamat - muat turun digantung, sambung bila app dibuka")
+                self?.tamatTugasLatar()
+            }
+        } else if !busy {
+            tamatTugasLatar()
+        }
+    }
+
+    private func tamatTugasLatar() {
+        if tugasLatar != .invalid {
+            UIApplication.shared.endBackgroundTask(tugasLatar)
+            tugasLatar = .invalid
+        }
+    }
+
     /// Lepas MAIN: henti muat turun, lepaskan WKWebView (proses WebContent
     /// tamat, memori untuk GTA) dan pulangkan auto-lock kepada enjin.
     func tutup() {
+        tamatTugasLatar()
         bridge?.lepas()
         downloader?.cancel()
         bridge?.onPlay = nil

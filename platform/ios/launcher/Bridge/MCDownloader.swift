@@ -73,6 +73,8 @@ final class MCDownloader {
         // (McDownloader.java:70). Buang supaya tiada salinan IP/port di
         // folder yang boleh dibaca pemain.
         try? FileManager.default.removeItem(at: dataRoot.appendingPathComponent(MCConfig.manifestCache))
+        // Fail sementara cara lama (downloadTask -> tmp -> .mcpart): tak dipakai lagi, buang sisa
+        try? FileManager.default.removeItem(at: privateDir.appendingPathComponent("tmp"))
         loadIndex()
     }
 
@@ -522,6 +524,7 @@ final class MCDownloader {
             var lastT = Date()
             var lastB: Int64 = 0
             var speed: Double = 0
+            var logT = Date()
             while stop.wait(timeout: .now() + 0.3) == .timedOut {
                 let (b, file, phase) = progress.snapshot()
                 let now = Date()
@@ -529,6 +532,12 @@ final class MCDownloader {
                 let inst = dt > 0 ? Double(b - lastB) / dt : 0
                 speed = speed == 0 ? inst : speed * 0.8 + inst * 0.2
                 lastT = now; lastB = b
+                // log.txt: kemajuan setiap 10 s (supaya "bar tersekat" boleh dibezakan dari rangkaian perlahan)
+                if now.timeIntervalSince(logT) >= 10 {
+                    logT = now
+                    mcLog(String(format: "[MC-IOS] muat turun: %.1f / %.1f MB, %.0f KB/s, %@ (%@)",
+                                 Double(b) / 1048576, Double(total) / 1048576, max(0, speed) / 1024, file, phase))
+                }
                 self.emit("progress", [
                     "done": min(b, total), "total": total,
                     "speed": phase == "verify" ? 0 : Int64(max(0, speed)),
@@ -537,6 +546,9 @@ final class MCDownloader {
             }
         }
         reporter.start()
+
+        mcLog(String(format: "[MC-IOS] muat turun mula: %ld fail, %.1f MB, %ld serentak",
+                     need.count, Double(total) / 1048576, MCConfig.parallel))
 
         // ---- muat turun selari ----
         let pool = DispatchGroup()
@@ -577,6 +589,9 @@ final class MCDownloader {
         stop.signal()
         saveIndex()
 
+        let (akhir, _, _) = progress.snapshot()
+        mcLog(String(format: "[MC-IOS] muat turun tamat: %.1f / %.1f MB%@", Double(akhir) / 1048576,
+                     Double(total) / 1048576, progress.getFail().map { ", gagal: " + $0 } ?? ""))
         if let msg = progress.getFail() {
             emitErr("Muat turun gagal", "Fail: \(msg).")
         } else if isCancelled {
@@ -661,7 +676,8 @@ final class MCDownloader {
                     }
                     if have < e.size {
                         let fetch = RangeFetch(url: e.url, part: part, start: have,
-                                               md5: md5, progress: progress)
+                                               md5: md5, progress: progress,
+                                               cancelled: { [weak self] in self?.isCancelled ?? true })
                         do {
                             try fetch.run()
                             counted += fetch.received
@@ -671,6 +687,9 @@ final class MCDownloader {
                     }
                 } while restart
 
+                if e.size == 0 && !FileManager.default.fileExists(atPath: part.path) {
+                    FileManager.default.createFile(atPath: part.path, contents: nil)
+                }
                 let got = fileSize(part)
                 if got != e.size {
                     throw MCError("saiz \(got) != \(e.size)")
@@ -706,154 +725,162 @@ final class MCDownloader {
 
 // MARK: - Muat turun satu julat
 
-/// Satu permintaan HTTP untuk satu fail, menyambung dari `start` jika perlu.
-/// Ditulis sebagai kelas berasingan supaya `fetchOne` kekal mudah dibaca dan
-/// supaya pengendalian badan respons (streaming) terasing.
-private final class RangeFetch {
+/// Satu permintaan HTTP untuk satu fail, menyambung dari `start` (Range) jika perlu.
+///
+/// 8 Dis 2026 (uji pertama di iPhone: bar berhenti di 86 KB, 0 KB/s): dulu badan respons dimuat ke fail sementara
+/// (downloadTask) dan baru disalin ke .mcpart bila SELESAI, dan kemajuan dibaca dari task.progress. Jadi bar tak
+/// bergerak sepanjang fail besar (texdb/*.img ratusan MB), dan kalau sambungan putus di tengah, semua bait fail tu
+/// hilang. Sekarang macam McDownloader.fetchOne Android: setiap potong badan terus ditulis ke .mcpart + MD5 +
+/// kemajuan. Bar bergerak setiap potong, bait yang dah sampai kekal di cakera (cubaan / buka app seterusnya sambung
+/// dari situ), dan memori kekal kecil.
+private final class RangeFetch: NSObject, URLSessionDataDelegate {
 
     private let url: URL
     private let part: URL
     private let start: Int64
     private let md5: MCMd5
     private let progress: MCDownloader.Progress
+    private let cancelled: () -> Bool
 
-    /// Bait yang benar-benar diterima (untuk pengiraan kemajuan pemanggil).
+    /// Bait yang ditulis ke .mcpart oleh permintaan ni (sudah masuk pembilang kemajuan global).
     private(set) var received: Int64 = 0
 
-    init(url: URL, part: URL, start: Int64,
-         md5: MCMd5, progress: MCDownloader.Progress) {
+    // Diubah pada baris gilir delegasi sahaja; dibaca oleh run() selepas `selesai` diberi isyarat.
+    private var out: FileHandle?
+    private var failure: Error?
+    private var restart = false
+    private var disemak = false   // status respons dah disemak (potong pertama, atau tamat tanpa badan)
+    private let selesai = DispatchSemaphore(value: 0)
+
+    init(url: URL, part: URL, start: Int64, md5: MCMd5, progress: MCDownloader.Progress,
+         cancelled: @escaping () -> Bool) {
         self.url = url
         self.part = part
         self.start = start
         self.md5 = md5
         self.progress = progress
+        self.cancelled = cancelled
     }
 
-    /// Kemajuan yang sudah dilaporkan masuk ke pembilang global. Jika
-    /// permintaan ini gagal, bait itu akan dimuat turun semula - jadi
-    /// pembilang MESTI dikurangkan, kalau tidak bar kemajuan melompat ke
-    /// had dan berhenti di sana walaupun fail belum lengkap.
+    /// Kalau gagal, bait yang dah dilapor ditolak balik dari pembilang global (cubaan seterusnya kira semula bahagian
+    /// .mcpart lewat fasa "verify"), supaya bar tak melompat ke hadapan lalu berhenti.
     func run() throws {
-        do {
-            try perform()
-        } catch {
-            progress.unBump(received)
-            received = 0
-            throw error
-        }
-    }
-
-    private func perform() throws {
         var req = URLRequest(url: url)
         req.timeoutInterval = MCConfig.readTimeout
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        // "identity": jangan minta gzip. Content-Length + Range menjadi
-        // tidak boleh dipercayai bila badan dimampatkan.
+        // "identity": jangan minta gzip. Content-Length + Range menjadi tidak boleh dipercayai bila badan dimampatkan.
         req.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
         if start > 0 {
             req.setValue("bytes=\(start)-", forHTTPHeaderField: "Range")
         }
 
         let cfg = URLSessionConfiguration.ephemeral
-        cfg.timeoutIntervalForRequest = MCConfig.connectTimeout
-        cfg.timeoutIntervalForResource = 3600
-        let session = URLSession(configuration: cfg)
-        defer { session.finishTasksAndInvalidate() }
-
-        let lock = NSLock()
-        var done = false
-        var saved: URL?
-        var status = 0
-        var failure: Error?
-
-        // downloadTask menstrim badan ke fail sementara - 3 × 185 MB tidak
-        // pernah berada dalam memori serentak. (dataTask akan menampan
-        // semuanya, dan iOS membunuh app kerana tekanan memori.)
-        let scratch = MCConfig.tempDir.appendingPathComponent(UUID().uuidString)
-        let task = session.downloadTask(with: req) { tmp, resp, err in
-            lock.lock(); defer { lock.unlock(); }
-            done = true
-            if let err { failure = err; return }
-            guard let http = resp as? HTTPURLResponse else {
-                failure = MCError("Bukan respons HTTP"); return
-            }
-            status = http.statusCode
-            guard let tmp else { failure = MCError("Tiada badan respons"); return }
-            do {
-                if FileManager.default.fileExists(atPath: scratch.path) {
-                    try FileManager.default.removeItem(at: scratch)
-                }
-                try FileManager.default.moveItem(at: tmp, to: scratch)
-                saved = scratch
-            } catch {
-                failure = error
-            }
-        }
+        cfg.timeoutIntervalForRequest = MCConfig.readTimeout   // senyap paling lama antara dua potong
+        cfg.timeoutIntervalForResource = 6 * 3600
+        let q = OperationQueue()
+        q.maxConcurrentOperationCount = 1
+        let session = URLSession(configuration: cfg, delegate: self, delegateQueue: q)
+        let task = session.dataTask(with: req)
         task.resume()
-
-        // Laporkan kemajuan dari task.progress sambil menunggu. 100 ms
-        // cukup halus untuk bar 0-100%; pelapor utama mengemas kini pada
-        // 300 ms, jadi ini tidak menambah beban.
-        while true {
-            lock.lock()
-            let finished = done
-            lock.unlock()
-            if finished { break }
-            Thread.sleep(forTimeInterval: 0.1)
-            let got = task.progress.completedUnitCount
-            if got > received {
-                let delta = got - received
-                received = got
-                progress.bump(delta)
-            }
+        while selesai.wait(timeout: .now() + 0.5) == .timedOut {
+            if cancelled() { task.cancel() }
         }
-        // Muat turun pantas boleh selesai antara dua tinjauan: ambil kiraan
-        // AKHIR sekali, kalau tidak kemajuan kekal di bawah 100% walaupun
-        // fail sudah lengkap.
-        let finalCount = task.progress.completedUnitCount
-        if finalCount > received {
-            progress.bump(finalCount - received)
-            received = finalCount
+        // URLSession pegang delegasi (self) sampai dibatalkan: lepaskan
+        session.finishTasksAndInvalidate()
+
+        if restart || failure != nil {
+            progress.unBump(received)
+            received = 0
         }
-
-        defer { try? FileManager.default.removeItem(at: scratch) }
-
+        if restart { throw MCRestartError() }
         if let failure { throw failure }
+    }
 
+    /// Semak status sekali, sebelum bait pertama ditulis: true = tulis ke .mcpart. Dibaca dari task.response (bukan
+    /// kaedah delegasi respons yang ada completionHandler) supaya tiada isu padanan tandatangan @Sendable SDK.
+    private func semakRespons(_ task: URLSessionTask) -> Bool {
+        if disemak { return out != nil }
+        disemak = true
+        guard let http = task.response as? HTTPURLResponse else {
+            failure = MCError("Bukan respons HTTP")
+            return false
+        }
+        let status = http.statusCode
         if status == 416 {
-            // Julat tidak sah: fail separuh lebih panjang daripada yang
-            // dijangka. Buang dan mula semula.
+            // Julat tidak sah: fail separuh lebih panjang daripada fail di hosting. Buang dan mula semula.
             try? FileManager.default.removeItem(at: part)
-            throw MCRestartError()
+            restart = true
+            return false
         }
         if status == 200 && start > 0 {
-            // Pelayan abaikan Range -> badan ialah fail PENUH dari bait 0.
-            throw MCRestartError()
+            // Pelayan abaikan Range -> badan ialah fail PENUH dari bait 0: mula semula (bukan kegagalan).
+            restart = true
+            return false
         }
         guard status == 200 || status == 206 else {
-            throw MCError("HTTP \(status)")
+            failure = MCError("HTTP \(status)")
+            return false
         }
-        guard let scratchURL = saved else { throw MCError("Badan respons hilang") }
+        if status == 206, let julat = http.value(forHTTPHeaderField: "Content-Range"),
+           let mula = Self.mulaJulat(julat), mula != start {
+            // Julat lain daripada yang diminta: bait tak boleh disambung di hujung .mcpart
+            restart = true
+            return false
+        }
+        do {
+            let fm = FileManager.default
+            if status == 200 {
+                try? fm.removeItem(at: part)   // tulis dari kosong
+            }
+            if !fm.fileExists(atPath: part.path) {
+                fm.createFile(atPath: part.path, contents: nil)
+            }
+            let h = try FileHandle(forWritingTo: part)
+            try h.seekToEnd()
+            out = h
+            return true
+        } catch {
+            failure = error
+            return false
+        }
+    }
 
-        // 206 + start>0 = sambung pada hujung; selain itu tulis dari kosong.
-        let append = (status == 206) && start > 0
-        if !append {
-            try? FileManager.default.removeItem(at: part)
-            FileManager.default.createFile(atPath: part.path, contents: nil)
+    // Setiap potong badan: terus ke .mcpart + MD5 + kemajuan.
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        guard failure == nil, !restart else { return }
+        guard semakRespons(dataTask), let out else {
+            dataTask.cancel()
+            return
         }
-        let out = try FileHandle(forWritingTo: part)
-        defer { try? out.close() }
-        try out.seekToEnd()
+        do {
+            try out.write(contentsOf: data)
+            md5.update(data)
+            received += Int64(data.count)
+            progress.bump(Int64(data.count))
+        } catch {
+            failure = error   // cth. storan penuh
+            dataTask.cancel()
+        }
+    }
 
-        // Hash + salin dalam blok 64 KB. Ini pas kedua pada cakera, tetapi
-        // mengelak menyimpan 185 MB dalam RAM.
-        let inHandle = try FileHandle(forReadingFrom: scratchURL)
-        defer { try? inHandle.close() }
-        while true {
-            let chunk = try inHandle.read(upToCount: 1 << 16) ?? Data()
-            if chunk.isEmpty { break }
-            try out.write(contentsOf: chunk)
-            md5.update(chunk)
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        if error == nil && !disemak {
+            _ = semakRespons(task)   // respons tanpa badan (cth. 416, atau fail 0 bait)
         }
+        try? out?.synchronize()
+        try? out?.close()
+        out = nil
+        if let error, failure == nil, !restart {
+            failure = cancelled() ? MCError("dihentikan") : error
+        }
+        selesai.signal()
+    }
+
+    /// "bytes 1000-1999/5000" -> 1000
+    private static func mulaJulat(_ s: String) -> Int64? {
+        let t = s.trimmingCharacters(in: .whitespaces).lowercased()
+        guard t.hasPrefix("bytes ") else { return nil }
+        let julat = t.dropFirst(6).split(separator: "/").first ?? ""
+        return Int64(julat.split(separator: "-").first ?? "")
     }
 }
