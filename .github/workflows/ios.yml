@@ -48,6 +48,21 @@ jobs:
         with:
           submodules: true
 
+      # Fail APK GTA (Fonts, Text, Textures, data, audio, scache*, ...): keputusan user 8 Dis 2026, diambil masa build
+      # dari repo AWAM kuzia15/samp-mobile (cawangan GTA-2.10), dikunci pada satu commit. Tak pernah masuk repo ni
+      # (hak cipta Rockstar). 123 fail dalam assetfile.txt sama md5 dengan MALAYCITY_FULL mobile/app/src/main/assets.
+      - name: Ambil fail APK GTA (kuzia15/samp-mobile, awam)
+        uses: actions/checkout@v4
+        with:
+          repository: kuzia15/samp-mobile
+          ref: c67c8bdfbc95840ec2d016c456a1a978bdef8fbf
+          path: ext/samp-mobile
+          fetch-depth: 1
+          lfs: false
+          persist-credentials: false
+          sparse-checkout: |
+            app/src/main/assets
+
       # objek yang dah dicompile disimpan antara run: unit GTA yang tak berubah tak dicompile semula
       - name: Ambil ccache
         uses: actions/cache/restore@v4
@@ -86,7 +101,7 @@ jobs:
           cmake -S platform/ios -B build/ios -G Ninja
           -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
           -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_OBJC_COMPILER_LAUNCHER=ccache
-          -DMC_BUILD=${{ github.run_number }}
+          -DMC_BUILD=${{ github.run_number }} -DMC_APK_ASSETS="$GITHUB_WORKSPACE/ext/samp-mobile/app/src/main/assets"
 
       - name: Compile + link (teruskan walaupun ada ralat)
         id: compile
@@ -110,6 +125,7 @@ jobs:
           plutil -lint "$APP/Info.plist"
           # launcher: HTML dalam bundle (assets/launcher, macam APK Android) dan pintu masuk Swift dipaut
           test -f "$APP/assets/launcher/index.html" || { echo "::error::assets/launcher/index.html tiada dalam MalayCity.app"; exit 1; }
+          test -f "$APP/assets/assetfile.txt" || { echo "::error::fail APK GTA (assets/assetfile.txt) tiada dalam MalayCity.app"; exit 1; }
           nm "$APP/MalayCity" | grep -q " T _mc_launcher_jalankan$" || { echo "::error::simbol mc_launcher_jalankan (Swift) tiada"; exit 1; }
           dsymutil "$APP/MalayCity" -o build/ios/MalayCity.app.dSYM
           rm -rf build/ipa && mkdir -p build/ipa/Payload

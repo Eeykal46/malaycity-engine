@@ -18,3 +18,5 @@ gamedata/
 .DS_Store
 *.zip
 .ccache/
+# fail luar yang CI ambil masa build (fail APK GTA)
+ext/
