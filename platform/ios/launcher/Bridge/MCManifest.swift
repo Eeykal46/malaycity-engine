@@ -42,6 +42,8 @@ struct MCManifest {
     let news: [[String: Any]]
     let links: [String: Any]
     let files: [MCFileEntry]
+    /// UJI77: ID peranti yang dibenarkan mod pembangun (manifest "devDevices").
+    let devDevices: [String]
 
     // MARK: - Laluan
 
@@ -80,7 +82,7 @@ struct MCManifest {
 
     /// @param gpuType "" = jangan tapis (semua varian), sama seperti Java
     ///        bila GPU tidak diketahui.
-    static func parse(_ text: String, gpuType: String) throws -> MCManifest {
+    static func parse(_ text: String, gpuType: String, manifestURL: URL = MCConfig.manifestURL) throws -> MCManifest {
         guard let data = text.data(using: .utf8),
               let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw MCError("Manifest bukan JSON objek")
@@ -111,8 +113,8 @@ struct MCManifest {
 
         // baseUrl relatif kepada URL manifest (McDownloader.java:130).
         let baseStr = root["baseUrl"] as? String ?? "files/"
-        let base = URL(string: baseStr, relativeTo: MCConfig.manifestURL)?.absoluteURL
-            ?? MCConfig.manifestURL
+        let base = URL(string: baseStr, relativeTo: manifestURL)?.absoluteURL
+            ?? manifestURL
 
         guard let rawFiles = root["files"] as? [[String: Any]] else {
             throw MCError("Manifest tiada senarai 'files'")
@@ -138,6 +140,9 @@ struct MCManifest {
                                        keep: keep, gpu: gpu, url: url))
         }
 
-        return MCManifest(server: server, app: app, news: news, links: links, files: entries)
+        let devDevices = (root["devDevices"] as? [Any] ?? []).map { String(describing: $0) }
+
+        return MCManifest(server: server, app: app, news: news, links: links, files: entries,
+                          devDevices: devDevices)
     }
 }

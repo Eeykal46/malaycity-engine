@@ -1,37 +1,61 @@
 # platform/ios/launcher
 
-Launcher iOS (WKWebView + `index.html` + jambatan `window.MCNative`), dipindah dari repo private
-`Eeykal46/MALAYCITY_FULL`, folder `ios/` (commit `ef822ea`, 8 Dis 2026). Repo itu dibaca sahaja: tiada ubah, tiada push.
-Kod launcher ialah kod projek MALAYCITY sendiri (bukan Rockstar, bukan Almamu).
+Launcher iOS (WKWebView + `index.html` + jambatan `window.MCNative`). Swift dari `Eeykal46/MALAYCITY_FULL` folder `ios/`,
+`index.html` + `media/` tema **CYBER** dari `mobile/app/src/main/assets/launcher` (commit `ef822ea`, 8 Dis 2026; repo itu
+dibaca sahaja). Kod, HTML dan gambar launcher ialah milik projek MALAYCITY sendiri; fon SIL OFL (`media/fonts/OFL_*.txt`).
 
 ## Aliran
 1. App buka → SDL panggil `SDL_main` (`platform/SDL_ios.cpp`) → `mc_launcher_jalankan()` (`MCLauncher.swift`).
-2. Launcher dipapar dalam `UIWindow` sendiri. Run loop utama dijalankan di situ (bersarang, cara SDL_PumpEvents)
-   sampai pemain tekan **MAIN**. Semak manifest, muat turun data, tetapan, query server: sama macam sebelum ini.
-3. MAIN: nama ditulis ke `Documents/SAMP/settings.ini` (nama sahaja). Folder data, nama, host, port, kata laluan dan versi
+2. Launcher dipapar dalam `UIWindow` sendiri, penuh skrin landskap. Run loop utama dijalankan di situ (bersarang, cara
+   SDL_PumpEvents) sampai pemain tekan **PLAY**.
+3. PLAY: nama ditulis ke `Documents/SAMP/settings.ini` (nama sahaja). Folder data, nama, host, port, kata laluan dan versi
    server disimpan dalam memori (`platform/mc_ios_launcher.c`), macam Intent extras `SAMP.EXTRA_*` di Android.
 4. Tetingkap launcher ditutup, WKWebView dilepas, enjin GTA mula. Kalau data masih tak lengkap, mesej keluar dan
    launcher dibuka semula.
+
+## Jambatan (sama dengan `LauncherActivity.java` terkini, kecuali yang ditanda)
+| HTML → native | iOS |
+|---|---|
+| `ready`, `check` | semak manifest (`manifest.php`, kalau gagal `manifest.json`) + muat `launcher.json` (salinan dulu, kemudian hosting) |
+| `download`, `verifyAll` | muat turun / semak & baiki (tekstur PVR sahaja) |
+| `query` | status server (UDP) |
+| `setNick`, `setSetting`, `getSettings` (segerak, dari cache) | `settings.ini`; `devMode` = suis mod pembangun |
+| `copyText` | salin ke papan klip (ID peranti) |
+| `play` | tutup launcher, mula enjin |
+| `openUrl`, `exitApp` | Safari, `exit(0)` |
+| `minimize`, `pickFolder` | tiada di iOS (butang PC sahaja, tak dipapar di telefon) |
+
+Native → HTML (`MCL.on`): `state` (+ `lowRam`), `checking`, `check` (+ `dev`), `progress`, `done`, `dlerror`,
+`nospace`, `query`, `settings`, `playError`, `content` (launcher.json), `bg` (video latar terus dari link https, kosong =
+gambar), `pause` / `resume` (app ke latar belakang). Tiada `back` (tiada butang Back di iPhone).
+
+## Tetapan yang disorok di iOS (arahan user: butang yang tak berfungsi jangan letak)
+Skrip `MCTetapanIOS` (dalam `LauncherViewController.swift`) tapis `TABS` selepas HTML dimuat; `index.html` tak diubah.
+- `firstPerson`, `voice`: dibaca client SA-MP. Buang dari `MCConfig.tetapanBelumAda` bila `mc/samp` iOS sokong.
+- `music` + butang bunyi: disorok selagi `media/music.mp3` tiada (fail tu memang tiada dalam projek).
+Yang tinggal: Visual Effects, Effect Style, Check & Repair Files, Files Folder, App Version, Device ID (salin),
+Developer Mode (keluar bila ID peranti ada dalam manifest `devDevices`).
 
 ## Fail
 | Fail | Asal | Ubah |
 |---|---|---|
 | `MCLauncher.swift` | baru | pintu masuk C (`@_cdecl`), tetingkap + run loop, `mcLog` ke `Documents/log.txt` |
-| `LauncherViewController.swift` | `ios/Sources/` | landskap (macam Android `sensorLandscape`), WebView dalam kawasan selamat kiri-kanan, `console.log`/ralat JS ke log, muat semula bila proses WebContent mati, `tutup()` |
-| `Bridge/MCBridge.swift` | `ios/Sources/Bridge/` | `play`: ganti mesej "Enjin game belum tersedia" dengan `onPlay` (mula enjin) |
-| `Bridge/MCConfig.swift` | `ios/Sources/Bridge/` | tekstur PVR sahaja (`allGPUTextures = false`, `gpuType = "pvr"`): enjin iOS sentiasa guna PVR |
-| `Bridge/MCDownloader.swift`, `MCManifest`, `MCQuery`, `MCSettings`, `MCIni`, `MCMd5` | `ios/Sources/Bridge/` | `NSLog` → `mcLog` sahaja |
-| `assets/launcher/index.html` | `ios/Resources/assets/launcher/` | tiada (salinan 23 Okt dari Android) |
+| `LauncherViewController.swift` | `ios/Sources/` | landskap penuh skrin, fon `file://`, `console.log`/ralat JS ke log, tapis tetapan iOS, muat semula bila proses WebContent mati, `tutup()` |
+| `Bridge/MCBridge.swift` | `ios/Sources/Bridge/` | `play` mula enjin; `copyText`, `launcher.json`, video latar, mod pembangun (ID peranti), `lowRam`, `pause`/`resume` |
+| `Bridge/MCDownloader.swift` | `ios/Sources/Bridge/` | `manifest.php` + sandaran `.json`, mod pembangun, indeks dalam folder peribadi, `launcher.json` |
+| `Bridge/MCConfig.swift`, `MCManifest.swift` | `ios/Sources/Bridge/` | URL baru, PVR sahaja, senarai tetapan disorok; `devDevices` |
+| `Bridge/MCQuery`, `MCSettings`, `MCIni`, `MCMd5` | `ios/Sources/Bridge/` | `NSLog` → `mcLog` sahaja |
+| `assets/launcher/` | `mobile/app/src/main/assets/launcher/` | tiada (tema CYBER, sama dengan Android) |
 | `mc_launcher_swift.h` | baru | fungsi C yang Swift panggil (`swiftc -import-objc-header`) |
 
-`AppDelegate.swift` asal tak dibawa: app delegate ialah SDL (`SDLUIKitDelegate`).
+Belum dibawa dari Android: fail dikunci (`lock`, UJI70) + buang fail tambahan (UJI71) sebelum main, cache video latar
+(McBgVideo), fail `.mc_dev` untuk client game.
 
 ## Build
 `platform/ios/CMakeLists.txt`: `swiftc` dipanggil terus, semua fail Swift jadi satu `MCLauncher.o` (whole module,
 Swift 5, iOS 15), dipaut oleh clang++ bersama objek GTA. Fail `assets/` masuk `MalayCity.app/assets/` (susunan sama
 dengan APK Android). CI semak `assets/launcher/index.html` dan simbol `mc_launcher_jalankan` dalam app.
 
-## Beza dengan launcher Android sekarang
-`index.html` ni salinan 23 Okt 2026 (gaya "Pulau Dinamik", 11 kaedah `MCNative`). Launcher Android dalam
-MALAYCITY_FULL sekarang tema CYBER (UJI83+) dengan berita `launcher.json`, video latar, mod pembangun, `copyText`,
-semakan fail dikunci sebelum main. Belum dibawa ke iOS.
+## Demo gambar
+`tools/demo/demo_launcher.py <folder assets/launcher> <hasil> [--video]`: gambar setiap skrin pada saiz iPhone 13 Pro
+landskap (mod demo HTML sendiri).

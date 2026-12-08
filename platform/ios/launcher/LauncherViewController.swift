@@ -12,6 +12,9 @@
 //  macam LauncherActivity Android (sensorLandscape). console.log dan ralat
 //  JS masuk Documents/log.txt.
 //
+//  Tema CYBER (index.html Android UJI83+, 8 Dis 2026 malam): tetapan yang
+//  belum berfungsi di iOS disorok oleh skrip MCTetapanIOS (HTML tak diubah).
+//
 //  Jambatan window.MCNative dipasang di sini melalui MCBridge, SEBELUM
 //  index.html dimuatkan (wajib - lihat komen di viewDidLoad).
 //  Gambaran keseluruhan jambatan: Bridge/*.swift.
@@ -68,6 +71,39 @@ private final class MCLogJS: NSObject, WKScriptMessageHandler {
     }
 }
 
+/// Sorok tetapan + butang yang belum berfungsi di iOS (arahan user 8 Dis 2026: butang yang tak berfungsi jangan
+/// letak). index.html kekal sama dengan Android: skrip ni (hujung dokumen, selepas `var TABS`) tapis senarai TABS dan
+/// sorok butang bunyi bila tiada media/music.mp3.
+private enum MCTetapanIOS {
+    static func script(adaMuzik: Bool) -> WKUserScript {
+        var buang = Array(MCConfig.tetapanBelumAda).sorted()
+        if !adaMuzik { buang.append("music") }
+        let senarai = MCBridge.jsonString(buang) ?? "[]"
+        let sorokBunyi = adaMuzik ? "false" : "true"
+        let js = """
+        (function(){
+          var buang = \(senarai);
+          try {
+            if (typeof TABS !== "undefined" && TABS && TABS.map) {
+              TABS = TABS.map(function(t){
+                var b = Object.assign({}, t);
+                b.opts = (t.opts || []).filter(function(o){ return !(o.k && buang.indexOf(o.k) >= 0); });
+                return b;
+              }).filter(function(t){ return t.opts.length > 0; });
+            }
+          } catch(e) { console.log("[MC-IOS] tapis TABS: " + e); }
+          if (\(sorokBunyi)) {
+            var st = document.createElement("style");
+            st.textContent = "#bSnd{display:none!important}";
+            (document.head || document.documentElement).appendChild(st);
+          }
+          console.log("[MC-IOS] tetapan disorok (belum berfungsi di iOS): " + buang.join(", "));
+        })();
+        """
+        return WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+    }
+}
+
 final class LauncherViewController: UIViewController {
 
     private var webView: WKWebView!
@@ -98,6 +134,14 @@ final class LauncherViewController: UIViewController {
         // dlm WebView; di iOS ini dikawal oleh WKWebView, bukan Info.plist.
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
+        // Fon tema CYBER (media/fonts/*.woff2) dimuat dari file:// - tanpa ini WebKit boleh anggap setiap fail
+        // tempatan asal lain dan tolak fon (@font-face guna mod CORS). Tetapan dalaman WebKit: disemak dulu
+        // supaya versi iOS tanpanya tak crash (NSUndefinedKeyException).
+        if config.preferences.responds(to: NSSelectorFromString("_setAllowFileAccessFromFileURLs:")) {
+            config.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
+        } else {
+            mcLog("[MC-IOS] allowFileAccessFromFileURLs tiada - fon mungkin guna fon sistem")
+        }
 
         webView = WKWebView(frame: .zero, configuration: config)
         webView.translatesAutoresizingMaskIntoConstraints = false
@@ -112,15 +156,13 @@ final class LauncherViewController: UIViewController {
         webView.allowsLinkPreview = false
         view.addSubview(webView)
 
-        // Landskap: takuk / Dynamic Island di kiri atau kanan, dan index.html
-        // cuma kira env(safe-area-inset-top). Jadi WebView duduk dalam kawasan
-        // selamat kiri-kanan (jalur tepi ikut warna latar launcher) dan penuh
-        // atas-bawah.
+        // Penuh skrin: tema CYBER kira sendiri takuk / Dynamic Island di kiri-kanan landskap
+        // (--pad/--padr = env(safe-area-inset-left/right), viewport-fit=cover).
         NSLayoutConstraint.activate([
             webView.topAnchor.constraint(equalTo: view.topAnchor),
             webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            webView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
 
         // Jambatan MESTI dipasang SEBELUM HTML dimuatkan: index.html:217
@@ -166,6 +208,15 @@ final class LauncherViewController: UIViewController {
         ucc.removeScriptMessageHandler(forName: MCBridge.handlerName)
         ucc.add(bridge, name: MCBridge.handlerName)
         ucc.addUserScript(bridge.userScript())
+        ucc.addUserScript(MCTetapanIOS.script(adaMuzik: adaMuzik))
+    }
+
+    /// media/music.mp3 dalam bundle? (media/BACA.txt: "letak fail sendiri"). Tiada = tetapan muzik + butang bunyi
+    /// tak berfungsi, jadi disorok.
+    private var adaMuzik: Bool {
+        guard let res = Bundle.main.resourceURL else { return false }
+        let f = res.appendingPathComponent("assets/launcher/media/music.mp3")
+        return FileManager.default.fileExists(atPath: f.path)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -181,6 +232,7 @@ final class LauncherViewController: UIViewController {
     /// Lepas MAIN: henti muat turun, lepaskan WKWebView (proses WebContent
     /// tamat, memori untuk GTA) dan pulangkan auto-lock kepada enjin.
     func tutup() {
+        bridge?.lepas()
         downloader?.cancel()
         bridge?.onPlay = nil
         bridge?.onBusyChange = nil
@@ -288,6 +340,15 @@ extension LauncherViewController: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         mcLog("[MC-IOS] didFinish \(webView.url?.lastPathComponent ?? "?")")
+        // fon tema dimuat? (keputusan masuk log lewat console.log -> [JS])
+        let semakFon = """
+        document.fonts && document.fonts.ready.then(function(){
+          var a = [];
+          document.fonts.forEach(function(f){ a.push(f.family + " " + f.weight + " " + f.status); });
+          console.log("[MC-IOS] fon: " + a.join(", "));
+        });
+        """
+        webView.evaluateJavaScript(semakFon, completionHandler: nil)
     }
 
     func webView(

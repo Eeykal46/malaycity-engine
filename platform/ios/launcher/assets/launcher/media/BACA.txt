@@ -1,4 +1,11 @@
 Letak fail sendiri di sini (nama TEPAT):
-  bg.mp4     video latar launcher (H.264 MP4, 1280x720, gelung, tanpa bunyi pun boleh)
-  music.mp3  muzik semasa muat turun (pemain boleh senyapkan)
-Tiada fail = latar gelap bergerak. Saiz APK bertambah ikut saiz fail.
+  bg.mp4     video latar ASAL app (dipakai bila launcher.json "background" kosong) (H.264 MP4, 1280x720, gelung, tanpa bunyi pun boleh)
+             - kalau ada, video ganti gambar bg.jpg secara automatik
+  bg.jpg     gambar latar (sekarang = gambar CONTOH bandar malam; ganti dengan screenshot MALAY CITY)
+  music.mp3  muzik launcher (pemain boleh senyapkan: butang bunyi / Settings > Launcher)
+  logo.png   logo M (transparent)
+  news1.jpg news2.jpg news3.jpg  gambar asal kotak berita (bila "image" kosong / link gagal / offline)
+Ayat & gambar skrin utama + News + tip: launcher.json di hosting -
+  lihat mobile/tools/hos/BACA_LAUNCHER_JSON.txt
+  fonts/     Tektur, Share Tech Mono, Inter (lesen SIL OFL - fail OFL_*.txt)
+Saiz APK bertambah ikut saiz fail.

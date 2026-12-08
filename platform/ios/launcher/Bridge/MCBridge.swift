@@ -20,7 +20,9 @@
 //  itu. HTML tidak perlu diubah.
 //
 
+import CryptoKit
 import Foundation
+import UIKit
 import WebKit
 
 final class MCBridge: NSObject {
@@ -47,24 +49,76 @@ final class MCBridge: NSObject {
         self.downloader = downloader
         self.versionName = versionName
         self.versionCode = versionCode
-        self.settingsCache = MCBridge.fullSettings(settings: settings,
-                                                   dataRoot: downloader.dataRoot,
-                                                   version: versionName,
-                                                   code: versionCode)
+        // mod pembangun ikut suis terakhir (LauncherActivity.onCreate: dl.setDev)
+        downloader.setDev(id: MCBridge.idPeranti, wanted: UserDefaults.standard.bool(forKey: "devMode"))
+        self.settingsCache = MCBridge.fullSettings(settings: settings, downloader: downloader,
+                                                   version: versionName, code: versionCode)
         super.init()
+        // UJI84: app ke latar belakang -> HTML henti muzik & video (LauncherActivity onPause/onResume)
+        let nc = NotificationCenter.default
+        pemerhati = [
+            nc.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) {
+                [weak self] _ in self?.emit("pause", [:]) },
+            nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) {
+                [weak self] _ in self?.emit("resume", [:]) },
+        ]
     }
+
+    private var pemerhati: [NSObjectProtocol] = []
+
+    /// Launcher ditutup (MAIN): buang pemerhati kitar hayat.
+    func lepas() {
+        pemerhati.forEach { NotificationCenter.default.removeObserver($0) }
+        pemerhati.removeAll()
+    }
+
+    /// UJI77: ID peranti untuk mod pembangun - 12 hex pertama SHA-256("MALAYCITY-DEV:" + ID), macam
+    /// LauncherActivity.deviceId() (ANDROID_ID asal tak didedahkan). iOS: identifierForVendor (kekal selagi app
+    /// ditandatangan oleh pihak yang sama), kalau tiada: UUID rawak yang disimpan. Dikira sekali (main thread).
+    static let idPeranti: String = {
+        var aid = UIDevice.current.identifierForVendor?.uuidString ?? ""
+        if aid.isEmpty {
+            aid = UserDefaults.standard.string(forKey: "devSalt") ?? ""
+            if aid.isEmpty {
+                aid = UUID().uuidString
+                UserDefaults.standard.set(aid, forKey: "devSalt")
+            }
+        }
+        let h = SHA256.hash(data: Data(("MALAYCITY-DEV:" + aid).utf8))
+        return h.prefix(6).map { String(format: "%02x", $0) }.joined()
+    }()
 
     /// Padanan McSettings + settingsJson() Java: tetapan INI *dan* dua
     /// kunci yang datang dari Swift (`dataDir`, `version`). index.html
     /// memaparkan kedua-duanya di panel "Fail game" (index.html:438-439),
     /// dan laluan Android yang dikodkan di index.html:504 TIDAK boleh
     /// dipakai di iOS.
-    private static func fullSettings(settings: MCSettings, dataRoot: URL,
+    private static func fullSettings(settings: MCSettings, downloader: MCDownloader,
                                      version: String, code: Int) -> [String: Any] {
         var s = settings.readAll()
-        s["dataDir"] = dataRoot.path
+        // iOS: nama folder seperti dalam app Files (laluan penuh sandbox tak berguna kepada pemain)
+        s["dataDir"] = MCConfig.folderDataPaparan
         s["version"] = "\(version) (\(code))"
+        // UJI77 (LauncherActivity.settingsJson)
+        s["deviceId"] = idPeranti
+        s["devMode"] = UserDefaults.standard.bool(forKey: "devMode")
+        s["devAllowed"] = downloader.devAllowed
+        s["devActive"] = downloader.isDevActive
         return s
+    }
+
+    private func freshSettings() -> [String: Any] {
+        return MCBridge.fullSettings(settings: settings, downloader: downloader,
+                                     version: versionName, code: versionCode)
+    }
+
+    /// Cache Swift + cache JS (getSettings segerak) sekali gus.
+    private func setCache(_ fresh: [String: Any]) {
+        cacheLock.lock(); settingsCache = fresh; cacheLock.unlock()
+        let js = "window.__mcSetCache&&__mcSetCache(\(Self.jsonString(fresh) ?? "{}"))"
+        DispatchQueue.main.async { [weak self] in
+            self?.webView?.evaluateJavaScript(js, completionHandler: nil)
+        }
     }
 
     // MARK: - Pemasangan
@@ -107,6 +161,8 @@ final class MCBridge: NSObject {
             play:       function(n){ _post("play", [String(n == null ? "" : n)]); },
             openUrl:    function(u){ _post("openUrl", [String(u == null ? "" : u)]); },
             exitApp:    function(){ _post("exitApp", []); },
+            // UJI77: salin ID peranti (Tetapan > Game Files > Device ID)
+            copyText:   function(t){ _post("copyText", [String(t == null ? "" : t)]); },
             // KAEDAH NYAHPEPIJAT sahaja - tiada dlm index.html, tiada dlm
             // Android. Membaca pemboleh ubah teratas index.html pada masa
             // jalanan, sebab `var N` dan `var S` di sana bukan harta window
@@ -155,11 +211,13 @@ final class MCBridge: NSObject {
                 self.emit("state", self.stateJson())
                 self.doCheck()
             }
+            loadContent()
 
         case "check":
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
                 self?.doCheck()
             }
+            loadContent()   // cuba semula selepas offline
 
         case "download":
             downloader.download(verifyAll: false) { }
@@ -188,13 +246,24 @@ final class MCBridge: NSObject {
         case "setSetting":
             guard args.count >= 2 else { return }
             let k = args[0], v = args[1]
+            if k == "devMode" {
+                // UJI77: bukan settings.ini - tetapan launcher (peribadi). Semak semula fail ikut mod baru.
+                let on = v == "true"
+                DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                    guard let self else { return }
+                    UserDefaults.standard.set(on, forKey: "devMode")
+                    self.downloader.setDev(id: MCBridge.idPeranti, wanted: on)
+                    self.doCheck()
+                    let fresh = self.freshSettings()
+                    self.setCache(fresh)
+                    self.emit("settings", fresh)
+                }
+                return
+            }
             DispatchQueue.global(qos: .utility).async { [weak self] in
                 guard let self else { return }
                 if self.settings.set(k, v) {
-                    let fresh = MCBridge.fullSettings(
-                        settings: self.settings, dataRoot: self.downloader.dataRoot,
-                        version: self.versionName, code: self.versionCode)
-                    self.cacheLock.lock(); self.settingsCache = fresh; self.cacheLock.unlock()
+                    self.setCache(self.freshSettings())
                 }
             }
 
@@ -203,6 +272,10 @@ final class MCBridge: NSObject {
 
         case "openUrl":
             openUrl(args.first ?? "")
+
+        case "copyText":
+            let t = args.first ?? ""
+            DispatchQueue.main.async { UIPasteboard.general.string = t }
 
         case "exitApp":
             // iOS TIADA finishAndRemoveTask. exit(0) sah untuk app
@@ -251,6 +324,8 @@ final class MCBridge: NSObject {
             "version": versionName,
             "abi": "arm64",
             "nick": nick,
+            // UJI90: telefon RAM rendah -> kesan visual Low secara lalai
+            "lowRam": ProcessInfo.processInfo.physicalMemory < 2560 * 1024 * 1024,
             // Objek, bukan rentetan: H.state() menyalinnya terus ke
             // S.settings (index.html:271).
             "settings": cached,
@@ -264,7 +339,7 @@ final class MCBridge: NSObject {
         // laluan Android. Dihantar bersama `check` supaya panel tetapan
         // memaparkan laluan iOS yang betul walaupun tetapan belum dibaca.
         if r["status"] as? String == "ok" || r["status"] as? String == "need" {
-            r["dataDir"] = downloader.dataRoot.path
+            r["dataDir"] = MCConfig.folderDataPaparan
         }
         emit("check", r)
     }
@@ -313,6 +388,50 @@ final class MCBridge: NSObject {
               let url = URL(string: u) else { return }
         DispatchQueue.main.async {
             UIApplication.shared.open(url, options: [:], completionHandler: nil)
+        }
+    }
+
+    // MARK: - launcher.json (UJI85) + video latar (UJI87)
+
+    private let contentQueue = DispatchQueue(label: "mc.launcher.content")
+    private var lastContent: String?
+
+    /// Padanan LauncherActivity.loadContent(): salinan dulu (laju), kemudian hosting. Gagal dan tiada salinan ->
+    /// HTML papar ERROR. Dipanggil pada "ready" dan "check".
+    private func loadContent() {
+        contentQueue.async { [weak self] in
+            guard let self else { return }
+            if self.lastContent == nil, let c = MCDownloader.readContentCache(privateDir: MCConfig.privateDir) {
+                self.emitContent(c)
+            }
+            if let fresh = MCDownloader.fetchContent(privateDir: MCConfig.privateDir) {
+                self.emitContent(fresh)
+            }
+            guard let current = self.lastContent else {
+                self.emit("content", ["_error": "load"])
+                return
+            }
+            self.emitBg(from: current)
+        }
+    }
+
+    private func emitContent(_ text: String) {
+        guard text != lastContent,
+              let obj = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else { return }
+        lastContent = text
+        emit("content", obj)
+    }
+
+    /// Video latar dari launcher.json "background.video". Android (McBgVideo) simpan video dalam cache; iOS main
+    /// terus dari link https (macam mod demo HTML). Kosong = tiada video, HTML guna gambar.
+    private func emitBg(from text: String) {
+        guard let obj = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else { return }
+        let bg = obj["background"] as? [String: Any]
+        let url = (bg?["video"] as? String ?? "").trimmingCharacters(in: .whitespaces)
+        if url.lowercased().hasPrefix("https://") {
+            emit("bg", ["state": "ready", "url": url, "src": url])
+        } else {
+            emit("bg", ["state": "none", "url": ""])
         }
     }
 

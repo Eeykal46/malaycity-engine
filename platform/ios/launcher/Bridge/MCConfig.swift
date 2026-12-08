@@ -13,9 +13,29 @@ import Foundation
 
 enum MCConfig {
 
-    /// Padanan McConfig.MANIFEST_URL. Fail game dimuat turun dari "baseUrl"
-    /// dalam manifest (relatif kepada URL ini).
-    static let manifestURL = URL(string: "https://malaycity.com/mobile/manifest.json")!
+    /// Padanan McConfig.MANIFEST_URL Android (19 Nov): manifest.php AUTOMATIK
+    /// (imbas folder files/ hosting) dulu, manifest.json lama kalau gagal /
+    /// bukan JSON. Fail game dimuat turun dari "baseUrl" dalam manifest
+    /// (relatif kepada URL manifest yang berjaya).
+    static let manifestURL = URL(string: "https://malaycity.com/mobile/manifest.php")!
+    static let manifestFallback = URL(string: "https://malaycity.com/mobile/manifest.json")!
+
+    /// Padanan McConfig.CONTENT_URL (UJI85): kandungan launcher (tajuk,
+    /// sosial, berita update/event/rules, tip, latar) - BERASINGAN dari
+    /// manifest muat turun. Salinan terakhir dalam folder peribadi.
+    static let contentURL = URL(string: "https://malaycity.com/mobile/launcher.json")!
+    static let contentCache = ".mc_launcher.json"
+
+    /// Tetapan launcher Android yang BELUM berfungsi di iOS: disorok dari
+    /// panel tetapan (arahan user 8 Dis: butang yang tak berfungsi jangan
+    /// letak). firstPerson + voice dibaca oleh client SA-MP (settings.ini);
+    /// buang dari senarai ni bila client SA-MP iOS (mc/samp) sokong.
+    /// "music" disorok sendiri bila media/music.mp3 tiada dalam bundle.
+    static let tetapanBelumAda: Set<String> = ["firstPerson", "voice"]
+
+    /// Folder data seperti pemain nampak dalam app Files (panel tetapan
+    /// "Files Folder"). Nama app = CFBundleDisplayName.
+    static let folderDataPaparan = "Files > On My iPhone > MALAYCITY"
 
     /// Android: McConfig.ALL_GPU_TEXTURES = true (keputusan 20 Okt 2026),
     /// muat turun SEMUA varian tekstur (.dxt./.etc./.pvr.).

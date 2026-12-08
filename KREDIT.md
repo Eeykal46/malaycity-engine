@@ -4,6 +4,7 @@
 - **Lapisan platform** dalam `platform/` bermula dari `port/linux` dalam repo yang sama (GPL-3.0), diubah untuk iOS/Android/Windows.
 - **Pustaka pihak ketiga** (dalam `game/.../thirdparty/`): zlib 1.1.3, libjpeg 6b, libpng 1.6.34, mpg123 1.13.3, OpenAL Soft 1.15.1, pembantu NVIDIA Tegra. Lesen masing-masing kekal.
 - **SDL2** 2.32.10 (`deps/SDL2`, submodule [libsdl-org/SDL](https://github.com/libsdl-org/SDL)): zlib licence.
+- **Launcher iOS** (`platform/ios/launcher`): kod + `index.html` tema CYBER + gambar dari projek MALAYCITY sendiri (`MALAYCITY_FULL`). Fon dalam `assets/launcher/media/fonts/`: Tektur, Share Tech Mono (Carrois Type Design), Inter: SIL Open Font License 1.1 (fail `OFL_*.txt` di situ).
 - **Bakal ditambah:** OpenAL Soft baru (LGPL-2) kalau perlu, ANGLE (BSD), RakNet (BSD, dari client Android SA-MP).
 - **SA-MP:** protokol dan client asal milik pasukan SA-MP. Kod client dalam `mc/samp/` disalin dari client Android MALAYCITY.
 

@@ -13,8 +13,15 @@
 //
 //  Perbezaan yang disengajakan dari Android:
 //   - URLSession (bukan HttpURLConnection). Ia mengendalikan ATS automatik.
-//   - tiada McGpu.detect() lagi. allGPUTextures=true -> tiada penapisan,
-//     sama seperti Java bila gpu tidak diketahui.
+//   - tekstur PVR sahaja (MCConfig.gpuType): enjin iOS sentiasa PVR.
+//
+//  malaycity-engine (8 Dis 2026), disamakan dengan McDownloader.java terkini:
+//   - manifest.php dulu, manifest.json kalau gagal (19 Nov)
+//   - mod pembangun (UJI77): suis + ID peranti dalam manifest "devDevices"
+//     -> hanya fail yang TIADA dimuat turun, fail diubah dikekalkan
+//   - indeks dalam folder PERIBADI (UJI71), indeks lama di folder data
+//     dibaca sekali dan dipadam
+//  Belum: fail dikunci (lock, UJI70) + buang fail tambahan (UJI71).
 //
 
 import Foundation
@@ -37,6 +44,13 @@ final class MCDownloader {
 
     private var index: [String: String] = [:]
     private let indexLock = NSLock()
+
+    // UJI77 mod pembangun: aktif HANYA bila suis hidup DAN ID peranti ada
+    // dalam manifest "devDevices".
+    private let devLock = NSLock()
+    private var devId = ""
+    private var devWanted = false
+    private var devActiveFlag = false
 
     private(set) var manifest: MCManifest?
     private(set) var entries: [MCFileEntry] = []
@@ -78,12 +92,21 @@ final class MCDownloader {
     // ==================================================================
 
     private func loadIndex() {
-        let f = root.appendingPathComponent(MCConfig.indexFile)
-        guard let data = try? Data(contentsOf: f),
+        // UJI71: indeks dalam folder PERIBADI (pemain tak boleh ubah indeks
+        // supaya fail yang diedit tak disemak). Indeks lama di folder data
+        // (versi iOS sebelum ni) dibaca SEKALI, kemudian dipadam.
+        let f = privDir.appendingPathComponent(MCConfig.indexFile)
+        let old = root.appendingPathComponent(MCConfig.indexFile)
+        let src = FileManager.default.fileExists(atPath: f.path) ? f : old
+        guard let data = try? Data(contentsOf: src),
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String] else {
             return   // tiada/rosak = indeks kosong, dibina semula ketika muat turun
         }
         indexLock.lock(); index = obj; indexLock.unlock()
+        if src == old {
+            saveIndex()
+            try? FileManager.default.removeItem(at: old)
+        }
     }
 
     private func saveIndex() {
@@ -95,10 +118,10 @@ final class MCDownloader {
         // Tulis ke .tmp lalu tukar nama: proses terbunuh di tengah tidak
         // boleh meninggalkan indeks separuh, yang akan menyebabkan fail
         // disahkan sebagai baik sedangkan ia rosak.
-        let tmp = root.appendingPathComponent(MCConfig.indexFile + ".tmp")
+        let tmp = privDir.appendingPathComponent(MCConfig.indexFile + ".tmp")
         do {
             try data.write(to: tmp)
-            let f = root.appendingPathComponent(MCConfig.indexFile)
+            let f = privDir.appendingPathComponent(MCConfig.indexFile)
             if FileManager.default.fileExists(atPath: f.path) {
                 try? FileManager.default.removeItem(at: f)
             }
@@ -128,7 +151,45 @@ final class MCDownloader {
     }
 
     private func missing(_ list: [MCFileEntry]) -> [MCFileEntry] {
+        if isDevActive {
+            // UJI77: mod pembangun - hanya fail yang TIADA (fail diubah dikekalkan)
+            return list.filter { !FileManager.default.fileExists(atPath: fileURL($0).path) }
+        }
         return list.filter { !isOk($0) }
+    }
+
+    // ==================================================================
+    //  Mod pembangun (UJI77)
+    // ==================================================================
+
+    func setDev(id: String, wanted: Bool) {
+        devLock.lock(); devId = id; devWanted = wanted; devLock.unlock()
+    }
+
+    var isDevActive: Bool {
+        devLock.lock(); defer { devLock.unlock() }
+        return devActiveFlag
+    }
+
+    /// Huruf kecil, hex sahaja (McDownloader.normId).
+    static func normId(_ s: String) -> String {
+        return String(s.lowercased().filter { ("0"..."9").contains($0) || ("a"..."f").contains($0) })
+    }
+
+    /// ID peranti ni tersenarai dalam manifest "devDevices"?
+    var devAllowed: Bool {
+        devLock.lock(); let id = Self.normId(devId); devLock.unlock()
+        guard let m = manifest, id.count >= 8 else { return false }
+        return m.devDevices.contains { Self.normId($0) == id }
+    }
+
+    private func applyDev() {
+        let allowed = devAllowed
+        devLock.lock()
+        devActiveFlag = devWanted && allowed
+        let on = devActiveFlag
+        devLock.unlock()
+        if on { mcLog("[MC-IOS] MOD PEMBANGUN AKTIF - fail tempatan tidak dipulihkan") }
     }
 
     private static func sum(_ l: [MCFileEntry]) -> Int64 {
@@ -175,6 +236,40 @@ final class MCDownloader {
         return text
     }
 
+    // ==================================================================
+    //  launcher.json (UJI85): kandungan launcher, bukan data muat turun
+    // ==================================================================
+
+    /// Salinan terakhir launcher.json (folder peribadi), atau nil.
+    static func readContentCache(privateDir: URL) -> String? {
+        guard let d = try? Data(contentsOf: privateDir.appendingPathComponent(MCConfig.contentCache)),
+              (try? JSONSerialization.jsonObject(with: d)) is [String: Any] else { return nil }
+        return String(data: d, encoding: .utf8)
+    }
+
+    /// Muat launcher.json dari hosting + simpan salinan. nil = gagal (tiada
+    /// internet / bukan JSON objek). McDownloader.fetchContent.
+    static func fetchContent(privateDir: URL) -> String? {
+        var req = URLRequest(url: MCConfig.contentURL)
+        req.timeoutInterval = 10   // fail kecil - jangan buat pemain tunggu lama
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        req.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        do {
+            let (data, http) = try fetchDataSync(req)
+            guard http.statusCode == 200,
+                  (try? JSONSerialization.jsonObject(with: data)) is [String: Any],
+                  let text = String(data: data, encoding: .utf8) else {
+                mcLog("[MC-IOS] launcher.json: HTTP \(http.statusCode) atau bukan JSON")
+                return nil
+            }
+            try? data.write(to: privateDir.appendingPathComponent(MCConfig.contentCache), options: .atomic)
+            return text
+        } catch {
+            mcLog("[MC-IOS] launcher.json gagal: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
     private func readFile(_ url: URL) -> String? {
         guard let d = try? Data(contentsOf: url) else { return nil }
         return String(data: d, encoding: .utf8)
@@ -194,13 +289,29 @@ final class MCDownloader {
         let cacheURL = privDir.appendingPathComponent(MCConfig.manifestCache)
 
         // 1. Ambil manifest, atau guna cache terakhir kalau luar talian.
-        var text: String
+        var text = ""
         var online = true
+        var sourceURL = MCConfig.manifestURL
         do {
-            text = try Self.fetchText(MCConfig.manifestURL)
-            // Sahkan JSON SEBELUM menulis cache: cache rosak akan
-            // menggagalkan setiap pembukaan app selepas ini.
-            _ = try JSONSerialization.jsonObject(with: Data(text.utf8))
+            // manifest.php dulu, manifest.json kalau gagal / bukan JSON
+            // (McDownloader.fetchManifest). Sahkan JSON SEBELUM menulis cache:
+            // cache rosak akan menggagalkan setiap pembukaan app selepas ini.
+            var firstError: Error?
+            var got = false
+            for u in [MCConfig.manifestURL, MCConfig.manifestFallback] {
+                do {
+                    let t = try Self.fetchText(u)
+                    _ = try JSONSerialization.jsonObject(with: Data(t.utf8))
+                    text = t
+                    sourceURL = u
+                    got = true
+                    break
+                } catch {
+                    mcLog("[MC-IOS] manifest \(u.lastPathComponent) gagal: \(error.localizedDescription)")
+                    if firstError == nil { firstError = error }
+                }
+            }
+            if !got { throw firstError ?? MCError("Manifest tiada") }
             writeFile(cacheURL, text)
         } catch {
             mcLog("[MC-IOS] manifest gagal: \(error.localizedDescription)")
@@ -219,7 +330,8 @@ final class MCDownloader {
         // 2. Hurai.
         let m: MCManifest
         do {
-            m = try MCManifest.parse(text, gpuType: MCConfig.allGPUTextures ? "" : gpuType)
+            m = try MCManifest.parse(text, gpuType: MCConfig.allGPUTextures ? "" : gpuType,
+                                     manifestURL: sourceURL)
         } catch {
             r["status"] = "error"
             r["message"] = "Manifest rosak: \(error.localizedDescription)"
@@ -228,6 +340,8 @@ final class MCDownloader {
         }
         manifest = m
         entries = m.files
+        applyDev()
+        r["dev"] = isDevActive
 
         // 3. Data awam untuk HTML. host/port TIDAK didedahkan
         //    (McDownloader.copyPublic: hanya nama).
