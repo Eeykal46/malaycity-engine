@@ -94,8 +94,8 @@ target_compile_options(oswrapper_ios PRIVATE ${GAME_FLAGS} -ffinite-math-only)
 target_compile_definitions(oswrapper_ios PRIVATE NDEBUG)
 target_link_libraries(oswrapper_ios PRIVATE SDL2::SDL2-static)
 
-# Folder rumah, log + crash (Documents/log.txt), indeks fail data, hasil launcher (dipisah dari header GTA)
-add_library(sistem_ios OBJECT platform/mc_ios_sistem.c platform/mc_ios_fail.cpp platform/mc_ios_launcher.c)
+# Folder rumah, log + crash (Documents/log.txt), indeks fail data (dipisah dari header GTA)
+add_library(sistem_ios OBJECT platform/mc_ios_sistem.c platform/mc_ios_fail.cpp)
 
 foreach(t gtasa_game gtasa_thirdparty oswrapper_ios)
   target_include_directories(${t} PRIVATE ${GAME_INCLUDES})
@@ -193,10 +193,13 @@ else()
   message(STATUS "fail APK GTA: tidak dibundle (MC_APK_ASSETS kosong)")
 endif()
 
+# platform/mc_ios_launcher.c (hasil MAIN launcher) dicompile terus dalam MalayCity, bukan pustaka OBJECT: Ninja cuma
+# salin fail MACOSX_PACKAGE_LOCATION ke bundle sebagai prasyarat objek milik target sendiri. Tanpa sekurang-kurangnya
+# satu unit sendiri, assets/launcher tak pernah disalin (run CI 48069127650).
 add_executable(MalayCity MACOSX_BUNDLE
   $<TARGET_OBJECTS:gtasa_game> $<TARGET_OBJECTS:gtasa_thirdparty>
   $<TARGET_OBJECTS:oswrapper_ios> $<TARGET_OBJECTS:sistem_ios>
-  ${MC_LAUNCHER_OBJ} ${MC_BUNDLE_FAIL})
+  platform/mc_ios_launcher.c ${MC_LAUNCHER_OBJ} ${MC_BUNDLE_FAIL})
 set_target_properties(MalayCity PROPERTIES
   LINKER_LANGUAGE CXX
   MACOSX_BUNDLE_INFO_PLIST ${CMAKE_BINARY_DIR}/Info.plist)
