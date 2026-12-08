@@ -1,7 +1,7 @@
 # SAMBUNG DARI SINI
 
 **Fasa sekarang:** F1 iOS, GTA SA biasa (belum SA-MP)
-**Kemas kini terakhir:** 08 Dec 2026 20:05
+**Kemas kini terakhir:** 08 Dec 2026 19:52
 
 ## Dah siap
 - Langkah 1: CI iOS (`.github/workflows/ios.yml`) compile **709/709 unit GTA + OS wrapper** untuk iOS arm64 (Xcode 26.6, iOS SDK 26.5), 0 ralat. Run lulus: https://github.com/Eeykal46/malaycity-engine/actions/runs/48015636335
