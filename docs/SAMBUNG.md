@@ -23,7 +23,8 @@
 3. Lepas main menu keluar: ikon app (tunjuk demo gambar dulu), video intro, papan kekunci skrin.
 
 ## Tunggu user
-- Semak folder MALAYCITY dalam Files, salin data game, hantar keputusan/`log.txt`.
+- **User belum ada data game** (8 Dis). Perlu salinan GTA SA sendiri (beli di Google Play): APK + dua OBB dari peranti/emulator Android. Source padan versi 2.10; data versi lain belum diuji.
+- Lepas ada data: salin ke Files > On My iPhone > MALAYCITY > gamedata, hantar keputusan/`log.txt`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
