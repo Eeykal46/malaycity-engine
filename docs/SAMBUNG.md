@@ -1,7 +1,7 @@
 # SAMBUNG DARI SINI
 
 **Fasa sekarang:** F2 iOS: launcher dalam app + butang MAIN (urutan user: F2 launcher → F3 data + boot → F4 SA-MP asas)
-**Kemas kini terakhir:** 08 Dec 2026 21:33
+**Kemas kini terakhir:** 08 Dec 2026 21:44
 
 ## Arahan user terkini (8 Dis 2026 malam; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -24,6 +24,15 @@
     `@rpath`) dipaut, tiada amaran Swift. Fail APK GTA: 0 (F3). **Belum diuji di iPhone.**
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
+0. **User nak tema CYBER (cyberpunk) untuk launcher iOS** (8 Dis 21:37). Demo gambar + video dihantar (21:44):
+   `index.html` Android CYBER (MALAYCITY_FULL `mobile/app/src/main/assets/launcher`) dalam mod demo sendiri, saiz
+   iPhone 13 Pro landskap (`tools/demo/demo_launcher.py`). Warna merah/hitam/putih, tiada kuning. **Tunggu user
+   setuju**, kemudian port: salin `index.html` + `media/` (bg.jpg, logo.png, news*.jpg, ic_*.png, fonts OFL) ke
+   `platform/ios/launcher/assets/launcher/`, dan tambah jambatan Swift ikut `LauncherActivity.java` terkini:
+   `copyText` (UIPasteboard), `launcher.json` (berita/kandungan, `MCL.on("content")`, cache), video latar
+   (`McBgVideo`, `MCL.on("bg")`), mod pembangun (`deviceId`, `devAllowed`, `devMode`, `devDevices` manifest),
+   `guardBeforePlay` (fail dikunci), acara `pause`/`resume`, `lowRam`; `minimize`/`pickFolder` tiada di iOS.
+   WebView boleh penuh skrin (HTML CYBER guna `env(safe-area-inset-left/right)` sendiri).
 1. **[dah diberi]** Pasang ipa dari run 48070786327 (artifact `MalayCity-ipa`) guna ESign, buka app. Dijangka: launcher
    keluar (landskap, gaya "Pulau Dinamik"), semak kemas kini, terus ke skrin muat turun. Minta screenshot + `log.txt`.
 2. Biar muat turun habis (wifi, app kekal terbuka; skrin tak auto-kunci semasa muat turun).
@@ -43,6 +52,7 @@
 ## Tunggu user
 - Pasang ipa baru, buka app, hantar screenshot launcher + `log.txt`.
 - Jawapan A/B untuk fail APK GTA (F3).
+- Setuju / ubah tema CYBER selepas tengok demo.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |

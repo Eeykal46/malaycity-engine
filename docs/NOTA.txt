@@ -132,3 +132,12 @@ NOTA PROJEK MALAYCITY ENGINE (tambah sahaja, jangan padam; masa ikut Asia/Kuala_
 - Terbuka (F3): fail APK GTA dalam app. CI repo public tak boleh baca MALAYCITY_FULL tanpa token; artifact .ipa repo public boleh dimuat turun sesiapa yang log masuk GitHub. Ditanya kepada user: A (token baca-sahaja + secret, bundle di CI) atau B (fail di malaycity.com, launcher muat turun).
 - index.html launcher ada titik amaran kuning (.dot.y #FFD60A) dari reka bentuk asal; tak diubah (fail user, salinan Android).
 - Langkah uji pertama diberi kepada user: pasang ipa run 48070786327, buka app, lapor apa keluar.
+
+[08 Dec 2026 21:44] USER NAK TEMA CYBER (CYBERPUNK) UNTUK LAUNCHER iOS: DEMO GAMBAR DIHANTAR
+- User (21:37): "aku nak theme cyberpunk cuba bagi demo aku nak tengok". Ikut CLAUDE.md (demo gambar dulu, user pilih, baru tulis kod): belum tulis kod.
+- Demo = index.html Android tema CYBER (UJI83) dari MALAYCITY_FULL ef822ea mobile/app/src/main/assets/launcher (baca sahaja; salinan tempatan /tmp sahaja, tak masuk repo), dalam mod demo HTML sendiri (tanpa MCNative; hash #dl #main #news #set). Chrome headless (Playwright), viewport 844x390 CSS @2x (iPhone 13 Pro landskap), --pad/--padr 47px (takuk), MCL.on("state") nilai jambatan iOS (v0.1.0, arm64, folder "Files > On My iPhone > MALAYCITY").
+- Dihantar dalam chat: Demo_launcher_CYBER.mp4 (20 s, 1280x592: splash -> muat turun -> utama) + 5 gambar (Splash, Muat turun, Utama, Berita, Tetapan). Angka muat turun dalam demo (2.90 GB, fail .etc) ialah angka demo HTML, bukan iOS.
+- Semakan warna CSS: merah #FF2E4D/#ff6a80/#ff8a9a, hitam/latar #050305 #120609 #1a0a10, putih/kelabu. TIADA kuning.
+- Fail yang tiada (404) masa demo, sama macam Android: media/bg.mp4, media/music.mp3 (pilihan), media/ic_*.svg (HTML guna .png).
+- Alat: tools/demo/demo_launcher.py (pelayan HTTP sendiri, 5 gambar + --video). Nota: record_video_size mesti = saiz viewport CSS; lebih besar, Playwright letak frame di penjuru kiri atas + latar kelabu (dilihat dan dibaiki).
+- Kalau user setuju: port index.html CYBER + media ke platform/ios/launcher, jambatan Swift ikut LauncherActivity.java terkini (senarai dalam SAMBUNG langkah 0).
