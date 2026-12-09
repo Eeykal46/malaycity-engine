@@ -99,12 +99,14 @@ diubah), `platform/` = port kita (skrin, sentuhan, fail, bunyi), `mc/samp` + `mc
 - [x] `MODELS\MINFO.BIN` (cache model) ditulis ke `models/` macam storan Android yang tak beza huruf (9 Dis: gagal tulis di iOS → dibaiki, fopen cari ejaan sebenar). (uji 9 Dis 10:35: "fail tulis MODELS\MINFO.BIN -> Documents/ (fopen)" berjaya; baca pada buka seterusnya belum disemak)
 
 ## F4: iOS, SA-MP asas (urutan 3), ikut Peraturan SA-MP di atas
-- [ ] Suis SA-MP ON/OFF (mod pembangun launcher): OFF = GTA sahaja, untuk asingkan bug (bahagian "Cara asingkan bug" di atas). Semua platform.
-- [ ] `mc/samp/core`: RakNet + sambung ke server (host, port, kata laluan dari launcher, dalam memori: `mc_launcher_*`).
-- [ ] Spawn.
-- [ ] Jalan kaki (sync pemain).
-- [ ] Chat.
-- Setiap batch: panduan uji + skrip PAWN.
+Pelan penuh + perbandingan app lama dan kuzia15/SAMP-Mobile: **`docs/SAMP_FASA.md`** (9 Dis 2026, menunggu setuju user).
+- [ ] S0 Asas: `mc/samp`, suis SA-MP ON/OFF + server ujian (mod pembangun), fail `SAMP/`, pintu pertama, matikan single player.
+- [ ] S1 Sambung: RakNet + jabat tangan 0.3.7 (host, port, kata laluan dari launcher, dalam memori: `mc_launcher_*`).
+- [ ] S2 Spawn.
+- [ ] S3 Jalan kaki (sync pemain).
+- [ ] S4 Chat.
+- [ ] S5 CEF + log masuk server MALAYCITY (server kick pemain tanpa CEF).
+- Setiap fasa: panduan uji + skrip PAWN (CI compile `.amx`).
 
 ## F5: Android, dari source yang sama
 - [ ] `libmalaycity.so` (armv7 + arm64) dari source yang sama, dalam rangka APK baru (package lain supaya tak bertembung dengan app lama masa uji).
@@ -115,15 +117,15 @@ diubah), `platform/` = port kita (skrin, sentuhan, fail, bunyi), `mc/samp` + `mc
 - [ ] `malaycity.exe` 32-bit dulu (64-bit x86 belum compile dalam source ni).
 - [ ] Launcher HTML yang sama dalam WebView2, SA-MP asas yang sama.
 
-## F7: SA-MP penuh, ikut `SENARAI_SAMP.md`, separuh demi separuh
-- Kenderaan, objek, textdraw, label 3D, dialog, pickup, checkpoint, menu, gang zone, objek lekat, audio stream, kamera, dan lain-lain.
+## F7: SA-MP penuh, ikut `docs/SAMP_FASA.md` S6-S12, separuh demi separuh
+- S6 kenderaan, S7 senjata + kerosakan, S8 dialog + senarai pemain, S9 textdraw, S10 objek, S11 dunia (pickup, checkpoint, ikon peta, gang zone, label 3D, bubble), S12 kamera, animasi, bunyi, audio stream, menu, actor.
 - Setiap batch: skrip PAWN uji + panduan uji.
 
-## F8: UI MALAYCITY
-- Chat, dialog, scoreboard, ESC, settings, HUD, panel emoji: satu set fail HTML untuk 3 platform.
+## F8: UI MALAYCITY (`docs/SAMP_FASA.md` M1)
+- HTML mcui yang sama untuk 3 platform: pulau notifikasi, menu ESC, peta, Tetapan Game, Edit HUD, gaya radar, emoji.
 
-## F9: Sistem MALAYCITY
-- Voice, CEF/pelayar, baju, cinema, mod loader, kenderaan/ID baru, limit (sekarang terus dalam source, bukan patch FLA), emoji.
+## F9: Sistem MALAYCITY (`docs/SAMP_FASA.md` M2-M5)
+- Plugin (clothes, ikon nametag, walk style, suara ped, IFP), voice chat, had + LOD + modloader, first person, cinema.
 
 ## F10: Keselamatan & prestasi
 - Semakan anti-cheat di server (source client terbuka).

@@ -6,7 +6,7 @@ Pemilik: Eeykal46. Dia boleh sambung dari mana-mana akaun/chat. **Repo ini ialah
 ## Mula setiap sesi
 1. `git submodule update --init` (source GTA dalam `game/gtasa-android-matching`, dikunci pada commit dalam `game/UPSTREAM.txt`; SDL2 dalam `deps/SDL2`).
 2. Baca **`docs/SAMBUNG.md`**: fasa sekarang dan langkah seterusnya. Mula dari situ.
-3. Rujuk `docs/PELAN_FASA.md` (F0–F12, urutan iOS: F2 launcher → F3 data + boot → F4 SA-MP asas) dan rancangan fasa (contoh `platform/ios/RANCANGAN_F1.md`, `platform/ios/launcher/README.md`).
+3. Rujuk `docs/PELAN_FASA.md` (F0–F12, urutan iOS: F2 launcher → F3 data + boot → F4 SA-MP asas) dan rancangan fasa (contoh `platform/ios/RANCANGAN_F1.md`, `platform/ios/launcher/README.md`). Kerja SA-MP: **`docs/SAMP_FASA.md`** (S0–S12, M1–M5, perbandingan app lama + kuzia15).
 
 ## Tamat setiap sesi (WAJIB)
 - Kemas kini `docs/SAMBUNG.md`: tukar "Langkah seterusnya", tambah satu baris log.

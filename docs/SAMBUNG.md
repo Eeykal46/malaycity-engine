@@ -1,7 +1,7 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F3 iOS: menu + bunyi jalan (log). Seterusnya main single player sekali, kemudian F4 SA-MP
-**Kemas kini terakhir:** 09 Dec 2026 10:41
+**Fasa sekarang:** F4 SA-MP: pelan fasa siap (`docs/SAMP_FASA.md`), tunggu user setuju + jawab soalan server ujian
+**Kemas kini terakhir:** 09 Dec 2026 10:56
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -22,6 +22,10 @@
 - 9 Dis 10:37: soalan "kalau tambah SA-MP, macam mana nak tahu bug SA-MP atau bug GTA ori?" → dijawab; cara direkod
   dalam PELAN_FASA "Cara asingkan bug" (suis SA-MP ON/OFF dalam mod pembangun, banding GTA Android asal, log bertanda
   ikut lapisan, pintu satu-satu, batch kecil + ipa lama).
+- 9 Dis 10:46: **"kau fikir lebih dalam lagi aku nak start mula project samp dah, kau check app lama kita dan check
+  yang ni sama untuk bandingkan https://github.com/kuzia15/SAMP-Mobile/tree/GTA-2.10 atau di app kita cyberpunk tema
+  android, kau buat list fasa, pastu nanti baru buat ikut fasa"** → `docs/SAMP_FASA.md` (perbandingan + S0-S12,
+  M1-M5). Belum tulis kod SA-MP.
 
 ## Fungsi ikut platform (peraturan 9 Dis: semua mesti sama)
 | Fungsi | iOS | Android 32/64 (F5) | PC (F6) |
@@ -30,7 +34,8 @@
 | Enjin GTA boot ke menu, sentuhan, latar belakang | diuji | belum | belum |
 | Bunyi: OpenAL Soft 1.15.1 game (`platform/kongsi/openal`) | backend SDL, log OK, tunggu sahkan dengar | backend OpenSL asal | backend SDL |
 | Tulis fail tanpa kira huruf (MINFO.BIN) | diuji (tulis OK) | storan asal | belum |
-| Suis SA-MP ON/OFF (asingkan bug) | belum (F4) | belum | belum |
+| Suis SA-MP ON/OFF (asingkan bug) | belum (S0) | belum | belum |
+| SA-MP S0-S12, M1-M5 (`docs/SAMP_FASA.md`) | pelan sahaja | pelan (kod sama) | pelan (kod sama) |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -86,22 +91,25 @@
   baru dipasang: indeks fail disahkan tak padan lepas pasang semula (punca belum tahu; uji buka kali kedua tanpa
   pasang semula).
 
+- **9 Dis 10:46-11:30 kajian SA-MP (tiada kod):** app lama `MALAYCITY_FULL/mobile/app/src/main/cpp/samp` (sparse
+  checkout baca sahaja) dan `kuzia15/samp-mobile` GTA-2.10 (`app/src/main/cpp/samp`) dibanding: keturunan sama (555 fail
+  sama nama, 423 sama tepat), app lama + 32 fail MALAYCITY, 544 tempat hook (kuzia15 379), 153 RPC (kuzia15 122), UI
+  HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
+
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-1. **[dah diberi]** TANPA pasang ipa baru: buka app semula, PLAY, Start Game (single player), tengok intro, main ±5
-   minit (jalan, naik kereta), dengar bunyi. Minta: dengar bunyi atau tidak (menu + dalam game), masalah yang nampak,
-   `log.txt`. Semak dalam log: (a) launcher TAK semak semula 328 fail (kalau semak lagi = indeks tak tersimpan walaupun
-   tanpa pasang semula → tambah log punca dalam `MCDownloader.check`), (b) `fail baca MODELS\MINFO.BIN -> models/MINFO.BIN`,
-   (c) intro: `ANIM\CUTS.IMG`, `CUTSCENE.osw` (data MALAYCITY tiada `TEXDB\CUTSCENE.IMG`: kalau intro rosak, sebab
-   data), (d) status FPS/memori/bunyi semasa main.
-2. Kaji ralat GL 0x500 (frame render target dicipta/dipadam): cari panggilan GL yang beri GL_INVALID_ENUM di iOS.
-3. F4 SA-MP asas: mula dengan suis SA-MP ON/OFF (mod pembangun) + log `[SAMP]`, kemudian connect → spawn → jalan
-   kaki → chat; setiap batch panduan uji + skrip PAWN (Peraturan SA-MP + "Cara asingkan bug" dalam PELAN_FASA). Logik
-   dari client Android MALAYCITY_FULL/mobile, tulis semula tanpa hook. Server dari launcher dalam memori
-   (`mc_launcher_*`). Kod SA-MP dikongsi semua platform (`mc/`).
-4. `Documents/gamedata` (salinan manual lama) boleh dipadam bila user perlukan ruang (ajar bila sesuai).
+1. **[dah ditanya]** User setuju pelan `docs/SAMP_FASA.md` (atau ubah susunan) + jawab: server mana untuk uji S1-S4
+   (server MALAYCITY kick pemain tanpa CEF sebelum S5): (a) server ujian berasingan (port lain, gamemode ujian kita),
+   (b) server awam 0.3.7 untuk S1 sahaja, (c) bendera ujian dalam gamemode MALAYCITY.
+2. Lepas setuju: **S0** (asas SA-MP): `mc/samp/{core,game_mobile}`, CMake, suis SA-MP + server ujian dalam mod
+   pembangun launcher, alih fail `SAMP/` dalam lapisan fail, pintu pertama (frame, lukis 2D, `MainMenuScreen::Update`,
+   halang Start Game), matikan single player (ikut `patches.cpp` app lama), `ScriptCommand` lewat `CRunningScript`,
+   CI compile PAWN. Panduan uji + `mc/samp/uji/s0_*.pwn`.
+3. (Bila sempat, tak menghalang SA-MP) Uji single player sekali: Start Game, intro, main ±5 minit; semak launcher tak
+   semak semula 328 fail bila buka kali kedua tanpa pasang semula, `MODELS\MINFO.BIN` dibaca.
+4. Kaji ralat GL 0x500 (frame render target dicipta/dipadam).
 
 ## Tunggu user
-- Buka app semula (tanpa pasang ipa baru), Start Game, main ±5 minit, beritahu bunyi + masalah, hantar `log.txt`.
+- Setuju pelan SA-MP (`docs/SAMP_FASA.md`) + pilih server ujian untuk S1-S4.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
@@ -121,3 +129,4 @@
 | 8 Dis 2026 | chat lain | Uji iPhone: muat turun OK (787.6 MB), PLAY → enjin GTA jalan 60 FPS tapi skrin hitam (GL 0x502). Dibaiki: ikat renderbuffer paparan SDL sebelum swap. PELAN_FASA: tick F2 (launcher, muat turun, PLAY) + fail F1 yang diuji. |
 | 9 Dis 2026 | chat lain | Uji iPhone: menu utama keluar (skrin hitam baik), tiada bunyi. Bunyi diganti OpenAL Soft 1.15.1 game + backend SDL (`platform/kongsi/openal`, sama dengan Android), sesi iOS Playback + campur; MINFO.BIN ditulis ikut ejaan folder; peraturan baru semua platform sama fungsi. Run 48210550656 lulus. |
 | 9 Dis 2026 | chat lain | Uji iPhone build 22: bunyi jalan ikut log (puncak 20-68%, jeda bila latar belakang), MINFO.BIN ditulis. Jawab soalan asingkan bug SA-MP vs GTA asal → PELAN_FASA "Cara asingkan bug" + suis SA-MP ON/OFF (F4). |
+| 9 Dis 2026 | chat lain | Kajian SA-MP: app lama vs kuzia15/SAMP-Mobile GTA-2.10 (keturunan sama, hook 544 vs 379, RPC 153 vs 122), pelan fasa `docs/SAMP_FASA.md` (S0-S12, M1-M5). Tiada kod. Tunggu user setuju + pilih server ujian. |

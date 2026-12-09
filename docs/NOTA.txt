@@ -239,3 +239,37 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   dengan GTA SA Android asal bila bug ada masa OFF, skrip PAWN kecil + client Android lama untuk asingkan server, log
   bertanda [SAMP]/[MC-IOS]/bunyi/fail, crash + dSYM -> folder, pintu dimatikan satu-satu, batch kecil + ipa lama.
   Item F4 baru: suis SA-MP ON/OFF (semua platform).
+
+[09 Dec 2026 10:56] KAJIAN SA-MP: APP LAMA vs kuzia15/SAMP-Mobile GTA-2.10 -> PELAN FASA docs/SAMP_FASA.md
+- User (10:46): "kau fikir lebih dalam lagi aku nak start mula project samp dah, kau check app lama kita dan check yang
+  ni sama untuk bandingkan https://github.com/kuzia15/SAMP-Mobile/tree/GTA-2.10 atau di app kita cyberpunk tema android,
+  kau buat list fasa, pastu nanti baru buat ikut fasa". Tiada kod ditulis; pelan dulu.
+- Sumber disemak (baca sahaja, luar repo): MALAYCITY_FULL sparse checkout tambah mobile/app/src/main/cpp/samp +
+  mobile/docs (25 MB), BACA_DULU.txt, NOTA_PROJEK.txt (5004 baris: seni bina PC ASI + Android + plugin, sistem siap,
+  RPC plugin, CEF login gamemode, audit sync Okt, menu ESC/Settings Nov). kuzia15/samp-mobile sparse tambah
+  app/src/main/cpp/samp (9.5 MB), sejarah --deepen=60: x1y2z NewLauncher 2_10 Nov 2024 -> 0.8.2 Jan 2025 -> "add samp
+  2.10 files" Jul 2026 -> textdraw/CRenderTarget/hooks Sep 2026. README: ARM32+ARM64, ShadowHook, lesen tiada
+  ("educational purposes only"). gh api untuk repo luar tak dibenarkan sesi ni (git clone awam OK).
+- Perbandingan (skrip /tmp/kaji_samp/senarai_hook.py, baris komen diabaikan): app lama 587 fail C++ (tanpa vendor,
+  ±70k baris), kuzia15 557 (±47k). 555 sama nama: 423 sama tepat, 132 diubah (hooks.cpp, localplayer, remoteplayer,
+  editobject, patches, playerped, scriptrpc, vehicle, pad, game, netgame, audiostream...), 32 MALAYCITY sahaja
+  (malaycity/*: addon, cef, cinema, clothes, dfflod, distlod, emoji, game, hud, limits, modloader, txdimg, ui, water).
+  Hook aktif: app lama 544 (InlineHook 147, Redirect 59, InstallPLT 35, RET 81, NOP 22, Write 119, WriteMemory 81);
+  kuzia15 379. CallFunction 349, getSym 107, ScriptCommand 177 (app lama). RPC: app lama 153 (netrpc 45, scriptrpc 86,
+  mc_cef 8, mc_clothes 6, mc_ui 5, mc_addon 3), kuzia15 122.
+- Titik penting app lama: NvFOpen alih mainV1.scm/SCRIPTV1.IMG/PEDS.IDE/VEHICLES.IDE/GTA.DAT/HANDLING.CFG/WEAPON.DAT ke
+  SAMP/; MainMenuScreen::Update hook -> CGame::StartGame (pasang hook + patch + aim sync + scripting) +
+  StartGameScreen::OnNewGameCheck; CWorld::Players[1004] (GTA asal [2]); CPad: 55 getter di-hook (RemotePlayerKeys
+  bila CWorld::PlayerInFocus != 0) + CPed/AllVehicles ProcessControl PLT; Render2dStuff redirect untuk lukis; patches.cpp
+  RET fungsi single player (radio ambien, CClothes, geng, garaj, heli, LoadPickup, skidmarks, SaveGameForPause, dll).
+  CEF: RPC 240-248 (Alyn), WebView Java CefUI/WebViewManager. mcui/index.html (139 KB): pulau, senarai pemain, kill
+  feed, menu SA-MP, SelectObject, tetapan suara, dialog, bar chat, Edit HUD, Tetapan Game, peta. BASS untuk
+  audiostream.cpp + voice_new. RakNet vendor: header "Creative Commons ... GPL license users ... version 2 or later".
+  Gamemode MALAYCITY: CEF login (browser id 2), kick pemain tanpa CEF.
+- Keputusan pelan (tunggu user setuju): docs/SAMP_FASA.md. S0 asas (tiada rangkaian), S1 sambung, S2 spawn, S3 jalan
+  kaki (risiko: input pemain lain, CPad), S4 chat (mcui dalam WKWebView), S5 CEF + log masuk MALAYCITY, S6 kenderaan,
+  S7 senjata, S8 dialog + senarai pemain, S9 textdraw, S10 objek, S11 dunia, S12 kamera/animasi/bunyi/audio stream,
+  M1 UI mcui penuh, M2 sistem plugin, M3 voice, M4 prestasi + visual, M5 lain-lain. Setiap fasa: kod dikongsi
+  (iOS/Android/PC), pintu tersenarai, log [SAMP], panduan uji + PAWN (CI compile .amx). Anggaran 80-150 pintu.
+- Soalan kepada user: server ujian untuk S1-S4 (server MALAYCITY kick tanpa CEF).
+- CLAUDE.md (langkah 3 mula sesi) + PELAN_FASA (F4 = S0-S5, F7 = S6-S12, F8 = M1, F9 = M2-M5) dirujuk ke SAMP_FASA.md.
