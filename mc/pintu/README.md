@@ -23,7 +23,7 @@ tools/uji_compile/semak_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/pintu -include mc/pintu/mc_pintu.h
 ```
 
-## Senarai pintu (22 pintu, 17 fail; S0, 9 Dis 2026)
+## Senarai pintu (23 pintu, 18 fail; S0–S1, 9 Dis 2026)
 
 Asas SA-MP:
 
@@ -66,6 +66,12 @@ GTA asal).
 | # | Fail GTA (patch) | Tempat | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 22 | `Code/ModelInfo/ModelInfo.cpp` | sebelum stor model `static` | `#include "mc_had_model.h"` | Had stor model (`mc_had_model.h`): ped 278 → 1000, atomik 14000 → 20000, kenderaan 212 → 600, damage 70 → 300, tobj 169 → 500, senjata 51 → 300, clump 92 → 300. Data SA-MP lebih had asal (`SAMP/peds.ide` ~311 ped, `SAMP/SAMP.ide` ~1300 objek); `CStore` tiada semakan had → crash 0x38 dalam `CFileLoader::LoadPedObject` (uji iPhone 9 Dis 14:36, SA-MP ON). Client lama buang had stor yang sama. `NUM_2DEFFECTS` kekal (jenisnya keluar lewat `Get2dEffectStore`). |
+
+Pintu had pool (SA-MP ON sahaja; OFF kekal saiz GTA asal, jadi cache CINFO mod OFF tak terjejas):
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 23 | `Code/Core/Pools.cpp` | `CPools::Initialise` (hujung) | `mc_samp_besarkan_pool();` | Pool `ColModel` 10150 → 50000. Kolisi objek SA-MP (`TEXDB\SAMPCOL.IMG`) + GTA lebih had asal: `CPool::New` pulang NULL, `new CColModel` bina atas NULL → crash alamat 0x0 dalam `CBoundingBox::CBoundingBox` dari `CFileLoader::LoadCollisionFileFirstTime` (uji iPhone 9 Dis 23:15 + 23:16, SA-MP ON, cache CINFO SA-MP belum ada). Client lama (`SAMP/mc_limits.ini` `colmodels` lalai 50000) dan kuzia15 (50000) guna saiz sama. Pool baru dibina sebelum `CColAccel::startCache`, jadi cache CINFO SA-MP ikut saiz baru. |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

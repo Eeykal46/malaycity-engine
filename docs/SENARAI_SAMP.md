@@ -20,8 +20,11 @@ PAWN bila ada server.
   seterusnya: kad mcui bertindih menu jeda/peta GTA, dan mod SA-MP guna cache `MINFO.BIN`/`CINFO.BIN` mod OFF.
 - Seterusnya: **S1 Sambung** (RakNet, ClientJoin, InitGame). Perlu server ujian (soalan kepada user: server ujian
   sendiri atau bawa M1 CEF naik lepas S4).
+- **S1 uji 1 (9 Dis 23:15, 23:16)**: server samp-server 0.3.7-R2 di laptop (hotspot iPhone 172.20.10.x). SA-MP ON crash
+  0x0 masa muat kolisi (pool ColModel 10150 penuh, cache CINFO SA-MP belum ada) sebelum sampai rangkaian → pintu #23
+  pool ColModel 50000. Tunggu uji 2.
 
-## S0 Asas, tiada server (18)
+## S0 Asas, tiada server (19)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
@@ -36,6 +39,7 @@ PAWN bila ada server.
 | — | Pintu halang simpanan jeda (`SaveGameForPause`) | asas | diuji | belum | belum | belum |
 | — | Matikan single player: 14 fungsi ikut `patches.cpp` app lama | asas | diuji (10/14; 4 kesan roda bila ada kenderaan) | belum | belum | belum |
 | — | Had stor model GTA (pintu data `mc_had_model.h`): ped 1000, atomik 20000, kenderaan 600; data `SAMP/` lebih had asal | asas | diuji | belum | belum | belum |
+| — | Pool ColModel 10150 → 50000 bila SA-MP ON (pintu #23 `mc_samp_besarkan_pool`): kolisi objek SA-MP `SAMPCOL.IMG` (crash 0x0 uji 9 Dis 23:15) | asas | siap (belum diuji) | belum | belum | belum |
 | — | Peta terbuka penuh (`CTheZones`) | asas | diuji | belum | belum | belum |
 | — | `ScriptCommand` lewat `CRunningScript` (tanpa alamat) | asas | diuji | belum | belum | belum |
 | — | Log `[SAMP]` dalam log.txt | asas | diuji | belum | belum | belum |
@@ -418,5 +422,5 @@ PAWN bila ada server.
 | — | Model kustom 0.3.DL | sistem | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 | — | /vw (arahan server (gamemode), bukan client) | arahan client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 
-Jumlah: 262 baris (9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod, +3 asas S1).
+Jumlah: 263 baris (9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod, +3 asas S1, +1 pool ColModel).
 

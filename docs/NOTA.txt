@@ -479,3 +479,28 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - [23:06] CI iOS run 48330956878 (81338c8) LULUS: unit gagal 0 / 1162, RakPeer.cpp dll dicompile semula (NDEBUG),
   MalayCity-ipa artifact 16298044808 (11.0 MB). Run docs 48328893693 dibatalkan sendiri (concurrency). Langkah iPhone
   ditukar guna IPA ini (bukan 48291995759).
+
+[09 Dec 2026 23:23] UJI S1 #1: CRASH 0x0 MUAT KOLISI SA-MP (POOL COLMODEL PENUH) -> PINTU #23 POOL COLMODEL 50000
+- User (23:16): "crash" + log.txt (23:16:04) + log_sebelum.txt (23:15:36) + fail.txt. IPA run 48330956878 (NDEBUG).
+- Run 1 (23:15): data dimuat turun semula (328 fail 787.6 MB), cache SA-MP "cop data belum ada", GTA bina cache.
+  Run 2 (23:16): "cop data sama, cache dikekalkan" (samp_minfo.bin ditulis run 1; samp_cinfo.bin tiada). Dua-dua crash
+  sama: SIGSEGV alamat 0x0, pc tanpa slide 0x1000b50d4, lr CFileLoader::LoadCollisionFileFirstTime+368 <- CColStore::
+  LoadCol <- CStreaming::ConvertBufferToObject <- ProcessLoadingChannel <- LoadAllRequestedModels <- CColStore::
+  LoadAllBoundingBoxes <- CFileLoader::LoadLevel <- CGame::Initialise.
+- Punca: `new CColModel` -> CColModel::operator new -> CPools::GetColModelPool().New() pulang NULL bila pool penuh
+  (CPool::New, Templates/Pool.h); konstruktor diinline, CBoundingBox::CBoundingBox (ColModel.cpp, awal binari) tulis
+  m_boxBound.m_vecMin di offset 0 -> alamat 0x0. Pool asal 10150 (Pools.cpp); kolisi GTA + TEXDB\SAMPCOL.IMG (objek
+  SA-MP 0.3.7) lebih had. Uji S0 dulu terlepas sebab mod ON guna CINFO.BIN mod OFF (cache loading, kolisi SA-MP tak
+  dimuat). Client lama: CPools::Initialise ganti semua pool (mc_limits.ini colmodels lalai 50000, julat 10150-100000);
+  kuzia15: ColModel 50000.
+- Baiki: pintu #23 mc/pintu/Code/Core/Pools.cpp.patch, hujung CPools::Initialise: `mc_samp_besarkan_pool();`
+  (mc/samp/game_mobile/pintu.cpp): SA-MP ON -> delete pool ColModel kosong, ganti CColModelPool(50000). OFF: saiz asal
+  (cache CINFO mod OFF tak terjejas). Urutan disemak: CGame::Initialise -> Init1 -> CPools::Initialise, lepas tu
+  CColAccel::startCache (m_iCachingColSize = saiz pool) -> cache CINFO SA-MP ikut 50000. Pool lain (bangunan, dummy,
+  objek, ped, kenderaan) belum diubah: data SA-MP tak tambah IPL; ikut fasa yang perlukan (objek S9/S10, ped/kenderaan).
+  Semak: patch tampal OK, Pools.cpp bertampal + pintu.cpp semak_a64 OK, cari_lan.cpp g++ OK. CI: simbol
+  mc_samp_besarkan_pool ditambah ke semakan ios.yml.
+- Imbas WiFi: iPhone jadi hotspot (bridge100 172.20.10.1/28, 13 alamat). Run 1 cubaan 1 gagal hantar (izin belum),
+  cubaan 2 13/13 dihantar. Thread imbas simpan hasil diam-diam; "jumpa server WiFi" cuma dilog oleh rangkaian_proses
+  (gelung game) -> masa muat tak nampak. Kini thread log "cari server WiFi: jawapan dari ip:port (cubaan N)" terus.
+  Belum tahu server laptop jawab (crash sebelum masa tunggu/cubaan seterusnya habis).

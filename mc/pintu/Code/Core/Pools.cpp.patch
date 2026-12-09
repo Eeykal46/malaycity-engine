@@ -1,0 +1,10 @@
+--- a/src/Code/Core/Pools.cpp
++++ b/src/Code/Core/Pools.cpp
+@@ -54,6 +54,7 @@
+     ms_pTaskAllocatorPool = new CTaskAllocatorPool(16, "TaskAllocator");
+     ms_pPedIntelligencePool = new CPedIntelligencePool(140, "PedIntelligence");
+     ms_pPedAttractorPool = new CPedAttractorPool(64, "PedAttractors");
++    mc_samp_besarkan_pool();
+ }
+ 
+ void CPools::ShutDown()

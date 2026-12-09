@@ -216,6 +216,8 @@ void imbas(int port)
                 Jumpa = true;
                 Status = std::string("jumpa ") + s.ip + ":" + std::to_string(s.port);
             }
+            // log terus dari thread: rangkaian_proses (yang log "jumpa server WiFi") cuma jalan bila game dah mula
+            mc_samp_log("cari server WiFi: jawapan dari %s:%d (cubaan %u)", s.ip, (int)s.port, cubaan);
             close(sock);
             return;
         }

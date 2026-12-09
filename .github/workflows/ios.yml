@@ -136,7 +136,7 @@ jobs:
           # SA-MP (mc/samp): pintu dipaut, UI mcui + skrip suis SA-MP launcher dalam bundle
           test -f "$APP/assets/mcui/index.html" || { echo "::error::assets/mcui/index.html tiada dalam MalayCity.app"; exit 1; }
           test -f "$APP/assets/kongsi/tetapan_samp.js" || { echo "::error::assets/kongsi/tetapan_samp.js tiada"; exit 1; }
-          for s in mc_samp_setiap_frame mc_samp_mula_terus mc_samp_matikan mc_ui_pasang mc_ui_hantar mc_ui_tunjuk mc_cache_semak mc_cache_alih; do
+          for s in mc_samp_setiap_frame mc_samp_mula_terus mc_samp_matikan mc_samp_besarkan_pool mc_ui_pasang mc_ui_hantar mc_ui_tunjuk mc_cache_semak mc_cache_alih; do
             nm "$APP/MalayCity" | grep -q " T _$s$" || { echo "::error::simbol $s tiada dalam binari"; exit 1; }
           done
           dsymutil "$APP/MalayCity" -o build/ios/MalayCity.app.dSYM

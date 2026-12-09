@@ -8,6 +8,7 @@
 #include "../core/rangkaian.h"
 #include "../core/samp_teras.h"
 
+#include "Code/Collision/ColModel.h"
 #include "Code/Core/Clock.h"
 #include "Code/Core/Pools.h"
 #include "Code/Core/player.h"
@@ -206,6 +207,22 @@ extern "C" void mc_samp_tambah_img(void)
         int32 slot = CStreaming::AddImageToList(nama, true);
         mc_samp_log("arkib %s ditambah (slot %d)", nama, (int)slot);
     }
+}
+
+// Pintu #23. Kolisi objek SA-MP (TEXDB\SAMPCOL.IMG) + GTA lebih had pool ColModel asal 10150: CPool::New pulang NULL,
+// `new CColModel` bina atas NULL dan CBoundingBox::CBoundingBox tulis alamat 0x0 (crash dari
+// CFileLoader::LoadCollisionFileFirstTime, uji iPhone 9 Dis 23:15 + 23:16, SA-MP ON tanpa cache CINFO). Client lama
+// (SAMP/mc_limits.ini "colmodels", lalai 50000) dan kuzia15 (50000) guna saiz yang sama. Pool masih kosong di sini;
+// CColAccel::startCache (lepas CGame::Init1) ambil saiz baru untuk cache CINFO SA-MP. SA-MP OFF: saiz asal.
+extern "C" void mc_samp_besarkan_pool(void)
+{
+    if (!mc_samp_aktif())
+        return;
+    constexpr int32 MaksColModel = 50000;
+    const int32 asal = CPools::GetColModelPool().GetSize();
+    delete CPools::ms_pColModelPool;
+    CPools::ms_pColModelPool = new CColModelPool(MaksColModel, "ColModel");
+    mc_samp_log("pool ColModel %d -> %d (kolisi objek SA-MP)", (int)asal, (int)MaksColModel);
 }
 
 extern "C" int mc_samp_matikan(int fungsi)

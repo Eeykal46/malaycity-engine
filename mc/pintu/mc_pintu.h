@@ -54,6 +54,9 @@ void mc_samp_tambah_img(void);
 // Baris pertama fungsi single player (enum McSampSp): 1 = pulang terus (SA-MP ON).
 int mc_samp_matikan(int fungsi);
 
+// CPools::Initialise, hujung: SA-MP ON besarkan pool ColModel (10150 -> 50000) untuk kolisi objek SA-MP.
+void mc_samp_besarkan_pool(void);
+
 #ifdef __cplusplus
 }
 #endif
