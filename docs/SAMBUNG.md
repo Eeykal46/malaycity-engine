@@ -120,10 +120,12 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
    Bila tersambung: semak baris log dalam panduan; pembaikan S0 (menu + cache) disemak dari log yang sama.
    IPA: https://github.com/Eeykal46/malaycity-engine/actions/runs/48286511055/artifacts/16274965819 ; amx:
    https://github.com/Eeykal46/malaycity-engine/actions/runs/48286511125/artifacts/16274241502
-   Langkah 1 asal (open.mp) DITUKAR 9 Dis 19:05: user tanya open.mp atau samp; jawapan: **samp-server 0.3.7** (sama server
-   MALAYCITY sebenar: server.cfg `plugins mysql eeykal46 server`, uji tempatan Okt dengan XAMPP). **Langkah 1 kini:
-   salin folder samp-server yang ada jadi `server_uji`** (server MALAYCITY asal tak disentuh). Seterusnya: amx ke
-   `gamemodes`, `server.cfg` (`gamemode0 mc_uji 1`, `port 7777`, `query 1`), firewall, IPA.
+   Langkah 1 ditukar dua kali (9 Dis): 19:05 samp-server 0.3.7 (sama server MALAYCITY sebenar); 19:14 user: laptop
+   **tiada samp-server** dan sa-mp.mp kini cuma ada client (tiada pakej server) → **Langkah 1 kini (diberi 19:30): muat
+   turun `open.mp-win-x86.zip` (GitHub releases/latest/download), Extract All, cari `omp-server.exe` dalam folder
+   `Server`.** Seterusnya: langkah 2 `mc_uji.amx` ke `Server\gamemodes`, langkah 3 `config.json` (`main_scripts`
+   `["mc_uji 1"]`, `rcon.password` bukan `changeme`), langkah 4 SmartScreen + firewall Private/Public, IPA. Laptop
+   Mac = berhenti (open.mp Windows/Linux sahaja).
 1. Kalau tak jumpa server: semak `cari server WiFi: ... 0/253` (izin) atau firewall / AP isolation (panduan bahagian
    akhir). Cadangan: hotspot iPhone.
 2. Selepas S1 lulus: S2 Spawn (RequestClass/RequestSpawn, kamera pilih kelas, `CWorld::Players` 1004).
@@ -157,3 +159,4 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
 | 9 Dis 2026 | chat lain | Uji 1 S0: SA-MP ON crash SIGSEGV 0x38 `CFileLoader::LoadPedObject` (stor model ped 278 penuh, `SAMP/peds.ide` ~311 ped). Pintu data #22 `ModelInfo.cpp` → `mc/pintu/mc_had_model.h` (ped 1000, atomik 20000, kenderaan 600, damage/senjata/clump 300, tobj 500), `units.py` -iquote mc/pintu, semak aarch64 + static_assert lulus. RET populasi/cheat/cutscene app lama dikaji, tak diikut (sebab dalam `mc/pintu/README.md`). CI iOS run 48247154566 lulus (unit gagal 0, ipa 10.9 MB). Tunggu uji 2. |
 | 9 Dis 2026 | chat lain | **S0 diuji iPhone, lulus** (16:11 ON, 16:13 OFF; user: "semua dah ok, cuma ui tu saja bertindih masuk dalam map"). Ditick: PELAN_FASA, SENARAI_SAMP (16 baris diuji, Start Game belum dicuba, SP 10/14). Log ON jumpa ~1000 `Too many objects without modelinfo structures`: ON baca cache MINFO/CINFO mod OFF → `platform/kongsi/cache/mc_cache.cpp` (cache ON dalam `mc_cache/`, cop data setiap mod; uji Linux lulus). Kad mcui disorok bila menu GTA terbuka (`mc_ui_tunjuk`). Soalan server ujian S1 ditanya. |
 | 9 Dis 2026 | chat lain | **S1 kod siap**: RakNet 2.x edisi RakSAMP disalin ke `mc/samp/vendor/raknet` (+ `serasi/` main.h/malloc.h, `arch_ulong` uint32; `gen_auth_key` 5/5 pasangan jadual server), `mc/samp/core/rangkaian.cpp` (ClientJoin 4057 + gpci client lama, InitGame, Rejected, Join/Quit, gmx, TimerUpdate, WorldTime, ClientCheck, skor & ping, sambung semula), `cari_lan.cpp` (server WiFi, user guna laptop 18:50), `teks.cpp`, pintu: jam ditahan + cuaca InitGame + teks status. iOS: `mc_samp_server_lan(7777)`, NSLocalNetworkUsageDescription. `mc_uji.pwn` S1, `S1_PANDUAN.md`, client Linux `tools/uji_rangkaian/uji_s1.cpp`. CI iOS 48286511055 lulus (unit gagal 0/1162, ipa artifact 16274965819), PAWN 48286511125 lulus (amx artifact 16274241502). |
+| 9 Dis 2026 | chat lain | Server ujian S1: user tanya open.mp/samp (19:04) → samp-server 0.3.7 (sama server sebenar); user tiada samp-server (19:14), sa-mp.mp tiada pakej server → **open.mp** dari GitHub (v1.6.7.3218, `open.mp-win-x86.zip`). `S1_PANDUAN.md` langkah 1–4 dibetulkan (rcon `changeme` halang server mula, SmartScreen, firewall `Allow access`). Langkah 1 diberi, tunggu user. |

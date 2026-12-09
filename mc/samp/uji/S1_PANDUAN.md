@@ -7,21 +7,31 @@ Beri user **satu langkah setiap mesej** (tunggu dia kata siap).
 
 ## Laptop (sekali sahaja)
 
-Server: **samp-server 0.3.7** dulu, sama dengan server MALAYCITY sebenar (`server.cfg`: `plugins mysql eeykal46 server`,
-`MALAYCITY_FULL/NOTA_PROJEK.txt` Okt 2026), supaya apa yang lulus di sini lulus juga di server sebenar. open.mp
-(lebih baru, masih dikemas kini) pun boleh untuk `mc_uji.amx`; plugin samp-cef belum tentu jalan di open.mp.
+Server: **samp-server 0.3.7** kalau laptop dah ada (sama dengan server MALAYCITY sebenar: `server.cfg`
+`plugins mysql eeykal46 server`, `MALAYCITY_FULL/NOTA_PROJEK.txt` Okt 2026). **Tiada samp-server** (laptop user, 9 Dis
+2026): guna **open.mp** dari GitHub rasmi. Laman SA-MP sekarang (sa-mp.mp/downloads, semak 9 Dis 2026) cuma ada client,
+tiada pakej server; salinan samp-server di laman lain dielak. open.mp terima client 0.3.7 (`network.allow_037_clients`
+lalai `true`), query hidup (`enable_query` lalai `true`), port lalai `7777`, dan `mc_uji.amx` jalan tanpa compile
+semula. Plugin samp-cef belum tentu jalan di open.mp, jadi server MALAYCITY sebenar tak diubah.
 
-1. Salin folder samp-server yang dah ada di laptop (folder `samp-server.exe`, contoh server MALAYCITY tempatan) jadi
-   folder baru `server_uji`, supaya server MALAYCITY asal tak berubah. Belum ada: muat turun server Windows 0.3.7
-   (`samp037_svr_R2-1-1_win32.zip`) atau open.mp (`open.mp-win-x86.zip`,
-   https://github.com/openmultiplayer/open.mp/releases/latest).
-2. Muat turun `mc_uji.amx` (artifact **amx** dari run CI "PAWN" terbaru) dan letak dalam folder `gamemodes`.
+open.mp dan samp-server ada versi Windows dan Linux sahaja. Laptop Mac: berhenti, bincang dulu.
+
+1. - Ada samp-server: salin folder (yang ada `samp-server.exe`) jadi folder baru `server_uji`, supaya server MALAYCITY
+     asal tak berubah.
+   - Tiada: muat turun `open.mp-win-x86.zip`
+     (https://github.com/openmultiplayer/open.mp/releases/latest/download/open.mp-win-x86.zip, v1.6.7.3218 masa semak),
+     klik kanan > **Extract All** > **Extract**. Dalam folder hasil ada folder `Server` dengan `omp-server.exe`.
+2. Muat turun `mc_uji.amx` (artifact **amx** dari run CI "PAWN" terbaru) dan letak dalam folder `gamemodes`
+   (open.mp: `Server\gamemodes`).
 3. Tetapkan gamemode:
-   - open.mp: buka `config.json`, dalam `"pawn"` tukar `"main_scripts"` jadi `["mc_uji 1"]`. Port kekal `7777`.
-   - samp-server: dalam `server.cfg` tulis `gamemode0 mc_uji 1`, `port 7777`, dan pastikan `query 1` (game cari server
-     lewat query; `query 0` = tak jumpa).
-4. Jalankan `omp-server.exe` (atau `samp-server.exe`). Kalau Windows Firewall tanya, tanda **Private networks** dan tekan
-   **Allow**. Konsol patut tunjuk `[UJI] gamemode ujian MALAYCITY Engine, fasa S1`.
+   - open.mp: buka `config.json` (Notepad). Dalam `"pawn"` tukar `"main_scripts"` jadi `["mc_uji 1"]`. Dalam `"rcon"`
+     tukar `"password"` dari `changeme` ke kata lain (docs open.mp: server tak mula kalau `changeme`). Port kekal `7777`.
+   - samp-server: dalam `server.cfg` tulis `gamemode0 mc_uji 1`, `port 7777`, `query 1` (game cari server lewat query;
+     `query 0` = tak jumpa), kosongkan baris `filterscripts` (skrip contoh boleh ubah jam) dan tukar `rcon_password`
+     dari `changeme`.
+4. Jalankan `omp-server.exe` (atau `samp-server.exe`). Keluar "Windows protected your PC": **More info** > **Run
+   anyway**. Windows Firewall tanya: tanda kotak **Private** dan **Public** (server ujian sahaja, boleh buang nanti),
+   tekan **Allow access**. Konsol patut tunjuk `[UJI] gamemode ujian MALAYCITY Engine, fasa S1`.
 
 ## iPhone
 

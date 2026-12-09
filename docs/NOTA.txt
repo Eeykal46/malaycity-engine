@@ -431,3 +431,16 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Jawapan: samp-server 0.3.7 untuk uji client (sama server sebenar). open.mp lebih baru + dikemas kini, mc_uji.amx jalan
   di dua-dua, tapi plugin samp-cef belum tentu jalan di open.mp; tukar server sebenar ke open.mp = keputusan lain nanti.
 - S1_PANDUAN langkah 1 ditukar: salin folder samp-server sedia ada jadi server_uji; server.cfg tambah "query 1".
+
+[09 Dec 2026 19:29] USER TIADA SAMP-SERVER -> SERVER UJIAN S1 = OPEN.MP (GITHUB)
+- User (19:14): "tak ada" (laptop tiada samp-server langsung).
+- Semak: sa-mp.mp/downloads (laman SA-MP sekarang) cuma client 0.3.7-R5-2-MP / 0.3.DL + pautan open.mp launcher, tiada
+  pakej server. Salinan samp-server 0.3.7 di laman pihak ketiga (libertycity, softpedia) dielak.
+- open.mp: release terbaru v1.6.7.3218 (14 Okt), aset open.mp-win-x86.zip 33.9 MB (juga linux-x86, linux-x86-dynssl).
+  Docs open.mp: exe omp-server.exe, folder Server/, config.json pawn.main_scripts (lalai ["test 1"]), enable_query
+  lalai true, network.port 7777, network.allow_037_clients lalai true, rcon.password lalai changeme dan "server will
+  NOT start if changeme is the RCON password".
+- S1_PANDUAN langkah 1-4 dibetulkan: tiada samp-server -> open.mp (pautan releases/latest/download), rcon password
+  ditukar (open.mp + samp-server), kosongkan filterscripts samp-server, SmartScreen More info > Run anyway, firewall
+  Private + Public > Allow access. Laptop Mac: open.mp/samp-server tiada versi macOS, bincang dulu.
+- Langkah 1 diberi: muat turun open.mp-win-x86.zip, Extract All, cari omp-server.exe dalam folder Server.
