@@ -1,8 +1,9 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S0 Asas siap (kod + build), tunggu user uji** (`mc/samp/uji/S0_PANDUAN.md`).
+**Fasa sekarang:** F4 SA-MP **S0 Asas, uji 1 crash bila ON (dibaiki: had stor model), tunggu uji 2**
+(`mc/samp/uji/S0_PANDUAN.md`).
 Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 09 Dec 2026 14:05
+**Kemas kini terakhir:** 09 Dec 2026 14:51
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -46,7 +47,7 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
 | Bunyi: OpenAL Soft 1.15.1 game (`platform/kongsi/openal`) | backend SDL, log OK, tunggu sahkan dengar | backend OpenSL asal | backend SDL |
 | Tulis fail tanpa kira huruf (MINFO.BIN) | diuji (tulis OK) | storan asal | belum |
 | Suis SA-MP ON/OFF (tetapan launcher, skrip kongsi `platform/kongsi/launcher/tetapan_samp.js`) | siap, tunggu uji | belum (F5, skrip sama) | belum (F6, skrip sama) |
-| SA-MP S0 asas: `mc/samp` + 21 pintu + fail `SAMP/` + ScriptCommand | siap, tunggu uji | belum build (kod sama) | belum build (kod sama) |
+| SA-MP S0 asas: `mc/samp` + 22 pintu (+ had stor model) + fail `SAMP/` + ScriptCommand | uji 1: ON crash muat `SAMP/peds.ide`; dibaiki, tunggu uji 2 | belum build (kod sama) | belum build (kod sama) |
 | UI mcui dalam game (`mc/ui/mcui`, WebView lutsinar) | siap (WKWebView), tunggu uji | belum (WebView) | belum (WebView2) |
 | SA-MP S1-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
@@ -110,6 +111,11 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
   HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
+0. **Uji 1 (9 Dis 14:36): SA-MP ON crash** masa muat `SAMP/peds.ide` (SIGSEGV 0x38 `CFileLoader::LoadPedObject`):
+   stor model ped GTA 278 penuh (data SA-MP ~311 ped). Dibaiki dengan pintu data `mc/pintu/mc_had_model.h` (ped
+   1000, atomik 20000, kenderaan 600, lain-lain 300-500). Beri user **langkah 1 sahaja**: pasang IPA baru (link
+   artifact run CI terbaru), tekan MAIN dengan SA-MP ON, hantar log.txt. Kalau crash lagi: baca backtrace, banding
+   had lain app lama (`MALAYCITY_FULL` `Pools.cpp`, `hooks.cpp`), uji suis OFF untuk asingkan.
 1. **[dah diberi: langkah 1]** User uji S0 ikut `mc/samp/uji/S0_PANDUAN.md` (8 langkah: pasang IPA, semak suis,
    SA-MP ON terus masuk dunia + teks status + kad mcui, Start Game dihalang, latar belakang, hantar log.txt, SA-MP OFF
    = GTA asal). Semak log: baris `[SAMP]` dalam panduan (fail `SAMP/` dialih, 14 fungsi single player dimatikan,
@@ -123,7 +129,7 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
 4. Kaji ralat GL 0x500 (frame render target dicipta/dipadam).
 
 ## Tunggu user
-- Keputusan uji S0 (log.txt + gambar skrin).
+- Keputusan uji 2 S0 (log.txt + gambar skrin) dengan IPA had stor model.
 - Server ujian untuk S1.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
@@ -147,3 +153,4 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
 | 9 Dis 2026 | chat lain | Kajian SA-MP: app lama vs kuzia15/SAMP-Mobile GTA-2.10 (keturunan sama, hook 544 vs 379, RPC 153 vs 122), pelan fasa `docs/SAMP_FASA.md` (S0-S12, M1-M5). Tiada kod. Tunggu user setuju + pilih server ujian. |
 | 9 Dis 2026 | chat lain | User mahu SA-MP asli dulu: `docs/SAMP_FASA.md` draf v2 (S0-S20 SA-MP asli ikut senarai open.mp, setiap item satu fasa; M1-M5 MALAYCITY kemudian). Tiada kod. Tunggu setuju + server ujian. |
 | 9 Dis 2026 | chat lain | User setuju ("teruskan"). `docs/SENARAI_SAMP.md` (256 baris ikut fasa). **S0 siap:** `mc/samp` (teras + game_mobile), 21 pintu (`mc/pintu`, -include mc_pintu.h), suis SA-MP launcher (skrip kongsi), fail `SAMP/` + data dulu, ScriptCommand lewat CRunningScript, UI mcui WKWebView, CI PAWN (`pawn.yml`), semak sintaks aarch64 di Linux (`tools/uji_compile/semak_a64.sh`). CI iOS run 48241369522 lulus (ipa 11 MB, simbol pintu + mcui dalam bundle; run 48241091404 gagal: sifat SOURCE CMake tak faham `SHELL:`), CI PAWN lulus tanpa amaran (`mc_uji.amx`). Tunggu uji user. |
+| 9 Dis 2026 | chat lain | Uji 1 S0: SA-MP ON crash SIGSEGV 0x38 `CFileLoader::LoadPedObject` (stor model ped 278 penuh, `SAMP/peds.ide` ~311 ped). Pintu data #22 `ModelInfo.cpp` → `mc/pintu/mc_had_model.h` (ped 1000, atomik 20000, kenderaan 600, damage/senjata/clump 300, tobj 500), `units.py` -iquote mc/pintu, semak aarch64 + static_assert lulus. RET populasi/cheat/cutscene app lama dikaji, tak diikut (sebab dalam `mc/pintu/README.md`). Tunggu uji 2. |

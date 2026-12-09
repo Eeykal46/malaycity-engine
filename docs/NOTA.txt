@@ -335,3 +335,25 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   lulus: mc_samp + Swift MCUiLapisan compile tanpa amaran, MalayCity.ipa 11 MB, assets/mcui (index.html +
   tektur900y.ttf) dan assets/kongsi/tetapan_samp.js dalam bundle, simbol pintu ada. CI PAWN 48241091382 lulus tanpa
   amaran (mc_uji.amx 3152 bait).
+
+[09 Dec 2026 14:51] UJI S0 #1: SA-MP ON CRASH MASA MUAT SAMP/peds.ide -> PINTU DATA HAD STOR MODEL
+- User (14:37): "crash, kalau on" + log.txt (run 14:36) + fail.txt + gambar Settings > Game Files (SA-MP Client ON).
+- Log: suis ON, mcui WebView dipasang + dimuat, texdb samp dimuat, SAMP.IMG slot 2, SAMPCOL.IMG slot 3, menu utama
+  terus mula game, handling.cfg / vehicles.ide / peds.ide dialih ke SAMP/. Crash SIGSEGV alamat 0x38 dalam
+  CFileLoader::LoadPedObject+164 <- LoadObjectTypes <- LoadLevel <- CGame::Initialise.
+- Punca: stor CPedModelInfo GTA 278 slot (ModelInfo.h NUM_PED_MODEL_INFOS). SAMP/peds.ide 36369 bait (~311 ped) vs
+  data/peds.ide 33401. CStore::GetNextItem tiada semakan had: slot ke-279 luar tatasusunan, Init() maya atas memori
+  kosong = baca [0 + 0x38]. SAMP/SAMP.ide (89 KB, ~1300 objek) akan penuhkan stor atomik 14000 pula. Client lama
+  (MALAYCITY_FULL samp/game/Models/ModelInfo.cpp, UJI15) buang had stor ped/kenderaan/atomik + senjata/clump/tobj/damage.
+- Baiki: pintu data #22 Code/ModelInfo/ModelInfo.cpp: '#include "mc_had_model.h"' sebelum stor static (selepas
+  ModelInfo.h). mc/pintu/mc_had_model.h: atomik 20000, damage 300, tobj 500, senjata 300, clump 300, kenderaan 600,
+  ped 1000. NUM_2DEFFECTS kekal (jenis stor keluar lewat CModelInfo::Get2dEffectStore, mesti sama semua fail). Makro
+  lain hanya dipakai dalam ModelInfo.cpp (grep). units.py: salinan bertampal dapat -iquote mc/pintu. Kos ~1.3 MB.
+- Semakan: semak_a64.sh salinan ModelInfo.cpp lulus; static_assert saiz stor (ped >= 1000 slot dll, 2dfx kekal) lulus.
+- RET lain app lama (ApplyGlobalPatches + hooks.cpp: ped/kereta rawak, cheat, cutscene, CPopulation::Initialise +
+  CPlayerInfo::LoadPlayerSkin arm64 "wtf crash x64") dikaji, TAK diikut: GTA asal main 100 saat dengan data sama (log
+  10:33; texdb cutscene TIADA pun tak crash) dan tukar perangai dunia. RET CPopulation::Initialise bahaya (pedgrp.dat
+  tak dimuat tapi CStreaming baca CPopulation::m_PedGroups). Dicatat dalam mc/pintu/README.md "Tak diikut".
+- fail.txt peranti: SAMP/vehicles.ide sama saiz dengan data/vehicles.ide (21093 bait), jadi kenderaan tak bertambah;
+  SAMP/gta.dat 3789 vs data/gta.dat 3776 bait.
+- Langkah seterusnya: CI iOS lulus -> user pasang IPA baru, uji S0 semula (SA-MP ON dulu).

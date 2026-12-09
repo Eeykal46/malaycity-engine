@@ -65,10 +65,12 @@ dua kali.
   ON/OFF dalam tetapan launcher (tab Game Files, lalai ON; skrip kongsi `platform/kongsi/launcher/tetapan_samp.js`);
   fail `SAMP/` (main.scm, script.img, gta.dat, peds.ide, vehicles.ide, handling.cfg, weapon.dat) lewat lapisan fail
   kita + fail data dulu sebelum APK (macam client lama); `TEXDB\SAMP.IMG`, `SAMPCOL.IMG`, pangkalan tekstur `samp`;
-  21 pintu (`mc/pintu/README.md`): proses setiap frame, lukis 2D, `MainMenuScreen::Update` terus mula game, halang
-  Start Game, halang simpanan jeda, 14 fungsi single player dimatikan (ikut `patches.cpp` app lama); peta terbuka
-  penuh; `ScriptCommand` lewat `CRunningScript`; log `[SAMP]`; WKWebView lutsinar mcui (kad menyambung, sentuhan
-  lalu ke game); CI compile PAWN (`.amx`). Uji: SA-MP ON terus masuk dunia SA-MP, OFF = GTA.
+  22 pintu (`mc/pintu/README.md`): proses setiap frame, lukis 2D, `MainMenuScreen::Update` terus mula game, halang
+  Start Game, halang simpanan jeda, 14 fungsi single player dimatikan (ikut `patches.cpp` app lama), had stor model
+  (pintu data `mc_had_model.h`: ped 1000, atomik 20000, kenderaan 600; uji 9 Dis 14:36 crash muat
+  `SAMP/peds.ide`); peta terbuka penuh; `ScriptCommand` lewat `CRunningScript`; log `[SAMP]`; WKWebView lutsinar
+  mcui (kad menyambung, sentuhan lalu ke game); CI compile PAWN (`.amx`). Uji: SA-MP ON terus masuk dunia SA-MP,
+  OFF = GTA.
   Dipindah ke S1: medan **server ujian** (host:port) dalam mod pembangun, sebab S0 tak sambung ke mana-mana.
 - **S1 Sambung (12):** ClientJoin (25), InitGame (139), ConnectionRejected (130), pemain lain masuk/keluar (137, 138),
   GameModeRestart (40), TimerUpdate (60), WorldTime (94), ClientCheck + jawapan (103 dua arah), skor & ping (155 dua

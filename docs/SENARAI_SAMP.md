@@ -15,11 +15,12 @@ PAWN bila ada server.
 
 ## SAMBUNG DI SINI
 
-- **S0 Asas: kod siap, tunggu user uji** (`mc/samp/uji/S0_PANDUAN.md`).
+- **S0 Asas: kod siap, tunggu user uji** (`mc/samp/uji/S0_PANDUAN.md`). Uji 1 (9 Dis 14:36): SA-MP ON crash
+  masa muat `SAMP/peds.ide` (stor model ped GTA 278 penuh) → baris "Had stor model GTA", tunggu uji 2.
 - Seterusnya: **S1 Sambung** (RakNet, ClientJoin, InitGame). Perlu server ujian (soalan kepada user: server ujian
   sendiri atau bawa M1 CEF naik lepas S4).
 
-## S0 Asas, tiada server (15)
+## S0 Asas, tiada server (16)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
@@ -33,6 +34,7 @@ PAWN bila ada server.
 | — | Pintu halang Start Game (menu jeda) | asas | siap | belum | belum | belum |
 | — | Pintu halang simpanan jeda (`SaveGameForPause`) | asas | siap | belum | belum | belum |
 | — | Matikan single player: 14 fungsi ikut `patches.cpp` app lama | asas | siap | belum | belum | belum |
+| — | Had stor model GTA (pintu data `mc_had_model.h`): ped 1000, atomik 20000, kenderaan 600; data `SAMP/` lebih had asal | asas | siap | belum | belum | belum |
 | — | Peta terbuka penuh (`CTheZones`) | asas | siap | belum | belum | belum |
 | — | `ScriptCommand` lewat `CRunningScript` (tanpa alamat) | asas | siap | belum | belum | belum |
 | — | Log `[SAMP]` dalam log.txt | asas | siap | belum | belum | belum |
@@ -410,5 +412,5 @@ PAWN bila ada server.
 | — | Model kustom 0.3.DL | sistem | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 | — | /vw (arahan server (gamemode), bukan client) | arahan client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 
-Jumlah: 256 baris.
+Jumlah: 257 baris (9 Dis 14:51: +1 baris S0 had stor model).
 

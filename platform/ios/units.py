@@ -9,7 +9,8 @@ Asal: game/gtasa-android-matching/port/linux/units.py (Almamu, GPL-3), diubah:
   THIRDPARTY_SOURCES (zlib, libjpeg, libpng, mpg123, dengan flag per-pustaka dari thirdparty.csv)
 - patch dari mc/pintu/<source>.patch ditampal ke SALINAN dalam folder build. game/ tak disentuh.
   Patch yang gagal tampal hentikan configure (tak senyap). Salinan bertampal dapat -include mc/pintu/mc_pintu.h
-  (fungsi yang pintu panggil), jadi setiap pintu kekal satu baris tanpa #include.
+  (fungsi yang pintu panggil), jadi setiap pintu kekal satu baris tanpa #include. mc/pintu juga masuk -iquote
+  untuk pintu data (satu baris #include, contoh mc_had_model.h dalam ModelInfo.cpp).
 """
 import csv
 import os
@@ -90,7 +91,8 @@ for unit in units:
         continue
     path, folder = apply_patch(unit["source"], path)
     if folder:
-        opts = f"-iquote {q(folder)}"
+        # folder asal dulu (include GTA sama), kemudian mc/pintu (pintu data, contoh mc_had_model.h)
+        opts = f"-iquote {q(folder)} -iquote {q(pintu)}"
         if os.path.exists(pintu_h):
             # sifat SOURCE tak faham "SHELL:" (run CI 48241091404): dua item biasa, macam -include rtpng_compat.h
             opts += f" -include {q(pintu_h)}"

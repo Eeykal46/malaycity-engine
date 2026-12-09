@@ -19,11 +19,11 @@ salinan:
 
 ```
 python3 -B platform/ios/units.py game/gtasa-android-matching /tmp/u mc/pintu > /tmp/u/units.cmake
-tools/uji_compile/semak_a64.sh -iquote game/gtasa-android-matching/src/Code/Core -include mc/pintu/mc_pintu.h \
-  /tmp/u/patched/Code/Core/Game.cpp
+tools/uji_compile/semak_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
+  -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/pintu -include mc/pintu/mc_pintu.h
 ```
 
-## Senarai pintu (21 pintu, 16 fail; S0, 9 Dis 2026)
+## Senarai pintu (22 pintu, 17 fail; S0, 9 Dis 2026)
 
 Asas SA-MP:
 
@@ -59,9 +59,22 @@ Matikan single player (client lama `patches.cpp` `ApplyPatches_level0`, RET ikut
 
 Setiap fungsi single player yang dimatikan masuk log sekali: `[SAMP] single player dimatikan: CGangs::Initialise`.
 
+Pintu data (had): satu baris `#include` header dari `mc/pintu` (`units.py` beri salinan bertampal `-iquote mc/pintu`).
+Hanya saiz tatasusunan berubah, logik GTA sama, jadi aktif untuk SA-MP ON dan OFF (OFF guna slot sama banyak macam
+GTA asal).
+
+| # | Fail GTA (patch) | Tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 22 | `Code/ModelInfo/ModelInfo.cpp` | sebelum stor model `static` | `#include "mc_had_model.h"` | Had stor model (`mc_had_model.h`): ped 278 → 1000, atomik 14000 → 20000, kenderaan 212 → 600, damage 70 → 300, tobj 169 → 500, senjata 51 → 300, clump 92 → 300. Data SA-MP lebih had asal (`SAMP/peds.ide` ~311 ped, `SAMP/SAMP.ide` ~1300 objek); `CStore` tiada semakan had → crash 0x38 dalam `CFileLoader::LoadPedObject` (uji iPhone 9 Dis 14:36, SA-MP ON). Client lama buang had stor yang sama. `NUM_2DEFFECTS` kekal (jenisnya keluar lewat `Get2dEffectStore`). |
+
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal
   (kalau dimatikan, skrin hitam masa muat).
 - Langkau pangkalan tekstur `cutscene`: tukar baris GTA, bukan tambah. Kekal dimuat (memori lebih sikit, tiada kesan).
+- RET lain dalam `ApplyGlobalPatches` + `hooks.cpp` app lama (ped/kereta rawak, kereta kecemasan, kapal terbang, cheat,
+  cutscene, `CPopulation::Initialise` + `CPlayerInfo::LoadPlayerSkin` arm64 "wtf crash x64"): bukan punca crash dalam
+  build source kita (GTA asal main 100 saat dengan data sama, log 9 Dis 10:33) dan tukar perangai dunia. Dinilai bila
+  fasa perlukan (dunia SA-MP tanpa ped/kereta rawak). Jangan RET `CPopulation::Initialise` bulat-bulat: kumpulan ped
+  (`pedgrp.dat`) tak dimuat tapi `CStreaming` masih baca `CPopulation::m_PedGroups`.
 - `CWorld::Players[1004]`, kenderaan/radar/radio/peta dalam game: ikut fasa masing-masing (S2, S6, S14, S17, M5;
   `docs/SAMP_FASA.md`).

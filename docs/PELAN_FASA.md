@@ -34,7 +34,8 @@ sahaja: jangan ubah, jangan push.
    - `mc/samp/game_mobile`: jambatan ke GTA. Panggil fungsi GTA terus ikut nama (contoh `CPed::SetPosition`), tanpa
      alamat.
    - `mc/pintu`: fail `.patch` kecil untuk tempat GTA perlu panggil SA-MP (contoh setiap frame, lukis HUD). Ditampal ke
-     SALINAN masa build. Satu baris panggilan sahaja setiap pintu. Semua pintu disenaraikan dalam `mc/pintu/README.md`.
+     SALINAN masa build. Satu baris panggilan sahaja setiap pintu (pintu data had: satu baris `#include`, contoh saiz
+     stor model). Semua pintu disenaraikan dalam `mc/pintu/README.md`.
 3. Logik SA-MP diambil dari client Android kita (`MALAYCITY_FULL/mobile`), ditulis semula tanpa hook ikut cara di atas.
 4. Separuh-separuh. Mula dengan asas: connect, spawn, jalan kaki, chat. Setiap batch ada panduan uji + skrip PAWN untuk
    user uji di server.
@@ -51,7 +52,8 @@ sahaja: jangan ubah, jangan push.
 ## Cara asingkan bug: SA-MP, GTA asal, atau port kita (soalan user 9 Dis 2026)
 Tiga lapisan, setiap satu dalam folder sendiri: `game/` = GTA asal (kod sama tepat dengan libGTASA Android 2.10, tak
 diubah), `platform/` = port kita (skrin, sentuhan, fail, bunyi), `mc/samp` + `mc/pintu` = SA-MP.
-1. **Suis SA-MP** (mod pembangun launcher, semua platform): OFF = enjin yang sama tanpa SA-MP (pintu tak buat apa-apa).
+1. **Suis SA-MP** (mod pembangun launcher, semua platform): OFF = enjin yang sama tanpa SA-MP (pintu tak buat apa-apa;
+   pintu data had kekal, cuma tatasusunan lebih besar, logik GTA sama).
    Bug masih ada bila OFF → bukan SA-MP.
 2. Bug ada bila OFF → cuba benda yang sama dalam GTA SA Android 2.10 asal. Ada juga di sana → bug GTA asal. Tiada →
    bug port kita (`platform/`).
@@ -102,8 +104,9 @@ diubah), `platform/` = port kita (skrin, sentuhan, fail, bunyi), `mc/samp` + `mc
 Pelan penuh + perbandingan app lama dan kuzia15/SAMP-Mobile: **`docs/SAMP_FASA.md`** (v2, disetuju user 9 Dis 11:45:
 **semua SA-MP asli dulu (senarai open.mp), MALAYCITY kemudian**). Senarai item + status setiap platform:
 **`docs/SENARAI_SAMP.md`**.
-- [ ] S0 Asas: `mc/samp`, suis SA-MP ON/OFF (tetapan launcher), fail `SAMP/`, 21 pintu, matikan single player,
-  `ScriptCommand`, UI mcui. Kod siap + build 9 Dis, **tunggu uji user** (`mc/samp/uji/S0_PANDUAN.md`).
+- [ ] S0 Asas: `mc/samp`, suis SA-MP ON/OFF (tetapan launcher), fail `SAMP/`, 22 pintu, matikan single player,
+  `ScriptCommand`, UI mcui. Kod siap + build 9 Dis, **tunggu uji user** (`mc/samp/uji/S0_PANDUAN.md`). Uji pertama
+  (14:36): ON crash masa muat `SAMP/peds.ide` (stor model ped penuh) → pintu data had stor model, uji semula.
 - [ ] S1 Sambung: RakNet + jabat tangan 0.3.7 (host, port, kata laluan dari launcher, dalam memori: `mc_launcher_*`),
   medan server ujian dalam mod pembangun.
 - [ ] S2 Spawn + pemain sendiri.
