@@ -1,7 +1,7 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F3 iOS: game sampai menu utama (skrin hitam dah baik). Bunyi diganti OpenAL Soft game + backend SDL, tunggu uji
-**Kemas kini terakhir:** 09 Dec 2026 10:10
+**Fasa sekarang:** F3 iOS: menu + bunyi jalan (log). Seterusnya main single player sekali, kemudian F4 SA-MP
+**Kemas kini terakhir:** 09 Dec 2026 10:41
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -19,14 +19,18 @@
 - 9 Dis 09:43: "check balik dan yang lain, sound tak bunyi" + **"kau kena ingat setiap kali buat skrip android 32 dan 64
   bit sama pc dan ios aku nak semua sama fungsi"** → peraturan tetap (CLAUDE.md, PELAN_FASA "Peraturan semua
   platform"): kod dikongsi dalam `platform/kongsi/`, lapisan platform nipis.
+- 9 Dis 10:37: soalan "kalau tambah SA-MP, macam mana nak tahu bug SA-MP atau bug GTA ori?" → dijawab; cara direkod
+  dalam PELAN_FASA "Cara asingkan bug" (suis SA-MP ON/OFF dalam mod pembangun, banding GTA Android asal, log bertanda
+  ikut lapisan, pintu satu-satu, batch kecil + ipa lama).
 
 ## Fungsi ikut platform (peraturan 9 Dis: semua mesti sama)
 | Fungsi | iOS | Android 32/64 (F5) | PC (F6) |
 |---|---|---|---|
 | Launcher CYBER + muat turun + Check & Repair | diuji | app lama sahaja | belum |
 | Enjin GTA boot ke menu, sentuhan, latar belakang | diuji | belum | belum |
-| Bunyi: OpenAL Soft 1.15.1 game (`platform/kongsi/openal`) | backend SDL, tunggu uji | backend OpenSL asal | backend SDL |
-| Tulis fail tanpa kira huruf (MINFO.BIN) | ditulis, tunggu uji | storan asal | belum |
+| Bunyi: OpenAL Soft 1.15.1 game (`platform/kongsi/openal`) | backend SDL, log OK, tunggu sahkan dengar | backend OpenSL asal | backend SDL |
+| Tulis fail tanpa kira huruf (MINFO.BIN) | diuji (tulis OK) | storan asal | belum |
+| Suis SA-MP ON/OFF (asingkan bug) | belum (F4) | belum | belum |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -73,23 +77,31 @@
   game jeda), sesi iOS Playback + mixWithOthers (`MCBunyiSesi.swift`). OpenAL.framework dibuang. Uji Linux (SDL
   pemacu disk): nada 440 Hz keluar betul, jeda/sambung, HRTF. `MINFO.BIN`: fopen cari ejaan sebenar folder.
 
+- **Uji iPhone 9 Dis 10:33 (ipa run 48210550656, build 22):** bunyi JALAN ikut log: `pemandu coreaudio`, OpenAL
+  Soft game 44100 Hz stereo 2 x 2048, sesi `AVAudioSessionCategoryPlayback pilihan 1` (campur), 48000 Hz, Speaker,
+  volum telefon 30%, campur pertama di thread `AudioQueue`, status `bunyi: main, 107-109 campur` / 5 s (= 44100
+  sampel/s), `puncak 20-68%` sepanjang 2 minit; `bunyi: dijeda (game jeda)` bila ke latar belakang. `MODELS\MINFO.BIN`
+  ditulis OK. Simpanan jeda `GTASAsf10.b` ditulis bila ke latar belakang (macam Android). Ralat GL 0x500 sekali-sekala
+  masih (frame render target dicipta/dipadam; belum dikaji). Launcher semak semula 328 fail (1.5 s) setiap kali ipa
+  baru dipasang: indeks fail disahkan tak padan lepas pasang semula (punca belum tahu; uji buka kali kedua tanpa
+  pasang semula).
+
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-1. **[dah diberi]** Pasang ipa run 48210550656 (tindih; data kekal), buka, PLAY, tunggu menu, tekan-tekan menu (bunyi
-   klik menu patut keluar). Minta `log.txt`. Cari: `bunyi: SDL audio sedia, pemandu coreaudio`, `bunyi: peranti
-   OpenAL dibuka`, `bunyi: format OpenAL 44100 Hz`, `bunyi: sesi AVAudioSessionCategoryPlayback pilihan 1`,
-   `keluaran Speaker`, `volum telefon N%`, `bunyi: campur pertama`, baris `status: ... bunyi: main, N campur, puncak
-   X%`. Puncak > 0% tapi tak dengar = masalah sesi/laluan/volum; campur 0 = peranti tak jalan.
-2. Bunyi OK → main biasa sekali (F3): mula permainan baru, mission pertama, simpan/muat, radio (data MALAYCITY: stesen
-   radio cuma fail 15 KB, memang senyap), jeda/sambung, panggilan masuk. Panduan uji.
-3. Semak ralat GL 0x500 sekali-sekala (cari panggilan GL yang beri GL_INVALID_ENUM di iOS).
-4. F4 SA-MP asas separuh-separuh: connect → spawn → jalan kaki → chat; setiap batch panduan uji + skrip PAWN
-   (Peraturan SA-MP dalam PELAN_FASA). Logik dari client Android MALAYCITY_FULL/mobile, tulis semula tanpa hook. Server
-   dari launcher dalam memori (`mc_launcher_*`). Bila client sokong First Person / Voice, buang dari
-   `MCConfig.tetapanBelumAda`. Ikut peraturan semua platform: kod SA-MP dikongsi (`mc/`).
-5. `Documents/gamedata` (salinan manual lama) boleh dipadam bila user perlukan ruang (ajar bila sesuai).
+1. **[dah diberi]** TANPA pasang ipa baru: buka app semula, PLAY, Start Game (single player), tengok intro, main ±5
+   minit (jalan, naik kereta), dengar bunyi. Minta: dengar bunyi atau tidak (menu + dalam game), masalah yang nampak,
+   `log.txt`. Semak dalam log: (a) launcher TAK semak semula 328 fail (kalau semak lagi = indeks tak tersimpan walaupun
+   tanpa pasang semula → tambah log punca dalam `MCDownloader.check`), (b) `fail baca MODELS\MINFO.BIN -> models/MINFO.BIN`,
+   (c) intro: `ANIM\CUTS.IMG`, `CUTSCENE.osw` (data MALAYCITY tiada `TEXDB\CUTSCENE.IMG`: kalau intro rosak, sebab
+   data), (d) status FPS/memori/bunyi semasa main.
+2. Kaji ralat GL 0x500 (frame render target dicipta/dipadam): cari panggilan GL yang beri GL_INVALID_ENUM di iOS.
+3. F4 SA-MP asas: mula dengan suis SA-MP ON/OFF (mod pembangun) + log `[SAMP]`, kemudian connect → spawn → jalan
+   kaki → chat; setiap batch panduan uji + skrip PAWN (Peraturan SA-MP + "Cara asingkan bug" dalam PELAN_FASA). Logik
+   dari client Android MALAYCITY_FULL/mobile, tulis semula tanpa hook. Server dari launcher dalam memori
+   (`mc_launcher_*`). Kod SA-MP dikongsi semua platform (`mc/`).
+4. `Documents/gamedata` (salinan manual lama) boleh dipadam bila user perlukan ruang (ajar bila sesuai).
 
 ## Tunggu user
-- Pasang ipa run 48210550656, PLAY, tekan menu, beritahu ada bunyi atau tidak + hantar `log.txt`.
+- Buka app semula (tanpa pasang ipa baru), Start Game, main ±5 minit, beritahu bunyi + masalah, hantar `log.txt`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
@@ -108,3 +120,4 @@
 | 8 Dis 2026 | chat lain | Uji iPhone: launcher CYBER OK, muat turun kaku di 86 KB. Dibaiki: strim terus ke .mcpart (kemajuan + sambung di tengah fail), log muat turun 10 s, semakan disirikan, masa latar belakang. |
 | 8 Dis 2026 | chat lain | Uji iPhone: muat turun OK (787.6 MB), PLAY → enjin GTA jalan 60 FPS tapi skrin hitam (GL 0x502). Dibaiki: ikat renderbuffer paparan SDL sebelum swap. PELAN_FASA: tick F2 (launcher, muat turun, PLAY) + fail F1 yang diuji. |
 | 9 Dis 2026 | chat lain | Uji iPhone: menu utama keluar (skrin hitam baik), tiada bunyi. Bunyi diganti OpenAL Soft 1.15.1 game + backend SDL (`platform/kongsi/openal`, sama dengan Android), sesi iOS Playback + campur; MINFO.BIN ditulis ikut ejaan folder; peraturan baru semua platform sama fungsi. Run 48210550656 lulus. |
+| 9 Dis 2026 | chat lain | Uji iPhone build 22: bunyi jalan ikut log (puncak 20-68%, jeda bila latar belakang), MINFO.BIN ditulis. Jawab soalan asingkan bug SA-MP vs GTA asal → PELAN_FASA "Cara asingkan bug" + suis SA-MP ON/OFF (F4). |

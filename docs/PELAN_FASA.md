@@ -80,7 +80,7 @@ diubah), `platform/` = port kita (skrin, sentuhan, fail, bunyi), `mc/samp` + `mc
   - [x] Tetingkap + OpenGL ES 2 (SDL2/EAGL). (uji 9 Dis 09:10: menu utama keluar lepas ikat semula renderbuffer paparan SDL sebelum swap; GL Apple A15 "OpenGL ES 2.0 Metal")
   - [x] Sentuhan: jari SDL → acara `NV_EVENT_MULTITOUCH`, laluan asal Android yang uruskan. (uji 9 Dis: menu dan tetapan Audio ditekan, log `sentuhan` 20-343 / 5 s)
   - [x] Fail: fail APK GTA dalam `MalayCity.app/assets/`, data dari launcher + fail user (simpanan, `gta_sa.set`, `Adjustable.cfg`) dalam `Documents/`, macam folder `files/` Android. (uji 8 Dis 22:51: `TEXT\AMERICAN.GXT` → `assets/Text`, texdb/*.pvr.* + data/ + audio/ → Documents, Adjustable.cfg dari kawasan user)
-  - [ ] Bunyi: OpenAL.framework Apple → tiada bunyi (uji 9 Dis). Diganti OpenAL Soft 1.15.1 GAME (sama dengan Android) + backend SDL `platform/kongsi/openal` (format OpenSL Android, sesi iOS Playback + campur); diuji di Linux (nada 440 Hz keluar, jeda/sambung, HRTF). Tunggu uji iPhone.
+  - [ ] Bunyi: OpenAL.framework Apple → tiada bunyi (uji 9 Dis). Diganti OpenAL Soft 1.15.1 GAME (sama dengan Android) + backend SDL `platform/kongsi/openal` (format OpenSL Android, sesi iOS Playback + campur); diuji di Linux (nada 440 Hz keluar, jeda/sambung, HRTF). Uji iPhone 9 Dis 10:34 (run 48210550656): pemandu coreaudio, sesi Playback + campur, Speaker, 21.6 campur/s, puncak 20-68% sepanjang main, dijeda bila ke latar belakang. Tunggu user sahkan dengar.
   - [x] App ke latar belakang: jeda render (iOS matikan app kalau GL dipanggil di latar belakang). (uji 9 Dis: 6 kali ke latar belakang dan kembali, game sambung tanpa crash)
   - [ ] Stub: Social Club, billing, cloud, haptik, video (sama macam port Linux).
 
