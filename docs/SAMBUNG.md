@@ -1,9 +1,9 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F3 iOS: enjin GTA dah jalan di iPhone (60 FPS) tapi skrin hitam → dibaiki, tunggu uji
-**Kemas kini terakhir:** 09 Dec 2026 08:56
+**Fasa sekarang:** F3 iOS: game sampai menu utama (skrin hitam dah baik). Bunyi diganti OpenAL Soft game + backend SDL, tunggu uji
+**Kemas kini terakhir:** 09 Dec 2026 10:10
 
-## Arahan user terkini (8 Dis 2026 malam; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
+## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
 - Launcher = launcher iOS `MALAYCITY_FULL/ios` (repo tu **baca sahaja**). MAIN mula enjin GTA kita.
 - Data = yang launcher muat turun (fail lepas). Tiada OBB, tiada assets.zip, user tak salin fail sendiri. Fail APK GTA
@@ -16,6 +16,17 @@
 - 8 Dis 22:17: fail APK GTA → "kau ambik dalam ni https://github.com/kuzia15/SAMP-Mobile/tree/GTA-2.10" (jawapan soalan
   A/B). Repo awam tu: `app/src/main/assets` = 123 fail GTA sama md5 dengan MALAYCITY_FULL; juga ada client SA-MP 2.10
   (guna ShadowHook) — rujukan sahaja kalau perlu, peraturan tiada hook tetap.
+- 9 Dis 09:43: "check balik dan yang lain, sound tak bunyi" + **"kau kena ingat setiap kali buat skrip android 32 dan 64
+  bit sama pc dan ios aku nak semua sama fungsi"** → peraturan tetap (CLAUDE.md, PELAN_FASA "Peraturan semua
+  platform"): kod dikongsi dalam `platform/kongsi/`, lapisan platform nipis.
+
+## Fungsi ikut platform (peraturan 9 Dis: semua mesti sama)
+| Fungsi | iOS | Android 32/64 (F5) | PC (F6) |
+|---|---|---|---|
+| Launcher CYBER + muat turun + Check & Repair | diuji | app lama sahaja | belum |
+| Enjin GTA boot ke menu, sentuhan, latar belakang | diuji | belum | belum |
+| Bunyi: OpenAL Soft 1.15.1 game (`platform/kongsi/openal`) | backend SDL, tunggu uji | backend OpenSL asal | backend SDL |
+| Tulis fail tanpa kira huruf (MINFO.BIN) | ditulis, tunggu uji | storan asal | belum |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -51,22 +62,34 @@
   target terikat → GL_INVALID_OPERATION. Dibaiki (1c66bcc + 977995b): ikat semula renderbuffer warna paparan SDL sebelum swap bila
   lain yang terikat; log 3 swap pertama + 3 swap pertama yang perlu ikat semula, status "ikat semula N". **Run 48088999232 lulus** (ipa 10.6 MB).
 
+- **Uji iPhone 9 Dis 09:10 (ipa run 48088999232):** skrin hitam BAIK: menu utama "Start Game" + tetapan Audio
+  keluar. Log: swap 1 renderbuffer 4 → diikat semula, "selepas present 0"; kemudian "ikat semula 1" sekali-sekala
+  (render target baru). 60 FPS masa muat, 30 FPS di menu (had frame game), memori 340-363 MB, sentuhan 20-343 / 5 s,
+  6 kali ke latar belakang + kembali tanpa crash. Check & Repair diuji: 328 fail (329 tolak 1 fail `keep`), 787.6 MB
+  disahkan dalam 1.3 s. Masalah: **tiada bunyi** (OpenAL.framework Apple); `MODELS\MINFO.BIN` gagal ditulis (iOS
+  beza huruf, folder `models/`); ralat GL 0x500 sekali-sekala (belum dikaji, tak menjejas paparan).
+- **Bunyi dibaiki (fca57b0, run 48210550656 LULUS, CFBundleVersion 22):** OpenAL Soft 1.15.1 game (sama dengan
+  Android) + backend SDL `platform/kongsi/openal` (format OpenSL Android 44100 Hz stereo 16-bit 2 x 2048, jeda bila
+  game jeda), sesi iOS Playback + mixWithOthers (`MCBunyiSesi.swift`). OpenAL.framework dibuang. Uji Linux (SDL
+  pemacu disk): nada 440 Hz keluar betul, jeda/sambung, HRTF. `MINFO.BIN`: fopen cari ejaan sebenar folder.
+
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-1. **[dah diberi]** Pasang ipa run 48088999232 (tindih; data kekal, tak muat turun semula), buka, tekan PLAY. Dijangka:
-   skrin GTA keluar (logo / loading / menu). Minta screenshot + `log.txt` (cari `paparan GL SDL`, `swap 1..3`:
-   "diikat semula" lepas render target dicipta, "selepas present 0"; `status:` ralat GL patut 0, "ikat semula" > 0).
-2. Kalau masih hitam: bandingkan framebuffer terikat masa swap dengan `paparan` (backBuffer RQ mungkin 0) → ikat
-   framebuffer paparan juga.
-3. Menu utama keluar → main biasa sekali (F3): mula permainan baru, sentuhan (log `sentuhan N`), bunyi, simpan/muat,
-   jeda/sambung (app ke latar belakang) + panduan uji.
+1. **[dah diberi]** Pasang ipa run 48210550656 (tindih; data kekal), buka, PLAY, tunggu menu, tekan-tekan menu (bunyi
+   klik menu patut keluar). Minta `log.txt`. Cari: `bunyi: SDL audio sedia, pemandu coreaudio`, `bunyi: peranti
+   OpenAL dibuka`, `bunyi: format OpenAL 44100 Hz`, `bunyi: sesi AVAudioSessionCategoryPlayback pilihan 1`,
+   `keluaran Speaker`, `volum telefon N%`, `bunyi: campur pertama`, baris `status: ... bunyi: main, N campur, puncak
+   X%`. Puncak > 0% tapi tak dengar = masalah sesi/laluan/volum; campur 0 = peranti tak jalan.
+2. Bunyi OK → main biasa sekali (F3): mula permainan baru, mission pertama, simpan/muat, radio (data MALAYCITY: stesen
+   radio cuma fail 15 KB, memang senyap), jeda/sambung, panggilan masuk. Panduan uji.
+3. Semak ralat GL 0x500 sekali-sekala (cari panggilan GL yang beri GL_INVALID_ENUM di iOS).
 4. F4 SA-MP asas separuh-separuh: connect → spawn → jalan kaki → chat; setiap batch panduan uji + skrip PAWN
    (Peraturan SA-MP dalam PELAN_FASA). Logik dari client Android MALAYCITY_FULL/mobile, tulis semula tanpa hook. Server
    dari launcher dalam memori (`mc_launcher_*`). Bila client sokong First Person / Voice, buang dari
-   `MCConfig.tetapanBelumAda`.
+   `MCConfig.tetapanBelumAda`. Ikut peraturan semua platform: kod SA-MP dikongsi (`mc/`).
 5. `Documents/gamedata` (salinan manual lama) boleh dipadam bila user perlukan ruang (ajar bila sesuai).
 
 ## Tunggu user
-- Pasang ipa run 48088999232, tekan PLAY, hantar screenshot + `log.txt`.
+- Pasang ipa run 48210550656, PLAY, tekan menu, beritahu ada bunyi atau tidak + hantar `log.txt`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
@@ -84,3 +107,4 @@
 | 8 Dis 2026 | chat lain | F3: fail APK GTA dibundle masa build dari repo awam kuzia15/samp-mobile (pilihan user; 123 fail sama md5 dengan MALAYCITY_FULL), tanpa token, tak masuk repo. CI lulus (ipa ~10 MB). |
 | 8 Dis 2026 | chat lain | Uji iPhone: launcher CYBER OK, muat turun kaku di 86 KB. Dibaiki: strim terus ke .mcpart (kemajuan + sambung di tengah fail), log muat turun 10 s, semakan disirikan, masa latar belakang. |
 | 8 Dis 2026 | chat lain | Uji iPhone: muat turun OK (787.6 MB), PLAY → enjin GTA jalan 60 FPS tapi skrin hitam (GL 0x502). Dibaiki: ikat renderbuffer paparan SDL sebelum swap. PELAN_FASA: tick F2 (launcher, muat turun, PLAY) + fail F1 yang diuji. |
+| 9 Dis 2026 | chat lain | Uji iPhone: menu utama keluar (skrin hitam baik), tiada bunyi. Bunyi diganti OpenAL Soft 1.15.1 game + backend SDL (`platform/kongsi/openal`, sama dengan Android), sesi iOS Playback + campur; MINFO.BIN ditulis ikut ejaan folder; peraturan baru semua platform sama fungsi. Run 48210550656 lulus. |

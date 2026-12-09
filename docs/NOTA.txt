@@ -187,3 +187,32 @@ NOTA PROJEK MALAYCITY ENGINE (tambah sahaja, jangan padam; masa ikut Asia/Kuala_
 
 [09 Dec 2026 08:56] Run 48088999232 LULUS (977995b): ipa 10.6 MB, 122 fail APK dibundle, tiada amaran baru (cuma amaran
 lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tindih, PLAY, screenshot + log.txt).
+
+[09 Dec 2026 10:10] UJI iPhone: MENU UTAMA KELUAR, TIADA BUNYI -> OPENAL SOFT GAME + BACKEND SDL; PERATURAN SEMUA PLATFORM
+- User (09:43): log.txt + fail.txt + 2 screenshot (menu utama "Start Game", tetapan Audio SFX/Radio 100%, Positional sound ON).
+  "check balik dan yang lain, sound tak bunyi". "kau kena ingat setiap kali buat script android 32 dan 64 bit sama pc dan ios
+  aku nak semua sama fungsi" -> peraturan tetap: CLAUDE.md + PELAN_FASA "Peraturan semua platform" + memori.
+- Log run 48088999232 (CFBundleVersion 21): "paparan GL SDL: framebuffer 1, renderbuffer warna 1"; swap 1: renderbuffer 4
+  terikat -> diikat semula, selepas present 0; swap 2-3 OK; swap 683 dan 895 (lepas render target baru) diikat semula,
+  present 0. Status: ralat GL 0 (0x500 sekali-sekala), ikat semula 0-1 / 5 s. FPS 60 masa muat, 30 di menu (had game),
+  memori 110 -> 363 MB, sentuhan 2-343 / 5 s. 6 kali ke latar belakang/depan tanpa crash. Fail: semua data dimuat
+  (IDE, IPL, anim, audio streams AA/ADVERTS/AMBIENCE/BEATS/CH/CUTSCENE/DS); MODELS\MINFO.BIN baca TIADA, TULIS TIADA
+  (folder models/ huruf kecil, iOS beza huruf); gta_sa.set, gtasatelem.set, CINFO.BIN, GTASAsf10.b ditulis OK di Documents.
+- Launcher: user tekan Check & Repair: 328 fail (329 - 1 fail keep Adjustable.cfg), 787.6 MB disahkan md5 dalam 1.3 s.
+- Bunyi: OpenAL.framework Apple (deprecated) -> tiada bunyi. Keputusan: guna OpenAL Soft 1.15.1 GAME (game/.../thirdparty,
+  sama dengan libGTASA Android) dalam unit sendiri platform/kongsi/openal/openal_sdl.c (macam OpenALSoftInt.c asal, tanpa
+  backend Android), backend SDL alc_sdl.c dalam slot "core" (HAVE_COREAUDIO dalam config.h kita, didahulukan dalam
+  include), format = opensl_reset_playback Android (44100 Hz stereo short, NumUpdates 2, UpdateSize 2048 dari permintaan
+  game ALC_FREQUENCY 22050). alc_opensl_pause_player (static dalam ALc.c) = SDL_PauseAudioDevice. AudioSetHRTF/
+  PauseOpenSLES stub dibuang (ALc.c asal). Sesi iOS (MCBunyiSesi.swift, dipanggil lepas SDL buka peranti): Playback +
+  mixWithOthers (SDL letak duckOthers), log laluan/volum/gangguan. mc_bunyi_sedia() di main: ALSOFT_LOGFILE=/dev/null +
+  ALSOFT_LOGLEVEL=3 (log OpenAL masuk log app lewat __android_log_print -> mc_bunyi_android_log), SDL_INIT_AUDIO.
+  Status 5 s: "bunyi: main, N campur, puncak X%".
+- Uji Linux sebelum push: SDL 2.32.10 dibina dengan pemacu disk; alcOpenDevice(NULL) + alcCreateContext({ALC_FREQUENCY,
+  22050}) -> backend "core", "Post-reset: Stereo, Signed Short, 44100hz, 2048 update size x2" (Android sama: "Failed to set
+  22050hz, got 44100hz"), sinus 440 Hz mono 22050 -> fail keluaran: 880 lintasan sifar / s (440 Hz), L==R, puncak 4243;
+  PauseOpenSLES 1/0 jeda/sambung; AudioSetHRTF 1 OK.
+- Fail: OSWrapperIOS.cpp, fopen dalam ANDFile.cpp -> mc_ios_fopen: kalau ENOENT, setiap komponen laluan dicari ikut
+  ejaan sebenar (strcasecmp dalam folder induk). Uji Linux: MODELS/MINFO.BIN -> models/MINFO.BIN, folder tiada tetap gagal.
+- CI run 48210550656 LULUS (fca57b0): openal_sdl dicompile, alcOpenDevice dalam binari, tiada OpenAL.framework
+  (otool: AVFoundation, AudioToolbox), tiada amaran Swift, ipa 10 MB.
