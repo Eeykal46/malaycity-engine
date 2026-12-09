@@ -1,7 +1,7 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP: pelan fasa siap (`docs/SAMP_FASA.md`), tunggu user setuju + jawab soalan server ujian
-**Kemas kini terakhir:** 09 Dec 2026 10:56
+**Fasa sekarang:** F4 SA-MP: pelan fasa draf v2 (SA-MP asli dulu, `docs/SAMP_FASA.md`), tunggu user setuju
+**Kemas kini terakhir:** 09 Dec 2026 11:29
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -26,6 +26,12 @@
   yang ni sama untuk bandingkan https://github.com/kuzia15/SAMP-Mobile/tree/GTA-2.10 atau di app kita cyberpunk tema
   android, kau buat list fasa, pastu nanti baru buat ikut fasa"** → `docs/SAMP_FASA.md` (perbandingan + S0-S12,
   M1-M5). Belum tulis kod SA-MP.
+- 9 Dis 11:05: user cadang cara "SA-MP CLIENT IKUT FASA OPEN.MP": `docs/SENARAI_SAMP.md` baru dari senarai lama
+  (A, B, C, D, F; tanpa E alamat), lajur iOS/Android/PC, separuh-separuh, "SAMBUNG DI SINI", tick diuji hanya lepas
+  user OK. Aku setuju + cadang: Android 32/64 lajur berasingan, lajur Fasa, status "tak berkenaan".
+- 9 Dis 11:25: **"aku kalau boleh tu nak fungsi semua system samp ori dulu dari list openmp pastu nanti baru tambah
+  fungsi lain, cuba bagi list fasa aku nak tengok"** → `docs/SAMP_FASA.md` draf v2: S0-S20 SA-MP asli (setiap item
+  A/B/C/D + arahan client + sa-mp.cfg masuk tepat satu fasa, disemak skrip), M1-M5 MALAYCITY kemudian.
 
 ## Fungsi ikut platform (peraturan 9 Dis: semua mesti sama)
 | Fungsi | iOS | Android 32/64 (F5) | PC (F6) |
@@ -35,7 +41,7 @@
 | Bunyi: OpenAL Soft 1.15.1 game (`platform/kongsi/openal`) | backend SDL, log OK, tunggu sahkan dengar | backend OpenSL asal | backend SDL |
 | Tulis fail tanpa kira huruf (MINFO.BIN) | diuji (tulis OK) | storan asal | belum |
 | Suis SA-MP ON/OFF (asingkan bug) | belum (S0) | belum | belum |
-| SA-MP S0-S12, M1-M5 (`docs/SAMP_FASA.md`) | pelan sahaja | pelan (kod sama) | pelan (kod sama) |
+| SA-MP S0-S20 + M1-M5 (`docs/SAMP_FASA.md` draf v2) | pelan sahaja | pelan (kod sama) | pelan (kod sama) |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -97,19 +103,19 @@
   HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-1. **[dah ditanya]** User setuju pelan `docs/SAMP_FASA.md` (atau ubah susunan) + jawab: server mana untuk uji S1-S4
-   (server MALAYCITY kick pemain tanpa CEF sebelum S5): (a) server ujian berasingan (port lain, gamemode ujian kita),
-   (b) server awam 0.3.7 untuk S1 sahaja, (c) bendera ujian dalam gamemode MALAYCITY.
-2. Lepas setuju: **S0** (asas SA-MP): `mc/samp/{core,game_mobile}`, CMake, suis SA-MP + server ujian dalam mod
-   pembangun launcher, alih fail `SAMP/` dalam lapisan fail, pintu pertama (frame, lukis 2D, `MainMenuScreen::Update`,
-   halang Start Game), matikan single player (ikut `patches.cpp` app lama), `ScriptCommand` lewat `CRunningScript`,
-   CI compile PAWN. Panduan uji + `mc/samp/uji/s0_*.pwn`.
-3. (Bila sempat, tak menghalang SA-MP) Uji single player sekali: Start Game, intro, main ±5 minit; semak launcher tak
-   semak semula 328 fail bila buka kali kedua tanpa pasang semula, `MODELS\MINFO.BIN` dibaca.
+1. **[dah ditanya]** User setuju draf v2 `docs/SAMP_FASA.md` (SA-MP asli S0-S20 dulu, M1-M5 kemudian) + pilih server
+   ujian (semua fasa S diuji di server ujian; server MALAYCITY perlukan CEF = M1; boleh bawa M1 naik lepas S4).
+2. Lepas setuju: tulis `docs/SENARAI_SAMP.md` (setiap item satu baris: ID, nama, Fasa, iOS / Android 32 / Android 64 /
+   PC = belum/siap/diuji/tak berkenaan, "SAMBUNG DI SINI" di atas), kemudian **S0**: `mc/samp/{core,game_mobile}`,
+   CMake, suis SA-MP + server ujian (mod pembangun launcher), alih fail `SAMP/`, pintu pertama (frame, lukis 2D,
+   `MainMenuScreen::Update`, halang Start Game), matikan single player, `ScriptCommand` lewat `CRunningScript`, WKWebView
+   mcui, CI compile PAWN. Panduan uji + `mc/samp/uji/s0_*.pwn`.
+3. (Tak menghalang SA-MP) Uji single player sekali; semak launcher tak semak semula 328 fail tanpa pasang semula,
+   `MODELS\MINFO.BIN` dibaca.
 4. Kaji ralat GL 0x500 (frame render target dicipta/dipadam).
 
 ## Tunggu user
-- Setuju pelan SA-MP (`docs/SAMP_FASA.md`) + pilih server ujian untuk S1-S4.
+- Setuju draf v2 pelan SA-MP (`docs/SAMP_FASA.md`) + pilih server ujian.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
@@ -130,3 +136,4 @@
 | 9 Dis 2026 | chat lain | Uji iPhone: menu utama keluar (skrin hitam baik), tiada bunyi. Bunyi diganti OpenAL Soft 1.15.1 game + backend SDL (`platform/kongsi/openal`, sama dengan Android), sesi iOS Playback + campur; MINFO.BIN ditulis ikut ejaan folder; peraturan baru semua platform sama fungsi. Run 48210550656 lulus. |
 | 9 Dis 2026 | chat lain | Uji iPhone build 22: bunyi jalan ikut log (puncak 20-68%, jeda bila latar belakang), MINFO.BIN ditulis. Jawab soalan asingkan bug SA-MP vs GTA asal → PELAN_FASA "Cara asingkan bug" + suis SA-MP ON/OFF (F4). |
 | 9 Dis 2026 | chat lain | Kajian SA-MP: app lama vs kuzia15/SAMP-Mobile GTA-2.10 (keturunan sama, hook 544 vs 379, RPC 153 vs 122), pelan fasa `docs/SAMP_FASA.md` (S0-S12, M1-M5). Tiada kod. Tunggu user setuju + pilih server ujian. |
+| 9 Dis 2026 | chat lain | User mahu SA-MP asli dulu: `docs/SAMP_FASA.md` draf v2 (S0-S20 SA-MP asli ikut senarai open.mp, setiap item satu fasa; M1-M5 MALAYCITY kemudian). Tiada kod. Tunggu setuju + server ujian. |

@@ -46,109 +46,86 @@ setuju dengan pelan ni. Peraturan asas: `docs/PELAN_FASA.md` ("Peraturan SA-MP",
 6. Tick dalam fail ni dan `PELAN_FASA.md` hanya selepas diuji di iPhone. Android dan PC diuji bila F5/F6 siap, guna
    fasa yang sama.
 
-## 3. Fasa
+## 3. Fasa (DRAF v2, 9 Dis 11:25, tunggu user setuju)
 
-### S0: Asas SA-MP (belum ada rangkaian)
-- `mc/samp/core`, `mc/samp/game_mobile`, CMake (iOS; struktur sedia untuk Android/PC).
-- Suis SA-MP ON/OFF + server ujian (host:port) dalam mod pembangun launcher. Pemain biasa: sentiasa ON.
-- Mod SA-MP masa muat: lapisan fail kita alih `mainV1.scm` → `SAMP/main.scm`, `SCRIPTV1.IMG` → `SAMP/script.img`,
-  `DATA/GTA.DAT`, `PEDS.IDE`, `VEHICLES.IDE`, `HANDLING.CFG`, `WEAPON.DAT` → `SAMP/` (macam `NvFOpen` app lama). Tanpa pintu.
-- Pintu pertama: proses SA-MP setiap frame, lukis 2D, `MainMenuScreen::Update` → terus mula game (tanpa menu GTA),
-  halang "Start Game" bila SA-MP.
-- Matikan benda single player ikut `patches.cpp` app lama (misi, radio ambien, garaj, geng, heli, pickup dari fail,
-  simpanan bila jeda, kesan tayar, dll): pintu `if (mc_samp()) return;`.
-- `ScriptCommand` (opcode SCM) dalam `game_mobile` lewat `CRunningScript` source.
-- CI compile skrip PAWN uji.
-- **Uji:** SA-MP ON → game terus masuk dunia SA-MP (tiada menu, tiada misi). OFF → GTA biasa.
+Permintaan user: **semua fungsi SA-MP asli dulu (senarai open.mp), fungsi MALAYCITY kemudian.** Item = senarai lama
+`MALAYCITY_FULL/SENARAI_SAMP.md` bahagian A (RPC server→client, 136), B (RPC client→server, 32 ID), C (paket sync,
+12 + 2 surfing), D (sistem, 19), F (MALAYCITY RPC 220-254), dan arahan client + `sa-mp.cfg` dari `OPENMP_DOCS.md`.
+Bahagian E (alamat) tak dipakai. Nombor dalam kurungan = ID RPC/paket. Setiap item masuk tepat satu fasa (disemak
+dengan skrip). Setiap fasa ≤16 item. UI (chat, dialog, senarai pemain) guna HTML mcui dari awal, supaya UI tak dibuat
+dua kali.
 
-### S1: Sambung
-- RakNet SA-MP (dari app lama, pilihan lesen GPL) dalam `mc/samp/core/raknet`.
-- Jabat tangan 0.3.7: kunci auth, ClientJoin (nama, versi, kata laluan), InitGame, ConnectionRejected, putus/sambung
-  semula. Server dari launcher (`mc_launcher_*`) atau server ujian.
-- iOS ke latar belakang lama → sambung semula bila kembali.
-- **Uji + PAWN:** OnPlayerConnect/Disconnect cetak di konsol server; mesej server nampak dalam log `[SAMP]`.
+**Uji:** semua fasa S diuji di **server ujian** dengan skrip PAWN kita, sebab server MALAYCITY kick pemain tanpa CEF
+(M1). Kalau nak main di server MALAYCITY lebih awal, M1 boleh dibawa naik selepas S4.
 
-### S2: Spawn
-- RequestClass, RequestSpawn, SetSpawnInfo, Spawn, butang spawn.
-- RPC asas pemain tempatan: SetPlayerPos/Skin/Health/Armour/Interior/FacingAngle, CameraBehind, Controllable,
-  wang, masa dan cuaca dunia.
-- Pintu data: `CWorld::Players[2]` → 1004 (macam app lama). Semak kesan pada kod GTA lain.
-- **Uji + PAWN:** AddPlayerClass, OnPlayerRequestClass, OnPlayerSpawn tukar kedudukan/skin/health.
+### Asas (connect, spawn, jalan kaki, chat, sync pemain)
+- **S0 Asas, tiada server lagi.** `mc/samp/{core,game_mobile}` + CMake; suis SA-MP ON/OFF + server ujian dalam mod
+  pembangun; fail `SAMP/` (main.scm, script.img, gta.dat, peds.ide, vehicles.ide, handling.cfg, weapon.dat) lewat
+  lapisan fail kita; pintu pertama (proses setiap frame, lukis 2D, `MainMenuScreen::Update` terus mula game, halang
+  Start Game); matikan single player (ikut `patches.cpp` app lama); `ScriptCommand` lewat `CRunningScript`; log
+  `[SAMP]`; WKWebView lutsinar untuk mcui; CI compile PAWN (`.amx`). Uji: SA-MP ON terus masuk dunia SA-MP, OFF = GTA.
+- **S1 Sambung (12):** ClientJoin (25), InitGame (139), ConnectionRejected (130), pemain lain masuk/keluar (137, 138),
+  GameModeRestart (40), TimerUpdate (60), WorldTime (94), ClientCheck + jawapan (103 dua arah), skor & ping (155 dua
+  arah). Sambung semula bila app kembali dari latar belakang.
+- **S2 Spawn + pemain sendiri (16):** RequestClass (128 dua arah), RequestSpawn (129 dua arah), Spawn (52),
+  SetSpawnInfo (68), ForcePlayerClassSelection (74), SetPlayerPos (12), PosFindZ (13), FacingAngle (19), Skin (153),
+  Interior (156) + OnPlayerInteriorChange (118), TogglePlayerControllable (15), Health (14), Armour (66).
+  Pintu data `CWorld::Players[2]` → 1004.
+- **S3 Jalan kaki + pemain lain (10):** sync on-foot hantar + terima (207), StreamIn/Out pemain (32, 163), SetPlayerName
+  (11), Color (72), ShowNameTag (80), Team (69), VirtualWorld (48), Markers (208), Stats (205); nametag + bar health.
+  Risiko terbesar: input pemain lain (`CPad`).
+- **S4 Chat (10):** SendClientMessage (93), chat pemain (101 dua arah), arahan (50 dua arah), chat bubble (59), arahan
+  client /q /quit, /save, /rs, /interior. Bar chat mcui + papan kekunci telefon.
+- **S5 Sync pemain penuh (15):** Aim (203), Weapons update (204), SpecialAction (88) + semua special action, Animation
+  (86), ClearTasks (87), FightingStyle (89), SkillLevel (34) + skil pemain lain, Velocity (90), Drunk (35), Gravity
+  (146), WantedLevel (133), wang (18, 20).
 
-### S3: Jalan kaki (sync)
-- Onfoot sync hantar + terima: kekunci, kedudukan, kelajuan, health/armour, senjata dipegang, special action.
-- Pemain lain: WorldPlayerAdd/Remove, CPlayerPed untuk setiap pemain, interpolasi, nametag + bar health.
-- Input pemain lain: app lama hook 55 fungsi `CPad`. Kita kaji `CPad` mobile dalam source dulu, pilih cara paling
-  sedikit pintu (pintu dalam `CPad::Get*`, atau satu titik dalam lapisan sentuhan). **Risiko terbesar fasa SA-MP.**
-- **Uji:** 2 pemain (iPhone + app Android lama) jalan, lari, lompat, tumbuk. PAWN: /pos, /tp, /skin.
+### SA-MP asli penuh (ikut senarai open.mp)
+- **S6 Kenderaan 1 (15):** StreamIn/Out kenderaan (164, 165), Enter/ExitVehicle (26, 154 dua arah), sync pemandu (200),
+  penumpang (211), PutPlayerInVehicle (70), RemovePlayerFromVehicle (71), VehiclePos (159), ZAngle (160), Velocity (91),
+  Health (147), animasi masuk/keluar pemain lain.
+- **S7 Kenderaan 2 (13):** tak berpemandu (209), trailer (210, 148, 149), DamageStatus (106 dua arah), OnVehicleDeath
+  (136), VehicleParams (24) + pintu/tingkap/bonet/but + alarm, Plate (123), LinkToInterior (65), DisableRemoteVehicle
+  Collisions (167).
+- **S8 Kenderaan 3 (11):** RemoveComponent (57), komponen + paintjob, bengkel mod (96) + event bengkel + pemandu sahaja,
+  keretapi, surfing kenderaan, drive-by penumpang, penumpang bergari (hantar + papar), addsiren.
+- **S9 Senjata + mati (13):** Bullet (206), GiveWeapon (22), ResetWeapons (21), ArmedWeapon (67), Ammo (145),
+  Give/TakeDamage (115) + kita mangsa, friendly fire, PlayerDeath (166), OnPlayerDeath (53), kill feed (55),
+  Explosion (79), StuntBonus (104).
+- **S10 Dialog + senarai pemain (3):** ShowDialog 6 jenis (61) + OnDialogResponse (62), senarai pemain + OnPlayerClick
+  Player (23).
+- **S11 TextDraw + teks skrin (10):** Show/Hide (134, 135), SetString (105), pilih + klik (83 dua arah) + model preview,
+  GameText (73), Widescreen (111), jam (30), masa (29), cuaca (152).
+- **S12 Objek 1 (11):** Create/Pos/Rot/Destroy (44-47), Move/Stop (99, 122), Material + material text (84), objek
+  0.3.7 (`SAMP.ide`, `samp.img`, `SAMPCOL.img`), RemoveBuilding (43), AttachObjectToPlayer (75), AttachedObject
+  (113), surfing objek.
+- **S13 Objek 2, edit (7):** pilih objek (27 dua arah), edit objek (117 dua arah), edit objek dilekat (116 dua arah),
+  batal edit (28).
+- **S14 Pickup + checkpoint + peta (10):** Pickup cipta/buang/ambil (95, 63, 131), Checkpoint (107, 37), Race (38, 39),
+  MapIcon (56, 144), OnPlayerClickMap (119).
+- **S15 Gang zone + label 3D (7):** GangZone show/hide/flash/stop (108, 120, 121, 85), label 3D (36, 58), WorldBounds
+  (17).
+- **S16 Kamera + spectate (11):** CameraPos (157), LookAt (158), Interpolate (82), AttachToObject (81), Behind (162),
+  Spectating (124, 126, 127), sync spectator (212), CameraTarget (170 + 168).
+- **S17 Bunyi + lain (8):** PlaySound (16), audio stream (41, 42; dekoder sendiri atas OpenAL), crime report (112),
+  nama kedai (33), ScmEvent (96).
+- **S18 Menu GTA + actor (13):** menu (76, 77, 78, 132, 140), actor (171-176, 178), OnPlayerGiveDamageActor (177).
+- **S19 Arahan client (11):** /timestamp, /dl, /nametagstatus, /mem, /audiomsg, /fontsize, /ctd, /rcon + RCON (201),
+  /hudscalefix, RPC berganda dalam satu frame.
+- **S20 Tetapan `sa-mp.cfg` (16):** pagesize, fpslimit, disableheadmove, timestamp, ime, audiomsgoff, multicore,
+  directmode, audioproxyoff, nonametagstatus, fontface, fontweight, nohudscale, /fpslimit, /pagesize, /headmove (ikut
+  keputusan lama: masuk Tetapan, bukan arahan). Yang tak berkenaan di telefon ditanda "tak berkenaan".
+- **Tak berkenaan (8):** muat turun model 0.3.DL (179, 183, 185, 181/182/184, model kustom 0.3.DL): server MALAYCITY
+  0.3.7. NPCConnect (54): server sahaja.
 
-### S4: Chat
-- Chat, ClientMessage, ServerCommand, arahan tempatan (/q, /save, /interior).
-- UI: bar chat mcui (HTML) dalam WKWebView lutsinar atas game (macam McUi Android: sentuhan terus ke game kecuali
-  kawasan panas), papan kekunci telefon.
-- **Uji + PAWN:** OnPlayerText (ulang), OnPlayerCommandText (/test), warna `{RRGGBB}`.
+### MALAYCITY (lepas semua SA-MP asli siap)
+- **M1 CEF + log masuk server MALAYCITY:** RPC 240-248 (WKWebView ikut id browser), McClientCheck.
+- **M2 Nametag + animasi:** ikon nametag (227-231), IFP ganti/pulih/muat (232-234), anim group (235-236).
+- **M3 Baju + kustom:** baju + tattoo (249-254), kenderaan/senjata kustom (220, 222, 223).
+- **M4 Voice chat:** 237-239, SampVoice atas OpenAL + opus, mikrofon.
+- **M5 UI MALAYCITY penuh + lain:** menu ESC, peta, Tetapan Game, Edit HUD, gaya radar, cinema, emoji, first person,
+  had/LOD/modloader.
 
-### S5: CEF + log masuk server MALAYCITY
-- RPC 240-248: cipta/buang browser, emit event, JS event ke server, navigate, touchable, bring to front, lekat ke
-  objek. Setiap browser = WKWebView. `McClientCheck` (server kenal client MALAYCITY).
-- Server MALAYCITY kick pemain tanpa CEF, jadi fasa ni **perlu sebelum main di server sebenar**.
-- **Uji:** daftar + log masuk di server MALAYCITY (login.html).
-
-### S6: Kenderaan
-- WorldVehicleAdd/Remove, masuk/keluar, sync pemandu/penumpang/tak berpemandu/trailer, kerosakan, tayar, plat,
-  komponen, paintjob, VehicleParamsEx (enjin, lampu, pintu), SetVehiclePos/Health/Velocity, PutPlayerInVehicle.
-- **Uji + PAWN:** /v [model], /fix, /flip, 2 pemain dalam satu kereta.
-
-### S7: Senjata + kerosakan
-- Bullet sync, aim sync, GiveDamage/TakeDamage, beri/buang senjata, peluru, skill, mati (WorldPlayerDeath), kill
-  feed, fall damage MALAYCITY.
-- **Uji + PAWN:** /w [id], tembak antara 2 pemain, OnPlayerDeath, OnPlayerTakeDamage.
-
-### S8: Dialog + senarai pemain
-- ShowPlayerDialog (msgbox, input, password, list, tablist, tablist header) → dialog mcui gaya Pulau Dinamik;
-  DialogResponse. Skor/ping, senarai pemain mcui.
-- **Uji + PAWN:** setiap jenis dialog + OnDialogResponse.
-
-### S9: TextDraw + GameText
-- Show/hide/string, pilih + klik, model preview (render target), GameText, widescreen.
-- **Uji + PAWN:** textdraw pelbagai gaya, SelectTextDraw.
-
-### S10: Objek + bangunan
-- Create/Destroy/Move/Stop/Pos/Rot, material + material text, lekat ke pemain/kenderaan, RemoveBuilding, objek
-  0.3.7 (`SAMP.ide`, `samp.img`, `SAMPCOL.img`), EditObject/SelectObject/EditAttachedObject (UI mcui), had objek.
-- **Uji + PAWN:** map kecil, edit objek, objek dilekat.
-
-### S11: Dunia
-- Pickup, checkpoint biasa + race, ikon peta, gang zone (+ flash), label 3D, chat bubble, ShowNameTags, warna pemain.
-- **Uji + PAWN** untuk setiap satu.
-
-### S12: Kamera, animasi, bunyi, lain-lain
-- Kamera (Pos, LookAt, Interpolate, lekat ke objek), spectate, ApplyAnimation/Clear, special action (jetpack, dance),
-  PlaySound, **audio stream** URL (MP3/OGG, dekoder sendiri atas OpenAL; app lama guna BASS), letupan, graviti,
-  world bounds, mabuk, wanted, gaya lawan, menu GTA, actor.
-- **Uji + PAWN.**
-
-### M1: UI MALAYCITY penuh (mcui)
-- Pulau notifikasi, menu ESC (gaya B2 cyber), peta, Tetapan Game (Display, Graphics, Audio, Controls; FPS
-  30/60/90/120), Edit HUD, gaya radar.
-
-### M2: Sistem plugin MALAYCITY
-- Clothes + tattoo, ikon nametag (RPC 227, 16 slot), walk style, suara ped, IFP swap (232-234), crime report, nama
-  kedai, matikan perlanggaran kenderaan jauh, toggle camera target.
-
-### M3: Voice chat
-- SampVoice (`voice_new`) atas OpenAL kita + opus, mikrofon (izin iOS), butang mic, tetapan suara. Tetapan "Voice"
-  launcher dihidupkan bila fasa ni lulus.
-
-### M4: Prestasi + visual
-- Had (`mc_limits`), jarak LOD (`mc_dfflod`, `mc_distlod`), modloader, `mc_txdimg`, UV anim, air, crash fix GTA
-  yang berkaitan SA-MP.
-
-### M5: Lain-lain
-- First person (tetapan launcher dihidupkan), emoji chat, cinema (video), AFK bila menu.
-
-## 4. Urutan dan keperluan
-- S0 → S1 → S2 → S3 → S4 (asas, ikut arahan user) → S5 (perlu untuk server MALAYCITY sebenar) → S6..S12 → M1..M5.
-- S1-S4 diuji di **server ujian** dengan skrip PAWN kecil (server MALAYCITY kick pemain tanpa CEF sebelum S5).
-- Risiko utama: input pemain lain (S3), saiz `CWorld::Players` (S2), WKWebView atas game (S4: sentuhan, prestasi),
-  sambungan bila iOS gantung app (S1).
+## 4. Senarai item
+Bila user setuju: `docs/SENARAI_SAMP.md` (setiap item di atas satu baris, lajur Fasa + iOS / Android 32 / Android 64
+/ PC: belum / siap / diuji / tak berkenaan, "SAMBUNG DI SINI" di atas). "diuji" hanya selepas user uji dan kata OK.

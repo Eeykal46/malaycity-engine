@@ -273,3 +273,23 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   (iOS/Android/PC), pintu tersenarai, log [SAMP], panduan uji + PAWN (CI compile .amx). Anggaran 80-150 pintu.
 - Soalan kepada user: server ujian untuk S1-S4 (server MALAYCITY kick tanpa CEF).
 - CLAUDE.md (langkah 3 mula sesi) + PELAN_FASA (F4 = S0-S5, F7 = S6-S12, F8 = M1, F9 = M2-M5) dirujuk ke SAMP_FASA.md.
+
+[09 Dec 2026 11:29] PELAN SA-MP DRAF v2: SA-MP ASLI DULU (SENARAI OPEN.MP), MALAYCITY KEMUDIAN
+- User (11:05) tampal arahan "SA-MP CLIENT IKUT FASA OPEN.MP" (SENARAI_SAMP.md baru dari senarai lama A/B/C/D/F tanpa
+  E, lajur iOS/Android/PC, separuh-separuh, SAMBUNG DI SINI, tick diuji lepas user OK) + "bagus ke kalau tambah
+  langkah ni?". Jawapan: bagus; cadang Android 32/64 lajur asing, lajur Fasa, status tak berkenaan; SAMBUNG.md kekal
+  titik mula sesi; CEF perlu awal untuk server MALAYCITY.
+- Senarai lama (MALAYCITY_FULL/SENARAI_SAMP.md 465 baris, OPENMP_DOCS.md 1842 baris; disalin ke /tmp/kaji_samp untuk
+  dibaca): A 136 RPC, B 32 ID callback, C 12 paket + 2 surfing, D 19 sistem, E 20 alamat (tak guna), F 8 sistem
+  MALAYCITY (RPC 220-254); OPENMP_DOCS: arahan client bahagian 1 (/q /save /rs /interior /vw /fpslimit /pagesize
+  /headmove) + 2 (/timestamp /dl /nametagstatus /mem /audiomsg /fontsize /ctd /rcon /hudscalefix), sa-mp.cfg 13
+  pilihan. ID disemak dengan SAMPRPC.cpp app lama: 40 GameModeRestart, 60 TimerUpdate, 94 WorldTime, 96 ScmEvent,
+  137/138 ServerJoin/Quit, 139 InitGame, 130 ConnectionRejected.
+- User (11:25): "aku kalau boleh tu nak fungsi semua system samp ori dulu dari list openmp pastu nanti baru tambah
+  fungsi lain cuba bagi list fasa aku nak tengok" -> docs/SAMP_FASA.md bahagian 3 ditulis semula (draf v2): S0 asas,
+  S1 sambung (12), S2 spawn (16), S3 jalan kaki (10), S4 chat (10), S5 sync pemain penuh (15), S6-S8 kenderaan
+  (15/13/11), S9 senjata (13), S10 dialog (3), S11 textdraw (10), S12-S13 objek (11/7), S14 pickup/checkpoint/peta
+  (10), S15 gang zone/label 3D (7), S16 kamera/spectate (11), S17 bunyi/audio stream (8), S18 menu/actor (13), S19
+  arahan client (11), S20 sa-mp.cfg (16), tak berkenaan 8 (0.3.DL, NPC). M1 CEF, M2 nametag/IFP/anim, M3 baju/kustom,
+  M4 voice, M5 UI penuh. Skrip /tmp/kaji_samp/semak_fasa.py sahkan setiap ID A/B/C masuk tepat satu fasa.
+- PELAN_FASA F4/F7/F8/F9 + CLAUDE.md ikut draf v2. Tunggu user setuju + pilih server ujian.
