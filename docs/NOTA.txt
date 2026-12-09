@@ -419,3 +419,6 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   server; open.mp di CI = langkah tak menghalang).
 - mc_uji.pwn S1: OnPlayerConnect skor 77 + SendClientCheck(0x48,0,0,2) + SetWorldTime(21) selepas 5 s,
   OnClientCheckResponse, OnPlayerDisconnect, hostname "MALAYCITY UJI S1". S1_PANDUAN.md 14 langkah (open.mp Windows).
+- CI: iOS run 48286511055 LULUS (b3fd8b2): unit gagal 0 / 1162 langkah Ninja (RakNet 133 fail dicompile untuk iOS
+  arm64), MalayCity-ipa 11.0 MB, artifact 16274965819. PAWN run 48286511125 LULUS: mc_uji.amx 4126 bait tanpa amaran
+  (SendClientCheck + OnClientCheckResponse OK dengan samp-stdlib), artifact amx 16274241502.
