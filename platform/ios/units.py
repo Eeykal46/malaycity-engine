@@ -92,7 +92,8 @@ for unit in units:
     if folder:
         opts = f"-iquote {q(folder)}"
         if os.path.exists(pintu_h):
-            opts += f' "SHELL:-include {pintu_h}"'
+            # sifat SOURCE tak faham "SHELL:" (run CI 48241091404): dua item biasa, macam -include rtpng_compat.h
+            opts += f" -include {q(pintu_h)}"
         props.append(f"set_property(SOURCE {q(path)} APPEND PROPERTY COMPILE_OPTIONS {opts})")
     if unit["area"] == "thirdparty":
         libs.append(path)
