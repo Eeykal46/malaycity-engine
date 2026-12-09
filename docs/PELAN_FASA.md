@@ -39,6 +39,15 @@ sahaja: jangan ubah, jangan push.
 4. Separuh-separuh. Mula dengan asas: connect, spawn, jalan kaki, chat. Setiap batch ada panduan uji + skrip PAWN untuk
    user uji di server.
 
+## Peraturan semua platform (WAJIB, arahan user 9 Dis 2026)
+"Kau kena ingat setiap kali buat skrip: Android 32 dan 64 bit, PC dan iOS, aku nak semua sama fungsi."
+1. Setiap fungsi (game, launcher, SA-MP, tetapan) mesti sama di Android armeabi-v7a, Android arm64-v8a, PC dan iOS.
+2. Kod yang boleh dikongsi ditulis sekali dalam `platform/kongsi/` (atau `mc/` untuk SA-MP); lapisan platform nipis
+   sahaja (tetingkap, sentuhan, fail, sesi audio).
+3. Perangai ikut Android asal bila ragu (contoh bunyi: format OpenSL Android, bunyi tetap keluar dalam mod senyap,
+   bercampur dengan muzik app lain).
+4. Setiap batch: `docs/SAMBUNG.md` catat platform mana dah ada fungsi tu, mana belum (iOS dulu, ikut urutan fasa).
+
 ---
 
 ## F0: Persediaan
@@ -53,11 +62,11 @@ sahaja: jangan ubah, jangan push.
 - [x] Build: CMake + Ninja, arm64, `.ipa` tanpa tandatangan (CI macOS). (ipa terhasil + disemak di CI 8 Dis: arm64, iOS 15+, plist sah)
 - [x] Pasang di iPhone user guna sideload (ESign / Sideloadly / SideStore). (8 Dis: ESign 5.0.2, iPhone 13 Pro iOS 27.2.1, app buka)
 - [ ] Lapisan platform iOS (`platform/ios/`), ikut port Linux Almamu: (ditulis + compile di CI 8 Dis; diuji bila game boot, F3)
-  - [ ] Tetingkap + OpenGL ES 2 (SDL2/EAGL). Pelan B: ANGLE (GLES → Metal) kalau GLES tiada di iOS 26.
-  - [ ] Sentuhan: jari SDL → acara `NV_EVENT_MULTITOUCH`, laluan asal Android yang uruskan.
+  - [x] Tetingkap + OpenGL ES 2 (SDL2/EAGL). (uji 9 Dis 09:10: menu utama keluar lepas ikat semula renderbuffer paparan SDL sebelum swap; GL Apple A15 "OpenGL ES 2.0 Metal")
+  - [x] Sentuhan: jari SDL → acara `NV_EVENT_MULTITOUCH`, laluan asal Android yang uruskan. (uji 9 Dis: menu dan tetapan Audio ditekan, log `sentuhan` 20-343 / 5 s)
   - [x] Fail: fail APK GTA dalam `MalayCity.app/assets/`, data dari launcher + fail user (simpanan, `gta_sa.set`, `Adjustable.cfg`) dalam `Documents/`, macam folder `files/` Android. (uji 8 Dis 22:51: `TEXT\AMERICAN.GXT` → `assets/Text`, texdb/*.pvr.* + data/ + audio/ → Documents, Adjustable.cfg dari kawasan user)
-  - [ ] Bunyi: OpenAL.framework Apple dulu; OpenAL Soft (CoreAudio) kalau gagal di iOS 26.
-  - [ ] App ke latar belakang: jeda render (iOS matikan app kalau GL dipanggil di latar belakang).
+  - [ ] Bunyi: OpenAL.framework Apple → tiada bunyi (uji 9 Dis). Diganti OpenAL Soft 1.15.1 GAME (sama dengan Android) + backend SDL `platform/kongsi/openal` (format OpenSL Android, sesi iOS Playback + campur); diuji di Linux (nada 440 Hz keluar, jeda/sambung, HRTF). Tunggu uji iPhone.
+  - [x] App ke latar belakang: jeda render (iOS matikan app kalau GL dipanggil di latar belakang). (uji 9 Dis: 6 kali ke latar belakang dan kembali, game sambung tanpa crash)
   - [ ] Stub: Social Club, billing, cloud, haptik, video (sama macam port Linux).
 
 ## F2: iOS, launcher dalam app + butang MAIN (urutan 1)
@@ -70,8 +79,9 @@ sahaja: jangan ubah, jangan push.
 
 ## F3: iOS, data + game boot (urutan 2)
 - [x] Fail APK GTA dibundle dalam app (CMake `MC_APK_ASSETS`, ikut `assetfile.txt` sahaja), tak masuk repo. Keputusan user 8 Dis: CI ambil dari repo awam `kuzia15/samp-mobile` (GTA-2.10, commit `c67c8bd`; 123 fail sama md5 dengan MALAYCITY_FULL). Disemak di CI run 48080686851: 122 fail dalam `MalayCity.app/assets/` (JapaneseFont.png memang tiada). Belum diuji di iPhone.
-- [ ] Game boot ke menu utama. (8 Dis 22:51: enjin jalan 60 FPS, fail dimuat, tapi skrin hitam + GL 0x502 → dibaiki: ikat semula renderbuffer paparan SDL sebelum swap; tunggu uji)
+- [x] Game boot ke menu utama. (uji 9 Dis 09:10, ipa run 48088999232: menu utama "Start Game" + tetapan Audio keluar, 30 FPS, sentuhan OK; selepas baiki skrin hitam GL 0x502)
 - [ ] Main biasa sekali (single player): mission pertama, simpan/muat, bunyi, sentuhan, jeda/sambung. Panduan uji.
+- [ ] `MODELS\MINFO.BIN` (cache model) ditulis ke `models/` macam storan Android yang tak beza huruf (9 Dis: gagal tulis di iOS → dibaiki, fopen cari ejaan sebenar). Tunggu uji.
 
 ## F4: iOS, SA-MP asas (urutan 3), ikut Peraturan SA-MP di atas
 - [ ] `mc/samp/core`: RakNet + sambung ke server (host, port, kata laluan dari launcher, dalam memori: `mc_launcher_*`).

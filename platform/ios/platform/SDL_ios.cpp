@@ -11,7 +11,8 @@
 //   kecuali fail APK
 // - thread game dapat stack sekurang-kurangnya 1 MiB macam Android (lalai Darwin cuma 512 KiB)
 // - log ke Documents/log.txt (log run lepas: log_sebelum.txt): launcher, data yang dijumpai, setiap fail yang game
-//   buka (sekali setiap fail), GL, thread, FPS + memori setiap 5 s, kitar hayat, gamepad, crash
+//   buka (sekali setiap fail), GL, thread, FPS + memori + bunyi setiap 5 s, kitar hayat, gamepad, crash
+// - bunyi: OpenAL Soft 1.15.1 game (sama dengan Android) + backend SDL, platform/kongsi/openal
 #include <SDL.h>
 #include <SDL_syswm.h>
 #include <EGL/egl.h>
@@ -20,6 +21,7 @@
 
 #include "OSWrapper/OS_AND/BUILD/jnilibs/nv_apk_file/nv_apk_file.h"
 #include "OSWrapper/OS_AND/BUILD/jnilibs/nv_thread/nv_thread.h"
+#include "mc_bunyi.h"
 #include "mc_ios_fail.h"
 #include "mc_ios_launcher.h"
 #include "mc_ios_sistem.h"
@@ -163,9 +165,12 @@ static void LogStatus()
     if (now - last < MC_LOG_STATUS_MS)
         return;
     GLenum error = glGetError();
-    mc_ios_log("status: %.1f FPS, frame %u, memori %u MB (baki %u MB), sentuhan %d, ralat GL %#x, ikat semula %u",
+    char bunyi[96];
+    mc_bunyi_status(bunyi, sizeof(bunyi));
+    mc_ios_log("status: %.1f FPS, frame %u, memori %u MB (baki %u MB), sentuhan %d, ralat GL %#x, ikat semula %u, "
+               "bunyi: %s",
                frames * 1000.0f / (now - last), totalFrames, mc_ios_memori_mb(), mc_ios_memori_baki_mb(),
-               SDL_AtomicSet(&TouchEvents, 0), error, RebindSwaps);
+               SDL_AtomicSet(&TouchEvents, 0), error, RebindSwaps, bunyi);
     RebindSwaps = 0;
     while (error != GL_NO_ERROR && (error = glGetError()) != GL_NO_ERROR)
         ;
@@ -967,6 +972,9 @@ int main(int argc, char *argv[])
     SDL_GetVersion(&linked);
     mc_ios_log("SDL %d.%d.%d, RAM %d MB, %d teras, %s", linked.major, linked.minor, linked.patch, SDL_GetSystemRAM(),
                SDL_GetCPUCount(), SDL_IsTablet() ? "tablet" : "telefon");
+
+    // bunyi: subsistem SDL di thread utama, log OpenAL ke log app; peranti dibuka bila game buat konteks OpenAL
+    mc_bunyi_sedia();
 
     SDL_AddEventWatch(AppEvents, NULL);
     OpenControllers();

@@ -56,10 +56,16 @@ deps/SDL2               submodule SDL 2.32.10 (5d249570)
    - Fail lepas dibuka sebagai fail "APK" (`NvFIsApkFile`): baca terus, bukan async berperingkat `AND_FileUpdate` macam OBB di Android. Fungsinya sama; masa muat mungkin berbeza.
    - Video intro dicari dalam arkib (`ANDMovie.cpp`, `ZIPFile::FindFromStorage`): tanpa OBB tak jumpa, tapi `AND_PlayMovie` memang stub.
    - Simpanan permainan: `Documents/save/`.
-5. **Bunyi**
-   - **Cuba dulu: OpenAL.framework Apple** (keputusan 8 Dis). Game cuma guna API OpenAL 1.1 biasa (23 fungsi `al*`/`alc*`, tiada sambungan SOFT), jadi tak perlu bina apa-apa. Deprecated; ada dalam iOS SDK 26.5, masa jalan di iOS 26 **belum disahkan**.
-   - Kalau tiada bunyi / crash di iOS 26: OpenAL Soft baru dengan backend CoreAudio.
-   - `PauseOpenSLES`/`AudioSetHRTF` masih stub (macam port Linux): bunyi tak dijeda oleh game sendiri bila app ke latar belakang (iOS sendiri yang hentikan).
+5. **Bunyi** (dikemas kini 9 Dis 2026)
+   - ~~Cuba dulu: OpenAL.framework Apple~~ (8 Dis): uji iPhone 9 Dis, game sampai menu tapi **tiada bunyi**.
+   - **Sekarang: OpenAL Soft 1.15.1 GAME** (salinan dalam `game/.../thirdparty/openal-soft-1.15.1`, sama dengan
+     libGTASA Android: pencampur, HRTF "Positional sound", tetapan War Drum `alConfigMob.c`) + backend SDL kita
+     (`platform/kongsi/openal`). Format keluaran sama dengan backend OpenSL Android (44100 Hz stereo 16-bit, 2 x 2048).
+     `AudioSetHRTF`/`PauseOpenSLES` sekarang yang asal (ALc.c), bukan stub: game jeda bunyi bila app ke latar belakang,
+     macam Android. Sebab: arahan user "semua platform sama fungsi"; OpenAL.framework lain perangai (tiada HRTF game,
+     tiada jeda) dan deprecated.
+   - Sesi audio iOS (`platform/MCBunyiSesi.swift`): Playback + mixWithOthers, macam saluran media Android (berbunyi
+     walaupun suis senyap, bercampur dengan muzik app lain tanpa merendahkannya).
 6. **Kitar hayat**
    - App ke latar belakang (`SDL_APP_WILLENTERBACKGROUND`) → `NV_EVENT_PAUSE`, berhenti panggil GL.
    - Kembali ke depan → `NV_EVENT_RESUME`.

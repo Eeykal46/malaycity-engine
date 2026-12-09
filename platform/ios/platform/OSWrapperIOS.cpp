@@ -11,8 +11,85 @@
 #include "mc_ios_sistem.h"
 static thread_local const char *McFailLaluan;
 
+// Storan Android tak beza huruf besar/kecil: "MODELS\MINFO.BIN" ditulis ke folder models/ yang sedia ada. iOS beza
+// huruf, jadi fopen dalam ANDFile.cpp (fail ditulis dan fail user) cari setiap folder dan nama fail ikut ejaan sebenar
+// bila laluan asal tiada (ENOENT). Fail baca biasa lalu indeks data (mc_ios_fail.cpp), yang dah tak kira huruf.
+#include <dirent.h>
+#include <errno.h>
+#include <strings.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+// Laluan mutlak dengan setiap komponen yang tiada diganti ejaan sebenar dalam folder induknya (kalau ada). Benar kalau
+// ada yang berubah.
+static bool mc_ios_laluan_sebenar(const char *laluan, char *keluar, size_t saiz)
+{
+    if (!laluan || laluan[0] != '/' || strlen(laluan) >= saiz)
+        return false;
+    size_t n = 0;
+    bool berubah = false;
+    keluar[0] = 0;
+    for (const char *p = laluan; *p;)
+    {
+        while (*p == '/')
+            p++;
+        if (!*p)
+            break;
+        const char *hujung = strchr(p, '/');
+        size_t len = hujung ? (size_t)(hujung - p) : strlen(p);
+        char nama[256];
+        if (len >= sizeof(nama))
+            return false;
+        memcpy(nama, p, len);
+        nama[len] = 0;
+        p += len;
+
+        char calon[1024];
+        snprintf(calon, sizeof(calon), "%s/%s", keluar, nama);
+        struct stat st;
+        if (lstat(calon, &st) != 0)
+        {
+            DIR *d = opendir(n ? keluar : "/");
+            if (d)
+            {
+                while (struct dirent *e = readdir(d))
+                    if (!strcasecmp(e->d_name, nama))
+                    {
+                        berubah = berubah || strcmp(e->d_name, nama) != 0;
+                        strlcpy(nama, e->d_name, sizeof(nama));
+                        break;
+                    }
+                closedir(d);
+            }
+        }
+        size_t panjang = strlen(nama);
+        if (n + 1 + panjang >= saiz)
+            return false;
+        keluar[n++] = '/';
+        memcpy(keluar + n, nama, panjang + 1);
+        n += panjang;
+    }
+    return berubah;
+}
+
+static FILE *mc_ios_fopen(const char *laluan, const char *mod)
+{
+    FILE *f = fopen(laluan, mod);
+    if (f || errno != ENOENT)
+        return f;
+    char sebenar[1024];
+    if (!mc_ios_laluan_sebenar(laluan, sebenar, sizeof(sebenar)))
+    {
+        errno = ENOENT;
+        return NULL;
+    }
+    return fopen(sebenar, mod);
+}
+
 #define OS_FileOpen mc_ios_OS_FileOpen_asal
+#define fopen mc_ios_fopen
 #include "OSWrapper/OS_AND/ANDFile.cpp"
+#undef fopen
 #undef OS_FileOpen
 
 OSFileError OS_FileOpen(OSFileDataArea area, OSFile *intoFile, const char *filename, OSFileAccessType access)

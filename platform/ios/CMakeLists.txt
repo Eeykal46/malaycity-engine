@@ -1,6 +1,6 @@
 # CMake, platform/ios/CMakeLists.txt, iOS arm64 (iOS 15+).
-# Unit GTA + lapisan iOS (OS wrapper, SDL2, stub, log) + launcher (Swift, WKWebView) dipaut jadi MalayCity.app. .ipa
-# dibungkus oleh CI (.github/workflows/ios.yml).
+# Unit GTA + lapisan iOS (OS wrapper, SDL2, stub, log) + bunyi (OpenAL Soft game + backend SDL, platform/kongsi) +
+# launcher (Swift, WKWebView) dipaut jadi MalayCity.app. .ipa dibungkus oleh CI (.github/workflows/ios.yml).
 #
 #   cmake -S platform/ios -B build/ios -G Ninja -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 \
 #         -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 [-DMC_APK_ASSETS=<folder assets APK>]
@@ -32,6 +32,7 @@ set(CMAKE_CXX_EXTENSIONS ON) # -std=gnu++14, macam tools/cc.sh asal
 get_filename_component(REPO ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
 set(GAME ${REPO}/game/gtasa-android-matching)
 set(PINTU ${REPO}/mc/pintu)
+set(KONGSI ${REPO}/platform/kongsi)  # kod platform yang dikongsi iOS/PC/Android (bunyi)
 if(NOT EXISTS ${GAME}/config/units-arm64.csv)
   message(FATAL_ERROR "Source GTA tiada di ${GAME}: jalankan git submodule update --init")
 endif()
@@ -96,11 +97,32 @@ target_link_libraries(oswrapper_ios PRIVATE SDL2::SDL2-static)
 
 # Folder rumah, log + crash (Documents/log.txt), indeks fail data (dipisah dari header GTA)
 add_library(sistem_ios OBJECT platform/mc_ios_sistem.c platform/mc_ios_fail.cpp)
+target_include_directories(sistem_ios PRIVATE ${KONGSI}/include)
 
 foreach(t gtasa_game gtasa_thirdparty oswrapper_ios)
   target_include_directories(${t} PRIVATE ${GAME_INCLUDES})
   target_compile_definitions(${t} PRIVATE ${GAME_DEFINES})
 endforeach()
+target_include_directories(oswrapper_ios PRIVATE ${KONGSI}/include)
+
+# Bunyi: OpenAL Soft 1.15.1 GAME (game/.../thirdparty, sama dengan libGTASA Android: pencampur, HRTF, tetapan War
+# Drum) dalam satu unit macam OpenALSoftInt.c asal, tanpa backend Android; keluaran lewat backend SDL kita
+# (platform/kongsi/openal/alc_sdl.c, format sama dengan OpenSL Android). Ganti OpenAL.framework Apple (deprecated,
+# lain perangai). config.h kita didahulukan supaya sumber OpenAL Soft tak ambil config.h Android. Flag macam
+# thirdparty.csv (-ffinite-math-only), tanpa -DANDROID; ralat C lama clang baru (fungsi tanpa prototaip, int<->penunjuk)
+# kekal amaran macam clang NDK asal.
+set(OALSOFT ${GAME}/thirdparty/openal-soft-1.15.1)
+add_library(openal_sdl OBJECT ${KONGSI}/openal/openal_sdl.c)
+target_include_directories(openal_sdl PRIVATE
+  ${KONGSI}/openal ${KONGSI}/include
+  ${OALSOFT} ${OALSOFT}/OpenAL32/Include ${OALSOFT}/include
+  ${GAME}/src/OSWrapper ${GAME}/src/OSWrapper/OAL/Soft/Include)
+target_compile_options(openal_sdl PRIVATE ${GAME_FLAGS} -ffinite-math-only
+  -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion
+  -Wno-error=incompatible-function-pointer-types -Wno-error=incompatible-pointer-types)
+target_link_libraries(openal_sdl PRIVATE SDL2::SDL2-static)
+set_property(SOURCE ${KONGSI}/openal/openal_sdl.c APPEND PROPERTY OBJECT_DEPENDS
+             ${KONGSI}/openal/alc_sdl.c ${KONGSI}/openal/config.h ${KONGSI}/include/mc_bunyi.h)
 
 # zlib 1.1.3 + libpng 1.6.34 baca TARGET_OS_MAC sebagai Mac Klasik: include/mc_ios_tanpa_macklasik.h
 foreach(src IN LISTS THIRDPARTY_SOURCES)
@@ -126,7 +148,8 @@ configure_file(app/Info.plist.in ${CMAKE_BINARY_DIR}/Info.plist @ONLY)
 # perlukan swiftc jadi pemaut untuk 700+ objek C++. Runtime Swift ada dalam iOS (/usr/lib/swift, iOS 12.2+); pustaka
 # keserasian statik (libswiftCompatibility*.a) dari toolchain.
 file(GLOB MC_LAUNCHER_SWIFT CONFIGURE_DEPENDS
-     ${CMAKE_CURRENT_SOURCE_DIR}/launcher/*.swift ${CMAKE_CURRENT_SOURCE_DIR}/launcher/Bridge/*.swift)
+     ${CMAKE_CURRENT_SOURCE_DIR}/launcher/*.swift ${CMAKE_CURRENT_SOURCE_DIR}/launcher/Bridge/*.swift
+     ${CMAKE_CURRENT_SOURCE_DIR}/platform/*.swift)  # platform/MCBunyiSesi.swift: sesi audio iOS
 execute_process(COMMAND xcrun --sdk iphoneos --show-sdk-path OUTPUT_VARIABLE MC_SDK_PATH
                 OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 execute_process(COMMAND xcrun --sdk iphoneos --find swiftc OUTPUT_VARIABLE MC_SWIFTC
@@ -202,15 +225,16 @@ endif()
 # satu unit sendiri, assets/launcher tak pernah disalin (run CI 48069127650).
 add_executable(MalayCity MACOSX_BUNDLE
   $<TARGET_OBJECTS:gtasa_game> $<TARGET_OBJECTS:gtasa_thirdparty>
-  $<TARGET_OBJECTS:oswrapper_ios> $<TARGET_OBJECTS:sistem_ios>
+  $<TARGET_OBJECTS:oswrapper_ios> $<TARGET_OBJECTS:sistem_ios> $<TARGET_OBJECTS:openal_sdl>
   platform/mc_ios_launcher.c ${MC_LAUNCHER_OBJ} ${MC_BUNDLE_FAIL})
 set_target_properties(MalayCity PROPERTIES
   LINKER_LANGUAGE CXX
   MACOSX_BUNDLE_INFO_PLIST ${CMAKE_BINARY_DIR}/Info.plist)
-# SDL2main: main() UIKit yang panggil SDL_main (main dalam SDL_ios.cpp). Bunyi: OpenAL.framework Apple (RANCANGAN_F1).
-# UIKit, WebKit, Foundation, CryptoKit dan pustaka Swift dipaut sendiri lewat autolink dalam MCLauncher.o.
+# SDL2main: main() UIKit yang panggil SDL_main (main dalam SDL_ios.cpp). Bunyi: openal_sdl (OpenAL Soft game) + bunyi
+# SDL (AudioToolbox/AVFoundation, dari SDL2-static). Tiada OpenAL.framework. UIKit, WebKit, Foundation, CryptoKit dan
+# pustaka Swift dipaut sendiri lewat autolink dalam MCLauncher.o.
 target_link_libraries(MalayCity PRIVATE SDL2::SDL2main SDL2::SDL2-static
-                      "$<LINK_LIBRARY:FRAMEWORK,OpenAL>" "$<LINK_LIBRARY:FRAMEWORK,OpenGLES>"
+                      "$<LINK_LIBRARY:FRAMEWORK,OpenGLES>" "$<LINK_LIBRARY:FRAMEWORK,AVFoundation>"
                       "$<LINK_LIBRARY:FRAMEWORK,CoreFoundation>" "$<LINK_LIBRARY:FRAMEWORK,WebKit>")
 target_link_options(MalayCity PRIVATE -Wl,-dead_strip
                     -L${MC_SDK_PATH}/usr/lib/swift -L${MC_SWIFT_LIB_TOOLCHAIN} -Wl,-rpath,/usr/lib/swift)

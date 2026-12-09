@@ -1,6 +1,7 @@
 // C++, platform/ios/platform/Stubs.cpp, iOS arm64.
 // Asal: port/linux/platform/Stubs.cpp (Almamu, GPL-3). Servis Android yang tiada di iOS: billing, Google Play, Social
 // Club, simpanan awan, haptik, iklan. resetPointer dibuang: ANDPointing.cpp asal (sentuhan) yang takrifkannya di iOS.
+// AudioSetHRTF dan PauseOpenSLES dibuang: OpenAL Soft game (platform/kongsi/openal, ALc.c asal) takrifkannya.
 #include <stddef.h>
 #include "OSWrapper/OS_BASE/OS/OSFile.h"
 #include "OSWrapper/OS_AND/BUILD/jnilibs/immersion/TouchSenseImm.h"
@@ -13,8 +14,6 @@ void *EnterGameFromSCFunc;
 bool IsProfileStatsBusy() { return false; }
 const char *GetRockstarID() { return ""; }
 int GetCloudUploadResult() { return 0; }
-void AudioSetHRTF(void *device, int value) {}
-void PauseOpenSLES(void *device, int value) {}
 bool cloudIsBusy() { return false; }
 void cloudGetFree() {}
 void *cloudGetBufferPtr() { return NULL; }

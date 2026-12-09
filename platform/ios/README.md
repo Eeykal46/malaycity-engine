@@ -13,6 +13,7 @@ Lapisan iOS (F1) + launcher (F2). Rancangan: `docs/PELAN_FASA.md`, `RANCANGAN_F1
 - `platform/mc_ios_fail.cpp`: indeks fail (APK dalam app + data launcher), tanpa kira huruf besar/kecil.
 - `platform/mc_ios_launcher.c`: hasil MAIN (folder data, nama, server) dalam memori.
 - `platform/Stubs.cpp`: servis Android yang tiada di iOS. `platform/mc_ios_sistem.c`: folder rumah/app, log + crash. `platform/mc_ios_simbol.cpp`: label asm CStats untuk Mach-O.
+- Bunyi: `openal_sdl` = OpenAL Soft 1.15.1 game + backend SDL (`platform/kongsi/openal`, sama dengan Android; bukan OpenAL.framework). `platform/MCBunyiSesi.swift`: sesi audio iOS (Playback + campur, macam saluran media Android) + log laluan bunyi. Baris `status:` dalam log ada `bunyi: main, N campur, puncak X%`.
 
 ## Fail di iPhone
 - `MalayCity.app/assets/launcher/`: launcher HTML. `MalayCity.app/assets/`: fail APK GTA (CI ambil dari repo awam `kuzia15/samp-mobile` GTA-2.10, ikut `assetfile.txt`).

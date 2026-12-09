@@ -20,7 +20,7 @@ Pemilik: Eeykal46. Dia boleh sambung dari mana-mana akaun/chat. **Repo ini ialah
 - **Jangan ubah `game/`.** Kod MALAYCITY dalam `mc/` dan `platform/`. Kalau GTA perlu panggil kita, guna fail `.patch` kecil dalam `mc/pintu/`, ditampal ke salinan masa build.
 - SA-MP disalin dari client Android MALAYCITY, bukan dari `malaycity.dll` PC. **TIADA HOOK langsung** (tiada alamat memori, offset libGTASA atau pustaka hook); kod dalam `mc/samp/core` + `mc/samp/game_mobile`, pintu satu baris dalam `mc/pintu` (senarai: `mc/pintu/README.md`). Butiran: `docs/PELAN_FASA.md` bahagian "Peraturan SA-MP".
 - Kerja separuh-separuh. Setiap batch ada panduan uji, dan skrip PAWN bila sudah sampai SA-MP.
-- PC dan Android dibaiki serentak, supaya kekal sama.
+- **Sama fungsi di semua platform** (arahan user 9 Dis 2026): setiap skrip/kod mesti beri fungsi yang sama di Android 32-bit (armeabi-v7a), Android 64-bit (arm64-v8a), PC dan iOS. Kod yang dikongsi dalam `platform/kongsi/` (contoh bunyi: OpenAL Soft game + backend SDL), lapisan khusus platform nipis sahaja. Setiap batch: catat dalam `docs/SAMBUNG.md` platform mana dah ada fungsi tu dan mana belum.
 - UI: tiada warna kuning. Tunjuk demo gambar dulu, user pilih, baru tulis kod.
 - Jangan hantar fail build (ipa/apk/exe) kecuali user minta.
 - Data game (APK/OBB/IMG) jangan masuk repo.

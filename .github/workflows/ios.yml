@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - "platform/ios/**"
+      - "platform/kongsi/**"
       - "mc/**"
       - "game/**"
       - "deps/**"
@@ -18,6 +19,7 @@ on:
   pull_request:
     paths:
       - "platform/ios/**"
+      - "platform/kongsi/**"
       - "mc/**"
       - "game/**"
       - "deps/**"
@@ -127,6 +129,10 @@ jobs:
           test -f "$APP/assets/launcher/index.html" || { echo "::error::assets/launcher/index.html tiada dalam MalayCity.app"; exit 1; }
           test -f "$APP/assets/assetfile.txt" || { echo "::error::fail APK GTA (assets/assetfile.txt) tiada dalam MalayCity.app"; exit 1; }
           nm "$APP/MalayCity" | grep -q " T _mc_launcher_jalankan$" || { echo "::error::simbol mc_launcher_jalankan (Swift) tiada"; exit 1; }
+          # bunyi: OpenAL Soft game dalam binari sendiri (platform/kongsi/openal), bukan OpenAL.framework Apple
+          nm "$APP/MalayCity" | grep -q " T _alcOpenDevice$" || { echo "::error::alcOpenDevice (OpenAL Soft game) tiada dalam binari"; exit 1; }
+          nm "$APP/MalayCity" | grep -q " T _mc_bunyi_peranti_dibuka$" || { echo "::error::mc_bunyi_peranti_dibuka (Swift, sesi audio) tiada"; exit 1; }
+          if otool -L "$APP/MalayCity" | grep -q "OpenAL.framework"; then echo "::error::OpenAL.framework masih dipaut"; exit 1; fi
           dsymutil "$APP/MalayCity" -o build/ios/MalayCity.app.dSYM
           rm -rf build/ipa && mkdir -p build/ipa/Payload
           cp -R "$APP" build/ipa/Payload/

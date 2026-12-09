@@ -5,7 +5,8 @@
 - **Pustaka pihak ketiga** (dalam `game/.../thirdparty/`): zlib 1.1.3, libjpeg 6b, libpng 1.6.34, mpg123 1.13.3, OpenAL Soft 1.15.1, pembantu NVIDIA Tegra. Lesen masing-masing kekal.
 - **SDL2** 2.32.10 (`deps/SDL2`, submodule [libsdl-org/SDL](https://github.com/libsdl-org/SDL)): zlib licence.
 - **Launcher iOS** (`platform/ios/launcher`): kod + `index.html` tema CYBER + gambar dari projek MALAYCITY sendiri (`MALAYCITY_FULL`). Fon dalam `assets/launcher/media/fonts/`: Tektur, Share Tech Mono (Carrois Type Design), Inter: SIL Open Font License 1.1 (fail `OFL_*.txt` di situ).
-- **Bakal ditambah:** OpenAL Soft baru (LGPL-2) kalau perlu, ANGLE (BSD), RakNet (BSD, dari client Android SA-MP).
+- **Bunyi iOS (9 Dis 2026):** OpenAL Soft 1.15.1 dari `game/.../thirdparty` (LGPL-2, salinan yang sama dengan Android, tak diubah) dicompile untuk iOS dengan backend SDL kita (`platform/kongsi/openal`, GPL-3).
+- **Bakal ditambah:** ANGLE (BSD), RakNet (BSD, dari client Android SA-MP).
 - **SA-MP:** protokol dan client asal milik pasukan SA-MP. Kod client dalam `mc/samp/` disalin dari client Android MALAYCITY.
 
 Grand Theft Auto: San Andreas © Rockstar Games / Take-Two Interactive. Repo ni **tidak** mengandungi data game (APK, OBB, model, tekstur, audio). Fail APK GTA dalam `.ipa` diambil masa build oleh CI dari repo awam [kuzia15/samp-mobile](https://github.com/kuzia15/samp-mobile) (cawangan GTA-2.10, commit dikunci dalam `.github/workflows/ios.yml`); data lain dimuat turun oleh launcher dari `malaycity.com`.

@@ -2,6 +2,7 @@
 // Folder rumah, model peranti, fail log dan pengendali crash. Pemain uji tanpa Mac: log dalam Documents boleh dibuka
 // dan dikongsi terus dari app Files.
 #include "mc_ios_sistem.h"
+#include "mc_bunyi.h"
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <execinfo.h>
@@ -99,6 +100,12 @@ void mc_ios_log_android(int prio, const char *tag, const char *fmt, ...)
 }
 
 void mc_ios_log_teks(const char *teks)
+{
+    mc_ios_log("%s", teks ? teks : "");
+}
+
+// Bunyi (platform/kongsi/openal): log OpenAL Soft + backend SDL
+void mc_bunyi_log(const char *teks)
 {
     mc_ios_log("%s", teks ? teks : "");
 }
