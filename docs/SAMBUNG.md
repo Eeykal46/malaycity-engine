@@ -120,7 +120,10 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
    Bila tersambung: semak baris log dalam panduan; pembaikan S0 (menu + cache) disemak dari log yang sama.
    IPA: https://github.com/Eeykal46/malaycity-engine/actions/runs/48286511055/artifacts/16274965819 ; amx:
    https://github.com/Eeykal46/malaycity-engine/actions/runs/48286511125/artifacts/16274241502
-   **Langkah 1 dah diberi (9 Dis 19:4x): muat turun + extract server open.mp di laptop.**
+   Langkah 1 asal (open.mp) DITUKAR 9 Dis 19:05: user tanya open.mp atau samp; jawapan: **samp-server 0.3.7** (sama server
+   MALAYCITY sebenar: server.cfg `plugins mysql eeykal46 server`, uji tempatan Okt dengan XAMPP). **Langkah 1 kini:
+   salin folder samp-server yang ada jadi `server_uji`** (server MALAYCITY asal tak disentuh). Seterusnya: amx ke
+   `gamemodes`, `server.cfg` (`gamemode0 mc_uji 1`, `port 7777`, `query 1`), firewall, IPA.
 1. Kalau tak jumpa server: semak `cari server WiFi: ... 0/253` (izin) atau firewall / AP isolation (panduan bahagian
    akhir). Cadangan: hotspot iPhone.
 2. Selepas S1 lulus: S2 Spawn (RequestClass/RequestSpawn, kamera pilih kelas, `CWorld::Players` 1004).

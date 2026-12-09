@@ -7,13 +7,19 @@ Beri user **satu langkah setiap mesej** (tunggu dia kata siap).
 
 ## Laptop (sekali sahaja)
 
-1. Muat turun server **open.mp** untuk Windows: https://github.com/openmultiplayer/open.mp/releases/latest, fail
-   `open.mp-win-x86.zip`. Extract ke satu folder (contoh `Desktop\server`). Server `samp-server.exe` 0.3.7 yang dah ada
-   pun boleh.
+Server: **samp-server 0.3.7** dulu, sama dengan server MALAYCITY sebenar (`server.cfg`: `plugins mysql eeykal46 server`,
+`MALAYCITY_FULL/NOTA_PROJEK.txt` Okt 2026), supaya apa yang lulus di sini lulus juga di server sebenar. open.mp
+(lebih baru, masih dikemas kini) pun boleh untuk `mc_uji.amx`; plugin samp-cef belum tentu jalan di open.mp.
+
+1. Salin folder samp-server yang dah ada di laptop (folder `samp-server.exe`, contoh server MALAYCITY tempatan) jadi
+   folder baru `server_uji`, supaya server MALAYCITY asal tak berubah. Belum ada: muat turun server Windows 0.3.7
+   (`samp037_svr_R2-1-1_win32.zip`) atau open.mp (`open.mp-win-x86.zip`,
+   https://github.com/openmultiplayer/open.mp/releases/latest).
 2. Muat turun `mc_uji.amx` (artifact **amx** dari run CI "PAWN" terbaru) dan letak dalam folder `gamemodes`.
 3. Tetapkan gamemode:
    - open.mp: buka `config.json`, dalam `"pawn"` tukar `"main_scripts"` jadi `["mc_uji 1"]`. Port kekal `7777`.
-   - samp-server: dalam `server.cfg` tulis `gamemode0 mc_uji 1` dan `port 7777`.
+   - samp-server: dalam `server.cfg` tulis `gamemode0 mc_uji 1`, `port 7777`, dan pastikan `query 1` (game cari server
+     lewat query; `query 0` = tak jumpa).
 4. Jalankan `omp-server.exe` (atau `samp-server.exe`). Kalau Windows Firewall tanya, tanda **Private networks** dan tekan
    **Allow**. Konsol patut tunjuk `[UJI] gamemode ujian MALAYCITY Engine, fasa S1`.
 

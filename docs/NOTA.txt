@@ -422,3 +422,12 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - CI: iOS run 48286511055 LULUS (b3fd8b2): unit gagal 0 / 1162 langkah Ninja (RakNet 133 fail dicompile untuk iOS
   arm64), MalayCity-ipa 11.0 MB, artifact 16274965819. PAWN run 48286511125 LULUS: mc_uji.amx 4126 bait tanpa amaran
   (SendClientCheck + OnClientCheckResponse OK dengan samp-stdlib), artifact amx 16274241502.
+
+[09 Dec 2026 19:05] SOALAN USER: OPEN.MP ATAU SAMP UNTUK SERVER UJIAN -> SAMP-SERVER 0.3.7 DULU
+- User (19:04): "bagi kau mana bagus untuk project ni open.mp atau samp".
+- Bukti: MALAYCITY_FULL/NOTA_PROJEK.txt (Okt 2026) server sebenar guna server.cfg "plugins mysql eeykal46 server"
+  (mysql R41-4, plugin eeykal46, server.dll = samp-cef PC), diuji tempatan dengan XAMPP; join dari 172.20.10.x (hotspot).
+  Gamemode MALAYCITY ada MC_KICK_NO_CEF (1 = kick tanpa CEF, 0 untuk ujian).
+- Jawapan: samp-server 0.3.7 untuk uji client (sama server sebenar). open.mp lebih baru + dikemas kini, mc_uji.amx jalan
+  di dua-dua, tapi plugin samp-cef belum tentu jalan di open.mp; tukar server sebenar ke open.mp = keputusan lain nanti.
+- S1_PANDUAN langkah 1 ditukar: salin folder samp-server sedia ada jadi server_uji; server.cfg tambah "query 1".
