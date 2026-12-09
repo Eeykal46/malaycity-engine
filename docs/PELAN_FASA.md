@@ -110,7 +110,8 @@ Pelan penuh + perbandingan app lama dan kuzia15/SAMP-Mobile: **`docs/SAMP_FASA.m
   uji: kad mcui disorok bila menu GTA terbuka, cache muat GTA (`MINFO.BIN`, `CINFO.BIN`) berasingan untuk ON
   (`platform/kongsi/cache`): siap, diuji bersama build seterusnya.
 - [ ] S1 Sambung: RakNet + jabat tangan 0.3.7 (host, port, kata laluan dari launcher, dalam memori: `mc_launcher_*`),
-  medan server ujian dalam mod pembangun.
+  medan server ujian dalam mod pembangun. **Kod siap 9 Dis, tunggu uji**: server ujian di laptop user (WiFi sama), game
+  cari sendiri (`cari_lan.cpp`, port 7777). Panduan `mc/samp/uji/S1_PANDUAN.md`.
 - [ ] S2 Spawn + pemain sendiri.
 - [ ] S3 Jalan kaki + pemain lain (sync on-foot).
 - [ ] S4 Chat.

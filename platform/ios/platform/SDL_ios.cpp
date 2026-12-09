@@ -985,6 +985,10 @@ int main(int argc, char *argv[])
     }
     // SA-MP (mc/samp): suis launcher. ON = terus masuk dunia SA-MP, OFF = GTA asal tanpa SA-MP (asingkan bug)
     mc_samp_sedia(mc_launcher_samp(), mc_launcher_nama());
+    // S1 (uji): cari server SA-MP dalam WiFi yang sama (server ujian di laptop user, port 7777) dan sambung. Server
+    // MALAYCITY sebenar (host manifest launcher, mc_samp_server) belum disambung sampai user setuju.
+    if (mc_launcher_samp())
+        mc_samp_server_lan(7777, mc_launcher_versi_server());
 
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");  // sentuhan terus sebagai sentuhan, bukan tetikus palsu

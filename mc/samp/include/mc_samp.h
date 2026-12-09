@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 // Fasa kod SA-MP sekarang (docs/SAMP_FASA.md), untuk log dan teks status.
-#define MC_SAMP_FASA "S0"
+#define MC_SAMP_FASA "S1"
 
 // Dipanggil platform sekali, selepas launcher (MAIN) dan sebelum enjin GTA mula: aktif = suis SA-MP dalam tetapan
 // launcher (1 ON, 0 OFF = GTA asal tanpa SA-MP, untuk asingkan bug), nama = nama pemain dari launcher.
@@ -19,6 +19,15 @@ void mc_samp_sedia(int aktif, const char *nama);
 
 // 1 kalau SA-MP ON untuk run ni. Tetap dari mc_samp_sedia sampai app ditutup.
 int mc_samp_aktif(void);
+
+// Server SA-MP (S1): dipanggil platform sekali selepas mc_samp_sedia, sebelum enjin GTA mula. host boleh IP atau nama
+// domain (DNS dalam thread latar), versi = versi client dalam ClientJoin ("0.3.7"). Tak dipanggil / host kosong: tiada
+// sambungan (kad mcui "belum ada server"). Sambungan berlaku dalam thread game (pintu setiap frame).
+void mc_samp_server(const char *host, int port, const char *kata_laluan, const char *versi);
+
+// Fasa S1 (uji): cari server SA-MP dalam WiFi yang sama pada port (server di laptop) dan sambung ke yang pertama jawab.
+// Ganti mc_samp_server untuk ujian; server MALAYCITY sebenar (manifest launcher) hanya bila user setuju.
+void mc_samp_server_lan(int port, const char *versi);
 
 // Fail GTA yang SA-MP ganti dengan fail dalam SAMP/ (macam client Android lama: main.scm, script.img, gta.dat,
 // peds.ide, vehicles.ide, handling.cfg, weapon.dat). nama = laluan yang game minta ('/' atau '\\', huruf apa pun,

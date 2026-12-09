@@ -65,5 +65,7 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>MalayCity cari dan sambung ke server SA-MP dalam WiFi yang sama (contoh server ujian di laptop).</string>
 </dict>
 </plist>

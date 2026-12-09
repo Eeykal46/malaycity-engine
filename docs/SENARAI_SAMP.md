@@ -44,22 +44,25 @@ PAWN bila ada server.
 | — | Sorok lapisan mcui bila menu GTA (jeda, peta, tetapan) terbuka (`mc_ui_tunjuk`) | asas | siap | belum | belum | belum |
 | — | Cache muat GTA ikut mod: SA-MP ON guna `mc_cache/samp_minfo.bin` + `samp_cinfo.bin`, cop data buang cache lapuk (`platform/kongsi/cache`) | asas | siap | belum | belum | belum |
 
-## S1 Sambung (12)
+## S1 Sambung (12, + 3 asas)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 139 | PlayerInit | RPC server → client | belum | belum | belum | belum |
-| 130 | ConnectionRejected (SA-MP) | RPC server → client | belum | belum | belum | belum |
-| 137 | PlayerJoin | RPC server → client | belum | belum | belum | belum |
-| 138 | PlayerQuit | RPC server → client | belum | belum | belum | belum |
-| 40 | PlayerClose | RPC server → client | belum | belum | belum | belum |
-| 60 | SendGameTimeUpdate | RPC server → client | belum | belum | belum | belum |
-| 94 | SetPlayerWorldTime | RPC server → client | belum | belum | belum | belum |
-| 103 | ClientCheck | RPC server → client | belum | belum | belum | belum |
-| 155 | SendPlayerScoresAndPings | RPC server → client | belum | belum | belum | belum |
-| 25 | ClientJoin (sambung) | RPC client → server | belum | belum | belum | belum |
-| 103 | OnClientCheckResponse | RPC client → server | belum | belum | belum | belum |
-| 155 | minta skor & ping | RPC client → server | belum | belum | belum | belum |
+| 139 | PlayerInit | RPC server → client | siap | belum | belum | belum |
+| 130 | ConnectionRejected (SA-MP) | RPC server → client | siap | belum | belum | belum |
+| 137 | PlayerJoin | RPC server → client | siap | belum | belum | belum |
+| 138 | PlayerQuit | RPC server → client | siap | belum | belum | belum |
+| 40 | PlayerClose | RPC server → client | siap | belum | belum | belum |
+| 60 | SendGameTimeUpdate | RPC server → client | siap | belum | belum | belum |
+| 94 | SetPlayerWorldTime | RPC server → client | siap | belum | belum | belum |
+| 103 | ClientCheck | RPC server → client | siap | belum | belum | belum |
+| 155 | SendPlayerScoresAndPings | RPC server → client | siap | belum | belum | belum |
+| 25 | ClientJoin (sambung) | RPC client → server | siap | belum | belum | belum |
+| 103 | OnClientCheckResponse | RPC client → server | siap | belum | belum | belum |
+| 155 | minta skor & ping | RPC client → server | siap | belum | belum | belum |
+| — | RakNet edisi RakSAMP (`mc/samp/vendor/raknet`) + kunci auth 0.3.7 (diuji 5 pasangan jadual server) | asas | siap | belum | belum | belum |
+| — | Cari server dalam WiFi yang sama (query SA-MP unicast, `cari_lan.cpp`) ganti medan host:port | asas | siap | belum | belum | belum |
+| — | Sambung semula bila sambungan putus (app kembali dari latar belakang) + kad mcui / pulau / papan skor | asas | siap | belum | belum | belum |
 
 ## S2 Spawn + pemain sendiri (16)
 
@@ -415,5 +418,5 @@ PAWN bila ada server.
 | — | Model kustom 0.3.DL | sistem | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 | — | /vw (arahan server (gamemode), bukan client) | arahan client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 
-Jumlah: 259 baris (9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod).
+Jumlah: 262 baris (9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod, +3 asas S1).
 

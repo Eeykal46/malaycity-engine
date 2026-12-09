@@ -5,8 +5,10 @@
 
 #include "mc_samp.h"
 #include "skrip.h"
+#include "../core/rangkaian.h"
 #include "../core/samp_teras.h"
 
+#include "Code/Core/Clock.h"
 #include "Code/Core/Pools.h"
 #include "Code/Core/player.h"
 #include "Code/Core/zones.h"
@@ -14,6 +16,7 @@
 #include "Code/Peds/PlayerPed.h"
 #include "Code/Renderer/Streaming.h"
 #include "Code/Renderer/font.h"
+#include "Code/Renderer/weather.h"
 #include "Code/skeleton/skeleton.h"
 #include "OSWrapper/OS_BASE/OS/OSFile.h"
 #include "RWMBR/SDK/src/texdb/batexdb.h"
@@ -48,6 +51,7 @@ bool FramePertama = true;
 bool SkripDiuji;
 const char *KeadaanSkrip = "ScriptCommand belum diuji";
 int MenuTadi = -1;   // menu GTA terbuka pada frame lepas (-1 = belum disemak)
+uint32_t VersiDipakai;  // mcsamp::versi_tetapan() yang dah dipakai pada GTA
 int MenuDilog;       // bilangan baris log buka/tutup menu (dihadkan supaya log tak penuh)
 
 // Menu GTA (jeda, peta, tetapan, ...) terbuka: lapisan mcui disorok supaya tak bertindih dengan menu, macam SA-MP PC
@@ -84,6 +88,23 @@ void uji_skrip()
                 mc_skrip_get_char_coordinates.opcode, mc_skrip_get_char_coordinates.nama, x, y, z, pos.x, pos.y, pos.z,
                 sama ? "SAMA" : "BEZA");
 }
+// S1: dunia ikut server. Jam dunia ditahan pada jam server (SA-MP: jam tak bergerak; client lama SetWorldTime setiap
+// frame bila byteHoldTime), cuaca InitGame dipakai sekali setiap InitGame. Graviti, nametag, zon dll ikut fasa
+// masing-masing (docs/SENARAI_SAMP.md).
+void dunia_ikut_server()
+{
+    const mcsamp::Keadaan k = mcsamp::keadaan();
+    if (k != mcsamp::Keadaan::Tersambung && k != mcsamp::Keadaan::MulaSemula)
+        return;
+    if (mcsamp::tahan_masa())
+        CClock::SetGameClock(mcsamp::jam_dunia(), mcsamp::minit_dunia(), 0);
+    if (VersiDipakai == mcsamp::versi_tetapan())
+        return;
+    VersiDipakai = mcsamp::versi_tetapan();
+    const mcsamp::TetapanServer &t = mcsamp::tetapan();
+    CWeather::ForceWeatherNow(t.cuaca);
+    mc_samp_log("dunia ikut InitGame: jam %u:00 ditahan, cuaca %u", (unsigned)mcsamp::jam_dunia(), (unsigned)t.cuaca);
+}
 }  // namespace
 
 extern "C" void mc_samp_setiap_frame(void)
@@ -97,14 +118,16 @@ extern "C" void mc_samp_setiap_frame(void)
         // peta terbuka penuh, macam client lama (ApplySAMPPatchesInGame): semua zon dilawati
         memset(CTheZones::ZonesVisited, 1, sizeof(CTheZones::ZonesVisited));
         CTheZones::ZonesRevealed = 100;
-        mc_samp_log("dunia SA-MP mula (frame pertama CGame::Process): peta dibuka penuh, belum ada rangkaian (fasa %s)",
-                    MC_SAMP_FASA);
+        mc_samp_log("dunia SA-MP mula (frame pertama CGame::Process): peta dibuka penuh, rangkaian %s (fasa %s)",
+                    mcsamp::nama_keadaan(mcsamp::keadaan()), MC_SAMP_FASA);
     }
     if (!SkripDiuji)
         uji_skrip();
 
     semak_menu();
     mcsamp::proses_ui();
+    mcsamp::rangkaian_proses();
+    dunia_ikut_server();
 }
 
 extern "C" void mc_samp_lukis_2d(void)
@@ -112,9 +135,10 @@ extern "C" void mc_samp_lukis_2d(void)
     if (!mc_samp_aktif())
         return;
 
-    char teks[160];
-    snprintf(teks, sizeof(teks), "MALAYCITY SA-MP %s - tiada server lagi - %s", MC_SAMP_FASA, KeadaanSkrip);
-    GxtChar teks_gxt[160];
+    char status[120], teks[200];
+    mcsamp::teks_status(status, sizeof(status));
+    snprintf(teks, sizeof(teks), "MALAYCITY SA-MP %s - %s - %s", MC_SAMP_FASA, status, KeadaanSkrip);
+    GxtChar teks_gxt[200];
     AsciiToGxtChar(teks, teks_gxt);
 
     CFont::SetFontStyle(FO_FONT_STYLE_STANDARD);

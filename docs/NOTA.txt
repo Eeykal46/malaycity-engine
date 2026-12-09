@@ -393,3 +393,29 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Ditick: PELAN_FASA S0 [x]; SENARAI_SAMP 13 baris diuji, Start Game "siap (belum dicuba)", SP "diuji (10/14)", +2 baris
   baru siap (sorok mcui, cache). CI ios.yml semak simbol mc_ui_tunjuk, mc_cache_semak, mc_cache_alih.
 - Soalan server ujian S1 dihantar ke user (16:20): (a) server kedua open.mp + mc_uji.amx atau (b) MALAYCITY RP terus.
+
+[09 Dec 2026 18:57] S1 SAMBUNG: KOD SIAP (RAKNET + RANGKAIAN + CARI SERVER WIFI), TUNGGU UJI DENGAN SERVER DI LAPTOP USER
+- User (18:50): "aku guna laptop aku buka server localhost pastu guna wifi yang sama, sambung". Jadi server ujian =
+  laptop user dalam WiFi sama. Medan host:port dalam launcher (peraturan UI: demo dulu) tak perlu: game cari sendiri.
+- RakNet: salin MALAYCITY_FULL samp/vendor/raknet (baca sahaja) ke mc/samp/vendor/raknet, buang *.cpp__. Perubahan:
+  include main.h dalam SAMP/*.cpp, samp_auth arch_ulong terus uint32_t (client lama takrif VER_x32=true/false, dua-dua
+  buat #ifdef benar = sentiasa uint32). mc/samp/vendor/serasi/main.h (RAKSAMP_CLIENT, NETCODE_CONNCOOKIELULZ 0x6969,
+  <iterator> untuk std::size) + malloc.h (Darwin: alloca.h). Linux: semua 133 fail compile (g++ x86_64) + semak
+  aarch64. gen_auth_key diuji 5 pasangan cabaran/jawapan jadual server SA-MP: 5/5 sama.
+- mc/samp/core/rangkaian.cpp (ditulis semula dari net/netgame.cpp + netrpc.cpp app lama): keadaan Tiada/CariLan/
+  TungguSambung/Menyambung/TungguJoin/Tersambung/MulaSemula/Ditolak/Diputus; DNS getaddrinfo thread latar; Connect
+  setiap 1 s (threadSleepTimer 2); ID_AUTH_KEY; ClientJoin (int 4057, mod 1, nama, cabaran^4057, gpci
+  E02262CF...AFAF8B sama app lama, versi launcher); RPC 139/130/137/138/40/60/94/103(jawab jenis+alamat+0)/155;
+  minta 155 setiap 3 s + 'players' ke mcui setiap 1 s bila papan skor terbuka (sb_open/sb_close); 'count' setiap 2 s;
+  'net' 0/2/1; ID_TIMESTAMP guna sizeof(RakNetTime) (app lama sizeof(unsigned long) = 8 di arm64, salah).
+- mc/samp/core/cari_lan.cpp: getifaddrs (abai lo, pdp_ip, utun, ipsec, rmnet, ccmni, llw, awdl), subnet > /22 jadi /24,
+  query SA-MP 'i' unicast ke setiap alamat (iOS 14+ siaran perlu entitlement multicast; unicast cuma izin Local
+  Network), tunggu 1.5 s, ulang setiap 3 s. Kad mcui: "cubaan N, 253 alamat" / "izinkan Rangkaian Setempat" / "tiada
+  WiFi". Info.plist: NSLocalNetworkUsageDescription.
+- game_mobile/pintu.cpp: rangkaian_proses + dunia_ikut_server (CClock::SetGameClock setiap frame bila ditahan,
+  CWeather::ForceWeatherNow sekali setiap InitGame), teks status "tersambung: <server> (id N, M pemain)".
+- Uji Linux: tools/uji_rangkaian/uji_s1.cpp (client tanpa GTA). 127.0.0.1:7777 tiada server: "server tak jawab" setiap
+  ~6 s, cuba semula, tutup baik. Mod lan: imbas eth0 /24 253 alamat. Belum diuji dengan server sebenar (sandbox tiada
+  server; open.mp di CI = langkah tak menghalang).
+- mc_uji.pwn S1: OnPlayerConnect skor 77 + SendClientCheck(0x48,0,0,2) + SetWorldTime(21) selepas 5 s,
+  OnClientCheckResponse, OnPlayerDisconnect, hostname "MALAYCITY UJI S1". S1_PANDUAN.md 14 langkah (open.mp Windows).

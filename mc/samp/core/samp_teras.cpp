@@ -1,6 +1,9 @@
 // C++, mc/samp/core/samp_teras.cpp, semua platform.
 // Teras client SA-MP tanpa kod GTA: suis ON/OFF, log [SAMP], senarai fail SAMP/, baris gilir mesej UI mcui.
+// Rangkaian (RakNet, RPC): rangkaian.cpp.
 #include "samp_teras.h"
+
+#include "rangkaian.h"
 
 #include <atomic>
 #include <cstdarg>
@@ -127,9 +130,8 @@ const char *nama_pemain()
 
 void hantar_keadaan_ui()
 {
-    // S0: belum ada rangkaian. Kad "Menyambung ke server..." mcui dengan teks fasa (S1: host:port sebenar).
-    mc_ui_hantar("conn", "false");
-    mc_ui_hantar("cnh", "\"" MC_SAMP_FASA " · tiada server lagi\"");
+    // kad "Menyambung ke server..." (host:port + status) atau pulau bilangan pemain bila tersambung (rangkaian.cpp)
+    ui_keadaan();
 }
 
 void proses_ui()
@@ -145,9 +147,11 @@ void proses_ui()
     {
         if (m.ev == "ready")
         {
-            mc_samp_log("mcui sedia (WebView lutsinar), hantar keadaan: belum sambung");
+            mc_samp_log("mcui sedia (WebView lutsinar), hantar keadaan: %s", nama_keadaan(keadaan()));
             hantar_keadaan_ui();
         }
+        else if (m.ev == "sb_open" || m.ev == "sb_close")
+            papan_skor(m.ev == "sb_open");  // senarai pemain + skor/ping (RPC 155) bila papan skor terbuka
         else
             mc_samp_log("mcui: %s %s (belum ada pengendali dalam fasa %s)", m.ev.c_str(), m.args.c_str(), MC_SAMP_FASA);
     }

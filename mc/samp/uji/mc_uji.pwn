@@ -3,10 +3,12 @@
 // sendiri di bawah tajuk fasanya; panduan uji: mc/samp/uji/<fasa>_PANDUAN.md. Compile di CI (.github/workflows/
 // pawn.yml), .amx dalam artifact "amx".
 //
-// S0: belum dipakai (S0 tiada server). Rangka asas untuk S1 (sambung) dan S2 (pilih kelas + spawn).
+// S1: server ujian di laptop (WiFi sama dengan telefon, port 7777). Log konsol server tunjuk "[UJI S1]" untuk setiap
+// perkara yang telefon patut terima: masuk/keluar, skor 77, ClientCheck, jam dunia 21 (5 s selepas masuk). gmx:
+// taip "gmx" dalam konsol server.
 #include <a_samp>
 
-#define UJI_FASA "S0"
+#define UJI_FASA "S1"
 #define WARNA_UJI 0x33CCFFFF
 #define WARNA_OK 0x33FF66FF
 
@@ -20,11 +22,19 @@ main()
     printf("[UJI] gamemode ujian MALAYCITY Engine, fasa %s", UJI_FASA);
 }
 
+// SA-MP 0.3.7: native tak didokumenkan, tiada dalam sesetengah versi a_samp.inc
+#if !defined SendClientCheck
+native SendClientCheck(playerid, type, memAddr, memOffset, byteCount);
+#endif
+forward OnClientCheckResponse(playerid, actionid, memaddr, retndata);
+forward UjiS1Masa(playerid);
+
 public OnGameModeInit()
 {
     new teks[32];
     format(teks, sizeof teks, "MALAYCITY uji %s", UJI_FASA);
     SetGameModeText(teks);
+    SendRconCommand("hostname MALAYCITY UJI S1");
     SetWorldTime(12);
     SetWeather(1);
     UsePlayerPedAnims();
@@ -40,15 +50,34 @@ public OnPlayerConnect(playerid)
     new nama[MAX_PLAYER_NAME], versi[24], mesej[144];
     GetPlayerName(playerid, nama, sizeof nama);
     GetPlayerVersion(playerid, versi, sizeof versi);
-    format(mesej, sizeof mesej, "[UJI] %s (id %d) masuk, client %s", nama, playerid, versi);
+    format(mesej, sizeof mesej, "[UJI S1] %s (id %d) masuk, client %s", nama, playerid, versi);
     SendClientMessageToAll(WARNA_UJI, mesej);
     print(mesej);
+    SetPlayerScore(playerid, 77);                          // telefon: papan skor (tekan pulau) tunjuk skor 77
+    SendClientCheck(playerid, 0x48, 0, 0, 2);              // telefon jawab 0: OnClientCheckResponse di bawah
+    SetTimerEx("UjiS1Masa", 5000, false, "i", playerid);   // 5 s lepas masuk: jam dunia jadi 21 (malam)
+    return 1;
+}
+
+public UjiS1Masa(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+        return 0;
+    SetWorldTime(21);
+    printf("[UJI S1] SetWorldTime(21) dihantar (id %d)", playerid);
+    return 1;
+}
+
+public OnClientCheckResponse(playerid, actionid, memaddr, retndata)
+{
+    printf("[UJI S1] ClientCheck jawapan dari id %d: jenis 0x%x alamat 0x%x hasil %d", playerid, actionid, memaddr,
+           retndata);
     return 1;
 }
 
 public OnPlayerDisconnect(playerid, reason)
 {
-    printf("[UJI] id %d keluar, sebab %d", playerid, reason);
+    printf("[UJI S1] id %d keluar, sebab %d (0 masa tamat, 1 keluar, 2 kick/ban)", playerid, reason);
     return 1;
 }
 

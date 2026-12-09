@@ -1,0 +1,61 @@
+# Panduan uji S1: sambung ke server (server ujian di laptop)
+
+Server ujian jalan di laptop. iPhone dan laptop guna **WiFi yang sama**. Game cari sendiri server SA-MP dalam WiFi
+(port **7777**), tak perlu taip IP. Server MALAYCITY RP sebenar belum disambung dalam fasa ni.
+
+Beri user **satu langkah setiap mesej** (tunggu dia kata siap).
+
+## Laptop (sekali sahaja)
+
+1. Muat turun server **open.mp** untuk Windows: https://github.com/openmultiplayer/open.mp/releases/latest, fail
+   `open.mp-win-x86.zip`. Extract ke satu folder (contoh `Desktop\server`). Server `samp-server.exe` 0.3.7 yang dah ada
+   pun boleh.
+2. Muat turun `mc_uji.amx` (artifact **amx** dari run CI "PAWN" terbaru) dan letak dalam folder `gamemodes`.
+3. Tetapkan gamemode:
+   - open.mp: buka `config.json`, dalam `"pawn"` tukar `"main_scripts"` jadi `["mc_uji 1"]`. Port kekal `7777`.
+   - samp-server: dalam `server.cfg` tulis `gamemode0 mc_uji 1` dan `port 7777`.
+4. Jalankan `omp-server.exe` (atau `samp-server.exe`). Kalau Windows Firewall tanya, tanda **Private networks** dan tekan
+   **Allow**. Konsol patut tunjuk `[UJI] gamemode ujian MALAYCITY Engine, fasa S1`.
+
+## iPhone
+
+5. Sambung iPhone ke WiFi yang sama dengan laptop. Pasang IPA baru, SA-MP Client **ON**, tekan **MAIN**.
+6. Kali pertama iOS tanya "MalayCity would like to find and connect to devices on your local network": tekan
+   **Allow**. (Tertekan Don't Allow: Tetapan iPhone > MalayCity > Local Network ON, buka game semula.)
+7. Kad MALAYCITY tunjuk `cari server dalam WiFi, port 7777 · cubaan N`, lepas tu IP laptop. Bila bersambung kad hilang,
+   teks atas jadi `MALAYCITY SA-MP S1 - tersambung: MALAYCITY UJI S1 (id 0, 1 pemain)`.
+8. Konsol laptop: `[UJI S1] <nama> (id 0) masuk, client 0.3.7` dan `[UJI S1] ClientCheck jawapan ... hasil 0`.
+9. Tunggu 5 saat: konsol `[UJI S1] SetWorldTime(21) dihantar`, langit di telefon jadi malam (jam 21:00, tak bergerak).
+10. Tekan pulau kecil di atas skrin: papan skor tunjuk nama kau, skor **77** dan ping.
+11. Taip `gmx` dalam konsol laptop (Enter). Telefon: kejap "server mula semula", lepas tu tersambung semula sendiri
+    (siang semula, jam 12).
+12. (Kalau ada client kedua: PC SA-MP / app Android lama sambung ke IP laptop) teks atas jadi `2 pemain`, keluar jadi
+    `1 pemain`.
+13. Tutup app (leret ke atas). Konsol laptop: `[UJI S1] id 0 keluar, sebab ...`.
+14. Hantar: `log.txt` telefon (Files > MalayCity), gambar skrin, dan isi konsol laptop (atau `log.txt` folder server).
+
+## Baris log telefon yang dicari
+
+```
+[SAMP] rangkaian: cari server SA-MP dalam WiFi yang sama (port 7777), client 0.3.7, nama "..."
+[SAMP] cari server WiFi: en0 192.168.x.x/24, 253/253 alamat port 7777, cubaan 1
+[SAMP] jumpa server WiFi: "MALAYCITY UJI S1" di 192.168.x.x:7777 (0/50 pemain, gamemode "MALAYCITY uji S1")
+[SAMP] sambung ke 192.168.x.x:7777 (192.168.x.x), cubaan 1
+[SAMP] kunci auth: cabaran ..., jawapan dihantar (40 aksara)
+[SAMP] RakNet bersambung (slot 0): ClientJoin dihantar (netgame 4057, client "0.3.7", nama "...")
+[SAMP] InitGame: server "MALAYCITY UJI S1", id saya 0, jam 12, cuaca 1, ...
+[SAMP] rangkaian: tunggu InitGame -> tersambung
+[SAMP] dunia ikut InitGame: jam 12:00 ditahan, cuaca 1
+[SAMP] ClientCheck: jenis 0x48 alamat 0x00000000 offset 0 bilangan 2, jawapan 0 dihantar
+[SAMP] WorldTime: jam dunia 21
+[SAMP] skor & ping: 1 pemain (id saya 0: skor 77, ping ...)
+[SAMP] rangkaian: tersambung -> server mula semula (gmx): GameModeRestart (gmx), tunggu InitGame baru
+```
+
+## Kalau tak jumpa server
+
+- `0/253 alamat` atau kad `izinkan Rangkaian Setempat`: izin Local Network belum diberi (langkah 6).
+- Cubaan naik tapi tak jumpa: Windows Firewall halang (langkah 4), server bukan port 7777, atau router asingkan peranti
+  (WiFi tetamu / "AP isolation"). Cara lain: hidupkan **Personal Hotspot** iPhone, sambung laptop ke hotspot tu, buka
+  semula server dan game.
+- `tiada WiFi`: iPhone guna data selular sahaja.

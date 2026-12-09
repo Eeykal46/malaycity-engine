@@ -135,9 +135,18 @@ set_target_properties(mc_kongsi PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED
 # Client SA-MP (mc/samp, sama untuk semua platform): teras tanpa kod GTA (core) + jambatan yang panggil GTA ikut nama
 # (game_mobile). Tiada hook: GTA panggil kita lewat pintu satu baris (mc/pintu, ditampal ke salinan, units.py). Header
 # GTA dipakai, jadi flag ABI sama dengan game (char tak bertanda, tanpa RTTI/exception, mc_ios_compat.h).
+# RakNet edisi RakSAMP (mc/samp/vendor/raknet, dari client Android lama; GPL v2 "or later"): jabat tangan + penyulitan
+# SA-MP 0.3.7. Folder serasi/ ganti main.h lama + malloc.h (Darwin). char tak bertanda macam Android ARM (client lama).
+file(GLOB MC_RAKNET_SOURCES CONFIGURE_DEPENDS ${MC_SAMP}/vendor/raknet/*.cpp ${MC_SAMP}/vendor/raknet/SAMP/*.cpp)
+add_library(mc_raknet OBJECT ${MC_RAKNET_SOURCES})
+target_include_directories(mc_raknet PRIVATE ${MC_SAMP}/vendor/serasi ${MC_SAMP}/vendor/raknet)
+target_compile_options(mc_raknet PRIVATE -funsigned-char -w)
+set_target_properties(mc_raknet PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS ON)
+
 file(GLOB MC_SAMP_SOURCES CONFIGURE_DEPENDS ${MC_SAMP}/core/*.cpp ${MC_SAMP}/game_mobile/*.cpp)
 add_library(mc_samp OBJECT ${MC_SAMP_SOURCES})
-target_include_directories(mc_samp PRIVATE ${GAME_INCLUDES} ${MC_SAMP}/include ${PINTU} ${KONGSI}/include)
+target_include_directories(mc_samp PRIVATE ${GAME_INCLUDES} ${MC_SAMP}/include ${PINTU} ${KONGSI}/include
+  ${MC_SAMP}/vendor/raknet ${MC_SAMP}/vendor/serasi)
 target_compile_definitions(mc_samp PRIVATE ${GAME_DEFINES})
 target_compile_options(mc_samp PRIVATE ${GAME_FLAGS})
 
@@ -258,7 +267,7 @@ endif()
 add_executable(MalayCity MACOSX_BUNDLE
   $<TARGET_OBJECTS:gtasa_game> $<TARGET_OBJECTS:gtasa_thirdparty>
   $<TARGET_OBJECTS:oswrapper_ios> $<TARGET_OBJECTS:sistem_ios> $<TARGET_OBJECTS:openal_sdl>
-  $<TARGET_OBJECTS:mc_samp> $<TARGET_OBJECTS:mc_kongsi>
+  $<TARGET_OBJECTS:mc_samp> $<TARGET_OBJECTS:mc_kongsi> $<TARGET_OBJECTS:mc_raknet>
   platform/mc_ios_launcher.c ${MC_LAUNCHER_OBJ} ${MC_BUNDLE_FAIL})
 set_target_properties(MalayCity PROPERTIES
   LINKER_LANGUAGE CXX

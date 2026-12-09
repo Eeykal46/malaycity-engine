@@ -6,7 +6,8 @@ Sama untuk semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC). Pelan fasa
 | Folder | Isi | Kod GTA? |
 |---|---|---|
 | `include/mc_samp.h` | Antara muka untuk lapisan platform: suis ON/OFF, alih fail `SAMP/`, log `[SAMP]`, jambatan UI mcui | tidak |
-| `core/` | Teras: keadaan suis, log, senarai fail `SAMP/`, baris gilir mesej UI. Nanti: RakNet, RPC, pool pemain/kenderaan | **tidak** |
+| `core/` | Teras: keadaan suis, log, senarai fail `SAMP/`, baris gilir mesej UI (`samp_teras`); rangkaian SA-MP 0.3.7 + RPC S1 (`rangkaian`); cari server WiFi (`cari_lan`); teks cp1252 → JSON (`teks`) | **tidak** |
+| `vendor/` | RakNet 2.x edisi RakSAMP (jabat tangan, kunci auth, penyulitan 0.3.7) + `serasi/` (lihat `vendor/README.md`) | tidak |
 | `game_mobile/` | Jambatan ke GTA: fungsi pintu (`mc/pintu/mc_pintu.h`), `ScriptCommand` lewat `CRunningScript`. Panggil GTA ikut nama, tanpa alamat | ya |
 | `uji/` | Panduan uji setiap fasa (`S0_PANDUAN.md`, ...) + skrip PAWN gamemode ujian (`mc_uji.pwn`, compile di CI) | - |
 
@@ -23,6 +24,22 @@ Sama untuk semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC). Pelan fasa
 5. Frame pertama `CGame::Process`: peta dibuka penuh, uji `ScriptCommand` (00A0 `get_char_coordinates`), mesej UI.
 6. `Render2dStuff`: teks status `MALAYCITY SA-MP S0 - tiada server lagi - ScriptCommand OK`.
 7. UI mcui (WebView lutsinar): kad "Menyambung ke server..." dengan `S0 · tiada server lagi`.
+
+## Aliran S1 (sambung, server ujian di laptop)
+
+1. iOS `main()`: `mc_samp_server_lan(7777, versi)` bila SA-MP ON (server MALAYCITY sebenar, `mc_samp_server`, belum).
+2. `cari_lan.cpp` (thread latar): query SA-MP `'i'` unicast ke setiap alamat subnet WiFi (bukan siaran: iOS perlukan
+   entitlement multicast untuk siaran), ulang setiap 3 s sampai server jawab.
+3. `rangkaian_proses()` (pintu setiap frame): `Connect` → `ID_AUTH_KEY` (`gen_auth_key`) →
+   `ID_CONNECTION_REQUEST_ACCEPTED` → RPC ClientJoin (netgame 4057, gpci sama client lama) → InitGame → tersambung.
+   Putus = sambung semula setiap 1 s; ditolak / ban / kick = berhenti.
+4. RPC S1: InitGame, ConnectionRejected, ServerJoin/Quit, GameModeRestart, TimerUpdate, WorldTime, ClientCheck (jawab 0),
+   skor & ping (minta setiap 3 s bila papan skor terbuka).
+5. `game_mobile/pintu.cpp`: jam dunia ditahan pada jam server (`CClock::SetGameClock` setiap frame), cuaca InitGame
+   (`CWeather::ForceWeatherNow`), teks status atas skrin.
+6. mcui: kad menyambung (`cnh` = status cari / host:port), `conn`, pulau `count`, papan skor `players`, `net` bila putus.
+7. Uji tanpa telefon: `tools/uji_rangkaian/uji_s1.cpp` (Linux, client tanpa GTA: `uji_s1 <host|lan> <port> <nama> <saat>
+   [semakan]`).
 
 ## ScriptCommand
 

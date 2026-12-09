@@ -75,7 +75,9 @@ dua kali.
 - **S1 Sambung (12):** ClientJoin (25), InitGame (139), ConnectionRejected (130), pemain lain masuk/keluar (137, 138),
   GameModeRestart (40), TimerUpdate (60), WorldTime (94), ClientCheck + jawapan (103 dua arah), skor & ping (155 dua
   arah). Sambung semula bila app kembali dari latar belakang. Medan server ujian (host:port) dalam mod pembangun
-  (dari S0).
+  (dari S0). **Kod siap 9 Dis (tunggu uji):** `mc/samp/core/rangkaian.cpp` + RakNet vendor; server ujian = laptop
+  user dalam WiFi yang sama (9 Dis 18:50), jadi medan host:port diganti cari server WiFi automatik (`cari_lan.cpp`,
+  query SA-MP unicast port 7777). Panduan: `mc/samp/uji/S1_PANDUAN.md`.
 - **S2 Spawn + pemain sendiri (16):** RequestClass (128 dua arah), RequestSpawn (129 dua arah), Spawn (52),
   SetSpawnInfo (68), ForcePlayerClassSelection (74), SetPlayerPos (12), PosFindZ (13), FacingAngle (19), Skin (153),
   Interior (156) + OnPlayerInteriorChange (118), TogglePlayerControllable (15), Health (14), Armour (66).
