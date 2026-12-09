@@ -476,3 +476,6 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   (semak grep). Linux g++ -DNDEBUG: 45/45 fail RakNet dicompile. Masuk IPA run seterusnya.
 - Langkah iPhone diberi: IPA run 48291995759 (artifact 16277617017, kod S1 sama, tanpa NDEBUG), WiFi sama, SA-MP ON,
   MAIN, Allow Local Network, hantar gambar skrin + konsol laptop.
+- [23:06] CI iOS run 48330956878 (81338c8) LULUS: unit gagal 0 / 1162, RakPeer.cpp dll dicompile semula (NDEBUG),
+  MalayCity-ipa artifact 16298044808 (11.0 MB). Run docs 48328893693 dibatalkan sendiri (concurrency). Langkah iPhone
+  ditukar guna IPA ini (bukan 48291995759).

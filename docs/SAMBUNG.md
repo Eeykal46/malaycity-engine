@@ -131,9 +131,9 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
    `["mc_uji 1"]` (rcon biar), langkah 4 SmartScreen + firewall Private/Public, IPA.
    **22:57 user tukar ke samp-server 0.3.7-R2** (zip sendiri `samp037_svr_R2-2-1_win32.zip`, exe `v0.3.7-R2`, isi
    standard). **22:58 server jalan**: `filterscripts = ""`, 0 plugin, `[UJI] gamemode ujian MALAYCITY Engine, fasa S1`.
-   **Langkah iPhone diberi 23:01**: WiFi sama, IPA run 48291995759 (artifact 16277617017, kod S1 sama dengan 48286511055),
-   SA-MP ON, MAIN, Allow Local Network; hantar gambar + konsol. RakNet kini `-DNDEBUG` (assert mati macam client lama)
-   = masuk IPA run seterusnya; guna IPA tu kalau uji ni crash SIGABRT dalam RakNet.
+   **Langkah iPhone diberi 23:06**: WiFi sama, IPA run 48330956878 (81338c8, RakNet `-DNDEBUG`, unit gagal 0/1162,
+   https://github.com/Eeykal46/malaycity-engine/actions/runs/48330956878/artifacts/16298044808), SA-MP ON, MAIN, Allow
+   Local Network; hantar gambar + konsol. Tak jumpa server dalam 30 s = semak firewall samp-server.
 1. Kalau tak jumpa server: semak `cari server WiFi: ... 0/253` (izin) atau firewall / AP isolation (panduan bahagian
    akhir). Cadangan: hotspot iPhone.
 2. Selepas S1 lulus: S2 Spawn (RequestClass/RequestSpawn, kamera pilih kelas, `CWorld::Players` 1004).
