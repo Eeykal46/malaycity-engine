@@ -1,0 +1,18 @@
+--- a/src/Code/Clothes/clothes.cpp
++++ b/src/Code/Clothes/clothes.cpp
+@@ -185,6 +185,7 @@
+ 
+ void CClothes::Init()
+ {
++    if (mc_samp_matikan(MC_SP_CLOTHES_INIT)) return;
+     for (int32 i = 0; i < CLOTHES_MAX_TEXTURES; i++)
+         gOldClothesState.SetTextureAndModel(0xffffffff, 0xffffffff, i);
+     ms_numRuleTags = 0;
+@@ -305,6 +306,7 @@
+ 
+ void CClothes::RebuildPlayer(CPlayerPed *pPlayer, bool bForReplay)
+ {
++    if (mc_samp_matikan(MC_SP_CLOTHES_REBUILD)) return;
+     CAnimBlendAssociation *pAnims = RpAnimBlendClumpExtractAssociations((RpClump *)pPlayer->GetRwObject());
+ 
+     CTask *pTask = pPlayer->GetPedIntelligence()->GetTaskSecondaryIK();

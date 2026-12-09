@@ -1,0 +1,10 @@
+--- a/src/Code/Peds/PedGroup.cpp
++++ b/src/Code/Peds/PedGroup.cpp
+@@ -532,6 +532,7 @@
+ 
+ void CPedGroupDefaultTaskAllocatorRandom::AllocateDefaultTasks(CPedGroup *pPedGroup, CPed *pPed) const
+ {
++    if (mc_samp_matikan(MC_SP_PEDGROUP_TASKS)) return;
+     const CPedGroupMembership &membership = *pPedGroup->GetGroupMembership();
+     CPedGroupIntelligence *pGroupIntelligence = pPedGroup->GetGroupIntelligence();
+ 

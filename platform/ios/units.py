@@ -8,7 +8,8 @@ Asal: game/gtasa-android-matching/port/linux/units.py (Almamu, GPL-3), diubah:
 - dua senarai: GAME_SOURCES (game + RenderWare, dapat -ffinite-math-only macam cc.sh asal) dan
   THIRDPARTY_SOURCES (zlib, libjpeg, libpng, mpg123, dengan flag per-pustaka dari thirdparty.csv)
 - patch dari mc/pintu/<source>.patch ditampal ke SALINAN dalam folder build. game/ tak disentuh.
-  Patch yang gagal tampal hentikan configure (tak senyap).
+  Patch yang gagal tampal hentikan configure (tak senyap). Salinan bertampal dapat -include mc/pintu/mc_pintu.h
+  (fungsi yang pintu panggil), jadi setiap pintu kekal satu baris tanpa #include.
 """
 import csv
 import os
@@ -17,6 +18,7 @@ import subprocess
 import sys
 
 root, build, pintu = (os.path.abspath(p) for p in sys.argv[1:4])
+pintu_h = os.path.join(pintu, "mc_pintu.h").replace("\\", "/")
 # diganti lapisan iOS: platform/OSWrapperIOS.cpp, dan OpenAL lain (bukan OpenAL Soft 1.15.1 versi Android)
 SKIP = {"Code/Android/OSWrapperInt.cpp", "Code/Android/OpenALSoftInt.c"}
 
@@ -88,7 +90,10 @@ for unit in units:
         continue
     path, folder = apply_patch(unit["source"], path)
     if folder:
-        props.append(f"set_property(SOURCE {q(path)} APPEND PROPERTY COMPILE_OPTIONS -iquote {q(folder)})")
+        opts = f"-iquote {q(folder)}"
+        if os.path.exists(pintu_h):
+            opts += f' "SHELL:-include {pintu_h}"'
+        props.append(f"set_property(SOURCE {q(path)} APPEND PROPERTY COMPILE_OPTIONS {opts})")
     if unit["area"] == "thirdparty":
         libs.append(path)
         flags = lib_flags(row)

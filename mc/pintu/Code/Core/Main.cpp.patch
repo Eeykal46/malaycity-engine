@@ -1,0 +1,10 @@
+--- a/src/Code/Core/Main.cpp
++++ b/src/Code/Core/Main.cpp
+@@ -826,6 +826,7 @@
+     CMessages::Display(true);
+     CDarkel::DrawMessages();
+     CGarages::PrintMessages();
++    mc_samp_lukis_2d();
+     CFont::RenderFontBuffer();
+ 
+     emu_GammaSet(false);

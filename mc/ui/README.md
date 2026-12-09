@@ -1,0 +1,24 @@
+# mc/ui: UI dalam game (semua platform)
+
+`mcui/index.html`: UI HTML dalam game dari app Android MALAYCITY lama (`MALAYCITY_FULL/mobile/app/src/main/assets/mcui`,
+disalin 9 Dis 2026, md5 `087954140055142586b9bbb555684049`, **tidak diubah**). Chat, dialog, senarai pemain, kill feed,
+menu ESC, peta, tetapan, Edit HUD, suara, kad menyambung. Dibuka dalam WebView lutsinar atas game bila SA-MP ON:
+
+| Platform | Lapisan | Status |
+|---|---|---|
+| iOS | `platform/ios/platform/MCUiLapisan.swift` (WKWebView) | S0: siap (kad menyambung) |
+| Android 32/64 | WebView (macam `McUi.java` app lama) | belum (F5) |
+| PC | WebView2 | belum (F6) |
+
+Dalam bundle/APK, `mcui/` duduk sebelah `launcher/` (`assets/mcui`, `assets/launcher`): mcui guna fon
+`../launcher/media/fonts/share-tech-mono-latin-400-normal.woff2` dan `../launcher/media/logo.png`.
+
+Jambatan (sama semua platform):
+- JS -> native: `window.mcNative.send(ev, json)`, `setModal(bool)`, `setHot(x, y, w, h)` (pecahan skrin: kawasan yang
+  ambil sentuhan), `showIme()`. `send` sampai ke `mc_ui_terima()` (`mc/samp/include/mc_samp.h`), diproses thread game.
+- native -> JS: `MC.recv(ev, data)` lewat `mc_ui_hantar(ev, json)` (disediakan platform).
+- mcui hantar `ready` bila siap dimuat; SA-MP balas dengan keadaan sekarang (S0: `conn` false + `cnh`).
+
+Fon: `f/tektur900y.ttf` (Tektur Black, Y dibetulkan, lesen OFL: `platform/ios/launcher/assets/launcher/media/fonts/
+OFL_Tektur.txt`). `f/gtaweap3.ttf` (fon ikon senjata SA-MP, untuk kill feed) **tak masuk repo**: fail game/SA-MP.
+Kill feed (S9) akan ambil dari data muat turun (`SAMP/fonts/gtaweap3.ttf`).

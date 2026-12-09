@@ -3,6 +3,7 @@
 // dan dikongsi terus dari app Files.
 #include "mc_ios_sistem.h"
 #include "mc_bunyi.h"
+#include "mc_samp.h"
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <execinfo.h>
@@ -108,6 +109,12 @@ void mc_ios_log_teks(const char *teks)
 void mc_bunyi_log(const char *teks)
 {
     mc_ios_log("%s", teks ? teks : "");
+}
+
+// SA-MP (mc/samp): baris log "[SAMP] ..."
+void mc_samp_platform_log(const char *baris)
+{
+    mc_ios_log("%s", baris ? baris : "");
 }
 
 unsigned int mc_ios_memori_mb(void)

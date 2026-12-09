@@ -1,0 +1,61 @@
+# Compile skrip PAWN ujian (mc/samp/uji/*.pwn) jadi .amx untuk server SA-MP 0.3.7 / open.mp.
+# Pengkompil pawn-lang/compiler 3.10.10 (Linux) + include pawn-lang/samp-stdlib dan pawn-stdlib. Hasil: artifact "amx".
+name: PAWN
+
+on:
+  push:
+    paths:
+      - "mc/samp/uji/**"
+      - ".github/workflows/pawn.yml"
+  pull_request:
+    paths:
+      - "mc/samp/uji/**"
+      - ".github/workflows/pawn.yml"
+  workflow_dispatch:
+
+jobs:
+  amx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pengkompil PAWN 3.10.10 + include SA-MP
+        run: |
+          mkdir -p alat && cd alat
+          curl -fsSL -o pawnc.tar.gz \
+            https://github.com/pawn-lang/compiler/releases/download/v3.10.10/pawnc-3.10.10-linux.tar.gz
+          tar xzf pawnc.tar.gz
+          git clone -q --depth 1 https://github.com/pawn-lang/samp-stdlib.git samp-stdlib
+          git clone -q --depth 1 https://github.com/pawn-lang/pawn-stdlib.git pawn-stdlib
+          PAWNCC=$(find "$PWD" -type f -name pawncc | head -1)
+          LIBPAWNC=$(find "$PWD" -type f -name 'libpawnc.so' | head -1)
+          test -n "$PAWNCC" && test -n "$LIBPAWNC"
+          echo "PAWNCC=$PAWNCC" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$(dirname "$LIBPAWNC")" >> "$GITHUB_ENV"
+          echo "INC_SAMP=$PWD/samp-stdlib" >> "$GITHUB_ENV"
+          echo "INC_PAWN=$PWD/pawn-stdlib" >> "$GITHUB_ENV"
+
+      - name: Compile mc/samp/uji/*.pwn
+        run: |
+          set -o pipefail
+          mkdir -p amx
+          status=0
+          for f in mc/samp/uji/*.pwn; do
+            nama=$(basename "${f%.pwn}")
+            echo "== $f"
+            # -d3 maklumat debug (crashdetect), -;+ titik koma wajib, -(+ kurungan wajib
+            if ! "$PAWNCC" "$f" -i"$INC_SAMP" -i"$INC_PAWN" -o"amx/$nama.amx" -d3 '-;+' '-(+' 2>&1 | tee "amx/$nama.log"; then
+              status=1
+            fi
+            test -f "amx/$nama.amx" || status=1
+            if grep -q "warning" "amx/$nama.log"; then echo "::warning file=$f::$nama.pwn ada amaran (amx/$nama.log)"; fi
+          done
+          ls -la amx
+          exit $status
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amx
+          path: amx/
+          retention-days: 30

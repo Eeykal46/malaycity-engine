@@ -293,3 +293,40 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   arahan client (11), S20 sa-mp.cfg (16), tak berkenaan 8 (0.3.DL, NPC). M1 CEF, M2 nametag/IFP/anim, M3 baju/kustom,
   M4 voice, M5 UI penuh. Skrip /tmp/kaji_samp/semak_fasa.py sahkan setiap ID A/B/C masuk tepat satu fasa.
 - PELAN_FASA F4/F7/F8/F9 + CLAUDE.md ikut draf v2. Tunggu user setuju + pilih server ujian.
+
+[09 Dec 2026 14:05] SA-MP S0 ASAS SIAP (KOD + BUILD), TUNGGU UJI USER
+- User (11:45): "teruskan, pastikan siap fasa ajar cara guna untuk test, pastu bagi tahu apa yang sudah tambah fasa
+  tu bagi tahu information" = setuju pelan v2 (docs/SAMP_FASA.md). Soalan server ujian belum dijawab: S0 tak perlu
+  server, ditanya semula untuk S1. 13:51 "sambung" (sesi bersambung selepas worker restart).
+- docs/SENARAI_SAMP.md: setiap item satu baris dikumpul ikut fasa (S0 15 baris asas, S1-S20, M1-M5, tak berkenaan),
+  lajur Jenis + iOS / Android 32 / Android 64 / PC, SAMBUNG DI SINI. Dijana dari senarai lama (A 136, B 30 baris/32
+  ID, C 14, D 20, arahan client 17, sa-mp.cfg 13, F 11) dengan semakan setiap ID A/B masuk tepat sekali.
+- Kod S0 (sama untuk semua platform kecuali lapisan nipis iOS):
+  * mc/samp/include/mc_samp.h: suis (mc_samp_sedia/aktif), alih fail SAMP/, data dulu, log [SAMP], jambatan UI
+    (mc_ui_terima / mc_ui_hantar).
+  * mc/samp/core/samp_teras.cpp: tiada kod GTA. Senarai alih fail ikut hooks.cpp NvFOpen app lama: mainV1.scm ->
+    SAMP/main.scm, SCRIPTV1.IMG -> SAMP/script.img, DATA/PEDS.IDE, VEHICLES.IDE, GTA.DAT, HANDLING.CFG, WEAPON.DAT ->
+    SAMP/. Fail lain dari folder data dulu (app lama baca folder files/ sahaja: fail MALAYCITY menang atas APK).
+  * mc/samp/game_mobile/pintu.cpp: fungsi pintu; skrip.cpp: ScriptCommand lewat CRunningScript (Init, PCPointer ke
+    penimbal, ProcessOneCommand, argumen keluar lewat Locals). Ujian: 00A0 get_char_coordinates vs GetPosition.
+  * 21 pintu dalam 16 fail (mc/pintu/README.md): CGame::Process, Render2dStuff, MainMenuScreen::Update (terus
+    StartGameScreen::OnNewGameCheck), MainMenuScreen::OnStartGame (halang), SaveGameForPause (halang),
+    InitialiseRenderWare (texdb samp), InitImageList (SAMP.IMG + SAMPCOL.IMG, semak fail wujud dulu sebab
+    CdStreamOpen pulang 0 = arkib pertama), 14 fungsi single player (ApplyPatches_level0 app lama). Tak diikut:
+    DisplayPCScreen RET (kita tiada skrin muat Java: skrin hitam), langkau texdb cutscene (tukar baris GTA).
+  * units.py: salinan bertampal dapat "-include mc/pintu/mc_pintu.h" supaya pintu kekal satu baris.
+  * iOS: NvAPKOpen ikut mc_samp_alih_fail + data dulu; mc_samp_sedia selepas launcher; mc_samp_platform_log ->
+    mc_ios_log; MCUiLapisan.swift: WKWebView lutsinar atas paparan SDL (rootViewController.view), shim
+    window.mcNative (send/setModal/setHot/showIme + console.log ke log), hitTest pulang nil di luar kawasan panas
+    (sentuhan lalu ke game), mesej beratur sampai index.html dimuat, muat semula bila proses WebContent mati.
+  * Launcher: suis "SA-MP Client" (tab Game Files, lalai ON, UserDefaults sampMode) dari skrip kongsi
+    platform/kongsi/launcher/tetapan_samp.js (index.html Android tak diubah, baris keluar bila sampAllowed).
+    mc_launcher_simpan(..., samp). Demo gambar dibuat dengan index.html sebenar.
+  * mc/ui/mcui: index.html app lama (md5 087954140055142586b9bbb555684049, tak diubah) + f/tektur900y.ttf (OFL).
+    gtaweap3.ttf tak masuk repo (fail SA-MP/game), untuk S9 dari data.
+  * mc/samp/uji/mc_uji.pwn: gamemode ujian (rangka S1/S2) + .github/workflows/pawn.yml (pawn-lang 3.10.10 +
+    samp-stdlib + pawn-stdlib, artifact amx). Build pawncc di sandbox ditolak pengelas auto mode: compile di CI sahaja.
+- Semakan tempatan: tools/uji_compile/semak_a64.sh (clang --target=aarch64 + header hos, __WORDSIZE 64, pthread
+  x86_64): 16 salinan bertampal + 3 fail mc/samp lulus; tanpa -include, pintu gagal (bukti pintu disemak). Skrip
+  tetapan_samp.js diuji dalam Node (sisip sekali sebelum Device ID).
+- Panduan uji: mc/samp/uji/S0_PANDUAN.md. Langkah seterusnya: user uji S0; S1 perlukan server ujian.

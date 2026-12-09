@@ -11,6 +11,7 @@ static char Host[256];
 static int Port;
 static char KataLaluan[256];
 static char VersiServer[64];
+static int Samp = 1;
 
 static void Salin(char *dest, size_t size, const char *src)
 {
@@ -18,7 +19,7 @@ static void Salin(char *dest, size_t size, const char *src)
 }
 
 void mc_launcher_simpan(const char *folder_data, const char *nama, const char *host, int port, const char *kata_laluan,
-                        const char *versi_server)
+                        const char *versi_server, int samp)
 {
     Salin(FolderData, sizeof(FolderData), folder_data);
     size_t n = strlen(FolderData);
@@ -29,6 +30,7 @@ void mc_launcher_simpan(const char *folder_data, const char *nama, const char *h
     Port = port;
     Salin(KataLaluan, sizeof(KataLaluan), kata_laluan);
     Salin(VersiServer, sizeof(VersiServer), versi_server);
+    Samp = samp ? 1 : 0;
 }
 
 const char *mc_launcher_folder_data(void)
@@ -59,4 +61,9 @@ const char *mc_launcher_kata_laluan(void)
 const char *mc_launcher_versi_server(void)
 {
     return VersiServer;
+}
+
+int mc_launcher_samp(void)
+{
+    return Samp;
 }

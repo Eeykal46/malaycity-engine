@@ -1,0 +1,10 @@
+--- a/src/Code/Core/Init_overlay.cpp
++++ b/src/Code/Core/Init_overlay.cpp
+@@ -223,6 +223,7 @@
+     CTxdStore::Initialise();
+     CVisibilityPlugins::Initialise();
+ 
++    mc_samp_muat_texdb();
+     TextureDatabaseRuntime::Load("mobile", false, DF_Default);
+     TextureDatabaseRuntime::Load("txd", false, DF_Default);
+     TextureDatabaseRuntime::Load("gta3", false, DF_Default);

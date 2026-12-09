@@ -1,8 +1,9 @@
 # SA-MP: Pelan Fasa (MALAYCITY Engine)
 
 Ditulis 9 Dis 2026 atas permintaan user: "fikir lebih dalam, check app lama kita dan kuzia15/SAMP-Mobile GTA-2.10,
-bandingkan, buat list fasa, pastu nanti baru buat ikut fasa". **Belum ada kod SA-MP.** Kerja mula di S0 bila user
-setuju dengan pelan ni. Peraturan asas: `docs/PELAN_FASA.md` ("Peraturan SA-MP", "Peraturan semua platform",
+bandingkan, buat list fasa, pastu nanti baru buat ikut fasa". User setuju 9 Dis 11:45 ("teruskan"). **S0 siap
+(kod + build), tunggu user uji** (`mc/samp/uji/S0_PANDUAN.md`). Senarai item + status: `docs/SENARAI_SAMP.md`.
+Peraturan asas: `docs/PELAN_FASA.md` ("Peraturan SA-MP", "Peraturan semua platform",
 "Cara asingkan bug").
 
 ## 1. Perbandingan
@@ -41,12 +42,13 @@ setuju dengan pelan ni. Peraturan asas: `docs/PELAN_FASA.md` ("Peraturan SA-MP",
 2. Rujuk fail app lama yang sama fungsi, tulis semula tanpa hook. Semak kuzia15 kalau ada pembaikan lebih baru.
 3. Pintu baru: satu baris, dalam `mc/pintu/README.md` (fail GTA, fungsi, sebab, fasa).
 4. Log bertanda `[SAMP]`. Suis SA-MP ON/OFF untuk asingkan bug.
-5. Setiap fasa: build iOS di CI, **panduan uji** satu langkah demi satu, dan **skrip PAWN uji**
-   (`mc/samp/uji/sN_*.pwn`; CI compile jadi `.amx` supaya user tak perlu PC).
+5. Setiap fasa: build iOS di CI, **panduan uji** satu langkah demi satu (`mc/samp/uji/<fasa>_PANDUAN.md`), dan
+   **skrip PAWN uji** (satu gamemode `mc/samp/uji/mc_uji.pwn`, setiap fasa tambah bahagian sendiri; CI
+   `.github/workflows/pawn.yml` compile jadi `.amx` supaya user tak perlu PC).
 6. Tick dalam fail ni dan `PELAN_FASA.md` hanya selepas diuji di iPhone. Android dan PC diuji bila F5/F6 siap, guna
    fasa yang sama.
 
-## 3. Fasa (DRAF v2, 9 Dis 11:25, tunggu user setuju)
+## 3. Fasa (v2, disetuju user 9 Dis 11:45)
 
 Permintaan user: **semua fungsi SA-MP asli dulu (senarai open.mp), fungsi MALAYCITY kemudian.** Item = senarai lama
 `MALAYCITY_FULL/SENARAI_SAMP.md` bahagian A (RPC server→client, 136), B (RPC client→server, 32 ID), C (paket sync,
@@ -59,14 +61,19 @@ dua kali.
 (M1). Kalau nak main di server MALAYCITY lebih awal, M1 boleh dibawa naik selepas S4.
 
 ### Asas (connect, spawn, jalan kaki, chat, sync pemain)
-- **S0 Asas, tiada server lagi.** `mc/samp/{core,game_mobile}` + CMake; suis SA-MP ON/OFF + server ujian dalam mod
-  pembangun; fail `SAMP/` (main.scm, script.img, gta.dat, peds.ide, vehicles.ide, handling.cfg, weapon.dat) lewat
-  lapisan fail kita; pintu pertama (proses setiap frame, lukis 2D, `MainMenuScreen::Update` terus mula game, halang
-  Start Game); matikan single player (ikut `patches.cpp` app lama); `ScriptCommand` lewat `CRunningScript`; log
-  `[SAMP]`; WKWebView lutsinar untuk mcui; CI compile PAWN (`.amx`). Uji: SA-MP ON terus masuk dunia SA-MP, OFF = GTA.
+- **S0 Asas, tiada server lagi (SIAP 9 Dis, tunggu uji user).** `mc/samp/{core,game_mobile}` + CMake; suis SA-MP
+  ON/OFF dalam tetapan launcher (tab Game Files, lalai ON; skrip kongsi `platform/kongsi/launcher/tetapan_samp.js`);
+  fail `SAMP/` (main.scm, script.img, gta.dat, peds.ide, vehicles.ide, handling.cfg, weapon.dat) lewat lapisan fail
+  kita + fail data dulu sebelum APK (macam client lama); `TEXDB\SAMP.IMG`, `SAMPCOL.IMG`, pangkalan tekstur `samp`;
+  21 pintu (`mc/pintu/README.md`): proses setiap frame, lukis 2D, `MainMenuScreen::Update` terus mula game, halang
+  Start Game, halang simpanan jeda, 14 fungsi single player dimatikan (ikut `patches.cpp` app lama); peta terbuka
+  penuh; `ScriptCommand` lewat `CRunningScript`; log `[SAMP]`; WKWebView lutsinar mcui (kad menyambung, sentuhan
+  lalu ke game); CI compile PAWN (`.amx`). Uji: SA-MP ON terus masuk dunia SA-MP, OFF = GTA.
+  Dipindah ke S1: medan **server ujian** (host:port) dalam mod pembangun, sebab S0 tak sambung ke mana-mana.
 - **S1 Sambung (12):** ClientJoin (25), InitGame (139), ConnectionRejected (130), pemain lain masuk/keluar (137, 138),
   GameModeRestart (40), TimerUpdate (60), WorldTime (94), ClientCheck + jawapan (103 dua arah), skor & ping (155 dua
-  arah). Sambung semula bila app kembali dari latar belakang.
+  arah). Sambung semula bila app kembali dari latar belakang. Medan server ujian (host:port) dalam mod pembangun
+  (dari S0).
 - **S2 Spawn + pemain sendiri (16):** RequestClass (128 dua arah), RequestSpawn (129 dua arah), Spawn (52),
   SetSpawnInfo (68), ForcePlayerClassSelection (74), SetPlayerPos (12), PosFindZ (13), FacingAngle (19), Skin (153),
   Interior (156) + OnPlayerInteriorChange (118), TogglePlayerControllable (15), Health (14), Armour (66).
@@ -115,8 +122,8 @@ dua kali.
 - **S20 Tetapan `sa-mp.cfg` (16):** pagesize, fpslimit, disableheadmove, timestamp, ime, audiomsgoff, multicore,
   directmode, audioproxyoff, nonametagstatus, fontface, fontweight, nohudscale, /fpslimit, /pagesize, /headmove (ikut
   keputusan lama: masuk Tetapan, bukan arahan). Yang tak berkenaan di telefon ditanda "tak berkenaan".
-- **Tak berkenaan (8):** muat turun model 0.3.DL (179, 183, 185, 181/182/184, model kustom 0.3.DL): server MALAYCITY
-  0.3.7. NPCConnect (54): server sahaja.
+- **Tak berkenaan (7 baris, 9 ID):** muat turun model 0.3.DL (179, 183, 185, 181/182/184, model kustom 0.3.DL):
+  server MALAYCITY 0.3.7. NPCConnect (54): server sahaja. /vw: arahan gamemode, bukan client.
 
 ### MALAYCITY (lepas semua SA-MP asli siap)
 - **M1 CEF + log masuk server MALAYCITY:** RPC 240-248 (WKWebView ikut id browser), McClientCheck.
@@ -127,5 +134,7 @@ dua kali.
   had/LOD/modloader.
 
 ## 4. Senarai item
-Bila user setuju: `docs/SENARAI_SAMP.md` (setiap item di atas satu baris, lajur Fasa + iOS / Android 32 / Android 64
-/ PC: belum / siap / diuji / tak berkenaan, "SAMBUNG DI SINI" di atas). "diuji" hanya selepas user uji dan kata OK.
+`docs/SENARAI_SAMP.md` (9 Dis): setiap item di atas satu baris, dikumpul ikut fasa, lajur Jenis (RPC server → client,
+RPC client → server, paket sync, sistem, arahan client, sa-mp.cfg, MALAYCITY) + iOS / Android 32 / Android 64 / PC:
+belum / siap / diuji / tak berkenaan, "SAMBUNG DI SINI" di atas. "diuji" hanya selepas user uji dan kata OK. Kiraan
+sebenar dalam senarai: S12 = 12 baris (objek 0.3.7 + surfing objek dikira).

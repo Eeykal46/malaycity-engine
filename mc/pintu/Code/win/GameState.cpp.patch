@@ -1,0 +1,10 @@
+--- a/src/Code/win/GameState.cpp
++++ b/src/Code/win/GameState.cpp
+@@ -284,6 +284,7 @@
+ 
+ bool SaveGameForPause(eSaveTypes state, char *Scriptname)
+ {
++    if (mc_samp_halang_simpan()) return false;
+     CTimer::Suspend();
+ 
+     if (state == eStartmissionSave)

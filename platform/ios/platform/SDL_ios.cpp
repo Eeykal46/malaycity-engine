@@ -25,6 +25,8 @@
 #include "mc_ios_fail.h"
 #include "mc_ios_launcher.h"
 #include "mc_ios_sistem.h"
+#include "mc_ios_ui.h"
+#include "mc_samp.h"
 
 // Had jari serentak: AND_TouchEvent (ANDPointing.cpp) simpan dua titik, sama macam game Android
 #define MC_JARI_MAX 2
@@ -94,6 +96,9 @@ bool NVEventEGLInit()
     {
         ViewFramebuffer = info.info.uikit.framebuffer;
         ViewColorbuffer = info.info.uikit.colorbuffer;
+        // SA-MP ON: WebView lutsinar mcui atas paparan GL (MCUiLapisan.swift); sentuhan lalu ke game kecuali kawasan UI
+        if (mc_samp_aktif())
+            mc_ui_pasang((void *)info.info.uikit.window);
     }
     GLint fb = 0, rb = 0;
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fb);
@@ -691,8 +696,23 @@ NvAPKFile *NvAPKOpen(const char *path)
     const char *name = normal[0] == '.' && normal[1] == '/' ? normal + 2 : normal;
     if (!name[0])
         return NULL;
+    const char *full = NULL;
+    // SA-MP ON (mc/samp): fail yang SA-MP ganti dari SAMP/ (main.scm, script.img, gta.dat, ...), kemudian fail data
+    // launcher dulu sebelum APK, macam client Android lama (NvFOpen dialih ke folder files/ sahaja)
+    char samp[256];
+    if (mc_samp_alih_fail(name, samp, sizeof(samp)))
+    {
+        full = mc_ios_fail_data(samp);
+        if (full)
+            mc_samp_log("fail %s -> %s", name, samp);
+        else
+            mc_samp_log("fail %s: %s TIADA dalam data, guna fail asal", name, samp);
+    }
+    if (!full && mc_samp_data_dulu())
+        full = mc_ios_fail_data(name);
     // fail APK; assetfile.txt beri folder kepada nama tanpa folder, macam FindFileName Android
-    const char *full = mc_ios_fail_asset(FindAsset(name));
+    if (!full)
+        full = mc_ios_fail_asset(FindAsset(name));
     // fail data launcher (Documents/): di Android fail lepas dalam folder files/ (fopen lewat StorageRootBuffer dalam
     // NvFOpen), ikut laluan penuh sahaja
     if (!full)
@@ -957,6 +977,8 @@ int main(int argc, char *argv[])
         mc_ios_log("data game tak lengkap: kembali ke launcher");
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MALAYCITY", missing, NULL);
     }
+    // SA-MP (mc/samp): suis launcher. ON = terus masuk dunia SA-MP, OFF = GTA asal tanpa SA-MP (asingkan bug)
+    mc_samp_sedia(mc_launcher_samp(), mc_launcher_nama());
 
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");  // sentuhan terus sebagai sentuhan, bukan tetikus palsu

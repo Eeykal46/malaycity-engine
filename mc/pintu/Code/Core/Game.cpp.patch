@@ -1,0 +1,10 @@
+--- a/src/Code/Core/Game.cpp
++++ b/src/Code/Core/Game.cpp
+@@ -607,6 +607,7 @@
+ {
+     uint32 millisecondTimer;
+ 
++    mc_samp_setiap_frame();
+     CPad::UpdatePads();
+ 
+     CTouchInterface::Clear();

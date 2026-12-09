@@ -33,6 +33,8 @@ get_filename_component(REPO ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
 set(GAME ${REPO}/game/gtasa-android-matching)
 set(PINTU ${REPO}/mc/pintu)
 set(KONGSI ${REPO}/platform/kongsi)  # kod platform yang dikongsi iOS/PC/Android (bunyi)
+set(MC_SAMP ${REPO}/mc/samp)  # client SA-MP (semua platform)
+set(MC_UI ${REPO}/mc/ui)  # UI HTML dalam game (mcui), semua platform
 if(NOT EXISTS ${GAME}/config/units-arm64.csv)
   message(FATAL_ERROR "Source GTA tiada di ${GAME}: jalankan git submodule update --init")
 endif()
@@ -97,13 +99,13 @@ target_link_libraries(oswrapper_ios PRIVATE SDL2::SDL2-static)
 
 # Folder rumah, log + crash (Documents/log.txt), indeks fail data (dipisah dari header GTA)
 add_library(sistem_ios OBJECT platform/mc_ios_sistem.c platform/mc_ios_fail.cpp)
-target_include_directories(sistem_ios PRIVATE ${KONGSI}/include)
+target_include_directories(sistem_ios PRIVATE ${KONGSI}/include ${MC_SAMP}/include)
 
 foreach(t gtasa_game gtasa_thirdparty oswrapper_ios)
   target_include_directories(${t} PRIVATE ${GAME_INCLUDES})
   target_compile_definitions(${t} PRIVATE ${GAME_DEFINES})
 endforeach()
-target_include_directories(oswrapper_ios PRIVATE ${KONGSI}/include)
+target_include_directories(oswrapper_ios PRIVATE ${KONGSI}/include ${MC_SAMP}/include)
 
 # Bunyi: OpenAL Soft 1.15.1 GAME (game/.../thirdparty, sama dengan libGTASA Android: pencampur, HRTF, tetapan War
 # Drum) dalam satu unit macam OpenALSoftInt.c asal, tanpa backend Android; keluaran lewat backend SDL kita
@@ -123,6 +125,15 @@ target_compile_options(openal_sdl PRIVATE ${GAME_FLAGS} -ffinite-math-only
 target_link_libraries(openal_sdl PRIVATE SDL2::SDL2-static)
 set_property(SOURCE ${KONGSI}/openal/openal_sdl.c APPEND PROPERTY OBJECT_DEPENDS
              ${KONGSI}/openal/alc_sdl.c ${KONGSI}/openal/config.h ${KONGSI}/include/mc_bunyi.h)
+
+# Client SA-MP (mc/samp, sama untuk semua platform): teras tanpa kod GTA (core) + jambatan yang panggil GTA ikut nama
+# (game_mobile). Tiada hook: GTA panggil kita lewat pintu satu baris (mc/pintu, ditampal ke salinan, units.py). Header
+# GTA dipakai, jadi flag ABI sama dengan game (char tak bertanda, tanpa RTTI/exception, mc_ios_compat.h).
+file(GLOB MC_SAMP_SOURCES CONFIGURE_DEPENDS ${MC_SAMP}/core/*.cpp ${MC_SAMP}/game_mobile/*.cpp)
+add_library(mc_samp OBJECT ${MC_SAMP_SOURCES})
+target_include_directories(mc_samp PRIVATE ${GAME_INCLUDES} ${MC_SAMP}/include ${PINTU} ${KONGSI}/include)
+target_compile_definitions(mc_samp PRIVATE ${GAME_DEFINES})
+target_compile_options(mc_samp PRIVATE ${GAME_FLAGS})
 
 # zlib 1.1.3 + libpng 1.6.34 baca TARGET_OS_MAC sebagai Mac Klasik: include/mc_ios_tanpa_macklasik.h
 foreach(src IN LISTS THIRDPARTY_SOURCES)
@@ -149,7 +160,7 @@ configure_file(app/Info.plist.in ${CMAKE_BINARY_DIR}/Info.plist @ONLY)
 # keserasian statik (libswiftCompatibility*.a) dari toolchain.
 file(GLOB MC_LAUNCHER_SWIFT CONFIGURE_DEPENDS
      ${CMAKE_CURRENT_SOURCE_DIR}/launcher/*.swift ${CMAKE_CURRENT_SOURCE_DIR}/launcher/Bridge/*.swift
-     ${CMAKE_CURRENT_SOURCE_DIR}/platform/*.swift)  # platform/MCBunyiSesi.swift: sesi audio iOS
+     ${CMAKE_CURRENT_SOURCE_DIR}/platform/*.swift)  # platform: sesi audio iOS, lapisan UI mcui (WKWebView)
 execute_process(COMMAND xcrun --sdk iphoneos --show-sdk-path OUTPUT_VARIABLE MC_SDK_PATH
                 OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 execute_process(COMMAND xcrun --sdk iphoneos --find swiftc OUTPUT_VARIABLE MC_SWIFTC
@@ -181,6 +192,21 @@ foreach(f IN LISTS MC_LAUNCHER_ASET)
   file(RELATIVE_PATH rel ${CMAKE_CURRENT_SOURCE_DIR}/launcher ${f})
   get_filename_component(dir ${rel} DIRECTORY)
   set_source_files_properties(${f} PROPERTIES MACOSX_PACKAGE_LOCATION ${dir} HEADER_FILE_ONLY TRUE)
+  list(APPEND MC_BUNDLE_FAIL ${f})
+endforeach()
+
+# UI dalam game (mc/ui/mcui -> MalayCity.app/assets/mcui, sebelah assets/launcher: mcui guna fon ../launcher/media) dan
+# skrip launcher yang dikongsi semua platform (platform/kongsi/launcher -> MalayCity.app/assets/kongsi).
+file(GLOB_RECURSE MC_UI_ASET CONFIGURE_DEPENDS ${MC_UI}/mcui/*)
+foreach(f IN LISTS MC_UI_ASET)
+  file(RELATIVE_PATH rel ${MC_UI} ${f})
+  get_filename_component(dir assets/${rel} DIRECTORY)
+  set_source_files_properties(${f} PROPERTIES MACOSX_PACKAGE_LOCATION ${dir} HEADER_FILE_ONLY TRUE)
+  list(APPEND MC_BUNDLE_FAIL ${f})
+endforeach()
+file(GLOB MC_KONGSI_LAUNCHER CONFIGURE_DEPENDS ${KONGSI}/launcher/*.js)
+foreach(f IN LISTS MC_KONGSI_LAUNCHER)
+  set_source_files_properties(${f} PROPERTIES MACOSX_PACKAGE_LOCATION assets/kongsi HEADER_FILE_ONLY TRUE)
   list(APPEND MC_BUNDLE_FAIL ${f})
 endforeach()
 
@@ -226,6 +252,7 @@ endif()
 add_executable(MalayCity MACOSX_BUNDLE
   $<TARGET_OBJECTS:gtasa_game> $<TARGET_OBJECTS:gtasa_thirdparty>
   $<TARGET_OBJECTS:oswrapper_ios> $<TARGET_OBJECTS:sistem_ios> $<TARGET_OBJECTS:openal_sdl>
+  $<TARGET_OBJECTS:mc_samp>
   platform/mc_ios_launcher.c ${MC_LAUNCHER_OBJ} ${MC_BUNDLE_FAIL})
 set_target_properties(MalayCity PROPERTIES
   LINKER_LANGUAGE CXX

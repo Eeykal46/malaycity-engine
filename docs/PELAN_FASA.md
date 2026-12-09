@@ -99,10 +99,13 @@ diubah), `platform/` = port kita (skrin, sentuhan, fail, bunyi), `mc/samp` + `mc
 - [x] `MODELS\MINFO.BIN` (cache model) ditulis ke `models/` macam storan Android yang tak beza huruf (9 Dis: gagal tulis di iOS → dibaiki, fopen cari ejaan sebenar). (uji 9 Dis 10:35: "fail tulis MODELS\MINFO.BIN -> Documents/ (fopen)" berjaya; baca pada buka seterusnya belum disemak)
 
 ## F4: iOS, SA-MP asas (urutan 3), ikut Peraturan SA-MP di atas
-Pelan penuh + perbandingan app lama dan kuzia15/SAMP-Mobile: **`docs/SAMP_FASA.md`** (9 Dis 2026, menunggu setuju user).
-Draf v2 (9 Dis 11:25, permintaan user): **semua SA-MP asli dulu (senarai open.mp), MALAYCITY kemudian.**
-- [ ] S0 Asas: `mc/samp`, suis SA-MP ON/OFF + server ujian (mod pembangun), fail `SAMP/`, pintu pertama, matikan single player.
-- [ ] S1 Sambung: RakNet + jabat tangan 0.3.7 (host, port, kata laluan dari launcher, dalam memori: `mc_launcher_*`).
+Pelan penuh + perbandingan app lama dan kuzia15/SAMP-Mobile: **`docs/SAMP_FASA.md`** (v2, disetuju user 9 Dis 11:45:
+**semua SA-MP asli dulu (senarai open.mp), MALAYCITY kemudian**). Senarai item + status setiap platform:
+**`docs/SENARAI_SAMP.md`**.
+- [ ] S0 Asas: `mc/samp`, suis SA-MP ON/OFF (tetapan launcher), fail `SAMP/`, 21 pintu, matikan single player,
+  `ScriptCommand`, UI mcui. Kod siap + build 9 Dis, **tunggu uji user** (`mc/samp/uji/S0_PANDUAN.md`).
+- [ ] S1 Sambung: RakNet + jabat tangan 0.3.7 (host, port, kata laluan dari launcher, dalam memori: `mc_launcher_*`),
+  medan server ujian dalam mod pembangun.
 - [ ] S2 Spawn + pemain sendiri.
 - [ ] S3 Jalan kaki + pemain lain (sync on-foot).
 - [ ] S4 Chat.

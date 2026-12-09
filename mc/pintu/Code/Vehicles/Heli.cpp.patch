@@ -1,0 +1,10 @@
+--- a/src/Code/Vehicles/Heli.cpp
++++ b/src/Code/Vehicles/Heli.cpp
+@@ -816,6 +816,7 @@
+ 
+ void CHeli::InitHelis()
+ {
++    if (mc_samp_matikan(MC_SP_HELI_INIT)) return;
+     int32 C;
+ 
+     for (C = 0; C < 2; C++)

@@ -1,0 +1,414 @@
+# SENARAI SA-MP: semua item ikut fasa (MALAYCITY Engine)
+
+Senarai kerja SA-MP client, satu baris setiap item. Pelan + sebab susunan: `docs/SAMP_FASA.md`. Peraturan:
+`docs/PELAN_FASA.md` ("Peraturan SA-MP", "Peraturan semua platform"). Sumber item: `SENARAI_SAMP.md` lama
+(MALAYCITY_FULL, baca sahaja) bahagian A (RPC server → client), B (RPC client → server), C (paket sync), D (sistem),
+F (MALAYCITY), dan `OPENMP_DOCS.md` (arahan client, `sa-mp.cfg`). Bahagian E (alamat/offset) tak dipakai: kita
+panggil fungsi GTA ikut nama dari source, tiada hook.
+
+**Status:** `belum` · `siap` (kod siap + build CI lulus, belum diuji user) · `diuji` (user uji di telefon dan kata OK) ·
+`tak berkenaan`. Lajur platform: iOS, Android 32-bit (armeabi-v7a), Android 64-bit (arm64-v8a), PC. Kod SA-MP sama
+untuk semua platform; Android dan PC jadi `siap` bila build F5/F6 ada.
+
+**Tick `diuji` hanya selepas user uji dan kata OK.** Satu fasa = satu batch: panduan uji (`mc/samp/uji/`) + skrip
+PAWN bila ada server.
+
+## SAMBUNG DI SINI
+
+- **S0 Asas: kod siap, tunggu user uji** (`mc/samp/uji/S0_PANDUAN.md`).
+- Seterusnya: **S1 Sambung** (RakNet, ClientJoin, InitGame). Perlu server ujian (soalan kepada user: server ujian
+  sendiri atau bawa M1 CEF naik lepas S4).
+
+## S0 Asas, tiada server (15)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| — | Kod `mc/samp/core` + `mc/samp/game_mobile` dalam build | asas | siap | belum | belum | belum |
+| — | Suis SA-MP ON/OFF dalam tetapan launcher (lalai ON) | asas | siap | belum | belum | belum |
+| — | Fail `SAMP/`: main.scm, script.img, gta.dat, peds.ide, vehicles.ide, handling.cfg, weapon.dat; fail lain dari folder data dulu (macam client lama) | asas | siap | belum | belum | belum |
+| — | Arkib `texdb/SAMP.IMG` + `SAMPCOL.IMG`, pangkalan tekstur `samp` | asas | siap | belum | belum | belum |
+| — | Pintu setiap frame (`CGame::Process`) | asas | siap | belum | belum | belum |
+| — | Pintu lukis 2D (`Render2dStuff`) + teks status SA-MP | asas | siap | belum | belum | belum |
+| — | Pintu terus mula game dari menu utama | asas | siap | belum | belum | belum |
+| — | Pintu halang Start Game (menu jeda) | asas | siap | belum | belum | belum |
+| — | Pintu halang simpanan jeda (`SaveGameForPause`) | asas | siap | belum | belum | belum |
+| — | Matikan single player: 14 fungsi ikut `patches.cpp` app lama | asas | siap | belum | belum | belum |
+| — | Peta terbuka penuh (`CTheZones`) | asas | siap | belum | belum | belum |
+| — | `ScriptCommand` lewat `CRunningScript` (tanpa alamat) | asas | siap | belum | belum | belum |
+| — | Log `[SAMP]` dalam log.txt | asas | siap | belum | belum | belum |
+| — | WebView lutsinar mcui (WKWebView) + jambatan `mcNative` / `MC.recv` | asas | siap | belum | belum | belum |
+| — | CI compile skrip PAWN jadi `.amx` | asas | siap | belum | belum | belum |
+
+## S1 Sambung (12)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 139 | PlayerInit | RPC server → client | belum | belum | belum | belum |
+| 130 | ConnectionRejected (SA-MP) | RPC server → client | belum | belum | belum | belum |
+| 137 | PlayerJoin | RPC server → client | belum | belum | belum | belum |
+| 138 | PlayerQuit | RPC server → client | belum | belum | belum | belum |
+| 40 | PlayerClose | RPC server → client | belum | belum | belum | belum |
+| 60 | SendGameTimeUpdate | RPC server → client | belum | belum | belum | belum |
+| 94 | SetPlayerWorldTime | RPC server → client | belum | belum | belum | belum |
+| 103 | ClientCheck | RPC server → client | belum | belum | belum | belum |
+| 155 | SendPlayerScoresAndPings | RPC server → client | belum | belum | belum | belum |
+| 25 | ClientJoin (sambung) | RPC client → server | belum | belum | belum | belum |
+| 103 | OnClientCheckResponse | RPC client → server | belum | belum | belum | belum |
+| 155 | minta skor & ping | RPC client → server | belum | belum | belum | belum |
+
+## S2 Spawn + pemain sendiri (16)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 128 | PlayerRequestClass / PlayerRequestClassResponse | RPC server → client | belum | belum | belum | belum |
+| 129 | PlayerRequestSpawnResponse / ImmediatelySpawnPlayer | RPC server → client | belum | belum | belum | belum |
+| 68 | SetSpawnInfo | RPC server → client | belum | belum | belum | belum |
+| 74 | ForcePlayerClassSelection | RPC server → client | belum | belum | belum | belum |
+| 12 | SetPlayerPosition | RPC server → client | belum | belum | belum | belum |
+| 13 | SetPlayerPositionFindZ | RPC server → client | belum | belum | belum | belum |
+| 19 | SetPlayerFacingAngle | RPC server → client | belum | belum | belum | belum |
+| 153 | SetPlayerSkin | RPC server → client | belum | belum | belum | belum |
+| 156 | SetPlayerInterior | RPC server → client | belum | belum | belum | belum |
+| 15 | TogglePlayerControllable | RPC server → client | belum | belum | belum | belum |
+| 14 | SetPlayerHealth | RPC server → client | belum | belum | belum | belum |
+| 66 | SetPlayerArmour | RPC server → client | belum | belum | belum | belum |
+| 128 | OnPlayerRequestClass | RPC client → server | belum | belum | belum | belum |
+| 129 | OnPlayerRequestSpawn | RPC client → server | belum | belum | belum | belum |
+| 52 | OnPlayerSpawn (RequestSpawn/Spawn) | RPC client → server | belum | belum | belum | belum |
+| 118 | OnPlayerInteriorChange | RPC client → server | belum | belum | belum | belum |
+
+## S3 Jalan kaki + pemain lain (10)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 32 | PlayerStreamIn | RPC server → client | belum | belum | belum | belum |
+| 163 | PlayerStreamOut | RPC server → client | belum | belum | belum | belum |
+| 11 | SetPlayerName | RPC server → client | belum | belum | belum | belum |
+| 72 | SetPlayerColor | RPC server → client | belum | belum | belum | belum |
+| 80 | ShowPlayerNameTagForPlayer | RPC server → client | belum | belum | belum | belum |
+| 69 | SetPlayerTeam | RPC server → client | belum | belum | belum | belum |
+| 48 | SetPlayerVirtualWorld | RPC server → client | belum | belum | belum | belum |
+| 207 | On-foot | paket sync, hantar + terima | belum | belum | belum | belum |
+| 205 | Stats (wang, mabuk) | paket sync, hantar | belum | belum | belum | belum |
+| 208 | Markers (blip pemain) | paket sync, terima | belum | belum | belum | belum |
+
+## S4 Chat (10)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 93 | SendClientMessage | RPC server → client | belum | belum | belum | belum |
+| 101 | PlayerChatMessage | RPC server → client | belum | belum | belum | belum |
+| 50 | PlayerCommandMessage | RPC server → client | belum | belum | belum | belum |
+| 59 | SetPlayerChatBubble | RPC server → client | belum | belum | belum | belum |
+| 101 | OnPlayerText (chat) | RPC client → server | belum | belum | belum | belum |
+| 50 | OnPlayerCommandText | RPC client → server | belum | belum | belum | belum |
+| — | /quit (/q) | arahan client | belum | belum | belum | belum |
+| — | /save (savedpositions.txt dalam SAMP/) | arahan client | belum | belum | belum | belum |
+| — | /rs (rawpositions.txt / rawvehicles.txt) | arahan client | belum | belum | belum | belum |
+| — | /interior ("Current Interior: N") | arahan client | belum | belum | belum | belum |
+
+## S5 Sync pemain penuh (15)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 88 | SetPlayerSpecialAction | RPC server → client | belum | belum | belum | belum |
+| 86 | ApplyPlayerAnimation | RPC server → client | belum | belum | belum | belum |
+| 87 | ClearPlayerTasks | RPC server → client | belum | belum | belum | belum |
+| 89 | SetPlayerFightingStyle | RPC server → client | belum | belum | belum | belum |
+| 34 | SetPlayerSkillLevel | RPC server → client | belum | belum | belum | belum |
+| 90 | SetPlayerVelocity | RPC server → client | belum | belum | belum | belum |
+| 35 | SetPlayerDrunkLevel | RPC server → client | belum | belum | belum | belum |
+| 146 | SetPlayerGravity | RPC server → client | belum | belum | belum | belum |
+| 133 | SetPlayerWantedLevel | RPC server → client | belum | belum | belum | belum |
+| 18 | GivePlayerMoney | RPC server → client | belum | belum | belum | belum |
+| 20 | ResetPlayerMoney | RPC server → client | belum | belum | belum | belum |
+| 203 | Aim | paket sync, hantar + terima | belum | belum | belum | belum |
+| 204 | Weapons update | paket sync, hantar | belum | belum | belum | belum |
+| — | Skil senjata pemain lain | sistem | belum | belum | belum | belum |
+| — | Special action penuh (tari, minum, kencing, gari, carry, jetpack...) | sistem | belum | belum | belum | belum |
+
+## S6 Kenderaan 1 (15)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 164 | StreamInVehicle | RPC server → client | belum | belum | belum | belum |
+| 165 | StreamOutVehicle | RPC server → client | belum | belum | belum | belum |
+| 26 | EnterVehicle | RPC server → client | belum | belum | belum | belum |
+| 154 | ExitVehicle | RPC server → client | belum | belum | belum | belum |
+| 70 | PutPlayerInVehicle | RPC server → client | belum | belum | belum | belum |
+| 71 | RemovePlayerFromVehicle | RPC server → client | belum | belum | belum | belum |
+| 159 | SetVehiclePosition | RPC server → client | belum | belum | belum | belum |
+| 160 | SetVehicleZAngle | RPC server → client | belum | belum | belum | belum |
+| 91 | SetVehicleVelocity | RPC server → client | belum | belum | belum | belum |
+| 147 | SetVehicleHealth | RPC server → client | belum | belum | belum | belum |
+| 26 | OnPlayerEnterVehicle | RPC client → server | belum | belum | belum | belum |
+| 154 | OnPlayerExitVehicle | RPC client → server | belum | belum | belum | belum |
+| 200 | In-car (pemandu) | paket sync, hantar + terima | belum | belum | belum | belum |
+| 211 | Passenger (penumpang) | paket sync, hantar + terima | belum | belum | belum | belum |
+| — | Animasi masuk/keluar kenderaan pemain lain | sistem | belum | belum | belum | belum |
+
+## S7 Kenderaan 2 (13)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 148 | AttachTrailer | RPC server → client | belum | belum | belum | belum |
+| 149 | DetachTrailer | RPC server → client | belum | belum | belum | belum |
+| 106 | SetVehicleDamageStatus | RPC server → client | belum | belum | belum | belum |
+| 24 | SetVehicleParams | RPC server → client | belum | belum | belum | belum |
+| 123 | SetVehiclePlate | RPC server → client | belum | belum | belum | belum |
+| 65 | LinkVehicleToInterior | RPC server → client | belum | belum | belum | belum |
+| 167 | DisableRemoteVehicleCollisions | RPC server → client | belum | belum | belum | belum |
+| 106 | OnVehicleDamageStatusUpdate | RPC client → server | belum | belum | belum | belum |
+| 136 | OnVehicleDeath | RPC client → server | belum | belum | belum | belum |
+| 209 | Unoccupied (kenderaan kosong) | paket sync, hantar + terima | belum | belum | belum | belum |
+| 210 | Trailer | paket sync, hantar + terima | belum | belum | belum | belum |
+| — | SetVehicleParamsEx: pintu, tingkap, bonet, but | sistem | belum | belum | belum | belum |
+| — | Alarm kenderaan | sistem | belum | belum | belum | belum |
+
+## S8 Kenderaan 3 (11)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 57 | RemoveVehicleComponent | RPC server → client | belum | belum | belum | belum |
+| 96 | OnVehicleMod / Paintjob / Respray / OnEnterExitModShop | RPC client → server | belum | belum | belum | belum |
+| — | Surfing kenderaan (dalam on-foot) | paket sync, hantar + terima | belum | belum | belum | belum |
+| — | Keretapi (lokomotif + gerabak) | sistem | belum | belum | belum | belum |
+| — | Komponen + paintjob kenderaan | sistem | belum | belum | belum | belum |
+| — | Event bengkel mod GTA → server (0x09C6) | sistem | belum | belum | belum | belum |
+| — | Hanya pemandu mula bengkel (0x09D3) | sistem | belum | belum | belum | belum |
+| — | addsiren | sistem | belum | belum | belum | belum |
+| — | Drive-by penumpang | sistem | belum | belum | belum | belum |
+| — | Penumpang bergari (hantar) | sistem | belum | belum | belum | belum |
+| — | Penumpang bergari (papar pemain lain) | sistem | belum | belum | belum | belum |
+
+## S9 Senjata + mati (13)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 22 | GivePlayerWeapon | RPC server → client | belum | belum | belum | belum |
+| 21 | ResetPlayerWeapons | RPC server → client | belum | belum | belum | belum |
+| 67 | SetPlayerArmedWeapon | RPC server → client | belum | belum | belum | belum |
+| 145 | SetPlayerAmmo | RPC server → client | belum | belum | belum | belum |
+| 166 | PlayerDeath | RPC server → client | belum | belum | belum | belum |
+| 55 | SendDeathMessage | RPC server → client | belum | belum | belum | belum |
+| 79 | CreateExplosion | RPC server → client | belum | belum | belum | belum |
+| 104 | EnableStuntBonusForPlayer | RPC server → client | belum | belum | belum | belum |
+| 115 | OnPlayerGiveDamage / OnPlayerTakeDamage | RPC client → server | belum | belum | belum | belum |
+| 53 | OnPlayerDeath | RPC client → server | belum | belum | belum | belum |
+| 206 | Bullet | paket sync, hantar + terima | belum | belum | belum | belum |
+| — | TakeDamage (kita mangsa) | sistem | belum | belum | belum | belum |
+| — | Friendly fire (pasukan sama) | sistem | belum | belum | belum | belum |
+
+## S10 Dialog + senarai pemain (3)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 61 | ShowDialog | RPC server → client | belum | belum | belum | belum |
+| 62 | OnDialogResponse | RPC client → server | belum | belum | belum | belum |
+| 23 | OnPlayerClickPlayer | RPC client → server | belum | belum | belum | belum |
+
+## S11 TextDraw + teks skrin (10)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 134 | PlayerShowTextDraw | RPC server → client | belum | belum | belum | belum |
+| 135 | PlayerHideTextDraw | RPC server → client | belum | belum | belum | belum |
+| 105 | PlayerTextDrawSetString | RPC server → client | belum | belum | belum | belum |
+| 83 | PlayerBeginTextDrawSelect | RPC server → client | belum | belum | belum | belum |
+| 73 | SendGameText | RPC server → client | belum | belum | belum | belum |
+| 111 | ToggleWidescreen | RPC server → client | belum | belum | belum | belum |
+| 30 | TogglePlayerClock | RPC server → client | belum | belum | belum | belum |
+| 29 | SetPlayerTime | RPC server → client | belum | belum | belum | belum |
+| 152 | SetPlayerWeather | RPC server → client | belum | belum | belum | belum |
+| 83 | OnPlayerClickTextDraw / PlayerTextDraw | RPC client → server | belum | belum | belum | belum |
+
+## S12 Objek 1 (12)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 44 | CreateObject | RPC server → client | belum | belum | belum | belum |
+| 45 | SetObjectPosition | RPC server → client | belum | belum | belum | belum |
+| 46 | SetObjectRotation | RPC server → client | belum | belum | belum | belum |
+| 47 | DestroyObject | RPC server → client | belum | belum | belum | belum |
+| 99 | MoveObject | RPC server → client | belum | belum | belum | belum |
+| 122 | StopObject | RPC server → client | belum | belum | belum | belum |
+| 84 | SetPlayerObjectMaterial | RPC server → client | belum | belum | belum | belum |
+| 43 | RemoveBuildingForPlayer | RPC server → client | belum | belum | belum | belum |
+| 75 | AttachObjectToPlayer | RPC server → client | belum | belum | belum | belum |
+| 113 | SetPlayerAttachedObject | RPC server → client | belum | belum | belum | belum |
+| — | Surfing objek (id + MAX_VEHICLES) | paket sync, hantar + terima | belum | belum | belum | belum |
+| — | Objek 0.3.7 (SAMP.ide, samp.img, SAMPCOL.img) | sistem | belum | belum | belum | belum |
+
+## S13 Objek 2 (edit) (7)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 27 | PlayerBeginObjectSelect | RPC server → client | belum | belum | belum | belum |
+| 117 | PlayerBeginObjectEdit | RPC server → client | belum | belum | belum | belum |
+| 116 | PlayerBeginAttachedObjectEdit | RPC server → client | belum | belum | belum | belum |
+| 28 | PlayerCancelObjectEdit | RPC server → client | belum | belum | belum | belum |
+| 27 | OnPlayerSelectObject | RPC client → server | belum | belum | belum | belum |
+| 117 | OnPlayerEditObject | RPC client → server | belum | belum | belum | belum |
+| 116 | OnPlayerEditAttachedObject | RPC client → server | belum | belum | belum | belum |
+
+## S14 Pickup + checkpoint + peta (10)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 95 | PlayerCreatePickup | RPC server → client | belum | belum | belum | belum |
+| 63 | PlayerDestroyPickup | RPC server → client | belum | belum | belum | belum |
+| 107 | SetCheckpoint | RPC server → client | belum | belum | belum | belum |
+| 37 | DisableCheckpoint | RPC server → client | belum | belum | belum | belum |
+| 38 | SetRaceCheckpoint | RPC server → client | belum | belum | belum | belum |
+| 39 | DisableRaceCheckpoint | RPC server → client | belum | belum | belum | belum |
+| 56 | SetPlayerMapIcon | RPC server → client | belum | belum | belum | belum |
+| 144 | RemovePlayerMapIcon | RPC server → client | belum | belum | belum | belum |
+| 131 | OnPlayerPickUpPickup | RPC client → server | belum | belum | belum | belum |
+| 119 | OnPlayerClickMap | RPC client → server | belum | belum | belum | belum |
+
+## S15 Gang zone + label 3D (7)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 108 | ShowGangZone | RPC server → client | belum | belum | belum | belum |
+| 120 | HideGangZone | RPC server → client | belum | belum | belum | belum |
+| 121 | FlashGangZone | RPC server → client | belum | belum | belum | belum |
+| 85 | StopFlashGangZone | RPC server → client | belum | belum | belum | belum |
+| 36 | PlayerShowTextLabel | RPC server → client | belum | belum | belum | belum |
+| 58 | PlayerHideTextLabel | RPC server → client | belum | belum | belum | belum |
+| 17 | SetWorldBounds | RPC server → client | belum | belum | belum | belum |
+
+## S16 Kamera + spectate (11)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 157 | SetPlayerCameraPosition | RPC server → client | belum | belum | belum | belum |
+| 158 | SetPlayerCameraLookAt | RPC server → client | belum | belum | belum | belum |
+| 82 | InterpolateCamera | RPC server → client | belum | belum | belum | belum |
+| 81 | AttachCameraToObject | RPC server → client | belum | belum | belum | belum |
+| 162 | SetPlayerCameraBehindPlayer | RPC server → client | belum | belum | belum | belum |
+| 124 | TogglePlayerSpectating | RPC server → client | belum | belum | belum | belum |
+| 126 | PlayerSpectatePlayer | RPC server → client | belum | belum | belum | belum |
+| 127 | PlayerSpectateVehicle | RPC server → client | belum | belum | belum | belum |
+| 170 | SetPlayerCameraTargeting | RPC server → client | belum | belum | belum | belum |
+| 168 | OnPlayerCameraTarget (GetPlayerCameraTarget*) | RPC client → server | belum | belum | belum | belum |
+| 212 | Spectator | paket sync, hantar | belum | belum | belum | belum |
+
+## S17 Bunyi + lain (8)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 16 | PlayerPlaySound | RPC server → client | belum | belum | belum | belum |
+| 41 | PlayAudioStreamForPlayer | RPC server → client | belum | belum | belum | belum |
+| 42 | StopAudioStreamForPlayer | RPC server → client | belum | belum | belum | belum |
+| 112 | PlayCrimeReport | RPC server → client | belum | belum | belum | belum |
+| 33 | SetPlayerShopName | RPC server → client | belum | belum | belum | belum |
+| 96 | SCMEvent | RPC server → client | belum | belum | belum | belum |
+| — | Nama kedai (m_pEnex + LoadShop) | sistem | belum | belum | belum | belum |
+| — | Crime report (scanner polis) | sistem | belum | belum | belum | belum |
+
+## S18 Menu GTA + actor (13)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 76 | PlayerInitMenu | RPC server → client | belum | belum | belum | belum |
+| 77 | PlayerShowMenu | RPC server → client | belum | belum | belum | belum |
+| 78 | PlayerHideMenu | RPC server → client | belum | belum | belum | belum |
+| 171 | ShowActorForPlayer | RPC server → client | belum | belum | belum | belum |
+| 172 | HideActorForPlayer | RPC server → client | belum | belum | belum | belum |
+| 173 | ApplyActorAnimationForPlayer | RPC server → client | belum | belum | belum | belum |
+| 174 | ClearActorAnimationsForPlayer | RPC server → client | belum | belum | belum | belum |
+| 175 | SetActorFacingAngleForPlayer | RPC server → client | belum | belum | belum | belum |
+| 176 | SetActorPosForPlayer | RPC server → client | belum | belum | belum | belum |
+| 178 | SetActorHealthForPlayer | RPC server → client | belum | belum | belum | belum |
+| 132 | OnPlayerSelectedMenuRow | RPC client → server | belum | belum | belum | belum |
+| 140 | OnPlayerExitedMenu | RPC client → server | belum | belum | belum | belum |
+| 177 | OnPlayerGiveDamageActor | RPC client → server | belum | belum | belum | belum |
+
+## S19 Arahan client (11)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 201 | RCON command | paket sync, hantar | belum | belum | belum | belum |
+| — | RPC berganda dalam satu frame | sistem | belum | belum | belum | belum |
+| — | /timestamp | arahan client | belum | belum | belum | belum |
+| — | /dl | arahan client | belum | belum | belum | belum |
+| — | /nametagstatus | arahan client | belum | belum | belum | belum |
+| — | /mem | arahan client | belum | belum | belum | belum |
+| — | /audiomsg | arahan client | belum | belum | belum | belum |
+| — | /fontsize | arahan client | belum | belum | belum | belum |
+| — | /ctd | arahan client | belum | belum | belum | belum |
+| — | /rcon (dengan RCON 201) | arahan client | belum | belum | belum | belum |
+| — | /hudscalefix | arahan client | belum | belum | belum | belum |
+
+## S20 Tetapan sa-mp.cfg (16)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| — | /fpslimit (keputusan lama: masuk Tetapan, bukan arahan) | arahan client | belum | belum | belum | belum |
+| — | /pagesize (keputusan lama: masuk Tetapan, bukan arahan) | arahan client | belum | belum | belum | belum |
+| — | /headmove (keputusan lama: kepala menoleh auto) | arahan client | belum | belum | belum | belum |
+| — | pagesize | sa-mp.cfg | belum | belum | belum | belum |
+| — | fpslimit | sa-mp.cfg | belum | belum | belum | belum |
+| — | disableheadmove | sa-mp.cfg | belum | belum | belum | belum |
+| — | timestamp | sa-mp.cfg | belum | belum | belum | belum |
+| — | ime | sa-mp.cfg | belum | belum | belum | belum |
+| — | audiomsgoff | sa-mp.cfg | belum | belum | belum | belum |
+| — | multicore | sa-mp.cfg | belum | belum | belum | belum |
+| — | directmode | sa-mp.cfg | belum | belum | belum | belum |
+| — | audioproxyoff | sa-mp.cfg | belum | belum | belum | belum |
+| — | nonametagstatus | sa-mp.cfg | belum | belum | belum | belum |
+| — | fontface | sa-mp.cfg | belum | belum | belum | belum |
+| — | fontweight | sa-mp.cfg | belum | belum | belum | belum |
+| — | nohudscale | sa-mp.cfg | belum | belum | belum | belum |
+
+## M1 CEF + log masuk server MALAYCITY (2)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 240-248 | CEF / UI web (WKWebView ikut id browser) | MALAYCITY | belum | belum | belum | belum |
+| — | McClientCheck (log masuk server MALAYCITY) | MALAYCITY | belum | belum | belum | belum |
+
+## M2 Nametag + animasi (3)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 227-231 | Nametag + ikon | MALAYCITY | belum | belum | belum | belum |
+| 232-234 | IFP ganti / pulih / muat | MALAYCITY | belum | belum | belum | belum |
+| 235-236 | Anim group | MALAYCITY | belum | belum | belum | belum |
+
+## M3 Baju + kustom (2)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 249-254 | Baju + tattoo | MALAYCITY | belum | belum | belum | belum |
+| 220, 222, 223 | Kenderaan / senjata kustom | MALAYCITY | belum | belum | belum | belum |
+
+## M4 Voice chat (1)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 237-239 | Voice chat (SampVoice atas OpenAL + opus) | MALAYCITY | belum | belum | belum | belum |
+
+## M5 UI MALAYCITY penuh + lain (3)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| — | Menu ESC, peta, Tetapan Game, Edit HUD | MALAYCITY | belum | belum | belum | belum |
+| — | Gaya radar, cinema, emoji, first person | MALAYCITY | belum | belum | belum | belum |
+| — | Had / LOD / modloader | MALAYCITY | belum | belum | belum | belum |
+
+## Tak berkenaan (7)
+
+| ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
+|---|---|---|---|---|---|---|
+| 179 | ModelRequest | RPC server → client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
+| 183 | ModelUrl | RPC server → client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
+| 185 | DownloadCompleted | RPC server → client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
+| 181/182/184 | RequestDFF / RequestTXD / FinishDownload (0.3.DL) | RPC client → server | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
+| 54 | NPCConnect | RPC client → server | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
+| — | Model kustom 0.3.DL | sistem | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
+| — | /vw (arahan server (gamemode), bukan client) | arahan client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
+
+Jumlah: 256 baris.
+

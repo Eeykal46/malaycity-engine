@@ -104,6 +104,22 @@ private enum MCTetapanIOS {
     }
 }
 
+/// Skrip launcher yang dikongsi semua platform (platform/kongsi/launcher -> MalayCity.app/assets/kongsi): suis SA-MP
+/// (tetapan_samp.js). Dipasang selepas MCTetapanIOS, hujung dokumen; index.html Android tak diubah.
+private enum MCSkripKongsi {
+    static func skrip() -> [WKUserScript] {
+        let nama = ["tetapan_samp"]
+        return nama.compactMap { n in
+            guard let url = Bundle.main.url(forResource: n, withExtension: "js", subdirectory: "assets/kongsi"),
+                  let js = try? String(contentsOf: url, encoding: .utf8) else {
+                mcLog("[MC-IOS] skrip kongsi \(n).js tiada dalam bundle")
+                return nil
+            }
+            return WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        }
+    }
+}
+
 final class LauncherViewController: UIViewController {
 
     private var webView: WKWebView!
@@ -210,6 +226,7 @@ final class LauncherViewController: UIViewController {
         ucc.add(bridge, name: MCBridge.handlerName)
         ucc.addUserScript(bridge.userScript())
         ucc.addUserScript(MCTetapanIOS.script(adaMuzik: adaMuzik))
+        MCSkripKongsi.skrip().forEach { ucc.addUserScript($0) }
     }
 
     /// media/music.mp3 dalam bundle? (media/BACA.txt: "letak fail sendiri"). Tiada = tetapan muzik + butang bunyi

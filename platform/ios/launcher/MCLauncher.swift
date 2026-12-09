@@ -24,10 +24,12 @@ private final class MCLauncherSesi {
         w.backgroundColor = UIColor(red: 0x0B/255.0, green: 0x05/255.0, blue: 0x08/255.0, alpha: 1)
         let vc = LauncherViewController()
         vc.onMain = { [weak self] nama, server in
+            let samp = MCBridge.sampHidup
             mc_launcher_simpan(MCConfig.dataDir.path, nama, server.host, Int32(server.port), server.password,
-                               server.version)
+                               server.version, samp ? 1 : 0)
             // host, port dan kata laluan tak masuk log (log.txt boleh dibaca dalam app Files)
-            mcLog("[MC-IOS] MAIN: nama \(nama), server \(server.name), versi \(server.version)")
+            mcLog("[MC-IOS] MAIN: nama \(nama), server \(server.name), versi \(server.version), "
+                  + "SA-MP \(samp ? "ON" : "OFF")")
             self?.selesai = true
         }
         w.rootViewController = vc

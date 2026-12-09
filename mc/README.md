@@ -3,10 +3,14 @@
 Peraturan wajib: `docs/PELAN_FASA.md` bahagian "Peraturan SA-MP" (tiada hook, tiada alamat/offset libGTASA, `game/` tak
 diubah, kod SA-MP tak dicampur dengan fail GTA).
 
-- `samp/core/`: client SA-MP (RakNet, rangkaian, RPC, pemain/kenderaan/objek). Logik dari client Android
-  (`MALAYCITY_FULL/mobile`), ditulis semula **tanpa alamat memori atau hook**. **Tiada kod GTA di sini.** (F4)
-- `samp/game_mobile/`: jambatan ke GTA. Panggil fungsi GTA terus ikut nama (contoh `CPed::SetPosition`), tanpa
-  alamat. (F4)
+- `samp/`: client SA-MP, sama untuk semua platform (`samp/README.md`). Fasa: `docs/SAMP_FASA.md`, senarai item:
+  `docs/SENARAI_SAMP.md`.
+  - `samp/core/`: teras (suis, log, fail `SAMP/`, UI; nanti RakNet, RPC, pemain/kenderaan/objek). Logik dari client
+    Android (`MALAYCITY_FULL/mobile`), ditulis semula **tanpa alamat memori atau hook**. **Tiada kod GTA di sini.**
+  - `samp/game_mobile/`: jambatan ke GTA. Panggil fungsi GTA terus ikut nama (contoh `CPed::SetPosition`), tanpa
+    alamat. `ScriptCommand` lewat `CRunningScript`.
+  - `samp/uji/`: panduan uji setiap fasa + skrip PAWN gamemode ujian.
+- `ui/mcui/`: UI HTML dalam game dari app Android lama (WebView lutsinar; `ui/README.md`).
 - `pintu/`: fail `.patch` kecil, satu untuk setiap tempat GTA perlu panggil kita (frame, ped update, HUD, input). Satu
   baris panggilan sahaja setiap pintu. Ditampal ke **salinan** source masa build; `game/` asal tak berubah. Patch yang
   gagal tampal akan hentikan build (tak senyap). Senarai semua pintu: `pintu/README.md`.

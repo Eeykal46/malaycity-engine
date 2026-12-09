@@ -1,0 +1,18 @@
+--- a/src/Code/Core/SurfaceTable.cpp
++++ b/src/Code/Core/SurfaceTable.cpp
+@@ -727,6 +727,7 @@
+ 
+ bool8 SurfaceInfos_c::CreatesWheelDust(uint32 surfaceId)
+ {
++    if (mc_samp_matikan(MC_SP_WHEEL_DUST)) return false;
+     return m_surfaceInfos[surfaceId].createsWheelDust;
+ }
+ 
+@@ -737,6 +738,7 @@
+ 
+ bool8 SurfaceInfos_c::CreatesWheelSpray(uint32 surfaceId)
+ {
++    if (mc_samp_matikan(MC_SP_WHEEL_SPRAY)) return false;
+     return m_surfaceInfos[surfaceId].createsWheelSpray;
+ }
+ 

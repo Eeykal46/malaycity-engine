@@ -79,6 +79,13 @@ final class MCBridge: NSObject {
     /// UJI77: ID peranti untuk mod pembangun - 12 hex pertama SHA-256("MALAYCITY-DEV:" + ID), macam
     /// LauncherActivity.deviceId() (ANDROID_ID asal tak didedahkan). iOS: identifierForVendor (kekal selagi app
     /// ditandatangan oleh pihak yang sama), kalau tiada: UUID rawak yang disimpan. Dikira sekali (main thread).
+    /// Suis SA-MP (tetapan launcher "SA-MP Client", skrip assets/kongsi/tetapan_samp.js): ON = terus masuk dunia
+    /// SA-MP, OFF = GTA asal tanpa SA-MP (untuk asingkan bug SA-MP vs GTA). Lalai ON. Tetapan launcher peribadi
+    /// (UserDefaults), bukan settings.ini.
+    static var sampHidup: Bool {
+        return UserDefaults.standard.object(forKey: "sampMode") as? Bool ?? true
+    }
+
     static let idPeranti: String = {
         var aid = UIDevice.current.identifierForVendor?.uuidString ?? ""
         if aid.isEmpty {
@@ -108,6 +115,8 @@ final class MCBridge: NSObject {
         s["devMode"] = UserDefaults.standard.bool(forKey: "devMode")
         s["devAllowed"] = downloader.devAllowed
         s["devActive"] = downloader.isDevActive
+        s["samp"] = sampHidup
+        s["sampAllowed"] = true  // enjin ni ada suis SA-MP (app Android lama: tiada, baris disorok)
         return s
     }
 
@@ -250,6 +259,13 @@ final class MCBridge: NSObject {
         case "setSetting":
             guard args.count >= 2 else { return }
             let k = args[0], v = args[1]
+            if k == "samp" {
+                let on = v == "true"
+                UserDefaults.standard.set(on, forKey: "sampMode")
+                mcLog("[MC-IOS] tetapan: SA-MP \(on ? "ON" : "OFF (GTA asal)")")
+                cacheLock.lock(); settingsCache["samp"] = on; cacheLock.unlock()
+                return
+            }
             if k == "devMode" {
                 // UJI77: bukan settings.ini - tetapan launcher (peribadi). Semak semula fail ikut mod baru.
                 let on = v == "true"

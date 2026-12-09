@@ -133,6 +133,12 @@ jobs:
           nm "$APP/MalayCity" | grep -q " T _alcOpenDevice$" || { echo "::error::alcOpenDevice (OpenAL Soft game) tiada dalam binari"; exit 1; }
           nm "$APP/MalayCity" | grep -q " T _mc_bunyi_peranti_dibuka$" || { echo "::error::mc_bunyi_peranti_dibuka (Swift, sesi audio) tiada"; exit 1; }
           if otool -L "$APP/MalayCity" | grep -q "OpenAL.framework"; then echo "::error::OpenAL.framework masih dipaut"; exit 1; fi
+          # SA-MP (mc/samp): pintu dipaut, UI mcui + skrip suis SA-MP launcher dalam bundle
+          test -f "$APP/assets/mcui/index.html" || { echo "::error::assets/mcui/index.html tiada dalam MalayCity.app"; exit 1; }
+          test -f "$APP/assets/kongsi/tetapan_samp.js" || { echo "::error::assets/kongsi/tetapan_samp.js tiada"; exit 1; }
+          for s in mc_samp_setiap_frame mc_samp_mula_terus mc_samp_matikan mc_ui_pasang mc_ui_hantar; do
+            nm "$APP/MalayCity" | grep -q " T _$s$" || { echo "::error::simbol $s tiada dalam binari"; exit 1; }
+          done
           dsymutil "$APP/MalayCity" -o build/ios/MalayCity.app.dSYM
           rm -rf build/ipa && mkdir -p build/ipa/Payload
           cp -R "$APP" build/ipa/Payload/
@@ -143,7 +149,8 @@ jobs:
             ls -lh build/ios/MalayCity.ipa | awk '{print $5, $NF}'
             ls "$APP"
             echo "assets/launcher: $(cd "$APP/assets/launcher" && find . -type f | sort | tr '\n' ' ')"
-            echo "fail APK GTA dalam app: $(cd "$APP/assets" && find . -type f -not -path './launcher/*' | wc -l | tr -d ' ')"
+            echo "assets/mcui: $(cd "$APP/assets/mcui" && find . -type f | sort | tr '\n' ' ')"
+            echo "fail APK GTA dalam app: $(cd "$APP/assets" && find . -type f -not -path './launcher/*' -not -path './mcui/*' -not -path './kongsi/*' | wc -l | tr -d ' ')"
             lipo -info "$APP/MalayCity"
             size -m "$APP/MalayCity" | grep -E "Section (__text|__mod_init_func|__init_offsets)|total" || true
             otool -l "$APP/MalayCity" | grep -A5 LC_BUILD_VERSION | grep -E "platform|minos|sdk"
