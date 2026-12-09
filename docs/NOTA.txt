@@ -504,3 +504,6 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   cubaan 2 13/13 dihantar. Thread imbas simpan hasil diam-diam; "jumpa server WiFi" cuma dilog oleh rangkaian_proses
   (gelung game) -> masa muat tak nampak. Kini thread log "cari server WiFi: jawapan dari ip:port (cubaan N)" terus.
   Belum tahu server laptop jawab (crash sebelum masa tunggu/cubaan seterusnya habis).
+- [23:56] CI iOS 48335662606: run pertama gagal "job was not acquired by Runner ... capacity constraints" (macOS arm64,
+  15 min), `gh run rerun` -> LULUS: patched/Code/Core/Pools.cpp.o dicompile (pintu #23 ditampal), unit gagal 0 / 1162,
+  semakan simbol lulus. MalayCity-ipa artifact 16301179041. Diberi kepada user untuk uji S1 #2.

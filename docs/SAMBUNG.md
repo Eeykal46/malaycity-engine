@@ -140,7 +140,10 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
    Uji S0 dulu terlepas sebab guna CINFO mod OFF. Baiki: **pintu #23** `Pools.cpp` → `mc_samp_besarkan_pool()` (ON:
    ColModel 50000, macam client lama + kuzia15). Imbas WiFi: iPhone = hotspot (`bridge100 172.20.10.1/28`, 13 alamat),
    izin Local Network OK (cubaan 2: 13/13); belum tahu server jawab (crash sebelum cubaan seterusnya). Log thread kini
-   tulis `cari server WiFi: jawapan dari ...` terus. Seterusnya: user pasang IPA baru, uji semula.
+   tulis `cari server WiFi: jawapan dari ...` terus. CI iOS 48335662606 (0fa4079) lulus selepas run semula (run
+   pertama tiada runner macOS 15 min): `patched/Code/Core/Pools.cpp` dicompile, unit gagal 0/1162, IPA
+   https://github.com/Eeykal46/malaycity-engine/actions/runs/48335662606/artifacts/16301179041 (diberi 23:56).
+   Seterusnya: user pasang IPA ni, uji semula (muat pertama SA-MP ON bina cache CINFO, lambat sikit sekali).
 1. Kalau tak jumpa server: semak `cari server WiFi: ... 0/253` (izin) atau firewall / AP isolation (panduan bahagian
    akhir). Cadangan: hotspot iPhone.
 2. Selepas S1 lulus: S2 Spawn (RequestClass/RequestSpawn, kamera pilih kelas, `CWorld::Players` 1004).
