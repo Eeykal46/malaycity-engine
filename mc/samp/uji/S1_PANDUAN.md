@@ -20,18 +20,22 @@ open.mp dan samp-server ada versi Windows dan Linux sahaja. Laptop Mac: berhenti
      asal tak berubah.
    - Tiada: muat turun `open.mp-win-x86.zip`
      (https://github.com/openmultiplayer/open.mp/releases/latest/download/open.mp-win-x86.zip, v1.6.7.3218 masa semak),
-     klik kanan > **Extract All** > **Extract**. Dalam folder hasil ada folder `Server` dengan `omp-server.exe`.
-2. Muat turun `mc_uji.amx` (artifact **amx** dari run CI "PAWN" terbaru) dan letak dalam folder `gamemodes`
-   (open.mp: `Server\gamemodes`).
+     klik kanan > **Extract All** > **Extract**. Hasil: `open.mp-win-x86\Server\omp-server.exe` (disahkan laptop user
+     9 Dis 22:48: jalan dengan mod contoh `gungame`, `Legacy Network started on port 7777`).
+2. Tutup server kalau sedang jalan. Muat turun artifact **amx** dari run CI "PAWN" terbaru (perlu log masuk GitHub),
+   dapat `amx.zip` (`mc_uji.amx` + `mc_uji.log`). Salin `mc_uji.amx` ke folder `gamemodes` (open.mp: `Server\gamemodes`).
 3. Tetapkan gamemode:
-   - open.mp: buka `config.json` (Notepad). Dalam `"pawn"` tukar `"main_scripts"` jadi `["mc_uji 1"]`. Dalam `"rcon"`
-     tukar `"password"` dari `changeme` ke kata lain (docs open.mp: server tak mula kalau `changeme`). Port kekal `7777`.
+   - open.mp: buka `config.json` (Notepad). Dalam `"pawn"` tukar `"main_scripts"` (asal `["gungame 1"]`) jadi
+     `["mc_uji 1"]`. Port kekal `7777`. `"rcon"` biar: config asal dah boleh mula (9 Dis 22:48); docs open.mp kata server
+     tak mula kalau password `changeme`, jadi tukar hanya kalau konsol mengadu.
    - samp-server: dalam `server.cfg` tulis `gamemode0 mc_uji 1`, `port 7777`, `query 1` (game cari server lewat query;
      `query 0` = tak jumpa), kosongkan baris `filterscripts` (skrip contoh boleh ubah jam) dan tukar `rcon_password`
      dari `changeme`.
 4. Jalankan `omp-server.exe` (atau `samp-server.exe`). Keluar "Windows protected your PC": **More info** > **Run
    anyway**. Windows Firewall tanya: tanda kotak **Private** dan **Public** (server ujian sahaja, boleh buang nanti),
-   tekan **Allow access**. Konsol patut tunjuk `[UJI] gamemode ujian MALAYCITY Engine, fasa S1`.
+   tekan **Allow access**. Konsol patut tunjuk `[UJI] gamemode ujian MALAYCITY Engine, fasa S1`. Amaran open.mp
+   `Couldn't announce legacy network to open.mp list` (Status 406) = biasa, abaikan: senarai server internet tak dapat
+   capai laptop, uji WiFi tak terjejas.
 
 ## iPhone
 

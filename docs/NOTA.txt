@@ -444,3 +444,15 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   ditukar (open.mp + samp-server), kosongkan filterscripts samp-server, SmartScreen More info > Run anyway, firewall
   Private + Public > Allow access. Laptop Mac: open.mp/samp-server tiada versi macOS, bincang dulu.
 - Langkah 1 diberi: muat turun open.mp-win-x86.zip, Extract All, cari omp-server.exe dalam folder Server.
+
+[09 Dec 2026 22:50] UJI S1 LANGKAH 1 SIAP: OPEN.MP JALAN DI LAPTOP USER
+- User (22:49) hantar gambar konsol + Explorer + log.txt server: laptop Windows, folder
+  D:\Developer\SAMP\Gamemode\open.mp-win-x86\Server (components, filterscripts, gamemodes, models, npcmodes, qawno,
+  scriptfiles, bans.json, config.json, omp-server.exe). Zip open.mp memang keluar folder Server.
+- Konsol: open.mp 1.6.7.3218 (commit 3d20f3dc), 22 komponen, mod contoh "gungame", "Legacy Network started on port 7777".
+  Server mula dengan config.json asal tanpa tukar rcon (jadi amaran docs "changeme" tak halang di sini; panduan dibetulkan:
+  rcon biar). Amaran "Couldn't announce legacy network to open.mp list" Status 406 "failed to query server: socket read
+  timed out" = senarai internet tak capai laptop di belakang router; tak kacau uji WiFi.
+- Langkah 2 diberi: tutup server, muat turun artifact amx run PAWN 48291995757 (artifact 16278096372, mc_uji.amx 4126 bait
+  sama seperti sebelum, luput 8 Jan 2027, repo public tapi muat turun artifact perlu log masuk GitHub), salin
+  mc_uji.amx ke Server\gamemodes.
