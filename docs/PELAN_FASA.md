@@ -48,6 +48,21 @@ sahaja: jangan ubah, jangan push.
    bercampur dengan muzik app lain).
 4. Setiap batch: `docs/SAMBUNG.md` catat platform mana dah ada fungsi tu, mana belum (iOS dulu, ikut urutan fasa).
 
+## Cara asingkan bug: SA-MP, GTA asal, atau port kita (soalan user 9 Dis 2026)
+Tiga lapisan, setiap satu dalam folder sendiri: `game/` = GTA asal (kod sama tepat dengan libGTASA Android 2.10, tak
+diubah), `platform/` = port kita (skrin, sentuhan, fail, bunyi), `mc/samp` + `mc/pintu` = SA-MP.
+1. **Suis SA-MP** (mod pembangun launcher, semua platform): OFF = enjin yang sama tanpa SA-MP (pintu tak buat apa-apa).
+   Bug masih ada bila OFF → bukan SA-MP.
+2. Bug ada bila OFF → cuba benda yang sama dalam GTA SA Android 2.10 asal. Ada juga di sana → bug GTA asal. Tiada →
+   bug port kita (`platform/`).
+3. Bug cuma bila ON → SA-MP. Uji dengan skrip PAWN kecil kita untuk asingkan gamemode server; banding dengan client
+   Android lama MALAYCITY di server yang sama.
+4. Log bertanda ikut lapisan: `[MC-IOS]` (launcher/platform), `bunyi:`, `fail baca/tulis` (GTA buka fail), `[SAMP]`
+   (semua kod SA-MP). Crash: alamat dalam log + dSYM run tu → nama fungsi + fail → folder tunjuk lapisan.
+5. SA-MP masuk GTA lewat pintu sahaja (`mc/pintu/README.md`): pintu boleh dimatikan satu-satu untuk cari punca.
+6. Batch kecil (connect → spawn → jalan → chat), ipa setiap run CI disimpan 30 hari: bug muncul lepas batch N → kod
+   batch N; ipa lama boleh dipasang semula untuk banding.
+
 ---
 
 ## F0: Persediaan
@@ -81,9 +96,10 @@ sahaja: jangan ubah, jangan push.
 - [x] Fail APK GTA dibundle dalam app (CMake `MC_APK_ASSETS`, ikut `assetfile.txt` sahaja), tak masuk repo. Keputusan user 8 Dis: CI ambil dari repo awam `kuzia15/samp-mobile` (GTA-2.10, commit `c67c8bd`; 123 fail sama md5 dengan MALAYCITY_FULL). Disemak di CI run 48080686851: 122 fail dalam `MalayCity.app/assets/` (JapaneseFont.png memang tiada). Belum diuji di iPhone.
 - [x] Game boot ke menu utama. (uji 9 Dis 09:10, ipa run 48088999232: menu utama "Start Game" + tetapan Audio keluar, 30 FPS, sentuhan OK; selepas baiki skrin hitam GL 0x502)
 - [ ] Main biasa sekali (single player): mission pertama, simpan/muat, bunyi, sentuhan, jeda/sambung. Panduan uji.
-- [ ] `MODELS\MINFO.BIN` (cache model) ditulis ke `models/` macam storan Android yang tak beza huruf (9 Dis: gagal tulis di iOS → dibaiki, fopen cari ejaan sebenar). Tunggu uji.
+- [x] `MODELS\MINFO.BIN` (cache model) ditulis ke `models/` macam storan Android yang tak beza huruf (9 Dis: gagal tulis di iOS → dibaiki, fopen cari ejaan sebenar). (uji 9 Dis 10:35: "fail tulis MODELS\MINFO.BIN -> Documents/ (fopen)" berjaya; baca pada buka seterusnya belum disemak)
 
 ## F4: iOS, SA-MP asas (urutan 3), ikut Peraturan SA-MP di atas
+- [ ] Suis SA-MP ON/OFF (mod pembangun launcher): OFF = GTA sahaja, untuk asingkan bug (bahagian "Cara asingkan bug" di atas). Semua platform.
 - [ ] `mc/samp/core`: RakNet + sambung ke server (host, port, kata laluan dari launcher, dalam memori: `mc_launcher_*`).
 - [ ] Spawn.
 - [ ] Jalan kaki (sync pemain).

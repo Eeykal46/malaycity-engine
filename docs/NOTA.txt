@@ -216,3 +216,26 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   ejaan sebenar (strcasecmp dalam folder induk). Uji Linux: MODELS/MINFO.BIN -> models/MINFO.BIN, folder tiada tetap gagal.
 - CI run 48210550656 LULUS (fca57b0): openal_sdl dicompile, alcOpenDevice dalam binari, tiada OpenAL.framework
   (otool: AVFoundation, AudioToolbox), tiada amaran Swift, ipa 10 MB.
+
+[09 Dec 2026 10:41] UJI BUILD 22: BUNYI JALAN (LOG), MINFO.BIN DITULIS; SOALAN ASINGKAN BUG SA-MP VS GTA ASAL
+- User (10:37): log.txt (run 10:33, CFBundleVersion 22) + "kalau kita sambung tambah project samp dalam ni macam mana
+  nak tahu nanti bug samp atau bug gta san ori?"
+- Log: "bunyi: SDL audio sedia, pemandu coreaudio"; "AL lib: Supported backends: core, null", "Added core for
+  playback"; "format OpenAL 44100 Hz (game minta 22050), Stereo Signed Short, 2 x 2048"; Swift: "sesi
+  AVAudioSessionCategoryPlayback pilihan 1, 48000 Hz, keluaran Speaker (Speaker), volum telefon 30%, app lain berbunyi:
+  tidak"; "campur pertama" di thread "AudioQueue t"; status setiap 5 s "bunyi: main, 107-109 campur, puncak 16-68%"
+  (108 x 2048 / 5 s = 44237 sampel/s); "bunyi: dijeda (game jeda)" bila ke latar belakang. MINFO.BIN: baca TIADA,
+  tulis "Documents/ (fopen)" berjaya. CINFO.BIN, gta_sa.set, gtasatelem.set dibaca dari Documents (ditulis run lepas).
+  GTASAsf10.b ditulis bila ke latar belakang (SaveGameForPause, macam Android). Swap 518: renderbuffer 0 (render target
+  dipadam) dan swap 520: renderbuffer 88 -> diikat semula, ralat GL frame 0x500 kedua-duanya (punca belum dikaji:
+  bukan anisotropi/glHint; GL_INVALID_ENUM dalam frame render target dicipta/dipadam). FPS 55 masa muat, 30 di menu.
+  Memori 145 -> 405 MB dalam 2 minit (main/menu, streaming).
+- Launcher: semak automatik (check -> status need -> startDownload) 328 fail lagi, 1.5 s (md5 sahaja, tiada muat
+  turun). Kali kedua berturut-turut selepas ipa baru dipasang: indeks .mc_index.json (Application Support/mc) tak padan
+  selepas pasang semula. UUID folder data berubah setiap pasang (15E2ADB7 -> B1380C46), tapi Documents kekal. Punca
+  belum tahu; langkah seterusnya: buka kali kedua TANPA pasang semula untuk tengok berulang atau tidak.
+- Jawapan soalan (dicatat PELAN_FASA "Cara asingkan bug"): tiga lapisan (game/ GTA asal sama tepat dengan Android
+  2.10; platform/ port; mc/samp + mc/pintu SA-MP), suis SA-MP ON/OFF dalam mod pembangun (OFF = GTA sahaja), banding
+  dengan GTA SA Android asal bila bug ada masa OFF, skrip PAWN kecil + client Android lama untuk asingkan server, log
+  bertanda [SAMP]/[MC-IOS]/bunyi/fail, crash + dSYM -> folder, pintu dimatikan satu-satu, batch kecil + ipa lama.
+  Item F4 baru: suis SA-MP ON/OFF (semua platform).
