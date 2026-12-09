@@ -55,22 +55,22 @@ sahaja: jangan ubah, jangan push.
 - [ ] Lapisan platform iOS (`platform/ios/`), ikut port Linux Almamu: (ditulis + compile di CI 8 Dis; diuji bila game boot, F3)
   - [ ] Tetingkap + OpenGL ES 2 (SDL2/EAGL). Pelan B: ANGLE (GLES → Metal) kalau GLES tiada di iOS 26.
   - [ ] Sentuhan: jari SDL → acara `NV_EVENT_MULTITOUCH`, laluan asal Android yang uruskan.
-  - [ ] Fail: fail APK GTA dalam `MalayCity.app/assets/`, data dari launcher + fail user (simpanan, `gta_sa.set`, `Adjustable.cfg`) dalam `Documents/`, macam folder `files/` Android.
+  - [x] Fail: fail APK GTA dalam `MalayCity.app/assets/`, data dari launcher + fail user (simpanan, `gta_sa.set`, `Adjustable.cfg`) dalam `Documents/`, macam folder `files/` Android. (uji 8 Dis 22:51: `TEXT\AMERICAN.GXT` → `assets/Text`, texdb/*.pvr.* + data/ + audio/ → Documents, Adjustable.cfg dari kawasan user)
   - [ ] Bunyi: OpenAL.framework Apple dulu; OpenAL Soft (CoreAudio) kalau gagal di iOS 26.
   - [ ] App ke latar belakang: jeda render (iOS matikan app kalau GL dipanggil di latar belakang).
   - [ ] Stub: Social Club, billing, cloud, haptik, video (sama macam port Linux).
 
 ## F2: iOS, launcher dalam app + butang MAIN (urutan 1)
 - [x] Launcher iOS (`MALAYCITY_FULL/ios`) dipindah ke `platform/ios/launcher`: WKWebView + `index.html` + jambatan `MCNative` 11/11, muat turun, tetapan, query server. Swift compile + dipaut dalam MalayCity, `index.html` dalam bundle (CI run 48070786327, 8 Dis). Belum diuji di iPhone.
-- [ ] Launcher keluar bila app dibuka di iPhone (landskap).
-- [ ] Muat turun data dari `malaycity.com/mobile/` di iPhone (tekstur PVR sahaja).
-- [ ] MAIN: launcher ditutup, enjin GTA mula (`log.txt`: "launcher ditutup, enjin GTA mula").
+- [x] Launcher keluar bila app dibuka di iPhone (landskap). (uji 8 Dis 22:29 + 22:48: tema CYBER, fon dimuat, tetapan disorok)
+- [x] Muat turun data dari `malaycity.com/mobile/` di iPhone (tekstur PVR sahaja). (uji 8 Dis 22:48: 329 fail, 787.6 MB, ~5 MB/s, selepas baiki strim ke .mcpart)
+- [x] PLAY: launcher ditutup, enjin GTA mula (uji 8 Dis 22:51: `log.txt` "launcher ditutup, enjin GTA mula", indeks 122 fail APK + 331 fail data).
 - [x] Tema CYBER (index.html + media Android, keputusan user 8 Dis selepas demo gambar) + jambatan sama dengan LauncherActivity terkini: `copyText`, `launcher.json`, video latar, mod pembangun, `lowRam`, `pause`/`resume`, `manifest.php` + sandaran. Tetapan yang belum berfungsi di iOS disorok (firstPerson, voice, muzik + butang bunyi). Compile + paut + bundle di CI (run 48075956558). Belum diuji di iPhone.
 - [ ] Belum dibawa dari Android: fail dikunci (`lock`, UJI70) + buang fail tambahan (UJI71) sebelum main, cache video latar, `.mc_dev` untuk client game.
 
 ## F3: iOS, data + game boot (urutan 2)
 - [x] Fail APK GTA dibundle dalam app (CMake `MC_APK_ASSETS`, ikut `assetfile.txt` sahaja), tak masuk repo. Keputusan user 8 Dis: CI ambil dari repo awam `kuzia15/samp-mobile` (GTA-2.10, commit `c67c8bd`; 123 fail sama md5 dengan MALAYCITY_FULL). Disemak di CI run 48080686851: 122 fail dalam `MalayCity.app/assets/` (JapaneseFont.png memang tiada). Belum diuji di iPhone.
-- [ ] Game boot ke menu utama.
+- [ ] Game boot ke menu utama. (8 Dis 22:51: enjin jalan 60 FPS, fail dimuat, tapi skrin hitam + GL 0x502 → dibaiki: ikat semula renderbuffer paparan SDL sebelum swap; tunggu uji)
 - [ ] Main biasa sekali (single player): mission pertama, simpan/muat, bunyi, sentuhan, jeda/sambung. Panduan uji.
 
 ## F4: iOS, SA-MP asas (urutan 3), ikut Peraturan SA-MP di atas

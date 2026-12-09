@@ -1,7 +1,7 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F2/F3 iOS: muat turun data di iPhone (dibaiki: bar tersekat) → kemudian uji game boot pertama kali
-**Kemas kini terakhir:** 08 Dec 2026 22:36
+**Fasa sekarang:** F3 iOS: enjin GTA dah jalan di iPhone (60 FPS) tapi skrin hitam → dibaiki, tunggu uji
+**Kemas kini terakhir:** 09 Dec 2026 08:56
 
 ## Arahan user terkini (8 Dis 2026 malam; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -43,13 +43,22 @@
   sepanjang fail besar, putus = bait fail hilang. Dibaiki (19e5930): strim terus ke .mcpart (macam Android), log
   kemajuan setiap 10 s, semakan disirikan, masa latar belakang iOS. Run 48083243203.
 
+- **Uji iPhone 8 Dis 22:48–22:53 (ipa run 48083243203):** muat turun OK (329 fail, 787.6 MB, ~5 MB/s, log 10 s).
+  PLAY → launcher tutup → enjin GTA mula: indeks 122 fail APK + 331 data, GL Apple A15 (OpenGL ES 2.0 Metal, PVRTC
+  ada), fail game dimuat (text, texdb PVR, data, audio), thread CdStream/RenderQueue/MainThread/BankLoader/
+  StreamThread, frame pertama, 60 FPS, memori 70–91 MB. TAPI **skrin hitam**, "ralat GL 0x502" setiap 5 s.
+  Punca: iOS present renderbuffer yang terikat masa SDL_GL_SwapWindow; game (rqTargetCreate) biar renderbuffer render
+  target terikat → GL_INVALID_OPERATION. Dibaiki (1c66bcc + 977995b): ikat semula renderbuffer warna paparan SDL sebelum swap bila
+  lain yang terikat; log 3 swap pertama + 3 swap pertama yang perlu ikat semula, status "ikat semula N". **Run 48088999232 lulus** (ipa 10.6 MB).
+
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-1. **[dah diberi]** Pasang ipa run 48083243203 guna ESign (tindih yang lama, data dalam Files kekal), buka app, biar
-   muat turun jalan (wifi, app terbuka). Bar patut bergerak + KB/s. Minta screenshot + `log.txt` (cari
-   `muat turun mula`, `muat turun: x / y MB, z KB/s` setiap 10 s, `gagal`, `tamat`).
-2. Lepas muat turun siap: taip nama, tekan PLAY. Dijangka: launcher tutup → enjin GTA mula (PERTAMA KALI). Minta
-   `log.txt` + `log_sebelum.txt` (kalau crash) dan screenshot. Baca alamat crash guna artifact `MalayCity-dSYM` run sama.
-3. Baiki ikut log sampai menu utama GTA keluar, kemudian main biasa sekali (F3) + panduan uji.
+1. **[dah diberi]** Pasang ipa run 48088999232 (tindih; data kekal, tak muat turun semula), buka, tekan PLAY. Dijangka:
+   skrin GTA keluar (logo / loading / menu). Minta screenshot + `log.txt` (cari `paparan GL SDL`, `swap 1..3`:
+   "diikat semula" lepas render target dicipta, "selepas present 0"; `status:` ralat GL patut 0, "ikat semula" > 0).
+2. Kalau masih hitam: bandingkan framebuffer terikat masa swap dengan `paparan` (backBuffer RQ mungkin 0) → ikat
+   framebuffer paparan juga.
+3. Menu utama keluar → main biasa sekali (F3): mula permainan baru, sentuhan (log `sentuhan N`), bunyi, simpan/muat,
+   jeda/sambung (app ke latar belakang) + panduan uji.
 4. F4 SA-MP asas separuh-separuh: connect → spawn → jalan kaki → chat; setiap batch panduan uji + skrip PAWN
    (Peraturan SA-MP dalam PELAN_FASA). Logik dari client Android MALAYCITY_FULL/mobile, tulis semula tanpa hook. Server
    dari launcher dalam memori (`mc_launcher_*`). Bila client sokong First Person / Voice, buang dari
@@ -57,7 +66,7 @@
 5. `Documents/gamedata` (salinan manual lama) boleh dipadam bila user perlukan ruang (ajar bila sesuai).
 
 ## Tunggu user
-- Pasang ipa run 48083243203, biar muat turun jalan, hantar screenshot + `log.txt`.
+- Pasang ipa run 48088999232, tekan PLAY, hantar screenshot + `log.txt`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
@@ -74,3 +83,4 @@
 | 8 Dis 2026 | chat lain | Demo gambar tema CYBER (tools/demo); user setuju. F2: launcher iOS tema CYBER (HTML + media Android), jambatan disamakan dengan LauncherActivity terkini (copyText, launcher.json, video latar, mod pembangun, manifest.php), tetapan yang belum berfungsi disorok. CI lulus. |
 | 8 Dis 2026 | chat lain | F3: fail APK GTA dibundle masa build dari repo awam kuzia15/samp-mobile (pilihan user; 123 fail sama md5 dengan MALAYCITY_FULL), tanpa token, tak masuk repo. CI lulus (ipa ~10 MB). |
 | 8 Dis 2026 | chat lain | Uji iPhone: launcher CYBER OK, muat turun kaku di 86 KB. Dibaiki: strim terus ke .mcpart (kemajuan + sambung di tengah fail), log muat turun 10 s, semakan disirikan, masa latar belakang. |
+| 8 Dis 2026 | chat lain | Uji iPhone: muat turun OK (787.6 MB), PLAY → enjin GTA jalan 60 FPS tapi skrin hitam (GL 0x502). Dibaiki: ikat renderbuffer paparan SDL sebelum swap. PELAN_FASA: tick F2 (launcher, muat turun, PLAY) + fail F1 yang diuji. |
