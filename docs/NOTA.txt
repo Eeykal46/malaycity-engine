@@ -330,3 +330,8 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   x86_64): 16 salinan bertampal + 3 fail mc/samp lulus; tanpa -include, pintu gagal (bukti pintu disemak). Skrip
   tetapan_samp.js diuji dalam Node (sisip sekali sebelum Device ID).
 - Panduan uji: mc/samp/uji/S0_PANDUAN.md. Langkah seterusnya: user uji S0; S1 perlukan server ujian.
+- CI: run iOS 48241091404 gagal (16 salinan bertampal): sifat SOURCE COMPILE_OPTIONS tak faham "SHELL:-include ..."
+  (clang dapat teks tu sebagai nama fail). Dibaiki: "-include <laluan>" dua item biasa (fd24ad9). Run 48241369522
+  lulus: mc_samp + Swift MCUiLapisan compile tanpa amaran, MalayCity.ipa 11 MB, assets/mcui (index.html +
+  tektur900y.ttf) dan assets/kongsi/tetapan_samp.js dalam bundle, simbol pintu ada. CI PAWN 48241091382 lulus tanpa
+  amaran (mc_uji.amx 3152 bait).
