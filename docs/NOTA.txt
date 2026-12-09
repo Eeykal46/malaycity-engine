@@ -357,3 +357,12 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - fail.txt peranti: SAMP/vehicles.ide sama saiz dengan data/vehicles.ide (21093 bait), jadi kenderaan tak bertambah;
   SAMP/gta.dat 3789 vs data/gta.dat 3776 bait.
 - Langkah seterusnya: CI iOS lulus -> user pasang IPA baru, uji S0 semula (SA-MP ON dulu).
+- CI: run iOS 48247154566 LULUS (8301fca, ccache, 1.5 min): unit gagal 0 / 1113 langkah Ninja, salinan
+  patched/Code/ModelInfo/ModelInfo.cpp dicompile (jumpa mc_had_model.h lewat -iquote mc/pintu), MalayCity-ipa
+  10.9 MB. Link: https://github.com/Eeykal46/malaycity-engine/actions/runs/48247154566/artifacts/16256577606
+  (artifact tamat ikut tetapan repo). Muat turun artifact dari sandbox ditolak proksi (blob Azure): baca log job
+  dengan "gh run view --log".
+- Had lain app lama untuk fasa nanti (bukan S0): patches.cpp "MC LIMIT ADJUSTER" UJI15 (penimbal RenderQueue 1 -> 16
+  MB untuk DFF poligon tinggi, emu_ArraysGetID NULL untuk LOD/DFF rosak, pool CVehicleStructure 50 -> 512 untuk >50
+  jenis kenderaan), Pools.cpp (pool entiti dari mc_limits.ini), CStreaming Init2 (memori streaming +
+  rwObjectInstances). Nilai dalam S6 (kenderaan), S12 (objek) dan M5 (had/modloader).
