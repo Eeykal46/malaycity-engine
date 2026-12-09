@@ -22,6 +22,7 @@
 #include "OSWrapper/OS_AND/BUILD/jnilibs/nv_apk_file/nv_apk_file.h"
 #include "OSWrapper/OS_AND/BUILD/jnilibs/nv_thread/nv_thread.h"
 #include "mc_bunyi.h"
+#include "mc_cache.h"
 #include "mc_ios_fail.h"
 #include "mc_ios_launcher.h"
 #include "mc_ios_sistem.h"
@@ -964,6 +965,11 @@ int main(int argc, char *argv[])
         mc_ios_log("data + simpanan: %s", DataPath);
         mc_ios_log("pemain: %s, server %s, versi server %s", mc_launcher_nama(),
                    mc_launcher_host()[0] ? "ada" : "TIADA", mc_launcher_versi_server());
+        // cache muat GTA ikut suis SA-MP + cop data (platform/kongsi/cache), sebelum indeks: cache lapuk dibuang dulu
+        Uint32 cacheStart = SDL_GetTicks();
+        char cache[320];
+        mc_cache_semak(DataPath, mc_launcher_samp(), cache, sizeof(cache));
+        mc_ios_log("%s (%u ms)", cache, SDL_GetTicks() - cacheStart);
         Uint32 indexStart = SDL_GetTicks();
         mc_ios_fail_kosongkan();
         mc_ios_fail_indeks(AppAssetPath, DataPath);

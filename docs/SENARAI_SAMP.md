@@ -15,31 +15,34 @@ PAWN bila ada server.
 
 ## SAMBUNG DI SINI
 
-- **S0 Asas: kod siap, tunggu user uji** (`mc/samp/uji/S0_PANDUAN.md`). Uji 1 (9 Dis 14:36): SA-MP ON crash
-  masa muat `SAMP/peds.ide` (stor model ped GTA 278 penuh) → baris "Had stor model GTA", tunggu uji 2.
+- **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/uji/S0_PANDUAN.md` "Keputusan uji").
+  Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
+  seterusnya: kad mcui bertindih menu jeda/peta GTA, dan mod SA-MP guna cache `MINFO.BIN`/`CINFO.BIN` mod OFF.
 - Seterusnya: **S1 Sambung** (RakNet, ClientJoin, InitGame). Perlu server ujian (soalan kepada user: server ujian
   sendiri atau bawa M1 CEF naik lepas S4).
 
-## S0 Asas, tiada server (16)
+## S0 Asas, tiada server (18)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| — | Kod `mc/samp/core` + `mc/samp/game_mobile` dalam build | asas | siap | belum | belum | belum |
-| — | Suis SA-MP ON/OFF dalam tetapan launcher (lalai ON) | asas | siap | belum | belum | belum |
-| — | Fail `SAMP/`: main.scm, script.img, gta.dat, peds.ide, vehicles.ide, handling.cfg, weapon.dat; fail lain dari folder data dulu (macam client lama) | asas | siap | belum | belum | belum |
-| — | Arkib `texdb/SAMP.IMG` + `SAMPCOL.IMG`, pangkalan tekstur `samp` | asas | siap | belum | belum | belum |
-| — | Pintu setiap frame (`CGame::Process`) | asas | siap | belum | belum | belum |
-| — | Pintu lukis 2D (`Render2dStuff`) + teks status SA-MP | asas | siap | belum | belum | belum |
-| — | Pintu terus mula game dari menu utama | asas | siap | belum | belum | belum |
-| — | Pintu halang Start Game (menu jeda) | asas | siap | belum | belum | belum |
-| — | Pintu halang simpanan jeda (`SaveGameForPause`) | asas | siap | belum | belum | belum |
-| — | Matikan single player: 14 fungsi ikut `patches.cpp` app lama | asas | siap | belum | belum | belum |
-| — | Had stor model GTA (pintu data `mc_had_model.h`): ped 1000, atomik 20000, kenderaan 600; data `SAMP/` lebih had asal | asas | siap | belum | belum | belum |
-| — | Peta terbuka penuh (`CTheZones`) | asas | siap | belum | belum | belum |
-| — | `ScriptCommand` lewat `CRunningScript` (tanpa alamat) | asas | siap | belum | belum | belum |
-| — | Log `[SAMP]` dalam log.txt | asas | siap | belum | belum | belum |
-| — | WebView lutsinar mcui (WKWebView) + jambatan `mcNative` / `MC.recv` | asas | siap | belum | belum | belum |
+| — | Kod `mc/samp/core` + `mc/samp/game_mobile` dalam build | asas | diuji | belum | belum | belum |
+| — | Suis SA-MP ON/OFF dalam tetapan launcher (lalai ON) | asas | diuji | belum | belum | belum |
+| — | Fail `SAMP/`: main.scm, script.img, gta.dat, peds.ide, vehicles.ide, handling.cfg, weapon.dat; fail lain dari folder data dulu (macam client lama) | asas | diuji | belum | belum | belum |
+| — | Arkib `texdb/SAMP.IMG` + `SAMPCOL.IMG`, pangkalan tekstur `samp` | asas | diuji | belum | belum | belum |
+| — | Pintu setiap frame (`CGame::Process`) | asas | diuji | belum | belum | belum |
+| — | Pintu lukis 2D (`Render2dStuff`) + teks status SA-MP | asas | diuji | belum | belum | belum |
+| — | Pintu terus mula game dari menu utama | asas | diuji | belum | belum | belum |
+| — | Pintu halang Start Game (menu jeda) | asas | siap (belum dicuba) | belum | belum | belum |
+| — | Pintu halang simpanan jeda (`SaveGameForPause`) | asas | diuji | belum | belum | belum |
+| — | Matikan single player: 14 fungsi ikut `patches.cpp` app lama | asas | diuji (10/14; 4 kesan roda bila ada kenderaan) | belum | belum | belum |
+| — | Had stor model GTA (pintu data `mc_had_model.h`): ped 1000, atomik 20000, kenderaan 600; data `SAMP/` lebih had asal | asas | diuji | belum | belum | belum |
+| — | Peta terbuka penuh (`CTheZones`) | asas | diuji | belum | belum | belum |
+| — | `ScriptCommand` lewat `CRunningScript` (tanpa alamat) | asas | diuji | belum | belum | belum |
+| — | Log `[SAMP]` dalam log.txt | asas | diuji | belum | belum | belum |
+| — | WebView lutsinar mcui (WKWebView) + jambatan `mcNative` / `MC.recv` | asas | diuji | belum | belum | belum |
 | — | CI compile skrip PAWN jadi `.amx` | asas | siap | belum | belum | belum |
+| — | Sorok lapisan mcui bila menu GTA (jeda, peta, tetapan) terbuka (`mc_ui_tunjuk`) | asas | siap | belum | belum | belum |
+| — | Cache muat GTA ikut mod: SA-MP ON guna `mc_cache/samp_minfo.bin` + `samp_cinfo.bin`, cop data buang cache lapuk (`platform/kongsi/cache`) | asas | siap | belum | belum | belum |
 
 ## S1 Sambung (12)
 
@@ -412,5 +415,5 @@ PAWN bila ada server.
 | — | Model kustom 0.3.DL | sistem | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 | — | /vw (arahan server (gamemode), bukan client) | arahan client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 
-Jumlah: 257 baris (9 Dis 14:51: +1 baris S0 had stor model).
+Jumlah: 259 baris (9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod).
 

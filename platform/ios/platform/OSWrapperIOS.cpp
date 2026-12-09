@@ -7,6 +7,7 @@
 
 // Log setiap fail yang game buka (sekali setiap fail + keputusan): OS_FileOpen asal (ANDFile.cpp) dinamakan semula,
 // dan OS_FileOpen di bawah panggil ia lalu tulis ke log. NvAPKOpen (SDL_ios.cpp) isi McFailLaluan bila ia yang jumpa.
+#include "mc_cache.h"
 #include "mc_ios_fail.h"
 #include "mc_ios_sistem.h"
 static thread_local const char *McFailLaluan;
@@ -95,7 +96,11 @@ static FILE *mc_ios_fopen(const char *laluan, const char *mod)
 OSFileError OS_FileOpen(OSFileDataArea area, OSFile *intoFile, const char *filename, OSFileAccessType access)
 {
     McFailLaluan = NULL;
-    OSFileError err = mc_ios_OS_FileOpen_asal(area, intoFile, filename, access);
+    // SA-MP ON: cache muat GTA (MODELS\MINFO.BIN, CINFO.BIN) dibaca DAN ditulis dalam mc_cache/, berasingan dari cache
+    // mod OFF (platform/kongsi/cache/mc_cache.cpp)
+    char cache[96];
+    const bool alih_cache = filename && mc_cache_alih(filename, cache, sizeof(cache));
+    OSFileError err = mc_ios_OS_FileOpen_asal(area, intoFile, alih_cache ? cache : filename, access);
     const char *mode = access == OSFAT_Write       ? "tulis"
                        : access == OSFAT_ReadWrite ? "baca+tulis"
                        : access == OSFAT_ReadAsync ? "baca-async"
@@ -108,8 +113,8 @@ OSFileError OS_FileOpen(OSFileDataArea area, OSFile *intoFile, const char *filen
     char key[700];
     snprintf(key, sizeof(key), "%s|%s|%s", mode, err == OSFE_NoError ? where : "TIADA", filename ? filename : "");
     if (mc_ios_fail_kali_pertama(key))
-        mc_ios_log("fail %s%s %s -> %s", mode, area == OSFDA_User ? " (user)" : "", filename ? filename : "(null)",
-                   where);
+        mc_ios_log("fail %s%s %s%s%s -> %s", mode, area == OSFDA_User ? " (user)" : "", filename ? filename : "(null)",
+                   alih_cache ? " (cache SA-MP: " : "", alih_cache ? cache : "", alih_cache ? ")" : "", where);
     return err;
 }
 #include "OSWrapper/OS_AND/ANDGamepad.cpp"

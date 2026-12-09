@@ -104,9 +104,11 @@ diubah), `platform/` = port kita (skrin, sentuhan, fail, bunyi), `mc/samp` + `mc
 Pelan penuh + perbandingan app lama dan kuzia15/SAMP-Mobile: **`docs/SAMP_FASA.md`** (v2, disetuju user 9 Dis 11:45:
 **semua SA-MP asli dulu (senarai open.mp), MALAYCITY kemudian**). Senarai item + status setiap platform:
 **`docs/SENARAI_SAMP.md`**.
-- [ ] S0 Asas: `mc/samp`, suis SA-MP ON/OFF (tetapan launcher), fail `SAMP/`, 22 pintu, matikan single player,
-  `ScriptCommand`, UI mcui. Kod siap + build 9 Dis, **tunggu uji user** (`mc/samp/uji/S0_PANDUAN.md`). Uji pertama
-  (14:36): ON crash masa muat `SAMP/peds.ide` (stor model ped penuh) → pintu data had stor model, uji semula.
+- [x] S0 Asas: `mc/samp`, suis SA-MP ON/OFF (tetapan launcher), fail `SAMP/`, 22 pintu, matikan single player,
+  `ScriptCommand`, UI mcui. **Diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF): lulus** (`mc/samp/uji/S0_PANDUAN.md`).
+  Uji pertama (14:36): ON crash masa muat `SAMP/peds.ide` (stor model ped penuh) → pintu data had stor model. Selepas
+  uji: kad mcui disorok bila menu GTA terbuka, cache muat GTA (`MINFO.BIN`, `CINFO.BIN`) berasingan untuk ON
+  (`platform/kongsi/cache`): siap, diuji bersama build seterusnya.
 - [ ] S1 Sambung: RakNet + jabat tangan 0.3.7 (host, port, kata laluan dari launcher, dalam memori: `mc_launcher_*`),
   medan server ujian dalam mod pembangun.
 - [ ] S2 Spawn + pemain sendiri.

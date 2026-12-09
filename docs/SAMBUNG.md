@@ -1,9 +1,9 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S0 Asas, uji 1 crash bila ON (dibaiki: had stor model), tunggu uji 2**
-(`mc/samp/uji/S0_PANDUAN.md`).
+**Fasa sekarang:** F4 SA-MP **S0 diuji iPhone 9 Dis 16:11, lulus**; pembaikan selepas uji (kad mcui disorok dalam menu
+GTA, cache muat ikut mod) tunggu uji. **Seterusnya S1 Sambung** (tunggu jawapan server ujian).
 Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 09 Dec 2026 14:51
+**Kemas kini terakhir:** 09 Dec 2026 16:40
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -46,9 +46,10 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
 | Enjin GTA boot ke menu, sentuhan, latar belakang | diuji | belum | belum |
 | Bunyi: OpenAL Soft 1.15.1 game (`platform/kongsi/openal`) | backend SDL, log OK, tunggu sahkan dengar | backend OpenSL asal | backend SDL |
 | Tulis fail tanpa kira huruf (MINFO.BIN) | diuji (tulis OK) | storan asal | belum |
-| Suis SA-MP ON/OFF (tetapan launcher, skrip kongsi `platform/kongsi/launcher/tetapan_samp.js`) | siap, tunggu uji | belum (F5, skrip sama) | belum (F6, skrip sama) |
-| SA-MP S0 asas: `mc/samp` + 22 pintu (+ had stor model) + fail `SAMP/` + ScriptCommand | uji 1: ON crash muat `SAMP/peds.ide`; dibaiki, tunggu uji 2 | belum build (kod sama) | belum build (kod sama) |
-| UI mcui dalam game (`mc/ui/mcui`, WebView lutsinar) | siap (WKWebView), tunggu uji | belum (WebView) | belum (WebView2) |
+| Cache muat GTA ikut suis SA-MP + cop data (`platform/kongsi/cache`) | siap (uji Linux lulus), tunggu uji | belum (F5, kod sama) | belum (F6, kod sama) |
+| Suis SA-MP ON/OFF (tetapan launcher, skrip kongsi `platform/kongsi/launcher/tetapan_samp.js`) | diuji | belum (F5, skrip sama) | belum (F6, skrip sama) |
+| SA-MP S0 asas: `mc/samp` + 22 pintu (+ had stor model) + fail `SAMP/` + ScriptCommand | diuji (9 Dis 16:11) | belum build (kod sama) | belum build (kod sama) |
+| UI mcui dalam game (`mc/ui/mcui`, WebView lutsinar) | diuji; sorok dalam menu GTA siap, tunggu uji | belum (WebView) | belum (WebView2) |
 | SA-MP S1-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 ## Dah siap
@@ -111,28 +112,21 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
   HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-0. **Uji 1 (9 Dis 14:36): SA-MP ON crash** masa muat `SAMP/peds.ide` (SIGSEGV 0x38 `CFileLoader::LoadPedObject`):
-   stor model ped GTA 278 penuh (data SA-MP ~311 ped). Dibaiki dengan pintu data `mc/pintu/mc_had_model.h` (ped
-   1000, atomik 20000, kenderaan 600, lain-lain 300-500). Beri user **langkah 1 sahaja**: pasang IPA baru (link
-   artifact run CI terbaru), tekan MAIN dengan SA-MP ON, hantar log.txt. Kalau crash lagi: baca backtrace, banding
-   had lain app lama (`MALAYCITY_FULL` `Pools.cpp`, `hooks.cpp`, `patches.cpp` MC LIMIT ADJUSTER; `docs/NOTA.txt`
-   9 Dis 14:51), uji suis OFF untuk asingkan. IPA: run 48247154566, artifact `MalayCity-ipa`
-   (https://github.com/Eeykal46/malaycity-engine/actions/runs/48247154566/artifacts/16256577606).
-1. **[dah diberi: langkah 1]** User uji S0 ikut `mc/samp/uji/S0_PANDUAN.md` (8 langkah: pasang IPA, semak suis,
-   SA-MP ON terus masuk dunia + teks status + kad mcui, Start Game dihalang, latar belakang, hantar log.txt, SA-MP OFF
-   = GTA asal). Semak log: baris `[SAMP]` dalam panduan (fail `SAMP/` dialih, 14 fungsi single player dimatikan,
-   `ScriptCommand ... SAMA`, `mcui sedia`). Lepas user kata OK: tick S0 dalam `PELAN_FASA.md` + `SENARAI_SAMP.md`
-   (iOS = diuji).
-2. **S1 Sambung** perlukan server ujian: tanya user (server ujian sendiri dengan `mc_uji.pwn`, atau bawa M1 CEF naik
-   lepas S4 untuk uji di server MALAYCITY). S1: RakNet (vendor app lama, GPL v2+), ClientJoin 0.3.7, InitGame,
-   medan server ujian dalam mod pembangun, kad mcui `cnh` = host:port.
-3. (Tak menghalang SA-MP) Uji single player sekali; semak launcher tak semak semula 328 fail tanpa pasang semula,
-   `MODELS\MINFO.BIN` dibaca.
-4. Kaji ralat GL 0x500 (frame render target dicipta/dipadam).
+0. **S0 lulus** (9 Dis 16:11 ON + 16:13 OFF; ditick). Pembaikan selepas uji, dalam build 9 Dis petang: kad mcui disorok
+   bila menu GTA terbuka (`mc_ui_tunjuk`, `pintu.cpp` `semak_menu`), cache `MINFO.BIN`/`CINFO.BIN` berasingan untuk ON
+   + cop data (`platform/kongsi/cache`). Uji: `mc/samp/uji/S0_PANDUAN.md` bahagian "Uji pembaikan" (dibuat bersama uji
+   S1 bila sesuai). Semak log: `cache muat GTA (SA-MP ON ...)`, `MINFO.BIN (cache SA-MP: mc_cache/samp_minfo.bin)`,
+   `[SAMP] menu GTA dibuka: mcui disorok`, tiada lagi `Too many objects without modelinfo structures`.
+1. **S1 Sambung**: soalan server ujian dah ditanya (9 Dis 16:20): (a) server ujian kedua open.mp + `mc_uji.amx`
+   (hosting MALAYCITY, port lain) atau (b) uji terus di MALAYCITY RP (sambung + info server sahaja, lepas tu kick sebab
+   tiada CEF). Kod S1 tak bergantung jawapan: RakNet (vendor app lama, GPL v2+), ClientJoin 0.3.7, InitGame, item S1
+   lain, medan server ujian dalam mod pembangun, kad mcui `cnh` = host:port. Jawapan hanya ubah panduan uji.
+2. (Tak menghalang SA-MP) Uji Start Game dihalang (menu jeda), single player sekali dengan suis OFF.
+3. Kaji ralat GL 0x500 (frame render target dicipta/dipadam).
 
 ## Tunggu user
-- Keputusan uji 2 S0 (log.txt + gambar skrin) dengan IPA had stor model.
-- Server ujian untuk S1.
+- Jawapan server ujian untuk S1 ((a) server ujian kedua, atau (b) MALAYCITY RP).
+- Uji pembaikan S0 (menu + cache) bila build seterusnya siap.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
@@ -156,3 +150,4 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
 | 9 Dis 2026 | chat lain | User mahu SA-MP asli dulu: `docs/SAMP_FASA.md` draf v2 (S0-S20 SA-MP asli ikut senarai open.mp, setiap item satu fasa; M1-M5 MALAYCITY kemudian). Tiada kod. Tunggu setuju + server ujian. |
 | 9 Dis 2026 | chat lain | User setuju ("teruskan"). `docs/SENARAI_SAMP.md` (256 baris ikut fasa). **S0 siap:** `mc/samp` (teras + game_mobile), 21 pintu (`mc/pintu`, -include mc_pintu.h), suis SA-MP launcher (skrip kongsi), fail `SAMP/` + data dulu, ScriptCommand lewat CRunningScript, UI mcui WKWebView, CI PAWN (`pawn.yml`), semak sintaks aarch64 di Linux (`tools/uji_compile/semak_a64.sh`). CI iOS run 48241369522 lulus (ipa 11 MB, simbol pintu + mcui dalam bundle; run 48241091404 gagal: sifat SOURCE CMake tak faham `SHELL:`), CI PAWN lulus tanpa amaran (`mc_uji.amx`). Tunggu uji user. |
 | 9 Dis 2026 | chat lain | Uji 1 S0: SA-MP ON crash SIGSEGV 0x38 `CFileLoader::LoadPedObject` (stor model ped 278 penuh, `SAMP/peds.ide` ~311 ped). Pintu data #22 `ModelInfo.cpp` → `mc/pintu/mc_had_model.h` (ped 1000, atomik 20000, kenderaan 600, damage/senjata/clump 300, tobj 500), `units.py` -iquote mc/pintu, semak aarch64 + static_assert lulus. RET populasi/cheat/cutscene app lama dikaji, tak diikut (sebab dalam `mc/pintu/README.md`). CI iOS run 48247154566 lulus (unit gagal 0, ipa 10.9 MB). Tunggu uji 2. |
+| 9 Dis 2026 | chat lain | **S0 diuji iPhone, lulus** (16:11 ON, 16:13 OFF; user: "semua dah ok, cuma ui tu saja bertindih masuk dalam map"). Ditick: PELAN_FASA, SENARAI_SAMP (16 baris diuji, Start Game belum dicuba, SP 10/14). Log ON jumpa ~1000 `Too many objects without modelinfo structures`: ON baca cache MINFO/CINFO mod OFF → `platform/kongsi/cache/mc_cache.cpp` (cache ON dalam `mc_cache/`, cop data setiap mod; uji Linux lulus). Kad mcui disorok bila menu GTA terbuka (`mc_ui_tunjuk`). Soalan server ujian S1 ditanya. |

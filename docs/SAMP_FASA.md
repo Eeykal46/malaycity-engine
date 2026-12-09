@@ -1,8 +1,8 @@
 # SA-MP: Pelan Fasa (MALAYCITY Engine)
 
 Ditulis 9 Dis 2026 atas permintaan user: "fikir lebih dalam, check app lama kita dan kuzia15/SAMP-Mobile GTA-2.10,
-bandingkan, buat list fasa, pastu nanti baru buat ikut fasa". User setuju 9 Dis 11:45 ("teruskan"). **S0 siap
-(kod + build), tunggu user uji** (`mc/samp/uji/S0_PANDUAN.md`). Senarai item + status: `docs/SENARAI_SAMP.md`.
+bandingkan, buat list fasa, pastu nanti baru buat ikut fasa". User setuju 9 Dis 11:45 ("teruskan"). **S0 diuji
+iPhone 9 Dis 16:11, lulus** (`mc/samp/uji/S0_PANDUAN.md`); seterusnya S1. Senarai item + status: `docs/SENARAI_SAMP.md`.
 Peraturan asas: `docs/PELAN_FASA.md` ("Peraturan SA-MP", "Peraturan semua platform",
 "Cara asingkan bug").
 
@@ -61,7 +61,7 @@ dua kali.
 (M1). Kalau nak main di server MALAYCITY lebih awal, M1 boleh dibawa naik selepas S4.
 
 ### Asas (connect, spawn, jalan kaki, chat, sync pemain)
-- **S0 Asas, tiada server lagi (SIAP 9 Dis, tunggu uji user).** `mc/samp/{core,game_mobile}` + CMake; suis SA-MP
+- **S0 Asas, tiada server lagi (DIUJI iPhone 9 Dis 16:11, lulus).** `mc/samp/{core,game_mobile}` + CMake; suis SA-MP
   ON/OFF dalam tetapan launcher (tab Game Files, lalai ON; skrip kongsi `platform/kongsi/launcher/tetapan_samp.js`);
   fail `SAMP/` (main.scm, script.img, gta.dat, peds.ide, vehicles.ide, handling.cfg, weapon.dat) lewat lapisan fail
   kita + fail data dulu sebelum APK (macam client lama); `TEXDB\SAMP.IMG`, `SAMPCOL.IMG`, pangkalan tekstur `samp`;

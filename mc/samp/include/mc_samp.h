@@ -46,6 +46,10 @@ void mc_samp_platform_log(const char *baris);
 // thread game; platform hantar ke thread UI. Tiada lapisan UI (SA-MP OFF): tiada apa-apa.
 void mc_ui_hantar(const char *ev, const char *json);
 
+// Tunjuk (1) atau sorok (0) seluruh lapisan UI mcui, contohnya masa menu GTA (jeda, peta, tetapan) terbuka. Boleh
+// dipanggil dari thread game; platform tukar di thread UI. Bila tersorok, semua sentuhan terus ke game.
+void mc_ui_tunjuk(int nampak);
+
 #ifdef __cplusplus
 }
 #endif

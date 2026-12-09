@@ -47,3 +47,38 @@ Platform: **iOS** sahaja buat masa ni (Android dan PC belum ada build; kod SA-MP
 Kalau apa-apa tak sama (contoh skrin hitam, crash, `TIADA`, `BEZA`), hantar log + gambar skrin. Untuk tahu bug SA-MP
 atau GTA: ulang dengan suis OFF. Jadi juga bila OFF = bug GTA/port; jadi bila ON sahaja = bug SA-MP
 (`docs/PELAN_FASA.md` "Cara asingkan bug").
+
+## Keputusan uji iPhone (9 Dis 2026)
+
+- 14:36: SA-MP ON crash masa muat `SAMP/peds.ide` (stor model ped GTA 278 penuh). Dibaiki: had stor model
+  (`mc/pintu/mc_had_model.h`).
+- 16:11 (ON) + 16:13 (OFF): **lulus**. User: "semua dah ok, cuma ui tu saja bertindih masuk dalam map". Log: fail `SAMP/`
+  dialih, 10 daripada 14 fungsi single player dimatikan (4 lagi kesan roda kenderaan, belum ada kenderaan),
+  `ScriptCommand ... SAMA`, mcui sedia, simpanan jeda dihalang. Start Game (langkah 4) tak dicuba.
+- Dua masalah dibaiki selepas uji tu (tunggu uji bersama build seterusnya):
+  1. Kad mcui bertindih dengan menu jeda / peta GTA: lapisan mcui kini disorok bila menu GTA terbuka.
+  2. Mod SA-MP guna cache muat GTA mod OFF (`models/MINFO.BIN`, `CINFO.BIN`), jadi ~1550 model SA-MP dalam `samp.img`
+     tak didaftar (~1000 baris `Too many objects without modelinfo structures`). Kini ON guna cache sendiri
+     (`mc_cache/samp_minfo.bin`, `samp_cinfo.bin`) dan cache dibuang bila fail data berubah.
+
+## Uji pembaikan (build selepas 9 Dis 16:15)
+
+1. Pasang IPA baru, SA-MP **ON**, tekan MAIN. Kali pertama muat lambat sikit (cache dibina semula sekali).
+2. Dalam game, buka menu jeda GTA (peta). Kad MALAYCITY patut **hilang**. Tekan Resume: kad keluar balik.
+3. Tutup app, buka lagi, MAIN sekali lagi (SA-MP ON). Muat patut laju macam biasa.
+4. Hantar `log.txt`.
+
+Baris log yang dicari:
+
+```
+cache muat GTA (SA-MP ON, ...): cop data belum ada (... fail), 0 fail cache dibuang, GTA bina semula ...   (kali pertama)
+fail baca MODELS\MINFO.BIN (cache SA-MP: mc_cache/samp_minfo.bin) -> TIADA                                   (kali pertama)
+fail tulis MODELS\MINFO.BIN (cache SA-MP: mc_cache/samp_minfo.bin) -> Documents/ (fopen)
+[SAMP] menu GTA dibuka: mcui disorok
+[SAMP] menu GTA ditutup: mcui ditunjuk
+cache muat GTA (SA-MP ON, ...): cop data sama (... fail), cache dikekalkan                                    (kali kedua)
+fail baca MODELS\MINFO.BIN (cache SA-MP: mc_cache/samp_minfo.bin) -> mc_cache/samp_minfo.bin                 (kali kedua)
+```
+
+Baris `Too many objects without modelinfo structures` patut tiada (atau jauh kurang). Mod OFF pun bina cache sendiri
+semula sekali (`cache muat GTA (SA-MP OFF, ...)`).

@@ -366,3 +366,30 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   MB untuk DFF poligon tinggi, emu_ArraysGetID NULL untuk LOD/DFF rosak, pool CVehicleStructure 50 -> 512 untuk >50
   jenis kenderaan), Pools.cpp (pool entiti dari mc_limits.ini), CStreaming Init2 (memori streaming +
   rwObjectInstances). Nilai dalam S6 (kenderaan), S12 (objek) dan M5 (had/modloader).
+
+[09 Dec 2026 16:29] S0 DIUJI IPHONE: LULUS; PEMBAIKAN KAD MCUI DALAM MENU GTA + CACHE MUAT IKUT MOD
+- User (16:15): "aku nak test semua dah ok, cuma ui tu saja bertindih masuk dalam map, teruskan project kita" + log.txt
+  (16:13, SA-MP OFF), log_sebelum.txt (16:11, SA-MP ON), fail.txt, 2 gambar (dunia SA-MP + teks status "ScriptCommand OK"
+  + kad mcui; menu jeda peta GTA dengan kad mcui bertindih).
+- Log ON 16:11: fail SAMP/ dialih (handling.cfg, vehicles.ide, peds.ide, gta.dat, script.img, weapon.dat, main.scm),
+  SAMP\samp.IDE dimuat, texdb samp + SAMP.IMG slot 2 + SAMPCOL.IMG slot 3, menu utama terus mula game, 10/14 fungsi SP
+  dimatikan (4 kesan roda: tiada kenderaan), "ScriptCommand 00A0 ... SAMA", mcui sedia, simpanan jeda dihalang bila ke
+  latar belakang (4 kali), 30 FPS, tiada crash ~55 s. Start Game dihalang tak dicuba. Log OFF 16:13: GTA asal 60/33 FPS.
+- JUMPA dalam log ON: ~1000 baris "Too many objects without modelinfo structures" selepas MODELS\MINFO.BIN dibaca.
+  Punca: CModelInfoAccelerator (MINFO.BIN = ID model setiap DFF ikut susunan direktori IMG, 20550 uint16) dibina mod
+  OFF (IMG gta3 + gta_int sahaja). ON tambah SAMP.IMG + SAMPCOL.IMG + IDE SA-MP: GetModelInfoFast baca ID lapuk (0 di
+  hujung, -1 untuk ped SA-MP 290-311 dalam gta3.img), hash tak sama -> NULL -> DFF masuk ms_pExtraObjectsDir (550
+  slot, CDirectory::AddItem cetak mesej bila penuh). Akibat nanti: skin/objek SA-MP dari samp.img tak boleh distream.
+  CINFO.BIN (CColAccel) sama: ON baca cache OFF, ColDef slot col SA-MP dibaca melepasi bilangan dalam fail.
+- Baiki: platform/kongsi/cache/mc_cache.cpp (C++17, kongsi semua platform): mc_cache_semak(akar, samp) dari main()
+  sebelum indeks data: cop data FNV-1a (nama huruf kecil + saiz + masa ubah fail .ide .ipl .img .col .dat .txd .dff,
+  tanpa mc_cache/ dan nama '.') disimpan mc_cache/cop_samp.txt / cop_gta.txt; lain = cache mod tu dibuang (ON:
+  mc_cache/samp_minfo.bin + samp_cinfo.bin; OFF: models/MINFO.BIN + CINFO.BIN, tanpa kira huruf). mc_cache_alih dari
+  OS_FileOpen iOS (baca + tulis): SA-MP ON alih MINFO.BIN/CINFO.BIN ke mc_cache/. Macam client lama
+  (MC_Limits_ModelCaches UJI16/UJI67, cop + buang) tapi ikut mod. Uji Linux (g++ -std=c++17): 8 senario lulus.
+- Baiki: kad mcui bertindih menu: pintu.cpp semak_menu() setiap frame (CGame::Process jalan walaupun menu terbuka,
+  gMobileMenu.Update dalam situ): gMobileMenu.IsActive() berubah -> mc_ui_tunjuk(0/1) (baru dalam mc_samp.h, disediakan
+  platform; iOS MCUiLapisan.swift isHidden di thread utama). Log 20 kali pertama.
+- Ditick: PELAN_FASA S0 [x]; SENARAI_SAMP 13 baris diuji, Start Game "siap (belum dicuba)", SP "diuji (10/14)", +2 baris
+  baru siap (sorok mcui, cache). CI ios.yml semak simbol mc_ui_tunjuk, mc_cache_semak, mc_cache_alih.
+- Soalan server ujian S1 dihantar ke user (16:20): (a) server kedua open.mp + mc_uji.amx atau (b) MALAYCITY RP terus.

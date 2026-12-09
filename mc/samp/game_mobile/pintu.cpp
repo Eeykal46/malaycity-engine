@@ -10,6 +10,7 @@
 #include "Code/Core/Pools.h"
 #include "Code/Core/player.h"
 #include "Code/Core/zones.h"
+#include "Code/FrontEnd/MobileMenu.h"
 #include "Code/Peds/PlayerPed.h"
 #include "Code/Renderer/Streaming.h"
 #include "Code/Renderer/font.h"
@@ -46,6 +47,25 @@ bool MulaDiminta;    // menu utama dah minta game mula (mc_samp_mula_terus)
 bool FramePertama = true;
 bool SkripDiuji;
 const char *KeadaanSkrip = "ScriptCommand belum diuji";
+int MenuTadi = -1;   // menu GTA terbuka pada frame lepas (-1 = belum disemak)
+int MenuDilog;       // bilangan baris log buka/tutup menu (dihadkan supaya log tak penuh)
+
+// Menu GTA (jeda, peta, tetapan, ...) terbuka: lapisan mcui disorok supaya tak bertindih dengan menu, macam SA-MP PC
+// yang tak lukis UI atas menu jeda. Ditunjuk semula bila menu ditutup. Uji 9 Dis 16:11: kad menyambung atas peta jeda.
+// gMobileMenu.Update dipanggil dalam CGame::Process juga, jadi semakan ni jalan setiap frame walaupun menu terbuka.
+void semak_menu()
+{
+    const int menu = gMobileMenu.IsActive() ? 1 : 0;
+    if (menu == MenuTadi)
+        return;
+    MenuTadi = menu;
+    mc_ui_tunjuk(!menu);
+    if (MenuDilog < 20)
+    {
+        MenuDilog++;
+        mc_samp_log("menu GTA %s: mcui %s", menu ? "dibuka" : "ditutup", menu ? "disorok" : "ditunjuk");
+    }
+}
 
 // S0: uji ScriptCommand sekali bila pemain wujud. Opcode 00A0 (get_char_coordinates) atas ped pemain, banding
 // dengan kedudukan terus dari GTA.
@@ -83,6 +103,7 @@ extern "C" void mc_samp_setiap_frame(void)
     if (!SkripDiuji)
         uji_skrip();
 
+    semak_menu();
     mcsamp::proses_ui();
 }
 

@@ -5,6 +5,7 @@
 // Jambatan sama dengan Android (McUi.java):
 //   JS -> native: window.mcNative.send(ev, json) / setModal(bool) / setHot(x, y, w, h) / showIme()
 //   native -> JS: MC.recv(ev, data)   (mc_ui_hantar dari mc/samp, thread apa pun)
+//   mc_ui_tunjuk(0/1): sorok seluruh lapisan bila menu GTA terbuka (mc/samp/game_mobile/pintu.cpp)
 // Sentuhan: WebView ambil sentuhan HANYA dalam kawasan panas (setHot, pecahan skrin, contoh pulau) atau bila modal
 // terbuka (setModal). Tempat lain hitTest pulang nil, jadi sentuhan terus ke paparan SDL (kawalan game).
 import UIKit
@@ -34,6 +35,7 @@ private final class MCUiLapisan: NSObject, WKScriptMessageHandler, WKNavigationD
     private var webView: MCUiWebView?
     private var dimuat = false
     private var beratur: [String] = []
+    private var tersorok = false  // mc_ui_tunjuk(0): menu GTA terbuka
 
     private static let shim = """
     (function(){
@@ -84,12 +86,19 @@ private final class MCUiLapisan: NSObject, WKScriptMessageHandler, WKNavigationD
         if #available(iOS 16.4, *) {
             wv.isInspectable = true
         }
+        wv.isHidden = tersorok
         induk.addSubview(wv)
         webView = wv
         // akses baca ke assets/: mcui guna fon ../launcher/media/fonts
         wv.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent().deletingLastPathComponent())
         mcLog("[MC-IOS] mcui: WebView lutsinar dipasang \(Int(induk.bounds.width))x\(Int(induk.bounds.height)) titik, "
               + "sentuhan lalu ke game kecuali kawasan UI")
+    }
+
+    // Sorok/tunjuk seluruh lapisan (menu GTA terbuka). Tersorok: hitTest tak dipanggil, sentuhan terus ke game.
+    func tunjuk(_ nampak: Bool) {
+        tersorok = !nampak
+        webView?.isHidden = tersorok
     }
 
     func hantar(ev: String, json: String) {
@@ -171,4 +180,10 @@ public func mcUiHantar(_ ev: UnsafePointer<CChar>?, _ json: UnsafePointer<CChar>
     let e = String(cString: ev)
     let j = String(cString: json)
     DispatchQueue.main.async { MCUiLapisan.shared.hantar(ev: e, json: j) }
+}
+
+@_cdecl("mc_ui_tunjuk")
+public func mcUiTunjuk(_ nampak: Int32) {
+    let n = nampak != 0
+    DispatchQueue.main.async { MCUiLapisan.shared.tunjuk(n) }
 }

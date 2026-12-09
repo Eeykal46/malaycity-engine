@@ -32,7 +32,7 @@ set(CMAKE_CXX_EXTENSIONS ON) # -std=gnu++14, macam tools/cc.sh asal
 get_filename_component(REPO ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
 set(GAME ${REPO}/game/gtasa-android-matching)
 set(PINTU ${REPO}/mc/pintu)
-set(KONGSI ${REPO}/platform/kongsi)  # kod platform yang dikongsi iOS/PC/Android (bunyi)
+set(KONGSI ${REPO}/platform/kongsi)  # kod platform yang dikongsi iOS/PC/Android (bunyi, cache muat)
 set(MC_SAMP ${REPO}/mc/samp)  # client SA-MP (semua platform)
 set(MC_UI ${REPO}/mc/ui)  # UI HTML dalam game (mcui), semua platform
 if(NOT EXISTS ${GAME}/config/units-arm64.csv)
@@ -125,6 +125,12 @@ target_compile_options(openal_sdl PRIVATE ${GAME_FLAGS} -ffinite-math-only
 target_link_libraries(openal_sdl PRIVATE SDL2::SDL2-static)
 set_property(SOURCE ${KONGSI}/openal/openal_sdl.c APPEND PROPERTY OBJECT_DEPENDS
              ${KONGSI}/openal/alc_sdl.c ${KONGSI}/openal/config.h ${KONGSI}/include/mc_bunyi.h)
+
+# Kod platform dikongsi lain (C++17, sama untuk semua platform): cache muat GTA (MODELS\MINFO.BIN, CINFO.BIN) ikut
+# suis SA-MP + cop data, dipanggil dari main() dan OS_FileOpen (platform/kongsi/cache).
+add_library(mc_kongsi OBJECT ${KONGSI}/cache/mc_cache.cpp)
+target_include_directories(mc_kongsi PRIVATE ${KONGSI}/include)
+set_target_properties(mc_kongsi PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
 
 # Client SA-MP (mc/samp, sama untuk semua platform): teras tanpa kod GTA (core) + jambatan yang panggil GTA ikut nama
 # (game_mobile). Tiada hook: GTA panggil kita lewat pintu satu baris (mc/pintu, ditampal ke salinan, units.py). Header
@@ -252,7 +258,7 @@ endif()
 add_executable(MalayCity MACOSX_BUNDLE
   $<TARGET_OBJECTS:gtasa_game> $<TARGET_OBJECTS:gtasa_thirdparty>
   $<TARGET_OBJECTS:oswrapper_ios> $<TARGET_OBJECTS:sistem_ios> $<TARGET_OBJECTS:openal_sdl>
-  $<TARGET_OBJECTS:mc_samp>
+  $<TARGET_OBJECTS:mc_samp> $<TARGET_OBJECTS:mc_kongsi>
   platform/mc_ios_launcher.c ${MC_LAUNCHER_OBJ} ${MC_BUNDLE_FAIL})
 set_target_properties(MalayCity PROPERTIES
   LINKER_LANGUAGE CXX
