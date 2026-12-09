@@ -456,3 +456,23 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Langkah 2 diberi: tutup server, muat turun artifact amx run PAWN 48291995757 (artifact 16278096372, mc_uji.amx 4126 bait
   sama seperti sebelum, luput 8 Jan 2027, repo public tapi muat turun artifact perlu log masuk GitHub), salin
   mc_uji.amx ke Server\gamemodes.
+
+[09 Dec 2026 23:00] USER PILIH SAMP-SERVER 0.3.7-R2 (BUKAN OPEN.MP); SERVER UJI JALAN; RAKNET -DNDEBUG
+- 22:55 open.mp jalan dengan mc_uji ("[UJI] gamemode ujian MALAYCITY Engine, fasa S1"; amaran "Legacy key `hostname`
+  supplied, using `name`" dari SendRconCommand hostname = biasa di open.mp).
+- 22:57 user: "tak pa aku tak jadi guna openmp" + hantar samp037_svr_R2-2-1_win32.zip (sumber dia sendiri).
+  sha256 781db1d35a3d74fee84952d8d22731c8abbc78cc6baa571b65bd4d5d366fbe78, 2 094 300 bait. Isi: susunan pakej rasmi
+  (samp-server.exe 950272 bait 2017-09-01, announce.exe, samp-npc.exe, server.cfg, server-readme.txt, samp-license.txt,
+  filterscripts/gamemodes/include/npcmodes/pawno/scriptfiles contoh), tiada fail tambahan. Exe: "v0.3.7-R2, (C)2005-2015
+  SA-MP Team", ada teks "Your password must be changed from the default password". server.cfg asal: rcon_password
+  changeme, port 7777, gamemode0 grandlarc 1, filterscripts gl_actions gl_realtime gl_property ..., tiada baris query
+  (lalai hidup). Tak dapat sahkan exe 100% asli (laman rasmi tiada pakej server lagi).
+- 22:58 log server user: v0.3.7-R2, filterscripts = "", 0 plugin, 0 filterscript, "[UJI] gamemode ujian MALAYCITY
+  Engine, fasa S1". Laptop siap (langkah 1-4), firewall belum disahkan (lihat bila telefon cari server).
+- Semakan RakNet sebelum uji telefon: RPC tak didaftar -> RakAssert(0) (kosong tanpa _DEBUG) + return false, abai =
+  selamat. Tapi build iOS tiada NDEBUG (CMAKE_*_FLAGS_RELWITHDEBINFO "-O2 -g"), jadi ~216 assert() RakNet aktif
+  (contoh BitStream Read 0 bait -> abort). Client Android lama: build release CMake (NDEBUG). Baiki:
+  platform/ios/CMakeLists.txt target_compile_definitions(mc_raknet PRIVATE NDEBUG); assert tiada kesan sampingan
+  (semak grep). Linux g++ -DNDEBUG: 45/45 fail RakNet dicompile. Masuk IPA run seterusnya.
+- Langkah iPhone diberi: IPA run 48291995759 (artifact 16277617017, kod S1 sama, tanpa NDEBUG), WiFi sama, SA-MP ON,
+  MAIN, Allow Local Network, hantar gambar skrin + konsol laptop.

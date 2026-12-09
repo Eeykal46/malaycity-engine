@@ -141,6 +141,10 @@ file(GLOB MC_RAKNET_SOURCES CONFIGURE_DEPENDS ${MC_SAMP}/vendor/raknet/*.cpp ${M
 add_library(mc_raknet OBJECT ${MC_RAKNET_SOURCES})
 target_include_directories(mc_raknet PRIVATE ${MC_SAMP}/vendor/serasi ${MC_SAMP}/vendor/raknet)
 target_compile_options(mc_raknet PRIVATE -funsigned-char -w)
+# RakNet ada ~216 assert() standard. Build kita tiada NDEBUG (-O2 -g ikut game asal), jadi semuanya aktif: assert gagal
+# = abort app (contoh baca 0 bait dari paket server). Build release client Android lama (CMake Release/RelWithDebInfo)
+# takrif NDEBUG, jadi di sana assert mati. Ikut client lama, untuk RakNet sahaja. RakAssert dah kosong tanpa _DEBUG.
+target_compile_definitions(mc_raknet PRIVATE NDEBUG)
 set_target_properties(mc_raknet PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS ON)
 
 file(GLOB MC_SAMP_SOURCES CONFIGURE_DEPENDS ${MC_SAMP}/core/*.cpp ${MC_SAMP}/game_mobile/*.cpp)

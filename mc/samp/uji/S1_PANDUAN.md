@@ -13,6 +13,8 @@ Server: **samp-server 0.3.7** kalau laptop dah ada (sama dengan server MALAYCITY
 tiada pakej server; salinan samp-server di laman lain dielak. open.mp terima client 0.3.7 (`network.allow_037_clients`
 lalai `true`), query hidup (`enable_query` lalai `true`), port lalai `7777`, dan `mc_uji.amx` jalan tanpa compile
 semula. Plugin samp-cef belum tentu jalan di open.mp, jadi server MALAYCITY sebenar tak diubah.
+Laptop user (9 Dis): open.mp dicuba dulu (jalan, 22:55), lepas tu user pilih **samp-server 0.3.7-R2** yang dia dapat
+sendiri (`samp037_svr_R2-2-1_win32.zip`, exe tulis `v0.3.7-R2`, isi pakej standard tanpa fail lain). Ini yang dipakai.
 
 open.mp dan samp-server ada versi Windows dan Linux sahaja. Laptop Mac: berhenti, bincang dulu.
 
@@ -29,8 +31,9 @@ open.mp dan samp-server ada versi Windows dan Linux sahaja. Laptop Mac: berhenti
      `["mc_uji 1"]`. Port kekal `7777`. `"rcon"` biar: config asal dah boleh mula (9 Dis 22:48); docs open.mp kata server
      tak mula kalau password `changeme`, jadi tukar hanya kalau konsol mengadu.
    - samp-server: dalam `server.cfg` tulis `gamemode0 mc_uji 1`, `port 7777`, `query 1` (game cari server lewat query;
-     `query 0` = tak jumpa), kosongkan baris `filterscripts` (skrip contoh boleh ubah jam) dan tukar `rcon_password`
-     dari `changeme`.
+     `query 0` = tak jumpa), kosongkan baris `filterscripts` (asal `gl_actions gl_realtime gl_property ...`; gl_realtime
+     ubah jam) dan tukar `rcon_password` dari `changeme` (exe enggan mula: "Your password must be changed from the
+     default password"). Jadi bila konsol tunjuk `filterscripts = ""`, `Loaded 0 filterscripts.` dan baris `[UJI]`.
 4. Jalankan `omp-server.exe` (atau `samp-server.exe`). Keluar "Windows protected your PC": **More info** > **Run
    anyway**. Windows Firewall tanya: tanda kotak **Private** dan **Public** (server ujian sahaja, boleh buang nanti),
    tekan **Allow access**. Konsol patut tunjuk `[UJI] gamemode ujian MALAYCITY Engine, fasa S1`. Amaran open.mp
