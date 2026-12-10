@@ -540,3 +540,22 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   50%, SPAWN merah #FF2E4D + cahaya teks hitam Tektur, >> gelap; tengah bawah). B = < dan > besar 58 px di tepi
   kiri/kanan (dalam kawasan selamat 47 px, untuk ibu jari), SPAWN 200x46 tengah bawah, plat di atas. Watak = siluet
   gantian. Dihantar spawn_A.png + spawn_B.png. Tunggu pilihan.
+
+[10 Dec 2026 09:25] DEMO UI: NOTIS SAMBUNGAN DI ATAS + SPAWN A1/A2 + UI MCUI SEDIA ADA
+- User (09:13): "aku nak a tapi yang notification tu buat macam android kat atas cuba bagi demo aku nak pastikan ui aku
+  semua hidup cuba bagi demo dulu aku nak pilih". Tafsiran (tak pasti, jadi demo pilihan): "notification" = kad tengah
+  "Menyambung ke server... tiada WiFi..." (uji 10 Dis 08:54). App Android lama: kad #cn juga di tengah (top 42%), TAPI
+  mesej sambungan keluar dalam chat atas kiri (netgame.cpp addDebugMessage "Connecting to Server..." /
+  "Connected. Joining the game...", kelabu BEBEBE; info 00C8C8), dan notis lain dalam pulau atas (#isl, pushNote).
+  Kemungkinan lain: "notification" = plat CLASS dalam demo A -> A2 (info kelas dalam pulau atas).
+- mcui/index.html = SAMA bait dengan MALAYCITY_FULL assets/mcui/index.html (cmp). Android f/: gtaweap3.ttf, stmono.ttf,
+  tektur900y.ttf; repo cuma tektur (gtaweap3 = fail SA-MP, S9 ambil dari data SAMP/fonts; McMono dari
+  ../launcher/media/fonts share-tech-mono, ada dalam bundle iOS).
+- Alat baru tools/demo/demo_mcui.py: salin mcui + fon launcher ke /tmp, latar demo_spawn.html?v=bg&w=0, panggil MC.recv
+  macam native (conn, players, kill, sb_show, dlg, net), cadangan pulau dilukis dengan CSS mcui sendiri. demo_spawn.html:
+  +v=A2 (pulau gaya A mcui), +v=bg, fon McMono, tag pendek "DEMO A1/A2/B".
+- Gambar dihantar: 1_Notis_pilihan1_chat_atas_kiri, 2_Notis_pilihan2_pulau_atas (NO WIFI),
+  3_Notis_pilihan2_semua_keadaan (SEARCHING, NO WIFI, LOCAL NETWORK, CONNECTING + sedia ada: kiraan pemain,
+  RECONNECTING, SERVER RESTART, RECONNECTED), 4_Spawn_A1_plat_atas_butang, 5_Spawn_A2_info_dalam_pulau_atas,
+  6_UI_pulau_dan_kill_feed (gtaweap3 dari MALAYCITY_FULL untuk demo sahaja, tak masuk repo), 7_UI_senarai_pemain,
+  8_UI_dialog. Tunggu pilihan: notis 1 / 2 / dua-dua, spawn A1 / A2.

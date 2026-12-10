@@ -4,7 +4,8 @@
 #
 #   python3 -I tools/demo/demo_spawn.py <folder hasil>
 #
-# Hasil: spawn_A.png (sama app Android lama), spawn_B.png (butang tepi ikut ibu jari).
+# Hasil: spawn_A.png (sama app Android lama), spawn_A2.png (butang A + info kelas dalam pulau atas),
+# spawn_B.png (butang tepi ikut ibu jari).
 import asyncio
 import os
 import pathlib
@@ -30,7 +31,7 @@ async def utama(keluar):
         browser = await p.chromium.launch(executable_path=laluan, headless=True) if laluan else \
             await p.chromium.launch(headless=True)
         halaman = await browser.new_page(viewport={"width": 844, "height": 390}, device_scale_factor=3)
-        for v in ("A", "B"):
+        for v in ("A", "A2", "B"):
             await halaman.goto(f"{html}?v={v}")
             await halaman.evaluate("document.fonts.ready")
             fail = os.path.join(keluar, f"spawn_{v}.png")

@@ -1,13 +1,15 @@
 <!DOCTYPE html>
 <!-- HTML, tools/demo/demo_spawn.html, demo sahaja (bukan kod game). Skrin pilih kelas SA-MP fasa S2 untuk user pilih
      sebelum kod mcui ditulis (CLAUDE.md: demo gambar dulu). ?v=A sama app Android lama (UIA10 pilihan 07: plat
-     "CLASS 03 / 12 · SKIN 280" atas butang << SPAWN >>, gaya A), ?v=B butang tepi ikut ibu jari. Saiz iPhone 13 Pro
-     landskap 844x390 CSS px, kawasan selamat takuk 47 px. Gambar: tools/demo/demo_spawn.py. -->
+     "CLASS 03 / 12 · SKIN 280" atas butang << SPAWN >>, gaya A), ?v=B butang tepi ikut ibu jari, ?v=A2 butang A +
+     info kelas dalam pulau atas (gaya pulau mcui), ?v=bg latar sahaja (&w=0 tanpa watak, untuk demo mcui). Saiz
+     iPhone 13 Pro landskap 844x390 CSS px, kawasan selamat takuk 47 px. Gambar: tools/demo/demo_spawn.py. -->
 <html lang="ms">
 <head>
 <meta charset="utf-8">
 <style>
 @font-face{font-family:McTek;src:url("../../mc/ui/mcui/f/tektur900y.ttf");font-weight:900}
+@font-face{font-family:McMono;src:url("../../platform/ios/launcher/assets/launcher/media/fonts/share-tech-mono-latin-400-normal.woff2")}
 :root{--red:#FF2E4D;--gelap:rgba(10,4,8,.9)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:844px;height:390px;overflow:hidden;background:#05070c}
@@ -25,8 +27,18 @@ body{position:relative;font-family:Inter,-apple-system,system-ui,sans-serif;colo
 .plat{position:absolute;left:50%;transform:translateX(-50%);height:24px;display:flex;align-items:center;gap:8px;
   padding:0 12px;background:rgba(10,4,8,.9);border-left:2px solid var(--red);
   box-shadow:inset 0 -1px 0 rgba(255,46,77,.35);white-space:nowrap;
-  font:400 11px Menlo,"DejaVu Sans Mono",monospace;letter-spacing:1px;color:rgba(255,255,255,.9)}
+  font:400 11px McMono,Menlo,monospace;letter-spacing:1px;color:rgba(255,255,255,.9)}
 .plat i{width:7px;height:7px;background:var(--red);transform:rotate(45deg)}
+/* pulau gaya A mcui (index.html: hujung tirus heksagon, kecerunan gelap, garis merah bawah, titik berlian) */
+.pulau{position:absolute;top:3px;left:50%;transform:translateX(-50%);height:28px;display:flex;align-items:center;gap:7px;
+  padding:0 18px 0 15px;background:linear-gradient(180deg,#0d0709,#030203);white-space:nowrap;
+  clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);
+  font:400 12.5px McMono,Menlo,monospace;color:#F5F5F7}
+.pulau:after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--red),transparent)}
+.pulau i{width:6px;height:6px;margin:0 2px;background:var(--red);box-shadow:0 0 8px var(--red);transform:rotate(45deg)}
+.pulau b{font:900 12.5px McTek,Impact,sans-serif;letter-spacing:1px}
+.pulau span{color:#8E8E93}
 .btn{position:absolute;display:block}
 .btn svg{display:block;overflow:visible}
 .btn.merah svg{filter:drop-shadow(0 0 6px rgba(255,46,77,.55)) drop-shadow(0 0 14px rgba(255,46,77,.25))}
@@ -73,17 +85,21 @@ function butang(x, y, w, h, jenis, isi) {
 function plat(x, y) {
   return `<div class="plat" style="left:${x}px;top:${y}px"><i></i>CLASS 03 / 12 &middot; SKIN 280</div>`;
 }
-const v = new URLSearchParams(location.search).get('v') || 'A';
+const q = new URLSearchParams(location.search), v = q.get('v') || 'A';
+if (q.get('w') === '0') document.querySelector('.watak').style.display = 'none';
 const W = 844, H = 390, kiri = 47, kanan = 47;   // kawasan selamat takuk iPhone landskap
 let h = '';
-if (v === 'A') {
+if (v === 'A' || v === 'A2') {
   // A: sama app Android lama: plat 8 px atas butang, tiga butang di tengah bawah
   const bh = 40, pw = 64, sw = 168, gap = 10, bawah = 22;
   const jum = pw * 2 + sw + gap * 2, x0 = (W - jum) / 2, y = H - bawah - bh;
-  h += plat(W / 2, y - 8 - 24);
+  if (v === 'A') h += plat(W / 2, y - 8 - 24);
+  else h += '<div class="pulau"><i></i><b>CLASS 03 / 12</b><span>&middot; SKIN 280</span></div>';
   h += butang(x0, y, pw, bh, 1, '<') + butang(x0 + pw + gap, y, sw, bh, 2, 'SPAWN') +
        butang(x0 + pw + gap + sw + gap, y, pw, bh, 1, '>');
-  document.getElementById('tag').innerHTML = 'DEMO <b>A</b> &middot; SAMA APP ANDROID LAMA';
+  document.getElementById('tag').innerHTML = v === 'A' ? 'DEMO <b>A1</b>' : 'DEMO <b>A2</b>';
+} else if (v === 'bg') {
+  // latar sahaja (demo mcui letak UI sendiri di atas)
 } else {
   // B: tukar kelas di tepi skrin (ibu jari kiri/kanan), SPAWN besar di tengah bawah, plat di atas
   const sb = 58, bh = 46, sw = 200;
@@ -91,7 +107,7 @@ if (v === 'A') {
   h += butang(W - kanan - 14 - sb, (H - sb) / 2 + 10, sb, sb, 1, '>');
   h += butang((W - sw) / 2, H - 20 - bh, sw, bh, 2, 'SPAWN');
   h += plat(W / 2, 40);
-  document.getElementById('tag').innerHTML = 'DEMO <b>B</b> &middot; BUTANG TEPI (IBU JARI)';
+  document.getElementById('tag').innerHTML = 'DEMO <b>B</b>';
 }
 document.getElementById('ui').innerHTML = h;
 </script>
