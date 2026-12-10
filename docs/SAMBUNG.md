@@ -184,6 +184,8 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
    `notis:<teks>`; CI Uji SA-MP tambah 4 semakan notis. `tools/demo/semak_notis.py` render mcui sebenar = sama
    rujukan launcher. **Seterusnya: S2 Spawn** (skrin A2 gaya launcher dalam mcui + RPC S2 + PAWN + panduan);
    bila user ada laptop: uji S1 + notis baru (`S1_PANDUAN.md` langkah 7 dikemas kini).
+   CI (b2b92b3): iOS 48462496796 LULUS (IPA https://github.com/Eeykal46/malaycity-engine/actions/runs/48462496796/
+   artifacts/16362096018), Uji SA-MP 48462496417 LULUS (Uji_A 11/11 termasuk 4 notis, Uji_B 3/3).
 1. Kalau tak jumpa server: semak `cari server WiFi: ... 0/253` (izin) atau firewall / AP isolation (panduan bahagian
    akhir). Cadangan: hotspot iPhone.
 2. Selepas S1 lulus: S2 Spawn (RequestClass/RequestSpawn, kamera pilih kelas, `CWorld::Players` 1004).

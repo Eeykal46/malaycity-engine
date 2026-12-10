@@ -598,3 +598,6 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   semak_a64 pintu.cpp OK; tools/demo/semak_notis.py (mcui sebenar dipacu MC.recv, 16 keadaan) = sama dengan rujukan
   pulau launcher. CI uji_samp: tambah semakan notis:Connecting to server / Joining the game / Connected / Server
   restarting.
+- [11:20] CI b2b92b3: iOS run 48462496796 LULUS (MalayCity-ipa 16362096018), Uji SA-MP run 48462496417 LULUS: Uji_A
+  11/11 (tersambung, cek, skor:77, masa:21, join/quit Uji_B, gmx, notis Connecting to server / Joining the game /
+  Connected / Server restarting), Uji_B 3/3. Gambar semak notis_sebenar.png (mcui sebenar) dihantar ke user.
