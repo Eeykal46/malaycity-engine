@@ -526,3 +526,17 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   Uji_A 60 s (tersambung cek skor:77 masa:21 join:Uji_B quit:Uji_B gmx), Uji_B masuk ~8 s selama 10 s (tersambung
   join:Uji_A cek), "gmx" ditulis ke konsol server (FIFO) pada ~25 s. Log server + client = artifact uji-samp-log.
   Bina tempatan uji_s1 OK (g++ 45 RakNet + core).
+- [09:05] CI "Uji SA-MP" run 48445019103 GAGAL: "./omp-server: error while loading shared libraries: libatomic.so.1"
+  -> tambah libatomic1:i386 + semak `ldd omp-server components/*.so | grep "not found"`. Run 48445231222 LULUS:
+  open.mp v1.6.7.3218 linux-x86 (ELF 32-bit i386, "static OpenSSL build"), 22 komponen. Uji_A: kunci auth (40 aksara),
+  ClientJoin (netgame 4057, "0.3.7"), InitGame "MALAYCITY UJI S1" id 0 jam 12 cuaca 1, ClientCheck 0x48 dijawab
+  (server: "ClientCheck jawapan dari id 0: jenis 0x48 alamat 0x0 hasil 0"), skor 77 ping 9-14, WorldTime 21 (~5 s),
+  ServerJoin Uji_B warna FF8C13FF, ServerQuit Uji_B keluar, gmx 25.0 s -> GameModeRestart -> InitGame baru 12 s
+  kemudian -> tersambung + ClientCheck lagi. Uji_B: tersambung, join:Uji_A, cek. 10/10 LULUS. Paket 41 (selepas
+  REQUEST_ACCEPTED) dilog "belum diurus" (tak menghalang). Tak diuji CI: cari_lan, iOS, GTA.
+- [09:10] S2 mula dengan demo UI (CLAUDE.md: demo gambar dulu, user pilih): tools/demo/demo_spawn.html (+ .py, Playwright
+  Chrome 844x390 @3x = 2532x1170). A = app Android lama (gui/samp_widgets/spawn.cpp UIA10 pilihan 07: plat
+  "CLASS 03 / 12 · SKIN 280" 24 px gelap + jalur/berlian merah, 8 px atas butang gaya A: << gelap 90% + garis merah
+  50%, SPAWN merah #FF2E4D + cahaya teks hitam Tektur, >> gelap; tengah bawah). B = < dan > besar 58 px di tepi
+  kiri/kanan (dalam kawasan selamat 47 px, untuk ibu jari), SPAWN 200x46 tengah bawah, plat di atas. Watak = siluet
+  gantian. Dihantar spawn_A.png + spawn_B.png. Tunggu pilihan.

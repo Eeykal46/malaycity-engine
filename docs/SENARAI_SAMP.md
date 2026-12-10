@@ -25,7 +25,10 @@ PAWN bila ada server.
   pool ColModel 50000. **Uji 2 (10 Dis 08:52 + 08:54, tanpa laptop): tiada crash**, SA-MP ON masuk dunia, cache
   kolisi SA-MP dibina sekali (muat 9.6 s → 4.4 s), sorok mcui dalam menu, Start Game + simpanan jeda dihalang, kad
   "tiada WiFi" betul. Sambungan ke server belum diuji (user di luar; uji laptop kemudian). CI `Uji SA-MP` (open.mp
-  Linux + `uji_s1`) uji protokol S1 tanpa telefon.
+  Linux + `uji_s1`) uji protokol S1 tanpa telefon: **LULUS 10 Dis 09:05** (run 48445231222): kunci auth, ClientJoin,
+  InitGame, ClientCheck (server terima jawapan), skor 77, WorldTime 21, join/quit pemain lain, gmx + InitGame semula.
+  Seterusnya: uji iPhone + laptop (cari server WiFi), dan **S2 Spawn**: demo skrin pilih kelas A/B dihantar, tunggu
+  pilihan user (`tools/demo/demo_spawn.html`).
 
 ## S0 Asas, tiada server (19)
 

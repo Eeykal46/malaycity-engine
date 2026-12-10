@@ -82,3 +82,16 @@ open.mp dan samp-server ada versi Windows dan Linux sahaja. Laptop Mac: berhenti
   (WiFi tetamu / "AP isolation"). Cara lain: hidupkan **Personal Hotspot** iPhone, sambung laptop ke hotspot tu, buka
   semula server dan game.
 - `tiada WiFi`: iPhone guna data selular sahaja.
+
+## Uji automatik (CI, tanpa telefon)
+
+Workflow `.github/workflows/uji_samp.yml` ("Uji SA-MP", ubuntu): bina `tools/uji_rangkaian/uji_s1` (kod `mc/samp/core`
++ RakNet `-DNDEBUG`, sama dengan telefon tanpa GTA), compile `mc_uji.pwn`, jalankan open.mp Linux x86 terbaru
+(`config.json`: `main_scripts ["mc_uji 1"]`), dua client: Uji_A 60 s (tersambung, cek, skor:77, masa:21, join/quit
+Uji_B, gmx), Uji_B masuk ~8 s selama 10 s; `gmx` ditulis ke konsol server (FIFO) ~25 s. Log server + client: artifact
+`uji-samp-log`. Jalan sendiri bila `mc/samp/core`, `vendor`, `include`, `uji` atau `tools/uji_rangkaian` berubah.
+
+Keputusan pertama 10 Dis 09:05 (run 48445231222): semua 10 semakan LULUS. Server: `[UJI S1] Uji_A (id 0) masuk,
+client 0.3.7`, `ClientCheck jawapan dari id 0: jenis 0x48 alamat 0x0 hasil 0`, `SetWorldTime(21) dihantar`, Uji_B
+masuk/keluar (sebab 1), gmx: mod mula semula, Uji_A masuk semula 12 s kemudian. Yang CI tak uji: cari server WiFi
+(`cari_lan.cpp`), iOS (izin Local Network, firewall laptop), GTA (jam/cuaca dalam dunia, kad mcui sebenar).
