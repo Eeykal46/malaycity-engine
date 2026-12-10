@@ -331,6 +331,18 @@ body.gl2 .gat.gx{text-shadow:2px 0 rgba(255,46,77,.6),-2px 0 rgba(62,230,255,.45
   clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);font-family:McMono,monospace;font-weight:400;font-size:12.5px;letter-spacing:.5px}
 #se .bar .pill.gahint:after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--red),transparent)}
 #se .bar .gabtn{background:rgba(10,4,8,.92);height:32px}
+/* S2. skrin pilih kelas SA-MP (user pilih demo A2 gaya launcher 10 Dis 2026: tools/demo/demo_spawn.html ?v=A3).
+   Kelas + skin dalam pulau atas (#isl gaya launcher), butang gaya A app lama (spawn.cpp) di tengah bawah:
+   < gelap, SPAWN merah, > gelap. Native "spawn" buka/tutup; tekan -> sp_prev / sp_spawn / sp_next */
+#spw{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;gap:10px}
+#spw.hide{display:none}
+#spw .spb{position:relative;display:block;height:40px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .08s}
+#spw .spb svg{display:block;overflow:visible}
+#spw .spb.m svg{filter:drop-shadow(0 0 6px rgba(255,46,77,.55)) drop-shadow(0 0 14px rgba(255,46,77,.25))}
+#spw .spb span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;
+  font:900 15px McTek,Impact,sans-serif;letter-spacing:1.5px;color:#000}
+#spw .spb.on{transform:scale(.95)}
+body.spw #kf{visibility:hidden}
 /* 33. sahkan keluar gaya A */
 #pmQuit .box.ga{position:relative;width:min(380px,80vw);padding:0;gap:0;display:flex;flex-direction:column}
 #pmQuit .box.ga .gabd{font-family:McMono,monospace;font-size:14px;line-height:1.5;color:rgba(255,255,255,.85);padding:12px 16px 4px;margin:0}
@@ -658,6 +670,7 @@ body.pm .pill:active,body.pm .round:active{transform:none}
 
 <!-- pulau (sentiasa di atas bila bersambung) -->
 <div id="isl" class="hide"><span class="dot g" id="islDot"></span><svg class="pi" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 4 6"/></svg><span class="t" id="islTxt">0</span></div>
+<div id="spw" class="hide"></div>
 
 <!-- 2. kill feed -->
 <div id="cn" class="hide"><div class="ga"><div class="wm">MALAY<b>CITY</b></div><div class="tx">Menyambung ke server… <span id="cnH" class="muted"></span></div><div class="pb"><i></i></div></div></div>
@@ -843,10 +856,12 @@ function syncModal(){var m=anyModal();document.body.classList.toggle('mdl',!!m);
 function updHot(){
   try{
     if(!NAT)return;
-    var i=$('isl');
+    var i=$('isl'),W=innerWidth,H=innerHeight;
+    // skrin pilih kelas (S2): kawasan sentuh = baris butang < SPAWN > (pulau info sahaja), sentuhan lain ke game
+    if(S.spw&&!anyModal()){var q=$('spw').getBoundingClientRect();NAT.setHot(q.left/W,q.top/H,q.width/W,q.height/H);return}
     // NOTA: offsetParent sentiasa null utk position:fixed -> guna getComputedStyle
     if(anyModal()||i.classList.contains('hide')||getComputedStyle(i).display==='none'){NAT.setHot(0,0,0,0);return}
-    var r=i.getBoundingClientRect(),W=innerWidth,H=innerHeight;
+    var r=i.getBoundingClientRect();
     NAT.setHot(r.left/W,r.top/H,r.width/W,r.height/H);
   }catch(e){}
 }
@@ -1276,6 +1291,7 @@ function noteFromSrv(o){
 function islandBody(){
   if(noteCur)return noteCur.html;
   if(S.dl)return '<span class="dot"></span><span>Dialog</span><span class="sub">· '+esc(S.dlT||'')+'</span>';
+  if(S.spw)return spwBody();
   if(S.he)return '<span class="dot"></span><span>Edit HUD</span><span class="sub">· '+((S.heTab||1)===2?'In Vehicle':'On Foot')+'</span>';
   if(S.mp){var wp=Array.isArray(MP.wp)?' · Waypoint'+(MP.d>=0?' '+mpDist(MP.d):''):'';return '<span class="dot"></span><span>Map</span><span class="sub">'+(wp||(MP.z?' · '+esc(MP.z):''))+'</span>'}
   if(S.gs)return '<span class="dot"></span><span>Settings</span><span class="sub">· '+GTN[S.gsTab]+'</span>';
@@ -1312,6 +1328,34 @@ function island(){
   i.classList.toggle('cnt',!b);
   i.innerHTML=b||('<span class="dot"></span><span class="t">'+S.count+(S.count===1?' Player':' Players')+'</span>');
   updHot();
+}
+/* ---------- S2. SKRIN PILIH KELAS: native "spawn" {v,c,n,s}; butang -> sp_prev / sp_spawn / sp_next ---------- */
+S.spw=null;
+function spwSvg(w,h,merah,isi){   // butang gaya A demo_spawn.html: selari serong, chevron ikon (bukan teks)
+  var s=Math.max(4,h*.18),pts=s+',0 '+w+',0 '+(w-s)+','+h+' 0,'+h,g='<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">';
+  if(merah)g+='<polygon points="'+pts+'" fill="#FF2E4D"/>';
+  else g+='<polygon points="'+pts+'" fill="rgba(10,4,8,.9)"/><polyline points="'+s+',0.5 '+(w-.5)+',0.5 '+(w-s-.5)+','+h+'" fill="none" stroke="rgba(255,46,77,.5)" stroke-width="1"/>';
+  if(isi==='<'||isi==='>'){var cx=w/2,cy=h/2,r=h*.18,d=isi==='<'?1:-1,t=Math.max(2,h*.07);
+    g+='<polyline points="'+(cx+d*r*.6)+','+(cy-r)+' '+(cx-d*r*.4)+','+cy+' '+(cx+d*r*.6)+','+(cy+r)+'" fill="none" stroke="#fff" stroke-width="'+t+'" stroke-linecap="round" stroke-linejoin="round"/>'}
+  return g+'</svg>'+(isi==='<'||isi==='>'?'':'<span>'+isi+'</span>');
+}
+(function(){
+  var el=$('spw');
+  [['spPrev',64,0,'<','sp_prev'],['spGo',168,1,'SPAWN','sp_spawn'],['spNext',64,0,'>','sp_next']].forEach(function(b){
+    var d=document.createElement('div');d.className='spb'+(b[2]?' m':'');d.id=b[0];d.innerHTML=spwSvg(b[1],40,b[2],b[3]);
+    d.addEventListener('pointerdown',function(){d.classList.add('on')});
+    ['pointerup','pointercancel','pointerleave'].forEach(function(t){d.addEventListener(t,function(){d.classList.remove('on')})});
+    d.addEventListener('click',function(){if(S.spw)send(b[4])});
+    el.appendChild(d);
+  });
+})();
+function pad2(n){n=Math.max(0,n|0);return n<10?'0'+n:''+n}
+function spwBody(){var d=S.spw;return '<span class="dot"></span><span class="t">Class '+pad2(d.c)+(d.n>0?' / '+pad2(d.n):'')+(d.s>=0?' · Skin '+d.s:'')+'</span>'}
+function spwShow(d){
+  S.spw=(d&&+d.v)?{c:+d.c||1,n:+d.n||0,s:(d.s==null?-1:+d.s)}:null;
+  $('spw').classList.toggle('hide',!S.spw);
+  document.body.classList.toggle('spw',!!S.spw);
+  island();
 }
 function flash(text,green,err){pushNote({html:'<span class="dot"></span><span>'+esc(text)+'</span>',ms:3200,cls:err?'err':''})}
 // tekan pulau: notis PM -> balas; lain -> senarai pemain. Tekan lama -> Edit HUD
@@ -1838,7 +1882,7 @@ back:function(){   // butang Kembali Android
 },
 recv:function(ev,d){
   switch(ev){
-    case 'conn':S.conn=!!d;S.ready=true;if(S.conn){S.ever=true;S.cst=null}cnCard();if(!S.conn){closeSb();closeVc();hideMenu();setSel(0);closeDlg();closeChat(true);closeHud();S.spk=[]}else S.netDown=false;island();break;
+    case 'conn':S.conn=!!d;S.ready=true;if(S.conn){S.ever=true;S.cst=null}cnCard();if(!S.conn){closeSb();closeVc();hideMenu();setSel(0);closeDlg();closeChat(true);closeHud();S.spk=[];if(S.spw)spwShow(null)}else S.netDown=false;island();break;
     case 'cnh':$('cnH').textContent=String(d||'');break;   // UIA9: host:port kad menyambung (kad tak dipapar lagi)
     // status sambungan {k:spin|ok|warn|err, t:teks English, s:nama server} (10 Dis 2026); ok = notis "Connected"
     case 'cst':if(d&&d.t){if(d.k==='ok'){S.cst=null;pushNote({html:cstBody(d),ms:3200,cls:''})}else S.cst=d}else S.cst=null;island();break;
@@ -1872,10 +1916,11 @@ recv:function(ev,d){
     case 'vc':S.vcData=d;if(S.vc){var a=document.activeElement;var keepQ=a&&a.id==='vcQ';if(keepQ&&S.tab===2)renderBl();else renderVc()}island();break;
     case 'vc_chk':if(S.vcData){S.vcData.chk=+d;if(S.tab===1&&S.vc)renderVc()}break;
     case 'vc_lvl':meter(+d);break;
+    case 'spawn':spwShow(d);break;
     case 'hud':var h=+d||0;document.body.classList.toggle('kb',!!(h&1));document.body.classList.toggle('sp',!!(h&2));document.body.classList.toggle('pn',!!(h&4));updHot();break;
     case 'kbj':document.body.classList.toggle('kbj',+d===1);updHot();break;
     case 'kbh':kbH(d);break;   // 22 Okt: tinggi papan kekunci Android (pecahan skrin) dari McUi.java   // bar input papan kekunci Android (atas skrin)
-    case 'reset':$('kf').innerHTML='';hideMenu();setSel(0);closeSb();closeDlg();closeChat(true);NOTES=[];nextNote();break;
+    case 'reset':$('kf').innerHTML='';if(S.spw)spwShow(null);hideMenu();setSel(0);closeSb();closeDlg();closeChat(true);NOTES=[];nextNote();break;
   }
 }};
 send('ready');

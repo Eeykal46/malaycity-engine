@@ -5,6 +5,7 @@
 
 #include "mc_samp.h"
 #include "skrip.h"
+#include "../core/pemain_saya.h"
 #include "../core/rangkaian.h"
 #include "../core/samp_teras.h"
 
@@ -128,6 +129,7 @@ extern "C" void mc_samp_setiap_frame(void)
     semak_menu();
     mcsamp::proses_ui();
     mcsamp::rangkaian_proses();
+    mcsamp::pemain_saya_proses();  // S2: skrin muat, pilih kelas, spawn, mati asas (pemain_gta.cpp buat kerja GTA)
     dunia_ikut_server();
 }
 

@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 // Fasa kod SA-MP sekarang (docs/SAMP_FASA.md), untuk log dan teks status.
-#define MC_SAMP_FASA "S1"
+#define MC_SAMP_FASA "S2"
 
 // Dipanggil platform sekali, selepas launcher (MAIN) dan sebelum enjin GTA mula: aktif = suis SA-MP dalam tetapan
 // launcher (1 ON, 0 OFF = GTA asal tanpa SA-MP, untuk asingkan bug), nama = nama pemain dari launcher.

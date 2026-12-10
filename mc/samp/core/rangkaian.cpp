@@ -2,10 +2,13 @@
 // Rangkaian SA-MP 0.3.7, fasa S1 (docs/SAMP_FASA.md): sambung, jabat tangan, ClientJoin, InitGame, pemain masuk/
 // keluar, gmx, masa dunia, ClientCheck, skor & ping. Ditulis semula dari client Android lama (net/netgame.cpp,
 // net/netrpc.cpp: protokol yang sama dengan server MALAYCITY), tanpa kod GTA dan tanpa hook. RakNet edisi RakSAMP
-// (mc/samp/vendor/raknet) buat jabat tangan + penyulitan SA-MP; di sini paket dan RPC sahaja.
+// (mc/samp/vendor/raknet) buat jabat tangan + penyulitan SA-MP; di sini paket dan RPC sahaja. Pemain sendiri (S2:
+// pilih kelas, spawn, RPC skrip pemain sendiri): pemain_saya.cpp.
 #include "rangkaian.h"
 
 #include "cari_lan.h"
+#include "pemain_saya.h"
+#include "rangkaian_dalam.h"
 #include "samp_teras.h"
 #include "teks.h"
 
@@ -214,7 +217,12 @@ void tukar(Keadaan baru, const char *sebab)
     }
     mc_ui_hantar("conn", sekarang ? "1" : "0");
     if (sekarang)
+    {
         ui_bilangan(true);
+        pemain_saya_tersambung();  // S2: pilih kelas (client lama HandleClassSelection selepas InitGame)
+    }
+    else
+        pemain_saya_putus();  // S2: skrin muat semula, keadaan pemain sendiri direset
 }
 
 void kosongkan_pemain()
@@ -351,8 +359,6 @@ void terima_paket()
 }
 
 // ---------------------------------------------------------------- RPC server -> client
-
-#define BACA_RPC(r) RakNet::BitStream bs((r)->input, ((r)->numberOfBitsOfData + 7) / 8, false)
 
 void rpc_init_game(RPCParameters *r)
 {
@@ -583,6 +589,7 @@ void daftar_rpc()
     Klien->RegisterAsRemoteProcedureCall(&RPC_WorldTime, rpc_world_time);
     Klien->RegisterAsRemoteProcedureCall(&RpcClientCheck, rpc_client_check);
     Klien->RegisterAsRemoteProcedureCall(&RPC_UpdateScoresPingsIPs, rpc_scores_pings);
+    daftar_rpc_pemain(Klien);  // S2 (pemain_saya.cpp)
 }
 
 void cuba_sambung(uint32_t sekarang)
@@ -622,6 +629,18 @@ void cuba_sambung(uint32_t sekarang)
 
 namespace mcsamp
 {
+RakClientInterface *klien()
+{
+    return Klien;
+}
+
+bool hantar_rpc(int *id, RakNet::BitStream &bs, PacketReliability kebolehpercayaan)
+{
+    if (!Klien)
+        return false;
+    return Klien->RPC(id, &bs, HIGH_PRIORITY, kebolehpercayaan, 0, false, UNASSIGNED_NETWORK_ID, nullptr);
+}
+
 // RakClient + RPC, sekali. false kalau tak boleh.
 static bool cipta_klien(int port, const char *kata_laluan, const char *versi)
 {
@@ -854,7 +873,11 @@ void teks_status(char *keluar, unsigned saiz)
     ascii_gta(Server.host.c_str(), hos, sizeof(hos));
     ascii_gta(Tetapan.nama_server, nama, sizeof(nama));
     if (Kini == Keadaan::Tersambung)
-        snprintf(keluar, saiz, "tersambung: %s (id %u, %d pemain)", nama, (unsigned)Tetapan.id_saya, bilangan_pemain());
+    {
+        const char *p = pemain_saya_status();
+        snprintf(keluar, saiz, "tersambung: %s (id %u, %d pemain)%s%s", nama, (unsigned)Tetapan.id_saya, bilangan_pemain(),
+                 p[0] ? ", " : "", p);
+    }
     else if (Kini == Keadaan::CariLan)
         snprintf(keluar, saiz, "cari server dalam WiFi, port %d", Server.port);
     else if (StatusKad.empty())
@@ -882,6 +905,7 @@ void ui_keadaan()
         ui_bilangan(true);
     else if (!NotisTerakhir.empty())
         mc_ui_hantar("cst", NotisTerakhir.c_str());  // mcui baru sedia: hantar semula notis sambungan semasa
+    pemain_saya_ui_semula();  // skrin pilih kelas (S2)
 }
 
 void papan_skor(bool buka)

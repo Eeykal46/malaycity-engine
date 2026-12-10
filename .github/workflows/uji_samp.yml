@@ -1,7 +1,10 @@
-# Uji protokol SA-MP tanpa telefon: server open.mp Linux (x86) + skrip mc/samp/uji/mc_uji.pwn, dua client ujian
-# tools/uji_rangkaian/uji_s1.cpp (mc/samp/core + RakNet vendor, tanpa GTA). Server MALAYCITY sebenar guna samp-server
-# 0.3.7; open.mp cakap protokol yang sama untuk client 0.3.7, dan laman SA-MP tiada lagi pakej server.
+# Uji protokol SA-MP tanpa telefon: server open.mp Linux (x86) + skrip mc/samp/uji/mc_uji.pwn, client ujian
+# tools/uji_rangkaian/uji_samp.cpp (mc/samp/core + RakNet vendor + game palsu game_palsu.cpp, tanpa GTA). Server
+# MALAYCITY sebenar guna samp-server 0.3.7; open.mp cakap protokol yang sama untuk client 0.3.7, dan laman SA-MP tiada
+# lagi pakej server.
 # Fasa S1: sambung, ClientCheck, skor (RPC 155), WorldTime, pemain lain masuk/keluar, gmx + sambung semula.
+# Fasa S2: pilih kelas (bot tekan butang), spawn ditolak, spawn, RPC skrip pemain sendiri (langkah 1-14 mc_uji.pwn),
+# SetSpawnInfo + SpawnPlayer, mati + spawn semula, ForceClassSelection + pilih kelas semula.
 name: Uji SA-MP
 
 on:
@@ -24,19 +27,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Bina client ujian uji_s1 (Linux, RakNet -DNDEBUG macam build telefon)
+      - name: Bina client ujian uji_samp (Linux, RakNet -DNDEBUG macam build telefon)
         run: |
           set -o pipefail
           mkdir -p bina
           ls mc/samp/vendor/raknet/*.cpp mc/samp/vendor/raknet/SAMP/*.cpp | xargs -P4 -I{} sh -c \
             'g++ -std=gnu++17 -O1 -funsigned-char -w -DNDEBUG -Imc/samp/vendor/serasi -Imc/samp/vendor/raknet \
                -c "{}" -o "bina/rk_$(echo "{}" | tr / _).o"'
-          for c in mc/samp/core/*.cpp tools/uji_rangkaian/uji_s1.cpp; do
+          for c in mc/samp/core/*.cpp tools/uji_rangkaian/*.cpp; do
             g++ -std=gnu++17 -O1 -Wall -Wno-format-truncation -Imc/samp/include -Imc/samp/core \
               -Imc/samp/vendor/raknet -Imc/samp/vendor/serasi -c "$c" -o "bina/mc_$(basename "${c%.cpp}").o"
           done
-          g++ -o bina/uji_s1 bina/*.o -lpthread
-          ls -l bina/uji_s1
+          g++ -o bina/uji_samp bina/*.o -lpthread
+          ls -l bina/uji_samp
 
       - name: Compile mc_uji.pwn (PAWN 3.10.10 + samp-stdlib, sama dengan workflow PAWN)
         run: |
@@ -80,7 +83,7 @@ jobs:
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Uji S1 (2 client, gmx lewat konsol server)
+      - name: Uji S1 (2 client, gmx lewat konsol server) + S2 (client bot pilih kelas + spawn)
         run: |
           cd Server
           mkfifo konsol
@@ -90,22 +93,49 @@ jobs:
           cd ..
           for i in $(seq 60); do grep -q "Legacy Network started" server.log && break; sleep 0.5; done
           if ! grep -q "Legacy Network started" server.log; then cat server.log; exit 1; fi
-          # A: 60 s. B masuk pada ~8 s selama 10 s (A nampak join + quit). gmx pada ~25 s (A mula semula, sambung lagi).
-          ./bina/uji_s1 127.0.0.1 7777 Uji_A 60 tersambung cek skor:77 masa:21 join:Uji_B quit:Uji_B gmx \
+          # S1. A: 60 s. B masuk pada ~8 s selama 10 s (A nampak join + quit). gmx pada ~25 s (A mula semula, sambung
+          # lagi). A dan B tak tekan SPAWN: kekal di skrin pilih kelas.
+          ./bina/uji_samp 127.0.0.1 7777 Uji_A 60 tersambung cek skor:77 masa:21 join:Uji_B quit:Uji_B gmx \
             "notis:Connecting to server" "notis:Joining the game" "notis:Connected" "notis:Server restarting" \
-            > klien_a.log 2>&1 &
+            skrin:2 kelas:0:106 > klien_a.log 2>&1 &
           A=$!
           sleep 8
-          ./bina/uji_s1 127.0.0.1 7777 Uji_B 10 tersambung join:Uji_A cek > klien_b.log 2>&1 &
+          ./bina/uji_samp 127.0.0.1 7777 Uji_B 10 tersambung join:Uji_A cek > klien_b.log 2>&1 &
           B=$!
           sleep 17
           echo "gmx" >&3
           rb=0; wait $B || rb=$?   # bash -e: tanpa "||" skrip berhenti di sini kalau client gagal
           ra=0; wait $A || ra=$?
+          # S2. C dengan bot: > > SPAWN (kelas 3 ditolak) < SPAWN, lepas tu urutan langkah 1-14 skrip (setiap 5 s),
+          # mati 2 kali (spawn semula, kemudian ForceClassSelection -> pilih kelas semula -> SPAWN).
+          rc=0
+          ./bina/uji_samp 127.0.0.1 7777 Uji_C 120 bot tersambung skrin:2 kelas:0:106 kelas:1:280 kelas:2:294 \
+            spawn_ditolak spawn:4 mati:2 "notis:Connected" \
+            "palsu:spawn skin 280 pos 2488.6 -1666.9 13.4 sudut 180.0 senjata 24/0/0 peluru 50 pertama" \
+            "palsu:kedudukan 2480.0 -1680.0 13.5" "palsu:sudut 180.0" "palsu:skin 102" "palsu:health 50.0" \
+            "palsu:armour 100.0" "log:TogglePlayerControllable 0" "log:TogglePlayerControllable 1" \
+            "palsu:interior 1" "log:interior berubah 0 -> 1: RPC 118 dihantar" "palsu:cari_z 2495.0 -1687.0 40.0" \
+            "log:interior berubah 1 -> 0: RPC 118 dihantar" "palsu:kamera_kedudukan 2495.0 -1700.0 20.0" \
+            "palsu:kamera_pandang 2495.0 -1687.0 13.5 jenis 2" "palsu:kamera_belakang" "log:SetSpawnInfo: skin 105" \
+            "log:SpawnPlayer server" "palsu:spawn skin 105 pos 2490.0 -1670.0 13.5 sudut 90.0" \
+            "log:hidup semula: spawn semula" "log:ForceClassSelection" \
+            "log:hidup semula: pilih kelas (ForceClassSelection)" "palsu:bunyi 1052" "palsu:bunyi 1053" \
+            > klien_c.log 2>&1 || rc=$?
           kill $SERVER 2>/dev/null || true
-          for f in server.log klien_a.log klien_b.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
-          grep "^SEMAK\|semakan gagal" klien_a.log klien_b.log || true
-          test $ra -eq 0 && test $rb -eq 0
+          for f in server.log klien_a.log klien_b.log klien_c.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
+          grep "^SEMAK\|semakan gagal" klien_a.log klien_b.log klien_c.log || true
+          # S2 di pihak server: panggilan balik skrip betul-betul berlaku
+          rs=0
+          semak_server() {
+            n=$(grep -c "$1" server.log || true)
+            if [ "$n" -ge "$2" ]; then echo "SEMAK server \"$1\" x$n LULUS"; else echo "SEMAK server \"$1\" x$n (perlu $2) GAGAL"; rs=1; fi
+          }
+          semak_server "\[UJI S2\] OnPlayerRequestSpawn id [0-9]* kelas 2: DITOLAK" 1
+          semak_server "\[UJI S2\] OnPlayerSpawn id" 4
+          semak_server "\[UJI S2\] OnPlayerDeath id" 2
+          semak_server "\[UJI S2\] OnPlayerInteriorChange id" 2
+          semak_server "\[UJI S2\] selesai" 1
+          test $ra -eq 0 && test $rb -eq 0 && test $rc -eq 0 && test $rs -eq 0
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -115,4 +145,5 @@ jobs:
             server.log
             klien_a.log
             klien_b.log
+            klien_c.log
           retention-days: 14

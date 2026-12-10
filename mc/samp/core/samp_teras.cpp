@@ -3,6 +3,7 @@
 // Rangkaian (RakNet, RPC): rangkaian.cpp.
 #include "samp_teras.h"
 
+#include "pemain_saya.h"
 #include "rangkaian.h"
 
 #include <atomic>
@@ -152,6 +153,12 @@ void proses_ui()
         }
         else if (m.ev == "sb_open" || m.ev == "sb_close")
             papan_skor(m.ev == "sb_open");  // senarai pemain + skor/ping (RPC 155) bila papan skor terbuka
+        else if (m.ev == "sp_prev")
+            pemain_saya_butang(ButangSpawn::Sebelum);  // skrin pilih kelas (S2)
+        else if (m.ev == "sp_next")
+            pemain_saya_butang(ButangSpawn::Seterus);
+        else if (m.ev == "sp_spawn")
+            pemain_saya_butang(ButangSpawn::Spawn);
         else
             mc_samp_log("mcui: %s %s (belum ada pengendali dalam fasa %s)", m.ev.c_str(), m.args.c_str(), MC_SAMP_FASA);
     }
