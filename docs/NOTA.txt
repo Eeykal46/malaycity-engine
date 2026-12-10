@@ -688,3 +688,7 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   mc_cache/mc_ios_file arm64, client ujian dibina + jalan (log English, FAKE), node (JS mcui + launcher + demo),
   py_compile, YAML. Swift + fail iOS yang perlu header Apple: tunggu CI.
 - Laptop user: server.cfg mesti tukar ke "gamemode0 mc_test 1" (dulu mc_uji), salin mc_test.amx baru.
+- CI a8db493 (14:58): PAWN 48490665702 LULUS (amx 16374159923), SA-MP test 48490665701 LULUS (Test_A, Test_B,
+  Test_C: 0 semakan gagal; server 5/5: DENIED x1, OnPlayerSpawn x4, OnPlayerDeath x2, OnPlayerInteriorChange x2,
+  done x1), iOS 48490665163 LULUS (MalayCity-ipa 16375380156, simbol baru mc_samp_every_frame ... mc_cache_redirect,
+  mc_launcher_run, mc_audio_device_opened ada dalam binari).
