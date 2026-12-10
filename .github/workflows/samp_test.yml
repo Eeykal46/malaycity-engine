@@ -1,0 +1,149 @@
+# Uji protokol SA-MP tanpa telefon: server open.mp Linux (x86) + skrip mc/samp/test/mc_test.pwn, client ujian
+# tools/net_test/samp_test.cpp (mc/samp/core + RakNet vendor + game palsu fake_game.cpp, tanpa GTA). Server
+# MALAYCITY sebenar guna samp-server 0.3.7; open.mp cakap protokol yang sama untuk client 0.3.7, dan laman SA-MP tiada
+# lagi pakej server.
+# Fasa S1: sambung, ClientCheck, skor (RPC 155), WorldTime, pemain lain masuk/keluar, gmx + sambung semula.
+# Fasa S2: pilih kelas (bot tekan butang), spawn ditolak, spawn, RPC skrip pemain sendiri (langkah 1-14 mc_test.pwn),
+# SetSpawnInfo + SpawnPlayer, mati + spawn semula, ForceClassSelection + pilih kelas semula.
+name: SA-MP test
+
+on:
+  push:
+    paths:
+      - "mc/samp/core/**"
+      - "mc/samp/include/**"
+      - "mc/samp/vendor/**"
+      - "mc/samp/test/**"
+      - "tools/net_test/**"
+      - ".github/workflows/samp_test.yml"
+  workflow_dispatch:
+
+jobs:
+  s1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build test client samp_test (Linux, RakNet -DNDEBUG like the phone build)
+        run: |
+          set -o pipefail
+          mkdir -p build
+          ls mc/samp/vendor/raknet/*.cpp mc/samp/vendor/raknet/SAMP/*.cpp | xargs -P4 -I{} sh -c \
+            'g++ -std=gnu++17 -O1 -funsigned-char -w -DNDEBUG -Imc/samp/vendor/compat -Imc/samp/vendor/raknet \
+               -c "{}" -o "build/rk_$(echo "{}" | tr / _).o"'
+          for c in mc/samp/core/*.cpp tools/net_test/*.cpp; do
+            g++ -std=gnu++17 -O1 -Wall -Wno-format-truncation -Imc/samp/include -Imc/samp/core \
+              -Imc/samp/vendor/raknet -Imc/samp/vendor/compat -c "$c" -o "build/mc_$(basename "${c%.cpp}").o"
+          done
+          g++ -o build/samp_test build/*.o -lpthread
+          ls -l build/samp_test
+
+      - name: Compile mc_test.pwn (PAWN 3.10.10 + samp-stdlib, same as the PAWN workflow)
+        run: |
+          mkdir -p pawn-tools && cd pawn-tools
+          curl -fsSL -o pawnc.tar.gz \
+            https://github.com/pawn-lang/compiler/releases/download/v3.10.10/pawnc-3.10.10-linux.tar.gz
+          tar xzf pawnc.tar.gz
+          git clone -q --depth 1 https://github.com/pawn-lang/samp-stdlib.git samp-stdlib
+          git clone -q --depth 1 https://github.com/pawn-lang/pawn-stdlib.git pawn-stdlib
+          PAWNCC=$(find "$PWD" -type f -name pawncc | head -1)
+          export LD_LIBRARY_PATH=$(dirname "$(find "$PWD" -type f -name 'libpawnc.so' | head -1)")
+          cd ..
+          "$PAWNCC" mc/samp/test/mc_test.pwn -ipawn-tools/samp-stdlib -ipawn-tools/pawn-stdlib -obuild/mc_test.amx -d3 '-;+' '-(+'
+          test -f build/mc_test.amx
+
+      - name: open.mp server Linux x86 (latest release)
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libc6:i386 libstdc++6:i386 libgcc-s1:i386 libatomic1:i386 > /dev/null
+          URL=$(gh api repos/openmultiplayer/open.mp/releases/latest --jq \
+            '.assets[] | select(.name | test("linux-x86\\.tar\\.gz$")) | select(.name | test("dynssl") | not) | .browser_download_url' | head -1)
+          echo "open.mp: $URL"
+          test -n "$URL"
+          curl -fsSL -o omp.tar.gz "$URL"
+          tar xzf omp.tar.gz
+          test -x Server/omp-server
+          file Server/omp-server
+          # pustaka kongsi yang tiada (omp-server + komponen yang dimuat dlopen): gagal awal dengan nama pustaka
+          if ldd Server/omp-server Server/components/*.so | grep "not found"; then exit 1; fi
+          cp build/mc_test.amx Server/gamemodes/
+          python3 - <<'EOF'
+          import json, os
+          p = "Server/config.json"
+          c = json.load(open(p)) if os.path.exists(p) else {}
+          c.setdefault("pawn", {})["main_scripts"] = ["mc_test 1"]
+          c["pawn"]["side_scripts"] = []
+          if "announce" in c:
+              c["announce"] = False
+          json.dump(c, open(p, "w"), indent=4)
+          print("config.json pawn:", c["pawn"])
+          EOF
+
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns)
+        run: |
+          cd Server
+          mkfifo console
+          exec 3<>console   # FIFO kekal terbuka: stdin server tak EOF, arahan konsol ditulis ke fd 3
+          ./omp-server < console > ../server.log 2>&1 &
+          SERVER=$!
+          cd ..
+          for i in $(seq 60); do grep -q "Legacy Network started" server.log && break; sleep 0.5; done
+          if ! grep -q "Legacy Network started" server.log; then cat server.log; exit 1; fi
+          # S1. A: 60 s. B masuk pada ~8 s selama 10 s (A nampak join + quit). gmx pada ~25 s (A mula semula, sambung
+          # lagi). A dan B tak tekan SPAWN: kekal di skrin pilih kelas.
+          ./build/samp_test 127.0.0.1 7777 Test_A 60 connected client_check score:77 time:21 join:Test_B quit:Test_B gmx \
+            "notice:Connecting to server" "notice:Joining the game" "notice:Connected" "notice:Server restarting" \
+            screen:2 class:0:106 > client_a.log 2>&1 &
+          A=$!
+          sleep 8
+          ./build/samp_test 127.0.0.1 7777 Test_B 10 connected join:Test_A client_check > client_b.log 2>&1 &
+          B=$!
+          sleep 17
+          echo "gmx" >&3
+          rb=0; wait $B || rb=$?   # bash -e: tanpa "||" skrip berhenti di sini kalau client gagal
+          ra=0; wait $A || ra=$?
+          # S2. C dengan bot: > > SPAWN (kelas 3 ditolak) < SPAWN, lepas tu urutan langkah 1-14 skrip (setiap 5 s),
+          # mati 2 kali (spawn semula, kemudian ForceClassSelection -> pilih kelas semula -> SPAWN).
+          rc=0
+          ./build/samp_test 127.0.0.1 7777 Test_C 120 bot connected screen:2 class:0:106 class:1:280 class:2:294 \
+            spawn_denied spawn:4 death:2 "notice:Connected" \
+            "fake:spawn skin 280 pos 2488.6 -1666.9 13.4 angle 180.0 weapons 24/0/0 ammo 50 first" \
+            "fake:set_position 2480.0 -1680.0 13.5" "fake:angle 180.0" "fake:skin 102" "fake:health 50.0" \
+            "fake:armour 100.0" "log:TogglePlayerControllable 0" "log:TogglePlayerControllable 1" \
+            "fake:interior 1" "log:interior changed 0 -> 1: RPC 118 sent" "fake:find_z 2495.0 -1687.0 40.0" \
+            "log:interior changed 1 -> 0: RPC 118 sent" "fake:camera_position 2495.0 -1700.0 20.0" \
+            "fake:camera_look_at 2495.0 -1687.0 13.5 type 2" "fake:camera_behind" "log:SetSpawnInfo: skin 105" \
+            "log:SpawnPlayer server" "fake:spawn skin 105 pos 2490.0 -1670.0 13.5 angle 90.0" \
+            "log:respawn: spawn again" "log:ForceClassSelection" \
+            "log:respawn: class selection (ForceClassSelection)" "fake:play_sound 1052" "fake:play_sound 1053" \
+            > client_c.log 2>&1 || rc=$?
+          kill $SERVER 2>/dev/null || true
+          for f in server.log client_a.log client_b.log client_c.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
+          grep "^CHECK\|checks failed" client_a.log client_b.log client_c.log || true
+          # S2 di pihak server: panggilan balik skrip betul-betul berlaku
+          rs=0
+          check_server() {
+            n=$(grep -c "$1" server.log || true)
+            if [ "$n" -ge "$2" ]; then echo "CHECK server \"$1\" x$n PASS"; else echo "CHECK server \"$1\" x$n (need $2) FAIL"; rs=1; fi
+          }
+          check_server "\[TEST S2\] OnPlayerRequestSpawn id [0-9]* class 2: DENIED" 1
+          check_server "\[TEST S2\] OnPlayerSpawn id" 4
+          check_server "\[TEST S2\] OnPlayerDeath id" 2
+          check_server "\[TEST S2\] OnPlayerInteriorChange id" 2
+          check_server "\[TEST S2\] done" 1
+          test $ra -eq 0 && test $rb -eq 0 && test $rc -eq 0 && test $rs -eq 0
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: samp-test-log
+          path: |
+            server.log
+            client_a.log
+            client_b.log
+            client_c.log
+          retention-days: 14

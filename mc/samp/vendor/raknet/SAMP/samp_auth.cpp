@@ -1,5 +1,5 @@
 // https://github.com/P3ti/RakSAMP/blob/master/raknet/SAMP/samp_auth.cpp
-#include "main.h"  // MALAYCITY Engine: mc/samp/vendor/serasi/main.h
+#include "main.h"  // MALAYCITY Engine: mc/samp/vendor/compat/main.h
 #include <cstdlib>
 
 #define endian_swap8(x) (x)

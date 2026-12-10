@@ -16,31 +16,31 @@ from playwright.async_api import async_playwright
 
 
 def chrome():
-    for nama in ("google-chrome", "chromium", "chromium-browser"):
-        laluan = shutil.which(nama)
-        if laluan:
-            return laluan
+    for name in ("google-chrome", "chromium", "chromium-browser"):
+        path = shutil.which(name)
+        if path:
+            return path
     return None
 
 
-async def utama(keluar):
+async def main(out):
     html = pathlib.Path(__file__).with_name("demo_spawn.html").resolve().as_uri()
-    os.makedirs(keluar, exist_ok=True)
+    os.makedirs(out, exist_ok=True)
     async with async_playwright() as p:
-        laluan = chrome()
-        browser = await p.chromium.launch(executable_path=laluan, headless=True) if laluan else \
+        path = chrome()
+        browser = await p.chromium.launch(executable_path=path, headless=True) if path else \
             await p.chromium.launch(headless=True)
-        halaman = await browser.new_page(viewport={"width": 844, "height": 390}, device_scale_factor=3)
+        page = await browser.new_page(viewport={"width": 844, "height": 390}, device_scale_factor=3)
         for v in ("A", "A2", "B"):
-            await halaman.goto(f"{html}?v={v}")
-            await halaman.evaluate("document.fonts.ready")
-            fail = os.path.join(keluar, f"spawn_{v}.png")
-            await halaman.screenshot(path=fail)
-            print(fail)
+            await page.goto(f"{html}?v={v}")
+            await page.evaluate("document.fonts.ready")
+            out_path = os.path.join(out, f"spawn_{v}.png")
+            await page.screenshot(path=out_path)
+            print(out_path)
         await browser.close()
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("guna: demo_spawn.py <folder hasil>")
-    asyncio.run(utama(sys.argv[1]))
+        sys.exit("usage: demo_spawn.py <output folder>")
+    asyncio.run(main(sys.argv[1]))

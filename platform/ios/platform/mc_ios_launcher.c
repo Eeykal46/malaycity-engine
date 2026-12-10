@@ -6,30 +6,30 @@
 #include <string.h>
 
 static char FolderData[1024];
-static char Nama[64];
+static char Name[64];
 static char Host[256];
 static int Port;
-static char KataLaluan[256];
-static char VersiServer[64];
+static char Password[256];
+static char ServerVersion[64];
 static int Samp = 1;
 
-static void Salin(char *dest, size_t size, const char *src)
+static void Copy(char *dest, size_t size, const char *src)
 {
     strlcpy(dest, src ? src : "", size);
 }
 
-void mc_launcher_simpan(const char *folder_data, const char *nama, const char *host, int port, const char *kata_laluan,
-                        const char *versi_server, int samp)
+void mc_launcher_save(const char *data_folder, const char *name, const char *host, int port, const char *password,
+                        const char *server_version, int samp)
 {
-    Salin(FolderData, sizeof(FolderData), folder_data);
+    Copy(FolderData, sizeof(FolderData), data_folder);
     size_t n = strlen(FolderData);
     while (n > 1 && FolderData[n - 1] == '/')
         FolderData[--n] = 0;
-    Salin(Nama, sizeof(Nama), nama);
-    Salin(Host, sizeof(Host), host);
+    Copy(Name, sizeof(Name), name);
+    Copy(Host, sizeof(Host), host);
     Port = port;
-    Salin(KataLaluan, sizeof(KataLaluan), kata_laluan);
-    Salin(VersiServer, sizeof(VersiServer), versi_server);
+    Copy(Password, sizeof(Password), password);
+    Copy(ServerVersion, sizeof(ServerVersion), server_version);
     Samp = samp ? 1 : 0;
 }
 
@@ -38,9 +38,9 @@ const char *mc_launcher_folder_data(void)
     return FolderData;
 }
 
-const char *mc_launcher_nama(void)
+const char *mc_launcher_name(void)
 {
-    return Nama;
+    return Name;
 }
 
 const char *mc_launcher_host(void)
@@ -53,14 +53,14 @@ int mc_launcher_port(void)
     return Port;
 }
 
-const char *mc_launcher_kata_laluan(void)
+const char *mc_launcher_password(void)
 {
-    return KataLaluan;
+    return Password;
 }
 
-const char *mc_launcher_versi_server(void)
+const char *mc_launcher_server_version(void)
 {
-    return VersiServer;
+    return ServerVersion;
 }
 
 int mc_launcher_samp(void)

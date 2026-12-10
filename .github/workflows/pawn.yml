@@ -1,15 +1,15 @@
-# Compile skrip PAWN ujian (mc/samp/uji/*.pwn) jadi .amx untuk server SA-MP 0.3.7 / open.mp.
+# Compile skrip PAWN ujian (mc/samp/test/*.pwn) jadi .amx untuk server SA-MP 0.3.7 / open.mp.
 # Pengkompil pawn-lang/compiler 3.10.10 (Linux) + include pawn-lang/samp-stdlib dan pawn-stdlib. Hasil: artifact "amx".
 name: PAWN
 
 on:
   push:
     paths:
-      - "mc/samp/uji/**"
+      - "mc/samp/test/**"
       - ".github/workflows/pawn.yml"
   pull_request:
     paths:
-      - "mc/samp/uji/**"
+      - "mc/samp/test/**"
       - ".github/workflows/pawn.yml"
   workflow_dispatch:
 
@@ -20,9 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Pengkompil PAWN 3.10.10 + include SA-MP
+      - name: PAWN 3.10.10 compiler + SA-MP includes
         run: |
-          mkdir -p alat && cd alat
+          mkdir -p pawn-tools && cd pawn-tools
           curl -fsSL -o pawnc.tar.gz \
             https://github.com/pawn-lang/compiler/releases/download/v3.10.10/pawnc-3.10.10-linux.tar.gz
           tar xzf pawnc.tar.gz
@@ -36,20 +36,20 @@ jobs:
           echo "INC_SAMP=$PWD/samp-stdlib" >> "$GITHUB_ENV"
           echo "INC_PAWN=$PWD/pawn-stdlib" >> "$GITHUB_ENV"
 
-      - name: Compile mc/samp/uji/*.pwn
+      - name: Compile mc/samp/test/*.pwn
         run: |
           set -o pipefail
           mkdir -p amx
           status=0
-          for f in mc/samp/uji/*.pwn; do
-            nama=$(basename "${f%.pwn}")
+          for f in mc/samp/test/*.pwn; do
+            name=$(basename "${f%.pwn}")
             echo "== $f"
             # -d3 maklumat debug (crashdetect), -;+ titik koma wajib, -(+ kurungan wajib
-            if ! "$PAWNCC" "$f" -i"$INC_SAMP" -i"$INC_PAWN" -o"amx/$nama.amx" -d3 '-;+' '-(+' 2>&1 | tee "amx/$nama.log"; then
+            if ! "$PAWNCC" "$f" -i"$INC_SAMP" -i"$INC_PAWN" -o"amx/$name.amx" -d3 '-;+' '-(+' 2>&1 | tee "amx/$name.log"; then
               status=1
             fi
-            test -f "amx/$nama.amx" || status=1
-            if grep -q "warning" "amx/$nama.log"; then echo "::warning file=$f::$nama.pwn ada amaran (amx/$nama.log)"; fi
+            test -f "amx/$name.amx" || status=1
+            if grep -q "warning" "amx/$name.log"; then echo "::warning file=$f::$name.pwn has warnings (amx/$name.log)"; fi
           done
           ls -la amx
           exit $status

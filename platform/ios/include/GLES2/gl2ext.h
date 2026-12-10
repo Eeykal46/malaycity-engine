@@ -2,7 +2,7 @@
 // glext.h Apple + token sambungan yang source GTA sebut tapi Apple tak takrif. GPU Apple tiada sambungan S3TC, ATC,
 // ETC1 atau QCOM: game pilih format tekstur ikut sokongan masa jalan, jadi token ni cuma perlu wujud untuk compile.
 // Nilai dari Khronos gl2ext.h. CI semak setiap nilai lawan salinan Khronos dalam Android NDK
-// (tools/ci/semak_token_gl.py); jangan tambah nilai tanpa semakan tu.
+// (tools/ci/check_gl_tokens.py); jangan tambah nilai tanpa semakan tu.
 #pragma once
 
 #include <GLES2/gl2.h>

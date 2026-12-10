@@ -2,7 +2,7 @@
 
 Ditulis 9 Dis 2026 atas permintaan user: "fikir lebih dalam, check app lama kita dan kuzia15/SAMP-Mobile GTA-2.10,
 bandingkan, buat list fasa, pastu nanti baru buat ikut fasa". User setuju 9 Dis 11:45 ("teruskan"). **S0 diuji
-iPhone 9 Dis 16:11, lulus** (`mc/samp/uji/S0_PANDUAN.md`); seterusnya S1. Senarai item + status: `docs/SENARAI_SAMP.md`.
+iPhone 9 Dis 16:11, lulus** (`mc/samp/test/S0_PANDUAN.md`); seterusnya S1. Senarai item + status: `docs/SENARAI_SAMP.md`.
 Peraturan asas: `docs/PELAN_FASA.md` ("Peraturan SA-MP", "Peraturan semua platform",
 "Cara asingkan bug").
 
@@ -14,10 +14,10 @@ Peraturan asas: `docs/PELAN_FASA.md` ("Peraturan SA-MP", "Peraturan semua platfo
 | Asal kod | fork keturunan yang sama dengan kuzia15 (x1y2z NewLauncher), ditambah MALAYCITY | x1y2z NewLauncher 2_10 (Nov 2024) → v0.8.2 (Jan 2025) → fail SA-MP 2.10 (Jul 2026) → textdraw, render target (Sep 2026) | source GTA 2.10 sendiri (Almamu), SA-MP ditulis semula |
 | Fail C++ (tanpa vendor) | 587 fail, ±70 000 baris | 557 fail, ±47 000 baris | - |
 | Sama antara dua | 555 fail sama nama: 423 sama tepat, 132 diubah MALAYCITY; 32 fail MALAYCITY sahaja (`malaycity/*`) | 2 fail tiada dalam app lama (`Quaternion.cpp`, `opengl.cpp`) | - |
-| Sambung ke GTA | **hook** `libGTASA.so`: 544 tempat (147 inline, 59 redirect, 35 PLT, 81 RET, 22 NOP, 200 tulis memori), 349 panggilan ikut alamat, 177 `ScriptCommand` | 379 tempat (ShadowHook/ARMHook) | **tiada hook**: panggil fungsi GTA ikut nama + pintu (`mc/pintu/*.patch`, satu baris) |
+| Sambung ke GTA | **hook** `libGTASA.so`: 544 tempat (147 inline, 59 redirect, 35 PLT, 81 RET, 22 NOP, 200 tulis memori), 349 panggilan ikut alamat, 177 `ScriptCommand` | 379 tempat (ShadowHook/ARMHook) | **tiada hook**: panggil fungsi GTA ikut nama + pintu (`mc/doors/*.patch`, satu baris) |
 | RPC | 153: SA-MP 0.3.7 + MALAYCITY (CEF 240-248, ikon nametag 227, IFP 232-234, clothes, `Mc*`) | 122 (SA-MP 0.3.7) | sama dengan app lama (protokol server sama) |
 | UI dalam game | HTML `assets/mcui/index.html` dalam WebView lutsinar (chat, dialog, senarai pemain, kill feed, menu ESC, peta, tetapan, Edit HUD, suara) + imgui sedikit | imgui (chat, dialog) + dialog Android | HTML mcui yang SAMA: WKWebView (iOS), WebView (Android), WebView2 (PC) |
-| Bunyi luar game | BASS (pustaka tertutup) untuk audio stream + suara | BASS | OpenAL Soft game (`platform/kongsi/openal`) + dekoder sendiri |
+| Bunyi luar game | BASS (pustaka tertutup) untuk audio stream + suara | BASS | OpenAL Soft game (`platform/shared/openal`) + dekoder sendiri |
 | Platform | Android armv7 + arm64 | Android armv7 + arm64 | iOS dulu, kemudian Android armv7 + arm64 dan PC, kod SA-MP sama |
 | Lesen | tiada (fork kod tanpa lesen) | tiada ("educational purposes only") | GPL-3: kod ditulis semula. RakNet: header beri pilihan GPL v2 "or later" → boleh dalam GPL-3 |
 
@@ -30,7 +30,7 @@ Peraturan asas: `docs/PELAN_FASA.md` ("Peraturan SA-MP", "Peraturan semua platfo
      source): tiada pintu;
   2. **lapisan platform kita** (alih fail ke `SAMP/`, sentuhan, GL, bunyi, papan kekunci): tiada pintu;
   3. **pintu** (satu baris dalam salinan fungsi GTA) di tempat perangai GTA mesti berubah masa SA-MP. Anggaran
-     **80-150 pintu**, ditambah sedikit demi sedikit ikut fasa, semua tersenarai dalam `mc/pintu/README.md`;
+     **80-150 pintu**, ditambah sedikit demi sedikit ikut fasa, semua tersenarai dalam `mc/doors/README.md`;
   4. **baiki crash binari asal**: semak satu-satu, banyak tak perlu.
 - Data SA-MP dah ada dalam data launcher: `SAMP/` (main.scm, script.img, gta.dat, peds.ide, vehicles.ide,
   handling.cfg, WEAPON.dat, SAMP.ide, Text, fonts), `texdb/samp.img`, `texdb/SAMPCOL.img`, `texdb/samp/`.
@@ -38,12 +38,12 @@ Peraturan asas: `docs/PELAN_FASA.md` ("Peraturan SA-MP", "Peraturan semua platfo
 ## 2. Cara setiap fasa dibuat
 1. Kod SA-MP dalam `mc/samp/core` (rangkaian, RakNet, RPC, pool; tiada kod GTA) dan `mc/samp/game_mobile`
    (jambatan: panggil GTA ikut nama). Kod platform (WebView, papan kekunci, mikrofon) lewat antara muka kecil dalam
-   `platform/kongsi`, supaya Android armv7/arm64 dan PC guna kod SA-MP yang sama tepat.
+   `platform/shared`, supaya Android armv7/arm64 dan PC guna kod SA-MP yang sama tepat.
 2. Rujuk fail app lama yang sama fungsi, tulis semula tanpa hook. Semak kuzia15 kalau ada pembaikan lebih baru.
-3. Pintu baru: satu baris, dalam `mc/pintu/README.md` (fail GTA, fungsi, sebab, fasa).
+3. Pintu baru: satu baris, dalam `mc/doors/README.md` (fail GTA, fungsi, sebab, fasa).
 4. Log bertanda `[SAMP]`. Suis SA-MP ON/OFF untuk asingkan bug.
-5. Setiap fasa: build iOS di CI, **panduan uji** satu langkah demi satu (`mc/samp/uji/<fasa>_PANDUAN.md`), dan
-   **skrip PAWN uji** (satu gamemode `mc/samp/uji/mc_uji.pwn`, setiap fasa tambah bahagian sendiri; CI
+5. Setiap fasa: build iOS di CI, **panduan uji** satu langkah demi satu (`mc/samp/test/<fasa>_PANDUAN.md`), dan
+   **skrip PAWN uji** (satu gamemode `mc/samp/test/mc_test.pwn`, setiap fasa tambah bahagian sendiri; CI
    `.github/workflows/pawn.yml` compile jadi `.amx` supaya user tak perlu PC).
 6. Tick dalam fail ni dan `PELAN_FASA.md` hanya selepas diuji di iPhone. Android dan PC diuji bila F5/F6 siap, guna
    fasa yang sama.
@@ -62,12 +62,12 @@ dua kali.
 
 ### Asas (connect, spawn, jalan kaki, chat, sync pemain)
 - **S0 Asas, tiada server lagi (DIUJI iPhone 9 Dis 16:11, lulus).** `mc/samp/{core,game_mobile}` + CMake; suis SA-MP
-  ON/OFF dalam tetapan launcher (tab Game Files, lalai ON; skrip kongsi `platform/kongsi/launcher/tetapan_samp.js`);
+  ON/OFF dalam tetapan launcher (tab Game Files, lalai ON; skrip kongsi `platform/shared/launcher/samp_settings.js`);
   fail `SAMP/` (main.scm, script.img, gta.dat, peds.ide, vehicles.ide, handling.cfg, weapon.dat) lewat lapisan fail
   kita + fail data dulu sebelum APK (macam client lama); `TEXDB\SAMP.IMG`, `SAMPCOL.IMG`, pangkalan tekstur `samp`;
-  22 pintu (`mc/pintu/README.md`): proses setiap frame, lukis 2D, `MainMenuScreen::Update` terus mula game, halang
+  22 pintu (`mc/doors/README.md`): proses setiap frame, lukis 2D, `MainMenuScreen::Update` terus mula game, halang
   Start Game, halang simpanan jeda, 14 fungsi single player dimatikan (ikut `patches.cpp` app lama), had stor model
-  (pintu data `mc_had_model.h`: ped 1000, atomik 20000, kenderaan 600; uji 9 Dis 14:36 crash muat
+  (pintu data `mc_model_limits.h`: ped 1000, atomik 20000, kenderaan 600; uji 9 Dis 14:36 crash muat
   `SAMP/peds.ide`); peta terbuka penuh; `ScriptCommand` lewat `CRunningScript`; log `[SAMP]`; WKWebView lutsinar
   mcui (kad menyambung, sentuhan lalu ke game); CI compile PAWN (`.amx`). Uji: SA-MP ON terus masuk dunia SA-MP,
   OFF = GTA.
@@ -75,10 +75,10 @@ dua kali.
 - **S1 Sambung (12):** ClientJoin (25), InitGame (139), ConnectionRejected (130), pemain lain masuk/keluar (137, 138),
   GameModeRestart (40), TimerUpdate (60), WorldTime (94), ClientCheck + jawapan (103 dua arah), skor & ping (155 dua
   arah). Sambung semula bila app kembali dari latar belakang. Medan server ujian (host:port) dalam mod pembangun
-  (dari S0). **Kod siap 9 Dis (tunggu uji):** `mc/samp/core/rangkaian.cpp` + RakNet vendor; server ujian = laptop
-  user dalam WiFi yang sama (9 Dis 18:50), jadi medan host:port diganti cari server WiFi automatik (`cari_lan.cpp`,
-  query SA-MP unicast port 7777). Panduan: `mc/samp/uji/S1_PANDUAN.md`. **Protokol lulus CI 10 Dis** (workflow
-  `Uji SA-MP`: open.mp 1.6.7 Linux + 2 client `uji_s1`, kini `uji_samp`); uji iPhone dengan laptop belum.
+  (dari S0). **Kod siap 9 Dis (tunggu uji):** `mc/samp/core/network.cpp` + RakNet vendor; server ujian = laptop
+  user dalam WiFi yang sama (9 Dis 18:50), jadi medan host:port diganti cari server WiFi automatik (`lan_search.cpp`,
+  query SA-MP unicast port 7777). Panduan: `mc/samp/test/S1_PANDUAN.md`. **Protokol lulus CI 10 Dis** (workflow
+  `SA-MP test`: open.mp 1.6.7 Linux + 2 client `samp_test`); uji iPhone dengan laptop belum.
 - **S2 Spawn + pemain sendiri (16 + 4 dibawa naik):** RequestClass (128 dua arah), RequestSpawn (129 dua arah), Spawn
   (52), SetSpawnInfo (68), ForcePlayerClassSelection (74), SetPlayerPos (12), PosFindZ (13), FacingAngle (19), Skin
   (153), Interior (156) + OnPlayerInteriorChange (118), TogglePlayerControllable (15), Health (14), Armour (66).
@@ -87,9 +87,9 @@ dua kali.
   mati, jadi ForceClassSelection + spawn semula perlu mati dilapor; pembunuh + kill feed kekal S9). Juga skrin muat
   (client lama ProcessLoadingScreen) dan UsePlayerPedAnims (InitGame "jalan CJ") semasa tukar skin. Pintu data
   `CWorld::Players[2]` → 1004 **dipindah ke S3** (slot ped pemain lain; S2 cuma pemain sendiri, slot 0).
-  **Kod siap 10 Dis (tunggu uji):** `mc/samp/core/pemain_saya.cpp` (tanpa kod GTA) + jambatan `game.h` →
-  `mc/samp/game_mobile/pemain_gta.cpp` (panggil GTA ikut nama), skrin pilih kelas mcui A2 gaya launcher. Panduan:
-  `mc/samp/uji/S2_PANDUAN.md`; CI `Uji SA-MP` client bot Uji_C.
+  **Kod siap 10 Dis (tunggu uji):** `mc/samp/core/local_player.cpp` (tanpa kod GTA) + jambatan `game.h` →
+  `mc/samp/game_mobile/player_gta.cpp` (panggil GTA ikut nama), skrin pilih kelas mcui A2 gaya launcher. Panduan:
+  `mc/samp/test/S2_PANDUAN.md`; CI `SA-MP test` client bot Test_C.
 - **S3 Jalan kaki + pemain lain (10):** sync on-foot hantar + terima (207), StreamIn/Out pemain (32, 163), SetPlayerName
   (11), Color (72), ShowNameTag (80), Team (69), VirtualWorld (48), Markers (208), Stats (205); nametag + bar health.
   Risiko terbesar: input pemain lain (`CPad`).

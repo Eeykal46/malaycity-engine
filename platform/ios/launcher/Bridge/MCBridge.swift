@@ -50,13 +50,13 @@ final class MCBridge: NSObject {
         self.versionName = versionName
         self.versionCode = versionCode
         // mod pembangun ikut suis terakhir (LauncherActivity.onCreate: dl.setDev)
-        downloader.setDev(id: MCBridge.idPeranti, wanted: UserDefaults.standard.bool(forKey: "devMode"))
+        downloader.setDev(id: MCBridge.deviceId, wanted: UserDefaults.standard.bool(forKey: "devMode"))
         self.settingsCache = MCBridge.fullSettings(settings: settings, downloader: downloader,
                                                    version: versionName, code: versionCode)
         super.init()
         // UJI84: app ke latar belakang -> HTML henti muzik & video (LauncherActivity onPause/onResume)
         let nc = NotificationCenter.default
-        pemerhati = [
+        observers = [
             nc.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) {
                 [weak self] _ in self?.emit("pause", [:]) },
             nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) {
@@ -64,29 +64,29 @@ final class MCBridge: NSObject {
         ]
     }
 
-    private var pemerhati: [NSObjectProtocol] = []
+    private var observers: [NSObjectProtocol] = []
 
     /// Satu baris gilir untuk semakan (padanan ExecutorService `bg` satu thread LauncherActivity): ready, check dan
     /// tukar mod pembangun tak boleh semak manifest serentak (manifest, senarai fail dan indeks dikongsi).
     private let bg = DispatchQueue(label: "mc.launcher.bg", qos: .userInitiated)
 
     /// Launcher ditutup (MAIN): buang pemerhati kitar hayat.
-    func lepas() {
-        pemerhati.forEach { NotificationCenter.default.removeObserver($0) }
-        pemerhati.removeAll()
+    func release() {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+        observers.removeAll()
     }
 
     /// UJI77: ID peranti untuk mod pembangun - 12 hex pertama SHA-256("MALAYCITY-DEV:" + ID), macam
     /// LauncherActivity.deviceId() (ANDROID_ID asal tak didedahkan). iOS: identifierForVendor (kekal selagi app
     /// ditandatangan oleh pihak yang sama), kalau tiada: UUID rawak yang disimpan. Dikira sekali (main thread).
-    /// Suis SA-MP (tetapan launcher "SA-MP Client", skrip assets/kongsi/tetapan_samp.js): ON = terus masuk dunia
+    /// Suis SA-MP (tetapan launcher "SA-MP Client", skrip assets/shared/samp_settings.js): ON = terus masuk dunia
     /// SA-MP, OFF = GTA asal tanpa SA-MP (untuk asingkan bug SA-MP vs GTA). Lalai ON. Tetapan launcher peribadi
     /// (UserDefaults), bukan settings.ini.
-    static var sampHidup: Bool {
+    static var sampEnabled: Bool {
         return UserDefaults.standard.object(forKey: "sampMode") as? Bool ?? true
     }
 
-    static let idPeranti: String = {
+    static let deviceId: String = {
         var aid = UIDevice.current.identifierForVendor?.uuidString ?? ""
         if aid.isEmpty {
             aid = UserDefaults.standard.string(forKey: "devSalt") ?? ""
@@ -108,14 +108,14 @@ final class MCBridge: NSObject {
                                      version: String, code: Int) -> [String: Any] {
         var s = settings.readAll()
         // iOS: nama folder seperti dalam app Files (laluan penuh sandbox tak berguna kepada pemain)
-        s["dataDir"] = MCConfig.folderDataPaparan
+        s["dataDir"] = MCConfig.dataFolderDisplay
         s["version"] = "\(version) (\(code))"
         // UJI77 (LauncherActivity.settingsJson)
-        s["deviceId"] = idPeranti
+        s["deviceId"] = deviceId
         s["devMode"] = UserDefaults.standard.bool(forKey: "devMode")
         s["devAllowed"] = downloader.devAllowed
         s["devActive"] = downloader.isDevActive
-        s["samp"] = sampHidup
+        s["samp"] = sampEnabled
         s["sampAllowed"] = true  // enjin ni ada suis SA-MP (app Android lama: tiada, baris disorok)
         return s
     }
@@ -195,11 +195,11 @@ final class MCBridge: NSObject {
                 document.body.appendChild(el);
               }
               var out;
-              try { out = eval(String(expr)); } catch(e) { out = "RALAT: " + e; }
+              try { out = eval(String(expr)); } catch(e) { out = "ERROR: " + e; }
               try {
                 el.textContent = String(expr) + " = "
                   + (typeof out === "object" ? JSON.stringify(out) : String(out));
-              } catch(e) { el.textContent = String(expr) + " = (tak boleh papar)"; }
+              } catch(e) { el.textContent = String(expr) + " = (cannot display)"; }
             }
           };
           window.__mcSetCache = function(o){ _cache = o || {}; };
@@ -262,7 +262,7 @@ final class MCBridge: NSObject {
             if k == "samp" {
                 let on = v == "true"
                 UserDefaults.standard.set(on, forKey: "sampMode")
-                mcLog("[MC-IOS] tetapan: SA-MP \(on ? "ON" : "OFF (GTA asal)")")
+                mcLog("[MC-IOS] settings: SA-MP \(on ? "ON" : "OFF (original GTA)")")
                 cacheLock.lock(); settingsCache["samp"] = on; cacheLock.unlock()
                 return
             }
@@ -272,7 +272,7 @@ final class MCBridge: NSObject {
                 bg.async { [weak self] in
                     guard let self else { return }
                     UserDefaults.standard.set(on, forKey: "devMode")
-                    self.downloader.setDev(id: MCBridge.idPeranti, wanted: on)
+                    self.downloader.setDev(id: MCBridge.deviceId, wanted: on)
                     self.doCheck()
                     let fresh = self.freshSettings()
                     self.setCache(fresh)
@@ -304,7 +304,7 @@ final class MCBridge: NSObject {
             DispatchQueue.main.async { exit(0) }
 
         default:
-            mcLog("[MC-IOS] MCNative.\(fn) tiada padanan Swift")
+            mcLog("[MC-IOS] MCNative.\(fn) has no Swift match")
         }
     }
 
@@ -353,13 +353,13 @@ final class MCBridge: NSObject {
     }
 
     private func doCheck() {
-        emit("checking", ["text": "Menyemak kemas kini…"])
+        emit("checking", ["text": "Checking for updates…"])
         var r = downloader.check(versionCode: versionCode)
         // dataDir datang dari Swift, bukan HTML: index.html:504 mengodkan
         // laluan Android. Dihantar bersama `check` supaya panel tetapan
         // memaparkan laluan iOS yang betul walaupun tetapan belum dibaca.
         if r["status"] as? String == "ok" || r["status"] as? String == "need" {
-            r["dataDir"] = MCConfig.folderDataPaparan
+            r["dataDir"] = MCConfig.dataFolderDisplay
         }
         emit("check", r)
     }
@@ -367,12 +367,12 @@ final class MCBridge: NSObject {
     private func startGame(_ nickRaw: String) {
         let n = nickRaw.trimmingCharacters(in: .whitespaces)
         guard MCConfig.isValidNick(n) else {
-            emit("playError", ["message": "Nama tidak sah"])
+            emit("playError", ["message": "Invalid name"])
             return
         }
         guard let s = downloader.manifest?.server, !s.host.isEmpty else {
             emit("playError",
-                 ["message": "Maklumat server tiada - sambung internet & cuba lagi"])
+                 ["message": "Server info missing - connect to the internet & try again"])
             return
         }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -384,7 +384,7 @@ final class MCBridge: NSObject {
                 try self.settings.writeClient(nick: n)
             } catch {
                 mcLog("[MC-IOS] play: \(error)")
-                self.emit("playError", ["message": "Gagal tulis settings.ini"])
+                self.emit("playError", ["message": "Failed to write settings.ini"])
                 return
             }
             // Padanan Intent ke SAMP.class (LauncherActivity.play): nama +

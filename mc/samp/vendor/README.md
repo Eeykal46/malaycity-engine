@@ -15,7 +15,7 @@
      jadual server SA-MP sama tepat (`gen_auth_key`).
   3. Fail `*.cpp__` (tak dicompile oleh client lama) dibuang.
 
-## `serasi/`
+## `compat/`
 
 - `main.h`: ganti `main.h` client lama untuk RakNet sahaja (`RAKSAMP_CLIENT`, `NETCODE_CONNCOOKIELULZ 0x6969`, header
   standard). `main.h` lama tarik JNI, BASS dan kod game.

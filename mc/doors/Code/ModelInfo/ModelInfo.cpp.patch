@@ -1,0 +1,10 @@
+--- a/src/Code/ModelInfo/ModelInfo.cpp
++++ b/src/Code/ModelInfo/ModelInfo.cpp
+@@ -13,6 +13,7 @@
+ #include "../RwStuff/handy.h"
+ #include <string.h>
+ 
++#include "mc_model_limits.h"
+ static CStore<CAtomicModelInfo, NUM_ATOMIC_MODEL_INFOS> ms_atomicModelStore;
+ static CStore<CDamageAtomicModelInfo, NUM_DAMAGE_ATOMIC_MODEL_INFOS> ms_damageAtomicModelStore;
+ static CStore<CLodAtomicModelInfo, 1> ms_lodModelStore;

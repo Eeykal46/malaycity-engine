@@ -1,0 +1,217 @@
+// C++17, tools/net_test/samp_test.cpp, Linux (CI / mesin pembangun).
+// Client ujian SA-MP tanpa GTA: mc/samp/core (network.cpp, local_player.cpp, samp_core.cpp, text.cpp, lan_search.cpp)
+// + RakNet vendor + game palsu (fake_game.cpp), sambung ke server sebenar (open.mp + mc/samp/test/mc_test.amx) untuk uji
+// protokol fasa S1 + S2 tanpa telefon.
+//
+//   samp_test <host|lan> <port> <name> <seconds> [checks ...] [bot]      (lan = cari server dalam rangkaian setempat)
+//   semakan S1: connected | gmx | join:<name> | quit:<name> | client_check | score:<n> | time:<hour> | rejected
+//               | no_answer | notice:<teks> (notis pulau mcui "cst" yang mengandungi teks, contoh notice:Joining the game)
+//               | lan_search
+//   semakan S2: class:<kelas>:<skin> (jawapan RequestClass) | spawn:<n> (n kali spawn, RPC 52) | death:<n> (RPC 53)
+//               | screen:<n> (skrin pilih kelas dibuka n kali) | spawn_denied | fake:<teks> (arahan ke game palsu)
+//               | log:<teks> (mana-mana baris log)
+//   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
+//        kali seterusnya: SPAWN. Selang 1.5 s.
+// Keluar 0 bila semua semakan jumpa dalam log; 1 kalau ada yang tiada.
+#include "mc_samp.h"
+
+#include "../../mc/samp/core/local_player.h"
+#include "../../mc/samp/core/network.h"
+#include "../../mc/samp/core/samp_core.h"
+
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace
+{
+std::mutex Lock;
+std::vector<std::string> Log;
+auto Start = std::chrono::steady_clock::now();
+
+double seconds()
+{
+    return std::chrono::duration<double>(std::chrono::steady_clock::now() - Start).count();
+}
+
+void record(const std::string &line)
+{
+    std::lock_guard<std::mutex> k(Lock);
+    printf("[%7.3f] %s\n", seconds(), line.c_str());
+    fflush(stdout);
+    Log.push_back(line);
+}
+
+bool has_line(const std::string &needle, size_t from = 0, size_t *found_at = nullptr)
+{
+    std::lock_guard<std::mutex> k(Lock);
+    for (size_t i = from; i < Log.size(); i++)
+        if (Log[i].find(needle) != std::string::npos)
+        {
+            if (found_at)
+                *found_at = i;
+            return true;
+        }
+    return false;
+}
+
+size_t count_lines(const std::string &needle)
+{
+    std::lock_guard<std::mutex> k(Lock);
+    size_t n = 0;
+    for (const std::string &b : Log)
+        n += b.find(needle) != std::string::npos ? 1 : 0;
+    return n;
+}
+
+// Bot skrin pilih kelas: ikut "UI spawn {...}" dari local_player.cpp
+bool SpawnScreen;
+int ScreenOpenCount;
+double OpenTime;
+size_t BotStep;
+
+void bot(bool active)
+{
+    if (!active || !SpawnScreen)
+        return;
+    static const char *const FirstPlan[] = {"sp_next", "sp_next", "sp_spawn", "sp_prev", "sp_spawn"};
+    static const char *const OtherPlan[] = {"sp_spawn"};
+    const char *const *plan = ScreenOpenCount == 1 ? FirstPlan : OtherPlan;
+    const size_t n = ScreenOpenCount == 1 ? 5 : 1;
+    if (BotStep >= n || seconds() < OpenTime + 1.5 * (double)(BotStep + 1))
+        return;
+    record(std::string("BOT press ") + plan[BotStep]);
+    mc_ui_receive(plan[BotStep], "[]");
+    BotStep++;
+}
+
+bool check(const std::string &s)
+{
+    if (s == "connected")
+        return has_line("-> connected");
+    if (s == "rejected")
+        return has_line("-> rejected");
+    if (s == "no_answer")
+        return has_line("server not responding");
+    if (s == "lan_search")
+        return has_line("WiFi server search: ");
+    if (s == "client_check")
+        return has_line("ClientCheck: type");
+    if (s == "spawn_denied")
+        return has_line("RequestSpawn denied");
+    if (s == "gmx")
+    {
+        size_t i = 0;
+        return has_line("-> server restarting (gmx)", 0, &i) && has_line("-> connected", i + 1);
+    }
+    const size_t t = s.find(':');
+    if (t == std::string::npos)
+        return false;
+    const std::string kind = s.substr(0, t), value = s.substr(t + 1);
+    if (kind == "join")
+        return has_line("ServerJoin: " + value + " (id");
+    if (kind == "quit")
+        return has_line("ServerQuit: " + value + " (id");
+    if (kind == "score")
+        return has_line(": score " + value + ",");
+    if (kind == "time")
+        return has_line("WorldTime: world hour " + value) || has_line(", hour " + value + ", weather");
+    if (kind == "notice")
+        return has_line("UI cst {\"k\":\"") && has_line("\"t\":\"" + value);
+    if (kind == "class")
+    {
+        const size_t u = value.find(':');
+        if (u == std::string::npos)
+            return false;
+        return has_line("RequestClass class " + value.substr(0, u) + ": allowed 1, skin " + value.substr(u + 1) + ",");
+    }
+    if (kind == "spawn")
+        return count_lines("; RPC 52 sent") >= (size_t)atoi(value.c_str());
+    if (kind == "death")
+        return count_lines(": RPC 53 sent") >= (size_t)atoi(value.c_str());
+    if (kind == "screen")
+        return count_lines("class selection screen opened #") >= (size_t)atoi(value.c_str());
+    if (kind == "fake")
+        return has_line("FAKE " + value);
+    if (kind == "log")
+        return has_line(value);
+    return false;
+}
+}  // namespace
+
+extern "C" void mc_samp_platform_log(const char *line)
+{
+    record(line ? line : "");
+}
+
+extern "C" void mc_ui_send(const char *ev, const char *json)
+{
+    record(std::string("UI ") + (ev ? ev : "") + " " + (json ? json : ""));
+    if (ev && json && !strcmp(ev, "spawn"))
+    {
+        const bool open_ = strstr(json, "\"v\":1") != nullptr;
+        if (open_ && !SpawnScreen)
+        {
+            ScreenOpenCount++;
+            OpenTime = seconds();
+            BotStep = 0;
+        }
+        SpawnScreen = open_;
+    }
+}
+
+extern "C" void mc_ui_show(int visible)
+{
+    record(std::string("UI show ") + (visible ? "1" : "0"));
+}
+
+int main(int argc, char **argv)
+{
+    if (argc < 5)
+    {
+        fprintf(stderr, "usage: %s <host> <port> <name> <seconds> [checks ...]\n", argv[0]);
+        return 2;
+    }
+    const double duration = atof(argv[4]);
+    mc_samp_setup(1, argv[3]);
+    if (!strcmp(argv[1], "lan"))
+        mc_samp_server_lan(atoi(argv[2]), "0.3.7");
+    else
+        mc_samp_server(argv[1], atoi(argv[2]), "", "0.3.7");
+    mc_ui_receive("ready", "[]");  // macam mcui baru dimuat
+
+    bool board_opened = false, use_bot = false;
+    for (int i = 5; i < argc; i++)
+        use_bot = use_bot || !strcmp(argv[i], "bot");
+    while (seconds() < duration)
+    {
+        mcsamp::process_ui();
+        mcsamp::network_process();
+        mcsamp::local_player_process();
+        bot(use_bot);
+        if (!board_opened && mcsamp::state() == mcsamp::State::Connected)
+        {
+            board_opened = true;
+            mc_ui_receive("sb_open", "[]");  // papan skor: minta RPC 155 + senarai pemain ke UI
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    mcsamp::network_close();
+
+    int failed = 0;
+    for (int i = 5; i < argc; i++)
+    {
+        if (!strcmp(argv[i], "bot"))
+            continue;
+        const bool ok = check(argv[i]);
+        printf("CHECK %-24s %s\n", argv[i], ok ? "PASS" : "FAIL");
+        failed += ok ? 0 : 1;
+    }
+    printf("%s: %d checks failed\n", argv[3], failed);
+    return failed ? 1 : 0;
+}

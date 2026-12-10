@@ -11,9 +11,9 @@ diubah, kod SA-MP tak dicampur dengan fail GTA).
     alamat. `ScriptCommand` lewat `CRunningScript`.
   - `samp/uji/`: panduan uji setiap fasa + skrip PAWN gamemode ujian.
 - `ui/mcui/`: UI HTML dalam game dari app Android lama (WebView lutsinar; `ui/README.md`).
-- `pintu/`: fail `.patch` kecil, satu untuk setiap tempat GTA perlu panggil kita (frame, ped update, HUD, input). Satu
+- `doors/`: fail `.patch` kecil, satu untuk setiap tempat GTA perlu panggil kita (frame, ped update, HUD, input). Satu
   baris panggilan sahaja setiap pintu. Ditampal ke **salinan** source masa build; `game/` asal tak berubah. Patch yang
-  gagal tampal akan hentikan build (tak senyap). Senarai semua pintu: `pintu/README.md`.
+  gagal tampal akan hentikan build (tak senyap). Senarai semua pintu: `doors/README.md`.
 
 Server SA-MP (host, port, kata laluan, versi) datang dari launcher dalam memori: `mc_launcher_*`
 (`platform/ios/platform/mc_ios_launcher.h`), bukan dari fail.

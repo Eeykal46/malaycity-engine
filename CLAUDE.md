@@ -6,7 +6,7 @@ Pemilik: Eeykal46. Dia boleh sambung dari mana-mana akaun/chat. **Repo ini ialah
 ## Mula setiap sesi
 1. `git submodule update --init` (source GTA dalam `game/gtasa-android-matching`, dikunci pada commit dalam `game/UPSTREAM.txt`; SDL2 dalam `deps/SDL2`).
 2. Baca **`docs/SAMBUNG.md`**: fasa sekarang dan langkah seterusnya. Mula dari situ.
-3. Rujuk `docs/PELAN_FASA.md` (F0–F12, urutan iOS: F2 launcher → F3 data + boot → F4 SA-MP asas) dan rancangan fasa (contoh `platform/ios/RANCANGAN_F1.md`, `platform/ios/launcher/README.md`). Kerja SA-MP: **`docs/SAMP_FASA.md`** (S0–S20 SA-MP asli dulu, M1–M5 MALAYCITY kemudian; perbandingan app lama + kuzia15), senarai item + status setiap platform **`docs/SENARAI_SAMP.md`** (bahagian SAMBUNG DI SINI), panduan uji `mc/samp/uji/<fasa>_PANDUAN.md`.
+3. Rujuk `docs/PELAN_FASA.md` (F0–F12, urutan iOS: F2 launcher → F3 data + boot → F4 SA-MP asas) dan rancangan fasa (contoh `platform/ios/RANCANGAN_F1.md`, `platform/ios/launcher/README.md`). Kerja SA-MP: **`docs/SAMP_FASA.md`** (S0–S20 SA-MP asli dulu, M1–M5 MALAYCITY kemudian; perbandingan app lama + kuzia15), senarai item + status setiap platform **`docs/SENARAI_SAMP.md`** (bahagian SAMBUNG DI SINI), panduan uji `mc/samp/test/<fasa>_PANDUAN.md`.
 
 ## Tamat setiap sesi (WAJIB)
 - Kemas kini `docs/SAMBUNG.md`: tukar "Langkah seterusnya", tambah satu baris log.
@@ -16,11 +16,13 @@ Pemilik: Eeykal46. Dia boleh sambung dari mana-mana akaun/chat. **Repo ini ialah
 
 ## Peraturan tetap
 - Jawab dalam **Bahasa Melayu santai, pendek**. Ajar langkah demi langkah dengan ayat mudah.
+- **Kod semua English** (arahan user 10 Dis 2026): nama fail/folder kod, fungsi, pembolehubah, jenis, makro, teks log,
+  teks UI, rentetan, nama langkah CI. Yang boleh Melayu: komen (`// ...`) dan dokumen (`docs/`, `*.md`, panduan uji).
 - Push **hanya** ke repo ini. Repo lain milik user (`MalayCity`, `malaycity-ios`, `MALAYCITY_FULL`, `gtav-malaycity`) jangan sentuh. `MALAYCITY_FULL` (private) boleh **dibaca sahaja**: sumber launcher iOS dan client SA-MP Android.
-- **Jangan ubah `game/`.** Kod MALAYCITY dalam `mc/` dan `platform/`. Kalau GTA perlu panggil kita, guna fail `.patch` kecil dalam `mc/pintu/`, ditampal ke salinan masa build.
-- SA-MP disalin dari client Android MALAYCITY, bukan dari `malaycity.dll` PC. **TIADA HOOK langsung** (tiada alamat memori, offset libGTASA atau pustaka hook); kod dalam `mc/samp/core` + `mc/samp/game_mobile`, pintu satu baris dalam `mc/pintu` (senarai: `mc/pintu/README.md`). Butiran: `docs/PELAN_FASA.md` bahagian "Peraturan SA-MP".
+- **Jangan ubah `game/`.** Kod MALAYCITY dalam `mc/` dan `platform/`. Kalau GTA perlu panggil kita, guna fail `.patch` kecil dalam `mc/doors/`, ditampal ke salinan masa build.
+- SA-MP disalin dari client Android MALAYCITY, bukan dari `malaycity.dll` PC. **TIADA HOOK langsung** (tiada alamat memori, offset libGTASA atau pustaka hook); kod dalam `mc/samp/core` + `mc/samp/game_mobile`, pintu satu baris dalam `mc/doors` (senarai: `mc/doors/README.md`). Butiran: `docs/PELAN_FASA.md` bahagian "Peraturan SA-MP".
 - Kerja separuh-separuh. Setiap batch ada panduan uji, dan skrip PAWN bila sudah sampai SA-MP.
-- **Sama fungsi di semua platform** (arahan user 9 Dis 2026): setiap skrip/kod mesti beri fungsi yang sama di Android 32-bit (armeabi-v7a), Android 64-bit (arm64-v8a), PC dan iOS. Kod yang dikongsi dalam `platform/kongsi/` (contoh bunyi: OpenAL Soft game + backend SDL), lapisan khusus platform nipis sahaja. Setiap batch: catat dalam `docs/SAMBUNG.md` platform mana dah ada fungsi tu dan mana belum.
+- **Sama fungsi di semua platform** (arahan user 9 Dis 2026): setiap skrip/kod mesti beri fungsi yang sama di Android 32-bit (armeabi-v7a), Android 64-bit (arm64-v8a), PC dan iOS. Kod yang dikongsi dalam `platform/shared/` (contoh bunyi: OpenAL Soft game + backend SDL), lapisan khusus platform nipis sahaja. Setiap batch: catat dalam `docs/SAMBUNG.md` platform mana dah ada fungsi tu dan mana belum.
 - UI: tiada warna kuning. Tunjuk demo gambar dulu, user pilih, baru tulis kod.
 - **Notifikasi dalam game: semua English**, pulau gaya launcher (`mc/ui/mcui` `#isl`). **Notifikasi lain, chat lain**:
   jangan letak notifikasi dalam chat (arahan user 10 Dis 2026).

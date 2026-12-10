@@ -31,11 +31,11 @@ enum MCConfig {
     /// letak). firstPerson + voice dibaca oleh client SA-MP (settings.ini);
     /// buang dari senarai ni bila client SA-MP iOS (mc/samp) sokong.
     /// "music" disorok sendiri bila media/music.mp3 tiada dalam bundle.
-    static let tetapanBelumAda: Set<String> = ["firstPerson", "voice"]
+    static let settingsNotYetAvailable: Set<String> = ["firstPerson", "voice"]
 
     /// Folder data seperti pemain nampak dalam app Files (panel tetapan
     /// "Files Folder"). Nama app = CFBundleDisplayName.
-    static let folderDataPaparan = "Files > On My iPhone > MALAYCITY"
+    static let dataFolderDisplay = "Files > On My iPhone > MALAYCITY"
 
     /// Android: McConfig.ALL_GPU_TEXTURES = true (keputusan 20 Okt 2026),
     /// muat turun SEMUA varian tekstur (.dxt./.etc./.pvr.).

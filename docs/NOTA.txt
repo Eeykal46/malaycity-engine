@@ -648,3 +648,43 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Panduan: mc/samp/uji/S2_PANDUAN.md (uji S1 + S2 sekali dengan samp-server 0.3.7-R2 laptop). S1_PANDUAN.md: nota
   build S2. Dokumen: SAMP_FASA (skop S2, S9, S16), SENARAI_SAMP (S2 25 baris siap iOS, S16 8, jumlah 271), PELAN_FASA,
   SAMBUNG, mc/samp/README.md (aliran S2), mc/ui/README.md (event spawn).
+
+[10 Dec 2026 14:50] SEMUA KOD ENGLISH (arahan user 14:15, sebelum uji S1 + S2)
+- Arahan: "sebelum test aku nak kau tukar semua dalam project kita dalam bahasa english aku tak mahu ada bahasa melayu
+  contoh yang .cpp dan .h dan yang lain kalau yang ni ok untuk bahasa melayu contoh //maklumat". Pilihan user: nama
+  fail/folder tukar sekali; teks log + PAWN English; dokumen (.md/.txt) kekal Melayu, nama kod dalamnya dikemas kini.
+  Peraturan tetap baru dalam CLAUDE.md: "Kod semua English" (komen + dokumen boleh Melayu).
+- Folder/fail (lama -> baru): mc/pintu -> mc/doors (mc_pintu.h -> mc_doors.h, mc_had_model.h -> mc_model_limits.h),
+  mc/samp/uji -> mc/samp/test (mc_uji.pwn -> mc_test.pwn, amx mc_test.amx), mc/samp/vendor/serasi -> compat,
+  core: cari_lan -> lan_search, pemain_saya -> local_player, rangkaian -> network, rangkaian_dalam.h ->
+  network_internal.h, samp_teras -> samp_core, teks -> text; game_mobile: pemain_gta -> player_gta, pintu.cpp ->
+  doors.cpp, skrip -> script; platform/kongsi -> platform/shared (mc_bunyi.h -> mc_audio.h, tetapan_samp.js ->
+  samp_settings.js); iOS: MCBunyiSesi -> MCAudioSession, MCUiLapisan -> MCUiOverlay, mc_ios_fail -> mc_ios_file,
+  mc_ios_simbol -> mc_ios_symbols, mc_ios_sistem -> mc_ios_system, mc_ios_tanpa_macklasik.h -> mc_ios_no_classic_mac.h;
+  tools: uji_compile -> compile_check (semak_a64.sh -> check_a64.sh), uji_rangkaian -> net_test (uji_samp.cpp ->
+  samp_test.cpp, game_palsu.cpp -> fake_game.cpp), ci ringkas_ralat -> error_summary, semak_token_gl ->
+  check_gl_tokens, demo semak_* -> check_*, demo_notis -> demo_notices, pulau_launcher.css -> launcher_island.css;
+  workflow uji_samp.yml -> samp_test.yml ("SA-MP test"). Nama dokumen tak berubah.
+- API C (simbol): mc_samp_setiap_frame -> mc_samp_every_frame, mc_samp_lukis_2d -> mc_samp_draw_2d,
+  mc_samp_mula_terus -> mc_samp_start_direct, mc_samp_halang_mula_game/_simpan -> mc_samp_block_start_game/_save,
+  mc_samp_muat_texdb -> mc_samp_load_texdb, mc_samp_tambah_img -> mc_samp_add_img, mc_samp_matikan ->
+  mc_samp_sp_disabled, mc_samp_besarkan_pool -> mc_samp_enlarge_pool, mc_samp_sedia/aktif/alih_fail/data_dulu ->
+  mc_samp_setup/active/redirect_file/data_first, mc_ui_hantar/terima/tunjuk/pasang -> mc_ui_send/receive/show/install,
+  mc_cache_semak/alih -> mc_cache_check/redirect, mc_launcher_jalankan/simpan/nama/kata_laluan/versi_server ->
+  mc_launcher_run/save/name/password/server_version, mc_bunyi_* -> mc_audio_*, mc_ios_fail_* -> mc_ios_file_*,
+  MC_SAMP_FASA -> MC_SAMP_PHASE. mcsamp: Keadaan -> State (Tersambung -> Connected, ...), TetapanServer ->
+  ServerSettings, rangkaian_proses -> network_process, pemain_saya_* -> local_player_*, game:: skrin_muat ->
+  loading_screen, pilih_kelas -> class_selection, kedudukan -> set_position, kawal -> set_controllable, bunyi ->
+  play_sound, kamera_* -> camera_*. PAWN: UJI_FASA -> TEST_PHASE, UjiS2Langkah -> TestS2Step, PVar kelas/langkah ->
+  class/step, log "[UJI S1]/[UJI S2] langkah N" -> "[TEST S1]/[TEST S2] step N", hostname "MALAYCITY TEST S2".
+- Teks: semua log [SAMP] / [MC-IOS] / konsol PAWN, UI mcui (tetapan, suara, peta, dialog), launcher (mesej ralat,
+  penerangan tetapan, berita contoh), Info.plist (izin Local Network), CI (nama langkah, echo, artifact
+  samp-test-log), alat demo/CI. Jadual EN launcher (mesej native BM -> label) kini kunci English. Fail dalam
+  Documents: log_sebelum.txt -> log_previous.txt, fail.txt -> files.txt, cop_*.txt -> stamp_*.txt (cache muat dibina
+  semula sekali).
+- Semakan CI client ujian ikut nama baru: connected, client_check, score:, time:, notice:, class:, spawn_denied,
+  death:, screen:, fake:, log: (needle log ikut teks English baru). Pemain bot Test_A/B/C.
+- Semak tempatan: clang C++14 teras + client ujian, check_a64 game_mobile + 18 unit GTA bertampal (units.py),
+  mc_cache/mc_ios_file arm64, client ujian dibina + jalan (log English, FAKE), node (JS mcui + launcher + demo),
+  py_compile, YAML. Swift + fail iOS yang perlu header Apple: tunggu CI.
+- Laptop user: server.cfg mesti tukar ke "gamemode0 mc_test 1" (dulu mc_uji), salin mc_test.amx baru.

@@ -28,59 +28,59 @@ INSET = """document.addEventListener('DOMContentLoaded', function(){
 IOS_STATE = """window.MCL && MCL.on('state', {version:'0.1.0', abi:'arm64', nick:'Ali_Bakar',
   settings:{firstPerson:true, voice:true, dataDir:'Files > On My iPhone > MALAYCITY',
             version:'0.1.0 (14)', deviceId:'3fa9c01b27de', devAllowed:true, devMode:false}})"""
-SKRIN = [("1_splash", "", 3.7), ("2_muat_turun", "#dl", 12.5), ("3_utama", "#main", 9.0),
-         ("4_berita", "#news", 10.0), ("5_tetapan", "#set", 10.0)]
+SCREENS = [("1_splash", "", 3.7), ("2_download", "#dl", 12.5), ("3_main", "#main", 9.0),
+         ("4_news", "#news", 10.0), ("5_settings", "#set", 10.0)]
 
 
 def chrome():
-    for nama in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
-        laluan = shutil.which(nama)
-        if laluan:
-            return laluan
+    for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
+        path = shutil.which(name)
+        if path:
+            return path
     mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
     return mac if os.path.exists(mac) else None
 
 
-def pelayan(folder):
-    class Senyap(http.server.SimpleHTTPRequestHandler):
+def server(folder):
+    class Silent(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *args):
             pass
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Senyap, directory=folder))
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silent, directory=folder))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, "http://127.0.0.1:%d/index.html" % srv.server_address[1]
 
 
-async def konteks(browser, **lain):
+async def context(browser, **kwargs):
     ctx = await browser.new_context(viewport={"width": 844, "height": 390}, device_scale_factor=2,
-                                    is_mobile=True, has_touch=True, user_agent=UA, **lain)
+                                    is_mobile=True, has_touch=True, user_agent=UA, **kwargs)
     await ctx.add_init_script(INSET)
     return ctx
 
 
-async def main(folder, hasil, video):
-    os.makedirs(hasil, exist_ok=True)
-    srv, url = pelayan(folder)
+async def main(folder, out_dir, video):
+    os.makedirs(out_dir, exist_ok=True)
+    srv, url = server(folder)
     async with async_playwright() as p:
         browser = await p.chromium.launch(executable_path=chrome(), headless=True)
-        for nama, hash_, tunggu in SKRIN:
-            ctx = await konteks(browser)
+        for name, hash_, wait_s in SCREENS:
+            ctx = await context(browser)
             page = await ctx.new_page()
             await page.goto(url + hash_, wait_until="load")
             await page.evaluate(IOS_STATE)
-            await page.wait_for_timeout(int(tunggu * 1000))
-            await page.screenshot(path=os.path.join(hasil, nama + ".png"))
+            await page.wait_for_timeout(int(wait_s * 1000))
+            await page.screenshot(path=os.path.join(out_dir, name + ".png"))
             await ctx.close()
-            print(nama)
+            print(name)
         if video:
             # saiz video = saiz viewport CSS: lebih besar, Playwright letak frame di penjuru kiri atas + latar kelabu
-            ctx = await konteks(browser, record_video_dir=hasil, record_video_size={"width": 844, "height": 390})
+            ctx = await context(browser, record_video_dir=out_dir, record_video_size={"width": 844, "height": 390})
             page = await ctx.new_page()
             await page.goto(url, wait_until="load")
             await page.evaluate(IOS_STATE)
             await page.wait_for_timeout(19000)
-            rakaman = page.video
+            recording = page.video
             await ctx.close()
-            os.replace(await rakaman.path(), os.path.join(hasil, "demo.webm"))
+            os.replace(await recording.path(), os.path.join(out_dir, "demo.webm"))
             print("demo.webm")
         await browser.close()
     srv.shutdown()
@@ -88,5 +88,5 @@ async def main(folder, hasil, video):
 
 if __name__ == "__main__":
     if len(sys.argv) < 3 or not os.path.isfile(os.path.join(sys.argv[1], "index.html")):
-        sys.exit("guna: demo_launcher.py <folder launcher (ada index.html)> <folder hasil> [--video]")
+        sys.exit("usage: demo_launcher.py <launcher folder (with index.html)> <output folder> [--video]")
     asyncio.run(main(os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), "--video" in sys.argv[3:]))

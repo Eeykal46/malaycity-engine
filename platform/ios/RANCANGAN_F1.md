@@ -11,7 +11,7 @@ Sasaran: `MalayCity.app` (arm64, iOS 15+) yang boleh main single player dari dat
 - **Semua 709 unit source** (679 C++, 30 C: game + RenderWare + OS wrapper + pustaka) **compile untuk arm64 dengan clang moden (17)** dan `char` bertanda, iaitu sifat ABI Apple. Kosong ralat.
   - Uji guna header Android NDK. Header iOS SDK diuji nanti di CI macOS.
 - **CI iOS (8 Dis 2026, Xcode 26.6, iOS SDK 26.5): 709/709 unit + OS wrapper compile, 0 ralat** (`.github/workflows/ios.yml`).
-  - Baiki yang perlu: zlib/libpng baca `TARGET_OS_MAC` sebagai Mac Klasik (`include/mc_ios_tanpa_macklasik.h`); ANDThread guna gettid/affinity/setname Linux (dialih dalam `platform/OSWrapperIOS.cpp`).
+  - Baiki yang perlu: zlib/libpng baca `TARGET_OS_MAC` sebagai Mac Klasik (`include/mc_ios_no_classic_mac.h`); ANDThread guna gettid/affinity/setname Linux (dialih dalam `platform/OSWrapperIOS.cpp`).
   - SDK 26.5 masih ada `OpenGLES.framework` dan `OpenAL.framework` (SDK sahaja; masa jalan belum diuji).
   - Dua fail ada ruang dalam nama (`WidgetButtonVCShoot .cpp`, `MSVC PC files/XboxHelper.cpp`). Skrip build mesti quote path.
 - Source arm64 Almamu dah **byte-identical** dengan `libGTASA.so` arm64 asal. Laluan 64-bit (`__aarch64__`, pool 64-bit) memang betul dan teruji.
@@ -25,7 +25,7 @@ platform/ios/
   platform/SDL_ios.cpp  dari port/linux/platform/SDL.cpp + sentuhan + kitar hayat iOS
   platform/OSWrapperIOS.cpp   dari OSWrapperLinux.cpp (+ ANDPointing.cpp asal, semafor Darwin)
   platform/Stubs.cpp    dari port Linux (Social Club, billing, cloud, video, haptik)
-  platform/mc_ios_sistem.c    folder rumah, log + crash ke Documents/log.txt
+  platform/mc_ios_system.c    folder rumah, log + crash ke Documents/log.txt
   include/              header jenis Android palsu (jni.h, android/log.h, asset_manager.h), shim GLES2/EGL
 deps/SDL2               submodule SDL 2.32.10 (5d249570)
   Info.plist            landskap sahaja, UIFileSharingEnabled + LSSupportsOpeningDocumentsInPlace (folder app nampak dalam Files)
@@ -50,7 +50,7 @@ deps/SDL2               submodule SDL 2.32.10 (5d249570)
    - Data game: fail lepas dalam `Documents/gamedata/`, disalin sendiri guna app Files. Panduan: `docs/PANDUAN_DATA_IOS.md`.
      - `assets/`: fail GTA dari APK, diambil dari `mobile/app/src/main/assets` repo private `Eeykal46/MALAYCITY_FULL` (baca sahaja; fail dalam `assetfile.txt` sahaja, buang `cef`, `launcher`, `mcui`, `settings.ini`). Tak masuk repo ni.
      - `main/`, `patch/`: isi dua OBB yang dah diextract, dalam folder berasingan.
-   - App tak buka OBB langsung (`AND_FileGetArchiveName` pulang laluan yang tak wujud, `CFileMgr::Initialise` langkau). Semua fail lewat `NvAPKOpen` (`SDL_ios.cpp`) + indeks `mc_ios_fail.cpp`.
+   - App tak buka OBB langsung (`AND_FileGetArchiveName` pulang laluan yang tak wujud, `CFileMgr::Initialise` langkau). Semua fail lewat `NvAPKOpen` (`SDL_ios.cpp`) + indeks `mc_ios_file.cpp`.
    - Susunan cari = Android: APK (`assets/`, nama tanpa folder lewat `assetfile.txt`) → isi OBB (`main/` → `patch/` → akar `gamedata`) → folder simpanan (NvFOpen sendiri). Tanpa kira huruf besar/kecil.
    - **Main menang atas patch** untuk fail yang ada dalam kedua-dua: `ZIPFile::FindFromStorage` cari arkib ikut susunan daftar, dan `CFileMgr::Initialise` daftar main dulu. Sebab tu folder diasingkan, bukan patch ditindih atas main. (Sama ada main dan patch berkongsi nama fail: belum diketahui.)
    - Fail lepas dibuka sebagai fail "APK" (`NvFIsApkFile`): baca terus, bukan async berperingkat `AND_FileUpdate` macam OBB di Android. Fungsinya sama; masa muat mungkin berbeza.
@@ -60,11 +60,11 @@ deps/SDL2               submodule SDL 2.32.10 (5d249570)
    - ~~Cuba dulu: OpenAL.framework Apple~~ (8 Dis): uji iPhone 9 Dis, game sampai menu tapi **tiada bunyi**.
    - **Sekarang: OpenAL Soft 1.15.1 GAME** (salinan dalam `game/.../thirdparty/openal-soft-1.15.1`, sama dengan
      libGTASA Android: pencampur, HRTF "Positional sound", tetapan War Drum `alConfigMob.c`) + backend SDL kita
-     (`platform/kongsi/openal`). Format keluaran sama dengan backend OpenSL Android (44100 Hz stereo 16-bit, 2 x 2048).
+     (`platform/shared/openal`). Format keluaran sama dengan backend OpenSL Android (44100 Hz stereo 16-bit, 2 x 2048).
      `AudioSetHRTF`/`PauseOpenSLES` sekarang yang asal (ALc.c), bukan stub: game jeda bunyi bila app ke latar belakang,
      macam Android. Sebab: arahan user "semua platform sama fungsi"; OpenAL.framework lain perangai (tiada HRTF game,
      tiada jeda) dan deprecated.
-   - Sesi audio iOS (`platform/MCBunyiSesi.swift`): Playback + mixWithOthers, macam saluran media Android (berbunyi
+   - Sesi audio iOS (`platform/MCAudioSession.swift`): Playback + mixWithOthers, macam saluran media Android (berbunyi
      walaupun suis senyap, bercampur dengan muzik app lain tanpa merendahkannya).
 6. **Kitar hayat**
    - App ke latar belakang (`SDL_APP_WILLENTERBACKGROUND`) → `NV_EVENT_PAUSE`, berhenti panggil GL.
@@ -80,7 +80,7 @@ deps/SDL2               submodule SDL 2.32.10 (5d249570)
    - Semua bahagian pustaka OBJECT dipaut terus (macam port Linux), `-dead_strip`. Bundle ID `com.eeykal46.malaycity`, versi 0.1.0, nombor build = nombor run CI.
    - `Info.plist` (`app/Info.plist.in`): landskap, skrin penuh, status bar tersorok, `UIFileSharingEnabled` + `LSSupportsOpeningDocumentsInPlace`, `UILaunchScreen` kosong (tanpa storyboard, iOS 14+). Belum ada ikon.
    - SDL dibina tanpa HIDAPI (gamepad lewat GameController.framework; HIDAPI iOS guna Bluetooth, perlu izin dalam Info.plist).
-   - Link: hanya 2 simbol tak jumpa: `Telemetry.cpp` panggil `CStats::GetPercentageProgress` / `GetTimesMissionAttempted` lewat label asm dengan nama ELF; di Mach-O nama C++ ada `_` tambahan. `platform/mc_ios_simbol.cpp` takrif label tu.
+   - Link: hanya 2 simbol tak jumpa: `Telemetry.cpp` panggil `CStats::GetPercentageProgress` / `GetTimesMissionAttempted` lewat label asm dengan nama ELF; di Mach-O nama C++ ada `_` tambahan. `platform/mc_ios_symbols.cpp` takrif label tu.
 9. **Pasang**
    - User biasa pasang IPA terus di iPhone guna **ESign**. Atau PC Windows: **Sideloadly** + Apple ID percuma. Atau SideStore/AltStore.
    - Apple ID percuma: tandatangan tamat dalam 7 hari (pasang semula), had 3 app.

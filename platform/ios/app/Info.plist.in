@@ -19,7 +19,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>@MC_VERSI@</string>
+	<string>@MC_VERSION@</string>
 	<key>CFBundleVersion</key>
 	<string>@MC_BUILD@</string>
 	<key>CFBundleSupportedPlatforms</key>
@@ -29,9 +29,9 @@
 	<key>DTPlatformName</key>
 	<string>iphoneos</string>
 	<key>DTPlatformVersion</key>
-	<string>@MC_SDK_VERSI@</string>
+	<string>@MC_SDK_VERSION@</string>
 	<key>DTSDKName</key>
-	<string>iphoneos@MC_SDK_VERSI@</string>
+	<string>iphoneos@MC_SDK_VERSION@</string>
 	<key>MinimumOSVersion</key>
 	<string>@CMAKE_OSX_DEPLOYMENT_TARGET@</string>
 	<key>LSRequiresIPhoneOS</key>
@@ -66,6 +66,6 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>MalayCity cari dan sambung ke server SA-MP dalam WiFi yang sama (contoh server ujian di laptop).</string>
+	<string>MalayCity finds and connects to SA-MP servers on the same WiFi (for example a test server on a laptop).</string>
 </dict>
 </plist>

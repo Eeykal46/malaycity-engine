@@ -1,0 +1,930 @@
+// C++, mc/samp/core/network.cpp, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
+// Rangkaian SA-MP 0.3.7, fasa S1 (docs/SAMP_FASA.md): sambung, jabat tangan, ClientJoin, InitGame, pemain masuk/
+// keluar, gmx, masa dunia, ClientCheck, skor & ping. Ditulis semula dari client Android lama (net/netgame.cpp,
+// net/netrpc.cpp: protokol yang sama dengan server MALAYCITY), tanpa kod GTA dan tanpa hook. RakNet edisi RakSAMP
+// (mc/samp/vendor/raknet) buat jabat tangan + penyulitan SA-MP; di sini paket dan RPC sahaja. Pemain sendiri (S2:
+// pilih kelas, spawn, RPC skrip pemain sendiri): local_player.cpp.
+#include "network.h"
+
+#include "lan_search.h"
+#include "local_player.h"
+#include "network_internal.h"
+#include "samp_core.h"
+#include "text.h"
+
+#include "BitStream.h"
+#include "NetworkTypes.h"
+#include "PacketEnumerations.h"
+#include "RakClientInterface.h"
+#include "RakNetworkFactory.h"
+#include "SAMP/SAMPRPC.h"
+
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
+#include <arpa/inet.h>
+#include <netdb.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#endif
+
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <mutex>
+#include <string>
+#include <thread>
+
+void gen_auth_key(char *buf, char *auth_in);  // mc/samp/vendor/raknet/SAMP/samp_auth.cpp
+
+namespace
+{
+using namespace mcsamp;
+
+constexpr int32_t NetgameVersion = 4057;  // SA-MP 0.3.7
+constexpr uint8_t ClientMode = 1;
+// gpci (serial client) dalam ClientJoin: sama tepat dengan client Android lama MALAYCITY (net/netgame.cpp AUTH_BS),
+// supaya server kenal client mudah alih yang sama.
+constexpr const char *AuthBs = "E02262CF28BC542486C558D4BE9EFB716592AFAF8B";
+constexpr uint32_t ConnectInterval = 1000;    // ms antara cubaan sambung (client lama)
+constexpr uint32_t ReceiveInterval = 1000 / 30;  // terima paket 30 kali sesaat (client lama UpdateNetwork)
+constexpr uint32_t ScoreRequestInterval = 3000;  // RPC 155 paling kerap (client lama UpdatePlayerScoresAndPings)
+constexpr uint32_t ScoreboardInterval = 1000;  // senarai pemain ke mcui bila papan skor terbuka (client lama PushPlayers)
+constexpr uint32_t CountInterval = 2000;   // bilangan pemain ke pulau mcui (client lama)
+
+int RpcClientCheck = 103;  // RPC 103 dua arah (open.mp ClientCheck); SAMPRPC.h tiada nama untuk ID ni
+
+uint32_t now_ms()
+{
+    return (uint32_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
+struct
+{
+    std::string host;
+    int port = 0;
+    std::string password;
+    std::string version = "0.3.7";
+} Server;
+
+// Alamat IPv4 dari DNS (thread latar, supaya thread game tak tersekat): host boleh nama domain (manifest launcher).
+std::mutex IpLock;
+std::string IpServer;
+bool DnsFailed = false;
+
+RakClientInterface *Client = nullptr;
+State Current = State::None;
+bool EverConnected = false;
+uint32_t ConnectTime, ReceiveTime, ScoreRequestTime, ScoreboardTime, CountTime, LanStatusTime;
+unsigned AttemptCount;
+std::string StatusCard;  // teks status ringkas (English) untuk garis debug atas skrin, bukan notis
+std::string LastNotice;  // JSON notis sambungan mcui terakhir ("cst"), dihantar semula bila mcui sedia
+
+ServerSettings Settings;
+uint32_t SettingsVersion;
+uint8_t WorldHour = 12, WorldMinute = 0;
+bool HoldTime = true;
+
+Player Players[MaxPlayers];
+char MyName[MaxPlayerName + 1];
+bool ScoreboardOpen;
+int CountSent = -1;
+
+// had log supaya log telefon tak penuh (setiap peristiwa dikira, log N kali pertama)
+unsigned JoinCount, QuitCount, TimerCount, ScoreCount, CheckCount, TimeCount, OtherPacketCount;
+
+bool resolved_ip(const std::string &host, std::string &ip)
+{
+    in_addr a;
+    if (inet_pton(AF_INET, host.c_str(), &a) == 1)
+    {
+        ip = host;
+        return true;
+    }
+    addrinfo hint;
+    memset(&hint, 0, sizeof(hint));
+    hint.ai_family = AF_INET;
+    hint.ai_socktype = SOCK_DGRAM;
+    addrinfo *result = nullptr;
+    if (getaddrinfo(host.c_str(), nullptr, &hint, &result) != 0 || !result)
+        return false;
+    char buf[INET_ADDRSTRLEN] = {0};
+    inet_ntop(AF_INET, &((sockaddr_in *)result->ai_addr)->sin_addr, buf, sizeof(buf));
+    freeaddrinfo(result);
+    ip = buf;
+    return !ip.empty();
+}
+
+void start_dns()
+{
+    // PC (F6): WSAStartup mesti dipanggil dulu (RakNet buat masa Connect); di sini getaddrinfo boleh jalan dulu.
+    std::thread([host = Server.host] {
+        for (int attempts = 0; attempts < 200; attempts++)
+        {
+            std::string ip;
+            if (resolved_ip(host, ip))
+            {
+                std::lock_guard<std::mutex> k(IpLock);
+                IpServer = ip;
+                DnsFailed = false;
+                return;
+            }
+            {
+                std::lock_guard<std::mutex> k(IpLock);
+                DnsFailed = true;
+            }
+            std::this_thread::sleep_for(std::chrono::seconds(3));
+        }
+    }).detach();
+}
+
+// ---------------------------------------------------------------- UI mcui
+
+// Notis sambungan mcui (pulau gaya launcher, semua English; arahan user 10 Dis 2026: notis lain, chat lain).
+// jenis: spin (sedang berjalan), ok (berjaya: notis sekejap), warn (user perlu buat sesuatu), err (gagal).
+// teks = literal kita sendiri (ASCII/UTF-8, tiada " atau \); tambahan = teks dari server (CP1252, contoh nama server).
+void notice(const char *kind, const char *text, const char *extra = nullptr)
+{
+    std::string j = std::string("{\"k\":\"") + kind + "\",\"t\":\"" + text + "\"";
+    if (extra && extra[0])
+        j += ",\"s\":" + json_cp1252(extra);
+    j += '}';
+    if (j == LastNotice)
+        return;
+    LastNotice = j;
+    mc_ui_send("cst", j.c_str());
+}
+
+// Status ringkas (English) untuk garis debug atas skrin (status_text). Bukan notis: notis guna notice().
+void status_card(const char *text)
+{
+    StatusCard = text ? text : "";
+}
+
+std::string players_json()
+{
+    std::string j = "{\"srv\":" + json_cp1252(Settings.server_name) + ",\"me\":" + std::to_string(Settings.my_id) +
+                    ",\"p\":[";
+    bool first = true;
+    auto add = [&](int id, const Player &p) {
+        char color[8];
+        snprintf(color, sizeof(color), "%06X", p.color ? (unsigned)(p.color >> 8) : 0xFFFFFFu);
+        if (!first)
+            j += ',';
+        first = false;
+        j += "[" + std::to_string(id) + "," + json_cp1252(p.name) + ",\"" + color + "\"," + std::to_string(p.score) +
+             "," + std::to_string(p.ping) + "," + (p.npc ? "1" : "0") + "]";
+    };
+    if (Current == State::Connected || Current == State::Restarting)
+        add(Settings.my_id, Players[Settings.my_id]);
+    for (int i = 0; i < MaxPlayers; i++)
+        if (Players[i].present && i != Settings.my_id)
+            add(i, Players[i]);
+    return j + "]}";
+}
+
+void ui_count(bool force)
+{
+    const int n = player_count();
+    if (!force && n == CountSent)
+        return;
+    CountSent = n;
+    mc_ui_send("count", std::to_string(n).c_str());
+}
+
+void set_state(State new_state, const char *reason)
+{
+    if (new_state == Current)
+        return;
+    mc_samp_log("network: %s -> %s%s%s", state_name(Current), state_name(new_state), reason ? ": " : "", reason ? reason : "");
+    const bool was_connected = Current == State::Connected;
+    const bool connected_now = new_state == State::Connected;
+    Current = new_state;
+    if (was_connected == connected_now)
+        return;
+    // pulau mcui: putus (0) / server mula semula (2) / disambung semula (1), hanya selepas pernah bersambung
+    if (was_connected)
+        mc_ui_send("net", new_state == State::Restarting ? "2" : "0");
+    else if (EverConnected)
+        mc_ui_send("net", "1");
+    if (connected_now)
+    {
+        EverConnected = true;
+        LastNotice.clear();  // mcui padam notis sambungan bila bersambung; notis sama nanti mesti dihantar semula
+    }
+    mc_ui_send("conn", connected_now ? "1" : "0");
+    if (connected_now)
+    {
+        ui_count(true);
+        local_player_connected();  // S2: pilih kelas (client lama HandleClassSelection selepas InitGame)
+    }
+    else
+        local_player_disconnected();  // S2: skrin muat semula, keadaan pemain sendiri direset
+}
+
+void clear_players()
+{
+    for (Player &p : Players)
+        p = Player();
+}
+
+// ---------------------------------------------------------------- paket
+
+uint8_t packet_id(const Packet *p)
+{
+    if (!p || !p->data || p->length == 0)
+        return 255;
+    if (p->data[0] == ID_TIMESTAMP)
+        return p->length > 1 + sizeof(RakNetTime) ? p->data[1 + sizeof(RakNetTime)] : 255;
+    return p->data[0];
+}
+
+void auth_key_packet(Packet *p)
+{
+    if (Current != State::Connecting && Current != State::WaitJoin && Current != State::WaitConnect)
+        return;
+    RakNet::BitStream bs(p->data, p->length, false);
+    uint8_t length = 0;
+    char challenge[260] = {0}, key[300] = {0};
+    bs.IgnoreBits(8);
+    bs.Read(length);
+    bs.Read(challenge, length);
+    challenge[length] = 0;
+    gen_auth_key(key, challenge);
+    const uint8_t key_length = (uint8_t)strlen(key);
+    RakNet::BitStream answer;
+    answer.Write((uint8_t)ID_AUTH_KEY);
+    answer.Write(key_length);
+    answer.Write(key, key_length);
+    Client->Send(&answer, SYSTEM_PRIORITY, RELIABLE, 0);
+    mc_samp_log("auth key: challenge %s, answer sent (%u chars)", challenge, key_length);
+}
+
+void on_connected_packet(Packet *p)
+{
+    RakNet::BitStream bs(p->data, p->length, false);
+    uint16_t slot = 0;
+    uint32_t challenge = 0;
+    bs.IgnoreBits(8);   // ID paket
+    bs.IgnoreBits(32);  // alamat
+    bs.IgnoreBits(16);  // port
+    bs.Read(slot);
+    bs.Read(challenge);
+    challenge ^= (uint32_t)NetgameVersion;
+    set_state(State::WaitJoin, nullptr);
+    status_card("joining server...");
+    notice("spin", "Joining the game\u2026");
+
+    const uint8_t name_length = (uint8_t)strlen(MyName);
+    const uint8_t auth_length = (uint8_t)strlen(AuthBs);
+    const uint8_t version_length = (uint8_t)Server.version.size();
+    RakNet::BitStream bsj;
+    bsj.Write(NetgameVersion);
+    bsj.Write(ClientMode);
+    bsj.Write(name_length);
+    bsj.Write(MyName, name_length);
+    bsj.Write(challenge);
+    bsj.Write(auth_length);
+    bsj.Write(AuthBs, auth_length);
+    bsj.Write(version_length);
+    bsj.Write(Server.version.c_str(), version_length);
+    Client->RPC(&RPC_ClientJoin, &bsj, HIGH_PRIORITY, RELIABLE, 0, false, UNASSIGNED_NETWORK_ID, nullptr);
+    mc_samp_log("RakNet connected (slot %u): ClientJoin sent (netgame %d, client \"%s\", name \"%s\")",
+                (unsigned)slot, (int)NetgameVersion, Server.version.c_str(), MyName);
+}
+
+void disconnect(State new_state, const char *reason, const char *card, unsigned wait_ms)
+{
+    if (Client)
+        Client->Disconnect(wait_ms);
+    clear_players();
+    status_card(card);
+    set_state(new_state, reason);
+    ConnectTime = now_ms();
+}
+
+void receive_packets()
+{
+    while (Packet *p = Client->Receive())
+    {
+        const uint8_t id = packet_id(p);
+        switch (id)
+        {
+        case ID_AUTH_KEY:
+            auth_key_packet(p);
+            break;
+        case ID_CONNECTION_REQUEST_ACCEPTED:
+            on_connected_packet(p);
+            break;
+        case ID_CONNECTION_ATTEMPT_FAILED:
+            status_card("server not responding, retrying...");
+            set_state(State::WaitConnect, "server not responding");
+            notice("err", "Server offline");  // cubaan sambung diteruskan senyap; notis kekal sampai server jawab
+            break;
+        case ID_NO_FREE_INCOMING_CONNECTIONS:
+            status_card("server full, retrying...");
+            set_state(State::WaitConnect, "server full");
+            notice("err", "Server full");
+            break;
+        case ID_DISCONNECTION_NOTIFICATION:
+            disconnect(State::Disconnected, "server closed the connection (kick, ban or server shutdown)", "server closed the connection", 0);
+            notice("err", "Disconnected by server");
+            break;
+        case ID_CONNECTION_LOST:
+            disconnect(State::WaitConnect, "connection lost, reconnecting", "connection lost, reconnecting...", 0);
+            notice("spin", "Reconnecting\u2026");
+            break;
+        case ID_CONNECTION_BANNED:
+            disconnect(State::Rejected, "banned from the server (ban)", "banned from the server", 0);
+            notice("err", "You are banned from this server");
+            break;
+        case ID_INVALID_PASSWORD:
+            disconnect(State::Rejected, "wrong server password", "wrong server password", 0);
+            notice("err", "Wrong server password");
+            break;
+        case ID_FAILED_INITIALIZE_ENCRIPTION:
+            mc_samp_log("RakNet: failed to start encryption");
+            break;
+        default:
+            // paket sync (pemain, kenderaan, ...) untuk fasa S3+; dikira sahaja
+            if (++OtherPacketCount <= 3)
+                mc_samp_log("packet %u not handled yet (later phase)", (unsigned)id);
+            break;
+        }
+        Client->DeallocatePacket(p);
+    }
+}
+
+// ---------------------------------------------------------------- RPC server -> client
+
+void rpc_init_game(RPCParameters *r)
+{
+    READ_RPC(r);
+    ServerSettings t;
+    bs.ReadCompressed(t.zone_names);
+    bs.ReadCompressed(t.cj_walk);
+    bs.ReadCompressed(t.interior_weapons);
+    bs.ReadCompressed(t.limit_chat_radius);
+    bs.Read(t.chat_radius);
+    bs.ReadCompressed(t.stunt_bonus);
+    bs.Read(t.nametag_distance);
+    bs.ReadCompressed(t.disable_interior_enter_exits);
+    bs.ReadCompressed(t.nametag_los);
+    bs.ReadCompressed(t.manual_engine_lights);
+    bs.Read(t.spawns_available);
+    bs.Read(t.my_id);
+    bs.ReadCompressed(t.show_nametags);
+    bs.Read(t.player_markers);
+    bs.Read(t.hour);
+    bs.Read(t.weather);
+    bs.Read(t.gravity);
+    bs.ReadCompressed(t.lan_mode);
+    bs.Read(t.death_drop_money);
+    bs.ReadCompressed(t.instagib);
+    bs.Read(t.onfoot_rate);
+    bs.Read(t.incar_rate);
+    bs.Read(t.weapon_rate);
+    bs.Read(t.send_multiplier);
+    bs.Read(t.lag_compensation);
+    uint8_t length = 0;
+    bs.Read(length);
+    bs.Read(t.server_name, length);
+    t.server_name[length] = 0;
+    bs.Read((char *)t.vehicle_models, sizeof(t.vehicle_models));
+    const bool enough = bs.Read(t.vehicle_friendly_fire);
+    if (t.my_id >= MaxPlayers)
+    {
+        mc_samp_log("InitGame: invalid player id %u, ignored", (unsigned)t.my_id);
+        return;
+    }
+
+    Settings = t;
+    SettingsVersion++;
+    WorldHour = t.hour;
+    WorldMinute = 0;
+    HoldTime = true;
+    Player &self = Players[t.my_id];
+    self.present = true;
+    self.npc = false;
+    snprintf(self.name, sizeof(self.name), "%s", MyName);
+
+    char name[160];
+    ascii_gta(t.server_name, name, sizeof(name));
+    mc_samp_log("InitGame%s: server \"%s\", my id %u, hour %u, weather %u, gravity %.4f, spawn %d, nametag %d (%.0f m, "
+                "LOS %d), markers %d, zones %d, CJ walk %d, stunt %d, interior %d, manual engine %d, sync rate %d/%d/%d "
+                "x%d, lag %d, LAN %d",
+                enough ? "" : " (SHORT)", name, (unsigned)t.my_id, (unsigned)t.hour, (unsigned)t.weather, t.gravity,
+                (int)t.spawns_available, t.show_nametags, t.nametag_distance, t.nametag_los, (int)t.player_markers, t.zone_names,
+                t.cj_walk, t.stunt_bonus, t.disable_interior_enter_exits, t.manual_engine_lights, (int)t.onfoot_rate,
+                (int)t.incar_rate, (int)t.weapon_rate, (int)t.send_multiplier, (int)t.lag_compensation, t.lan_mode);
+    status_card(nullptr);
+    if (!EverConnected)
+        notice("ok", "Connected", t.server_name);
+    set_state(State::Connected, nullptr);
+}
+
+void rpc_connection_rejected(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint8_t reason = 0;
+    bs.Read(reason);
+    static const char *const Reason[] = {
+        "unknown reason",
+        "wrong client version",
+        "name not accepted (3-20 chars: a-z A-Z 0-9 _ [ ] . $ = @ ( ))",
+        "wrong client mod",
+        "no free player slot",
+    };
+    static const char *const RejectNotices[] = {
+        "Connection rejected", "Wrong client version", "Name not accepted", "Wrong client mod", "Server full",
+    };
+    const char *text = Reason[reason < 5 ? reason : 0];
+    char log[160];
+    snprintf(log, sizeof(log), "ConnectionRejected %u: %s", (unsigned)reason, text);
+    disconnect(State::Rejected, log, text, 300);
+    notice("err", RejectNotices[reason < 5 ? reason : 0]);
+}
+
+void rpc_server_join(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint16_t id = 0;
+    uint32_t color = 0;
+    uint8_t npc = 0, length = 0;
+    char name[256] = {0};
+    bs.Read(id);
+    bs.Read(color);
+    bs.Read(npc);
+    bs.Read(length);
+    bs.Read(name, length);
+    name[length] = 0;
+    if (id >= MaxPlayers || length > MaxPlayerName)
+    {
+        mc_samp_log("ServerJoin invalid: id %u, name %u chars", (unsigned)id, (unsigned)length);
+        return;
+    }
+    Player &p = Players[id];
+    p = Player();
+    p.present = true;
+    p.npc = npc != 0;
+    p.color = color;
+    snprintf(p.name, sizeof(p.name), "%s", name);
+    if (++JoinCount <= 50)
+    {
+        char a[32];
+        ascii_gta(name, a, sizeof(a));
+        mc_samp_log("ServerJoin: %s (id %u)%s, color %08X", a, (unsigned)id, p.npc ? " NPC" : "", (unsigned)color);
+    }
+    ui_count(false);
+}
+
+void rpc_server_quit(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint16_t id = 0;
+    uint8_t reason = 0;
+    bs.Read(id);
+    bs.Read(reason);
+    if (id >= MaxPlayers)
+        return;
+    if (++QuitCount <= 50)
+    {
+        static const char *const Reason[] = {"timeout / crash", "quit", "kick / ban"};
+        char a[32];
+        ascii_gta(Players[id].name, a, sizeof(a));
+        mc_samp_log("ServerQuit: %s (id %u), %s", a, (unsigned)id, reason < 3 ? Reason[reason] : "other reason");
+    }
+    Players[id] = Player();
+    ui_count(false);
+}
+
+void rpc_game_mode_restart(RPCParameters *r)
+{
+    (void)r;
+    // client lama ShutdownForGameModeRestart: sambungan kekal, server hantar InitGame baru selepas gamemode dimuat
+    WorldHour = 12;
+    WorldMinute = 0;
+    HoldTime = true;
+    set_state(State::Restarting, "GameModeRestart (gmx), waiting for new InitGame");
+    notice("spin", "Server restarting\u2026");
+}
+
+void rpc_timer_update(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint32_t server_time = 0;
+    bs.Read(server_time);
+    if (++TimerCount <= 3)
+        mc_samp_log("TimerUpdate: server time %u ms (old client ignores it too)", (unsigned)server_time);
+}
+
+void rpc_world_time(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint8_t hour = 0;
+    bs.Read(hour);
+    WorldHour = (uint8_t)(hour % 24);
+    WorldMinute = 0;
+    if (++TimeCount <= 20)
+        mc_samp_log("WorldTime: world hour %u", (unsigned)hour);
+}
+
+void rpc_client_check(RPCParameters *r)
+{
+    if (r->numberOfBitsOfData < 72)  // 9 bait: u8 jenis, u32 alamat, u16 offset, u16 bilangan
+        return;
+    READ_RPC(r);
+    uint8_t kind = 0;
+    uint32_t address = 0;
+    uint16_t offset = 0, count = 0;
+    bs.Read(kind);
+    bs.Read(address);
+    bs.Read(offset);
+    bs.Read(count);
+    // jawapan neutral 0, sama client lama + adapter PC: semakan memori gta_sa.exe tiada makna di GTA mudah alih
+    RakNet::BitStream answer;
+    answer.Write(kind);
+    answer.Write(address);
+    answer.Write((uint8_t)0);
+    Client->RPC(&RpcClientCheck, &answer, HIGH_PRIORITY, RELIABLE, 0, false, UNASSIGNED_NETWORK_ID, nullptr);
+    if (++CheckCount <= 20)
+        mc_samp_log("ClientCheck: type 0x%02X address 0x%08X offset %u count %u, answer 0 sent",
+                    (unsigned)kind, (unsigned)address, (unsigned)offset, (unsigned)count);
+}
+
+void rpc_scores_pings(RPCParameters *r)
+{
+    READ_RPC(r);
+    const unsigned entries = (r->numberOfBitsOfData / 8) / 10;  // u16 id, i32 skor, i32 ping
+    unsigned updated = 0;
+    for (unsigned i = 0; i < entries; i++)
+    {
+        uint16_t id = 0;
+        int32_t score = 0, ping = 0;
+        bs.Read(id);
+        bs.Read(score);
+        bs.Read(ping);
+        if (id >= MaxPlayers)
+            continue;
+        Players[id].score = score;
+        Players[id].ping = ping;
+        updated++;
+    }
+    if (++ScoreCount <= 3 || ScoreCount % 50 == 0)
+        mc_samp_log("score & ping: %u players (my id %u: score %d, ping %d)", updated, (unsigned)Settings.my_id,
+                    (int)Players[Settings.my_id].score, (int)Players[Settings.my_id].ping);
+}
+
+void register_rpcs()
+{
+    Client->RegisterAsRemoteProcedureCall(&RPC_InitGame, rpc_init_game);
+    Client->RegisterAsRemoteProcedureCall(&RPC_ConnectionRejected, rpc_connection_rejected);
+    Client->RegisterAsRemoteProcedureCall(&RPC_ServerJoin, rpc_server_join);
+    Client->RegisterAsRemoteProcedureCall(&RPC_ServerQuit, rpc_server_quit);
+    Client->RegisterAsRemoteProcedureCall(&RPC_GameModeRestart, rpc_game_mode_restart);
+    Client->RegisterAsRemoteProcedureCall(&RPC_TimerUpdate, rpc_timer_update);
+    Client->RegisterAsRemoteProcedureCall(&RPC_WorldTime, rpc_world_time);
+    Client->RegisterAsRemoteProcedureCall(&RpcClientCheck, rpc_client_check);
+    Client->RegisterAsRemoteProcedureCall(&RPC_UpdateScoresPingsIPs, rpc_scores_pings);
+    register_player_rpcs(Client);  // S2 (local_player.cpp)
+}
+
+void try_connect(uint32_t now)
+{
+    if (now - ConnectTime < ConnectInterval)
+        return;
+    ConnectTime = now;
+    std::string ip;
+    bool failed;
+    {
+        std::lock_guard<std::mutex> k(IpLock);
+        ip = IpServer;
+        failed = DnsFailed;
+    }
+    if (ip.empty())
+    {
+        if (failed)
+        {
+            status_card("server address not found (check internet)");
+            notice("err", "Server address not found: check internet");
+        }
+        return;
+    }
+    AttemptCount++;
+    if (AttemptCount <= 5 || AttemptCount % 30 == 0)
+        mc_samp_log("connecting to %s:%d (%s), attempt %u", Server.host.c_str(), Server.port, ip.c_str(), AttemptCount);
+    // threadSleepTimer 2 ms: thread rangkaian RakNet, macam client lama
+    if (Client->Connect(ip.c_str(), (unsigned short)Server.port, 0, 0, 2))
+        set_state(State::Connecting, nullptr);
+    else
+    {
+        status_card("failed to open connection, retrying...");
+        notice("err", "Connection failed, retrying\u2026");
+    }
+}
+}  // namespace
+
+namespace mcsamp
+{
+RakClientInterface *client()
+{
+    return Client;
+}
+
+bool send_rpc(int *id, RakNet::BitStream &bs, PacketReliability reliability)
+{
+    if (!Client)
+        return false;
+    return Client->RPC(id, &bs, HIGH_PRIORITY, reliability, 0, false, UNASSIGNED_NETWORK_ID, nullptr);
+}
+
+// RakClient + RPC, sekali. false kalau tak boleh.
+static bool create_client(int port, const char *password, const char *version)
+{
+    if (Client || !mc_samp_active())
+        return false;
+    Server.port = port;
+    Server.password = password ? password : "";
+    if (version && version[0])
+        Server.version = version;
+    snprintf(MyName, sizeof(MyName), "%s", player_name());
+    if (port <= 0 || port > 65535)
+    {
+        mc_samp_log("network: invalid port %d, not connecting", port);
+        return false;
+    }
+    Client = RakNetworkFactory::GetRakClientInterface();
+    if (!Client)
+    {
+        mc_samp_log("network: could not create RakClient");
+        return false;
+    }
+    register_rpcs();
+    Client->SetPassword(Server.password.c_str());
+    return true;
+}
+
+void server_setup(const char *host, int port, const char *password, const char *version)
+{
+    if (!host || !host[0])
+    {
+        mc_samp_log("network: no server host, not connecting");
+        return;
+    }
+    if (!create_client(port, password, version))
+        return;
+    Server.host = host;
+    mc_samp_log("network: server %s:%d, client %s, name \"%s\"%s", Server.host.c_str(), port, Server.version.c_str(),
+                MyName, Server.password.empty() ? "" : ", with password");
+    start_dns();
+    ConnectTime = now_ms() - ConnectInterval;
+    Current = State::WaitConnect;
+    notice("spin", "Connecting to server\u2026");
+}
+
+void server_lan(int port, const char *version)
+{
+    if (!create_client(port, "", version))
+        return;
+    if (!lan_search_start(port))
+    {
+        char st[200];
+        lan_search_status(st, sizeof(st));
+        mc_samp_log("network: WiFi server search unavailable: %s", st);
+        notice("err", "Server search failed");
+        return;
+    }
+    mc_samp_log("network: searching for SA-MP server on the same WiFi (port %d), client %s, name \"%s\"", port,
+                Server.version.c_str(), MyName);
+    Current = State::LanSearch;
+    notice("spin", "Searching for server\u2026");
+    LanStatusTime = now_ms();
+}
+
+void network_process()
+{
+    if (!Client)
+        return;
+    const uint32_t now = now_ms();
+    if (now - ReceiveTime >= ReceiveInterval)
+    {
+        ReceiveTime = now;
+        receive_packets();
+    }
+    if (Current == State::LanSearch)
+    {
+        LanServer s;
+        if (lan_search_result(s))
+        {
+            char name[128], gamemode[64];
+            ascii_gta(s.name, name, sizeof(name));
+            ascii_gta(s.gamemode, gamemode, sizeof(gamemode));
+            mc_samp_log("found WiFi server: \"%s\" at %s:%d (%d/%d players, gamemode \"%s\"%s)", name, s.ip, s.port,
+                        s.players, s.max_players, gamemode, s.password ? ", HAS password" : "");
+            Server.host = s.ip;
+            Server.port = s.port;
+            {
+                std::lock_guard<std::mutex> k(IpLock);
+                IpServer = s.ip;
+                DnsFailed = false;
+            }
+            ConnectTime = now - ConnectInterval;
+            set_state(State::WaitConnect, "WiFi server found");
+            status_card(nullptr);
+            notice("spin", "Connecting to server\u2026");
+        }
+        else if (now - LanStatusTime >= 3000)
+        {
+            LanStatusTime = now;
+            char st[200];
+            lan_search_status(st, sizeof(st), true);
+            status_card(st);
+            switch (lan_search_state())
+            {
+            case LanState::NoWifi:
+                notice("err", "No WiFi: join the same WiFi as the laptop");
+                break;
+            case LanState::NoPermission:
+                notice("warn", "Allow Local Network: Settings > MalayCity");
+                break;
+            case LanState::Failed:
+                notice("err", "Server search failed");
+                break;
+            default:
+                notice("spin", "Searching for server\u2026");
+                break;
+            }
+        }
+    }
+    if (Current == State::WaitConnect)
+        try_connect(now);
+    if (Current != State::Connected)
+        return;
+    if (now - CountTime >= CountInterval)
+    {
+        CountTime = now;
+        ui_count(false);
+    }
+    if (ScoreboardOpen && now - ScoreboardTime >= ScoreboardInterval)
+    {
+        ScoreboardTime = now;
+        if (now - ScoreRequestTime >= ScoreRequestInterval)
+        {
+            ScoreRequestTime = now;
+            RakNet::BitStream empty;
+            Client->RPC(&RPC_UpdateScoresPingsIPs, &empty, HIGH_PRIORITY, RELIABLE, 0, false, UNASSIGNED_NETWORK_ID,
+                       nullptr);
+        }
+        mc_ui_send("players", players_json().c_str());
+    }
+}
+
+void network_close()
+{
+    if (!Client || Current == State::None)
+        return;
+    mc_samp_log("network: closing connection");
+    disconnect(State::Disconnected, "closed by client", "connection closed", 300);
+}
+
+State state()
+{
+    return Current;
+}
+
+const char *state_name(State k)
+{
+    switch (k)
+    {
+    case State::None:
+        return "no server";
+    case State::LanSearch:
+        return "searching WiFi";
+    case State::WaitConnect:
+        return "waiting to connect";
+    case State::Connecting:
+        return "connecting";
+    case State::WaitJoin:
+        return "waiting for InitGame";
+    case State::Connected:
+        return "connected";
+    case State::Restarting:
+        return "server restarting (gmx)";
+    case State::Rejected:
+        return "rejected";
+    case State::Disconnected:
+        return "disconnected by server";
+    }
+    return "?";
+}
+
+const ServerSettings &settings()
+{
+    return Settings;
+}
+
+uint32_t settings_version()
+{
+    return SettingsVersion;
+}
+
+uint8_t world_hour()
+{
+    return WorldHour;
+}
+
+uint8_t world_minute()
+{
+    return WorldMinute;
+}
+
+bool hold_time()
+{
+    return HoldTime;
+}
+
+const Player &player(int id)
+{
+    static const Player EmptyPlayer;
+    return id >= 0 && id < MaxPlayers ? Players[id] : EmptyPlayer;
+}
+
+int player_count()
+{
+    int n = 0;
+    for (const Player &p : Players)
+        n += p.present ? 1 : 0;
+    return n;
+}
+
+void status_text(char *out, unsigned size)
+{
+    if (!out || !size)
+        return;
+    if (Current == State::None)
+    {
+        snprintf(out, size, "no server");
+        return;
+    }
+    char hos[96], name[96];
+    ascii_gta(Server.host.c_str(), hos, sizeof(hos));
+    ascii_gta(Settings.server_name, name, sizeof(name));
+    if (Current == State::Connected)
+    {
+        const char *p = local_player_status();
+        snprintf(out, size, "connected: %s (id %u, %d players)%s%s", name, (unsigned)Settings.my_id, player_count(),
+                 p[0] ? ", " : "", p);
+    }
+    else if (Current == State::LanSearch)
+        snprintf(out, size, "searching server on WiFi, port %d", Server.port);
+    else if (StatusCard.empty())
+        snprintf(out, size, "%s %s:%d", state_name(Current), hos, Server.port);
+    else
+    {
+        char status[96];
+        ascii_gta(StatusCard.c_str(), status, sizeof(status));
+        snprintf(out, size, "%s %s:%d - %s", state_name(Current), hos, Server.port, status);
+    }
+}
+
+void ui_state()
+{
+    if (!Client)
+    {
+        // tiada server (S0 / SA-MP tanpa server): notis sahaja
+        mc_ui_send("conn", "0");
+        notice("warn", "No server set");
+        mc_ui_send("cst", LastNotice.c_str());
+        return;
+    }
+    mc_ui_send("conn", Current == State::Connected ? "1" : "0");
+    if (Current == State::Connected)
+        ui_count(true);
+    else if (!LastNotice.empty())
+        mc_ui_send("cst", LastNotice.c_str());  // mcui baru sedia: hantar semula notis sambungan semasa
+    local_player_resend_ui();  // skrin pilih kelas (S2)
+}
+
+void scoreboard(bool show)
+{
+    ScoreboardOpen = show;
+    if (show)
+    {
+        ScoreboardTime = now_ms() - ScoreboardInterval;  // hantar terus frame ni
+        ScoreRequestTime = ScoreboardTime - ScoreRequestInterval;
+    }
+}
+}  // namespace mcsamp
+
+extern "C" void mc_samp_server(const char *host, int port, const char *password, const char *version)
+{
+    mcsamp::server_setup(host, port, password, version);
+}
+
+extern "C" void mc_samp_server_lan(int port, const char *version)
+{
+    mcsamp::server_lan(port, version);
+}

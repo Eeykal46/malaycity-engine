@@ -7,7 +7,7 @@
   Media (assets/launcher/media/):
     bg.jpg   gambar latar (sementara) | bg.mp4 video latar (kalau ada, ganti gambar)
     music.mp3 muzik launcher | logo.png | news1-3.jpg gambar berita lalai | fonts/ (OFL)
-  Teks: label/butang = English, ayat penerangan = Melayu.
+  Teks: semua English (label, butang dan ayat penerangan; 10 Dis 2026).
 -->
 <html lang="en">
 <head>
@@ -425,7 +425,7 @@ body.lowfx .cb.glass::after{-webkit-backdrop-filter:none;backdrop-filter:none;--
     <div class="mid">
       <div class="row"><span class="l" id="dlLbl">DOWNLOADING <span class="mut">// —</span></span><span class="mut" id="dlStat"></span></div>
       <div class="bar"><div id="dlBar"><i></i></div></div>
-      <div class="hint mut" id="dlHint">Jangan tutup app semasa muat turun. Muat turun akan bersambung jika terputus.</div>
+      <div class="hint mut" id="dlHint">Do not close the app while downloading. The download resumes if it gets interrupted.</div>
     </div>
     <button class="btn cb hot fx" id="dlRetry">TRY AGAIN</button>
   </div>
@@ -438,7 +438,7 @@ body.lowfx .cb.glass::after{-webkit-backdrop-filter:none;backdrop-filter:none;--
       <div class="hero">
         <div class="mono lab" data-in style="--i:0" id="heroLab">// ROLEPLAY · SA-MP</div>
         <h1 class="tk" data-in style="--i:1"><span class="gl" id="heroT" data-t="YOUR CITY. YOUR STORY.">YOUR CITY. <span class="red">YOUR STORY.</span></span></h1>
-        <p data-in style="--i:2" id="heroX">Kerja, bisnes, geng dan polis, semua dimainkan oleh pemain sebenar.</p>
+        <p data-in style="--i:2" id="heroX">Jobs, businesses, gangs and police, all played by real players.</p>
         <div id="social" data-in style="--i:3"></div>
       </div>
       <div class="nhead" data-in style="--i:4"><span class="mono t">[ LATEST NEWS ]</span>
@@ -450,7 +450,7 @@ body.lowfx .cb.glass::after{-webkit-backdrop-filter:none;backdrop-filter:none;--
         <div class="hd mono"><span>PLAYER_NAME</span><span class="red" id="srvMini">● —</span></div>
         <label class="nickbox cb" id="nickPill" for="nick">
           <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-          <input id="nick" maxlength="20" placeholder="Nama_Watak" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="caret"></span>
+          <input id="nick" maxlength="20" placeholder="Firstname_Lastname" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="caret"></span>
         </label>
         <button class="play fx" id="btnPlay"><span class="glow"></span><span class="body"><span class="lbl">PLAY</span><span class="tri"></span><span class="shine"></span></span><span class="st"><i></i></span></button>
         <div class="pstat mono" id="pStat">FILES: OK // READY</div>
@@ -602,7 +602,7 @@ var H = {
     /* ayat/gambar/sosial/tip HANYA dari launcher.json (H.content) - manifest = server, app & senarai fail sahaja */
     if(d.status==="app_required"){
       island("err","App outdated");
-      modal("Update Required","Versi app ini sudah tidak disokong. Muat turun versi terbaru untuk terus bermain.",
+      modal("Update Required","This app version is no longer supported. Download the latest version to keep playing.",
         [{t:"Exit",f:function(){call("exitApp");}},{t:"Download",red:true,f:function(){ call("openUrl", d.apkUrl||""); }}]);
       return;
     }
@@ -617,8 +617,8 @@ var H = {
         $("retry").style.display="inline-flex";
       } else {                                     // semakan semula dari skrin lain (cth. tukar mod pembangun)
         modal(off ? "No Connection" : "Server Error",
-          off ? "Tiada sambungan internet dan fail game belum lengkap. Sambung internet dan cuba lagi."
-              : (d.message||"Pelayan kemas kini gagal")+". Cuba lagi sebentar lagi.",
+          off ? "No internet connection and the game files are incomplete. Connect to the internet and try again."
+              : (d.message||"Update server failed")+". Try again in a moment.",
           [{t:"Exit",f:function(){call("exitApp");}},{t:"Retry",red:true,f:function(){ island("spin","Checking for updates…"); call("check"); }}]);
       }
       return;
@@ -629,7 +629,7 @@ var H = {
     if(fail){ goMain(off?"Offline · saved files":"Check failed · saved files","warn"); return; }
     if(d.dev===true) goMain("DEV MODE · local files","warn"); else goMain();
     if(d.status==="app_update"){
-      modal("New Version","Versi baru app MALAY CITY tersedia. Kemas kini sekarang?",
+      modal("New Version","A new version of the MALAY CITY app is available. Update now?",
         [{t:"Later"},{t:"Update",red:true,f:function(){ call("openUrl", d.apkUrl||""); }}]);
     }
   },
@@ -655,13 +655,13 @@ var H = {
   dlerror: function(d){
     S.dlActive=false;
     island("err", EN[d.message] || d.message || "Download failed");
-    $("dlHint").textContent = (d.detail||"Semak sambungan internet.")+" Bahagian yang sudah dimuat turun disimpan.";
+    $("dlHint").textContent = (d.detail||"Check your internet connection.")+" The downloaded part has been kept.";
     $("dlRetry").style.display="inline-flex";
   },
   nospace: function(d){
     S.dlActive=false;
     island("err","Not enough storage");
-    modal("Storage Full","Perlu "+fmtB(d.need)+" tetapi hanya "+fmtB(d.free)+" kosong. Kosongkan ruang dan cuba lagi.",
+    modal("Storage Full","Needs "+fmtB(d.need)+" but only "+fmtB(d.free)+" is free. Free up space and try again.",
       [{t:"Exit",f:function(){call("exitApp");}},{t:"Try Again",red:true,f:function(){ startDownload(); }}]);
   },
   query: function(d){
@@ -678,7 +678,7 @@ var H = {
   back: function(){
     if($("modal").classList.contains("on")){ $("modal").classList.remove("on"); return; }
     if(S.screen==="sSet"||S.screen==="sNews"){ goMain(); return; }
-    if(S.screen==="sDl"){ modal("Stop Download?","Muat turun akan disambung bila buka app semula.",[{t:"Continue"},{t:"Exit",red:true,f:function(){call("exitApp");}}]); return; }
+    if(S.screen==="sDl"){ modal("Stop Download?","The download will resume when you open the app again.",[{t:"Continue"},{t:"Exit",red:true,f:function(){call("exitApp");}}]); return; }
     askClose();
   },
   playError: function(d){ S.playing=false; music(); $("btnPlay").disabled=false;
@@ -690,7 +690,7 @@ var H = {
   /* PC: kemas kini launcher sendiri (malaycity.exe) */
   selfupd: function(d){
     if(d.state==="start"){ island("spin","Updating launcher…"); return; }
-    island("err","Update failed"); modal("Update Failed", d.message||"Cuba lagi sebentar lagi.");
+    island("err","Update failed"); modal("Update Failed", d.message||"Try again in a moment.");
   },
   pause: function(){ S.bgd=true; music(); },        // app ke latar belakang (onPause)
   resume: function(){ S.bgd=false; music(); },
@@ -707,11 +707,10 @@ var H = {
     else if(S.screen==="sDl"){ setTip(0, true); }
   }
 };
-/* mesej status dari Java (BM) -> label pulau dalam English */
-var EN={"Muat turun gagal":"Download failed","Muat turun dihentikan":"Download stopped","Fail tidak lengkap":"Files incomplete",
-  "Tiada senarai fail":"No file list","Nama tidak sah":"Invalid name","Maklumat server tiada - sambung internet & cuba lagi":"No server info · check internet",
-  "Fail data game diubah - sedang dipulihkan ke asal":"Game files modified · restoring","Gagal tulis settings.ini":"Unable to save settings",
-  "Muat turun sedang berjalan - tunggu siap":"Download in progress","Folder itu tidak boleh ditulis - pilih folder lain":"Folder not writable"};
+/* mesej status dari native (English) -> label pulau pendek */
+var EN={"Server info missing - connect to the internet & try again":"No server info · check internet",
+  "Game files modified - restoring to original":"Game files modified · restoring","Failed to write settings.ini":"Unable to save settings",
+  "Download in progress - wait until it finishes":"Download in progress","That folder is not writable - choose another folder":"Folder not writable"};
 
 function devBadge(on){
   var b=$("devBadge");
@@ -764,7 +763,7 @@ function typeText(el, txt, sp, cb){
 /* ================= aliran ================= */
 function startDownload(){
   show("sDl"); $("dlRetry").style.display="none"; S.dlActive=true;
-  $("dlHint").textContent="Jangan tutup app semasa muat turun. Muat turun akan bersambung jika terputus.";
+  $("dlHint").textContent="Do not close the app while downloading. The download resumes if it gets interrupted.";
   island("spin","Please wait…");
   call("download");
   if(!N && S.demoDl) S.demoDl();          // mod demo
@@ -1006,7 +1005,7 @@ function play(){
   var nick=$("nick").value.trim();
   if(!NICK_RE.test(nick)){
     var p=$("nickPill"); p.classList.remove("bad"); void p.offsetWidth; p.classList.add("bad");
-    island("err","Nama 3-20 aksara: huruf, nombor, _"); return;
+    island("err","Name 3-20 characters: letters, numbers, _"); return;
   }
   $("btnPlay").disabled=true; S.playing=true; music();
   island("spin","Starting game…");
@@ -1021,48 +1020,48 @@ var IC={c:'<rect x="2" y="7" width="20" height="10" rx="3"/><path d="M7 10v4M5 1
   f:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'};
 var TABS=[
   {id:"c",name:"Controls",opts:[
-    {k:"firstPerson",n:"First Person Button",d:"Tunjuk butang untuk tukar ke pandangan orang pertama.",t:"sw"}]},
+    {k:"firstPerson",n:"First Person Button",d:"Show a button to switch to first-person view.",t:"sw"}]},
   {id:"v",name:"Voice",opts:[
-    {k:"voice",n:"Voice Chat",d:"Cakap dengan pemain lain guna mikrofon.",t:"sw"}]},
+    {k:"voice",n:"Voice Chat",d:"Talk to other players with the microphone.",t:"sw"}]},
   {id:"l",name:"Launcher",opts:[
-    {k:"music",n:"Launcher Music",d:"Main muzik latar dalam launcher.",t:"sw",local:true},
-    {k:"fx",n:"Visual Effects",d:"Pilih Low kalau telefon kau perlahan atau cepat panas.",t:"seg",v:["High","Low"],local:true},
-    {k:"fxmode",n:"Effect Style",d:"Gaya kesan latar launcher.",t:"seg",v:["Glitch","Terminal","Static","Grid"],local:true}]},
+    {k:"music",n:"Launcher Music",d:"Play background music in the launcher.",t:"sw",local:true},
+    {k:"fx",n:"Visual Effects",d:"Choose Low if your phone is slow or heats up quickly.",t:"seg",v:["High","Low"],local:true},
+    {k:"fxmode",n:"Effect Style",d:"Launcher background effect style.",t:"seg",v:["Glitch","Terminal","Static","Grid"],local:true}]},
   {id:"f",name:"Game Files",opts:[
-    {n:"Check & Repair Files",d:"Semak semua fail dan muat turun semula yang rosak.",t:"btn",b:"CHECK",f:function(){
-      if(S.check&&S.check.dev===true) modal("Developer Mode On","Semak & baiki akan MENGGANTI fail yang kau ubah di telefon dengan fail hosting. Teruskan?",[{t:"Cancel"},{t:"Replace",red:true,f:startVerify}]);
+    {n:"Check & Repair Files",d:"Check all files and download the corrupt ones again.",t:"btn",b:"CHECK",f:function(){
+      if(S.check&&S.check.dev===true) modal("Developer Mode On","Check & repair will REPLACE the files you changed on the phone with the hosting files. Continue?",[{t:"Cancel"},{t:"Replace",red:true,f:startVerify}]);
       else startVerify(); }},
     {n:"Files Folder",t:"info",k:"dataDir"},
     {n:"App Version",t:"info",k:"version"},
-    {n:"Device ID",d:"Untuk mod pembangun. Beri ID ini kepada pemilik server.",t:"copy",k:"deviceId"},
-    {k:"devMode",n:"Developer Mode",d:"Uji fail yang diubah di telefon tanpa upload ke hosting. ON: fail tidak dipadam atau dipulihkan, hanya fail yang tiada dimuat turun. OFF: fail ikut hosting semula.",t:"sw",
+    {n:"Device ID",d:"For developer mode. Give this ID to the server owner.",t:"copy",k:"deviceId"},
+    {k:"devMode",n:"Developer Mode",d:"Test files changed on the phone without uploading to hosting. ON: files are not deleted or restored, only missing files are downloaded. OFF: files follow hosting again.",t:"sw",
      show:function(){ return S.settings.devAllowed===true||S.settings.devAllowed==="true"; }}]}
 ];
 /* PC: tab sendiri (malaycity.exe simpan nilai yg sama dgn setSetting) */
 var TABS_PC=[
   {id:"g",name:"Game",opts:[
-    {k:"fpsLimit",n:"FPS Limit",d:"Had FPS dalam game. Boleh tukar juga dalam game: ESC > Settings > Display.",t:"seg",v:[30,48,60,90]},
-    {k:"safeMode",n:"Safe Mode",d:"Hidupkan kalau game crash bila ramai pemain dekat. Pemain lain guna mod lama (kurang licin).",t:"sw"},
-    {k:"debugLog",n:"Debug Log",d:"Simpan log penuh untuk lapor masalah kepada staf (malaycity_runtime.log dalam folder game).",t:"sw"}]},
+    {k:"fpsLimit",n:"FPS Limit",d:"In-game FPS limit. You can also change it in game: ESC > Settings > Display.",t:"seg",v:[30,48,60,90]},
+    {k:"safeMode",n:"Safe Mode",d:"Turn on if the game crashes when many players are nearby. Other players use the old mode (less smooth).",t:"sw"},
+    {k:"debugLog",n:"Debug Log",d:"Keep a full log to report problems to staff (malaycity_runtime.log in the game folder).",t:"sw"}]},
   {id:"l",name:"Launcher",opts:[
-    {k:"music",n:"Launcher Music",d:"Main muzik latar dalam launcher.",t:"sw",local:true},
-    {k:"fx",n:"Visual Effects",d:"Pilih Low kalau PC kau perlahan.",t:"seg",v:["High","Low"],local:true},
-    {k:"fxmode",n:"Effect Style",d:"Gaya kesan latar launcher.",t:"seg",v:["Glitch","Terminal","Static","Grid"],local:true}]},
+    {k:"music",n:"Launcher Music",d:"Play background music in the launcher.",t:"sw",local:true},
+    {k:"fx",n:"Visual Effects",d:"Choose Low if your PC is slow.",t:"seg",v:["High","Low"],local:true},
+    {k:"fxmode",n:"Effect Style",d:"Launcher background effect style.",t:"seg",v:["Glitch","Terminal","Static","Grid"],local:true}]},
   {id:"f",name:"Game Files",opts:[
-    {n:"Check & Repair Files",d:"Semak semua fail dan muat turun semula yang rosak.",t:"btn",b:"CHECK",f:function(){
-      if(S.check&&S.check.dev===true) modal("Developer Mode On","Semak & baiki akan MENGGANTI fail yang kau ubah dengan fail hosting. Teruskan?",[{t:"Cancel"},{t:"Replace",red:true,f:startVerify}]);
+    {n:"Check & Repair Files",d:"Check all files and download the corrupt ones again.",t:"btn",b:"CHECK",f:function(){
+      if(S.check&&S.check.dev===true) modal("Developer Mode On","Check & repair will REPLACE the files you changed with the hosting files. Continue?",[{t:"Cancel"},{t:"Replace",red:true,f:startVerify}]);
       else startVerify(); }},
-    {k:"installPath",n:"Game Folder",d:"Tempat fail game disimpan. Tukar = muat turun ke folder baru (fail lama tidak dipindah).",t:"path"},
+    {k:"installPath",n:"Game Folder",d:"Where the game files are stored. Change = download to a new folder (old files are not moved).",t:"path"},
     {n:"App Version",t:"info",k:"version"},
-    {n:"Device ID",d:"Untuk mod pembangun. Beri ID ini kepada pemilik server.",t:"copy",k:"deviceId"},
-    {k:"devMode",n:"Developer Mode",d:"Uji fail yang diubah dalam folder game tanpa upload ke hosting. ON: fail tidak dipadam atau dipulihkan, hanya fail yang tiada dimuat turun. OFF: fail ikut hosting semula.",t:"sw",
+    {n:"Device ID",d:"For developer mode. Give this ID to the server owner.",t:"copy",k:"deviceId"},
+    {k:"devMode",n:"Developer Mode",d:"Test files changed in the game folder without uploading to hosting. ON: files are not deleted or restored, only missing files are downloaded. OFF: files follow hosting again.",t:"sw",
      show:function(){ return S.settings.devAllowed===true||S.settings.devAllowed==="true"; }}]}
 ];
 IC.g=IC.c;
 function startVerify(){
   S.need={update:true}; S.pct=S.pctT=0; $("dlBar").style.width="0%"; $("dlStat").textContent="";
   show("sDl"); $("dlRetry").style.display="none"; S.dlActive=true;
-  $("dlHint").textContent="Menyemak semua fail. Fail yang rosak atau tiada akan dimuat turun semula.";
+  $("dlHint").textContent="Checking all files. Corrupt or missing files will be downloaded again.";
   island("spin","Please wait…"); call("verifyAll");
 }
 function tabsList(){ return S.pc ? TABS_PC : TABS; }
@@ -1130,7 +1129,7 @@ $("bNews").onclick=function(){ if(S.screen==="sMain"||S.screen==="sSet") openNew
 $("bSet").onclick=function(){ if(S.screen==="sMain"||S.screen==="sNews") openSettings(); };
 $("bMin").onclick=function(){ call("minimize"); };
 /* 28 Nov: X = tanya dulu (sama menu dalam game) */
-function askClose(){ modal("Close App","Tutup Malay City sekarang?",[{t:"Cancel"},{t:"Close App",red:true,f:function(){call("exitApp");}}]); }
+function askClose(){ modal("Close App","Close Malay City now?",[{t:"Cancel"},{t:"Close App",red:true,f:function(){call("exitApp");}}]); }
 $("bClose").onclick=askClose;
 $("bSnd").onclick=function(){ S.muted=!S.muted; lsSet("mc_music", S.muted?"0":"1"); applyMute(); if(S.screen==="sSet") renderTab(S.tab); };
 $("nPrev").onclick=function(){ var L=newsList().length; S.newsIdx=(S.newsIdx-1+L)%L; renderCards(); };
@@ -1306,15 +1305,15 @@ function heroDecode(){
   var demo = (location.hash||"").replace("#","");
   setTimeout(function(){ H.checking({}); }, 900);
   /* sama format dgn assets/launcher/launcher.json */
-  H.content({hero:{label:"NEW UPDATE_01 · CITY NIGHTS",title:"YOUR CITY.",title2:"YOUR STORY.",text:"Kerja, bisnes, geng dan polis, semua dimainkan oleh pemain sebenar."},
+  H.content({hero:{label:"NEW UPDATE_01 · CITY NIGHTS",title:"YOUR CITY.",title2:"YOUR STORY.",text:"Jobs, businesses, gangs and police, all played by real players."},
     background:{video:Q.bgv||"",image:Q.bgi||""},          /* uji: ?bgv=link.mp4 / ?bgi=link.jpg */
     social:[{name:"discord",url:"#"},{name:"tiktok",url:"#"},{name:"website",url:"#"}],
-    update:[{title:"Sync kenderaan",title2:"lebih licin",text:"Heli, bot dan motor pemain lain kini bergerak licin tanpa terbuai.",date:"15 NOV",image:"media/news1.jpg"},
-            {title:"Sniper & minigun",title2:"sync",text:"Tembakan sniper dan minigun kini kena pemain lain sama macam PC.",date:"12 NOV",image:"media/news3.jpg"}],
-    event:[{title:"Night",title2:"Convoy",text:"Berkumpul di Grove Street jam 9 malam Sabtu ini. Hadiah untuk kereta paling cantik.",date:"SAT 9PM",image:"media/news2.jpg"}],
-    rules:[{title:"Peraturan",title2:"baru",text:"Peraturan server dikemas kini. Baca di Discord sebelum main.",date:"8 NOV",image:"media/news3.jpg",url:"#"}],
-    tips:[{title:"READ THE",title2:"RULES",text:"Baca peraturan server di Discord sebelum mula roleplay."},
-          {title:"AUTO",title2:"RESUME",text:"Muat turun akan bersambung sendiri kalau internet terputus."}]});
+    update:[{title:"Vehicle sync",title2:"smoother",text:"Other players' helis, boats and bikes now move smoothly without swaying.",date:"15 NOV",image:"media/news1.jpg"},
+            {title:"Sniper & minigun",title2:"sync",text:"Sniper and minigun shots now hit other players just like on PC.",date:"12 NOV",image:"media/news3.jpg"}],
+    event:[{title:"Night",title2:"Convoy",text:"Meet at Grove Street at 9 pm this Saturday. Prizes for the best-looking car.",date:"SAT 9PM",image:"media/news2.jpg"}],
+    rules:[{title:"Rules",title2:"new",text:"Server rules updated. Read them on Discord before playing.",date:"8 NOV",image:"media/news3.jpg",url:"#"}],
+    tips:[{title:"READ THE",title2:"RULES",text:"Read the server rules on Discord before you start roleplaying."},
+          {title:"AUTO",title2:"RESUME",text:"The download resumes by itself if the internet drops."}]});
   function whenMain(f){ (function w(){ if(S.screen==="sMain") setTimeout(f,700); else setTimeout(w,200); })(); }
   setTimeout(function(){
     var base={server:{name:"MALAY CITY RP"}};

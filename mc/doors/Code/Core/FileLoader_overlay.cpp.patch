@@ -1,0 +1,10 @@
+--- a/src/Code/Core/FileLoader_overlay.cpp
++++ b/src/Code/Core/FileLoader_overlay.cpp
+@@ -1587,6 +1587,7 @@
+ 
+ void CFileLoader::LoadPickup(const char *pLine)
+ {
++    if (mc_samp_sp_disabled(MC_SP_IPL_PICKUP)) return;
+     float x, y, z;
+     int32 type;
+ 

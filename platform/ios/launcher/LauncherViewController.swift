@@ -13,7 +13,7 @@
 //  JS masuk Documents/log.txt.
 //
 //  Tema CYBER (index.html Android UJI83+, 8 Dis 2026 malam): tetapan yang
-//  belum berfungsi di iOS disorok oleh skrip MCTetapanIOS (HTML tak diubah).
+//  belum berfungsi di iOS disorok oleh skrip MCSettingsIOS (HTML tak diubah).
 //
 //  Jambatan window.MCNative dipasang di sini melalui MCBridge, SEBELUM
 //  index.html dimuatkan (wajib - lihat komen di viewDidLoad).
@@ -45,18 +45,18 @@ private final class MCLogJS: NSObject, WKScriptMessageHandler {
             } catch(e) {}
           }
           ["log", "info", "warn", "error"].forEach(function(level){
-            var asal = console[level];
+            var orig = console[level];
             console[level] = function(){
               post(level, arguments);
-              if (asal) asal.apply(console, arguments);
+              if (orig) orig.apply(console, arguments);
             };
           });
           window.addEventListener("error", function(e){
-            var fail = String(e.filename || "").split("/").pop();
-            post("RALAT", [String(e.message) + " (" + fail + ":" + e.lineno + ")"]);
+            var file = String(e.filename || "").split("/").pop();
+            post("ERROR", [String(e.message) + " (" + file + ":" + e.lineno + ")"]);
           });
           window.addEventListener("unhandledrejection", function(e){
-            post("RALAT", ["promise: " + String(e.reason)]);
+            post("ERROR", ["promise: " + String(e.reason)]);
           });
         })();
         """
@@ -66,53 +66,53 @@ private final class MCLogJS: NSObject, WKScriptMessageHandler {
 
     func userContentController(_ userContentController: WKUserContentController,
                                didReceive message: WKScriptMessage) {
-        let teks = (message.body as? String) ?? String(describing: message.body)
-        mcLog("[JS] " + String(teks.prefix(2000)))
+        let text = (message.body as? String) ?? String(describing: message.body)
+        mcLog("[JS] " + String(text.prefix(2000)))
     }
 }
 
 /// Sorok tetapan + butang yang belum berfungsi di iOS (arahan user 8 Dis 2026: butang yang tak berfungsi jangan
 /// letak). index.html kekal sama dengan Android: skrip ni (hujung dokumen, selepas `var TABS`) tapis senarai TABS dan
 /// sorok butang bunyi bila tiada media/music.mp3.
-private enum MCTetapanIOS {
-    static func script(adaMuzik: Bool) -> WKUserScript {
-        var buang = Array(MCConfig.tetapanBelumAda).sorted()
-        if !adaMuzik { buang.append("music") }
-        let senarai = MCBridge.jsonString(buang) ?? "[]"
-        let sorokBunyi = adaMuzik ? "false" : "true"
+private enum MCSettingsIOS {
+    static func script(hasMusic: Bool) -> WKUserScript {
+        var remove_files = Array(MCConfig.settingsNotYetAvailable).sorted()
+        if !hasMusic { remove_files.append("music") }
+        let list = MCBridge.jsonString(remove_files) ?? "[]"
+        let hideSound = hasMusic ? "false" : "true"
         let js = """
         (function(){
-          var buang = \(senarai);
+          var hidden = \(list);
           try {
             if (typeof TABS !== "undefined" && TABS && TABS.map) {
               TABS = TABS.map(function(t){
                 var b = Object.assign({}, t);
-                b.opts = (t.opts || []).filter(function(o){ return !(o.k && buang.indexOf(o.k) >= 0); });
+                b.opts = (t.opts || []).filter(function(o){ return !(o.k && hidden.indexOf(o.k) >= 0); });
                 return b;
               }).filter(function(t){ return t.opts.length > 0; });
             }
-          } catch(e) { console.log("[MC-IOS] tapis TABS: " + e); }
-          if (\(sorokBunyi)) {
+          } catch(e) { console.log("[MC-IOS] filter TABS: " + e); }
+          if (\(hideSound)) {
             var st = document.createElement("style");
             st.textContent = "#bSnd{display:none!important}";
             (document.head || document.documentElement).appendChild(st);
           }
-          console.log("[MC-IOS] tetapan disorok (belum berfungsi di iOS): " + buang.join(", "));
+          console.log("[MC-IOS] settings hidden (not working on iOS yet): " + hidden.join(", "));
         })();
         """
         return WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
     }
 }
 
-/// Skrip launcher yang dikongsi semua platform (platform/kongsi/launcher -> MalayCity.app/assets/kongsi): suis SA-MP
-/// (tetapan_samp.js). Dipasang selepas MCTetapanIOS, hujung dokumen; index.html Android tak diubah.
-private enum MCSkripKongsi {
-    static func skrip() -> [WKUserScript] {
-        let nama = ["tetapan_samp"]
-        return nama.compactMap { n in
-            guard let url = Bundle.main.url(forResource: n, withExtension: "js", subdirectory: "assets/kongsi"),
+/// Skrip launcher yang dikongsi semua platform (platform/shared/launcher -> MalayCity.app/assets/shared): suis SA-MP
+/// (samp_settings.js). Dipasang selepas MCSettingsIOS, hujung dokumen; index.html Android tak diubah.
+private enum MCSharedScripts {
+    static func scripts() -> [WKUserScript] {
+        let name = ["samp_settings"]
+        return name.compactMap { n in
+            guard let url = Bundle.main.url(forResource: n, withExtension: "js", subdirectory: "assets/shared"),
                   let js = try? String(contentsOf: url, encoding: .utf8) else {
-                mcLog("[MC-IOS] skrip kongsi \(n).js tiada dalam bundle")
+                mcLog("[MC-IOS] shared script \(n).js missing from the bundle")
                 return nil
             }
             return WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
@@ -140,8 +140,8 @@ final class LauncherViewController: UIViewController {
         let info = Bundle.main.infoDictionary
         let versionName = info?["CFBundleShortVersionString"] as? String ?? "1.0.0"
         let versionCode = Int(info?["CFBundleVersion"] as? String ?? "1") ?? 1
-        mcLog("[MC-IOS] launcher: versi \(versionName) (\(versionCode)), data \(MCConfig.dataDir.path), "
-              + "tekstur \(MCConfig.allGPUTextures ? "semua" : MCConfig.gpuType)")
+        mcLog("[MC-IOS] launcher: version \(versionName) (\(versionCode)), data \(MCConfig.dataDir.path), "
+              + "textures \(MCConfig.allGPUTextures ? "all" : MCConfig.gpuType)")
 
         let settings = MCSettings(dataRoot: MCConfig.dataDir)
 
@@ -156,7 +156,7 @@ final class LauncherViewController: UIViewController {
         if config.preferences.responds(to: NSSelectorFromString("_setAllowFileAccessFromFileURLs:")) {
             config.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
         } else {
-            mcLog("[MC-IOS] allowFileAccessFromFileURLs tiada - fon mungkin guna fon sistem")
+            mcLog("[MC-IOS] allowFileAccessFromFileURLs missing - fonts may fall back to system fonts")
         }
 
         webView = WKWebView(frame: .zero, configuration: config)
@@ -197,9 +197,9 @@ final class LauncherViewController: UIViewController {
         // bateri pada skrin menu).
         bridge.onBusyChange = { [weak self] busy in
             UIApplication.shared.isIdleTimerDisabled = busy
-            self?.tugasLatarBelakang(busy)
+            self?.updateBackgroundTask(busy)
             self?.webView?.evaluateJavaScript(
-                "console.log('[MC-IOS] auto-lock dimatikan: \(busy)')",
+                "console.log('[MC-IOS] auto-lock disabled: \(busy)')",
                 completionHandler: nil)
         }
         bridge.onPlay = { [weak self] nick, server in
@@ -210,13 +210,13 @@ final class LauncherViewController: UIViewController {
         // MENYALIN configuration semasa init(), jadi perubahan pada objek
         // `config` selepas itu tidak sampai ke WebView - skrip tidak
         // disuntik dan window.MCNative kekal tiada (mod demo senyap).
-        pasangSkrip()
+        installScripts()
         loadLauncher()
     }
 
     /// Skrip log dulu (supaya console.log dari skrip jambatan pun masuk
     /// log), kemudian jambatan dengan cache tetapan terkini.
-    private func pasangSkrip() {
+    private func installScripts() {
         let ucc = webView.configuration.userContentController
         ucc.removeAllUserScripts()
         ucc.removeScriptMessageHandler(forName: MCLogJS.handlerName)
@@ -225,13 +225,13 @@ final class LauncherViewController: UIViewController {
         ucc.removeScriptMessageHandler(forName: MCBridge.handlerName)
         ucc.add(bridge, name: MCBridge.handlerName)
         ucc.addUserScript(bridge.userScript())
-        ucc.addUserScript(MCTetapanIOS.script(adaMuzik: adaMuzik))
-        MCSkripKongsi.skrip().forEach { ucc.addUserScript($0) }
+        ucc.addUserScript(MCSettingsIOS.script(hasMusic: hasMusic))
+        MCSharedScripts.scripts().forEach { ucc.addUserScript($0) }
     }
 
     /// media/music.mp3 dalam bundle? (media/BACA.txt: "letak fail sendiri"). Tiada = tetapan muzik + butang bunyi
     /// tak berfungsi, jadi disorok.
-    private var adaMuzik: Bool {
+    private var hasMusic: Bool {
         guard let res = Bundle.main.resourceURL else { return false }
         let f = res.appendingPathComponent("assets/launcher/media/music.mp3")
         return FileManager.default.fileExists(atPath: f.path)
@@ -239,7 +239,7 @@ final class LauncherViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        mcLog("[MC-IOS] launcher dimuatkan")
+        mcLog("[MC-IOS] launcher loaded")
     }
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscape }
@@ -249,31 +249,31 @@ final class LauncherViewController: UIViewController {
 
     /// Semasa muat turun: minta masa tambahan iOS bila app ke latar belakang (lebih kurang 30 s), supaya tukar app
     /// sekejap tak putuskan muat turun. Lepas tu iOS gantung app; buka semula = sambung dari .mcpart.
-    private var tugasLatar: UIBackgroundTaskIdentifier = .invalid
+    private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
 
-    private func tugasLatarBelakang(_ busy: Bool) {
-        if busy, tugasLatar == .invalid {
-            tugasLatar = UIApplication.shared.beginBackgroundTask(withName: "MALAYCITY muat turun") { [weak self] in
-                mcLog("[MC-IOS] masa latar belakang iOS tamat - muat turun digantung, sambung bila app dibuka")
-                self?.tamatTugasLatar()
+    private func updateBackgroundTask(_ busy: Bool) {
+        if busy, backgroundTask == .invalid {
+            backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "MALAYCITY download") { [weak self] in
+                mcLog("[MC-IOS] iOS background time expired - download paused, it resumes when the app is opened")
+                self?.endBackgroundTask()
             }
         } else if !busy {
-            tamatTugasLatar()
+            endBackgroundTask()
         }
     }
 
-    private func tamatTugasLatar() {
-        if tugasLatar != .invalid {
-            UIApplication.shared.endBackgroundTask(tugasLatar)
-            tugasLatar = .invalid
+    private func endBackgroundTask() {
+        if backgroundTask != .invalid {
+            UIApplication.shared.endBackgroundTask(backgroundTask)
+            backgroundTask = .invalid
         }
     }
 
     /// Lepas MAIN: henti muat turun, lepaskan WKWebView (proses WebContent
     /// tamat, memori untuk GTA) dan pulangkan auto-lock kepada enjin.
-    func tutup() {
-        tamatTugasLatar()
-        bridge?.lepas()
+    func close() {
+        endBackgroundTask()
+        bridge?.release()
         downloader?.cancel()
         bridge?.onPlay = nil
         bridge?.onBusyChange = nil
@@ -329,16 +329,16 @@ final class LauncherViewController: UIViewController {
         ))?.sorted() ?? []
 
         let msg = """
-        index.html tidak dijumpai dlm bundle.
+        index.html not found in the bundle.
 
-        Dicuba: \(tried.isEmpty ? "(tiada resourceURL)" : tried.joined(separator: ", "))
+        Tried: \(tried.isEmpty ? "(missing resourceURL)" : tried.joined(separator: ", "))
         Bundle root: \(top.joined(separator: ", "))
-        assets/launcher: \(launcherTop.isEmpty ? "(tiada)" : launcherTop.joined(separator: ", "))
+        assets/launcher: \(launcherTop.isEmpty ? "(missing)" : launcherTop.joined(separator: ", "))
 
-        Semak:
-          1. platform/ios/launcher/assets/launcher/index.html wujud dalam repo
+        Check:
+          1. platform/ios/launcher/assets/launcher/index.html exists in the repo
           2. platform/ios/CMakeLists.txt bundle launcher/assets (MACOSX_PACKAGE_LOCATION)
-          3. CI: langkah "Bungkus MalayCity.ipa" semak assets/launcher/index.html
+          3. CI: step "Package MalayCity.ipa" checks assets/launcher/index.html
         """
         let label = UITextView()
         label.translatesAutoresizingMaskIntoConstraints = false
@@ -354,7 +354,7 @@ final class LauncherViewController: UIViewController {
             label.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
             label.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
         ])
-        mcLog("[MC-IOS] RALAT: \(msg)")
+        mcLog("[MC-IOS] ERROR: \(msg)")
     }
 }
 
@@ -382,14 +382,14 @@ extension LauncherViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         mcLog("[MC-IOS] didFinish \(webView.url?.lastPathComponent ?? "?")")
         // fon tema dimuat? (keputusan masuk log lewat console.log -> [JS])
-        let semakFon = """
+        let checkFonts = """
         document.fonts && document.fonts.ready.then(function(){
           var a = [];
           document.fonts.forEach(function(f){ a.push(f.family + " " + f.weight + " " + f.status); });
-          console.log("[MC-IOS] fon: " + a.join(", "));
+          console.log("[MC-IOS] fonts: " + a.join(", "));
         });
         """
-        webView.evaluateJavaScript(semakFon, completionHandler: nil)
+        webView.evaluateJavaScript(checkFonts, completionHandler: nil)
     }
 
     func webView(
@@ -412,8 +412,8 @@ extension LauncherViewController: WKNavigationDelegate {
     /// kosong. Padanan onRenderProcessGone Android: muat semula launcher,
     /// dengan cache tetapan terkini dalam skrip jambatan.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        mcLog("[MC-IOS] proses WebContent mati - launcher dimuat semula")
-        pasangSkrip()
+        mcLog("[MC-IOS] WebContent process died - launcher reloaded")
+        installScripts()
         loadLauncher()
     }
 }

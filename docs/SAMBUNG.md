@@ -1,16 +1,16 @@
 # SAMBUNG DARI SINI
 
 **Fasa sekarang:** F4 SA-MP **S2 Spawn: kod siap 10 Dis 14:10, CI lulus, tunggu uji iPhone** (S1 + S2 diuji sekali
-dengan server laptop: `mc/samp/uji/S2_PANDUAN.md`). S1 kod siap 9 Dis (protokol lulus CI, iPhone belum sampai server).
+dengan server laptop: `mc/samp/test/S2_PANDUAN.md`). S1 kod siap 9 Dis (protokol lulus CI, iPhone belum sampai server).
 S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 10 Dec 2026 14:10
+**Kemas kini terakhir:** 10 Dec 2026 14:50 (semua kod ditukar ke English sebelum uji; CI tunggu)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
 - Launcher = launcher iOS `MALAYCITY_FULL/ios` (repo tu **baca sahaja**). MAIN mula enjin GTA kita.
 - Data = yang launcher muat turun (fail lepas). Tiada OBB, tiada assets.zip, user tak salin fail sendiri. Fail APK GTA
   dibundle dalam app, **tak masuk repo public**.
-- SA-MP: **TIADA HOOK**; `mc/samp/core`, `mc/samp/game_mobile`, `mc/pintu` (+ `mc/pintu/README.md`). Separuh-separuh,
+- SA-MP: **TIADA HOOK**; `mc/samp/core`, `mc/samp/game_mobile`, `mc/doors` (+ `mc/doors/README.md`). Separuh-separuh,
   setiap batch panduan uji + PAWN.
 - **Ajar user SATU langkah setiap kali.**
 - 8 Dis 21:49: user pilih **tema CYBER** (lepas demo gambar). "Butang di setting pastikan berfungsi, kalau tak berfungsi
@@ -20,7 +20,7 @@ S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan
   (guna ShadowHook) — rujukan sahaja kalau perlu, peraturan tiada hook tetap.
 - 9 Dis 09:43: "check balik dan yang lain, sound tak bunyi" + **"kau kena ingat setiap kali buat skrip android 32 dan 64
   bit sama pc dan ios aku nak semua sama fungsi"** → peraturan tetap (CLAUDE.md, PELAN_FASA "Peraturan semua
-  platform"): kod dikongsi dalam `platform/kongsi/`, lapisan platform nipis.
+  platform"): kod dikongsi dalam `platform/shared/`, lapisan platform nipis.
 - 9 Dis 10:37: soalan "kalau tambah SA-MP, macam mana nak tahu bug SA-MP atau bug GTA ori?" → dijawab; cara direkod
   dalam PELAN_FASA "Cara asingkan bug" (suis SA-MP ON/OFF dalam mod pembangun, banding GTA Android asal, log bertanda
   ikut lapisan, pintu satu-satu, batch kecil + ipa lama).
@@ -37,21 +37,26 @@ S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan
 - 9 Dis 11:45: **"teruskan, pastikan siap fasa ajar cara guna untuk test, pastu bagi tahu apa yang sudah tambah fasa
   tu bagi tahu information"** (= setuju draf v2; soalan server ujian belum dijawab, tak perlu untuk S0). 13:51:
   "sambung". → `docs/SENARAI_SAMP.md` + **S0** siap: kod `mc/samp`, 21 pintu, suis SA-MP launcher, UI mcui,
-  ScriptCommand, CI PAWN. Panduan uji `mc/samp/uji/S0_PANDUAN.md`.
+  ScriptCommand, CI PAWN. Panduan uji `mc/samp/test/S0_PANDUAN.md`.
+
+- 10 Dis 14:15: **"sebelum test aku nak kau tukar semua dalam project kita dalam bahasa english aku tak mahu ada
+  bahasa melayu contoh yang .cpp dan .h ... kalau yang ni ok untuk bahasa melayu contoh //maklumat"** + pilihan:
+  nama fail/folder tukar sekali, teks log English, dokumen kekal Melayu → peraturan tetap "Kod semua English"
+  (CLAUDE.md). Siap 14:50: fail/folder, nama, log, UI, CI, PAWN English; komen + dokumen kekal Melayu.
 
 ## Fungsi ikut platform (peraturan 9 Dis: semua mesti sama)
 | Fungsi | iOS | Android 32/64 (F5) | PC (F6) |
 |---|---|---|---|
 | Launcher CYBER + muat turun + Check & Repair | diuji | app lama sahaja | belum |
 | Enjin GTA boot ke menu, sentuhan, latar belakang | diuji | belum | belum |
-| Bunyi: OpenAL Soft 1.15.1 game (`platform/kongsi/openal`) | backend SDL, log OK, tunggu sahkan dengar | backend OpenSL asal | backend SDL |
+| Bunyi: OpenAL Soft 1.15.1 game (`platform/shared/openal`) | backend SDL, log OK, tunggu sahkan dengar | backend OpenSL asal | backend SDL |
 | Tulis fail tanpa kira huruf (MINFO.BIN) | diuji (tulis OK) | storan asal | belum |
-| Cache muat GTA ikut suis SA-MP + cop data (`platform/kongsi/cache`) | siap (uji Linux lulus), tunggu uji | belum (F5, kod sama) | belum (F6, kod sama) |
-| Suis SA-MP ON/OFF (tetapan launcher, skrip kongsi `platform/kongsi/launcher/tetapan_samp.js`) | diuji | belum (F5, skrip sama) | belum (F6, skrip sama) |
+| Cache muat GTA ikut suis SA-MP + cop data (`platform/shared/cache`) | siap (uji Linux lulus), tunggu uji | belum (F5, kod sama) | belum (F6, kod sama) |
+| Suis SA-MP ON/OFF (tetapan launcher, skrip kongsi `platform/shared/launcher/samp_settings.js`) | diuji | belum (F5, skrip sama) | belum (F6, skrip sama) |
 | SA-MP S0 asas: `mc/samp` + 22 pintu (+ had stor model) + fail `SAMP/` + ScriptCommand | diuji (9 Dis 16:11) | belum build (kod sama) | belum build (kod sama) |
 | UI mcui dalam game (`mc/ui/mcui`, WebView lutsinar) | diuji; sorok dalam menu GTA siap, tunggu uji |
-| SA-MP S1 sambung: RakNet vendor + `rangkaian.cpp` (12 item) + cari server WiFi (`cari_lan.cpp`) | siap (uji Linux: RakNet, kunci auth 5/5, cari LAN, tiada server), tunggu uji | belum (WebView) | belum (WebView2) |
-| SA-MP S2 pilih kelas + spawn + mati asas + RPC pemain sendiri + kamera (`pemain_saya.cpp`, `pemain_gta.cpp`, mcui `#spw`) | siap (CI: build iOS + Uji SA-MP bot lalui semua langkah), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
+| SA-MP S1 sambung: RakNet vendor + `network.cpp` (12 item) + cari server WiFi (`lan_search.cpp`) | siap (uji Linux: RakNet, kunci auth 5/5, cari LAN, tiada server), tunggu uji | belum (WebView) | belum (WebView2) |
+| SA-MP S2 pilih kelas + spawn + mati asas + RPC pemain sendiri + kamera (`local_player.cpp`, `player_gta.cpp`, mcui `#spw`) | siap (CI: build iOS + SA-MP test bot lalui semua langkah), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | Notis dalam game gaya pulau launcher, semua English (`cst`, `#isl`) | siap (CI notis), tunggu uji | belum (WebView) | belum (WebView2) |
 | SA-MP S3-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
@@ -68,7 +73,7 @@ S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan
 
 - F2 tema CYBER (8 Dis 22:00): `index.html` + `media/` Android, jambatan sama dengan `LauncherActivity` terkini
   (`copyText`, `launcher.json`, video latar terus dari link, mod pembangun + ID peranti, `lowRam`, `pause`/`resume`,
-  `manifest.php` dulu), tetapan belum berfungsi disorok oleh skrip `MCTetapanIOS` (diuji atas HTML sebenar di Chrome).
+  `manifest.php` dulu), tetapan belum berfungsi disorok oleh skrip `MCSettingsIOS` (diuji atas HTML sebenar di Chrome).
   Run 48075956558 lulus (0 amaran Swift, 19 fail launcher dalam bundle, ipa 3.5 MB); run 48076553010 = mesej "PLAY".
 
 - F3 fail APK GTA (8 Dis 22:30): CI checkout repo awam `kuzia15/samp-mobile` commit `c67c8bd` (sparse
@@ -96,8 +101,8 @@ S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan
   disahkan dalam 1.3 s. Masalah: **tiada bunyi** (OpenAL.framework Apple); `MODELS\MINFO.BIN` gagal ditulis (iOS
   beza huruf, folder `models/`); ralat GL 0x500 sekali-sekala (belum dikaji, tak menjejas paparan).
 - **Bunyi dibaiki (fca57b0, run 48210550656 LULUS, CFBundleVersion 22):** OpenAL Soft 1.15.1 game (sama dengan
-  Android) + backend SDL `platform/kongsi/openal` (format OpenSL Android 44100 Hz stereo 16-bit 2 x 2048, jeda bila
-  game jeda), sesi iOS Playback + mixWithOthers (`MCBunyiSesi.swift`). OpenAL.framework dibuang. Uji Linux (SDL
+  Android) + backend SDL `platform/shared/openal` (format OpenSL Android 44100 Hz stereo 16-bit 2 x 2048, jeda bila
+  game jeda), sesi iOS Playback + mixWithOthers (`MCAudioSession.swift`). OpenAL.framework dibuang. Uji Linux (SDL
   pemacu disk): nada 440 Hz keluar betul, jeda/sambung, HRTF. `MINFO.BIN`: fopen cari ejaan sebenar folder.
 
 - **Uji iPhone 9 Dis 10:33 (ipa run 48210550656, build 22):** bunyi JALAN ikut log: `pemandu coreaudio`, OpenAL
@@ -115,15 +120,14 @@ S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan
   HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-0. **Uji iPhone S1 + S2 sekali** ikut `mc/samp/uji/S2_PANDUAN.md` (langkah bertanda S1 = semakan S1). Server ujian:
-   laptop Windows user, **samp-server 0.3.7-R2** (9 Dis 22:57; `server.cfg` `gamemode0 mc_uji 1`, port 7777, query 1,
-   filterscripts kosong, sudah jalan 22:58). Laptop + iPhone satu rangkaian (9 Dis: laptop guna hotspot iPhone
+0. **Uji iPhone S1 + S2 sekali** ikut `mc/samp/test/S2_PANDUAN.md` (langkah bertanda S1 = semakan S1). Server ujian:
+   laptop Windows user, **samp-server 0.3.7-R2** (9 Dis 22:57; port 7777, query 1, filterscripts kosong, sudah jalan
+   22:58). **10 Dis: skrip ujian bertukar nama `mc_uji` → `mc_test`**: `server.cfg` mesti `gamemode0 mc_test 1`. Laptop + iPhone satu rangkaian (9 Dis: laptop guna hotspot iPhone
    172.20.10.x). Satu langkah setiap mesej:
-   1. Tutup server, muat turun amx S2 (run PAWN 48484267739):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/48484267739/artifacts/16371339641 , salin
-      `mc_uji.amx` ke `gamemodes` (ganti). Jalankan `samp-server.exe`: konsol `... fasa S2`.
-   2. Pasang IPA S2 (run iOS 48484267691, d3de4ff):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/48484267691/artifacts/16371212737 , SA-MP ON, MAIN.
+   1. Tutup server, muat turun amx dari run PAWN terbaru selepas commit English (pautan dalam log sesi / NOTA), salin
+      `mc_test.amx` ke `gamemodes`, `server.cfg` `gamemode0 mc_test 1`. Jalankan `samp-server.exe`: konsol
+      `[TEST] MALAYCITY Engine test gamemode, phase S2`.
+   2. Pasang IPA dari run iOS terbaru (commit English), SA-MP ON, MAIN. Semua log/notis kini English.
    3. Ikut panduan langkah 4-11 (skrin muat, pilih kelas, `>` `>` SPAWN ditolak, `<` SPAWN, tengok langkah 1-14
       automatik, SPAWN lepas ForceClassSelection, gmx). Kumpul `log.txt` + konsol laptop + gambar.
    Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + notis) dan `PELAN_FASA.md`. Gagal: bahagian
@@ -138,7 +142,7 @@ GTA) lulus; notis dalam game ditukar ke pulau gaya launcher + semua English (use
 S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dibina.
 
 ## Tunggu user
-- Uji S1 + S2 dengan server laptop (log telefon + konsol server + gambar), `mc/samp/uji/S2_PANDUAN.md`.
+- Uji S1 + S2 dengan server laptop (log telefon + konsol server + gambar), `mc/samp/test/S2_PANDUAN.md`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
@@ -166,3 +170,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 9 Dis 2026 | chat lain | **S1 kod siap**: RakNet 2.x edisi RakSAMP disalin ke `mc/samp/vendor/raknet` (+ `serasi/` main.h/malloc.h, `arch_ulong` uint32; `gen_auth_key` 5/5 pasangan jadual server), `mc/samp/core/rangkaian.cpp` (ClientJoin 4057 + gpci client lama, InitGame, Rejected, Join/Quit, gmx, TimerUpdate, WorldTime, ClientCheck, skor & ping, sambung semula), `cari_lan.cpp` (server WiFi, user guna laptop 18:50), `teks.cpp`, pintu: jam ditahan + cuaca InitGame + teks status. iOS: `mc_samp_server_lan(7777)`, NSLocalNetworkUsageDescription. `mc_uji.pwn` S1, `S1_PANDUAN.md`, client Linux `tools/uji_rangkaian/uji_s1.cpp`. CI iOS 48286511055 lulus (unit gagal 0/1162, ipa artifact 16274965819), PAWN 48286511125 lulus (amx artifact 16274241502). |
 | 9 Dis 2026 | chat lain | Server ujian S1: user tanya open.mp/samp (19:04) → samp-server 0.3.7 (sama server sebenar); user tiada samp-server (19:14), sa-mp.mp tiada pakej server → **open.mp** dari GitHub (v1.6.7.3218, `open.mp-win-x86.zip`). `S1_PANDUAN.md` langkah 1–4 dibetulkan (rcon `changeme` halang server mula, SmartScreen, firewall `Allow access`). Langkah 1 siap 22:48 (open.mp jalan di laptop Windows, port 7777), langkah 2 (amx) diberi; 22:57 user pilih samp-server 0.3.7-R2 (jalan 22:58 dengan `mc_uji`), langkah iPhone diberi. RakNet `-DNDEBUG` (assert mati, ikut build release client lama). Uji 1 crash muat kolisi (pool ColModel penuh) → pintu #23 pool ColModel 50000 bila SA-MP ON. 10 Dis: uji 2 tiada crash (muat + cache + menu OK, tiada WiFi); CI `Uji SA-MP` (open.mp Linux + uji_s1) LULUS 10/10; demo skrin pilih kelas S2 (A/B) dihantar; user pilih A + minta notis di atas macam Android + demo semua UI → 8 gambar dihantar (notis 1/2, spawn A1/A2, UI sedia ada); 10:58 user minta notis macam launcher → demo pulau gaya launcher (3 gambar); 11:03 diterima (semua English, notis lain chat lain) → notis pulau gaya launcher + status sambungan `cst` dibina. |
 | 10 Dis 2026 | chat lain (sambung) | S1: crash pool ColModel dibaiki (pintu #23, diuji 08:52 tanpa server), CI `Uji SA-MP` (open.mp Linux + client tanpa GTA) lulus, notis dalam game gaya pulau launcher + semua English. **S2 Spawn kod siap 14:10**: `pemain_saya.cpp` (RPC 128/129/52/68/74/53 asas/118, 12/13/19/153/156/15/14/66, kamera 157/158/162 dari S16) + `game.h` → `pemain_gta.cpp` (GTA ikut nama, tiada hook) + mcui skrin pilih kelas A2 gaya launcher; PAWN langkah 1-14; CI iOS 48484267691 + Uji SA-MP 48484267715 (bot Uji_C, semua semakan client + server) LULUS. Tunggu uji iPhone. |
+| 10 Dis 2026 | chat lain (sambung) | 14:15 user minta semua kod English sebelum uji (komen + dokumen boleh Melayu; pilih: fail/folder tukar, log English, dokumen Melayu). 70 fail/folder dinamakan semula (mc/pintu→mc/doors, mc/samp/uji→mc/samp/test, platform/kongsi→platform/shared, mc_uji→mc_test, rangkaian→network, pemain_saya→local_player, ...), ~630 nama kod + ~700 rentetan (log, UI mcui + launcher, PAWN, CI, alat) ke English, protokol semakan CI ikut nama baru. Semak tempatan lulus (C++ teras, arm64 game_mobile + 18 unit bertampal, client ujian dibina + jalan, JS, Python, YAML). Peraturan "Kod semua English" dalam CLAUDE.md. |

@@ -6,15 +6,15 @@
 #include "OSWrapper/OS_AND/ANDDebug.cpp"
 
 // Log setiap fail yang game buka (sekali setiap fail + keputusan): OS_FileOpen asal (ANDFile.cpp) dinamakan semula,
-// dan OS_FileOpen di bawah panggil ia lalu tulis ke log. NvAPKOpen (SDL_ios.cpp) isi McFailLaluan bila ia yang jumpa.
+// dan OS_FileOpen di bawah panggil ia lalu tulis ke log. NvAPKOpen (SDL_ios.cpp) isi McFilePath bila ia yang jumpa.
 #include "mc_cache.h"
-#include "mc_ios_fail.h"
-#include "mc_ios_sistem.h"
-static thread_local const char *McFailLaluan;
+#include "mc_ios_file.h"
+#include "mc_ios_system.h"
+static thread_local const char *McFilePath;
 
 // Storan Android tak beza huruf besar/kecil: "MODELS\MINFO.BIN" ditulis ke folder models/ yang sedia ada. iOS beza
 // huruf, jadi fopen dalam ANDFile.cpp (fail ditulis dan fail user) cari setiap folder dan nama fail ikut ejaan sebenar
-// bila laluan asal tiada (ENOENT). Fail baca biasa lalu indeks data (mc_ios_fail.cpp), yang dah tak kira huruf.
+// bila laluan asal tiada (ENOENT). Fail baca biasa lalu indeks data (mc_ios_file.cpp), yang dah tak kira huruf.
 #include <dirent.h>
 #include <errno.h>
 #include <strings.h>
@@ -23,71 +23,71 @@ static thread_local const char *McFailLaluan;
 
 // Laluan mutlak dengan setiap komponen yang tiada diganti ejaan sebenar dalam folder induknya (kalau ada). Benar kalau
 // ada yang berubah.
-static bool mc_ios_laluan_sebenar(const char *laluan, char *keluar, size_t saiz)
+static bool mc_ios_real_path(const char *path, char *out, size_t size)
 {
-    if (!laluan || laluan[0] != '/' || strlen(laluan) >= saiz)
+    if (!path || path[0] != '/' || strlen(path) >= size)
         return false;
     size_t n = 0;
-    bool berubah = false;
-    keluar[0] = 0;
-    for (const char *p = laluan; *p;)
+    bool changed = false;
+    out[0] = 0;
+    for (const char *p = path; *p;)
     {
         while (*p == '/')
             p++;
         if (!*p)
             break;
-        const char *hujung = strchr(p, '/');
-        size_t len = hujung ? (size_t)(hujung - p) : strlen(p);
-        char nama[256];
-        if (len >= sizeof(nama))
+        const char *end = strchr(p, '/');
+        size_t len = end ? (size_t)(end - p) : strlen(p);
+        char name[256];
+        if (len >= sizeof(name))
             return false;
-        memcpy(nama, p, len);
-        nama[len] = 0;
+        memcpy(name, p, len);
+        name[len] = 0;
         p += len;
 
-        char calon[1024];
-        snprintf(calon, sizeof(calon), "%s/%s", keluar, nama);
+        char candidate[1024];
+        snprintf(candidate, sizeof(candidate), "%s/%s", out, name);
         struct stat st;
-        if (lstat(calon, &st) != 0)
+        if (lstat(candidate, &st) != 0)
         {
-            DIR *d = opendir(n ? keluar : "/");
+            DIR *d = opendir(n ? out : "/");
             if (d)
             {
                 while (struct dirent *e = readdir(d))
-                    if (!strcasecmp(e->d_name, nama))
+                    if (!strcasecmp(e->d_name, name))
                     {
-                        berubah = berubah || strcmp(e->d_name, nama) != 0;
-                        strlcpy(nama, e->d_name, sizeof(nama));
+                        changed = changed || strcmp(e->d_name, name) != 0;
+                        strlcpy(name, e->d_name, sizeof(name));
                         break;
                     }
                 closedir(d);
             }
         }
-        size_t panjang = strlen(nama);
-        if (n + 1 + panjang >= saiz)
+        size_t length = strlen(name);
+        if (n + 1 + length >= size)
             return false;
-        keluar[n++] = '/';
-        memcpy(keluar + n, nama, panjang + 1);
-        n += panjang;
+        out[n++] = '/';
+        memcpy(out + n, name, length + 1);
+        n += length;
     }
-    return berubah;
+    return changed;
 }
 
-static FILE *mc_ios_fopen(const char *laluan, const char *mod)
+static FILE *mc_ios_fopen(const char *path, const char *mode)
 {
-    FILE *f = fopen(laluan, mod);
+    FILE *f = fopen(path, mode);
     if (f || errno != ENOENT)
         return f;
-    char sebenar[1024];
-    if (!mc_ios_laluan_sebenar(laluan, sebenar, sizeof(sebenar)))
+    char real[1024];
+    if (!mc_ios_real_path(path, real, sizeof(real)))
     {
         errno = ENOENT;
         return NULL;
     }
-    return fopen(sebenar, mod);
+    return fopen(real, mode);
 }
 
-#define OS_FileOpen mc_ios_OS_FileOpen_asal
+#define OS_FileOpen mc_ios_OS_FileOpen_original
 #define fopen mc_ios_fopen
 #include "OSWrapper/OS_AND/ANDFile.cpp"
 #undef fopen
@@ -95,26 +95,26 @@ static FILE *mc_ios_fopen(const char *laluan, const char *mod)
 
 OSFileError OS_FileOpen(OSFileDataArea area, OSFile *intoFile, const char *filename, OSFileAccessType access)
 {
-    McFailLaluan = NULL;
+    McFilePath = NULL;
     // SA-MP ON: cache muat GTA (MODELS\MINFO.BIN, CINFO.BIN) dibaca DAN ditulis dalam mc_cache/, berasingan dari cache
-    // mod OFF (platform/kongsi/cache/mc_cache.cpp)
+    // mod OFF (platform/shared/cache/mc_cache.cpp)
     char cache[96];
-    const bool alih_cache = filename && mc_cache_alih(filename, cache, sizeof(cache));
-    OSFileError err = mc_ios_OS_FileOpen_asal(area, intoFile, alih_cache ? cache : filename, access);
-    const char *mode = access == OSFAT_Write       ? "tulis"
-                       : access == OSFAT_ReadWrite ? "baca+tulis"
-                       : access == OSFAT_ReadAsync ? "baca-async"
-                                                   : "baca";
+    const bool redirect_cache = filename && mc_cache_redirect(filename, cache, sizeof(cache));
+    OSFileError err = mc_ios_OS_FileOpen_original(area, intoFile, redirect_cache ? cache : filename, access);
+    const char *mode = access == OSFAT_Write       ? "write"
+                       : access == OSFAT_ReadWrite ? "read+write"
+                       : access == OSFAT_ReadAsync ? "read-async"
+                                                   : "read";
     // dari mana: indeks data ("assets/..." dalam app, lain-lain relatif kepada Documents), atau fopen asal dalam
     // StorageRootBuffer (fail user, fail ditulis, ejaan huruf tepat)
-    const char *where = err != OSFE_NoError ? "TIADA"
-                        : McFailLaluan      ? mc_ios_fail_relatif(McFailLaluan)
+    const char *where = err != OSFE_NoError ? "MISSING"
+                        : McFilePath      ? mc_ios_file_relative(McFilePath)
                                             : "Documents/ (fopen)";
     char key[700];
-    snprintf(key, sizeof(key), "%s|%s|%s", mode, err == OSFE_NoError ? where : "TIADA", filename ? filename : "");
-    if (mc_ios_fail_kali_pertama(key))
-        mc_ios_log("fail %s%s %s%s%s -> %s", mode, area == OSFDA_User ? " (user)" : "", filename ? filename : "(null)",
-                   alih_cache ? " (cache SA-MP: " : "", alih_cache ? cache : "", alih_cache ? ")" : "", where);
+    snprintf(key, sizeof(key), "%s|%s|%s", mode, err == OSFE_NoError ? where : "MISSING", filename ? filename : "");
+    if (mc_ios_file_first_time(key))
+        mc_ios_log("file %s%s %s%s%s -> %s", mode, area == OSFDA_User ? " (user)" : "", filename ? filename : "(null)",
+                   redirect_cache ? " (cache SA-MP: " : "", redirect_cache ? cache : "", redirect_cache ? ")" : "", where);
     return err;
 }
 #include "OSWrapper/OS_AND/ANDGamepad.cpp"

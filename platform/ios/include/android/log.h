@@ -1,6 +1,6 @@
 // C/C++, platform/ios/include/android/log.h, iOS arm64.
 // API log NDK. Asal: port/linux/include/android/log.h (Almamu, GPL-3: terus ke stderr). Di iOS ke mc_ios_log_android
-// (platform/mc_ios_sistem.c): satu baris dengan masa dan nama thread, ke Documents/log.txt.
+// (platform/mc_ios_system.c): satu baris dengan masa dan nama thread, ke Documents/log.txt.
 #pragma once
 
 #include <stdio.h>

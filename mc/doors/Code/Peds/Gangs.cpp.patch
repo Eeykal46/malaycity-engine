@@ -1,0 +1,10 @@
+--- a/src/Code/Peds/Gangs.cpp
++++ b/src/Code/Peds/Gangs.cpp
+@@ -38,6 +38,7 @@
+ 
+ void CGangs::Initialise()
+ {
++    if (mc_samp_sp_disabled(MC_SP_GANGS_INIT)) return;
+     SetGangWeapons(0, WEAPONTYPE_PISTOL, WEAPONTYPE_MICRO_UZI, WEAPONTYPE_UNARMED);
+     SetGangWeapons(1, WEAPONTYPE_PISTOL, WEAPONTYPE_UNARMED, WEAPONTYPE_UNARMED);
+     SetGangWeapons(2, WEAPONTYPE_PISTOL, WEAPONTYPE_UNARMED, WEAPONTYPE_UNARMED);

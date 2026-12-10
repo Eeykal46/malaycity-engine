@@ -1,0 +1,242 @@
+// C++, mc/samp/game_mobile/doors.cpp, semua platform.
+// Fungsi yang pintu GTA panggil (mc/doors/mc_doors.h, senarai: mc/doors/README.md). Jambatan SA-MP -> GTA: panggil
+// fungsi dan pembolehubah GTA ikut nama dari source. Tiada hook, tiada alamat memori.
+#include "mc_doors.h"
+
+#include "mc_samp.h"
+#include "script.h"
+#include "../core/local_player.h"
+#include "../core/network.h"
+#include "../core/samp_core.h"
+
+#include "Code/Collision/ColModel.h"
+#include "Code/Core/Clock.h"
+#include "Code/Core/Pools.h"
+#include "Code/Core/player.h"
+#include "Code/Core/zones.h"
+#include "Code/FrontEnd/MobileMenu.h"
+#include "Code/Peds/PlayerPed.h"
+#include "Code/Renderer/Streaming.h"
+#include "Code/Renderer/font.h"
+#include "Code/Renderer/weather.h"
+#include "Code/skeleton/skeleton.h"
+#include "OSWrapper/OS_BASE/OS/OSFile.h"
+#include "RWMBR/SDK/src/texdb/batexdb.h"
+
+#include <atomic>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+
+namespace
+{
+const char *const SpNames[MC_SP_COUNT] = {
+    "CClothes::Init",
+    "CClothes::RebuildPlayer",
+    "CPedGroupDefaultTaskAllocatorRandom::AllocateDefaultTasks",
+    "CGlass::Init",
+    "CGarages::Init_AfterRestart",
+    "CGangs::Initialise",
+    "CHeli::InitHelis",
+    "CFileLoader::LoadPickup",
+    "CSkidmarks::Update",
+    "CSkidmarks::Render",
+    "SurfaceInfos_c::CreatesWheelDust",
+    "SurfaceInfos_c::CreatesWheelSpray",
+    "Fx_c::AddWheelDust",
+    "Fx_c::AddWheelSpray",
+};
+std::atomic<uint32_t> SpLogged{0};
+
+bool StartRequested;    // menu utama dah minta game mula (mc_samp_start_direct)
+bool FirstFrame = true;
+bool ScriptTested;
+const char *ScriptState = "ScriptCommand not tested yet";
+int MenuBefore = -1;   // menu GTA terbuka pada frame lepas (-1 = belum disemak)
+uint32_t AppliedVersion;  // mcsamp::settings_version() yang dah dipakai pada GTA
+int MenuLogCount;       // bilangan baris log buka/tutup menu (dihadkan supaya log tak penuh)
+
+// Menu GTA (jeda, peta, tetapan, ...) terbuka: lapisan mcui disorok supaya tak bertindih dengan menu, macam SA-MP PC
+// yang tak lukis UI atas menu jeda. Ditunjuk semula bila menu ditutup. Uji 9 Dis 16:11: kad menyambung atas peta jeda.
+// gMobileMenu.Update dipanggil dalam CGame::Process juga, jadi semakan ni jalan setiap frame walaupun menu terbuka.
+void check_menu()
+{
+    const int menu = gMobileMenu.IsActive() ? 1 : 0;
+    if (menu == MenuBefore)
+        return;
+    MenuBefore = menu;
+    mc_ui_show(!menu);
+    if (MenuLogCount < 20)
+    {
+        MenuLogCount++;
+        mc_samp_log("GTA menu %s: mcui %s", menu ? "opened" : "closed", menu ? "hidden" : "shown");
+    }
+}
+
+// S0: uji ScriptCommand sekali bila pemain wujud. Opcode 00A0 (get_char_coordinates) atas ped pemain, banding
+// dengan kedudukan terus dari GTA.
+void test_script()
+{
+    CPlayerPed *ped = FindPlayerPed(-1);
+    if (!ped)
+        return;
+    ScriptTested = true;
+    float x = 0.0f, y = 0.0f, z = 0.0f;
+    mc_samp_script(&mc_script_get_char_coordinates, (int)CPools::GetPedRef(ped), &x, &y, &z);
+    const CVector &pos = ped->GetPosition();
+    const bool same = fabsf(x - pos.x) < 0.01f && fabsf(y - pos.y) < 0.01f && fabsf(z - pos.z) < 0.01f;
+    ScriptState = same ? "ScriptCommand OK" : "ScriptCommand FAILED";
+    mc_samp_log("ScriptCommand %04X %s: (%.2f, %.2f, %.2f), directly from GTA (%.2f, %.2f, %.2f) -> %s",
+                mc_script_get_char_coordinates.opcode, mc_script_get_char_coordinates.name, x, y, z, pos.x, pos.y, pos.z,
+                same ? "SAME" : "DIFFERENT");
+}
+// S1: dunia ikut server. Jam dunia ditahan pada jam server (SA-MP: jam tak bergerak; client lama SetWorldTime setiap
+// frame bila byteHoldTime), cuaca InitGame dipakai sekali setiap InitGame. Graviti, nametag, zon dll ikut fasa
+// masing-masing (docs/SENARAI_SAMP.md).
+void apply_server_world()
+{
+    const mcsamp::State k = mcsamp::state();
+    if (k != mcsamp::State::Connected && k != mcsamp::State::Restarting)
+        return;
+    if (mcsamp::hold_time())
+        CClock::SetGameClock(mcsamp::world_hour(), mcsamp::world_minute(), 0);
+    if (AppliedVersion == mcsamp::settings_version())
+        return;
+    AppliedVersion = mcsamp::settings_version();
+    const mcsamp::ServerSettings &t = mcsamp::settings();
+    CWeather::ForceWeatherNow(t.weather);
+    mc_samp_log("world follows InitGame: hour %u:00 held, weather %u", (unsigned)mcsamp::world_hour(), (unsigned)t.weather);
+}
+}  // namespace
+
+extern "C" void mc_samp_every_frame(void)
+{
+    if (!mc_samp_active())
+        return;
+
+    if (FirstFrame)
+    {
+        FirstFrame = false;
+        // peta terbuka penuh, macam client lama (ApplySAMPPatchesInGame): semua zon dilawati
+        memset(CTheZones::ZonesVisited, 1, sizeof(CTheZones::ZonesVisited));
+        CTheZones::ZonesRevealed = 100;
+        mc_samp_log("SA-MP world started (first frame of CGame::Process): full map unlocked, network %s (phase %s)",
+                    mcsamp::state_name(mcsamp::state()), MC_SAMP_PHASE);
+    }
+    if (!ScriptTested)
+        test_script();
+
+    check_menu();
+    mcsamp::process_ui();
+    mcsamp::network_process();
+    mcsamp::local_player_process();  // S2: skrin muat, pilih kelas, spawn, mati asas (player_gta.cpp buat kerja GTA)
+    apply_server_world();
+}
+
+extern "C" void mc_samp_draw_2d(void)
+{
+    if (!mc_samp_active())
+        return;
+
+    char status[120], text[200];
+    mcsamp::status_text(status, sizeof(status));
+    snprintf(text, sizeof(text), "MALAYCITY SA-MP %s - %s - %s", MC_SAMP_PHASE, status, ScriptState);
+    GxtChar text_gxt[200];
+    AsciiToGxtChar(text, text_gxt);
+
+    CFont::SetFontStyle(FO_FONT_STYLE_STANDARD);
+    CFont::SetBackground(false, false);
+    CFont::SetProportional(true);
+    CFont::SetJustify(false);
+    CFont::SetOrientation(FO_CENTRE);
+    CFont::SetCentreSize(RsGlobal.screenWidth * 0.9f);
+    CFont::SetScale(0.6f);
+    CFont::SetColor(CRGBA(255, 255, 255, 230));
+    CFont::SetDropColor(CRGBA(0, 0, 0, 255));
+    CFont::SetDropShadowPosition(0);
+    CFont::SetEdge(1);
+    // bawah skrin: atas tengah kini pulau notis mcui (gaya launcher, 10 Dis 2026), garis debug ni jangan bertindih
+    CFont::PrintString(RsGlobal.screenWidth * 0.5f, RsGlobal.screenHeight * 0.955f, text_gxt);
+}
+
+extern "C" int mc_samp_start_direct(int pause_screen)
+{
+    if (!mc_samp_active() || pause_screen || StartRequested)
+        return 0;
+    StartRequested = true;
+    mc_samp_log("main menu: start SA-MP game directly (StartGameScreen::OnNewGameCheck, like the old client)");
+    return 1;
+}
+
+extern "C" int mc_samp_block_start_game(void)
+{
+    if (!mc_samp_active() || !StartRequested)
+        return 0;
+    mc_samp_log("Start Game blocked: the SA-MP world cannot be restarted as single player");
+    return 1;
+}
+
+extern "C" int mc_samp_block_save(void)
+{
+    if (!mc_samp_active())
+        return 0;
+    mc_samp_log("pause save blocked: the SA-MP world is not saved as a single player save");
+    return 1;
+}
+
+extern "C" void mc_samp_load_texdb(void)
+{
+    if (!mc_samp_active())
+        return;
+    TextureDatabaseRuntime *db = TextureDatabaseRuntime::Load("samp", false, DF_Default);
+    mc_samp_log("samp texture database: %s", db ? "loaded" : "MISSING (texdb/samp), SA-MP objects have no textures");
+}
+
+extern "C" void mc_samp_add_img(void)
+{
+    if (!mc_samp_active())
+        return;
+    static const char *const Archives[] = {"TEXDB\\SAMP.IMG", "TEXDB\\SAMPCOL.IMG"};
+    for (const char *name : Archives)
+    {
+        // CdStreamOpen pulang 0 bila fail tiada, sama dengan pemegang arkib pertama: semak dulu
+        OSFile f = NULL;
+        if (OS_FileOpen(OSFDA_Storage, &f, name, OSFAT_Read) != OSFE_NoError || !f)
+        {
+            mc_samp_log("archive %s MISSING, skipped (check files in the launcher)", name);
+            continue;
+        }
+        OS_FileClose(f);
+        int32 slot = CStreaming::AddImageToList(name, true);
+        mc_samp_log("archive %s added (slot %d)", name, (int)slot);
+    }
+}
+
+// Pintu #23. Kolisi objek SA-MP (TEXDB\SAMPCOL.IMG) + GTA lebih had pool ColModel asal 10150: CPool::New pulang NULL,
+// `new CColModel` bina atas NULL dan CBoundingBox::CBoundingBox tulis alamat 0x0 (crash dari
+// CFileLoader::LoadCollisionFileFirstTime, uji iPhone 9 Dis 23:15 + 23:16, SA-MP ON tanpa cache CINFO). Client lama
+// (SAMP/mc_limits.ini "colmodels", lalai 50000) dan kuzia15 (50000) guna saiz yang sama. Pool masih kosong di sini;
+// CColAccel::startCache (lepas CGame::Init1) ambil saiz baru untuk cache CINFO SA-MP. SA-MP OFF: saiz asal.
+extern "C" void mc_samp_enlarge_pool(void)
+{
+    if (!mc_samp_active())
+        return;
+    constexpr int32 MaxColModel = 50000;
+    const int32 original = CPools::GetColModelPool().GetSize();
+    delete CPools::ms_pColModelPool;
+    CPools::ms_pColModelPool = new CColModelPool(MaxColModel, "ColModel");
+    mc_samp_log("pool ColModel %d -> %d (SA-MP object collision)", (int)original, (int)MaxColModel);
+}
+
+extern "C" int mc_samp_sp_disabled(int func_id)
+{
+    if (!mc_samp_active())
+        return 0;
+    if (func_id >= 0 && func_id < MC_SP_COUNT)
+    {
+        const uint32_t bit = 1u << func_id;
+        if (!(SpLogged.fetch_or(bit) & bit))
+            mc_samp_log("single player disabled: %s", SpNames[func_id]);
+    }
+    return 1;
+}

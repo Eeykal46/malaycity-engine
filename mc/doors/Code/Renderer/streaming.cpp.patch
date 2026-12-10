@@ -1,0 +1,10 @@
+--- a/src/Code/Renderer/streaming.cpp
++++ b/src/Code/Renderer/streaming.cpp
+@@ -284,6 +284,7 @@
+ 
+     gGta3ImageIndex = AddImageToList("TEXDB\\GTA3.IMG", true);
+     AddImageToList("TEXDB\\GTA_INT.IMG", true);
++    mc_samp_add_img();
+ }
+ 
+ int32 CStreaming::AddImageToList(const char *pImageName, bool bRegisterFiles)

@@ -9,7 +9,7 @@ on:
     branches: [main]
     paths:
       - "platform/ios/**"
-      - "platform/kongsi/**"
+      - "platform/shared/**"
       - "mc/**"
       - "game/**"
       - "deps/**"
@@ -19,7 +19,7 @@ on:
   pull_request:
     paths:
       - "platform/ios/**"
-      - "platform/kongsi/**"
+      - "platform/shared/**"
       - "mc/**"
       - "game/**"
       - "deps/**"
@@ -53,7 +53,7 @@ jobs:
       # Fail APK GTA (Fonts, Text, Textures, data, audio, scache*, ...): keputusan user 8 Dis 2026, diambil masa build
       # dari repo AWAM kuzia15/samp-mobile (cawangan GTA-2.10), dikunci pada satu commit. Tak pernah masuk repo ni
       # (hak cipta Rockstar). 123 fail dalam assetfile.txt sama md5 dengan MALAYCITY_FULL mobile/app/src/main/assets.
-      - name: Ambil fail APK GTA (kuzia15/samp-mobile, awam)
+      - name: Fetch GTA APK files (kuzia15/samp-mobile, public)
         uses: actions/checkout@v4
         with:
           repository: kuzia15/samp-mobile
@@ -66,27 +66,27 @@ jobs:
             app/src/main/assets
 
       # objek yang dah dicompile disimpan antara run: unit GTA yang tak berubah tak dicompile semula
-      - name: Ambil ccache
+      - name: Restore ccache
         uses: actions/cache/restore@v4
         with:
           path: .ccache
           key: ccache-ios-${{ github.sha }}
           restore-keys: ccache-ios-
 
-      - name: Alat dan SDK
+      - name: Tools and SDK
         run: |
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
           {
-            echo "## Alat"
+            echo "## Tools"
             echo '```'
             sw_vers
             xcodebuild -version
             echo "iphoneos SDK: $(xcrun --sdk iphoneos --show-sdk-version) ($SDK)"
             cmake --version | head -1
             for fw in OpenGLES OpenAL GLKit; do
-              if [ -d "$SDK/System/Library/Frameworks/$fw.framework" ]; then echo "$fw.framework: ada"; else echo "$fw.framework: TIADA"; fi
+              if [ -d "$SDK/System/Library/Frameworks/$fw.framework" ]; then echo "$fw.framework: present"; else echo "$fw.framework: MISSING"; fi
             done
-            echo "Android NDK (rujukan Khronos): ${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-tiada}}"
+            echo "Android NDK (Khronos reference): ${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-none}}"
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
           command -v ninja >/dev/null || brew install ninja
@@ -95,8 +95,8 @@ jobs:
           ccache --version | head -1
           ccache -z
 
-      - name: Semak token GL/EGL lawan Khronos
-        run: python3 tools/ci/semak_token_gl.py platform/ios/include "${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+      - name: Check GL/EGL tokens against Khronos
+        run: python3 tools/ci/check_gl_tokens.py platform/ios/include "${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
 
       - name: Configure (CMake, Ninja, iOS arm64)
         run: >
@@ -105,20 +105,20 @@ jobs:
           -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_OBJC_COMPILER_LAUNCHER=ccache
           -DMC_BUILD=${{ github.run_number }} -DMC_APK_ASSETS="$GITHUB_WORKSPACE/ext/samp-mobile/app/src/main/assets"
 
-      - name: Compile + link (teruskan walaupun ada ralat)
+      - name: Compile + link (continue on errors)
         id: compile
         run: |
           set +e
           ninja -C build/ios -k 0 2>&1 | tee build/ios/compile.log
           echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
 
-      - name: Ringkasan ralat
+      - name: Error summary
         if: always() && steps.compile.outcome == 'success'
         run: |
-          python3 tools/ci/ringkas_ralat.py build/ios/compile.log "$GITHUB_WORKSPACE" build/ios/ralat.md build/ios/ralat.tsv
-          cat build/ios/ralat.md >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/ci/error_summary.py build/ios/compile.log "$GITHUB_WORKSPACE" build/ios/errors.md build/ios/errors.tsv
+          cat build/ios/errors.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Bungkus MalayCity.ipa
+      - name: Package MalayCity.ipa
         id: ipa
         if: steps.compile.outputs.rc == '0'
         run: |
@@ -126,18 +126,18 @@ jobs:
           test -x "$APP/MalayCity"
           plutil -lint "$APP/Info.plist"
           # launcher: HTML dalam bundle (assets/launcher, macam APK Android) dan pintu masuk Swift dipaut
-          test -f "$APP/assets/launcher/index.html" || { echo "::error::assets/launcher/index.html tiada dalam MalayCity.app"; exit 1; }
-          test -f "$APP/assets/assetfile.txt" || { echo "::error::fail APK GTA (assets/assetfile.txt) tiada dalam MalayCity.app"; exit 1; }
-          nm "$APP/MalayCity" | grep -q " T _mc_launcher_jalankan$" || { echo "::error::simbol mc_launcher_jalankan (Swift) tiada"; exit 1; }
-          # bunyi: OpenAL Soft game dalam binari sendiri (platform/kongsi/openal), bukan OpenAL.framework Apple
-          nm "$APP/MalayCity" | grep -q " T _alcOpenDevice$" || { echo "::error::alcOpenDevice (OpenAL Soft game) tiada dalam binari"; exit 1; }
-          nm "$APP/MalayCity" | grep -q " T _mc_bunyi_peranti_dibuka$" || { echo "::error::mc_bunyi_peranti_dibuka (Swift, sesi audio) tiada"; exit 1; }
-          if otool -L "$APP/MalayCity" | grep -q "OpenAL.framework"; then echo "::error::OpenAL.framework masih dipaut"; exit 1; fi
+          test -f "$APP/assets/launcher/index.html" || { echo "::error::assets/launcher/index.html missing from MalayCity.app"; exit 1; }
+          test -f "$APP/assets/assetfile.txt" || { echo "::error::GTA APK files (assets/assetfile.txt) missing from MalayCity.app"; exit 1; }
+          nm "$APP/MalayCity" | grep -q " T _mc_launcher_run$" || { echo "::error::symbol mc_launcher_run (Swift) missing"; exit 1; }
+          # bunyi: OpenAL Soft game dalam binari sendiri (platform/shared/openal), bukan OpenAL.framework Apple
+          nm "$APP/MalayCity" | grep -q " T _alcOpenDevice$" || { echo "::error::alcOpenDevice (game OpenAL Soft) missing from the binary"; exit 1; }
+          nm "$APP/MalayCity" | grep -q " T _mc_audio_device_opened$" || { echo "::error::mc_audio_device_opened (Swift, audio session) missing"; exit 1; }
+          if otool -L "$APP/MalayCity" | grep -q "OpenAL.framework"; then echo "::error::OpenAL.framework is still linked"; exit 1; fi
           # SA-MP (mc/samp): pintu dipaut, UI mcui + skrip suis SA-MP launcher dalam bundle
-          test -f "$APP/assets/mcui/index.html" || { echo "::error::assets/mcui/index.html tiada dalam MalayCity.app"; exit 1; }
-          test -f "$APP/assets/kongsi/tetapan_samp.js" || { echo "::error::assets/kongsi/tetapan_samp.js tiada"; exit 1; }
-          for s in mc_samp_setiap_frame mc_samp_mula_terus mc_samp_matikan mc_samp_besarkan_pool mc_ui_pasang mc_ui_hantar mc_ui_tunjuk mc_cache_semak mc_cache_alih; do
-            nm "$APP/MalayCity" | grep -q " T _$s$" || { echo "::error::simbol $s tiada dalam binari"; exit 1; }
+          test -f "$APP/assets/mcui/index.html" || { echo "::error::assets/mcui/index.html missing from MalayCity.app"; exit 1; }
+          test -f "$APP/assets/shared/samp_settings.js" || { echo "::error::assets/shared/samp_settings.js missing"; exit 1; }
+          for s in mc_samp_every_frame mc_samp_start_direct mc_samp_sp_disabled mc_samp_enlarge_pool mc_ui_install mc_ui_send mc_ui_show mc_cache_check mc_cache_redirect; do
+            nm "$APP/MalayCity" | grep -q " T _$s$" || { echo "::error::symbol $s missing from the binary"; exit 1; }
           done
           dsymutil "$APP/MalayCity" -o build/ios/MalayCity.app.dSYM
           rm -rf build/ipa && mkdir -p build/ipa/Payload
@@ -150,7 +150,7 @@ jobs:
             ls "$APP"
             echo "assets/launcher: $(cd "$APP/assets/launcher" && find . -type f | sort | tr '\n' ' ')"
             echo "assets/mcui: $(cd "$APP/assets/mcui" && find . -type f | sort | tr '\n' ' ')"
-            echo "fail APK GTA dalam app: $(cd "$APP/assets" && find . -type f -not -path './launcher/*' -not -path './mcui/*' -not -path './kongsi/*' | wc -l | tr -d ' ')"
+            echo "GTA APK files in app: $(cd "$APP/assets" && find . -type f -not -path './launcher/*' -not -path './mcui/*' -not -path './shared/*' | wc -l | tr -d ' ')"
             lipo -info "$APP/MalayCity"
             size -m "$APP/MalayCity" | grep -E "Section (__text|__mod_init_func|__init_offsets)|total" || true
             otool -l "$APP/MalayCity" | grep -A5 LC_BUILD_VERSION | grep -E "platform|minos|sdk"
@@ -159,7 +159,7 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Simpan MalayCity.ipa
+      - name: Upload MalayCity.ipa
         if: steps.ipa.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
@@ -168,7 +168,7 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-      - name: Simpan dSYM
+      - name: Upload dSYM
         if: steps.ipa.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
@@ -176,23 +176,23 @@ jobs:
           path: build/ios/MalayCity.app.dSYM
           retention-days: 30
 
-      - name: Simpan log
+      - name: Upload log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ios-compile-log
           path: |
             build/ios/compile.log
-            build/ios/ralat.md
-            build/ios/ralat.tsv
+            build/ios/errors.md
+            build/ios/errors.tsv
           if-no-files-found: ignore
 
-      - name: Statistik ccache
+      - name: ccache stats
         if: always()
         run: ccache -s || true
 
       # disimpan walaupun build gagal, supaya run seterusnya (yang baiki ralat) laju
-      - name: Simpan ccache
+      - name: Save ccache
         if: always()
         continue-on-error: true
         uses: actions/cache/save@v4
@@ -200,5 +200,5 @@ jobs:
           path: .ccache
           key: ccache-ios-${{ github.sha }}
 
-      - name: Keputusan
+      - name: Result
         run: test "${{ steps.compile.outputs.rc }}" = "0"

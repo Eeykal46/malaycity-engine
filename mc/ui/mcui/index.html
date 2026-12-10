@@ -289,7 +289,7 @@ body.gl2 .gat.gx{text-shadow:2px 0 rgba(255,46,77,.6),-2px 0 rgba(62,230,255,.45
 #cb .chip.on{background:rgba(255,46,77,.25);border-color:var(--red)}
 #cb .chip.del{background:var(--red);border-color:var(--red);color:#000}
 
-/* 15. pulau gaya LAUNCHER (user pilih 10 Dis 2026, demo tools/demo/demo_notis.py): salinan #island.cb launcher
+/* 15. pulau gaya LAUNCHER (user pilih 10 Dis 2026, demo tools/demo/demo_notices.py): salinan #island.cb launcher
    (platform/ios/launcher/assets/launcher/index.html): kotak sudut potong 9px, bingkai merah 75% 1px, isi hitam, tinggi
    32px, ikon .spin / .dot (ping) / .dot.w (cincin), .err bingkai + teks merah jambu. Semua notis English, huruf besar
    mono (Share Tech Mono). Notis lain, chat lain: notis hanya dalam pulau ni, bukan dalam chat. */
@@ -484,7 +484,7 @@ body.dlo #isl{display:none!important}   /* dialog dibuka: tajuk sudah dlm dialog
 
 /* ===== MENU ESC BARU (27 Nov) - gaya launcher B2, animasi minimal =====
    Bar atas: logo MALAY CITY ///, notifikasi tengah, butang ikon kanan (Resume, Map, Settings, Exit).
-   Label English, penerangan Melayu. Tiada effect latar / effect klik. */
+   Label + penerangan English (10 Dis 2026: semua teks English). Tiada effect latar / effect klik. */
 @font-face{font-family:McTek;src:url(f/tektur900y.ttf);font-weight:900}   /* 4 Dis: Tektur Black, Y dibetulkan (sama PC/HUD) */
 @font-face{font-family:McMono;src:url(../launcher/media/fonts/share-tech-mono-latin-400-normal.woff2)}
 :root{--pt:48px}
@@ -673,7 +673,7 @@ body.pm .pill:active,body.pm .round:active{transform:none}
 <div id="spw" class="hide"></div>
 
 <!-- 2. kill feed -->
-<div id="cn" class="hide"><div class="ga"><div class="wm">MALAY<b>CITY</b></div><div class="tx">Menyambung ke server… <span id="cnH" class="muted"></span></div><div class="pb"><i></i></div></div></div>
+<div id="cn" class="hide"><div class="ga"><div class="wm">MALAY<b>CITY</b></div><div class="tx">Connecting to server… <span id="cnH" class="muted"></span></div><div class="pb"><i></i></div></div></div>
 <div id="kf"></div>
 
 <!-- 1. senarai pemain -->
@@ -683,10 +683,10 @@ body.pm .pill:active,body.pm .round:active{transform:none}
     <div class="head gahd">
       <div class="gat gx">Players</div>
       <div class="gain" id="sbSearch"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
-        <input id="sbQ" placeholder="Cari nama / ID" maxlength="24"></div>
-      <div class="gasq" id="sbGame" title="Tetapan game"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></div>
-      <div class="gasq" id="sbHud" title="Susun HUD"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="4" rx="2"/><rect x="13" y="10" width="8" height="10" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/></svg></div>
-      <div class="gasq" id="sbVoice" title="Tetapan suara"><svg class="ico" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+        <input id="sbQ" placeholder="Search name / ID" maxlength="24"></div>
+      <div class="gasq" id="sbGame" title="Game settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></div>
+      <div class="gasq" id="sbHud" title="Arrange HUD"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="4" rx="2"/><rect x="13" y="10" width="8" height="10" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/></svg></div>
+      <div class="gasq" id="sbVoice" title="Voice settings"><svg class="ico" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
       <div class="gasq" data-close="sb"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
     </div>
     <div class="row h"><div>ID</div><div>NAME</div><div class="r">SCORE</div><div class="r">PING</div></div>
@@ -707,7 +707,7 @@ body.pm .pill:active,body.pm .round:active{transform:none}
 <!-- 4. SelectObject -->
 <div id="se" class="hide">
   <div id="seBox" class="hide"></div>
-  <div class="bar"><div class="pill gahint" id="seInfo">Sentuh objek untuk pilih</div><div class="gabtn" id="seCancel">Cancel</div></div>
+  <div class="bar"><div class="pill gahint" id="seInfo">Touch an object to select it</div><div class="gabtn" id="seCancel">Cancel</div></div>
 </div>
 
 <!-- 5. tetapan suara -->
@@ -715,14 +715,14 @@ body.pm .pill:active,body.pm .round:active{transform:none}
   <div class="dim"></div>
   <div class="panel glass">
     <div class="side">
-      <div class="brand">Tetapan <span class="grad">Suara</span></div>
-      <div class="pill" data-tab="0"><svg class="ico" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>Umum</div>
-      <div class="pill" data-tab="1"><svg class="ico" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Mikrofon</div>
-      <div class="pill" data-tab="2"><svg class="ico" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/></svg>Senarai hitam</div>
-      <div class="pill" id="vcReset">Set semula</div>
+      <div class="brand">Voice <span class="grad">Settings</span></div>
+      <div class="pill" data-tab="0"><svg class="ico" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>General</div>
+      <div class="pill" data-tab="1"><svg class="ico" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Microphone</div>
+      <div class="pill" data-tab="2"><svg class="ico" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/></svg>Blacklist</div>
+      <div class="pill" id="vcReset">Reset</div>
     </div>
     <div class="main">
-      <div class="mh"><b id="vcTitle">Umum</b><span class="muted" style="font-size:10.5px;margin-left:8px">disimpan automatik</span>
+      <div class="mh"><b id="vcTitle">General</b><span class="muted" style="font-size:10.5px;margin-left:8px">saved automatically</span>
         <div class="round" id="vcClose" style="margin-left:auto;width:30px;height:30px"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
       <div class="body" id="vcBody"></div>
     </div>
@@ -735,7 +735,7 @@ body.pm .pill:active,body.pm .round:active{transform:none}
   <div class="panel glass ga">
     <div class="gahd"><div class="gat gx" id="dlT"></div><span class="gatag" id="dlTag"></span></div>
     <div id="dlBody" style="display:flex;flex-direction:column;gap:8px;min-height:0;flex:1 1 auto"></div>
-    <div class="gaft"><div class="gabtn" id="dlB2">Batal</div><div class="gaglow"><div class="gabtn p" id="dlB1">OK</div></div></div>
+    <div class="gaft"><div class="gabtn" id="dlB2">Cancel</div><div class="gaglow"><div class="gabtn p" id="dlB1">OK</div></div></div>
   </div>
 </div>
 
@@ -746,13 +746,13 @@ body.pm .pill:active,body.pm .round:active{transform:none}
     <div class="cbrow">
       <div class="gasq" id="cbSlash">/</div>
       <div class="gain cbin"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
-        <input id="cbIn" maxlength="128" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="Taip mesej atau /arahan"><span class="muted" id="cbCnt">0/128</span></div>
+        <input id="cbIn" maxlength="128" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="Type a message or /command"><span class="muted" id="cbCnt">0/128</span></div>
       <div class="gasq" id="cbUp"><svg class="ico" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></div>
       <div class="gasq" id="cbDn"><svg class="ico" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
       <div class="gasq" id="cbSend"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></div>
     </div>
     <div class="cbchips" id="cbChips"></div>
-    <div id="cbWarn" class="hide">Emoji keyboard tak disokong</div>
+    <div id="cbWarn" class="hide">Emoji keyboard not supported</div>
   </div>
 </div>
 
@@ -789,26 +789,26 @@ body.pm .pill:active,body.pm .round:active{transform:none}
 
 <div id="pmQuit" class="hide"><div class="qdim" id="pmQuitDim"></div>
   <div class="box ga"><div class="gahd"><div class="gat gx">Exit Game?</div></div>
-    <p class="gabd">Kau akan keluar dari server dan tutup game.</p>
+    <p class="gabd">You will leave the server and close the game.</p>
     <div class="gaft"><div class="gabtn" id="pmQuitNo">Cancel</div><div class="gaglow"><div class="gabtn p" id="pmQuitYes">Exit</div></div></div></div></div>
 
 <div id="gs" class="hide">
   <div class="dim"></div>
   <div class="panel glass">
     <div class="side">
-      <div class="brand">Tetapan <span class="grad">Game</span></div>
+      <div class="brand">Game <span class="grad">Settings</span></div>
       <div class="pill" data-gt="0"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Display</div>
       <div class="pill" data-gt="1"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4.5 2 7.5L12 16.5 5.5 21l2-7.5L2 9h7z"/></svg>Graphics</div>
       <div class="pill" data-gt="2"><svg class="ico" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>Audio</div>
       <div class="pill" data-gt="3"><svg class="ico" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 10v4M5 12h4M16 11h.01M18 13h.01"/></svg>Controls</div>
       <div class="pill" data-gt="4"><svg class="ico" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Voice</div>
       <div class="sep"></div>
-      <div class="pill ln" id="gsVoice"><svg class="ico" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Tetapan suara</div>
+      <div class="pill ln" id="gsVoice"><svg class="ico" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Voice settings</div>
       <div class="pill ln" id="gsHud"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Edit HUD</div>
-      <div class="pill" id="gsReset">Set semula</div>
+      <div class="pill" id="gsReset">Reset</div>
     </div>
     <div class="main">
-      <div class="mh"><b id="gsTitle">Kawalan</b><span class="muted" style="font-size:10.5px;margin-left:8px">disimpan automatik</span>
+      <div class="mh"><b id="gsTitle">Controls</b><span class="muted" style="font-size:10.5px;margin-left:8px">saved automatically</span>
         <div class="round" id="gsClose" style="margin-left:auto;width:30px;height:30px"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
       <div class="body" id="gsBody"></div>
     </div>
@@ -820,7 +820,7 @@ body.pm .pill:active,body.pm .round:active{transform:none}
   <div class="dm" id="mpD1"></div><div class="dm" id="mpD2"></div><div class="dm" id="mpD3"></div><div class="dm" id="mpD4"></div>
   <div class="dc" id="mpC1"></div><div class="dc" id="mpC2"></div><div class="dc" id="mpC3"></div><div class="dc" id="mpC4"></div>
   <div id="mpCard">
-    <div id="mpHead"><div class="brand" id="mpTitle">Peta</div></div>
+    <div id="mpHead"><div class="brand" id="mpTitle">Map</div></div>
     <div id="mpZoom">
       <div class="round" id="mpIn">+</div>
       <div class="round" id="mpOut">−</div>
@@ -831,9 +831,9 @@ body.pm .pill:active,body.pm .round:active{transform:none}
     <div class="pill pmhud pmcut hide" id="mpWp"><svg class="ico" viewBox="0 0 24 24" style="stroke:#3EE6FF"><path d="M12 22s7-7.5 7-12a7 7 0 0 0-14 0c0 4.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><span class="t" id="mpWpT"></span><div class="pill" id="mpWpDel">[ Remove ]</div></div>
   </div>
   <div id="mpBar">
-    <div class="pill red" id="mpResume"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg>Sambung</div>
-    <div class="pill" id="mpSet" style="background:rgba(12,6,8,.9)"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Tetapan</div>
-    <div class="pill out" id="mpExit">Keluar game</div>
+    <div class="pill red" id="mpResume"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z"/></svg>Resume</div>
+    <div class="pill" id="mpSet" style="background:rgba(12,6,8,.9)"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</div>
+    <div class="pill out" id="mpExit">Quit game</div>
   </div>
 </div>
 
@@ -887,7 +887,7 @@ function renderSb(){
     h+='<div class="row'+(p[0]===S.me?' me':'')+'" data-id="'+p[0]+'"><div class="muted">'+p[0]+'</div><div class="n" style="color:#'+p[2]+'">'+esc(p[1])+
        (p[5]?' <span class="muted" style="font-size:10px">BOT</span>':'')+'</div><div class="r">'+p[3]+'</div><div class="ping">'+p[4]+'<i style="background:'+pingCol(p[4])+'"></i></div></div>';
   }
-  if(!n)h='<div class="muted" style="text-align:center;padding:18px">'+(S.players.length?'Tiada padanan':'Memuatkan...')+'</div>';
+  if(!n)h='<div class="muted" style="text-align:center;padding:18px">'+(S.players.length?'No match':'Loading...')+'</div>';
   $('sbList').innerHTML=h;
 }
 $('sbQ').addEventListener('input',renderSb);
@@ -975,8 +975,8 @@ $('mnExit').addEventListener('click',function(){send('menu_exit')});
 
 /* ================= 4. SELECTOBJECT ================= */
 function setSel(on){
-  S.se=!!on;$('se').classList.toggle('hide',!S.se);$('seBox').classList.add('hide');$('seInfo').textContent='Sentuh objek untuk pilih';
-  S.seTxt='Sentuh objek untuk pilih';syncModal();
+  S.se=!!on;$('se').classList.toggle('hide',!S.se);$('seBox').classList.add('hide');$('seInfo').textContent='Touch an object to select it';
+  S.seTxt='Touch an object to select it';syncModal();
 }
 $('se').addEventListener('click',function(e){
   if(e.target.closest('.bar'))return;
@@ -985,11 +985,11 @@ $('se').addEventListener('click',function(e){
 $('seCancel').addEventListener('click',function(e){e.stopPropagation();send('sel_cancel')});
 function selHit(d){
   var b=$('seBox'),inf=$('seInfo');
-  if(d.id<0){b.classList.add('hide');inf.textContent='Sentuh objek untuk pilih';flash('No object there',false,true);return}
+  if(d.id<0){b.classList.add('hide');inf.textContent='Touch an object to select it';flash('No object there',false,true);return}
   b.style.left=(d.x*innerWidth)+'px';b.style.top=(d.y*innerHeight)+'px';b.style.width=(d.w*innerWidth)+'px';b.style.height=(d.h*innerHeight)+'px';
   b.classList.remove('hide');
-  b.setAttribute('data-l','OBJECT '+d.id+' \u00B7 '+d.model);inf.textContent='Tekan objek lain atau Cancel';
-  S.seTxt='Objek dipilih - tekan objek lain atau Cancel';island();
+  b.setAttribute('data-l','OBJECT '+d.id+' \u00B7 '+d.model);inf.textContent='Tap another object or Cancel';
+  S.seTxt='Object selected - tap another object or Cancel';island();
 }
 
 /* ================= 5. TETAPAN SUARA ================= */
@@ -1013,29 +1013,29 @@ function rng(key,label,val,min,max,step,fmt,desc){
   var p=((val-min)/(max-min)*100).toFixed(1);
   return '<div class="opt"><div class="l">'+label+(desc?'<div class="d">'+desc+'</div>':'')+'</div><input type="range" data-rg="'+key+'" data-f="'+fmt+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'" style="--p:'+p+'%"><span class="v" id="v_'+key+'">'+fv(val,fmt)+'</span></div>';
 }
-function fv(v,f){v=+v;if(f==='%')return Math.round(v)+'%';if(f==='x')return v.toFixed(1)+'x';if(f==='pos')return v<0?'Lalai':Math.round(v*100)+'%';return Math.round(v)}
+function fv(v,f){v=+v;if(f==='%')return Math.round(v)+'%';if(f==='x')return v.toFixed(1)+'x';if(f==='pos')return v<0?'Default':Math.round(v*100)+'%';return Math.round(v)}
 function renderVc(){
   var d=S.vcData,h='';
-  if(!d){$('vcBody').innerHTML='<div class="muted" style="padding:16px">Memuatkan...</div>';return}
+  if(!d){$('vcBody').innerHTML='<div class="muted" style="padding:16px">Loading...</div>';return}
   if(S.tab===0){
-    h+='<div class="sub">SOUND</div>'+sw('snd',d.snd,'Enable Sound','Dengar suara pemain lain')+rng('vol','Voice Volume',d.vol,0,100,1,'%');
-    h+='<div class="sub">EFFECTS</div>'+sw('bal',d.bal,'Volume Smoothing','Seimbangkan suara kuat & perlahan')+sw('flt',d.flt,'Frequency Filter','Kurangkan desis & bunyi bising');
-    h+='<div class="sub">SERVER RADIO</div>'+rng('rvol','Radio Volume',d.rvol==null?50:d.rvol,0,100,1,'%','PlayAudioStream dari server')+
-       sw('rduck',d.rduck==null?1:d.rduck,'Radio Ducking','Radio turun bila orang bercakap / kau tekan TALK')+rng('rdl','Ducking Level',d.rdl==null?35:d.rdl,0,100,1,'%');
+    h+='<div class="sub">SOUND</div>'+sw('snd',d.snd,'Enable Sound','Hear other players')+rng('vol','Voice Volume',d.vol,0,100,1,'%');
+    h+='<div class="sub">EFFECTS</div>'+sw('bal',d.bal,'Volume Smoothing','Balance loud & quiet voices')+sw('flt',d.flt,'Frequency Filter','Reduce hiss & background noise');
+    h+='<div class="sub">SERVER RADIO</div>'+rng('rvol','Radio Volume',d.rvol==null?50:d.rvol,0,100,1,'%','PlayAudioStream from the server')+
+       sw('rduck',d.rduck==null?1:d.rduck,'Radio Ducking','Radio lowers when someone talks / you press TALK')+rng('rdl','Ducking Level',d.rdl==null?35:d.rdl,0,100,1,'%');
     h+='<div class="sub">ICON ABOVE PLAYER</div>'+rng('ics','Scale',d.ics,0.2,2,0.1,'x')+rng('icx','Offset X',d.icx,-500,500,10,'')+rng('icy','Offset Y',d.icy,-500,500,10,'');
   }else if(S.tab===1){
-    if(!d.hasmic)h+='<div class="opt"><div class="l" style="color:#ff6b80">Tiada mikrofon ditemui<div class="d">Benarkan akses mikrofon untuk app ini dalam Tetapan telefon</div></div></div>';
-    h+='<div class="sub">DEVICE</div>'+sw('mic',d.mic,'Enable Microphone','Benarkan bercakap')+rng('mvol','Mic Volume',d.mvol,0,100,1,'%');
+    if(!d.hasmic)h+='<div class="opt"><div class="l" style="color:#ff6b80">No microphone found<div class="d">Allow microphone access for this app in the phone Settings</div></div></div>';
+    h+='<div class="sub">DEVICE</div>'+sw('mic',d.mic,'Enable Microphone','Allow talking')+rng('mvol','Mic Volume',d.mvol,0,100,1,'%');
     if(d.dev.length){
       var dv='<div class="devs">';for(var i=0;i<d.dev.length;i++)dv+='<div class="pill'+(d.dev[i]===d.devn||(!d.devn&&i===d.devi)?' on':'')+'" data-dev="'+i+'">'+esc(d.dev[i])+'</div>';dv+='</div>';
-      h+='<div class="opt"><div class="l">Input Device<div class="d">Bertukar selepas sambung semula</div></div>'+dv+'</div>';
+      h+='<div class="opt"><div class="l">Input Device<div class="d">Changes after reconnecting</div></div>'+dv+'</div>';
     }
     var m='<div class="meter" id="vcMeter">';for(var j=0;j<10;j++)m+='<i style="height:'+(6+j*1.2)+'px"></i>';m+='</div>';
-    h+='<div class="opt"><div class="l">Test Device<div class="d">Dengar suara sendiri - cakap sesuatu</div></div>'+m+'<div class="pill'+(d.chk?' red':'')+'" id="vcChk" style="height:30px">'+(d.chk?'Stop':'Test')+'</div></div>';
+    h+='<div class="opt"><div class="l">Test Device<div class="d">Hear your own voice - say something</div></div>'+m+'<div class="pill'+(d.chk?' red':'')+'" id="vcChk" style="height:30px">'+(d.chk?'Stop':'Test')+'</div></div>';
     // MALAYCITY (21 Okt): skala & kedudukan butang TALK kini HANYA dlm Edit HUD (tekan lama pulau)
-    h+='<div class="opt"><div class="l">TALK Button<div class="d">Saiz & kedudukan diubah dalam Edit HUD</div></div><div class="pill" id="vcHud" style="height:30px">Edit HUD</div></div>';
+    h+='<div class="opt"><div class="l">TALK Button<div class="d">Size & position are changed in Edit HUD</div></div><div class="pill" id="vcHud" style="height:30px">Edit HUD</div></div>';
   }else{
-    h+='<div class="pill" style="height:34px;margin:4px 0 2px"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="vcQ" placeholder="Masukkan ID atau nama pemain..." maxlength="24" value="'+esc(S.vcQ||'')+'"></div>';
+    h+='<div class="pill" style="height:34px;margin:4px 0 2px"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="vcQ" placeholder="Enter a player ID or name..." maxlength="24" value="'+esc(S.vcQ||'')+'"></div>';
     h+='<div id="vcBl"></div>';
   }
   $('vcBody').innerHTML=h;
@@ -1049,9 +1049,9 @@ function renderBl(){
     if(q&&String(p[0])!==q&&p[1].toLowerCase().indexOf(q)<0)continue;
     if(bl[p[1].toLowerCase()])continue;
     n++;h+='<div class="opt bl" style="min-height:38px"><div class="l">'+esc(p[1])+' <span class="muted">('+p[0]+')</span></div><div class="pill" data-blk="'+p[0]+'">Block</div></div>';}
-  if(!n)h+='<div class="muted" style="padding:8px 0">Tiada pemain</div>';
+  if(!n)h+='<div class="muted" style="padding:8px 0">No players</div>';
   h+='<div class="sub">BLOCKED PLAYERS</div>';
-  if(!d.bl.length)h+='<div class="muted" style="padding:8px 0">Tiada</div>';
+  if(!d.bl.length)h+='<div class="muted" style="padding:8px 0">None</div>';
   for(var b=0;b<d.bl.length;b++)h+='<div class="opt bl" style="min-height:38px"><div class="l">'+esc(d.bl[b])+'</div><div class="pill act" data-unb="'+esc(d.bl[b])+'">Unblock</div></div>';
   $('vcBl').innerHTML=h;
 }
@@ -1299,7 +1299,7 @@ function islandBody(){
   if(S.mn&&S.menu)return '<span class="dot"></span><span>'+esc(clean(S.menu.t)||'Menu')+'</span>';
   if(S.vc)return '<span class="dot"></span><span>Voice Settings</span>'+(S.vcData&&S.vcData.bl.length?'<span class="sub">· '+S.vcData.bl.length+' blocked</span>':'');
   if(S.sb)return '<span class="dot"></span><span>'+esc(clean(S.srv)||'Server')+' · '+S.count+' players</span>';
-  /* UIA9: label English (item 15 demo: RECONNECTING), penerangan Melayu; sama PC mc_island_net */
+  /* UIA9: label English (item 15 demo: RECONNECTING), penerangan English; sama PC mc_island_net */
   if(S.netDown)return S.netKind===2?'<span class="spin"></span><span>Server restarting…</span>':'<span class="spin"></span><span>Reconnecting…</span>';
   if(S.mic.st===2){var s=Math.max(0,Math.floor((Date.now()-S.mic.t0)/1000));return '<span class="dot"></span>'+wave('r')+'<span>Mic Locked</span><span class="sub">· '+Math.floor(s/60)+':'+('0'+s%60).slice(-2)+'</span>'}
   if(S.spk.length){
@@ -1310,8 +1310,8 @@ function islandBody(){
 }
 // kad tengah "Menyambung ke server" tak dipakai lagi (10 Dis 2026): status sambungan dalam pulau (S.cst, gaya launcher)
 function cnCard(){$('cn').classList.add('hide')}
-var IKON={spin:'<span class="spin"></span>',ok:'<span class="dot"></span>',warn:'<span class="dot w"></span>',err:'<span class="dot"></span>'};
-function cstBody(c){return (IKON[c.k]||IKON.ok)+'<span class="t">'+esc(c.t)+(c.s?' · '+esc(clean(c.s)):'')+'</span>'}
+var ICONS={spin:'<span class="spin"></span>',ok:'<span class="dot"></span>',warn:'<span class="dot w"></span>',err:'<span class="dot"></span>'};
+function cstBody(c){return (ICONS[c.k]||ICONS.ok)+'<span class="t">'+esc(c.t)+(c.s?' · '+esc(clean(c.s)):'')+'</span>'}
 function island(){
   var i=$('isl');
   if(!S.conn){   // belum / tak bersambung: status sambungan dari native (cst), atau putus/gmx (net)
@@ -1331,13 +1331,13 @@ function island(){
 }
 /* ---------- S2. SKRIN PILIH KELAS: native "spawn" {v,c,n,s}; butang -> sp_prev / sp_spawn / sp_next ---------- */
 S.spw=null;
-function spwSvg(w,h,merah,isi){   // butang gaya A demo_spawn.html: selari serong, chevron ikon (bukan teks)
+function spwSvg(w,h,red,content){   // butang gaya A demo_spawn.html: selari serong, chevron ikon (bukan teks)
   var s=Math.max(4,h*.18),pts=s+',0 '+w+',0 '+(w-s)+','+h+' 0,'+h,g='<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">';
-  if(merah)g+='<polygon points="'+pts+'" fill="#FF2E4D"/>';
+  if(red)g+='<polygon points="'+pts+'" fill="#FF2E4D"/>';
   else g+='<polygon points="'+pts+'" fill="rgba(10,4,8,.9)"/><polyline points="'+s+',0.5 '+(w-.5)+',0.5 '+(w-s-.5)+','+h+'" fill="none" stroke="rgba(255,46,77,.5)" stroke-width="1"/>';
-  if(isi==='<'||isi==='>'){var cx=w/2,cy=h/2,r=h*.18,d=isi==='<'?1:-1,t=Math.max(2,h*.07);
+  if(content==='<'||content==='>'){var cx=w/2,cy=h/2,r=h*.18,d=content==='<'?1:-1,t=Math.max(2,h*.07);
     g+='<polyline points="'+(cx+d*r*.6)+','+(cy-r)+' '+(cx-d*r*.4)+','+cy+' '+(cx+d*r*.6)+','+(cy+r)+'" fill="none" stroke="#fff" stroke-width="'+t+'" stroke-linecap="round" stroke-linejoin="round"/>'}
-  return g+'</svg>'+(isi==='<'||isi==='>'?'':'<span>'+isi+'</span>');
+  return g+'</svg>'+(content==='<'||content==='>'?'':'<span>'+content+'</span>');
 }
 (function(){
   var el=$('spw');
@@ -1398,7 +1398,7 @@ function hudRects(d){
 }
 function aOf(v){v=+v;return (v===v&&isFinite(v))?Math.max(0,Math.min(1,v)):1}
 var ICO_MOVE='<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>';
-function aLbl(b){return b.a<0.995?(b.g?' · ':' · lutsinar ')+Math.round(b.a*100)+'%':''}
+function aLbl(b){return b.a<0.995?(b.g?' · ':' · transparent ')+Math.round(b.a*100)+'%':''}
 function boxLabel(k,b){
   if(b.g)return b.lbl+aLbl(b);
   if(k==='ch')return 'Chat · '+b.n+' lines'+aLbl(b);
@@ -1429,7 +1429,7 @@ function renderHud(){
     var gc=b.g?(b.kind===0?' gb':' gf'+(k==='w161'||b.kind===2?' rd':''))+(b.tex?'':' nt'):'';
     h+='<div class="hb'+gc+(HE.sel===k?' sel':'')+(bad[k]?' bad':'')+(b.y>0.8?' up':'')+'" data-k="'+k+'" style="left:'+(b.x*W)+'px;top:'+(b.y*H)+'px;width:'+(b.w*W)+'px;height:'+(b.h*H)+'px">'+
        (k==='pn'&&b.full?'<div class="ext" style="left:100%;width:'+Math.max(0,(b.full-b.w)*W)+'px"></div>':'')+
-       '<div class="h">'+ICO_MOVE+'</div><div class="lb">'+esc(boxLabel(k,b))+(bad[k]&&!b.g?' · bertindih':'')+'</div></div>';
+       '<div class="h">'+ICO_MOVE+'</div><div class="lb">'+esc(boxLabel(k,b))+(bad[k]&&!b.g?' · overlapping':'')+'</div></div>';
   }
   $('heBoxes').innerHTML=h;
   $('heSave').classList.toggle('off',B.n>0);
@@ -1595,43 +1595,43 @@ $('heReset').addEventListener('click',function(){S.kfCfg={x:-1,y:-1,s:1,a:1};app
 
 
 /* ================= TETAPAN GAME (ganti menu tetapan GTA) ================= */
-var GL={p0:'Masuk kereta',p14:'Bidik / serang',p15:'Tembak',p16:'Tembak 2',p17:'Tukar senjata',p38:'Misi',p2:'Pecut',p4:'Brek',
-  p12:'Brek tangan',p5:'Stereng kiri',p6:'Stereng kanan',p7:'Hon',p13:'Kamera',p10:'Tembak kiri',p11:'Tembak kanan',p1:'Tembak kenderaan',
-  p3:'Lari / renang',p9:'Telefon',p110:'Hidraulik',w161:'Radar',w160:'Duit & senjata',w167:'Analog',w172:'Analog stereng'};
+var GL={p0:'Enter vehicle',p14:'Aim / attack',p15:'Shoot',p16:'Shoot 2',p17:'Switch weapon',p38:'Mission',p2:'Accelerate',p4:'Brake',
+  p12:'Handbrake',p5:'Steer left',p6:'Steer right',p7:'Hon',p13:'Camera',p10:'Shoot left',p11:'Shoot right',p1:'Vehicle shoot',
+  p3:'Sprint / swim',p9:'Phone',p110:'Hydraulics',w161:'Radar',w160:'Money & weapons',w167:'Analog',w172:'Steering analog'};
 S.gs=false;S.gsTab=0;S.gsV=null;
 var GTN=['Display','Graphics','Audio','Controls','Voice'];
 var GTOLD=[1,1,2,0];   // 27 Nov: tab baru -> kumpulan lama native (gs_reset)
 var GSR=[
  // 29 Nov: susunan sama PC dulu, tetapan khas Android di bawah. Chat Lines -> Edit HUD; Subtitles dibuang; Brightness -> Graphics
- [{k:'fps',t:'seg',l:'FPS Limit',d:'Lebih tinggi = lebih licin, tapi telefon lebih panas.',o:['30','60','90','120'],vals:[30,60,90,120]},
-  {k:'fpsc',t:'sw',l:'Show FPS',d:'Tunjuk nombor FPS di penjuru skrin (nampak bila menu ditutup).'},
-  {t:'hud',l:'HUD Layout',d:'Ubah kedudukan &amp; saiz chat, radar, butang dan lain-lain.'},
-  {k:'radr',t:'seg',l:'Radar Style',d:'Bentuk radar di penjuru skrin.',o:['Round','Square'],vals:[0,1]},
-  {k:'hudst',t:'seg',l:'HUD Style',d:'Classic = HUD asal GTA. Modern / Cyber = HUD MALAYCITY kanan atas.',o:['Classic','Modern','Cyber'],vals:[0,1,2]},
-  {k:'glitch',t:'seg',l:'Glitch Effect',d:'Kesan glitch merah-biru untuk semua UI MALAYCITY. Off kalau pening atau telefon lemah.',o:['Off','Low','High'],vals:[0,1,2]},   // 3 Dis: sama PC (global)   // 1 Dis: sama PC
-  {k:'limh',t:'sw',l:'Show Limits',d:'Pool, model IDE, IMG, renderer, memori streaming · gaya fastman92.'},
-  {k:'logh',t:'sw',l:'Show Log',d:'Log game, SA-MP, suara &amp; fail dimuat - terkini di skrin.'}],
- [{i:16,t:'rg',l:'Brightness',d:'Cerah / gelap skrin game.',min:0,max:100},
-  {i:2,t:'rg',l:'Draw Distance',d:'Jauh = nampak lebih jauh, lebih berat.',min:0,max:100},
+ [{k:'fps',t:'seg',l:'FPS Limit',d:'Higher = smoother, but the phone gets hotter.',o:['30','60','90','120'],vals:[30,60,90,120]},
+  {k:'fpsc',t:'sw',l:'Show FPS',d:'Show the FPS number in the screen corner (visible when the menu is closed).'},
+  {t:'hud',l:'HUD Layout',d:'Change the position &amp; size of chat, radar, buttons and more.'},
+  {k:'radr',t:'seg',l:'Radar Style',d:'Radar shape in the screen corner.',o:['Round','Square'],vals:[0,1]},
+  {k:'hudst',t:'seg',l:'HUD Style',d:'Classic = original GTA HUD. Modern / Cyber = MALAYCITY HUD at the top right.',o:['Classic','Modern','Cyber'],vals:[0,1,2]},
+  {k:'glitch',t:'seg',l:'Glitch Effect',d:'Red-blue glitch effect for all MALAYCITY UI. Turn off if it makes you dizzy or the phone is weak.',o:['Off','Low','High'],vals:[0,1,2]},   // 3 Dis: sama PC (global)   // 1 Dis: sama PC
+  {k:'limh',t:'sw',l:'Show Limits',d:'Pools, IDE models, IMG, renderer, streaming memory · fastman92 style.'},
+  {k:'logh',t:'sw',l:'Show Log',d:'Game, SA-MP, voice &amp; loaded file logs - latest on screen.'}],
+ [{i:16,t:'rg',l:'Brightness',d:'Game screen brightness.',min:0,max:100},
+  {i:2,t:'rg',l:'Draw Distance',d:'Far = see further, heavier.',min:0,max:100},
   {i:0,t:'seg',l:'Visual FX',o:['Low','Medium','High','Very High']},
-  {i:1,t:'rsel',l:'Resolution',d:'Rendah = lebih laju (FPS), tinggi = lebih tajam.',min:0,max:100,px:1},   // 29 Nov: gaya PC < saiz > + Apply
-  {k:'lod',t:'seg',l:'Object Distance',d:'Bangunan &amp; objek HD (termasuk objek server) nampak lebih jauh · lebih jauh = lebih berat.',o:['300','400','500','600','800','1000'],vals:[300,400,500,600,800,1000]},
-  {k:'shd',t:'seg',l:'Shadows',d:'Full+ = Full + bayang statik: cahaya lampu kereta &amp; jalan atas tanah, tompok darah, kesan letupan, bayang tiang · macam PC.',o:['Off','Classic','Full','Full+'],vals:[0,1,2,3]},
+  {i:1,t:'rsel',l:'Resolution',d:'Low = faster (FPS), high = sharper.',min:0,max:100,px:1},   // 29 Nov: gaya PC < saiz > + Apply
+  {k:'lod',t:'seg',l:'Object Distance',d:'Buildings &amp; HD objects (including server objects) visible further away · further = heavier.',o:['300','400','500','600','800','1000'],vals:[300,400,500,600,800,1000]},
+  {k:'shd',t:'seg',l:'Shadows',d:'Full+ = Full + static shadows: car &amp; street light on the ground, blood stains, explosion marks, pole shadows · like PC.',o:['Off','Classic','Full','Full+'],vals:[0,1,2,3]},
   {i:7,t:'seg',l:'Car Reflections',o:['Off','Low','Medium','High']}],
  // 29 Nov: Audio = PC (SFX, Radio, Radio EQ, Auto-Tune) + asal GTA Android (Positional Sound, Radio Station)
- [{i:11,t:'rg',l:'SFX Volume',d:'Enjin, tembakan, langkah kaki.',min:0,max:100},
-  {i:12,t:'rg',l:'Radio Volume',d:'Radio GTA dalam kereta.',min:0,max:100},
-  {k:'req',t:'sw',l:'Radio EQ',d:'Tambah bass radio.'},
-  {i:13,t:'sw',l:'Radio Auto-Tune',d:'Radio pilih stesen sendiri bila masuk kenderaan.'},
-  {i:33,t:'sw',l:'Positional Sound',d:'Bunyi 3D ikut arah (paling sesuai dengan headphone).'},
-  {i:14,t:'pick',l:'Radio Station',d:'Tukar stesen radio (dalam kenderaan).',base:1,o:['Playback FM','K Rose','K-DST','Bounce FM','SF-UR','Radio Los Santos','Radio X','CSR 103.9','K-Jah West','Master Sounds 98.3','WCTR']}],
- [{i:15,t:'sw',l:'Invert Look',d:'Terbalikkan kamera atas/bawah.'},
-  {i:9,t:'seg',l:'Touch Layout',d:'Kedudukan butang asal GTA.',o:['Classic','Modern']},
-  {i:3,t:'seg',l:'Touch Steering',d:'Cara memandu dengan sentuhan.',o:['Analog','Buttons','Swipe']},
-  {i:8,t:'seg',l:'Tilt Steering',d:'Pandu dengan senget telefon (accelerometer).',o:['Off','Low','High']},
-  {k:'gyro',t:'seg',l:'Gyroscope',d:'Halakan kamera dengan gerakan telefon · Aim = semasa membidik sahaja.',o:['Off','Aim','Always'],vals:[0,1,2]},
+ [{i:11,t:'rg',l:'SFX Volume',d:'Engines, gunshots, footsteps.',min:0,max:100},
+  {i:12,t:'rg',l:'Radio Volume',d:'GTA radio in vehicles.',min:0,max:100},
+  {k:'req',t:'sw',l:'Radio EQ',d:'Boost radio bass.'},
+  {i:13,t:'sw',l:'Radio Auto-Tune',d:'Radio picks a station by itself when you enter a vehicle.'},
+  {i:33,t:'sw',l:'Positional Sound',d:'Directional 3D sound (best with headphones).'},
+  {i:14,t:'pick',l:'Radio Station',d:'Change radio station (in a vehicle).',base:1,o:['Playback FM','K Rose','K-DST','Bounce FM','SF-UR','Radio Los Santos','Radio X','CSR 103.9','K-Jah West','Master Sounds 98.3','WCTR']}],
+ [{i:15,t:'sw',l:'Invert Look',d:'Invert camera up/down.'},
+  {i:9,t:'seg',l:'Touch Layout',d:'Original GTA button positions.',o:['Classic','Modern']},
+  {i:3,t:'seg',l:'Touch Steering',d:'How to drive with touch.',o:['Analog','Buttons','Swipe']},
+  {i:8,t:'seg',l:'Tilt Steering',d:'Drive by tilting the phone (accelerometer).',o:['Off','Low','High']},
+  {k:'gyro',t:'seg',l:'Gyroscope',d:'Point the camera by moving the phone · Aim = only while aiming.',o:['Off','Aim','Always'],vals:[0,1,2]},
   {k:'gyros',t:'rg',l:'Gyro Sensitivity',min:25,max:400,fmt:function(v){return (v/100).toFixed(2).replace(/0$/,'')+'×'}},
-  {i:18,t:'sw',l:'Analog Bike Steering',d:'Pandu motosikal guna analog.'}],
+  {i:18,t:'sw',l:'Analog Bike Steering',d:'Ride motorcycles with the analog stick.'}],
  []
 ];
 function openGs(t){if(S.gs)return;closeSb();closeVc();if(t!=null)S.gsTab=t;S.gs=true;S.rsSel=null;$('gs').classList.remove('hide');gsTab(S.gsTab);send('gs_open');syncModal();pmSync()}
@@ -1653,7 +1653,7 @@ function gsHzBad(r,k){var hz=+(S.gsSp||{}).hz||0;return r.k==='fps'&&hz>0&&r.val
 // GetMaxResWidth = OS_ScreenGetWidth (tail-call) -> sokong semua telefon/tablet/nisbah. mrw tiada -> guna sw (dulu jatuh ke 640).
 function gsResPx(v){var sp=S.gsSp||{},sw=+sp.sw||0,sh=+sp.sh||0,m=+sp.mrw||sw;if(!sw||!sh)return '';
   var w=sw<=640?sw:640+Math.floor((Math.max(m,640)-640)*v/100),h=Math.floor(sh*w/sw);w=(w+3)&~3;h=(h+3)&~3;
-  return w+'×'+h+(w>=((sw+3)&~3)?' (penuh)':'')}
+  return w+'×'+h+(w>=((sw+3)&~3)?' (full)':'')}
 // 29 Nov: pemilih Resolution gaya PC. Langkah 0/20/40/60/80/100 (+ nilai semasa jika lain), saiz pendua dibuang.
 var RS_STEP=[0,20,40,60,80,100];
 function gsResWH(v){var sp=S.gsSp||{},sw=+sp.sw||0,sh=+sp.sh||0,m=+sp.mrw||sw;if(!sw||!sh)return null;
@@ -1666,11 +1666,11 @@ function gsResRow(r,v,lab,oc){var sel=S.rsSel==null?v:S.rsSel,L=gsResList(v),ix=
     '</b><b class="ar'+(one?' dis':'')+'" data-rd="1">&#8250;</b>'+(pend?'<div class="pmbtn" id="rsApply">Apply</div>':'')+'</div></div>'}
 function gsDesc(r,v){var sp=S.gsSp||{};
   if(r.k==='fps'){var hz=+sp.hz||0,w=+sp.hzw||0;if(!hz)return r.d;
-    var t='Skrin telefon: maksimum '+hz+'Hz';if(w&1)t='Tetapan kadar segar semula telefon: maksimum '+hz+'Hz';
-    if(w&2)t+=' · mod jimat bateri aktif (mungkin dihadkan 60Hz)';return t+' · lebih tinggi = lebih licin, lebih panas'}
-  if((r.k==='gyro'||r.k==='gyros')&&!+sp.hg)return 'Telefon ini tiada giroskop';
-  if(r.t==='rsel'){var sel0=S.rsSel==null?v:S.rsSel;return sel0!==v?'Belum guna · tekan Apply.':r.d}
-  if(r.px){var px=gsResPx(v);return px?px+' piksel · '+r.d:r.d}
+    var t='Phone screen: max '+hz+'Hz';if(w&1)t='Phone refresh rate setting: max '+hz+'Hz';
+    if(w&2)t+=' · battery saver on (may be limited to 60Hz)';return t+' · higher = smoother, hotter'}
+  if((r.k==='gyro'||r.k==='gyros')&&!+sp.hg)return 'This phone has no gyroscope';
+  if(r.t==='rsel'){var sel0=S.rsSel==null?v:S.rsSel;return sel0!==v?'Not applied yet · press Apply.':r.d}
+  if(r.px){var px=gsResPx(v);return px?px+' pixels · '+r.d:r.d}
   return r.d}
 function gsOff(r){var sp=S.gsSp||{};return (r.k==='gyro'||r.k==='gyros')&&!+sp.hg||(r.k==='gyros'&&!+sp.gyro)}
 function gsRow(r,v){
@@ -1687,10 +1687,10 @@ function gsRow(r,v){
 function renderGs(){
   if(S.gsTab===4){gsVcEnter();return}   // 27 Nov: tab Voice = Tetapan suara (dipindah ke sini)
   var b=$('gsBody'),v=S.gsV;
-  if(!v){b.innerHTML='<div class="muted" style="padding:16px">'+(S.gsErr?'Tetapan GTA tidak ditemui':'Memuatkan...')+'</div>';return}
+  if(!v){b.innerHTML='<div class="muted" style="padding:16px">'+(S.gsErr?'GTA settings not found':'Loading...')+'</div>';return}
   var h='',rows=GSR[S.gsTab];
   for(var i=0;i<rows.length;i++)h+=gsRow(rows[i],rows[i].t==='hud'?0:gsVal(rows[i],v));
-  h+='<div class="opt"><div class="l">Reset<div class="d">'+(S.gsTab<2?'Set semula Display &amp; Graphics ke asal.':'Set semula tab ini ke asal.')+'</div></div><div class="pmbtn" id="gsRst2">Reset</div></div>';
+  h+='<div class="opt"><div class="l">Reset<div class="d">'+(S.gsTab<2?'Reset Display &amp; Graphics to default.':'Reset this tab to default.')+'</div></div><div class="pmbtn" id="gsRst2">Reset</div></div>';
   b.innerHTML=h;
 }
 // 27 Nov: tab Voice - #vcBody (Tetapan suara) dipindah ke dalam Settings; semua logik suara kekal
@@ -1700,7 +1700,7 @@ function gsVcEnter(){
   if(S.vcEmb){gsVcSub();return}
   S.vcEmb=true;var b=$('gsBody');
   b.innerHTML='<div class="seg" id="gsVcSub"><b data-vt="0">Sound</b><b data-vt="1">Microphone</b><b data-vt="2">Blacklist</b></div><div id="gsVcHost"></div>'+
-    '<div class="opt" id="gsVcRst"><div class="l">Reset<div class="d">Set semula tab ini ke asal.</div></div><div class="pmbtn" id="gsVcRstB">Reset</div></div>';
+    '<div class="opt" id="gsVcRst"><div class="l">Reset<div class="d">Reset this tab to default.</div></div><div class="pmbtn" id="gsVcRstB">Reset</div></div>';
   var vb=$('vcBody');vb.classList.add('emb');$('gsVcHost').appendChild(vb);
   if(!S.vc){S.vc=true;send('vc_open')}
   setTab(S.tab||0);
@@ -1774,7 +1774,7 @@ function mpSend(){
 function mpW2S(x,y){var h=mpHole(),k=mpK();return {x:(h.l+h.r)/2+(x-MP.cx)*k,y:(h.t+h.b)/2-(y-MP.cy)*k}}
 function mpS2W(sx,sy){var h=mpHole(),k=mpK();return {x:MP.cx+(sx-(h.l+h.r)/2)/k,y:MP.cy-(sy-(h.t+h.b)/2)/k}}
 function mpDist(d){return d<0?'':(d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m')}
-function mpExitReset(){clearTimeout(MP.exitT);MP.exitT=0;var x=$('mpExit');x.classList.remove('cf');x.textContent='Keluar game'}
+function mpExitReset(){clearTimeout(MP.exitT);MP.exitT=0;var x=$('mpExit');x.classList.remove('cf');x.textContent='Quit game'}
 function openMap(){
   if(S.mp){mpSend();return}
   if(S.he||S.dl||S.cb||S.se||S.mn){send('map_close');return}   // panel lain penting dibuka -> jangan tindih
@@ -1784,7 +1784,7 @@ function openMap(){
 }
 function closeMap(silent){if(!S.mp)return;S.mp=false;MP.ptr={};MP.g=null;$('mp').classList.add('hide');mpExitReset();if(!silent)send('map_close');syncModal();pmSync()}
 function mpRender(){
-  $('mpTitle').innerHTML='Peta <span class="grad">'+esc(MP.z||'San Andreas')+'</span>';
+  $('mpTitle').innerHTML='Map <span class="grad">'+esc(MP.z||'San Andreas')+'</span>';
   var has=Array.isArray(MP.wp);
   $('mpWp').classList.toggle('hide',!has&&MP.wp!==1);
   $('mpWpT').innerHTML='Waypoint'+(has?' <b>▸</b> '+esc(MP.wz||'')+(MP.d>=0?(MP.wz?' <b>·</b> ':'')+mpDist(MP.d):''):'');
@@ -1845,8 +1845,8 @@ $('mpResume').addEventListener('click',function(){closeMap()});
 $('mpSet').addEventListener('click',function(){closeMap();openGs()});
 $('mpExit').addEventListener('click',function(){
   var x=$('mpExit');
-  if(!x.classList.contains('cf')){x.classList.add('cf');x.textContent='Tekan lagi utk keluar';clearTimeout(MP.exitT);MP.exitT=setTimeout(mpExitReset,3000);return}
-  mpExitReset();x.textContent='Menutup...';send('map_exit');
+  if(!x.classList.contains('cf')){x.classList.add('cf');x.textContent='Tap again to quit';clearTimeout(MP.exitT);MP.exitT=setTimeout(mpExitReset,3000);return}
+  mpExitReset();x.textContent='Closing...';send('map_exit');
 });
 addEventListener('resize',function(){if(S.mp)setTimeout(mpSend,60)});
 /* ================= MENU ESC (27 Nov, v2 28 Nov): bar atas Map + Settings ================= */
@@ -1895,7 +1895,7 @@ recv:function(ev,d){
     case 'spk':S.spk=Array.isArray(d)?d:[];island();break;
     case 'mic':S.mic={st:+d.st||0,t0:Date.now()-(+d.t||0)*1000};island();break;
     case 'note':
-      if(d.k==='money')noteFromSrv({k:'money',v:d.v,t:d.v<0?'Duit keluar':'Duit masuk',ms:3000});
+      if(d.k==='money')noteFromSrv({k:'money',v:d.v,t:d.v<0?'Money out':'Money in',ms:3000});
       else if(d.k==='wanted'){if(d.v>d.p)pushNote({html:'<span class="dot"></span><span>Wanted by police</span>'+stars(d.v),ms:3600,cls:''});else if(d.v===0)flash('No longer wanted',true,false)}
       break;
     case 'note_srv':try{noteFromSrv(JSON.parse(String(d)))}catch(e){}break;

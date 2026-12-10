@@ -1,7 +1,7 @@
 // C++, platform/ios/platform/Stubs.cpp, iOS arm64.
 // Asal: port/linux/platform/Stubs.cpp (Almamu, GPL-3). Servis Android yang tiada di iOS: billing, Google Play, Social
 // Club, simpanan awan, haptik, iklan. resetPointer dibuang: ANDPointing.cpp asal (sentuhan) yang takrifkannya di iOS.
-// AudioSetHRTF dan PauseOpenSLES dibuang: OpenAL Soft game (platform/kongsi/openal, ALc.c asal) takrifkannya.
+// AudioSetHRTF dan PauseOpenSLES dibuang: OpenAL Soft game (platform/shared/openal, ALc.c asal) takrifkannya.
 #include <stddef.h>
 #include "OSWrapper/OS_BASE/OS/OSFile.h"
 #include "OSWrapper/OS_AND/BUILD/jnilibs/immersion/TouchSenseImm.h"

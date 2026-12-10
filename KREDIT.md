@@ -5,7 +5,7 @@
 - **Pustaka pihak ketiga** (dalam `game/.../thirdparty/`): zlib 1.1.3, libjpeg 6b, libpng 1.6.34, mpg123 1.13.3, OpenAL Soft 1.15.1, pembantu NVIDIA Tegra. Lesen masing-masing kekal.
 - **SDL2** 2.32.10 (`deps/SDL2`, submodule [libsdl-org/SDL](https://github.com/libsdl-org/SDL)): zlib licence.
 - **Launcher iOS** (`platform/ios/launcher`): kod + `index.html` tema CYBER + gambar dari projek MALAYCITY sendiri (`MALAYCITY_FULL`). Fon dalam `assets/launcher/media/fonts/`: Tektur, Share Tech Mono (Carrois Type Design), Inter: SIL Open Font License 1.1 (fail `OFL_*.txt` di situ).
-- **Bunyi iOS (9 Dis 2026):** OpenAL Soft 1.15.1 dari `game/.../thirdparty` (LGPL-2, salinan yang sama dengan Android, tak diubah) dicompile untuk iOS dengan backend SDL kita (`platform/kongsi/openal`, GPL-3).
+- **Bunyi iOS (9 Dis 2026):** OpenAL Soft 1.15.1 dari `game/.../thirdparty` (LGPL-2, salinan yang sama dengan Android, tak diubah) dicompile untuk iOS dengan backend SDL kita (`platform/shared/openal`, GPL-3).
 - **RakNet 2.x** (Jenkins Software / Kevin Jenkins, lesen pilihan GPL v2 "or later") edisi **RakSAMP** (P3ti: `SAMP/` jabat
   tangan, kunci auth, penyulitan SA-MP 0.3.7), disalin dari client Android MALAYCITY ke `mc/samp/vendor/raknet`.
   Perubahan kecil disenaraikan dalam `mc/samp/vendor/README.md`.

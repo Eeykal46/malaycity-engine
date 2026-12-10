@@ -5,7 +5,7 @@ Launcher iOS (WKWebView + `index.html` + jambatan `window.MCNative`). Swift dari
 dibaca sahaja). Kod, HTML dan gambar launcher ialah milik projek MALAYCITY sendiri; fon SIL OFL (`media/fonts/OFL_*.txt`).
 
 ## Aliran
-1. App buka → SDL panggil `SDL_main` (`platform/SDL_ios.cpp`) → `mc_launcher_jalankan()` (`MCLauncher.swift`).
+1. App buka → SDL panggil `SDL_main` (`platform/SDL_ios.cpp`) → `mc_launcher_run()` (`MCLauncher.swift`).
 2. Launcher dipapar dalam `UIWindow` sendiri, penuh skrin landskap. Run loop utama dijalankan di situ (bersarang, cara
    SDL_PumpEvents) sampai pemain tekan **PLAY**.
 3. PLAY: nama ditulis ke `Documents/SAMP/settings.ini` (nama sahaja). Folder data, nama, host, port, kata laluan dan versi
@@ -30,8 +30,8 @@ Native → HTML (`MCL.on`): `state` (+ `lowRam`), `checking`, `check` (+ `dev`),
 gambar), `pause` / `resume` (app ke latar belakang). Tiada `back` (tiada butang Back di iPhone).
 
 ## Tetapan yang disorok di iOS (arahan user: butang yang tak berfungsi jangan letak)
-Skrip `MCTetapanIOS` (dalam `LauncherViewController.swift`) tapis `TABS` selepas HTML dimuat; `index.html` tak diubah.
-- `firstPerson`, `voice`: dibaca client SA-MP. Buang dari `MCConfig.tetapanBelumAda` bila `mc/samp` iOS sokong.
+Skrip `MCSettingsIOS` (dalam `LauncherViewController.swift`) tapis `TABS` selepas HTML dimuat; `index.html` tak diubah.
+- `firstPerson`, `voice`: dibaca client SA-MP. Buang dari `MCConfig.settingsNotYetAvailable` bila `mc/samp` iOS sokong.
 - `music` + butang bunyi: disorok selagi `media/music.mp3` tiada (fail tu memang tiada dalam projek).
 Yang tinggal: Visual Effects, Effect Style, Check & Repair Files, Files Folder, App Version, Device ID (salin),
 Developer Mode (keluar bila ID peranti ada dalam manifest `devDevices`).
@@ -54,7 +54,7 @@ Belum dibawa dari Android: fail dikunci (`lock`, UJI70) + buang fail tambahan (U
 ## Build
 `platform/ios/CMakeLists.txt`: `swiftc` dipanggil terus, semua fail Swift jadi satu `MCLauncher.o` (whole module,
 Swift 5, iOS 15), dipaut oleh clang++ bersama objek GTA. Fail `assets/` masuk `MalayCity.app/assets/` (susunan sama
-dengan APK Android). CI semak `assets/launcher/index.html` dan simbol `mc_launcher_jalankan` dalam app.
+dengan APK Android). CI semak `assets/launcher/index.html` dan simbol `mc_launcher_run` dalam app.
 
 ## Demo gambar
 `tools/demo/demo_launcher.py <folder assets/launcher> <hasil> [--video]`: gambar setiap skrin pada saiz iPhone 13 Pro

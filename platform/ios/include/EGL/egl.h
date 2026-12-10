@@ -1,7 +1,7 @@
 // C/C++, platform/ios/include/EGL/egl.h, iOS arm64.
 // iOS tiada EGL (Apple guna EAGL, SDL uruskan). Header ni cuma jenis + fungsi yang unit GTA sebut
 // (RQES2.h, RQES2State.cpp). Fungsi ditakrif dalam lapisan iOS (langkah 2), bukan di sini.
-// Nilai EGL_* dari Khronos egl.h; CI semak lawan salinan Khronos dalam Android NDK (tools/ci/semak_token_gl.py).
+// Nilai EGL_* dari Khronos egl.h; CI semak lawan salinan Khronos dalam Android NDK (tools/ci/check_gl_tokens.py).
 #pragma once
 
 #include <stdint.h>

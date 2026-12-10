@@ -1,0 +1,578 @@
+// C++, mc/samp/core/local_player.cpp, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
+// Pemain sendiri SA-MP 0.3.7, fasa S2 (docs/SAMP_FASA.md). Ditulis semula dari client Android lama
+// (net/localplayer.cpp: Process, ProcessClassSelection, HandleClassSelection, Spawn, SendNext/PrevClass, SendSpawn,
+// SendWastedNotification, UpdateRemoteInterior; net/netrpc.cpp: RequestClass, RequestSpawn; net/scriptrpc.cpp:
+// ScrSetSpawnInfo, ScrSetPlayerPos/PosFindZ/FacingAngle/Skin/Interior/Health/Armour, ScrTogglePlayerControllable,
+// ScrSetCameraPos/LookAt/BehindPlayer, ScrForceSpawnSelection), tanpa kod GTA: kerja dalam game lewat game.h.
+// Format paket disemak dengan open.mp (Shared/NetCode/class.hpp + core.hpp) dan pengendali server (player_pool.hpp,
+// Components/Classes): RequestClass dan RequestSpawn tak dijawab server bila pemain dah spawn dan belum mati, jadi
+// mati asas (RPC 53) masuk S2 supaya ForceClassSelection dan spawn semula boleh jalan. Pembunuh + kill feed: S9.
+#include "local_player.h"
+
+#include "game.h"
+#include "mc_samp.h"
+#include "network.h"
+#include "network_internal.h"
+
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <string>
+
+namespace
+{
+using namespace mcsamp;
+
+constexpr uint16_t InvalidPlayer = 0xFFFF;         // INVALID_PLAYER_ID
+constexpr uint32_t WaitAfterDeath = 1000;       // ms: animasi mati mesti bermula dulu sebelum semak "dah hidup"
+constexpr uint32_t DeathFlowLimit = 6000;         // ms: aliran mati GTA tak bermula langsung -> hidupkan terus
+constexpr int SoundNext = 1052, SoundPrev = 1053;  // client lama SendNextClass / SendPrevClass
+
+uint32_t now_ms()
+{
+    return (uint32_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
+SpawnInfo Info;
+bool HasInfo;          // m_bHasSpawnInfo
+int SelectedClass;             // m_iSelectedClass
+int ShownSkin = -1;    // skin kelas terpilih (jawapan RequestClass), -1 = belum ada: info pulau skrin pilih kelas
+bool ClearedToSpawn;       // m_bClearedToSpawn: jawapan RequestClass "boleh"
+bool WaitingSpawnReply;      // m_bWaitingForSpawnRequestReply
+bool ScreenOpen;            // m_bSpawnDialogShowed: skrin pilih kelas mcui terbuka
+bool Active;            // m_bIsActive: dah spawn dan hidup
+bool Wasted;             // m_bIsWasted
+bool WantsAnotherClass;    // m_bWantsAnotherClass (ForceClassSelection)
+bool FirstSpawn = true;   // bFirstSpawn: spawn pertama tak panggil SetInitialState (client lama: sekali setiap app)
+bool LoadingScreenReady;        // skrin muat (kamera atas LS) sudah disedia untuk tempoh tak tersambung ni
+bool ForcedRevive;       // aliran mati GTA tak bermula: health dipulihkan terus (sekali setiap kematian)
+uint8_t Interior;      // m_byteCurInterior: interior terakhir dilapor ke server (RPC 118)
+uint32_t DeathTime;
+unsigned SpawnCount, DeathCount, ScreenCount;
+std::string LastUi;  // JSON "spawn" terakhir ke mcui (elak hantar berulang)
+char Status[48];
+
+// had log RPC skrip: sesetengah gamemode panggil SetPlayerPos / SetPlayerHealth kerap
+unsigned ScriptLogCount;
+bool log_script()
+{
+    ++ScriptLogCount;
+    return ScriptLogCount <= 80 || ScriptLogCount % 100 == 0;
+}
+
+bool valid(float a)
+{
+    return std::isfinite(a) && std::fabs(a) < 100000.0f;
+}
+
+int class_count()
+{
+    const int n = settings().spawns_available;
+    return n > 0 ? n : 1;
+}
+
+// ---------------------------------------------------------------- UI mcui
+
+// "spawn": {"v":1,"c":<kelas 1..n>,"n":<bilangan kelas server>,"s":<skin, -1 belum tahu>} atau {"v":0}
+void ui_spawn()
+{
+    char j[96];
+    if (ScreenOpen)
+        snprintf(j, sizeof(j), "{\"v\":1,\"c\":%d,\"n\":%d,\"s\":%d}", SelectedClass + 1, (int)settings().spawns_available, ShownSkin);
+    else
+        snprintf(j, sizeof(j), "{\"v\":0}");
+    if (LastUi == j)
+        return;
+    LastUi = j;
+    mc_ui_send("spawn", j);
+}
+
+// Notis pulau sekejap (gaya launcher, English; notis lain, chat lain): note_srv mcui terima rentetan JSON.
+void error_notice(const char *text)
+{
+    char j[160];
+    snprintf(j, sizeof(j), "\"{\\\"k\\\":\\\"err\\\",\\\"t\\\":\\\"%s\\\",\\\"ms\\\":3000}\"", text);
+    mc_ui_send("note_srv", j);
+}
+
+void open_screen()
+{
+    if (ScreenOpen)
+        return;
+    ScreenOpen = true;
+    ScreenCount++;
+    mc_samp_log("class selection screen opened #%u (class %d/%d)", ScreenCount, SelectedClass + 1, class_count());
+    ui_spawn();
+}
+
+void close_screen()
+{
+    if (!ScreenOpen)
+        return;
+    ScreenOpen = false;
+    ui_spawn();
+}
+
+// ---------------------------------------------------------------- client -> server
+
+void request_class(int k)
+{
+    RakNet::BitStream bs;
+    bs.Write((int32_t)k);  // int32 macam client lama (open.mp baca uint16: bait rendah sama)
+    send_rpc(&RPC_RequestClass, bs, RELIABLE);
+    mc_samp_log("RequestClass class %d sent", k);
+}
+
+void request_spawn()
+{
+    RakNet::BitStream bs;
+    send_rpc(&RPC_RequestSpawn, bs, RELIABLE);
+    mc_samp_log("RequestSpawn sent (class %d)", SelectedClass);
+}
+
+// client lama HandleClassSelection
+void class_selection()
+{
+    ClearedToSpawn = false;
+    game::class_selection();
+}
+
+// client lama CLocalPlayer::Spawn
+bool spawn()
+{
+    if (!HasInfo)
+    {
+        mc_samp_log("spawn ignored: no spawn info (RequestClass reply / SetSpawnInfo not received yet)");
+        return false;
+    }
+    if (!game::ped_exists())
+    {
+        mc_samp_log("spawn ignored: player ped does not exist yet");
+        return false;
+    }
+    close_screen();
+    const bool first = FirstSpawn;
+    FirstSpawn = false;
+    game::spawn(Info, first);
+    Wasted = false;
+    Active = true;
+    WaitingSpawnReply = false;
+    ForcedRevive = false;
+
+    RakNet::BitStream bs;
+    send_rpc(&RPC_Spawn, bs, RELIABLE_ORDERED);
+    SpawnCount++;
+    mc_samp_log("Spawn #%u: skin %d at (%.2f, %.2f, %.2f) angle %.1f, team %u, weapons %d/%d/%d%s; RPC 52 sent",
+                SpawnCount, (int)Info.skin, Info.x, Info.y, Info.z, Info.angle, (unsigned)Info.team,
+                (int)Info.weapons[0], (int)Info.weapons[1], (int)Info.weapons[2], first ? " (first)" : "");
+    return true;
+}
+
+// client lama: kesan mati dalam CLocalPlayer::Process + SendWastedNotification
+void on_death(uint32_t now)
+{
+    const uint8_t reason = game::death_reason();
+    RakNet::BitStream bs;
+    bs.Write(reason);
+    bs.Write(InvalidPlayer);
+    send_rpc(&RPC_Death, bs, RELIABLE_ORDERED);
+    Active = false;
+    Wasted = true;
+    DeathTime = now;
+    ForcedRevive = false;
+    DeathCount++;
+    game::set_controllable(true);  // client lama: TogglePlayerControllable(true) sebelum aliran mati GTA
+    game::kill();
+    mc_samp_log("death #%u: RPC 53 sent (reason %u, no killer), %s", DeathCount, (unsigned)reason,
+                WantsAnotherClass ? "after respawn: class selection (ForceClassSelection)"
+                              : (ClearedToSpawn ? "after respawn: spawn again" : "after respawn: class selection"));
+}
+
+// ---------------------------------------------------------------- RPC server -> client
+
+// PLAYER_SPAWN_INFO 0.3.7 (open.mp SetSpawnInfo / PlayerRequestClassResponse tanpa DL)
+bool read_info(RakNet::BitStream &bs, SpawnInfo &s)
+{
+    bs.Read(s.team);
+    bs.Read(s.skin);
+    bs.Read(s.unknown);
+    bs.Read(s.x);
+    bs.Read(s.y);
+    bs.Read(s.z);
+    bs.Read(s.angle);
+    for (int i = 0; i < 3; i++)
+        bs.Read(s.weapons[i]);
+    bool ok = true;
+    for (int i = 0; i < 3; i++)
+        ok = bs.Read(s.ammo[i]) && ok;
+    return ok && valid(s.x) && valid(s.y) && valid(s.z) && valid(s.angle);
+}
+
+// RPC 128 jawapan: u8 boleh + PLAYER_SPAWN_INFO (client lama RequestClass + HandleClassSelectionOutcome)
+void rpc_request_class(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint8_t allowed = 0;
+    SpawnInfo s;
+    bs.Read(allowed);
+    const bool enough = read_info(bs, s);
+    if (allowed && enough)
+    {
+        Info = s;
+        HasInfo = true;
+        ClearedToSpawn = true;
+        ShownSkin = s.skin;
+        game::clear_weapons();
+        game::skin(s.skin);
+    }
+    mc_samp_log("RequestClass class %d: allowed %u, skin %d, pos (%.2f, %.2f, %.2f) angle %.1f, weapons %d/%d/%d%s", SelectedClass,
+                (unsigned)allowed, (int)s.skin, s.x, s.y, s.z, s.angle, (int)s.weapons[0], (int)s.weapons[1],
+                (int)s.weapons[2], enough ? "" : " (SHORT / invalid, ignored)");
+    ui_spawn();
+}
+
+// RPC 129: jawapan RequestSpawn (0 tolak, 1 boleh) atau SpawnPlayer server (2). open.mp tulis uint32: bait pertama
+// sama dengan uint8 client lama.
+void rpc_request_spawn(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint8_t reply = 0;
+    bs.Read(reply);
+    if (reply == 2 || (reply && WaitingSpawnReply))
+    {
+        mc_samp_log("RequestSpawn: reply %u (%s), spawn", (unsigned)reply, reply == 2 ? "SpawnPlayer server" : "allowed");
+        spawn();
+        return;
+    }
+    const bool was_waiting = WaitingSpawnReply;
+    WaitingSpawnReply = false;
+    mc_samp_log("RequestSpawn denied: reply %u%s", (unsigned)reply, was_waiting ? "" : " (not waiting)");
+    if (ScreenOpen && reply == 0)
+        error_notice("Spawn denied");
+}
+
+// RPC 68
+void rpc_set_spawn_info(RPCParameters *r)
+{
+    READ_RPC(r);
+    SpawnInfo s;
+    if (!read_info(bs, s))
+    {
+        mc_samp_log("SetSpawnInfo short / invalid, ignored");
+        return;
+    }
+    Info = s;
+    HasInfo = true;
+    mc_samp_log("SetSpawnInfo: skin %d, pos (%.2f, %.2f, %.2f) angle %.1f, team %u, weapons %d/%d/%d", (int)s.skin,
+                s.x, s.y, s.z, s.angle, (unsigned)s.team, (int)s.weapons[0], (int)s.weapons[1], (int)s.weapons[2]);
+}
+
+// RPC 74: tiada data. Berkesan bila pemain hidup semula lepas mati (SA-MP: "sehingga spawn seterusnya").
+void rpc_force_class(RPCParameters *r)
+{
+    (void)r;
+    WantsAnotherClass = true;
+    mc_samp_log("ForceClassSelection: class selection after death / next spawn");
+}
+
+bool read_vec(RPCParameters *r, float &x, float &y, float &z)
+{
+    READ_RPC(r);
+    return bs.Read(x) && bs.Read(y) && bs.Read(z) && valid(x) && valid(y) && valid(z);
+}
+
+void rpc_pos(RPCParameters *r)  // 12
+{
+    float x, y, z;
+    if (!read_vec(r, x, y, z))
+        return;
+    if (log_script())
+        mc_samp_log("SetPlayerPos (%.2f, %.2f, %.2f)", x, y, z);
+    game::set_position(x, y, z);
+}
+
+void rpc_pos_find_z(RPCParameters *r)  // 13
+{
+    float x, y, z;
+    if (!read_vec(r, x, y, z))
+        return;
+    if (log_script())
+        mc_samp_log("SetPlayerPosFindZ (%.2f, %.2f, %.2f)", x, y, z);
+    game::set_position_find_z(x, y, z);
+}
+
+void rpc_facing_angle(RPCParameters *r)  // 19
+{
+    READ_RPC(r);
+    float a = 0.0f;
+    if (!bs.Read(a) || !valid(a))
+        return;
+    if (log_script())
+        mc_samp_log("SetPlayerFacingAngle %.1f", a);
+    game::angle(a);
+}
+
+void rpc_skin(RPCParameters *r)  // 153: u32 id pemain + u32 skin (0.3.7)
+{
+    READ_RPC(r);
+    uint32_t id = 0, skin = 0;
+    if (!bs.Read(id) || !bs.Read(skin))
+        return;
+    if (id != settings().my_id)
+    {
+        if (log_script())
+            mc_samp_log("SetPlayerSkin id %u skin %u: other player (phase S3), ignored", (unsigned)id, (unsigned)skin);
+        return;
+    }
+    if (log_script())
+        mc_samp_log("SetPlayerSkin (self) %u", (unsigned)skin);
+    game::skin((int32_t)skin);
+}
+
+void rpc_interior(RPCParameters *r)  // 156
+{
+    READ_RPC(r);
+    uint8_t i = 0;
+    if (!bs.Read(i))
+        return;
+    if (log_script())
+        mc_samp_log("SetPlayerInterior %u", (unsigned)i);
+    game::interior(i);
+}
+
+void rpc_controllable(RPCParameters *r)  // 15
+{
+    READ_RPC(r);
+    uint8_t allowed = 1;
+    if (!bs.Read(allowed))
+        return;
+    if (log_script())
+        mc_samp_log("TogglePlayerControllable %u", (unsigned)allowed);
+    game::set_controllable(allowed != 0);
+}
+
+void rpc_health(RPCParameters *r)  // 14
+{
+    READ_RPC(r);
+    float h = 0.0f;
+    if (!bs.Read(h) || !valid(h))
+        return;
+    if (log_script())
+        mc_samp_log("SetPlayerHealth %.1f", h);
+    game::health(h);
+}
+
+void rpc_armour(RPCParameters *r)  // 66
+{
+    READ_RPC(r);
+    float a = 0.0f;
+    if (!bs.Read(a) || !valid(a))
+        return;
+    if (log_script())
+        mc_samp_log("SetPlayerArmour %.1f", a);
+    game::armour(a);
+}
+
+void rpc_camera_pos(RPCParameters *r)  // 157
+{
+    float x, y, z;
+    if (!read_vec(r, x, y, z))
+        return;
+    if (log_script())
+        mc_samp_log("SetPlayerCameraPos (%.2f, %.2f, %.2f)", x, y, z);
+    game::camera_position(x, y, z);
+}
+
+void rpc_camera_look_at(RPCParameters *r)  // 158: vec3 + u8 jenis (1 gerak, 2 potong)
+{
+    READ_RPC(r);
+    float x = 0.0f, y = 0.0f, z = 0.0f;
+    uint8_t type = 2;
+    if (!bs.Read(x) || !bs.Read(y) || !bs.Read(z) || !valid(x) || !valid(y) || !valid(z))
+        return;
+    bs.Read(type);
+    if (type < 1 || type > 2)
+        type = 2;  // client lama
+    if (log_script())
+        mc_samp_log("SetPlayerCameraLookAt (%.2f, %.2f, %.2f) type %u", x, y, z, (unsigned)type);
+    game::camera_look_at(x, y, z, type);
+}
+
+void rpc_camera_behind(RPCParameters *r)  // 162
+{
+    (void)r;
+    if (log_script())
+        mc_samp_log("SetCameraBehindPlayer");
+    game::camera_behind();
+}
+}  // namespace
+
+namespace mcsamp
+{
+void register_player_rpcs(RakClientInterface *k)
+{
+    k->RegisterAsRemoteProcedureCall(&RPC_RequestClass, rpc_request_class);
+    k->RegisterAsRemoteProcedureCall(&RPC_RequestSpawn, rpc_request_spawn);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetSpawnInfo, rpc_set_spawn_info);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrForceSpawnSelection, rpc_force_class);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerPos, rpc_pos);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerPosFindZ, rpc_pos_find_z);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerFacingAngle, rpc_facing_angle);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerSkin, rpc_skin);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetInterior, rpc_interior);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrTogglePlayerControllable, rpc_controllable);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerHealth, rpc_health);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerArmour, rpc_armour);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetCameraPos, rpc_camera_pos);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetCameraLookAt, rpc_camera_look_at);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetCameraBehindPlayer, rpc_camera_behind);
+}
+
+void local_player_process()
+{
+    if (state() != State::Connected)
+    {
+        // client lama ProcessLoadingScreen: setiap frame selagi belum / tak tersambung (cari server, menyambung,
+        // gmx, putus)
+        if (!LoadingScreenReady)
+            LoadingScreenReady = game::loading_screen_begin();
+        game::loading_screen();
+        return;
+    }
+    LoadingScreenReady = false;
+    game::process();
+    if (!game::ped_exists())
+        return;
+    const uint32_t now = now_ms();
+
+    if (Active)
+    {
+        if (game::ped_dead())
+        {
+            on_death(now);
+            return;
+        }
+        const uint8_t i = game::interior();
+        if (i != Interior)
+        {
+            // client lama UpdateRemoteInterior -> OnPlayerInteriorChange di server
+            const uint8_t old = Interior;
+            Interior = i;
+            RakNet::BitStream bs;
+            bs.Write(i);
+            send_rpc(&RPC_SetInteriorId, bs, RELIABLE);
+            mc_samp_log("interior changed %u -> %u: RPC 118 sent", (unsigned)old, (unsigned)i);
+        }
+        return;
+    }
+
+    if (Wasted)
+    {
+        if (now - DeathTime < WaitAfterDeath)
+            return;
+        if (game::ped_dying())
+            return;
+        if (game::ped_health() <= 0.0f)
+        {
+            // health 0 tapi GTA tak mulakan aliran mati (ped tak masuk animasi mati): jangan tersangkut
+            if (!ForcedRevive && now - DeathTime >= DeathFlowLimit)
+            {
+                ForcedRevive = true;
+                mc_samp_log("GTA death flow did not start within %u ms: health restored directly", DeathFlowLimit);
+                game::health(100.0f);
+            }
+            if (ClearedToSpawn && !WantsAnotherClass)
+                return;  // client lama: Spawn hanya bila health > 0
+        }
+        if (ClearedToSpawn && !WantsAnotherClass)
+        {
+            mc_samp_log("respawn: spawn again");
+            spawn();
+        }
+        else
+        {
+            mc_samp_log("respawn: class selection%s", WantsAnotherClass ? " (ForceClassSelection)" : "");
+            Wasted = false;
+            class_selection();
+            WantsAnotherClass = false;
+        }
+        return;
+    }
+
+    // client lama ProcessClassSelection: skrin + minta kelas sekali bila belum spawn
+    if (!ScreenOpen && !game::ped_dying())
+    {
+        open_screen();
+        request_class(SelectedClass);
+    }
+}
+
+void local_player_connected()
+{
+    mc_samp_log("local player: connected, class selection (%d classes on server)", (int)settings().spawns_available);
+    class_selection();
+}
+
+void local_player_disconnected()
+{
+    close_screen();
+    Active = false;
+    Wasted = false;
+    SelectedClass = 0;
+    ShownSkin = -1;
+    HasInfo = false;
+    ClearedToSpawn = false;
+    WaitingSpawnReply = false;
+    WantsAnotherClass = false;
+    ForcedRevive = false;
+    Interior = 0;
+    LoadingScreenReady = false;
+    mc_samp_log("local player: reset (not connected), loading screen");
+}
+
+void local_player_button(SpawnButton b)
+{
+    if (state() != State::Connected || !ScreenOpen)
+        return;
+    const int n = class_count();
+    switch (b)
+    {
+    case SpawnButton::Next:
+    case SpawnButton::Prev:
+        ClearedToSpawn = false;
+        SelectedClass = b == SpawnButton::Next ? (SelectedClass + 1) % n : (SelectedClass + n - 1) % n;
+        ShownSkin = -1;
+        game::play_sound(b == SpawnButton::Next ? SoundNext : SoundPrev);
+        request_class(SelectedClass);
+        ui_spawn();
+        break;
+    case SpawnButton::Spawn:
+        request_spawn();
+        WaitingSpawnReply = true;
+        break;
+    }
+}
+
+void local_player_resend_ui()
+{
+    LastUi.clear();
+    ui_spawn();
+}
+
+const char *local_player_status()
+{
+    if (state() != State::Connected)
+        Status[0] = 0;
+    else if (Active)
+        snprintf(Status, sizeof(Status), "spawn #%u", SpawnCount);
+    else if (Wasted)
+        snprintf(Status, sizeof(Status), "dead");
+    else if (ScreenOpen)
+        snprintf(Status, sizeof(Status), "class selection %d/%d", SelectedClass + 1, class_count());
+    else
+        Status[0] = 0;
+    return Status;
+}
+}  // namespace mcsamp

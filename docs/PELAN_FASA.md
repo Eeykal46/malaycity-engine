@@ -9,7 +9,7 @@ Hasil akhir:
 Projek lama (`malaycity_full`, PC `mcclient`) **tidak disentuh**. Backupnya ialah `MALAYCITY_PROJEK_LAMA_20261208_1026.zip`.
 
 Keputusan asas (8 Dis 2026):
-- Source GTA: `Almamu/gtasa-android-matching` (GPL-3), disalin ke `game/` dan **tak diubah**. Kod kita duduk dalam `mc/` + `platform/`. Baris "GTA panggil kita" disimpan sebagai fail `.patch` kecil dalam `mc/pintu/`.
+- Source GTA: `Almamu/gtasa-android-matching` (GPL-3), disalin ke `game/` dan **tak diubah**. Kod kita duduk dalam `mc/` + `platform/`. Baris "GTA panggil kita" disimpan sebagai fail `.patch` kecil dalam `mc/doors/`.
 - SA-MP disalin dari **client Android sekarang**. `malaycity.dll` PC tak diguna. Sistem yang PC ada tapi Android tiada ditulis semula dengan bersih.
 - Semua platform guna satu set data game 2.10 (`malaycity.com/mobile/`), dimuat turun oleh launcher.
 - Lesen: GPL-3. Source projek ni public bila diedar. Kredit Almamu + notis hak cipta Rockstar dikekalkan.
@@ -33,9 +33,9 @@ sahaja: jangan ubah, jangan push.
    - `mc/samp/core`: rangkaian, RakNet, RPC, pemain, kenderaan, objek. Tiada kod GTA di sini.
    - `mc/samp/game_mobile`: jambatan ke GTA. Panggil fungsi GTA terus ikut nama (contoh `CPed::SetPosition`), tanpa
      alamat.
-   - `mc/pintu`: fail `.patch` kecil untuk tempat GTA perlu panggil SA-MP (contoh setiap frame, lukis HUD). Ditampal ke
+   - `mc/doors`: fail `.patch` kecil untuk tempat GTA perlu panggil SA-MP (contoh setiap frame, lukis HUD). Ditampal ke
      SALINAN masa build. Satu baris panggilan sahaja setiap pintu (pintu data had: satu baris `#include`, contoh saiz
-     stor model). Semua pintu disenaraikan dalam `mc/pintu/README.md`.
+     stor model). Semua pintu disenaraikan dalam `mc/doors/README.md`.
 3. Logik SA-MP diambil dari client Android kita (`MALAYCITY_FULL/mobile`), ditulis semula tanpa hook ikut cara di atas.
 4. Separuh-separuh. Mula dengan asas: connect, spawn, jalan kaki, chat. Setiap batch ada panduan uji + skrip PAWN untuk
    user uji di server.
@@ -43,7 +43,7 @@ sahaja: jangan ubah, jangan push.
 ## Peraturan semua platform (WAJIB, arahan user 9 Dis 2026)
 "Kau kena ingat setiap kali buat skrip: Android 32 dan 64 bit, PC dan iOS, aku nak semua sama fungsi."
 1. Setiap fungsi (game, launcher, SA-MP, tetapan) mesti sama di Android armeabi-v7a, Android arm64-v8a, PC dan iOS.
-2. Kod yang boleh dikongsi ditulis sekali dalam `platform/kongsi/` (atau `mc/` untuk SA-MP); lapisan platform nipis
+2. Kod yang boleh dikongsi ditulis sekali dalam `platform/shared/` (atau `mc/` untuk SA-MP); lapisan platform nipis
    sahaja (tetingkap, sentuhan, fail, sesi audio).
 3. Perangai ikut Android asal bila ragu (contoh bunyi: format OpenSL Android, bunyi tetap keluar dalam mod senyap,
    bercampur dengan muzik app lain).
@@ -51,7 +51,7 @@ sahaja: jangan ubah, jangan push.
 
 ## Cara asingkan bug: SA-MP, GTA asal, atau port kita (soalan user 9 Dis 2026)
 Tiga lapisan, setiap satu dalam folder sendiri: `game/` = GTA asal (kod sama tepat dengan libGTASA Android 2.10, tak
-diubah), `platform/` = port kita (skrin, sentuhan, fail, bunyi), `mc/samp` + `mc/pintu` = SA-MP.
+diubah), `platform/` = port kita (skrin, sentuhan, fail, bunyi), `mc/samp` + `mc/doors` = SA-MP.
 1. **Suis SA-MP** (mod pembangun launcher, semua platform): OFF = enjin yang sama tanpa SA-MP (pintu tak buat apa-apa;
    pintu data had kekal, cuma tatasusunan lebih besar, logik GTA sama).
    Bug masih ada bila OFF → bukan SA-MP.
@@ -61,7 +61,7 @@ diubah), `platform/` = port kita (skrin, sentuhan, fail, bunyi), `mc/samp` + `mc
    Android lama MALAYCITY di server yang sama.
 4. Log bertanda ikut lapisan: `[MC-IOS]` (launcher/platform), `bunyi:`, `fail baca/tulis` (GTA buka fail), `[SAMP]`
    (semua kod SA-MP). Crash: alamat dalam log + dSYM run tu → nama fungsi + fail → folder tunjuk lapisan.
-5. SA-MP masuk GTA lewat pintu sahaja (`mc/pintu/README.md`): pintu boleh dimatikan satu-satu untuk cari punca.
+5. SA-MP masuk GTA lewat pintu sahaja (`mc/doors/README.md`): pintu boleh dimatikan satu-satu untuk cari punca.
 6. Batch kecil (connect → spawn → jalan → chat), ipa setiap run CI disimpan 30 hari: bug muncul lepas batch N → kod
    batch N; ipa lama boleh dipasang semula untuk banding.
 
@@ -82,7 +82,7 @@ diubah), `platform/` = port kita (skrin, sentuhan, fail, bunyi), `mc/samp` + `mc
   - [x] Tetingkap + OpenGL ES 2 (SDL2/EAGL). (uji 9 Dis 09:10: menu utama keluar lepas ikat semula renderbuffer paparan SDL sebelum swap; GL Apple A15 "OpenGL ES 2.0 Metal")
   - [x] Sentuhan: jari SDL → acara `NV_EVENT_MULTITOUCH`, laluan asal Android yang uruskan. (uji 9 Dis: menu dan tetapan Audio ditekan, log `sentuhan` 20-343 / 5 s)
   - [x] Fail: fail APK GTA dalam `MalayCity.app/assets/`, data dari launcher + fail user (simpanan, `gta_sa.set`, `Adjustable.cfg`) dalam `Documents/`, macam folder `files/` Android. (uji 8 Dis 22:51: `TEXT\AMERICAN.GXT` → `assets/Text`, texdb/*.pvr.* + data/ + audio/ → Documents, Adjustable.cfg dari kawasan user)
-  - [ ] Bunyi: OpenAL.framework Apple → tiada bunyi (uji 9 Dis). Diganti OpenAL Soft 1.15.1 GAME (sama dengan Android) + backend SDL `platform/kongsi/openal` (format OpenSL Android, sesi iOS Playback + campur); diuji di Linux (nada 440 Hz keluar, jeda/sambung, HRTF). Uji iPhone 9 Dis 10:34 (run 48210550656): pemandu coreaudio, sesi Playback + campur, Speaker, 21.6 campur/s, puncak 20-68% sepanjang main, dijeda bila ke latar belakang. Tunggu user sahkan dengar.
+  - [ ] Bunyi: OpenAL.framework Apple → tiada bunyi (uji 9 Dis). Diganti OpenAL Soft 1.15.1 GAME (sama dengan Android) + backend SDL `platform/shared/openal` (format OpenSL Android, sesi iOS Playback + campur); diuji di Linux (nada 440 Hz keluar, jeda/sambung, HRTF). Uji iPhone 9 Dis 10:34 (run 48210550656): pemandu coreaudio, sesi Playback + campur, Speaker, 21.6 campur/s, puncak 20-68% sepanjang main, dijeda bila ke latar belakang. Tunggu user sahkan dengar.
   - [x] App ke latar belakang: jeda render (iOS matikan app kalau GL dipanggil di latar belakang). (uji 9 Dis: 6 kali ke latar belakang dan kembali, game sambung tanpa crash)
   - [ ] Stub: Social Club, billing, cloud, haptik, video (sama macam port Linux).
 
@@ -105,17 +105,17 @@ Pelan penuh + perbandingan app lama dan kuzia15/SAMP-Mobile: **`docs/SAMP_FASA.m
 **semua SA-MP asli dulu (senarai open.mp), MALAYCITY kemudian**). Senarai item + status setiap platform:
 **`docs/SENARAI_SAMP.md`**.
 - [x] S0 Asas: `mc/samp`, suis SA-MP ON/OFF (tetapan launcher), fail `SAMP/`, 22 pintu, matikan single player,
-  `ScriptCommand`, UI mcui. **Diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF): lulus** (`mc/samp/uji/S0_PANDUAN.md`).
+  `ScriptCommand`, UI mcui. **Diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF): lulus** (`mc/samp/test/S0_PANDUAN.md`).
   Uji pertama (14:36): ON crash masa muat `SAMP/peds.ide` (stor model ped penuh) → pintu data had stor model. Selepas
   uji: kad mcui disorok bila menu GTA terbuka, cache muat GTA (`MINFO.BIN`, `CINFO.BIN`) berasingan untuk ON
-  (`platform/kongsi/cache`): siap, diuji bersama build seterusnya.
+  (`platform/shared/cache`): siap, diuji bersama build seterusnya.
 - [ ] S1 Sambung: RakNet + jabat tangan 0.3.7 (host, port, kata laluan dari launcher, dalam memori: `mc_launcher_*`),
   medan server ujian dalam mod pembangun. **Kod siap 9 Dis, tunggu uji**: server ujian di laptop user (WiFi sama), game
-  cari sendiri (`cari_lan.cpp`, port 7777). Panduan `mc/samp/uji/S1_PANDUAN.md`. Protokol lulus CI 10 Dis
-  (open.mp Linux + `uji_s1`); belum ditanda sebab uji iPhone + laptop belum.
+  cari sendiri (`lan_search.cpp`, port 7777). Panduan `mc/samp/test/S1_PANDUAN.md`. Protokol lulus CI 10 Dis
+  (open.mp Linux + `samp_test`); belum ditanda sebab uji iPhone + laptop belum.
 - [ ] S2 Spawn + pemain sendiri. 10 Dis: user pilih skrin A2 gaya launcher; kod siap 14:10 (pilih kelas, spawn, mati
-  asas, RPC skrip pemain sendiri, kamera 157/158/162 dari S16), CI lulus (iOS + Uji SA-MP bot). Tunggu uji iPhone
-  (`mc/samp/uji/S2_PANDUAN.md`).
+  asas, RPC skrip pemain sendiri, kamera 157/158/162 dari S16), CI lulus (iOS + SA-MP test bot). Tunggu uji iPhone
+  (`mc/samp/test/S2_PANDUAN.md`).
 - [ ] S3 Jalan kaki + pemain lain (sync on-foot).
 - [ ] S4 Chat.
 - [ ] S5 Sync pemain penuh (aim, senjata dipegang, special action, animasi).

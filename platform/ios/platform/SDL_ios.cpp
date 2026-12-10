@@ -12,7 +12,7 @@
 // - thread game dapat stack sekurang-kurangnya 1 MiB macam Android (lalai Darwin cuma 512 KiB)
 // - log ke Documents/log.txt (log run lepas: log_sebelum.txt): launcher, data yang dijumpai, setiap fail yang game
 //   buka (sekali setiap fail), GL, thread, FPS + memori + bunyi setiap 5 s, kitar hayat, gamepad, crash
-// - bunyi: OpenAL Soft 1.15.1 game (sama dengan Android) + backend SDL, platform/kongsi/openal
+// - bunyi: OpenAL Soft 1.15.1 game (sama dengan Android) + backend SDL, platform/shared/openal
 #include <SDL.h>
 #include <SDL_syswm.h>
 #include <EGL/egl.h>
@@ -21,20 +21,20 @@
 
 #include "OSWrapper/OS_AND/BUILD/jnilibs/nv_apk_file/nv_apk_file.h"
 #include "OSWrapper/OS_AND/BUILD/jnilibs/nv_thread/nv_thread.h"
-#include "mc_bunyi.h"
+#include "mc_audio.h"
 #include "mc_cache.h"
-#include "mc_ios_fail.h"
+#include "mc_ios_file.h"
 #include "mc_ios_launcher.h"
-#include "mc_ios_sistem.h"
+#include "mc_ios_system.h"
 #include "mc_ios_ui.h"
 #include "mc_samp.h"
 
 // Had jari serentak: AND_TouchEvent (ANDPointing.cpp) simpan dua titik, sama macam game Android
-#define MC_JARI_MAX 2
+#define MC_FINGER_MAX 2
 // Stack thread game paling kecil: lalai pthread bionic Android ~1 MiB, Darwin 512 KiB
 #define MC_STACK_THREAD_MIN (1024 * 1024)
 // Masa paling lama tunggu thread GL lepaskan konteks sebelum app ke latar belakang
-#define MC_PARKIR_GL_MS 2000
+#define MC_PARK_GL_MS 2000
 
 bool DoInitGraphics = true;
 char StorageRootBuffer[512];
@@ -87,7 +87,7 @@ bool NVEventEGLInit()
                                   SDL_WINDOW_ALLOW_HIGHDPI);
     if (!Window || !(Context = SDL_GL_CreateContext(Window)))
     {
-        mc_ios_log("tetingkap/konteks GLES2 gagal: %s", SDL_GetError());
+        mc_ios_log("GLES2 window/context failed: %s", SDL_GetError());
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MALAYCITY", "Couldn't start OpenGL ES 2.", NULL);
         exit(1);
     }
@@ -97,18 +97,18 @@ bool NVEventEGLInit()
     {
         ViewFramebuffer = info.info.uikit.framebuffer;
         ViewColorbuffer = info.info.uikit.colorbuffer;
-        // SA-MP ON: WebView lutsinar mcui atas paparan GL (MCUiLapisan.swift); sentuhan lalu ke game kecuali kawasan UI
-        if (mc_samp_aktif())
-            mc_ui_pasang((void *)info.info.uikit.window);
+        // SA-MP ON: WebView lutsinar mcui atas paparan GL (MCUiOverlay.swift); sentuhan lalu ke game kecuali kawasan UI
+        if (mc_samp_active())
+            mc_ui_install((void *)info.info.uikit.window);
     }
     GLint fb = 0, rb = 0;
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fb);
     glGetIntegerv(GL_RENDERBUFFER_BINDING, &rb);
-    mc_ios_log("paparan GL SDL: framebuffer %u, renderbuffer warna %u (terikat sekarang: %d, %d)", ViewFramebuffer,
+    mc_ios_log("SDL GL view: framebuffer %u, color renderbuffer %u (currently bound: %d, %d)", ViewFramebuffer,
                ViewColorbuffer, fb, rb);
     // saiz dalam piksel sebenar (skrin Retina): renderer dan koordinat sentuhan guna saiz yang sama
     SDL_GL_GetDrawableSize(Window, &windowSize[0], &windowSize[1]);
-    mc_ios_log("skrin %dx%d piksel (%dx%d titik)", windowSize[0], windowSize[1], w, h);
+    mc_ios_log("screen %dx%d pixels (%dx%d points)", windowSize[0], windowSize[1], w, h);
     SDL_GL_MakeCurrent(Window, NULL);
     return true;
 }
@@ -122,10 +122,10 @@ static void LogGLInfo()
     const char *extensions = (const char *)glGetString(GL_EXTENSIONS);
     mc_ios_log("GL: %s | %s | %s", (const char *)glGetString(GL_VENDOR), (const char *)glGetString(GL_RENDERER),
                (const char *)glGetString(GL_VERSION));
-    mc_ios_log("GL sambungan: %s", extensions ? extensions : "(tiada)");
+    mc_ios_log("GL extensions: %s", extensions ? extensions : "(none)");
     // RQES2Misc.cpp pilih format tekstur ikut sambungan ni: PVR dulu, kemudian DXT/ATC, kemudian ETC
     mc_ios_log("GL format tekstur game: %s",
-               extensions && strstr(extensions, "GL_IMG_texture_compression_pvrtc") ? "PVR" : "BUKAN PVR (periksa!)");
+               extensions && strstr(extensions, "GL_IMG_texture_compression_pvrtc") ? "PVR" : "NOT PVR (check!)");
 }
 
 void NVEventEGLMakeCurrent()
@@ -163,7 +163,7 @@ static void LogStatus()
     Uint32 now = SDL_GetTicks();
     if (totalFrames == 1)
     {
-        mc_ios_log("frame pertama dipapar");
+        mc_ios_log("first frame displayed");
         last = now;
         frames = 0;
         return;
@@ -171,12 +171,12 @@ static void LogStatus()
     if (now - last < MC_LOG_STATUS_MS)
         return;
     GLenum error = glGetError();
-    char bunyi[96];
-    mc_bunyi_status(bunyi, sizeof(bunyi));
-    mc_ios_log("status: %.1f FPS, frame %u, memori %u MB (baki %u MB), sentuhan %d, ralat GL %#x, ikat semula %u, "
-               "bunyi: %s",
-               frames * 1000.0f / (now - last), totalFrames, mc_ios_memori_mb(), mc_ios_memori_baki_mb(),
-               SDL_AtomicSet(&TouchEvents, 0), error, RebindSwaps, bunyi);
+    char audio_text[96];
+    mc_audio_status(audio_text, sizeof(audio_text));
+    mc_ios_log("status: %.1f FPS, frame %u, memory %u MB (free %u MB), touches %d, GL error %#x, rebinds %u, "
+               "audio: %s",
+               frames * 1000.0f / (now - last), totalFrames, mc_ios_memory_mb(), mc_ios_memory_free_mb(),
+               SDL_AtomicSet(&TouchEvents, 0), error, RebindSwaps, audio_text);
     RebindSwaps = 0;
     while (error != GL_NO_ERROR && (error = glGetError()) != GL_NO_ERROR)
         ;
@@ -214,9 +214,9 @@ void NVEventEGLSwapBuffers()
     SDL_GL_SwapWindow(Window);
     if (diag)
     {
-        mc_ios_log("swap %u: framebuffer %d (paparan %u), renderbuffer %d (paparan %u)%s, ralat GL frame %#x, "
-                   "selepas present %#x",
-                   swaps, fb, ViewFramebuffer, rb, ViewColorbuffer, rebind ? " diikat semula" : "", frameError,
+        mc_ios_log("swap %u: framebuffer %d (view %u), renderbuffer %d (view %u)%s, GL error frame %#x, "
+                   "after present %#x",
+                   swaps, fb, ViewFramebuffer, rb, ViewColorbuffer, rebind ? " rebound" : "", frameError,
                    glGetError());
         diagSwaps++;
         if (rebind)
@@ -283,7 +283,7 @@ static void SendKey(const SDL_KeyboardEvent &key)
 
 void OS_KeyboardRequest(int show)
 {
-    mc_ios_log("game minta papan kekunci skrin (%d): belum disokong", show);
+    mc_ios_log("game requested the on-screen keyboard (%d): not supported yet", show);
 }
 
 bool OS_KeyboardIsSoftVisible()
@@ -311,7 +311,7 @@ struct Finger
     int x, y;
 };
 
-static Finger Fingers[MC_JARI_MAX];
+static Finger Fingers[MC_FINGER_MAX];
 
 static int ToPixel(float normal, int size)
 {
@@ -322,7 +322,7 @@ static int ToPixel(float normal, int size)
 static bool TouchEvent(Uint32 type, const SDL_TouchFingerEvent &finger, NVEvent *ev)
 {
     int slot = -1;
-    for (int i = 0; i < MC_JARI_MAX; i++)
+    for (int i = 0; i < MC_FINGER_MAX; i++)
     {
         if (Fingers[i].down && Fingers[i].id == finger.fingerId)
             slot = i;
@@ -331,7 +331,7 @@ static bool TouchEvent(Uint32 type, const SDL_TouchFingerEvent &finger, NVEvent 
     {
         if (slot >= 0)
             return false;
-        for (int i = 0; i < MC_JARI_MAX && slot < 0; i++)
+        for (int i = 0; i < MC_FINGER_MAX && slot < 0; i++)
         {
             if (!Fingers[i].down)
                 slot = i;
@@ -349,8 +349,8 @@ static bool TouchEvent(Uint32 type, const SDL_TouchFingerEvent &finger, NVEvent 
     if (Fingers[slot].x == 0 && Fingers[slot].y == 0)
         Fingers[slot].x = 1;  // (0,0) bermaksud "tiada jari" kepada ProcessEvents
 
-    int action[MC_JARI_MAX];
-    for (int i = 0; i < MC_JARI_MAX; i++)
+    int action[MC_FINGER_MAX];
+    for (int i = 0; i < MC_FINGER_MAX; i++)
         action[i] = Fingers[i].down ? NV_MULTITOUCH_MOVE : NV_MULTITOUCH_UP;
     if (type == SDL_FINGERDOWN)
         action[slot] = NV_MULTITOUCH_DOWN;
@@ -452,17 +452,17 @@ void WarGamepad_GetGamepadTrack(int padId, int trackId, int *x, int *y)
 
 // Acara NV yang datang dari luar SDL_PollEvent (pemerhati kitar hayat): disimpan, kemudian dipulangkan satu-satu
 
-#define MC_BARIS_ACARA 16
-static NVEvent QueuedEvents[MC_BARIS_ACARA];
+#define MC_EVENT_QUEUE 16
+static NVEvent QueuedEvents[MC_EVENT_QUEUE];
 static int QueuedHead, QueuedCount;
 static SDL_SpinLock QueueLock;
 
 static void QueueEvent(NVEventType type)
 {
     SDL_AtomicLock(&QueueLock);
-    if (QueuedCount < MC_BARIS_ACARA)
+    if (QueuedCount < MC_EVENT_QUEUE)
     {
-        NVEvent &ev = QueuedEvents[(QueuedHead + QueuedCount) % MC_BARIS_ACARA];
+        NVEvent &ev = QueuedEvents[(QueuedHead + QueuedCount) % MC_EVENT_QUEUE];
         memset(&ev, 0, sizeof(ev));
         ev.m_type = type;
         QueuedCount++;
@@ -477,7 +477,7 @@ static bool PopQueuedEvent(NVEvent *ev)
     if (QueuedCount)
     {
         *ev = QueuedEvents[QueuedHead];
-        QueuedHead = (QueuedHead + 1) % MC_BARIS_ACARA;
+        QueuedHead = (QueuedHead + 1) % MC_EVENT_QUEUE;
         QueuedCount--;
         found = true;
     }
@@ -497,9 +497,9 @@ static void ParkGLThread()
     Uint32 start = SDL_GetTicks();
     while (SDL_AtomicGet(&ThreadsWithContext) > own)
     {
-        if (SDL_GetTicks() - start > MC_PARKIR_GL_MS)
+        if (SDL_GetTicks() - start > MC_PARK_GL_MS)
         {
-            mc_ios_log("thread GL tak lepaskan konteks dalam %d ms", MC_PARKIR_GL_MS);
+            mc_ios_log("GL thread did not release the context within %d ms", MC_PARK_GL_MS);
             return;
         }
         SDL_Delay(1);
@@ -521,16 +521,16 @@ static int SDLCALL AppEvents(void *userdata, SDL_Event *event)
             WasAndroidPaused = 1;
         }
         ParkGLThread();
-        mc_ios_log("app ke latar belakang");
+        mc_ios_log("app moved to background");
         break;
     case SDL_APP_DIDENTERFOREGROUND:
         SDL_AtomicSet(&InBackground, 0);
         QueueEvent(NV_EVENT_RESUME);
-        mc_ios_log("app kembali ke depan");
+        mc_ios_log("app back in foreground");
         break;
     case SDL_APP_LOWMEMORY:
         QueueEvent(NV_EVENT_LOMEM);
-        mc_ios_log("amaran memori rendah");
+        mc_ios_log("low memory warning");
         break;
     case SDL_APP_TERMINATING:
         QueueEvent(NV_EVENT_QUIT);
@@ -577,7 +577,7 @@ static bool TranslateEvent(const SDL_Event &event, NVEvent *ev)
         {
             ev->m_type = NV_EVENT_WINDOW_SIZE;
             SDL_GL_GetDrawableSize(Window, &ev->m_data.m_size.m_w, &ev->m_data.m_size.m_h);
-            mc_ios_log("saiz skrin berubah: %dx%d", ev->m_data.m_size.m_w, ev->m_data.m_size.m_h);
+            mc_ios_log("screen size changed: %dx%d", ev->m_data.m_size.m_w, ev->m_data.m_size.m_h);
             return true;
         }
         return false;
@@ -647,7 +647,7 @@ void NvUtilInit()
 
 // Fail (arahan user 8 Dis 2026: macam app Android): fail APK GTA dalam MalayCity.app/assets/, data lain fail lepas yang
 // launcher muat turun ke Documents/, tiada OBB. Susunan cari, sama macam Android: APK dulu, kemudian folder data,
-// kemudian NvFOpen sendiri cuba folder simpanan. Semua tanpa kira huruf besar/kecil (mc_ios_fail.cpp).
+// kemudian NvFOpen sendiri cuba folder simpanan. Semua tanpa kira huruf besar/kecil (mc_ios_file.cpp).
 
 // assetfile.txt senaraikan assets: game minta ikut nama sahaja, tanpa folder ("AMERICAN.GXT" ialah Text/american.gxt),
 // macam FindFileName nv_apk_file di Android
@@ -655,7 +655,7 @@ static OSArray<char *> AssetNames;
 
 static void LoadAssetNames()
 {
-    const char *path = mc_ios_fail_asset("assetfile.txt");
+    const char *path = mc_ios_file_asset("assetfile.txt");
     FILE *list = path ? fopen(path, "rb") : NULL;
     if (!list)
         return;
@@ -701,26 +701,26 @@ NvAPKFile *NvAPKOpen(const char *path)
     // SA-MP ON (mc/samp): fail yang SA-MP ganti dari SAMP/ (main.scm, script.img, gta.dat, ...), kemudian fail data
     // launcher dulu sebelum APK, macam client Android lama (NvFOpen dialih ke folder files/ sahaja)
     char samp[256];
-    if (mc_samp_alih_fail(name, samp, sizeof(samp)))
+    if (mc_samp_redirect_file(name, samp, sizeof(samp)))
     {
-        full = mc_ios_fail_data(samp);
+        full = mc_ios_file_data(samp);
         if (full)
-            mc_samp_log("fail %s -> %s", name, samp);
+            mc_samp_log("file %s -> %s", name, samp);
         else
-            mc_samp_log("fail %s: %s TIADA dalam data, guna fail asal", name, samp);
+            mc_samp_log("file %s: %s MISSING from data, using the original file", name, samp);
     }
-    if (!full && mc_samp_data_dulu())
-        full = mc_ios_fail_data(name);
+    if (!full && mc_samp_data_first())
+        full = mc_ios_file_data(name);
     // fail APK; assetfile.txt beri folder kepada nama tanpa folder, macam FindFileName Android
     if (!full)
-        full = mc_ios_fail_asset(FindAsset(name));
+        full = mc_ios_file_asset(FindAsset(name));
     // fail data launcher (Documents/): di Android fail lepas dalam folder files/ (fopen lewat StorageRootBuffer dalam
     // NvFOpen), ikut laluan penuh sahaja
     if (!full)
-        full = mc_ios_fail_data(name);
+        full = mc_ios_file_data(name);
     if (!full)
         return NULL;
-    McFailLaluan = full;
+    McFilePath = full;
     return (NvAPKFile *)fopen(full, "rb");
 }
 
@@ -786,7 +786,7 @@ int AND_FileRename(const char *oldFilename, const char *newFilename, int overWri
 char *AND_FileGetArchiveName(OSFileArchive type)
 {
     char *name = (char *)malloc(1024);
-    snprintf(name, 1024, "%s.tiada-obb/%s", DataPath, type == OSFA_DataPatch ? "patch.obb" : "main.obb");
+    snprintf(name, 1024, "%s.no-obb/%s", DataPath, type == OSFA_DataPatch ? "patch.obb" : "main.obb");
     return name;
 }
 
@@ -803,9 +803,9 @@ static void *RunThread(void *data)
 {
     ThreadStart start = *(ThreadStart *)data;
     free(data);
-    mc_ios_tangkap_crash_thread();
+    mc_ios_catch_crash_thread();
     void *ret = start.routine(start.arg);
-    mc_ios_log("thread tamat");
+    mc_ios_log("thread ended");
     return ret;
 }
 
@@ -829,7 +829,7 @@ int NVThreadSpawnJNIThread(pthread_t *thread, const pthread_attr_t *attr, const 
 
     size_t finalStack = 0;
     pthread_attr_getstacksize(&attrs, &finalStack);
-    mc_ios_log("thread baru: %s (stack %zu KiB)", name ? name : "?", finalStack / 1024);
+    mc_ios_log("new thread: %s (stack %zu KiB)", name ? name : "?", finalStack / 1024);
     ThreadStart *start = (ThreadStart *)malloc(sizeof(ThreadStart));
     start->routine = start_routine;
     start->arg = arg;
@@ -837,7 +837,7 @@ int NVThreadSpawnJNIThread(pthread_t *thread, const pthread_attr_t *attr, const 
     if (ret != 0)
     {
         free(start);
-        mc_ios_log("pthread_create %s gagal: %d", name ? name : "?", ret);
+        mc_ios_log("pthread_create %s failed: %d", name ? name : "?", ret);
     }
     pthread_attr_destroy(&attrs);
     return ret;
@@ -851,7 +851,7 @@ int AND_DeviceType()
     // kosong = tablet (iPad)
     int memoryMB = SDL_GetSystemRAM();
     int type = (memoryMB << 6) | (SDL_GetCPUCount() > 1 ? 2 : 0) | (SDL_IsTablet() ? 0 : 1);
-    mc_ios_log("AND_DeviceType: RAM %d MB, %d teras, %s", memoryMB, SDL_GetCPUCount(), SDL_IsTablet() ? "tablet" : "telefon");
+    mc_ios_log("AND_DeviceType: RAM %d MB, %d cores, %s", memoryMB, SDL_GetCPUCount(), SDL_IsTablet() ? "tablet" : "phone");
     return type;
 }
 
@@ -908,19 +908,19 @@ void nvGetSystemCapabilities(NvSysCaps *syscaps, bool getGLESFeatures)
 
 // Fail penanda: assetfile.txt (fail APK dalam app), dan pangkalan tekstur menu PVR (data launcher): game paksa format
 // PVR untuk "menu" (MobileMenu.cpp, Init_overlay.cpp), dan iOS pilih PVR untuk semua (GL_IMG_texture_compression_pvrtc)
-#define MC_PENANDA_APK "assetfile.txt"
-#define MC_PENANDA_DATA "texdb/menu/menu.pvr.dat"
+#define MC_MARKER_APK "assetfile.txt"
+#define MC_MARKER_DATA "texdb/menu/menu.pvr.dat"
 
 static const char *MissingData()
 {
-    if (!mc_ios_fail_asset(MC_PENANDA_APK))
+    if (!mc_ios_file_asset(MC_MARKER_APK))
     {
-        mc_ios_log("tiada %s dalam %s: fail APK GTA belum dibundle dalam build ni", MC_PENANDA_APK, AppAssetPath);
+        mc_ios_log("no %s in %s: GTA APK files are not bundled in this build", MC_MARKER_APK, AppAssetPath);
         return "This build of the app does not contain the GTA files from the APK yet, so the game cannot start.";
     }
-    if (!mc_ios_fail_data(MC_PENANDA_DATA))
+    if (!mc_ios_file_data(MC_MARKER_DATA))
     {
-        mc_ios_log("tiada %s dalam folder data launcher", MC_PENANDA_DATA);
+        mc_ios_log("no %s in the launcher data folder", MC_MARKER_DATA);
         return "The game data is not complete. Let the launcher finish the download, then press PLAY again.";
     }
     return NULL;
@@ -929,15 +929,15 @@ static const char *MissingData()
 int main(int argc, char *argv[])
 {
     char home[400];
-    if (!mc_ios_folder_rumah(home, sizeof(home)))
+    if (!mc_ios_home_folder(home, sizeof(home)))
         return 1;
     char path[512];
     snprintf(path, sizeof(path), "%s/Documents", home);
     mkdir(path, 0755);
     char previous[512];
     snprintf(path, sizeof(path), "%s/Documents/log.txt", home);
-    snprintf(previous, sizeof(previous), "%s/Documents/log_sebelum.txt", home);
-    mc_ios_log_mula(path, previous);
+    snprintf(previous, sizeof(previous), "%s/Documents/log_previous.txt", home);
+    mc_ios_log_start(path, previous);
 
     char app[400];
     if (!mc_ios_folder_app(app, sizeof(app)))
@@ -945,16 +945,16 @@ int main(int argc, char *argv[])
     snprintf(AppAssetPath, sizeof(AppAssetPath), "%s/assets/", app);
     // NvFOpen letak ni di depan laluan mutlak (fail arkib), yang relatif kepadanya di Android
     StorageBaseRootBuffer[0] = 0;
-    mc_ios_log("fail APK: %s", AppAssetPath);
+    mc_ios_log("APK files: %s", AppAssetPath);
 
     // Launcher dulu, macam LauncherActivity Android sebelum activity game: muat turun data, nama, MAIN. Kalau data
     // masih tak lengkap selepas MAIN, beritahu pemain dan kembali ke launcher.
-    snprintf(path, sizeof(path), "%s/Documents/fail.txt", home);
+    snprintf(path, sizeof(path), "%s/Documents/files.txt", home);
     for (;;)
     {
-        if (!mc_launcher_jalankan())
+        if (!mc_launcher_run())
         {
-            mc_ios_log("launcher tak dapat dibuka");
+            mc_ios_log("launcher could not be opened");
             return 1;
         }
         snprintf(DataPath, sizeof(DataPath), "%s/", mc_launcher_folder_data());
@@ -963,32 +963,32 @@ int main(int argc, char *argv[])
         // manifest, dibaca dari kawasan user oleh CTouchInterface::LoadFromFile) duduk di situ juga.
         snprintf(StorageRootBuffer, sizeof(StorageRootBuffer), "%s", mc_launcher_folder_data());
         mc_ios_log("data + simpanan: %s", DataPath);
-        mc_ios_log("pemain: %s, server %s, versi server %s", mc_launcher_nama(),
-                   mc_launcher_host()[0] ? "ada" : "TIADA", mc_launcher_versi_server());
-        // cache muat GTA ikut suis SA-MP + cop data (platform/kongsi/cache), sebelum indeks: cache lapuk dibuang dulu
+        mc_ios_log("player: %s, server %s, server version %s", mc_launcher_name(),
+                   mc_launcher_host()[0] ? "set" : "MISSING", mc_launcher_server_version());
+        // cache muat GTA ikut suis SA-MP + cop data (platform/shared/cache), sebelum indeks: cache lapuk dibuang dulu
         Uint32 cacheStart = SDL_GetTicks();
         char cache[320];
-        mc_cache_semak(DataPath, mc_launcher_samp(), cache, sizeof(cache));
+        mc_cache_check(DataPath, mc_launcher_samp(), cache, sizeof(cache));
         mc_ios_log("%s (%u ms)", cache, SDL_GetTicks() - cacheStart);
         Uint32 indexStart = SDL_GetTicks();
-        mc_ios_fail_kosongkan();
-        mc_ios_fail_indeks(AppAssetPath, DataPath);
+        mc_ios_file_clear();
+        mc_ios_file_index(AppAssetPath, DataPath);
         mc_ios_log("indeks data: %u ms", SDL_GetTicks() - indexStart);
-        mc_ios_fail_lapor(path);
+        mc_ios_file_report(path);
         const char *missing = MissingData();
         if (!missing && chdir(DataPath) != 0)
             missing = "The game data folder cannot be opened.";
         if (!missing)
             break;
-        mc_ios_log("data game tak lengkap: kembali ke launcher");
+        mc_ios_log("game data incomplete: back to launcher");
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MALAYCITY", missing, NULL);
     }
     // SA-MP (mc/samp): suis launcher. ON = terus masuk dunia SA-MP, OFF = GTA asal tanpa SA-MP (asingkan bug)
-    mc_samp_sedia(mc_launcher_samp(), mc_launcher_nama());
+    mc_samp_setup(mc_launcher_samp(), mc_launcher_name());
     // S1 (uji): cari server SA-MP dalam WiFi yang sama (server ujian di laptop user, port 7777) dan sambung. Server
     // MALAYCITY sebenar (host manifest launcher, mc_samp_server) belum disambung sampai user setuju.
     if (mc_launcher_samp())
-        mc_samp_server_lan(7777, mc_launcher_versi_server());
+        mc_samp_server_lan(7777, mc_launcher_server_version());
 
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");  // sentuhan terus sebagai sentuhan, bukan tetikus palsu
@@ -996,27 +996,27 @@ int main(int argc, char *argv[])
     SDL_SetHint(SDL_HINT_IOS_HIDE_HOME_INDICATOR, "2");  // leret pertama cuma tunjuk bar, kedua baru ke Home
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0)
     {
-        mc_ios_log("SDL_Init gagal: %s", SDL_GetError());
+        mc_ios_log("SDL_Init failed: %s", SDL_GetError());
         return 1;
     }
 
     SDL_version linked;
     SDL_GetVersion(&linked);
-    mc_ios_log("SDL %d.%d.%d, RAM %d MB, %d teras, %s", linked.major, linked.minor, linked.patch, SDL_GetSystemRAM(),
-               SDL_GetCPUCount(), SDL_IsTablet() ? "tablet" : "telefon");
+    mc_ios_log("SDL %d.%d.%d, RAM %d MB, %d cores, %s", linked.major, linked.minor, linked.patch, SDL_GetSystemRAM(),
+               SDL_GetCPUCount(), SDL_IsTablet() ? "tablet" : "phone");
 
     // bunyi: subsistem SDL di thread utama, log OpenAL ke log app; peranti dibuka bila game buat konteks OpenAL
-    mc_bunyi_sedia();
+    mc_audio_setup();
 
     SDL_AddEventWatch(AppEvents, NULL);
     OpenControllers();
     LoadAssetNames();
     mc_ios_log("assets disenaraikan (assetfile.txt): %u", AssetNames.n());
 
-    mc_ios_log("NVEventAppMain mula");
+    mc_ios_log("NVEventAppMain start");
     NVEventAppMain(1, argv);
 
-    mc_ios_log("keluar");
+    mc_ios_log("exit");
     SDL_Quit();
     return 0;
 }

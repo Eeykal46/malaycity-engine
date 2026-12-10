@@ -129,7 +129,7 @@ final class MCDownloader {
             }
             try FileManager.default.moveItem(at: tmp, to: f)
         } catch {
-            mcLog("[MC-IOS] simpan indeks gagal: \(error)")
+            mcLog("[MC-IOS] saving index failed: \(error)")
         }
     }
 
@@ -191,7 +191,7 @@ final class MCDownloader {
         devActiveFlag = devWanted && allowed
         let on = devActiveFlag
         devLock.unlock()
-        if on { mcLog("[MC-IOS] MOD PEMBANGUN AKTIF - fail tempatan tidak dipulihkan") }
+        if on { mcLog("[MC-IOS] DEVELOPER MODE ACTIVE - local files are not restored") }
     }
 
     private static func sum(_ l: [MCFileEntry]) -> Int64 {
@@ -208,12 +208,12 @@ final class MCDownloader {
     static func fetchDataSync(_ req: URLRequest) throws -> (Data, HTTPURLResponse) {
         let sem = DispatchSemaphore(value: 0)
         var result: Result<(Data, HTTPURLResponse), Error> =
-            .failure(MCError("tiada jawapan"))
+            .failure(MCError("no response"))
         let task = URLSession.shared.dataTask(with: req) { data, resp, err in
             defer { sem.signal() }
             if let err { result = .failure(err); return }
             guard let http = resp as? HTTPURLResponse else {
-                result = .failure(MCError("Bukan respons HTTP")); return
+                result = .failure(MCError("Not an HTTP response")); return
             }
             result = .success((data ?? Data(), http))
         }
@@ -233,7 +233,7 @@ final class MCDownloader {
             throw MCError("HTTP \(http.statusCode)")
         }
         guard let text = String(data: data, encoding: .utf8) else {
-            throw MCError("Respons bukan teks UTF-8")
+            throw MCError("Response is not UTF-8 text")
         }
         return text
     }
@@ -261,13 +261,13 @@ final class MCDownloader {
             guard http.statusCode == 200,
                   (try? JSONSerialization.jsonObject(with: data)) is [String: Any],
                   let text = String(data: data, encoding: .utf8) else {
-                mcLog("[MC-IOS] launcher.json: HTTP \(http.statusCode) atau bukan JSON")
+                mcLog("[MC-IOS] launcher.json: HTTP \(http.statusCode) or not JSON")
                 return nil
             }
             try? data.write(to: privateDir.appendingPathComponent(MCConfig.contentCache), options: .atomic)
             return text
         } catch {
-            mcLog("[MC-IOS] launcher.json gagal: \(error.localizedDescription)")
+            mcLog("[MC-IOS] launcher.json failed: \(error.localizedDescription)")
             return nil
         }
     }
@@ -309,18 +309,18 @@ final class MCDownloader {
                     got = true
                     break
                 } catch {
-                    mcLog("[MC-IOS] manifest \(u.lastPathComponent) gagal: \(error.localizedDescription)")
+                    mcLog("[MC-IOS] manifest \(u.lastPathComponent) failed: \(error.localizedDescription)")
                     if firstError == nil { firstError = error }
                 }
             }
-            if !got { throw firstError ?? MCError("Manifest tiada") }
+            if !got { throw firstError ?? MCError("Manifest missing") }
             writeFile(cacheURL, text)
         } catch {
-            mcLog("[MC-IOS] manifest gagal: \(error.localizedDescription)")
+            mcLog("[MC-IOS] manifest failed: \(error.localizedDescription)")
             online = false
             let msg = error.localizedDescription
             r["message"] = msg.contains("HTTP")
-                ? "Pelayan kemas kini: \(msg)" : "Tiada sambungan internet"
+                ? "Update server: \(msg)" : "No internet connection"
             guard let cached = readFile(cacheURL) else {
                 r["status"] = msg.contains("HTTP") ? "error" : "offline"
                 r["canPlay"] = false
@@ -336,7 +336,7 @@ final class MCDownloader {
                                      manifestURL: sourceURL)
         } catch {
             r["status"] = "error"
-            r["message"] = "Manifest rosak: \(error.localizedDescription)"
+            r["message"] = "Manifest corrupt: \(error.localizedDescription)"
             r["canPlay"] = false
             return r
         }
@@ -446,8 +446,8 @@ final class MCDownloader {
             let c = check(versionCode: Int.max)
             list = entries
             if list.isEmpty {
-                emitErr("Tiada senarai fail",
-                        c["message"] as? String ?? "Semak sambungan internet.")
+                emitErr("No file list",
+                        c["message"] as? String ?? "Check your internet connection.")
                 return
             }
         }
@@ -535,7 +535,7 @@ final class MCDownloader {
                 // log.txt: kemajuan setiap 10 s (supaya "bar tersekat" boleh dibezakan dari rangkaian perlahan)
                 if now.timeIntervalSince(logT) >= 10 {
                     logT = now
-                    mcLog(String(format: "[MC-IOS] muat turun: %.1f / %.1f MB, %.0f KB/s, %@ (%@)",
+                    mcLog(String(format: "[MC-IOS] download: %.1f / %.1f MB, %.0f KB/s, %@ (%@)",
                                  Double(b) / 1048576, Double(total) / 1048576, max(0, speed) / 1024, file, phase))
                 }
                 self.emit("progress", [
@@ -547,7 +547,7 @@ final class MCDownloader {
         }
         reporter.start()
 
-        mcLog(String(format: "[MC-IOS] muat turun mula: %ld fail, %.1f MB, %ld serentak",
+        mcLog(String(format: "[MC-IOS] download started: %ld files, %.1f MB, %ld in parallel",
                      need.count, Double(total) / 1048576, MCConfig.parallel))
 
         // ---- muat turun selari ----
@@ -573,7 +573,7 @@ final class MCDownloader {
                     saveLock.unlock()
                     if shouldSave { self.saveIndex() }
                 } catch {
-                    mcLog("[MC-IOS] gagal \(e.path): \(error.localizedDescription)")
+                    mcLog("[MC-IOS] failed \(e.path): \(error.localizedDescription)")
                     if !self.isCancelled {
                         progress.setFail("\(e.path): \(error.localizedDescription)")
                     }
@@ -589,15 +589,15 @@ final class MCDownloader {
         stop.signal()
         saveIndex()
 
-        let (akhir, _, _) = progress.snapshot()
-        mcLog(String(format: "[MC-IOS] muat turun tamat: %.1f / %.1f MB%@", Double(akhir) / 1048576,
-                     Double(total) / 1048576, progress.getFail().map { ", gagal: " + $0 } ?? ""))
+        let (doneBytes, _, _) = progress.snapshot()
+        mcLog(String(format: "[MC-IOS] download finished: %.1f / %.1f MB%@", Double(doneBytes) / 1048576,
+                     Double(total) / 1048576, progress.getFail().map { ", failed: " + $0 } ?? ""))
         if let msg = progress.getFail() {
-            emitErr("Muat turun gagal", "Fail: \(msg).")
+            emitErr("Download failed", "File: \(msg).")
         } else if isCancelled {
-            emitErr("Muat turun dihentikan", "")
+            emitErr("Download stopped", "")
         } else if !missing(entries).isEmpty {
-            emitErr("Fail tidak lengkap", "Ada fail gagal disahkan.")
+            emitErr("Files incomplete", "Some files failed verification.")
         } else {
             emit("done", ["total": total])
         }
@@ -638,13 +638,13 @@ final class MCDownloader {
             let n = try MCMd5.hashFile(at: target, into: md5) { progress.bump($0) }
             if md5.finalize() == e.md5 { return }
             progress.unBump(n)
-            mcLog("[MC-IOS] rosak, muat turun semula: \(e.path)")
+            mcLog("[MC-IOS] corrupt, downloading again: \(e.path)")
             try? FileManager.default.removeItem(at: target)
         }
 
-        var lastError: Error = MCError("tiada cubaan")
+        var lastError: Error = MCError("no attempts")
         for attempt in 1...MCConfig.retries {
-            if isCancelled { throw MCError("dihentikan") }
+            if isCancelled { throw MCError("stopped") }
             var counted: Int64 = 0
             do {
                 var md5 = MCMd5()
@@ -692,13 +692,13 @@ final class MCDownloader {
                 }
                 let got = fileSize(part)
                 if got != e.size {
-                    throw MCError("saiz \(got) != \(e.size)")
+                    throw MCError("size \(got) != \(e.size)")
                 }
                 if !e.md5.isEmpty {
                     let h = md5.finalize()
                     if h != e.md5 {
                         try? FileManager.default.removeItem(at: part)
-                        throw MCError("MD5 tak sepadan")
+                        throw MCError("MD5 mismatch")
                     }
                 }
                 // BUKAN try?: kalau tukar nama gagal, fail tiada di tempat
@@ -715,7 +715,7 @@ final class MCDownloader {
                 // seterusnya menyambung, bukan mula dari kosong.
                 progress.unBump(counted)
                 if isCancelled { break }
-                mcLog("[MC-IOS] \(e.path) cubaan \(attempt): \(error.localizedDescription)")
+                mcLog("[MC-IOS] \(e.path) attempt \(attempt): \(error.localizedDescription)")
                 Thread.sleep(forTimeInterval: Double(attempt))
             }
         }
@@ -749,8 +749,8 @@ private final class RangeFetch: NSObject, URLSessionDataDelegate {
     private var out: FileHandle?
     private var failure: Error?
     private var restart = false
-    private var disemak = false   // status respons dah disemak (potong pertama, atau tamat tanpa badan)
-    private let selesai = DispatchSemaphore(value: 0)
+    private var responseChecked = false   // status respons dah disemak (potong pertama, atau tamat tanpa badan)
+    private let finishSignal = DispatchSemaphore(value: 0)
 
     init(url: URL, part: URL, start: Int64, md5: MCMd5, progress: MCDownloader.Progress,
          cancelled: @escaping () -> Bool) {
@@ -782,7 +782,7 @@ private final class RangeFetch: NSObject, URLSessionDataDelegate {
         let session = URLSession(configuration: cfg, delegate: self, delegateQueue: q)
         let task = session.dataTask(with: req)
         task.resume()
-        while selesai.wait(timeout: .now() + 0.5) == .timedOut {
+        while finishSignal.wait(timeout: .now() + 0.5) == .timedOut {
             if cancelled() { task.cancel() }
         }
         // URLSession pegang delegasi (self) sampai dibatalkan: lepaskan
@@ -798,11 +798,11 @@ private final class RangeFetch: NSObject, URLSessionDataDelegate {
 
     /// Semak status sekali, sebelum bait pertama ditulis: true = tulis ke .mcpart. Dibaca dari task.response (bukan
     /// kaedah delegasi respons yang ada completionHandler) supaya tiada isu padanan tandatangan @Sendable SDK.
-    private func semakRespons(_ task: URLSessionTask) -> Bool {
-        if disemak { return out != nil }
-        disemak = true
+    private func checkResponse(_ task: URLSessionTask) -> Bool {
+        if responseChecked { return out != nil }
+        responseChecked = true
         guard let http = task.response as? HTTPURLResponse else {
-            failure = MCError("Bukan respons HTTP")
+            failure = MCError("Not an HTTP response")
             return false
         }
         let status = http.statusCode
@@ -821,8 +821,8 @@ private final class RangeFetch: NSObject, URLSessionDataDelegate {
             failure = MCError("HTTP \(status)")
             return false
         }
-        if status == 206, let julat = http.value(forHTTPHeaderField: "Content-Range"),
-           let mula = Self.mulaJulat(julat), mula != start {
+        if status == 206, let range = http.value(forHTTPHeaderField: "Content-Range"),
+           let begin = Self.rangeStart(range), begin != start {
             // Julat lain daripada yang diminta: bait tak boleh disambung di hujung .mcpart
             restart = true
             return false
@@ -848,7 +848,7 @@ private final class RangeFetch: NSObject, URLSessionDataDelegate {
     // Setiap potong badan: terus ke .mcpart + MD5 + kemajuan.
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
         guard failure == nil, !restart else { return }
-        guard semakRespons(dataTask), let out else {
+        guard checkResponse(dataTask), let out else {
             dataTask.cancel()
             return
         }
@@ -864,23 +864,23 @@ private final class RangeFetch: NSObject, URLSessionDataDelegate {
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        if error == nil && !disemak {
-            _ = semakRespons(task)   // respons tanpa badan (cth. 416, atau fail 0 bait)
+        if error == nil && !responseChecked {
+            _ = checkResponse(task)   // respons tanpa badan (cth. 416, atau fail 0 bait)
         }
         try? out?.synchronize()
         try? out?.close()
         out = nil
         if let error, failure == nil, !restart {
-            failure = cancelled() ? MCError("dihentikan") : error
+            failure = cancelled() ? MCError("stopped") : error
         }
-        selesai.signal()
+        finishSignal.signal()
     }
 
     /// "bytes 1000-1999/5000" -> 1000
-    private static func mulaJulat(_ s: String) -> Int64? {
+    private static func rangeStart(_ s: String) -> Int64? {
         let t = s.trimmingCharacters(in: .whitespaces).lowercased()
         guard t.hasPrefix("bytes ") else { return nil }
-        let julat = t.dropFirst(6).split(separator: "/").first ?? ""
-        return Int64(julat.split(separator: "-").first ?? "")
+        let range = t.dropFirst(6).split(separator: "/").first ?? ""
+        return Int64(range.split(separator: "-").first ?? "")
     }
 }

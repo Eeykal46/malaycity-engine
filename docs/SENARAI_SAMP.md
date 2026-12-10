@@ -10,12 +10,12 @@ panggil fungsi GTA ikut nama dari source, tiada hook.
 `tak berkenaan`. Lajur platform: iOS, Android 32-bit (armeabi-v7a), Android 64-bit (arm64-v8a), PC. Kod SA-MP sama
 untuk semua platform; Android dan PC jadi `siap` bila build F5/F6 ada.
 
-**Tick `diuji` hanya selepas user uji dan kata OK.** Satu fasa = satu batch: panduan uji (`mc/samp/uji/`) + skrip
+**Tick `diuji` hanya selepas user uji dan kata OK.** Satu fasa = satu batch: panduan uji (`mc/samp/test/`) + skrip
 PAWN bila ada server.
 
 ## SAMBUNG DI SINI
 
-- **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/uji/S0_PANDUAN.md` "Keputusan uji").
+- **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
   seterusnya: kad mcui bertindih menu jeda/peta GTA, dan mod SA-MP guna cache `MINFO.BIN`/`CINFO.BIN` mod OFF.
 - Seterusnya: **S1 Sambung** (RakNet, ClientJoin, InitGame). Perlu server ujian (soalan kepada user: server ujian
@@ -24,17 +24,17 @@ PAWN bila ada server.
   0x0 masa muat kolisi (pool ColModel 10150 penuh, cache CINFO SA-MP belum ada) sebelum sampai rangkaian → pintu #23
   pool ColModel 50000. **Uji 2 (10 Dis 08:52 + 08:54, tanpa laptop): tiada crash**, SA-MP ON masuk dunia, cache
   kolisi SA-MP dibina sekali (muat 9.6 s → 4.4 s), sorok mcui dalam menu, Start Game + simpanan jeda dihalang, kad
-  "tiada WiFi" betul. Sambungan ke server belum diuji (user di luar; uji laptop kemudian). CI `Uji SA-MP` (open.mp
-  Linux + `uji_s1`) uji protokol S1 tanpa telefon: **LULUS 10 Dis 09:05** (run 48445231222): kunci auth, ClientJoin,
+  "tiada WiFi" betul. Sambungan ke server belum diuji (user di luar; uji laptop kemudian). CI `SA-MP test` (open.mp
+  Linux + `samp_test`) uji protokol S1 tanpa telefon: **LULUS 10 Dis 09:05** (run 48445231222): kunci auth, ClientJoin,
   InitGame, ClientCheck (server terima jawapan), skor 77, WorldTime 21, join/quit pemain lain, gmx + InitGame semula.
   Seterusnya: uji iPhone + laptop (cari server WiFi), dan **S2 Spawn**: demo skrin pilih kelas A/B dihantar, tunggu
   pilihan user (`tools/demo/demo_spawn.html`).
 - **S2 Spawn: kod siap 10 Dis 2026 (14:10), CI lulus, tunggu uji iPhone.** User pilih skrin A2 gaya launcher (pulau
-  kelas + butang `<` `SPAWN` `>`), dibuat sama tepat (`tools/demo/semak_spawn.py`). Skop ditambah: kamera 157/158/162
+  kelas + butang `<` `SPAWN` `>`), dibuat sama tepat (`tools/demo/check_spawn.py`). Skop ditambah: kamera 157/158/162
   (dari S16) dan mati asas 53 (dari S9: open.mp tak jawab RequestClass/RequestSpawn bila pemain spawn dan belum mati).
-  CI Uji_C (bot) lalui semua: pilih 3 kelas, spawn ditolak, spawn, langkah 1-14, SpawnPlayer, mati + spawn semula,
+  CI Test_C (bot) lalui semua: pilih 3 kelas, spawn ditolak, spawn, langkah 1-14, SpawnPlayer, mati + spawn semula,
   ForceClassSelection + pilih kelas semula. Uji seterusnya: iPhone + laptop samp-server 0.3.7-R2 ikut
-  `mc/samp/uji/S2_PANDUAN.md` (sekali uji S1).
+  `mc/samp/test/S2_PANDUAN.md` (sekali uji S1).
 
 ## S0 Asas, tiada server (19)
 
@@ -50,15 +50,15 @@ PAWN bila ada server.
 | — | Pintu halang Start Game (menu jeda) | asas | diuji | belum | belum | belum |
 | — | Pintu halang simpanan jeda (`SaveGameForPause`) | asas | diuji | belum | belum | belum |
 | — | Matikan single player: 14 fungsi ikut `patches.cpp` app lama | asas | diuji (10/14; 4 kesan roda bila ada kenderaan) | belum | belum | belum |
-| — | Had stor model GTA (pintu data `mc_had_model.h`): ped 1000, atomik 20000, kenderaan 600; data `SAMP/` lebih had asal | asas | diuji | belum | belum | belum |
-| — | Pool ColModel 10150 → 50000 bila SA-MP ON (pintu #23 `mc_samp_besarkan_pool`): kolisi objek SA-MP `SAMPCOL.IMG` (crash 0x0 uji 9 Dis 23:15) | asas | diuji | belum | belum | belum |
+| — | Had stor model GTA (pintu data `mc_model_limits.h`): ped 1000, atomik 20000, kenderaan 600; data `SAMP/` lebih had asal | asas | diuji | belum | belum | belum |
+| — | Pool ColModel 10150 → 50000 bila SA-MP ON (pintu #23 `mc_samp_enlarge_pool`): kolisi objek SA-MP `SAMPCOL.IMG` (crash 0x0 uji 9 Dis 23:15) | asas | diuji | belum | belum | belum |
 | — | Peta terbuka penuh (`CTheZones`) | asas | diuji | belum | belum | belum |
 | — | `ScriptCommand` lewat `CRunningScript` (tanpa alamat) | asas | diuji | belum | belum | belum |
 | — | Log `[SAMP]` dalam log.txt | asas | diuji | belum | belum | belum |
 | — | WebView lutsinar mcui (WKWebView) + jambatan `mcNative` / `MC.recv` | asas | diuji | belum | belum | belum |
 | — | CI compile skrip PAWN jadi `.amx` | asas | siap | belum | belum | belum |
-| — | Sorok lapisan mcui bila menu GTA (jeda, peta, tetapan) terbuka (`mc_ui_tunjuk`) | asas | diuji (log) | belum | belum | belum |
-| — | Cache muat GTA ikut mod: SA-MP ON guna `mc_cache/samp_minfo.bin` + `samp_cinfo.bin`, cop data buang cache lapuk (`platform/kongsi/cache`) | asas | diuji | belum | belum | belum |
+| — | Sorok lapisan mcui bila menu GTA (jeda, peta, tetapan) terbuka (`mc_ui_show`) | asas | diuji (log) | belum | belum | belum |
+| — | Cache muat GTA ikut mod: SA-MP ON guna `mc_cache/samp_minfo.bin` + `samp_cinfo.bin`, cop data buang cache lapuk (`platform/shared/cache`) | asas | diuji | belum | belum | belum |
 
 ## S1 Sambung (12, + 5 asas)
 
@@ -77,16 +77,16 @@ PAWN bila ada server.
 | 103 | OnClientCheckResponse | RPC client → server | siap | belum | belum | belum |
 | 155 | minta skor & ping | RPC client → server | siap | belum | belum | belum |
 | — | RakNet edisi RakSAMP (`mc/samp/vendor/raknet`) + kunci auth 0.3.7 (diuji 5 pasangan jadual server) | asas | siap | belum | belum | belum |
-| — | Cari server dalam WiFi yang sama (query SA-MP unicast, `cari_lan.cpp`) ganti medan host:port | asas | siap | belum | belum | belum |
+| — | Cari server dalam WiFi yang sama (query SA-MP unicast, `lan_search.cpp`) ganti medan host:port | asas | siap | belum | belum | belum |
 | — | Sambung semula bila sambungan putus (app kembali dari latar belakang) + kad mcui / pulau / papan skor | asas | siap | belum | belum | belum |
 | — | Status sambungan dalam pulau (`cst`: searching / no WiFi / allow local network / server offline / connecting / joining / connected) ganti kad tengah | asas | siap (lulus CI notis) | belum | belum | belum |
 | — | Pulau notis gaya launcher (kotak sudut potong, bingkai merah, spin/dot) + semua notis English (user pilih 10 Dis) | asas | siap | belum | belum | belum |
 
 ## S2 Spawn + pemain sendiri (25)
 
-Kod siap 10 Dis 2026 (`mc/samp/core/pemain_saya.cpp`, `mc/samp/game_mobile/pemain_gta.cpp`, mcui `#spw`).
-CI lulus 10 Dis: iOS (run 48484267691) + Uji SA-MP client bot Uji_C (run 48484267715, semua semakan client +
-server). Uji iPhone: `mc/samp/uji/S2_PANDUAN.md`. Pintu data `CWorld::Players` → 1004 dipindah ke S3.
+Kod siap 10 Dis 2026 (`mc/samp/core/local_player.cpp`, `mc/samp/game_mobile/player_gta.cpp`, mcui `#spw`).
+CI lulus 10 Dis: iOS (run 48484267691) + SA-MP test client bot Test_C (run 48484267715, semua semakan client +
+server). Uji iPhone: `mc/samp/test/S2_PANDUAN.md`. Pintu data `CWorld::Players` → 1004 dipindah ke S3.
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|

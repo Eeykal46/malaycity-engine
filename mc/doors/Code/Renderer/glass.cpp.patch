@@ -1,0 +1,10 @@
+--- a/src/Code/Renderer/glass.cpp
++++ b/src/Code/Renderer/glass.cpp
+@@ -49,6 +49,7 @@
+ 
+ void CGlass::Init()
+ {
++    if (mc_samp_sp_disabled(MC_SP_GLASS_INIT)) return;
+     Int32 C;
+     UInt32 Segment;
+     float CenterX, CenterY;

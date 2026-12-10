@@ -85,7 +85,7 @@ struct MCManifest {
     static func parse(_ text: String, gpuType: String, manifestURL: URL = MCConfig.manifestURL) throws -> MCManifest {
         guard let data = text.data(using: .utf8),
               let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw MCError("Manifest bukan JSON objek")
+            throw MCError("Manifest is not a JSON object")
         }
 
         var server: MCServer?
@@ -117,7 +117,7 @@ struct MCManifest {
             ?? manifestURL
 
         guard let rawFiles = root["files"] as? [[String: Any]] else {
-            throw MCError("Manifest tiada senarai 'files'")
+            throw MCError("Manifest has no 'files' list")
         }
 
         var entries: [MCFileEntry] = []
