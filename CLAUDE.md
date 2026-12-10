@@ -22,6 +22,8 @@ Pemilik: Eeykal46. Dia boleh sambung dari mana-mana akaun/chat. **Repo ini ialah
 - Kerja separuh-separuh. Setiap batch ada panduan uji, dan skrip PAWN bila sudah sampai SA-MP.
 - **Sama fungsi di semua platform** (arahan user 9 Dis 2026): setiap skrip/kod mesti beri fungsi yang sama di Android 32-bit (armeabi-v7a), Android 64-bit (arm64-v8a), PC dan iOS. Kod yang dikongsi dalam `platform/kongsi/` (contoh bunyi: OpenAL Soft game + backend SDL), lapisan khusus platform nipis sahaja. Setiap batch: catat dalam `docs/SAMBUNG.md` platform mana dah ada fungsi tu dan mana belum.
 - UI: tiada warna kuning. Tunjuk demo gambar dulu, user pilih, baru tulis kod.
+- **Notifikasi dalam game: semua English**, pulau gaya launcher (`mc/ui/mcui` `#isl`). **Notifikasi lain, chat lain**:
+  jangan letak notifikasi dalam chat (arahan user 10 Dis 2026).
 - Jangan hantar fail build (ipa/apk/exe) kecuali user minta.
 - Data game (APK/OBB/IMG) jangan masuk repo.
 - Kredit Almamu + GPL-3 kekal (`KREDIT.md`, `LICENSE`).

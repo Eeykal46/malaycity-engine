@@ -153,7 +153,8 @@ extern "C" void mc_samp_lukis_2d(void)
     CFont::SetDropColor(CRGBA(0, 0, 0, 255));
     CFont::SetDropShadowPosition(0);
     CFont::SetEdge(1);
-    CFont::PrintString(RsGlobal.screenWidth * 0.5f, RsGlobal.screenHeight * 0.015f, teks_gxt);
+    // bawah skrin: atas tengah kini pulau notis mcui (gaya launcher, 10 Dis 2026), garis debug ni jangan bertindih
+    CFont::PrintString(RsGlobal.screenWidth * 0.5f, RsGlobal.screenHeight * 0.955f, teks_gxt);
 }
 
 extern "C" int mc_samp_mula_terus(int skrin_jeda)

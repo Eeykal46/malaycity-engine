@@ -17,7 +17,10 @@ Jambatan (sama semua platform):
 - JS -> native: `window.mcNative.send(ev, json)`, `setModal(bool)`, `setHot(x, y, w, h)` (pecahan skrin: kawasan yang
   ambil sentuhan), `showIme()`. `send` sampai ke `mc_ui_terima()` (`mc/samp/include/mc_samp.h`), diproses thread game.
 - native -> JS: `MC.recv(ev, data)` lewat `mc_ui_hantar(ev, json)` (disediakan platform).
-- mcui hantar `ready` bila siap dimuat; SA-MP balas dengan keadaan sekarang (S0: `conn` false + `cnh`).
+- mcui hantar `ready` bila siap dimuat; SA-MP balas dengan keadaan sekarang (`conn`, dan `cst` kalau belum bersambung).
+- Notis = pulau atas tengah (`#isl`) gaya launcher (salinan `#island.cb` launcher), **semua English**; notis lain, chat
+  lain (arahan user 10 Dis 2026). Status sambungan: `cst` `{k: spin|ok|warn|err, t: teks, s: nama server}` (`ok` =
+  notis sekejap "Connected · nama"); kad tengah `#cn` tak dipapar lagi. Semak rupa: `tools/demo/semak_notis.py`.
 
 Fon: `f/tektur900y.ttf` (Tektur Black, Y dibetulkan, lesen OFL: `platform/ios/launcher/assets/launcher/media/fonts/
 OFL_Tektur.txt`). `f/gtaweap3.ttf` (fon ikon senjata SA-MP, untuk kill feed) **tak masuk repo**: fail game/SA-MP.

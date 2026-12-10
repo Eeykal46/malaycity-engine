@@ -92,6 +92,7 @@ jobs:
           if ! grep -q "Legacy Network started" server.log; then cat server.log; exit 1; fi
           # A: 60 s. B masuk pada ~8 s selama 10 s (A nampak join + quit). gmx pada ~25 s (A mula semula, sambung lagi).
           ./bina/uji_s1 127.0.0.1 7777 Uji_A 60 tersambung cek skor:77 masa:21 join:Uji_B quit:Uji_B gmx \
+            "notis:Connecting to server" "notis:Joining the game" "notis:Connected" "notis:Server restarting" \
             > klien_a.log 2>&1 &
           A=$!
           sleep 8

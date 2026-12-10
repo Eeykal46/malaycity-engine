@@ -37,7 +37,8 @@ Sama untuk semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC). Pelan fasa
    skor & ping (minta setiap 3 s bila papan skor terbuka).
 5. `game_mobile/pintu.cpp`: jam dunia ditahan pada jam server (`CClock::SetGameClock` setiap frame), cuaca InitGame
    (`CWeather::ForceWeatherNow`), teks status atas skrin.
-6. mcui: kad menyambung (`cnh` = status cari / host:port), `conn`, pulau `count`, papan skor `players`, `net` bila putus.
+6. mcui: notis sambungan dalam pulau (`cst`, English, gaya launcher; 10 Dis 2026 ganti kad `cnh`), `conn`, pulau
+   `count`, papan skor `players`, `net` bila putus.
 7. Uji tanpa telefon: `tools/uji_rangkaian/uji_s1.cpp` (Linux, client tanpa GTA: `uji_s1 <host|lan> <port> <nama> <saat>
    [semakan]`).
 

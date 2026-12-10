@@ -32,13 +32,15 @@ bool Diambil = false;
 bool Bermula = false;
 mcsamp::ServerLan Hasil;
 std::string Status = "belum mula";
-std::string Ringkas = "mula cari";  // untuk kad mcui
+std::string Ringkas = "mula cari";  // untuk teks status ringkas (garis debug atas skrin)
+mcsamp::KeadaanLan Keadaan = mcsamp::KeadaanLan::Cari;
 
-void set_status(const std::string &s, const std::string &ringkas)
+void set_status(const std::string &s, const std::string &ringkas, mcsamp::KeadaanLan keadaan)
 {
     std::lock_guard<std::mutex> k(Kunci);
     Status = s;
     Ringkas = ringkas;
+    Keadaan = keadaan;
 }
 
 #ifndef _WIN32
@@ -141,7 +143,7 @@ void imbas(int port)
     const int sock = socket(AF_INET, SOCK_DGRAM, 0);
     if (sock < 0)
     {
-        set_status("soket UDP gagal", "soket UDP gagal");
+        set_status("soket UDP gagal", "soket UDP gagal", mcsamp::KeadaanLan::Gagal);
         mc_samp_log("cari server WiFi: soket UDP gagal");
         return;
     }
@@ -184,7 +186,9 @@ void imbas(int port)
         std::string ringkas = !alamat     ? "tiada WiFi, sambung WiFi yang sama dengan laptop"
                               : !dihantar ? "izinkan Rangkaian Setempat (Tetapan > MalayCity)"
                                           : "cubaan " + std::to_string(cubaan) + ", " + std::to_string(alamat) + " alamat";
-        set_status(st, ringkas);
+        set_status(st, ringkas, !alamat ? mcsamp::KeadaanLan::TiadaWifi
+                                : !dihantar ? mcsamp::KeadaanLan::TiadaIzin
+                                            : mcsamp::KeadaanLan::Cari);
         if (cubaan <= 3 || cubaan % 20 == 0)
             mc_samp_log("cari server WiFi: %s%s", st,
                         alamat && !dihantar ? " (semua gagal dihantar: izin Rangkaian Setempat belum diberi?)" : "");
@@ -234,7 +238,7 @@ bool cari_lan_mula(int port)
 #ifdef _WIN32
     // PC (F6): Winsock + GetAdaptersAddresses belum ditulis
     (void)port;
-    set_status("cari WiFi belum ada di platform ni", "cari WiFi belum ada di platform ni");
+    set_status("cari WiFi belum ada di platform ni", "cari WiFi belum ada di platform ni", mcsamp::KeadaanLan::Gagal);
     return false;
 #else
     {
@@ -256,6 +260,12 @@ bool cari_lan_hasil(ServerLan &hasil)
     Diambil = true;
     hasil = Hasil;
     return true;
+}
+
+KeadaanLan cari_lan_keadaan()
+{
+    std::lock_guard<std::mutex> k(Kunci);
+    return Keadaan;
 }
 
 void cari_lan_status(char *keluar, unsigned saiz, bool ringkas)

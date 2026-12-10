@@ -4,6 +4,7 @@
 //
 //   uji_s1 <host|lan> <port> <nama> <saat> [semakan ...]      (lan = cari server dalam rangkaian setempat)
 //   semakan: tersambung | gmx | join:<nama> | quit:<nama> | cek | skor:<n> | masa:<jam> | ditolak | tak_jawab
+//            | notis:<teks> (notis pulau mcui "cst" yang mengandungi teks, contoh notis:Joining the game)
 //            | cari_lan
 // Keluar 0 bila semua semakan jumpa dalam log; 1 kalau ada yang tiada.
 #include "mc_samp.h"
@@ -81,6 +82,8 @@ bool semak(const std::string &s)
         return ada(": skor " + nilai + ",");
     if (jenis == "masa")
         return ada("WorldTime: jam dunia " + nilai) || ada(", jam " + nilai + ", cuaca");
+    if (jenis == "notis")
+        return ada("UI cst {\"k\":\"") && ada("\"t\":\"" + nilai);
     return false;
 }
 }  // namespace

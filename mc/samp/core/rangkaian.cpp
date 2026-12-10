@@ -77,7 +77,8 @@ Keadaan Kini = Keadaan::Tiada;
 bool PernahSambung = false;
 uint32_t MasaSambung, MasaTerima, MasaMintaSkor, MasaPapanSkor, MasaBilangan, MasaStatusLan;
 unsigned BilCubaan;
-std::string StatusKad;  // teks selepas host:port pada kad menyambung mcui
+std::string StatusKad;  // teks status ringkas (Melayu) untuk garis debug atas skrin, bukan notis
+std::string NotisTerakhir;  // JSON notis sambungan mcui terakhir ("cst"), dihantar semula bila mcui sedia
 
 TetapanServer Tetapan;
 uint32_t VersiTetapan;
@@ -139,29 +140,25 @@ void mula_dns()
 
 // ---------------------------------------------------------------- UI mcui
 
-void ui_kad()
+// Notis sambungan mcui (pulau gaya launcher, semua English; arahan user 10 Dis 2026: notis lain, chat lain).
+// jenis: spin (sedang berjalan), ok (berjaya: notis sekejap), warn (user perlu buat sesuatu), err (gagal).
+// teks = literal kita sendiri (ASCII/UTF-8, tiada " atau \); tambahan = teks dari server (CP1252, contoh nama server).
+void notis(const char *jenis, const char *teks, const char *tambahan = nullptr)
 {
-    std::string t = Kini == Keadaan::CariLan ? "cari server dalam WiFi, port " + std::to_string(Server.port)
-                                             : Server.host + ":" + std::to_string(Server.port);
-    if (!StatusKad.empty())
-        t += " · " + StatusKad;  // UTF-8 terus (teks kita, bukan dari server)
-    std::string json = "\"";
-    for (char c : t)
-    {
-        if (c == '"' || c == '\\')
-            json += '\\';
-        json += c;
-    }
-    json += '"';
-    mc_ui_hantar("cnh", json.c_str());
+    std::string j = std::string("{\"k\":\"") + jenis + "\",\"t\":\"" + teks + "\"";
+    if (tambahan && tambahan[0])
+        j += ",\"s\":" + json_cp1252(tambahan);
+    j += '}';
+    if (j == NotisTerakhir)
+        return;
+    NotisTerakhir = j;
+    mc_ui_hantar("cst", j.c_str());
 }
 
+// Status ringkas (Melayu) untuk garis debug atas skrin (teks_status). Bukan notis: notis guna notis().
 void status_kad(const char *teks)
 {
-    if (StatusKad == (teks ? teks : ""))
-        return;
     StatusKad = teks ? teks : "";
-    ui_kad();
 }
 
 std::string json_pemain()
@@ -211,7 +208,10 @@ void tukar(Keadaan baru, const char *sebab)
     else if (PernahSambung)
         mc_ui_hantar("net", "1");
     if (sekarang)
+    {
         PernahSambung = true;
+        NotisTerakhir.clear();  // mcui padam notis sambungan bila bersambung; notis sama nanti mesti dihantar semula
+    }
     mc_ui_hantar("conn", sekarang ? "1" : "0");
     if (sekarang)
         ui_bilangan(true);
@@ -268,6 +268,7 @@ void paket_bersambung(Packet *p)
     cabaran ^= (uint32_t)VersiNetgame;
     tukar(Keadaan::TungguJoin, nullptr);
     status_kad("masuk ke server...");
+    notis("spin", "Joining the game\u2026");
 
     const uint8_t panjang_nama = (uint8_t)strlen(NamaSaya);
     const uint8_t panjang_auth = (uint8_t)strlen(AuthBs);
@@ -313,22 +314,28 @@ void terima_paket()
         case ID_CONNECTION_ATTEMPT_FAILED:
             status_kad("server tak jawab, cuba lagi...");
             tukar(Keadaan::TungguSambung, "server tak jawab");
+            notis("err", "Server offline");  // cubaan sambung diteruskan senyap; notis kekal sampai server jawab
             break;
         case ID_NO_FREE_INCOMING_CONNECTIONS:
             status_kad("server penuh, cuba lagi...");
             tukar(Keadaan::TungguSambung, "server penuh");
+            notis("err", "Server full");
             break;
         case ID_DISCONNECTION_NOTIFICATION:
             putus(Keadaan::Diputus, "server tutup sambungan (kick, ban atau server tutup)", "server tutup sambungan", 0);
+            notis("err", "Disconnected by server");
             break;
         case ID_CONNECTION_LOST:
             putus(Keadaan::TungguSambung, "sambungan terputus, sambung semula", "sambungan terputus, sambung semula...", 0);
+            notis("spin", "Reconnecting\u2026");
             break;
         case ID_CONNECTION_BANNED:
             putus(Keadaan::Ditolak, "diharamkan dari server (ban)", "diharamkan dari server", 0);
+            notis("err", "You are banned from this server");
             break;
         case ID_INVALID_PASSWORD:
             putus(Keadaan::Ditolak, "kata laluan server salah", "kata laluan server salah", 0);
+            notis("err", "Wrong server password");
             break;
         case ID_FAILED_INITIALIZE_ENCRIPTION:
             mc_samp_log("RakNet: gagal mula penyulitan");
@@ -408,6 +415,8 @@ void rpc_init_game(RPCParameters *r)
                 t.jalan_cj, t.bonus_stunt, t.matikan_pintu_interior, t.enjin_lampu_manual, (int)t.kadar_kaki,
                 (int)t.kadar_kenderaan, (int)t.kadar_tembak, (int)t.gandaan_hantar, (int)t.pampasan_lag, t.mod_lan);
     status_kad(nullptr);
+    if (!PernahSambung)
+        notis("ok", "Connected", t.nama_server);
     tukar(Keadaan::Tersambung, nullptr);
 }
 
@@ -423,10 +432,14 @@ void rpc_connection_rejected(RPCParameters *r)
         "mod client salah",
         "tiada slot pemain kosong",
     };
+    static const char *const SebabNotis[] = {
+        "Connection rejected", "Wrong client version", "Name not accepted", "Wrong client mod", "Server full",
+    };
     const char *teks = Sebab[sebab < 5 ? sebab : 0];
     char log[160];
     snprintf(log, sizeof(log), "ConnectionRejected %u: %s", (unsigned)sebab, teks);
     putus(Keadaan::Ditolak, log, teks, 300);
+    notis("err", SebabNotis[sebab < 5 ? sebab : 0]);
 }
 
 void rpc_server_join(RPCParameters *r)
@@ -490,6 +503,7 @@ void rpc_game_mode_restart(RPCParameters *r)
     MinitDunia = 0;
     TahanMasa = true;
     tukar(Keadaan::MulaSemula, "GameModeRestart (gmx), tunggu InitGame baru");
+    notis("spin", "Server restarting\u2026");
 }
 
 void rpc_timer_update(RPCParameters *r)
@@ -586,7 +600,10 @@ void cuba_sambung(uint32_t sekarang)
     if (ip.empty())
     {
         if (gagal)
+        {
             status_kad("tak jumpa alamat server (semak internet)");
+            notis("err", "Server address not found: check internet");
+        }
         return;
     }
     BilCubaan++;
@@ -596,7 +613,10 @@ void cuba_sambung(uint32_t sekarang)
     if (Klien->Connect(ip.c_str(), (unsigned short)Server.port, 0, 0, 2))
         tukar(Keadaan::Menyambung, nullptr);
     else
+    {
         status_kad("gagal buka sambungan, cuba lagi...");
+        notis("err", "Connection failed, retrying\u2026");
+    }
 }
 }  // namespace
 
@@ -643,6 +663,7 @@ void server_sedia(const char *host, int port, const char *kata_laluan, const cha
     mula_dns();
     MasaSambung = ms_sekarang() - SelaSambung;
     Kini = Keadaan::TungguSambung;
+    notis("spin", "Connecting to server\u2026");
 }
 
 void server_lan(int port, const char *versi)
@@ -654,11 +675,13 @@ void server_lan(int port, const char *versi)
         char st[200];
         cari_lan_status(st, sizeof(st));
         mc_samp_log("rangkaian: cari server WiFi tak boleh: %s", st);
+        notis("err", "Server search failed");
         return;
     }
     mc_samp_log("rangkaian: cari server SA-MP dalam WiFi yang sama (port %d), client %s, nama \"%s\"", port,
                 Server.versi.c_str(), NamaSaya);
     Kini = Keadaan::CariLan;
+    notis("spin", "Searching for server\u2026");
     MasaStatusLan = ms_sekarang();
 }
 
@@ -692,7 +715,7 @@ void rangkaian_proses()
             MasaSambung = sekarang - SelaSambung;
             tukar(Keadaan::TungguSambung, "server WiFi dijumpai");
             status_kad(nullptr);
-            ui_kad();
+            notis("spin", "Connecting to server\u2026");
         }
         else if (sekarang - MasaStatusLan >= 3000)
         {
@@ -700,6 +723,21 @@ void rangkaian_proses()
             char st[200];
             cari_lan_status(st, sizeof(st), true);
             status_kad(st);
+            switch (cari_lan_keadaan())
+            {
+            case KeadaanLan::TiadaWifi:
+                notis("err", "No WiFi: join the same WiFi as the laptop");
+                break;
+            case KeadaanLan::TiadaIzin:
+                notis("warn", "Allow Local Network: Settings > MalayCity");
+                break;
+            case KeadaanLan::Gagal:
+                notis("err", "Server search failed");
+                break;
+            default:
+                notis("spin", "Searching for server\u2026");
+                break;
+            }
         }
     }
     if (Kini == Keadaan::TungguSambung)
@@ -833,15 +871,17 @@ void ui_keadaan()
 {
     if (!Klien)
     {
-        // tiada server: kad menyambung dengan teks fasa (macam S0)
+        // tiada server (S0 / SA-MP tanpa server): notis sahaja
         mc_ui_hantar("conn", "0");
-        mc_ui_hantar("cnh", "\"" MC_SAMP_FASA " · belum ada server\"");
+        notis("warn", "No server set");
+        mc_ui_hantar("cst", NotisTerakhir.c_str());
         return;
     }
     mc_ui_hantar("conn", Kini == Keadaan::Tersambung ? "1" : "0");
-    ui_kad();
     if (Kini == Keadaan::Tersambung)
         ui_bilangan(true);
+    else if (!NotisTerakhir.empty())
+        mc_ui_hantar("cst", NotisTerakhir.c_str());  // mcui baru sedia: hantar semula notis sambungan semasa
 }
 
 void papan_skor(bool buka)

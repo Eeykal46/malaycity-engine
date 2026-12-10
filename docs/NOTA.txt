@@ -574,3 +574,27 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Dihantar: 1_Notis_gaya_launcher.png, 2_Notis_gaya_launcher_semua_keadaan.png (rujukan launcher + 7 keadaan baru +
   5 notis mcui sedia ada dalam gaya ini), 3_Spawn_A2_gaya_launcher.png. Tanya: notis sambungan sahaja atau semua notis
   dalam game guna gaya ini; spawn A2 gaya launcher OK.
+
+[10 Dec 2026 11:15] NOTIS DALAM GAME GAYA LAUNCHER + SEMUA ENGLISH (DIBINA)
+- User (11:03, gambar 3_Spawn_A2_gaya_launcher): "dah ok tapi aku nak notification semua bahasa english, kau kena
+  ingat, ni notification lain chat lain". Disimpan: CLAUDE.md (Peraturan tetap), mc/ui/README.md, memori.
+- mcui (mc/ui/mcui/index.html): CSS #isl ganti "pulau gaya A" (heksagon, garis bawah) dengan salinan #island.cb
+  launcher: clip-path sudut potong --c 9px, ::before cincin 1px rgba(255,46,77,.75) (err #ff6a80), ::after isi hitam,
+  tinggi 32px, top 9px, max 62vw, McMono 11.5px uppercase .12em; .dot bulat merah + gelang ping (lping), .dot.w cincin,
+  .spin cincin putih 18% atas merah; .msg (isi PM) huruf asal. Titik hijau (.dot.g) jadi merah dalam pulau.
+  JS: event baru `cst` {k,t,s} (ok -> notis sekejap; lain -> S.cst kekal sampai conn 1), island() bila !conn tunjuk
+  S.cst atau netDown; kad #cn sentiasa disorok; netDown "Server restarting…" / "Reconnecting…" (spin); "Reconnected";
+  kiraan "N Players"; teks English: You killed X / Killed by X / You died / Select a row first / No object there /
+  Device changed: reconnect to use it / Command X removed / Type a command first, then + Add / Reset · N items moved...
+  / N boxes overlap... / HUD layout saved / Edit HUD needs a server connection / X reset / Voice reset / Phone settings
+  limit the screen to... / This screen maxes out at... / Waypoint needs a server connection / Player position not known
+  yet / Wanted by police / No longer wanted / Tap an object to select / N blocked / Reply.
+- Native: rangkaian.cpp notis(jenis, teks, tambahan) -> mc_ui_hantar("cst") (nyahduplikat, NotisTerakhir dihantar
+  semula pada ui_keadaan/ready, dikosongkan bila Tersambung). ui_kad()/"cnh" dibuang; status_kad() kini cuma garis
+  debug (Melayu, bukan notis). cari_lan: enum KeadaanLan {Cari, TiadaWifi, TiadaIzin, Gagal} + cari_lan_keadaan().
+  "Connected · <server>" hanya sambungan pertama (sambung semula guna net 1 "Reconnected").
+- pintu.cpp: garis debug "MALAYCITY SA-MP S1 - ..." dari atas (0.015) ke bawah (0.955) supaya tak bertindih pulau.
+- Semak: uji_s1 tempatan tanpa server -> cst "Connecting to server…" lalu 7 s "Server offline" (2/2 semakan notis);
+  semak_a64 pintu.cpp OK; tools/demo/semak_notis.py (mcui sebenar dipacu MC.recv, 16 keadaan) = sama dengan rujukan
+  pulau launcher. CI uji_samp: tambah semakan notis:Connecting to server / Joining the game / Connected / Server
+  restarting.

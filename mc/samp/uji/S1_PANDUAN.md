@@ -45,15 +45,16 @@ open.mp dan samp-server ada versi Windows dan Linux sahaja. Laptop Mac: berhenti
 5. Sambung iPhone ke WiFi yang sama dengan laptop. Pasang IPA baru, SA-MP Client **ON**, tekan **MAIN**.
 6. Kali pertama iOS tanya "MalayCity would like to find and connect to devices on your local network": tekan
    **Allow**. (Tertekan Don't Allow: Tetapan iPhone > MalayCity > Local Network ON, buka game semula.)
-7. Kad MALAYCITY tunjuk `cari server dalam WiFi, port 7777 · cubaan N`, lepas tu IP laptop. Bila bersambung kad hilang,
-   teks atas jadi `MALAYCITY SA-MP S1 - tersambung: MALAYCITY UJI S1 (id 0, 1 pemain)`.
+7. Notis pulau atas tengah (gaya launcher, English; 10 Dis 2026 ganti kad tengah): `SEARCHING FOR SERVER…` →
+   `CONNECTING TO SERVER…` → `JOINING THE GAME…` → `CONNECTED · MALAYCITY UJI S1` (3 s) → `1 PLAYER`. Garis debug
+   bawah skrin: `MALAYCITY SA-MP S1 - tersambung: MALAYCITY UJI S1 (id 0, 1 pemain)`.
 8. Konsol laptop: `[UJI S1] <nama> (id 0) masuk, client 0.3.7` dan `[UJI S1] ClientCheck jawapan ... hasil 0`.
 9. Tunggu 5 saat: konsol `[UJI S1] SetWorldTime(21) dihantar`, langit di telefon jadi malam (jam 21:00, tak bergerak).
 10. Tekan pulau kecil di atas skrin: papan skor tunjuk nama kau, skor **77** dan ping.
-11. Taip `gmx` dalam konsol laptop (Enter). Telefon: kejap "server mula semula", lepas tu tersambung semula sendiri
-    (siang semula, jam 12).
-12. (Kalau ada client kedua: PC SA-MP / app Android lama sambung ke IP laptop) teks atas jadi `2 pemain`, keluar jadi
-    `1 pemain`.
+11. Taip `gmx` dalam konsol laptop (Enter). Telefon: notis `SERVER RESTARTING…`, lepas tu `RECONNECTED` dan
+    tersambung semula sendiri (siang semula, jam 12).
+12. (Kalau ada client kedua: PC SA-MP / app Android lama sambung ke IP laptop) pulau jadi `2 PLAYERS`, keluar jadi
+    `1 PLAYER`.
 13. Tutup app (leret ke atas). Konsol laptop: `[UJI S1] id 0 keluar, sebab ...`.
 14. Hantar: `log.txt` telefon (Files > MalayCity), gambar skrin, dan isi konsol laptop (atau `log.txt` folder server).
 
@@ -77,11 +78,12 @@ open.mp dan samp-server ada versi Windows dan Linux sahaja. Laptop Mac: berhenti
 
 ## Kalau tak jumpa server
 
-- `0/253 alamat` atau kad `izinkan Rangkaian Setempat`: izin Local Network belum diberi (langkah 6).
+- Notis `ALLOW LOCAL NETWORK: SETTINGS > MALAYCITY` (log `0/253 alamat`): izin Local Network belum diberi (langkah 6).
 - Cubaan naik tapi tak jumpa: Windows Firewall halang (langkah 4), server bukan port 7777, atau router asingkan peranti
   (WiFi tetamu / "AP isolation"). Cara lain: hidupkan **Personal Hotspot** iPhone, sambung laptop ke hotspot tu, buka
   semula server dan game.
-- `tiada WiFi`: iPhone guna data selular sahaja.
+- Notis `NO WIFI: JOIN THE SAME WIFI AS THE LAPTOP` (log `tiada WiFi`): iPhone guna data selular sahaja.
+- Notis `SERVER OFFLINE`: server jumpa tapi tak jawab sambungan (server tutup / firewall), cubaan diteruskan senyap.
 
 ## Uji automatik (CI, tanpa telefon)
 
