@@ -559,3 +559,18 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   RECONNECTING, SERVER RESTART, RECONNECTED), 4_Spawn_A1_plat_atas_butang, 5_Spawn_A2_info_dalam_pulau_atas,
   6_UI_pulau_dan_kill_feed (gtaweap3 dari MALAYCITY_FULL untuk demo sahaja, tak masuk repo), 7_UI_senarai_pemain,
   8_UI_dialog. Tunggu pilihan: notis 1 / 2 / dua-dua, spawn A1 / A2.
+
+[10 Dec 2026 11:02] DEMO NOTIS GAYA PULAU LAUNCHER
+- User (10:58) hantar tangkapan demo 5 (spawn A2) + demo 1 (chat atas kiri): "tapi aku nak ubah notification macam app
+  lama check balik bagi demo notification dia macam kat launcher game".
+- Semak launcher (platform/ios/launcher/assets/launcher/index.html, port dari app lama): notis = #island.cb (kotak
+  sudut potong --c 9px, bingkai merah 75% 1px, isi hitam, tinggi 32px, top 9px tengah), ikon .spin (cincin, atas merah)
+  / .dot (titik merah + gelang ping) / .dot.warn (cincin kosong), .err (bingkai #ff6a80, teks #ff8a9a, gegar), teks
+  Mono (Share Tech Mono) 11.5px huruf besar jarak .12em; island(kind, text) contoh "Connecting to server…",
+  "Server offline", "Game files ready".
+- Alat: tools/demo/pulau_launcher.css (salinan tepat, awalan lp-, animasi dibekukan untuk gambar),
+  tools/demo/demo_notis.py (atas mcui sebenar; baris rujukan = island('spin','Connecting to server…') launcher sebenar),
+  demo_spawn.html ?v=A3 (A2 dengan pulau gaya launcher).
+- Dihantar: 1_Notis_gaya_launcher.png, 2_Notis_gaya_launcher_semua_keadaan.png (rujukan launcher + 7 keadaan baru +
+  5 notis mcui sedia ada dalam gaya ini), 3_Spawn_A2_gaya_launcher.png. Tanya: notis sambungan sahaja atau semua notis
+  dalam game guna gaya ini; spawn A2 gaya launcher OK.

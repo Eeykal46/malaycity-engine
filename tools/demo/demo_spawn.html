@@ -2,11 +2,13 @@
 <!-- HTML, tools/demo/demo_spawn.html, demo sahaja (bukan kod game). Skrin pilih kelas SA-MP fasa S2 untuk user pilih
      sebelum kod mcui ditulis (CLAUDE.md: demo gambar dulu). ?v=A sama app Android lama (UIA10 pilihan 07: plat
      "CLASS 03 / 12 · SKIN 280" atas butang << SPAWN >>, gaya A), ?v=B butang tepi ikut ibu jari, ?v=A2 butang A +
-     info kelas dalam pulau atas (gaya pulau mcui), ?v=bg latar sahaja (&w=0 tanpa watak, untuk demo mcui). Saiz
+     info kelas dalam pulau atas (gaya pulau mcui), ?v=A3 sama A2 tapi pulau gaya LAUNCHER (pulau_launcher.css),
+     ?v=bg latar sahaja (&w=0 tanpa watak, untuk demo mcui). Saiz
      iPhone 13 Pro landskap 844x390 CSS px, kawasan selamat takuk 47 px. Gambar: tools/demo/demo_spawn.py. -->
 <html lang="ms">
 <head>
 <meta charset="utf-8">
+<link rel="stylesheet" href="pulau_launcher.css">
 <style>
 @font-face{font-family:McTek;src:url("../../mc/ui/mcui/f/tektur900y.ttf");font-weight:900}
 @font-face{font-family:McMono;src:url("../../platform/ios/launcher/assets/launcher/media/fonts/share-tech-mono-latin-400-normal.woff2")}
@@ -89,15 +91,16 @@ const q = new URLSearchParams(location.search), v = q.get('v') || 'A';
 if (q.get('w') === '0') document.querySelector('.watak').style.display = 'none';
 const W = 844, H = 390, kiri = 47, kanan = 47;   // kawasan selamat takuk iPhone landskap
 let h = '';
-if (v === 'A' || v === 'A2') {
+if (v === 'A' || v === 'A2' || v === 'A3') {
   // A: sama app Android lama: plat 8 px atas butang, tiga butang di tengah bawah
   const bh = 40, pw = 64, sw = 168, gap = 10, bawah = 22;
   const jum = pw * 2 + sw + gap * 2, x0 = (W - jum) / 2, y = H - bawah - bh;
   if (v === 'A') h += plat(W / 2, y - 8 - 24);
-  else h += '<div class="pulau"><i></i><b>CLASS 03 / 12</b><span>&middot; SKIN 280</span></div>';
+  else if (v === 'A2') h += '<div class="pulau"><i></i><b>CLASS 03 / 12</b><span>&middot; SKIN 280</span></div>';
+  else h += '<div class="lp-pulau lp-cb"><div class="lp-dot"></div><div class="txt">Class 03 / 12 &middot; Skin 280</div></div>';
   h += butang(x0, y, pw, bh, 1, '<') + butang(x0 + pw + gap, y, sw, bh, 2, 'SPAWN') +
        butang(x0 + pw + gap + sw + gap, y, pw, bh, 1, '>');
-  document.getElementById('tag').innerHTML = v === 'A' ? 'DEMO <b>A1</b>' : 'DEMO <b>A2</b>';
+  document.getElementById('tag').innerHTML = v === 'A' ? 'DEMO <b>A1</b>' : v === 'A2' ? 'DEMO <b>A2</b>' : 'DEMO <b>A2</b> &middot; GAYA LAUNCHER';
 } else if (v === 'bg') {
   // latar sahaja (demo mcui letak UI sendiri di atas)
 } else {
