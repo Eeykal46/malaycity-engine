@@ -3,6 +3,10 @@
 Server ujian jalan di laptop. iPhone dan laptop guna **WiFi yang sama**. Game cari sendiri server SA-MP dalam WiFi
 (port **7777**), tak perlu taip IP. Server MALAYCITY RP sebenar belum disambung dalam fasa ni.
 
+**10 Dis 2026: build S2 keluar. Uji S1 dan S2 sekali ikut `S2_PANDUAN.md`** (langkah bertanda S1). Beza dari
+panduan ni: `mc_uji.amx` terkini nama server `MALAYCITY UJI S2`; lepas sambung keluar skrin muat (pemandangan LS) dan
+skrin pilih kelas, pulau tunjuk kelas (bukan bilangan pemain) sampai spawn; papan skor dibuka lepas spawn.
+
 Beri user **satu langkah setiap mesej** (tunggu dia kata siap).
 
 ## Laptop (sekali sahaja)
@@ -87,7 +91,7 @@ open.mp dan samp-server ada versi Windows dan Linux sahaja. Laptop Mac: berhenti
 
 ## Uji automatik (CI, tanpa telefon)
 
-Workflow `.github/workflows/uji_samp.yml` ("Uji SA-MP", ubuntu): bina `tools/uji_rangkaian/uji_s1` (kod `mc/samp/core`
+Workflow `.github/workflows/uji_samp.yml` ("Uji SA-MP", ubuntu): bina `tools/uji_rangkaian/uji_samp` (dulu `uji_s1`; kod `mc/samp/core`
 + RakNet `-DNDEBUG`, sama dengan telefon tanpa GTA), compile `mc_uji.pwn`, jalankan open.mp Linux x86 terbaru
 (`config.json`: `main_scripts ["mc_uji 1"]`), dua client: Uji_A 60 s (tersambung, cek, skor:77, masa:21, join/quit
 Uji_B, gmx), Uji_B masuk ~8 s selama 10 s; `gmx` ditulis ke konsol server (FIFO) ~25 s. Log server + client: artifact

@@ -78,11 +78,18 @@ dua kali.
   (dari S0). **Kod siap 9 Dis (tunggu uji):** `mc/samp/core/rangkaian.cpp` + RakNet vendor; server ujian = laptop
   user dalam WiFi yang sama (9 Dis 18:50), jadi medan host:port diganti cari server WiFi automatik (`cari_lan.cpp`,
   query SA-MP unicast port 7777). Panduan: `mc/samp/uji/S1_PANDUAN.md`. **Protokol lulus CI 10 Dis** (workflow
-  `Uji SA-MP`: open.mp 1.6.7 Linux + 2 client `uji_s1`); uji iPhone dengan laptop belum.
-- **S2 Spawn + pemain sendiri (16):** RequestClass (128 dua arah), RequestSpawn (129 dua arah), Spawn (52),
-  SetSpawnInfo (68), ForcePlayerClassSelection (74), SetPlayerPos (12), PosFindZ (13), FacingAngle (19), Skin (153),
-  Interior (156) + OnPlayerInteriorChange (118), TogglePlayerControllable (15), Health (14), Armour (66).
-  Pintu data `CWorld::Players[2]` → 1004.
+  `Uji SA-MP`: open.mp 1.6.7 Linux + 2 client `uji_s1`, kini `uji_samp`); uji iPhone dengan laptop belum.
+- **S2 Spawn + pemain sendiri (16 + 4 dibawa naik):** RequestClass (128 dua arah), RequestSpawn (129 dua arah), Spawn
+  (52), SetSpawnInfo (68), ForcePlayerClassSelection (74), SetPlayerPos (12), PosFindZ (13), FacingAngle (19), Skin
+  (153), Interior (156) + OnPlayerInteriorChange (118), TogglePlayerControllable (15), Health (14), Armour (66).
+  **Dibawa naik 10 Dis:** CameraPos (157), LookAt (158), Behind (162) dari S16 (pilih kelas tanpa kamera = watak tak
+  nampak) dan OnPlayerDeath (53) asas dari S9 (open.mp tak jawab RequestClass / RequestSpawn bila pemain spawn dan belum
+  mati, jadi ForceClassSelection + spawn semula perlu mati dilapor; pembunuh + kill feed kekal S9). Juga skrin muat
+  (client lama ProcessLoadingScreen) dan UsePlayerPedAnims (InitGame "jalan CJ") semasa tukar skin. Pintu data
+  `CWorld::Players[2]` → 1004 **dipindah ke S3** (slot ped pemain lain; S2 cuma pemain sendiri, slot 0).
+  **Kod siap 10 Dis (tunggu uji):** `mc/samp/core/pemain_saya.cpp` (tanpa kod GTA) + jambatan `game.h` →
+  `mc/samp/game_mobile/pemain_gta.cpp` (panggil GTA ikut nama), skrin pilih kelas mcui A2 gaya launcher. Panduan:
+  `mc/samp/uji/S2_PANDUAN.md`; CI `Uji SA-MP` client bot Uji_C.
 - **S3 Jalan kaki + pemain lain (10):** sync on-foot hantar + terima (207), StreamIn/Out pemain (32, 163), SetPlayerName
   (11), Color (72), ShowNameTag (80), Team (69), VirtualWorld (48), Markers (208), Stats (205); nametag + bar health.
   Risiko terbesar: input pemain lain (`CPad`).
@@ -102,8 +109,8 @@ dua kali.
 - **S8 Kenderaan 3 (11):** RemoveComponent (57), komponen + paintjob, bengkel mod (96) + event bengkel + pemandu sahaja,
   keretapi, surfing kenderaan, drive-by penumpang, penumpang bergari (hantar + papar), addsiren.
 - **S9 Senjata + mati (13):** Bullet (206), GiveWeapon (22), ResetWeapons (21), ArmedWeapon (67), Ammo (145),
-  Give/TakeDamage (115) + kita mangsa, friendly fire, PlayerDeath (166), OnPlayerDeath (53), kill feed (55),
-  Explosion (79), StuntBonus (104).
+  Give/TakeDamage (115) + kita mangsa, friendly fire, PlayerDeath (166), OnPlayerDeath (53: asas sudah S2; di sini
+  pembunuh + senjata pemain lain), kill feed (55), Explosion (79), StuntBonus (104).
 - **S10 Dialog + senarai pemain (3):** ShowDialog 6 jenis (61) + OnDialogResponse (62), senarai pemain + OnPlayerClick
   Player (23).
 - **S11 TextDraw + teks skrin (10):** Show/Hide (134, 135), SetString (105), pilih + klik (83 dua arah) + model preview,
@@ -117,8 +124,8 @@ dua kali.
   MapIcon (56, 144), OnPlayerClickMap (119).
 - **S15 Gang zone + label 3D (7):** GangZone show/hide/flash/stop (108, 120, 121, 85), label 3D (36, 58), WorldBounds
   (17).
-- **S16 Kamera + spectate (11):** CameraPos (157), LookAt (158), Interpolate (82), AttachToObject (81), Behind (162),
-  Spectating (124, 126, 127), sync spectator (212), CameraTarget (170 + 168).
+- **S16 Kamera + spectate (8):** Interpolate (82), AttachToObject (81), Spectating (124, 126, 127), sync spectator
+  (212), CameraTarget (170 + 168). (CameraPos 157, LookAt 158, Behind 162 dibawa naik ke S2, 10 Dis.)
 - **S17 Bunyi + lain (8):** PlaySound (16), audio stream (41, 42; dekoder sendiri atas OpenAL), crime report (112),
   nama kedai (33), ScmEvent (96).
 - **S18 Menu GTA + actor (13):** menu (76, 77, 78, 132, 140), actor (171-176, 178), OnPlayerGiveDamageActor (177).

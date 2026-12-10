@@ -29,6 +29,12 @@ PAWN bila ada server.
   InitGame, ClientCheck (server terima jawapan), skor 77, WorldTime 21, join/quit pemain lain, gmx + InitGame semula.
   Seterusnya: uji iPhone + laptop (cari server WiFi), dan **S2 Spawn**: demo skrin pilih kelas A/B dihantar, tunggu
   pilihan user (`tools/demo/demo_spawn.html`).
+- **S2 Spawn: kod siap 10 Dis 2026 (14:10), CI lulus, tunggu uji iPhone.** User pilih skrin A2 gaya launcher (pulau
+  kelas + butang `<` `SPAWN` `>`), dibuat sama tepat (`tools/demo/semak_spawn.py`). Skop ditambah: kamera 157/158/162
+  (dari S16) dan mati asas 53 (dari S9: open.mp tak jawab RequestClass/RequestSpawn bila pemain spawn dan belum mati).
+  CI Uji_C (bot) lalui semua: pilih 3 kelas, spawn ditolak, spawn, langkah 1-14, SpawnPlayer, mati + spawn semula,
+  ForceClassSelection + pilih kelas semula. Uji seterusnya: iPhone + laptop samp-server 0.3.7-R2 ikut
+  `mc/samp/uji/S2_PANDUAN.md` (sekali uji S1).
 
 ## S0 Asas, tiada server (19)
 
@@ -76,26 +82,39 @@ PAWN bila ada server.
 | — | Status sambungan dalam pulau (`cst`: searching / no WiFi / allow local network / server offline / connecting / joining / connected) ganti kad tengah | asas | siap (lulus CI notis) | belum | belum | belum |
 | — | Pulau notis gaya launcher (kotak sudut potong, bingkai merah, spin/dot) + semua notis English (user pilih 10 Dis) | asas | siap | belum | belum | belum |
 
-## S2 Spawn + pemain sendiri (16)
+## S2 Spawn + pemain sendiri (25)
+
+Kod siap 10 Dis 2026 (`mc/samp/core/pemain_saya.cpp`, `mc/samp/game_mobile/pemain_gta.cpp`, mcui `#spw`).
+CI lulus 10 Dis: iOS (run 48484267691) + Uji SA-MP client bot Uji_C (run 48484267715, semua semakan client +
+server). Uji iPhone: `mc/samp/uji/S2_PANDUAN.md`. Pintu data `CWorld::Players` → 1004 dipindah ke S3.
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 128 | PlayerRequestClass / PlayerRequestClassResponse | RPC server → client | belum | belum | belum | belum |
-| 129 | PlayerRequestSpawnResponse / ImmediatelySpawnPlayer | RPC server → client | belum | belum | belum | belum |
-| 68 | SetSpawnInfo | RPC server → client | belum | belum | belum | belum |
-| 74 | ForcePlayerClassSelection | RPC server → client | belum | belum | belum | belum |
-| 12 | SetPlayerPosition | RPC server → client | belum | belum | belum | belum |
-| 13 | SetPlayerPositionFindZ | RPC server → client | belum | belum | belum | belum |
-| 19 | SetPlayerFacingAngle | RPC server → client | belum | belum | belum | belum |
-| 153 | SetPlayerSkin | RPC server → client | belum | belum | belum | belum |
-| 156 | SetPlayerInterior | RPC server → client | belum | belum | belum | belum |
-| 15 | TogglePlayerControllable | RPC server → client | belum | belum | belum | belum |
-| 14 | SetPlayerHealth | RPC server → client | belum | belum | belum | belum |
-| 66 | SetPlayerArmour | RPC server → client | belum | belum | belum | belum |
-| 128 | OnPlayerRequestClass | RPC client → server | belum | belum | belum | belum |
-| 129 | OnPlayerRequestSpawn | RPC client → server | belum | belum | belum | belum |
-| 52 | OnPlayerSpawn (RequestSpawn/Spawn) | RPC client → server | belum | belum | belum | belum |
-| 118 | OnPlayerInteriorChange | RPC client → server | belum | belum | belum | belum |
+| 128 | PlayerRequestClass / PlayerRequestClassResponse | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 129 | PlayerRequestSpawnResponse / ImmediatelySpawnPlayer (SpawnPlayer) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 68 | SetSpawnInfo | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 74 | ForcePlayerClassSelection (berkesan lepas mati) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 12 | SetPlayerPosition (kolisi tujuan dimuat dulu) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 13 | SetPlayerPositionFindZ (kolisi dimuat dulu; tanah tak jumpa = z server) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 19 | SetPlayerFacingAngle | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 153 | SetPlayerSkin (pemain sendiri; pemain lain S3) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 156 | SetPlayerInterior | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 15 | TogglePlayerControllable | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 14 | SetPlayerHealth | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 66 | SetPlayerArmour | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 157 | SetPlayerCameraPosition (dari S16) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 158 | SetPlayerCameraLookAt (dari S16) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 162 | SetPlayerCameraBehindPlayer (dari S16) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 128 | OnPlayerRequestClass | RPC client → server | siap (lulus CI) | belum | belum | belum |
+| 129 | OnPlayerRequestSpawn | RPC client → server | siap (lulus CI) | belum | belum | belum |
+| 52 | OnPlayerSpawn (RequestSpawn/Spawn) | RPC client → server | siap (lulus CI) | belum | belum | belum |
+| 118 | OnPlayerInteriorChange | RPC client → server | siap (lulus CI) | belum | belum | belum |
+| 53 | OnPlayerDeath asas: sebab lemas/jatuh/lain, pembunuh tiada (dari S9; pembunuh S9) | RPC client → server | siap (lulus CI) | belum | belum | belum |
+| — | Skrin muat bila tak tersambung (kamera atas LS, ped disimpan, HUD + butang kawalan sorok) | asas | siap (lulus CI) | belum | belum | belum |
+| — | Skrin pilih kelas mcui A2 gaya launcher (pulau kelas + skin, butang < SPAWN >, notis Spawn denied) | asas | siap (lulus CI) | belum | belum | belum |
+| — | Spawn semula lepas mati (titik hidup semula = tempat spawn) / pilih kelas semula | asas | siap (lulus CI) | belum | belum | belum |
+| — | Senjata spawn (model dimuat dulu, senjata pertama dipegang) | asas | siap (lulus CI) | belum | belum | belum |
+| — | UsePlayerPedAnims (InitGame jalan CJ) masa tukar skin | asas | siap (lulus CI) | belum | belum | belum |
 
 ## S3 Jalan kaki + pemain lain (10)
 
@@ -214,7 +233,7 @@ PAWN bila ada server.
 | 79 | CreateExplosion | RPC server → client | belum | belum | belum | belum |
 | 104 | EnableStuntBonusForPlayer | RPC server → client | belum | belum | belum | belum |
 | 115 | OnPlayerGiveDamage / OnPlayerTakeDamage | RPC client → server | belum | belum | belum | belum |
-| 53 | OnPlayerDeath | RPC client → server | belum | belum | belum | belum |
+| 53 | OnPlayerDeath penuh: pembunuh + senjata pemain lain (asas sudah S2) | RPC client → server | belum | belum | belum | belum |
 | 206 | Bullet | paket sync, hantar + terima | belum | belum | belum | belum |
 | — | TakeDamage (kita mangsa) | sistem | belum | belum | belum | belum |
 | — | Friendly fire (pasukan sama) | sistem | belum | belum | belum | belum |
@@ -298,15 +317,14 @@ PAWN bila ada server.
 | 58 | PlayerHideTextLabel | RPC server → client | belum | belum | belum | belum |
 | 17 | SetWorldBounds | RPC server → client | belum | belum | belum | belum |
 
-## S16 Kamera + spectate (11)
+## S16 Kamera + spectate (8)
+
+CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 157 | SetPlayerCameraPosition | RPC server → client | belum | belum | belum | belum |
-| 158 | SetPlayerCameraLookAt | RPC server → client | belum | belum | belum | belum |
 | 82 | InterpolateCamera | RPC server → client | belum | belum | belum | belum |
 | 81 | AttachCameraToObject | RPC server → client | belum | belum | belum | belum |
-| 162 | SetPlayerCameraBehindPlayer | RPC server → client | belum | belum | belum | belum |
 | 124 | TogglePlayerSpectating | RPC server → client | belum | belum | belum | belum |
 | 126 | PlayerSpectatePlayer | RPC server → client | belum | belum | belum | belum |
 | 127 | PlayerSpectateVehicle | RPC server → client | belum | belum | belum | belum |
@@ -430,6 +448,6 @@ PAWN bila ada server.
 | — | Model kustom 0.3.DL | sistem | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 | — | /vw (arahan server (gamemode), bukan client) | arahan client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 
-Jumlah: 265 baris (9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod, +3 asas S1, +1 pool ColModel;
-10 Dis: +2 notis pulau gaya launcher + status sambungan).
+Jumlah: 271 baris (9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod, +3 asas S1, +1 pool ColModel;
+10 Dis: +2 notis pulau gaya launcher + status sambungan; S2: 3 kamera dari S16 dipindah, +1 mati asas, +5 asas).
 

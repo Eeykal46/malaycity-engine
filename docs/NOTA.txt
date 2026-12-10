@@ -601,3 +601,50 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - [11:20] CI b2b92b3: iOS run 48462496796 LULUS (MalayCity-ipa 16362096018), Uji SA-MP run 48462496417 LULUS: Uji_A
   11/11 (tersambung, cek, skor:77, masa:21, join/quit Uji_B, gmx, notis Connecting to server / Joining the game /
   Connected / Server restarting), Uji_B 3/3. Gambar semak notis_sebenar.png (mcui sebenar) dihantar ke user.
+
+[10 Dec 2026 14:10] S2 SPAWN: PILIH KELAS, SPAWN, MATI ASAS, RPC PEMAIN SENDIRI + KAMERA (DIBINA, CI LULUS)
+- User (11:19): "Seterusnya" = bina S2 (skrin pilih kelas A2 gaya launcher yang dipilih 11:03). 13:56: "sambung".
+- Kajian: client Android lama (net/localplayer.cpp Process/ProcessClassSelection/HandleClassSelection/Spawn/
+  SendNext+PrevClass/SendSpawn/SendWastedNotification, net/netrpc.cpp RequestClass/RequestSpawn, net/scriptrpc.cpp,
+  net/netgame.cpp ProcessLoadingScreen, game/playerped.cpp, game/Camera.cpp, gui/samp_widgets/spawn.cpp) + source GTA
+  (pengendali opcode Control/script*.cpp, CPed::Teleport, CPlayerPed::SetInitialState, CPlayerInfo::MakePlayerSafe,
+  CGameLogic aliran mati, CRestart, CCamera) + open.mp (sparse clone: Shared/NetCode class.hpp/core.hpp, Server/Source
+  player_pool.hpp, Components/Classes). Format paket sahkan: 128 jawapan u8 + PLAYER_SPAWN_INFO (u8 pasukan, u32 skin,
+  u8, vec3, sudut, u32[3] senjata, u32[3] peluru); 129 jawapan uint32 (0/1, 2 = SpawnPlayer); 153 u32 id + u32 skin;
+  158 vec3 + u8 jenis; 128 client int32 (open.mp baca u16).
+- Penemuan open.mp: RequestClass dan RequestSpawn TAK DIJAWAB bila pemain berkeadaan spawn/on-foot (belum mati);
+  Spawn (52) diterima bila toSpawn_ (RequestSpawn dibenar / SpawnPlayer); mati (53) diterima kecuali dah Wasted;
+  SetPlayerInterior tak ubah interior server: client mesti hantar 118. Jadi mati asas (53) dibawa naik dari S9 ke S2
+  (sebab: 53 lemas, 54 jatuh/langgar, 255 lain; pembunuh tiada; versi penuh kekal S9). Kamera 157/158/162 dibawa naik
+  dari S16 (pilih kelas perlu kamera). Pintu data CWorld::Players → 1004 dipindah ke S3 (slot pemain lain).
+- Kod teras (tiada GTA): mc/samp/core/pemain_saya.cpp/.h (keadaan pemain sendiri, RPC + hantar), game.h (jambatan ke
+  game: InfoSpawn + fungsi game::*), rangkaian_dalam.h (klien(), hantar_rpc(), BACA_RPC). rangkaian.cpp: tukar() panggil
+  pemain_saya_tersambung()/pemain_saya_putus(), daftar_rpc_pemain(), status debug "pilih kelas 2/3" / "spawn #N".
+  samp_teras.cpp: sp_prev / sp_next / sp_spawn. MC_SAMP_FASA "S2".
+- Kod game: mc/samp/game_mobile/pemain_gta.cpp (badan opcode skrip yang client lama guna, dipanggil terus): skrin muat
+  (kamera tetap 1093,-2036,90 pandang 384,-1557,20; ped disimpan 1133,-2038,69 + dibekukan; HUD bDisplayHud +
+  bScriptDontDisplayRadar), pilih kelas (SetInitialState, health 100, MakePlayerSafe + bCoorsFrozenByScript),
+  spawn (kamera belakang, HUD, kawal, RequestCollision, CRestart::OverrideNextRestart = titik hidup semula: client
+  lama tambah titik hospital 016C setiap spawn tapi tatasusunan GTA 10 tanpa semakan had, skin, senjata spawn dengan
+  model dimuat dulu + m_nChosenWeapon, keretapi rawak off, Teleport z+0.5), skin (task IK sekunder dibuang dulu,
+  DeleteRwObject, SetModelIndex, jalan CJ ikut InitGame, skin lama MARK_MODEL_AS_NO_LONGER_NEEDED; ditangguh bila
+  dalam kenderaan/mati), pindah (CStreaming::LoadSceneCollision dulu kalau kolisi belum ada), cari Z (kolisi dulu, tak
+  jumpa = z server), interior (04BB + 0860 + 04E4), kawal (01B4 + 04D7), mati (SET_CHAR_HEALTH 0: CTaskComplexDie lewat
+  CEventScriptCommand), bunyi 1052/1053, kamera 015F/0160/0930+0925+0373+02EB. pintu.cpp: pemain_saya_proses() setiap
+  frame lepas rangkaian_proses(). Tiada pintu baru.
+- mcui: skrin pilih kelas (#spw, butang SVG gaya A sama demo, info kelas dalam pulau "Class 02 / 03 · Skin 280"),
+  event spawn {v,c,n,s}, setHot = baris butang, kill feed sorok, notis note_srv err "Spawn denied".
+  tools/demo/semak_spawn.py: mcui sebenar = demo A2 pilihan (dihantar ke user).
+- PAWN mc_uji.pwn fasa S2: 3 kelas (106; 280 + Desert Eagle; 294 spawn DITOLAK), kamera pilih kelas, OnPlayerSpawn
+  pertama mula urutan langkah 1-14 setiap 5 s (pos, sudut, skin 102, health 50, armour 100, beku/lepas, interior 1
+  Ammu-Nation, interior 0 + FindZ, kamera tetap, kamera belakang, SetSpawnInfo 105 + SpawnPlayer, mati, 15 s kemudian
+  ForceClassSelection + mati), "selesai" bila spawn selepas ForceClassSelection. Hostname ikut fasa (MALAYCITY UJI S2).
+- Alat uji: tools/uji_rangkaian/uji_s1.cpp -> uji_samp.cpp (+ bot butang, semakan kelas/spawn/mati/skrin/palsu/log) +
+  game_palsu.cpp (ped olok-olok, aliran mati ditiru 3 s). CI uji_samp.yml: selepas S1, client Uji_C (bot) 120 s +
+  semakan server.log (spawn ditolak, OnPlayerSpawn x4, OnPlayerDeath x2, OnPlayerInteriorChange x2, selesai).
+- Semak tempatan: semak_a64 pemain_gta.cpp + pintu.cpp OK; teras C++14 (sama build iOS) OK; uji_samp dibina + jalan
+  tanpa server. CI d3de4ff: PAWN 48484267739 LULUS (amx 16371339641), Uji SA-MP 48484267715 LULUS (Uji_A 13/13,
+  Uji_B 3/3, Uji_C 32/32, server 5/5), iOS 48484267691 LULUS (MalayCity-ipa 16371212737).
+- Panduan: mc/samp/uji/S2_PANDUAN.md (uji S1 + S2 sekali dengan samp-server 0.3.7-R2 laptop). S1_PANDUAN.md: nota
+  build S2. Dokumen: SAMP_FASA (skop S2, S9, S16), SENARAI_SAMP (S2 25 baris siap iOS, S16 8, jumlah 271), PELAN_FASA,
+  SAMBUNG, mc/samp/README.md (aliran S2), mc/ui/README.md (event spawn).

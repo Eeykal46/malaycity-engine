@@ -113,7 +113,9 @@ Pelan penuh + perbandingan app lama dan kuzia15/SAMP-Mobile: **`docs/SAMP_FASA.m
   medan server ujian dalam mod pembangun. **Kod siap 9 Dis, tunggu uji**: server ujian di laptop user (WiFi sama), game
   cari sendiri (`cari_lan.cpp`, port 7777). Panduan `mc/samp/uji/S1_PANDUAN.md`. Protokol lulus CI 10 Dis
   (open.mp Linux + `uji_s1`); belum ditanda sebab uji iPhone + laptop belum.
-- [ ] S2 Spawn + pemain sendiri. 10 Dis: demo skrin pilih kelas A/B dihantar, tunggu pilihan user.
+- [ ] S2 Spawn + pemain sendiri. 10 Dis: user pilih skrin A2 gaya launcher; kod siap 14:10 (pilih kelas, spawn, mati
+  asas, RPC skrip pemain sendiri, kamera 157/158/162 dari S16), CI lulus (iOS + Uji SA-MP bot). Tunggu uji iPhone
+  (`mc/samp/uji/S2_PANDUAN.md`).
 - [ ] S3 Jalan kaki + pemain lain (sync on-foot).
 - [ ] S4 Chat.
 - [ ] S5 Sync pemain penuh (aim, senjata dipegang, special action, animasi).

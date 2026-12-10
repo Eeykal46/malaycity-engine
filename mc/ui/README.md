@@ -21,6 +21,10 @@ Jambatan (sama semua platform):
 - Notis = pulau atas tengah (`#isl`) gaya launcher (salinan `#island.cb` launcher), **semua English**; notis lain, chat
   lain (arahan user 10 Dis 2026). Status sambungan: `cst` `{k: spin|ok|warn|err, t: teks, s: nama server}` (`ok` =
   notis sekejap "Connected · nama"); kad tengah `#cn` tak dipapar lagi. Semak rupa: `tools/demo/semak_notis.py`.
+- Skrin pilih kelas SA-MP (S2, user pilih demo A2 gaya launcher 10 Dis 2026): native `spawn` `{v: 1, c: kelas 1..n,
+  n: bilangan kelas, s: skin atau -1}` / `{v: 0}`. Info kelas dalam pulau (`CLASS 02 / 03 · SKIN 280`), butang gaya A
+  `<` `SPAWN` `>` tengah bawah (`#spw`, kawasan sentuh `setHot` = baris butang). Butang → `sp_prev`, `sp_spawn`,
+  `sp_next`. Spawn ditolak: `note_srv` `err` "Spawn denied". Semak rupa: `tools/demo/semak_spawn.py`.
 
 Fon: `f/tektur900y.ttf` (Tektur Black, Y dibetulkan, lesen OFL: `platform/ios/launcher/assets/launcher/media/fonts/
 OFL_Tektur.txt`). `f/gtaweap3.ttf` (fon ikon senjata SA-MP, untuk kill feed) **tak masuk repo**: fail game/SA-MP.

@@ -6,9 +6,9 @@ Sama untuk semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC). Pelan fasa
 | Folder | Isi | Kod GTA? |
 |---|---|---|
 | `include/mc_samp.h` | Antara muka untuk lapisan platform: suis ON/OFF, alih fail `SAMP/`, log `[SAMP]`, jambatan UI mcui | tidak |
-| `core/` | Teras: keadaan suis, log, senarai fail `SAMP/`, baris gilir mesej UI (`samp_teras`); rangkaian SA-MP 0.3.7 + RPC S1 (`rangkaian`); cari server WiFi (`cari_lan`); teks cp1252 → JSON (`teks`) | **tidak** |
+| `core/` | Teras: keadaan suis, log, senarai fail `SAMP/`, baris gilir mesej UI (`samp_teras`); rangkaian SA-MP 0.3.7 + RPC S1 (`rangkaian`); pemain sendiri S2 (`pemain_saya`); jambatan ke game `game.h`; cari server WiFi (`cari_lan`); teks cp1252 → JSON (`teks`) | **tidak** |
 | `vendor/` | RakNet 2.x edisi RakSAMP (jabat tangan, kunci auth, penyulitan 0.3.7) + `serasi/` (lihat `vendor/README.md`) | tidak |
-| `game_mobile/` | Jambatan ke GTA: fungsi pintu (`mc/pintu/mc_pintu.h`), `ScriptCommand` lewat `CRunningScript`. Panggil GTA ikut nama, tanpa alamat | ya |
+| `game_mobile/` | Jambatan ke GTA: fungsi pintu (`mc/pintu/mc_pintu.h`), `ScriptCommand` lewat `CRunningScript`, `game.h` untuk pemain sendiri + kamera (`pemain_gta.cpp`). Panggil GTA ikut nama, tanpa alamat | ya |
 | `uji/` | Panduan uji setiap fasa (`S0_PANDUAN.md`, ...) + skrip PAWN gamemode ujian (`mc_uji.pwn`, compile di CI) | - |
 
 ## Aliran S0 (tiada server)
@@ -39,8 +39,23 @@ Sama untuk semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC). Pelan fasa
    (`CWeather::ForceWeatherNow`), teks status atas skrin.
 6. mcui: notis sambungan dalam pulau (`cst`, English, gaya launcher; 10 Dis 2026 ganti kad `cnh`), `conn`, pulau
    `count`, papan skor `players`, `net` bila putus.
-7. Uji tanpa telefon: `tools/uji_rangkaian/uji_s1.cpp` (Linux, client tanpa GTA: `uji_s1 <host|lan> <port> <nama> <saat>
-   [semakan]`).
+7. Uji tanpa telefon: `tools/uji_rangkaian/uji_samp.cpp` (Linux, client tanpa GTA + game palsu `game_palsu.cpp`:
+   `uji_samp <host|lan> <port> <nama> <saat> [semakan] [bot]`).
+
+## Aliran S2 (pilih kelas, spawn)
+
+1. Tak tersambung (cari server, menyambung, gmx, putus): `pemain_saya_proses()` → `game::skrin_muat()` setiap frame
+   (client lama ProcessLoadingScreen): kamera tetap atas Los Santos, ped disimpan + dibekukan, HUD + butang kawalan
+   sorok.
+2. InitGame → `pemain_saya_tersambung()` → `game::pilih_kelas()`; frame seterusnya skrin pilih kelas mcui (`spawn`)
+   + RequestClass (128). Jawapan: info spawn + skin kelas. Butang mcui `sp_prev` / `sp_next` (RequestClass) /
+   `sp_spawn` (RequestSpawn 129). Jawapan 1 (atau 2 = SpawnPlayer server) → `game::spawn()` + RPC Spawn (52).
+3. Lepas spawn: mati dikesan (health 0 / animasi mati) → RPC 53 → aliran mati GTA (`WASTED`, hidup semula di tempat
+   spawn: `CRestart::OverrideNextRestart`) → spawn semula, atau skrin pilih kelas kalau ForceClassSelection (74).
+   Interior berubah → RPC 118.
+4. RPC skrip pemain sendiri: 12, 13, 19, 153, 156, 15, 14, 66, kamera 157, 158, 162. `pemain_saya.cpp` baca paket,
+   `pemain_gta.cpp` buat kerja dalam GTA (badan opcode skrip yang client lama guna, dipanggil terus).
+
 
 ## ScriptCommand
 

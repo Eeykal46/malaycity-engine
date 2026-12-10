@@ -1,9 +1,9 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S1 Sambung: kod siap 9 Dis, tunggu uji** (server ujian di laptop user, WiFi sama;
-`mc/samp/uji/S1_PANDUAN.md`). S0 lulus 9 Dis 16:11; pembaikan S0 (kad mcui dalam menu, cache ikut mod) diuji sekali.
-Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 09 Dec 2026 19:30
+**Fasa sekarang:** F4 SA-MP **S2 Spawn: kod siap 10 Dis 14:10, CI lulus, tunggu uji iPhone** (S1 + S2 diuji sekali
+dengan server laptop: `mc/samp/uji/S2_PANDUAN.md`). S1 kod siap 9 Dis (protokol lulus CI, iPhone belum sampai server).
+S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
+**Kemas kini terakhir:** 10 Dec 2026 14:10
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -51,7 +51,9 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
 | SA-MP S0 asas: `mc/samp` + 22 pintu (+ had stor model) + fail `SAMP/` + ScriptCommand | diuji (9 Dis 16:11) | belum build (kod sama) | belum build (kod sama) |
 | UI mcui dalam game (`mc/ui/mcui`, WebView lutsinar) | diuji; sorok dalam menu GTA siap, tunggu uji |
 | SA-MP S1 sambung: RakNet vendor + `rangkaian.cpp` (12 item) + cari server WiFi (`cari_lan.cpp`) | siap (uji Linux: RakNet, kunci auth 5/5, cari LAN, tiada server), tunggu uji | belum (WebView) | belum (WebView2) |
-| SA-MP S1-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
+| SA-MP S2 pilih kelas + spawn + mati asas + RPC pemain sendiri + kamera (`pemain_saya.cpp`, `pemain_gta.cpp`, mcui `#spw`) | siap (CI: build iOS + Uji SA-MP bot lalui semua langkah), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
+| Notis dalam game gaya pulau launcher, semua English (`cst`, `#isl`) | siap (CI notis), tunggu uji | belum (WebView) | belum (WebView2) |
+| SA-MP S3-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -113,87 +115,30 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
   HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-0. **S1 kod siap** (9 Dis malam). User (18:50): "aku guna laptop aku buka server localhost pastu guna wifi yang sama,
-   sambung" → server ujian = laptop user dalam WiFi sama. Game cari sendiri (query SA-MP unicast port 7777, izin
-   Local Network iOS), tiada medan IP. Beri user **satu langkah** dari `mc/samp/uji/S1_PANDUAN.md`: langkah 1 (server
-   open.mp di laptop) dulu, kemudian `mc_uji.amx` (artifact amx run PAWN), config, firewall, IPA, Allow Local Network.
-   Bila tersambung: semak baris log dalam panduan; pembaikan S0 (menu + cache) disemak dari log yang sama.
-   IPA: https://github.com/Eeykal46/malaycity-engine/actions/runs/48286511055/artifacts/16274965819 ; amx:
-   https://github.com/Eeykal46/malaycity-engine/actions/runs/48286511125/artifacts/16274241502
-   Langkah 1 ditukar dua kali (9 Dis): 19:05 samp-server 0.3.7 (sama server MALAYCITY sebenar); 19:14 user: laptop
-   **tiada samp-server** dan sa-mp.mp kini cuma ada client (tiada pakej server) → **Langkah 1 kini (diberi 19:30): muat
-   turun `open.mp-win-x86.zip` (GitHub releases/latest/download), Extract All, cari `omp-server.exe` dalam folder
-   `Server`.** **Langkah 1 SIAP 22:48**: laptop Windows, `D:\Developer\SAMP\Gamemode\open.mp-win-x86\Server`,
-   open.mp 1.6.7.3218 jalan (mod contoh gungame, `Legacy Network started on port 7777`, amaran announce 406 = biasa).
-   **Langkah 2 diberi 22:50**: tutup server, muat turun artifact amx run PAWN 48291995757
-   (https://github.com/Eeykal46/malaycity-engine/actions/runs/48291995757/artifacts/16278096372, luput 8 Jan 2027),
-   salin `mc_uji.amx` ke `Server\gamemodes`. Seterusnya: langkah 3 `config.json` `main_scripts` `["gungame 1"]` →
-   `["mc_uji 1"]` (rcon biar), langkah 4 SmartScreen + firewall Private/Public, IPA.
-   **22:57 user tukar ke samp-server 0.3.7-R2** (zip sendiri `samp037_svr_R2-2-1_win32.zip`, exe `v0.3.7-R2`, isi
-   standard). **22:58 server jalan**: `filterscripts = ""`, 0 plugin, `[UJI] gamemode ujian MALAYCITY Engine, fasa S1`.
-   **Langkah iPhone diberi 23:06**: WiFi sama, IPA run 48330956878 (81338c8, RakNet `-DNDEBUG`, unit gagal 0/1162,
-   https://github.com/Eeykal46/malaycity-engine/actions/runs/48330956878/artifacts/16298044808), SA-MP ON, MAIN, Allow
-   Local Network; hantar gambar + konsol. Tak jumpa server dalam 30 s = semak firewall samp-server.
-   **Uji 1 (23:15 + 23:16) CRASH** sebelum rangkaian: SIGSEGV 0x0 `CBoundingBox::CBoundingBox` dari
-   `CFileLoader::LoadCollisionFileFirstTime` ← `CColStore::LoadAllBoundingBoxes` (SA-MP ON, cache CINFO SA-MP belum ada,
-   jadi kolisi dimuat kali pertama). Sebab: pool ColModel 10150 penuh dengan kolisi `SAMPCOL.IMG`, `new CColModel` = NULL.
-   Uji S0 dulu terlepas sebab guna CINFO mod OFF. Baiki: **pintu #23** `Pools.cpp` → `mc_samp_besarkan_pool()` (ON:
-   ColModel 50000, macam client lama + kuzia15). Imbas WiFi: iPhone = hotspot (`bridge100 172.20.10.1/28`, 13 alamat),
-   izin Local Network OK (cubaan 2: 13/13); belum tahu server jawab (crash sebelum cubaan seterusnya). Log thread kini
-   tulis `cari server WiFi: jawapan dari ...` terus. CI iOS 48335662606 (0fa4079) lulus selepas run semula (run
-   pertama tiada runner macOS 15 min): `patched/Code/Core/Pools.cpp` dicompile, unit gagal 0/1162, IPA
-   https://github.com/Eeykal46/malaycity-engine/actions/runs/48335662606/artifacts/16301179041 (diberi 23:56).
-   Seterusnya: user pasang IPA ni, uji semula (muat pertama SA-MP ON bina cache CINFO, lambat sikit sekali).
-   **Uji 2 (10 Dis 08:52 + 08:54, user di luar, tiada laptop/WiFi): LULUS bahagian muat** — log `pool ColModel 10150 ->
-   50000`, run 1 tulis `mc_cache/samp_cinfo.bin` (634084 bait), run 2 guna cache (muat 9.6 s → 4.4 s), dunia SA-MP
-   mula, 30 FPS, ~235 MB, sorok/tunjuk mcui ikut menu, Start Game + simpanan jeda dihalang, latar belakang/depan OK.
-   Kad: "tiada WiFi, sambung WiFi yang sama dengan laptop" (betul). **Sambungan server belum diuji** → bila user ada
-   laptop: server samp-server jalan, laptop + iPhone satu rangkaian (semalam laptop guna hotspot iPhone 172.20.10.x),
-   SA-MP ON, MAIN; cari `cari server WiFi: jawapan dari` dalam log. Sementara itu: CI baru `Uji SA-MP`
-   (`.github/workflows/uji_samp.yml`): open.mp Linux x86 + mc_uji.amx + 2 client `uji_s1` (sambung, ClientCheck,
-   skor 77, WorldTime 21, join/quit, gmx). Lepas S1 lulus: **S2 Spawn** (`docs/SAMP_FASA.md`).
-   **CI `Uji SA-MP` LULUS 10 Dis 09:05** (run 48445231222, selepas tambah `libatomic1:i386`): 10/10 semakan (kunci
-   auth, ClientJoin, InitGame, ClientCheck diterima server, skor 77, jam 21, join/quit, gmx + InitGame semula).
-   **S2 dimulakan dengan demo UI** (CLAUDE.md: demo dulu): skrin pilih kelas A (sama app Android lama UIA10/07: plat
-   `CLASS 03 / 12 · SKIN 280` atas `< SPAWN >`) dan B (butang tepi ikut ibu jari, SPAWN besar bawah, plat atas);
-   `tools/demo/demo_spawn.html` + `demo_spawn.py`, gambar dihantar 09:10. **Tunggu user pilih A/B**, kemudian kod S2
-   (RPC 128/129/52/68/74/12/13/19/153/156/118/15/14/66 + `CWorld::Players` 1004) + PAWN S2 + panduan.
-   **09:13 user: "aku nak a tapi yang notification tu buat macam android kat atas ... aku nak pastikan ui aku semua
-   hidup ... bagi demo dulu aku nak pilih"** → demo set 8 gambar (09:2x, `tools/demo/demo_mcui.py` guna mcui SEBENAR +
-   `demo_spawn.py`): notis sambungan pilihan 1 = baris chat SA-MP atas kiri (macam app Android: "Connecting to
-   Server..." kelabu, "Connected to ..." biru, tiada kad tengah), pilihan 2 = pulau atas tengah (SEARCHING / NO WIFI /
-   LOCAL NETWORK / CONNECTING, gaya RECONNECTING sedia ada) + jalur semua keadaan; spawn A1 = plat atas butang (app
-   lama), A2 = info kelas dalam pulau atas; UI sedia ada: pulau + kill feed + notis "dibunuh oleh kau", senarai pemain,
-   dialog LIST. **Tunggu: notis 1/2 (atau dua-dua) + spawn A1/A2**, lepas tu kod.
-   **10:58 user (gambar demo 5 A2 + demo 1 chat): "tapi aku nak ubah notification macam app lama check balik bagi demo
-   notification dia macam kat launcher game"** → demo gaya PULAU LAUNCHER (`tools/demo/demo_notis.py` +
-   `pulau_launcher.css` = salinan `.cb`/`#island`/`.dot`/`.spin` launcher; baris rujukan = `island()` launcher
-   sebenar): 1 = "CONNECTING TO SERVER…" dalam game, 2 = semua keadaan (cari, NO WIFI, izin, SERVER OFFLINE,
-   menyambung, joining, connected + notis mcui sedia ada dalam gaya ini: kiraan pemain, reconnecting, restart,
-   reconnected, kill), 3 = spawn A2 dengan info kelas dalam pulau gaya launcher. **Tunggu: gaya launcher untuk notis
-   sambungan sahaja atau semua notis dalam game; spawn A2 gaya launcher OK?**
-   **11:03 user: "dah ok tapi aku nak notification semua bahasa english, kau kena ingat, ni notification lain chat
-   lain"** → diterima: notis gaya launcher (semua notis dalam game) + spawn A2 gaya launcher. Peraturan disimpan:
-   CLAUDE.md (Peraturan tetap) + mc/ui/README.md. **Dibina 11:1x (batch notis)**: mcui `#isl` = salinan `#island.cb`
-   launcher (sudut potong 9px, bingkai merah 1px, 32px, spin/dot/dot.w, err merah jambu), semua teks notis English
-   (~25 flash/pushNote: kill, HUD, settings, voice, map, wanted, PM Reply); kad tengah `#cn` tak dipapar; event baru
-   `cst` {k,t,s}: native `notis()` (rangkaian.cpp) untuk searching / no WiFi / allow local network / server search
-   failed / server offline / server full / connecting / joining / connected · <server> / reconnecting / server
-   restarting / disconnected / banned / wrong password / rejected (ConnectionRejected 0-4) / address not found;
-   `cari_lan_keadaan()` (enum KeadaanLan). Garis debug GTA dipindah ke bawah skrin (0.955). uji_s1: semakan
-   `notis:<teks>`; CI Uji SA-MP tambah 4 semakan notis. `tools/demo/semak_notis.py` render mcui sebenar = sama
-   rujukan launcher. **Seterusnya: S2 Spawn** (skrin A2 gaya launcher dalam mcui + RPC S2 + PAWN + panduan);
-   bila user ada laptop: uji S1 + notis baru (`S1_PANDUAN.md` langkah 7 dikemas kini).
-   CI (b2b92b3): iOS 48462496796 LULUS (IPA https://github.com/Eeykal46/malaycity-engine/actions/runs/48462496796/
-   artifacts/16362096018), Uji SA-MP 48462496417 LULUS (Uji_A 11/11 termasuk 4 notis, Uji_B 3/3).
-1. Kalau tak jumpa server: semak `cari server WiFi: ... 0/253` (izin) atau firewall / AP isolation (panduan bahagian
-   akhir). Cadangan: hotspot iPhone.
-2. Selepas S1 lulus: S2 Spawn (RequestClass/RequestSpawn, kamera pilih kelas, `CWorld::Players` 1004).
-3. (Tak menghalang) Uji CI dengan server open.mp Linux + `uji_s1` (client tanpa GTA) supaya protokol disemak tanpa
-   telefon; GL 0x500; Start Game dihalang.
+0. **Uji iPhone S1 + S2 sekali** ikut `mc/samp/uji/S2_PANDUAN.md` (langkah bertanda S1 = semakan S1). Server ujian:
+   laptop Windows user, **samp-server 0.3.7-R2** (9 Dis 22:57; `server.cfg` `gamemode0 mc_uji 1`, port 7777, query 1,
+   filterscripts kosong, sudah jalan 22:58). Laptop + iPhone satu rangkaian (9 Dis: laptop guna hotspot iPhone
+   172.20.10.x). Satu langkah setiap mesej:
+   1. Tutup server, muat turun amx S2 (run PAWN 48484267739):
+      https://github.com/Eeykal46/malaycity-engine/actions/runs/48484267739/artifacts/16371339641 , salin
+      `mc_uji.amx` ke `gamemodes` (ganti). Jalankan `samp-server.exe`: konsol `... fasa S2`.
+   2. Pasang IPA S2 (run iOS 48484267691, d3de4ff):
+      https://github.com/Eeykal46/malaycity-engine/actions/runs/48484267691/artifacts/16371212737 , SA-MP ON, MAIN.
+   3. Ikut panduan langkah 4-11 (skrin muat, pilih kelas, `>` `>` SPAWN ditolak, `<` SPAWN, tengok langkah 1-14
+      automatik, SPAWN lepas ForceClassSelection, gmx). Kumpul `log.txt` + konsol laptop + gambar.
+   Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + notis) dan `PELAN_FASA.md`. Gagal: bahagian
+   "Kalau pelik" dalam panduan; S1 masalah sambungan: `S1_PANDUAN.md` bahagian akhir (firewall, Local Network).
+1. Selepas S2 lulus: **S3 Jalan kaki + pemain lain** (sync on-foot 207, StreamIn/Out 32/163, nama/warna/nametag;
+   pintu data `CWorld::Players` → 1004 dipindah ke sini dari S2). Demo UI dulu kalau ada UI baru (nametag + bar health).
+2. (Tak menghalang) GL 0x500 sekali-sekala, fon gtaweap3 dari data (S9).
+
+Sejarah S1 (9-10 Dis, penuh dalam `docs/NOTA.txt`): server ujian open.mp dicuba lalu user pilih samp-server 0.3.7-R2;
+uji 1 crash pool ColModel → pintu #23 (diuji 10 Dis 08:52, tiada crash); CI `Uji SA-MP` (open.mp Linux + client tanpa
+GTA) lulus; notis dalam game ditukar ke pulau gaya launcher + semua English (user 11:03: "notification lain chat lain");
+S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dibina.
 
 ## Tunggu user
-- Uji S1 dengan server laptop (log telefon + konsol server).
+- Uji S1 + S2 dengan server laptop (log telefon + konsol server + gambar), `mc/samp/uji/S2_PANDUAN.md`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
@@ -220,3 +165,4 @@ Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` 
 | 9 Dis 2026 | chat lain | **S0 diuji iPhone, lulus** (16:11 ON, 16:13 OFF; user: "semua dah ok, cuma ui tu saja bertindih masuk dalam map"). Ditick: PELAN_FASA, SENARAI_SAMP (16 baris diuji, Start Game belum dicuba, SP 10/14). Log ON jumpa ~1000 `Too many objects without modelinfo structures`: ON baca cache MINFO/CINFO mod OFF → `platform/kongsi/cache/mc_cache.cpp` (cache ON dalam `mc_cache/`, cop data setiap mod; uji Linux lulus). Kad mcui disorok bila menu GTA terbuka (`mc_ui_tunjuk`). Soalan server ujian S1 ditanya. |
 | 9 Dis 2026 | chat lain | **S1 kod siap**: RakNet 2.x edisi RakSAMP disalin ke `mc/samp/vendor/raknet` (+ `serasi/` main.h/malloc.h, `arch_ulong` uint32; `gen_auth_key` 5/5 pasangan jadual server), `mc/samp/core/rangkaian.cpp` (ClientJoin 4057 + gpci client lama, InitGame, Rejected, Join/Quit, gmx, TimerUpdate, WorldTime, ClientCheck, skor & ping, sambung semula), `cari_lan.cpp` (server WiFi, user guna laptop 18:50), `teks.cpp`, pintu: jam ditahan + cuaca InitGame + teks status. iOS: `mc_samp_server_lan(7777)`, NSLocalNetworkUsageDescription. `mc_uji.pwn` S1, `S1_PANDUAN.md`, client Linux `tools/uji_rangkaian/uji_s1.cpp`. CI iOS 48286511055 lulus (unit gagal 0/1162, ipa artifact 16274965819), PAWN 48286511125 lulus (amx artifact 16274241502). |
 | 9 Dis 2026 | chat lain | Server ujian S1: user tanya open.mp/samp (19:04) → samp-server 0.3.7 (sama server sebenar); user tiada samp-server (19:14), sa-mp.mp tiada pakej server → **open.mp** dari GitHub (v1.6.7.3218, `open.mp-win-x86.zip`). `S1_PANDUAN.md` langkah 1–4 dibetulkan (rcon `changeme` halang server mula, SmartScreen, firewall `Allow access`). Langkah 1 siap 22:48 (open.mp jalan di laptop Windows, port 7777), langkah 2 (amx) diberi; 22:57 user pilih samp-server 0.3.7-R2 (jalan 22:58 dengan `mc_uji`), langkah iPhone diberi. RakNet `-DNDEBUG` (assert mati, ikut build release client lama). Uji 1 crash muat kolisi (pool ColModel penuh) → pintu #23 pool ColModel 50000 bila SA-MP ON. 10 Dis: uji 2 tiada crash (muat + cache + menu OK, tiada WiFi); CI `Uji SA-MP` (open.mp Linux + uji_s1) LULUS 10/10; demo skrin pilih kelas S2 (A/B) dihantar; user pilih A + minta notis di atas macam Android + demo semua UI → 8 gambar dihantar (notis 1/2, spawn A1/A2, UI sedia ada); 10:58 user minta notis macam launcher → demo pulau gaya launcher (3 gambar); 11:03 diterima (semua English, notis lain chat lain) → notis pulau gaya launcher + status sambungan `cst` dibina. |
+| 10 Dis 2026 | chat lain (sambung) | S1: crash pool ColModel dibaiki (pintu #23, diuji 08:52 tanpa server), CI `Uji SA-MP` (open.mp Linux + client tanpa GTA) lulus, notis dalam game gaya pulau launcher + semua English. **S2 Spawn kod siap 14:10**: `pemain_saya.cpp` (RPC 128/129/52/68/74/53 asas/118, 12/13/19/153/156/15/14/66, kamera 157/158/162 dari S16) + `game.h` → `pemain_gta.cpp` (GTA ikut nama, tiada hook) + mcui skrin pilih kelas A2 gaya launcher; PAWN langkah 1-14; CI iOS 48484267691 + Uji SA-MP 48484267715 (bot Uji_C, semua semakan client + server) LULUS. Tunggu uji iPhone. |
