@@ -22,7 +22,10 @@ PAWN bila ada server.
   sendiri atau bawa M1 CEF naik lepas S4).
 - **S1 uji 1 (9 Dis 23:15, 23:16)**: server samp-server 0.3.7-R2 di laptop (hotspot iPhone 172.20.10.x). SA-MP ON crash
   0x0 masa muat kolisi (pool ColModel 10150 penuh, cache CINFO SA-MP belum ada) sebelum sampai rangkaian → pintu #23
-  pool ColModel 50000. Tunggu uji 2.
+  pool ColModel 50000. **Uji 2 (10 Dis 08:52 + 08:54, tanpa laptop): tiada crash**, SA-MP ON masuk dunia, cache
+  kolisi SA-MP dibina sekali (muat 9.6 s → 4.4 s), sorok mcui dalam menu, Start Game + simpanan jeda dihalang, kad
+  "tiada WiFi" betul. Sambungan ke server belum diuji (user di luar; uji laptop kemudian). CI `Uji SA-MP` (open.mp
+  Linux + `uji_s1`) uji protokol S1 tanpa telefon.
 
 ## S0 Asas, tiada server (19)
 
@@ -35,18 +38,18 @@ PAWN bila ada server.
 | — | Pintu setiap frame (`CGame::Process`) | asas | diuji | belum | belum | belum |
 | — | Pintu lukis 2D (`Render2dStuff`) + teks status SA-MP | asas | diuji | belum | belum | belum |
 | — | Pintu terus mula game dari menu utama | asas | diuji | belum | belum | belum |
-| — | Pintu halang Start Game (menu jeda) | asas | siap (belum dicuba) | belum | belum | belum |
+| — | Pintu halang Start Game (menu jeda) | asas | diuji | belum | belum | belum |
 | — | Pintu halang simpanan jeda (`SaveGameForPause`) | asas | diuji | belum | belum | belum |
 | — | Matikan single player: 14 fungsi ikut `patches.cpp` app lama | asas | diuji (10/14; 4 kesan roda bila ada kenderaan) | belum | belum | belum |
 | — | Had stor model GTA (pintu data `mc_had_model.h`): ped 1000, atomik 20000, kenderaan 600; data `SAMP/` lebih had asal | asas | diuji | belum | belum | belum |
-| — | Pool ColModel 10150 → 50000 bila SA-MP ON (pintu #23 `mc_samp_besarkan_pool`): kolisi objek SA-MP `SAMPCOL.IMG` (crash 0x0 uji 9 Dis 23:15) | asas | siap (belum diuji) | belum | belum | belum |
+| — | Pool ColModel 10150 → 50000 bila SA-MP ON (pintu #23 `mc_samp_besarkan_pool`): kolisi objek SA-MP `SAMPCOL.IMG` (crash 0x0 uji 9 Dis 23:15) | asas | diuji | belum | belum | belum |
 | — | Peta terbuka penuh (`CTheZones`) | asas | diuji | belum | belum | belum |
 | — | `ScriptCommand` lewat `CRunningScript` (tanpa alamat) | asas | diuji | belum | belum | belum |
 | — | Log `[SAMP]` dalam log.txt | asas | diuji | belum | belum | belum |
 | — | WebView lutsinar mcui (WKWebView) + jambatan `mcNative` / `MC.recv` | asas | diuji | belum | belum | belum |
 | — | CI compile skrip PAWN jadi `.amx` | asas | siap | belum | belum | belum |
-| — | Sorok lapisan mcui bila menu GTA (jeda, peta, tetapan) terbuka (`mc_ui_tunjuk`) | asas | siap | belum | belum | belum |
-| — | Cache muat GTA ikut mod: SA-MP ON guna `mc_cache/samp_minfo.bin` + `samp_cinfo.bin`, cop data buang cache lapuk (`platform/kongsi/cache`) | asas | siap | belum | belum | belum |
+| — | Sorok lapisan mcui bila menu GTA (jeda, peta, tetapan) terbuka (`mc_ui_tunjuk`) | asas | diuji (log) | belum | belum | belum |
+| — | Cache muat GTA ikut mod: SA-MP ON guna `mc_cache/samp_minfo.bin` + `samp_cinfo.bin`, cop data buang cache lapuk (`platform/kongsi/cache`) | asas | diuji | belum | belum | belum |
 
 ## S1 Sambung (12, + 3 asas)
 

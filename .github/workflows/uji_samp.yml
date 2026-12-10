@@ -1,0 +1,115 @@
+# Uji protokol SA-MP tanpa telefon: server open.mp Linux (x86) + skrip mc/samp/uji/mc_uji.pwn, dua client ujian
+# tools/uji_rangkaian/uji_s1.cpp (mc/samp/core + RakNet vendor, tanpa GTA). Server MALAYCITY sebenar guna samp-server
+# 0.3.7; open.mp cakap protokol yang sama untuk client 0.3.7, dan laman SA-MP tiada lagi pakej server.
+# Fasa S1: sambung, ClientCheck, skor (RPC 155), WorldTime, pemain lain masuk/keluar, gmx + sambung semula.
+name: Uji SA-MP
+
+on:
+  push:
+    paths:
+      - "mc/samp/core/**"
+      - "mc/samp/include/**"
+      - "mc/samp/vendor/**"
+      - "mc/samp/uji/**"
+      - "tools/uji_rangkaian/**"
+      - ".github/workflows/uji_samp.yml"
+  workflow_dispatch:
+
+jobs:
+  s1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bina client ujian uji_s1 (Linux, RakNet -DNDEBUG macam build telefon)
+        run: |
+          set -o pipefail
+          mkdir -p bina
+          ls mc/samp/vendor/raknet/*.cpp mc/samp/vendor/raknet/SAMP/*.cpp | xargs -P4 -I{} sh -c \
+            'g++ -std=gnu++17 -O1 -funsigned-char -w -DNDEBUG -Imc/samp/vendor/serasi -Imc/samp/vendor/raknet \
+               -c "{}" -o "bina/rk_$(echo "{}" | tr / _).o"'
+          for c in mc/samp/core/*.cpp tools/uji_rangkaian/uji_s1.cpp; do
+            g++ -std=gnu++17 -O1 -Wall -Wno-format-truncation -Imc/samp/include -Imc/samp/core \
+              -Imc/samp/vendor/raknet -Imc/samp/vendor/serasi -c "$c" -o "bina/mc_$(basename "${c%.cpp}").o"
+          done
+          g++ -o bina/uji_s1 bina/*.o -lpthread
+          ls -l bina/uji_s1
+
+      - name: Compile mc_uji.pwn (PAWN 3.10.10 + samp-stdlib, sama dengan workflow PAWN)
+        run: |
+          mkdir -p alat && cd alat
+          curl -fsSL -o pawnc.tar.gz \
+            https://github.com/pawn-lang/compiler/releases/download/v3.10.10/pawnc-3.10.10-linux.tar.gz
+          tar xzf pawnc.tar.gz
+          git clone -q --depth 1 https://github.com/pawn-lang/samp-stdlib.git samp-stdlib
+          git clone -q --depth 1 https://github.com/pawn-lang/pawn-stdlib.git pawn-stdlib
+          PAWNCC=$(find "$PWD" -type f -name pawncc | head -1)
+          export LD_LIBRARY_PATH=$(dirname "$(find "$PWD" -type f -name 'libpawnc.so' | head -1)")
+          cd ..
+          "$PAWNCC" mc/samp/uji/mc_uji.pwn -ialat/samp-stdlib -ialat/pawn-stdlib -obina/mc_uji.amx -d3 '-;+' '-(+'
+          test -f bina/mc_uji.amx
+
+      - name: Server open.mp Linux x86 (keluaran terbaru)
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libc6:i386 libstdc++6:i386 libgcc-s1:i386 > /dev/null
+          URL=$(gh api repos/openmultiplayer/open.mp/releases/latest --jq \
+            '.assets[] | select(.name | test("linux-x86\\.tar\\.gz$")) | select(.name | test("dynssl") | not) | .browser_download_url' | head -1)
+          echo "open.mp: $URL"
+          test -n "$URL"
+          curl -fsSL -o omp.tar.gz "$URL"
+          tar xzf omp.tar.gz
+          test -x Server/omp-server
+          file Server/omp-server
+          cp bina/mc_uji.amx Server/gamemodes/
+          python3 - <<'EOF'
+          import json, os
+          p = "Server/config.json"
+          c = json.load(open(p)) if os.path.exists(p) else {}
+          c.setdefault("pawn", {})["main_scripts"] = ["mc_uji 1"]
+          c["pawn"]["side_scripts"] = []
+          if "announce" in c:
+              c["announce"] = False
+          json.dump(c, open(p, "w"), indent=4)
+          print("config.json pawn:", c["pawn"])
+          EOF
+
+      - name: Uji S1 (2 client, gmx lewat konsol server)
+        run: |
+          cd Server
+          mkfifo konsol
+          exec 3<>konsol   # FIFO kekal terbuka: stdin server tak EOF, arahan konsol ditulis ke fd 3
+          ./omp-server < konsol > ../server.log 2>&1 &
+          SERVER=$!
+          cd ..
+          for i in $(seq 60); do grep -q "Legacy Network started" server.log && break; sleep 0.5; done
+          if ! grep -q "Legacy Network started" server.log; then cat server.log; exit 1; fi
+          # A: 60 s. B masuk pada ~8 s selama 10 s (A nampak join + quit). gmx pada ~25 s (A mula semula, sambung lagi).
+          ./bina/uji_s1 127.0.0.1 7777 Uji_A 60 tersambung cek skor:77 masa:21 join:Uji_B quit:Uji_B gmx \
+            > klien_a.log 2>&1 &
+          A=$!
+          sleep 8
+          ./bina/uji_s1 127.0.0.1 7777 Uji_B 10 tersambung join:Uji_A cek > klien_b.log 2>&1 &
+          B=$!
+          sleep 17
+          echo "gmx" >&3
+          rb=0; wait $B || rb=$?   # bash -e: tanpa "||" skrip berhenti di sini kalau client gagal
+          ra=0; wait $A || ra=$?
+          kill $SERVER 2>/dev/null || true
+          for f in server.log klien_a.log klien_b.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
+          grep "^SEMAK\|semakan gagal" klien_a.log klien_b.log || true
+          test $ra -eq 0 && test $rb -eq 0
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: uji-samp-log
+          path: |
+            server.log
+            klien_a.log
+            klien_b.log
+          retention-days: 14

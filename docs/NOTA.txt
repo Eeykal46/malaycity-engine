@@ -507,3 +507,22 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - [23:56] CI iOS 48335662606: run pertama gagal "job was not acquired by Runner ... capacity constraints" (macOS arm64,
   15 min), `gh run rerun` -> LULUS: patched/Code/Core/Pools.cpp.o dicompile (pintu #23 ditampal), unit gagal 0 / 1162,
   semakan simbol lulus. MalayCity-ipa artifact 16301179041. Diberi kepada user untuk uji S1 #2.
+
+[10 Dec 2026 09:02] UJI S1 #2 (TANPA LAPTOP): MUAT SA-MP ON LULUS; CI "UJI SA-MP" (OPEN.MP LINUX + UJI_S1)
+- User (08:57): "aku ada di luar tak boleh test guna laptop nanti boleh tak? pastu seterusnya" + log.txt (08:54:46),
+  log_sebelum.txt (08:52:35), fail.txt, gambar IMG_2539 (kad "Menyambung ke server... tiada WiFi, sambung WiFi yang
+  sama dengan laptop"). IPA run 48335662606 (launcher 0.1.0 (32)), container baru B974B28D.
+- Run 1 (08:52): data dimuat turun semula 787.6 MB; "[SAMP] pool ColModel 10150 -> 50000 (kolisi objek SA-MP)";
+  CINFO.BIN SA-MP tiada -> kolisi dimuat kali pertama TANPA crash, "fail tulis CINFO.BIN (cache SA-MP:
+  mc_cache/samp_cinfo.bin)" (634084 bait dalam fail.txt). Muat MAIN->dunia 9.6 s. Dunia SA-MP mula, ScriptCommand SAMA,
+  30 FPS, 208-253 MB. Menu GTA dibuka/ditutup -> mcui disorok/ditunjuk (log). Start Game dihalang (3x). Keluar bersih.
+- Run 2 (08:54): cache SA-MP dikekalkan, CINFO dibaca (tiada "fail tulis"), muat 4.4 s. Start Game dihalang (9x),
+  simpanan jeda dihalang bila ke latar belakang, kembali ke depan OK. GL 0x500 sekali pada swap 245 (isu lama).
+- Imbas WiFi: "tiada WiFi, 0/0 alamat" setiap cubaan (user di luar, data selular sahaja) -> kad betul.
+- SENARAI_SAMP: Start Game dihalang, pool ColModel, cache ikut mod -> diuji; sorok mcui -> diuji (log).
+- Seterusnya tanpa laptop: workflow baru .github/workflows/uji_samp.yml (ubuntu): bina tools/uji_rangkaian/uji_s1
+  (RakNet -DNDEBUG, 45 fail + mc/samp/core), compile mc_uji.pwn, open.mp Linux x86 terbaru (aset linux-x86.tar.gz bukan
+  dynssl, lewat gh api; libc6/libstdc++6/libgcc-s1 :i386), config.json pawn.main_scripts ["mc_uji 1"]. Uji: client
+  Uji_A 60 s (tersambung cek skor:77 masa:21 join:Uji_B quit:Uji_B gmx), Uji_B masuk ~8 s selama 10 s (tersambung
+  join:Uji_A cek), "gmx" ditulis ke konsol server (FIFO) pada ~25 s. Log server + client = artifact uji-samp-log.
+  Bina tempatan uji_s1 OK (g++ 45 RakNet + core).
