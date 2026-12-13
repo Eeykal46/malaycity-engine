@@ -16,9 +16,11 @@
 // S4: chat. Taip /s4 dalam chat telefon = urutan S4 setiap 3 s (warna, kod warna, mesej panjang, huruf cp1252, chat
 // dari MC_Walker, gelembung chat atas kepala MC_Walker). Chat biasa: OnPlayerText cetak "[TEST S4] OnPlayerText ..."
 // dan server hantar balik ke semua. Arahan tak dikenali: "SERVER: Unknown command.". /rcon login: OnRconLoginAttempt.
+// S5a: keadaan pemain. Taip /s5 = urutan S5 (bintang wanted, mabuk, gaya lawan + skil, graviti, lompat laju, tarian
+// + ClearAnimations, MC_Walker melambai (forcesync), wang). Log konsol "[TEST S5] step N: ... (phone: ...)".
 #include <a_samp>
 
-#define TEST_PHASE "S4"
+#define TEST_PHASE "S5"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -534,6 +536,131 @@ public TestS4Step(playerid)
     return 1;
 }
 
+// ---- S5a Keadaan pemain ----
+
+forward TestS5Step(playerid);
+
+public TestS5Step(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s5"), delay = 3000, w = WalkerId;
+    new bool:walker = (w != INVALID_PLAYER_ID && IsPlayerConnected(w));
+    switch (step)
+    {
+        case 1:
+        {
+            SetPlayerWantedLevel(playerid, 4);
+            print("[TEST S5] step 1: SetPlayerWantedLevel 4 (phone: 4 stars under the HUD, no police come)");
+            delay = 4000;
+        }
+        case 2:
+        {
+            SetPlayerWantedLevel(playerid, 0);
+            print("[TEST S5] step 2: SetPlayerWantedLevel 0 (phone: stars gone)");
+        }
+        case 3:
+        {
+            SetPlayerDrunkLevel(playerid, 10000);
+            print("[TEST S5] step 3: SetPlayerDrunkLevel 10000 (phone: camera sways like drunk, walking wobbles)");
+            delay = 6000;
+        }
+        case 4:
+        {
+            printf("[TEST S5] step 4: drunk level now %d (lower than 10000: phone lowers it by 1 every frame), SetPlayerDrunkLevel 0 (phone: sway stops)",
+                   GetPlayerDrunkLevel(playerid));
+            SetPlayerDrunkLevel(playerid, 0);
+        }
+        case 5:
+        {
+            SetPlayerFightingStyle(playerid, FIGHT_STYLE_KUNGFU);
+            SetPlayerSkillLevel(playerid, WEAPONSKILL_PISTOL, 999);
+            if (walker)
+            {
+                SetPlayerFightingStyle(w, FIGHT_STYLE_BOXING);
+                SetPlayerSkillLevel(w, WEAPONSKILL_SAWNOFF_SHOTGUN, 999);
+            }
+            print("[TEST S5] step 5: your fighting style KUNGFU + pistol skill 999, walker BOXING + sawnoff skill 999 (phone: punch with the attack button = kung fu moves)");
+        }
+        case 6:
+        {
+            SetGravity(0.002);
+            print("[TEST S5] step 6: SetGravity 0.002 (phone: jump now, you fly higher and fall slowly, 8 s)");
+            delay = 8000;
+        }
+        case 7:
+        {
+            SetGravity(0.008);
+            print("[TEST S5] step 7: SetGravity 0.008 (phone: normal gravity again)");
+        }
+        case 8:
+        {
+            SetPlayerVelocity(playerid, 0.0, 0.0, 0.25);
+            print("[TEST S5] step 8: SetPlayerVelocity 0 0 0.25 (phone: you are thrown about 4 m up and land)");
+            delay = 4000;
+        }
+        case 9:
+        {
+            ApplyAnimation(playerid, "DANCING", "dnce_M_a", 4.1, 1, 0, 0, 0, 0);
+            print("[TEST S5] step 9: ApplyAnimation DANCING dnce_M_a loop (phone: you dance, 6 s)");
+            delay = 6000;
+        }
+        case 10:
+        {
+            ClearAnimations(playerid);
+            print("[TEST S5] step 10: ClearAnimations (phone: dance stops, you can walk)");
+        }
+        case 11:
+        {
+            if (walker)
+            {
+                ApplyAnimation(w, "ON_LOOKERS", "wave_loop", 4.1, 1, 0, 0, 0, 0, 1);
+                print("[TEST S5] step 11: ApplyAnimation walker ON_LOOKERS wave_loop, forcesync (phone: MC_Walker stops and waves, 6 s)");
+            }
+            else
+            {
+                print("[TEST S5] step 11: no walker, skipped");
+            }
+            delay = 6000;
+        }
+        case 12:
+        {
+            if (walker)
+            {
+                ClearAnimations(w, 1);
+                print("[TEST S5] step 12: ClearAnimations walker, forcesync (phone: MC_Walker walks again)");
+            }
+            else
+            {
+                print("[TEST S5] step 12: no walker, skipped");
+            }
+        }
+        case 13:
+        {
+            GivePlayerMoney(playerid, 1000);
+            printf("[TEST S5] step 13: GivePlayerMoney 1000 (phone: money on the HUD goes up by 1000), server money %d",
+                   GetPlayerMoney(playerid));
+        }
+        case 14:
+        {
+            ResetPlayerMoney(playerid);
+            print("[TEST S5] step 14: ResetPlayerMoney (phone: money on the HUD goes to 0)");
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S5] done");
+            printf("[TEST S5] done: id %d, all S5 steps sent by the server", playerid);
+            SetPVarInt(playerid, "s5", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s5", step + 1);
+    SetTimerEx("TestS5Step", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- arahan ujian ----
 
 public OnPlayerCommandText(playerid, cmdtext[])
@@ -550,6 +677,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS4Step", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S4] /s4 received: the chat test starts");
         printf("[TEST S4] sequence started by /s4 (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s5", true))
+    {
+        new step = GetPVarInt(playerid, "s5");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S5] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s5", 1);
+        SetTimerEx("TestS5Step", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S5] /s5 received: the player state test starts");
+        printf("[TEST S5] sequence started by /s5 (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/pos", true))

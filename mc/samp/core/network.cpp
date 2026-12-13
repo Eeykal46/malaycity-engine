@@ -11,6 +11,7 @@
 #include "network_internal.h"
 #include "remote_players.h"
 #include "chat.h"
+#include "player_state.h"
 #include "samp_core.h"
 #include "text.h"
 
@@ -222,12 +223,14 @@ void set_state(State new_state, const char *reason)
     {
         ui_count(true);
         local_player_connected();  // S2: pilih kelas (client lama HandleClassSelection selepas InitGame)
+        player_state_connected();  // S5: graviti InitGame
     }
     else
     {
         remote_players_reset();       // S3: ped pemain lain dibuang
         chat_reset();                 // S4: gelembung chat dibuang (log chat mcui kekal)
         local_player_disconnected();  // S2: skrin muat semula, keadaan pemain sendiri direset
+        player_state_disconnected();  // S5: graviti asal, tiada mabuk / wanted
     }
 }
 
@@ -603,6 +606,7 @@ void register_rpcs()
     register_player_rpcs(Client);  // S2 (local_player.cpp)
     register_remote_rpcs(Client);  // S3 (remote_players.cpp)
     register_chat_rpcs(Client);    // S4 (chat.cpp)
+    register_state_rpcs(Client);   // S5 (player_state.cpp)
 }
 
 void try_connect(uint32_t now)

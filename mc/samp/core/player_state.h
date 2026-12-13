@@ -1,0 +1,31 @@
+// C++, mc/samp/core/player_state.h, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
+// S5a keadaan pemain dari server (docs/SAMP_FASA.md S5): wang (RPC 18, 20), bintang wanted (133), mabuk (35), graviti
+// (146 + InitGame), laju (90), skil senjata (34 + StreamIn), gaya lawan (89 + StreamIn), animasi (86, 87). Tiada kod
+// GTA: kerja dalam game lewat game.h. Thread game sahaja.
+#pragma once
+#include <cstdint>
+
+class RakClientInterface;
+
+namespace mcsamp
+{
+void register_state_rpcs(RakClientInterface *k);  // network.cpp, sekali bila RakClient dicipta
+
+// Setiap frame bila tersambung (local_player_process): mabuk turun 1 setiap frame + kesan, animasi yang menunggu
+// pustaka dimuat.
+void player_state_process();
+void player_state_connected();     // InitGame: graviti server
+void player_state_disconnected();  // keluar dari Tersambung: semua kembali asal (graviti 0.008, tiada mabuk/wanted)
+
+// Pintu HUD bintang (WidgetPlayerInfo::DrawWanted): tahap wanted server 0..6 (SA-MP: paparan sahaja, polis GTA tak
+// dipanggil).
+uint8_t wanted_level();
+// Paket 205: tahap mabuk SA-MP 0..50000 (bukan nilai kesan GTA). Server kira FPS dari beza ni.
+int32_t drunk_level();
+
+// S3 StreamIn (remote_players.cpp): skil senjata 11 jenis + gaya lawan pemain lain. Skil disimpan untuk aim/senjata
+// pemain lain (S5c); gaya terus dipakai pada ped.
+void remote_state_stream_in(uint16_t id, const uint16_t skills[11], uint8_t style);
+void remote_state_stream_out(uint16_t id);  // animasi yang menunggu untuk ped ni dibatal
+uint16_t remote_skill(uint16_t id, int type);
+}  // namespace mcsamp

@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (23 pintu, 18 fail; S0–S1, 9 Dis 2026)
+## Senarai pintu (26 pintu, 21 fail; S0–S1 9 Dis 2026, S5a 13 Dis 2026)
 
 Asas SA-MP:
 
@@ -72,6 +72,14 @@ Pintu had pool (SA-MP ON sahaja; OFF kekal saiz GTA asal, jadi cache CINFO mod O
 | # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 23 | `Code/Core/Pools.cpp` | `CPools::Initialise` (hujung) | `mc_samp_enlarge_pool();` | Pool `ColModel` 10150 → 50000. Kolisi objek SA-MP (`TEXDB\SAMPCOL.IMG`) + GTA lebih had asal: `CPool::New` pulang NULL, `new CColModel` bina atas NULL → crash alamat 0x0 dalam `CBoundingBox::CBoundingBox` dari `CFileLoader::LoadCollisionFileFirstTime` (uji iPhone 9 Dis 23:15 + 23:16, SA-MP ON, cache CINFO SA-MP belum ada). Client lama (`SAMP/mc_limits.ini` `colmodels` lalai 50000) dan kuzia15 (50000) guna saiz sama. Pool baru dibina sebelum `CColAccel::startCache`, jadi cache CINFO SA-MP ikut saiz baru. |
+
+S5a keadaan pemain (13 Dis 2026):
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 24 | `Code/FrontEnd/WidgetPlayerInfo.cpp` | `CWidgetPlayerInfo::DrawWanted`, lepas baca tahap wanted + parol | `mc_samp_wanted_display(&nWantedLevel, &nWantedParole);` | Bintang HUD ikut `SetPlayerWantedLevel` server (RPC 133), paparan sahaja: tahap wanted GTA sebenar tak disentuh jadi polis GTA tak dipanggil. SA-MP PC tampal bacaan tahap wanted HUD; client lama hook `DrawWanted`. SA-MP OFF: tiada ubah. |
+| 25 | `Code/Core/Physical.cpp` | hujung `#include` (pintu data) | `#include "mc_gravity.h"` | Graviti (`SetPlayerGravity` RPC 146 + InitGame): `GRAVITY` GTA asal pemalar `0.008f` dalam `Physical.h`; `mc_gravity.h` tukar makro jadi pembolehubah `mc_door_gravity` (lalai 0.008, `doors.cpp`). Dipakai `CPhysical::ApplyGravity` dan 6 tempat lain dalam fail ni. SA-MP PC tulis global GRAVITY GTA PC; client lama tampal kolam literal libGTASA. |
+| 26 | `Code/Core/World.cpp` | hujung `#include` (pintu data) | `#include "mc_gravity.h"` | Sama dengan #25: satu-satunya fail lain yang pakai `GRAVITY` (`CWorld::TriggerExplosionSectorList`: tolakan letupan pada ped di udara). SA-MP OFF: nilai 0.008 = GTA asal. |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

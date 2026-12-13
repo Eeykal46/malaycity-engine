@@ -87,7 +87,7 @@ jobs:
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat)
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state)
         run: |
           cd Server
           mkfifo console
@@ -131,12 +131,14 @@ jobs:
           # S4 (serentak dengan S3): Test_D taip lewat bar chat 3 s selepas spawn, selang 2 s: chat biasa, /s4 (urutan
           # S4 skrip setiap 3 s), arahan tempatan /interior /save /rs, arahan tak wujud, /rcon login; /q selepas S3 habis
           # (~72 s selepas spawn) = keluar server + tutup app. MC_Walker nampak chat Test_D.
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 100 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          # S5a: /s5 pada ~22 s selepas spawn (langkah gaya lawan pemain lain lepas dunia maya S3 kembali 0, wang lepas
+          # semakan S3 "money 500"), urutan ~60 s; /q pada ~86 s.
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 115 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 92 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 105 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -146,7 +148,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:55 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/q \
             "log:chat sent: hello from the CI bot" "log:chat: Test_D: hello from the CI bot" "log:command sent: /s4" \
             "log:chat: [33CCFF] [TEST S4] step 1: this line is light blue" \
             "log:chat: [FF3355] [TEST S4] step 1: this line is red" "log:chat: [33FF66] [TEST S4] step 1: this line is green" \
@@ -157,6 +159,20 @@ jobs:
             "log:[TEST S4] done" "log:chat: [BEBEBE] Current Interior: 0" "count:2:-> OnFoot position saved" \
             "line:/save on foot model 106|-> SAMP/savedpositions.txt" "line:/rs on foot model 106|-> SAMP/rawpositions.txt" \
             "log:SERVER: Unknown command" "log:/rcon sent (" "log:/quit: leaving the server" "log:QUIT app" \
+            "log:command sent: /s5" "log:SetPlayerWantedLevel 4 (HUD shows 4 stars)" "log:SetPlayerWantedLevel 0" \
+            "log:SetPlayerDrunkLevel 10000 (visual effect 200)" "log:FAKE drunk_visuals 200" "log:SetPlayerDrunkLevel 0" \
+            "count:2:FAKE drunk_visuals 0" "line:SetPlayerFightingStyle id|(self) style 6 KUNGFU" \
+            "log:FAKE fighting_style self 6" "line:SetPlayerFightingStyle id|(MC_Walker) style 5 BOXING" \
+            "line:SetPlayerSkillLevel id|(self) type 0 level 999" "log:FAKE weapon_skill type 0 level 999" \
+            "line:SetPlayerSkillLevel id|(MC_Walker) type 4 level 999 (stored for the other player)" \
+            "log:SetPlayerGravity 0.0020" "log:FAKE gravity 0.0020" "log:SetPlayerGravity 0.0080" \
+            "log:SetPlayerVelocity (0.000, 0.000, 0.250)" "log:FAKE velocity 0.000 0.000 0.250" \
+            "line:ApplyAnimation self DANCING:dnce_M_a|library loading" "line:ApplyAnimation self DANCING:dnce_M_a|played after" \
+            "log:FAKE animation self DANCING:dnce_M_a loop 1 time 0" "line:ClearAnimations id|(self)" \
+            "log:FAKE clear_animation self" "line:ApplyAnimation MC_Walker ON_LOOKERS:wave_loop|played" \
+            "line:FAKE animation id|ON_LOOKERS:wave_loop loop 1" "line:ClearAnimations id|(MC_Walker)" \
+            "line:FAKE clear_animation id" "log:GivePlayerMoney 1000: money 500 -> 1500" \
+            "log:ResetPlayerMoney: money 1500 -> 0" "log:[TEST S5] done" \
             > client_d.log 2>&1 || rd=$?
           rw=0; wait $W || rw=$?
           kill $SERVER 2>/dev/null || true
@@ -188,6 +204,11 @@ jobs:
           check_server "\[TEST S4\] step 6: SetPlayerChatBubble walker" 1
           check_server "\[TEST S4\] done" 1
           check_server "\[TEST S4\] OnRconLoginAttempt ip [0-9.]* success 1" 1
+          # S5a di pihak server: urutan habis, tahap mabuk dari paket 205 turun (1..9999 selepas 10000), wang server
+          check_server "\[TEST S5\] sequence started by /s5" 1
+          check_server "\[TEST S5\] step 4: drunk level now [1-9][0-9]\{0,3\} " 1
+          check_server "\[TEST S5\] step 13: .*server money 1500" 1
+          check_server "\[TEST S5\] done" 1
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"

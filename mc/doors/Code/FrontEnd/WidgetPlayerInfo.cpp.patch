@@ -1,0 +1,10 @@
+--- a/src/Code/FrontEnd/WidgetPlayerInfo.cpp
++++ b/src/Code/FrontEnd/WidgetPlayerInfo.cpp
+@@ -431,6 +431,7 @@
+ 
+     int nWantedLevel = FindPlayerWanted(-1)->m_WantedLevel;
+     int nWantedParole = FindPlayerWanted(-1)->m_WantedLevelBeforeParole;
++    mc_samp_wanted_display(&nWantedLevel, &nWantedParole);
+ 
+     // the stars are hidden for the frame the wanted level changes in
+     if (m_LastWanted != nWantedLevel)

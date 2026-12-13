@@ -167,13 +167,16 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
     const float heading = heading_of(d);
     if (dist > TeleportDistance || std::fabs(dz) > 3.0f)
     {
-        ped->Teleport(target, false);
+        ped->Teleport(target, false);  // ped skrip: task (termasuk animasi S5) tak dibuang oleh Teleport
         ped->SetHeading(heading);
         ped->m_fCurrentHeading = heading;
         ped->m_fDesiredHeading = heading;
         ++r.teleports;
         return;
     }
+    // S5 ApplyAnimation pada pemain ni: animasi dibiar habis / ClearAnimations; tiada task jalan yang menggantinya
+    if (ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM))
+        return;
     CTask *primary = ped->GetPedIntelligence()->GetTaskManager()->GetTask(CTaskManager::TASK_PRIORITY_PRIMARY);
     const float speed = std::sqrt(d.vx * d.vx + d.vy * d.vy) * 50.0f;
     if (speed > 0.5f)
@@ -278,12 +281,6 @@ bool local_place(Place &p)
 int32_t money()
 {
     return CWorld::Players[0].Score;
-}
-
-int32_t drunk_level()
-{
-    CPlayerPed *p = FindPlayerPed(-1);
-    return p && p->GetPlayerData() ? (int32_t)p->GetPlayerData()->m_nDrunkenness : 0;
 }
 
 // COMMAND_CREATE_CHAR: CCivilianPed MISSION_CHAR + task lalai berdiri; tak boleh dicederakan di sini (cedera pemain

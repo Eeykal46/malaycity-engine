@@ -98,7 +98,6 @@ struct Place
 };
 bool local_place(Place &p);  // false = ped belum ada
 int32_t money();
-int32_t drunk_level();
 bool remote_create(const RemoteInfo &r);          // ped pemain lain (boneka, tanpa CPad)
 void remote_destroy(uint16_t id);
 void remote_onfoot(uint16_t id, const OnFoot &d);  // sync terbaru; gerak dibuat dalam remote_process
@@ -106,5 +105,31 @@ void remote_skin(uint16_t id, int32_t skin);
 void remote_color(uint16_t id, uint32_t rgba);     // warna blip radar
 void remote_marker(uint16_t id, bool show, float x, float y, float z, uint32_t rgba);  // blip pemain luar strim
 void remote_process();                             // setiap frame: gerak ped pemain lain ke kedudukan sync
+
+// ---- S5a keadaan pemain dari server. who: LocalPed = pemain sendiri, 0..1003 = pemain lain dalam strim.
+constexpr int32_t LocalPed = -1;
+void give_money(int32_t amount);                // RPC 18 / 20: wang pemain sendiri (COMMAND_ADD_SCORE)
+void drunk_visuals(int32_t amount);            // RPC 35: kesan mabuk GTA 0..250 (SET_PLAYER_DRUNKENNESS)
+void gravity(float g);                          // RPC 146 + InitGame: graviti dunia (GTA asal 0.008)
+void velocity(float x, float y, float z);       // RPC 90: laju pemain sendiri (unit GTA setiap frame 50 fps)
+void weapon_skill(int32_t type, uint16_t level);  // RPC 34: skil senjata pemain sendiri (jenis 0..10, 0..1000)
+void fighting_style(int32_t who, uint8_t style);  // RPC 89 + StreamIn: 4 5 6 7 15 16
+// RPC 86 ApplyAnimation: pustaka + nama (GTA simpan 16 + 24 aksara), delta, loop, lock x/y, freeze, masa ms
+struct Animation
+{
+    char lib[16] = {};
+    char name[24] = {};
+    float delta = 4.1f;
+    bool loop = false, lock_x = false, lock_y = false, freeze = false;
+    int32_t time = 0;
+};
+enum class AnimResult
+{
+    Played,   // task animasi diberi
+    Loading,  // pustaka sedang dimuat (diminta): cuba lagi frame seterusnya
+    Invalid,  // pustaka / nama tiada dalam GTA, atau ped tiada
+};
+AnimResult animation(int32_t who, const Animation &a);
+void clear_animation(int32_t who);             // RPC 87: hentikan animasi + task (pemain sendiri: macam CPed::Teleport)
 }  // namespace game
 }  // namespace mcsamp

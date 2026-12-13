@@ -8,6 +8,7 @@
 #include "script.h"
 #include "../core/local_player.h"
 #include "../core/network.h"
+#include "../core/player_state.h"
 #include "../core/samp_core.h"
 
 #include "Code/Collision/ColModel.h"
@@ -230,6 +231,22 @@ extern "C" void mc_samp_enlarge_pool(void)
     delete CPools::ms_pColModelPool;
     CPools::ms_pColModelPool = new CColModelPool(MaxColModel, "ColModel");
     mc_samp_log("pool ColModel %d -> %d (SA-MP object collision)", (int)original, (int)MaxColModel);
+}
+
+// Pintu #25 + #26 (pintu data, mc_gravity.h): GRAVITY GTA. Lalai = pemalar GTA asal; ditukar hanya oleh SA-MP
+// (game_mobile/state_gta.cpp gravity: InitGame + RPC 146), jadi SA-MP OFF sama macam GTA asal.
+extern "C" {
+float mc_door_gravity = 0.008f;
+}
+
+// Pintu #24. Bintang wanted HUD ikut server (SetPlayerWantedLevel): SA-MP PC tampal bacaan tahap wanted dalam HUD,
+// client lama hook CWidgetPlayerInfo::DrawWanted. Tahap wanted GTA sebenar tak disentuh (polis GTA tak dipanggil).
+extern "C" void mc_samp_wanted_display(int *level, int *parole)
+{
+    if (!mc_samp_active() || !level || !parole)
+        return;
+    *level = mcsamp::wanted_level();
+    *parole = 0;
 }
 
 extern "C" int mc_samp_sp_disabled(int func_id)

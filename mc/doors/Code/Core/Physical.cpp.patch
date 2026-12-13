@@ -1,0 +1,10 @@
+--- a/src/Code/Core/Physical.cpp
++++ b/src/Code/Core/Physical.cpp
+@@ -51,6 +51,7 @@
+ #include "../Control/pickups.h"
+ #include "../Control/cheat.h"
+ #include "ModelIds.h"
++#include "mc_gravity.h"
+ 
+ // names ours, not the original's (unconfirmed):
+ #define NO_CROSS_TIME 1000.0f  // ApplySpeed's time to an x or y limit it doesn't cross

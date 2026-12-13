@@ -832,3 +832,51 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   iOS 49111701516 (MalayCity-ipa 16675795019, unit gagal 0/1173, MCUiOverlay.swift tiada amaran, amaran lain SDL
   sahaja).
 - Pembetulan masa: CI a6d583a disahkan lulus 13 Dis 20:57 MYT (baris atas tulis 21:10, silap).
+
+=== 13 Dis 2026 21:18 MYT (Ahad) | chat lain (sambung) | S5a keadaan pemain ===
+- 20:59 user: "nanti aku test, langkah seterusnya" (lepas S4). S5 Sync pemain penuh 15 item terlalu besar untuk satu
+  batch: dibahagi S5a keadaan pemain (sekarang), S5b special action + animasi pemain lain ikut sync, S5c aim 203 +
+  senjata 204 + senjata/skil pemain lain. Diberitahu kepada user (SendUserMessage).
+- Teras mc/samp/core/player_state.cpp + .h (tiada kod GTA): RPC 18 GivePlayerMoney (i32), 20 ResetPlayerMoney (tolak
+  wang sekarang, client lama ResetLocalMoney), 133 SetPlayerWantedLevel (u8, maks 6), 35 SetPlayerDrunkLevel (i32,
+  0..50000; turun 1 setiap frame macam SA-MP: skrip server kira FPS; kesan GTA = tahap x 0.02 bila > 2000, maks 250,
+  < 5 jadi 0, client lama ProcessDrunk; paket 205 kini hantar tahap SA-MP, bukan m_nDrunkenness GTA), 146
+  SetPlayerGravity (f32, -50..50) + graviti InitGame bila tersambung, 0.008 bila putus, 90 SetPlayerVelocity (vec3),
+  34 SetPlayerSkillLevel (u16 id, u32 jenis 0..10, u16 tahap maks 1000; sendiri = stat, lain disimpan), 89
+  SetPlayerFightingStyle (u16 id, u8; hanya 4 5 6 7 15 16 = combo GTA MCOMBO_UNARMED_1..4, KICK_STD, PISTOL_WHIP),
+  86 ApplyPlayerAnimation (u16 id, u8 + pustaka, u8 + nama, f32 delta, BIT loop/lockX/lockY/freeze (open.mp writeBIT),
+  u32 masa; pustaka < 16 + nama < 24 aksara macam penimbal CTaskSimpleRunNamedAnim), 87 ClearPlayerTasks. Animasi:
+  pustaka belum dimuat = diminta, dicuba setiap frame sampai dimainkan / tak sah / 5 s (client lama
+  ProcessPendingAnimation), ClearAnimations batal yang menunggu. StreamIn 32 kini baca 11 skil u16 (client lama
+  wUnkData) + gaya lawan dipakai pada ped. Log dihad (120 baris, lepas tu setiap 100).
+- Jambatan mc/samp/game_mobile/state_gta.cpp (badan opcode dipanggil terus, nombor disemak dari enum commands.h):
+  wang CWorld::Players[0].Score += (0109 ADD_SCORE); mabuk PlayerPedData.m_nDrunkenness + m_bFadeDrunkenness false,
+  0 = CMBlur::ClearDrunkBlur (052C); graviti mc_door_gravity; laju SetIsStanding/SetWasStanding false + SetMoveSpeed
+  (SA-MP PC XOR bendera berdiri); skil CStats::StatTypesFloat[69 + jenis] (static_assert WEAPONTYPE_PISTOL_SKILL ==
+  69, SNIPERRIFLE == 79), tanpa mesej stat; gaya m_nExtraMeleeCombo + flags |= 0xF (07FE gerakan 6); animasi:
+  GetAnimationBlockIndex (-1 = tak sah, client lama: minta pustaka tiada = crash), m_loaded atau RequestAnimations
+  STRFLAG_MISSION_REQUIRED (kekal dimuat, macam PC), GetAnimation nama, bendera ikut PlayAnimScriptCommand 0812
+  (ISPARTIAL, loop atau masa>0 tanpa freeze = ISLOOPED, lockX = CANEXTRACTVELOCITY, lockY = CANEXTRACTXVELOCITY, tanpa
+  freeze = ISFINISHAUTOREMOVE, masa > 0 atau -1, tak boleh diganggu), pemain sendiri lewat CEventScriptCommand
+  (macam GivePedScriptedTask), ped pemain lain SetTask utama; dalam kenderaan = tak sah (S6). ClearAnimations:
+  sendiri CPed::Teleport ke kedudukan sendiri (FlushImmediately untuk pemain, client lama + PC sama), pemain lain
+  FlushImmediately(true) (task lalai berdiri kembali). remote_gta.cpp: task jalan tak ganti animasi
+  (TASK_SIMPLE_NAMED_ANIM aktif = tunggu; teleport > 4 m tetap); drunk_level() dibuang dari jambatan.
+- Pintu baru: #24 Code/FrontEnd/WidgetPlayerInfo.cpp DrawWanted lepas baca tahap + parol:
+  mc_samp_wanted_display(&nWantedLevel, &nWantedParole) (SA-MP ON = tahap server, parol 0). #25 Physical.cpp + #26
+  World.cpp: #include "mc_gravity.h" di hujung #include (makro GRAVITY 0.008f jadi pembolehubah mc_door_gravity,
+  lalai 0.008 dalam doors.cpp; GRAVITY hanya dipakai dua fail ni: 7 tempat Physical.cpp termasuk ApplyGravity, 1 World.cpp
+  TriggerExplosionSectorList). Disemak: units.py tampal semua patch, check_a64 salinan bertampal 3 fail lulus,
+  pra-proses tunjuk mc_door_gravity dalam ApplyGravity.
+- PAWN mc_test.pwn fasa S5: /s5 = TestS5Step 14 langkah (wanted 4/0, mabuk 10000 + laporan GetPlayerDrunkLevel + 0,
+  KUNGFU + skil pistol 999 sendiri dan BOXING + skil sawnoff 999 walker, SetGravity 0.002/0.008, laju 0 0 0.25,
+  DANCING dnce_M_a + ClearAnimations, walker ON_LOOKERS wave_loop forcesync + ClearAnimations forcesync, wang +1000
+  dan reset). samp-stdlib (git clone) disemak: tandatangan native tanpa tag bool.
+- CI samp_test.yml: Test_D chat ... /rcon, wait:5, /s5 (~22 s lepas spawn: langkah gaya walker selepas dunia maya S3
+  kembali 0, wang selepas semakan S3 money 500), wait:62, /q; Test_D 105 s, MC_Walker 115 s; 30 semakan S5 client +
+  4 server (langkah 4 mabuk 1..9999, langkah 13 wang server 1500). Game palsu: wang boleh ubah (mula 500), pustaka
+  animasi "dimuat" 0.3 s selepas diminta (uji laluan menunggu), NOSUCH* tak sah.
+- open.mp disemak (/tmp/omp/src player_impl.hpp): skil + gaya broadcastToStreamed (termasuk diri), ApplyAnimation sync
+  = semua pemain dalam strim termasuk diri, open.mp sah kan nama pustaka (pustaka tak sah tak dihantar), SetGravity
+  global broadcast semua.
+- Terlepas S4: MC_SAMP_PHASE masih "S3" dalam IPA S4 (garis debug bawah skrin). Kini "S5".

@@ -112,6 +112,12 @@ dua kali.
 - **S5 Sync pemain penuh (15):** Aim (203), Weapons update (204), SpecialAction (88) + semua special action, Animation
   (86), ClearTasks (87), FightingStyle (89), SkillLevel (34) + skil pemain lain, Velocity (90), Drunk (35), Gravity
   (146), WantedLevel (133), wang (18, 20).
+  **Dibahagi 3 batch (13 Dis):** S5a keadaan pemain (18, 20, 133, 35, 146, 90, 34, 89, 86, 87) **kod siap 13 Dis**:
+  teras `player_state.cpp`, jambatan `state_gta.cpp`, pintu #24 bintang HUD (paparan sahaja macam SA-MP PC) dan #25 +
+  #26 graviti (pintu data: makro `GRAVITY` GTA jadi pembolehubah). Animasi pemain lain: task animasi utama, task jalan
+  menunggu sampai animasi habis / ClearAnimations. Panduan `mc/samp/test/S5_PANDUAN.md`. S5b special action (88 +
+  laporan sync + pemain lain), animasi pemain lain ikut sync (jadual 1811 animasi). S5c aim (203), senjata (204),
+  senjata + skil pemain lain.
 
 ### SA-MP asli penuh (ikut senarai open.mp)
 - **S6 Kenderaan 1 (15):** StreamIn/Out kenderaan (164, 165), Enter/ExitVehicle (26, 154 dua arah), sync pemandu (200),

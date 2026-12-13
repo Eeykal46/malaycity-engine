@@ -13,6 +13,7 @@
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
+#include "player_state.h"
 #include "remote_players.h"
 
 #include "PacketEnumerations.h"
@@ -487,13 +488,13 @@ void send_onfoot(uint32_t now)
     LastSendTime = now;
 }
 
-// client lama CLocalPlayer::SendStatsUpdate: paket 205 wang + tahap mabuk
+// client lama CLocalPlayer::SendStatsUpdate: paket 205 wang + tahap mabuk SA-MP (S5: player_state.cpp, 0..50000)
 void send_stats(uint32_t now)
 {
     if (now - LastStatsTime < StatsInterval)
         return;
     LastStatsTime = now;
-    const int32_t money = game::money(), drunk = game::drunk_level();
+    const int32_t money = game::money(), drunk = drunk_level();
     if (money == LastMoney && drunk == LastDrunk && now - LastStatsSent < StatsRepeat)
         return;
     RakNet::BitStream bs;
@@ -544,6 +545,7 @@ void local_player_process()
     LoadingScreenReady = false;
     game::process();
     remote_players_process();  // S3: ped pemain lain ikut sync
+    player_state_process();    // S5: mabuk setiap frame, animasi menunggu pustaka
     if (!game::ped_exists())
         return;
     const uint32_t now = now_ms();

@@ -1,0 +1,10 @@
+--- a/src/Code/Core/World.cpp
++++ b/src/Code/Core/World.cpp
+@@ -64,6 +64,7 @@
+ #include "../Effects/fx.h"
+ #include "Crime.h"
+ #include <stdio.h>
++#include "mc_gravity.h"
+ 
+ // names ours, not the original's (unconfirmed):
+ #define GROUND_PROBE_HEIGHT 1000.0f  // the ground is looked for down from this height (or up from below it)

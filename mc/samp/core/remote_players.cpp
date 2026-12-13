@@ -10,6 +10,7 @@
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
+#include "player_state.h"
 #include "text.h"
 
 #include "PacketEnumerations.h"
@@ -71,7 +72,10 @@ void destroy(uint16_t id)
 {
     Remote &r = Remotes[id];
     if (r.streamed)
+    {
         game::remote_destroy(id);
+        remote_state_stream_out(id);  // S5: animasi yang menunggu pustaka untuk ped ni dibatal
+    }
     const bool marker = r.marker;
     r = Remote();
     if (marker)
@@ -90,6 +94,11 @@ void rpc_stream_in(RPCParameters *r)  // 32
     if (!bs.Read(id) || !bs.Read(team) || !bs.Read(skin) || !bs.Read(x) || !bs.Read(y) || !bs.Read(z) ||
         !bs.Read(angle) || !bs.Read(color) || !bs.Read(style))
         return;
+    // S5: skil senjata 11 jenis (u16, 0.3.7; client lama wUnkData). Tiada (server lama) = 0.
+    uint16_t skills[11] = {};
+    for (uint16_t &s : skills)
+        if (!bs.Read(s))
+            s = 0;
     if (!valid_id(id) || !finite3(x, y, z) || !std::isfinite(angle))
     {
         mc_samp_log("StreamIn: invalid data (id %u), ignored", (unsigned)id);
@@ -124,11 +133,13 @@ void rpc_stream_in(RPCParameters *r)  // 32
     info.team = team;
     info.fighting_style = style;
     const bool ok = game::remote_create(info);
+    if (ok)
+        remote_state_stream_in(id, skills, style);  // S5: skil disimpan, gaya lawan pada ped
     char name[64];
     name_of(id, name, sizeof(name));
-    mc_samp_log("StreamIn: %s (id %u) skin %u at (%.2f, %.2f, %.2f) angle %.1f, team %u, color %08X%s", name,
-                (unsigned)id, (unsigned)skin, x, y, z, angle, (unsigned)team, (unsigned)color,
-                ok ? "" : " (ped NOT created)");
+    mc_samp_log("StreamIn: %s (id %u) skin %u at (%.2f, %.2f, %.2f) angle %.1f, team %u, color %08X, fighting style %u, "
+                "pistol skill %u%s", name, (unsigned)id, (unsigned)skin, x, y, z, angle, (unsigned)team, (unsigned)color,
+                (unsigned)style, (unsigned)skills[0], ok ? "" : " (ped NOT created)");
 }
 
 void rpc_stream_out(RPCParameters *r)  // 163

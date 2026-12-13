@@ -8,6 +8,9 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstring>
+#include <string>
+#include <vector>
 
 namespace
 {
@@ -21,6 +24,17 @@ struct FakePed
 };
 FakePed P;
 bool Walk;  // S3: bot berjalan dalam bulatan (arg "walk")
+int32_t Money = 500;  // S3 semak "money 500"; S5 GivePlayerMoney / ResetPlayerMoney ubah
+int32_t DrunkVisual = -1;
+
+// S5: pustaka animasi palsu. "PED" sentiasa ada; pustaka lain "dimuat" 0.3 s selepas diminta (uji laluan menunggu
+// pustaka); pustaka bermula "NOSUCH" tiada.
+struct FakeLib
+{
+    std::string name;
+    double requested;
+};
+std::vector<FakeLib> Libs;
 
 struct FakeRemote
 {
@@ -224,7 +238,7 @@ bool local_onfoot(OnFoot &d)
 
 int32_t money()
 {
-    return 500;
+    return Money;
 }
 
 bool local_place(Place &p)
@@ -237,11 +251,6 @@ bool local_place(Place &p)
     p.model = P.skin;
     mc_samp_log("FAKE local_place %.1f %.1f %.1f skin %d", P.x, P.y, P.z, P.skin);
     return true;
-}
-
-int32_t drunk_level()
-{
-    return 0;
 }
 
 bool remote_create(const RemoteInfo &r)
@@ -303,6 +312,81 @@ void remote_marker(uint16_t id, bool show, float x, float y, float z, uint32_t r
 
 void remote_process()
 {
+}
+
+// ---- S5a
+void give_money(int32_t amount)
+{
+    Money += amount;
+    mc_samp_log("FAKE give_money %d -> %d", (int)amount, (int)Money);
+}
+
+void drunk_visuals(int32_t amount)
+{
+    if (amount == DrunkVisual)
+        return;
+    // log hanya 0, nilai pertama selepas 0, dan gandaan 50 (nilai turun setiap frame semasa mabuk)
+    const bool show = amount == 0 || DrunkVisual <= 0 || amount % 50 == 0;
+    DrunkVisual = amount;
+    if (show)
+        mc_samp_log("FAKE drunk_visuals %d", (int)amount);
+}
+
+void gravity(float g)
+{
+    mc_samp_log("FAKE gravity %.4f", g);
+}
+
+void velocity(float x, float y, float z)
+{
+    mc_samp_log("FAKE velocity %.3f %.3f %.3f", x, y, z);
+}
+
+void weapon_skill(int32_t type, uint16_t level)
+{
+    mc_samp_log("FAKE weapon_skill type %d level %u", (int)type, (unsigned)level);
+}
+
+void fighting_style(int32_t who, uint8_t style)
+{
+    if (who == LocalPed)
+        mc_samp_log("FAKE fighting_style self %u", (unsigned)style);
+    else
+        mc_samp_log("FAKE fighting_style id %d %u", (int)who, (unsigned)style);
+}
+
+AnimResult animation(int32_t who, const Animation &a)
+{
+    if (!strncmp(a.lib, "NOSUCH", 6))
+        return AnimResult::Invalid;
+    if (strcmp(a.lib, "PED") != 0)
+    {
+        FakeLib *lib = nullptr;
+        for (FakeLib &l : Libs)
+            if (l.name == a.lib)
+                lib = &l;
+        if (!lib)
+        {
+            Libs.push_back({a.lib, seconds()});
+            mc_samp_log("FAKE animation library %s requested", a.lib);
+            return AnimResult::Loading;
+        }
+        if (seconds() - lib->requested < 0.3)
+            return AnimResult::Loading;
+    }
+    if (who == LocalPed)
+        mc_samp_log("FAKE animation self %s:%s loop %d time %d", a.lib, a.name, (int)a.loop, (int)a.time);
+    else
+        mc_samp_log("FAKE animation id %d %s:%s loop %d time %d", (int)who, a.lib, a.name, (int)a.loop, (int)a.time);
+    return AnimResult::Played;
+}
+
+void clear_animation(int32_t who)
+{
+    if (who == LocalPed)
+        mc_samp_log("FAKE clear_animation self");
+    else
+        mc_samp_log("FAKE clear_animation id %d", (int)who);
 }
 
 void process()

@@ -57,6 +57,14 @@ int mc_samp_sp_disabled(int func_id);
 // CPools::Initialise, hujung: SA-MP ON besarkan pool ColModel (10150 -> 50000) untuk kolisi objek SA-MP.
 void mc_samp_enlarge_pool(void);
 
+// S5 CWidgetPlayerInfo::DrawWanted, lepas baca tahap wanted GTA: SA-MP ON = bintang ikut SetPlayerWantedLevel server
+// (paparan sahaja, polis GTA tak dipanggil, macam SA-MP PC), tiada bintang parol.
+void mc_samp_wanted_display(int *level, int *parole);
+
+// S5 pintu data graviti (mc_gravity.h): GRAVITY GTA dalam Physical.cpp + World.cpp. 0.008 = GTA asal; SA-MP ON tukar
+// ikut InitGame / SetPlayerGravity (game_mobile/state_gta.cpp). Definisi: game_mobile/doors.cpp.
+extern float mc_door_gravity;
+
 #ifdef __cplusplus
 }
 #endif
