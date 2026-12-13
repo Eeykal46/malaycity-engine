@@ -1,9 +1,11 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S2 Spawn: kod siap 10 Dis 14:10, CI lulus, tunggu uji iPhone** (S1 + S2 diuji sekali
-dengan server laptop: `mc/samp/test/S2_PANDUAN.md`). S1 kod siap 9 Dis (protokol lulus CI, iPhone belum sampai server).
-S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 10 Dec 2026 14:58 (semua kod English, CI a8db493 lulus; tunggu uji iPhone)
+**Fasa sekarang:** F4 SA-MP **S3 Jalan kaki + pemain lain: kod siap 13 Dis 12:09, CI lulus, tunggu uji iPhone**
+(`mc/samp/test/S3_PANDUAN.md`, NPC `MC_Walker` di laptop). **Nametag + bar nyawa: demo A/B/C dihantar 13 Dis, tunggu
+user pilih.** S2 Spawn kod siap 10 Dis (S1 + S2 diuji sekali: `mc/samp/test/S2_PANDUAN.md`), S1 kod siap 9 Dis; kedua-dua
+lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`.
+Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
+**Kemas kini terakhir:** 13 Dec 2026 12:09 (S3 siap, CI 994a281 lulus; tunggu uji iPhone S1-S3 + pilihan nametag)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -43,6 +45,9 @@ S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan
   bahasa melayu contoh yang .cpp dan .h ... kalau yang ni ok untuk bahasa melayu contoh //maklumat"** + pilihan:
   nama fail/folder tukar sekali, teks log English, dokumen kekal Melayu → peraturan tetap "Kod semua English"
   (CLAUDE.md). Siap 14:50: fail/folder, nama, log, UI, CI, PAWN English; komen + dokumen kekal Melayu.
+- 13 Dis 11:22: **"nanti aku test, langkah seterusnya"** → S3 dibina (uji S1 + S2 + S3 kemudian). Demo nametag gaya
+  A (app lama) / B (SA-MP asal) / C (pulau launcher) dihantar (`tools/demo/demo_nametag.html`), tunggu pilihan
+  sebelum tulis kod nametag.
 
 ## Fungsi ikut platform (peraturan 9 Dis: semua mesti sama)
 | Fungsi | iOS | Android 32/64 (F5) | PC (F6) |
@@ -58,7 +63,9 @@ S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan
 | SA-MP S1 sambung: RakNet vendor + `network.cpp` (12 item) + cari server WiFi (`lan_search.cpp`) | siap (uji Linux: RakNet, kunci auth 5/5, cari LAN, tiada server), tunggu uji | belum (WebView) | belum (WebView2) |
 | SA-MP S2 pilih kelas + spawn + mati asas + RPC pemain sendiri + kamera (`local_player.cpp`, `player_gta.cpp`, mcui `#spw`) | siap (CI: build iOS + SA-MP test bot lalui semua langkah), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | Notis dalam game gaya pulau launcher, semua English (`cst`, `#isl`) | siap (CI notis), tunggu uji | belum (WebView) | belum (WebView2) |
-| SA-MP S3-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
+| SA-MP S3 pemain lain + sync on-foot (`remote_players.cpp`, `remote_gta.cpp`: ped skrip + task jalan, blip) | siap (CI: bot jalan + bot urutan S3, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
+| Nametag + bar nyawa pemain lain | belum (tunggu pilihan A/B/C) | belum | belum |
+| SA-MP S4-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -120,24 +127,30 @@ S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`. Pelan
   HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-0. **Uji iPhone S1 + S2 sekali** ikut `mc/samp/test/S2_PANDUAN.md` (langkah bertanda S1 = semakan S1). Server ujian:
-   laptop Windows user, **samp-server 0.3.7-R2** (9 Dis 22:57; port 7777, query 1, filterscripts kosong, sudah jalan
-   22:58). **10 Dis: skrip ujian bertukar nama `mc_uji` → `mc_test`**: `server.cfg` mesti `gamemode0 mc_test 1`. Laptop + iPhone satu rangkaian (9 Dis: laptop guna hotspot iPhone
-   172.20.10.x). Satu langkah setiap mesej:
-   1. Tutup server, muat turun amx (run PAWN 48490665702, a8db493):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/48490665702/artifacts/16374159923 , salin
-      `mc_test.amx` ke `gamemodes`, `server.cfg` `gamemode0 mc_test 1`. Jalankan `samp-server.exe`: konsol
-      `[TEST] MALAYCITY Engine test gamemode, phase S2`.
-   2. Pasang IPA (run iOS 48490665163, a8db493):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/48490665163/artifacts/16375380156 , SA-MP ON, MAIN.
-      Semua log/notis kini English.
-   3. Ikut panduan langkah 4-11 (skrin muat, pilih kelas, `>` `>` SPAWN ditolak, `<` SPAWN, tengok langkah 1-14
-      automatik, SPAWN lepas ForceClassSelection, gmx). Kumpul `log.txt` + konsol laptop + gambar.
-   Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + notis) dan `PELAN_FASA.md`. Gagal: bahagian
-   "Kalau pelik" dalam panduan; S1 masalah sambungan: `S1_PANDUAN.md` bahagian akhir (firewall, Local Network).
-1. Selepas S2 lulus: **S3 Jalan kaki + pemain lain** (sync on-foot 207, StreamIn/Out 32/163, nama/warna/nametag;
-   pintu data `CWorld::Players` → 1004 dipindah ke sini dari S2). Demo UI dulu kalau ada UI baru (nametag + bar health).
-2. (Tak menghalang) GL 0x500 sekali-sekala, fon gtaweap3 dari data (S9).
+0. **Pilihan nametag** (soalan dah ditanya 13 Dis, gambar `nametag_A/B/C.png` dari `tools/demo/demo_nametag.py`):
+   A app lama (Tektur + (id) + bar merah serong), B SA-MP asal (Arial tebal, perisai atas nyawa), C pulau launcher.
+   Lepas user pilih: tulis kod nametag (data dari `remote_tag()` teras: tunjuk, nyawa, perisai; nama + warna pemain;
+   jarak lukis InitGame `nametag 70 m`, LOS) dalam gaya tu, demo semak sama tepat, CI, panduan uji.
+1. **Uji iPhone S1 + S2** ikut `mc/samp/test/S2_PANDUAN.md` **tanpa NPC** (`server.cfg` tiada `maxnpc 1`; konsol kini
+   `phase S3`, pulau `MALAYCITY TEST S3`, langkah S2 sama). Server: laptop Windows user, **samp-server 0.3.7-R2**,
+   `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot iPhone 172.20.10.x). Satu
+   langkah setiap mesej:
+   1. Tutup server, muat turun amx (run PAWN 49064672798, 994a281):
+      https://github.com/Eeykal46/malaycity-engine/actions/runs/49064672798/artifacts/16655297685 , salin
+      `mc_test.amx` ke `gamemodes` (folder `npcmodes` untuk S3 nanti). Jalankan `samp-server.exe`: konsol
+      `[TEST] MALAYCITY Engine test gamemode, phase S3` + `[TEST S3] maxnpc 0: no NPC walker`.
+   2. Pasang IPA (run iOS 49064672770, 994a281):
+      https://github.com/Eeykal46/malaycity-engine/actions/runs/49064672770/artifacts/16655696090 , SA-MP ON, MAIN.
+   3. Ikut panduan S2 langkah 4-11. Kumpul `log.txt` + konsol laptop + gambar.
+   Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + notis) dan `PELAN_FASA.md`. Gagal: "Kalau pelik"
+   dalam panduan; masalah sambungan: `S1_PANDUAN.md` bahagian akhir (firewall, Local Network).
+2. **Uji iPhone S3** ikut `mc/samp/test/S3_PANDUAN.md`: salin folder `npcmodes` dari amx yang sama ke folder server,
+   `server.cfg` tambah `maxnpc 1`, mula semula server (NPC `MC_Walker` masuk), telefon spawn **CLASS 01**, tengok
+   langkah S3 1-12. Lepas OK: tick S3 dalam `SENARAI_SAMP.md`.
+3. Lepas S3 (+ nametag) lulus: **S4 Chat** (93, 101, 50, 59, arahan client; bar chat mcui + papan kekunci telefon).
+   Demo UI dulu (bar chat + senarai mesej), user pilih, baru kod.
+4. (Tak menghalang) GL 0x500 sekali-sekala, fon gtaweap3 dari data (S9), reaksi AI ped pemain lain bila dilanggar /
+   dibidik (keputusan AI misi lalai; tutup di S5/S9 kalau nampak).
 
 Sejarah S1 (9-10 Dis, penuh dalam `docs/NOTA.txt`): server ujian open.mp dicuba lalu user pilih samp-server 0.3.7-R2;
 uji 1 crash pool ColModel → pintu #23 (diuji 10 Dis 08:52, tiada crash); CI `Uji SA-MP` (open.mp Linux + client tanpa
@@ -145,7 +158,9 @@ GTA) lulus; notis dalam game ditukar ke pulau gaya launcher + semua English (use
 S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dibina.
 
 ## Tunggu user
-- Uji S1 + S2 dengan server laptop (log telefon + konsol server + gambar), `mc/samp/test/S2_PANDUAN.md`.
+- Pilihan gaya nametag A / B / C (13 Dis).
+- Uji S1 + S2 (tanpa NPC) lepas tu S3 (NPC) dengan server laptop (log telefon + konsol server + gambar),
+  `mc/samp/test/S2_PANDUAN.md` + `mc/samp/test/S3_PANDUAN.md`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
@@ -174,3 +189,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 9 Dis 2026 | chat lain | Server ujian S1: user tanya open.mp/samp (19:04) → samp-server 0.3.7 (sama server sebenar); user tiada samp-server (19:14), sa-mp.mp tiada pakej server → **open.mp** dari GitHub (v1.6.7.3218, `open.mp-win-x86.zip`). `S1_PANDUAN.md` langkah 1–4 dibetulkan (rcon `changeme` halang server mula, SmartScreen, firewall `Allow access`). Langkah 1 siap 22:48 (open.mp jalan di laptop Windows, port 7777), langkah 2 (amx) diberi; 22:57 user pilih samp-server 0.3.7-R2 (jalan 22:58 dengan `mc_uji`), langkah iPhone diberi. RakNet `-DNDEBUG` (assert mati, ikut build release client lama). Uji 1 crash muat kolisi (pool ColModel penuh) → pintu #23 pool ColModel 50000 bila SA-MP ON. 10 Dis: uji 2 tiada crash (muat + cache + menu OK, tiada WiFi); CI `Uji SA-MP` (open.mp Linux + uji_s1) LULUS 10/10; demo skrin pilih kelas S2 (A/B) dihantar; user pilih A + minta notis di atas macam Android + demo semua UI → 8 gambar dihantar (notis 1/2, spawn A1/A2, UI sedia ada); 10:58 user minta notis macam launcher → demo pulau gaya launcher (3 gambar); 11:03 diterima (semua English, notis lain chat lain) → notis pulau gaya launcher + status sambungan `cst` dibina. |
 | 10 Dis 2026 | chat lain (sambung) | S1: crash pool ColModel dibaiki (pintu #23, diuji 08:52 tanpa server), CI `Uji SA-MP` (open.mp Linux + client tanpa GTA) lulus, notis dalam game gaya pulau launcher + semua English. **S2 Spawn kod siap 14:10**: `pemain_saya.cpp` (RPC 128/129/52/68/74/53 asas/118, 12/13/19/153/156/15/14/66, kamera 157/158/162 dari S16) + `game.h` → `pemain_gta.cpp` (GTA ikut nama, tiada hook) + mcui skrin pilih kelas A2 gaya launcher; PAWN langkah 1-14; CI iOS 48484267691 + Uji SA-MP 48484267715 (bot Uji_C, semua semakan client + server) LULUS. Tunggu uji iPhone. |
 | 10 Dis 2026 | chat lain (sambung) | 14:15 user minta semua kod English sebelum uji (komen + dokumen boleh Melayu; pilih: fail/folder tukar, log English, dokumen Melayu). 70 fail/folder dinamakan semula (mc/pintu→mc/doors, mc/samp/uji→mc/samp/test, platform/kongsi→platform/shared, mc_uji→mc_test, rangkaian→network, pemain_saya→local_player, ...), ~630 nama kod + ~700 rentetan (log, UI mcui + launcher, PAWN, CI, alat) ke English, protokol semakan CI ikut nama baru. Semak tempatan lulus (C++ teras, arm64 game_mobile + 18 unit bertampal, client ujian dibina + jalan, JS, Python, YAML). Peraturan "Kod semua English" dalam CLAUDE.md. CI a8db493 lulus: PAWN 48490665702, SA-MP test 48490665701 (Test_A/B/C 0 gagal, server 5/5), iOS 48490665163 (IPA 16375380156). |
+| 13 Dis 2026 | chat lain (sambung) | 11:22 user: "nanti aku test, langkah seterusnya" → **S3 Jalan kaki + pemain lain kod siap**: teras `remote_players.cpp` (RPC 32/163/11/72/80/69 + 48 log sahaja, paket 207/208) + hantar 207 (68 bait, kadar client lama) + 205 dalam `local_player.cpp`; jambatan `remote_gta.cpp` (ped skrip CCivilianPed MISSION_CHAR kalis cedera, `CTaskSimpleGoToPoint` jalan/lari/pecut ikut laju, pindah > 4 m, blip radar; quaternion SA-MP), tiada hook/pintu baru. PAWN S3 (CLASS 01 = urutan 12 langkah), NPC `MC_Walker` (`npc/mc_walk.pwn` + rakaman `make_rec.py`, `pawn.yml` → amx/npcmodes), CI bot MC_Walker + Test_D (semakan `line:`/`count:`). Demo nametag A/B/C dihantar (tunggu pilihan). CI 128cc10: semua lulus kecuali log RPC 48 (server 0.3.7 tak hantar, 0.3.DL sahaja) → semakan dibuang. **CI 994a281 lulus**: PAWN 49064672798 (amx 16655297685), SA-MP test 49064672830 (Test_A/B/C, MC_Walker, Test_D 0 gagal; server 11/11), iOS 49064672770 (IPA 16655696090, unit gagal 0). |

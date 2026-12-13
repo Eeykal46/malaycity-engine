@@ -93,6 +93,13 @@ dua kali.
 - **S3 Jalan kaki + pemain lain (10):** sync on-foot hantar + terima (207), StreamIn/Out pemain (32, 163), SetPlayerName
   (11), Color (72), ShowNameTag (80), Team (69), VirtualWorld (48), Markers (208), Stats (205); nametag + bar health.
   Risiko terbesar: input pemain lain (`CPad`).
+  **Kod siap 13 Dis (tunggu uji):** risiko `CPad` dielak: client lama guna CPlayerPed + ~60 hook CPad (pad setiap
+  pemain lain); CPad mobile baca butang sentuh global, jadi tanpa hook pemain lain = **ped skrip** (CCivilianPed
+  MISSION_CHAR macam COMMAND_CREATE_CHAR, kalis cedera) yang digerak `CTaskSimpleGoToPoint` ke kedudukan sync (laju
+  pilih jalan / lari / pecut, ketinggalan > 2 m = laju satu tingkat, > 4 m = pindah terus), arah dari quaternion.
+  Lompat / tunduk / senjata / bidik pemain lain = task di S5 + S9. Pintu `CWorld::Players` → 1004 tak perlu. RPC 48
+  tak dihantar server 0.3.7 (0.3.DL sahaja). Ujian telefon: NPC `MC_Walker` (samp-npc + rakaman `.rec` dijana
+  `mc/samp/test/npc/make_rec.py`); CI: bot `MC_Walker` + `Test_D`. Nametag + bar: demo A/B/C, tunggu pilihan.
 - **S4 Chat (10):** SendClientMessage (93), chat pemain (101 dua arah), arahan (50 dua arah), chat bubble (59), arahan
   client /q /quit, /save, /rs, /interior. Bar chat mcui + papan kekunci telefon.
 - **S5 Sync pemain penuh (15):** Aim (203), Weapons update (204), SpecialAction (88) + semua special action, Animation

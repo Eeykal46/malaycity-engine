@@ -82,5 +82,6 @@ Tak diikut dari client lama (dengan sebab):
   build source kita (GTA asal main 100 saat dengan data sama, log 9 Dis 10:33) dan tukar perangai dunia. Dinilai bila
   fasa perlukan (dunia SA-MP tanpa ped/kereta rawak). Jangan RET `CPopulation::Initialise` bulat-bulat: kumpulan ped
   (`pedgrp.dat`) tak dimuat tapi `CStreaming` masih baca `CPopulation::m_PedGroups`.
-- `CWorld::Players[1004]`, kenderaan/radar/radio/peta dalam game: ikut fasa masing-masing (S2, S6, S14, S17, M5;
-  `docs/SAMP_FASA.md`).
+- `CWorld::Players[1004]`: **tak perlu untuk S3** (13 Dis): pemain lain = ped skrip CCivilianPed, bukan CPlayerPed
+  (`mc/samp/game_mobile/remote_gta.cpp`). Kaji semula di S5/S9 kalau aim/senjata pemain lain perlukan slot pemain.
+- Kenderaan/radar/radio/peta dalam game: ikut fasa masing-masing (S6, S14, S17, M5; `docs/SAMP_FASA.md`).

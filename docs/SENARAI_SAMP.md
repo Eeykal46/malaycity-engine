@@ -35,6 +35,11 @@ PAWN bila ada server.
   CI Test_C (bot) lalui semua: pilih 3 kelas, spawn ditolak, spawn, langkah 1-14, SpawnPlayer, mati + spawn semula,
   ForceClassSelection + pilih kelas semula. Uji seterusnya: iPhone + laptop samp-server 0.3.7-R2 ikut
   `mc/samp/test/S2_PANDUAN.md` (sekali uji S1).
+- **S3 Jalan kaki + pemain lain: kod siap 13 Dis 2026, CI lulus, tunggu uji iPhone** (`mc/samp/test/S3_PANDUAN.md`,
+  NPC `MC_Walker` di laptop). Pemain lain = ped skrip GTA (CCivilianPed MISSION_CHAR, kalis cedera) digerak task
+  `CTaskSimpleGoToPoint` ikut sync 207, tiada hook, tiada pintu baru; pintu `CWorld::Players` → 1004 **tak perlu**
+  (ped pemain lain bukan CPlayerPed; dikaji semula di S5/S9 kalau aim/senjata pemain lain perlukan). RPC 48 tak
+  berkenaan untuk 0.3.7 (server tak hantar). **Nametag + bar nyawa: demo A/B/C dihantar 13 Dis, tunggu pilihan user.**
 
 ## S0 Asas, tiada server (19)
 
@@ -97,7 +102,7 @@ server). Uji iPhone: `mc/samp/test/S2_PANDUAN.md`. Pintu data `CWorld::Players` 
 | 12 | SetPlayerPosition (kolisi tujuan dimuat dulu) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 13 | SetPlayerPositionFindZ (kolisi dimuat dulu; tanah tak jumpa = z server) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 19 | SetPlayerFacingAngle | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 153 | SetPlayerSkin (pemain sendiri; pemain lain S3) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 153 | SetPlayerSkin (pemain sendiri; pemain lain S3, lulus CI 13 Dis) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 156 | SetPlayerInterior | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 15 | TogglePlayerControllable | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 14 | SetPlayerHealth | RPC server → client | siap (lulus CI) | belum | belum | belum |
@@ -118,18 +123,25 @@ server). Uji iPhone: `mc/samp/test/S2_PANDUAN.md`. Pintu data `CWorld::Players` 
 
 ## S3 Jalan kaki + pemain lain (10)
 
+Kod siap 13 Dis 2026: teras `mc/samp/core/remote_players.cpp` + hantar 207/205 dalam `local_player.cpp`, jambatan
+`mc/samp/game_mobile/remote_gta.cpp`. CI 13 Dis: SA-MP test bot `MC_Walker` (jalan) + `Test_D` (urutan S3) lulus,
+iOS build lulus. Uji iPhone: `mc/samp/test/S3_PANDUAN.md`.
+
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 32 | PlayerStreamIn | RPC server → client | belum | belum | belum | belum |
-| 163 | PlayerStreamOut | RPC server → client | belum | belum | belum | belum |
-| 11 | SetPlayerName | RPC server → client | belum | belum | belum | belum |
-| 72 | SetPlayerColor | RPC server → client | belum | belum | belum | belum |
-| 80 | ShowPlayerNameTagForPlayer | RPC server → client | belum | belum | belum | belum |
-| 69 | SetPlayerTeam | RPC server → client | belum | belum | belum | belum |
-| 48 | SetPlayerVirtualWorld | RPC server → client | belum | belum | belum | belum |
-| 207 | On-foot | paket sync, hantar + terima | belum | belum | belum | belum |
-| 205 | Stats (wang, mabuk) | paket sync, hantar | belum | belum | belum | belum |
-| 208 | Markers (blip pemain) | paket sync, terima | belum | belum | belum | belum |
+| 32 | PlayerStreamIn (ped pemain lain dicipta: skin, kedudukan, sudut, warna, pasukan) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 163 | PlayerStreamOut | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 11 | SetPlayerName | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 72 | SetPlayerColor (warna blip; alfa 0 = blip disorok) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 80 | ShowPlayerNameTagForPlayer (disimpan; nametag dilukis bila gaya dipilih) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 69 | SetPlayerTeam | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 48 | SetPlayerVirtualWorld (server 0.3.7 tak hantar, RPC 0.3.DL; kesan = StreamOut/In, lulus CI) | RPC server → client | tak berkenaan (0.3.7) | tak berkenaan | tak berkenaan | tak berkenaan |
+| 207 | On-foot (hantar 68 bait kadar client lama; terima: ped jalan/lari/pecut ikut laju, teleport > 4 m) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
+| 205 | Stats (wang, mabuk) | paket sync, hantar | siap (lulus CI) | belum | belum | belum |
+| 208 | Markers (blip pemain luar strim) | paket sync, terima | siap (CI: diterima) | belum | belum | belum |
+| — | Ped pemain lain: ped skrip CCivilianPed (MISSION_CHAR, kalis cedera; reaksi AI bila dilanggar belum diuji), jalan CJ bila UsePlayerPedAnims | asas | siap (semak arm64 + build iOS) | belum | belum | belum |
+| — | Blip radar pemain (ikut ped dalam strim, koordinat luar strim) | asas | siap (build iOS) | belum | belum | belum |
+| — | Nametag + bar nyawa/perisai atas kepala | asas | belum (tunggu pilihan gaya A/B/C) | belum | belum | belum |
 
 ## S4 Chat (10)
 

@@ -692,3 +692,54 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   Test_C: 0 semakan gagal; server 5/5: DENIED x1, OnPlayerSpawn x4, OnPlayerDeath x2, OnPlayerInteriorChange x2,
   done x1), iOS 48490665163 LULUS (MalayCity-ipa 16375380156, simbol baru mc_samp_every_frame ... mc_cache_redirect,
   mc_launcher_run, mc_audio_device_opened ada dalam binari).
+
+== Sun 13 Dec 2026 12:10 +08 : S3 Jalan kaki + pemain lain (kod siap, CI lulus, tunggu uji) ==
+- User 11:22: "nanti aku test , langkah seterusnya" -> uji S1 + S2 kemudian, bina S3 sekarang.
+- UI dulu (peraturan): demo nametag tools/demo/demo_nametag.html (+ demo_nametag.py, 844x390 @3x, kotak zum x2.2):
+  A = app lama (Tektur + "(id)" Share Tech Mono + bar nyawa merah serong + perisai putih), B = SA-MP asal (Arial
+  tebal, perisai C8C8C8 atas nyawa B9221E latar 4B0B14), C = pulau launcher (heksagon, garis merah/putih nipis).
+  Gambar nametag_A/B/C.png dihantar. Tunggu pilihan; kod nametag belum ditulis.
+- Teras (tiada kod GTA): mc/samp/core/remote_players.cpp + .h. RPC 32 StreamIn (u16 id, u8 team, u32 skin, xyz,
+  sudut, u32 RGBA, u8 gaya lawan; data rosak / id sendiri ditolak), 163 StreamOut, 11 SetPlayerName (nama baru
+  disimpan dalam slot pemain), 72 SetPlayerColor, 80 ShowPlayerNameTagForPlayer, 69 SetPlayerTeam, 48 log sahaja.
+  Paket 207 terima (bit LR/UD, kekunci, xyz, ReadNormQuat w x y z, nyawa/perisai satu bait nibble 0xF=100 lain n*7,
+  senjata, aksi khas, ReadVector laju, surf, animasi), 208 MarkersSync (blip koordinat untuk pemain luar strim).
+  TagInfo remote_tag(id) untuk nametag nanti. network.cpp: daftar RPC, paket lalai ke remote_players_packet,
+  reset bila putus/gmx, ServerQuit buang ped. local_player.cpp: hantar 207 = u8 + 68 bait ONFOOT_SYNC_DATA
+  (UNRELIABLE_SEQUENCED saluran 1, HIGH_PRIORITY), kadar InitGame onfoot_rate + bilangan pemain dalam strim (LAN 15
+  ms), kekunci berubah = hantar terus, simpan hidup 500 ms; 205 wang + mabuk setiap 1 s bila berubah, ulang 5 s.
+  RPC 153 skin pemain lain -> ped pemain lain. Keadaan hantar direset bila putus.
+- RPC 48 SetPlayerVirtualWorld: CI 128cc10 tunjuk server 0.3.7 (open.mp) tak hantar; client lama scriptrpc.cpp
+  "RPC_SetPlayerVirtualWorld - 03DL only". Kesan dunia maya = StreamOut + StreamIn (lulus CI). Semakan log 48
+  dibuang dari CI; SENARAI_SAMP baris 48 = tak berkenaan (0.3.7).
+- Jambatan GTA mc/samp/game_mobile/remote_gta.cpp (tiada hook, tiada pintu baru): pemain lain = ped skrip macam
+  COMMAND_CREATE_CHAR (CCivilianPed PEDTYPE_CIVMALE, task lalai CTaskSimpleStandStill, MISSION_CHAR,
+  bAllowMedicsToReviveMe false, kalis peluru/api/langgar/pukul/letupan, SetPedDecisionMakerType(-1) = keputusan misi
+  lalai, CWorld::Add, ms_nTotalMissionPeds++; buang = CTheScripts::RemoveThisPed). Skin dimuat REQUEST_MODEL +
+  LOAD_ALL (macam player_gta), gagal = skin 0. Gerak: CTaskSimpleGoToPoint terus sebagai task PRIMARY (task kompleks
+  GoToPointAndStandStill pilih lari bila sasaran < 10 m walaupun diminta pecut: SPRINT_DISTANCE_SPRINTING), sasaran =
+  kedudukan sync + ramalan laju (<= 200 ms) + 0.2 s ke depan, jalan/lari/pecut ikut laju (> 2.2 m/s lari, > 5.2 pecut
+  atau kekunci pecut), ketinggalan > 2 m = laju satu tingkat, > 4 m atau beza z > 3 m = Teleport. Berdiri = arah dari
+  quaternion ke m_fDesiredHeading (CPed::CalculateNewVelocity pusing). Nyawa/perisai sync ke ped (min 1). Blip:
+  CRadar::SetEntityBlip BLIPTYPE_CHAR (warna RGBA | FF, BLIPONLY, saiz 2), alfa 0 / markers 0 = tiada blip;
+  luar strim = SetCoordBlip. Sync sendiri: quaternion CQuaternion::SetFromMatrix client lama (right/fwd/up GTA),
+  laju m_vecMoveSpeed, kekunci pecut/lompat, tunduk = aksi khas 1, LR/UD dari CPad GetPedWalk*; wang
+  CWorld::Players[0].Score, mabuk GetPlayerData()->m_nDrunkenness. check_a64 lulus; CI iOS build lulus.
+- Pintu CWorld::Players -> 1004 (dirancang dari S2) TAK PERLU: ped pemain lain bukan CPlayerPed. Kaji semula S5/S9.
+- Ujian: mc_test.pwn TEST_PHASE "S3". CLASS 01 (Grove) spawn = urutan S3 (12 langkah setiap 5 s: jam 12 + status,
+  warna merah, pasukan 5 + nama MC_Runner, nama balik + sorok nametag, tunjuk nametag + skin 102, dunia maya 1, 0,
+  blip alfa 0, warna + skin 106, laporan kedudukan/wang/mabuk x3). CLASS 02 polis = urutan S2 macam dulu. Pemain
+  bernama MC_Walker = pejalan (tiada urutan, warna 33CCFFFF). ConnectNPC MC_Walker bila GetConsoleVarAsInt("maxnpc")
+  > 0. NPC: mc/samp/test/npc/mc_walk.pwn (a_npc, main semula rakaman) + make_rec.py (kepala 1000/2, 246 blok 72
+  bait, 24.6 s: berdiri 2 s, jalan ke timur 22 m 1.5 m/s di y -1674, berdiri, lari ke barat 4.5 m/s, berdiri).
+  pawn.yml: amx/npcmodes/mc_walk.amx + amx/npcmodes/recordings/mc_walk.rec. Dua-dua compile tanpa amaran.
+- CI samp_test.yml: lepas S2, bot MC_Walker (bot_spawn walk) + Test_D (bot_spawn) 3 s kemudian; samp_test.cpp
+  semakan baru line:<a>|<b> (satu baris semua bahagian) dan count:<n>:<teks>; fake_game.cpp quaternion qz = -sin(h/2).
+  Server: walker dikenal, urutan habis, langkah 10 money 500 (paket 205 sampai).
+- Lain: MC_SAMP_PHASE "S3"; StreamIn buang blip koordinat luar strim; nama "?" bila RPC sampai sebelum ServerJoin;
+  demo_spawn.html sisa nama CSS Melayu (--gelap, .langit, .btn.merah -> --dark, .sky, .btn.red; .btn.merah dulu tak
+  pernah padan sebab JS guna ' red').
+- CI 994a281 LULUS: PAWN 49064672798 (amx 16655297685), SA-MP test 49064672830 (Test_A/B/C, MC_Walker, Test_D: 0
+  semakan gagal; server 11/11), iOS 49064672770 (MalayCity-ipa 16655696090, unit gagal 0/1166).
+- Panduan: mc/samp/test/S3_PANDUAN.md (laptop: npcmodes + maxnpc 1; telefon CLASS 01). S2_PANDUAN.md: nota amx S3
+  (phase S3, uji S2 tanpa NPC supaya id 0).
