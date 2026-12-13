@@ -826,3 +826,8 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   (OnPlayerText, /s4, langkah 6, done, OnRconLoginAttempt success 1), fail /save /rs; MC_Walker nampak chat Test_D.
 - SENARAI_SAMP S4 jadi 13 baris: "50 PlayerCommandMessage server -> client" dibuang (tiada; 50 client -> server
   sahaja), 201 /rcon + log chat + bar chat + papan kekunci ditambah. Panduan mc/samp/test/S4_PANDUAN.md.
+- CI a6d583a LULUS (13 Dis 21:10): PAWN 49111701564 (amx 16674864497, mc_test + mc_walk tiada amaran); SA-MP test
+  49111701599 (Test_A/B/C, MC_Walker, Test_D 0 gagal; server 16/16; fail /save "AddPlayerClass(106,...); // CI
+  test" + /rs "2495.0000,-1687.0000,14.0000,0.0000 ; CI test"; /rcon login -> "SERVER: You are logged in as admin.");
+  iOS 49111701516 (MalayCity-ipa 16675795019, unit gagal 0/1173, MCUiOverlay.swift tiada amaran, amaran lain SDL
+  sahaja).

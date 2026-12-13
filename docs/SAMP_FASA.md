@@ -104,7 +104,7 @@ dua kali.
   susun atur teras disemak lawan demo Chrome (`tools/nametag_check`).
 - **S4 Chat (10):** SendClientMessage (93), chat pemain (101 dua arah), arahan (50 dua arah), chat bubble (59), arahan
   client /q /quit, /save, /rs, /interior. Bar chat mcui + papan kekunci telefon.
-  **Kod siap 13 Dis (tunggu CI + uji):** 50 sebenarnya client → server sahaja; ditambah /rcon (paket 201). Log chat
+  **Kod siap 13 Dis, CI lulus (tunggu uji):** 50 sebenarnya client → server sahaja; ditambah /rcon (paket 201). Log chat
   **gaya A** (user pilih 20:33 dari demo A/B/C `tools/demo/demo_chat.html`): mcui `#ch` atas WebView, bukan CChat GTA
   (tiada pintu baru, teks dilukis WebKit macam notis). Gelembung chat dilukis dengan nametag (fon + atlas sama,
   `bubble_layout`). Teras `mc/samp/core/chat.cpp`; panduan `mc/samp/test/S4_PANDUAN.md`; CI bot `Test_D` taip lewat

@@ -42,7 +42,7 @@ PAWN bila ada server.
   berkenaan untuk 0.3.7 (server tak hantar). **Nametag gaya B** (user pilih 13 Dis 12:15): kod siap, semak lawan
   demo Chrome lulus (`tools/nametag_check`), build iOS lulus (c4a3c74). User boleh uji S1 + S2 + S3 sekali
   (`S3_PANDUAN.md` bahagian "Uji S1 + S2 + S3 sekali").
-- **S4 Chat: kod siap 13 Dis 2026 (malam), tunggu CI + uji iPhone** (`mc/samp/test/S4_PANDUAN.md`). User pilih log
+- **S4 Chat: kod siap 13 Dis 2026 (malam), CI a6d583a lulus, tunggu uji iPhone** (`mc/samp/test/S4_PANDUAN.md`). User pilih log
   chat **gaya A** (SA-MP asal, 20:33): mcui `#ch` (teks tebal bergaris hitam, 9 baris, kiri atas bawah pulau, ketik =
   buka bar chat), sama tepat dengan demo (`tools/demo/check_chat.py`). Teras `mc/samp/core/chat.cpp` (93, 101 dua
   arah, 50, 59, paket 201 /rcon, arahan client /q /quit /save /savepos /rs /interior, cp1252 ⇄ UTF-8), gelembung
@@ -161,19 +161,19 @@ sahaja, open.mp `PlayerRequestCommandMessage`), dibuang; paket 201 /rcon + UI di
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 93 | SendClientMessage (warna + `{RRGGBB}`, maks 255 huruf, cp1252) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 101 | PlayerChatMessage ("Nama: teks", nama warna pemain; warna 0 = palet lalai SA-MP ikut id) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 59 | SetPlayerChatBubble (atas nametag, jarak + masa server, < 145 huruf; ASCII sahaja buat masa ini) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 101 | OnPlayerText (chat, maks 128) | RPC client → server | siap (tunggu CI) | belum | belum | belum |
-| 50 | OnPlayerCommandText (arahan, maks 128) | RPC client → server | siap (tunggu CI) | belum | belum | belum |
-| 201 | /rcon (paket ID_RCON_COMMAND, isi tak dilog) | paket client → server | siap (tunggu CI) | belum | belum | belum |
-| — | /quit (/q): keluar server + tutup app | arahan client | siap (tunggu CI) | belum | belum | belum |
-| — | /save /savepos (savedpositions.txt dalam SAMP/, format PC) | arahan client | siap (tunggu CI) | belum | belum | belum |
-| — | /rs (rawpositions.txt / rawvehicles.txt) | arahan client | siap (tunggu CI) | belum | belum | belum |
-| — | /interior ("Current Interior: N") | arahan client | siap (tunggu CI) | belum | belum | belum |
+| 93 | SendClientMessage (warna + `{RRGGBB}`, maks 255 huruf, cp1252) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 101 | PlayerChatMessage ("Nama: teks", nama warna pemain; warna 0 = palet lalai SA-MP ikut id) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 59 | SetPlayerChatBubble (atas nametag, jarak + masa server, < 145 huruf; ASCII sahaja buat masa ini) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 101 | OnPlayerText (chat, maks 128) | RPC client → server | siap (lulus CI) | belum | belum | belum |
+| 50 | OnPlayerCommandText (arahan, maks 128) | RPC client → server | siap (lulus CI) | belum | belum | belum |
+| 201 | /rcon (paket ID_RCON_COMMAND, isi tak dilog) | paket client → server | siap (lulus CI) | belum | belum | belum |
+| — | /quit (/q): keluar server + tutup app | arahan client | siap (lulus CI) | belum | belum | belum |
+| — | /save /savepos (savedpositions.txt dalam SAMP/, format PC) | arahan client | siap (lulus CI) | belum | belum | belum |
+| — | /rs (rawpositions.txt / rawvehicles.txt) | arahan client | siap (lulus CI) | belum | belum | belum |
+| — | /interior ("Current Interior: N") | arahan client | siap (lulus CI) | belum | belum | belum |
 | — | Log chat gaya A mcui (9 baris, simpan 100, ketik = buka bar, skrol semasa menaip) | asas | siap (semak lawan demo) | belum | belum | belum |
-| — | Bar chat mcui (sedia ada) dihubung: hantar, sejarah, cip arahan | asas | siap (tunggu CI) | belum | belum | belum |
-| — | Papan kekunci telefon (tinggi ke mcui, bar atas papan kekunci, WebView tak skrol) | asas | siap (tunggu CI) | belum | belum | belum |
+| — | Bar chat mcui (sedia ada) dihubung: hantar, sejarah, cip arahan | asas | siap (lulus CI) | belum | belum | belum |
+| — | Papan kekunci telefon (tinggi ke mcui, bar atas papan kekunci, WebView tak skrol) | asas | siap (lulus CI) | belum | belum | belum |
 
 ## S5 Sync pemain penuh (15)
 
