@@ -888,3 +888,62 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   /save /rs; langkah 4 mabuk 9006 dari 10000 selepas 6 s), iOS 49115090806 (MalayCity-ipa 16676229367, unit gagal
   0/1175). amx kekal dari d0c4ad2 (PAWN tak jalan semula, .pwn tak berubah).
 - Pembetulan masa: CI 46258ee disahkan lulus 13 Dis 21:30 MYT (baris atas tulis 21:47, silap).
+
+=== 13 Dis 2026 22:43 MYT (Ahad) | eeeykal46 | S5b special action ===
+- Selepas video KLCC + teks Discord (awal sesi), user tanya sambung kat mana (dijawab dari SAMBUNG.md: uji S1-S5a
+  sekali, lepas tu S5b). User: "nanti aku test, langkah seterusnya" → S5b. Demo UI: 4 konsep (action_1..4), user
+  pilih gaya 4 (panel kekunci SA-MP) "macam app lama thme cyberpunk", "kau tengok app lama aku guna yang tu" →
+  dijumpa gaya C13 "Armor Plate" (app Android lama gui/widgets/button.cpp + gui/samp_widgets/buttonpanel.cpp), demo
+  DEMO_S5B_PANEL_C13.png dihantar, user "ok".
+- Teras mc/samp/core/special_action.cpp + .h (tiada kod GTA): RPC 88 (u8) ikut CLocalPlayer::ApplySpecialAction
+  client lama + R5 (aksi lain dihentikan dulu, kemudian aksi baru; DUCK / ENTER / EXIT / SITTING lapor sahaja).
+  Tari 4 gaya (WOP / GFUNK / RUNNINGMAN / STRIP, animasi asas delta 16 berulang, gerak ikut kayu bedik zon mati 32,
+  8 arah + pecut, perempuan DANCE_G*), bir / wain / sprunk / rokok (butang tumbuk = BAR:dnk_stndM/F_loop atau
+  GANGS:smkcig_prtl, setiap 3.5 s, bir + wain mabuk +1250), kencing (PAULNMAC:PISS_LOOP + kesan PETROLCAN),
+  angkat barang (CARRY:crry_prtial freeze masa 1, dijaga bila hilang), gari. F / dalam kenderaan / jetpack hentikan
+  tari, angkat tangan, telefon, kencing, stuff; mati sama (gari + angkat barang ikut server). UI "sa" (apa F buat +
+  butang tumbuk) dan "kp" (panel nampak bila spawn + hidup). Sync 207: bait aksi ikut susunan R5
+  GetSpecialAction (jetpack, tari, angkat tangan, telefon, kencing, tunduk, masuk / keluar kenderaan, stuff, gari,
+  angkat barang) + animasi u32: task animasi bernama = ID jadual | bendera R5 << 16, animasi asli GTA = ID nama
+  (kunci CKeyGen) | delta 4 | bit 15, tiada dalam jadual = 0xFFFFFFFF. Pemain lain: aksi ikut sync (semua henti
+  dulu, baru mula: animasi henti angkat barang / kencing tak tindih animasi baru; cuba semula 500 ms), animasi ikut
+  nilai sync (bit asli diabaikan macam R5 field_C5.iAnimation & 0x80000000), nilai 0 = animasi bernama dihentikan
+  (kecuali angkat barang / kencing / stuff / ApplyAnimation server), ApplyAnimation forcesync tak dimula semula bila
+  sync lapor animasi sama (ID dari RPC 86).
+- anim_names.cpp: jadual 1811 animasi dari client lama g_szAnimBlockNames (= open.mp SDK anim.hpp 1..1811; open.mp
+  simpan huruf besar), anim_id tanpa kira huruf, bendera R5: bit 0-7 delta, 8 loop, 9 lockX, 10 lockY, 11 freeze,
+  12-13 masa (1 = -1, 2 = > 0), 15 asli.
+- keys.cpp: panel kekunci mcui → kekunci sync: ALT 1024 KEY_WALK, F 16 (juga hentikan aksi), 2 512, Y / N / H =
+  kekunci tambahan 1 / 2 / 3 dalam 2 bit atas bait senjata (open.mp PlayerFootSync AdditionalKey → KEY_YES / NO /
+  CTRL_BACK), denyut 150 ms; bait senjata dikira dalam "kekunci berubah = hantar terus".
+- Jambatan game_mobile/special_gta.cpp: jetpack CTaskSimpleJetPack (sendiri Teleport dulu + CEventScriptCommand,
+  buang = MakeAbortable tanpa pickup), angkat tangan CTaskSimpleHandsUp(999999), telefon
+  CTaskComplexUseMobilePhone(-1) / Stop, objek CObject::Create MISSION_OBJECT + CTaskSimpleHoldEntity tulang 6 (model
+  1543 / 1486 / 1546 / 1485, ofset client lama), buang = DropEntity + padam lepas 3 s, kesan PETROLCAN
+  (CreateMatFromVec ofset 0 0.58 -0.08), gari = senarai 16 ped + tulang lengan (nilai x / z R5, y kekal, w dikira
+  semula), had sendiri (SetDisablePlayerSprint, bDisablePlayerJump, tumbukan dibatal, tangan kosong bila gari),
+  animasi bernama dibaca lewat kelas terbitan (penunjuk ahli), animasi utama RpAnimBlendClumpGetMainAssociation.
+  Pintu #27 Code/Peds/Ped.cpp CPed::PreRenderAfterTest sebelum UpdateRpHAnim: mc_samp_ped_bones(this); #28
+  CPed::Render lepas jetpack pemain: mc_samp_ped_render(this) (GetTaskJetPack hanya CPlayerPed). Client Android lama
+  ada kod tulang gari tapi dikomen (tangan tak ke belakang); R5 PC buat.
+- Ujian: mc_test.pwn /s5b 24 langkah (1-15 pemain sendiri, 16-24 MC_Walker: NPC = mesej MC_S5B_SHOW → rakaman
+  mc_show.rec 35 s, bot CI = SetPlayerSpecialAction terus), S5bReport cetak GetPlayerSpecialAction +
+  GetPlayerAnimationIndex + GetAnimationName + GetPlayerDrunkLevel, OnPlayerKeyStateChange. make_rec.py show.
+  samp_test: pencetus on:<teks>=<buat>[@saat] (key:f, attack, stick). Game palsu: keadaan special action dalam
+  memori, animasi tak berulang habis 1 s, anim_key FNV-1a.
+- Uji CI tempatan dalam sesi ni (baru boleh: pawncc 3.10.10 bina sendiri dalam scratchpad + open.mp linux-x86 dari
+  release + pustaka i386 apt): run pertama 2 semakan gagal (log "cellphone put away (special action changed)" bila
+  STOPUSECELLPHONE; bir → rokok diganti tanpa log drop) → kod dibetulkan (log STOPUSECELLPHONE, log "replaced by",
+  objek baru gagal = buang yang lama). Dijumpa + dibaiki semasa semak: aksi pemain lain CARRY → PISSING (animasi
+  "carry end" tindih animasi kencing) → henti dulu baru mula; kiraan jetpack pemain lain boleh turun dua kali bila
+  task kekal satu frame → tanda setiap slot; ApplyAnimation forcesync dimula semula bila sync pemain tu lapor
+  animasi sama → dilangkau. Run kedua: semua lulus (Test_A/B/C, MC_Walker, Test_D 124 semakan 0 gagal; server
+  37/37; fail /save /rs).
+- Commit c84f16b. CI LULUS: PAWN 49122247375 (amx 16678878714, folder npcmodes dengan mc_show.rec), iOS 49122247325
+  (MalayCity-ipa 16679821805, Failed units: 0 (Ninja 1179), salinan bertampal Ped.cpp + special_gta.cpp dibina tanpa
+  amaran), SA-MP test 49122247351 (Test_A/B/C, MC_Walker, Test_D 0 gagal; server 37/37; langkah 9 mabuk 523 lepas
+  satu teguk). Pemantauan CI: gh CLI token tak sah tapi curl api.github.com untuk repo ni jalan (had 15000:
+  nampaknya proksi beri token; repo lain, contoh open.mp releases/latest, dapat 403).
+- Belum disahkan (perlu telefon): pose gari (nilai x / z R5 + w dikira semula, client lama dikomen), jetpack ped
+  pemain lain dilukis pintu #28, ofset botol, butang tumbuk dipaksa nampak masa pegang objek, kesan PETROLCAN, butang
+  pecut untuk gerak tari 9-16 (IsTouched tanpa paksa nampak).

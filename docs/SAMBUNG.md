@@ -1,11 +1,12 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S5a keadaan pemain: kod siap 13 Dis malam, CI 46258ee lulus; tunggu uji iPhone S1 + S2 +
-S3 + S4 + S5a sekali** (`mc/samp/test/S5_PANDUAN.md`). S4 Chat kod siap 13 Dis malam (log chat gaya A), CI a6d583a lulus (`mc/samp/test/S4_PANDUAN.md` + `S3_PANDUAN.md`, NPC `MC_Walker` di laptop). S3 Jalan kaki + pemain
+**Fasa sekarang:** F4 SA-MP **S5b special action + panel kekunci: kod siap 13 Dis malam, CI c84f16b lulus; tunggu uji
+iPhone S1 + S2 + S3 + S4 + S5a + S5b sekali** (`mc/samp/test/S5_PANDUAN.md`, bahagian S5a + S5b). S5a keadaan pemain
+kod siap 13 Dis malam, CI 46258ee lulus. S4 Chat kod siap 13 Dis malam (log chat gaya A), CI a6d583a lulus (`mc/samp/test/S4_PANDUAN.md` + `S3_PANDUAN.md`, NPC `MC_Walker` di laptop). S3 Jalan kaki + pemain
 lain kod siap 13 Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuji sekali: `mc/samp/test/S2_PANDUAN.md`), S1 kod siap 9 Dis; kedua-dua
 lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 13 Dec 2026 21:31 (S5a keadaan pemain siap, CI 46258ee lulus; tunggu uji iPhone S1 hingga S5a)
+**Kemas kini terakhir:** 13 Dec 2026 22:45 (S5b special action + panel kekunci siap, CI c84f16b lulus; tunggu uji iPhone S1 hingga S5b)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -78,7 +79,10 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 | `/save` `/rs` folder data `SAMP/` + `/q` tutup app (`mc_samp_platform_data_path`, `mc_samp_platform_quit`) | siap (CI client ujian + build iOS), tunggu uji | belum (lapisan Android) | belum (lapisan PC) |
 | SA-MP S5a keadaan pemain (`player_state.cpp` + `state_gta.cpp`: wang, wanted, mabuk, graviti, laju, skil, gaya lawan, animasi) | siap (CI: bot Test_D /s5 lulus, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | Pintu #24 bintang wanted HUD, #25 + #26 graviti (`mc/doors`) | siap (build iOS, unit gagal 0), tunggu uji | belum build (patch sama) | belum (F6) |
-| SA-MP S5b, S5c, S6-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
+| SA-MP S5b special action (`special_action.cpp` + `anim_names.cpp` + `special_gta.cpp`: RPC 88, lapor sync 207, pemain lain + animasi ikut sync) | siap (CI: Test_D /s5b + MC_Walker lulus, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
+| Panel kekunci C13 (`keys.cpp` + mcui `#kp`: ALT F 2 Y N H TAB) | siap (CI kekunci sampai server, render Playwright, build iOS), tunggu uji | belum (WebView) | belum (WebView2) |
+| Pintu #27 tulang gari + #28 jetpack pemain lain (`mc/doors/Code/Peds/Ped.cpp.patch`) | siap (build iOS, unit gagal 0), tunggu uji | belum build (patch sama) | belum (F6) |
+| SA-MP S5c, S6-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -140,34 +144,42 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
   HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-0. **Uji iPhone S1 + S2 + S3 + S4 + S5a sekali** (user 13 Dis: S1-S3 sekali 12:15, S4 ditambah 20:33, S5a 20:59) ikut
+0. **Uji iPhone S1 + S2 + S3 + S4 + S5a + S5b sekali** (user 13 Dis: S1-S3 sekali 12:15, S4 ditambah 20:33, S5a 20:59,
+   S5b malam "nanti aku test, langkah seterusnya") ikut
    `mc/samp/test/S3_PANDUAN.md` "Uji S1 + S2 + S3 sekali" (+ `S2_PANDUAN.md` untuk S1/S2), lepas tu
    `mc/samp/test/S4_PANDUAN.md` langkah 4-12. Server: laptop Windows user, **samp-server 0.3.7-R2**,
    `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot iPhone 172.20.10.x). Dengan NPC
    telefon id 1 dan pulau 2 PLAYERS. Satu langkah setiap mesej:
-   1. (Diberi 13 Dis 12:20 amx S3, 20:57 amx S4, user belum buat; **beri semula dengan amx S5**) Muat turun amx (run
-      PAWN 49114458155, d0c4ad2): https://github.com/Eeykal46/malaycity-engine/actions/runs/49114458155/artifacts/16676596486 , salin `mc_test.amx` ke `gamemodes` (ganti), folder `npcmodes` ke folder server.
+   1. (Diberi 13 Dis 12:20 amx S3, 20:57 amx S4, malam amx S5; user belum buat; **beri semula dengan amx S5b**) Muat
+      turun amx (run PAWN 49122247375, c84f16b): https://github.com/Eeykal46/malaycity-engine/actions/runs/49122247375/artifacts/16678878714 ,
+      salin `mc_test.amx` ke `gamemodes` (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` baru +
+      `recordings/mc_walk.rec` + `recordings/mc_show.rec` baru untuk S5b).
    2. `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan `samp-server.exe`:
-      konsol `phase S5`, `ConnectNPC MC_Walker`, `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
-   3. Pasang IPA (run iOS 49115090806, 46258ee, nametag B + chat A + S5a):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/49115090806/artifacts/16676229367 , SA-MP ON, MAIN.
+      konsol `phase S5b`, `ConnectNPC MC_Walker`, `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
+   3. Pasang IPA (run iOS 49122247325, c84f16b, nametag B + chat A + S5a + S5b + panel kekunci):
+      https://github.com/Eeykal46/malaycity-engine/actions/runs/49122247325/artifacts/16679821805 , SA-MP ON, MAIN.
    4. S2: `S2_PANDUAN.md` langkah 4-10 (SPAWN polis CLASS 02, langkah S2 automatik, SPAWN lepas ForceClassSelection).
    5. S1: `gmx` dalam konsol (S2 langkah 11), tunggu `walker MC_Walker spawned` semula.
    6. S3: kekal CLASS 01, SPAWN, tengok langkah S3 1-12 + nametag (`S3_PANDUAN.md` langkah 5-8).
    7. S4 (lepas `[TEST S3] done`): `S4_PANDUAN.md` langkah 4-11: ketik log chat, `hello`, `/s4` (6 langkah setiap
       3 s + gelembung atas MC_Walker), `/nosuchcommand`, `/interior`, `/save`, `/rs`, (pilihan `/rcon login`).
       S5a: `S5_PANDUAN.md` langkah 4-6 (`/s5`: bintang, mabuk, kung fu, graviti, campak, tarian, MC_Walker melambai,
-      wang). `/q` paling akhir (app tutup).
-   8. Hantar `log.txt` + konsol laptop + gambar/rakaman skrin + `SAMP/savedpositions.txt`.
-   Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + S4 + S5a + notis + nametag + chat) dan
+      wang). S5b: `S5_PANDUAN.md` bahagian S5b langkah 3-6 (panel kekunci ALT 2 Y N H TAB, lepas tu `/s5b`: jetpack,
+      angkat tangan + F, telefon, tari + kayu bedik + F, bir + butang tumbuk, rokok, wain, sprunk + F, kencing, gari,
+      angkat barang, lepas tu MC_Walker buat semua termasuk jetpack). `/q` paling akhir (app tutup).
+   8. Hantar `log.txt` + konsol laptop + gambar/rakaman skrin (S5b: jetpack, tari, botol, gari, MC_Walker jetpack, panel
+      kekunci) + `SAMP/savedpositions.txt`.
+   Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + S4 + S5a + S5b + notis + nametag + chat + panel
+   kekunci) dan
    `PELAN_FASA.md`. Gagal: "Kalau pelik" dalam panduan S2/S3/S4/S5; masalah sambungan: `S1_PANDUAN.md` bahagian akhir
    (firewall, Local Network).
-1. **S5a** (kod siap 13 Dis, CI 46258ee lulus): diuji sekali dengan langkah 0 (amx + IPA di atas).
-2. Lepas tu (atau user minta teruskan sebelum uji): **S5b special action** (88: jetpack, tari 1-4 + gerakan ikut
-   kekunci, angkat tangan, telefon, minum bir/wain/sprunk + rokok (objek di tangan, minum = mabuk +1250), gari, angkat
-   barang, kencing; lapor dalam sync on-foot; pemain lain ikut sync) + animasi pemain lain ikut sync (jadual 1811
-   animasi SA-MP dari client lama). Kemudian **S5c** aim 203 + senjata 204 + senjata/skil pemain lain. Kalau ada UI
-   baru, demo gambar dulu.
+1. **S5a + S5b** (kod siap 13 Dis, CI 46258ee + c84f16b lulus): diuji sekali dengan langkah 0 (amx + IPA di atas).
+   Perkara S5b yang hanya telefon boleh sahkan (CI tiada GTA): pose gari (pintu #27, nilai tulang R5 + w dikira
+   semula), jetpack MC_Walker nampak (pintu #28), botol di tangan kanan (ofset client lama), butang tumbuk keluar masa
+   pegang botol, kesan air kencing, gerak tari ikut kayu bedik.
+2. Lepas tu (atau user minta teruskan sebelum uji): **S5c** aim 203 + senjata 204 + senjata/skil pemain lain (kamera
+   bidik, senjata di tangan pemain lain, tembakan ikut sync). Kalau ada UI baru, demo gambar dulu. Panel kekunci: ESC
+   ditambah di S11 (textdraw pilih), G di S6 (naik kenderaan penumpang).
 3. (Tak menghalang) GL 0x500 sekali-sekala, fon gtaweap3 dari data (S9), reaksi AI ped pemain lain bila dilanggar /
    dibidik (keputusan AI misi lalai; tutup di S5/S9 kalau nampak), ikon AFK nametag (S5), huruf bukan ASCII dalam
    gelembung chat + nametag (atlas cp1252), emoji MALAYCITY dalam chat (M1+).
@@ -178,8 +190,8 @@ GTA) lulus; notis dalam game ditukar ke pulau gaya launcher + semua English (use
 S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dibina.
 
 ## Tunggu user
-- "Siap" untuk langkah 1 laptop (amx S5 + `npcmodes`), lepas tu langkah 2-8 satu-satu.
-- Uji S1 + S2 + S3 + S4 + S5a sekali dengan server laptop (log telefon + konsol server + gambar),
+- "Siap" untuk langkah 1 laptop (amx S5b + `npcmodes` baru), lepas tu langkah 2-8 satu-satu.
+- Uji S1 + S2 + S3 + S4 + S5a + S5b sekali dengan server laptop (log telefon + konsol server + gambar),
   `mc/samp/test/S3_PANDUAN.md` + `S4_PANDUAN.md` + `S5_PANDUAN.md`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
@@ -213,3 +225,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 13 Dis 2026 | chat lain (sambung) | 12:15 user pilih **nametag B** + tanya uji S1 + S2 + S3 sekali → jawapan boleh (NPC dari awal, S2 polis → gmx → CLASS 01 = S3), langkah 1 laptop diberi. **Nametag gaya B siap**: teras `font.cpp` (stb_truetype v1.19, atlas ASCII saiz piksel tepat, kerning) + fon Liberation Sans Bold (OFL, asal) dalam `mc/ui/mcui/f` lewat `mc_samp_platform_load_asset` baru (iOS + client ujian), `nametags.cpp` (CSS demo x tinggi skrin/390; kotak nama 11 px garis dasar 8 px diukur dalam Chrome pada 7 skala), `nametag_of` dalam `remote_players.cpp`; `game_mobile/nametags_gta.cpp` dalam pintu 2D sedia ada (tekstur RW 8888 macam plat nombor, CSprite2d, tulang 8 + z 0.25 + jarak x 0.0475, jarak + garis pandang InitGame). `tools/nametag_check` (kod teras atas latar demo `&tags=0`): 4 tag lulus lawan demo Chrome, gambar banding dihantar. CI c4a3c74 lulus: iOS 49067211430 (IPA 16656730593, unit gagal 0, fon dalam bundle), SA-MP test 49067211434 (semua 0 gagal). |
 | 13 Dis 2026 | chat lain (sambung) | 20:20 user "nanti aku test, langkah seterusnya" → demo log chat A/B/C; 20:33 "aku nak A" → **S4 Chat kod siap**: teras `chat.cpp` (93, 101 dua arah, 50, 59, paket 201 /rcon, /q /quit /save /savepos /rs /interior, cp1252 ⇄ UTF-8, palet warna lalai SA-MP), mcui log chat gaya A `#ch` (sama demo: `check_chat.py` PASS) + bar chat dihubung + kawasan sentuh berbilang (`setHots`), iOS papan kekunci (`kbh`) + WebView tak skrol, gelembung chat `bubble_layout` (`check_bubble.py` PASS), `/save` ke `SAMP/` + `/q` tutup app. PAWN S4 (`/s4` 6 langkah), CI Test_D taip lewat bar chat + rcon CI. Panduan `S4_PANDUAN.md`. **CI a6d583a lulus**: PAWN 49111701564 (amx 16674864497, tiada amaran), SA-MP test 49111701599 (Test_A/B/C, MC_Walker, Test_D 0 gagal: chat dua arah, 3 warna, kod warna, 140 huruf, cp1252, chat + gelembung dari MC_Walker, /interior, /save + /rs fail betul, Unknown command, /rcon login success 1, /q; server 16/16), iOS 49111701516 (IPA 16675795019, unit gagal 0/1173, Swift tiada amaran). |
 | 13 Dis 2026 | chat lain (sambung) | 20:59 user "nanti aku test, langkah seterusnya" → S5 dibahagi 3 batch; **S5a keadaan pemain kod siap**: teras `player_state.cpp` (RPC 18/20 wang, 133 wanted, 35 mabuk turun 1 setiap frame + kesan > 2000 + paket 205 nilai SA-MP, 146 + InitGame graviti, 90 laju, 34 skil + StreamIn 11 skil, 89 gaya lawan + StreamIn, 86/87 animasi pemain sendiri + pemain lain, pustaka diminta dulu had 5 s), jambatan `state_gta.cpp` (badan opcode 0109, 052C, 07FE, 04ED/04EE, 0812 dipanggil terus), task jalan pemain lain tunggu animasi, pintu #24 `DrawWanted` + #25/#26 graviti (`mc_gravity.h`). PAWN `/s5` 14 langkah, CI Test_D `/s5` + 30 semakan, panduan `S5_PANDUAN.md`. `MC_SAMP_PHASE` S5 (S4 IPA tunjuk "S3", terlepas). CI d0c4ad2: satu semakan gagal (kesan mabuk pertama 199: tahap turun dulu) → 46258ee ikut urutan client lama. **CI lulus**: PAWN 49114458155 (amx 16676596486, tiada amaran), SA-MP test 49115090782 (semua bot 0 gagal, server 20/20), iOS 49115090806 (IPA 16676229367, unit gagal 0/1175, pintu #24-#26 dibina). |
+| 13 Dis 2026 | eeeykal46 | Malam, user "nanti aku test, langkah seterusnya" → demo 4 konsep S5b, user pilih gaya 4 panel kekunci + tema app lama ("kau tengok app lama aku guna yang tu" = butang C13 Armor Plate), demo C13 → "ok". **S5b special action kod siap**: teras `special_action.cpp` (RPC 88 ikut client lama + R5: jetpack, angkat tangan, telefon, tari 4 gaya + gerak kayu bedik, bir / rokok / wain / sprunk + butang tumbuk = teguk (mabuk +1250), kencing + kesan air, gari, angkat barang; F hentikan; lapor sync 207 susunan R5 + animasi u32 jadual 1811 `anim_names.cpp`; pemain lain ikut sync, forcesync tak dimula semula), `keys.cpp` (ALT F 2 + Y N H bait senjata), jambatan `special_gta.cpp`, pintu #27 tulang gari + #28 jetpack pemain lain (`Ped.cpp`), mcui panel `#kp` C13. PAWN `/s5b` 24 langkah + NPC `mc_show.rec`, samp_test pencetus `on:`, CI Test_D 53 semakan S5b + server 17. **Pertama kali CI SA-MP dijalan penuh dalam sesi** (pawncc + open.mp linux-x86 + i386): 2 log silap dibaiki sebelum push, 3 pepijat dijumpa (henti-dulu aksi pemain lain, kiraan jetpack, forcesync dimula semula). **CI c84f16b lulus**: PAWN 49122247375 (amx 16678878714), SA-MP test 49122247351 (semua bot 0 gagal, server 37/37), iOS 49122247325 (IPA 16679821805, unit gagal 0/1179). |

@@ -51,9 +51,11 @@ PAWN bila ada server.
   hanya client → server. Boleh uji S1 + S2 + S3 + S4 sekali.
 - **S5 Sync pemain penuh: dibahagi 3 batch** (13 Dis 20:59, user "langkah seterusnya"): **S5a keadaan pemain**
   (wang 18/20, wanted 133, mabuk 35, graviti 146, laju 90, skil 34, gaya lawan 89, animasi 86/87) **kod siap 13 Dis,
-  CI 46258ee lulus, tunggu uji** (`mc/samp/test/S5_PANDUAN.md`, `/s5`); S5b special action penuh (88 + sync) + animasi pemain lain
-  ikut sync; S5c aim 203 + senjata 204 + senjata/skil pemain lain. Pintu baru #24 (bintang wanted HUD), #25 + #26
-  (graviti, pintu data).
+  CI 46258ee lulus, tunggu uji** (`mc/samp/test/S5_PANDUAN.md`, `/s5`); **S5b special action kod siap 13 Dis (malam),
+  CI c84f16b lulus, tunggu uji** (`S5_PANDUAN.md` bahagian S5b, `/s5b`): 88 + lapor dalam sync 207 (susunan R5) + animasi
+  u32 jadual 1811 + pemain lain ikut sync, panel kekunci gaya C13 app lama (user pilih 13 Dis), pintu #27 + #28;
+  S5c aim 203 + senjata 204 + senjata/skil pemain lain. Pintu baru #24 (bintang wanted HUD), #25 + #26 (graviti,
+  pintu data).
 
 ## S0 Asas, tiada server (19)
 
@@ -180,15 +182,16 @@ sahaja, open.mp `PlayerRequestCommandMessage`), dibuang; paket 201 /rcon + UI di
 | — | Bar chat mcui (sedia ada) dihubung: hantar, sejarah, cip arahan | asas | siap (lulus CI) | belum | belum | belum |
 | — | Papan kekunci telefon (tinggi ke mcui, bar atas papan kekunci, WebView tak skrol) | asas | siap (lulus CI) | belum | belum | belum |
 
-## S5 Sync pemain penuh (15)
+## S5 Sync pemain penuh (18)
 
 S5a (keadaan pemain) kod siap 13 Dis 2026: teras `mc/samp/core/player_state.cpp`, jambatan
 `mc/samp/game_mobile/state_gta.cpp` (+ animasi pemain lain `remote_gta.cpp`), pintu #24-#26. Uji:
-`mc/samp/test/S5_PANDUAN.md`. S5b: special action. S5c: aim + senjata.
+`mc/samp/test/S5_PANDUAN.md`. S5b (special action) kod siap 13 Dis 2026: teras `special_action.cpp` + `keys.cpp` +
+`anim_names.cpp`, jambatan `special_gta.cpp`, pintu #27 + #28, mcui panel kekunci `#kp`. S5c: aim + senjata.
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 88 | SetPlayerSpecialAction | RPC server → client | belum (S5b) | belum | belum | belum |
+| 88 | SetPlayerSpecialAction (jetpack, angkat tangan, telefon, tari 1-4, bir / rokok / wain / sprunk, kencing, gari, angkat barang; DUCK / masuk / keluar kenderaan / duduk = lapor sahaja macam R5) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 86 | ApplyPlayerAnimation (pemain sendiri + pemain lain forcesync; pustaka dimuat dulu, had 5 s) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 87 | ClearPlayerTasks (ClearAnimations; pemain sendiri macam CPed::Teleport, dalam kenderaan = S6) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 89 | SetPlayerFightingStyle (pemain sendiri + pemain lain + StreamIn; 4 5 6 7 15 16) | RPC server → client | siap (lulus CI) | belum | belum | belum |
@@ -202,7 +205,10 @@ S5a (keadaan pemain) kod siap 13 Dis 2026: teras `mc/samp/core/player_state.cpp`
 | 203 | Aim | paket sync, hantar + terima | belum (S5c) | belum | belum | belum |
 | 204 | Weapons update | paket sync, hantar | belum (S5c) | belum | belum | belum |
 | — | Skil senjata pemain lain (data StreamIn + RPC 34 disimpan S5a; dipakai pada senjata S5c) | sistem | belum (S5c) | belum | belum | belum |
-| — | Special action penuh (tari, minum, kencing, gari, carry, jetpack...) | sistem | belum (S5b) | belum | belum | belum |
+| — | Special action penuh: tari ikut kayu bedik (8 arah + pecut), F hentikan, butang tumbuk = teguk / sedut (mabuk +1250), objek di tangan, kesan air kencing, gari tangan ke belakang + had lari / lompat / tumbuk, angkat barang | sistem | siap (lulus CI) | belum | belum | belum |
+| — | Special action dilapor dalam sync on-foot 207 (susunan client R5) + pemain lain ikut sync (mula / henti, jetpack dilukis, cuba semula 500 ms) | sistem | siap (lulus CI) | belum | belum | belum |
+| — | Animasi dalam sync 207 (ID jadual 1811 animasi + bendera R5, animasi asli GTA bit 15) + animasi pemain lain ikut sync (ApplyAnimation forcesync tak dimula semula) | sistem | siap (lulus CI) | belum | belum | belum |
+| — | Panel kekunci SA-MP gaya C13 app lama: ALT (KEY_WALK), F, 2, Y / N / H (kekunci tambahan bait senjata), TAB senarai pemain; tip F + tumbuk; ESC (S11) + G (S6) kemudian | sistem | siap (lulus CI) | belum | belum | belum |
 
 ## S6 Kenderaan 1 (15)
 
