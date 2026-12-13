@@ -39,7 +39,9 @@ PAWN bila ada server.
   NPC `MC_Walker` di laptop). Pemain lain = ped skrip GTA (CCivilianPed MISSION_CHAR, kalis cedera) digerak task
   `CTaskSimpleGoToPoint` ikut sync 207, tiada hook, tiada pintu baru; pintu `CWorld::Players` → 1004 **tak perlu**
   (ped pemain lain bukan CPlayerPed; dikaji semula di S5/S9 kalau aim/senjata pemain lain perlukan). RPC 48 tak
-  berkenaan untuk 0.3.7 (server tak hantar). **Nametag + bar nyawa: demo A/B/C dihantar 13 Dis, tunggu pilihan user.**
+  berkenaan untuk 0.3.7 (server tak hantar). **Nametag gaya B** (user pilih 13 Dis 12:15): kod siap, semak lawan
+  demo Chrome lulus (`tools/nametag_check`), build iOS lulus (c4a3c74). User boleh uji S1 + S2 + S3 sekali
+  (`S3_PANDUAN.md` bahagian "Uji S1 + S2 + S3 sekali").
 
 ## S0 Asas, tiada server (19)
 
@@ -141,7 +143,7 @@ iOS build lulus. Uji iPhone: `mc/samp/test/S3_PANDUAN.md`.
 | 208 | Markers (blip pemain luar strim) | paket sync, terima | siap (CI: diterima) | belum | belum | belum |
 | — | Ped pemain lain: ped skrip CCivilianPed (MISSION_CHAR, kalis cedera; reaksi AI bila dilanggar belum diuji), jalan CJ bila UsePlayerPedAnims | asas | siap (semak arm64 + build iOS) | belum | belum | belum |
 | — | Blip radar pemain (ikut ped dalam strim, koordinat luar strim) | asas | siap (build iOS) | belum | belum | belum |
-| — | Nametag + bar nyawa/perisai atas kepala | asas | belum (tunggu pilihan gaya A/B/C) | belum | belum | belum |
+| — | Nametag gaya B atas kepala: "Nama (id)" warna pemain bergaris hitam, bar perisai + nyawa; jarak + garis pandang InitGame (fon Liberation Sans Bold + stb_truetype, `nametags.cpp` + `nametags_gta.cpp`) | asas | siap (semak lawan demo + build iOS) | belum | belum | belum |
 
 ## S4 Chat (10)
 

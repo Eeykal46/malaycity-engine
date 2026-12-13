@@ -99,7 +99,9 @@ dua kali.
   pilih jalan / lari / pecut, ketinggalan > 2 m = laju satu tingkat, > 4 m = pindah terus), arah dari quaternion.
   Lompat / tunduk / senjata / bidik pemain lain = task di S5 + S9. Pintu `CWorld::Players` → 1004 tak perlu. RPC 48
   tak dihantar server 0.3.7 (0.3.DL sahaja). Ujian telefon: NPC `MC_Walker` (samp-npc + rakaman `.rec` dijana
-  `mc/samp/test/npc/make_rec.py`); CI: bot `MC_Walker` + `Test_D`. Nametag + bar: demo A/B/C, tunggu pilihan.
+  `mc/samp/test/npc/make_rec.py`); CI: bot `MC_Walker` + `Test_D`. **Nametag gaya B** (user pilih 13 Dis): teks
+  sendiri (fon Liberation Sans Bold + stb_truetype, atlas tekstur RW macam plat nombor GTA) dalam pintu 2D sedia ada,
+  susun atur teras disemak lawan demo Chrome (`tools/nametag_check`).
 - **S4 Chat (10):** SendClientMessage (93), chat pemain (101 dua arah), arahan (50 dua arah), chat bubble (59), arahan
   client /q /quit, /save, /rs, /interior. Bar chat mcui + papan kekunci telefon.
 - **S5 Sync pemain penuh (15):** Aim (203), Weapons update (204), SpecialAction (88) + semua special action, Animation

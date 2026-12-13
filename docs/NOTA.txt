@@ -743,3 +743,40 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   semakan gagal; server 11/11), iOS 49064672770 (MalayCity-ipa 16655696090, unit gagal 0/1166).
 - Panduan: mc/samp/test/S3_PANDUAN.md (laptop: npcmodes + maxnpc 1; telefon CLASS 01). S2_PANDUAN.md: nota amx S3
   (phase S3, uji S2 tanpa NPC supaya id 0).
+
+== Sun 13 Dec 2026 12:40 +08 : S3 nametag gaya B (kod siap, CI lulus, tunggu uji) ==
+- User 12:15: "aku nak B , pastu kalau aku nak test S1 + S2 +S3 boleh ka?" -> gaya B (SA-MP asal). Jawapan (mesej
+  12:20): boleh sekali; NPC dari awal; S2 (spawn polis CLASS 02) dulu, gmx (S1), lepas sambung semula CLASS 01 SPAWN
+  = S3; telefon id 1 + pulau 2 PLAYERS (NPC id 0). Langkah 1 laptop diberi (amx 16655297685: mc_test.amx ->
+  gamemodes, npcmodes -> folder server). Panduan: S3_PANDUAN.md "Uji S1 + S2 + S3 sekali".
+- Teks sendiri (GTA CFont tiada Arial): fon Liberation Sans Bold 2.1.5 (= fon yang Chrome guna untuk "Arial" masa demo
+  dirender; SIL OFL 1.1, nama simpanan "Liberation" jadi fail TIDAK diubah/subset, 414568 bait) dalam mc/ui/mcui/f +
+  LiberationSans-OFL.txt (ikut glob mcui ke MalayCity.app/assets/mcui/f). stb_truetype v1.19 (MIT / domain awam,
+  salinan asal dari vendor ImGui client lama, ada kerning GPOS) dalam mc/samp/vendor/stb, pelaksanaan dalam
+  mc/samp/core/stb_truetype_impl.cpp. KREDIT.md + mc/samp/vendor/README.md dikemas kini.
+- mc_samp.h: fungsi platform baru mc_samp_platform_load_asset(path, &size) (iOS: mc_ios_system.c baca
+  MalayCity.app/assets/<path>; client ujian: mc/ui/<path>; Android/PC: bila build F5/F6).
+- Teras: font.cpp (Font::load/bake: atlas alfa 8-bit ASCII 32..126, glyph pada piksel penuh, padding 2, lebar 512,
+  tinggi kuasa 2; ascent/descent/line gap hhea; kern; measure). nametags.cpp (nametag_layout: senarai segi empat +
+  glyph; skala = tinggi skrin / 390; nama tengah, garis hitam 6 arah x round(skala), bar 40 x 5 border 1, perisai
+  #323232/#C8C8C8 atas (kalau > 0) jarak 1, nyawa #4B0B14/#B9221E; kotak nama 11 px CSS, garis dasar 8 px CSS: diukur
+  dalam Chrome pada skala 1/2/2.5/3/3.5/4/5 (Blink bundar ukuran pada saiz CSS: tinggi baris hhea 9+2+0 = 11, garis
+  dasar ikut typo 7 + (11-9)/2 = 8). nametag_of(id) dalam remote_players.cpp: "Nama (id)" ASCII, warna pemain alfa
+  dipaksa FF (alfa 0 sorok blip, bukan nama), nyawa/perisai sync, ShowPlayerNameTagForPlayer + InitGame ShowNameTags.
+- GTA: game_mobile/nametags_gta.cpp dipanggil dari pintu sedia ada mc_samp_draw_2d (Render2dStuff, sebelum
+  CFont::RenderFontBuffer) bila menu GTA tak terbuka. Atlas -> RwRasterCreate(w,h,32,TEXTURE|8888) + RwRasterLock
+  WRITE|NOFETCH (RGB 255 + alfa) + RwTextureCreate (macam CCustomCarPlateMgr, tanpa 0x1000 = automipmap), penapis
+  linear, clamp. Setiap pemain: ped skrip (remote_ped_of dalam remote_gta.cpp), GetIsOnScreen, jarak kamera <=
+  nametag_distance, GetBonePosition tulang 8 (enum DWARF: BONETAG_JAW; SA-MP/client lama pakai 8), garis pandang
+  (bangunan + objek) disimpan 150 ms, sauh z + 0.25 + jarak x 0.0475, CSprite::CalcScreenCoors, buang z < 1 /
+  jauh luar skrin; susun jauh dulu. Lukis: CSprite2d::DrawRect (bar) + AddToBuffer/RenderVertexBuffer dengan raster
+  atlas (CRect(x0,y0,x1,y1): bucu 0 = kiri atas skrin dapat tu1/tv1), VERTEXALPHAENABLE TRUE dipulih (DrawRect matikan;
+  CFont perlukan). Log: "nametags: atlas texture ...", "nametags: N drawn (nearest ...)" 3 kali.
+- Semakan: tools/nametag_check (nametag_check.cpp = kod teras sama atas latar mentah, campur alfa macam SRCALPHA;
+  check.py = Playwright demo ?v=B dan &tags=0 baru, banding setiap tag pada anjakan terbaik +-2 px). Keputusan: tag 0
+  beza teks 2.65 / bar 0.30 tanpa anjakan; tag pecahan piksel (Chrome transform translateX(-50%)) anjakan 1 px,
+  beza teks <= 8.2, bar <= 0.42 -> PASS. side_B.png (demo kiri, kod kanan) dihantar ke user.
+- Semak tempatan: clang C++14 teras, check_a64 nametags_gta/remote_gta/doors, client ujian dibina + jalan.
+- CI c4a3c74 LULUS: iOS 49067211430 (MalayCity-ipa 16656730593, unit gagal 0/1172, assets/mcui/f/LiberationSans-Bold.ttf
+  dalam bundle, tiada amaran fail baru), SA-MP test 49067211434 (Test_A/B/C, MC_Walker, Test_D: 0 gagal; server lulus).
+  amx tak berubah (PAWN 49064672798).
