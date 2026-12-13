@@ -159,8 +159,8 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
       S5a: `S5_PANDUAN.md` langkah 4-6 (`/s5`: bintang, mabuk, kung fu, graviti, campak, tarian, MC_Walker melambai,
       wang). `/q` paling akhir (app tutup).
    8. Hantar `log.txt` + konsol laptop + gambar/rakaman skrin + `SAMP/savedpositions.txt`.
-   Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + S4 + notis + nametag + chat) dan
-   `PELAN_FASA.md`. Gagal: "Kalau pelik" dalam panduan S2/S3/S4; masalah sambungan: `S1_PANDUAN.md` bahagian akhir
+   Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + S4 + S5a + notis + nametag + chat) dan
+   `PELAN_FASA.md`. Gagal: "Kalau pelik" dalam panduan S2/S3/S4/S5; masalah sambungan: `S1_PANDUAN.md` bahagian akhir
    (firewall, Local Network).
 1. **S5a** (kod siap 13 Dis, CI 46258ee lulus): diuji sekali dengan langkah 0 (amx + IPA di atas).
 2. Lepas tu (atau user minta teruskan sebelum uji): **S5b special action** (88: jetpack, tari 1-4 + gerakan ikut
@@ -178,9 +178,9 @@ GTA) lulus; notis dalam game ditukar ke pulau gaya launcher + semua English (use
 S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dibina.
 
 ## Tunggu user
-- "Siap" untuk langkah 1 laptop (amx S4 + `npcmodes`), lepas tu langkah 2-8 satu-satu.
-- Uji S1 + S2 + S3 + S4 sekali dengan server laptop (log telefon + konsol server + gambar), `mc/samp/test/S3_PANDUAN.md`
-  + `S4_PANDUAN.md`.
+- "Siap" untuk langkah 1 laptop (amx S5 + `npcmodes`), lepas tu langkah 2-8 satu-satu.
+- Uji S1 + S2 + S3 + S4 + S5a sekali dengan server laptop (log telefon + konsol server + gambar),
+  `mc/samp/test/S3_PANDUAN.md` + `S4_PANDUAN.md` + `S5_PANDUAN.md`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
