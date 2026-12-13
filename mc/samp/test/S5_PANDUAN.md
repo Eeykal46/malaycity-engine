@@ -105,8 +105,8 @@ DANCING:dnce_M_a` lepas pustaka "dimuat" 0.3 s, animasi + ClearAnimations MC_Wal
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
 | Teras S5a (`mc/samp/core/player_state.cpp`: RPC 18/20/133/35/146/90/34/89/86/87, mabuk setiap frame, animasi menunggu pustaka) | siap (CI) | belum build (kod sama) | belum build (kod sama) |
-| Jambatan GTA (`mc/samp/game_mobile/state_gta.cpp`, animasi pemain lain dalam `remote_gta.cpp`) | siap (semak arm64), tunggu CI + uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
-| Pintu #24 bintang wanted, #25 + #26 graviti (`mc/doors`) | siap (semak arm64 salinan bertampal), tunggu CI + uji | belum build (patch sama) | belum (F6) |
+| Jambatan GTA (`mc/samp/game_mobile/state_gta.cpp`, animasi pemain lain dalam `remote_gta.cpp`) | siap (CI), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Pintu #24 bintang wanted, #25 + #26 graviti (`mc/doors`) | siap (CI), tunggu uji | belum build (patch sama) | belum (F6) |
 
 # S5b: special action
 
@@ -227,9 +227,9 @@ action now ...` (sync 207 Test_D), langkah 9 `drunk` lebih 0 (paket 205), `key d
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Teras S5b (`mc/samp/core/special_action.cpp` RPC 88 + lapor sync + pemain lain, `keys.cpp` panel kekunci, `anim_names.cpp` jadual 1811 animasi) | siap, tunggu CI + uji | belum build (kod sama) | belum build (kod sama) |
-| Jambatan GTA (`mc/samp/game_mobile/special_gta.cpp`: jetpack, objek, gari, kencing, had lari / lompat, animasi sync) | siap (semak arm64), tunggu CI + uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
-| Pintu #27 tulang gari, #28 jetpack pemain lain (`mc/doors/Code/Peds/Ped.cpp.patch`) | siap (patch tampal bersih), tunggu CI + uji | belum build (patch sama) | belum (F6) |
+| Teras S5b (`mc/samp/core/special_action.cpp` RPC 88 + lapor sync + pemain lain, `keys.cpp` panel kekunci, `anim_names.cpp` jadual 1811 animasi) | siap (CI), tunggu uji | belum build (kod sama) | belum build (kod sama) |
+| Jambatan GTA (`mc/samp/game_mobile/special_gta.cpp`: jetpack, objek, gari, kencing, had lari / lompat, animasi sync) | siap (CI), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Pintu #27 tulang gari, #28 jetpack pemain lain (`mc/doors/Code/Peds/Ped.cpp.patch`) | siap (CI), tunggu uji | belum build (patch sama) | belum (F6) |
 | Panel kekunci C13 (`mc/ui/mcui/index.html` `#kp`) | siap (uji render Playwright), tunggu uji telefon | belum build (UI sama) | belum (UI sama) |
 
 # S5c: aim + senjata
@@ -327,6 +327,6 @@ M4 200, langkah 4 armed 24, langkah 5 M4 30, langkah 6 reset, langkah 8 mod kame
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Teras S5c (`mc/samp/core/weapons.cpp`: RPC 22/21/67/145, paket 203 + 204 hantar, 203 terima, keadaan bidik / tembak pemain lain) | siap (client ujian dibina tempatan), tunggu CI + uji | belum build (kod sama) | belum build (kod sama) |
-| Jambatan GTA pemain sendiri (`player_gta.cpp`: senjata, aim, slot, sasaran kunci; kekunci bidik + tembak dalam `remote_gta.cpp`) | siap (semak arm64), tunggu CI + uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
-| Jambatan GTA pemain lain (`weapon_gta.cpp`: senjata di tangan, task bidik + strafe, kesan tembak tanpa peluru) | siap (semak arm64), tunggu CI + uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Teras S5c (`mc/samp/core/weapons.cpp`: RPC 22/21/67/145, paket 203 + 204 hantar, 203 terima, keadaan bidik / tembak pemain lain) | siap (CI ba202f0), tunggu uji | belum build (kod sama) | belum build (kod sama) |
+| Jambatan GTA pemain sendiri (`player_gta.cpp`: senjata, aim, slot, sasaran kunci; kekunci bidik + tembak dalam `remote_gta.cpp`) | siap (CI), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Jambatan GTA pemain lain (`weapon_gta.cpp`: senjata di tangan, task bidik + strafe, kesan tembak tanpa peluru) | siap (CI), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |

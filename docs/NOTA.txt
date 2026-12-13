@@ -998,3 +998,14 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   -Wall -Wextra dalam fail kita; teras clang gnu++14 -fno-rtti -fno-exceptions tiada amaran; client ujian samp_test
   dibina (g++ gnu++17 -Wall tiada amaran fail kita). make_rec.py: mc_walk.rec + mc_show.rec sama bait dengan HEAD,
   mc_aim.rec 190 blok. PAWN + CI penuh: GitHub (pawncc tempatan tak dibina dalam sesi ni).
+- 14 Dis 02:08 MYT: commit ba202f0, CI LULUS: PAWN 49143778981 (amx 16688731383, tiada amaran; npcmodes ada
+  mc_aim.rec 190 blok), SA-MP test 49143778899 (Test_A/B/C, MC_Walker, Test_D 0 gagal; server 45/45 + fail /save /rs:
+  langkah 2 "weapon 24 ammo 38 in slot 2, armed 24, aimed: camera mode 53, target 0 (MC_Walker), weapon state 2",
+  langkah 3 M4 200 mod 53, langkah 4 armed 24, langkah 5 M4 30, langkah 6 reset, langkah 8 MC_Walker mod 53 senjata
+  31; Test_D nampak MC_Walker holds 31 (skill 999) → aims → aims and fires → holds 24, aim 203 MC_Walker titik
+  (2495.0, -1640.1, 12.3); MC_Walker pun nampak Test_D bidik + tembak), iOS 49143778871 (MalayCity-ipa 16688094514,
+  Failed units: 0 (Ninja 1181), weapons.cpp + weapon_gta.cpp dibina).
+- Belum disahkan (perlu telefon): pose bidik ped pemain lain (task senjata + IK lengan ke m_vecCoords), strafe semasa
+  bidik, kesan tembak (cahaya, asap, kelongsong, kilat model, bunyi) dari masa animasi, senjata 0 peluru tak tembak
+  peluru GTA, mod kamera telefon semasa bidik (53 / 34 / 7) + kunci sasaran sampai server, SetPlayerArmedWeapon lewat
+  m_nChosenWeapon (CPlayerPed::ProcessWeaponSwitch).

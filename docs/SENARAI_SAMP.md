@@ -54,7 +54,7 @@ PAWN bila ada server.
   CI 46258ee lulus, tunggu uji** (`mc/samp/test/S5_PANDUAN.md`, `/s5`); **S5b special action kod siap 13 Dis (malam),
   CI c84f16b lulus, tunggu uji** (`S5_PANDUAN.md` bahagian S5b, `/s5b`): 88 + lapor dalam sync 207 (susunan R5) + animasi
   u32 jadual 1811 + pemain lain ikut sync, panel kekunci gaya C13 app lama (user pilih 13 Dis), pintu #27 + #28;
-  **S5c aim + senjata kod siap 14 Dis (pagi), tunggu CI + uji** (`S5_PANDUAN.md` bahagian S5c, `/s5c`): RPC 22 / 21 /
+  **S5c aim + senjata kod siap 14 Dis (pagi), CI ba202f0 lulus, tunggu uji** (`S5_PANDUAN.md` bahagian S5c, `/s5c`): RPC 22 / 21 /
   67 / 145 dipindah dari S9 (aim perlu senjata untuk diuji), paket 203 + 204 hantar, 203 terima, kekunci bidik + tembak
   dalam 207, pemain lain: senjata di tangan + bidik (task `CTaskSimpleUseGun` macam AI GTA, strafe) + tembakan visual
   (0 peluru dalam game kita; peluru + damage = S9 bullet sync 206). Tiada pintu baru, tiada UI baru. Pintu baru S5a:
@@ -207,14 +207,14 @@ S5a (keadaan pemain) kod siap 13 Dis 2026: teras `mc/samp/core/player_state.cpp`
 | 133 | SetPlayerWantedLevel (paparan HUD sahaja, pintu #24) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 18 | GivePlayerMoney | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 20 | ResetPlayerMoney | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 22 | GivePlayerWeapon (model dimuat, senjata terus di tangan; dari S9) | RPC server → client | siap, tunggu CI | belum | belum | belum |
-| 21 | ResetPlayerWeapons (dari S9) | RPC server → client | siap, tunggu CI | belum | belum | belum |
-| 67 | SetPlayerArmedWeapon (senjata yang ada sahaja, GTA tukar sendiri macam SA-MP PC; dari S9) | RPC server → client | siap, tunggu CI | belum | belum | belum |
-| 145 | SetPlayerAmmo (senjata yang ada sahaja, macam client lama; dari S9) | RPC server → client | siap, tunggu CI | belum | belum | belum |
-| 203 | Aim (hantar: kamera aktif, pitch, zum, aspek, keadaan senjata, kadar R5; terima: titik bidik pemain lain) | paket sync, hantar + terima | siap, tunggu CI | belum | belum | belum |
-| 204 | Weapons update (13 slot yang berubah + sasaran kunci, 100 ms) | paket sync, hantar | siap, tunggu CI | belum | belum | belum |
-| — | Skil senjata pemain lain (data StreamIn + RPC 34 disimpan S5a; POOR / STD / PRO pada ped, PRO = berkembar) | sistem | siap, tunggu CI | belum | belum | belum |
-| — | Senjata pemain lain: di tangan ikut sync 207, bidik (KEY_HANDBRAKE / mod kamera 203) + strafe, tembak (KEY_FIRE) = animasi + kilat + asap + bunyi + kelongsong tanpa peluru (peluru S9); kekunci bidik + tembak pemain sendiri dalam 207 | sistem | siap, tunggu CI | belum | belum | belum |
+| 22 | GivePlayerWeapon (model dimuat, senjata terus di tangan; dari S9) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 21 | ResetPlayerWeapons (dari S9) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 67 | SetPlayerArmedWeapon (senjata yang ada sahaja, GTA tukar sendiri macam SA-MP PC; dari S9) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 145 | SetPlayerAmmo (senjata yang ada sahaja, macam client lama; dari S9) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 203 | Aim (hantar: kamera aktif, pitch, zum, aspek, keadaan senjata, kadar R5; terima: titik bidik pemain lain) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
+| 204 | Weapons update (13 slot yang berubah + sasaran kunci, 100 ms) | paket sync, hantar | siap (lulus CI) | belum | belum | belum |
+| — | Skil senjata pemain lain (data StreamIn + RPC 34 disimpan S5a; POOR / STD / PRO pada ped, PRO = berkembar) | sistem | siap (lulus CI) | belum | belum | belum |
+| — | Senjata pemain lain: di tangan ikut sync 207, bidik (KEY_HANDBRAKE / mod kamera 203) + strafe, tembak (KEY_FIRE) = animasi + kilat + asap + bunyi + kelongsong tanpa peluru (peluru S9); kekunci bidik + tembak pemain sendiri dalam 207 | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Special action penuh: tari ikut kayu bedik (8 arah + pecut), F hentikan, butang tumbuk = teguk / sedut (mabuk +1250), objek di tangan, kesan air kencing, gari tangan ke belakang + had lari / lompat / tumbuk, angkat barang | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Special action dilapor dalam sync on-foot 207 (susunan client R5) + pemain lain ikut sync (mula / henti, jetpack dilukis, cuba semula 500 ms) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Animasi dalam sync 207 (ID jadual 1811 animasi + bendera R5, animasi asli GTA bit 15) + animasi pemain lain ikut sync (ApplyAnimation forcesync tak dimula semula) | sistem | siap (lulus CI) | belum | belum | belum |
