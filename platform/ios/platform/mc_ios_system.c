@@ -117,6 +117,34 @@ void mc_samp_platform_log(const char *line)
     mc_ios_log("%s", line ? line : "");
 }
 
+// SA-MP (mc/samp): fail dalam MalayCity.app/assets/ (contoh fon nametag mcui/f/LiberationSans-Bold.ttf)
+void *mc_samp_platform_load_asset(const char *path, size_t *size)
+{
+    char full[1024];
+    if (!path || !mc_ios_folder_app(full, sizeof(full)))
+        return NULL;
+    const size_t n = strlen(full);
+    snprintf(full + n, sizeof(full) - n, "/assets/%s", path);
+    FILE *f = fopen(full, "rb");
+    if (!f)
+        return NULL;
+    void *buf = NULL;
+    long len = 0;
+    if (fseek(f, 0, SEEK_END) == 0 && (len = ftell(f)) > 0 && fseek(f, 0, SEEK_SET) == 0)
+    {
+        buf = malloc((size_t)len);
+        if (buf && fread(buf, 1, (size_t)len, f) != (size_t)len)
+        {
+            free(buf);
+            buf = NULL;
+        }
+    }
+    fclose(f);
+    if (buf && size)
+        *size = (size_t)len;
+    return buf;
+}
+
 unsigned int mc_ios_memory_mb(void)
 {
     task_vm_info_data_t info;

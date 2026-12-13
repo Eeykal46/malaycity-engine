@@ -51,6 +51,11 @@ void mc_ui_receive(const char *ev, const char *args);
 // Satu baris ke log app (tanpa '\n' di hujung).
 void mc_samp_platform_log(const char *line);
 
+// Fail yang dibundle bersama app, laluan relatif folder assets app (iOS: MalayCity.app/assets/, Android: assets APK,
+// PC: folder assets sebelah exe), contoh "mcui/f/LiberationSans-Bold.ttf". Pulang penimbal malloc (pemanggil free) +
+// saiz, atau NULL kalau tiada. Boleh dipanggil dari thread game.
+void *mc_samp_platform_load_asset(const char *path, size_t *size);
+
 // SA-MP -> UI mcui: MC.recv(ev, data). json = nilai JSON sah ("false", "\"teks\"", "{\"a\":1}"). Boleh dipanggil dari
 // thread game; platform hantar ke thread UI. Tiada lapisan UI (SA-MP OFF): tiada apa-apa.
 void mc_ui_send(const char *ev, const char *json);

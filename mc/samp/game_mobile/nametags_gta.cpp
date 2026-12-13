@@ -1,0 +1,205 @@
+// C++, mc/samp/game_mobile/nametags_gta.cpp, semua platform mobile (source GTA 2.10)
+// S3 nametag gaya B (pilihan user 13 Dis 2026) dilukis dalam pas 2D GTA: pintu mc_samp_draw_2d (Render2dStuff, lepas
+// HUD + butang sentuh, sebelum CFont::RenderFontBuffer, jadi teks GTA kekal di atas). Susun atur dari teras
+// (mc/samp/core/nametags.cpp, sama dengan alat semak tools/nametag_check). Tekstur atlas fon dicipta macam plat nombor
+// GTA (CCustomCarPlateMgr: RwRasterCreate 8888, lock tulis, RwTextureCreate), RGB putih + alfa liputan glyph; segi
+// empat CSprite2d::DrawRect, glyph CSprite2d::AddToBuffer (satu kumpulan setiap tag, 1 texel = 1 piksel).
+// Kedudukan ikut SA-MP / client lama (playertags.cpp): tulang 8 (BONETAG_JAW enum DWARF; mod PC panggil BONE_HEAD),
+// z + 0.25 + jarak x 0.0475, CSprite::CalcScreenCoors, buang kalau z < 1. Jarak lukis + garis pandang (bangunan +
+// objek, disimpan 150 ms setiap pemain) ikut InitGame. Pemain jauh dilukis dulu, dekat di atas.
+#include "remote_gta.h"
+
+#include "mc_samp.h"
+#include "../core/nametags.h"
+#include "../core/network.h"
+#include "../core/remote_players.h"
+
+#include "Code/Core/Camera.h"
+#include "Code/Core/World.h"
+#include "Code/Peds/Ped.h"
+#include "Code/Renderer/Sprite.h"
+#include "Code/Renderer/sprite2d.h"
+#include "Code/skeleton/skeleton.h"
+#include "RWMBR/SDK/src/baraster.h"
+#include "RWMBR/SDK/src/batextur.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+
+namespace
+{
+constexpr uint32_t BoneTag = 8;      // SA-MP GetBonePosition(8)
+constexpr uint32_t LosCacheMs = 150;  // client lama MALAYCITY (29 Okt, prestasi)
+
+struct Los
+{
+    uint32_t time = 0;
+    bool clear = false;
+};
+
+struct Visible
+{
+    float dist, x, y;
+    mcsamp::Nametag tag;
+};
+
+RwTexture *Atlas;
+unsigned AtlasGeneration;
+bool AtlasFailed;
+Los LosCache[mcsamp::MaxPlayers];
+Visible List[mcsamp::MaxPlayers];
+mcsamp::TagDraw Draw;
+unsigned DrawnLogs;
+
+uint32_t now_ms()
+{
+    return (uint32_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
+CRGBA color(uint32_t rgba)
+{
+    return CRGBA((uint8)(rgba >> 24), (uint8)(rgba >> 16), (uint8)(rgba >> 8), (uint8)rgba);
+}
+
+// atlas alfa 8-bit -> tekstur RW 8888 (RGB putih: susunan bait RGBA / BGRA tak penting, alfa bait ke-4 dua-dua)
+bool upload(const mcsamp::Font &font)
+{
+    if (Atlas && AtlasGeneration == font.generation())
+        return true;
+    if (AtlasFailed)
+        return false;
+    if (Atlas)
+    {
+        RwTextureDestroy(Atlas);
+        Atlas = NULL;
+    }
+    const int w = font.atlas_width(), h = font.atlas_height();
+    RwRaster *raster = RwRasterCreate(w, h, 32, rwRASTERTYPETEXTURE | rwRASTERFORMAT8888);
+    RwUInt8 *pixels = raster ? RwRasterLock(raster, 0, rwRASTERLOCKWRITE | rwRASTERLOCKNOFETCH) : NULL;
+    if (!pixels)
+    {
+        if (raster)
+            RwRasterDestroy(raster);
+        AtlasFailed = true;
+        mc_samp_log("nametags: atlas texture %dx%d could not be created, name tags are not drawn", w, h);
+        return false;
+    }
+    const int stride = RwRasterGetStride(raster);
+    const uint8_t *alpha = font.atlas();
+    for (int y = 0; y < h; ++y)
+    {
+        RwUInt8 *row = pixels + (size_t)y * stride;
+        for (int x = 0; x < w; ++x)
+        {
+            row[x * 4 + 0] = 255;
+            row[x * 4 + 1] = 255;
+            row[x * 4 + 2] = 255;
+            row[x * 4 + 3] = alpha[(size_t)y * w + x];
+        }
+    }
+    RwRasterUnlock(raster);
+    Atlas = RwTextureCreate(raster);
+    if (!Atlas)
+    {
+        RwRasterDestroy(raster);
+        AtlasFailed = true;
+        mc_samp_log("nametags: RwTextureCreate failed, name tags are not drawn");
+        return false;
+    }
+    RwTextureSetFilterMode(Atlas, rwFILTERLINEAR);
+    RwTextureSetAddressing(Atlas, rwTEXTUREADDRESSCLAMP);
+    AtlasGeneration = font.generation();
+    mc_samp_log("nametags: atlas texture %dx%d (font %.1f px, screen %dx%d)", w, h, font.size(),
+                (int)RsGlobal.screenWidth, (int)RsGlobal.screenHeight);
+    return true;
+}
+
+bool line_of_sight(uint16_t id, const CVector &head, const CVector &camera, uint32_t now)
+{
+    Los &c = LosCache[id];
+    if (c.time == 0 || now - c.time > LosCacheMs)
+    {
+        c.clear = CWorld::GetIsLineOfSightClear(head, camera, true, false, false, true, false, false, false);
+        c.time = now ? now : 1;
+    }
+    return c.clear;
+}
+
+void draw_one(const mcsamp::TagDraw &d)
+{
+    for (const mcsamp::TagRect &r : d.rects)
+        CSprite2d::DrawRect(CRect(r.x0, r.y0, r.x1, r.y1), color(r.rgba));
+    if (d.glyphs.empty())
+        return;
+    if (!CSprite2d::IsVertexBufferEmpty())
+        CSprite2d::RenderVertexBuffer();
+    RwRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, (void *)TRUE);
+    RwRenderStateSet(rwRENDERSTATETEXTURERASTER, (void *)RwTextureGetRaster(Atlas));
+    for (const mcsamp::TagGlyph &g : d.glyphs)
+        CSprite2d::AddToBuffer(CRect(g.x0, g.y0, g.x1, g.y1), color(g.rgba), g.u0, g.v0, g.u1, g.v0, g.u0, g.v1, g.u1,
+                               g.v1);
+    CSprite2d::RenderVertexBuffer();
+    RwRenderStateSet(rwRENDERSTATETEXTURERASTER, NULL);
+}
+}  // namespace
+
+namespace mcsamp
+{
+namespace game
+{
+void draw_nametags()
+{
+    const ServerSettings &t = settings();
+    if (!t.show_nametags || state() != State::Connected || remote_streamed_count() == 0)
+        return;
+    const float sw = (float)RsGlobal.screenWidth, sh = (float)RsGlobal.screenHeight;
+    Font *font = nametag_font(sh);
+    if (!font || !upload(*font))
+        return;
+    const CVector camera = TheCamera.GetPosition();
+    const uint32_t now = now_ms();
+    int count = 0;
+    for (int id = 0; id < MaxPlayers; ++id)
+    {
+        Nametag tag;
+        if (!nametag_of((uint16_t)id, tag))
+            continue;
+        CPed *ped = remote_ped_of((uint16_t)id);
+        if (!ped || !ped->GetRwObject() || !ped->GetIsOnScreen())
+            continue;
+        const float dist = (ped->GetPosition() - camera).Magnitude();
+        if (dist > t.nametag_distance)
+            continue;
+        RwV3d bone = {0.0f, 0.0f, 0.0f};
+        ped->GetBonePosition(bone, BoneTag, false);
+        const CVector head(bone.x, bone.y, bone.z);
+        if (t.nametag_los && !line_of_sight((uint16_t)id, head, camera, now))
+            continue;
+        RwV3d anchor = {bone.x, bone.y, bone.z + 0.25f + dist * 0.0475f}, out = {0.0f, 0.0f, 0.0f};
+        CSprite::CalcScreenCoors(anchor, &out, NULL, NULL, false, false);
+        if (out.z < 1.0f || out.x < -sw * 0.5f || out.x > sw * 1.5f || out.y < -sh * 0.5f || out.y > sh * 1.5f)
+            continue;
+        List[count++] = {dist, out.x, out.y, tag};
+    }
+    if (!count)
+        return;
+    std::sort(List, List + count, [](const Visible &a, const Visible &b) { return a.dist > b.dist; });
+    const float scale = nametag_scale(sh);
+    for (int i = 0; i < count; ++i)
+    {
+        nametag_layout(*font, scale, List[i].x, List[i].y, List[i].tag, Draw);
+        draw_one(Draw);
+    }
+    RwRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, (void *)TRUE);  // Render2dStuff: CFont::RenderFontBuffer perlu
+    if (DrawnLogs < 3)
+    {
+        ++DrawnLogs;
+        mc_samp_log("nametags: %d drawn (nearest \"%s\" at %.1f m, screen %.0f,%.0f, scale %.2f)", count,
+                    List[count - 1].tag.text, List[count - 1].dist, List[count - 1].x, List[count - 1].y, scale);
+    }
+}
+}  // namespace game
+}  // namespace mcsamp

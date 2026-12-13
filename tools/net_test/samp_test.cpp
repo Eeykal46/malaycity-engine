@@ -208,6 +208,29 @@ extern "C" void mc_ui_show(int visible)
     record(std::string("UI show ") + (visible ? "1" : "0"));
 }
 
+// fail bundle app = mc/ui/<path> dalam repo (CI jalan dari akar repo); client ujian tak lukis nametag
+extern "C" void *mc_samp_platform_load_asset(const char *path, size_t *size)
+{
+    const std::string full = std::string("mc/ui/") + (path ? path : "");
+    FILE *f = fopen(full.c_str(), "rb");
+    if (!f)
+        return nullptr;
+    std::vector<char> data;
+    char chunk[4096];
+    size_t n;
+    while ((n = fread(chunk, 1, sizeof(chunk), f)) > 0)
+        data.insert(data.end(), chunk, chunk + n);
+    fclose(f);
+    void *buf = data.empty() ? nullptr : malloc(data.size());
+    if (buf)
+    {
+        memcpy(buf, data.data(), data.size());
+        if (size)
+            *size = data.size();
+    }
+    return buf;
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 5)

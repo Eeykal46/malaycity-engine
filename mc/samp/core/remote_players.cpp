@@ -4,6 +4,8 @@
 // Ped pemain lain = boneka jambatan game (game.h remote_*): kedudukan + laju dari sync, tiada CPad / hook.
 #include "remote_players.h"
 
+#include "nametags.h"
+
 #include "game.h"
 #include "mc_samp.h"
 #include "network.h"
@@ -408,5 +410,26 @@ TagInfo remote_tag(uint16_t id)
 int32_t virtual_world()
 {
     return World;
+}
+
+// nametags.h: data nametag satu pemain lain untuk jambatan game
+bool nametag_of(uint16_t id, Nametag &tag)
+{
+    if (!remote_streamed(id))
+        return false;
+    const TagInfo t = remote_tag(id);
+    if (!t.show)
+        return false;
+    const Player &p = player(id);
+    char name[MaxPlayerName + 1];
+    int n = 0;
+    for (const char *c = p.name; *c && n < MaxPlayerName; ++c)
+        name[n++] = (*c >= 32 && *c < 127) ? *c : '?';  // nama SA-MP ASCII; lain jadi '?' (atlas ASCII sahaja)
+    name[n] = 0;
+    snprintf(tag.text, sizeof(tag.text), "%s (%u)", n ? name : "?", (unsigned)id);
+    tag.rgba = p.color ? (p.color | 0xFF) : 0xFFFFFFFF;  // alfa warna pemain (blip) tak sorok nama
+    tag.health = t.health;
+    tag.armour = t.armour;
+    return true;
 }
 }  // namespace mcsamp

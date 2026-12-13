@@ -5,6 +5,7 @@
 // teleport bila jauh. Client lama guna CPlayerPed + hook CPad (input pemain lain); di sini tiada CPad, jadi lompat,
 // tunduk, bidik dan tembak pemain lain dibuat dengan task dalam fasa S5 / S9.
 #include "../core/game.h"
+#include "remote_gta.h"
 
 #include "mc_samp.h"
 #include "../core/network.h"
@@ -370,6 +371,11 @@ void remote_marker(uint16_t id, bool show, float x, float y, float z, uint32_t r
     r.marker = CRadar::SetCoordBlip(BLIPTYPE_COORDS, CVector(x, y, z), rgba | 0xFF, BLIPDISPLAY_BLIPONLY, BlipOwner);
     if (r.marker)
         CRadar::ChangeBlipScale(r.marker, 2);
+}
+
+CPed *remote_ped_of(uint16_t id)
+{
+    return remote_ped(id);
 }
 
 void remote_process()

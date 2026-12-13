@@ -20,3 +20,10 @@
 - `main.h`: ganti `main.h` client lama untuk RakNet sahaja (`RAKSAMP_CLIENT`, `NETCODE_CONNCOOKIELULZ 0x6969`, header
   standard). `main.h` lama tarik JNI, BASS dan kod game.
 - `malloc.h`: Darwin (iOS) tiada `<malloc.h>`; ganti dengan `<alloca.h>`. Platform lain terus ke `<malloc.h>` sistem.
+
+## `stb/`: stb_truetype v1.19
+
+- Asal: `stb_truetype.h` dari vendor ImGui client Android MALAYCITY lama (`MALAYCITY_FULL`, md5 sama dengan salinan
+  kuzia15), disalin 13 Dis 2026 tanpa ubah. Sean Barrett, MIT atau domain awam (pilih; teks lesen di hujung fail).
+- Dipakai oleh `mc/samp/core/font.cpp` (atlas glyph nametag S3). Pelaksanaan dicompile sekali dalam
+  `mc/samp/core/stb_truetype_impl.cpp` (amaran stb disenyapkan di situ sahaja).

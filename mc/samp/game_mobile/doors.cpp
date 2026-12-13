@@ -4,6 +4,7 @@
 #include "mc_doors.h"
 
 #include "mc_samp.h"
+#include "remote_gta.h"
 #include "script.h"
 #include "../core/local_player.h"
 #include "../core/network.h"
@@ -137,6 +138,9 @@ extern "C" void mc_samp_draw_2d(void)
 {
     if (!mc_samp_active())
         return;
+
+    if (!gMobileMenu.IsActive())
+        mcsamp::game::draw_nametags();  // S3: nametag gaya B, di bawah teks GTA (CFont dilukis lepas ni)
 
     char status[120], text[200];
     mcsamp::status_text(status, sizeof(status));

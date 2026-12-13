@@ -9,6 +9,10 @@
 - **RakNet 2.x** (Jenkins Software / Kevin Jenkins, lesen pilihan GPL v2 "or later") edisi **RakSAMP** (P3ti: `SAMP/` jabat
   tangan, kunci auth, penyulitan SA-MP 0.3.7), disalin dari client Android MALAYCITY ke `mc/samp/vendor/raknet`.
   Perubahan kecil disenaraikan dalam `mc/samp/vendor/README.md`.
+- **Nametag SA-MP (13 Dis 2026):** fon **Liberation Sans Bold** 2.1.5 (Red Hat / Google, SIL Open Font License 1.1,
+  nama fon simpanan "Liberation"; fail asal tak diubah) dalam `mc/ui/mcui/f/` dengan lesen `LiberationSans-OFL.txt`.
+  **stb_truetype** v1.19 (Sean Barrett, MIT / domain awam; salinan asal dari vendor ImGui client Android) dalam
+  `mc/samp/vendor/stb/`.
 - **Bakal ditambah:** ANGLE (BSD).
 - **SA-MP:** protokol dan client asal milik pasukan SA-MP. Kod client dalam `mc/samp/` disalin dari client Android MALAYCITY.
 

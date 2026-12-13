@@ -3,7 +3,8 @@
      ?v=A  gaya A app Android lama (playertags.cpp 4 Dis: nama Tektur warna pemain, (id) mono, bar selari)
      ?v=B  gaya SA-MP asli (nama (id) tebal bergaris hitam, bar segi empat: armour atas, health bawah)
      ?v=C  gaya pulau launcher (pil heksagon gelap, garis bar nipis bawah)
-     Saiz iPhone 13 Pro landskap 844x390 CSS px @3x. Kotak ZOOM kanan bawah = nametag pemain paling dekat x2.2. -->
+     Saiz iPhone 13 Pro landskap 844x390 CSS px @3x. Kotak ZOOM kanan bawah = nametag pemain paling dekat x2.2.
+     &tags=0 = tanpa nametag (latar untuk tools/nametag_check/check.py). -->
 <html>
 <head>
 <meta charset="utf-8">
@@ -76,6 +77,8 @@ body{position:relative;font-family:Inter,-apple-system,system-ui,sans-serif;colo
 <div class="zoom"><span class="zl">ZOOM x2.2</span><div class="z" id="zoom"></div></div>
 <script>
 const V = (new URLSearchParams(location.search).get('v') || 'A').toUpperCase();
+// tags=0: latar + watak tanpa nametag (tools/nametag_check/check.py lukis nametag kod sebenar di atasnya)
+const TAGS = new URLSearchParams(location.search).get('tags') !== '0';
 const NAMES = {A: 'STYLE <b>A</b> &middot; OLD APP', B: 'STYLE <b>B</b> &middot; ORIGINAL SA-MP', C: 'STYLE <b>C</b> &middot; LAUNCHER ISLAND'};
 const NOTES = {A: 'Tektur name in player color, mono (id), slanted red health bar + white armour bar',
   B: 'bold name (id) with black outline, grey armour bar above, red health bar below',
@@ -116,12 +119,13 @@ let html = '';
 for (const p of P) {
   html += ped(p);
   const head = p.y - 230 * p.s;
-  html += tag(p).replace('class="tag', `style="left:${p.x}px;top:${head - 30}px" class="tag`);
+  if (TAGS)
+    html += tag(p).replace('class="tag', `style="left:${p.x}px;top:${head - 30}px" class="tag`);
 }
 document.getElementById('scene').innerHTML = html;
 document.getElementById('label').innerHTML = NAMES[V];
 document.getElementById('note').textContent = NOTES[V];
-document.getElementById('zoom').innerHTML = tag(P[0]);
+document.getElementById('zoom').innerHTML = TAGS ? tag(P[0]) : '';
 </script>
 </body>
 </html>
