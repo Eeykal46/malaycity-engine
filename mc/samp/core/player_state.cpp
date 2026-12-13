@@ -364,15 +364,16 @@ void player_state_process()
                  (unsigned)(now - p.since));
         log_anim(what, p.who, p.anim);
     }
-    // SA-MP: tahap mabuk turun 1 setiap frame (skrip server kira FPS dari ni), kesan dipakai setiap frame bila mabuk
-    if (Drunk > 0)
-        --Drunk;
+    // SA-MP: kesan dari tahap sekarang, lepas tu tahap turun 1 setiap frame (client lama ProcessDrunk; skrip server
+    // kira FPS dari ni). Kesan dipakai setiap frame bila mabuk.
     const int32_t v = drunk_visual(Drunk);
     if (Drunk > 0 || v != AppliedVisual)
     {
         game::drunk_visuals(v);
         AppliedVisual = v;
     }
+    if (Drunk > 0)
+        --Drunk;
 }
 
 void player_state_connected()
