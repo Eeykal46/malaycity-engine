@@ -880,3 +880,10 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   = semua pemain dalam strim termasuk diri, open.mp sah kan nama pustaka (pustaka tak sah tak dihantar), SetGravity
   global broadcast semua.
 - Terlepas S4: MC_SAMP_PHASE masih "S3" dalam IPA S4 (garis debug bawah skrin). Kini "S5".
+- CI d0c4ad2: PAWN 49114458155 lulus (amx 16676596486, tiada amaran), iOS 49114458129 lulus (unit gagal 0/1175,
+  salinan bertampal Physical.cpp, World.cpp, WidgetPlayerInfo.cpp dibina), SA-MP test 49114458111 GAGAL satu semakan:
+  "FAKE drunk_visuals 200" (kesan pertama 199 sebab tahap turun dulu sebelum kesan dikira). Dibaiki 46258ee: kesan
+  dari tahap sekarang, lepas tu turun 1 (urutan client lama ProcessDrunk).
+- CI 46258ee LULUS (13 Dis 21:47): SA-MP test 49115090782 (Test_A/B/C, MC_Walker, Test_D 0 gagal; server 20/20; fail
+  /save /rs; langkah 4 mabuk 9006 dari 10000 selepas 6 s), iOS 49115090806 (MalayCity-ipa 16676229367, unit gagal
+  0/1175). amx kekal dari d0c4ad2 (PAWN tak jalan semula, .pwn tak berubah).

@@ -51,7 +51,7 @@ PAWN bila ada server.
   hanya client → server. Boleh uji S1 + S2 + S3 + S4 sekali.
 - **S5 Sync pemain penuh: dibahagi 3 batch** (13 Dis 20:59, user "langkah seterusnya"): **S5a keadaan pemain**
   (wang 18/20, wanted 133, mabuk 35, graviti 146, laju 90, skil 34, gaya lawan 89, animasi 86/87) **kod siap 13 Dis,
-  tunggu CI + uji** (`mc/samp/test/S5_PANDUAN.md`, `/s5`); S5b special action penuh (88 + sync) + animasi pemain lain
+  CI 46258ee lulus, tunggu uji** (`mc/samp/test/S5_PANDUAN.md`, `/s5`); S5b special action penuh (88 + sync) + animasi pemain lain
   ikut sync; S5c aim 203 + senjata 204 + senjata/skil pemain lain. Pintu baru #24 (bintang wanted HUD), #25 + #26
   (graviti, pintu data).
 
@@ -189,16 +189,16 @@ S5a (keadaan pemain) kod siap 13 Dis 2026: teras `mc/samp/core/player_state.cpp`
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
 | 88 | SetPlayerSpecialAction | RPC server → client | belum (S5b) | belum | belum | belum |
-| 86 | ApplyPlayerAnimation (pemain sendiri + pemain lain forcesync; pustaka dimuat dulu, had 5 s) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 87 | ClearPlayerTasks (ClearAnimations; pemain sendiri macam CPed::Teleport, dalam kenderaan = S6) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 89 | SetPlayerFightingStyle (pemain sendiri + pemain lain + StreamIn; 4 5 6 7 15 16) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 34 | SetPlayerSkillLevel (pemain sendiri = stat GTA 69-79; pemain lain disimpan + StreamIn) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 90 | SetPlayerVelocity (ped diangkat dari tanah dulu, macam SA-MP PC) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 35 | SetPlayerDrunkLevel (turun 1 setiap frame, kesan > 2000, paket 205; kenderaan berayun = S6) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 146 | SetPlayerGravity + graviti InitGame (pintu #25 + #26) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 133 | SetPlayerWantedLevel (paparan HUD sahaja, pintu #24) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 18 | GivePlayerMoney | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 20 | ResetPlayerMoney | RPC server → client | siap (tunggu CI) | belum | belum | belum |
+| 86 | ApplyPlayerAnimation (pemain sendiri + pemain lain forcesync; pustaka dimuat dulu, had 5 s) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 87 | ClearPlayerTasks (ClearAnimations; pemain sendiri macam CPed::Teleport, dalam kenderaan = S6) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 89 | SetPlayerFightingStyle (pemain sendiri + pemain lain + StreamIn; 4 5 6 7 15 16) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 34 | SetPlayerSkillLevel (pemain sendiri = stat GTA 69-79; pemain lain disimpan + StreamIn) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 90 | SetPlayerVelocity (ped diangkat dari tanah dulu, macam SA-MP PC) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 35 | SetPlayerDrunkLevel (turun 1 setiap frame, kesan > 2000, paket 205; kenderaan berayun = S6) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 146 | SetPlayerGravity + graviti InitGame (pintu #25 + #26) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 133 | SetPlayerWantedLevel (paparan HUD sahaja, pintu #24) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 18 | GivePlayerMoney | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 20 | ResetPlayerMoney | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 203 | Aim | paket sync, hantar + terima | belum (S5c) | belum | belum | belum |
 | 204 | Weapons update | paket sync, hantar | belum (S5c) | belum | belum | belum |
 | — | Skil senjata pemain lain (data StreamIn + RPC 34 disimpan S5a; dipakai pada senjata S5c) | sistem | belum (S5c) | belum | belum | belum |
