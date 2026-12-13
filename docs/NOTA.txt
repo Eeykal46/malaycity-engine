@@ -887,3 +887,4 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - CI 46258ee LULUS (13 Dis 21:47): SA-MP test 49115090782 (Test_A/B/C, MC_Walker, Test_D 0 gagal; server 20/20; fail
   /save /rs; langkah 4 mabuk 9006 dari 10000 selepas 6 s), iOS 49115090806 (MalayCity-ipa 16676229367, unit gagal
   0/1175). amx kekal dari d0c4ad2 (PAWN tak jalan semula, .pwn tak berubah).
+- Pembetulan masa: CI 46258ee disahkan lulus 13 Dis 21:30 MYT (baris atas tulis 21:47, silap).
