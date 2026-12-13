@@ -12,4 +12,11 @@ std::string json_cp1252(const char *text, size_t max_length = 4096);
 
 // Salin teks untuk fon GTA (teks status 2D): ASCII boleh cetak sahaja, '~' (kod format GTA) jadi '-', lain jadi '?'.
 void ascii_gta(const char *text, char *out, size_t size);
+
+// S4: teks cp1252 ke UTF-8 biasa (log), aksara kawalan dibuang.
+std::string utf8_cp1252(const char *text, size_t max_length = 4096);
+
+// S4: teks UTF-8 (bar chat mcui) ke cp1252 untuk server: aksara tiada dalam cp1252 jadi '?', aksara kawalan dibuang,
+// UTF-8 rosak dilangkau satu bait. Paling banyak max_bytes bait.
+std::string cp1252_utf8(const char *text, size_t max_bytes);
 }  // namespace mcsamp

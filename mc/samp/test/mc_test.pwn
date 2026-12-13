@@ -13,9 +13,12 @@
 // recordings/mc_walk.rec) jalan ulang-alik di jalan depan rumah CJ. Urutan S2 mula bila spawn CLASS 02 (polis);
 // spawn CLASS 01 (Grove) = urutan S3 setiap 5 s: warna, pasukan, nama, nametag, skin pemain lain, dunia maya, blip,
 // sync on-foot + wang telefon. Log konsol "[TEST S3] step N: ...". CI: bot samp_test bernama MC_Walker ganti NPC.
+// S4: chat. Taip /s4 dalam chat telefon = urutan S4 setiap 3 s (warna, kod warna, mesej panjang, huruf cp1252, chat
+// dari MC_Walker, gelembung chat atas kepala MC_Walker). Chat biasa: OnPlayerText cetak "[TEST S4] OnPlayerText ..."
+// dan server hantar balik ke semua. Arahan tak dikenali: "SERVER: Unknown command.". /rcon login: OnRconLoginAttempt.
 #include <a_samp>
 
-#define TEST_PHASE "S3"
+#define TEST_PHASE "S4"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -441,10 +444,114 @@ public TestS3Step(playerid)
     return 1;
 }
 
+// ---- S4 Chat ----
+
+#define S4_WALKER_TEXT "Hello! Is the S4 chat test working?"
+
+forward TestS4Step(playerid);
+
+public OnPlayerText(playerid, text[])
+{
+    printf("[TEST S4] OnPlayerText id %d: %s", playerid, text);
+    return 1;  // 1 = server hantar "Nama: teks" ke semua pemain (telefon nampak mesej sendiri dalam log chat)
+}
+
+public OnRconLoginAttempt(ip[], password[], success)
+{
+    #pragma unused password
+    printf("[TEST S4] OnRconLoginAttempt ip %s success %d (phone: /rcon login reached the server)", ip, success);
+    return 1;
+}
+
+public TestS4Step(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s4"), w = WalkerId;
+    switch (step)
+    {
+        case 1:
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S4] step 1: this line is light blue");
+            SendClientMessage(playerid, COLOR_WALKER_RED, "[TEST S4] step 1: this line is red");
+            SendClientMessage(playerid, COLOR_OK, "[TEST S4] step 1: this line is green");
+            print("[TEST S4] step 1: SendClientMessage x3 (phone: 3 chat lines, light blue, red, green)");
+        }
+        case 2:
+        {
+            SendClientMessage(playerid, 0xFFFFFFFF,
+                              "[TEST S4] step 2: {33CCFF}blue {FF3355}red {33FF66}green {FFFFFF}white");
+            print("[TEST S4] step 2: color codes (phone: one line, each word blue, red, green, white in its own color)");
+        }
+        case 3:
+        {
+            SendClientMessage(playerid, 0xFFFFFFFF,
+                              "[TEST S4] step 3: this is a long message to test line wrapping in the chat log. It is 140 characters long, so it should take two lines here.");
+            print("[TEST S4] step 3: 140 character message (phone: one message on two lines, nothing cut off)");
+        }
+        case 4:
+        {
+            SendClientMessage(playerid, 0xFFFFFFFF, "[TEST S4] step 4: cp1252 Caf\xE9; \x80; 5 \xA9; \xFC;ber");
+            print("[TEST S4] step 4: cp1252 letters (phone: Cafe with an accent, euro sign, copyright sign, u with two dots, no ? marks)");
+        }
+        case 5:
+        {
+            if (w != INVALID_PLAYER_ID && IsPlayerConnected(w))
+            {
+                SendPlayerMessageToPlayer(playerid, w, S4_WALKER_TEXT);
+                printf("[TEST S4] step 5: SendPlayerMessageToPlayer from the walker id %d (phone: MC_Walker: %s, name in blue)",
+                       w, S4_WALKER_TEXT);
+            }
+            else
+            {
+                print("[TEST S4] step 5: no walker, skipped");
+            }
+        }
+        case 6:
+        {
+            if (w != INVALID_PLAYER_ID && IsPlayerConnected(w))
+            {
+                SetPlayerChatBubble(w, S4_WALKER_TEXT, 0xFFFFFFFF, 60.0, 15000);
+                print("[TEST S4] step 6: SetPlayerChatBubble walker, 60 m, 15 s (phone: white text above the MC_Walker name tag for 15 s)");
+            }
+            else
+            {
+                print("[TEST S4] step 6: no walker, skipped");
+            }
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S4] done: now type hello, then /nosuchcommand");
+            printf("[TEST S4] done: id %d, all S4 steps sent by the server", playerid);
+            SetPVarInt(playerid, "s4", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s4", step + 1);
+    SetTimerEx("TestS4Step", 3000, false, "i", playerid);
+    return 1;
+}
+
 // ---- arahan ujian ----
 
 public OnPlayerCommandText(playerid, cmdtext[])
 {
+    if (!strcmp(cmdtext, "/s4", true))
+    {
+        new step = GetPVarInt(playerid, "s4");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S4] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s4", 1);
+        SetTimerEx("TestS4Step", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S4] /s4 received: the chat test starts");
+        printf("[TEST S4] sequence started by /s4 (id %d)", playerid);
+        return 1;
+    }
     if (!strcmp(cmdtext, "/pos", true))
     {
         new Float:x, Float:y, Float:z, message[96];

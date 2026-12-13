@@ -3,10 +3,11 @@
 // gambar latar mentah RGBA, tanpa GTA dan GPU: segi empat diisi, glyph dicampur alfa (macam CSprite2d: SRCALPHA /
 // INVSRCALPHA, tekstur putih x warna). check.py banding hasil dengan demo Chrome (tools/demo/demo_nametag.html ?v=B).
 //
-//   g++ -std=gnu++17 -O2 -funsigned-char -Imc/samp/include -Imc/samp/core tools/nametag_check/nametag_check.cpp \
+//   g++ -std=gnu++17 -O2 -funsigned-char -Imc/samp/include -Imc/samp/core tools/nametag_check/nametag_check.cpp
 //       mc/samp/core/font.cpp mc/samp/core/nametags.cpp mc/samp/core/stb_truetype_impl.cpp -o /tmp/nametag_check
 //   nametag_check <ui folder> <latar.rgba> <lebar> <tinggi> <tag.txt> <hasil.rgba>
 //   tag.txt: satu baris setiap tag "ax ay nyawa perisai RRGGBBAA teks..." (piksel skrin, titik sauh = tengah atas)
+//            atau gelembung chat S4 "bubble ax ay RRGGBBAA teks..." (titik sauh nametag; gelembung di atasnya)
 #include "font.h"
 #include "mc_samp.h"
 #include "nametags.h"
@@ -95,15 +96,28 @@ int main(int argc, char **argv)
         float ax = 0, ay = 0, health = 0, armour = 0;
         unsigned rgba = 0;
         int used = 0;
-        if (sscanf(line, "%f %f %f %f %x %n", &ax, &ay, &health, &armour, &rgba, &used) < 5)
-            continue;
-        mcsamp::Nametag tag;
-        snprintf(tag.text, sizeof(tag.text), "%s", line + used);
-        tag.text[strcspn(tag.text, "\r\n")] = 0;
-        tag.rgba = rgba;
-        tag.health = health;
-        tag.armour = armour;
-        mcsamp::nametag_layout(*font, scale, ax, ay, tag, draw);
+        if (!strncmp(line, "bubble ", 7))
+        {
+            if (sscanf(line + 7, "%f %f %x %n", &ax, &ay, &rgba, &used) < 3)
+                continue;
+            char text[160];
+            snprintf(text, sizeof(text), "%s", line + 7 + used);
+            text[strcspn(text, "\r\n")] = 0;
+            draw.clear();
+            mcsamp::bubble_layout(*font, scale, ax, ay, text, rgba, draw);
+        }
+        else
+        {
+            if (sscanf(line, "%f %f %f %f %x %n", &ax, &ay, &health, &armour, &rgba, &used) < 5)
+                continue;
+            mcsamp::Nametag tag;
+            snprintf(tag.text, sizeof(tag.text), "%s", line + used);
+            tag.text[strcspn(tag.text, "\r\n")] = 0;
+            tag.rgba = rgba;
+            tag.health = health;
+            tag.armour = armour;
+            mcsamp::nametag_layout(*font, scale, ax, ay, tag, draw);
+        }
         for (const mcsamp::TagRect &r : draw.rects)
             for (int y = (int)r.y0; y < (int)r.y1; ++y)
                 for (int x = (int)r.x0; x < (int)r.x1; ++x)

@@ -227,6 +227,18 @@ int32_t money()
     return 500;
 }
 
+bool local_place(Place &p)
+{
+    p = Place();
+    p.x = P.x;
+    p.y = P.y;
+    p.z = P.z;
+    p.heading = P.angle;
+    p.model = P.skin;
+    mc_samp_log("FAKE local_place %.1f %.1f %.1f skin %d", P.x, P.y, P.z, P.skin);
+    return true;
+}
+
 int32_t drunk_level()
 {
     return 0;

@@ -117,6 +117,14 @@ void mc_samp_platform_log(const char *line)
     mc_ios_log("%s", line ? line : "");
 }
 
+// SA-MP (mc/samp) /q /quit: tutup app macam butang keluar launcher (MCBridge exitApp). _exit: thread game, render dan
+// audio masih jalan, jadi tiada pemusnah statik; log sudah ditulis terus (write) dan server sudah diberitahu.
+void mc_samp_platform_quit(void)
+{
+    mc_ios_log("[SAMP] /quit: closing the app");
+    _exit(0);
+}
+
 // SA-MP (mc/samp): fail dalam MalayCity.app/assets/ (contoh fon nametag mcui/f/LiberationSans-Bold.ttf)
 void *mc_samp_platform_load_asset(const char *path, size_t *size)
 {

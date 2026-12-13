@@ -10,6 +10,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
 namespace mcsamp
 {
@@ -51,6 +52,63 @@ void bar(float x0, float y0, float x1, float y1, float b, float value, uint32_t 
     }
 }
 
+// satu aksara + warna (gelembung chat: kod {RRGGBB} dibuang, warna dibawa)
+struct Cell
+{
+    unsigned char c;
+    uint32_t rgba;
+};
+
+bool color_code(const char *p, uint32_t &rgb)
+{
+    if (p[0] != '{' || p[7] != '}')
+        return false;
+    uint32_t v = 0;
+    for (int i = 1; i < 7; ++i)
+    {
+        const char c = p[i];
+        const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+        if (d < 0)
+            return false;
+        v = v << 4 | (uint32_t)d;
+    }
+    rgb = v;
+    return true;
+}
+
+float cells_width(const Font &f, const std::vector<Cell> &line)
+{
+    float w = 0.0f;
+    for (size_t i = 0; i < line.size(); ++i)
+    {
+        w += f.glyph(line[i].c).advance;
+        if (i + 1 < line.size())
+            w += f.kern(line[i].c, line[i + 1].c);
+    }
+    return w;
+}
+
+void cells_text(const Font &f, float x, float baseline, const std::vector<Cell> &line, bool shadow, uint32_t shadow_rgba,
+                TagDraw &out)
+{
+    const float aw = (float)f.atlas_width(), ah = (float)f.atlas_height();
+    float pen = x;
+    for (size_t i = 0; i < line.size(); ++i)
+    {
+        const Glyph &g = f.glyph(line[i].c);
+        const int w = g.x1 - g.x0, h = g.y1 - g.y0;
+        if (w > 0 && h > 0)
+        {
+            const float gx = std::round(pen) + (float)g.x0, gy = baseline + (float)g.y0;
+            out.glyphs.push_back({gx, gy, gx + (float)w, gy + (float)h, g.ax / aw, g.ay / ah, (g.ax + w) / aw,
+                                  (g.ay + h) / ah, shadow ? shadow_rgba : line[i].rgba});
+        }
+        pen += g.advance;
+        if (i + 1 < line.size())
+            pen += f.kern(line[i].c, line[i + 1].c);
+    }
+}
+
 void text(const Font &f, float x, float baseline, const char *s, uint32_t rgba, TagDraw &out)
 {
     const float aw = (float)f.atlas_width(), ah = (float)f.atlas_height();
@@ -71,6 +129,65 @@ void text(const Font &f, float x, float baseline, const char *s, uint32_t rgba, 
     }
 }
 }  // namespace
+
+void bubble_layout(const Font &font, float scale, float ax, float ay, const char *text, uint32_t rgba, TagDraw &out)
+{
+    constexpr float BubbleWidth = 120.0f, BubbleLine = 11.0f, BubbleGap = 3.0f;
+    // aksara + warna, kod {RRGGBB} dibuang (alfa ikut warna gelembung)
+    std::vector<Cell> cells;
+    uint32_t color = rgba;
+    for (const char *p = text ? text : ""; *p; ++p)
+    {
+        uint32_t rgb;
+        if (*p == '{' && strlen(p) >= 8 && color_code(p, rgb))
+        {
+            color = rgb << 8 | (rgba & 0xFF);
+            p += 7;
+            continue;
+        }
+        const unsigned char c = (unsigned char)*p;
+        cells.push_back({(c >= 32 && c < 127) ? c : (unsigned char)'?', color});
+    }
+    // balut ikut perkataan (macam CSS white-space normal): perkataan terlalu panjang dibiar melimpah
+    const float max_w = BubbleWidth * scale;
+    std::vector<std::vector<Cell>> lines(1);
+    size_t i = 0;
+    while (i < cells.size())
+    {
+        size_t j = i;
+        while (j < cells.size() && cells[j].c != ' ')
+            ++j;
+        std::vector<Cell> word(cells.begin() + (long)i, cells.begin() + (long)j);
+        std::vector<Cell> &line = lines.back();
+        if (!line.empty())
+        {
+            std::vector<Cell> trial = line;
+            trial.push_back({' ', word.empty() ? color : word.front().rgba});
+            trial.insert(trial.end(), word.begin(), word.end());
+            if (cells_width(font, trial) > max_w + 0.01f)
+                lines.push_back(word);
+            else
+                line.swap(trial);
+        }
+        else
+            line = word;
+        i = j < cells.size() ? j + 1 : j;
+    }
+    if (lines.size() == 1 && lines[0].empty())
+        return;
+    const float line_h = BubbleLine * scale, o = std::fmax(1.0f, std::round(scale));
+    const float top = std::round(ay) - std::round(BubbleGap * scale) - std::round(line_h * (float)lines.size());
+    const uint32_t shadow = 0x00000000 | (rgba & 0xFF);
+    static const float Dirs[6][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}};
+    for (size_t k = 0; k < lines.size(); ++k)
+    {
+        const float x = ax - cells_width(font, lines[k]) * 0.5f;
+        const float baseline = top + std::round(line_h * (float)k) + px(NameBaseline, scale);
+        for (const auto &d : Dirs)
+            cells_text(font, x + d[0] * o, baseline + d[1] * o, lines[k], true, shadow, out);
+        cells_text(font, x, baseline, lines[k], false, 0, out);
+    }
+}
 
 float nametag_scale(float screen_height)
 {

@@ -58,4 +58,10 @@ Font *nametag_font(float screen_height);
 
 // Susun atur satu nametag. (ax, ay) = titik sauh skrin: tengah mendatar, atas kotak nama (atas kepala + jarak SA-MP).
 void nametag_layout(const Font &font, float scale, float ax, float ay, const Nametag &tag, TagDraw &out);
+
+// S4 gelembung chat (RPC 59) gaya SA-MP atas nametag, sama demo tools/demo/demo_chat.html (.bub): teks tebal 9.5 px
+// bergaris hitam 6 arah, dibalut ikut perkataan dalam lebar 120 px, setiap baris di tengah, tinggi baris 11 px, bawah
+// gelembung 3 px atas titik sauh nametag. Kod warna {RRGGBB} dalam teks. text cp1252 (ASCII dilukis; lain '?').
+// Ditambah ke out (tak dikosongkan dulu).
+void bubble_layout(const Font &font, float scale, float ax, float ay, const char *text, uint32_t rgba, TagDraw &out);
 }  // namespace mcsamp

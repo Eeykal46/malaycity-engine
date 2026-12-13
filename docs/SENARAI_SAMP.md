@@ -42,6 +42,13 @@ PAWN bila ada server.
   berkenaan untuk 0.3.7 (server tak hantar). **Nametag gaya B** (user pilih 13 Dis 12:15): kod siap, semak lawan
   demo Chrome lulus (`tools/nametag_check`), build iOS lulus (c4a3c74). User boleh uji S1 + S2 + S3 sekali
   (`S3_PANDUAN.md` bahagian "Uji S1 + S2 + S3 sekali").
+- **S4 Chat: kod siap 13 Dis 2026 (malam), tunggu CI + uji iPhone** (`mc/samp/test/S4_PANDUAN.md`). User pilih log
+  chat **gaya A** (SA-MP asal, 20:33): mcui `#ch` (teks tebal bergaris hitam, 9 baris, kiri atas bawah pulau, ketik =
+  buka bar chat), sama tepat dengan demo (`tools/demo/check_chat.py`). Teras `mc/samp/core/chat.cpp` (93, 101 dua
+  arah, 50, 59, paket 201 /rcon, arahan client /q /quit /save /savepos /rs /interior, cp1252 ⇄ UTF-8), gelembung
+  chat atas nametag (`bubble_layout`, disemak lawan demo `tools/nametag_check/check_bubble.py`), papan kekunci iPhone
+  (`MCUiOverlay.swift`). Tiada pintu baru. "50 PlayerCommandMessage server → client" dalam senarai lama dibuang: 50
+  hanya client → server. Boleh uji S1 + S2 + S3 + S4 sekali.
 
 ## S0 Asas, tiada server (19)
 
@@ -145,20 +152,28 @@ iOS build lulus. Uji iPhone: `mc/samp/test/S3_PANDUAN.md`.
 | — | Blip radar pemain (ikut ped dalam strim, koordinat luar strim) | asas | siap (build iOS) | belum | belum | belum |
 | — | Nametag gaya B atas kepala: "Nama (id)" warna pemain bergaris hitam, bar perisai + nyawa; jarak + garis pandang InitGame (fon Liberation Sans Bold + stb_truetype, `nametags.cpp` + `nametags_gta.cpp`) | asas | siap (semak lawan demo + build iOS) | belum | belum | belum |
 
-## S4 Chat (10)
+## S4 Chat (13)
+
+Kod siap 13 Dis 2026: teras `mc/samp/core/chat.cpp`, log chat + bar mcui (`mc/ui/mcui` `#ch` `#cb`), gelembung dalam
+`nametags.cpp` + `game_mobile/nametags_gta.cpp`, papan kekunci `platform/ios/platform/MCUiOverlay.swift`. Uji iPhone:
+`mc/samp/test/S4_PANDUAN.md`. Senarai lama ada "50 PlayerCommandMessage server → client": tiada (50 client → server
+sahaja, open.mp `PlayerRequestCommandMessage`), dibuang; paket 201 /rcon + UI ditambah.
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 93 | SendClientMessage | RPC server → client | belum | belum | belum | belum |
-| 101 | PlayerChatMessage | RPC server → client | belum | belum | belum | belum |
-| 50 | PlayerCommandMessage | RPC server → client | belum | belum | belum | belum |
-| 59 | SetPlayerChatBubble | RPC server → client | belum | belum | belum | belum |
-| 101 | OnPlayerText (chat) | RPC client → server | belum | belum | belum | belum |
-| 50 | OnPlayerCommandText | RPC client → server | belum | belum | belum | belum |
-| — | /quit (/q) | arahan client | belum | belum | belum | belum |
-| — | /save (savedpositions.txt dalam SAMP/) | arahan client | belum | belum | belum | belum |
-| — | /rs (rawpositions.txt / rawvehicles.txt) | arahan client | belum | belum | belum | belum |
-| — | /interior ("Current Interior: N") | arahan client | belum | belum | belum | belum |
+| 93 | SendClientMessage (warna + `{RRGGBB}`, maks 255 huruf, cp1252) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
+| 101 | PlayerChatMessage ("Nama: teks", nama warna pemain; warna 0 = palet lalai SA-MP ikut id) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
+| 59 | SetPlayerChatBubble (atas nametag, jarak + masa server, < 145 huruf; ASCII sahaja buat masa ini) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
+| 101 | OnPlayerText (chat, maks 128) | RPC client → server | siap (tunggu CI) | belum | belum | belum |
+| 50 | OnPlayerCommandText (arahan, maks 128) | RPC client → server | siap (tunggu CI) | belum | belum | belum |
+| 201 | /rcon (paket ID_RCON_COMMAND, isi tak dilog) | paket client → server | siap (tunggu CI) | belum | belum | belum |
+| — | /quit (/q): keluar server + tutup app | arahan client | siap (tunggu CI) | belum | belum | belum |
+| — | /save /savepos (savedpositions.txt dalam SAMP/, format PC) | arahan client | siap (tunggu CI) | belum | belum | belum |
+| — | /rs (rawpositions.txt / rawvehicles.txt) | arahan client | siap (tunggu CI) | belum | belum | belum |
+| — | /interior ("Current Interior: N") | arahan client | siap (tunggu CI) | belum | belum | belum |
+| — | Log chat gaya A mcui (9 baris, simpan 100, ketik = buka bar, skrol semasa menaip) | asas | siap (semak lawan demo) | belum | belum | belum |
+| — | Bar chat mcui (sedia ada) dihubung: hantar, sejarah, cip arahan | asas | siap (tunggu CI) | belum | belum | belum |
+| — | Papan kekunci telefon (tinggi ke mcui, bar atas papan kekunci, WebView tak skrol) | asas | siap (tunggu CI) | belum | belum | belum |
 
 ## S5 Sync pemain penuh (15)
 

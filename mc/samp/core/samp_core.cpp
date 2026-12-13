@@ -3,6 +3,7 @@
 // Rangkaian (RakNet, RPC): network.cpp.
 #include "samp_core.h"
 
+#include "chat.h"
 #include "local_player.h"
 #include "network.h"
 
@@ -23,6 +24,93 @@ struct UiMessage
 {
     std::string ev, args;
 };
+
+void put_utf8(std::string &s, uint32_t c)
+{
+    if (c < 0x80)
+        s += (char)c;
+    else if (c < 0x800)
+    {
+        s += (char)(0xC0 | c >> 6);
+        s += (char)(0x80 | (c & 0x3F));
+    }
+    else if (c < 0x10000)
+    {
+        s += (char)(0xE0 | c >> 12);
+        s += (char)(0x80 | (c >> 6 & 0x3F));
+        s += (char)(0x80 | (c & 0x3F));
+    }
+    else
+    {
+        s += (char)(0xF0 | c >> 18);
+        s += (char)(0x80 | (c >> 12 & 0x3F));
+        s += (char)(0x80 | (c >> 6 & 0x3F));
+        s += (char)(0x80 | (c & 0x3F));
+    }
+}
+
+unsigned hex4(const char *p)
+{
+    unsigned v = 0;
+    for (int i = 0; i < 4; i++)
+    {
+        const char c = p[i];
+        v = v << 4 | (unsigned)(c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 :
+                                c >= 'A' && c <= 'F' ? c - 'A' + 10 : 0);
+    }
+    return v;
+}
+
+// rentetan JSON pertama dalam hujah mcui (["teks"]) -> UTF-8 (\uXXXX termasuk pasangan pengganti)
+std::string first_json_string(const std::string &args)
+{
+    std::string out;
+    size_t i = args.find('"');
+    if (i == std::string::npos)
+        return out;
+    for (++i; i < args.size() && args[i] != '"'; ++i)
+    {
+        if (args[i] != '\\' || i + 1 >= args.size())
+        {
+            out += args[i];
+            continue;
+        }
+        const char e = args[++i];
+        switch (e)
+        {
+        case 'n':
+            out += '\n';
+            break;
+        case 't':
+            out += '\t';
+            break;
+        case 'r':
+        case 'b':
+        case 'f':
+            break;
+        case 'u':
+            if (i + 4 < args.size())
+            {
+                uint32_t c = hex4(&args[i + 1]);
+                i += 4;
+                if (c >= 0xD800 && c < 0xDC00 && i + 6 < args.size() && args[i + 1] == '\\' && args[i + 2] == 'u')
+                {
+                    const uint32_t lo = hex4(&args[i + 3]);
+                    if (lo >= 0xDC00 && lo < 0xE000)
+                    {
+                        c = 0x10000 + ((c - 0xD800) << 10) + (lo - 0xDC00);
+                        i += 6;
+                    }
+                }
+                put_utf8(out, c);
+            }
+            break;
+        default:
+            out += e;  // \" \\ \/
+        }
+    }
+    return out;
+}
 std::mutex UiLock;
 std::deque<UiMessage> UiQueue;
 const size_t UiQueueMax = 256;
@@ -159,6 +247,10 @@ void process_ui()
             local_player_button(SpawnButton::Next);
         else if (m.ev == "sp_spawn")
             local_player_button(SpawnButton::Spawn);
+        else if (m.ev == "chat_send")
+            chat_send(first_json_string(m.args).c_str());  // S4: bar chat (chat, arahan, arahan tempatan)
+        else if (m.ev == "chat_open" || m.ev == "chat_close" || m.ev == "chat_bar")
+            continue;  // keadaan bar chat (UI sahaja)
         else
             mc_samp_log("mcui: %s %s (no handler yet in phase %s)", m.ev.c_str(), m.args.c_str(), MC_SAMP_PHASE);
     }

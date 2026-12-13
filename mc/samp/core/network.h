@@ -88,6 +88,11 @@ uint8_t world_hour();
 uint8_t world_minute();
 bool hold_time();  // SA-MP: jam dunia tak bergerak (ditetapkan server)
 const Player &player(int id);
+// S4: warna pemain RGBA (SetPlayerColor / ServerJoin; 0 = warna lalai SA-MP ikut id, macam client lama)
+uint32_t player_color(int id);
+
+// S4 /q /quit: putus dari server (tunggu 300 ms supaya server terima), tak cuba sambung lagi.
+void quit_server();
 int player_count();  // termasuk diri sendiri bila tersambung
 
 // Teks satu baris untuk status 2D ("tersambung: <server> (id 3, 2 pemain)"), ASCII.

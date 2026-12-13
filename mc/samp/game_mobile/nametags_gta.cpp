@@ -7,9 +7,12 @@
 // Kedudukan ikut SA-MP / client lama (playertags.cpp): tulang 8 (BONETAG_JAW enum DWARF; mod PC panggil BONE_HEAD),
 // z + 0.25 + jarak x 0.0475, CSprite::CalcScreenCoors, buang kalau z < 1. Jarak lukis + garis pandang (bangunan +
 // objek, disimpan 150 ms setiap pemain) ikut InitGame. Pemain jauh dilukis dulu, dekat di atas.
+// S4: gelembung chat (RPC 59, mc/samp/core/chat.cpp) atas nametag di titik sauh yang sama, ikut jarak gelembung sendiri
+// (bukan jarak / garis pandang nametag), juga bila nametag disorok.
 #include "remote_gta.h"
 
 #include "mc_samp.h"
+#include "../core/chat.h"
 #include "../core/nametags.h"
 #include "../core/network.h"
 #include "../core/remote_players.h"
@@ -41,7 +44,9 @@ struct Los
 struct Visible
 {
     float dist, x, y;
+    bool has_tag, has_bubble;
     mcsamp::Nametag tag;
+    mcsamp::ChatBubble bubble;
 };
 
 RwTexture *Atlas;
@@ -50,7 +55,7 @@ bool AtlasFailed;
 Los LosCache[mcsamp::MaxPlayers];
 Visible List[mcsamp::MaxPlayers];
 mcsamp::TagDraw Draw;
-unsigned DrawnLogs;
+unsigned DrawnLogs, BubbleLogs;
 
 uint32_t now_ms()
 {
@@ -153,7 +158,7 @@ namespace game
 void draw_nametags()
 {
     const ServerSettings &t = settings();
-    if (!t.show_nametags || state() != State::Connected || remote_streamed_count() == 0)
+    if (state() != State::Connected || remote_streamed_count() == 0)
         return;
     const float sw = (float)RsGlobal.screenWidth, sh = (float)RsGlobal.screenHeight;
     Font *font = nametag_font(sh);
@@ -164,41 +169,66 @@ void draw_nametags()
     int count = 0;
     for (int id = 0; id < MaxPlayers; ++id)
     {
-        Nametag tag;
-        if (!nametag_of((uint16_t)id, tag))
+        Visible &v = List[count];
+        v.has_tag = nametag_of((uint16_t)id, v.tag);  // ShowNameTags + RPC 80 + dalam strim
+        v.has_bubble = remote_streamed((uint16_t)id) && chat_bubble((uint16_t)id, v.bubble);
+        if (!v.has_tag && !v.has_bubble)
             continue;
         CPed *ped = remote_ped_of((uint16_t)id);
         if (!ped || !ped->GetRwObject() || !ped->GetIsOnScreen())
             continue;
         const float dist = (ped->GetPosition() - camera).Magnitude();
-        if (dist > t.nametag_distance)
+        v.has_tag = v.has_tag && dist <= t.nametag_distance;
+        v.has_bubble = v.has_bubble && dist <= v.bubble.distance;
+        if (!v.has_tag && !v.has_bubble)
             continue;
         RwV3d bone = {0.0f, 0.0f, 0.0f};
         ped->GetBonePosition(bone, BoneTag, false);
         const CVector head(bone.x, bone.y, bone.z);
-        if (t.nametag_los && !line_of_sight((uint16_t)id, head, camera, now))
+        if (v.has_tag && t.nametag_los && !line_of_sight((uint16_t)id, head, camera, now))
+            v.has_tag = false;
+        if (!v.has_tag && !v.has_bubble)
             continue;
         RwV3d anchor = {bone.x, bone.y, bone.z + 0.25f + dist * 0.0475f}, out = {0.0f, 0.0f, 0.0f};
         CSprite::CalcScreenCoors(anchor, &out, NULL, NULL, false, false);
         if (out.z < 1.0f || out.x < -sw * 0.5f || out.x > sw * 1.5f || out.y < -sh * 0.5f || out.y > sh * 1.5f)
             continue;
-        List[count++] = {dist, out.x, out.y, tag};
+        v.dist = dist;
+        v.x = out.x;
+        v.y = out.y;
+        ++count;
     }
     if (!count)
         return;
     std::sort(List, List + count, [](const Visible &a, const Visible &b) { return a.dist > b.dist; });
     const float scale = nametag_scale(sh);
+    int bubble = -1;  // gelembung paling dekat (log)
     for (int i = 0; i < count; ++i)
     {
-        nametag_layout(*font, scale, List[i].x, List[i].y, List[i].tag, Draw);
+        const Visible &v = List[i];
+        Draw.clear();
+        if (v.has_tag)
+            nametag_layout(*font, scale, v.x, v.y, v.tag, Draw);
+        if (v.has_bubble)
+        {
+            bubble_layout(*font, scale, v.x, v.y, v.bubble.text, v.bubble.rgba, Draw);
+            bubble = i;
+        }
         draw_one(Draw);
     }
     RwRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, (void *)TRUE);  // Render2dStuff: CFont::RenderFontBuffer perlu
     if (DrawnLogs < 3)
     {
         ++DrawnLogs;
-        mc_samp_log("nametags: %d drawn (nearest \"%s\" at %.1f m, screen %.0f,%.0f, scale %.2f)", count,
-                    List[count - 1].tag.text, List[count - 1].dist, List[count - 1].x, List[count - 1].y, scale);
+        const Visible &n = List[count - 1];
+        mc_samp_log("nametags: %d drawn (nearest \"%s\"%s at %.1f m, screen %.0f,%.0f, scale %.2f)", count,
+                    n.has_tag ? n.tag.text : "-", n.has_bubble ? " + chat bubble" : "", n.dist, n.x, n.y, scale);
+    }
+    if (bubble >= 0 && BubbleLogs < 3)
+    {
+        ++BubbleLogs;
+        mc_samp_log("chat bubble drawn: \"%s\" at %.1f m, screen %.0f,%.0f", List[bubble].bubble.text,
+                    List[bubble].dist, List[bubble].x, List[bubble].y);
     }
 }
 }  // namespace game

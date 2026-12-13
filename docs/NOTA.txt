@@ -780,3 +780,49 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - CI c4a3c74 LULUS: iOS 49067211430 (MalayCity-ipa 16656730593, unit gagal 0/1172, assets/mcui/f/LiberationSans-Bold.ttf
   dalam bundle, tiada amaran fail baru), SA-MP test 49067211434 (Test_A/B/C, MC_Walker, Test_D: 0 gagal; server lulus).
   amx tak berubah (PAWN 49064672798).
+
+=== 13 Dis 2026 20:50 MYT (Ahad) | chat lain (sambung) | S4 Chat ===
+- 20:20 user: "nanti aku test, langkah seterusnya" -> S4 Chat. Demo log chat A (SA-MP asal: teks tebal bergaris hitam,
+  tiada latar, 9 baris, kiri atas bawah pulau), B, C (tools/demo/demo_chat.html ?v=A|B|C &k=1 menaip, demo_chat.py:
+  keadaan main + menaip dengan bar chat mcui sebenar). 20:33 user: "aku nak A".
+- Teras mc/samp/core/chat.cpp + chat.h (tiada kod GTA): RPC 93 ClientMessage (u32 warna, u32 panjang, potong 255),
+  101 Chat (u16 id + u8 panjang; abai bila belum Connected; id sendiri = player_name(); warna player_color(id), 0 =
+  palet lalai SA-MP 100 warna ikut id: network.cpp DefaultColors dari radarcolors.cpp client lama), 59 ChatBubble
+  (abai diri sendiri dan >= 145 huruf, simpan teks/warna/jarak/tamat; dibuang bila ServerQuit, putus, tamat).
+  chat_send: UTF-8 -> cp1252 (text.cpp cp1252_utf8 baru: tak boleh = '?', kawalan dibuang; utf8_cp1252 arah balik),
+  maks 128, buang ruang tepi; '/' = arahan client dulu (/q /quit: quit_server() + mc_samp_platform_quit; /save
+  /savepos /rs: game::local_place + fail SAMP/savedpositions.txt / rawpositions.txt / rawvehicles.txt format PC;
+  /interior "Current Interior: N" warna BEBEBEFF), lepas tu /rcon = paket 201 (u32 panjang + teks, isi tak dilog),
+  arahan lain RPC 50 (i32 panjang), chat RPC 101 (u8 panjang). Log "chat: Nama: teks" / "chat: [RRGGBB] teks" UTF-8.
+- samp_core.cpp: UI "chat_send" -> chat_send(rentetan JSON pertama, \uXXXX + pasangan pengganti); chat_open /
+  chat_close / chat_bar diabai. mc_samp.h: mc_samp_platform_data_path (iOS mc_ios_file.cpp: folder data Documents/ +
+  laluan, tolak "..", cipta folder induk) + mc_samp_platform_quit (iOS mc_ios_system.c: log + _exit(0), macam app
+  lama). game.h Place + local_place (remote_gta.cpp: dalam kenderaan FindPlayerVehicle model + m_colour1/2, jalan kaki
+  skin ped; sudut GetHeading darjah).
+- mcui index.html: #ch log chat gaya A (@font-face McSans = f/LiberationSans-Bold.ttf, 700 10px, tinggi baris 10.58,
+  bayang hitam 8 arah 1px, tiada latar, 9 baris, kiri 15.6% lebar 58.6%, atas = safe area + 9 + 32 (pulau) - ruang
+  bawah pulau), simpan 100 mesej, {RRGGBB} -> span, mesej baru di bawah; ketik teks = openChat. Semasa menaip
+  (body.cb) log di atas dim, boleh skrol, tinggi ikut ruang atas bar (papan kekunci) / bawah bar. Kawasan sentuh:
+  hot(list) -> mcNative.setHots baru (pulau + kotak teks chat; skrin spawn: spw + chat). openChat panggil focus()
+  terus dalam pengendali ketik (WKWebView buka papan kekunci hanya begitu).
+- iOS MCUiOverlay.swift: hotRects [CGRect] + setHots, papan kekunci (keyboardWillChangeFrame / WillHide -> MC.recv
+  kbh pecahan tinggi skrin, log "[MC-IOS] mcui: keyboard N% of the screen"), scrollView delegate kunci contentOffset
+  0 (WebView tak lari bila papan kekunci naik). "ime" kini tiada kerja (papan kekunci sistem iOS).
+- Gelembung chat: nametags.cpp bubble_layout (fon + atlas nametag, 9.5 px CSS x skala, balut ikut perkataan lebar
+  120 px, setiap baris di tengah, tinggi baris 11, garis hitam 6 arah, bawah 3 px atas sauh nametag, {RRGGBB}; ASCII
+  sahaja, lain '?'); nametags_gta.cpp: gelembung ikut jarak gelembung sendiri (bukan jarak / garis pandang nametag),
+  juga bila nametag disorok atau ShowNameTags 0. Log "chat bubble drawn: ..." 3 kali.
+- Semakan tempatan: tools/demo/check_chat.py (mcui sebenar + mesej cmsg atas demo &chat=0: beza purata 0.032,
+  piksel beza > 48: 0.009% -> PASS; chat_typing_A.png menaip). tools/nametag_check/check_bubble.py baru (kod teras
+  atas latar demo &tags=0, gelembung + nametag MC_Walker: beza 3.31 tanpa anjakan -> PASS; demo_chat kini lukis
+  nametag/gelembung dengan Arial = Liberation Sans sistem macam demo_nametag). check_a64 nametags_gta.cpp +
+  remote_gta.cpp lulus; client ujian samp_test dibina.
+- PAWN mc_test.pwn fasa S4: OnPlayerText (cetak, return 1 = server hantar ke semua termasuk pengirim, open.mp
+  player_pool.hpp sendChatMessageToAll), OnRconLoginAttempt, /s4 = TestS4Step setiap 3 s (3 warna, kod warna, 140
+  huruf, cp1252 \xE9 \x80 \xA9 \xFC, SendPlayerMessageToPlayer dari walker, SetPlayerChatBubble walker 60 m 15 s,
+  done). Arahan tak dikenali: server sendiri hantar "SERVER: Unknown command." (open.mp player_pool.hpp).
+- CI samp_test.yml: config.json rcon.password mcrcon4 + rcon.enable; Test_D say:/cmd:/wait: (samp_test: wait:<saat>
+  baru, rehat sebelum /q supaya S3 habis dulu), semakan chat + gelembung + arahan client + /rcon + QUIT, server
+  (OnPlayerText, /s4, langkah 6, done, OnRconLoginAttempt success 1), fail /save /rs; MC_Walker nampak chat Test_D.
+- SENARAI_SAMP S4 jadi 13 baris: "50 PlayerCommandMessage server -> client" dibuang (tiada; 50 client -> server
+  sahaja), 201 /rcon + log chat + bar chat + papan kekunci ditambah. Panduan mc/samp/test/S4_PANDUAN.md.

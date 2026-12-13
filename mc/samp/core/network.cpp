@@ -10,6 +10,7 @@
 #include "local_player.h"
 #include "network_internal.h"
 #include "remote_players.h"
+#include "chat.h"
 #include "samp_core.h"
 #include "text.h"
 
@@ -225,6 +226,7 @@ void set_state(State new_state, const char *reason)
     else
     {
         remote_players_reset();       // S3: ped pemain lain dibuang
+        chat_reset();                 // S4: gelembung chat dibuang (log chat mcui kekal)
         local_player_disconnected();  // S2: skrin muat semula, keadaan pemain sendiri direset
     }
 }
@@ -305,6 +307,7 @@ void disconnect(State new_state, const char *reason, const char *card, unsigned 
     if (Client)
         Client->Disconnect(wait_ms);
     clear_players();
+    chat_reset();
     status_card(card);
     set_state(new_state, reason);
     ConnectTime = now_ms();
@@ -504,6 +507,7 @@ void rpc_server_quit(RPCParameters *r)
         mc_samp_log("ServerQuit: %s (id %u), %s", a, (unsigned)id, reason < 3 ? Reason[reason] : "other reason");
     }
     remote_player_quit(id);  // S3: ped pemain lain dibuang (server tak hantar StreamOut dulu)
+    chat_bubble_clear(id);   // S4
     Players[id] = Player();
     ui_count(false);
 }
@@ -598,6 +602,7 @@ void register_rpcs()
     Client->RegisterAsRemoteProcedureCall(&RPC_UpdateScoresPingsIPs, rpc_scores_pings);
     register_player_rpcs(Client);  // S2 (local_player.cpp)
     register_remote_rpcs(Client);  // S3 (remote_players.cpp)
+    register_chat_rpcs(Client);    // S4 (chat.cpp)
 }
 
 void try_connect(uint32_t now)
@@ -858,6 +863,35 @@ const Player &player(int id)
 {
     static const Player EmptyPlayer;
     return id >= 0 && id < MaxPlayers ? Players[id] : EmptyPlayer;
+}
+
+// Warna lalai pemain SA-MP 0.3.7 (client lama radarcolors.cpp dwHudColors: 100 warna berulang ikut id), dipakai bila
+// server tak beri warna (ServerJoin / SetPlayerColor 0)
+const uint32_t DefaultColors[100] = {
+    0xFF8C13FF, 0xC715FFFF, 0x20B2AAFF, 0xDC143CFF, 0x6495EDFF, 0xF0E68CFF, 0x778899FF, 0xFF1493FF,
+    0xF4A460FF, 0xEE82EEFF, 0xFFD720FF, 0x8B4513FF, 0x4949A0FF, 0x148B8BFF, 0x14FF7FFF, 0x556B2FFF,
+    0x0FD9FAFF, 0x10DC29FF, 0x534081FF, 0x0495CDFF, 0xEF6CE8FF, 0xBD34DAFF, 0x247C1BFF, 0x0C8E5DFF,
+    0x635B03FF, 0xCB7ED3FF, 0x65ADEBFF, 0x5C1ACCFF, 0xF2F853FF, 0x11F891FF, 0x7B39AAFF, 0x53EB10FF,
+    0x54137DFF, 0x275222FF, 0xF09F5BFF, 0x3D0A4FFF, 0x22F767FF, 0xD63034FF, 0x9A6980FF, 0xDFB935FF,
+    0x3793FAFF, 0x90239DFF, 0xE9AB2FFF, 0xAF2FF3FF, 0x057F94FF, 0xB98519FF, 0x388EEAFF, 0x028151FF,
+    0xA55043FF, 0x0DE018FF, 0x93AB1CFF, 0x95BAF0FF, 0x369976FF, 0x18F71FFF, 0x4B8987FF, 0x491B9EFF,
+    0x829DC7FF, 0xBCE635FF, 0xCEA6DFFF, 0x20D4ADFF, 0x2D74FDFF, 0x3C1C0DFF, 0x12D6D4FF, 0x48C000FF,
+    0x2A51E2FF, 0xE3AC12FF, 0xFC42A8FF, 0x2FC827FF, 0x1A30BFFF, 0xB740C2FF, 0x42ACF5FF, 0x2FD9DEFF,
+    0xFAFB71FF, 0x05D1CDFF, 0xC471BDFF, 0x94436EFF, 0xC1F7ECFF, 0xCE79EEFF, 0xBD1EF2FF, 0x93B7E4FF,
+    0x3214AAFF, 0x184D3BFF, 0xAE4B99FF, 0x7E49D7FF, 0x4C436EFF, 0xFA24CCFF, 0xCE76BEFF, 0xA04E0AFF,
+    0x9F945CFF, 0xDCDE3DFF, 0x10C9C5FF, 0x70524DFF, 0x0BE472FF, 0x8A2CD7FF, 0x6152C2FF, 0xCF72A9FF,
+    0xE59338FF, 0xEEDC2DFF, 0xD8C762FF, 0x3FE65CFF,
+};
+
+void quit_server()
+{
+    disconnect(State::Disconnected, "/quit", "you left the server", 300);
+}
+
+uint32_t player_color(int id)
+{
+    const uint32_t c = player(id).color;
+    return c ? c : DefaultColors[(id < 0 ? 0 : id) % 100];
 }
 
 Player *player_slot(int id)

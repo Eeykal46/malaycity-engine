@@ -427,7 +427,7 @@ bool nametag_of(uint16_t id, Nametag &tag)
         name[n++] = (*c >= 32 && *c < 127) ? *c : '?';  // nama SA-MP ASCII; lain jadi '?' (atlas ASCII sahaja)
     name[n] = 0;
     snprintf(tag.text, sizeof(tag.text), "%s (%u)", n ? name : "?", (unsigned)id);
-    tag.rgba = p.color ? (p.color | 0xFF) : 0xFFFFFFFF;  // alfa warna pemain (blip) tak sorok nama
+    tag.rgba = player_color(id) | 0xFF;  // alfa warna pemain (blip) tak sorok nama; 0 = warna lalai SA-MP ikut id
     tag.health = t.health;
     tag.armour = t.armour;
     return true;

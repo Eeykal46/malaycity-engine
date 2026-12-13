@@ -10,6 +10,7 @@
 //   semakan S2: class:<kelas>:<skin> (jawapan RequestClass) | spawn:<n> (n kali spawn, RPC 52) | death:<n> (RPC 53)
 //               | screen:<n> (skrin pilih kelas dibuka n kali) | spawn_denied | fake:<teks> (arahan ke game palsu)
 //               | log:<teks> (mana-mana baris log)
+//   S4: say:<teks> / cmd:/<arahan> = hantar lewat bar chat selepas spawn ('_' = ruang), wait:<saat> = rehat dulu
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
 //        kali seterusnya: SPAWN. Selang 1.5 s. bot_spawn: terus SPAWN kelas 0 (S3). walk: game palsu hantar sync
@@ -26,6 +27,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <sys/stat.h>
 #include <string>
 #include <thread>
 #include <vector>
@@ -81,6 +83,13 @@ size_t BotStep;
 
 bool SpawnOnly;  // S3: arg "bot_spawn" = terus SPAWN kelas 0 setiap kali skrin dibuka
 
+// S4: arg "say:<teks>" / "cmd:/<arahan>" = dihantar lewat bar chat (chat_send) ikut urutan, 3 s selepas spawn
+// pertama, selang 2 s (teks: '_' jadi ruang). "wait:<saat>" = rehat sebelum yang seterusnya (contoh /q selepas S3).
+std::vector<std::string> ChatPlan;  // "\t<saat>" = rehat
+size_t ChatStep;
+double NextChat;  // 0 = belum spawn
+bool Quit;  // /q /quit: mc_samp_platform_quit
+
 void bot(bool active)
 {
     if (!active || !SpawnScreen)
@@ -95,6 +104,40 @@ void bot(bool active)
     record(std::string("BOT press ") + plan[BotStep]);
     mc_ui_receive(plan[BotStep], "[]");
     BotStep++;
+}
+
+void bot_chat()
+{
+    if (ChatStep >= ChatPlan.size())
+        return;
+    if (NextChat == 0.0)
+    {
+        if (has_line("RPC 52 sent"))
+            NextChat = seconds() + 3.0;
+        return;
+    }
+    if (seconds() < NextChat)
+        return;
+    std::string text = ChatPlan[ChatStep++];
+    if (!text.empty() && text[0] == '\t')
+    {
+        NextChat = seconds() + atof(text.c_str() + 1);
+        record("BOT chat wait " + text.substr(1) + " s");
+        return;
+    }
+    NextChat = seconds() + 2.0;
+    for (char &c : text)
+        c = c == '_' ? ' ' : c;
+    std::string json = "[\"";
+    for (char c : text)
+    {
+        if (c == '"' || c == '\\')
+            json += '\\';
+        json += c;
+    }
+    json += "\"]";
+    record("BOT chat_send " + text);
+    mc_ui_receive("chat_send", json.c_str());
 }
 
 bool check(const std::string &s)
@@ -208,6 +251,25 @@ extern "C" void mc_ui_show(int visible)
     record(std::string("UI show ") + (visible ? "1" : "0"));
 }
 
+// S4: folder data = /tmp/mc_samp_test/<nama bot>/ (fail /save /rs)
+std::string DataFolder;
+extern "C" int mc_samp_platform_data_path(const char *relative, char *out, size_t size)
+{
+    if (!relative || strstr(relative, ".."))
+        return 0;
+    std::string full = DataFolder + relative;
+    for (size_t i = 1; i < full.size(); i++)
+        if (full[i] == '/')
+            mkdir(full.substr(0, i).c_str(), 0755);
+    return snprintf(out, size, "%s", full.c_str()) < (int)size;
+}
+
+extern "C" void mc_samp_platform_quit(void)
+{
+    record("QUIT app");
+    Quit = true;
+}
+
 // fail bundle app = mc/ui/<path> dalam repo (CI jalan dari akar repo); client ujian tak lukis nametag
 extern "C" void *mc_samp_platform_load_asset(const char *path, size_t *size)
 {
@@ -239,6 +301,7 @@ int main(int argc, char **argv)
         return 2;
     }
     const double duration = atof(argv[4]);
+    DataFolder = std::string("/tmp/mc_samp_test/") + argv[3] + "/";
     mc_samp_setup(1, argv[3]);
     if (!strcmp(argv[1], "lan"))
         mc_samp_server_lan(atoi(argv[2]), "0.3.7");
@@ -251,15 +314,20 @@ int main(int argc, char **argv)
     {
         use_bot = use_bot || !strcmp(argv[i], "bot") || !strcmp(argv[i], "bot_spawn");
         SpawnOnly = SpawnOnly || !strcmp(argv[i], "bot_spawn");
+        if (!strncmp(argv[i], "say:", 4) || !strncmp(argv[i], "cmd:", 4))
+            ChatPlan.push_back(argv[i] + 4);
+        if (!strncmp(argv[i], "wait:", 5))
+            ChatPlan.push_back(std::string("\t") + (argv[i] + 5));
         if (!strcmp(argv[i], "walk"))
             fake_walk(true);
     }
-    while (seconds() < duration)
+    while (seconds() < duration && !Quit)
     {
         mcsamp::process_ui();
         mcsamp::network_process();
         mcsamp::local_player_process();
         bot(use_bot);
+        bot_chat();
         if (!board_opened && mcsamp::state() == mcsamp::State::Connected)
         {
             board_opened = true;
@@ -272,7 +340,8 @@ int main(int argc, char **argv)
     int failed = 0;
     for (int i = 5; i < argc; i++)
     {
-        if (!strcmp(argv[i], "bot") || !strcmp(argv[i], "bot_spawn") || !strcmp(argv[i], "walk"))
+        if (!strcmp(argv[i], "bot") || !strcmp(argv[i], "bot_spawn") || !strcmp(argv[i], "walk") ||
+            !strncmp(argv[i], "say:", 4) || !strncmp(argv[i], "cmd:", 4) || !strncmp(argv[i], "wait:", 5))
             continue;
         const bool ok = check(argv[i]);
         printf("CHECK %-24s %s\n", argv[i], ok ? "PASS" : "FAIL");

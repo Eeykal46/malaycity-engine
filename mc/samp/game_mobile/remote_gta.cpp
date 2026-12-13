@@ -29,6 +29,7 @@
 #include "Code/Task/TaskGoTo.h"
 #include "Code/Task/TaskManager.h"
 #include "Code/Task/TaskTypes.h"
+#include "Code/Vehicles/Vehicle.h"
 #include "Code/Weapons/Weapon.h"
 
 #include <chrono>
@@ -245,6 +246,32 @@ bool local_onfoot(OnFoot &d)
         d.keys |= KeyJump;
     if (p->m_nPedFlags.bIsDucking)
         d.special_action = SpecialDuck;
+    return true;
+}
+
+// S4 /save /rs (client lama MC_SavePos): kenderaan yang dinaiki atau ped, sudut darjah (CPlaceable::GetHeading)
+bool local_place(Place &p)
+{
+    CPlayerPed *ped = FindPlayerPed(-1);
+    if (!ped)
+        return false;
+    p = Place();
+    CVehicle *v = ped->m_nPedFlags.bInVehicle ? FindPlayerVehicle(-1, false) : NULL;
+    CPlaceable *e = v ? (CPlaceable *)v : (CPlaceable *)ped;
+    const CVector &pos = e->GetPosition();
+    p.x = pos.x;
+    p.y = pos.y;
+    p.z = pos.z;
+    p.heading = e->GetHeading() * 57.29578f;
+    if (v)
+    {
+        p.vehicle = true;
+        p.model = v->GetModelIndex();
+        p.color1 = v->m_colour1;
+        p.color2 = v->m_colour2;
+    }
+    else
+        p.model = ped->GetModelIndex();
     return true;
 }
 

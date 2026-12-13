@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<!-- Demo chat SA-MP (fasa S4). Demo sahaja: user pilih gaya log chat dulu, baru kod ditulis (log chat dalam mcui).
+     ?v=A  gaya SA-MP asal (teks tebal bergaris hitam, tiada latar, sama keluarga dengan nametag B)
+     ?v=B  gaya app Android lama (chat.cpp + uisettings.cpp 21 Okt: Arial biasa, garis hitam tebal, 9 baris)
+     ?v=C  gaya launcher (panel gelap sudut potong, garis merah kiri, nama Tektur)
+     &k=1  sedang menaip: papan kekunci iOS (tempat letak) + bar chat mcui sedia ada (gaya A, Okt) dilukis demo_chat.py;
+           log chat naik ke atas (pulau disorok) supaya tak tertutup bar
+     Zon (uisettings.cpp): radar GTA x0.8-14.8% y5.6-25.7%, HUD GTA x75-98%, chat x15.6-74.2% (9 baris). Chat mula
+     y 46 px (11.8%): bawah pulau gaya launcher (10 Dis, tinggi 32 px dari 9 px), bukan 8.3% app lama (pulau lama 24 px).
+     Gelembung chat (RPC 59) di atas nametag B: sama untuk semua gaya. Saiz iPhone 13 Pro landskap 844x390 @3x.
+     &chat=0 = tanpa log chat (tools/demo/check_chat.py tindih mcui sebenar). User pilih A (13 Dis 2026 20:33). -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:McTek;src:url("../../mc/ui/mcui/f/tektur900y.ttf");font-weight:900}
+@font-face{font-family:McMono;src:url("../../platform/ios/launcher/assets/launcher/media/fonts/share-tech-mono-latin-400-normal.woff2")}
+@font-face{font-family:McSans;src:url("../../mc/ui/mcui/f/LiberationSans-Bold.ttf");font-weight:700}
+:root{--red:#FF2E4D}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:844px;height:390px;overflow:hidden;background:#05070c}
+body{position:relative;font-family:Inter,-apple-system,system-ui,sans-serif;color:#fff}
+.sky{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 85%,#22324f 0%,#0f1729 50%,#05070c 100%)}
+.ground{position:absolute;left:-10%;right:-10%;bottom:-60px;height:200px;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 25%,#1d2330 0%,#0b0e15 70%)}
+.building{position:absolute;bottom:150px;background:linear-gradient(180deg,#111827,#0a0f19);opacity:.9}
+.lamp{position:absolute;height:2px;border-radius:2px;background:#ff9a6a;opacity:.3;filter:blur(1px)}
+.ped{position:absolute}
+/* HUD GTA (tempat letak, pudar): radar kiri atas, jam/wang/nyawa kanan atas */
+.radar{position:absolute;left:22px;top:22px;width:80px;height:80px;border-radius:50%;border:3px solid rgba(0,0,0,.75);
+  background:radial-gradient(circle,#2b3a2b 0%,#1a241a 70%);box-shadow:0 0 0 1px rgba(255,255,255,.15);opacity:.8}
+.radar:after{content:"";position:absolute;left:50%;top:50%;width:0;height:0;transform:translate(-50%,-60%);
+  border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:10px solid #fff}
+.hud{position:absolute;right:18px;top:22px;text-align:right;font:900 15px McTek,Impact,sans-serif;opacity:.8}
+.hud .clock{color:#d8d8d8;font-size:14px}
+.hud .money{color:#3a9b44;letter-spacing:1px;text-shadow:1px 1px 0 #000}
+.hud .hp{display:inline-block;width:86px;height:7px;background:#5a1010;border:1px solid #000;margin-top:4px}
+.hud .hp i{display:block;width:80%;height:100%;background:#b4191d}
+/* pulau (gaya launcher, ringkas) */
+.isl{position:absolute;left:50%;top:9px;transform:translateX(-50%);height:32px;padding:0 16px 0 13px;display:flex;align-items:center;
+  gap:9px;background:#000;font:400 11.5px McMono,monospace;letter-spacing:.12em;text-transform:uppercase;color:#F5F5F7;
+  clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);
+  box-shadow:inset 0 0 0 1px rgba(255,46,77,.75)}
+.isl i{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red)}
+.label{position:absolute;right:18px;top:96px;text-align:right;font:900 11px McTek,Impact,sans-serif;letter-spacing:2px;color:rgba(255,255,255,.6)}
+.label b{color:var(--red)}
+.note{position:absolute;right:18px;top:111px;width:200px;text-align:right;font:400 8.5px McMono,Menlo,monospace;color:rgba(255,255,255,.45)}
+/* nametag B (sama dengan nametags.cpp; fon Arial = Liberation Sans Bold sistem, macam demo_nametag) + gelembung chat */
+.tag{position:absolute;transform:translateX(-50%);white-space:nowrap;text-align:center}
+.tag .n{font:700 9.5px Arial,Helvetica,sans-serif;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,1px 1px #000,-1px -1px #000}
+.tag .bars{width:40px;margin:2px auto 0}
+.tag .bb{position:relative;height:5px;background:#4B0B14;border:1px solid #000}
+.tag .bb i{position:absolute;left:0;top:0;bottom:0;background:#B9221E}
+.bub{position:absolute;transform:translate(-50%,-100%);width:120px;text-align:center;white-space:normal;
+  font:700 9.5px Arial,Helvetica,sans-serif;line-height:11px;text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,1px 1px #000,-1px -1px #000}
+/* zon chat */
+#chat{position:absolute;left:15.6%;top:46px;width:58.6%;height:95.22px;overflow:hidden;display:flex;flex-direction:column;
+  justify-content:flex-end}   /* baris baru di bawah; ruang tak cukup = baris lama terpotong di atas */
+#chat .l{white-space:normal;overflow-wrap:anywhere;flex:none}   /* balut CSS biasa, sama mcui */
+/* A: SA-MP asal */
+.vA #chat .l{font:700 10px McSans,Arial,sans-serif;line-height:10.58px;color:#fff;
+  text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,1px 1px #000,-1px -1px #000,1px -1px #000,-1px 1px #000}
+/* B: app lama (Arial biasa 15/480 tinggi skrin, garis 2/480, baris 13/480) */
+.vB #chat .l{font:400 12.2px Arial,"Liberation Sans",sans-serif;line-height:10.56px;color:#fff;
+  text-shadow:1.6px 0 #000,-1.6px 0 #000,0 1.6px #000,0 -1.6px #000,1.1px 1.1px #000,-1.1px -1.1px #000,1.1px -1.1px #000,-1.1px 1.1px #000}
+/* C: launcher */
+.vC #chat{height:103.2px;background:linear-gradient(90deg,rgba(10,4,8,.78),rgba(10,4,8,.45));padding:4px 10px 0 12px;
+  clip-path:polygon(9px 0,100% 0,100% 100%,0 100%,0 9px)}
+.vC #chat:before{content:"";position:absolute;left:0;top:9px;bottom:0;width:2px;background:var(--red);box-shadow:0 0 8px rgba(255,46,77,.6)}
+.vC #chat .l{font:500 10.5px Inter,-apple-system,system-ui,sans-serif;line-height:10.58px;color:#F5F5F7}
+.vC #chat .nm{font:900 9.5px McTek,Impact,sans-serif;letter-spacing:.3px}
+/* menaip (k=1): pulau disorok (mcui body.cb), log chat naik ke atas supaya tak tertutup bar chat atas papan kekunci */
+.typing #chat{top:3px}
+.typing.vC #chat{height:96px}
+/* papan kekunci (tempat letak) bila k=1 */
+.kb{position:absolute;left:0;right:0;bottom:0;height:195px;background:#202124;border-top:1px solid #3a3b3e}
+.kb .row{display:flex;gap:6px;justify-content:center;margin-top:9px}
+.kb .key{width:68px;height:38px;border-radius:6px;background:#5a5b5f;box-shadow:0 1px 0 #000}
+.kb .t{position:absolute;right:12px;bottom:8px;font:400 9px McMono,monospace;color:rgba(255,255,255,.35);letter-spacing:.1em}
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<div class="building" style="left:40px;width:120px;height:70px"></div>
+<div class="building" style="left:520px;width:180px;height:95px"></div>
+<div class="building" style="left:300px;width:70px;height:45px"></div>
+<div class="lamp" style="left:110px;width:70px;bottom:150px"></div>
+<div class="lamp" style="left:600px;width:110px;bottom:150px"></div>
+<div class="ground"></div>
+<div id="scene"></div>
+<div class="radar"></div>
+<div class="hud"><div class="clock">12:00</div><div class="money">$00001500</div><div class="hp"><i></i></div></div>
+<div class="isl" id="isl"><i></i>2 PLAYERS</div>
+<div id="chat"></div>
+<div class="label" id="label"></div>
+<div class="note" id="note"></div>
+<div class="kb" id="kb" style="display:none"></div>
+<script>
+const Q = new URLSearchParams(location.search);
+const V = (Q.get('v') || 'A').toUpperCase(), K = Q.get('k') === '1';
+const CHAT = Q.get('chat') !== '0';
+const TAGS = Q.get('tags') !== '0';   // tags=0: tanpa nametag + gelembung (tools/nametag_check/check_bubble.py lukis kod)   // chat=0: tanpa log chat (latar untuk tools/demo/check_chat.py, mcui sebenar ditindih)
+document.body.className = 'v' + V + (K ? ' typing' : '');
+const NAMES = {A: 'STYLE <b>A</b> &middot; ORIGINAL SA-MP', B: 'STYLE <b>B</b> &middot; OLD APP', C: 'STYLE <b>C</b> &middot; LAUNCHER'};
+const NOTES = {A: 'bold text with black outline, no background, 9 lines, same family as name tags',
+  B: 'old Android app chat: regular Arial with thick outline, 9 lines',
+  C: 'dark panel with cut corner and red edge, names in Tektur'};
+// baris chat: [warna nama, nama] atau null + teks dengan kod {RRGGBB} SA-MP
+const LINES = [
+  [null, '{FFFFFF}[TEST] Welcome Eeykal. Type {3FBF5A}/s4{FFFFFF} to start the chat test.'],
+  [['#33CCFF', 'MC_Walker'], 'hello from the NPC'],
+  [null, '{FF2E4D}[ADMIN]{FFFFFF} Server restart in {3FBF5A}5{FFFFFF} minutes.'],
+  [null, '{C2A2DA}* Siti_Nur waves at everyone.'],
+  [['#B36BFF', 'Siti_Nur'], 'this is a long message to show how the chat wraps onto the next line when one line is too long for the chat box'],
+  [null, '{A9C4E4}[PM] from Ali_Bakar: see you at Grove Street'],
+  [null, '{FFFFFF}SERVER: Unknown command.'],
+  [['#3FBF5A', 'Eeykal'], 'ok, the S4 chat works'],
+];
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function colored(t) {
+  let h = '', c = null;
+  for (const part of t.split(/(\{[0-9A-Fa-f]{6}\})/)) {
+    if (/^\{[0-9A-Fa-f]{6}\}$/.test(part)) { c = '#' + part.slice(1, 7); continue; }
+    if (part) h += `<span style="color:${c || 'inherit'}">${esc(part)}</span>`;
+  }
+  return h;
+}
+const chat = document.getElementById('chat');
+function lineHtml(nick, text) {
+  if (!nick) return colored(text);
+  const n = V === 'C' ? `<span class="nm" style="color:${nick[0]}">${esc(nick[1])}</span> ` :
+    `<span style="color:${nick[0]}">${esc(nick[1])}</span>: `;
+  return n + colored('{FFFFFF}' + text);
+}
+const out = LINES.map(([nick, text]) => lineHtml(nick, text));
+chat.innerHTML = CHAT ? out.map(h => `<div class="l">${h}</div>`).join('') : '';   // zon flex-end: 9 baris terbaru
+// watak + nametag B + gelembung chat
+const P = [
+  {x: 520, y: 362, s: 0.7, name: 'MC_Walker', id: 0, c: '#33CCFF', hp: 100, bub: 'Hello! Is the S4 chat test working?'},
+  {x: 300, y: 300, s: 0.55, name: 'Siti_Nur', id: 2, c: '#B36BFF', hp: 62},
+];
+function ped(p) {
+  const h = 230 * p.s, w = 110 * p.s;
+  return `<svg class="ped" style="left:${p.x - w / 2}px;top:${p.y - h}px" width="${w}" height="${h}" viewBox="0 0 110 230">
+  <defs><linearGradient id="g${p.id}" x1="0" x2="1"><stop offset="0" stop-color="#2a3345"/><stop offset=".55" stop-color="#151b27"/>
+  <stop offset="1" stop-color="#0d121b"/></linearGradient></defs>
+  <ellipse cx="55" cy="224" rx="38" ry="6" fill="#000" opacity=".45"/>
+  <circle cx="55" cy="22" r="15" fill="url(#g${p.id})"/>
+  <path d="M34 44 Q55 36 76 44 L84 112 Q80 118 74 114 L70 70 L69 128 L74 220 L60 220 L56 140 L54 140 L50 220 L36 220
+           L41 128 L40 70 L36 114 Q30 118 26 112 Z" fill="url(#g${p.id})"/></svg>`;
+}
+let html = '';
+for (const p of P) {
+  const head = p.y - 230 * p.s, top = head - 30;
+  html += ped(p);
+  if (!TAGS) continue;
+  html += `<div class="tag" style="left:${p.x}px;top:${top}px"><div class="n" style="color:${p.c}">${p.name} (${p.id})</div>` +
+    `<div class="bars"><div class="bb"><i style="width:${p.hp}%"></i></div></div></div>`;
+  if (p.bub) html += `<div class="bub" style="left:${p.x}px;top:${top - 3}px;color:#FFFFFF">${esc(p.bub)}</div>`;
+}
+document.getElementById('scene').innerHTML = html;
+document.getElementById('label').innerHTML = NAMES[V];
+document.getElementById('note').textContent = NOTES[V];
+if (K) {
+  document.getElementById('isl').style.display = 'none';   // mcui: pulau disorok bila bar chat dibuka
+  const kb = document.getElementById('kb');
+  kb.style.display = 'block';
+  let rows = '';
+  for (const n of [10, 9, 9, 5]) rows += '<div class="row">' + '<div class="key"></div>'.repeat(n) + '</div>';
+  kb.innerHTML = rows + '<div class="t">iOS KEYBOARD</div>';
+  document.querySelectorAll('.kb .row:last-child .key')[2].style.width = '300px';
+}
+</script>
+</body>
+</html>

@@ -271,6 +271,25 @@ extern "C" const char *mc_ios_file_data(const char *relative)
     return Find(DataIndex, relative);
 }
 
+// SA-MP (mc/samp, S4 /save /rs): fail dalam folder data launcher (Documents/), folder induk dicipta
+extern "C" int mc_samp_platform_data_path(const char *relative, char *out, size_t size)
+{
+    if (!relative || !out || !size || FolderData.empty() || strstr(relative, ".."))
+        return 0;
+    const int n = snprintf(out, size, "%s%s", FolderData.c_str(), relative);
+    if (n <= 0 || (size_t)n >= size)
+        return 0;
+    for (char *c = out + FolderData.size(); *c; ++c)
+    {
+        if (*c != '/')
+            continue;
+        *c = 0;
+        mkdir(out, 0755);
+        *c = '/';
+    }
+    return 1;
+}
+
 extern "C" const char *mc_ios_file_relative(const char *path)
 {
     if (!path)

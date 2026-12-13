@@ -56,6 +56,13 @@ void mc_samp_platform_log(const char *line);
 // saiz, atau NULL kalau tiada. Boleh dipanggil dari thread game.
 void *mc_samp_platform_load_asset(const char *path, size_t *size);
 
+// S4: laluan penuh fail dalam folder data user (iOS Documents/, Android files/, PC folder game), contoh
+// "SAMP/savedpositions.txt" (arahan /save). Folder induk dicipta kalau tiada. 0 kalau gagal.
+int mc_samp_platform_data_path(const char *relative, char *out, size_t size);
+
+// S4 /q /quit: tutup app (dipanggil selepas putus dari server). iOS: exit macam butang keluar launcher.
+void mc_samp_platform_quit(void);
+
 // SA-MP -> UI mcui: MC.recv(ev, data). json = nilai JSON sah ("false", "\"teks\"", "{\"a\":1}"). Boleh dipanggil dari
 // thread game; platform hantar ke thread UI. Tiada lapisan UI (SA-MP OFF): tiada apa-apa.
 void mc_ui_send(const char *ev, const char *json);

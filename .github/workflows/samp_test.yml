@@ -79,13 +79,15 @@ jobs:
           c = json.load(open(p)) if os.path.exists(p) else {}
           c.setdefault("pawn", {})["main_scripts"] = ["mc_test 1"]
           c["pawn"]["side_scripts"] = []
+          # S4: /rcon login mcrcon4 dari bot Test_D (paket 201); rcon dihidupkan supaya login dalam game pasti diterima
+          c.setdefault("rcon", {}).update({"password": "mcrcon4", "enable": True})
           if "announce" in c:
               c["announce"] = False
           json.dump(c, open(p, "w"), indent=4)
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer)
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat)
         run: |
           cd Server
           mkfifo console
@@ -126,8 +128,11 @@ jobs:
           # S3. MC_Walker: terus SPAWN kelas 0, game palsu jalan bulatan 3 m (skrip kenal nama ini sebagai pemain lain,
           # tiada urutan). Test_D masuk 3 s kemudian, SPAWN kelas 0 = urutan S3 (12 langkah setiap 5 s, kira-kira 65 s).
           # Dunia maya: server 0.3.7 tak hantar RPC 48 (0.3.DL sahaja), kesannya StreamOut + StreamIn kali kedua.
+          # S4 (serentak dengan S3): Test_D taip lewat bar chat 3 s selepas spawn, selang 2 s: chat biasa, /s4 (urutan
+          # S4 skrip setiap 3 s), arahan tempatan /interior /save /rs, arahan tak wujud, /rcon login; /q selepas S3 habis
+          # (~72 s selepas spawn) = keluar server + tutup app. MC_Walker nampak chat Test_D.
           ./build/samp_test 127.0.0.1 7777 MC_Walker 100 bot_spawn walk connected "log:on-foot sync: first packet sent" \
-            "log:stats: money 500" "log:StreamIn: Test_D (id" > client_w.log 2>&1 &
+            "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
@@ -139,7 +144,20 @@ jobs:
             "line:ShowPlayerNameTagForPlayer:|shown" "line:SetPlayerSkin id|skin 102: other player" \
             "line:FAKE remote_skin id|skin 102" "log:StreamOut: MC_Walker (id" "count:2:StreamIn: MC_Walker (id" \
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
-            "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" > client_d.log 2>&1 || rd=$?
+            "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
+            say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
+            cmd:/rcon_login_mcrcon4 wait:55 cmd:/q \
+            "log:chat sent: hello from the CI bot" "log:chat: Test_D: hello from the CI bot" "log:command sent: /s4" \
+            "log:chat: [33CCFF] [TEST S4] step 1: this line is light blue" \
+            "log:chat: [FF3355] [TEST S4] step 1: this line is red" "log:chat: [33FF66] [TEST S4] step 1: this line is green" \
+            "log:chat: [FFFFFF] [TEST S4] step 2: {33CCFF}blue {FF3355}red {33FF66}green {FFFFFF}white" \
+            "line:[TEST S4] step 3: this is a long message|It is 140 characters long, so it should take two lines here." \
+            "log:[TEST S4] step 4: cp1252 Café € 5 © über" "line:chat: MC_|: Hello! Is the S4 chat test working?" \
+            "line:SetPlayerChatBubble: MC_|\"Hello! Is the S4 chat test working?\" color FFFFFFFF, 60 m, 15000 ms" \
+            "log:[TEST S4] done" "log:chat: [BEBEBE] Current Interior: 0" "count:2:-> OnFoot position saved" \
+            "line:/save on foot model 106|-> SAMP/savedpositions.txt" "line:/rs on foot model 106|-> SAMP/rawpositions.txt" \
+            "log:SERVER: Unknown command" "log:/rcon sent (" "log:/quit: leaving the server" "log:QUIT app" \
+            > client_d.log 2>&1 || rd=$?
           rw=0; wait $W || rw=$?
           kill $SERVER 2>/dev/null || true
           for f in server.log client_a.log client_b.log client_c.log client_w.log client_d.log; do
@@ -164,7 +182,21 @@ jobs:
           check_server "\[TEST S3\] step 9:" 1
           check_server "\[TEST S3\] step 10: your sync: id [0-9]* at .*, money 500," 1
           check_server "\[TEST S3\] done" 1
-          test $ra -eq 0 && test $rb -eq 0 && test $rc -eq 0 && test $rw -eq 0 && test $rd -eq 0 && test $rs -eq 0
+          # S4 di pihak server: chat + arahan Test_D sampai, urutan /s4 habis, paket 201 /rcon login kata laluan betul
+          check_server "\[TEST S4\] OnPlayerText id [0-9]*: hello from the CI bot" 1
+          check_server "\[TEST S4\] sequence started by /s4" 1
+          check_server "\[TEST S4\] step 6: SetPlayerChatBubble walker" 1
+          check_server "\[TEST S4\] done" 1
+          check_server "\[TEST S4\] OnRconLoginAttempt ip [0-9.]* success 1" 1
+          # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
+          rf=0
+          echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"
+          grep -q "^AddPlayerClass(106,[-0-9.]*,[-0-9.]*,[-0-9.]*,[0-9.]*,0,0,0,0,0,0); // CI test$" \
+            /tmp/mc_samp_test/Test_D/SAMP/savedpositions.txt || rf=1
+          grep -q "^[-0-9.]*,[-0-9.]*,[-0-9.]*,[0-9.]* ; CI test$" /tmp/mc_samp_test/Test_D/SAMP/rawpositions.txt || rf=1
+          if [ $rf -eq 0 ]; then echo "CHECK files /save /rs PASS"; else echo "CHECK files /save /rs FAIL"; fi
+          test $ra -eq 0 && test $rb -eq 0 && test $rc -eq 0 && test $rw -eq 0 && test $rd -eq 0 && test $rs -eq 0 && \
+            test $rf -eq 0
 
       - uses: actions/upload-artifact@v4
         if: always()

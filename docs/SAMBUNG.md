@@ -1,10 +1,11 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S3 Jalan kaki + pemain lain: kod siap 13 Dis, nametag gaya B siap 13:10, CI lulus,
-tunggu uji iPhone S1 + S2 + S3 sekali** (`mc/samp/test/S3_PANDUAN.md`, NPC `MC_Walker` di laptop). S2 Spawn kod siap 10 Dis (S1 + S2 diuji sekali: `mc/samp/test/S2_PANDUAN.md`), S1 kod siap 9 Dis; kedua-dua
+**Fasa sekarang:** F4 SA-MP **S4 Chat: kod siap 13 Dis malam (log chat gaya A), tunggu CI + uji iPhone S1 + S2 + S3
++ S4 sekali** (`mc/samp/test/S4_PANDUAN.md` + `S3_PANDUAN.md`, NPC `MC_Walker` di laptop). S3 Jalan kaki + pemain
+lain kod siap 13 Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuji sekali: `mc/samp/test/S2_PANDUAN.md`), S1 kod siap 9 Dis; kedua-dua
 lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 13 Dec 2026 13:15 (nametag B siap, CI c4a3c74 lulus; tunggu uji iPhone S1 + S2 + S3)
+**Kemas kini terakhir:** 13 Dec 2026 20:50 (S4 chat gaya A siap, tunggu CI; tunggu uji iPhone S1 + S2 + S3 + S4)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -49,6 +50,9 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 - 13 Dis 12:15: **"aku nak B, pastu kalau aku nak test S1 + S2 + S3 boleh ka?"** → nametag gaya B dibina (sama
   dengan demo, disemak `tools/nametag_check`); jawapan: boleh sekali, NPC dari awal, S2 (polis) → `gmx` → CLASS 01
   SPAWN = S3 (`S3_PANDUAN.md` "Uji S1 + S2 + S3 sekali"). Langkah 1 laptop (amx + `npcmodes`) dah diberi.
+- 13 Dis 20:20: **"nanti aku test, langkah seterusnya"** → S4 Chat: demo log chat A (SA-MP asal) / B / C dihantar
+  (`tools/demo/demo_chat.html`, `demo_chat.py`). 20:33: **"aku nak A"** → S4 dibina (log chat gaya A + bar chat +
+  papan kekunci iPhone + gelembung chat + arahan client). Uji S1-S4 sekali kemudian.
 
 ## Fungsi ikut platform (peraturan 9 Dis: semua mesti sama)
 | Fungsi | iOS | Android 32/64 (F5) | PC (F6) |
@@ -66,7 +70,11 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 | Notis dalam game gaya pulau launcher, semua English (`cst`, `#isl`) | siap (CI notis), tunggu uji | belum (WebView) | belum (WebView2) |
 | SA-MP S3 pemain lain + sync on-foot (`remote_players.cpp`, `remote_gta.cpp`: ped skrip + task jalan, blip) | siap (CI: bot jalan + bot urutan S3, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | Nametag gaya B pemain lain (`nametags.cpp` + fon Liberation Sans Bold, `nametags_gta.cpp`) | siap (semak lawan demo Chrome lulus, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
-| SA-MP S4-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
+| SA-MP S4 chat teras (`chat.cpp`: 93/101/50/59, paket 201 /rcon, arahan client, cp1252) | siap (tunggu CI), tunggu uji | belum build (kod sama) | belum build (kod sama) |
+| Log chat gaya A + bar chat mcui (`#ch`, `#cb`), papan kekunci (`MCUiOverlay.swift`) | siap (semak lawan demo), tunggu CI + uji | belum (WebView + lapisan Android) | belum (WebView2 + lapisan PC) |
+| Gelembung chat atas nametag (`bubble_layout`, `nametags_gta.cpp`) | siap (semak lawan demo, arm64), tunggu CI + uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| `/save` `/rs` folder data `SAMP/` + `/q` tutup app (`mc_samp_platform_data_path`, `mc_samp_platform_quit`) | siap, tunggu CI + uji | belum (lapisan Android) | belum (lapisan PC) |
+| SA-MP S5-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -128,27 +136,32 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
   HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-0. **Uji iPhone S1 + S2 + S3 sekali** (user pilih 13 Dis 12:15) ikut `mc/samp/test/S3_PANDUAN.md` bahagian "Uji S1 +
-   S2 + S3 sekali" (+ `S2_PANDUAN.md` untuk langkah S1/S2). Server: laptop Windows user, **samp-server 0.3.7-R2**,
+0. **Uji iPhone S1 + S2 + S3 + S4 sekali** (user 13 Dis: S1-S3 sekali 12:15, S4 ditambah 20:33) ikut
+   `mc/samp/test/S3_PANDUAN.md` "Uji S1 + S2 + S3 sekali" (+ `S2_PANDUAN.md` untuk S1/S2), lepas tu
+   `mc/samp/test/S4_PANDUAN.md` langkah 4-12. Server: laptop Windows user, **samp-server 0.3.7-R2**,
    `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot iPhone 172.20.10.x). Dengan NPC
    telefon id 1 dan pulau 2 PLAYERS. Satu langkah setiap mesej:
-   1. (**DIBERI 13 Dis 12:20, tunggu "siap"**) Muat turun amx (run PAWN 49064672798, 994a281):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/49064672798/artifacts/16655297685 , salin
-      `mc_test.amx` ke `gamemodes`, folder `npcmodes` ke folder server.
+   1. (Diberi 13 Dis 12:20 dengan amx S3, user belum buat; **diberi semula dengan amx S4**) Muat turun amx (run PAWN
+      untuk commit S4, link dalam log sesi bila CI siap), salin `mc_test.amx` ke `gamemodes` (ganti), folder `npcmodes` ke folder server.
    2. `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan `samp-server.exe`:
-      konsol `phase S3`, `ConnectNPC MC_Walker`, `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
-   3. Pasang IPA (run iOS 49067211430, c4a3c74, ada nametag B):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/49067211430/artifacts/16656730593 , SA-MP ON, MAIN.
+      konsol `phase S4`, `ConnectNPC MC_Walker`, `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
+   3. Pasang IPA (run iOS untuk commit S4, nametag B + chat A; link dalam log sesi bila CI siap), SA-MP ON, MAIN.
    4. S2: `S2_PANDUAN.md` langkah 4-10 (SPAWN polis CLASS 02, langkah S2 automatik, SPAWN lepas ForceClassSelection).
    5. S1: `gmx` dalam konsol (S2 langkah 11), tunggu `walker MC_Walker spawned` semula.
    6. S3: kekal CLASS 01, SPAWN, tengok langkah S3 1-12 + nametag (`S3_PANDUAN.md` langkah 5-8).
-   7. Hantar `log.txt` + konsol laptop + gambar/rakaman skrin.
-   Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + notis + nametag) dan `PELAN_FASA.md`. Gagal:
-   "Kalau pelik" dalam panduan S2/S3; masalah sambungan: `S1_PANDUAN.md` bahagian akhir (firewall, Local Network).
-1. Lepas S1-S3 lulus: **S4 Chat** (93, 101, 50, 59, arahan client; bar chat mcui + papan kekunci telefon). Demo UI
-   dulu (bar chat + senarai mesej), user pilih, baru kod.
+   7. S4 (lepas `[TEST S3] done`): `S4_PANDUAN.md` langkah 4-11: ketik log chat, `hello`, `/s4` (6 langkah setiap
+      3 s + gelembung atas MC_Walker), `/nosuchcommand`, `/interior`, `/save`, `/rs`, (pilihan `/rcon login`), `/q`
+      paling akhir (app tutup).
+   8. Hantar `log.txt` + konsol laptop + gambar/rakaman skrin + `SAMP/savedpositions.txt`.
+   Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + S4 + notis + nametag + chat) dan
+   `PELAN_FASA.md`. Gagal: "Kalau pelik" dalam panduan S2/S3/S4; masalah sambungan: `S1_PANDUAN.md` bahagian akhir
+   (firewall, Local Network).
+1. Lepas S1-S4 lulus (atau user minta teruskan sebelum uji): **S5 Sync pemain penuh** (aim 203, senjata 204, special
+   action 88, animasi 86, ClearTasks 87, FightingStyle 89, SkillLevel 34, Velocity 90, Drunk 35, Gravity 146,
+   WantedLevel 133, wang 18/20). Kebanyakan tiada UI; kalau ada UI baru, demo gambar dulu.
 2. (Tak menghalang) GL 0x500 sekali-sekala, fon gtaweap3 dari data (S9), reaksi AI ped pemain lain bila dilanggar /
-   dibidik (keputusan AI misi lalai; tutup di S5/S9 kalau nampak), ikon AFK nametag (S5).
+   dibidik (keputusan AI misi lalai; tutup di S5/S9 kalau nampak), ikon AFK nametag (S5), huruf bukan ASCII dalam
+   gelembung chat + nametag (atlas cp1252), emoji MALAYCITY dalam chat (M1+).
 
 Sejarah S1 (9-10 Dis, penuh dalam `docs/NOTA.txt`): server ujian open.mp dicuba lalu user pilih samp-server 0.3.7-R2;
 uji 1 crash pool ColModel → pintu #23 (diuji 10 Dis 08:52, tiada crash); CI `Uji SA-MP` (open.mp Linux + client tanpa
@@ -156,8 +169,9 @@ GTA) lulus; notis dalam game ditukar ke pulau gaya launcher + semua English (use
 S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dibina.
 
 ## Tunggu user
-- "Siap" untuk langkah 1 laptop (amx + `npcmodes`), lepas tu langkah 2-7 satu-satu.
-- Uji S1 + S2 + S3 sekali dengan server laptop (log telefon + konsol server + gambar), `mc/samp/test/S3_PANDUAN.md`.
+- "Siap" untuk langkah 1 laptop (amx S4 + `npcmodes`), lepas tu langkah 2-8 satu-satu.
+- Uji S1 + S2 + S3 + S4 sekali dengan server laptop (log telefon + konsol server + gambar), `mc/samp/test/S3_PANDUAN.md`
+  + `S4_PANDUAN.md`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
@@ -188,3 +202,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 10 Dis 2026 | chat lain (sambung) | 14:15 user minta semua kod English sebelum uji (komen + dokumen boleh Melayu; pilih: fail/folder tukar, log English, dokumen Melayu). 70 fail/folder dinamakan semula (mc/pintu→mc/doors, mc/samp/uji→mc/samp/test, platform/kongsi→platform/shared, mc_uji→mc_test, rangkaian→network, pemain_saya→local_player, ...), ~630 nama kod + ~700 rentetan (log, UI mcui + launcher, PAWN, CI, alat) ke English, protokol semakan CI ikut nama baru. Semak tempatan lulus (C++ teras, arm64 game_mobile + 18 unit bertampal, client ujian dibina + jalan, JS, Python, YAML). Peraturan "Kod semua English" dalam CLAUDE.md. CI a8db493 lulus: PAWN 48490665702, SA-MP test 48490665701 (Test_A/B/C 0 gagal, server 5/5), iOS 48490665163 (IPA 16375380156). |
 | 13 Dis 2026 | chat lain (sambung) | 11:22 user: "nanti aku test, langkah seterusnya" → **S3 Jalan kaki + pemain lain kod siap**: teras `remote_players.cpp` (RPC 32/163/11/72/80/69 + 48 log sahaja, paket 207/208) + hantar 207 (68 bait, kadar client lama) + 205 dalam `local_player.cpp`; jambatan `remote_gta.cpp` (ped skrip CCivilianPed MISSION_CHAR kalis cedera, `CTaskSimpleGoToPoint` jalan/lari/pecut ikut laju, pindah > 4 m, blip radar; quaternion SA-MP), tiada hook/pintu baru. PAWN S3 (CLASS 01 = urutan 12 langkah), NPC `MC_Walker` (`npc/mc_walk.pwn` + rakaman `make_rec.py`, `pawn.yml` → amx/npcmodes), CI bot MC_Walker + Test_D (semakan `line:`/`count:`). Demo nametag A/B/C dihantar (tunggu pilihan). CI 128cc10: semua lulus kecuali log RPC 48 (server 0.3.7 tak hantar, 0.3.DL sahaja) → semakan dibuang. **CI 994a281 lulus**: PAWN 49064672798 (amx 16655297685), SA-MP test 49064672830 (Test_A/B/C, MC_Walker, Test_D 0 gagal; server 11/11), iOS 49064672770 (IPA 16655696090, unit gagal 0). |
 | 13 Dis 2026 | chat lain (sambung) | 12:15 user pilih **nametag B** + tanya uji S1 + S2 + S3 sekali → jawapan boleh (NPC dari awal, S2 polis → gmx → CLASS 01 = S3), langkah 1 laptop diberi. **Nametag gaya B siap**: teras `font.cpp` (stb_truetype v1.19, atlas ASCII saiz piksel tepat, kerning) + fon Liberation Sans Bold (OFL, asal) dalam `mc/ui/mcui/f` lewat `mc_samp_platform_load_asset` baru (iOS + client ujian), `nametags.cpp` (CSS demo x tinggi skrin/390; kotak nama 11 px garis dasar 8 px diukur dalam Chrome pada 7 skala), `nametag_of` dalam `remote_players.cpp`; `game_mobile/nametags_gta.cpp` dalam pintu 2D sedia ada (tekstur RW 8888 macam plat nombor, CSprite2d, tulang 8 + z 0.25 + jarak x 0.0475, jarak + garis pandang InitGame). `tools/nametag_check` (kod teras atas latar demo `&tags=0`): 4 tag lulus lawan demo Chrome, gambar banding dihantar. CI c4a3c74 lulus: iOS 49067211430 (IPA 16656730593, unit gagal 0, fon dalam bundle), SA-MP test 49067211434 (semua 0 gagal). |
+| 13 Dis 2026 | chat lain (sambung) | 20:20 user "nanti aku test, langkah seterusnya" → demo log chat A/B/C; 20:33 "aku nak A" → **S4 Chat kod siap**: teras `chat.cpp` (93, 101 dua arah, 50, 59, paket 201 /rcon, /q /quit /save /savepos /rs /interior, cp1252 ⇄ UTF-8, palet warna lalai SA-MP), mcui log chat gaya A `#ch` (sama demo: `check_chat.py` PASS) + bar chat dihubung + kawasan sentuh berbilang (`setHots`), iOS papan kekunci (`kbh`) + WebView tak skrol, gelembung chat `bubble_layout` (`check_bubble.py` PASS), `/save` ke `SAMP/` + `/q` tutup app. PAWN S4 (`/s4` 6 langkah), CI Test_D taip lewat bar chat + rcon CI. Panduan `S4_PANDUAN.md`. Tunggu CI. |

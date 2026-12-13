@@ -88,6 +88,15 @@ void process();
 
 // ---- S3 jalan kaki + pemain lain
 bool local_onfoot(OnFoot &d);  // false = pemain tak berjalan kaki (dalam kenderaan, mati, belum ada)
+// S4 /save /rs: kedudukan pemain sendiri atau kenderaan yang dinaiki, sudut darjah GTA (0 = utara, lawan jam)
+struct Place
+{
+    float x = 0, y = 0, z = 0, heading = 0;
+    int32_t model = 0;  // skin, atau model kenderaan
+    bool vehicle = false;
+    int32_t color1 = 0, color2 = 0;
+};
+bool local_place(Place &p);  // false = ped belum ada
 int32_t money();
 int32_t drunk_level();
 bool remote_create(const RemoteInfo &r);          // ped pemain lain (boneka, tanpa CPad)

@@ -3,24 +3,29 @@
 // (MalayCity.app/assets/mcui/index.html, dari mc/ui/mcui, sama dengan WebView app Android lama).
 //
 // Jambatan sama dengan Android (McUi.java):
-//   JS -> native: window.mcNative.send(ev, json) / setModal(bool) / setHot(x, y, w, h) / showIme()
+//   JS -> native: window.mcNative.send(ev, json) / setModal(bool) / setHot(x, y, w, h) / setHots(json) / showIme()
 //   native -> JS: MC.recv(ev, data)   (mc_ui_send dari mc/samp, thread apa pun)
 //   mc_ui_show(0/1): sorok seluruh lapisan bila menu GTA terbuka (mc/samp/game_mobile/doors.cpp)
-// Sentuhan: WebView ambil sentuhan HANYA dalam kawasan panas (setHot, pecahan skrin, contoh pulau) atau bila modal
-// terbuka (setModal). Tempat lain hitTest pulang nil, jadi sentuhan terus ke paparan SDL (kawalan game).
+// Sentuhan: WebView ambil sentuhan HANYA dalam kawasan panas (setHot / setHots, pecahan skrin, contoh pulau + teks log
+// chat S4) atau bila modal terbuka (setModal). Tempat lain hitTest pulang nil, jadi sentuhan terus ke paparan SDL
+// (kawalan game). S4: tinggi papan kekunci iOS ke mcui (MC.recv "kbh", pecahan skrin) supaya bar chat duduk atas
+// papan kekunci; skrol WebView dikunci (iOS cuba tatal halaman untuk tunjuk input).
 import UIKit
 import WebKit
 
 private final class MCUiWebView: WKWebView {
     var modal = false
-    var hotRect = CGRect.zero  // pecahan skrin 0-1 (mcui updHot)
+    var hotRects: [CGRect] = []  // pecahan skrin 0-1 (mcui updHot)
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         if !modal {
             let b = bounds
-            let r = CGRect(x: hotRect.minX * b.width, y: hotRect.minY * b.height,
-                           width: hotRect.width * b.width, height: hotRect.height * b.height)
-            if r.width <= 0 || r.height <= 0 || !r.contains(point) {
+            let inside = hotRects.contains { h in
+                let r = CGRect(x: h.minX * b.width, y: h.minY * b.height, width: h.width * b.width,
+                               height: h.height * b.height)
+                return r.width > 0 && r.height > 0 && r.contains(point)
+            }
+            if !inside {
                 return nil
             }
         }
@@ -28,7 +33,7 @@ private final class MCUiWebView: WKWebView {
     }
 }
 
-private final class MCUiOverlay: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
+private final class MCUiOverlay: NSObject, WKScriptMessageHandler, WKNavigationDelegate, UIScrollViewDelegate {
     static let shared = MCUiOverlay()
     static let handlerName = "mcui"
 
@@ -44,6 +49,7 @@ private final class MCUiOverlay: NSObject, WKScriptMessageHandler, WKNavigationD
         send: function(ev, json){ post({f:"send", ev:String(ev), a:(json == null ? "[]" : String(json))}); },
         setModal: function(m){ post({f:"modal", v:!!m}); },
         setHot: function(x, y, w, h){ post({f:"hot", x:+x || 0, y:+y || 0, w:+w || 0, h:+h || 0}); },
+        setHots: function(json){ post({f:"hots", r:String(json)}); },
         showIme: function(){ post({f:"ime"}); }
       };
       var orig = console.log;
@@ -82,6 +88,7 @@ private final class MCUiOverlay: NSObject, WKScriptMessageHandler, WKNavigationD
         wv.scrollView.isScrollEnabled = false
         wv.scrollView.bounces = false
         wv.scrollView.contentInsetAdjustmentBehavior = .never
+        wv.scrollView.delegate = self
         wv.navigationDelegate = self
         if #available(iOS 16.4, *) {
             wv.isInspectable = true
@@ -91,8 +98,42 @@ private final class MCUiOverlay: NSObject, WKScriptMessageHandler, WKNavigationD
         webView = wv
         // akses baca ke assets/: mcui guna fon ../launcher/media/fonts
         wv.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent().deletingLastPathComponent())
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(keyboardChange(_:)),
+                           name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+        center.addObserver(self, selector: #selector(keyboardHide(_:)),
+                           name: UIResponder.keyboardWillHideNotification, object: nil)
         mcLog("[MC-IOS] mcui: transparent WebView installed \(Int(parent.bounds.width))x\(Int(parent.bounds.height)) points, "
               + "touches pass through to the game except UI areas")
+    }
+
+    // S4: tinggi papan kekunci (termasuk bar cadangan) sebagai pecahan tinggi WebView -> mcui kbh (bar chat atas papan)
+    @objc private func keyboardChange(_ note: Notification) {
+        guard let wv = webView, let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+        let frame = wv.convert(end, from: nil)
+        let height = max(0, wv.bounds.maxY - frame.minY)
+        sendKeyboard(height >= 1 && wv.bounds.height > 0 ? height / wv.bounds.height : 0)
+    }
+
+    @objc private func keyboardHide(_ note: Notification) {
+        sendKeyboard(0)
+    }
+
+    private var lastKeyboard: CGFloat = -1
+
+    private func sendKeyboard(_ fraction: CGFloat) {
+        let f = (fraction * 1000).rounded() / 1000
+        if f == lastKeyboard { return }
+        lastKeyboard = f
+        mcLog("[MC-IOS] mcui: keyboard \(Int(f * 100))% of the screen")
+        send(ev: "kbh", json: String(format: "%.3f", Double(f)))
+    }
+
+    // iOS tatal WebView untuk tunjuk input yang difokus: lapisan UI mesti kekal di tempat (bar chat diletak oleh mcui)
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        if scrollView.contentOffset != .zero {
+            scrollView.contentOffset = .zero
+        }
     }
 
     // Sorok/tunjuk seluruh lapisan (menu GTA terbuka). Tersorok: hitTest tak dipanggil, sentuhan terus ke game.
@@ -126,9 +167,19 @@ private final class MCUiOverlay: NSObject, WKScriptMessageHandler, WKNavigationD
             webView?.modal = o["v"] as? Bool ?? false
         case "hot":
             func n(_ k: String) -> CGFloat { CGFloat((o[k] as? NSNumber)?.doubleValue ?? 0) }
-            webView?.hotRect = CGRect(x: n("x"), y: n("y"), width: n("w"), height: n("h"))
+            webView?.hotRects = [CGRect(x: n("x"), y: n("y"), width: n("w"), height: n("h"))]
+        case "hots":
+            // [[x, y, w, h], ...] pecahan skrin (pulau / butang pilih kelas + teks log chat)
+            let text = o["r"] as? String ?? "[]"
+            if let data = text.data(using: .utf8),
+               let list = try? JSONSerialization.jsonObject(with: data) as? [[NSNumber]] {
+                webView?.hotRects = list.compactMap { v in
+                    v.count == 4 ? CGRect(x: CGFloat(v[0].doubleValue), y: CGFloat(v[1].doubleValue),
+                                          width: CGFloat(v[2].doubleValue), height: CGFloat(v[3].doubleValue)) : nil
+                }
+            }
         case "ime":
-            mcLog("[MC-IOS] mcui: showIme (chat keyboard: phase S4)")
+            break  // Android sahaja (iOS: papan kekunci keluar bila input difokus dalam ketikan)
         case "log":
             mcLog("[MC-IOS] mcui JS: \(o["t"] as? String ?? "")")
         default:

@@ -59,6 +59,72 @@ std::string json_cp1252(const char *text, size_t max_length)
     return s;
 }
 
+std::string utf8_cp1252(const char *text, size_t max_length)
+{
+    std::string s;
+    for (size_t i = 0; text && text[i] && i < max_length; i++)
+    {
+        const uint8_t c = (uint8_t)text[i];
+        if (c < 0x20 || c == 0x7F)
+            continue;
+        if (c < 0x80)
+            s += (char)c;
+        else if (c < 0xA0)
+        {
+            if (Cp1252High[c - 0x80])
+                append_utf8(s, Cp1252High[c - 0x80]);
+        }
+        else
+            append_utf8(s, c);
+    }
+    return s;
+}
+
+std::string cp1252_utf8(const char *text, size_t max_bytes)
+{
+    std::string s;
+    const uint8_t *p = (const uint8_t *)(text ? text : "");
+    while (*p && s.size() < max_bytes)
+    {
+        uint32_t code = *p;
+        int n = 1;
+        if (code >= 0x80)
+        {
+            n = (code & 0xE0) == 0xC0 ? 2 : (code & 0xF0) == 0xE0 ? 3 : (code & 0xF8) == 0xF0 ? 4 : 0;
+            bool ok = n > 0;
+            uint32_t v = n == 2 ? code & 0x1F : n == 3 ? code & 0x0F : code & 0x07;
+            for (int k = 1; ok && k < n; k++)
+            {
+                if ((p[k] & 0xC0) != 0x80)
+                    ok = false;
+                else
+                    v = v << 6 | (p[k] & 0x3F);
+            }
+            if (!ok)
+            {
+                ++p;  // bait rosak
+                continue;
+            }
+            code = v;
+        }
+        p += n;
+        if (code < 0x20 || code == 0x7F)
+            continue;
+        char out = '?';
+        if (code < 0x80 || (code >= 0xA0 && code <= 0xFF))
+            out = (char)code;
+        else
+            for (int k = 0; k < 32; k++)
+                if (Cp1252High[k] == code)
+                {
+                    out = (char)(0x80 + k);
+                    break;
+                }
+        s += out;
+    }
+    return s;
+}
+
 void ascii_gta(const char *text, char *out, size_t size)
 {
     if (!out || !size)
