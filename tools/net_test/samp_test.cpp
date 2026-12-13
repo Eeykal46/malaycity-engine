@@ -1,17 +1,19 @@
 // C++17, tools/net_test/samp_test.cpp, Linux (CI / mesin pembangun).
 // Client ujian SA-MP tanpa GTA: mc/samp/core (network.cpp, local_player.cpp, samp_core.cpp, text.cpp, lan_search.cpp)
 // + RakNet vendor + game palsu (fake_game.cpp), sambung ke server sebenar (open.mp + mc/samp/test/mc_test.amx) untuk uji
-// protokol fasa S1 + S2 tanpa telefon.
+// protokol fasa S1, S2 dan S3 tanpa telefon.
 //
-//   samp_test <host|lan> <port> <name> <seconds> [checks ...] [bot]      (lan = cari server dalam rangkaian setempat)
+//   samp_test <host|lan> <port> <name> <seconds> [checks ...] [bot | bot_spawn] [walk]   (lan = cari server WiFi)
 //   semakan S1: connected | gmx | join:<name> | quit:<name> | client_check | score:<n> | time:<hour> | rejected
 //               | no_answer | notice:<teks> (notis pulau mcui "cst" yang mengandungi teks, contoh notice:Joining the game)
 //               | lan_search
 //   semakan S2: class:<kelas>:<skin> (jawapan RequestClass) | spawn:<n> (n kali spawn, RPC 52) | death:<n> (RPC 53)
 //               | screen:<n> (skrin pilih kelas dibuka n kali) | spawn_denied | fake:<teks> (arahan ke game palsu)
 //               | log:<teks> (mana-mana baris log)
+//   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
-//        kali seterusnya: SPAWN. Selang 1.5 s.
+//        kali seterusnya: SPAWN. Selang 1.5 s. bot_spawn: terus SPAWN kelas 0 (S3). walk: game palsu hantar sync
+//        on-foot berjalan dalam bulatan 3 m (S3, pemain lain nampak bot bergerak).
 // Keluar 0 bila semua semakan jumpa dalam log; 1 kalau ada yang tiada.
 #include "mc_samp.h"
 
@@ -28,6 +30,8 @@
 #include <thread>
 #include <vector>
 
+
+void fake_walk(bool on);  // fake_game.cpp (S3: arg "walk")
 namespace
 {
 std::mutex Lock;
@@ -75,14 +79,17 @@ int ScreenOpenCount;
 double OpenTime;
 size_t BotStep;
 
+bool SpawnOnly;  // S3: arg "bot_spawn" = terus SPAWN kelas 0 setiap kali skrin dibuka
+
 void bot(bool active)
 {
     if (!active || !SpawnScreen)
         return;
     static const char *const FirstPlan[] = {"sp_next", "sp_next", "sp_spawn", "sp_prev", "sp_spawn"};
     static const char *const OtherPlan[] = {"sp_spawn"};
-    const char *const *plan = ScreenOpenCount == 1 ? FirstPlan : OtherPlan;
-    const size_t n = ScreenOpenCount == 1 ? 5 : 1;
+    const bool first = ScreenOpenCount == 1 && !SpawnOnly;
+    const char *const *plan = first ? FirstPlan : OtherPlan;
+    const size_t n = first ? 5 : 1;
     if (BotStep >= n || seconds() < OpenTime + 1.5 * (double)(BotStep + 1))
         return;
     record(std::string("BOT press ") + plan[BotStep]);
@@ -140,6 +147,37 @@ bool check(const std::string &s)
         return has_line("FAKE " + value);
     if (kind == "log")
         return has_line(value);
+    if (kind == "line")
+    {
+        // satu baris log yang mengandungi semua bahagian "a|b|c"
+        std::vector<std::string> parts;
+        for (size_t from = 0;;)
+        {
+            const size_t bar = value.find('|', from);
+            parts.push_back(value.substr(from, bar == std::string::npos ? std::string::npos : bar - from));
+            if (bar == std::string::npos)
+                break;
+            from = bar + 1;
+        }
+        std::lock_guard<std::mutex> k(Lock);
+        for (const std::string &l : Log)
+        {
+            bool all = true;
+            for (const std::string &part : parts)
+                all = all && l.find(part) != std::string::npos;
+            if (all)
+                return true;
+        }
+        return false;
+    }
+    if (kind == "count")
+    {
+        // count:<n>:<teks> = sekurang-kurangnya n baris log mengandungi teks
+        const size_t u = value.find(':');
+        if (u == std::string::npos)
+            return false;
+        return count_lines(value.substr(u + 1)) >= (size_t)atoi(value.substr(0, u).c_str());
+    }
     return false;
 }
 }  // namespace
@@ -187,7 +225,12 @@ int main(int argc, char **argv)
 
     bool board_opened = false, use_bot = false;
     for (int i = 5; i < argc; i++)
-        use_bot = use_bot || !strcmp(argv[i], "bot");
+    {
+        use_bot = use_bot || !strcmp(argv[i], "bot") || !strcmp(argv[i], "bot_spawn");
+        SpawnOnly = SpawnOnly || !strcmp(argv[i], "bot_spawn");
+        if (!strcmp(argv[i], "walk"))
+            fake_walk(true);
+    }
     while (seconds() < duration)
     {
         mcsamp::process_ui();
@@ -206,7 +249,7 @@ int main(int argc, char **argv)
     int failed = 0;
     for (int i = 5; i < argc; i++)
     {
-        if (!strcmp(argv[i], "bot"))
+        if (!strcmp(argv[i], "bot") || !strcmp(argv[i], "bot_spawn") || !strcmp(argv[i], "walk"))
             continue;
         const bool ok = check(argv[i]);
         printf("CHECK %-24s %s\n", argv[i], ok ? "PASS" : "FAIL");

@@ -12,11 +12,11 @@
 <style>
 @font-face{font-family:McTek;src:url("../../mc/ui/mcui/f/tektur900y.ttf");font-weight:900}
 @font-face{font-family:McMono;src:url("../../platform/ios/launcher/assets/launcher/media/fonts/share-tech-mono-latin-400-normal.woff2")}
-:root{--red:#FF2E4D;--gelap:rgba(10,4,8,.9)}
+:root{--red:#FF2E4D;--dark:rgba(10,4,8,.9)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:844px;height:390px;overflow:hidden;background:#05070c}
 body{position:relative;font-family:Inter,-apple-system,system-ui,sans-serif;color:#fff}
-.langit{position:absolute;inset:0;background:
+.sky{position:absolute;inset:0;background:
   radial-gradient(ellipse 70% 55% at 50% 78%,#1b2a44 0%,#0c1424 48%,#05070c 100%)}
 .ground{position:absolute;left:-10%;right:-10%;bottom:-40px;height:150px;border-radius:50%;
   background:radial-gradient(ellipse at 50% 30%,#1a1f2b 0%,#0b0e15 70%);opacity:.9}
@@ -43,13 +43,13 @@ body{position:relative;font-family:Inter,-apple-system,system-ui,sans-serif;colo
 .island span{color:#8E8E93}
 .btn{position:absolute;display:block}
 .btn svg{display:block;overflow:visible}
-.btn.merah svg{filter:drop-shadow(0 0 6px rgba(255,46,77,.55)) drop-shadow(0 0 14px rgba(255,46,77,.25))}
+.btn.red svg{filter:drop-shadow(0 0 6px rgba(255,46,77,.55)) drop-shadow(0 0 14px rgba(255,46,77,.25))}
 .btn span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   font:900 15px McTek,Impact,sans-serif;letter-spacing:1.5px;color:#000}
 </style>
 </head>
 <body>
-<div class="langit"></div>
+<div class="sky"></div>
 <div class="lamp" style="left:120px;width:60px"></div>
 <div class="lamp" style="left:640px;width:90px"></div>
 <div class="lamp" style="left:300px;width:30px;bottom:132px"></div>

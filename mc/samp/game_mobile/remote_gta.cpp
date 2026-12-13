@@ -1,0 +1,394 @@
+// C++, mc/samp/game_mobile/remote_gta.cpp, semua platform mobile (source GTA 2.10)
+// S3 jambatan game: data on-foot pemain sendiri (paket 207 + 205) dan ped pemain lain. Panggil GTA ikut nama, tiada
+// hook. Pemain lain = ped skrip (macam COMMAND_CREATE_CHAR: CCivilianPed MISSION_CHAR, task lalai berdiri) yang
+// digerak dengan task CTaskSimpleGoToPoint ke kedudukan sync (laju sync pilih jalan / lari / pecut),
+// teleport bila jauh. Client lama guna CPlayerPed + hook CPad (input pemain lain); di sini tiada CPad, jadi lompat,
+// tunduk, bidik dan tembak pemain lain dibuat dengan task dalam fasa S5 / S9.
+#include "../core/game.h"
+
+#include "mc_samp.h"
+#include "../core/network.h"
+
+#include "Code/Control/script.h"
+#include "Code/Core/Pad.h"
+#include "Code/Core/Pools.h"
+#include "Code/Core/Timer.h"
+#include "Code/Core/World.h"
+#include "Code/Core/player.h"
+#include "Code/FrontEnd/Radar.h"
+#include "Code/ModelInfo/ModelInfo.h"
+#include "Code/Peds/CivilianPed.h"
+#include "Code/Peds/copped.h"
+#include "Code/Peds/PedIntelligence.h"
+#include "Code/Peds/PedType.h"
+#include "Code/Peds/PlayerPed.h"
+#include "Code/Peds/population.h"
+#include "Code/Renderer/Streaming.h"
+#include "Code/Task/TaskBasic.h"
+#include "Code/Task/TaskGoTo.h"
+#include "Code/Task/TaskManager.h"
+#include "Code/Task/TaskTypes.h"
+#include "Code/Weapons/Weapon.h"
+
+#include <chrono>
+#include <cmath>
+
+namespace
+{
+using mcsamp::OnFoot;
+
+constexpr int Slots = 1004;               // MAX_PLAYERS 0.3.7
+constexpr float TeleportDistance = 4.0f;  // m: ped jauh dari kedudukan sync = terus pindah
+constexpr float MoveDistance = 0.6f;      // m: beza kecil = berdiri, pusing ikut sync
+constexpr float GoRadius = 0.5f;          // m: jejari sasaran task jalan
+constexpr uint8_t SpecialDuck = 1;        // SPECIAL_ACTION_DUCK
+constexpr uint16_t KeySprint = 8, KeyJump = 32;
+char BlipOwner[] = "samp";
+
+struct RemotePed
+{
+    int32 handle = -1;      // indeks kolam ped (CPools::GetPedPool().GetIndex)
+    int32 blip = 0;         // blip ikut ped
+    int32 marker = 0;       // blip koordinat bila luar strim (208)
+    uint32 color = 0;
+    bool has_sync = false;
+    OnFoot sync;
+    uint32 sync_ms = 0;
+    unsigned teleports = 0;
+};
+RemotePed Remotes[Slots];
+
+uint32 now_ms()
+{
+    return (uint32)std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
+CPed *remote_ped(uint16_t id)
+{
+    if (id >= Slots || Remotes[id].handle < 0)
+        return NULL;
+    return CPools::GetPedPool().GetAt(Remotes[id].handle);
+}
+
+bool load_ped_model(int32 model)
+{
+    if (model < 0 || model >= NUM_MODEL_INFOS || !CModelInfo::GetModelInfo(model) ||
+        CModelInfo::GetModelInfo(model)->GetModelType() != MI_TYPE_PED)
+        return false;
+    if (CStreaming::HasModelLoaded(model))
+        return true;
+    CStreaming::RequestModel(model, STRFLAG_MISSION_REQUIRED | STRFLAG_FORCE_LOAD);
+    CTimer::Suspend();
+    CStreaming::LoadAllRequestedModels(false);
+    CTimer::Resume();
+    return CStreaming::HasModelLoaded(model);
+}
+
+// arah hadapan ped dari quaternion SA-MP (client lama CQuaternion::GetMatrix: lajur "up" RW = hadapan GTA)
+float heading_of(const OnFoot &d)
+{
+    const float fx = 2.0f * (d.qx * d.qy + d.qz * d.qw);
+    const float fy = d.qw * d.qw - d.qx * d.qx + d.qy * d.qy - d.qz * d.qz;
+    return std::atan2(-fx, fy);
+}
+
+// warna pemain RGBA; alfa 0 = server sorok blip (SA-MP)
+bool blip_visible(uint32 rgba)
+{
+    return (rgba & 0xFF) != 0 && mcsamp::settings().player_markers != 0;
+}
+
+void clear_blip(int32 &blip)
+{
+    if (blip)
+        CRadar::ClearBlip(blip);
+    blip = 0;
+}
+
+void set_ped_blip(uint16_t id, CPed *ped)
+{
+    RemotePed &r = Remotes[id];
+    clear_blip(r.blip);
+    if (!ped || !blip_visible(r.color))
+        return;
+    r.blip = CRadar::SetEntityBlip(BLIPTYPE_CHAR, CPools::GetPedPool().GetIndex(ped), r.color | 0xFF,
+                                   BLIPDISPLAY_BLIPONLY, BlipOwner);
+    if (r.blip)
+        CRadar::ChangeBlipScale(r.blip, 2);
+}
+
+eMoveState move_state(float speed, uint16_t keys)
+{
+    // laju m/s (unit GTA = meter setiap frame 50 fps): jalan CJ ~1.5, lari ~4.5, pecut ~6.5
+    if ((keys & KeySprint) || speed > 5.2f)
+        return PEDMOVE_SPRINT;
+    if (speed > 2.2f)
+        return PEDMOVE_RUN;
+    return PEDMOVE_WALK;
+}
+
+eMoveState faster(eMoveState state)
+{
+    return state == PEDMOVE_WALK ? PEDMOVE_RUN : PEDMOVE_SPRINT;
+}
+
+// Task jalan = CTaskSimpleGoToPoint terus sebagai task utama (bukan CTaskComplexGoToPointAndStandStill: task kompleks
+// pilih lari bila sasaran < 10 m walaupun diminta pecut). Sampai sasaran = task habis, task lalai (berdiri) ambil alih.
+void go_to(CPed *ped, CTask *primary, const CVector &goal, eMoveState state)
+{
+    if (primary && primary->GetTaskType() == CTaskTypes::TASK_SIMPLE_GO_TO_POINT)
+    {
+        CTaskSimpleGoToPoint *go = (CTaskSimpleGoToPoint *)primary;
+        if ((go->GetTarget() - goal).Magnitude() > 0.3f)
+            go->SetTarget(goal, GoRadius, false);
+        go->SetMoveState(state);
+        return;
+    }
+    ped->GetPedIntelligence()->GetTaskManager()->SetTask(new CTaskSimpleGoToPoint(state, goal, GoRadius, false, false),
+                                                         CTaskManager::TASK_PRIORITY_PRIMARY, false);
+}
+
+void move_remote(uint16_t id, CPed *ped, uint32 now)
+{
+    RemotePed &r = Remotes[id];
+    const OnFoot &d = r.sync;
+    // ramalan ringkas sampai 10 frame (200 ms) selepas paket terakhir
+    float frames = (float)(now - r.sync_ms) / 20.0f;
+    if (frames > 10.0f)
+        frames = 10.0f;
+    const CVector target(d.x + d.vx * frames, d.y + d.vy * frames, d.z + d.vz * frames);
+    const CVector pos = ped->GetPosition();
+    const float dx = target.x - pos.x, dy = target.y - pos.y, dz = target.z - pos.z;
+    const float dist = std::sqrt(dx * dx + dy * dy);
+    const float heading = heading_of(d);
+    if (dist > TeleportDistance || std::fabs(dz) > 3.0f)
+    {
+        ped->Teleport(target, false);
+        ped->SetHeading(heading);
+        ped->m_fCurrentHeading = heading;
+        ped->m_fDesiredHeading = heading;
+        ++r.teleports;
+        return;
+    }
+    CTask *primary = ped->GetPedIntelligence()->GetTaskManager()->GetTask(CTaskManager::TASK_PRIORITY_PRIMARY);
+    const float speed = std::sqrt(d.vx * d.vx + d.vy * d.vy) * 50.0f;
+    if (speed > 0.5f)
+    {
+        // bergerak: sasaran depan sedikit (0.2 s) supaya ped tak berhenti antara paket; jauh ketinggalan = laju satu
+        // tingkat lagi
+        eMoveState state = move_state(speed, d.keys);
+        if (dist > 2.0f)
+            state = faster(state);
+        go_to(ped, primary, CVector(target.x + d.vx * 10.0f, target.y + d.vy * 10.0f, target.z), state);
+        return;
+    }
+    if (dist > MoveDistance)
+    {
+        // berdiri tapi ped belum sampai: jalan ke kedudukan sebenar
+        go_to(ped, primary, target, dist > 2.0f ? PEDMOVE_RUN : PEDMOVE_WALK);
+        return;
+    }
+    // berdiri dan dekat: pusing ikut arah sync (CPed::CalculateNewVelocity pusing ke m_fDesiredHeading)
+    ped->m_fDesiredHeading = heading;
+}
+}  // namespace
+
+namespace mcsamp
+{
+namespace game
+{
+// client lama CLocalPlayer::SendOnFootFullSyncData (CQuaternion::SetFromMatrix, GetKeys, GetCurrentWeapon)
+bool local_onfoot(OnFoot &d)
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    if (!p || p->m_nPedFlags.bInVehicle || p->m_nHealth <= 0.0f)
+        return false;
+    d = OnFoot();
+    const CMatrix &m = p->GetMatrix();
+    const CVector &right = m.GetRight(), &fwd = m.GetForward(), &up = m.GetUp();
+    const CVector &pos = p->GetPosition();
+    d.x = pos.x;
+    d.y = pos.y;
+    d.z = pos.z;
+    // RwMatrix: right = kanan, up = hadapan GTA, at = atas GTA
+    d.qw = std::sqrt(std::fmax(0.0f, 1.0f + right.x + fwd.y + up.z)) * 0.5f;
+    d.qx = std::sqrt(std::fmax(0.0f, 1.0f + right.x - fwd.y - up.z)) * 0.5f;
+    d.qy = std::sqrt(std::fmax(0.0f, 1.0f - right.x + fwd.y - up.z)) * 0.5f;
+    d.qz = std::sqrt(std::fmax(0.0f, 1.0f - right.x - fwd.y + up.z)) * 0.5f;
+    d.qx = std::copysign(d.qx, up.y - fwd.z);
+    d.qy = std::copysign(d.qy, right.z - up.x);
+    d.qz = std::copysign(d.qz, fwd.x - right.y);
+    const float n = std::sqrt(d.qw * d.qw + d.qx * d.qx + d.qy * d.qy + d.qz * d.qz);
+    if (n > 0.0001f)
+    {
+        d.qw /= n;
+        d.qx /= n;
+        d.qy /= n;
+        d.qz /= n;
+    }
+    d.vx = p->m_vecMoveSpeed.x;
+    d.vy = p->m_vecMoveSpeed.y;
+    d.vz = p->m_vecMoveSpeed.z;
+    const float h = p->m_nHealth, a = p->m_nArmour;
+    d.health = h >= 255.0f ? 255 : (uint8_t)h;
+    d.armour = a <= 0.0f ? 0 : a >= 255.0f ? 255 : (uint8_t)a;
+    d.weapon = (uint8_t)(p->GetWeapon()->m_eWeaponType & 0x3F);
+    CPad *pad = CPad::GetPad(0);
+    d.lr = (uint16_t)pad->GetPedWalkLeftRight();
+    d.ud = (uint16_t)pad->GetPedWalkUpDown();
+    if (p->GetMoveState() == PEDMOVE_SPRINT)
+        d.keys |= KeySprint;
+    if (p->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_JUMP))
+        d.keys |= KeyJump;
+    if (p->m_nPedFlags.bIsDucking)
+        d.special_action = SpecialDuck;
+    return true;
+}
+
+int32_t money()
+{
+    return CWorld::Players[0].Score;
+}
+
+int32_t drunk_level()
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    return p && p->GetPlayerData() ? (int32_t)p->GetPlayerData()->m_nDrunkenness : 0;
+}
+
+// COMMAND_CREATE_CHAR: CCivilianPed MISSION_CHAR + task lalai berdiri; tak boleh dicederakan di sini (cedera pemain
+// lain ikut server, S9)
+bool remote_create(const RemoteInfo &info)
+{
+    if (info.id >= Slots)
+        return false;
+    remote_destroy(info.id);
+    int32 model = info.skin;
+    if (!load_ped_model(model))
+    {
+        mc_samp_log("remote player %u: skin %d could not be loaded, using skin 0", (unsigned)info.id, (int)model);
+        model = 0;
+        if (!load_ped_model(model))
+            return false;
+    }
+    CCivilianPed *ped = new CCivilianPed(PEDTYPE_CIVMALE, model);
+    ped->GetPedIntelligence()->AddTaskDefault(new CTaskSimpleStandStill(999999, true, false, 8.0f), false);
+    ped->SetCharCreatedBy(MISSION_CHAR);
+    ped->m_nPedFlags.bAllowMedicsToReviveMe = false;
+    ped->m_nPhysicalFlags.bNotDamagedByBullets = true;
+    ped->m_nPhysicalFlags.bNotDamagedByFlames = true;
+    ped->m_nPhysicalFlags.bNotDamagedByCollisions = true;
+    ped->m_nPhysicalFlags.bNotDamagedByMelee = true;
+    ped->m_nPhysicalFlags.bIgnoresExplosions = true;
+    ped->GetPedIntelligence()->SetPedDecisionMakerType(-1);  // tiada reaksi AI (lari, lawan)
+    if (settings().cj_walk)
+        ped->m_motionAnimGroup = ANIM_PLAYER_PED;
+    const float heading = info.angle * 3.14159265f / 180.0f;
+    ped->SetPosition(CVector(info.x, info.y, info.z));
+    ped->SetHeading(heading);
+    ped->m_fCurrentHeading = heading;
+    ped->m_fDesiredHeading = heading;
+    CWorld::Add(ped);
+    CPopulation::ms_nTotalMissionPeds++;
+    RemotePed &r = Remotes[info.id];
+    r = RemotePed();
+    r.handle = CPools::GetPedPool().GetIndex(ped);
+    r.color = info.color;
+    set_ped_blip(info.id, ped);
+    return true;
+}
+
+void remote_destroy(uint16_t id)
+{
+    if (id >= Slots)
+        return;
+    RemotePed &r = Remotes[id];
+    clear_blip(r.blip);
+    if (CPed *ped = remote_ped(id))
+        CTheScripts::RemoveThisPed(ped);
+    const int32 marker = r.marker;
+    r = RemotePed();
+    r.marker = marker;  // blip luar strim diurus oleh remote_marker
+}
+
+void remote_onfoot(uint16_t id, const OnFoot &d)
+{
+    if (id >= Slots)
+        return;
+    RemotePed &r = Remotes[id];
+    r.sync = d;
+    r.sync_ms = now_ms();
+    r.has_sync = true;
+    if (CPed *ped = remote_ped(id))
+    {
+        // nyawa tak pernah 0 di sini: mati pemain lain ikut server (S9)
+        ped->m_nHealth = d.health > 0 ? (float)d.health : 1.0f;
+        ped->m_nArmour = (float)d.armour;
+    }
+}
+
+void remote_skin(uint16_t id, int32_t skin)
+{
+    CPed *ped = remote_ped(id);
+    if (!ped || (int32)ped->GetModelIndex() == skin)
+        return;
+    if (!load_ped_model(skin))
+    {
+        mc_samp_log("remote player %u: skin %d could not be loaded", (unsigned)id, (int)skin);
+        return;
+    }
+    ped->GetPedIntelligence()->GetTaskManager()->SetTaskSecondary(NULL, CTaskManager::TASK_SECONDARY_IK);
+    ped->DeleteRwObject();
+    ped->m_nModelIndex = -1;
+    ped->SetModelIndex(skin);
+    if (settings().cj_walk)
+        ped->m_motionAnimGroup = ANIM_PLAYER_PED;
+}
+
+void remote_color(uint16_t id, uint32_t rgba)
+{
+    if (id >= Slots)
+        return;
+    Remotes[id].color = rgba;
+    set_ped_blip(id, remote_ped(id));
+}
+
+void remote_marker(uint16_t id, bool show, float x, float y, float z, uint32_t rgba)
+{
+    if (id >= Slots)
+        return;
+    RemotePed &r = Remotes[id];
+    if (!show || !blip_visible(rgba))
+    {
+        clear_blip(r.marker);
+        return;
+    }
+    if (r.marker)
+        clear_blip(r.marker);
+    r.marker = CRadar::SetCoordBlip(BLIPTYPE_COORDS, CVector(x, y, z), rgba | 0xFF, BLIPDISPLAY_BLIPONLY, BlipOwner);
+    if (r.marker)
+        CRadar::ChangeBlipScale(r.marker, 2);
+}
+
+void remote_process()
+{
+    const uint32 now = now_ms();
+    for (int i = 0; i < Slots; ++i)
+    {
+        RemotePed &r = Remotes[i];
+        if (r.handle < 0 || !r.has_sync)
+            continue;
+        CPed *ped = remote_ped((uint16_t)i);
+        if (!ped)
+        {
+            mc_samp_log("remote player %d: ped removed by GTA, waiting for next stream in", i);
+            r.handle = -1;
+            continue;
+        }
+        move_remote((uint16_t)i, ped, now);
+    }
+}
+}  // namespace game
+}  // namespace mcsamp

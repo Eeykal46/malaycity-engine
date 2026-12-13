@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<!-- Demo nametag + bar health/armour pemain lain (fasa S3). Demo sahaja: user pilih gaya dulu, baru kod ditulis.
+     ?v=A  gaya A app Android lama (playertags.cpp 4 Dis: nama Tektur warna pemain, (id) mono, bar selari)
+     ?v=B  gaya SA-MP asli (nama (id) tebal bergaris hitam, bar segi empat: armour atas, health bawah)
+     ?v=C  gaya pulau launcher (pil heksagon gelap, garis bar nipis bawah)
+     Saiz iPhone 13 Pro landskap 844x390 CSS px @3x. Kotak ZOOM kanan bawah = nametag pemain paling dekat x2.2. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:McTek;src:url("../../mc/ui/mcui/f/tektur900y.ttf");font-weight:900}
+@font-face{font-family:McMono;src:url("../../platform/ios/launcher/assets/launcher/media/fonts/share-tech-mono-latin-400-normal.woff2")}
+:root{--red:#FF2E4D}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:844px;height:390px;overflow:hidden;background:#05070c}
+body{position:relative;font-family:Inter,-apple-system,system-ui,sans-serif;color:#fff}
+.sky{position:absolute;inset:0;background:
+  radial-gradient(ellipse 80% 60% at 50% 85%,#22324f 0%,#0f1729 50%,#05070c 100%)}
+.ground{position:absolute;left:-10%;right:-10%;bottom:-60px;height:200px;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 25%,#1d2330 0%,#0b0e15 70%)}
+.lamp{position:absolute;height:2px;border-radius:2px;background:#ff9a6a;opacity:.3;filter:blur(1px)}
+.building{position:absolute;bottom:150px;background:linear-gradient(180deg,#111827,#0a0f19);opacity:.9}
+.ped{position:absolute}
+.label{position:absolute;left:12px;top:10px;font:900 11px McTek,Impact,sans-serif;letter-spacing:2px;color:rgba(255,255,255,.55)}
+.label b{color:var(--red)}
+.note{position:absolute;left:12px;top:26px;font:400 9px McMono,Menlo,monospace;color:rgba(255,255,255,.45)}
+.tag{position:absolute;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+/* A: app lama gaya A */
+.tA .n{font:900 9.5px McTek,Impact,sans-serif;letter-spacing:.2px;
+  text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000}
+.tA .i{font:400 8px McMono,Menlo,monospace;color:rgba(255,255,255,.65);margin-left:3px;
+  text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000}
+.tA .bars{position:relative;width:38px;margin:2px auto 0}
+.tA .bb{position:relative;height:5px;background:rgba(0,0,0,.63);clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100%)}
+.tA .bb i{position:absolute;left:1px;top:1px;bottom:1px;background:var(--red);clip-path:polygon(2px 0,100% 0,calc(100% - 2px) 100%,0 100%)}
+.tA .ba{height:3.5px;margin-top:1.5px}
+.tA .ba i{background:#E8EAEE}
+/* B: SA-MP asli */
+.tB .n{font:700 9.5px Arial,Helvetica,sans-serif;
+  text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,1px 1px #000,-1px -1px #000}
+.tB .bars{width:40px;margin:2px auto 0}
+.tB .bb{position:relative;height:5px;background:#4B0B14;border:1px solid #000}
+.tB .bb i{position:absolute;left:0;top:0;bottom:0;background:#B9221E}
+.tB .ba{background:#323232;margin-bottom:1px}
+.tB .ba i{background:#C8C8C8}
+/* C: pulau launcher */
+.tC .pill{position:relative;display:flex;align-items:center;gap:4px;height:15px;padding:0 10px 0 11px;
+  background:linear-gradient(180deg,rgba(24,12,16,.92),rgba(6,3,5,.92));
+  clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%)}
+.tC .pill:before{content:"";width:4px;height:4px;background:var(--c);box-shadow:0 0 5px var(--c);transform:rotate(45deg)}
+.tC .n{font:900 8.5px McTek,Impact,sans-serif;letter-spacing:.3px}
+.tC .i{font:400 7.5px McMono,Menlo,monospace;color:#8E8E93}
+.tC .bars{width:100%;padding:0 7px;margin-top:2px}
+.tC .bb{position:relative;height:2px;background:rgba(255,255,255,.12)}
+.tC .bb i{position:absolute;left:0;top:0;bottom:0;background:var(--red);box-shadow:0 0 6px rgba(255,46,77,.7)}
+.tC .ba{margin-bottom:2px}
+.tC .ba i{background:#F5F5F7;box-shadow:none}
+.zoom{position:absolute;right:10px;bottom:10px;width:250px;height:110px;border:1px solid rgba(255,255,255,.18);
+  background:radial-gradient(ellipse at 50% 80%,#22324f,#0b111e);overflow:hidden}
+.zoom .z{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%) scale(2.2);transform-origin:center}
+.zoom .z .tag{position:static;transform:none}
+.zoom .zl{position:absolute;left:6px;top:4px;font:400 8px McMono,Menlo,monospace;color:rgba(255,255,255,.5)}
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<div class="building" style="left:40px;width:120px;height:70px"></div>
+<div class="building" style="left:520px;width:180px;height:95px"></div>
+<div class="building" style="left:300px;width:70px;height:45px"></div>
+<div class="lamp" style="left:110px;width:70px;bottom:150px"></div>
+<div class="lamp" style="left:600px;width:110px;bottom:150px"></div>
+<div class="ground"></div>
+<div id="scene"></div>
+<div class="label" id="label"></div>
+<div class="note" id="note"></div>
+<div class="zoom"><span class="zl">ZOOM x2.2</span><div class="z" id="zoom"></div></div>
+<script>
+const V = (new URLSearchParams(location.search).get('v') || 'A').toUpperCase();
+const NAMES = {A: 'STYLE <b>A</b> &middot; OLD APP', B: 'STYLE <b>B</b> &middot; ORIGINAL SA-MP', C: 'STYLE <b>C</b> &middot; LAUNCHER ISLAND'};
+const NOTES = {A: 'Tektur name in player color, mono (id), slanted red health bar + white armour bar',
+  B: 'bold name (id) with black outline, grey armour bar above, red health bar below',
+  C: 'dark pill like the island notices, thin red health line + white armour line'};
+// pemain: x (tengah), y kaki, skala, nama, id, warna, health, armour
+const P = [
+  {x: 250, y: 330, s: 1.0, name: 'Haikal_Rahman', id: 3, c: '#3FBF5A', hp: 100, ar: 100},
+  {x: 470, y: 268, s: 0.62, name: 'Siti_Nur', id: 12, c: '#B36BFF', hp: 62, ar: 0},
+  {x: 640, y: 236, s: 0.42, name: 'Ali_Bakar', id: 27, c: '#3DA5FF', hp: 24, ar: 40},
+  {x: 120, y: 244, s: 0.46, name: 'Test_B', id: 1, c: '#F5F5F7', hp: 100, ar: 0},
+];
+function ped(p) {
+  const h = 230 * p.s, w = 110 * p.s;
+  return `<svg class="ped" style="left:${p.x - w / 2}px;top:${p.y - h}px" width="${w}" height="${h}" viewBox="0 0 110 230">
+  <defs><linearGradient id="g${p.id}" x1="0" x2="1"><stop offset="0" stop-color="#2a3345"/><stop offset=".55" stop-color="#151b27"/>
+  <stop offset="1" stop-color="#0d121b"/></linearGradient></defs>
+  <ellipse cx="55" cy="224" rx="38" ry="6" fill="#000" opacity=".45"/>
+  <circle cx="55" cy="22" r="15" fill="url(#g${p.id})"/>
+  <path d="M34 44 Q55 36 76 44 L84 112 Q80 118 74 114 L70 70 L69 128 L74 220 L60 220 L56 140 L54 140 L50 220 L36 220
+           L41 128 L40 70 L36 114 Q30 118 26 112 Z" fill="url(#g${p.id})"/></svg>`;
+}
+function bar(cls, v) { return `<div class="bb ${cls}"><i style="width:${v === 100 ? 'calc(100% - 2px)' : `calc(${v}% - 2px)`}"></i></div>`; }
+function tag(p) {
+  if (V === 'A') {
+    return `<div class="tag tA"><div style="text-align:center"><span class="n" style="color:${p.c}">${p.name}</span>` +
+      `<span class="i">(${p.id})</span></div><div class="bars">${bar('', p.hp)}${p.ar > 0 ? bar('ba', p.ar) : ''}</div></div>`;
+  }
+  if (V === 'B') {
+    const bb = (cls, v) => `<div class="bb ${cls}"><i style="width:${v}%"></i></div>`;
+    return `<div class="tag tB"><div class="n" style="color:${p.c};text-align:center">${p.name} (${p.id})</div>` +
+      `<div class="bars">${p.ar > 0 ? bb('ba', p.ar) : ''}${bb('', p.hp)}</div></div>`;
+  }
+  const bb = (cls, v) => `<div class="bb ${cls}"><i style="width:${v}%"></i></div>`;
+  return `<div class="tag tC" style="--c:${p.c}"><div class="pill"><span class="n" style="color:${p.c}">${p.name}</span>` +
+    `<span class="i">${p.id}</span></div><div class="bars">${p.ar > 0 ? bb('ba', p.ar) : ''}${bb('', p.hp)}</div></div>`;
+}
+let html = '';
+for (const p of P) {
+  html += ped(p);
+  const head = p.y - 230 * p.s;
+  html += tag(p).replace('class="tag', `style="left:${p.x}px;top:${head - 30}px" class="tag`);
+}
+document.getElementById('scene').innerHTML = html;
+document.getElementById('label').innerHTML = NAMES[V];
+document.getElementById('note').textContent = NOTES[V];
+document.getElementById('zoom').innerHTML = tag(P[0]);
+</script>
+</body>
+</html>

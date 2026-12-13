@@ -21,6 +21,34 @@ struct SpawnInfo
     int32_t ammo[3] = {0, 0, 0};
 };
 
+// S3: data on-foot (paket 207) satu pemain. Format sama ONFOOT_SYNC_DATA 0.3.7 (client lama localplayer.h):
+// quaternion w x y z, health/armour bait, senjata 6 bit + 2 bit kekunci tambahan.
+struct OnFoot
+{
+    uint16_t lr = 0, ud = 0, keys = 0;
+    float x = 0.0f, y = 0.0f, z = 0.0f;
+    float qw = 1.0f, qx = 0.0f, qy = 0.0f, qz = 0.0f;
+    uint8_t health = 0, armour = 0;
+    uint8_t weapon = 0;
+    uint8_t special_action = 0;
+    float vx = 0.0f, vy = 0.0f, vz = 0.0f;
+    float sx = 0.0f, sy = 0.0f, sz = 0.0f;
+    uint16_t surf_id = 0;
+    uint32_t animation = 0;
+};
+
+// S3: pemain lain masuk strim (RPC 32 PlayerStreamIn)
+struct RemoteInfo
+{
+    uint16_t id = 0;
+    int32_t skin = 0;
+    float x = 0.0f, y = 0.0f, z = 0.0f;
+    float angle = 0.0f;
+    uint32_t color = 0;  // RGBA
+    uint8_t team = 255;
+    uint8_t fighting_style = 4;
+};
+
 namespace game
 {
 // --- keadaan ---
@@ -57,5 +85,17 @@ void camera_behind();
 
 // Setiap frame bila tersambung: kerja tertangguh (skin selepas keluar kenderaan / hidup semula).
 void process();
+
+// ---- S3 jalan kaki + pemain lain
+bool local_onfoot(OnFoot &d);  // false = pemain tak berjalan kaki (dalam kenderaan, mati, belum ada)
+int32_t money();
+int32_t drunk_level();
+bool remote_create(const RemoteInfo &r);          // ped pemain lain (boneka, tanpa CPad)
+void remote_destroy(uint16_t id);
+void remote_onfoot(uint16_t id, const OnFoot &d);  // sync terbaru; gerak dibuat dalam remote_process
+void remote_skin(uint16_t id, int32_t skin);
+void remote_color(uint16_t id, uint32_t rgba);     // warna blip radar
+void remote_marker(uint16_t id, bool show, float x, float y, float z, uint32_t rgba);  // blip pemain luar strim
+void remote_process();                             // setiap frame: gerak ped pemain lain ke kedudukan sync
 }  // namespace game
 }  // namespace mcsamp

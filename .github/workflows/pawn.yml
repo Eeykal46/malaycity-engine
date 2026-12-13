@@ -1,5 +1,6 @@
 # Compile skrip PAWN ujian (mc/samp/test/*.pwn) jadi .amx untuk server SA-MP 0.3.7 / open.mp.
 # Pengkompil pawn-lang/compiler 3.10.10 (Linux) + include pawn-lang/samp-stdlib dan pawn-stdlib. Hasil: artifact "amx".
+# S3: skrip NPC mc/samp/test/npc/*.pwn + rakaman .rec (make_rec.py) dalam folder amx/npcmodes (salin ke folder server).
 name: PAWN
 
 on:
@@ -52,6 +53,24 @@ jobs:
             if grep -q "warning" "amx/$name.log"; then echo "::warning file=$f::$name.pwn has warnings (amx/$name.log)"; fi
           done
           ls -la amx
+          exit $status
+
+      - name: S3 NPC (mc/samp/test/npc/*.pwn -> amx/npcmodes, recording -> amx/npcmodes/recordings/mc_walk.rec)
+        run: |
+          set -o pipefail
+          mkdir -p amx/npcmodes/recordings
+          status=0
+          for f in mc/samp/test/npc/*.pwn; do
+            name=$(basename "${f%.pwn}")
+            echo "== $f"
+            if ! "$PAWNCC" "$f" -i"$INC_SAMP" -i"$INC_PAWN" -o"amx/npcmodes/$name.amx" -d3 '-;+' '-(+' 2>&1 | tee "amx/$name.npc.log"; then
+              status=1
+            fi
+            test -f "amx/npcmodes/$name.amx" || status=1
+            if grep -q "warning" "amx/$name.npc.log"; then echo "::warning file=$f::$name.pwn has warnings (amx/$name.npc.log)"; fi
+          done
+          python3 mc/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_walk.rec || status=1
+          ls -laR amx
           exit $status
 
       - uses: actions/upload-artifact@v4

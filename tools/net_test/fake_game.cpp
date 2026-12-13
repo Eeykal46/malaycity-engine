@@ -7,6 +7,7 @@
 #include "../../mc/samp/core/game.h"
 
 #include <chrono>
+#include <cmath>
 
 namespace
 {
@@ -19,6 +20,15 @@ struct FakePed
     double death_time = 0.0;
 };
 FakePed P;
+bool Walk;  // S3: bot berjalan dalam bulatan (arg "walk")
+
+struct FakeRemote
+{
+    bool present = false;
+    float x = 0.0f, y = 0.0f, z = 0.0f;
+    unsigned moves = 0;
+};
+FakeRemote Remotes[1004];
 
 double seconds()
 {
@@ -182,6 +192,107 @@ void camera_behind()
     mc_samp_log("FAKE camera_behind");
 }
 
+bool local_onfoot(OnFoot &d)
+{
+    if (P.dead || P.health <= 0.0f)
+        return false;
+    d = OnFoot();
+    d.x = P.x;
+    d.y = P.y;
+    d.z = P.z;
+    float heading = P.angle * 3.14159265f / 180.0f;
+    if (Walk)
+    {
+        // bulatan jejari 3 m, satu pusingan 8 s (kira-kira laju jalan kaki)
+        const double t = seconds() * 2.0 * 3.14159265 / 8.0;
+        d.x = P.x + 3.0f * (float)std::cos(t);
+        d.y = P.y + 3.0f * (float)std::sin(t);
+        const float speed = 3.0f * 2.0f * 3.14159265f / 8.0f / 50.0f;  // unit GTA = meter setiap frame 50 fps
+        d.vx = -speed * (float)std::sin(t);
+        d.vy = speed * (float)std::cos(t);
+        heading = std::atan2(-d.vx, d.vy);
+        d.keys = 0;
+        d.ud = 0xFF80;  // kayu bedik ke depan
+    }
+    // konvensyen quaternion SA-MP (client lama CQuaternion::SetFromMatrix): arah h -> qz = -sin(h / 2)
+    d.qw = std::cos(heading * 0.5f);
+    d.qz = -std::sin(heading * 0.5f);
+    d.health = (uint8_t)P.health;
+    d.armour = (uint8_t)P.armour;
+    return true;
+}
+
+int32_t money()
+{
+    return 500;
+}
+
+int32_t drunk_level()
+{
+    return 0;
+}
+
+bool remote_create(const RemoteInfo &r)
+{
+    if (r.id >= 1004)
+        return false;
+    FakeRemote &f = Remotes[r.id];
+    f = FakeRemote();
+    f.present = true;
+    f.x = r.x;
+    f.y = r.y;
+    f.z = r.z;
+    mc_samp_log("FAKE remote_create id %u skin %d pos %.1f %.1f %.1f color %08X", (unsigned)r.id, (int)r.skin, r.x, r.y,
+                r.z, (unsigned)r.color);
+    return true;
+}
+
+void remote_destroy(uint16_t id)
+{
+    if (id < 1004)
+        Remotes[id] = FakeRemote();
+    mc_samp_log("FAKE remote_destroy id %u", (unsigned)id);
+}
+
+void remote_onfoot(uint16_t id, const OnFoot &d)
+{
+    if (id >= 1004 || !Remotes[id].present)
+        return;
+    FakeRemote &f = Remotes[id];
+    const float dx = d.x - f.x, dy = d.y - f.y;
+    if (dx * dx + dy * dy < 1.0f)
+        return;
+    f.x = d.x;
+    f.y = d.y;
+    f.z = d.z;
+    if (++f.moves <= 5)
+        mc_samp_log("FAKE remote_moved id %u pos %.1f %.1f %.1f", (unsigned)id, d.x, d.y, d.z);
+}
+
+void remote_skin(uint16_t id, int32_t skin)
+{
+    mc_samp_log("FAKE remote_skin id %u skin %d", (unsigned)id, (int)skin);
+}
+
+void remote_color(uint16_t id, uint32_t rgba)
+{
+    mc_samp_log("FAKE remote_color id %u %08X", (unsigned)id, (unsigned)rgba);
+}
+
+void remote_marker(uint16_t id, bool show, float x, float y, float z, uint32_t rgba)
+{
+    (void)x;
+    (void)y;
+    (void)z;
+    (void)rgba;
+    (void)id;
+    (void)show;
+}
+
+void remote_process()
+{
+}
+
 void process()
 {
     if (P.dead && seconds() - P.death_time >= 3.0)
@@ -199,3 +310,9 @@ void process()
 }
 }  // namespace game
 }  // namespace mcsamp
+
+// S3: arg "walk" samp_test
+void fake_walk(bool on)
+{
+    Walk = on;
+}

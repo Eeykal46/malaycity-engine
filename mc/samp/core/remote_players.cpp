@@ -1,0 +1,401 @@
+// C++, mc/samp/core/remote_players.cpp, semua platform (tiada kod GTA)
+// S3 pemain lain. Rujukan: client lama net/netgame.cpp (Packet_PlayerSync, Packet_MarkersSync), net/scriptrpc.cpp
+// (WorldPlayerAdd/Remove, SetPlayerName/Color/Team, ShowNameTag), open.mp NetCode core.hpp (format bait).
+// Ped pemain lain = boneka jambatan game (game.h remote_*): kedudukan + laju dari sync, tiada CPad / hook.
+#include "remote_players.h"
+
+#include "game.h"
+#include "mc_samp.h"
+#include "network.h"
+#include "network_internal.h"
+#include "text.h"
+
+#include "PacketEnumerations.h"
+
+#include <chrono>
+#include <cmath>
+#include <cstring>
+
+namespace mcsamp
+{
+namespace
+{
+// RPC 48 tiada dalam senarai SAMPRPC vendor
+int RPC_SetPlayerVirtualWorld = 48;
+
+struct Remote
+{
+    bool streamed = false;
+    bool show_tag = true;   // ShowPlayerNameTagForPlayer
+    uint8_t team = 255;
+    int32_t skin = 0;
+    OnFoot last;
+    bool has_sync = false;
+    uint32_t sync_count = 0;
+    bool marker = false;    // blip luar strim (208) sedang ditunjuk
+};
+
+Remote Remotes[MaxPlayers];
+int32_t World = 0;          // dunia maya pemain sendiri (RPC 48)
+uint32_t MarkerLogs = 0;
+
+bool valid_id(unsigned id)
+{
+    return id < (unsigned)MaxPlayers && id != settings().my_id;
+}
+
+bool finite3(float a, float b, float c)
+{
+    return std::isfinite(a) && std::isfinite(b) && std::isfinite(c);
+}
+
+void name_of(uint16_t id, char *out, size_t size)
+{
+    ascii_gta(player(id).name, out, size);
+}
+
+// health/armour sync dari server: satu bait, 4 bit atas health, 4 bit bawah armour (0xF = 100, n * 7)
+uint8_t nibble_value(uint8_t v)
+{
+    return v == 0xF ? 100 : (uint8_t)(v * 7);
+}
+
+void destroy(uint16_t id)
+{
+    Remote &r = Remotes[id];
+    if (r.streamed)
+        game::remote_destroy(id);
+    const bool marker = r.marker;
+    r = Remote();
+    if (marker)
+        game::remote_marker(id, false, 0.0f, 0.0f, 0.0f, 0);
+}
+
+// ---------------------------------------------------------------- RPC server -> client
+
+void rpc_stream_in(RPCParameters *r)  // 32
+{
+    READ_RPC(r);
+    uint16_t id = 0;
+    uint8_t team = 255, style = 4;
+    uint32_t skin = 0, color = 0;
+    float x = 0, y = 0, z = 0, angle = 0;
+    if (!bs.Read(id) || !bs.Read(team) || !bs.Read(skin) || !bs.Read(x) || !bs.Read(y) || !bs.Read(z) ||
+        !bs.Read(angle) || !bs.Read(color) || !bs.Read(style))
+        return;
+    if (!valid_id(id) || !finite3(x, y, z) || !std::isfinite(angle))
+    {
+        mc_samp_log("StreamIn: invalid data (id %u), ignored", (unsigned)id);
+        return;
+    }
+    if (Remotes[id].streamed)
+        destroy(id);
+    Remote &rem = Remotes[id];
+    rem.streamed = true;
+    rem.team = team;
+    rem.skin = (int32_t)skin;
+    rem.last = OnFoot();
+    rem.last.x = x;
+    rem.last.y = y;
+    rem.last.z = z;
+    if (Player *p = player_slot(id))
+        p->color = color;
+    RemoteInfo info;
+    info.id = id;
+    info.skin = (int32_t)skin;
+    info.x = x;
+    info.y = y;
+    info.z = z;
+    info.angle = angle;
+    info.color = color;
+    info.team = team;
+    info.fighting_style = style;
+    const bool ok = game::remote_create(info);
+    char name[64];
+    name_of(id, name, sizeof(name));
+    mc_samp_log("StreamIn: %s (id %u) skin %u at (%.2f, %.2f, %.2f) angle %.1f, team %u, color %08X%s", name,
+                (unsigned)id, (unsigned)skin, x, y, z, angle, (unsigned)team, (unsigned)color,
+                ok ? "" : " (ped NOT created)");
+}
+
+void rpc_stream_out(RPCParameters *r)  // 163
+{
+    READ_RPC(r);
+    uint16_t id = 0;
+    if (!bs.Read(id) || !valid_id(id))
+        return;
+    char name[64];
+    name_of(id, name, sizeof(name));
+    mc_samp_log("StreamOut: %s (id %u), %u on-foot syncs received", name, (unsigned)id, (unsigned)Remotes[id].sync_count);
+    destroy(id);
+}
+
+void rpc_set_name(RPCParameters *r)  // 11: u16 id, u8 panjang + nama, u8 berjaya
+{
+    READ_RPC(r);
+    uint16_t id = 0;
+    uint8_t length = 0, success = 0;
+    if (!bs.Read(id) || !bs.Read(length) || length == 0 || length > MaxPlayerName)
+        return;
+    char name[MaxPlayerName + 1] = {};
+    if (!bs.Read(name, length))
+        return;
+    bs.Read(success);
+    Player *p = player_slot(id);
+    if (!p)
+        return;
+    char old[64], fresh[64];
+    ascii_gta(p->name, old, sizeof(old));
+    ascii_gta(name, fresh, sizeof(fresh));
+    memcpy(p->name, name, sizeof(p->name));
+    p->name[MaxPlayerName] = 0;
+    mc_samp_log("SetPlayerName: id %u \"%s\" -> \"%s\"%s", (unsigned)id, old, fresh,
+                id == settings().my_id ? " (self)" : "");
+}
+
+void rpc_set_color(RPCParameters *r)  // 72: u16 id, u32 RGBA
+{
+    READ_RPC(r);
+    uint16_t id = 0;
+    uint32_t color = 0;
+    if (!bs.Read(id) || !bs.Read(color))
+        return;
+    Player *p = player_slot(id);
+    if (!p)
+        return;
+    p->color = color;
+    char name[64];
+    name_of(id, name, sizeof(name));
+    mc_samp_log("SetPlayerColor: %s (id %u) %08X", name, (unsigned)id, (unsigned)color);
+    if (id < MaxPlayers && Remotes[id].streamed)
+        game::remote_color(id, color);
+}
+
+void rpc_show_tag(RPCParameters *r)  // 80: u16 id, u8 tunjuk
+{
+    READ_RPC(r);
+    uint16_t id = 0;
+    uint8_t show = 1;
+    if (!bs.Read(id) || !bs.Read(show) || id >= MaxPlayers)
+        return;
+    Remotes[id].show_tag = show != 0;
+    char name[64];
+    name_of(id, name, sizeof(name));
+    mc_samp_log("ShowPlayerNameTagForPlayer: %s (id %u) %s", name, (unsigned)id, show ? "shown" : "hidden");
+}
+
+void rpc_set_team(RPCParameters *r)  // 69: u16 id, u8 pasukan
+{
+    READ_RPC(r);
+    uint16_t id = 0;
+    uint8_t team = 255;
+    if (!bs.Read(id) || !bs.Read(team) || id >= MaxPlayers)
+        return;
+    Remotes[id].team = team;
+    char name[64];
+    name_of(id, name, sizeof(name));
+    mc_samp_log("SetPlayerTeam: %s (id %u) team %u", name, (unsigned)id, (unsigned)team);
+}
+
+void rpc_set_world(RPCParameters *r)  // 48: i32 dunia maya pemain sendiri
+{
+    READ_RPC(r);
+    int32_t w = 0;
+    if (!bs.Read(w))
+        return;
+    World = w;
+    mc_samp_log("SetPlayerVirtualWorld: %d", (int)w);
+}
+
+// ---------------------------------------------------------------- paket
+
+void packet_onfoot(Packet *p)  // 207 server -> client
+{
+    RakNet::BitStream bs(p->data, p->length, false);
+    uint8_t packet = 0;
+    uint16_t id = 0;
+    bs.Read(packet);
+    if (!bs.Read(id) || !valid_id(id) || !Remotes[id].streamed)
+        return;
+    OnFoot d;
+    bool has = false;
+    bs.Read(has);
+    if (has)
+        bs.Read(d.lr);
+    has = false;
+    bs.Read(has);
+    if (has)
+        bs.Read(d.ud);
+    bs.Read(d.keys);
+    bs.Read(d.x);
+    bs.Read(d.y);
+    bs.Read(d.z);
+    bs.ReadNormQuat(d.qw, d.qx, d.qy, d.qz);
+    uint8_t hp = 0;
+    bs.Read(hp);
+    d.health = nibble_value(hp >> 4);
+    d.armour = nibble_value(hp & 0x0F);
+    bs.Read(d.weapon);
+    bs.Read(d.special_action);
+    bs.ReadVector(d.vx, d.vy, d.vz);
+    has = false;
+    bs.Read(has);
+    if (has)
+    {
+        bs.Read(d.surf_id);
+        bs.Read(d.sx);
+        bs.Read(d.sy);
+        bs.Read(d.sz);
+    }
+    has = false;
+    if (bs.Read(has) && has)
+        bs.Read(d.animation);
+    if (!finite3(d.x, d.y, d.z) || !finite3(d.vx, d.vy, d.vz) || !std::isfinite(d.qw) || std::fabs(d.x) > 20000.0f ||
+        std::fabs(d.y) > 20000.0f || std::fabs(d.z) > 20000.0f)
+        return;  // data rosak dibuang (client lama MC_PosOk / MC_VelOk)
+    Remote &r = Remotes[id];
+    r.last = d;
+    r.has_sync = true;
+    if (++r.sync_count == 1)
+    {
+        char name[64];
+        name_of(id, name, sizeof(name));
+        mc_samp_log("on-foot sync from %s (id %u): pos (%.2f, %.2f, %.2f), health %u, armour %u, weapon %u", name,
+                    (unsigned)id, d.x, d.y, d.z, (unsigned)d.health, (unsigned)d.armour, (unsigned)(d.weapon & 0x3F));
+    }
+    game::remote_onfoot(id, d);
+}
+
+void packet_markers(Packet *p)  // 208: u32 bilangan, setiap satu: u16 id, bit ada, [i16 x y z]
+{
+    RakNet::BitStream bs(p->data, p->length, false);
+    uint8_t packet = 0;
+    uint32_t count = 0;
+    bs.Read(packet);
+    if (!bs.Read(count) || count > (uint32_t)MaxPlayers)
+        return;
+    unsigned shown = 0;
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        uint16_t id = 0;
+        bool active = false;
+        int16_t x = 0, y = 0, z = 0;
+        if (!bs.Read(id) || !bs.Read(active))
+            break;
+        if (active && (!bs.Read(x) || !bs.Read(y) || !bs.Read(z)))
+            break;
+        if (!valid_id(id))
+            continue;
+        Remote &r = Remotes[id];
+        // pemain dalam strim sudah ada blip ikut ped (jambatan game); blip koordinat hanya bila luar strim
+        const bool want = active && !r.streamed;
+        if (want)
+        {
+            ++shown;
+            game::remote_marker(id, true, x, y, z, player(id).color);
+        }
+        else if (r.marker)
+            game::remote_marker(id, false, 0.0f, 0.0f, 0.0f, 0);
+        r.marker = want;
+    }
+    if (++MarkerLogs <= 2)
+        mc_samp_log("MarkersSync: %u players, %u blips outside stream", (unsigned)count, shown);
+}
+}  // namespace
+
+void register_remote_rpcs(RakClientInterface *k)
+{
+    k->RegisterAsRemoteProcedureCall(&RPC_WorldPlayerAdd, rpc_stream_in);
+    k->RegisterAsRemoteProcedureCall(&RPC_WorldPlayerRemove, rpc_stream_out);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerName, rpc_set_name);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerColor, rpc_set_color);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrShowNameTag, rpc_show_tag);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerTeam, rpc_set_team);
+    k->RegisterAsRemoteProcedureCall(&RPC_SetPlayerVirtualWorld, rpc_set_world);
+}
+
+bool remote_players_packet(Packet *p)
+{
+    if (!p || !p->length)
+        return false;
+    switch (p->data[0])
+    {
+    case ID_PLAYER_SYNC:
+        packet_onfoot(p);
+        return true;
+    case ID_MARKERS_SYNC:
+        packet_markers(p);
+        return true;
+    default:
+        return false;
+    }
+}
+
+void remote_players_process()
+{
+    game::remote_process();
+}
+
+void remote_players_reset()
+{
+    unsigned n = 0;
+    for (int i = 0; i < MaxPlayers; ++i)
+    {
+        if (Remotes[i].streamed || Remotes[i].marker)
+        {
+            ++n;
+            destroy((uint16_t)i);
+        }
+        Remotes[i] = Remote();
+    }
+    World = 0;
+    MarkerLogs = 0;
+    if (n)
+        mc_samp_log("other players: %u removed (disconnect / gmx)", n);
+}
+
+void remote_player_quit(uint16_t id)
+{
+    if (id < MaxPlayers && (Remotes[id].streamed || Remotes[id].marker))
+        destroy(id);
+}
+
+int remote_streamed_count()
+{
+    int n = 0;
+    for (const Remote &r : Remotes)
+        n += r.streamed ? 1 : 0;
+    return n;
+}
+
+bool remote_streamed(uint16_t id)
+{
+    return id < MaxPlayers && Remotes[id].streamed;
+}
+
+void remote_skin_rpc(uint16_t id, int32_t skin)
+{
+    if (id >= MaxPlayers)
+        return;
+    Remotes[id].skin = skin;
+    if (Remotes[id].streamed)
+        game::remote_skin(id, skin);
+}
+
+TagInfo remote_tag(uint16_t id)
+{
+    TagInfo t;
+    if (id >= MaxPlayers || !Remotes[id].streamed)
+        return t;
+    const Remote &r = Remotes[id];
+    t.show = r.show_tag && settings().show_nametags;
+    t.health = r.has_sync ? (float)r.last.health : 100.0f;
+    t.armour = r.has_sync ? (float)r.last.armour : 0.0f;
+    return t;
+}
+
+int32_t virtual_world()
+{
+    return World;
+}
+}  // namespace mcsamp

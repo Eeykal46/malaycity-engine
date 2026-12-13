@@ -5,6 +5,8 @@
 # Fasa S1: sambung, ClientCheck, skor (RPC 155), WorldTime, pemain lain masuk/keluar, gmx + sambung semula.
 # Fasa S2: pilih kelas (bot tekan butang), spawn ditolak, spawn, RPC skrip pemain sendiri (langkah 1-14 mc_test.pwn),
 # SetSpawnInfo + SpawnPlayer, mati + spawn semula, ForceClassSelection + pilih kelas semula.
+# Fasa S3: bot MC_Walker (ganti NPC laptop) berjalan dalam bulatan, Test_D spawn CLASS 01 (urutan S3 skrip): StreamIn /
+# StreamOut, sync on-foot 207 dua hala, stats 205, warna, pasukan, nama, nametag, skin pemain lain, dunia maya.
 name: SA-MP test
 
 on:
@@ -83,7 +85,7 @@ jobs:
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns)
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer)
         run: |
           cd Server
           mkfifo console
@@ -121,9 +123,28 @@ jobs:
             "log:respawn: spawn again" "log:ForceClassSelection" \
             "log:respawn: class selection (ForceClassSelection)" "fake:play_sound 1052" "fake:play_sound 1053" \
             > client_c.log 2>&1 || rc=$?
+          # S3. MC_Walker: terus SPAWN kelas 0, game palsu jalan bulatan 3 m (skrip kenal nama ini sebagai pemain lain,
+          # tiada urutan). Test_D masuk 3 s kemudian, SPAWN kelas 0 = urutan S3 (12 langkah setiap 5 s, kira-kira 65 s).
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 100 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+            "log:stats: money 500" "log:StreamIn: Test_D (id" > client_w.log 2>&1 &
+          W=$!
+          sleep 3
+          rd=0
+          ./build/samp_test 127.0.0.1 7777 Test_D 92 bot_spawn connected "log:on-foot sync: first packet sent" \
+            "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
+            "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
+            "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
+            "line:SetPlayerName: id|\"MC_Runner\" -> \"MC_Walker\"" "line:ShowPlayerNameTagForPlayer:|hidden" \
+            "line:ShowPlayerNameTagForPlayer:|shown" "line:SetPlayerSkin id|skin 102: other player" \
+            "line:FAKE remote_skin id|skin 102" "log:SetPlayerVirtualWorld: 1" "log:StreamOut: MC_Walker (id" \
+            "log:SetPlayerVirtualWorld: 0" "count:2:StreamIn: MC_Walker (id" "line:SetPlayerColor: MC_Walker|33CCFF00" \
+            "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" > client_d.log 2>&1 || rd=$?
+          rw=0; wait $W || rw=$?
           kill $SERVER 2>/dev/null || true
-          for f in server.log client_a.log client_b.log client_c.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
-          grep "^CHECK\|checks failed" client_a.log client_b.log client_c.log || true
+          for f in server.log client_a.log client_b.log client_c.log client_w.log client_d.log; do
+            echo "::group::$f"; cat "$f"; echo "::endgroup::"
+          done
+          grep "^CHECK\|checks failed" client_a.log client_b.log client_c.log client_w.log client_d.log || true
           # S2 di pihak server: panggilan balik skrip betul-betul berlaku
           rs=0
           check_server() {
@@ -135,7 +156,14 @@ jobs:
           check_server "\[TEST S2\] OnPlayerDeath id" 2
           check_server "\[TEST S2\] OnPlayerInteriorChange id" 2
           check_server "\[TEST S2\] done" 1
-          test $ra -eq 0 && test $rb -eq 0 && test $rc -eq 0 && test $rs -eq 0
+          # S3 di pihak server: bot dikenal sebagai pemain lain, urutan habis, sync + paket 205 Test_D sampai
+          check_server "\[TEST S3\] walker MC_Walker joined (id [0-9]*, test bot)" 1
+          check_server "\[TEST S3\] walker MC_Walker spawned" 1
+          check_server "\[TEST S3\] test sequence started" 1
+          check_server "\[TEST S3\] step 9:" 1
+          check_server "\[TEST S3\] step 10: your sync: id [0-9]* at .*, money 500," 1
+          check_server "\[TEST S3\] done" 1
+          test $ra -eq 0 && test $rb -eq 0 && test $rc -eq 0 && test $rw -eq 0 && test $rd -eq 0 && test $rs -eq 0
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -146,4 +174,6 @@ jobs:
             client_a.log
             client_b.log
             client_c.log
+            client_w.log
+            client_d.log
           retention-days: 14

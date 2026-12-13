@@ -9,6 +9,7 @@
 #include "lan_search.h"
 #include "local_player.h"
 #include "network_internal.h"
+#include "remote_players.h"
 #include "samp_core.h"
 #include "text.h"
 
@@ -222,7 +223,10 @@ void set_state(State new_state, const char *reason)
         local_player_connected();  // S2: pilih kelas (client lama HandleClassSelection selepas InitGame)
     }
     else
+    {
+        remote_players_reset();       // S3: ped pemain lain dibuang
         local_player_disconnected();  // S2: skrin muat semula, keadaan pemain sendiri direset
+    }
 }
 
 void clear_players()
@@ -349,7 +353,9 @@ void receive_packets()
             mc_samp_log("RakNet: failed to start encryption");
             break;
         default:
-            // paket sync (pemain, kenderaan, ...) untuk fasa S3+; dikira sahaja
+            if (remote_players_packet(p))  // S3: on-foot 207, blip 208
+                break;
+            // paket sync lain (kenderaan, ...) untuk fasa seterusnya; dikira sahaja
             if (++OtherPacketCount <= 3)
                 mc_samp_log("packet %u not handled yet (later phase)", (unsigned)id);
             break;
@@ -497,6 +503,7 @@ void rpc_server_quit(RPCParameters *r)
         ascii_gta(Players[id].name, a, sizeof(a));
         mc_samp_log("ServerQuit: %s (id %u), %s", a, (unsigned)id, reason < 3 ? Reason[reason] : "other reason");
     }
+    remote_player_quit(id);  // S3: ped pemain lain dibuang (server tak hantar StreamOut dulu)
     Players[id] = Player();
     ui_count(false);
 }
@@ -590,6 +597,7 @@ void register_rpcs()
     Client->RegisterAsRemoteProcedureCall(&RpcClientCheck, rpc_client_check);
     Client->RegisterAsRemoteProcedureCall(&RPC_UpdateScoresPingsIPs, rpc_scores_pings);
     register_player_rpcs(Client);  // S2 (local_player.cpp)
+    register_remote_rpcs(Client);  // S3 (remote_players.cpp)
 }
 
 void try_connect(uint32_t now)
@@ -850,6 +858,11 @@ const Player &player(int id)
 {
     static const Player EmptyPlayer;
     return id >= 0 && id < MaxPlayers ? Players[id] : EmptyPlayer;
+}
+
+Player *player_slot(int id)
+{
+    return id >= 0 && id < MaxPlayers ? &Players[id] : nullptr;
 }
 
 int player_count()

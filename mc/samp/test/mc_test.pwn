@@ -9,9 +9,13 @@
 // S2: 3 kelas (kelas 3 sengaja ditolak masa spawn), kamera pilih kelas, lepas spawn pertama urutan automatik setiap
 // 5 s (langkah 1-14: pindah, sudut, skin, nyawa, perisai, beku, interior, cari tanah, kamera, SetSpawnInfo +
 // SpawnPlayer, mati, ForceClassSelection). Log konsol "[TEST S2] step N: ... (phone: ...)" cakap apa patut nampak.
+// S3: pemain lain. NPC MC_Walker (server.cfg maxnpc 1 + folder npcmodes dari artifact amx: mc_walk.amx +
+// recordings/mc_walk.rec) jalan ulang-alik di jalan depan rumah CJ. Urutan S2 mula bila spawn CLASS 02 (polis);
+// spawn CLASS 01 (Grove) = urutan S3 setiap 5 s: warna, pasukan, nama, nametag, skin pemain lain, dunia maya, blip,
+// sync on-foot + wang telefon. Log konsol "[TEST S3] step N: ...". CI: bot samp_test bernama MC_Walker ganti NPC.
 #include <a_samp>
 
-#define TEST_PHASE "S2"
+#define TEST_PHASE "S3"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -19,6 +23,14 @@
 #define SPAWN_X 2495.0
 #define SPAWN_Y -1687.0
 #define SPAWN_Z 13.5
+
+// S3: pemain lain yang berjalan (NPC di laptop, bot samp_test "walk" di CI)
+#define WALKER_NAME "MC_Walker"
+#define WALKER_SCRIPT "mc_walk"
+#define COLOR_WALKER 0x33CCFFFF
+#define COLOR_WALKER_RED 0xFF3355FF
+
+new WalkerId = INVALID_PLAYER_ID;
 
 main()
 {
@@ -46,6 +58,24 @@ public OnGameModeInit()
     AddPlayerClass(106, SPAWN_X, SPAWN_Y, SPAWN_Z, 0.0, 0, 0, 0, 0, 0, 0);
     AddPlayerClass(280, 2488.6, -1666.9, 13.4, 180.0, 24, 50, 0, 0, 0, 0);
     AddPlayerClass(294, SPAWN_X, SPAWN_Y, SPAWN_Z, 0.0, 0, 0, 0, 0, 0, 0);
+    // S3: blip pemain di radar + nametag
+    ShowPlayerMarkers(PLAYER_MARKERS_MODE_GLOBAL);
+    ShowNameTags(1);
+    WalkerId = FindWalker();
+    if (WalkerId != INVALID_PLAYER_ID)
+    {
+        printf("[TEST S3] walker %s already connected (id %d)", WALKER_NAME, WalkerId);
+    }
+    else if (GetConsoleVarAsInt("maxnpc") > 0)
+    {
+        ConnectNPC(WALKER_NAME, WALKER_SCRIPT);
+        printf("[TEST S3] ConnectNPC %s (npcmodes/%s.amx + npcmodes/recordings/%s.rec)", WALKER_NAME, WALKER_SCRIPT,
+               WALKER_SCRIPT);
+    }
+    else
+    {
+        print("[TEST S3] maxnpc 0: no NPC walker (laptop: server.cfg maxnpc 1)");
+    }
     return 1;
 }
 
@@ -55,6 +85,22 @@ public OnPlayerConnect(playerid)
 {
     new name[MAX_PLAYER_NAME], version[24], message[144];
     GetPlayerName(playerid, name, sizeof name);
+    if (!strcmp(name, WALKER_NAME, true))
+    {
+        WalkerId = playerid;
+        if (IsPlayerNPC(playerid))
+        {
+            printf("[TEST S3] walker %s joined (id %d, NPC)", name, playerid);
+        }
+        else
+        {
+            printf("[TEST S3] walker %s joined (id %d, test bot)", name, playerid);
+        }
+    }
+    if (IsPlayerNPC(playerid))
+    {
+        return 1;
+    }
     GetPlayerVersion(playerid, version, sizeof version);
     format(message, sizeof message, "[TEST S1] %s (id %d) joined, client %s", name, playerid, version);
     SendClientMessageToAll(COLOR_TEST, message);
@@ -84,6 +130,11 @@ public OnClientCheckResponse(playerid, actionid, memaddr, retndata)
 public OnPlayerDisconnect(playerid, reason)
 {
     printf("[TEST S1] id %d left, reason %d (0 timeout, 1 quit, 2 kick/ban)", playerid, reason);
+    if (playerid == WalkerId)
+    {
+        WalkerId = INVALID_PLAYER_ID;
+        print("[TEST S3] walker left");
+    }
     return 1;
 }
 
@@ -93,6 +144,10 @@ forward TestS2Step(playerid);
 
 public OnPlayerRequestClass(playerid, classid)
 {
+    if (IsPlayerNPC(playerid))
+    {
+        return 1;
+    }
     SetPVarInt(playerid, "class", classid);
     SetPlayerPos(playerid, SPAWN_X, SPAWN_Y, SPAWN_Z);
     SetPlayerFacingAngle(playerid, 0.0);
@@ -117,10 +172,28 @@ public OnPlayerRequestSpawn(playerid)
 
 public OnPlayerSpawn(playerid)
 {
-    new count = GetPVarInt(playerid, "spawn") + 1, step = GetPVarInt(playerid, "step");
+    if (playerid == WalkerId)
+    {
+        SetPlayerColor(playerid, COLOR_WALKER);
+        printf("[TEST S3] walker %s spawned (id %d), color 33CCFFFF", WALKER_NAME, playerid);
+        return 1;
+    }
+    new count = GetPVarInt(playerid, "spawn") + 1, step = GetPVarInt(playerid, "step"),
+        class_id = GetPVarInt(playerid, "class");
     SetPVarInt(playerid, "spawn", count);
-    printf("[TEST S2] OnPlayerSpawn id %d #%d (class %d)", playerid, count, GetPVarInt(playerid, "class"));
+    printf("[TEST S2] OnPlayerSpawn id %d #%d (class %d)", playerid, count, class_id);
     SendClientMessage(playerid, COLOR_OK, "[TEST] spawn OK");
+    if (step == 0 && class_id == 0)
+    {
+        // S3: CLASS 01 (Grove). Urutan S2 mula dengan CLASS 02 (polis).
+        if (GetPVarInt(playerid, "s3") == 0)
+        {
+            SetPVarInt(playerid, "s3", 1);
+            SetTimerEx("TestS3Step", 5000, false, "i", playerid);
+            print("[TEST S3] test sequence started: step 1 in 5 s");
+        }
+        return 1;
+    }
     if (step == 0)
     {
         SetPVarInt(playerid, "step", 1);
@@ -238,6 +311,133 @@ public OnPlayerDeath(playerid, killerid, reason)
 public OnPlayerInteriorChange(playerid, newinteriorid, oldinteriorid)
 {
     printf("[TEST S2] OnPlayerInteriorChange id %d: %d -> %d", playerid, oldinteriorid, newinteriorid);
+    return 1;
+}
+
+// ---- S3 Jalan kaki + pemain lain ----
+
+forward TestS3Step(playerid);
+
+stock FindWalker()
+{
+    new name[MAX_PLAYER_NAME];
+    for (new i = 0; i < MAX_PLAYERS; i++)
+    {
+        if (IsPlayerConnected(i))
+        {
+            GetPlayerName(i, name, sizeof name);
+            if (!strcmp(name, WALKER_NAME, true))
+            {
+                return i;
+            }
+        }
+    }
+    return INVALID_PLAYER_ID;
+}
+
+// kedudukan dari sync on-foot telefon (paket 207), wang + mabuk dari paket 205
+stock S3Report(playerid, const label[])
+{
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(playerid, x, y, z);
+    printf("[TEST S3] %s: id %d at %.1f %.1f %.1f, money %d, drunk %d", label, playerid, x, y, z,
+           GetPlayerMoney(playerid), GetPlayerDrunkLevel(playerid));
+}
+
+public TestS3Step(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s3"), w = WalkerId;
+    if (step <= 9 && (w == INVALID_PLAYER_ID || !IsPlayerConnected(w)))
+    {
+        new tries = GetPVarInt(playerid, "s3wait") + 1;
+        SetPVarInt(playerid, "s3wait", tries);
+        if (tries <= 6)
+        {
+            printf("[TEST S3] waiting for the walker %s (laptop: server.cfg maxnpc 1 + npcmodes folder), try %d/6",
+                   WALKER_NAME, tries);
+            SetTimerEx("TestS3Step", 5000, false, "i", playerid);
+            return 1;
+        }
+        print("[TEST S3] no walker: steps 1-9 skipped, only your own sync is tested");
+        step = 10;
+    }
+    switch (step)
+    {
+        case 1:
+        {
+            new Float:x, Float:y, Float:z;
+            SetWorldTime(12);
+            GetPlayerPos(w, x, y, z);
+            printf("[TEST S3] step 1: SetWorldTime 12, walker id %d at %.1f %.1f %.1f, streamed for you %d (phone: midday, a player walks east on the road in front of CJ's house then runs back, blue radar blip)",
+                   w, x, y, z, _:IsPlayerStreamedIn(w, playerid));
+        }
+        case 2:
+        {
+            SetPlayerColor(w, COLOR_WALKER_RED);
+            print("[TEST S3] step 2: SetPlayerColor walker FF3355FF (phone: walker radar blip turns red)");
+        }
+        case 3:
+        {
+            SetPlayerTeam(w, 5);
+            SetPlayerName(w, "MC_Runner");
+            print("[TEST S3] step 3: SetPlayerTeam walker 5 + SetPlayerName MC_Runner (phone: nothing to see yet, name tags come in the next batch)");
+        }
+        case 4:
+        {
+            SetPlayerName(w, WALKER_NAME);
+            ShowPlayerNameTagForPlayer(playerid, w, false);
+            print("[TEST S3] step 4: SetPlayerName MC_Walker + ShowPlayerNameTagForPlayer hide (phone: nothing to see yet)");
+        }
+        case 5:
+        {
+            ShowPlayerNameTagForPlayer(playerid, w, true);
+            SetPlayerSkin(w, 102);
+            print("[TEST S3] step 5: ShowPlayerNameTagForPlayer show + walker SetPlayerSkin 102 (phone: walker becomes a Ballas in a purple shirt)");
+        }
+        case 6:
+        {
+            SetPlayerVirtualWorld(playerid, 1);
+            print("[TEST S3] step 6: your SetPlayerVirtualWorld 1 (phone: walker and its blip disappear)");
+        }
+        case 7:
+        {
+            SetPlayerVirtualWorld(playerid, 0);
+            print("[TEST S3] step 7: your SetPlayerVirtualWorld 0 (phone: walker comes back in the purple shirt)");
+        }
+        case 8:
+        {
+            SetPlayerColor(w, COLOR_WALKER & 0xFFFFFF00);
+            print("[TEST S3] step 8: SetPlayerColor walker 33CCFF00, alpha 0 (phone: walker radar blip hidden)");
+        }
+        case 9:
+        {
+            SetPlayerColor(w, COLOR_WALKER);
+            SetPlayerSkin(w, 106);
+            print("[TEST S3] step 9: SetPlayerColor walker 33CCFFFF + SetPlayerSkin 106 (phone: blue blip back, green shirt again)");
+        }
+        case 10:
+        {
+            S3Report(playerid, "step 10: your sync");
+            print("[TEST S3] walk and run around now: the console follows your position for 10 s");
+        }
+        case 11:
+        {
+            S3Report(playerid, "step 11: position");
+        }
+        default:
+        {
+            S3Report(playerid, "step 12: position");
+            printf("[TEST S3] done: id %d, all S3 steps sent by the server", playerid);
+            SetPVarInt(playerid, "s3", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s3", step + 1);
+    SetTimerEx("TestS3Step", 5000, false, "i", playerid);
     return 1;
 }
 

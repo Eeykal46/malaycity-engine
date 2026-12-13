@@ -13,10 +13,15 @@
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
+#include "remote_players.h"
+
+#include "PacketEnumerations.h"
 
 #include <chrono>
 #include <cmath>
+#include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <string>
 
 namespace
@@ -27,6 +32,9 @@ constexpr uint16_t InvalidPlayer = 0xFFFF;         // INVALID_PLAYER_ID
 constexpr uint32_t WaitAfterDeath = 1000;       // ms: animasi mati mesti bermula dulu sebelum semak "dah hidup"
 constexpr uint32_t DeathFlowLimit = 6000;         // ms: aliran mati GTA tak bermula langsung -> hidupkan terus
 constexpr int SoundNext = 1052, SoundPrev = 1053;  // client lama SendNextClass / SendPrevClass
+constexpr uint32_t KeepAlive = 500;              // ms: sync dihantar walau tak berubah (client lama R5 NeedsToUpdate)
+constexpr uint32_t StatsInterval = 1000;         // ms: paket 205 bila wang / mabuk berubah
+constexpr uint32_t StatsRepeat = 5000;           // ms: paket 205 dihantar semula walau tak berubah
 
 uint32_t now_ms()
 {
@@ -323,7 +331,9 @@ void rpc_skin(RPCParameters *r)  // 153: u32 id pemain + u32 skin (0.3.7)
     if (id != settings().my_id)
     {
         if (log_script())
-            mc_samp_log("SetPlayerSkin id %u skin %u: other player (phase S3), ignored", (unsigned)id, (unsigned)skin);
+            mc_samp_log("SetPlayerSkin id %u skin %u: other player%s", (unsigned)id, (unsigned)skin,
+                        remote_streamed((uint16_t)id) ? "" : " (not streamed)");
+        remote_skin_rpc((uint16_t)id, (int32_t)skin);  // S3
         return;
     }
     if (log_script())
@@ -407,6 +417,96 @@ void rpc_camera_behind(RPCParameters *r)  // 162
         mc_samp_log("SetCameraBehindPlayer");
     game::camera_behind();
 }
+
+// ---------------------------------------------------------------- S3 sync on-foot + statistik
+
+OnFoot LastSent;
+bool HasSent;
+uint32_t LastSendTime, SyncSent, LastStatsTime, LastStatsSent;
+int32_t LastMoney = -1, LastDrunk = -1;
+
+bool close_to(float a, float b)
+{
+    return std::fabs(a - b) < 0.00001f;
+}
+
+bool same_sync(const OnFoot &a, const OnFoot &b)
+{
+    return a.lr == b.lr && a.ud == b.ud && a.keys == b.keys && close_to(a.x, b.x) && close_to(a.y, b.y) && close_to(a.z, b.z) &&
+           close_to(a.qw, b.qw) && close_to(a.qx, b.qx) && close_to(a.qy, b.qy) && close_to(a.qz, b.qz) && a.health == b.health &&
+           a.armour == b.armour && a.weapon == b.weapon && a.special_action == b.special_action &&
+           close_to(a.vx, b.vx) && close_to(a.vy, b.vy) && close_to(a.vz, b.vz) && a.surf_id == b.surf_id &&
+           a.animation == b.animation;
+}
+
+// client lama CLocalPlayer::SendOnFootFullSyncData + GetOptimumOnFootSendRate: kadar InitGame (LAN 15 ms) + bilangan
+// pemain dalam strim; kekunci berubah = hantar terus. Paket 207 = 68 bait ONFOOT_SYNC_DATA.
+void send_onfoot(uint32_t now)
+{
+    OnFoot d;
+    if (!game::local_onfoot(d))
+        return;
+    const ServerSettings &t = settings();
+    const uint32_t rate =
+        t.lan_mode ? 15u : (uint32_t)std::max<int32_t>(15, t.onfoot_rate) + (uint32_t)remote_streamed_count();
+    const bool keys = !HasSent || d.keys != LastSent.keys || d.lr != LastSent.lr || d.ud != LastSent.ud;
+    if (!keys && now - LastSendTime < rate)
+        return;
+    if (HasSent && same_sync(d, LastSent) && now - LastSendTime < KeepAlive)
+        return;
+    RakNet::BitStream bs;
+    bs.Write((uint8_t)ID_PLAYER_SYNC);
+    bs.Write(d.lr);
+    bs.Write(d.ud);
+    bs.Write(d.keys);
+    bs.Write(d.x);
+    bs.Write(d.y);
+    bs.Write(d.z);
+    bs.Write(d.qw);
+    bs.Write(d.qx);
+    bs.Write(d.qy);
+    bs.Write(d.qz);
+    bs.Write(d.health);
+    bs.Write(d.armour);
+    bs.Write(d.weapon);
+    bs.Write(d.special_action);
+    bs.Write(d.vx);
+    bs.Write(d.vy);
+    bs.Write(d.vz);
+    bs.Write(d.sx);
+    bs.Write(d.sy);
+    bs.Write(d.sz);
+    bs.Write(d.surf_id);
+    bs.Write(d.animation);
+    client()->Send(&bs, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 1);
+    if (++SyncSent == 1)
+        mc_samp_log("on-foot sync: first packet sent, pos (%.2f, %.2f, %.2f), health %u, rate %u ms", d.x, d.y, d.z,
+                    (unsigned)d.health, (unsigned)rate);
+    LastSent = d;
+    HasSent = true;
+    LastSendTime = now;
+}
+
+// client lama CLocalPlayer::SendStatsUpdate: paket 205 wang + tahap mabuk
+void send_stats(uint32_t now)
+{
+    if (now - LastStatsTime < StatsInterval)
+        return;
+    LastStatsTime = now;
+    const int32_t money = game::money(), drunk = game::drunk_level();
+    if (money == LastMoney && drunk == LastDrunk && now - LastStatsSent < StatsRepeat)
+        return;
+    RakNet::BitStream bs;
+    bs.Write((uint8_t)ID_STATS_UPDATE);
+    bs.Write(money);
+    bs.Write(drunk);
+    client()->Send(&bs, HIGH_PRIORITY, UNRELIABLE, 0);
+    if (LastMoney == -1)
+        mc_samp_log("stats: money %d, drunk level %d (packet 205)", (int)money, (int)drunk);
+    LastMoney = money;
+    LastDrunk = drunk;
+    LastStatsSent = now;
+}
 }  // namespace
 
 namespace mcsamp
@@ -443,6 +543,7 @@ void local_player_process()
     }
     LoadingScreenReady = false;
     game::process();
+    remote_players_process();  // S3: ped pemain lain ikut sync
     if (!game::ped_exists())
         return;
     const uint32_t now = now_ms();
@@ -465,6 +566,8 @@ void local_player_process()
             send_rpc(&RPC_SetInteriorId, bs, RELIABLE);
             mc_samp_log("interior changed %u -> %u: RPC 118 sent", (unsigned)old, (unsigned)i);
         }
+        send_onfoot(now);  // S3
+        send_stats(now);
         return;
     }
 
@@ -529,6 +632,13 @@ void local_player_disconnected()
     ForcedRevive = false;
     Interior = 0;
     LoadingScreenReady = false;
+    HasSent = false;  // S3: sync + stats pertama dilog semula lepas sambung semula
+    SyncSent = 0;
+    LastSendTime = 0;
+    LastStatsTime = 0;
+    LastStatsSent = 0;
+    LastMoney = -1;
+    LastDrunk = -1;
     mc_samp_log("local player: reset (not connected), loading screen");
 }
 

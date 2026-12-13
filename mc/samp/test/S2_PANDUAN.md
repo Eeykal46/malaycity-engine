@@ -6,6 +6,10 @@ tulis `[TEST S2] step N: ... (phone: ...)` = apa yang patut nampak di telefon ma
 
 Uji ni sekali gus uji S1 di iPhone (cari server WiFi, sambung, jam 21, skor 77, gmx): langkah bertanda **(S1)**.
 
+**amx 13 Dis 2026 ke atas (fasa S3):** konsol tulis `phase S3` dan pulau `MALAYCITY TEST S3`; langkah S2 tetap sama
+(urutan S2 mula bila spawn **CLASS 02** polis, langkah 8; spawn CLASS 01 = urutan S3, `S3_PANDUAN.md`). Uji S2 **tanpa
+NPC** (`server.cfg` tiada `maxnpc 1`) supaya telefon id 0 dan pulau `1 PLAYER` macam dalam panduan ni.
+
 Beri user **satu langkah setiap mesej** (tunggu dia kata siap).
 
 ## Laptop

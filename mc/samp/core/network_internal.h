@@ -22,4 +22,6 @@ bool send_rpc(int *id, RakNet::BitStream &bs, PacketReliability reliability);
 
 // Daftar RPC pemain sendiri (local_player.cpp). Dipanggil sekali bila RakClient dicipta.
 void register_player_rpcs(RakClientInterface *k);
+struct Player;
+Player *player_slot(int id);  // S3: nama + warna pemain diubah oleh RPC 11 / 72 (null = id luar julat)
 }  // namespace mcsamp

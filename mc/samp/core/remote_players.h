@@ -1,0 +1,30 @@
+// C++, mc/samp/core/remote_players.h, semua platform (tiada kod GTA)
+// S3: pemain lain (strim masuk/keluar, nama, warna, pasukan, nametag, sync on-foot 207, blip 208).
+// Ped pemain lain dicipta dan digerak oleh jambatan game (game.h remote_*).
+#pragma once
+#include <cstdint>
+
+struct Packet;
+class RakClientInterface;
+
+namespace mcsamp
+{
+void register_remote_rpcs(RakClientInterface *k);
+bool remote_players_packet(Packet *p);  // 207 + 208; true = paket diurus di sini
+void remote_players_process();          // setiap frame bila tersambung: gerak ped pemain lain
+void remote_players_reset();            // putus / gmx: buang semua ped pemain lain
+void remote_player_quit(uint16_t id);   // ServerQuit
+int remote_streamed_count();
+bool remote_streamed(uint16_t id);
+void remote_skin_rpc(uint16_t id, int32_t skin);  // RPC 153 untuk pemain lain (local_player.cpp)
+
+// S3 nametag: data untuk lukisan (gaya dipilih user, kod lukis dalam jambatan game)
+struct TagInfo
+{
+    bool show = false;      // ShowPlayerNameTagForPlayer + tetapan server
+    float health = 0.0f;    // 0-100 dari sync
+    float armour = 0.0f;
+};
+TagInfo remote_tag(uint16_t id);
+int32_t virtual_world();
+}  // namespace mcsamp
