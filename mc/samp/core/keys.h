@@ -1,0 +1,19 @@
+// C++, mc/samp/core/keys.h, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
+// S5b panel kekunci SA-MP (mcui, butang C13 "Armor Plate" app Android lama, user pilih 13 Dis 2026): ALT, F, H, Y, N,
+// 2 jadi kekunci SA-MP dalam sync on-foot (server: OnPlayerKeyStateChange, GetPlayerKeys). F juga hentikan special
+// action (special_action.cpp). TAB = senarai pemain (mcui terus). ESC (S11) dan G (S6) ditambah bila fasa siap.
+// Tiada kod GTA. Thread game sahaja.
+#pragma once
+
+namespace mcsamp
+{
+struct OnFoot;
+
+// Butang panel ditekan (mcui event "key", nama "alt" "f" "h" "y" "n" "2"). Kekunci dihantar sebagai ditekan selama
+// 150 ms (denyut), cukup untuk sekurang-kurangnya satu paket sync: kekunci berubah = sync dihantar terus.
+void key_press(const char *name);
+// Sync on-foot pemain sendiri: kekunci panel yang masih ditekan ditambah ke kekunci + kekunci tambahan (YES / NO /
+// CTRL_BACK, 2 bit atas bait senjata, macam client lama GetAdditionalKeys).
+void keys_fill_onfoot(OnFoot &d);
+void keys_reset();  // putus / gmx
+}  // namespace mcsamp

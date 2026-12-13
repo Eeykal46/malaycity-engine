@@ -131,5 +131,48 @@ enum class AnimResult
 };
 AnimResult animation(int32_t who, const Animation &a);
 void clear_animation(int32_t who);             // RPC 87: hentikan animasi + task (pemain sendiri: macam CPed::Teleport)
+
+// ---- S5b special action (RPC 88 + bait aksi khas sync 207) dan animasi ikut sync. Nombor = SA-MP 0.3.7
+// (open.mp SpecialAction_*). Logik (bila mula / henti, susunan lapor, tari, minum) dalam teras special_action.cpp;
+// jambatan buat kerja GTA sahaja.
+namespace special
+{
+constexpr uint8_t None = 0, Duck = 1, Jetpack = 2, EnterVehicle = 3, ExitVehicle = 4, Dance1 = 5, Dance4 = 8,
+                  HandsUp = 10, Cellphone = 11, Sitting = 12, StopCellphone = 13, Beer = 20, Cigar = 21, Wine = 22,
+                  Sprunk = 23, Cuffed = 24, Carry = 25, Pissing = 68;
+}
+// Keadaan GTA sebenar ped (pemain sendiri atau pemain lain): Duck, Jetpack, HandsUp (task GTA), Cellphone, Pissing,
+// Beer/Cigar/Wine/Sprunk (objek jenis tu di tangan), Cuffed, Carry (tanda jambatan), EnterVehicle/ExitVehicle (task
+// GTA masuk/keluar kenderaan; kenderaan SA-MP = S6).
+bool special_has(int32_t who, uint8_t action);
+// Mula / henti satu aksi pada ped. Jetpack, HandsUp, Cellphone, Pissing, Beer..Sprunk (objek di tangan, ganti objek
+// lain), Cuffed, Carry; Duck untuk pemain lain sahaja (pemain sendiri tunduk sendiri). false = tak boleh sekarang (ped
+// tiada, dalam kenderaan, model belum dimuat).
+bool special_start(int32_t who, uint8_t action);
+void special_stop(int32_t who, uint8_t action);
+// Setiap frame bila tersambung: had pemain sendiri bila bergari / angkat barang (tak boleh pecut, lompat, tumbuk,
+// pegang senjata), objek yang dibuang dipadam selepas 3 s.
+void special_process();
+bool ped_female(int32_t who);                // stat ped perempuan (tari + minum guna animasi perempuan)
+bool ped_in_vehicle(int32_t who);
+bool animation_playing(int32_t who);         // task animasi bernama (ApplyAnimation / tari / minum) sedang jalan
+bool animation_held(int32_t who, const char *name);  // animasi nama ni masih pada ped (task dah habis pun, freeze)
+void animation_stop(int32_t who);            // hentikan task animasi bernama sahaja (aksi lain kekal)
+// Kayu bedik + kekunci pecut pemain sendiri (gerak tari). lr/ud: -128..128 (kiri / depan negatif).
+void local_stick(int16_t &lr, int16_t &ud, bool &sprint);
+// Butang tumbuk GTA baru ditekan (KEY_FIRE SA-MP PC): minum / hisap bila pegang botol / rokok.
+bool local_attack_pressed();
+// Animasi pemain sendiri untuk sync 207 (u16 ID + u16 bendera, diisi teras dari jadual anim_names).
+struct NetAnim
+{
+    bool named = false;  // task animasi bernama: lib + name + parameter
+    char lib[16] = {}, name[24] = {};
+    float delta = 4.0f;
+    bool loop = false, lock_x = false, lock_y = false, freeze = false;
+    int32_t time = 0;
+    uint32_t native_key = 0;  // bukan task bernama: kunci nama animasi utama GTA (CKeyGen), 0 = tiada
+};
+bool local_animation(NetAnim &a);         // false = ped tiada / tiada animasi
+uint32_t anim_key(const char *name);       // kunci nama animasi GTA (CKeyGen::GetUppercaseKey) untuk jadual ID
 }  // namespace game
 }  // namespace mcsamp

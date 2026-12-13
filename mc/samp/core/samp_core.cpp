@@ -4,6 +4,8 @@
 #include "samp_core.h"
 
 #include "chat.h"
+#include "keys.h"
+#include "special_action.h"
 #include "local_player.h"
 #include "network.h"
 
@@ -238,6 +240,7 @@ void process_ui()
         {
             mc_samp_log("mcui ready (transparent WebView), sending state: %s", state_name(state()));
             send_ui_state();
+            special_resend_ui();  // S5b: panel kekunci + petunjuk F
         }
         else if (m.ev == "sb_open" || m.ev == "sb_close")
             scoreboard(m.ev == "sb_open");  // senarai pemain + skor/ping (RPC 155) bila papan skor terbuka
@@ -251,6 +254,10 @@ void process_ui()
             chat_send(first_json_string(m.args).c_str());  // S4: bar chat (chat, arahan, arahan tempatan)
         else if (m.ev == "chat_open" || m.ev == "chat_close" || m.ev == "chat_bar")
             continue;  // keadaan bar chat (UI sahaja)
+        else if (m.ev == "key")
+            key_press(first_json_string(m.args).c_str());  // S5b: panel kekunci (ALT F H Y N 2)
+        else if (m.ev == "kp_open" || m.ev == "kp_close")
+            continue;  // panel kekunci dibuka / ditutup (UI sahaja)
         else
             mc_samp_log("mcui: %s %s (no handler yet in phase %s)", m.ev.c_str(), m.args.c_str(), MC_SAMP_PHASE);
     }

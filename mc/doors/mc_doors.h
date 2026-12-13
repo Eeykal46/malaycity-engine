@@ -65,6 +65,14 @@ void mc_samp_wanted_display(int *level, int *parole);
 // ikut InitGame / SetPlayerGravity (game_mobile/state_gta.cpp). Definisi: game_mobile/doors.cpp.
 extern float mc_door_gravity;
 
+// S5b CPed::PreRenderAfterTest, sebelum UpdateRpHAnim: ped bergari (SetPlayerSpecialAction CUFFED, pemain sendiri atau
+// pemain lain) = tulang lengan diputar ke belakang sebelum matriks tulang dikira (game_mobile/special_gta.cpp).
+void mc_samp_ped_bones(void *ped);
+
+// S5b CPed::Render, lepas jetpack pemain dilukis: GTA cuma lukis jetpack CPlayerPed; ped pemain lain (ped skrip) yang
+// pakai jetpack dilukis di sini (game_mobile/special_gta.cpp).
+void mc_samp_ped_render(void *ped);
+
 #ifdef __cplusplus
 }
 #endif

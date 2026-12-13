@@ -115,9 +115,14 @@ dua kali.
   **Dibahagi 3 batch (13 Dis):** S5a keadaan pemain (18, 20, 133, 35, 146, 90, 34, 89, 86, 87) **kod siap 13 Dis**:
   teras `player_state.cpp`, jambatan `state_gta.cpp`, pintu #24 bintang HUD (paparan sahaja macam SA-MP PC) dan #25 +
   #26 graviti (pintu data: makro `GRAVITY` GTA jadi pembolehubah). Animasi pemain lain: task animasi utama, task jalan
-  menunggu sampai animasi habis / ClearAnimations. Panduan `mc/samp/test/S5_PANDUAN.md`. S5b special action (88 +
-  laporan sync + pemain lain), animasi pemain lain ikut sync (jadual 1811 animasi). S5c aim (203), senjata (204),
-  senjata + skil pemain lain.
+  menunggu sampai animasi habis / ClearAnimations. Panduan `mc/samp/test/S5_PANDUAN.md`. **S5b kod siap 13 Dis
+  (malam)**: special action (88: jetpack, angkat tangan, telefon, tari 4 gaya + gerak ikut kayu bedik, bir / rokok /
+  wain / sprunk + butang tumbuk = teguk, kencing + kesan air, gari, angkat barang), dilapor dalam sync 207 ikut susunan
+  client R5 + animasi u32 (jadual ID 1811 animasi `anim_names.cpp`, sama dengan open.mp), pemain lain ikut sync
+  (aksi + animasi). Teras `special_action.cpp` + `keys.cpp`, jambatan `special_gta.cpp`, pintu #27 (tulang gari,
+  `CPed::PreRenderAfterTest`) + #28 (jetpack ped pemain lain, `CPed::Render`). **Panel kekunci** gaya C13 app lama
+  (user pilih gaya 4 "panel kekunci SA-MP" + tema cyberpunk app lama, 13 Dis): mcui `#kp` `< TAB ALT H F Y N 2`
+  (ESC + G bila S11 / S6). S5c aim (203), senjata (204), senjata + skil pemain lain.
 
 ### SA-MP asli penuh (ikut senarai open.mp)
 - **S6 Kenderaan 1 (15):** StreamIn/Out kenderaan (164, 165), Enter/ExitVehicle (26, 154 dua arah), sync pemandu (200),

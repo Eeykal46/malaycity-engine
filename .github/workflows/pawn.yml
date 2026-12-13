@@ -55,7 +55,7 @@ jobs:
           ls -la amx
           exit $status
 
-      - name: S3 NPC (mc/samp/test/npc/*.pwn -> amx/npcmodes, recording -> amx/npcmodes/recordings/mc_walk.rec)
+      - name: S3 + S5b NPC (mc/samp/test/npc/*.pwn -> amx/npcmodes, recordings mc_walk.rec + mc_show.rec)
         run: |
           set -o pipefail
           mkdir -p amx/npcmodes/recordings
@@ -70,6 +70,7 @@ jobs:
             if grep -q "warning" "amx/$name.npc.log"; then echo "::warning file=$f::$name.pwn has warnings (amx/$name.npc.log)"; fi
           done
           python3 mc/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_walk.rec || status=1
+          python3 mc/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_show.rec show || status=1
           ls -laR amx
           exit $status
 

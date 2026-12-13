@@ -13,8 +13,10 @@
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
+#include "keys.h"
 #include "player_state.h"
 #include "remote_players.h"
+#include "special_action.h"
 
 #include "PacketEnumerations.h"
 
@@ -447,10 +449,14 @@ void send_onfoot(uint32_t now)
     OnFoot d;
     if (!game::local_onfoot(d))
         return;
+    special_fill_onfoot(d);  // S5b: bait aksi khas (susunan client R5) + animasi u32 (jadual ID)
+    keys_fill_onfoot(d);     // S5b: panel kekunci (ALT F 2 + YES / NO / CTRL_BACK)
     const ServerSettings &t = settings();
     const uint32_t rate =
         t.lan_mode ? 15u : (uint32_t)std::max<int32_t>(15, t.onfoot_rate) + (uint32_t)remote_streamed_count();
-    const bool keys = !HasSent || d.keys != LastSent.keys || d.lr != LastSent.lr || d.ud != LastSent.ud;
+    // S5b: kekunci tambahan YES / NO / CTRL_BACK duduk dalam 2 bit atas bait senjata, jadi bait tu dikira sekali
+    const bool keys = !HasSent || d.keys != LastSent.keys || d.lr != LastSent.lr || d.ud != LastSent.ud ||
+                      d.weapon != LastSent.weapon;
     if (!keys && now - LastSendTime < rate)
         return;
     if (HasSent && same_sync(d, LastSent) && now - LastSendTime < KeepAlive)
@@ -546,6 +552,7 @@ void local_player_process()
     game::process();
     remote_players_process();  // S3: ped pemain lain ikut sync
     player_state_process();    // S5: mabuk setiap frame, animasi menunggu pustaka
+    special_action_process();  // S5b: tari, minum, butang F, had gari / angkat barang
     if (!game::ped_exists())
         return;
     const uint32_t now = now_ms();
@@ -671,6 +678,11 @@ void local_player_resend_ui()
 {
     LastUi.clear();
     ui_spawn();
+}
+
+bool local_player_spawned()
+{
+    return Active && !Wasted;
 }
 
 const char *local_player_status()

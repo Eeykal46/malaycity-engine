@@ -28,4 +28,14 @@ int32_t drunk_level();
 void remote_state_stream_in(uint16_t id, const uint16_t skills[11], uint8_t style);
 void remote_state_stream_out(uint16_t id);  // animasi yang menunggu untuk ped ni dibatal
 uint16_t remote_skill(uint16_t id, int type);
+
+// S5b (special_action.cpp): main animasi dengan laluan sama RPC 86 (pustaka dimuat dulu, had 5 s). who = LocalPed
+// atau id pemain lain. why = sebab dalam log ("dance", "network sync", ...).
+namespace game
+{
+struct Animation;
+}
+void play_animation(int32_t who, const game::Animation &a, const char *why);
+bool animation_pending(int32_t who);  // animasi untuk who masih menunggu pustaka
+void add_drunk(int32_t amount);         // minum bir / wain: tahap mabuk SA-MP naik (client lama + 1250)
 }  // namespace mcsamp

@@ -1,0 +1,86 @@
+// C++, mc/samp/core/keys.cpp, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
+// S5b panel kekunci SA-MP (keys.h). Peta butang ikut panel app Android lama (gui/samp_widgets/buttonpanel.cpp +
+// game/playerped.cpp GetKeys / GetAdditionalKeys): ALT = KEY_WALK 1024, F = KEY_SECONDARY_ATTACK 16, 2 =
+// KEY_SUBMISSION 512, Y = KEY_YES (kekunci tambahan 1), N = KEY_NO (2), H = KEY_CTRL_BACK (3). Format sync disemak
+// dengan open.mp (Shared/NetCode/core.hpp PlayerFootSync: AdditionalKey 2 bit atas bait senjata).
+#include "keys.h"
+
+#include "game.h"
+#include "mc_samp.h"
+#include "special_action.h"
+
+#include <chrono>
+#include <cstring>
+
+namespace mcsamp
+{
+namespace
+{
+constexpr uint32_t PulseMs = 150;
+
+struct Key
+{
+    const char *name;
+    uint16_t bits;  // kekunci biasa
+    uint8_t extra;  // kekunci tambahan 1..3 (0 = tiada)
+    uint32_t until = 0;
+    bool down = false;
+};
+Key Keys[] = {
+    {"alt", 1024, 0}, {"f", 16, 0}, {"2", 512, 0}, {"y", 0, 1}, {"n", 0, 2}, {"h", 0, 3},
+};
+
+uint32_t now_ms()
+{
+    return (uint32_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+}  // namespace
+
+void key_press(const char *name)
+{
+    if (!name)
+        return;
+    for (Key &k : Keys)
+        if (strcmp(k.name, name) == 0)
+        {
+            k.until = now_ms() + PulseMs;
+            k.down = true;
+            mc_samp_log("key panel: %s pressed", name);
+            if (k.bits == 16)
+                special_ui_key(SpecialKey::Stop);  // F: berhenti tari / telefon / kencing / angkat tangan, buang botol
+            return;
+        }
+    mc_samp_log("key panel: unknown key \"%s\", ignored", name);
+}
+
+void keys_fill_onfoot(OnFoot &d)
+{
+    const uint32_t now = now_ms();
+    uint8_t extra = 0;
+    for (Key &k : Keys)
+    {
+        if (!k.down)
+            continue;
+        if ((int32_t)(k.until - now) <= 0)
+        {
+            k.down = false;
+            continue;
+        }
+        d.keys |= k.bits;
+        if (k.extra)
+            extra = k.extra;  // satu sahaja muat (2 bit); H > N > Y macam client lama
+    }
+    d.weapon = (uint8_t)((d.weapon & 0x3F) | (extra << 6));
+}
+
+void keys_reset()
+{
+    for (Key &k : Keys)
+    {
+        k.down = false;
+        k.until = 0;
+    }
+}
+}  // namespace mcsamp

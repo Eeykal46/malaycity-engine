@@ -7,6 +7,9 @@
 # SetSpawnInfo + SpawnPlayer, mati + spawn semula, ForceClassSelection + pilih kelas semula.
 # Fasa S3: bot MC_Walker (ganti NPC laptop) berjalan dalam bulatan, Test_D spawn CLASS 01 (urutan S3 skrip): StreamIn /
 # StreamOut, sync on-foot 207 dua hala, stats 205, warna, pasukan, nama, nametag, skin pemain lain, dunia maya.
+# Fasa S5b: Test_D /s5b (special action pemain sendiri: RPC 88, lapor dalam sync, butang panel kekunci F / ALT / Y,
+# butang tumbuk = minum, kayu bedik = gerak tari) + MC_Walker buat special action (Test_D nampak lewat sync 207) +
+# animasi ikut sync (jadual ID). Server semak GetPlayerSpecialAction / GetPlayerAnimationIndex / OnPlayerKeyStateChange.
 name: SA-MP test
 
 on:
@@ -87,7 +90,7 @@ jobs:
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state)
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions)
         run: |
           cd Server
           mkfifo console
@@ -132,13 +135,15 @@ jobs:
           # S4 skrip setiap 3 s), arahan tempatan /interior /save /rs, arahan tak wujud, /rcon login; /q selepas S3 habis
           # (~72 s selepas spawn) = keluar server + tutup app. MC_Walker nampak chat Test_D.
           # S5a: /s5 pada ~22 s selepas spawn (langkah gaya lawan pemain lain lepas dunia maya S3 kembali 0, wang lepas
-          # semakan S3 "money 500"), urutan ~60 s; /q pada ~86 s.
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 115 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          # semakan S3 "money 500"), urutan ~60 s. S5b: /s5b pada ~86 s, urutan ~117 s (langkah 16-24 = MC_Walker);
+          # bot balas mesej langkah (on:...): F semasa angkat tangan / tari / sprunk, kayu bedik semasa tari, tumbuk
+          # semasa bir, ALT + Y. /q pada ~210 s.
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 245 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 105 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 235 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -148,7 +153,10 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/q \
+            "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
+            "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
+            "on:[TEST_S5B]_step_16:=key:y@1" \
             "log:chat sent: hello from the CI bot" "log:chat: Test_D: hello from the CI bot" "log:command sent: /s4" \
             "log:chat: [33CCFF] [TEST S4] step 1: this line is light blue" \
             "log:chat: [FF3355] [TEST S4] step 1: this line is red" "log:chat: [33FF66] [TEST S4] step 1: this line is green" \
@@ -173,6 +181,29 @@ jobs:
             "line:FAKE animation id|ON_LOOKERS:wave_loop loop 1" "line:ClearAnimations id|(MC_Walker)" \
             "line:FAKE clear_animation id" "log:GivePlayerMoney 1000: money 500 -> 1500" \
             "log:ResetPlayerMoney: money 1500 -> 0" "log:[TEST S5] done" \
+            "line:network animation of MC_Walker|ON_LOOKERS:wave_loop already applied by the server" \
+            "log:command sent: /s5b" "log:UI kp 1" "log:SetPlayerSpecialAction 2 USEJETPACK" "log:FAKE special_start self action 2" \
+            "log:special action reported in on-foot sync: 2 USEJETPACK" "log:FAKE special_stop self action 2" \
+            "log:SetPlayerSpecialAction 10 HANDSUP" "log:key panel: f pressed" "log:special action: hands down (F key)" \
+            "log:SetPlayerSpecialAction 11 USECELLPHONE" "log:special action: cellphone put away (STOPUSECELLPHONE)" \
+            "log:SetPlayerSpecialAction 5 DANCE1" "line:dance self WOP:DANCE_LOOP|played" "line:dance move self WOP:DANCE_B1|played" \
+            "line:UI sa|STOP DANCE" "log:special action: dance stopped (F key)" "log:SetPlayerSpecialAction 20 DRINK_BEER" \
+            "line:UI sa|DROP BOTTLE|SIP" "line:drink self BAR:dnk_stndM_loop|played" "line:drunk level 0 -> 1250 (drink)" \
+            "log:SetPlayerSpecialAction 21 SMOKE_CIGGY" "log:special action: DRINK_BEER replaced by SMOKE_CIGGY" \
+            "log:SetPlayerSpecialAction 22 DRINK_WINE" "log:SetPlayerSpecialAction 23 DRINK_SPRUNK" \
+            "log:special action: DRINK_SPRUNK dropped (F key)" "log:SetPlayerSpecialAction 68 PISSING" \
+            "line:piss self PAULNMAC:PISS_LOOP|played" "log:SetPlayerSpecialAction 24 CUFFED" "log:SetPlayerSpecialAction 25 CARRY" \
+            "line:carry self CARRY:crry_prtial|played" "log:special action reported in on-foot sync: 25 CARRY" \
+            "line:carry end self CARRY:crry_prtial|played" "log:key panel: alt pressed" "log:key panel: y pressed" \
+            "line:special action of MC_Walker|NONE -> USECELLPHONE" "line:FAKE special_start id|action 11" \
+            "line:special action of MC_Walker|-> HANDSUP" "line:FAKE special_start id|action 10" \
+            "line:special action of MC_Walker|-> DRINK_BEER" "line:FAKE special_start id|action 20" \
+            "line:special action of MC_Walker|-> CUFFED" "line:FAKE special_start id|action 24" \
+            "line:special action of MC_Walker|-> CARRY" "line:FAKE special_start id|action 25" \
+            "line:carry MC_Walker CARRY:crry_prtial|played" "line:special action of MC_Walker|-> PISSING" "line:FAKE special_start id|action 68" \
+            "line:special action of MC_Walker|-> DANCE1" "line:network animation MC_Walker WOP:DANCE_LOOP|played" \
+            "line:special action of MC_Walker|-> USEJETPACK" "line:FAKE special_start id|action 2" \
+            "line:special action of MC_Walker|-> NONE" "log:[TEST S5B] done" \
             > client_d.log 2>&1 || rd=$?
           rw=0; wait $W || rw=$?
           kill $SERVER 2>/dev/null || true
@@ -209,6 +240,24 @@ jobs:
           check_server "\[TEST S5\] step 4: drunk level now [1-9][0-9]\{0,3\} " 1
           check_server "\[TEST S5\] step 13: .*server money 1500" 1
           check_server "\[TEST S5\] done" 1
+          # S5b di pihak server: special action + animasi + kekunci dari sync on-foot Test_D (paket 207)
+          check_server "\[TEST S5B\] sequence started by /s5b" 1
+          check_server "\[TEST S5B\] step 2: special action now 2," 1
+          check_server "\[TEST S5B\] key down id [0-9]*: KEY_SECONDARY_ATTACK F" 3
+          check_server "\[TEST S5B\] step 4: special action now 0," 1
+          check_server "\[TEST S5B\] step 5: special action now 11," 1
+          check_server "\[TEST S5B\] step 7: special action now 5, animation [0-9]* WOP:" 1
+          check_server "\[TEST S5B\] step 8: special action now 0," 1
+          check_server "\[TEST S5B\] step 9: special action now 20, .*drunk [1-9]" 1
+          check_server "\[TEST S5B\] step 10: special action now 21," 1
+          check_server "\[TEST S5B\] step 12: special action now 0," 1
+          check_server "\[TEST S5B\] step 13: special action now 68, animation [0-9]* PAULNMAC:PISS_LOOP" 1
+          check_server "\[TEST S5B\] step 14: special action now 24," 1
+          check_server "\[TEST S5B\] step 15: special action now 25," 1
+          check_server "\[TEST S5B\] step 16: special action now 0," 1
+          check_server "\[TEST S5B\] key down id [0-9]*: KEY_WALK ALT" 1
+          check_server "\[TEST S5B\] key down id [0-9]*: KEY_YES Y" 1
+          check_server "\[TEST S5B\] done" 1
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"

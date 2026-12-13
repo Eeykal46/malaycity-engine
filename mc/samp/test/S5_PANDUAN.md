@@ -1,8 +1,9 @@
-# Panduan uji S5a: keadaan pemain
+# Panduan uji S5: keadaan pemain (S5a) + special action (S5b)
 
 Server ujian sama dengan S3/S4 (laptop, **samp-server 0.3.7-R2**, WiFi sama, port 7777, NPC `MC_Walker` dengan
-`maxnpc 1` + folder `npcmodes`). Gamemode `mc_test` kini fasa **S5**: konsol tulis `phase S5`, pulau telefon
-`MALAYCITY TEST S5`, garis debug bawah skrin `MALAYCITY SA-MP S5`.
+`maxnpc 1` + folder `npcmodes`). Gamemode `mc_test` kini fasa **S5b**: konsol tulis `phase S5b`, pulau telefon
+`MALAYCITY TEST S5b`, garis debug bawah skrin `MALAYCITY SA-MP S5b`. S5b ada di bahagian bawah fail ni
+("S5b: special action").
 
 Beri user **satu langkah setiap mesej** (tunggu dia kata siap).
 
@@ -18,19 +19,20 @@ S5 dibuat separuh-separuh. **S5a (batch ni)**, arahan server pada pemain:
 - **Animasi**: `ApplyAnimation` (86) + `ClearAnimations` (87), pemain sendiri + pemain lain (forcesync). Pustaka belum
   dimuat = diminta dulu, dimainkan bila siap (had 5 s).
 
-Belum ada (S5b, S5c): special action (tari, minum, rokok, jetpack, telefon, angkat tangan, gari, angkat barang,
-kencing), animasi pemain lain ikut sync, aim + senjata pemain lain, kenderaan berayun bila mabuk (S6).
+S5b (bawah): special action + panel kekunci + animasi pemain lain ikut sync. Belum ada (S5c): aim + senjata pemain
+lain, kenderaan berayun bila mabuk (S6).
 
-## Uji S1 + S2 + S3 + S4 + S5a sekali (satu sesi server)
+## Uji S1 + S2 + S3 + S4 + S5a + S5b sekali (satu sesi server)
 
-Ikut `S3_PANDUAN.md` "Uji S1 + S2 + S3 sekali", `S4_PANDUAN.md` langkah 4-10, lepas tu langkah 3-8 di bawah. Jangan
-taip `/q` (S4 langkah 11) sebelum S5 habis: `/q` tutup app.
+Ikut `S3_PANDUAN.md` "Uji S1 + S2 + S3 sekali", `S4_PANDUAN.md` langkah 4-10, langkah 3-6 di bawah (S5a), lepas tu
+S5b langkah 3-8. Jangan taip `/q` (S4 langkah 11) sebelum S5b habis: `/q` tutup app.
 
 ## Laptop
 
 1. Tutup server kalau sedang jalan. Muat turun artifact **amx** dari run CI "PAWN" terbaru, salin `mc_test.amx` ke
-   folder `gamemodes` (ganti yang lama). Folder `npcmodes` sama dengan S3.
-2. Jalankan `samp-server.exe`. Konsol: `[TEST] MALAYCITY Engine test gamemode, phase S5`, kemudian
+   folder `gamemodes` (ganti yang lama), dan folder `npcmodes` artifact ke folder server (ganti: `mc_walk.amx` baru +
+   rakaman baru `recordings/mc_show.rec` untuk S5b).
+2. Jalankan `samp-server.exe`. Konsol: `[TEST] MALAYCITY Engine test gamemode, phase S5b`, kemudian
    `[TEST S3] walker MC_Walker spawned`.
 
 ## iPhone
@@ -60,10 +62,7 @@ taip `/q` (S4 langkah 11) sebelum S5 habis: `/q` tutup app.
    Akhir: hijau `[TEST S5] done`.
 5. Gaya lawan (selepas langkah 5): tekan butang pukul (penumbuk) beberapa kali di udara: gerakan kung fu (tendang +
    tumbuk), bukan tumbukan biasa.
-6. (Pilihan) taip `/s5` sekali lagi untuk ulang.
-7. Akhir sekali `/q` (keluar + tutup app).
-8. Hantar: `log.txt` telefon (Files > MalayCity), gambar/rakaman skrin (bintang, tarian, lambaian MC_Walker, wang),
-   isi konsol laptop.
+6. (Pilihan) taip `/s5` sekali lagi untuk ulang. Lepas tu terus ke **S5b** (bawah). Hantar log sekali di hujung S5b.
 
 ## Baris log telefon yang dicari
 
@@ -107,3 +106,127 @@ DANCING:dnce_M_a` lepas pustaka "dimuat" 0.3 s, animasi + ClearAnimations MC_Wal
 | Teras S5a (`mc/samp/core/player_state.cpp`: RPC 18/20/133/35/146/90/34/89/86/87, mabuk setiap frame, animasi menunggu pustaka) | siap (CI) | belum build (kod sama) | belum build (kod sama) |
 | Jambatan GTA (`mc/samp/game_mobile/state_gta.cpp`, animasi pemain lain dalam `remote_gta.cpp`) | siap (semak arm64), tunggu CI + uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
 | Pintu #24 bintang wanted, #25 + #26 graviti (`mc/doors`) | siap (semak arm64 salinan bertampal), tunggu CI + uji | belum build (patch sama) | belum (F6) |
+
+# S5b: special action
+
+Server hantar `SetPlayerSpecialAction` (RPC 88). Telefon buat aksi tu, lapor balik dalam sync on-foot (paket 207:
+bait aksi khas + animasi u32 ikut jadual ID SA-MP 1811 animasi), jadi server (`GetPlayerSpecialAction`,
+`GetPlayerAnimationIndex`) dan pemain lain nampak. Pemain lain yang buat special action pula dilukis ikut sync mereka.
+
+- **Jetpack** (2): terbang ikut kayu bedik. Bila dibuang, tiada jetpack tertinggal di tanah.
+- **Angkat tangan** (10), **telefon** (11, simpan = 13).
+- **Tari** (5-8): gaya WOP / GFUNK / RUNNINGMAN / STRIP. Kayu bedik = gerak tari (8 arah), tahan LARI + kayu bedik =
+  8 gerak lain.
+- **Bir / rokok / wain / sprunk** (20-23): objek di tangan kanan. Butang tumbuk = teguk / sedut (bir + wain: mabuk
+  +1250).
+- **Kencing** (68): animasi + pancutan air depan badan.
+- **Gari** (24): tangan ke belakang (pintu #27), tak boleh lari, lompat, tumbuk, senjata disimpan.
+- **Angkat barang** (25): pose tangan depan, tak boleh lari, lompat, tumbuk.
+- **Panel kekunci** (gaya C13 app lama, kiri atas bawah HUD): butang cip buka baris `< TAB ALT H F Y N 2`.
+  `F` = KEY_SECONDARY_ATTACK (hentikan tari / angkat tangan / telefon / kencing, buang botol), `ALT` = KEY_WALK,
+  `2` = KEY_SUBMISSION, `Y` / `N` / `H` = KEY_YES / KEY_NO / KEY_CTRL_BACK, `TAB` = senarai pemain, `<` = tutup. Bila
+  ada aksi yang F boleh hentikan, panel buka sendiri dengan tip (`F = STOP DANCE`, `F = DROP BOTTLE · PUNCH = SIP`).
+  Panel ingat buka / tutup.
+- **Animasi pemain lain ikut sync**: animasi bernama (tari, minum, ApplyAnimation) dimain semula dari jadual ID;
+  animasi asli GTA (jalan / lari) diabaikan (ped ikut sync kedudukan).
+
+Belum ada: `ESC` (S11 menu) dan `G` (S6 naik kenderaan penumpang) dalam panel, ditambah bila fasa tu siap.
+
+## Laptop (S5b)
+
+1. Sama dengan S5a langkah 1-2 (amx + folder `npcmodes` baru: tanpa `mc_show.rec`, MC_Walker tak buat apa-apa di
+   langkah 16-24).
+2. Pastikan konsol tulis `[TEST S3] walker MC_Walker spawned`.
+
+## iPhone (S5b)
+
+3. Lepas SPAWN, cari **panel kekunci**: plat kecil hitam dengan ikon cip di kiri atas (bawah HUD). Ketik cip: baris
+   butang keluar. Tekan `ALT`, `2`, `Y`, `N`, `H` sekali setiap satu: konsol laptop tulis
+   `[TEST S5B] key down id N: KEY_WALK ALT`, `KEY_SUBMISSION 2`, `KEY_YES Y`, `KEY_NO N`, `KEY_CTRL_BACK H`. `TAB` buka
+   senarai pemain. `<` tutup panel.
+4. Berdiri dekat jalan depan rumah CJ (MC_Walker nampak). Ketik log chat, taip `/s5b`, hantar. Hijau
+   `[TEST S5B] /s5b received: the special action test starts`. Setiap langkah ada mesej biru dalam chat; konsol tulis
+   `[TEST S5B] step N: special action now A, animation ...` (apa server nampak dari sync telefon, untuk langkah
+   sebelumnya):
+
+   | Langkah | Telefon patut nampak | Kau buat |
+   |---|---|---|
+   | 1 | **jetpack** di belakang (8 s) | terbang dengan kayu bedik |
+   | 2 | jetpack hilang, kau jatuh; tiada jetpack di tanah | - |
+   | 3 | **angkat tangan**, panel buka sendiri, tip `F = HANDS DOWN` | tekan **F**: tangan turun |
+   | 4 | **telefon** di telinga | - |
+   | 5 | telefon disimpan | - |
+   | 6 | **menari** (pertama kali mungkin lambat sikit: pustaka dimuat) | gerak kayu bedik: gerak tari; tahan LARI + kayu bedik |
+   | 7 | masih menari, tip `F = STOP DANCE` | tekan **F**: berhenti |
+   | 8 | **botol bir** di tangan, butang tumbuk muncul, tip `F = DROP BOTTLE · PUNCH = SIP` | ketik **tumbuk**: teguk, kamera berayun sikit |
+   | 9 | **cerut** di tangan | tumbuk = sedut asap |
+   | 10 | **botol wain** | tumbuk = teguk |
+   | 11 | **cawan sprunk** | tekan **F**: cawan jatuh ke tanah, hilang lepas 3 s |
+   | 12 | **kencing** (air memancut depan) | (pilihan) F hentikan |
+   | 13 | **bergari**, tangan ke belakang | cuba lari, lompat, tumbuk: semua tak jalan |
+   | 14 | **angkat barang** (tangan depan) | jalan: boleh, lari / lompat / tumbuk: tak |
+   | 15 | biasa semula | lari + lompat: boleh |
+   | 16 | **MC_Walker** berhenti di tengah jalan: telefon di telinga | tengok MC_Walker |
+   | 17 | MC_Walker angkat tangan | |
+   | 18 | MC_Walker pegang bir, teguk sekali | |
+   | 19 | MC_Walker bergari (tangan ke belakang) | |
+   | 20 | MC_Walker angkat barang | |
+   | 21 | MC_Walker kencing (air memancut) | |
+   | 22 | MC_Walker menari, satu gerak tari di tengah | |
+   | 23 | MC_Walker **terbang naik 4 m dengan jetpack** (jetpack nampak di belakang dia) | |
+   | 24 | MC_Walker biasa, jalan semula | |
+
+   Akhir: hijau `[TEST S5B] done`.
+5. Konsol laptop yang patut ada: langkah 2 `special action now 2`, langkah 4 `now 0` (lepas F), langkah 5 `now 11`,
+   langkah 7 `now 5, animation N WOP:...`, langkah 8 `now 0`, langkah 9 `now 20, ... drunk N` (N lebih 0 kalau kau
+   teguk), langkah 13 `now 68, animation 984 PAULNMAC:PISS_LOOP`, langkah 14 `now 24`, langkah 15 `now 25`,
+   langkah 16 `now 0`.
+6. (Pilihan) taip `/s5b` lagi untuk ulang. Kalau MC_Walker jauh masa langkah 16, ulang bila dia dekat.
+7. Akhir sekali `/q` (keluar + tutup app).
+8. Hantar: `log.txt` telefon (Files > MalayCity), rakaman skrin (jetpack, tari, botol, gari, MC_Walker jetpack),
+   gambar panel kekunci, isi konsol laptop.
+
+## Baris log telefon yang dicari (S5b)
+
+- `SetPlayerSpecialAction 2 USEJETPACK`, `special action reported in on-foot sync: 2 USEJETPACK` (setiap aksi sama).
+- `key panel: f pressed`, `special action: hands down (F key)`, `special action: dance stopped (F key)`,
+  `special action: DRINK_SPRUNK dropped (F key)`.
+- `SetPlayerSpecialAction 11 USECELLPHONE`, `special action: cellphone put away (STOPUSECELLPHONE)`.
+- `dance self WOP:DANCE_LOOP (...): played`, `dance move self WOP:DANCE_B1 (...)` (gerak ikut kayu bedik).
+- `drink self BAR:dnk_stndM_loop (...)`, `drunk level 0 -> 1250 (drink)`, `smoke self GANGS:smkcig_prtl (...)`.
+- `piss self PAULNMAC:PISS_LOOP (...)`, `carry self CARRY:crry_prtial (...)`, `carry end self ...`.
+- `special action of MC_Walker (id 0): NONE -> USECELLPHONE` (setiap aksi MC_Walker),
+  `network animation MC_Walker WOP:DANCE_LOOP (...): played` (animasi dari sync).
+- `key panel: alt pressed`, `y pressed`, ...
+
+## Kalau pelik (S5b)
+
+- Panel kekunci tiada: muncul hanya lepas SPAWN dan bila hidup (sorok masa skrin pilih kelas, papan kekunci chat,
+  dialog). Hantar gambar.
+- Jetpack / objek tak keluar: cari `SetPlayerSpecialAction N ...: not possible now` dalam log (dalam kenderaan / ped
+  belum sedia). Objek botol perlukan model 1543 / 1486 / 1546 / 1485 dalam data.
+- Tangan tak ke belakang masa gari (langkah 13): pintu #27. Hantar rakaman.
+- F tak hentikan tari: log patut ada `key panel: f pressed`. Kalau ada tapi tari jalan terus, hantar log.
+- Butang tumbuk tak keluar masa pegang botol: hantar gambar skrin langkah 8.
+- MC_Walker tak buat apa-apa di langkah 16: folder `npcmodes` lama (tiada `mc_show.rec`) atau NPC tak masuk. Konsol
+  patut tulis `[TEST S5B] step 16: watch MC_Walker: phone at his ear`.
+- Jetpack MC_Walker tak nampak (dia terapung tanpa jetpack): pintu #28. Hantar rakaman.
+
+## Uji tanpa telefon S5b (CI)
+
+Workflow `SA-MP test`: bot `Test_D` taip `/s5b` lepas S5a (~86 s selepas spawn). Bot balas mesej langkah dengan
+pencetus `on:` (`tools/net_test/samp_test.cpp`): F (panel) di langkah 3, 7 dan 11, kayu bedik ke depan di langkah 6,
+butang tumbuk di langkah 8, ALT di langkah 15, Y di langkah 16. Langkah 16-24: server panggil
+`SetPlayerSpecialAction` terus pada bot `MC_Walker` (bukan NPC), MC_Walker buat aksi dalam game palsu dan lapor dalam
+sync; `Test_D` semak aksi + animasi MC_Walker sampai lewat paket 207. Semakan `Test_D`: semua baris log di atas + game
+palsu (`FAKE special_start self action 2`, `FAKE special_start id N action 11`, ...). Server: setiap langkah `special
+action now ...` (sync 207 Test_D), langkah 9 `drunk` lebih 0 (paket 205), `key down` F x3 + ALT + Y, done.
+
+## Fungsi S5b ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Teras S5b (`mc/samp/core/special_action.cpp` RPC 88 + lapor sync + pemain lain, `keys.cpp` panel kekunci, `anim_names.cpp` jadual 1811 animasi) | siap, tunggu CI + uji | belum build (kod sama) | belum build (kod sama) |
+| Jambatan GTA (`mc/samp/game_mobile/special_gta.cpp`: jetpack, objek, gari, kencing, had lari / lompat, animasi sync) | siap (semak arm64), tunggu CI + uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Pintu #27 tulang gari, #28 jetpack pemain lain (`mc/doors/Code/Peds/Ped.cpp.patch`) | siap (patch tampal bersih), tunggu CI + uji | belum build (patch sama) | belum (F6) |
+| Panel kekunci C13 (`mc/ui/mcui/index.html` `#kp`) | siap (uji render Playwright), tunggu uji telefon | belum build (UI sama) | belum (UI sama) |

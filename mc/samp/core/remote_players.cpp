@@ -11,6 +11,7 @@
 #include "network.h"
 #include "network_internal.h"
 #include "player_state.h"
+#include "special_action.h"
 #include "text.h"
 
 #include "PacketEnumerations.h"
@@ -75,6 +76,7 @@ void destroy(uint16_t id)
     {
         game::remote_destroy(id);
         remote_state_stream_out(id);  // S5: animasi yang menunggu pustaka untuk ped ni dibatal
+        remote_special_reset(id);     // S5b: aksi + animasi sync pemain ni dilupakan
     }
     const bool marker = r.marker;
     r = Remote();
@@ -357,6 +359,13 @@ bool remote_players_packet(Packet *p)
 
 void remote_players_process()
 {
+    // S5b: special action + animasi dari sync 207 dulu (task GTA), baru gerak ped ikut kedudukan sync
+    for (int i = 0; i < MaxPlayers; ++i)
+    {
+        const Remote &r = Remotes[i];
+        if (r.streamed && r.has_sync)
+            remote_special_process((uint16_t)i, r.last.special_action, r.last.animation);
+    }
     game::remote_process();
 }
 

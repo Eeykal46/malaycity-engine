@@ -30,4 +30,7 @@ void local_player_resend_ui();
 
 // Teks ringkas ASCII untuk garis debug ("pilih kelas 2/3", "spawn", "mati"), "" kalau tiada.
 const char *local_player_status();
+
+// S5b: pemain sudah spawn dan hidup (client lama m_bIsActive): panel kekunci mcui ditunjuk.
+bool local_player_spawned();
 }  // namespace mcsamp

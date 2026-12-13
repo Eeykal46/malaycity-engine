@@ -6,11 +6,14 @@
 // Format RPC disemak dengan open.mp (Shared/NetCode/core.hpp): 86 tulis loop/lockX/lockY/freeze sebagai BIT.
 #include "player_state.h"
 
+#include "anim_names.h"
+
 #include "game.h"
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
 #include "remote_players.h"
+#include "special_action.h"
 
 #include <chrono>
 #include <cmath>
@@ -47,6 +50,7 @@ struct PendingAnim
     int32_t who = 0;
     game::Animation anim;
     uint32_t since = 0;
+    const char *why = "ApplyAnimation";
 };
 PendingAnim Pending[MaxPending];
 
@@ -121,11 +125,13 @@ void cancel_pending(int32_t who)
             p.active = false;
 }
 
+const char *AnimWhy = "ApplyAnimation";  // sebab dalam log (RPC 86, atau S5b: tari, minum, sync pemain lain)
+
 void log_anim(const char *what, int32_t who, const game::Animation &a)
 {
     if (!log_ok())
         return;
-    mc_samp_log("ApplyAnimation %s %s:%s (delta %.1f, loop %d, lock %d/%d, freeze %d, time %d): %s",
+    mc_samp_log("%s %s %s:%s (delta %.1f, loop %d, lock %d/%d, freeze %d, time %d): %s", AnimWhy,
                 who == game::LocalPed ? "self" : name_of((uint16_t)who), a.lib, a.name, a.delta, (int)a.loop,
                 (int)a.lock_x, (int)a.lock_y, (int)a.freeze, (int)a.time, what);
 }
@@ -161,6 +167,7 @@ void play(int32_t who, const game::Animation &a)
     slot->who = who;
     slot->anim = a;
     slot->since = now_ms();
+    slot->why = AnimWhy;
     log_anim("library loading, plays when loaded", who, a);
 }
 
@@ -308,7 +315,10 @@ void rpc_apply_animation(RPCParameters *r)
             mc_samp_log("ApplyAnimation id %u %s:%s: player not streamed, ignored", (unsigned)id, a.lib, a.name);
         return;
     }
+    AnimWhy = "ApplyAnimation";
     play(who, a);
+    if (who != game::LocalPed)
+        remote_special_server_anim(id, anim_id(a.lib, a.name));  // S5b: animasi dari server (sync 0 / sama)
 }
 
 void rpc_clear_animation(RPCParameters *r)  // 87: u16 id
@@ -348,6 +358,7 @@ void player_state_process()
     {
         if (!p.active)
             continue;
+        AnimWhy = p.why;
         if (now - p.since >= AnimLoadLimit)
         {
             p.active = false;
@@ -428,5 +439,28 @@ void remote_state_stream_out(uint16_t id)
 uint16_t remote_skill(uint16_t id, int type)
 {
     return id < MaxPlayers && type >= 0 && type < SkillTypes ? Skills[id][type] : 0;
+}
+
+void play_animation(int32_t who, const game::Animation &a, const char *why)
+{
+    AnimWhy = why ? why : "animation";
+    play(who, a);
+}
+
+bool animation_pending(int32_t who)
+{
+    for (const PendingAnim &p : Pending)
+        if (p.active && p.who == who)
+            return true;
+    return false;
+}
+
+void add_drunk(int32_t amount)
+{
+    const int32_t before = Drunk;
+    int64_t v = (int64_t)Drunk + amount;
+    Drunk = v < 0 ? 0 : v > MaxDrunk ? MaxDrunk : (int32_t)v;
+    if (log_ok())
+        mc_samp_log("drunk level %d -> %d (drink)", (int)before, (int)Drunk);
 }
 }  // namespace mcsamp

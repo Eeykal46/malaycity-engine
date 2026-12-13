@@ -12,6 +12,8 @@
 #include "remote_players.h"
 #include "chat.h"
 #include "player_state.h"
+#include "keys.h"
+#include "special_action.h"
 #include "samp_core.h"
 #include "text.h"
 
@@ -231,6 +233,8 @@ void set_state(State new_state, const char *reason)
         chat_reset();                 // S4: gelembung chat dibuang (log chat mcui kekal)
         local_player_disconnected();  // S2: skrin muat semula, keadaan pemain sendiri direset
         player_state_disconnected();  // S5: graviti asal, tiada mabuk / wanted
+        special_action_disconnected();  // S5b: special action pemain sendiri dihentikan
+        keys_reset();                   // S5b: panel kekunci
     }
 }
 
@@ -607,6 +611,7 @@ void register_rpcs()
     register_remote_rpcs(Client);  // S3 (remote_players.cpp)
     register_chat_rpcs(Client);    // S4 (chat.cpp)
     register_state_rpcs(Client);   // S5 (player_state.cpp)
+    register_special_rpcs(Client); // S5b (special_action.cpp)
 }
 
 void try_connect(uint32_t now)

@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (26 pintu, 21 fail; S0–S1 9 Dis 2026, S5a 13 Dis 2026)
+## Senarai pintu (28 pintu, 22 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026)
 
 Asas SA-MP:
 
@@ -80,6 +80,13 @@ S5a keadaan pemain (13 Dis 2026):
 | 24 | `Code/FrontEnd/WidgetPlayerInfo.cpp` | `CWidgetPlayerInfo::DrawWanted`, lepas baca tahap wanted + parol | `mc_samp_wanted_display(&nWantedLevel, &nWantedParole);` | Bintang HUD ikut `SetPlayerWantedLevel` server (RPC 133), paparan sahaja: tahap wanted GTA sebenar tak disentuh jadi polis GTA tak dipanggil. SA-MP PC tampal bacaan tahap wanted HUD; client lama hook `DrawWanted`. SA-MP OFF: tiada ubah. |
 | 25 | `Code/Core/Physical.cpp` | hujung `#include` (pintu data) | `#include "mc_gravity.h"` | Graviti (`SetPlayerGravity` RPC 146 + InitGame): `GRAVITY` GTA asal pemalar `0.008f` dalam `Physical.h`; `mc_gravity.h` tukar makro jadi pembolehubah `mc_door_gravity` (lalai 0.008, `doors.cpp`). Dipakai `CPhysical::ApplyGravity` dan 6 tempat lain dalam fail ni. SA-MP PC tulis global GRAVITY GTA PC; client lama tampal kolam literal libGTASA. |
 | 26 | `Code/Core/World.cpp` | hujung `#include` (pintu data) | `#include "mc_gravity.h"` | Sama dengan #25: satu-satunya fail lain yang pakai `GRAVITY` (`CWorld::TriggerExplosionSectorList`: tolakan letupan pada ped di udara). SA-MP OFF: nilai 0.008 = GTA asal. |
+
+S5b special action (13 Dis 2026), kedua-dua dalam `Code/Peds/Ped.cpp` (`mc/samp/game_mobile/special_gta.cpp`):
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 27 | `Code/Peds/Ped.cpp` | `CPed::PreRenderAfterTest`, sebelum `UpdateRpHAnim()` | `mc_samp_ped_bones(this);` | Gari (`SPECIAL_ACTION_CUFFED`): tangan ke belakang. Putaran tulang bahu / lengan / tangan (nilai x / z client SA-MP 0.3.7-R5) ditulis ke keyframe tulang sebelum GTA kira matriks tulang, jadi pose kekal walau ped berjalan. Hanya ped dalam senarai gari (maks 16); lain-lain terus keluar. Client Android lama ada kod yang sama dalam `ProcessCuffAndCarry` tapi dikomen (offset RW), jadi dulu tangan tak ke belakang. SA-MP OFF: tiada ubah. |
+| 28 | `Code/Peds/Ped.cpp` | `CPed::Render`, lepas jetpack pemain dilukis | `mc_samp_ped_render(this);` | Jetpack pemain lain: GTA cuma lukis jetpack bila `GetTaskJetPack()` (khas `CPlayerPed`); pemain lain ialah ped skrip, jadi jetpack task mereka dilukis di sini (`RenderJetPack`). Terus keluar bila tiada pemain lain berjetpack. SA-MP OFF: tiada ubah. |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

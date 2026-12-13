@@ -11,6 +11,8 @@
 //               | screen:<n> (skrin pilih kelas dibuka n kali) | spawn_denied | fake:<teks> (arahan ke game palsu)
 //               | log:<teks> (mana-mana baris log)
 //   S4: say:<teks> / cmd:/<arahan> = hantar lewat bar chat selepas spawn ('_' = ruang), wait:<saat> = rehat dulu
+//   S5b: on:<teks>=<buat>[@saat] = bila baris log mengandungi teks ('_' = ruang), buat sekali selepas saat (lalai 1):
+//        key:<nama> (butang panel kekunci mcui, contoh key:f), attack (butang tumbuk GTA), stick (kayu bedik ke depan 2 s)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
 //        kali seterusnya: SPAWN. Selang 1.5 s. bot_spawn: terus SPAWN kelas 0 (S3). walk: game palsu hantar sync
@@ -34,6 +36,8 @@
 
 
 void fake_walk(bool on);  // fake_game.cpp (S3: arg "walk")
+void fake_stick_up(double duration);  // fake_game.cpp (S5b: pencetus "stick")
+void fake_attack();                   // fake_game.cpp (S5b: pencetus "attack")
 namespace
 {
 std::mutex Lock;
@@ -138,6 +142,60 @@ void bot_chat()
     json += "\"]";
     record("BOT chat_send " + text);
     mc_ui_receive("chat_send", json.c_str());
+}
+
+// S5b: pencetus "on:<teks>=<buat>[@saat]" (bot balas mesej ujian server, contoh tekan F semasa menari)
+struct Trigger
+{
+    std::string needle, action;
+    double delay = 1.0, seen = -1.0;
+    bool fired = false;
+};
+std::vector<Trigger> Triggers;
+
+void add_trigger(const char *arg)
+{
+    std::string v = arg;
+    const size_t eq = v.find('=');
+    if (eq == std::string::npos)
+        return;
+    Trigger t;
+    t.needle = v.substr(0, eq);
+    t.action = v.substr(eq + 1);
+    const size_t at = t.action.find('@');
+    if (at != std::string::npos)
+    {
+        t.delay = atof(t.action.c_str() + at + 1);
+        t.action = t.action.substr(0, at);
+    }
+    for (char &c : t.needle)
+        c = c == '_' ? ' ' : c;
+    Triggers.push_back(t);
+}
+
+void run_triggers()
+{
+    for (Trigger &t : Triggers)
+    {
+        if (t.fired)
+            continue;
+        if (t.seen < 0.0)
+        {
+            if (has_line(t.needle))
+                t.seen = seconds();
+            continue;
+        }
+        if (seconds() < t.seen + t.delay)
+            continue;
+        t.fired = true;
+        record("BOT trigger \"" + t.needle + "\": " + t.action);
+        if (!t.action.compare(0, 4, "key:"))
+            mc_ui_receive("key", ("[\"" + t.action.substr(4) + "\"]").c_str());
+        else if (t.action == "attack")
+            fake_attack();
+        else if (t.action == "stick")
+            fake_stick_up(2.0);
+    }
 }
 
 bool check(const std::string &s)
@@ -320,6 +378,8 @@ int main(int argc, char **argv)
             ChatPlan.push_back(std::string("\t") + (argv[i] + 5));
         if (!strcmp(argv[i], "walk"))
             fake_walk(true);
+        if (!strncmp(argv[i], "on:", 3))
+            add_trigger(argv[i] + 3);
     }
     while (seconds() < duration && !Quit)
     {
@@ -328,6 +388,7 @@ int main(int argc, char **argv)
         mcsamp::local_player_process();
         bot(use_bot);
         bot_chat();
+        run_triggers();
         if (!board_opened && mcsamp::state() == mcsamp::State::Connected)
         {
             board_opened = true;
@@ -341,7 +402,8 @@ int main(int argc, char **argv)
     for (int i = 5; i < argc; i++)
     {
         if (!strcmp(argv[i], "bot") || !strcmp(argv[i], "bot_spawn") || !strcmp(argv[i], "walk") ||
-            !strncmp(argv[i], "say:", 4) || !strncmp(argv[i], "cmd:", 4) || !strncmp(argv[i], "wait:", 5))
+            !strncmp(argv[i], "say:", 4) || !strncmp(argv[i], "cmd:", 4) || !strncmp(argv[i], "wait:", 5) ||
+            !strncmp(argv[i], "on:", 3))
             continue;
         const bool ok = check(argv[i]);
         printf("CHECK %-24s %s\n", argv[i], ok ? "PASS" : "FAIL");

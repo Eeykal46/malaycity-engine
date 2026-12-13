@@ -405,6 +405,41 @@ body.cb #ch{z-index:51;overflow-y:auto;justify-content:flex-start;-webkit-overfl
 body.cb #ch::-webkit-scrollbar{width:0;height:0}
 body.dlo #isl{display:none!important}   /* dialog dibuka: tajuk sudah dlm dialog -> pulau disorok (tiada bertindih) */
 
+/* S5b panel kekunci SA-MP (user pilih gaya 4 + butang app lama, 13 Dis 2026): butang C13 "Armor Plate" sama app Android
+   lama (gui/widgets/button.cpp 4 Dis: plat besi 2 tona + sorot, LED merah berdenyut atas, skru bucu bawah, tekan =
+   tenggelam + LED biru + huruf merah; buka = ikon cip I4, tutup = chevron). Tempat app lama: kiri, bawah log chat.
+   Butang: < TAB ALT H F Y N 2 (ESC = S11 textdraw, G = S6 kenderaan: ditambah bila fasa siap). Demo tools/demo/demo_keys.html */
+#kp{position:fixed;left:max(7px,env(safe-area-inset-left));top:calc(max(9px,env(safe-area-inset-top)) + 138px);z-index:22;
+  display:flex;gap:6px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#kp.hide,body.spw #kp,body.mdl #kp,body.cb #kp,body.kb #kp,body.kbj #kp{display:none}
+#kpRow{display:flex;gap:6px}
+#kpRow.hide,#kpOpen.hide,#kpTip.hide{display:none}
+.k13{position:relative;width:38px;height:36px;flex:none;-webkit-tap-highlight-color:transparent}
+.k13 .pl{position:absolute;inset:0;border-radius:4.3px;
+  background:linear-gradient(180deg,rgb(56,56,62) 0%,rgb(56,56,62) 32%,rgb(17,17,20) 66%,rgb(17,17,20) 100%);
+  box-shadow:0 2.5px 0 rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1.5px 0 rgba(0,0,0,.6)}
+.k13 .led{position:absolute;left:16%;right:16%;top:6.5%;height:2.3px;border-radius:2px;background:var(--red);
+  box-shadow:0 0 5px rgba(255,46,77,.9),0 0 2px rgba(255,46,77,.7);animation:k13led 2.4s ease-in-out infinite}
+@keyframes k13led{0%,100%{opacity:.72}50%{opacity:1}}
+.k13 .sc{position:absolute;bottom:3.4px;width:2.4px;height:2.4px;border-radius:50%;background:rgba(128,128,136,.9)}
+.k13 .sc.l{left:3.4px}.k13 .sc.r{right:3.4px}
+.k13 .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:2px;
+  font:400 14px McMono,monospace;color:rgb(232,232,234);text-shadow:.6px 0 0 rgb(232,232,234)}
+.k13 .t.s{font-size:12px;letter-spacing:.02em}
+.k13 svg{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-9px 0 0 -10px;fill:none;stroke:rgb(232,232,234);
+  stroke-width:2;stroke-linecap:square}
+.k13.dn .pl{top:1.6px;bottom:-1.6px;background:linear-gradient(180deg,rgb(44,16,21) 0%,rgb(44,16,21) 32%,rgb(18,6,9) 66%,rgb(18,6,9) 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,46,77,.35),inset 0 1px 0 rgba(255,255,255,.06)}
+.k13.dn .led{top:calc(6.5% + 1.6px);background:#3EE6FF;box-shadow:0 0 5px rgba(62,230,255,.9);animation:none}
+.k13.dn .sc{bottom:1.8px}
+.k13.dn .t{color:var(--red);text-shadow:.6px 0 0 var(--red);padding-top:5px}
+.k13.dn svg{stroke:var(--red);margin-top:-6px}
+.k13.hl .led{animation-duration:.9s}   /* F bila special action aktif: LED denyut laju */
+#kpTip{position:absolute;left:0;top:44px;padding:4px 8px;background:rgba(0,0,0,.82);font:400 8.5px McMono,monospace;
+  letter-spacing:.13em;color:#F5F5F7;display:flex;align-items:center;gap:6px;white-space:nowrap;pointer-events:none;
+  clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);box-shadow:inset 0 0 0 1px rgba(255,46,77,.55)}
+#kpTip .dot{width:5px;height:5px}
+
 /* 2. Edit HUD */
 #he{position:fixed;inset:0;z-index:55;touch-action:none}
 #he .dim{background:rgba(5,2,3,.18)}   /* 28 Okt: lebih cerah - ikon butang GTA asal dilukis di bawah */
@@ -684,6 +719,20 @@ body.pm .pill:active,body.pm .round:active{transform:none}
 <div id="spw" class="hide"></div>
 <!-- 16. log chat (S4 gaya A) -->
 <div id="ch"></div>
+<div id="kp" class="hide">
+  <div class="k13" id="kpOpen" data-k="open"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></div>
+  <div id="kpRow" class="hide">
+    <div class="k13" data-k="close"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><svg viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M15 6 L9 12 L15 18"/></svg></div>
+    <div class="k13" data-k="tab"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><span class="t s">TAB</span></div>
+    <div class="k13" data-k="alt"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><span class="t s">ALT</span></div>
+    <div class="k13" data-k="h"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><span class="t">H</span></div>
+    <div class="k13" data-k="f"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><span class="t">F</span></div>
+    <div class="k13" data-k="y"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><span class="t">Y</span></div>
+    <div class="k13" data-k="n"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><span class="t">N</span></div>
+    <div class="k13" data-k="2"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><span class="t">2</span></div>
+  </div>
+  <div id="kpTip" class="hide"></div>
+</div>
 
 <!-- 2. kill feed -->
 <div id="cn" class="hide"><div class="ga"><div class="wm">MALAY<b>CITY</b></div><div class="tx">Connecting to server… <span id="cnH" class="muted"></span></div><div class="pb"><i></i></div></div></div>
@@ -895,10 +944,35 @@ function updHot(){
     // NOTA: offsetParent sentiasa null utk position:fixed -> guna getComputedStyle
     if(!(i.classList.contains('hide')||getComputedStyle(i).display==='none'))list.push(i.getBoundingClientRect());
     list.push(chHot());
+    var kp=$('kp');if(kp&&getComputedStyle(kp).display!=='none')list.push(kp.getBoundingClientRect());   // S5b panel kekunci
     hot(list);
   }catch(e){}
 }
 addEventListener('resize',function(){setTimeout(updHot,50)});
+
+/* ---------- S5b panel kekunci SA-MP (C13) ---------- */
+// C++ hantar "kp" 1/0 (pemain spawn + hidup) dan "sa" {f:"STOP DANCE",use:"SIP"} / null (apa F buat sekarang).
+// Butang: open/close panel (diingat), TAB = senarai pemain, lain = send('key', nama) -> kekunci SA-MP dalam sync.
+var KP={on:false,open:!!lsGet('kpOpen',false),sa:null};
+function kpRender(){
+  var vis=KP.on&&S.conn;
+  $('kp').classList.toggle('hide',!vis);
+  $('kpOpen').classList.toggle('hide',KP.open);
+  $('kpRow').classList.toggle('hide',!KP.open);
+  var t=$('kpTip'),f=document.querySelector('#kpRow [data-k="f"]'),a=KP.sa;
+  if(a&&a.f&&KP.open){t.innerHTML='<span class="dot"></span>F = '+esc(a.f)+(a.use?' &nbsp;·&nbsp; PUNCH = '+esc(a.use):'');t.classList.remove('hide')}
+  else t.classList.add('hide');
+  if(f)f.classList.toggle('hl',!!(a&&a.f));
+  updHot();
+}
+function kpPress(b){
+  var k=b.getAttribute('data-k');
+  b.classList.add('dn');setTimeout(function(){b.classList.remove('dn')},160);
+  if(k==='open'||k==='close'){KP.open=k==='open';lsSet('kpOpen',KP.open);send(KP.open?'kp_open':'kp_close');kpRender();return}
+  if(k==='tab'){if(!anyModal())openSb();return}
+  send('key',k);
+}
+$('kp').addEventListener('pointerdown',function(e){var b=e.target.closest('.k13');if(!b)return;e.preventDefault();kpPress(b)});
 
 /* ---------- pulau: lihat "PULAU PINTAR" di bawah ---------- */
 $('isl').addEventListener('click',function(){
@@ -1987,6 +2061,8 @@ recv:function(ev,d){
     case 'vc_chk':if(S.vcData){S.vcData.chk=+d;if(S.tab===1&&S.vc)renderVc()}break;
     case 'vc_lvl':meter(+d);break;
     case 'spawn':spwShow(d);break;
+    case 'kp':KP.on=+d===1;kpRender();break;   // S5b panel kekunci: pemain spawn + hidup
+    case 'sa':KP.sa=d||null;if(KP.sa&&KP.sa.f)KP.open=true;kpRender();break;   // S5b: special action aktif, F buat apa
     case 'hud':var h=+d||0;document.body.classList.toggle('kb',!!(h&1));document.body.classList.toggle('sp',!!(h&2));document.body.classList.toggle('pn',!!(h&4));updHot();break;
     case 'kbj':document.body.classList.toggle('kbj',+d===1);updHot();break;
     case 'kbh':kbH(d);break;   // 22 Okt: tinggi papan kekunci Android (pecahan skrin) dari McUi.java   // bar input papan kekunci Android (atas skrin)

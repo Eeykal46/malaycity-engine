@@ -8,7 +8,10 @@
 
 #include <chrono>
 #include <cmath>
+#include <cctype>
+#include <cstdio>
 #include <cstring>
+#include <strings.h>
 #include <string>
 #include <vector>
 
@@ -43,6 +46,26 @@ struct FakeRemote
     unsigned moves = 0;
 };
 FakeRemote Remotes[1004];
+
+// S5b: animasi bernama terakhir setiap ped (pemain sendiri = slot 1004) + special action palsu
+struct FakeAnim
+{
+    bool active = false;
+    char lib[16] = {}, name[24] = {};
+    float delta = 4.0f;
+    bool loop = false, lock_x = false, lock_y = false, freeze = false;
+    int time = 0;
+    double start = 0.0;
+};
+FakeAnim Anims[1005];
+struct FakeSpecial
+{
+    bool jetpack = false, hands_up = false, phone = false, piss = false, cuffed = false, carry = false, duck = false;
+    uint8_t stuff = 0;
+};
+FakeSpecial Specials[1005];
+double StickUntil;   // samp_test "on:...=stick": kayu bedik ke depan (gerak tari)
+bool AttackPress;    // samp_test "on:...=attack": butang tumbuk sekali (minum)
 
 double seconds()
 {
@@ -355,6 +378,25 @@ void fighting_style(int32_t who, uint8_t style)
         mc_samp_log("FAKE fighting_style id %d %u", (int)who, (unsigned)style);
 }
 
+FakeAnim &anim_of(int32_t who)
+{
+    return Anims[who == mcsamp::game::LocalPed ? 1004 : (who >= 0 && who < 1004 ? who : 1004)];
+}
+
+FakeSpecial &special_of(int32_t who)
+{
+    return Specials[who == mcsamp::game::LocalPed ? 1004 : (who >= 0 && who < 1004 ? who : 1004)];
+}
+
+const char *who_text(int32_t who, char *buf, size_t n)
+{
+    if (who == mcsamp::game::LocalPed)
+        snprintf(buf, n, "self");
+    else
+        snprintf(buf, n, "id %d", (int)who);
+    return buf;
+}
+
 AnimResult animation(int32_t who, const Animation &a)
 {
     if (!strncmp(a.lib, "NOSUCH", 6))
@@ -378,15 +420,223 @@ AnimResult animation(int32_t who, const Animation &a)
         mc_samp_log("FAKE animation self %s:%s loop %d time %d", a.lib, a.name, (int)a.loop, (int)a.time);
     else
         mc_samp_log("FAKE animation id %d %s:%s loop %d time %d", (int)who, a.lib, a.name, (int)a.loop, (int)a.time);
+    FakeAnim &f = anim_of(who);
+    f.active = true;
+    snprintf(f.lib, sizeof(f.lib), "%s", a.lib);
+    snprintf(f.name, sizeof(f.name), "%s", a.name);
+    f.delta = a.delta;
+    f.loop = a.loop;
+    f.lock_x = a.lock_x;
+    f.lock_y = a.lock_y;
+    f.freeze = a.freeze;
+    f.time = a.time;
+    f.start = seconds();
     return AnimResult::Played;
 }
 
 void clear_animation(int32_t who)
 {
+    anim_of(who).active = false;
     if (who == LocalPed)
         mc_samp_log("FAKE clear_animation self");
     else
         mc_samp_log("FAKE clear_animation id %d", (int)who);
+}
+
+// ---- S5b special action (palsu: keadaan dalam memori, setiap mula / henti dilog)
+bool special_has(int32_t who, uint8_t action)
+{
+    const FakeSpecial &s = special_of(who);
+    switch (action)
+    {
+    case special::Duck:
+        return s.duck;
+    case special::Jetpack:
+        return s.jetpack;
+    case special::HandsUp:
+        return s.hands_up;
+    case special::Cellphone:
+        return s.phone;
+    case special::Pissing:
+        return s.piss;
+    case special::Beer:
+    case special::Cigar:
+    case special::Wine:
+    case special::Sprunk:
+        return s.stuff == action;
+    case special::Cuffed:
+        return s.cuffed;
+    case special::Carry:
+        return s.carry;
+    default:
+        return false;
+    }
+}
+
+bool special_start(int32_t who, uint8_t action)
+{
+    FakeSpecial &s = special_of(who);
+    char w[16];
+    mc_samp_log("FAKE special_start %s action %u", who_text(who, w, sizeof(w)), (unsigned)action);
+    switch (action)
+    {
+    case special::Duck:
+        if (who == LocalPed)
+            return false;
+        s.duck = true;
+        return true;
+    case special::Jetpack:
+        s.jetpack = true;
+        return true;
+    case special::HandsUp:
+        s.hands_up = true;
+        return true;
+    case special::Cellphone:
+        s.phone = true;
+        return true;
+    case special::Pissing:
+        s.piss = true;
+        return true;
+    case special::Beer:
+    case special::Cigar:
+    case special::Wine:
+    case special::Sprunk:
+        s.stuff = action;
+        return true;
+    case special::Cuffed:
+        s.cuffed = true;
+        return true;
+    case special::Carry:
+        s.carry = true;
+        return true;
+    default:
+        return false;
+    }
+}
+
+void special_stop(int32_t who, uint8_t action)
+{
+    FakeSpecial &s = special_of(who);
+    char w[16];
+    mc_samp_log("FAKE special_stop %s action %u", who_text(who, w, sizeof(w)), (unsigned)action);
+    switch (action)
+    {
+    case special::Duck:
+        s.duck = false;
+        break;
+    case special::Jetpack:
+        s.jetpack = false;
+        break;
+    case special::HandsUp:
+        s.hands_up = false;
+        anim_of(who).active = false;
+        break;
+    case special::Cellphone:
+        s.phone = false;
+        break;
+    case special::Pissing:
+        s.piss = false;
+        break;
+    case special::Beer:
+    case special::Cigar:
+    case special::Wine:
+    case special::Sprunk:
+        s.stuff = 0;
+        break;
+    case special::Cuffed:
+        s.cuffed = false;
+        break;
+    case special::Carry:
+        s.carry = false;
+        break;
+    default:
+        break;
+    }
+}
+
+void special_process()
+{
+}
+
+bool ped_female(int32_t)
+{
+    return false;
+}
+
+bool ped_in_vehicle(int32_t)
+{
+    return false;
+}
+
+bool animation_playing(int32_t who)
+{
+    // animasi tak berulang (bukan loop) habis selepas 1 s; masa positif = habis ikut masa (ms)
+    const FakeAnim &f = anim_of(who);
+    if (!f.active)
+        return false;
+    if (f.time > 0)
+        return seconds() - f.start < f.time / 1000.0;
+    return f.loop || seconds() - f.start < 1.0;
+}
+
+bool animation_held(int32_t who, const char *name)
+{
+    const FakeAnim &f = anim_of(who);
+    return name && f.freeze && !strcasecmp(f.name, name);
+}
+
+void animation_stop(int32_t who)
+{
+    anim_of(who).active = false;
+    char w[16];
+    mc_samp_log("FAKE animation_stop %s", who_text(who, w, sizeof(w)));
+}
+
+void local_stick(int16_t &lr, int16_t &ud, bool &sprint)
+{
+    lr = 0;
+    ud = seconds() < StickUntil ? -128 : 0;
+    sprint = false;
+}
+
+bool local_attack_pressed()
+{
+    const bool pressed = AttackPress;
+    AttackPress = false;
+    return pressed;
+}
+
+uint32_t anim_key(const char *name)
+{
+    // FNV-1a huruf besar (GTA guna CKeyGen; palsu cuma perlu tetap dalam satu proses)
+    uint32_t h = 2166136261u;
+    for (const char *p = name; p && *p; ++p)
+    {
+        h ^= (uint8_t)toupper((unsigned char)*p);
+        h *= 16777619u;
+    }
+    return h;
+}
+
+bool local_animation(NetAnim &a)
+{
+    a = NetAnim();
+    const FakeAnim &f = anim_of(LocalPed);
+    if (animation_playing(LocalPed))
+    {
+        a.named = true;
+        snprintf(a.lib, sizeof(a.lib), "%s", f.lib);
+        snprintf(a.name, sizeof(a.name), "%s", f.name);
+        a.delta = f.delta;
+        a.loop = f.loop;
+        a.lock_x = f.lock_x;
+        a.lock_y = f.lock_y;
+        a.freeze = f.freeze;
+        a.time = f.time > 0 ? 1 : f.time < 0 ? -1 : 0;
+        return true;
+    }
+    a.native_key = anim_key(Walk ? "WALK_civi" : "IDLE_stance");
+    return true;
 }
 
 void process()
@@ -411,4 +661,15 @@ void process()
 void fake_walk(bool on)
 {
     Walk = on;
+}
+
+// S5b: pencetus samp_test "on:<teks>=stick" / "=attack"
+void fake_stick_up(double duration)
+{
+    StickUntil = seconds() + duration;
+}
+
+void fake_attack()
+{
+    AttackPress = true;
 }

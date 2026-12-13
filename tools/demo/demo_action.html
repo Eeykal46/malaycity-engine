@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<!-- Demo butang special action SA-MP (fasa S5b). Demo sahaja: user pilih gaya dulu, baru kod mcui ditulis.
+     Di PC, SA-MP guna kekunci F (berhenti tari / telefon / kencing / angkat tangan, buang botol / rokok) dan klik kiri
+     (minum / hisap). Telefon tiada kekunci, jadi perlu butang skrin bila special action aktif.
+     ?v=1  pulau aksi: pulau atas bertukar jadi nama aksi + butang dalam pulau
+     ?v=2  butang bulat kanan: butang bulat gaya kaca dekat butang GTA (zon ibu jari kanan)
+     ?v=3  pil bawah tengah: pil hitam bawah skrin, nama aksi + butang
+     ?v=4  panel kekunci SA-MP: baris kekunci kiri (ALT F H Y N, macam app SA-MP mudah alih); F = berhenti / buang,
+           minum guna butang tumbuk GTA
+     &s=dance | beer   keadaan: menari (STOP) atau pegang bir (SIP + DROP)
+     Saiz iPhone 13 Pro landskap 844x390 @3x. Tiada kuning. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:McTek;src:url("../../mc/ui/mcui/f/tektur900y.ttf");font-weight:900}
+@font-face{font-family:McMono;src:url("../../platform/ios/launcher/assets/launcher/media/fonts/share-tech-mono-latin-400-normal.woff2")}
+:root{--red:#FF2E4D}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:844px;height:390px;overflow:hidden;background:#05070c}
+body{position:relative;font-family:Inter,-apple-system,system-ui,sans-serif;color:#fff}
+.sky{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 85%,#22324f 0%,#0f1729 50%,#05070c 100%)}
+.ground{position:absolute;left:-10%;right:-10%;bottom:-60px;height:200px;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 25%,#1d2330 0%,#0b0e15 70%)}
+.building{position:absolute;bottom:150px;background:linear-gradient(180deg,#111827,#0a0f19);opacity:.9}
+.lamp{position:absolute;height:2px;border-radius:2px;background:#ff9a6a;opacity:.3;filter:blur(1px)}
+/* HUD GTA (tempat letak, pudar) */
+.radar{position:absolute;left:22px;top:22px;width:80px;height:80px;border-radius:50%;border:3px solid rgba(0,0,0,.75);
+  background:radial-gradient(circle,#2b3a2b 0%,#1a241a 70%);box-shadow:0 0 0 1px rgba(255,255,255,.15);opacity:.8}
+.radar:after{content:"";position:absolute;left:50%;top:50%;width:0;height:0;transform:translate(-50%,-60%);
+  border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:10px solid #fff}
+.hud{position:absolute;right:18px;top:22px;text-align:right;font:900 15px McTek,Impact,sans-serif;opacity:.8}
+.hud .clock{color:#d8d8d8;font-size:14px}
+.hud .money{color:#3a9b44;letter-spacing:1px;text-shadow:1px 1px 0 #000}
+.hud .hp{display:inline-block;width:86px;height:7px;background:#5a1010;border:1px solid #000;margin-top:4px}
+.hud .hp i{display:block;width:80%;height:100%;background:#b4191d}
+/* butang sentuh GTA (tempat letak): tumbuk, lompat, pecut, kayu bedik kiri */
+.gb{position:absolute;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.28);
+  display:flex;align-items:center;justify-content:center;font:900 9px McTek,Impact,sans-serif;color:rgba(255,255,255,.55);letter-spacing:1px}
+.stick{position:absolute;left:58px;bottom:44px;width:96px;height:96px;border-radius:50%;border:2px dashed rgba(255,255,255,.16)}
+.stick i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,255,255,.12)}
+.gtanote{position:absolute;font:400 7.5px McMono,monospace;color:rgba(255,255,255,.35);letter-spacing:.08em}
+/* ped (siluet) */
+.ped{position:absolute;left:400px;bottom:86px;width:44px}
+/* pulau notis asas (gaya launcher) */
+.isl{position:absolute;left:50%;top:9px;transform:translateX(-50%);height:32px;padding:0 16px 0 13px;display:flex;align-items:center;
+  gap:9px;background:#000;font:400 11.5px McMono,monospace;letter-spacing:.12em;text-transform:uppercase;color:#F5F5F7;white-space:nowrap;
+  clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);
+  box-shadow:inset 0 0 0 1px rgba(255,46,77,.75)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);flex:none}
+.label{position:absolute;left:18px;bottom:12px;font:900 11px McTek,Impact,sans-serif;letter-spacing:2px;color:rgba(255,255,255,.6)}
+.label b{color:var(--red)}
+
+/* --- 1: pulau aksi (pulau atas lebih tinggi, butang di dalam) --- */
+.v1 .isl{height:40px;padding:0 6px 0 14px;gap:10px}
+.v1 .act{font:400 11.5px McMono,monospace;letter-spacing:.12em}
+.v1 .act small{display:block;font-size:7.5px;letter-spacing:.14em;color:rgba(245,245,247,.5);margin-top:1px}
+.v1 .ib{height:28px;padding:0 13px;display:flex;align-items:center;font:900 10px McTek,Impact,sans-serif;letter-spacing:1.5px;
+  background:#16161a;color:#F5F5F7;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.v1 .ib.p{background:var(--red);color:#fff;box-shadow:none}
+/* --- 2: butang bulat kanan (kaca) --- */
+.v2 .rb{position:absolute;width:56px;height:56px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(12,12,16,.62);backdrop-filter:blur(8px);border:1.5px solid rgba(255,255,255,.28);
+  box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+.v2 .rb b{font:900 17px McTek,Impact,sans-serif;line-height:1}
+.v2 .rb span{font:400 7px McMono,monospace;letter-spacing:.14em;margin-top:3px;color:rgba(255,255,255,.75)}
+.v2 .rb.p{background:rgba(255,46,77,.9);border-color:rgba(255,255,255,.35)}
+.v2 .rb.p span{color:#fff}
+.v2 .tagr{position:absolute;right:16px;padding:4px 9px;background:#000;font:400 8.5px McMono,monospace;letter-spacing:.14em;color:#F5F5F7;
+  display:flex;align-items:center;gap:6px;clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);
+  box-shadow:inset 0 0 0 1px rgba(255,46,77,.6)}
+/* --- 3: pil bawah tengah --- */
+.v3 .pill{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);height:46px;padding:0 7px 0 16px;display:flex;align-items:center;gap:12px;
+  background:rgba(0,0,0,.86);border-radius:23px;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 6px 20px rgba(0,0,0,.5)}
+.v3 .pt{font:900 12px McTek,Impact,sans-serif;letter-spacing:1.5px;white-space:nowrap}
+.v3 .pt small{display:block;font:400 7.5px McMono,monospace;letter-spacing:.14em;color:rgba(255,255,255,.5);margin-top:2px}
+.v3 .pb{height:34px;min-width:70px;padding:0 14px;border-radius:17px;display:flex;align-items:center;justify-content:center;gap:6px;
+  font:900 10.5px McTek,Impact,sans-serif;letter-spacing:1.5px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.v3 .pb.p{background:var(--red);box-shadow:none}
+/* --- 4: panel kekunci SA-MP (kiri tengah) --- */
+.v4 .kp{position:absolute;left:12px;top:128px;display:flex;flex-direction:column;gap:6px}
+.v4 .k{width:38px;height:30px;display:flex;align-items:center;justify-content:center;font:900 11px McTek,Impact,sans-serif;letter-spacing:1px;
+  background:rgba(0,0,0,.72);color:rgba(245,245,247,.85);clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.v4 .k.on{background:var(--red);color:#fff;box-shadow:0 0 12px rgba(255,46,77,.6)}
+.v4 .hint{position:absolute;left:58px;font:400 8px McMono,monospace;letter-spacing:.12em;color:#F5F5F7;background:rgba(0,0,0,.78);padding:4px 8px;
+  clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)}
+.v4 .ring{position:absolute;border-radius:50%;border:2px solid var(--red);box-shadow:0 0 10px rgba(255,46,77,.7)}
+.v4 .rtag{position:absolute;font:400 7.5px McMono,monospace;letter-spacing:.14em;color:#fff;background:var(--red);padding:2px 6px}
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<div class="building" style="left:40px;width:120px;height:120px"></div>
+<div class="building" style="left:180px;width:70px;height:170px"></div>
+<div class="building" style="left:560px;width:90px;height:150px"></div>
+<div class="building" style="left:680px;width:130px;height:100px"></div>
+<div class="lamp" style="left:250px;bottom:150px;width:80px"></div>
+<div class="lamp" style="left:520px;bottom:152px;width:60px"></div>
+<div class="ground"></div>
+<div class="radar"></div>
+<div class="hud"><div class="clock">21:45</div><div class="money">$00012500</div><div class="hp"><i></i></div></div>
+<div class="stick"><i></i></div>
+<div class="gtanote" style="left:62px;bottom:30px">GTA MOVE STICK</div>
+<div class="gb" id="gPunch" style="right:26px;bottom:34px;width:62px;height:62px">PUNCH</div>
+<div class="gb" style="right:100px;bottom:22px;width:44px;height:44px">JUMP</div>
+<div class="gb" style="right:96px;bottom:78px;width:44px;height:44px">RUN</div>
+<svg class="ped" viewBox="0 0 44 110" id="ped">
+  <circle cx="22" cy="10" r="8" fill="#0b0d12" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+  <path d="M10 22 Q22 18 34 22 L37 60 L30 60 L29 105 L23 105 L22 66 L21 105 L15 105 L14 60 L7 60 Z" fill="#0b0d12" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+  <g id="arms"></g>
+</svg>
+<div id="ui"></div>
+<div class="label" id="lab"></div>
+<script>
+var q=new URLSearchParams(location.search),v=q.get('v')||'1',s=q.get('s')||'dance';
+document.body.classList.add('v'+v);
+var dance=s==='dance';
+// ped: tangan ke atas bila menari, botol di tangan bila bir
+document.getElementById('arms').innerHTML=dance?
+  '<path d="M10 24 L2 2 L7 1 L15 22 Z M34 24 L42 2 L37 1 L29 22 Z" fill="#0b0d12" stroke="rgba(255,255,255,.35)" stroke-width="1"/>':
+  '<path d="M33 24 L40 44 L35 46 L29 27 Z" fill="#0b0d12" stroke="rgba(255,255,255,.35)" stroke-width="1"/><rect x="36" y="36" width="5" height="13" rx="1.5" fill="#3a7d4a" stroke="rgba(255,255,255,.5)" stroke-width=".6"/>';
+var ACT=dance?'DANCE':'BEER',SUB=dance?'MOVE STICK TO DANCE':'TAP SIP TO DRINK';
+var ui=document.getElementById('ui'),h='';
+if(v==='1'){
+  h='<div class="isl"><span class="dot"></span><div class="act">'+ACT+'<small>'+SUB+'</small></div>'+
+    (dance?'<div class="ib p">STOP</div>':'<div class="ib p">SIP</div><div class="ib">DROP</div>')+'</div>';
+}else if(v==='2'){
+  h='<div class="isl"><span class="dot"></span><span>MALAY CITY</span></div>';
+  h+='<div class="tagr" style="bottom:182px"><span class="dot" style="width:5px;height:5px"></span>'+ACT+'</div>';
+  if(dance) h+='<div class="rb p" style="right:24px;bottom:110px"><b>F</b><span>STOP</span></div>';
+  else h+='<div class="rb p" style="right:24px;bottom:110px"><b>&#9673;</b><span>SIP</span></div><div class="rb" style="right:90px;bottom:132px"><b>F</b><span>DROP</span></div>';
+}else if(v==='3'){
+  h='<div class="isl"><span class="dot"></span><span>MALAY CITY</span></div>';
+  h+='<div class="pill"><span class="dot"></span><div class="pt">'+ACT+'<small>'+SUB+'</small></div>'+
+    (dance?'<div class="pb p">STOP</div>':'<div class="pb p">SIP</div><div class="pb">DROP</div>')+'</div>';
+}else{
+  h='<div class="isl"><span class="dot"></span><span>MALAY CITY</span></div>';
+  h+='<div class="kp"><div class="k">ALT</div><div class="k on">F</div><div class="k">H</div><div class="k">Y</div><div class="k">N</div></div>';
+  h+='<div class="hint" style="top:164px">'+(dance?'F = STOP DANCE':'F = DROP BOTTLE')+'</div>';
+  if(!dance){var p=document.getElementById('gPunch').getBoundingClientRect();
+    h+='<div class="ring" style="left:'+(p.left-4)+'px;top:'+(p.top-4)+'px;width:'+(p.width+8)+'px;height:'+(p.height+8)+'px"></div>';
+    h+='<div class="rtag" style="left:'+(p.left-6)+'px;top:'+(p.top-17)+'px">PUNCH = SIP</div>';}
+}
+ui.innerHTML=h;
+var NAMES={1:'PULAU AKSI',2:'BUTANG BULAT KANAN',3:'PIL BAWAH TENGAH',4:'PANEL KEKUNCI SA-MP'};
+document.getElementById('lab').innerHTML='<b>'+v+'</b> &nbsp;'+NAMES[v]+' &nbsp;·&nbsp; '+(dance?'MENARI':'PEGANG BIR');
+</script>
+</body>
+</html>

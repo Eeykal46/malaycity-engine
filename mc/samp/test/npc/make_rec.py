@@ -3,10 +3,13 @@
 # Jana rakaman NPC SA-MP 0.3.7 (.rec on-foot) untuk ujian S3: MC_Walker berdiri 2 s, jalan ke timur di jalan depan
 # rumah CJ (Grove Street), berhenti 2 s, lari balik ke barat, berhenti 1 s. Skrip NPC npc/mc_walk.pwn main semula bila
 # habis (kira-kira 25 s satu pusingan).
+# S5b: rakaman kedua mc_show (arg "show"): MC_Walker berdiri di jalan dan buat special action ikut urutan /s5b langkah
+# 16-24 (setiap satu 4 s): telefon, angkat tangan, bir (teguk di tengah), gari, angkat barang, kencing, tari, jetpack
+# (naik 4 m), biasa. Animasi u32 = ID jadual SA-MP (mc/samp/core/anim_names.cpp) | bendera << 16 (delta 4, bit 8 loop).
 # Format (SA-MP wiki ".rec file"): kepala 8 bait (int 1000, int 2 = on-foot), kemudian blok 72 bait = u32 masa (ms) +
 # ONFOOT_SYNC_DATA 68 bait (lr, ud, kekunci, pos xyz, quaternion w x y z, nyawa, perisai, senjata, aksi khas, laju xyz,
 # surf xyz, id kenderaan surf, animasi). Laju dalam unit GTA (meter setiap frame 50 fps).
-#   python3 make_rec.py <output.rec>
+#   python3 make_rec.py <output.rec> [walk | show]
 import math
 import struct
 import sys
@@ -29,10 +32,50 @@ def quaternion(heading):
     return math.cos(heading / 2), 0.0, 0.0, -math.sin(heading / 2)
 
 
-def block(time_ms, x, heading, speed_x, keys, ud):
+def block(time_ms, x, heading, speed_x, keys, ud, special=0, anim=0, z=ROAD_Z, speed_z=0.0):
     w, qx, qy, qz = quaternion(heading)
-    return struct.pack("<IHHH3f4fBBBB3f3fHI", time_ms, 0, ud, keys, x, ROAD_Y, ROAD_Z, w, qx, qy, qz,
-                       100, 0, 0, 0, speed_x / 50.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0)
+    return struct.pack("<IHHH3f4fBBBB3f3fHI", time_ms, 0, ud, keys, x, ROAD_Y, z, w, qx, qy, qz,
+                       100, 0, 0, special, speed_x / 50.0, 0.0, speed_z / 50.0, 0.0, 0.0, 0.0, 0, anim)
+
+
+# S5b: special action SA-MP + ID animasi (jadual anim_names.cpp)
+SHOW_X = 2493.0
+ANIM_LOOP = 0x0104 << 16   # delta 4 + loop
+ANIM_ONCE = 0x0004 << 16   # delta 4
+BAR_DNK_STNDM_LOOP = 16
+PAULNMAC_PISS_LOOP = 984
+WOP_DANCE_LOOP = 1745
+WOP_DANCE_B1 = 1729
+
+
+def build_show():
+    blocks = []
+    time_ms = 0
+
+    def hold(ms, special, anim=0, z=ROAD_Z, speed_z=0.0):
+        nonlocal time_ms
+        for _ in range(ms // STEP_MS):
+            blocks.append(block(time_ms, SHOW_X, HEADING_WEST, 0.0, 0, 0, special, anim, z, speed_z))
+            time_ms += STEP_MS
+
+    hold(4000, 11)                                     # 16 telefon
+    hold(4000, 10)                                     # 17 angkat tangan
+    hold(1500, 20)                                     # 18 bir di tangan
+    hold(2000, 20, BAR_DNK_STNDM_LOOP | ANIM_ONCE)     #    teguk
+    hold(500, 20)
+    hold(4000, 24)                                     # 19 gari
+    hold(4000, 25)                                     # 20 angkat barang
+    hold(4000, 68, PAULNMAC_PISS_LOOP | ANIM_LOOP)     # 21 kencing
+    hold(2000, 5, WOP_DANCE_LOOP | ANIM_LOOP)          # 22 tari
+    hold(1000, 5, WOP_DANCE_B1 | ANIM_ONCE)            #    gerak tari
+    hold(1000, 5, WOP_DANCE_LOOP | ANIM_LOOP)
+    for i in range(20):                                # 23 jetpack: naik 4 m dalam 2 s, terapung 2 s
+        rise = min(i, 19) * 0.2 if i < 20 else 4.0
+        blocks.append(block(time_ms, SHOW_X, HEADING_WEST, 0.0, 0, 0, 2, 0, ROAD_Z + rise, 2.0))
+        time_ms += STEP_MS
+    hold(2000, 2, 0, ROAD_Z + 4.0)
+    hold(3000, 0)                                      # 24 biasa
+    return blocks, time_ms
 
 
 def build():
@@ -63,10 +106,10 @@ def build():
 
 
 def main():
-    if len(sys.argv) != 2:
-        print("usage: make_rec.py <output.rec>", file=sys.stderr)
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("walk", "show")):
+        print("usage: make_rec.py <output.rec> [walk | show]", file=sys.stderr)
         return 2
-    blocks, duration = build()
+    blocks, duration = build_show() if len(sys.argv) == 3 and sys.argv[2] == "show" else build()
     with open(sys.argv[1], "wb") as f:
         f.write(struct.pack("<ii", 1000, 2))
         for b in blocks:

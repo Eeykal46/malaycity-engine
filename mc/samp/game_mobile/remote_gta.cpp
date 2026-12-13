@@ -165,6 +165,23 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
     const float dx = target.x - pos.x, dy = target.y - pos.y, dz = target.z - pos.z;
     const float dist = std::sqrt(dx * dx + dy * dy);
     const float heading = heading_of(d);
+    // S5b jetpack: ped skrip terapung (task jetpack AI tolak graviti sahaja), jadi laju diberi terus: laju sync +
+    // pembetulan ke kedudukan sync (macam client R5 lerp laju pemain lain)
+    if (ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_JETPACK))
+    {
+        if (dist > 10.0f || std::fabs(dz) > 10.0f)
+        {
+            ped->Teleport(target, false);
+            ++r.teleports;
+        }
+        else
+        {
+            ped->SetIsStanding(false);
+            ped->SetMoveSpeed(d.vx + dx * 0.1f, d.vy + dy * 0.1f, d.vz + dz * 0.1f);
+        }
+        ped->m_fDesiredHeading = heading;
+        return;
+    }
     if (dist > TeleportDistance || std::fabs(dz) > 3.0f)
     {
         ped->Teleport(target, false);  // ped skrip: task (termasuk animasi S5) tak dibuang oleh Teleport
@@ -174,8 +191,12 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         ++r.teleports;
         return;
     }
-    // S5 ApplyAnimation pada pemain ni: animasi dibiar habis / ClearAnimations; tiada task jalan yang menggantinya
-    if (ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM))
+    // S5 ApplyAnimation pada pemain ni: animasi dibiar habis / ClearAnimations; tiada task jalan yang menggantinya.
+    // S5b angkat tangan / telefon sama (pemain lain R5 pun berdiri: task utama ganti kawalan)
+    CPedIntelligence *in = ped->GetPedIntelligence();
+    if (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM) ||
+        in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_HANDS_UP) ||
+        in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE))
         return;
     CTask *primary = ped->GetPedIntelligence()->GetTaskManager()->GetTask(CTaskManager::TASK_PRIORITY_PRIMARY);
     const float speed = std::sqrt(d.vx * d.vx + d.vy * d.vy) * 50.0f;
@@ -331,7 +352,9 @@ void remote_destroy(uint16_t id)
         return;
     RemotePed &r = Remotes[id];
     clear_blip(r.blip);
-    if (CPed *ped = remote_ped(id))
+    CPed *ped = remote_ped(id);
+    special_remote_cleanup(id, ped);  // S5b: objek di tangan, kesan kencing, gari, jetpack
+    if (ped)
         CTheScripts::RemoveThisPed(ped);
     const int32 marker = r.marker;
     r = RemotePed();

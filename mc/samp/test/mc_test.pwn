@@ -18,9 +18,13 @@
 // dan server hantar balik ke semua. Arahan tak dikenali: "SERVER: Unknown command.". /rcon login: OnRconLoginAttempt.
 // S5a: keadaan pemain. Taip /s5 = urutan S5 (bintang wanted, mabuk, gaya lawan + skil, graviti, lompat laju, tarian
 // + ClearAnimations, MC_Walker melambai (forcesync), wang). Log konsol "[TEST S5] step N: ... (phone: ...)".
+// S5b: special action. Taip /s5b = urutan S5B: jetpack, angkat tangan (F turunkan), telefon, tari (kayu bedik = gerak,
+// F berhenti), bir (butang tumbuk = minum), rokok, wain, sprunk, kencing, gari, angkat barang; kemudian MC_Walker buat
+// aksi yang sama (NPC: rakaman mc_show). Setiap langkah cetak special action yang server nampak dari sync telefon.
+// Panel kekunci (ALT F H Y N 2): OnPlayerKeyStateChange cetak "[TEST S5B] key ...".
 #include <a_samp>
 
-#define TEST_PHASE "S5"
+#define TEST_PHASE "S5b"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -661,6 +665,260 @@ public TestS5Step(playerid)
     return 1;
 }
 
+// ---- S5b Special action ----
+
+#if !defined SPECIAL_ACTION_PISSING
+    #define SPECIAL_ACTION_PISSING 68
+#endif
+#define S5B_NPC_SHOW "MC_S5B_SHOW"   // NPC MC_Walker tukar ke rakaman mc_show (npc/mc_walk.pwn)
+
+forward TestS5bStep(playerid);
+
+stock S5bSay(playerid, const text[])
+{
+    SendClientMessage(playerid, COLOR_TEST, text);
+    print(text);
+}
+
+// special action + animasi yang server nampak dari sync on-foot telefon (paket 207)
+stock S5bReport(playerid, step)
+{
+    new lib[32], name[32], message[144];
+    new index = GetPlayerAnimationIndex(playerid);
+    if (index)
+    {
+        GetAnimationName(index, lib, sizeof lib, name, sizeof name);
+    }
+    else
+    {
+        lib = "none";
+        name = "none";
+    }
+    format(message, sizeof message, "[TEST S5B] step %d: special action now %d, animation %d %s:%s, drunk %d", step,
+           GetPlayerSpecialAction(playerid), index, lib, name, GetPlayerDrunkLevel(playerid));
+    print(message);
+}
+
+public TestS5bStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s5b"), delay = 4000, w = WalkerId;
+    new bool:walker = (w != INVALID_PLAYER_ID && IsPlayerConnected(w));
+    new bool:npc = walker && IsPlayerNPC(w);
+    if (step > 1)
+    {
+        S5bReport(playerid, step);
+    }
+    switch (step)
+    {
+        case 1:
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_USEJETPACK);
+            S5bSay(playerid, "[TEST S5B] step 1: jetpack on your back. Fly with the stick, 8 s");
+            delay = 8000;
+        }
+        case 2:
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
+            S5bSay(playerid, "[TEST S5B] step 2: jetpack removed (you fall down, no jetpack left on the ground)");
+        }
+        case 3:
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_HANDSUP);
+            S5bSay(playerid, "[TEST S5B] step 3: hands up. Open the key panel and press F to put them down");
+            delay = 7000;
+        }
+        case 4:
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_USECELLPHONE);
+            S5bSay(playerid, "[TEST S5B] step 4: phone at your ear");
+            delay = 5000;
+        }
+        case 5:
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_STOPUSECELLPHONE);
+            S5bSay(playerid, "[TEST S5B] step 5: phone put away");
+            delay = 3000;
+        }
+        case 6:
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_DANCE1);
+            S5bSay(playerid, "[TEST S5B] step 6: you dance. Move the stick for dance moves");
+            delay = 5000;
+        }
+        case 7:
+        {
+            S5bSay(playerid, "[TEST S5B] step 7: still dancing? Now press F to stop");
+            delay = 5000;
+        }
+        case 8:
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_DRINK_BEER);
+            S5bSay(playerid, "[TEST S5B] step 8: beer in your hand. Tap the punch button to drink (drunk goes up)");
+            delay = 6000;
+        }
+        case 9:
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_SMOKE_CIGGY);
+            S5bSay(playerid, "[TEST S5B] step 9: cigar in your hand. Punch button = smoke");
+            delay = 5000;
+        }
+        case 10:
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_DRINK_WINE);
+            S5bSay(playerid, "[TEST S5B] step 10: wine bottle in your hand");
+        }
+        case 11:
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_DRINK_SPRUNK);
+            S5bSay(playerid, "[TEST S5B] step 11: sprunk cup in your hand. Press F to drop it");
+            delay = 5000;
+        }
+        case 12:
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_PISSING);
+            S5bSay(playerid, "[TEST S5B] step 12: pissing (water stream in front). F stops it");
+            delay = 5000;
+        }
+        case 13:
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_CUFFED);
+            S5bSay(playerid, "[TEST S5B] step 13: cuffed, hands behind your back. Try to run, jump and punch: none work");
+            delay = 8000;
+        }
+        case 14:
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_CARRY);
+            S5bSay(playerid, "[TEST S5B] step 14: carry pose. Walk around: no running, jumping or punching");
+            delay = 8000;
+        }
+        case 15:
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
+            S5bSay(playerid, "[TEST S5B] step 15: all special actions removed, you can run and jump again");
+            delay = 3000;
+        }
+        case 16:
+        {
+            if (npc)
+            {
+                SendClientMessage(w, -1, S5B_NPC_SHOW);
+                S5bSay(playerid, "[TEST S5B] step 16: watch MC_Walker: phone at his ear");
+            }
+            else if (walker)
+            {
+                SetPlayerSpecialAction(w, SPECIAL_ACTION_USECELLPHONE);
+                S5bSay(playerid, "[TEST S5B] step 16: walker USECELLPHONE");
+            }
+            else
+            {
+                S5bSay(playerid, "[TEST S5B] step 16: no walker, walker steps skipped");
+                SetPVarInt(playerid, "s5b", 25);
+                SetTimerEx("TestS5bStep", 1000, false, "i", playerid);
+                return 1;
+            }
+        }
+        case 17:
+        {
+            if (!npc && walker)
+            {
+                SetPlayerSpecialAction(w, SPECIAL_ACTION_HANDSUP);
+            }
+            S5bSay(playerid, "[TEST S5B] step 17: MC_Walker hands up");
+        }
+        case 18:
+        {
+            if (!npc && walker)
+            {
+                SetPlayerSpecialAction(w, SPECIAL_ACTION_DRINK_BEER);
+            }
+            S5bSay(playerid, "[TEST S5B] step 18: MC_Walker holds a beer and drinks");
+        }
+        case 19:
+        {
+            if (!npc && walker)
+            {
+                SetPlayerSpecialAction(w, SPECIAL_ACTION_CUFFED);
+            }
+            S5bSay(playerid, "[TEST S5B] step 19: MC_Walker cuffed, hands behind his back");
+        }
+        case 20:
+        {
+            if (!npc && walker)
+            {
+                SetPlayerSpecialAction(w, SPECIAL_ACTION_CARRY);
+            }
+            S5bSay(playerid, "[TEST S5B] step 20: MC_Walker carry pose");
+        }
+        case 21:
+        {
+            if (!npc && walker)
+            {
+                SetPlayerSpecialAction(w, SPECIAL_ACTION_PISSING);
+            }
+            S5bSay(playerid, "[TEST S5B] step 21: MC_Walker pissing");
+        }
+        case 22:
+        {
+            if (!npc && walker)
+            {
+                SetPlayerSpecialAction(w, SPECIAL_ACTION_DANCE1);
+            }
+            S5bSay(playerid, "[TEST S5B] step 22: MC_Walker dances");
+        }
+        case 23:
+        {
+            if (!npc && walker)
+            {
+                SetPlayerSpecialAction(w, SPECIAL_ACTION_USEJETPACK);
+            }
+            S5bSay(playerid, "[TEST S5B] step 23: MC_Walker flies up with a jetpack");
+        }
+        case 24:
+        {
+            if (!npc && walker)
+            {
+                SetPlayerSpecialAction(w, SPECIAL_ACTION_NONE);
+            }
+            S5bSay(playerid, "[TEST S5B] step 24: MC_Walker back to normal, walks again");
+            delay = 3000;
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S5B] done");
+            printf("[TEST S5B] done: id %d, all S5B steps sent by the server", playerid);
+            SetPVarInt(playerid, "s5b", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s5b", step + 1);
+    SetTimerEx("TestS5bStep", delay, false, "i", playerid);
+    return 1;
+}
+
+// panel kekunci telefon (ALT F 2 + Y N H): kekunci dari sync on-foot
+public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
+{
+    if (IsPlayerNPC(playerid))
+    {
+        return 1;
+    }
+    new const watch[6] = {KEY_SECONDARY_ATTACK, KEY_WALK, KEY_SUBMISSION, KEY_YES, KEY_NO, KEY_CTRL_BACK};
+    new const names[6][24] = {"KEY_SECONDARY_ATTACK F", "KEY_WALK ALT", "KEY_SUBMISSION 2", "KEY_YES Y", "KEY_NO N",
+                              "KEY_CTRL_BACK H"};
+    for (new i = 0; i < sizeof watch; i++)
+    {
+        if ((newkeys & watch[i]) && !(oldkeys & watch[i]))
+        {
+            printf("[TEST S5B] key down id %d: %s (keys %d)", playerid, names[i], newkeys);
+        }
+    }
+    return 1;
+}
+
 // ---- arahan ujian ----
 
 public OnPlayerCommandText(playerid, cmdtext[])
@@ -691,6 +949,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS5Step", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S5] /s5 received: the player state test starts");
         printf("[TEST S5] sequence started by /s5 (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s5b", true))
+    {
+        new step = GetPVarInt(playerid, "s5b");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S5B] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s5b", 1);
+        SetTimerEx("TestS5bStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S5B] /s5b received: the special action test starts");
+        printf("[TEST S5B] sequence started by /s5b (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/pos", true))

@@ -1,0 +1,18 @@
+--- a/src/Code/Peds/Ped.cpp
++++ b/src/Code/Peds/Ped.cpp
+@@ -3514,6 +3514,7 @@
+ 
+     m_nPedFlags.bCalledPreRender = true;
+ 
++    mc_samp_ped_bones(this);
+     UpdateRpHAnim();
+ 
+     if (!CTimer::bSkipProcessThisFrame)
+@@ -4014,6 +4015,7 @@
+ 
+     if (GetPedIntelligence()->GetTaskJetPack())
+         GetPedIntelligence()->GetTaskJetPack()->RenderJetPack(this);
++    mc_samp_ped_render(this);
+ 
+     m_nPedFlags.bHasBeenRendered = true;
+ 
