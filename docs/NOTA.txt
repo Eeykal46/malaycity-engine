@@ -831,3 +831,4 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   test" + /rs "2495.0000,-1687.0000,14.0000,0.0000 ; CI test"; /rcon login -> "SERVER: You are logged in as admin.");
   iOS 49111701516 (MalayCity-ipa 16675795019, unit gagal 0/1173, MCUiOverlay.swift tiada amaran, amaran lain SDL
   sahaja).
+- Pembetulan masa: CI a6d583a disahkan lulus 13 Dis 20:57 MYT (baris atas tulis 21:10, silap).

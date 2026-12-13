@@ -5,7 +5,7 @@ S1 + S2 + S3 + S4 sekali** (`mc/samp/test/S4_PANDUAN.md` + `S3_PANDUAN.md`, NPC 
 lain kod siap 13 Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuji sekali: `mc/samp/test/S2_PANDUAN.md`), S1 kod siap 9 Dis; kedua-dua
 lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 13 Dec 2026 21:15 (S4 chat gaya A siap, CI a6d583a lulus; tunggu uji iPhone S1 + S2 + S3 + S4)
+**Kemas kini terakhir:** 13 Dec 2026 20:57 (S4 chat gaya A siap, CI a6d583a lulus; tunggu uji iPhone S1 + S2 + S3 + S4)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
