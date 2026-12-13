@@ -1,9 +1,9 @@
-# Panduan uji S5: keadaan pemain (S5a) + special action (S5b)
+# Panduan uji S5: keadaan pemain (S5a) + special action (S5b) + aim dan senjata (S5c)
 
 Server ujian sama dengan S3/S4 (laptop, **samp-server 0.3.7-R2**, WiFi sama, port 7777, NPC `MC_Walker` dengan
-`maxnpc 1` + folder `npcmodes`). Gamemode `mc_test` kini fasa **S5b**: konsol tulis `phase S5b`, pulau telefon
-`MALAYCITY TEST S5b`, garis debug bawah skrin `MALAYCITY SA-MP S5b`. S5b ada di bahagian bawah fail ni
-("S5b: special action").
+`maxnpc 1` + folder `npcmodes`). Gamemode `mc_test` kini fasa **S5c**: konsol tulis `phase S5c`, pulau telefon
+`MALAYCITY TEST S5c`, garis debug bawah skrin `MALAYCITY SA-MP S5c`. S5b ada di bahagian bawah fail ni
+("S5b: special action"), S5c paling bawah ("S5c: aim + senjata").
 
 Beri user **satu langkah setiap mesej** (tunggu dia kata siap).
 
@@ -19,13 +19,14 @@ S5 dibuat separuh-separuh. **S5a (batch ni)**, arahan server pada pemain:
 - **Animasi**: `ApplyAnimation` (86) + `ClearAnimations` (87), pemain sendiri + pemain lain (forcesync). Pustaka belum
   dimuat = diminta dulu, dimainkan bila siap (had 5 s).
 
-S5b (bawah): special action + panel kekunci + animasi pemain lain ikut sync. Belum ada (S5c): aim + senjata pemain
-lain, kenderaan berayun bila mabuk (S6).
+S5b (bawah): special action + panel kekunci + animasi pemain lain ikut sync. S5c (paling bawah): senjata dari server,
+aim + senarai senjata ke server, senjata + bidik + tembakan (visual) pemain lain. Belum ada: kenderaan berayun bila
+mabuk (S6), peluru + damage (S9).
 
-## Uji S1 + S2 + S3 + S4 + S5a + S5b sekali (satu sesi server)
+## Uji S1 + S2 + S3 + S4 + S5a + S5b + S5c sekali (satu sesi server)
 
 Ikut `S3_PANDUAN.md` "Uji S1 + S2 + S3 sekali", `S4_PANDUAN.md` langkah 4-10, langkah 3-6 di bawah (S5a), lepas tu
-S5b langkah 3-8. Jangan taip `/q` (S4 langkah 11) sebelum S5b habis: `/q` tutup app.
+S5b langkah 3-6, lepas tu S5c langkah 3-6. Jangan taip `/q` (S4 langkah 11) sebelum S5c habis: `/q` tutup app.
 
 ## Laptop
 
@@ -230,3 +231,102 @@ action now ...` (sync 207 Test_D), langkah 9 `drunk` lebih 0 (paket 205), `key d
 | Jambatan GTA (`mc/samp/game_mobile/special_gta.cpp`: jetpack, objek, gari, kencing, had lari / lompat, animasi sync) | siap (semak arm64), tunggu CI + uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
 | Pintu #27 tulang gari, #28 jetpack pemain lain (`mc/doors/Code/Peds/Ped.cpp.patch`) | siap (patch tampal bersih), tunggu CI + uji | belum build (patch sama) | belum (F6) |
 | Panel kekunci C13 (`mc/ui/mcui/index.html` `#kp`) | siap (uji render Playwright), tunggu uji telefon | belum build (UI sama) | belum (UI sama) |
+
+# S5c: aim + senjata
+
+Apa yang baru (14 Dis 2026):
+- **Senjata dari server** (dipindah dari S9 supaya aim boleh diuji): `GivePlayerWeapon` (RPC 22: model dimuat,
+  senjata terus di tangan), `ResetPlayerWeapons` (21), `SetPlayerArmedWeapon` (67: senjata yang memang ada sahaja,
+  GTA tukar sendiri macam SA-MP PC), `SetPlayerAmmo` (145: senjata yang memang ada sahaja, macam client lama).
+- **Aim ke server** (paket 203): mod kamera (53 bidik, 34 M4 orang pertama, 7 sniper, 4 biasa), arah depan + kedudukan
+  kamera, pitch, zum, nisbah skrin, keadaan senjata (isi semula / peluru). 100 ms bila bidik atau tembak, 1 s lain
+  (client R5); hantar bila berubah atau 500 ms sekali.
+- **Senarai senjata ke server** (paket 204): 13 slot (senjata + peluru, yang berubah sahaja, 100 ms) + sasaran kunci
+  (lock-on). Server tahu peluru yang tinggal (`GetPlayerWeaponData`) dan siapa kau kunci (`GetPlayerTargetPlayer`).
+- **Kekunci bidik + tembak dalam sync on-foot** (207): KEY_HANDBRAKE (bidik) dan KEY_FIRE (tumbuk / tembak).
+- **Pemain lain**: senjata di tangan ikut sync, skil PRO = pistol / uzi / sawnoff berkembar. Bidik: lengan + senjata
+  dihala ke titik 50 m depan kamera dia (aim 203; NPC tiada 203, jadi lurus ke hadapan badan). Gerak semasa bidik =
+  jalan mengiring (strafe), muka ikut arah dia. Tembak = animasi sentak + kilat muncung + asap + cahaya + bunyi +
+  kelongsong.
+- **Belum** (S9 bullet sync 206): peluru pemain lain kena orang / kereta / dinding, damage, darah. Senjata pemain lain
+  diberi 0 peluru dalam game kita, jadi tembakan dia memang tak kena apa-apa (sengaja). Roket + api (flamethrower)
+  pemain lain: tiada kesan tembak lagi. Tumbuk pemain lain: S9. Bidik dalam kenderaan: S6 / S8.
+
+Tiada UI baru (tiada demo), tiada pintu baru.
+
+## Laptop (S5c)
+
+1. amx + folder `npcmodes` baru (S5a langkah 1): `mc_walk.amx` baru + rakaman baru `recordings/mc_aim.rec`.
+2. Konsol: `phase S5c`, kemudian `[TEST S3] walker MC_Walker spawned`.
+
+## iPhone (S5c)
+
+3. Lepas S5b (atau terus lepas SPAWN), berdiri dekat jalan depan rumah CJ, MC_Walker nampak. Taip `/s5c`. Hijau
+   `[TEST S5C] /s5c received: the aim + weapon test starts`. Setiap langkah ada mesej biru:
+
+   | Langkah | Telefon patut nampak | Kau buat |
+   |---|---|---|
+   | 1 | **Desert Eagle** di tangan, 50 peluru | bidik MC_Walker (butang sasaran, atau kunci dia) + tembak beberapa kali |
+   | 2 | **M4**, 200 peluru | bidik sekejap (tahan) |
+   | 3 | Desert Eagle balik di tangan (SetPlayerArmedWeapon) | - |
+   | 4 | tiada perubahan di tangan (M4 kini 30 peluru) | tukar ke M4 (ketik ikon senjata): 30 |
+   | 5 | semua senjata hilang | - |
+   | 6 | **MC_Walker** berhenti di jalan, muka ke arah spawn, **M4 di tangan** | tengok MC_Walker |
+   | 7 | MC_Walker **bidik** (M4 diangkat ke bahu, hala ke depan) | |
+   | 8 | MC_Walker **tembak**: kilat di muncung, asap, cahaya, bunyi, kelongsong jatuh. Peluru tak kena apa-apa (S9) | |
+   | 9 | MC_Walker tembak **Desert Eagle** (satu tangan) | |
+   | 10 | MC_Walker tangan kosong, jalan semula | |
+
+   Akhir: hijau `[TEST S5C] done`.
+4. Konsol laptop (apa server nampak dari telefon):
+   - langkah 2: `server sees weapon 24 ammo N in slot 2, armed 24, aimed: camera mode 53, target T (...)`. N kurang dari
+     50 kalau kau tembak (paket 204). `camera mode 53` kalau kau bidik (0 = server tak nampak bidik: paket 203).
+     `target` = id MC_Walker kalau kau kunci dia (lock-on); bidik bebas tak kunci = `-1 (none)`.
+   - langkah 3: `weapon 31 ammo 200 in slot 5, armed 31, aimed: camera mode 53` (atau 34 kalau M4 bidik orang pertama).
+   - langkah 4: `armed 24`. Langkah 5: `weapon 31 ammo 30 in slot 5`. Langkah 6: `weapon 0 ammo 0 in slot 5, armed 0`.
+   - langkah 8 (bot di CI sahaja): `walker camera mode 53 seen while aiming`. NPC laptop tiada aim 203: `camera mode 0`.
+5. (Pilihan) taip `/s5c` lagi untuk ulang. Akhir sekali `/q`.
+6. Hantar: `log.txt` telefon, rakaman skrin langkah 1 (kau tembak) + langkah 6-9 (MC_Walker pegang, bidik, tembak),
+   isi konsol laptop.
+
+## Baris log telefon yang dicari (S5c)
+
+- `GivePlayerWeapon 24 ammo 50`, `GivePlayerWeapon 31 ammo 200`, `SetPlayerArmedWeapon 24`,
+  `SetPlayerAmmo weapon 31 ammo 30`, `ResetPlayerWeapons`.
+- `aim sync sent (packet 203): camera mode 53 (aiming), front (...)` bila kau bidik (mod lain bila berhenti).
+- `weapons update sent (packet 204): target player N, ... weapons 2:24/50` (N = id MC_Walker bila kau kunci dia, peluru
+  turun bila kau tembak).
+- `MC_Walker (id 0) holds weapon 31`, `remote player 0: weapon 31 in hand, skill STD`, `MC_Walker (id 0) aims weapon 31`,
+  `remote player 0: aims weapon 31 (gun task #1)`, `MC_Walker (id 0) aims weapon 31 and fires`,
+  `remote player 0: shot effect #1 (weapon 31, no bullet: S9)`, `MC_Walker (id 0) holds weapon 24`.
+
+## Kalau pelik (S5c)
+
+- MC_Walker tak pegang senjata di langkah 6: folder `npcmodes` lama (tiada `mc_aim.rec`) atau NPC tak masuk. Konsol
+  patut tulis `[TEST S5C] step 6: watch MC_Walker: M4 in his hand`. Log ada `holds weapon 31` tapi tiada senjata
+  nampak: cari `weapon 31 model could not be loaded`, hantar gambar.
+- MC_Walker pegang tapi tak bidik di langkah 7: cari `aims weapon 31` + `gun task` dalam log, hantar rakaman.
+- Bidik tapi tiada kilat / bunyi di langkah 8: cari `shot effect #` dalam log.
+- Konsol `camera mode 0` walaupun kau bidik: cari `aim sync sent (packet 203): camera mode 53` dalam log.
+- Konsol `ammo 50` walaupun kau tembak: cari `weapons update sent (packet 204)` dalam log.
+- Kau tak boleh tukar senjata / senjata tak keluar di langkah 1: cari `GivePlayerWeapon 24` dalam log.
+
+## Uji tanpa telefon S5c (CI)
+
+Workflow `SA-MP test`: bot `Test_D` taip `/s5c` lepas S5b (~210 s selepas spawn). Pencetus `on:`
+(`tools/net_test/samp_test.cpp`): `fire` di langkah 1 (game palsu bidik 3 s: mod kamera 53, KEY_HANDBRAKE + KEY_FIRE,
+kunci pemain lain pertama, peluru turun 1 setiap 0.25 s) dan `aim` di langkah 2 (bidik 4 s). Langkah 6-10: server beri
+senjata terus pada bot `MC_Walker` dan hantar mesej `walker: aim now` / `fire now` / `deagle now`; MC_Walker bidik +
+tembak dalam game palsu. Semakan `Test_D`: RPC 22 / 67 / 145 / 21 sampai game palsu, 203 mod 53, 204 (senjata + `2 slots
+changed, weapons none` lepas reset), MC_Walker `holds weapon 31` / `24`, `aims`, `and fires`, `FAKE remote_aim ...
+point` (aim 203 MC_Walker sampai). Server: langkah 2 peluru Desert Eagle 10-49 + mod 53 + sasaran MC_Walker, langkah 3
+M4 200, langkah 4 armed 24, langkah 5 M4 30, langkah 6 reset, langkah 8 mod kamera MC_Walker 53, done. Kesan GTA
+(task bidik, kilat, bunyi) hanya telefon boleh sahkan.
+
+## Fungsi S5c ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Teras S5c (`mc/samp/core/weapons.cpp`: RPC 22/21/67/145, paket 203 + 204 hantar, 203 terima, keadaan bidik / tembak pemain lain) | siap (client ujian dibina tempatan), tunggu CI + uji | belum build (kod sama) | belum build (kod sama) |
+| Jambatan GTA pemain sendiri (`player_gta.cpp`: senjata, aim, slot, sasaran kunci; kekunci bidik + tembak dalam `remote_gta.cpp`) | siap (semak arm64), tunggu CI + uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Jambatan GTA pemain lain (`weapon_gta.cpp`: senjata di tangan, task bidik + strafe, kesan tembak tanpa peluru) | siap (semak arm64), tunggu CI + uji | belum build (kod sama) | belum (jambatan GTA PC F6) |

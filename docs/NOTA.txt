@@ -947,3 +947,54 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Belum disahkan (perlu telefon): pose gari (nilai x / z R5 + w dikira semula, client lama dikomen), jetpack ped
   pemain lain dilukis pintu #28, ofset botol, butang tumbuk dipaksa nampak masa pegang objek, kesan PETROLCAN, butang
   pecut untuk gerak tari 9-16 (IsTouched tanpa paksa nampak).
+
+=== 14 Dis 2026 01:57 MYT (Isnin) | chat lain (sambung) | S5c aim + senjata ===
+- 14 Dis 01:20 user: "nanti aku test, langkah seterusnya" (S5b siap dalam chat lain c84f16b + 0729e05, ditarik dulu)
+  → S5c. Diberitahu: RPC senjata 22 / 21 / 67 / 145 dipindah dari S9 (aim tak boleh diuji tanpa senjata), peluru +
+  damage tunggu S9 (bullet sync 206), tiada UI baru jadi tiada demo.
+- Teras mc/samp/core/weapons.cpp + .h (tiada kod GTA), ditulis semula dari client lama (localplayer.cpp
+  SendAimSyncData + CheckWeapons ikut R5, remoteplayer.cpp, scriptrpc.cpp) + format disemak open.mp core.hpp:
+  RPC 22 (u32 senjata, u32 peluru; 1..46 tanpa 19-21), 21, 67 (u32), 145 (u8 senjata, u16 peluru). Paket 203 hantar:
+  [203][u8 mod kamera][vec3 depan (dinormal: open.mp buang |depan|^2 >= 1.5)][vec3 kamera][f32 aimZ][u8 zum 6 bit |
+  keadaan senjata 2 bit][u8 aspek]; kadar R5: bidik / tembak 100 ms (lagcomp 2 = kadar senjata server), lain 1000 ms;
+  hantar bila berubah atau 500 ms; UNRELIABLE_SEQUENCED saluran 1. Paket 204: [204][u16 sasaran][u16 aktor 0xFFFF]
+  {u8 slot, u8 senjata, u16 peluru} untuk slot yang berubah sahaja, semak 100 ms atau terus bila sasaran berubah,
+  RELIABLE. Paket 203 terima (server sisip u16 id): disimpan setiap pemain dengan masa (segar 1 s). Pemain lain setiap
+  frame (remote_players_process): senjata = bait senjata 207 & 0x3F, skil dari remote_skill (S5a); bidik = senjata api
+  22..38 + (KEY_HANDBRAKE 128 atau aim segar dengan mod 7 / 8 / 34 / 46 / 51 / 53) + special action NONE / DUCK;
+  tembak = bidik + KEY_FIRE 4; titik bidik = kamera + depan x 50 m.
+- Jambatan pemain sendiri (player_gta.cpp): give_weapon guna give_ped_weapon (nama lama give_weapon dalam namespace
+  tanpa nama ditukar), armed_weapon ikut COMMAND_SET_CURRENT_CHAR_WEAPON pemain (m_nChosenWeapon = slot yang memang
+  pegang senjata tu; GTA tukar sendiri dalam CPlayerPed::ProcessWeaponSwitch macam SA-MP PC), weapon_ammo ikut client
+  lama FindWeaponSlot (slot pegang senjata tu sahaja) + CPed::SetAmmo, local_aim (TheCamera.Cams[ActiveCam] Mode /
+  Front / Source, m_fLookPitch, (Cams[0].FOV - 35) / 35, CDraw::GetAspectRatio, keadaan R5: isi semula 3, klip > 1 =
+  2, lain klip), local_aiming (CCamera::IsTargetingActive = bidik bebas / kunci / orang pertama, atau task senjata /
+  senjata sedang tembak), local_weapons (13 slot), local_target (GetWeaponLockOnTarget → remote_id_of). Kekunci 207
+  (remote_gta.cpp local_onfoot): KEY_HANDBRAKE bila IsTargetingActive, KEY_FIRE bila butang WIDGET_ATTACK disentuh /
+  task senjata tembak.
+- Jambatan pemain lain game_mobile/weapon_gta.cpp (baru): senjata = model dimuat (GetModelId + GetModelId2),
+  ClearWeapons + GiveWeapon(jenis, 0 peluru) + SetCurrentWeapon + SetWeaponSkill (level >= GetRequiredSkillStat PRO →
+  PRO, STD → STD, lain POOR; PRO pistol / uzi / tec9 / sawnoff = berkembar). 0 peluru disengajakan: CWeapon::Fire
+  pulang awal (klip 0 + jumlah 0) jadi tiada peluru / damage dari ped ni, tapi task senjata tetap main animasi tembak.
+  Bidik ikut AI GTA (CTaskComplexGoToPointAiming + CTaskSimpleGunControl): task sekunder CTaskSimpleUseGun(NULL,
+  titik, AIM), setiap frame titik ditulis ke m_vecCoords (medan peribadi: akses lewat instansiasi templat eksplisit
+  C++ standard, bukan hook; Reset batalkan IK lengan setiap kali) + ControlGun(AIM / FIRE) + ControlGunMove. Gerak
+  semasa bidik: move_remote panggil weapon_remote_strafe sebelum task jalan: CTaskSimpleGoToPoint dibuang, vektor
+  strafe = (dot(ke sasaran, kanan), -dot(ke sasaran, depan)) dinormal (zon mati 0.3 m), muka = heading sync. Berhenti
+  bidik = ControlGun(END_LEISURE) macam PlayerPassiveControlGun. Tak bidik semasa animasi bernama, angkat tangan,
+  jetpack, telefon, pegang objek S5b, dalam kenderaan. Kesan tembak ikut masa animasi task (lepas masa api + masa api
+  kedua pistol berkembar, CONTINUOUSFIRE ikut kadar senjata): cahaya CPointLights, g_fx.TriggerGunshot (asap + kilat
+  bila model tiada gunflash), kelongsong CWeapon::AddGunshell (saiz ikut jenis macam FireInstantHit), DoGunFlash 250,
+  m_PedWeaponAudioEntity AUDIO_EVENT_WEAPON_FIRE. Roket / api pemain lain: tiada kesan (S9).
+- Ujian: mc_test.pwn TEST_PHASE S5c, /s5c 10 langkah (1-5 pemain sendiri: Desert Eagle 50 + bidik + tembak, M4 200,
+  SetPlayerArmedWeapon 24, SetPlayerAmmo M4 30, ResetPlayerWeapons; 6-10 MC_Walker: NPC = mesej MC_S5C_AIM → rakaman
+  mc_aim.rec 19 s muka ke selatan (M4, bidik 128, tembak 132, Desert Eagle tembak, kosong), bot CI = GivePlayerWeapon +
+  mesej "walker: aim now / fire now / deagle now"). OnPlayerUpdate catat mod kamera bidik + GetPlayerTargetPlayer
+  semasa urutan; S5cReport cetak GetPlayerWeaponData + GetPlayerWeapon + mod + sasaran + GetPlayerWeaponState.
+  samp_test pencetus aim (4 s) + fire (3 s, peluru turun 1 / 0.25 s); game palsu inventori 13 slot, kunci sasaran =
+  pemain lain pertama. CI: Test_D 300 s (/s5c ~210 s, /q ~270 s), MC_Walker 310 s, semakan Test_D + MC_Walker +
+  server 8 baris S5C.
+- Semakan tempatan: check_a64 lulus semua game_mobile (weapon_gta, remote_gta, player_gta + 5 lain), tiada amaran
+  -Wall -Wextra dalam fail kita; teras clang gnu++14 -fno-rtti -fno-exceptions tiada amaran; client ujian samp_test
+  dibina (g++ gnu++17 -Wall tiada amaran fail kita). make_rec.py: mc_walk.rec + mc_show.rec sama bait dengan HEAD,
+  mc_aim.rec 190 blok. PAWN + CI penuh: GitHub (pawncc tempatan tak dibina dalam sesi ni).

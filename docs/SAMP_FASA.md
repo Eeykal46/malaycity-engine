@@ -109,9 +109,10 @@ dua kali.
   (tiada pintu baru, teks dilukis WebKit macam notis). Gelembung chat dilukis dengan nametag (fon + atlas sama,
   `bubble_layout`). Teras `mc/samp/core/chat.cpp`; panduan `mc/samp/test/S4_PANDUAN.md`; CI bot `Test_D` taip lewat
   bar chat.
-- **S5 Sync pemain penuh (15):** Aim (203), Weapons update (204), SpecialAction (88) + semua special action, Animation
-  (86), ClearTasks (87), FightingStyle (89), SkillLevel (34) + skil pemain lain, Velocity (90), Drunk (35), Gravity
-  (146), WantedLevel (133), wang (18, 20).
+- **S5 Sync pemain penuh (15 + 4 dari S9):** Aim (203), Weapons update (204), SpecialAction (88) + semua special
+  action, Animation (86), ClearTasks (87), FightingStyle (89), SkillLevel (34) + skil pemain lain, Velocity (90), Drunk
+  (35), Gravity (146), WantedLevel (133), wang (18, 20); S5c tambah GiveWeapon (22), ResetWeapons (21), ArmedWeapon
+  (67), Ammo (145) dari S9.
   **Dibahagi 3 batch (13 Dis):** S5a keadaan pemain (18, 20, 133, 35, 146, 90, 34, 89, 86, 87) **kod siap 13 Dis**:
   teras `player_state.cpp`, jambatan `state_gta.cpp`, pintu #24 bintang HUD (paparan sahaja macam SA-MP PC) dan #25 +
   #26 graviti (pintu data: makro `GRAVITY` GTA jadi pembolehubah). Animasi pemain lain: task animasi utama, task jalan
@@ -122,7 +123,12 @@ dua kali.
   (aksi + animasi). Teras `special_action.cpp` + `keys.cpp`, jambatan `special_gta.cpp`, pintu #27 (tulang gari,
   `CPed::PreRenderAfterTest`) + #28 (jetpack ped pemain lain, `CPed::Render`). **Panel kekunci** gaya C13 app lama
   (user pilih gaya 4 "panel kekunci SA-MP" + tema cyberpunk app lama, 13 Dis): mcui `#kp` `< TAB ALT H F Y N 2`
-  (ESC + G bila S11 / S6). S5c aim (203), senjata (204), senjata + skil pemain lain.
+  (ESC + G bila S11 / S6). **S5c kod siap 14 Dis (pagi)**: aim (203 hantar + terima), senarai senjata (204), kekunci
+  bidik + tembak dalam 207, senjata dari server (22, 21, 67, 145: dipindah dari S9 supaya aim boleh diuji), pemain lain
+  pegang senjata (skil PRO = berkembar), bidik macam AI GTA (task `CTaskSimpleUseGun` dikawal setiap frame, titik
+  bidik dari aim 203, strafe bila bergerak) dan tembak = animasi + kilat + asap + bunyi + kelongsong. Senjata pemain
+  lain diberi 0 peluru dalam game kita: GTA main animasi tembak tapi tiada peluru (peluru + damage = S9 bullet sync).
+  Teras `weapons.cpp`, jambatan `player_gta.cpp` + `weapon_gta.cpp`; tiada pintu / UI baru.
 
 ### SA-MP asli penuh (ikut senarai open.mp)
 - **S6 Kenderaan 1 (15):** StreamIn/Out kenderaan (164, 165), Enter/ExitVehicle (26, 154 dua arah), sync pemandu (200),
@@ -133,8 +139,8 @@ dua kali.
   Collisions (167).
 - **S8 Kenderaan 3 (11):** RemoveComponent (57), komponen + paintjob, bengkel mod (96) + event bengkel + pemandu sahaja,
   keretapi, surfing kenderaan, drive-by penumpang, penumpang bergari (hantar + papar), addsiren.
-- **S9 Senjata + mati (13):** Bullet (206), GiveWeapon (22), ResetWeapons (21), ArmedWeapon (67), Ammo (145),
-  Give/TakeDamage (115) + kita mangsa, friendly fire, PlayerDeath (166), OnPlayerDeath (53: asas sudah S2; di sini
+- **S9 Senjata + mati (9):** Bullet (206; GiveWeapon 22, ResetWeapons 21, ArmedWeapon 67, Ammo 145 dipindah ke
+  S5c), Give/TakeDamage (115) + kita mangsa, friendly fire, PlayerDeath (166), OnPlayerDeath (53: asas sudah S2; di sini
   pembunuh + senjata pemain lain), kill feed (55), Explosion (79), StuntBonus (104).
 - **S10 Dialog + senarai pemain (3):** ShowDialog 6 jenis (61) + OnDialogResponse (62), senarai pemain + OnPlayerClick
   Player (23).

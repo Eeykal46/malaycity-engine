@@ -10,6 +10,10 @@
 # Fasa S5b: Test_D /s5b (special action pemain sendiri: RPC 88, lapor dalam sync, butang panel kekunci F / ALT / Y,
 # butang tumbuk = minum, kayu bedik = gerak tari) + MC_Walker buat special action (Test_D nampak lewat sync 207) +
 # animasi ikut sync (jadual ID). Server semak GetPlayerSpecialAction / GetPlayerAnimationIndex / OnPlayerKeyStateChange.
+# Fasa S5c: Test_D /s5c (GivePlayerWeapon / SetPlayerArmedWeapon / SetPlayerAmmo / ResetPlayerWeapons, bot bidik +
+# tembak: aim 203 mod kamera 53, senarai senjata 204 dengan peluru turun + sasaran kunci) + MC_Walker pegang M4 /
+# Desert Eagle, bidik, tembak (Test_D nampak lewat 207 + 203). Server semak GetPlayerWeaponData / GetPlayerCameraMode /
+# GetPlayerTargetPlayer.
 name: SA-MP test
 
 on:
@@ -90,7 +94,7 @@ jobs:
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions)
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons)
         run: |
           cd Server
           mkfifo console
@@ -137,13 +141,20 @@ jobs:
           # S5a: /s5 pada ~22 s selepas spawn (langkah gaya lawan pemain lain lepas dunia maya S3 kembali 0, wang lepas
           # semakan S3 "money 500"), urutan ~60 s. S5b: /s5b pada ~86 s, urutan ~117 s (langkah 16-24 = MC_Walker);
           # bot balas mesej langkah (on:...): F semasa angkat tangan / tari / sprunk, kayu bedik semasa tari, tumbuk
-          # semasa bir, ALT + Y. /q pada ~210 s.
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 245 bot_spawn walk connected "log:on-foot sync: first packet sent" \
-            "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" > client_w.log 2>&1 &
+          # semasa bir, ALT + Y. S5c: /s5c pada ~210 s, urutan ~51 s: Test_D tembak (langkah 1) + bidik (langkah 2),
+          # MC_Walker bidik / tembak bila skrip hantar mesej "walker: ..." (langkah 7-9). /q pada ~270 s.
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 310 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+            "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
+            "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
+            "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
+            "line:weapons update sent (packet 204)|5:31/500" "log:FAKE aim 4.0 s, weapon 31" \
+            "line:aim sync sent (packet 203): camera mode 53 (aiming)" "log:FAKE aim 3.0 s + fire, weapon 31" \
+            "log:GivePlayerWeapon 24 ammo 100" "log:FAKE aim 3.0 s + fire, weapon 24" "log:ResetPlayerWeapons" \
+            > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 235 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 300 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -153,10 +164,10 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
-            "on:[TEST_S5B]_step_16:=key:y@1" \
+            "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
             "log:chat sent: hello from the CI bot" "log:chat: Test_D: hello from the CI bot" "log:command sent: /s4" \
             "log:chat: [33CCFF] [TEST S4] step 1: this line is light blue" \
             "log:chat: [FF3355] [TEST S4] step 1: this line is red" "log:chat: [33FF66] [TEST S4] step 1: this line is green" \
@@ -204,6 +215,18 @@ jobs:
             "line:special action of MC_Walker|-> DANCE1" "line:network animation MC_Walker WOP:DANCE_LOOP|played" \
             "line:special action of MC_Walker|-> USEJETPACK" "line:FAKE special_start id|action 2" \
             "line:special action of MC_Walker|-> NONE" "log:[TEST S5B] done" \
+            "log:command sent: /s5c" "log:GivePlayerWeapon 24 ammo 50" "log:FAKE give_weapon 24 ammo 50" \
+            "line:weapons update sent (packet 204)|2:24/50" "log:FAKE aim 3.0 s + fire, weapon 24" \
+            "line:aim sync sent (packet 203): camera mode 53 (aiming)" "log:GivePlayerWeapon 31 ammo 200" \
+            "log:FAKE aim 4.0 s, weapon 31" "log:SetPlayerArmedWeapon 24" "log:FAKE armed_weapon 24" \
+            "log:SetPlayerAmmo weapon 31 ammo 30" "log:FAKE weapon_ammo 31 ammo 30" "log:ResetPlayerWeapons" \
+            "log:FAKE clear_weapons" "line:weapons update sent (packet 204)|2 slots changed, weapons none" \
+            "line:MC_Walker (id|holds weapon 31" "line:FAKE remote_weapon id|weapon 31" \
+            "line:aim sync from MC_Walker|camera mode 53 (aiming)" "line:MC_Walker (id|aims weapon 31" \
+            "line:FAKE remote_aim id|aiming 1 firing 0 point" "line:MC_Walker (id|aims weapon 31 and fires" \
+            "line:FAKE remote_aim id|aiming 1 firing 1 point" "line:MC_Walker (id|holds weapon 24" \
+            "line:MC_Walker (id|aims weapon 24 and fires" "line:MC_Walker (id|stops aiming" "line:MC_Walker (id|holds weapon 0" \
+            "log:[TEST S5C] done" \
             > client_d.log 2>&1 || rd=$?
           rw=0; wait $W || rw=$?
           kill $SERVER 2>/dev/null || true
@@ -258,6 +281,16 @@ jobs:
           check_server "\[TEST S5B\] key down id [0-9]*: KEY_WALK ALT" 1
           check_server "\[TEST S5B\] key down id [0-9]*: KEY_YES Y" 1
           check_server "\[TEST S5B\] done" 1
+          # S5c di pihak server: senjata + peluru dari paket 204 (peluru Desert Eagle turun selepas tembak), mod kamera
+          # bidik dari 203, sasaran kunci dari 204, senjata di tangan dari 207; MC_Walker bidik dengan M4
+          check_server "\[TEST S5C\] sequence started by /s5c" 1
+          check_server "\[TEST S5C\] step 2: server sees weapon 24 ammo [1-4][0-9] in slot 2, armed 24, aimed: camera mode 53, target [0-9]* (MC_Walker)" 1
+          check_server "\[TEST S5C\] step 3: server sees weapon 31 ammo 200 in slot 5, armed 31, aimed: camera mode 53" 1
+          check_server "\[TEST S5C\] step 4: server sees weapon 24 ammo [1-4][0-9] in slot 2, armed 24," 1
+          check_server "\[TEST S5C\] step 5: server sees weapon 31 ammo 30 in slot 5" 1
+          check_server "\[TEST S5C\] step 6: server sees weapon 0 ammo 0 in slot 5, armed 0," 1
+          check_server "\[TEST S5C\] step 8: walker camera mode 53 seen while aiming, weapon 31" 1
+          check_server "\[TEST S5C\] done" 1
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"

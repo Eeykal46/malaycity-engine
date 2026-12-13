@@ -10,6 +10,7 @@
 
 #include "mc_samp.h"
 #include "../core/network.h"
+#include "remote_gta.h"
 
 #include "Code/Animation/AnimManagerData.h"
 #include "Code/Audio/AudioEngine.h"
@@ -30,8 +31,10 @@
 #include "Code/ModelInfo/ModelInfo.h"
 #include "Code/Peds/PedIntelligence.h"
 #include "Code/Peds/PlayerPed.h"
+#include "Code/Renderer/Draw.h"
 #include "Code/Renderer/Streaming.h"
 #include "Code/Task/TaskBasic.h"
+#include "Code/Task/TaskAttack.h"
 #include "Code/Task/TaskManager.h"
 #include "Code/Vehicles/train.h"
 #include "Code/Weapons/WeaponInfo.h"
@@ -148,7 +151,7 @@ void apply_skin(CPlayerPed *p, int32 model)
 
 // client lama CPedGTA::GiveWeapon: model senjata dimuat dulu, CPed::GiveWeapon, senjata dipegang (pemain: pilihan
 // senjata macam COMMAND_SET_CURRENT_CHAR_WEAPON)
-void give_weapon(CPlayerPed *p, int32 type, int32 ammo)
+void give_ped_weapon(CPlayerPed *p, int32 type, int32 ammo)
 {
     if (type <= 0 || type > 46)  // 0 tangan kosong, -1 tiada; 47+ bukan senjata
         return;
@@ -277,7 +280,7 @@ bool spawn(const SpawnInfo &s, bool first)
     p->pLastDamageEntity = NULL;  // client lama ResetDamageEntity
     for (int i = 2; i >= 0; i--)  // client lama: senjata 3, 2, 1 (senjata pertama dipegang)
         if (s.weapons[i] != -1)
-            give_weapon(p, s.weapons[i], s.ammo[i]);
+            give_ped_weapon(p, s.weapons[i], s.ammo[i]);
     CTrain::DisableRandomTrains(true);
     move_to(p, CVector(s.x, s.y, s.z + 0.5f));
     angle(s.angle);
@@ -435,6 +438,113 @@ void camera_behind()
     TheCamera.InitialiseScriptableComponents();
     TheCamera.SetCameraDirectlyBehindForFollowPed_CamOnAString();
     TheCamera.RestoreWithJumpCut();
+}
+
+// ---- S5c senjata pemain sendiri (RPC 22 / 67 / 145) + aim untuk paket 203 / 204
+
+void give_weapon(int32_t type, int32_t ammo)
+{
+    CPlayerPed *p = ped();
+    if (p)
+        give_ped_weapon(p, type, ammo);  // client lama CPedGTA::GiveWeapon: model dimuat, senjata dipegang
+}
+
+void armed_weapon(int32_t type)
+{
+    CPlayerPed *p = ped();
+    if (!p || !p->GetPlayerData() || type < 0 || type > 46)
+        return;
+    // COMMAND_SET_CURRENT_CHAR_WEAPON pemain (SA-MP PC CPlayerPed::SetArmedWeapon): slot yang memang pegang senjata tu
+    // jadi pilihan pemain, GTA tukar sendiri dengan animasi senjata lama dibuang (CPlayerPed::ProcessWeaponSwitch).
+    // Senjata yang tiada: tiada perubahan.
+    if (type == WEAPONTYPE_UNARMED)
+    {
+        p->GetPlayerData()->m_nChosenWeapon = WEAPONSLOT_TYPE_UNARMED;
+        return;
+    }
+    for (int i = 0; i < PED_NUM_WEAPON_SLOTS; ++i)
+        if (p->m_WeaponSlots[i].m_eWeaponType == (eWeaponType)type)
+            p->GetPlayerData()->m_nChosenWeapon = (int8)i;
+}
+
+void weapon_ammo(int32_t type, int32_t ammo)
+{
+    CPlayerPed *p = ped();
+    if (!p || type <= 0 || type > 46)
+        return;
+    // client lama CPlayerPed::SetAmmo: slot yang memang pegang senjata tu sahaja; CPed::SetAmmo potong peluru klip
+    const int32 slot = p->GetWeaponSlot((eWeaponType)type);
+    if (slot < 0 || slot >= PED_NUM_WEAPON_SLOTS || p->m_WeaponSlots[slot].m_eWeaponType != (eWeaponType)type)
+        return;
+    p->SetAmmo((eWeaponType)type, (UInt32)(ammo > 0 ? ammo : 0));
+}
+
+bool local_aim(Aim &a)
+{
+    CPlayerPed *p = ped();
+    if (!p)
+        return false;
+    a = Aim();
+    // client lama GameGetLocalActiveAim: kamera aktif (bukan Cams[0] sahaja), zum dari FOV Cams[0]
+    uint8 active = TheCamera.ActiveCam;
+    if (active > 2)
+        active = 0;
+    const CCam &c = TheCamera.Cams[active];
+    a.cam_mode = (uint8_t)c.Mode;
+    a.fx = c.Front.x;
+    a.fy = c.Front.y;
+    a.fz = c.Front.z;
+    a.px = c.Source.x;
+    a.py = c.Source.y;
+    a.pz = c.Source.z;
+    a.aim_z = p->GetPlayerData() ? p->GetPlayerData()->m_fLookPitch : 0.0f;
+    a.zoom = (TheCamera.Cams[0].FOV - 35.0f) / 35.0f;
+    a.aspect = CDraw::GetAspectRatio();
+    const CWeapon *w = p->GetWeapon();
+    // client lama: isi semula = 3, peluru dalam klip > 1 = 2 (lebih), lain = bilangan dalam klip (0 / 1)
+    if (w->m_eState == WEAPONSTATE_RELOADING)
+        a.weapon_state = 3;
+    else
+        a.weapon_state = w->m_nAmmoInClip > 1 ? 2 : (uint8_t)(w->m_nAmmoInClip < 0 ? 0 : w->m_nAmmoInClip);
+    return true;
+}
+
+bool local_aiming()
+{
+    CPlayerPed *p = ped();
+    if (!p || p->m_nPedFlags.bInVehicle)
+        return false;
+    if (TheCamera.IsTargetingActive(p))
+        return true;  // bidik bebas, kunci sasaran atau kamera senjata orang pertama
+    const CTaskSimpleUseGun *gun = p->GetPedIntelligence() ? p->GetPedIntelligence()->GetTaskUseGun() : NULL;
+    return (gun && gun->GetIsFiring()) || p->GetWeapon()->m_eState == WEAPONSTATE_FIRING;
+}
+
+bool local_weapons(WeaponSlots &w)
+{
+    CPlayerPed *p = ped();
+    if (!p)
+        return false;
+    w = WeaponSlots();
+    for (int i = 0; i < 13; ++i)
+    {
+        const CWeapon &s = p->m_WeaponSlots[i];
+        w.type[i] = (uint8_t)(s.m_eWeaponType < 0 || s.m_eWeaponType > 46 ? 0 : s.m_eWeaponType);
+        w.ammo[i] = s.m_nAmmoTotal < 0 ? 0 : (uint32_t)s.m_nAmmoTotal;
+    }
+    return true;
+}
+
+int32_t local_target()
+{
+    CPlayerPed *p = ped();
+    if (!p)
+        return -1;
+    // telefon: sasaran kunci (lock-on). Client R5 PC: sasaran tetikus orang ketiga, tiada di telefon.
+    CEntity *t = p->GetWeaponLockOnTarget();
+    if (!t || !t->GetIsTypePed())
+        return -1;
+    return remote_id_of((const CPed *)t);
 }
 
 void process()

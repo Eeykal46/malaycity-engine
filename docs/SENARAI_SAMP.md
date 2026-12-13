@@ -54,8 +54,11 @@ PAWN bila ada server.
   CI 46258ee lulus, tunggu uji** (`mc/samp/test/S5_PANDUAN.md`, `/s5`); **S5b special action kod siap 13 Dis (malam),
   CI c84f16b lulus, tunggu uji** (`S5_PANDUAN.md` bahagian S5b, `/s5b`): 88 + lapor dalam sync 207 (susunan R5) + animasi
   u32 jadual 1811 + pemain lain ikut sync, panel kekunci gaya C13 app lama (user pilih 13 Dis), pintu #27 + #28;
-  S5c aim 203 + senjata 204 + senjata/skil pemain lain. Pintu baru #24 (bintang wanted HUD), #25 + #26 (graviti,
-  pintu data).
+  **S5c aim + senjata kod siap 14 Dis (pagi), tunggu CI + uji** (`S5_PANDUAN.md` bahagian S5c, `/s5c`): RPC 22 / 21 /
+  67 / 145 dipindah dari S9 (aim perlu senjata untuk diuji), paket 203 + 204 hantar, 203 terima, kekunci bidik + tembak
+  dalam 207, pemain lain: senjata di tangan + bidik (task `CTaskSimpleUseGun` macam AI GTA, strafe) + tembakan visual
+  (0 peluru dalam game kita; peluru + damage = S9 bullet sync 206). Tiada pintu baru, tiada UI baru. Pintu baru S5a:
+  #24 (bintang wanted HUD), #25 + #26 (graviti, pintu data).
 
 ## S0 Asas, tiada server (19)
 
@@ -182,12 +185,14 @@ sahaja, open.mp `PlayerRequestCommandMessage`), dibuang; paket 201 /rcon + UI di
 | — | Bar chat mcui (sedia ada) dihubung: hantar, sejarah, cip arahan | asas | siap (lulus CI) | belum | belum | belum |
 | — | Papan kekunci telefon (tinggi ke mcui, bar atas papan kekunci, WebView tak skrol) | asas | siap (lulus CI) | belum | belum | belum |
 
-## S5 Sync pemain penuh (18)
+## S5 Sync pemain penuh (23)
 
 S5a (keadaan pemain) kod siap 13 Dis 2026: teras `mc/samp/core/player_state.cpp`, jambatan
 `mc/samp/game_mobile/state_gta.cpp` (+ animasi pemain lain `remote_gta.cpp`), pintu #24-#26. Uji:
 `mc/samp/test/S5_PANDUAN.md`. S5b (special action) kod siap 13 Dis 2026: teras `special_action.cpp` + `keys.cpp` +
-`anim_names.cpp`, jambatan `special_gta.cpp`, pintu #27 + #28, mcui panel kekunci `#kp`. S5c: aim + senjata.
+`anim_names.cpp`, jambatan `special_gta.cpp`, pintu #27 + #28, mcui panel kekunci `#kp`. S5c (aim + senjata) kod siap
+14 Dis 2026: teras `weapons.cpp`, jambatan `player_gta.cpp` (pemain sendiri) + `weapon_gta.cpp` (pemain lain), RPC 22 /
+21 / 67 / 145 dari S9.
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
@@ -202,9 +207,14 @@ S5a (keadaan pemain) kod siap 13 Dis 2026: teras `mc/samp/core/player_state.cpp`
 | 133 | SetPlayerWantedLevel (paparan HUD sahaja, pintu #24) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 18 | GivePlayerMoney | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 20 | ResetPlayerMoney | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 203 | Aim | paket sync, hantar + terima | belum (S5c) | belum | belum | belum |
-| 204 | Weapons update | paket sync, hantar | belum (S5c) | belum | belum | belum |
-| — | Skil senjata pemain lain (data StreamIn + RPC 34 disimpan S5a; dipakai pada senjata S5c) | sistem | belum (S5c) | belum | belum | belum |
+| 22 | GivePlayerWeapon (model dimuat, senjata terus di tangan; dari S9) | RPC server → client | siap, tunggu CI | belum | belum | belum |
+| 21 | ResetPlayerWeapons (dari S9) | RPC server → client | siap, tunggu CI | belum | belum | belum |
+| 67 | SetPlayerArmedWeapon (senjata yang ada sahaja, GTA tukar sendiri macam SA-MP PC; dari S9) | RPC server → client | siap, tunggu CI | belum | belum | belum |
+| 145 | SetPlayerAmmo (senjata yang ada sahaja, macam client lama; dari S9) | RPC server → client | siap, tunggu CI | belum | belum | belum |
+| 203 | Aim (hantar: kamera aktif, pitch, zum, aspek, keadaan senjata, kadar R5; terima: titik bidik pemain lain) | paket sync, hantar + terima | siap, tunggu CI | belum | belum | belum |
+| 204 | Weapons update (13 slot yang berubah + sasaran kunci, 100 ms) | paket sync, hantar | siap, tunggu CI | belum | belum | belum |
+| — | Skil senjata pemain lain (data StreamIn + RPC 34 disimpan S5a; POOR / STD / PRO pada ped, PRO = berkembar) | sistem | siap, tunggu CI | belum | belum | belum |
+| — | Senjata pemain lain: di tangan ikut sync 207, bidik (KEY_HANDBRAKE / mod kamera 203) + strafe, tembak (KEY_FIRE) = animasi + kilat + asap + bunyi + kelongsong tanpa peluru (peluru S9); kekunci bidik + tembak pemain sendiri dalam 207 | sistem | siap, tunggu CI | belum | belum | belum |
 | — | Special action penuh: tari ikut kayu bedik (8 arah + pecut), F hentikan, butang tumbuk = teguk / sedut (mabuk +1250), objek di tangan, kesan air kencing, gari tangan ke belakang + had lari / lompat / tumbuk, angkat barang | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Special action dilapor dalam sync on-foot 207 (susunan client R5) + pemain lain ikut sync (mula / henti, jetpack dilukis, cuba semula 500 ms) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Animasi dalam sync 207 (ID jadual 1811 animasi + bendera R5, animasi asli GTA bit 15) + animasi pemain lain ikut sync (ApplyAnimation forcesync tak dimula semula) | sistem | siap (lulus CI) | belum | belum | belum |
@@ -264,14 +274,13 @@ S5a (keadaan pemain) kod siap 13 Dis 2026: teras `mc/samp/core/player_state.cpp`
 | — | Penumpang bergari (hantar) | sistem | belum | belum | belum | belum |
 | — | Penumpang bergari (papar pemain lain) | sistem | belum | belum | belum | belum |
 
-## S9 Senjata + mati (13)
+## S9 Senjata + mati (9)
+
+RPC 22 / 21 / 67 / 145 (beri / buang / pegang senjata, peluru) dipindah ke S5c (14 Dis 2026): aim + senarai senjata
+perlu senjata untuk diuji.
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 22 | GivePlayerWeapon | RPC server → client | belum | belum | belum | belum |
-| 21 | ResetPlayerWeapons | RPC server → client | belum | belum | belum | belum |
-| 67 | SetPlayerArmedWeapon | RPC server → client | belum | belum | belum | belum |
-| 145 | SetPlayerAmmo | RPC server → client | belum | belum | belum | belum |
 | 166 | PlayerDeath | RPC server → client | belum | belum | belum | belum |
 | 55 | SendDeathMessage | RPC server → client | belum | belum | belum | belum |
 | 79 | CreateExplosion | RPC server → client | belum | belum | belum | belum |

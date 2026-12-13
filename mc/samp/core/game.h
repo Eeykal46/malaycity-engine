@@ -174,5 +174,35 @@ struct NetAnim
 };
 bool local_animation(NetAnim &a);         // false = ped tiada / tiada animasi
 uint32_t anim_key(const char *name);       // kunci nama animasi GTA (CKeyGen::GetUppercaseKey) untuk jadual ID
+
+// ---- S5c aim + senjata. Nombor senjata SA-MP 0..46 = eWeaponType GTA. RPC 21 ResetPlayerWeapons = clear_weapons().
+void give_weapon(int32_t type, int32_t ammo);  // RPC 22: model dimuat, senjata ditambah + dipegang
+void armed_weapon(int32_t type);               // RPC 67: pegang senjata yang sudah ada (0 = tangan kosong)
+void weapon_ammo(int32_t type, int32_t ammo);  // RPC 145: jumlah peluru senjata tu (CPed::SetAmmo)
+// Aim pemain sendiri untuk paket 203 (client lama SendAimSyncData: kamera aktif, m_fLookPitch, FOV, aspek).
+struct Aim
+{
+    uint8_t cam_mode = 0;            // mod kamera GTA aktif: 53 bidik, 7 sniper, 8 roket, 46 kamera, 4 ikut ped...
+    float fx = 0.0f, fy = 0.0f, fz = 0.0f;  // arah depan kamera
+    float px = 0.0f, py = 0.0f, pz = 0.0f;  // kedudukan kamera
+    float aim_z = 0.0f;              // pitch pandangan (CPlayerPedData::m_fLookPitch)
+    float zoom = 0.0f;               // (FOV - 35) / 35, dihad 0..1 oleh teras
+    float aspect = 0.0f;             // nisbah aspek skrin (lebar / tinggi)
+    uint8_t weapon_state = 0;        // SA-MP WEAPONSTATE: 0 tiada peluru, 1 peluru terakhir, 2 lebih, 3 isi semula
+};
+bool local_aim(Aim &a);              // false = ped tiada
+bool local_aiming();                 // bidik (kunci sasaran / bebas / kamera orang pertama) atau sedang tembak
+struct WeaponSlots
+{
+    uint8_t type[13] = {};
+    uint32_t ammo[13] = {};
+};
+bool local_weapons(WeaponSlots &w);  // 13 slot senjata GTA = slot SA-MP
+int32_t local_target();              // id pemain lain yang dikunci sasaran (lock-on), -1 tiada
+// Pemain lain: senjata di tangan (model dimuat; skil 0..1000 jadi POOR / STD / PRO GTA, dual pistol bila PRO)
+void remote_weapon(uint16_t id, uint8_t type, uint16_t skill);
+// Pemain lain setiap frame: bidik ke titik (has_point false = arah hadapan ped), firing = kilat + bunyi + asap +
+// kelongsong (tiada peluru / damage: S9 bullet sync)
+void remote_aim(uint16_t id, bool aiming, bool has_point, float x, float y, float z, bool firing);
 }  // namespace game
 }  // namespace mcsamp

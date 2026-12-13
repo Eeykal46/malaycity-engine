@@ -13,6 +13,8 @@
 //   S4: say:<teks> / cmd:/<arahan> = hantar lewat bar chat selepas spawn ('_' = ruang), wait:<saat> = rehat dulu
 //   S5b: on:<teks>=<buat>[@saat] = bila baris log mengandungi teks ('_' = ruang), buat sekali selepas saat (lalai 1):
 //        key:<nama> (butang panel kekunci mcui, contoh key:f), attack (butang tumbuk GTA), stick (kayu bedik ke depan 2 s)
+//        S5c: aim (bidik 4 s: mod kamera 53, KEY_HANDBRAKE, kunci sasaran pemain lain pertama), fire (bidik + tembak 3 s:
+//        KEY_FIRE, peluru senjata di tangan turun 1 setiap 0.25 s)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
 //        kali seterusnya: SPAWN. Selang 1.5 s. bot_spawn: terus SPAWN kelas 0 (S3). walk: game palsu hantar sync
@@ -38,6 +40,7 @@
 void fake_walk(bool on);  // fake_game.cpp (S3: arg "walk")
 void fake_stick_up(double duration);  // fake_game.cpp (S5b: pencetus "stick")
 void fake_attack();                   // fake_game.cpp (S5b: pencetus "attack")
+void fake_aim(double duration, bool fire);  // fake_game.cpp (S5c: pencetus "aim" / "fire")
 namespace
 {
 std::mutex Lock;
@@ -195,6 +198,10 @@ void run_triggers()
             fake_attack();
         else if (t.action == "stick")
             fake_stick_up(2.0);
+        else if (t.action == "aim")
+            fake_aim(4.0, false);
+        else if (t.action == "fire")
+            fake_aim(3.0, true);
     }
 }
 

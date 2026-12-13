@@ -1,0 +1,31 @@
+// C++, mc/samp/core/weapons.h, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
+// S5c aim + senjata (docs/SAMP_FASA.md S5): senjata pemain sendiri dari server (RPC 22 GivePlayerWeapon, 21
+// ResetPlayerWeapons, 67 SetPlayerArmedWeapon, 145 SetPlayerAmmo; asalnya S9, dipindah supaya aim boleh diuji), aim
+// pemain sendiri ke server (paket 203) + senarai senjata (paket 204), aim pemain lain (203 dari server) jadi senjata di
+// tangan, bidik ke arah aim dan kilat + bunyi tembakan. Peluru + damage pemain lain = S9 (bullet sync 206). Tiada kod
+// GTA: kerja dalam game lewat game.h. Thread game sahaja.
+#pragma once
+#include <cstdint>
+
+class RakClientInterface;
+struct Packet;
+
+namespace mcsamp
+{
+struct OnFoot;
+
+void register_weapon_rpcs(RakClientInterface *k);  // network.cpp, sekali bila RakClient dicipta
+// Pemain sendiri hidup atas kaki, setiap frame: aim 203 (client R5: 100 ms bila bidik / tembak, 1000 ms lain) dan
+// senarai senjata 204 (client R5: semak setiap 100 ms atau bila sasaran berubah, slot yang berubah sahaja).
+void weapons_send(uint32_t now);
+bool weapons_packet(Packet *p);  // 203 dari server (aim pemain lain); true = diurus di sini
+// Setiap frame untuk pemain lain dalam strim yang ada sync: senjata di tangan ikut bait senjata 207, bidik bila
+// kekunci AIM / mod kamera bidik dalam aim 203, tembak (visual) bila kekunci FIRE.
+void remote_weapon_process(uint16_t id, const OnFoot &d);
+void remote_weapon_reset(uint16_t id);  // stream out / keluar server
+void weapons_reset();                   // putus / gmx: aim + senjata yang dihantar dilupakan
+
+// Jadual senjata SA-MP (0..46, open.mp WeaponInfo): senjata api boleh bidik + kilat (22..38), skil (WEAPONSKILL_*)
+bool weapon_is_firearm(uint8_t weapon);
+int weapon_skill_type(uint8_t weapon);  // -1 = tiada skil
+}  // namespace mcsamp

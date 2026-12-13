@@ -12,6 +12,7 @@
 #include "remote_players.h"
 #include "chat.h"
 #include "player_state.h"
+#include "weapons.h"
 #include "keys.h"
 #include "special_action.h"
 #include "samp_core.h"
@@ -226,6 +227,7 @@ void set_state(State new_state, const char *reason)
         ui_count(true);
         local_player_connected();  // S2: pilih kelas (client lama HandleClassSelection selepas InitGame)
         player_state_connected();  // S5: graviti InitGame
+        weapons_reset();           // S5c: aim + senjata dihantar semula penuh
     }
     else
     {
@@ -233,6 +235,7 @@ void set_state(State new_state, const char *reason)
         chat_reset();                 // S4: gelembung chat dibuang (log chat mcui kekal)
         local_player_disconnected();  // S2: skrin muat semula, keadaan pemain sendiri direset
         player_state_disconnected();  // S5: graviti asal, tiada mabuk / wanted
+        weapons_reset();              // S5c
         special_action_disconnected();  // S5b: special action pemain sendiri dihentikan
         keys_reset();                   // S5b: panel kekunci
     }
@@ -364,6 +367,8 @@ void receive_packets()
             break;
         default:
             if (remote_players_packet(p))  // S3: on-foot 207, blip 208
+                break;
+            if (weapons_packet(p))  // S5c: aim 203 pemain lain
                 break;
             // paket sync lain (kenderaan, ...) untuk fasa seterusnya; dikira sahaja
             if (++OtherPacketCount <= 3)
@@ -612,6 +617,7 @@ void register_rpcs()
     register_chat_rpcs(Client);    // S4 (chat.cpp)
     register_state_rpcs(Client);   // S5 (player_state.cpp)
     register_special_rpcs(Client); // S5b (special_action.cpp)
+    register_weapon_rpcs(Client);  // S5c (weapons.cpp)
 }
 
 void try_connect(uint32_t now)

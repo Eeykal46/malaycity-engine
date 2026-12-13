@@ -11,12 +11,14 @@
 #include "../core/network.h"
 
 #include "Code/Control/script.h"
+#include "Code/Core/Camera.h"
 #include "Code/Core/Pad.h"
 #include "Code/Core/Pools.h"
 #include "Code/Core/Timer.h"
 #include "Code/Core/World.h"
 #include "Code/Core/player.h"
 #include "Code/FrontEnd/Radar.h"
+#include "Code/FrontEnd/TouchInterface.h"
 #include "Code/ModelInfo/ModelInfo.h"
 #include "Code/Peds/CivilianPed.h"
 #include "Code/Peds/copped.h"
@@ -25,6 +27,7 @@
 #include "Code/Peds/PlayerPed.h"
 #include "Code/Peds/population.h"
 #include "Code/Renderer/Streaming.h"
+#include "Code/Task/TaskAttack.h"
 #include "Code/Task/TaskBasic.h"
 #include "Code/Task/TaskGoTo.h"
 #include "Code/Task/TaskManager.h"
@@ -44,7 +47,7 @@ constexpr float TeleportDistance = 4.0f;  // m: ped jauh dari kedudukan sync = t
 constexpr float MoveDistance = 0.6f;      // m: beza kecil = berdiri, pusing ikut sync
 constexpr float GoRadius = 0.5f;          // m: jejari sasaran task jalan
 constexpr uint8_t SpecialDuck = 1;        // SPECIAL_ACTION_DUCK
-constexpr uint16_t KeySprint = 8, KeyJump = 32;
+constexpr uint16_t KeyFire = 4, KeySprint = 8, KeyJump = 32, KeyAim = 128;
 char BlipOwner[] = "samp";
 
 struct RemotePed
@@ -198,8 +201,12 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_HANDS_UP) ||
         in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE))
         return;
-    CTask *primary = ped->GetPedIntelligence()->GetTaskManager()->GetTask(CTaskManager::TASK_PRIORITY_PRIMARY);
     const float speed = std::sqrt(d.vx * d.vx + d.vy * d.vy) * 50.0f;
+    // S5c bidik: gerak strafe ikut task senjata (sasaran depan 0.2 s bila bergerak, macam go_to di bawah)
+    if (mcsamp::game::weapon_remote_strafe(
+            id, ped, speed > 0.5f ? CVector(target.x + d.vx * 10.0f, target.y + d.vy * 10.0f, target.z) : target, heading))
+        return;
+    CTask *primary = ped->GetPedIntelligence()->GetTaskManager()->GetTask(CTaskManager::TASK_PRIORITY_PRIMARY);
     if (speed > 0.5f)
     {
         // bergerak: sasaran depan sedikit (0.2 s) supaya ped tak berhenti antara paket; jauh ketinggalan = laju satu
@@ -268,6 +275,13 @@ bool local_onfoot(OnFoot &d)
         d.keys |= KeySprint;
     if (p->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_JUMP))
         d.keys |= KeyJump;
+    // S5c: bidik (KEY_HANDBRAKE) + tembak / tumbuk (KEY_FIRE) macam pad PC: pemain lain bidik + tembak ikut kekunci ni
+    if (TheCamera.IsTargetingActive(p))
+        d.keys |= KeyAim;
+    const CTaskSimpleUseGun *gun = p->GetPedIntelligence()->GetTaskUseGun();
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ATTACK, NULL, 1) || (gun && gun->GetIsFiring()) ||
+        p->GetWeapon()->m_eState == WEAPONSTATE_FIRING)
+        d.keys |= KeyFire;
     if (p->m_nPedFlags.bIsDucking)
         d.special_action = SpecialDuck;
     return true;
@@ -354,6 +368,7 @@ void remote_destroy(uint16_t id)
     clear_blip(r.blip);
     CPed *ped = remote_ped(id);
     special_remote_cleanup(id, ped);  // S5b: objek di tangan, kesan kencing, gari, jetpack
+    weapon_remote_cleanup(id, ped);   // S5c: task bidik, model senjata
     if (ped)
         CTheScripts::RemoveThisPed(ped);
     const int32 marker = r.marker;
@@ -441,7 +456,18 @@ void remote_process()
             continue;
         }
         move_remote((uint16_t)i, ped, now);
+        weapon_remote_apply((uint16_t)i, ped, now);  // S5c: bidik selepas gerak (arah bidik menang)
     }
+}
+
+int32_t remote_id_of(const CPed *ped)
+{
+    if (!ped)
+        return -1;
+    for (int i = 0; i < Slots; ++i)
+        if (Remotes[i].handle >= 0 && remote_ped((uint16_t)i) == ped)
+            return i;
+    return -1;
 }
 }  // namespace game
 }  // namespace mcsamp

@@ -1,0 +1,399 @@
+// C++, mc/samp/core/weapons.cpp, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
+// S5c aim + senjata (weapons.h). Ditulis semula dari client Android lama (net/localplayer.cpp SendAimSyncData +
+// CheckWeapons ikut 0.3.7 R5, net/remoteplayer.cpp StoreAimFullSyncData, net/scriptrpc.cpp ScrGivePlayerWeapon /
+// ScrResetPlayerWeapons / ScrSetArmedWeapon / ScrSetWeaponAmmo) tanpa kod GTA. Format disemak dengan open.mp
+// (Shared/NetCode/core.hpp PlayerAimSync, PlayerWeaponsUpdate, GivePlayerWeapon, SetPlayerArmedWeapon, SetPlayerAmmo).
+#include "weapons.h"
+
+#include "game.h"
+#include "mc_samp.h"
+#include "network.h"
+#include "network_internal.h"
+#include "player_state.h"
+
+#include "PacketEnumerations.h"
+
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+
+namespace mcsamp
+{
+namespace
+{
+constexpr uint16_t KeyFire = 4, KeyAim = 128;  // atas kaki: KEY_FIRE, KEY_HANDBRAKE (bidik)
+constexpr uint32_t AimFresh = 1000;            // ms: aim 203 pemain lain dianggap semasa
+constexpr float AimDistance = 50.0f;           // titik bidik = kamera + depan x 50 m
+constexpr uint16_t NoTarget = 0xFFFF;
+constexpr uint8_t SpecialNone = 0, SpecialDuck = 1;
+
+uint32_t now_ms()
+{
+    return (uint32_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
+// ---- pemain sendiri: paket 203 + 204
+uint8_t LastAimPacket[31];  // bait aim terakhir dihantar (tanpa ID paket) untuk banding
+bool AimSent;
+uint32_t LastAimTime, LastAimKeep;
+uint8_t LastAimMode = 0xFF;
+unsigned AimSentCount, AimModeLogs;
+uint8_t LastSlotType[13];
+uint32_t LastSlotAmmo[13];
+uint16_t LastTarget = NoTarget;
+uint32_t LastWeaponsTime;
+unsigned WeaponsSentCount;
+
+// ---- pemain lain
+struct RemoteAim
+{
+    bool has = false;
+    uint32_t time = 0;
+    uint8_t cam_mode = 0;
+    float fx = 0.0f, fy = 0.0f, fz = 0.0f, px = 0.0f, py = 0.0f, pz = 0.0f, aim_z = 0.0f;
+    uint8_t zoom_state = 0, aspect = 0;
+};
+struct RemoteGun
+{
+    bool known = false;  // senjata sudah dihantar ke game
+    uint8_t weapon = 0;
+    uint16_t skill = 0;
+    bool aiming = false, firing = false;
+    uint8_t last_mode = 0xFF;
+    unsigned aim_logs = 0, weapon_logs = 0, state_logs = 0;
+};
+RemoteAim Aims[MaxPlayers];
+RemoteGun Guns[MaxPlayers];
+
+bool finite3(float a, float b, float c)
+{
+    return std::isfinite(a) && std::isfinite(b) && std::isfinite(c);
+}
+
+// mod kamera bidik SA-MP (wiki GetPlayerCameraMode): 7 sniper, 8 roket, 34 senapang orang pertama, 46 kamera, 51 roket
+// pencari haba, 53 bidik senjata lain
+bool aiming_mode(uint8_t mode)
+{
+    return mode == 7 || mode == 8 || mode == 34 || mode == 46 || mode == 51 || mode == 53;
+}
+
+const char *name_of(uint16_t id)
+{
+    const char *n = player(id).name;
+    return n[0] ? n : "?";
+}
+
+// ---------------------------------------------------------------- RPC server -> client (semua dilog: jarang)
+
+void rpc_give_weapon(RPCParameters *r)  // 22: u32 senjata, u32 peluru
+{
+    READ_RPC(r);
+    uint32_t weapon = 0, ammo = 0;
+    if (!bs.Read(weapon) || !bs.Read(ammo))
+        return;
+    if (weapon == 0 || weapon > 46 || (weapon >= 19 && weapon <= 21))
+    {
+        mc_samp_log("GivePlayerWeapon %u: not a weapon, ignored", (unsigned)weapon);
+        return;
+    }
+    if (ammo > 99999)
+        ammo = 99999;  // had GTA CPed::GiveWeapon
+    game::give_weapon((int32_t)weapon, (int32_t)ammo);
+    mc_samp_log("GivePlayerWeapon %u ammo %u", (unsigned)weapon, (unsigned)ammo);
+}
+
+void rpc_reset_weapons(RPCParameters *r)  // 21: tiada data
+{
+    (void)r;
+    game::clear_weapons();
+    mc_samp_log("ResetPlayerWeapons");
+}
+
+void rpc_armed_weapon(RPCParameters *r)  // 67: u32 senjata
+{
+    READ_RPC(r);
+    uint32_t weapon = 0;
+    if (!bs.Read(weapon) || weapon > 46)
+        return;
+    game::armed_weapon((int32_t)weapon);
+    mc_samp_log("SetPlayerArmedWeapon %u", (unsigned)weapon);
+}
+
+void rpc_weapon_ammo(RPCParameters *r)  // 145: u8 senjata, u16 peluru
+{
+    READ_RPC(r);
+    uint8_t weapon = 0;
+    uint16_t ammo = 0;
+    if (!bs.Read(weapon) || !bs.Read(ammo) || weapon > 46)
+        return;
+    game::weapon_ammo(weapon, ammo);
+    mc_samp_log("SetPlayerAmmo weapon %u ammo %u", (unsigned)weapon, (unsigned)ammo);
+}
+
+// ---------------------------------------------------------------- 203 pemain sendiri
+
+void send_aim(uint32_t now)
+{
+    game::Aim a;
+    if (!game::local_aim(a) || !finite3(a.fx, a.fy, a.fz) || !finite3(a.px, a.py, a.pz) || !std::isfinite(a.aim_z))
+        return;
+    // open.mp buang aim yang arah depannya bukan vektor unit (|depan|^2 mesti 0..1.5)
+    const float len = std::sqrt(a.fx * a.fx + a.fy * a.fy + a.fz * a.fz);
+    if (len < 0.01f)
+        return;
+    // client lama (R5): zum = (FOV - 35) / 35 dihad 0..1 x 63 (6 bit), aspek = (nisbah - 1) dihad 0..1 x 255
+    float zoom = std::isfinite(a.zoom) ? a.zoom : 0.0f;
+    zoom = zoom < 0.0f ? 0.0f : zoom > 1.0f ? 1.0f : zoom;
+    float aspect = std::isfinite(a.aspect) ? a.aspect - 1.0f : 0.0f;
+    aspect = aspect < 0.0f ? 0.0f : aspect > 1.0f ? 1.0f : aspect;
+    const uint8_t zoom_state = (uint8_t)(((uint8_t)(zoom * 63.0f) & 63) | ((a.weapon_state & 3) << 6));
+    RakNet::BitStream bs;
+    bs.Write((uint8_t)ID_AIM_SYNC);
+    bs.Write(a.cam_mode);
+    bs.Write(a.fx / len);
+    bs.Write(a.fy / len);
+    bs.Write(a.fz / len);
+    bs.Write(a.px);
+    bs.Write(a.py);
+    bs.Write(a.pz);
+    bs.Write(a.aim_z);
+    bs.Write(zoom_state);
+    bs.Write((uint8_t)(aspect * 255.0f));
+    // client lama: hantar bila berubah atau setiap 500 ms (keepalive)
+    const uint8_t *data = bs.GetData() + 1;
+    const bool changed = !AimSent || memcmp(data, LastAimPacket, sizeof(LastAimPacket)) != 0;
+    if (!changed && now - LastAimKeep < 500)
+        return;
+    client()->Send(&bs, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 1);
+    memcpy(LastAimPacket, data, sizeof(LastAimPacket));
+    AimSent = true;
+    LastAimKeep = now;
+    ++AimSentCount;
+    // log paket pertama + setiap kali mod kamera berubah (had 60)
+    if (AimSentCount == 1 || (a.cam_mode != LastAimMode && ++AimModeLogs <= 60))
+        mc_samp_log("aim sync sent (packet 203): camera mode %u%s, front (%.2f, %.2f, %.2f), weapon state %u",
+                    (unsigned)a.cam_mode, aiming_mode(a.cam_mode) ? " (aiming)" : "", a.fx / len, a.fy / len,
+                    a.fz / len, (unsigned)a.weapon_state);
+    LastAimMode = a.cam_mode;
+}
+
+// ---------------------------------------------------------------- 204 pemain sendiri
+
+void send_weapons(uint32_t now)
+{
+    const int32_t target = game::local_target();
+    const uint16_t t = target >= 0 && target < MaxPlayers ? (uint16_t)target : NoTarget;
+    const bool target_changed = t != LastTarget;
+    if (!target_changed && now - LastWeaponsTime < 100)
+        return;
+    LastWeaponsTime = now;
+    game::WeaponSlots w;
+    if (!game::local_weapons(w))
+        return;
+    RakNet::BitStream bs;
+    bs.Write((uint8_t)ID_WEAPONS_UPDATE);
+    bs.Write(t);
+    bs.Write(NoTarget);  // sasaran aktor: aktor SA-MP = S13
+    bool changed = target_changed;
+    unsigned slots = 0;
+    for (uint8_t i = 0; i < 13; ++i)
+    {
+        if (LastSlotType[i] == w.type[i] && LastSlotAmmo[i] == w.ammo[i])
+            continue;
+        LastSlotType[i] = w.type[i];
+        LastSlotAmmo[i] = w.ammo[i];
+        bs.Write(i);
+        bs.Write(w.type[i]);
+        bs.Write((uint16_t)(w.ammo[i] > 0xFFFF ? 0xFFFF : w.ammo[i]));
+        changed = true;
+        ++slots;
+    }
+    if (!changed)
+        return;
+    LastTarget = t;
+    client()->Send(&bs, HIGH_PRIORITY, RELIABLE, 0);
+    if (++WeaponsSentCount <= 80 || WeaponsSentCount % 100 == 0)
+    {
+        char list[200] = "";
+        size_t len = 0;
+        for (int i = 0; i < 13 && len + 24 < sizeof(list); ++i)
+            if (w.type[i])
+                len += (size_t)snprintf(list + len, sizeof(list) - len, " %d:%u/%u", i, (unsigned)w.type[i],
+                                        (unsigned)w.ammo[i]);
+        mc_samp_log("weapons update sent (packet 204): target player %d, %u slots changed, weapons%s",
+                    t == NoTarget ? -1 : (int)t, slots, len ? list : " none");
+    }
+}
+
+// ---------------------------------------------------------------- 203 pemain lain
+
+void packet_aim(Packet *p)  // [203][u16 id][u8 mod][vec3 depan][vec3 kamera][f32 aimZ][u8 zum|keadaan][u8 aspek]
+{
+    RakNet::BitStream bs(p->data, p->length, false);
+    uint8_t packet = 0;
+    uint16_t id = 0;
+    RemoteAim a;
+    if (!bs.Read(packet) || !bs.Read(id) || !bs.Read(a.cam_mode) || !bs.Read(a.fx) || !bs.Read(a.fy) ||
+        !bs.Read(a.fz) || !bs.Read(a.px) || !bs.Read(a.py) || !bs.Read(a.pz) || !bs.Read(a.aim_z) ||
+        !bs.Read(a.zoom_state) || !bs.Read(a.aspect))
+        return;
+    if (id >= MaxPlayers || id == settings().my_id || !finite3(a.fx, a.fy, a.fz) || !finite3(a.px, a.py, a.pz) ||
+        !std::isfinite(a.aim_z) || std::fabs(a.px) > 20000.0f || std::fabs(a.py) > 20000.0f ||
+        std::fabs(a.pz) > 20000.0f)
+        return;
+    const float len = std::sqrt(a.fx * a.fx + a.fy * a.fy + a.fz * a.fz);
+    if (len < 0.01f || len > 10.0f)
+        return;
+    a.fx /= len;
+    a.fy /= len;
+    a.fz /= len;
+    a.has = true;
+    a.time = now_ms();
+    Aims[id] = a;
+    RemoteGun &g = Guns[id];
+    // log paket pertama pemain ni + setiap kali mod kamera berubah (had 30 setiap pemain)
+    if (a.cam_mode != g.last_mode && ++g.aim_logs <= 30)
+        mc_samp_log("aim sync from %s (id %u): camera mode %u%s, front (%.2f, %.2f, %.2f), camera (%.1f, %.1f, %.1f)",
+                    name_of(id), (unsigned)id, (unsigned)a.cam_mode, aiming_mode(a.cam_mode) ? " (aiming)" : "", a.fx,
+                    a.fy, a.fz, a.px, a.py, a.pz);
+    g.last_mode = a.cam_mode;
+}
+}  // namespace
+
+void register_weapon_rpcs(RakClientInterface *k)
+{
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrGivePlayerWeapon, rpc_give_weapon);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrResetPlayerWeapons, rpc_reset_weapons);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetArmedWeapon, rpc_armed_weapon);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetWeaponAmmo, rpc_weapon_ammo);
+}
+
+void weapons_send(uint32_t now)
+{
+    // client R5 (CLocalPlayer::Process atas kaki): bidik / tembak = 100 ms (lagcomp mati: kadar senjata server),
+    // lain 1000 ms
+    const bool busy = game::local_aiming();
+    const ServerSettings &t = settings();
+    const uint32_t rate =
+        !busy ? 1000u : t.lag_compensation == 2 ? (uint32_t)(t.weapon_rate > 0 ? t.weapon_rate : 30) : 100u;
+    if (!AimSent || now - LastAimTime > rate)
+    {
+        LastAimTime = now;
+        send_aim(now);
+    }
+    send_weapons(now);
+}
+
+bool weapons_packet(Packet *p)
+{
+    if (!p || !p->length || p->data[0] != ID_AIM_SYNC)
+        return false;
+    packet_aim(p);
+    return true;
+}
+
+void remote_weapon_process(uint16_t id, const OnFoot &d)
+{
+    if (id >= MaxPlayers)
+        return;
+    RemoteGun &g = Guns[id];
+    const uint8_t weapon = d.weapon & 0x3F;  // 2 bit atas = kekunci tambahan (S5b)
+    const int skill_type = weapon_skill_type(weapon);
+    const uint16_t skill = skill_type >= 0 ? remote_skill(id, skill_type) : 0;
+    if (!g.known || g.weapon != weapon || g.skill != skill)
+    {
+        if ((!g.known || g.weapon != weapon) && ++g.weapon_logs <= 40)
+            mc_samp_log("%s (id %u) holds weapon %u%s", name_of(id), (unsigned)id, (unsigned)weapon,
+                        skill_type >= 0 && skill >= 999 ? " (skill 999)" : "");
+        g.known = true;
+        g.weapon = weapon;
+        g.skill = skill;
+        game::remote_weapon(id, weapon, skill);
+    }
+    const RemoteAim &a = Aims[id];
+    const bool fresh = a.has && now_ms() - a.time < AimFresh;
+    // bidik: senjata api, kekunci AIM (sync 207) atau mod kamera bidik dalam aim 203 baru; tiada special action lain
+    const bool free_hands = d.special_action == SpecialNone || d.special_action == SpecialDuck;
+    const bool aiming =
+        free_hands && weapon_is_firearm(weapon) && ((d.keys & KeyAim) || (fresh && aiming_mode(a.cam_mode)));
+    const bool firing = aiming && (d.keys & KeyFire);
+    if (aiming != g.aiming || firing != g.firing)
+    {
+        if (++g.state_logs <= 60)
+            mc_samp_log("%s (id %u) %s weapon %u%s", name_of(id), (unsigned)id, aiming ? "aims" : "stops aiming",
+                        (unsigned)weapon, firing ? " and fires" : "");
+        g.aiming = aiming;
+        g.firing = firing;
+    }
+    if (aiming && fresh)
+        game::remote_aim(id, true, true, a.px + a.fx * AimDistance, a.py + a.fy * AimDistance,
+                         a.pz + a.fz * AimDistance, firing);
+    else
+        game::remote_aim(id, aiming, false, 0.0f, 0.0f, 0.0f, firing);
+}
+
+void remote_weapon_reset(uint16_t id)
+{
+    if (id >= MaxPlayers)
+        return;
+    Aims[id] = RemoteAim();
+    Guns[id] = RemoteGun();
+}
+
+void weapons_reset()
+{
+    AimSent = false;
+    LastAimTime = LastAimKeep = LastWeaponsTime = 0;
+    LastAimMode = 0xFF;
+    memset(LastSlotType, 0xFF, sizeof(LastSlotType));
+    memset(LastSlotAmmo, 0xFF, sizeof(LastSlotAmmo));
+    LastTarget = NoTarget;
+    for (int i = 0; i < MaxPlayers; ++i)
+    {
+        Aims[i] = RemoteAim();
+        Guns[i] = RemoteGun();
+    }
+}
+
+bool weapon_is_firearm(uint8_t weapon)
+{
+    return weapon >= 22 && weapon <= 38;  // pistol .. minigun (slot 2..7: boleh bidik)
+}
+
+int weapon_skill_type(uint8_t weapon)
+{
+    // WEAPONSKILL_*: pistol 0, pistol senyap 1, desert eagle 2, shotgun 3, sawnoff 4, spas12 5, uzi + tec9 6, mp5 7,
+    // ak47 8, m4 9, sniper 10 (GTA CWeaponInfo::GetSkillStatIndex - 69)
+    switch (weapon)
+    {
+    case 22:
+        return 0;
+    case 23:
+        return 1;
+    case 24:
+        return 2;
+    case 25:
+        return 3;
+    case 26:
+        return 4;
+    case 27:
+        return 5;
+    case 28:
+    case 32:
+        return 6;
+    case 29:
+        return 7;
+    case 30:
+        return 8;
+    case 31:
+        return 9;
+    case 34:
+        return 10;
+    default:
+        return -1;
+    }
+}
+}  // namespace mcsamp

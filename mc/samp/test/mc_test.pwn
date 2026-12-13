@@ -22,9 +22,13 @@
 // F berhenti), bir (butang tumbuk = minum), rokok, wain, sprunk, kencing, gari, angkat barang; kemudian MC_Walker buat
 // aksi yang sama (NPC: rakaman mc_show). Setiap langkah cetak special action yang server nampak dari sync telefon.
 // Panel kekunci (ALT F H Y N 2): OnPlayerKeyStateChange cetak "[TEST S5B] key ...".
+// S5c: aim + senjata. Taip /s5c = urutan S5C: Desert Eagle (bidik MC_Walker + tembak), M4, SetPlayerArmedWeapon,
+// SetPlayerAmmo, ResetPlayerWeapons; kemudian MC_Walker pegang M4, bidik, tembak (kilat + bunyi, tiada peluru: S9),
+// Desert Eagle (NPC: rakaman mc_aim). Setiap langkah cetak apa server nampak: senjata + peluru (paket 204), mod kamera
+// bidik (paket 203) dan sasaran kunci (204) yang dicatat OnPlayerUpdate.
 #include <a_samp>
 
-#define TEST_PHASE "S5b"
+#define TEST_PHASE "S5c"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -919,6 +923,180 @@ public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
     return 1;
 }
 
+// ---- S5c aim + senjata ----
+
+#define S5C_NPC_AIM "MC_S5C_AIM"   // NPC MC_Walker tukar ke rakaman mc_aim (npc/mc_walk.pwn)
+
+forward TestS5cStep(playerid);
+
+new bool:S5cWatch;              // urutan /s5c sedang jalan: OnPlayerUpdate catat aim + sasaran
+new S5cAimMode[MAX_PLAYERS];    // mod kamera bidik terakhir yang server nampak (0 = belum)
+new S5cTarget[MAX_PLAYERS];     // id sasaran kunci + 1 (0 = belum)
+
+stock S5cIsAimMode(mode)
+{
+    // 7 sniper, 8 roket, 34 senapang orang pertama, 46 kamera, 51 roket pencari haba, 53 bidik senjata lain
+    return mode == 7 || mode == 8 || mode == 34 || mode == 46 || mode == 51 || mode == 53;
+}
+
+public OnPlayerUpdate(playerid)
+{
+    if (S5cWatch)
+    {
+        new mode = GetPlayerCameraMode(playerid);
+        if (S5cIsAimMode(mode))
+        {
+            S5cAimMode[playerid] = mode;
+        }
+        new target = GetPlayerTargetPlayer(playerid);
+        if (target != INVALID_PLAYER_ID)
+        {
+            S5cTarget[playerid] = target + 1;
+        }
+    }
+    return 1;
+}
+
+// senjata + peluru satu slot yang server nampak (GivePlayerWeapon server + paket 204 telefon), senjata di tangan
+// (sync 207), aim + sasaran sejak laporan lepas (203 + 204)
+stock S5cReport(playerid, step, slot)
+{
+    new weapon, ammo, message[192], tname[MAX_PLAYER_NAME] = "none";
+    GetPlayerWeaponData(playerid, slot, weapon, ammo);
+    new target = S5cTarget[playerid] - 1;
+    if (target >= 0 && IsPlayerConnected(target))
+    {
+        GetPlayerName(target, tname, sizeof tname);
+    }
+    format(message, sizeof message,
+           "[TEST S5C] step %d: server sees weapon %d ammo %d in slot %d, armed %d, aimed: camera mode %d, target %d (%s), weapon state %d",
+           step, weapon, ammo, slot, GetPlayerWeapon(playerid), S5cAimMode[playerid], target, tname,
+           GetPlayerWeaponState(playerid));
+    print(message);
+    S5cAimMode[playerid] = 0;
+    S5cTarget[playerid] = 0;
+}
+
+public TestS5cStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        S5cWatch = false;
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s5c"), delay = 4000, w = WalkerId, message[144];
+    new bool:walker = (w != INVALID_PLAYER_ID && IsPlayerConnected(w));
+    new bool:npc = walker && IsPlayerNPC(w);
+    switch (step)
+    {
+        case 1:
+        {
+            GivePlayerWeapon(playerid, WEAPON_DEAGLE, 50);
+            S5bSay(playerid, "[TEST S5C] step 1: Desert Eagle, 50 bullets. Aim at MC_Walker (target button) and shoot a few times");
+            delay = 9000;
+        }
+        case 2:
+        {
+            S5cReport(playerid, step, 2);
+            GivePlayerWeapon(playerid, WEAPON_M4, 200);
+            S5bSay(playerid, "[TEST S5C] step 2: M4, 200 bullets. Hold aim for a while (free aim or lock on)");
+            delay = 8000;
+        }
+        case 3:
+        {
+            S5cReport(playerid, step, 5);
+            SetPlayerArmedWeapon(playerid, WEAPON_DEAGLE);
+            S5bSay(playerid, "[TEST S5C] step 3: SetPlayerArmedWeapon: Desert Eagle back in your hand");
+        }
+        case 4:
+        {
+            S5cReport(playerid, step, 2);
+            SetPlayerAmmo(playerid, WEAPON_M4, 30);
+            S5bSay(playerid, "[TEST S5C] step 4: SetPlayerAmmo: M4 now 30 bullets. Switch to the M4 to see it");
+            delay = 6000;
+        }
+        case 5:
+        {
+            S5cReport(playerid, step, 5);
+            ResetPlayerWeapons(playerid);
+            S5bSay(playerid, "[TEST S5C] step 5: ResetPlayerWeapons: all your weapons are gone");
+        }
+        case 6:
+        {
+            S5cReport(playerid, step, 5);
+            if (npc)
+            {
+                SendClientMessage(w, -1, S5C_NPC_AIM);
+                S5bSay(playerid, "[TEST S5C] step 6: watch MC_Walker: M4 in his hand");
+            }
+            else if (walker)
+            {
+                GivePlayerWeapon(w, WEAPON_M4, 500);
+                S5bSay(playerid, "[TEST S5C] step 6: watch MC_Walker: M4 in his hand");
+            }
+            else
+            {
+                S5bSay(playerid, "[TEST S5C] step 6: no walker, walker steps skipped");
+                SetPVarInt(playerid, "s5c", 11);
+                SetTimerEx("TestS5cStep", 1000, false, "i", playerid);
+                return 1;
+            }
+            S5cAimMode[w] = 0;
+        }
+        case 7:
+        {
+            if (!npc && walker)
+            {
+                SendClientMessage(w, COLOR_TEST, "[TEST S5C] walker: aim now");
+            }
+            S5bSay(playerid, "[TEST S5C] step 7: MC_Walker aims his M4 (arms up, gun pointing forward)");
+        }
+        case 8:
+        {
+            if (walker)
+            {
+                format(message, sizeof message, "[TEST S5C] step 8: walker camera mode %d seen while aiming, weapon %d",
+                       S5cAimMode[w], GetPlayerWeapon(w));
+                print(message);
+            }
+            if (!npc && walker)
+            {
+                SendClientMessage(w, COLOR_TEST, "[TEST S5C] walker: fire now");
+            }
+            S5bSay(playerid, "[TEST S5C] step 8: MC_Walker shoots: gun flash, smoke, sound, shells. No bullets yet (S9)");
+        }
+        case 9:
+        {
+            if (!npc && walker)
+            {
+                GivePlayerWeapon(w, WEAPON_DEAGLE, 100);
+                SendClientMessage(w, COLOR_TEST, "[TEST S5C] walker: deagle now");
+            }
+            S5bSay(playerid, "[TEST S5C] step 9: MC_Walker shoots a Desert Eagle");
+        }
+        case 10:
+        {
+            if (!npc && walker)
+            {
+                ResetPlayerWeapons(w);
+            }
+            S5bSay(playerid, "[TEST S5C] step 10: MC_Walker unarmed again, walks normally");
+            delay = 3000;
+        }
+        default:
+        {
+            S5cWatch = false;
+            SendClientMessage(playerid, COLOR_OK, "[TEST S5C] done");
+            printf("[TEST S5C] done: id %d, all S5C steps sent by the server", playerid);
+            SetPVarInt(playerid, "s5c", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s5c", step + 1);
+    SetTimerEx("TestS5cStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- arahan ujian ----
 
 public OnPlayerCommandText(playerid, cmdtext[])
@@ -963,6 +1141,23 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS5bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S5B] /s5b received: the special action test starts");
         printf("[TEST S5B] sequence started by /s5b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s5c", true))
+    {
+        new step = GetPVarInt(playerid, "s5c");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S5C] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s5c", 1);
+        S5cWatch = true;
+        S5cAimMode[playerid] = 0;
+        S5cTarget[playerid] = 0;
+        SetTimerEx("TestS5cStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S5C] /s5c received: the aim + weapon test starts");
+        printf("[TEST S5C] sequence started by /s5c (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/pos", true))

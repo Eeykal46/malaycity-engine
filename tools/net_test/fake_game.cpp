@@ -71,6 +71,38 @@ double seconds()
 {
     return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
+
+// S5c: senjata palsu (13 slot SA-MP) + bidik / tembak dari pencetus samp_test "aim" / "fire"
+struct FakeSlot
+{
+    uint8_t type = 0;
+    uint32_t ammo = 0;
+};
+FakeSlot Slots[13];
+uint8_t Armed;          // senjata di tangan (0 tangan kosong)
+double AimUntil;        // bidik sampai masa ni
+bool FireToo;           // tembak sekali (KEY_FIRE + peluru turun)
+double NextShot;        // tembakan palsu seterusnya: peluru -1 setiap 0.25 s
+struct FakeRemoteGun
+{
+    int weapon = -1;
+    bool aiming = false, firing = false, has_point = false;
+};
+FakeRemoteGun RemoteGuns[1004];
+
+// jadual slot senjata SA-MP / GTA (0 tangan, 1 jarak dekat, 2 pistol, 3 shotgun, 4 SMG, 5 senapang serang, 6 senapang
+// tepat, 7 berat, 8 baling, 9 alat, 10 hadiah, 11 gogal + payung terjun, 12 peledak)
+int slot_of(int type)
+{
+    static const int slots[47] = {0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 10, 10, 10, 10, 10, 10, 8, 8, 8, -1, -1, -1, 2, 2,
+                                  2, 3, 3, 3, 4, 4, 5, 5, 4, 6, 6, 7, 7, 7, 7, 8, 12, 9, 9, 9, 11, 11, 11};
+    return type >= 0 && type <= 46 ? slots[type] : -1;
+}
+
+bool aiming_now()
+{
+    return Armed >= 22 && Armed <= 38 && seconds() < AimUntil;
+}
 }  // namespace
 
 namespace mcsamp
@@ -199,6 +231,10 @@ void armour(float a)
 
 void clear_weapons()
 {
+    for (FakeSlot &s : Slots)
+        s = FakeSlot();
+    Armed = 0;
+    mc_samp_log("FAKE clear_weapons");
 }
 
 void kill()
@@ -251,6 +287,10 @@ bool local_onfoot(OnFoot &d)
         d.keys = 0;
         d.ud = 0xFF80;  // kayu bedik ke depan
     }
+    // S5c: senjata di tangan + KEY_HANDBRAKE (bidik 128) + KEY_FIRE (4) macam local_onfoot telefon
+    d.weapon = Armed;
+    if (aiming_now())
+        d.keys |= FireToo ? 128 | 4 : 128;
     // konvensyen quaternion SA-MP (client lama CQuaternion::SetFromMatrix): arah h -> qz = -sin(h / 2)
     d.qw = std::cos(heading * 0.5f);
     d.qz = -std::sin(heading * 0.5f);
@@ -639,8 +679,121 @@ bool local_animation(NetAnim &a)
     return true;
 }
 
+// ---- S5c senjata pemain sendiri + aim (palsu: inventori dalam memori, bidik ikut pencetus)
+void give_weapon(int32_t type, int32_t ammo)
+{
+    const int slot = slot_of(type);
+    if (slot < 0)
+        return;
+    FakeSlot &s = Slots[slot];
+    s.ammo = s.type == type ? s.ammo + (uint32_t)ammo : (uint32_t)ammo;  // GTA CPed::GiveWeapon: sama = tambah
+    s.type = (uint8_t)type;
+    Armed = (uint8_t)type;
+    mc_samp_log("FAKE give_weapon %d ammo %d (slot %d now %u)", (int)type, (int)ammo, slot, (unsigned)s.ammo);
+}
+
+void armed_weapon(int32_t type)
+{
+    const int slot = slot_of(type);
+    if (type != 0 && (slot < 0 || Slots[slot].type != type))
+    {
+        mc_samp_log("FAKE armed_weapon %d: not owned, ignored", (int)type);
+        return;
+    }
+    Armed = (uint8_t)type;
+    mc_samp_log("FAKE armed_weapon %d", (int)type);
+}
+
+void weapon_ammo(int32_t type, int32_t ammo)
+{
+    const int slot = slot_of(type);
+    if (slot < 0 || Slots[slot].type != type)
+        return;
+    Slots[slot].ammo = (uint32_t)(ammo > 0 ? ammo : 0);
+    mc_samp_log("FAKE weapon_ammo %d ammo %d", (int)type, (int)ammo);
+}
+
+bool local_aim(Aim &a)
+{
+    a = Aim();
+    // kamera di belakang ped, pandang ke utara (+y); bidik = mod 53 (AIMWEAPON), lain = 4 (FOLLOWPED)
+    a.cam_mode = aiming_now() ? 53 : 4;
+    a.fx = 0.0f;
+    a.fy = 1.0f;
+    a.fz = -0.05f;
+    a.px = P.x;
+    a.py = P.y - 3.0f;
+    a.pz = P.z + 0.8f;
+    a.zoom = aiming_now() ? 0.2f : 0.0f;
+    a.aspect = 1.7777f;
+    const int slot = slot_of(Armed);
+    a.weapon_state = slot >= 0 && Slots[slot].ammo > 1 ? 2 : slot >= 0 ? (uint8_t)Slots[slot].ammo : 0;
+    return true;
+}
+
+bool local_aiming()
+{
+    return aiming_now();
+}
+
+bool local_weapons(WeaponSlots &w)
+{
+    w = WeaponSlots();
+    for (int i = 0; i < 13; ++i)
+    {
+        w.type[i] = Slots[i].type;
+        w.ammo[i] = Slots[i].ammo;
+    }
+    return true;
+}
+
+int32_t local_target()
+{
+    // kunci sasaran palsu: semasa bidik, pemain lain pertama dalam strim
+    if (!aiming_now())
+        return -1;
+    for (int i = 0; i < 1004; ++i)
+        if (Remotes[i].present)
+            return i;
+    return -1;
+}
+
+void remote_weapon(uint16_t id, uint8_t type, uint16_t skill)
+{
+    if (id >= 1004)
+        return;
+    RemoteGuns[id].weapon = type;
+    mc_samp_log("FAKE remote_weapon id %u weapon %u skill %u", (unsigned)id, (unsigned)type, (unsigned)skill);
+}
+
+void remote_aim(uint16_t id, bool aiming, bool has_point, float x, float y, float z, bool firing)
+{
+    if (id >= 1004)
+        return;
+    FakeRemoteGun &g = RemoteGuns[id];
+    if (g.aiming == aiming && g.firing == firing && g.has_point == has_point)
+        return;
+    g.aiming = aiming;
+    g.firing = firing;
+    g.has_point = has_point;
+    if (has_point)
+        mc_samp_log("FAKE remote_aim id %u aiming %d firing %d point %.1f %.1f %.1f", (unsigned)id, aiming ? 1 : 0,
+                    firing ? 1 : 0, x, y, z);
+    else
+        mc_samp_log("FAKE remote_aim id %u aiming %d firing %d no point", (unsigned)id, aiming ? 1 : 0,
+                    firing ? 1 : 0);
+}
+
 void process()
 {
+    // S5c: tembakan palsu semasa "fire": peluru senjata di tangan turun (server nampak lewat paket 204)
+    if (aiming_now() && FireToo && seconds() >= NextShot)
+    {
+        NextShot = seconds() + 0.25;
+        const int slot = slot_of(Armed);
+        if (slot >= 0 && Slots[slot].ammo > 0)
+            Slots[slot].ammo--;
+    }
     if (P.dead && seconds() - P.death_time >= 3.0)
     {
         P.dead = false;
@@ -672,4 +825,13 @@ void fake_stick_up(double duration)
 void fake_attack()
 {
     AttackPress = true;
+}
+
+// S5c: pencetus samp_test "on:<teks>=aim" / "=fire": bidik (dan tembak) selama saat yang diberi
+void fake_aim(double duration, bool fire)
+{
+    AimUntil = seconds() + duration;
+    FireToo = fire;
+    NextShot = 0.0;
+    mc_samp_log("FAKE aim %.1f s%s, weapon %u", duration, fire ? " + fire" : "", (unsigned)Armed);
 }

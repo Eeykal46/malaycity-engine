@@ -6,10 +6,13 @@
 # S5b: rakaman kedua mc_show (arg "show"): MC_Walker berdiri di jalan dan buat special action ikut urutan /s5b langkah
 # 16-24 (setiap satu 4 s): telefon, angkat tangan, bir (teguk di tengah), gari, angkat barang, kencing, tari, jetpack
 # (naik 4 m), biasa. Animasi u32 = ID jadual SA-MP (mc/samp/core/anim_names.cpp) | bendera << 16 (delta 4, bit 8 loop).
+# S5c: rakaman ketiga mc_aim (arg "aim"): MC_Walker berdiri di jalan, muka ke selatan (arah spawn) dan ikut urutan
+# /s5c langkah 6-10 (setiap satu 4 s): pegang M4, bidik (KEY_HANDBRAKE 128), bidik + tembak (+ KEY_FIRE 4), Desert
+# Eagle bidik + tembak, tangan kosong. NPC tiada aim 203: telefon bidik lurus ke hadapan ped.
 # Format (SA-MP wiki ".rec file"): kepala 8 bait (int 1000, int 2 = on-foot), kemudian blok 72 bait = u32 masa (ms) +
 # ONFOOT_SYNC_DATA 68 bait (lr, ud, kekunci, pos xyz, quaternion w x y z, nyawa, perisai, senjata, aksi khas, laju xyz,
 # surf xyz, id kenderaan surf, animasi). Laju dalam unit GTA (meter setiap frame 50 fps).
-#   python3 make_rec.py <output.rec> [walk | show]
+#   python3 make_rec.py <output.rec> [walk | show | aim]
 import math
 import struct
 import sys
@@ -32,10 +35,10 @@ def quaternion(heading):
     return math.cos(heading / 2), 0.0, 0.0, -math.sin(heading / 2)
 
 
-def block(time_ms, x, heading, speed_x, keys, ud, special=0, anim=0, z=ROAD_Z, speed_z=0.0):
+def block(time_ms, x, heading, speed_x, keys, ud, special=0, anim=0, z=ROAD_Z, speed_z=0.0, weapon=0):
     w, qx, qy, qz = quaternion(heading)
     return struct.pack("<IHHH3f4fBBBB3f3fHI", time_ms, 0, ud, keys, x, ROAD_Y, z, w, qx, qy, qz,
-                       100, 0, 0, special, speed_x / 50.0, 0.0, speed_z / 50.0, 0.0, 0.0, 0.0, 0, anim)
+                       100, 0, weapon, special, speed_x / 50.0, 0.0, speed_z / 50.0, 0.0, 0.0, 0.0, 0, anim)
 
 
 # S5b: special action SA-MP + ID animasi (jadual anim_names.cpp)
@@ -78,6 +81,32 @@ def build_show():
     return blocks, time_ms
 
 
+# S5c: senjata + kekunci on-foot (KEY_HANDBRAKE = bidik atas kaki, KEY_FIRE = tembak)
+KEY_FIRE = 4
+KEY_AIM = 128
+WEAPON_DEAGLE = 24
+WEAPON_M4 = 31
+HEADING_SOUTH = math.pi
+
+
+def build_aim():
+    blocks = []
+    time_ms = 0
+
+    def hold(ms, weapon, keys):
+        nonlocal time_ms
+        for _ in range(ms // STEP_MS):
+            blocks.append(block(time_ms, SHOW_X, HEADING_SOUTH, 0.0, keys, 0, weapon=weapon))
+            time_ms += STEP_MS
+
+    hold(4000, WEAPON_M4, 0)                       # 6 M4 di tangan
+    hold(4000, WEAPON_M4, KEY_AIM)                 # 7 bidik
+    hold(4000, WEAPON_M4, KEY_AIM | KEY_FIRE)      # 8 bidik + tembak
+    hold(4000, WEAPON_DEAGLE, KEY_AIM | KEY_FIRE)  # 9 Desert Eagle bidik + tembak
+    hold(3000, 0, 0)                               # 10 tangan kosong
+    return blocks, time_ms
+
+
 def build():
     blocks = []
     time_ms = 0
@@ -106,10 +135,11 @@ def build():
 
 
 def main():
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("walk", "show")):
-        print("usage: make_rec.py <output.rec> [walk | show]", file=sys.stderr)
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("walk", "show", "aim")):
+        print("usage: make_rec.py <output.rec> [walk | show | aim]", file=sys.stderr)
         return 2
-    blocks, duration = build_show() if len(sys.argv) == 3 and sys.argv[2] == "show" else build()
+    kind = sys.argv[2] if len(sys.argv) == 3 else "walk"
+    blocks, duration = build_show() if kind == "show" else build_aim() if kind == "aim" else build()
     with open(sys.argv[1], "wb") as f:
         f.write(struct.pack("<ii", 1000, 2))
         for b in blocks:
