@@ -14,13 +14,16 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 
 namespace mcsamp
 {
 namespace
 {
-// RPC 48 tiada dalam senarai SAMPRPC vendor
+// RPC 48 tiada dalam senarai SAMPRPC vendor. Server 0.3.7 (samp-server, open.mp) TAK hantar RPC ni: dunia maya cuma
+// di server (pemain lain StreamOut / StreamIn). Client lama: "RPC_SetPlayerVirtualWorld - 03DL only". Disimpan untuk
+// server 0.3.DL, log sahaja.
 int RPC_SetPlayerVirtualWorld = 48;
 
 struct Remote
@@ -52,6 +55,8 @@ bool finite3(float a, float b, float c)
 void name_of(uint16_t id, char *out, size_t size)
 {
     ascii_gta(player(id).name, out, size);
+    if (!out[0] && size > 1)
+        snprintf(out, size, "?");  // RPC sampai sebelum ServerJoin pemain tu
 }
 
 // health/armour sync dari server: satu bait, 4 bit atas health, 4 bit bawah armour (0xF = 100, n * 7)
@@ -91,6 +96,12 @@ void rpc_stream_in(RPCParameters *r)  // 32
     if (Remotes[id].streamed)
         destroy(id);
     Remote &rem = Remotes[id];
+    if (rem.marker)
+    {
+        // blip koordinat luar strim (208) diganti blip ikut ped
+        game::remote_marker(id, false, 0.0f, 0.0f, 0.0f, 0);
+        rem.marker = false;
+    }
     rem.streamed = true;
     rem.team = team;
     rem.skin = (int32_t)skin;

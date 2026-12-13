@@ -125,6 +125,7 @@ jobs:
             > client_c.log 2>&1 || rc=$?
           # S3. MC_Walker: terus SPAWN kelas 0, game palsu jalan bulatan 3 m (skrip kenal nama ini sebagai pemain lain,
           # tiada urutan). Test_D masuk 3 s kemudian, SPAWN kelas 0 = urutan S3 (12 langkah setiap 5 s, kira-kira 65 s).
+          # Dunia maya: server 0.3.7 tak hantar RPC 48 (0.3.DL sahaja), kesannya StreamOut + StreamIn kali kedua.
           ./build/samp_test 127.0.0.1 7777 MC_Walker 100 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" > client_w.log 2>&1 &
           W=$!
@@ -136,8 +137,8 @@ jobs:
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
             "line:SetPlayerName: id|\"MC_Runner\" -> \"MC_Walker\"" "line:ShowPlayerNameTagForPlayer:|hidden" \
             "line:ShowPlayerNameTagForPlayer:|shown" "line:SetPlayerSkin id|skin 102: other player" \
-            "line:FAKE remote_skin id|skin 102" "log:SetPlayerVirtualWorld: 1" "log:StreamOut: MC_Walker (id" \
-            "log:SetPlayerVirtualWorld: 0" "count:2:StreamIn: MC_Walker (id" "line:SetPlayerColor: MC_Walker|33CCFF00" \
+            "line:FAKE remote_skin id|skin 102" "log:StreamOut: MC_Walker (id" "count:2:StreamIn: MC_Walker (id" \
+            "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" > client_d.log 2>&1 || rd=$?
           rw=0; wait $W || rw=$?
           kill $SERVER 2>/dev/null || true

@@ -67,7 +67,8 @@ log telefon buat masa ni.
 - `stats: money N, drunk level 0 (packet 205)` = paket wang + mabuk (sekali).
 - `SetPlayerColor: MC_Walker (id 0) FF3355FF`, `SetPlayerTeam: ... team 5`, `SetPlayerName: id 0 "MC_Walker" ->
   "MC_Runner"`, `ShowPlayerNameTagForPlayer: ... hidden` / `shown`, `SetPlayerSkin id 0 skin 102: other player`,
-  `SetPlayerVirtualWorld: 1`, `StreamOut: MC_Walker (id 0), N on-foot syncs received`, `SetPlayerVirtualWorld: 0`.
+  `StreamOut: MC_Walker (id 0), N on-foot syncs received` (langkah 6) dan `StreamIn: MC_Walker` kali kedua (langkah 7).
+  Server 0.3.7 tak hantar dunia maya ke client (RPC 48 untuk 0.3.DL sahaja): kesannya cuma StreamOut / StreamIn.
 - `MarkersSync: N players, M blips outside stream` (2 kali pertama sahaja) = blip pemain luar strim (paket 208).
 
 ## Kalau pelik
