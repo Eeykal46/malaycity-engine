@@ -3,8 +3,9 @@
 **Fasa sekarang:** F4 SA-MP **S6b pemain lain dalam kenderaan: kod siap 14 Dis petang, CI e18d1bc lulus; tunggu uji iPhone
 S1 hingga S6b sekali** (`mc/samp/test/S6_PANDUAN.md` + `S5_PANDUAN.md`). **Butang G** (naik sebagai penumpang): demo 4
 konsep dihantar 14 Dis 12:50 (`tools/demo/demo_g.html?c=1..4`); user 13:12 pilih 2 sebagai butang bulat "G", 13:16
-minta demo 3 gaya FiveM, 13:25 **pilih 3b (FiveM interact) tapi tema launcher** → 4 versi dihantar (`?c=3b1..3b4`:
-tab, butang nav, PLAY, terminal); **tunggu user pilih satu**, baru kod (Langkah seterusnya 2). S6a kenderaan +
+minta demo 3 gaya FiveM, 13:25 pilih 3b (FiveM interact) tema launcher, 16:42 **pilih 3b1 (tab) + ikon dia (stereng =
+pemandu, kerusi = penumpang, `tools/demo/icons/`) + "semua hidup"** → demo animasi `tools/demo/demo_g_live.html` (video
+9 s dihantar); **tunggu user OK animasi**, baru kod (Langkah seterusnya 2). S6a kenderaan +
 pemain sendiri kod siap 14 Dis tengah hari, CI 12231ca lulus. S5c aim + senjata kod siap 14 Dis pagi, CI ba202f0 lulus. S5b special action +
 panel kekunci kod siap 13 Dis malam, CI c84f16b lulus. S5a keadaan pemain kod siap 13 Dis malam, CI 46258ee lulus. S4 Chat kod siap 13 Dis malam (log chat gaya A), CI a6d583a lulus (`mc/samp/test/S4_PANDUAN.md` + `S3_PANDUAN.md`, NPC `MC_Walker` di laptop). S3 Jalan kaki + pemain
 lain kod siap 13 Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuji sekali: `mc/samp/test/S2_PANDUAN.md`), S1 kod siap 9 Dis; kedua-dua
@@ -221,7 +222,12 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
    tab Tetapan, butang nav, bar PLAY, terminal splash; semua: titik merah berdenyut di pintu kenderaan + wayar bersiku ke
    panel, F DRIVER / G PASSENGER, nama kenderaan + kerusi kosong). **Tunggu user pilih satu**, baru kod: mcui panel ikut
    pintu (kedudukan skrin dari jambatan setiap frame), F = masuk pemandu, G = masuk penumpang (task GTA; RPC 26 dari
-   pengesan task S6a). Panel kekunci: ESC ditambah di S11.
+   pengesan task S6a). 16:42 user hantar gambar 3b1 + 2 ikon (stereng, kerusi): **"f dan g guna icon ni , aku nak ui
+   ni semua hidup , cuba bagi demo"** → `demo_g_live.html` (garis masa 9 s: titik pintu sonar bila jauh; dekat = titik
+   meletup, wayar dilukis, nama kereta ditaip + kursor, baris masuk glitch scrIn launcher, ikon timbul; hidup = baris
+   penumpang bernafas navglow, kilat sapu, nadi data atas wayar, stereng goyang, kerusi denyut, garis imbas; ketik =
+   tekan + kilat merah + riak; naik = "Entering..." + bar progress, baris pemandu malap, 3 SEATS -> 2 SEATS; tutup =
+   glitch keluar + wayar tarik balik). Tunggu OK. Panel kekunci: ESC ditambah di S11.
 3. (Tak menghalang) GL 0x500 sekali-sekala, fon gtaweap3 dari data (S9), reaksi AI ped pemain lain bila dilanggar /
    dibidik (keputusan AI misi lalai; tutup di S5/S9 kalau nampak), ikon AFK nametag (S5), huruf bukan ASCII dalam
    gelembung chat + nametag (atlas cp1252), emoji MALAYCITY dalam chat (M1+), warna kenderaan 128-255 (S8).
@@ -232,7 +238,7 @@ GTA) lulus; notis dalam game ditukar ke pulau gaya launcher + semua English (use
 S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dibina.
 
 ## Tunggu user
-- Pilihan butang G: satu dari 3b1 / 3b2 / 3b3 / 3b4 (3b FiveM interact tema launcher, demo 14 Dis 13:30).
+- OK demo animasi butang G 3b1 (`tools/demo/demo_g_live.html`, video 14 Dis 16:47) atau minta ubah.
 - "Siap" untuk langkah 1 laptop (amx S6b + `npcmodes` baru), lepas tu langkah 2-8 satu-satu.
 - Uji S1 hingga S6b sekali dengan server laptop (log telefon + konsol server + gambar),
   `mc/samp/test/S3_PANDUAN.md` + `S4_PANDUAN.md` + `S5_PANDUAN.md` + `S6_PANDUAN.md`.

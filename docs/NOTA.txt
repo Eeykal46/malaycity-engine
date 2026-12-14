@@ -1148,3 +1148,12 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   merah berdenyut macam pulau, wayar bersiku merah dari pintu ke panel): 3b1 tab Tetapan (baris aktif bingkai merah +
   huruf merah), 3b2 butang nav (aktif kotak merah penuh, lencana huruf), 3b3 bar condong PLAY (Tektur hitam, jalur ///),
   3b4 terminal splash (mono, kursor). Tunggu pilihan. Rujukan rupa launcher: tangkapan #main + #set (Playwright).
+- 14 Dec 2026 16:48 MYT: user 16:42 pilih 3b1 (gambar g_3b1) + hantar 2 ikon PNG 128x128 lutsinar (stereng, kerusi) -> disalin ke
+  tools/demo/icons/wheel.png + seat.png. "f dan g guna icon ni , aku nak ui ni semua hidup , cuba bagi demo" ->
+  tools/demo/demo_g_live.html: demo animasi berdiri sendiri (ikon base64 sebagai topeng CSS, warna ikut latar), garis
+  masa tulen frame(t) 9 s (?cap=1 = mod rakam), video 1688x780 30 fps 9 s (Playwright JPEG q92 + ffmpeg crf 18).
+  Animasi: sonar titik pintu, wayar stroke-dashoffset, taip nama kereta + kursor, glitch scrIn launcher (langkah 0 / 12
+  / 24 / 36 / 48 %), ikon backOut, navglow (bingkai merah -> #ff8a9a) + cahaya kabur, kilat sapu PLAY, nadi data
+  getPointAtLength, stereng goyang 18 darjah teredam, kerusi denyut, ketik (penunjuk jari, tekan 0.96, kilat merah,
+  riak), Entering... + progress, 3 SEATS -> 2 SEATS, glitch keluar. Panel di atas kiri pintu (jauh dari butang GTA kanan
+  dan kepala pemain). Tunggu OK sebelum kod.

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<!-- Demo hidup butang G, pilihan user 3b1 (14 Dis 16:42: "f dan g guna icon ni, aku nak ui ni semua hidup"):
+     panel tab gaya launcher + ikon user (stereng = tempat pemandu, kerusi = tempat penumpang; tools/demo/icons).
+     Garis masa 9 s berulang:
+       0.0-1.1  jauh: pemain jalan ke kereta, titik pintu berdenyut (sonar)
+       1.1-2.0  dekat: titik meletup, wayar dilukis, nama kereta ditaip, baris masuk glitch (scrIn launcher), ikon timbul
+       2.0-4.8  hidup: baris aktif bernafas (navglow launcher), kilat sapu, nadi data atas wayar, stereng goyang,
+                kerusi berdenyut, kursor berkelip, garis imbas
+       4.8-5.3  ketik baris penumpang: tekan, kilat merah, riak
+       5.3-6.9  naik: "Entering..." + bar progress, baris pemandu malap, pemain jalan ke pintu, 3 SEATS -> 2 SEATS
+       6.9-7.3  tutup: baris keluar glitch, wayar tarik balik, titik hilang
+       7.3-9.0  duduk penumpang
+     ?cap=1 = mod rakam (tiada rAF; skrip panggil frame(t)). Saiz iPhone 13 Pro landskap 844x390. Tiada kuning. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:McTek;src:url("../../mc/ui/mcui/f/tektur900y.ttf");font-weight:900}
+@font-face{font-family:McMono;src:url("../../platform/ios/launcher/assets/launcher/media/fonts/share-tech-mono-latin-400-normal.woff2")}
+@font-face{font-family:McSans;src:url("../../mc/ui/mcui/f/LiberationSans-Bold.ttf");font-weight:700}
+@font-face{font-family:LInter;src:url("../../platform/ios/launcher/assets/launcher/media/fonts/inter-latin-600-normal.woff2");font-weight:600}
+:root{--red:#FF2E4D}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:844px;height:390px;overflow:hidden;background:#05070c}
+body{position:relative;font-family:LInter,Inter,sans-serif;color:#fff}
+.sky{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 85%,#22324f 0%,#0f1729 50%,#05070c 100%)}
+.ground{position:absolute;left:-10%;right:-10%;bottom:-60px;height:200px;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 25%,#1d2330 0%,#0b0e15 70%)}
+.building{position:absolute;bottom:150px;background:linear-gradient(180deg,#111827,#0a0f19);opacity:.9}
+.lamp{position:absolute;height:2px;border-radius:2px;background:#ff9a6a;opacity:.3;filter:blur(1px)}
+.radar{position:absolute;left:22px;top:22px;width:80px;height:80px;border-radius:50%;border:3px solid rgba(0,0,0,.75);
+  background:radial-gradient(circle,#2b3a2b 0%,#1a241a 70%);box-shadow:0 0 0 1px rgba(255,255,255,.15);opacity:.8}
+.radar:after{content:"";position:absolute;left:50%;top:50%;width:0;height:0;transform:translate(-50%,-60%);
+  border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:10px solid #fff}
+.hud{position:absolute;right:18px;top:22px;text-align:right;font:900 15px McTek,Impact,sans-serif;opacity:.8}
+.hud .clock{color:#d8d8d8;font-size:14px}
+.hud .money{color:#3a9b44;letter-spacing:1px;text-shadow:1px 1px 0 #000}
+.hud .hp{display:inline-block;width:86px;height:7px;background:#5a1010;border:1px solid #000;margin-top:4px}
+.hud .hp i{display:block;width:80%;height:100%;background:#b4191d}
+.gb{position:absolute;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.28);
+  display:flex;align-items:center;justify-content:center;font:900 9px McTek,Impact,sans-serif;color:rgba(255,255,255,.55);letter-spacing:1px}
+.gb svg{width:60%;height:60%}
+.stick{position:absolute;left:150px;bottom:44px;width:96px;height:96px;border-radius:50%;border:2px dashed rgba(255,255,255,.16)}
+.stick i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,255,255,.12)}
+.ped{position:absolute;left:0;top:0;width:40px;height:100px}
+.car{position:absolute;left:428px;bottom:78px;width:236px}
+.isl{position:absolute;left:50%;top:9px;transform:translateX(-50%);height:32px;padding:0 16px 0 13px;display:flex;align-items:center;
+  gap:9px;background:#000;font:400 11.5px McMono,monospace;letter-spacing:.12em;text-transform:uppercase;color:#F5F5F7;white-space:nowrap;
+  clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);box-shadow:inset 0 0 0 1px rgba(255,46,77,.75)}
+.isl .d{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);flex:none}
+#chat{position:absolute;left:15.6%;top:46px;width:58.6%;display:flex;flex-direction:column}
+#chat .l{font:700 10px McSans,Arial,sans-serif;line-height:10.58px;color:#fff;
+  text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,1px 1px #000,-1px -1px #000,1px -1px #000,-1px 1px #000}
+/* panel kekunci C13 (sama S5b) */
+.kp{position:absolute;left:7px;top:146px;display:flex;gap:6px}
+.k{position:relative;width:38px;height:36px}
+.k .pl{position:absolute;inset:0;border-radius:4.3px;overflow:hidden;
+  background:linear-gradient(180deg,rgb(56,56,62) 0%,rgb(56,56,62) 32%,rgb(17,17,20) 66%,rgb(17,17,20) 100%);
+  box-shadow:0 2.5px 0 rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1.5px 0 rgba(0,0,0,.6)}
+.k .led{position:absolute;left:16%;right:16%;top:6.5%;height:2.3px;border-radius:2px;background:var(--red);
+  box-shadow:0 0 5px rgba(255,46,77,.9),0 0 2px rgba(255,46,77,.7)}
+.k .scr{position:absolute;bottom:3.4px;width:2.4px;height:2.4px;border-radius:50%;background:rgba(128,128,136,.9)}
+.k .scr.l{left:3.4px}.k .scr.r{right:3.4px}
+.k .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:2px;
+  font:400 14px McMono,monospace;color:rgb(232,232,234);text-shadow:.6px 0 0 rgb(232,232,234)}
+.k .t.s{font-size:12px;letter-spacing:.02em}
+.k svg{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-9px 0 0 -10px}
+/* ---- panel 3b1 tema launcher (.cb launcher: ::before bingkai 1px, ::after isi, sudut potong) ---- */
+.lc{position:relative;isolation:isolate;--c:8px;--bd:rgba(255,255,255,.22);--fill:rgba(8,6,10,.8);
+  --cut:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c));
+  --ring:polygon(evenodd,var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c),var(--c) 0,
+    calc(var(--c) + .41px) 1px,1px calc(var(--c) + .41px),1px calc(100% - 1px),calc(100% - var(--c) - .41px) calc(100% - 1px),
+    calc(100% - 1px) calc(100% - var(--c) - .41px),calc(100% - 1px) 1px,calc(var(--c) + .41px) 1px,var(--c) 0);
+  clip-path:var(--cut)}
+.lc::before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:var(--bd);clip-path:var(--ring)}
+.lc::after{content:"";position:absolute;inset:0;z-index:-2;background:var(--fill)}
+#panel{position:absolute;left:420px;top:112px;width:164px;display:flex;flex-direction:column;gap:5px}
+.hd{display:flex;justify-content:space-between;font:400 9.5px McMono,monospace;letter-spacing:.14em;text-transform:uppercase;
+  color:rgba(255,255,255,.55);height:14px;align-items:flex-end;white-space:nowrap}
+.hd b{color:var(--red);font-weight:400}
+.hd .vn{color:rgba(255,255,255,.85)}
+.hd .cur{display:inline-block;width:6px;height:9px;margin-left:3px;background:var(--red);vertical-align:-1px}
+.rw{position:relative;will-change:transform}
+.glow{position:absolute;left:6px;right:6px;top:6px;bottom:4px;background:var(--red);filter:blur(11px);opacity:0}
+.ltab{height:34px;display:flex;align-items:center;gap:10px;padding:0 12px 0 7px;font:600 12.5px LInter,Inter,sans-serif;
+  color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden}
+.ltab.on{--bd:var(--red);--fill:rgba(255,46,77,.16);color:var(--red)}
+.lkey{--c:5px;flex:none;width:22px;height:22px;display:flex;align-items:center;justify-content:center;
+  --bd:rgba(255,255,255,.34);--fill:rgba(255,255,255,.06)}
+.ltab.on .lkey{--bd:var(--red);--fill:var(--red)}
+/* ikon user (PNG lutsinar) sebagai topeng: warna ikut background */
+.ico{display:block;width:15px;height:15px;background:#fff;
+  -webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+#icD{--m:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAACXBIWXMAAAuIAAALiAHljilJAAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAADPJJREFUeJztnXuUVVUdxz/zgBkEmZF4hYVEgJAoiQ8wI0NNWuYSWxYUtbAUs+xhKissbcmqlLIwg0AzdOWDiLJiyRJJsYxMQoMAzQf4GJHkOYAoDAzMnf743TtcLnNf+/fb55x75n7X+i7uGu49+7sf55y9f/v3+20oo4wyOi4qwhbgCTXAcGAg0D/JE4D3AN2A7kAdUJn8fiuwG2mPfcBWYFvy3zeA14EXgFeBlqAqEQTiMAAqkM4eC5wGfBgYBnTyUNZ+YC3wDPAs8A+gwUM5ZeRBT2AKsBC5S1tD5HpgLnARUOuz0h0dPYGrgGXAIcLt9Gx8G1gAjMfPE6hD4hzgt8jjN+wOLoZbgJ8CQ+ybJP7oDHwFmXiF3ZFatgCLgXNNWyimqEE6fiPhd5wPrgE+Szwm36aoRCZ1bxF+JwXBFcAYk5aLAcYC/yH8TgmDixFbRYdEb2QZF3YnhM19wDSgWtecpYVJwHbCb/wocTVixIo1egB/JvzGjioPAFM5bKKOFUYhZtOwG7kU+DjyivSOoJYj1wC3Iev7MLALGXwbgT2Ixe4QMAhoSn7nWKAeafjeyKZRmHgTuBTZc/AG3wOgGrGTX+m5nBRagXXASmRlsQZ4EenwYtETseKdCAwGRgKjkV3EoLAfsYs8EGCZZjgWWIr/x2UjcC8wAejluU6VwIeAK4CHkIHlu34J4EbP9TJHb+Tu89UoTcD9wDjC3XTpBJwHzAF24ncg3EmJTA774s+G3wBcjzh2RA01yFNoKXLX+qj/fUBVUBVyQT/gJewrvgG4nNLZYj0Z6axm7NtiPhEdBD2x7/xG4JuUrpWsP/KqasG2XX5NxDaUjgGexq6CCeAuovmod8FI4G/YDoIZgdYgB6qARdhVbAtwYaA1CAYVyI7nbuza6quB1iALbseuQosJyAIWIt4H/AWb9momZEeTCe2IcmELYgOP1HvNIyqBm7GZGzQCHwhWvmAY8E6RYtvjPsTk2RExDhtj0koCNrN3wWatvw0xr3ZknIHcxdq2vD1I0TMNBP8PsbGXAaegj29IAOcHIfZs9O+ubYhNvYzDGIreSaYB2YPxhi5IJIxG5C7gVJ8iSxgfQfY5NO17t0+B05Xi9icrWUZ2TES3l5BAgmnMMQCZsWsGwBU+hMUQN6Fr53V4MJ8/pBT1K2tBMUYlEgOpaW9TK+GZ6B5LK5Dt0jIKx/HADtzbfDOyR2MCjenyXTpw8IMSl6B7Cky1EDFGKeIaCxEdGH/Ave23YeDc+qhCwNNE1HmhhPB+5Ckayg04Avd3/wHEo7YMPTSrgldQ+BLOUxT8C9dCyzgKteiCasa7FFqH+6NnD/Hf1w8aV+M+AJ5wKfDrigKnuxRYRk7U4p4/IYEY8orCSsfCGvG8IdGBcR3uN+X3iiloIO6Tv9vc61dGHnRDXq8u/fJCexfMZi+egJt7VgsSCxgV9Evyvcic5DhkWdoJGeD7gL2Io2YTslm1HXnUbg9Bbz68iyTVmOLw22FI/oE16X/MNgAudigAxKmzwfG3GnRGXK/PQJwrhiMV1gRyNgGvIRsra5AEDiuQARMm5uE2AECSWa7J96UeuCdi/ISjsGJRjWwr34T422t3KQtlM5Iednqy/LBi9Z7Loi8fnyrk4q6evtvxG8HTF9lO/iO2vvUabkEcMM4jWIunq2HoIPIazIm5jhefZ1S5dJwCfB9JkuAr4NKKm4GfE0yenxEKnXk9sF1TtllF8/RCIoDXOeqIAlcD38JvaFuDo7acq7RuyGOi2IseRPwFXVGB5AtcQOnlBM7F/Uie43MUbZMNsx01PZnromc7XrQV+LJDJeqRu/1lRbmlwrXAZ7CbOF7qqGMPOeYrVyoquJ/CNx0+CMzCJrKo1LgOm4HQT6FhWLaL3mFQwQVZCugCfA7xL7COly9FrsPd3pJCg2PZWcvVOH9kciWSL/+XyFpd6+8eVz4JnJ6tQ/Lgd45lXpvtgq4GhjJ1TAAPIt4/haIO2ORY3uzURTLt/buQiVmc8BLyBNpT5O+qkUSSF6Bb4RSDvcgTcya59yIGICl3XW0OS4BPZf6xK+HfCZZ8B/gC+pwD/bB9NRaq/W7E3JyasVch6Xbnol8qr8xW0bA7zYoJJPbeCp2A5SHVZTdinLMIIU9xfXuVHBpSBX3wT+1VUAmN+TVq3JaqVPpatLu2hSIEHwNgLXJyaBzQNs9LHwClmouvPWzydN03PV03aLQl3CyJ3LMO8HW+7yFP1w0abe2TPgBaQxDiC7725uMS5dTW1+kDIBGCEF/wFZPQx9N1g0ZbX6cPgKZ2vliqGODhmlUUZ6mLMtr6On0A7AtBiC980sM1xxCfeIc2K2P6AAjb29USY7C/Wz9vfL0w0Zj6UJnxx7hMBKuBHxhebwhuDi9RRbtPgGbk2JO4YDI2foqdgXsoncMqCkG7AwDEzTkuqEScU0YqrlGNHM7wURNF0cEbqQ+ZA2BjwEJ8ozuyiTPR4bc9kW3TyaaKooGG1IfMAbAhIAEtyGBb1Q7b3alSoCviOfM4MjnMZ/3sBdyAtEVQkU5BoyH1IdP+b9n4jcB/k4W9jjx2GpLchLiSZ8PzwEmGWkASKZ+PvOb+jgSAbk3+XxckLdtQ4CziY/HLhhez/ce56LYZtyN+gKPR7TN8R6mjzOw8Yp6X6S1Tj6wEXLxo5gHTsFlJdEeeFHnj2EoIC5GbAyTbx6AkB6d9DuJY2mXkebVtoPhRdRA5Is0StzjoiCoTyFmCuVABnIYcE/tP3CO08/HWPDpY4Hhh68wgfXDPhhE13u9Q/x7I6uU3iLOulZajnEEz4ZqN6hXsD3261lFLlLgbyVCiQR3wI/SxFQlkYOWExvftY8qKZqKaYE4g98mrDdtjKOKW5qplVSGFVOLugXqPuopHow5JzRJ2R7pwGfZeV/cp9NxSaCEPOhawBzG8WKMLcK+jprD4HPZBNvXo8gaPKbSgixWF+DSdjkWyXobdufn4GAW8ax0wVaFpC0UYuGpwz8OzBv8ngJ6OJF444KjRFzcjIfY+nG1rEGuqq7Y5xRaoeddc4lTF4tEHWTeHGXncjGwaTcLvqSjfUOoseoJ+gaKwVQR7DrC2cYplE3KG0hcJJpj2GNzzBLfiuESvQJe65SKHirqiEknMFNQdbxl3WAi0eyPfdS3424pCnydYLxrXnDnF8sagKpREHbrDo5pRGKK0y44bXAt2QGf0R6/m48sEH0J3l1Kzixn6CLimI2tFPI2DPNvedR+jUF4WXFUA+Dj6U0RHaEUcj26W/YhWQBG4SqEzH98muEwhIBM/l53ZdD5qJWaWUojpKZY5oD3iLhcfCKgOKcw00HymlZh+6J4CTei8cwtFX4XGfAwyLmA8+lR6D1uLmqEU9Cr+18yV+MtBOMiz9hSGIa8bjdYWDN79meiGJEjQCFuE/5wEPlLJ7yUYw1Y9NmlzfezKAuKhohV3hy9xSbjmzsvFtZ41g9hMlhhobcTzkX1/NRBpGbeXCY3JNNeTyyeqgd8bab3Ms1YGYpPkeYYnfVsNtGXSx2EYKVThnvI1k4EtuacYCf6ZB22WDpQp/sSDTpDOn2+kcQd638Oi8LCR8NnYReJU4WcV4MP+X4vuaPhMftqDxpzog92Eayk2QSA9jPRkcpqBtnT0B54x1DfLWF/BGIXdES8bkPP+NBhspCWT1yt1pWMcut29TP4L2QgLDVbzgVZkcjlJoeVCQy3pzJpfvwhUAjdj+4rahOzVhI452Db4ItwmNNONdaT4Qwct6RiOhHtZatqFB2ufK6qQAx0tK7gT+FKROv5trCHFhUXqSKEWiehpNtazjyJcvINCDTZGokwup7AULaM8lJ1isUmiKxDH2PUetDRTQHxfWOiOnPLpoxMeAU7NUm4V9o/YTGYrOx2pjnc9fDMfWxBH1EijHn+dkUC8cUenlVeJ3m2qEM7PUeca5EQ0n46ph3A/NTxwdEXi4nx2yCpkeeb7zk8ffJnxDicjm1uWy7r22EQIhh4tarGzFkaF+5HQt6nYGnJycTd+jp4NBNXAnYTfcaXKt4jQUk+DrxG9OL6oczkRMfJY4Sz0HkUdgQngx8TrCJ829AIWE34jR5WNRHiNb4UKxH8/LgmgrLgE+0xrkcYJBH8iZxS5GbdcxrHBRNyPQS9ltiAGrLid1eyEGuA6/BtUosLHkL2LMjJQjziLxnV+8ATxO3vAC45Dkhr4cPEOmgnELG6dQ7FDoAa4nODs/ZbchiSHHmLeKh0UJyKJjqNsTDqIvN8nELKfXtxxEuKp+xS6BAoW3IFE9UymBNPbB5nJyxf6Ie/X0UmOxG9uotcQh4/VyKTuWUr42N04DIBM1CIh1kOSHIocJdszyUIyeO5E3uGbEHewDRzu9N3mikNEHAdAPlQjR8B258iIpIOIW3qsOriMMsooIzv+DxFOhY58XwjjAAAAAElFTkSuQmCC)}
+#icP{--m:url(data:image/png;base64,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);background:#000}
+.shine{position:absolute;top:0;bottom:0;left:-40%;width:26%;z-index:3;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-22deg);opacity:0}
+.prog{position:absolute;left:0;bottom:0;height:2px;width:0;z-index:5;background:linear-gradient(90deg,var(--red),#ff8a9a)}
+.rip{position:absolute;z-index:2;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:rgba(255,255,255,.5);opacity:0}
+.scan{position:absolute;left:0;right:0;height:1px;z-index:6;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,46,77,.85),transparent);opacity:0}
+/* penanda pintu: titik merah + 2 cincin sonar */
+#dot{position:absolute;left:590px;top:268px;width:0;height:0}
+#dot .c{position:absolute;left:-4.5px;top:-4.5px;width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red)}
+#dot .r{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--red);opacity:0}
+#wire{position:absolute;left:0;top:0;width:844px;height:390px;overflow:visible;pointer-events:none}
+#touch{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.55) 0 30%,rgba(255,255,255,.18) 31% 60%,transparent 61%);
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.7);opacity:0}
+.cap{position:absolute;left:16px;bottom:12px;font:400 8.5px McMono,monospace;letter-spacing:.14em;color:rgba(255,255,255,.55)}
+.cap b{color:var(--red);font-weight:400}
+.label{position:absolute;right:16px;bottom:12px;text-align:right;font:900 11px McTek,Impact,sans-serif;letter-spacing:2px;color:rgba(255,255,255,.6)}
+.label b{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<div class="building" style="left:40px;width:120px;height:120px"></div>
+<div class="building" style="left:200px;width:70px;height:170px"></div>
+<div class="building" style="left:560px;width:90px;height:150px"></div>
+<div class="building" style="left:680px;width:130px;height:100px"></div>
+<div class="lamp" style="left:270px;bottom:150px;width:80px"></div>
+<div class="lamp" style="left:520px;bottom:152px;width:60px"></div>
+<div class="ground"></div>
+<div class="radar"></div>
+<div class="hud"><div class="clock">12:30</div><div class="money">$00012500</div><div class="hp"><i></i></div></div>
+<div class="isl"><span class="d"></span><span>2 PLAYERS</span></div>
+<div id="chat">
+  <div class="l"><span style="color:#33CCFF">MC_Walker:</span> naik la, aku drive</div>
+  <div class="l">Welcome to MALAY CITY</div>
+</div>
+<div class="stick"><i></i></div>
+<div class="gb" style="right:26px;bottom:34px;width:62px;height:62px">PUNCH</div>
+<div class="gb" style="right:100px;bottom:22px;width:44px;height:44px">JUMP</div>
+<div class="gb" style="right:96px;bottom:78px;width:44px;height:44px">RUN</div>
+<!-- butang kereta GTA (pemandu): GTA tunjuk sendiri bila dekat kereta -->
+<div class="gb" id="gCar" style="right:30px;top:150px;width:54px;height:54px;opacity:0">
+  <svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.6"><path d="M3 15 L5 10 Q6 8 8 8 L16 8 Q18 8 19 10 L21 15 L21 18 L3 18 Z"/><circle cx="7" cy="18" r="1.8" fill="rgba(255,255,255,.7)"/><circle cx="17" cy="18" r="1.8" fill="rgba(255,255,255,.7)"/></svg>
+</div>
+<!-- kereta (Sultan), MC_Walker di kerusi pemandu; kepala penumpang muncul lepas naik -->
+<svg class="car" id="car" viewBox="0 0 236 84">
+  <path d="M6 58 L10 44 Q14 38 26 37 L64 34 L88 16 Q94 12 104 12 L160 12 Q170 12 178 18 L202 34 L222 38 Q232 41 232 52 L232 62 L6 62 Z"
+        fill="#0d1018" stroke="rgba(255,255,255,.32)" stroke-width="1.2"/>
+  <path d="M96 20 L104 17 L132 17 L132 34 L76 34 Z" fill="rgba(62,230,255,.10)" stroke="rgba(255,255,255,.22)" stroke-width=".8"/>
+  <path d="M138 17 L160 17 Q168 17 174 22 L188 34 L138 34 Z" fill="rgba(62,230,255,.10)" stroke="rgba(255,255,255,.22)" stroke-width=".8"/>
+  <circle cx="118" cy="27" r="5" fill="#0b0d12" stroke="rgba(255,255,255,.35)" stroke-width=".8"/>
+  <circle id="pass" cx="156" cy="27" r="5" fill="#0b0d12" stroke="rgba(255,255,255,.35)" stroke-width=".8" opacity="0"/>
+  <path d="M8 48 L20 47" stroke="rgba(255,46,77,.85)" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M222 46 L230 47" stroke="rgba(240,240,255,.9)" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="52" cy="62" r="15" fill="#07080c" stroke="rgba(255,255,255,.3)" stroke-width="1.2"/>
+  <circle cx="52" cy="62" r="6" fill="#1c1f27"/>
+  <circle cx="190" cy="62" r="15" fill="#07080c" stroke="rgba(255,255,255,.3)" stroke-width="1.2"/>
+  <circle cx="190" cy="62" r="6" fill="#1c1f27"/>
+</svg>
+<svg class="ped" id="ped" viewBox="0 0 44 110">
+  <circle cx="22" cy="10" r="8" fill="#0b0d12" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+  <path d="M10 22 Q22 18 34 22 L37 60 L30 60 L29 105 L23 105 L22 66 L21 105 L15 105 L14 60 L7 60 Z" fill="#0b0d12" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+</svg>
+<div class="kp" id="kp"></div>
+<!-- penanda pintu + wayar bersiku -->
+<svg id="wire" viewBox="0 0 844 390">
+  <path id="wp" d="M590 268 L606 187 L584 187" fill="none" stroke="rgba(255,46,77,.9)" stroke-width="1"/>
+  <rect id="elb" x="-2" y="-2" width="4" height="4" fill="#FF2E4D"/>
+  <circle id="pulse" r="2.3" fill="#fff" opacity="0"/>
+</svg>
+<div id="dot"><i class="r" id="r1"></i><i class="r" id="r2"></i><i class="c" id="dc"></i></div>
+<!-- panel -->
+<div id="panel">
+  <div class="hd" id="hd"><span><b id="sl">//</b> <span class="vn" id="ttl"></span><i class="cur" id="cur"></i></span><span id="seats">3 SEATS</span></div>
+  <div class="rw" id="wD"><div class="lc ltab" id="rowD"><span class="lc lkey"><i class="ico" id="icD"></i></span><span>Driver seat</span></div></div>
+  <div class="rw" id="wP"><div class="glow" id="glow"></div>
+    <div class="lc ltab on" id="rowP"><span class="lc lkey"><i class="ico" id="icP"></i></span><span id="txP">Passenger seat</span>
+      <i class="shine" id="shine"></i><i class="rip" id="rip"></i><i class="prog" id="prog"></i></div></div>
+  <i class="scan" id="scan"></i>
+</div>
+<div id="touch"></div>
+<div class="cap"><b>//</b> 3B1 LIVE: STERENG = PEMANDU, KERUSI = PENUMPANG</div>
+<div class="label"><b>3b1</b> &nbsp;LIVE DEMO</div>
+<script>
+// panel kekunci (hiasan, sama demo_g.html)
+(function(){var h='';['<','TAB','ALT','H','F','Y','N','2'].forEach(function(t){
+  var inner=t==='<'?'<svg viewBox="0 0 24 24" fill="none" stroke="rgb(232,232,234)" stroke-width="2.2" stroke-linecap="square"><path d="M15 6 L9 12 L15 18"/></svg>'
+    :'<span class="t'+(t.length>=3?' s':'')+'">'+t+'</span>';
+  h+='<div class="k"><div class="pl"></div><div class="led"></div><div class="scr l"></div><div class="scr r"></div>'+inner+'</div>';});
+  document.getElementById('kp').innerHTML=h;})();
+
+var L=9000;
+function $(i){return document.getElementById(i);}
+function clamp(x,a,b){return Math.min(b,Math.max(a,x));}
+function seg(t,a,b){return clamp((t-a)/(b-a),0,1);}
+function eo(x){return 1-Math.pow(1-x,3);}
+function eio(x){return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;}
+function bo(x){var c1=1.70158,c3=c1+1;return x<=0?0:1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);}
+function mixc(k){return 'rgb(255,'+Math.round(46+92*k)+','+Math.round(77+77*k)+')';}
+// glitch masuk launcher (scrIn: langkah 0 / 12 / 24 / 36 / 48 %)
+function glitch(p){if(p<.12)return['inset(0 0 100% 0)',0];if(p<.24)return['inset(0 0 62% 0)',-8];if(p<.36)return['inset(18% 0 30% 0)',6];
+  if(p<.48)return['inset(0 0 12% 0)',-3];return['none',0];}
+var wp=$('wp'),WL=wp.getTotalLength();wp.style.strokeDasharray=WL;
+function rowState(el,tIn,tOut,t){
+  var p=t<tOut?seg(t,tIn,tIn+350):1-seg(t,tOut,tOut+250);
+  var g=glitch(p);el.style.clipPath=g[0];el.style.transform='translateX('+g[1]+'px)';
+}
+function frame(t){
+  t=((t%L)+L)%L;
+  var alive=t>=2000&&t<6900;
+  // pemain: jalan ke kereta (0-1.1 s), ke pintu belakang + masuk (5.45-6.7 s)
+  var px=250+122*eo(seg(t,0,1100)),walking=t<1100;
+  if(t>=5450){px=372+176*eio(seg(t,5450,6500));walking=t<6500;}
+  var bob=walking?Math.abs(Math.sin(t/110))*-2:0;
+  $('ped').style.transform='translate('+px+'px,'+(204+bob)+'px)';
+  $('ped').style.opacity=1-seg(t,6250,6700);
+  $('pass').setAttribute('opacity',seg(t,6650,6900));
+  // butang kereta GTA muncul bila dekat, hilang bila naik
+  $('gCar').style.opacity=t<5100?seg(t,1100,1300):1-seg(t,5100,5300);
+  // titik pintu + sonar
+  var near=t>=1100,gone=seg(t,6950,7300);
+  var pop=near&&t<1300?Math.sin(Math.PI*seg(t,1100,1300))*.7:0;
+  var ds=(near?1:.75)*(1+pop)*(1-eo(gone));
+  $('dc').style.transform='scale('+ds+')';$('dc').style.opacity=(near?1:.7)*(1-gone);
+  var per=1300;
+  [['r1',0],['r2',per/2]].forEach(function(r){var q=((t+r[1])%per)/per;
+    $(r[0]).style.transform='scale('+(1+2.4*eo(q))+')';$(r[0]).style.opacity=t<7000?(1-q)*.75*(1-gone):0;});
+  // wayar: dilukis 1.15-1.55 s, tarik balik 6.95-7.3 s
+  var draw=t<6950?eo(seg(t,1150,1550)):1-seg(t,6950,7250);
+  wp.style.strokeDashoffset=WL*(1-draw);wp.style.opacity=draw>0?1:0;
+  var e=t<6950?bo(seg(t,1450,1620)):1-seg(t,6950,7080);
+  $('elb').setAttribute('transform','translate(606 187) scale('+Math.max(0,e)+')');
+  // nadi data atas wayar (dari pintu ke panel); laju semasa naik
+  var pl=$('pulse');
+  if(alive){var pp=t<5300?1200:450,q=((t-2000)%pp)/pp,pt=wp.getPointAtLength(q*WL);
+    pl.setAttribute('cx',pt.x);pl.setAttribute('cy',pt.y);pl.setAttribute('opacity',Math.sin(Math.PI*q)*.95);}
+  else pl.setAttribute('opacity',0);
+  // tajuk: // + nama kereta ditaip + kursor; 3 SEATS masuk dari kanan, jadi 2 SEATS bila duduk
+  var hdOut=1-seg(t,6900,7150);
+  $('sl').style.opacity=(t>=1350?1:0)*hdOut;
+  var name='SULTAN',n=Math.floor(6*seg(t,1400,1700));$('ttl').textContent=t>=1400?name.slice(0,Math.max(n,t>=1700?6:n)):'';
+  $('ttl').style.opacity=hdOut;
+  var typing=t>=1400&&t<1700;
+  $('cur').style.opacity=(t>=1400&&(typing||Math.floor(t/500)%2===0))?hdOut:0;
+  var sp=eo(seg(t,1550,1800));$('seats').style.transform='translateX('+(12*(1-sp))+'px)';$('seats').style.opacity=sp*hdOut;
+  var seated=t>=6650;
+  $('seats').textContent=seated?'2 SEATS':'3 SEATS';
+  if(seated&&t<6750)$('seats').style.transform='translateX('+(t<6700?-3:2)+'px)';
+  // baris: glitch masuk / keluar
+  rowState($('wD'),1500,6980,t);rowState($('wP'),1600,6900,t);
+  // ikon timbul
+  var iD=bo(seg(t,1650,1950)),iP=bo(seg(t,1750,2050));
+  // stereng goyang setiap 3 s (pusing kiri-kanan, makin kecil)
+  var rot=0;if(alive&&t<5100){var u=((t-2300)%3000)/900;if(t>=2300&&u<1)rot=18*Math.sin(2*Math.PI*u)*(1-u);}
+  $('icD').style.transform='scale('+(.4+.6*iD)+') rotate('+rot+'deg)';$('icD').style.opacity=seg(t,1650,1800);
+  // kerusi denyut ikut nafas
+  var br=alive?.5+.5*Math.sin(2*Math.PI*(t-2000)/2400-Math.PI/2):0;
+  $('icP').style.transform='scale('+((.4+.6*iP)*(1+.08*br))+')';$('icP').style.opacity=seg(t,1750,1900);
+  // baris aktif bernafas (navglow launcher: bingkai merah -> #ff8a9a), cahaya belakang
+  var rp=$('rowP'),flash=t>=4880&&t<5300?1-eo(seg(t,4880,5300)):0;
+  rp.style.setProperty('--bd',mixc(.6*br*(1-flash)));
+  rp.style.setProperty('--fill','rgba(255,46,77,'+(.14+.1*br+.76*flash).toFixed(3)+')');
+  rp.style.color=flash>.35?'#fff':'';
+  $('glow').style.opacity=(t>=1950?.18+.22*br+.4*flash:0)*(1-seg(t,6900,7050));
+  // kilat sapu setiap 2.6 s
+  var sh=$('shine');if(alive&&t>=2400&&t<4800){var s2=((t-2400)%2600)/700;
+    if(s2<1){sh.style.opacity=1;sh.style.left=(-40+160*eio(s2))+'%';}else sh.style.opacity=0;}else sh.style.opacity=0;
+  // garis imbas atas panel
+  var sc=$('scan');if(alive&&t<5100){var s3=((t-2200)%2600)/1500;
+    if(t>=2200&&s3<1){sc.style.opacity=.7*Math.sin(Math.PI*s3);sc.style.top=(14+80*s3)+'px';}else sc.style.opacity=0;}else sc.style.opacity=0;
+  // ketik: penunjuk jari + tekan + riak
+  var tx=420+118,ty=112+14+5+34+5+17;
+  var to=$('touch');
+  if(t>=4650&&t<5350){var a=seg(t,4650,4800),pr=seg(t,4800,4900),rl=seg(t,4950,5350);
+    to.style.left=tx+'px';to.style.top=ty+'px';to.style.opacity=(.9*a)*(1-rl);
+    to.style.transform='scale('+((1.5-.5*eo(a))*(1-.25*pr)+.6*eo(rl))+')';}else to.style.opacity=0;
+  var press=t>=4800&&t<5050?(t<4900?eo(seg(t,4800,4900)):1-eo(seg(t,4900,5050))):0;
+  var wPs=$('wP').style.transform;$('wP').style.transform=(wPs&&wPs.indexOf('translateX')>=0?wPs:'')+' scale('+(1-.04*press)+')';
+  var rip=$('rip');if(t>=4880&&t<5400){var r=eo(seg(t,4880,5400));rip.style.left=(tx-420-1)+'px';rip.style.top='17px';
+    rip.style.transform='scale('+(1+36*r)+')';rip.style.opacity=.55*(1-r);}else rip.style.opacity=0;
+  // naik: Entering... + progress, baris pemandu malap
+  var ent=t>=5100&&t<7300;
+  $('txP').textContent=ent?(t<5160?'P█ssenger seat':'Entering...'):'Passenger seat';
+  $('prog').style.width=(ent?100*seg(t,5150,6650):0)+'%';
+  $('wD').style.opacity=t>=5100&&t<7300?1-.65*seg(t,5100,5300):1;
+}
+window.frame=frame;
+if(!/cap=1/.test(location.search)){var t0=performance.now();(function loop(now){frame(now-t0);requestAnimationFrame(loop);})(t0);}
+else frame(0);
+</script>
+</body>
+</html>
