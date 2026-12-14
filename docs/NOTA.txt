@@ -1009,3 +1009,51 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   bidik, kesan tembak (cahaya, asap, kelongsong, kilat model, bunyi) dari masa animasi, senjata 0 peluru tak tembak
   peluru GTA, mod kamera telefon semasa bidik (53 / 34 / 7) + kunci sasaran sampai server, SetPlayerArmedWeapon lewat
   m_nChosenWeapon (CPlayerPed::ProcessWeaponSwitch).
+
+=== 14 Dis 2026 12:10 MYT (Isnin) | chat lain (sambung) | S6a kenderaan + pemain sendiri ===
+- 14 Dis 11:37 user: "nanti aku test, langkah seterusnya" (lepas S5c siap) → S6 Kenderaan 1, dibahagi 2 batch:
+  S6a (sekarang) kenderaan server + pemain sendiri dalam kenderaan; S6b pemain lain dalam kenderaan (terima 200 / 211,
+  animasi naik / keluar dari RPC 26 / 154) + butang G penumpang (UI baru: demo gambar dulu).
+- Teras mc/samp/core/vehicles.cpp + .h (tiada kod GTA), ditulis semula dari client lama (netrpc WorldVehicleAdd /
+  Remove, vehiclepool, scriptrpc ScrPutPlayerInVehicle / ScrRemovePlayerFromVehicle / ScrSetVehiclePos / ZAngle /
+  Velocity / Health, localplayer SendInCarFullSyncData / SendPassengerFullSyncData) + format disemak open.mp
+  NetCode/vehicle.hpp: RPC 164 (u16 id, u32 model, vec3, sudut, u8 warna x2, f32 nyawa, u8 interior, u32 pintu,
+  u32 panel, u8 lampu, u8 tayar, u8 siren, u8 x14 komponen, u8 paintjob, i32 x2 warna badan), 165, 159, 160, 147,
+  91 (u8 jenis 0 laju / 1 putar, vec3; kenderaan pemain sendiri), 70 (u16, u8 kerusi), 71 (tiada data), 26 / 154
+  terima (log sahaja, animasi S6b). Hantar: RPC 26 (u16, u8 penumpang) bila task naik GTA bermula ke kenderaan
+  server, RPC 154 (u16) bila task keluar bermula, kecuali dalam 3 s lepas RPC 71 (SA-MP PC hantar 154 dari butang
+  pemain sahaja; a_samp: OnPlayerExitVehicle tak dipanggil bila dikeluarkan cara lain). PutPlayerInVehicle tiada
+  RPC 26 (macam PC). Paket 200 (63 bait: kekunci di bait 2..7 dibanding, kadar incar_rate + pemain dalam strim, lan
+  15 ms, 500 ms keepalive, saluran 0) + 211 (24 bait, kekunci bait 6..11, saluran 1), UNRELIABLE_SEQUENCED. Dalam
+  kenderaan = sync on-foot 207 berhenti (local_player.cpp). Keretapi (449/537/538/569/570/590) tak dicipta (S8).
+- Jambatan game_mobile/vehicle_gta.cpp (baru): Handles[2000] indeks pool GTA, vehicle_of / vehicle_id_of.
+  vehicle_create = badan CREATE_CAR tanpa PlaceOnRoadProperly + ClearSpaceForMissionEntity (kedudukan tepat sebelum
+  CWorld::Add, kenderaan server lain tak dibuang): CBoat / GetNewVehicleDependingOnCarModel MISSION_VEHICLE, z + 0.25
+  kecuali motosikal (client lama), SetHeading + UpdateRwMatrix, ABANDONED, bIsLocked (pengurus kereta tak buang),
+  bendera client lama (tangki bukan titik lemah, tayar tak pecah sendiri, pintu tak berkunci), warna < 128 sahaja
+  (palet tambahan SA-MP = S8), nyawa, SetAreaCode. vehicle_destroy = keluarkan pemain sendiri + pemandu + penumpang
+  (FlushImmediately + Teleport 2 m kiri) lalu DELETE_CAR. Kedudukan = SetIsStatic(false) + Teleport. put_in_vehicle =
+  WARP_CHAR_INTO_CAR(_AS_PASSENGER) (FlushImmediately(false) dulu = keluar kerusi lama; kerusi ikut client lama:
+  treler 435/450/584/590/591/606-608/610/611 tiada pemandu, kerusi berpenghuni diabaikan, payung terjun = tangan
+  kosong), kamera di belakang. remove_from_vehicle = TASK_LEAVE_ANY_CAR lewat CEventScriptCommand. local_vehicle:
+  task naik 701 / 700 (GetTargetVehicle), task keluar, kerusi. local_incar: kuaternion matriks (quat_from_matrix
+  dikongsi dengan on-foot), kekunci dari m_fGasPedal / m_fBrakePedal / bIsHandbrakeOn + butang hon / tembak kereta /
+  masuk-keluar dibaca IsTouched bingkai 0 (tak paksa nampak), siren, gear kapal terbang (m_fLGearAngle), condong
+  motosikal (m_fAnimLeanLeft).
+- Pemain sendiri keluar serta-merta (a_samp: SetPlayerPos "instantly remove them from the vehicle", ClearAnimations
+  "removes player out of vehicle"; client lama RemoveFromVehicleAndPutAt + FIX_SpawnPlayer): move_to (SetPlayerPos /
+  FindZ) = CPed::Teleport pemain (FlushImmediately dulu: CTaskSimpleCarDrive::MakeAbortable = CTaskSimpleCarSetPedOut),
+  spawn = FlushImmediately dulu (SetInitialState pada ped dalam kenderaan = rosak), ClearAnimations = FlushImmediately
+  sahaja (ped di pintu). Dulu (S2-S5) diabaikan dengan log "phase S6".
+- Baiki S5c: kekunci on-foot baca WIDGET_ATTACK dengan IsTouched(..., 1) = paksa butang tembak nampak (contoh masa
+  bergari); kini bingkai 0.
+- Ujian: mc_test.pwn TEST_PHASE S6a, 3 kenderaan (Infernus 411 merah, Sultan 560 putih, NRG-500 522 hitam, y
+  -1669.5, sudut 90), /s6 11 langkah (naik sendiri, pandu, SetVehicleHealth 500, SetVehiclePos balik + 0.5, ZAngle 180,
+  Velocity z 0.2, RemovePlayerFromVehicle, PutPlayerInVehicle Sultan 0 lalu 1, keluar sendiri), OnPlayerEnterVehicle /
+  OnPlayerExitVehicle / OnPlayerStateChange dicetak, S6Report keadaan + kenderaan + kerusi + kedudukan + nyawa. Game
+  palsu: kenderaan dalam memori, task naik 1.5 s / keluar 1 s, pandu 5 m/s, pencetus enter / drive / exit. CI: Test_D
+  360 s (/s6 ~270 s, /q ~332 s), MC_Walker 370 s, semakan Test_D 27 + MC_Walker 4 + server 14 baris S6.
+  open.mp PutPlayerInVehicle hantar SetPlayerPos dulu bila pemain sudah dalam kenderaan (langkah 9): disemak.
+- Semakan tempatan: check_a64 lulus vehicle_gta, remote_gta, player_gta, weapon_gta, state_gta (tiada amaran fail
+  kita), teras clang gnu++14 -fno-rtti -fno-exceptions tiada amaran, samp_test dibina + dipaut (g++ -Wall tiada
+  amaran). PAWN + open.mp: CI GitHub.

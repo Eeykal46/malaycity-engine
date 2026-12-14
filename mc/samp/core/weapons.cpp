@@ -10,6 +10,7 @@
 #include "network.h"
 #include "network_internal.h"
 #include "player_state.h"
+#include "vehicles.h"
 
 #include "PacketEnumerations.h"
 
@@ -274,11 +275,12 @@ void register_weapon_rpcs(RakClientInterface *k)
 void weapons_send(uint32_t now)
 {
     // client R5 (CLocalPlayer::Process atas kaki): bidik / tembak = 100 ms (lagcomp mati: kadar senjata server),
-    // lain 1000 ms
+    // lain 1000 ms; pemandu kenderaan 500 ms (client lama DRIVER CONDITIONS)
     const bool busy = game::local_aiming();
     const ServerSettings &t = settings();
+    const uint32_t idle = vehicles_local_driver() ? 500u : 1000u;
     const uint32_t rate =
-        !busy ? 1000u : t.lag_compensation == 2 ? (uint32_t)(t.weapon_rate > 0 ? t.weapon_rate : 30) : 100u;
+        !busy ? idle : t.lag_compensation == 2 ? (uint32_t)(t.weapon_rate > 0 ? t.weapon_rate : 30) : 100u;
     if (!AimSent || now - LastAimTime > rate)
     {
         LastAimTime = now;

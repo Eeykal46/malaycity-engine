@@ -134,6 +134,14 @@ dua kali.
 - **S6 Kenderaan 1 (15):** StreamIn/Out kenderaan (164, 165), Enter/ExitVehicle (26, 154 dua arah), sync pemandu (200),
   penumpang (211), PutPlayerInVehicle (70), RemovePlayerFromVehicle (71), VehiclePos (159), ZAngle (160), Velocity (91),
   Health (147), animasi masuk/keluar pemain lain.
+  **Dibahagi 2 batch (14 Dis 11:37):** **S6a kenderaan + pemain sendiri kod siap 14 Dis**: 164 / 165 (kenderaan
+  dicipta macam badan CREATE_CAR tanpa letak atas jalan + ClearSpace: kedudukan tepat, kenderaan server lain tak
+  dibuang; z + 0.25 kecuali motosikal macam client lama), 159 / 160 / 147 / 91 / 70 / 71, naik / keluar sendiri =
+  task GTA dikesan lalu RPC 26 / 154 dihantar (RemovePlayerFromVehicle tiada 154, macam SA-MP PC), sync 200 (kekunci
+  dari pedal + bendera GTA dan butang sentuh dibaca tanpa paksa nampak) + 211. Pemain sendiri keluar serta-merta bila
+  SetPlayerPos / SpawnPlayer / ClearAnimations dalam kenderaan (a_samp). Teras `vehicles.cpp`, jambatan
+  `vehicle_gta.cpp`; tiada pintu / UI baru; panduan `mc/samp/test/S6_PANDUAN.md`. **S6b**: pemain lain dalam kenderaan
+  (terima 200 / 211, animasi naik / keluar dari RPC 26 / 154) + butang G penumpang (demo UI dulu).
 - **S7 Kenderaan 2 (13):** tak berpemandu (209), trailer (210, 148, 149), DamageStatus (106 dua arah), OnVehicleDeath
   (136), VehicleParams (24) + pintu/tingkap/bonet/but + alarm, Plate (123), LinkToInterior (65), DisableRemoteVehicle
   Collisions (167).

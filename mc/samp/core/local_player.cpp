@@ -15,6 +15,7 @@
 #include "network_internal.h"
 #include "keys.h"
 #include "player_state.h"
+#include "vehicles.h"
 #include "weapons.h"
 #include "remote_players.h"
 #include "special_action.h"
@@ -576,9 +577,10 @@ void local_player_process()
             send_rpc(&RPC_SetInteriorId, bs, RELIABLE);
             mc_samp_log("interior changed %u -> %u: RPC 118 sent", (unsigned)old, (unsigned)i);
         }
-        send_onfoot(now);   // S3
+        if (!vehicles_local_process(now))  // S6a: dalam kenderaan = sync 200 / 211, on-foot berhenti
+            send_onfoot(now);              // S3
         send_stats(now);
-        weapons_send(now);  // S5c: aim 203 + senjata 204 (atas kaki; kenderaan = S6)
+        weapons_send(now);  // S5c: aim 203 + senjata 204 (pemandu: aim 500 ms sekali, S6a)
         return;
     }
 

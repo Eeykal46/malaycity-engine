@@ -204,5 +204,66 @@ void remote_weapon(uint16_t id, uint8_t type, uint16_t skill);
 // Pemain lain setiap frame: bidik ke titik (has_point false = arah hadapan ped), firing = kilat + bunyi + asap +
 // kelongsong (tiada peluru / damage: S9 bullet sync)
 void remote_aim(uint16_t id, bool aiming, bool has_point, float x, float y, float z, bool firing);
+
+// ---- S6a kenderaan: wujud (StreamIn 164 / Out 165), RPC kenderaan, pemain sendiri dalam kenderaan
+// RPC 164 (open.mp StreamInVehicle = client lama NEW_VEHICLE). id = id kenderaan SA-MP (1..1999).
+struct VehicleSpawn
+{
+    uint16_t id = 0;
+    int32_t model = 0;
+    float x = 0.0f, y = 0.0f, z = 0.0f, angle = 0.0f;  // sudut darjah
+    uint8_t color1 = 0xFF, color2 = 0xFF;              // 0xFF = warna asal GTA (rawak carcols)
+    float health = 1000.0f;
+    uint8_t interior = 0;
+};
+// Cipta kenderaan GTA (macam client lama CREATE_CAR + sudut + tangki / hidraulik / tayar + pintu tak berkunci).
+// false = model tak boleh dimuat / bukan kenderaan.
+bool vehicle_create(const VehicleSpawn &v);
+// Buang kenderaan (penumpang + pemandu dikeluarkan dulu macam RemoveEveryoneFromVehicle client lama)
+void vehicle_destroy(uint16_t id);
+void vehicle_position(uint16_t id, float x, float y, float z);  // RPC 159
+void vehicle_zangle(uint16_t id, float angle);                  // RPC 160, darjah
+void vehicle_health(uint16_t id, float health);                 // RPC 147
+// RPC 91 SetVehicleVelocity: kenderaan yang pemain sendiri naiki; type 0 = laju gerak, 1 = laju pusing
+void local_vehicle_velocity(uint8_t type, float x, float y, float z);
+// RPC 70: masuk terus (tiada animasi) ke kerusi; 0 = pemandu, 1.. = penumpang. false = tak boleh (kerusi penuh / tiada)
+bool put_in_vehicle(uint16_t id, uint8_t seat);
+void remove_from_vehicle();  // RPC 71: keluar dengan animasi (TASK_LEAVE_ANY_CAR)
+
+struct LocalVehicle
+{
+    bool in_vehicle = false;       // ped duduk dalam kenderaan
+    bool driver = false;
+    uint16_t id = 0xFFFF;          // kenderaan SA-MP (0xFFFF = bukan kenderaan server)
+    uint8_t seat = 0;              // 0 pemandu, 1.. penumpang (kerusi SA-MP)
+    bool entering = false;         // task masuk kenderaan aktif
+    uint16_t enter_id = 0xFFFF;
+    bool enter_passenger = false;
+    bool exiting = false;          // task keluar kenderaan aktif
+};
+bool local_vehicle(LocalVehicle &v);
+
+// Sync pemandu 200 (client lama INCAR_SYNC_DATA tanpa id kenderaan)
+struct InCar
+{
+    uint16_t lr = 0, ud = 0, keys = 0;
+    float qw = 1.0f, qx = 0.0f, qy = 0.0f, qz = 0.0f;
+    float x = 0.0f, y = 0.0f, z = 0.0f;
+    float vx = 0.0f, vy = 0.0f, vz = 0.0f;
+    float car_health = 1000.0f;
+    uint8_t health = 0, armour = 0, weapon = 0;
+    uint8_t siren = 0, landing_gear = 0;   // gear: 1 = naik (pesawat)
+    float lean = 0.0f;                     // condong motosikal / basikal (medan "train speed" R5)
+};
+bool local_incar(InCar &d);
+
+// Sync penumpang 211 (client lama PASSENGER_SYNC_DATA tanpa id kenderaan + kerusi)
+struct Passenger
+{
+    uint8_t weapon = 0, health = 0, armour = 0;
+    uint16_t lr = 0, ud = 0, keys = 0;
+    float x = 0.0f, y = 0.0f, z = 0.0f;
+};
+bool local_passenger(Passenger &d);
 }  // namespace game
 }  // namespace mcsamp

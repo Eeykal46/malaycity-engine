@@ -232,6 +232,27 @@ namespace mcsamp
 {
 namespace game
 {
+// client lama CQuaternion::SetFromMatrix (RwMatrix: right = kanan, up = hadapan GTA, at = atas GTA), dinormal
+void quat_from_matrix(const CMatrix &m, float &qw, float &qx, float &qy, float &qz)
+{
+    const CVector &right = m.GetRight(), &fwd = m.GetForward(), &up = m.GetUp();
+    qw = std::sqrt(std::fmax(0.0f, 1.0f + right.x + fwd.y + up.z)) * 0.5f;
+    qx = std::sqrt(std::fmax(0.0f, 1.0f + right.x - fwd.y - up.z)) * 0.5f;
+    qy = std::sqrt(std::fmax(0.0f, 1.0f - right.x + fwd.y - up.z)) * 0.5f;
+    qz = std::sqrt(std::fmax(0.0f, 1.0f - right.x - fwd.y + up.z)) * 0.5f;
+    qx = std::copysign(qx, up.y - fwd.z);
+    qy = std::copysign(qy, right.z - up.x);
+    qz = std::copysign(qz, fwd.x - right.y);
+    const float n = std::sqrt(qw * qw + qx * qx + qy * qy + qz * qz);
+    if (n > 0.0001f)
+    {
+        qw /= n;
+        qx /= n;
+        qy /= n;
+        qz /= n;
+    }
+}
+
 // client lama CLocalPlayer::SendOnFootFullSyncData (CQuaternion::SetFromMatrix, GetKeys, GetCurrentWeapon)
 bool local_onfoot(OnFoot &d)
 {
@@ -240,27 +261,11 @@ bool local_onfoot(OnFoot &d)
         return false;
     d = OnFoot();
     const CMatrix &m = p->GetMatrix();
-    const CVector &right = m.GetRight(), &fwd = m.GetForward(), &up = m.GetUp();
     const CVector &pos = p->GetPosition();
     d.x = pos.x;
     d.y = pos.y;
     d.z = pos.z;
-    // RwMatrix: right = kanan, up = hadapan GTA, at = atas GTA
-    d.qw = std::sqrt(std::fmax(0.0f, 1.0f + right.x + fwd.y + up.z)) * 0.5f;
-    d.qx = std::sqrt(std::fmax(0.0f, 1.0f + right.x - fwd.y - up.z)) * 0.5f;
-    d.qy = std::sqrt(std::fmax(0.0f, 1.0f - right.x + fwd.y - up.z)) * 0.5f;
-    d.qz = std::sqrt(std::fmax(0.0f, 1.0f - right.x - fwd.y + up.z)) * 0.5f;
-    d.qx = std::copysign(d.qx, up.y - fwd.z);
-    d.qy = std::copysign(d.qy, right.z - up.x);
-    d.qz = std::copysign(d.qz, fwd.x - right.y);
-    const float n = std::sqrt(d.qw * d.qw + d.qx * d.qx + d.qy * d.qy + d.qz * d.qz);
-    if (n > 0.0001f)
-    {
-        d.qw /= n;
-        d.qx /= n;
-        d.qy /= n;
-        d.qz /= n;
-    }
+    quat_from_matrix(m, d.qw, d.qx, d.qy, d.qz);
     d.vx = p->m_vecMoveSpeed.x;
     d.vy = p->m_vecMoveSpeed.y;
     d.vz = p->m_vecMoveSpeed.z;
@@ -279,7 +284,8 @@ bool local_onfoot(OnFoot &d)
     if (TheCamera.IsTargetingActive(p))
         d.keys |= KeyAim;
     const CTaskSimpleUseGun *gun = p->GetPedIntelligence()->GetTaskUseGun();
-    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ATTACK, NULL, 1) || (gun && gun->GetIsFiring()) ||
+    // butang dibaca tanpa paksa nampak (bingkai 0): butang tumbuk disembunyi GTA / S5b (gari) kekal tersembunyi
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ATTACK, NULL, 0) || (gun && gun->GetIsFiring()) ||
         p->GetWeapon()->m_eState == WEAPONSTATE_FIRING)
         d.keys |= KeyFire;
     if (p->m_nPedFlags.bIsDucking)

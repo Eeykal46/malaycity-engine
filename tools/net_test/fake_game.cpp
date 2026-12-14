@@ -103,6 +103,86 @@ bool aiming_now()
 {
     return Armed >= 22 && Armed <= 38 && seconds() < AimUntil;
 }
+
+// S6a: kenderaan palsu (StreamIn server) + pemain sendiri dalam kenderaan. Pencetus samp_test: "enter" (naik kenderaan
+// terdekat sebagai pemandu: task masuk 1.5 s), "exit" (keluar 1 s), "drive" (pandu ke hadapan 5 m/s selama 3 s).
+struct FakeVehicle
+{
+    bool exists = false;
+    int32_t model = 0;
+    float x = 0.0f, y = 0.0f, z = 0.0f, angle = 0.0f, health = 1000.0f;
+    float vx = 0.0f, vy = 0.0f, vz = 0.0f;
+};
+FakeVehicle Vehicles[2000];
+uint16_t InVehicle = 0xFFFF;  // kenderaan yang pemain duduk (0xFFFF = berjalan kaki)
+uint8_t Seat;
+uint16_t EnterTarget = 0xFFFF;
+double EnterAt, ExitAt, DriveUntil, LastDriveTime;
+
+uint8_t max_passengers(int32_t model)
+{
+    return model == 522 || model == 462 || model == 468 || model == 581 ? 1 : 3;  // motosikal: seorang di belakang
+}
+
+void leave_vehicle()
+{
+    if (InVehicle == 0xFFFF)
+        return;
+    const FakeVehicle &v = Vehicles[InVehicle];
+    P.x = v.x + 2.0f;
+    P.y = v.y;
+    P.z = v.z;
+    mc_samp_log("FAKE on foot beside vehicle %u", (unsigned)InVehicle);
+    InVehicle = 0xFFFF;
+    Seat = 0;
+    ExitAt = 0.0;
+}
+
+// SA-MP: SetPlayerPos / SetPlayerPosFindZ dalam kenderaan = keluar serta-merta (tiada RPC 154)
+void warp_out_for_position()
+{
+    if (InVehicle == 0xFFFF)
+        return;
+    mc_samp_log("FAKE set position while in vehicle %u: out of the vehicle", (unsigned)InVehicle);
+    leave_vehicle();
+}
+
+// keadaan task masuk / keluar palsu mengikut masa
+void vehicle_tick()
+{
+    const double now = seconds();
+    if (EnterTarget != 0xFFFF && now >= EnterAt)
+    {
+        if (Vehicles[EnterTarget].exists)
+        {
+            InVehicle = EnterTarget;
+            Seat = 0;
+            mc_samp_log("FAKE seated in vehicle %u as driver", (unsigned)InVehicle);
+        }
+        EnterTarget = 0xFFFF;
+    }
+    if (InVehicle != 0xFFFF && ExitAt > 0.0 && now >= ExitAt)
+        leave_vehicle();
+    if (InVehicle != 0xFFFF)
+    {
+        FakeVehicle &v = Vehicles[InVehicle];
+        const double dt = LastDriveTime > 0.0 ? now - LastDriveTime : 0.0;
+        if (Seat == 0 && now < DriveUntil && dt > 0.0 && dt < 0.5)
+        {
+            const float h = v.angle * 3.14159265f / 180.0f;
+            v.x += -std::sin(h) * 5.0f * (float)dt;  // hadapan GTA = (-sin h, cos h)
+            v.y += std::cos(h) * 5.0f * (float)dt;
+            v.vx = -std::sin(h) * 5.0f / 50.0f;
+            v.vy = std::cos(h) * 5.0f / 50.0f;
+        }
+        else if (Seat == 0 && now >= DriveUntil)
+            v.vx = v.vy = 0.0f;
+        P.x = v.x;
+        P.y = v.y;
+        P.z = v.z;
+    }
+    LastDriveTime = now;
+}
 }  // namespace
 
 namespace mcsamp
@@ -159,6 +239,11 @@ void class_selection()
 
 bool spawn(const SpawnInfo &s, bool first)
 {
+    if (InVehicle != 0xFFFF)
+    {
+        mc_samp_log("FAKE spawn while in vehicle %u: taken out first", (unsigned)InVehicle);
+        leave_vehicle();
+    }
     P.x = s.x;
     P.y = s.y;
     P.z = s.z + 0.5f;
@@ -173,6 +258,7 @@ bool spawn(const SpawnInfo &s, bool first)
 
 void set_position(float x, float y, float z)
 {
+    warp_out_for_position();
     P.x = x;
     P.y = y;
     P.z = z;
@@ -181,6 +267,7 @@ void set_position(float x, float y, float z)
 
 void set_position_find_z(float x, float y, float z)
 {
+    warp_out_for_position();
     P.x = x;
     P.y = y;
     P.z = 13.5f;
@@ -267,7 +354,8 @@ void camera_behind()
 
 bool local_onfoot(OnFoot &d)
 {
-    if (P.dead || P.health <= 0.0f)
+    vehicle_tick();
+    if (P.dead || P.health <= 0.0f || InVehicle != 0xFFFF)
         return false;
     d = OnFoot();
     d.x = P.x;
@@ -477,7 +565,12 @@ AnimResult animation(int32_t who, const Animation &a)
 void clear_animation(int32_t who)
 {
     anim_of(who).active = false;
-    if (who == LocalPed)
+    if (who == LocalPed && InVehicle != 0xFFFF)
+    {
+        mc_samp_log("FAKE clear_animation self in vehicle %u: out of the vehicle", (unsigned)InVehicle);
+        leave_vehicle();
+    }
+    else if (who == LocalPed)
         mc_samp_log("FAKE clear_animation self");
     else
         mc_samp_log("FAKE clear_animation id %d", (int)who);
@@ -784,6 +877,151 @@ void remote_aim(uint16_t id, bool aiming, bool has_point, float x, float y, floa
                     firing ? 1 : 0);
 }
 
+// ---- S6a kenderaan palsu
+bool vehicle_create(const VehicleSpawn &s)
+{
+    if (s.id == 0 || s.id >= 2000)
+        return false;
+    FakeVehicle &v = Vehicles[s.id];
+    v = FakeVehicle();
+    v.exists = true;
+    v.model = s.model;
+    v.x = s.x;
+    v.y = s.y;
+    v.z = s.z;
+    v.angle = s.angle;
+    v.health = s.health;
+    mc_samp_log("FAKE vehicle_create id %u model %d", (unsigned)s.id, (int)s.model);
+    return true;
+}
+
+void vehicle_destroy(uint16_t id)
+{
+    if (id >= 2000 || !Vehicles[id].exists)
+        return;
+    if (InVehicle == id)
+        leave_vehicle();
+    Vehicles[id] = FakeVehicle();
+    mc_samp_log("FAKE vehicle_destroy id %u", (unsigned)id);
+}
+
+void vehicle_position(uint16_t id, float x, float y, float z)
+{
+    if (id >= 2000 || !Vehicles[id].exists)
+        return;
+    FakeVehicle &v = Vehicles[id];
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    mc_samp_log("FAKE vehicle_position id %u %.2f %.2f %.2f", (unsigned)id, x, y, z);
+}
+
+void vehicle_zangle(uint16_t id, float angle)
+{
+    if (id >= 2000 || !Vehicles[id].exists)
+        return;
+    Vehicles[id].angle = angle;
+    mc_samp_log("FAKE vehicle_zangle id %u %.1f", (unsigned)id, angle);
+}
+
+void vehicle_health(uint16_t id, float health)
+{
+    if (id >= 2000 || !Vehicles[id].exists)
+        return;
+    Vehicles[id].health = health;
+    mc_samp_log("FAKE vehicle_health id %u %.1f", (unsigned)id, health);
+}
+
+void local_vehicle_velocity(uint8_t type, float x, float y, float z)
+{
+    if (InVehicle == 0xFFFF)
+        return;
+    if (type == 0)
+    {
+        FakeVehicle &v = Vehicles[InVehicle];
+        v.vx = x;
+        v.vy = y;
+        v.vz = z;
+    }
+    mc_samp_log("FAKE local_vehicle_velocity type %u %.3f %.3f %.3f", (unsigned)type, x, y, z);
+}
+
+bool put_in_vehicle(uint16_t id, uint8_t seat)
+{
+    if (id >= 2000 || !Vehicles[id].exists || seat > max_passengers(Vehicles[id].model))
+        return false;
+    InVehicle = id;
+    Seat = seat;
+    EnterTarget = 0xFFFF;
+    ExitAt = 0.0;
+    mc_samp_log("FAKE put_in_vehicle id %u seat %u", (unsigned)id, (unsigned)seat);
+    return true;
+}
+
+void remove_from_vehicle()
+{
+    if (InVehicle == 0xFFFF)
+        return;
+    ExitAt = seconds() + 1.0;
+    mc_samp_log("FAKE remove_from_vehicle %u (exit task 1 s)", (unsigned)InVehicle);
+}
+
+bool local_vehicle(LocalVehicle &s)
+{
+    vehicle_tick();
+    s = LocalVehicle();
+    if (EnterTarget != 0xFFFF)
+    {
+        s.entering = true;
+        s.enter_id = EnterTarget;
+    }
+    if (InVehicle != 0xFFFF)
+    {
+        s.in_vehicle = true;
+        s.id = InVehicle;
+        s.driver = Seat == 0;
+        s.seat = Seat;
+        s.exiting = ExitAt > 0.0;
+    }
+    return true;
+}
+
+bool local_incar(InCar &d)
+{
+    if (InVehicle == 0xFFFF || Seat != 0)
+        return false;
+    const FakeVehicle &v = Vehicles[InVehicle];
+    d = InCar();
+    const float h = v.angle * 3.14159265f / 180.0f;
+    d.qw = std::cos(h / 2.0f);  // client SA-MP: pusing h pada paksi z = (cos h/2, 0, 0, -sin h/2)
+    d.qz = -std::sin(h / 2.0f);
+    d.x = v.x;
+    d.y = v.y;
+    d.z = v.z;
+    d.vx = v.vx;
+    d.vy = v.vy;
+    d.vz = v.vz;
+    d.car_health = v.health;
+    d.health = (uint8_t)(P.health > 255.0f ? 255.0f : P.health);
+    d.weapon = Armed;
+    if (seconds() < DriveUntil)
+        d.keys |= 8;  // KEY_SPRINT = pecut
+    return true;
+}
+
+bool local_passenger(Passenger &d)
+{
+    if (InVehicle == 0xFFFF || Seat == 0)
+        return false;
+    d = Passenger();
+    d.x = P.x;
+    d.y = P.y;
+    d.z = P.z;
+    d.health = (uint8_t)(P.health > 255.0f ? 255.0f : P.health);
+    d.weapon = Armed;
+    return true;
+}
+
 void process()
 {
     // S5c: tembakan palsu semasa "fire": peluru senjata di tangan turun (server nampak lewat paket 204)
@@ -825,6 +1063,48 @@ void fake_stick_up(double duration)
 void fake_attack()
 {
     AttackPress = true;
+}
+
+// S6a: pencetus samp_test "enter" / "exit" / "drive"
+void fake_vehicle_action(const char *action)
+{
+    if (!strcmp(action, "enter"))
+    {
+        int best = -1;
+        float best_d = 1e9f;
+        for (int i = 1; i < 2000; ++i)
+        {
+            const FakeVehicle &v = Vehicles[i];
+            if (!v.exists)
+                continue;
+            const float d = (v.x - P.x) * (v.x - P.x) + (v.y - P.y) * (v.y - P.y);
+            if (d < best_d)
+            {
+                best_d = d;
+                best = i;
+            }
+        }
+        if (best < 0 || InVehicle != 0xFFFF)
+        {
+            mc_samp_log("FAKE enter: no vehicle");
+            return;
+        }
+        EnterTarget = (uint16_t)best;
+        EnterAt = seconds() + 1.5;
+        mc_samp_log("FAKE enter vehicle %d as driver (task 1.5 s, %.1f m away)", best, std::sqrt(best_d));
+    }
+    else if (!strcmp(action, "exit"))
+    {
+        if (InVehicle == 0xFFFF)
+            return;
+        ExitAt = seconds() + 1.0;
+        mc_samp_log("FAKE exit vehicle %u (task 1 s)", (unsigned)InVehicle);
+    }
+    else if (!strcmp(action, "drive"))
+    {
+        DriveUntil = seconds() + 3.0;
+        mc_samp_log("FAKE drive 3 s");
+    }
 }
 
 // S5c: pencetus samp_test "on:<teks>=aim" / "=fire": bidik (dan tembak) selama saat yang diberi

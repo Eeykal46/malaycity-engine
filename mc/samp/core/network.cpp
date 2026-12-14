@@ -12,6 +12,7 @@
 #include "remote_players.h"
 #include "chat.h"
 #include "player_state.h"
+#include "vehicles.h"
 #include "weapons.h"
 #include "keys.h"
 #include "special_action.h"
@@ -228,10 +229,12 @@ void set_state(State new_state, const char *reason)
         local_player_connected();  // S2: pilih kelas (client lama HandleClassSelection selepas InitGame)
         player_state_connected();  // S5: graviti InitGame
         weapons_reset();           // S5c: aim + senjata dihantar semula penuh
+        vehicles_connected();      // S6a: keadaan kenderaan pemain sendiri
     }
     else
     {
         remote_players_reset();       // S3: ped pemain lain dibuang
+        vehicles_disconnected();      // S6a: kenderaan dibuang (pemain sendiri dikeluarkan dulu)
         chat_reset();                 // S4: gelembung chat dibuang (log chat mcui kekal)
         local_player_disconnected();  // S2: skrin muat semula, keadaan pemain sendiri direset
         player_state_disconnected();  // S5: graviti asal, tiada mabuk / wanted
@@ -618,6 +621,7 @@ void register_rpcs()
     register_state_rpcs(Client);   // S5 (player_state.cpp)
     register_special_rpcs(Client); // S5b (special_action.cpp)
     register_weapon_rpcs(Client);  // S5c (weapons.cpp)
+    register_vehicle_rpcs(Client); // S6a (vehicles.cpp)
 }
 
 void try_connect(uint32_t now)

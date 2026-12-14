@@ -153,8 +153,11 @@ void clear_animation(int32_t who)
     if (who == LocalPed)
     {
         // client lama + SA-MP PC: CPed::Teleport ke kedudukan sendiri = FlushImmediately (pemain). Dalam kenderaan
-        // (PC: keluar kenderaan) = fasa S6.
-        if (!p->m_nPedFlags.bInVehicle)
+        // (a_samp ClearAnimations: "removes player out of vehicle"): FlushImmediately sahaja = task kereta dibatal
+        // segera, ped diletak di pintu. Teleport ke kedudukan sendiri akan letak ped balik dalam badan kereta.
+        if (p->m_nPedFlags.bInVehicle)
+            p->GetPedIntelligence()->FlushImmediately(true);
+        else
             p->Teleport(p->GetPosition(), false);
         return;
     }

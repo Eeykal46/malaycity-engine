@@ -26,9 +26,14 @@
 // SetPlayerAmmo, ResetPlayerWeapons; kemudian MC_Walker pegang M4, bidik, tembak (kilat + bunyi, tiada peluru: S9),
 // Desert Eagle (NPC: rakaman mc_aim). Setiap langkah cetak apa server nampak: senjata + peluru (paket 204), mod kamera
 // bidik (paket 203) dan sasaran kunci (204) yang dicatat OnPlayerUpdate.
+// S6a: kenderaan. 3 kenderaan di jalan utara spawn (Infernus merah, Sultan putih, NRG-500 hitam). Taip /s6 =
+// urutan S6: naik sendiri (butang kereta), pandu sikit, SetVehicleHealth 500, SetVehiclePos balik, SetVehicleZAngle
+// 180, SetVehicleVelocity (lompat), RemovePlayerFromVehicle, PutPlayerInVehicle pemandu + penumpang, keluar sendiri.
+// Setiap langkah cetak keadaan pemain + kenderaan; OnPlayerEnterVehicle / OnPlayerExitVehicle / OnPlayerStateChange
+// dicetak.
 #include <a_samp>
 
-#define TEST_PHASE "S5c"
+#define TEST_PHASE "S6a"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -44,6 +49,7 @@
 #define COLOR_WALKER_RED 0xFF3355FF
 
 new WalkerId = INVALID_PLAYER_ID;
+new S6Car = INVALID_VEHICLE_ID, S6Car2 = INVALID_VEHICLE_ID, S6Bike = INVALID_VEHICLE_ID;  // S6a
 
 main()
 {
@@ -71,6 +77,11 @@ public OnGameModeInit()
     AddPlayerClass(106, SPAWN_X, SPAWN_Y, SPAWN_Z, 0.0, 0, 0, 0, 0, 0, 0);
     AddPlayerClass(280, 2488.6, -1666.9, 13.4, 180.0, 24, 50, 0, 0, 0, 0);
     AddPlayerClass(294, SPAWN_X, SPAWN_Y, SPAWN_Z, 0.0, 0, 0, 0, 0, 0, 0);
+    // S6a: kenderaan di jalan utara spawn (jalan MC_Walker y -1674, 4.5 m ke utara), muka ke barat
+    S6Car = AddStaticVehicleEx(411, 2484.0, -1669.5, 13.4, 90.0, 3, 3, -1);    // Infernus merah
+    S6Car2 = AddStaticVehicleEx(560, 2492.0, -1669.5, 13.4, 90.0, 1, 1, -1);   // Sultan putih
+    S6Bike = AddStaticVehicleEx(522, 2500.0, -1669.5, 13.4, 90.0, 0, 0, -1);   // NRG-500 hitam
+    printf("[TEST S6] vehicles created: %d (Infernus), %d (Sultan), %d (NRG-500)", S6Car, S6Car2, S6Bike);
     // S3: blip pemain di radar + nametag
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_GLOBAL);
     ShowNameTags(1);
@@ -1097,6 +1108,196 @@ public TestS5cStep(playerid)
     return 1;
 }
 
+// ---- S6a kenderaan ----
+
+forward TestS6Step(playerid);
+
+new S6Vehicle[MAX_PLAYERS];        // kenderaan yang diuji (dari langkah 2)
+new Float:S6Start[MAX_PLAYERS][3];  // kedudukan kenderaan di langkah 2
+new S6Entered[MAX_PLAYERS], S6Exited[MAX_PLAYERS];  // OnPlayerEnterVehicle / OnPlayerExitVehicle sejak /s6
+
+stock S6StateName(pstate)
+{
+    new name[16];
+    switch (pstate)
+    {
+        case PLAYER_STATE_ONFOOT: name = "on foot";
+        case PLAYER_STATE_DRIVER: name = "driver";
+        case PLAYER_STATE_PASSENGER: name = "passenger";
+        case PLAYER_STATE_WASTED: name = "wasted";
+        case PLAYER_STATE_SPAWNED: name = "spawned";
+        default: name = "other";
+    }
+    return name;
+}
+
+public OnPlayerEnterVehicle(playerid, vehicleid, ispassenger)
+{
+    printf("[TEST S6] OnPlayerEnterVehicle id %d vehicle %d (model %d) passenger %d", playerid, vehicleid,
+           GetVehicleModel(vehicleid), ispassenger);
+    S6Entered[playerid]++;
+    return 1;
+}
+
+public OnPlayerExitVehicle(playerid, vehicleid)
+{
+    printf("[TEST S6] OnPlayerExitVehicle id %d vehicle %d", playerid, vehicleid);
+    S6Exited[playerid]++;
+    return 1;
+}
+
+public OnPlayerStateChange(playerid, newstate, oldstate)
+{
+    if (newstate == PLAYER_STATE_DRIVER || newstate == PLAYER_STATE_PASSENGER || oldstate == PLAYER_STATE_DRIVER ||
+        oldstate == PLAYER_STATE_PASSENGER)
+    {
+        new oldname[16], newname[16];
+        oldname = S6StateName(oldstate);
+        newname = S6StateName(newstate);
+        printf("[TEST S6] state id %d: %d (%s) -> %d (%s), vehicle %d", playerid, oldstate, oldname, newstate, newname,
+               GetPlayerVehicleID(playerid));
+    }
+    return 1;
+}
+
+// keadaan pemain + kenderaan yang server nampak (sync 200 / 211 / 207)
+stock S6Report(playerid, step, const extra[])
+{
+    new message[192], v = GetPlayerVehicleID(playerid), pstate = GetPlayerState(playerid), Float:x, Float:y, Float:z,
+        Float:health;
+    if (v)
+    {
+        GetVehiclePos(v, x, y, z);
+        GetVehicleHealth(v, health);
+    }
+    format(message, sizeof message,
+           "[TEST S6] step %d: state %d (%s), vehicle %d, seat %d, pos (%.1f, %.1f, %.1f), health %.0f%s",
+           step, pstate, S6StateName(pstate), v, GetPlayerVehicleSeat(playerid), x, y, z, health, extra);
+    print(message);
+}
+
+stock Float:S6Distance(v, Float:x, Float:y, Float:z)
+{
+    new Float:px, Float:py, Float:pz;
+    GetVehiclePos(v, px, py, pz);
+    return floatsqroot((px - x) * (px - x) + (py - y) * (py - y) + (pz - z) * (pz - z));
+}
+
+public TestS6Step(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s6"), delay = 4000, v = S6Vehicle[playerid], message[144], extra[96],
+        Float:value;
+    switch (step)
+    {
+        case 1:
+        {
+            S6Entered[playerid] = 0;
+            S6Exited[playerid] = 0;
+            S5bSay(playerid, "[TEST S6] step 1: walk to the cars on the road north of the spawn, get in the red Infernus (car button)");
+            delay = 10000;
+        }
+        case 2:
+        {
+            v = GetPlayerVehicleID(playerid);
+            if (!v)
+            {
+                // tak sempat / tak naik: PutPlayerInVehicle supaya langkah seterusnya tetap jalan
+                PutPlayerInVehicle(playerid, S6Car, 0);
+                v = S6Car;
+                format(extra, sizeof extra, ", not in a vehicle: PutPlayerInVehicle %d, OnPlayerEnterVehicle %d", v,
+                       S6Entered[playerid]);
+            }
+            else
+            {
+                format(extra, sizeof extra, ", OnPlayerEnterVehicle %d", S6Entered[playerid]);
+            }
+            S6Report(playerid, step, extra);
+            S6Vehicle[playerid] = v;
+            GetVehiclePos(v, S6Start[playerid][0], S6Start[playerid][1], S6Start[playerid][2]);
+            S5bSay(playerid, "[TEST S6] step 2: drive forward a little (accelerate), then stop");
+            delay = 7000;
+        }
+        case 3:
+        {
+            format(extra, sizeof extra, ", moved %.1f m",
+                   S6Distance(v, S6Start[playerid][0], S6Start[playerid][1], S6Start[playerid][2]));
+            S6Report(playerid, step, extra);
+            SetVehicleHealth(v, 500.0);
+            S5bSay(playerid, "[TEST S6] step 3: SetVehicleHealth 500: smoke from the engine");
+        }
+        case 4:
+        {
+            GetVehicleHealth(v, value);
+            format(message, sizeof message, "[TEST S6] step 4: vehicle health %.0f (500 = the phone applied it)", value);
+            print(message);
+            SetVehiclePos(v, S6Start[playerid][0], S6Start[playerid][1], S6Start[playerid][2] + 0.5);
+            S5bSay(playerid, "[TEST S6] step 4: SetVehiclePos: the car jumps back to where you got in");
+        }
+        case 5:
+        {
+            format(extra, sizeof extra, ", %.1f m from the start",
+                   S6Distance(v, S6Start[playerid][0], S6Start[playerid][1], S6Start[playerid][2]));
+            S6Report(playerid, step, extra);
+            SetVehicleZAngle(v, 180.0);
+            S5bSay(playerid, "[TEST S6] step 5: SetVehicleZAngle 180: the car turns to face south");
+        }
+        case 6:
+        {
+            GetVehicleZAngle(v, value);
+            format(message, sizeof message, "[TEST S6] step 6: z angle %.0f", value);
+            print(message);
+            SetVehicleVelocity(v, 0.0, 0.0, 0.2);
+            S5bSay(playerid, "[TEST S6] step 6: SetVehicleVelocity: the car hops up about 2 m");
+        }
+        case 7:
+        {
+            S6Report(playerid, step, "");
+            RemovePlayerFromVehicle(playerid);
+            S5bSay(playerid, "[TEST S6] step 7: RemovePlayerFromVehicle: you get out (exit animation)");
+            delay = 5000;
+        }
+        case 8:
+        {
+            format(extra, sizeof extra, ", OnPlayerExitVehicle %d (0 = like SA-MP PC)", S6Exited[playerid]);
+            S6Report(playerid, step, extra);
+            PutPlayerInVehicle(playerid, S6Car2, 0);
+            S5bSay(playerid, "[TEST S6] step 8: PutPlayerInVehicle: you are in the white Sultan as the driver");
+        }
+        case 9:
+        {
+            S6Report(playerid, step, "");
+            PutPlayerInVehicle(playerid, S6Car2, 1);
+            S5bSay(playerid, "[TEST S6] step 9: PutPlayerInVehicle seat 1: you move to the passenger seat");
+        }
+        case 10:
+        {
+            S6Report(playerid, step, "");
+            S5bSay(playerid, "[TEST S6] step 10: get out yourself (car button)");
+            delay = 6000;
+        }
+        case 11:
+        {
+            format(extra, sizeof extra, ", OnPlayerExitVehicle %d", S6Exited[playerid]);
+            S6Report(playerid, step, extra);
+            delay = 1000;
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S6] done");
+            printf("[TEST S6] done: id %d, all S6 steps sent by the server", playerid);
+            SetPVarInt(playerid, "s6", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s6", step + 1);
+    SetTimerEx("TestS6Step", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- arahan ujian ----
 
 public OnPlayerCommandText(playerid, cmdtext[])
@@ -1158,6 +1359,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS5cStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S5C] /s5c received: the aim + weapon test starts");
         printf("[TEST S5C] sequence started by /s5c (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s6", true))
+    {
+        new step = GetPVarInt(playerid, "s6");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S6] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s6", 1);
+        SetTimerEx("TestS6Step", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S6] /s6 received: the vehicle test starts");
+        printf("[TEST S6] sequence started by /s6 (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/pos", true))

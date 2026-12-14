@@ -108,17 +108,15 @@ void load_collision(const CVector &pos)
     CTimer::Resume();
 }
 
-// CPed::Teleport (client lama McTeleportLocalPlayer): pindah + bersihkan task, laju sifar
+// CPed::Teleport (client lama McTeleportLocalPlayer): pindah + bersihkan task, laju sifar. Teleport pemain mula dengan
+// FlushImmediately: dalam kenderaan, task kereta dibatal segera (CTaskSimpleCarDrive::MakeAbortable =
+// CTaskSimpleCarSetPedOut) = keluar serta-merta ke kedudukan baru tanpa RPC 154, sama SA-MP SetPlayerPos (a_samp:
+// "instantly remove them from the vehicle"; client lama RemoveFromVehicleAndPutAt; skrip WARP_CHAR_FROM_CAR_TO_COORD)
 void move_to(CPlayerPed *p, const CVector &pos)
 {
-    if (p->m_nPedFlags.bInVehicle)
-    {
-        // SA-MP: keluarkan dari kenderaan dulu (RemoveFromVehicleAndPutAt). Kenderaan SA-MP masuk fasa S6.
-        if (log_ok())
-            mc_samp_log("move (%.2f, %.2f, %.2f) ignored: ped in a vehicle (phase S6)", pos.x, pos.y, pos.z);
-        return;
-    }
     load_collision(pos);
+    if (p->m_nPedFlags.bInVehicle)
+        mc_samp_log("move while in a vehicle: out of the vehicle to (%.2f, %.2f, %.2f)", pos.x, pos.y, pos.z);
     p->Teleport(pos, false);
 }
 
@@ -264,7 +262,12 @@ bool spawn(const SpawnInfo &s, bool first)
     if (!p)
         return false;
     if (p->m_nPedFlags.bInVehicle)
-        mc_samp_log("spawn: ped in a vehicle (exiting vehicles: phase S6)");
+    {
+        // SpawnPlayer semasa dalam kenderaan (client lama, fixes.inc FIX_SpawnPlayer): keluarkan dulu. SetInitialState /
+        // tukar skin pada ped yang masih dalam kenderaan = mati / tersangkut. Task kereta dibatal segera = ped di pintu.
+        mc_samp_log("spawn: ped was in a vehicle, taken out first");
+        p->GetPedIntelligence()->FlushImmediately(true);
+    }
     hud(true);
     set_controllable(true);
     if (!first)

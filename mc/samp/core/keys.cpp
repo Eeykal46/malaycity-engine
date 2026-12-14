@@ -57,6 +57,11 @@ void key_press(const char *name)
 
 void keys_fill_onfoot(OnFoot &d)
 {
+    keys_fill(d.keys, d.weapon);
+}
+
+void keys_fill(uint16_t &keys, uint8_t &weapon)
+{
     const uint32_t now = now_ms();
     uint8_t extra = 0;
     for (Key &k : Keys)
@@ -68,11 +73,11 @@ void keys_fill_onfoot(OnFoot &d)
             k.down = false;
             continue;
         }
-        d.keys |= k.bits;
+        keys |= k.bits;
         if (k.extra)
             extra = k.extra;  // satu sahaja muat (2 bit); H > N > Y macam client lama
     }
-    d.weapon = (uint8_t)((d.weapon & 0x3F) | (extra << 6));
+    weapon = (uint8_t)((weapon & 0x3F) | (extra << 6));
 }
 
 void keys_reset()

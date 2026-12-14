@@ -4,8 +4,10 @@
 
 #include <cstdint>
 
+class CMatrix;
 class CPed;
 class CVector;
+class CVehicle;
 
 namespace mcsamp
 {
@@ -23,5 +25,11 @@ void weapon_remote_cleanup(uint16_t id, CPed *ped);
 // S5c: dipanggil move_remote sebelum task jalan. true = pemain ni sedang bidik: ped gerak ke goal dengan animasi strafe
 // senjata (task jalan dibuang), muka ikut heading sync; move_remote berhenti di situ.
 bool weapon_remote_strafe(uint16_t id, CPed *ped, const CVector &goal, float heading);
+// S6a (vehicle_gta.cpp): kenderaan GTA untuk id SA-MP (NULL = tiada / dibuang GTA) dan sebaliknya (0xFFFF = bukan
+// kenderaan server)
+CVehicle *vehicle_of(uint16_t id);
+uint16_t vehicle_id_of(const CVehicle *v);
+// client lama CQuaternion::SetFromMatrix (sync on-foot 207 + pemandu 200)
+void quat_from_matrix(const CMatrix &m, float &qw, float &qx, float &qy, float &qz);
 }  // namespace game
 }  // namespace mcsamp

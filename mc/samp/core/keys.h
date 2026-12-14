@@ -5,6 +5,8 @@
 // Tiada kod GTA. Thread game sahaja.
 #pragma once
 
+#include <cstdint>
+
 namespace mcsamp
 {
 struct OnFoot;
@@ -15,5 +17,7 @@ void key_press(const char *name);
 // Sync on-foot pemain sendiri: kekunci panel yang masih ditekan ditambah ke kekunci + kekunci tambahan (YES / NO /
 // CTRL_BACK, 2 bit atas bait senjata, macam client lama GetAdditionalKeys).
 void keys_fill_onfoot(OnFoot &d);
+// S6a: sama untuk sync pemandu 200 / penumpang 211 (kekunci + bait senjata dengan kekunci tambahan)
+void keys_fill(uint16_t &keys, uint8_t &weapon);
 void keys_reset();  // putus / gmx
 }  // namespace mcsamp

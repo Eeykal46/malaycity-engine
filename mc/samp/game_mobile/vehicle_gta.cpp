@@ -1,0 +1,389 @@
+// C++, mc/samp/game_mobile/vehicle_gta.cpp, semua platform mobile (source GTA 2.10: iOS, Android armeabi-v7a + arm64-v8a)
+// S6a jambatan kenderaan (game.h bahagian S6a): cipta / buang kenderaan server, RPC kenderaan, pemain sendiri dalam
+// kenderaan. Ikut client Android lama (game/vehicle.cpp CVehicle::CVehicle / ~CVehicle, game/playerped.cpp
+// PutDirectlyInVehicle / ExitCurrentVehicle, net/localplayer.cpp SendInCarFullSyncData) tetapi GTA dipanggil terus
+// ikut nama macam badan arahan skrip GTA (CREATE_CAR, SET_CAR_HEADING, WARP_CHAR_INTO_CAR(_AS_PASSENGER),
+// TASK_LEAVE_ANY_CAR, DELETE_CAR, WARP_CHAR_FROM_CAR_TO_COORD). Tiada hook.
+#include "../core/game.h"
+#include "remote_gta.h"
+
+#include "mc_samp.h"
+
+#include "Code/Control/carctrl.h"
+#include "Code/Core/Camera.h"
+#include "Code/Core/Pad.h"
+#include "Code/Core/Pools.h"
+#include "Code/Core/World.h"
+#include "Code/Event/Events.h"
+#include "Code/FrontEnd/TouchInterface.h"
+#include "Code/ModelInfo/ModelInfo.h"
+#include "Code/Peds/PedIntelligence.h"
+#include "Code/Peds/PlayerPed.h"
+#include "Code/Renderer/Streaming.h"
+#include "Code/Task/TaskCar.h"
+#include "Code/Task/TaskCarAccessories.h"
+#include "Code/Task/TaskCarUtils.h"
+#include "Code/Task/TaskManager.h"
+#include "Code/Task/TaskTypes.h"
+#include "Code/Vehicles/Boat.h"
+#include "Code/Vehicles/Planes.h"
+#include "Code/Vehicles/Vehicle.h"
+#include "Code/Weapons/Weapon.h"
+
+#include <cmath>
+
+using mcsamp::game::InCar;
+using mcsamp::game::LocalVehicle;
+using mcsamp::game::Passenger;
+using mcsamp::game::VehicleSpawn;
+
+namespace
+{
+constexpr int Slots = 2000;  // MAX_VEHICLES 0.3.7
+constexpr uint16_t NoVehicle = 0xFFFF;
+// kekunci SA-MP dalam kenderaan (a_samp: KEY_CROUCH hon, KEY_FIRE senjata kenderaan, KEY_SPRINT pecut, KEY_JUMP brek /
+// undur, KEY_SECONDARY_ATTACK masuk / keluar, KEY_HANDBRAKE brek tangan)
+constexpr uint16_t KeyHorn = 2, KeyFire = 4, KeyAccelerate = 8, KeyEnterExit = 16, KeyBrake = 32, KeyHandbrake = 128;
+
+int32 Handles[Slots];  // handle pool kenderaan GTA (CPools::GetVehiclePool().GetIndex), -1 = tiada
+bool Ready;
+
+void init()
+{
+    if (Ready)
+        return;
+    for (int32 &h : Handles)
+        h = -1;
+    Ready = true;
+}
+
+bool load_model(int32 model)
+{
+    if (CStreaming::HasModelLoaded(model))
+        return true;
+    CStreaming::RequestModel(model, STRFLAG_FORCE_LOAD);
+    CTimer::Suspend();
+    CStreaming::LoadAllRequestedModels(false);
+    CTimer::Resume();
+    return CStreaming::HasModelLoaded(model);
+}
+
+uint8_t byte_of(float v)
+{
+    return v <= 0.0f ? 0 : v >= 255.0f ? 255 : (uint8_t)v;
+}
+
+// pemandu / penumpang dikeluarkan dulu (client lama RemoveEveryoneFromVehicle): arahan skrip
+// WARP_CHAR_FROM_CAR_TO_COORD = FlushImmediately (task dalam kereta dibatal = ped keluar) + Teleport
+void warp_out(CPed *ped, CVehicle *v)
+{
+    if (!ped || !ped->m_nPedFlags.bInVehicle || ped->m_pMyVehicle != v)
+        return;
+    const CVector &pos = v->GetPosition();
+    const CVector &right = v->GetMatrix().GetRight();
+    ped->GetPedIntelligence()->FlushImmediately(true);
+    ped->Teleport(CVector(pos.x - right.x * 2.0f, pos.y - right.y * 2.0f, pos.z + 0.5f), false);
+}
+}  // namespace
+
+namespace mcsamp
+{
+namespace game
+{
+CVehicle *vehicle_of(uint16_t id)
+{
+    init();
+    if (id >= Slots || Handles[id] < 0)
+        return NULL;
+    CVehicle *v = CPools::GetVehiclePool().GetAt(Handles[id]);
+    if (!v)
+        Handles[id] = -1;  // dibuang GTA (contoh meletup lama + dibersihkan): tunggu StreamIn baru
+    return v;
+}
+
+uint16_t vehicle_id_of(const CVehicle *v)
+{
+    init();
+    if (!v)
+        return NoVehicle;
+    const int32 h = CPools::GetVehiclePool().GetIndex((CVehicle *)v);
+    for (int i = 1; i < Slots; ++i)
+        if (Handles[i] == h)
+            return (uint16_t)i;
+    return NoVehicle;
+}
+
+bool vehicle_create(const VehicleSpawn &s)
+{
+    init();
+    if (s.id == 0 || s.id >= Slots)
+        return false;
+    vehicle_destroy(s.id);
+    if (CModelInfo::IsVehicleModelType(s.model) < 0 || !load_model(s.model))
+        return false;
+    // CCarCtrl::CreateCarForScript tanpa PlaceOnRoadProperly + ClearSpaceForMissionEntity: SA-MP beri kedudukan tepat
+    // dan kenderaan server lain berdekatan tak boleh dibuang. Kedudukan + sudut ditetapkan sebelum CWorld::Add.
+    CVehicle *v = CModelInfo::IsBoatModel(s.model) ? (CVehicle *)new CBoat(s.model, MISSION_VEHICLE)
+                                                   : CCarCtrl::GetNewVehicleDependingOnCarModel(s.model, MISSION_VEHICLE);
+    if (!v)
+        return false;
+    // client lama: z + 0.25 kecuali motosikal / basikal
+    const float lift = v->GetBaseVehicleType() == VEHICLE_TYPE_BIKE ? 0.0f : 0.25f;
+    v->SetPosition(CVector(s.x, s.y, s.z + lift));
+    // SET_CAR_HEADING: darjah 0..360 → radian
+    float angle = std::fmod(s.angle, 360.0f);
+    if (angle < 0.0f)
+        angle += 360.0f;
+    v->SetHeading(angle * 3.14159265f / 180.0f);
+    v->UpdateRwMatrix();
+    v->SetStatus(STATUS_ABANDONED);
+    v->m_nVehicleFlags.bIsLocked = true;  // pengurus kereta GTA tak buang (CCarCtrl::RemoveDistantCars)
+    v->m_nVehicleFlags.bEngineOn = false;
+    v->m_nVehicleFlags.bHasBeenOwnedByPlayer = true;
+    v->AutoPilot.TempAction = CAutoPilot::TEMPACT_NONE;
+    v->AutoPilot.DrivingMode = CAutoPilot::DRIVINGMODE_STOPFORCARS;
+    v->AutoPilot.Mission = CAutoPilot::MISSION_NONE;
+    // client lama selepas CREATE_CAR: tangki tak jadi titik lemah, tayar tak pecah sendiri (tayar ikut server S7),
+    // pintu tak berkunci (kunci ikut server S7)
+    v->m_nVehicleFlags.bPetrolTankIsWeakPoint = false;
+    v->m_nVehicleFlags.bTyresDontBurst = true;
+    v->m_eDoorLockState = CARLOCK_UNLOCKED;
+    // warna 0..127 (jadual GTA); 0xFF = warna asal model; 128..255 (palet tambahan SA-MP) = S8
+    if (s.color1 < 128)
+        v->m_colour1 = s.color1;
+    if (s.color2 < 128)
+        v->m_colour2 = s.color2;
+    v->m_nHealth = s.health;
+    v->SetAreaCode(s.interior);
+    CWorld::Add(v);
+    if (v->GetVehicleType() != VEHICLE_TYPE_HELI && v->GetVehicleType() != VEHICLE_TYPE_PLANE)
+        v->AutoPilot.bWaitForValidNodes = true;
+    Handles[s.id] = CPools::GetVehiclePool().GetIndex(v);
+    return true;
+}
+
+void vehicle_destroy(uint16_t id)
+{
+    CVehicle *v = vehicle_of(id);
+    if (!v)
+        return;
+    warp_out(FindPlayerPed(-1), v);
+    warp_out(v->pDriver, v);
+    for (int i = 0; i < 8; ++i)
+        warp_out(v->pPassengers[i], v);
+    // arahan skrip DELETE_CAR
+    CWorld::Remove(v);
+    CWorld::RemoveReferencesToDeletedObject(v);
+    delete v;
+    Handles[id] = -1;
+}
+
+void vehicle_position(uint16_t id, float x, float y, float z)
+{
+    CVehicle *v = vehicle_of(id);
+    if (!v)
+        return;
+    // CCarCtrl::SetCoordsOfScriptCar tanpa letak atas jalan: kedudukan tepat macam client lama SetPosn
+    v->SetIsStatic(false);
+    v->Teleport(CVector(x, y, z), false);
+}
+
+void vehicle_zangle(uint16_t id, float angle)
+{
+    CVehicle *v = vehicle_of(id);
+    if (!v)
+        return;
+    float a = std::fmod(angle, 360.0f);
+    if (a < 0.0f)
+        a += 360.0f;
+    v->SetHeading(a * 3.14159265f / 180.0f);
+    v->UpdateRwMatrix();
+}
+
+void vehicle_health(uint16_t id, float health)
+{
+    if (CVehicle *v = vehicle_of(id))
+        v->m_nHealth = health;
+}
+
+void local_vehicle_velocity(uint8_t type, float x, float y, float z)
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    CVehicle *v = p && p->m_nPedFlags.bInVehicle ? p->m_pMyVehicle : NULL;
+    if (!v)
+        return;
+    v->SetIsStatic(false);
+    if (type == 0)
+        v->SetMoveSpeed(x, y, z);
+    else
+        v->SetTurnSpeed(x, y, z);
+}
+
+bool put_in_vehicle(uint16_t id, uint8_t seat)
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    CVehicle *v = vehicle_of(id);
+    if (!p || !v || v->m_nHealth <= 0.0f)
+        return false;
+    // client lama (PC 0.3.7 / R5): kerusi mesti wujud, treler / gerabak tiada pemandu, kerusi berpenghuni diabaikan
+    if (seat > 7 || (seat > 0 && seat > v->m_nMaxPassengers))
+        return false;
+    if (seat == 0)
+    {
+        switch (v->GetModelIndex())
+        {
+        case 435:
+        case 450:
+        case 584:
+        case 590:
+        case 591:
+        case 606:
+        case 607:
+        case 608:
+        case 610:
+        case 611:
+            return false;
+        default:
+            break;
+        }
+        if (v->pDriver && v->pDriver != p && v->pDriver->m_nPedFlags.bInVehicle)
+            return false;
+    }
+    else if (v->pPassengers[seat - 1] && v->pPassengers[seat - 1] != p)
+        return false;
+    if (p->m_nPedFlags.bInVehicle && p->m_pMyVehicle == v &&
+        (seat == 0 ? v->pDriver == p : v->pPassengers[seat - 1] == p))
+        return true;  // sudah di situ
+    if (p->GetWeapon()->m_eWeaponType == WEAPONTYPE_PARACHUTE)
+        p->SetCurrentWeapon(WEAPONTYPE_UNARMED);  // client lama: payung terjun = tangan kosong
+    // WARP_CHAR_INTO_CAR / WARP_CHAR_INTO_CAR_AS_PASSENGER (task kenderaan lama dibatal dulu = keluar kereta lama)
+    p->GetPedIntelligence()->FlushImmediately(false);
+    if (seat == 0)
+    {
+        CTaskSimpleCarSetPedInAsDriver task(v, NULL);
+        task.SetIsWarpingPedIntoCar();
+        task.ProcessPed(p);
+    }
+    else
+    {
+        const int door = CCarEnterExit::ComputeTargetDoorToEnterAsPassenger(*v, seat - 1);
+        CTaskSimpleCarSetPedInAsPassenger task(v, door, NULL);
+        task.SetIsWarpingPedIntoCar();
+        task.ProcessPed(p);
+    }
+    if (p->m_nPedFlags.bInVehicle)
+        TheCamera.SetCameraDirectlyBehindForFollowPed_CamOnAString();  // client lama CCamera::SetBehindPlayer
+    return p->m_nPedFlags.bInVehicle && p->m_pMyVehicle == v;
+}
+
+void remove_from_vehicle()
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    if (!p || !p->m_nPedFlags.bInVehicle)
+        return;
+    // client lama ExitCurrentVehicle = TASK_LEAVE_ANY_CAR: task skrip pemain lewat event (GivePedScriptedTask)
+    CTask *task = new CTaskComplexLeaveAnyCar(0, true, false);
+    CEventScriptCommand e(CTaskManager::TASK_PRIORITY_PRIMARY, task, false);
+    p->GetPedIntelligence()->AddEvent(e, false);
+}
+
+bool local_vehicle(LocalVehicle &s)
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    if (!p)
+        return false;
+    s = LocalVehicle();
+    CPedIntelligence *in = p->GetPedIntelligence();
+    CTask *enter = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER);
+    if (!enter)
+    {
+        enter = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER);
+        s.enter_passenger = enter != NULL;
+    }
+    if (enter)
+    {
+        s.entering = true;
+        s.enter_id = vehicle_id_of(((CTaskComplexEnterCar *)enter)->GetTargetVehicle());
+    }
+    s.exiting = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR) != NULL;
+    CVehicle *v = p->m_nPedFlags.bInVehicle ? p->m_pMyVehicle : NULL;
+    if (v)
+    {
+        s.in_vehicle = true;
+        s.id = vehicle_id_of(v);
+        s.driver = v->pDriver == p;
+        if (!s.driver)
+            for (int i = 0; i < 8; ++i)
+                if (v->pPassengers[i] == p)
+                    s.seat = (uint8_t)(i + 1);
+    }
+    return true;
+}
+
+// client lama SendInCarFullSyncData: kuaternion matriks kenderaan, kedudukan, laju, nyawa, siren, gear, condong
+bool local_incar(InCar &d)
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    CVehicle *v = p && p->m_nPedFlags.bInVehicle ? p->m_pMyVehicle : NULL;
+    if (!v || v->pDriver != p)
+        return false;
+    d = InCar();
+    quat_from_matrix(v->GetMatrix(), d.qw, d.qx, d.qy, d.qz);
+    const CVector &pos = v->GetPosition();
+    d.x = pos.x;
+    d.y = pos.y;
+    d.z = pos.z;
+    d.vx = v->m_vecMoveSpeed.x;
+    d.vy = v->m_vecMoveSpeed.y;
+    d.vz = v->m_vecMoveSpeed.z;
+    d.car_health = v->m_nHealth;
+    d.health = byte_of(p->m_nHealth);
+    d.armour = byte_of(p->m_nArmour);
+    d.weapon = (uint8_t)(p->GetWeapon()->m_eWeaponType & 0x3F);
+    CPad *pad = CPad::GetPad(0);
+    d.lr = (uint16_t)pad->GetSteeringLeftRight();
+    d.ud = (uint16_t)pad->GetSteeringUpDown();
+    // kekunci dari input yang GTA sudah proses (semua mod kawalan telefon: butang, condong, hibrid)
+    if (v->m_fGasPedal > 0.1f)
+        d.keys |= KeyAccelerate;
+    if (v->m_fBrakePedal > 0.1f || v->m_fGasPedal < -0.1f)
+        d.keys |= KeyBrake;
+    if (v->m_nVehicleFlags.bIsHandbrakeOn)
+        d.keys |= KeyHandbrake;
+    // butang dibaca tanpa paksa nampak (bingkai 0)
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_HORN, NULL, 0))
+        d.keys |= KeyHorn;
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_CAR_SHOOT, NULL, 0) ||
+        CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_LEFT, NULL, 0) ||
+        CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_RIGHT, NULL, 0))
+        d.keys |= KeyFire;
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_CAR, NULL, 0))
+        d.keys |= KeyEnterExit;
+    d.siren = v->m_nVehicleFlags.bSirenOrAlarm ? 1 : 0;
+    if (v->GetVehicleType() == VEHICLE_TYPE_PLANE)
+        d.landing_gear = ((CPlane *)v)->m_fLGearAngle != 0.0f ? 1 : 0;  // R5: 1 = roda naik
+    if (CRideAnimData *ride = v->GetRideAnimData())
+        d.lean = ride->m_fAnimLeanLeft;  // client lama GetBikeLean (CBike::m_RideAnimData)
+    return true;
+}
+
+bool local_passenger(Passenger &d)
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    CVehicle *v = p && p->m_nPedFlags.bInVehicle ? p->m_pMyVehicle : NULL;
+    if (!v || v->pDriver == p)
+        return false;
+    d = Passenger();
+    const CVector &pos = p->GetPosition();
+    d.x = pos.x;
+    d.y = pos.y;
+    d.z = pos.z;
+    d.health = byte_of(p->m_nHealth);
+    d.armour = byte_of(p->m_nArmour);
+    d.weapon = (uint8_t)(p->GetWeapon()->m_eWeaponType & 0x3F);
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_CAR, NULL, 0))
+        d.keys |= KeyEnterExit;
+    return true;
+}
+}  // namespace game
+}  // namespace mcsamp
