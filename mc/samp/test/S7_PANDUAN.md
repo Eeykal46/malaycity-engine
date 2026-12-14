@@ -133,5 +133,5 @@ kenderaan musnah ikut `vehicle_respawn_time`; samp-server 0.3.7 hantar plat bila
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Teras S7a (`mc/samp/core/vehicle_state.cpp`: RPC 24 / 161 / 106 / 123 / 65 terima, RPC 106 / 136 hantar, setiap frame kebal + mati + bangkai 15 s + enjin / lampu + objektif; `vehicles.cpp`: kerosakan StreamIn 164) | siap (tunggu CI), tunggu uji | belum build (kod sama) | belum build (kod sama) |
-| Jambatan S7a (`mc/samp/game_mobile/vehicle_state_gta.cpp`: CDamageManager + SetupDamageAfterLoad, OPEN_CAR_DOOR_A_BIT, tingkap, LOCK_CAR_DOORS, penggera, siren, blip objektif, FORCE_CAR_LIGHTS, SET_CAR_PROOFS, tenggelam, plat, SET_VEHICLE_AREA_VISIBLE) | siap (tunggu CI), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Teras S7a (`mc/samp/core/vehicle_state.cpp`: RPC 24 / 161 / 106 / 123 / 65 terima, RPC 106 / 136 hantar, setiap frame kebal + mati + bangkai 15 s + enjin / lampu + objektif; `vehicles.cpp`: kerosakan StreamIn 164) | siap (CI 92ed7ec), tunggu uji | belum build (kod sama) | belum build (kod sama) |
+| Jambatan S7a (`mc/samp/game_mobile/vehicle_state_gta.cpp`: CDamageManager + SetupDamageAfterLoad, OPEN_CAR_DOOR_A_BIT, tingkap, LOCK_CAR_DOORS, penggera, siren, blip objektif, FORCE_CAR_LIGHTS, SET_CAR_PROOFS, tenggelam, plat, SET_VEHICLE_AREA_VISIBLE) | siap (CI 92ed7ec), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |

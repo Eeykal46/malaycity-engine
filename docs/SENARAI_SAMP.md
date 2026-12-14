@@ -76,7 +76,7 @@ PAWN bila ada server.
   < 8 m (nama GXT, kerusi kosong, Driver seat + Passenger seat dengan ikon user), ketik = task naik GTA client R5
   (3 s), RPC 26 dari laluan S6a. Teras baru `seat_panel.cpp`, jambatan baru `seat_gta.cpp`, mcui `#gx`; tiada pintu.
 - **S7 Kenderaan 2: dibahagi 2 batch** (14 Dis 17:58, user "langkah seterusnya"; 21:42 "sambung"). **S7a keadaan
-  kenderaan kod siap 14 Dis (malam), tunggu uji** (`mc/samp/test/S7_PANDUAN.md`, `/s7`): RPC 24 SetVehicleParams (+ 161
+  kenderaan kod siap 14 Dis (malam), CI 92ed7ec lulus, tunggu uji** (`mc/samp/test/S7_PANDUAN.md`, `/s7`): RPC 24 SetVehicleParams (+ 161
   versi lama) = enjin, lampu, penggera 20 s, kunci, bonet, but, objektif (blip + anak panah warna SA-MP 1006), siren, 4
   pintu, 4 tingkap; enjin + lampu setiap frame macam R5 (mod biasa / ManualVehicleEngineAndLights); kerosakan RPC 106
   dua arah + kerosakan StreamIn 164 (CDamageManager + SetupDamageAfterLoad, kurang rosak = Fix dulu); kenderaan bukan

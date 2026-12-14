@@ -160,7 +160,7 @@ dua kali.
   kekunci G (F6).
 - **S7 Kenderaan 2 (13):** tak berpemandu (209), trailer (210, 148, 149), DamageStatus (106 dua arah), OnVehicleDeath
   (136), VehicleParams (24) + pintu/tingkap/bonet/but + alarm, Plate (123), LinkToInterior (65), DisableRemoteVehicle
-  Collisions (167). **Dibahagi 2 batch** (14 Dis). **S7a keadaan kenderaan kod siap 14 Dis (malam)** (ikut client R5 /
+  Collisions (167). **Dibahagi 2 batch** (14 Dis). **S7a keadaan kenderaan kod siap 14 Dis (malam), CI 92ed7ec lulus** (ikut client R5 /
   client Android lama `CVehiclePool::Process`, `VehicleParamsEx`, `DamageVehicle`, `UpdateVehicleDamage`): RPC 24 (+ 161
   versi lama) enjin / lampu / penggera / kunci / bonet / but / objektif / siren / 4 pintu / 4 tingkap (255 = tak diubah),
   enjin + lampu setiap frame (mod biasa: enjin hidup bila ada pemandu; manual: ikut server sahaja); kerosakan 106 dua

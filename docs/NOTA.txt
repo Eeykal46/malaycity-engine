@@ -1260,3 +1260,8 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
     Test_D 259 semakan 0 gagal, server 85/85 (12 baru S7). Log Test_D: params -> pintu / tingkap -> penggera + kunci ->
     kerosakan (RPC 106 + StreamIn semula) -> plat 2 kali -> interior -> "vehicle 4: we drive it" -> crash -> "RPC 106
     sent" 51 ms kemudian -> "invulnerable again" -> nyawa 0 -> "RPC 136 sent" -> "wreck removed" tepat 15.0 s.
+- 14 Dec 2026 22:28 MYT: CI 92ed7ec LULUS: PAWN 49306476232 (amx 16763030530), iOS 49306476195 (MalayCity-ipa
+  16760953527, vehicle_state_gta.cpp + vehicle_state.cpp dibina), SA-MP test 49306476480 (Test_D /s7 + MC_Walker + server
+  S7). Link untuk user (langkah 1 + 3 SAMBUNG): amx
+  https://github.com/Eeykal46/malaycity-engine/actions/runs/49306476232/artifacts/16763030530 , IPA
+  https://github.com/Eeykal46/malaycity-engine/actions/runs/49306476195/artifacts/16760953527 .
