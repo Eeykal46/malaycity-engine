@@ -55,7 +55,7 @@ jobs:
           ls -la amx
           exit $status
 
-      - name: S3 + S5b + S5c NPC (mc/samp/test/npc/*.pwn -> amx/npcmodes, recordings mc_walk.rec + mc_show.rec + mc_aim.rec)
+      - name: S3 + S5b + S5c + S6b NPC (mc/samp/test/npc/*.pwn -> amx/npcmodes, recordings mc_walk.rec + mc_show.rec + mc_aim.rec + mc_drive.rec)
         run: |
           set -o pipefail
           mkdir -p amx/npcmodes/recordings
@@ -72,6 +72,7 @@ jobs:
           python3 mc/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_walk.rec || status=1
           python3 mc/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_show.rec show || status=1
           python3 mc/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_aim.rec aim || status=1
+          python3 mc/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_drive.rec drive || status=1
           ls -laR amx
           exit $status
 

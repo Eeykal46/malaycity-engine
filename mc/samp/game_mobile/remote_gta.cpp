@@ -375,6 +375,7 @@ void remote_destroy(uint16_t id)
     CPed *ped = remote_ped(id);
     special_remote_cleanup(id, ped);  // S5b: objek di tangan, kesan kencing, gari, jetpack
     weapon_remote_cleanup(id, ped);   // S5c: task bidik, model senjata
+    vehicle_remote_cleanup(id);       // S6b: kenderaan yang dipandu kembali ke GTA (RemoveThisPed: STATUS_ABANDONED)
     if (ped)
         CTheScripts::RemoveThisPed(ped);
     const int32 marker = r.marker;
@@ -452,7 +453,7 @@ void remote_process()
     for (int i = 0; i < Slots; ++i)
     {
         RemotePed &r = Remotes[i];
-        if (r.handle < 0 || !r.has_sync)
+        if (r.handle < 0)
             continue;
         CPed *ped = remote_ped((uint16_t)i);
         if (!ped)
@@ -461,6 +462,20 @@ void remote_process()
             r.handle = -1;
             continue;
         }
+        // S6b: dalam kenderaan = kenderaan ikut sync 200 (pemandu; pemain yang masuk strim sambil memandu tiada sync
+        // 207); animasi masuk / keluar (RPC 26 / 154) dibiar jalan
+        if (ped->m_nPedFlags.bInVehicle)
+        {
+            vehicle_remote_apply((uint16_t)i, ped, now);
+            continue;
+        }
+        if (!r.has_sync)
+            continue;
+        CPedIntelligence *in = ped->GetPedIntelligence();
+        if (in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER) ||
+            in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER) ||
+            in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR))
+            continue;
         move_remote((uint16_t)i, ped, now);
         weapon_remote_apply((uint16_t)i, ped, now);  // S5c: bidik selepas gerak (arah bidik menang)
     }

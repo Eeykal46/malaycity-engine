@@ -1,13 +1,15 @@
 // C++, mc/samp/core/vehicles.h, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
 // S6a kenderaan: StreamIn / StreamOut (RPC 164 / 165), RPC kenderaan dari server (159 kedudukan, 160 sudut, 91 laju,
 // 147 nyawa, 70 PutPlayerInVehicle, 71 RemovePlayerFromVehicle), pemain sendiri: masuk / keluar (RPC 26 / 154 ke
-// server), sync pemandu 200 + penumpang 211. Pemain lain dalam kenderaan (terima 200 / 211, RPC 26 / 154 dari server,
-// animasi masuk / keluar) = S6b. Tiada kod GTA (game.h). Thread game sahaja.
+// server), sync pemandu 200 + penumpang 211. S6b pemain lain dalam kenderaan: terima 200 / 211 (ped duduk + kenderaan
+// ikut sync), RPC 26 / 154 dari server = animasi masuk / keluar, sync on-foot 207 = keluar (client R5 CRemotePlayer).
+// Tiada kod GTA (game.h). Thread game sahaja.
 #pragma once
 
 #include <cstdint>
 
 class RakClientInterface;
+struct Packet;
 
 namespace mcsamp
 {
@@ -22,4 +24,12 @@ void vehicles_disconnected();  // putus / gmx: semua kenderaan dibuang
 bool vehicles_local_process(uint32_t now);
 bool vehicles_local_driver();  // pemain sendiri pemandu kenderaan server (untuk kadar aim 203)
 bool vehicle_streamed(uint16_t id);
+
+// ---- S6b pemain lain
+bool vehicles_packet(Packet *p);  // 200 + 211 dari server; true = paket diurus di sini
+// Sync on-foot 207 pemain lain sampai (remote_players.cpp): ped dalam kenderaan dikeluarkan (R5
+// StoreOnFootFullSyncData) kecuali sedang masuk / keluar (aksi khas 3 / 4) atau animasi keluar RPC 154 masih jalan.
+void vehicles_remote_onfoot(uint16_t id, uint8_t special_action);
+bool vehicles_remote_in_vehicle(uint16_t id);  // sync terakhir pemain ni: pemandu / penumpang (bukan atas kaki)
+void vehicles_remote_reset(uint16_t id);       // StreamOut / keluar server / putus
 }  // namespace mcsamp

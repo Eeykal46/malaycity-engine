@@ -373,6 +373,8 @@ void receive_packets()
                 break;
             if (weapons_packet(p))  // S5c: aim 203 pemain lain
                 break;
+            if (vehicles_packet(p))  // S6b: pemandu 200 + penumpang 211 pemain lain
+                break;
             // paket sync lain (kenderaan, ...) untuk fasa seterusnya; dikira sahaja
             if (++OtherPacketCount <= 3)
                 mc_samp_log("packet %u not handled yet (later phase)", (unsigned)id);

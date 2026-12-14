@@ -17,6 +17,7 @@ void remote_player_quit(uint16_t id);   // ServerQuit
 int remote_streamed_count();
 bool remote_streamed(uint16_t id);
 void remote_skin_rpc(uint16_t id, int32_t skin);  // RPC 153 untuk pemain lain (local_player.cpp)
+void remote_health_sync(uint16_t id, uint8_t health, uint8_t armour);  // S6b: nyawa dari sync 200 / 211 (nametag)
 
 // S3 nametag: data untuk lukisan (gaya dipilih user, kod lukis dalam jambatan game)
 struct TagInfo

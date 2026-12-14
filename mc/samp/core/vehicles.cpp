@@ -13,6 +13,8 @@
 #include "network.h"
 #include "network_internal.h"
 #include "remote_players.h"
+#include "special_action.h"
+#include "weapons.h"
 
 #include "PacketEnumerations.h"
 
@@ -32,7 +34,7 @@ struct Vehicle
     int32_t model = 0;
 };
 Vehicle Vehicles[MaxVehicles];
-unsigned StreamLogs, RemoteLogs;
+unsigned StreamLogs;
 
 // ---- pemain sendiri
 bool InVehicle;
@@ -223,7 +225,221 @@ void rpc_remove_from(RPCParameters *r)  // 71: tiada data
     mc_samp_log("RemovePlayerFromVehicle");
 }
 
-// 26 server -> client: pemain lain mula naik (u16 pemain, u16 kenderaan, u8 penumpang). Animasi = S6b.
+// ---------------------------------------------------------------- S6b pemain lain dalam kenderaan
+// Ikut client R5 / client Android lama CRemotePlayer: StoreInCarFullSyncData (ped belum dalam kenderaan = masuk terus,
+// kenderaan lain = keluar dulu), StorePassengerFullSyncData (kerusi mesti wujud: fixes.inc FIX_OnPlayerEnterVehicle),
+// StoreOnFootFullSyncData (dalam kenderaan + bukan aksi masuk / keluar = keluar terus), EnterVehicle / ExitVehicle
+// (RPC 26 / 154 = task GTA dengan animasi). Tambahan di sini: animasi masuk / keluar dibiar habis dulu (tempoh tunggu)
+// sebelum sync memaksa ped masuk / keluar terus.
+enum RemoteState : uint8_t
+{
+    OnFootState = 0,
+    DriverState,
+    PassengerState,
+};
+
+struct RemoteCar
+{
+    uint8_t state = OnFootState;  // sync terakhir: 207 atas kaki, 200 pemandu, 211 penumpang
+    uint16_t vehicle = NoVehicle;
+    uint8_t seat = 0;
+    bool enter_wait = false;      // RPC 26: animasi masuk bermula
+    uint16_t enter_vehicle = NoVehicle;
+    uint32_t enter_ms = 0;
+    bool exit_wait = false;       // RPC 154: animasi keluar bermula
+    uint32_t exit_ms = 0;
+    uint32_t incar_count = 0, passenger_count = 0;
+    unsigned logs = 0;
+    bool put_failed = false;      // log "tak boleh" sekali sahaja sehingga berjaya
+};
+RemoteCar RemoteCars[MaxPlayers];
+constexpr uint32_t EnterWait = 3000;  // ms: animasi masuk (jalan ke pintu + duduk) sebelum sync paksa masuk terus
+constexpr uint32_t ExitWait = 2500;   // ms: animasi keluar habis di sini, sync kenderaan pemain tu masih sampai
+constexpr uint8_t SpecialEnterVehicle = 3, SpecialExitVehicle = 4;
+
+const char *name_of(uint16_t id)
+{
+    const char *n = player(id).name;
+    return n[0] ? n : "?";
+}
+
+bool remote_log_ok(RemoteCar &r)
+{
+    return ++r.logs <= 40 || r.logs % 50 == 0;
+}
+
+uint8_t nibble_value(uint8_t v)  // nyawa / perisai sync server: 4 bit, 0xF = 100, lain n * 7
+{
+    return v == 0xF ? 100 : (uint8_t)(v * 7);
+}
+
+bool remote_ok(uint16_t id)
+{
+    return id < MaxPlayers && id != settings().my_id && remote_streamed(id);
+}
+
+// R5 StoreInCarFullSyncData / StorePassengerFullSyncData: ped mesti duduk di kerusi sync
+void seat_remote(uint16_t id, RemoteCar &r, uint16_t vehicle, uint8_t seat, uint32_t now)
+{
+    game::RemoteSeat s;
+    if (!game::remote_seat(id, s))
+        return;  // ped tiada (paket lewat selepas StreamOut / skin gagal dimuat)
+    if (s.in_vehicle && s.vehicle == vehicle && s.seat == seat)
+    {
+        r.enter_wait = false;
+        r.put_failed = false;
+        return;
+    }
+    if (s.in_vehicle)
+    {
+        if (s.exiting)
+            return;  // animasi keluar (RPC 154) masih jalan: biar habis
+        // kenderaan / kerusi lain (R5: RemoveFromVehicleAndPutAt, kemudian masuk)
+        game::remote_remove_from_vehicle(id);
+        if (remote_log_ok(r))
+            mc_samp_log("%s (id %u) moved from vehicle %u seat %u to vehicle %u seat %u", name_of(id), (unsigned)id,
+                        (unsigned)s.vehicle, (unsigned)s.seat, (unsigned)vehicle, (unsigned)seat);
+    }
+    else
+    {
+        // animasi masuk (RPC 26) ke kenderaan ni masih jalan: tunggu sekejap
+        if (r.enter_wait && s.entering && s.enter_vehicle == vehicle && now - r.enter_ms < EnterWait)
+            return;
+        // animasi keluar (RPC 154) sudah habis di sini tapi client pemain tu belum (sync kenderaan masih sampai)
+        if (r.exit_wait && now - r.exit_ms < ExitWait)
+            return;
+    }
+    const bool ok = game::remote_put_in_vehicle(id, vehicle, seat);
+    if (ok)
+    {
+        r.enter_wait = false;
+        r.exit_wait = false;
+        r.put_failed = false;
+        remote_special_reset(id);  // S5b: aksi + animasi atas kaki bermula semula bila keluar nanti
+        remote_weapon_reset(id);   // S5c: senjata + bidik atas kaki sama
+        if (remote_log_ok(r))
+        {
+            if (seat == 0)
+                mc_samp_log("%s (id %u) put in vehicle %u (model %d) as driver (sync 200)", name_of(id), (unsigned)id,
+                            (unsigned)vehicle, (int)Vehicles[vehicle].model);
+            else
+                mc_samp_log("%s (id %u) put in vehicle %u (model %d) as passenger, seat %u (sync 211)", name_of(id),
+                            (unsigned)id, (unsigned)vehicle, (int)Vehicles[vehicle].model, (unsigned)seat);
+        }
+    }
+    else if (!r.put_failed)
+    {
+        r.put_failed = true;
+        mc_samp_log("%s (id %u): vehicle %u seat %u not usable here (seat taken / missing), waiting", name_of(id),
+                    (unsigned)id, (unsigned)vehicle, (unsigned)seat);
+    }
+}
+
+// 200 server -> client: [u16 pemain][u16 kenderaan][u16 lr][u16 ud][u16 kekunci][quaternion mampat w x y z]
+// [vec3 kedudukan][vektor mampat laju][u16 nyawa kenderaan][u8 nyawa << 4 | perisai][u8 senjata | kekunci tambahan
+// << 6][bit siren][bit gear][bit ada + u32 condong / laju keretapi / Hydra][bit ada + u16 treler] (open.mp
+// PlayerVehicleSync::write, client lama Packet_VehicleSync)
+void packet_incar(Packet *p)
+{
+    RakNet::BitStream bs(p->data, p->length, false);
+    uint8_t packet = 0;
+    uint16_t id = 0, vehicle = 0;
+    bs.Read(packet);
+    if (!bs.Read(id) || !bs.Read(vehicle))
+        return;
+    game::InCar d;
+    bs.Read(d.lr);
+    bs.Read(d.ud);
+    bs.Read(d.keys);
+    bs.ReadNormQuat(d.qw, d.qx, d.qy, d.qz);
+    bs.Read(d.x);
+    bs.Read(d.y);
+    bs.Read(d.z);
+    bs.ReadVector(d.vx, d.vy, d.vz);
+    uint16_t car_health = 0;
+    bs.Read(car_health);
+    d.car_health = (float)car_health;
+    uint8_t hp = 0;
+    bs.Read(hp);
+    d.health = nibble_value(hp >> 4);
+    d.armour = nibble_value(hp & 0x0F);
+    bs.Read(d.weapon);
+    bool flag = false;
+    bs.Read(flag);
+    d.siren = flag ? 1 : 0;
+    flag = false;
+    bs.Read(flag);
+    d.landing_gear = flag ? 1 : 0;
+    flag = false;
+    if (bs.Read(flag) && flag)
+    {
+        uint32_t raw = 0;  // condong motosikal / laju keretapi (f32) atau sudut Hydra (u32), bait sama
+        bs.Read(raw);
+        memcpy(&d.lean, &raw, sizeof(d.lean));
+    }
+    if (!std::isfinite(d.lean) || std::fabs(d.lean) > 100000.0f)
+        d.lean = 0.0f;  // client lama: bit Hydra boleh nampak NaN sebagai float
+    // treler (bit + u16) = S7
+    if (!remote_ok(id) || !valid_id(vehicle) || !finite3(d.x, d.y, d.z) || !finite3(d.vx, d.vy, d.vz) ||
+        !std::isfinite(d.qw) || !finite3(d.qx, d.qy, d.qz) || std::fabs(d.x) > 20000.0f || std::fabs(d.y) > 20000.0f ||
+        std::fabs(d.z) > 20000.0f)
+        return;  // client lama MC_QuatOk / MC_PosOk / MC_VelOk: data rosak dibuang
+    RemoteCar &r = RemoteCars[id];
+    const bool fresh = r.state != DriverState || r.vehicle != vehicle;
+    r.state = DriverState;
+    r.vehicle = vehicle;
+    r.seat = 0;
+    remote_health_sync(id, d.health, d.armour);  // nametag
+    if (++r.incar_count == 1 || fresh)
+    {
+        if (remote_log_ok(r))
+            mc_samp_log("in-car sync from %s (id %u): vehicle %u at (%.2f, %.2f, %.2f), speed %.1f km/h, health %.0f",
+                        name_of(id), (unsigned)id, (unsigned)vehicle, d.x, d.y, d.z,
+                        std::sqrt(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz) * 180.0f, d.car_health);
+    }
+    if (!Vehicles[vehicle].created)
+        return;  // kenderaan belum StreamIn di sini (atau keretapi S8)
+    seat_remote(id, r, vehicle, 0, now_ms());
+    game::remote_incar(id, vehicle, d);
+}
+
+// 211 server -> client: [u16 pemain][u16 kenderaan][u8 kerusi 6 bit | drive-by bit 6 | bergari bit 7][u8 senjata |
+// kekunci tambahan << 6][u8 nyawa][u8 perisai][u16 lr][u16 ud][u16 kekunci][vec3] (open.mp PlayerPassengerSync::write,
+// client lama PASSENGER_SYNC_DATA)
+void packet_passenger(Packet *p)
+{
+    RakNet::BitStream bs(p->data, p->length, false);
+    uint8_t packet = 0, flags = 0;
+    uint16_t id = 0, vehicle = 0;
+    game::Passenger d;
+    bs.Read(packet);
+    if (!bs.Read(id) || !bs.Read(vehicle) || !bs.Read(flags) || !bs.Read(d.weapon) || !bs.Read(d.health) ||
+        !bs.Read(d.armour) || !bs.Read(d.lr) || !bs.Read(d.ud) || !bs.Read(d.keys) || !bs.Read(d.x) ||
+        !bs.Read(d.y) || !bs.Read(d.z))
+        return;
+    const uint8_t seat = flags & 0x3F;  // drive-by (bit 6) + bergari (bit 7) = S8
+    if (!remote_ok(id) || !valid_id(vehicle) || seat == 0 || seat > 7 || !finite3(d.x, d.y, d.z))
+        return;
+    RemoteCar &r = RemoteCars[id];
+    const bool fresh = r.state != PassengerState || r.vehicle != vehicle || r.seat != seat;
+    r.state = PassengerState;
+    r.vehicle = vehicle;
+    r.seat = seat;
+    remote_health_sync(id, d.health, d.armour);
+    if (++r.passenger_count == 1 || fresh)
+    {
+        if (remote_log_ok(r))
+            mc_samp_log("passenger sync from %s (id %u): vehicle %u seat %u", name_of(id), (unsigned)id,
+                        (unsigned)vehicle, (unsigned)seat);
+    }
+    if (!Vehicles[vehicle].created)
+        return;
+    seat_remote(id, r, vehicle, seat, now_ms());
+    game::remote_passenger(id, d);
+}
+
+// 26 server -> client: pemain lain mula naik (u16 pemain, u16 kenderaan, u8 penumpang). R5 CRemotePlayer::EnterVehicle:
+// ped atas kaki = task masuk GTA (jalan ke pintu, buka, duduk)
 void rpc_enter(RPCParameters *r)
 {
     READ_RPC(r);
@@ -231,19 +447,61 @@ void rpc_enter(RPCParameters *r)
     uint8_t passenger = 0;
     if (!bs.Read(player_id) || !bs.Read(id) || !bs.Read(passenger))
         return;
-    if (++RemoteLogs <= 40)
-        mc_samp_log("player %u enters vehicle %u as %s (S6b: animation)", (unsigned)player_id, (unsigned)id,
-                    passenger ? "passenger" : "driver");
+    if (!remote_ok(player_id) || !valid_id(id))
+        return;
+    RemoteCar &c = RemoteCars[player_id];
+    if (!Vehicles[id].created)
+    {
+        if (remote_log_ok(c))
+            mc_samp_log("%s (id %u) enters vehicle %u: vehicle not streamed", name_of(player_id),
+                        (unsigned)player_id, (unsigned)id);
+        return;
+    }
+    game::RemoteSeat s;
+    if (game::remote_seat(player_id, s) && s.in_vehicle)
+    {
+        if (remote_log_ok(c))
+            mc_samp_log("%s (id %u) enters vehicle %u: already in vehicle %u here", name_of(player_id),
+                        (unsigned)player_id, (unsigned)id, (unsigned)s.vehicle);
+        return;
+    }
+    const bool ok = game::remote_enter_vehicle(player_id, id, passenger != 0);
+    if (ok)
+    {
+        c.enter_wait = true;
+        c.enter_vehicle = id;
+        c.enter_ms = now_ms();
+    }
+    if (remote_log_ok(c))
+        mc_samp_log("%s (id %u) enters vehicle %u (model %d) as %s: %s", name_of(player_id), (unsigned)player_id,
+                    (unsigned)id, (int)Vehicles[id].model, passenger ? "passenger" : "driver",
+                    ok ? "enter animation" : "not possible here");
 }
 
-void rpc_exit(RPCParameters *r)  // 154 server -> client: u16 pemain, u16 kenderaan
+// 154 server -> client: u16 pemain, u16 kenderaan. R5 CRemotePlayer::ExitVehicle: ped dalam kenderaan = task keluar
+void rpc_exit(RPCParameters *r)
 {
     READ_RPC(r);
     uint16_t player_id = 0, id = 0;
     if (!bs.Read(player_id) || !bs.Read(id))
         return;
-    if (++RemoteLogs <= 40)
-        mc_samp_log("player %u exits vehicle %u (S6b: animation)", (unsigned)player_id, (unsigned)id);
+    if (!remote_ok(player_id))
+        return;
+    RemoteCar &c = RemoteCars[player_id];
+    game::RemoteSeat s;
+    if (!game::remote_seat(player_id, s) || !s.in_vehicle)
+    {
+        if (remote_log_ok(c))
+            mc_samp_log("%s (id %u) exits vehicle %u: not in a vehicle here", name_of(player_id), (unsigned)player_id,
+                        (unsigned)id);
+        return;
+    }
+    game::remote_exit_vehicle(player_id);
+    c.exit_wait = true;
+    c.exit_ms = now_ms();
+    if (remote_log_ok(c))
+        mc_samp_log("%s (id %u) exits vehicle %u: exit animation", name_of(player_id), (unsigned)player_id,
+                    (unsigned)s.vehicle);
 }
 
 // ---------------------------------------------------------------- pemain sendiri
@@ -398,12 +656,63 @@ void vehicles_disconnected()
         if (Vehicles[i].streamed)
             destroy((uint16_t)i);
     reset_local();
-    StreamLogs = RemoteLogs = 0;
+    StreamLogs = 0;
+    for (RemoteCar &r : RemoteCars)
+        r = RemoteCar();
 }
 
 bool vehicle_streamed(uint16_t id)
 {
     return valid_id(id) && Vehicles[id].streamed;
+}
+
+bool vehicles_packet(Packet *p)
+{
+    if (!p || !p->length)
+        return false;
+    switch (p->data[0])
+    {
+    case ID_VEHICLE_SYNC:
+        packet_incar(p);
+        return true;
+    case ID_PASSENGER_SYNC:
+        packet_passenger(p);
+        return true;
+    default:
+        return false;
+    }
+}
+
+void vehicles_remote_onfoot(uint16_t id, uint8_t special_action)
+{
+    if (id >= MaxPlayers)
+        return;
+    RemoteCar &r = RemoteCars[id];
+    r.state = OnFootState;
+    r.vehicle = NoVehicle;
+    r.seat = 0;
+    game::RemoteSeat s;
+    if (!game::remote_seat(id, s) || !s.in_vehicle)
+        return;
+    // R5: sedang masuk / keluar kenderaan (aksi khas) = ped kekal; animasi keluar RPC 154 di sini dibiar habis
+    if (special_action == SpecialEnterVehicle || special_action == SpecialExitVehicle || s.exiting)
+        return;
+    game::remote_remove_from_vehicle(id);
+    r.enter_wait = false;
+    if (remote_log_ok(r))
+        mc_samp_log("%s (id %u) on foot again (sync 207): out of vehicle %u", name_of(id), (unsigned)id,
+                    (unsigned)s.vehicle);
+}
+
+bool vehicles_remote_in_vehicle(uint16_t id)
+{
+    return id < MaxPlayers && RemoteCars[id].state != OnFootState;
+}
+
+void vehicles_remote_reset(uint16_t id)
+{
+    if (id < MaxPlayers)
+        RemoteCars[id] = RemoteCar();
 }
 
 bool vehicles_local_driver()

@@ -44,6 +44,15 @@ struct FakeRemote
     bool present = false;
     float x = 0.0f, y = 0.0f, z = 0.0f;
     unsigned moves = 0;
+    // S6b: kenderaan pemain lain (0xFFFF = atas kaki), task masuk palsu 1.5 s, task keluar palsu 1 s
+    uint16_t vehicle = 0xFFFF;
+    uint8_t seat = 0;
+    uint16_t enter_vehicle = 0xFFFF;
+    bool enter_passenger = false;
+    double enter_done = 0.0, exit_done = 0.0;
+    unsigned incar_logs = 0, passenger_logs = 0;
+    float car_health = -1.0f;
+    int incar_keys = -1;  // kekunci sync 200 terakhir (log bila berubah: mula / henti pandu)
 };
 FakeRemote Remotes[1004];
 
@@ -461,8 +470,13 @@ void remote_marker(uint16_t id, bool show, float x, float y, float z, uint32_t r
     (void)show;
 }
 
+void remote_vehicle_tick(uint16_t id);
+
 void remote_process()
 {
+    for (int i = 0; i < 1004; ++i)
+        if (Remotes[i].present)
+            remote_vehicle_tick((uint16_t)i);  // S6b: task masuk / keluar palsu ikut masa
 }
 
 // ---- S5a
@@ -601,6 +615,9 @@ bool special_has(int32_t who, uint8_t action)
         return s.cuffed;
     case special::Carry:
         return s.carry;
+    case special::EnterVehicle:
+        // S6b: macam jambatan GTA (task masuk aktif): pemain sendiri lapor ENTER_VEHICLE dalam sync 207 masa naik
+        return who == mcsamp::game::LocalPed && EnterTarget != 0xFFFF;
     default:
         return false;
     }
@@ -696,9 +713,10 @@ bool ped_female(int32_t)
     return false;
 }
 
-bool ped_in_vehicle(int32_t)
+// S6b: pemain lain ikut kenderaan palsu; pemain sendiri kekal false (ujian S5b tanpa kenderaan)
+bool ped_in_vehicle(int32_t who)
 {
-    return false;
+    return who >= 0 && who < 1004 && Remotes[who].vehicle != 0xFFFF;
 }
 
 bool animation_playing(int32_t who)
@@ -1007,6 +1025,133 @@ bool local_incar(InCar &d)
     if (seconds() < DriveUntil)
         d.keys |= 8;  // KEY_SPRINT = pecut
     return true;
+}
+
+// ---- S6b pemain lain dalam kenderaan palsu
+void remote_vehicle_tick(uint16_t id)
+{
+    FakeRemote &f = Remotes[id];
+    const double now = seconds();
+    if (f.enter_vehicle != 0xFFFF && now >= f.enter_done)
+    {
+        if (Vehicles[f.enter_vehicle].exists)
+        {
+            f.vehicle = f.enter_vehicle;
+            f.seat = f.enter_passenger ? 1 : 0;
+            mc_samp_log("FAKE remote id %u seated in vehicle %u seat %u (enter task done)", (unsigned)id,
+                        (unsigned)f.vehicle, (unsigned)f.seat);
+        }
+        f.enter_vehicle = 0xFFFF;
+    }
+    if (f.vehicle != 0xFFFF && f.exit_done > 0.0 && now >= f.exit_done)
+    {
+        mc_samp_log("FAKE remote id %u out of vehicle %u (exit task done)", (unsigned)id, (unsigned)f.vehicle);
+        f.vehicle = 0xFFFF;
+        f.seat = 0;
+        f.exit_done = 0.0;
+    }
+}
+
+bool remote_seat(uint16_t id, RemoteSeat &s)
+{
+    if (id >= 1004 || !Remotes[id].present)
+        return false;
+    remote_vehicle_tick(id);
+    const FakeRemote &f = Remotes[id];
+    s = RemoteSeat();
+    s.in_vehicle = f.vehicle != 0xFFFF;
+    s.vehicle = f.vehicle;
+    s.seat = f.seat;
+    s.entering = f.enter_vehicle != 0xFFFF;
+    s.enter_vehicle = f.enter_vehicle;
+    s.exiting = f.exit_done > 0.0;
+    return true;
+}
+
+bool remote_put_in_vehicle(uint16_t id, uint16_t vehicle, uint8_t seat)
+{
+    if (id >= 1004 || !Remotes[id].present || vehicle >= 2000 || !Vehicles[vehicle].exists ||
+        seat > max_passengers(Vehicles[vehicle].model))
+        return false;
+    FakeRemote &f = Remotes[id];
+    f.vehicle = vehicle;
+    f.seat = seat;
+    f.enter_vehicle = 0xFFFF;
+    f.exit_done = 0.0;
+    mc_samp_log("FAKE remote_put_in_vehicle id %u vehicle %u seat %u", (unsigned)id, (unsigned)vehicle, (unsigned)seat);
+    return true;
+}
+
+void remote_remove_from_vehicle(uint16_t id)
+{
+    if (id >= 1004 || Remotes[id].vehicle == 0xFFFF)
+        return;
+    FakeRemote &f = Remotes[id];
+    mc_samp_log("FAKE remote_remove_from_vehicle id %u vehicle %u", (unsigned)id, (unsigned)f.vehicle);
+    f.vehicle = 0xFFFF;
+    f.seat = 0;
+    f.exit_done = 0.0;
+}
+
+bool remote_enter_vehicle(uint16_t id, uint16_t vehicle, bool passenger)
+{
+    if (id >= 1004 || !Remotes[id].present || Remotes[id].vehicle != 0xFFFF || vehicle >= 2000 ||
+        !Vehicles[vehicle].exists)
+        return false;
+    FakeRemote &f = Remotes[id];
+    f.enter_vehicle = vehicle;
+    f.enter_passenger = passenger;
+    f.enter_done = seconds() + 1.5;
+    mc_samp_log("FAKE remote_enter_vehicle id %u vehicle %u as %s (task 1.5 s)", (unsigned)id, (unsigned)vehicle,
+                passenger ? "passenger" : "driver");
+    return true;
+}
+
+void remote_exit_vehicle(uint16_t id)
+{
+    if (id >= 1004 || Remotes[id].vehicle == 0xFFFF)
+        return;
+    FakeRemote &f = Remotes[id];
+    f.exit_done = seconds() + 1.0;
+    mc_samp_log("FAKE remote_exit_vehicle id %u vehicle %u (task 1 s)", (unsigned)id, (unsigned)f.vehicle);
+}
+
+void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d)
+{
+    if (id >= 1004 || vehicle >= 2000)
+        return;
+    FakeRemote &f = Remotes[id];
+    if (Vehicles[vehicle].exists && f.vehicle == vehicle && f.seat == 0)
+    {
+        // kenderaan palsu ikut sync pemandu (macam jambatan GTA)
+        FakeVehicle &v = Vehicles[vehicle];
+        v.x = d.x;
+        v.y = d.y;
+        v.z = d.z;
+        v.vx = d.vx;
+        v.vy = d.vy;
+        v.vz = d.vz;
+    }
+    const bool keys_changed = f.incar_keys != (int)d.keys;
+    f.incar_keys = d.keys;
+    if (++f.incar_logs <= 3 || f.incar_logs % 20 == 0 || keys_changed)
+        mc_samp_log("FAKE remote_incar id %u vehicle %u pos %.1f %.1f %.1f speed %.1f km/h keys %u", (unsigned)id,
+                    (unsigned)vehicle, d.x, d.y, d.z, std::sqrt(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz) * 180.0f,
+                    (unsigned)d.keys);
+    if (f.car_health != d.car_health)
+    {
+        mc_samp_log("FAKE remote vehicle %u health %.0f (sync 200)", (unsigned)vehicle, d.car_health);
+        f.car_health = d.car_health;
+    }
+}
+
+void remote_passenger(uint16_t id, const Passenger &d)
+{
+    if (id >= 1004)
+        return;
+    if (++Remotes[id].passenger_logs <= 2)
+        mc_samp_log("FAKE remote_passenger id %u health %u armour %u", (unsigned)id, (unsigned)d.health,
+                    (unsigned)d.armour);
 }
 
 bool local_passenger(Passenger &d)

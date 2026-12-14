@@ -31,9 +31,14 @@
 // 180, SetVehicleVelocity (lompat), RemovePlayerFromVehicle, PutPlayerInVehicle pemandu + penumpang, keluar sendiri.
 // Setiap langkah cetak keadaan pemain + kenderaan; OnPlayerEnterVehicle / OnPlayerExitVehicle / OnPlayerStateChange
 // dicetak.
+// S6b: pemain lain dalam kenderaan. Taip /s6b = urutan S6B: Sultan diletak di jalan MC_Walker, MC_Walker dimasukkan
+// sebagai pemandu (sync 200: pandu, berhenti, undur), nyawa Sultan 600, pindah ke kerusi penumpang (sync 211),
+// RemovePlayerFromVehicle (atas kaki semula), naik sendiri (RPC 26 = animasi naik) dan keluar sendiri (RPC 154 =
+// animasi keluar). NPC: rakaman pemandu mc_drive (npc/mc_walk.pwn OnNPCEnterVehicle); NPC tiada sync penumpang dan tak
+// boleh tekan butang kereta, jadi langkah penumpang + naik / keluar sendiri perlu client kedua bernama MC_Walker.
 #include <a_samp>
 
-#define TEST_PHASE "S6a"
+#define TEST_PHASE "S6b"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -1298,6 +1303,157 @@ public TestS6Step(playerid)
     return 1;
 }
 
+// ---- S6b pemain lain dalam kenderaan ----
+
+// Sultan diletak di jalan MC_Walker (y -1674, hujung timur), muka ke barat: tempat mula rakaman NPC mc_drive
+// (npc/make_rec.py "drive")
+#define S6B_START_X 2507.5
+#define S6B_START_Y -1674.0
+#define S6B_START_Z 13.4
+
+forward TestS6bStep(playerid);
+
+// keadaan MC_Walker + Sultan yang server nampak (sync 200 / 211 / 207 walker)
+stock S6bReport(step, w, const extra[])
+{
+    new message[200], pstate = GetPlayerState(w), Float:x, Float:y, Float:z, Float:health;
+    GetVehiclePos(S6Car2, x, y, z);
+    GetVehicleHealth(S6Car2, health);
+    format(message, sizeof message,
+           "[TEST S6B] step %d: walker state %d (%s), vehicle %d, seat %d, Sultan at (%.1f, %.1f, %.1f) %.1f m from the start, health %.0f%s",
+           step, pstate, S6StateName(pstate), GetPlayerVehicleID(w), GetPlayerVehicleSeat(w), x, y, z,
+           S6Distance(S6Car2, S6B_START_X, S6B_START_Y, S6B_START_Z), health, extra);
+    print(message);
+}
+
+public TestS6bStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s6b"), delay = 5000, w = WalkerId, extra[96];
+    new bool:walker = (w != INVALID_PLAYER_ID && IsPlayerConnected(w));
+    new bool:npc = walker && IsPlayerNPC(w);
+    if (step > 1 && step < 99 && !walker)
+    {
+        S5bSay(playerid, "[TEST S6B] MC_Walker left: sequence stopped");
+        SetPVarInt(playerid, "s6b", 99);
+        return 1;
+    }
+    switch (step)
+    {
+        case 1:
+        {
+            if (!walker)
+            {
+                S5bSay(playerid, "[TEST S6B] no walker: S6B needs MC_Walker (NPC or a second client named MC_Walker)");
+                SetPVarInt(playerid, "s6b", 99);
+                SetTimerEx("TestS6bStep", 1000, false, "i", playerid);
+                return 1;
+            }
+            // kau keluar dulu, Sultan diletak di jalan MC_Walker (hujung timur), muka ke barat, nyawa penuh
+            if (IsPlayerInAnyVehicle(playerid))
+            {
+                RemovePlayerFromVehicle(playerid);
+            }
+            SetVehiclePos(S6Car2, S6B_START_X, S6B_START_Y, S6B_START_Z);
+            SetVehicleZAngle(S6Car2, 90.0);
+            SetVehicleHealth(S6Car2, 1000.0);
+            S6Entered[w] = 0;
+            S6Exited[w] = 0;
+            S5bSay(playerid, "[TEST S6B] step 1: the white Sultan moves to MC_Walker's road (east end). Stand on the side and watch");
+            delay = 3000;
+        }
+        case 2:
+        {
+            PutPlayerInVehicle(w, S6Car2, 0);
+            if (npc)
+            {
+                S5bSay(playerid, "[TEST S6B] step 2: MC_Walker sits in the Sultan as the driver, drives west, stops, then reverses back");
+            }
+            else
+            {
+                SendClientMessage(w, COLOR_TEST, "[TEST S6B] walker: drive now (forward a little, stop, then reverse back)");
+                S5bSay(playerid, "[TEST S6B] step 2: MC_Walker sits in the Sultan as the driver and drives forward a little");
+            }
+            delay = 10000;
+        }
+        case 3:
+        {
+            S6bReport(step, w, "");
+            if (npc)
+            {
+                // rakaman NPC tulis nyawa 600 dari saat berhenti (SetVehicleHealth tiada kesan: NPC hantar nyawa rakaman)
+                S5bSay(playerid, "[TEST S6B] step 3: MC_Walker stopped: engine smoke (health 600 in his sync). Next he reverses back");
+                delay = 9500;
+            }
+            else
+            {
+                SetVehicleHealth(S6Car2, 600.0);
+                S5bSay(playerid, "[TEST S6B] step 3: SetVehicleHealth 600 on the Sultan: light smoke from the engine");
+            }
+        }
+        case 4:
+        {
+            S6bReport(step, w, "");
+            if (npc)
+            {
+                S5bSay(playerid, "[TEST S6B] step 4: passenger step skipped (an NPC sends no passenger sync)");
+                delay = 1000;
+            }
+            else
+            {
+                PutPlayerInVehicle(w, S6Car2, 1);
+                S5bSay(playerid, "[TEST S6B] step 4: PutPlayerInVehicle seat 1: MC_Walker moves to the front passenger seat");
+            }
+        }
+        case 5:
+        {
+            S6bReport(step, w, "");
+            RemovePlayerFromVehicle(w);
+            S5bSay(playerid, "[TEST S6B] step 5: RemovePlayerFromVehicle: MC_Walker pops out beside the Sultan and walks again");
+        }
+        case 6:
+        {
+            S6bReport(step, w, "");
+            if (npc)
+            {
+                S5bSay(playerid, "[TEST S6B] steps 6-7 skipped: an NPC cannot use the car button (test them with a second client)");
+                SetPVarInt(playerid, "s6b", 99);
+                SetTimerEx("TestS6bStep", 1000, false, "i", playerid);
+                return 1;
+            }
+            SendClientMessage(w, COLOR_TEST, "[TEST S6B] walker: enter now (walk to the white Sultan, car button)");
+            S5bSay(playerid, "[TEST S6B] step 6: MC_Walker gets into the Sultan himself: door opens, he sits (enter animation)");
+            delay = 6000;
+        }
+        case 7:
+        {
+            format(extra, sizeof extra, ", OnPlayerEnterVehicle %d", S6Entered[w]);
+            S6bReport(step, w, extra);
+            SendClientMessage(w, COLOR_TEST, "[TEST S6B] walker: exit now (car button)");
+            S5bSay(playerid, "[TEST S6B] step 7: MC_Walker gets out himself: door opens, he steps out (exit animation)");
+        }
+        case 8:
+        {
+            format(extra, sizeof extra, ", OnPlayerExitVehicle %d", S6Exited[w]);
+            S6bReport(step, w, extra);
+            delay = 1000;
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S6B] done");
+            printf("[TEST S6B] done: id %d, all S6B steps sent by the server", playerid);
+            SetPVarInt(playerid, "s6b", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s6b", step + 1);
+    SetTimerEx("TestS6bStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- arahan ujian ----
 
 public OnPlayerCommandText(playerid, cmdtext[])
@@ -1373,6 +1529,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS6Step", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S6] /s6 received: the vehicle test starts");
         printf("[TEST S6] sequence started by /s6 (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s6b", true))
+    {
+        new step = GetPVarInt(playerid, "s6b");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S6B] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s6b", 1);
+        SetTimerEx("TestS6bStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S6B] /s6b received: the other player in a vehicle test starts");
+        printf("[TEST S6B] sequence started by /s6b (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/pos", true))

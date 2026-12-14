@@ -265,5 +265,29 @@ struct Passenger
     float x = 0.0f, y = 0.0f, z = 0.0f;
 };
 bool local_passenger(Passenger &d);
+
+// ---- S6b pemain lain dalam kenderaan. Logik (bila masuk / keluar, ikut client R5 CRemotePlayer) dalam teras
+// vehicles.cpp; jambatan buat kerja GTA sahaja.
+struct RemoteSeat
+{
+    bool in_vehicle = false;       // ped duduk dalam kenderaan
+    uint16_t vehicle = 0xFFFF;     // kenderaan SA-MP (0xFFFF = bukan kenderaan server)
+    uint8_t seat = 0;              // 0 pemandu, 1.. penumpang
+    bool entering = false;         // task masuk kenderaan aktif (RPC 26)
+    uint16_t enter_vehicle = 0xFFFF;
+    bool exiting = false;          // task keluar kenderaan aktif (RPC 154)
+};
+bool remote_seat(uint16_t id, RemoteSeat &s);  // false = ped pemain ni tiada
+// Masuk terus tanpa animasi (client lama put_actor_in_car / put_actor_in_car2): keluar kenderaan / kerusi lama dulu.
+// false = tak boleh (kerusi tiada / diduduki orang lain, kenderaan tiada).
+bool remote_put_in_vehicle(uint16_t id, uint16_t vehicle, uint8_t seat);
+void remote_remove_from_vehicle(uint16_t id);  // keluar terus di sebelah kenderaan (R5 RemoveFromVehicleAndPutAt)
+// RPC 26: task masuk (jalan ke pintu + animasi buka pintu, duduk). false = tak boleh (dalam kenderaan, tiada)
+bool remote_enter_vehicle(uint16_t id, uint16_t vehicle, bool passenger);
+void remote_exit_vehicle(uint16_t id);  // RPC 154: task keluar dengan animasi (TASK_LEAVE_ANY_CAR)
+// Sync 200 pemain lain (pemandu): kenderaan ikut sync dalam remote_process (client R5: laju + pembetulan kedudukan bila
+// paket sampai, putaran dilicinkan setiap frame, pedal / stereng dari kekunci), nyawa kenderaan + ped, siren, hon.
+void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d);
+void remote_passenger(uint16_t id, const Passenger &d);  // sync 211: nyawa + perisai ped penumpang
 }  // namespace game
 }  // namespace mcsamp

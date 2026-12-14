@@ -18,6 +18,11 @@
 # Pos / ZAngle / Velocity, RemovePlayerFromVehicle (tiada RPC 154 macam SA-MP PC), PutPlayerInVehicle pemandu +
 # penumpang (sync 211), keluar sendiri (RPC 154). Server semak GetPlayerState / GetVehiclePos / GetVehicleHealth /
 # GetVehicleZAngle / OnPlayerEnterVehicle / OnPlayerExitVehicle.
+# Fasa S6b: pemain lain dalam kenderaan. MC_Walker (bot) nampak Test_D semasa S6a, Test_D nampak MC_Walker semasa
+# /s6b: sync 200 = ped duduk pemandu + kenderaan ikut sync (kekunci, nyawa kenderaan), sync 211 = kerusi penumpang,
+# sync 207 = keluar terus, RPC 26 / 154 dari server = task naik / keluar dengan animasi (game palsu: task 1.5 s / 1 s).
+# Server semak keadaan MC_Walker (pemandu, nyawa Sultan 600, penumpang kerusi 1, atas kaki, OnPlayerEnterVehicle /
+# OnPlayerExitVehicle MC_Walker).
 name: SA-MP test
 
 on:
@@ -34,7 +39,7 @@ on:
 jobs:
   s1:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -98,7 +103,7 @@ jobs:
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles)
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles)
         run: |
           cd Server
           mkfifo console
@@ -147,9 +152,12 @@ jobs:
           # bot balas mesej langkah (on:...): F semasa angkat tangan / tari / sprunk, kayu bedik semasa tari, tumbuk
           # semasa bir, ALT + Y. S5c: /s5c pada ~210 s, urutan ~51 s: Test_D tembak (langkah 1) + bidik (langkah 2),
           # MC_Walker bidik / tembak bila skrip hantar mesej "walker: ..." (langkah 7-9). S6a: /s6 pada ~270 s, urutan
-          # ~54 s: Test_D naik (langkah 1), pandu (langkah 2), keluar sendiri (langkah 10); MC_Walker nampak RPC 26 / 154
-          # Test_D dari server (animasi = S6b). /q pada ~332 s.
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 370 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          # ~54 s: Test_D naik (langkah 1), pandu (langkah 2), keluar sendiri (langkah 10); MC_Walker nampak Test_D dalam
+          # kenderaan (S6b: RPC 26 / 154 = task naik / keluar, sync 200 / 211 = duduk, sync 207 = keluar terus). S6b:
+          # /s6b pada ~332 s, urutan ~41 s: server letak MC_Walker dalam Sultan (pemandu, pandu bila mesej "walker: drive
+          # now"), nyawa 600, kerusi penumpang, RemovePlayerFromVehicle, naik + keluar sendiri (mesej "walker: enter now"
+          # / "exit now"); Test_D nampak semua. /q pada ~380 s.
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 410 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -157,12 +165,27 @@ jobs:
             "line:aim sync sent (packet 203): camera mode 53 (aiming)" "log:FAKE aim 3.0 s + fire, weapon 31" \
             "log:GivePlayerWeapon 24 ammo 100" "log:FAKE aim 3.0 s + fire, weapon 24" "log:ResetPlayerWeapons" \
             "line:StreamInVehicle id|model 411" "line:FAKE vehicle_create id|model 522" \
-            "line:enters vehicle|as driver (S6b: animation)" "line:exits vehicle|(S6b: animation)" \
+            "line:Test_D (id|enters vehicle|as driver: enter animation" "line:FAKE remote_enter_vehicle id|as driver" \
+            "line:in-car sync from Test_D (id" "line:FAKE remote_incar id|keys 8" "line:FAKE remote vehicle|health 500 (sync 200)" \
+            "line:Test_D (id|on foot again (sync 207): out of vehicle" "line:FAKE remote_remove_from_vehicle id" \
+            "line:Test_D (id|put in vehicle 2 (model 560) as driver (sync 200)" "line:FAKE remote_put_in_vehicle id|vehicle 2 seat 0" \
+            "line:passenger sync from Test_D (id|vehicle 2 seat 1" \
+            "line:Test_D (id|put in vehicle 2 (model 560) as passenger, seat 1 (sync 211)" \
+            "line:FAKE remote_put_in_vehicle id|vehicle 2 seat 1" "line:FAKE remote_passenger id" \
+            "line:Test_D (id|exits vehicle 2: exit animation" "line:FAKE remote_exit_vehicle id|vehicle 2" \
+            "on:[TEST_S6B]_walker:_drive_now=drive@1" "on:[TEST_S6B]_walker:_enter_now=enter@1" \
+            "on:[TEST_S6B]_walker:_exit_now=exit@1" "line:SetVehiclePos id 2|2507.50, -1674.00" \
+            "line:PutPlayerInVehicle 2 seat 0" "line:FAKE put_in_vehicle id 2 seat 0" "line:in-car sync sent (packet 200): vehicle 2" \
+            "log:FAKE drive 3 s" "line:SetVehicleHealth id 2 600.0" "line:PutPlayerInVehicle 2 seat 1" \
+            "line:passenger sync sent (packet 211): vehicle 2 seat 1" \
+            "line:exit vehicle 2 by RemovePlayerFromVehicle: no RPC 154" "line:FAKE enter vehicle 2 as driver" \
+            "line:enter vehicle 2 as driver: RPC 26 sent" "line:special action reported in on-foot sync: 3 ENTER_VEHICLE" \
+            "line:exit vehicle 2: RPC 154 sent" \
             > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 360 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 400 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -172,7 +195,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
@@ -247,6 +270,18 @@ jobs:
             "line:FAKE set position while in vehicle|out of the vehicle" \
             "line:as passenger, seat 1" "line:passenger sync sent (packet 211): vehicle|seat 1" "line:FAKE exit vehicle" \
             "line:exit vehicle|RPC 154 sent" "log:[TEST S6] done" \
+            "log:command sent: /s6b" "line:in-car sync from MC_Walker (id|vehicle 2" \
+            "line:MC_Walker (id|put in vehicle 2 (model 560) as driver (sync 200)" "line:FAKE remote_put_in_vehicle id|vehicle 2 seat 0" \
+            "line:FAKE remote_incar id|vehicle 2|keys 8" "line:FAKE remote vehicle 2 health 600 (sync 200)" \
+            "line:passenger sync from MC_Walker (id|vehicle 2 seat 1" \
+            "line:MC_Walker (id|put in vehicle 2 (model 560) as passenger, seat 1 (sync 211)" \
+            "line:FAKE remote_put_in_vehicle id|vehicle 2 seat 1" "line:FAKE remote_passenger id" \
+            "line:MC_Walker (id|on foot again (sync 207): out of vehicle 2" "line:FAKE remote_remove_from_vehicle id|vehicle 2" \
+            "line:special action of MC_Walker|-> ENTER_VEHICLE" \
+            "line:MC_Walker (id|enters vehicle 2 (model 560) as driver: enter animation" \
+            "line:FAKE remote_enter_vehicle id|vehicle 2 as driver" "line:FAKE remote id|seated in vehicle 2 seat 0 (enter task done)" \
+            "line:MC_Walker (id|exits vehicle 2: exit animation" "line:FAKE remote_exit_vehicle id|vehicle 2" \
+            "line:FAKE remote id|out of vehicle 2 (exit task done)" "log:[TEST S6B] done" \
             > client_d.log 2>&1 || rd=$?
           rw=0; wait $W || rw=$?
           kill $SERVER 2>/dev/null || true
@@ -328,6 +363,17 @@ jobs:
           check_server "\[TEST S6\] OnPlayerExitVehicle id [0-9]* vehicle 2" 1
           check_server "\[TEST S6\] step 11: state 1 (on foot).*OnPlayerExitVehicle 1" 1
           check_server "\[TEST S6\] done" 1
+          # S6b di pihak server: keadaan MC_Walker dari sync dia (pemandu + Sultan bergerak, nyawa 600 dalam sync 200,
+          # penumpang kerusi 1 dari 211, atas kaki selepas RemovePlayerFromVehicle, naik sendiri = OnPlayerEnterVehicle,
+          # keluar sendiri = OnPlayerExitVehicle)
+          check_server "\[TEST S6B\] sequence started by /s6b" 1
+          check_server "\[TEST S6B\] step 3: walker state 2 (driver), vehicle 2, seat 0, .* [1-9][0-9]*\.[0-9] m from the start" 1
+          check_server "\[TEST S6B\] step 4: walker state 2 (driver), vehicle 2, seat 0, .*health 600" 1
+          check_server "\[TEST S6B\] step 5: walker state 3 (passenger), vehicle 2, seat 1," 1
+          check_server "\[TEST S6B\] step 6: walker state 1 (on foot)" 1
+          check_server "\[TEST S6B\] step 7: walker state 2 (driver), vehicle 2, seat 0, .*OnPlayerEnterVehicle 1" 1
+          check_server "\[TEST S6B\] step 8: walker state 1 (on foot), .*OnPlayerExitVehicle 1" 1
+          check_server "\[TEST S6B\] done" 1
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"

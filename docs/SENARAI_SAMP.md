@@ -65,8 +65,14 @@ PAWN bila ada server.
   S7/S8), naik / keluar sendiri = RPC 26 / 154 ke server, sync pemandu 200 + penumpang 211, RPC 159 / 160 / 147 / 91 /
   70 / 71 (RemovePlayerFromVehicle tanpa RPC 154 macam SA-MP PC), pemain sendiri keluar serta-merta bila SetPlayerPos /
   SpawnPlayer / ClearAnimations dalam kenderaan. Teras `vehicles.cpp`, jambatan `vehicle_gta.cpp`; tiada pintu / UI
-  baru. **S6b** (seterusnya): pemain lain dalam kenderaan (terima 200 / 211, animasi naik / keluar dari RPC 26 / 154) +
-  butang G penumpang (demo UI dulu).
+  baru. **S6b pemain lain dalam kenderaan kod siap 14 Dis (petang), tunggu CI + uji** (`S6_PANDUAN.md` bahagian S6b,
+  `/s6b`): terima 200 (ped duduk pemandu, kenderaan ikut sync macam client R5: laju + tolakan ke kedudukan / lompat bila
+  jauh, putaran dilicinkan, pedal + stereng dari kekunci dengan status main semula GTA, nyawa kenderaan, hon, siren,
+  condong motosikal; heli / kapal terbang / bot dipegang ikut ramalan) + 211 (kerusi penumpang), 207 = keluar terus,
+  RPC 26 / 154 dari server = animasi naik / keluar GTA. Teras `vehicles.cpp`, jambatan baru `remote_vehicle_gta.cpp`;
+  tiada pintu / UI baru. NPC laptop: rakaman pemandu `mc_drive.rec` (NPC tiada sync penumpang / RPC 26 / 154: perlu
+  peranti kedua). **Butang G** (naik sebagai penumpang): demo 4 konsep dihantar (`tools/demo/demo_g.html`), tunggu user
+  pilih.
 
 ## S0 Asas, tiada server (19)
 
@@ -228,19 +234,20 @@ S5a (keadaan pemain) kod siap 13 Dis 2026: teras `mc/samp/core/player_state.cpp`
 | — | Animasi dalam sync 207 (ID jadual 1811 animasi + bendera R5, animasi asli GTA bit 15) + animasi pemain lain ikut sync (ApplyAnimation forcesync tak dimula semula) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Panel kekunci SA-MP gaya C13 app lama: ALT (KEY_WALK), F, 2, Y / N / H (kekunci tambahan bait senjata), TAB senarai pemain; tip F + tumbuk; ESC (S11) + G (S6b) kemudian | sistem | siap (lulus CI) | belum | belum | belum |
 
-## S6 Kenderaan 1 (15)
+## S6 Kenderaan 1 (17)
 
 S6a (kenderaan + pemain sendiri) kod siap 14 Dis 2026: teras `mc/samp/core/vehicles.cpp`, jambatan
 `mc/samp/game_mobile/vehicle_gta.cpp` (+ `player_gta.cpp` / `state_gta.cpp`: keluar serta-merta bila SetPlayerPos /
-SpawnPlayer / ClearAnimations dalam kenderaan). Uji: `mc/samp/test/S6_PANDUAN.md`. S6b: pemain lain dalam kenderaan +
-butang G.
+SpawnPlayer / ClearAnimations dalam kenderaan). Uji: `mc/samp/test/S6_PANDUAN.md`. S6b (pemain lain dalam kenderaan)
+kod siap 14 Dis 2026: teras `vehicles.cpp` (terima 200 / 211, RPC 26 / 154, keluar bila 207), jambatan
+`mc/samp/game_mobile/remote_vehicle_gta.cpp`. Butang G: tunggu user pilih demo.
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
 | 164 | StreamInVehicle (model, kedudukan, sudut, warna 0-127, nyawa, interior; keretapi = S8, kerosakan = S7, komponen / paintjob / siren / warna 128-255 = S8) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 165 | StreamOutVehicle (pemain dalam kenderaan dikeluarkan dulu) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 26 | EnterVehicle (pemain lain mula naik: diterima + log, animasi = S6b) | RPC server → client | belum (S6b) | belum | belum | belum |
-| 154 | ExitVehicle (pemain lain mula keluar: diterima + log, animasi = S6b) | RPC server → client | belum (S6b) | belum | belum | belum |
+| 26 | EnterVehicle (pemain lain mula naik: task GTA lari ke pintu, buka, duduk; pemandu / penumpang pintu terdekat) | RPC server → client | siap (S6b, tunggu CI) | belum | belum | belum |
+| 154 | ExitVehicle (pemain lain mula keluar: TASK_LEAVE_ANY_CAR dengan animasi) | RPC server → client | siap (S6b, tunggu CI) | belum | belum | belum |
 | 70 | PutPlayerInVehicle (terus duduk, kerusi ikut client lama: treler tiada pemandu, kerusi berpenghuni diabaikan) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 71 | RemovePlayerFromVehicle (keluar dengan animasi, tiada RPC 154 macam SA-MP PC) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 159 | SetVehiclePosition | RPC server → client | siap (lulus CI) | belum | belum | belum |
@@ -249,9 +256,11 @@ butang G.
 | 147 | SetVehicleHealth | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 26 | OnPlayerEnterVehicle (task naik GTA bermula) | RPC client → server | siap (lulus CI) | belum | belum | belum |
 | 154 | OnPlayerExitVehicle (task keluar GTA bermula, bukan sebab RemovePlayerFromVehicle) | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 200 | In-car (pemandu): hantar siap (63 bait, kadar + 500 ms macam client lama); terima = S6b | paket sync, hantar + terima | separuh (hantar, lulus CI) | belum | belum | belum |
-| 211 | Passenger (penumpang): hantar siap (24 bait, saluran 1); terima = S6b | paket sync, hantar + terima | separuh (hantar, lulus CI) | belum | belum | belum |
-| — | Animasi masuk/keluar kenderaan pemain lain | sistem | belum (S6b) | belum | belum | belum |
+| 200 | In-car (pemandu): hantar (63 bait, kadar + 500 ms macam client lama) + terima S6b (ped duduk pemandu, kenderaan ikut sync R5: laju + tolakan / lompat bila jauh, putaran licin, pedal + stereng dari kekunci, nyawa, hon, siren, condong; heli / kapal terbang / bot ikut ramalan; treler = S7) | paket sync, hantar + terima | siap (hantar lulus CI, terima S6b tunggu CI) | belum | belum | belum |
+| 211 | Passenger (penumpang): hantar (24 bait, saluran 1) + terima S6b (kerusi sync, kerusi mesti wujud + kosong, pindah kerusi = keluar dulu; drive-by + gari = S8) | paket sync, hantar + terima | siap (hantar lulus CI, terima S6b tunggu CI) | belum | belum | belum |
+| — | Animasi masuk/keluar kenderaan pemain lain (RPC 26 / 154; sync ditunggu 3 s / 2.5 s supaya animasi habis) | sistem | siap (S6b, tunggu CI) | belum | belum | belum |
+| — | Pemain lain keluar terus bila sync 207 sampai semasa dalam kenderaan (kecuali aksi khas 3 / 4) | sistem | siap (S6b, tunggu CI) | belum | belum | belum |
+| — | Butang G panel kekunci: naik sebagai penumpang kenderaan terdekat (demo 4 konsep, tunggu user pilih) | sistem | belum | belum | belum | belum |
 
 ## S7 Kenderaan 2 (13)
 

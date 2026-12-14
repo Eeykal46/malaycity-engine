@@ -1,13 +1,15 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S6a kenderaan + pemain sendiri: kod siap 14 Dis tengah hari, CI 12231ca lulus; tunggu
-uji iPhone S1 hingga S6a sekali** (`mc/samp/test/S6_PANDUAN.md` + `S5_PANDUAN.md`). S6b (pemain lain dalam kenderaan +
-butang G) seterusnya. S5c aim + senjata kod siap 14 Dis pagi, CI ba202f0 lulus. S5b special action +
+**Fasa sekarang:** F4 SA-MP **S6b pemain lain dalam kenderaan: kod siap 14 Dis petang (tunggu CI); tunggu uji iPhone
+S1 hingga S6b sekali** (`mc/samp/test/S6_PANDUAN.md` + `S5_PANDUAN.md`). **Butang G** (naik sebagai penumpang): demo 4
+konsep dihantar 14 Dis 12:50 (`tools/demo/demo_g.html?c=1..4`); user 13:12 pilih 2 sebagai butang bulat "G", 13:16
+minta demo 3 gaya FiveM → **tunggu pilihan akhir**, baru kod (Langkah seterusnya 2). S6a kenderaan +
+pemain sendiri kod siap 14 Dis tengah hari, CI 12231ca lulus. S5c aim + senjata kod siap 14 Dis pagi, CI ba202f0 lulus. S5b special action +
 panel kekunci kod siap 13 Dis malam, CI c84f16b lulus. S5a keadaan pemain kod siap 13 Dis malam, CI 46258ee lulus. S4 Chat kod siap 13 Dis malam (log chat gaya A), CI a6d583a lulus (`mc/samp/test/S4_PANDUAN.md` + `S3_PANDUAN.md`, NPC `MC_Walker` di laptop). S3 Jalan kaki + pemain
 lain kod siap 13 Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuji sekali: `mc/samp/test/S2_PANDUAN.md`), S1 kod siap 9 Dis; kedua-dua
 lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 14 Dec 2026 12:22 (S6a kenderaan siap, CI 12231ca lulus; tunggu uji iPhone S1 hingga S6a)
+**Kemas kini terakhir:** 14 Dec 2026 13:10 (S6b pemain lain dalam kenderaan siap, tunggu CI; demo butang G tunggu pilihan)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -61,6 +63,10 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
   (RPC 22 / 21 / 67 / 145 dipindah dari S9; peluru + damage tunggu S9; tiada UI baru, tiada demo).
 - 14 Dis 11:37: **"nanti aku test, langkah seterusnya"** (lepas S5c) → S6 dibahagi 2 batch; S6a kenderaan + pemain
   sendiri dibina (tiada UI baru, tiada demo). S6b: pemain lain dalam kenderaan + butang G (UI: demo dulu).
+- 14 Dis 12:24: **"nanti aku test, langkah  seterusnya"** (lepas S6a) → demo butang G 4 konsep dihantar (1: G dalam
+  panel C13 macam app lama, LED biru dekat kereta; 2: plat G berasingan sebelah butang kereta GTA; 3: pil "G PASSENGER
+  3 SEATS" atas kereta; 4: G + pilih kerusi, tambahan bukan SA-MP asal); user belum pilih. S6b tanpa UI dibina dulu
+  (pemain lain pandu, jadi penumpang, animasi naik / keluar).
 
 ## Fungsi ikut platform (peraturan 9 Dis: semua mesti sama)
 | Fungsi | iOS | Android 32/64 (F5) | PC (F6) |
@@ -89,7 +95,9 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 | Pintu #27 tulang gari + #28 jetpack pemain lain (`mc/doors/Code/Peds/Ped.cpp.patch`) | siap (build iOS, unit gagal 0), tunggu uji | belum build (patch sama) | belum (F6) |
 | SA-MP S5c aim + senjata (`weapons.cpp` + `player_gta.cpp` + `weapon_gta.cpp`: RPC 22/21/67/145, paket 203 + 204, kekunci bidik + tembak 207, pemain lain pegang + bidik + tembak visual) | siap (CI: Test_D /s5c + MC_Walker bidik / tembak lulus, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | SA-MP S6a kenderaan + pemain sendiri (`vehicles.cpp` + `vehicle_gta.cpp`: RPC 164/165/159/160/147/91/70/71, RPC 26/154 hantar, paket 200 + 211 hantar; keluar serta-merta bila SetPlayerPos / SpawnPlayer / ClearAnimations dalam kenderaan) | siap (CI: Test_D /s6 + MC_Walker lulus, server 59/59, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
-| SA-MP S6b + S7-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
+| SA-MP S6b pemain lain dalam kenderaan (`vehicles.cpp` terima 200 / 211 + RPC 26 / 154 + keluar bila 207, `remote_vehicle_gta.cpp`: ped duduk / keluar, task naik / keluar GTA, kenderaan ikut sync R5 dengan status main semula + pedal dari kekunci) | siap (tunggu CI), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
+| Butang G naik sebagai penumpang (panel kekunci) | belum (tunggu user pilih demo) | belum | belum |
+| SA-MP S7-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -151,22 +159,21 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
   HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-0. **Uji iPhone S1 hingga S6a sekali** (user 13 Dis: S1-S3 sekali 12:15, S4 ditambah 20:33, S5a 20:59, S5b malam,
-   S5c 14 Dis 01:20, S6a 11:37 "nanti aku test, langkah seterusnya") ikut
+0. **Uji iPhone S1 hingga S6b sekali** (user 13 Dis: S1-S3 sekali 12:15, S4 ditambah 20:33, S5a 20:59, S5b malam,
+   S5c 14 Dis 01:20, S6a 11:37, S6b 12:24 "nanti aku test, langkah seterusnya") ikut
    `mc/samp/test/S3_PANDUAN.md` "Uji S1 + S2 + S3 sekali" (+ `S2_PANDUAN.md` untuk S1/S2), lepas tu
    `mc/samp/test/S4_PANDUAN.md` langkah 4-12, `S5_PANDUAN.md`, `S6_PANDUAN.md`. Server: laptop Windows user,
    **samp-server 0.3.7-R2**, `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot iPhone
    172.20.10.x). Dengan NPC telefon id 1 dan pulau 2 PLAYERS. Satu langkah setiap mesej:
-   1. (Diberi 13 Dis 12:20 amx S3, 20:57 amx S4, malam amx S5, 14 Dis 02:10 amx S5c; user belum buat; **beri semula
-      dengan amx S6a**) Muat turun amx (run PAWN 49210283120, 12231ca):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/49210283120/artifacts/16716232582 ,
+   1. (Diberi 13 Dis 12:20 amx S3, 20:57 amx S4, malam amx S5, 14 Dis 02:10 amx S5c, 12:22 amx S6a; user belum buat;
+      **beri semula dengan amx S6b**) Muat turun amx (run PAWN S6b, pautan dalam log sesi terakhir lepas CI),
       salin `mc_test.amx` ke `gamemodes` (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` +
-      `recordings/mc_walk.rec` + `mc_show.rec` + `mc_aim.rec`).
+      `recordings/mc_walk.rec` + `mc_show.rec` + `mc_aim.rec` + `mc_drive.rec`).
    2. `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan `samp-server.exe`:
-      konsol `phase S6a`, `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
+      konsol `phase S6b`, `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
       `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
-   3. Pasang IPA (run iOS 49210283042, 12231ca, nametag B + chat A + S5a + S5b + panel kekunci + S5c + S6a):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/49210283042/artifacts/16715708598 , SA-MP ON, MAIN.
+   3. Pasang IPA (run iOS S6b, pautan dalam log sesi terakhir lepas CI; nametag B + chat A + S5a + S5b + panel
+      kekunci + S5c + S6a + S6b), SA-MP ON, MAIN.
    4. S2: `S2_PANDUAN.md` langkah 4-10 (SPAWN polis CLASS 02, langkah S2 automatik, SPAWN lepas ForceClassSelection).
    5. S1: `gmx` dalam konsol (S2 langkah 11), tunggu `walker MC_Walker spawned` semula.
    6. S3: kekal CLASS 01, SPAWN, tengok langkah S3 1-12 + nametag (`S3_PANDUAN.md` langkah 5-8).
@@ -179,11 +186,15 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
       (`/s5c`: Desert Eagle bidik MC_Walker + tembak, M4 bidik, SetPlayerArmedWeapon, SetPlayerAmmo, Reset, lepas tu
       MC_Walker pegang M4, bidik, tembak, Desert Eagle). S6a: `S6_PANDUAN.md` langkah 3-7 (3 kenderaan di jalan utara
       spawn, pilihan naik NRG-500, lepas tu `/s6`: naik Infernus sendiri, pandu, asap, lompat balik, pusing selatan,
-      melonjak, RemovePlayerFromVehicle, Sultan pemandu, penumpang, keluar sendiri). `/q` paling akhir (app tutup).
+      melonjak, RemovePlayerFromVehicle, Sultan pemandu, penumpang, keluar sendiri). S6b: `S6_PANDUAN.md` langkah
+      8-11 (`/s6b`: Sultan pindah ke jalan MC_Walker, NPC MC_Walker duduk pemandu lalu pandu ke barat, brek, asap nyawa
+      600, undur balik, keluar terus dan jalan semula; penumpang + animasi naik / keluar perlu peranti kedua bernama
+      MC_Walker). `/q` paling akhir (app tutup).
    8. Hantar `log.txt` + konsol laptop + gambar/rakaman skrin (S5b: jetpack, tari, botol, gari, MC_Walker jetpack, panel
-      kekunci; S5c: kau tembak, MC_Walker bidik + tembak; S6a: langkah 1-10) + `SAMP/savedpositions.txt`.
-   Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + S4 + S5a + S5b + S5c + S6a + notis + nametag +
-   chat + panel kekunci) dan `PELAN_FASA.md`. Gagal: "Kalau pelik" dalam panduan S2/S3/S4/S5/S6; masalah sambungan:
+      kekunci; S5c: kau tembak, MC_Walker bidik + tembak; S6a: langkah 1-10; S6b: langkah 2-5 MC_Walker pandu + undur)
+      + `SAMP/savedpositions.txt`.
+   Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + S4 + S5a + S5b + S5c + S6a + S6b + notis +
+   nametag + chat + panel kekunci) dan `PELAN_FASA.md`. Gagal: "Kalau pelik" dalam panduan S2/S3/S4/S5/S6; masalah sambungan:
    `S1_PANDUAN.md` bahagian akhir (firewall, Local Network).
 1. **S5a + S5b + S5c + S6a** (kod siap 13-14 Dis, CI 46258ee + c84f16b + ba202f0 + 12231ca lulus): diuji sekali
    dengan langkah 0. Perkara S5b yang hanya telefon boleh sahkan (CI tiada GTA): pose gari (pintu #27, nilai tulang R5
@@ -194,12 +205,17 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
    jalan (z + 0.25), butang kereta + animasi naik, kekunci dari pedal (minyak / brek / brek tangan) + butang hon,
    asap nyawa 500, SetVehiclePos dengan kau dalam kereta, pusing 180, lonjak 0.2, animasi keluar RemovePlayerFromVehicle,
    PutPlayerInVehicle pemandu lalu penumpang (keluar kerusi lama dulu), keluar penumpang, sudut z dalam sync (konsol
-   langkah 6).
-2. Lepas tu (atau user minta teruskan sebelum uji): **S6b** pemain lain dalam kenderaan: terima paket 200 (ped
-   pemain lain duduk sebagai pemandu, kenderaan digerak ikut sync: kedudukan + kuaternion + laju + nyawa, kekunci hon /
-   siren) dan 211 (penumpang), animasi naik / keluar pemain lain dari RPC 26 / 154 (task masuk / keluar GTA), pemain
-   lain keluar bila sync on-foot datang. Butang **G** panel kekunci (naik sebagai penumpang = task GTA penumpang ke
-   kenderaan terdekat): UI baru → **demo gambar dulu**, user pilih, baru kod. Panel kekunci: ESC ditambah di S11.
+   langkah 6). S6b (CI tiada GTA): Sultan NPC bergerak licin ikut sync (pedal dari kekunci dengan status
+   `STATUS_PLAYER_PLAYBACKFROMBUFFER`, pembetulan R5, putaran slerp), tak tenggelam / terapung (z rakaman 13.2
+   anggaran), tayar berpusing + roda depan membelok, asap nyawa 600, undur dengan muka kekal ke barat, ped duduk
+   pemandu dengan tangan di stereng, keluar terus bila sync 207; dengan peranti kedua: kerusi penumpang, animasi lari ke
+   pintu + duduk (TASK_ENTER_CAR), animasi keluar (TASK_LEAVE_ANY_CAR).
+2. **Butang G** (naik sebagai penumpang kenderaan terdekat, macam client lama `GbuttonEnterVehicleAsPassenger`: kenderaan
+   server terdekat < 8 m, payung terjun dibuang, task GTA penumpang; RPC 26 penumpang dihantar sendiri oleh pengesan task
+   S6a). User 13:12: **"aku nak no 2 tapi buat icon button bulat dalam tu tulis G saja nanti aku nak ganti guna icon
+   button lain semua"** (butang bulat sebelah butang kereta GTA, huruf G sahaja; ikon semua butang ditukar user
+   kemudian). 13:16: **"kalau G_3 aku nak demo macam fivem"** → demo 3 gaya FiveM + 2 bulat dihantar; **tunggu user
+   pilih akhir**, baru kod (mcui + `keys.cpp` "g" + jambatan masuk penumpang). Panel kekunci: ESC ditambah di S11.
 3. (Tak menghalang) GL 0x500 sekali-sekala, fon gtaweap3 dari data (S9), reaksi AI ped pemain lain bila dilanggar /
    dibidik (keputusan AI misi lalai; tutup di S5/S9 kalau nampak), ikon AFK nametag (S5), huruf bukan ASCII dalam
    gelembung chat + nametag (atlas cp1252), emoji MALAYCITY dalam chat (M1+), warna kenderaan 128-255 (S8).
@@ -210,8 +226,9 @@ GTA) lulus; notis dalam game ditukar ke pulau gaya launcher + semua English (use
 S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dibina.
 
 ## Tunggu user
-- "Siap" untuk langkah 1 laptop (amx S6a + `npcmodes` baru), lepas tu langkah 2-8 satu-satu.
-- Uji S1 hingga S6a sekali dengan server laptop (log telefon + konsol server + gambar),
+- Pilihan akhir butang G: 2 (butang bulat "G" sebelah butang kereta) atau 3 gaya FiveM (demo 14 Dis petang).
+- "Siap" untuk langkah 1 laptop (amx S6b + `npcmodes` baru), lepas tu langkah 2-8 satu-satu.
+- Uji S1 hingga S6b sekali dengan server laptop (log telefon + konsol server + gambar),
   `mc/samp/test/S3_PANDUAN.md` + `S4_PANDUAN.md` + `S5_PANDUAN.md` + `S6_PANDUAN.md`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
@@ -248,3 +265,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 13 Dis 2026 | eeeykal46 | Malam, user "nanti aku test, langkah seterusnya" → demo 4 konsep S5b, user pilih gaya 4 panel kekunci + tema app lama ("kau tengok app lama aku guna yang tu" = butang C13 Armor Plate), demo C13 → "ok". **S5b special action kod siap**: teras `special_action.cpp` (RPC 88 ikut client lama + R5: jetpack, angkat tangan, telefon, tari 4 gaya + gerak kayu bedik, bir / rokok / wain / sprunk + butang tumbuk = teguk (mabuk +1250), kencing + kesan air, gari, angkat barang; F hentikan; lapor sync 207 susunan R5 + animasi u32 jadual 1811 `anim_names.cpp`; pemain lain ikut sync, forcesync tak dimula semula), `keys.cpp` (ALT F 2 + Y N H bait senjata), jambatan `special_gta.cpp`, pintu #27 tulang gari + #28 jetpack pemain lain (`Ped.cpp`), mcui panel `#kp` C13. PAWN `/s5b` 24 langkah + NPC `mc_show.rec`, samp_test pencetus `on:`, CI Test_D 53 semakan S5b + server 17. **Pertama kali CI SA-MP dijalan penuh dalam sesi** (pawncc + open.mp linux-x86 + i386): 2 log silap dibaiki sebelum push, 3 pepijat dijumpa (henti-dulu aksi pemain lain, kiraan jetpack, forcesync dimula semula). **CI c84f16b lulus**: PAWN 49122247375 (amx 16678878714), SA-MP test 49122247351 (semua bot 0 gagal, server 37/37), iOS 49122247325 (IPA 16679821805, unit gagal 0/1179). |
 | 14 Dis 2026 | chat lain (sambung) | 01:20 user "nanti aku test, langkah seterusnya" (S5b dari chat lain ditarik dulu) → **S5c aim + senjata kod siap**: teras `weapons.cpp` (RPC 22/21/67/145 dipindah dari S9, paket 203 hantar ikut kadar R5 + terima, 204 slot berubah + sasaran kunci, bidik / tembak pemain lain dari kekunci 207 + mod kamera 203), jambatan `player_gta.cpp` (senjata, aim kamera aktif, slot, lock-on; SetPlayerArmedWeapon lewat m_nChosenWeapon macam SA-MP PC) + kekunci bidik / tembak dalam 207, `weapon_gta.cpp` baru (pemain lain: senjata 0 peluru di tangan, skil PRO berkembar, task CTaskSimpleUseGun macam AI GTA + titik bidik lewat instansiasi templat, strafe, kesan tembak ikut animasi tanpa peluru). Tiada pintu / UI baru. PAWN `/s5c` 10 langkah + NPC `mc_aim.rec`, CI pencetus aim / fire + 8 semakan server. Semak tempatan lulus (arm64, clang, client ujian). **CI ba202f0 lulus**: PAWN 49143778981 (amx 16688731383, tiada amaran, `mc_aim.rec` 190 blok), SA-MP test 49143778899 (Test_A/B/C, MC_Walker, Test_D 0 gagal; server 45/45: langkah 2 Desert Eagle 38 peluru lepas tembak + mod 53 + sasaran MC_Walker, langkah 8 MC_Walker mod 53), iOS 49143778871 (IPA 16688094514, unit gagal 0/1181). |
 | 14 Dis 2026 | chat lain (sambung) | 11:37 user "nanti aku test, langkah seterusnya" → S6 dibahagi 2 batch; **S6a kenderaan + pemain sendiri kod siap**: teras `vehicles.cpp` (RPC 164/165/159/160/147/91/70/71, 26/154 terima log sahaja, RPC 26 bila task naik GTA bermula, 154 bila task keluar bermula kecuali lepas RPC 71 macam SA-MP PC, paket 200 63 bait + 211 24 bait ikut kadar client lama), jambatan `vehicle_gta.cpp` baru (kenderaan dicipta macam CREATE_CAR tanpa letak atas jalan, buang = keluarkan penghuni + DELETE_CAR, warp masuk pemandu / penumpang, TASK_LEAVE_ANY_CAR, data sync dari pedal + bendera GTA + butang sentuh bingkai 0), pemain sendiri keluar serta-merta bila SetPlayerPos / SpawnPlayer / ClearAnimations dalam kenderaan; baiki S5c butang tembak dipaksa nampak. Tiada pintu / UI baru. PAWN `/s6` 11 langkah + 3 kenderaan, game palsu kenderaan + pencetus enter / drive / exit, CI Test_D 27 + MC_Walker 4 + server 14 semakan S6. Semak tempatan lulus (arm64, clang teras, client ujian). **CI 12231ca lulus**: PAWN 49210283120 (amx 16716232582, tiada amaran), SA-MP test 49210283147 (Test_A/B/C, MC_Walker, Test_D 0 gagal; server 59/59: bot naik Sultan sendiri (RPC 26 → OnPlayerEnterVehicle), pandu 14.9 m, nyawa 500, 0.5 m dari mula, sudut z 180, RemovePlayerFromVehicle tanpa OnPlayerExitVehicle, PutPlayerInVehicle pemandu lalu penumpang (open.mp hantar SetPlayerPos dulu: bot keluar serta-merta), keluar sendiri → OnPlayerExitVehicle; MC_Walker nampak RPC 26 / 154 Test_D), iOS 49210283042 (IPA 16715708598, unit gagal 0/1183). |
+| 14 Dis 2026 | eeeykal46 | 12:24 user "nanti aku test, langkah  seterusnya" (lepas S6a dari chat lain) → demo butang G 4 konsep (skill malaycity-ui, `tools/demo/demo_g.html`); sementara tunggu pilihan, **S6b pemain lain dalam kenderaan kod siap**: teras `vehicles.cpp` (terima 200 + 211 format open.mp `PlayerVehicleSync` / `PlayerPassengerSync::write`, ped mesti di kerusi sync macam R5 `StoreInCarFullSyncData`, kerusi lain = keluar dulu, animasi RPC 26 ditunggu 3 s / RPC 154 2.5 s, RPC 26 / 154 = task GTA naik / keluar, sync 207 dalam kenderaan = keluar terus kecuali aksi khas 3 / 4; nyawa nametag dari 200 / 211), jambatan baru `remote_vehicle_gta.cpp` (WARP_CHAR_INTO_CAR / FROM_CAR, TASK_ENTER_CAR_AS_DRIVER / PASSENGER, TASK_LEAVE_ANY_CAR; kenderaan pemandu pemain lain status `STATUS_PLAYER_PLAYBACKFROMBUFFER` + pedal / stereng dari kekunci macam `ProcessControlInputs`, pembetulan R5: laju + tolakan 0.06 / lompat > 8 m, putaran slerp 0.75 + laju pusing dihad, heli / kapal terbang / bot ikut ramalan, nyawa, hon, siren, condong). Tiada pintu / UI baru. PAWN `/s6b` 8 langkah + NPC `mc_drive.rec` (rakaman pemandu 67 bait, OnNPCEnterVehicle / OnNPCExitVehicle disahkan dari decomp samp-npc), CI MC_Walker dipandu server (drive / enter / exit) + Test_D nampak semua, timeout 20 min. **CI tempatan penuh lulus** (open.mp + bot: Test_A/B/C, MC_Walker, Test_D 0 gagal; server 67/67). 13:12 user pilih G no 2 sebagai butang bulat "G" (ikon ditukar kemudian), 13:16 minta demo no 3 gaya FiveM → demo dibuat; tunggu pilihan akhir. CI GitHub: tunggu. |

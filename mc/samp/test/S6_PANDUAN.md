@@ -1,8 +1,8 @@
-# Panduan uji S6: kenderaan (S6a)
+# Panduan uji S6: kenderaan (S6a + S6b)
 
 Server ujian sama dengan S3-S5 (laptop, **samp-server 0.3.7-R2**, WiFi sama, port 7777, NPC `MC_Walker` dengan
-`maxnpc 1` + folder `npcmodes`). Gamemode `mc_test` kini fasa **S6a**: konsol tulis `phase S6a`, pulau telefon
-`MALAYCITY TEST S6a`, garis debug bawah skrin `MALAYCITY SA-MP S6a`.
+`maxnpc 1` + folder `npcmodes`). Gamemode `mc_test` kini fasa **S6b**: konsol tulis `phase S6b`, pulau telefon
+`MALAYCITY TEST S6b`, garis debug bawah skrin `MALAYCITY SA-MP S6b`. Uji S6a (`/s6`) dulu, lepas tu S6b (`/s6b`).
 
 Beri user **satu langkah setiap mesej** (tunggu dia kata siap).
 
@@ -24,20 +24,40 @@ S6 dibuat separuh-separuh. **S6a (batch ni, 14 Dis 2026)**: kenderaan server + k
   (S2-S5) diabaikan.
 - Baiki S5c: butang tembak tak lagi dipaksa nampak bila telefon baca kekunci (contoh masa bergari).
 
-Belum (**S6b**, batch seterusnya): pemain lain dalam kenderaan (sync 200 / 211 diterima: pemain lain duduk + pandu,
-animasi naik / keluar pemain lain), butang **G** naik sebagai penumpang (demo UI dulu). S7: kerosakan, kunci pintu,
-enjin / lampu (`SetVehicleParamsEx`), treler, kenderaan tanpa pemandu. Tiada UI baru, tiada pintu baru.
+**S6b (batch kedua, 14 Dis 2026)**: pemain lain dalam kenderaan (ikut client R5 / client Android lama
+`CRemotePlayer`).
+- **Sync pemandu 200 diterima**: ped pemain lain terus duduk tempat pemandu (tiada animasi, macam SA-MP PC bila
+  pemain masuk strim sambil memandu), kenderaan ikut sync: laju dari sync setiap paket + tolakan kecil ke kedudukan
+  sync (lompat terus bila jauh: lebih 8 m mendatar, 0.5 m menegak; kapal terbang / heli / bot 2 m), putaran dilicinkan
+  ke kuaternion sync setiap frame, pedal + stereng dari kekunci (minyak, brek / undur, brek tangan; tayar berpusing,
+  roda depan membelok), nyawa kenderaan dari sync (asap), hon, siren, condong motosikal. Heli / kapal terbang / bot
+  dipegang ikut laju + kedudukan ramalan (GTA tiada tujahan untuk ped skrip). Sync senyap lebih 1 s (pemain tu lambat /
+  AFK): pedal dilepas, brek tangan bila hampir berhenti.
+- **Sync penumpang 211 diterima**: ped duduk di kerusi sync (kerusi mesti wujud dan kosong: macam fixes.inc), pindah
+  kerusi / kenderaan = keluar dulu, masuk kerusi baru.
+- **Sync on-foot 207 semasa ped dalam kenderaan** = keluar terus di sebelah kiri kenderaan (R5), kecuali aksi khas
+  masuk / keluar kenderaan (3 / 4) atau animasi keluar masih jalan.
+- **RPC 26 / 154 dari server** (pemain lain tekan butang kereta) = animasi GTA: lari ke pintu, buka, duduk
+  (pemandu atau penumpang, pintu terdekat); keluar: buka pintu, keluar, tutup. Sync kenderaan yang sampai semasa
+  animasi naik ditunggu 3 s, selepas animasi keluar 2.5 s (tak tarik ped balik ke kerusi).
+- Pemain sendiri lapor aksi khas `ENTER_VEHICLE` (3) dalam sync 207 semasa animasi naik (dah ada sejak S5b; game palsu
+  CI kini sama).
 
-## Uji S1 hingga S6a sekali (satu sesi server)
+Belum: butang **G** naik sebagai penumpang (demo 4 konsep dah dihantar, tunggu user pilih), kenderaan dirampas
+(carjack) pemain lain, keretapi (S8). S7: kerosakan, kunci pintu, enjin / lampu (`SetVehicleParamsEx`), treler,
+kenderaan tanpa pemandu (sync 209). Tiada UI baru, tiada pintu baru dalam S6a + S6b.
 
-Ikut `S5_PANDUAN.md` "Uji S1 + S2 + S3 + S4 + S5a + S5b + S5c sekali", lepas tu langkah 3-7 di bawah. Jangan taip
-`/q` sebelum S6 habis: `/q` tutup app.
+## Uji S1 hingga S6b sekali (satu sesi server)
+
+Ikut `S5_PANDUAN.md` "Uji S1 + S2 + S3 + S4 + S5a + S5b + S5c sekali", lepas tu langkah 3-7 (S6a) dan 8-11 (S6b)
+di bawah. Jangan taip `/q` sebelum S6b habis: `/q` tutup app.
 
 ## Laptop
 
 1. Tutup server kalau sedang jalan. Muat turun artifact **amx** dari run CI "PAWN" terbaru, salin `mc_test.amx` ke
-   folder `gamemodes` (ganti yang lama), dan folder `npcmodes` artifact ke folder server (ganti semua).
-2. Jalankan `samp-server.exe`. Konsol: `phase S6a`,
+   folder `gamemodes` (ganti yang lama), dan folder `npcmodes` artifact ke folder server (ganti semua: `mc_walk.amx`
+   + `recordings` dengan `mc_walk.rec`, `mc_show.rec`, `mc_aim.rec`, **`mc_drive.rec` baru**).
+2. Jalankan `samp-server.exe`. Konsol: `phase S6b`,
    `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, kemudian `[TEST S3] walker MC_Walker spawned`.
 
 ## iPhone
@@ -79,8 +99,40 @@ Ikut `S5_PANDUAN.md` "Uji S1 + S2 + S3 + S4 + S5a + S5b + S5c sekali", lepas tu 
      OnPlayerExitVehicle).
    - langkah 9: `state 2 (driver), vehicle 2, seat 0`. Langkah 10: `state 3 (passenger), vehicle 2, seat 1`.
    - lepas kau keluar: `OnPlayerExitVehicle id N vehicle 2`, langkah 11: `state 1 (on foot) ... OnPlayerExitVehicle 1`.
-7. (Pilihan) taip `/s6` lagi untuk ulang. Akhir sekali `/q`. Hantar: `log.txt` telefon (Files > MalayCity), rakaman
-   skrin langkah 1-10, isi konsol laptop.
+7. (Pilihan) taip `/s6` lagi untuk ulang. Jangan `/q` lagi: terus S6b (langkah 8).
+
+## S6b: pemain lain dalam kenderaan (iPhone)
+
+8. Lepas `[TEST S6] done`, keluar dari kereta (kalau masih dalam). Berdiri di **tepi jalan MC_Walker** (selatan 3
+   kenderaan tadi), jangan di tengah jalan: Sultan akan lalu di situ. Taip `/s6b`, hantar. Hijau `[TEST S6B] /s6b
+   received: the other player in a vehicle test starts`. Dengan NPC (laptop biasa):
+
+   | Langkah | Telefon patut nampak |
+   |---|---|
+   | 1 | **Sultan putih pindah** ke jalan MC_Walker hujung timur, muka ke barat |
+   | 2 | MC_Walker **terus duduk tempat pemandu** Sultan (tiada animasi naik: betul, PutPlayerInVehicle). 2 s kemudian Sultan **pecut ke barat** ~30 m (tayar berpusing), brek, berhenti |
+   | 3 | **asap putih nipis** dari enjin (nyawa 600 dalam sync MC_Walker), lepas tu Sultan **undur** balik ke timur, berhenti di tempat mula |
+   | 4 | mesej "passenger step skipped" (NPC tiada sync penumpang) |
+   | 5 | MC_Walker **keluar terus** dari Sultan (tiada animasi keluar: sama SA-MP PC untuk pemain lain), lompat ke hujung barat jalan (rakaman jalan NPC mula di situ) dan jalan macam biasa |
+   | 6 | mesej "steps 6-7 skipped" (NPC tak boleh tekan butang kereta), lepas tu hijau `[TEST S6B] done` |
+
+   Tengok betul-betul masa langkah 2-3 (rakam skrin): Sultan bergerak **licin** (tak tersentak-sentak, tak bergegar),
+   **tak tenggelam / terapung** atas jalan, tak berpusing sendiri, MC_Walker duduk dengan tangan di stereng, kereta
+   berhenti betul-betul (tak meluncur jauh). Masa undur: muka kereta kekal ke barat.
+9. Konsol laptop (apa server nampak dari NPC):
+   - `[TEST S6] state id 0: 1 (on foot) -> 2 (driver), vehicle 2` (MC_Walker id 0).
+   - langkah 3: `walker state 2 (driver), vehicle 2, seat 0, Sultan at (2478.0, -1674.0, 13.2) 29.5 m from the start,
+     health 600` (jarak 28-30 betul).
+   - langkah 4: `... 0.0 m from the start, health 600` (kurang 1 m betul). Langkah 6: `walker state 1 (on foot)`.
+10. (Pilihan, perlu peranti kedua) Penumpang + animasi naik / keluar pemain lain: NPC tak boleh. Peranti kedua (telefon
+    lain dengan app kita, atau PC GTA SA + SA-MP 0.3.7) masuk server dengan nama **`MC_Walker`**, dan `server.cfg`
+    `maxnpc 0` (supaya NPC tak ambil nama tu; mula semula server). Orang di peranti kedua ikut mesej biru
+    `[TEST S6B] walker: ...` (pandu, naik, keluar). Kau taip `/s6b`: langkah 4 MC_Walker **pindah ke kerusi
+    penumpang**, langkah 6 dia **lari ke pintu, buka, duduk** (animasi naik), langkah 7 dia **keluar dengan animasi**.
+    Konsol: langkah 5 `walker state 3 (passenger), vehicle 2, seat 1`, langkah 7 `OnPlayerEnterVehicle 1`, langkah 8
+    `walker state 1 (on foot) ... OnPlayerExitVehicle 1`.
+11. Akhir sekali `/q`. Hantar: `log.txt` telefon (Files > MalayCity), rakaman skrin S6a langkah 1-10 + S6b langkah
+    2-5, isi konsol laptop.
 
 ## Baris log telefon yang dicari
 
@@ -96,6 +148,15 @@ Ikut `S5_PANDUAN.md` "Uji S1 + S2 + S3 + S4 + S5a + S5b + S5c sekali", lepas tu 
   `in vehicle 2 (model 560) as passenger, seat 1`, `passenger sync sent (packet 211): vehicle 2 seat 1 at (...)`.
 - `exit vehicle 2: RPC 154 sent`, `on foot again (left vehicle 2)`.
 - Langkah 4 pilihan (NRG-500): `enter vehicle 3 as driver: RPC 26 sent`, `exit vehicle 3: RPC 154 sent`.
+- S6b: `SetVehiclePos id 2 (2507.50, -1674.00, 13.40)`,
+  `in-car sync from MC_Walker (id 0): vehicle 2 at (2507.50, -1674.00, 13.20), speed 0.0 km/h, health 1000`,
+  `MC_Walker (id 0) put in vehicle 2 (model 560) as driver (sync 200)`,
+  `MC_Walker (id 0) on foot again (sync 207): out of vehicle 2`. Kalau Sultan sempat jauh dari sync:
+  `remote vehicle 2 of player 0: moved to the sync position (X m away)` (sekali-sekala OK; banyak = hantar log).
+- S6b dengan peranti kedua: `passenger sync from MC_Walker (id 0): vehicle 2 seat 1`,
+  `MC_Walker (id 0) put in vehicle 2 (model 560) as passenger, seat 1 (sync 211)`,
+  `MC_Walker (id 0) enters vehicle 2 (model 560) as driver: enter animation`,
+  `MC_Walker (id 0) exits vehicle 2: exit animation`.
 
 ## Kalau pelik
 
@@ -112,6 +173,14 @@ Ikut `S5_PANDUAN.md` "Uji S1 + S2 + S3 + S4 + S5a + S5b + S5c sekali", lepas tu 
   berpenghuni / tiada).
 - Kereta melompat tinggi / terbalik masa muncul: hantar rakaman (ketinggian z + 0.25 macam client lama).
 - Crash masa naik / keluar / kenderaan hilang: hantar log (baris terakhir) + apa kau buat masa tu.
+- S6b konsol `[TEST S3] walker left` / `id 0 left` masa langkah 2: `samp-npc` tutup sebab `mc_drive.rec` tiada (salin
+  folder `npcmodes` baru, langkah 1). Konsol langkah 3 `walker state 1 (on foot)`: NPC tak main rakaman pemandu
+  (`mc_walk.amx` lama).
+- S6b MC_Walker dalam Sultan tapi kereta tak bergerak di telefon: cari `in-car sync from MC_Walker` dalam log.
+  Tiada = server tak hantar (hantar konsol). Ada tapi kereta kaku = hantar rakaman + log.
+- S6b Sultan bergegar / melompat-lompat / tenggelam: hantar rakaman + log (cari `moved to the sync position`; ketinggian
+  z rakaman 13.2 ialah anggaran, mungkin perlu dibetulkan).
+- S6b MC_Walker kekal dalam kereta lepas langkah 5: cari `on foot again (sync 207)` dalam log.
 
 ## Uji tanpa telefon (CI)
 
@@ -125,15 +194,28 @@ OnPlayerEnterVehicle passenger 0, langkah 2 driver + OnPlayerEnterVehicle 1, lan
 nyawa 500, langkah 5 kurang 2 m, langkah 6 sudut 170-189, langkah 8 on foot + OnPlayerExitVehicle 0, langkah 9 driver
 kenderaan 2, langkah 10 penumpang kerusi 1, OnPlayerExitVehicle kenderaan 2, langkah 11 on foot + 1, done.
 
+S6b: bot `Test_D` taip `/s6b` lepas S6a (~332 s). Bot `MC_Walker` (bukan NPC: server suruh lewat mesej) dimasukkan
+ke Sultan (pemandu), pencetus `drive` bila mesej `[TEST S6B] walker: drive now`, `enter` / `exit` bila `enter now` /
+`exit now`. Semakan `Test_D` (nampak MC_Walker): sync 200 = `put in vehicle 2 (model 560) as driver (sync 200)` + game
+palsu ped duduk, kekunci 8 (pandu), nyawa 600 dalam sync, sync 211 = kerusi 1, sync 207 = `on foot again`, aksi khas
+`ENTER_VEHICLE`, RPC 26 = task naik palsu 1.5 s lalu duduk, RPC 154 = task keluar palsu 1 s. Semakan `MC_Walker`
+(nampak Test_D semasa S6a): RPC 26 / 154 = animasi, sync 200 / 211 / 207, nyawa 500, kekunci 8; dan kerja dia sendiri
+(PutPlayerInVehicle 0 / 1, SetVehicleHealth 600, RemovePlayerFromVehicle tanpa RPC 154, RPC 26 + 154 sendiri). Server:
+langkah 3 pemandu + Sultan bergerak, langkah 4 nyawa 600, langkah 5 penumpang kerusi 1, langkah 6 atas kaki, langkah 7
+pemandu + OnPlayerEnterVehicle 1, langkah 8 atas kaki + OnPlayerExitVehicle 1, done. Game palsu tiada fizik: pergerakan
+licin, animasi, asap hanya telefon boleh sahkan.
+
 Beza server: open.mp `PutPlayerInVehicle` hantar `SetPlayerPos` dulu bila pemain sudah dalam kenderaan (langkah 9):
 telefon keluar serta-merta dulu (log `move while in a vehicle: out of the vehicle to (...)`, game palsu `FAKE set
 position while in vehicle 2: out of the vehicle`), lepas tu masuk kerusi baru. samp-server 0.3.7 hantar RPC 70 sahaja:
 telefon keluar dari kerusi lama dalam `put_in_vehicle` (task kereta dibatal segera) lalu masuk kerusi baru. Kesan GTA
 (animasi, asap, fizik, kamera) hanya telefon boleh sahkan.
 
-## Fungsi S6a ikut platform
+## Fungsi S6 ikut platform
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
 | Teras S6a (`mc/samp/core/vehicles.cpp`: RPC 164/165/159/160/147/91/70/71, RPC 26/154 hantar + terima (terima: log sahaja, animasi S6b), paket 200 + 211 hantar) | siap (CI 12231ca), tunggu uji | belum build (kod sama) | belum build (kod sama) |
 | Jambatan GTA (`mc/samp/game_mobile/vehicle_gta.cpp`: cipta / buang kenderaan, kedudukan / sudut / nyawa / laju, masuk terus / keluar, task naik / keluar, data sync; `player_gta.cpp`: SetPlayerPos dalam kenderaan) | siap (CI 12231ca), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Teras S6b (`vehicles.cpp`: terima 200 / 211, RPC 26 / 154 = animasi, 207 = keluar, tunggu animasi; `remote_players.cpp`: nyawa nametag dari 200 / 211) | siap (CI S6b), tunggu uji | belum build (kod sama) | belum build (kod sama) |
+| Jambatan S6b (`mc/samp/game_mobile/remote_vehicle_gta.cpp`: ped duduk / keluar, TASK_ENTER_CAR / TASK_LEAVE_ANY_CAR, kenderaan ikut sync dengan status main semula + pedal dari kekunci, pembetulan R5, heli / kapal terbang / bot) | siap (CI S6b), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |

@@ -12,8 +12,9 @@
 #include "network_internal.h"
 #include "player_state.h"
 #include "special_action.h"
-#include "weapons.h"
 #include "text.h"
+#include "vehicles.h"
+#include "weapons.h"
 
 #include "PacketEnumerations.h"
 
@@ -80,6 +81,7 @@ void destroy(uint16_t id)
         remote_special_reset(id);     // S5b: aksi + animasi sync pemain ni dilupakan
         remote_weapon_reset(id);      // S5c: senjata + aim dipakai semula pada ped baru
     }
+    vehicles_remote_reset(id);        // S6b: keadaan kenderaan pemain ni
     const bool marker = r.marker;
     r = Remote();
     if (marker)
@@ -281,6 +283,7 @@ void packet_onfoot(Packet *p)  // 207 server -> client
     if (!finite3(d.x, d.y, d.z) || !finite3(d.vx, d.vy, d.vz) || !std::isfinite(d.qw) || std::fabs(d.x) > 20000.0f ||
         std::fabs(d.y) > 20000.0f || std::fabs(d.z) > 20000.0f)
         return;  // data rosak dibuang (client lama MC_PosOk / MC_VelOk)
+    vehicles_remote_onfoot(id, d.special_action);  // S6b: dalam kenderaan di sini = keluar (R5)
     Remote &r = Remotes[id];
     r.last = d;
     r.has_sync = true;
@@ -365,7 +368,8 @@ void remote_players_process()
     for (int i = 0; i < MaxPlayers; ++i)
     {
         const Remote &r = Remotes[i];
-        if (r.streamed && r.has_sync)
+        // S6b: dalam kenderaan = sync 207 terakhir sudah lama; aksi + senjata atas kaki tunggu sync 207 baru
+        if (r.streamed && r.has_sync && !vehicles_remote_in_vehicle((uint16_t)i))
         {
             remote_special_process((uint16_t)i, r.last.special_action, r.last.animation);
             remote_weapon_process((uint16_t)i, r.last);  // S5c: senjata di tangan, bidik, tembak (visual)
@@ -409,6 +413,14 @@ int remote_streamed_count()
 bool remote_streamed(uint16_t id)
 {
     return id < MaxPlayers && Remotes[id].streamed;
+}
+
+void remote_health_sync(uint16_t id, uint8_t health, uint8_t armour)
+{
+    if (id >= MaxPlayers || !Remotes[id].streamed)
+        return;
+    Remotes[id].last.health = health;
+    Remotes[id].last.armour = armour;
 }
 
 void remote_skin_rpc(uint16_t id, int32_t skin)

@@ -1,0 +1,479 @@
+// C++, mc/samp/game_mobile/remote_vehicle_gta.cpp, semua platform mobile (source GTA 2.10: iOS, Android armeabi-v7a +
+// arm64-v8a)
+// S6b jambatan pemain lain dalam kenderaan (game.h bahagian S6b): ped pemain lain duduk / keluar, animasi masuk / keluar
+// (RPC 26 / 154) dan kenderaan yang dipandu pemain lain ikut sync 200. GTA dipanggil ikut nama macam badan arahan skrip
+// GTA (WARP_CHAR_INTO_CAR(_AS_PASSENGER), WARP_CHAR_FROM_CAR_TO_COORD, TASK_ENTER_CAR_AS_DRIVER / _AS_PASSENGER,
+// TASK_LEAVE_ANY_CAR). Tiada hook.
+//
+// Kenderaan pemain lain: client R5 ada CPlayerPed + CPad tiruan untuk pemain lain (kekunci sync = pedal + stereng
+// GTA). Di sini pemain lain ialah ped skrip (tiada CPad), jadi kenderaannya diletak status
+// STATUS_PLAYER_PLAYBACKFROMBUFFER (status main semula rakaman: CAutomobile::ProcessAI / CBike::ProcessAI tak sentuh
+// pedal, tiada AI pandu) dan pedal + stereng ditulis setiap frame dari kekunci sync macam
+// CAutomobile::ProcessControlInputs. Pembetulan ikut client R5 CRemotePlayer: bila paket sampai = laju sync + tolakan
+// ke kedudukan sync (UpdateInCarMatrixAndSpeed + UpdateInCarTargetPosition, lompat bila jauh), setiap frame = putaran
+// dilicinkan ke kuaternion sync (UpdateVehicleRotation). Helikopter / kapal terbang / bot: GTA hanya beri tujahan untuk
+// status pemain / AI, jadi laju ditulis setiap frame (laju sync + tolakan ke kedudukan ramalan), kipas heli diputar.
+#include "../core/game.h"
+#include "remote_gta.h"
+
+#include "mc_samp.h"
+
+#include "Code/Core/Pools.h"
+#include "Code/Core/Timer.h"
+#include "Code/ModelInfo/ModelInfo.h"
+#include "Code/ModelInfo/VehicleModelInfo.h"
+#include "Code/Peds/Ped.h"
+#include "Code/Peds/PedIntelligence.h"
+#include "Code/Peds/PedType.h"
+#include "Code/Task/TaskCar.h"
+#include "Code/Task/TaskCarAccessories.h"
+#include "Code/Task/TaskCarUtils.h"
+#include "Code/Task/TaskManager.h"
+#include "Code/Task/TaskTypes.h"
+#include "Code/Vehicles/Automobile.h"
+#include "Code/Vehicles/Vehicle.h"
+
+#include <chrono>
+#include <cmath>
+
+using mcsamp::game::InCar;
+using mcsamp::game::Passenger;
+using mcsamp::game::RemoteSeat;
+
+namespace
+{
+constexpr int Slots = 1004;  // MAX_PLAYERS 0.3.7
+constexpr uint16_t NoVehicle = 0xFFFF;
+// kekunci SA-MP dalam kenderaan (a_samp): KEY_CROUCH hon, KEY_SPRINT pecut, KEY_JUMP brek / undur, KEY_HANDBRAKE
+constexpr uint16_t KeyHorn = 2, KeyAccelerate = 8, KeyBrake = 32, KeyHandbrake = 128;
+constexpr uint32 StaleMs = 1000;  // tiada sync selama ni = pemain tu AFK / lambat: pedal dilepas
+
+struct RemoteDrive
+{
+    bool active = false;  // sync 200 sudah sampai, pemain ni pemandu
+    uint16_t vehicle = NoVehicle;
+    InCar d;
+    uint32 sync_ms = 0;
+    uint32 seq = 0, applied = 0;  // paket ke berapa / paket terakhir yang pembetulannya sudah dibuat
+    float steer = 0.0f;           // stereng licin (CAutomobile::ProcessControlInputs fSteer)
+    unsigned snaps = 0;
+};
+RemoteDrive Drives[Slots];
+
+uint32 now_ms()
+{
+    return (uint32)std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
+// client lama CQuaternion::GetMatrix (RwMatrix right / up / at = GTA kanan / hadapan / atas), songsang
+// quat_from_matrix
+void matrix_from_quat(float w, float x, float y, float z, CVector &right, CVector &fwd, CVector &up)
+{
+    const float sqw = w * w, sqx = x * x, sqy = y * y, sqz = z * z;
+    right.x = sqx - sqy - sqz + sqw;
+    fwd.y = -sqx + sqy - sqz + sqw;
+    up.z = -sqx - sqy + sqz + sqw;
+    fwd.x = 2.0f * (x * y + z * w);
+    right.y = 2.0f * (x * y - z * w);
+    up.x = 2.0f * (x * z - y * w);
+    right.z = 2.0f * (x * z + y * w);
+    up.y = 2.0f * (y * z + x * w);
+    fwd.z = 2.0f * (y * z - x * w);
+}
+
+// client lama CQuaternion::Slerp (t 0 = a, 1 = b)
+void slerp(const float a[4], const float b_in[4], float t, float out[4])
+{
+    float b[4] = {b_in[0], b_in[1], b_in[2], b_in[3]};
+    double cosom = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+    if (cosom < 0.0)
+    {
+        cosom = -cosom;
+        for (float &v : b)
+            v = -v;
+    }
+    double s0 = 1.0 - t, s1 = t;
+    if (1.0 - cosom > 0.1)
+    {
+        const double omega = std::acos(cosom), sinom = std::sin(omega);
+        s0 = std::sin((1.0 - t) * omega) / sinom;
+        s1 = std::sin(t * omega) / sinom;
+    }
+    double n = 0.0;
+    for (int i = 0; i < 4; ++i)
+    {
+        out[i] = (float)(s0 * a[i] + s1 * b[i]);
+        n += (double)out[i] * out[i];
+    }
+    n = std::sqrt(n);
+    if (n > 0.0001)
+        for (int i = 0; i < 4; ++i)
+            out[i] = (float)(out[i] / n);
+}
+
+float clamp_abs(float v, float limit)
+{
+    return v > limit ? limit : v < -limit ? -limit : v;
+}
+
+// kenderaan tanpa kerusi pemandu (treler, gerabak keretapi; macam put_in_vehicle S6a)
+bool no_driver_seat(int32 model)
+{
+    switch (model)
+    {
+    case 435:
+    case 450:
+    case 584:
+    case 590:
+    case 591:
+    case 606:
+    case 607:
+    case 608:
+    case 610:
+    case 611:
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool flies_or_floats(CVehicle *v)
+{
+    const int32 t = v->GetVehicleType();
+    return t == VEHICLE_TYPE_HELI || t == VEHICLE_TYPE_PLANE || t == VEHICLE_TYPE_BOAT;
+}
+
+// CAutomobile::ProcessControlInputs dengan kekunci sync sebagai pad (client R5: CPad tiruan pemain lain)
+void apply_inputs(CVehicle *v, RemoteDrive &r, bool stale)
+{
+    const InCar &d = r.d;
+    const uint16_t keys = stale ? 0 : d.keys;
+    const float steer_target = stale ? 0.0f : -(float)(int16_t)d.lr / 128.0f;
+    r.steer += (steer_target - r.steer) * 0.2f * CTimer::GetTimeStep();  // CAR_STEER_SMOOTH_RATE
+    r.steer = clamp_abs(r.steer, 1.0f);
+    const float accelerate = (keys & KeyAccelerate) ? 1.0f : 0.0f;
+    const float brake = (keys & KeyBrake) ? 1.0f : 0.0f;
+    const float forwardness = accelerate - brake;
+    const float speed = DotProduct(v->m_vecMoveSpeed, v->GetMatrix().GetForward());
+    v->SetIsHandbrakeOn((keys & KeyHandbrake) != 0);
+    if (std::fabs(speed) < 0.01f)
+    {
+        if (accelerate > 0.0f && brake > 0.0f)
+        {
+            v->SetGasPedal(1.0f);  // pusing tayar di tempat (burnout)
+            v->SetBrakePedal(1.0f);
+        }
+        else
+        {
+            v->SetGasPedal(forwardness);
+            v->SetBrakePedal(0.0f);
+        }
+    }
+    else if (speed >= 0.0f)
+    {
+        v->SetGasPedal(forwardness >= 0.0f ? forwardness : 0.0f);
+        v->SetBrakePedal(forwardness >= 0.0f ? 0.0f : -forwardness);
+    }
+    else if (forwardness >= 0.0f)
+    {
+        // undur lalu tekan pecut: brek dulu (kecuali baru mula undur perlahan)
+        if (v->GetGasPedal() > 0.5f && speed > -0.15f)
+        {
+            v->SetGasPedal(forwardness);
+            v->SetBrakePedal(0.0f);
+        }
+        else
+        {
+            v->SetGasPedal(0.0f);
+            v->SetBrakePedal(forwardness);
+        }
+    }
+    else
+    {
+        v->SetGasPedal(forwardness);
+        v->SetBrakePedal(0.0f);
+    }
+    if (stale && std::fabs(speed) < 0.05f)
+        v->SetIsHandbrakeOn(true);  // pemain tu senyap + kenderaan hampir berhenti: kekal di tempat
+    v->SetSteerAngle(r.steer * (v->pHandling->fSteeringLock * 3.14159265f / 180.0f));
+}
+
+// client R5 UpdateInCarMatrixAndSpeed + UpdateInCarTargetPosition: bila paket baru sampai
+void correct_position(uint16_t id, CVehicle *v, RemoteDrive &r)
+{
+    const InCar &d = r.d;
+    const CVector target(d.x, d.y, d.z), speed(d.vx, d.vy, d.vz);
+    v->SetIsStatic(false);
+    v->SetMoveSpeed(speed);
+    const CVector &pos = v->GetPosition();
+    const float ex = std::fabs(target.x - pos.x), ey = std::fabs(target.y - pos.y), ez = std::fabs(target.z - pos.z);
+    if (ex <= 0.05f && ey <= 0.05f && ez <= 0.05f)
+        return;
+    const float z_limit = flies_or_floats(v) ? 2.0f : 0.5f;
+    if (ex > 8.0f || ey > 8.0f || ez > z_limit)
+    {
+        // jauh: terus ke kedudukan sync (putaran dibetulkan setiap frame)
+        v->Teleport(target, false);
+        v->SetMoveSpeed(speed);
+        if (++r.snaps <= 3 || r.snaps % 50 == 0)
+            mc_samp_log("remote vehicle %u of player %u: moved to the sync position (%.1f m away)",
+                        (unsigned)r.vehicle, (unsigned)id, std::sqrt(ex * ex + ey * ey + ez * ez));
+        return;
+    }
+    CVector s = v->m_vecMoveSpeed;
+    if (ex > 0.05f)
+        s.x += (target.x - pos.x) * 0.06f;
+    if (ey > 0.05f)
+        s.y += (target.y - pos.y) * 0.06f;
+    if (ez > 0.05f)
+        s.z += (target.z - pos.z) * 0.06f;
+    if (std::fabs(s.x) > 0.01f || std::fabs(s.y) > 0.01f || std::fabs(s.z) > 0.01f)
+        v->SetMoveSpeed(s);
+}
+
+// client R5 UpdateVehicleRotation: laju pusing dihad 0.02, putaran 25% ke kuaternion sync setiap frame
+void correct_rotation(CVehicle *v, const InCar &d)
+{
+    const CVector &turn = v->m_vecTurnSpeed;
+    v->SetTurnSpeed(clamp_abs(turn.x, 0.02f), clamp_abs(turn.y, 0.02f), clamp_abs(turn.z, 0.02f));
+    float cur[4];
+    mcsamp::game::quat_from_matrix(v->GetMatrix(), cur[0], cur[1], cur[2], cur[3]);
+    float target[4] = {d.qw, d.qx, d.qy, d.qz};
+    const float n = std::sqrt(target[0] * target[0] + target[1] * target[1] + target[2] * target[2] +
+                              target[3] * target[3]);
+    if (n < 0.0001f)
+        return;
+    for (float &c : target)
+        c /= n;
+    float q[4];
+    slerp(target, cur, 0.75f, q);
+    CMatrix &m = v->GetMatrix();
+    matrix_from_quat(q[0], q[1], q[2], q[3], m.GetRight(), m.GetForward(), m.GetUp());
+    v->UpdateRwMatrix();
+}
+
+// helikopter / kapal terbang / bot: laju sync + tolakan ke kedudukan ramalan setiap frame (GTA tiada tujahan untuk
+// status main semula), tarikan graviti satu frame dibalas
+void hold_course(CVehicle *v, const RemoteDrive &r, uint32 now, bool stale)
+{
+    const InCar &d = r.d;
+    float frames = (float)(now - r.sync_ms) / 20.0f;  // laju sync = unit setiap frame 50 fps
+    if (frames > 10.0f || stale)
+        frames = stale ? 0.0f : 10.0f;
+    const CVector target(d.x + d.vx * frames, d.y + d.vy * frames, d.z + d.vz * frames);
+    const CVector &pos = v->GetPosition();
+    CVector s = stale ? CVector(0.0f, 0.0f, 0.0f) : CVector(d.vx, d.vy, d.vz);
+    s.x += (target.x - pos.x) * 0.1f;
+    s.y += (target.y - pos.y) * 0.1f;
+    s.z += (target.z - pos.z) * 0.1f;
+    if (v->GetVehicleType() != VEHICLE_TYPE_BOAT)
+        s.z += 0.008f * CTimer::GetTimeStep();  // GRAVITY: kenderaan udara tak jatuh antara paket
+    v->SetIsStatic(false);
+    v->SetMoveSpeed(s);
+    if (v->GetVehicleType() == VEHICLE_TYPE_HELI)
+    {
+        // CHeli::ProcessFlyingCarStuff matikan enjin + perlahankan kipas bila bukan status pemain / AI
+        ((CAutomobile *)v)->m_aWheelAngularVelocity[1] = 0.22f;
+        v->m_nVehicleFlags.bEngineOn = true;
+    }
+}
+}  // namespace
+
+namespace mcsamp
+{
+namespace game
+{
+bool remote_seat(uint16_t id, RemoteSeat &s)
+{
+    CPed *ped = remote_ped_of(id);
+    if (!ped)
+        return false;
+    s = RemoteSeat();
+    CPedIntelligence *in = ped->GetPedIntelligence();
+    CTask *enter = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER);
+    if (!enter)
+        enter = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER);
+    if (enter)
+    {
+        s.entering = true;
+        s.enter_vehicle = vehicle_id_of(((CTaskComplexEnterCar *)enter)->GetTargetVehicle());
+    }
+    s.exiting = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR) != NULL;
+    CVehicle *v = ped->m_nPedFlags.bInVehicle ? ped->m_pMyVehicle : NULL;
+    if (v)
+    {
+        s.in_vehicle = true;
+        s.vehicle = vehicle_id_of(v);
+        if (v->pDriver != ped)
+            for (int i = 0; i < 8; ++i)
+                if (v->pPassengers[i] == ped)
+                    s.seat = (uint8_t)(i + 1);
+    }
+    return true;
+}
+
+bool remote_put_in_vehicle(uint16_t id, uint16_t vehicle, uint8_t seat)
+{
+    CPed *ped = remote_ped_of(id);
+    CVehicle *v = vehicle_of(vehicle);
+    if (!ped || !v || seat > 7)
+        return false;
+    if (seat == 0)
+    {
+        if (no_driver_seat(v->GetModelIndex()))
+            return false;
+        // pemandu lain dikeluarkan GTA (CTaskSimpleCarSetPedInAsDriver), pemain sendiri juga: R5 "Car Jacked"
+    }
+    else if (seat - 1 >= v->m_nMaxPassengers || (v->pPassengers[seat - 1] && v->pPassengers[seat - 1] != ped))
+        return false;  // kerusi tiada (fixes.inc FIX_OnPlayerEnterVehicle) atau diduduki orang lain
+    if (ped->m_nPedFlags.bInVehicle && ped->m_pMyVehicle == v &&
+        (seat == 0 ? v->pDriver == ped : v->pPassengers[seat - 1] == ped))
+        return true;  // sudah di situ
+    special_remote_cleanup(id, ped);  // S5b: objek di tangan, jetpack, kencing
+    weapon_remote_cleanup(id, ped);   // S5c: task bidik
+    Drives[id] = RemoteDrive();
+    // WARP_CHAR_INTO_CAR / WARP_CHAR_INTO_CAR_AS_PASSENGER: task lama dibatal dulu (dalam kenderaan lain = keluar)
+    ped->GetPedIntelligence()->FlushImmediately(false);
+    if (seat == 0)
+    {
+        CTaskSimpleCarSetPedInAsDriver task(v, NULL);
+        task.SetIsWarpingPedIntoCar();
+        task.ProcessPed(ped);
+    }
+    else
+    {
+        const int door = CCarEnterExit::ComputeTargetDoorToEnterAsPassenger(*v, seat - 1);
+        CTaskSimpleCarSetPedInAsPassenger task(v, door, NULL);
+        task.SetIsWarpingPedIntoCar();
+        task.ProcessPed(ped);
+    }
+    return ped->m_nPedFlags.bInVehicle && ped->m_pMyVehicle == v;
+}
+
+void remote_remove_from_vehicle(uint16_t id)
+{
+    CPed *ped = remote_ped_of(id);
+    if (!ped || !ped->m_nPedFlags.bInVehicle || !ped->m_pMyVehicle)
+        return;
+    // WARP_CHAR_FROM_CAR_TO_COORD: task dalam kereta dibatal = ped keluar (pemandu: kenderaan jadi STATUS_ABANDONED,
+    // pedal dilepas GTA), kemudian diletak di sebelah kiri kenderaan
+    CVehicle *v = ped->m_pMyVehicle;
+    const CVector pos = v->GetPosition();
+    const CVector right = v->GetMatrix().GetRight();
+    ped->GetPedIntelligence()->FlushImmediately(true);
+    ped->Teleport(CVector(pos.x - right.x * 2.0f, pos.y - right.y * 2.0f, pos.z + 0.5f), false);
+    Drives[id] = RemoteDrive();
+}
+
+bool remote_enter_vehicle(uint16_t id, uint16_t vehicle, bool passenger)
+{
+    CPed *ped = remote_ped_of(id);
+    CVehicle *v = vehicle_of(vehicle);
+    if (!ped || !v || ped->m_nPedFlags.bInVehicle)
+        return false;
+    if (!passenger && no_driver_seat(v->GetModelIndex()))
+        return false;
+    special_remote_cleanup(id, ped);
+    weapon_remote_cleanup(id, ped);
+    // TASK_ENTER_CAR_AS_DRIVER / TASK_ENTER_CAR_AS_PASSENGER (kerusi -1 = pintu terdekat): lari ke pintu, buka, duduk
+    CTaskComplexEnterCar *task =
+        passenger ? (CTaskComplexEnterCar *)new CTaskComplexEnterCarAsPassenger(v, 0, false)
+                  : (CTaskComplexEnterCar *)new CTaskComplexEnterCarAsDriver(v);
+    task->SetMoveState(PEDMOVE_RUN);
+    ped->GetPedIntelligence()->GetTaskManager()->SetTask(task, CTaskManager::TASK_PRIORITY_PRIMARY, false);
+    return true;
+}
+
+void remote_exit_vehicle(uint16_t id)
+{
+    CPed *ped = remote_ped_of(id);
+    if (!ped || !ped->m_nPedFlags.bInVehicle)
+        return;
+    // TASK_LEAVE_ANY_CAR (client lama ExitCurrentVehicle): buka pintu, keluar, tutup
+    ped->GetPedIntelligence()->GetTaskManager()->SetTask(new CTaskComplexLeaveAnyCar(0, true, false),
+                                                         CTaskManager::TASK_PRIORITY_PRIMARY, false);
+}
+
+void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d)
+{
+    if (id >= Slots)
+        return;
+    RemoteDrive &r = Drives[id];
+    if (!r.active || r.vehicle != vehicle)
+    {
+        r = RemoteDrive();
+        r.active = true;
+        r.vehicle = vehicle;
+    }
+    r.d = d;
+    r.sync_ms = now_ms();
+    ++r.seq;
+    if (CPed *ped = remote_ped_of(id))
+    {
+        // nyawa tak pernah 0 di sini: mati pemain lain ikut server (S9)
+        ped->m_nHealth = d.health > 0 ? (float)d.health : 1.0f;
+        ped->m_nArmour = (float)d.armour;
+        // client R5 StoreInCarFullSyncData: nyawa kenderaan terus dari sync
+        if (ped->m_nPedFlags.bInVehicle && ped->m_pMyVehicle && ped->m_pMyVehicle->pDriver == ped &&
+            vehicle_of(vehicle) == ped->m_pMyVehicle)
+            ped->m_pMyVehicle->m_nHealth = d.car_health;
+    }
+}
+
+void remote_passenger(uint16_t id, const Passenger &d)
+{
+    if (id >= Slots)
+        return;
+    Drives[id].active = false;
+    if (CPed *ped = remote_ped_of(id))
+    {
+        ped->m_nHealth = d.health > 0 ? (float)d.health : 1.0f;
+        ped->m_nArmour = (float)d.armour;
+    }
+}
+
+// remote_gta.cpp remote_process: setiap frame untuk ped pemain lain yang duduk dalam kenderaan
+void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
+{
+    if (id >= Slots)
+        return;
+    RemoteDrive &r = Drives[id];
+    if (!r.active)
+        return;
+    CVehicle *v = vehicle_of(r.vehicle);
+    if (!v || !ped->m_nPedFlags.bInVehicle || ped->m_pMyVehicle != v || v->pDriver != ped)
+        return;  // pemandu sahaja yang gerakkan kenderaan
+    if (v->GetStatus() == STATUS_WRECKED)
+        return;
+    if (v->GetStatus() != STATUS_PLAYER_PLAYBACKFROMBUFFER)
+        v->SetStatus(STATUS_PLAYER_PLAYBACKFROMBUFFER);  // tiada AI pandu / pedal ikut kita
+    const bool stale = now - r.sync_ms > StaleMs;
+    if (r.applied != r.seq)
+    {
+        r.applied = r.seq;
+        if (!flies_or_floats(v))
+            correct_position(id, v, r);
+    }
+    if (flies_or_floats(v))
+        hold_course(v, r, now, stale);
+    else
+        apply_inputs(v, r, stale);
+    correct_rotation(v, r.d);
+    // siren (bait sync), hon (KEY_CROUCH dalam kenderaan) macam CVehicle::ProcessSirenAndHorn pemain sendiri
+    v->m_nVehicleFlags.bSirenOrAlarm = r.d.siren != 0 && !stale;
+    v->m_cHorn = (!stale && (r.d.keys & KeyHorn)) ? 1 : 0;
+    // condong penunggang motosikal (client R5 SetBikeLean: hanya bila sync beri nilai)
+    if (CRideAnimData *ride = v->GetRideAnimData())
+        if (std::fabs(r.d.lean) > 0.0001f && !stale)
+            ride->m_fAnimLeanLeft = r.d.lean;
+}
+
+void vehicle_remote_cleanup(uint16_t id)
+{
+    if (id < Slots)
+        Drives[id] = RemoteDrive();
+}
+}  // namespace game
+}  // namespace mcsamp

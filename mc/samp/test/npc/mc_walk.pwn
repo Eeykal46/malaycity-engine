@@ -3,17 +3,31 @@
 // npcmodes/recordings/mc_walk.rec (jana dengan npc/make_rec.py) berulang-ulang: jalan ke timur di jalan depan rumah
 // CJ, berhenti, lari balik ke barat. S5b: mesej "MC_S5B_SHOW" dari gamemode = main mc_show.rec sekali (special
 // action), kemudian kembali jalan. S5c: mesej "MC_S5C_AIM" = main mc_aim.rec sekali (M4 / Desert Eagle: bidik +
-// tembak). Compile di CI (.github/workflows/pawn.yml), .amx dalam artifact "amx" folder npcmodes.
+// tembak). S6b: gamemode PutPlayerInVehicle kerusi 0 (OnNPCEnterVehicle) = main rakaman pemandu mc_drive.rec berulang
+// (maju, berhenti, undur balik); RemovePlayerFromVehicle (OnNPCExitVehicle) = kembali jalan. Compile di CI
+// (.github/workflows/pawn.yml), .amx dalam artifact "amx" folder npcmodes.
 #include <a_npc>
+
+#define MODE_WALK 0    // mc_walk berulang
+#define MODE_SHOW 1    // mc_show / mc_aim sekali, lepas tu jalan semula
+#define MODE_DRIVE 2   // S6b: pemandu, mc_drive berulang
+#define MODE_SEAT 3    // S6b: kerusi penumpang (NPC tiada rakaman penumpang: duduk diam)
 
 main()
 {
 }
 
-new bool:ShowOn, ShowTick;
+new Mode = MODE_WALK, ModeTick;
+
+SetMode(mode)
+{
+    Mode = mode;
+    ModeTick = GetTickCount();
+}
 
 public OnNPCSpawn()
 {
+    SetMode(MODE_WALK);
     StartRecordingPlayback(PLAYER_RECORDING_TYPE_ONFOOT, "mc_walk");
     return 1;
 }
@@ -22,29 +36,64 @@ public OnNPCSpawn()
 // S5c: /s5c langkah 6 hantar "MC_S5C_AIM": main rakaman mc_aim (senjata, bidik, tembak) sekali.
 public OnClientMessage(color, text[])
 {
+    if (Mode == MODE_DRIVE || Mode == MODE_SEAT)
+    {
+        return 1;  // dalam kenderaan: rakaman on-foot tak dimain
+    }
     if (!strcmp(text, "MC_S5B_SHOW"))
     {
-        ShowOn = true;
-        ShowTick = GetTickCount();
+        SetMode(MODE_SHOW);
         StartRecordingPlayback(PLAYER_RECORDING_TYPE_ONFOOT, "mc_show");
     }
     else if (!strcmp(text, "MC_S5C_AIM"))
     {
-        ShowOn = true;
-        ShowTick = GetTickCount();
+        SetMode(MODE_SHOW);
         StartRecordingPlayback(PLAYER_RECORDING_TYPE_ONFOOT, "mc_aim");
     }
     return 1;
 }
 
+// S6b: /s6b langkah 2 PutPlayerInVehicle(MC_Walker, Sultan, 0). samp-npc panggil ini bila terima RPC 70.
+public OnNPCEnterVehicle(vehicleid, seatid)
+{
+    if (seatid == 0)
+    {
+        SetMode(MODE_DRIVE);
+        StartRecordingPlayback(PLAYER_RECORDING_TYPE_DRIVER, "mc_drive");
+    }
+    else
+    {
+        SetMode(MODE_SEAT);
+        StopRecordingPlayback();
+    }
+    return 1;
+}
+
+// S6b: /s6b langkah 5 RemovePlayerFromVehicle (RPC 71): kembali jalan
+public OnNPCExitVehicle()
+{
+    SetMode(MODE_WALK);
+    StartRecordingPlayback(PLAYER_RECORDING_TYPE_ONFOOT, "mc_walk");
+    return 1;
+}
+
 public OnRecordingPlaybackEnd()
 {
-    // rakaman jalan yang diganti mc_show tamat serta-merta: jangan mula semula mc_walk
-    if (ShowOn && GetTickCount() - ShowTick < 1000)
+    // rakaman lama yang baru diganti (tukar mod kurang 1 s lalu): jangan mula semula apa-apa
+    if (GetTickCount() - ModeTick < 1000)
     {
         return 1;
     }
-    ShowOn = false;
+    if (Mode == MODE_DRIVE)
+    {
+        StartRecordingPlayback(PLAYER_RECORDING_TYPE_DRIVER, "mc_drive");
+        return 1;
+    }
+    if (Mode == MODE_SEAT)
+    {
+        return 1;
+    }
+    SetMode(MODE_WALK);
     StartRecordingPlayback(PLAYER_RECORDING_TYPE_ONFOOT, "mc_walk");
     return 1;
 }

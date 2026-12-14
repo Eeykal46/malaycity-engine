@@ -140,8 +140,17 @@ dua kali.
   task GTA dikesan lalu RPC 26 / 154 dihantar (RemovePlayerFromVehicle tiada 154, macam SA-MP PC), sync 200 (kekunci
   dari pedal + bendera GTA dan butang sentuh dibaca tanpa paksa nampak) + 211. Pemain sendiri keluar serta-merta bila
   SetPlayerPos / SpawnPlayer / ClearAnimations dalam kenderaan (a_samp). Teras `vehicles.cpp`, jambatan
-  `vehicle_gta.cpp`; tiada pintu / UI baru; panduan `mc/samp/test/S6_PANDUAN.md`. **S6b**: pemain lain dalam kenderaan
-  (terima 200 / 211, animasi naik / keluar dari RPC 26 / 154) + butang G penumpang (demo UI dulu).
+  `vehicle_gta.cpp`; tiada pintu / UI baru; panduan `mc/samp/test/S6_PANDUAN.md`. **S6b pemain lain dalam kenderaan
+  kod siap 14 Dis (petang)** (ikut client R5 / client Android lama `CRemotePlayer`): sync 200 = ped duduk pemandu terus,
+  kenderaan ikut sync (laju sync + tolakan 0.06 ke kedudukan bila paket sampai, lompat bila > 8 m / z > 0.5 m, putaran
+  25% ke kuaternion sync setiap frame + laju pusing dihad 0.02, pedal + stereng dari kekunci macam
+  `ProcessControlInputs` dengan status `STATUS_PLAYER_PLAYBACKFROMBUFFER` supaya AI GTA tak ambil alih; nyawa
+  kenderaan, hon, siren, condong motosikal; heli / kapal terbang / bot ikut kedudukan ramalan sebab GTA tiada tujahan
+  untuk ped skrip), sync 211 = kerusi penumpang (kerusi mesti wujud + kosong), sync 207 semasa dalam kenderaan = keluar
+  terus (kecuali aksi khas 3 / 4), RPC 26 / 154 dari server = task GTA naik (lari ke pintu) / keluar dengan animasi;
+  sync kenderaan ditunggu 3 s / 2.5 s supaya animasi habis. Teras `vehicles.cpp`, jambatan baru
+  `remote_vehicle_gta.cpp`; tiada pintu / UI baru. NPC laptop: rakaman pemandu `mc_drive.rec` (NPC tiada sync
+  penumpang / RPC 26 / 154). **Butang G** penumpang: demo 4 konsep dihantar, tunggu user pilih.
 - **S7 Kenderaan 2 (13):** tak berpemandu (209), trailer (210, 148, 149), DamageStatus (106 dua arah), OnVehicleDeath
   (136), VehicleParams (24) + pintu/tingkap/bonet/but + alarm, Plate (123), LinkToInterior (65), DisableRemoteVehicle
   Collisions (167).

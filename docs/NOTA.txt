@@ -1072,3 +1072,68 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   Teleport kenderaan dengan pemain dalam, SetHeading 180, SetMoveSpeed z 0.2, TASK_LEAVE_ANY_CAR lewat
   CEventScriptCommand, warp pemandu / penumpang + kamera di belakang, keluar penumpang dengan butang kereta, kuaternion
   kenderaan → sudut z server, keluar serta-merta bila SetPlayerPos / SpawnPlayer / ClearAnimations dalam kenderaan.
+
+== 14 Dec 2026 13:18 MYT, eeeykal46: S6b pemain lain dalam kenderaan (+ demo butang G) ==
+- User 12:24 "nanti aku test, langkah  seterusnya" (lepas S6a chat lain). Butang G = UI baru: skill malaycity-ui,
+  demo 4 konsep tools/demo/demo_g.html ?c=1..4 (gambar Playwright): 1 G dalam panel C13 (app lama, LED biru dekat
+  kereta + tip), 2 plat G sebelah butang kereta GTA, 3 pil "G PASSENGER 3 SEATS" atas kereta, 4 G + pilih kerusi
+  (tambahan, bukan SA-MP asal). 13:12 user: "aku nak no 2 tapi buat icon button bulat dalam tu tulis G saja nanti aku
+  nak ganti guna icon button lain semua". 13:16: "kalau G_3 aku nak demo macam fivem" -> demo 3 gaya FiveM dibuat, tunggu
+  pilihan akhir sebelum kod G. Client lama: GbuttonEnterVehicleAsPassenger (kenderaan terdekat < 8 m, payung terjun
+  dibuang, EnterVehicle penumpang + RPC 26).
+- Rujukan S6b: client R5 CRemotePlayer (StoreInCarFullSyncData / StorePassengerFullSyncData / StoreOnFootFullSyncData,
+  UpdateInCarMatrixAndSpeed + UpdateInCarTargetPosition bila paket sampai, UpdateVehicleRotation setiap frame,
+  EnterVehicle / ExitVehicle), client Android lama remoteplayer.cpp + netgame.cpp + Quaternion.cpp (SetFromMatrix =
+  quat_from_matrix kita; GetMatrix RW right/up/at = GTA kanan/hadapan/atas; Slerp t 0 = a), open.mp
+  PlayerVehicleSync / PlayerPassengerSync::write (format 200 / 211 server -> client: 200 kuaternion mampat
+  ReadNormQuat, laju ReadVector, u16 nyawa kenderaan, nyawa/perisai nibble 0xF = 100 lain n*7, bit siren, bit gear,
+  bit + u32 condong / Hydra, bit + u16 treler), decomp GTA (TaskCar*, CAutomobile::ProcessControlInputs / ProcessAI,
+  CBike, CHeli::ProcessFlyingCarStuff, script8 TASK_ENTER_CAR_* / TASK_LEAVE_ANY_CAR, GivePedScriptedTask), decomp
+  samp-npc (ref samp037/bot: RPC 70 -> OnNPCEnterVehicle(vehicleid, seatid), RPC 71 -> OnNPCExitVehicle(), rakaman
+  pemandu mesti gandaan 67 bait selepas kepala 8 bait versi 1000).
+- Teras vehicles.cpp: packet_incar / packet_passenger -> RemoteCars (atas kaki / pemandu / penumpang), data rosak dibuang
+  (MC_QuatOk / PosOk / VelOk client lama), log bila mula / tukar (had 40 lalu setiap 50). seat_remote: ped mesti di kerusi
+  sync (R5); kenderaan / kerusi lain = keluar dulu ("moved from vehicle ... to ..."); animasi naik RPC 26 ditunggu 3 s;
+  selepas animasi keluar RPC 154 sync kenderaan diabai 2.5 s; gagal (kerusi diduduki / tiada) log sekali; aksi khas +
+  senjata pemain lain direset bila duduk. rpc_enter (26) / rpc_exit (154) = task GTA dengan animasi (dulu log sahaja).
+  vehicles_remote_onfoot (dari packet_onfoot): dalam kenderaan + aksi khas bukan 3 / 4 + tiada animasi keluar = keluar
+  terus. remote_players: nyawa nametag dari 200 / 211, aksi khas + senjata on-foot tak diproses semasa dalam
+  kenderaan, reset bila StreamOut. network.cpp: 200 / 211 ke vehicles_packet.
+- Jambatan baru remote_vehicle_gta.cpp: remote_seat (kerusi, task 701/700 + kenderaan sasaran, task keluar),
+  remote_put_in_vehicle (WARP_CHAR_INTO_CAR(_AS_PASSENGER): FlushImmediately(false) + CTaskSimpleCarSetPedInAsDriver /
+  AsPassenger pintu ComputeTargetDoorToEnterAsPassenger; treler tiada pemandu; kerusi penumpang < m_nMaxPassengers +
+  kosong), remote_remove_from_vehicle (WARP_CHAR_FROM_CAR_TO_COORD: FlushImmediately(true) + Teleport 2 m kiri),
+  remote_enter_vehicle (CTaskComplexEnterCarAsDriver / AsPassenger pintu 0 = terdekat, lari; SetTask PRIMARY terus,
+  bukan CEventScriptCommand, supaya remote_seat nampak task dalam frame sama), remote_exit_vehicle
+  (CTaskComplexLeaveAnyCar). Kenderaan pemandu pemain lain: STATUS_PLAYER_PLAYBACKFROMBUFFER (status rakaman kereta
+  GTA: ProcessAI tak sentuh pedal, tiada AI pandu; motosikal stabil automatik), pedal + stereng setiap frame dari
+  kekunci macam ProcessControlInputs (stereng licin 0.2 x timestep, minyak / brek / undur, brek tangan; sync senyap
+  > 1 s = lepas pedal + brek tangan bila hampir berhenti). Paket baru: laju sync + tolakan 0.06 bila > 0.05 m, Teleport
+  bila > 8 m mendatar / > 0.5 m menegak (2 m kapal terbang / heli / bot). Setiap frame: laju pusing dihad 0.02, putaran
+  slerp(sync, semasa, 0.75), matriks dari kuaternion + UpdateRwMatrix. Heli / kapal terbang / bot: laju sync + tolakan
+  0.1 ke kedudukan ramalan (had 10 frame), graviti satu frame dibalas, kipas heli 0.22 + enjin hidup. Siren, hon
+  (KEY_CROUCH 2 = m_cHorn), condong motosikal (m_fAnimLeanLeft), nyawa ped + kenderaan dari sync. remote_gta.cpp:
+  ped dalam kenderaan -> vehicle_remote_apply walaupun tiada sync 207; task naik / keluar aktif = move_remote tak
+  jalan; remote_destroy -> vehicle_remote_cleanup.
+- Ujian: mc_test.pwn TEST_PHASE S6b, /s6b 8 langkah (Sultan diletak 2507.5 -1674 sudut 90 nyawa 1000, PutPlayerInVehicle
+  MC_Walker 0 + mesej "walker: drive now", SetVehicleHealth 600 (bukan NPC: NPC hantar nyawa rakaman), PutPlayerInVehicle
+  1 (bukan NPC), RemovePlayerFromVehicle, "walker: enter now" / "exit now" (bukan NPC)), S6bReport keadaan walker +
+  Sultan + jarak dari mula + nyawa + OnPlayerEnter/ExitVehicle walker. NPC mc_walk.pwn: mod WALK / SHOW / DRIVE / SEAT,
+  OnNPCEnterVehicle kerusi 0 = mc_drive berulang, OnNPCExitVehicle = mc_walk, mesej S5b/S5c diabai dalam kenderaan.
+  make_rec.py "drive": 216 blok x 67 bait, 21.6 s (diam 2 s, maju 29.5 m ke barat laju trapezium 6 m/s, brek, diam
+  2 s, undur 4 m/s, diam 2 s; nyawa 1000 lalu 600 dari berhenti), z 13.2 anggaran. pawn.yml jana mc_drive.rec. Game
+  palsu: ENTER_VEHICLE dilapor semasa task naik (macam jambatan), log remote_incar bila kekunci berubah. MC_SAMP_PHASE
+  S6b. CI: Test_D 400 s (/s6b ~332 s, /q ~380 s), MC_Walker 410 s + pencetus drive / enter / exit, timeout job 20 min.
+- CI tempatan penuh (open.mp linux-x86 + pawncc 3.10.10 + samp_test): STEP PASS, Test_A/B/C, MC_Walker (44 semakan),
+  Test_D (198 semakan) 0 gagal, server 67/67 + fail /save /rs. Konsol S6B: langkah 3 "walker state 2 (driver), vehicle
+  2, seat 0, Sultan at (2492.4, -1674.0, 13.3) 15.0 m from the start", langkah 4 nyawa 600, langkah 5 "state 3
+  (passenger), vehicle 2, seat 1", langkah 6 on foot, langkah 7 driver + OnPlayerEnterVehicle 1, langkah 8 on foot +
+  OnPlayerExitVehicle 1. Test_D: "put in vehicle 2 (model 560) as driver (sync 200)", kekunci 8, "health 600 (sync
+  200)", "moved from vehicle 2 seat 0 to vehicle 2 seat 1" + "as passenger, seat 1 (sync 211)", "on foot again (sync
+  207)", "enters vehicle 2 ... enter animation" -> 200 sampai 1.5 s kemudian, ped didudukkan task (bukan put), "exits
+  vehicle 2: exit animation". Nota game palsu: laju z 0.2 kekal selepas SetVehicleVelocity S6a (tiada graviti), jadi
+  "speed 36 km/h" semasa berhenti dalam log palsu sahaja.
+- Semakan tempatan lain: check_a64 lulus remote_vehicle_gta, remote_gta, vehicles, remote_players, network, doors;
+  pawncc mc_test.pwn + npc/mc_walk.pwn tanpa amaran; make_rec walk / show sama bait dengan sebelum.
+- Belum disahkan (perlu telefon): kereta pemain lain licin + atas jalan, pedal / stereng dari kekunci, asap ikut nyawa
+  sync, ped pemandu / penumpang duduk betul, animasi naik / keluar pemain lain, heli / kapal terbang / bot.

@@ -9,10 +9,18 @@
 # S5c: rakaman ketiga mc_aim (arg "aim"): MC_Walker berdiri di jalan, muka ke selatan (arah spawn) dan ikut urutan
 # /s5c langkah 6-10 (setiap satu 4 s): pegang M4, bidik (KEY_HANDBRAKE 128), bidik + tembak (+ KEY_FIRE 4), Desert
 # Eagle bidik + tembak, tangan kosong. NPC tiada aim 203: telefon bidik lurus ke hadapan ped.
+# S6b: rakaman keempat mc_drive (arg "drive", rakaman PEMANDU): MC_Walker dalam Sultan putih (mc_test.pwn /s6b langkah
+# 2 PutPlayerInVehicle, skrip NPC mula rakaman dalam OnNPCEnterVehicle) di jalan MC_Walker (y -1674), muka ke barat:
+# diam 2 s, pecut ke barat (KEY_SPRINT) sampai x 2478, brek (KEY_JUMP), berhenti 2 s, undur balik ke timur (KEY_JUMP,
+# brek undur = KEY_SPRINT) ke tempat mula, diam 2 s (kira-kira 21 s, skrip NPC main berulang). Nyawa kenderaan 1000
+# masa maju, 600 dari saat berhenti (telefon: asap enjin ikut nyawa dalam sync 200).
 # Format (SA-MP wiki ".rec file"): kepala 8 bait (int 1000, int 2 = on-foot), kemudian blok 72 bait = u32 masa (ms) +
 # ONFOOT_SYNC_DATA 68 bait (lr, ud, kekunci, pos xyz, quaternion w x y z, nyawa, perisai, senjata, aksi khas, laju xyz,
-# surf xyz, id kenderaan surf, animasi). Laju dalam unit GTA (meter setiap frame 50 fps).
-#   python3 make_rec.py <output.rec> [walk | show | aim]
+# surf xyz, id kenderaan surf, animasi). Laju dalam unit GTA (meter setiap frame 50 fps). Pemandu: kepala (int 1000,
+# int 1), blok 67 bait = u32 masa + INCAR_SYNC_DATA 63 bait (id kenderaan, lr, ud, kekunci, quaternion w x y z, pos xyz,
+# laju xyz, f32 nyawa kenderaan, nyawa, perisai, senjata, siren, gear, u16 treler, f32 laju keretapi); samp-npc tolak
+# fail yang saiznya bukan gandaan 67 (bot/net/netgame.cpp decomp SA-MP).
+#   python3 make_rec.py <output.rec> [walk | show | aim | drive]
 import math
 import struct
 import sys
@@ -107,6 +115,68 @@ def build_aim():
     return blocks, time_ms
 
 
+# S6b: rakaman pemandu (Sultan, jalan MC_Walker)
+DRIVE_START_X = 2507.5   # S6B_START_X mc_test.pwn (Sultan diletak di sini langkah 1)
+DRIVE_END_X = 2478.0
+DRIVE_Y = -1674.0        # jalan MC_Walker (ROAD_Y)
+DRIVE_Z = 13.2           # tengah Sultan atas jalan (anggaran; telefon betulkan beza kecil ikut sync)
+DRIVE_VEHICLE = 2        # S6Car2 mc_test.pwn (samp-npc hantar id kenderaan yang NPC duduk)
+KEY_SPRINT = 8           # minyak
+KEY_JUMP = 32            # brek / undur
+FORWARD_SPEED = 6.0      # m/s
+REVERSE_SPEED = 4.0
+
+
+def drive_block(time_ms, x, speed_x, keys, health):
+    w, qx, qy, qz = quaternion(HEADING_WEST)
+    return struct.pack("<IHHHH4f3f3ffBBBBBHf", time_ms, DRIVE_VEHICLE, 0, 0, keys, w, qx, qy, qz,
+                       x, DRIVE_Y, DRIVE_Z, speed_x / 50.0, 0.0, 0.0, health, 100, 0, 0, 0, 0, 0, 0.0)
+
+
+def build_drive():
+    blocks = []
+    time_ms = 0
+
+    def hold(x, ms, health):
+        nonlocal time_ms
+        for _ in range(ms // STEP_MS):
+            blocks.append(drive_block(time_ms, x, 0.0, 0, health))
+            time_ms += STEP_MS
+
+    def move(x0, x1, top, accel_s, brake_s, go_keys, brake_keys, health):
+        # laju trapezium: pecut accel_s, laju tetap, brek brake_s; sampel setiap STEP_MS, sampel akhir tepat di x1
+        nonlocal time_ms
+        direction = 1.0 if x1 > x0 else -1.0
+        distance = abs(x1 - x0)
+        cruise = (distance - top * (accel_s + brake_s) / 2.0) / top
+        total = accel_s + cruise + brake_s
+        steps = int(math.ceil(total * 1000 / STEP_MS))
+        for i in range(steps + 1):
+            t = min(i * STEP_MS / 1000.0, total)
+            if t < accel_s:
+                v = top * t / accel_s
+                s = top * t * t / (2.0 * accel_s)
+                keys = go_keys
+            elif t < accel_s + cruise:
+                v = top
+                s = top * accel_s / 2.0 + top * (t - accel_s)
+                keys = go_keys
+            else:
+                left = total - t
+                v = top * left / brake_s
+                s = distance - top * left * left / (2.0 * brake_s)
+                keys = brake_keys if left > 0.0 else 0
+            blocks.append(drive_block(time_ms, x0 + direction * s, direction * v, keys, health))
+            time_ms += STEP_MS
+
+    hold(DRIVE_START_X, 2000, 1000.0)
+    move(DRIVE_START_X, DRIVE_END_X, FORWARD_SPEED, 2.0, 2.0, KEY_SPRINT, KEY_JUMP, 1000.0)  # maju ke barat
+    hold(DRIVE_END_X, 2000, 600.0)
+    move(DRIVE_END_X, DRIVE_START_X, REVERSE_SPEED, 1.0, 1.0, KEY_JUMP, KEY_SPRINT, 600.0)  # undur ke timur
+    hold(DRIVE_START_X, 2000, 600.0)
+    return blocks, time_ms
+
+
 def build():
     blocks = []
     time_ms = 0
@@ -135,17 +205,20 @@ def build():
 
 
 def main():
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("walk", "show", "aim")):
-        print("usage: make_rec.py <output.rec> [walk | show | aim]", file=sys.stderr)
+    kinds = ("walk", "show", "aim", "drive")
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in kinds):
+        print("usage: make_rec.py <output.rec> [walk | show | aim | drive]", file=sys.stderr)
         return 2
     kind = sys.argv[2] if len(sys.argv) == 3 else "walk"
-    blocks, duration = build_show() if kind == "show" else build_aim() if kind == "aim" else build()
+    builders = {"walk": build, "show": build_show, "aim": build_aim, "drive": build_drive}
+    blocks, duration = builders[kind]()
+    rec_type, size = (1, 67) if kind == "drive" else (2, 72)  # 1 pemandu, 2 on-foot
     with open(sys.argv[1], "wb") as f:
-        f.write(struct.pack("<ii", 1000, 2))
+        f.write(struct.pack("<ii", 1000, rec_type))
         for b in blocks:
-            assert len(b) == 72
+            assert len(b) == size
             f.write(b)
-    print("%s: %d blocks x 72 bytes, %.1f s" % (sys.argv[1], len(blocks), duration / 1000.0))
+    print("%s: %d blocks x %d bytes, %.1f s" % (sys.argv[1], len(blocks), size, duration / 1000.0))
     return 0
 
 

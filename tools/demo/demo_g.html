@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<!-- Demo butang G (naik kenderaan sebagai penumpang, fasa S6b), 4 konsep untuk user pilih. Gaya C13 "Armor Plate" app
+     lama (panel kekunci S5b) + pulau gaya launcher. Pemain berdiri dekat kereta yang ada kerusi penumpang kosong.
+     ?c=1  G dalam panel kekunci (macam app lama): LED G menyala bila dekat kereta + tip
+     ?c=2  plat G berasingan sebelah butang kereta GTA, muncul bila dekat kereta sahaja
+     ?c=3  pulau penumpang atas kereta (ikut kereta dalam dunia), ketik untuk naik
+     ?c=4  G dalam panel buka pemilih kerusi (pandangan atas kereta, kerusi kosong / berpenghuni) - tambahan pilihan
+     Saiz iPhone 13 Pro landskap 844x390. Tiada kuning. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:McTek;src:url("../../mc/ui/mcui/f/tektur900y.ttf");font-weight:900}
+@font-face{font-family:McMono;src:url("../../platform/ios/launcher/assets/launcher/media/fonts/share-tech-mono-latin-400-normal.woff2")}
+@font-face{font-family:McSans;src:url("../../mc/ui/mcui/f/LiberationSans-Bold.ttf");font-weight:700}
+:root{--red:#FF2E4D;--blue:#3EE6FF}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:844px;height:390px;overflow:hidden;background:#05070c}
+body{position:relative;font-family:Inter,-apple-system,system-ui,sans-serif;color:#fff}
+.sky{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 85%,#22324f 0%,#0f1729 50%,#05070c 100%)}
+.ground{position:absolute;left:-10%;right:-10%;bottom:-60px;height:200px;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 25%,#1d2330 0%,#0b0e15 70%)}
+.building{position:absolute;bottom:150px;background:linear-gradient(180deg,#111827,#0a0f19);opacity:.9}
+.lamp{position:absolute;height:2px;border-radius:2px;background:#ff9a6a;opacity:.3;filter:blur(1px)}
+.radar{position:absolute;left:22px;top:22px;width:80px;height:80px;border-radius:50%;border:3px solid rgba(0,0,0,.75);
+  background:radial-gradient(circle,#2b3a2b 0%,#1a241a 70%);box-shadow:0 0 0 1px rgba(255,255,255,.15);opacity:.8}
+.radar:after{content:"";position:absolute;left:50%;top:50%;width:0;height:0;transform:translate(-50%,-60%);
+  border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:10px solid #fff}
+.hud{position:absolute;right:18px;top:22px;text-align:right;font:900 15px McTek,Impact,sans-serif;opacity:.8}
+.hud .clock{color:#d8d8d8;font-size:14px}
+.hud .money{color:#3a9b44;letter-spacing:1px;text-shadow:1px 1px 0 #000}
+.hud .hp{display:inline-block;width:86px;height:7px;background:#5a1010;border:1px solid #000;margin-top:4px}
+.hud .hp i{display:block;width:80%;height:100%;background:#b4191d}
+.gb{position:absolute;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.28);
+  display:flex;align-items:center;justify-content:center;font:900 9px McTek,Impact,sans-serif;color:rgba(255,255,255,.55);letter-spacing:1px}
+.gb svg{width:60%;height:60%}
+.stick{position:absolute;left:150px;bottom:44px;width:96px;height:96px;border-radius:50%;border:2px dashed rgba(255,255,255,.16)}
+.stick i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,255,255,.12)}
+.ped{position:absolute;left:372px;bottom:86px;width:40px}
+.car{position:absolute;left:428px;bottom:78px;width:236px}
+.isl{position:absolute;left:50%;top:9px;transform:translateX(-50%);height:32px;padding:0 16px 0 13px;display:flex;align-items:center;
+  gap:9px;background:#000;font:400 11.5px McMono,monospace;letter-spacing:.12em;text-transform:uppercase;color:#F5F5F7;white-space:nowrap;
+  clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);box-shadow:inset 0 0 0 1px rgba(255,46,77,.75)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);flex:none}
+#chat{position:absolute;left:15.6%;top:46px;width:58.6%;display:flex;flex-direction:column}
+#chat .l{font:700 10px McSans,Arial,sans-serif;line-height:10.58px;color:#fff;
+  text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,1px 1px #000,-1px -1px #000,1px -1px #000,-1px 1px #000}
+/* --- butang C13 Armor Plate (sama panel kekunci S5b) --- */
+.kp{position:absolute;left:7px;top:146px;display:flex;gap:6px}
+.k{position:relative;width:38px;height:36px}
+.k .pl{position:absolute;inset:0;border-radius:4.3px;overflow:hidden;
+  background:linear-gradient(180deg,rgb(56,56,62) 0%,rgb(56,56,62) 32%,rgb(17,17,20) 66%,rgb(17,17,20) 100%);
+  box-shadow:0 2.5px 0 rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1.5px 0 rgba(0,0,0,.6)}
+.k .led{position:absolute;left:16%;right:16%;top:6.5%;height:2.3px;border-radius:2px;background:var(--red);
+  box-shadow:0 0 5px rgba(255,46,77,.9),0 0 2px rgba(255,46,77,.7)}
+.k .scr{position:absolute;bottom:3.4px;width:2.4px;height:2.4px;border-radius:50%;background:rgba(128,128,136,.9)}
+.k .scr.l{left:3.4px}.k .scr.r{right:3.4px}
+.k .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:2px;
+  font:400 14px McMono,monospace;color:rgb(232,232,234);text-shadow:.6px 0 0 rgb(232,232,234)}
+.k .t.s{font-size:12px;letter-spacing:.02em}
+.k svg{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-9px 0 0 -10px}
+/* menyala: dekat kereta (LED biru berdenyut + bingkai merah nipis) */
+.k.on .led{background:var(--blue);box-shadow:0 0 6px rgba(62,230,255,.95),0 0 2px rgba(62,230,255,.8)}
+.k.on .pl{box-shadow:0 2.5px 0 rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,46,77,.7),inset 0 1px 0 rgba(255,255,255,.2)}
+.k.on .t{color:#fff}
+.k.big{width:50px;height:48px}
+.k.big .t{font-size:13px;align-items:flex-end;padding:0 0 8px 0}
+.k.big svg{top:9px;width:19px;height:19px;margin:0 0 0 -9.5px}
+.tip{position:absolute;padding:4px 8px;background:rgba(0,0,0,.82);font:400 8.5px McMono,monospace;letter-spacing:.13em;color:#F5F5F7;
+  display:flex;align-items:center;gap:6px;white-space:nowrap;
+  clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);box-shadow:inset 0 0 0 1px rgba(255,46,77,.55)}
+/* konsep 3: pulau penumpang atas kereta */
+.wpill{position:absolute;height:30px;padding:0 12px 0 6px;display:flex;align-items:center;gap:8px;background:#000;
+  font:400 10.5px McMono,monospace;letter-spacing:.14em;color:#F5F5F7;white-space:nowrap;
+  clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);box-shadow:inset 0 0 0 1px rgba(255,46,77,.8)}
+.wpill .g{width:20px;height:20px;display:flex;align-items:center;justify-content:center;background:var(--red);color:#000;
+  font:900 12px McTek,Impact,sans-serif;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)}
+.wpill .n{color:rgba(245,245,247,.55)}
+.stem{position:absolute;width:1px;background:linear-gradient(180deg,rgba(255,46,77,.8),rgba(255,46,77,0))}
+/* konsep 4: pemilih kerusi */
+.seats{position:absolute;width:178px;padding:9px 10px 10px;background:rgba(6,6,9,.92);
+  clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);box-shadow:inset 0 0 0 1px rgba(255,46,77,.6)}
+.seats .h{font:400 8.5px McMono,monospace;letter-spacing:.16em;color:#F5F5F7;display:flex;justify-content:space-between;margin-bottom:7px}
+.seats .h span:last-child{color:rgba(245,245,247,.5)}
+.seats .body{position:relative;margin:0 auto;width:74px;height:120px;border-radius:22px 22px 16px 16px;
+  background:linear-gradient(180deg,#1a1c22,#101115);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.seats .ws{position:absolute;left:12px;right:12px;top:16px;height:14px;border-radius:6px 6px 2px 2px;background:rgba(62,230,255,.12)}
+.seat{position:absolute;width:24px;height:26px;border-radius:5px;display:flex;align-items:center;justify-content:center;
+  font:400 10px McMono,monospace;background:#26272d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);color:#e8e8ea}
+.seat.busy{background:#14151a;color:rgba(232,232,234,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.seat.pick{background:#3a0d16;color:#fff;box-shadow:inset 0 0 0 1px var(--red),0 0 8px rgba(255,46,77,.6)}
+.seats .f{margin-top:8px;font:400 7.5px McMono,monospace;letter-spacing:.12em;color:rgba(245,245,247,.6);text-align:center}
+.label{position:absolute;right:16px;bottom:12px;text-align:right;font:900 11px McTek,Impact,sans-serif;letter-spacing:2px;color:rgba(255,255,255,.6)}
+.label b{color:var(--red)}
+.note{position:absolute;left:16px;bottom:12px;font:400 8px McMono,monospace;letter-spacing:.1em;color:rgba(255,255,255,.45)}
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<div class="building" style="left:40px;width:120px;height:120px"></div>
+<div class="building" style="left:200px;width:70px;height:170px"></div>
+<div class="building" style="left:560px;width:90px;height:150px"></div>
+<div class="building" style="left:680px;width:130px;height:100px"></div>
+<div class="lamp" style="left:270px;bottom:150px;width:80px"></div>
+<div class="lamp" style="left:520px;bottom:152px;width:60px"></div>
+<div class="ground"></div>
+<div class="radar"></div>
+<div class="hud"><div class="clock">12:30</div><div class="money">$00012500</div><div class="hp"><i></i></div></div>
+<div class="isl"><span class="dot"></span><span>2 PLAYERS</span></div>
+<div id="chat">
+  <div class="l"><span style="color:#33CCFF">MC_Walker:</span> naik la, aku drive</div>
+  <div class="l">Welcome to MALAY CITY</div>
+</div>
+<div class="stick"><i></i></div>
+<div class="gb" style="right:26px;bottom:34px;width:62px;height:62px">PUNCH</div>
+<div class="gb" style="right:100px;bottom:22px;width:44px;height:44px">JUMP</div>
+<div class="gb" style="right:96px;bottom:78px;width:44px;height:44px">RUN</div>
+<!-- butang kereta GTA (masuk sebagai pemandu), muncul sendiri bila dekat kereta -->
+<div class="gb" id="gCar" style="right:30px;top:150px;width:54px;height:54px">
+  <svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.6"><path d="M3 15 L5 10 Q6 8 8 8 L16 8 Q18 8 19 10 L21 15 L21 18 L3 18 Z"/><circle cx="7" cy="18" r="1.8" fill="rgba(255,255,255,.7)"/><circle cx="17" cy="18" r="1.8" fill="rgba(255,255,255,.7)"/></svg>
+</div>
+<svg class="ped" viewBox="0 0 44 110">
+  <circle cx="22" cy="10" r="8" fill="#0b0d12" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+  <path d="M10 22 Q22 18 34 22 L37 60 L30 60 L29 105 L23 105 L22 66 L21 105 L15 105 L14 60 L7 60 Z" fill="#0b0d12" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+</svg>
+<!-- kereta (Sultan), MC_Walker di kerusi pemandu -->
+<svg class="car" id="car" viewBox="0 0 236 84">
+  <path d="M6 58 L10 44 Q14 38 26 37 L64 34 L88 16 Q94 12 104 12 L160 12 Q170 12 178 18 L202 34 L222 38 Q232 41 232 52 L232 62 L6 62 Z"
+        fill="#0d1018" stroke="rgba(255,255,255,.32)" stroke-width="1.2"/>
+  <path d="M96 20 L104 17 L132 17 L132 34 L76 34 Z" fill="rgba(62,230,255,.10)" stroke="rgba(255,255,255,.22)" stroke-width=".8"/>
+  <path d="M138 17 L160 17 Q168 17 174 22 L188 34 L138 34 Z" fill="rgba(62,230,255,.10)" stroke="rgba(255,255,255,.22)" stroke-width=".8"/>
+  <circle cx="118" cy="27" r="5" fill="#0b0d12" stroke="rgba(255,255,255,.35)" stroke-width=".8"/>
+  <path d="M8 48 L20 47" stroke="rgba(255,46,77,.85)" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M222 46 L230 47" stroke="rgba(240,240,255,.9)" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="52" cy="62" r="15" fill="#07080c" stroke="rgba(255,255,255,.3)" stroke-width="1.2"/>
+  <circle cx="52" cy="62" r="6" fill="#1c1f27"/>
+  <circle cx="190" cy="62" r="15" fill="#07080c" stroke="rgba(255,255,255,.3)" stroke-width="1.2"/>
+  <circle cx="190" cy="62" r="6" fill="#1c1f27"/>
+</svg>
+<div class="kp" id="kp"></div>
+<div id="extra"></div>
+<div class="note" id="note"></div>
+<div class="label" id="lab"></div>
+<script>
+var c=new URLSearchParams(location.search).get('c')||'1';
+function key(t,o){o=o||{};var cls='k'+(o.on?' on':'')+(o.big?' big':'');var inner;
+  if(t==='<')inner='<svg viewBox="0 0 24 24" fill="none" stroke="rgb(232,232,234)" stroke-width="2.2" stroke-linecap="square"><path d="M15 6 L9 12 L15 18"/></svg>';
+  else if(t==='seat')inner='<svg viewBox="0 0 24 24" fill="none" stroke="'+(o.on?'#fff':'rgb(232,232,234)')+'" stroke-width="2" stroke-linecap="square"><path d="M7 3 L7 14 L17 14 L19 21 M7 14 L5 21 M11 9 L16 9"/></svg><span class="t">G</span>';
+  else inner='<span class="t'+(t.length>=3?' s':'')+'">'+t+'</span>';
+  return '<div class="'+cls+'" id="k_'+t+'"><div class="pl"></div><div class="led"></div><div class="scr l"></div><div class="scr r"></div>'+inner+'</div>';}
+var kp=document.getElementById('kp'),h='';
+var row=['<','TAB','ALT','H','F','Y','N','2'];
+if(c==='1'||c==='4')row=['<','TAB','ALT','H','F','Y','N','G','2'];
+row.forEach(function(k){h+=key(k,{on:k==='G'})});
+kp.innerHTML=h;
+setTimeout(function(){
+  var ex='',car=document.getElementById('car').getBoundingClientRect(),gc=document.getElementById('gCar').getBoundingClientRect();
+  if(c==='1'){var g=document.getElementById('k_G').getBoundingClientRect();
+    ex+='<div class="tip" style="left:'+(g.left-6)+'px;top:'+(g.bottom+9)+'px"><span class="dot" style="width:5px;height:5px"></span>G = ENTER AS PASSENGER</div>';}
+  if(c==='2'){
+    ex+='<div style="position:absolute;left:'+(gc.left-62)+'px;top:'+(gc.top+3)+'px">'+key('seat',{on:true,big:true})+'</div>';
+    ex+='<div class="tip" style="left:'+(gc.left-150)+'px;top:'+(gc.bottom+12)+'px"><span class="dot" style="width:5px;height:5px"></span>G = PASSENGER &nbsp;·&nbsp; CAR = DRIVE</div>';}
+  if(c==='3'){var px=car.left+car.width*0.55,py=car.top-46;
+    ex+='<div class="stem" style="left:'+px+'px;top:'+(py+30)+'px;height:34px"></div>';
+    ex+='<div class="wpill" style="left:'+(px-70)+'px;top:'+py+'px"><span class="g">G</span><span>PASSENGER</span><span class="n">3 SEATS</span></div>';}
+  if(c==='4'){var g=document.getElementById('k_G').getBoundingClientRect();
+    ex+='<div class="seats" style="left:'+(g.left-50)+'px;top:'+(g.bottom+8)+'px"><div class="h"><span>SULTAN</span><span>PICK SEAT</span></div>'+
+      '<div class="body"><div class="ws"></div>'+
+      '<div class="seat busy" style="left:9px;top:38px">D</div><div class="seat pick" style="right:9px;top:38px">1</div>'+
+      '<div class="seat" style="left:9px;top:76px">2</div><div class="seat" style="right:9px;top:76px">3</div></div>'+
+      '<div class="f">D = MC_WALKER &nbsp;·&nbsp; TAP A SEAT</div></div>';}
+  document.getElementById('extra').innerHTML=ex;
+},0);
+var L={'1':'G DALAM PANEL (APP LAMA)','2':'PLAT G SEBELAH BUTANG KERETA','3':'PULAU PENUMPANG ATAS KERETA','4':'G + PILIH KERUSI'};
+var N={'1':'LED G BIRU BILA DEKAT KERETA, MALAP BILA JAUH',
+  '2':'PLAT G MUNCUL BILA DEKAT KERETA SAHAJA, PANEL TAK BERUBAH',
+  '3':'IKUT KERETA DALAM DUNIA, KETIK PULAU UNTUK NAIK',
+  '4':'TAMBAHAN: SA-MP ASAL TIADA PILIH KERUSI'};
+document.getElementById('lab').innerHTML='<b>'+c+'</b> &nbsp;'+L[c];
+document.getElementById('note').textContent=N[c];
+</script>
+</body>
+</html>

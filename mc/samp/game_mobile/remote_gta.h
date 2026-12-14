@@ -31,5 +31,9 @@ CVehicle *vehicle_of(uint16_t id);
 uint16_t vehicle_id_of(const CVehicle *v);
 // client lama CQuaternion::SetFromMatrix (sync on-foot 207 + pemandu 200)
 void quat_from_matrix(const CMatrix &m, float &qw, float &qx, float &qy, float &qz);
+// S6b (remote_vehicle_gta.cpp): ped pemain lain dalam kenderaan, setiap frame dari remote_process (pemandu: kenderaan
+// ikut sync 200) dan bila ped dibuang
+void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now);
+void vehicle_remote_cleanup(uint16_t id);
 }  // namespace game
 }  // namespace mcsamp
