@@ -5,6 +5,12 @@
      ?c=2  plat G berasingan sebelah butang kereta GTA, muncul bila dekat kereta sahaja
      ?c=3  pulau penumpang atas kereta (ikut kereta dalam dunia), ketik untuk naik
      ?c=4  G dalam panel buka pemilih kerusi (pandangan atas kereta, kerusi kosong / berpenghuni) - tambahan pilihan
+     Pusingan 2 (user 14 Dis 13:12 "no 2 tapi butang bulat tulis G saja", 13:16 "kalau G_3 aku nak demo macam fivem"):
+     ?c=2b butang bulat G sebelah butang kereta GTA (gaya butang GTA, huruf G sahaja; ikon ditukar user kemudian)
+     ?c=3a FiveM teks 3D: [G] ENTER AS PASSENGER terapung di pintu (ketik = naik)
+     ?c=3b FiveM "interact": titik di pintu, kembang jadi senarai F DRIVER / G PASSENGER bila dekat
+     ?c=3c FiveM "target" (mata): ikon mata tengah skrin + senarai pilihan kenderaan
+     ?c=3d FiveM teks bantuan GTA V: kotak hitam atas kiri "Press [G] to enter as passenger"
      Saiz iPhone 13 Pro landskap 844x390. Tiada kuning. -->
 <html>
 <head>
@@ -90,6 +96,35 @@ body{position:relative;font-family:Inter,-apple-system,system-ui,sans-serif;colo
 .seat.busy{background:#14151a;color:rgba(232,232,234,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 .seat.pick{background:#3a0d16;color:#fff;box-shadow:inset 0 0 0 1px var(--red),0 0 8px rgba(255,46,77,.6)}
 .seats .f{margin-top:8px;font:400 7.5px McMono,monospace;letter-spacing:.12em;color:rgba(245,245,247,.6);text-align:center}
+/* pusingan 2 - 2b: butang bulat G, gaya butang sentuh GTA (cakera gelap lutsinar + bingkai putih), huruf G sahaja */
+.gr{position:absolute;border-radius:50%;background:rgba(12,14,20,.38);border:2px solid rgba(255,255,255,.5);
+  display:flex;align-items:center;justify-content:center;font:900 22px McTek,Impact,sans-serif;color:rgba(255,255,255,.9);
+  text-shadow:0 1px 2px rgba(0,0,0,.7);box-shadow:0 0 0 1px rgba(0,0,0,.3)}
+/* 3a-3d: gaya FiveM. kc = kekunci (kotak bucu bulat), mk = penanda pintu */
+.kc{flex:none;width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;
+  border:1.5px solid #fff;background:rgba(255,255,255,.08);font:900 12px McTek,Impact,sans-serif;color:#fff}
+.mk{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;
+  box-shadow:0 0 0 4px rgba(255,255,255,.2),0 0 10px rgba(255,255,255,.75)}
+.f3d{position:absolute;display:flex;align-items:center;gap:8px;padding:5px 11px 5px 5px;background:rgba(0,0,0,.6);
+  border-radius:4px;font:700 11px McSans,Arial,sans-serif;letter-spacing:.06em;color:#fff;white-space:nowrap;
+  text-shadow:0 1px 1px rgba(0,0,0,.8)}
+.f3d .kc{border-color:var(--red);background:rgba(255,46,77,.22)}
+.ia{position:absolute;display:flex;flex-direction:column;gap:4px}
+.ia .row{display:flex;align-items:center;gap:9px;width:150px;padding:4px 12px 4px 4px;border-radius:6px;
+  background:rgba(8,9,13,.84);font:700 10.5px McSans,Arial,sans-serif;letter-spacing:.05em;color:rgba(255,255,255,.72)}
+.ia .row .kc{width:21px;height:21px;border-width:1px;border-color:rgba(255,255,255,.45);font-size:11px}
+.ia .row.on{background:rgba(40,8,14,.9);box-shadow:inset 3px 0 0 var(--red);color:#fff}
+.ia .row.on .kc{background:var(--red);border-color:var(--red);color:#000}
+.eye{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px}
+.tl{position:absolute;display:flex;flex-direction:column;gap:4px}
+.tl .opt{display:flex;align-items:center;gap:9px;width:178px;padding:7px 12px;border-radius:6px;background:rgba(10,11,16,.86);
+  font:700 11px McSans,Arial,sans-serif;letter-spacing:.03em;color:#fff}
+.tl .opt svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--red);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tl .opt.on{background:var(--red);color:#fff}
+.tl .opt.on svg{stroke:#fff}
+.help{position:absolute;left:7px;top:192px;padding:8px 12px;background:rgba(0,0,0,.74);font:700 12px McSans,Arial,sans-serif;
+  color:#fff;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.help .kc{width:19px;height:19px;border:none;border-radius:4px;background:#fff;color:#000;font-size:11px}
 .label{position:absolute;right:16px;bottom:12px;text-align:right;font:900 11px McTek,Impact,sans-serif;letter-spacing:2px;color:rgba(255,255,255,.6)}
 .label b{color:var(--red)}
 .note{position:absolute;left:16px;bottom:12px;font:400 8px McMono,monospace;letter-spacing:.1em;color:rgba(255,255,255,.45)}
@@ -169,13 +204,38 @@ setTimeout(function(){
       '<div class="seat busy" style="left:9px;top:38px">D</div><div class="seat pick" style="right:9px;top:38px">1</div>'+
       '<div class="seat" style="left:9px;top:76px">2</div><div class="seat" style="right:9px;top:76px">3</div></div>'+
       '<div class="f">D = MC_WALKER &nbsp;·&nbsp; TAP A SEAT</div></div>';}
+  // pusingan 2: pintu belakang kereta (kerusi penumpang) dalam koordinat halaman
+  var dx=car.left+car.width*(162/236),dy=car.top+car.height*(40/84);
+  if(c==='2b')ex+='<div class="gr" style="left:'+(gc.left-64)+'px;top:'+gc.top+'px;width:'+gc.width+'px;height:'+gc.height+'px">G</div>';
+  if(c==='3a'){
+    ex+='<div class="mk" style="left:'+dx+'px;top:'+dy+'px"></div>';
+    ex+='<div class="stem" style="left:'+dx+'px;top:'+(dy-36)+'px;height:30px;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0))"></div>';
+    ex+='<div class="f3d" style="left:'+(dx-88)+'px;top:'+(dy-70)+'px"><span class="kc">G</span>ENTER AS PASSENGER</div>';}
+  if(c==='3b'){
+    ex+='<div class="mk" style="left:'+dx+'px;top:'+dy+'px"></div>';
+    ex+='<div class="ia" style="left:'+(dx+14)+'px;top:'+(dy-78)+'px">'+
+      '<div class="row"><span class="kc">F</span>DRIVER SEAT</div>'+
+      '<div class="row on"><span class="kc">G</span>PASSENGER SEAT</div></div>';}
+  if(c==='3c'){var ex0=422,ey0=178;
+    ex+='<svg class="eye" style="left:'+ex0+'px;top:'+ey0+'px" viewBox="0 0 30 30"><path d="M3 15 Q15 4 27 15 Q15 26 3 15 Z" fill="rgba(0,0,0,.35)" stroke="#FF2E4D" stroke-width="2"/><circle cx="15" cy="15" r="4.6" fill="#FF2E4D"/></svg>';
+    ex+='<div class="tl" style="left:'+(ex0+24)+'px;top:'+(ey0-14)+'px">'+
+      '<div class="opt"><svg viewBox="0 0 24 24"><path d="M4 15 L6 10 Q7 8 9 8 L15 8 Q17 8 18 10 L20 15 L20 18 L4 18 Z"/><circle cx="8" cy="18" r="1.6"/><circle cx="16" cy="18" r="1.6"/></svg>Enter as driver</div>'+
+      '<div class="opt on"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20 Q3 14 9 14 Q15 14 15 20"/><path d="M15 6.5 A3 3 0 0 1 15 12.5 M17 14.5 Q21 15 21 20"/></svg>Enter as passenger</div>'+
+      '<div class="opt"><svg viewBox="0 0 24 24"><path d="M5 12 L19 12 M13 6 L19 12 L13 18"/></svg>Cancel</div></div>';}
+  if(c==='3d')ex+='<div class="help">Press <span class="kc">G</span> to enter as passenger</div>';
   document.getElementById('extra').innerHTML=ex;
 },0);
-var L={'1':'G DALAM PANEL (APP LAMA)','2':'PLAT G SEBELAH BUTANG KERETA','3':'PULAU PENUMPANG ATAS KERETA','4':'G + PILIH KERUSI'};
+var L={'1':'G DALAM PANEL (APP LAMA)','2':'PLAT G SEBELAH BUTANG KERETA','3':'PULAU PENUMPANG ATAS KERETA','4':'G + PILIH KERUSI',
+  '2b':'BUTANG BULAT G','3a':'FIVEM: TEKS 3D DI PINTU','3b':'FIVEM: INTERACT','3c':'FIVEM: TARGET (MATA)','3d':'FIVEM: TEKS BANTUAN'};
 var N={'1':'LED G BIRU BILA DEKAT KERETA, MALAP BILA JAUH',
   '2':'PLAT G MUNCUL BILA DEKAT KERETA SAHAJA, PANEL TAK BERUBAH',
   '3':'IKUT KERETA DALAM DUNIA, KETIK PULAU UNTUK NAIK',
-  '4':'TAMBAHAN: SA-MP ASAL TIADA PILIH KERUSI'};
+  '4':'TAMBAHAN: SA-MP ASAL TIADA PILIH KERUSI',
+  '2b':'SEBELAH BUTANG KERETA GTA, MUNCUL BILA DEKAT KERETA. IKON BOLEH TUKAR KEMUDIAN',
+  '3a':'TERAPUNG DI PINTU, IKUT KERETA. KETIK = NAIK PENUMPANG',
+  '3b':'TITIK DI PINTU BILA JAUH, KEMBANG BILA DEKAT. KETIK BARIS',
+  '3c':'MATA TENGAH SKRIN BILA DEKAT KERETA, KETIK PILIHAN',
+  '3d':'KOTAK BANTUAN MACAM GTA V (BAWAH PANEL: ATAS KIRI ADA RADAR + CHAT). KETIK KOTAK = NAIK'};
 document.getElementById('lab').innerHTML='<b>'+c+'</b> &nbsp;'+L[c];
 document.getElementById('note').textContent=N[c];
 </script>
