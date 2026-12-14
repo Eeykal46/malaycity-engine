@@ -1,0 +1,10 @@
+--- a/src/Code/Vehicles/Automobile.cpp
++++ b/src/Code/Vehicles/Automobile.cpp
+@@ -5437,6 +5437,7 @@
+ // The TEST_CAR_LINE_COL_* values are inferred (0.1/0.3/0.2 from the literal pool, DEPTH_MULT assumed 1.0)
+ int32 CAutomobile::ProcessEntityCollision(CEntity *pEntity, CColPoint *aColPoints)
+ {
++    if (mc_samp_no_collision(this, pEntity)) return 0;
+     if (GetStatus() != STATUS_SIMPLE)
+     {
+         m_nVehicleFlags.bVehicleColProcessed = true;

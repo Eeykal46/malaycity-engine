@@ -1265,3 +1265,53 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   S7). Link untuk user (langkah 1 + 3 SAMBUNG): amx
   https://github.com/Eeykal46/malaycity-engine/actions/runs/49306476232/artifacts/16763030530 , IPA
   https://github.com/Eeykal46/malaycity-engine/actions/runs/49306476195/artifacts/16760953527 .
+- 14 Dec 2026 23:26 MYT (eeeykal46): S7b SYNC KENDERAAN TAMBAHAN KOD SIAP. User 23:03 "nanti aku test, langkah
+  seterusnya" (lepas S7a) -> S7b (separuh kedua S7 Kenderaan 2): 209, 210, 148, 149, 167. Tiada UI baru.
+  - Teras baru mc/samp/core/vehicle_sync.cpp + .h (ikut client Android lama localplayer ProcessUnoccupiedSync /
+    SendUnoccupiedData / SendTrailerData, remoteplayer StoreUnoccupiedSyncData / StoreTrailerFullSyncData + treler
+    dalam sync 200, vehiclepool had kadar 209, scriptrpc ScrAttachTrailerToVehicle / ScrDetachTrailerFromVehicle /
+    ScrMcDisableRemoteVehicleCollisions; format open.mp NetCode): 209 hantar bila kenderaan tanpa pemandu, tak
+    ditarik, bukan pegun (laju bukan sifar), dalam 90 m; kerusi penumpang kita kalau kita penumpang pertama (kerusi
+    paling kecil), kalau tiada penumpang pemain = kerusi 0 bila kita paling dekat antara pemain dalam strim; setiap
+    kenderaan 100 ms, maks 3 sebingkai, langkau 100 ms lepas 209 pemain lain. Paksi kanan + hadapan dinormal
+    Gram-Schmidt (double) supaya lulus semakan open.mp (|1-|paksi|| dan titik silang < 0.000001); format lama x10000
+    dibahagi dulu (MC_DecodeUnocAxis). 209 terima: abai kalau pengirim pandu kenderaan tu, ada pemandu di sini atau
+    sedang ditarik. 148 (abai treler == kenderaan, fixes.inc), 149, 167 (bit; id 167 tiada dalam SAMPRPC vendor).
+    Treler dalam sync 200: hantar id treler sebenar atau 0 bila tiada (app lama 0xFFFF; open.mp anggap 0 = "Client is
+    reporting no trailer" lalu lepas di server), terima bit + u16 = sambung (model treler 435/450/584/591/606/607/608/
+    610/611 atau kepala 525) / lepas bila tiada. 210 hantar selepas 200 (server mesti dah tahu treler dari 200: open.mp
+    semak vehicleSync_.TrailerID == treler 210), terima bila sama dengan treler sync 200 terakhir pemain tu, kuaternion
+    dinormal.
+  - vehicles.cpp: RemoteCar.trailer, packet_incar baca bit + u16 treler lepas hydra, send_incar tulis
+    vehicle_sync_local_trailer + vehicle_sync_send_trailer selepas Send, default vehicles_packet -> vehicle_sync_packet,
+    accessor baru vehicle_model / vehicles_local_passenger_seat / vehicles_remote_passenger_seat / vehicles_remote_drives
+    / vehicles_remote_trailer. network.cpp daftar RPC + reset bila putus; local_player.cpp vehicle_sync_process lepas
+    send_onfoot. MC_SAMP_PHASE S7b.
+  - Jambatan baru mc/samp/game_mobile/vehicle_sync_gta.cpp (game.h S7b): baca matriks kanan / hadapan + m_vecMoveSpeed /
+    m_vecTurnSpeed / m_nHealth; terap atas = CrossProduct(kanan, hadapan) + UpdateRwMatrix lalu ikut macam R5 (> 6 m
+    mendatar / 3 m menegak = Teleport(pos, false) + laju; kalau tak laju sync + beza x 0.06 untuk 209 / 0.025 untuk 210
+    paksi yang lari > 0.05 m) + SetTurnSpeed + SetIsStatic(false). Treler: SetTowLink(kepala, true) =
+    ATTACH_TRAILER_TO_CAB (pautan lama dilepas dulu), BreakTowLink = DETACH_TRAILER_FROM_CAB, vehicle_trailer sah bila
+    m_pVehicleBeingTowed->m_pTowingVehicle == kepala. 210 quat_from_matrix / matrix_from_quat (dipindah dari
+    remote_vehicle_gta.cpp ke remote_gta.cpp supaya dikongsi).
+  - Pintu #29-#32 (mc/doors, 32 pintu / 25 fail): "if (mc_samp_no_collision(this, pEntity)) return 0;" baris pertama
+    CAutomobile / CBike / CMonsterTruck / CPhysical::ProcessEntityCollision (client lama UJI81 hook 4 fungsi sama).
+    1 hanya bila RPC 167 aktif + kedua-dua kenderaan model 400-611 + kedua-dua ada pemandu. Physical.cpp.patch dijana
+    semula (2 hunk: graviti S3 + pintu baru).
+  - Ujian: fake_game S7b (treler ikut 10 m di belakang kepala yang dipandu, log apply / attach / detach / collisions,
+    leave_vehicle kosongkan laju supaya tiada 209 palsu), pencetus samp_test "push" (penumpang dalam kenderaan tanpa
+    pemandu = tolak kenderaan tu, kalau tak kenderaan kosong paling dekat dalam 20 m, 2 s pada 2 m/s). PAWN /s7b 11
+    langkah: trak Linerunner 403 id 4 + Article Trailer 435 id 5, NRG-500 ditolak (209 kerusi 0), penumpang Sultan
+    ditolak (209 kerusi 1), AttachTrailerToVehicle + GetVehicleTrailer, pandu trak 10 s (210 + OnTrailerUpdate),
+    DetachTrailerFromVehicle, DisableRemoteVehicleCollisions 1 + MC_Walker pandu Sultan ke barat tembus trak, 0,
+    DestroyVehicle. OnUnoccupiedVehicleUpdate / OnTrailerUpdate dicetak. CI samp_test.yml: Test_D 590 s (/s7b wait 62),
+    MC_Walker 600 s + pencetus on:[TEST_S7B]_walker:_drive_now=drive@1, semakan client + 11 semakan server S7B.
+  - Nota open.mp: 209 ditolak bila laju pusing luar -1..1, paksi tak unit / tak ortogonal, kerusi > 0 tanpa keadaan
+    penumpang kenderaan + kerusi sama, kerusi 0 dari penumpang; updateFromUnoccupied kerusi 0 hanya dari pemain paling
+    dekat; treler yang ditarik hanya dari pemandu kepala. 209 dihantar ke pemain strim kenderaan kecuali pengirim. 210:
+    pengirim mesti pemandu dan treler sama dengan TrailerID sync 200; OnTrailerUpdate. attachTrailer = 148 ke semua,
+    detachTrailer = 149.
+  - Semakan tempatan: units.py tampal semua pintu (setiap fail bertampal ada 1 mc_samp_no_collision); check_a64 lulus
+    Automobile / Bike / MonsterTruck / Physical bertampal, vehicle_sync_gta, remote_gta, remote_vehicle_gta,
+    vehicle_sync, vehicles, local_player, network; pawncc mc_test.pwn tanpa amaran; ci/build.sh OK; ci/run.sh penuh
+    (Test_D /s7b + MC_Walker + server) tengah jalan masa commit; keputusan dalam catatan seterusnya.

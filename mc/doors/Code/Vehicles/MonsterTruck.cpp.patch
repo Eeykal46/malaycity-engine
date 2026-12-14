@@ -1,0 +1,10 @@
+--- a/src/Code/Vehicles/MonsterTruck.cpp
++++ b/src/Code/Vehicles/MonsterTruck.cpp
+@@ -316,6 +316,7 @@
+ 
+ int32 CMonsterTruck::ProcessEntityCollision(CEntity *pEntity, CColPoint *aColPoints)
+ {
++    if (mc_samp_no_collision(this, pEntity)) return 0;
+     if (GetStatus() != STATUS_SIMPLE)
+     {
+         m_nVehicleFlags.bVehicleColProcessed = true;

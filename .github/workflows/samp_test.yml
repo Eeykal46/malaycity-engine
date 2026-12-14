@@ -33,6 +33,11 @@
 # LinkVehicleToInterior (RPC 65), Test_D memandu + bot "crash" = RPC 106 keluar (OnVehicleDamageStatusUpdate, MC_Walker
 # terima kerosakan tu), nyawa 0 = RPC 136 (OnVehicleDeath) + bangkai dibuang 15 s kemudian. Server: vehicle_respawn_time
 # 30 s supaya bangkai tak di-respawn server sebelum client buang sendiri.
+# Fasa S7b: sync kenderaan tambahan. Test_D /s7b: bot "push" NRG-500 (sync 209 kerusi 0, Test_D pemain paling dekat:
+# OnUnoccupiedVehicleUpdate), penumpang Sultan tanpa pemandu + "push" (209 kerusi 1), AttachTrailerToVehicle (RPC 148),
+# Test_D pandu trak + treler (treler dalam sync 200 + sync 210: OnTrailerUpdate, GetVehicleTrailer, treler bergerak di
+# server), DetachTrailerFromVehicle (RPC 149), DisableRemoteVehicleCollisions 1 / 0 (RPC 167) sementara MC_Walker pandu
+# Sultan. MC_Walker nampak 209 + 210 Test_D (kenderaan + treler ikut).
 name: SA-MP test
 
 on:
@@ -115,7 +120,7 @@ jobs:
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state)
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync)
         run: |
           cd Server
           mkfifo console
@@ -172,8 +177,10 @@ jobs:
           # Passenger seat lepas langkah 2, Driver seat lepas langkah 4); MC_Walker nampak animasi naik penumpang. S7a:
           # /s7 pada ~416 s, urutan ~72 s: params, pintu, tingkap, kerosakan, dunia maya, plat, interior, Test_D pandu +
           # "crash" lepas langkah 11 (RPC 106), nyawa 0 (RPC 136) + bangkai dibuang 15 s; MC_Walker nampak kerosakan
-          # dari Test_D + bangkai sendiri. /q pada ~492 s.
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 530 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          # dari Test_D + bangkai sendiri. S7b: /s7b pada ~492 s, urutan ~57 s: bot "push" NRG-500 lepas langkah 2 + Sultan
+          # (penumpang) lepas langkah 3, "drive" trak + treler lepas langkah 6; MC_Walker pandu Sultan bila mesej
+          # "walker: drive now" (langkah 9). /q pada ~554 s.
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 600 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -208,11 +215,17 @@ jobs:
             "log:SetVehicleDamageStatus id 4: panels 00310000, doors 00000002, lights 05, tyres 00" \
             "line:FAKE vehicle_set_damage id 4 panels 00310000 doors 00000002 lights 05 tyres 00" \
             "log:vehicle 4 destroyed (health 0): RPC 136 sent" "log:vehicle 4 wreck removed (15 s after it was destroyed)" \
+            "on:[TEST_S7B]_walker:_drive_now=drive@1" \
+            "line:unoccupied sync from Test_D (id|vehicle 3 seat 0" "line:FAKE vehicle_unoccupied_apply id 3" \
+            "line:unoccupied sync from Test_D (id|vehicle 2 seat 1" "line:FAKE vehicle_unoccupied_apply id 2" \
+            "log:AttachTrailer: trailer 5 to vehicle 4" "log:FAKE vehicle_attach_trailer cab 4 trailer 5" \
+            "line:trailer sync from Test_D (id|trailer 5 of vehicle 4" "line:FAKE vehicle_trailer_apply id 5" \
+            "log:DetachTrailer: vehicle 4, trailer 5 detached" "count:2:PutPlayerInVehicle 2 seat 0" \
             > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 520 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 590 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -222,12 +235,13 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
             "on:[TEST_S6]_step_1:=enter@1" "on:[TEST_S6]_step_2:=drive@1" "on:[TEST_S6]_step_10:=exit@1" \
             "on:[TEST_S6C]_step_2:=tap:passenger@2" "on:[TEST_S6C]_step_4:=tap:driver@2" "on:[TEST_S7]_step_11:=crash@2" \
+            "on:[TEST_S7B]_step_2:=push@1.5" "on:[TEST_S7B]_step_3:=push@2" "on:[TEST_S7B]_step_6:=drive@1" \
             "log:chat sent: hello from the CI bot" "log:chat: Test_D: hello from the CI bot" "log:command sent: /s4" \
             "log:chat: [33CCFF] [TEST S4] step 1: this line is light blue" \
             "log:chat: [FF3355] [TEST S4] step 1: this line is red" "log:chat: [33FF66] [TEST S4] step 1: this line is green" \
@@ -345,6 +359,14 @@ jobs:
             "log:vehicle 4: invulnerable again (not driven by us)" "line:SetVehicleHealth id 4 0.0" \
             "log:vehicle 4 destroyed (health 0): RPC 136 sent" "log:vehicle 4 wreck removed (15 s after it was destroyed)" \
             "log:[TEST S7] done" \
+            "log:command sent: /s7b" "line:FAKE push vehicle 3|nearest unoccupied" \
+            "line:unoccupied sync sent (packet 209): vehicle 3 seat 0" "line:FAKE push vehicle 2|we sit in it as passenger" \
+            "line:unoccupied sync sent (packet 209): vehicle 2 seat 1" "log:AttachTrailer: trailer 5 to vehicle 4" \
+            "log:FAKE vehicle_attach_trailer cab 4 trailer 5" "line:trailer sync sent (packet 210): trailer 5 of vehicle 4" \
+            "log:DetachTrailer: vehicle 4, trailer 5 detached" "log:FAKE vehicle_detach_trailer cab 4 trailer 5" \
+            "log:DisableRemoteVehicleCollisions 1: vehicles with drivers pass through each other" \
+            "log:FAKE vehicle_collisions remote off 1" "log:DisableRemoteVehicleCollisions 0: vehicles collide again" \
+            "log:FAKE vehicle_collisions remote off 0" "log:[TEST S7B] done" \
             > client_d.log 2>&1 || rd=$?
           rw=0; wait $W || rw=$?
           kill $SERVER 2>/dev/null || true
@@ -458,6 +480,19 @@ jobs:
           check_server "\[TEST S7\] OnVehicleDeath vehicle 4 killer [0-9]* (" 1
           check_server "\[TEST S7\] step 14: OnVehicleDeath 1 time(s)" 1
           check_server "\[TEST S7\] done" 1
+          # S7b di pihak server: 209 diterima (kerusi 0 pemain paling dekat + kerusi 1 penumpang), kedudukan kenderaan
+          # berubah di server, treler kekal tersambung semasa Test_D pandu (treler dalam sync 200) dan bergerak (sync 210)
+          check_server "\[TEST S7B\] sequence started by /s7b" 1
+          check_server "\[TEST S7B\] step 1: truck 4 (Linerunner) + trailer 5 (Article Trailer) created" 1
+          check_server "\[TEST S7B\] OnUnoccupiedVehicleUpdate vehicle 3 (model 522) by id [0-9]* seat 0" 1
+          check_server "\[TEST S7B\] step 3: NRG-500 moved [1-9][0-9]*\.[0-9] m on the server, OnUnoccupiedVehicleUpdate [1-9]" 1
+          check_server "\[TEST S7B\] OnUnoccupiedVehicleUpdate vehicle 2 (model 560) by id [0-9]* seat 1" 1
+          check_server "\[TEST S7B\] step 4: OnUnoccupiedVehicleUpdate [1-9][0-9]* from the Sultan passenger (seat 1)" 1
+          check_server "\[TEST S7B\] step 5: AttachTrailerToVehicle: attached 1, GetVehicleTrailer 5" 1
+          check_server "\[TEST S7B\] OnTrailerUpdate id [0-9]* trailer 5" 1
+          check_server "\[TEST S7B\] step 7: trailer attached 1 (GetVehicleTrailer 5), trailer moved [1-9][0-9]*\.[0-9] m on the server, OnTrailerUpdate [1-9]" 1
+          check_server "\[TEST S7B\] step 8: trailer attached 0 after detach" 1
+          check_server "\[TEST S7B\] done" 1
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"

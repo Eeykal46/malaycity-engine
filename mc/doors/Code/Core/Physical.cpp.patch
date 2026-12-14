@@ -8,3 +8,11 @@
  
  // names ours, not the original's (unconfirmed):
  #define NO_CROSS_TIME 1000.0f  // ApplySpeed's time to an x or y limit it doesn't cross
+@@ -4079,6 +4080,7 @@
+ 
+ int32 CPhysical::ProcessEntityCollision(CEntity *pEntity, CColPoint *aColPoints)
+ {
++    if (mc_samp_no_collision(this, pEntity)) return 0;
+     // the body is a block of its own in the DWARF (nNoOfCollisions at depth 1, from the first instruction after the
+     // prologue to the return)
+     {

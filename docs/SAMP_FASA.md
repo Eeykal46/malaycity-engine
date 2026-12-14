@@ -169,9 +169,17 @@ dua kali.
   kita kebal (SET_CAR_PROOFS + tayar tak pecah, R5 `SetInvulnerable`); 136 sekali bila musnah / tenggelam (`bIsDrowning`,
   bukan bot, 200 m) + bangkai dibuang 15 s; 123 plat (`CustomCarPlate_TextureCreate`, tanpa kod warna, huruf besar); 65
   `SetAreaCode`. Teras baru `vehicle_state.cpp`, jambatan baru `vehicle_state_gta.cpp`; tiada pintu / UI baru; panduan
-  `mc/samp/test/S7_PANDUAN.md`. **S7b** (belum): 209, 210, 148, 149, 167 (167 perlu pintu `.patch`: client lama hook
-  `ProcessEntityCollision`). Di luar senarai (belum): blip pudar kenderaan kosong dalam 200 m (app lama "car scanner",
-  warna 1004), sebab slot blip radar 175 boleh penuh.
+  `mc/samp/test/S7_PANDUAN.md`. **S7b sync kenderaan tambahan kod siap 14 Dis (malam)** (ikut client R5 / client
+  Android lama `ProcessUnoccupiedSync`, `StoreUnoccupiedSyncData`, `SendTrailerData`, `StoreTrailerFullSyncData`, UJI81):
+  sync 209 hantar bila kenderaan kosong bergerak dalam 90 m dan kita pemain paling dekat (atau penumpang pertama kereta
+  tanpa pemandu), 100 ms setiap kenderaan, maks 3 sebingkai, paksi kanan / hadapan dibetulkan ortonormal (open.mp tolak
+  lari > 0.000001); terima = ikut (lompat > 6 / 3 m, tolakan 0.06) + langkau 100 ms; RPC 148 / 149 = `SetTowLink` /
+  `BreakTowLink` (ATTACH / DETACH_TRAILER_FROM_CAB); id treler dalam sync 200 (hantar 0 bila tiada, bukan 65535 macam
+  app lama, supaya open.mp lepas treler di server; terima = sambung / lepas); sync 210 selepas 200 (hantar) dan treler
+  pemain lain ikut (tolakan 0.025); RPC 167 + pintu #29-#32 `mc_samp_no_collision` baris pertama
+  `ProcessEntityCollision` CAutomobile / CBike / CMonsterTruck / CPhysical (SA-MP PC + app lama hook 4 fungsi sama).
+  Teras baru `vehicle_sync.cpp`, jambatan baru `vehicle_sync_gta.cpp`; tiada UI baru. Di luar senarai (belum): blip pudar
+  kenderaan kosong dalam 200 m (app lama "car scanner", warna 1004), sebab slot blip radar 175 boleh penuh.
 - **S8 Kenderaan 3 (11):** RemoveComponent (57), komponen + paintjob, bengkel mod (96) + event bengkel + pemandu sahaja,
   keretapi, surfing kenderaan, drive-by penumpang, penumpang bergari (hantar + papar), addsiren.
 - **S9 Senjata + mati (9):** Bullet (206; GiveWeapon 22, ResetWeapons 21, ArmedWeapon 67, Ammo 145 dipindah ke

@@ -67,22 +67,6 @@ uint32 now_ms()
         .count();
 }
 
-// client lama CQuaternion::GetMatrix (RwMatrix right / up / at = GTA kanan / hadapan / atas), songsang
-// quat_from_matrix
-void matrix_from_quat(float w, float x, float y, float z, CVector &right, CVector &fwd, CVector &up)
-{
-    const float sqw = w * w, sqx = x * x, sqy = y * y, sqz = z * z;
-    right.x = sqx - sqy - sqz + sqw;
-    fwd.y = -sqx + sqy - sqz + sqw;
-    up.z = -sqx - sqy + sqz + sqw;
-    fwd.x = 2.0f * (x * y + z * w);
-    right.y = 2.0f * (x * y - z * w);
-    up.x = 2.0f * (x * z - y * w);
-    right.z = 2.0f * (x * z + y * w);
-    up.y = 2.0f * (y * z + x * w);
-    fwd.z = 2.0f * (y * z - x * w);
-}
-
 // client lama CQuaternion::Slerp (t 0 = a, 1 = b)
 void slerp(const float a[4], const float b_in[4], float t, float out[4])
 {
@@ -250,7 +234,7 @@ void correct_rotation(CVehicle *v, const InCar &d)
     float q[4];
     slerp(target, cur, 0.75f, q);
     CMatrix &m = v->GetMatrix();
-    matrix_from_quat(q[0], q[1], q[2], q[3], m.GetRight(), m.GetForward(), m.GetUp());
+    mcsamp::game::matrix_from_quat(q[0], q[1], q[2], q[3], m.GetRight(), m.GetForward(), m.GetUp());
     v->UpdateRwMatrix();
 }
 

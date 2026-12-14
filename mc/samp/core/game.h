@@ -339,5 +339,51 @@ void vehicle_proofs(uint16_t id, bool invulnerable);  // R5 SetInvulnerable: tak
 int vehicle_dead(uint16_t id);  // 0 elok, 1 musnah (nyawa 0 / meletup), 2 tenggelam (bukan bot, dalam 200 m pemain)
 void vehicle_plate(uint16_t id, const char *text);     // nombor plat (teras: huruf besar, tanpa kod warna, 8 aksara)
 void vehicle_interior(uint16_t id, uint8_t interior);  // LinkVehicleToInterior (SetAreaCode)
+
+// ---- S7b kenderaan tanpa pemandu (sync 209), treler (RPC 148 / 149, sync 210, treler dalam sync 200),
+// DisableRemoteVehicleCollisions (RPC 167). Logik (siapa hantar, bila, had kadar) dalam teras vehicle_sync.cpp.
+// Laju = unit GTA setiap frame 50 fps (macam sync 200).
+struct Unoccupied
+{
+    float rx = 1.0f, ry = 0.0f, rz = 0.0f;  // paksi kanan matriks (SA-MP "roll")
+    float fx = 0.0f, fy = 1.0f, fz = 0.0f;  // paksi hadapan (SA-MP "direction")
+    float x = 0.0f, y = 0.0f, z = 0.0f;
+    float vx = 0.0f, vy = 0.0f, vz = 0.0f;
+    float tx = 0.0f, ty = 0.0f, tz = 0.0f;  // laju pusing
+    float health = 1000.0f;
+};
+struct UnoccupiedState
+{
+    bool driver = false;     // ada pemandu (sesiapa)
+    bool towed = false;      // sedang ditarik kenderaan lain (treler / kereta ditunda)
+    bool moving = false;     // laju bukan sifar (GTA: kenderaan pegun = laju tepat 0)
+    float distance = -1.0f;  // jarak ped pemain sendiri ke kenderaan (-1 = ped tiada)
+    Unoccupied d;
+};
+bool vehicle_unoccupied(uint16_t id, UnoccupiedState &s);  // false = kenderaan tiada
+// Sync 209 pemain lain (client R5 StoreUnoccupiedSyncData): putaran dari paksi, kedudukan lompat bila > 6 m mendatar /
+// 3 m menegak, kalau tak laju sync + tolakan 0.06 ke kedudukan sync, laju pusing sync. Paksi sudah unit + ortogonal.
+void vehicle_unoccupied_apply(uint16_t id, const Unoccupied &d);
+float remote_distance(uint16_t player, float x, float y, float z);  // ped pemain lain ke titik, -1 = ped tiada
+
+struct TrailerSync
+{
+    float x = 0.0f, y = 0.0f, z = 0.0f;
+    float qw = 1.0f, qx = 0.0f, qy = 0.0f, qz = 0.0f;
+    float vx = 0.0f, vy = 0.0f, vz = 0.0f;
+    float tx = 0.0f, ty = 0.0f, tz = 0.0f;
+};
+uint16_t vehicle_trailer(uint16_t cab);  // treler kenderaan server yang ditarik kenderaan ni, 0xFFFF = tiada
+// ATTACH_TRAILER_TO_CAB (CVehicle::SetTowLink, treler dialih ke penyambung). false = GTA tolak (contoh treler sedang
+// dipandu / jenis tak boleh ditarik). Treler yang sedang ditarik kenderaan lain dilepas dulu.
+bool vehicle_attach_trailer(uint16_t cab, uint16_t trailer);
+void vehicle_detach_trailer(uint16_t cab);  // DETACH_TRAILER_FROM_CAB (BreakTowLink)
+bool vehicle_trailer_sync(uint16_t trailer, TrailerSync &d);  // data treler untuk sync 210 (false = tiada)
+// Sync 210 pemain lain (client R5 StoreTrailerFullSyncData): putaran sync, kedudukan lompat bila > 6 m / 3 m, kalau tak
+// laju sync + tolakan 0.025, laju pusing sync.
+void vehicle_trailer_apply(uint16_t trailer, const TrailerSync &d);
+// RPC 167: true = kenderaan yang sama-sama ada pemandu tak berlanggar (SA-MP PC: ProcessEntityCollision pulang 0;
+// di sini pintu mc_samp_no_collision dalam ProcessEntityCollision kereta / motosikal / trak raksasa / CPhysical)
+void vehicle_collisions(bool remote_off);
 }  // namespace game
 }  // namespace mcsamp

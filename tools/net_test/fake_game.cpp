@@ -115,7 +115,7 @@ bool aiming_now()
 
 // S6a: kenderaan palsu (StreamIn server) + pemain sendiri dalam kenderaan. Pencetus samp_test: "enter" (naik kenderaan
 // terdekat sebagai pemandu: task masuk 1.5 s), "exit" (keluar 1 s), "drive" (pandu ke hadapan 5 m/s selama 3 s),
-// "crash" (S7a: kenderaan yang dipandu rosak, macam langgar dinding).
+// "crash" (S7a: kenderaan yang dipandu rosak, macam langgar dinding), "push" (S7b: kenderaan kosong ditolak 2 s).
 struct FakeVehicle
 {
     bool exists = false;
@@ -126,6 +126,9 @@ struct FakeVehicle
     mcsamp::game::VehicleDamage damage;
     int engine_on = -1, lights_mode = -2;  // lampu: -1 ikut GTA, 0 padam, 1 nyala
     int proofs = -1;
+    // S7b: treler (pautan dua hala macam m_pVehicleBeingTowed / m_pTowingVehicle GTA) + log sync 209 / 210 diterima
+    uint16_t trailer = 0xFFFF, towed_by = 0xFFFF;
+    unsigned unoccupied_logs = 0, trailer_logs = 0;
 };
 FakeVehicle Vehicles[2000];
 uint16_t InVehicle = 0xFFFF;  // kenderaan yang pemain duduk (0xFFFF = berjalan kaki)
@@ -133,6 +136,10 @@ uint8_t Seat;
 uint16_t EnterTarget = 0xFFFF;
 bool EnterPassenger;  // S6c: task naik sebagai penumpang (panel kerusi butang G)
 double EnterAt, ExitAt, DriveUntil, LastDriveTime;
+// S7b pencetus "push": kenderaan kosong ditolak (macam dilanggar / ditolak ped) 2 m/s selama 2 s
+uint16_t PushId = 0xFFFF;
+double PushUntil;
+float PushVx, PushVy;
 
 uint8_t max_passengers(int32_t model)
 {
@@ -143,7 +150,8 @@ void leave_vehicle()
 {
     if (InVehicle == 0xFFFF)
         return;
-    const FakeVehicle &v = Vehicles[InVehicle];
+    FakeVehicle &v = Vehicles[InVehicle];
+    v.vx = v.vy = v.vz = 0.0f;  // kenderaan palsu berhenti bila ditinggal (tiada sync 209 palsu lepas keluar)
     P.x = v.x + 2.0f;
     P.y = v.y;
     P.z = v.z;
@@ -215,8 +223,56 @@ void vehicle_tick()
         P.x = v.x;
         P.y = v.y;
         P.z = v.z;
+        // S7b: treler ikut di belakang kenderaan yang kita pandu (10 m, sudut sama), macam pautan tunda GTA
+        if (Seat == 0 && v.trailer != 0xFFFF && Vehicles[v.trailer].exists && Vehicles[v.trailer].towed_by == InVehicle)
+        {
+            FakeVehicle &t = Vehicles[v.trailer];
+            const float h = v.angle * 3.14159265f / 180.0f;
+            t.x = v.x + std::sin(h) * 10.0f;
+            t.y = v.y - std::cos(h) * 10.0f;
+            t.z = v.z;
+            t.angle = v.angle;
+            t.vx = v.vx;
+            t.vy = v.vy;
+            t.vz = v.vz;
+        }
+    }
+    // S7b: kenderaan yang ditolak bergerak sendiri (fizik palsu)
+    if (PushId != 0xFFFF)
+    {
+        FakeVehicle &v = Vehicles[PushId];
+        const double dt = LastDriveTime > 0.0 ? now - LastDriveTime : 0.0;
+        if (!v.exists || now >= PushUntil)
+        {
+            v.vx = v.vy = 0.0f;
+            mc_samp_log("FAKE push of vehicle %u ended", (unsigned)PushId);
+            PushId = 0xFFFF;
+        }
+        else if (dt > 0.0 && dt < 0.5)
+        {
+            v.x += PushVx * 50.0f * (float)dt;
+            v.y += PushVy * 50.0f * (float)dt;
+            v.vx = PushVx;
+            v.vy = PushVy;
+            if (InVehicle == PushId)
+            {
+                P.x = v.x;
+                P.y = v.y;
+            }
+        }
     }
     LastDriveTime = now;
+}
+
+// S7b: kenderaan ni ada pemandu (pemain sendiri atau pemain lain)
+bool fake_has_driver(uint16_t id)
+{
+    if (InVehicle == id && Seat == 0)
+        return true;
+    for (const FakeRemote &r : Remotes)
+        if (r.present && r.vehicle == id && r.seat == 0)
+            return true;
+    return false;
 }
 }  // namespace
 
@@ -945,6 +1001,13 @@ void vehicle_destroy(uint16_t id)
         return;
     if (InVehicle == id)
         leave_vehicle();
+    // S7b: pautan treler dibuang dari kedua-dua belah
+    if (Vehicles[id].trailer != 0xFFFF)
+        Vehicles[Vehicles[id].trailer].towed_by = 0xFFFF;
+    if (Vehicles[id].towed_by != 0xFFFF)
+        Vehicles[Vehicles[id].towed_by].trailer = 0xFFFF;
+    if (PushId == id)
+        PushId = 0xFFFF;
     Vehicles[id] = FakeVehicle();
     mc_samp_log("FAKE vehicle_destroy id %u", (unsigned)id);
 }
@@ -1372,6 +1435,151 @@ void vehicle_interior(uint16_t id, uint8_t interior)
         mc_samp_log("FAKE vehicle_interior id %u interior %u", (unsigned)id, (unsigned)interior);
 }
 
+// ---- S7b sync 209 / 210, treler, perlanggaran palsu
+bool vehicle_unoccupied(uint16_t id, UnoccupiedState &s)
+{
+    if (!vehicle_exists(id))
+        return false;
+    const FakeVehicle &v = Vehicles[id];
+    s = UnoccupiedState();
+    s.driver = fake_has_driver(id);
+    s.towed = v.towed_by != 0xFFFF;
+    s.moving = v.vx != 0.0f || v.vy != 0.0f || v.vz != 0.0f;
+    s.distance = std::sqrt((v.x - P.x) * (v.x - P.x) + (v.y - P.y) * (v.y - P.y) + (v.z - P.z) * (v.z - P.z));
+    const float h = v.angle * 3.14159265f / 180.0f;
+    Unoccupied &d = s.d;
+    d.rx = std::cos(h);  // kanan = hadapan (-sin h, cos h) dipusing -90 darjah
+    d.ry = std::sin(h);
+    d.rz = 0.0f;
+    d.fx = -std::sin(h);
+    d.fy = std::cos(h);
+    d.fz = 0.0f;
+    d.x = v.x;
+    d.y = v.y;
+    d.z = v.z;
+    d.vx = v.vx;
+    d.vy = v.vy;
+    d.vz = v.vz;
+    d.health = v.health;
+    return true;
+}
+
+void vehicle_unoccupied_apply(uint16_t id, const Unoccupied &d)
+{
+    if (!vehicle_exists(id))
+        return;
+    FakeVehicle &v = Vehicles[id];
+    v.x = d.x;
+    v.y = d.y;
+    v.z = d.z;
+    v.vx = d.vx;
+    v.vy = d.vy;
+    v.vz = d.vz;
+    v.angle = std::atan2(-d.fx, d.fy) * 180.0f / 3.14159265f;
+    if (++v.unoccupied_logs <= 3 || v.unoccupied_logs % 20 == 0)
+        mc_samp_log("FAKE vehicle_unoccupied_apply id %u pos %.1f %.1f %.1f speed %.1f km/h angle %.0f", (unsigned)id,
+                    d.x, d.y, d.z, std::sqrt(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz) * 180.0f, v.angle);
+}
+
+float remote_distance(uint16_t player, float x, float y, float z)
+{
+    if (player >= 1004 || !Remotes[player].present)
+        return -1.0f;
+    const FakeRemote &r = Remotes[player];
+    float px = r.x, py = r.y, pz = r.z;
+    if (r.vehicle != 0xFFFF && Vehicles[r.vehicle].exists)
+    {
+        px = Vehicles[r.vehicle].x;
+        py = Vehicles[r.vehicle].y;
+        pz = Vehicles[r.vehicle].z;
+    }
+    return std::sqrt((px - x) * (px - x) + (py - y) * (py - y) + (pz - z) * (pz - z));
+}
+
+uint16_t vehicle_trailer(uint16_t cab)
+{
+    if (!vehicle_exists(cab))
+        return 0xFFFF;
+    const uint16_t t = Vehicles[cab].trailer;
+    return t != 0xFFFF && Vehicles[t].exists && Vehicles[t].towed_by == cab ? t : 0xFFFF;
+}
+
+bool vehicle_attach_trailer(uint16_t cab, uint16_t trailer)
+{
+    if (!vehicle_exists(cab) || !vehicle_exists(trailer) || cab == trailer)
+        return false;
+    FakeVehicle &c = Vehicles[cab], &t = Vehicles[trailer];
+    if (t.towed_by != 0xFFFF && t.towed_by != cab)
+        Vehicles[t.towed_by].trailer = 0xFFFF;
+    if (c.trailer != 0xFFFF && c.trailer != trailer)
+        Vehicles[c.trailer].towed_by = 0xFFFF;
+    c.trailer = trailer;
+    t.towed_by = cab;
+    // SetTowLink(..., true): treler dialih ke penyambung (10 m di belakang, sudut sama)
+    const float h = c.angle * 3.14159265f / 180.0f;
+    t.x = c.x + std::sin(h) * 10.0f;
+    t.y = c.y - std::cos(h) * 10.0f;
+    t.z = c.z;
+    t.angle = c.angle;
+    mc_samp_log("FAKE vehicle_attach_trailer cab %u trailer %u", (unsigned)cab, (unsigned)trailer);
+    return true;
+}
+
+void vehicle_detach_trailer(uint16_t cab)
+{
+    if (!vehicle_exists(cab) || Vehicles[cab].trailer == 0xFFFF)
+        return;
+    const uint16_t t = Vehicles[cab].trailer;
+    Vehicles[cab].trailer = 0xFFFF;
+    if (Vehicles[t].towed_by == cab)
+        Vehicles[t].towed_by = 0xFFFF;
+    mc_samp_log("FAKE vehicle_detach_trailer cab %u trailer %u", (unsigned)cab, (unsigned)t);
+}
+
+bool vehicle_trailer_sync(uint16_t trailer, TrailerSync &d)
+{
+    if (!vehicle_exists(trailer))
+        return false;
+    const FakeVehicle &t = Vehicles[trailer];
+    d = TrailerSync();
+    const float h = t.angle * 3.14159265f / 180.0f;
+    d.x = t.x;
+    d.y = t.y;
+    d.z = t.z;
+    d.qw = std::cos(h / 2.0f);  // macam local_incar: pusing h pada paksi z
+    d.qz = -std::sin(h / 2.0f);
+    d.vx = t.vx;
+    d.vy = t.vy;
+    d.vz = t.vz;
+    return true;
+}
+
+void vehicle_trailer_apply(uint16_t trailer, const TrailerSync &d)
+{
+    if (!vehicle_exists(trailer))
+        return;
+    FakeVehicle &t = Vehicles[trailer];
+    t.x = d.x;
+    t.y = d.y;
+    t.z = d.z;
+    t.vx = d.vx;
+    t.vy = d.vy;
+    t.vz = d.vz;
+    t.angle = -2.0f * std::atan2(d.qz, d.qw) * 180.0f / 3.14159265f;
+    if (++t.trailer_logs <= 3 || t.trailer_logs % 20 == 0)
+        mc_samp_log("FAKE vehicle_trailer_apply id %u pos %.1f %.1f %.1f speed %.1f km/h", (unsigned)trailer, d.x, d.y,
+                    d.z, std::sqrt(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz) * 180.0f);
+}
+
+void vehicle_collisions(bool remote_off)
+{
+    static int last = 0;
+    if (last == (remote_off ? 1 : 0))
+        return;
+    last = remote_off ? 1 : 0;
+    mc_samp_log("FAKE vehicle_collisions remote off %d", last);
+}
+
 void process()
 {
     // S5c: tembakan palsu semasa "fire": peluru senjata di tangan turun (server nampak lewat paket 204)
@@ -1455,6 +1663,52 @@ void fake_vehicle_action(const char *action)
     {
         DriveUntil = seconds() + 3.0;
         mc_samp_log("FAKE drive 3 s");
+    }
+    else if (!strcmp(action, "push"))
+    {
+        // S7b: kenderaan kosong ditolak 2 m/s selama 2 s: kenderaan yang kita duduk sebagai penumpang (tiada pemandu),
+        // kalau tak kenderaan kosong terdekat dalam 20 m (bukan yang kita pandu, bukan treler yang sedang ditarik)
+        int best = -1;
+        float best_d = 400.0f;
+        if (InVehicle != 0xFFFF && Seat > 0 && !fake_has_driver(InVehicle))
+            best = InVehicle;
+        else
+            for (int i = 1; i < 2000; ++i)
+            {
+                const FakeVehicle &v = Vehicles[i];
+                if (!v.exists || i == InVehicle || v.towed_by != 0xFFFF || fake_has_driver((uint16_t)i))
+                    continue;
+                const float d = (v.x - P.x) * (v.x - P.x) + (v.y - P.y) * (v.y - P.y);
+                if (d < best_d)
+                {
+                    best_d = d;
+                    best = i;
+                }
+            }
+        if (best < 0)
+        {
+            mc_samp_log("FAKE push: no unoccupied vehicle near");
+            return;
+        }
+        const FakeVehicle &v = Vehicles[best];
+        float dx = v.x - P.x, dy = v.y - P.y;
+        const float n = std::sqrt(dx * dx + dy * dy);
+        if (n < 0.5f || best == InVehicle)
+        {
+            const float h = v.angle * 3.14159265f / 180.0f;  // penumpang / terlalu dekat: tolak ke hadapan kenderaan
+            dx = -std::sin(h);
+            dy = std::cos(h);
+        }
+        else
+        {
+            dx /= n;
+            dy /= n;
+        }
+        PushId = (uint16_t)best;
+        PushUntil = seconds() + 2.0;
+        PushVx = dx * 2.0f / 50.0f;
+        PushVy = dy * 2.0f / 50.0f;
+        mc_samp_log("FAKE push vehicle %d (%s, 2 s at 2 m/s)", best, best == InVehicle ? "we sit in it as passenger" : "nearest unoccupied");
     }
     else if (!strcmp(action, "crash"))
     {

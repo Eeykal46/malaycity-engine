@@ -30,6 +30,13 @@ bool vehicle_created(uint16_t id);      // kenderaan GTA wujud (dalam strim + di
 uint16_t vehicles_local_driven();       // kenderaan server yang pemain sendiri pandu, NoVehicle kalau tiada
 void vehicle_remove_wreck(uint16_t id);  // bangkai dibuang 15 s selepas musnah (R5: slot dipadam, macam StreamOut)
 
+// ---- S7b (vehicle_sync.cpp)
+int32_t vehicle_model(uint16_t id);  // model StreamIn (0 = tiada)
+uint8_t vehicles_local_passenger_seat(uint16_t vehicle);   // kerusi pemain sendiri bila penumpang kenderaan ni, 0 = bukan
+uint8_t vehicles_remote_passenger_seat(uint16_t vehicle);  // kerusi paling kecil penumpang pemain lain (sync 211), 0 = tiada
+bool vehicles_remote_drives(uint16_t player_id, uint16_t vehicle);  // sync terakhir pemain tu: pemandu kenderaan ni
+uint16_t vehicles_remote_trailer(uint16_t player_id, uint16_t &cab);  // treler dalam sync 200 terakhir (0 = tiada)
+
 // ---- S6b pemain lain
 bool vehicles_packet(Packet *p);  // 200 + 211 dari server; true = paket diurus di sini
 // Sync on-foot 207 pemain lain sampai (remote_players.cpp): ped dalam kenderaan dikeluarkan (R5

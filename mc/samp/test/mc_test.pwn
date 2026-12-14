@@ -45,9 +45,14 @@
 // nampak), dunia maya 10 -> 0 (StreamIn semula dengan kerosakan), nombor plat + SetVehicleToRespawn,
 // LinkVehicleToInterior 5 -> 0, kau dimasukkan sebagai pemandu (langgar sesuatu: OnVehicleDamageStatusUpdate), lalu
 // kereta dialih 25 m ke timur + nyawa 0 = terbakar + meletup (OnVehicleDeath), bangkai hilang 15 s kemudian.
+// S7b: sync kenderaan tambahan. Taip /s7b = urutan S7B: trak Linerunner + treler Article Trailer di jalan MC_Walker,
+// kau tolak NRG-500 sampai jatuh (sync 209: OnUnoccupiedVehicleUpdate), duduk penumpang Sultan tanpa pemandu (209
+// kerusi 1, CI tolak kereta), AttachTrailerToVehicle, kau pandu trak + treler (sync 200 treler + sync 210:
+// OnTrailerUpdate, GetVehicleTrailer), DetachTrailerFromVehicle, DisableRemoteVehicleCollisions 1 lalu MC_Walker pandu
+// Sultan menembusi trak kau, DisableRemoteVehicleCollisions 0.
 #include <a_samp>
 
-#define TEST_PHASE "S7a"
+#define TEST_PHASE "S7b"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -1773,6 +1778,217 @@ public TestS7Step(playerid)
     return 1;
 }
 
+// ---- S7b kenderaan tanpa pemandu, treler, perlanggaran ----
+
+// Trak Linerunner di jalan MC_Walker (barat Sultan S6C), muka ke barat; treler di belakangnya (timur). NRG-500 S6 di
+// tempat asal (jalan utara). Langkah 8: trak dialih ke x 2490, melintang laluan rakaman pandu MC_Walker (y -1674, dari
+// x 2507.5 ke barat).
+#define S7B_TRUCK_X 2485.0
+#define S7B_TRUCK_Y -1674.0
+#define S7B_TRUCK_Z 14.0
+#define S7B_TRAILER_X 2497.0
+#define S7B_BIKE_X 2500.0
+#define S7B_BIKE_Y -1669.5
+
+forward TestS7bStep(playerid);
+
+new S7bTruck = INVALID_VEHICLE_ID, S7bTrailer = INVALID_VEHICLE_ID;
+new S7bUnoccupied[3];  // OnUnoccupiedVehicleUpdate: [0] NRG-500 kerusi 0, [1] Sultan penumpang, [2] lain
+new S7bTrailerUpdates;
+new Float:S7bTrailerStart[3];
+
+// sync 209 diterima server (pemain paling dekat, atau penumpang kenderaan tanpa pemandu). 1 = terima kedudukan baru.
+public OnUnoccupiedVehicleUpdate(vehicleid, playerid, passenger_seat, Float:new_x, Float:new_y, Float:new_z,
+                                 Float:vel_x, Float:vel_y, Float:vel_z)
+{
+    new slot = 2;
+    if (vehicleid == S6Bike && passenger_seat == 0)
+    {
+        slot = 0;
+    }
+    else if (vehicleid == S6Car2 && passenger_seat > 0)
+    {
+        slot = 1;
+    }
+    if (++S7bUnoccupied[slot] <= 2)
+    {
+        printf("[TEST S7B] OnUnoccupiedVehicleUpdate vehicle %d (model %d) by id %d seat %d to (%.1f, %.1f, %.1f) speed %.1f",
+               vehicleid, GetVehicleModel(vehicleid), playerid, passenger_seat, new_x, new_y, new_z,
+               floatsqroot(vel_x * vel_x + vel_y * vel_y + vel_z * vel_z) * 180.0);
+    }
+    return 1;
+}
+
+// sync 210 treler diterima server (pemandu trak lapor treler dalam sync 200). 1 = terima.
+public OnTrailerUpdate(playerid, vehicleid)
+{
+    if (++S7bTrailerUpdates <= 2)
+    {
+        printf("[TEST S7B] OnTrailerUpdate id %d trailer %d", playerid, vehicleid);
+    }
+    return 1;
+}
+
+public TestS7bStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s7b"), delay = 4000, w = WalkerId, message[192], Float:x, Float:y, Float:z;
+    new bool:walker = (w != INVALID_PLAYER_ID && IsPlayerConnected(w));
+    switch (step)
+    {
+        case 1:
+        {
+            if (IsPlayerInAnyVehicle(playerid))
+            {
+                RemovePlayerFromVehicle(playerid);
+            }
+            if (S7bTruck != INVALID_VEHICLE_ID)
+            {
+                DestroyVehicle(S7bTruck);
+            }
+            if (S7bTrailer != INVALID_VEHICLE_ID)
+            {
+                DestroyVehicle(S7bTrailer);
+            }
+            // trak putih + treler, respawn 120 s (tak respawn sendiri semasa ujian)
+            S7bTruck = CreateVehicle(403, S7B_TRUCK_X, S7B_TRUCK_Y, S7B_TRUCK_Z, 90.0, 1, 1, 120);
+            S7bTrailer = CreateVehicle(435, S7B_TRAILER_X, S7B_TRUCK_Y, S7B_TRUCK_Z, 90.0, 1, 1, 120);
+            SetVehicleToRespawn(S6Bike);  // NRG-500 balik ke tempat asal (mungkin dipandu semasa S6)
+            SetVehiclePos(S6Car2, S6C_CAR_X, S6C_CAR_Y, S6C_CAR_Z);
+            SetVehicleZAngle(S6Car2, 90.0);
+            S7bUnoccupied[0] = 0;
+            S7bUnoccupied[1] = 0;
+            S7bUnoccupied[2] = 0;
+            S7bTrailerUpdates = 0;
+            printf("[TEST S7B] step 1: truck %d (Linerunner) + trailer %d (Article Trailer) created, NRG-500 %d respawned",
+                   S7bTruck, S7bTrailer, S6Bike);
+            S5bSay(playerid, "[TEST S7B] step 1: a white truck + trailer on the road, the black NRG-500 goes back to its spot");
+            delay = 3000;
+        }
+        case 2:
+        {
+            // kau 1.7 m di utara NRG-500, menghadap ke selatan (motosikal depan kamera)
+            SetPlayerPos(playerid, S7B_BIKE_X, S7B_BIKE_Y + 1.7, 13.5);
+            SetPlayerFacingAngle(playerid, 180.0);
+            SetCameraBehindPlayer(playerid);
+            S5bSay(playerid, "[TEST S7B] step 2: walk into the NRG-500 in front of you: it tips over (unoccupied sync 209)");
+            delay = 8000;
+        }
+        case 3:
+        {
+            GetVehiclePos(S6Bike, x, y, z);
+            format(message, sizeof message,
+                   "[TEST S7B] step 3: NRG-500 moved %.1f m on the server, OnUnoccupiedVehicleUpdate %d (seat 0)",
+                   floatsqroot((x - S7B_BIKE_X) * (x - S7B_BIKE_X) + (y - S7B_BIKE_Y) * (y - S7B_BIKE_Y)), S7bUnoccupied[0]);
+            print(message);
+            PutPlayerInVehicle(playerid, S6Car2, 1);
+            S5bSay(playerid, "[TEST S7B] step 3: you sit in the Sultan as a passenger, no driver (the CI bot pushes it here)");
+            delay = 7000;
+        }
+        case 4:
+        {
+            format(message, sizeof message, "[TEST S7B] step 4: OnUnoccupiedVehicleUpdate %d from the Sultan passenger (seat 1)",
+                   S7bUnoccupied[1]);
+            print(message);
+            RemovePlayerFromVehicle(playerid);
+            S5bSay(playerid, "[TEST S7B] step 4: RemovePlayerFromVehicle: you get out");
+            delay = 3000;
+        }
+        case 5:
+        {
+            AttachTrailerToVehicle(S7bTrailer, S7bTruck);
+            format(message, sizeof message, "[TEST S7B] step 5: AttachTrailerToVehicle: attached %d, GetVehicleTrailer %d",
+                   IsTrailerAttachedToVehicle(S7bTruck), GetVehicleTrailer(S7bTruck));
+            print(message);
+            S5bSay(playerid, "[TEST S7B] step 5: AttachTrailerToVehicle: the trailer jumps onto the truck's hitch");
+        }
+        case 6:
+        {
+            GetVehiclePos(S7bTrailer, S7bTrailerStart[0], S7bTrailerStart[1], S7bTrailerStart[2]);
+            PutPlayerInVehicle(playerid, S7bTruck, 0);
+            S5bSay(playerid, "[TEST S7B] step 6: you drive the truck: drive west slowly, the trailer follows (10 s)");
+            delay = 10000;
+        }
+        case 7:
+        {
+            GetVehiclePos(S7bTrailer, x, y, z);
+            format(message, sizeof message,
+                   "[TEST S7B] step 7: trailer attached %d (GetVehicleTrailer %d), trailer moved %.1f m on the server, OnTrailerUpdate %d",
+                   IsTrailerAttachedToVehicle(S7bTruck), GetVehicleTrailer(S7bTruck),
+                   floatsqroot((x - S7bTrailerStart[0]) * (x - S7bTrailerStart[0]) + (y - S7bTrailerStart[1]) * (y - S7bTrailerStart[1])),
+                   S7bTrailerUpdates);
+            print(message);
+            DetachTrailerFromVehicle(S7bTruck);
+            S5bSay(playerid, "[TEST S7B] step 7: DetachTrailerFromVehicle: the trailer is unhooked, stay in the truck");
+        }
+        case 8:
+        {
+            format(message, sizeof message, "[TEST S7B] step 8: trailer attached %d after detach",
+                   IsTrailerAttachedToVehicle(S7bTruck));
+            print(message);
+            DestroyVehicle(S7bTrailer);  // treler keluar dari laluan Sultan
+            S7bTrailer = INVALID_VEHICLE_ID;
+            if (!walker)
+            {
+                S5bSay(playerid, "[TEST S7B] steps 8-9 skipped: no MC_Walker to drive the Sultan");
+                SetPVarInt(playerid, "s7b", 10);
+                SetTimerEx("TestS7bStep", 1000, false, "i", playerid);
+                return 1;
+            }
+            // trak melintang laluan pandu MC_Walker, Sultan di hujung timur, perlanggaran kenderaan berpemandu dimatikan
+            SetVehiclePos(S7bTruck, 2490.0, S7B_TRUCK_Y, S7B_TRUCK_Z);
+            SetVehicleZAngle(S7bTruck, 90.0);
+            SetVehiclePos(S6Car2, S6C_CAR_X, S6C_CAR_Y, S6C_CAR_Z);
+            SetVehicleZAngle(S6Car2, 90.0);
+            SetVehicleHealth(S6Car2, 1000.0);
+            DisableRemoteVehicleCollisions(playerid, 1);
+            S5bSay(playerid, "[TEST S7B] step 8: DisableRemoteVehicleCollisions 1: cars with drivers pass through each other");
+            delay = 3000;
+        }
+        case 9:
+        {
+            PutPlayerInVehicle(w, S6Car2, 0);
+            if (!IsPlayerNPC(w))
+            {
+                SendClientMessage(w, COLOR_TEST, "[TEST S7B] walker: drive now (west, through the truck)");
+            }
+            S5bSay(playerid, "[TEST S7B] step 9: MC_Walker drives the Sultan west straight through your truck (no crash)");
+            delay = 10000;
+        }
+        case 10:
+        {
+            DisableRemoteVehicleCollisions(playerid, 0);
+            if (walker && GetPlayerVehicleID(w) == S6Car2)
+            {
+                RemovePlayerFromVehicle(w);
+            }
+            RemovePlayerFromVehicle(playerid);
+            S5bSay(playerid, "[TEST S7B] step 10: DisableRemoteVehicleCollisions 0: cars collide again, everyone gets out");
+            delay = 3000;
+        }
+        case 11:
+        {
+            DestroyVehicle(S7bTruck);
+            S7bTruck = INVALID_VEHICLE_ID;
+            S5bSay(playerid, "[TEST S7B] step 11: the truck is removed");
+            delay = 1000;
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S7B] done");
+            printf("[TEST S7B] done: id %d, all S7B steps sent by the server", playerid);
+            SetPVarInt(playerid, "s7b", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s7b", step + 1);
+    SetTimerEx("TestS7bStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- arahan ujian ----
 
 public OnPlayerCommandText(playerid, cmdtext[])
@@ -1890,6 +2106,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS7Step", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S7] /s7 received: the vehicle state test starts");
         printf("[TEST S7] sequence started by /s7 (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s7b", true))
+    {
+        new step = GetPVarInt(playerid, "s7b");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S7B] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s7b", 1);
+        SetTimerEx("TestS7bStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S7B] /s7b received: the trailer + unoccupied sync test starts");
+        printf("[TEST S7B] sequence started by /s7b (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/pos", true))

@@ -15,6 +15,7 @@
 #include "remote_players.h"
 #include "special_action.h"
 #include "vehicle_state.h"
+#include "vehicle_sync.h"
 #include "weapons.h"
 
 #include "PacketEnumerations.h"
@@ -80,6 +81,7 @@ void destroy(uint16_t id)
 {
     Vehicle &v = Vehicles[id];
     vehicle_state_destroyed(id);  // S7a: params / kebal / mati direset (server hantar semula selepas StreamIn)
+    vehicle_sync_destroyed(id);   // S7b: had kadar sync 209
     if (v.created)
         game::vehicle_destroy(id);
     v = Vehicle();
@@ -255,6 +257,7 @@ struct RemoteCar
     bool exit_wait = false;       // RPC 154: animasi keluar bermula
     uint32_t exit_ms = 0;
     uint32_t incar_count = 0, passenger_count = 0;
+    uint16_t trailer = 0;         // S7b: treler dalam sync 200 terakhir (0 = tiada)
     unsigned logs = 0;
     bool put_failed = false;      // log "tak boleh" sekali sahaja sehingga berjaya
 };
@@ -385,7 +388,10 @@ void packet_incar(Packet *p)
     }
     if (!std::isfinite(d.lean) || std::fabs(d.lean) > 100000.0f)
         d.lean = 0.0f;  // client lama: bit Hydra boleh nampak NaN sebagai float
-    // treler (bit + u16) = S7
+    uint16_t trailer = 0;  // S7b: bit ada + u16 treler (server hantar bila dia kenal treler tu)
+    flag = false;
+    if (bs.Read(flag) && flag)
+        bs.Read(trailer);
     if (!remote_ok(id) || !valid_id(vehicle) || !finite3(d.x, d.y, d.z) || !finite3(d.vx, d.vy, d.vz) ||
         !std::isfinite(d.qw) || !finite3(d.qx, d.qy, d.qz) || std::fabs(d.x) > 20000.0f || std::fabs(d.y) > 20000.0f ||
         std::fabs(d.z) > 20000.0f)
@@ -395,6 +401,7 @@ void packet_incar(Packet *p)
     r.state = DriverState;
     r.vehicle = vehicle;
     r.seat = 0;
+    r.trailer = trailer;
     remote_health_sync(id, d.health, d.armour);  // nametag
     if (++r.incar_count == 1 || fresh)
     {
@@ -407,6 +414,7 @@ void packet_incar(Packet *p)
         return;  // kenderaan belum StreamIn di sini (atau keretapi S8)
     seat_remote(id, r, vehicle, 0, now_ms());
     game::remote_incar(id, vehicle, d);
+    vehicle_sync_remote_trailer(id, vehicle, trailer);  // S7b: sambung / lepas treler ikut sync
 }
 
 // 211 server -> client: [u16 pemain][u16 kenderaan][u8 kerusi 6 bit | drive-by bit 6 | bergari bit 7][u8 senjata |
@@ -431,6 +439,7 @@ void packet_passenger(Packet *p)
     r.state = PassengerState;
     r.vehicle = vehicle;
     r.seat = seat;
+    r.trailer = 0;
     remote_health_sync(id, d.health, d.armour);
     if (++r.passenger_count == 1 || fresh)
     {
@@ -569,7 +578,8 @@ void send_incar(uint32_t now, uint16_t id)
     bs.Write(d.weapon);
     bs.Write(d.siren);
     bs.Write(d.landing_gear);
-    bs.Write(NoVehicle);  // treler = S7
+    const uint16_t trailer = vehicle_sync_local_trailer(id);  // S7b: 0 = tiada (open.mp lepas treler di server)
+    bs.Write(trailer);
     bs.Write(d.lean);
     const uint8_t *data = bs.GetData() + 1;
     const bool keys_changed = !HasInCar || memcmp(data + 2, LastInCar + 2, 6) != 0;
@@ -581,6 +591,8 @@ void send_incar(uint32_t now, uint16_t id)
     memcpy(LastInCar, data, sizeof(LastInCar));
     HasInCar = true;
     LastInCarTime = now;
+    if (trailer)
+        vehicle_sync_send_trailer(id, trailer);  // S7b: sync 210 selepas 200 (client lama SendTrailerData)
     if (++InCarSent == 1 || InCarSent % 500 == 0)
         mc_samp_log("in-car sync sent (packet 200): vehicle %u at (%.2f, %.2f, %.2f), speed %.1f km/h, health %.0f",
                     (unsigned)id, d.x, d.y, d.z, std::sqrt(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz) * 180.0f,
@@ -682,6 +694,42 @@ uint16_t vehicles_local_driven()
     return InVehicle && CurrentDriver && vehicle_created(CurrentId) ? CurrentId : NoVehicle;
 }
 
+int32_t vehicle_model(uint16_t id)
+{
+    return valid_id(id) ? Vehicles[id].model : 0;
+}
+
+uint8_t vehicles_local_passenger_seat(uint16_t vehicle)
+{
+    return InVehicle && !CurrentDriver && CurrentId == vehicle && vehicle != NoVehicle ? CurrentSeat : 0;
+}
+
+uint8_t vehicles_remote_passenger_seat(uint16_t vehicle)
+{
+    uint8_t lowest = 0;
+    for (uint16_t i = 0; i < MaxPlayers; ++i)
+    {
+        const RemoteCar &r = RemoteCars[i];
+        if (r.state == PassengerState && r.vehicle == vehicle && remote_ok(i) && (!lowest || r.seat < lowest))
+            lowest = r.seat;
+    }
+    return lowest;
+}
+
+bool vehicles_remote_drives(uint16_t player_id, uint16_t vehicle)
+{
+    return player_id < MaxPlayers && RemoteCars[player_id].state == DriverState && RemoteCars[player_id].vehicle == vehicle;
+}
+
+uint16_t vehicles_remote_trailer(uint16_t player_id, uint16_t &cab)
+{
+    cab = NoVehicle;
+    if (player_id >= MaxPlayers || RemoteCars[player_id].state != DriverState)
+        return 0;
+    cab = RemoteCars[player_id].vehicle;
+    return RemoteCars[player_id].trailer;
+}
+
 void vehicle_remove_wreck(uint16_t id)
 {
     if (!vehicle_created(id))
@@ -705,7 +753,7 @@ bool vehicles_packet(Packet *p)
         packet_passenger(p);
         return true;
     default:
-        return false;
+        return vehicle_sync_packet(p);  // S7b: 209 + 210
     }
 }
 

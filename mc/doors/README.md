@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (28 pintu, 22 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026)
+## Senarai pintu (32 pintu, 25 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026)
 
 Asas SA-MP:
 
@@ -87,6 +87,19 @@ S5b special action (13 Dis 2026), kedua-dua dalam `Code/Peds/Ped.cpp` (`mc/samp/
 |---|---|---|---|---|
 | 27 | `Code/Peds/Ped.cpp` | `CPed::PreRenderAfterTest`, sebelum `UpdateRpHAnim()` | `mc_samp_ped_bones(this);` | Gari (`SPECIAL_ACTION_CUFFED`): tangan ke belakang. Putaran tulang bahu / lengan / tangan (nilai x / z client SA-MP 0.3.7-R5) ditulis ke keyframe tulang sebelum GTA kira matriks tulang, jadi pose kekal walau ped berjalan. Hanya ped dalam senarai gari (maks 16); lain-lain terus keluar. Client Android lama ada kod yang sama dalam `ProcessCuffAndCarry` tapi dikomen (offset RW), jadi dulu tangan tak ke belakang. SA-MP OFF: tiada ubah. |
 | 28 | `Code/Peds/Ped.cpp` | `CPed::Render`, lepas jetpack pemain dilukis | `mc_samp_ped_render(this);` | Jetpack pemain lain: GTA cuma lukis jetpack bila `GetTaskJetPack()` (khas `CPlayerPed`); pemain lain ialah ped skrip, jadi jetpack task mereka dilukis di sini (`RenderJetPack`). Terus keluar bila tiada pemain lain berjetpack. SA-MP OFF: tiada ubah. |
+
+S7b DisableRemoteVehicleCollisions (RPC 167, 14 Dis 2026; `mc/samp/game_mobile/vehicle_sync_gta.cpp`). Baris sama
+dalam 4 fungsi: `if (mc_samp_no_collision(this, pEntity)) return 0;` (baris pertama). SA-MP PC (samp.dll R5) dan
+client Android lama (UJI81, `game/hooks.cpp`) hook keempat-empat `ProcessEntityCollision` yang sama: bila RPC 167 aktif
+dan kedua-dua entiti kenderaan SA-MP (model 400-611) ada pemandu = pulang 0 (tiada titik perlanggaran). Fungsi pintu
+terus pulang 0 bila RPC 167 tak aktif (lalai) atau SA-MP OFF, jadi perlanggaran GTA asal tak berubah.
+
+| # | Fail GTA (patch) | Fungsi | Liputan |
+|---|---|---|---|
+| 29 | `Code/Vehicles/Automobile.cpp` | `CAutomobile::ProcessEntityCollision` | kereta, quad, heli, kapal terbang, treler (`CTrailer` panggil versi `CAutomobile`) |
+| 30 | `Code/Vehicles/Bike.cpp` | `CBike::ProcessEntityCollision` | motosikal, basikal |
+| 31 | `Code/Vehicles/MonsterTruck.cpp` | `CMonsterTruck::ProcessEntityCollision` | trak raksasa |
+| 32 | `Code/Core/Physical.cpp` | `CPhysical::ProcessEntityCollision` (fail sama dengan pintu #25) | bot, keretapi, objek (objek bukan kenderaan: terus 0) |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

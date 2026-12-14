@@ -21,6 +21,7 @@
 #include "seat_panel.h"
 #include "special_action.h"
 #include "vehicle_state.h"
+#include "vehicle_sync.h"
 
 #include "PacketEnumerations.h"
 
@@ -587,6 +588,7 @@ void local_player_process()
         }
         if (!vehicles_local_process(now))  // S6a: dalam kenderaan = sync 200 / 211, on-foot berhenti
             send_onfoot(now);              // S3
+        vehicle_sync_process(now);         // S7b: sync 209 kenderaan kosong yang bergerak dekat kita
         seat_panel_process(now);           // S6c butang G: lepas S6a (keadaan naik / duduk terkini)
         send_stats(now);
         weapons_send(now);  // S5c: aim 203 + senjata 204 (pemandu: aim 500 ms sekali, S6a)

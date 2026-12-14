@@ -253,6 +253,22 @@ void quat_from_matrix(const CMatrix &m, float &qw, float &qx, float &qy, float &
     }
 }
 
+// client lama CQuaternion::GetMatrix (RwMatrix right / up / at = GTA kanan / hadapan / atas), songsang
+// quat_from_matrix (S6b kenderaan pemain lain, S7b treler)
+void matrix_from_quat(float w, float x, float y, float z, CVector &right, CVector &fwd, CVector &up)
+{
+    const float sqw = w * w, sqx = x * x, sqy = y * y, sqz = z * z;
+    right.x = sqx - sqy - sqz + sqw;
+    fwd.y = -sqx + sqy - sqz + sqw;
+    up.z = -sqx - sqy + sqz + sqw;
+    fwd.x = 2.0f * (x * y + z * w);
+    right.y = 2.0f * (x * y - z * w);
+    up.x = 2.0f * (x * z - y * w);
+    right.z = 2.0f * (x * z + y * w);
+    up.y = 2.0f * (y * z + x * w);
+    fwd.z = 2.0f * (y * z - x * w);
+}
+
 // client lama CLocalPlayer::SendOnFootFullSyncData (CQuaternion::SetFromMatrix, GetKeys, GetCurrentWeapon)
 bool local_onfoot(OnFoot &d)
 {

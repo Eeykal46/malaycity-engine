@@ -73,6 +73,10 @@ void mc_samp_ped_bones(void *ped);
 // pakai jetpack dilukis di sini (game_mobile/special_gta.cpp).
 void mc_samp_ped_render(void *ped);
 
+// S7b baris pertama ProcessEntityCollision CAutomobile / CBike / CMonsterTruck / CPhysical: 1 = tiada perlanggaran
+// (DisableRemoteVehicleCollisions RPC 167 aktif dan kedua-dua kenderaan SA-MP ada pemandu; game_mobile/vehicle_sync_gta.cpp).
+int mc_samp_no_collision(void *entity, void *other);
+
 #ifdef __cplusplus
 }
 #endif

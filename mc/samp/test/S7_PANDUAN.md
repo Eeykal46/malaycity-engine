@@ -1,8 +1,9 @@
-# Panduan uji S7: keadaan kenderaan (S7a)
+# Panduan uji S7: keadaan kenderaan (S7a) + kenderaan kosong, treler, perlanggaran (S7b)
 
 Server ujian sama dengan S3-S6 (laptop, **samp-server 0.3.7-R2**, WiFi sama, port 7777, NPC `MC_Walker` dengan
-`maxnpc 1` + folder `npcmodes`). Gamemode `mc_test` kini fasa **S7a**: konsol tulis `phase S7a`, pulau telefon
-`MALAYCITY TEST S7a`, garis debug bawah skrin `MALAYCITY SA-MP S7a`. Uji S6 dulu (`S6_PANDUAN.md`), lepas tu `/s7`.
+`maxnpc 1` + folder `npcmodes`). Gamemode `mc_test` kini fasa **S7b**: konsol tulis `phase S7b`, pulau telefon
+`MALAYCITY TEST S7b`, garis debug bawah skrin `MALAYCITY SA-MP S7b`. Uji S6 dulu (`S6_PANDUAN.md`), lepas tu `/s7`,
+lepas tu `/s7b`.
 
 Beri user **satu langkah setiap mesej** (tunggu dia kata siap).
 
@@ -23,21 +24,34 @@ S7 dibuat separuh-separuh. **S7a (batch ni, 14 Dis 2026 malam)**: keadaan kender
   panggil `OnVehicleDeath`. Bangkai dibuang 15 s lepas meletup kalau server belum respawn dulu.
 - **Nombor plat** (RPC 123): kod warna `{RRGGBB}` dibuang, huruf besar, 8 aksara. **LinkVehicleToInterior** (RPC 65).
 
-Belum (S7b): treler (148 / 149 / sync 210), kenderaan tanpa pemandu (sync 209), `DisableRemoteVehicleCollisions` (167).
-Belum (di luar senarai S7): blip pudar kenderaan kosong dalam 200 m ("car scanner" app lama, warna 1004). Tiada pintu
-baru, tiada UI baru.
+**S7b (batch kedua, 14 Dis 2026 malam)**: sync kenderaan tambahan (client R5 / client Android lama
+`ProcessUnoccupiedSync`, `StoreUnoccupiedSyncData`, `SendTrailerData`, `StoreTrailerFullSyncData`, UJI81).
+- **Kenderaan tanpa pemandu (sync 209)**: bila kereta / motosikal kosong bergerak sebab kau (tolak, langgar, tumbang),
+  telefon hantar kedudukan + putaran + laju 100 ms sekali kalau kau pemain paling dekat (dalam 90 m), atau kau penumpang
+  pertama kereta tanpa pemandu. Server panggil `OnUnoccupiedVehicleUpdate` dan hantar ke pemain lain; telefon pemain
+  lain alih kenderaan tu (lompat bila lari > 6 m / 3 m, kalau tak tolak perlahan). Kenderaan pegun tak dihantar.
+- **Treler**: `AttachTrailerToVehicle` / `DetachTrailerFromVehicle` (RPC 148 / 149) = treler disambung (lompat ke
+  penyambung) / dilepas. Kau pandu kepala trak dengan treler: id treler dalam sync 200 + sync 210 treler (kedudukan,
+  putaran, laju) setiap kali sync 200 dihantar; server panggil `OnTrailerUpdate`, `GetVehicleTrailer` kekal betul.
+  Treler pemain lain disambung ikut sync 200 dia dan ikut sync 210. Tiada treler = id 0 dalam sync 200 (app lama hantar
+  65535: server open.mp tak tahu treler dah terlepas).
+- **DisableRemoteVehicleCollisions** (RPC 167): kenderaan yang sama-sama ada pemandu tak berlanggar (tembus). Pintu
+  baru #29-#32 dalam `ProcessEntityCollision` (`mc/doors/README.md`), macam SA-MP PC.
 
-## Uji S1 hingga S7a sekali (satu sesi server)
+Belum (di luar senarai S7): blip pudar kenderaan kosong dalam 200 m ("car scanner" app lama, warna 1004). Tiada UI
+baru.
 
-Ikut `S6_PANDUAN.md` "Uji S1 hingga S6c sekali" sampai langkah 12 (S6c), **jangan `/q`**, lepas tu langkah 3-6 di
-bawah.
+## Uji S1 hingga S7b sekali (satu sesi server)
+
+Ikut `S6_PANDUAN.md` "Uji S1 hingga S6c sekali" sampai langkah 12 (S6c), **jangan `/q`**, lepas tu langkah 3-9 di
+bawah (S7a langkah 3-5, S7b langkah 6-8).
 
 ## Laptop
 
 1. Tutup server kalau sedang jalan. Muat turun artifact **amx** dari run CI "PAWN" terbaru, salin `mc_test.amx` ke
    folder `gamemodes` (ganti yang lama). Folder `npcmodes` sama dengan S6 (tak perlu salin lagi kalau dah ada
    `mc_drive.rec`).
-2. Jalankan `samp-server.exe`. Konsol: `phase S7a`, `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`.
+2. Jalankan `samp-server.exe`. Konsol: `phase S7b`, `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`.
 
 ## iPhone
 
@@ -73,8 +87,41 @@ bawah.
      tyres ...` (nombor ikut kerosakan kau); langkah 12: `damage from the driver (OnVehicleDamageStatusUpdate K)` dengan
      K 1 atau lebih.
    - langkah 13: `OnVehicleDeath vehicle N killer M (nama kau)`; langkah 14: `OnVehicleDeath 1 time(s)`.
-5. (Pilihan) taip `/s7` lagi untuk ulang.
-6. Akhir sekali `/q`. Hantar: `log.txt` telefon (Files > MalayCity), rakaman skrin langkah 1-14, isi konsol laptop.
+5. (Pilihan) taip `/s7` lagi untuk ulang. Jangan `/q` lagi: terus S7b (langkah 6).
+
+## S7b: kenderaan kosong, treler, perlanggaran (iPhone)
+
+6. Lepas `[TEST S7] done`, rakam skrin. Taip `/s7b`, hantar. Hijau `[TEST S7B] /s7b received: the trailer + unoccupied
+   sync test starts`. Dengan NPC (laptop biasa):
+
+   | Langkah | Telefon patut nampak | Kau buat |
+   |---|---|---|
+   | 1 | **trak putih + treler** di jalan MC_Walker, NRG-500 hitam balik ke tempat asal | - |
+   | 2 | kau berdiri betul-betul depan NRG-500 | **jalan rempuh motosikal** sampai tumbang (ada 8 s) |
+   | 3 | kau terus duduk **penumpang Sultan** (tiada pemandu); tiada apa bergerak (langkah ni untuk CI) | - |
+   | 4 | kau keluar dari Sultan | - |
+   | 5 | treler **melompat ke penyambung trak** | - |
+   | 6 | kau terus duduk **pemandu trak** | **pandu perlahan ke barat** ~10 s: treler ikut |
+   | 7 | treler **terlepas** (tinggal di belakang) | kekal dalam trak, berhenti |
+   | 8 | treler hilang, trak kau dialih ke tengah jalan muka ke barat, Sultan di hujung timur | jangan gerak |
+   | 9 | MC_Walker naik Sultan, **pandu ke barat terus menembusi trak kau** (tiada perlanggaran, tiada lompat) | jangan gerak |
+   | 10 | semua keluar, perlanggaran pulih | - |
+   | 11 | trak hilang, hijau `[TEST S7B] done` | - |
+
+   Tengok juga (rakaman): treler ikut trak dengan licin (tak terlepas sendiri), motosikal tumbang kekal tumbang (tak
+   melompat balik), langkah 9 Sultan tak tersekat pada trak.
+7. Konsol laptop (apa server nampak):
+   - langkah 2-3: `OnUnoccupiedVehicleUpdate vehicle 3 (model 522) by id N seat 0 to (...)`,
+     `step 3: NRG-500 moved X m on the server, OnUnoccupiedVehicleUpdate K` (K 1 atau lebih bila motosikal tumbang).
+   - langkah 4: `OnUnoccupiedVehicleUpdate 0 from the Sultan passenger (seat 1)`: 0 betul di telefon (Sultan tak
+     bergerak; CI tolak kereta tu).
+   - langkah 5: `step 5: AttachTrailerToVehicle: attached 1, GetVehicleTrailer N`.
+   - langkah 6-7: `OnTrailerUpdate id N trailer M`, `step 7: trailer attached 1 (GetVehicleTrailer M), trailer moved X
+     m on the server, OnTrailerUpdate K` (X ikut jauh kau pandu).
+   - langkah 8: `step 8: trailer attached 0 after detach`.
+8. (Pilihan) taip `/s7b` lagi untuk ulang.
+9. Akhir sekali `/q`. Hantar: `log.txt` telefon (Files > MalayCity), rakaman skrin S7a langkah 1-14 + S7b langkah 1-11,
+   isi konsol laptop.
 
 ## Baris log telefon yang dicari
 
@@ -93,6 +140,12 @@ bawah.
   `vehicle_respawn_time` lebih 15 s, macam CI). samp-server 0.3.7 respawn dulu: `StreamOutVehicle id N` +
   `StreamInVehicle id N` baru.
 
+- S7b: `unoccupied sync sent (packet 209): vehicle 3 seat 0 at (...), speed N km/h` (langkah 2, motosikal tumbang),
+  `AttachTrailer: trailer M to vehicle N`, `trailer sync sent (packet 210): trailer M of vehicle N at (...)`,
+  `DetachTrailer: vehicle N, trailer M detached`, `DisableRemoteVehicleCollisions 1: vehicles with drivers pass through
+  each other`, `DisableRemoteVehicleCollisions 0: vehicles collide again`. Peranti kedua (pemain lain): `unoccupied sync
+  from X (id ..): vehicle ...`, `X (id ..) tows trailer M with vehicle N: attached`, `trailer sync from X (id ..)`.
+
 ## Kalau pelik
 
 - Langkah 2 tiada bunyi enjin / lampu: cari `SetVehicleParams id` dalam log. Tiada = server tak hantar (hantar
@@ -109,6 +162,14 @@ bawah.
 - Kereta lain kemek bila kau tembak / langgar (bukan kau pandu): hantar rakaman + log (`invulnerable`).
 - Langkah 13 kereta tak meletup: hantar rakaman. Konsol tiada `OnVehicleDeath`: cari `RPC 136 sent` dalam log.
 - Kau mati masa letupan: hantar rakaman (jarak 25 m patut selamat).
+- S7b motosikal tumbang tapi konsol tiada `OnUnoccupiedVehicleUpdate`: cari `unoccupied sync sent (packet 209)` dalam
+  log. Tiada = telefon kira NPC lebih dekat / motosikal tak bergerak (hantar rakaman). Ada = server tolak (hantar konsol).
+- S7b treler tak melompat ke trak di langkah 5: cari `AttachTrailer:` dalam log (`GTA refused the tow link` = hantar
+  log + rakaman).
+- S7b langkah 7 `trailer attached 0`: server lepas treler sebab sync 200 kita kata tiada treler (treler tercabut masa
+  pandu?). Hantar rakaman + log (`trailer sync sent`).
+- S7b langkah 9 Sultan berlanggar / tersekat pada trak: cari `DisableRemoteVehicleCollisions 1` dalam log, hantar
+  rakaman.
 
 ## Uji tanpa telefon (CI)
 
@@ -129,9 +190,22 @@ dengan kerosakan `crash`, langkah 12 sama, OnVehicleDeath sekali (dua client lap
 Beza server: open.mp hantar RPC 123 terus bila `SetVehicleNumberPlate` (plat berubah di langkah 8) dan respawn
 kenderaan musnah ikut `vehicle_respawn_time`; samp-server 0.3.7 hantar plat bila StreamIn sahaja (wiki: perlu respawn).
 
-## Fungsi S7a ikut platform
+S7b: bot `Test_D` taip `/s7b` lepas S7 (~492 s). Pencetus `push` 1.5 s lepas mesej langkah 2 (game palsu tolak
+NRG-500 2 m/s selama 2 s: Test_D 1.7 m = pemain paling dekat, MC_Walker ~20 m), `push` 2 s lepas langkah 3 (tolak
+Sultan yang Test_D duduk sebagai penumpang), `drive` 1 s lepas langkah 6 (trak 3 s ke barat, treler ikut 10 m di
+belakang). MC_Walker pandu Sultan bila mesej `walker: drive now` (langkah 9). Semakan `Test_D`: 209 kenderaan 3 kerusi 0
++ kenderaan 2 kerusi 1, RPC 148 + game palsu sambung, 210 dihantar, RPC 149 + lepas, RPC 167 1 / 0 + game palsu, done.
+`MC_Walker`: 209 dari Test_D diterima + kenderaan ikut (3 dan 2), RPC 148, 210 dari Test_D + treler ikut, RPC 149,
+PutPlayerInVehicle Sultan kali kedua. Server: OnUnoccupiedVehicleUpdate kenderaan 3 kerusi 0 + kenderaan 2 kerusi 1,
+NRG-500 bergerak di server, AttachTrailer 1 + GetVehicleTrailer 5, OnTrailerUpdate, treler bergerak di server dan
+masih tersambung semasa dipandu (treler dalam sync 200), 0 lepas DetachTrailer, done. Fizik (tumbang, treler ikut,
+tembus) hanya telefon boleh sahkan.
+
+## Fungsi S7 ikut platform
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
 | Teras S7a (`mc/samp/core/vehicle_state.cpp`: RPC 24 / 161 / 106 / 123 / 65 terima, RPC 106 / 136 hantar, setiap frame kebal + mati + bangkai 15 s + enjin / lampu + objektif; `vehicles.cpp`: kerosakan StreamIn 164) | siap (CI 92ed7ec), tunggu uji | belum build (kod sama) | belum build (kod sama) |
 | Jambatan S7a (`mc/samp/game_mobile/vehicle_state_gta.cpp`: CDamageManager + SetupDamageAfterLoad, OPEN_CAR_DOOR_A_BIT, tingkap, LOCK_CAR_DOORS, penggera, siren, blip objektif, FORCE_CAR_LIGHTS, SET_CAR_PROOFS, tenggelam, plat, SET_VEHICLE_AREA_VISIBLE) | siap (CI 92ed7ec), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Teras S7b (`mc/samp/core/vehicle_sync.cpp`: sync 209 hantar + terima, RPC 148 / 149 / 167, treler dalam sync 200 hantar + terima, sync 210 hantar + terima) | siap (semakan tempatan), tunggu CI + uji | belum build (kod sama) | belum build (kod sama) |
+| Jambatan S7b (`mc/samp/game_mobile/vehicle_sync_gta.cpp`: data / ikut kenderaan kosong, SetTowLink / BreakTowLink, data / ikut treler, pintu `mc_samp_no_collision` #29-#32) | siap (semakan tempatan), tunggu CI + uji | belum build (kod + patch sama) | belum (jambatan GTA PC F6) |
