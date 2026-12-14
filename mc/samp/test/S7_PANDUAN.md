@@ -140,8 +140,8 @@ bawah (S7a langkah 3-5, S7b langkah 6-8).
   `vehicle_respawn_time` lebih 15 s, macam CI). samp-server 0.3.7 respawn dulu: `StreamOutVehicle id N` +
   `StreamInVehicle id N` baru.
 
-- S7b: `unoccupied sync sent (packet 209): vehicle 3 seat 0 at (...), speed N km/h` (langkah 2, motosikal tumbang),
-  `AttachTrailer: trailer M to vehicle N`, `trailer sync sent (packet 210): trailer M of vehicle N at (...)`,
+- S7b: `unoccupied sync sent (packet 209): vehicle 3 seat 0 at (...), speed N km/h` (langkah 2, motosikal tumbang;
+  3 baris pertama setiap kali sync kenderaan tu bermula, lepas tu setiap 100), `AttachTrailer: trailer M to vehicle N`, `trailer sync sent (packet 210): trailer M of vehicle N at (...)`,
   `DetachTrailer: vehicle N, trailer M detached`, `DisableRemoteVehicleCollisions 1: vehicles with drivers pass through
   each other`, `DisableRemoteVehicleCollisions 0: vehicles collide again`. Peranti kedua (pemain lain): `unoccupied sync
   from X (id ..): vehicle ...`, `X (id ..) tows trailer M with vehicle N: attached`, `trailer sync from X (id ..)`.

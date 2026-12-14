@@ -1333,3 +1333,11 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
     tengah jalan semula.
   - Nota uji telefon: server laptop user samp-server 0.3.7-R2 (bukan open.mp). DisableRemoteVehicleCollisions ada sejak
     0.3.7 R2; client asal R5 hantar treler 0 bila tiada (sama dengan kita sekarang).
+- 14 Dec 2026 23:51 MYT (eeeykal46): ci/run.sh tempatan c196731 (geseran palsu): STEP FAIL 2 semakan, bukan pepijat
+  sync: NRG-500 kini 3.9 m + 20 sync 209 (dulu 1.5 m + 8), tiada lagi 209 berbalas (MC_Walker hantar 0), server
+  96/96 (Sultan kerusi 1: 19). Gagal: Test_D "unoccupied sync sent ... vehicle 2 seat 1" + MC_Walker "unoccupied sync
+  from Test_D ... vehicle 2 seat 1" sebab log 209 dihad 20 baris pertama seluruh sesi (sent) / setiap pemain (from):
+  20 sync motosikal habiskan had, sync Sultan tak dilog. Baiki vehicle_sync.cpp: log 209 ikut kenderaan (BurstLog
+  SentLog / ReceivedLog: 3 baris pertama setiap kali sync kenderaan tu bermula semula selepas senyap > 1 s, lepas tu
+  setiap 100; reset bila kenderaan dibuang / putus). check_a64 + ci/build.sh OK; ci/run.sh tengah jalan semula.
+  S7_PANDUAN baris log dikemas kini.

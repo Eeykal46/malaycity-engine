@@ -32,8 +32,25 @@ constexpr float UnoccupiedRange = 90.0f;       // R5: kenderaan dalam 90 m pemai
 
 uint32_t LastCheck[MaxVehicles];   // semakan 209 terakhir kita untuk kenderaan ni
 uint32_t LastRemote[MaxVehicles];  // sync 209 pemain lain terakhir (R5 MarkRemoteUndriven: jangan berebut)
-unsigned UnoccupiedSent, TrailerSent;
-unsigned UnoccupiedLogs[MaxPlayers], TrailerLogs[MaxPlayers];
+unsigned TrailerSent;
+unsigned TrailerLogs[MaxPlayers];
+
+// Log 209 ikut kenderaan: setiap kali sync kenderaan tu bermula semula (senyap lebih 1 s) 3 baris pertama dilog,
+// lepas tu setiap 100. Had seluruh (20 pertama) dulu sorok kenderaan kedua bila kenderaan pertama banyak sync.
+struct BurstLog
+{
+    uint32_t last = 0;
+    unsigned count = 0;
+};
+BurstLog SentLog[MaxVehicles], ReceivedLog[MaxVehicles];
+
+bool burst_log(BurstLog &b, uint32_t now)
+{
+    if (!b.count || now - b.last > 1000)
+        b.count = 0;
+    b.last = now;
+    return ++b.count <= 3 || b.count % 100 == 0;
+}
 
 uint32_t now_ms()
 {
@@ -169,7 +186,7 @@ void send_unoccupied(uint16_t id, uint8_t seat, game::Unoccupied d)
     bs.Write(d.tz);
     bs.Write(d.health);
     k->Send(&bs, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
-    if (log_ok(UnoccupiedSent))
+    if (burst_log(SentLog[id], now_ms()))
         mc_samp_log("unoccupied sync sent (packet 209): vehicle %u seat %u at (%.2f, %.2f, %.2f), speed %.1f km/h",
                     (unsigned)id, (unsigned)seat, d.x, d.y, d.z, speed_kmh(d.vx, d.vy, d.vz));
 }
@@ -196,7 +213,7 @@ void packet_unoccupied(Packet *p)
         return;  // R5: ada pemandu di sini / sedang ditarik = sync dia yang betul
     game::vehicle_unoccupied_apply(id, d);
     LastRemote[id] = now_ms();
-    if (log_ok(UnoccupiedLogs[player_id]))
+    if (burst_log(ReceivedLog[id], LastRemote[id]))
         mc_samp_log("unoccupied sync from %s (id %u): vehicle %u seat %u at (%.2f, %.2f, %.2f), speed %.1f km/h",
                     name_of(player_id), (unsigned)player_id, (unsigned)id, (unsigned)seat, d.x, d.y, d.z,
                     speed_kmh(d.vx, d.vy, d.vz));
@@ -431,15 +448,20 @@ void vehicle_sync_destroyed(uint16_t id)
         return;
     LastCheck[id] = 0;
     LastRemote[id] = 0;
+    SentLog[id] = BurstLog();
+    ReceivedLog[id] = BurstLog();
 }
 
 void vehicle_sync_disconnected()
 {
     for (int i = 0; i < MaxVehicles; ++i)
+    {
         LastCheck[i] = LastRemote[i] = 0;
+        SentLog[i] = ReceivedLog[i] = BurstLog();
+    }
     for (int i = 0; i < MaxPlayers; ++i)
-        UnoccupiedLogs[i] = TrailerLogs[i] = 0;
-    UnoccupiedSent = TrailerSent = 0;
+        TrailerLogs[i] = 0;
+    TrailerSent = 0;
     game::vehicle_collisions(false);
 }
 }  // namespace mcsamp
