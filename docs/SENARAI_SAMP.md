@@ -71,8 +71,10 @@ PAWN bila ada server.
   condong motosikal; heli / kapal terbang / bot dipegang ikut ramalan) + 211 (kerusi penumpang), 207 = keluar terus,
   RPC 26 / 154 dari server = animasi naik / keluar GTA. Teras `vehicles.cpp`, jambatan baru `remote_vehicle_gta.cpp`;
   tiada pintu / UI baru. NPC laptop: rakaman pemandu `mc_drive.rec` (NPC tiada sync penumpang / RPC 26 / 154: perlu
-  peranti kedua). **Butang G** (naik sebagai penumpang): demo 4 konsep dihantar (`tools/demo/demo_g.html`), tunggu user
-  pilih.
+  peranti kedua). **S6c butang G kod siap 14 Dis 17:30, tunggu uji** (`S6_PANDUAN.md` bahagian S6c, `/s6c`): user pilih
+  demo 3b1 hidup (14 Dis 16:50, `tools/demo/demo_g_live.html`): titik pintu kenderaan terdekat 8-15 m, panel kerusi
+  < 8 m (nama GXT, kerusi kosong, Driver seat + Passenger seat dengan ikon user), ketik = task naik GTA client R5
+  (3 s), RPC 26 dari laluan S6a. Teras baru `seat_panel.cpp`, jambatan baru `seat_gta.cpp`, mcui `#gx`; tiada pintu.
 
 ## S0 Asas, tiada server (19)
 
@@ -232,7 +234,7 @@ S5a (keadaan pemain) kod siap 13 Dis 2026: teras `mc/samp/core/player_state.cpp`
 | — | Special action penuh: tari ikut kayu bedik (8 arah + pecut), F hentikan, butang tumbuk = teguk / sedut (mabuk +1250), objek di tangan, kesan air kencing, gari tangan ke belakang + had lari / lompat / tumbuk, angkat barang | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Special action dilapor dalam sync on-foot 207 (susunan client R5) + pemain lain ikut sync (mula / henti, jetpack dilukis, cuba semula 500 ms) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Animasi dalam sync 207 (ID jadual 1811 animasi + bendera R5, animasi asli GTA bit 15) + animasi pemain lain ikut sync (ApplyAnimation forcesync tak dimula semula) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Panel kekunci SA-MP gaya C13 app lama: ALT (KEY_WALK), F, 2, Y / N / H (kekunci tambahan bait senjata), TAB senarai pemain; tip F + tumbuk; ESC (S11) + G (S6b) kemudian | sistem | siap (lulus CI) | belum | belum | belum |
+| — | Panel kekunci SA-MP gaya C13 app lama: ALT (KEY_WALK), F, 2, Y / N / H (kekunci tambahan bait senjata), TAB senarai pemain; tip F + tumbuk; ESC (S11) kemudian; G = panel kerusi S6c (bukan butang panel kekunci) | sistem | siap (lulus CI) | belum | belum | belum |
 
 ## S6 Kenderaan 1 (17)
 
@@ -240,7 +242,8 @@ S6a (kenderaan + pemain sendiri) kod siap 14 Dis 2026: teras `mc/samp/core/vehic
 `mc/samp/game_mobile/vehicle_gta.cpp` (+ `player_gta.cpp` / `state_gta.cpp`: keluar serta-merta bila SetPlayerPos /
 SpawnPlayer / ClearAnimations dalam kenderaan). Uji: `mc/samp/test/S6_PANDUAN.md`. S6b (pemain lain dalam kenderaan)
 kod siap 14 Dis 2026: teras `vehicles.cpp` (terima 200 / 211, RPC 26 / 154, keluar bila 207), jambatan
-`mc/samp/game_mobile/remote_vehicle_gta.cpp`. Butang G: tunggu user pilih demo.
+`mc/samp/game_mobile/remote_vehicle_gta.cpp`. S6c butang G (panel kerusi 3b1) kod siap 14 Dis 2026: teras
+`mc/samp/core/seat_panel.cpp`, jambatan `mc/samp/game_mobile/seat_gta.cpp`, mcui `#gx` + ikon `mc/ui/mcui/i/`.
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
@@ -260,7 +263,7 @@ kod siap 14 Dis 2026: teras `vehicles.cpp` (terima 200 / 211, RPC 26 / 154, kelu
 | 211 | Passenger (penumpang): hantar (24 bait, saluran 1) + terima S6b (kerusi sync, kerusi mesti wujud + kosong, pindah kerusi = keluar dulu; drive-by + gari = S8) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
 | — | Animasi masuk/keluar kenderaan pemain lain (RPC 26 / 154; sync ditunggu 3 s / 2.5 s supaya animasi habis) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Pemain lain keluar terus bila sync 207 sampai semasa dalam kenderaan (kecuali aksi khas 3 / 4) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Butang G panel kekunci: naik sebagai penumpang kenderaan terdekat (demo 4 konsep + pusingan 2: bulat / FiveM, tunggu user pilih) | sistem | belum | belum | belum | belum |
+| — | Butang G (S6c, gaya 3b1 pilihan user): titik pintu kenderaan terdekat 8-15 m + panel kerusi < 8 m (nama GXT, kerusi penumpang kosong, Driver seat / Passenger seat ikon user), ketik = naik dengan animasi (task R5 3 s) + RPC 26 penumpang / pemandu, "Entering..." semasa naik (juga butang kereta GTA) | sistem | siap (lulus CI) | belum | belum | belum |
 
 ## S7 Kenderaan 2 (13)
 

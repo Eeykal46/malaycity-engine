@@ -440,6 +440,104 @@ body.dlo #isl{display:none!important}   /* dialog dibuka: tajuk sudah dlm dialog
   clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);box-shadow:inset 0 0 0 1px rgba(255,46,77,.55)}
 #kpTip .dot{width:5px;height:5px}
 
+/* S6c butang G: panel kerusi gaya 3b1 (pilihan user 14 Dis 2026, demo tools/demo/demo_g_live.html): tab gaya launcher
+   (.cb launcher: sudut potong, bingkai 1px ::before, isi ::after), ikon user i/wheel.png (pemandu) + i/seat.png
+   (penumpang): PNG hitam lutsinar, warna lewat filter, tukar ikon = ganti fail. Titik pintu merah + 2 cincin sonar,
+   wayar bersiku titik -> baris aktif. Animasi CSS: glitch masuk / keluar (scrIn launcher), nafas bingkai (navglow),
+   kilat sapu, garis imbas, stereng goyang, kerusi denyut, kursor, riak ketik, bar "Entering...". Titik + wayar ikut pintu
+   kenderaan dalam rAF (gLoop). Zon panel: kanan tengah, bawah log chat + panel kekunci, kiri butang GTA. Tiada kuning. */
+@font-face{font-family:LInter;src:url(../launcher/media/fonts/inter-latin-600-normal.woff2);font-weight:600}
+#gx{position:fixed;inset:0;z-index:21;pointer-events:none}
+#gx.hide,body.spw #gx,body.mdl #gx,body.cb #gx,body.kb #gx,body.kbj #gx{display:none}
+#gw{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+#gwp{fill:none;stroke:rgba(255,46,77,.9);stroke-width:1}
+#gdot{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
+#gdot .c{position:absolute;left:-4.5px;top:-4.5px;width:9px;height:9px;border-radius:50%;background:var(--red);
+  box-shadow:0 0 10px var(--red);transition:transform .2s,opacity .2s}
+#gdot .r{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;border:1.5px solid var(--red);opacity:0;
+  animation:gsonar 1.3s ease-out infinite}
+#gdot .r.b{animation-delay:.65s}
+@keyframes gsonar{0%{transform:scale(1);opacity:.75}100%{transform:scale(3.4);opacity:0}}
+#gx.far #gdot .c{transform:scale(.75);opacity:.7}
+#gx.pop #gdot .c{animation:gdpop .22s ease-out}
+@keyframes gdpop{50%{transform:scale(1.7)}}
+#gpn{position:absolute;left:0;top:0;width:164px;display:flex;flex-direction:column;gap:5px;pointer-events:auto;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#gpn.hide{display:none}
+#gpn .ghd{display:flex;justify-content:space-between;align-items:flex-end;height:14px;white-space:nowrap;
+  font:400 9.5px McMono,monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55);
+  text-shadow:0 1px 2px rgba(0,0,0,.85);transition:opacity .2s}
+#gpn .ghd>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#gpSeats{flex:none;padding-left:6px}
+#gpn .ghd b{color:var(--red);font-weight:400}
+#gpName{color:rgba(255,255,255,.85)}
+#gpn .gcur{display:inline-block;width:6px;height:9px;margin-left:3px;background:var(--red);vertical-align:-1px;
+  animation:gblink 1s steps(1) infinite}
+@keyframes gblink{50%{opacity:0}}
+#gpSeats.in{animation:gslide .25s ease-out .15s both}
+@keyframes gslide{from{transform:translateX(12px);opacity:0}}
+#gpn.out .ghd{opacity:0}
+.grw{position:relative;transition:opacity .2s}
+.grw.in{animation:gIn .35s steps(1,end) both}
+.grw.in.b{animation-delay:.1s}
+.grw.out{animation:gOut .25s steps(1,end) both}
+@keyframes gIn{0%{clip-path:inset(0 0 100% 0)}12%{clip-path:inset(0 0 62% 0);transform:translateX(-8px)}
+  24%{clip-path:inset(18% 0 30% 0);transform:translateX(6px)}36%{clip-path:inset(0 0 12% 0);transform:translateX(-3px)}
+  48%,100%{clip-path:inset(0);transform:none}}
+@keyframes gOut{0%{clip-path:inset(0)}25%{clip-path:inset(0 0 12% 0);transform:translateX(-3px)}
+  50%{clip-path:inset(18% 0 30% 0);transform:translateX(6px)}75%{clip-path:inset(0 0 62% 0);transform:translateX(-8px)}
+  100%{clip-path:inset(0 0 100% 0)}}
+.grw.dim,.grw.off{opacity:.35}
+.grw.dn .gtab{transform:scale(.96)}
+.gglow{position:absolute;left:6px;right:6px;top:6px;bottom:4px;background:var(--red);filter:blur(11px);opacity:0;pointer-events:none}
+.grw.on .gglow{animation:gglow 2.4s ease-in-out infinite}
+@keyframes gglow{0%,100%{opacity:.18}50%{opacity:.4}}
+.glc{position:relative;isolation:isolate;--c:8px;--bd:rgba(255,255,255,.22);--fill:rgba(8,6,10,.8);
+  clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}
+.glc::before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:var(--bd);
+  clip-path:polygon(evenodd,var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c),var(--c) 0,
+    calc(var(--c) + .41px) 1px,1px calc(var(--c) + .41px),1px calc(100% - 1px),calc(100% - var(--c) - .41px) calc(100% - 1px),
+    calc(100% - 1px) calc(100% - var(--c) - .41px),calc(100% - 1px) 1px,calc(var(--c) + .41px) 1px,var(--c) 0)}
+.glc::after{content:"";position:absolute;inset:0;z-index:-2;background:var(--fill)}
+.gtab{height:34px;display:flex;align-items:center;gap:10px;padding:0 12px 0 7px;font:600 12.5px LInter,Inter,sans-serif;
+  color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden;transition:transform .1s}
+.gtab.on{--bd:var(--red);--fill:rgba(255,46,77,.16);color:var(--red)}
+.gtab.on::before{animation:gbreath 2.4s ease-in-out infinite}
+@keyframes gbreath{50%{background:rgb(255,101,123)}}
+.gtab.on::after{animation:gfill 2.4s ease-in-out infinite}
+@keyframes gfill{0%,100%{background:rgba(255,46,77,.14)}50%{background:rgba(255,46,77,.24)}}
+.gtab.fl{color:#fff}
+.gtab.fl::after{animation:gflash .42s ease-out}
+@keyframes gflash{0%{background:rgba(255,46,77,.9)}100%{background:rgba(255,46,77,.16)}}
+.gkey{--c:5px;flex:none;width:22px;height:22px;display:flex;align-items:center;justify-content:center;
+  --bd:rgba(255,255,255,.34);--fill:rgba(255,255,255,.06)}
+.gtab.on .gkey{--bd:var(--red);--fill:var(--red)}
+.grw.in .gkey{animation:gpop .3s cubic-bezier(.34,1.56,.64,1) .15s both}
+.grw.in.b .gkey{animation-delay:.25s}
+@keyframes gpop{from{transform:scale(.4);opacity:0}}
+.gico{display:block;width:15px;height:15px;filter:brightness(0) invert(1);pointer-events:none}
+.gtab.on .gico{filter:brightness(0)}
+#gtD .gico{animation:gwheel 3s ease-in-out .3s infinite}
+@keyframes gwheel{0%,30%,100%{transform:rotate(0)}7.5%{transform:rotate(13.5deg)}15%{transform:rotate(0)}
+  22.5%{transform:rotate(-4.5deg)}}
+#gtP .gico{animation:gseatp 2.4s ease-in-out infinite}
+@keyframes gseatp{50%{transform:scale(1.08)}}
+.gsh{position:absolute;top:0;bottom:0;left:-40%;width:26%;z-index:3;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-22deg);opacity:0}
+.gtab.on .gsh{animation:gshine 2.6s linear .4s infinite}
+@keyframes gshine{0%{left:-40%;opacity:1}27%{left:120%;opacity:1}27.1%,100%{left:120%;opacity:0}}
+.grp{position:absolute;z-index:2;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:rgba(255,255,255,.5);
+  opacity:0;pointer-events:none}
+.grp.go{animation:grip .52s ease-out}
+@keyframes grip{from{transform:scale(1);opacity:.55}to{transform:scale(37);opacity:0}}
+.gpr{position:absolute;left:0;bottom:0;height:2px;width:0;z-index:5;background:linear-gradient(90deg,var(--red),#ff8a9a)}
+.gtab.ent .gpr{animation:gprog 3s linear forwards}
+@keyframes gprog{to{width:100%}}
+.gscan{position:absolute;left:0;right:0;top:15%;height:1px;z-index:6;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,46,77,.85),transparent);opacity:0;animation:gscan 2.6s linear .2s infinite}
+@keyframes gscan{0%{top:15%;opacity:0}29%{opacity:.7}58%{top:100%;opacity:0}100%{top:100%;opacity:0}}
+#gpn.ent .gscan,#gpn.ent .gsh{animation:none;opacity:0}
+
 /* 2. Edit HUD */
 #he{position:fixed;inset:0;z-index:55;touch-action:none}
 #he .dim{background:rgba(5,2,3,.18)}   /* 28 Okt: lebih cerah - ikon butang GTA asal dilukis di bawah */
@@ -733,6 +831,17 @@ body.pm .pill:active,body.pm .round:active{transform:none}
   </div>
   <div id="kpTip" class="hide"></div>
 </div>
+<!-- S6c butang G: titik pintu + wayar + panel kerusi (C++ seat_panel.cpp "gp" / "gq") -->
+<div id="gx" class="hide">
+  <svg id="gw"><path id="gwp"/><rect id="gwe" x="-2" y="-2" width="4" height="4" fill="#FF2E4D"/><circle id="gwd" r="2.3" fill="#fff"/></svg>
+  <div id="gdot"><i class="r"></i><i class="r b"></i><i class="c"></i></div>
+  <div id="gpn" class="hide">
+    <div class="ghd"><span><b>//</b> <span id="gpName"></span><i class="gcur"></i></span><span id="gpSeats"></span></div>
+    <div class="grw" id="gwD"><div class="gglow"></div><div class="glc gtab" id="gtD"><span class="glc gkey"><img class="gico" src="i/wheel.png" alt=""></span><span class="gtx">Driver seat</span><i class="gsh"></i><i class="grp"></i><i class="gpr"></i></div></div>
+    <div class="grw b" id="gwP"><div class="gglow"></div><div class="glc gtab" id="gtP"><span class="glc gkey"><img class="gico" src="i/seat.png" alt=""></span><span class="gtx">Passenger seat</span><i class="gsh"></i><i class="grp"></i><i class="gpr"></i></div></div>
+    <i class="gscan"></i>
+  </div>
+</div>
 
 <!-- 2. kill feed -->
 <div id="cn" class="hide"><div class="ga"><div class="wm">MALAY<b>CITY</b></div><div class="tx">Connecting to server… <span id="cnH" class="muted"></span></div><div class="pb"><i></i></div></div></div>
@@ -945,6 +1054,7 @@ function updHot(){
     if(!(i.classList.contains('hide')||getComputedStyle(i).display==='none'))list.push(i.getBoundingClientRect());
     list.push(chHot());
     var kp=$('kp');if(kp&&getComputedStyle(kp).display!=='none')list.push(kp.getBoundingClientRect());   // S5b panel kekunci
+    var gp=$('gpn');if(G&&G.near&&gp&&getComputedStyle(gp).display!=='none'&&getComputedStyle($('gx')).display!=='none')list.push(gp.getBoundingClientRect());   // S6c panel kerusi
     hot(list);
   }catch(e){}
 }
@@ -973,6 +1083,156 @@ function kpPress(b){
   send('key',k);
 }
 $('kp').addEventListener('pointerdown',function(e){var b=e.target.closest('.k13');if(!b)return;e.preventDefault();kpPress(b)});
+
+/* ---------- S6c butang G: panel kerusi 3b1 ---------- */
+// C++ (seat_panel.cpp) hantar "gp" {id,n,s,f,d,t,near,e,ep} / null dan "gq" [x,y] titik pintu (pecahan skrin) / null.
+// near 0 = titik pintu sahaja (8-15 m), 1 = panel (< 8 m). Panel diletak sekali bila muncul (tak ikut kamera: senang
+// ketik), titik + wayar ikut pintu kenderaan (dilicinkan). Ketik baris = send('gseat', id, 1 penumpang / 0 pemandu) +
+// "Entering..." terus; C++ sahkan (e 1) atau hantar keadaan sebenar semula, had 1.5 s.
+var G={st:null,open:false,near:false,has:false,tx:0,ty:0,cx:0,cy:0,nearAt:0,outAt:0,hideT:0,nearT:0,raf:0,last:0,
+  tapAt:0,tapP:false,ent:false,px:0,py:0,pw:0,ph:0,ry:0,typeT:0,popT:0};
+function gNow(){return performance.now()}
+function gClamp(x){return x<0?0:x>1?1:x}
+function gEase(x){return 1-Math.pow(1-x,3)}
+function gBack(x){var c=1.70158;return x<=0?0:1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)}
+function gRestart(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
+function gType(name){
+  clearInterval(G.typeT);var i=0,el=$('gpName');el.textContent='';
+  G.typeT=setInterval(function(){i++;el.textContent=name.slice(0,i);if(i>=name.length){clearInterval(G.typeT);G.typeT=0}},
+    Math.max(25,Math.min(60,300/Math.max(1,name.length))));
+}
+// zon panel: kanan tengah skrin (bawah log chat + panel kekunci, kiri butang GTA); kiri-atas titik macam demo
+function gPlace(){
+  var W=innerWidth,H=innerHeight,el=$('gpn'),pw=el.offsetWidth||164,ph=el.offsetHeight||92;
+  var x0=W*.44,x1=W*.82-pw,y0=H*.37,y1=H*.74-ph,x,y;
+  if(G.has){x=G.cx-6-pw;y=G.cy-156;if(x<x0)x=G.cx+28}
+  else{x=x1;y=H*.45}
+  x=Math.max(x0,Math.min(x1,x));y=Math.max(y0,Math.min(y1,y));
+  el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px';
+  G.px=Math.round(x);G.py=Math.round(y);G.pw=pw;G.ph=ph;G.noDot=!G.has;
+}
+function gFill(){
+  var d=G.st;if(!d)return;
+  var now=gNow();
+  if(d.e)G.tapAt=0;
+  var opt=!d.e&&G.tapAt&&now-G.tapAt<1500;
+  if(!d.e&&!opt)G.tapAt=0;
+  var ent=!!d.e||!!opt,asP=d.e?!!d.ep:G.tapP;
+  G.ent=ent;
+  var f=+d.f||0,s=+d.s||0;
+  $('gpSeats').textContent=s<=0?'':f>0?f+(f===1?' SEAT':' SEATS'):'FULL';
+  var wD=$('gwD'),wP=$('gwP'),tD=$('gtD'),tP=$('gtP');
+  wD.style.display=d.d?'':'none';wP.style.display=s>0?'':'none';
+  var actP=ent?asP:(s>0&&(f>0||!d.d));
+  var aw=actP?wP:wD,at=actP?tP:tD,ow=actP?wD:wP,ot=actP?tD:tP;
+  at.classList.add('on');aw.classList.add('on');ot.classList.remove('on','ent');ow.classList.remove('on');
+  wP.classList.toggle('off',!ent&&f===0);
+  ow.classList.toggle('dim',ent);aw.classList.remove('dim');
+  if(ent&&!at.classList.contains('ent'))at.classList.add('ent');
+  if(!ent)at.classList.remove('ent');
+  $('gpn').classList.toggle('ent',ent);
+  tD.querySelector('.gtx').textContent=ent&&!actP?'Entering...':'Driver seat';
+  tP.querySelector('.gtx').textContent=ent&&actP?'Entering...':'Passenger seat';
+  G.ry=aw.offsetTop+aw.offsetHeight/2;
+}
+function gNearIn(){
+  G.near=true;G.nearAt=gNow();G.outAt=0;
+  clearTimeout(G.nearT);G.nearT=0;
+  var x=$('gx');x.classList.remove('far');gRestart(x,'pop');clearTimeout(G.popT);G.popT=setTimeout(function(){x.classList.remove('pop')},260);
+  var p=$('gpn');p.classList.remove('hide','out');
+  gFill();gPlace();gFill();
+  gRestart($('gwD'),'in');gRestart($('gwP'),'in');$('gwD').classList.remove('out');$('gwP').classList.remove('out');
+  gRestart($('gpSeats'),'in');gType(String(G.st.n||'Vehicle'));
+  updHot();
+}
+function gNearOut(fast){
+  if(!G.near)return;
+  G.near=false;G.outAt=gNow();
+  $('gx').classList.add('far');
+  var p=$('gpn');p.classList.add('out');
+  ['gwD','gwP'].forEach(function(i){var w=$(i);w.classList.remove('in');gRestart(w,'out')});
+  clearTimeout(G.nearT);
+  G.nearT=setTimeout(function(){G.nearT=0;if(!G.near){p.classList.add('hide');updHot()}},fast?0:260);
+}
+function gClose(now){
+  clearTimeout(G.hideT);G.hideT=0;
+  if(!G.open)return;
+  G.st=null;G.tapAt=0;
+  if(G.near&&!now){
+    gNearOut(false);
+    G.hideT=setTimeout(function(){G.hideT=0;if(!G.st)gHide()},300);
+  }else gHide();
+}
+function gHide(){
+  G.open=false;G.near=false;G.has=false;
+  clearInterval(G.typeT);clearTimeout(G.nearT);G.nearT=0;
+  $('gx').classList.add('hide');$('gpn').classList.add('hide');
+  if(G.raf){cancelAnimationFrame(G.raf);G.raf=0}
+  updHot();
+}
+function gState(d){
+  if(!d||typeof d!=='object'){gClose(false);return}
+  if(G.hideT){clearTimeout(G.hideT);G.hideT=0;gHide()}   // tutup belum habis: mula semula bersih
+  var prev=G.st;G.st=d;
+  if(!G.open){G.open=true;G.last=0;$('gx').classList.remove('hide');$('gx').classList.add('far');if(!G.raf)G.raf=requestAnimationFrame(gLoop)}
+  if(d.near&&G.near&&prev&&prev.id!==d.id){gNearOut(true);}   // kenderaan lain: panel masuk semula
+  if(d.near&&!G.near)gNearIn();
+  else if(!d.near&&G.near)gNearOut(false);
+  else gFill();
+}
+function gPos(d){
+  if(Array.isArray(d)&&d.length===2){G.tx=d[0]*innerWidth;G.ty=d[1]*innerHeight;if(!G.has){G.cx=G.tx;G.cy=G.ty}G.has=true;
+    // panel baru diletak tanpa titik (titik sampai lewat / pintu baru masuk skrin): letak semula semasa glitch masuk
+    if(G.near&&G.noDot&&gNow()-G.nearAt<250){gPlace();gFill();updHot()}}
+  else G.has=false;
+}
+// wayar: titik pintu -> tepi panel pada baris aktif (dilukis 400 ms, tarik balik bila panel tutup), nadi data ke panel
+function gWire(now){
+  var wp=$('gwp'),we=$('gwe'),wd=$('gwd'),draw;
+  if(G.near)draw=gEase(gClamp((now-G.nearAt-150)/400));
+  else if(G.outAt&&now-G.outAt<300)draw=1-gClamp((now-G.outAt)/300);
+  else draw=0;
+  var path=null,ex=null,ey=0;
+  if(G.has&&draw>0&&G.pw){
+    var dx=+G.cx.toFixed(1),dy=+G.cy.toFixed(1),L=G.px,R=G.px+G.pw,T=G.py,B=G.py+G.ph,ry=+(G.py+G.ry).toFixed(1);
+    if(dx>=R+4){ex=dx+16;ey=ry;path='M'+dx+' '+dy+' L'+ex+' '+ey+' L'+R+' '+ry}
+    else if(dx<=L-4){ex=dx-16;ey=ry;path='M'+dx+' '+dy+' L'+ex+' '+ey+' L'+L+' '+ry}
+    else if(dy>=B+4)path='M'+dx+' '+dy+' L'+dx+' '+B;
+    else if(dy<=T-4)path='M'+dx+' '+dy+' L'+dx+' '+T;
+  }
+  if(!path){wp.style.display=we.style.display=wd.style.display='none';return}
+  wp.setAttribute('d',path);wp.style.display='';
+  var len=wp.getTotalLength();wp.style.strokeDasharray=len;wp.style.strokeDashoffset=len*(1-draw);
+  if(ex!=null){var e=G.near?gBack(gClamp((now-G.nearAt-450)/170)):draw;
+    we.setAttribute('transform','translate('+ex+' '+ey+') scale('+Math.max(0,e).toFixed(3)+')');we.style.display=''}
+  else we.style.display='none';
+  if(G.near&&draw>=1){var per=G.ent?450:1200,q=((now-G.nearAt)%per)/per,pt=wp.getPointAtLength(q*len);
+    wd.setAttribute('cx',pt.x.toFixed(1));wd.setAttribute('cy',pt.y.toFixed(1));wd.setAttribute('opacity',(Math.sin(Math.PI*q)*.95).toFixed(2));
+    wd.style.display=''}
+  else wd.style.display='none';
+}
+function gLoop(){
+  G.raf=0;if(!G.open)return;
+  var now=gNow(),dt=G.last?Math.min(100,now-G.last):16;G.last=now;
+  var dot=$('gdot');
+  if(G.has){var k=1-Math.exp(-dt/70);G.cx+=(G.tx-G.cx)*k;G.cy+=(G.ty-G.cy)*k;
+    dot.style.display='';dot.style.transform='translate('+G.cx.toFixed(1)+'px,'+G.cy.toFixed(1)+'px)'}
+  else dot.style.display='none';
+  if(G.tapAt&&now-G.tapAt>=1500&&G.st&&!G.st.e)gFill();   // tiada pengesahan C++: batal "Entering..."
+  gWire(now);
+  G.raf=requestAnimationFrame(gLoop);
+}
+$('gpn').addEventListener('pointerdown',function(e){
+  var t=e.target.closest('.gtab');if(!t||!G.st||!G.near)return;e.preventDefault();
+  var w=t.parentNode,pass=t.id==='gtP';
+  if(w.classList.contains('off')||G.ent)return;
+  w.classList.add('dn');setTimeout(function(){w.classList.remove('dn')},150);
+  gRestart(t,'fl');setTimeout(function(){t.classList.remove('fl')},430);
+  var r=t.getBoundingClientRect(),rp=t.querySelector('.grp');
+  rp.style.left=(e.clientX-r.left)+'px';rp.style.top=(e.clientY-r.top)+'px';gRestart(rp,'go');
+  G.tapAt=gNow();G.tapP=pass;send('gseat',G.st.id,pass?1:0);gFill();
+});
+addEventListener('resize',function(){if(G.near)setTimeout(function(){gPlace();gFill();updHot()},60)});
 
 /* ---------- pulau: lihat "PULAU PINTAR" di bawah ---------- */
 $('isl').addEventListener('click',function(){
@@ -2063,10 +2323,12 @@ recv:function(ev,d){
     case 'spawn':spwShow(d);break;
     case 'kp':KP.on=+d===1;kpRender();break;   // S5b panel kekunci: pemain spawn + hidup
     case 'sa':KP.sa=d||null;if(KP.sa&&KP.sa.f)KP.open=true;kpRender();break;   // S5b: special action aktif, F buat apa
+    case 'gp':gState(d);break;   // S6c panel kerusi butang G: keadaan / null
+    case 'gq':gPos(d);break;     // S6c titik pintu [x,y] pecahan skrin / null
     case 'hud':var h=+d||0;document.body.classList.toggle('kb',!!(h&1));document.body.classList.toggle('sp',!!(h&2));document.body.classList.toggle('pn',!!(h&4));updHot();break;
     case 'kbj':document.body.classList.toggle('kbj',+d===1);updHot();break;
     case 'kbh':kbH(d);break;   // 22 Okt: tinggi papan kekunci Android (pecahan skrin) dari McUi.java   // bar input papan kekunci Android (atas skrin)
-    case 'reset':$('kf').innerHTML='';if(S.spw)spwShow(null);hideMenu();setSel(0);closeSb();closeDlg();closeChat(true);NOTES=[];nextNote();break;
+    case 'reset':gClose(true);$('kf').innerHTML='';if(S.spw)spwShow(null);hideMenu();setSel(0);closeSb();closeDlg();closeChat(true);NOTES=[];nextNote();break;
   }
 }};
 send('ready');

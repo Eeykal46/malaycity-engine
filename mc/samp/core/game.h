@@ -289,5 +289,27 @@ void remote_exit_vehicle(uint16_t id);  // RPC 154: task keluar dengan animasi (
 // paket sampai, putaran dilicinkan setiap frame, pedal / stereng dari kekunci), nyawa kenderaan + ped, siren, hon.
 void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d);
 void remote_passenger(uint16_t id, const Passenger &d);  // sync 211: nyawa + perisai ped penumpang
+
+// ---- S6c butang G (pilihan user 3b1, 14 Dis 2026): panel kerusi kenderaan server terdekat. Logik (kenderaan mana,
+// bila tunjuk, ketik) dalam teras seat_panel.cpp; jambatan baca GTA + beri task naik sahaja.
+// Jarak ped sendiri ke kenderaan yang boleh dinaiki sekarang (m). < 0 = kenderaan / ped tiada, atau tak boleh dinaiki:
+// meletup, terbalik (kecuali motosikal), kawasan dalaman lain, kenderaan kawalan jauh (RC), tiada kerusi langsung.
+float vehicle_enter_distance(uint16_t id);
+struct SeatPanel
+{
+    char name[24] = {};          // nama kenderaan GXT (contoh "Sultan"), ASCII
+    uint8_t seats = 0;           // kerusi penumpang (GTA m_nMaxPassengers)
+    uint8_t free_seats = 0;      // kerusi penumpang kosong
+    bool driver_seat = false;    // ada tempat pemandu (CanBeDriven: treler / RC tiada)
+    bool driver_taken = false;   // ada pemandu (ketik Driver = rampas, macam F SA-MP)
+    bool on_screen = false;      // titik pintu depan kamera
+    float sx = 0.0f, sy = 0.0f;  // titik pintu (sisi kenderaan dekat pemain, aras kerusi), pecahan skrin 0..1
+};
+bool vehicle_seat_panel(uint16_t id, SeatPanel &p);  // false = macam vehicle_enter_distance < 0
+// Ketik baris panel (client R5 CPlayerPed::EnterVehicle): task naik dengan animasi, lari ke pintu. Penumpang =
+// TASK_ENTER_CAR_AS_PASSENGER 3000 ms kerusi mana-mana, pemandu = TASK_ENTER_CAR_AS_DRIVER 3000 ms (masa tamat = duduk
+// terus macam SA-MP); payung terjun = tangan kosong. RPC 26 dihantar teras bila task bermula (vehicles_local_process).
+// false = tak boleh (kenderaan / ped tiada, ped dalam kenderaan, kerusi jenis tu tiada).
+bool local_enter_vehicle(uint16_t id, bool passenger);
 }  // namespace game
 }  // namespace mcsamp

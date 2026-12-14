@@ -36,9 +36,13 @@
 // RemovePlayerFromVehicle (atas kaki semula), naik sendiri (RPC 26 = animasi naik) dan keluar sendiri (RPC 154 =
 // animasi keluar). NPC: rakaman pemandu mc_drive (npc/mc_walk.pwn OnNPCEnterVehicle); NPC tiada sync penumpang dan tak
 // boleh tekan butang kereta, jadi langkah penumpang + naik / keluar sendiri perlu client kedua bernama MC_Walker.
+// S6c: butang G (panel kerusi). Taip /s6c = urutan S6C: Sultan diletak di hujung timur jalan MC_Walker, kau 11 m dari
+// situ (titik pintu merah sahaja), lepas tu di sisinya (panel kerusi muncul): ketik Passenger seat = naik sebagai
+// penumpang (OnPlayerEnterVehicle passenger 1, keadaan penumpang), RemovePlayerFromVehicle, ketik Driver seat = naik
+// sebagai pemandu. Tiada NPC diperlukan.
 #include <a_samp>
 
-#define TEST_PHASE "S6b"
+#define TEST_PHASE "S6c"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -1454,6 +1458,98 @@ public TestS6bStep(playerid)
     return 1;
 }
 
+// ---- S6c butang G: panel kerusi ----
+
+// Sultan di hujung timur jalan MC_Walker (macam S6B), muka ke barat. Langkah 1: kau 11 m ke timur (titik pintu sahaja,
+// 8-15 m), langkah 2: kau 2.5 m di sisi selatan (panel kerusi, < 8 m). Kenderaan lain > 10 m dari situ.
+#define S6C_CAR_X 2507.5
+#define S6C_CAR_Y -1674.0
+#define S6C_CAR_Z 13.4
+
+forward TestS6cStep(playerid);
+
+stock S6cReport(playerid, step, const extra[])
+{
+    new message[160], pstate = GetPlayerState(playerid), name[16];
+    name = S6StateName(pstate);
+    format(message, sizeof message, "[TEST S6C] step %d: state %d (%s), vehicle %d, seat %d%s", step, pstate, name,
+           GetPlayerVehicleID(playerid), GetPlayerVehicleSeat(playerid), extra);
+    print(message);
+}
+
+public TestS6cStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s6c"), delay = 4000, extra[64];
+    switch (step)
+    {
+        case 1:
+        {
+            // Sultan kosong + nyawa penuh di hujung jalan, kau 11 m ke timur menghadap ke barat (kereta depan kamera)
+            if (IsPlayerInAnyVehicle(playerid))
+            {
+                RemovePlayerFromVehicle(playerid);
+            }
+            if (WalkerId != INVALID_PLAYER_ID && IsPlayerConnected(WalkerId) && GetPlayerVehicleID(WalkerId) == S6Car2)
+            {
+                RemovePlayerFromVehicle(WalkerId);
+            }
+            SetVehiclePos(S6Car2, S6C_CAR_X, S6C_CAR_Y, S6C_CAR_Z);
+            SetVehicleZAngle(S6Car2, 90.0);
+            SetVehicleHealth(S6Car2, 1000.0);
+            SetPlayerPos(playerid, S6C_CAR_X + 11.0, S6C_CAR_Y - 2.5, S6C_CAR_Z);
+            SetPlayerFacingAngle(playerid, 90.0);
+            SetCameraBehindPlayer(playerid);
+            S6Entered[playerid] = 0;
+            S6Exited[playerid] = 0;
+            S5bSay(playerid, "[TEST S6C] step 1: the white Sultan is 11 m west of you: a red door marker pulses on it, no panel yet");
+        }
+        case 2:
+        {
+            SetPlayerPos(playerid, S6C_CAR_X, S6C_CAR_Y - 2.5, S6C_CAR_Z);
+            SetPlayerFacingAngle(playerid, 0.0);
+            SetCameraBehindPlayer(playerid);
+            S5bSay(playerid, "[TEST S6C] step 2: you stand beside the Sultan: the seat panel opens. Tap Passenger seat");
+            delay = 10000;
+        }
+        case 3:
+        {
+            format(extra, sizeof extra, ", OnPlayerEnterVehicle %d", S6Entered[playerid]);
+            S6cReport(playerid, step, extra);
+            RemovePlayerFromVehicle(playerid);
+            S5bSay(playerid, "[TEST S6C] step 3: RemovePlayerFromVehicle: you get out, the panel opens again");
+            S6Entered[playerid] = 0;
+        }
+        case 4:
+        {
+            S6cReport(playerid, step, "");
+            S5bSay(playerid, "[TEST S6C] step 4: tap Driver seat on the same panel");
+            delay = 10000;
+        }
+        case 5:
+        {
+            format(extra, sizeof extra, ", OnPlayerEnterVehicle %d", S6Entered[playerid]);
+            S6cReport(playerid, step, extra);
+            RemovePlayerFromVehicle(playerid);
+            S5bSay(playerid, "[TEST S6C] step 5: RemovePlayerFromVehicle: you get out");
+            delay = 3000;
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S6C] done");
+            printf("[TEST S6C] done: id %d, all S6C steps sent by the server", playerid);
+            SetPVarInt(playerid, "s6c", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s6c", step + 1);
+    SetTimerEx("TestS6cStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- arahan ujian ----
 
 public OnPlayerCommandText(playerid, cmdtext[])
@@ -1543,6 +1639,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS6bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S6B] /s6b received: the other player in a vehicle test starts");
         printf("[TEST S6B] sequence started by /s6b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s6c", true))
+    {
+        new step = GetPVarInt(playerid, "s6c");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S6C] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s6c", 1);
+        SetTimerEx("TestS6cStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S6C] /s6c received: the G seat panel test starts");
+        printf("[TEST S6C] sequence started by /s6c (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/pos", true))

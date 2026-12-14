@@ -1157,3 +1157,53 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   getPointAtLength, stereng goyang 18 darjah teredam, kerusi denyut, ketik (penunjuk jari, tekan 0.96, kilat merah,
   riak), Entering... + progress, 3 SEATS -> 2 SEATS, glitch keluar. Panel di atas kiri pintu (jauh dari butang GTA kanan
   dan kepala pemain). Tunggu OK sebelum kod.
+- 14 Dec 2026 17:25 MYT: S6c BUTANG G (panel kerusi gaya 3b1, user 16:50 "ok, nanti aku test, langkah  seterusnya" =
+  OK demo animasi). Fasa MC_SAMP_PHASE / TEST_PHASE "S6c".
+  - Teras baru mc/samp/core/seat_panel.cpp + .h: setiap frame (local_player_process cabang Active, lepas
+    vehicles_local_process) cari kenderaan server boleh dinaiki paling dekat (jambatan vehicle_enter_distance; kekal
+    pada kenderaan sekarang kecuali lain lebih dekat 0.75 m). <= 15 m (kekal sampai 16) = titik pintu sahaja ("gp"
+    near 0), < 8 m (kekal sampai 8.5; jarak G client lama GbuttonEnterVehicleAsPassenger) = panel ("gp" near 1).
+    Semasa naik (task masuk GTA, termasuk butang kereta GTA) = "gp" e 1 ep penumpang/pemandu (mcui "Entering...").
+    Sorok bila dalam kenderaan / keluar / jetpack / mati / tak spawn / putus. "gq" [x,y] titik pintu pecahan skrin,
+    paling kerap 50 ms + hanya bila bergerak > 0.003, null bila luar skrin; "gq" dihantar sebelum "gp" (mcui letak
+    panel ikut titik). Log "G seat panel: ..." bila kenderaan / paparan bertukar (40 pertama, lepas tu setiap 50).
+    process_ui "gseat" [id, 1 penumpang / 0 pemandu] -> seat_panel_tap: semak spawn, dalam strim, atas kaki, tak
+    sedang naik / keluar, <= 9 m, kerusi penumpang kosong / ada tempat pemandu, lalu game::local_enter_vehicle. Ditolak
+    = log sebab + keadaan dihantar semula (mcui batal "Entering..."). RPC 26 tetap dari pengesan task S6a.
+  - Jambatan baru mc/samp/game_mobile/seat_gta.cpp (game.h S6c): syarat boleh dinaiki ikut GTA sendiri untuk butang
+    kereta (FindClosestCarSectorList: bukan STATUS_WRECKED, GetUp().z > 0.3 kecuali motosikal; CanBeDriven; bukan
+    bIsRCVehicle; IsInCurrentArea; ada kerusi) + kawalan pemain hidup (CPad DisablePlayerControls /
+    bDisablePlayerEnterCar = syarat ExitVehicleJustDown: beku = tiada panel). Nama GXT TheText.Get(m_gameName disalin
+    ke 9 bait: nama 8 aksara macam INFERNUS tiada penamat), cache model terakhir. Kerusi m_nMaxPassengers +
+    pPassengers kosong, pDriver. Titik pintu: sisi kotak model (kiri/kanan ikut pemain) di aras kerusi hadapan atau
+    belakang (GetFrontSeatPosn / GetBackSeatPosn, belakang bila 3 penumpang + pemain di belakang tengah), z kerusi +
+    0.35 (had bumbung), CSprite::CalcScreenCoors tanpa klip (z < 1 = luar). Tak guna GetPositionToOpenCarDoor /
+    GetNearestCarDoor: perlu data animasi + ujian perlanggaran setiap frame. local_enter_vehicle = client R5
+    CPlayerPed::EnterVehicle: payung terjun -> tangan kosong, CTaskComplexEnterCarAsPassengerTimed(v, pintu 0 = mana-
+    mana, 3000, true) / CTaskComplexEnterCarAsDriverTimed(v, 3000), SetMoveState(PEDMOVE_RUN), CEventScriptCommand
+    PRIMARY + AddEvent (GivePedScriptedTask ped pemain). Masa tamat 3 s = SetPedIn terus (penumpang: kerusi kosong;
+    pemandu: hanya bila tiada pemandu).
+  - mcui #gx (index.html): titik #gdot (merah + 2 cincin sonar, kecil + pudar bila jauh), wayar SVG #gwp + siku +
+    nadi data (getPointAtLength), panel #gpn (tajuk // NAMA ditaip + kursor, N SEATS / 1 SEAT / FULL, baris
+    #gtD Driver seat + #gtP Passenger seat gaya .cb launcher dengan ikon <img> i/wheel.png + i/seat.png (PNG hitam,
+    filter putih / hitam). Animasi CSS ikut demo: gIn/gOut (scrIn launcher), nafas bingkai + isi + cahaya kabur,
+    kilat sapu, garis imbas, stereng goyang, kerusi denyut, riak + kilat ketik, bar 3 s "Entering...". Panel diletak
+    sekali bila muncul (kiri-atas titik, zon 44-82 % x, 37-74 % y: bawah log chat + panel kekunci, kiri butang GTA),
+    letak semula kalau titik sampai lewat < 250 ms; titik dilicinkan rAF (eksponen 70 ms). Kawasan sentuh: #gpn
+    ditambah dalam updHot. Sorok bila body.spw / mdl / cb / kb / kbj + "reset". Ketik: send('gseat', id, 1/0),
+    "Entering..." terus, batal 1.5 s tanpa e 1 dari C++. Fon LInter dari ../launcher/media/fonts. Uji Chromium
+    (Playwright, mesej MC.recv palsu atas latar demo): send gseat [2,1] + [1,0], baris penuh diabaikan, batal 1.5 s,
+    hot rect panel, tiada ralat JS; gambar jauh / masuk / hidup / ketik / naik / tutup / kiri / luar skrin disemak.
+  - Ujian: samp_test pencetus baru tap:passenger / tap:driver (id dari "UI gp" terakhir -> mc_ui_receive gseat).
+    Game palsu: nama (Infernus / Sultan / NRG-500), kerusi kosong ikut pemain lain, titik ikut kedudukan kenderaan
+    (kamera palsu tetap), local_enter_vehicle = task palsu 1.5 s, penumpang duduk kerusi kosong pertama
+    (EnterPassenger, local_vehicle.enter_passenger). PAWN /s6c 5 langkah (Sultan 2507.5,-1674 kosong; pemain 11 m ->
+    titik, 2.5 m -> panel; ketik penumpang; RemovePlayerFromVehicle; ketik pemandu; keluar). CI samp_test.yml: Test_D
+    440 s (cmd /s6c wait 36), MC_Walker 450 s, semakan client + server S6c. ios.yml semak ikon dalam bundle.
+  - Semakan tempatan: check_a64 lulus seat_gta, seat_panel, local_player, samp_core, network; pawncc mc_test.pwn tanpa
+    amaran; ci/build.sh OK; ci/run.sh STEP PASS: Test_A/B/C 0 gagal, MC_Walker 46 semakan 0 gagal, Test_D 219 semakan
+    0 gagal, server 73/73 (6 baru S6C). Log Test_D: "door marker on vehicle 2 (Sultan) 11.3 m away" (gp near 0) ->
+    "vehicle 2 (Sultan) 2.5 m away, 3 of 3 passenger seats free" (near 1) -> BOT gseat [2,1] -> task penumpang +
+    "enter vehicle 2 as passenger: RPC 26 sent" -> gp e 1 ep 1 -> duduk kerusi 1; server "OnPlayerEnterVehicle id 1
+    vehicle 2 (model 560) passenger 1", langkah 3 penumpang kerusi 1; langkah 5 pemandu. Semasa S6b panel ikut MC_Walker:
+    f 2 bila dia penumpang, t 1 bila dia pemandu.

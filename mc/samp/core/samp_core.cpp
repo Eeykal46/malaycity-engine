@@ -8,6 +8,7 @@
 #include "special_action.h"
 #include "local_player.h"
 #include "network.h"
+#include "seat_panel.h"
 
 #include <atomic>
 #include <cstdarg>
@@ -240,7 +241,8 @@ void process_ui()
         {
             mc_samp_log("mcui ready (transparent WebView), sending state: %s", state_name(state()));
             send_ui_state();
-            special_resend_ui();  // S5b: panel kekunci + petunjuk F
+            special_resend_ui();     // S5b: panel kekunci + petunjuk F
+            seat_panel_resend_ui();  // S6c: panel kerusi butang G
         }
         else if (m.ev == "sb_open" || m.ev == "sb_close")
             scoreboard(m.ev == "sb_open");  // senarai pemain + skor/ping (RPC 155) bila papan skor terbuka
@@ -258,6 +260,8 @@ void process_ui()
             key_press(first_json_string(m.args).c_str());  // S5b: panel kekunci (ALT F H Y N 2)
         else if (m.ev == "kp_open" || m.ev == "kp_close")
             continue;  // panel kekunci dibuka / ditutup (UI sahaja)
+        else if (m.ev == "gseat")
+            seat_panel_tap(m.args.c_str());  // S6c: ketik baris panel kerusi [id kenderaan, 1 penumpang / 0 pemandu]
         else
             mc_samp_log("mcui: %s %s (no handler yet in phase %s)", m.ev.c_str(), m.args.c_str(), MC_SAMP_PHASE);
     }

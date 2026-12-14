@@ -18,6 +18,7 @@
 #include "vehicles.h"
 #include "weapons.h"
 #include "remote_players.h"
+#include "seat_panel.h"
 #include "special_action.h"
 
 #include "PacketEnumerations.h"
@@ -543,6 +544,7 @@ void local_player_process()
 {
     if (state() != State::Connected)
     {
+        seat_panel_hide();  // S6c
         // client lama ProcessLoadingScreen: setiap frame selagi belum / tak tersambung (cari server, menyambung,
         // gmx, putus)
         if (!LoadingScreenReady)
@@ -556,13 +558,17 @@ void local_player_process()
     player_state_process();    // S5: mabuk setiap frame, animasi menunggu pustaka
     special_action_process();  // S5b: tari, minum, butang F, had gari / angkat barang
     if (!game::ped_exists())
+    {
+        seat_panel_hide();  // S6c
         return;
+    }
     const uint32_t now = now_ms();
 
     if (Active)
     {
         if (game::ped_dead())
         {
+            seat_panel_hide();  // S6c
             on_death(now);
             return;
         }
@@ -579,10 +585,12 @@ void local_player_process()
         }
         if (!vehicles_local_process(now))  // S6a: dalam kenderaan = sync 200 / 211, on-foot berhenti
             send_onfoot(now);              // S3
+        seat_panel_process(now);           // S6c butang G: lepas S6a (keadaan naik / duduk terkini)
         send_stats(now);
         weapons_send(now);  // S5c: aim 203 + senjata 204 (pemandu: aim 500 ms sekali, S6a)
         return;
     }
+    seat_panel_hide();  // S6c: mati / pilih kelas
 
     if (Wasted)
     {

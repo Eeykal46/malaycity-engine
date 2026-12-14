@@ -126,6 +126,7 @@ FakeVehicle Vehicles[2000];
 uint16_t InVehicle = 0xFFFF;  // kenderaan yang pemain duduk (0xFFFF = berjalan kaki)
 uint8_t Seat;
 uint16_t EnterTarget = 0xFFFF;
+bool EnterPassenger;  // S6c: task naik sebagai penumpang (panel kerusi butang G)
 double EnterAt, ExitAt, DriveUntil, LastDriveTime;
 
 uint8_t max_passengers(int32_t model)
@@ -156,19 +157,39 @@ void warp_out_for_position()
     leave_vehicle();
 }
 
+// S6c: kerusi penumpang pertama yang tiada pemain lain (0 = penuh)
+uint8_t free_passenger_seat(uint16_t vehicle)
+{
+    for (uint8_t seat = 1; seat <= max_passengers(Vehicles[vehicle].model); ++seat)
+    {
+        bool taken = false;
+        for (const FakeRemote &r : Remotes)
+            if (r.present && r.vehicle == vehicle && r.seat == seat)
+                taken = true;
+        if (!taken)
+            return seat;
+    }
+    return 0;
+}
+
 // keadaan task masuk / keluar palsu mengikut masa
 void vehicle_tick()
 {
     const double now = seconds();
     if (EnterTarget != 0xFFFF && now >= EnterAt)
     {
-        if (Vehicles[EnterTarget].exists)
+        const uint8_t seat = EnterPassenger ? free_passenger_seat(EnterTarget) : 0;
+        if (Vehicles[EnterTarget].exists && (!EnterPassenger || seat))
         {
             InVehicle = EnterTarget;
-            Seat = 0;
-            mc_samp_log("FAKE seated in vehicle %u as driver", (unsigned)InVehicle);
+            Seat = seat;
+            if (EnterPassenger)
+                mc_samp_log("FAKE seated in vehicle %u as passenger, seat %u", (unsigned)InVehicle, (unsigned)Seat);
+            else
+                mc_samp_log("FAKE seated in vehicle %u as driver", (unsigned)InVehicle);
         }
         EnterTarget = 0xFFFF;
+        EnterPassenger = false;
     }
     if (InVehicle != 0xFFFF && ExitAt > 0.0 && now >= ExitAt)
         leave_vehicle();
@@ -992,6 +1013,7 @@ bool local_vehicle(LocalVehicle &s)
     {
         s.entering = true;
         s.enter_id = EnterTarget;
+        s.enter_passenger = EnterPassenger;
     }
     if (InVehicle != 0xFFFF)
     {
@@ -1167,6 +1189,70 @@ bool local_passenger(Passenger &d)
     return true;
 }
 
+// ---- S6c butang G: panel kerusi palsu. Titik pintu ikut kedudukan kenderaan sahaja (kamera palsu tetap), jadi "gq"
+// dihantar bila kenderaan bergerak, bukan setiap langkah pemain.
+const char *fake_vehicle_name(int32_t model)
+{
+    switch (model)
+    {
+    case 411:
+        return "Infernus";
+    case 560:
+        return "Sultan";
+    case 522:
+        return "NRG-500";
+    default:
+        return "Vehicle";
+    }
+}
+
+float vehicle_enter_distance(uint16_t id)
+{
+    if (id >= 2000 || !Vehicles[id].exists || Vehicles[id].health <= 0.0f)
+        return -1.0f;
+    const FakeVehicle &v = Vehicles[id];
+    return std::sqrt((v.x - P.x) * (v.x - P.x) + (v.y - P.y) * (v.y - P.y) + (v.z - P.z) * (v.z - P.z));
+}
+
+bool vehicle_seat_panel(uint16_t id, SeatPanel &p)
+{
+    if (vehicle_enter_distance(id) < 0.0f)
+        return false;
+    const FakeVehicle &v = Vehicles[id];
+    p = SeatPanel();
+    snprintf(p.name, sizeof(p.name), "%s", fake_vehicle_name(v.model));
+    p.seats = max_passengers(v.model);
+    for (uint8_t seat = 1; seat <= p.seats; ++seat)
+    {
+        bool taken = InVehicle == id && Seat == seat;
+        for (const FakeRemote &r : Remotes)
+            if (r.present && r.vehicle == id && r.seat == seat)
+                taken = true;
+        if (!taken)
+            p.free_seats++;
+    }
+    p.driver_seat = true;
+    p.driver_taken = InVehicle == id && Seat == 0;
+    for (const FakeRemote &r : Remotes)
+        if (r.present && r.vehicle == id && r.seat == 0)
+            p.driver_taken = true;
+    p.on_screen = true;
+    p.sx = 0.62f + (v.x - 2500.0f) / 200.0f;
+    p.sy = 0.62f + (v.y + 1670.0f) / 200.0f;
+    return true;
+}
+
+bool local_enter_vehicle(uint16_t id, bool passenger)
+{
+    if (vehicle_enter_distance(id) < 0.0f || InVehicle != 0xFFFF || EnterTarget != 0xFFFF)
+        return false;
+    EnterTarget = id;
+    EnterPassenger = passenger;
+    EnterAt = seconds() + 1.5;
+    mc_samp_log("FAKE local_enter_vehicle id %u as %s (task 1.5 s)", (unsigned)id, passenger ? "passenger" : "driver");
+    return true;
+}
+
 void process()
 {
     // S5c: tembakan palsu semasa "fire": peluru senjata di tangan turun (server nampak lewat paket 204)
@@ -1235,6 +1321,7 @@ void fake_vehicle_action(const char *action)
             return;
         }
         EnterTarget = (uint16_t)best;
+        EnterPassenger = false;
         EnterAt = seconds() + 1.5;
         mc_samp_log("FAKE enter vehicle %d as driver (task 1.5 s, %.1f m away)", best, std::sqrt(best_d));
     }

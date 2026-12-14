@@ -150,7 +150,14 @@ dua kali.
   terus (kecuali aksi khas 3 / 4), RPC 26 / 154 dari server = task GTA naik (lari ke pintu) / keluar dengan animasi;
   sync kenderaan ditunggu 3 s / 2.5 s supaya animasi habis. Teras `vehicles.cpp`, jambatan baru
   `remote_vehicle_gta.cpp`; tiada pintu / UI baru. NPC laptop: rakaman pemandu `mc_drive.rec` (NPC tiada sync
-  penumpang / RPC 26 / 154). **Butang G** penumpang: demo 4 konsep dihantar, tunggu user pilih.
+  penumpang / RPC 26 / 154). **S6c butang G kod siap 14 Dis 17:30**: user pilih demo 3b1 hidup (panel tab gaya
+  launcher + ikon stereng / kerusi user, 16:50). Kenderaan server terdekat yang boleh dinaiki (syarat butang kereta
+  GTA: tak meletup / terbalik, bukan RC, kawasan dalaman sama): titik pintu merah 8-15 m, panel kerusi < 8 m (jarak G
+  client lama) dengan nama GXT, kerusi penumpang kosong, Driver seat + Passenger seat. Ketik = task naik client R5
+  `CPlayerPed::EnterVehicle` (TASK_ENTER_CAR_AS_PASSENGER kerusi mana-mana / AS_DRIVER, 3 s lalu duduk terus) lewat
+  `CEventScriptCommand`; RPC 26 dihantar laluan S6a bila task bermula. "Entering..." semasa naik. Teras baru
+  `seat_panel.cpp`, jambatan baru `seat_gta.cpp`, mcui `#gx` (mesej "gp" / "gq" / "gseat"); tiada pintu. PC nanti:
+  kekunci G (F6).
 - **S7 Kenderaan 2 (13):** tak berpemandu (209), trailer (210, 148, 149), DamageStatus (106 dua arah), OnVehicleDeath
   (136), VehicleParams (24) + pintu/tingkap/bonet/but + alarm, Plate (123), LinkToInterior (65), DisableRemoteVehicle
   Collisions (167).

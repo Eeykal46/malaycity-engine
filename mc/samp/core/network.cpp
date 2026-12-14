@@ -12,6 +12,7 @@
 #include "remote_players.h"
 #include "chat.h"
 #include "player_state.h"
+#include "seat_panel.h"
 #include "vehicles.h"
 #include "weapons.h"
 #include "keys.h"
@@ -241,6 +242,7 @@ void set_state(State new_state, const char *reason)
         weapons_reset();              // S5c
         special_action_disconnected();  // S5b: special action pemain sendiri dihentikan
         keys_reset();                   // S5b: panel kekunci
+        seat_panel_disconnected();      // S6c: panel kerusi butang G
     }
 }
 

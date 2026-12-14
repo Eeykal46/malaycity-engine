@@ -1,8 +1,9 @@
-# Panduan uji S6: kenderaan (S6a + S6b)
+# Panduan uji S6: kenderaan (S6a + S6b + S6c)
 
 Server ujian sama dengan S3-S5 (laptop, **samp-server 0.3.7-R2**, WiFi sama, port 7777, NPC `MC_Walker` dengan
-`maxnpc 1` + folder `npcmodes`). Gamemode `mc_test` kini fasa **S6b**: konsol tulis `phase S6b`, pulau telefon
-`MALAYCITY TEST S6b`, garis debug bawah skrin `MALAYCITY SA-MP S6b`. Uji S6a (`/s6`) dulu, lepas tu S6b (`/s6b`).
+`maxnpc 1` + folder `npcmodes`). Gamemode `mc_test` kini fasa **S6c**: konsol tulis `phase S6c`, pulau telefon
+`MALAYCITY TEST S6c`, garis debug bawah skrin `MALAYCITY SA-MP S6c`. Uji S6a (`/s6`) dulu, lepas tu S6b (`/s6b`),
+lepas tu S6c (`/s6c`, butang G).
 
 Beri user **satu langkah setiap mesej** (tunggu dia kata siap).
 
@@ -43,21 +44,37 @@ S6 dibuat separuh-separuh. **S6a (batch ni, 14 Dis 2026)**: kenderaan server + k
 - Pemain sendiri lapor aksi khas `ENTER_VEHICLE` (3) dalam sync 207 semasa animasi naik (dah ada sejak S5b; game palsu
   CI kini sama).
 
-Belum: butang **G** naik sebagai penumpang (demo 4 konsep dah dihantar, tunggu user pilih), kenderaan dirampas
-(carjack) pemain lain, keretapi (S8). S7: kerosakan, kunci pintu, enjin / lampu (`SetVehicleParamsEx`), treler,
-kenderaan tanpa pemandu (sync 209). Tiada UI baru, tiada pintu baru dalam S6a + S6b.
+**S6c butang G (batch ketiga, 14 Dis 2026, user pilih demo 3b1 "panel tab gaya launcher + ikon stereng / kerusi")**:
+ganti kekunci G SA-MP PC (naik sebagai penumpang) untuk skrin sentuh.
+- **Titik pintu merah** (berdenyut, 2 cincin sonar) pada kenderaan server terdekat yang boleh dinaiki bila 8-15 m.
+- **Panel kerusi** bila kurang 8 m (jarak butang G client Android lama): `// NAMA KENDERAAN` (ditaip), `3 SEATS`
+  (kerusi penumpang kosong; `FULL` bila penuh), baris **Driver seat** (ikon stereng) dan **Passenger seat** (ikon
+  kerusi). Wayar merah dari titik pintu ke baris aktif, panel muncul dengan glitch macam skrin launcher. Panel tak
+  ikut kamera (senang ketik); titik + wayar ikut pintu.
+- **Ketik Passenger seat** = lari ke pintu penumpang, buka, duduk (task GTA sama client R5 bila tekan G: 3 s tak
+  sampai = duduk terus). **Ketik Driver seat** = naik tempat pemandu (ada pemandu = dia ditarik keluar, macam F SA-MP).
+  Telefon hantar RPC 26 bila animasi naik bermula (penumpang / pemandu), server panggil `OnPlayerEnterVehicle`.
+- Semasa naik: baris jadi **"Entering..."** + bar merah, baris lain malap (juga bila naik dengan butang kereta GTA).
+  Duduk = panel tutup (glitch keluar, wayar tarik balik).
+- Panel tiada bila: dalam kenderaan, mati, pilih kelas, jetpack, beku (`TogglePlayerControllable 0`), bar chat /
+  dialog / papan skor terbuka. Kenderaan meletup, terbalik, kawalan jauh (RC) atau kawasan dalaman lain diabaikan
+  (sama syarat butang kereta GTA).
+- Ikon dari user: `mc/ui/mcui/i/wheel.png` + `seat.png` (PNG hitam lutsinar; tukar ikon = ganti fail, nama sama).
 
-## Uji S1 hingga S6b sekali (satu sesi server)
+Belum: kenderaan dirampas (carjack) pemain lain di telefon mangsa, keretapi (S8). S7: kerosakan, kunci pintu, enjin /
+lampu (`SetVehicleParamsEx`), treler, kenderaan tanpa pemandu (sync 209). Tiada pintu baru dalam S6a + S6b + S6c.
 
-Ikut `S5_PANDUAN.md` "Uji S1 + S2 + S3 + S4 + S5a + S5b + S5c sekali", lepas tu langkah 3-7 (S6a) dan 8-11 (S6b)
-di bawah. Jangan taip `/q` sebelum S6b habis: `/q` tutup app.
+## Uji S1 hingga S6c sekali (satu sesi server)
+
+Ikut `S5_PANDUAN.md` "Uji S1 + S2 + S3 + S4 + S5a + S5b + S5c sekali", lepas tu langkah 3-7 (S6a), 8-10 (S6b) dan
+11-13 (S6c) di bawah. Jangan taip `/q` sebelum S6c habis: `/q` tutup app.
 
 ## Laptop
 
 1. Tutup server kalau sedang jalan. Muat turun artifact **amx** dari run CI "PAWN" terbaru, salin `mc_test.amx` ke
    folder `gamemodes` (ganti yang lama), dan folder `npcmodes` artifact ke folder server (ganti semua: `mc_walk.amx`
-   + `recordings` dengan `mc_walk.rec`, `mc_show.rec`, `mc_aim.rec`, **`mc_drive.rec` baru**).
-2. Jalankan `samp-server.exe`. Konsol: `phase S6b`,
+   + `recordings` dengan `mc_walk.rec`, `mc_show.rec`, `mc_aim.rec`, `mc_drive.rec`).
+2. Jalankan `samp-server.exe`. Konsol: `phase S6c`,
    `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, kemudian `[TEST S3] walker MC_Walker spawned`.
 
 ## iPhone
@@ -131,8 +148,33 @@ di bawah. Jangan taip `/q` sebelum S6b habis: `/q` tutup app.
     penumpang**, langkah 6 dia **lari ke pintu, buka, duduk** (animasi naik), langkah 7 dia **keluar dengan animasi**.
     Konsol: langkah 5 `walker state 3 (passenger), vehicle 2, seat 1`, langkah 7 `OnPlayerEnterVehicle 1`, langkah 8
     `walker state 1 (on foot) ... OnPlayerExitVehicle 1`.
-11. Akhir sekali `/q`. Hantar: `log.txt` telefon (Files > MalayCity), rakaman skrin S6a langkah 1-10 + S6b langkah
-    2-5, isi konsol laptop.
+
+## S6c: butang G, panel kerusi (iPhone)
+
+11. Lepas `[TEST S6B] done`, mula rakam skrin. Taip `/s6c`, hantar. Hijau `[TEST S6C] /s6c received: the G seat panel
+    test starts`. Skrip pindah kau sendiri (tak perlu jalan):
+
+    | Langkah | Telefon patut nampak | Kau buat |
+    |---|---|---|
+    | 1 | kau berdiri di jalan, **Sultan putih 11 m di depan**: **titik merah kecil berdenyut** pada pintu Sultan, tiada panel | - |
+    | 2 | kau di **sisi Sultan**: titik membesar, **wayar merah** keluar, **panel** muncul (glitch): `// SULTAN`, `3 SEATS`, baris **Driver seat** (stereng putih) + **Passenger seat** (merah, kerusi hitam, berdenyut) | **ketik Passenger seat** (ada 10 s): kilat merah + riak, "Entering...", kau **lari ke pintu penumpang, buka, duduk**; panel tutup bila duduk |
+    | 3 | kau **keluar** (RemovePlayerFromVehicle), panel muncul semula | - |
+    | 4 | mesej "tap Driver seat" | **ketik Driver seat** (ada 10 s): kau naik tempat pemandu dengan animasi |
+    | 5 | kau keluar lagi, lepas tu hijau `[TEST S6C] done` | - |
+
+    Tengok juga (rakaman): titik + wayar **ikut pintu** bila kamera pusing (licin, tak melompat), panel **tak lari**
+    dan tak tutup chat / panel kekunci / butang GTA, ketik baris panel **tak** gerakkan kamera atau tumbuk. Cuba juga
+    sendiri: jalan jauh (lebih 8 m) = panel tutup, titik kekal; jalan lagi jauh (lebih 15 m) = titik hilang; jalan
+    dekat motosikal NRG-500 = `NRG-500`, `1 SEAT`.
+12. Konsol laptop (apa server nampak):
+    - langkah 2-3: `OnPlayerEnterVehicle id N vehicle 2 (model 560) passenger 1`,
+      `state id N: 1 (on foot) -> 3 (passenger), vehicle 2`,
+      `step 3: state 3 (passenger), vehicle 2, seat 1, OnPlayerEnterVehicle 1` (kerusi 1-3 betul).
+    - langkah 4: `step 4: state 1 (on foot)`.
+    - langkah 5: `OnPlayerEnterVehicle id N vehicle 2 (model 560) passenger 0`,
+      `step 5: state 2 (driver), vehicle 2, seat 0, OnPlayerEnterVehicle 1`.
+13. Akhir sekali `/q`. Hantar: `log.txt` telefon (Files > MalayCity), rakaman skrin S6a langkah 1-10 + S6b langkah
+    2-5 + S6c langkah 1-5, isi konsol laptop.
 
 ## Baris log telefon yang dicari
 
@@ -157,6 +199,13 @@ di bawah. Jangan taip `/q` sebelum S6b habis: `/q` tutup app.
   `MC_Walker (id 0) put in vehicle 2 (model 560) as passenger, seat 1 (sync 211)`,
   `MC_Walker (id 0) enters vehicle 2 (model 560) as driver: enter animation`,
   `MC_Walker (id 0) exits vehicle 2: exit animation`.
+- S6c: `G seat panel: door marker on vehicle 2 (Sultan) 11.x m away`,
+  `G seat panel: vehicle 2 (Sultan) 2.x m away, 3 of 3 passenger seats free, driver seat free`,
+  `G seat panel: Passenger seat tapped for vehicle 2 (Sultan) 2.x m away: enter task given (...)`,
+  `enter vehicle 2 as passenger: RPC 26 sent`, `G seat panel: entering vehicle 2 (Sultan) as passenger`,
+  `in vehicle 2 (model 560) as passenger, seat N`; langkah 4: `G seat panel: Driver seat tapped for vehicle 2 (Sultan)`,
+  `enter vehicle 2 as driver: RPC 26 sent`, `in vehicle 2 (model 560) as driver`. Ketik ditolak:
+  `G seat panel: ... tap for vehicle N ignored: <sebab>` (hantar log).
 
 ## Kalau pelik
 
@@ -181,6 +230,13 @@ di bawah. Jangan taip `/q` sebelum S6b habis: `/q` tutup app.
 - S6b Sultan bergegar / melompat-lompat / tenggelam: hantar rakaman + log (cari `moved to the sync position`; ketinggian
   z rakaman 13.2 ialah anggaran, mungkin perlu dibetulkan).
 - S6b MC_Walker kekal dalam kereta lepas langkah 5: cari `on foot again (sync 207)` dalam log.
+- S6c tiada titik / panel langsung: cari `G seat panel` dalam log. Tiada = kenderaan tak dikira boleh dinaiki (hantar
+  log + gambar skrin) atau `mcui` lama (IPA lama). Ada dalam log tapi skrin kosong: hantar gambar skrin + log (cari
+  `mcui JS` / `MC.recv(gp) failed`).
+- S6c titik jauh dari pintu (contoh atas bumbung / bawah tanah): hantar gambar skrin + nama kenderaan.
+- S6c ketik baris tiada kesan: ketik kena game (kamera pusing / tumbuk) = kawasan sentuh panel salah, hantar rakaman.
+  Kilat merah ada tapi kau tak lari ke kereta: cari `tap for vehicle` dalam log (sebab ditolak) atau `GTA refused`.
+- S6c kau lari ke kereta tapi konsol tiada `OnPlayerEnterVehicle ... passenger 1`: cari `RPC 26 sent` dalam log.
 
 ## Uji tanpa telefon (CI)
 
@@ -205,6 +261,17 @@ langkah 3 pemandu + Sultan bergerak, langkah 4 nyawa 600, langkah 5 penumpang ke
 pemandu + OnPlayerEnterVehicle 1, langkah 8 atas kaki + OnPlayerExitVehicle 1, done. Game palsu tiada fizik: pergerakan
 licin, animasi, asap hanya telefon boleh sahkan.
 
+S6c: bot `Test_D` taip `/s6c` lepas S6b (~380 s). Pencetus `tap:passenger` 2 s lepas mesej langkah 2 dan
+`tap:driver` 2 s lepas langkah 4: bot ketik baris panel macam pemain (`mc_ui_receive("gseat", "[id,1]")`, id dari
+keadaan `UI gp` terakhir yang teras hantar ke mcui). Game palsu: nama kenderaan (Infernus / Sultan / NRG-500), kerusi
+kosong ikut pemain lain, titik pintu ikut kedudukan kenderaan, task naik palsu 1.5 s (penumpang = kerusi kosong
+pertama). Semakan `Test_D`: `gp` near 0 (titik sahaja) lepas langkah 1, near 1 lepas langkah 2, `gq` dihantar, ketik
+diterima + task naik penumpang, RPC 26 penumpang, `gp` e 1 ep 1 (Entering...), duduk kerusi 1, ketik pemandu, RPC 26
+pemandu, `gp` e 1 ep 0, duduk pemandu, done. `MC_Walker`: animasi naik penumpang Test_D (RPC 26). Server:
+OnPlayerEnterVehicle kenderaan 2 passenger 1, langkah 3 penumpang + OnPlayerEnterVehicle 1, langkah 4 atas kaki,
+langkah 5 pemandu + OnPlayerEnterVehicle 1, done. Rupa panel (animasi, kedudukan, ketik kena panel bukan game) diuji
+dalam pelayar Chromium dengan mesej C++ palsu (`MC.recv`), dan hanya telefon boleh sahkan atas game sebenar.
+
 Beza server: open.mp `PutPlayerInVehicle` hantar `SetPlayerPos` dulu bila pemain sudah dalam kenderaan (langkah 9):
 telefon keluar serta-merta dulu (log `move while in a vehicle: out of the vehicle to (...)`, game palsu `FAKE set
 position while in vehicle 2: out of the vehicle`), lepas tu masuk kerusi baru. samp-server 0.3.7 hantar RPC 70 sahaja:
@@ -219,3 +286,6 @@ telefon keluar dari kerusi lama dalam `put_in_vehicle` (task kereta dibatal sege
 | Jambatan GTA (`mc/samp/game_mobile/vehicle_gta.cpp`: cipta / buang kenderaan, kedudukan / sudut / nyawa / laju, masuk terus / keluar, task naik / keluar, data sync; `player_gta.cpp`: SetPlayerPos dalam kenderaan) | siap (CI 12231ca), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
 | Teras S6b (`vehicles.cpp`: terima 200 / 211, RPC 26 / 154 = animasi, 207 = keluar, tunggu animasi; `remote_players.cpp`: nyawa nametag dari 200 / 211) | siap (CI S6b), tunggu uji | belum build (kod sama) | belum build (kod sama) |
 | Jambatan S6b (`mc/samp/game_mobile/remote_vehicle_gta.cpp`: ped duduk / keluar, TASK_ENTER_CAR / TASK_LEAVE_ANY_CAR, kenderaan ikut sync dengan status main semula + pedal dari kekunci, pembetulan R5, heli / kapal terbang / bot) | siap (CI S6b), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Teras S6c (`mc/samp/core/seat_panel.cpp`: kenderaan terdekat, titik 8-15 m / panel < 8 m, ketik "gseat" disemak, log) | siap (CI S6c), tunggu uji | belum build (kod sama) | belum build (kod sama; PC guna kekunci G juga, F6) |
+| Jambatan S6c (`mc/samp/game_mobile/seat_gta.cpp`: boleh dinaiki ikut GTA, nama GXT, kerusi kosong, titik pintu ke skrin, task naik R5 3 s) | siap (CI S6c), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| UI S6c (`mc/ui/mcui` `#gx`: titik + wayar + panel 3b1, ikon `i/wheel.png` + `i/seat.png`) | siap (uji Chromium), tunggu uji | belum (mcui sama, WebView Android) | belum (UI PC) |

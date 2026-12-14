@@ -16,6 +16,7 @@
 //        S5c: aim (bidik 4 s: mod kamera 53, KEY_HANDBRAKE, kunci sasaran pemain lain pertama), fire (bidik + tembak 3 s:
 //        KEY_FIRE, peluru senjata di tangan turun 1 setiap 0.25 s)
 //        S6a: enter (naik kenderaan terdekat sebagai pemandu, task 1.5 s), exit (keluar, task 1 s), drive (pandu 3 s)
+//        S6c: tap:passenger / tap:driver (ketik baris panel kerusi butang G: kenderaan dari "UI gp" terakhir)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
 //        kali seterusnya: SPAWN. Selang 1.5 s. bot_spawn: terus SPAWN kelas 0 (S3). walk: game palsu hantar sync
@@ -178,6 +179,32 @@ void add_trigger(const char *arg)
     Triggers.push_back(t);
 }
 
+// S6c: ketik baris panel kerusi macam pemain: id kenderaan dari keadaan panel terakhir yang teras hantar ke mcui
+void tap_seat(bool passenger)
+{
+    long id = -1;
+    {
+        std::lock_guard<std::mutex> k(Lock);
+        for (size_t i = Log.size(); i-- > 0;)
+        {
+            if (Log[i].compare(0, 6, "UI gp ") != 0)
+                continue;
+            const size_t at = Log[i].find("\"id\":");
+            if (at != std::string::npos)
+                id = strtol(Log[i].c_str() + at + 5, nullptr, 10);
+            break;  // panel terakhir null = tiada panel
+        }
+    }
+    if (id <= 0)
+    {
+        record("BOT tap: no seat panel shown");
+        return;
+    }
+    const std::string args = "[" + std::to_string(id) + "," + (passenger ? "1" : "0") + "]";
+    record("BOT gseat " + args);
+    mc_ui_receive("gseat", args.c_str());
+}
+
 void run_triggers()
 {
     for (Trigger &t : Triggers)
@@ -206,6 +233,8 @@ void run_triggers()
             fake_aim(3.0, true);
         else if (t.action == "enter" || t.action == "exit" || t.action == "drive")
             fake_vehicle_action(t.action.c_str());
+        else if (t.action == "tap:passenger" || t.action == "tap:driver")
+            tap_seat(t.action == "tap:passenger");
     }
 }
 
