@@ -82,7 +82,7 @@ PAWN bila ada server.
   dua arah + kerosakan StreamIn 164 (CDamageManager + SetupDamageAfterLoad, kurang rosak = Fix dulu); kenderaan bukan
   dipandu kita kebal (R5); RPC 136 bila musnah / tenggelam (sekali) + bangkai dibuang 15 s; RPC 123 plat; RPC 65
   interior. Teras baru `vehicle_state.cpp`, jambatan baru `vehicle_state_gta.cpp`; tiada pintu / UI baru. **S7b sync
-  kenderaan tambahan kod siap 14 Dis (malam), tunggu uji** (23:03 user "langkah seterusnya"; `S7_PANDUAN.md` bahagian
+  kenderaan tambahan kod siap 14 Dis (malam), CI lulus (SA-MP test 4f7654c), tunggu uji** (23:03 user "langkah seterusnya"; `S7_PANDUAN.md` bahagian
   S7b, `/s7b`): sync 209 hantar (kenderaan kosong bergerak, kita paling dekat / penumpang pertama, 100 ms, maks 3
   sebingkai) + terima (ikut, lompat > 6 / 3 m), RPC 148 / 149 (SetTowLink / BreakTowLink), treler dalam sync 200
   hantar (0 = tiada) + terima (sambung / lepas), sync 210 hantar + terima, RPC 167 + pintu #29-#32
@@ -283,22 +283,22 @@ kod siap 14 Dis 2026: teras `vehicles.cpp` (terima 200 / 211, RPC 26 / 154, kelu
 
 S7a (keadaan kenderaan, 8 item) kod siap 14 Dis 2026: teras `mc/samp/core/vehicle_state.cpp` (+ `vehicles.cpp`:
 kerosakan StreamIn, bangkai), jambatan `mc/samp/game_mobile/vehicle_state_gta.cpp`. Uji: `mc/samp/test/S7_PANDUAN.md`.
-S7b (5 item) kod siap 14 Dis 2026: teras `mc/samp/core/vehicle_sync.cpp` (+ `vehicles.cpp`: treler dalam sync 200),
+S7b (5 item) kod siap 14 Dis 2026, CI lulus (SA-MP test 4f7654c, iOS 1ea31b2): teras `mc/samp/core/vehicle_sync.cpp` (+ `vehicles.cpp`: treler dalam sync 200),
 jambatan `mc/samp/game_mobile/vehicle_sync_gta.cpp`, pintu #29-#32 (`mc/doors/README.md`).
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 148 | AttachTrailer (SetTowLink, treler lompat ke penyambung; treler sama dengan kenderaan diabaikan macam fixes.inc) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 149 | DetachTrailer (BreakTowLink) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
+| 148 | AttachTrailer (SetTowLink, treler lompat ke penyambung; treler sama dengan kenderaan diabaikan macam fixes.inc) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 149 | DetachTrailer (BreakTowLink) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 106 | SetVehicleDamageStatus (panel, pintu, lampu: kereta biasa; tayar: kereta + motosikal; kurang rosak = Fix dulu; juga kerosakan StreamIn 164) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 24 | SetVehicleParams (+ 161 versi lama objektif + kunci): enjin + lampu setiap frame macam R5 (mod biasa: enjin hidup bila ada pemandu; ManualVehicleEngineAndLights: ikut server sahaja), kunci, objektif (blip + anak panah warna 1006), siren; 255 = tak diubah | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 123 | SetVehiclePlate (tanpa kod warna, huruf besar, 8 aksara) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 65 | LinkVehicleToInterior | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 167 | DisableRemoteVehicleCollisions (kenderaan sama-sama berpemandu tembus; pintu #29-#32 dalam ProcessEntityCollision) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
+| 167 | DisableRemoteVehicleCollisions (kenderaan sama-sama berpemandu tembus; pintu #29-#32 dalam ProcessEntityCollision) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 106 | OnVehicleDamageStatusUpdate (pemandu sahaja, bila kerosakan berubah; status server = garis dasar) | RPC client → server | siap (lulus CI) | belum | belum | belum |
 | 136 | OnVehicleDeath (musnah / tenggelam dalam 200 m, sekali; bangkai dibuang 15 s; kenderaan bukan dipandu kita kebal macam R5) | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 209 | Unoccupied (hantar: kenderaan kosong bergerak dalam 90 m, kita paling dekat atau penumpang pertama, 100 ms, maks 3 sebingkai, paksi ortonormal; terima: ikut + lompat > 6 / 3 m, langkau 100 ms selepas sync pemain lain) | paket sync, hantar + terima | siap (tunggu CI) | belum | belum | belum |
-| 210 | Trailer (hantar selepas sync 200 bila tarik treler; terima: treler mesti sama dengan sync 200 pemain tu, sambung + ikut) + id treler dalam sync 200 (hantar 0 bila tiada; terima: sambung / lepas) | paket sync, hantar + terima | siap (tunggu CI) | belum | belum | belum |
+| 209 | Unoccupied (hantar: kenderaan kosong bergerak dalam 90 m, kita paling dekat atau penumpang pertama, 100 ms, maks 3 sebingkai, paksi ortonormal; terima: ikut + lompat > 6 / 3 m, langkau 100 ms selepas sync pemain lain) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
+| 210 | Trailer (hantar selepas sync 200 bila tarik treler; terima: treler mesti sama dengan sync 200 pemain tu, sambung + ikut) + id treler dalam sync 200 (hantar 0 bila tiada; terima: sambung / lepas) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
 | — | SetVehicleParamsEx: pintu, tingkap, bonet, but (OPEN_CAR_DOOR_A_BIT, tingkap = kaca pintu disorok) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Alarm kenderaan (20 s, macam client lama) | sistem | siap (lulus CI) | belum | belum | belum |
 

@@ -1341,3 +1341,14 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   SentLog / ReceivedLog: 3 baris pertama setiap kali sync kenderaan tu bermula semula selepas senyap > 1 s, lepas tu
   setiap 100; reset bila kenderaan dibuang / putus). check_a64 + ci/build.sh OK; ci/run.sh tengah jalan semula.
   S7_PANDUAN baris log dikemas kini.
+- 15 Dec 2026 00:08 MYT (eeeykal46): CI S7b. 1ea31b2: PAWN 49321739071, iOS 49321738867, SA-MP test 49321739444 LULUS.
+  c196731 (geseran palsu): PAWN + iOS lulus, SA-MP test 49324376125 GAGAL 2 semakan log (dijangka: had 20 baris log 209).
+  4f7654c (log 209 ikut kenderaan): PAWN 49327190245 lulus, SA-MP test 49327190383 LULUS, iOS 49327190335 "cancelled"
+  selepas 15 min tanpa langkah dijalankan (masalah GitHub, bukan kod; gh tiada token sah untuk rerun) -> commit docs
+  ini sentuh mc/samp/test/S7_PANDUAN.md (laluan mc/** dalam ios.yml) jadi build iOS jalan semula. ci/run.sh tempatan
+  4f7654c STEP PASS: Test_D 274 semakan + MC_Walker 66 + server 96/96, 0 gagal. Server: NRG-500 3.7 m + 19 sync 209
+  kerusi 0, Sultan 20 sync kerusi 1, AttachTrailer 1 + GetVehicleTrailer 5, OnTrailerUpdate 108, treler 16.9 m
+  tersambung, 0 lepas detach. Log client: 3 baris 209 setiap kenderaan (sent + from), tiada 209 berbalas.
+  Link untuk user sekarang (kod GTA sama dengan 4f7654c, beza hanya format log 209): amx
+  https://github.com/Eeykal46/malaycity-engine/actions/runs/49321739071/artifacts/16771941426 , IPA
+  https://github.com/Eeykal46/malaycity-engine/actions/runs/49321738867/artifacts/16772297546 .

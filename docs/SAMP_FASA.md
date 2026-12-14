@@ -169,7 +169,7 @@ dua kali.
   kita kebal (SET_CAR_PROOFS + tayar tak pecah, R5 `SetInvulnerable`); 136 sekali bila musnah / tenggelam (`bIsDrowning`,
   bukan bot, 200 m) + bangkai dibuang 15 s; 123 plat (`CustomCarPlate_TextureCreate`, tanpa kod warna, huruf besar); 65
   `SetAreaCode`. Teras baru `vehicle_state.cpp`, jambatan baru `vehicle_state_gta.cpp`; tiada pintu / UI baru; panduan
-  `mc/samp/test/S7_PANDUAN.md`. **S7b sync kenderaan tambahan kod siap 14 Dis (malam)** (ikut client R5 / client
+  `mc/samp/test/S7_PANDUAN.md`. **S7b sync kenderaan tambahan kod siap 14 Dis (malam), CI lulus (SA-MP test 4f7654c)** (ikut client R5 / client
   Android lama `ProcessUnoccupiedSync`, `StoreUnoccupiedSyncData`, `SendTrailerData`, `StoreTrailerFullSyncData`, UJI81):
   sync 209 hantar bila kenderaan kosong bergerak dalam 90 m dan kita pemain paling dekat (atau penumpang pertama kereta
   tanpa pemandu), 100 ms setiap kenderaan, maks 3 sebingkai, paksi kanan / hadapan dibetulkan ortonormal (open.mp tolak
