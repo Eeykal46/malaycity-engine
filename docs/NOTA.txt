@@ -1137,3 +1137,14 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   pawncc mc_test.pwn + npc/mc_walk.pwn tanpa amaran; make_rec walk / show sama bait dengan sebelum.
 - Belum disahkan (perlu telefon): kereta pemain lain licin + atas jalan, pedal / stereng dari kekunci, asap ikut nyawa
   sync, ped pemandu / penumpang duduk betul, animasi naik / keluar pemain lain, heli / kapal terbang / bot.
+- 14 Dec 2026 13:30 MYT: CI e18d1bc LULUS: PAWN 49218405247 (amx 16719457609, tiada amaran, mc_drive.rec dijana), SA-MP test
+  49218405203 (semua bot 0 gagal, server 67/67), iOS 49218405284 (MalayCity-ipa 16719178697, compile + link rc 0,
+  remote_vehicle_gta.cpp dibina). Log job tak boleh dimuat turun dari sini (storan blob disekat proksi): keputusan dari
+  API (status langkah + Result rc 0).
+- Butang G pusingan 2 + 3 (tools/demo/demo_g.html): 13:16 user "kalau G_3 aku nak demo macam fivem" -> ?c=2b (bulat G,
+  ikut permintaan 13:12) + ?c=3a..3d (FiveM: teks 3D di pintu, interact titik + senarai, target mata, teks bantuan GTA
+  V). 13:25 user "g_3b tapi aku nak theme macam launcher kita cuba bagi demo" -> ?c=3b1..3b4 tema launcher CYBER
+  (kotak .cb bersudut potong + bingkai 1px, merah #FF2E4D, Tektur / Share Tech Mono / Inter dari media launcher, titik
+  merah berdenyut macam pulau, wayar bersiku merah dari pintu ke panel): 3b1 tab Tetapan (baris aktif bingkai merah +
+  huruf merah), 3b2 butang nav (aktif kotak merah penuh, lencana huruf), 3b3 bar condong PLAY (Tektur hitam, jalur ///),
+  3b4 terminal splash (mono, kursor). Tunggu pilihan. Rujukan rupa launcher: tangkapan #main + #set (Playwright).

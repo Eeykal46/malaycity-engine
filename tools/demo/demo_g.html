@@ -11,6 +11,12 @@
      ?c=3b FiveM "interact": titik di pintu, kembang jadi senarai F DRIVER / G PASSENGER bila dekat
      ?c=3c FiveM "target" (mata): ikon mata tengah skrin + senarai pilihan kenderaan
      ?c=3d FiveM teks bantuan GTA V: kotak hitam atas kiri "Press [G] to enter as passenger"
+     Pusingan 3 (user 14 Dis 13:25 "g_3b tapi aku nak theme macam launcher kita"): 3b gaya launcher CYBER (kotak
+     bersudut potong + bingkai 1px .cb, merah #FF2E4D, Tektur / Share Tech Mono / Inter, titik merah berdenyut pulau):
+     ?c=3b1 senarai macam tab Tetapan launcher (baris aktif bingkai merah + huruf merah)
+     ?c=3b2 dua butang ikon macam butang nav launcher (aktif = kotak merah penuh), lencana huruf
+     ?c=3b3 bar condong macam butang PLAY (aktif = bar merah, Tektur hitam, jalur ///)
+     ?c=3b4 panel terminal macam skrin splash launcher (mono, kursor berkelip)
      Saiz iPhone 13 Pro landskap 844x390. Tiada kuning. -->
 <html>
 <head>
@@ -19,6 +25,10 @@
 @font-face{font-family:McTek;src:url("../../mc/ui/mcui/f/tektur900y.ttf");font-weight:900}
 @font-face{font-family:McMono;src:url("../../platform/ios/launcher/assets/launcher/media/fonts/share-tech-mono-latin-400-normal.woff2")}
 @font-face{font-family:McSans;src:url("../../mc/ui/mcui/f/LiberationSans-Bold.ttf");font-weight:700}
+@font-face{font-family:LTek;src:url("../../platform/ios/launcher/assets/launcher/media/fonts/tektur-latin-900-normal.woff2");font-weight:900}
+@font-face{font-family:LInter;src:url("../../platform/ios/launcher/assets/launcher/media/fonts/inter-latin-600-normal.woff2");font-weight:600}
+@font-face{font-family:LInter;src:url("../../platform/ios/launcher/assets/launcher/media/fonts/inter-latin-700-normal.woff2");font-weight:700}
+@font-face{font-family:LInter;src:url("../../platform/ios/launcher/assets/launcher/media/fonts/inter-latin-800-normal.woff2");font-weight:800}
 :root{--red:#FF2E4D;--blue:#3EE6FF}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:844px;height:390px;overflow:hidden;background:#05070c}
@@ -125,6 +135,71 @@ body{position:relative;font-family:Inter,-apple-system,system-ui,sans-serif;colo
 .help{position:absolute;left:7px;top:192px;padding:8px 12px;background:rgba(0,0,0,.74);font:700 12px McSans,Arial,sans-serif;
   color:#fff;white-space:nowrap;display:flex;align-items:center;gap:5px}
 .help .kc{width:19px;height:19px;border:none;border-radius:4px;background:#fff;color:#000;font-size:11px}
+/* pusingan 3: gaya launcher CYBER. .lc = kotak bersudut potong launcher (.cb): ::before bingkai 1px, ::after isi */
+.lc{position:absolute;isolation:isolate;--c:8px;--bd:rgba(255,255,255,.22);--fill:rgba(8,6,10,.8);
+  --cut:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c));
+  --ring:polygon(evenodd,var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c),var(--c) 0,
+    calc(var(--c) + .41px) 1px,1px calc(var(--c) + .41px),1px calc(100% - 1px),calc(100% - var(--c) - .41px) calc(100% - 1px),
+    calc(100% - 1px) calc(100% - var(--c) - .41px),calc(100% - 1px) 1px,calc(var(--c) + .41px) 1px,var(--c) 0);
+  clip-path:var(--cut)}
+.lc::before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:var(--bd);clip-path:var(--ring)}
+.lc::after{content:"";position:absolute;inset:0;z-index:-2;background:var(--fill)}
+.lc.st{position:relative}
+.lc.on{--bd:var(--red);--fill:rgba(255,46,77,.16)}
+.lc.hot{--bd:var(--red);--fill:var(--red)}
+.lmono{font-family:McMono,monospace;letter-spacing:.14em;text-transform:uppercase}
+/* penanda pintu: titik merah + cincin berdenyut (titik pulau launcher) */
+.ldot{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red)}
+.ldot::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1.5px solid var(--red);opacity:.7}
+.lwire{position:absolute;overflow:visible}
+/* 3b1 tab */
+.ltabs{position:absolute;display:flex;flex-direction:column;gap:5px;width:164px}
+.ltabs .hd{display:flex;justify-content:space-between;font-size:9.5px;color:rgba(255,255,255,.55);margin-bottom:1px}
+.ltabs .hd b{color:var(--red);font-weight:400}
+.ltab{height:34px;display:flex;align-items:center;gap:10px;padding:0 12px 0 7px;font:600 12.5px LInter,Inter,sans-serif;color:rgba(255,255,255,.8)}
+.ltab.on{color:var(--red)}
+.lkey{--c:5px;flex:none;width:21px;height:21px;display:flex;align-items:center;justify-content:center;
+  font:400 12px McMono,monospace;color:#fff;--bd:rgba(255,255,255,.34);--fill:rgba(255,255,255,.06)}
+.ltab.on .lkey{--bd:var(--red);--fill:var(--red);color:#000}
+/* 3b2 nav */
+.lnav{position:absolute;display:flex;flex-direction:column;gap:6px}
+.lnav .hd{font-size:9.5px;color:rgba(255,255,255,.55)}
+.lnav .hd b{color:var(--red);font-weight:400}
+.lnav .rowb{display:flex;gap:8px}
+.lnb{display:flex;flex-direction:column;align-items:center;gap:5px}
+.lnb .box{--c:9px;width:50px;height:46px;display:flex;align-items:center;justify-content:center}
+.lnb .box svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.lnb .cap{font-size:9px;color:rgba(255,255,255,.7)}
+.lnb.on .cap{color:var(--red)}
+.lbadge{position:absolute;right:3px;top:3px;z-index:6;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:#000;
+  color:#fff;font:800 9px/15px LInter,Inter,sans-serif;text-align:center;box-shadow:0 0 0 1.5px rgba(255,255,255,.5)}
+.lnb.on .lbadge{background:#fff;color:var(--red);box-shadow:0 0 0 1.5px #000}
+/* 3b3 PLAY */
+.lplay{position:absolute;display:flex;flex-direction:column;gap:6px;align-items:flex-end;white-space:nowrap}
+.lbar{position:relative;display:flex;align-items:center;gap:9px;font:900 13px LTek,Impact,sans-serif;letter-spacing:.1em;line-height:1;white-space:nowrap}
+.lbar.ghost{height:30px;padding:0 18px 0 16px;color:#fff;background:rgba(8,6,10,.82);
+  clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.lbar.ghost .lk{color:rgba(255,255,255,.55)}
+.lbar.main{height:38px;padding:0 44px 0 18px;color:#000;font-size:15px;background:var(--red);
+  clip-path:polygon(13px 0,100% 0,calc(100% - 13px) 100%,0 100%)}
+.lbar.main .tri{width:0;height:0;border-left:9px solid #000;border-top:6px solid transparent;border-bottom:6px solid transparent}
+.lbar.main .lk{color:#000}
+.lbar.main .st{position:absolute;right:16px;top:7px;bottom:7px;width:22px;clip-path:polygon(30% 0,100% 0,70% 100%,0 100%);
+  background:repeating-linear-gradient(-60deg,rgba(0,0,0,.42) 0 3px,transparent 3px 7px)}
+.lglow{position:absolute;background:var(--red);filter:blur(14px);opacity:.4}
+.lplay .ft{font-size:9px;color:rgba(255,255,255,.55);margin-top:1px}
+.lplay .ft b{color:var(--red);font-weight:400}
+/* 3b4 terminal */
+.lterm{--c:10px;--bd:rgba(255,46,77,.55);--fill:rgba(6,3,6,.86);width:196px;padding:10px 12px 11px;font-size:10px;line-height:1.75;color:rgba(255,255,255,.62)}
+.lterm .ln{display:flex;justify-content:space-between;white-space:nowrap}
+.lterm .ln b{color:#fff;font-weight:400}
+.lterm .sep{height:1px;margin:5px 0 4px;background:linear-gradient(90deg,var(--red),rgba(255,46,77,0))}
+.lterm .op{font-size:11px;color:#fff}
+.lterm .op .k{color:rgba(255,255,255,.55)}
+.lterm .op.on{color:var(--red)}
+.lterm .op.on .k{color:var(--red)}
+.lterm .cur{display:inline-block;width:7px;height:11px;margin-left:4px;background:var(--red);vertical-align:-1px}
+.lterm .scan{position:absolute;inset:0;z-index:3;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px)}
 .label{position:absolute;right:16px;bottom:12px;text-align:right;font:900 11px McTek,Impact,sans-serif;letter-spacing:2px;color:rgba(255,255,255,.6)}
 .label b{color:var(--red)}
 .note{position:absolute;left:16px;bottom:12px;font:400 8px McMono,monospace;letter-spacing:.1em;color:rgba(255,255,255,.45)}
@@ -223,10 +298,40 @@ setTimeout(function(){
       '<div class="opt on"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20 Q3 14 9 14 Q15 14 15 20"/><path d="M15 6.5 A3 3 0 0 1 15 12.5 M17 14.5 Q21 15 21 20"/></svg>Enter as passenger</div>'+
       '<div class="opt"><svg viewBox="0 0 24 24"><path d="M5 12 L19 12 M13 6 L19 12 L13 18"/></svg>Cancel</div></div>';}
   if(c==='3d')ex+='<div class="help">Press <span class="kc">G</span> to enter as passenger</div>';
+  // pusingan 3: penanda di pintu + wayar bersiku merah ke panel (atas kiri pintu, jauh dari butang GTA kanan)
+  function wire(x1,y1,x2,y2){var mx=x2+(x1-x2)*0.45;
+    return '<svg class="lwire" style="left:0;top:0;width:844px;height:390px" viewBox="0 0 844 390"><path d="M'+x1+' '+y1+' L'+mx+' '+y2+' L'+x2+' '+y2+'" fill="none" stroke="rgba(255,46,77,.85)" stroke-width="1"/><rect x="'+(mx-2)+'" y="'+(y2-2)+'" width="4" height="4" fill="#FF2E4D"/></svg>';}
+  var seat='<svg viewBox="0 0 24 24"><path d="M8 3 L8 13 L17 13 L18.5 20 M8 13 L6.5 20 M8 8 L13 8"/></svg>';
+  var wheel='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M4 11 L9.8 12 M20 11 L14.2 12 M12 14.2 L12 20.5"/></svg>';
+  if(c==='3b1'){var w=164,x2=dx-10-w,y2=dy-112;
+    ex+=wire(dx,dy,x2+w,y2+64)+'<div class="ldot" style="left:'+dx+'px;top:'+dy+'px"></div>';
+    ex+='<div class="ltabs" style="left:'+x2+'px;top:'+y2+'px"><div class="hd lmono"><span><b>//</b> SULTAN</span><span>3 SEATS</span></div>'+
+      '<div class="lc st ltab"><span class="lc st lkey">F</span>Driver seat</div>'+
+      '<div class="lc st ltab on"><span class="lc st lkey">G</span>Passenger seat</div></div>';}
+  if(c==='3b2'){var x2=dx-26-108,y2=dy-122;
+    ex+=wire(dx,dy,x2+108,y2+44)+'<div class="ldot" style="left:'+dx+'px;top:'+dy+'px"></div>';
+    ex+='<div class="lnav" style="left:'+x2+'px;top:'+y2+'px"><div class="hd lmono"><b>[</b> SULTAN <b>]</b></div><div class="rowb">'+
+      '<div class="lnb"><div class="lc st box">'+wheel+'<span class="lbadge">F</span></div><span class="cap lmono">DRIVER</span></div>'+
+      '<div class="lnb on"><div class="lc st box hot">'+seat+'<span class="lbadge">G</span></div><span class="cap lmono">PASSENGER</span></div>'+
+      '</div></div>';}
+  if(c==='3b3'){var rx=dx-18,y2=dy-128;
+    ex+=wire(dx,dy,rx,y2+56)+'<div class="ldot" style="left:'+dx+'px;top:'+dy+'px"></div>';
+    ex+='<div class="lglow" style="left:'+(rx-150)+'px;top:'+(y2+42)+'px;width:140px;height:24px"></div>';
+    ex+='<div class="lplay" style="right:'+(844-rx)+'px;top:'+y2+'px">'+
+      '<div class="lbar ghost"><span class="lk">F</span><span>DRIVER</span></div>'+
+      '<div class="lbar main"><span class="lk">G</span><span>PASSENGER</span><span class="tri"></span><span class="st"></span></div>'+
+      '<div class="ft lmono">SULTAN <b>//</b> 3 SEATS</div></div>';}
+  if(c==='3b4'){var x2=dx-10-196,y2=dy-172;
+    ex+=wire(dx,dy,x2+196,y2+70)+'<div class="ldot" style="left:'+dx+'px;top:'+dy+'px"></div>';
+    ex+='<div class="lc lterm lmono" style="left:'+x2+'px;top:'+y2+'px"><div class="scan"></div>'+
+      '<div class="ln"><span>&gt; VEHICLE</span><b>SULTAN</b></div><div class="ln"><span>&gt; SEATS</span><b>3 FREE</b></div>'+
+      '<div class="sep"></div><div class="op"><span class="k">[F]</span> DRIVER</div>'+
+      '<div class="op on"><span class="k">[G]</span> PASSENGER<span class="cur"></span></div></div>';}
   document.getElementById('extra').innerHTML=ex;
 },0);
 var L={'1':'G DALAM PANEL (APP LAMA)','2':'PLAT G SEBELAH BUTANG KERETA','3':'PULAU PENUMPANG ATAS KERETA','4':'G + PILIH KERUSI',
-  '2b':'BUTANG BULAT G','3a':'FIVEM: TEKS 3D DI PINTU','3b':'FIVEM: INTERACT','3c':'FIVEM: TARGET (MATA)','3d':'FIVEM: TEKS BANTUAN'};
+  '2b':'BUTANG BULAT G','3a':'FIVEM: TEKS 3D DI PINTU','3b':'FIVEM: INTERACT','3c':'FIVEM: TARGET (MATA)','3d':'FIVEM: TEKS BANTUAN',
+  '3b1':'3B LAUNCHER: TAB','3b2':'3B LAUNCHER: BUTANG NAV','3b3':'3B LAUNCHER: GAYA PLAY','3b4':'3B LAUNCHER: TERMINAL'};
 var N={'1':'LED G BIRU BILA DEKAT KERETA, MALAP BILA JAUH',
   '2':'PLAT G MUNCUL BILA DEKAT KERETA SAHAJA, PANEL TAK BERUBAH',
   '3':'IKUT KERETA DALAM DUNIA, KETIK PULAU UNTUK NAIK',
@@ -235,7 +340,11 @@ var N={'1':'LED G BIRU BILA DEKAT KERETA, MALAP BILA JAUH',
   '3a':'TERAPUNG DI PINTU, IKUT KERETA. KETIK = NAIK PENUMPANG',
   '3b':'TITIK DI PINTU BILA JAUH, KEMBANG BILA DEKAT. KETIK BARIS',
   '3c':'MATA TENGAH SKRIN BILA DEKAT KERETA, KETIK PILIHAN',
-  '3d':'KOTAK BANTUAN MACAM GTA V (BAWAH PANEL: ATAS KIRI ADA RADAR + CHAT). KETIK KOTAK = NAIK'};
+  '3d':'KOTAK BANTUAN MACAM GTA V (BAWAH PANEL: ATAS KIRI ADA RADAR + CHAT). KETIK KOTAK = NAIK',
+  '3b1':'MACAM TAB TETAPAN LAUNCHER. TITIK DI PINTU, KETIK BARIS',
+  '3b2':'MACAM BUTANG NAV LAUNCHER (AKTIF MERAH PENUH). KETIK KOTAK',
+  '3b3':'MACAM BUTANG PLAY LAUNCHER. KETIK BAR',
+  '3b4':'MACAM SKRIN SPLASH LAUNCHER (TERMINAL). KETIK BARIS'};
 document.getElementById('lab').innerHTML='<b>'+c+'</b> &nbsp;'+L[c];
 document.getElementById('note').textContent=N[c];
 </script>

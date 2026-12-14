@@ -141,7 +141,7 @@ dua kali.
   dari pedal + bendera GTA dan butang sentuh dibaca tanpa paksa nampak) + 211. Pemain sendiri keluar serta-merta bila
   SetPlayerPos / SpawnPlayer / ClearAnimations dalam kenderaan (a_samp). Teras `vehicles.cpp`, jambatan
   `vehicle_gta.cpp`; tiada pintu / UI baru; panduan `mc/samp/test/S6_PANDUAN.md`. **S6b pemain lain dalam kenderaan
-  kod siap 14 Dis (petang)** (ikut client R5 / client Android lama `CRemotePlayer`): sync 200 = ped duduk pemandu terus,
+  kod siap 14 Dis (petang), CI e18d1bc lulus** (ikut client R5 / client Android lama `CRemotePlayer`): sync 200 = ped duduk pemandu terus,
   kenderaan ikut sync (laju sync + tolakan 0.06 ke kedudukan bila paket sampai, lompat bila > 8 m / z > 0.5 m, putaran
   25% ke kuaternion sync setiap frame + laju pusing dihad 0.02, pedal + stereng dari kekunci macam
   `ProcessControlInputs` dengan status `STATUS_PLAYER_PLAYBACKFROMBUFFER` supaya AI GTA tak ambil alih; nyawa
