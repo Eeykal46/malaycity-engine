@@ -311,5 +311,33 @@ bool vehicle_seat_panel(uint16_t id, SeatPanel &p);  // false = macam vehicle_en
 // terus macam SA-MP); payung terjun = tangan kosong. RPC 26 dihantar teras bila task bermula (vehicles_local_process).
 // false = tak boleh (kenderaan / ped tiada, ped dalam kenderaan, kerusi jenis tu tiada).
 bool local_enter_vehicle(uint16_t id, bool passenger);
+
+// ---- S7a keadaan kenderaan dari server (RPC 24 / 161 / 106 / 123 / 65), kerosakan, kebal, mati. Logik (bila, mod
+// enjin manual, hantar RPC 106 / 136) dalam teras vehicle_state.cpp; jambatan ubah kenderaan GTA sahaja.
+// Kerosakan format SA-MP (open.mp SetVehicleDamageStatus): panels = 7 panel x 4 bit (CDamageManager m_Panels),
+// doors = 4 pintu x 8 bit (bonet, but, depan kiri, depan kanan: 0 elok, 1 terbuka berayun, 2 kemek, 3 kemek +
+// berayun, 4 tercabut), lights = 4 lampu x 2 bit, tyres = bit 3 depan kiri, 2 belakang kiri, 1 depan kanan,
+// 0 belakang kanan (motosikal: bit 1 depan, 0 belakang). Panel / pintu / lampu: kereta biasa sahaja (macam SA-MP).
+struct VehicleDamage
+{
+    uint32_t panels = 0, doors = 0;
+    uint8_t lights = 0, tyres = 0;
+};
+bool vehicle_damage(uint16_t id, VehicleDamage &d);            // false = tiada / bukan kereta atau motosikal
+void vehicle_set_damage(uint16_t id, const VehicleDamage &d);  // kurang rosak = Fix dulu (client lama UpdateDamageStatus)
+void vehicle_lock(uint16_t id, bool locked);                   // pintu berkunci (CARLOCK_LOCKED) / tak
+// 0 bonet, 1 but, 2 depan kiri, 3 depan kanan, 4 belakang kiri, 5 belakang kanan (OPEN_CAR_DOOR_A_BIT 0 / 100 %)
+void vehicle_door(uint16_t id, uint8_t door, bool open);
+void vehicle_window(uint16_t id, uint8_t window, bool open);  // 0 depan kiri, 1 depan kanan, 2 belakang kiri, 3 belakang kanan
+void vehicle_alarm(uint16_t id, bool on);                     // penggera berbunyi 20 s (client lama SetAlarmState 20000)
+void vehicle_siren(uint16_t id, bool on);
+void vehicle_objective(uint16_t id, bool on);  // anak panah + blip radar objektif (warna SA-MP 1006)
+// Setiap frame (client R5 CVehiclePool::Process): enjin / lampu ikut params server. engine / lights: -1 belum ditetap,
+// 0 mati, 1 hidup. manual = InitGame ManualVehicleEngineAndLights.
+void vehicle_engine_lights(uint16_t id, int8_t engine, int8_t lights, bool manual);
+void vehicle_proofs(uint16_t id, bool invulnerable);  // R5 SetInvulnerable: tak dipandu kita = kebal + tayar tak pecah
+int vehicle_dead(uint16_t id);  // 0 elok, 1 musnah (nyawa 0 / meletup), 2 tenggelam (bukan bot, dalam 200 m pemain)
+void vehicle_plate(uint16_t id, const char *text);     // nombor plat (teras: huruf besar, tanpa kod warna, 8 aksara)
+void vehicle_interior(uint16_t id, uint8_t interior);  // LinkVehicleToInterior (SetAreaCode)
 }  // namespace game
 }  // namespace mcsamp

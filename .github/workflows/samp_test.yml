@@ -27,6 +27,12 @@
 # lalu di sisi (panel, near 1); bot ketik baris Passenger seat (mcui "gseat" [2,1]) = task naik penumpang, RPC 26
 # penumpang, duduk kerusi 1; RemovePlayerFromVehicle; ketik Driver seat = naik pemandu. Server semak
 # OnPlayerEnterVehicle passenger 1 / 0 + keadaan penumpang / pemandu; MC_Walker nampak animasi naik penumpang.
+# Fasa S7a: keadaan kenderaan. Test_D /s7: Buffalo baru, SetVehicleParamsEx / CarDoors / CarWindows (RPC 24: enjin,
+# lampu, bonet, but, objektif, pintu, tingkap, penggera, kunci), UpdateVehicleDamageStatus (RPC 106 masuk), dunia maya
+# 10 -> 0 (StreamIn 164 dengan kerosakan + params dihantar semula), nombor plat (RPC 123) + SetVehicleToRespawn,
+# LinkVehicleToInterior (RPC 65), Test_D memandu + bot "crash" = RPC 106 keluar (OnVehicleDamageStatusUpdate, MC_Walker
+# terima kerosakan tu), nyawa 0 = RPC 136 (OnVehicleDeath) + bangkai dibuang 15 s kemudian. Server: vehicle_respawn_time
+# 30 s supaya bangkai tak di-respawn server sebelum client buang sendiri.
 name: SA-MP test
 
 on:
@@ -101,13 +107,15 @@ jobs:
           c["pawn"]["side_scripts"] = []
           # S4: /rcon login mcrcon4 dari bot Test_D (paket 201); rcon dihidupkan supaya login dalam game pasti diterima
           c.setdefault("rcon", {}).update({"password": "mcrcon4", "enable": True})
+          # S7a: kenderaan musnah respawn 30 s (asal 10 s) supaya client sempat buang bangkai sendiri (15 s, client R5)
+          c.setdefault("game", {})["vehicle_respawn_time"] = 30000
           if "announce" in c:
               c["announce"] = False
           json.dump(c, open(p, "w"), indent=4)
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel)
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state)
         run: |
           cd Server
           mkfifo console
@@ -161,9 +169,11 @@ jobs:
           # /s6b pada ~332 s, urutan ~41 s: server letak MC_Walker dalam Sultan (pemandu, pandu bila mesej "walker: drive
           # now"), nyawa 600, kerusi penumpang, RemovePlayerFromVehicle, naik + keluar sendiri (mesej "walker: enter now"
           # / "exit now"); Test_D nampak semua. S6c: /s6c pada ~380 s, urutan ~32 s: panel kerusi butang G (bot ketik
-          # Passenger seat lepas langkah 2, Driver seat lepas langkah 4); MC_Walker nampak animasi naik penumpang.
-          # /q pada ~416 s.
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 450 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          # Passenger seat lepas langkah 2, Driver seat lepas langkah 4); MC_Walker nampak animasi naik penumpang. S7a:
+          # /s7 pada ~416 s, urutan ~72 s: params, pintu, tingkap, kerosakan, dunia maya, plat, interior, Test_D pandu +
+          # "crash" lepas langkah 11 (RPC 106), nyawa 0 (RPC 136) + bangkai dibuang 15 s; MC_Walker nampak kerosakan
+          # dari Test_D + bangkai sendiri. /q pada ~492 s.
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 530 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -189,11 +199,20 @@ jobs:
             "line:exit vehicle 2: RPC 154 sent" \
             "line:Test_D (id|enters vehicle 2 (model 560) as passenger: enter animation" \
             "line:FAKE remote_enter_vehicle id|vehicle 2 as passenger" \
+            "line:StreamInVehicle id 4 model 402" \
+            "line:SetVehicleParams id 4: engine 1, lights 1, alarm 0, locked 0, bonnet 1, boot 1, objective 1" \
+            "log:SetVehicleDamageStatus id 4: panels 03310000, doors 00020204, lights 05, tyres 0A" \
+            "line:SetVehicleNumberPlate id 4|-> \"MC S7A\"" \
+            "line:Test_D (id|put in vehicle 4 (model 402) as driver (sync 200)" \
+            "line:FAKE vehicle_engine_lights id 4 engine 1 lights game" \
+            "log:SetVehicleDamageStatus id 4: panels 00310000, doors 00000002, lights 05, tyres 00" \
+            "line:FAKE vehicle_set_damage id 4 panels 00310000 doors 00000002 lights 05 tyres 00" \
+            "log:vehicle 4 destroyed (health 0): RPC 136 sent" "log:vehicle 4 wreck removed (15 s after it was destroyed)" \
             > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 440 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 520 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -203,12 +222,12 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
             "on:[TEST_S6]_step_1:=enter@1" "on:[TEST_S6]_step_2:=drive@1" "on:[TEST_S6]_step_10:=exit@1" \
-            "on:[TEST_S6C]_step_2:=tap:passenger@2" "on:[TEST_S6C]_step_4:=tap:driver@2" \
+            "on:[TEST_S6C]_step_2:=tap:passenger@2" "on:[TEST_S6C]_step_4:=tap:driver@2" "on:[TEST_S7]_step_11:=crash@2" \
             "log:chat sent: hello from the CI bot" "log:chat: Test_D: hello from the CI bot" "log:command sent: /s4" \
             "log:chat: [33CCFF] [TEST S4] step 1: this line is light blue" \
             "log:chat: [FF3355] [TEST S4] step 1: this line is red" "log:chat: [33FF66] [TEST S4] step 1: this line is green" \
@@ -302,6 +321,30 @@ jobs:
             "log:BOT gseat [2,0]" "line:G seat panel: Driver seat tapped for vehicle 2 (Sultan)|enter task given" \
             "line:FAKE local_enter_vehicle id 2 as driver" "log:enter vehicle 2 as driver: RPC 26 sent" \
             "line:UI gp {|\"e\":1,\"ep\":0" "line:FAKE seated in vehicle 2 as driver" "log:[TEST S6C] done" \
+            "log:command sent: /s7" "line:StreamInVehicle id 4 model 402" \
+            "line:SetVehicleParams id 4: engine 1, lights 1, alarm 0, locked 0, bonnet 1, boot 1, objective 1, siren -" \
+            "line:FAKE vehicle_engine_lights id 4 engine 1 lights on" "line:FAKE vehicle_door id 4 door 0 open 1" \
+            "line:FAKE vehicle_door id 4 door 1 open 1" "line:FAKE vehicle_objective id 4 on 1" \
+            "line:SetVehicleParams id 4|doors 1/1/0/0, windows 0/0/1/1" "line:FAKE vehicle_door id 4 door 2 open 1" \
+            "line:FAKE vehicle_door id 4 door 3 open 1" "line:FAKE vehicle_door id 4 door 4 open 0" \
+            "line:FAKE vehicle_window id 4 window 0 open 1" "line:FAKE vehicle_window id 4 window 3 open 0" \
+            "line:SetVehicleParams id 4: engine 0, lights 0, alarm 1, locked 1, bonnet 0, boot 0, objective 0, siren -, doors 0/0/0/0, windows 1/1/1/1" \
+            "line:FAKE vehicle_alarm id 4 on 1" "line:FAKE vehicle_lock id 4 locked 1" "line:FAKE vehicle_objective id 4 on 0" \
+            "line:FAKE vehicle_engine_lights id 4 engine 0 lights off" "line:FAKE vehicle_window id 4 window 0 open 0" \
+            "line:FAKE vehicle_alarm id 4 on 0" "log:SetVehicleDamageStatus id 4: panels 03310000, doors 00020204, lights 05, tyres 0A" \
+            "count:2:FAKE vehicle_set_damage id 4 panels 03310000 doors 00020204 lights 05 tyres 0A" \
+            "log:StreamInVehicle id 4 damage: panels 03310000, doors 00020204, lights 05, tyres 0A" \
+            "count:2:alarm 0, locked 1, bonnet 0, boot 0, objective 0" \
+            "count:2:SetVehicleNumberPlate id 4: \"{33CCFF}mc S7a\" -> \"MC S7A\"" "count:2:FAKE vehicle_plate id 4 \"MC S7A\"" \
+            "log:LinkVehicleToInterior id 4 interior 5" "log:FAKE vehicle_interior id 4 interior 5" \
+            "log:FAKE vehicle_interior id 4 interior 0" "line:PutPlayerInVehicle 4 seat 0" \
+            "log:vehicle 4: we drive it, it can be damaged (invulnerable off)" "log:FAKE vehicle_proofs id 4 invulnerable 0" \
+            "line:FAKE vehicle_engine_lights id 4 engine 1 lights game" \
+            "line:FAKE crash vehicle 4|panels 00310000 doors 00000002 lights 05 tyres 00" \
+            "log:vehicle 4 damage changed (panels 00310000, doors 00000002, lights 05, tyres 00): RPC 106 sent" \
+            "log:vehicle 4: invulnerable again (not driven by us)" "line:SetVehicleHealth id 4 0.0" \
+            "log:vehicle 4 destroyed (health 0): RPC 136 sent" "log:vehicle 4 wreck removed (15 s after it was destroyed)" \
+            "log:[TEST S7] done" \
             > client_d.log 2>&1 || rd=$?
           rw=0; wait $W || rw=$?
           kill $SERVER 2>/dev/null || true
@@ -401,6 +444,20 @@ jobs:
           check_server "\[TEST S6C\] step 4: state 1 (on foot)" 1
           check_server "\[TEST S6C\] step 5: state 2 (driver), vehicle 2, seat 0, OnPlayerEnterVehicle 1" 1
           check_server "\[TEST S6C\] done" 1
+          # S7a di pihak server: params + kerosakan yang server simpan, StreamIn semula (dunia maya + respawn),
+          # OnVehicleDamageStatusUpdate dari RPC 106 Test_D (pemandu), OnVehicleDeath dari RPC 136 (sekali sahaja)
+          check_server "\[TEST S7\] sequence started by /s7" 1
+          check_server "\[TEST S7\] step 1: Buffalo 4 created" 1
+          check_server "\[TEST S7\] step 2: server params engine 1, lights 1, alarm 0, locked 0, bonnet 1, boot 1, objective 1" 1
+          check_server "\[TEST S7\] step 4: server params engine 0, lights 0, alarm 1, locked 1, bonnet 0, boot 0, objective 0" 1
+          check_server "\[TEST S7\] step 5: damage set: panels 03310000, doors 00020204, lights 05, tyres 0A" 1
+          check_server "\[TEST S7\] OnVehicleStreamIn vehicle 4 for id" 4
+          check_server "\[TEST S7\] OnVehicleSpawn vehicle 4 (respawned)" 1
+          check_server "\[TEST S7\] OnVehicleDamageStatusUpdate vehicle 4 by id [0-9]*: panels 00310000, doors 00000002, lights 05, tyres 00" 1
+          check_server "\[TEST S7\] step 12: damage from the driver (OnVehicleDamageStatusUpdate [1-9][0-9]*): panels 00310000, doors 00000002, lights 05, tyres 00" 1
+          check_server "\[TEST S7\] OnVehicleDeath vehicle 4 killer [0-9]* (" 1
+          check_server "\[TEST S7\] step 14: OnVehicleDeath 1 time(s)" 1
+          check_server "\[TEST S7\] done" 1
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"

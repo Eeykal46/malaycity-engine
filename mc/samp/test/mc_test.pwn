@@ -40,9 +40,14 @@
 // situ (titik pintu merah sahaja), lepas tu di sisinya (panel kerusi muncul): ketik Passenger seat = naik sebagai
 // penumpang (OnPlayerEnterVehicle passenger 1, keadaan penumpang), RemovePlayerFromVehicle, ketik Driver seat = naik
 // sebagai pemandu. Tiada NPC diperlukan.
+// S7a: keadaan kenderaan. Taip /s7 = urutan S7: Buffalo hitam dicipta 6 m di utara kau, SetVehicleParamsEx (enjin,
+// lampu, bonet, but, anak panah objektif), pintu + tingkap, penggera + kunci, UpdateVehicleDamageStatus (kerosakan
+// nampak), dunia maya 10 -> 0 (StreamIn semula dengan kerosakan), nombor plat + SetVehicleToRespawn,
+// LinkVehicleToInterior 5 -> 0, kau dimasukkan sebagai pemandu (langgar sesuatu: OnVehicleDamageStatusUpdate), lalu
+// kereta dialih 25 m ke timur + nyawa 0 = terbakar + meletup (OnVehicleDeath), bangkai hilang 15 s kemudian.
 #include <a_samp>
 
-#define TEST_PHASE "S6c"
+#define TEST_PHASE "S7a"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -1550,6 +1555,224 @@ public TestS6cStep(playerid)
     return 1;
 }
 
+// ---- S7a keadaan kenderaan ----
+
+// Buffalo ujian di hujung timur jalan MC_Walker (12.5 m ke timur Sultan S6C), muka ke barat. Kau 6 m di selatan
+// menghadap ke utara (kereta depan kamera). Langkah 13: kereta dialih 25 m ke timur sebelum meletup (kau selamat).
+#define S7_CAR_X 2520.0
+#define S7_CAR_Y -1674.0
+#define S7_CAR_Z 13.4
+
+forward TestS7Step(playerid);
+
+new S7Car = INVALID_VEHICLE_ID;
+new S7DamageUpdates, S7Deaths, S7Killer = INVALID_PLAYER_ID;
+
+stock S7Params(step)
+{
+    new engine, lights, alarm, doors, bonnet, boot, objective, message[160];
+    GetVehicleParamsEx(S7Car, engine, lights, alarm, doors, bonnet, boot, objective);
+    format(message, sizeof message,
+           "[TEST S7] step %d: server params engine %d, lights %d, alarm %d, locked %d, bonnet %d, boot %d, objective %d",
+           step, engine, lights, alarm, doors, bonnet, boot, objective);
+    print(message);
+}
+
+stock S7Damage(step, const label[])
+{
+    new panels, doors, lights, tyres, message[160];
+    GetVehicleDamageStatus(S7Car, panels, doors, lights, tyres);
+    format(message, sizeof message, "[TEST S7] step %d: %s panels %08x, doors %08x, lights %02x, tyres %02x", step,
+           label, panels, doors, lights, tyres);
+    print(message);
+}
+
+// OnVehicleDamageStatusUpdate: pemandu hantar RPC 106 (kerosakan kenderaan dia berubah)
+public OnVehicleDamageStatusUpdate(vehicleid, playerid)
+{
+    new panels, doors, lights, tyres;
+    GetVehicleDamageStatus(vehicleid, panels, doors, lights, tyres);
+    printf("[TEST S7] OnVehicleDamageStatusUpdate vehicle %d by id %d: panels %08x, doors %08x, lights %02x, tyres %02x",
+           vehicleid, playerid, panels, doors, lights, tyres);
+    if (vehicleid == S7Car)
+    {
+        S7DamageUpdates++;
+    }
+    return 1;
+}
+
+// OnVehicleDeath: client pertama yang hantar RPC 136 (open.mp: bila kenderaan tiada orang)
+public OnVehicleDeath(vehicleid, killerid)
+{
+    new name[MAX_PLAYER_NAME] = "?";
+    if (IsPlayerConnected(killerid))
+    {
+        GetPlayerName(killerid, name, sizeof name);
+    }
+    printf("[TEST S7] OnVehicleDeath vehicle %d killer %d (%s)", vehicleid, killerid, name);
+    if (vehicleid == S7Car)
+    {
+        S7Deaths++;
+        S7Killer = killerid;
+    }
+    return 1;
+}
+
+public OnVehicleSpawn(vehicleid)
+{
+    if (vehicleid == S7Car)
+    {
+        printf("[TEST S7] OnVehicleSpawn vehicle %d (respawned)", vehicleid);
+    }
+    return 1;
+}
+
+public OnVehicleStreamIn(vehicleid, forplayerid)
+{
+    if (vehicleid == S7Car)
+    {
+        printf("[TEST S7] OnVehicleStreamIn vehicle %d for id %d", vehicleid, forplayerid);
+    }
+    return 1;
+}
+
+public OnVehicleStreamOut(vehicleid, forplayerid)
+{
+    if (vehicleid == S7Car)
+    {
+        printf("[TEST S7] OnVehicleStreamOut vehicle %d for id %d", vehicleid, forplayerid);
+    }
+    return 1;
+}
+
+public TestS7Step(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s7"), delay = 4000, message[144];
+    switch (step)
+    {
+        case 1:
+        {
+            if (IsPlayerInAnyVehicle(playerid))
+            {
+                RemovePlayerFromVehicle(playerid);
+            }
+            if (S7Car != INVALID_VEHICLE_ID)
+            {
+                DestroyVehicle(S7Car);
+            }
+            // Buffalo hitam + jalur putih, respawn 120 s (tak respawn sendiri semasa ujian)
+            S7Car = CreateVehicle(402, S7_CAR_X, S7_CAR_Y, S7_CAR_Z, 90.0, 0, 1, 120);
+            S7DamageUpdates = 0;
+            S7Deaths = 0;
+            S7Killer = INVALID_PLAYER_ID;
+            SetPlayerPos(playerid, S7_CAR_X, S7_CAR_Y - 6.0, S7_CAR_Z);
+            SetPlayerFacingAngle(playerid, 0.0);
+            SetCameraBehindPlayer(playerid);
+            printf("[TEST S7] step 1: Buffalo %d created at the east end of the street (respawn delay 120 s)", S7Car);
+            S5bSay(playerid, "[TEST S7] step 1: a black Buffalo stands 6 m north of you");
+        }
+        case 2:
+        {
+            SetVehicleParamsEx(S7Car, 1, 1, 0, 0, 1, 1, 1);
+            S7Params(step);
+            S5bSay(playerid, "[TEST S7] step 2: engine on (sound), headlights on, bonnet + boot open, arrow + radar blip (objective)");
+        }
+        case 3:
+        {
+            SetVehicleParamsCarDoors(S7Car, 1, 1, 0, 0);
+            SetVehicleParamsCarWindows(S7Car, 0, 0, 1, 1);
+            S5bSay(playerid, "[TEST S7] step 3: both front doors open, both front windows down");
+        }
+        case 4:
+        {
+            SetVehicleParamsCarDoors(S7Car, 0, 0, 0, 0);
+            SetVehicleParamsCarWindows(S7Car, 1, 1, 1, 1);
+            SetVehicleParamsEx(S7Car, 0, 0, 1, 1, 0, 0, 0);
+            S7Params(step);
+            S5bSay(playerid, "[TEST S7] step 4: doors + windows shut, engine + lights off, arrow gone, ALARM on, doors locked");
+            delay = 5000;
+        }
+        case 5:
+        {
+            SetVehicleParamsEx(S7Car, 0, 0, 0, 1, 0, 0, 0);
+            UpdateVehicleDamageStatus(S7Car, 0x03310000, 0x00020204, 0x05, 0x0A);
+            S7Damage(step, "damage set:");
+            S5bSay(playerid, "[TEST S7] step 5: alarm off. Damage: bumpers + bonnet gone, windscreen cracked, front lights + front tyres broken");
+        }
+        case 6:
+        {
+            SetVehicleVirtualWorld(S7Car, 10);
+            S5bSay(playerid, "[TEST S7] step 6: the Buffalo goes to virtual world 10: it disappears");
+        }
+        case 7:
+        {
+            SetVehicleVirtualWorld(S7Car, 0);
+            S5bSay(playerid, "[TEST S7] step 7: back in world 0: it appears again with the same damage, still locked");
+        }
+        case 8:
+        {
+            SetVehicleNumberPlate(S7Car, "{33CCFF}mc S7a");
+            S5bSay(playerid, "[TEST S7] step 8: number plate MC S7A (colour code removed, upper case)");
+        }
+        case 9:
+        {
+            SetVehicleToRespawn(S7Car);
+            S5bSay(playerid, "[TEST S7] step 9: SetVehicleToRespawn: a fresh Buffalo, no damage, unlocked, plate MC S7A");
+        }
+        case 10:
+        {
+            LinkVehicleToInterior(S7Car, 5);
+            S5bSay(playerid, "[TEST S7] step 10: LinkVehicleToInterior 5: the Buffalo disappears (you are in interior 0)");
+        }
+        case 11:
+        {
+            LinkVehicleToInterior(S7Car, 0);
+            PutPlayerInVehicle(playerid, S7Car, 0);
+            S5bSay(playerid, "[TEST S7] step 11: interior 0 again, you drive it: it can be damaged now. Crash into something");
+            delay = 8000;
+        }
+        case 12:
+        {
+            format(message, sizeof message, "damage from the driver (OnVehicleDamageStatusUpdate %d):", S7DamageUpdates);
+            S7Damage(step, message);
+            RemovePlayerFromVehicle(playerid);
+            S5bSay(playerid, "[TEST S7] step 12: RemovePlayerFromVehicle: you get out");
+        }
+        case 13:
+        {
+            SetPlayerPos(playerid, S7_CAR_X, S7_CAR_Y - 6.0, S7_CAR_Z);
+            SetPlayerFacingAngle(playerid, 270.0);
+            SetCameraBehindPlayer(playerid);
+            SetVehiclePos(S7Car, S7_CAR_X + 25.0, S7_CAR_Y, S7_CAR_Z);
+            SetVehicleHealth(S7Car, 0.0);
+            S5bSay(playerid, "[TEST S7] step 13: the Buffalo is 25 m east (in front of you), health 0: it burns and blows up");
+            delay = 17000;
+        }
+        case 14:
+        {
+            printf("[TEST S7] step 14: OnVehicleDeath %d time(s), killer %d", S7Deaths, S7Killer);
+            DestroyVehicle(S7Car);
+            S7Car = INVALID_VEHICLE_ID;
+            S5bSay(playerid, "[TEST S7] step 14: the wreck went away 15 s after the blast; DestroyVehicle");
+            delay = 1000;
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S7] done");
+            printf("[TEST S7] done: id %d, all S7 steps sent by the server", playerid);
+            SetPVarInt(playerid, "s7", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s7", step + 1);
+    SetTimerEx("TestS7Step", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- arahan ujian ----
 
 public OnPlayerCommandText(playerid, cmdtext[])
@@ -1653,6 +1876,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS6cStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S6C] /s6c received: the G seat panel test starts");
         printf("[TEST S6C] sequence started by /s6c (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s7", true))
+    {
+        new step = GetPVarInt(playerid, "s7");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S7] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s7", 1);
+        SetTimerEx("TestS7Step", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S7] /s7 received: the vehicle state test starts");
+        printf("[TEST S7] sequence started by /s7 (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/pos", true))

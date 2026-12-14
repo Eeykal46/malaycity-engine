@@ -13,6 +13,7 @@
 #include "chat.h"
 #include "player_state.h"
 #include "seat_panel.h"
+#include "vehicle_state.h"
 #include "vehicles.h"
 #include "weapons.h"
 #include "keys.h"
@@ -236,6 +237,7 @@ void set_state(State new_state, const char *reason)
     {
         remote_players_reset();       // S3: ped pemain lain dibuang
         vehicles_disconnected();      // S6a: kenderaan dibuang (pemain sendiri dikeluarkan dulu)
+        vehicle_state_disconnected();  // S7a: params / kerosakan / mati direset
         chat_reset();                 // S4: gelembung chat dibuang (log chat mcui kekal)
         local_player_disconnected();  // S2: skrin muat semula, keadaan pemain sendiri direset
         player_state_disconnected();  // S5: graviti asal, tiada mabuk / wanted
@@ -626,6 +628,7 @@ void register_rpcs()
     register_special_rpcs(Client); // S5b (special_action.cpp)
     register_weapon_rpcs(Client);  // S5c (weapons.cpp)
     register_vehicle_rpcs(Client); // S6a (vehicles.cpp)
+    register_vehicle_state_rpcs(Client);  // S7a (vehicle_state.cpp)
 }
 
 void try_connect(uint32_t now)

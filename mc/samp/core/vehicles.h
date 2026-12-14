@@ -25,6 +25,11 @@ bool vehicles_local_process(uint32_t now);
 bool vehicles_local_driver();  // pemain sendiri pemandu kenderaan server (untuk kadar aim 203)
 bool vehicle_streamed(uint16_t id);
 
+// ---- S7a (vehicle_state.cpp)
+bool vehicle_created(uint16_t id);      // kenderaan GTA wujud (dalam strim + dicipta; keretapi belum, S8)
+uint16_t vehicles_local_driven();       // kenderaan server yang pemain sendiri pandu, NoVehicle kalau tiada
+void vehicle_remove_wreck(uint16_t id);  // bangkai dibuang 15 s selepas musnah (R5: slot dipadam, macam StreamOut)
+
 // ---- S6b pemain lain
 bool vehicles_packet(Packet *p);  // 200 + 211 dari server; true = paket diurus di sini
 // Sync on-foot 207 pemain lain sampai (remote_players.cpp): ped dalam kenderaan dikeluarkan (R5

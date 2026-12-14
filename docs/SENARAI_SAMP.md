@@ -75,6 +75,16 @@ PAWN bila ada server.
   demo 3b1 hidup (14 Dis 16:50, `tools/demo/demo_g_live.html`): titik pintu kenderaan terdekat 8-15 m, panel kerusi
   < 8 m (nama GXT, kerusi kosong, Driver seat + Passenger seat dengan ikon user), ketik = task naik GTA client R5
   (3 s), RPC 26 dari laluan S6a. Teras baru `seat_panel.cpp`, jambatan baru `seat_gta.cpp`, mcui `#gx`; tiada pintu.
+- **S7 Kenderaan 2: dibahagi 2 batch** (14 Dis 17:58, user "langkah seterusnya"; 21:42 "sambung"). **S7a keadaan
+  kenderaan kod siap 14 Dis (malam), tunggu uji** (`mc/samp/test/S7_PANDUAN.md`, `/s7`): RPC 24 SetVehicleParams (+ 161
+  versi lama) = enjin, lampu, penggera 20 s, kunci, bonet, but, objektif (blip + anak panah warna SA-MP 1006), siren, 4
+  pintu, 4 tingkap; enjin + lampu setiap frame macam R5 (mod biasa / ManualVehicleEngineAndLights); kerosakan RPC 106
+  dua arah + kerosakan StreamIn 164 (CDamageManager + SetupDamageAfterLoad, kurang rosak = Fix dulu); kenderaan bukan
+  dipandu kita kebal (R5); RPC 136 bila musnah / tenggelam (sekali) + bangkai dibuang 15 s; RPC 123 plat; RPC 65
+  interior. Teras baru `vehicle_state.cpp`, jambatan baru `vehicle_state_gta.cpp`; tiada pintu / UI baru. **S7b** (belum):
+  sync tanpa pemandu 209, treler 210 / 148 / 149, 167 DisableRemoteVehicleCollisions (perlu pintu: client lama hook
+  ProcessEntityCollision). Di luar senarai, belum: blip pudar kenderaan kosong dalam 200 m ("car scanner" app lama,
+  warna 1004; risiko slot blip radar 175 penuh).
 
 ## S0 Asas, tiada server (19)
 
@@ -247,7 +257,7 @@ kod siap 14 Dis 2026: teras `vehicles.cpp` (terima 200 / 211, RPC 26 / 154, kelu
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 164 | StreamInVehicle (model, kedudukan, sudut, warna 0-127, nyawa, interior; keretapi = S8, kerosakan = S7, komponen / paintjob / siren / warna 128-255 = S8) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 164 | StreamInVehicle (model, kedudukan, sudut, warna 0-127, nyawa, interior; kerosakan dipakai S7a; keretapi = S8, komponen / paintjob / siren / warna 128-255 = S8) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 165 | StreamOutVehicle (pemain dalam kenderaan dikeluarkan dulu) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 26 | EnterVehicle (pemain lain mula naik: task GTA lari ke pintu, buka, duduk; pemandu / penumpang pintu terdekat) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 154 | ExitVehicle (pemain lain mula keluar: TASK_LEAVE_ANY_CAR dengan animasi) | RPC server → client | siap (lulus CI) | belum | belum | belum |
@@ -259,7 +269,7 @@ kod siap 14 Dis 2026: teras `vehicles.cpp` (terima 200 / 211, RPC 26 / 154, kelu
 | 147 | SetVehicleHealth | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 26 | OnPlayerEnterVehicle (task naik GTA bermula) | RPC client → server | siap (lulus CI) | belum | belum | belum |
 | 154 | OnPlayerExitVehicle (task keluar GTA bermula, bukan sebab RemovePlayerFromVehicle) | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 200 | In-car (pemandu): hantar (63 bait, kadar + 500 ms macam client lama) + terima S6b (ped duduk pemandu, kenderaan ikut sync R5: laju + tolakan / lompat bila jauh, putaran licin, pedal + stereng dari kekunci, nyawa, hon, siren, condong; heli / kapal terbang / bot ikut ramalan; treler = S7) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
+| 200 | In-car (pemandu): hantar (63 bait, kadar + 500 ms macam client lama) + terima S6b (ped duduk pemandu, kenderaan ikut sync R5: laju + tolakan / lompat bila jauh, putaran licin, pedal + stereng dari kekunci, nyawa, hon, siren, condong; heli / kapal terbang / bot ikut ramalan; treler = S7b) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
 | 211 | Passenger (penumpang): hantar (24 bait, saluran 1) + terima S6b (kerusi sync, kerusi mesti wujud + kosong, pindah kerusi = keluar dulu; drive-by + gari = S8) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
 | — | Animasi masuk/keluar kenderaan pemain lain (RPC 26 / 154; sync ditunggu 3 s / 2.5 s supaya animasi habis) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Pemain lain keluar terus bila sync 207 sampai semasa dalam kenderaan (kecuali aksi khas 3 / 4) | sistem | siap (lulus CI) | belum | belum | belum |
@@ -267,21 +277,25 @@ kod siap 14 Dis 2026: teras `vehicles.cpp` (terima 200 / 211, RPC 26 / 154, kelu
 
 ## S7 Kenderaan 2 (13)
 
+S7a (keadaan kenderaan, 8 item) kod siap 14 Dis 2026: teras `mc/samp/core/vehicle_state.cpp` (+ `vehicles.cpp`:
+kerosakan StreamIn, bangkai), jambatan `mc/samp/game_mobile/vehicle_state_gta.cpp`. Uji: `mc/samp/test/S7_PANDUAN.md`.
+S7b (5 item): 148, 149, 167, 209, 210.
+
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 148 | AttachTrailer | RPC server → client | belum | belum | belum | belum |
-| 149 | DetachTrailer | RPC server → client | belum | belum | belum | belum |
-| 106 | SetVehicleDamageStatus | RPC server → client | belum | belum | belum | belum |
-| 24 | SetVehicleParams | RPC server → client | belum | belum | belum | belum |
-| 123 | SetVehiclePlate | RPC server → client | belum | belum | belum | belum |
-| 65 | LinkVehicleToInterior | RPC server → client | belum | belum | belum | belum |
-| 167 | DisableRemoteVehicleCollisions | RPC server → client | belum | belum | belum | belum |
-| 106 | OnVehicleDamageStatusUpdate | RPC client → server | belum | belum | belum | belum |
-| 136 | OnVehicleDeath | RPC client → server | belum | belum | belum | belum |
-| 209 | Unoccupied (kenderaan kosong) | paket sync, hantar + terima | belum | belum | belum | belum |
-| 210 | Trailer | paket sync, hantar + terima | belum | belum | belum | belum |
-| — | SetVehicleParamsEx: pintu, tingkap, bonet, but | sistem | belum | belum | belum | belum |
-| — | Alarm kenderaan | sistem | belum | belum | belum | belum |
+| 148 | AttachTrailer (S7b) | RPC server → client | belum | belum | belum | belum |
+| 149 | DetachTrailer (S7b) | RPC server → client | belum | belum | belum | belum |
+| 106 | SetVehicleDamageStatus (panel, pintu, lampu: kereta biasa; tayar: kereta + motosikal; kurang rosak = Fix dulu; juga kerosakan StreamIn 164) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 24 | SetVehicleParams (+ 161 versi lama objektif + kunci): enjin + lampu setiap frame macam R5 (mod biasa: enjin hidup bila ada pemandu; ManualVehicleEngineAndLights: ikut server sahaja), kunci, objektif (blip + anak panah warna 1006), siren; 255 = tak diubah | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 123 | SetVehiclePlate (tanpa kod warna, huruf besar, 8 aksara) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 65 | LinkVehicleToInterior | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 167 | DisableRemoteVehicleCollisions (S7b, perlu pintu) | RPC server → client | belum | belum | belum | belum |
+| 106 | OnVehicleDamageStatusUpdate (pemandu sahaja, bila kerosakan berubah; status server = garis dasar) | RPC client → server | siap (lulus CI) | belum | belum | belum |
+| 136 | OnVehicleDeath (musnah / tenggelam dalam 200 m, sekali; bangkai dibuang 15 s; kenderaan bukan dipandu kita kebal macam R5) | RPC client → server | siap (lulus CI) | belum | belum | belum |
+| 209 | Unoccupied (kenderaan kosong, S7b) | paket sync, hantar + terima | belum | belum | belum | belum |
+| 210 | Trailer (S7b) | paket sync, hantar + terima | belum | belum | belum | belum |
+| — | SetVehicleParamsEx: pintu, tingkap, bonet, but (OPEN_CAR_DOOR_A_BIT, tingkap = kaca pintu disorok) | sistem | siap (lulus CI) | belum | belum | belum |
+| — | Alarm kenderaan (20 s, macam client lama) | sistem | siap (lulus CI) | belum | belum | belum |
 
 ## S8 Kenderaan 3 (11)
 

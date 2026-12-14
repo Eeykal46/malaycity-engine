@@ -160,7 +160,18 @@ dua kali.
   kekunci G (F6).
 - **S7 Kenderaan 2 (13):** tak berpemandu (209), trailer (210, 148, 149), DamageStatus (106 dua arah), OnVehicleDeath
   (136), VehicleParams (24) + pintu/tingkap/bonet/but + alarm, Plate (123), LinkToInterior (65), DisableRemoteVehicle
-  Collisions (167).
+  Collisions (167). **Dibahagi 2 batch** (14 Dis). **S7a keadaan kenderaan kod siap 14 Dis (malam)** (ikut client R5 /
+  client Android lama `CVehiclePool::Process`, `VehicleParamsEx`, `DamageVehicle`, `UpdateVehicleDamage`): RPC 24 (+ 161
+  versi lama) enjin / lampu / penggera / kunci / bonet / but / objektif / siren / 4 pintu / 4 tingkap (255 = tak diubah),
+  enjin + lampu setiap frame (mod biasa: enjin hidup bila ada pemandu; manual: ikut server sahaja); kerosakan 106 dua
+  arah + StreamIn 164 terus pada `CDamageManager` lalu `CAutomobile::SetupDamageAfterLoad` (kurang rosak = `Fix` dulu,
+  tayar disimpan), pemandu hantar 106 bila berubah (status server = garis dasar, tak dipantul); kenderaan bukan dipandu
+  kita kebal (SET_CAR_PROOFS + tayar tak pecah, R5 `SetInvulnerable`); 136 sekali bila musnah / tenggelam (`bIsDrowning`,
+  bukan bot, 200 m) + bangkai dibuang 15 s; 123 plat (`CustomCarPlate_TextureCreate`, tanpa kod warna, huruf besar); 65
+  `SetAreaCode`. Teras baru `vehicle_state.cpp`, jambatan baru `vehicle_state_gta.cpp`; tiada pintu / UI baru; panduan
+  `mc/samp/test/S7_PANDUAN.md`. **S7b** (belum): 209, 210, 148, 149, 167 (167 perlu pintu `.patch`: client lama hook
+  `ProcessEntityCollision`). Di luar senarai (belum): blip pudar kenderaan kosong dalam 200 m (app lama "car scanner",
+  warna 1004), sebab slot blip radar 175 boleh penuh.
 - **S8 Kenderaan 3 (11):** RemoveComponent (57), komponen + paintjob, bengkel mod (96) + event bengkel + pemandu sahaja,
   keretapi, surfing kenderaan, drive-by penumpang, penumpang bergari (hantar + papar), addsiren.
 - **S9 Senjata + mati (9):** Bullet (206; GiveWeapon 22, ResetWeapons 21, ArmedWeapon 67, Ammo 145 dipindah ke

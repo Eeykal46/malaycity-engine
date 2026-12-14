@@ -14,6 +14,7 @@
 #include "network_internal.h"
 #include "remote_players.h"
 #include "special_action.h"
+#include "vehicle_state.h"
 #include "weapons.h"
 
 #include "PacketEnumerations.h"
@@ -78,6 +79,7 @@ bool train_model(int32_t m)
 void destroy(uint16_t id)
 {
     Vehicle &v = Vehicles[id];
+    vehicle_state_destroyed(id);  // S7a: params / kebal / mati direset (server hantar semula selepas StreamIn)
     if (v.created)
         game::vehicle_destroy(id);
     v = Vehicle();
@@ -96,13 +98,13 @@ void rpc_stream_in(RPCParameters *r)
     if (!bs.Read(id) || !bs.Read(model) || !bs.Read(v.x) || !bs.Read(v.y) || !bs.Read(v.z) || !bs.Read(v.angle) ||
         !bs.Read(v.color1) || !bs.Read(v.color2) || !bs.Read(v.health) || !bs.Read(v.interior))
         return;
-    // kerosakan (S7), siren (S8), komponen + paintjob (S8): dibaca untuk log sahaja
-    uint32_t door = 0, panel = 0;
-    uint8_t light = 0, tyre = 0, siren = 0, mods[14] = {}, paintjob = 0;
-    bs.Read(door);
-    bs.Read(panel);
-    bs.Read(light);
-    bs.Read(tyre);
+    // kerosakan (S7a: dipakai lepas dicipta), siren (S8), komponen + paintjob (S8): dibaca untuk log sahaja
+    game::VehicleDamage damage;
+    uint8_t siren = 0, mods[14] = {}, paintjob = 0;
+    bs.Read(damage.doors);  // 164: pintu dulu, panel kemudian (106 terbalik)
+    bs.Read(damage.panels);
+    bs.Read(damage.lights);
+    bs.Read(damage.tyres);
     bs.Read(siren);
     unsigned mod_count = 0;
     for (uint8_t &m : mods)
@@ -135,10 +137,14 @@ void rpc_stream_in(RPCParameters *r)
         mc_samp_log("StreamInVehicle id %u model %d: could not be created", (unsigned)id, (int)v.model);
     else if (StreamLogs <= 60 || StreamLogs % 100 == 0)
         mc_samp_log("StreamInVehicle id %u model %d at (%.1f, %.1f, %.1f) angle %.0f, colors %u/%u, health %.0f, "
-                    "interior %u%s%s",
+                    "interior %u%s",
                     (unsigned)id, (int)v.model, v.x, v.y, v.z, v.angle, (unsigned)v.color1, (unsigned)v.color2,
-                    v.health, (unsigned)v.interior, (door | panel | light | tyre) ? ", damage (S7)" : "",
-                    mod_count || paintjob || siren ? ", mods / paintjob / siren (S8)" : "");
+                    v.health, (unsigned)v.interior, mod_count || paintjob || siren ? ", mods / paintjob / siren (S8)" : "");
+    if (e.created && (damage.panels | damage.doors | damage.lights | damage.tyres))
+        mc_samp_log("StreamInVehicle id %u damage: panels %08X, doors %08X, lights %02X, tyres %02X", (unsigned)id,
+                    (unsigned)damage.panels, (unsigned)damage.doors, (unsigned)damage.lights, (unsigned)damage.tyres);
+    if (e.created)
+        vehicle_state_created(id, damage);  // S7a: kerosakan StreamIn + keadaan baru
 }
 
 void rpc_stream_out(RPCParameters *r)  // 165: u16 id
@@ -664,6 +670,26 @@ void vehicles_disconnected()
 bool vehicle_streamed(uint16_t id)
 {
     return valid_id(id) && Vehicles[id].streamed;
+}
+
+bool vehicle_created(uint16_t id)
+{
+    return valid_id(id) && Vehicles[id].created;
+}
+
+uint16_t vehicles_local_driven()
+{
+    return InVehicle && CurrentDriver && vehicle_created(CurrentId) ? CurrentId : NoVehicle;
+}
+
+void vehicle_remove_wreck(uint16_t id)
+{
+    if (!vehicle_created(id))
+        return;
+    // R5 CVehiclePool::Process: Delete(id) 15 s selepas musnah. Server kekal anggap dalam strim; respawn nanti =
+    // StreamOut (diabaikan, slot kosong) + StreamIn baru.
+    destroy(id);
+    mc_samp_log("vehicle %u wreck removed (15 s after it was destroyed)", (unsigned)id);
 }
 
 bool vehicles_packet(Packet *p)

@@ -1212,3 +1212,51 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   49254695979. Link untuk user (langkah 1 + 3 SAMBUNG): amx
   https://github.com/Eeykal46/malaycity-engine/actions/runs/49254696123/artifacts/16735805753 , IPA
   https://github.com/Eeykal46/malaycity-engine/actions/runs/49254695932/artifacts/16735921312 .
+- 14 Dec 2026 22:14 MYT (eeeykal46): S7a KEADAAN KENDERAAN KOD SIAP. User 17:58 "ok, nanti aku test, langkah
+  seterusnya" (lepas S6c) -> S7 Kenderaan 2 dibahagi 2 batch (S7a 8 item dulu, S7b 5 item kemudian); 21:42 "sambung".
+  - S7a: RPC 24 SetVehicleParams (+ 161 versi lama), 106 dua arah, 136 OnVehicleDeath, 123 plat, 65 interior, pintu /
+    tingkap / bonet / but, penggera. S7b: 209, 210, 148, 149, 167 (167 perlu pintu: client lama hook
+    ProcessEntityCollision). Di luar senarai, belum: blip pudar kenderaan kosong dalam 200 m (app lama "car scanner",
+    warna 1004) sebab 175 slot blip radar boleh penuh.
+  - Teras baru mc/samp/core/vehicle_state.cpp + .h (ikut client Android lama netrpc VehicleParamsEx / DamageVehicle,
+    scriptrpc ScrSetVehicleParams / ScrSetVehicleNumberPlate / ScrLinkVehicleToInterior, vehiclepool Process /
+    NotifyVehicleDeath, localplayer UpdateVehicleDamage / ResetVehicleDamageTracking; format open.mp NetCode): RPC 24
+    16 bait (255 / > 1 = tak diubah): enjin + lampu + objektif disimpan, penggera / kunci / bonet / but / siren / pintu
+    2-5 / tingkap (0 = buka) terus; RPC 161 objektif (1 sahaja, macam R5) + kunci; RPC 106 masuk (106 panel dulu, 164
+    pintu dulu) + garis dasar = baca balik bila kenderaan kita (tak dipantul); 123 buang {RRGGBB}, huruf besar, 8
+    aksara, kosong diabaikan; 65. Setiap frame (local_player_process bila Connected, lepas special_action): kebal
+    kecuali kita pemandu (pasang bila berubah), mati (vehicle_dead 1 musnah / 2 tenggelam) = RPC 136 sekali + bangkai
+    dibuang 15 s (vehicle_remove_wreck = destroy, macam R5 Delete; StreamOut server kemudian diabaikan), enjin + lampu
+    (automatik: -1 = hidup bila ada pemandu, lampu -1 = GTA; manual: ikut server sahaja), objektif bila berubah, RPC 106
+    keluar pemandu sahaja setiap 100 ms bila berubah. Struct CarState (nama State bertembung enum State network.h).
+  - vehicles.cpp: kerosakan StreamIn 164 ke game::VehicleDamage + log "StreamInVehicle id N damage: ...",
+    vehicle_state_created lepas dicipta, vehicle_state_destroyed dalam destroy(); vehicle_created(),
+    vehicles_local_driven(), vehicle_remove_wreck(). network.cpp daftar RPC + reset bila putus. MC_SAMP_PHASE S7a.
+  - Jambatan baru mc/samp/game_mobile/vehicle_state_gta.cpp (game.h S7a): kerosakan terus CDamageManager (m_Panels,
+    m_Door bonet / but / depan kiri / depan kanan, m_Lights, m_Wheel 0 FL->bit 3 ...; motosikal m_nWheelStatus) +
+    CAutomobile::Fix bila kurang rosak (tayar disimpan) + SetupDamageAfterLoad; pintu OpenDoor macam OPEN_CAR_DOOR_A_BIT
+    (nod GetCarNodeIndexFromDoor); tingkap Set/ClearWindowOpenFlag nod pintu (LF 10, RF 8, LR 11, RR 9); kunci
+    SetCarDoorLocks; penggera CarAlarmState 20000; siren bSirenOrAlarm (penggera tak sentuh siren); objektif
+    SetEntityBlip(BLIPTYPE_CAR, BLIPDISPLAY_BOTH) + ChangeBlipColour 0xE2C063FF (SetEntityBlip abaikan warna: merah
+    ancaman); enjin / lampu OverrideLights; kebal 5 bendera bNotDamagedBy* / bIgnoresExplosions + bTyresDontBurst
+    (BlowUpCar tak disekat kebal, hanya bCanBeDamaged); mati STATUS_WRECKED / nyawa <= 0, tenggelam bIsDrowning (bukan
+    bIsInWater: Skimmer / heli terapung tak dikira; opcode 703 IS_CAR_IN_WATER = has_car_sunk R5) bukan bot dalam
+    200 m; plat CustomCarPlate_TextureDestroy / Create (dilindungi: penunjuk ahli lewat kelas PlateAccess); interior
+    SetAreaCode.
+  - Ujian: fake_game S7a (log setiap arahan; enjin / lampu / kebal bila berubah; mati bila nyawa <= 0), pencetus
+    samp_test "crash" (panel 00310000, pintu 00000002, lampu 05, nyawa 750). PAWN /s7 14 langkah: Buffalo 402 id 4 di
+    2520,-1674 (respawn 120 s), params, CarDoors + CarWindows, penggera + kunci, UpdateVehicleDamageStatus
+    03310000/00020204/05/0A, dunia maya 10 -> 0, plat "{33CCFF}mc S7a" + SetVehicleToRespawn, interior 5 -> 0,
+    PutPlayerInVehicle + crash, RemovePlayerFromVehicle, dialih 25 m + nyawa 0, tunggu 17 s, DestroyVehicle;
+    OnVehicleDamageStatusUpdate / OnVehicleDeath / OnVehicleSpawn / OnVehicleStreamIn / Out. CI samp_test.yml: open.mp
+    vehicle_respawn_time 30000 (asal 10000: server respawn bangkai sebelum client buang 15 s), Test_D 520 s (/s7 wait 76),
+    MC_Walker 530 s, pencetus on:[TEST_S7]_step_11:=crash@2, semakan client + server S7.
+  - Nota open.mp: OnVehicleDeath hanya bila kenderaan tiada orang (onTick), pembunuh = client pertama hantar RPC 136
+    (CI: MC_Walker); RPC 106 diterima dari pemandu kenderaan pemain tu sahaja, dihantar ke pemain lain (bukan pemandu);
+    params dihantar semula selepas StreamIn kalau pernah ditetap, plat bila bukan "XYZSR998", interior bila bukan 0;
+    respawn = params + kerosakan direset, plat kekal.
+  - Semakan tempatan: check_a64 lulus vehicle_state_gta, vehicle_state, vehicles, local_player, network; pawncc
+    mc_test.pwn tanpa amaran; ci/build.sh OK; ci/run.sh STEP PASS: Test_A/B/C 0 gagal, MC_Walker 56 semakan 0 gagal,
+    Test_D 259 semakan 0 gagal, server 85/85 (12 baru S7). Log Test_D: params -> pintu / tingkap -> penggera + kunci ->
+    kerosakan (RPC 106 + StreamIn semula) -> plat 2 kali -> interior -> "vehicle 4: we drive it" -> crash -> "RPC 106
+    sent" 51 ms kemudian -> "invulnerable again" -> nyawa 0 -> "RPC 136 sent" -> "wreck removed" tepat 15.0 s.

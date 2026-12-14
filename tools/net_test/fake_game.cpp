@@ -114,13 +114,18 @@ bool aiming_now()
 }
 
 // S6a: kenderaan palsu (StreamIn server) + pemain sendiri dalam kenderaan. Pencetus samp_test: "enter" (naik kenderaan
-// terdekat sebagai pemandu: task masuk 1.5 s), "exit" (keluar 1 s), "drive" (pandu ke hadapan 5 m/s selama 3 s).
+// terdekat sebagai pemandu: task masuk 1.5 s), "exit" (keluar 1 s), "drive" (pandu ke hadapan 5 m/s selama 3 s),
+// "crash" (S7a: kenderaan yang dipandu rosak, macam langgar dinding).
 struct FakeVehicle
 {
     bool exists = false;
     int32_t model = 0;
     float x = 0.0f, y = 0.0f, z = 0.0f, angle = 0.0f, health = 1000.0f;
     float vx = 0.0f, vy = 0.0f, vz = 0.0f;
+    // S7a: kerosakan + keadaan yang terakhir dilog (log bila berubah sahaja)
+    mcsamp::game::VehicleDamage damage;
+    int engine_on = -1, lights_mode = -2;  // lampu: -1 ikut GTA, 0 padam, 1 nyala
+    int proofs = -1;
 };
 FakeVehicle Vehicles[2000];
 uint16_t InVehicle = 0xFFFF;  // kenderaan yang pemain duduk (0xFFFF = berjalan kaki)
@@ -1253,6 +1258,120 @@ bool local_enter_vehicle(uint16_t id, bool passenger)
     return true;
 }
 
+// ---- S7a keadaan kenderaan palsu: setiap arahan dilog (enjin / lampu / kebal bila berubah sahaja)
+bool vehicle_exists(uint16_t id)
+{
+    return id < 2000 && Vehicles[id].exists;
+}
+
+bool vehicle_damage(uint16_t id, VehicleDamage &d)
+{
+    d = VehicleDamage();
+    if (!vehicle_exists(id))
+        return false;
+    d = Vehicles[id].damage;
+    return true;
+}
+
+void vehicle_set_damage(uint16_t id, const VehicleDamage &d)
+{
+    if (!vehicle_exists(id))
+        return;
+    Vehicles[id].damage = d;
+    mc_samp_log("FAKE vehicle_set_damage id %u panels %08X doors %08X lights %02X tyres %02X", (unsigned)id,
+                (unsigned)d.panels, (unsigned)d.doors, (unsigned)d.lights, (unsigned)d.tyres);
+}
+
+void vehicle_lock(uint16_t id, bool locked)
+{
+    if (vehicle_exists(id))
+        mc_samp_log("FAKE vehicle_lock id %u locked %d", (unsigned)id, locked ? 1 : 0);
+}
+
+void vehicle_door(uint16_t id, uint8_t door, bool open)
+{
+    if (vehicle_exists(id))
+        mc_samp_log("FAKE vehicle_door id %u door %u open %d", (unsigned)id, (unsigned)door, open ? 1 : 0);
+}
+
+void vehicle_window(uint16_t id, uint8_t window, bool open)
+{
+    if (vehicle_exists(id))
+        mc_samp_log("FAKE vehicle_window id %u window %u open %d", (unsigned)id, (unsigned)window, open ? 1 : 0);
+}
+
+void vehicle_alarm(uint16_t id, bool on)
+{
+    if (vehicle_exists(id))
+        mc_samp_log("FAKE vehicle_alarm id %u on %d", (unsigned)id, on ? 1 : 0);
+}
+
+void vehicle_siren(uint16_t id, bool on)
+{
+    if (vehicle_exists(id))
+        mc_samp_log("FAKE vehicle_siren id %u on %d", (unsigned)id, on ? 1 : 0);
+}
+
+void vehicle_objective(uint16_t id, bool on)
+{
+    if (vehicle_exists(id))
+        mc_samp_log("FAKE vehicle_objective id %u on %d", (unsigned)id, on ? 1 : 0);
+}
+
+// macam jambatan GTA: manual = params sahaja; automatik = enjin belum ditetap hidup bila ada pemandu
+void vehicle_engine_lights(uint16_t id, int8_t engine, int8_t lights, bool manual)
+{
+    if (!vehicle_exists(id) || Vehicles[id].health <= 0.0f)
+        return;
+    FakeVehicle &v = Vehicles[id];
+    bool driver = InVehicle == id && Seat == 0;
+    for (const FakeRemote &r : Remotes)
+        if (r.present && r.vehicle == id && r.seat == 0)
+            driver = true;
+    int on, mode;
+    if (manual)
+    {
+        on = engine == 1;
+        mode = lights == 1 ? 1 : 0;
+    }
+    else
+    {
+        on = engine == 0 || engine == 1 ? engine : driver;
+        mode = lights == 1 ? 1 : lights == 0 ? 0 : -1;
+    }
+    if (on == v.engine_on && mode == v.lights_mode)
+        return;
+    v.engine_on = on;
+    v.lights_mode = mode;
+    mc_samp_log("FAKE vehicle_engine_lights id %u engine %d lights %s%s", (unsigned)id, on,
+                mode == 1 ? "on" : mode == 0 ? "off" : "game", manual ? " (manual)" : "");
+}
+
+void vehicle_proofs(uint16_t id, bool invulnerable)
+{
+    if (!vehicle_exists(id) || Vehicles[id].proofs == (invulnerable ? 1 : 0))
+        return;
+    Vehicles[id].proofs = invulnerable ? 1 : 0;
+    mc_samp_log("FAKE vehicle_proofs id %u invulnerable %d", (unsigned)id, invulnerable ? 1 : 0);
+}
+
+int vehicle_dead(uint16_t id)
+{
+    return vehicle_exists(id) && Vehicles[id].health <= 0.0f ? 1 : 0;  // tiada air dalam game palsu
+}
+
+void vehicle_plate(uint16_t id, const char *text)
+{
+    if (vehicle_exists(id))
+        mc_samp_log("FAKE vehicle_plate id %u \"%s\"", (unsigned)id, text ? text : "");
+}
+
+void vehicle_interior(uint16_t id, uint8_t interior)
+{
+    if (vehicle_exists(id))
+        mc_samp_log("FAKE vehicle_interior id %u interior %u", (unsigned)id, (unsigned)interior);
+}
+
 void process()
 {
     // S5c: tembakan palsu semasa "fire": peluru senjata di tangan turun (server nampak lewat paket 204)
@@ -1336,6 +1455,24 @@ void fake_vehicle_action(const char *action)
     {
         DriveUntil = seconds() + 3.0;
         mc_samp_log("FAKE drive 3 s");
+    }
+    else if (!strcmp(action, "crash"))
+    {
+        // S7a: langgar dinding dengan kenderaan yang dipandu: bampar depan tercabut, cermin depan retak, bonet kemek,
+        // lampu depan pecah, nyawa 750 (teras hantar RPC 106 bila nampak perubahan)
+        if (InVehicle == 0xFFFF || Seat != 0)
+        {
+            mc_samp_log("FAKE crash: not driving");
+            return;
+        }
+        FakeVehicle &v = Vehicles[InVehicle];
+        v.damage.panels |= 0x00310000;
+        v.damage.doors = (v.damage.doors & ~0xFFu) | 0x02;
+        v.damage.lights |= 0x05;
+        v.health = 750.0f;
+        mc_samp_log("FAKE crash vehicle %u: panels %08X doors %08X lights %02X tyres %02X, health 750", (unsigned)InVehicle,
+                    (unsigned)v.damage.panels, (unsigned)v.damage.doors, (unsigned)v.damage.lights,
+                    (unsigned)v.damage.tyres);
     }
 }
 

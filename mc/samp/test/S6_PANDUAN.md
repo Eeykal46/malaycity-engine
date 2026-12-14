@@ -61,8 +61,9 @@ ganti kekunci G SA-MP PC (naik sebagai penumpang) untuk skrin sentuh.
   (sama syarat butang kereta GTA).
 - Ikon dari user: `mc/ui/mcui/i/wheel.png` + `seat.png` (PNG hitam lutsinar; tukar ikon = ganti fail, nama sama).
 
-Belum: kenderaan dirampas (carjack) pemain lain di telefon mangsa, keretapi (S8). S7: kerosakan, kunci pintu, enjin /
-lampu (`SetVehicleParamsEx`), treler, kenderaan tanpa pemandu (sync 209). Tiada pintu baru dalam S6a + S6b + S6c.
+Belum: kenderaan dirampas (carjack) pemain lain di telefon mangsa, keretapi (S8). S7a (siap, `S7_PANDUAN.md`):
+kerosakan, kunci pintu, enjin / lampu (`SetVehicleParamsEx`), mati. S7b: treler, kenderaan tanpa pemandu (sync 209).
+Tiada pintu baru dalam S6a + S6b + S6c.
 
 ## Uji S1 hingga S6c sekali (satu sesi server)
 
