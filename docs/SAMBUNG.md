@@ -24,7 +24,7 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 15 Dec 2026 00:08 (S7b CI lulus: SA-MP test 4f7654c, iOS 1ea31b2; tunggu uji iPhone S1-S7b)
+**Kemas kini terakhir:** 15 Dec 2026 00:11 (S7b CI lulus: SA-MP test 4f7654c, iOS 030910b; tunggu uji iPhone S1-S7b)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -192,16 +192,16 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
    **samp-server 0.3.7-R2**, `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot iPhone
    172.20.10.x). Dengan NPC telefon id 1 dan pulau 2 PLAYERS. Satu langkah setiap mesej:
    1. (Diberi 13 Dis 12:20 amx S3, 20:57 amx S4, malam amx S5, 14 Dis 02:10 amx S5c, 12:22 amx S6a, 16:50 amx S6b,
-      17:41 amx S6c, 22:28 amx S7a; user belum buat; **beri semula dengan amx S7b**) Muat turun amx (run PAWN 49321739071,
-      1ea31b2): https://github.com/Eeykal46/malaycity-engine/actions/runs/49321739071/artifacts/16771941426 ,
+      17:41 amx S6c, 22:28 amx S7a; user belum buat; **beri semula dengan amx S7b**) Muat turun amx (run PAWN 49330780626,
+      030910b): https://github.com/Eeykal46/malaycity-engine/actions/runs/49330780626/artifacts/16776277721 ,
       salin `mc_test.amx` ke `gamemodes` (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` +
       `recordings/mc_walk.rec` + `mc_show.rec` + `mc_aim.rec` + `mc_drive.rec`).
    2. `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan `samp-server.exe`:
       konsol `phase S7b`, `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
       `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
-   3. Pasang IPA (run iOS 49321738867, 1ea31b2, nametag B + chat A + S5a + S5b + panel kekunci + S5c + S6a + S6b + S6c
+   3. Pasang IPA (run iOS 49330780538, 030910b = kod 4f7654c, nametag B + chat A + S5a + S5b + panel kekunci + S5c + S6a + S6b + S6c
       panel kerusi G + S7a keadaan kenderaan + S7b treler / kenderaan kosong / perlanggaran):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/49321738867/artifacts/16772297546 , SA-MP ON, MAIN.
+      https://github.com/Eeykal46/malaycity-engine/actions/runs/49330780538/artifacts/16775858983 , SA-MP ON, MAIN.
    4. S2: `S2_PANDUAN.md` langkah 4-10 (SPAWN polis CLASS 02, langkah S2 automatik, SPAWN lepas ForceClassSelection).
    5. S1: `gmx` dalam konsol (S2 langkah 11), tunggu `walker MC_Walker spawned` semula.
    6. S3: kekal CLASS 01, SPAWN, tengok langkah S3 1-12 + nametag (`S3_PANDUAN.md` langkah 5-8).
@@ -317,3 +317,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 14 Dis 2026 | eeeykal46 | 17:58 user "ok, nanti aku test, langkah seterusnya" -> S7 dibahagi 2 batch; 21:42 "sambung" -> **S7a keadaan kenderaan kod siap**: teras baru `vehicle_state.cpp` (RPC 24 / 161 params, 106 dua arah, 136 mati / tenggelam + bangkai 15 s, 123 plat, 65 interior, kebal R5, enjin / lampu setiap frame), jambatan baru `vehicle_state_gta.cpp` (CDamageManager + Fix / SetupDamageAfterLoad, OpenDoor, tingkap, kunci, penggera, blip objektif + ChangeBlipColour, proofs, bIsDrowning, plat, SetAreaCode), PAWN `/s7` 14 langkah, pencetus `crash`, `S7_PANDUAN.md`. CI tempatan lulus (Test_D 259, MC_Walker 56, server 85/85); CI 92ed7ec lulus (PAWN 49306476232, iOS 49306476195, SA-MP test 49306476480). Tunggu uji iPhone S1-S7a. |
 | 14 Dis 2026 | eeeykal46 | 23:03 user "nanti aku test, langkah seterusnya" → **S7b sync kenderaan tambahan kod siap**: teras baru `vehicle_sync.cpp` (sync 209 hantar ikut R5: kenderaan kosong bergerak dalam 90 m, paling dekat / penumpang pertama, 100 ms, maks 3 sebingkai, paksi ortonormal untuk semakan open.mp; terima + langkau 100 ms; RPC 148 / 149 / 167; treler dalam sync 200 hantar 0 bila tiada + terima sambung / lepas; sync 210 hantar selepas 200 + terima), jambatan baru `vehicle_sync_gta.cpp` (SetTowLink / BreakTowLink, ikut sync macam R5, pintu `mc_samp_no_collision`), pintu #29-#32 dalam 4 `ProcessEntityCollision`, `matrix_from_quat` dikongsi (`remote_gta`), PAWN `/s7b` 11 langkah, pencetus `push`, `S7_PANDUAN.md` S7b. Semakan tempatan (build, aarch64, pawncc) lulus; CI tempatan penuh + CI GitHub tengah jalan. Tunggu uji iPhone S1-S7b. |
 | 15 Dis 2026 | eeeykal46 | S7b CI: 1ea31b2 lulus semua (PAWN, iOS, SA-MP test). Log CI tunjuk game palsu tiada geseran (dua bot berbalas 209 motosikal tanpa henti) → c196731 geseran palsu + ped ikut kenderaan yang ditolak; 4f7654c log 209 ikut kenderaan (had 20 baris seluruh sesi sorok sync Sultan). 4f7654c: PAWN + SA-MP test lulus, iOS dibatalkan GitHub (tiada langkah dijalankan, bukan kod) → commit docs ni cetus build iOS semula. Link amx + IPA (1ea31b2) dalam langkah 0.1 / 0.3. |
+| 15 Dis 2026 | eeeykal46 | Build iOS semula 030910b LULUS (49330780538, IPA 16775858983, kod sama 4f7654c) + PAWN 49330780626 (amx 16776277721). Link langkah 0.1 / 0.3 ditukar ke run ni. Tunggu user uji iPhone S1-S7b; seterusnya S8 Kenderaan 3. |

@@ -1352,3 +1352,8 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   Link untuk user sekarang (kod GTA sama dengan 4f7654c, beza hanya format log 209): amx
   https://github.com/Eeykal46/malaycity-engine/actions/runs/49321739071/artifacts/16771941426 , IPA
   https://github.com/Eeykal46/malaycity-engine/actions/runs/49321738867/artifacts/16772297546 .
+- 15 Dec 2026 00:11 MYT (eeeykal46): build iOS 030910b LULUS (run 49330780538, MalayCity-ipa 16775858983; kod = 4f7654c)
+  + PAWN 49330780626 (amx 16776277721). Link baru untuk user (SAMBUNG langkah 0.1 / 0.3): amx
+  https://github.com/Eeykal46/malaycity-engine/actions/runs/49330780626/artifacts/16776277721 , IPA
+  https://github.com/Eeykal46/malaycity-engine/actions/runs/49330780538/artifacts/16775858983 . SA-MP test 030910b
+  masih jalan (kod sama dengan 4f7654c yang dah lulus).
