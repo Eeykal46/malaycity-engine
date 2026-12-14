@@ -129,6 +129,7 @@ struct FakeVehicle
     // S7b: treler (pautan dua hala macam m_pVehicleBeingTowed / m_pTowingVehicle GTA) + log sync 209 / 210 diterima
     uint16_t trailer = 0xFFFF, towed_by = 0xFFFF;
     unsigned unoccupied_logs = 0, trailer_logs = 0;
+    double coast_until = 0.0;  // geseran palsu: laju dari sync dikekal sampai masa ni (vehicle_tick)
 };
 FakeVehicle Vehicles[2000];
 uint16_t InVehicle = 0xFFFF;  // kenderaan yang pemain duduk (0xFFFF = berjalan kaki)
@@ -140,6 +141,7 @@ double EnterAt, ExitAt, DriveUntil, LastDriveTime;
 uint16_t PushId = 0xFFFF;
 double PushUntil;
 float PushVx, PushVy;
+bool PushWalk;  // ped kita jalan ikut kenderaan yang ditolak (macam rempuh motosikal sambil berjalan)
 
 uint8_t max_passengers(int32_t model)
 {
@@ -183,6 +185,17 @@ uint8_t free_passenger_seat(uint16_t vehicle)
             return seat;
     }
     return 0;
+}
+
+// S7b: kenderaan ni ada pemandu (pemain sendiri atau pemain lain)
+bool fake_has_driver(uint16_t id)
+{
+    if (InVehicle == id && Seat == 0)
+        return true;
+    for (const FakeRemote &r : Remotes)
+        if (r.present && r.vehicle == id && r.seat == 0)
+            return true;
+    return false;
 }
 
 // keadaan task masuk / keluar palsu mengikut masa
@@ -259,21 +272,26 @@ void vehicle_tick()
                 P.x = v.x;
                 P.y = v.y;
             }
+            else if (PushWalk)
+            {
+                P.x += PushVx * 50.0f * (float)dt;
+                P.y += PushVy * 50.0f * (float)dt;
+            }
         }
+    }
+    // S7b: geseran palsu. Kenderaan tanpa pemandu yang tak ditolak / ditarik berhenti 0.3 s lepas laju terakhir dari
+    // sync (GTA: kenderaan kosong perlahan lalu pegun, laju jadi sifar), supaya CI tiada sync 209 berbalas tanpa henti.
+    for (int i = 1; i < 2000; ++i)
+    {
+        FakeVehicle &v = Vehicles[i];
+        if (!v.exists || (v.vx == 0.0f && v.vy == 0.0f && v.vz == 0.0f) || i == PushId || v.towed_by != 0xFFFF ||
+            now < v.coast_until || fake_has_driver((uint16_t)i))
+            continue;
+        v.vx = v.vy = v.vz = 0.0f;
     }
     LastDriveTime = now;
 }
 
-// S7b: kenderaan ni ada pemandu (pemain sendiri atau pemain lain)
-bool fake_has_driver(uint16_t id)
-{
-    if (InVehicle == id && Seat == 0)
-        return true;
-    for (const FakeRemote &r : Remotes)
-        if (r.present && r.vehicle == id && r.seat == 0)
-            return true;
-    return false;
-}
 }  // namespace
 
 namespace mcsamp
@@ -1049,6 +1067,7 @@ void local_vehicle_velocity(uint8_t type, float x, float y, float z)
         v.vx = x;
         v.vy = y;
         v.vz = z;
+        v.coast_until = seconds() + 0.3;
     }
     mc_samp_log("FAKE local_vehicle_velocity type %u %.3f %.3f %.3f", (unsigned)type, x, y, z);
 }
@@ -1221,6 +1240,7 @@ void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d)
         v.vx = d.vx;
         v.vy = d.vy;
         v.vz = d.vz;
+        v.coast_until = seconds() + 0.3;
     }
     const bool keys_changed = f.incar_keys != (int)d.keys;
     f.incar_keys = d.keys;
@@ -1475,6 +1495,7 @@ void vehicle_unoccupied_apply(uint16_t id, const Unoccupied &d)
     v.vx = d.vx;
     v.vy = d.vy;
     v.vz = d.vz;
+    v.coast_until = seconds() + 0.3;
     v.angle = std::atan2(-d.fx, d.fy) * 180.0f / 3.14159265f;
     if (++v.unoccupied_logs <= 3 || v.unoccupied_logs % 20 == 0)
         mc_samp_log("FAKE vehicle_unoccupied_apply id %u pos %.1f %.1f %.1f speed %.1f km/h angle %.0f", (unsigned)id,
@@ -1565,6 +1586,7 @@ void vehicle_trailer_apply(uint16_t trailer, const TrailerSync &d)
     t.vx = d.vx;
     t.vy = d.vy;
     t.vz = d.vz;
+    t.coast_until = seconds() + 0.3;
     t.angle = -2.0f * std::atan2(d.qz, d.qw) * 180.0f / 3.14159265f;
     if (++t.trailer_logs <= 3 || t.trailer_logs % 20 == 0)
         mc_samp_log("FAKE vehicle_trailer_apply id %u pos %.1f %.1f %.1f speed %.1f km/h", (unsigned)trailer, d.x, d.y,
@@ -1708,7 +1730,9 @@ void fake_vehicle_action(const char *action)
         PushUntil = seconds() + 2.0;
         PushVx = dx * 2.0f / 50.0f;
         PushVy = dy * 2.0f / 50.0f;
-        mc_samp_log("FAKE push vehicle %d (%s, 2 s at 2 m/s)", best, best == InVehicle ? "we sit in it as passenger" : "nearest unoccupied");
+        PushWalk = best != InVehicle;  // berjalan kaki: ped ikut kenderaan (kekal paling dekat, macam di telefon)
+        mc_samp_log("FAKE push vehicle %d (%s, 2 s at 2 m/s)", best,
+                    best == InVehicle ? "we sit in it as passenger" : "nearest unoccupied, we walk with it");
     }
     else if (!strcmp(action, "crash"))
     {

@@ -192,15 +192,16 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
    **samp-server 0.3.7-R2**, `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot iPhone
    172.20.10.x). Dengan NPC telefon id 1 dan pulau 2 PLAYERS. Satu langkah setiap mesej:
    1. (Diberi 13 Dis 12:20 amx S3, 20:57 amx S4, malam amx S5, 14 Dis 02:10 amx S5c, 12:22 amx S6a, 16:50 amx S6b,
-      17:41 amx S6c, 22:28 amx S7a; user belum buat; **beri semula dengan amx S7b**) Muat turun amx (run PAWN S7b: link
-      ditambah lepas CI GitHub lulus),
+      17:41 amx S6c, 22:28 amx S7a; user belum buat; **beri semula dengan amx S7b**) Muat turun amx (run PAWN 49321739071,
+      1ea31b2): https://github.com/Eeykal46/malaycity-engine/actions/runs/49321739071/artifacts/16771941426 ,
       salin `mc_test.amx` ke `gamemodes` (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` +
       `recordings/mc_walk.rec` + `mc_show.rec` + `mc_aim.rec` + `mc_drive.rec`).
    2. `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan `samp-server.exe`:
       konsol `phase S7b`, `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
       `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
-   3. Pasang IPA (run iOS S7b: link ditambah lepas CI GitHub lulus; nametag B + chat A + S5a + S5b + panel kekunci + S5c +
-      S6a + S6b + S6c panel kerusi G + S7a keadaan kenderaan + S7b treler / kenderaan kosong / perlanggaran), SA-MP ON, MAIN.
+   3. Pasang IPA (run iOS 49321738867, 1ea31b2, nametag B + chat A + S5a + S5b + panel kekunci + S5c + S6a + S6b + S6c
+      panel kerusi G + S7a keadaan kenderaan + S7b treler / kenderaan kosong / perlanggaran):
+      https://github.com/Eeykal46/malaycity-engine/actions/runs/49321738867/artifacts/16772297546 , SA-MP ON, MAIN.
    4. S2: `S2_PANDUAN.md` langkah 4-10 (SPAWN polis CLASS 02, langkah S2 automatik, SPAWN lepas ForceClassSelection).
    5. S1: `gmx` dalam konsol (S2 langkah 11), tunggu `walker MC_Walker spawned` semula.
    6. S3: kekal CLASS 01, SPAWN, tengok langkah S3 1-12 + nametag (`S3_PANDUAN.md` langkah 5-8).

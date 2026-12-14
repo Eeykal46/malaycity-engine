@@ -191,9 +191,11 @@ Beza server: open.mp hantar RPC 123 terus bila `SetVehicleNumberPlate` (plat ber
 kenderaan musnah ikut `vehicle_respawn_time`; samp-server 0.3.7 hantar plat bila StreamIn sahaja (wiki: perlu respawn).
 
 S7b: bot `Test_D` taip `/s7b` lepas S7 (~492 s). Pencetus `push` 1.5 s lepas mesej langkah 2 (game palsu tolak
-NRG-500 2 m/s selama 2 s: Test_D 1.7 m = pemain paling dekat, MC_Walker ~20 m), `push` 2 s lepas langkah 3 (tolak
-Sultan yang Test_D duduk sebagai penumpang), `drive` 1 s lepas langkah 6 (trak 3 s ke barat, treler ikut 10 m di
-belakang). MC_Walker pandu Sultan bila mesej `walker: drive now` (langkah 9). Semakan `Test_D`: 209 kenderaan 3 kerusi 0
+NRG-500 2 m/s selama 2 s dan Test_D jalan ikut motosikal, jadi kekal pemain paling dekat macam di telefon; MC_Walker
+~3 m dari hujung tolakan), `push` 2 s lepas langkah 3 (tolak Sultan yang Test_D duduk sebagai penumpang), `drive` 1 s
+lepas langkah 6 (trak 3 s ke barat, treler ikut 10 m di belakang). Game palsu ada geseran: kenderaan tanpa pemandu
+berhenti 0.3 s lepas laju terakhir dari sync (tanpa ni dua bot berbalas 209 motosikal tanpa henti, sebab kenderaan
+palsu tak pernah berhenti). MC_Walker pandu Sultan bila mesej `walker: drive now` (langkah 9). Semakan `Test_D`: 209 kenderaan 3 kerusi 0
 + kenderaan 2 kerusi 1, RPC 148 + game palsu sambung, 210 dihantar, RPC 149 + lepas, RPC 167 1 / 0 + game palsu, done.
 `MC_Walker`: 209 dari Test_D diterima + kenderaan ikut (3 dan 2), RPC 148, 210 dari Test_D + treler ikut, RPC 149,
 PutPlayerInVehicle Sultan kali kedua. Server: OnUnoccupiedVehicleUpdate kenderaan 3 kerusi 0 + kenderaan 2 kerusi 1,

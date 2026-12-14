@@ -1315,3 +1315,21 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
     Automobile / Bike / MonsterTruck / Physical bertampal, vehicle_sync_gta, remote_gta, remote_vehicle_gta,
     vehicle_sync, vehicles, local_player, network; pawncc mc_test.pwn tanpa amaran; ci/build.sh OK; ci/run.sh penuh
     (Test_D /s7b + MC_Walker + server) tengah jalan masa commit; keputusan dalam catatan seterusnya.
+- 14 Dec 2026 23:38 MYT (eeeykal46): CI 1ea31b2: PAWN 49321739071 LULUS (amx 16771941426), iOS 49321738867 LULUS
+  (MalayCity-ipa 16772297546, vehicle_sync_gta.cpp + 4 fail GTA bertampal pintu #29-#32 dibina), SA-MP test 49321739444
+  masih jalan. ci/run.sh tempatan 1ea31b2 STEP PASS: Test_A/B/C 0 gagal, MC_Walker 0 gagal, Test_D 0 gagal, server
+  96/96 (11 baru S7B). Server: 209 NRG-500 kerusi 0 (8 kali, motosikal 1.5 m), 209 Sultan kerusi 1 (20 kali, 100 ms),
+  AttachTrailer 1 + GetVehicleTrailer 5, OnTrailerUpdate 107 dalam 10 s, treler 16.9 m dan kekal tersambung semasa
+  dipandu (treler dalam sync 200 diterima open.mp), 0 lepas DetachTrailer.
+  - Jumpa dalam log: Test_D berhenti hantar 209 motosikal selepas 0.8 s sebab MC_Walker jadi lebih dekat (Test_D palsu
+    tak berjalan ikut motosikal): betul ikut R5 (pemain paling dekat yang hantar). Tapi game palsu tiada geseran: laju
+    dari sync 209 kekal selama-lamanya, jadi MC_Walker kemudian hantar 209 motosikal ~10 kali sesaat sampai habis ujian
+    dan Test_D balas bila dia paling dekat (juga treler yang dilepas). Bukan pepijat client (GTA perlahankan kenderaan
+    kosong sampai laju sifar), tapi akan kacau ujian S8 yang guna NRG-500.
+  - Baiki game palsu (tools/net_test/fake_game.cpp, bukan kod client): geseran (kenderaan tanpa pemandu yang tak ditolak
+    / ditarik berhenti 0.3 s lepas laju terakhir dari sync 209 / 210 / 200 / SetVehicleVelocity), pencetus push
+    berjalan kaki = ped ikut kenderaan yang ditolak (kekal paling dekat macam di telefon; log "nearest unoccupied, we
+    walk with it"). fake_has_driver dipindah ke atas vehicle_tick. ci/build.sh OK tanpa amaran baru; ci/run.sh penuh
+    tengah jalan semula.
+  - Nota uji telefon: server laptop user samp-server 0.3.7-R2 (bukan open.mp). DisableRemoteVehicleCollisions ada sejak
+    0.3.7 R2; client asal R5 hantar treler 0 bila tiada (sama dengan kita sekarang).
