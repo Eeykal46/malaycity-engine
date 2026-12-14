@@ -10,7 +10,7 @@ panel kekunci kod siap 13 Dis malam, CI c84f16b lulus. S5a keadaan pemain kod si
 lain kod siap 13 Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuji sekali: `mc/samp/test/S2_PANDUAN.md`), S1 kod siap 9 Dis; kedua-dua
 lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status: `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 14 Dec 2026 13:30 (S6b pemain lain dalam kenderaan siap, CI e18d1bc lulus; demo butang G pusingan 2 tunggu pilihan)
+**Kemas kini terakhir:** 14 Dec 2026 13:30 (S6b pemain lain dalam kenderaan siap, CI e18d1bc lulus; demo butang G pusingan 3 (3b tema launcher) tunggu pilihan)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
