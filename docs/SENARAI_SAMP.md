@@ -71,7 +71,7 @@ PAWN bila ada server.
   condong motosikal; heli / kapal terbang / bot dipegang ikut ramalan) + 211 (kerusi penumpang), 207 = keluar terus,
   RPC 26 / 154 dari server = animasi naik / keluar GTA. Teras `vehicles.cpp`, jambatan baru `remote_vehicle_gta.cpp`;
   tiada pintu / UI baru. NPC laptop: rakaman pemandu `mc_drive.rec` (NPC tiada sync penumpang / RPC 26 / 154: perlu
-  peranti kedua). **S6c butang G kod siap 14 Dis 17:30, tunggu uji** (`S6_PANDUAN.md` bahagian S6c, `/s6c`): user pilih
+  peranti kedua). **S6c butang G kod siap 14 Dis 17:30, CI 62c749c lulus, tunggu uji** (`S6_PANDUAN.md` bahagian S6c, `/s6c`): user pilih
   demo 3b1 hidup (14 Dis 16:50, `tools/demo/demo_g_live.html`): titik pintu kenderaan terdekat 8-15 m, panel kerusi
   < 8 m (nama GXT, kerusi kosong, Driver seat + Passenger seat dengan ikon user), ketik = task naik GTA client R5
   (3 s), RPC 26 dari laluan S6a. Teras baru `seat_panel.cpp`, jambatan baru `seat_gta.cpp`, mcui `#gx`; tiada pintu.

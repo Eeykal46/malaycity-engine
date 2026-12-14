@@ -1207,3 +1207,8 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
     "enter vehicle 2 as passenger: RPC 26 sent" -> gp e 1 ep 1 -> duduk kerusi 1; server "OnPlayerEnterVehicle id 1
     vehicle 2 (model 560) passenger 1", langkah 3 penumpang kerusi 1; langkah 5 pemandu. Semasa S6b panel ikut MC_Walker:
     f 2 bila dia penumpang, t 1 bila dia pemandu.
+- 14 Dec 2026 17:41 MYT: CI 62c749c LULUS: PAWN 49254696123 (amx 16735805753), iOS 49254695932 (MalayCity-ipa
+  16735921312, seat_gta.cpp + seat_panel.cpp dibina, ikon i/wheel.png + i/seat.png dalam bundle), SA-MP test
+  49254695979. Link untuk user (langkah 1 + 3 SAMBUNG): amx
+  https://github.com/Eeykal46/malaycity-engine/actions/runs/49254696123/artifacts/16735805753 , IPA
+  https://github.com/Eeykal46/malaycity-engine/actions/runs/49254695932/artifacts/16735921312 .
