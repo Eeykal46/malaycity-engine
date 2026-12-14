@@ -60,7 +60,7 @@ PAWN bila ada server.
   (0 peluru dalam game kita; peluru + damage = S9 bullet sync 206). Tiada pintu baru, tiada UI baru. Pintu baru S5a:
   #24 (bintang wanted HUD), #25 + #26 (graviti, pintu data).
 - **S6 Kenderaan 1: dibahagi 2 batch** (14 Dis 11:37, user "nanti aku test, langkah seterusnya"). **S6a kenderaan +
-  pemain sendiri kod siap 14 Dis (tengah hari), tunggu CI** (`mc/samp/test/S6_PANDUAN.md`, `/s6`): StreamIn/Out 164/165
+  pemain sendiri kod siap 14 Dis (tengah hari), CI 12231ca lulus, tunggu uji** (`mc/samp/test/S6_PANDUAN.md`, `/s6`): StreamIn/Out 164/165
   (kenderaan dicipta sendiri macam CREATE_CAR tanpa letak atas jalan; warna 128-255, keretapi, kerosakan, komponen =
   S7/S8), naik / keluar sendiri = RPC 26 / 154 ke server, sync pemandu 200 + penumpang 211, RPC 159 / 160 / 147 / 91 /
   70 / 71 (RemovePlayerFromVehicle tanpa RPC 154 macam SA-MP PC), pemain sendiri keluar serta-merta bila SetPlayerPos /
@@ -237,20 +237,20 @@ butang G.
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 164 | StreamInVehicle (model, kedudukan, sudut, warna 0-127, nyawa, interior; keretapi = S8, kerosakan = S7, komponen / paintjob / siren / warna 128-255 = S8) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 165 | StreamOutVehicle (pemain dalam kenderaan dikeluarkan dulu) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
+| 164 | StreamInVehicle (model, kedudukan, sudut, warna 0-127, nyawa, interior; keretapi = S8, kerosakan = S7, komponen / paintjob / siren / warna 128-255 = S8) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 165 | StreamOutVehicle (pemain dalam kenderaan dikeluarkan dulu) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 26 | EnterVehicle (pemain lain mula naik: diterima + log, animasi = S6b) | RPC server → client | belum (S6b) | belum | belum | belum |
 | 154 | ExitVehicle (pemain lain mula keluar: diterima + log, animasi = S6b) | RPC server → client | belum (S6b) | belum | belum | belum |
-| 70 | PutPlayerInVehicle (terus duduk, kerusi ikut client lama: treler tiada pemandu, kerusi berpenghuni diabaikan) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 71 | RemovePlayerFromVehicle (keluar dengan animasi, tiada RPC 154 macam SA-MP PC) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 159 | SetVehiclePosition | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 160 | SetVehicleZAngle | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 91 | SetVehicleVelocity + SetVehicleAngularVelocity (kenderaan pemain sendiri) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 147 | SetVehicleHealth | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 26 | OnPlayerEnterVehicle (task naik GTA bermula) | RPC client → server | siap (tunggu CI) | belum | belum | belum |
-| 154 | OnPlayerExitVehicle (task keluar GTA bermula, bukan sebab RemovePlayerFromVehicle) | RPC client → server | siap (tunggu CI) | belum | belum | belum |
-| 200 | In-car (pemandu): hantar siap (63 bait, kadar + 500 ms macam client lama); terima = S6b | paket sync, hantar + terima | separuh (hantar, tunggu CI) | belum | belum | belum |
-| 211 | Passenger (penumpang): hantar siap (24 bait, saluran 1); terima = S6b | paket sync, hantar + terima | separuh (hantar, tunggu CI) | belum | belum | belum |
+| 70 | PutPlayerInVehicle (terus duduk, kerusi ikut client lama: treler tiada pemandu, kerusi berpenghuni diabaikan) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 71 | RemovePlayerFromVehicle (keluar dengan animasi, tiada RPC 154 macam SA-MP PC) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 159 | SetVehiclePosition | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 160 | SetVehicleZAngle | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 91 | SetVehicleVelocity + SetVehicleAngularVelocity (kenderaan pemain sendiri) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 147 | SetVehicleHealth | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 26 | OnPlayerEnterVehicle (task naik GTA bermula) | RPC client → server | siap (lulus CI) | belum | belum | belum |
+| 154 | OnPlayerExitVehicle (task keluar GTA bermula, bukan sebab RemovePlayerFromVehicle) | RPC client → server | siap (lulus CI) | belum | belum | belum |
+| 200 | In-car (pemandu): hantar siap (63 bait, kadar + 500 ms macam client lama); terima = S6b | paket sync, hantar + terima | separuh (hantar, lulus CI) | belum | belum | belum |
+| 211 | Passenger (penumpang): hantar siap (24 bait, saluran 1); terima = S6b | paket sync, hantar + terima | separuh (hantar, lulus CI) | belum | belum | belum |
 | — | Animasi masuk/keluar kenderaan pemain lain | sistem | belum (S6b) | belum | belum | belum |
 
 ## S7 Kenderaan 2 (13)

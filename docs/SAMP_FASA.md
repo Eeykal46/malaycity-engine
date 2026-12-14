@@ -134,7 +134,7 @@ dua kali.
 - **S6 Kenderaan 1 (15):** StreamIn/Out kenderaan (164, 165), Enter/ExitVehicle (26, 154 dua arah), sync pemandu (200),
   penumpang (211), PutPlayerInVehicle (70), RemovePlayerFromVehicle (71), VehiclePos (159), ZAngle (160), Velocity (91),
   Health (147), animasi masuk/keluar pemain lain.
-  **Dibahagi 2 batch (14 Dis 11:37):** **S6a kenderaan + pemain sendiri kod siap 14 Dis**: 164 / 165 (kenderaan
+  **Dibahagi 2 batch (14 Dis 11:37):** **S6a kenderaan + pemain sendiri kod siap 14 Dis, CI 12231ca lulus**: 164 / 165 (kenderaan
   dicipta macam badan CREATE_CAR tanpa letak atas jalan + ClearSpace: kedudukan tepat, kenderaan server lain tak
   dibuang; z + 0.25 kecuali motosikal macam client lama), 159 / 160 / 147 / 91 / 70 / 71, naik / keluar sendiri =
   task GTA dikesan lalu RPC 26 / 154 dihantar (RemovePlayerFromVehicle tiada 154, macam SA-MP PC), sync 200 (kekunci

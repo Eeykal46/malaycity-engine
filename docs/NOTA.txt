@@ -1057,3 +1057,18 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Semakan tempatan: check_a64 lulus vehicle_gta, remote_gta, player_gta, weapon_gta, state_gta (tiada amaran fail
   kita), teras clang gnu++14 -fno-rtti -fno-exceptions tiada amaran, samp_test dibina + dipaut (g++ -Wall tiada
   amaran). PAWN + open.mp: CI GitHub.
+- 14 Dis 12:22 MYT: commit 12231ca, CI LULUS: PAWN 49210283120 (amx 16716232582, tiada amaran), SA-MP test
+  49210283147 (Test_A/B/C, MC_Walker, Test_D 0 gagal; server 59/59 + fail /save /rs). Urutan S6 dari konsol server:
+  bot naik kenderaan terdekat (Sultan id 2, RPC 26 → OnPlayerEnterVehicle passenger 0, state 1 → 2), langkah 3 moved
+  14.9 m, langkah 4 nyawa 500, langkah 5 "0.5 m from the start", langkah 6 z angle 180, langkah 7
+  RemovePlayerFromVehicle → state 2 → 1 tanpa OnPlayerExitVehicle, langkah 8 PutPlayerInVehicle 0 → state 1 → 2,
+  langkah 9 open.mp hantar SetPlayerPos (2492.0, -1669.5, 13.9) dulu lalu RPC 70 kerusi 1 (client: "FAKE set
+  position while in vehicle 2: out of the vehicle" lalu "in vehicle 2 (model 560) as passenger, seat 1" + 211 dalam
+  bingkai sama) → state 2 → 3, langkah 10 keluar sendiri → RPC 154 → OnPlayerExitVehicle vehicle 2, state 3 → 1.
+  MC_Walker: "player 1 enters vehicle 2 as driver (S6b: animation)" + "player 1 exits vehicle 2". iOS 49210283042
+  (MalayCity-ipa 16715708598, Failed units: 0 (Ninja 1183), vehicles.cpp + vehicle_gta.cpp dibina).
+- Belum disahkan (perlu telefon): kenderaan atas jalan (z + 0.25, tiada letak atas jalan), animasi naik + RPC 26
+  bila task 701 bermula, kekunci dari pedal / brek tangan + butang hon (IsTouched bingkai 0), asap nyawa 500,
+  Teleport kenderaan dengan pemain dalam, SetHeading 180, SetMoveSpeed z 0.2, TASK_LEAVE_ANY_CAR lewat
+  CEventScriptCommand, warp pemandu / penumpang + kamera di belakang, keluar penumpang dengan butang kereta, kuaternion
+  kenderaan → sudut z server, keluar serta-merta bila SetPlayerPos / SpawnPlayer / ClearAnimations dalam kenderaan.

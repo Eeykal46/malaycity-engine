@@ -135,5 +135,5 @@ telefon keluar dari kerusi lama dalam `put_in_vehicle` (task kereta dibatal sege
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Teras S6a (`mc/samp/core/vehicles.cpp`: RPC 164/165/159/160/147/91/70/71, RPC 26/154 hantar + terima (terima: log sahaja, animasi S6b), paket 200 + 211 hantar) | siap (tunggu CI) | belum build (kod sama) | belum build (kod sama) |
-| Jambatan GTA (`mc/samp/game_mobile/vehicle_gta.cpp`: cipta / buang kenderaan, kedudukan / sudut / nyawa / laju, masuk terus / keluar, task naik / keluar, data sync; `player_gta.cpp`: SetPlayerPos dalam kenderaan) | siap (tunggu CI) | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Teras S6a (`mc/samp/core/vehicles.cpp`: RPC 164/165/159/160/147/91/70/71, RPC 26/154 hantar + terima (terima: log sahaja, animasi S6b), paket 200 + 211 hantar) | siap (CI 12231ca), tunggu uji | belum build (kod sama) | belum build (kod sama) |
+| Jambatan GTA (`mc/samp/game_mobile/vehicle_gta.cpp`: cipta / buang kenderaan, kedudukan / sudut / nyawa / laju, masuk terus / keluar, task naik / keluar, data sync; `player_gta.cpp`: SetPlayerPos dalam kenderaan) | siap (CI 12231ca), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
