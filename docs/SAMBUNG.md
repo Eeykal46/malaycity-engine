@@ -97,7 +97,9 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
   #29-#32, tiada UI baru).
 - 15 Dis 08:22: **"sambung"** (lepas S7b, belum uji; dianggap fasa seterusnya, beritahu user: "siap" = teruskan uji) →
   S8 Kenderaan 3 dibahagi 2 batch: S8a mod kenderaan + bengkel mod dulu (PAWN `/s8`, pintu #33-#36, tiada UI baru:
-  menu bengkel = menu GTA), S8b keretapi + surfing + drive-by + gari kemudian.
+  menu bengkel = menu GTA), S8b keretapi + surfing + drive-by + gari kemudian. 09:51 user tunjuk kuota Claude (sesi 70 %,
+  mingguan 91 %, reset Rabu 5:59 PM) + "banyak ni cukup ka, langkah seterusnya" → aku kata tak cukup untuk S8b penuh;
+  user pilih **"Uji S1-S8a dulu"** (S8b lepas uji / lepas reset kuota). Langkah 1 laptop (amx S8a) dah diberi.
 
 ## Fungsi ikut platform (peraturan 9 Dis: semua mesti sama)
 | Fungsi | iOS | Android 32/64 (F5) | PC (F6) |
@@ -341,3 +343,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 15 Dis 2026 | eeeykal46 | Build iOS semula 030910b LULUS (49330780538, IPA 16775858983, kod sama 4f7654c) + PAWN 49330780626 (amx 16776277721). Link langkah 0.1 / 0.3 ditukar ke run ni. Tunggu user uji iPhone S1-S7b; seterusnya S8 Kenderaan 3. |
 | 15 Dis 2026 | eeeykal46 | 08:22 user "sambung" → **S8a mod kenderaan + bengkel mod kod siap**: teras baru `vehicle_mods.cpp` (StreamIn warna 0-255 + komponen + paintjob + warna badan, RPC 96 terima jenis 1-4 + hantar dari skrip, RPC 57, warna server dikekalkan setiap frame kecuali dalam bengkel) + `vehicle_components.cpp` (jadual komponen sah open.mp SDK MIT), jambatan baru `vehicle_mods_gta.cpp` (REQUEST / ADD / REMOVE_VEHICLE_MOD, SetRemap, warna, siren addsiren), pintu #33-#36 (09C6 + 09D3 `script13.cpp`, warna 128-255 `VehicleModelInfo.cpp`, `UsesSiren` `Vehicle.cpp`), `vehicles.cpp` StreamIn warna badan + siren, `vehicle_gta.cpp` siren masa dicipta (warna kini oleh teras). Pencetus CI `modshop`, PAWN `/s8` 10 langkah (Savanna, Loco Low Co penumpang lalu pemandu), `S8_PANDUAN.md`. Tunggu CI + uji iPhone S1-S8a. |
 | 15 Dis 2026 | eeeykal46 | S8a CI 2270a21 lulus semua: PAWN 49433201725 (amx 16828739833), iOS 49433201426 (IPA 16830440333, vehicle_mods_gta.cpp + script13 / VehicleModelInfo / Vehicle bertampal dibina), SA-MP test 49433201691. ci/run.sh tempatan STEP PASS: Test_D 297 + MC_Walker 78 + server 107/107, 0 gagal. Link langkah 0.1 / 0.3 ditukar ke S8a. Tunggu uji iPhone S1-S8a; seterusnya S8b. |
+| 15 Dis 2026 | eeeykal46 | 09:52 user pilih uji S1-S8a dulu (kuota Claude mingguan 91 %, reset Rabu 5:59 PM); S8b ditangguh. Tunggu "siap" langkah 1 laptop. |

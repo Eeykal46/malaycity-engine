@@ -1422,3 +1422,7 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   bengkel, interior 0 + kawalan hidup bila keluar. Link untuk user: amx
   https://github.com/Eeykal46/malaycity-engine/actions/runs/49433201725/artifacts/16828739833 , IPA
   https://github.com/Eeykal46/malaycity-engine/actions/runs/49433201426/artifacts/16830440333 .
+- 15 Dec 2026 09:52 MYT (eeeykal46): user hantar gambar kuota Claude (sesi 70 % reset 1:19 PM, mingguan 91 % reset Rabu
+  5:59 PM, "at this pace you'll run out tonight") + "banyak ni cukup ka, langkah seterusnya". Jawapan: tak cukup untuk S8b
+  penuh (S8a sahaja ~70 % sesi). User pilih "Uji S1-S8a dulu": beri langkah uji telefon satu-satu (SAMBUNG langkah 0),
+  S8b lepas uji / reset.
