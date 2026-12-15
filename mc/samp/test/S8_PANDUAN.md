@@ -131,5 +131,5 @@ komponen / paintjob / warna 128-255 dan bunyi siren hanya telefon boleh sahkan.
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Teras S8a (`mc/samp/core/vehicle_mods.cpp`: StreamIn warna 0-255 + komponen + paintjob + warna badan, RPC 96 terima jenis 1-4 + hantar, RPC 57, warna server dikekalkan; `vehicle_components.cpp`: jadual komponen sah open.mp) | siap (CI tempatan), tunggu CI + uji | belum build (kod sama) | belum build (kod sama) |
-| Jambatan S8a (`mc/samp/game_mobile/vehicle_mods_gta.cpp`: REQUEST / ADD / REMOVE_VEHICLE_MOD, GIVE_VEHICLE_PAINTJOB, warna, siren addsiren; pintu #33-#36 09C6 / 09D3 / warna 128-255 / UsesSiren) | siap (semakan aarch64 salinan bertampal), tunggu CI + uji | belum build (kod + patch sama) | belum (jambatan GTA PC F6) |
+| Teras S8a (`mc/samp/core/vehicle_mods.cpp`: StreamIn warna 0-255 + komponen + paintjob + warna badan, RPC 96 terima jenis 1-4 + hantar, RPC 57, warna server dikekalkan; `vehicle_components.cpp`: jadual komponen sah open.mp) | siap (CI 2270a21 lulus), tunggu uji | belum build (kod sama) | belum build (kod sama) |
+| Jambatan S8a (`mc/samp/game_mobile/vehicle_mods_gta.cpp`: REQUEST / ADD / REMOVE_VEHICLE_MOD, GIVE_VEHICLE_PAINTJOB, warna, siren addsiren; pintu #33-#36 09C6 / 09D3 / warna 128-255 / UsesSiren) | siap (CI 2270a21 lulus, build iOS), tunggu uji | belum build (kod + patch sama) | belum (jambatan GTA PC F6) |

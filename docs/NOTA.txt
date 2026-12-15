@@ -1413,3 +1413,12 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   - Semakan tempatan: units.py tampal semua (script13 2 pintu, VehicleModelInfo 1, Vehicle 1), check_a64 lulus 3 fail
     bertampal + vehicle_mods_gta + vehicle_gta + vehicle_mods + vehicle_components + vehicles + network + local_player,
     ci/build.sh tanpa amaran baru, pawncc tanpa amaran, YAML sah; ci/run.sh penuh tengah jalan.
+- 15 Dec 2026 09:08 MYT (eeeykal46): CI S8a 2270a21 LULUS semua: PAWN 49433201725 (amx 16828739833), iOS 49433201426
+  (MalayCity-ipa 16830440333; jambatan vehicle_mods_gta.cpp + script13.cpp / VehicleModelInfo.cpp / Vehicle.cpp
+  bertampal dibina Xcode), SA-MP test 49433201691. ci/run.sh tempatan STEP PASS: Test_D 297 semakan + MC_Walker 78 +
+  server 107/107 (11 baru S8), 0 gagal. Server: Savanna 4 warna 128/200 siren 1, slot lepas RemoveVehicleComponent
+  nitro 1010 / hidraulik 0 / roda 1079, OnEnterExitModShop 1 interior 2, OnVehicleMod 1010 + 1009 ditolak, paintjob 2,
+  respray 3/1, keluar, kiraan langkah 9 betul. MC_Walker penumpang: interior 2 + kawalan mati semasa Test_D dalam
+  bengkel, interior 0 + kawalan hidup bila keluar. Link untuk user: amx
+  https://github.com/Eeykal46/malaycity-engine/actions/runs/49433201725/artifacts/16828739833 , IPA
+  https://github.com/Eeykal46/malaycity-engine/actions/runs/49433201426/artifacts/16830440333 .

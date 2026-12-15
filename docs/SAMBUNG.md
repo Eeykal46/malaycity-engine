@@ -1,7 +1,7 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S8a mod kenderaan + bengkel mod: kod siap 15 Dis pagi; tunggu CI + uji iPhone S1 hingga
-S8a sekali.** User 15 Dis 08:22 "sambung" (lepas S7b, belum uji) → S8 Kenderaan 3 dibahagi 2 batch: S8a (komponen +
+**Fasa sekarang:** F4 SA-MP **S8a mod kenderaan + bengkel mod: kod siap 15 Dis pagi, CI 2270a21 lulus; tunggu uji
+iPhone S1 hingga S8a sekali.** User 15 Dis 08:22 "sambung" (lepas S7b, belum uji) → S8 Kenderaan 3 dibahagi 2 batch: S8a (komponen +
 paintjob + warna 0-255 + addsiren, RPC 57, RPC 96 dua arah, bengkel mod 09C6 + 09D3) dulu, S8b (keretapi, surfing,
 drive-by, penumpang bergari) kemudian. Teras `mc/samp/core/vehicle_mods.cpp` + `vehicle_components.cpp` (jadual komponen
 sah open.mp SDK), jambatan `mc/samp/game_mobile/vehicle_mods_gta.cpp`, pintu #33-#36, PAWN `/s8`, panduan
@@ -29,7 +29,7 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 15 Dec 2026 08:51 (S8a mod kenderaan kod siap, semakan tempatan lulus; tunggu CI + uji iPhone S1-S8a)
+**Kemas kini terakhir:** 15 Dec 2026 09:08 (S8a CI 2270a21 lulus: PAWN, iOS, SA-MP test; tunggu uji iPhone S1-S8a)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -131,8 +131,8 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 | SA-MP S7a keadaan kenderaan (`vehicle_state.cpp` + `vehicle_state_gta.cpp`: RPC 24/161/106/123/65 terima, 106/136 hantar, kerosakan StreamIn, kebal R5, enjin / lampu setiap frame, objektif, bangkai 15 s) | siap (CI 92ed7ec: Test_D /s7 + MC_Walker + server lulus, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | SA-MP S7b sync kenderaan tambahan (`vehicle_sync.cpp` + `vehicle_sync_gta.cpp`: sync 209 hantar + terima, RPC 148 / 149 / 167, treler dalam sync 200 + sync 210 hantar + terima; pintu #29-#32 `mc_samp_no_collision`) | siap (CI lulus: SA-MP test 4f7654c Test_D /s7b + MC_Walker + server, iOS 1ea31b2), tunggu uji | belum build (kod + patch sama) | belum build (kod sama; jambatan GTA PC F6) |
 | Pintu #29-#32 `ProcessEntityCollision` (Automobile / Bike / MonsterTruck / Physical, `mc/doors`) | siap (iOS 1ea31b2 dibina dengan 4 fail bertampal), tunggu uji | belum build (patch sama) | belum (F6) |
-| SA-MP S8a mod kenderaan + bengkel mod (`vehicle_mods.cpp` + `vehicle_components.cpp` + `vehicle_mods_gta.cpp`: StreamIn warna 0-255 + komponen + paintjob + siren, RPC 96 dua arah, RPC 57, warna server dikekalkan, event bengkel carmod1 09C6 + 09D3) | siap (semakan tempatan lulus), tunggu CI + uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
-| Pintu #33-#36 (`script13.cpp` 09C6 + 09D3, `VehicleModelInfo.cpp` warna 128-255, `Vehicle.cpp` UsesSiren, `mc/doors`) | siap (semakan aarch64 salinan bertampal), tunggu CI + uji | belum build (patch sama) | belum (F6) |
+| SA-MP S8a mod kenderaan + bengkel mod (`vehicle_mods.cpp` + `vehicle_components.cpp` + `vehicle_mods_gta.cpp`: StreamIn warna 0-255 + komponen + paintjob + siren, RPC 96 dua arah, RPC 57, warna server dikekalkan, event bengkel carmod1 09C6 + 09D3) | siap (CI 2270a21 lulus: Test_D /s8 + MC_Walker + server 107/107, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
+| Pintu #33-#36 (`script13.cpp` 09C6 + 09D3, `VehicleModelInfo.cpp` warna 128-255, `Vehicle.cpp` UsesSiren, `mc/doors`) | siap (iOS 2270a21 dibina dengan 3 fail bertampal), tunggu uji | belum build (patch sama) | belum (F6) |
 | SA-MP S8b-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 ## Dah siap
@@ -204,13 +204,14 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
    172.20.10.x). Dengan NPC telefon id 1 dan pulau 2 PLAYERS. Satu langkah setiap mesej:
    1. (Diberi 13 Dis 12:20 amx S3, 20:57 amx S4, malam amx S5, 14 Dis 02:10 amx S5c, 12:22 amx S6a, 16:50 amx S6b,
       17:41 amx S6c, 22:28 amx S7a, 15 Dis 00:20 amx S7b; user belum buat; **beri semula dengan amx S8a**) Muat turun amx
-      (run PAWN S8a: link ditambah lepas CI GitHub lulus),
+      (run PAWN 49433201725, 2270a21): https://github.com/Eeykal46/malaycity-engine/actions/runs/49433201725/artifacts/16828739833 ,
       salin `mc_test.amx` ke `gamemodes` (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` +
       `recordings/mc_walk.rec` + `mc_show.rec` + `mc_aim.rec` + `mc_drive.rec`).
    2. `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan `samp-server.exe`:
       konsol `phase S8a`, `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
       `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
-   3. Pasang IPA (run iOS S8a: link ditambah lepas CI GitHub lulus; S7b: run 49330780538, nametag B + chat A + S5a + S5b + panel kekunci + S5c + S6a + S6b + S6c
+   3. Pasang IPA (run iOS 49433201426, 2270a21: https://github.com/Eeykal46/malaycity-engine/actions/runs/49433201426/artifacts/16830440333 ;
+      nametag B + chat A + S5a + S5b + panel kekunci + S5c + S6a + S6b + S6c
       panel kerusi G + S7a keadaan kenderaan + S7b treler / kenderaan kosong / perlanggaran):
       https://github.com/Eeykal46/malaycity-engine/actions/runs/49330780538/artifacts/16775858983 , SA-MP ON, MAIN.
    4. S2: `S2_PANDUAN.md` langkah 4-10 (SPAWN polis CLASS 02, langkah S2 automatik, SPAWN lepas ForceClassSelection).
@@ -339,3 +340,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 15 Dis 2026 | eeeykal46 | S7b CI: 1ea31b2 lulus semua (PAWN, iOS, SA-MP test). Log CI tunjuk game palsu tiada geseran (dua bot berbalas 209 motosikal tanpa henti) → c196731 geseran palsu + ped ikut kenderaan yang ditolak; 4f7654c log 209 ikut kenderaan (had 20 baris seluruh sesi sorok sync Sultan). 4f7654c: PAWN + SA-MP test lulus, iOS dibatalkan GitHub (tiada langkah dijalankan, bukan kod) → commit docs ni cetus build iOS semula. Link amx + IPA (1ea31b2) dalam langkah 0.1 / 0.3. |
 | 15 Dis 2026 | eeeykal46 | Build iOS semula 030910b LULUS (49330780538, IPA 16775858983, kod sama 4f7654c) + PAWN 49330780626 (amx 16776277721). Link langkah 0.1 / 0.3 ditukar ke run ni. Tunggu user uji iPhone S1-S7b; seterusnya S8 Kenderaan 3. |
 | 15 Dis 2026 | eeeykal46 | 08:22 user "sambung" → **S8a mod kenderaan + bengkel mod kod siap**: teras baru `vehicle_mods.cpp` (StreamIn warna 0-255 + komponen + paintjob + warna badan, RPC 96 terima jenis 1-4 + hantar dari skrip, RPC 57, warna server dikekalkan setiap frame kecuali dalam bengkel) + `vehicle_components.cpp` (jadual komponen sah open.mp SDK MIT), jambatan baru `vehicle_mods_gta.cpp` (REQUEST / ADD / REMOVE_VEHICLE_MOD, SetRemap, warna, siren addsiren), pintu #33-#36 (09C6 + 09D3 `script13.cpp`, warna 128-255 `VehicleModelInfo.cpp`, `UsesSiren` `Vehicle.cpp`), `vehicles.cpp` StreamIn warna badan + siren, `vehicle_gta.cpp` siren masa dicipta (warna kini oleh teras). Pencetus CI `modshop`, PAWN `/s8` 10 langkah (Savanna, Loco Low Co penumpang lalu pemandu), `S8_PANDUAN.md`. Tunggu CI + uji iPhone S1-S8a. |
+| 15 Dis 2026 | eeeykal46 | S8a CI 2270a21 lulus semua: PAWN 49433201725 (amx 16828739833), iOS 49433201426 (IPA 16830440333, vehicle_mods_gta.cpp + script13 / VehicleModelInfo / Vehicle bertampal dibina), SA-MP test 49433201691. ci/run.sh tempatan STEP PASS: Test_D 297 + MC_Walker 78 + server 107/107, 0 gagal. Link langkah 0.1 / 0.3 ditukar ke S8a. Tunggu uji iPhone S1-S8a; seterusnya S8b. |

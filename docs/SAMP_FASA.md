@@ -182,7 +182,7 @@ dua kali.
   kenderaan kosong dalam 200 m (app lama "car scanner", warna 1004), sebab slot blip radar 175 boleh penuh.
 - **S8 Kenderaan 3 (11):** RemoveComponent (57), komponen + paintjob, bengkel mod (96) + event bengkel + pemandu sahaja,
   keretapi, surfing kenderaan, drive-by penumpang, penumpang bergari (hantar + papar), addsiren. Dibahagi 2 batch (15 Dis,
-  user "sambung"). **S8a mod kenderaan + bengkel mod kod siap 15 Dis** (ikut client R5 events.cpp
+  user "sambung"). **S8a mod kenderaan + bengkel mod kod siap 15 Dis, CI 2270a21 lulus** (ikut client R5 events.cpp
   GameProcessIncomingEvent / GameProcessOutgoingEvent / GameSetEventOpcode / GamePlayerDriverOpcode, CVehicle::
   AddComponent / SetPaintjob / SetColor / UpdateColor, ScrWorldVehicleAdd + client Android lama ScmEvent,
   ProcessIncommingEvent, patches.cpp 256 warna, hooks.cpp 09C6 / 09D3 / UsesSiren; format open.mp SCMEvent,

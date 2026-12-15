@@ -90,7 +90,7 @@ PAWN bila ada server.
   `vehicle_sync_gta.cpp`. Di luar senarai, belum: blip pudar kenderaan kosong dalam 200 m ("car scanner" app lama,
   warna 1004; risiko slot blip radar 175 penuh).
 - **S8 Kenderaan 3: dibahagi 2 batch** (15 Dis 08:22, user "sambung" lepas S7b). **S8a mod kenderaan + bengkel mod kod
-  siap 15 Dis, tunggu CI + uji** (`mc/samp/test/S8_PANDUAN.md`, `/s8`): StreamIn 164 warna 0-255 (bait warna + warna
+  siap 15 Dis, CI 2270a21 lulus, tunggu uji** (`mc/samp/test/S8_PANDUAN.md`, `/s8`): StreamIn 164 warna 0-255 (bait warna + warna
   badan, macam R5 `CVehiclePool::Create` + `ScrWorldVehicleAdd`) + 14 komponen + paintjob + addsiren; RPC 96 dari server
   (paintjob, komponen dengan jadual sah open.mp, warna, pemain lain masuk / keluar bengkel = penumpang ikut interior +
   kawalan mati); RPC 57; warna server dikekalkan setiap frame kecuali dalam bengkel (R5 UpdateColor); bengkel mod =
@@ -312,20 +312,20 @@ jambatan `mc/samp/game_mobile/vehicle_sync_gta.cpp`, pintu #29-#32 (`mc/doors/RE
 
 ## S8 Kenderaan 3 (11)
 
-S8a (6 item) kod siap 15 Dis 2026: teras `mc/samp/core/vehicle_mods.cpp` + `vehicle_components.cpp` (+ `vehicles.cpp`:
+S8a (6 item) kod siap 15 Dis 2026, CI 2270a21 lulus: teras `mc/samp/core/vehicle_mods.cpp` + `vehicle_components.cpp` (+ `vehicles.cpp`:
 StreamIn warna badan + siren), jambatan `mc/samp/game_mobile/vehicle_mods_gta.cpp`, pintu #33-#36
 (`mc/doors/README.md`). S8b (5 item: keretapi, surfing, drive-by, gari) kemudian.
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 57 | RemoveVehicleComponent (S8a: komponen dibuang; open.mp juga hantar bila skrip tolak dalam OnVehicleMod) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
-| 96 | OnVehicleMod / Paintjob / Respray / OnEnterExitModShop (S8a: event skrip carmod1 09C6 jenis 1-4, RELIABLE_ORDERED macam client lama) + terima dari server (paintjob, komponen, warna, masuk / keluar bengkel pemandu = penumpang ikut interior) | RPC dua arah | siap (tunggu CI) | belum | belum | belum |
+| 57 | RemoveVehicleComponent (S8a: komponen dibuang; open.mp juga hantar bila skrip tolak dalam OnVehicleMod) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 96 | OnVehicleMod / Paintjob / Respray / OnEnterExitModShop (S8a: event skrip carmod1 09C6 jenis 1-4, RELIABLE_ORDERED macam client lama) + terima dari server (paintjob, komponen, warna, masuk / keluar bengkel pemandu = penumpang ikut interior) | RPC dua arah | siap (lulus CI) | belum | belum | belum |
 | — | Surfing kenderaan (dalam on-foot) | paket sync, hantar + terima | belum | belum | belum | belum |
 | — | Keretapi (lokomotif + gerabak) | sistem | belum | belum | belum | belum |
-| — | Komponen + paintjob kenderaan (S8a: StreamIn 14 slot + paintjob, kereta sahaja, komponen tak sah diabaikan; warna 0-255 + warna badan, warna server dikekalkan setiap frame; pintu #35 warna 128-255) | sistem | siap (tunggu CI) | belum | belum | belum |
-| — | Event bengkel mod GTA → server (0x09C6; S8a pintu #33: 4 parameter dibaca walau jenis lain, kasino / payung terjun tak rosak) | sistem | siap (tunggu CI) | belum | belum | belum |
-| — | Hanya pemandu mula bengkel (0x09D3; S8a pintu #34) | sistem | siap (tunggu CI) | belum | belum | belum |
-| — | addsiren (S8a: StreamIn siren, pintu #36 UsesSiren + masa dicipta) | sistem | siap (tunggu CI) | belum | belum | belum |
+| — | Komponen + paintjob kenderaan (S8a: StreamIn 14 slot + paintjob, kereta sahaja, komponen tak sah diabaikan; warna 0-255 + warna badan, warna server dikekalkan setiap frame; pintu #35 warna 128-255) | sistem | siap (lulus CI) | belum | belum | belum |
+| — | Event bengkel mod GTA → server (0x09C6; S8a pintu #33: 4 parameter dibaca walau jenis lain, kasino / payung terjun tak rosak) | sistem | siap (lulus CI) | belum | belum | belum |
+| — | Hanya pemandu mula bengkel (0x09D3; S8a pintu #34) | sistem | siap (lulus CI) | belum | belum | belum |
+| — | addsiren (S8a: StreamIn siren, pintu #36 UsesSiren + masa dicipta) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Drive-by penumpang | sistem | belum | belum | belum | belum |
 | — | Penumpang bergari (hantar) | sistem | belum | belum | belum | belum |
 | — | Penumpang bergari (papar pemain lain) | sistem | belum | belum | belum | belum |
