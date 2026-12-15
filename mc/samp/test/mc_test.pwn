@@ -2258,6 +2258,14 @@ public TestS8bStep(playerid)
             SetPlayerVirtualWorld(playerid, 0);
             SetPlayerInterior(playerid, 0);
             SetPlayerPos(playerid, 2514.0, -1680.0, 13.5);
+            if (WalkerId != INVALID_PLAYER_ID && IsPlayerConnected(WalkerId))
+            {
+                // bot CI MC_Walker tertinggal di Loco Low Co lepas /s8 (ikut Savanna): bawa balik supaya dia strim kau
+                // dan nampak gari (sync 211 bit 7). NPC laptop main rakaman: kedudukan rakaman menang, tiada kesan.
+                SetPlayerVirtualWorld(WalkerId, 0);
+                SetPlayerInterior(WalkerId, 0);
+                SetPlayerPos(WalkerId, 2504.0, -1682.0, 13.5);
+            }
             S8bCar = CreateVehicle(596, S8B_CAR_X, S8B_CAR_Y, S8B_CAR_Z, 90.0, 0, 1, -1);
             printf("[TEST S8B] step 1: police car %d created", S8bCar);
             S5bSay(playerid, "[TEST S8B] step 1: you move east of the spawn, a police car appears in front of you");
