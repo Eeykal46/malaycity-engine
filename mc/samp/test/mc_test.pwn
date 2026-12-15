@@ -60,7 +60,7 @@
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S8a"
+#define TEST_PHASE "S8b"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -138,7 +138,7 @@ stock ResetTestState(playerid)
 {
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
-        "s8wait"
+        "s8wait", "s8b"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -2227,6 +2227,83 @@ public TestS8Step(playerid)
     return 1;
 }
 
+// ---- S8b penumpang bergari ----
+// Kereta polis di tempat Savanna S8 (kosong lepas /s8), kau penumpang depan, SetPlayerSpecialAction CUFFED sambil duduk
+// (telefon hantar sync 211 bit 7, pemain lain nampak pose gari), NONE, keluar. Bit 7 tak dibaca server (open.mp /
+// 0.3.7): disemak di log telefon + MC_Walker bot CI.
+
+#define S8B_CAR_X 2520.0
+#define S8B_CAR_Y -1674.0
+#define S8B_CAR_Z 13.4
+
+forward TestS8bStep(playerid);
+
+new S8bCar = INVALID_VEHICLE_ID;
+
+public TestS8bStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s8b"), delay = 4000, message[160];
+    switch (step)
+    {
+        case 1:
+        {
+            if (S8bCar != INVALID_VEHICLE_ID)
+            {
+                DestroyVehicle(S8bCar);
+            }
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerInterior(playerid, 0);
+            SetPlayerPos(playerid, 2514.0, -1680.0, 13.5);
+            S8bCar = CreateVehicle(596, S8B_CAR_X, S8B_CAR_Y, S8B_CAR_Z, 90.0, 0, 1, -1);
+            printf("[TEST S8B] step 1: police car %d created", S8bCar);
+            S5bSay(playerid, "[TEST S8B] step 1: you move east of the spawn, a police car appears in front of you");
+            delay = 3000;
+        }
+        case 2:
+        {
+            PutPlayerInVehicle(playerid, S8bCar, 1);
+            S5bSay(playerid, "[TEST S8B] step 2: PutPlayerInVehicle: you sit in the front passenger seat");
+            delay = 3000;
+        }
+        case 3:
+        {
+            format(message, sizeof message, "[TEST S8B] step 3: state %d (%s), vehicle %d (police %d), seat %d",
+                   GetPlayerState(playerid), S6StateName(GetPlayerState(playerid)), GetPlayerVehicleID(playerid),
+                   S8bCar, GetPlayerVehicleSeat(playerid));
+            print(message);
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_CUFFED);
+            S5bSay(playerid, "[TEST S8B] step 3: SetPlayerSpecialAction CUFFED: your hands are cuffed behind your back");
+            delay = 5000;
+        }
+        case 4:
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
+            S5bSay(playerid, "[TEST S8B] step 4: SPECIAL_ACTION_NONE: the cuffs come off, you still sit");
+        }
+        case 5:
+        {
+            RemovePlayerFromVehicle(playerid);
+            S5bSay(playerid, "[TEST S8B] step 5: RemovePlayerFromVehicle: you get out");
+        }
+        default:
+        {
+            DestroyVehicle(S8bCar);
+            S8bCar = INVALID_VEHICLE_ID;
+            SendClientMessage(playerid, COLOR_OK, "[TEST S8B] done");
+            printf("[TEST S8B] done: id %d, all S8b steps sent by the server", playerid);
+            SetPVarInt(playerid, "s8b", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s8b", step + 1);
+    SetTimerEx("TestS8bStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- arahan ujian ----
 
 public OnPlayerCommandText(playerid, cmdtext[])
@@ -2372,6 +2449,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS8Step", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S8] /s8 received: the vehicle mods + mod shop test starts");
         printf("[TEST S8] sequence started by /s8 (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s8b", true))
+    {
+        new step = GetPVarInt(playerid, "s8b");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S8B] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s8b", 1);
+        SetTimerEx("TestS8bStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S8B] /s8b received: the cuffed passenger test starts");
+        printf("[TEST S8B] sequence started by /s8b (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/pos", true))

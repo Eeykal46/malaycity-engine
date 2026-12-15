@@ -762,4 +762,42 @@ void remote_special_server_anim(uint16_t id, uint16_t anim)
     Remotes[id].server_anim = true;
     Remotes[id].server_anim_id = anim;
 }
+bool special_local_cuffed()
+{
+    return Cuffed;
+}
+
+// S8b: sync penumpang 211 bit 7 = bergari (client lama 19 Nov, sama PC / R5: iSpecialAction CUFFED / NONE ikut bit).
+// Hanya gari disentuh: 211 tiada aksi / animasi lain, jadi keadaan lain kekal sampai sync on-foot datang semula.
+void remote_special_passenger(uint16_t id, bool cuffed)
+{
+    if (id >= MaxPlayers)
+        return;
+    RemoteSpecial &r = Remotes[id];
+    const int32_t who = id;
+    const uint32_t now = now_ms();
+    if (cuffed == game::special_has(who, sa::Cuffed))
+    {
+        if (cuffed)
+            r.action = sa::Cuffed;
+        else if (r.action == sa::Cuffed)
+            r.action = 0;
+        return;
+    }
+    if (now < r.next_try)
+        return;
+    if (cuffed && !game::special_start(who, sa::Cuffed))
+    {
+        r.next_try = now + RemoteRetry;  // ped belum ada / dibuang GTA: cuba lagi
+        return;
+    }
+    if (!cuffed)
+        game::special_stop(who, sa::Cuffed);
+    r.action = cuffed ? sa::Cuffed : 0;
+    r.next_try = 0;
+    if (remote_log_ok(r))
+        mc_samp_log("passenger %s (id %u) %s (sync 211 bit 7)", name_of(id), (unsigned)id,
+                    cuffed ? "cuffed" : "no longer cuffed");
+}
+
 }  // namespace mcsamp

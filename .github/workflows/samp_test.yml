@@ -188,7 +188,7 @@ jobs:
           # "walker: drive now" (langkah 9). S8a: /s8 pada ~554 s, urutan ~35 s: Savanna + mod dari server (langkah 1-5),
           # Test_D pandu + MC_Walker penumpang (6), Loco Low Co penumpang (7) lalu pemandu + bot "modshop" (8), tunggu
           # keluar bengkel (9). /q pada ~598 s.
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 660 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 690 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -236,11 +236,12 @@ jobs:
             "line:mod shop: Test_D (id|enters Loco Low Co with vehicle|we are a passenger: interior of the shop, controls off" \
             "line:FAKE vehicle_interior id|interior 2" "line:paintjob 2 set (ScmEvent)" "line:colors 3/1 (ScmEvent)" \
             "line:mod shop: Test_D (id|leaves the mod shop with vehicle|we are a passenger: interior 0, controls on" \
+            "line:) cuffed (sync 211 bit 7)|passenger Test_D" "line:no longer cuffed (sync 211 bit 7)|passenger Test_D" \
             > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 650 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 680 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -250,7 +251,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
@@ -396,6 +397,8 @@ jobs:
             "line:RemoveVehicleComponent: vehicle|component 1009 removed" "line:FAKE vehicle_remove_component id|component 1009" \
             "line:mod shop event: vehicle|paintjob 2, RPC 96 sent" "line:mod shop event: vehicle|colors 3/1, RPC 96 sent" \
             "line:mod shop event: vehicle|leaves the mod shop, RPC 96 sent" "log:[TEST S8] done" \
+            "log:passenger sync: cuffed bit on (packet 211 bit 7)" "log:passenger sync: cuffed bit off (packet 211 bit 7)" \
+            "log:[TEST S8B] done" \
             > client_d.log 2>&1 || rd=$?
           rw=0; wait $W || rw=$?
           kill $SERVER 2>/dev/null || true
@@ -535,6 +538,9 @@ jobs:
           check_server "\[TEST S8\] OnEnterExitModShop id [0-9]* enterexit 0 interior 0" 1
           check_server "\[TEST S8\] step 9: mod shop enter 1 / exit 1, OnVehicleMod 2, OnVehiclePaintjob 1, OnVehicleRespray 1, nitro slot 1010" 1
           check_server "\[TEST S8\] done" 1
+          # S8b: Test_D penumpang kereta polis bergari (bit 7 211 disemak di log Test_D + MC_Walker)
+          check_server "\[TEST S8B\] step 3: state 3 (passenger), vehicle [0-9]* (police [0-9]*), seat 1" 1
+          check_server "\[TEST S8B\] done" 1
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"

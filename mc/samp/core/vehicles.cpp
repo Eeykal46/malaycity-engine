@@ -441,7 +441,7 @@ void packet_passenger(Packet *p)
         !bs.Read(d.armour) || !bs.Read(d.lr) || !bs.Read(d.ud) || !bs.Read(d.keys) || !bs.Read(d.x) ||
         !bs.Read(d.y) || !bs.Read(d.z))
         return;
-    const uint8_t seat = flags & 0x3F;  // drive-by (bit 6) + bergari (bit 7) = S8
+    const uint8_t seat = flags & 0x3F;  // bit 6 drive-by = S8c, bit 7 bergari = S8b (di bawah)
     if (!remote_ok(id) || !valid_id(vehicle) || seat == 0 || seat > 7 || !finite3(d.x, d.y, d.z))
         return;
     RemoteCar &r = RemoteCars[id];
@@ -451,6 +451,7 @@ void packet_passenger(Packet *p)
     r.seat = seat;
     r.trailer = 0;
     remote_health_sync(id, d.health, d.armour);
+    remote_special_passenger(id, (flags & 0x80) != 0);  // S8b: pose gari ikut bit 7 (client lama 19 Nov)
     if (++r.passenger_count == 1 || fresh)
     {
         if (remote_log_ok(r))
@@ -611,6 +612,8 @@ void send_incar(uint32_t now, uint16_t id)
 
 // 211: [u16 kenderaan][u8 kerusi 6 bit | drive-by bit 6 | bergari bit 7][u8 senjata | kekunci tambahan << 6][u8 nyawa]
 // [u8 perisai][u16 lr][u16 ud][u16 kekunci][vec3] (client lama PASSENGER_SYNC_DATA, 24 bait)
+bool LastCuffedBit = false;  // S8b: log bila bit 7 berubah
+
 void send_passenger(uint32_t now, uint16_t id, uint8_t seat)
 {
     game::Passenger d;
@@ -620,7 +623,13 @@ void send_passenger(uint32_t now, uint16_t id, uint8_t seat)
     RakNet::BitStream bs;
     bs.Write((uint8_t)ID_PASSENGER_SYNC);
     bs.Write(id);
-    bs.Write((uint8_t)(seat & 0x3F));  // drive-by + bergari dalam kenderaan = S8
+    const bool cuffed = special_local_cuffed();
+    if (cuffed != LastCuffedBit)
+    {
+        mc_samp_log("passenger sync: cuffed bit %s (packet 211 bit 7)", cuffed ? "on" : "off");
+        LastCuffedBit = cuffed;
+    }
+    bs.Write((uint8_t)((seat & 0x3F) | (cuffed ? 0x80 : 0)));  // S8b: bit 7 bergari (client lama 19 Nov); drive-by S8c
     bs.Write(d.weapon);
     bs.Write(d.health);
     bs.Write(d.armour);

@@ -1,7 +1,9 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S8a mod kenderaan + bengkel mod: kod siap 15 Dis pagi, CI 2270a21 lulus; tunggu uji
-iPhone S1 hingga S8a sekali.** User 15 Dis 08:22 "sambung" (lepas S7b, belum uji) → S8 Kenderaan 3 dibahagi 2 batch: S8a (komponen +
+**Fasa sekarang:** F4 SA-MP **S8b penumpang bergari: kod siap 15 Dis petang, tunggu CI; tunggu uji iPhone S1 hingga
+S8b sekali.** User 15 Dis 13:38 "nanti aku test, langkah seterusnya, ikut bajet" (gambar: had mingguan 92%, reset
+Rabu 18:59) → S8b dikecilkan ke gari penumpang (2 item, teras sahaja); S8c (keretapi, surfing, drive-by) kemudian.
+S8a mod kenderaan + bengkel mod: kod siap 15 Dis pagi, CI 2270a21 lulus. User 15 Dis 08:22 "sambung" (lepas S7b, belum uji) → S8 Kenderaan 3 dibahagi 2 batch: S8a (komponen +
 paintjob + warna 0-255 + addsiren, RPC 57, RPC 96 dua arah, bengkel mod 09C6 + 09D3) dulu, S8b (keretapi, surfing,
 drive-by, penumpang bergari) kemudian. Teras `mc/samp/core/vehicle_mods.cpp` + `vehicle_components.cpp` (jadual komponen
 sah open.mp SDK), jambatan `mc/samp/game_mobile/vehicle_mods_gta.cpp`, pintu #33-#36, PAWN `/s8`, panduan
@@ -29,7 +31,7 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 15 Dec 2026 09:08 (S8a CI 2270a21 lulus: PAWN, iOS, SA-MP test; tunggu uji iPhone S1-S8a)
+**Kemas kini terakhir:** 15 Dec 2026 13:48 (S8b gari penumpang siap, tunggu CI; tunggu uji iPhone S1 hingga S8b)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -245,6 +247,8 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
        dunia maya 10 -> 0, hon = siren (MC_Walker NPC tak ikut naik: biasa), Loco Low Co sebagai penumpang (bengkel tak
        buka) lalu pemandu (beli + Respray + keluar). Pilihan: Infernus ke Pay 'n' Spray Idlewood, warna patut kekal
        merah.
+       Lepas tu **S8b** (`S8_PANDUAN.md` bahagian S8b): `/s8b`: kereta polis, kau penumpang depan, tangan bergari
+       di belakang sambil duduk, gari dibuka, keluar. Log telefon `cuffed bit on` / `off`.
    17. **Latar belakang** (baru, S1 sambung semula belum ada langkah uji): Home, tunggu 30 s, buka app: `RECONNECTING…`,
        ~10-20 s lepas tu pilih kelas semula, SPAWN. Konsol `id 1 left, reason 0` lalu `joined`.
    18. **`/q`** (app tutup), lepas tu hantar `log.txt` + konsol laptop + `SAMP/savedpositions.txt` +
@@ -355,3 +359,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 15 Dis 2026 | eeeykal46 | S8a CI 2270a21 lulus semua: PAWN 49433201725 (amx 16828739833), iOS 49433201426 (IPA 16830440333, vehicle_mods_gta.cpp + script13 / VehicleModelInfo / Vehicle bertampal dibina), SA-MP test 49433201691. ci/run.sh tempatan STEP PASS: Test_D 297 + MC_Walker 78 + server 107/107, 0 gagal. Link langkah 0.1 / 0.3 ditukar ke S8a. Tunggu uji iPhone S1-S8a; seterusnya S8b. |
 | 15 Dis 2026 | eeeykal46 | 09:52 user pilih uji S1-S8a dulu (kuota Claude mingguan 91 %, reset Rabu 5:59 PM); S8b ditangguh. Tunggu "siap" langkah 1 laptop. |
 | 15 Dis 2026 | eeeykal46 | 09:58 user minta semak senarai uji. Jumpa + baiki (00ee80d): PVar kekal lepas gmx di samp-server 0.3.7 = urutan S3 tak mula (ResetTestState dalam OnPlayerConnect); S2 langkah 12 spawn dalam bonet Sultan S6a (kini y -1680); S8 NPC MC_Walker kerusi 1 = berhenti jalan + panduan salah (NPC dilangkau, bot kerusi belakang 2); SetVehicleAngularVelocity tak pernah diuji (S6 langkah 6 + semakan CI). Langkah 0 ditulis semula: 18 langkah (link IPA S7b lama dibuang, julat S4 / S5c, langkah baru latar belakang + sambung semula, petua Local Network / firewall). ci/run.sh tempatan STEP PASS 0 gagal; PAWN 49446961356 lulus (amx 16837165294); SA-MP test 49446961519 sedang jalan masa commit (semak bila user balas). IPA 2270a21 kekal (kod client tak berubah). |
+| 15 Dis 2026 | chat lain (sambung) | 13:38 user "nanti aku test, langkah seterusnya, ikut bajet" (had mingguan 92%) → **S8b dikecilkan: penumpang bergari** (hantar: sync 211 bit 7 bila gari, log bila bit berubah; papar: bit 7 pemain lain → pose gari pintu #27 pada ped dalam kenderaan, gari sahaja disentuh), teras `special_action.cpp` + `vehicles.cpp`, tiada pintu / jambatan / UI baru. PAWN `/s8b` (kereta polis 596 di tempat Savanna S8, penumpang kerusi 1, CUFFED, NONE, keluar), CI Test_D 680 s + MC_Walker 690 s, semakan Test_D 3 + MC_Walker 2 + server 2. Semak tempatan: clang teras lulus. Tunggu CI. S8c (keretapi, surfing, drive-by) seterusnya. |

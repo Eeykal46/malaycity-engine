@@ -37,4 +37,8 @@ void remote_special_reset(uint16_t id);       // StreamOut / keluar
 // RPC 86 server pada pemain ni (anim = ID jadual, 0 = tiada dalam jadual): animasi tak dihentikan bila sync 0, dan
 // tak dimula semula bila sync pemain tu lapor animasi yang sama (ApplyAnimation forcesync)
 void remote_special_server_anim(uint16_t id, uint16_t anim);
+// S8b penumpang bergari (client lama 19 Nov, sama PC / R5): gari pemain sendiri untuk sync 211 bit 7, dan bit 7 dari
+// sync 211 pemain lain = pose gari (pintu #27 S5b) pada ped dia dalam kenderaan
+bool special_local_cuffed();
+void remote_special_passenger(uint16_t id, bool cuffed);
 }  // namespace mcsamp

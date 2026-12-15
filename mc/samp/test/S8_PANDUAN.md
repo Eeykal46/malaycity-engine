@@ -146,3 +146,46 @@ komponen / paintjob / warna 128-255 dan bunyi siren hanya telefon boleh sahkan.
 |---|---|---|---|
 | Teras S8a (`mc/samp/core/vehicle_mods.cpp`: StreamIn warna 0-255 + komponen + paintjob + warna badan, RPC 96 terima jenis 1-4 + hantar, RPC 57, warna server dikekalkan; `vehicle_components.cpp`: jadual komponen sah open.mp) | siap (CI 2270a21 lulus), tunggu uji | belum build (kod sama) | belum build (kod sama) |
 | Jambatan S8a (`mc/samp/game_mobile/vehicle_mods_gta.cpp`: REQUEST / ADD / REMOVE_VEHICLE_MOD, GIVE_VEHICLE_PAINTJOB, warna, siren addsiren; pintu #33-#36 09C6 / 09D3 / warna 128-255 / UsesSiren) | siap (CI 2270a21 lulus, build iOS), tunggu uji | belum build (kod + patch sama) | belum (jambatan GTA PC F6) |
+
+## S8b: penumpang bergari (15 Dis 2026)
+
+Batch kecil ikut bajet (had mingguan 92%): gari dalam kenderaan, sama client lama (19 Nov) + SA-MP PC / R5.
+- **Hantar**: kau bergari (`SetPlayerSpecialAction` CUFFED) sambil jadi penumpang = sync penumpang 211 bit 7 hidup, pemain
+  lain nampak tangan kau di belakang. Log `passenger sync: cuffed bit on (packet 211 bit 7)` / `off`.
+- **Papar**: pemain lain penumpang dengan bit 7 = pose gari (pintu #27 S5b) pada ped dia dalam kenderaan. Log
+  `passenger NAMA (id N) cuffed (sync 211 bit 7)` / `no longer cuffed`.
+- Teras sahaja (`special_action.cpp` + `vehicles.cpp`), tiada pintu / jambatan / UI baru. Belum (**S8c**): keretapi,
+  surfing kenderaan, drive-by penumpang.
+
+### Uji (lepas `[TEST S8] done`, sebelum `/q`)
+
+1. Taip `/s8b`. Hijau `[TEST S8B] /s8b received: the cuffed passenger test starts`. Mesej biru setiap langkah:
+
+   | Langkah | Telefon patut nampak |
+   |---|---|
+   | 1 | kau dipindah ke jalan timur spawn, **kereta polis** muncul depan kau |
+   | 2 | kau terus **duduk kerusi penumpang depan** kereta polis |
+   | 3 | **tangan bergari di belakang** sambil duduk (5 s) |
+   | 4 | gari dibuka, kau masih duduk |
+   | 5 | kau keluar (animasi buka pintu) |
+
+   Akhir: hijau `[TEST S8B] done`, kereta polis hilang.
+2. Konsol laptop: `[TEST S8B] step 3: state 3 (passenger), vehicle N (police N), seat 1`. Bit 7 tak dibaca server
+   (0.3.7 / open.mp): bukti hantar ada dalam log telefon.
+3. Log telefon: `passenger sync: cuffed bit on (packet 211 bit 7)` lepas langkah 3, `... off` lepas langkah 4.
+4. **Papar pemain lain** perlu peranti kedua (pemain lain bergari dalam kereta); NPC MC_Walker tak boleh jadi penumpang.
+   CI uji dengan bot: MC_Walker nampak Test_D bergari dalam kereta polis.
+
+Kalau pelik: tangan tak bergari di langkah 3: log tiada `cuffed bit on` = gari tak sampai (hantar log); ada log tapi pose
+tak nampak = pose gari pintu #27 dalam kenderaan (hantar rakaman).
+
+### CI
+
+Test_D `/s8b` lepas `/s8` (Test_D 680 s): `cuffed bit on` + `off` + done. MC_Walker (690 s): `passenger Test_D (id 1)
+cuffed (sync 211 bit 7)` + `no longer cuffed`. Server: langkah 3 penumpang kerusi 1 + done.
+
+### Fungsi S8b ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Gari penumpang hantar + papar (`special_action.cpp` + `vehicles.cpp`, teras sahaja) | siap (tunggu CI) | belum build (kod sama) | belum build (kod sama) |

@@ -1453,3 +1453,16 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
      ofset 54845, sebelum blok bengkel) dan sfera Loco Low Co 0103 `stopped_in_car` 2645.112 -2045.745 12.607 r 4
      (langkah S8 7 / 8 betul). Pintu #1 CGame::Process dipanggil walau menu mobile aktif (Main.cpp), rangkaian jalan
      semasa menu jeda. gmx: client buang kenderaan / pemain lain bila keluar keadaan Connected.
+
+=== 15 Dec 2026 13:48 MYT | chat lain (sambung) | S8b penumpang bergari (ikut bajet) ===
+- 15 Dis 13:38 user: "nanti aku test, langkah seterusnya, ikut bajet macam dalam gambar" (gambar Usage: had mingguan
+  92%, reset Rabu 18:59, "run out tonight"). Repo dah sampai S8a (sesi lain). S8b (5 item) dikecilkan ke item paling
+  murah: penumpang bergari (hantar + papar). S8c = keretapi, surfing kenderaan, drive-by penumpang.
+- Client lama: localplayer.cpp SendPassengerFullSyncData `if (IsCuffed()) byteUnk |= 0x80` (19 Nov, sama PC/R5);
+  remoteplayer.cpp: bit 7 → iSpecialAction CUFFED / NONE, drive-by hanya kalau tak bergari. open.mp player_pool tak baca
+  bit 7 (server tak tahu), hanya relay ke pemain lain.
+- Teras: special_action.cpp special_local_cuffed() + remote_special_passenger(id, cuffed) (gari sahaja: special_start /
+  special_stop Cuffed, r.action dikemas kini, aksi lain tak disentuh sebab 211 tiada aksi / animasi); vehicles.cpp
+  packet_passenger panggil remote_special_passenger(bit 7), send_passenger tulis bit 7 + log "passenger sync: cuffed bit
+  on/off (packet 211 bit 7)". Gari pemain sendiri kekal dalam kenderaan (stop_all_local dalam kenderaan all=false).
+- PAWN /s8b + PVar "s8b" dalam ResetTestState; CI Test_D 650 → 680 s, MC_Walker 660 → 690 s, cmd:/s8b wait:26.
