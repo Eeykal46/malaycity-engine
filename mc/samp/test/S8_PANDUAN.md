@@ -188,4 +188,4 @@ cuffed (sync 211 bit 7)` + `no longer cuffed`. Server: langkah 3 penumpang kerus
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Gari penumpang hantar + papar (`special_action.cpp` + `vehicles.cpp`, teras sahaja) | siap (tunggu CI) | belum build (kod sama) | belum build (kod sama) |
+| Gari penumpang hantar + papar (`special_action.cpp` + `vehicles.cpp`, teras sahaja) | siap (CI 0123112), tunggu uji | belum build (kod sama) | belum build (kod sama) |

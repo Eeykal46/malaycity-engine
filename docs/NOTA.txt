@@ -1466,3 +1466,8 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   packet_passenger panggil remote_special_passenger(bit 7), send_passenger tulis bit 7 + log "passenger sync: cuffed bit
   on/off (packet 211 bit 7)". Gari pemain sendiri kekal dalam kenderaan (stop_all_local dalam kenderaan all=false).
 - PAWN /s8b + PVar "s8b" dalam ResetTestState; CI Test_D 650 → 680 s, MC_Walker 660 → 690 s, cmd:/s8b wait:26.
+- 15 Dec 2026 14:21 MYT: CI a64dd47 SA-MP test gagal 2 semakan MC_Walker (bot tertinggal di Loco Low Co lepas /s8 ikut
+  Savanna, ~370 m = luar strim; Test_D hantar bit on/off + server lulus). 0123112: /s8b langkah 1 SetPlayerPos MC_Walker
+  (2504, -1682) dunia 0. CI 0123112 LULUS: PAWN 49476305188 (amx 16848652717), SA-MP test 49476305211 (0 gagal, server
+  109/109, MC_Walker [620 s] "passenger Test_D (id 1) cuffed (sync 211 bit 7)", [625 s] "no longer cuffed"), iOS
+  49476305191 (IPA 16849552385).

@@ -96,7 +96,7 @@ PAWN bila ada server.
   kawalan mati); RPC 57; warna server dikekalkan setiap frame kecuali dalam bengkel (R5 UpdateColor); bengkel mod =
   skrip SA-MP carmod1 09C6 -> RPC 96 keluar (OnEnterExitModShop / OnVehicleMod / OnVehiclePaintjob / OnVehicleRespray),
   09D3 hanya pemandu. Teras baru `vehicle_mods.cpp` + `vehicle_components.cpp`, jambatan baru `vehicle_mods_gta.cpp`,
-  pintu #33-#36 (09C6, 09D3, warna 128-255, UsesSiren). S8b gari penumpang (15 Dis petang, ikut bajet: had mingguan 92%) siap, tunggu CI;
+  pintu #33-#36 (09C6, 09D3, warna 128-255, UsesSiren). S8b gari penumpang (15 Dis petang, ikut bajet: had mingguan 92%) siap, CI 0123112 lulus;
   S8c (keretapi, surfing, drive-by) kemudian.
 
 ## S0 Asas, tiada server (19)
@@ -329,8 +329,8 @@ jambatan baru); S8c (keretapi, surfing, drive-by) kemudian.
 | — | Hanya pemandu mula bengkel (0x09D3; S8a pintu #34) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | addsiren (S8a: StreamIn siren, pintu #36 UsesSiren + masa dicipta) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Drive-by penumpang | sistem | belum | belum | belum | belum |
-| — | Penumpang bergari (hantar: sync 211 bit 7 bila gari, S8b) | sistem | siap (tunggu CI) | belum | belum | belum |
-| — | Penumpang bergari (papar pemain lain: 211 bit 7 → pose gari pintu #27 dalam kenderaan, S8b) | sistem | siap (tunggu CI) | belum | belum | belum |
+| — | Penumpang bergari (hantar: sync 211 bit 7 bila gari, S8b) | sistem | siap (lulus CI) | belum | belum | belum |
+| — | Penumpang bergari (papar pemain lain: 211 bit 7 → pose gari pintu #27 dalam kenderaan, S8b) | sistem | siap (lulus CI) | belum | belum | belum |
 
 ## S9 Senjata + mati (9)
 

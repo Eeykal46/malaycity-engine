@@ -1,7 +1,7 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S8b penumpang bergari: kod siap 15 Dis petang, tunggu CI; tunggu uji iPhone S1 hingga
-S8b sekali.** User 15 Dis 13:38 "nanti aku test, langkah seterusnya, ikut bajet" (gambar: had mingguan 92%, reset
+**Fasa sekarang:** F4 SA-MP **S8b penumpang bergari: kod siap 15 Dis petang, CI 0123112 lulus; tunggu uji iPhone S1
+hingga S8b sekali.** User 15 Dis 13:38 "nanti aku test, langkah seterusnya, ikut bajet" (gambar: had mingguan 92%, reset
 Rabu 18:59) → S8b dikecilkan ke gari penumpang (2 item, teras sahaja); S8c (keretapi, surfing, drive-by) kemudian.
 S8a mod kenderaan + bengkel mod: kod siap 15 Dis pagi, CI 2270a21 lulus. User 15 Dis 08:22 "sambung" (lepas S7b, belum uji) → S8 Kenderaan 3 dibahagi 2 batch: S8a (komponen +
 paintjob + warna 0-255 + addsiren, RPC 57, RPC 96 dua arah, bengkel mod 09C6 + 09D3) dulu, S8b (keretapi, surfing,
@@ -31,7 +31,7 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 15 Dec 2026 13:48 (S8b gari penumpang siap, tunggu CI; tunggu uji iPhone S1 hingga S8b)
+**Kemas kini terakhir:** 15 Dec 2026 14:21 (S8b gari penumpang siap, CI 0123112 lulus; tunggu uji iPhone S1 hingga S8b)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -204,15 +204,15 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
    user, **samp-server 0.3.7-R2**, `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot
    iPhone 172.20.10.x). NPC MC_Walker id 0, telefon id 1, pulau 2 PLAYERS. **Satu langkah setiap mesej** (tunggu
    "siap"); butiran setiap langkah dalam panduan `mc/samp/test/S2_PANDUAN.md` hingga `S8_PANDUAN.md`:
-   1. **Laptop: amx** (run PAWN 49446961356, 00ee80d): https://github.com/Eeykal46/malaycity-engine/actions/runs/49446961356/artifacts/16837165294 , salin `mc_test.amx` ke `gamemodes`
+   1. **Laptop: amx** (run PAWN 49476305188, 0123112): https://github.com/Eeykal46/malaycity-engine/actions/runs/49476305188/artifacts/16848652717 , salin `mc_test.amx` ke `gamemodes`
       (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` + `recordings/mc_walk.rec` + `mc_show.rec` +
       `mc_aim.rec` + `mc_drive.rec`). amx sebelum 15 Dis jangan guna (urutan S3 tak mula lepas gmx).
    2. **Laptop: server.** `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan
       `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S8a`,
       `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
       `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
-   3. **iPhone: pasang IPA** (run iOS 49433201426, 2270a21; kod client sama dengan amx baru):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/49433201426/artifacts/16830440333 , SA-MP ON, MAIN. iOS tanya
+   3. **iPhone: pasang IPA** (run iOS 49476305191, 0123112; kod client sama dengan amx baru):
+      https://github.com/Eeykal46/malaycity-engine/actions/runs/49476305191/artifacts/16849552385 , SA-MP ON, MAIN. iOS tanya
       Local Network: **Allow** (tertekan Don't Allow: Tetapan > MalayCity > Local Network ON).
    4. **S2** (`S2_PANDUAN.md` langkah 4-10): skrin muat, pilih kelas, `>` `>` SPAWN ditolak, `<` **SPAWN polis
       CLASS 02**, 14 langkah automatik setiap 5 s (spawn semula langkah 12 kini di y -1680, jauh dari kenderaan), SPAWN
@@ -359,4 +359,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 15 Dis 2026 | eeeykal46 | S8a CI 2270a21 lulus semua: PAWN 49433201725 (amx 16828739833), iOS 49433201426 (IPA 16830440333, vehicle_mods_gta.cpp + script13 / VehicleModelInfo / Vehicle bertampal dibina), SA-MP test 49433201691. ci/run.sh tempatan STEP PASS: Test_D 297 + MC_Walker 78 + server 107/107, 0 gagal. Link langkah 0.1 / 0.3 ditukar ke S8a. Tunggu uji iPhone S1-S8a; seterusnya S8b. |
 | 15 Dis 2026 | eeeykal46 | 09:52 user pilih uji S1-S8a dulu (kuota Claude mingguan 91 %, reset Rabu 5:59 PM); S8b ditangguh. Tunggu "siap" langkah 1 laptop. |
 | 15 Dis 2026 | eeeykal46 | 09:58 user minta semak senarai uji. Jumpa + baiki (00ee80d): PVar kekal lepas gmx di samp-server 0.3.7 = urutan S3 tak mula (ResetTestState dalam OnPlayerConnect); S2 langkah 12 spawn dalam bonet Sultan S6a (kini y -1680); S8 NPC MC_Walker kerusi 1 = berhenti jalan + panduan salah (NPC dilangkau, bot kerusi belakang 2); SetVehicleAngularVelocity tak pernah diuji (S6 langkah 6 + semakan CI). Langkah 0 ditulis semula: 18 langkah (link IPA S7b lama dibuang, julat S4 / S5c, langkah baru latar belakang + sambung semula, petua Local Network / firewall). ci/run.sh tempatan STEP PASS 0 gagal; PAWN 49446961356 lulus (amx 16837165294); SA-MP test 49446961519 sedang jalan masa commit (semak bila user balas). IPA 2270a21 kekal (kod client tak berubah). |
-| 15 Dis 2026 | chat lain (sambung) | 13:38 user "nanti aku test, langkah seterusnya, ikut bajet" (had mingguan 92%) → **S8b dikecilkan: penumpang bergari** (hantar: sync 211 bit 7 bila gari, log bila bit berubah; papar: bit 7 pemain lain → pose gari pintu #27 pada ped dalam kenderaan, gari sahaja disentuh), teras `special_action.cpp` + `vehicles.cpp`, tiada pintu / jambatan / UI baru. PAWN `/s8b` (kereta polis 596 di tempat Savanna S8, penumpang kerusi 1, CUFFED, NONE, keluar), CI Test_D 680 s + MC_Walker 690 s, semakan Test_D 3 + MC_Walker 2 + server 2. Semak tempatan: clang teras lulus. Tunggu CI. S8c (keretapi, surfing, drive-by) seterusnya. |
+| 15 Dis 2026 | chat lain (sambung) | 13:38 user "nanti aku test, langkah seterusnya, ikut bajet" (had mingguan 92%) → **S8b dikecilkan: penumpang bergari** (hantar: sync 211 bit 7 bila gari, log bila bit berubah; papar: bit 7 pemain lain → pose gari pintu #27 pada ped dalam kenderaan, gari sahaja disentuh), teras `special_action.cpp` + `vehicles.cpp`, tiada pintu / jambatan / UI baru. PAWN `/s8b` (kereta polis 596 di tempat Savanna S8, penumpang kerusi 1, CUFFED, NONE, keluar), CI Test_D 680 s + MC_Walker 690 s, semakan Test_D 3 + MC_Walker 2 + server 2. Semak tempatan: clang teras lulus. CI a64dd47: MC_Walker gagal 2 (bot tertinggal di Loco Low Co lepas /s8, luar strim) → 0123112 bawa MC_Walker balik di langkah 1. **CI 0123112 lulus**: PAWN 49476305188 (amx 16848652717), SA-MP test 49476305211 (semua bot 0 gagal, server 109/109, MC_Walker "passenger Test_D (id 1) cuffed (sync 211 bit 7)" + "no longer cuffed"), iOS 49476305191 (IPA 16849552385). S8c (keretapi, surfing, drive-by) seterusnya. |
