@@ -197,56 +197,66 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
   HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-0. **Uji iPhone S1 hingga S8a sekali** (user 13 Dis: S1-S3 sekali 12:15, S4 ditambah 20:33, S5a 20:59, S5b malam,
-   S5c 14 Dis 01:20, S6a 11:37, S6b 12:24, S6c 16:50, S7a 17:58, S7b 23:03 "nanti aku test, langkah seterusnya", S8a 15
-   Dis 08:22 "sambung") ikut
-   `mc/samp/test/S3_PANDUAN.md` "Uji S1 + S2 + S3 sekali" (+ `S2_PANDUAN.md` untuk S1/S2), lepas tu
-   `mc/samp/test/S4_PANDUAN.md` langkah 4-12, `S5_PANDUAN.md`, `S6_PANDUAN.md`, `S7_PANDUAN.md`, `S8_PANDUAN.md`. Server: laptop Windows user,
-   **samp-server 0.3.7-R2**, `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot iPhone
-   172.20.10.x). Dengan NPC telefon id 1 dan pulau 2 PLAYERS. Satu langkah setiap mesej:
-   1. (Diberi 13 Dis 12:20 amx S3, 20:57 amx S4, malam amx S5, 14 Dis 02:10 amx S5c, 12:22 amx S6a, 16:50 amx S6b,
-      17:41 amx S6c, 22:28 amx S7a, 15 Dis 00:20 amx S7b; user belum buat; **beri semula dengan amx S8a**) Muat turun amx
-      (run PAWN 49433201725, 2270a21): https://github.com/Eeykal46/malaycity-engine/actions/runs/49433201725/artifacts/16828739833 ,
-      salin `mc_test.amx` ke `gamemodes` (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` +
-      `recordings/mc_walk.rec` + `mc_show.rec` + `mc_aim.rec` + `mc_drive.rec`).
-   2. `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan `samp-server.exe`:
-      konsol `phase S8a`, `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
+0. **Uji iPhone S1 hingga S8a sekali: 18 langkah** (user 15 Dis 09:51 pilih uji dulu sebelum S8b; senarai disemak
+   semula 15 Dis atas permintaan user: 3 pembetulan skrip + 1 semakan baru, butiran dalam log). Server: laptop Windows
+   user, **samp-server 0.3.7-R2**, `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot
+   iPhone 172.20.10.x). NPC MC_Walker id 0, telefon id 1, pulau 2 PLAYERS. **Satu langkah setiap mesej** (tunggu
+   "siap"); butiran setiap langkah dalam panduan `mc/samp/test/S2_PANDUAN.md` hingga `S8_PANDUAN.md`:
+   1. **Laptop: amx** (run PAWN AMX_RUN, AMX_SHA): AMX_LINK , salin `mc_test.amx` ke `gamemodes`
+      (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` + `recordings/mc_walk.rec` + `mc_show.rec` +
+      `mc_aim.rec` + `mc_drive.rec`). amx sebelum 15 Dis jangan guna (urutan S3 tak mula lepas gmx).
+   2. **Laptop: server.** `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan
+      `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S8a`,
+      `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
       `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
-   3. Pasang IPA (run iOS 49433201426, 2270a21: https://github.com/Eeykal46/malaycity-engine/actions/runs/49433201426/artifacts/16830440333 ;
-      nametag B + chat A + S5a + S5b + panel kekunci + S5c + S6a + S6b + S6c
-      panel kerusi G + S7a keadaan kenderaan + S7b treler / kenderaan kosong / perlanggaran):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/49330780538/artifacts/16775858983 , SA-MP ON, MAIN.
-   4. S2: `S2_PANDUAN.md` langkah 4-10 (SPAWN polis CLASS 02, langkah S2 automatik, SPAWN lepas ForceClassSelection).
-   5. S1: `gmx` dalam konsol (S2 langkah 11), tunggu `walker MC_Walker spawned` semula.
-   6. S3: kekal CLASS 01, SPAWN, tengok langkah S3 1-12 + nametag (`S3_PANDUAN.md` langkah 5-8).
-   7. S4 (lepas `[TEST S3] done`): `S4_PANDUAN.md` langkah 4-11: ketik log chat, `hello`, `/s4` (6 langkah setiap
-      3 s + gelembung atas MC_Walker), `/nosuchcommand`, `/interior`, `/save`, `/rs`, (pilihan `/rcon login`).
-      S5a: `S5_PANDUAN.md` langkah 4-6 (`/s5`: bintang, mabuk, kung fu, graviti, campak, tarian, MC_Walker melambai,
-      wang). S5b: `S5_PANDUAN.md` bahagian S5b langkah 3-6 (panel kekunci ALT 2 Y N H TAB, lepas tu `/s5b`: jetpack,
-      angkat tangan + F, telefon, tari + kayu bedik + F, bir + butang tumbuk, rokok, wain, sprunk + F, kencing, gari,
-      angkat barang, lepas tu MC_Walker buat semua termasuk jetpack). S5c: `S5_PANDUAN.md` bahagian S5c langkah 3-5
-      (`/s5c`: Desert Eagle bidik MC_Walker + tembak, M4 bidik, SetPlayerArmedWeapon, SetPlayerAmmo, Reset, lepas tu
-      MC_Walker pegang M4, bidik, tembak, Desert Eagle). S6a: `S6_PANDUAN.md` langkah 3-7 (3 kenderaan di jalan utara
-      spawn, pilihan naik NRG-500, lepas tu `/s6`: naik Infernus sendiri, pandu, asap, lompat balik, pusing selatan,
-      melonjak, RemovePlayerFromVehicle, Sultan pemandu, penumpang, keluar sendiri). S6b: `S6_PANDUAN.md` langkah
-      8-10 (`/s6b`: Sultan pindah ke jalan MC_Walker, NPC MC_Walker duduk pemandu lalu pandu ke barat, brek, asap nyawa
-      600, undur balik, keluar terus dan jalan semula; penumpang + animasi naik / keluar perlu peranti kedua bernama
-      MC_Walker). S6c: `S6_PANDUAN.md` langkah 11-12 (`/s6c`: titik pintu merah Sultan dari 11 m, panel kerusi di
-      sisi Sultan, ketik Passenger seat = lari + naik penumpang, keluar, ketik Driver seat = naik pemandu). S7a:
-      `S7_PANDUAN.md` langkah 3-4 (`/s7`: Buffalo hitam, enjin + lampu + bonet + but + anak panah, pintu + tingkap,
-      penggera + kunci, kerosakan, hilang + muncul dengan kerosakan, plat MC S7A + respawn, interior 5 / 0, kau pandu
-      + langgar, keluar, nyawa 0 = meletup 25 m di depan, bangkai hilang). S7b: `S7_PANDUAN.md` langkah 6-7 (`/s7b`:
-      trak + treler, rempuh NRG-500 sampai tumbang, penumpang Sultan, treler lompat ke trak, pandu trak + treler ke
-      barat, treler dilepas, MC_Walker pandu Sultan tembus trak kau). S8a: `S8_PANDUAN.md` langkah 3-4 (`/s8`: Savanna
-      warna 128 / 200, komponen + paintjob + warna dari server, dunia maya 10 -> 0, hon = siren, Loco Low Co sebagai
-      penumpang (bengkel tak buka) lalu pemandu (beli + Respray + keluar)). `/q` paling akhir (app tutup).
-   8. Hantar `log.txt` + konsol laptop + gambar/rakaman skrin (S5b: jetpack, tari, botol, gari, MC_Walker jetpack, panel
-      kekunci; S5c: kau tembak, MC_Walker bidik + tembak; S6a: langkah 1-10; S6b: langkah 2-5 MC_Walker pandu + undur;
-      S6c: langkah 1-5 panel kerusi + kamera dipusing; S7a: langkah 1-14; S7b: langkah 1-11; S8a: langkah 1-10) +
-      `SAMP/savedpositions.txt`.
-   Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + S4 + S5a + S5b + S5c + S6a + S6b + S6c + S7a + S7b + S8a +
-   notis + nametag + chat + panel kekunci + panel kerusi) dan `PELAN_FASA.md`. Gagal: "Kalau pelik" dalam panduan
-   S2/S3/S4/S5/S6/S7; masalah sambungan: `S1_PANDUAN.md` bahagian akhir (firewall, Local Network).
+   3. **iPhone: pasang IPA** (run iOS 49433201426, 2270a21; kod client sama dengan amx baru):
+      https://github.com/Eeykal46/malaycity-engine/actions/runs/49433201426/artifacts/16830440333 , SA-MP ON, MAIN. iOS tanya
+      Local Network: **Allow** (tertekan Don't Allow: Tetapan > MalayCity > Local Network ON).
+   4. **S2** (`S2_PANDUAN.md` langkah 4-10): skrin muat, pilih kelas, `>` `>` SPAWN ditolak, `<` **SPAWN polis
+      CLASS 02**, 14 langkah automatik setiap 5 s (spawn semula langkah 12 kini di y -1680, jauh dari kenderaan), SPAWN
+      lepas ForceClassSelection (konsol `[TEST S2] done`).
+   5. **S1 gmx** (S2 langkah 11): taip `gmx` dalam konsol. Telefon `SERVER RESTARTING…` → `RECONNECTED` → pilih kelas
+      `CLASS 01`. Tunggu konsol `walker MC_Walker spawned` + `[TEST S1] id 1: N test values kept from before gmx cleared`.
+   6. **S3** (`S3_PANDUAN.md` langkah 5-8): kekal CLASS 01, SPAWN, langkah S3 1-12 automatik + nametag, langgar NPC,
+      jalan jauh > 70 m.
+   7. **S4** (`S4_PANDUAN.md` langkah 4-10; langkah 11 `/q` buat paling akhir): berdiri dekat MC_Walker (gelembung
+      langkah 6), ketik log chat, `hello`, `/s4`, `/nosuchcommand`, `/interior`, `/save rumah cj`, `/rs rumah cj`,
+      (pilihan `/rcon login`).
+   8. **S5a** (`S5_PANDUAN.md` langkah 4-6): `/s5`: bintang, mabuk, kung fu, graviti, campak, tarian, MC_Walker
+      melambai, wang.
+   9. **S5b** (bahagian S5b langkah 3-6): panel kekunci ALT 2 Y N H TAB, lepas tu `/s5b`: jetpack, angkat tangan + F,
+      telefon, tari + kayu bedik + F, bir + butang tumbuk, rokok, wain, sprunk + F, kencing, gari, angkat barang, lepas
+      tu MC_Walker buat semua termasuk jetpack.
+   10. **S5c** (bahagian S5c langkah 3-4; jangan `/q` langkah 5): `/s5c`: Desert Eagle bidik MC_Walker + tembak, M4
+       bidik, SetPlayerArmedWeapon, SetPlayerAmmo, Reset, lepas tu MC_Walker pegang M4, bidik, tembak, Desert Eagle.
+   11. **S6a** (`S6_PANDUAN.md` langkah 3-7): 3 kenderaan di jalan utara spawn, pilihan naik NRG-500, lepas tu `/s6`:
+       naik Infernus sendiri, pandu, asap, lompat balik, pusing selatan, melonjak **sambil berpusing** (baru:
+       SetVehicleAngularVelocity), RemovePlayerFromVehicle, Sultan pemandu, penumpang, keluar sendiri.
+   12. **S6b** (langkah 8-9; langkah 10 perlu peranti kedua): `/s6b`: Sultan pindah ke jalan MC_Walker, MC_Walker
+       duduk pemandu lalu pandu ke barat, brek, asap nyawa 600, undur balik, keluar terus dan jalan semula.
+   13. **S6c** (langkah 11-12): `/s6c`: titik pintu merah Sultan dari 11 m, panel kerusi di sisi Sultan, ketik
+       Passenger seat = lari + naik penumpang, keluar, ketik Driver seat = naik pemandu.
+   14. **S7a** (`S7_PANDUAN.md` langkah 3-5): `/s7`: Buffalo hitam, enjin + lampu + bonet + but + anak panah, pintu +
+       tingkap, penggera + kunci, kerosakan, hilang + muncul dengan kerosakan, plat MC S7A + respawn, interior 5 / 0,
+       kau pandu + langgar, keluar, nyawa 0 = meletup 25 m di depan, bangkai hilang.
+   15. **S7b** (langkah 6-8): `/s7b`: trak + treler, rempuh NRG-500 sampai tumbang, penumpang Sultan, treler lompat ke
+       trak, pandu trak + treler ke barat, treler dilepas, MC_Walker pandu Sultan tembus trak kau.
+   16. **S8a** (`S8_PANDUAN.md` langkah 3-6): `/s8`: Savanna warna 128 / 200, komponen + paintjob + warna dari server,
+       dunia maya 10 -> 0, hon = siren (MC_Walker NPC tak ikut naik: biasa), Loco Low Co sebagai penumpang (bengkel tak
+       buka) lalu pemandu (beli + Respray + keluar). Pilihan: Infernus ke Pay 'n' Spray Idlewood, warna patut kekal
+       merah.
+   17. **Latar belakang** (baru, S1 sambung semula belum ada langkah uji): Home, tunggu 30 s, buka app: `RECONNECTING…`,
+       ~10-20 s lepas tu pilih kelas semula, SPAWN. Konsol `id 1 left, reason 0` lalu `joined`.
+   18. **`/q`** (app tutup), lepas tu hantar `log.txt` + konsol laptop + `SAMP/savedpositions.txt` +
+       `SAMP/rawpositions.txt` + gambar/rakaman skrin (S5b: jetpack, tari, botol, gari, MC_Walker jetpack, panel kekunci;
+       S5c: kau tembak, MC_Walker bidik + tembak; S6a: langkah 1-10; S6b: langkah 2-5; S6c: langkah 1-5 panel kerusi +
+       kamera dipusing; S7a: langkah 1-14; S7b: langkah 1-11; S8a: langkah 1-10).
+   Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + S4 + S5a + S5b + S5c + S6a + S6b + S6c + S7a + S7b +
+   S8a + notis + nametag + chat + panel kekunci + panel kerusi; sambung semula lepas latar belakang (langkah 17);
+   "Matikan single player" jadi 14/14 kalau `log.txt` ada `single player disabled:` untuk
+   `SurfaceInfos_c::CreatesWheelDust` / `CreatesWheelSpray` + `Fx_c::AddWheelDust` / `AddWheelSpray` (kereta dipandu
+   S6a)) dan `PELAN_FASA.md`. Gagal: "Kalau pelik" dalam panduan S2/S3/S4/S5/S6/S7/S8; masalah sambungan:
+   `S1_PANDUAN.md` bahagian akhir (firewall, Local Network).
 1. **S5a + S5b + S5c + S6a** (kod siap 13-14 Dis, CI 46258ee + c84f16b + ba202f0 + 12231ca lulus): diuji sekali
    dengan langkah 0. Perkara S5b yang hanya telefon boleh sahkan (CI tiada GTA): pose gari (pintu #27, nilai tulang R5
    + w dikira semula), jetpack MC_Walker nampak (pintu #28), botol di tangan kanan (ofset client lama), butang tumbuk

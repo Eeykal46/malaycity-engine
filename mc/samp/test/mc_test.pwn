@@ -28,7 +28,8 @@
 // bidik (paket 203) dan sasaran kunci (204) yang dicatat OnPlayerUpdate.
 // S6a: kenderaan. 3 kenderaan di jalan utara spawn (Infernus merah, Sultan putih, NRG-500 hitam). Taip /s6 =
 // urutan S6: naik sendiri (butang kereta), pandu sikit, SetVehicleHealth 500, SetVehiclePos balik, SetVehicleZAngle
-// 180, SetVehicleVelocity (lompat), RemovePlayerFromVehicle, PutPlayerInVehicle pemandu + penumpang, keluar sendiri.
+// 180, SetVehicleVelocity + SetVehicleAngularVelocity (lompat + pusing), RemovePlayerFromVehicle, PutPlayerInVehicle
+// pemandu + penumpang, keluar sendiri.
 // Setiap langkah cetak keadaan pemain + kenderaan; OnPlayerEnterVehicle / OnPlayerExitVehicle / OnPlayerStateChange
 // dicetak.
 // S6b: pemain lain dalam kenderaan. Taip /s6b = urutan S6B: Sultan diletak di jalan MC_Walker, MC_Walker dimasukkan
@@ -54,7 +55,9 @@
 // hidraulik, roda), ChangeVehiclePaintjob, ChangeVehicleColor 135 / 240, RemoveVehicleComponent hidraulik, dunia maya
 // 10 -> 0 (StreamIn semula dengan mod), kau pandu (hon = siren), di Loco Low Co sebagai penumpang (bengkel TAK buka)
 // lalu pemandu (bengkel buka sendiri: beli, cuba warna, keluar = OnEnterExitModShop / OnVehicleMod / OnVehiclePaintjob
-// / OnVehicleRespray). Skrip tolak nitro 2x (1009) dalam OnVehicleMod.
+// / OnVehicleRespray). Skrip tolak nitro 2x (1009) dalam OnVehicleMod. MC_Walker bot / peranti kedua duduk kerusi
+// belakang (penumpang ikut bengkel); NPC laptop tiada sync penumpang, jadi dia terus jalan.
+// Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
 #define TEST_PHASE "S8a"
@@ -129,6 +132,30 @@ public OnGameModeInit()
 
 // ---- S1 Sambung ----
 
+// PVar ujian mesti kosong bila pemain masuk. gmx: samp-server 0.3.7 kekalkan PVar (pemain tak putus sambungan,
+// OnPlayerConnect dipanggil semula), open.mp padam. Tanpa ni urutan S3 tak mula lepas gmx ("step" kekal 99 dari S2).
+stock ResetTestState(playerid)
+{
+    static const names[][] = {
+        "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
+        "s8wait"
+    };
+    new count = 0;
+    for (new i = 0; i < sizeof names; i++)
+    {
+        if (GetPVarType(playerid, names[i]) != PLAYER_VARTYPE_NONE)
+        {
+            DeletePVar(playerid, names[i]);
+            count++;
+        }
+    }
+    if (count > 0)
+    {
+        printf("[TEST S1] id %d: %d test values kept from before gmx cleared, the test sequences start again", playerid,
+               count);
+    }
+}
+
 public OnPlayerConnect(playerid)
 {
     new name[MAX_PLAYER_NAME], version[24], message[144];
@@ -149,6 +176,7 @@ public OnPlayerConnect(playerid)
     {
         return 1;
     }
+    ResetTestState(playerid);
     GetPlayerVersion(playerid, version, sizeof version);
     format(message, sizeof message, "[TEST S1] %s (id %d) joined, client %s", name, playerid, version);
     SendClientMessageToAll(COLOR_TEST, message);
@@ -324,7 +352,8 @@ public TestS2Step(playerid)
         }
         case 12:
         {
-            SetSpawnInfo(playerid, NO_TEAM, 105, 2490.0, -1670.0, 13.5, 90.0, 0, 0, 0, 0, 0, 0);
+            // y -1680: 10 m dari deretan kenderaan S6a (y -1669.5; dulu -1670 = dalam bonet Sultan)
+            SetSpawnInfo(playerid, NO_TEAM, 105, 2490.0, -1680.0, 13.5, 90.0, 0, 0, 0, 0, 0, 0);
             SpawnPlayer(playerid);
             print("[TEST S2] step 12: SetSpawnInfo skin 105 + SpawnPlayer (phone: respawn, Grove skin 105)");
         }
@@ -1275,7 +1304,8 @@ public TestS6Step(playerid)
             format(message, sizeof message, "[TEST S6] step 6: z angle %.0f", value);
             print(message);
             SetVehicleVelocity(v, 0.0, 0.0, 0.2);
-            S5bSay(playerid, "[TEST S6] step 6: SetVehicleVelocity: the car hops up about 2 m");
+            SetVehicleAngularVelocity(v, 0.0, 0.0, 0.05);
+            S5bSay(playerid, "[TEST S6] step 6: SetVehicleVelocity + SetVehicleAngularVelocity: the car hops up about 2 m and turns");
         }
         case 7:
         {
@@ -2118,9 +2148,15 @@ public TestS8Step(playerid)
         case 6:
         {
             PutPlayerInVehicle(playerid, S8Car, 0);
-            if (walker)
+            if (walker && !IsPlayerNPC(w))
             {
-                PutPlayerInVehicle(w, S8Car, 1);
+                // kerusi belakang (2): kerusi depan bebas untuk kau tukar pemandu <-> penumpang di langkah 7-8 (kerusi
+                // berpenghuni diabaikan client, dan keluar pemain lain sampai lewat sync)
+                PutPlayerInVehicle(w, S8Car, 2);
+            }
+            else if (walker)
+            {
+                print("[TEST S8] step 6: MC_Walker is an NPC: no passenger sync, he keeps walking (passenger part needs a second device)");
             }
             S5bSay(playerid, "[TEST S8] step 6: you drive it: tap the horn = siren on / off (addsiren, sound only)");
             delay = 6000;
@@ -2128,11 +2164,8 @@ public TestS8Step(playerid)
         case 7:
         {
             // penumpang tanpa pemandu dalam bulatan bengkel: carmod1 09D3 = bukan pemandu, bengkel tak buka. Tukar
-            // kerusi dulu (di Grove Street), baru kereta dialih: kalau dialih dulu, kau masih pemandu sekejap di situ
-            if (walker && GetPlayerVehicleID(w) == S8Car)
-            {
-                RemovePlayerFromVehicle(w);
-            }
+            // kerusi dulu (di Grove Street), baru kereta dialih: kalau dialih dulu, kau masih pemandu sekejap di situ.
+            // MC_Walker (bot / peranti kedua) kekal di kerusi belakang: penumpang juga, bengkel tak buka untuk dia.
             PutPlayerInVehicle(playerid, S8Car, 1);
             SetVehiclePos(S8Car, S8_SHOP_X, S8_SHOP_Y, S8_SHOP_Z);
             SetVehicleZAngle(S8Car, 0.0);
@@ -2143,9 +2176,9 @@ public TestS8Step(playerid)
         {
             GivePlayerMoney(playerid, 100000);
             PutPlayerInVehicle(playerid, S8Car, 0);
-            if (walker)
+            if (walker && !IsPlayerNPC(w) && GetPlayerVehicleID(w) != S8Car)
             {
-                PutPlayerInVehicle(w, S8Car, 1);
+                PutPlayerInVehicle(w, S8Car, 2);
             }
             SetPVarInt(playerid, "s8wait", 0);
             S5bSay(playerid, "[TEST S8] step 8: you drive: the mod shop opens by itself. Buy something, try a color, exit");

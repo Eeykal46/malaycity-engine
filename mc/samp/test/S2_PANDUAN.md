@@ -74,7 +74,7 @@ Beri user **satu langkah setiap mesej** (tunggu dia kata siap).
 [SAMP] RequestSpawn: reply 1 (allowed), spawn
 [SAMP] Spawn #1: skin 280 at (2488.60, -1666.90, 13.40) angle 180.0, team 255, weapons 24/0/0 (first); RPC 52 sent
 [SAMP] interior changed 0 -> 1: RPC 118 sent
-[SAMP] SetSpawnInfo: skin 105, pos (2490.00, -1670.00, 13.50) angle 90.0, ...
+[SAMP] SetSpawnInfo: skin 105, pos (2490.00, -1680.00, 13.50) angle 90.0, ...
 [SAMP] RequestSpawn: reply 2 (SpawnPlayer server), spawn
 [SAMP] death #1: RPC 53 sent (reason 255, no killer), after respawn: spawn again
 [SAMP] respawn: spawn again

@@ -1426,3 +1426,30 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   5:59 PM, "at this pace you'll run out tonight") + "banyak ni cukup ka, langkah seterusnya". Jawapan: tak cukup untuk S8b
   penuh (S8a sahaja ~70 % sesi). User pilih "Uji S1-S8a dulu": beri langkah uji telefon satu-satu (SAMBUNG langkah 0),
   S8b lepas uji / reset.
+- 15 Dec 2026 10:16 MYT (eeeykal46): user 09:58 "semua berapa langkah? kena tambah / ada salah? check balik, kaji lebih
+  dalam". Senarai uji SAMBUNG langkah 0 disemak lawan mc_test.pwn, panduan S2-S8, SENARAI_SAMP, open.mp + skrip SA-MP:
+  1. PVar kekal lepas gmx di samp-server 0.3.7 (pemain tak putus sambungan, OnPlayerConnect dipanggil semula; open.mp
+     PlayerVariableData::reset() padam, jadi CI tak nampak). "step" kekal 99 dari urutan S2, jadi spawn CLASS 01 lepas
+     gmx TAK mula urutan S3 (OnPlayerSpawn perlu step 0). Baiki: ResetTestState() dalam OnPlayerConnect padam 16 PVar
+     ujian, konsol `[TEST S1] id N: K test values kept from before gmx cleared, ...` bila ada.
+  2. S2 langkah 12 SetSpawnInfo (2490, -1670) jatuh dalam bonet Sultan S6a (2492, -1669.5, muka barat, hadapan x ~2489.5)
+     sejak S6a. Kini (2490, -1680); semakan CI `fake:spawn ... -1680.0` dan log S2_PANDUAN dikemas kini.
+  3. S8 langkah 6 / 8 PutPlayerInVehicle(MC_Walker, Savanna, 1): NPC laptop tiada sync penumpang (mc_walk.pwn MODE_SEAT
+     henti rakaman), GetPlayerVehicleID 0 jadi tak pernah dikeluarkan = MC_Walker berhenti jalan; panduan kata "MC_Walker
+     penumpang" (salah untuk NPC). Bot / peranti kedua: kerusi 1 berlaga dengan kau tukar kerusi 0 <-> 1 (client
+     abaikan kerusi berpenghuni, keluar pemain lain sampai lewat sync). Baiki: NPC dilangkau (mesej konsol langkah 6),
+     bot / peranti kedua kerusi belakang 2 (Savanna 3 penumpang, jadual open.mp vehicle_seats.hpp) dari langkah 6, tak
+     dikeluarkan di langkah 7 (penumpang juga = bengkel tak buka untuk dia).
+  4. SetVehicleAngularVelocity (SENARAI tulis "lulus CI") tak pernah diuji, CI pun tak. S6 langkah 6 kini tambah
+     SetVehicleAngularVelocity 0 0 0.05 (lompat + pusing); semakan CI `SetVehicleAngularVelocity (0.000, 0.000, 0.050)`
+     + `FAKE local_vehicle_velocity type 1`.
+  5. Langkah baru: latar belakang 30 s lalu sambung semula (SENARAI baris "Sambung semula ... app kembali dari latar
+     belakang" siap tanpa langkah uji). Start Game dihalang TAK ditambah: dah diuji 10 Dis 08:52 (SENARAI diuji).
+     Pilihan baru S8: Pay 'n' Spray Idlewood, warna server patut kekal.
+  6. SAMBUNG langkah 0 ditulis semula jadi 18 langkah bernombor: buang link IPA S7b lama + teks lebihan dalam 0.3,
+     julat S4 4-10 (11 = /q), S5c 3-4 (5 ada /q), petua Local Network + firewall, rawpositions.txt, SP 14/14 dari log
+     (4 kesan roda bila kereta dipandu S6a).
+  7. Disahkan betul: carmod1 dalam SAMP/script.img SA-MP 0.3.7 ada `if not 09D3` (bait d6 00 04 00 d3 89 4d 00 di
+     ofset 54845, sebelum blok bengkel) dan sfera Loco Low Co 0103 `stopped_in_car` 2645.112 -2045.745 12.607 r 4
+     (langkah S8 7 / 8 betul). Pintu #1 CGame::Process dipanggil walau menu mobile aktif (Main.cpp), rangkaian jalan
+     semasa menu jeda. gmx: client buang kenderaan / pemain lain bila keluar keadaan Connected.

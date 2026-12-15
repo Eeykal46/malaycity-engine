@@ -34,7 +34,12 @@ Belum (S8b): keretapi, surfing kenderaan, drive-by penumpang, penumpang bergari.
 ## Uji S1 hingga S8a sekali (satu sesi server)
 
 Ikut `S7_PANDUAN.md` "Uji S1 hingga S7b sekali" sampai `[TEST S7B] done`, **jangan `/q`**, lepas tu langkah 3-6 di
-bawah.
+bawah (5 + 6 pilihan). Sebelum `/q`, satu semakan S1 yang belum ada langkah uji (tambah 15 Dis):
+- **Sambung semula lepas latar belakang** (S1): tekan Home (app ke belakang), tunggu **30 s**, buka app semula. Pulau
+  `RECONNECTING…` (sambungan lama dah tamat masa di server), lepas ~10-20 s skrin pilih kelas semula, tekan
+  **SPAWN**. Konsol: `[TEST S1] id 1 left, reason 0` (0 = timeout) lalu `[TEST S1] <nama> (id 1) joined`. Log:
+  `connection lost, reconnecting` lalu `InitGame`. Tersangkut di `RECONNECTING…` lebih 1 minit = hantar log.
+Lepas tu baru `/q` (langkah 7).
 
 ## Laptop
 
@@ -55,7 +60,7 @@ bawah.
    | 3 | roda + paintjob kekal (hidraulik dibuang: tak nampak dari luar) | - |
    | 4 | Savanna **hilang** (dunia maya 10) | - |
    | 5 | Savanna **muncul semula** dengan roda, paintjob, warna yang sama | - |
-   | 6 | kau duduk **pemandu**, MC_Walker penumpang | **ketik butang hon sekali**: **siren berbunyi** (Savanna tiada lampu siren); ketik lagi = siren mati; tekan lama = hon biasa |
+   | 6 | kau duduk **pemandu**. MC_Walker NPC laptop **tak ikut** (NPC tiada sync penumpang, dia terus jalan; bot CI / peranti kedua duduk kerusi belakang) | **ketik butang hon sekali**: **siren berbunyi** (Savanna tiada lampu siren); ketik lagi = siren mati; tekan lama = hon biasa |
    | 7 | kau dialih ke **Loco Low Co** sebagai **penumpang** (tiada pemandu): **bengkel TAK buka** (tiada skrin gelap / menu) selama 8 s | jangan buat apa-apa |
    | 8 | kau dialih ke **kerusi pemandu**: skrin gelap, kereta masuk bengkel, **menu bengkel** keluar | beli sesuatu (contoh roda, hidraulik, stereo), cuba **Respray** (warna) atau **paintjob**, lepas tu keluar menu (butang kembali sampai keluar bengkel) |
    | 9 | lepas keluar bengkel: `[TEST S8] step 9: you left the mod shop` (kalau tak masuk bengkel, tunggu 120 s) | - |
@@ -65,6 +70,7 @@ bawah.
    berkelip / bertukar ikut kereta lain (warna 128-255).
 4. Konsol laptop (apa server nampak):
    - langkah 1: `step 1: Savanna N created, colors 128/200, siren 1`.
+   - langkah 6 (NPC laptop): `step 6: MC_Walker is an NPC: no passenger sync, he keeps walking`.
    - langkah 3: `step 3: RemoveVehicleComponent 1087: slots nitro 1010, hydraulics 0, wheels 1079`.
    - langkah 8 (dalam bengkel): `OnEnterExitModShop id M enterexit 1 interior 2` (2 = Loco Low Co), setiap barang dibeli
      `OnVehicleMod id M vehicle N component C`, paintjob `OnVehiclePaintjob id M vehicle N paintjob P`, keluar
@@ -74,7 +80,11 @@ bawah.
    - Nitro 2x (1009) **ditolak skrip** (`component 1009: rejected (return 0)`): server 0.3.7 tak buang dari kereta kau
      (pemain lain tak nampak); server open.mp (CI) hantar RemoveVehicleComponent ke kau.
 5. (Pilihan) taip `/s8` lagi untuk ulang.
-6. Akhir sekali `/q`. Hantar: `log.txt` telefon (Files > MalayCity), rakaman skrin S8 langkah 1-10, isi konsol laptop.
+6. (Pilihan, warna server dikekalkan) naik **Infernus merah** (S6a), pandu ke Pay 'n' Spray Idlewood (~600 m barat
+   daya Grove Street, ikon semburan di radar), masuk sampai pintu tutup + buka. Patut: kereta dibaiki tapi **warna kekal
+   merah** (warna server, macam SA-MP PC; boleh berkelip sekejap). Wang dari langkah 8 cukup. Warna bertukar terus =
+   tulis dalam laporan + rakaman.
+7. Akhir sekali `/q`. Hantar: `log.txt` telefon (Files > MalayCity), rakaman skrin S8 langkah 1-10, isi konsol laptop.
 
 ## Baris log telefon yang dicari
 
@@ -103,6 +113,8 @@ bawah.
   `not added (...)` = hantar log.
 - Langkah 6 hon tak hidupkan siren: cari `siren 1` dalam baris `StreamInVehicle id N mods` (tiada = server tak hantar
   addsiren). Hantar rakaman (bunyi).
+- Langkah 7 Savanna jatuh tembus tanah / tenggelam / terapung lama di Loco Low Co (pindah jauh ~400 m, kolisi kawasan
+  tu dimuat GTA sendiri): hantar rakaman + log (baris `SetVehiclePos`).
 - Langkah 7 bengkel terbuka walau kau penumpang: cari `mod shop check (script 09D3` dalam log. **Tiada langsung** =
   `SAMP/script.img` bukan skrip SA-MP: semak saiz fail tu (Files > On My iPhone > MALAYCITY > SAMP > `script.img`):
   ~190 KB = SA-MP, ~550 KB = skrip GTA asal. Beritahu saiz.
@@ -120,7 +132,8 @@ Workflow `SA-MP test` (open.mp Linux + bot): bot `Test_D` taip `/s8` lepas S7b (
 0.6 s: masuk Loco Low Co (interior 2), komponen 1010 + 1009 (pasang dulu pada kereta sendiri), paintjob 2, warna 3/1,
 keluar. Semakan `Test_D`: StreamIn Savanna (model 567, warna 128 / 200, siren), komponen 1010 / 1087 / 1079 +
 paintjob 1 + warna 135 / 240 dari server (RPC 96), RPC 57 buang 1087, StreamIn semula dengan 2 komponen + paintjob 1 +
-warna badan 135 / 240 + siren, 6 event bengkel dihantar (RPC 96), RPC 57 buang 1009 (skrip tolak), done. `MC_Walker`:
+warna badan 135 / 240 + siren, 6 event bengkel dihantar (RPC 96), RPC 57 buang 1009 (skrip tolak), done. `MC_Walker`
+(kerusi belakang dari langkah 6, 15 Dis: kerusi depan bebas untuk Test_D tukar kerusi):
 mod yang sama dari server, StreamIn semula, masuk bengkel sebagai penumpang (interior 2 + kawalan mati), paintjob 2 +
 warna 3 / 1 dari server, keluar (interior 0 + kawalan hidup). Server: Savanna dicipta, slot komponen lepas
 RemoveVehicleComponent, OnEnterExitModShop 1 / 0, OnVehicleMod 1010 + 1009 (ditolak), OnVehiclePaintjob 2,

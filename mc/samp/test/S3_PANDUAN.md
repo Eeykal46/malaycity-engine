@@ -20,7 +20,9 @@ ikut panduan S2 macam biasa:
 1. `S2_PANDUAN.md` langkah 4-10: skrin muat, pilih kelas, `>` `>` SPAWN ditolak, `<` **SPAWN (CLASS 02 polis)**,
    langkah S2 1-14 automatik, SPAWN lepas ForceClassSelection (konsol `[TEST S2] done`).
 2. `S2_PANDUAN.md` langkah 11: taip `gmx` dalam konsol laptop. Telefon sambung semula ke skrin pilih kelas `CLASS 01`.
-   Tunggu konsol `[TEST S3] walker MC_Walker spawned` (NPC masuk semula lepas gmx).
+   Tunggu konsol `[TEST S3] walker MC_Walker spawned` (NPC masuk semula lepas gmx). Konsol juga patut tulis
+   `[TEST S1] id 1: N test values kept from before gmx cleared` (samp-server 0.3.7 kekalkan PVar lepas gmx; amx 15 Dis
+   ke atas padam sendiri, dulu urutan S3 tak mula sebab nilai S2 masih ada).
 3. Kekal `CLASS 01`, tekan **SPAWN**: urutan S3 mula (langkah 5-8 di bawah). Kalau konsol `waiting for the walker`
    6 kali (NPC tak balik lepas gmx): tutup + buka semula `samp-server.exe`, buka semula app, terus `CLASS 01` SPAWN.
 

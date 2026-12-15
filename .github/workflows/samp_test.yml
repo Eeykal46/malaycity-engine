@@ -160,7 +160,7 @@ jobs:
             "fake:interior 1" "log:interior changed 0 -> 1: RPC 118 sent" "fake:find_z 2495.0 -1687.0 40.0" \
             "log:interior changed 1 -> 0: RPC 118 sent" "fake:camera_position 2495.0 -1700.0 20.0" \
             "fake:camera_look_at 2495.0 -1687.0 13.5 type 2" "fake:camera_behind" "log:SetSpawnInfo: skin 105" \
-            "log:SpawnPlayer server" "fake:spawn skin 105 pos 2490.0 -1670.0 13.5 angle 90.0" \
+            "log:SpawnPlayer server" "fake:spawn skin 105 pos 2490.0 -1680.0 13.5 angle 90.0" \
             "log:respawn: spawn again" "log:ForceClassSelection" \
             "log:respawn: class selection (ForceClassSelection)" "fake:play_sound 1052" "fake:play_sound 1053" \
             > client_c.log 2>&1 || rc=$?
@@ -322,7 +322,8 @@ jobs:
             "line:in-car sync sent (packet 200): vehicle" "log:FAKE drive 3 s" "line:SetVehicleHealth id|500.0" \
             "line:FAKE vehicle_health id|500.0" "line:SetVehiclePos id" "line:FAKE vehicle_position id" \
             "line:SetVehicleZAngle id|180.0" "log:SetVehicleVelocity (0.000, 0.000, 0.200)" \
-            "line:FAKE local_vehicle_velocity type 0" "log:RemovePlayerFromVehicle" \
+            "line:FAKE local_vehicle_velocity type 0" "log:SetVehicleAngularVelocity (0.000, 0.000, 0.050)" \
+            "line:FAKE local_vehicle_velocity type 1" "log:RemovePlayerFromVehicle" \
             "line:by RemovePlayerFromVehicle: no RPC 154" "line:on foot again (left vehicle" \
             "line:PutPlayerInVehicle|seat 0" "line:FAKE put_in_vehicle id|seat 0" "line:PutPlayerInVehicle|seat 1" \
             "line:FAKE set position while in vehicle|out of the vehicle" \

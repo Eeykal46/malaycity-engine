@@ -96,7 +96,7 @@ Ikut `S5_PANDUAN.md` "Uji S1 + S2 + S3 + S4 + S5a + S5b + S5c sekali", lepas tu 
    | 3 | **asap** keluar dari bonet (nyawa kereta 500) | - |
    | 4 | kereta **melompat balik** ke tempat kau naik tadi | - |
    | 5 | kereta **pusing, muka ke selatan** | - |
-   | 6 | kereta **melonjak ke atas** ~2 m lalu mendarat | - |
+   | 6 | kereta **melonjak ke atas** ~2 m **sambil berpusing** (SetVehicleAngularVelocity, amx 15 Dis ke atas) lalu mendarat | - |
    | 7 | kau **keluar sendiri** dengan animasi buka pintu | - |
    | 8 | kau terus **duduk tempat pemandu Sultan putih** (tiada animasi), kamera di belakang | - |
    | 9 | kau **pindah ke kerusi penumpang** depan Sultan | - |
@@ -184,7 +184,7 @@ Ikut `S5_PANDUAN.md` "Uji S1 + S2 + S3 + S4 + S5a + S5b + S5c sekali", lepas tu 
 - `enter vehicle 1 as driver: RPC 26 sent`, `in vehicle 1 (model 411) as driver`,
   `in-car sync sent (packet 200): vehicle 1 at (...), speed N km/h, health 1000` (sekali, awal).
 - `SetVehicleHealth id 1 500.0`, `SetVehiclePos id 1 (...)`, `SetVehicleZAngle id 1 180.0`,
-  `SetVehicleVelocity (0.000, 0.000, 0.200)`.
+  `SetVehicleVelocity (0.000, 0.000, 0.200)`, `SetVehicleAngularVelocity (0.000, 0.000, 0.050)`.
 - `RemovePlayerFromVehicle`, `exit vehicle 1 by RemovePlayerFromVehicle: no RPC 154 (like SA-MP PC)`,
   `on foot again (left vehicle 1)`.
 - `PutPlayerInVehicle 2 seat 0`, `in vehicle 2 (model 560) as driver`, `PutPlayerInVehicle 2 seat 1`,
