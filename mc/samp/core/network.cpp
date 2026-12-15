@@ -13,6 +13,7 @@
 #include "chat.h"
 #include "player_state.h"
 #include "seat_panel.h"
+#include "vehicle_mods.h"
 #include "vehicle_state.h"
 #include "vehicle_sync.h"
 #include "vehicles.h"
@@ -240,6 +241,7 @@ void set_state(State new_state, const char *reason)
         vehicles_disconnected();      // S6a: kenderaan dibuang (pemain sendiri dikeluarkan dulu)
         vehicle_state_disconnected();  // S7a: params / kerosakan / mati direset
         vehicle_sync_disconnected();   // S7b: sync 209 / 210, perlanggaran kenderaan semula
+        vehicle_mods_disconnected();   // S8a: warna server, bengkel mod
         chat_reset();                 // S4: gelembung chat dibuang (log chat mcui kekal)
         local_player_disconnected();  // S2: skrin muat semula, keadaan pemain sendiri direset
         player_state_disconnected();  // S5: graviti asal, tiada mabuk / wanted
@@ -632,6 +634,7 @@ void register_rpcs()
     register_vehicle_rpcs(Client); // S6a (vehicles.cpp)
     register_vehicle_state_rpcs(Client);  // S7a (vehicle_state.cpp)
     register_vehicle_sync_rpcs(Client);   // S7b (vehicle_sync.cpp)
+    register_vehicle_mods_rpcs(Client);   // S8a (vehicle_mods.cpp)
 }
 
 void try_connect(uint32_t now)

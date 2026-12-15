@@ -20,6 +20,7 @@
 #include "remote_players.h"
 #include "seat_panel.h"
 #include "special_action.h"
+#include "vehicle_mods.h"
 #include "vehicle_state.h"
 #include "vehicle_sync.h"
 
@@ -560,6 +561,7 @@ void local_player_process()
     player_state_process();    // S5: mabuk setiap frame, animasi menunggu pustaka
     special_action_process();  // S5b: tari, minum, butang F, had gari / angkat barang
     vehicle_state_process(now_ms());  // S7a: kebal, mati, enjin / lampu, objektif, kerosakan pemandu (R5 setiap frame)
+    vehicle_mods_process();           // S8a: warna server dikekalkan (R5 UpdateColor setiap frame)
     if (!game::ped_exists())
     {
         seat_panel_hide();  // S6c

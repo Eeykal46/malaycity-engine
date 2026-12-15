@@ -1,0 +1,259 @@
+// C++, mc/samp/game_mobile/vehicle_mods_gta.cpp, semua platform mobile (source GTA 2.10: iOS, Android armeabi-v7a +
+// arm64-v8a)
+// S8a jambatan mod kenderaan (game.h bahagian S8a) + 4 pintu (mc/doors README #33-#36). Ikut client Android lama
+// (game/vehicle.cpp AddComponent / RemoveComponent / SetPaintJob / SetColor, game/patches.cpp jadual 256 warna,
+// game/hooks.cpp 09C6 / 09D3 + CVehicle::UsesSiren) dan client SA-MP 0.3.DL R5 (events.cpp GameSetEventOpcode /
+// GamePlayerDriverOpcode, hooks.cpp siren) tetapi GTA dipanggil terus ikut nama macam badan arahan skrip GTA
+// (REQUEST_VEHICLE_MOD, ADD_VEHICLE_MOD, REMOVE_VEHICLE_MOD, GIVE_VEHICLE_PAINTJOB, CHANGE_CAR_COLOUR). Tiada hook:
+// client lama tukar penunjuk GOT jadual warna + hook pengendali opcode + UsesSiren; di sini pintu satu baris.
+#include "../core/game.h"
+#include "../core/vehicle_mods.h"
+#include "mc_doors.h"
+#include "remote_gta.h"
+
+#include "mc_samp.h"
+
+#include "Code/Control/script.h"
+#include "Code/Core/Pools.h"
+#include "Code/Core/Timer.h"
+#include "Code/Core/player.h"
+#include "Code/ModelInfo/AtomicModelInfo.h"
+#include "Code/ModelInfo/ModelInfo.h"
+#include "Code/Peds/PlayerPed.h"
+#include "Code/Renderer/Streaming.h"
+#include "Code/Vehicles/Planes.h"
+#include "Code/Vehicles/Vehicle.h"
+
+namespace
+{
+constexpr uint16_t NoVehicle = 0xFFFF;
+
+// Warna kenderaan SA-MP 128-255 (palet tambahan SA-MP, RGB). 0-127 = jadual GTA (carcols.dat). Nilai sama dengan
+// client Android lama (game/patches.cpp g_mcVehicleColours[128..255], 23 Okt) dan SA-MP PC ApplyVehicleColorPatches.
+const uint32_t ExtraColours[128] = {
+    0x177517, 0x210606, 0x125478, 0x452A0D, 0x571E1E, 0x010701, 0x25225A, 0x2C89AA,  // 128-135
+    0x8A4DBD, 0x35963A, 0xB7B7B7, 0x464C8D, 0x84888C, 0x817867, 0x817A26, 0x6A506F,  // 136-143
+    0x583E6F, 0x8CB972, 0x824F78, 0x6D276A, 0x1E1D13, 0x1E1306, 0x1F2518, 0x2C4531,  // 144-151
+    0x1E4C99, 0x2E5F43, 0x1E9948, 0x1E9999, 0x999976, 0x7C8499, 0x992E1E, 0x2C1E08,  // 152-159
+    0x142407, 0x993E4D, 0x1E4C99, 0x198181, 0x1A292A, 0x16616F, 0x1B6687, 0x6C3F99,  // 160-167
+    0x481A0E, 0x7A7399, 0x746D99, 0x53387E, 0x222407, 0x3E190C, 0x46210E, 0x991E1E,  // 168-175
+    0x8D4C8D, 0x805B80, 0x7B3E7E, 0x3C1737, 0x733517, 0x781818, 0x83341A, 0x8E2F1C,  // 176-183
+    0x7E3E53, 0x7C6D7C, 0x020C02, 0x072407, 0x163012, 0x16301B, 0x642B4F, 0x368452,  // 184-191
+    0x999590, 0x818D96, 0x99991E, 0x7F994C, 0x839292, 0x788222, 0x2B3C99, 0x3A3A0B,  // 192-199
+    0x8A794E, 0x0E1F49, 0x15371C, 0x15273A, 0x375775, 0x060820, 0x071326, 0x20394B,  // 200-207
+    0x2C5089, 0x15426C, 0x103250, 0x241663, 0x692015, 0x8C8D94, 0x516013, 0x090F02,  // 208-215
+    0x8C573A, 0x52888E, 0x995C52, 0x99581E, 0x993A63, 0x998F4E, 0x99311E, 0x0D1842,  // 216-223
+    0x521E1E, 0x42420D, 0x4C991E, 0x082A1D, 0x96821D, 0x197F19, 0x3B141F, 0x745217,  // 224-231
+    0x893F8D, 0x7E1A6C, 0x0B370B, 0x27450D, 0x071F24, 0x784573, 0x8A653A, 0x732617,  // 232-239
+    0x319490, 0x56941D, 0x59163D, 0x1B8A2F, 0x38160B, 0x041804, 0x355D8E, 0x2E3F5B,  // 240-247
+    0x561A28, 0x4E0E27, 0x706C67, 0x3B3E42, 0x2E2D33, 0x7B7E7D, 0x4A4442, 0x28344E,  // 248-255
+};
+
+// addsiren (R5 g_hookSirenOnce + CVehicle::HasSiren, client lama McSirenList): kenderaan server yang ada siren. Pintu
+// UsesSiren dipanggil kerap, jadi senarai pendek (kenderaan addsiren sahaja). Penunjuk + handle pool: slot pool yang
+// dipakai semula kenderaan lain (GTA buang sendiri) tak dikira.
+constexpr int MaxSirens = 256;
+struct Siren
+{
+    const CVehicle *vehicle;
+    int32 handle;
+};
+Siren Sirens[MaxSirens];
+int SirenCount;
+bool SirenCreating;  // masa kenderaan addsiren dibina: audio GTA (CAEVehicleAudioEntity::Initialise) tanya UsesSiren
+
+unsigned ScriptEventLogs;
+int DriverLogged = -1;  // keputusan 09D3 terakhir yang dilog (log bila berubah sahaja)
+
+bool is_car(const CVehicle *v)
+{
+    // R5 GameGetVehicleSubtype == 1 (vtable CAutomobile): kereta biasa sahaja
+    return v && v->GetVehicleType() == VEHICLE_TYPE_CAR && v->GetRwObject();
+}
+
+bool component_model(uint16_t component)
+{
+    if (component < 1000 || component > 1193)
+        return false;
+    CBaseModelInfo *mi = CModelInfo::GetModelInfo(component);
+    return mi && mi->GetModelType() == MI_TYPE_ATOMIC;
+}
+
+CPlayerPed *local_ped()
+{
+    return FindPlayerPed(-1);
+}
+}  // namespace
+
+namespace mcsamp
+{
+namespace game
+{
+// R5 CVehicle::AddComponent / client lama: REQUEST_VEHICLE_MOD (komponen + pasangan kiri / kanan) + muat terus +
+// ADD_VEHICLE_MOD. Diminta tanpa bendera misi (macam model kenderaan vehicle_gta.cpp): kenderaan pegang rujukan model
+// sendiri (CVehicle::CreateUpgradeAtomic AddRef, RemoveUpgradeCB RemoveRef), jadi tiada model yang perlu dilepas.
+bool vehicle_add_component(uint16_t id, uint16_t component)
+{
+    CVehicle *v = vehicle_of(id);
+    if (!is_car(v) || !component_model(component))
+        return false;
+    if (!CStreaming::HasVehicleUpgradeLoaded(component))
+    {
+        CStreaming::RequestVehicleUpgrade(component, STRFLAG_FORCE_LOAD);
+        CTimer::Suspend();
+        CStreaming::LoadAllRequestedModels(false);
+        CTimer::Resume();
+        if (!CStreaming::HasVehicleUpgradeLoaded(component))
+            return false;
+    }
+    v->AddVehicleUpgrade(component);
+    return true;
+}
+
+// R5 CVehicle::RemoveComponent: arahan skrip REMOVE_VEHICLE_MOD (slot komponen tu dikosongkan)
+void vehicle_remove_component(uint16_t id, uint16_t component)
+{
+    CVehicle *v = vehicle_of(id);
+    if (is_car(v) && component_model(component))
+        v->RemoveVehicleUpgrade(component);
+}
+
+// R5 CVehicle::SetPaintjob: arahan skrip GIVE_VEHICLE_PAINTJOB (CVehicle::SetRemap; nombor tanpa paintjob = buang)
+void vehicle_paintjob(uint16_t id, uint8_t paintjob)
+{
+    CVehicle *v = vehicle_of(id);
+    if (is_car(v) && paintjob <= 3)
+        v->SetRemap(paintjob);
+}
+
+// R5 CVehicle::SetColor / UpdateColor: warna utama + kedua kenderaan GTA
+void vehicle_colours(uint16_t id, uint8_t c1, uint8_t c2)
+{
+    CVehicle *v = vehicle_of(id);
+    if (!v)
+        return;
+    if (v->m_colour1 != c1)
+        v->m_colour1 = c1;
+    if (v->m_colour2 != c2)
+        v->m_colour2 = c2;
+}
+
+bool vehicle_get_colours(uint16_t id, uint8_t &c1, uint8_t &c2)
+{
+    CVehicle *v = vehicle_of(id);
+    if (!v)
+        return false;
+    c1 = v->m_colour1;
+    c2 = v->m_colour2;
+    return true;
+}
+
+// vehicle_gta.cpp vehicle_create / vehicle_destroy: kenderaan addsiren
+void siren_creating(bool on)
+{
+    SirenCreating = on;
+}
+
+void siren_add(const CVehicle *v)
+{
+    if (!v || SirenCount >= MaxSirens)
+        return;
+    Sirens[SirenCount].vehicle = v;
+    Sirens[SirenCount].handle = CPools::GetVehiclePool().GetIndex((CVehicle *)v);
+    ++SirenCount;
+}
+
+void siren_remove(const CVehicle *v)
+{
+    for (int i = 0; i < SirenCount; ++i)
+        if (Sirens[i].vehicle == v)
+        {
+            Sirens[i] = Sirens[--SirenCount];
+            return;
+        }
+}
+}  // namespace game
+}  // namespace mcsamp
+
+// ---------------------------------------------------------------- pintu (mc/doors README #33-#36)
+
+// #33 CRunningScript::ProcessCommands2500To2599, opcode 09C6 (GTA: SET_ALL_CARS_IN_AREA_VISIBLE, kosong tanpa
+// parameter). Skrip SA-MP (SAMP/main.scm + script.img: carmod1, kasino, payung terjun) guna 09C6 dengan 4 parameter:
+// jenis, handle kenderaan, arg1, arg2 (R5 GameSetEventOpcode). Parameter mesti dibaca walau jenis bukan bengkel mod:
+// kalau tak, skrip baca parameter sebagai opcode = skrip rosak. Jenis 1..4 dari kenderaan SA-MP dihantar (RPC 96).
+extern "C" void mc_samp_script_event(void *script)
+{
+    if (!script || !mc_samp_active())
+        return;
+    ((CRunningScript *)script)->CollectParameters(4);
+    const int32 type = ScriptParams[0], handle = ScriptParams[1];
+    const uint32_t a1 = (uint32_t)ScriptParams[2], a2 = (uint32_t)ScriptParams[3];
+    uint16_t id = NoVehicle;
+    // CPool::GetAt tak semak hujung pool: handle dari skrip disemak dulu
+    if (type >= 1 && type <= 4 && handle >= 0 && (handle >> 8) < CPools::GetVehiclePool().GetSize())
+    {
+        CVehicle *v = CPools::GetVehiclePool().GetAt(handle);
+        if (v)
+            id = mcsamp::game::vehicle_id_of(v);
+    }
+    if (id != NoVehicle)
+    {
+        mcsamp::vehicle_mods_script_event((uint32_t)type, id, a1, a2);
+        return;
+    }
+    if (ScriptEventLogs < 20)
+    {
+        ++ScriptEventLogs;
+        mc_samp_log("SA-MP script event %d (%.8s): %s", (int)type, ((CRunningScript *)script)->ScriptName,
+                    type >= 1 && type <= 4 ? "not a SA-MP vehicle, not sent" : "not a mod shop event, ignored");
+    }
+}
+
+// #34 CRunningScript::ProcessCommands2500To2599, opcode 09D3 (GTA: IS_AMBIENT_CRIME_ENABLED, kosong tanpa keputusan).
+// SA-MP (R5 GamePlayerDriverOpcode): syarat BENAR bila pemain sendiri BUKAN pemandu. carmod1 "if not 09D3" = hanya
+// pemandu mula bengkel mod (dulu penumpang pun boleh, sebab keputusan syarat sebelum kekal).
+extern "C" void mc_samp_script_not_driver(void *script)
+{
+    if (!script || !mc_samp_active())
+        return;
+    CPlayerPed *p = local_ped();
+    const bool driver = p && p->m_nPedFlags.bInVehicle && p->m_pMyVehicle && p->m_pMyVehicle->pDriver == p;
+    ((CRunningScript *)script)->UpdateCompareFlag(!driver);
+    if (DriverLogged != (driver ? 1 : 0))
+    {
+        DriverLogged = driver ? 1 : 0;
+        mc_samp_log("mod shop check (script 09D3, %.8s): %s", ((CRunningScript *)script)->ScriptName,
+                    driver ? "we are the driver, the mod shop can start" : "we are not the driver, no mod shop");
+    }
+}
+
+// #35 SetEditableMaterialsCB (VehicleModelInfo.cpp), sebelum warna jadual ditulis ke bahan badan: warna 128-255 dari
+// palet SA-MP (jadual GTA 128 warna sahaja, indeks 128+ baca memori lain = warna berubah ikut kenderaan lain, client
+// lama 23 Okt). 1 = warna sudah ditulis.
+extern "C" int mc_samp_vehicle_colour(int index, void *rgba)
+{
+    if (index < 128 || index > 255 || !rgba || !mc_samp_active())
+        return 0;
+    const uint32_t c = ExtraColours[index - 128];
+    RwRGBA *col = (RwRGBA *)rgba;
+    col->red = (RwUInt8)(c >> 16);
+    col->green = (RwUInt8)(c >> 8);
+    col->blue = (RwUInt8)c;
+    return 1;
+}
+
+// #36 CVehicle::UsesSiren, baris pertama: kenderaan server addsiren = siren macam kenderaan polis (bunyi + butang hon
+// hidup / matikan siren). R5 hook UsesSiren sama.
+extern "C" int mc_samp_vehicle_siren(const void *vehicle)
+{
+    if (!SirenCreating && !SirenCount)
+        return 0;
+    if (!mc_samp_active())
+        return 0;
+    if (SirenCreating)
+        return 1;
+    for (int i = 0; i < SirenCount; ++i)
+        if (Sirens[i].vehicle == vehicle)
+            return CPools::GetVehiclePool().GetAt(Sirens[i].handle) == vehicle ? 1 : 0;
+    return 0;
+}

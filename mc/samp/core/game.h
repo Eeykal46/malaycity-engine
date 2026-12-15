@@ -215,9 +215,10 @@ struct VehicleSpawn
     uint8_t color1 = 0xFF, color2 = 0xFF;              // 0xFF = warna asal GTA (rawak carcols)
     float health = 1000.0f;
     uint8_t interior = 0;
+    bool siren = false;  // S8a addsiren: siren macam kenderaan polis (pintu #36 CVehicle::UsesSiren)
 };
 // Cipta kenderaan GTA (macam client lama CREATE_CAR + sudut + tangki / hidraulik / tayar + pintu tak berkunci).
-// false = model tak boleh dimuat / bukan kenderaan.
+// Warna dipasang teras selepas dicipta (S8a vehicle_mods.cpp). false = model tak boleh dimuat / bukan kenderaan.
 bool vehicle_create(const VehicleSpawn &v);
 // Buang kenderaan (penumpang + pemandu dikeluarkan dulu macam RemoveEveryoneFromVehicle client lama)
 void vehicle_destroy(uint16_t id);
@@ -385,5 +386,15 @@ void vehicle_trailer_apply(uint16_t trailer, const TrailerSync &d);
 // RPC 167: true = kenderaan yang sama-sama ada pemandu tak berlanggar (SA-MP PC: ProcessEntityCollision pulang 0;
 // di sini pintu mc_samp_no_collision dalam ProcessEntityCollision kereta / motosikal / trak raksasa / CPhysical)
 void vehicle_collisions(bool remote_off);
+
+// ---- S8a mod kenderaan: komponen, paintjob, warna 0-255, siren (addsiren), bengkel mod. Logik (bila, komponen sah,
+// RPC 96 / 57, warna dikekalkan) dalam teras vehicle_mods.cpp; jambatan ubah kenderaan GTA sahaja. Komponen + paintjob:
+// kereta (CAutomobile) sahaja macam R5, bukan motosikal / trak raksasa / quad / treler / heli / kapal terbang / bot.
+// Warna 128-255 (palet tambahan SA-MP) dilukis lewat pintu #35 (jadual GTA 128 warna sahaja).
+bool vehicle_add_component(uint16_t id, uint16_t component);  // model komponen dimuat dulu; false = bukan kereta / gagal
+void vehicle_remove_component(uint16_t id, uint16_t component);
+void vehicle_paintjob(uint16_t id, uint8_t paintjob);          // 0..2 paintjob, 3 = buang (kereta sahaja)
+void vehicle_colours(uint16_t id, uint8_t c1, uint8_t c2);     // warna utama + kedua (ditulis bila lain sahaja)
+bool vehicle_get_colours(uint16_t id, uint8_t &c1, uint8_t &c2);
 }  // namespace game
 }  // namespace mcsamp

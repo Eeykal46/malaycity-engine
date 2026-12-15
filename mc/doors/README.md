@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (32 pintu, 25 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026)
+## Senarai pintu (36 pintu, 28 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026)
 
 Asas SA-MP:
 
@@ -100,6 +100,16 @@ terus pulang 0 bila RPC 167 tak aktif (lalai) atau SA-MP OFF, jadi perlanggaran 
 | 30 | `Code/Vehicles/Bike.cpp` | `CBike::ProcessEntityCollision` | motosikal, basikal |
 | 31 | `Code/Vehicles/MonsterTruck.cpp` | `CMonsterTruck::ProcessEntityCollision` | trak raksasa |
 | 32 | `Code/Core/Physical.cpp` | `CPhysical::ProcessEntityCollision` (fail sama dengan pintu #25) | bot, keretapi, objek (objek bukan kenderaan: terus 0) |
+
+S8a mod kenderaan + bengkel mod (15 Dis 2026; `mc/samp/game_mobile/vehicle_mods_gta.cpp`). SA-MP OFF: setiap fungsi
+terus keluar, GTA asal tak berubah.
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 33 | `Code/Control/script13.cpp` | `CRunningScript::ProcessCommands2500To2599`, `case COMMAND_SET_ALL_CARS_IN_AREA_VISIBLE` (09C6) | `mc_samp_script_event(this);` | Skrip SA-MP (`SAMP/script.img`: carmod1, kasino, payung terjun) guna 09C6 dengan 4 parameter (jenis, kenderaan, arg1, arg2); GTA asal kosong tanpa baca parameter = skrip baca parameter sebagai opcode (rosak). Pintu baca 4 parameter (`CollectParameters(4)`) dan hantar event bengkel mod (jenis 1-4) sebagai RPC 96: `OnVehiclePaintjob` / `OnVehicleMod` / `OnVehicleRespray` / `OnEnterExitModShop`. SA-MP PC (R5 `GameSetEventOpcode`) dan client lama hook pengendali opcode yang sama. |
+| 34 | `Code/Control/script13.cpp` | sama, `case COMMAND_IS_AMBIENT_CRIME_ENABLED` (09D3) | `mc_samp_script_not_driver(this);` | SA-MP `PlayerDriverCustomOpcode` (R5 `GamePlayerDriverOpcode`): keputusan syarat BENAR bila pemain sendiri bukan pemandu. carmod1 "if not 09D3" = hanya pemandu mula bengkel. GTA asal kosong (keputusan syarat sebelum kekal = penumpang pun boleh). |
+| 35 | `Code/ModelInfo/VehicleModelInfo.cpp` | `SetEditableMaterialsCB`, sebelum warna jadual ditulis ke bahan badan | `if (mc_samp_vehicle_colour(index, RpMaterialGetColor(pMat))) return pMat;` | Warna kenderaan 128-255 (palet tambahan SA-MP): jadual GTA `ms_vehicleColourTable[128]` sahaja, indeks 128+ baca memori lain = warna berubah ikut kenderaan lain (client lama 23 Okt). Pintu tulis warna palet SA-MP. SA-MP PC ganti jadual (256 warna); client lama tukar penunjuk GOT jadual. |
+| 36 | `Code/Vehicles/Vehicle.cpp` | `CVehicle::UsesSiren`, baris pertama | `if (mc_samp_vehicle_siren(this)) return true;` | `addsiren` (`CreateVehicle` / `AddStaticVehicleEx`): kenderaan server dengan siren = siren macam kenderaan polis (bunyi audio + butang hon hidup / matikan, sync siren). Juga benar semasa kenderaan addsiren dibina (audio GTA baca `UsesSiren` dalam constructor). R5 hook `UsesSiren` sama; client lama juga. |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

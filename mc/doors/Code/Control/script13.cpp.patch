@@ -1,0 +1,18 @@
+--- a/src/Code/Control/script13.cpp
++++ b/src/Code/Control/script13.cpp
+@@ -117,6 +117,7 @@
+         UpdateCompareFlag(GetPedAttractorManager()->IsPedRegisteredWithEffect(pPed));
+         return 0;
+     case COMMAND_SET_ALL_CARS_IN_AREA_VISIBLE:
++        mc_samp_script_event(this);
+         return 0;
+     case COMMAND_SET_PLAYER_MODEL:
+         CollectParameters(2);
+@@ -226,6 +227,7 @@
+             g_LoadMonitor.DisableAmbientCrime();
+         return 0;
+     case COMMAND_IS_AMBIENT_CRIME_ENABLED:
++        mc_samp_script_not_driver(this);
+         return 0;
+     case COMMAND_CLEAR_WANTED_LEVEL_IN_GARAGE:
+         FindPlayerWanted(-1)->ClearWantedLevelAndGoOnParole();

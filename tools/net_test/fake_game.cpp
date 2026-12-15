@@ -5,7 +5,9 @@
 #include "mc_samp.h"
 
 #include "../../mc/samp/core/game.h"
+#include "../../mc/samp/core/vehicle_mods.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cctype>
@@ -130,6 +132,11 @@ struct FakeVehicle
     uint16_t trailer = 0xFFFF, towed_by = 0xFFFF;
     unsigned unoccupied_logs = 0, trailer_logs = 0;
     double coast_until = 0.0;  // geseran palsu: laju dari sync dikekal sampai masa ni (vehicle_tick)
+    // S8a: mod (komponen, paintjob, warna, siren)
+    std::vector<uint16_t> components;
+    int paintjob = -1;
+    int c1 = -1, c2 = -1;
+    bool siren = false;
 };
 FakeVehicle Vehicles[2000];
 uint16_t InVehicle = 0xFFFF;  // kenderaan yang pemain duduk (0xFFFF = berjalan kaki)
@@ -142,6 +149,25 @@ uint16_t PushId = 0xFFFF;
 double PushUntil;
 float PushVx, PushVy;
 bool PushWalk;  // ped kita jalan ikut kenderaan yang ditolak (macam rempuh motosikal sambil berjalan)
+// S8a pencetus "modshop": event skrip carmod1 (09C6) palsu untuk kenderaan yang kita pandu, satu setiap 0.6 s
+int ModshopStep = -1;
+double ModshopAt;
+uint16_t ModshopCar = 0xFFFF;
+
+// S8a: kereta biasa (CAutomobile) sahaja boleh dipasang komponen / paintjob (jambatan GTA: VEHICLE_TYPE_CAR)
+bool fake_car_model(int32_t m)
+{
+    static const int32_t not_cars[] = {
+        448, 461, 462, 463, 468, 471, 481, 509, 510, 521, 522, 523, 581, 586,                 // motosikal, basikal, quad
+        430, 446, 452, 453, 454, 472, 473, 484, 493, 595,                                      // bot
+        417, 425, 447, 465, 469, 487, 488, 497, 501, 548, 563,                                 // heli
+        460, 464, 476, 511, 512, 513, 519, 520, 553, 577, 592, 593,                            // kapal terbang
+        435, 450, 584, 591, 606, 607, 608, 610, 611, 449, 537, 538, 569, 570, 590, 444, 556, 557};  // treler, keretapi, trak raksasa
+    for (int32_t n : not_cars)
+        if (n == m)
+            return false;
+    return m >= 400 && m <= 611;
+}
 
 uint8_t max_passengers(int32_t model)
 {
@@ -278,6 +304,42 @@ void vehicle_tick()
                 P.y += PushVy * 50.0f * (float)dt;
             }
         }
+    }
+    // S8a: bengkel mod palsu (skrip carmod1 SA-MP: 09C6 masuk Loco Low Co, komponen, paintjob, warna, keluar).
+    // Komponen / paintjob / warna dipasang dulu pada kereta sendiri, macam skrip GTA sebelum 09C6.
+    if (ModshopStep >= 0 && now >= ModshopAt)
+    {
+        FakeVehicle &v = Vehicles[ModshopCar];
+        const uint16_t id = ModshopCar;
+        switch (ModshopStep)
+        {
+        case 0:
+            mcsamp::vehicle_mods_script_event(4, id, 1, 2);
+            break;
+        case 1:
+        case 2:
+        {
+            const uint16_t c = ModshopStep == 1 ? 1010 : 1009;
+            if (std::find(v.components.begin(), v.components.end(), c) == v.components.end())
+                v.components.push_back(c);
+            mcsamp::vehicle_mods_script_event(2, id, c, 0);
+            break;
+        }
+        case 3:
+            v.paintjob = 2;
+            mcsamp::vehicle_mods_script_event(1, id, 2, 0);
+            break;
+        case 4:
+            v.c1 = 3;
+            v.c2 = 1;
+            mcsamp::vehicle_mods_script_event(3, id, 3, 1);
+            break;
+        default:
+            mcsamp::vehicle_mods_script_event(4, id, 0, 0);
+            break;
+        }
+        ModshopStep = ModshopStep >= 5 ? -1 : ModshopStep + 1;
+        ModshopAt = now + 0.6;
     }
     // S7b: geseran palsu. Kenderaan tanpa pemandu yang tak ditolak / ditarik berhenti 0.3 s lepas laju terakhir dari
     // sync (GTA: kenderaan kosong perlahan lalu pegun, laju jadi sifar), supaya CI tiada sync 209 berbalas tanpa henti.
@@ -1009,7 +1071,8 @@ bool vehicle_create(const VehicleSpawn &s)
     v.z = s.z;
     v.angle = s.angle;
     v.health = s.health;
-    mc_samp_log("FAKE vehicle_create id %u model %d", (unsigned)s.id, (int)s.model);
+    v.siren = s.siren;
+    mc_samp_log("FAKE vehicle_create id %u model %d%s", (unsigned)s.id, (int)s.model, s.siren ? " siren" : "");
     return true;
 }
 
@@ -1602,6 +1665,62 @@ void vehicle_collisions(bool remote_off)
     mc_samp_log("FAKE vehicle_collisions remote off %d", last);
 }
 
+// ---- S8a mod kenderaan palsu (warna dilog bila berubah sahaja: teras tulis setiap frame)
+bool vehicle_add_component(uint16_t id, uint16_t component)
+{
+    if (!vehicle_exists(id) || !fake_car_model(Vehicles[id].model))
+        return false;
+    FakeVehicle &v = Vehicles[id];
+    const bool had = std::find(v.components.begin(), v.components.end(), component) != v.components.end();
+    if (!had)
+        v.components.push_back(component);
+    mc_samp_log("FAKE vehicle_add_component id %u component %u%s", (unsigned)id, (unsigned)component,
+                had ? " (already there)" : "");
+    return true;
+}
+
+void vehicle_remove_component(uint16_t id, uint16_t component)
+{
+    if (!vehicle_exists(id) || !fake_car_model(Vehicles[id].model))
+        return;
+    std::vector<uint16_t> &c = Vehicles[id].components;
+    const auto it = std::find(c.begin(), c.end(), component);
+    const bool had = it != c.end();
+    if (had)
+        c.erase(it);
+    mc_samp_log("FAKE vehicle_remove_component id %u component %u%s", (unsigned)id, (unsigned)component,
+                had ? "" : " (was not there)");
+}
+
+void vehicle_paintjob(uint16_t id, uint8_t paintjob)
+{
+    if (!vehicle_exists(id) || !fake_car_model(Vehicles[id].model))
+        return;
+    Vehicles[id].paintjob = paintjob <= 2 ? paintjob : -1;
+    mc_samp_log("FAKE vehicle_paintjob id %u paintjob %u", (unsigned)id, (unsigned)paintjob);
+}
+
+void vehicle_colours(uint16_t id, uint8_t c1, uint8_t c2)
+{
+    if (!vehicle_exists(id))
+        return;
+    FakeVehicle &v = Vehicles[id];
+    if (v.c1 == c1 && v.c2 == c2)
+        return;
+    v.c1 = c1;
+    v.c2 = c2;
+    mc_samp_log("FAKE vehicle_colours id %u colors %u/%u", (unsigned)id, (unsigned)c1, (unsigned)c2);
+}
+
+bool vehicle_get_colours(uint16_t id, uint8_t &c1, uint8_t &c2)
+{
+    if (!vehicle_exists(id) || Vehicles[id].c1 < 0)
+        return false;
+    c1 = (uint8_t)Vehicles[id].c1;
+    c2 = (uint8_t)Vehicles[id].c2;
+    return true;
+}
+
 void process()
 {
     // S5c: tembakan palsu semasa "fire": peluru senjata di tangan turun (server nampak lewat paket 204)
@@ -1685,6 +1804,20 @@ void fake_vehicle_action(const char *action)
     {
         DriveUntil = seconds() + 3.0;
         mc_samp_log("FAKE drive 3 s");
+    }
+    else if (!strcmp(action, "modshop"))
+    {
+        // S8a: event bengkel mod palsu untuk kenderaan yang kita pandu (skrip carmod1 tak wujud dalam game palsu)
+        if (InVehicle == 0xFFFF || Seat != 0)
+        {
+            mc_samp_log("FAKE modshop: we do not drive a vehicle");
+            return;
+        }
+        ModshopCar = InVehicle;
+        ModshopStep = 0;
+        ModshopAt = seconds() + 0.2;
+        mc_samp_log("FAKE modshop: vehicle %u, carmod1 script events (enter Loco Low Co, components 1010 + 1009, "
+                    "paintjob 2, colors 3/1, exit) every 0.6 s", (unsigned)InVehicle);
     }
     else if (!strcmp(action, "push"))
     {

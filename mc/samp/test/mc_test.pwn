@@ -50,9 +50,14 @@
 // kerusi 1, CI tolak kereta), AttachTrailerToVehicle, kau pandu trak + treler (sync 200 treler + sync 210:
 // OnTrailerUpdate, GetVehicleTrailer), DetachTrailerFromVehicle, DisableRemoteVehicleCollisions 1 lalu MC_Walker pandu
 // Sultan menembusi trak kau, DisableRemoteVehicleCollisions 0.
+// S8a: mod kenderaan. Taip /s8 = urutan S8: Savanna warna SA-MP 128 / 200 + addsiren, AddVehicleComponent (nitro,
+// hidraulik, roda), ChangeVehiclePaintjob, ChangeVehicleColor 135 / 240, RemoveVehicleComponent hidraulik, dunia maya
+// 10 -> 0 (StreamIn semula dengan mod), kau pandu (hon = siren), di Loco Low Co sebagai penumpang (bengkel TAK buka)
+// lalu pemandu (bengkel buka sendiri: beli, cuba warna, keluar = OnEnterExitModShop / OnVehicleMod / OnVehiclePaintjob
+// / OnVehicleRespray). Skrip tolak nitro 2x (1009) dalam OnVehicleMod.
 #include <a_samp>
 
-#define TEST_PHASE "S7b"
+#define TEST_PHASE "S8a"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -1989,6 +1994,206 @@ public TestS7bStep(playerid)
     return 1;
 }
 
+// ---- S8a mod kenderaan: komponen, paintjob, warna 0-255, addsiren, bengkel mod ----
+// Savanna (lowrider, Loco Low Co) di tempat Buffalo S7. Loco Low Co: bulatan skrip carmod1 SA-MP (kereta berhenti di
+// dalam 4 m = bengkel buka sendiri, pemandu sahaja).
+#define S8_CAR_X 2520.0
+#define S8_CAR_Y -1674.0
+#define S8_CAR_Z 13.4
+#define S8_SHOP_X 2645.11
+#define S8_SHOP_Y -2045.75
+#define S8_SHOP_Z 13.2
+
+forward TestS8Step(playerid);
+
+new S8Car = INVALID_VEHICLE_ID;
+new S8Mods, S8Paintjobs, S8Resprays, S8ShopEnter, S8ShopExit;
+
+public OnVehicleMod(playerid, vehicleid, componentid)
+{
+    S8Mods++;
+    if (componentid == 1009)
+    {
+        // ujian: skrip tolak nitro 2x. open.mp hantar RemoveVehicleComponent ke pemain (komponen dibuang dari kereta
+        // dia); server 0.3.7 tak hantar (komponen kekal untuk dia, pemain lain tak nampak)
+        printf("[TEST S8] OnVehicleMod id %d vehicle %d component %d: rejected (return 0)", playerid, vehicleid, componentid);
+        return 0;
+    }
+    printf("[TEST S8] OnVehicleMod id %d vehicle %d component %d", playerid, vehicleid, componentid);
+    return 1;
+}
+
+public OnVehiclePaintjob(playerid, vehicleid, paintjobid)
+{
+    S8Paintjobs++;
+    printf("[TEST S8] OnVehiclePaintjob id %d vehicle %d paintjob %d", playerid, vehicleid, paintjobid);
+    return 1;
+}
+
+public OnVehicleRespray(playerid, vehicleid, color1, color2)
+{
+    S8Resprays++;
+    printf("[TEST S8] OnVehicleRespray id %d vehicle %d colors %d/%d", playerid, vehicleid, color1, color2);
+    return 1;
+}
+
+public OnEnterExitModShop(playerid, enterexit, interiorid)
+{
+    if (enterexit)
+    {
+        S8ShopEnter++;
+    }
+    else
+    {
+        S8ShopExit++;
+    }
+    printf("[TEST S8] OnEnterExitModShop id %d enterexit %d interior %d", playerid, enterexit, interiorid);
+    return 1;
+}
+
+public TestS8Step(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s8"), delay = 3000, w = WalkerId, message[192];
+    new bool:walker = (w != INVALID_PLAYER_ID && IsPlayerConnected(w));
+    switch (step)
+    {
+        case 1:
+        {
+            if (IsPlayerInAnyVehicle(playerid))
+            {
+                RemovePlayerFromVehicle(playerid);
+            }
+            if (S8Car != INVALID_VEHICLE_ID)
+            {
+                DestroyVehicle(S8Car);
+            }
+            // warna palet tambahan SA-MP (128 hijau gelap, 200 perang), addsiren 1, respawn 120 s
+            S8Car = CreateVehicle(567, S8_CAR_X, S8_CAR_Y, S8_CAR_Z, 90.0, 128, 200, 120, 1);
+            S8Mods = 0;
+            S8Paintjobs = 0;
+            S8Resprays = 0;
+            S8ShopEnter = 0;
+            S8ShopExit = 0;
+            SetPlayerPos(playerid, S8_CAR_X, S8_CAR_Y - 6.0, S8_CAR_Z);
+            SetPlayerFacingAngle(playerid, 0.0);
+            SetCameraBehindPlayer(playerid);
+            printf("[TEST S8] step 1: Savanna %d created, colors 128/200, siren 1", S8Car);
+            S5bSay(playerid, "[TEST S8] step 1: a Savanna in SA-MP colors 128 (dark green) / 200 (brown) in front of you");
+        }
+        case 2:
+        {
+            AddVehicleComponent(S8Car, 1010);  // nitro 10x
+            AddVehicleComponent(S8Car, 1087);  // hidraulik
+            AddVehicleComponent(S8Car, 1079);  // roda Cutter
+            ChangeVehiclePaintjob(S8Car, 1);
+            ChangeVehicleColor(S8Car, 135, 240);
+            print("[TEST S8] step 2: components 1010 (nitro) + 1087 (hydraulics) + 1079 (wheels), paintjob 1, colors 135/240");
+            S5bSay(playerid, "[TEST S8] step 2: new wheels, paintjob pattern, light blue (135); hydraulics + nitro inside");
+            delay = 4000;
+        }
+        case 3:
+        {
+            RemoveVehicleComponent(S8Car, 1087);
+            format(message, sizeof message, "[TEST S8] step 3: RemoveVehicleComponent 1087: slots nitro %d, hydraulics %d, wheels %d",
+                   GetVehicleComponentInSlot(S8Car, CARMODTYPE_NITRO), GetVehicleComponentInSlot(S8Car, CARMODTYPE_HYDRAULICS),
+                   GetVehicleComponentInSlot(S8Car, CARMODTYPE_WHEELS));
+            print(message);
+            S5bSay(playerid, "[TEST S8] step 3: RemoveVehicleComponent: hydraulics removed (wheels + paintjob stay)");
+        }
+        case 4:
+        {
+            SetVehicleVirtualWorld(S8Car, 10);
+            S5bSay(playerid, "[TEST S8] step 4: virtual world 10: the Savanna disappears");
+            delay = 2000;
+        }
+        case 5:
+        {
+            SetVehicleVirtualWorld(S8Car, 0);
+            S5bSay(playerid, "[TEST S8] step 5: virtual world 0: it comes back with the same wheels, paintjob and colors");
+        }
+        case 6:
+        {
+            PutPlayerInVehicle(playerid, S8Car, 0);
+            if (walker)
+            {
+                PutPlayerInVehicle(w, S8Car, 1);
+            }
+            S5bSay(playerid, "[TEST S8] step 6: you drive it: tap the horn = siren on / off (addsiren, sound only)");
+            delay = 6000;
+        }
+        case 7:
+        {
+            // penumpang tanpa pemandu dalam bulatan bengkel: carmod1 09D3 = bukan pemandu, bengkel tak buka. Tukar
+            // kerusi dulu (di Grove Street), baru kereta dialih: kalau dialih dulu, kau masih pemandu sekejap di situ
+            if (walker && GetPlayerVehicleID(w) == S8Car)
+            {
+                RemovePlayerFromVehicle(w);
+            }
+            PutPlayerInVehicle(playerid, S8Car, 1);
+            SetVehiclePos(S8Car, S8_SHOP_X, S8_SHOP_Y, S8_SHOP_Z);
+            SetVehicleZAngle(S8Car, 0.0);
+            S5bSay(playerid, "[TEST S8] step 7: Loco Low Co, you are a passenger: the mod shop must NOT open (driver only)");
+            delay = 8000;
+        }
+        case 8:
+        {
+            GivePlayerMoney(playerid, 100000);
+            PutPlayerInVehicle(playerid, S8Car, 0);
+            if (walker)
+            {
+                PutPlayerInVehicle(w, S8Car, 1);
+            }
+            SetPVarInt(playerid, "s8wait", 0);
+            S5bSay(playerid, "[TEST S8] step 8: you drive: the mod shop opens by itself. Buy something, try a color, exit");
+            delay = 1000;
+        }
+        case 9:
+        {
+            // tunggu keluar bengkel (OnEnterExitModShop 0), maks 120 s
+            new waited = GetPVarInt(playerid, "s8wait");
+            if (!S8ShopExit && waited < 120)
+            {
+                SetPVarInt(playerid, "s8wait", waited + 1);
+                SetTimerEx("TestS8Step", 1000, false, "i", playerid);
+                return 1;
+            }
+            format(message, sizeof message,
+                   "[TEST S8] step 9: mod shop enter %d / exit %d, OnVehicleMod %d, OnVehiclePaintjob %d, OnVehicleRespray %d, nitro slot %d",
+                   S8ShopEnter, S8ShopExit, S8Mods, S8Paintjobs, S8Resprays, GetVehicleComponentInSlot(S8Car, CARMODTYPE_NITRO));
+            print(message);
+            S5bSay(playerid, S8ShopExit ? ("[TEST S8] step 9: you left the mod shop") : ("[TEST S8] step 9: 120 s, no mod shop exit"));
+            delay = 2000;
+        }
+        case 10:
+        {
+            if (walker && GetPlayerVehicleID(w) == S8Car)
+            {
+                RemovePlayerFromVehicle(w);
+            }
+            RemovePlayerFromVehicle(playerid);
+            DestroyVehicle(S8Car);
+            S8Car = INVALID_VEHICLE_ID;
+            SetPlayerPos(playerid, 2480.0, -1680.0, 13.5);
+            S5bSay(playerid, "[TEST S8] step 10: the Savanna is removed, you go back to Grove Street");
+            delay = 1000;
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S8] done");
+            printf("[TEST S8] done: id %d, all S8 steps sent by the server", playerid);
+            SetPVarInt(playerid, "s8", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s8", step + 1);
+    SetTimerEx("TestS8Step", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- arahan ujian ----
 
 public OnPlayerCommandText(playerid, cmdtext[])
@@ -2120,6 +2325,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS7bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S7B] /s7b received: the trailer + unoccupied sync test starts");
         printf("[TEST S7B] sequence started by /s7b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s8", true))
+    {
+        new step = GetPVarInt(playerid, "s8");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S8] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s8", 1);
+        SetTimerEx("TestS8Step", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S8] /s8 received: the vehicle mods + mod shop test starts");
+        printf("[TEST S8] sequence started by /s8 (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/pos", true))

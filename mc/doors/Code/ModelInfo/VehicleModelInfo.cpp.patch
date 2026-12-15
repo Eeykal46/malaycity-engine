@@ -1,0 +1,10 @@
+--- a/src/Code/ModelInfo/VehicleModelInfo.cpp
++++ b/src/Code/ModelInfo/VehicleModelInfo.cpp
+@@ -1526,6 +1526,7 @@
+         *(*ppData)++ = (u_native)RpMaterialGetColor(pMat);
+         *(*ppData)++ = 4;
+         *(*ppData)++ = *(uint32 *)RpMaterialGetColor(pMat);
++        if (mc_samp_vehicle_colour(index, RpMaterialGetColor(pMat))) return pMat;
+         RpMaterialGetColor(pMat)->red = ms_vehicleColourTable[index].red;
+         RpMaterialGetColor(pMat)->green = ms_vehicleColourTable[index].green;
+         RpMaterialGetColor(pMat)->blue = ms_vehicleColourTable[index].blue;

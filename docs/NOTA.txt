@@ -1357,3 +1357,59 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   https://github.com/Eeykal46/malaycity-engine/actions/runs/49330780626/artifacts/16776277721 , IPA
   https://github.com/Eeykal46/malaycity-engine/actions/runs/49330780538/artifacts/16775858983 . SA-MP test 030910b
   masih jalan (kod sama dengan 4f7654c yang dah lulus).
+- 15 Dec 2026 08:52 MYT (eeeykal46): S8a MOD KENDERAAN + BENGKEL MOD KOD SIAP. User 08:22 "sambung" (lepas S7b, belum
+  uji; aku anggap fasa seterusnya dan beritahu dia "siap" = teruskan uji S7b) -> S8 Kenderaan 3 dibahagi 2 batch: S8a 6
+  item (57, 96, komponen + paintjob, event bengkel 09C6, pemandu sahaja 09D3, addsiren), S8b 5 item (keretapi, surfing,
+  drive-by, gari hantar + papar) kemudian.
+  - Kajian: client R5 (ref/r5 0.3.DL-R1 dibina semula: events.cpp GameProcessIncomingEvent / GameProcessOutgoingEvent /
+    GameSetEventOpcode / GamePlayerDriverOpcode, vehicle.cpp AddComponent / RemoveComponent / SetPaintjob / SetColor /
+    UpdateColor, netrpc.cpp ScrWorldVehicleAdd + ScmEvent, scriptrpc.cpp RemoveComponent, hooks.cpp siren), client
+    Android lama (events.cpp, vehicle.cpp, netrpc.cpp, hooks.cpp 09C6 / 09D3 / 01B4-06ED-0790 / UsesSiren, patches.cpp
+    jadual 256 warna, mc_vehicle_components.h), open.mp (SCMEvent read u32 kenderaan / a1 / a2 / jenis, write u16 pemain +
+    u32 jenis / kenderaan / a1 / a2; PlayerSCMEventHandler: pemandu sahaja, komponen sah dulu, OnVehicleMod tolak = RPC 57
+    ke pemain; EnterExitModShop disiar ke pemain strim kecuali pengirim; setPaintJob / addComponent / setColour siar ke
+    semua strim; StreamIn Mods u8 (komponen - 999), Paintjob (+1), BodyColour i32 -1), skrip SA-MP 0.3.7 (main.scm =
+    md5 ab72a2f3, script.img = 6e142bb5, sama dengan pakej PC user): carmod1 09C6 "4 kereta 1 kedai" sebelum
+    select_interior 1/2/3, "1 kereta pj 0" selepas 06ED, "2 kereta komponen 0" selepas 096B, "3 kereta c1 c2" selepas
+    03F3 bila keluar, "4 kereta 0 0" keluar; 09C6 juga dalam kasino (5) + payung terjun (22/26/27/29). Bulatan bengkel:
+    Transfender LS 1042.013,-1019.927,31.127 r4/4/2, Loco Low Co 2645.112,-2045.745,12.607 r4/4/4 (lowrider), WAA
+    -2723.845,217.804,3.585 r4/4/1. Decomp: 09C6 = SET_ALL_CARS_IN_AREA_VISIBLE dan 09D3 = IS_AMBIENT_CRIME_ENABLED
+    kedua-dua "return 0" tanpa CollectParameters / UpdateCompareFlag (jadi skrip SA-MP yang guna 09C6 rosak sebelum S8a:
+    parameter dibaca sebagai opcode), ms_vehicleColourTable[128], UsesSiren ikut model, SetRemap(i) = m_remaps[i] (4
+    slot, kosong = buang), AddVehicleUpgrade perlu model dimuat (CreateUpgradeAtomic AddRef, RemoveUpgradeCB RemoveRef),
+    CPool::GetAt tak semak hujung.
+  - Teras baru mc/samp/core/vehicle_mods.cpp + .h: vehicle_mods_created (StreamIn: bait warna bila bukan kedua-dua 0xFF =
+    SetColor, kereta: komponen slot+999 + paintjob-1, warna badan bila bukan kedua-dua -1 = SetColor; macam R5
+    CVehiclePool::Create + ScrWorldVehicleAdd), rpc_scm_event (96: 1 paintjob (u8 <= 3 macam R5 + client lama), 2
+    komponen, 3 warna, 4 pemandu lain masuk / keluar bengkel dengan kita penumpang = vehicle_interior + interior +
+    set_controllable macam R5), rpc_remove_component (57), vehicle_mods_process (warna server ditulis setiap frame kecuali
+    in_mod_shop, R5 UpdateColor), vehicle_mods_script_event (RPC 96 u32 id/a1/a2/jenis RELIABLE_ORDERED macam client
+    lama; jenis 3 = warna sendiri jadi warna server, jenis 4 a1 0 = warna GTA sekarang dikekalkan). vehicle_components.cpp
+    = jadual open.mp SDK (MIT, disemak sama 1272 perkataan) + Tornado 1192/1193. vehicles.cpp: StreamIn baca warna badan
+    i32 x2, VehicleSpawn.siren, vehicle_mods_created / destroyed. network.cpp daftar RPC + reset, local_player.cpp
+    vehicle_mods_process setiap frame. MC_SAMP_PHASE S8a.
+  - Jambatan baru mc/samp/game_mobile/vehicle_mods_gta.cpp: kereta = VEHICLE_TYPE_CAR + RwObject (R5 subtype 1),
+    komponen = model atomik 1000-1193, RequestVehicleUpgrade(FORCE_LOAD) + LoadAllRequestedModels + AddVehicleUpgrade
+    (tanpa bendera misi: kenderaan pegang rujukan sendiri; ms_linkedUpgrades private), RemoveVehicleUpgrade, SetRemap,
+    m_colour1 / 2, senarai siren (penunjuk + handle pool, maks 256) + SirenCreating semasa vehicle_create (audio GTA baca
+    UsesSiren dalam constructor). vehicle_gta.cpp: siren_creating / siren_add / siren_remove, warna tak lagi dipasang
+    masa dicipta (teras). Palet SA-MP 128-255 dari client lama (patches.cpp).
+  - Pintu #33-#36 (36 pintu / 28 fail): script13.cpp 09C6 "mc_samp_script_event(this);" (CollectParameters(4) walau
+    jenis bukan 1-4, handle disemak hujung pool, kenderaan SA-MP -> teras), 09D3 "mc_samp_script_not_driver(this);"
+    (UpdateCompareFlag(!pemandu), log bila berubah), VehicleModelInfo.cpp SetEditableMaterialsCB "if
+    (mc_samp_vehicle_colour(index, RpMaterialGetColor(pMat))) return pMat;" sebelum 3 baris warna jadual, Vehicle.cpp
+    UsesSiren "if (mc_samp_vehicle_siren(this)) return true;". Tak diikut dari client lama: kesan event bengkel dari
+    01B4 / 06ED / 0790 (untuk script.img GTA asal tanpa 09C6): main.scm SA-MP + script.img SA-MP mesti berpasangan
+    (indeks skrip luar), jadi telefon guna carmod1 SA-MP; kalau log tiada "mod shop check (script 09D3" = tanya saiz
+    SAMP/script.img (190 KB SA-MP / 550 KB GTA).
+  - Ujian: fake_game S8a (komponen / paintjob / warna / siren, kereta = bukan senarai motosikal / bot / heli / kapal
+    terbang / treler / keretapi / trak raksasa), pencetus "modshop" (6 event carmod1 palsu 0.6 s sekali: masuk Loco Low
+    Co, 1010, 1009, paintjob 2, warna 3/1, keluar). PAWN /s8 10 langkah: Savanna 567 warna 128/200 addsiren, 1010 + 1087
+    + 1079 + paintjob 1 + warna 135/240, RemoveVehicleComponent 1087, dunia maya 10 -> 0, pandu + MC_Walker penumpang (hon
+    = siren), Loco Low Co penumpang 8 s (bengkel tak buka) lalu pemandu (tukar kerusi dulu, baru kereta dialih), tunggu
+    OnEnterExitModShop 0 maks 120 s, kiraan, buang. OnVehicleMod tolak 1009. CI: Test_D 650 s (cmd:/s8 wait:44),
+    MC_Walker 660 s, pencetus on:[TEST_S8]_step_8:=modshop@2, 23 semakan Test_D + 12 MC_Walker + 11 server S8. Panduan
+    mc/samp/test/S8_PANDUAN.md.
+  - Semakan tempatan: units.py tampal semua (script13 2 pintu, VehicleModelInfo 1, Vehicle 1), check_a64 lulus 3 fail
+    bertampal + vehicle_mods_gta + vehicle_gta + vehicle_mods + vehicle_components + vehicles + network + local_player,
+    ci/build.sh tanpa amaran baru, pawncc tanpa amaran, YAML sah; ci/run.sh penuh tengah jalan.

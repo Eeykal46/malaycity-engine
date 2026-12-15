@@ -1,0 +1,10 @@
+--- a/src/Code/Vehicles/Vehicle.cpp
++++ b/src/Code/Vehicles/Vehicle.cpp
+@@ -1912,6 +1912,7 @@
+ 
+ Bool8 CVehicle::UsesSiren() const
+ {
++    if (mc_samp_vehicle_siren(this)) return true;
+     switch (GetModelIndex())
+     {
+     case MODEL_FIRETRUK:

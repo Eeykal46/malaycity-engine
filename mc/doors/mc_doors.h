@@ -77,6 +77,19 @@ void mc_samp_ped_render(void *ped);
 // (DisableRemoteVehicleCollisions RPC 167 aktif dan kedua-dua kenderaan SA-MP ada pemandu; game_mobile/vehicle_sync_gta.cpp).
 int mc_samp_no_collision(void *entity, void *other);
 
+// S8a CRunningScript::ProcessCommands2500To2599 opcode 09C6 (GTA kosong): event skrip SA-MP, 4 parameter dibaca (jenis,
+// kenderaan, arg1, arg2); bengkel mod (jenis 1..4) -> RPC 96 (game_mobile/vehicle_mods_gta.cpp). SA-MP OFF: tiada ubah.
+void mc_samp_script_event(void *script);
+
+// S8a opcode 09D3 (GTA kosong): keputusan syarat = pemain sendiri BUKAN pemandu (carmod1: hanya pemandu mula bengkel).
+void mc_samp_script_not_driver(void *script);
+
+// S8a SetEditableMaterialsCB: warna kenderaan 128-255 (palet SA-MP) ditulis ke rgba (RwRGBA); 1 = sudah ditulis.
+int mc_samp_vehicle_colour(int index, void *rgba);
+
+// S8a CVehicle::UsesSiren, baris pertama: 1 = kenderaan server addsiren (siren macam kenderaan polis).
+int mc_samp_vehicle_siren(const void *vehicle);
+
 #ifdef __cplusplus
 }
 #endif

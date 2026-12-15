@@ -89,6 +89,14 @@ PAWN bila ada server.
   `mc_samp_no_collision` dalam 4 `ProcessEntityCollision`. Teras baru `vehicle_sync.cpp`, jambatan baru
   `vehicle_sync_gta.cpp`. Di luar senarai, belum: blip pudar kenderaan kosong dalam 200 m ("car scanner" app lama,
   warna 1004; risiko slot blip radar 175 penuh).
+- **S8 Kenderaan 3: dibahagi 2 batch** (15 Dis 08:22, user "sambung" lepas S7b). **S8a mod kenderaan + bengkel mod kod
+  siap 15 Dis, tunggu CI + uji** (`mc/samp/test/S8_PANDUAN.md`, `/s8`): StreamIn 164 warna 0-255 (bait warna + warna
+  badan, macam R5 `CVehiclePool::Create` + `ScrWorldVehicleAdd`) + 14 komponen + paintjob + addsiren; RPC 96 dari server
+  (paintjob, komponen dengan jadual sah open.mp, warna, pemain lain masuk / keluar bengkel = penumpang ikut interior +
+  kawalan mati); RPC 57; warna server dikekalkan setiap frame kecuali dalam bengkel (R5 UpdateColor); bengkel mod =
+  skrip SA-MP carmod1 09C6 -> RPC 96 keluar (OnEnterExitModShop / OnVehicleMod / OnVehiclePaintjob / OnVehicleRespray),
+  09D3 hanya pemandu. Teras baru `vehicle_mods.cpp` + `vehicle_components.cpp`, jambatan baru `vehicle_mods_gta.cpp`,
+  pintu #33-#36 (09C6, 09D3, warna 128-255, UsesSiren). S8b (keretapi, surfing, drive-by, penumpang bergari) kemudian.
 
 ## S0 Asas, tiada server (19)
 
@@ -261,7 +269,7 @@ kod siap 14 Dis 2026: teras `vehicles.cpp` (terima 200 / 211, RPC 26 / 154, kelu
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 164 | StreamInVehicle (model, kedudukan, sudut, warna 0-127, nyawa, interior; kerosakan dipakai S7a; keretapi = S8, komponen / paintjob / siren / warna 128-255 = S8) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 164 | StreamInVehicle (model, kedudukan, sudut, warna, nyawa, interior; kerosakan dipakai S7a; warna 0-255 + warna badan, komponen, paintjob, siren = S8a; keretapi = S8b) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 165 | StreamOutVehicle (pemain dalam kenderaan dikeluarkan dulu) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 26 | EnterVehicle (pemain lain mula naik: task GTA lari ke pintu, buka, duduk; pemandu / penumpang pintu terdekat) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 154 | ExitVehicle (pemain lain mula keluar: TASK_LEAVE_ANY_CAR dengan animasi) | RPC server → client | siap (lulus CI) | belum | belum | belum |
@@ -304,16 +312,20 @@ jambatan `mc/samp/game_mobile/vehicle_sync_gta.cpp`, pintu #29-#32 (`mc/doors/RE
 
 ## S8 Kenderaan 3 (11)
 
+S8a (6 item) kod siap 15 Dis 2026: teras `mc/samp/core/vehicle_mods.cpp` + `vehicle_components.cpp` (+ `vehicles.cpp`:
+StreamIn warna badan + siren), jambatan `mc/samp/game_mobile/vehicle_mods_gta.cpp`, pintu #33-#36
+(`mc/doors/README.md`). S8b (5 item: keretapi, surfing, drive-by, gari) kemudian.
+
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 57 | RemoveVehicleComponent | RPC server → client | belum | belum | belum | belum |
-| 96 | OnVehicleMod / Paintjob / Respray / OnEnterExitModShop | RPC client → server | belum | belum | belum | belum |
+| 57 | RemoveVehicleComponent (S8a: komponen dibuang; open.mp juga hantar bila skrip tolak dalam OnVehicleMod) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
+| 96 | OnVehicleMod / Paintjob / Respray / OnEnterExitModShop (S8a: event skrip carmod1 09C6 jenis 1-4, RELIABLE_ORDERED macam client lama) + terima dari server (paintjob, komponen, warna, masuk / keluar bengkel pemandu = penumpang ikut interior) | RPC dua arah | siap (tunggu CI) | belum | belum | belum |
 | — | Surfing kenderaan (dalam on-foot) | paket sync, hantar + terima | belum | belum | belum | belum |
 | — | Keretapi (lokomotif + gerabak) | sistem | belum | belum | belum | belum |
-| — | Komponen + paintjob kenderaan | sistem | belum | belum | belum | belum |
-| — | Event bengkel mod GTA → server (0x09C6) | sistem | belum | belum | belum | belum |
-| — | Hanya pemandu mula bengkel (0x09D3) | sistem | belum | belum | belum | belum |
-| — | addsiren | sistem | belum | belum | belum | belum |
+| — | Komponen + paintjob kenderaan (S8a: StreamIn 14 slot + paintjob, kereta sahaja, komponen tak sah diabaikan; warna 0-255 + warna badan, warna server dikekalkan setiap frame; pintu #35 warna 128-255) | sistem | siap (tunggu CI) | belum | belum | belum |
+| — | Event bengkel mod GTA → server (0x09C6; S8a pintu #33: 4 parameter dibaca walau jenis lain, kasino / payung terjun tak rosak) | sistem | siap (tunggu CI) | belum | belum | belum |
+| — | Hanya pemandu mula bengkel (0x09D3; S8a pintu #34) | sistem | siap (tunggu CI) | belum | belum | belum |
+| — | addsiren (S8a: StreamIn siren, pintu #36 UsesSiren + masa dicipta) | sistem | siap (tunggu CI) | belum | belum | belum |
 | — | Drive-by penumpang | sistem | belum | belum | belum | belum |
 | — | Penumpang bergari (hantar) | sistem | belum | belum | belum | belum |
 | — | Penumpang bergari (papar pemain lain) | sistem | belum | belum | belum | belum |

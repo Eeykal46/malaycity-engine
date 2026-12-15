@@ -1,0 +1,135 @@
+# Panduan uji S8: mod kenderaan + bengkel mod (S8a)
+
+Server ujian sama dengan S3-S7 (laptop, **samp-server 0.3.7-R2**, WiFi sama, port 7777, NPC `MC_Walker` dengan
+`maxnpc 1` + folder `npcmodes`). Gamemode `mc_test` kini fasa **S8a**: konsol tulis `phase S8a`, pulau telefon
+`MALAYCITY TEST S8a`, garis debug bawah skrin `MALAYCITY SA-MP S8a`. Uji S7 dulu (`S7_PANDUAN.md`), lepas tu `/s8`.
+
+Beri user **satu langkah setiap mesej** (tunggu dia kata siap).
+
+S8 dibuat separuh-separuh. **S8a (batch ni, 15 Dis 2026)**: mod kenderaan (ikut client R5 / client Android lama
+`ScmEvent`, `ProcessIncommingEvent`, `CVehicle::AddComponent` / `SetPaintJob` / `SetColor` / `UpdateColor`,
+`WorldVehicleAdd`).
+- **Komponen + paintjob + warna dari server**: `AddVehicleComponent`, `ChangeVehiclePaintjob`, `ChangeVehicleColor`
+  (RPC 96 dari server) dan `RemoveVehicleComponent` (RPC 57). Komponen + paintjob untuk kereta biasa sahaja (macam
+  SA-MP). Komponen yang tak sesuai dengan model diabaikan (GTA crash kalau dipasang; jadual open.mp, macam client
+  lama).
+- **StreamIn** (RPC 164): warna 0-255 (warna 128-255 = palet tambahan SA-MP, dulu tak dipasang), 14 slot komponen,
+  paintjob, warna badan (`ChangeVehicleColor`) dan **addsiren** (`CreateVehicle(..., addsiren 1)`: siren macam kereta
+  polis, butang hon hidup / matikan siren).
+- **Warna server dikekalkan** setiap frame (macam R5): Pay 'n' Spray / skrip GTA tak boleh ubah warna kenderaan yang
+  ada warna server, kecuali semasa kau dalam bengkel mod.
+- **Bengkel mod** (Transfender, Loco Low Co, Wheel Arch Angels): skrip SA-MP `carmod1` (dalam `SAMP/script.img`) guna
+  opcode 09C6 = telefon hantar RPC 96 ke server: masuk / keluar (`OnEnterExitModShop`), komponen (`OnVehicleMod`),
+  paintjob (`OnVehiclePaintjob`), warna bila keluar (`OnVehicleRespray`). Skrip server boleh tolak komponen (return 0
+  dalam `OnVehicleMod`). Opcode 09D3 = **hanya pemandu mula bengkel** (penumpang tak boleh, dulu boleh). Dulu kedua-dua
+  opcode kosong dalam GTA: parameter 09C6 dibaca sebagai opcode = skrip bengkel / kasino / payung terjun boleh rosak.
+- **Pemain lain bawa kau masuk bengkel**: kau penumpang kereta dia = kau ikut interior bengkel tanpa kawalan, keluar =
+  interior 0 + kawalan semula (macam R5).
+
+Pintu baru #33-#36 (`mc/doors/README.md`): 09C6 + 09D3 dalam `script13.cpp`, warna 128-255 dalam
+`VehicleModelInfo.cpp`, siren dalam `Vehicle.cpp`. Tiada UI baru (menu bengkel = menu GTA).
+
+Belum (S8b): keretapi, surfing kenderaan, drive-by penumpang, penumpang bergari.
+
+## Uji S1 hingga S8a sekali (satu sesi server)
+
+Ikut `S7_PANDUAN.md` "Uji S1 hingga S7b sekali" sampai `[TEST S7B] done`, **jangan `/q`**, lepas tu langkah 3-6 di
+bawah.
+
+## Laptop
+
+1. Tutup server kalau sedang jalan. Muat turun artifact **amx** dari run CI "PAWN" terbaru, salin `mc_test.amx` ke
+   folder `gamemodes` (ganti yang lama). Folder `npcmodes` sama dengan S6 / S7.
+2. Jalankan `samp-server.exe`. Konsol: `phase S8a`, `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`.
+
+## iPhone
+
+3. Pasang IPA baru, SA-MP ON, MAIN, `CLASS 01`, **SPAWN** (atau terus lepas S7b). Mula rakam skrin. Taip `/s8`, hantar.
+   Hijau `[TEST S8] /s8 received: the vehicle mods + mod shop test starts`. Skrip pindah kau sendiri. Setiap langkah ada
+   mesej biru:
+
+   | Langkah | Telefon patut nampak | Kau buat |
+   |---|---|---|
+   | 1 | **Savanna** 6 m di depan kau, warna **hijau gelap (128) + perang (200)**, bukan warna rawak | - |
+   | 2 | **roda baru** (Cutter), **corak paintjob** pada badan, warna **biru muda** (135) | - |
+   | 3 | roda + paintjob kekal (hidraulik dibuang: tak nampak dari luar) | - |
+   | 4 | Savanna **hilang** (dunia maya 10) | - |
+   | 5 | Savanna **muncul semula** dengan roda, paintjob, warna yang sama | - |
+   | 6 | kau duduk **pemandu**, MC_Walker penumpang | **ketik butang hon sekali**: **siren berbunyi** (Savanna tiada lampu siren); ketik lagi = siren mati; tekan lama = hon biasa |
+   | 7 | kau dialih ke **Loco Low Co** sebagai **penumpang** (tiada pemandu): **bengkel TAK buka** (tiada skrin gelap / menu) selama 8 s | jangan buat apa-apa |
+   | 8 | kau dialih ke **kerusi pemandu**: skrin gelap, kereta masuk bengkel, **menu bengkel** keluar | beli sesuatu (contoh roda, hidraulik, stereo), cuba **Respray** (warna) atau **paintjob**, lepas tu keluar menu (butang kembali sampai keluar bengkel) |
+   | 9 | lepas keluar bengkel: `[TEST S8] step 9: you left the mod shop` (kalau tak masuk bengkel, tunggu 120 s) | - |
+   | 10 | Savanna hilang, kau balik ke Grove Street, hijau `[TEST S8] done` | - |
+
+   Tengok juga (rakaman): mod yang kau beli **kekal** lepas keluar bengkel, warna baru (kalau Respray) kekal, warna tak
+   berkelip / bertukar ikut kereta lain (warna 128-255).
+4. Konsol laptop (apa server nampak):
+   - langkah 1: `step 1: Savanna N created, colors 128/200, siren 1`.
+   - langkah 3: `step 3: RemoveVehicleComponent 1087: slots nitro 1010, hydraulics 0, wheels 1079`.
+   - langkah 8 (dalam bengkel): `OnEnterExitModShop id M enterexit 1 interior 2` (2 = Loco Low Co), setiap barang dibeli
+     `OnVehicleMod id M vehicle N component C`, paintjob `OnVehiclePaintjob id M vehicle N paintjob P`, keluar
+     `OnVehicleRespray id M vehicle N colors A/B` (SA-MP panggil ni setiap kali keluar, walau warna sama) +
+     `OnEnterExitModShop id M enterexit 0 interior 0`.
+   - langkah 9: `step 9: mod shop enter 1 / exit 1, OnVehicleMod K, OnVehiclePaintjob P, OnVehicleRespray 1, nitro slot S`.
+   - Nitro 2x (1009) **ditolak skrip** (`component 1009: rejected (return 0)`): server 0.3.7 tak buang dari kereta kau
+     (pemain lain tak nampak); server open.mp (CI) hantar RemoveVehicleComponent ke kau.
+5. (Pilihan) taip `/s8` lagi untuk ulang.
+6. Akhir sekali `/q`. Hantar: `log.txt` telefon (Files > MalayCity), rakaman skrin S8 langkah 1-10, isi konsol laptop.
+
+## Baris log telefon yang dicari
+
+- Langkah 1: `StreamInVehicle id N model 567 at (...) angle 90, colors 128/200, ...` + `StreamInVehicle id N mods: 0
+  components, paintjob -1, body colors -1/-1, siren 1`.
+- Langkah 2: `vehicle N (model 567): component 1010 added (ScmEvent)` (juga 1087, 1079), `vehicle N: paintjob 1 set
+  (ScmEvent)`, `vehicle N: colors 135/240 (ScmEvent)`.
+- Langkah 3: `RemoveVehicleComponent: vehicle N component 1087 removed`.
+- Langkah 5: `StreamInVehicle id N mods: 2 components, paintjob 1, body colors 135/240, siren 1` +
+  `component 1010 added (StreamIn)`, `component 1079 added (StreamIn)`.
+- Langkah 7: `mod shop check (script 09D3, carmod1): we are not the driver, no mod shop`.
+- Langkah 8: `mod shop check (script 09D3, carmod1): we are the driver, the mod shop can start`, `mod shop event:
+  vehicle N enters Loco Low Co (interior 2), RPC 96 sent`, `mod shop event: vehicle N component C, RPC 96 sent`,
+  `mod shop event: vehicle N paintjob P, RPC 96 sent`, `mod shop event: vehicle N colors A/B, RPC 96 sent`,
+  `mod shop event: vehicle N leaves the mod shop, RPC 96 sent`. Server hantar balik ke semua: `component C added
+  (ScmEvent)`, `paintjob P set (ScmEvent)`, `colors A/B (ScmEvent)`.
+- Peranti kedua (pemain lain, penumpang kereta kau): `mod shop: X (id ..) enters Loco Low Co with vehicle N, we are a
+  passenger: interior of the shop, controls off`, keluar `... leaves the mod shop with vehicle N, we are a passenger:
+  interior 0, controls on`.
+
+## Kalau pelik
+
+- Langkah 1 warna rawak / warna berkelip: cari `StreamInVehicle id N model 567` dalam log (`colors 128/200`?). Hantar
+  rakaman + log.
+- Langkah 2 tiada roda / paintjob: cari `component 1079` dan `paintjob 1` dalam log. `not valid for this model` /
+  `not added (...)` = hantar log.
+- Langkah 6 hon tak hidupkan siren: cari `siren 1` dalam baris `StreamInVehicle id N mods` (tiada = server tak hantar
+  addsiren). Hantar rakaman (bunyi).
+- Langkah 7 bengkel terbuka walau kau penumpang: cari `mod shop check (script 09D3` dalam log. **Tiada langsung** =
+  `SAMP/script.img` bukan skrip SA-MP: semak saiz fail tu (Files > On My iPhone > MALAYCITY > SAMP > `script.img`):
+  ~190 KB = SA-MP, ~550 KB = skrip GTA asal. Beritahu saiz.
+- Langkah 8 bengkel tak buka: pastikan kereta betul-betul berhenti di pintu Loco Low Co (cuba undur sikit lalu masuk
+  perlahan). Cari `we are the driver` dalam log. Hantar rakaman + log.
+- Langkah 8 bengkel buka tapi konsol tiada `OnEnterExitModShop`: cari `mod shop event:` dalam log. Tiada = skrip bengkel
+  tiada 09C6 (semak saiz `SAMP/script.img` macam atas). Ada tapi konsol tiada = hantar log + konsol.
+- Crash bila masuk / keluar bengkel atau bila beli barang: hantar log (baris terakhir) + rakaman.
+- Barang yang dibeli hilang lepas keluar bengkel: hantar rakaman + log (`RemoveVehicleComponent`).
+
+## Uji tanpa telefon (CI)
+
+Workflow `SA-MP test` (open.mp Linux + bot): bot `Test_D` taip `/s8` lepas S7b (~554 s selepas spawn). Pencetus
+`modshop` 2 s lepas mesej langkah 8: game palsu buat event skrip carmod1 (09C6) untuk kereta yang dipandu, satu setiap
+0.6 s: masuk Loco Low Co (interior 2), komponen 1010 + 1009 (pasang dulu pada kereta sendiri), paintjob 2, warna 3/1,
+keluar. Semakan `Test_D`: StreamIn Savanna (model 567, warna 128 / 200, siren), komponen 1010 / 1087 / 1079 +
+paintjob 1 + warna 135 / 240 dari server (RPC 96), RPC 57 buang 1087, StreamIn semula dengan 2 komponen + paintjob 1 +
+warna badan 135 / 240 + siren, 6 event bengkel dihantar (RPC 96), RPC 57 buang 1009 (skrip tolak), done. `MC_Walker`:
+mod yang sama dari server, StreamIn semula, masuk bengkel sebagai penumpang (interior 2 + kawalan mati), paintjob 2 +
+warna 3 / 1 dari server, keluar (interior 0 + kawalan hidup). Server: Savanna dicipta, slot komponen lepas
+RemoveVehicleComponent, OnEnterExitModShop 1 / 0, OnVehicleMod 1010 + 1009 (ditolak), OnVehiclePaintjob 2,
+OnVehicleRespray 3 / 1, langkah 9 kiraan + nitro 1010, done. Bengkel sebenar (skrip carmod1 GTA, menu, 09D3), rupa
+komponen / paintjob / warna 128-255 dan bunyi siren hanya telefon boleh sahkan.
+
+## Fungsi S8 ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Teras S8a (`mc/samp/core/vehicle_mods.cpp`: StreamIn warna 0-255 + komponen + paintjob + warna badan, RPC 96 terima jenis 1-4 + hantar, RPC 57, warna server dikekalkan; `vehicle_components.cpp`: jadual komponen sah open.mp) | siap (CI tempatan), tunggu CI + uji | belum build (kod sama) | belum build (kod sama) |
+| Jambatan S8a (`mc/samp/game_mobile/vehicle_mods_gta.cpp`: REQUEST / ADD / REMOVE_VEHICLE_MOD, GIVE_VEHICLE_PAINTJOB, warna, siren addsiren; pintu #33-#36 09C6 / 09D3 / warna 128-255 / UsesSiren) | siap (semakan aarch64 salinan bertampal), tunggu CI + uji | belum build (kod + patch sama) | belum (jambatan GTA PC F6) |

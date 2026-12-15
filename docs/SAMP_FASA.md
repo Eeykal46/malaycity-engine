@@ -181,7 +181,20 @@ dua kali.
   Teras baru `vehicle_sync.cpp`, jambatan baru `vehicle_sync_gta.cpp`; tiada UI baru. Di luar senarai (belum): blip pudar
   kenderaan kosong dalam 200 m (app lama "car scanner", warna 1004), sebab slot blip radar 175 boleh penuh.
 - **S8 Kenderaan 3 (11):** RemoveComponent (57), komponen + paintjob, bengkel mod (96) + event bengkel + pemandu sahaja,
-  keretapi, surfing kenderaan, drive-by penumpang, penumpang bergari (hantar + papar), addsiren.
+  keretapi, surfing kenderaan, drive-by penumpang, penumpang bergari (hantar + papar), addsiren. Dibahagi 2 batch (15 Dis,
+  user "sambung"). **S8a mod kenderaan + bengkel mod kod siap 15 Dis** (ikut client R5 events.cpp
+  GameProcessIncomingEvent / GameProcessOutgoingEvent / GameSetEventOpcode / GamePlayerDriverOpcode, CVehicle::
+  AddComponent / SetPaintjob / SetColor / UpdateColor, ScrWorldVehicleAdd + client Android lama ScmEvent,
+  ProcessIncommingEvent, patches.cpp 256 warna, hooks.cpp 09C6 / 09D3 / UsesSiren; format open.mp SCMEvent,
+  StreamInVehicle, RemoveVehicleComponent): StreamIn warna 0-255 + warna badan + 14 komponen + paintjob + addsiren; RPC 96
+  dari server jenis 1-4 (pemain lain masuk bengkel dengan kita penumpang = interior bengkel + kawalan mati); RPC 57;
+  warna server dikekalkan setiap frame kecuali dalam bengkel; komponen tak sah untuk model diabaikan (jadual open.mp SDK,
+  GTA crash kalau dipasang). Bengkel mod: skrip SA-MP carmod1 (`SAMP/script.img`) 09C6 = RPC 96 keluar (event jenis lain
+  dari kasino / payung terjun dibaca tapi tak dihantar, dulu parameter jadi opcode = skrip rosak), 09D3 = hanya pemandu.
+  Pintu #33-#36 (`script13.cpp` 09C6 + 09D3, `VehicleModelInfo.cpp` warna 128-255, `Vehicle.cpp` UsesSiren). Tak diikut
+  dari app lama: kesan event bengkel dari opcode GTA asal (01B4 / 06ED / 0790, untuk `script.img` GTA asal tanpa 09C6),
+  sebab data SA-MP kita bawa `SAMP/main.scm` + `script.img` SA-MP (berpasangan: indeks skrip luar mesti sama). S8b
+  (keretapi, surfing kenderaan, drive-by penumpang, penumpang bergari) kemudian.
 - **S9 Senjata + mati (9):** Bullet (206; GiveWeapon 22, ResetWeapons 21, ArmedWeapon 67, Ammo 145 dipindah ke
   S5c), Give/TakeDamage (115) + kita mangsa, friendly fire, PlayerDeath (166), OnPlayerDeath (53: asas sudah S2; di sini
   pembunuh + senjata pemain lain), kill feed (55), Explosion (79), StuntBonus (104).

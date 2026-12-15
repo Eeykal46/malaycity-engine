@@ -36,5 +36,10 @@ void matrix_from_quat(float w, float x, float y, float z, CVector &right, CVecto
 // ikut sync 200) dan bila ped dibuang
 void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now);
 void vehicle_remote_cleanup(uint16_t id);
+// S8a (vehicle_mods_gta.cpp): kenderaan addsiren. siren_creating(true) sepanjang kenderaan dibina (audio GTA tanya
+// UsesSiren dalam constructor), siren_add lepas dibina, siren_remove sebelum dibuang.
+void siren_creating(bool on);
+void siren_add(const CVehicle *v);
+void siren_remove(const CVehicle *v);
 }  // namespace game
 }  // namespace mcsamp

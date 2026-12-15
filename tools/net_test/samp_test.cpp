@@ -19,6 +19,8 @@
 //        S6c: tap:passenger / tap:driver (ketik baris panel kerusi butang G: kenderaan dari "UI gp" terakhir)
 //        S7a: crash (kenderaan yang dipandu rosak macam langgar dinding: teras hantar RPC 106)
 //        S7b: push (kenderaan kosong terdekat / yang kita duduk sebagai penumpang ditolak 2 m/s selama 2 s: sync 209)
+//        S8a: modshop (event skrip carmod1 palsu untuk kenderaan yang kita pandu, 0.6 s sekali: masuk Loco Low Co,
+//        komponen 1010 + 1009, paintjob 2, warna 3/1, keluar = RPC 96)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
 //        kali seterusnya: SPAWN. Selang 1.5 s. bot_spawn: terus SPAWN kelas 0 (S3). walk: game palsu hantar sync
@@ -45,7 +47,7 @@ void fake_walk(bool on);  // fake_game.cpp (S3: arg "walk")
 void fake_stick_up(double duration);  // fake_game.cpp (S5b: pencetus "stick")
 void fake_attack();                   // fake_game.cpp (S5b: pencetus "attack")
 void fake_aim(double duration, bool fire);  // fake_game.cpp (S5c: pencetus "aim" / "fire")
-void fake_vehicle_action(const char *action);  // fake_game.cpp (S6a: enter / exit / drive, S7a: crash, S7b: push)
+void fake_vehicle_action(const char *action);  // fake_game.cpp (S6a: enter / exit / drive, S7a: crash, S7b: push, S8a: modshop)
 namespace
 {
 std::mutex Lock;
@@ -234,7 +236,7 @@ void run_triggers()
         else if (t.action == "fire")
             fake_aim(3.0, true);
         else if (t.action == "enter" || t.action == "exit" || t.action == "drive" || t.action == "crash" ||
-                 t.action == "push")
+                 t.action == "push" || t.action == "modshop")
             fake_vehicle_action(t.action.c_str());
         else if (t.action == "tap:passenger" || t.action == "tap:driver")
             tap_seat(t.action == "tap:passenger");

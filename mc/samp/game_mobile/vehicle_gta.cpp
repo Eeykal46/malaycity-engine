@@ -123,10 +123,16 @@ bool vehicle_create(const VehicleSpawn &s)
         return false;
     // CCarCtrl::CreateCarForScript tanpa PlaceOnRoadProperly + ClearSpaceForMissionEntity: SA-MP beri kedudukan tepat
     // dan kenderaan server lain berdekatan tak boleh dibuang. Kedudukan + sudut ditetapkan sebelum CWorld::Add.
+    // S8a addsiren: audio GTA (CAEVehicleAudioEntity::Initialise) tanya UsesSiren masa kenderaan dibina (R5
+    // g_hookSirenOnce, client lama g_bMcSirenCreating)
+    siren_creating(s.siren);
     CVehicle *v = CModelInfo::IsBoatModel(s.model) ? (CVehicle *)new CBoat(s.model, MISSION_VEHICLE)
                                                    : CCarCtrl::GetNewVehicleDependingOnCarModel(s.model, MISSION_VEHICLE);
+    siren_creating(false);
     if (!v)
         return false;
+    if (s.siren)
+        siren_add(v);
     // client lama: z + 0.25 kecuali motosikal / basikal
     const float lift = v->GetBaseVehicleType() == VEHICLE_TYPE_BIKE ? 0.0f : 0.25f;
     v->SetPosition(CVector(s.x, s.y, s.z + lift));
@@ -148,11 +154,7 @@ bool vehicle_create(const VehicleSpawn &s)
     v->m_nVehicleFlags.bPetrolTankIsWeakPoint = false;
     v->m_nVehicleFlags.bTyresDontBurst = true;
     v->m_eDoorLockState = CARLOCK_UNLOCKED;
-    // warna 0..127 (jadual GTA); 0xFF = warna asal model; 128..255 (palet tambahan SA-MP) = S8
-    if (s.color1 < 128)
-        v->m_colour1 = s.color1;
-    if (s.color2 < 128)
-        v->m_colour2 = s.color2;
+    // warna: teras pasang selepas dicipta (S8a vehicle_mods.cpp, R5 CVehiclePool::Create SetColor 0-255)
     v->m_nHealth = s.health;
     v->SetAreaCode(s.interior);
     CWorld::Add(v);
@@ -171,6 +173,7 @@ void vehicle_destroy(uint16_t id)
     warp_out(v->pDriver, v);
     for (int i = 0; i < 8; ++i)
         warp_out(v->pPassengers[i], v);
+    siren_remove(v);  // S8a addsiren
     // arahan skrip DELETE_CAR
     CWorld::Remove(v);
     CWorld::RemoveReferencesToDeletedObject(v);

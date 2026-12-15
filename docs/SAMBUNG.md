@@ -1,7 +1,12 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S7b sync kenderaan tambahan: kod siap 14 Dis malam; tunggu uji iPhone S1 hingga S7b sekali**
-(S7 Kenderaan 2 lengkap: S7a + S7b). User 23:03 "nanti aku test, langkah seterusnya" (lepas S7a) → S7b dibina: sync 209
+**Fasa sekarang:** F4 SA-MP **S8a mod kenderaan + bengkel mod: kod siap 15 Dis pagi; tunggu CI + uji iPhone S1 hingga
+S8a sekali.** User 15 Dis 08:22 "sambung" (lepas S7b, belum uji) → S8 Kenderaan 3 dibahagi 2 batch: S8a (komponen +
+paintjob + warna 0-255 + addsiren, RPC 57, RPC 96 dua arah, bengkel mod 09C6 + 09D3) dulu, S8b (keretapi, surfing,
+drive-by, penumpang bergari) kemudian. Teras `mc/samp/core/vehicle_mods.cpp` + `vehicle_components.cpp` (jadual komponen
+sah open.mp SDK), jambatan `mc/samp/game_mobile/vehicle_mods_gta.cpp`, pintu #33-#36, PAWN `/s8`, panduan
+`mc/samp/test/S8_PANDUAN.md`.
+S7b sync kenderaan tambahan: kod siap 14 Dis malam, CI lulus (S7 Kenderaan 2 lengkap: S7a + S7b). User 23:03 "nanti aku test, langkah seterusnya" (lepas S7a) → S7b dibina: sync 209
 kenderaan kosong (hantar + terima), treler RPC 148 / 149 + treler dalam sync 200 + sync 210, RPC 167 + pintu #29-#32
 `mc_samp_no_collision` (4 `ProcessEntityCollision`). Teras `mc/samp/core/vehicle_sync.cpp`, jambatan
 `mc/samp/game_mobile/vehicle_sync_gta.cpp`, PAWN `/s7b`, panduan `S7_PANDUAN.md` bahagian S7b.
@@ -24,7 +29,7 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 15 Dec 2026 00:11 (S7b CI lulus: SA-MP test 4f7654c, iOS 030910b; tunggu uji iPhone S1-S7b)
+**Kemas kini terakhir:** 15 Dec 2026 08:51 (S8a mod kenderaan kod siap, semakan tempatan lulus; tunggu CI + uji iPhone S1-S8a)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -90,6 +95,9 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
   keadaan kenderaan (8 item, tiada UI baru) dulu, S7b treler + tanpa pemandu + 167 kemudian. 21:42 **"sambung"** → S7a
   dibina (PAWN `/s7`). 23:03 **"nanti aku test, langkah  seterusnya"** (lepas S7a) → S7b dibina (PAWN `/s7b`, pintu
   #29-#32, tiada UI baru).
+- 15 Dis 08:22: **"sambung"** (lepas S7b, belum uji; dianggap fasa seterusnya, beritahu user: "siap" = teruskan uji) →
+  S8 Kenderaan 3 dibahagi 2 batch: S8a mod kenderaan + bengkel mod dulu (PAWN `/s8`, pintu #33-#36, tiada UI baru:
+  menu bengkel = menu GTA), S8b keretapi + surfing + drive-by + gari kemudian.
 
 ## Fungsi ikut platform (peraturan 9 Dis: semua mesti sama)
 | Fungsi | iOS | Android 32/64 (F5) | PC (F6) |
@@ -123,7 +131,9 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 | SA-MP S7a keadaan kenderaan (`vehicle_state.cpp` + `vehicle_state_gta.cpp`: RPC 24/161/106/123/65 terima, 106/136 hantar, kerosakan StreamIn, kebal R5, enjin / lampu setiap frame, objektif, bangkai 15 s) | siap (CI 92ed7ec: Test_D /s7 + MC_Walker + server lulus, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | SA-MP S7b sync kenderaan tambahan (`vehicle_sync.cpp` + `vehicle_sync_gta.cpp`: sync 209 hantar + terima, RPC 148 / 149 / 167, treler dalam sync 200 + sync 210 hantar + terima; pintu #29-#32 `mc_samp_no_collision`) | siap (CI lulus: SA-MP test 4f7654c Test_D /s7b + MC_Walker + server, iOS 1ea31b2), tunggu uji | belum build (kod + patch sama) | belum build (kod sama; jambatan GTA PC F6) |
 | Pintu #29-#32 `ProcessEntityCollision` (Automobile / Bike / MonsterTruck / Physical, `mc/doors`) | siap (iOS 1ea31b2 dibina dengan 4 fail bertampal), tunggu uji | belum build (patch sama) | belum (F6) |
-| SA-MP S8-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
+| SA-MP S8a mod kenderaan + bengkel mod (`vehicle_mods.cpp` + `vehicle_components.cpp` + `vehicle_mods_gta.cpp`: StreamIn warna 0-255 + komponen + paintjob + siren, RPC 96 dua arah, RPC 57, warna server dikekalkan, event bengkel carmod1 09C6 + 09D3) | siap (semakan tempatan lulus), tunggu CI + uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
+| Pintu #33-#36 (`script13.cpp` 09C6 + 09D3, `VehicleModelInfo.cpp` warna 128-255, `Vehicle.cpp` UsesSiren, `mc/doors`) | siap (semakan aarch64 salinan bertampal), tunggu CI + uji | belum build (patch sama) | belum (F6) |
+| SA-MP S8b-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -185,21 +195,22 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
   HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-0. **Uji iPhone S1 hingga S7b sekali** (user 13 Dis: S1-S3 sekali 12:15, S4 ditambah 20:33, S5a 20:59, S5b malam,
-   S5c 14 Dis 01:20, S6a 11:37, S6b 12:24, S6c 16:50, S7a 17:58, S7b 23:03 "nanti aku test, langkah seterusnya") ikut
+0. **Uji iPhone S1 hingga S8a sekali** (user 13 Dis: S1-S3 sekali 12:15, S4 ditambah 20:33, S5a 20:59, S5b malam,
+   S5c 14 Dis 01:20, S6a 11:37, S6b 12:24, S6c 16:50, S7a 17:58, S7b 23:03 "nanti aku test, langkah seterusnya", S8a 15
+   Dis 08:22 "sambung") ikut
    `mc/samp/test/S3_PANDUAN.md` "Uji S1 + S2 + S3 sekali" (+ `S2_PANDUAN.md` untuk S1/S2), lepas tu
-   `mc/samp/test/S4_PANDUAN.md` langkah 4-12, `S5_PANDUAN.md`, `S6_PANDUAN.md`, `S7_PANDUAN.md`. Server: laptop Windows user,
+   `mc/samp/test/S4_PANDUAN.md` langkah 4-12, `S5_PANDUAN.md`, `S6_PANDUAN.md`, `S7_PANDUAN.md`, `S8_PANDUAN.md`. Server: laptop Windows user,
    **samp-server 0.3.7-R2**, `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot iPhone
    172.20.10.x). Dengan NPC telefon id 1 dan pulau 2 PLAYERS. Satu langkah setiap mesej:
    1. (Diberi 13 Dis 12:20 amx S3, 20:57 amx S4, malam amx S5, 14 Dis 02:10 amx S5c, 12:22 amx S6a, 16:50 amx S6b,
-      17:41 amx S6c, 22:28 amx S7a; user belum buat; **beri semula dengan amx S7b**) Muat turun amx (run PAWN 49330780626,
-      030910b): https://github.com/Eeykal46/malaycity-engine/actions/runs/49330780626/artifacts/16776277721 ,
+      17:41 amx S6c, 22:28 amx S7a, 15 Dis 00:20 amx S7b; user belum buat; **beri semula dengan amx S8a**) Muat turun amx
+      (run PAWN S8a: link ditambah lepas CI GitHub lulus),
       salin `mc_test.amx` ke `gamemodes` (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` +
       `recordings/mc_walk.rec` + `mc_show.rec` + `mc_aim.rec` + `mc_drive.rec`).
    2. `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan `samp-server.exe`:
-      konsol `phase S7b`, `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
+      konsol `phase S8a`, `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
       `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
-   3. Pasang IPA (run iOS 49330780538, 030910b = kod 4f7654c, nametag B + chat A + S5a + S5b + panel kekunci + S5c + S6a + S6b + S6c
+   3. Pasang IPA (run iOS S8a: link ditambah lepas CI GitHub lulus; S7b: run 49330780538, nametag B + chat A + S5a + S5b + panel kekunci + S5c + S6a + S6b + S6c
       panel kerusi G + S7a keadaan kenderaan + S7b treler / kenderaan kosong / perlanggaran):
       https://github.com/Eeykal46/malaycity-engine/actions/runs/49330780538/artifacts/16775858983 , SA-MP ON, MAIN.
    4. S2: `S2_PANDUAN.md` langkah 4-10 (SPAWN polis CLASS 02, langkah S2 automatik, SPAWN lepas ForceClassSelection).
@@ -223,11 +234,14 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
       penggera + kunci, kerosakan, hilang + muncul dengan kerosakan, plat MC S7A + respawn, interior 5 / 0, kau pandu
       + langgar, keluar, nyawa 0 = meletup 25 m di depan, bangkai hilang). S7b: `S7_PANDUAN.md` langkah 6-7 (`/s7b`:
       trak + treler, rempuh NRG-500 sampai tumbang, penumpang Sultan, treler lompat ke trak, pandu trak + treler ke
-      barat, treler dilepas, MC_Walker pandu Sultan tembus trak kau). `/q` paling akhir (app tutup).
+      barat, treler dilepas, MC_Walker pandu Sultan tembus trak kau). S8a: `S8_PANDUAN.md` langkah 3-4 (`/s8`: Savanna
+      warna 128 / 200, komponen + paintjob + warna dari server, dunia maya 10 -> 0, hon = siren, Loco Low Co sebagai
+      penumpang (bengkel tak buka) lalu pemandu (beli + Respray + keluar)). `/q` paling akhir (app tutup).
    8. Hantar `log.txt` + konsol laptop + gambar/rakaman skrin (S5b: jetpack, tari, botol, gari, MC_Walker jetpack, panel
       kekunci; S5c: kau tembak, MC_Walker bidik + tembak; S6a: langkah 1-10; S6b: langkah 2-5 MC_Walker pandu + undur;
-      S6c: langkah 1-5 panel kerusi + kamera dipusing; S7a: langkah 1-14; S7b: langkah 1-11) + `SAMP/savedpositions.txt`.
-   Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + S4 + S5a + S5b + S5c + S6a + S6b + S6c + S7a + S7b +
+      S6c: langkah 1-5 panel kerusi + kamera dipusing; S7a: langkah 1-14; S7b: langkah 1-11; S8a: langkah 1-10) +
+      `SAMP/savedpositions.txt`.
+   Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + S4 + S5a + S5b + S5c + S6a + S6b + S6c + S7a + S7b + S8a +
    notis + nametag + chat + panel kekunci + panel kerusi) dan `PELAN_FASA.md`. Gagal: "Kalau pelik" dalam panduan
    S2/S3/S4/S5/S6/S7; masalah sambungan: `S1_PANDUAN.md` bahagian akhir (firewall, Local Network).
 1. **S5a + S5b + S5c + S6a** (kod siap 13-14 Dis, CI 46258ee + c84f16b + ba202f0 + 12231ca lulus): diuji sekali
@@ -261,12 +275,18 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 4. **S7b sync kenderaan tambahan** (kod siap 14 Dis malam): diuji sekali dengan langkah 0. Perkara yang hanya telefon
    boleh sahkan: motosikal tumbang = sync 209 (bacaan matriks GTA lulus semakan paksi open.mp), kenderaan kosong pemain
    lain ikut licin, treler lompat ke penyambung (`SetTowLink(cab, true)`) dan ikut trak (pautan tunda GTA + sync 210),
-   `GetVehicleTrailer` kekal semasa pandu, treler dilepas, Sultan NPC tembus trak (pintu #29-#32). Seterusnya fasa
-   **S8 Kenderaan 3** (`docs/SAMP_FASA.md`: komponen + paintjob, bengkel mod, keretapi, surfing kenderaan, drive-by
-   penumpang, penumpang bergari, addsiren) bila user kata "langkah seterusnya".
-5. (Tak menghalang) GL 0x500 sekali-sekala, fon gtaweap3 dari data (S9), reaksi AI ped pemain lain bila dilanggar /
+   `GetVehicleTrailer` kekal semasa pandu, treler dilepas, Sultan NPC tembus trak (pintu #29-#32).
+5. **S8a mod kenderaan + bengkel mod** (kod siap 15 Dis pagi): diuji sekali dengan langkah 0. Perkara yang hanya
+   telefon boleh sahkan (CI tiada GTA / skrip carmod1): rupa komponen (roda Cutter, bampar) + paintjob (`SetRemap`),
+   warna 128-255 betul dan tak berkelip (pintu #35), bunyi siren addsiren + butang hon (pintu #36 + masa dicipta),
+   bengkel Loco Low Co buka sendiri bila pemandu berhenti di pintu, tak buka bila penumpang (pintu #34 09D3), menu
+   bengkel (skrip SA-MP PC carmod1 jalan atas GTA mudah alih?), event bengkel sampai server (pintu #33 09C6), mod kekal
+   lepas keluar, tiada crash. Kalau `mod shop check (script 09D3` tiada dalam log: `SAMP/script.img` bukan SA-MP (tanya
+   saiz fail). Seterusnya **S8b** (keretapi, surfing kenderaan, drive-by penumpang, penumpang bergari) bila user kata
+   "langkah seterusnya" / "sambung".
+6. (Tak menghalang) GL 0x500 sekali-sekala, fon gtaweap3 dari data (S9), reaksi AI ped pemain lain bila dilanggar /
    dibidik (keputusan AI misi lalai; tutup di S5/S9 kalau nampak), ikon AFK nametag (S5), huruf bukan ASCII dalam
-   gelembung chat + nametag (atlas cp1252), emoji MALAYCITY dalam chat (M1+), warna kenderaan 128-255 (S8).
+   gelembung chat + nametag (atlas cp1252), emoji MALAYCITY dalam chat (M1+).
 
 Sejarah S1 (9-10 Dis, penuh dalam `docs/NOTA.txt`): server ujian open.mp dicuba lalu user pilih samp-server 0.3.7-R2;
 uji 1 crash pool ColModel → pintu #23 (diuji 10 Dis 08:52, tiada crash); CI `Uji SA-MP` (open.mp Linux + client tanpa
@@ -274,9 +294,9 @@ GTA) lulus; notis dalam game ditukar ke pulau gaya launcher + semua English (use
 S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dibina.
 
 ## Tunggu user
-- "Siap" untuk langkah 1 laptop (amx S7b + `npcmodes` baru), lepas tu langkah 2-8 satu-satu.
-- Uji S1 hingga S7b sekali dengan server laptop (log telefon + konsol server + gambar / rakaman),
-  `mc/samp/test/S3_PANDUAN.md` + `S4_PANDUAN.md` + `S5_PANDUAN.md` + `S6_PANDUAN.md` + `S7_PANDUAN.md`.
+- "Siap" untuk langkah 1 laptop (amx S8a + `npcmodes` baru), lepas tu langkah 2-8 satu-satu.
+- Uji S1 hingga S8a sekali dengan server laptop (log telefon + konsol server + gambar / rakaman),
+  `mc/samp/test/S3_PANDUAN.md` + `S4_PANDUAN.md` + `S5_PANDUAN.md` + `S6_PANDUAN.md` + `S7_PANDUAN.md` + `S8_PANDUAN.md`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
@@ -318,3 +338,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 14 Dis 2026 | eeeykal46 | 23:03 user "nanti aku test, langkah seterusnya" → **S7b sync kenderaan tambahan kod siap**: teras baru `vehicle_sync.cpp` (sync 209 hantar ikut R5: kenderaan kosong bergerak dalam 90 m, paling dekat / penumpang pertama, 100 ms, maks 3 sebingkai, paksi ortonormal untuk semakan open.mp; terima + langkau 100 ms; RPC 148 / 149 / 167; treler dalam sync 200 hantar 0 bila tiada + terima sambung / lepas; sync 210 hantar selepas 200 + terima), jambatan baru `vehicle_sync_gta.cpp` (SetTowLink / BreakTowLink, ikut sync macam R5, pintu `mc_samp_no_collision`), pintu #29-#32 dalam 4 `ProcessEntityCollision`, `matrix_from_quat` dikongsi (`remote_gta`), PAWN `/s7b` 11 langkah, pencetus `push`, `S7_PANDUAN.md` S7b. Semakan tempatan (build, aarch64, pawncc) lulus; CI tempatan penuh + CI GitHub tengah jalan. Tunggu uji iPhone S1-S7b. |
 | 15 Dis 2026 | eeeykal46 | S7b CI: 1ea31b2 lulus semua (PAWN, iOS, SA-MP test). Log CI tunjuk game palsu tiada geseran (dua bot berbalas 209 motosikal tanpa henti) → c196731 geseran palsu + ped ikut kenderaan yang ditolak; 4f7654c log 209 ikut kenderaan (had 20 baris seluruh sesi sorok sync Sultan). 4f7654c: PAWN + SA-MP test lulus, iOS dibatalkan GitHub (tiada langkah dijalankan, bukan kod) → commit docs ni cetus build iOS semula. Link amx + IPA (1ea31b2) dalam langkah 0.1 / 0.3. |
 | 15 Dis 2026 | eeeykal46 | Build iOS semula 030910b LULUS (49330780538, IPA 16775858983, kod sama 4f7654c) + PAWN 49330780626 (amx 16776277721). Link langkah 0.1 / 0.3 ditukar ke run ni. Tunggu user uji iPhone S1-S7b; seterusnya S8 Kenderaan 3. |
+| 15 Dis 2026 | eeeykal46 | 08:22 user "sambung" → **S8a mod kenderaan + bengkel mod kod siap**: teras baru `vehicle_mods.cpp` (StreamIn warna 0-255 + komponen + paintjob + warna badan, RPC 96 terima jenis 1-4 + hantar dari skrip, RPC 57, warna server dikekalkan setiap frame kecuali dalam bengkel) + `vehicle_components.cpp` (jadual komponen sah open.mp SDK MIT), jambatan baru `vehicle_mods_gta.cpp` (REQUEST / ADD / REMOVE_VEHICLE_MOD, SetRemap, warna, siren addsiren), pintu #33-#36 (09C6 + 09D3 `script13.cpp`, warna 128-255 `VehicleModelInfo.cpp`, `UsesSiren` `Vehicle.cpp`), `vehicles.cpp` StreamIn warna badan + siren, `vehicle_gta.cpp` siren masa dicipta (warna kini oleh teras). Pencetus CI `modshop`, PAWN `/s8` 10 langkah (Savanna, Loco Low Co penumpang lalu pemandu), `S8_PANDUAN.md`. Tunggu CI + uji iPhone S1-S8a. |
