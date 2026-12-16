@@ -38,3 +38,5 @@ Log permulaan (`log.txt`) ada baris `crash reports: function names exact` (nama 
 | Pengendali crash + `crash.txt` (`platform/ios/platform/mc_ios_system.c`) | siap | belum (platform Android belum ada) | belum (Windows: SEH, F6) |
 
 CI (`samp_test`): laporan dijana sekali 2 s lepas tersambung, semakan `crash report: ... RPC 139 InitGame`.
+CI 54871be: PAWN + SA-MP test lulus (laporan dalam log Test_D); build iOS run 49826277653 dibatal GitHub sebelum
+mana-mana langkah jalan (tiada runner macOS), dibina semula dengan commit seterusnya.
