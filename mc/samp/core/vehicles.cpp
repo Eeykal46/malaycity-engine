@@ -14,6 +14,7 @@
 #include "network_internal.h"
 #include "remote_players.h"
 #include "special_action.h"
+#include "surfing.h"
 #include "vehicle_mods.h"
 #include "vehicle_state.h"
 #include "vehicle_sync.h"
@@ -84,6 +85,7 @@ void destroy(uint16_t id)
     vehicle_state_destroyed(id);  // S7a: params / kebal / mati direset (server hantar semula selepas StreamIn)
     vehicle_sync_destroyed(id);   // S7b: had kadar sync 209
     vehicle_mods_destroyed(id);   // S8a: warna server, dalam bengkel mod
+    surf_vehicle_destroyed(id);   // S8c: kenderaan yang ditumpang dibuang (R5 ClearSurfingState)
     if (v.created)
         game::vehicle_destroy(id);
     v = Vehicle();

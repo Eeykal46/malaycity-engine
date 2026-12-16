@@ -396,5 +396,24 @@ void vehicle_remove_component(uint16_t id, uint16_t component);
 void vehicle_paintjob(uint16_t id, uint8_t paintjob);          // 0..2 paintjob, 3 = buang (kereta sahaja)
 void vehicle_colours(uint16_t id, uint8_t c1, uint8_t c2);     // warna utama + kedua (ditulis bila lain sahaja)
 bool vehicle_get_colours(uint16_t id, uint8_t &c1, uint8_t &c2);
+
+// ---- S8c surfing: pemain sendiri berdiri atas kenderaan SA-MP yang bergerak (client lama CLocalPlayer::ProcessSurfing +
+// UpdateSurfing, client R5 ProcessSurfing / ApplySurfingPhysics). Logik (bila mula / henti, syarat pemandu, offset
+// dikekal) dalam teras surfing.cpp; jambatan buat kerja GTA sahaja. Offset = kedudukan ped dalam ruang kenderaan (x
+// kanan, y hadapan, z atas). Pemain lain menumpang: remote_onfoot bawa surf_id + sx sy sz, jambatan letak ped di
+// matriks kenderaan x offset (client lama CRemotePlayer::ProcessSurfing).
+struct SurfProbe
+{
+    uint16_t vehicle = 0;  // kenderaan SA-MP di bawah ped (garis turun 2 m), 0 = tiada / bukan kenderaan SA-MP
+    bool has_driver = false;
+    int32_t model = 0;
+    float distance = 0.0f;  // m, tengah kenderaan ke ped
+};
+// false = ped tiada / tak berjalan kaki / sedang naik atau keluar kenderaan (R5: task naik / keluar = henti surfing)
+bool local_surf_probe(SurfProbe &s);
+bool local_surf_offset(uint16_t vehicle, float &x, float &y, float &z);  // false = kenderaan / ped tiada
+// kunci ped pada kenderaan: kedudukan = matriks kenderaan x offset, laju x y + pusing z ikut kenderaan (client lama
+// UpdateSurfing bila kayu bedik dilepas). false = kenderaan / ped tiada atau task naik / keluar kenderaan
+bool local_surf_lock(uint16_t vehicle, float x, float y, float z);
 }  // namespace game
 }  // namespace mcsamp

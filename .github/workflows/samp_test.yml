@@ -44,6 +44,11 @@
 # Loco Low Co, bot "modshop" (event skrip carmod1 09C6 palsu): RPC 96 keluar = OnEnterExitModShop / OnVehicleMod
 # (1009 ditolak skrip: RPC 57 ke Test_D) / OnVehiclePaintjob / OnVehicleRespray. MC_Walker (penumpang) nampak mod +
 # masuk / keluar bengkel (interior 2 + kawalan mati / hidup, macam R5).
+# Fasa S8b: penumpang bergari. Test_D /s8b: kereta polis, penumpang depan, CUFFED (sync 211 bit 7), NONE, keluar.
+# Fasa S8c: surfing kenderaan. Test_D /s8c: (A) Test_D atas bumbung Sultan, MC_Walker pandu ("drive" bila mesej
+# "walker: drive now"): Test_D hantar 207 dengan id surf 2 + offset, ped palsu ikut kenderaan (kunci), MC_Walker nampak
+# Test_D menumpang; (B) Test_D pandu Sultan ("drive" lepas langkah 6), MC_Walker diletak atas bumbung: MC_Walker
+# menumpang, Test_D nampak. Server semak GetPlayerSurfingVehicleID setiap saat + jarak bergerak.
 name: SA-MP test
 
 on:
@@ -126,7 +131,7 @@ jobs:
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync) + S8a (vehicle mods + mod shop)
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync) + S8a (vehicle mods + mod shop) + S8b (cuffed passenger) + S8c (vehicle surfing)
         run: |
           cd Server
           mkfifo console
@@ -187,8 +192,9 @@ jobs:
           # (penumpang) lepas langkah 3, "drive" trak + treler lepas langkah 6; MC_Walker pandu Sultan bila mesej
           # "walker: drive now" (langkah 9). S8a: /s8 pada ~554 s, urutan ~35 s: Savanna + mod dari server (langkah 1-5),
           # Test_D pandu + MC_Walker penumpang (6), Loco Low Co penumpang (7) lalu pemandu + bot "modshop" (8), tunggu
-          # keluar bengkel (9). /q pada ~598 s.
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 690 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          # keluar bengkel (9). S8b: /s8b ~26 s. S8c: /s8c ~66 s: Test_D atas bumbung Sultan + MC_Walker pandu bila mesej
+          # "walker: drive now" (A), Test_D pandu ("drive" lepas langkah 6) + MC_Walker atas bumbung (B). /q selepas S8c.
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 765 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -237,11 +243,14 @@ jobs:
             "line:FAKE vehicle_interior id|interior 2" "line:paintjob 2 set (ScmEvent)" "line:colors 3/1 (ScmEvent)" \
             "line:mod shop: Test_D (id|leaves the mod shop with vehicle|we are a passenger: interior 0, controls on" \
             "line:) cuffed (sync 211 bit 7)|passenger Test_D" "line:no longer cuffed (sync 211 bit 7)|passenger Test_D" \
+            "on:[TEST_S8C]_walker:_drive_now=drive@1" "line:Test_D (id|surfing on vehicle 2, offset (" \
+            "line:FAKE remote_surf id|vehicle 2 offset" "line:FAKE remote_surf id|shown on vehicle 2 at" \
+            "line:surfing: on vehicle 2 (model 560, has a driver)" "line:FAKE surf_lock vehicle 2: ped moved with it" \
             > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 680 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 755 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -251,14 +260,14 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
             "on:[TEST_S6]_step_1:=enter@1" "on:[TEST_S6]_step_2:=drive@1" "on:[TEST_S6]_step_10:=exit@1" \
             "on:[TEST_S6C]_step_2:=tap:passenger@2" "on:[TEST_S6C]_step_4:=tap:driver@2" "on:[TEST_S7]_step_11:=crash@2" \
             "on:[TEST_S7B]_step_2:=push@1.5" "on:[TEST_S7B]_step_3:=push@2" "on:[TEST_S7B]_step_6:=drive@1" \
-            "on:[TEST_S8]_step_8:=modshop@2" \
+            "on:[TEST_S8]_step_8:=modshop@2" "on:[TEST_S8C]_step_6:=drive@2" \
             "log:chat sent: hello from the CI bot" "log:chat: Test_D: hello from the CI bot" "log:command sent: /s4" \
             "log:chat: [33CCFF] [TEST S4] step 1: this line is light blue" \
             "log:chat: [FF3355] [TEST S4] step 1: this line is red" "log:chat: [33FF66] [TEST S4] step 1: this line is green" \
@@ -399,6 +408,9 @@ jobs:
             "line:mod shop event: vehicle|leaves the mod shop, RPC 96 sent" "log:[TEST S8] done" \
             "log:passenger sync: cuffed bit on (packet 211 bit 7)" "log:passenger sync: cuffed bit off (packet 211 bit 7)" \
             "log:[TEST S8B] done" \
+            "line:surfing: on vehicle 2 (model 560, has a driver)" "line:FAKE surf_lock vehicle 2: ped moved with it" \
+            "line:surfing: stopped on vehicle 2" "line:MC_Walker (id|surfing on vehicle 2, offset (" \
+            "line:FAKE remote_surf id|vehicle 2 offset" "line:FAKE remote_surf id|shown on vehicle 2 at" "log:[TEST S8C] done" \
             > client_d.log 2>&1 || rd=$?
           rw=0; wait $W || rw=$?
           kill $SERVER 2>/dev/null || true
@@ -541,6 +553,10 @@ jobs:
           # S8b: Test_D penumpang kereta polis bergari (bit 7 211 disemak di log Test_D + MC_Walker)
           check_server "\[TEST S8B\] step 3: state 3 (passenger), vehicle [0-9]* (police [0-9]*), seat 1" 1
           check_server "\[TEST S8B\] done" 1
+          # S8c: surfing (GetPlayerSurfingVehicleID setiap saat, jarak ped / Sultan bergerak ~15 m dengan "drive" 3 s)
+          check_server "\[TEST S8C\] step 4: you surfed on vehicle 2 for \(1[0-9]\|2[0-2]\) of 22 s, you moved \(1[0-9]\|[2-9][0-9]\)\.[0-9] m with it" 1
+          check_server "\[TEST S8C\] step 8: MC_Walker surfed on vehicle 2 for \(1[0-9]\|2[0-9]\|30\) of 30 s, the Sultan moved \(1[0-9]\|[2-9][0-9]\)\.[0-9] m" 1
+          check_server "\[TEST S8C\] done" 1
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"

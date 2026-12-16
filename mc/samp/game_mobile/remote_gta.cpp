@@ -60,6 +60,7 @@ struct RemotePed
     OnFoot sync;
     uint32 sync_ms = 0;
     unsigned teleports = 0;
+    bool surfing = false;  // S8c: ped diletak atas kenderaan ikut offset sync, kolisi ped dimatikan
 };
 RemotePed Remotes[Slots];
 
@@ -155,10 +156,55 @@ void go_to(CPed *ped, CTask *primary, const CVector &goal, eMoveState state)
                                                          CTaskManager::TASK_PRIORITY_PRIMARY, false);
 }
 
+// S8c: pemain ni menumpang kenderaan (client lama CRemotePlayer::ProcessSurfing): ped diletak di matriks kenderaan x
+// offset sync setiap frame, laju = laju kenderaan, arah ikut sync. Kolisi ped dimatikan semasa menumpang (client lama
+// SetCollisionChecking(false)): kenderaan tak tolak ped, dan GTA tak mula jatuh (CEventInAir abaikan ped tanpa kolisi).
+// Offset tak sah (NaN / >= 100 m, wiki SA-MP "invisible" cheat) atau kenderaan tiada = gerak biasa ikut kedudukan sync.
+bool surf_remote(uint16_t id, CPed *ped)
+{
+    RemotePed &r = Remotes[id];
+    const OnFoot &d = r.sync;
+    CVehicle *v = NULL;
+    if (d.surf_id >= 1 && d.surf_id < 2000 && std::isfinite(d.sx) && std::isfinite(d.sy) && std::isfinite(d.sz) &&
+        std::fabs(d.sx) < 100.0f && std::fabs(d.sy) < 100.0f && std::fabs(d.sz) < 100.0f)
+        v = mcsamp::game::vehicle_of(d.surf_id);
+    if (!v)
+    {
+        if (r.surfing)
+        {
+            ped->SetUsesCollision(true);
+            r.surfing = false;
+        }
+        return false;
+    }
+    const CVector pos = v->GetMatrix() * CVector(d.sx, d.sy, d.sz);
+    if (!std::isfinite(pos.x) || !std::isfinite(pos.y) || !std::isfinite(pos.z))
+        return false;
+    if (!r.surfing)
+    {
+        r.surfing = true;
+        ped->SetUsesCollision(false);
+        // jalan / lari ke kedudukan sync lama dihentikan: ped berdiri atas kenderaan (task lalai berdiri)
+        CTaskManager *tm = ped->GetPedIntelligence()->GetTaskManager();
+        CTask *primary = tm->GetTask(CTaskManager::TASK_PRIORITY_PRIMARY);
+        if (primary && primary->GetTaskType() == CTaskTypes::TASK_SIMPLE_GO_TO_POINT)
+            tm->SetTask(NULL, CTaskManager::TASK_PRIORITY_PRIMARY, false);
+    }
+    ped->SetPosition(pos);
+    ped->SetMoveSpeed(v->m_vecMoveSpeed);
+    const float heading = heading_of(d);
+    ped->SetHeading(heading);
+    ped->m_fCurrentHeading = heading;
+    ped->m_fDesiredHeading = heading;
+    return true;
+}
+
 void move_remote(uint16_t id, CPed *ped, uint32 now)
 {
     RemotePed &r = Remotes[id];
     const OnFoot &d = r.sync;
+    if (surf_remote(id, ped))
+        return;
     // ramalan ringkas sampai 10 frame (200 ms) selepas paket terakhir
     float frames = (float)(now - r.sync_ms) / 20.0f;
     if (frames > 10.0f)

@@ -42,11 +42,13 @@ struct Remote
     bool has_sync = false;
     uint32_t sync_count = 0;
     bool marker = false;    // blip luar strim (208) sedang ditunjuk
+    uint16_t surf = 0;      // S8c: kenderaan yang ditumpang dalam sync terakhir (log bila berubah)
 };
 
 Remote Remotes[MaxPlayers];
 int32_t World = 0;          // dunia maya pemain sendiri (RPC 48)
 uint32_t MarkerLogs = 0;
+uint32_t SurfLogs = 0;
 
 bool valid_id(unsigned id)
 {
@@ -293,6 +295,24 @@ void packet_onfoot(Packet *p)  // 207 server -> client
         name_of(id, name, sizeof(name));
         mc_samp_log("on-foot sync from %s (id %u): pos (%.2f, %.2f, %.2f), health %u, armour %u, weapon %u", name,
                     (unsigned)id, d.x, d.y, d.z, (unsigned)d.health, (unsigned)d.armour, (unsigned)(d.weapon & 0x3F));
+    }
+    if (d.surf_id != r.surf)
+    {
+        // S8c: pemain ni mula / henti menumpang (jambatan letak ped di matriks kenderaan x offset setiap frame)
+        if (++SurfLogs <= 40 || SurfLogs % 50 == 0)
+        {
+            char name[64];
+            name_of(id, name, sizeof(name));
+            if (d.surf_id == 0)
+                mc_samp_log("%s (id %u) stopped surfing (vehicle %u)", name, (unsigned)id, (unsigned)r.surf);
+            else if (d.surf_id < MaxVehicles)
+                mc_samp_log("%s (id %u) surfing on vehicle %u, offset (%.2f, %.2f, %.2f)", name, (unsigned)id,
+                            (unsigned)d.surf_id, d.sx, d.sy, d.sz);
+            else
+                mc_samp_log("%s (id %u) surfing on object %u (objects: later phase, shown at the sync position)", name,
+                            (unsigned)id, (unsigned)(d.surf_id - MaxVehicles));
+        }
+        r.surf = d.surf_id;
     }
     game::remote_onfoot(id, d);
 }

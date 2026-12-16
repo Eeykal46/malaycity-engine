@@ -97,7 +97,7 @@ PAWN bila ada server.
   skrip SA-MP carmod1 09C6 -> RPC 96 keluar (OnEnterExitModShop / OnVehicleMod / OnVehiclePaintjob / OnVehicleRespray),
   09D3 hanya pemandu. Teras baru `vehicle_mods.cpp` + `vehicle_components.cpp`, jambatan baru `vehicle_mods_gta.cpp`,
   pintu #33-#36 (09C6, 09D3, warna 128-255, UsesSiren). S8b gari penumpang (15 Dis petang, ikut bajet: had mingguan 92%) siap, CI 0123112 lulus;
-  S8c (keretapi, surfing, drive-by) kemudian.
+  S8c surfing kenderaan (16 Dis malam) siap, lulus CI tempatan; S8d drive-by penumpang, S8e keretapi kemudian.
 
 ## S0 Asas, tiada server (19)
 
@@ -270,7 +270,7 @@ kod siap 14 Dis 2026: teras `vehicles.cpp` (terima 200 / 211, RPC 26 / 154, kelu
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 164 | StreamInVehicle (model, kedudukan, sudut, warna, nyawa, interior; kerosakan dipakai S7a; warna 0-255 + warna badan, komponen, paintjob, siren = S8a; keretapi = S8b) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 164 | StreamInVehicle (model, kedudukan, sudut, warna, nyawa, interior; kerosakan dipakai S7a; warna 0-255 + warna badan, komponen, paintjob, siren = S8a; keretapi = S8e) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 165 | StreamOutVehicle (pemain dalam kenderaan dikeluarkan dulu) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 26 | EnterVehicle (pemain lain mula naik: task GTA lari ke pintu, buka, duduk; pemandu / penumpang pintu terdekat) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 154 | ExitVehicle (pemain lain mula keluar: TASK_LEAVE_ANY_CAR dengan animasi) | RPC server → client | siap (lulus CI) | belum | belum | belum |
@@ -316,13 +316,14 @@ jambatan `mc/samp/game_mobile/vehicle_sync_gta.cpp`, pintu #29-#32 (`mc/doors/RE
 S8a (6 item) kod siap 15 Dis 2026, CI 2270a21 lulus: teras `mc/samp/core/vehicle_mods.cpp` + `vehicle_components.cpp` (+ `vehicles.cpp`:
 StreamIn warna badan + siren), jambatan `mc/samp/game_mobile/vehicle_mods_gta.cpp`, pintu #33-#36
 (`mc/doors/README.md`). S8b (gari penumpang, 2 item) kod siap 15 Dis petang (teras `special_action.cpp` + `vehicles.cpp`, tiada pintu /
-jambatan baru); S8c (keretapi, surfing, drive-by) kemudian.
+jambatan baru). S8c (surfing kenderaan, 1 item) kod siap 16 Dis malam (teras `surfing.cpp`, jambatan `surf_gta.cpp` +
+`remote_gta.cpp`, tiada pintu); S8d drive-by penumpang, S8e keretapi kemudian.
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
 | 57 | RemoveVehicleComponent (S8a: komponen dibuang; open.mp juga hantar bila skrip tolak dalam OnVehicleMod) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 96 | OnVehicleMod / Paintjob / Respray / OnEnterExitModShop (S8a: event skrip carmod1 09C6 jenis 1-4, RELIABLE_ORDERED macam client lama) + terima dari server (paintjob, komponen, warna, masuk / keluar bengkel pemandu = penumpang ikut interior) | RPC dua arah | siap (lulus CI) | belum | belum | belum |
-| — | Surfing kenderaan (dalam on-foot) | paket sync, hantar + terima | belum | belum | belum | belum |
+| — | Surfing kenderaan (S8c: hantar = kenderaan berpemandu / gerabak 569 570 di bawah ped dalam 30 m, id + offset ruang kenderaan dalam sync 207, kunci ped bila kayu bedik dilepas, henti bila lompat / naik / mati / SetPlayerPos / dibuang; terima = ped di matriks kenderaan x offset setiap frame, kolisi ped mati, offset >= 100 m diabaikan) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
 | — | Keretapi (lokomotif + gerabak) | sistem | belum | belum | belum | belum |
 | — | Komponen + paintjob kenderaan (S8a: StreamIn 14 slot + paintjob, kereta sahaja, komponen tak sah diabaikan; warna 0-255 + warna badan, warna server dikekalkan setiap frame; pintu #35 warna 128-255) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Event bengkel mod GTA → server (0x09C6; S8a pintu #33: 4 parameter dibaca walau jenis lain, kasino / payung terjun tak rosak) | sistem | siap (lulus CI) | belum | belum | belum |

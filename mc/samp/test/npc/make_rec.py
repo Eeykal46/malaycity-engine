@@ -14,13 +14,18 @@
 # diam 2 s, pecut ke barat (KEY_SPRINT) sampai x 2478, brek (KEY_JUMP), berhenti 2 s, undur balik ke timur (KEY_JUMP,
 # brek undur = KEY_SPRINT) ke tempat mula, diam 2 s (kira-kira 21 s, skrip NPC main berulang). Nyawa kenderaan 1000
 # masa maju, 600 dari saat berhenti (telefon: asap enjin ikut nyawa dalam sync 200).
+# S8c: rakaman kelima mc_surf (arg "surf"): MC_Walker menumpang Sultan (S6Car2 = kenderaan 2) yang telefon pandu
+# (mc_test.pwn /s8c langkah 6, mesej "MC_S8C_SURF"): setiap blok on-foot bawa id surf 2 + offset atas bumbung dalam
+# ruang kenderaan (x kanan, y hadapan, z atas). Kedudukan dunia = atas bumbung Sultan di tempat mula (server guna untuk
+# strim); telefon letak ped di matriks Sultan x offset (jambatan remote_gta.cpp surf_remote). Berdiri, muka ke barat,
+# 40 s.
 # Format (SA-MP wiki ".rec file"): kepala 8 bait (int 1000, int 2 = on-foot), kemudian blok 72 bait = u32 masa (ms) +
 # ONFOOT_SYNC_DATA 68 bait (lr, ud, kekunci, pos xyz, quaternion w x y z, nyawa, perisai, senjata, aksi khas, laju xyz,
 # surf xyz, id kenderaan surf, animasi). Laju dalam unit GTA (meter setiap frame 50 fps). Pemandu: kepala (int 1000,
 # int 1), blok 67 bait = u32 masa + INCAR_SYNC_DATA 63 bait (id kenderaan, lr, ud, kekunci, quaternion w x y z, pos xyz,
 # laju xyz, f32 nyawa kenderaan, nyawa, perisai, senjata, siren, gear, u16 treler, f32 laju keretapi); samp-npc tolak
 # fail yang saiznya bukan gandaan 67 (bot/net/netgame.cpp decomp SA-MP).
-#   python3 make_rec.py <output.rec> [walk | show | aim | drive]
+#   python3 make_rec.py <output.rec> [walk | show | aim | drive | surf]
 import math
 import struct
 import sys
@@ -177,6 +182,24 @@ def build_drive():
     return blocks, time_ms
 
 
+# S8c: menumpang Sultan (id kenderaan 2). Bumbung Sultan ~0.7 m atas tengah kenderaan (DRIVE_Z 13.2, jalan ~12.5,
+# tinggi Sultan ~1.4 m) + tengah ped ~1 m atas kaki = z 1.7; y -0.3 = atas kabin.
+SURF_VEHICLE = 2
+SURF_OFFSET = (0.0, -0.3, 1.7)
+SURF_MS = 40000
+
+
+def build_surf():
+    blocks = []
+    w, qx, qy, qz = quaternion(HEADING_WEST)
+    x = DRIVE_START_X - SURF_OFFSET[1]   # Sultan muka ke barat: y hadapan -0.3 = 0.3 m ke timur
+    for i in range(SURF_MS // STEP_MS):
+        blocks.append(struct.pack("<IHHH3f4fBBBB3f3fHI", i * STEP_MS, 0, 0, 0, x, DRIVE_Y, DRIVE_Z + SURF_OFFSET[2],
+                                  w, qx, qy, qz, 100, 0, 0, 0, 0.0, 0.0, 0.0, SURF_OFFSET[0], SURF_OFFSET[1],
+                                  SURF_OFFSET[2], SURF_VEHICLE, 0))
+    return blocks, SURF_MS
+
+
 def build():
     blocks = []
     time_ms = 0
@@ -205,12 +228,12 @@ def build():
 
 
 def main():
-    kinds = ("walk", "show", "aim", "drive")
+    kinds = ("walk", "show", "aim", "drive", "surf")
     if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in kinds):
-        print("usage: make_rec.py <output.rec> [walk | show | aim | drive]", file=sys.stderr)
+        print("usage: make_rec.py <output.rec> [walk | show | aim | drive | surf]", file=sys.stderr)
         return 2
     kind = sys.argv[2] if len(sys.argv) == 3 else "walk"
-    builders = {"walk": build, "show": build_show, "aim": build_aim, "drive": build_drive}
+    builders = {"walk": build, "show": build_show, "aim": build_aim, "drive": build_drive, "surf": build_surf}
     blocks, duration = builders[kind]()
     rec_type, size = (1, 67) if kind == "drive" else (2, 72)  # 1 pemandu, 2 on-foot
     with open(sys.argv[1], "wb") as f:

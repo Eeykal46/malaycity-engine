@@ -199,21 +199,21 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
   HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-0. **Uji iPhone S1 hingga S8a sekali: 18 langkah** (user 15 Dis 09:51 pilih uji dulu sebelum S8b; senarai disemak
+0. **Uji iPhone S1 hingga S8c sekali: 18 langkah** (user 15 Dis 09:51 pilih uji dulu sebelum S8b; senarai disemak
    semula 15 Dis atas permintaan user: 3 pembetulan skrip + 1 semakan baru, butiran dalam log). Server: laptop Windows
    user, **samp-server 0.3.7-R2**, `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot
    iPhone 172.20.10.x). NPC MC_Walker id 0, telefon id 1, pulau 2 PLAYERS. **Satu langkah setiap mesej** (tunggu
    "siap"); butiran setiap langkah dalam panduan `mc/samp/test/S2_PANDUAN.md` hingga `S8_PANDUAN.md`:
-   1. **Laptop: amx** (run PAWN 49476305188, 0123112): https://github.com/Eeykal46/malaycity-engine/actions/runs/49476305188/artifacts/16848652717 , salin `mc_test.amx` ke `gamemodes`
+   1. **Laptop: amx** (run PAWN AMX_RUN_S8C, AMX_SHA_S8C): AMX_LINK_S8C , salin `mc_test.amx` ke `gamemodes`
       (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` + `recordings/mc_walk.rec` + `mc_show.rec` +
-      `mc_aim.rec` + `mc_drive.rec`). amx sebelum 15 Dis jangan guna (urutan S3 tak mula lepas gmx).
+      `mc_aim.rec` + `mc_drive.rec` + `mc_surf.rec`). amx sebelum 16 Dis malam tiada `/s8c` + `mc_surf.rec`.
    2. **Laptop: server.** `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan
-      `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S8b` (`phase S8a` = amx
-      lama sebelum S8b: ganti dengan amx langkah 1),
+      `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S8c` (`phase S8a` / `S8b` =
+      amx lama: ganti dengan amx langkah 1),
       `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
       `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
-   3. **iPhone: pasang IPA** (run iOS 49476305191, 0123112; kod client sama dengan amx baru):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/49476305191/artifacts/16849552385 , SA-MP ON, MAIN. iOS tanya
+   3. **iPhone: pasang IPA** (run iOS IPA_RUN_S8C, AMX_SHA_S8C; ada kod client S8c):
+      IPA_LINK_S8C, SA-MP ON, MAIN. iOS tanya
       Local Network: **Allow** (tertekan Don't Allow: Tetapan > MalayCity > Local Network ON).
    4. **S2** (`S2_PANDUAN.md` langkah 4-10): skrin muat, pilih kelas, `>` `>` SPAWN ditolak, `<` **SPAWN polis
       CLASS 02**, 14 langkah automatik setiap 5 s (spawn semula langkah 12 kini di y -1680, jauh dari kenderaan), SPAWN
@@ -250,14 +250,17 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
        merah.
        Lepas tu **S8b** (`S8_PANDUAN.md` bahagian S8b): `/s8b`: kereta polis, kau penumpang depan, tangan bergari
        di belakang sambil duduk, gari dibuka, keluar. Log telefon `cuffed bit on` / `off`.
+       Lepas tu **S8c** (`S8_PANDUAN.md` bahagian S8c): `/s8c`: kau atas bumbung Sultan masa MC_Walker pandu (kau
+       kekal atas, jangan sentuh kayu bedik), lepas tu kau pandu Sultan perlahan dan MC_Walker atas bumbung ikut
+       kereta. Log telefon `surfing: on vehicle 2` + `MC_Walker (id 0) surfing on vehicle 2`.
    17. **Latar belakang** (baru, S1 sambung semula belum ada langkah uji): Home, tunggu 30 s, buka app: `RECONNECTING…`,
        ~10-20 s lepas tu pilih kelas semula, SPAWN. Konsol `id 1 left, reason 0` lalu `joined`.
    18. **`/q`** (app tutup), lepas tu hantar `log.txt` + konsol laptop + `SAMP/savedpositions.txt` +
        `SAMP/rawpositions.txt` + gambar/rakaman skrin (S5b: jetpack, tari, botol, gari, MC_Walker jetpack, panel kekunci;
        S5c: kau tembak, MC_Walker bidik + tembak; S6a: langkah 1-10; S6b: langkah 2-5; S6c: langkah 1-5 panel kerusi +
-       kamera dipusing; S7a: langkah 1-14; S7b: langkah 1-11; S8a: langkah 1-10).
+       kamera dipusing; S7a: langkah 1-14; S7b: langkah 1-11; S8a: langkah 1-10; S8b: langkah 3; S8c: langkah 2 + 6).
    Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + S4 + S5a + S5b + S5c + S6a + S6b + S6c + S7a + S7b +
-   S8a + notis + nametag + chat + panel kekunci + panel kerusi; sambung semula lepas latar belakang (langkah 17);
+   S8a + S8b + S8c + notis + nametag + chat + panel kekunci + panel kerusi; sambung semula lepas latar belakang (langkah 17);
    "Matikan single player" jadi 14/14 kalau `log.txt` ada `single player disabled:` untuk
    `SurfaceInfos_c::CreatesWheelDust` / `CreatesWheelSpray` + `Fx_c::AddWheelDust` / `AddWheelSpray` (kereta dipandu
    S6a)) dan `PELAN_FASA.md`. Gagal: "Kalau pelik" dalam panduan S2/S3/S4/S5/S6/S7/S8; masalah sambungan:
@@ -300,9 +303,14 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
    bengkel Loco Low Co buka sendiri bila pemandu berhenti di pintu, tak buka bila penumpang (pintu #34 09D3), menu
    bengkel (skrip SA-MP PC carmod1 jalan atas GTA mudah alih?), event bengkel sampai server (pintu #33 09C6), mod kekal
    lepas keluar, tiada crash. Kalau `mod shop check (script 09D3` tiada dalam log: `SAMP/script.img` bukan SA-MP (tanya
-   saiz fail). Seterusnya **S8b** (keretapi, surfing kenderaan, drive-by penumpang, penumpang bergari) bila user kata
+   saiz fail). S8b (gari penumpang, chat lain 15 Dis) + S8c (surfing, 16 Dis) siap.
+6. **S8c surfing kenderaan** (kod siap 16 Dis malam): diuji sekali dengan langkah 0 (langkah 16). Perkara yang hanya
+   telefon boleh sahkan (CI tiada GTA): garis turun jumpa Sultan bawah ped (`surfing: on vehicle 2`), kunci licin masa
+   MC_Walker pecut / brek / undur (ped tak tergelincir, tak menggigil), boleh jalan atas bumbung bila kayu bedik ditekan,
+   lompat lepas, MC_Walker (rakaman `mc_surf`, offset anggaran z 1.7) papar atas bumbung + ikut kereta kau tanpa anim
+   jatuh (kolisi ped mati), tiada crash. Seterusnya **S8d** drive-by penumpang, lepas tu **S8e** keretapi, bila user kata
    "langkah seterusnya" / "sambung".
-6. (Tak menghalang) GL 0x500 sekali-sekala, fon gtaweap3 dari data (S9), reaksi AI ped pemain lain bila dilanggar /
+7. (Tak menghalang) GL 0x500 sekali-sekala, fon gtaweap3 dari data (S9), reaksi AI ped pemain lain bila dilanggar /
    dibidik (keputusan AI misi lalai; tutup di S5/S9 kalau nampak), ikon AFK nametag (S5), huruf bukan ASCII dalam
    gelembung chat + nametag (atlas cp1252), emoji MALAYCITY dalam chat (M1+).
 
@@ -312,8 +320,9 @@ GTA) lulus; notis dalam game ditukar ke pulau gaya launcher + semua English (use
 S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dibina.
 
 ## Tunggu user
-- "Siap" untuk langkah 1 laptop (amx S8a + `npcmodes` baru), lepas tu langkah 2-8 satu-satu.
-- Uji S1 hingga S8a sekali dengan server laptop (log telefon + konsol server + gambar / rakaman),
+- "Siap" untuk langkah 2 (16 Dis: langkah 1 dah buat, tapi amx + `npcmodes` + IPA kini baru untuk S8c: ulang langkah 1
+  + 3), lepas tu langkah satu-satu.
+- Uji S1 hingga S8c sekali dengan server laptop (log telefon + konsol server + gambar / rakaman),
   `mc/samp/test/S3_PANDUAN.md` + `S4_PANDUAN.md` + `S5_PANDUAN.md` + `S6_PANDUAN.md` + `S7_PANDUAN.md` + `S8_PANDUAN.md`.
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)

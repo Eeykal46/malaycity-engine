@@ -20,6 +20,7 @@
 #include "remote_players.h"
 #include "seat_panel.h"
 #include "special_action.h"
+#include "surfing.h"
 #include "vehicle_mods.h"
 #include "vehicle_state.h"
 #include "vehicle_sync.h"
@@ -172,6 +173,7 @@ bool spawn()
     close_screen();
     const bool first = FirstSpawn;
     FirstSpawn = false;
+    surf_local_reset("spawn");  // S8c
     game::spawn(Info, first);
     Wasted = false;
     Active = true;
@@ -200,6 +202,7 @@ void on_death(uint32_t now)
     DeathTime = now;
     ForcedRevive = false;
     DeathCount++;
+    surf_local_reset("death");  // S8c
     game::set_controllable(true);  // client lama: TogglePlayerControllable(true) sebelum aliran mati GTA
     game::kill();
     mc_samp_log("death #%u: RPC 53 sent (reason %u, no killer), %s", DeathCount, (unsigned)reason,
@@ -307,6 +310,7 @@ void rpc_pos(RPCParameters *r)  // 12
         return;
     if (log_script())
         mc_samp_log("SetPlayerPos (%.2f, %.2f, %.2f)", x, y, z);
+    surf_local_reset("SetPlayerPos");  // S8c: R5 ScrSetPlayerPosition (kalau tak, kunci tarik ped balik ke kenderaan)
     game::set_position(x, y, z);
 }
 
@@ -317,6 +321,7 @@ void rpc_pos_find_z(RPCParameters *r)  // 13
         return;
     if (log_script())
         mc_samp_log("SetPlayerPosFindZ (%.2f, %.2f, %.2f)", x, y, z);
+    surf_local_reset("SetPlayerPosFindZ");  // S8c
     game::set_position_find_z(x, y, z);
 }
 
@@ -454,7 +459,15 @@ void send_onfoot(uint32_t now)
 {
     OnFoot d;
     if (!game::local_onfoot(d))
+    {
+        surf_local_reset("not on foot");  // S8c
         return;
+    }
+    // S8c surfing: kunci ped pada kenderaan yang ditumpang dulu (client lama UpdateSurfing), lepas tu sync dibaca semula
+    // dan kenderaan di bawah + offset diisi (ProcessSurfing)
+    if (surf_local_lock(d) && !game::local_onfoot(d))
+        return;
+    surf_local_fill(d);
     special_fill_onfoot(d);  // S5b: bait aksi khas (susunan client R5) + animasi u32 (jadual ID)
     keys_fill_onfoot(d);     // S5b: panel kekunci (ALT F 2 + YES / NO / CTRL_BACK)
     const ServerSettings &t = settings();
@@ -590,6 +603,8 @@ void local_player_process()
         }
         if (!vehicles_local_process(now))  // S6a: dalam kenderaan = sync 200 / 211, on-foot berhenti
             send_onfoot(now);              // S3
+        else
+            surf_local_reset("in a vehicle");  // S8c
         vehicle_sync_process(now);         // S7b: sync 209 kenderaan kosong yang bergerak dekat kita
         seat_panel_process(now);           // S6c butang G: lepas S6a (keadaan naik / duduk terkini)
         send_stats(now);
@@ -666,6 +681,7 @@ void local_player_disconnected()
     LastStatsSent = 0;
     LastMoney = -1;
     LastDrunk = -1;
+    surf_local_reset("disconnected");  // S8c
     mc_samp_log("local player: reset (not connected), loading screen");
 }
 

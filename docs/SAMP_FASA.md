@@ -194,8 +194,10 @@ dua kali.
   Pintu #33-#36 (`script13.cpp` 09C6 + 09D3, `VehicleModelInfo.cpp` warna 128-255, `Vehicle.cpp` UsesSiren). Tak diikut
   dari app lama: kesan event bengkel dari opcode GTA asal (01B4 / 06ED / 0790, untuk `script.img` GTA asal tanpa 09C6),
   sebab data SA-MP kita bawa `SAMP/main.scm` + `script.img` SA-MP (berpasangan: indeks skrip luar mesti sama). S8b
-  (penumpang bergari: sync 211 bit 7 hantar + papar) kod siap 15 Dis petang; S8c (keretapi, surfing kenderaan, drive-by
-  penumpang) kemudian.
+  (penumpang bergari: sync 211 bit 7 hantar + papar) kod siap 15 Dis petang. S8c (surfing kenderaan, 16 Dis malam, client
+  lama ProcessSurfing / UpdateSurfing + R5 ProcessSurfing / ApplySurfingPhysics: hantar id + offset dalam 207, kunci ped,
+  papar pemain lain di matriks kenderaan x offset; NPC `mc_surf.rec`) kod siap. S8d drive-by penumpang, S8e keretapi
+  kemudian.
 - **S9 Senjata + mati (9):** Bullet (206; GiveWeapon 22, ResetWeapons 21, ArmedWeapon 67, Ammo 145 dipindah ke
   S5c), Give/TakeDamage (115) + kita mangsa, friendly fire, PlayerDeath (166), OnPlayerDeath (53: asas sudah S2; di sini
   pembunuh + senjata pemain lain), kill feed (55), Explosion (79), StuntBonus (104).

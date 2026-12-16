@@ -1,8 +1,9 @@
-# Panduan uji S8: mod kenderaan + bengkel mod (S8a)
+# Panduan uji S8: mod kenderaan + bengkel mod (S8a), penumpang bergari (S8b), surfing (S8c)
 
 Server ujian sama dengan S3-S7 (laptop, **samp-server 0.3.7-R2**, WiFi sama, port 7777, NPC `MC_Walker` dengan
-`maxnpc 1` + folder `npcmodes`). Gamemode `mc_test` kini fasa **S8a**: konsol tulis `phase S8a`, pulau telefon
-`MALAYCITY TEST S8a`, garis debug bawah skrin `MALAYCITY SA-MP S8a`. Uji S7 dulu (`S7_PANDUAN.md`), lepas tu `/s8`.
+`maxnpc 1` + folder `npcmodes`). Gamemode `mc_test` kini fasa **S8c**: konsol tulis `phase S8c`, pulau telefon
+`MALAYCITY TEST S8c`, garis debug bawah skrin `MALAYCITY SA-MP S8c`. Uji S7 dulu (`S7_PANDUAN.md`), lepas tu `/s8`,
+`/s8b`, `/s8c`.
 
 Beri user **satu langkah setiap mesej** (tunggu dia kata siap).
 
@@ -29,7 +30,7 @@ S8 dibuat separuh-separuh. **S8a (batch ni, 15 Dis 2026)**: mod kenderaan (ikut 
 Pintu baru #33-#36 (`mc/doors/README.md`): 09C6 + 09D3 dalam `script13.cpp`, warna 128-255 dalam
 `VehicleModelInfo.cpp`, siren dalam `Vehicle.cpp`. Tiada UI baru (menu bengkel = menu GTA).
 
-Belum (S8b): keretapi, surfing kenderaan, drive-by penumpang, penumpang bergari.
+Lepas S8a: S8b penumpang bergari + S8c surfing (bahagian di bawah). Belum: S8d drive-by penumpang, S8e keretapi.
 
 ## Uji S1 hingga S8a sekali (satu sesi server)
 
@@ -189,3 +190,80 @@ cuffed (sync 211 bit 7)` + `no longer cuffed`. Server: langkah 3 penumpang kerus
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
 | Gari penumpang hantar + papar (`special_action.cpp` + `vehicles.cpp`, teras sahaja) | siap (CI 0123112), tunggu uji | belum build (kod sama) | belum build (kod sama) |
+
+## S8c: surfing kenderaan (16 Dis 2026)
+
+Satu item (separuh-separuh): berdiri atas kenderaan yang bergerak, sama client lama (`ProcessSurfing` /
+`UpdateSurfing`, 21 Okt) + SA-MP PC / R5 (`ProcessSurfing`, `ApplySurfingPhysics`).
+- **Kau menumpang**: berdiri atas kenderaan server yang **ada pemandu** (atau gerabak keretapi 569 / 570) dalam 30 m =
+  sync on-foot bawa id kenderaan + kedudukan kau atas kenderaan. Lepas kayu bedik = kau **dikunci** atas kenderaan
+  (tak tergelincir bila dia pecut / brek); tekan kayu bedik = kau berjalan atas kenderaan. Lompat = lepas. Server
+  nampak (`GetPlayerSurfingVehicleID`). Log `surfing: on vehicle N (model M, has a driver), offset (x, y, z) ...` /
+  `surfing: stopped on vehicle N (sebab)`.
+- **Pemain lain menumpang**: ped dia diletak atas kenderaan ikut offset sync setiap frame (ikut kenderaan, tak tertinggal
+  di belakang). Log `NAMA (id N) surfing on vehicle V, offset (...)` / `stopped surfing`.
+- Henti juga bila naik kenderaan, mati, `SetPlayerPos`, kenderaan dibuang (macam R5).
+- Belum: objek bergerak (fasa objek), **S8d** drive-by penumpang, **S8e** keretapi.
+
+Teras baru `surfing.cpp`, jambatan baru `surf_gta.cpp` + `remote_gta.cpp` (papar). Tiada pintu / UI baru. NPC baru
+`mc_surf.rec` (folder `npcmodes/recordings`, dalam artifact amx).
+
+### Laptop
+
+Ganti amx + **folder `npcmodes` penuh** (ada `mc_surf.rec` baru + `mc_walk.amx` baru). Konsol `phase S8c`.
+
+### Uji (lepas `[TEST S8B] done`, sebelum `/q`)
+
+1. Taip `/s8c`. Hijau `[TEST S8C] /s8c received: the vehicle surfing test starts`. Mesej biru setiap langkah:
+
+   | Langkah | Telefon patut nampak | Kau buat |
+   |---|---|---|
+   | 1 | kau jatuh ke atas **bumbung Sultan putih** di jalan MC_Walker | **jangan sentuh kayu bedik** |
+   | 2 | MC_Walker naik pandu Sultan: pecut ke barat ~30 m, brek, undur balik. Kau **kekal atas bumbung**, ikut kereta | diam (kayu bedik dilepas) |
+   | 3 | (22 s semakan, tiada mesej) | boleh cuba jalan sikit atas bumbung lepas tu lepas kayu bedik |
+   | 4 | MC_Walker keluar | - |
+   | 5 | kau terus **duduk pemandu** Sultan | - |
+   | 6 | MC_Walker **berdiri atas bumbung** Sultan kau | pandu **perlahan** ke barat ~30 m lalu balik: dia patut **ikut atas bumbung** |
+   | 7 | (30 s semakan, tiada mesej) | terus pandu perlahan dekat situ |
+   | 8 | ringkasan | - |
+
+   Akhir: hijau `[TEST S8C] done`.
+2. Konsol laptop:
+   - langkah 4: `[TEST S8C] step 4: you surfed on vehicle 2 for N of 22 s, you moved D m with it` (N patut 18-22, D
+     ~30 bila MC_Walker NPC pandu 30 m).
+   - langkah 8: `[TEST S8C] step 8: MC_Walker surfed on vehicle 2 for N of 30 s, the Sultan moved D m` (N = 30 untuk
+     NPC: rakaman sentiasa hantar id surf; D = jauh kau pandu).
+3. Log telefon: `surfing: on vehicle 2 (model 560, has a driver), offset (...)` masa langkah 2, `surfing: stopped on
+   vehicle 2 (...)` lepas langkah 4 (pemandu keluar) atau 5 (`in a vehicle`). Langkah 6: `MC_Walker (id 0) surfing on
+   vehicle 2, offset (0.00, -0.30, 1.70)`.
+
+### Kalau pelik
+
+- Langkah 1 kau tak sampai atas bumbung (jatuh ke tepi / tertolak): naik semula (lompat dari bonet), langkah 2-3 masih
+  jalan selagi kau atas bumbung.
+- Langkah 2 kau tergelincir jatuh walaupun kayu bedik dilepas: log ada `surfing: on vehicle 2`? Tiada = kenderaan tak
+  dikesan bawah ped (hantar log + rakaman). Ada tapi tetap jatuh = kunci tak cukup (hantar rakaman).
+- Langkah 2 kau terkunci tak boleh jalan langsung: tekan kayu bedik patut boleh jalan atas bumbung; tak boleh = hantar
+  rakaman.
+- Langkah 4 N kecil (bawah 15): kau jatuh awal, atau MC_Walker lambat masuk.
+- Langkah 6 MC_Walker berdiri di jalan (tak atas Sultan) dan tak ikut: log tiada `MC_Walker (id 0) surfing on vehicle 2`
+  = `mc_surf.rec` tiada (salin folder `npcmodes` penuh) atau Sultan bukan kenderaan 2 (konsol `note: the Sultan is
+  vehicle N`). Ada log tapi tak ikut = papar (hantar rakaman).
+- Langkah 6 MC_Walker terapung sikit / kaki tenggelam dalam bumbung: offset rakaman NPC anggaran (z 1.7), biasa. Pemain
+  sebenar hantar offset tepat.
+- Langkah 6-7 MC_Walker hilang bila kau pandu jauh: dia luar strim (rakaman NPC duduk di tempat mula), pandu dekat sahaja.
+
+### CI
+
+Test_D `/s8c` lepas `/s8b` (Test_D 755 s): (A) Test_D atas bumbung, MC_Walker bot pandu 3 s ("walker: drive now"):
+`surfing: on vehicle 2`, `FAKE surf_lock vehicle 2: ped moved with it`, `surfing: stopped on vehicle 2`; (B) Test_D
+pandu ("drive" lepas langkah 6), MC_Walker atas bumbung: `MC_Walker (id N) surfing on vehicle 2`, `FAKE remote_surf
+... shown on vehicle 2 at ...`. MC_Walker (765 s): nampak Test_D menumpang (A) + dia sendiri menumpang (B). Server:
+langkah 4 + 8 (10-22 / 10-30 s menumpang, bergerak 10 m ke atas) + done.
+
+### Fungsi S8c ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Teras surfing (`surfing.cpp`: kenderaan di bawah + pemandu, kunci / offset, isi sync 207, henti bila naik / mati / SetPlayerPos / dibuang; log pemain lain dalam `remote_players.cpp`) | siap, tunggu CI + uji | belum build (kod sama) | belum build (kod sama) |
+| Jambatan surfing (`surf_gta.cpp`: garis turun, offset songsang matriks, kunci; `remote_gta.cpp` surf_remote: ped di matriks x offset, kolisi mati) | siap, tunggu CI + uji | belum build (kod sama) | belum (jambatan GTA PC F6) |

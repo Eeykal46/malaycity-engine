@@ -57,10 +57,15 @@
 // lalu pemandu (bengkel buka sendiri: beli, cuba warna, keluar = OnEnterExitModShop / OnVehicleMod / OnVehiclePaintjob
 // / OnVehicleRespray). Skrip tolak nitro 2x (1009) dalam OnVehicleMod. MC_Walker bot / peranti kedua duduk kerusi
 // belakang (penumpang ikut bengkel); NPC laptop tiada sync penumpang, jadi dia terus jalan.
+// S8b: penumpang bergari. Taip /s8b: kereta polis, kau penumpang depan, CUFFED sambil duduk, NONE, keluar.
+// S8c: surfing kenderaan. Taip /s8c = urutan S8C: (A) kau berdiri atas bumbung Sultan, MC_Walker pandu (NPC: rakaman
+// mc_drive; bot CI: "drive"), server semak GetPlayerSurfingVehicleID kau setiap saat; (B) kau pandu Sultan, MC_Walker
+// menumpang atas bumbung (NPC: rakaman mc_surf id surf 2 + offset; bot CI: SetPlayerPos atas bumbung), server semak
+// GetPlayerSurfingVehicleID MC_Walker setiap saat.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S8b"
+#define TEST_PHASE "S8c"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -138,7 +143,7 @@ stock ResetTestState(playerid)
 {
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
-        "s8wait", "s8b"
+        "s8wait", "s8b", "s8c"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -2312,6 +2317,200 @@ public TestS8bStep(playerid)
     return 1;
 }
 
+// ---- S8c surfing kenderaan ----
+// (A) Kau atas bumbung Sultan (S6Car2) di tempat mula S6b, MC_Walker pandu: NPC main rakaman mc_drive (maju 30 m ke
+// barat, brek, undur balik), bot CI "drive" 3 s. Server semak GetPlayerSurfingVehicleID kau setiap saat + jarak kau
+// bergerak. (B) Kau pandu Sultan, MC_Walker menumpang atas bumbung: NPC main mc_surf (sync on-foot id surf 2 + offset
+// bumbung, Sultan mesti kenderaan 2), bot CI SetPlayerPos atas bumbung. Server semak GetPlayerSurfingVehicleID
+// MC_Walker setiap saat + jarak Sultan bergerak.
+
+#define S8C_ROOF_Z 2.2   // ped diletak 2.2 m atas tengah Sultan, jatuh ke bumbung
+#define S8C_A_POLLS 22   // rakaman mc_drive satu pusingan ~21 s
+#define S8C_B_POLLS 30   // rakaman mc_surf 40 s
+
+forward TestS8cStep(playerid);
+
+new S8cPolls, S8cSurfed, Float:S8cX, Float:S8cY, Float:S8cMoved;
+
+stock S8cStart(Float:x, Float:y)
+{
+    S8cPolls = 0;
+    S8cSurfed = 0;
+    S8cX = x;
+    S8cY = y;
+    S8cMoved = 0.0;
+}
+
+stock S8cTrack(Float:x, Float:y)
+{
+    new Float:d = floatsqroot((x - S8cX) * (x - S8cX) + (y - S8cY) * (y - S8cY));
+    if (d > S8cMoved)
+    {
+        S8cMoved = d;
+    }
+}
+
+public TestS8cStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s8c"), delay = 4000, w = WalkerId, message[160], Float:x, Float:y, Float:z;
+    new bool:walker = (w != INVALID_PLAYER_ID && IsPlayerConnected(w));
+    new bool:npc = walker && IsPlayerNPC(w);
+    if (step > 1 && step < 99 && !walker)
+    {
+        S5bSay(playerid, "[TEST S8C] MC_Walker left: sequence stopped");
+        SetPVarInt(playerid, "s8c", 99);
+        return 1;
+    }
+    switch (step)
+    {
+        case 1:
+        {
+            if (!walker)
+            {
+                S5bSay(playerid, "[TEST S8C] no walker: S8C needs MC_Walker (NPC or a second client named MC_Walker)");
+                SetPVarInt(playerid, "s8c", 99);
+                return 1;
+            }
+            if (S6Car2 != 2)
+            {
+                printf("[TEST S8C] note: the Sultan is vehicle %d, the NPC recording mc_surf.rec expects 2", S6Car2);
+            }
+            if (IsPlayerInAnyVehicle(playerid))
+            {
+                RemovePlayerFromVehicle(playerid);
+            }
+            if (IsPlayerInAnyVehicle(w))
+            {
+                RemovePlayerFromVehicle(w);
+            }
+            if (!npc)
+            {
+                SetPlayerVirtualWorld(w, 0);
+                SetPlayerInterior(w, 0);
+                SetPlayerPos(w, 2504.0, -1682.0, 13.5);
+            }
+            SetVehicleVirtualWorld(S6Car2, 0);
+            SetVehiclePos(S6Car2, S6B_START_X, S6B_START_Y, S6B_START_Z);
+            SetVehicleZAngle(S6Car2, 90.0);
+            SetVehicleHealth(S6Car2, 1000.0);
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerInterior(playerid, 0);
+            SetPlayerPos(playerid, S6B_START_X, S6B_START_Y, S6B_START_Z + S8C_ROOF_Z);
+            S5bSay(playerid, "[TEST S8C] step 1: you stand on the roof of the white Sultan. Do not touch the joystick");
+            delay = 4000;
+        }
+        case 2:
+        {
+            PutPlayerInVehicle(w, S6Car2, 0);
+            if (npc)
+            {
+                S5bSay(playerid, "[TEST S8C] step 2: MC_Walker drives the Sultan (west, brake, reverse back): you ride on the roof");
+            }
+            else
+            {
+                SendClientMessage(w, COLOR_TEST, "[TEST S8C] walker: drive now");
+                S5bSay(playerid, "[TEST S8C] step 2: MC_Walker drives the Sultan forward: you ride on the roof");
+            }
+            GetPlayerPos(playerid, x, y, z);
+            S8cStart(x, y);
+            delay = 1000;
+        }
+        case 3:
+        {
+            // satu semakan setiap saat, kekal di langkah 3 sampai S8C_A_POLLS
+            S8cPolls++;
+            if (GetPlayerSurfingVehicleID(playerid) == S6Car2)
+            {
+                S8cSurfed++;
+            }
+            GetPlayerPos(playerid, x, y, z);
+            S8cTrack(x, y);
+            if (S8cPolls < S8C_A_POLLS)
+            {
+                SetTimerEx("TestS8cStep", 1000, false, "i", playerid);
+                return 1;
+            }
+            delay = 500;
+        }
+        case 4:
+        {
+            format(message, sizeof message, "[TEST S8C] step 4: you surfed on vehicle %d for %d of %d s, you moved %.1f m with it",
+                   S6Car2, S8cSurfed, S8C_A_POLLS, S8cMoved);
+            print(message);
+            SendClientMessage(playerid, COLOR_TEST, message);
+            RemovePlayerFromVehicle(w);
+            S5bSay(playerid, "[TEST S8C] step 4: MC_Walker gets out. Next you drive the Sultan");
+            delay = 2500;
+        }
+        case 5:
+        {
+            PutPlayerInVehicle(playerid, S6Car2, 0);
+            S5bSay(playerid, "[TEST S8C] step 5: PutPlayerInVehicle: you sit in the Sultan as the driver");
+            delay = 2500;
+        }
+        case 6:
+        {
+            GetVehiclePos(S6Car2, x, y, z);
+            if (npc)
+            {
+                SendClientMessage(w, -1, "MC_S8C_SURF");  // NPC MC_Walker tukar ke rakaman mc_surf (npc/mc_walk.pwn)
+                S5bSay(playerid, "[TEST S8C] step 6: MC_Walker rides on the roof (NPC recording). Drive slowly west ~30 m and back: he stays on the roof");
+            }
+            else
+            {
+                SetPlayerVirtualWorld(w, 0);
+                SetPlayerInterior(w, 0);
+                SetPlayerPos(w, x, y, z + S8C_ROOF_Z);
+                S5bSay(playerid, "[TEST S8C] step 6: MC_Walker stands on the roof. Drive slowly: he stays on the roof");
+            }
+            S8cStart(x, y);
+            delay = 1000;
+        }
+        case 7:
+        {
+            S8cPolls++;
+            if (GetPlayerSurfingVehicleID(w) == S6Car2)
+            {
+                S8cSurfed++;
+            }
+            GetVehiclePos(S6Car2, x, y, z);
+            S8cTrack(x, y);
+            if (S8cPolls < S8C_B_POLLS)
+            {
+                SetTimerEx("TestS8cStep", 1000, false, "i", playerid);
+                return 1;
+            }
+            delay = 500;
+        }
+        case 8:
+        {
+            format(message, sizeof message, "[TEST S8C] step 8: MC_Walker surfed on vehicle %d for %d of %d s, the Sultan moved %.1f m",
+                   S6Car2, S8cSurfed, S8C_B_POLLS, S8cMoved);
+            print(message);
+            SendClientMessage(playerid, COLOR_TEST, message);
+            if (!npc)
+            {
+                SetPlayerPos(w, 2504.0, -1682.0, 13.5);  // bot turun dari bumbung, jalan semula
+            }
+            delay = 1000;
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S8C] done");
+            printf("[TEST S8C] done: id %d, all S8c steps sent by the server", playerid);
+            SetPVarInt(playerid, "s8c", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s8c", step + 1);
+    SetTimerEx("TestS8cStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- arahan ujian ----
 
 public OnPlayerCommandText(playerid, cmdtext[])
@@ -2471,6 +2670,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS8bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S8B] /s8b received: the cuffed passenger test starts");
         printf("[TEST S8B] sequence started by /s8b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s8c", true))
+    {
+        new step = GetPVarInt(playerid, "s8c");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S8C] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s8c", 1);
+        SetTimerEx("TestS8cStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S8C] /s8c received: the vehicle surfing test starts");
+        printf("[TEST S8C] sequence started by /s8c (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/pos", true))

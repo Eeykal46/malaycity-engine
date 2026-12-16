@@ -4,7 +4,8 @@
 // CJ, berhenti, lari balik ke barat. S5b: mesej "MC_S5B_SHOW" dari gamemode = main mc_show.rec sekali (special
 // action), kemudian kembali jalan. S5c: mesej "MC_S5C_AIM" = main mc_aim.rec sekali (M4 / Desert Eagle: bidik +
 // tembak). S6b: gamemode PutPlayerInVehicle kerusi 0 (OnNPCEnterVehicle) = main rakaman pemandu mc_drive.rec berulang
-// (maju, berhenti, undur balik); RemovePlayerFromVehicle (OnNPCExitVehicle) = kembali jalan. Compile di CI
+// (maju, berhenti, undur balik); RemovePlayerFromVehicle (OnNPCExitVehicle) = kembali jalan. S8c: mesej
+// "MC_S8C_SURF" = main mc_surf.rec sekali (menumpang atas bumbung Sultan yang telefon pandu, 40 s). Compile di CI
 // (.github/workflows/pawn.yml), .amx dalam artifact "amx" folder npcmodes.
 #include <a_npc>
 
@@ -49,6 +50,12 @@ public OnClientMessage(color, text[])
     {
         SetMode(MODE_SHOW);
         StartRecordingPlayback(PLAYER_RECORDING_TYPE_ONFOOT, "mc_aim");
+    }
+    else if (!strcmp(text, "MC_S8C_SURF"))
+    {
+        // S8c /s8c langkah 6: sync on-foot dengan id surf 2 (Sultan) + offset atas bumbung, telefon pandu Sultan
+        SetMode(MODE_SHOW);
+        StartRecordingPlayback(PLAYER_RECORDING_TYPE_ONFOOT, "mc_surf");
     }
     return 1;
 }

@@ -55,6 +55,10 @@ struct FakeRemote
     unsigned incar_logs = 0, passenger_logs = 0;
     float car_health = -1.0f;
     int incar_keys = -1;  // kekunci sync 200 terakhir (log bila berubah: mula / henti pandu)
+    // S8c: kenderaan yang pemain ni tumpang (sync 207) + kedudukan papar terakhir yang dilog
+    uint16_t surf = 0;
+    float surf_x = 0.0f, surf_y = 0.0f;
+    unsigned surf_logs = 0;
 };
 FakeRemote Remotes[1004];
 
@@ -222,6 +226,30 @@ bool fake_has_driver(uint16_t id)
         if (r.present && r.vehicle == id && r.seat == 0)
             return true;
     return false;
+}
+
+// S8c surfing palsu: kenderaan "di bawah" ped = dalam 1.6 m mendatar dan 0.8 - 2.6 m di bawah tengah ped (macam garis
+// turun jambatan GTA). Paksi kenderaan palsu: sudut z sahaja (hadapan GTA = (-sin h, cos h), kanan = (cos h, sin h)).
+int surf_vehicle_under()
+{
+    for (int i = 1; i < 2000; ++i)
+    {
+        const FakeVehicle &v = Vehicles[i];
+        if (!v.exists)
+            continue;
+        const float dx = P.x - v.x, dy = P.y - v.y, dz = P.z - v.z;
+        if (dx * dx + dy * dy < 1.6f * 1.6f && dz > 0.8f && dz < 2.6f)
+            return i;
+    }
+    return 0;
+}
+
+void surf_world(const FakeVehicle &v, float x, float y, float z, float &wx, float &wy, float &wz)
+{
+    const float h = v.angle * 3.14159265f / 180.0f;
+    wx = v.x + std::cos(h) * x - std::sin(h) * y;
+    wy = v.y + std::sin(h) * x + std::cos(h) * y;
+    wz = v.z + z;
 }
 
 // keadaan task masuk / keluar palsu mengikut masa
@@ -533,7 +561,7 @@ bool local_onfoot(OnFoot &d)
     d.y = P.y;
     d.z = P.z;
     float heading = P.angle * 3.14159265f / 180.0f;
-    if (Walk)
+    if (Walk && !surf_vehicle_under())  // S8c: atas kenderaan = berdiri (tak jalan dalam bulatan)
     {
         // bulatan jejari 3 m, satu pusingan 8 s (kira-kira laju jalan kaki)
         const double t = seconds() * 2.0 * 3.14159265 / 8.0;
@@ -602,6 +630,32 @@ void remote_onfoot(uint16_t id, const OnFoot &d)
     if (id >= 1004 || !Remotes[id].present)
         return;
     FakeRemote &f = Remotes[id];
+    // S8c: menumpang kenderaan = papar di kenderaan palsu x offset (macam jambatan GTA remote_gta.cpp surf_remote)
+    const uint16_t surf = d.surf_id >= 1 && d.surf_id < 2000 && Vehicles[d.surf_id].exists ? d.surf_id : 0;
+    if (surf != f.surf)
+    {
+        if (surf)
+            mc_samp_log("FAKE remote_surf id %u vehicle %u offset %.2f %.2f %.2f", (unsigned)id, (unsigned)surf, d.sx,
+                        d.sy, d.sz);
+        else
+            mc_samp_log("FAKE remote_surf id %u off (vehicle %u)", (unsigned)id, (unsigned)f.surf);
+        f.surf = surf;
+        f.surf_logs = 0;
+    }
+    if (surf)
+    {
+        float wx, wy, wz;
+        surf_world(Vehicles[surf], d.sx, d.sy, d.sz, wx, wy, wz);
+        const float mx = wx - f.surf_x, my = wy - f.surf_y;
+        if (f.surf_logs == 0 || (f.surf_logs < 6 && mx * mx + my * my > 25.0f))
+        {
+            mc_samp_log("FAKE remote_surf id %u shown on vehicle %u at %.1f %.1f %.1f", (unsigned)id, (unsigned)surf, wx,
+                        wy, wz);
+            f.surf_x = wx;
+            f.surf_y = wy;
+            ++f.surf_logs;
+        }
+    }
     const float dx = d.x - f.x, dy = d.y - f.y;
     if (dx * dx + dy * dy < 1.0f)
         return;
@@ -1718,6 +1772,50 @@ bool vehicle_get_colours(uint16_t id, uint8_t &c1, uint8_t &c2)
         return false;
     c1 = (uint8_t)Vehicles[id].c1;
     c2 = (uint8_t)Vehicles[id].c2;
+    return true;
+}
+
+// ---- S8c surfing palsu (jambatan GTA: surf_gta.cpp)
+bool local_surf_probe(SurfProbe &s)
+{
+    s = SurfProbe();
+    if (P.dead || P.health <= 0.0f || InVehicle != 0xFFFF || EnterTarget != 0xFFFF)
+        return false;
+    const int i = surf_vehicle_under();
+    if (!i)
+        return true;
+    const FakeVehicle &v = Vehicles[i];
+    s.vehicle = (uint16_t)i;
+    s.has_driver = fake_has_driver((uint16_t)i);
+    s.model = v.model;
+    const float dx = P.x - v.x, dy = P.y - v.y, dz = P.z - v.z;
+    s.distance = std::sqrt(dx * dx + dy * dy + dz * dz);
+    return true;
+}
+
+bool local_surf_offset(uint16_t vehicle, float &x, float &y, float &z)
+{
+    if (vehicle == 0 || vehicle >= 2000 || !Vehicles[vehicle].exists || InVehicle != 0xFFFF)
+        return false;
+    const FakeVehicle &v = Vehicles[vehicle];
+    const float h = v.angle * 3.14159265f / 180.0f, dx = P.x - v.x, dy = P.y - v.y;
+    x = std::cos(h) * dx + std::sin(h) * dy;
+    y = -std::sin(h) * dx + std::cos(h) * dy;
+    z = P.z - v.z;
+    return true;
+}
+
+bool local_surf_lock(uint16_t vehicle, float x, float y, float z)
+{
+    if (vehicle == 0 || vehicle >= 2000 || !Vehicles[vehicle].exists || InVehicle != 0xFFFF || EnterTarget != 0xFFFF)
+        return false;
+    const FakeVehicle &v = Vehicles[vehicle];
+    const float ox = P.x, oy = P.y;
+    surf_world(v, x, y, z, P.x, P.y, P.z);
+    static unsigned locks;
+    const float mx = P.x - ox, my = P.y - oy;
+    if (mx * mx + my * my > 0.0001f && ++locks <= 3)
+        mc_samp_log("FAKE surf_lock vehicle %u: ped moved with it to %.1f %.1f %.1f", (unsigned)vehicle, P.x, P.y, P.z);
     return true;
 }
 
