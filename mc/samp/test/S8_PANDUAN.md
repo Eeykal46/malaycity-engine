@@ -311,4 +311,4 @@ server langkah 3 penumpang Uzi + langkah 4 FIRE lebih 0 + done.
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Drive-by penumpang (`vehicles.cpp` + `weapons.cpp` + `keys.cpp`, jambatan `vehicle_gta.cpp` + `weapon_gta.cpp`) | siap (tunggu CI) | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Drive-by penumpang (`vehicles.cpp` + `weapons.cpp` + `keys.cpp`, jambatan `vehicle_gta.cpp` + `weapon_gta.cpp`) | siap (CI a9ad755), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |

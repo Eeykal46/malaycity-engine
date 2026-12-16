@@ -1534,3 +1534,7 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   start / stop + KEY_FIRE penumpang (WIDGET_ATTACK / VEHICLE_SHOOT_LEFT / RIGHT bingkai 0); weapon_gta.cpp
   remote_driveby + weapon_remote_driveby (Grant m_vecCoords), dipanggil dari remote_gta.cpp untuk ped dalam kenderaan.
 - PAWN /s8d + PVar s8d + S8dFire (OnPlayerKeyStateChange FIRE penumpang). CI Test_D / MC_Walker +36 s, cmd:/s8d wait:34.
+- 17 Dec 2026 00:11 MYT: CI 16f010f gagal (PAWN + SA-MP: rentetan fasa jadi "S"S8d" sebab potong rentetan salah dalam skrip
+  tukar fasa); a9ad755 betulkan TEST_PHASE + MC_SAMP_PHASE. CI a9ad755 LULUS: PAWN 49838634439 (amx 17020380019), SA-MP
+  test 49838634207 (0 gagal, server 115/115; Test_D [718 s] "drive-by on (H, weapon 28)" + bit 6 on, [731 s] off;
+  MC_Walker [721 s] drive-by on + aim point, [726 s] + fire, [734 s] off), iOS 49838634564 (IPA 17019218637).

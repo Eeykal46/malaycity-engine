@@ -102,7 +102,7 @@ PAWN bila ada server.
   skrip SA-MP carmod1 09C6 -> RPC 96 keluar (OnEnterExitModShop / OnVehicleMod / OnVehiclePaintjob / OnVehicleRespray),
   09D3 hanya pemandu. Teras baru `vehicle_mods.cpp` + `vehicle_components.cpp`, jambatan baru `vehicle_mods_gta.cpp`,
   pintu #33-#36 (09C6, 09D3, warna 128-255, UsesSiren). S8b gari penumpang (15 Dis petang, ikut bajet: had mingguan 92%) siap, CI 0123112 lulus;
-  S8c surfing kenderaan (16 Dis malam) siap, lulus CI tempatan; S8d drive-by penumpang (16 Dis malam) siap, tunggu CI; S8e keretapi kemudian.
+  S8c surfing kenderaan (16 Dis malam) siap, lulus CI tempatan; S8d drive-by penumpang (16 Dis malam) siap, CI a9ad755 lulus; S8e keretapi kemudian.
 
 ## S0 Asas, tiada server (19)
 
@@ -322,7 +322,7 @@ S8a (6 item) kod siap 15 Dis 2026, CI 2270a21 lulus: teras `mc/samp/core/vehicle
 StreamIn warna badan + siren), jambatan `mc/samp/game_mobile/vehicle_mods_gta.cpp`, pintu #33-#36
 (`mc/doors/README.md`). S8b (gari penumpang, 2 item) kod siap 15 Dis petang (teras `special_action.cpp` + `vehicles.cpp`, tiada pintu /
 jambatan baru). S8c (surfing kenderaan, 1 item) kod siap 16 Dis malam (teras `surfing.cpp`, jambatan `surf_gta.cpp` +
-`remote_gta.cpp`, tiada pintu); S8d drive-by penumpang (16 Dis malam) siap, tunggu CI; S8e keretapi kemudian.
+`remote_gta.cpp`, tiada pintu); S8d drive-by penumpang (16 Dis malam) siap, CI a9ad755 lulus; S8e keretapi kemudian.
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
@@ -334,7 +334,7 @@ jambatan baru). S8c (surfing kenderaan, 1 item) kod siap 16 Dis malam (teras `su
 | — | Event bengkel mod GTA → server (0x09C6; S8a pintu #33: 4 parameter dibaca walau jenis lain, kasino / payung terjun tak rosak) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Hanya pemandu mula bengkel (0x09D3; S8a pintu #34) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | addsiren (S8a: StreamIn siren, pintu #36 UsesSiren + masa dicipta) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Drive-by penumpang (hantar: H panel + SMG, bit 6, aim 203 100 ms; papar: task drive-by AI ke titik aim 203 + kesan tembakan, S8d) | sistem | siap (tunggu CI) | belum | belum | belum |
+| — | Drive-by penumpang (hantar: H panel + SMG, bit 6, aim 203 100 ms; papar: task drive-by AI ke titik aim 203 + kesan tembakan, S8d) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Penumpang bergari (hantar: sync 211 bit 7 bila gari, S8b) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Penumpang bergari (papar pemain lain: 211 bit 7 → pose gari pintu #27 dalam kenderaan, S8b) | sistem | siap (lulus CI) | belum | belum | belum |
 
