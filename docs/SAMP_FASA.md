@@ -196,8 +196,12 @@ dua kali.
   sebab data SA-MP kita bawa `SAMP/main.scm` + `script.img` SA-MP (berpasangan: indeks skrip luar mesti sama). S8b
   (penumpang bergari: sync 211 bit 7 hantar + papar) kod siap 15 Dis petang. S8c (surfing kenderaan, 16 Dis malam, client
   lama ProcessSurfing / UpdateSurfing + R5 ProcessSurfing / ApplySurfingPhysics: hantar id + offset dalam 207, kunci ped,
-  papar pemain lain di matriks kenderaan x offset; NPC `mc_surf.rec`) kod siap. S8d drive-by penumpang, S8e keretapi
-  kemudian.
+  papar pemain lain di matriks kenderaan x offset; NPC `mc_surf.rec`) kod siap. S8d drive-by penumpang (16 Dis malam,
+  chat lain) kod siap. **S8e keretapi (17 Dis pagi) kod siap, lulus CI tempatan**: ikut client R5 (lokomotif 538 / 537 =
+  CREATE_MISSION_TRAIN jenis 5 / 3 + trem 449 jenis 9 di landasan terdekat, client cipta 3 gerabak id + 1..3 sebab
+  server strim lokomotif sahaja, laju landasan dalam sync 200, UpdateTrain pemain lain, kamera belakang keretapi,
+  keluar lompat 2.5 m tanpa RPC 154, gerabak 570 penumpang duduk terus). Client Android lama terlepas gerabak (dikomen)
+  dan keretapi pemain lain beku. **S8 habis.**
 - **S9 Senjata + mati (9):** Bullet (206; GiveWeapon 22, ResetWeapons 21, ArmedWeapon 67, Ammo 145 dipindah ke
   S5c), Give/TakeDamage (115) + kita mangsa, friendly fire, PlayerDeath (166), OnPlayerDeath (53: asas sudah S2; di sini
   pembunuh + senjata pemain lain), kill feed (55), Explosion (79), StuntBonus (104).

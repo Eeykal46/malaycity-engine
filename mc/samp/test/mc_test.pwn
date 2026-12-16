@@ -62,10 +62,15 @@
 // mc_drive; bot CI: "drive"), server semak GetPlayerSurfingVehicleID kau setiap saat; (B) kau pandu Sultan, MC_Walker
 // menumpang atas bumbung (NPC: rakaman mc_surf id surf 2 + offset; bot CI: SetPlayerPos atas bumbung), server semak
 // GetPlayerSurfingVehicleID MC_Walker setiap saat.
+// S8d: drive-by penumpang. Taip /s8d: Greenwood, kau penumpang depan dengan Micro Uzi, H = drive-by, tembak, H
+// lagi = duduk semula, keluar.
+// S8e: keretapi. Taip /s8e: Brown Streak + 3 gerabak di Unity Station (AddStaticVehicleEx), kau pandu, keluar
+// (lompat 2.5 m, tiada OnPlayerExitVehicle), penumpang gerabak 1 (MC_Walker bot CI pandu), RemovePlayerFromVehicle,
+// DestroyVehicle.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S8d"
+#define TEST_PHASE "S8e"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -144,7 +149,7 @@ stock ResetTestState(playerid)
 {
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
-        "s8wait", "s8b", "s8c", "s8d"
+        "s8wait", "s8b", "s8c", "s8d", "s8e"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -2608,6 +2613,155 @@ public TestS8dStep(playerid)
     return 1;
 }
 
+// ---- S8e keretapi ----
+// Brown Streak (538) di landasan Unity Station LS dengan AddStaticVehicleEx (keretapi hanya boleh dicipta begini; server
+// simpan 4 id: lokomotif + 3 gerabak 570, client cipta gerabak sendiri macam SA-MP 0.3.7). Kau pandu (pecut = keretapi
+// jalan atas landasan, kamera belakang keretapi), keluar (lompat 2.5 m, tiada OnPlayerExitVehicle macam SA-MP),
+// penumpang gerabak 1 sementara MC_Walker pandu (bot CI; NPC laptop tiada rakaman landasan jadi dia tak naik),
+// RemovePlayerFromVehicle, DestroyVehicle lokomotif buang semua gerabak juga.
+
+#define S8E_TRAIN_X 1700.7551
+#define S8E_TRAIN_Y -1953.6531
+#define S8E_TRAIN_Z 14.8756
+#define S8E_TRAIN_ANGLE 90.0
+
+forward TestS8eStep(playerid);
+
+new S8eTrain = INVALID_VEHICLE_ID;
+new S8eExitBefore[MAX_PLAYERS];
+new Float:S8eStartX, Float:S8eStartY;
+
+stock Float:S8eTrainMoved(Float:fromx, Float:fromy)
+{
+    new Float:x, Float:y, Float:z;
+    GetVehiclePos(S8eTrain, x, y, z);
+    return floatsqroot((x - fromx) * (x - fromx) + (y - fromy) * (y - fromy));
+}
+
+public TestS8eStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s8e"), delay = 4000, message[176], w = WalkerId, Float:z;
+    new bool:walker = (w != INVALID_PLAYER_ID && IsPlayerConnected(w));
+    new bool:npc = walker && IsPlayerNPC(w);
+    switch (step)
+    {
+        case 1:
+        {
+            if (S8eTrain != INVALID_VEHICLE_ID)
+            {
+                DestroyVehicle(S8eTrain);
+            }
+            if (IsPlayerInAnyVehicle(playerid))
+            {
+                RemovePlayerFromVehicle(playerid);
+            }
+            S8eTrain = AddStaticVehicleEx(538, S8E_TRAIN_X, S8E_TRAIN_Y, S8E_TRAIN_Z, S8E_TRAIN_ANGLE, 1, 1, -1);
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerInterior(playerid, 0);
+            SetPlayerPos(playerid, S8E_TRAIN_X + 2.5, S8E_TRAIN_Y + 2.5, S8E_TRAIN_Z + 0.5);
+            if (walker && !npc)
+            {
+                // bot CI MC_Walker dekat keretapi: strim keretapi + kau, pandu keretapi di langkah 6
+                if (IsPlayerInAnyVehicle(w))
+                {
+                    RemovePlayerFromVehicle(w);
+                }
+                SetPlayerVirtualWorld(w, 0);
+                SetPlayerInterior(w, 0);
+                SetPlayerPos(w, S8E_TRAIN_X - 2.5, S8E_TRAIN_Y - 2.5, S8E_TRAIN_Z + 0.5);
+            }
+            format(message, sizeof message,
+                   "[TEST S8E] step 1: Brown Streak %d created, carriages %d %d %d (models %d %d %d)", S8eTrain,
+                   S8eTrain + 1, S8eTrain + 2, S8eTrain + 3, GetVehicleModel(S8eTrain + 1),
+                   GetVehicleModel(S8eTrain + 2), GetVehicleModel(S8eTrain + 3));
+            print(message);
+            S5bSay(playerid, "[TEST S8E] step 1: you are at Unity Station beside a Brown Streak train with 3 carriages");
+        }
+        case 2:
+        {
+            PutPlayerInVehicle(playerid, S8eTrain, 0);
+            S8eStartX = S8E_TRAIN_X;
+            S8eStartY = S8E_TRAIN_Y;
+            S5bSay(playerid, "[TEST S8E] step 2: you drive the train: hold accelerate, it runs on the track (camera behind the train)");
+            delay = 7000;
+        }
+        case 3:
+        {
+            format(message, sizeof message,
+                   "[TEST S8E] step 3: state %d (%s), vehicle %d (train %d), seat %d, the train is %.1f m from its spawn point",
+                   GetPlayerState(playerid), S6StateName(GetPlayerState(playerid)), GetPlayerVehicleID(playerid),
+                   S8eTrain, GetPlayerVehicleSeat(playerid), S8eTrainMoved(S8eStartX, S8eStartY));
+            print(message);
+            S5bSay(playerid, "[TEST S8E] step 3: brake and stop the train");
+        }
+        case 4:
+        {
+            S8eExitBefore[playerid] = S6Exited[playerid];
+            S5bSay(playerid, "[TEST S8E] step 4: press the exit button: you jump out 2.5 m beside the train");
+            delay = 5000;
+        }
+        case 5:
+        {
+            format(message, sizeof message,
+                   "[TEST S8E] step 5: state %d (%s), OnPlayerExitVehicle calls for the train: %d (SA-MP sends none)",
+                   GetPlayerState(playerid), S6StateName(GetPlayerState(playerid)),
+                   S6Exited[playerid] - S8eExitBefore[playerid]);
+            print(message);
+            S5bSay(playerid, "[TEST S8E] step 5: you are on foot, the camera is behind you again");
+        }
+        case 6:
+        {
+            PutPlayerInVehicle(playerid, S8eTrain + 1, 1);
+            GetVehiclePos(S8eTrain, S8eStartX, S8eStartY, z);
+            if (walker && !npc)
+            {
+                PutPlayerInVehicle(w, S8eTrain, 0);
+                SendClientMessage(w, COLOR_TEST, "[TEST S8E] walker: drive the train now");
+                S5bSay(playerid, "[TEST S8E] step 6: you ride in carriage 1 while MC_Walker drives the train");
+            }
+            else
+            {
+                S5bSay(playerid, "[TEST S8E] step 6: you ride in carriage 1 (the laptop NPC has no track recording: nobody drives)");
+            }
+            delay = 8000;
+        }
+        case 7:
+        {
+            format(message, sizeof message,
+                   "[TEST S8E] step 7: you sit in vehicle %d seat %d (state %d), the train moved %.1f m with MC_Walker driving",
+                   GetPlayerVehicleID(playerid), GetPlayerVehicleSeat(playerid), GetPlayerState(playerid),
+                   S8eTrainMoved(S8eStartX, S8eStartY));
+            print(message);
+            S5bSay(playerid, "[TEST S8E] step 7: the carriage moved with the train (CI bot) or stayed (laptop)");
+        }
+        case 8:
+        {
+            RemovePlayerFromVehicle(playerid);
+            if (walker && !npc && IsPlayerInAnyVehicle(w))
+            {
+                RemovePlayerFromVehicle(w);
+            }
+            S5bSay(playerid, "[TEST S8E] step 8: RemovePlayerFromVehicle: you jump out of the carriage");
+        }
+        default:
+        {
+            DestroyVehicle(S8eTrain);
+            S8eTrain = INVALID_VEHICLE_ID;
+            SendClientMessage(playerid, COLOR_OK, "[TEST S8E] done");
+            printf("[TEST S8E] done: id %d, all S8e steps sent by the server", playerid);
+            SetPVarInt(playerid, "s8e", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s8e", step + 1);
+    SetTimerEx("TestS8eStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- arahan ujian ----
 
 public OnPlayerCommandText(playerid, cmdtext[])
@@ -2795,6 +2949,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS8dStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S8D] /s8d received: the passenger drive-by test starts");
         printf("[TEST S8D] sequence started by /s8d (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s8e", true))
+    {
+        new step = GetPVarInt(playerid, "s8e");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S8E] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s8e", 1);
+        SetTimerEx("TestS8eStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S8E] /s8e received: the train test starts");
+        printf("[TEST S8E] sequence started by /s8e (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/pos", true))

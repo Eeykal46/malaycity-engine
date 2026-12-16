@@ -141,6 +141,11 @@ struct FakeVehicle
     int paintjob = -1;
     int c1 = -1, c2 = -1;
     bool siren = false;
+    // S8e keretapi palsu: lokomotif / trem (engine), gerabak ke-n di belakang lokomotif (train_engine + train_index),
+    // bilangan gerabak yang lokomotif boleh beri (GTA jenis 5 / 3 = 3, trem 0)
+    bool train = false, engine = false;
+    uint16_t train_engine = 0xFFFF;
+    uint8_t train_index = 0, carriages = 0;
 };
 FakeVehicle Vehicles[2000];
 uint16_t InVehicle = 0xFFFF;  // kenderaan yang pemain duduk (0xFFFF = berjalan kaki)
@@ -290,6 +295,20 @@ void vehicle_tick()
         P.x = v.x;
         P.y = v.y;
         P.z = v.z;
+        // S8e: gerabak ikut lokomotif yang kita pandu (15 m setiap gerabak di belakang, macam OffsetFromLeader GTA)
+        if (Seat == 0 && v.engine)
+            for (int i = 1; i < 2000; ++i)
+            {
+                FakeVehicle &c = Vehicles[i];
+                if (!c.exists || c.train_engine != InVehicle)
+                    continue;
+                const float h = v.angle * 3.14159265f / 180.0f;
+                c.x = v.x + std::sin(h) * 15.0f * c.train_index;
+                c.y = v.y - std::cos(h) * 15.0f * c.train_index;
+                c.z = v.z;
+                c.vx = v.vx;
+                c.vy = v.vy;
+            }
         // S7b: treler ikut di belakang kenderaan yang kita pandu (10 m, sudut sama), macam pautan tunda GTA
         if (Seat == 0 && v.trailer != 0xFFFF && Vehicles[v.trailer].exists && Vehicles[v.trailer].towed_by == InVehicle)
         {
@@ -1126,6 +1145,16 @@ bool vehicle_create(const VehicleSpawn &s)
     v.angle = s.angle;
     v.health = s.health;
     v.siren = s.siren;
+    if (s.model == 537 || s.model == 538 || s.model == 449)
+    {
+        // S8e: keretapi misi palsu (jambatan GTA: CREATE_MISSION_TRAIN jenis 5 / 3 / 9)
+        v.train = v.engine = true;
+        v.carriages = s.model == 449 ? 0 : 3;
+        mc_samp_log("FAKE vehicle_create id %u model %d: mission train type %d, %u carriages behind, direction %d",
+                    (unsigned)s.id, (int)s.model, s.model == 538 ? 5 : s.model == 537 ? 3 : 9, (unsigned)v.carriages,
+                    s.angle > 180.0f ? 1 : 0);
+        return true;
+    }
     mc_samp_log("FAKE vehicle_create id %u model %d%s", (unsigned)s.id, (int)s.model, s.siren ? " siren" : "");
     return true;
 }
@@ -1134,6 +1163,20 @@ void vehicle_destroy(uint16_t id)
 {
     if (id >= 2000 || !Vehicles[id].exists)
         return;
+    if (Vehicles[id].engine)
+    {
+        // S8e: DELETE_MISSION_TRAIN palsu = gerabak lokomotif ni juga dibuang
+        unsigned removed = 0;
+        for (int i = 1; i < 2000; ++i)
+            if (Vehicles[i].exists && Vehicles[i].train_engine == id)
+            {
+                if (InVehicle == i)
+                    leave_vehicle();
+                Vehicles[i] = FakeVehicle();
+                ++removed;
+            }
+        mc_samp_log("FAKE train %u removed with %u carriages", (unsigned)id, removed);
+    }
     if (InVehicle == id)
         leave_vehicle();
     // S7b: pautan treler dibuang dari kedua-dua belah
@@ -1151,6 +1194,8 @@ void vehicle_position(uint16_t id, float x, float y, float z)
 {
     if (id >= 2000 || !Vehicles[id].exists)
         return;
+    if (Vehicles[id].train && !Vehicles[id].engine)
+        return;  // S8e: gerabak ikut lokomotif (jambatan GTA abaikan)
     FakeVehicle &v = Vehicles[id];
     v.x = x;
     v.y = y;
@@ -1160,8 +1205,8 @@ void vehicle_position(uint16_t id, float x, float y, float z)
 
 void vehicle_zangle(uint16_t id, float angle)
 {
-    if (id >= 2000 || !Vehicles[id].exists)
-        return;
+    if (id >= 2000 || !Vehicles[id].exists || Vehicles[id].train)
+        return;  // S8e: arah keretapi dari landasan
     Vehicles[id].angle = angle;
     mc_samp_log("FAKE vehicle_zangle id %u %.1f", (unsigned)id, angle);
 }
@@ -1250,6 +1295,8 @@ bool local_incar(InCar &d)
     d.weapon = Armed;
     if (seconds() < DriveUntil)
         d.keys |= 8;  // KEY_SPRINT = pecut
+    if (v.engine)
+        d.lean = std::sqrt(v.vx * v.vx + v.vy * v.vy);  // S8e: laju landasan palsu (m setiap frame 50 fps)
     return true;
 }
 
@@ -1369,6 +1416,13 @@ void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d)
     {
         mc_samp_log("FAKE remote vehicle %u health %.0f (sync 200)", (unsigned)vehicle, d.car_health);
         f.car_health = d.car_health;
+    }
+    // S8e: keretapi pemain lain (jambatan GTA: laju landasan sync dikekal, jauh > 10 m = letak semula atas landasan)
+    if (Vehicles[vehicle].exists && Vehicles[vehicle].engine && std::fabs(d.lean) > 0.001f)
+    {
+        static unsigned train_logs;
+        if (++train_logs <= 3 || train_logs % 20 == 0)
+            mc_samp_log("FAKE remote_train id %u vehicle %u train speed %.3f", (unsigned)id, (unsigned)vehicle, d.lean);
     }
 }
 
@@ -1862,6 +1916,53 @@ bool local_surf_lock(uint16_t vehicle, float x, float y, float z)
     const float mx = P.x - ox, my = P.y - oy;
     if (mx * mx + my * my > 0.0001f && ++locks <= 3)
         mc_samp_log("FAKE surf_lock vehicle %u: ped moved with it to %.1f %.1f %.1f", (unsigned)vehicle, P.x, P.y, P.z);
+    return true;
+}
+
+// ---- S8e keretapi palsu: gerabak ke-n lokomotif (15 m setiap gerabak di belakang), kamera, keluar lompat 2.5 m
+bool train_carriage(uint16_t ahead, uint16_t carriage)
+{
+    if (ahead >= 2000 || carriage == 0 || carriage >= 2000 || !Vehicles[ahead].exists || !Vehicles[ahead].train)
+        return false;
+    const uint16_t engine = Vehicles[ahead].engine ? ahead : Vehicles[ahead].train_engine;
+    if (engine >= 2000 || !Vehicles[engine].exists)
+        return false;
+    const FakeVehicle &e = Vehicles[engine];
+    const uint8_t index = (uint8_t)(Vehicles[ahead].engine ? 1 : Vehicles[ahead].train_index + 1);
+    if (index > e.carriages)
+        return false;
+    FakeVehicle c = FakeVehicle();
+    c.exists = c.train = true;
+    c.model = e.model == 537 ? 569 : 570;
+    c.train_engine = engine;
+    c.train_index = index;
+    const float h = e.angle * 3.14159265f / 180.0f;
+    c.x = e.x + std::sin(h) * 15.0f * index;
+    c.y = e.y - std::cos(h) * 15.0f * index;
+    c.z = e.z;
+    c.angle = e.angle;
+    Vehicles[carriage] = c;
+    mc_samp_log("FAKE train_carriage %u behind %u: carriage %u of train %u (model %d)", (unsigned)carriage,
+                (unsigned)ahead, (unsigned)index, (unsigned)engine, (int)c.model);
+    return true;
+}
+
+void train_camera(uint16_t id)
+{
+    mc_samp_log("FAKE train_camera vehicle %u (behind the train)", (unsigned)id);
+}
+
+bool local_train_exit()
+{
+    if (InVehicle == 0xFFFF || !Vehicles[InVehicle].train)
+        return false;
+    const FakeVehicle &v = Vehicles[InVehicle];
+    const uint16_t was = InVehicle;
+    leave_vehicle();
+    P.x = v.x + 2.5f;
+    P.y = v.y + 2.5f;
+    P.z = v.z;
+    mc_samp_log("FAKE train exit: out of vehicle %u, warped to %.1f %.1f (2.5 m)", (unsigned)was, P.x, P.y);
     return true;
 }
 

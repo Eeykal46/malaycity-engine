@@ -222,6 +222,24 @@ void seat_panel_tap(const char *args)
             why = "no free passenger seat";
         else if (!passenger && !p.driver_seat)
             why = "no driver seat";
+        else if (passenger && vehicle_model((uint16_t)id) == 570)
+        {
+            // S8e client R5 CPed::EnterVehicle: gerabak Brown Streak sebagai penumpang (pemain sendiri) = duduk terus di
+            // kerusi kosong pertama (WARP_CHAR_INTO_CAR_AS_PASSENGER -1, tiada animasi), lepas tu RPC 26 + kamera keretapi
+            uint8_t seated = 0;
+            for (uint8_t s = 1; s <= p.seats && !seated; ++s)
+                if (game::put_in_vehicle((uint16_t)id, s))
+                    seated = s;
+            if (seated)
+            {
+                vehicles_local_enter_notify((uint16_t)id, true);
+                mc_samp_log("G seat panel: Passenger seat tapped for train carriage %ld %.1f m away: seated directly in "
+                            "seat %u like SA-MP",
+                            id, d, (unsigned)seated);
+                return;
+            }
+            why = "GTA refused every passenger seat of the carriage";
+        }
         else if (!game::local_enter_vehicle((uint16_t)id, passenger))
             why = "GTA refused the enter task";
         else

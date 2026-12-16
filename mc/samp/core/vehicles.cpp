@@ -5,6 +5,10 @@
 // SendPassengerFullSyncData / MaybeSendEnterVehicle / MaybeSendExitVehicle) tanpa kod GTA. Format disemak dengan
 // open.mp (Shared/NetCode/vehicle.hpp StreamInVehicle, PlayerVehicleSync, PlayerPassengerSync, EnterVehicle,
 // ExitVehicle, PutPlayerInVehicle ...).
+// S8e keretapi ikut client R5 (net/vehiclepool.cpp ProcessWaitingList, net/netrpc.cpp ScrWorldVehicleAdd /
+// ScrWorldVehicleRemove, net/localplayer.cpp EnterVehicle + kamera keretapi, game/hooks.cpp keluar keretapi): server
+// strim lokomotif sahaja (open.mp: "Trains carriages are created/destroyed by client"), client cipta 3 gerabak id + 1..3.
+// Client Android lama terlepas gerabak (blok dikomen), jadi gerabak tiada id di situ.
 #include "vehicles.h"
 
 #include "game.h"
@@ -33,12 +37,13 @@ namespace
 {
 struct Vehicle
 {
-    bool streamed = false;  // server kata kenderaan ni dalam strim kita
-    bool created = false;   // kenderaan GTA wujud (keretapi: belum, S8)
+    bool streamed = false;  // server kata kenderaan ni dalam strim kita (gerabak: lokomotif dalam strim, S8e)
+    bool created = false;   // kenderaan GTA wujud
     int32_t model = 0;
 };
 Vehicle Vehicles[MaxVehicles];
 unsigned StreamLogs;
+unsigned TrainLogs;
 
 // ---- pemain sendiri
 bool InVehicle;
@@ -55,6 +60,12 @@ uint8_t LastInCar[63], LastPassenger[24];  // bait paket terakhir (tanpa ID pake
 uint32_t LastInCarTime, LastPassengerTime;
 unsigned InCarSent, PassengerSent;
 constexpr uint32_t KeepAlive = 500;  // client lama: hantar juga 500 ms sekali walaupun sama
+// S8e pemain sendiri dalam keretapi: kamera belakang keretapi sejak RPC 26 (R5 g_localTrainCameraTick, pulih 5 s
+// kemudian kalau tak dalam kenderaan), bahagian keretapi yang diduduki (pulih kamera bila keluar, fixes.inc
+// FIX_TrainExit), laju landasan pertama yang dihantar (log)
+uint32_t TrainCameraTime;
+bool CurrentTrain;
+bool TrainMovingLogged;
 
 uint32_t now_ms()
 {
@@ -73,22 +84,104 @@ bool finite3(float a, float b, float c)
     return std::isfinite(a) && std::isfinite(b) && std::isfinite(c);
 }
 
-// keretapi + gerabak + trem: SA-MP cipta satu set (lokomotif + 3 gerabak, laluan landasan) = S8
+// S8e keretapi: lokomotif 537 (Freight) / 538 (Brown Streak) dengan 3 gerabak 569 / 570 (id lokomotif + 1..3, dicipta
+// client), trem 449 seorang. 590 (gerabak kotak) tiada dalam keretapi SA-MP: gerabak seorang tak dicipta (CTrain tanpa
+// keretapi tiada nod landasan, GTA baca nod rawak).
 bool train_model(int32_t m)
 {
     return m == 449 || m == 537 || m == 538 || m == 569 || m == 570 || m == 590;
 }
 
+bool locomotive_model(int32_t m)
+{
+    return m == 537 || m == 538;
+}
+
+bool carriage_model(int32_t m)
+{
+    return m == 569 || m == 570 || m == 590;
+}
+
 void destroy(uint16_t id)
 {
     Vehicle &v = Vehicles[id];
+    const bool locomotive = locomotive_model(v.model);
     vehicle_state_destroyed(id);  // S7a: params / kebal / mati direset (server hantar semula selepas StreamIn)
     vehicle_sync_destroyed(id);   // S7b: had kadar sync 209
     vehicle_mods_destroyed(id);   // S8a: warna server, dalam bengkel mod
     surf_vehicle_destroyed(id);   // S8c: kenderaan yang ditumpang dibuang (R5 ClearSurfingState)
     if (v.created)
-        game::vehicle_destroy(id);
+        game::vehicle_destroy(id);  // S8e lokomotif: jambatan buang seluruh keretapi GTA (gerabak juga)
     v = Vehicle();
+    // S8e client R5 ScrWorldVehicleRemove: lokomotif dibuang = id + 1..3 juga (gerabak tiada StreamOut dari server)
+    if (locomotive)
+        for (uint16_t k = 1; k <= 3; ++k)
+        {
+            const uint16_t c = (uint16_t)(id + k);
+            if (valid_id(c) && Vehicles[c].streamed && carriage_model(Vehicles[c].model))
+                destroy(c);
+        }
+}
+
+// S8e client R5 CVehiclePool::ProcessWaitingList / ScrWorldVehicleAdd: lokomotif 537 / 538 = 3 gerabak 569 / 570 id
+// + 1..3 dengan entri StreamIn yang sama (warna, nyawa, interior, kerosakan); komponen / paintjob / warna badan untuk
+// lokomotif sahaja. Gerabak = CTrain di belakang bahagian yang dicipta sebelumnya (R5 g_vehicleTrainCursor).
+void create_carriages(uint16_t id, const game::VehicleSpawn &v, const game::VehicleDamage &damage)
+{
+    const int32_t model = v.model == 537 ? 569 : 570;
+    uint16_t ahead = id;
+    unsigned made = 0;
+    for (uint16_t k = 1; k <= 3; ++k)
+    {
+        const uint16_t c = (uint16_t)(id + k);
+        if (!valid_id(c))
+            break;
+        if (Vehicles[c].streamed)
+            destroy(c);  // R5 Create: "vehicle %u was not deleted" = yang lama dibuang dulu
+        Vehicle &e = Vehicles[c];
+        e.streamed = true;
+        e.model = model;
+        e.created = ahead != NoVehicle && game::train_carriage(ahead, c);
+        if (!e.created)
+        {
+            ahead = NoVehicle;  // R5: kursor kosong = gerabak seterusnya juga gagal
+            continue;
+        }
+        game::vehicle_health(c, v.health);
+        if (v.interior)
+            game::vehicle_interior(c, v.interior);
+        vehicle_state_created(c, damage);
+        VehicleModsSpawn mods;
+        mods.color1 = v.color1;
+        mods.color2 = v.color2;
+        vehicle_mods_created(c, mods);
+        ahead = c;
+        ++made;
+    }
+    if (++TrainLogs <= 40 || TrainLogs % 50 == 0)
+        mc_samp_log("train %u (model %d): carriages %u %u %u (model %d) created by the client with the locomotive, like "
+                    "SA-MP 0.3.7 (%u of 3)",
+                    (unsigned)id, (int)v.model, (unsigned)(id + 1), (unsigned)(id + 2), (unsigned)(id + 3), (int)model,
+                    made);
+}
+
+// S8e: StreamIn gerabak dari server (open.mp PutPlayerInVehicle ke gerabak yang server anggap belum strim) = gerabak
+// yang dicipta bersama lokomotif dikekalkan. Tanpa lokomotif: tak dicipta (client R5 "Warning: bad train carriages").
+void stream_in_carriage(uint16_t id, int32_t model)
+{
+    Vehicle &e = Vehicles[id];
+    if (e.streamed && e.created && e.model == model)
+    {
+        mc_samp_log("StreamInVehicle id %u model %d: train carriage already created with its locomotive, kept",
+                    (unsigned)id, (int)model);
+        return;
+    }
+    if (e.streamed)
+        destroy(id);
+    e.streamed = true;
+    e.model = model;
+    mc_samp_log("StreamInVehicle id %u model %d: train carriage without its locomotive here, not created", (unsigned)id,
+                (int)model);
 }
 
 // ---------------------------------------------------------------- RPC server -> client
@@ -126,6 +219,11 @@ void rpc_stream_in(RPCParameters *r)
     }
     if (!std::isfinite(v.health))
         v.health = 1000.0f;
+    if (carriage_model((int32_t)model))
+    {
+        stream_in_carriage(id, (int32_t)model);  // S8e
+        return;
+    }
     if (Vehicles[id].streamed)
         destroy(id);  // client lama CVehiclePool::New: id sama = buang yang lama dulu
     v.id = id;
@@ -137,12 +235,7 @@ void rpc_stream_in(RPCParameters *r)
     Vehicle &e = Vehicles[id];
     e.streamed = true;
     e.model = v.model;
-    if (train_model(v.model))
-    {
-        mc_samp_log("StreamInVehicle id %u model %d: train, not created yet (S8)", (unsigned)id, (int)v.model);
-        return;
-    }
-    e.created = game::vehicle_create(v);
+    e.created = game::vehicle_create(v);  // S8e: 449 / 537 / 538 = keretapi GTA di landasan terdekat
     ++StreamLogs;
     if (!e.created)
         mc_samp_log("StreamInVehicle id %u model %d: could not be created", (unsigned)id, (int)v.model);
@@ -159,6 +252,10 @@ void rpc_stream_in(RPCParameters *r)
         vehicle_state_created(id, damage);  // S7a: kerosakan StreamIn + keadaan baru
         vehicle_mods_created(id, mods);     // S8a: warna, komponen, paintjob, warna badan
     }
+    if (e.created && locomotive_model(v.model))
+        create_carriages(id, v, damage);  // S8e
+    else if (e.created && v.model == 449 && (++TrainLogs <= 40 || TrainLogs % 50 == 0))
+        mc_samp_log("train %u (model 449): tram created on the nearest track, no carriages", (unsigned)id);
 }
 
 void rpc_stream_out(RPCParameters *r)  // 165: u16 id
@@ -167,8 +264,12 @@ void rpc_stream_out(RPCParameters *r)  // 165: u16 id
     uint16_t id = 0;
     if (!bs.Read(id) || !valid_id(id) || !Vehicles[id].streamed)
         return;
+    const bool locomotive = locomotive_model(Vehicles[id].model);
     destroy(id);
-    if (StreamLogs <= 60 || StreamLogs % 100 == 0)
+    if (locomotive)
+        mc_samp_log("StreamOutVehicle id %u: train removed with its carriages %u-%u", (unsigned)id,
+                    (unsigned)(id + 1), (unsigned)(id + 3));
+    else if (StreamLogs <= 60 || StreamLogs % 100 == 0)
         mc_samp_log("StreamOutVehicle id %u", (unsigned)id);
 }
 
@@ -234,6 +335,12 @@ void rpc_put_in(RPCParameters *r)  // 70: u16 kenderaan, u8 kerusi
     }
     const bool ok = seat <= 7 && game::put_in_vehicle(id, seat);
     mc_samp_log("PutPlayerInVehicle %u seat %u%s", (unsigned)id, (unsigned)seat, ok ? "" : ": seat not usable");
+    if (ok && train_model(Vehicles[id].model))
+    {
+        // S8e client R5 CPed::PutIntoVehicle: pemain sendiri masuk bahagian keretapi = kamera belakang keretapi
+        game::train_camera(id);
+        mc_samp_log("train %u: camera behind the train (GTA would switch to its cinematic train camera)", (unsigned)id);
+    }
 }
 
 void rpc_remove_from(RPCParameters *r)  // 71: tiada data
@@ -272,6 +379,10 @@ struct RemoteCar
     uint16_t trailer = 0;         // S7b: treler dalam sync 200 terakhir (0 = tiada)
     unsigned logs = 0;
     bool put_failed = false;      // log "tak boleh" sekali sahaja sehingga berjaya
+    bool train_moving = false;    // S8e: log laju landasan keretapi pemain ni sekali bila mula bergerak
+    // GTA letak penumpang di kerusi kosong pertama bila pintu kerusi tu tiada (bas, kerusi 4+ gerabak keretapi 5
+    // kerusi): kerusi lain dalam kenderaan ni diterima, tak dipindah setiap paket
+    uint16_t any_seat_vehicle = NoVehicle;
 };
 RemoteCar RemoteCars[MaxPlayers];
 constexpr uint32_t EnterWait = 3000;  // ms: animasi masuk (jalan ke pintu + duduk) sebelum sync paksa masuk terus
@@ -305,7 +416,8 @@ void seat_remote(uint16_t id, RemoteCar &r, uint16_t vehicle, uint8_t seat, uint
     game::RemoteSeat s;
     if (!game::remote_seat(id, s))
         return;  // ped tiada (paket lewat selepas StreamOut / skin gagal dimuat)
-    if (s.in_vehicle && s.vehicle == vehicle && s.seat == seat)
+    if (s.in_vehicle && s.vehicle == vehicle &&
+        (s.seat == seat || (seat != 0 && s.seat != 0 && r.any_seat_vehicle == vehicle)))
     {
         r.enter_wait = false;
         r.put_failed = false;
@@ -331,6 +443,15 @@ void seat_remote(uint16_t id, RemoteCar &r, uint16_t vehicle, uint8_t seat, uint
             return;
     }
     const bool ok = game::remote_put_in_vehicle(id, vehicle, seat);
+    r.any_seat_vehicle = NoVehicle;
+    if (ok && seat != 0 && game::remote_seat(id, s) && s.in_vehicle && s.vehicle == vehicle && s.seat != seat &&
+        s.seat != 0)
+    {
+        r.any_seat_vehicle = vehicle;
+        mc_samp_log("%s (id %u): GTA seated them in passenger seat %u of vehicle %u, not seat %u (no door for that "
+                    "seat): kept",
+                    name_of(id), (unsigned)id, (unsigned)s.seat, (unsigned)vehicle, (unsigned)seat);
+    }
     if (ok)
     {
         r.enter_wait = false;
@@ -338,7 +459,7 @@ void seat_remote(uint16_t id, RemoteCar &r, uint16_t vehicle, uint8_t seat, uint
         r.put_failed = false;
         remote_special_reset(id);  // S5b: aksi + animasi atas kaki bermula semula bila keluar nanti
         remote_weapon_reset(id);   // S5c: senjata + bidik atas kaki sama
-        if (remote_log_ok(r))
+        if (vehicle_train_part(vehicle) || remote_log_ok(r))  // S8e: keretapi sentiasa dilog (jarang)
         {
             if (seat == 0)
                 mc_samp_log("%s (id %u) put in vehicle %u (model %d) as driver (sync 200)", name_of(id), (unsigned)id,
@@ -417,13 +538,22 @@ void packet_incar(Packet *p)
     remote_health_sync(id, d.health, d.armour);  // nametag
     if (++r.incar_count == 1 || fresh)
     {
+        r.train_moving = false;
         if (remote_log_ok(r))
             mc_samp_log("in-car sync from %s (id %u): vehicle %u at (%.2f, %.2f, %.2f), speed %.1f km/h, health %.0f",
                         name_of(id), (unsigned)id, (unsigned)vehicle, d.x, d.y, d.z,
                         std::sqrt(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz) * 180.0f, d.car_health);
     }
+    // S8e: medan "train speed" = laju landasan keretapi (lokomotif / trem pemain tu; client R5 UpdateTrain)
+    const int32_t model = Vehicles[vehicle].model;
+    if ((locomotive_model(model) || model == 449) && !r.train_moving && std::fabs(d.lean) > 0.001f)
+    {
+        r.train_moving = true;  // sekali setiap kali mula pandu keretapi ni: tak ikut had log pemain
+        mc_samp_log("in-car sync from %s (id %u): train %u moving, train speed %.3f", name_of(id), (unsigned)id,
+                    (unsigned)vehicle, d.lean);
+    }
     if (!Vehicles[vehicle].created)
-        return;  // kenderaan belum StreamIn di sini (atau keretapi S8)
+        return;  // kenderaan belum StreamIn di sini
     seat_remote(id, r, vehicle, 0, now_ms());
     game::remote_incar(id, vehicle, d);
     vehicle_sync_remote_trailer(id, vehicle, trailer);  // S7b: sambung / lepas treler ikut sync
@@ -606,6 +736,12 @@ void send_incar(uint32_t now, uint16_t id)
     memcpy(LastInCar, data, sizeof(LastInCar));
     HasInCar = true;
     LastInCarTime = now;
+    if (!TrainMovingLogged && std::fabs(d.lean) > 0.001f &&
+        (locomotive_model(Vehicles[id].model) || Vehicles[id].model == 449))
+    {
+        TrainMovingLogged = true;  // S8e: laju landasan (CTrain::LinearSpeed) dalam medan "train speed"
+        mc_samp_log("train %u moving: train speed %.3f sent in the in-car sync (packet 200)", (unsigned)id, d.lean);
+    }
     if (trailer)
         vehicle_sync_send_trailer(id, trailer);  // S7b: sync 210 selepas 200 (client lama SendTrailerData)
     if (++InCarSent == 1 || InCarSent % 500 == 0)
@@ -712,8 +848,29 @@ void reset_local()
     ServerRemovePending = false;
     HasInCar = HasPassenger = false;
     LastInCarTime = LastPassengerTime = 0;
+    TrainCameraTime = 0;
+    CurrentTrain = TrainMovingLogged = false;
 }
 }  // namespace
+
+void vehicles_local_enter_notify(uint16_t id, bool passenger)
+{
+    send_enter(id, passenger);
+    if (vehicle_created(id) && train_model(Vehicles[id].model))
+    {
+        // S8e client R5 CLocalPlayer::EnterVehicle: bahagian keretapi = kamera belakang keretapi (POINT_CAMERA_AT_CAR mod
+        // 3 potong), dipulih 5 s kemudian kalau naik gagal (vehicles_local_process)
+        game::train_camera(id);
+        TrainCameraTime = now_ms() | 1u;
+        mc_samp_log("train %u: camera behind the train while entering (GTA would switch to its cinematic train camera)",
+                    (unsigned)id);
+    }
+}
+
+bool vehicle_train_part(uint16_t id)
+{
+    return valid_id(id) && Vehicles[id].streamed && train_model(Vehicles[id].model);
+}
 
 void register_vehicle_rpcs(RakClientInterface *k)
 {
@@ -878,14 +1035,22 @@ bool vehicles_local_process(uint32_t now)
     // masuk: task masuk kenderaan baru bermula (butang kereta GTA) = RPC 26 (client lama MaybeSendEnterVehicle).
     // PutPlayerInVehicle masuk terus tanpa task = tiada RPC 26, macam SA-MP PC.
     if (v.entering && (!WasEntering || v.enter_id != EnterId) && vehicle_streamed(v.enter_id))
-        send_enter(v.enter_id, v.enter_passenger);
+        vehicles_local_enter_notify(v.enter_id, v.enter_passenger);
     WasEntering = v.entering;
     EnterId = v.entering ? v.enter_id : NoVehicle;
     // keluar: task keluar bermula = RPC 154 (client lama MaybeSendExitVehicle); keluar sebab RemovePlayerFromVehicle
     // tiada RPC 154 (SA-MP PC hantar dari butang keluar pemain sahaja)
     if (v.exiting && !WasExiting && v.in_vehicle && vehicle_streamed(v.id))
     {
-        if (ServerRemovePending && now - ServerRemoveTime < 3000)
+        if (vehicle_train_part(v.id))
+        {
+            // S8e client R5 hook task keluar: bahagian keretapi = lompat keluar 2.5 m (WarpFromVehicle), tiada RPC 154.
+            // Server nampak keluar dari sync atas kaki (OnPlayerStateChange, tiada OnPlayerExitVehicle macam SA-MP).
+            const bool warped = game::local_train_exit();
+            mc_samp_log("exit train %u: %s (no RPC 154, like SA-MP)", (unsigned)v.id,
+                        warped ? "jumped out 2.5 m beside it" : "already out");
+        }
+        else if (ServerRemovePending && now - ServerRemoveTime < 3000)
             mc_samp_log("exit vehicle %u by RemovePlayerFromVehicle: no RPC 154 (like SA-MP PC)", (unsigned)v.id);
         else
             send_exit(v.id);
@@ -897,9 +1062,24 @@ bool vehicles_local_process(uint32_t now)
         if (InVehicle)
         {
             mc_samp_log("on foot again (left vehicle %u)", (unsigned)CurrentId);
+            if (CurrentTrain)
+            {
+                // S8e fixes.inc FIX_TrainExit / client lama 22 Okt: kamera keretapi dipulih ke belakang pemain sekali
+                TrainCameraTime = 0;
+                game::camera_behind();
+                mc_samp_log("left train %u: camera behind the player again", (unsigned)CurrentId);
+            }
             InVehicle = false;
             CurrentId = NoVehicle;
+            CurrentTrain = false;
             HasInCar = HasPassenger = false;
+        }
+        // S8e client R5: kamera keretapi dipulih kalau 5 s selepas mula naik masih tak dalam kenderaan (naik gagal)
+        if (TrainCameraTime && now - TrainCameraTime > 5000 && !v.entering)
+        {
+            TrainCameraTime = 0;
+            game::camera_behind();
+            mc_samp_log("train camera restored: still not in the train 5 s after entering began");
         }
         return false;
     }
@@ -912,6 +1092,18 @@ bool vehicles_local_process(uint32_t now)
         else
             mc_samp_log("in vehicle %u (model %d) as passenger, seat %u", (unsigned)v.id, (int)Vehicles[v.id].model,
                         (unsigned)v.seat);
+        // S8e: dari keretapi terus ke kenderaan lain (PutPlayerInVehicle) = kamera biasa semula
+        const bool train = vehicle_train_part(v.id);
+        if (CurrentTrain && !train)
+        {
+            game::camera_behind();
+            mc_samp_log("left train %u for vehicle %u: camera behind the player again", (unsigned)CurrentId,
+                        (unsigned)v.id);
+        }
+        if (train)
+            TrainCameraTime = 0;  // dalam keretapi: kamera keretapi kekal, dipulih bila keluar
+        CurrentTrain = train;
+        TrainMovingLogged = false;
         InVehicle = true;
         CurrentId = v.id;
         CurrentSeat = v.seat;

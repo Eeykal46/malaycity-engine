@@ -13,6 +13,7 @@
 // ke kedudukan sync (UpdateInCarMatrixAndSpeed + UpdateInCarTargetPosition, lompat bila jauh), setiap frame = putaran
 // dilicinkan ke kuaternion sync (UpdateVehicleRotation). Helikopter / kapal terbang / bot: GTA hanya beri tujahan untuk
 // status pemain / AI, jadi laju ditulis setiap frame (laju sync + tolakan ke kedudukan ramalan), kipas heli diputar.
+// S8e keretapi: client R5 CRemotePlayer::UpdateTrain (laju landasan dari sync, jauh = letak semula atas landasan).
 #include "../core/game.h"
 #include "remote_gta.h"
 
@@ -32,6 +33,7 @@
 #include "Code/Task/TaskTypes.h"
 #include "Code/Vehicles/Automobile.h"
 #include "Code/Vehicles/Vehicle.h"
+#include "Code/Vehicles/train.h"
 
 #include <chrono>
 #include <cmath>
@@ -263,6 +265,33 @@ void hold_course(CVehicle *v, const RemoteDrive &r, uint32 now, bool stale)
         v->m_nVehicleFlags.bEngineOn = true;
     }
 }
+
+// S8e keretapi pemain lain (client R5 CRemotePlayer::UpdateTrain, client lama UpdateTrainDriverMatrixAndSpeed). Bila
+// paket baru sampai: x atau y jauh > 10 m = letak semula atas landasan (R5 CEntity::Teleport keretapi = arahan
+// SET_MISSION_TRAIN_COORDINATES = CTrain::SetNewTrainPosition), laju gerak = sync, laju landasan = medan "train speed"
+// (had +-100 macam R5 SetTrainSpeed). Kedudukan + putaran dikira GTA dari jarak landasan setiap frame, jadi tiada
+// pembetulan matriks / pedal. Ped pemain lain bukan CPlayerPed (status STATUS_PLAYER = keretapi baca pad KITA), jadi
+// keretapi kekal status AI GTA (STATUS_TRAIN_NOT_MOVING) yang brek ke kelajuan jelajah 0: laju landasan sync ditulis
+// semula setiap frame sampai pemain tu senyap (R5: pad tiruan pemain lain pandu keretapi antara paket).
+void train_follow(uint16_t id, CTrain *t, RemoteDrive &r, bool fresh, bool stale)
+{
+    const InCar &d = r.d;
+    if (fresh)
+    {
+        const CVector &pos = t->GetPosition();
+        const float ex = std::fabs(d.x - pos.x), ey = std::fabs(d.y - pos.y);
+        if (ex > 10.0f || ey > 10.0f)
+        {
+            CTrain::SetNewTrainPosition(t, CVector(d.x, d.y, d.z));
+            if (++r.snaps <= 3 || r.snaps % 50 == 0)
+                mc_samp_log("remote train %u of player %u: put back on the track at the sync position (%.1f m away)",
+                            (unsigned)r.vehicle, (unsigned)id, std::sqrt(ex * ex + ey * ey));
+        }
+        t->SetMoveSpeed(d.vx, d.vy, d.vz);
+    }
+    if (!stale && d.lean >= -100.0f && d.lean <= 100.0f)
+        t->LinearSpeed = d.lean;
+}
 }  // namespace
 
 namespace mcsamp
@@ -431,9 +460,20 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
         return;  // pemandu sahaja yang gerakkan kenderaan
     if (v->GetStatus() == STATUS_WRECKED)
         return;
+    const bool stale = now - r.sync_ms > StaleMs;
+    if (v->GetBaseVehicleType() == VEHICLE_TYPE_TRAIN)
+    {
+        // S8e: lokomotif / trem sahaja (R5: 538 / 537 / 449); gerabak ikut lokomotif di landasan
+        const int32 m = v->GetModelIndex();
+        const bool fresh = r.applied != r.seq;
+        r.applied = r.seq;
+        if (m == 537 || m == 538 || m == 449)
+            train_follow(id, (CTrain *)v, r, fresh, stale);
+        v->m_cHorn = (!stale && (r.d.keys & KeyHorn)) ? 1 : 0;  // hon keretapi (KEY_CROUCH)
+        return;
+    }
     if (v->GetStatus() != STATUS_PLAYER_PLAYBACKFROMBUFFER)
         v->SetStatus(STATUS_PLAYER_PLAYBACKFROMBUFFER);  // tiada AI pandu / pedal ikut kita
-    const bool stale = now - r.sync_ms > StaleMs;
     if (r.applied != r.seq)
     {
         r.applied = r.seq;

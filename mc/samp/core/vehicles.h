@@ -27,7 +27,7 @@ bool vehicles_local_driveby();  // S8d: drive-by penumpang pemain sendiri (aim 2
 bool vehicle_streamed(uint16_t id);
 
 // ---- S7a (vehicle_state.cpp)
-bool vehicle_created(uint16_t id);      // kenderaan GTA wujud (dalam strim + dicipta; keretapi belum, S8)
+bool vehicle_created(uint16_t id);      // kenderaan GTA wujud (dalam strim + dicipta; keretapi + gerabak S8e)
 uint16_t vehicles_local_driven();       // kenderaan server yang pemain sendiri pandu, NoVehicle kalau tiada
 void vehicle_remove_wreck(uint16_t id);  // bangkai dibuang 15 s selepas musnah (R5: slot dipadam, macam StreamOut)
 
@@ -45,4 +45,12 @@ bool vehicles_packet(Packet *p);  // 200 + 211 dari server; true = paket diurus 
 void vehicles_remote_onfoot(uint16_t id, uint8_t special_action);
 bool vehicles_remote_in_vehicle(uint16_t id);  // sync terakhir pemain ni: pemandu / penumpang (bukan atas kaki)
 void vehicles_remote_reset(uint16_t id);       // StreamOut / keluar server / putus
+
+// ---- S8e keretapi
+// Pemain sendiri mula naik: RPC 26 ke server; bahagian keretapi = kamera belakang keretapi (client R5
+// CLocalPlayer::EnterVehicle). Dipanggil bila task naik bermula, dan panel kerusi bila gerabak 570 diduduki terus.
+void vehicles_local_enter_notify(uint16_t id, bool passenger);
+// Bahagian keretapi dalam strim: lokomotif 537 / 538, gerabak 569 / 570 (id lokomotif + 1..3, dicipta client macam
+// SA-MP 0.3.7), trem 449
+bool vehicle_train_part(uint16_t id);
 }  // namespace mcsamp

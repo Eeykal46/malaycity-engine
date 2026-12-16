@@ -1540,3 +1540,42 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   MC_Walker [721 s] drive-by on + aim point, [726 s] + fire, [734 s] off), iOS 49838634564 (IPA 17019218637).
 - 17 Dec 2026 00:12 MYT: pengesan crash (sesi 16 Dis) disahkan dalam build iOS 49838634564 (a9ad755): mc_ios_system.c dikompil,
   Failed units 0 (1198), "local symbols in the binary: 5053" (semakan > 1000 lulus).
+
+=== 17 Dec 2026 07:20 MYT | eeeykal46 (sambung) | S8e keretapi ===
+- 17 Dis 06:32 user: "sambung". Tarik kerja chat lain (S8d 16f010f + a9ad755, CI lulus, crash finder iOS disahkan) →
+  fasa seterusnya S8e keretapi. Alatan CI tempatan dipindah dari scratchpad lama ke /home/claude/mcwork (luar repo).
+- Client R5 (rujukan utama): CVehicle ctor 538 / 537 / 449 = CREATE_MISSION_TRAIN jenis 5 / 3 / 9, arah = sudut > 180,
+  5 model keretapi dimuat, GameRemoveDriverByState598 (pemandu AI dipadam); 569 / 570 = g_vehicleTrainCursor + 0x5d4
+  (pLinkedToBackward). CVehiclePool::ProcessWaitingList + ScrWorldVehicleAdd: lokomotif = client cipta 3 gerabak id + 1..3
+  (entri sama). ScrWorldVehicleRemove: lokomotif = Delete id + 1..3. open.mp sahkan: streamer langkau 569 / 570
+  ("Trains carriages are created/destroyed by client"), StreamIn keretapi guna sudut spawn, putPlayer strim gerabak,
+  release() destream gerabak dulu baru lokomotif, AddStaticVehicle sahaja (CreateVehicle 537 / 538 = 0). Client
+  Android lama: blok gerabak dalam WorldVehicleAdd DIKOMEN (gerabak tiada id) + cursor sendiri.
+- R5 sync: modelData 200 = GetTrainSpeed (CTrain LinearSpeed, PC +0x5a4) untuk 538 / 537 / 449. UpdateTrain: x / y > 10 m
+  = Teleport (0x7c7 SET_MISSION_TRAIN_COORDINATES = CTrain::SetNewTrainPosition), SetSpeed, SetTrainSpeed (had +-100).
+  ProcessUnoccupiedSync langkau IsTrainPart. Kamera: EnterVehicle (RPC 26) + PutIntoVehicle bahagian keretapi = 0x158
+  POINT_CAMERA_AT_CAR mod 3 potong, Restore 5 s kemudian kalau tak dalam kenderaan. Hook keluar: bahagian keretapi =
+  WarpFromVehicle(x + 2.5, y + 2.5, z), TIADA ExitVehicle RPC. CPed::EnterVehicle: 570 penumpang pemain sendiri =
+  WARP_CHAR_INTO_CAR_AS_PASSENGER -1.
+- GTA (decomp): CTrain::ProcessControl kira matriks dari PositionOnTrack setiap frame (SetMatrix / Teleport biasa
+  ditimpa), gerabak ikut pLinkedToForward + OffsetFromLeader, STATUS_PLAYER = pad (Gas / Brake dari GetAccelerate /
+  GetBrake, bukan m_fGasPedal), lain = autopilot CruiseSpeed 0 (brek). CCamera: pemain dalam keretapi =
+  m_bObbeCinematicCarCamOn (kamera tetap tepi landasan) → sebab SA-MP pasang kamera belakang keretapi. CanBeDriven:
+  keretapi bukan TTYPE_MAIN (trem landasan SF) tiada pemandu. CTaskSimpleCarSetPedInAsDriver: ped bukan pemain =
+  STATUS_TRAIN_NOT_MOVING. ~CTrain tak lepas pautan sendiri (REGREF: jiran jadi NULL). Pintu penumpang: kerusi 4+ / bas =
+  pintu -1 → AddPassenger kerusi kosong pertama.
+- Kod: teras vehicles.cpp (create_carriages, stream_in_carriage, destroy lokomotif = id + 1..3, kamera keretapi +
+  pulih, keluar keretapi tanpa RPC 154, log laju landasan), seat_panel.cpp (570 penumpang duduk terus + RPC 26),
+  vehicle_sync.cpp (tiada 209 keretapi). Jambatan vehicle_gta.cpp (train_create, DELETE_MISSION_TRAIN + keluarkan
+  penumpang semua bahagian, SetNewTrainPosition, LinearSpeed + pad dalam local_incar, train_carriage, train_camera,
+  local_train_exit), remote_vehicle_gta.cpp (train_follow: laju landasan sync dikekal setiap frame sebab ped pemain lain
+  bukan CPlayerPed: status STATUS_PLAYER akan baca pad kita). Tiada pintu / UI baru.
+- Pembetulan S6b (nampak dengan gerabak 5 kerusi): GTA letak penumpang di kerusi kosong pertama bila tiada pintu untuk
+  kerusi tu (bas, kerusi 4+) → dulu ped pemain lain dipindah keluar-masuk setiap paket 211. Kini kerusi pilihan GTA
+  diterima (RemoteCar.any_seat_vehicle) + log sekali.
+- PAWN /s8e (8 langkah, Unity Station 1700.7551 -1953.6531, AddStaticVehicleEx 538), CI Test_D 836 s + MC_Walker 846 s,
+  pencetus drive / exit + mesej "walker: drive the train now". ci/run.sh tempatan STEP PASS 0 gagal: server "Brown Streak 4
+  created, carriages 5 6 7 (models 570 570 570)", pandu 14.9 m, "state 1 (on foot), OnPlayerExitVehicle calls for the
+  train: 0", "vehicle 5 seat 1 (state 3), the train moved 15.0 m with MC_Walker driving"; Test_D + MC_Walker log keretapi,
+  gerabak, kamera, laju 0.100, keluar 2.5 m, StreamOut gerabak 5 dulu lalu lokomotif + 2 gerabak baki.
+- 17 Dec 2026 07:38 MYT: ci/run.sh kali kedua (selepas pembetulan kerusi any_seat) juga STEP PASS, server 120/120, 0 gagal.

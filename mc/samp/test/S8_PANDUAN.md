@@ -1,9 +1,9 @@
-# Panduan uji S8: mod kenderaan + bengkel mod (S8a), penumpang bergari (S8b), surfing (S8c)
+# Panduan uji S8: mod kenderaan + bengkel mod (S8a), penumpang bergari (S8b), surfing (S8c), drive-by (S8d), keretapi (S8e)
 
 Server ujian sama dengan S3-S7 (laptop, **samp-server 0.3.7-R2**, WiFi sama, port 7777, NPC `MC_Walker` dengan
-`maxnpc 1` + folder `npcmodes`). Gamemode `mc_test` kini fasa **S8c**: konsol tulis `phase S8c`, pulau telefon
-`MALAYCITY TEST S8c`, garis debug bawah skrin `MALAYCITY SA-MP S8c`. Uji S7 dulu (`S7_PANDUAN.md`), lepas tu `/s8`,
-`/s8b`, `/s8c`.
+`maxnpc 1` + folder `npcmodes`). Gamemode `mc_test` kini fasa **S8e**: konsol tulis `phase S8e`, pulau telefon
+`MALAYCITY TEST S8e`, garis debug bawah skrin `MALAYCITY SA-MP S8e`. Uji S7 dulu (`S7_PANDUAN.md`), lepas tu `/s8`,
+`/s8b`, `/s8c`, `/s8d`, `/s8e`.
 
 Beri user **satu langkah setiap mesej** (tunggu dia kata siap).
 
@@ -30,7 +30,7 @@ S8 dibuat separuh-separuh. **S8a (batch ni, 15 Dis 2026)**: mod kenderaan (ikut 
 Pintu baru #33-#36 (`mc/doors/README.md`): 09C6 + 09D3 dalam `script13.cpp`, warna 128-255 dalam
 `VehicleModelInfo.cpp`, siren dalam `Vehicle.cpp`. Tiada UI baru (menu bengkel = menu GTA).
 
-Lepas S8a: S8b penumpang bergari + S8c surfing (bahagian di bawah). Belum: S8d drive-by penumpang, S8e keretapi.
+Lepas S8a: S8b penumpang bergari, S8c surfing, S8d drive-by penumpang, S8e keretapi (bahagian di bawah).
 
 ## Uji S1 hingga S8a sekali (satu sesi server)
 
@@ -312,3 +312,68 @@ server langkah 3 penumpang Uzi + langkah 4 FIRE lebih 0 + done.
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
 | Drive-by penumpang (`vehicles.cpp` + `weapons.cpp` + `keys.cpp`, jambatan `vehicle_gta.cpp` + `weapon_gta.cpp`) | siap (CI a9ad755), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
+
+## S8e: keretapi (17 Dis 2026)
+
+Ikut client R5 (SA-MP 0.3.7 PC: `CVehicle` cabang keretapi, `CVehiclePool::ProcessWaitingList`, `ScrWorldVehicleAdd` /
+`Remove`, `CRemotePlayer::UpdateTrain`, kamera keretapi, hook keluar keretapi). Client Android lama terlepas gerabak
+(blok dikomen) dan keretapi pemain lain dulu beku.
+- **Cipta**: server SA-MP / open.mp strim **lokomotif sahaja**. Brown Streak (538) / Freight (537) = keretapi GTA dengan
+  **3 gerabak** (570 / 569), client sendiri beri gerabak id lokomotif **+1, +2, +3** (macam SA-MP 0.3.7). Trem (449) =
+  seorang. Keretapi diletak di **landasan terdekat** dari kedudukan server, arah ikut sudut (> 180). Pemandu AI GTA
+  dibuang. Buang lokomotif = gerabak sekali.
+- **Kau pandu**: pecut / brek = keretapi jalan atas landasan (laju landasan dihantar dalam sync 200, medan "train
+  speed"). Kamera **belakang keretapi** (GTA asal tukar ke kamera sinematik tepi landasan). Terlalu laju di selekoh =
+  keretapi terbabas (perangai GTA, sama macam SA-MP).
+- **Keluar**: butang keluar = **lompat 2.5 m** di sebelah keretapi (tiada animasi), **tiada `OnPlayerExitVehicle`**
+  (macam SA-MP: server nampak dari sync atas kaki). Kamera kembali ke belakang kau.
+- **Gerabak Brown Streak** (570) dari panel kerusi (butang G): Passenger = **duduk terus** (macam SA-MP, tiada jalan ke
+  pintu).
+- **Pemain lain pandu**: keretapi ikut laju landasan sync dia; jauh lebih 10 m = diletak semula atas landasan.
+- Tiada pintu / UI baru. Surfing atas gerabak (S8c) kini dapat id gerabak.
+
+### Uji (lepas `[TEST S8D] done`, sebelum `/q`)
+
+1. Taip `/s8e`. Hijau `[TEST S8E] /s8e received: the train test starts`. Mesej biru setiap langkah:
+
+   | Langkah | Telefon patut nampak | Kau buat |
+   |---|---|---|
+   | 1 | kau dipindah ke **Unity Station** (selatan LS), Brown Streak + 3 gerabak atas landasan | - |
+   | 2 | kau **pemandu** lokomotif, kamera belakang keretapi | tahan **pecut** (7 s): keretapi jalan |
+   | 3 | - | **brek** sampai berhenti |
+   | 4 | - | tekan butang **keluar**: kau lompat 2.5 m ke sebelah |
+   | 5 | kamera belakang kau semula | - |
+   | 6 | kau duduk dalam **gerabak 1** (MC_Walker NPC tak pandu: tiada rakaman landasan) | - |
+   | 7 | - | - |
+   | 8 | kau keluar gerabak (lompat 2.5 m) | - |
+
+   Akhir: hijau `[TEST S8E] done`, keretapi + gerabak hilang.
+2. Konsol laptop: `[TEST S8E] step 1: Brown Streak N created, carriages N+1 N+2 N+3 (models 570 570 570)`, langkah 3
+   `state 2 (driver) ... the train is X m from its spawn point` (X besar kalau kau pandu), langkah 5 `state 1 (on
+   foot), OnPlayerExitVehicle calls for the train: 0`, langkah 7 `you sit in vehicle N+1 seat 1 (state 3)`.
+3. Log telefon: `train N (model 538): carriages ... created by the client with the locomotive, like SA-MP 0.3.7 (3 of
+   3)`, `train N: camera behind the train`, `train N moving: train speed ...`, `exit train N: jumped out 2.5 m beside
+   it (no RPC 154, like SA-MP)`, `left train N: camera behind the player again`, `StreamOutVehicle id N: train removed
+   with its carriages`.
+4. **Pemain lain pandu keretapi** perlu peranti kedua (atau server awam yang ada keretapi); CI uji dengan bot.
+
+Kalau pelik: keretapi tiada: log `StreamInVehicle id N model 538: could not be created` (model / landasan tak dimuat:
+hantar log). Gerabak tiada: log `(0 of 3)`. Kamera sinematik tepi landasan masa pandu: log `camera behind the train`
+tiada = hantar log. Keretapi muncul jauh dari Unity Station: landasan terdekat lain (hantar gambar peta).
+
+### CI
+
+Test_D `/s8e` lepas `/s8d`: pencetus `drive` (langkah 2, laju landasan 0.100 dalam sync 200), `exit` (langkah 4).
+MC_Walker bot dipindah dekat keretapi, pandu bila mesej `walker: drive the train now` (langkah 6). Semakan: Test_D 4 id
+(lokomotif + 3 `FAKE train_carriage`), kamera keretapi, laju landasan dihantar, keluar tanpa RPC 154 (2 kali), kamera
+dipulih, StreamIn gerabak dikekalkan, laju landasan MC_Walker diterima, StreamOut buang keretapi + gerabak; MC_Walker
+nampak keretapi + Test_D pandu + Test_D penumpang gerabak + pandu sendiri; server 4 id model 570, jarak keretapi lebih
+5 m (2 kali), tiada `OnPlayerExitVehicle`, done.
+
+### Fungsi S8e ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Keretapi: cipta + gerabak id + 1..3 + buang (`vehicles.cpp`, jambatan `vehicle_gta.cpp`) | siap (lulus CI tempatan), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Pandu (laju landasan sync 200), kamera belakang keretapi, keluar lompat 2.5 m tanpa RPC 154 | siap (lulus CI tempatan), tunggu uji akhir | belum build (kod sama) | belum |
+| Pemain lain pandu keretapi (`remote_vehicle_gta.cpp` R5 UpdateTrain) | siap (lulus CI tempatan), tunggu uji akhir | belum build (kod sama) | belum |

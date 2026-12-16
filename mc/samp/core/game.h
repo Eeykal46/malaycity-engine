@@ -219,6 +219,7 @@ struct VehicleSpawn
 };
 // Cipta kenderaan GTA (macam client lama CREATE_CAR + sudut + tangki / hidraulik / tayar + pintu tak berkunci).
 // Warna dipasang teras selepas dicipta (S8a vehicle_mods.cpp). false = model tak boleh dimuat / bukan kenderaan.
+// Lokomotif 537 / 538 + trem 449 = keretapi (S8e, bahagian S8e di bawah); gerabak tak dicipta di sini.
 bool vehicle_create(const VehicleSpawn &v);
 // Buang kenderaan (penumpang + pemandu dikeluarkan dulu macam RemoveEveryoneFromVehicle client lama)
 void vehicle_destroy(uint16_t id);
@@ -254,7 +255,7 @@ struct InCar
     float car_health = 1000.0f;
     uint8_t health = 0, armour = 0, weapon = 0;
     uint8_t siren = 0, landing_gear = 0;   // gear: 1 = naik (pesawat)
-    float lean = 0.0f;                     // condong motosikal / basikal (medan "train speed" R5)
+    float lean = 0.0f;  // condong motosikal / basikal, atau laju landasan keretapi S8e (medan "train speed" R5)
 };
 bool local_incar(InCar &d);
 
@@ -423,5 +424,27 @@ bool local_surf_offset(uint16_t vehicle, float &x, float &y, float &z);  // fals
 // kunci ped pada kenderaan: kedudukan = matriks kenderaan x offset, laju x y + pusing z ikut kenderaan (client lama
 // UpdateSurfing bila kayu bedik dilepas). false = kenderaan / ped tiada atau task naik / keluar kenderaan
 bool local_surf_lock(uint16_t vehicle, float x, float y, float z);
+
+// ---- S8e keretapi (client R5: CVehicle::CVehicle cabang keretapi + gerabak, CVehiclePool::ProcessWaitingList /
+// ScrWorldVehicleAdd / ScrWorldVehicleRemove, CRemotePlayer::UpdateTrain, CLocalPlayer::EnterVehicle kamera keretapi,
+// hook task keluar keretapi). Logik (id gerabak, bila kamera, keluar tanpa RPC 154) dalam teras vehicles.cpp; jambatan
+// buat kerja GTA sahaja. Keretapi GTA tak boleh diletak macam kereta: kedudukan + putaran dikira setiap frame dari jarak
+// atas landasan (CTrain::ProcessControl).
+// vehicle_create() juga cipta keretapi: 538 (Brown Streak, jenis keretapi GTA 5 = 3 gerabak 570), 537 (Freight, jenis 3
+// = 3 gerabak 569), 449 (trem, jenis 9, tiada gerabak) = arahan skrip CREATE_MISSION_TRAIN di nod landasan terdekat,
+// arah = sudut > 180, pemandu AI yang GTA letak dibuang. vehicle_destroy() lokomotif / trem = seluruh keretapi dibuang
+// (DELETE_MISSION_TRAIN, penumpang semua bahagian dikeluarkan dulu), gerabak seorang = DELETE_CAR.
+// vehicle_position() lokomotif = letak atas landasan (SET_MISSION_TRAIN_COORDINATES); gerabak / sudut diabaikan.
+// local_incar(): laju landasan (CTrain::LinearSpeed) dalam medan lean untuk 537 / 538 / 449 + pecut / brek dari pad.
+// remote_incar() keretapi: laju landasan sync dikekal, > 10 m = letak semula atas landasan (R5 UpdateTrain).
+// Gerabak di belakang bahagian keretapi `ahead` (CTrain pLinkedToBackward) diberi id SA-MP `carriage` (client R5
+// g_vehicleTrainCursor + 0x5d4). false = `ahead` bukan keretapi / tiada gerabak di belakangnya.
+bool train_carriage(uint16_t ahead, uint16_t carriage);
+// Kamera pemain sendiri di belakang keretapi (POINT_CAMERA_AT_CAR mod 3 MODE_BEHINDCAR, potong; R5 0x158 3 2). Tanpa
+// ni GTA guna kamera sinematik tepi landasan bila pemain dalam keretapi. camera_behind() = pulih.
+void train_camera(uint16_t id);
+// Keluar keretapi pemain sendiri (client R5 hook task keluar: CPed::WarpFromVehicle(x + 2.5, y + 2.5, z) =
+// WARP_CHAR_FROM_CAR_TO_COORD, tiada animasi). false = ped bukan dalam keretapi.
+bool local_train_exit();
 }  // namespace game
 }  // namespace mcsamp

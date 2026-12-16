@@ -4,12 +4,16 @@
 // PutDirectlyInVehicle / ExitCurrentVehicle, net/localplayer.cpp SendInCarFullSyncData) tetapi GTA dipanggil terus
 // ikut nama macam badan arahan skrip GTA (CREATE_CAR, SET_CAR_HEADING, WARP_CHAR_INTO_CAR(_AS_PASSENGER),
 // TASK_LEAVE_ANY_CAR, DELETE_CAR, WARP_CHAR_FROM_CAR_TO_COORD). Tiada hook.
+// S8e keretapi (client R5 game/vehicle.cpp CVehicle::CVehicle cabang keretapi / gerabak + ~CVehicle, game/entity.cpp
+// CEntity::Teleport, net/localplayer.cpp kamera keretapi, game/hooks.cpp keluar keretapi): CREATE_MISSION_TRAIN,
+// DELETE_MISSION_TRAIN, SET_MISSION_TRAIN_COORDINATES, DELETE_CHAR, POINT_CAMERA_AT_CAR.
 #include "../core/game.h"
 #include "remote_gta.h"
 
 #include "mc_samp.h"
 
 #include "Code/Control/carctrl.h"
+#include "Code/Control/script.h"
 #include "Code/Core/Camera.h"
 #include "Code/Core/Pad.h"
 #include "Code/Core/Pools.h"
@@ -29,9 +33,14 @@
 #include "Code/Vehicles/Boat.h"
 #include "Code/Vehicles/Planes.h"
 #include "Code/Vehicles/Vehicle.h"
+#include "Code/Vehicles/train.h"
 #include "Code/Weapons/Weapon.h"
 
 #include <cmath>
+
+// bilangan nod setiap landasan (CTrain::InitTrains baca data/paths/tracks*.dat); global GTA dalam train.cpp, tiada dalam
+// train.h
+extern Int32 NumTrackNodes[TTYPE_NUMBEROFTHEM];
 
 using mcsamp::game::InCar;
 using mcsamp::game::LocalVehicle;
@@ -85,6 +94,51 @@ void warp_out(CPed *ped, CVehicle *v)
     ped->GetPedIntelligence()->FlushImmediately(true);
     ped->Teleport(CVector(pos.x - right.x * 2.0f, pos.y - right.y * 2.0f, pos.z + 0.5f), false);
 }
+
+void warp_everyone_out(CVehicle *v)
+{
+    warp_out(FindPlayerPed(-1), v);
+    warp_out(v->pDriver, v);
+    for (int i = 0; i < 8; ++i)
+        warp_out(v->pPassengers[i], v);
+}
+
+bool is_train(const CVehicle *v)
+{
+    return v && v->GetBaseVehicleType() == VEHICLE_TYPE_TRAIN;
+}
+
+// S8e: lokomotif 537 / 538 + trem 449 (client R5: model 0x219 / 0x21a / 0x1c1)
+bool train_engine_model(int32 m)
+{
+    return m == 537 || m == 538 || m == 449;
+}
+
+// S8e client R5 CVehicle::CVehicle cabang keretapi: 5 model keretapi dimuat, CREATE_MISSION_TRAIN (CTrain::
+// CreateMissionTrain di nod landasan terdekat dari semua 4 landasan, keretapi misi = tak berhenti di stesen) jenis 5 / 3
+// / 9, arah = sudut > 180 (R5 tanpa normalkan sudut). Pemandu AI yang CreateMissionTrain letak dalam lokomotif
+// (CPopulation::AddPedInCar, bukan trem) dibuang macam R5 GameRemoveDriverByState598 / client lama GamePrepareTrain:
+// arahan skrip DELETE_CHAR (CTheScripts::RemoveThisPed: keluar kenderaan, kenderaan STATUS_ABANDONED, ped dipadam).
+CTrain *train_create(const VehicleSpawn &s)
+{
+    static const int32 models[] = {538, 570, 537, 569, 449};
+    for (int32 m : models)
+        if (!load_model(m))
+            return NULL;
+    if (NumTrackNodes[TTYPE_MAIN] <= 0)
+        return NULL;  // landasan tak dimuat: CreateMissionTrain tiada nod untuk dicari
+    const UInt32 config = s.model == 538 ? 5 : s.model == 537 ? 3 : 9;
+    CTrain *engine = NULL;
+    CTrain::CreateMissionTrain(CVector(s.x, s.y, s.z), s.angle > 180.0f, config, &engine, NULL, -1, -1, true);
+    if (!engine)
+        return NULL;
+    if (CPed *driver = engine->pDriver)
+        if (!driver->IsPlayer())
+            CTheScripts::RemoveThisPed(driver);
+    engine->m_nHealth = s.health;
+    engine->SetAreaCode(s.interior);
+    return engine;
+}
 }  // namespace
 
 namespace mcsamp
@@ -120,6 +174,13 @@ bool vehicle_create(const VehicleSpawn &s)
     if (s.id == 0 || s.id >= Slots)
         return false;
     vehicle_destroy(s.id);
+    if (train_engine_model(s.model))
+    {
+        CTrain *engine = train_create(s);  // S8e: lokomotif / trem + gerabak dalam satu keretapi GTA
+        if (engine)
+            Handles[s.id] = CPools::GetVehiclePool().GetIndex(engine);
+        return engine != NULL;
+    }
     if (CModelInfo::IsVehicleModelType(s.model) < 0 || !load_model(s.model))
         return false;
     // CCarCtrl::CreateCarForScript tanpa PlaceOnRoadProperly + ClearSpaceForMissionEntity: SA-MP beri kedudukan tepat
@@ -170,10 +231,26 @@ void vehicle_destroy(uint16_t id)
     CVehicle *v = vehicle_of(id);
     if (!v)
         return;
-    warp_out(FindPlayerPed(-1), v);
-    warp_out(v->pDriver, v);
-    for (int i = 0; i < 8; ++i)
-        warp_out(v->pPassengers[i], v);
+    if (is_train(v) && ((CTrain *)v)->m_nTrainFlags.bEngine)
+    {
+        // S8e lokomotif / trem: DELETE_MISSION_TRAIN (CTrain::RemoveOneMissionTrain = bahagian ni + semua gerabak di
+        // belakang). Penumpang setiap bahagian dikeluarkan dulu (R5 RemoveEveryoneFromVehicle; pemain dalam gerabak
+        // tak tinggal dalam kenderaan yang dipadam) dan rujukan dibuang macam DELETE_CAR.
+        for (CTrain *part = (CTrain *)v; part; part = part->pLinkedToBackward)
+            warp_everyone_out(part);
+        CTrain *part = (CTrain *)v;
+        while (part)
+        {
+            CTrain *next = part->pLinkedToBackward;
+            CWorld::Remove(part);
+            CWorld::RemoveReferencesToDeletedObject(part);
+            delete part;
+            part = next;
+        }
+        Handles[id] = -1;
+        return;
+    }
+    warp_everyone_out(v);  // gerabak seorang juga (DELETE_CAR: jiran lepas pautan sendiri, rujukan berdaftar)
     siren_remove(v);  // S8a addsiren
     // arahan skrip DELETE_CAR
     CWorld::Remove(v);
@@ -187,6 +264,15 @@ void vehicle_position(uint16_t id, float x, float y, float z)
     CVehicle *v = vehicle_of(id);
     if (!v)
         return;
+    if (is_train(v))
+    {
+        // S8e keretapi ikut jarak atas landasan: lokomotif / trem = SET_MISSION_TRAIN_COORDINATES (CTrain::
+        // SetNewTrainPosition: cari jarak landasan dalam 3 m dari titik ni; client R5 CEntity::Teleport arahan 0x7c7).
+        // Gerabak ikut lokomotif (Teleport R5 pada gerabak ditimpa ProcessControl frame seterusnya).
+        if (((CTrain *)v)->m_nTrainFlags.bEngine)
+            CTrain::SetNewTrainPosition((CTrain *)v, CVector(x, y, z));
+        return;
+    }
     // CCarCtrl::SetCoordsOfScriptCar tanpa letak atas jalan: kedudukan tepat macam client lama SetPosn
     v->SetIsStatic(false);
     v->Teleport(CVector(x, y, z), false);
@@ -195,8 +281,8 @@ void vehicle_position(uint16_t id, float x, float y, float z)
 void vehicle_zangle(uint16_t id, float angle)
 {
     CVehicle *v = vehicle_of(id);
-    if (!v)
-        return;
+    if (!v || is_train(v))
+        return;  // S8e: arah keretapi dikira dari landasan setiap frame (SET_CAR_HEADING R5 ditimpa)
     float a = std::fmod(angle, 360.0f);
     if (a < 0.0f)
         a += 360.0f;
@@ -366,7 +452,18 @@ bool local_incar(InCar &d)
     d.siren = v->m_nVehicleFlags.bSirenOrAlarm ? 1 : 0;
     if (v->GetVehicleType() == VEHICLE_TYPE_PLANE)
         d.landing_gear = ((CPlane *)v)->m_fLGearAngle != 0.0f ? 1 : 0;  // R5: 1 = roda naik
-    if (CRideAnimData *ride = v->GetRideAnimData())
+    if (is_train(v))
+    {
+        // S8e: CTrain::ProcessControl (STATUS_PLAYER) baca pecut / brek terus dari pad, bukan m_fGasPedal. Laju landasan
+        // mentah (arah ikut bDirection keretapi) macam client R5 GetTrainSpeed, lokomotif + trem sahaja.
+        if (pad->GetAccelerate() > 0)
+            d.keys |= KeyAccelerate;
+        if (pad->GetBrake() > 0)
+            d.keys |= KeyBrake;
+        if (train_engine_model(v->GetModelIndex()))
+            d.lean = ((CTrain *)v)->LinearSpeed;
+    }
+    else if (CRideAnimData *ride = v->GetRideAnimData())
         d.lean = ride->m_fAnimLeanLeft;  // client lama GetBikeLean (CBike::m_RideAnimData)
     return true;
 }
@@ -427,6 +524,46 @@ void local_driveby_stop()
         return;
     if (CTask *t = p->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY))
         t->MakeAbortable(p, CTask::ABORT_PRIORITY_IMMEDIATE, NULL);
+}
+
+// ---- S8e keretapi
+
+// client R5 CVehicle::CVehicle cabang gerabak: m_pGameVehicle = *(g_vehicleTrainCursor + 0x5d4) = CTrain
+// pLinkedToBackward bahagian sebelumnya
+bool train_carriage(uint16_t ahead, uint16_t carriage)
+{
+    CVehicle *a = vehicle_of(ahead);
+    if (!is_train(a) || carriage == 0 || carriage >= Slots)
+        return false;
+    CTrain *c = ((CTrain *)a)->pLinkedToBackward;
+    if (!c)
+        return false;
+    Handles[carriage] = CPools::GetVehiclePool().GetIndex(c);
+    return true;
+}
+
+void train_camera(uint16_t id)
+{
+    CVehicle *v = vehicle_of(id);
+    if (!is_train(v))
+        return;
+    // POINT_CAMERA_AT_CAR (0x158) mod 3 potong: kamera skrip ikut belakang keretapi. Tanpa ni CCamera pasang
+    // m_bObbeCinematicCarCamOn bila kenderaan pemain keretapi (kamera tetap tepi landasan).
+    TheCamera.TakeControl(v, CCam::MODE_BEHINDCAR, CCamera::TRANS_JUMP_CUT, SCRIPT_CAM_CONTROL);
+}
+
+bool local_train_exit()
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    CVehicle *v = p && p->m_nPedFlags.bInVehicle ? p->m_pMyVehicle : NULL;
+    if (!is_train(v))
+        return false;
+    // WARP_CHAR_FROM_CAR_TO_COORD (tanpa ClearSpaceForMissionEntity: ped / kenderaan pemain lain tak dibuang): task
+    // dalam kenderaan dibatal = ped keluar, z + jarak tengah ke tapak model, Teleport
+    const CVector pos = v->GetPosition();
+    p->GetPedIntelligence()->FlushImmediately(true);
+    p->Teleport(CVector(pos.x + 2.5f, pos.y + 2.5f, pos.z + p->GetDistanceFromCentreOfMassToBaseOfModel()), false);
+    return true;
 }
 }  // namespace game
 }  // namespace mcsamp

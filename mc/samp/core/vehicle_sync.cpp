@@ -204,8 +204,8 @@ void packet_unoccupied(Packet *p)
         !bs.Read(d.vx) || !bs.Read(d.vy) || !bs.Read(d.vz) || !bs.Read(d.tx) || !bs.Read(d.ty) || !bs.Read(d.tz) ||
         !bs.Read(d.health))
         return;
-    if (!remote_ok(player_id) || !vehicle_created(id) || vehicles_remote_drives(player_id, id))
-        return;  // R5: pemain tu pemandu kenderaan ni (paket lewat) = abaikan
+    if (!remote_ok(player_id) || !vehicle_created(id) || vehicles_remote_drives(player_id, id) || vehicle_train_part(id))
+        return;  // R5: pemain tu pemandu kenderaan ni (paket lewat) = abaikan; S8e keretapi ikut landasan, bukan 209
     if (!position_ok(d.x, d.y, d.z) || !finite3(d.vx, d.vy, d.vz) || !finite3(d.tx, d.ty, d.tz) || !orthonormal(d))
         return;  // client lama MC_PosOk / MC_VelOk / MC_VecOk
     game::UnoccupiedState s;
@@ -363,8 +363,9 @@ void vehicle_sync_process(uint32_t now)
     for (int i = 1; i < MaxVehicles && sent < UnoccupiedPerFrame; ++i)
     {
         const uint16_t id = (uint16_t)i;
-        if (!vehicle_created(id) || now - LastCheck[id] < UnoccupiedEveryMs || now - LastRemote[id] < UnoccupiedEveryMs)
-            continue;
+        if (!vehicle_created(id) || now - LastCheck[id] < UnoccupiedEveryMs || now - LastRemote[id] < UnoccupiedEveryMs ||
+            vehicle_train_part(id))
+            continue;  // S8e: client R5 ProcessUnoccupiedSync langkau bahagian keretapi (IsTrainPart)
         LastCheck[id] = now;
         game::UnoccupiedState s;
         if (!game::vehicle_unoccupied(id, s) || s.driver || s.towed || !s.moving || s.distance < 0.0f ||
