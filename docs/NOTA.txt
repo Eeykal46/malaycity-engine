@@ -1511,3 +1511,9 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Semakan liputan senarai: 166 id open.mp Shared/NetCode (154 RPC + 12 paket) semua ada baris SENARAI_SAMP kecuali muat
   turun model 0.3.DL (181 / 182 / 184; 179 / 183 / 185 juga) = tak berkenaan (server 0.3.7). Server MALAYCITY sebenar
   perlu M1 (log masuk CEF) sebelum boleh main di situ.
+- 16 Dec 2026 23:33 MYT: CI pengesan crash 54871be: PAWN + SA-MP test lulus. iOS 49826277653 (54871be) dan 49830210768
+  (c67e021, dicetus semula lewat edit mc/samp/test/CRASH_PANDUAN.md) kedua-dua "cancelled" tepat 15 min selepas dibuat,
+  0 langkah (runner macos-latest tak diambil; run iOS 14:15 + 14:33 UTC lulus biasa). Tiada token gh untuk rerun.
+  mc_ios_system.c belum dikompil: push seterusnya (S8d) mesti sahkan iOS lulus. User 23:00: server besar untuk ujian
+  akhir = server SA-MP awam biasa (bukan MALAYCITY), simpan keputusan supaya akaun lain tahu: ditulis dalam CLAUDE.md +
+  SAMBUNG.md (3f1946f).
