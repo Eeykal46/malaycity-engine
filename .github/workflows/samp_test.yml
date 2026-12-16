@@ -411,6 +411,8 @@ jobs:
             "line:surfing: on vehicle 2 (model 560, has a driver)" "line:FAKE surf_lock vehicle 2: ped moved with it" \
             "line:surfing: stopped on vehicle 2" "line:MC_Walker (id|surfing on vehicle 2, offset (" \
             "line:FAKE remote_surf id|vehicle 2 offset" "line:FAKE remote_surf id|shown on vehicle 2 at" "log:[TEST S8C] done" \
+            "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
+            "line:crash report: running:" "line:crash report: last SA-MP log lines:" \
             > client_d.log 2>&1 || rd=$?
           rw=0; wait $W || rw=$?
           kill $SERVER 2>/dev/null || true

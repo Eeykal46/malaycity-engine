@@ -140,7 +140,12 @@ jobs:
             test -f "$APP/assets/mcui/$f" || { echo "::error::assets/mcui/$f missing from MalayCity.app"; exit 1; }
           done
           test -f "$APP/assets/shared/samp_settings.js" || { echo "::error::assets/shared/samp_settings.js missing"; exit 1; }
-          for s in mc_samp_every_frame mc_samp_start_direct mc_samp_sp_disabled mc_samp_enlarge_pool mc_ui_install mc_ui_send mc_ui_show mc_cache_check mc_cache_redirect; do
+          # pengesan crash (16 Dis): crash.txt tulis nama fungsi dari jadual simbol binari (dladdr), jadi binari dalam IPA
+          # mesti kekal ada simbol tempatan (fungsi static / namespace tanpa nama = " t ")
+          locals=$(nm "$APP/MalayCity" | grep -c " t " || true)
+          echo "local symbols in the binary: $locals"
+          test "$locals" -gt 1000 || echo "::warning::only $locals local symbols: crash.txt would have no function names (binary stripped?)"
+          for s in mc_samp_every_frame mc_samp_start_direct mc_samp_sp_disabled mc_samp_enlarge_pool mc_ui_install mc_ui_send mc_ui_show mc_cache_check mc_cache_redirect mc_samp_crash_report mc_samp_trace_rpc; do
             nm "$APP/MalayCity" | grep -q " T _$s$" || { echo "::error::symbol $s missing from the binary"; exit 1; }
           done
           dsymutil "$APP/MalayCity" -o build/ios/MalayCity.app.dSYM

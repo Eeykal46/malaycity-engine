@@ -1,6 +1,7 @@
 // C++, mc/samp/core/samp_core.cpp, semua platform.
 // Teras client SA-MP tanpa kod GTA: suis ON/OFF, log [SAMP], senarai fail SAMP/, baris gilir mesej UI mcui.
 // Rangkaian (RakNet, RPC): network.cpp.
+#include "crash_trace.h"
 #include "samp_core.h"
 
 #include "chat.h"
@@ -144,6 +145,7 @@ extern "C" void mc_samp_log(const char *fmt, ...)
     va_start(ap, fmt);
     vsnprintf(line + prefix_len, sizeof(line) - prefix_len, fmt, ap);
     va_end(ap);
+    mcsamp::trace_log_line(line);  // pengesan crash: 12 baris terakhir
     mc_samp_platform_log(line);
 }
 

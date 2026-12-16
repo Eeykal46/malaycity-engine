@@ -6,6 +6,7 @@
 #include "mc_samp.h"
 #include "remote_gta.h"
 #include "script.h"
+#include "../core/crash_trace.h"
 #include "../core/local_player.h"
 #include "../core/network.h"
 #include "../core/player_state.h"
@@ -128,11 +129,16 @@ extern "C" void mc_samp_every_frame(void)
     if (!ScriptTested)
         test_script();
 
+    mcsamp::trace_frame();
+    mcsamp::trace_stage("SA-MP frame: menu + UI");
     check_menu();
     mcsamp::process_ui();
     mcsamp::network_process();
     mcsamp::local_player_process();  // S2: skrin muat, pilih kelas, spawn, mati asas (player_gta.cpp buat kerja GTA)
+    mcsamp::trace_stage("SA-MP frame: server world (time, weather)");
     apply_server_world();
+    // pengesan crash: crash lepas ni = dalam GTA (dunia, fizik, render), backtrace tunjuk fungsi GTA
+    mcsamp::trace_stage("GTA game process (after the SA-MP frame)");
 }
 
 extern "C" void mc_samp_draw_2d(void)
@@ -140,6 +146,7 @@ extern "C" void mc_samp_draw_2d(void)
     if (!mc_samp_active())
         return;
 
+    mcsamp::trace_stage("SA-MP 2D: nametags + status text");
     if (!gMobileMenu.IsActive())
         mcsamp::game::draw_nametags();  // S3: nametag gaya B, di bawah teks GTA (CFont dilukis lepas ni)
 
@@ -162,6 +169,7 @@ extern "C" void mc_samp_draw_2d(void)
     CFont::SetEdge(1);
     // bawah skrin: atas tengah kini pulau notis mcui (gaya launcher, 10 Dis 2026), garis debug ni jangan bertindih
     CFont::PrintString(RsGlobal.screenWidth * 0.5f, RsGlobal.screenHeight * 0.955f, text_gxt);
+    mcsamp::trace_stage("GTA render (after SA-MP 2D)");
 }
 
 extern "C" int mc_samp_start_direct(int pause_screen)

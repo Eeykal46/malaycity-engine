@@ -21,6 +21,7 @@
 #include "seat_panel.h"
 #include "special_action.h"
 #include "surfing.h"
+#include "crash_trace.h"
 #include "vehicle_mods.h"
 #include "vehicle_state.h"
 #include "vehicle_sync.h"
@@ -569,12 +570,19 @@ void local_player_process()
         return;
     }
     LoadingScreenReady = false;
+    trace_stage("local player: game process (deferred skin / revive)");
     game::process();
+    trace_stage("remote players: peds follow sync (S3, S5, S6b, S8c)");
     remote_players_process();  // S3: ped pemain lain ikut sync
+    trace_stage("player state (S5)");
     player_state_process();    // S5: mabuk setiap frame, animasi menunggu pustaka
+    trace_stage("special actions (S5b)");
     special_action_process();  // S5b: tari, minum, butang F, had gari / angkat barang
+    trace_stage("vehicle state (S7a)");
     vehicle_state_process(now_ms());  // S7a: kebal, mati, enjin / lampu, objektif, kerosakan pemandu (R5 setiap frame)
+    trace_stage("vehicle mods colours (S8a)");
     vehicle_mods_process();           // S8a: warna server dikekalkan (R5 UpdateColor setiap frame)
+    trace_stage("local player: spawn / death / sync");
     if (!game::ped_exists())
     {
         seat_panel_hide();  // S6c
@@ -601,13 +609,20 @@ void local_player_process()
             send_rpc(&RPC_SetInteriorId, bs, RELIABLE);
             mc_samp_log("interior changed %u -> %u: RPC 118 sent", (unsigned)old, (unsigned)i);
         }
+        trace_stage("local vehicle: enter / drive / passenger sync (S6a)");
         if (!vehicles_local_process(now))  // S6a: dalam kenderaan = sync 200 / 211, on-foot berhenti
+        {
+            trace_stage("local on-foot sync + surfing (S3, S8c)");
             send_onfoot(now);              // S3
+        }
         else
             surf_local_reset("in a vehicle");  // S8c
+        trace_stage("unoccupied vehicle sync (S7b)");
         vehicle_sync_process(now);         // S7b: sync 209 kenderaan kosong yang bergerak dekat kita
+        trace_stage("seat panel G (S6c)");
         seat_panel_process(now);           // S6c butang G: lepas S6a (keadaan naik / duduk terkini)
         send_stats(now);
+        trace_stage("weapons aim + update (S5c)");
         weapons_send(now);  // S5c: aim 203 + senjata 204 (pemandu: aim 500 ms sekali, S6a)
         return;
     }

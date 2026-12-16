@@ -2818,6 +2818,8 @@ RakNetTime RakPeer::GetBestClockDifferential( const PlayerID playerId ) const
 #pragma warning( disable : 4701 ) // warning C4701: local variable <variable name> may be used without having been initialized
 #endif
 
+extern "C" void mc_samp_trace_rpc(int id);  // MALAYCITY: mc/samp/include/mc_samp.h
+
 bool RakPeer::HandleRPCPacket( const char *data, int length, PlayerID playerId )
 {
 	// RPC BitStream format is
@@ -2844,6 +2846,7 @@ bool RakPeer::HandleRPCPacket( const char *data, int length, PlayerID playerId )
 		incomingBitStream.IgnoreBits(8*(sizeof(RakNetTime)+sizeof(unsigned char)));
 
 	incomingBitStream.Read((char*)&uniqueIdentifier, 1);
+	mc_samp_trace_rpc((int)(intptr_t)uniqueIdentifier);  // MALAYCITY: pengesan crash (mc/samp/core/crash_trace.cpp)
 	rpcIndex = rpcMap.GetIndexFromFunctionName(uniqueIdentifier);
 	if ( incomingBitStream.ReadCompressed( rpcParms.numberOfBitsOfData ) == false )
 	{

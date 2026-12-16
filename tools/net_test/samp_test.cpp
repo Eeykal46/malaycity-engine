@@ -38,6 +38,7 @@
 #include <cstring>
 #include <mutex>
 #include <sys/stat.h>
+#include <unistd.h>
 #include <string>
 #include <thread>
 #include <vector>
@@ -396,6 +397,34 @@ extern "C" void *mc_samp_platform_load_asset(const char *path, size_t *size)
     return buf;
 }
 
+// Pengesan crash (mc/samp/core/crash_trace.cpp): laporan yang pengendali crash platform tulis, dijana sekali 2 s lepas
+// tersambung (RPC InitGame / ServerJoin masih dalam 48 terakhir) dan dirakam "crash report: ..." untuk semakan CI.
+void crash_report_selftest()
+{
+    char path[] = "/tmp/mc_samp_crash_XXXXXX";
+    const int fd = mkstemp(path);
+    if (fd < 0)
+        return;
+    mc_samp_crash_report(fd);
+    lseek(fd, 0, SEEK_SET);
+    std::string text;
+    char buf[4096];
+    ssize_t n;
+    while ((n = read(fd, buf, sizeof(buf))) > 0)
+        text.append(buf, (size_t)n);
+    close(fd);
+    unlink(path);
+    size_t start = 0;
+    while (start < text.size())
+    {
+        size_t end = text.find('\n', start);
+        if (end == std::string::npos)
+            end = text.size();
+        record("crash report: " + text.substr(start, end - start));
+        start = end + 1;
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 5)
@@ -426,8 +455,17 @@ int main(int argc, char **argv)
         if (!strncmp(argv[i], "on:", 3))
             add_trigger(argv[i] + 3);
     }
+    double connected_at = -1.0;
+    bool report_done = false;
     while (seconds() < duration && !Quit)
     {
+        if (connected_at < 0.0 && mcsamp::state() == mcsamp::State::Connected)
+            connected_at = seconds();
+        if (!report_done && connected_at >= 0.0 && seconds() - connected_at > 2.0)
+        {
+            report_done = true;
+            crash_report_selftest();
+        }
         mcsamp::process_ui();
         mcsamp::network_process();
         mcsamp::local_player_process();

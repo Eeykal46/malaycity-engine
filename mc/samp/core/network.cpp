@@ -4,6 +4,7 @@
 // net/netrpc.cpp: protokol yang sama dengan server MALAYCITY), tanpa kod GTA dan tanpa hook. RakNet edisi RakSAMP
 // (mc/samp/vendor/raknet) buat jabat tangan + penyulitan SA-MP; di sini paket dan RPC sahaja. Pemain sendiri (S2:
 // pilih kelas, spawn, RPC skrip pemain sendiri): local_player.cpp.
+#include "crash_trace.h"
 #include "network.h"
 
 #include "lan_search.h"
@@ -339,6 +340,9 @@ void receive_packets()
     while (Packet *p = Client->Receive())
     {
         const uint8_t id = packet_id(p);
+        // pengesan crash: paket sync server -> client = [u8 id][u16 id pemain]... (bukan 205 stats / 208 penanda)
+        const bool sync = id >= 200 && id != 205 && id != 208 && p->length >= 3 && p->data[0] == id;
+        trace_packet(id, sync ? (uint16_t)(p->data[1] | (p->data[2] << 8)) : (uint16_t)0xFFFF);
         switch (id)
         {
         case ID_AUTH_KEY:
@@ -757,7 +761,9 @@ void network_process()
     if (now - ReceiveTime >= ReceiveInterval)
     {
         ReceiveTime = now;
+        trace_stage("network: receive (RPC / packet handlers)");
         receive_packets();
+        trace_stage("network: after receive");
     }
     if (Current == State::LanSearch)
     {

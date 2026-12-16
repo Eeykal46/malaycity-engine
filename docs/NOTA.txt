@@ -1492,3 +1492,22 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   pandu Sultan, NPC papar atas bumbung. Kedudukan dunia rakaman = atas bumbung di tempat mula (strim server).
 - CI tempatan + GitHub ff252ed lulus (PAWN 49817286972 amx 17008102743, SA-MP test 49817286853, iOS 49817287049 IPA
   17010161599).
+
+=== 16 Dec 2026 22:57 MYT | eeeykal46 | keputusan uji akhir + pengesan crash ===
+- 22:27 user tanya cara kerja (copy client lama, fix, test?) + mahu Claude buat semua fasa dan uji sendiri, user uji di
+  server besar bila semua siap, semua function / callback open.mp disokong. Jawapan: tulis semula (bukan copy: tiada hook)
+  dari client Android lama + R5 + open.mp, bug lama dibaiki masa tulis, uji terus CI (open.mp + bot + PAWN); CI tiada GTA
+  (rupa / fizik / crash telefon perlu iPhone). 22:48 user: "nak buat semua terus, nanti baru test server besar, tak
+  boleh ke tambah fungsi kat mana crash?"; 22:51 "ikut fasa, dah habis semua fasa baru test"; 22:52 "semua list fasa
+  tu ok ka atau kena tambah". KEPUTUSAN: semua fasa dulu, uji telefon sekali di akhir (SAMBUNG Langkah seterusnya).
+- Pengesan crash: iOS dah ada pengendali isyarat (backtrace ke log.txt) tapi tiada konteks SA-MP dan log.txt dipusing
+  bila app dibuka (log_sebelum.txt). Ditambah: crash.txt kekal (O_APPEND, pusing > 512 KB), baris build (CFBundleVersion
+  = nombor run CI), mc_samp_crash_report (teras crash_trace.cpp: fasa, rangkaian, id, spawn, pemain strim, "running:"
+  dari trace_stage di pintu #1 + local_player_process + network, 48 RPC / paket terakhir dengan nama SAMPRPC.cpp +
+  open.mp, 12 baris log). Nama fungsi: binari IPA tak dibuang simbol (nm jumpa simbol; CI kini kira simbol tempatan
+  " t ", amaran bila < 1000), dladdr dalam backtrace_symbols_fd; log mula uji dladdr atas fungsi static crash_handler.
+- Muat turun artifact CI (dSYM) dari sesi ni disekat proksi (blob.core.windows.net 403), jadi nama fungsi mesti ditulis
+  telefon sendiri, bukan disimbolkan kemudian.
+- Semakan liputan senarai: 166 id open.mp Shared/NetCode (154 RPC + 12 paket) semua ada baris SENARAI_SAMP kecuali muat
+  turun model 0.3.DL (181 / 182 / 184; 179 / 183 / 185 juga) = tak berkenaan (server 0.3.7). Server MALAYCITY sebenar
+  perlu M1 (log masuk CEF) sebelum boleh main di situ.

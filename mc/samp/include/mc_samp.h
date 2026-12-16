@@ -42,6 +42,12 @@ int mc_samp_data_first(void);
 // Log bertanda "[SAMP] " (printf). Selamat dari mana-mana thread.
 void mc_samp_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
+// Pengesan crash (mc/samp/core/crash_trace.cpp). RakNet panggil mc_samp_trace_rpc setiap RPC masuk (sebelum fungsi RPC
+// jalan). Pengendali crash platform panggil mc_samp_crash_report(fd): tulis konteks SA-MP (fasa, rangkaian, peringkat
+// bingkai yang sedang jalan, 48 RPC / paket terakhir, 12 baris log terakhir) ke fd dengan write, tanpa malloc.
+void mc_samp_trace_rpc(int id);
+void mc_samp_crash_report(int fd);
+
 // UI mcui (HTML, mc/ui/mcui) -> SA-MP: window.mcNative.send(ev, json). Platform panggil dari thread UI; diproses
 // dalam thread game (frame seterusnya). args = tatasusunan JSON ("[]", "[1,\"a\"]").
 void mc_ui_receive(const char *ev, const char *args);
