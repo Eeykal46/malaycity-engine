@@ -1579,3 +1579,5 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   train: 0", "vehicle 5 seat 1 (state 3), the train moved 15.0 m with MC_Walker driving"; Test_D + MC_Walker log keretapi,
   gerabak, kamera, laju 0.100, keluar 2.5 m, StreamOut gerabak 5 dulu lalu lokomotif + 2 gerabak baki.
 - 17 Dec 2026 07:38 MYT: ci/run.sh kali kedua (selepas pembetulan kerusi any_seat) juga STEP PASS, server 120/120, 0 gagal.
+- 17 Dec 2026 07:56 MYT: CI GitHub 5482b91 LULUS: PAWN 49933506451 (amx 17062180001), SA-MP test 49933506412, iOS
+  49933506534 (IPA 17062100929, dSYM 17061639620). Pautan langkah 1 + 3 SAMBUNG dikemas kini.

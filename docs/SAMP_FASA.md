@@ -197,7 +197,7 @@ dua kali.
   (penumpang bergari: sync 211 bit 7 hantar + papar) kod siap 15 Dis petang. S8c (surfing kenderaan, 16 Dis malam, client
   lama ProcessSurfing / UpdateSurfing + R5 ProcessSurfing / ApplySurfingPhysics: hantar id + offset dalam 207, kunci ped,
   papar pemain lain di matriks kenderaan x offset; NPC `mc_surf.rec`) kod siap. S8d drive-by penumpang (16 Dis malam,
-  chat lain) kod siap. **S8e keretapi (17 Dis pagi) kod siap, lulus CI tempatan**: ikut client R5 (lokomotif 538 / 537 =
+  chat lain) kod siap. **S8e keretapi (17 Dis pagi) kod siap, CI 5482b91 lulus**: ikut client R5 (lokomotif 538 / 537 =
   CREATE_MISSION_TRAIN jenis 5 / 3 + trem 449 jenis 9 di landasan terdekat, client cipta 3 gerabak id + 1..3 sebab
   server strim lokomotif sahaja, laju landasan dalam sync 200, UpdateTrain pemain lain, kamera belakang keretapi,
   keluar lompat 2.5 m tanpa RPC 154, gerabak 570 penumpang duduk terus). Client Android lama terlepas gerabak (dikomen)

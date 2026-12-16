@@ -374,6 +374,6 @@ nampak keretapi + Test_D pandu + Test_D penumpang gerabak + pandu sendiri; serve
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Keretapi: cipta + gerabak id + 1..3 + buang (`vehicles.cpp`, jambatan `vehicle_gta.cpp`) | siap (lulus CI tempatan), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
-| Pandu (laju landasan sync 200), kamera belakang keretapi, keluar lompat 2.5 m tanpa RPC 154 | siap (lulus CI tempatan), tunggu uji akhir | belum build (kod sama) | belum |
-| Pemain lain pandu keretapi (`remote_vehicle_gta.cpp` R5 UpdateTrain) | siap (lulus CI tempatan), tunggu uji akhir | belum build (kod sama) | belum |
+| Keretapi: cipta + gerabak id + 1..3 + buang (`vehicles.cpp`, jambatan `vehicle_gta.cpp`) | siap (CI 5482b91), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Pandu (laju landasan sync 200), kamera belakang keretapi, keluar lompat 2.5 m tanpa RPC 154 | siap (CI 5482b91), tunggu uji akhir | belum build (kod sama) | belum |
+| Pemain lain pandu keretapi (`remote_vehicle_gta.cpp` R5 UpdateTrain) | siap (CI 5482b91), tunggu uji akhir | belum build (kod sama) | belum |
