@@ -199,11 +199,13 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
   HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-**Keputusan user 16 Dis 22:48-22:51: buat SEMUA fasa ikut susunan dulu (S8d, S8e, S9 ... S20), uji telefon sekali bila
-semua siap (server besar).** Jadi: bila user kata "sambung" / "langkah seterusnya" = fasa seterusnya terus (jangan
-tawar uji telefon). Setiap batch tetap lulus CI (open.mp + bot) sebelum push. Crash masa uji akhir dikesan dengan
-`crash.txt` (`mc/samp/test/CRASH_PANDUAN.md`). Server MALAYCITY sendiri perlu M1 (log masuk CEF) sebelum boleh main.
-Fasa seterusnya: **S8d drive-by penumpang**, lepas tu **S8e keretapi**, lepas tu **S9 senjata + mati**.
+**Keputusan user 16 Dis 22:48-23:00 (juga dalam `CLAUDE.md`): buat SEMUA fasa SA-MP asli ikut susunan dulu (S8d, S8e,
+S9 ... S20), uji telefon sekali bila semua siap, di server SA-MP awam yang besar (sistem SA-MP asal, BUKAN server
+MALAYCITY, jadi M1-M5 tak perlu untuk ujian tu).** Jadi: bila user kata "sambung" / "langkah seterusnya" = fasa
+seterusnya terus (jangan tawar uji telefon). Setiap batch tetap lulus CI (open.mp + bot) sebelum push. Crash masa uji
+akhir dikesan dengan `crash.txt` (`mc/samp/test/CRASH_PANDUAN.md`). User mungkin sambung dari akaun / chat lain: repo
+ni satu-satunya ingatan, jadi setiap batch mesti dicatat di sini + push.
+Fasa seterusnya: **S8d drive-by penumpang**, lepas tu **S8e keretapi**, lepas tu **S9 senjata + mati** (`docs/SAMP_FASA.md`).
 0. **(Ditangguh ke uji akhir, keputusan user 16 Dis) Uji iPhone S1 hingga S8c sekali: 18 langkah** (user 15 Dis 09:51 pilih uji dulu sebelum S8b; senarai disemak
    semula 15 Dis atas permintaan user: 3 pembetulan skrip + 1 semakan baru, butiran dalam log). Server: laptop Windows
    user, **samp-server 0.3.7-R2**, `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot

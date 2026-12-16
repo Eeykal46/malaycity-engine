@@ -8,6 +8,11 @@ Pemilik: Eeykal46. Dia boleh sambung dari mana-mana akaun/chat. **Repo ini ialah
 2. Baca **`docs/SAMBUNG.md`**: fasa sekarang dan langkah seterusnya. Mula dari situ.
 3. Rujuk `docs/PELAN_FASA.md` (F0–F12, urutan iOS: F2 launcher → F3 data + boot → F4 SA-MP asas) dan rancangan fasa (contoh `platform/ios/RANCANGAN_F1.md`, `platform/ios/launcher/README.md`). Kerja SA-MP: **`docs/SAMP_FASA.md`** (S0–S20 SA-MP asli dulu, M1–M5 MALAYCITY kemudian; perbandingan app lama + kuzia15), senarai item + status setiap platform **`docs/SENARAI_SAMP.md`** (bahagian SAMBUNG DI SINI), panduan uji `mc/samp/test/<fasa>_PANDUAN.md`.
 
+**Keputusan user 16 Dis 2026 (cara uji):** buat SEMUA fasa SA-MP asli ikut susunan dulu (S8d drive-by, S8e keretapi,
+S9 ... S20), setiap batch lulus CI. Uji telefon SEKALI bila semua siap, di server SA-MP awam yang besar (sistem SA-MP
+asal, bukan server MALAYCITY: M1-M5 tak perlu untuk ujian tu). User kata "sambung" / "langkah seterusnya" = terus fasa
+seterusnya, jangan tawar uji telefon. Crash masa ujian akhir: `crash.txt` (`mc/samp/test/CRASH_PANDUAN.md`).
+
 ## Tamat setiap sesi (WAJIB)
 - Kemas kini `docs/SAMBUNG.md`: tukar "Langkah seterusnya", tambah satu baris log.
 - Tambah catatan dalam `docs/NOTA.txt`. Tambah sahaja, jangan padam. Masa: `TZ=Asia/Kuala_Lumpur date`.
