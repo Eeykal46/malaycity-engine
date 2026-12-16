@@ -1471,3 +1471,7 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   (2504, -1682) dunia 0. CI 0123112 LULUS: PAWN 49476305188 (amx 16848652717), SA-MP test 49476305211 (0 gagal, server
   109/109, MC_Walker [620 s] "passenger Test_D (id 1) cuffed (sync 211 bit 7)", [625 s] "no longer cuffed"), iOS
   49476305191 (IPA 16849552385).
+- 16 Dec 2026 21:40 MYT (eeeykal46): user "langkah seterusnya" (sesi sambung lepas 35 jam; chat lain buat S8b 15 Dis
+  13:48-14:21). Tanya pilihan: user pilih "Uji: langkah 2" (langkah 1 laptop dah buat). Artifact amx 16848652717 + IPA
+  16849552385 (0123112) masih sah sampai 14 Jan 2027. Langkah 0.2 SAMBUNG `phase S8a` -> `S8b` (TEST_PHASE kini S8b);
+  amx dari link 15 Dis pagi (49446961356) tulis `phase S8a` dan tiada /s8b, user diberitahu ganti kalau nampak S8a.
