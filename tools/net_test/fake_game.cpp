@@ -1391,7 +1391,53 @@ bool local_passenger(Passenger &d)
     d.z = P.z;
     d.health = (uint8_t)(P.health > 255.0f ? 255.0f : P.health);
     d.weapon = Armed;
+    if (aiming_now() && FireToo)
+        d.keys |= 4;  // S8d: tembak drive-by palsu (pencetus "fire")
     return true;
+}
+
+// ---- S8d drive-by palsu: task mula bila penumpang, tamat bila keluar / diminta; pemain lain: log bila berubah
+static bool FakeDriveBy = false;
+static uint8_t FakeRemoteDriveBy[1000];
+
+bool local_driveby()
+{
+    if (InVehicle == 0xFFFF || Seat == 0)
+        FakeDriveBy = false;
+    return FakeDriveBy;
+}
+
+bool local_driveby_start()
+{
+    if (InVehicle == 0xFFFF || Seat == 0)
+        return false;
+    if (!FakeDriveBy)
+        mc_samp_log("FAKE drive-by start (vehicle %u seat %u, weapon %u)", (unsigned)InVehicle, (unsigned)Seat,
+                    (unsigned)Armed);
+    FakeDriveBy = true;
+    return true;
+}
+
+void local_driveby_stop()
+{
+    if (FakeDriveBy)
+        mc_samp_log("FAKE drive-by stop");
+    FakeDriveBy = false;
+}
+
+void remote_driveby(uint16_t id, bool want, bool has_point, float x, float y, float z, bool firing)
+{
+    (void)x;
+    (void)y;
+    (void)z;
+    if (id >= 1000)
+        return;
+    const uint8_t s = (uint8_t)((want ? 1 : 0) | (firing ? 2 : 0));
+    if (s == FakeRemoteDriveBy[id])
+        return;
+    FakeRemoteDriveBy[id] = s;
+    mc_samp_log("FAKE remote_driveby id %u %s%s%s", (unsigned)id, want ? "on" : "off", firing ? " + fire" : "",
+                has_point ? " (aim point)" : "");
 }
 
 // ---- S6c butang G: panel kerusi palsu. Titik pintu ikut kedudukan kenderaan sahaja (kamera palsu tetap), jadi "gq"

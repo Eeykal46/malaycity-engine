@@ -443,7 +443,7 @@ void packet_passenger(Packet *p)
         !bs.Read(d.armour) || !bs.Read(d.lr) || !bs.Read(d.ud) || !bs.Read(d.keys) || !bs.Read(d.x) ||
         !bs.Read(d.y) || !bs.Read(d.z))
         return;
-    const uint8_t seat = flags & 0x3F;  // bit 6 drive-by = S8c, bit 7 bergari = S8b (di bawah)
+    const uint8_t seat = flags & 0x3F;  // bit 6 drive-by = S8d, bit 7 bergari = S8b (di bawah)
     if (!remote_ok(id) || !valid_id(vehicle) || seat == 0 || seat > 7 || !finite3(d.x, d.y, d.z))
         return;
     RemoteCar &r = RemoteCars[id];
@@ -454,6 +454,8 @@ void packet_passenger(Packet *p)
     r.trailer = 0;
     remote_health_sync(id, d.health, d.armour);
     remote_special_passenger(id, (flags & 0x80) != 0);  // S8b: pose gari ikut bit 7 (client lama 19 Nov)
+    // S8d: senjata penumpang + drive-by (bit 6, bukan bergari; client lama 22 Okt) ke titik aim 203, FIRE = kesan
+    remote_weapon_passenger(id, d.weapon & 0x3F, (flags & 0x40) != 0 && (flags & 0x80) == 0, (d.keys & 4) != 0);
     if (++r.passenger_count == 1 || fresh)
     {
         if (remote_log_ok(r))
@@ -616,6 +618,42 @@ void send_incar(uint32_t now, uint16_t id)
 // [u8 perisai][u16 lr][u16 ud][u16 kekunci][vec3] (client lama PASSENGER_SYNC_DATA, 24 bait)
 bool LastCuffedBit = false;  // S8b: log bila bit 7 berubah
 
+// S8d drive-by penumpang pemain sendiri (client lama 22 Okt, fixes.inc FIX_DriveBy): H panel = mula / henti, SMG sahaja
+// (Micro Uzi 28, MP5 29, Tec-9 32), tangan kosong / bergari = henti; bit 6 sync 211 ikut task GTA sebenar
+unsigned DriveByPresses = 0;
+bool DriveByOn = false;
+bool LastDriveByBit = false;
+
+bool driveby_update(uint8_t weapon, bool pressed)
+{
+    bool on = game::local_driveby();
+    const bool cuffed = special_local_cuffed();
+    if (on && (weapon == 0 || cuffed))
+    {
+        game::local_driveby_stop();
+        mc_samp_log("drive-by off (%s)", cuffed ? "cuffed" : "no weapon");
+        on = false;
+    }
+    else if (on && pressed)
+    {
+        game::local_driveby_stop();
+        mc_samp_log("drive-by off (H)");
+        on = false;
+    }
+    else if (pressed)
+    {
+        if (cuffed)
+            mc_samp_log("H: no drive-by while cuffed");
+        else if (weapon != 28 && weapon != 29 && weapon != 32)
+            mc_samp_log("H: drive-by needs a Micro Uzi, MP5 or Tec-9 (weapon %u)", (unsigned)weapon);
+        else if (game::local_driveby_start())
+            mc_samp_log("drive-by on (H, weapon %u)", (unsigned)weapon);
+        else
+            mc_samp_log("H: drive-by not possible from this seat");
+    }
+    return on;
+}
+
 void send_passenger(uint32_t now, uint16_t id, uint8_t seat)
 {
     game::Passenger d;
@@ -631,7 +669,14 @@ void send_passenger(uint32_t now, uint16_t id, uint8_t seat)
         mc_samp_log("passenger sync: cuffed bit %s (packet 211 bit 7)", cuffed ? "on" : "off");
         LastCuffedBit = cuffed;
     }
-    bs.Write((uint8_t)((seat & 0x3F) | (cuffed ? 0x80 : 0)));  // S8b: bit 7 bergari (client lama 19 Nov); drive-by S8c
+    const bool driveby = DriveByOn;
+    if (driveby != LastDriveByBit)
+    {
+        mc_samp_log("passenger sync: drive-by bit %s (packet 211 bit 6)", driveby ? "on" : "off");
+        LastDriveByBit = driveby;
+    }
+    // S8b: bit 7 bergari (client lama 19 Nov); S8d: bit 6 drive-by (client lama 22 Okt)
+    bs.Write((uint8_t)((seat & 0x3F) | (driveby ? 0x40 : 0) | (cuffed ? 0x80 : 0)));
     bs.Write(d.weapon);
     bs.Write(d.health);
     bs.Write(d.armour);
@@ -810,6 +855,11 @@ void vehicles_remote_reset(uint16_t id)
         RemoteCars[id] = RemoteCar();
 }
 
+bool vehicles_local_driveby()
+{
+    return DriveByOn;
+}
+
 bool vehicles_local_driver()
 {
     return InVehicle && CurrentDriver && CurrentId != NoVehicle;
@@ -817,6 +867,11 @@ bool vehicles_local_driver()
 
 bool vehicles_local_process(uint32_t now)
 {
+    // S8d: tekanan H sejak bingkai lepas (dipakai hanya bila penumpang; tekanan atas kaki / pemandu dibuang)
+    const unsigned h = key_presses("h");
+    const bool h_pressed = h != DriveByPresses;
+    DriveByPresses = h;
+    DriveByOn = false;
     game::LocalVehicle v;
     if (!game::local_vehicle(v))
         return false;
@@ -868,7 +923,11 @@ bool vehicles_local_process(uint32_t now)
     if (v.driver)
         send_incar(now, v.id);
     else
+    {
+        game::Passenger pd;
+        DriveByOn = driveby_update(game::local_passenger(pd) ? (uint8_t)(pd.weapon & 0x3F) : 0, h_pressed);
         send_passenger(now, v.id, v.seat);
+    }
     return true;
 }
 }  // namespace mcsamp

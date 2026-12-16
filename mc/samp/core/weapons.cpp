@@ -63,6 +63,8 @@ struct RemoteGun
     uint8_t weapon = 0;
     uint16_t skill = 0;
     bool aiming = false, firing = false;
+    bool driveby = false;  // S8d: penumpang sync 211 bit 6
+    unsigned driveby_logs = 0;
     uint8_t last_mode = 0xFF;
     unsigned aim_logs = 0, weapon_logs = 0, state_logs = 0;
 };
@@ -276,7 +278,7 @@ void weapons_send(uint32_t now)
 {
     // client R5 (CLocalPlayer::Process atas kaki): bidik / tembak = 100 ms (lagcomp mati: kadar senjata server),
     // lain 1000 ms; pemandu kenderaan 500 ms (client lama DRIVER CONDITIONS)
-    const bool busy = game::local_aiming();
+    const bool busy = game::local_aiming() || vehicles_local_driveby();  // S8d: drive-by = 100 ms (R5 SendPassengerData)
     const ServerSettings &t = settings();
     const uint32_t idle = vehicles_local_driver() ? 500u : 1000u;
     const uint32_t rate =
@@ -335,6 +337,41 @@ void remote_weapon_process(uint16_t id, const OnFoot &d)
                          a.pz + a.fz * AimDistance, firing);
     else
         game::remote_aim(id, aiming, false, 0.0f, 0.0f, 0.0f, firing);
+}
+
+// S8d: penumpang (sync 211): senjata di tangan + drive-by (bit 6, bukan bergari; client lama 22 Okt
+// StartPassengerDriveByMode(true) = senjata apa pun) ke titik aim 203 baru, FIRE = kesan tembakan
+void remote_weapon_passenger(uint16_t id, uint8_t weapon, bool driveby, bool firing)
+{
+    if (id >= MaxPlayers)
+        return;
+    RemoteGun &g = Guns[id];
+    const int skill_type = weapon_skill_type(weapon);
+    const uint16_t skill = skill_type >= 0 ? remote_skill(id, skill_type) : 0;
+    if (!g.known || g.weapon != weapon || g.skill != skill)
+    {
+        if ((!g.known || g.weapon != weapon) && ++g.weapon_logs <= 40)
+            mc_samp_log("%s (id %u) holds weapon %u (passenger)", name_of(id), (unsigned)id, (unsigned)weapon);
+        g.known = true;
+        g.weapon = weapon;
+        g.skill = skill;
+        game::remote_weapon(id, weapon, skill);
+    }
+    const bool on = driveby && weapon_is_firearm(weapon);
+    if (on != g.driveby)
+    {
+        if (++g.driveby_logs <= 40)
+            mc_samp_log("passenger %s (id %u) drive-by %s (sync 211 bit 6, weapon %u)", name_of(id), (unsigned)id,
+                        on ? "on" : "off", (unsigned)weapon);
+        g.driveby = on;
+    }
+    const RemoteAim &a = Aims[id];
+    const bool fresh = a.has && now_ms() - a.time < AimFresh;
+    if (on && fresh)
+        game::remote_driveby(id, true, true, a.px + a.fx * AimDistance, a.py + a.fy * AimDistance,
+                             a.pz + a.fz * AimDistance, firing);
+    else
+        game::remote_driveby(id, on, false, 0.0f, 0.0f, 0.0f, on && firing);
 }
 
 void remote_weapon_reset(uint16_t id)

@@ -19,5 +19,7 @@ void key_press(const char *name);
 void keys_fill_onfoot(OnFoot &d);
 // S6a: sama untuk sync pemandu 200 / penumpang 211 (kekunci + bait senjata dengan kekunci tambahan)
 void keys_fill(uint16_t &keys, uint8_t &weapon);
+// S8d: kiraan tekanan butang panel sejak app mula (H penumpang = drive-by: banding dengan kiraan lepas)
+unsigned key_presses(const char *name);
 void keys_reset();  // putus / gmx
 }  // namespace mcsamp

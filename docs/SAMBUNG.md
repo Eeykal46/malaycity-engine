@@ -1,6 +1,7 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S8b penumpang bergari: kod siap 15 Dis petang, CI 0123112 lulus; tunggu uji iPhone S1
+**Fasa sekarang:** F4 SA-MP **S8d drive-by penumpang: kod siap 16 Dis malam, tunggu CI**; seterusnya S8e keretapi, lepas
+tu S9 (keputusan user 16 Dis: semua fasa dulu, uji telefon sekali di hujung). Sejarah: **S8b penumpang bergari: kod siap 15 Dis petang, CI 0123112 lulus; tunggu uji iPhone S1
 hingga S8b sekali.** User 15 Dis 13:38 "nanti aku test, langkah seterusnya, ikut bajet" (gambar: had mingguan 92%, reset
 Rabu 18:59) → S8b dikecilkan ke gari penumpang (2 item, teras sahaja); S8c (keretapi, surfing, drive-by) kemudian.
 S8a mod kenderaan + bengkel mod: kod siap 15 Dis pagi, CI 2270a21 lulus. User 15 Dis 08:22 "sambung" (lepas S7b, belum uji) → S8 Kenderaan 3 dibahagi 2 batch: S8a (komponen +
@@ -31,7 +32,7 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 15 Dec 2026 14:21 (S8b gari penumpang siap, CI 0123112 lulus; tunggu uji iPhone S1 hingga S8b)
+**Kemas kini terakhir:** 16 Dec 2026 23:43 (S8d drive-by penumpang siap, tunggu CI; seterusnya S8e keretapi)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -205,7 +206,7 @@ MALAYCITY, jadi M1-M5 tak perlu untuk ujian tu).** Jadi: bila user kata "sambung
 seterusnya terus (jangan tawar uji telefon). Setiap batch tetap lulus CI (open.mp + bot) sebelum push. Crash masa uji
 akhir dikesan dengan `crash.txt` (`mc/samp/test/CRASH_PANDUAN.md`). User mungkin sambung dari akaun / chat lain: repo
 ni satu-satunya ingatan, jadi setiap batch mesti dicatat di sini + push.
-Fasa seterusnya: **S8d drive-by penumpang**, lepas tu **S8e keretapi**, lepas tu **S9 senjata + mati** (`docs/SAMP_FASA.md`).
+Fasa seterusnya: **S8e keretapi** (S8d drive-by penumpang siap 16 Dis malam), lepas tu **S9 senjata + mati** (`docs/SAMP_FASA.md`).
 0. **(Ditangguh ke uji akhir, keputusan user 16 Dis) Uji iPhone S1 hingga S8c sekali: 18 langkah** (user 15 Dis 09:51 pilih uji dulu sebelum S8b; senarai disemak
    semula 15 Dis atas permintaan user: 3 pembetulan skrip + 1 semakan baru, butiran dalam log). Server: laptop Windows
    user, **samp-server 0.3.7-R2**, `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot
@@ -260,6 +261,8 @@ Fasa seterusnya: **S8d drive-by penumpang**, lepas tu **S8e keretapi**, lepas tu
        Lepas tu **S8c** (`S8_PANDUAN.md` bahagian S8c): `/s8c`: kau atas bumbung Sultan masa MC_Walker pandu (kau
        kekal atas, jangan sentuh kayu bedik), lepas tu kau pandu Sultan perlahan dan MC_Walker atas bumbung ikut
        kereta. Log telefon `surfing: on vehicle 2` + `MC_Walker (id 0) surfing on vehicle 2`.
+       Lepas tu **S8d** (`S8_PANDUAN.md` bahagian S8d): `/s8d`: Greenwood, penumpang depan dengan Micro Uzi, H =
+       drive-by, bidik + tembak keluar tingkap, H = duduk semula, keluar.
    17. **Latar belakang** (baru, S1 sambung semula belum ada langkah uji): Home, tunggu 30 s, buka app: `RECONNECTING…`,
        ~10-20 s lepas tu pilih kelas semula, SPAWN. Konsol `id 1 left, reason 0` lalu `joined`.
    18. **`/q`** (app tutup), lepas tu hantar `log.txt` + konsol laptop + `SAMP/savedpositions.txt` +
@@ -380,3 +383,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 16 Dis 2026 | eeeykal46 | 21:37 user "langkah seterusnya", pilih "Uji: langkah 2" (langkah 1 laptop dah buat). Beri langkah 2 (server); konsol `phase S8b` sahkan amx terbaru (`phase S8a` = amx pagi 15 Dis, ganti). Langkah 0.2 dibetulkan `phase S8a` -> `S8b`. Tunggu "siap" langkah 2. |
 | 16 Dis 2026 | eeeykal46 | 21:41 user "nanti aku test, langkah seterusnya" → **S8c surfing kenderaan kod siap** (1 item, S8 baki dipecah: S8d drive-by penumpang, S8e keretapi): teras baru `surfing.cpp` (client lama ProcessSurfing / UpdateSurfing + R5 ProcessSurfing / ApplySurfingPhysics: kenderaan berpemandu / gerabak 569 570 di bawah ped dalam 30 m, offset ruang kenderaan dalam sync 207, kunci ped bila kayu bedik dilepas, henti bila lompat / naik / mati / SetPlayerPos / dibuang), log pemain lain dalam `remote_players.cpp`, jambatan baru `surf_gta.cpp` (garis turun, Invert x pos, kunci) + `remote_gta.cpp` surf_remote (ped di matriks x offset, kolisi mati). Tiada pintu / UI baru. PAWN `/s8c` 8 langkah (A kau atas bumbung + MC_Walker pandu, B kau pandu + MC_Walker atas bumbung), NPC `mc_surf.rec` + mesej `MC_S8C_SURF`, CI Test_D 755 s + MC_Walker 765 s. ci/run.sh tempatan STEP PASS 0 gagal (22/22 s + 30/30 s menumpang, 14.9 m). **CI ff252ed lulus**: PAWN 49817286972 (amx 17008102743), SA-MP test 49817286853, iOS 49817287049 (IPA 17010161599). Langkah 0.1 / 0.3 link ditukar ke S8c. |
 | 16 Dis 2026 | eeeykal46 | 22:27-22:52 user: buat semua fasa ikut susunan dulu, uji telefon sekali bila semua siap (server besar), minta "fungsi kat mana crash" + tanya senarai fasa cukup. **Pengesan crash siap**: teras `crash_trace.cpp` (48 RPC / paket terakhir dengan nama, peringkat bingkai "running:", 12 baris log), RakNet `HandleRPCPacket` panggil `mc_samp_trace_rpc`, iOS `mc_ios_system.c` tulis setiap crash ke `Documents/crash.txt` (kekal, > 512 KB = crash_old.txt) + log.txt: isyarat, build, pc/lr, fungsi (dladdr atas jadual simbol), konteks SA-MP; log mula tulis `crash reports: function names exact` / `NOT exact`; CI iOS semak simbol tempatan > 1000 + `mc_samp_crash_report`; samp_test jana laporan 2 s lepas sambung (semakan `crash report: ... RPC 139 InitGame`). Panduan `mc/samp/test/CRASH_PANDUAN.md`. **CI 54871be: PAWN + SA-MP test lulus; iOS run 49826277653 + 49830210768 (c67e021) dibatal GitHub selepas 15 min tanpa satu langkah (runner macOS tak datang), jadi `platform/ios/platform/mc_ios_system.c` (kod Darwin, tak boleh disemak di Linux) BELUM dikompil: sahkan build iOS lulus pada push seterusnya (S8d), kalau gagal baiki dulu.** Semakan senarai: 166 id RPC + paket open.mp (Shared/NetCode) semua ada baris dalam SENARAI_SAMP kecuali 181 / 182 / 184 muat turun model 0.3.DL (tak berkenaan, server 0.3.7). |
+| 16 Dis 2026 | chat lain (sambung) | 23:33 user "sambung" (keputusan 16 Dis: fasa seterusnya terus) → **S8d drive-by penumpang kod siap**: kau (H panel + Micro Uzi / MP5 / Tec-9 sebagai penumpang = CTaskSimpleGangDriveBy macam TASK_DRIVE_BY client lama lewat CEventScriptCommand; H lagi / tangan kosong / bergari = henti; bit 6 sync 211 ikut task; aim 203 100 ms; butang tembak / tembak kenderaan = KEY_FIRE 211) + pemain lain (bit 6 bukan bergari → task drive-by AI ke titik aim 203 setiap bingkai lewat akses m_vecCoords, cuba semula 1 s; kesan tembakan tanpa peluru ikut FIRE 211 + kadar senjata). Teras `vehicles.cpp` + `weapons.cpp` + `keys.cpp` (kiraan tekanan), jambatan `vehicle_gta.cpp` + `weapon_gta.cpp` + `remote_gta.cpp`. Tiada pintu / UI baru. PAWN `/s8d` (Greenwood 492, penumpang 1, Uzi 28), CI pencetus key:h / fire / key:h, semakan Test_D 6 + MC_Walker 3 + server 3. Semak tempatan: clang teras, arm64 jambatan, game palsu lulus. Tunggu CI. |

@@ -15,6 +15,7 @@
 #include "Code/Audio/PC/GameAudioEvents.h"
 #include "Code/Core/Timer.h"
 #include "Code/Effects/fx.h"
+#include "Code/Event/Events.h"
 #include "Code/Peds/Ped.h"
 #include "Code/Peds/PedIntelligence.h"
 #include "Code/Renderer/Streaming.h"
@@ -22,6 +23,7 @@
 #include "Code/Task/TaskAttack.h"
 #include "Code/Task/TaskManager.h"
 #include "Code/Task/TaskTypes.h"
+#include "Code/Vehicles/Vehicle.h"
 #include "Code/Weapons/Weapon.h"
 #include "Code/Weapons/WeaponInfo.h"
 
@@ -46,6 +48,13 @@ struct UseGunCoords
     friend type member_of(UseGunCoords);
 };
 template struct Grant<UseGunCoords, &CTaskSimpleUseGun::m_vecCoords>;
+// S8d: titik sasaran drive-by pemain lain (CTaskSimpleGangDriveBy::m_vecCoords peribadi, cara sama)
+struct DriveByCoords
+{
+    typedef CVector CTaskSimpleGangDriveBy::*type;
+    friend type member_of(DriveByCoords);
+};
+template struct Grant<DriveByCoords, &CTaskSimpleGangDriveBy::m_vecCoords>;
 
 struct Gun
 {
@@ -60,6 +69,9 @@ struct Gun
     float move_x = 0.0f, move_y = 0.0f;
     uint32_t last_shot = 0;
     unsigned shots = 0, tasks = 0;
+    bool driveby = false;      // S8d: sync 211 bit 6 (penumpang)
+    uint32_t driveby_try = 0;  // masa GTA cubaan task drive-by terakhir (cuba semula 1 s, macam client lama)
+    unsigned driveby_tasks = 0, driveby_shots = 0;
 };
 Gun Guns[Slots];
 
@@ -265,6 +277,18 @@ void shots(uint16_t id, Gun &g, CPed *ped, CTaskSimpleUseGun *gun, const CVector
         mc_samp_log("remote player %u: shot effect #%u (weapon %u, no bullet: S9)", (unsigned)id, g.shots,
                     (unsigned)g.weapon);
 }
+// S8d: titik drive-by = aim 203 kalau ada, kalau tiada = 20 m keluar tingkap sisi kerusi (kiri untuk belakang kiri)
+CVector driveby_point(const Gun &g, CPed *ped)
+{
+    if (g.has_point)
+        return CVector(g.px, g.py, g.pz);
+    CVehicle *v = ped->m_pMyVehicle;
+    CVector side = v ? v->GetMatrix().GetRight() : ped->GetMatrix().GetRight();
+    if (v && v->pPassengers[1] == ped)
+        side = CVector(-side.x, -side.y, -side.z);
+    const CVector &p = ped->GetPosition();
+    return CVector(p.x + side.x * 20.0f, p.y + side.y * 20.0f, p.z + 0.3f);
+}
 }  // namespace
 
 namespace mcsamp
@@ -387,6 +411,77 @@ void weapon_remote_cleanup(uint16_t id, CPed *ped)
     if (ped)
         end_gun(ped);
     Guns[id] = Gun();
+}
+
+void remote_driveby(uint16_t id, bool want, bool has_point, float x, float y, float z, bool firing)
+{
+    if (id >= Slots)
+        return;
+    Gun &g = Guns[id];
+    g.driveby = want;
+    g.firing = want && firing;
+    g.has_point = want && has_point && std::isfinite(x) && std::isfinite(y) && std::isfinite(z);
+    g.px = x;
+    g.py = y;
+    g.pz = z;
+}
+
+// S8d: drive-by penumpang pemain lain (sync 211 bit 6; client lama 22 Okt StartPassengerDriveByMode(true) = senjata apa
+// pun yang dia pegang, cuba semula 1 s sekali). Task AI CTaskSimpleGangDriveBy (TASK_DRIVE_BY lewat event skrip, kadar
+// tembak AI 0) dengan sasaran = titik aim 203 setiap bingkai. Ped pemain lain 0 peluru (S5c), jadi kesan tembakan
+// (tanpa peluru: S9) dibuat sendiri ikut kekunci FIRE dalam 211 + kadar senjata.
+void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now)
+{
+    (void)now;
+    if (id >= Slots || !ped)
+        return;
+    Gun &g = Guns[id];
+    CPedIntelligence *in = ped->GetPedIntelligence();
+    CTaskSimpleGangDriveBy *db =
+        (CTaskSimpleGangDriveBy *)in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY);
+    CVehicle *v = ped->m_pMyVehicle;
+    const bool want = g.set && g.driveby && g.weapon != 0 && v && v->pDriver != ped;
+    if (!want)
+    {
+        if (db)
+        {
+            db->MakeAbortable(ped, CTask::ABORT_PRIORITY_IMMEDIATE, NULL);
+            mc_samp_log("remote player %u: drive-by ends", (unsigned)id);
+        }
+        return;
+    }
+    const uint32 t = CTimer::GetTimeInMilliseconds();
+    if ((!g.applied || (uint8_t)ped->GetWeapon()->m_eWeaponType != g.weapon) && (g.retry == 0 || t - g.retry > 1000))
+        apply_weapon(id, g, ped);
+    const CVector point = driveby_point(g, ped);
+    if (!db)
+    {
+        if (g.driveby_try != 0 && t - g.driveby_try < 1000)
+            return;
+        g.driveby_try = t;
+        CTaskSimpleGangDriveBy *task = new CTaskSimpleGangDriveBy(NULL, &point, 300.0f, 0, 8, true);
+        task->SetFromScriptCommand(true);
+        CEventScriptCommand e(CTaskManager::TASK_PRIORITY_PRIMARY, task, false);
+        in->AddEvent(e, false);
+        if (++g.driveby_tasks <= 3 || g.driveby_tasks % 50 == 0)
+            mc_samp_log("remote player %u: drive-by with weapon %u (task #%u)", (unsigned)id, (unsigned)g.weapon,
+                        g.driveby_tasks);
+        return;
+    }
+    db->*member_of(DriveByCoords()) = point;
+    if (!g.firing)
+        return;
+    CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, ped->GetWeaponSkill());
+    if (!wi || wi->GetWeaponFireType() != FIRETYPE_INSTANT_HIT)
+        return;
+    const int32 rate = wi->GetWeaponFiringRate();
+    if (g.last_shot != 0 && t - g.last_shot < (uint32)(rate > 40 ? rate : 40))
+        return;
+    shot_fx(ped, wi, false, point);
+    g.last_shot = t;
+    if (++g.driveby_shots == 1 || g.driveby_shots % 100 == 0)
+        mc_samp_log("remote player %u: drive-by shot effect #%u (weapon %u, no bullet: S9)", (unsigned)id,
+                    g.driveby_shots, (unsigned)g.weapon);
 }
 }  // namespace game
 }  // namespace mcsamp

@@ -267,3 +267,48 @@ langkah 4 + 8 (10-22 / 10-30 s menumpang, bergerak 10 m ke atas) + done.
 |---|---|---|---|
 | Teras surfing (`surfing.cpp`: kenderaan di bawah + pemandu, kunci / offset, isi sync 207, henti bila naik / mati / SetPlayerPos / dibuang; log pemain lain dalam `remote_players.cpp`) | siap (CI ff252ed lulus: PAWN + SA-MP test + iOS), tunggu uji | belum build (kod sama) | belum build (kod sama) |
 | Jambatan surfing (`surf_gta.cpp`: garis turun, offset songsang matriks, kunci; `remote_gta.cpp` surf_remote: ped di matriks x offset, kolisi mati) | siap (CI ff252ed lulus, build iOS), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
+
+## S8d: drive-by penumpang (16 Dis 2026)
+
+Ikut client lama (22 Okt, fixes.inc FIX_DriveBy) + R5:
+- **Kau**: penumpang dengan **Micro Uzi, MP5 atau Tec-9**, tekan **H** (panel kekunci) = drive-by (task GTA
+  `TASK_DRIVE_BY`): bidik keluar tingkap dengan kamera, butang tembak = tembak. **H lagi** = duduk semula. Tangan kosong
+  atau bergari = drive-by tamat. Sync penumpang 211 bit 6 hidup, aim 203 setiap 100 ms. Log `drive-by on (H, weapon 28)`,
+  `passenger sync: drive-by bit on (packet 211 bit 6)`, `drive-by off (H)`.
+- **Pemain lain**: penumpang dengan bit 6 = pose drive-by (task drive-by AI) ke arah aim 203 dia, kesan tembakan
+  (kilat, bunyi, kelongsong, tanpa peluru: S9) bila kekunci FIRE dalam 211. Log `passenger NAMA (id N) drive-by on (sync
+  211 bit 6, weapon 28)`, `remote player N: drive-by with weapon 28`.
+- Tiada pintu / UI baru (H sedia ada di panel S5b). Peluru drive-by sampai server = S9 (bullet sync 206).
+
+### Uji (lepas `[TEST S8C] done`, sebelum `/q`)
+
+1. Taip `/s8d`. Hijau `[TEST S8D] /s8d received: the passenger drive-by test starts`. Mesej biru setiap langkah:
+
+   | Langkah | Telefon patut nampak | Kau buat |
+   |---|---|---|
+   | 1 | kau dipindah ke jalan timur spawn, **Greenwood** muncul | - |
+   | 2 | kau **penumpang depan** dengan Micro Uzi | tekan **H**: badan keluar tingkap, bidik (6 s) |
+   | 3 | - | gerak kamera, **tembak** keluar tingkap (8 s) |
+   | 4 | - | tekan **H** lagi: duduk semula |
+   | 5 | kau keluar, senjata hilang | - |
+
+   Akhir: hijau `[TEST S8D] done`, Greenwood hilang.
+2. Konsol laptop: `[TEST S8D] step 3: state 3 (passenger), vehicle N (Greenwood N), seat 1, weapon 28`, langkah 4
+   `KEY_FIRE presses as a passenger: N` (N lebih 0 kalau kau tembak).
+3. Log telefon: `drive-by on (H, weapon 28)`, `passenger sync: drive-by bit on (packet 211 bit 6)`, `drive-by off (H)`.
+4. **Pemain lain drive-by** perlu peranti kedua; CI uji dengan bot (MC_Walker nampak Test_D drive-by + tembak).
+
+Kalau pelik: H tak buat apa-apa: log `H: drive-by needs ...` (senjata bukan SMG) / `not possible from this seat`
+(tingkap tak boleh) / tiada log = H tak sampai (hantar log). Badan keluar tapi tak boleh tembak: hantar rakaman.
+
+### CI
+
+Test_D `/s8d` lepas `/s8c`: pencetus `key:h` (langkah 2), `fire` (langkah 3), `key:h` (langkah 4). Semakan Test_D
+drive-by on / off + bit 6 on / off + done, MC_Walker `drive-by on` + `FAKE remote_driveby ... + fire` + `drive-by off`,
+server langkah 3 penumpang Uzi + langkah 4 FIRE lebih 0 + done.
+
+### Fungsi S8d ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Drive-by penumpang (`vehicles.cpp` + `weapons.cpp` + `keys.cpp`, jambatan `vehicle_gta.cpp` + `weapon_gta.cpp`) | siap (tunggu CI) | belum build (kod sama) | belum (jambatan GTA PC F6) |

@@ -25,6 +25,7 @@ struct Key
     uint8_t extra;  // kekunci tambahan 1..3 (0 = tiada)
     uint32_t until = 0;
     bool down = false;
+    unsigned presses = 0;  // S8d: kiraan tekanan (H penumpang = drive-by), tak dikosongkan
 };
 Key Keys[] = {
     {"alt", 1024, 0}, {"f", 16, 0}, {"2", 512, 0}, {"y", 0, 1}, {"n", 0, 2}, {"h", 0, 3},
@@ -47,6 +48,7 @@ void key_press(const char *name)
         {
             k.until = now_ms() + PulseMs;
             k.down = true;
+            ++k.presses;
             mc_samp_log("key panel: %s pressed", name);
             if (k.bits == 16)
                 special_ui_key(SpecialKey::Stop);  // F: berhenti tari / telefon / kencing / angkat tangan, buang botol
@@ -78,6 +80,14 @@ void keys_fill(uint16_t &keys, uint8_t &weapon)
             extra = k.extra;  // satu sahaja muat (2 bit); H > N > Y macam client lama
     }
     weapon = (uint8_t)((weapon & 0x3F) | (extra << 6));
+}
+
+unsigned key_presses(const char *name)
+{
+    for (const Key &k : Keys)
+        if (name && strcmp(k.name, name) == 0)
+            return k.presses;
+    return 0;
 }
 
 void keys_reset()

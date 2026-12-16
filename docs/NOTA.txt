@@ -1517,3 +1517,20 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   mc_ios_system.c belum dikompil: push seterusnya (S8d) mesti sahkan iOS lulus. User 23:00: server besar untuk ujian
   akhir = server SA-MP awam biasa (bukan MALAYCITY), simpan keputusan supaya akaun lain tahu: ditulis dalam CLAUDE.md +
   SAMBUNG.md (3f1946f).
+
+=== 16 Dec 2026 23:43 MYT | chat lain (sambung) | S8d drive-by penumpang ===
+- 16 Dis 23:33 user: "sambung" (keputusan 16 Dis 22:48: semua fasa dulu, uji telefon sekali di hujung) → S8d.
+- Client lama: localplayer.cpp 22 Okt (H = KEY_CTRL_BACK selak: mula kalau Uzi / MP5 / Tec9, henti kalau drive-by;
+  tangan kosong = henti), IsInPassengerDriveByMode = task TASK_SIMPLE_GANG_DRIVEBY (1022), Start = TASK_DRIVE_BY (-1,
+  -1, 0, 0, 0, 300, 8, 1, 100), Stop = MakeAbortable segera, bit 6 ikut task, aim 100 ms (R5 SendPassengerData);
+  remoteplayer.cpp: bit 6 && bukan bergari → StartPassengerDriveByMode(true) (senjata apa pun), semak 1 s sekali.
+- GTA: COMMAND_TASK_DRIVE_BY = new CTaskSimpleGangDriveBy(target, &coords, abort range, freq, style, seatRHS) +
+  SetFromScriptCommand + GivePedScriptedTask (CEventScriptCommand utama). ProcessPed: senjata instant hit,
+  CanPedLeanOut, kerusi kereta tentukan tingkap (bSeatRHS sendiri); pemain = kamera + pad, AI = m_vecCoords +
+  kekerapan. Ped pemain lain CCivilianPed 0 peluru (S5c): kesan tembakan buatan (shot_fx) ikut FIRE 211.
+- Teras: keys.cpp key_presses() (kiraan tak dikosongkan), vehicles.cpp driveby_update (tekanan H dibanding bingkai
+  lepas; tekanan bukan penumpang dibuang), bit 6 + log, vehicles_local_driveby(); weapons.cpp aim busy = drive-by
+  (100 ms), remote_weapon_passenger (senjata + drive-by + titik aim 203). Jambatan: vehicle_gta.cpp local_driveby /
+  start / stop + KEY_FIRE penumpang (WIDGET_ATTACK / VEHICLE_SHOOT_LEFT / RIGHT bingkai 0); weapon_gta.cpp
+  remote_driveby + weapon_remote_driveby (Grant m_vecCoords), dipanggil dari remote_gta.cpp untuk ped dalam kenderaan.
+- PAWN /s8d + PVar s8d + S8dFire (OnPlayerKeyStateChange FIRE penumpang). CI Test_D / MC_Walker +36 s, cmd:/s8d wait:34.

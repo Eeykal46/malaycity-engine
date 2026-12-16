@@ -291,6 +291,14 @@ void remote_exit_vehicle(uint16_t id);  // RPC 154: task keluar dengan animasi (
 void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d);
 void remote_passenger(uint16_t id, const Passenger &d);  // sync 211: nyawa + perisai ped penumpang
 
+// S8d drive-by penumpang (client lama 22 Okt: TASK_DRIVE_BY lewat GivePedScriptedTask, task TASK_SIMPLE_GANG_DRIVEBY,
+// henti = MakeAbortable segera)
+bool local_driveby();        // pemain sendiri dalam drive-by (task aktif)
+bool local_driveby_start();  // penumpang: mula drive-by (sasaran ikut kamera + butang tembak GTA)
+void local_driveby_stop();
+// pemain lain: drive-by (sync 211 bit 6) ke titik aim 203 (has_point), kesan tembakan bila firing (kekunci FIRE 211)
+void remote_driveby(uint16_t id, bool want, bool has_point, float x, float y, float z, bool firing);
+
 // ---- S6c butang G (pilihan user 3b1, 14 Dis 2026): panel kerusi kenderaan server terdekat. Logik (kenderaan mana,
 // bila tunjuk, ketik) dalam teras seat_panel.cpp; jambatan baca GTA + beri task naik sahaja.
 // Jarak ped sendiri ke kenderaan yang boleh dinaiki sekarang (m). < 0 = kenderaan / ped tiada, atau tak boleh dinaiki:

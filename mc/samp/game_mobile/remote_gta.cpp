@@ -529,6 +529,7 @@ void remote_process()
         if (ped->m_nPedFlags.bInVehicle)
         {
             vehicle_remote_apply((uint16_t)i, ped, now);
+            weapon_remote_driveby((uint16_t)i, ped, now);  // S8d: drive-by penumpang
             continue;
         }
         if (!r.has_sync)

@@ -22,6 +22,7 @@ int32_t remote_id_of(const CPed *ped);
 // S5c (weapon_gta.cpp): selepas gerak ped setiap frame: task bidik + arah + tembakan visual; dibersihkan bila ped dibuang
 void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now);
 void weapon_remote_cleanup(uint16_t id, CPed *ped);
+void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now);  // S8d: drive-by penumpang (ped dalam kenderaan)
 // S5c: dipanggil move_remote sebelum task jalan. true = pemain ni sedang bidik: ped gerak ke goal dengan animasi strafe
 // senjata (task jalan dibuang), muka ikut heading sync; move_remote berhenti di situ.
 bool weapon_remote_strafe(uint16_t id, CPed *ped, const CVector &goal, float heading);

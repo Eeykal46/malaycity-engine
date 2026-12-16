@@ -20,6 +20,7 @@
 #include "Code/Peds/PedIntelligence.h"
 #include "Code/Peds/PlayerPed.h"
 #include "Code/Renderer/Streaming.h"
+#include "Code/Task/TaskAttack.h"
 #include "Code/Task/TaskCar.h"
 #include "Code/Task/TaskCarAccessories.h"
 #include "Code/Task/TaskCarUtils.h"
@@ -386,7 +387,46 @@ bool local_passenger(Passenger &d)
     d.weapon = (uint8_t)(p->GetWeapon()->m_eWeaponType & 0x3F);
     if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_CAR, NULL, 0))
         d.keys |= KeyEnterExit;
+    // S8d: tembak drive-by (butang tembak / tembak kenderaan kiri-kanan GTA), dibaca tanpa paksa nampak (bingkai 0)
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ATTACK, NULL, 0) ||
+        CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_LEFT, NULL, 0) ||
+        CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_RIGHT, NULL, 0))
+        d.keys |= KeyFire;
     return true;
+}
+
+// S8d drive-by penumpang pemain sendiri (client lama StartPassengerDriveByMode: TASK_DRIVE_BY -1 -1 (0, 0, 0) 300 8 1
+// 100 lewat GivePedScriptedTask = CEventScriptCommand utama; pemain: sasaran ikut kamera + butang tembak GTA)
+bool local_driveby()
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    return p && p->m_nPedFlags.bInVehicle &&
+           p->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY) != NULL;
+}
+
+bool local_driveby_start()
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    CVehicle *v = p && p->m_nPedFlags.bInVehicle ? p->m_pMyVehicle : NULL;
+    if (!v || v->pDriver == p || !v->CanPedLeanOut(p))
+        return false;
+    if (local_driveby())
+        return true;
+    const CVector none(0.0f, 0.0f, 0.0f);
+    CTaskSimpleGangDriveBy *task = new CTaskSimpleGangDriveBy(NULL, &none, 300.0f, 100, 8, true);
+    task->SetFromScriptCommand(true);
+    CEventScriptCommand e(CTaskManager::TASK_PRIORITY_PRIMARY, task, false);
+    p->GetPedIntelligence()->AddEvent(e, false);
+    return true;
+}
+
+void local_driveby_stop()
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    if (!p)
+        return;
+    if (CTask *t = p->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY))
+        t->MakeAbortable(p, CTask::ABORT_PRIORITY_IMMEDIATE, NULL);
 }
 }  // namespace game
 }  // namespace mcsamp

@@ -65,7 +65,7 @@
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S8c"
+#define TEST_PHASE "S"S8d"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -82,6 +82,7 @@
 
 new WalkerId = INVALID_PLAYER_ID;
 new S6Car = INVALID_VEHICLE_ID, S6Car2 = INVALID_VEHICLE_ID, S6Bike = INVALID_VEHICLE_ID;  // S6a
+new S8dFire[MAX_PLAYERS];  // S8d: KEY_FIRE ditekan sebagai penumpang semasa drive-by
 
 main()
 {
@@ -143,7 +144,7 @@ stock ResetTestState(playerid)
 {
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
-        "s8wait", "s8b", "s8c"
+        "s8wait", "s8b", "s8c", "s8d"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -978,6 +979,13 @@ public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
     if (IsPlayerNPC(playerid))
     {
         return 1;
+    }
+    // S8d: tembak drive-by penumpang (sync 211 kekunci FIRE) semasa langkah 2-3 /s8d
+    new s8d = GetPVarInt(playerid, "s8d");
+    if (s8d >= 3 && s8d <= 4 && (newkeys & KEY_FIRE) && !(oldkeys & KEY_FIRE) &&
+        GetPlayerState(playerid) == PLAYER_STATE_PASSENGER)
+    {
+        S8dFire[playerid]++;
     }
     new const watch[6] = {KEY_SECONDARY_ATTACK, KEY_WALK, KEY_SUBMISSION, KEY_YES, KEY_NO, KEY_CTRL_BACK};
     new const names[6][24] = {"KEY_SECONDARY_ATTACK F", "KEY_WALK ALT", "KEY_SUBMISSION 2", "KEY_YES Y", "KEY_NO N",
@@ -2511,6 +2519,95 @@ public TestS8cStep(playerid)
     return 1;
 }
 
+// ---- S8d drive-by penumpang ----
+// Greenwood di tempat Savanna S8 (kosong lepas /s8), kau penumpang depan dengan Micro Uzi. H = drive-by (bidik dengan
+// kamera, butang tembak), H lagi = duduk semula. Bit 6 sync 211 tak dibaca server: disemak di log telefon + MC_Walker
+// bot CI; kekunci FIRE penumpang sampai OnPlayerKeyStateChange.
+
+#define S8D_CAR_X 2520.0
+#define S8D_CAR_Y -1674.0
+#define S8D_CAR_Z 13.4
+
+forward TestS8dStep(playerid);
+
+new S8dCar = INVALID_VEHICLE_ID;
+
+public TestS8dStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s8d"), delay = 4000, message[176];
+    switch (step)
+    {
+        case 1:
+        {
+            if (S8dCar != INVALID_VEHICLE_ID)
+            {
+                DestroyVehicle(S8dCar);
+            }
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerInterior(playerid, 0);
+            SetPlayerPos(playerid, 2514.0, -1680.0, 13.5);
+            if (WalkerId != INVALID_PLAYER_ID && IsPlayerConnected(WalkerId))
+            {
+                // bot CI MC_Walker dekat kereta supaya dia strim kau dan nampak drive-by (sync 211 bit 6)
+                SetPlayerVirtualWorld(WalkerId, 0);
+                SetPlayerInterior(WalkerId, 0);
+                SetPlayerPos(WalkerId, 2504.0, -1682.0, 13.5);
+            }
+            S8dCar = CreateVehicle(492, S8D_CAR_X, S8D_CAR_Y, S8D_CAR_Z, 90.0, 59, 59, -1);
+            S8dFire[playerid] = 0;
+            printf("[TEST S8D] step 1: Greenwood %d created", S8dCar);
+            S5bSay(playerid, "[TEST S8D] step 1: you move east of the spawn, a Greenwood appears in front of you");
+            delay = 3000;
+        }
+        case 2:
+        {
+            GivePlayerWeapon(playerid, 28, 500);
+            SetPlayerArmedWeapon(playerid, 28);
+            PutPlayerInVehicle(playerid, S8dCar, 1);
+            S5bSay(playerid, "[TEST S8D] step 2: front passenger with a Micro Uzi. Press H (key panel): drive-by");
+            delay = 6000;
+        }
+        case 3:
+        {
+            format(message, sizeof message,
+                   "[TEST S8D] step 3: state %d (%s), vehicle %d (Greenwood %d), seat %d, weapon %d",
+                   GetPlayerState(playerid), S6StateName(GetPlayerState(playerid)), GetPlayerVehicleID(playerid),
+                   S8dCar, GetPlayerVehicleSeat(playerid), GetPlayerWeapon(playerid));
+            print(message);
+            S5bSay(playerid, "[TEST S8D] step 3: aim out of the window with the camera and shoot (fire button)");
+            delay = 8000;
+        }
+        case 4:
+        {
+            format(message, sizeof message, "[TEST S8D] step 4: KEY_FIRE presses as a passenger: %d", S8dFire[playerid]);
+            print(message);
+            S5bSay(playerid, "[TEST S8D] step 4: press H again: you sit back in the seat");
+        }
+        case 5:
+        {
+            RemovePlayerFromVehicle(playerid);
+            ResetPlayerWeapons(playerid);
+            S5bSay(playerid, "[TEST S8D] step 5: RemovePlayerFromVehicle + ResetPlayerWeapons: you get out");
+        }
+        default:
+        {
+            DestroyVehicle(S8dCar);
+            S8dCar = INVALID_VEHICLE_ID;
+            SendClientMessage(playerid, COLOR_OK, "[TEST S8D] done");
+            printf("[TEST S8D] done: id %d, all S8d steps sent by the server", playerid);
+            SetPVarInt(playerid, "s8d", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s8d", step + 1);
+    SetTimerEx("TestS8dStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- arahan ujian ----
 
 public OnPlayerCommandText(playerid, cmdtext[])
@@ -2684,6 +2781,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS8cStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S8C] /s8c received: the vehicle surfing test starts");
         printf("[TEST S8C] sequence started by /s8c (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s8d", true))
+    {
+        new step = GetPVarInt(playerid, "s8d");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S8D] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s8d", 1);
+        SetTimerEx("TestS8dStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S8D] /s8d received: the passenger drive-by test starts");
+        printf("[TEST S8D] sequence started by /s8d (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/pos", true))

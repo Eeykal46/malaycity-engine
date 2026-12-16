@@ -22,6 +22,8 @@ bool weapons_packet(Packet *p);  // 203 dari server (aim pemain lain); true = di
 // Setiap frame untuk pemain lain dalam strim yang ada sync: senjata di tangan ikut bait senjata 207, bidik bila
 // kekunci AIM / mod kamera bidik dalam aim 203, tembak (visual) bila kekunci FIRE.
 void remote_weapon_process(uint16_t id, const OnFoot &d);
+// S8d: penumpang sync 211: senjata + drive-by (bit 6) + FIRE
+void remote_weapon_passenger(uint16_t id, uint8_t weapon, bool driveby, bool firing);
 void remote_weapon_reset(uint16_t id);  // stream out / keluar server
 void weapons_reset();                   // putus / gmx: aim + senjata yang dihantar dilupakan
 
