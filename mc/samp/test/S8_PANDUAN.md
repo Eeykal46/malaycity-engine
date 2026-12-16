@@ -265,5 +265,5 @@ langkah 4 + 8 (10-22 / 10-30 s menumpang, bergerak 10 m ke atas) + done.
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Teras surfing (`surfing.cpp`: kenderaan di bawah + pemandu, kunci / offset, isi sync 207, henti bila naik / mati / SetPlayerPos / dibuang; log pemain lain dalam `remote_players.cpp`) | siap, tunggu CI + uji | belum build (kod sama) | belum build (kod sama) |
-| Jambatan surfing (`surf_gta.cpp`: garis turun, offset songsang matriks, kunci; `remote_gta.cpp` surf_remote: ped di matriks x offset, kolisi mati) | siap, tunggu CI + uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Teras surfing (`surfing.cpp`: kenderaan di bawah + pemandu, kunci / offset, isi sync 207, henti bila naik / mati / SetPlayerPos / dibuang; log pemain lain dalam `remote_players.cpp`) | siap (CI ff252ed lulus: PAWN + SA-MP test + iOS), tunggu uji | belum build (kod sama) | belum build (kod sama) |
+| Jambatan surfing (`surf_gta.cpp`: garis turun, offset songsang matriks, kunci; `remote_gta.cpp` surf_remote: ped di matriks x offset, kolisi mati) | siap (CI ff252ed lulus, build iOS), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |

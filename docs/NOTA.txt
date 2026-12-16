@@ -1475,3 +1475,20 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   13:48-14:21). Tanya pilihan: user pilih "Uji: langkah 2" (langkah 1 laptop dah buat). Artifact amx 16848652717 + IPA
   16849552385 (0123112) masih sah sampai 14 Jan 2027. Langkah 0.2 SAMBUNG `phase S8a` -> `S8b` (TEST_PHASE kini S8b);
   amx dari link 15 Dis pagi (49446961356) tulis `phase S8a` dan tiada /s8b, user diberitahu ganti kalau nampak S8a.
+
+=== 16 Dec 2026 22:33 MYT | eeeykal46 | S8c surfing kenderaan ===
+- 21:41 user "nanti aku test, langkah seterusnya" (kuota mingguan reset Rabu). S8 baki 3 item dipecah satu-satu:
+  S8c surfing (batch ni), S8d drive-by penumpang, S8e keretapi (paling besar: CTrain + gerabak + laju keretapi 200).
+- Rujukan: client lama net/localplayer.cpp ProcessSurfing (GetEntityUnderPlayer = ProcessLineOfSight 0.25-2 m bawah ped,
+  kenderaan ada pemandu atau model 569 / 570, < 30 m, offset = songsang matriks x kedudukan) + UpdateSurfing (kayu bedik
+  dilepas = matriks ped dari offset, laju x y + pusing z kenderaan; ditekan = offset baru; lompat = henti) +
+  remoteplayer.cpp ProcessSurfing (ped di matriks x offset, SetCollisionChecking(false), offset NaN / >= 100 diabaikan).
+  R5 localplayer.cpp ProcessSurfing / ApplySurfingPhysics (hook selepas 0x5647f0) + ScrSetPlayerPosition /
+  PositionFindZ / buang kenderaan = ClearSurfingState. open.mp player_pool.hpp: surf kenderaan mesti wujud, offset < 50 m,
+  GetPlayerSurfingVehicleID. GTA decomp: CPed::m_pGroundPhysical + CalculateNewVelocity bawa ped atas kenderaan (had
+  perubahan laju), CEventInAir::AffectsPed pulang false bila ped tanpa kolisi (jadi kolisi mati = tiada anim jatuh).
+- Kunci dibuat di awal CGame::Process (pintu #1, macam client lama; R5 lepas ProcessAttachedEntities). Tiada pintu baru.
+- NPC mc_surf.rec: id surf 2 (S6Car2) + offset (0, -0.3, 1.7) anggaran bumbung Sultan (DRIVE_Z 13.2, jalan ~12.5); telefon
+  pandu Sultan, NPC papar atas bumbung. Kedudukan dunia rakaman = atas bumbung di tempat mula (strim server).
+- CI tempatan + GitHub ff252ed lulus (PAWN 49817286972 amx 17008102743, SA-MP test 49817286853, iOS 49817287049 IPA
+  17010161599).
