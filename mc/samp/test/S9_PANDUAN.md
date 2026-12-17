@@ -52,4 +52,4 @@ MC_Walker `WorldPlayerDeath: Test_D ... died` + `FAKE remote_die`; letupan + stu
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Mati + letupan + stunt (`combat.cpp`, `local_player.cpp`, `remote_players.cpp`; jambatan `player_gta.cpp`, `remote_gta.cpp`, `combat_gta.cpp`) | siap (tunggu CI) | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Mati + letupan + stunt (`combat.cpp`, `local_player.cpp`, `remote_players.cpp`; jambatan `player_gta.cpp`, `remote_gta.cpp`, `combat_gta.cpp`) | siap (CI f93011c), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |

@@ -1600,3 +1600,6 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   (remote_process langkau mayat), combat_gta.cpp explosion. Game palsu: death_cause (pembunuh dari "shotby"),
   remote_die, explosion; samp_test.cpp pencetus "shotby".
 - PAWN /s9a + PVar s9a + OnPlayerDeath cetak pembunuh. CI Test_D 836 -> 866 s, MC_Walker 846 -> 876 s, cmd:/s9a wait:28.
+- 17 Dec 2026 08:40 MYT: CI f93011c LULUS kali pertama: PAWN 49940445453 (amx 17065066100), SA-MP test 49940445408 (0 gagal, server
+  122/122; Test_D [798 s] "death #1: RPC 53 sent (reason 24, killer MC_Walker (id 0))", MC_Walker [801 s] "WorldPlayerDeath:
+  Test_D (id 1) died, death animation"; CreateExplosion PAWN dihantar ke semua pemain), iOS 49940445434 (IPA 17063738497).
