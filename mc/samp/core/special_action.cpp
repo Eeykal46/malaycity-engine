@@ -18,6 +18,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <strings.h>
 #include <string>
 #include <unordered_map>
 
@@ -510,6 +511,7 @@ struct RemoteSpecial
     uint32_t anim_stop_at = 0;
     uint32_t next_try = 0;
     unsigned logs = 0;
+    unsigned para_logs = 0;  // S9i: had log payung terjun sendiri (log aksi lain banyak sebelum dia terjun)
 };
 RemoteSpecial Remotes[MaxPlayers];
 
@@ -555,6 +557,15 @@ void remote_anim(uint16_t id, RemoteSpecial &r, uint32_t value, uint8_t action, 
             else if (remote_log_ok(r))
                 mc_samp_log("network animation of %s (id %u): animation id %u not in the table, ignored", name_of(id),
                             (unsigned)id, (unsigned)aid);
+        }
+        // S9i: R5 CPed::ApplyPackedAnimation -> ProcessParachuteEvent (client lama 25 Nov): animasi PARACHUTE dia =
+        // payung terjun di ped dia (objek 3131 + animasi objek); jambatan semak senjata dia 46 (payung terjun)
+        char plib[16], pname[24];
+        if (aid && anim_split(aid, plib, sizeof(plib), pname, sizeof(pname)) && !strcasecmp(plib, "PARACHUTE"))
+        {
+            if (++r.para_logs <= 30 || r.para_logs % 100 == 0)
+                mc_samp_log("parachute of %s (id %u): animation PARACHUTE:%s", name_of(id), (unsigned)id, pname);
+            game::remote_parachute(id, pname);
         }
     }
     if (!r.server_anim && v == 0 && action != sa::Carry && action != sa::Pissing && !is_stuff(action) &&

@@ -27,6 +27,8 @@
 //        4 = KEY_FIRE roket / flare, 128 = KEY_HANDBRAKE kunci Hydra; beberapa boleh bertindih)
 //        S9h: turret:<darjah>:<saat> (pemandu kenderaan turret: kamera mod 18 pusing <darjah> ke kiri selama <saat>,
 //        aim 203 setiap kitaran sync 200)
+//        S9i: anim:<pustaka>:<nama>:<saat> (animasi bernama pada ped sendiri, ulang selama <saat>, dilapor dalam sync
+//        207 macam animasi GTA: contoh PARACHUTE:PARA_float = payung terjun)
 //        S8a: modshop (event skrip carmod1 palsu untuk kenderaan yang kita pandu, 0.6 s sekali: masuk Loco Low Co,
 //        komponen 1010 + 1009, paintjob 2, warna 3/1, keluar = RPC 96)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
@@ -62,6 +64,7 @@ void fake_combat(const char *action);       // fake_game.cpp (S9b: "hit" / "miss
 void fake_hold(double duration);            // fake_game.cpp (S9f: pencetus "hold:<saat>")
 void fake_carkeys(const char *spec);        // fake_game.cpp (S9g: pencetus "carkeys:<kekunci>:<saat>")
 void fake_turret(const char *spec);         // fake_game.cpp (S9h: pencetus "turret:<darjah>:<saat>")
+void fake_anim(const char *spec);           // fake_game.cpp (S9i: pencetus "anim:<pustaka>:<nama>:<saat>")
 void fake_swing();                          // fake_game.cpp (S9d: pencetus "swing" = butang tumbuk)
 void fake_driver_driveby(bool left);        // fake_game.cpp (S9d: pencetus "driveby:left" / "driveby:right")
 void fake_vehicle_action(const char *action);  // fake_game.cpp (S6a: enter / exit / drive, S7a: crash, S7b: push, S8a: modshop)
@@ -260,6 +263,8 @@ void run_triggers()
             fake_carkeys(t.action.c_str() + 8);
         else if (t.action.compare(0, 7, "turret:") == 0)
             fake_turret(t.action.c_str() + 7);
+        else if (t.action.compare(0, 5, "anim:") == 0)
+            fake_anim(t.action.c_str() + 5);
         else if (t.action == "driveby:left" || t.action == "driveby:right")
             fake_driver_driveby(t.action == "driveby:left");
         else if (t.action == "aim")

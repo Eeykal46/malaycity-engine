@@ -56,6 +56,17 @@ struct AirState
 
 AirState States[MaxPlayers];
 
+// ---- S9i nitro: GTA PC NitrousControl (pemandu pemain, pad dia) = GetNitroFired (Circle = KEY_FIRE) tanpa pandang kiri /
+// kanan / belakang; client R5 pad = kekunci 200. Kenderaan berudara / turret guna KEY_FIRE untuk senjata (tiada nitro).
+constexpr uint16_t KeyLookRight = 64, KeyLookLeft = 256, KeyLookBehind = 512;
+struct NitroState
+{
+    uint16_t vehicle = NoVehicle;
+    uint16_t keys = 0;
+    unsigned presses = 0;
+};
+NitroState Nitros[MaxPlayers];
+
 // ---- S9h turret
 enum class Turret
 {
@@ -261,6 +272,32 @@ void remote_vehicle_weapons(uint16_t id, uint16_t vehicle, int model, uint16_t k
     if (id >= MaxPlayers)
         return;
     turret_keys(id, vehicle, model, keys);  // S9h (model lain = turret berhenti)
+    // S9i: nitro (KEY_FIRE dipegang, macam GetNitroFired pad dia); jambatan pasang nitro GTA kalau kereta tu ada
+    // komponen nitro dan tabung penuh (pegang terus = nitro lagi bila penuh semula, macam GTA)
+    NitroState &n = Nitros[id];
+    if (n.vehicle != vehicle)
+    {
+        n = NitroState();
+        n.vehicle = vehicle;
+        n.keys = keys;  // kenderaan baru: kekunci yang sudah ditekan bukan tekanan baru
+    }
+    const bool held = (keys & KeyFire) && !(keys & (KeyLookLeft | KeyLookRight | KeyLookBehind)) &&
+                      air_of(model) == Air::None && !vehicle_has_turret(model);
+    const bool nitro_pressed = held && !(n.keys & KeyFire);
+    n.keys = keys;
+    if (nitro_pressed)
+    {
+        ++n.presses;
+        if (n.presses <= 20 || n.presses % 100 == 0)
+        {
+            char name[64];
+            log_name(id, name, sizeof(name));
+            mc_samp_log("nitro of %s (id %u): vehicle %u model %d (KEY_FIRE pressed, #%u)", name, (unsigned)id,
+                        (unsigned)vehicle, model, n.presses);
+        }
+    }
+    if (held)
+        game::remote_nitro(id, vehicle, nitro_pressed);
     AirState &s = States[id];
     const Air air = air_of(model);
     if (air == Air::None)
@@ -337,5 +374,6 @@ void remote_vehicle_weapons_reset(uint16_t id)
         return;
     air_stop(id);
     turret_stop(id);
+    Nitros[id] = NitroState();
 }
 }  // namespace mcsamp

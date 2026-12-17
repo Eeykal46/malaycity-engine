@@ -14,11 +14,16 @@
 // dilicinkan ke kuaternion sync (UpdateVehicleRotation). Helikopter / kapal terbang / bot: GTA hanya beri tujahan untuk
 // status pemain / AI, jadi laju ditulis setiap frame (laju sync + tolakan ke kedudukan ramalan), kipas heli diputar.
 // S8e keretapi: client R5 CRemotePlayer::UpdateTrain (laju landasan dari sync, jauh = letak semula atas landasan).
+// S9i: muncung Hydra pemain lain (R5 SetHydraThrusters: u32 medan lean = m_nSuspensionHydraulics +
+// m_nOldSuspensionHydraulics, CPlane::PreRender pusing muncung dari nilai ni; GTA ubah nilai untuk pemain sendiri
+// sahaja), nitro pemain lain (macam cabang STATUS_PHYSICS CAutomobile::NitrousControl: suhu tayar negatif = nitro mula,
+// kesan + masa ikut NitrousControl dalam ProcessControl).
 #include "../core/game.h"
 #include "remote_gta.h"
 
 #include "mc_samp.h"
 
+#include "Code/Core/ModelIds.h"
 #include "Code/Core/Pools.h"
 #include "Code/Core/Timer.h"
 #include "Code/ModelInfo/ModelInfo.h"
@@ -37,6 +42,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstring>
 
 using mcsamp::game::InCar;
 using mcsamp::game::Passenger;
@@ -492,6 +498,43 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
     if (CRideAnimData *ride = v->GetRideAnimData())
         if (std::fabs(r.d.lean) > 0.0001f && !stale)
             ride->m_fAnimLeanLeft = r.d.lean;
+    // S9i: muncung Hydra (bit medan lean, bukan nombor: memcpy)
+    if (v->GetModelIndex() == MODEL_HYDRA && !stale)
+    {
+        uint32 raw = 0;
+        memcpy(&raw, &r.d.lean, sizeof(raw));
+        CAutomobile *a = (CAutomobile *)v;
+        a->m_nSuspensionHydraulics = (UInt16)(raw & 0xFFFF);
+        a->m_nOldSuspensionHydraulics = (UInt16)(raw >> 16);
+    }
+}
+
+void remote_nitro(uint16_t id, uint16_t vehicle, bool pressed)
+{
+    CVehicle *v = vehicle_of(vehicle);
+    if (!v || v->GetBaseVehicleType() != VEHICLE_TYPE_CAR)
+        return;  // CAutomobile sahaja (motosikal / bot / keretapi tiada nitro)
+    CAutomobile *a = (CAutomobile *)v;
+    const char *result = "no nitro component on this car";
+    bool fired = false;
+    if (a->hFlagsLocal & HF_NOS_INSTALLED)
+    {
+        if (a->m_fTyreTemp == 1.0f && a->m_nNitroBoosts > 0)
+        {
+            // CAutomobile::NitrousControl bila nitro ditekan: suhu negatif = nitro jalan (kesan ekzos + bunyi, GTA
+            // kendali dalam ProcessControl), satu tabung dikurangkan (lebih 100 = tanpa had, macam GTA)
+            a->m_fTyreTemp = -0.000001f;
+            if (a->m_nNitroBoosts <= 100)
+                a->m_nNitroBoosts--;
+            result = "nitro on (GTA nitro effect)";
+            fired = true;
+        }
+        else
+            result = a->m_fTyreTemp < 0.0f ? "nitro already running" : "nitro recharging or empty";
+    }
+    static unsigned logs = 0;
+    if ((fired || pressed) && (++logs <= 40 || logs % 100 == 0))
+        mc_samp_log("remote player %u: vehicle %u %s", (unsigned)id, (unsigned)vehicle, result);
 }
 
 void vehicle_remote_cleanup(uint16_t id)

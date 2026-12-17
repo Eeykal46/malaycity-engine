@@ -1499,6 +1499,12 @@ bool local_incar(InCar &d)
             d.keys |= k.keys;  // S9g: senjata kenderaan udara (jambatan sebenar: dari masa tembakan GTA)
     if (v.engine)
         d.lean = std::sqrt(v.vx * v.vx + v.vy * v.vy);  // S8e: laju landasan palsu (m setiap frame 50 fps)
+    if (v.model == 520)
+    {
+        // S9i: muncung Hydra palsu separuh (45 darjah) = u32 (sekarang | sebelum << 16) dalam bit medan lean
+        const uint32_t raw = 2500u | (2500u << 16);
+        memcpy(&d.lean, &raw, sizeof(d.lean));
+    }
     return true;
 }
 
@@ -1885,6 +1891,24 @@ void remote_spray(uint16_t id, uint8_t weapon, bool on, bool has_point, float x,
     FakeSpray[id] = on;
     mc_samp_log("FAKE remote_spray id %u weapon %u %s%s", (unsigned)id, (unsigned)weapon, on ? "on" : "off",
                 on ? (has_point ? " to his aim point" : " straight ahead") : "");
+}
+
+// S9i: payung terjun + nitro pemain lain (jambatan sebenar: objek 3131 + animasi objek pada ped dia, nitro GTA kereta
+// bila komponen nitro ada). Palsu: log.
+void remote_parachute(uint16_t id, const char *anim)
+{
+    mc_samp_log("FAKE remote_parachute id %u: %s%s", (unsigned)id, anim ? anim : "?",
+                id < 1004 && Remotes[id].present ? "" : " (not streamed)");
+}
+
+void remote_nitro(uint16_t id, uint16_t vehicle, bool pressed)
+{
+    if (!pressed)
+        return;  // dipegang: log sekali setiap tekanan
+    const bool nos = vehicle < 2000 && std::find(Vehicles[vehicle].components.begin(), Vehicles[vehicle].components.end(),
+                                                 (uint16_t)1010) != Vehicles[vehicle].components.end();
+    mc_samp_log("FAKE remote_nitro id %u vehicle %u: %s", (unsigned)id, (unsigned)vehicle,
+                nos ? "nitro on (component 1010)" : "no nitro component");
 }
 
 // ---- S6c butang G: panel kerusi palsu. Titik pintu ikut kedudukan kenderaan sahaja (kamera palsu tetap), jadi "gq"
@@ -2593,6 +2617,28 @@ void fake_carkeys(const char *spec)
     }
     CarKeyList.push_back({(uint16_t)keys, seconds() + duration});
     mc_samp_log("FAKE car keys %u for %.2f s (vehicle %u)", keys, duration, (unsigned)InVehicle);
+}
+
+// S9i: pencetus samp_test "anim:<pustaka>:<nama>:<saat>": animasi bernama pada ped sendiri (ulang, tamat ikut masa),
+// dilapor dalam sync 207 macam animasi GTA sebenar (contoh payung terjun PARACHUTE:PARA_float, senjata 46 di tangan)
+void fake_anim(const char *spec)
+{
+    char lib[16] = {}, name[24] = {};
+    double duration = 0.0;
+    if (std::sscanf(spec, "%15[^:]:%23[^:]:%lf", lib, name, &duration) != 3 || duration <= 0.0)
+    {
+        mc_samp_log("FAKE anim: bad spec \"%s\"", spec);
+        return;
+    }
+    FakeAnim &f = mcsamp::game::anim_of(mcsamp::game::LocalPed);
+    f = FakeAnim();
+    f.active = true;
+    snprintf(f.lib, sizeof(f.lib), "%s", lib);
+    snprintf(f.name, sizeof(f.name), "%s", name);
+    f.loop = true;
+    f.time = (int)(duration * 1000.0);
+    f.start = seconds();
+    mc_samp_log("FAKE anim self %s:%s for %.1f s, weapon %u", lib, name, duration, (unsigned)Armed);
 }
 
 // S9h: pencetus samp_test "turret:<darjah>:<saat>": kamera turret palsu pusing <darjah> (positif = ke kiri / lawan jam,

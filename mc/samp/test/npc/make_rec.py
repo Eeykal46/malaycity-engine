@@ -13,6 +13,9 @@
 # ikut urutan /s9f: RPG bidik + tembak satu roket, bom tangan (KEY_FIRE 0.6 s), molotov (0.3 s), flamethrower (api 2 s),
 # satchel (0.4 s), detonator (tekan 0.3 s), tangan kosong; kira-kira 25 s. SA-MP tiada sync projektil: telefon tembak /
 # baling / sembur sendiri ikut senjata + kekunci dalam sync on-foot (S9f), jadi NPC cukup untuk uji.
+# S9i: rakaman mc_para (arg "para"): MC_Walker turun dengan payung terjun di tempat rakaman mc_aim, 40 m ke tanah dalam
+# 14 s, senjata 46 + animasi PARACHUTE (terjun bebas, buka, terapung, belok kiri, terapung, mendarat), kemudian senjata 0
+# di tanah (payung dibuang). Telefon cipta objek payung 3131 pada ped dia ikut animasi (S9i, R5 ProcessParachuteEvent).
 # S6b: rakaman keempat mc_drive (arg "drive", rakaman PEMANDU): MC_Walker dalam Sultan putih (mc_test.pwn /s6b langkah
 # 2 PutPlayerInVehicle, skrip NPC mula rakaman dalam OnNPCEnterVehicle) di jalan MC_Walker (y -1674), muka ke barat:
 # diam 2 s, pecut ke barat (KEY_SPRINT) sampai x 2478, brek (KEY_JUMP), berhenti 2 s, undur balik ke timur (KEY_JUMP,
@@ -29,7 +32,7 @@
 # int 1), blok 67 bait = u32 masa + INCAR_SYNC_DATA 63 bait (id kenderaan, lr, ud, kekunci, quaternion w x y z, pos xyz,
 # laju xyz, f32 nyawa kenderaan, nyawa, perisai, senjata, siren, gear, u16 treler, f32 laju keretapi); samp-npc tolak
 # fail yang saiznya bukan gandaan 67 (bot/net/netgame.cpp decomp SA-MP).
-#   python3 make_rec.py <output.rec> [walk | show | aim | drive | surf | arms]
+#   python3 make_rec.py <output.rec> [walk | show | aim | drive | surf | arms | para]
 import math
 import struct
 import sys
@@ -165,6 +168,38 @@ def build_arms():
     return blocks, time_ms
 
 
+# S9i: payung terjun (ID jadual anim_names.cpp, senjata 46)
+WEAPON_PARACHUTE = 46
+PARA_SKYDIVE = 958
+PARA_FLOAT = 965
+PARA_LAND = 967
+PARA_OPEN = 971
+PARA_STEERL = 976
+
+
+def build_para():
+    blocks = []
+    time_ms = 0
+    z = ROAD_Z + 40.0
+
+    def hold(ms, weapon, anim, drop_per_s):
+        nonlocal time_ms, z
+        for _ in range(ms // STEP_MS):
+            z = max(ROAD_Z, z - drop_per_s * STEP_MS / 1000.0)
+            speed = -drop_per_s if z > ROAD_Z else 0.0
+            blocks.append(block(time_ms, SHOW_X, HEADING_EAST, 0.0, 0, 0, 0, anim, z, speed, weapon))
+            time_ms += STEP_MS
+
+    hold(1000, WEAPON_PARACHUTE, PARA_SKYDIVE | ANIM_LOOP, 8.0)   # terjun bebas
+    hold(1000, WEAPON_PARACHUTE, PARA_OPEN | ANIM_ONCE, 4.0)      # payung dibuka
+    hold(6000, WEAPON_PARACHUTE, PARA_FLOAT | ANIM_LOOP, 2.6)     # terapung
+    hold(2000, WEAPON_PARACHUTE, PARA_STEERL | ANIM_LOOP, 2.6)    # belok kiri
+    hold(4000, WEAPON_PARACHUTE, PARA_FLOAT | ANIM_LOOP, 2.6)
+    hold(1000, WEAPON_PARACHUTE, PARA_LAND | ANIM_ONCE, 10.0)     # mendarat (tanah)
+    hold(2000, 0, 0, 0.0)                                          # payung dibuang: senjata 0
+    return blocks, time_ms
+
+
 # S6b: rakaman pemandu (Sultan, jalan MC_Walker)
 DRIVE_START_X = 2507.5   # S6B_START_X mc_test.pwn (Sultan diletak di sini langkah 1)
 DRIVE_END_X = 2478.0
@@ -273,13 +308,13 @@ def build():
 
 
 def main():
-    kinds = ("walk", "show", "aim", "drive", "surf", "arms")
+    kinds = ("walk", "show", "aim", "drive", "surf", "arms", "para")
     if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in kinds):
-        print("usage: make_rec.py <output.rec> [walk | show | aim | drive | surf | arms]", file=sys.stderr)
+        print("usage: make_rec.py <output.rec> [walk | show | aim | drive | surf | arms | para]", file=sys.stderr)
         return 2
     kind = sys.argv[2] if len(sys.argv) == 3 else "walk"
     builders = {"walk": build, "show": build_show, "aim": build_aim, "drive": build_drive, "surf": build_surf,
-                "arms": build_arms}
+                "arms": build_arms, "para": build_para}
     blocks, duration = builders[kind]()
     rec_type, size = (1, 67) if kind == "drive" else (2, 72)  # 1 pemandu, 2 on-foot
     with open(sys.argv[1], "wb") as f:

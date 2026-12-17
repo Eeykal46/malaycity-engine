@@ -659,6 +659,11 @@ void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now)
         mcsamp::game::projectile_area(id, ped, point);  // S9f: api / sembur GTA setiap frame
 }
 
+uint8_t weapon_remote_synced(uint16_t id)
+{
+    return id < Slots && Guns[id].set ? Guns[id].weapon : 0;
+}
+
 void weapon_remote_cleanup(uint16_t id, CPed *ped)
 {
     if (id >= Slots)

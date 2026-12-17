@@ -91,10 +91,14 @@
 // S9h: turret. Taip /s9h: kau dalam Rhino (arah barat), MC_Walker 30 m depan: pusing kamera ke kiri (selatan, turret
 // ikut), balik ke barat, tembak meriam sekali; kemudian bomba (tahan butang air 2 s) dan SWAT (tahan 1.5 s). Server
 // cetak depan kamera kau dari aim 203 (GetPlayerCameraFrontVector) + kekunci pemandu.
+// S9i: payung terjun, muncung Hydra, nitro pemain lain. Taip /s9i: MC_Walker 10 m utara kau: dia jatuh dengan payung
+// terjun (objek payung atas dia, ikut animasi dia), kemudian dalam Hydra (muncung enjin berpusing), kemudian dalam
+// Sultan bernitro (api nitro ekzos). NPC laptop: rakaman mc_para (payung sahaja); bot CI / telefon kedua: mesej
+// "walker: ...". Server cetak animasi + senjata MC_Walker dan KEY_FIRE dia dalam kenderaan.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S9h"
+#define TEST_PHASE "S9i"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -111,6 +115,7 @@
 
 new WalkerId = INVALID_PLAYER_ID;
 new bool:S9fWatch;  // S9f: urutan /s9f jalan, OnPlayerKeyStateChange cetak KEY_FIRE MC_Walker
+new bool:S9iWatch;  // S9i: urutan /s9i jalan, OnPlayerKeyStateChange cetak KEY_FIRE MC_Walker dalam kenderaan
 new S6Car = INVALID_VEHICLE_ID, S6Car2 = INVALID_VEHICLE_ID, S6Bike = INVALID_VEHICLE_ID;  // S6a
 new S8dFire[MAX_PLAYERS];  // S8d: KEY_FIRE ditekan sebagai penumpang semasa drive-by
 
@@ -174,7 +179,8 @@ stock ResetTestState(playerid)
 {
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
-        "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar"
+        "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
+        "s9i", "s9icar"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -1065,6 +1071,12 @@ public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
     if (S9fWatch && playerid == WalkerId && (newkeys & KEY_FIRE) && !(oldkeys & KEY_FIRE))
     {
         printf("[TEST S9F] OnPlayerKeyStateChange: MC_Walker KEY_FIRE down with weapon %d", GetPlayerWeapon(playerid));
+    }
+    // S9i: nitro MC_Walker (KEY_FIRE pemandu dalam sync 200)
+    if (S9iWatch && playerid == WalkerId && (newkeys & KEY_FIRE) && !(oldkeys & KEY_FIRE) && IsPlayerInAnyVehicle(playerid))
+    {
+        printf("[TEST S9I] OnPlayerKeyStateChange: MC_Walker KEY_FIRE down in vehicle model %d",
+               GetVehicleModel(GetPlayerVehicleID(playerid)));
     }
     if (IsPlayerNPC(playerid))
     {
@@ -3193,6 +3205,165 @@ public TestS9hStep(playerid)
     return 1;
 }
 
+// ---- S9i payung terjun, muncung Hydra, nitro pemain lain ----
+// SA-MP tiada sync objek payung / nitro: setiap game buat sendiri ikut sync dia (R5): animasi PARACHUTE + senjata 46
+// dalam 207 = objek payung pada ped dia; medan tujahan Hydra dalam 200 = muncung enjin; KEY_FIRE dalam 200 (kereta
+// dengan komponen nitro) = nitro. Bot CI: mesej "walker: ..." = "anim:PARACHUTE:PARA_float" (payung) / "carkeys:4"
+// (nitro); muncung Hydra palsu 45 darjah. NPC laptop: rakaman mc_para (MC_S9I_PARA) untuk payung sahaja (NPC tak boleh
+// terbang Hydra / tekan nitro tanpa rakaman pemandu). Telefon kedua bernama MC_Walker: ikut mesej sendiri.
+
+#define S9I_X 2493.0       // tempat rakaman NPC mc_para (npc/make_rec.py SHOW_X, jalan y -1674)
+#define S9I_WALKER_Y -1674.0
+#define S9I_Y -1684.0
+#define S9I_Z 13.5
+#define S9I_DROP 60.0      // telefon kedua: jatuh dari 60 m, buka payung sendiri
+
+forward TestS9iStep(playerid);
+
+stock S9iVehicle(playerid, model)
+{
+    new car = GetPVarInt(playerid, "s9icar");
+    if (car)
+    {
+        DestroyVehicle(car);
+    }
+    car = CreateVehicle(model, S9I_X, S9I_WALKER_Y, S9I_Z, 270.0, -1, -1, -1);
+    SetPVarInt(playerid, "s9icar", car);
+    return car;
+}
+
+public TestS9iStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        S9iWatch = false;
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s9i"), delay = 3000, car;
+    new walker = WalkerId;
+    if (walker != INVALID_PLAYER_ID && !IsPlayerConnected(walker))
+    {
+        walker = INVALID_PLAYER_ID;
+    }
+    new bool:npc = walker != INVALID_PLAYER_ID && IsPlayerNPC(walker);
+    new bool:bot = walker != INVALID_PLAYER_ID && !npc;
+    switch (step)
+    {
+        case 1:
+        {
+            S9iWatch = true;
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerInterior(playerid, 0);
+            SetPlayerPos(playerid, S9I_X, S9I_Y, S9I_Z);
+            SetPlayerFacingAngle(playerid, 0.0);
+            SetPlayerHealth(playerid, 100.0);
+            ResetPlayerWeapons(playerid);
+            SetPVarInt(playerid, "s9icar", 0);
+            if (walker != INVALID_PLAYER_ID)
+            {
+                SetPlayerVirtualWorld(walker, 0);
+                SetPlayerInterior(walker, 0);
+            }
+            if (bot)
+            {
+                SetPlayerPos(walker, S9I_X, S9I_WALKER_Y, S9I_Z);
+                SetPlayerFacingAngle(walker, 270.0);
+                SetPlayerHealth(walker, 100.0);
+                ResetPlayerWeapons(walker);
+            }
+            S5bSay(playerid, "[TEST S9I] step 1: MC_Walker stands 10 m north of you (look north)");
+        }
+        case 2:
+        {
+            if (npc)
+            {
+                SendClientMessage(walker, -1, "MC_S9I_PARA");
+                S5bSay(playerid, "[TEST S9I] step 2: MC_Walker (NPC, 17 s) comes down 40 m with a parachute: it opens over him, turns left, he lands, it disappears");
+                SetPVarInt(playerid, "s9i", 6);  // NPC: tiada Hydra / nitro (perlu rakaman pemandu), terus tamat
+                SetTimerEx("TestS9iStep", 18000, false, "i", playerid);
+                return 1;
+            }
+            if (bot)
+            {
+                S9fArm(walker, WEAPON_PARACHUTE, 1);
+                SetPlayerPos(walker, S9I_X, S9I_WALKER_Y, S9I_Z + S9I_DROP);
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9I] walker: open the parachute now");
+            }
+            S5bSay(playerid, "[TEST S9I] step 2: MC_Walker falls from 60 m above the road and opens a parachute: the parachute shows over him");
+        }
+        case 3:
+        {
+            if (walker != INVALID_PLAYER_ID)
+            {
+                new index = GetPlayerAnimationIndex(walker), lib[32], name[32];
+                lib[0] = EOS;
+                name[0] = EOS;
+                if (index)
+                {
+                    GetAnimationName(index, lib, sizeof lib, name, sizeof name);
+                }
+                printf("[TEST S9I] MC_Walker animation index %d (%s:%s), weapon %d", index, lib, name,
+                       GetPlayerWeapon(walker));
+            }
+            S5bSay(playerid, "[TEST S9I] step 3: MC_Walker floats down with the parachute and lands (the parachute goes away)");
+            delay = 5000;
+        }
+        case 4:
+        {
+            if (bot)
+            {
+                ResetPlayerWeapons(walker);
+                car = S9iVehicle(playerid, 520);
+                PutPlayerInVehicle(walker, car, 0);
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9I] walker: turn the Hydra nozzles down and back now");
+            }
+            S5bSay(playerid, "[TEST S9I] step 4: MC_Walker sits in a Hydra on the road: the engine nozzles turn down (hover) and back");
+            delay = 6000;
+        }
+        case 5:
+        {
+            if (bot)
+            {
+                car = S9iVehicle(playerid, 560);
+                AddVehicleComponent(car, 1010);  // nitro 10x
+                PutPlayerInVehicle(walker, car, 0);
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9I] walker: nitro now");
+            }
+            S5bSay(playerid, "[TEST S9I] step 5: MC_Walker sits in a Sultan with nitro and fires it: nitro flames from the exhaust");
+            delay = 5000;
+        }
+        case 6:
+        {
+            if (bot && IsPlayerInAnyVehicle(walker))
+            {
+                RemovePlayerFromVehicle(walker);
+            }
+            delay = 2000;
+        }
+        default:
+        {
+            S9iWatch = false;
+            car = GetPVarInt(playerid, "s9icar");
+            if (car)
+            {
+                DestroyVehicle(car);
+            }
+            SetPVarInt(playerid, "s9icar", 0);
+            if (bot)
+            {
+                ResetPlayerWeapons(walker);
+            }
+            SendClientMessage(playerid, COLOR_OK, "[TEST S9I] done");
+            printf("[TEST S9I] done: id %d, all S9i steps sent by the server", playerid);
+            SetPVarInt(playerid, "s9i", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s9i", step + 1);
+    SetTimerEx("TestS9iStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // SA-MP tiada sync projektil: setiap game buat roket / bom tangan / api pemain lain sendiri ikut senjata + kekunci dia.
 // Bot CI: mesej "walker: ..." = "fire" (bidik + tembak RPG) / "hold:<s>" (KEY_FIRE ditahan). NPC laptop: rakaman
 // mc_arms sekali (MC_S9F_ARMS). Telefon kedua bernama MC_Walker: ikut mesej sendiri. Semua ke timur sepanjang jalan,
@@ -3969,6 +4140,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS9bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S9B] /s9b received: the bullet + damage test starts");
         printf("[TEST S9B] sequence started by /s9b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s9i", true))
+    {
+        new step = GetPVarInt(playerid, "s9i");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S9I] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s9i", 1);
+        SetTimerEx("TestS9iStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S9I] /s9i received: the parachute + Hydra nozzles + nitro test starts");
+        printf("[TEST S9I] sequence started by /s9i (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s9h", true))

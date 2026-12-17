@@ -7,6 +7,10 @@
 // "PETROLCAN" + 064C PLAY_FX_SYSTEM / 0650 KILL_FX_SYSTEM (kencing), 0108 DELETE_OBJECT. Gari: tangan ke belakang dengan
 // putaran tulang lengan (nilai client R5, disimpan dalam client Android lama) lewat pintu #27; jetpack pemain lain
 // dilukis lewat pintu #28 (GTA cuma lukis jetpack CPlayerPed).
+// S9i payung terjun pemain lain: port R5 CPed::OpenParachute / ProcessParachuteEvent / CheckParachuteWeapon (client lama
+// 25 Nov). Badan opcode yang R5 guna dipanggil terus: 0107 CREATE_OBJECT 3131, 069B ATTACH_OBJECT_TO_CHAR (0, 0, 0),
+// 0750 SET_OBJECT_VISIBLE, 08D2 SET_OBJECT_SCALE, 075A PLAY_OBJECT_ANIM (CAnimManager::BlendAnimation pada clump
+// objek), 0682 DETACH_OBJECT + 0108 DELETE_OBJECT.
 #include "../core/game.h"
 #include "remote_gta.h"
 
@@ -46,7 +50,9 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
+#include <strings.h>
 
 // RpAnimBlendClump.cpp (GTA): diisytihar dalam AnimBlendClumpData.h sebagai friend sahaja
 CAnimBlendAssociation *RpAnimBlendClumpGetMainAssociation(RpClump *pClump, CAnimBlendAssociation **pp2ndAnim,
@@ -346,6 +352,223 @@ struct NamedAnimView : CTaskSimpleRunNamedAnim
     static int time(const CTaskSimpleRunNamedAnim *t) { return t->*(&NamedAnimView::m_iTime); }
     static int32 flags(const CTaskSimpleRunNamedAnim *t) { return t->*(&NamedAnimView::m_flags); }
 };
+
+// ---- S9i payung terjun pemain lain (R5 ProcessParachuteEvent): objek 3131 (paraopen) dilekat pada ped dia, animasi
+// objek ikut animasi PARACHUTE dia. Animasi objek menunggu pustaka PARACHUTE (dimuat sekali dengan animasi ped dia).
+constexpr int32 ParachuteModel = 3131;
+constexpr uint8_t WeaponParachute = 46;
+constexpr uint32 ParachuteAnimWait = 5000;  // ms, macam animasi ApplyAnimation menunggu pustaka
+
+struct ObjectAnim
+{
+    char name[24] = "";
+    float delta = 1.0f;
+    bool loop = true;
+};
+struct Parachute
+{
+    int32 object = -1;
+    ObjectAnim queue[2];  // R5: payung baru = PARA_OPEN_O dulu, kemudian animasi event
+    int queued = 0;
+    uint32 since = 0;
+    bool hidden = false;  // payung baru disorok sampai animasi pertama main (R5: sorok, animasi, tunjuk)
+};
+Parachute Paras[Slots];
+int ParachuteCount;
+unsigned ParachuteLogs;
+
+bool para_log()
+{
+    return ++ParachuteLogs <= 60 || ParachuteLogs % 100 == 0;
+}
+
+// 075A PLAY_OBJECT_ANIM (CRunningScript): false = pustaka PARACHUTE belum dimuat (diminta)
+bool object_anim(CObject *obj, const ObjectAnim &a)
+{
+    CAnimBlock *block = CAnimManager::GetAnimationBlock("PARACHUTE");
+    if (!block)
+        return true;
+    if (!block->m_loaded)
+    {
+        const int32 index = CAnimManager::GetAnimationBlockIndex("PARACHUTE");
+        if (index >= 0)
+            CStreaming::RequestAnimations(index, STRFLAG_MISSION_REQUIRED);
+        return false;
+    }
+    CAnimBlendHierarchy *h = CAnimManager::GetAnimation(a.name, block);
+    CBaseModelInfo *mi = CModelInfo::GetModelInfo(obj->GetModelIndex());
+    if (!h || !obj->GetRwObject() || !mi || mi->GetModelType() != MI_TYPE_CLUMP)
+        return true;  // tiada animasi / bukan model beranimasi: abaikan
+    RpClump *clump = (RpClump *)obj->m_pRwObject;
+    if (!RpAnimBlendClumpIsInitialized(clump))
+        RpAnimBlendClumpInit(clump);
+    // ScriptParams 1 = ulang, 2 = 1 (tiada ABA_FLAG_ISFINISHAUTOREMOVE: payung kekal pose akhir)
+    CAnimManager::BlendAnimation(clump, h, a.loop ? ABA_FLAG_ISLOOPED : 0, a.delta);
+    return true;
+}
+
+void para_queue(Parachute &p, const char *name, float delta, bool loop)
+{
+    if (p.queued >= 2)
+    {
+        p.queue[0] = p.queue[1];  // animasi lama dibuang, terbaru kekal
+        p.queued = 1;
+    }
+    ObjectAnim &a = p.queue[p.queued++];
+    snprintf(a.name, sizeof(a.name), "%s", name);
+    a.delta = delta;
+    a.loop = loop;
+    p.since = CTimer::GetTimeInMilliseconds();
+}
+
+void para_show(Parachute &p, CObject *obj)
+{
+    if (!p.hidden)
+        return;
+    obj->m_nFlags.bIsVisible = true;  // 0750 SET_OBJECT_VISIBLE 1 + 08D2 SET_OBJECT_SCALE 1.0
+    obj->SetObjectScale(1.0f);
+    p.hidden = false;
+}
+
+void para_apply(uint16_t id)
+{
+    Parachute &p = Paras[id];
+    CObject *obj = object_at(p.object);
+    if (!obj)
+    {
+        p.queued = 0;
+        return;
+    }
+    while (p.queued > 0)
+    {
+        if (!object_anim(obj, p.queue[0]))
+        {
+            if (CTimer::GetTimeInMilliseconds() - p.since > ParachuteAnimWait)
+            {
+                if (para_log())
+                    mc_samp_log("remote player %u: parachute animation library did not load within 5 s", (unsigned)id);
+                p.queued = 0;
+                para_show(p, obj);  // tanpa animasi pun payung tetap nampak
+            }
+            return;
+        }
+        para_show(p, obj);
+        p.queue[0] = p.queue[1];
+        --p.queued;
+    }
+}
+
+void para_remove(uint16_t id, const char *why)
+{
+    Parachute &p = Paras[id];
+    if (p.object < 0)
+        return;
+    if (CObject *obj = object_at(p.object))
+    {
+        if (obj->m_pAttachToEntity)
+            obj->DettachEntityFromEntity(0.0f, 0.0f, 0.0f, false);  // 0682 DETACH_OBJECT (0, 0, 0, 0)
+        delete_object(obj);
+    }
+    if (ParachuteCount > 0)
+        --ParachuteCount;
+    p = Parachute();
+    if (why && para_log())
+        mc_samp_log("remote player %u: parachute removed (%s)", (unsigned)id, why);
+}
+
+// R5 CPed::OpenParachute: objek dicipta di ped, dilekat (0, 0, 0), disorok + saiz 0, animasi buka, nampak + saiz 1
+bool para_open(uint16_t id, CPed *ped)
+{
+    Parachute &p = Paras[id];
+    if (p.object >= 0)
+    {
+        if (object_at(p.object))
+            return true;
+        para_remove(id, NULL);  // objek hilang: kiraan dibetulkan, dicipta semula
+    }
+    if (!load_model(ParachuteModel))
+    {
+        if (para_log())
+            mc_samp_log("remote player %u: parachute model 3131 could not be loaded", (unsigned)id);
+        return false;
+    }
+    if (CBaseModelInfo *mi = CModelInfo::GetModelInfo(ParachuteModel))
+        mi->SetAlpha(255);  // 0107 CREATE_OBJECT
+    CObject *obj = CObject::Create(ParachuteModel, false);
+    if (!obj)
+        return false;
+    obj->ObjectCreatedBy = MISSION_OBJECT;
+    const CVector pos = ped->GetPosition();
+    obj->SetPosition(pos.x, pos.y, pos.z);
+    obj->SetOrientation(0.0f, 0.0f, 0.0f);
+    obj->UpdateRwMatrix();
+    obj->UpdateRwFrame();
+    CWorld::Add(obj);
+    obj->AttachEntityToEntity(ped, CVector(0.0f, 0.0f, 0.0f), CVector(0.0f, 0.0f, 0.0f));
+    p.object = CPools::GetObjectPool().GetIndex(obj);
+    ++ParachuteCount;
+    obj->m_nFlags.bIsVisible = false;  // 0750 SET_OBJECT_VISIBLE 0 + 08D2 SET_OBJECT_SCALE 0.0
+    obj->SetObjectScale(0.0f);
+    p.hidden = true;
+    para_queue(p, "PARA_OPEN_O", 1000.0f, false);  // 075A delta 1000, tak ulang
+    para_apply(id);  // animasi main = nampak + saiz 1 (pustaka belum dimuat: tunggu tersorok)
+    obj->SetObjectScale(1.0f);  // saiz 0 tak pernah sampai PreRender (matriks kosong)
+    if (para_log())
+        mc_samp_log("remote player %u: parachute opened (object 3131 on his ped)", (unsigned)id);
+    return true;
+}
+
+// R5 CPed::ProcessParachuteEvent (senjata 46 sudah disemak): PARA_OPEN = buka; animasi lain = buka kalau belum, kemudian
+// animasi objek _O yang sepadan (ulang, kecuali mendarat dalam air)
+void para_event(uint16_t id, CPed *ped, const char *anim)
+{
+    if (!strcasecmp(anim, "PARA_OPEN"))
+    {
+        para_open(id, ped);
+        return;
+    }
+    const char *obj = NULL;
+    bool loop = true;
+    if (!strcasecmp(anim, "PARA_DECEL"))
+        obj = "PARA_DECEL_O";
+    else if (!strcasecmp(anim, "PARA_FLOAT"))
+        obj = "PARA_FLOAT_O";
+    else if (!strcasecmp(anim, "PARA_STEERR"))
+        obj = "PARA_STEERR_O";
+    else if (!strcasecmp(anim, "PARA_STEERL"))
+        obj = "PARA_STEERL_O";
+    else if (!strcasecmp(anim, "PARA_LAND_WATER"))
+    {
+        obj = "PARA_LAND_WATER_O";
+        loop = false;
+    }
+    if (!obj || !para_open(id, ped))
+        return;
+    para_queue(Paras[id], obj, 1.0f, loop);
+    para_apply(id);
+    if (para_log())
+        mc_samp_log("remote player %u: parachute animation %s", (unsigned)id, obj);
+}
+
+// Animasi PARACHUTE + senjata 46 boleh tiba dalam sync 207 yang sama, dan teras proses animasi sebelum senjata: event
+// menunggu senjata dia sampai 1 s (pemain sebenar pegang payung terjun lama sebelum buka)
+constexpr uint32 ParaEventWait = 1000;  // ms
+struct ParaEvent
+{
+    char anim[24] = "";
+    uint32 since = 0;
+};
+ParaEvent ParaEvents[Slots];
+int ParaEventCount;
+
+void para_event_clear(uint16_t id)
+{
+    if (!ParaEvents[id].anim[0])
+        return;
+    ParaEvents[id] = ParaEvent();
+    if (ParaEventCount > 0)
+        --ParaEventCount;
+}
 }  // namespace
 
 namespace mcsamp
@@ -512,6 +735,46 @@ void special_stop(int32_t who, uint8_t action)
 void special_process()
 {
     local_restrictions();
+    // S9i event payung terjun yang menunggu senjata 46 dia
+    for (uint16_t id = 0; id < Slots && ParaEventCount > 0; ++id)
+    {
+        ParaEvent &e = ParaEvents[id];
+        if (!e.anim[0])
+            continue;
+        CPed *ped = remote_ped_of(id);
+        const uint8_t weapon = weapon_remote_synced(id);
+        if (ped && !ped->m_nPedFlags.bInVehicle && weapon == WeaponParachute)
+        {
+            char anim[sizeof(e.anim)];
+            memcpy(anim, e.anim, sizeof(anim));
+            para_event_clear(id);
+            para_event(id, ped, anim);
+        }
+        else if (!ped || ped->m_nPedFlags.bInVehicle || CTimer::GetTimeInMilliseconds() - e.since > ParaEventWait)
+        {
+            if (para_log())
+                mc_samp_log("remote player %u: parachute animation %s ignored (weapon %u is not the parachute)",
+                            (unsigned)id, e.anim, (unsigned)weapon);
+            para_event_clear(id);
+        }
+    }
+    // S9i R5 CheckParachuteWeapon / CheckVehicleParachute: senjata dia bukan payung terjun atau dia naik kenderaan =
+    // payung dibuang; animasi objek yang menunggu pustaka dimainkan
+    if (ParachuteCount > 0)
+        for (uint16_t id = 0; id < Slots; ++id)
+        {
+            if (Paras[id].object < 0)
+                continue;
+            CPed *ped = remote_ped_of(id);
+            if (!ped || !object_at(Paras[id].object))
+                para_remove(id, "his ped or the object is gone");
+            else if (weapon_remote_synced(id) != WeaponParachute)
+                para_remove(id, "weapon is not the parachute any more");
+            else if (ped->m_nPedFlags.bInVehicle)
+                para_remove(id, "in a vehicle");
+            else if (Paras[id].queued > 0)
+                para_apply(id);
+        }
     const uint32 now = now_ms();
     for (Dropped &d : DroppedList)
     {
@@ -521,6 +784,26 @@ void special_process()
             delete_object(obj);
         d.object = -1;
     }
+}
+
+void remote_parachute(uint16_t id, const char *anim)
+{
+    if (id >= Slots || !anim)
+        return;
+    CPed *ped = remote_ped_of(id);
+    if (!ped || ped->m_nPedFlags.bInVehicle)
+        return;
+    para_event_clear(id);
+    // R5 ProcessParachuteEvent: senjata dia mesti payung terjun (46); belum = tunggu sync senjata (special_process)
+    if (weapon_remote_synced(id) != WeaponParachute)
+    {
+        ParaEvent &e = ParaEvents[id];
+        snprintf(e.anim, sizeof(e.anim), "%s", anim);
+        e.since = CTimer::GetTimeInMilliseconds();
+        ++ParaEventCount;
+        return;
+    }
+    para_event(id, ped, anim);
 }
 
 bool ped_female(int32_t who)
@@ -631,6 +914,8 @@ void special_remote_cleanup(uint16_t id, CPed *ped)
         --RemoteJetpacks;
     s = SpecialPed();
     cuffed_list(ped, false);
+    para_remove(id, NULL);  // S9i
+    para_event_clear(id);
 }
 }  // namespace game
 }  // namespace mcsamp

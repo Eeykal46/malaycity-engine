@@ -383,6 +383,8 @@ struct RemoteCar
     unsigned logs = 0;
     bool put_failed = false;      // log "tak boleh" sekali sahaja sehingga berjaya
     bool train_moving = false;    // S8e: log laju landasan keretapi pemain ni sekali bila mula bergerak
+    uint32_t hydra = 0;           // S9i: sudut muncung Hydra terakhir (u32 medan condong, log bila berubah)
+    unsigned hydra_logs = 0;
     // GTA letak penumpang di kerusi kosong pertama bila pintu kerusi tu tiada (bas, kerusi 4+ gerabak keretapi 5
     // kerusi): kerusi lain dalam kenderaan ni diterima, tak dipindah setiap paket
     uint16_t any_seat_vehicle = NoVehicle;
@@ -554,6 +556,17 @@ void packet_incar(Packet *p)
         r.train_moving = true;  // sekali setiap kali mula pandu keretapi ni: tak ikut had log pemain
         mc_samp_log("in-car sync from %s (id %u): train %u moving, train speed %.3f", name_of(id), (unsigned)id,
                     (unsigned)vehicle, d.lean);
+    }
+    // S9i: Hydra = medan sama ialah u32 sudut muncung (16 bit bawah sekarang, 16 bit atas sebelum; R5 + client lama
+    // GetHydraThrusters / SetHydraThrusters), jambatan pusing muncung Hydra pemain tu
+    if (model == 520)
+    {
+        uint32_t raw = 0;
+        memcpy(&raw, &d.lean, sizeof(raw));
+        if (raw != r.hydra && (++r.hydra_logs <= 20 || r.hydra_logs % 100 == 0))
+            mc_samp_log("Hydra nozzles of %s (id %u): vehicle %u angle %u (previous %u, 5000 = straight down)",
+                        name_of(id), (unsigned)id, (unsigned)vehicle, (unsigned)(raw & 0xFFFF), (unsigned)(raw >> 16));
+        r.hydra = raw;
     }
     if (!Vehicles[vehicle].created)
         return;  // kenderaan belum StreamIn di sini

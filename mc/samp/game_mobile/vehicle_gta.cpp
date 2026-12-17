@@ -15,6 +15,7 @@
 #include "Code/Control/carctrl.h"
 #include "Code/Control/script.h"
 #include "Code/Core/Camera.h"
+#include "Code/Core/ModelIds.h"
 #include "Code/Core/Pad.h"
 #include "Code/Core/Pools.h"
 #include "Code/Core/World.h"
@@ -30,6 +31,7 @@
 #include "Code/Task/TaskCarUtils.h"
 #include "Code/Task/TaskManager.h"
 #include "Code/Task/TaskTypes.h"
+#include "Code/Vehicles/Automobile.h"
 #include "Code/Vehicles/Boat.h"
 #include "Code/Vehicles/Planes.h"
 #include "Code/Vehicles/Vehicle.h"
@@ -37,6 +39,7 @@
 #include "Code/Weapons/Weapon.h"
 
 #include <cmath>
+#include <cstring>
 
 // bilangan nod setiap landasan (CTrain::InitTrains baca data/paths/tracks*.dat); global GTA dalam train.cpp, tiada dalam
 // train.h
@@ -448,6 +451,9 @@ bool local_incar(InCar &d)
         CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_LEFT, NULL, 0) ||
         CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_RIGHT, NULL, 0))
         d.keys |= KeyFire;
+    // S9i: butang nitro telefon (CPad::GetNitroFired) = KEY_FIRE macam pad PC (GTA PC: nitro = butang tembak)
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_NITRO, NULL, 0))
+        d.keys |= KeyFire;
     // S9d: drive-by pemandu = pandang kiri / kanan + FIRE macam pad PC (client R5 CPed::GetKeys dalam kenderaan:
     // LeftShoulder2 = KEY_LOOK_LEFT, RightShoulder2 = KEY_LOOK_RIGHT). Telefon: butang tembak kiri / kanan GTA = pandang
     // + tembak serentak; kamera GTA yang memandang ke sisi (CVehicle::DoDriveByShootings) pun dikira.
@@ -476,6 +482,13 @@ bool local_incar(InCar &d)
     }
     else if (CRideAnimData *ride = v->GetRideAnimData())
         d.lean = ride->m_fAnimLeanLeft;  // client lama GetBikeLean (CBike::m_RideAnimData)
+    else if (v->GetModelIndex() == MODEL_HYDRA)
+    {
+        // S9i: muncung Hydra = u32 (sekarang | sebelum << 16) dalam medan lean, bit disalin (R5 GetHydraThrusters)
+        const CAutomobile *a = (const CAutomobile *)v;
+        const uint32 raw = (uint32)a->m_nSuspensionHydraulics | ((uint32)a->m_nOldSuspensionHydraulics << 16);
+        memcpy(&d.lean, &raw, sizeof(d.lean));
+    }
     return true;
 }
 

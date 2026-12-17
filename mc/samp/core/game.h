@@ -271,7 +271,8 @@ struct InCar
     float car_health = 1000.0f;
     uint8_t health = 0, armour = 0, weapon = 0;
     uint8_t siren = 0, landing_gear = 0;   // gear: 1 = naik (pesawat)
-    float lean = 0.0f;  // condong motosikal / basikal, atau laju landasan keretapi S8e (medan "train speed" R5)
+    float lean = 0.0f;  // condong motosikal / basikal, laju landasan keretapi S8e (medan "train speed" R5), atau
+                        // S9i Hydra: bit u32 sudut muncung (bukan nombor float; disalin dengan memcpy)
 };
 bool local_incar(InCar &d);
 
@@ -499,6 +500,16 @@ void remote_detonate(uint16_t id);
 // Senjata kawasan (flamethrower 37, spray 41, pemadam api 42): on = KEY_FIRE ditahan (setiap sync), false = berhenti;
 // titik = aim 203 baru (tiada = depan ped).
 void remote_spray(uint16_t id, uint8_t weapon, bool on, bool has_point, float x, float y, float z);
+// ---- S9i payung terjun, muncung Hydra, nitro pemain lain (docs/SAMP_TERTINGGAL.md C4 separuh 1; hidraulik = S9j).
+// Muncung Hydra = medan lean InCar (u32 bit sama: 16 bit bawah sudut sekarang, 16 bit atas sebelum), dipakai jambatan
+// dalam remote_incar / dihantar local_incar. Payung terjun: animasi PARACHUTE dari sync on-foot dia (R5
+// ProcessParachuteEvent): PARA_OPEN = objek payung 3131 dilekat pada ped dia, PARA_DECEL / FLOAT / STEERL / STEERR /
+// LAND_WATER = animasi objek; senjata dia bukan 46 / naik kenderaan = payung dibuang.
+void remote_parachute(uint16_t id, const char *anim);
+// Nitro: pemandu pemain lain pegang KEY_FIRE (bukan kenderaan bersenjata / turret, bukan pandang sisi) = nitro GTA
+// kereta tu kalau komponen nitro ada (macam NitrousControl pad dia: dipanggil setiap sync 200 semasa ditekan, nitro
+// jalan bila tabung penuh semula). pressed = baru ditekan (log).
+void remote_nitro(uint16_t id, uint16_t vehicle, bool pressed);
 // ---- S9g senjata kenderaan udara pemain lain (docs/SAMP_TERTINGGAL.md A6 separuh 1). Client SA-MP PC: kekunci 200 jadi
 // pad ped pemain lain, GTA tembak senjata kenderaan dia (CVehicle::ProcessWeapons). Teras (vehicle_weapons.cpp) tukar
 // kekunci jadi niat tembak ikut model; jambatan tembak dengan fungsi GTA (pemilik = kenderaan dia: kena kita = rosak GTA
