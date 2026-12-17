@@ -1830,3 +1830,6 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   FIRE 1, HANDBRAKE 1, ACTION 2; OnPlayerTakeDamage MC_Walker dari Test_D 9.9 weapon 38 sekali. arm64: jambatan
   vehicle_weapon_gta.cpp + remote_gta.cpp + vehicle_gta.cpp, teras 4 fail; pawncc 0 amaran.
 - Seterusnya S9h (turret Rhino / RC Tiger + pancutan air bomba / SWAT, aim 203 laju untuk model turret).
+- 17 Dec 2026 17:37 MYT: CI 355e86b LULUS kali pertama: PAWN 50018418248 (amx 17099147234), SA-MP test
+  50018418279 (semakan sama dengan tempatan: 5 bot, server 162), iOS 50018418206 (IPA 17099058095, dSYM 17099431773;
+  vehicle_weapon_gta.cpp dibina, ralat 0). Pautan amx + IPA dalam SAMBUNG dikemas kini ke 355e86b.

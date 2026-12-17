@@ -451,4 +451,4 @@ masa tembakan GTA = jambatan iOS (dibina CI iOS), disahkan masa uji akhir.
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Senjata kenderaan udara pemain lain + hantar kekunci sendiri (`vehicle_weapons.cpp`, `vehicle_weapon_gta.cpp`, `vehicle_gta.cpp`) | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Senjata kenderaan udara pemain lain + hantar kekunci sendiri (`vehicle_weapons.cpp`, `vehicle_weapon_gta.cpp`, `vehicle_gta.cpp`) | siap (CI 355e86b), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
