@@ -23,6 +23,8 @@
 //        driveby:right (pemandu: KEY_LOOK_* + KEY_FIRE 200 selama 2 s, peluru palsu kena pemain lain = GiveDamage)
 //        S9e: hitcar (tembakan palsu kena kenderaan pemain lain pertama yang dalam kenderaan: 206 jenis 2)
 //        S9f: hold:<saat> (KEY_FIRE ditahan tanpa bidik: baling bom tangan / satchel, detonator, flamethrower)
+//        S9g: carkeys:<kekunci>:<saat> (pemandu: kekunci tambahan dalam sync 200, contoh 1 = KEY_ACTION senapang Hunter,
+//        4 = KEY_FIRE roket / flare, 128 = KEY_HANDBRAKE kunci Hydra; beberapa boleh bertindih)
 //        S8a: modshop (event skrip carmod1 palsu untuk kenderaan yang kita pandu, 0.6 s sekali: masuk Loco Low Co,
 //        komponen 1010 + 1009, paintjob 2, warna 3/1, keluar = RPC 96)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
@@ -56,6 +58,7 @@ void fake_aim(double duration, bool fire);  // fake_game.cpp (S5c: pencetus "aim
 void fake_shot_by();                        // fake_game.cpp (S9a: pencetus "shotby")
 void fake_combat(const char *action);       // fake_game.cpp (S9b: "hit" / "miss" / "hurt", S9e: "hitcar")
 void fake_hold(double duration);            // fake_game.cpp (S9f: pencetus "hold:<saat>")
+void fake_carkeys(const char *spec);        // fake_game.cpp (S9g: pencetus "carkeys:<kekunci>:<saat>")
 void fake_swing();                          // fake_game.cpp (S9d: pencetus "swing" = butang tumbuk)
 void fake_driver_driveby(bool left);        // fake_game.cpp (S9d: pencetus "driveby:left" / "driveby:right")
 void fake_vehicle_action(const char *action);  // fake_game.cpp (S6a: enter / exit / drive, S7a: crash, S7b: push, S8a: modshop)
@@ -250,6 +253,8 @@ void run_triggers()
             fake_swing();
         else if (t.action.compare(0, 5, "hold:") == 0)
             fake_hold(std::atof(t.action.c_str() + 5));
+        else if (t.action.compare(0, 8, "carkeys:") == 0)
+            fake_carkeys(t.action.c_str() + 8);
         else if (t.action == "driveby:left" || t.action == "driveby:right")
             fake_driver_driveby(t.action == "driveby:left");
         else if (t.action == "aim")

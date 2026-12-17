@@ -216,8 +216,10 @@ dua kali.
   tembakan semula macam PC + lagcomp mati kod siap 17 Dis petang, CI d859c66 lulus** (pintu #40 FireInstantHit: 206 dimain
   semula dengan peluru GTA, lag compensation 0 = tembakan S5c / S8d jadi peluru GTA); **S9f projektil + senjata
   kawasan pemain lain kod siap 17 Dis petang, CI affe89e lulus** (roket, bom tangan, molotov, satchel + detonator,
-  flamethrower / spray / pemadam api dibuat setiap game ikut KEY_FIRE + bidik dia; pintu #41 satchel dia sahaja); **S9g**
-  senjata kenderaan pemain lain + payung terjun / Hydra / turet / nitro / hidraulik (S9f asal dipecah dua); **S9h**
+  flamethrower / spray / pemadam api dibuat setiap game ikut KEY_FIRE + bidik dia; pintu #41 satchel dia sahaja); **S9g
+  senjata kenderaan udara pemain lain kod siap 17 Dis petang, lulus CI** (Hunter / Seasparrow / RC Baron / Rustler /
+  Hydra ikut kekunci 200 macam pad PC, hantar kekunci dari masa tembakan GTA; S9g asal dipecah dua); **S9h** turret
+  Rhino + pancutan air bomba / SWAT; **S9i** payung terjun / muncung Hydra / nitro / hidraulik pemain lain; **S9j**
   tetapan server (nama kawasan, senjata interior, penanda masuk / keluar, bonus stunt) + carjack.
 - **S10 Dialog + senarai pemain (3):** ShowDialog 6 jenis (61) + OnDialogResponse (62), senarai pemain + OnPlayerClick
   Player (23).

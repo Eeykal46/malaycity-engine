@@ -85,10 +85,13 @@
 // S9f: projektil + senjata kawasan pemain lain. Taip /s9f: MC_Walker 10 m utara kau muka ke timur: roket, bom tangan,
 // molotov, flamethrower, satchel + detonator sepanjang jalan (letupan + api dibuat game kau sendiri ikut kekunci dia,
 // macam SA-MP). NPC laptop: rakaman mc_arms (25 s); bot CI / telefon kedua: mesej "walker: ...".
+// S9g: senjata kenderaan udara. Taip /s9g: kau dalam Hunter (arah barat), MC_Walker 30 m depan: senapang (AIR GUN),
+// roket (ROCKET); kemudian Hydra: flare, kunci sasaran (butang sasaran 2 s) + peluru berpandu, peluru berpandu tanpa
+// kunci. Server cetak kekunci KEY_ACTION / KEY_FIRE / KEY_HANDBRAKE pemandu (pemain PC nampak tembakan kau).
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S9f"
+#define TEST_PHASE "S9g"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -168,7 +171,7 @@ stock ResetTestState(playerid)
 {
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
-        "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f"
+        "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -1063,6 +1066,29 @@ public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
     if (IsPlayerNPC(playerid))
     {
         return 1;
+    }
+    // S9g: senjata kenderaan udara pemandu (sync 200): KEY_ACTION (L1) / KEY_FIRE (Circle) / KEY_HANDBRAKE (R1) baru
+    new s9g = GetPVarInt(playerid, "s9g");
+    if (s9g > 1 && s9g < 99 && GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
+    {
+        new model = GetVehicleModel(GetPlayerVehicleID(playerid));
+        if (model == 425 || model == 520)
+        {
+            new name[MAX_PLAYER_NAME];
+            GetPlayerName(playerid, name, sizeof name);
+            if ((newkeys & KEY_ACTION) && !(oldkeys & KEY_ACTION))
+            {
+                printf("[TEST S9G] keys: %s driver of model %d pressed KEY_ACTION", name, model);
+            }
+            if ((newkeys & KEY_FIRE) && !(oldkeys & KEY_FIRE))
+            {
+                printf("[TEST S9G] keys: %s driver of model %d pressed KEY_FIRE", name, model);
+            }
+            if ((newkeys & KEY_HANDBRAKE) && !(oldkeys & KEY_HANDBRAKE))
+            {
+                printf("[TEST S9G] keys: %s driver of model %d pressed KEY_HANDBRAKE", name, model);
+            }
+        }
     }
     // S8d: tembak drive-by penumpang (sync 211 kekunci FIRE) semasa langkah 2-3 /s8d
     new s8d = GetPVarInt(playerid, "s8d");
@@ -2922,6 +2948,108 @@ public TestS9aStep(playerid)
 }
 
 // ---- S9f projektil + senjata kawasan pemain lain ----
+// ---- S9g senjata kenderaan udara (Hunter, Hydra) ----
+// Kau pandu, game kau tembak (fungsi GTA); sync 200 bawa kekunci pad PC (dari masa tembakan GTA). Pemain lain (bot CI
+// MC_Walker / telefon kedua) nampak senapang, roket, flare, peluru berpandu kau dan kena kalau dalam laluan. NPC laptop
+// tak boleh terbang: uji pemain lain tembak kau = peranti kedua / server awam.
+
+#define S9G_X 2520.0       // tempat kereta ujian lain (jalan y -1674), arah barat
+#define S9G_Y -1674.0
+#define S9G_Z 14.0
+#define S9G_WALKER_X 2490.0
+
+forward TestS9gStep(playerid);
+
+public TestS9gStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s9g"), delay = 3000, car;
+    switch (step)
+    {
+        case 1:
+        {
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerInterior(playerid, 0);
+            ResetPlayerWeapons(playerid);
+            SetPlayerHealth(playerid, 100.0);
+            if (WalkerId != INVALID_PLAYER_ID && IsPlayerConnected(WalkerId) && !IsPlayerNPC(WalkerId))
+            {
+                SetPlayerVirtualWorld(WalkerId, 0);
+                SetPlayerInterior(WalkerId, 0);
+                SetPlayerPos(WalkerId, S9G_WALKER_X, S9G_Y, 13.5);
+                SetPlayerHealth(WalkerId, 100.0);
+            }
+            car = CreateVehicle(425, S9G_X, S9G_Y, S9G_Z, 90.0, -1, -1, -1);
+            SetPVarInt(playerid, "s9gcar", car);
+            PutPlayerInVehicle(playerid, car, 0);
+            S5bSay(playerid, "[TEST S9G] step 1: you fly a Hunter (facing west), MC_Walker stands 30 m in front");
+        }
+        case 2:
+        {
+            S5bSay(playerid, "[TEST S9G] step 2: hold the AIR GUN button 1.5 s (Hunter minigun)");
+            delay = 3500;
+        }
+        case 3:
+        {
+            S5bSay(playerid, "[TEST S9G] step 3: press the ROCKET button once (Hunter rocket)");
+        }
+        case 4:
+        {
+            car = GetPVarInt(playerid, "s9gcar");
+            if (car > 0)
+            {
+                DestroyVehicle(car);
+            }
+            car = CreateVehicle(520, S9G_X, S9G_Y, S9G_Z, 90.0, -1, -1, -1);
+            SetPVarInt(playerid, "s9gcar", car);
+            PutPlayerInVehicle(playerid, car, 0);
+            S5bSay(playerid, "[TEST S9G] step 4: you fly a Hydra now (facing west)");
+        }
+        case 5:
+        {
+            S5bSay(playerid, "[TEST S9G] step 5: press the flare button once (Hydra flare)");
+        }
+        case 6:
+        {
+            S5bSay(playerid, "[TEST S9G] step 6: lock on MC_Walker (target button 2 s), then fire a missile");
+            delay = 4000;
+        }
+        case 7:
+        {
+            S5bSay(playerid, "[TEST S9G] step 7: fire a missile without lock (ROCKET button)");
+        }
+        case 8:
+        {
+            RemovePlayerFromVehicle(playerid);
+            S5bSay(playerid, "[TEST S9G] step 8: out of the Hydra");
+            delay = 2000;
+        }
+        case 9:
+        {
+            car = GetPVarInt(playerid, "s9gcar");
+            if (car > 0)
+            {
+                DestroyVehicle(car);
+            }
+            SetPVarInt(playerid, "s9gcar", 0);
+            delay = 1000;
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S9G] done");
+            printf("[TEST S9G] done: id %d, all S9g steps sent by the server", playerid);
+            SetPVarInt(playerid, "s9g", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s9g", step + 1);
+    SetTimerEx("TestS9gStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // SA-MP tiada sync projektil: setiap game buat roket / bom tangan / api pemain lain sendiri ikut senjata + kekunci dia.
 // Bot CI: mesej "walker: ..." = "fire" (bidik + tembak RPG) / "hold:<s>" (KEY_FIRE ditahan). NPC laptop: rakaman
 // mc_arms sekali (MC_S9F_ARMS). Telefon kedua bernama MC_Walker: ikut mesej sendiri. Semua ke timur sepanjang jalan,
@@ -3698,6 +3826,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS9bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S9B] /s9b received: the bullet + damage test starts");
         printf("[TEST S9B] sequence started by /s9b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s9g", true))
+    {
+        new step = GetPVarInt(playerid, "s9g");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S9G] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s9g", 1);
+        SetTimerEx("TestS9gStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S9G] /s9g received: the air vehicle weapons test starts");
+        printf("[TEST S9G] sequence started by /s9g (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s9f", true))

@@ -85,6 +85,14 @@ double StickUntil;   // samp_test "on:...=stick": kayu bedik ke depan (gerak tar
 bool AttackPress;    // samp_test "on:...=attack": butang tumbuk sekali (minum)
 double SwingUntil;   // S9d: samp_test "swing": KEY_FIRE 0.4 s dengan senjata jarak dekat di tangan
 double HoldUntil;    // S9f: samp_test "hold:<s>": KEY_FIRE ditahan tanpa bidik (baling, detonator, sembur)
+// S9g: samp_test "carkeys:<kekunci>:<saat>": kekunci tambahan dalam sync 200 sendiri (senjata kenderaan udara: 1 =
+// KEY_ACTION senapang / peluru berpandu Hydra, 4 = KEY_FIRE roket Hunter / flare Hydra, 128 = KEY_HANDBRAKE kunci Hydra)
+struct CarKeys
+{
+    uint16_t keys;
+    double until;
+};
+std::vector<CarKeys> CarKeyList;
 double DriveByUntil; // S9d: samp_test "driveby:left" / "driveby:right": drive-by pemandu 2 s (LOOK + FIRE)
 bool DriveByLeft;
 
@@ -1437,6 +1445,9 @@ bool local_incar(InCar &d)
         d.keys |= 8;  // KEY_SPRINT = pecut
     if (seconds() < DriveByUntil)
         d.keys |= 4 | (DriveByLeft ? 256 : 64);  // S9d: KEY_FIRE + KEY_LOOK_LEFT / KEY_LOOK_RIGHT (drive-by pemandu)
+    for (const CarKeys &k : CarKeyList)
+        if (seconds() < k.until)
+            d.keys |= k.keys;  // S9g: senjata kenderaan udara (jambatan sebenar: dari masa tembakan GTA)
     if (v.engine)
         d.lean = std::sqrt(v.vx * v.vx + v.vy * v.vy);  // S8e: laju landasan palsu (m setiap frame 50 fps)
     return true;
@@ -1685,6 +1696,47 @@ void remote_driver_driveby(uint16_t id, bool left, bool right, bool firing)
         if (d < 30.0f)
             fake_damage(true, id, weapon);
     }
+}
+
+// ---- S9g senjata kenderaan udara pemain lain. Jambatan sebenar: FirePlaneGuns / FireUnguidedMissile / flare /
+// FireHeatSeakingMissile GTA pada kenderaan dia. Palsu: log niat; senapang kali pertama kena kita (60 m) = rosak 38
+// (FirePlaneGuns Hunter guna minigun) lalu fake_damage (pintu #38).
+static uint8_t FakeAir[1004];  // bit 0 senapang ditembak, bit 1 sudah kena kita sekali
+
+void remote_vehicle_fire(uint16_t id, uint16_t vehicle, const VehicleFire &f)
+{
+    if (id >= 1004)
+        return;
+    if (vehicle == 0xFFFF)
+    {
+        if (FakeAir[id] & 1)
+            mc_samp_log("FAKE remote_vehicle_fire id %u: stopped", (unsigned)id);
+        FakeAir[id] &= (uint8_t)~1;
+        return;
+    }
+    if (f.guns != ((FakeAir[id] & 1) != 0))
+    {
+        mc_samp_log("FAKE remote_vehicle_fire id %u vehicle %u: guns %s", (unsigned)id, (unsigned)vehicle,
+                    f.guns ? "on" : "off");
+        FakeAir[id] = (uint8_t)((FakeAir[id] & ~1) | (f.guns ? 1 : 0));
+        if (f.guns && !(FakeAir[id] & 2) && Remotes[id].present && !P.dead)
+        {
+            const float d = distance_to_me(id);
+            mc_samp_log("FAKE vehicle guns of id %u (%.1f m)%s", (unsigned)id, d, d < 60.0f ? ": hit me" : "");
+            if (d < 60.0f)
+            {
+                FakeAir[id] |= 2;
+                fake_damage(true, id, 38);
+            }
+        }
+    }
+    if (f.rocket)
+        mc_samp_log("FAKE remote_vehicle_fire id %u vehicle %u: rocket", (unsigned)id, (unsigned)vehicle);
+    if (f.flare)
+        mc_samp_log("FAKE remote_vehicle_fire id %u vehicle %u: flare", (unsigned)id, (unsigned)vehicle);
+    if (f.missile)
+        mc_samp_log("FAKE remote_vehicle_fire id %u vehicle %u: missile %s", (unsigned)id, (unsigned)vehicle,
+                    f.locked ? "heat-seeking (locked)" : "unguided");
 }
 
 // S9f: projektil + senjata kawasan pemain lain. Jambatan sebenar: task baling GTA + projektil dari tangan dia, satchel
@@ -2407,6 +2459,25 @@ void fake_hold(double duration)
 {
     HoldUntil = seconds() + duration;
     mc_samp_log("FAKE hold KEY_FIRE %.1f s, weapon %u", duration, (unsigned)Armed);
+}
+
+// S9g: pencetus samp_test "carkeys:<kekunci>:<saat>" (pemandu sahaja)
+void fake_carkeys(const char *spec)
+{
+    unsigned keys = 0;
+    double duration = 0.0;
+    if (std::sscanf(spec, "%u:%lf", &keys, &duration) != 2 || duration <= 0.0)
+    {
+        mc_samp_log("FAKE car keys: bad spec \"%s\"", spec);
+        return;
+    }
+    if (InVehicle == 0xFFFF || Seat != 0)
+    {
+        mc_samp_log("FAKE car keys %u: not driving", keys);
+        return;
+    }
+    CarKeyList.push_back({(uint16_t)keys, seconds() + duration});
+    mc_samp_log("FAKE car keys %u for %.2f s (vehicle %u)", keys, duration, (unsigned)InVehicle);
 }
 
 // S5c: pencetus samp_test "on:<teks>=aim" / "=fire": bidik (dan tembak) selama saat yang diberi

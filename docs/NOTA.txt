@@ -1789,3 +1789,44 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   50000135312 (5 bot 0 gagal, server 154/154; lama tekan sampai Test_D 571 / 321 / 394 ms untuk 0.6 / 0.3 / 0.4 s), iOS
   50000135256 (IPA 17091077361, unit gagal 0, projectile_gta.cpp + World.cpp bertampal 2 pintu).
 - Seterusnya S9g (A6 senjata kenderaan pemain lain + C4).
+
+=== 17 Dec 2026 17:14 MYT | eeeykal46 (sambung) | S9g senjata kenderaan udara pemain lain ===
+- 16:32 user "sambung". 16:34 user hantar gambar mesej akhir chat lain (S9f siap, CI docs belum habis). Disemak: docs
+  8065099 PAWN + SA-MP test lulus, iOS dibatalkan GitHub lepas 15 min ("job was not acquired by Runner", kapasiti
+  runner macOS arm64): bukan salah kod, kod sama dengan affe89e yang iOS lulus. Pesan user: jangan "sambung" di dua
+  akaun serentak.
+- S9g asal (A6 + C4) dipecah dua ikut peraturan kerja separuh-separuh: S9g = senjata kenderaan UDARA (Hunter,
+  Seasparrow, RC Baron, Rustler, Hydra); S9h = turret Rhino / RC Tiger + pancutan air bomba / SWAT; S9i = C4 (payung
+  terjun, muncung Hydra, nitro, hidraulik); S9j = B1-B4 + A7 (dulu S9h).
+- Rujukan PC (gta-reversed GetPlaneWeaponFiringStatus / SelectPlaneWeapon / ProcessWeapons): Hunter L1 ditahan =
+  senapang, Circle tekan = roket PRIMARY; Rustler / Seasparrow / RC Baron L1 = senapang; Hydra Circle tekan = flare
+  (2 s), L1 tekan = peluru berpandu (SECONDARY pencari haba kalau GetTarget R1 ditahan > 1.5 s, kalau tidak PRIMARY).
+  R5: kekunci dalam kenderaan KEY_ACTION 1 = L1, KEY_FIRE 4 = Circle, KEY_HANDBRAKE 128 = R1. Maverick / Police
+  Maverick / Cargobob: GetPlaneNumGuns 1 tapi m_SelectedWeapon kekal NONE (SelectPlaneWeapon tiada kes) = tak tembak.
+- Teras vehicle_weapons.cpp (baru): remote_vehicle_weapons(id, kenderaan, model, kekunci) dari paket 200 pemandu;
+  niat = senapang (KEY_ACTION ditahan) / roket / flare / peluru berpandu (KEY tekan baru = keys & ~lama) + kunci
+  (KEY_HANDBRAKE sejak > 1500 ms); kenderaan baru = kekunci semasa dikira sudah ditekan. Reset bila stream keluar /
+  mati / turun kaki. game::remote_vehicle_fire(id, kenderaan, VehicleFire) setiap paket.
+- Jambatan vehicle_weapon_gta.cpp (baru): kenderaan pemain lain STATUS_PLAYER_PLAYBACKFROMBUFFER (ProcessWeapons guna
+  pad hanya untuk PLAYER / PLAYER_REMOTE), jadi setiap frame (remote_gta.cpp, ped pemandu, model udara, tak hangus):
+  FirePlaneGuns() selagi sync segar 1 s; FireUnguidedMissile(PRIMARY, true); flare Hydra AddProjectile(v, FLARE, pos -
+  2.5 depan - 1 atas, arah depan) bila > 2 s; peluru berpandu: kunci + kita / kenderaan kita dalam kon 30 darjah 250 m
+  depan Hydra = FireHeatSeakingMissile(sasaran, SECONDARY, true), kalau tidak FireUnguidedMissile(PRIMARY). Semua masa
+  jam GTA CTimer (sama dengan TimeOfLastShotFired); now_ms() remote_gta.cpp ialah steady_clock, jangan campur (pepijat
+  dibetulkan sebelum commit). Ped pemain lain CCivilianPed = IsPlayer palsu = tiada goncang pad. Peluru FireInstantHit
+  pemilik = kenderaan: pintu #37 abai (bukan ped kita), #40 abai (Line.shooter ped sahaja), #38 player_of(kenderaan)
+  = id pemandu = TakeDamage. Kenderaan kita tembak orang = tiada GiveDamage (R5 sama).
+- Pemain sendiri: vehicle_weapon_local_keys(v) dalam local_incar (vehicle_gta.cpp): TimeOfLastShotFired naik = senapang
+  (KEY_ACTION 300 ms) atau flare Hydra (KEY_FIRE 150 ms); m_LastTimePrimaryFired naik = roket Hunter (KEY_FIRE) /
+  peluru berpandu Hydra (KEY_ACTION); Secondary naik = pencari haba (KEY_ACTION); m_FireMissilePressedTime Hydra =
+  KEY_HANDBRAKE. Hanya naik dikira (kenderaan baru di alamat sama = asas baru), model berubah = asas baru.
+- Beza belum disahkan (dicatat untuk S9h): FireInstantHit kenderaan STATUS_PLAYER / PLAYER_REMOTE dapat
+  DoDriveByAutoAiming + sebaran 0.3; kenderaan pemain lain kita PLAYBACKFROMBUFFER = tiada auto-aim, sebaran 0.6.
+- Ujian: PAWN /s9g 9 langkah (Hunter 425 kemudian Hydra 520 di 2520, -1674 arah barat; MC_Walker 2490, -1674), kekunci
+  pemandu baru dicetak "[TEST S9G] keys: ..." (OnPlayerKeyStateChange, model 425 / 520). Bot: pencetus baru
+  carkeys:<kekunci>:<saat> (game palsu OR kekunci dalam sync 200, mesti memandu). Game palsu remote_vehicle_fire log +
+  senapang dalam 60 m kena sekali = fake_damage 38. NPC laptop tak boleh terbang: tiada rakaman NPC S9g.
+- CI tempatan: 5 bot 0 gagal, server 162/162 (S9f 154 + 8). Kekunci sampai server tepat: 425 ACTION 1, FIRE 1; 520
+  FIRE 1, HANDBRAKE 1, ACTION 2; OnPlayerTakeDamage MC_Walker dari Test_D 9.9 weapon 38 sekali. arm64: jambatan
+  vehicle_weapon_gta.cpp + remote_gta.cpp + vehicle_gta.cpp, teras 4 fail; pawncc 0 amaran.
+- Seterusnya S9h (turret Rhino / RC Tiger + pancutan air bomba / SWAT, aim 203 laju untuk model turret).

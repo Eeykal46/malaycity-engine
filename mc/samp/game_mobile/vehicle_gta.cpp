@@ -458,6 +458,7 @@ bool local_incar(InCar &d)
         d.keys |= KeyLookRight;
     if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_CAR, NULL, 0))
         d.keys |= KeyEnterExit;
+    d.keys |= vehicle_weapon_local_keys(v);  // S9g: senjata kenderaan udara (masa tembakan GTA -> kekunci pad PC)
     d.siren = v->m_nVehicleFlags.bSirenOrAlarm ? 1 : 0;
     if (v->GetVehicleType() == VEHICLE_TYPE_PLANE)
         d.landing_gear = ((CPlane *)v)->m_fLGearAngle != 0.0f ? 1 : 0;  // R5: 1 = roda naik

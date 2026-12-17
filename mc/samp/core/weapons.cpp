@@ -4,6 +4,7 @@
 // ScrResetPlayerWeapons / ScrSetArmedWeapon / ScrSetWeaponAmmo) tanpa kod GTA. Format disemak dengan open.mp
 // (Shared/NetCode/core.hpp PlayerAimSync, PlayerWeaponsUpdate, GivePlayerWeapon, SetPlayerArmedWeapon, SetPlayerAmmo).
 #include "weapons.h"
+#include "vehicle_weapons.h"
 
 #include "game.h"
 #include "mc_samp.h"
@@ -406,6 +407,7 @@ void remote_weapon_process(uint16_t id, const OnFoot &d)
             game::remote_spray(id, weapon, true, false, 0.0f, 0.0f, 0.0f);
     }
     g.fire_down = fire_down;
+    remote_vehicle_weapons_reset(id);  // S9g: atas kaki = senjata kenderaan udara berhenti
     if (g.driver_side || g.driver_firing)
     {
         // atas kaki lagi (sync 207): drive-by pemandu dari sync 200 lama tamat

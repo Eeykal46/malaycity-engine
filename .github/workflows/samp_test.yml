@@ -138,7 +138,7 @@ jobs:
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync) + S8a (vehicle mods + mod shop) + S8b (cuffed passenger) + S8c (vehicle surfing) + S8d (passenger drive-by) + S8e (trains) + S9a (death + explosions) + S9b (bullets + damage + friendly fire) + S9c (kill feed) + S9d (melee + driver drive-by) + S9e (other players' bullets = GTA bullets) + S9f (other players' projectiles + flamethrower)
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync) + S8a (vehicle mods + mod shop) + S8b (cuffed passenger) + S8c (vehicle surfing) + S8d (passenger drive-by) + S8e (trains) + S9a (death + explosions) + S9b (bullets + damage + friendly fire) + S9c (kill feed) + S9d (melee + driver drive-by) + S9e (other players' bullets = GTA bullets) + S9f (other players' projectiles + flamethrower) + S9g (air vehicle weapons)
         run: |
           cd Server
           mkfifo console
@@ -216,11 +216,14 @@ jobs:
           # kenderaan Test_D). Kedua-dua client: InitGame lag compensation 1 sampai ke game (jambatan main semula 206).
           # S9f ~24 s: MC_Walker ikut mesej "walker: ...": RPG ("fire" = bidik + tembak), bom tangan / molotov / satchel
           # ("hold:<s>" = KEY_FIRE ditahan), flamethrower (hold 2 s), detonator (hold 0.3 s); Test_D nampak tekan / lepas /
-          # sembur / letup dan game palsu terima remote_throw / remote_spray / remote_detonate. /q selepas S9f.
+          # sembur / letup dan game palsu terima remote_throw / remote_spray / remote_detonate.
+          # S9g ~30 s: Test_D pandu Hunter ("carkeys:1:1.5" senapang, "carkeys:4:0.15" roket) dan Hydra (flare, kunci
+          # KEY_HANDBRAKE 2.4 s + KEY_ACTION = pencari haba, KEY_ACTION tanpa kunci); MC_Walker 30 m depan nampak niat
+          # tembak (vehicle_weapons.cpp) + game palsu remote_vehicle_fire, senapang kena dia = TakeDamage 38. /q selepas S9g.
           mkdir -p /tmp/mc_samp_test/Test_D/SAMP/fonts
           python3 -c "import sys; sys.stdout.buffer.write(b'\x00\x01\x00\x00' + bytes(range(256)) * 8 + b'\x7f')" \
             > /tmp/mc_samp_test/Test_D/SAMP/fonts/gtaweap3.ttf
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 1002 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 1034 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -312,11 +315,22 @@ jobs:
             "log:FAKE aim 3.0 s + fire, weapon 35" "log:FAKE hold KEY_FIRE 0.6 s, weapon 16" \
             "log:FAKE hold KEY_FIRE 0.3 s, weapon 18" "log:FAKE hold KEY_FIRE 2.0 s, weapon 37" \
             "log:FAKE hold KEY_FIRE 0.4 s, weapon 39" "log:FAKE hold KEY_FIRE 0.3 s, weapon 40" \
+            "line:vehicle weapons of Test_D (id|model 425 guns on (KEY_ACTION held)" \
+            "line:FAKE remote_vehicle_fire id|: guns on" "line:FAKE vehicle guns of id|: hit me" \
+            "line:TakeDamage from Test_D (id|: 9.90, weapon 38, body part 3 (RPC 115 sent)" \
+            "line:vehicle weapons of Test_D (id|model 425 fires a rocket (KEY_FIRE pressed)" \
+            "line:FAKE remote_vehicle_fire id|: rocket" \
+            "line:vehicle weapons of Test_D (id|model 520 fires a flare (KEY_FIRE pressed)" \
+            "line:FAKE remote_vehicle_fire id|: flare" \
+            "line:vehicle weapons of Test_D (id|model 520 fires a heat-seeking missile (KEY_ACTION pressed, target locked by KEY_HANDBRAKE)" \
+            "line:FAKE remote_vehicle_fire id|: missile heat-seeking (locked)" \
+            "line:vehicle weapons of Test_D (id|model 520 fires a missile (KEY_ACTION pressed, no lock)" \
+            "line:FAKE remote_vehicle_fire id|: missile unguided" \
             > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 992 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 1024 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -326,7 +340,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
@@ -540,6 +554,12 @@ jobs:
             "line:FAKE remote_spray id|weapon 37 off" "line:MC_Walker (id|with weapon 39: KEY_FIRE released after" \
             "line:MC_Walker (id|detonator #1 (KEY_FIRE pressed): his satchel charges explode" \
             "line:FAKE remote_detonate id|only his satchel charges explode" "log:[TEST S9F] done" \
+            "on:[TEST_S9G]_step_2:=carkeys:1:1.5@1" "on:[TEST_S9G]_step_3:=carkeys:4:0.15@1" \
+            "on:[TEST_S9G]_step_5:=carkeys:4:0.15@1" "on:[TEST_S9G]_step_6:=carkeys:128:2.4@0.5" \
+            "on:[TEST_S9G]_step_6:=carkeys:1:0.15@2.5" "on:[TEST_S9G]_step_7:=carkeys:1:0.15@1" \
+            "line:FAKE car keys 1 for 1.50 s (vehicle" "count:2:FAKE car keys 4 for 0.15 s (vehicle" \
+            "line:FAKE car keys 128 for 2.40 s (vehicle" "count:2:FAKE car keys 1 for 0.15 s (vehicle" \
+            "log:[TEST S9G] done" \
             "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
             "line:crash report: running:" "line:crash report: last SA-MP log lines:" \
             > client_d.log 2>&1 || rd=$?
@@ -745,6 +765,15 @@ jobs:
             check_server "\[TEST S9F\] OnPlayerKeyStateChange: MC_Walker KEY_FIRE down with weapon $w" 1
           done
           check_server "\[TEST S9F\] done" 1
+          # S9g: kekunci pad PC pemandu Hunter / Hydra sampai server (pemain PC nampak tembakan), senapang kena MC_Walker
+          check_server "\[TEST S9G\] sequence started by /s9g" 1
+          check_server_exact "\[TEST S9G\] keys: Test_D driver of model 425 pressed KEY_ACTION" 1
+          check_server_exact "\[TEST S9G\] keys: Test_D driver of model 425 pressed KEY_FIRE" 1
+          check_server_exact "\[TEST S9G\] keys: Test_D driver of model 520 pressed KEY_FIRE" 1
+          check_server_exact "\[TEST S9G\] keys: Test_D driver of model 520 pressed KEY_HANDBRAKE" 1
+          check_server_exact "\[TEST S9G\] keys: Test_D driver of model 520 pressed KEY_ACTION" 2
+          check_server_exact "\[TEST S9B\] OnPlayerTakeDamage: MC_Walker from Test_D 9.9 weapon 38 body part 3" 1
+          check_server "\[TEST S9G\] done" 1
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"

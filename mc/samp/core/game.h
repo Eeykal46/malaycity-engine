@@ -499,6 +499,19 @@ void remote_detonate(uint16_t id);
 // Senjata kawasan (flamethrower 37, spray 41, pemadam api 42): on = KEY_FIRE ditahan (setiap sync), false = berhenti;
 // titik = aim 203 baru (tiada = depan ped).
 void remote_spray(uint16_t id, uint8_t weapon, bool on, bool has_point, float x, float y, float z);
+// ---- S9g senjata kenderaan udara pemain lain (docs/SAMP_TERTINGGAL.md A6 separuh 1). Client SA-MP PC: kekunci 200 jadi
+// pad ped pemain lain, GTA tembak senjata kenderaan dia (CVehicle::ProcessWeapons). Teras (vehicle_weapons.cpp) tukar
+// kekunci jadi niat tembak ikut model; jambatan tembak dengan fungsi GTA (pemilik = kenderaan dia: kena kita = rosak GTA
+// biasa lewat pintu #38, TakeDamage dengan id pemandu). vehicle 0xFFFF = berhenti / tiada.
+struct VehicleFire
+{
+    bool guns = false;     // senapang ditahan (Hunter, Seasparrow, RC Baron, Rustler; kadar tembak GTA)
+    bool rocket = false;   // satu roket Hunter (kadar tembak GTA)
+    bool flare = false;    // satu flare Hydra (2 s sekali)
+    bool missile = false;  // satu peluru berpandu Hydra
+    bool locked = false;   // missile pencari haba (R1 ditahan > 1.5 s); tidak = roket biasa
+};
+void remote_vehicle_fire(uint16_t id, uint16_t vehicle, const VehicleFire &f);
 
 }  // namespace game
 }  // namespace mcsamp

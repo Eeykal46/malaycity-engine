@@ -22,6 +22,7 @@
 #include "vehicle_mods.h"
 #include "vehicle_state.h"
 #include "vehicle_sync.h"
+#include "vehicle_weapons.h"
 #include "weapons.h"
 
 #include "PacketEnumerations.h"
@@ -557,6 +558,7 @@ void packet_incar(Packet *p)
     seat_remote(id, r, vehicle, 0, now_ms());
     game::remote_incar(id, vehicle, d);
     remote_weapon_driver(id, d.weapon & 0x3F, d.keys);  // S9d: senjata pemandu + drive-by (LOOK_LEFT / RIGHT + FIRE)
+    remote_vehicle_weapons(id, vehicle, Vehicles[vehicle].model, d.keys);  // S9g: senjata kenderaan udara
     vehicle_sync_remote_trailer(id, vehicle, trailer);  // S7b: sambung / lepas treler ikut sync
 }
 

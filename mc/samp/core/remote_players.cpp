@@ -15,6 +15,7 @@
 #include "special_action.h"
 #include "text.h"
 #include "vehicles.h"
+#include "vehicle_weapons.h"
 #include "weapons.h"
 
 #include "PacketEnumerations.h"
@@ -83,6 +84,7 @@ void destroy(uint16_t id)
         remote_state_stream_out(id);  // S5: animasi yang menunggu pustaka untuk ped ni dibatal
         remote_special_reset(id);     // S5b: aksi + animasi sync pemain ni dilupakan
         remote_weapon_reset(id);      // S5c: senjata + aim dipakai semula pada ped baru
+        remote_vehicle_weapons_reset(id);  // S9g
     }
     vehicles_remote_reset(id);        // S6b: keadaan kenderaan pemain ni
     const bool marker = r.marker;
@@ -162,6 +164,7 @@ void rpc_player_death(RPCParameters *r)  // 166
     char name[64];
     name_of(id, name, sizeof(name));
     remote_weapon_reset(id);
+    remote_vehicle_weapons_reset(id);  // S9g
     const bool shown = game::remote_die(id);
     mc_samp_log("WorldPlayerDeath: %s (id %u) died%s", name, (unsigned)id,
                 shown ? ", death animation" : " (no ped: not streamed)");

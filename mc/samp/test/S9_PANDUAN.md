@@ -4,7 +4,7 @@ S9 dibahagi 3 batch (17 Dis 2026): **S9a** mati + letupan + stunt bonus, **S9b**
 Give/TakeDamage 115, kita mangsa, friendly fire), **S9c** kill feed (55, UI baru: demo gambar dulu).
 
 Keputusan user 16 Dis: uji telefon sekali di hujung (server SA-MP awam besar); panduan ni untuk ujian akhir + rujukan.
-Server ujian laptop (`mc_test`): konsol `phase S9f`, pulau `MALAYCITY TEST S9f`.
+Server ujian laptop (`mc_test`): konsol `phase S9g`, pulau `MALAYCITY TEST S9g`.
 
 ## S9a: mati + letupan + stunt bonus (17 Dis 2026)
 
@@ -381,3 +381,74 @@ MC_Walker dengan senjata 35, 16, 18, 37, 39, 40 sampai `OnPlayerKeyStateChange`.
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
 | Projektil + senjata kawasan pemain lain (`weapons.cpp` KEY_FIRE; `projectile_gta.cpp` + `weapon_gta.cpp`; pintu #41) | siap (CI affe89e), tunggu uji akhir | belum build (kod + patch sama) | belum (jambatan GTA PC F6) |
+
+## S9g: senjata kenderaan udara pemain lain (17 Dis 2026)
+
+Dari semakan semula (`docs/SAMP_TERTINGGAL.md` A6 separuh 1; S9g asal A6 + C4 dipecah dua: turret Rhino + pancutan air
+bomba / SWAT = S9h, payung terjun / muncung Hydra / nitro / hidraulik = S9i). Client SA-MP PC jadikan kekunci sync 200
+pad ped pemain lain, jadi GTA PC tembak senjata kenderaan dia (`CVehicle::GetPlaneWeaponFiringStatus`). Kenderaan pemain
+lain kita GTA tak tembak sendiri, jadi fungsi GTA yang sama dipanggil ikut kekunci (tiada hook, tiada pintu baru). Kod:
+teras `vehicle_weapons.cpp`, jambatan `vehicle_weapon_gta.cpp` + `vehicle_gta.cpp` (hantar).
+
+| Kenderaan | Kekunci (pad PC) | Telefon buat |
+|---|---|---|
+| Hunter | KEY_ACTION ditahan (L1) / KEY_FIRE ditekan (Circle) | senapang minigun (kadar GTA) / satu roket |
+| Seasparrow, RC Baron, Rustler | KEY_ACTION ditahan | senapang (Rustler 6 laras, Seasparrow M4) |
+| Hydra | KEY_FIRE ditekan / KEY_ACTION ditekan | flare (2 s sekali) / peluru berpandu: pencari haba ke kau kalau dia tahan KEY_HANDBRAKE (bidik kunci, R1) lebih 1.5 s dan kau dalam kon 30 darjah depan Hydra dia (250 m), kalau tidak roket biasa |
+
+- Peluru / roket pemilik = kenderaan dia: kena kau = nyawa turun + `TakeDamage` dengan id pemandu (pintu #38, macam
+  client R5). Peluru kau sendiri dari kenderaan kena orang **tiada** `GiveDamage` (client R5 sama: hanya ped kau).
+- **Kau** pandu Hunter / Hydra dan tembak dengan butang GTA (AIR GUN, ROCKET, sasaran): sync 200 bawa kekunci pad PC
+  yang sama, dikesan dari masa tembakan GTA kenderaan (bukan butang), jadi pemain PC + server nampak tembakan sebenar.
+  Log `my vehicle (model 425) fired: guns: KEY_ACTION held in the in-car sync (packet 200)`.
+- Log pemain lain: `vehicle weapons of NAMA (id N): vehicle V model 425 guns on (KEY_ACTION held)`, `... fires a rocket`,
+  `remote player N: vehicle V (model 425) guns firing (burst #K, GTA bullets)`, `... rocket #K (GTA projectile)`,
+  `remote player N: Hydra V heat-seeking missile at my vehicle #K`.
+- Belum: turret Rhino / RC Tiger + pancutan air (S9h), sasaran kunci selain kau (sasaran sebenar di skrin dia tak
+  disync, SA-MP sama; peluru berpandu ke orang lain = roket biasa). Maverick / Police Maverick / Cargobob memang tak
+  tembak (GTA PC + mobile: senjata kenderaan tak pernah dipilih).
+- Beza yang belum disahkan: senapang kenderaan pemain lain di skrin kau tiada auto-aim GTA dan sebaran lebih luas
+  (kenderaan dia bukan STATUS_PLAYER di game kau). Client PC mungkin lain; disemak dalam S9h.
+
+### Uji (`/s9g`, lepas S9f)
+
+Bahagian kau (tembak dari Hunter / Hydra) boleh dengan laptop sahaja; NPC laptop **tak boleh terbang**, jadi pemain lain
+tembak kau = peranti kedua atau server awam. Taip `/s9g`. Hijau `[TEST S9G] /s9g received: the air vehicle weapons test
+starts`. Mesej biru:
+
+| Langkah | Telefon patut nampak |
+|---|---|
+| 1 | kau dalam Hunter (arah barat, jalan depan rumah CJ) |
+| 2 | tahan butang AIR GUN 1.5 s: minigun menembak; konsol `[TEST S9G] keys: NAMA driver of model 425 pressed KEY_ACTION` |
+| 3 | tekan ROCKET sekali: roket; konsol `... model 425 pressed KEY_FIRE` |
+| 4 | Hunter dibuang, kau dalam Hydra |
+| 5 | tekan butang flare (kalau ada; GTA mobile: alat kawalan / auto): konsol `... model 520 pressed KEY_FIRE` |
+| 6 | tahan butang sasaran ke MC_Walker 2 s (bulatan jadi merah) kemudian ROCKET: peluru berpandu; konsol `... pressed KEY_HANDBRAKE` + `... pressed KEY_ACTION` |
+| 7 | ROCKET tanpa kunci: roket biasa; konsol `... model 520 pressed KEY_ACTION` |
+| 8-9 | kau keluar, Hydra dibuang |
+
+Akhir: hijau `[TEST S9G] done`.
+
+Ujian akhir server awam: orang tembak kau dari Hunter (minigun + roket, nyawa turun), Seasparrow / Rustler (senapang),
+Hydra (roket; kalau dia kunci kau, peluru berpandu kejar kau; flare dia nampak). Kau tembak orang dari Hunter / Hydra
+(orang lain nampak).
+
+Kalau pelik: orang tembak dari Hunter tapi tiada peluru di skrin kau (log ada `guns on` tapi tiada `guns firing` =
+kenderaan bukan model yang ada senapang / dia bukan pemandu, hantar log); kau tembak tapi konsol tiada `pressed
+KEY_ACTION` (log tiada `my vehicle (model ...) fired` = masa tembakan GTA tak berubah, hantar log).
+
+### CI
+
+Test_D pandu Hunter + Hydra yang dicipta `/s9g`; pencetus baru `carkeys:<kekunci>:<saat>` (kekunci tambahan dalam sync
+200 game palsu, boleh bertindih): senapang `carkeys:1:1.5`, roket / flare `carkeys:4:0.15`, kunci Hydra
+`carkeys:128:2.4` + `carkeys:1:0.15` 2 s kemudian, peluru berpandu tanpa kunci `carkeys:1:0.15`. MC_Walker 30 m depan
+nampak niat (`vehicle weapons of Test_D ...`: guns on, rocket, flare, heat-seeking missile locked, missile no lock) dan
+game palsu `remote_vehicle_fire`; senapang kena dia sekali = TakeDamage weapon 38 (minigun Hunter). Server semak setiap
+kekunci pemandu **tepat** (`OnPlayerKeyStateChange`). Tembakan GTA sebenar (`vehicle_weapon_gta.cpp`) + kekunci dari
+masa tembakan GTA = jambatan iOS (dibina CI iOS), disahkan masa uji akhir.
+
+### Fungsi S9g ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Senjata kenderaan udara pemain lain + hantar kekunci sendiri (`vehicle_weapons.cpp`, `vehicle_weapon_gta.cpp`, `vehicle_gta.cpp`) | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |

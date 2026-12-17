@@ -39,6 +39,9 @@ PAWN bila ada server.
 - **S9f projektil + senjata kawasan pemain lain (17 Dis petang) siap, CI affe89e lulus** (`S9_PANDUAN.md` bahagian S9f,
   `/s9f`, NPC `mc_arms.rec`; pintu #41 `CWorld::UseDetonator`): A5. S9f asal dipecah dua (kerja separuh-separuh):
   seterusnya **S9g** = A6 senjata kenderaan pemain lain + C4, kemudian **S9h** = B1-B4 tetapan server + A7 carjack.
+- **S9g senjata kenderaan udara pemain lain (17 Dis petang) siap, lulus CI** (`S9_PANDUAN.md` bahagian S9g, `/s9g`;
+  tiada pintu baru): S9g asal (A6 + C4) dipecah dua. Seterusnya **S9h** = turret Rhino + pancutan air bomba / SWAT,
+  kemudian **S9i** = C4 (payung terjun, muncung Hydra, nitro, hidraulik), **S9j** = B1-B4 + A7.
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -383,9 +386,11 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | — | Drive-by pemandu (SMG keluar tingkap: hantar KEY_LOOK_LEFT / RIGHT + FIRE dalam 200, papar animasi + peluru GTA sebenar; S9d, A2) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Tembakan semula peluru pemain lain macam PC (pintu #40 `FireInstantHit`, peluru GTA sebenar) + server lag compensation mati = tembakan S5c / S8d jadi peluru GTA (S9e, A3 + A4) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Projektil pemain lain: roket (+ pencari haba kunci 1.5 s), bom tangan, gas, molotov, satchel + detonator (satchel dia sahaja, pintu #41), flamethrower, spray, pemadam api; dibuat setiap game ikut KEY_FIRE + bidik dia (S9f, A5, `projectile_gta.cpp`) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Senjata kenderaan pemain lain: Hunter, Hydra, Rustler, Seasparrow, Rhino, pancutan air (S9g, A6) + payung terjun / muncung Hydra / turet / nitro / hidraulik pemain lain (C4) | sistem | belum | belum | belum | belum |
-| — | Tetapan server belum dipakai: EnableZoneNames, AllowInteriorWeapons, DisableInteriorEnterExits, bonus stunt (S9h, B1-B4) | sistem | belum | belum | belum | belum |
-| — | Carjack: pemain lain rampas kereta yang kita pandu (S9h, A7) | sistem | belum | belum | belum | belum |
+| — | Senjata kenderaan udara pemain lain: Hunter (senapang + roket), Seasparrow / RC Baron / Rustler (senapang), Hydra (flare, peluru berpandu, kunci pencari haba); hantar kekunci pad PC sendiri dari masa tembakan GTA (S9g, A6 separuh 1) | sistem | siap (lulus CI) | belum | belum | belum |
+| — | Turret pemain lain: Rhino (meriam), pancutan air bomba / SWAT + aim 203 laju untuk turret (S9h, A6 separuh 2) | sistem | belum | belum | belum | belum |
+| — | Payung terjun / muncung Hydra / nitro / hidraulik pemain lain (S9i, C4) | sistem | belum | belum | belum | belum |
+| — | Tetapan server belum dipakai: EnableZoneNames, AllowInteriorWeapons, DisableInteriorEnterExits, bonus stunt (S9j, B1-B4) | sistem | belum | belum | belum | belum |
+| — | Carjack: pemain lain rampas kereta yang kita pandu (S9j, A7) | sistem | belum | belum | belum | belum |
 | — | Peluru kena objek (jenis 3 / 4; S12) | sistem | belum | belum | belum | belum |
 
 ## S10 Dialog + senarai pemain (3)
