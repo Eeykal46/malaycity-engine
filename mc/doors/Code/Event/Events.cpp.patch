@@ -1,0 +1,10 @@
+--- a/src/Code/Event/Events.cpp
++++ b/src/Code/Event/Events.cpp
+@@ -1000,6 +1000,7 @@
+     damageResponse.m_bInstantKill = false;
+     damageResponse.m_bDamageCalculated = true;
+     damageResponse.m_bAffectsPed = true;
++    if (mc_samp_damage(pVictim, m_pInflictor, m_fRawDamage, m_eWeaponUsed, m_eHitZone)) return;
+     if (pVictim->IsPlayer() && CPlayerPed::bDebugPlayerInvincible)
+         return;
+     AccountForPedDamageStats(pVictim, damageResponse);

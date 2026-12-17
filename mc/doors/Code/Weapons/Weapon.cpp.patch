@@ -1,0 +1,10 @@
+--- a/src/Code/Weapons/Weapon.cpp
++++ b/src/Code/Weapons/Weapon.cpp
+@@ -1125,6 +1125,7 @@
+ void CWeapon::DoBulletImpact(CEntity *pEntity, CEntity *pHitEntity, CVector *pShotOrigin, CVector *pShotTarget,
+                              CColPoint *pColPoint, int nIncrementalHit)
+ {
++    mc_samp_bullet(pEntity, pHitEntity, pShotOrigin, pShotTarget, pColPoint, nIncrementalHit, m_eWeaponType);
+     CVector Temp;
+     CWeaponInfo *pWeaponInfo = CWeaponInfo::GetWeaponInfo(m_eWeaponType, WEAPONSKILL_STD);
+     if (pEntity && pEntity->GetIsTypePed())

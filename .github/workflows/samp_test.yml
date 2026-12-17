@@ -130,13 +130,15 @@ jobs:
           c.setdefault("rcon", {}).update({"password": "mcrcon4", "enable": True})
           # S7a: kenderaan musnah respawn 30 s (asal 10 s) supaya client sempat buang bangkai sendiri (15 s, client R5)
           c.setdefault("game", {})["vehicle_respawn_time"] = 30000
+          # S9b: peluru 206 hanya diproses bila lag compensation hidup (lalai open.mp 1; ditetapkan supaya pasti)
+          c["game"]["lag_compensation_mode"] = 1
           if "announce" in c:
               c["announce"] = False
           json.dump(c, open(p, "w"), indent=4)
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync) + S8a (vehicle mods + mod shop) + S8b (cuffed passenger) + S8c (vehicle surfing) + S8d (passenger drive-by) + S8e (trains)
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync) + S8a (vehicle mods + mod shop) + S8b (cuffed passenger) + S8c (vehicle surfing) + S8d (passenger drive-by) + S8e (trains) + S9a (death + explosions) + S9b (bullets + damage + friendly fire)
         run: |
           cd Server
           mkfifo console
@@ -200,8 +202,11 @@ jobs:
           # keluar bengkel (9). S8b: /s8b ~26 s. S8c: /s8c ~66 s: Test_D atas bumbung Sultan + MC_Walker pandu bila mesej
           # "walker: drive now" (A), Test_D pandu ("drive" lepas langkah 6) + MC_Walker atas bumbung (B). S8d ~34 s.
           # S8e: /s8e ~41 s: Test_D pandu keretapi ("drive" lepas langkah 2), keluar ("exit" lepas langkah 4), penumpang
-          # gerabak + MC_Walker pandu bila mesej "walker: drive the train now". /q selepas S8e.
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 876 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          # gerabak + MC_Walker pandu bila mesej "walker: drive the train now". S9a ~23 s: Test_D mati ("shotby" = pembunuh
+          # MC_Walker). S9b ~20 s: Test_D "hit" (tembak MC_Walker: 206 + GiveDamage, MC_Walker terima peluru + TakeDamage),
+          # "miss" (dinding), pasukan sama 3 = friendly fire ("hit" + "hurt" disekat), pasukan dibuang ("hurt" kena).
+          # /q selepas S9b.
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 900 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -262,11 +267,15 @@ jobs:
             "on:[TEST_S8E]_walker:_drive_the_train_now=drive@1" "line:in vehicle|(model 538) as driver" \
             "line:train|moving: train speed 0.100 sent in the in-car sync (packet 200)" \
             "line:WorldPlayerDeath: Test_D|died" "log:FAKE remote_die id" \
+            "line:bullet from Test_D (id|weapon 24, hit me (damage)" "line:FAKE remote_bullet from id|type 1|weapon 24, hurts me" \
+            "line:TakeDamage from Test_D (id|: 46.20, weapon 24, body part 3 (RPC 115 sent)" \
+            "line:bullet from Test_D (id|weapon 24, hit the world" "line:my team: 255 -> 3 (SetPlayerTeam)" \
+            "line:bullet from Test_D (id|hit me: same team 3, no damage (friendly fire)" \
             > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 866 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 890 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -276,7 +285,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
@@ -286,6 +295,8 @@ jobs:
             "on:[TEST_S8]_step_8:=modshop@2" "on:[TEST_S8C]_step_6:=drive@2" \
             "on:[TEST_S8D]_step_2:=key:h@2" "on:[TEST_S8D]_step_3:=fire@1" "on:[TEST_S8D]_step_4:=key:h@1" \
             "on:[TEST_S9A]_step_1:=shotby@1" \
+            "on:[TEST_S9B]_step_2:=hit@1" "on:[TEST_S9B]_step_3:=miss@1" "on:[TEST_S9B]_step_4:=hit@1.5" \
+            "on:[TEST_S9B]_step_4:=hurt@3" "on:[TEST_S9B]_step_5:=hurt@1.5" \
             "on:[TEST_S8E]_step_2:=drive@2" "on:[TEST_S8E]_step_4:=exit@1" \
             "log:chat sent: hello from the CI bot" "log:chat: Test_D: hello from the CI bot" "log:command sent: /s4" \
             "log:chat: [33CCFF] [TEST S4] step 1: this line is light blue" \
@@ -447,6 +458,13 @@ jobs:
             "log:FAKE shot by remote player" "log:RPC 53 sent (reason 24, killer MC_Walker" \
             "line:CreateExplosion type 12|radius 2.0" "log:FAKE explosion type 12" "log:EnableStuntBonusForPlayer: off" \
             "log:EnableStuntBonusForPlayer: on" "log:[TEST S9A] done" \
+            "line:bullet sync sent (packet 206)|weapon 24, hit player MC_Walker (id" \
+            "line:GiveDamage to MC_Walker (id|: 46.20, weapon 24, body part 3 (RPC 115 sent)" \
+            "line:bullet sync sent (packet 206)|weapon 24, hit the world at" "line:my team: 255 -> 3 (SetPlayerTeam)" \
+            "line:friendly fire: MC_Walker (id|is in my team 3, no damage given (weapon 24" \
+            "line:friendly fire: MC_Walker (id|is in my team 3, no damage to me (weapon 0" \
+            "line:my team: 3 -> 255 (SetPlayerTeam)" \
+            "line:TakeDamage from MC_Walker (id|: 3.30, weapon 0, body part 3 (RPC 115 sent)" "log:[TEST S9B] done" \
             "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
             "line:crash report: running:" "line:crash report: last SA-MP log lines:" \
             > client_d.log 2>&1 || rd=$?
@@ -461,6 +479,11 @@ jobs:
           check_server() {
             n=$(grep -c "$1" server.log || true)
             if [ "$n" -ge "$2" ]; then echo "CHECK server \"$1\" x$n PASS"; else echo "CHECK server \"$1\" x$n (need $2) FAIL"; rs=1; fi
+          }
+          # S9b: bilangan tepat (friendly fire: panggilan balik rosak kedua TAK boleh berlaku)
+          check_server_exact() {
+            n=$(grep -c "$1" server.log || true)
+            if [ "$n" -eq "$2" ]; then echo "CHECK server \"$1\" x$n PASS"; else echo "CHECK server \"$1\" x$n (need exactly $2) FAIL"; rs=1; fi
           }
           check_server "\[TEST S2\] OnPlayerRequestSpawn id [0-9]* class 2: DENIED" 1
           check_server "\[TEST S2\] OnPlayerSpawn id" 4
@@ -609,6 +632,14 @@ jobs:
           # S9a: Test_D mati dengan pembunuh MC_Walker (RPC 53 penuh), letupan + stunt bonus
           check_server "\[TEST S9A\] OnPlayerDeath: Test_D killed by MC_Walker, reason 24" 1
           check_server "\[TEST S9A\] done" 1
+          # S9b: peluru Test_D kena MC_Walker 2 kali (kedua dalam pasukan sama) + dinding; rosak sekali sahaja setiap arah
+          # (pasukan sama = tiada RPC 115), tumbukan MC_Walker kena Test_D sekali (lepas pasukan dibuang)
+          check_server "\[TEST S9B\] OnPlayerWeaponShot: Test_D weapon 24 hit type 1 id [0-9]* (MC_Walker)" 2
+          check_server "\[TEST S9B\] OnPlayerWeaponShot: Test_D weapon 24 hit type 0 id [-0-9]* (-)" 1
+          check_server_exact "\[TEST S9B\] OnPlayerGiveDamage: Test_D -> MC_Walker 46.2 weapon 24 body part 3" 1
+          check_server_exact "\[TEST S9B\] OnPlayerTakeDamage: MC_Walker from Test_D 46.2 weapon 24 body part 3" 1
+          check_server_exact "\[TEST S9B\] OnPlayerTakeDamage: Test_D from MC_Walker 3.3 weapon 0 body part 3" 1
+          check_server "\[TEST S9B\] done" 1
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"

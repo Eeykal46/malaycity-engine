@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (36 pintu, 28 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026)
+## Senarai pintu (39 pintu, 31 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b 17 Dis 2026)
 
 Asas SA-MP:
 
@@ -110,6 +110,18 @@ terus keluar, GTA asal tak berubah.
 | 34 | `Code/Control/script13.cpp` | sama, `case COMMAND_IS_AMBIENT_CRIME_ENABLED` (09D3) | `mc_samp_script_not_driver(this);` | SA-MP `PlayerDriverCustomOpcode` (R5 `GamePlayerDriverOpcode`): keputusan syarat BENAR bila pemain sendiri bukan pemandu. carmod1 "if not 09D3" = hanya pemandu mula bengkel. GTA asal kosong (keputusan syarat sebelum kekal = penumpang pun boleh). |
 | 35 | `Code/ModelInfo/VehicleModelInfo.cpp` | `SetEditableMaterialsCB`, sebelum warna jadual ditulis ke bahan badan | `if (mc_samp_vehicle_colour(index, RpMaterialGetColor(pMat))) return pMat;` | Warna kenderaan 128-255 (palet tambahan SA-MP): jadual GTA `ms_vehicleColourTable[128]` sahaja, indeks 128+ baca memori lain = warna berubah ikut kenderaan lain (client lama 23 Okt). Pintu tulis warna palet SA-MP. SA-MP PC ganti jadual (256 warna); client lama tukar penunjuk GOT jadual. |
 | 36 | `Code/Vehicles/Vehicle.cpp` | `CVehicle::UsesSiren`, baris pertama | `if (mc_samp_vehicle_siren(this)) return true;` | `addsiren` (`CreateVehicle` / `AddStaticVehicleEx`): kenderaan server dengan siren = siren macam kenderaan polis (bunyi audio + butang hon hidup / matikan, sync siren). Juga benar semasa kenderaan addsiren dibina (audio GTA baca `UsesSiren` dalam constructor). R5 hook `UsesSiren` sama; client lama juga. |
+
+S9b peluru + rosak (17 Dis 2026; `mc/samp/game_mobile/combat_gta.cpp`). SA-MP OFF: setiap fungsi terus keluar, GTA
+asal tak berubah. SA-MP PC dan client lama hook `CWeapon::FireInstantHit` + `CWeapon::ProcessLineOfSight` (peluru, main
+semula tembakan pemain lain) dan `CPedDamageResponseCalculator::ComputeDamageResponse` (rosak). Kita tiada hook: peluru
+pemain lain dilukis jambatan (jejak + kesan hentaman di titik `CWorld::ProcessLineOfSight`), rosak kita lalu
+`CWeapon::GenerateDamageEvent` jadi pintu #38 yang hantar TakeDamage.
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 37 | `Code/Weapons/Weapon.cpp` | `CWeapon::DoBulletImpact`, baris pertama | `mc_samp_bullet(pEntity, pHitEntity, pShotOrigin, pShotTarget, pColPoint, nIncrementalHit, m_eWeaponType);` | Paket 206 (bullet sync): setiap tembakan peluru pemain sendiri (pistol, SMG, senapang, senapang patah, minigun, drive-by penumpang) sampai sini dengan entiti kena + titik kena. Pemain lain = jenis 1 (dalam kenderaan = jenis 2 kenderaan dia, macam SA-MP), kenderaan server = 2, lain = 0. Senapang patah: satu paket setiap das (pelet perantaraan dilangkau). Pemandu tak hantar (SA-MP). |
+| 38 | `Code/Event/Events.cpp` | `CPedDamageResponseCalculator::ComputeDamageResponse`, lepas respons dimulakan (sebelum nyawa dikira) | `if (mc_samp_damage(pVictim, m_pInflictor, m_fRawDamage, m_eWeaponUsed, m_eHitZone)) return;` | RPC 115: semua rosak ped (peluru, tumbukan, letupan, api, kenderaan, jatuh) lalu sini. Kita mangsa = TakeDamage (rosak mentah x 0.33, penyerang = ped / pemandu pemain lain); kita cederakan pemain lain = GiveDamage. Pasukan sama (`SetPlayerTeam`) = return tanpa rosak (friendly fire). Nyawa ped pemain lain tak pernah ditolak game kita (nyawa = sync dia, mati = RPC 166). |
+| 39 | `Code/Weapons/BulletInfo.cpp` | `CBulletInfo::Update`, lepas `CheckForShootingVehicleOccupant` | `mc_samp_sniper_bullet(pBullet->m_pEntBulletOwner, pHitEntity, &colPoint, pBullet->m_eBulletType);` | Sniper dengan teropong (`CWeapon::FireSniper`) guna peluru bergerak, bukan `DoBulletImpact`: 206 bila peluru pemain sendiri kena sesuatu (client lama: sniper dihantar hanya bila kena entiti). |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

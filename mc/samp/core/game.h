@@ -49,6 +49,20 @@ struct RemoteInfo
     uint8_t fighting_style = 4;
 };
 
+// S9b: peluru (paket 206 BULLET_SYNC 0.3.7, 40 bait selepas ID). Jenis kena 0 tiada / 1 pemain / 2 kenderaan / 3 objek /
+// 4 objek pemain, id 0xFFFF bila tiada. Asal = laras (titik mula jejak peluru), kena = titik kena dunia. Offset ikut
+// client lama SendBulletSync (lagcomp hidup): titik kena - kedudukan entiti (paksi dunia) untuk pemain + kenderaan;
+// jenis 0 = titik kena dunia, atau 0 kalau peluru tak kena apa-apa (OnPlayerWeaponShot SA-MP).
+struct Bullet
+{
+    uint8_t type = 0;
+    uint16_t id = 0xFFFF;
+    float origin[3] = {0.0f, 0.0f, 0.0f};
+    float hit[3] = {0.0f, 0.0f, 0.0f};
+    float offset[3] = {0.0f, 0.0f, 0.0f};
+    uint8_t weapon = 0;
+};
+
 namespace game
 {
 // --- keadaan ---
@@ -452,6 +466,15 @@ bool local_train_exit();
 bool remote_die(uint16_t id);  // RPC 166: ped pemain lain mati (TASK_DIE); false = tiada ped (luar strim)
 // RPC 79: CExplosion::AddExplosion (skrip ADD_EXPLOSION_VARIABLE_SHAKE), goncang kamera ikut client lama
 void explosion(float x, float y, float z, uint32_t type, float camera_shake);
+// ---- S9b peluru + rosak. Tembakan + rosak pemain sendiri lalu pintu GTA (mc/doors #37 CWeapon::DoBulletImpact, #38
+// CPedDamageResponseCalculator::ComputeDamageResponse, #39 CBulletInfo::Update) terus ke teras combat.h; di sini
+// peluru pemain lain sahaja.
+// 206 dari server: jejak + kesan hentaman di titik pertama garis tembakan kena (CWorld::ProcessLineOfSight sendiri: ped
+// pemain lain tiada peluru GTA). hurt_me: jenis 1 kena kita = rosak walau garis kita tak kena (penembak tentukan,
+// lagcomp), jenis 2 kenderaan yang kita naik = rosak hanya kalau garis kena kita (penumpang terdedah). Rosak lalu
+// CWeapon::GenerateDamageEvent (pintu #38 hantar TakeDamage). hurt_vehicle: kita pandu kenderaan tu = tayar pecah /
+// rosak kenderaan (pemandu urus nyawa kenderaan). Pasukan sudah disemak teras. false = penembak tiada ped (luar strim).
+bool remote_bullet(uint16_t shooter, const Bullet &b, bool hurt_me, bool hurt_vehicle);
 
 }  // namespace game
 }  // namespace mcsamp

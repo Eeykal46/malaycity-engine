@@ -90,6 +90,19 @@ int mc_samp_vehicle_colour(int index, void *rgba);
 // S8a CVehicle::UsesSiren, baris pertama: 1 = kenderaan server addsiren (siren macam kenderaan polis).
 int mc_samp_vehicle_siren(const void *vehicle);
 
+// S9b CWeapon::DoBulletImpact, baris pertama: tembakan pemain sendiri (penembak, entiti kena atau NULL, asal laras, titik
+// hujung, titik kena, nIncrementalHit, jenis senjata) -> paket 206 (game_mobile/combat_gta.cpp). SA-MP OFF: tiada ubah.
+void mc_samp_bullet(void *shooter, void *hit, void *origin, void *target, void *colpoint, int incremental, int weapon);
+
+// S9b CPedDamageResponseCalculator::ComputeDamageResponse, lepas respons dimulakan (belum kira nyawa): mangsa,
+// penyerang, rosak mentah, senjata, bahagian ped -> RPC 115 Give / TakeDamage + friendly fire. 1 = return (tiada rosak:
+// pasukan sama, atau ped pemain lain yang nyawanya milik client dia).
+int mc_samp_damage(void *victim, const void *inflictor, float raw, int weapon, int piece);
+
+// S9b CBulletInfo::Update, peluru kena sesuatu (lepas CheckForShootingVehicleOccupant): peluru sniper teropong pemain
+// sendiri (pemilik, entiti kena, titik kena, jenis senjata) -> paket 206.
+void mc_samp_sniper_bullet(void *owner, void *hit, void *colpoint, int weapon);
+
 #ifdef __cplusplus
 }
 #endif

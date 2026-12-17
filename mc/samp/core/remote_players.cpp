@@ -6,6 +6,7 @@
 
 #include "nametags.h"
 
+#include "combat.h"
 #include "game.h"
 #include "mc_samp.h"
 #include "network.h"
@@ -243,6 +244,8 @@ void rpc_set_team(RPCParameters *r)  // 69: u16 id, u8 pasukan
     char name[64];
     name_of(id, name, sizeof(name));
     mc_samp_log("SetPlayerTeam: %s (id %u) team %u", name, (unsigned)id, (unsigned)team);
+    if (id == settings().my_id)
+        combat_local_team(team, "SetPlayerTeam");  // S9b: open.mp hantar RPC 69 ke pemain tu juga (friendly fire)
 }
 
 void rpc_set_world(RPCParameters *r)  // 48: i32 dunia maya pemain sendiri
@@ -509,6 +512,11 @@ bool nametag_of(uint16_t id, Nametag &tag)
 void remote_name(uint16_t id, char *out, size_t size)
 {
     name_of(id, out, size);
+}
+
+uint8_t remote_team(uint16_t id)
+{
+    return id < MaxPlayers ? Remotes[id].team : (uint8_t)255;
 }
 
 }  // namespace mcsamp

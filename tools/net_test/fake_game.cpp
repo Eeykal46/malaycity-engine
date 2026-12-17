@@ -4,6 +4,7 @@
 // "animasi mati / wasted" -> hidup semula dengan health 100 (macam CGameLogic RestorePlayerStuffDuringResurrection).
 #include "mc_samp.h"
 
+#include "../../mc/samp/core/combat.h"
 #include "../../mc/samp/core/game.h"
 #include "../../mc/samp/core/vehicle_mods.h"
 
@@ -452,6 +453,80 @@ bool remote_die(uint16_t id)
 void explosion(float x, float y, float z, uint32_t type, float camera_shake)
 {
     mc_samp_log("FAKE explosion type %u at (%.2f, %.2f, %.2f), shake %.3f", (unsigned)type, x, y, z, camera_shake);
+}
+
+// S9b: pintu #38 palsu (GTA kira rosak, teras hantar RPC 115 atau sekat pasukan sama): rosak mentah x 0.33, nyawa kita
+// turun bila tak disekat. Senjata 24 Desert Eagle mentah 140 (46.2 SA-MP), tumbukan mentah 10 (3.3), lain 30.
+void fake_damage(bool taking, uint16_t other, uint32_t weapon)
+{
+    const float raw = weapon == 24 ? 140.0f : weapon == 0 ? 10.0f : 30.0f;
+    const float amount = raw * 0.33f;
+    const bool blocked = mcsamp::combat_local_damage(taking, other, amount, weapon, 3);
+    if (taking && !blocked && !P.dead)
+        P.health = std::max(0.0f, P.health - amount);
+    mc_samp_log("FAKE damage %s id %u: %.2f (weapon %u)%s, my health %.1f", taking ? "from" : "to", (unsigned)other,
+                amount, (unsigned)weapon, blocked ? " blocked by the team check" : "", P.health);
+}
+
+// S9b: peluru pemain lain (jambatan sebenar: jejak + kesan hentaman + rosak GTA lewat pintu #38)
+bool remote_bullet(uint16_t shooter, const Bullet &b, bool hurt_me, bool hurt_vehicle)
+{
+    const bool present = shooter < 1004 && Remotes[shooter].present;
+    mc_samp_log("FAKE remote_bullet from id %u: type %u id %u weapon %u%s%s%s", (unsigned)shooter, (unsigned)b.type,
+                (unsigned)b.id, (unsigned)b.weapon, hurt_me ? ", hurts me" : "", hurt_vehicle ? ", hurts my vehicle" : "",
+                present ? "" : " (not streamed)");
+    if (!present)
+        return false;
+    if (hurt_me && b.type == 1 && !P.dead)
+        fake_damage(true, shooter, b.weapon);
+    return true;
+}
+
+// S9b: pencetus samp_test "hit" / "miss" (pintu #37 + #38: tembakan kita kena pemain lain pertama dalam strim / kena
+// dinding 20 m timur) dan "hurt" (pintu #38: dia tumbuk kita)
+void fake_combat_action(const char *action)
+{
+    uint16_t id = 0xFFFF;
+    for (uint16_t i = 0; i < 1004 && id == 0xFFFF; ++i)
+        if (Remotes[i].present)
+            id = i;
+    if (id == 0xFFFF)
+    {
+        mc_samp_log("FAKE %s: no remote player streamed", action);
+        return;
+    }
+    const FakeRemote &r = Remotes[id];
+    const uint8_t weapon = Armed ? Armed : 24;
+    Bullet b;
+    b.weapon = weapon;
+    b.origin[0] = P.x;
+    b.origin[1] = P.y;
+    b.origin[2] = P.z + 0.6f;
+    if (!strcmp(action, "hit"))
+    {
+        b.type = 1;
+        b.id = id;
+        b.hit[0] = r.x;
+        b.hit[1] = r.y;
+        b.hit[2] = r.z + 0.3f;
+        b.offset[2] = 0.3f;
+        mc_samp_log("FAKE shot hits remote player %u (weapon %u)", (unsigned)id, (unsigned)weapon);
+        mcsamp::combat_local_bullet(b);
+        fake_damage(false, id, weapon);
+    }
+    else if (!strcmp(action, "miss"))
+    {
+        b.hit[0] = b.offset[0] = P.x + 20.0f;
+        b.hit[1] = b.offset[1] = P.y;
+        b.hit[2] = b.offset[2] = P.z;
+        mc_samp_log("FAKE shot hits a wall 20 m east (weapon %u)", (unsigned)weapon);
+        mcsamp::combat_local_bullet(b);
+    }
+    else
+    {
+        mc_samp_log("FAKE punched by remote player %u", (unsigned)id);
+        fake_damage(true, id, 0);
+    }
 }
 
 void fake_shot_by_first_remote()
@@ -2174,4 +2249,10 @@ void fake_aim(double duration, bool fire)
 void fake_shot_by()
 {
     mcsamp::game::fake_shot_by_first_remote();
+}
+
+// S9b: pencetus "hit" / "miss" / "hurt" (samp_test.cpp)
+void fake_combat(const char *action)
+{
+    mcsamp::game::fake_combat_action(action);
 }

@@ -236,6 +236,7 @@ void set_state(State new_state, const char *reason)
         player_state_connected();  // S5: graviti InitGame
         weapons_reset();           // S5c: aim + senjata dihantar semula penuh
         vehicles_connected();      // S6a: keadaan kenderaan pemain sendiri
+        combat_reset();            // S9b: pasukan sendiri NO_TEAM sampai spawn / SetPlayerTeam
     }
     else
     {
@@ -251,6 +252,7 @@ void set_state(State new_state, const char *reason)
         special_action_disconnected();  // S5b: special action pemain sendiri dihentikan
         keys_reset();                   // S5b: panel kekunci
         seat_panel_disconnected();      // S6c: panel kerusi butang G
+        combat_reset();                 // S9b: pasukan + kiraan peluru
     }
 }
 
@@ -387,6 +389,8 @@ void receive_packets()
             if (weapons_packet(p))  // S5c: aim 203 pemain lain
                 break;
             if (vehicles_packet(p))  // S6b: pemandu 200 + penumpang 211 pemain lain
+                break;
+            if (combat_packet(p))  // S9b: peluru 206 pemain lain
                 break;
             // paket sync lain (kenderaan, ...) untuk fasa seterusnya; dikira sahaja
             if (++OtherPacketCount <= 3)

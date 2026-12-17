@@ -1,0 +1,10 @@
+--- a/src/Code/Weapons/BulletInfo.cpp
++++ b/src/Code/Weapons/BulletInfo.cpp
+@@ -119,6 +119,7 @@
+         {
+             CWeapon::CheckForShootingVehicleOccupant(&pHitEntity, &colPoint, pBullet->m_eBulletType, vecStartCoord,
+                                                      vecEndCoord);
++            mc_samp_sniper_bullet(pBullet->m_pEntBulletOwner, pHitEntity, &colPoint, pBullet->m_eBulletType);
+ 
+             if (pHitEntity->GetIsTypePed())
+             {
