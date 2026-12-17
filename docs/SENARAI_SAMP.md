@@ -58,6 +58,12 @@ PAWN bila ada server.
   baru `server_settings_gta.cpp`, tiada pintu baru): B1 nama kawasan ikut InitGame 1 s lepas spawn, B2 tiada kesan dalam
   SA-MP 0.3.7 (tiada kerja), B3 penanda masuk / keluar dimatikan, B4 bonus stunt = global $709 skrip SA-MP, A7 kita
   dirampas = keluar 1 m atas + "Car jacked!". **S9 habis.** Seterusnya **S10** dialog + senarai pemain.
+- **S10 dialog + senarai pemain (17 Dis malam) siap, CI 11c71b8** (`mc/samp/test/S10_PANDUAN.md`, `/s10`; teras baru
+  `dialogs.cpp`, tiada jambatan / pintu baru): UI gaya B "bingkai launcher" pilihan user (demo `tools/demo/demo_dialog.py`),
+  RPC 61 6 gaya + sorok (id -1), RPC 62 jawapan macam client SA-MP (teks item tanpa kod warna, lajur pertama, tajuk
+  TABLIST_HEADERS bukan item, input maks 128, kata laluan tak dilog), RPC 23 ketik pemain (sumber 0); senarai pemain
+  tanpa NPC (R5); user: butang tetapan game / HUD / suara dibuang, pulau tiada bilangan pemain. Seterusnya **S11**
+  TextDraw + teks skrin.
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -414,9 +420,10 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 61 | ShowDialog | RPC server → client | belum | belum | belum | belum |
-| 62 | OnDialogResponse | RPC client → server | belum | belum | belum | belum |
-| 23 | OnPlayerClickPlayer | RPC client → server | belum | belum | belum | belum |
+| 61 | ShowDialog | RPC server → client | siap (CI 11c71b8) | belum | belum | belum |
+| 62 | OnDialogResponse | RPC client → server | siap (CI 11c71b8) | belum | belum | belum |
+| 23 | OnPlayerClickPlayer | RPC client → server | siap (CI 11c71b8) | belum | belum | belum |
+| — | Senarai pemain macam R5 (tanpa NPC, pemain sendiri dulu, bilangan tanpa NPC), UI gaya B, pulau tanpa bilangan pemain (S10) | UI | siap (CI 11c71b8) | belum | belum | belum |
 
 ## S11 TextDraw + teks skrin (10)
 

@@ -2038,3 +2038,45 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   butang tambahan), E helaian bawah (pemegang merah, baris 38 px, butang penuh lebar) + laci senarai kanan (jalur
   warna pemain). Dijumpa: gaya A lama #sbList baris mengecut (flex) bila ramai pemain -> konsep baru flex:none.
 - 23:05 gambar dialog_A.png .. dialog_E.png dihantar. Tiada kod teras / mcui diubah, tiada CI. Tunggu pilihan user.
+
+=== 17 Dec 2026 23:54 MYT | chat lain (sambung) | S10 dialog + senarai pemain (gaya B) ===
+- 23:10 user "Aku nak B" (demo dialog_B.png): gaya B "bingkai launcher" untuk dialog + senarai pemain.
+- 23:22 user (gambar 3 butang tetapan game / susun HUD / suara) "yang ni aku tak mahu ada button ni": dibuang dari kepala
+  senarai pemain (HTML + pendengar JS sbGame / sbHud / sbVoice), X kekal, carian clamp(140px,28vw,230px).
+- 23:23 user (gambar pulau "MALAYCITY TEST S10 · 10 PLAYERS") "notification aku tak nak show pemain": island() mcui kini
+  sorok pulau bila tiada notis (dulu "N Players" masa biasa); islandBody tiada lagi "server · N players" masa senarai
+  terbuka. Pulau = notifikasi sahaja. Senarai pemain: butang TAB panel kekunci (tap pulau masih buka senarai bila ada
+  notis). Panduan S1 / S2 / S3 + SAMBUNG dikemas kini.
+- Rujukan (baca sahaja): open.mp NetCode dialog.hpp (ShowDialog i16 id, u8 gaya, str8 tajuk / butang 1 / butang 2, teks
+  mampat; OnPlayerDialogResponse i16 id, u8 butang, i16 item, str8 teks) + core.hpp OnPlayerClickPlayer (u16 id, u8
+  sumber); open.mp docs "Dialog Styles" (kotak mesej item -1 teks kosong; input / kata laluan item -1 + teks walaupun
+  butang 2; senarai item + teks tanpa warna; tablist lajur pertama; TABLIST_HEADERS baris pertama tajuk) + "Limits"
+  (teks 4096, tajuk 64, input 128, 4 lajur); R5 saco/scoreboard.cpp (pemain sendiri dulu, NPC dilangkau, GetPlayerCount(0)
+  = tanpa NPC, ClickPlayer u16 + u8 0) + net/netgame.cpp (RPC 155 maks 3 s) + unkclass3.cpp (dialog R5, belum lengkap);
+  client lama net/netrpc.cpp ShowDialog (id -1 tutup, gaya > 5 kotak mesej) + netgame.cpp SendDialogResponse (128).
+- Teras baru mc/samp/core/dialogs.cpp + .h: RPC 61 -> mcui "dlg" {id, st, t, m, b1, b2} (m kekal \n \t: json_cp1252
+  parameter baru lines), id < 0 -> "dlg_hide", gaya > 5 -> 0. Simpan teks asal cp1252 dialog terbuka; "dlg_resp" [id,
+  butang, item, teks] -> RPC 62: kotak mesej item -1 teks kosong, input / kata laluan teks UTF-8 -> cp1252 maks 128,
+  senarai: teras kira teks item sendiri (baris ikut \n, baris kosong akhir dibuang, tajuk TABLIST_HEADERS dilangkau,
+  lajur pertama untuk tablist, {RRGGBB} dibuang, maks 255), item luar senarai -> -1. Jawapan diabaikan bila tak
+  bersambung / tiada dialog / id lain. Log kata laluan "text hidden (password, N chars)". "sb_click" [id] -> RPC 23
+  (sumber 0), NPC / id tak bersambung ditolak, diri sendiri boleh. Log terhad 200 setiap sambungan.
+- network.cpp: players_json tanpa NPC (R5), list_count (mesej "count") tanpa NPC, dialogs_reset bila keluar Connected,
+  register_dialog_rpcs. samp_core.cpp: dlg_resp, sb_click, ready -> dialogs_resend_ui. mc_samp.h MC_SAMP_PHASE "S10"
+  (tertinggal "S9h" sejak S9i).
+- mcui index.html: blok CSS "1. dialog gaya A" + "6. senarai pemain gaya A" diganti blok S10 gaya B (#dl / #sb: sudut
+  potong 14px, cincin 1px merah mengalir bflow, isi kabur, plat merah serong pada tajuk, teks LInter, tag McMono, butang
+  launcher, baris dipilih / baris kau bingkai merah + bar kiri, ping berlian). Peraturan umum .gain / .gasq gaya A
+  dikembalikan (bar chat guna; bar chat lama vs baru beza piksel 0.0000). Panel #dl / #sb tanpa kelas .ga. Tajuk dialog
+  18px (#dlT macam demo). Cip "N ONLINE" (#sbN, renderSb). #sbList .row flex:none. #dl.top dipadatkan (2 baris teks
+  nampak bila papan kekunci keluar). LInter 400 + 700 ditambah. Mata kata laluan aktif = merah.
+- Alat: tools/demo/demo_dialog.py baca index.html commit 1e0f3ff (gaya A lama) supaya gambar demo sama setiap kali;
+  tools/demo/check_dialog.py = mcui sebenar lawan demo B (+ ubahan user 23:22 / 23:23): beza piksel 0.000 semua 4 keadaan.
+- Ujian: mc_test.pwn TEST_PHASE "S10", /s10 (S10Go + TestS10Step + TestS10Timeout 30 s, OnDialogResponse,
+  OnPlayerClickPlayer). samp_test pencetus dlg:<butang>:<item>:<teks> (id dari "UI dlg" terakhir) + click:<nama>.
+  CI: Test_D 1187 s, MC_Walker 1197 s, cmd:/s10 wait:30; semakan JSON dlg (\n \t), 6 DialogResponse, sorok 1007, jawapan
+  basi diabaikan, ClickPlayer; server 6 OnDialogResponse tepat, 1007 tiada, tiada tamat masa, OnPlayerClickPlayer sumber 0.
+  Ujian unit sementara /tmp/dlgtest (dialogs.cpp + RakNet BitStream / StringCompressor sebenar): 24 semakan lulus.
+- 17 Dec 2026 23:53 MYT: CI 11c71b8 LULUS kali pertama: PAWN 50089004349 (amx 17133985898), SA-MP test 50089004327
+  (5 bot 0 gagal, server 194/194; open.mp amaran "Invalid dialog ID -1 used. Use HidePlayerDialog()" = biasa, RPC sorok
+  tetap dihantar), iOS 50089004319 (0 ralat, IPA 17134156355, dSYM 17133228008). Seterusnya S11 TextDraw + teks skrin.

@@ -228,7 +228,9 @@ dua kali.
   (nama kawasan ikut InitGame 1 s lepas spawn, penanda masuk / keluar dimatikan, bonus stunt = global $709 skrip
   SA-MP, AllowInteriorWeapons tiada kesan dalam 0.3.7, kita dirampas = keluar 1 m atas + "Car jacked!"). **S9 habis.**
 - **S10 Dialog + senarai pemain (3):** ShowDialog 6 jenis (61) + OnDialogResponse (62), senarai pemain + OnPlayerClick
-  Player (23).
+  Player (23). **Kod siap 17 Dis malam, CI 11c71b8** (`mc/samp/test/S10_PANDUAN.md`): UI gaya B "bingkai launcher"
+  (pilihan user dari demo A-E), jawapan ikut open.mp docs Dialog Styles, senarai pemain tanpa NPC macam R5; user buang
+  butang tetapan game / HUD / suara dari senarai pemain dan bilangan pemain dari pulau notifikasi.
 - **S11 TextDraw + teks skrin (10):** Show/Hide (134, 135), SetString (105), pilih + klik (83 dua arah) + model preview,
   GameText (73), Widescreen (111), jam (30), masa (29), cuaca (152).
 - **S12 Objek 1 (11):** Create/Pos/Rot/Destroy (44-47), Move/Stop (99, 122), Material + material text (84), objek

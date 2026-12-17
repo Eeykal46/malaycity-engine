@@ -15,7 +15,8 @@ Belum ada dalam batch ni: pemain lain lompat / tunduk / pegang senjata (S5, S9),
 
 ## Uji S1 + S2 + S3 sekali (satu sesi server)
 
-NPC dipasang dari awal (langkah laptop 1-3 di bawah). Telefon jadi **id 1** dan pulau tunjuk **2 PLAYERS**; selain tu
+NPC dipasang dari awal (langkah laptop 1-3 di bawah). Telefon jadi **id 1** (senarai pemain TAB: `1 ONLINE`, NPC tak
+dipapar macam SA-MP PC; S10 17 Dis: pulau tiada bilangan pemain); selain tu
 ikut panduan S2 macam biasa:
 1. `S2_PANDUAN.md` langkah 4-10: skrin muat, pilih kelas, `>` `>` SPAWN ditolak, `<` **SPAWN (CLASS 02 polis)**,
    langkah S2 1-14 automatik, SPAWN lepas ForceClassSelection (konsol `[TEST S2] done`).

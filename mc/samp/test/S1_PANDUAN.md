@@ -50,15 +50,17 @@ open.mp dan samp-server ada versi Windows dan Linux sahaja. Laptop Mac: berhenti
 6. Kali pertama iOS tanya "MalayCity would like to find and connect to devices on your local network": tekan
    **Allow**. (Tertekan Don't Allow: Tetapan iPhone > MalayCity > Local Network ON, buka game semula.)
 7. Notis pulau atas tengah (gaya launcher, English; 10 Dis 2026 ganti kad tengah): `SEARCHING FOR SERVER…` →
-   `CONNECTING TO SERVER…` → `JOINING THE GAME…` → `CONNECTED · MALAYCITY TEST S1` (3 s) → `1 PLAYER`. Garis debug
+   `CONNECTING TO SERVER…` → `JOINING THE GAME…` → `CONNECTED · MALAYCITY TEST S1` (3 s), lepas tu pulau hilang
+   (S10, 17 Dis: pulau notifikasi sahaja, tiada bilangan pemain; dulu `1 PLAYER`). Garis debug
    bawah skrin: `MALAYCITY SA-MP S1 - connected: MALAYCITY TEST S1 (id 0, 1 players)`.
 8. Konsol laptop: `[TEST S1] <nama> (id 0) joined, client 0.3.7` dan `[TEST S1] ClientCheck reply ... result 0`.
 9. Tunggu 5 saat: konsol `[TEST S1] SetWorldTime(21) sent`, langit di telefon jadi malam (jam 21:00, tak bergerak).
-10. Tekan pulau kecil di atas skrin: papan skor tunjuk nama kau, skor **77** dan ping.
+10. Lepas spawn, tekan butang **TAB** (panel kekunci kiri; dulu tekan pulau): senarai pemain tunjuk nama kau, skor
+    **77** dan ping.
 11. Taip `gmx` dalam konsol laptop (Enter). Telefon: notis `SERVER RESTARTING…`, lepas tu `RECONNECTED` dan
     tersambung semula sendiri (siang semula, jam 12).
-12. (Kalau ada client kedua: PC SA-MP / app Android lama sambung ke IP laptop) pulau jadi `2 PLAYERS`, keluar jadi
-    `1 PLAYER`.
+12. (Kalau ada client kedua: PC SA-MP / app Android lama sambung ke IP laptop) senarai pemain (TAB) jadi `2 ONLINE`,
+    keluar jadi `1 ONLINE`.
 13. Tutup app (leret ke atas). Konsol laptop: `[TEST S1] id 0 left, reason ...`.
 14. Hantar: `log.txt` telefon (Files > MalayCity), gambar skrin, dan isi konsol laptop (atau `log.txt` folder server).
 

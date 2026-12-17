@@ -35,7 +35,7 @@ Beri user **satu langkah setiap mesej** (tunggu dia kata siap).
    `OnPlayerRequestSpawn id 0 class 2: DENIED on purpose`.
 8. Tekan `<` (CLASS 02), tekan **SPAWN**: watak polis di tengah Grove Street pegang Desert Eagle, HUD + butang
    kawalan keluar, kamera belakang watak, pulau `1 PLAYER`. Boleh jalan. Konsol: `OnPlayerSpawn id 0 #1` dan
-   `test sequence started`. **(S1)** Tekan pulau: papan skor tunjuk nama kau, skor **77** dan ping (tutup balik).
+   `test sequence started`. **(S1)** Tekan butang TAB (panel kekunci): senarai pemain tunjuk nama kau, skor **77** dan ping (tutup balik).
 9. Jangan tekan apa-apa, tengok telefon. Setiap 5 s (ikut konsol):
 
    | Langkah | Telefon patut nampak |
