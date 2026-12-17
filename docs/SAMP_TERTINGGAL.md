@@ -45,7 +45,7 @@ instagib (tak berfungsi dalam 0.3.7).
 | C1 | Ikon AFK (jeda) atas nametag pemain yang berhenti hantar sync | Belum. S19 cuma ada arahan `/nametagstatus`. | **S19** (sistem + arahan) |
 | C2 | Kepala pemain lain ikut arah kamera dia (head move) | Belum. | **S20** bersama `/headmove` |
 | C3 | Fail `chatlog.txt` (log chat SA-MP) | Belum. | **S19** bersama `/timestamp` |
-| C4 | Payung terjun pemain lain (objek payung), muncung Hydra, nitro + hidraulik pemain lain (turet Rhino siap S9h) | **Payung terjun + muncung Hydra + nitro siap S9i (17 Dis)**: objek 3131 + animasi objek ikut animasi PARACHUTE dia (port R5 ProcessParachuteEvent / CheckParachuteWeapon), sudut muncung u32 dalam medan 200 (R5 Get / SetHydraThrusters), KEY_FIRE dipegang pemandu lain = nitro GTA (macam NitrousControl pad dia), butang nitro telefon = KEY_FIRE. Hidraulik belum. | **S9i** siap; hidraulik **S9j** |
+| C4 | Payung terjun pemain lain (objek payung), muncung Hydra, nitro + hidraulik pemain lain (turet Rhino siap S9h) | **Payung terjun + muncung Hydra + nitro siap S9i (17 Dis)**: objek 3131 + animasi objek ikut animasi PARACHUTE dia (port R5 ProcessParachuteEvent / CheckParachuteWeapon), sudut muncung u32 dalam medan 200 (R5 Get / SetHydraThrusters), KEY_FIRE dipegang pemandu lain = nitro GTA (macam NitrousControl pad dia), butang nitro telefon = KEY_FIRE. **Hidraulik siap S9j (17 Dis)**: `HydraulicControl` GTA setiap frame lewat cabang STATUS_PHYSICS kereta misi dengan kekunci 200 dia (hon KEY_CROUCH = naik / turun, KEY_ANALOG_* = roda, macam pad R5), butang hidraulik telefon = KEY_ANALOG_*. | **S9i** + **S9j** siap |
 | C5 | Pelayar server (senarai internet, kegemaran) | Launcher ada query server + medan IP:port. | Pilihan, tanya user. |
 
 ## D. Belum disahkan di telefon (masa uji akhir)
@@ -84,8 +84,8 @@ Langkah uji penuh: `docs/SAMBUNG.md` langkah 0.
    kaji lebih dalam atau uji lawan client PC di server awam.
 7. ~~**S9i** visual pemain lain: C4 separuh 1 (payung terjun, muncung Hydra, nitro)~~ siap 17 Dis (`S9_PANDUAN.md`
    bahagian S9i). S9i asal (C4) dipecah dua ikut peraturan kerja separuh-separuh: hidraulik = S9j.
-8. **S9j** hidraulik pemain lain (C4 separuh 2): GTA jalankan `HydraulicControl` hanya untuk kereta STATUS_PLAYER
-   dengan pad pemain, atau STATUS_PHYSICS + kereta misi (`aScriptControl`); R5 guna pad pemain lain = kekunci 200
-   (KEY_ANALOG_* kayu kanan, hon = hidup / mati). Semak client lama, cari cara tanpa hook.
+8. ~~**S9j** hidraulik pemain lain (C4 separuh 2)~~ siap 17 Dis (`S9_PANDUAN.md` bahagian S9j): `HydraulicControl`
+   GTA lewat cabang STATUS_PHYSICS kereta misi (kereta server kita MISSION_VEHICLE) dengan kekunci 200 dia, status
+   dipulihkan sejurus; jambatan baru `hydraulics_gta.cpp`.
 9. **S9k** kecil: B1-B4 tetapan server, A7 carjack
 10. **S10-S20** ikut `docs/SAMP_FASA.md` (C1 + C3 dalam S19, C2 dalam S20)

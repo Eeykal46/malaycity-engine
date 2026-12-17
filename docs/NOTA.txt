@@ -1934,3 +1934,47 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   dalam model 560 tepat 1; Test_D: parachute of MC_Walker PARACHUTE:para_float, Hydra nozzles angle 2500 (previous
   2500), nitro of MC_Walker model 560 + remote_nitro nitro on (component 1010)), iOS 50047558328 (IPA 17115785387, dSYM
   17115910393, unit gagal 0). Seterusnya S9j (hidraulik pemain lain).
+
+=== 17 Dec 2026 21:16 MYT | chat lain (sambung) | S9j hidraulik pemain lain ===
+- 20:39 user "sambung" -> S9j (C4 separuh 2): hidraulik kereta pemain lain + butang hidraulik sendiri dalam sync.
+- Semakan GTA (Automobile.cpp HydraulicControl): STATUS_PLAYER dengan pemandu IsPlayer (CGameLogic PLAYING) atau
+  STATUS_PHYSICS + VehicleCreatedBy MISSION_VEHICLE + m_nSpecialColModel >= 0; HF_HYDRAULICS_NOT_AVAILABLE keluar;
+  GetSpecialColModel (4 slot statik dikongsi lori sampah / forklift; slot bebas bila kenderaan dibuang lewat
+  RegisterReference atau ClearVehicleUpgradeFlags). Pertama kali: fStd / fJacked / fStopped dikira dari handling (x1.5
+  lowrider HF_HYDRAULICS_GEOMETRY). Pembilang: < CRAWL 20 + laju > 0.02 + pedal = naik ke CRAWL; <= ACTIVE 60 + laju
+  < 0.01 = turun ke 0 (0 = fStopped: kereta rendah bila berhenti). Cabang pad: HornJustDown (mobile IsReleased
+  WIDGET_HORN) = < JACKED 500 ? JACKED : ACTIVE + geometri + bunyi; selain tu kawalan roda: STATUS_PHYSICS =
+  aScriptControl, pad (GetHydraulicJump false) = kayu GetCarGunLeftRight(true, true) / GetCarGunUpDown(true, NULL, 2500,
+  true): mag = sqrt(lr2 + ud2) x 1.5 / 128, sudut = atan2(lr, ud) - pi/4, c30 = cos x mag, c21 = sin x mag, roda 0 depan
+  kiri max(0, -c30), 1 belakang kiri max(0, -c21), 2 depan kanan max(0, c21), 3 belakang kanan max(0, c30). Jacked:
+  fJacked -> fStd ikut kawalan; biasa: fStd -> fJacked. aScriptControl dikosongkan di hujung. Hon tak berbunyi bila
+  HF_HYDRAULICS_INSTALLED (ProcessSirenAndHorn(false)). Mobile: butang WIDGET_HYDRAULICS (CWidgetButtonHydraulics
+  FRONT / BACK / LEFT / RIGHT / FRONT_LEFT ...: depan = GetCarGunUpDown -128, kiri = GetCarGunLeftRight -128), joypad =
+  kayu kanan (UpDown = -RightStickY).
+- R5 / client lama: pad pemain lain = kekunci 200 (KEY_CROUCH hon, KEY_ANALOG_UP / DOWN / LEFT / RIGHT = kayu kanan,
+  numpad 8 / 2 / 4 / 6 PC; atas = -128 = roda depan). Client lama: hook HornJustDown (KEY_CROUCH baru),
+  GetCarGunLeftRight (KEY_ANALOG_LEFT / RIGHT, UJI79), GetCarGunUpDown (wKeyUD analog stereng), GetHydraulicJump 0 untuk
+  pemain jauh; tak pernah hantar KEY_ANALOG sendiri.
+- Teras vehicle_weapons.cpp: HydraulicState ikut pemain (kenderaan, kekunci terakhir, kiraan log); setiap 200 pemandu
+  lain: hon baru (KEY_CROUCH, bukan tekanan lama bila tukar kenderaan) + kekunci analog -> bila
+  game::vehicle_hydraulics(kenderaan): log "hydraulics of NAMA (id N): vehicle V model M up / down (KEY_CROUCH horn
+  pressed, #K)" / "... wheels front (analog keys 2048)" + game::remote_hydraulics(id, kenderaan, togol, lr, ud) setiap
+  paket. Reset dalam remote_vehicle_weapons_reset.
+- Jambatan hydraulics_gta.cpp (baru): vehicle_hydraulics = CAutomobile + HF_HYDRAULICS_INSTALLED; remote_hydraulics
+  simpan togol + kayu; hydraulics_remote_frame dari vehicle_remote_apply (selepas apply_inputs, bukan heli / kapal
+  terbang / bot): GetSpecialColModel (penuh = log sekali, langkau), togol = pembilang GetJackedCounter / ACTIVE 60 +
+  AddAudioEvent SUSPENSION_TRIGGER / HYDRAULIC, aScriptControl = cabang pad (kosong bila sync senyap), SetStatus
+  PHYSICS -> HydraulicControl() -> SetStatus asal. Hon kereta berhidraulik pemain lain = 0. hydraulics_local_keys
+  (vehicle_gta.cpp local_incar): keadaan butang hidraulik (GetWidget, tanpa IsTouched) atau kayu kanan joypad ->
+  KEY_ANALOG_* (ambang 64), log bila berubah.
+- Ujian: PAWN /s9j 7 langkah (Savanna 567 + 1087 di 2493, -1674 arah barat untuk MC_Walker; langkah 6 Savanna kedua
+  2507, -1674 untuk kau), OnPlayerKeyStateChange S9jWatch: KEY_CROUCH / KEY_ANALOG_* baru pemandu 567. NPC: mesej
+  MC_S9J_LOW langkah 1 (LowNext), PutPlayerInVehicle langkah 2 -> OnNPCEnterVehicle main mc_low (pemandu, 14 s: hon
+  1.5 s, depan 3-5 s, kiri 6-8 s, belakang kanan 9-11 s, hon 12 s), MODE_LOW tak ulang. Game palsu: komponen 1087 =
+  berhidraulik, remote_hydraulics log togol + perubahan kayu.
+- CI: Test_D cmd /s9j wait:30 (Test_D 1088 -> 1118 s, MC_Walker 1098 -> 1128 s). Semak tempatan: arm64 semua
+  jambatan, clang teras (amaran lama vehicle_state sahaja), test client link, pawncc 0 amaran.
+- 17 Dec 2026 21:16 MYT: CI ed20d46 LULUS kali pertama: PAWN 50057079420 (amx 17117253088), SA-MP test 50057079422 (5
+  bot 0 gagal, server 180/180), iOS 50057079653 (cubaan 1 "job was not acquired by Runner" kapasiti macOS, diulang:
+  IPA 17119673052, dSYM 17118714630, unit gagal 0; hydraulics_gta.cpp dibina). Seterusnya S9k (B1-B4 tetapan server +
+  A7 carjack).

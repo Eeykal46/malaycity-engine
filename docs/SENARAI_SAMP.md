@@ -50,6 +50,10 @@ PAWN bila ada server.
   dia (port R5), sudut muncung Hydra u32 dalam 200 (hantar + pakai), nitro GTA ikut KEY_FIRE dia + butang nitro telefon =
   KEY_FIRE. C4 dipecah dua (kerja separuh-separuh): seterusnya **S9j** = hidraulik pemain lain, kemudian **S9k** =
   B1-B4 + A7.
+- **S9j hidraulik pemain lain (17 Dis malam) siap, CI ed20d46 lulus** (`S9_PANDUAN.md` bahagian S9j, `/s9j`, NPC
+  `mc_low.rec`; jambatan baru `hydraulics_gta.cpp`, tiada pintu baru): `HydraulicControl` GTA setiap frame lewat cabang
+  kereta misi dengan kekunci 200 dia (hon = naik / turun, KEY_ANALOG_* = roda), butang hidraulik kau = KEY_ANALOG_*.
+  Seterusnya **S9k** = B1-B4 + A7.
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -397,7 +401,7 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | — | Senjata kenderaan udara pemain lain: Hunter (senapang + roket), Seasparrow / RC Baron / Rustler (senapang), Hydra (flare, peluru berpandu, kunci pencari haba); hantar kekunci pad PC sendiri dari masa tembakan GTA (S9g, A6 separuh 1) | sistem | siap (CI 355e86b) | belum | belum | belum |
 | — | Turret pemain lain: Rhino (meriam), pancutan air bomba / SWAT, arah turret ikut aim 203 mod 18; aim sendiri setiap kitaran sync 200 bila pandu kenderaan turret (S9h, A6 separuh 2) | sistem | siap (CI d784283) | belum | belum | belum |
 | — | Payung terjun pemain lain (objek 3131 + animasi objek ikut animasi PARACHUTE dia, dibuang bila senjata bukan 46 / naik kenderaan), muncung Hydra (u32 dalam 200, hantar + pakai), nitro pemain lain (KEY_FIRE dipegang = nitro GTA) + butang nitro telefon = KEY_FIRE (S9i, C4 separuh 1) | sistem | siap (CI e0a80c7) | belum | belum | belum |
-| — | Hidraulik pemain lain (S9j, C4 separuh 2) | sistem | belum | belum | belum | belum |
+| — | Hidraulik pemain lain (hon KEY_CROUCH = naik / turun, KEY_ANALOG_* = roda; `HydraulicControl` GTA lewat cabang kereta misi) + butang hidraulik sendiri = KEY_ANALOG_* (S9j, C4 separuh 2) | sistem | siap (CI ed20d46) | belum | belum | belum |
 | — | Tetapan server belum dipakai: EnableZoneNames, AllowInteriorWeapons, DisableInteriorEnterExits, bonus stunt (S9k, B1-B4) | sistem | belum | belum | belum | belum |
 | — | Carjack: pemain lain rampas kereta yang kita pandu (S9k, A7) | sistem | belum | belum | belum | belum |
 | — | Peluru kena objek (jenis 3 / 4; S12) | sistem | belum | belum | belum | belum |

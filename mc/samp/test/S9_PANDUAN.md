@@ -4,7 +4,7 @@ S9 dibahagi 3 batch (17 Dis 2026): **S9a** mati + letupan + stunt bonus, **S9b**
 Give/TakeDamage 115, kita mangsa, friendly fire), **S9c** kill feed (55, UI baru: demo gambar dulu).
 
 Keputusan user 16 Dis: uji telefon sekali di hujung (server SA-MP awam besar); panduan ni untuk ujian akhir + rujukan.
-Server ujian laptop (`mc_test`): konsol `phase S9i`, pulau `MALAYCITY TEST S9i`.
+Server ujian laptop (`mc_test`): konsol `phase S9j`, pulau `MALAYCITY TEST S9j`.
 
 ## S9a: mati + letupan + stunt bonus (17 Dis 2026)
 
@@ -589,3 +589,61 @@ Sultan. Objek payung, muncung dan nitro GTA sebenar = jambatan iOS (dibina CI iO
 | Payung terjun pemain lain (`special_action.cpp`, `special_gta.cpp`, `weapon_gta.cpp`) | siap (CI e0a80c7), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
 | Muncung Hydra hantar + pemain lain (`vehicles.cpp`, `vehicle_gta.cpp`, `remote_vehicle_gta.cpp`) | siap (CI e0a80c7), tunggu uji akhir | belum build (kod sama) | belum (F6) |
 | Nitro pemain lain + butang nitro kau = KEY_FIRE (`vehicle_weapons.cpp`, `remote_vehicle_gta.cpp`, `vehicle_gta.cpp`) | siap (CI e0a80c7), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+
+## S9j: hidraulik pemain lain (17 Dis 2026)
+
+Dari semakan semula (`docs/SAMP_TERTINGGAL.md` C4 separuh 2). Apa client lama + R5 buat, dan apa kita buat:
+
+| | R5 (PC) | Client Android lama | Kita (S9j) |
+|---|---|---|---|
+| Hidraulik kereta pemain lain | ped dia CPlayerPed, pad = kekunci 200: GTA `HydraulicControl` baca hon (KEY_CROUCH baru = naik / turun) dan kayu kanan (KEY_ANALOG_*, numpad 8 / 2 / 4 / 6) | hook `HornJustDown` (KEY_CROUCH) + `GetCarGunLeftRight` (KEY_ANALOG_LEFT / RIGHT); depan / belakang dari analog stereng | tanpa hook: `HydraulicControl` GTA yang sama dipanggil setiap frame lewat cabang kereta misi (kawalan roda dikira macam cabang pad), hon = naik / turun |
+| Hidraulik kau di skrin orang lain | numpad = KEY_ANALOG_* dalam 200 | tiada (KEY_ANALOG tak dihantar) | butang hidraulik GTA (sapu depan / belakang / kiri / kanan) = KEY_ANALOG_*; hon sudah dihantar (KEY_CROUCH) |
+
+- Kereta berhidraulik (komponen 1087) orang lain: rendah bila berhenti, naik bila jalan, hon = naik tinggi / turun
+  (bunyi hidraulik), roda melompat ikut kekunci dia. Kereta berhidraulik tiada bunyi hon (macam GTA: hon = hidraulik).
+- Had GTA: 4 kereta sahaja boleh guna hidraulik serentak (model perlanggaran khas GTA, dikongsi dengan lori sampah /
+  forklift). Kereta ke-5: log `vehicle V hydraulics skipped (GTA special collision slots full, 4)`.
+- Lompat hidraulik telefon (lepas butang hidraulik) tiada dalam sync SA-MP: orang lain tak nampak lompatan tu (R5 pun
+  tiada).
+- Log: `hydraulics of NAMA (id N): vehicle V model M up / down (KEY_CROUCH horn pressed, #K)`, `hydraulics of NAMA (id
+  N): vehicle V wheels front (analog keys 2048)`, `remote player N: vehicle V hydraulics jacked up (GTA
+  HydraulicControl)`, kau sendiri `my hydraulics: analog keys K sent in the in-car sync (packet 200)`.
+
+### Uji (`/s9j`, lepas S9i)
+
+Boleh dengan **NPC laptop** (rakaman pemandu baru `mc_low.rec`: salin `npcmodes` baru) atau telefon kedua bernama
+MC_Walker. Taip `/s9j`. Hijau `[TEST S9J] /s9j received: the hydraulics test starts`.
+
+| Langkah | Telefon patut nampak |
+|---|---|
+| 1 | kau di jalan depan rumah CJ, MC_Walker 10 m utara (pandang utara) |
+| 2-5 (NPC: semua dalam 14 s) | MC_Walker dalam Savanna berhidraulik: hon = kereta naik tinggi (bunyi hidraulik), roda depan melompat, roda kiri (kereta senget), (NPC: belakang kanan), hon = kereta turun |
+| 6 | kau dalam Savanna berhidraulik sendiri: tekan hon (naik / turun), sapu butang hidraulik ke depan / belakang / kiri / kanan |
+| 7 | kau keluar, Savanna dibuang |
+
+Akhir: hijau `[TEST S9J] done`. Konsol laptop: `[TEST S9J] keys: MC_Walker driver of model 567 pressed KEY_CROUCH`
+(+ `KEY_ANALOG_UP`, `KEY_ANALOG_LEFT`, NPC juga `KEY_ANALOG_DOWN` + `KEY_ANALOG_RIGHT`) dan baris sama untuk nama kau
+masa langkah 6 (hon + butang hidraulik kau sampai server).
+
+Ujian akhir server awam: kereta lowrider orang (Savanna, Blade, Voodoo, Remington ...) melompat / senget ikut dia, naik
+tinggi bila dia tekan hon. Pemain PC nampak hidraulik kau bila kau sapu butang hidraulik.
+
+Kalau pelik: kereta orang tak bergerak (log tiada `hydraulics of` = kereta tu tiada komponen 1087 di telefon kau atau
+dia tak tekan; ada `hydraulics of` tapi tiada `jacked up` = slot penuh, lihat `skipped`, hantar log); hidraulik kau tak
+nampak di PC (tiada `my hydraulics: analog keys` = butang hidraulik tak dibaca, hantar log).
+
+### CI
+
+MC_Walker (bot) dalam Savanna + 1087 ikut mesej `walker: ...`: `carkeys:2:0.3` (hon), `carkeys:2048:1.5` (roda
+depan), `carkeys:8192:1.5` (roda kiri), `carkeys:2:0.3` (hon). Test_D nampak `hydraulics of MC_Walker ... up / down`
+dua kali, `wheels front`, `wheels left` + game palsu `remote_hydraulics` (togol + kayu); lepas tu Test_D pandu Savanna
+sendiri (`carkeys:2:0.3`, `carkeys:4096:1.2`) dan MC_Walker nampak `up / down` + `wheels back`. Server baca
+KEY_CROUCH / KEY_ANALOG_* kedua-dua pemandu (tepat). Hidraulik GTA sebenar (`hydraulics_gta.cpp`) = jambatan iOS
+(dibina CI iOS), disahkan masa uji akhir.
+
+### Fungsi S9j ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Hidraulik pemain lain (`vehicle_weapons.cpp`, `hydraulics_gta.cpp`, `remote_vehicle_gta.cpp`) | siap (CI ed20d46), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Butang hidraulik kau = KEY_ANALOG_* (`hydraulics_gta.cpp`, `vehicle_gta.cpp`) | siap (CI ed20d46), tunggu uji akhir | belum build (kod sama) | belum (F6) |

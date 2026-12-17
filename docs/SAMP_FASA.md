@@ -222,8 +222,10 @@ dua kali.
   Rhino + pancutan air bomba / SWAT kod siap 17 Dis petang, lulus CI** (arah turret ikut aim 203 mod 18, aim turret
   sendiri setiap kitaran sync 200); **S9i payung terjun + muncung Hydra + nitro pemain lain kod siap 17 Dis malam, CI
   e0a80c7 lulus** (objek payung 3131 + animasi objek ikut animasi PARACHUTE dia, sudut muncung u32 dalam 200, nitro GTA
-  ikut KEY_FIRE dia; C4 dipecah dua); **S9j** hidraulik pemain lain; **S9k** tetapan server (nama kawasan, senjata
-  interior, penanda masuk / keluar, bonus stunt) + carjack.
+  ikut KEY_FIRE dia; C4 dipecah dua); **S9j hidraulik pemain lain kod siap 17 Dis malam, CI ed20d46 lulus**
+  (`HydraulicControl` GTA lewat cabang kereta misi dengan kekunci 200 dia: hon = naik / turun, KEY_ANALOG_* = roda;
+  butang hidraulik sendiri = KEY_ANALOG_*); **S9k** tetapan server (nama kawasan, senjata interior, penanda masuk /
+  keluar, bonus stunt) + carjack.
 - **S10 Dialog + senarai pemain (3):** ShowDialog 6 jenis (61) + OnDialogResponse (62), senarai pemain + OnPlayerClick
   Player (23).
 - **S11 TextDraw + teks skrin (10):** Show/Hide (134, 135), SetString (105), pilih + klik (83 dua arah) + model preview,
