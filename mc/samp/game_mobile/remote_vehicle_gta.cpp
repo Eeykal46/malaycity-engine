@@ -489,11 +489,15 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
     if (flies_or_floats(v))
         hold_course(v, r, now, stale);
     else
+    {
         apply_inputs(v, r, stale);
+        hydraulics_remote_frame(id, v, r.vehicle, stale);  // S9j: kereta berhidraulik (HydraulicControl GTA)
+    }
     correct_rotation(v, r.d);
-    // siren (bait sync), hon (KEY_CROUCH dalam kenderaan) macam CVehicle::ProcessSirenAndHorn pemain sendiri
+    // siren (bait sync), hon (KEY_CROUCH dalam kenderaan) macam CVehicle::ProcessSirenAndHorn pemain sendiri: kereta
+    // berhidraulik tiada hon (GTA ProcessSirenAndHorn(!HF_HYDRAULICS_INSTALLED ...): hon = hidraulik naik / turun)
     v->m_nVehicleFlags.bSirenOrAlarm = r.d.siren != 0 && !stale;
-    v->m_cHorn = (!stale && (r.d.keys & KeyHorn)) ? 1 : 0;
+    v->m_cHorn = (!stale && (r.d.keys & KeyHorn) && !(v->hFlagsLocal & HF_HYDRAULICS_INSTALLED)) ? 1 : 0;
     // condong penunggang motosikal (client R5 SetBikeLean: hanya bila sync beri nilai)
     if (CRideAnimData *ride = v->GetRideAnimData())
         if (std::fabs(r.d.lean) > 0.0001f && !stale)
@@ -541,6 +545,7 @@ void vehicle_remote_cleanup(uint16_t id)
 {
     if (id < Slots)
         Drives[id] = RemoteDrive();
+    hydraulics_remote_cleanup(id);  // S9j
 }
 }  // namespace game
 }  // namespace mcsamp

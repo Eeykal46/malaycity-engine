@@ -95,10 +95,13 @@
 // terjun (objek payung atas dia, ikut animasi dia), kemudian dalam Hydra (muncung enjin berpusing), kemudian dalam
 // Sultan bernitro (api nitro ekzos). NPC laptop: rakaman mc_para (payung sahaja); bot CI / telefon kedua: mesej
 // "walker: ...". Server cetak animasi + senjata MC_Walker dan KEY_FIRE dia dalam kenderaan.
+// S9j: hidraulik pemain lain. Taip /s9j: MC_Walker dalam Savanna berhidraulik 10 m utara kau: hon = naik, roda depan,
+// roda kiri, hon = turun; kemudian kau pandu Savanna berhidraulik sendiri (hon + butang hidraulik). NPC laptop: rakaman
+// pemandu mc_low; bot CI / telefon kedua: mesej "walker: ...". Server cetak KEY_CROUCH / KEY_ANALOG_* pemandu Savanna.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S9i"
+#define TEST_PHASE "S9j"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -116,6 +119,7 @@
 new WalkerId = INVALID_PLAYER_ID;
 new bool:S9fWatch;  // S9f: urutan /s9f jalan, OnPlayerKeyStateChange cetak KEY_FIRE MC_Walker
 new bool:S9iWatch;  // S9i: urutan /s9i jalan, OnPlayerKeyStateChange cetak KEY_FIRE MC_Walker dalam kenderaan
+new bool:S9jWatch;  // S9j: urutan /s9j jalan, OnPlayerKeyStateChange cetak kekunci hidraulik pemandu Savanna
 new S6Car = INVALID_VEHICLE_ID, S6Car2 = INVALID_VEHICLE_ID, S6Bike = INVALID_VEHICLE_ID;  // S6a
 new S8dFire[MAX_PLAYERS];  // S8d: KEY_FIRE ditekan sebagai penumpang semasa drive-by
 
@@ -180,7 +184,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -1071,6 +1075,33 @@ public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
     if (S9fWatch && playerid == WalkerId && (newkeys & KEY_FIRE) && !(oldkeys & KEY_FIRE))
     {
         printf("[TEST S9F] OnPlayerKeyStateChange: MC_Walker KEY_FIRE down with weapon %d", GetPlayerWeapon(playerid));
+    }
+    // S9j: kekunci hidraulik pemandu Savanna (sync 200): hon KEY_CROUCH, KEY_ANALOG_UP / DOWN / LEFT / RIGHT baru
+    if (S9jWatch && GetPlayerState(playerid) == PLAYER_STATE_DRIVER &&
+        GetVehicleModel(GetPlayerVehicleID(playerid)) == 567)
+    {
+        new name[MAX_PLAYER_NAME];
+        GetPlayerName(playerid, name, sizeof name);
+        if ((newkeys & KEY_CROUCH) && !(oldkeys & KEY_CROUCH))
+        {
+            printf("[TEST S9J] keys: %s driver of model 567 pressed KEY_CROUCH", name);
+        }
+        if ((newkeys & KEY_ANALOG_UP) && !(oldkeys & KEY_ANALOG_UP))
+        {
+            printf("[TEST S9J] keys: %s driver of model 567 pressed KEY_ANALOG_UP", name);
+        }
+        if ((newkeys & KEY_ANALOG_DOWN) && !(oldkeys & KEY_ANALOG_DOWN))
+        {
+            printf("[TEST S9J] keys: %s driver of model 567 pressed KEY_ANALOG_DOWN", name);
+        }
+        if ((newkeys & KEY_ANALOG_LEFT) && !(oldkeys & KEY_ANALOG_LEFT))
+        {
+            printf("[TEST S9J] keys: %s driver of model 567 pressed KEY_ANALOG_LEFT", name);
+        }
+        if ((newkeys & KEY_ANALOG_RIGHT) && !(oldkeys & KEY_ANALOG_RIGHT))
+        {
+            printf("[TEST S9J] keys: %s driver of model 567 pressed KEY_ANALOG_RIGHT", name);
+        }
     }
     // S9i: nitro MC_Walker (KEY_FIRE pemandu dalam sync 200)
     if (S9iWatch && playerid == WalkerId && (newkeys & KEY_FIRE) && !(oldkeys & KEY_FIRE) && IsPlayerInAnyVehicle(playerid))
@@ -3364,6 +3395,175 @@ public TestS9iStep(playerid)
     return 1;
 }
 
+// ---- S9j hidraulik pemain lain ----
+// SA-MP tiada sync hidraulik: pad pemandu = kekunci 200 (R5): hon (KEY_CROUCH) baru = kereta naik / turun, kekunci
+// analog (KEY_ANALOG_UP / DOWN / LEFT / RIGHT, numpad PC) = roda depan / belakang / kiri / kanan; setiap game jalankan
+// HydraulicControl GTA ikut kekunci tu. Bot CI: mesej "walker: ..." = "carkeys:<kekunci>:<saat>". NPC laptop: mesej
+// MC_S9J_LOW lalu PutPlayerInVehicle = rakaman pemandu mc_low (14 s). Telefon kedua bernama MC_Walker: ikut mesej.
+
+#define S9J_X 2493.0       // tempat rakaman NPC mc_low (npc/make_rec.py LOW_X, jalan y -1674)
+#define S9J_WALKER_Y -1674.0
+#define S9J_Y -1684.0
+#define S9J_Z 13.5
+#define S9J_CAR2_X 2507.0  // Savanna kau (langkah 6), di jalan timur Savanna MC_Walker
+
+forward TestS9jStep(playerid);
+
+stock S9jCar(playerid, const pvar[], Float:x, Float:y)
+{
+    new car = GetPVarInt(playerid, pvar);
+    if (car)
+    {
+        DestroyVehicle(car);
+    }
+    car = CreateVehicle(567, x, y, S9J_Z, 90.0, -1, -1, -1);  // Savanna (lowrider), arah barat macam rakaman
+    AddVehicleComponent(car, 1087);  // hidraulik
+    SetPVarInt(playerid, pvar, car);
+    return car;
+}
+
+public TestS9jStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        S9jWatch = false;
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s9j"), delay = 3000, car;
+    new walker = WalkerId;
+    if (walker != INVALID_PLAYER_ID && !IsPlayerConnected(walker))
+    {
+        walker = INVALID_PLAYER_ID;
+    }
+    new bool:npc = walker != INVALID_PLAYER_ID && IsPlayerNPC(walker);
+    new bool:bot = walker != INVALID_PLAYER_ID && !npc;
+    switch (step)
+    {
+        case 1:
+        {
+            S9jWatch = true;
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerInterior(playerid, 0);
+            if (IsPlayerInAnyVehicle(playerid))
+            {
+                RemovePlayerFromVehicle(playerid);
+            }
+            SetPlayerPos(playerid, S9J_X, S9J_Y, S9J_Z);
+            SetPlayerFacingAngle(playerid, 0.0);
+            SetPlayerHealth(playerid, 100.0);
+            SetPVarInt(playerid, "s9jcar", 0);
+            SetPVarInt(playerid, "s9jcar2", 0);
+            if (walker != INVALID_PLAYER_ID)
+            {
+                SetPlayerVirtualWorld(walker, 0);
+                SetPlayerInterior(walker, 0);
+            }
+            if (npc)
+            {
+                // kerusi pemandu seterusnya = rakaman mc_low; dihantar satu langkah sebelum PutPlayerInVehicle supaya
+                // mesej pasti sampai dulu
+                SendClientMessage(walker, -1, "MC_S9J_LOW");
+            }
+            if (bot)
+            {
+                if (IsPlayerInAnyVehicle(walker))
+                {
+                    RemovePlayerFromVehicle(walker);
+                }
+                SetPlayerPos(walker, S9J_X + 4.0, S9J_WALKER_Y, S9J_Z);
+                ResetPlayerWeapons(walker);
+            }
+            S5bSay(playerid, "[TEST S9J] step 1: MC_Walker stands 10 m north of you (look north)");
+        }
+        case 2:
+        {
+            car = S9jCar(playerid, "s9jcar", S9J_X, S9J_WALKER_Y);
+            if (npc)
+            {
+                PutPlayerInVehicle(walker, car, 0);  // OnNPCEnterVehicle: rakaman pemandu mc_low (mesej langkah 1)
+                S5bSay(playerid, "[TEST S9J] step 2: MC_Walker (NPC, 14 s) in a Savanna with hydraulics: horn = car up, front / left / back right wheels jump, horn = car down");
+                SetPVarInt(playerid, "s9j", 6);  // NPC: satu rakaman untuk langkah 2-5
+                SetTimerEx("TestS9jStep", 15000, false, "i", playerid);
+                return 1;
+            }
+            if (walker != INVALID_PLAYER_ID)
+            {
+                PutPlayerInVehicle(walker, car, 0);
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9J] walker: hydraulics up now");
+            }
+            S5bSay(playerid, "[TEST S9J] step 2: MC_Walker sits in a Savanna with hydraulics and presses the horn: the car rises (hydraulics sound)");
+            delay = 4000;
+        }
+        case 3:
+        {
+            if (bot)
+            {
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9J] walker: front wheels now");
+            }
+            S5bSay(playerid, "[TEST S9J] step 3: MC_Walker moves the front wheels (the front of the Savanna jumps)");
+        }
+        case 4:
+        {
+            if (bot)
+            {
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9J] walker: left wheels now");
+            }
+            S5bSay(playerid, "[TEST S9J] step 4: MC_Walker moves the left wheels (the Savanna tilts)");
+        }
+        case 5:
+        {
+            if (bot)
+            {
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9J] walker: hydraulics down now");
+            }
+            S5bSay(playerid, "[TEST S9J] step 5: MC_Walker presses the horn again: the car goes back down");
+        }
+        case 6:
+        {
+            if (walker != INVALID_PLAYER_ID && IsPlayerInAnyVehicle(walker))
+            {
+                RemovePlayerFromVehicle(walker);
+            }
+            car = S9jCar(playerid, "s9jcar2", S9J_CAR2_X, S9J_WALKER_Y);
+            PutPlayerInVehicle(playerid, car, 0);
+            S5bSay(playerid, "[TEST S9J] step 6: you drive a Savanna with hydraulics: press the horn (up / down), then swipe the hydraulics button (wheels)");
+            delay = 8000;
+        }
+        case 7:
+        {
+            if (IsPlayerInAnyVehicle(playerid))
+            {
+                RemovePlayerFromVehicle(playerid);
+            }
+            S5bSay(playerid, "[TEST S9J] step 7: out of the Savanna");
+            delay = 2000;
+        }
+        default:
+        {
+            S9jWatch = false;
+            car = GetPVarInt(playerid, "s9jcar");
+            if (car)
+            {
+                DestroyVehicle(car);
+            }
+            car = GetPVarInt(playerid, "s9jcar2");
+            if (car)
+            {
+                DestroyVehicle(car);
+            }
+            SetPVarInt(playerid, "s9jcar", 0);
+            SetPVarInt(playerid, "s9jcar2", 0);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S9J] done");
+            printf("[TEST S9J] done: id %d, all S9j steps sent by the server", playerid);
+            SetPVarInt(playerid, "s9j", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s9j", step + 1);
+    SetTimerEx("TestS9jStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // SA-MP tiada sync projektil: setiap game buat roket / bom tangan / api pemain lain sendiri ikut senjata + kekunci dia.
 // Bot CI: mesej "walker: ..." = "fire" (bidik + tembak RPG) / "hold:<s>" (KEY_FIRE ditahan). NPC laptop: rakaman
 // mc_arms sekali (MC_S9F_ARMS). Telefon kedua bernama MC_Walker: ikut mesej sendiri. Semua ke timur sepanjang jalan,
@@ -4140,6 +4340,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS9bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S9B] /s9b received: the bullet + damage test starts");
         printf("[TEST S9B] sequence started by /s9b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s9j", true))
+    {
+        new step = GetPVarInt(playerid, "s9j");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S9J] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s9j", 1);
+        SetTimerEx("TestS9jStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S9J] /s9j received: the hydraulics test starts");
+        printf("[TEST S9J] sequence started by /s9j (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s9i", true))

@@ -50,6 +50,11 @@ void turret_remote_apply(uint16_t id, CPed *ped);
 void turret_cleanup(uint16_t id);
 uint16_t turret_local_keys(CVehicle *v);
 uint16_t vehicle_weapon_local_keys(CVehicle *v);
+// S9j (hydraulics_gta.cpp): hidraulik kereta pemain lain setiap frame (HydraulicControl GTA dengan kayu dari sync 200)
+// + buang; pemain sendiri: KEY_ANALOG_* dari butang hidraulik GTA / kayu kanan joypad
+void hydraulics_remote_frame(uint16_t id, CVehicle *v, uint16_t vehicle, bool stale);
+void hydraulics_remote_cleanup(uint16_t id);
+uint16_t hydraulics_local_keys(CVehicle *v);
 // S6a (vehicle_gta.cpp): kenderaan GTA untuk id SA-MP (NULL = tiada / dibuang GTA) dan sebaliknya (0xFFFF = bukan
 // kenderaan server)
 CVehicle *vehicle_of(uint16_t id);

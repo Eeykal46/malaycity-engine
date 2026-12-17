@@ -17,6 +17,9 @@
 //   ditahan) = pancutan air setiap frame
 //   RC Tiger: HasTurret (aim dihantar) tapi TankControl tembak hanya bila STATUS_REMOTE_CONTROLLED (mod RC GTA)
 // Aim 203 + kekunci kekal sampai paket seterusnya (R5 tiada had masa: client PC hantar 200 hanya bila data berubah).
+// S9i nitro + S9j hidraulik (C4): pad PC dari kekunci 200 yang sama: KEY_FIRE = GetNitroFired (NitrousControl);
+// KEY_CROUCH = hon (HornJustDown: hidraulik naik / turun), KEY_ANALOG_UP / DOWN / LEFT / RIGHT = kayu kanan (numpad
+// 8 / 2 / 4 / 6 PC; GetCarGunUpDown / LeftRight -128 / 128 dalam HydraulicControl = roda depan / belakang / kiri / kanan).
 #include "vehicle_weapons.h"
 
 #include "game.h"
@@ -66,6 +69,33 @@ struct NitroState
     unsigned presses = 0;
 };
 NitroState Nitros[MaxPlayers];
+
+// ---- S9j hidraulik: kereta berhidraulik (GTA HF_HYDRAULICS_INSTALLED, komponen 1087) pemandu pemain lain
+constexpr uint16_t KeyHorn = 2;  // KEY_CROUCH dalam kenderaan = hon
+constexpr uint16_t KeyAnalogUp = 2048, KeyAnalogDown = 4096, KeyAnalogLeft = 8192, KeyAnalogRight = 16384;
+constexpr uint16_t KeyAnalog = KeyAnalogUp | KeyAnalogDown | KeyAnalogLeft | KeyAnalogRight;
+struct HydraulicState
+{
+    uint16_t vehicle = NoVehicle;
+    uint16_t keys = 0;
+    unsigned toggles = 0, moves = 0;
+};
+HydraulicState Hydraulics[MaxPlayers];
+
+// kayu kanan dari kekunci analog: -1 / 0 / 1 (dua-dua arah = 0, macam pad tanpa arah)
+int8_t stick_of(uint16_t keys, uint16_t minus, uint16_t plus)
+{
+    const bool m = (keys & minus) != 0, p = (keys & plus) != 0;
+    return m && !p ? -1 : p && !m ? 1 : 0;
+}
+
+const char *wheels_text(int8_t lr, int8_t ud)
+{
+    static const char *const names[3][3] = {{"front left", "front", "front right"},
+                                            {"left", "level (no wheel)", "right"},
+                                            {"back left", "back", "back right"}};
+    return names[ud + 1][lr + 1];
+}
 
 // ---- S9h turret
 enum class Turret
@@ -298,6 +328,37 @@ void remote_vehicle_weapons(uint16_t id, uint16_t vehicle, int model, uint16_t k
     }
     if (held)
         game::remote_nitro(id, vehicle, nitro_pressed);
+    // S9j: hidraulik (R5 HydraulicControl dengan pad dia): hon baru = naik / turun, kekunci analog = roda. Dihantar setiap
+    // 200 kereta berhidraulik; jambatan jalankan HydraulicControl GTA setiap frame dengan kayu terakhir.
+    HydraulicState &h = Hydraulics[id];
+    if (h.vehicle != vehicle)
+    {
+        h = HydraulicState();
+        h.vehicle = vehicle;
+        h.keys = keys;  // kenderaan baru: hon yang sudah ditekan bukan tekanan baru
+    }
+    const bool toggle = (keys & KeyHorn) && !(h.keys & KeyHorn);
+    const bool moved = (keys & KeyAnalog) != (h.keys & KeyAnalog);
+    h.keys = keys;
+    if (game::vehicle_hydraulics(vehicle))
+    {
+        const int8_t lr = stick_of(keys, KeyAnalogLeft, KeyAnalogRight);
+        const int8_t ud = stick_of(keys, KeyAnalogUp, KeyAnalogDown);
+        char name[64];
+        if (toggle && (++h.toggles <= 20 || h.toggles % 100 == 0))
+        {
+            log_name(id, name, sizeof(name));
+            mc_samp_log("hydraulics of %s (id %u): vehicle %u model %d up / down (KEY_CROUCH horn pressed, #%u)", name,
+                        (unsigned)id, (unsigned)vehicle, model, h.toggles);
+        }
+        if (moved && (++h.moves <= 40 || h.moves % 100 == 0))
+        {
+            log_name(id, name, sizeof(name));
+            mc_samp_log("hydraulics of %s (id %u): vehicle %u wheels %s (analog keys %u)", name, (unsigned)id,
+                        (unsigned)vehicle, wheels_text(lr, ud), (unsigned)(keys & KeyAnalog));
+        }
+        game::remote_hydraulics(id, vehicle, toggle, lr, ud);
+    }
     AirState &s = States[id];
     const Air air = air_of(model);
     if (air == Air::None)
@@ -375,5 +436,6 @@ void remote_vehicle_weapons_reset(uint16_t id)
     air_stop(id);
     turret_stop(id);
     Nitros[id] = NitroState();
+    Hydraulics[id] = HydraulicState();
 }
 }  // namespace mcsamp

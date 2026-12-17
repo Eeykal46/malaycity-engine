@@ -510,6 +510,13 @@ void remote_parachute(uint16_t id, const char *anim);
 // kereta tu kalau komponen nitro ada (macam NitrousControl pad dia: dipanggil setiap sync 200 semasa ditekan, nitro
 // jalan bila tabung penuh semula). pressed = baru ditekan (log).
 void remote_nitro(uint16_t id, uint16_t vehicle, bool pressed);
+// ---- S9j hidraulik pemain lain (docs/SAMP_TERTINGGAL.md C4 separuh 2). R5: pad dia = kekunci 200, GTA HydraulicControl
+// baca hon (KEY_CROUCH baru = kereta naik / turun) dan kayu kanan (KEY_ANALOG_*, numpad PC) = roda dia.
+bool vehicle_hydraulics(uint16_t vehicle);  // kereta ni ada hidraulik dipasang (komponen 1087: HF_HYDRAULICS_INSTALLED)
+// Setiap sync 200 pemandu kereta berhidraulik: toggle = hon baru ditekan; lr -1 kiri / 1 kanan, ud -1 depan / 1 belakang
+// (macam GetCarGunLeftRight / GetCarGunUpDown -128 / 128). Jambatan jalankan HydraulicControl setiap frame (kayu
+// terakhir, kosong bila sync senyap) supaya kereta rendah bila berhenti / naik bila jalan macam GTA.
+void remote_hydraulics(uint16_t id, uint16_t vehicle, bool toggle, int8_t lr, int8_t ud);
 // ---- S9g senjata kenderaan udara pemain lain (docs/SAMP_TERTINGGAL.md A6 separuh 1). Client SA-MP PC: kekunci 200 jadi
 // pad ped pemain lain, GTA tembak senjata kenderaan dia (CVehicle::ProcessWeapons). Teras (vehicle_weapons.cpp) tukar
 // kekunci jadi niat tembak ikut model; jambatan tembak dengan fungsi GTA (pemilik = kenderaan dia: kena kita = rosak GTA

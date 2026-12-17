@@ -1911,6 +1911,29 @@ void remote_nitro(uint16_t id, uint16_t vehicle, bool pressed)
                 nos ? "nitro on (component 1010)" : "no nitro component");
 }
 
+// S9j: hidraulik pemain lain (jambatan sebenar: HydraulicControl GTA setiap frame lewat cabang STATUS_PHYSICS). Palsu:
+// komponen 1087 = berhidraulik; log bila hon baru ditekan atau kayu berubah.
+bool vehicle_hydraulics(uint16_t vehicle)
+{
+    return vehicle < 2000 && Vehicles[vehicle].exists &&
+           std::find(Vehicles[vehicle].components.begin(), Vehicles[vehicle].components.end(), (uint16_t)1087) !=
+               Vehicles[vehicle].components.end();
+}
+
+void remote_hydraulics(uint16_t id, uint16_t vehicle, bool toggle, int8_t lr, int8_t ud)
+{
+    static int8_t last_lr[1004], last_ud[1004];
+    if (id >= 1004)
+        return;
+    if (toggle)
+        mc_samp_log("FAKE remote_hydraulics id %u vehicle %u: up / down toggle", (unsigned)id, (unsigned)vehicle);
+    if (lr != last_lr[id] || ud != last_ud[id])
+        mc_samp_log("FAKE remote_hydraulics id %u vehicle %u: stick lr %d ud %d", (unsigned)id, (unsigned)vehicle,
+                    (int)lr, (int)ud);
+    last_lr[id] = lr;
+    last_ud[id] = ud;
+}
+
 // ---- S6c butang G: panel kerusi palsu. Titik pintu ikut kedudukan kenderaan sahaja (kamera palsu tetap), jadi "gq"
 // dihantar bila kenderaan bergerak, bukan setiap langkah pemain.
 const char *fake_vehicle_name(int32_t model)

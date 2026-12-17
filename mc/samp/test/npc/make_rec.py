@@ -13,6 +13,10 @@
 # ikut urutan /s9f: RPG bidik + tembak satu roket, bom tangan (KEY_FIRE 0.6 s), molotov (0.3 s), flamethrower (api 2 s),
 # satchel (0.4 s), detonator (tekan 0.3 s), tangan kosong; kira-kira 25 s. SA-MP tiada sync projektil: telefon tembak /
 # baling / sembur sendiri ikut senjata + kekunci dalam sync on-foot (S9f), jadi NPC cukup untuk uji.
+# S9j: rakaman PEMANDU mc_low (arg "low"): Savanna berhidraulik diam di jalan MC_Walker (2493, -1674, arah barat),
+# kekunci dari masa ke masa: hon (KEY_CROUCH) 1.5 s = naik, KEY_ANALOG_UP 3-5 s = roda depan, KEY_ANALOG_LEFT 6-8 s =
+# roda kiri, KEY_ANALOG_DOWN + RIGHT 9-11 s = belakang kanan, hon 12 s = turun; 14 s. Telefon jalankan HydraulicControl
+# GTA ikut kekunci ni (S9j, R5 pad pemain lain).
 # S9i: rakaman mc_para (arg "para"): MC_Walker turun dengan payung terjun di tempat rakaman mc_aim, 40 m ke tanah dalam
 # 14 s, senjata 46 + animasi PARACHUTE (terjun bebas, buka, terapung, belok kiri, terapung, mendarat), kemudian senjata 0
 # di tanah (payung dibuang). Telefon cipta objek payung 3131 pada ped dia ikut animasi (S9i, R5 ProcessParachuteEvent).
@@ -32,7 +36,7 @@
 # int 1), blok 67 bait = u32 masa + INCAR_SYNC_DATA 63 bait (id kenderaan, lr, ud, kekunci, quaternion w x y z, pos xyz,
 # laju xyz, f32 nyawa kenderaan, nyawa, perisai, senjata, siren, gear, u16 treler, f32 laju keretapi); samp-npc tolak
 # fail yang saiznya bukan gandaan 67 (bot/net/netgame.cpp decomp SA-MP).
-#   python3 make_rec.py <output.rec> [walk | show | aim | drive | surf | arms | para]
+#   python3 make_rec.py <output.rec> [walk | show | aim | drive | surf | arms | para | low]
 import math
 import struct
 import sys
@@ -166,6 +170,26 @@ def build_arms():
     hold(300, WEAPON_DETONATOR, KEY_FIRE)        # letup: satchel dia sahaja
     hold(2000, 0, 0)                             # tangan kosong
     return blocks, time_ms
+
+
+# S9j: hidraulik (kekunci a_samp dalam kenderaan)
+KEY_CROUCH = 2           # hon
+KEY_ANALOG_UP = 2048
+KEY_ANALOG_DOWN = 4096
+KEY_ANALOG_LEFT = 8192
+KEY_ANALOG_RIGHT = 16384
+LOW_X = 2493.0           # S9J_X mc_test.pwn (Savanna di jalan MC_Walker)
+
+
+def build_low():
+    blocks = []
+    steps = [(0, 1500, 0), (1500, 1800, KEY_CROUCH), (1800, 3000, 0), (3000, 5000, KEY_ANALOG_UP), (5000, 6000, 0),
+             (6000, 8000, KEY_ANALOG_LEFT), (8000, 9000, 0), (9000, 11000, KEY_ANALOG_DOWN | KEY_ANALOG_RIGHT),
+             (11000, 12000, 0), (12000, 12300, KEY_CROUCH), (12300, 14000, 0)]
+    for start, end, keys in steps:
+        for time_ms in range(start, end, STEP_MS):
+            blocks.append(drive_block(time_ms, LOW_X, 0.0, keys, 1000.0))
+    return blocks, 14000
 
 
 # S9i: payung terjun (ID jadual anim_names.cpp, senjata 46)
@@ -308,15 +332,15 @@ def build():
 
 
 def main():
-    kinds = ("walk", "show", "aim", "drive", "surf", "arms", "para")
+    kinds = ("walk", "show", "aim", "drive", "surf", "arms", "para", "low")
     if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in kinds):
-        print("usage: make_rec.py <output.rec> [walk | show | aim | drive | surf | arms | para]", file=sys.stderr)
+        print("usage: make_rec.py <output.rec> [walk | show | aim | drive | surf | arms | para | low]", file=sys.stderr)
         return 2
     kind = sys.argv[2] if len(sys.argv) == 3 else "walk"
     builders = {"walk": build, "show": build_show, "aim": build_aim, "drive": build_drive, "surf": build_surf,
-                "arms": build_arms, "para": build_para}
+                "arms": build_arms, "para": build_para, "low": build_low}
     blocks, duration = builders[kind]()
-    rec_type, size = (1, 67) if kind == "drive" else (2, 72)  # 1 pemandu, 2 on-foot
+    rec_type, size = (1, 67) if kind in ("drive", "low") else (2, 72)  # 1 pemandu, 2 on-foot
     with open(sys.argv[1], "wb") as f:
         f.write(struct.pack("<ii", 1000, rec_type))
         for b in blocks:

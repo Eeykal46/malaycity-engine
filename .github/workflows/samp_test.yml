@@ -138,7 +138,7 @@ jobs:
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync) + S8a (vehicle mods + mod shop) + S8b (cuffed passenger) + S8c (vehicle surfing) + S8d (passenger drive-by) + S8e (trains) + S9a (death + explosions) + S9b (bullets + damage + friendly fire) + S9c (kill feed) + S9d (melee + driver drive-by) + S9e (other players' bullets = GTA bullets) + S9f (other players' projectiles + flamethrower) + S9g (air vehicle weapons) + S9h (turrets) + S9i (parachute + Hydra nozzles + nitro)
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync) + S8a (vehicle mods + mod shop) + S8b (cuffed passenger) + S8c (vehicle surfing) + S8d (passenger drive-by) + S8e (trains) + S9a (death + explosions) + S9b (bullets + damage + friendly fire) + S9c (kill feed) + S9d (melee + driver drive-by) + S9e (other players' bullets = GTA bullets) + S9f (other players' projectiles + flamethrower) + S9g (air vehicle weapons) + S9h (turrets) + S9i (parachute + Hydra nozzles + nitro) + S9j (hydraulics)
         run: |
           cd Server
           mkfifo console
@@ -227,11 +227,16 @@ jobs:
           # S9i ~25 s: MC_Walker ikut mesej "walker: ...": payung terjun ("anim:PARACHUTE:PARA_float:4" dengan senjata 46
           # dari server, 60 m atas jalan), Hydra (muncung palsu 2500 dalam medan 200), Sultan + nitro 1010 ("carkeys:4:0.5"
           # = KEY_FIRE pemandu). Test_D nampak animasi payung (jambatan palsu remote_parachute), muncung Hydra, nitro
-          # (remote_nitro: komponen 1010 ada); server baca animasi + senjata MC_Walker + KEY_FIRE dia. /q selepas S9i.
+          # (remote_nitro: komponen 1010 ada); server baca animasi + senjata MC_Walker + KEY_FIRE dia.
+          # S9j ~27 s: MC_Walker pandu Savanna + hidraulik 1087 ikut mesej "walker: ..." ("carkeys:2:0.3" hon = naik /
+          # turun, "carkeys:2048:1.5" roda depan, "carkeys:8192:1.5" roda kiri); Test_D nampak hidraulik dia (teras
+          # vehicle_weapons.cpp + game palsu remote_hydraulics), lepas tu Test_D pandu Savanna sendiri ("carkeys:2:0.3",
+          # "carkeys:4096:1.2" roda belakang) dan MC_Walker nampak; server baca KEY_CROUCH / KEY_ANALOG_* kedua-dua. /q
+          # selepas S9j.
           mkdir -p /tmp/mc_samp_test/Test_D/SAMP/fonts
           python3 -c "import sys; sys.stdout.buffer.write(b'\x00\x01\x00\x00' + bytes(range(256)) * 8 + b'\x7f')" \
             > /tmp/mc_samp_test/Test_D/SAMP/fonts/gtaweap3.ttf
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 1098 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 1128 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -350,11 +355,20 @@ jobs:
             "line:GivePlayerWeapon 46 ammo 1" "log:FAKE anim self PARACHUTE:PARA_float for 4.0 s, weapon 46" \
             "line:in vehicle|(model 520) as driver" "line:in vehicle|(model 560) as driver" \
             "line:FAKE car keys 4 for 0.50 s (vehicle" \
+            "on:[TEST_S9J]_walker:_hydraulics_up_now=carkeys:2:0.3@1.5" \
+            "on:[TEST_S9J]_walker:_front_wheels_now=carkeys:2048:1.5@0.5" \
+            "on:[TEST_S9J]_walker:_left_wheels_now=carkeys:8192:1.5@0.5" \
+            "on:[TEST_S9J]_walker:_hydraulics_down_now=carkeys:2:0.3@0.5" \
+            "line:in vehicle|(model 567) as driver" "count:2:FAKE car keys 2 for 0.30 s (vehicle" \
+            "line:FAKE car keys 2048 for 1.50 s (vehicle" "line:FAKE car keys 8192 for 1.50 s (vehicle" \
+            "line:hydraulics of Test_D (id|model 567 up / down (KEY_CROUCH horn pressed, #1)" \
+            "line:hydraulics of Test_D (id|wheels back (analog keys 4096)" \
+            "line:FAKE remote_hydraulics id|up / down toggle" "line:FAKE remote_hydraulics id|stick lr 0 ud 1" \
             > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 1088 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 1118 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -364,7 +378,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
@@ -597,6 +611,14 @@ jobs:
             "line:Hydra nozzles of MC_Walker (id|angle 2500 (previous 2500, 5000 = straight down)" \
             "line:nitro of MC_Walker (id|model 560 (KEY_FIRE pressed" \
             "line:FAKE remote_nitro id|: nitro on (component 1010)" "log:[TEST S9I] done" \
+            "on:[TEST_S9J]_step_6:=carkeys:2:0.3@1.5" "on:[TEST_S9J]_step_6:=carkeys:4096:1.2@3" \
+            "line:hydraulics of MC_Walker (id|model 567 up / down (KEY_CROUCH horn pressed, #1)" \
+            "line:hydraulics of MC_Walker (id|model 567 up / down (KEY_CROUCH horn pressed, #2)" \
+            "line:hydraulics of MC_Walker (id|wheels front (analog keys 2048)" \
+            "line:hydraulics of MC_Walker (id|wheels left (analog keys 8192)" \
+            "count:2:up / down toggle" "line:FAKE remote_hydraulics id|stick lr 0 ud -1" \
+            "line:FAKE remote_hydraulics id|stick lr -1 ud 0" "line:FAKE car keys 4096 for 1.20 s (vehicle" \
+            "log:[TEST S9J] done" \
             "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
             "line:crash report: running:" "line:crash report: last SA-MP log lines:" \
             > client_d.log 2>&1 || rd=$?
@@ -824,6 +846,14 @@ jobs:
           check_server "\[TEST S9I\] MC_Walker animation index 965 (PARACHUTE:PARA_FLOAT), weapon 46" 1
           check_server_exact "\[TEST S9I\] OnPlayerKeyStateChange: MC_Walker KEY_FIRE down in vehicle model 560" 1
           check_server "\[TEST S9I\] done" 1
+          # S9j: kekunci hidraulik (hon KEY_CROUCH, KEY_ANALOG_*) MC_Walker + Test_D dalam Savanna sampai server
+          check_server "\[TEST S9J\] sequence started by /s9j" 1
+          check_server_exact "\[TEST S9J\] keys: MC_Walker driver of model 567 pressed KEY_CROUCH" 2
+          check_server_exact "\[TEST S9J\] keys: MC_Walker driver of model 567 pressed KEY_ANALOG_UP" 1
+          check_server_exact "\[TEST S9J\] keys: MC_Walker driver of model 567 pressed KEY_ANALOG_LEFT" 1
+          check_server_exact "\[TEST S9J\] keys: Test_D driver of model 567 pressed KEY_CROUCH" 1
+          check_server_exact "\[TEST S9J\] keys: Test_D driver of model 567 pressed KEY_ANALOG_DOWN" 1
+          check_server "\[TEST S9J\] done" 1
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"
