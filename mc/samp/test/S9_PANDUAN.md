@@ -4,7 +4,7 @@ S9 dibahagi 3 batch (17 Dis 2026): **S9a** mati + letupan + stunt bonus, **S9b**
 Give/TakeDamage 115, kita mangsa, friendly fire), **S9c** kill feed (55, UI baru: demo gambar dulu).
 
 Keputusan user 16 Dis: uji telefon sekali di hujung (server SA-MP awam besar); panduan ni untuk ujian akhir + rujukan.
-Server ujian laptop (`mc_test`): konsol `phase S9j`, pulau `MALAYCITY TEST S9j`.
+Server ujian laptop (`mc_test`): konsol `phase S9k`, pulau `MALAYCITY TEST S9k`.
 
 ## S9a: mati + letupan + stunt bonus (17 Dis 2026)
 
@@ -647,3 +647,64 @@ KEY_CROUCH / KEY_ANALOG_* kedua-dua pemandu (tepat). Hidraulik GTA sebenar (`hyd
 |---|---|---|---|
 | Hidraulik pemain lain (`vehicle_weapons.cpp`, `hydraulics_gta.cpp`, `remote_vehicle_gta.cpp`) | siap (CI ed20d46), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
 | Butang hidraulik kau = KEY_ANALOG_* (`hydraulics_gta.cpp`, `vehicle_gta.cpp`) | siap (CI ed20d46), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+
+## S9k: tetapan server + carjack (17 Dis 2026)
+
+Dari semakan semula (`docs/SAMP_TERTINGGAL.md` B1-B4 + A7). Apa client lama + R5 buat, dan apa kita buat:
+
+| # | Tetapan | R5 (PC) | Client Android lama | Kita (S9k) |
+|---|---|---|---|---|
+| B1 | Nama kawasan GTA (bawah kanan: "Grove Street" ...) | sorok masa sambung / mati / pilih kelas, 1 s lepas spawn ikut InitGame (arahan 09BA) | sama | sama (`CHud::bScriptDontDisplayAreaName` setiap frame). SA-MP 0.3.7 sentiasa hantar 0 (EnableZoneNames dibuang sejak 0.3) = nama kawasan tak keluar; open.mp boleh hidupkan (`use_zone_names`) |
+| B2 | `AllowInteriorWeapons` | tiada kesan (wiki SA-MP / open.mp: "does not work in the current SA:MP version") | tiada | tiada (sama macam SA-MP asli: senjata boleh guna dalam interior) |
+| B3 | `DisableInteriorEnterExits` | bendera semua penanda masuk / keluar GTA dikosongkan | sama (32-bit sahaja; 64-bit tiada) | sama, semua telefon (`CEntryExit::flags`): kon kuning hilang, tak boleh masuk bangunan lewat pintu GTA |
+| B4 | Bonus stunt (`EnableStuntBonusForAll / ForPlayer`) | tulis global $709 skrip SA-MP (thread HJ semak sebelum beri wang wheelie / dua roda / lompatan) | dimatikan (komen) | sama macam R5 (`CTheScripts::ScriptSpace`, disemak dulu main.scm skrip SA-MP). Penting untuk server awam: bonus mati = wang tak naik sendiri (anti-cheat wang) |
+| A7 | Carjack (orang rampas kereta yang kau pandu) | dia dari atas kaki terus jadi pemandu kereta kau = kau keluar serta-merta 1 m atas + "Car Jacked!" | sama (tapi guna kedudukan ped dia) | ikut R5: keluar 1 m atas kedudukan kau, tanpa RPC 154, notis pulau "Car jacked!" (English, gaya launcher), baru ped dia duduk |
+
+- Log: `zone names (GTA area names): shown / hidden (server EnableZoneNames N)`, `InitGame DisableInteriorEnterExits:
+  N entry / exit markers disabled (like SA-MP)`, `InitGame stunt bonus on: SA-MP script global $709 set`,
+  `EnableStuntBonusForPlayer: off (SA-MP script global $709 set)`, `car jacked by NAMA (id N): vehicle V, out of the
+  vehicle 1 m above (like SA-MP)`. Kalau main.scm bukan skrip SA-MP: `stunt bonus: main.scm global space ends at ...
+  global not written` (bonus ikut skrip, hantar log).
+- Gamemode ujian kini panggil `DisableInteriorEnterExits()` dalam OnGameModeInit: penanda kuning (contoh pintu rumah CJ)
+  hilang dalam semua fasa (kebanyakan server SA-MP buat sama).
+
+### Uji (`/s9k`, lepas S9j)
+
+Boleh dengan **NPC laptop** (carjack guna rakaman pemandu lama `mc_drive.rec`) atau telefon kedua bernama MC_Walker.
+Taip `/s9k`. Hijau `[TEST S9K] /s9k received: the server settings + carjack test starts`.
+
+| Langkah | Telefon patut nampak |
+|---|---|
+| 1 | tiada kon kuning di pintu rumah CJ; nama kawasan tak keluar (samp-server 0.3.7 = sentiasa mati) |
+| 2 | kau atas NRG-500, bonus stunt OFF: buat wheelie 5 s: **tiada** "WHEELIE BONUS", wang tak naik |
+| 3 | bonus stunt ON: wheelie lagi: teks bonus + wang naik (skrip SA-MP) |
+| 4 | kau pandu Sultan (jangan keluar) |
+| 5 | MC_Walker diletak di kerusi pemandu: kau tercampak keluar sedikit atas kereta + notis pulau merah "Car jacked!"; NPC: dia pandu Sultan ke barat |
+| 6 | dia keluar |
+
+Akhir: hijau `[TEST S9K] done`. Konsol laptop: `[TEST S9K] after the jack: NAMA state 1 (1 = on foot), MC_Walker
+state 2 (2 = driver)`. Tak pandai wheelie: langkah 2-3 boleh dilangkau (tengok log telefon `EnableStuntBonusForPlayer`).
+
+Ujian akhir server awam: kereta kau dirampas orang (dia tekan masuk di pintu pemandu): kau keluar + "Car jacked!",
+dia bawa kereta. Server yang matikan bonus stunt: wheelie / lompatan tak beri wang.
+
+Kalau pelik: masih ada kon kuning walaupun server panggil DisableInteriorEnterExits (log tiada `InitGame
+DisableInteriorEnterExits`, hantar log); dirampas tapi kau kekal dalam kereta (log tiada `car jacked by`, hantar log +
+rakaman); bonus stunt masih beri wang bila OFF (log `global not written` = main.scm bukan skrip SA-MP, hantar log).
+
+### CI
+
+InitGame: gamemode panggil DisableInteriorEnterExits, config open.mp `use_zone_names` hidup. Test_D nampak `InitGame
+DisableInteriorEnterExits: 3 entry / exit markers disabled` + game palsu `disable_enter_exits`, nama kawasan `shown` 1 s
+lepas spawn dan `hidden` bila mati (S9a), `InitGame stunt bonus ... $709 set`, RPC 104 OFF / ON (`stunt_bonus`). Carjack:
+Test_D pandu Sultan, server PutPlayerInVehicle MC_Walker ke kerusi pemandu: Test_D `car jacked by MC_Walker ... 1 m
+above`, game palsu `local_jacked`, notis `UI note_srv ... Car jacked!`; server baca Test_D atas kaki (1) + MC_Walker
+pemandu (2). Kesan GTA sebenar (`server_settings_gta.cpp`, `local_jacked`) = jambatan iOS (dibina CI iOS), disahkan masa
+uji akhir.
+
+### Fungsi S9k ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Nama kawasan ikut server, penanda masuk / keluar dimatikan, bonus stunt ikut server (`local_player.cpp`, `network.cpp`, `combat.cpp`, `server_settings_gta.cpp`) | siap (CI 883c1c5), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Carjack: kau dirampas (`vehicles.cpp`, `vehicle_gta.cpp` `local_jacked`, notis pulau) | siap (CI 883c1c5), tunggu uji akhir | belum build (kod sama) | belum (F6) |

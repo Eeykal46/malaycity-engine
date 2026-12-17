@@ -24,16 +24,16 @@ Disemak: `docs/SENARAI_SAMP.md` (semua 154 RPC + 12 paket ada baris), panduan `m
 | A4 | Server lag compensation mati | Tembakan orang lain tak kena kita (server tak hantar 206). | Ped dia tembak sendiri, mangsa kira kena. | **Siap S9e (17 Dis)**: lag compensation 0 dari InitGame = setiap tembakan S5c / S8d jadi peluru GTA ke titik bidik dia, kena kita = TakeDamage. |
 | A5 | Projektil pemain lain: roket, roket pencari haba, bom tangan, gas pemedih, molotov, satchel + detonator, flamethrower, spray, pemadam api | Tiada langsung (ped dia 0 peluru). | Ped dia tembak / baling betul, letupan + api kena kita. | **Siap S9f (17 Dis)**: `projectile_gta.cpp`, roket pada masa tembak animasi, task baling GTA ikut KEY_FIRE, satchel dia sahaja meletup (pintu #41), api / sembur `FireAreaEffect` setiap frame. |
 | A6 | Senjata kenderaan pemain lain: Hunter, Hydra, Rustler, Seasparrow, Rhino, pancutan air bomba / SWAT | Tiada. | Ada (ikut kekunci dalam sync kenderaan). | **Udara siap S9g (17 Dis)**: Hunter / Seasparrow / RC Baron / Rustler / Hydra ikut kekunci 200 macam pad PC (FirePlaneGuns, FireUnguidedMissile, flare, FireHeatSeakingMissile), hantar kekunci dari masa tembakan GTA. **Turret siap S9h (17 Dis)**: Rhino meriam + bomba / SWAT air ikut kekunci 200 + arah turret ikut aim 203 (mod 18), macam TankControl / FireTruckControl; aim turret sendiri setiap kitaran sync 200 (R5 HasTurret). RC Tiger: GTA tembak hanya mod RC. |
-| A7 | Carjack: pemain lain rampas kereta yang kita pandu | Belum dibuat / disahkan di telefon mangsa (nota S6). | Dia tarik kita keluar, dia pandu. | **S9k** |
+| A7 | Carjack: pemain lain rampas kereta yang kita pandu | Belum dibuat / disahkan di telefon mangsa (nota S6). | Dia tarik kita keluar, dia pandu. | **Siap S9k (17 Dis)**: macam R5 CRemotePlayer::StateChange: dia dari atas kaki terus jadi pemandu kereta yang kita pandu = kita keluar serta-merta 1 m atas (tanpa RPC 154) + notis pulau "Car jacked!", baru ped dia duduk. |
 
 ## B. Tetapan server (InitGame / RPC) yang dibaca tapi belum dipakai
 
 | # | Item | Sekarang | SA-MP ori | Cadangan |
 |---|---|---|---|---|
-| B1 | `EnableZoneNames` | Dibaca, log sahaja. Nama kawasan GTA ikut asal. | Nama kawasan sorok, keluar hanya bila server hidupkan (client lama: skrip `enable_zone_names` lepas spawn). | **S9k** |
-| B2 | `AllowInteriorWeapons(0)` | Dibaca, tak dipakai (client lama pun). | Senjata tak boleh guna dalam interior. | **S9k** |
-| B3 | `DisableInteriorEnterExits` | Dibaca, log sahaja (client lama pun). | Penanda kuning masuk / keluar bangunan GTA hilang. | **S9k** |
-| B4 | `EnableStuntBonusForAll / ForPlayer` (InitGame + RPC 104) | Log sahaja (client lama pun). | Bonus stunt GTA (wang wheelie, dua roda, lompatan stunt) ikut server. Server awam selalu matikan: wang yang naik sendiri boleh dikesan anti-cheat wang. | **S9k** |
+| B1 | `EnableZoneNames` | Dibaca, log sahaja. Nama kawasan GTA ikut asal. | Nama kawasan sorok, keluar hanya bila server hidupkan (client lama: skrip `enable_zone_names` lepas spawn). | **Siap S9k (17 Dis)**: `CHud::bScriptDontDisplayAreaName` setiap frame: sorok masa sambung / mati / pilih kelas, 1 s lepas spawn ikut InitGame (SA-MP 0.3.7 sentiasa 0; open.mp `use_zone_names`). |
+| B2 | `AllowInteriorWeapons(0)` | Dibaca, tak dipakai (client lama pun). | Senjata tak boleh guna dalam interior. | **Disemak S9k (17 Dis)**: tiada kesan dalam SA-MP 0.3.7 asli (wiki SA-MP / open.mp: "does not work in the current SA:MP version"): tiada kerja, senjata boleh guna dalam interior macam SA-MP. |
+| B3 | `DisableInteriorEnterExits` | Dibaca, log sahaja (client lama pun). | Penanda kuning masuk / keluar bangunan GTA hilang. | **Siap S9k (17 Dis)**: bendera semua `CEntryExit` dikosongkan bila InitGame minta (R5 CGame::DisableEnterExits; client lama 32-bit sahaja). |
+| B4 | `EnableStuntBonusForAll / ForPlayer` (InitGame + RPC 104) | Log sahaja (client lama pun). | Bonus stunt GTA (wang wheelie, dua roda, lompatan stunt) ikut server. Server awam selalu matikan: wang yang naik sendiri boleh dikesan anti-cheat wang. | **Siap S9k (17 Dis)**: global $709 skrip SA-MP (`SAMP/main.scm`, thread HJ) ditulis dari InitGame + RPC 104 macam R5 CGame::EnableStuntBonus (ScriptSpace + 0xB14), disemak dulu ruang global main.scm. |
 
 Tak perlu buat: `LimitGlobalChatRadius` (server yang tapis chat), wang jatuh bila mati (`SetDeathDropAmount`) dan
 instagib (tak berfungsi dalam 0.3.7).
@@ -87,5 +87,6 @@ Langkah uji penuh: `docs/SAMBUNG.md` langkah 0.
 8. ~~**S9j** hidraulik pemain lain (C4 separuh 2)~~ siap 17 Dis (`S9_PANDUAN.md` bahagian S9j): `HydraulicControl`
    GTA lewat cabang STATUS_PHYSICS kereta misi (kereta server kita MISSION_VEHICLE) dengan kekunci 200 dia, status
    dipulihkan sejurus; jambatan baru `hydraulics_gta.cpp`.
-9. **S9k** kecil: B1-B4 tetapan server, A7 carjack
+9. ~~**S9k** kecil: B1-B4 tetapan server, A7 carjack~~ siap 17 Dis (`S9_PANDUAN.md` bahagian S9k; B2 tiada kesan dalam
+   SA-MP 0.3.7, tiada kerja). **S9 habis.**
 10. **S10-S20** ikut `docs/SAMP_FASA.md` (C1 + C3 dalam S19, C2 dalam S20)

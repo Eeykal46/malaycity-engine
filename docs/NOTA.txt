@@ -1978,3 +1978,39 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   bot 0 gagal, server 180/180), iOS 50057079653 (cubaan 1 "job was not acquired by Runner" kapasiti macOS, diulang:
   IPA 17119673052, dSYM 17118714630, unit gagal 0; hydraulics_gta.cpp dibina). Seterusnya S9k (B1-B4 tetapan server +
   A7 carjack).
+
+=== 17 Dec 2026 22:41 MYT | chat lain (sambung) | S9k tetapan server + carjack ===
+- 21:40 user "sambung" -> S9k (SAMP_TERTINGGAL B1-B4 + A7). S9 habis dengan batch ni.
+- Rujukan dibaca (baca sahaja, tiada kod disalin): client lama (game/game.cpp EnableZoneNames / DisableEnterExits /
+  EnableStuntBonus, net/localplayer.cpp m_iDisplayZoneTick, net/remoteplayer.cpp StateChange), sumber SA-MP dibina
+  semula github dashr9230/sa-mp (saco/game/game.cpp: EnableZoneNames = 09BA, EnableStuntBonus = DWORD 0xA4A474,
+  DisableEnterExits = and word [entry + 48], 0 untuk setiap entri pool 0x96A7D8; server "EnableZoneNames() is removed
+  since 0.3"), github ghosty2004/sa-engine docs/samp/patch-parity.md (stunt bonus = global $709 skrip SA-MP, thread HJ,
+  ScriptSpace + 0xB14) + samp-rs vehicle.rs (Car Jacked: ped tempatan 1 m atas kedudukan SENDIRI, ~r~Car Jacked~w~!
+  1000 ms gaya 5, syarat keadaan lama ONFOOT + kenderaan dipandu = id kenderaan dia), docs open.mp (AllowInteriorWeapons
+  "does not work in the current SA:MP version"; EnableZoneNames "removed in SA-MP 0.3", open.mp use_zone_names).
+- B1: local_player.cpp zone_names_update setiap frame = game::zone_names(Connected && Active && server zone_names &&
+  now - SpawnTime >= 1000 && ped wujud && tak mati); log bila berubah. Jambatan: CHud::bScriptDontDisplayAreaName =
+  !show (badan 09BA).
+- B2: tiada kerja (SA-MP 0.3.7 asli pun tiada kesan).
+- B3: network.cpp InitGame: disable_interior_enter_exits -> game::disable_enter_exits(): setiap slot
+  CEntryExitManager::mp_poolEntryExits flags = 0 (EEFLAG_ENABLED hilang: tiada kon, tiada peralihan). Tiada pulih bila
+  InitGame kemudian tanpa bendera (macam R5).
+- B4: InitGame + RPC 104 -> game::stunt_bonus(on): semak ScriptSpace[0..1] = 0x0002 (GOTO) dan sasaran i32 di [3] >
+  2840 dan <= SIZE_MAIN_SCRIPT (ruang global main.scm meliputi $709), baru tulis i32 1 / 0 di ScriptSpace[2836]; tidak =
+  log sekali "not the SA-MP script, global not written". Global script SCM, bukan alamat libGTASA.
+- A7: vehicles.cpp packet_incar: from_foot = state lama OnFootState; selepas semak kenderaan dicipta, sebelum
+  seat_remote: carjack_check: local_vehicle dalam kenderaan, pemandu, id sama -> game::local_jacked() (FlushImmediately
+  + Teleport kedudukan sendiri + 1 m; tiada task keluar = tiada RPC 154) + log "car jacked by NAMA ... 1 m above (like
+  SA-MP)" + local_player_notice("err", "Car jacked!") (note_srv mcui, 3 s). Jambatan remote_put_in_vehicle seat 0 kemudian
+  dudukkan ped dia (kerusi sudah kosong).
+- Ujian: PAWN /s9k (NRG-500 2470, -1674 arah timur: EnableStuntBonusForPlayer 0 lalu 1, 10 s setiap satu; Sultan 2507.5,
+  -1674 arah barat = mula rakaman mc_drive; PutPlayerInVehicle MC_Walker kerusi 0; cetak "[TEST S9K] after the jack:
+  NAMA state S, MC_Walker state S"), OnPlayerStateChange S9kWatch, OnGameModeInit DisableInteriorEnterExits(). CI
+  config open.mp game.use_zone_names = true. Game palsu: zone_names / disable_enter_exits / stunt_bonus log,
+  local_jacked keluar kenderaan palsu. Rentetan semakan bash ditulis "\$709" (tanpa \ bash jadi "09").
+- Semak tempatan: arm64 semua jambatan (server_settings_gta.cpp baru), clang teras, test client link, pawncc 0 amaran.
+- 17 Dec 2026 22:30 MYT: CI 883c1c5: PAWN 50070742968 lulus (amx 17123353662), SA-MP test 50070742882 lulus (5 bot 0
+  gagal, server 183/183), iOS 50070742924: cubaan 1 + 2 "job was not acquired by Runner" (kapasiti macOS GitHub,
+  bukan kod), cubaan 3 lulus 22:49 MYT (0 ralat,
+  IPA 17129970785, dSYM 17130215496). Seterusnya S10 (dialog + senarai pemain: demo UI dulu, user pilih).

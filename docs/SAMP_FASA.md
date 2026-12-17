@@ -224,8 +224,9 @@ dua kali.
   e0a80c7 lulus** (objek payung 3131 + animasi objek ikut animasi PARACHUTE dia, sudut muncung u32 dalam 200, nitro GTA
   ikut KEY_FIRE dia; C4 dipecah dua); **S9j hidraulik pemain lain kod siap 17 Dis malam, CI ed20d46 lulus**
   (`HydraulicControl` GTA lewat cabang kereta misi dengan kekunci 200 dia: hon = naik / turun, KEY_ANALOG_* = roda;
-  butang hidraulik sendiri = KEY_ANALOG_*); **S9k** tetapan server (nama kawasan, senjata interior, penanda masuk /
-  keluar, bonus stunt) + carjack.
+  butang hidraulik sendiri = KEY_ANALOG_*); **S9k tetapan server + carjack kod siap 17 Dis malam, CI 883c1c5 lulus**
+  (nama kawasan ikut InitGame 1 s lepas spawn, penanda masuk / keluar dimatikan, bonus stunt = global $709 skrip
+  SA-MP, AllowInteriorWeapons tiada kesan dalam 0.3.7, kita dirampas = keluar 1 m atas + "Car jacked!"). **S9 habis.**
 - **S10 Dialog + senarai pemain (3):** ShowDialog 6 jenis (61) + OnDialogResponse (62), senarai pemain + OnPlayerClick
   Player (23).
 - **S11 TextDraw + teks skrin (10):** Show/Hide (134, 135), SetString (105), pilih + klik (83 dua arah) + model preview,

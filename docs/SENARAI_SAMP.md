@@ -54,6 +54,10 @@ PAWN bila ada server.
   `mc_low.rec`; jambatan baru `hydraulics_gta.cpp`, tiada pintu baru): `HydraulicControl` GTA setiap frame lewat cabang
   kereta misi dengan kekunci 200 dia (hon = naik / turun, KEY_ANALOG_* = roda), butang hidraulik kau = KEY_ANALOG_*.
   Seterusnya **S9k** = B1-B4 + A7.
+- **S9k tetapan server + carjack (17 Dis malam) siap, CI 883c1c5 lulus** (`S9_PANDUAN.md` bahagian S9k, `/s9k`; jambatan
+  baru `server_settings_gta.cpp`, tiada pintu baru): B1 nama kawasan ikut InitGame 1 s lepas spawn, B2 tiada kesan dalam
+  SA-MP 0.3.7 (tiada kerja), B3 penanda masuk / keluar dimatikan, B4 bonus stunt = global $709 skrip SA-MP, A7 kita
+  dirampas = keluar 1 m atas + "Car jacked!". **S9 habis.** Seterusnya **S10** dialog + senarai pemain.
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -402,8 +406,8 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | — | Turret pemain lain: Rhino (meriam), pancutan air bomba / SWAT, arah turret ikut aim 203 mod 18; aim sendiri setiap kitaran sync 200 bila pandu kenderaan turret (S9h, A6 separuh 2) | sistem | siap (CI d784283) | belum | belum | belum |
 | — | Payung terjun pemain lain (objek 3131 + animasi objek ikut animasi PARACHUTE dia, dibuang bila senjata bukan 46 / naik kenderaan), muncung Hydra (u32 dalam 200, hantar + pakai), nitro pemain lain (KEY_FIRE dipegang = nitro GTA) + butang nitro telefon = KEY_FIRE (S9i, C4 separuh 1) | sistem | siap (CI e0a80c7) | belum | belum | belum |
 | — | Hidraulik pemain lain (hon KEY_CROUCH = naik / turun, KEY_ANALOG_* = roda; `HydraulicControl` GTA lewat cabang kereta misi) + butang hidraulik sendiri = KEY_ANALOG_* (S9j, C4 separuh 2) | sistem | siap (CI ed20d46) | belum | belum | belum |
-| — | Tetapan server belum dipakai: EnableZoneNames, AllowInteriorWeapons, DisableInteriorEnterExits, bonus stunt (S9k, B1-B4) | sistem | belum | belum | belum | belum |
-| — | Carjack: pemain lain rampas kereta yang kita pandu (S9k, A7) | sistem | belum | belum | belum | belum |
+| — | Tetapan server: EnableZoneNames (nama kawasan 1 s lepas spawn), DisableInteriorEnterExits (CEntryExit::flags = 0), bonus stunt (global $709 skrip SA-MP); AllowInteriorWeapons tiada kesan dalam SA-MP 0.3.7 (S9k, B1-B4) | sistem | siap (CI 883c1c5) | belum | belum | belum |
+| — | Carjack: pemain lain rampas kereta yang kita pandu = kita keluar 1 m atas + "Car jacked!" (S9k, A7) | sistem | siap (CI 883c1c5) | belum | belum | belum |
 | — | Peluru kena objek (jenis 3 / 4; S12) | sistem | belum | belum | belum | belum |
 
 ## S10 Dialog + senarai pemain (3)
