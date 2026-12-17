@@ -1,9 +1,10 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S9e peluru pemain lain = peluru GTA sebenar: kod siap 17 Dis petang, CI d859c66 lulus**
-(`docs/SAMP_TERTINGGAL.md` A3 + A4, pintu #40 `CWeapon::FireInstantHit`); seterusnya **S9f** = A5 projektil + A6
-senjata kenderaan pemain lain + C4 (keputusan user 16 Dis: semua fasa dulu, uji telefon sekali di hujung). S9d tumbukan
-+ drive-by pemandu pemain lain siap 17 Dis petang (CI 1464d3b). S9c kill feed siap 17 Dis tengah
+**Fasa sekarang:** F4 SA-MP **S9f roket, bom tangan, molotov, satchel, api pemain lain: kod siap 17 Dis petang, CI
+affe89e lulus** (`docs/SAMP_TERTINGGAL.md` A5, jambatan baru `projectile_gta.cpp`, pintu #41 `CWorld::UseDetonator`;
+S9f asal dipecah dua); seterusnya **S9g** = A6 senjata kenderaan pemain lain + C4 (keputusan user 16 Dis: semua fasa
+dulu, uji telefon sekali di hujung). S9e peluru pemain lain = peluru GTA sebenar siap 17 Dis petang (CI d859c66). S9d
+tumbukan + drive-by pemandu pemain lain siap 17 Dis petang (CI 1464d3b). S9c kill feed siap 17 Dis tengah
 hari (CI 5850b98; fon `gtaweap3.ttf` dari data: **user perlu letak dalam hosting** `mobile/files/SAMP/fonts/`).
 S9b peluru + rosak + friendly fire siap 17 Dis pagi (CI bae5098). S9a mati + letupan siap 17 Dis pagi (CI f93011c). Sejarah: **S8b penumpang bergari: kod siap 15 Dis petang, CI 0123112 lulus; tunggu uji iPhone S1
 hingga S8b sekali.** User 15 Dis 13:38 "nanti aku test, langkah seterusnya, ikut bajet" (gambar: had mingguan 92%, reset
@@ -36,7 +37,7 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 17 Dec 2026 15:00 (S9e peluru pemain lain = peluru GTA sebenar siap, CI d859c66 lulus; seterusnya S9f = A5 + A6 + C4)
+**Kemas kini terakhir:** 17 Dec 2026 15:45 (S9f projektil + api pemain lain siap, CI affe89e lulus; seterusnya S9g = A6 + C4, lepas tu S9h = B1-B4 + A7)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -146,7 +147,8 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 | SA-MP S9c kill feed (`kill_feed.cpp`: RPC 55 + ToPlayer, baris kosong; fon `gtaweap3.ttf` dari folder data base64 ke mcui; mcui `addKill` gaya A tanpa notis pulau, tiada fon = nama senjata) | siap (CI 5850b98: server 131/131, build iOS), tunggu uji akhir + fon dalam hosting | belum (kod + mcui sama, WebView) | belum (kod sama; WebView2 F6) |
 | SA-MP S9d tumbukan pemain lain + drive-by pemandu (`weapons.cpp`: KEY_FIRE baru = serangan, sync 200 LOOK + FIRE; `weapon_gta.cpp`: CTaskSimpleFight dikawal setiap frame, animasi + peluru GTA drive-by pemandu; `vehicle_gta.cpp`: hantar LOOK_LEFT / RIGHT) | siap (CI 1464d3b: server 140/140, iOS dibina), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
 | SA-MP S9e peluru pemain lain = peluru GTA sebenar (`combat_gta.cpp`: 206 dimain semula dengan `FireInstantHit` dari ped penembak, garis macam hook lagcomp PC; lag compensation 0 = tembakan S5c / S8d jadi peluru GTA, `weapon_gta.cpp`; pintu #40 `FireInstantHit`) | siap (CI d859c66: server 146/146, iOS dibina dengan Weapon.cpp bertampal 2 pintu), tunggu uji akhir | belum build (kod + patch sama) | belum (F6) |
-| SA-MP S9f-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
+| SA-MP S9f projektil + senjata kawasan pemain lain (`weapons.cpp`: KEY_FIRE baling / detonator / sembur; `projectile_gta.cpp`: roket pada masa tembak animasi, task baling GTA + projektil, FireAreaEffect setiap frame; pintu #41 `UseDetonator` satchel ikut pemilik) | siap (CI affe89e: server 154/154, iOS dibina dengan World.cpp bertampal 2 pintu), tunggu uji akhir | belum build (kod + patch sama) | belum (F6) |
+| SA-MP S9g-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -214,10 +216,12 @@ MALAYCITY, jadi M1-M5 tak perlu untuk ujian tu).** Jadi: bila user kata "sambung
 seterusnya terus (jangan tawar uji telefon). Setiap batch tetap lulus CI (open.mp + bot) sebelum push. Crash masa uji
 akhir dikesan dengan `crash.txt` (`mc/samp/test/CRASH_PANDUAN.md`). User mungkin sambung dari akaun / chat lain: repo
 ni satu-satunya ingatan, jadi setiap batch mesti dicatat di sini + push.
-Fasa seterusnya: **S9f** dari semakan semula 17 Dis (**`docs/SAMP_TERTINGGAL.md`** A5 + A6 + C4: projektil pemain
-lain = roket, bom tangan, gas, molotov, satchel + detonator, flamethrower, spray, pemadam api; senjata kenderaan pemain
-lain = Hunter, Hydra, Rustler, Seasparrow, Rhino, pancutan air; payung terjun / muncung Hydra / turet / nitro /
-hidraulik pemain lain). Lepas tu S9g tetapan server + carjack (B1-B4, A7), baru S10 dialog + senarai pemain. **S9e
+Fasa seterusnya: **S9g** dari semakan semula 17 Dis (**`docs/SAMP_TERTINGGAL.md`** A6 + C4: senjata kenderaan pemain
+lain = Hunter, Hydra, Rustler, Seasparrow, Rhino, pancutan air bomba / SWAT ikut kekunci dalam sync 200; payung terjun /
+muncung Hydra / turet Rhino / nitro / hidraulik pemain lain). Lepas tu **S9h** tetapan server + carjack (B1-B4, A7), baru
+S10 dialog + senarai pemain. **S9f roket, bom tangan, molotov, satchel + detonator, flamethrower / spray / pemadam api
+pemain lain siap 17 Dis petang** (`S9_PANDUAN.md` bahagian S9f; SA-MP tiada sync projektil: game buat sendiri ikut
+KEY_FIRE + bidik dia; pintu #41 satchel ikut pemilik; NPC laptop rakaman `mc_arms.rec` cukup untuk uji). **S9e
 peluru pemain lain = peluru GTA sebenar siap 17 Dis petang** (`S9_PANDUAN.md` bahagian S9e, pintu #40: 206 dimain
 semula macam PC, lag compensation mati = tembakan pemain lain jadi peluru GTA). **S9d tumbukan + drive-by pemandu siap
 17 Dis petang** (`S9_PANDUAN.md` bahagian S9d; S9d asal A1-A4 dipecah dua ikut peraturan kerja separuh-separuh).
@@ -230,18 +234,18 @@ keretapi (17 Dis pagi)** siap.
    user, **samp-server 0.3.7-R2**, `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot
    iPhone 172.20.10.x). NPC MC_Walker id 0, telefon id 1, pulau 2 PLAYERS. **Satu langkah setiap mesej** (tunggu
    "siap"); butiran setiap langkah dalam panduan `mc/samp/test/S2_PANDUAN.md` hingga `S8_PANDUAN.md`:
-   1. **Laptop: amx** (run PAWN 49996652710, 71dbe58): https://github.com/Eeykal46/malaycity-engine/actions/runs/49996652710/artifacts/17089717689 , salin `mc_test.amx` ke `gamemodes`
+   1. **Laptop: amx** (run PAWN 50000135278, affe89e): https://github.com/Eeykal46/malaycity-engine/actions/runs/50000135278/artifacts/17091725135 , salin `mc_test.amx` ke `gamemodes`
       (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` + `recordings/mc_walk.rec` + `mc_show.rec` +
-      `mc_aim.rec` + `mc_drive.rec` + `mc_surf.rec`). amx sebelum 16 Dis malam tiada `/s8c` + `mc_surf.rec`, sebelum 17 Dis
+      `mc_aim.rec` + `mc_drive.rec` + `mc_surf.rec` + `mc_arms.rec`). amx sebelum 16 Dis malam tiada `/s8c` + `mc_surf.rec`, sebelum 17 Dis
       pagi tiada `/s8e` + `/s9a` + `/s9b`, sebelum 17 Dis tengah hari tiada `/s9c`, sebelum 17 Dis petang tiada `/s9d`
-      + `/s9e`.
+      + `/s9e` + `/s9f` (+ `mc_arms.rec`).
    2. **Laptop: server.** `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan
-      `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S9e` (`phase S8a` hingga `S9d`
+      `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S9f` (`phase S8a` hingga `S9e`
       = amx lama: ganti dengan amx langkah 1),
       `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
       `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
-   3. **iPhone: pasang IPA** (run iOS 49993628825, d859c66; ada kod client S9e):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/49993628825/artifacts/17088855509, SA-MP ON, MAIN. iOS tanya
+   3. **iPhone: pasang IPA** (run iOS 50000135256, affe89e; ada kod client S9f):
+      https://github.com/Eeykal46/malaycity-engine/actions/runs/50000135256/artifacts/17091077361, SA-MP ON, MAIN. iOS tanya
       Local Network: **Allow** (tertekan Don't Allow: Tetapan > MalayCity > Local Network ON).
    4. **S2** (`S2_PANDUAN.md` langkah 4-10): skrin muat, pilih kelas, `>` `>` SPAWN ditolak, `<` **SPAWN polis
       CLASS 02**, 14 langkah automatik setiap 5 s (spawn semula langkah 12 kini di y -1680, jauh dari kenderaan), SPAWN
@@ -425,3 +429,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 17 Dis 2026 | eeeykal46 (sambung) | 11:30 user "sambung" → S9c kill feed: gaya A lama dirender + 4 konsep baru B-E (`tools/demo/demo_killfeed.py`); 11:50 user pilih **gaya A, tanpa notifikasi pulau atas** ("notification aku tak mahu kat atas"). **S9c kod siap**: teras `kill_feed.cpp` (RPC 55 + ToPlayer ikut client lama + R5: mangsa 0xFFFF diabaikan, mangsa tak bersambung = baris kosong), fon `gtaweap3.ttf` dari folder data `SAMP/fonts/` base64 → mcui FontFace (tiada fon = nama senjata), PAWN `/s9c`, semakan `none:`. CI tempatan 5 bot 0 gagal, server 131/131; **GitHub CI 5850b98 lulus** (PAWN 49975371304, SA-MP test 49975371353, iOS 49975371325). User perlu upload fon ke hosting `mobile/files/SAMP/fonts/`. Seterusnya S9d |
 | 17 Dis 2026 | eeeykal46 (sambung) | 13:14 user "sambung" → S9d dipecah dua (kerja separuh-separuh): **S9d tumbukan + drive-by pemandu pemain lain kod siap** (A1 + A2): KEY_FIRE baru dalam 207 = CTaskSimpleFight pada ped dia dikawal setiap frame, kena kita lewat pintu #38; drive-by pemandu hantar KEY_LOOK_LEFT / RIGHT + FIRE dalam 200, papar animasi + peluru GTA sebenar (FireInstantHitFromCar2 + auto aim drive-by); senjata dalam kenderaan kini dipakai (baiki S8d). PAWN `/s9d`, pencetus `swing` + `driveby:left`. CI tempatan 5 bot 0 gagal, server 140/140; **GitHub CI 1464d3b lulus** (PAWN 49986944949, SA-MP test 49986944896, iOS 49986944969). Batch baru: S9e = A3 + A4, S9f = A5 + A6 + C4, S9g = B1-B4 + A7 |
 | 17 Dis 2026 | chat lain (sambung) | 14:16 user "sambung" (S9c + S9d siap sesi lain) → **S9e peluru pemain lain = peluru GTA sebenar kod siap** (`SAMP_TERTINGGAL.md` A3 + A4): pintu baru #40 dalam `CWeapon::FireInstantHit` (lepas garis tembakan, sebelum event tembakan + pelet; Weapon.cpp.patch kini 2 hunk #37 + #40) = `mc_samp_shot_line` buat semula garis macam hook lagcomp SA-MP PC / client lama: 206 dengan entiti = hujung titik x 2 - asal, 206 tanpa entiti tak boleh kena ped / kenderaan kita, belum spawn = tak kena kita, EnableVehicleFriendlyFire + pasukan sama = lalu kenderaan kita. Jambatan `combat_gta.cpp`: ped penembak tembak `FireInstantHit` (CWeapon sementara, tiada kesan senjata: S5c sudah buat), ganti lukisan sendiri S9b; GTA buat jejak, darah, kaca, tayar, rosak kenderaan, air, pelet; kena kita = pintu #38. Lag compensation 0 (InitGame, `game::lag_compensation`) = setiap tembakan S5c / drive-by penumpang S8d jadi peluru GTA ke titik bidik (`remote_free_shot`), 206 diabaikan (elak berganda). Penunggang motosikal tak kena diri sendiri (`bTestForShotInVehicle` dimatikan sekejap). Teras: `remote_bullet(allow_me, allow_vehicle)`, `combat_vehicle_blocked`. PAWN `/s9e` (MC_Walker 5 m utara tembak kau, kemudian Sultan kau; NPC laptop = rakaman mc_aim, peluru hanya bila `lagcompmode 0`), pencetus bot baru `hitcar`. Semak tempatan: arm64 16 fail jambatan + Weapon.cpp bertampal, clang teras, test client link, pawncc 3.10.10 0 amaran. **CI d859c66 lulus kali pertama**: PAWN 49993628772, SA-MP test 49993629039 (5 bot 0 gagal, server 146/146), iOS 49993628825 (IPA 17088855509, unit gagal 0). Seterusnya S9f |
+| 17 Dis 2026 | chat lain (sambung) | 15:04 user "sambung" → S9f dipecah dua (kerja separuh-separuh): **S9f projektil + senjata kawasan pemain lain kod siap** (A5; A6 + C4 = S9g, B1-B4 + A7 = S9h). SA-MP tiada sync projektil (client PC: pemain lain CPlayerPed dengan pad, GTA buat sendiri), jadi teras `weapons.cpp` hantar KEY_FIRE tekan / lepas senjata baling (`remote_throw`), tekan detonator (`remote_detonate`), tahan senjata kawasan + titik aim 203 (`remote_spray`); jambatan baru `projectile_gta.cpp`: roket 35 / 36 dari `shots()` pada masa tembak animasi = `AddProjectile` laluan pemain (1 m depan muncung, terhalang = `RemoveNotAdd`), sela = kadar tembak + isi semula, pencari haba kunci kenderaan 1.5 s (`PickTargetForHeatSeekingMissile`); `CTaskSimpleThrowProjectile` + `FireProjectile` pada masa api animasi baling dengan daya lama tekan / 533 ms; `FireAreaEffect` setiap frame + keadaan senjata FIRING (kesan kekal); pintu baru **#41** `CWorld::UseDetonator` (GTA letupkan semua satchel, kini satchel pengguna sahaja: kita + pemain lain). PAWN `/s9f` 8 langkah + rakaman NPC baru `mc_arms.rec` (NPC laptop cukup untuk uji S9f), pencetus bot `hold:<s>`. Semak tempatan: arm64 17 fail jambatan + World.cpp / Weapon.cpp bertampal (ujian negatif), clang teras, test client link, pawncc 0 amaran (gamemode + NPC). **CI affe89e lulus kali pertama**: PAWN 50000135278 (amx 17091725135), SA-MP test 50000135312 (5 bot 0 gagal, server 154/154; lama tekan diukur 571 / 321 / 394 ms), iOS 50000135256 (IPA 17091077361, unit gagal 0). Seterusnya S9g |

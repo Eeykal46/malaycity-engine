@@ -214,10 +214,11 @@ dua kali.
   17 Dis (`docs/SAMP_TERTINGGAL.md`): **S9d tumbukan pemain lain + drive-by pemandu kod siap 17 Dis petang, CI 1464d3b lulus**
   (task tumbuk GTA ikut KEY_FIRE, LOOK_LEFT / RIGHT + FIRE dalam 200, animasi + peluru GTA sebenar pemandu); **S9e
   tembakan semula macam PC + lagcomp mati kod siap 17 Dis petang, CI d859c66 lulus** (pintu #40 FireInstantHit: 206 dimain
-  semula dengan peluru GTA, lag compensation 0 = tembakan S5c / S8d jadi peluru GTA); **S9f** projektil + senjata
-  kenderaan pemain lain;
-  **S9g** tetapan server (nama kawasan, senjata interior,
-  penanda masuk / keluar, bonus stunt) + carjack.
+  semula dengan peluru GTA, lag compensation 0 = tembakan S5c / S8d jadi peluru GTA); **S9f projektil + senjata
+  kawasan pemain lain kod siap 17 Dis petang, CI affe89e lulus** (roket, bom tangan, molotov, satchel + detonator,
+  flamethrower / spray / pemadam api dibuat setiap game ikut KEY_FIRE + bidik dia; pintu #41 satchel dia sahaja); **S9g**
+  senjata kenderaan pemain lain + payung terjun / Hydra / turet / nitro / hidraulik (S9f asal dipecah dua); **S9h**
+  tetapan server (nama kawasan, senjata interior, penanda masuk / keluar, bonus stunt) + carjack.
 - **S10 Dialog + senarai pemain (3):** ShowDialog 6 jenis (61) + OnDialogResponse (62), senarai pemain + OnPlayerClick
   Player (23).
 - **S11 TextDraw + teks skrin (10):** Show/Hide (134, 135), SetString (105), pilih + klik (83 dua arah) + model preview,

@@ -4,7 +4,7 @@ S9 dibahagi 3 batch (17 Dis 2026): **S9a** mati + letupan + stunt bonus, **S9b**
 Give/TakeDamage 115, kita mangsa, friendly fire), **S9c** kill feed (55, UI baru: demo gambar dulu).
 
 Keputusan user 16 Dis: uji telefon sekali di hujung (server SA-MP awam besar); panduan ni untuk ujian akhir + rujukan.
-Server ujian laptop (`mc_test`): konsol `phase S9e`, pulau `MALAYCITY TEST S9e`.
+Server ujian laptop (`mc_test`): konsol `phase S9f`, pulau `MALAYCITY TEST S9f`.
 
 ## S9a: mati + letupan + stunt bonus (17 Dis 2026)
 
@@ -277,8 +277,7 @@ dia. Kita tiada hook: pintu satu baris #40 dalam `FireInstantHit` (`mc/doors/REA
   kira sendiri kena atau tak (macam SA-MP PC). Log `lag compensation 0: no packet 206, ...` (masa masuk server) dan
   `remote player N: shot #K (weapon W, GTA bullet, lag compensation off): hit me`.
 - Kesan tembakan (kilat, asap, bunyi, kelongsong) kekal ikut animasi dia (S5c), jadi tiada kilat berganda.
-- Belum: roket / bom tangan / api / sniper pemain lain dengan lag compensation mati (S9f: projektil), objek (jenis 3/4,
-  tunggu S12).
+- Belum: objek (jenis 3/4, tunggu S12). Roket / bom tangan / api pemain lain = S9f (bawah).
 
 ### Uji (`/s9e`, lepas S9d)
 
@@ -319,3 +318,66 @@ iOS), disahkan masa uji akhir.
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
 | Peluru pemain lain = peluru GTA (main semula 206 + lag compensation mati; `combat_gta.cpp`, `weapon_gta.cpp`, pintu #40) | siap (CI d859c66), tunggu uji akhir | belum build (kod + patch sama) | belum (jambatan GTA PC F6) |
+
+## S9f: roket, bom tangan, molotov, satchel, api pemain lain (17 Dis 2026)
+
+Dari semakan semula (`docs/SAMP_TERTINGGAL.md` A5; S9f asal dipecah dua: senjata kenderaan + C4 = S9g). SA-MP **tiada
+sync projektil**: setiap game buat roket / bom tangan / api pemain lain sendiri ikut senjata + kekunci dia (client PC:
+pemain lain CPlayerPed dengan pad sendiri). Ped kita ped skrip dengan 0 peluru (S5c), jadi jambatan baru
+`projectile_gta.cpp` buat projektil dengan fungsi GTA yang sama, pemilik = ped dia. Kena kau (letupan, api, gas) = rosak
+GTA biasa → `TakeDamage` dengan id dia (pintu #38).
+- **Roket** (RPG 35, pencari haba 36): bila task senjata dia sampai masa tembak (bidik + KEY_FIRE), roket GTA keluar 1 m
+  depan muncung ke arah bidik dia (muncung rapat dinding = meletup di situ, macam GTA). Satu roket setiap kadar tembak +
+  isi semula (KEY_FIRE ditahan tak bermakna hujan roket). Pencari haba: kenderaan yang dia bidik 1.5 s dikunci (macam
+  pemain GTA), belum kunci = roket biasa. Log `remote player N: rocket #K (weapon 35, GTA projectile)`.
+- **Baling** (bom tangan 16, gas 17, molotov 18, satchel 39): KEY_FIRE ditekan = tangan diangkat (task baling GTA),
+  dilepas = baling. Daya ikut lama tekan macam pemain GTA (penuh pada 0.53 s), arah = muka ped dia. Log
+  `NAMA (id N) throw #K with weapon 16: KEY_FIRE pressed / released after M ms`, `remote player N: throw #K: weapon 16
+  thrown (force F ...)`.
+- **Detonator** (40): tekan = **satchel dia sahaja** meletup. GTA asal letupkan semua satchel di dunia (permainan
+  seorang); pintu baru #41 dalam `CWorld::UseDetonator` asingkan ikut pemilik, untuk detonator kau juga.
+- **Senjata kawasan** (flamethrower 37, spray 41, pemadam api 42): KEY_FIRE ditahan = semburan GTA setiap frame ke arah
+  bidik dia (tiada bidik = depan dia): api + bunyi, orang / kereta terbakar, pemadam api padam api. Log
+  `NAMA (id N) sprays weapon 37 (KEY_FIRE held)`, `remote player N: spray #K with weapon 37 (GTA area effect ...)`.
+- Kau sendiri: tiada berubah (telefon sudah hantar KEY_FIRE + senjata dalam sync 207 sejak S5c), jadi pemain PC nampak
+  roket / bom tangan kau.
+
+### Uji (`/s9f`, lepas S9e)
+
+Boleh dengan **NPC laptop sahaja** (tiada sync projektil: rakaman NPC `mc_arms.rec` cukup). Salin `npcmodes` baru (ada
+`recordings/mc_arms.rec`). Taip `/s9f`. Hijau `[TEST S9F] /s9f received: the projectile + flamethrower test starts`.
+
+| Langkah | Telefon patut nampak |
+|---|---|
+| 1 | kau di jalan depan rumah CJ, MC_Walker 10 m utara muka ke timur (sepanjang jalan) |
+| 2 (NPC: semua dalam 25 s) | dia bidik RPG + tembak: asap roket ke timur, letupan jauh |
+| 3 | bom tangan dibaling ke timur, melantun, meletup lepas 3 s |
+| 4 | molotov: api atas jalan |
+| 5 | flamethrower 2 s: api keluar dari senjata dia + bunyi |
+| 6 | satchel dibaling atas jalan |
+| 7 | detonator: satchel dia meletup |
+
+Akhir: hijau `[TEST S9F] done`. Konsol laptop: `[TEST S9F] OnPlayerKeyStateChange: MC_Walker KEY_FIRE down with weapon
+35` (+ 16, 18, 37, 39, 40) = kekunci dia sampai server.
+
+Ujian akhir server awam: orang tembak RPG ke kau / kereta kau (letupan, nyawa turun / kereta terbakar), bom tangan +
+molotov orang, flamethrower orang (kau terbakar), satchel orang meletup bila dia tekan detonator (satchel kau tak ikut
+meletup).
+
+Kalau pelik: dia tembak RPG tapi tiada roket (log tiada `rocket #` = task senjata tak sampai masa tembak, hantar log +
+rakaman); dia baling tapi bom tangan tak keluar (ada `KEY_FIRE released` tapi tiada `thrown` = animasi baling tak sampai
+masa lepas, hantar log); api tak keluar (ada `sprays weapon 37` tapi tiada `spray #` = task senjata belum menembak).
+
+### CI
+
+MC_Walker (bot) ikut mesej `walker: ...`: RPG = pencetus `fire` (bidik + tembak 3 s), bom tangan / molotov / satchel /
+detonator / flamethrower = pencetus baru `hold:<saat>` (KEY_FIRE ditahan tanpa bidik). Test_D nampak tekan / lepas /
+sembur / detonator dan game palsu terima `remote_throw` / `remote_spray` / `remote_detonate`; server semak KEY_FIRE
+MC_Walker dengan senjata 35, 16, 18, 37, 39, 40 sampai `OnPlayerKeyStateChange`. Roket / projektil / api GTA sebenar
+(`projectile_gta.cpp`, pintu #41) = jambatan iOS (dibina CI iOS), disahkan masa uji akhir.
+
+### Fungsi S9f ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Projektil + senjata kawasan pemain lain (`weapons.cpp` KEY_FIRE; `projectile_gta.cpp` + `weapon_gta.cpp`; pintu #41) | siap (CI affe89e), tunggu uji akhir | belum build (kod + patch sama) | belum (jambatan GTA PC F6) |

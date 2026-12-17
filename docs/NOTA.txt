@@ -1758,3 +1758,34 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Seterusnya S9f (A5 projektil, A6 senjata kenderaan, C4).
 - 17 Dec 2026 15:00 MYT: komit dokumen 71dbe58 (teks langkah 3 /s9e): PAWN 49996652710 lulus (amx 17089717689); SAMBUNG langkah
   0.1 = amx ni, 0.3 = IPA d859c66 (kod app sama).
+
+=== 17 Dec 2026 15:45 MYT | chat lain (sambung) | S9f projektil + senjata kawasan pemain lain ===
+- 15:04 user "sambung" -> S9f (SAMP_TERTINGGAL A5 + A6 + C4). Kerja separuh-separuh: S9f = A5 sahaja; A6 senjata
+  kenderaan + C4 = S9g; B1-B4 + A7 (dulu S9g) = S9h (SAMP_TERTINGGAL, SENARAI_SAMP, SAMP_FASA, SAMBUNG dikemas kini).
+- Kaji: client lama (macam SA-MP PC R5) hook CPad untuk pemain lain (RemotePlayerKeys + byteCurPlayer), jadi GTA
+  CPlayerPed buat roket / baling / sembur untuk dia; tiada kod projektil khas, tiada paket projektil. GTA:
+  CWeapon::Fire (0 peluru = pulang awal), FireProjectile (ped bukan pemain: semakan 8 m + daya baling tetap 0.3; pemain:
+  hadapan kamera + daya m_fAttackButtonCounter / 26.666), CTaskSimpleThrowProjectile (THROW_START -> HI / LO, Fire pada
+  masa api animasi, THROW_BUTTON_HOLD_MAX_MS 533), FireAreaEffect (kesan m_pWeaponFxSys pada objek CWeapon; Update
+  matikan kesan dalam keadaan READY), CWorld::UseDetonator -> RemoveDetonatorProjectiles letupkan SEMUA satchel.
+- Teras weapons.cpp (207): throwing = tangan bebas + KEY_FIRE + 16/17/18/39 (tekan / lepas -> game::remote_throw +
+  log lama tekan), detonator 40 tekan baru -> remote_detonate, senjata kawasan 37/41/42 + KEY_FIRE -> remote_spray
+  setiap sync (titik aim 203 x 50 m kalau baru) + sekali bila berhenti. weapon_is_throwable / weapon_is_area.
+- Jambatan baru projectile_gta.cpp (keadaan Arms setiap id): roket (dari shots weapon_gta.cpp, FIRETYPE_PROJECTILE)
+  = AddProjectile(ped, ROCKET / ROCKET_HS, muncung + arah, 0, &arah, sasaran) atau RemoveNotAdd bila muncung terhalang,
+  sela GetWeaponFiringRate + GetWeaponReloadTime; projectile_aim setiap frame: PickTargetForHeatSeekingMissile(ped, arah
+  bidik, 1.2) dengan rujukan pool kenderaan (CPools::GetVehicleRef / GetVehicle), kunci > 1500 ms. Baling: task GTA
+  dicipta bila tekan (serangan lain ditamatkan dulu), ControlThrow(!ditahan) setiap frame, THROW_HI / LO lepas masa api
+  = CWeapon(type, 0).FireProjectile(ped, tangan, NULL, NULL, min(ms, 533) / 533.333); tak sedia = MakeAbortable
+  IMMEDIATE + SetTaskSecondary(NULL). Kawasan: weapon_gta.cpp cipta task senjata walau tak bidik (spray_ready),
+  GCOMMAND_FIRE, FireAreaEffect pada senjata ped + m_eState FIRING + m_nTimer (bUseTimer false macam Fire).
+- Pintu #41 World.cpp (fail sama #26): if (mc_samp_detonate(pUser)) return; sebelum RemoveDetonatorProjectiles.
+  SA-MP ON: satchel milik pengguna sahaja (AddExplosion grenade, RemoveFXSystem, bRemoveFromWorld), 1. OFF: 0.
+- Ujian: PAWN /s9f (MC_Walker 2493, -1674 muka timur; kau 10 m selatan) 8 langkah; bot: fire (RPG) + hold:0.6 / 0.3 /
+  2 / 0.4 / 0.3. NPC: mesej MC_S9F_ARMS = rakaman mc_arms.rec 25.1 s (make_rec.py arms, pawn.yml jana). CI Test_D 992 s,
+  MC_Walker 1002 s; server semak KEY_FIRE MC_Walker senjata 35/16/18/37/39/40 (OnPlayerKeyStateChange, sebelum semakan
+  NPC supaya NPC laptop pun dicetak).
+- 17 Dec 2026 15:43 MYT: CI affe89e LULUS kali pertama: PAWN 50000135278 (amx 17091725135, ada mc_arms.rec), SA-MP test
+  50000135312 (5 bot 0 gagal, server 154/154; lama tekan sampai Test_D 571 / 321 / 394 ms untuk 0.6 / 0.3 / 0.4 s), iOS
+  50000135256 (IPA 17091077361, unit gagal 0, projectile_gta.cpp + World.cpp bertampal 2 pintu).
+- Seterusnya S9g (A6 senjata kenderaan pemain lain + C4).
