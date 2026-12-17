@@ -355,7 +355,7 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | 79 | CreateExplosion (jenis 0..13, goncang kamera nilai R5; S9a) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 104 | EnableStuntBonusForPlayer (dicatat, tiada kesan mobile = client lama; S9a) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 115 | OnPlayerGiveDamage / OnPlayerTakeDamage | RPC client → server | belum | belum | belum | belum |
-| 53 | OnPlayerDeath penuh: pembunuh + senjata pemain lain (asas sudah S2; pembunuh S9a, peluru pemain lain S9b) | RPC client → server | siap (tunggu CI) | belum | belum | belum |
+| 53 | OnPlayerDeath penuh: pembunuh + senjata pemain lain (asas sudah S2; pembunuh S9a, peluru pemain lain S9b) | RPC client → server | siap (lulus CI) | belum | belum | belum |
 | 206 | Bullet | paket sync, hantar + terima | belum | belum | belum | belum |
 | — | TakeDamage (kita mangsa) | sistem | belum | belum | belum | belum |
 | — | Friendly fire (pasukan sama) | sistem | belum | belum | belum | belum |
