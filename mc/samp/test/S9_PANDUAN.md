@@ -4,7 +4,7 @@ S9 dibahagi 3 batch (17 Dis 2026): **S9a** mati + letupan + stunt bonus, **S9b**
 Give/TakeDamage 115, kita mangsa, friendly fire), **S9c** kill feed (55, UI baru: demo gambar dulu).
 
 Keputusan user 16 Dis: uji telefon sekali di hujung (server SA-MP awam besar); panduan ni untuk ujian akhir + rujukan.
-Server ujian laptop (`mc_test`): konsol `phase S9h`, pulau `MALAYCITY TEST S9h`.
+Server ujian laptop (`mc_test`): konsol `phase S9i`, pulau `MALAYCITY TEST S9i`.
 
 ## S9a: mati + letupan + stunt bonus (17 Dis 2026)
 
@@ -524,3 +524,68 @@ pemandu tepat. Turret GTA sebenar (`turret_gta.cpp`) = jambatan iOS (dibina CI i
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
 | Turret pemain lain + aim turret + kekunci sendiri (`vehicle_weapons.cpp`, `turret_gta.cpp`, `vehicles.cpp`, `vehicle_gta.cpp`) | siap (CI d784283), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
+
+## S9i: payung terjun, muncung Hydra, nitro pemain lain (17 Dis 2026)
+
+Dari semakan semula (`docs/SAMP_TERTINGGAL.md` C4 separuh 1; hidraulik pemain lain = S9j sebab GTA hanya jalankan
+hidraulik untuk kereta dengan pad pemain). Apa client lama + R5 buat, dan apa kita buat:
+
+| Fungsi | R5 (PC) | Client Android lama | Kita (S9i) |
+|---|---|---|---|
+| Payung terjun pemain lain | animasi PARACHUTE dari sync 207 dia = objek payung 3131 dilekat pada ped dia + animasi objek (`ProcessParachuteEvent`); senjata bukan 46 / naik kenderaan = dibuang | port R5 (25 Nov) lewat ScriptCommand | sama, badan opcode GTA dipanggil terus (`special_gta.cpp`): CREATE_OBJECT 3131, ATTACH (0, 0, 0), sorok + saiz 0, PLAY_OBJECT_ANIM `PARA_OPEN_O`, tunjuk; animasi `PARA_DECEL_O` / `PARA_FLOAT_O` / `PARA_STEERL_O` / `PARA_STEERR_O` / `PARA_LAND_WATER_O` |
+| Muncung Hydra pemain lain | u32 dalam medan "train speed" sync 200 (16 bit bawah sudut sekarang, 16 bit atas sebelum; 5000 = lurus ke bawah) | sama (Set / GetHydraThrusters) | sama: telefon hantar sudut muncung Hydra kau, muncung Hydra orang lain ikut sudut dia setiap frame |
+| Nitro pemain lain | pad dia = kekunci 200: KEY_FIRE dalam kereta (tak pandang sisi) = `GetNitroFired`, GTA jalankan nitro | hook `GetNitroFired` (KEY_FIRE pemain jauh) | tanpa hook: KEY_FIRE dipegang dia = nitro GTA kereta tu bila ada komponen nitro + tabung penuh (macam `NitrousControl`, pegang terus = nitro lagi bila penuh semula). Butang nitro telefon kau = KEY_FIRE (pemain PC nampak nitro kau) |
+
+- Payung terjun: animasi dan senjata 46 boleh sampai dalam paket yang sama (teras proses animasi dulu), jadi payung
+  menunggu senjata dia sampai 1 s. Payung disorok sampai animasi objek pertama main (pustaka PARACHUTE dimuat bila perlu,
+  had 5 s). Log `parachute of NAMA (id N): animation PARACHUTE:para_open`, `remote player N: parachute opened (object
+  3131 on his ped)`, `remote player N: parachute animation PARA_FLOAT_O`, `remote player N: parachute removed (weapon is
+  not the parachute any more)`.
+- Hydra: log `Hydra nozzles of NAMA (id N): vehicle V angle A (previous B, 5000 = straight down)` bila sudut berubah.
+- Nitro: log `nitro of NAMA (id N): vehicle V model M (KEY_FIRE pressed, #K)`, `remote player N: vehicle V nitro on (GTA
+  nitro effect)` (atau `no nitro component on this car` / `nitro recharging or empty`).
+- Payung terjun kau sendiri (buka payung bila jatuh): bukan fasa ni (skrip payung GTA), belum disemak.
+
+### Uji (`/s9i`, lepas S9h)
+
+Payung terjun boleh dengan **NPC laptop** (rakaman baru `mc_para.rec`: salin `npcmodes` baru). Muncung Hydra + nitro
+perlu **telefon kedua bernama MC_Walker** atau server awam (NPC laptop tak boleh pandu tanpa rakaman pemandu: langkah
+4-5 dilangkau). Taip `/s9i`. Hijau `[TEST S9I] /s9i received: the parachute + Hydra nozzles + nitro test starts`.
+
+| Langkah | Telefon patut nampak |
+|---|---|
+| 1 | kau di jalan depan rumah CJ, MC_Walker 10 m utara (pandang utara) |
+| 2-3 (NPC: 17 s) | MC_Walker turun dari atas dengan payung terjun: payung terbuka atas dia, belok kiri, dia mendarat, payung hilang. Telefon kedua: dia jatuh dari 60 m dan buka payung sendiri |
+| 4 | MC_Walker dalam Hydra atas jalan: muncung enjin berpusing ke bawah dan balik (telefon kedua: tukar muncung) |
+| 5 | MC_Walker dalam Sultan bernitro, tekan nitro: api biru ekzos + bunyi nitro |
+| 6 | dia keluar, Sultan dibuang |
+
+Akhir: hijau `[TEST S9I] done`. Konsol laptop (telefon kedua sahaja; NPC terus ke langkah 6):
+`[TEST S9I] MC_Walker animation index N (PARACHUTE:...), weapon 46` (animasi payung dia sampai server) dan
+`[TEST S9I] OnPlayerKeyStateChange: MC_Walker KEY_FIRE down in vehicle model 560` (dia tekan nitro).
+
+Ujian akhir server awam: orang terjun dari kapal terbang / bangunan dengan payung (payung nampak atas dia, ikut belok
+dia, hilang bila dia mendarat atau naik kenderaan); Hydra orang terapung (muncung ke bawah); kereta orang dengan nitro
+(api ekzos bila dia tekan). Pemain PC nampak nitro kau bila kau tekan butang nitro.
+
+Kalau pelik: payung tak nampak (log ada `parachute of` tapi tiada `parachute opened` = senjata dia bukan 46, lihat
+`ignored (weapon W is not the parachute)`; ada `opened` tapi payung kaku = `animation library did not load`, hantar log);
+muncung Hydra tak berpusing (tiada log `Hydra nozzles` = server tak hantar sudut, hantar log); nitro orang tak nampak
+(log `no nitro component on this car` = kereta tu tiada nitro di telefon kau, hantar log + nama server).
+
+### CI
+
+MC_Walker (bot) ikut mesej `walker: ...`: payung = server beri senjata 46 + pencetus baru `anim:PARACHUTE:PARA_float:4`
+(animasi bernama dalam sync 207 macam GTA), Hydra = game palsu hantar sudut muncung 2500 (45 darjah), nitro = Sultan
+dengan komponen 1010 + `carkeys:4:0.5` (KEY_FIRE pemandu). Test_D nampak `parachute of MC_Walker ... PARACHUTE:para_float`
++ game palsu `remote_parachute`, `Hydra nozzles ... angle 2500 (previous 2500 ...)`, `nitro of MC_Walker ... model 560`
++ `remote_nitro ... nitro on (component 1010)`; server baca animasi 965 + senjata 46 MC_Walker dan KEY_FIRE dia dalam
+Sultan. Objek payung, muncung dan nitro GTA sebenar = jambatan iOS (dibina CI iOS), disahkan masa uji akhir.
+
+### Fungsi S9i ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Payung terjun pemain lain (`special_action.cpp`, `special_gta.cpp`, `weapon_gta.cpp`) | siap (CI e0a80c7), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Muncung Hydra hantar + pemain lain (`vehicles.cpp`, `vehicle_gta.cpp`, `remote_vehicle_gta.cpp`) | siap (CI e0a80c7), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| Nitro pemain lain + butang nitro kau = KEY_FIRE (`vehicle_weapons.cpp`, `remote_vehicle_gta.cpp`, `vehicle_gta.cpp`) | siap (CI e0a80c7), tunggu uji akhir | belum build (kod sama) | belum (F6) |

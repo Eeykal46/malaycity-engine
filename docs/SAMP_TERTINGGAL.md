@@ -14,7 +14,7 @@ Disemak: `docs/SENARAI_SAMP.md` (semua 154 RPC + 12 paket ada baris), panduan `m
   tetapan server dari InitGame, dan beberapa visual kecil. Senarai A-C.
 - **S1-S9b belum diuji telefon** (keputusan user 16 Dis: uji sekali di hujung). Benda yang perlu disahkan: senarai D.
 
-## A. Penting untuk main lawan orang (batch baru S9d / S9e / S9f / S9g / S9h / S9i / S9j)
+## A. Penting untuk main lawan orang (batch baru S9d / S9e / S9f / S9g / S9h / S9i / S9j / S9k)
 
 | # | Item | Sekarang | SA-MP ori | Cadangan |
 |---|---|---|---|---|
@@ -24,16 +24,16 @@ Disemak: `docs/SENARAI_SAMP.md` (semua 154 RPC + 12 paket ada baris), panduan `m
 | A4 | Server lag compensation mati | Tembakan orang lain tak kena kita (server tak hantar 206). | Ped dia tembak sendiri, mangsa kira kena. | **Siap S9e (17 Dis)**: lag compensation 0 dari InitGame = setiap tembakan S5c / S8d jadi peluru GTA ke titik bidik dia, kena kita = TakeDamage. |
 | A5 | Projektil pemain lain: roket, roket pencari haba, bom tangan, gas pemedih, molotov, satchel + detonator, flamethrower, spray, pemadam api | Tiada langsung (ped dia 0 peluru). | Ped dia tembak / baling betul, letupan + api kena kita. | **Siap S9f (17 Dis)**: `projectile_gta.cpp`, roket pada masa tembak animasi, task baling GTA ikut KEY_FIRE, satchel dia sahaja meletup (pintu #41), api / sembur `FireAreaEffect` setiap frame. |
 | A6 | Senjata kenderaan pemain lain: Hunter, Hydra, Rustler, Seasparrow, Rhino, pancutan air bomba / SWAT | Tiada. | Ada (ikut kekunci dalam sync kenderaan). | **Udara siap S9g (17 Dis)**: Hunter / Seasparrow / RC Baron / Rustler / Hydra ikut kekunci 200 macam pad PC (FirePlaneGuns, FireUnguidedMissile, flare, FireHeatSeakingMissile), hantar kekunci dari masa tembakan GTA. **Turret siap S9h (17 Dis)**: Rhino meriam + bomba / SWAT air ikut kekunci 200 + arah turret ikut aim 203 (mod 18), macam TankControl / FireTruckControl; aim turret sendiri setiap kitaran sync 200 (R5 HasTurret). RC Tiger: GTA tembak hanya mod RC. |
-| A7 | Carjack: pemain lain rampas kereta yang kita pandu | Belum dibuat / disahkan di telefon mangsa (nota S6). | Dia tarik kita keluar, dia pandu. | **S9j** |
+| A7 | Carjack: pemain lain rampas kereta yang kita pandu | Belum dibuat / disahkan di telefon mangsa (nota S6). | Dia tarik kita keluar, dia pandu. | **S9k** |
 
 ## B. Tetapan server (InitGame / RPC) yang dibaca tapi belum dipakai
 
 | # | Item | Sekarang | SA-MP ori | Cadangan |
 |---|---|---|---|---|
-| B1 | `EnableZoneNames` | Dibaca, log sahaja. Nama kawasan GTA ikut asal. | Nama kawasan sorok, keluar hanya bila server hidupkan (client lama: skrip `enable_zone_names` lepas spawn). | **S9j** |
-| B2 | `AllowInteriorWeapons(0)` | Dibaca, tak dipakai (client lama pun). | Senjata tak boleh guna dalam interior. | **S9j** |
-| B3 | `DisableInteriorEnterExits` | Dibaca, log sahaja (client lama pun). | Penanda kuning masuk / keluar bangunan GTA hilang. | **S9j** |
-| B4 | `EnableStuntBonusForAll / ForPlayer` (InitGame + RPC 104) | Log sahaja (client lama pun). | Bonus stunt GTA (wang wheelie, dua roda, lompatan stunt) ikut server. Server awam selalu matikan: wang yang naik sendiri boleh dikesan anti-cheat wang. | **S9j** |
+| B1 | `EnableZoneNames` | Dibaca, log sahaja. Nama kawasan GTA ikut asal. | Nama kawasan sorok, keluar hanya bila server hidupkan (client lama: skrip `enable_zone_names` lepas spawn). | **S9k** |
+| B2 | `AllowInteriorWeapons(0)` | Dibaca, tak dipakai (client lama pun). | Senjata tak boleh guna dalam interior. | **S9k** |
+| B3 | `DisableInteriorEnterExits` | Dibaca, log sahaja (client lama pun). | Penanda kuning masuk / keluar bangunan GTA hilang. | **S9k** |
+| B4 | `EnableStuntBonusForAll / ForPlayer` (InitGame + RPC 104) | Log sahaja (client lama pun). | Bonus stunt GTA (wang wheelie, dua roda, lompatan stunt) ikut server. Server awam selalu matikan: wang yang naik sendiri boleh dikesan anti-cheat wang. | **S9k** |
 
 Tak perlu buat: `LimitGlobalChatRadius` (server yang tapis chat), wang jatuh bila mati (`SetDeathDropAmount`) dan
 instagib (tak berfungsi dalam 0.3.7).
@@ -45,7 +45,7 @@ instagib (tak berfungsi dalam 0.3.7).
 | C1 | Ikon AFK (jeda) atas nametag pemain yang berhenti hantar sync | Belum. S19 cuma ada arahan `/nametagstatus`. | **S19** (sistem + arahan) |
 | C2 | Kepala pemain lain ikut arah kamera dia (head move) | Belum. | **S20** bersama `/headmove` |
 | C3 | Fail `chatlog.txt` (log chat SA-MP) | Belum. | **S19** bersama `/timestamp` |
-| C4 | Payung terjun pemain lain (objek payung), muncung Hydra, nitro + hidraulik pemain lain (turet Rhino siap S9h) | Belum / belum disemak. | **S9i** |
+| C4 | Payung terjun pemain lain (objek payung), muncung Hydra, nitro + hidraulik pemain lain (turet Rhino siap S9h) | **Payung terjun + muncung Hydra + nitro siap S9i (17 Dis)**: objek 3131 + animasi objek ikut animasi PARACHUTE dia (port R5 ProcessParachuteEvent / CheckParachuteWeapon), sudut muncung u32 dalam medan 200 (R5 Get / SetHydraThrusters), KEY_FIRE dipegang pemandu lain = nitro GTA (macam NitrousControl pad dia), butang nitro telefon = KEY_FIRE. Hidraulik belum. | **S9i** siap; hidraulik **S9j** |
 | C5 | Pelayar server (senarai internet, kegemaran) | Launcher ada query server + medan IP:port. | Pilihan, tanya user. |
 
 ## D. Belum disahkan di telefon (masa uji akhir)
@@ -82,6 +82,10 @@ Langkah uji penuh: `docs/SAMBUNG.md` langkah 0.
    kenderaan pemain lain kita PLAYBACKFROMBUFFER = tiada auto-aim, sebaran 0.6 (senapang Hunter / Seasparrow S9g).
    Hook ProcessControl R5 ubah bit status dalam asm (`or byte [kenderaan + 0x36], 0x20`), maksud belum jelas: perlu
    kaji lebih dalam atau uji lawan client PC di server awam.
-7. **S9i** visual pemain lain: C4 (payung terjun, muncung Hydra, nitro, hidraulik)
-8. **S9j** kecil: B1-B4 tetapan server, A7 carjack
-9. **S10-S20** ikut `docs/SAMP_FASA.md` (C1 + C3 dalam S19, C2 dalam S20)
+7. ~~**S9i** visual pemain lain: C4 separuh 1 (payung terjun, muncung Hydra, nitro)~~ siap 17 Dis (`S9_PANDUAN.md`
+   bahagian S9i). S9i asal (C4) dipecah dua ikut peraturan kerja separuh-separuh: hidraulik = S9j.
+8. **S9j** hidraulik pemain lain (C4 separuh 2): GTA jalankan `HydraulicControl` hanya untuk kereta STATUS_PLAYER
+   dengan pad pemain, atau STATUS_PHYSICS + kereta misi (`aScriptControl`); R5 guna pad pemain lain = kekunci 200
+   (KEY_ANALOG_* kayu kanan, hon = hidup / mati). Semak client lama, cari cara tanpa hook.
+9. **S9k** kecil: B1-B4 tetapan server, A7 carjack
+10. **S10-S20** ikut `docs/SAMP_FASA.md` (C1 + C3 dalam S19, C2 dalam S20)

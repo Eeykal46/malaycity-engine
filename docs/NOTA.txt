@@ -1883,3 +1883,54 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   (amx 17104855322), SA-MP test 50029864707 (semakan sama dengan tempatan: 5 bot, server 169), iOS 50029864564 (IPA
   17105410359, dSYM 17105310180; turret_gta.cpp dibina, ralat 0). Pautan amx + IPA dalam SAMBUNG dikemas kini ke
   d784283.
+
+=== 17 Dec 2026 20:24 MYT | chat lain (sambung) | S9i payung terjun, muncung Hydra, nitro pemain lain ===
+- 19:35 user "sambung" -> S9i (C4). Kerja separuh-separuh: S9i = payung terjun + muncung Hydra + nitro; hidraulik
+  pemain lain = S9j (GTA jalankan HydraulicControl hanya untuk STATUS_PLAYER dengan pad pemain, atau STATUS_PHYSICS +
+  MISSION_VEHICLE + aScriptControl[4]; kereta pemain lain kita PLAYBACKFROMBUFFER); B1-B4 + A7 (dulu S9j) = S9k.
+- Semakan client lama + R5:
+  - Payung: client lama 25 Nov port R5 CPed::OpenParachute / ProcessParachuteEvent / CheckParachuteWeapon (playerped.cpp
+    1104-1160): PlayNetworkAnimation lib PARACHUTE -> ProcessParachuteEvent (senjata semasa mesti 46): PARA_OPEN =
+    create_object 3131 di ped, attach (0,0,0,0,0,0), 0750 visible 0, 08D2 scale 0, 075A "PARA_OPEN_O" "PARACHUTE"
+    1000.0 0 1, visible 1, scale 1; PARA_DECEL / FLOAT / STEERR / STEERL = _O ulang delta 1.0; PARA_LAND_WATER = _O tak
+    ulang. CheckParachuteWeapon setiap ProcessAnimation: senjata bukan 46 atau dalam kenderaan = detach + destroy.
+  - Hydra: remoteplayer.cpp SetHydraThrusters(memcpy fTrainSpeed), localplayer GetHydraThrusters; netgame.cpp buang
+    medan bila NaN / > 100000 sebagai float (bit Hydra sentiasa nombor kecil: high16 <= 5000).
+  - Nitro: hook CPad::GetNitroFired: pemain jauh = KEY_FIRE dia (dipegang), sendiri = KEY_FIRE dari GetNitroFired.
+- Teras: special_action.cpp remote_anim: animasi PARACHUTE baru (anim_split) -> log "parachute of NAMA (id N):
+  animation PARACHUTE:nama" (had sendiri para_logs, bukan remote_log_ok: log aksi MC_Walker dah lebih 40 sebelum S9i)
+  + game::remote_parachute(id, nama), juga bila animasi sama dah dimain server (by_server). vehicles.cpp packet_incar
+  model 520: log "Hydra nozzles of ... angle A (previous B, 5000 = straight down)" bila u32 berubah (had hydra_logs).
+  vehicle_weapons.cpp: KEY_FIRE dipegang, tak pandang kiri / kanan / belakang, air_of None, bukan turret -> game::
+  remote_nitro(id, kenderaan, pressed) setiap 200; log "nitro of ..." pada tekanan baru (NitroState ikut kenderaan).
+  game.h: remote_parachute, remote_nitro(id, vehicle, pressed); medan lean InCar = bit Hydra untuk model 520.
+- Jambatan: special_gta.cpp payung: Paras[Slots] (objek, baris gilir 2 animasi objek, hidden), object_anim = badan
+  075A (GetAnimationBlock("PARACHUTE"), belum dimuat = RequestAnimations + cuba semula setiap frame sampai 5 s,
+  GetAnimation, MI_TYPE_CLUMP, RpAnimBlendClumpInit, BlendAnimation loop ? ISLOOPED : 0, tiada FINISHAUTOREMOVE);
+  para_open = badan 0107 (SetAlpha 255, CObject::Create, MISSION_OBJECT, SetPosition + SetOrientation + Update,
+  CWorld::Add) + 069B AttachEntityToEntity(ped, 0, 0) + sorok + saiz 0 -> PARA_OPEN_O -> nampak + saiz 1 bila animasi
+  pertama main (saiz 0 tak sampai PreRender: matriks kosong); objek beranimasi masuk senarai bergerak sendiri
+  (CEntity::SetRwObject GetIsAnimated), posisi lekat dari CWorld::ProcessAttachedEntities. Event menunggu senjata 46
+  sampai 1 s (ParaEvents): teras proses special + animasi (remote_special_process) sebelum senjata
+  (remote_weapon_process) dalam frame sama, jadi 207 pertama dengan 46 + animasi payung datang serentak (bot CI).
+  special_process: buang bila ped hilang / objek hilang / weapon_remote_synced != 46 / bInVehicle (0682 detach (0,0,0,0)
+  + delete_object). special_remote_cleanup buang payung + event. weapon_gta.cpp: weapon_remote_synced(id) baru.
+  remote_vehicle_gta.cpp: Hydra = m_nSuspensionHydraulics (low16) + m_nOldSuspensionHydraulics (high16) setiap frame
+  (CPlane::ProcessControlInputs yang ubah muncung hanya untuk pad pemain); remote_nitro: CAutomobile + HF_NOS_INSTALLED
+  + m_fTyreTemp == 1.0 + m_nNitroBoosts > 0 -> m_fTyreTemp = -0.000001, boosts-- kalau <= 100 (NitrousControl(0) dalam
+  ProcessControl jalankan kesan; PLAYBACKFROMBUFFER sampai sana kerana ProcessAI pulang false). vehicle_gta.cpp:
+  IsTouched(WIDGET_NITRO, NULL, 0) = KeyFire (GetNitroFired guna 1 = paksa widget nampak; 0 = baca sahaja), Hydra hantar
+  bit muncung dalam d.lean.
+- Ujian: PAWN /s9i 6 langkah (2493, -1684 kau; MC_Walker 2493, -1674): 2 payung (bot / telefon kedua: senjata 46 +
+  SetPlayerPos 60 m atas; NPC: MC_S9I_PARA = mc_para.rec 17 s lalu terus langkah 6), 3 cetak GetPlayerAnimationIndex
+  + GetAnimationName + senjata, 4 Hydra 520, 5 Sultan 560 + AddVehicleComponent 1010, 6 keluar. OnPlayerKeyStateChange
+  S9iWatch: KEY_FIRE MC_Walker dalam kenderaan. make_rec.py "para" (958 terjun 1 s, 971 buka, 965 terapung, 976 belok
+  kiri, 967 mendarat, senjata 0 di tanah). Pencetus bot baru anim:<pustaka>:<nama>:<saat> (FakeAnim ped sendiri ulang
+  ikut masa, dilapor dalam 207); game palsu: remote_parachute / remote_nitro log, Hydra palsu 2500 | 2500 << 16.
+- CI: Test_D cmd /s9i wait:28 (Test_D 1060 -> 1088 s, MC_Walker 1070 -> 1098 s), timeout-minutes 24 -> 30 (larian
+  ~22 minit). Semak tempatan: arm64 semua jambatan, clang teras, test client link, pawncc 0 amaran.
+- 17 Dec 2026 20:22 MYT: CI e0a80c7 LULUS kali pertama: PAWN 50047558333 (amx 17111823965), SA-MP test 50047558356 (5
+  bot 0 gagal, server 173/173: "[TEST S9I] MC_Walker animation index 965 (PARACHUTE:PARA_FLOAT), weapon 46", KEY_FIRE
+  dalam model 560 tepat 1; Test_D: parachute of MC_Walker PARACHUTE:para_float, Hydra nozzles angle 2500 (previous
+  2500), nitro of MC_Walker model 560 + remote_nitro nitro on (component 1010)), iOS 50047558328 (IPA 17115785387, dSYM
+  17115910393, unit gagal 0). Seterusnya S9j (hidraulik pemain lain).
