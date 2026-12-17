@@ -66,7 +66,7 @@ Langkah uji penuh: `docs/SAMBUNG.md` langkah 0.
 
 ## Susunan cadangan
 
-1. **S9c** kill feed (RPC 55; UI baru: demo gambar dulu)
+1. ~~**S9c** kill feed (RPC 55; UI baru: demo gambar dulu)~~ siap 17 Dis (gaya A, `S9_PANDUAN.md`)
 2. **S9d** senjata pemain lain 1: A1 tumbuk, A2 drive-by pemandu, A3 tembakan semula + A4 lagcomp mati
 3. **S9e** senjata pemain lain 2: A5 projektil, A6 senjata kenderaan, C4
 4. **S9f** kecil: B1-B4 tetapan server, A7 carjack

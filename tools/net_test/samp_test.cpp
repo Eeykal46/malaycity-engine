@@ -22,6 +22,7 @@
 //        S8a: modshop (event skrip carmod1 palsu untuk kenderaan yang kita pandu, 0.6 s sekali: masuk Loco Low Co,
 //        komponen 1010 + 1009, paintjob 2, warna 3/1, keluar = RPC 96)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
+//   semakan S9c: none:<a>|<b>|... (TIADA baris log yang mengandungi semua bahagian, contoh mesej untuk pemain lain)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
 //        kali seterusnya: SPAWN. Selang 1.5 s. bot_spawn: terus SPAWN kelas 0 (S3). walk: game palsu hantar sync
 //        on-foot berjalan dalam bulatan 3 m (S3, pemain lain nampak bot bergerak).
@@ -250,6 +251,30 @@ void run_triggers()
     }
 }
 
+// satu baris log yang mengandungi semua bahagian "a|b|c"
+bool has_all(const std::string &value)
+{
+    std::vector<std::string> parts;
+    for (size_t from = 0;;)
+    {
+        const size_t bar = value.find('|', from);
+        parts.push_back(value.substr(from, bar == std::string::npos ? std::string::npos : bar - from));
+        if (bar == std::string::npos)
+            break;
+        from = bar + 1;
+    }
+    std::lock_guard<std::mutex> k(Lock);
+    for (const std::string &l : Log)
+    {
+        bool all = true;
+        for (const std::string &part : parts)
+            all = all && l.find(part) != std::string::npos;
+        if (all)
+            return true;
+    }
+    return false;
+}
+
 bool check(const std::string &s)
 {
     if (s == "connected")
@@ -301,28 +326,9 @@ bool check(const std::string &s)
     if (kind == "log")
         return has_line(value);
     if (kind == "line")
-    {
-        // satu baris log yang mengandungi semua bahagian "a|b|c"
-        std::vector<std::string> parts;
-        for (size_t from = 0;;)
-        {
-            const size_t bar = value.find('|', from);
-            parts.push_back(value.substr(from, bar == std::string::npos ? std::string::npos : bar - from));
-            if (bar == std::string::npos)
-                break;
-            from = bar + 1;
-        }
-        std::lock_guard<std::mutex> k(Lock);
-        for (const std::string &l : Log)
-        {
-            bool all = true;
-            for (const std::string &part : parts)
-                all = all && l.find(part) != std::string::npos;
-            if (all)
-                return true;
-        }
-        return false;
-    }
+        return has_all(value);  // satu baris log yang mengandungi semua bahagian "a|b|c"
+    if (kind == "none")
+        return !has_all(value);  // S9c: TIADA baris log yang mengandungi semua bahagian "a|b|c"
     if (kind == "count")
     {
         // count:<n>:<teks> = sekurang-kurangnya n baris log mengandungi teks
@@ -340,8 +346,80 @@ extern "C" void mc_samp_platform_log(const char *line)
     record(line ? line : "");
 }
 
+// S4: folder data = /tmp/mc_samp_test/<nama bot>/ (fail /save /rs; S9c fon SAMP/fonts/gtaweap3.ttf palsu dari CI)
+std::string DataFolder;
+
+bool base64_decode(const std::string &in, std::vector<unsigned char> &out)
+{
+    out.clear();
+    if (in.size() % 4)
+        return false;
+    auto value = [](char c) -> int {
+        if (c >= 'A' && c <= 'Z')
+            return c - 'A';
+        if (c >= 'a' && c <= 'z')
+            return c - 'a' + 26;
+        if (c >= '0' && c <= '9')
+            return c - '0' + 52;
+        return c == '+' ? 62 : c == '/' ? 63 : -1;
+    };
+    for (size_t i = 0; i < in.size(); i += 4)
+    {
+        int v[4], pad = 0;
+        for (int j = 0; j < 4; j++)
+        {
+            const char c = in[i + j];
+            if (c == '=' && i + 4 == in.size() && j >= 2)
+            {
+                v[j] = 0;
+                pad++;
+                continue;
+            }
+            if (pad || (v[j] = value(c)) < 0)
+                return false;
+        }
+        const uint32_t n = (uint32_t)v[0] << 18 | (uint32_t)v[1] << 12 | (uint32_t)v[2] << 6 | (uint32_t)v[3];
+        out.push_back((unsigned char)(n >> 16));
+        if (pad < 2)
+            out.push_back((unsigned char)(n >> 8));
+        if (pad < 1)
+            out.push_back((unsigned char)n);
+    }
+    return true;
+}
+
+// S9c: fon ikon senjata (base64 ~140 KB dari teras): rekod ringkasan sahaja, nyahkod + banding dengan fail data,
+// kemudian jawab macam mcui ("wfont_ok" [bait]) supaya laluan log teras diuji
+void weapon_font(const char *json)
+{
+    std::string b = json ? json : "";
+    if (b.size() >= 2 && b.front() == '"' && b.back() == '"')
+        b = b.substr(1, b.size() - 2);
+    std::vector<unsigned char> data, file;
+    const bool ok = base64_decode(b, data);
+    if (FILE *f = fopen((DataFolder + "SAMP/fonts/gtaweap3.ttf").c_str(), "rb"))
+    {
+        unsigned char chunk[4096];
+        size_t n;
+        while ((n = fread(chunk, 1, sizeof(chunk), f)) > 0)
+            file.insert(file.end(), chunk, chunk + n);
+        fclose(f);
+    }
+    char line[200];
+    snprintf(line, sizeof(line), "UI wfont base64 %zu chars, decodes to %zu bytes%s, same as the data file: %s", b.size(),
+             data.size(), ok ? "" : " (BAD base64)", ok && !file.empty() && file == data ? "yes" : "no");
+    record(line);
+    if (ok && !data.empty())
+        mc_ui_receive("wfont_ok", ("[" + std::to_string(data.size()) + "]").c_str());
+}
+
 extern "C" void mc_ui_send(const char *ev, const char *json)
 {
+    if (ev && !strcmp(ev, "wfont"))
+    {
+        weapon_font(json);
+        return;
+    }
     record(std::string("UI ") + (ev ? ev : "") + " " + (json ? json : ""));
     if (ev && json && !strcmp(ev, "spawn"))
     {
@@ -361,8 +439,6 @@ extern "C" void mc_ui_show(int visible)
     record(std::string("UI show ") + (visible ? "1" : "0"));
 }
 
-// S4: folder data = /tmp/mc_samp_test/<nama bot>/ (fail /save /rs)
-std::string DataFolder;
 extern "C" int mc_samp_platform_data_path(const char *relative, char *out, size_t size)
 {
     if (!relative || strstr(relative, ".."))

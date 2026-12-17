@@ -4,7 +4,7 @@ S9 dibahagi 3 batch (17 Dis 2026): **S9a** mati + letupan + stunt bonus, **S9b**
 Give/TakeDamage 115, kita mangsa, friendly fire), **S9c** kill feed (55, UI baru: demo gambar dulu).
 
 Keputusan user 16 Dis: uji telefon sekali di hujung (server SA-MP awam besar); panduan ni untuk ujian akhir + rujukan.
-Server ujian laptop (`mc_test`): konsol `phase S9b`, pulau `MALAYCITY TEST S9b`.
+Server ujian laptop (`mc_test`): konsol `phase S9c`, pulau `MALAYCITY TEST S9c`.
 
 ## S9a: mati + letupan + stunt bonus (17 Dis 2026)
 
@@ -118,3 +118,73 @@ kena → `OnPlayerTakeDamage: Test_D from MC_Walker 3.3 weapon 0`.
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
 | Peluru 206 + rosak 115 + friendly fire (`combat.cpp`, `remote_players.cpp`; jambatan `combat_gta.cpp`; pintu #37-#39) | siap (CI bae5098), tunggu uji akhir | belum build (kod + patch sama) | belum (jambatan GTA PC F6) |
+
+## S9c: kill feed (17 Dis 2026)
+
+Rupa: **gaya A** (pilihan user 4 Dis untuk app lama, 17 Dis untuk S9c): baris serong gelap di kanan skrin (bawah chat,
+atas TALK), paling banyak 3 baris, setiap baris hilang lepas 6 s, baris yang melibatkan kau merah. **Tiada notifikasi
+pulau atas** untuk bunuh / mati (user 17 Dis: "notification aku tak mahu kat atas"). Gambar: `tools/demo/check_killfeed.py`.
+Kod: `mc/samp/core/kill_feed.cpp` (teras, tiada kod GTA, tiada pintu baru) + `mc/ui/mcui/index.html` (`addKill`).
+- **RPC 55** (`SendDeathMessage`, `SendDeathMessageToPlayer`): pembunuh (warna pemain) + ikon senjata + mangsa (warna
+  pemain). Tiada pembunuh = ikon + mangsa. Sebab 200 = ikon masuk server (biru), 201 = keluar server (merah).
+  - mangsa `INVALID_PLAYER_ID` (65535) = tiada apa-apa (SA-MP sama),
+  - mangsa tak bersambung = **baris kosong**: tak nampak, tolak baris lama keluar (cara server kosongkan senarai; open.mp
+    hantar mangsa 1000 untuk `SendDeathMessage(x, INVALID_PLAYER_ID, y)`). Client Android lama abaikan baris ni.
+  - Log `DeathMessage: A (id N) killed B (id M), reason R -> kill feed` (+ `you killed` / `you died`), `no killer`,
+    `empty line`. Paling banyak 100 baris log setiap sambungan (server awam besar hantar banyak).
+- **Fon ikon senjata** `gtaweap3.ttf` (fail SA-MP, **tak masuk repo**): client baca dari folder data
+  `SAMP/fonts/gtaweap3.ttf` (atau `gtaweap3.ttf` terus dalam folder data, macam folder SA-MP PC) dan hantar ke mcui
+  sekali bila UI siap dimuat. Log `kill feed: weapon font SAMP/fonts/gtaweap3.ttf (103552 bytes) sent to mcui` dan
+  `mcui: weapon font loaded [103552], the kill feed shows SA-MP weapon icons`. Tiada fon: nama senjata pendek dalam tag
+  kecil ganti ikon (`M4`, `DEAGLE`, `DROWN`), log `weapon font gtaweap3.ttf not found`.
+
+### Perlu dari kau (sekali): fon dalam hosting
+
+1. Ambil `gtaweap3.ttf`: folder SA-MP PC (sebelah `gta_sa.exe`) atau APK lama MALAYCITY (`assets/mcui/f/gtaweap3.ttf`).
+2. Upload ke hosting mobile: `mobile/files/SAMP/fonts/gtaweap3.ttf` (folder `fonts` buat baru kalau tiada).
+   `manifest.php` masukkan fail tu sendiri, launcher muat turun ke telefon (`SAMP/fonts/gtaweap3.ttf`).
+3. Buka `https://malaycity.com/mobile/manifest.php?lapor` (kalau guna mod lapor): pastikan tiada ralat.
+
+### Uji (`/s9c`, lepas S9b)
+
+1. Taip `/s9c`. Hijau `[TEST S9C] /s9c received: the kill feed test starts`. Mesej biru + kill feed kanan skrin:
+
+   | Langkah | Telefon patut nampak (kill feed) |
+   |---|---|
+   | 1 | nama kau jadi biru muda, MC_Walker merah (warna pemain) |
+   | 2 | `MC_Walker [ikon M4] NAMA_KAU`, baris merah (kau mati) |
+   | 3 | `NAMA_KAU [ikon Deagle] MC_Walker`, baris merah (kau bunuh) |
+   | 4 | `[tengkorak] NAMA_KAU` (lemas, tiada pembunuh) |
+   | 5 | `[ikon masuk biru] NAMA_KAU` + `[ikon keluar merah] MC_Walker` |
+   | 6 | `MC_Walker [ikon sniper] NAMA_KAU` (kau sahaja nampak: `SendDeathMessageToPlayer`) |
+   | 7 | 3 mesej kosong: **semua baris lama hilang terus** |
+   | 8 | kau mati betul (nyawa 0): baris `[tengkorak] NAMA_KAU` (OnPlayerDeath hantar `SendDeathMessage`, sebab 255) |
+
+   Tiada MC_Walker (NPC laptop tak masuk): baris langkah 2 / 6 tanpa pembunuh, langkah 3 `NAMA_KAU [Deagle] NAMA_KAU`.
+   Akhir: hijau `[TEST S9C] done`. Tiada notifikasi di pulau atas sepanjang ujian.
+2. Konsol laptop: `[TEST S9C] OnPlayerDeath: SendDeathMessage(65535, N, 255) sent to everyone`.
+3. Log telefon: `kill feed: weapon font ... sent to mcui`, `mcui: weapon font loaded`, `DeathMessage: MC_Walker (id N)
+   killed NAMA_KAU (id M), reason 31, you died -> kill feed`, `empty line` x3.
+
+Ujian akhir server awam: bunuh orang / kena bunuh / orang masuk keluar server (kebanyakan server hantar 200 / 201): baris
+muncul dengan ikon senjata betul, nama ikut warna pemain, baris kau merah, hilang lepas 6 s.
+
+Kalau pelik: kotak ikon tunjuk tulisan (`M4`, `DEAGLE`) = fon tiada dalam data (log `weapon font gtaweap3.ttf not
+found`: semak hosting langkah atas) atau WebView tolak fon (log `mcui: weapon font failed ...`: hantar log); tiada baris
+langsung = log tiada `DeathMessage:` (server tak hantar) atau ada log tapi tiada baris (hantar log + rakaman skrin).
+
+### CI
+
+Test_D `/s9c` lepas `/s9b`. Folder data Test_D ada fon palsu `SAMP/fonts/gtaweap3.ttf` (2053 bait, kepala TrueType):
+`UI wfont base64 2740 chars, decodes to 2053 bytes, same as the data file: yes` (base64 teras dinyahkod + dibanding fail)
+dan `mcui: weapon font loaded [2053]`. MC_Walker tiada fon: `weapon font gtaweap3.ttf not found`. JSON mcui disemak
+penuh (nama, warna 3EE6FF / FF2E4D, sebab, `me`), 3 baris kosong (`UI kill {"e":1}`), dan MC_Walker **tiada** mesej
+sebab 34 (`SendDeathMessageToPlayer` untuk Test_D sahaja, semakan baru `none:`). Server: OnPlayerDeath hantar
+`SendDeathMessage(65535, N, 255)` bila Test_D mati (Test_D: `reason 255, no killer, you died`). CI tempatan 17 Dis
+12:23: 5 bot 0 gagal, server 131/131.
+
+### Fungsi S9c ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Kill feed RPC 55 + fon gtaweap3.ttf dari data (`kill_feed.cpp`, mcui `addKill`) | siap (CI), tunggu uji akhir + fon dalam hosting | belum build (kod sama, mcui sama) | belum (lapisan UI PC F6) |

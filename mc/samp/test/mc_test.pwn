@@ -72,10 +72,13 @@
 // S9b: peluru + rosak. Taip /s9b: MC_Walker 4 m timur kau, Desert Eagle di tangan; tembak dia (OnPlayerWeaponShot +
 // OnPlayerGiveDamage, dia OnPlayerTakeDamage), tembak dinding (jenis kena 0), pasukan sama 3 (friendly fire: tembak +
 // tumbuk tiada rosak), pasukan dibuang (tumbukan dia kena kau).
+// S9c: kill feed. Taip /s9c: warna kau 3EE6FF + MC_Walker FF2E4D, SendDeathMessage: MC_Walker bunuh kau (M4), kau bunuh
+// dia (Deagle), lemas tanpa pembunuh, ikon masuk 200 / keluar 201, SendDeathMessageToPlayer (kau sahaja, sniper),
+// 3 mesej kosong (senarai dikosongkan), kau mati betul (OnPlayerDeath panggil SendDeathMessage macam gamemode biasa).
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S9b"
+#define TEST_PHASE "S9c"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -154,7 +157,7 @@ stock ResetTestState(playerid)
 {
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
-        "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b"
+        "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -405,6 +408,13 @@ public OnPlayerDeath(playerid, killerid, reason)
         GetPlayerName(playerid, victim, sizeof victim);
         GetPlayerName(killerid, killer, sizeof killer);
         printf("[TEST S9A] OnPlayerDeath: %s killed by %s, reason %d", victim, killer, reason);
+    }
+    new s9c = GetPVarInt(playerid, "s9c");
+    if (s9c > 0 && s9c < 99)
+    {
+        // S9c: gamemode biasa tunjuk kematian dalam kill feed semua pemain
+        SendDeathMessage(killerid, playerid, reason);
+        printf("[TEST S9C] OnPlayerDeath: SendDeathMessage(%d, %d, %d) sent to everyone", killerid, playerid, reason);
     }
     return 1;
 }
@@ -2884,6 +2894,92 @@ public TestS9aStep(playerid)
     return 1;
 }
 
+// ---- S9c kill feed (RPC 55 SendDeathMessage) ----
+// Client tunjuk baris kill feed (gaya A: 3 baris, hilang 6 s, baris kau merah, ikon fon gtaweap3.ttf dari data).
+// Warna ditetapkan supaya CI boleh semak warna nama dalam JSON mcui. Tiada MC_Walker: baris tanpa dia.
+
+forward TestS9cStep(playerid);
+
+public TestS9cStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s9c"), delay = 2500;
+    new walker = WalkerId;
+    if (walker != INVALID_PLAYER_ID && !IsPlayerConnected(walker))
+    {
+        walker = INVALID_PLAYER_ID;
+    }
+    switch (step)
+    {
+        case 1:
+        {
+            SetPlayerColor(playerid, 0x3EE6FFFF);
+            if (walker != INVALID_PLAYER_ID)
+            {
+                SetPlayerColor(walker, 0xFF2E4DFF);
+            }
+            S5bSay(playerid, "[TEST S9C] step 1: colors: you 3EE6FF, MC_Walker FF2E4D (the kill feed uses player colors)");
+            delay = 2000;
+        }
+        case 2:
+        {
+            SendDeathMessage(walker, playerid, WEAPON_M4);
+            S5bSay(playerid, "[TEST S9C] step 2: MC_Walker killed you with an M4: red line (you died), M4 icon");
+        }
+        case 3:
+        {
+            SendDeathMessage(playerid, walker == INVALID_PLAYER_ID ? playerid : walker, WEAPON_DEAGLE);
+            S5bSay(playerid, "[TEST S9C] step 3: you killed MC_Walker with a Desert Eagle: red line (you killed)");
+        }
+        case 4:
+        {
+            SendDeathMessage(INVALID_PLAYER_ID, playerid, 53);
+            S5bSay(playerid, "[TEST S9C] step 4: you drowned: line without a killer, skull icon");
+        }
+        case 5:
+        {
+            SendDeathMessage(INVALID_PLAYER_ID, playerid, 200);
+            if (walker != INVALID_PLAYER_ID)
+            {
+                SendDeathMessage(INVALID_PLAYER_ID, walker, 201);
+            }
+            S5bSay(playerid, "[TEST S9C] step 5: join icon (200) for you, leave icon (201) for MC_Walker");
+        }
+        case 6:
+        {
+            SendDeathMessageToPlayer(playerid, walker, playerid, WEAPON_SNIPER);
+            S5bSay(playerid, "[TEST S9C] step 6: SendDeathMessageToPlayer: only you see MC_Walker sniping you");
+        }
+        case 7:
+        {
+            for (new i = 0; i < 3; i++)
+            {
+                SendDeathMessage(INVALID_PLAYER_ID, INVALID_PLAYER_ID, 0);
+            }
+            S5bSay(playerid, "[TEST S9C] step 7: 3 empty death messages: the kill feed is cleared");
+        }
+        case 8:
+        {
+            SetPlayerHealth(playerid, 0.0);
+            S5bSay(playerid, "[TEST S9C] step 8: SetPlayerHealth 0: you die, OnPlayerDeath sends SendDeathMessage");
+            delay = 9000;
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S9C] done");
+            printf("[TEST S9C] done: id %d, all S9c steps sent by the server", playerid);
+            SetPVarInt(playerid, "s9c", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s9c", step + 1);
+    SetTimerEx("TestS9cStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- S9b peluru + rosak + friendly fire ----
 // MC_Walker 4 m timur, Desert Eagle. Bot CI: "hit" = tembakan kena MC_Walker (206 + GiveDamage; MC_Walker terima
 // peluru, rosak, TakeDamage), "miss" = kena dinding (jenis 0), "hurt" = MC_Walker tumbuk kau (TakeDamage). Langkah 4:
@@ -3193,6 +3289,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS9bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S9B] /s9b received: the bullet + damage test starts");
         printf("[TEST S9B] sequence started by /s9b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s9c", true))
+    {
+        new step = GetPVarInt(playerid, "s9c");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S9C] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s9c", 1);
+        SetTimerEx("TestS9cStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S9C] /s9c received: the kill feed test starts");
+        printf("[TEST S9C] sequence started by /s9c (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/pos", true))

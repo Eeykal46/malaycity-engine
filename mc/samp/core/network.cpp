@@ -19,6 +19,7 @@
 #include "vehicle_sync.h"
 #include "vehicles.h"
 #include "combat.h"
+#include "kill_feed.h"
 #include "weapons.h"
 #include "keys.h"
 #include "special_action.h"
@@ -237,6 +238,7 @@ void set_state(State new_state, const char *reason)
         weapons_reset();           // S5c: aim + senjata dihantar semula penuh
         vehicles_connected();      // S6a: keadaan kenderaan pemain sendiri
         combat_reset();            // S9b: pasukan sendiri NO_TEAM sampai spawn / SetPlayerTeam
+        kill_feed_reset();         // S9c: kiraan log RPC 55
     }
     else
     {
@@ -642,6 +644,7 @@ void register_rpcs()
     register_weapon_rpcs(Client);  // S5c (weapons.cpp)
     register_vehicle_rpcs(Client); // S6a (vehicles.cpp)
     register_combat_rpcs(Client);  // S9a (combat.cpp)
+    register_kill_feed_rpcs(Client);  // S9c (kill_feed.cpp)
     register_vehicle_state_rpcs(Client);  // S7a (vehicle_state.cpp)
     register_vehicle_sync_rpcs(Client);   // S7b (vehicle_sync.cpp)
     register_vehicle_mods_rpcs(Client);   // S8a (vehicle_mods.cpp)

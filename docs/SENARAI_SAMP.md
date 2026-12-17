@@ -26,6 +26,9 @@ PAWN bila ada server.
 - **Semakan semula S0-S9b lawan SA-MP ori (17 Dis 11:13, permintaan user)**: protokol lengkap; yang tertinggal (pemain
   lain menyerang kita, tetapan server, visual kecil) disenarai dalam **`docs/SAMP_TERTINGGAL.md`** dengan batch baru
   S9d / S9e / S9f lepas S9c. Baris baru ditambah dalam S9, S19, S20 di bawah.
+- **S9c kill feed (17 Dis tengah hari) siap, lulus CI** (`S9_PANDUAN.md` bahagian S9c, `/s9c`): user pilih **gaya A
+  tanpa notifikasi pulau atas**; RPC 55 (+ ToPlayer, baris kosong), fon `gtaweap3.ttf` dari data
+  (`SAMP/fonts/gtaweap3.ttf`, user perlu letak dalam hosting). Seterusnya **S9d** (`docs/SAMP_TERTINGGAL.md`).
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -352,12 +355,13 @@ perlu senjata untuk diuji.
 
 S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pagi, CI f93011c lulus, `mc/samp/test/S9_PANDUAN.md`),
 **S9b** peluru 206 + rosak 115 + kita mangsa + friendly fire (kod siap 17 Dis pagi, CI bae5098 lulus, pintu #37-#39),
-**S9c** kill feed 55 (UI: demo dulu).
+**S9c** kill feed 55 (gaya A tanpa notifikasi pulau, pilihan user 17 Dis; kod siap 17 Dis, lulus CI, `/s9c`).
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
 | 166 | PlayerDeath (pemain lain mati: TASK_DIE, keluar kenderaan dulu, mayat sampai strim semula; S9a) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 55 | SendDeathMessage | RPC server → client | belum | belum | belum | belum |
+| 55 | SendDeathMessage + SendDeathMessageToPlayer (kill feed gaya A: 3 baris, hilang 6 s, baris kau merah, tiada notis pulau; mangsa tak bersambung = baris kosong; S9c) | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| — | Fon ikon senjata `gtaweap3.ttf` dari folder data (`SAMP/fonts/` atau akar, base64 ke mcui; tiada fon = nama senjata pendek; S9c) | sistem | siap (lulus CI) | belum | belum | belum |
 | 79 | CreateExplosion (jenis 0..13, goncang kamera nilai R5; S9a) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 104 | EnableStuntBonusForPlayer (dicatat, tiada kesan mobile = client lama; S9a) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 115 | OnPlayerGiveDamage / OnPlayerTakeDamage (pintu #38 `ComputeDamageResponse`: semua rosak GTA, x 0.33, bahagian badan 3..9; S9b) | RPC client → server | siap (lulus CI) | belum | belum | belum |

@@ -208,7 +208,9 @@ dua kali.
   **Dibahagi 3 batch (17 Dis):** S9a mati + letupan + stunt kod siap 17 Dis pagi (RPC 166 TASK_DIE, 53 pembunuh penuh,
   79, 104 log sahaja); **S9b peluru + rosak kod siap 17 Dis pagi, CI bae5098 lulus** (206 hantar lewat pintu #37
   DoBulletImpact + #39 sniper, 115 lewat pintu #38 ComputeDamageResponse, peluru pemain lain dilukis + rosak kita lewat
-  GenerateDamageEvent, friendly fire RPC 69); S9c kill feed 55 (UI: demo dulu). Batch baru dari semakan semula
+  GenerateDamageEvent, friendly fire RPC 69); **S9c kill feed 55 kod siap 17 Dis, lulus CI** (gaya A pilihan user,
+  tanpa notifikasi pulau atas; ToPlayer; mangsa tak bersambung = baris kosong macam R5 CDeathWindow; fon gtaweap3.ttf
+  dari folder data). Batch baru dari semakan semula
   17 Dis (`docs/SAMP_TERTINGGAL.md`): **S9d** tumbukan pemain lain, drive-by pemandu, tembakan semula macam PC + lagcomp
   mati; **S9e** projektil + senjata kenderaan pemain lain; **S9f** tetapan server (nama kawasan, senjata interior,
   penanda masuk / keluar, bonus stunt) + carjack.

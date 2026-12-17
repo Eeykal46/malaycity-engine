@@ -1666,3 +1666,27 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Disimpan docs/SAMP_TERTINGGAL.md (A1-A7 penting, B1-B4 tetapan server, C1-C5 kecil, D belum disahkan telefon,
   susunan: S9c -> S9d -> S9e -> S9f -> S10-S20). SAMP_FASA.md S9 + SAMBUNG.md langkah seterusnya dikemas kini.
   Tiada kod diubah, tiada CI baru.
+
+=== 17 Dec 2026 12:24 MYT | eeeykal46 (sambung) | S9c kill feed ===
+- 11:30 user "sambung" -> S9c. Gaya A lama (mcui #kf, app lama 4 Dis) dirender dari index.html sebenar; user minta
+  konsep baru + yang lama: B kapsul kaca, C pulau hitam, D minimal lajur, E kad terbaru (tools/demo/demo_killfeed.py,
+  fon gtaweap3 dari MALAYCITY_FULL untuk gambar sahaja). Ikon: user "guna font gtaweap3.ttf".
+- 11:50 user pilih gaya A: "aku nak macam ni tapi notification aku tak mahu kat atas" (gambar killfeed_A). Dibaca:
+  gaya A kekal (3 baris, hilang 6 s, baris kau merah), notis pulau "You killed X / Killed by X / You died" dibuang.
+- Kod: teras baru mc/samp/core/kill_feed.cpp (tiada kod GTA, tiada pintu). RPC 55 ikut client Android lama
+  (JSON {k,kc,v,vc,r,me}, warna player_color = warna lalai SA-MP bila 0) + R5 ScrDeathMessage / CDeathWindow:
+  mangsa 0xFFFF = tiada apa-apa, mangsa tak bersambung = baris kosong {e:1} (tolak baris lama keluar; open.mp hantar
+  mangsa 1000 untuk SendDeathMessage(x, INVALID_PLAYER_ID, y), cara server kosongkan senarai; client lama abaikan).
+  Log terhad 100 setiap sambungan.
+- Fon: gtaweap3.ttf tak masuk repo. Teras baca SAMP/fonts/gtaweap3.ttf (atau gtaweap3.ttf akar data, atau aset
+  mcui/f/ build sendiri), semak kepala TrueType + saiz 1 KB-4 MB, base64 -> mc_ui_send("wfont") sekali lepas "ready".
+  mcui: FontFace('McWeap', ArrayBuffer) -> wfont_ok / wfont_err (dilog teras). @font-face url(f/gtaweap3.ttf) lama
+  dibuang. Tiada fon = tag nama senjata pendek (M4, DEAGLE, DROWN). Hosting mobile lama tiada fail ni (manifest.php
+  imbas files/; fon dulu dalam APK assets/mcui/f/): user perlu upload ke mobile/files/SAMP/fonts/gtaweap3.ttf.
+- Ujian: mc_test.pwn /s9c 8 langkah (warna, M4, Deagle, lemas, 200 / 201, ToPlayer sniper, 3 kosong, mati betul +
+  OnPlayerDeath SendDeathMessage), samp_test: fon palsu 2053 bait (base64 2740 aksara "==" dinyahkod + banding fail),
+  jawapan wfont_ok palsu, semakan baru none:. CI tempatan 12:04-12:22: 5 bot 0 gagal, server 131/131; Test_D
+  "DeathMessage: MC_Walker (id 0) killed Test_D (id 1), reason 31, you died", MC_Walker tiada sebab 34, mati betul
+  "SendDeathMessage(65535, 1, 255)". Lepas tu log "about you" dihadkan ke sebab 200 / 201 (255 = "you died").
+- Semak: x86 bina 0 amaran, arm64 kill_feed / samp_core / network rc 0, pawncc 0 amaran, JS mcui new Function OK,
+  render Playwright (dengan fon: ikon, tanpa fon: tag nama, tiada notis pulau).

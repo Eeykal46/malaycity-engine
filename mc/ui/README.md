@@ -27,5 +27,9 @@ Jambatan (sama semua platform):
   `sp_next`. Spawn ditolak: `note_srv` `err` "Spawn denied". Semak rupa: `tools/demo/check_spawn.py`.
 
 Fon: `f/tektur900y.ttf` (Tektur Black, Y dibetulkan, lesen OFL: `platform/ios/launcher/assets/launcher/media/fonts/
-OFL_Tektur.txt`). `f/gtaweap3.ttf` (fon ikon senjata SA-MP, untuk kill feed) **tak masuk repo**: fail game/SA-MP.
-Kill feed (S9) akan ambil dari data muat turun (`SAMP/fonts/gtaweap3.ttf`).
+OFL_Tektur.txt`). `gtaweap3.ttf` (fon ikon senjata SA-MP, untuk kill feed) **tak masuk repo**: fail game/SA-MP.
+Kill feed S9c: teras (`mc/samp/core/kill_feed.cpp`) baca fon dari folder data (`SAMP/fonts/gtaweap3.ttf`, atau
+`gtaweap3.ttf` di akar folder data, atau `mcui/f/gtaweap3.ttf` kalau build sendiri bundle fail tu), hantar base64
+`wfont` sekali lepas `ready`; mcui muat dengan `FontFace('McWeap')` dan jawab `wfont_ok` / `wfont_err`. Tiada fon:
+nama senjata pendek. Kill feed: `kill` {k, kc, v, vc, r, me} atau {e:1} (baris kosong); tiada notifikasi pulau
+(user 17 Dis 2026). Semak rupa: `tools/demo/check_killfeed.py <folder> [gtaweap3.ttf]`.

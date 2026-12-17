@@ -6,6 +6,7 @@
 
 #include "chat.h"
 #include "keys.h"
+#include "kill_feed.h"
 #include "special_action.h"
 #include "local_player.h"
 #include "network.h"
@@ -245,6 +246,7 @@ void process_ui()
             send_ui_state();
             special_resend_ui();     // S5b: panel kekunci + petunjuk F
             seat_panel_resend_ui();  // S6c: panel kerusi butang G
+            kill_feed_resend_ui();   // S9c: fon ikon senjata gtaweap3.ttf dari data
         }
         else if (m.ev == "sb_open" || m.ev == "sb_close")
             scoreboard(m.ev == "sb_open");  // senarai pemain + skor/ping (RPC 155) bila papan skor terbuka
@@ -264,6 +266,8 @@ void process_ui()
             continue;  // panel kekunci dibuka / ditutup (UI sahaja)
         else if (m.ev == "gseat")
             seat_panel_tap(m.args.c_str());  // S6c: ketik baris panel kerusi [id kenderaan, 1 penumpang / 0 pemandu]
+        else if (m.ev == "wfont_ok" || m.ev == "wfont_err")
+            kill_feed_ui_event(m.ev, m.args);  // S9c: fon ikon senjata dimuat / gagal dalam mcui (log)
         else
             mc_samp_log("mcui: %s %s (no handler yet in phase %s)", m.ev.c_str(), m.args.c_str(), MC_SAMP_PHASE);
     }

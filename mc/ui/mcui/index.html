@@ -231,7 +231,8 @@ body.gl2 .gat.gx{text-shadow:2px 0 rgba(255,46,77,.6),-2px 0 rgba(62,230,255,.45
 #dlEye.on .ico{stroke:#3EE6FF!important}
 
 /* 6. senarai pemain gaya A */
-@font-face{font-family:McWeap;src:url(f/gtaweap3.ttf)}   /* 4 Dis: ikon senjata fon SA-MP (sama PC CDeathWindow) */
+/* McWeap = ikon senjata fon SA-MP gtaweap3.ttf (sama PC CDeathWindow). Fail SA-MP, tak masuk repo: S9c native baca dari
+   folder data (SAMP/fonts/gtaweap3.ttf) dan hantar base64 (MC.recv 'wfont' -> FontFace), lihat loadWeapFont */
 #sb .panel.ga{padding:0;gap:0}
 #sb .ga .gahd{height:50px;gap:8px}
 #sb .ga #sbSearch{margin-left:auto}
@@ -261,6 +262,11 @@ body.gl2 .gat.gx{text-shadow:2px 0 rgba(255,46,77,.6),-2px 0 rgba(62,230,255,.45
 #kf .kfp .gw.cn{color:#3EE6FF}#kf .kfp .gw.dc{color:#FF2E4D}
 #kf .kfp.me{box-shadow:inset -2px 0 0 var(--red);background:linear-gradient(90deg,rgba(60,8,18,.92) 60%,rgba(255,46,77,.35))}
 #kf .kfp.nok{padding-left:12px}
+#kf .kfp.kfe{display:none}
+/* S9c: data tiada gtaweap3.ttf -> nama senjata pendek dalam tag kecil ganti ikon */
+#kf .kfp .gw.tx{font-family:McMono,monospace;font-size:9px;letter-spacing:.06em;line-height:1;padding:2px 4px;margin:0 1px;
+  color:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.22);border-radius:3px;text-shadow:none}
+#kf .kfp .gw.tx.cn{color:#3EE6FF;border-color:rgba(62,230,255,.45)}#kf .kfp .gw.tx.dc{color:#FF2E4D;border-color:rgba(255,46,77,.5)}
 
 /* 9. menu SA-MP gaya A */
 #mn .panel.ga{padding:0;gap:0;width:min(420px,62vw)}
@@ -1303,16 +1309,39 @@ function wIcon(r){
 var WG={0:'%',1:'B',2:'>',3:'(',4:'C',5:'?',6:'&',7:'"',8:'!',9:'1',10:'E',11:'E',12:'E',13:'E',14:'$',15:'#',16:'@',17:'D',
  22:'6',23:'2',24:'3',25:'=',26:'0',27:'+',28:'I',29:'8',30:'H',31:'5',32:'7',33:'.',34:'A',35:'4',36:')',37:'P',38:'F',39:'<',
  40:';',41:'/',42:',',46:':',49:'L',50:'R',51:'Q',53:'J',54:'K',200:'N',201:'N'};
-function wGlyph(r){var g=WG[r]!=null?WG[r]:'J';return '<span class="gw'+(r===200?' cn':r===201?' dc':'')+'">'+esc(g)+'</span>'}
+/* S9c: tiada fon dalam data -> nama senjata pendek (English) ganti ikon */
+var WN={0:'FIST',1:'KNUCKLE',2:'GOLF',3:'BATON',4:'KNIFE',5:'BAT',6:'SHOVEL',7:'CUE',8:'KATANA',9:'SAW',10:'TOY',11:'TOY',12:'TOY',
+ 13:'TOY',14:'FLOWERS',15:'CANE',16:'GRENADE',17:'GAS',18:'MOLOTOV',22:'9MM',23:'SILENCED',24:'DEAGLE',25:'SHOTGUN',26:'SAWN',
+ 27:'SPAS',28:'UZI',29:'MP5',30:'AK47',31:'M4',32:'TEC9',33:'RIFLE',34:'SNIPER',35:'RPG',36:'ROCKET',37:'FLAME',38:'MINIGUN',
+ 39:'SATCHEL',40:'BOMB',41:'SPRAY',42:'EXTING',43:'CAMERA',44:'GOGGLES',45:'GOGGLES',46:'CHUTE',47:'PISTOL',49:'CAR',50:'BLADES',
+ 51:'BOOM',53:'DROWN',54:'FALL',200:'JOIN',201:'LEFT'};
+function wGlyph(r){
+  var c='gw'+(r===200?' cn':r===201?' dc':'');
+  if(!S.wf)return '<span class="'+c+' tx">'+esc(WN[r]||'DEAD')+'</span>';
+  return '<span class="'+c+'">'+esc(WG[r]!=null?WG[r]:'J')+'</span>';
+}
+/* S9c: fon gtaweap3.ttf dari native (base64, sekali selepas 'ready'). Jawab 'wfont_ok' [bait] / 'wfont_err' [sebab] */
+function loadWeapFont(b64){
+  if(S.wf)return;
+  if(typeof b64!=='string'||!b64){send('wfont_err','empty');return}
+  if(typeof FontFace!=='function'||!document.fonts){send('wfont_err','no FontFace API');return}
+  var u;
+  try{var bin=atob(b64);u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i)}
+  catch(e){send('wfont_err','bad base64');return}
+  new FontFace('McWeap',u.buffer).load().then(function(f){document.fonts.add(f);S.wf=true;send('wfont_ok',u.length)},
+    function(e){send('wfont_err',String(e&&(e.message||e.name)||e))});
+}
 function addKill(d){
   var kf=$('kf'),el=document.createElement('div');
-  el.className='kfp'+(d.me?' me':'')+(d.k?'':' nok');
-  el.innerHTML=(d.k?'<span style="color:#'+d.kc+'">'+esc(d.k)+'</span>':'')+wGlyph(+d.r)+'<span style="color:#'+d.vc+'">'+esc(d.v)+'</span>&nbsp;';
+  if(d.e)el.className='kfp kfe';   /* S9c: baris kosong SA-MP (mangsa tak bersambung): tak nampak, tolak baris lama keluar */
+  else{
+    el.className='kfp'+(d.me?' me':'')+(d.k?'':' nok');
+    el.innerHTML=(d.k?'<span style="color:#'+d.kc+'">'+esc(d.k)+'</span>':'')+wGlyph(+d.r)+'<span style="color:#'+d.vc+'">'+esc(d.v)+'</span>&nbsp;';
+  }
   kf.appendChild(el);
   while(kf.children.length>3)kf.removeChild(kf.firstChild);   // maks 3 baris (zon 19% tinggi)
   setTimeout(function(){el.classList.add('out');setTimeout(function(){el.parentNode&&el.parentNode.removeChild(el)},520)},6000);
-  if(d.me===1)flash('You killed '+d.v,false,false);
-  else if(d.me===2)flash(d.k?'Killed by '+d.k:'You died',false,true);
+  /* 17 Dis (user): tiada notifikasi pulau atas untuk bunuh / mati; baris 'me' merah dalam kill feed sudah jadi tanda */
 }
 
 /* ================= 3. MENU SA-MP ================= */
@@ -2312,7 +2341,8 @@ recv:function(ev,d){
     case 'count':S.count=+d||0;island();break;
     case 'sb_show':if(S.conn)openSb();break;
     case 'players':S.players=d.p||[];S.me=d.me;S.srv=d.srv||'';S.count=S.players.length;if(S.sb)renderSb();island();break;
-    case 'kill':addKill(d);break;
+    case 'kill':addKill(d);break;   // S9c: RPC 55 SendDeathMessage (kill_feed.cpp)
+    case 'wfont':loadWeapFont(d);break;   // S9c: fon ikon senjata gtaweap3.ttf dari data
     case 'menu':showMenu(d);break;
     case 'menu_hide':hideMenu();break;
     case 'sel':setSel(!!d);break;

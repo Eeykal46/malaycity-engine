@@ -138,7 +138,7 @@ jobs:
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync) + S8a (vehicle mods + mod shop) + S8b (cuffed passenger) + S8c (vehicle surfing) + S8d (passenger drive-by) + S8e (trains) + S9a (death + explosions) + S9b (bullets + damage + friendly fire)
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync) + S8a (vehicle mods + mod shop) + S8b (cuffed passenger) + S8c (vehicle surfing) + S8d (passenger drive-by) + S8e (trains) + S9a (death + explosions) + S9b (bullets + damage + friendly fire) + S9c (kill feed)
         run: |
           cd Server
           mkfifo console
@@ -205,8 +205,14 @@ jobs:
           # gerabak + MC_Walker pandu bila mesej "walker: drive the train now". S9a ~23 s: Test_D mati ("shotby" = pembunuh
           # MC_Walker). S9b ~20 s: Test_D "hit" (tembak MC_Walker: 206 + GiveDamage, MC_Walker terima peluru + TakeDamage),
           # "miss" (dinding), pasukan sama 3 = friendly fire ("hit" + "hurt" disekat), pasukan dibuang ("hurt" kena).
-          # /q selepas S9b.
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 900 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          # S9c ~27 s: SendDeathMessage (MC_Walker bunuh Test_D, Test_D bunuh MC_Walker, lemas, ikon 200 / 201), satu
+          # SendDeathMessageToPlayer (Test_D sahaja), 3 mesej kosong (mangsa 1000), Test_D mati (OnPlayerDeath hantar).
+          # Fon ikon senjata: Test_D ada fail palsu SAMP/fonts/gtaweap3.ttf (2053 bait, kepala TrueType), MC_Walker tiada.
+          # /q selepas S9c.
+          mkdir -p /tmp/mc_samp_test/Test_D/SAMP/fonts
+          python3 -c "import sys; sys.stdout.buffer.write(b'\x00\x01\x00\x00' + bytes(range(256)) * 8 + b'\x7f')" \
+            > /tmp/mc_samp_test/Test_D/SAMP/fonts/gtaweap3.ttf
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 930 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -271,11 +277,16 @@ jobs:
             "line:TakeDamage from Test_D (id|: 46.20, weapon 24, body part 3 (RPC 115 sent)" \
             "line:bullet from Test_D (id|weapon 24, hit the world" "line:my team: 255 -> 3 (SetPlayerTeam)" \
             "line:bullet from Test_D (id|hit me: same team 3, no damage (friendly fire)" \
+            "line:kill feed: weapon font gtaweap3.ttf not found" \
+            "line:DeathMessage: MC_Walker (id|killed Test_D (id|, reason 31, you killed -> kill feed" \
+            "line:DeathMessage: Test_D (id|killed MC_Walker (id|, reason 24, you died -> kill feed" \
+            "line:DeathMessage: MC_Walker (id|, reason 201 (leave icon), no killer, about you -> kill feed" \
+            "none:DeathMessage:|reason 34" "count:3:DeathMessage: victim id 1000 not connected: empty line" \
             > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 890 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 920 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -285,7 +296,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
@@ -465,6 +476,18 @@ jobs:
             "line:friendly fire: MC_Walker (id|is in my team 3, no damage to me (weapon 0" \
             "line:my team: 3 -> 255 (SetPlayerTeam)" \
             "line:TakeDamage from MC_Walker (id|: 3.30, weapon 0, body part 3 (RPC 115 sent)" "log:[TEST S9B] done" \
+            "line:kill feed: weapon font SAMP/fonts/gtaweap3.ttf (2053 bytes) sent to mcui" \
+            "line:UI wfont base64 2740 chars, decodes to 2053 bytes, same as the data file: yes" \
+            "line:mcui: weapon font loaded [2053], the kill feed shows SA-MP weapon icons" \
+            "line:UI kill {\"k\":\"MC_Walker\",\"kc\":\"FF2E4D\",\"v\":\"Test_D\",\"vc\":\"3EE6FF\",\"r\":31,\"me\":2}" \
+            "line:UI kill {\"k\":\"Test_D\",\"kc\":\"3EE6FF\",\"v\":\"MC_Walker\",\"vc\":\"FF2E4D\",\"r\":24,\"me\":1}" \
+            "line:UI kill {\"k\":\"\",\"kc\":\"FFFFFF\",\"v\":\"Test_D\",\"vc\":\"3EE6FF\",\"r\":53,\"me\":2}" \
+            "line:UI kill {\"k\":\"\",\"kc\":\"FFFFFF\",\"v\":\"Test_D\",\"vc\":\"3EE6FF\",\"r\":200,\"me\":2}" \
+            "line:UI kill {\"k\":\"\",\"kc\":\"FFFFFF\",\"v\":\"MC_Walker\",\"vc\":\"FF2E4D\",\"r\":201,\"me\":0}" \
+            "line:UI kill {\"k\":\"MC_Walker\",\"kc\":\"FF2E4D\",\"v\":\"Test_D\",\"vc\":\"3EE6FF\",\"r\":34,\"me\":2}" \
+            "count:3:UI kill {\"e\":1}" "count:3:DeathMessage: victim id 1000 not connected: empty line" \
+            "line:UI kill {\"k\":\"\",\"kc\":\"FFFFFF\",\"v\":\"Test_D\",\"vc\":\"3EE6FF\",\"r\":255,\"me\":2}" \
+            "line:DeathMessage: Test_D (id|, reason 255, no killer, you died -> kill feed" "log:[TEST S9C] done" \
             "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
             "line:crash report: running:" "line:crash report: last SA-MP log lines:" \
             > client_d.log 2>&1 || rd=$?
@@ -640,6 +663,11 @@ jobs:
           check_server_exact "\[TEST S9B\] OnPlayerTakeDamage: MC_Walker from Test_D 46.2 weapon 24 body part 3" 1
           check_server_exact "\[TEST S9B\] OnPlayerTakeDamage: Test_D from MC_Walker 3.3 weapon 0 body part 3" 1
           check_server "\[TEST S9B\] done" 1
+          # S9c: kill feed dari skrip (SendDeathMessage / ToPlayer / mesej kosong), Test_D mati = OnPlayerDeath hantar
+          # SendDeathMessage macam gamemode biasa (semakan baris kill feed di log Test_D + MC_Walker)
+          check_server "\[TEST S9C\] sequence started by /s9c" 1
+          check_server "\[TEST S9C\] OnPlayerDeath: SendDeathMessage(65535, [0-9]*, 255) sent to everyone" 1
+          check_server "\[TEST S9C\] done" 1
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"
