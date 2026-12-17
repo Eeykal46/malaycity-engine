@@ -98,10 +98,13 @@
 // S9j: hidraulik pemain lain. Taip /s9j: MC_Walker dalam Savanna berhidraulik 10 m utara kau: hon = naik, roda depan,
 // roda kiri, hon = turun; kemudian kau pandu Savanna berhidraulik sendiri (hon + butang hidraulik). NPC laptop: rakaman
 // pemandu mc_low; bot CI / telefon kedua: mesej "walker: ...". Server cetak KEY_CROUCH / KEY_ANALOG_* pemandu Savanna.
+// S9k: tetapan server + carjack. OnGameModeInit: DisableInteriorEnterExits (penanda kuning hilang semua fasa). Taip
+// /s9k: NRG-500 dengan bonus stunt OFF lalu ON (wheelie), kemudian Sultan kau dan MC_Walker diletak di kerusi pemandu =
+// "Car jacked!" (kau keluar 1 m atas). Server cetak keadaan kau + dia lepas rampasan.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S9j"
+#define TEST_PHASE "S9k"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -120,6 +123,7 @@ new WalkerId = INVALID_PLAYER_ID;
 new bool:S9fWatch;  // S9f: urutan /s9f jalan, OnPlayerKeyStateChange cetak KEY_FIRE MC_Walker
 new bool:S9iWatch;  // S9i: urutan /s9i jalan, OnPlayerKeyStateChange cetak KEY_FIRE MC_Walker dalam kenderaan
 new bool:S9jWatch;  // S9j: urutan /s9j jalan, OnPlayerKeyStateChange cetak kekunci hidraulik pemandu Savanna
+new bool:S9kWatch;  // S9k: urutan /s9k jalan, OnPlayerStateChange cetak keadaan semua pemain
 new S6Car = INVALID_VEHICLE_ID, S6Car2 = INVALID_VEHICLE_ID, S6Bike = INVALID_VEHICLE_ID;  // S6a
 new S8dFire[MAX_PLAYERS];  // S8d: KEY_FIRE ditekan sebagai penumpang semasa drive-by
 
@@ -145,6 +149,8 @@ public OnGameModeInit()
     SetWorldTime(12);
     SetWeather(1);
     UsePlayerPedAnims();
+    // S9k B3: penanda kuning masuk / keluar bangunan GTA dimatikan (InitGame; kebanyakan server SA-MP buat ni)
+    DisableInteriorEnterExits();
     // S2: kelas 1 Grove (106), kelas 2 polis (280) + Desert Eagle 50 butir, kelas 3 Woozie (294) spawn DITOLAK
     AddPlayerClass(106, SPAWN_X, SPAWN_Y, SPAWN_Z, 0.0, 0, 0, 0, 0, 0, 0);
     AddPlayerClass(280, 2488.6, -1666.9, 13.4, 180.0, 24, 50, 0, 0, 0, 0);
@@ -184,7 +190,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -1400,6 +1406,12 @@ public OnPlayerExitVehicle(playerid, vehicleid)
 
 public OnPlayerStateChange(playerid, newstate, oldstate)
 {
+    if (S9kWatch)
+    {
+        new name[MAX_PLAYER_NAME];
+        GetPlayerName(playerid, name, sizeof name);
+        printf("[TEST S9K] state %s: %d -> %d", name, oldstate, newstate);
+    }
     if (newstate == PLAYER_STATE_DRIVER || newstate == PLAYER_STATE_PASSENGER || oldstate == PLAYER_STATE_DRIVER ||
         oldstate == PLAYER_STATE_PASSENGER)
     {
@@ -3564,6 +3576,127 @@ public TestS9jStep(playerid)
     return 1;
 }
 
+// ---- S9k tetapan server + carjack ----
+// B1 nama kawasan (InitGame EnableZoneNames: SA-MP 0.3.7 sentiasa mati, open.mp config "use_zone_names"), B3 penanda
+// masuk / keluar bangunan (DisableInteriorEnterExits dalam OnGameModeInit), B4 bonus stunt (EnableStuntBonusForPlayer =
+// global $709 skrip SA-MP), A7 carjack: MC_Walker diletak di kerusi pemandu Sultan yang kau pandu = R5 "Car Jacked"
+// (kau keluar 1 m atas). NPC laptop: OnNPCEnterVehicle main rakaman pemandu mc_drive (Sultan kau dibawa ke barat).
+
+#define S9K_BIKE_X 2470.0  // NRG-500 di jalan MC_Walker, arah timur (ruang wheelie)
+#define S9K_CAR_X 2507.5   // S6B_START_X: rakaman pemandu NPC mc_drive bermula di sini, arah barat
+#define S9K_ROAD_Y -1674.0
+#define S9K_Z 13.4
+
+forward TestS9kStep(playerid);
+
+stock S9kVehicle(playerid, model, Float:x, Float:angle)
+{
+    new v = GetPVarInt(playerid, "s9kcar");
+    if (v)
+    {
+        DestroyVehicle(v);
+    }
+    v = CreateVehicle(model, x, S9K_ROAD_Y, S9K_Z, angle, -1, -1, -1);
+    SetPVarInt(playerid, "s9kcar", v);
+    return v;
+}
+
+public TestS9kStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        S9kWatch = false;
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s9k"), delay = 3000, v;
+    new walker = WalkerId;
+    if (walker != INVALID_PLAYER_ID && !IsPlayerConnected(walker))
+    {
+        walker = INVALID_PLAYER_ID;
+    }
+    new bool:bot = walker != INVALID_PLAYER_ID && !IsPlayerNPC(walker);
+    switch (step)
+    {
+        case 1:
+        {
+            S9kWatch = true;
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerInterior(playerid, 0);
+            if (IsPlayerInAnyVehicle(playerid))
+            {
+                RemovePlayerFromVehicle(playerid);
+            }
+            SetPlayerPos(playerid, S9K_BIKE_X, S9K_ROAD_Y - 6.0, S9K_Z + 0.1);
+            SetPlayerHealth(playerid, 100.0);
+            SetPVarInt(playerid, "s9kcar", 0);
+            if (bot && IsPlayerInAnyVehicle(walker))
+            {
+                RemovePlayerFromVehicle(walker);
+            }
+            S5bSay(playerid, "[TEST S9K] step 1: no yellow marker at CJ's door (DisableInteriorEnterExits); zone names follow the server");
+        }
+        case 2:
+        {
+            v = S9kVehicle(playerid, 522, S9K_BIKE_X, 270.0);  // NRG-500
+            PutPlayerInVehicle(playerid, v, 0);
+            EnableStuntBonusForPlayer(playerid, 0);
+            S5bSay(playerid, "[TEST S9K] step 2: stunt bonus OFF: wheelie on the NRG-500 for 5 s (no bonus money)");
+            delay = 10000;
+        }
+        case 3:
+        {
+            EnableStuntBonusForPlayer(playerid, 1);
+            S5bSay(playerid, "[TEST S9K] step 3: stunt bonus ON: wheelie again (WHEELIE BONUS text + money)");
+            delay = 10000;
+        }
+        case 4:
+        {
+            v = S9kVehicle(playerid, 560, S9K_CAR_X, 90.0);  // Sultan, arah barat
+            PutPlayerInVehicle(playerid, v, 0);
+            S5bSay(playerid, "[TEST S9K] step 4: you drive a Sultan: stay in the driver seat");
+        }
+        case 5:
+        {
+            v = GetPVarInt(playerid, "s9kcar");
+            if (walker != INVALID_PLAYER_ID && v)
+            {
+                PutPlayerInVehicle(walker, v, 0);  // NPC: OnNPCEnterVehicle = rakaman pemandu mc_drive
+            }
+            S5bSay(playerid, "[TEST S9K] step 5: MC_Walker takes the driver seat of your Sultan: you are thrown out (Car jacked!)");
+            delay = 4000;
+        }
+        case 6:
+        {
+            new name[MAX_PLAYER_NAME];
+            GetPlayerName(playerid, name, sizeof name);
+            printf("[TEST S9K] after the jack: %s state %d (1 = on foot), MC_Walker state %d (2 = driver)", name,
+                   GetPlayerState(playerid), walker != INVALID_PLAYER_ID ? GetPlayerState(walker) : -1);
+            if (walker != INVALID_PLAYER_ID && IsPlayerInAnyVehicle(walker))
+            {
+                RemovePlayerFromVehicle(walker);
+            }
+            S5bSay(playerid, "[TEST S9K] step 6: MC_Walker gets out");
+        }
+        default:
+        {
+            S9kWatch = false;
+            v = GetPVarInt(playerid, "s9kcar");
+            if (v)
+            {
+                DestroyVehicle(v);
+            }
+            SetPVarInt(playerid, "s9kcar", 0);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S9K] done");
+            printf("[TEST S9K] done: id %d, all S9k steps sent by the server", playerid);
+            SetPVarInt(playerid, "s9k", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s9k", step + 1);
+    SetTimerEx("TestS9kStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // SA-MP tiada sync projektil: setiap game buat roket / bom tangan / api pemain lain sendiri ikut senjata + kekunci dia.
 // Bot CI: mesej "walker: ..." = "fire" (bidik + tembak RPG) / "hold:<s>" (KEY_FIRE ditahan). NPC laptop: rakaman
 // mc_arms sekali (MC_S9F_ARMS). Telefon kedua bernama MC_Walker: ikut mesej sendiri. Semua ke timur sepanjang jalan,
@@ -4340,6 +4473,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS9bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S9B] /s9b received: the bullet + damage test starts");
         printf("[TEST S9B] sequence started by /s9b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s9k", true))
+    {
+        new step = GetPVarInt(playerid, "s9k");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S9K] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s9k", 1);
+        SetTimerEx("TestS9kStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S9K] /s9k received: the server settings + carjack test starts");
+        printf("[TEST S9K] sequence started by /s9k (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s9j", true))

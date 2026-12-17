@@ -466,6 +466,13 @@ void rpc_init_game(RPCParameters *r)
                 t.cj_walk, t.stunt_bonus, t.disable_interior_enter_exits, t.manual_engine_lights, (int)t.onfoot_rate,
                 (int)t.incar_rate, (int)t.weapon_rate, (int)t.send_multiplier, (int)t.lag_compensation, t.lan_mode);
     game::lag_compensation((uint8_t)t.lag_compensation);  // S9e: 0 = tembakan pemain lain jadi peluru GTA sendiri
+    // S9k B4 + B3 (R5 InitGame): bonus stunt skrip SA-MP ikut server; penanda masuk / keluar bangunan GTA dimatikan
+    const bool stunt = game::stunt_bonus(t.stunt_bonus);
+    mc_samp_log("InitGame stunt bonus %s: %s", t.stunt_bonus ? "on" : "off",
+                stunt ? "SA-MP script global $709 set" : "main.scm has no SA-MP stunt global, not changed");
+    if (t.disable_interior_enter_exits)
+        mc_samp_log("InitGame DisableInteriorEnterExits: %d entry / exit markers disabled (like SA-MP)",
+                    game::disable_enter_exits());
     status_card(nullptr);
     if (!EverConnected)
         notice("ok", "Connected", t.server_name);

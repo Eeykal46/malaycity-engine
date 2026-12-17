@@ -70,7 +70,10 @@ void rpc_stunt_bonus(RPCParameters *r)  // 104
     bool enable = false;
     if (!bs.Read(enable))
         return;
-    mc_samp_log("EnableStuntBonusForPlayer: %s (no effect on mobile, like the old client)", enable ? "on" : "off");
+    // S9k B4: R5 CGame::EnableStuntBonus (global $709 skrip SA-MP; client lama: kosong)
+    const bool set = game::stunt_bonus(enable);
+    mc_samp_log("EnableStuntBonusForPlayer: %s (%s)", enable ? "on" : "off",
+                set ? "SA-MP script global $709 set" : "main.scm has no SA-MP stunt global, not changed");
 }
 
 // ---- S9b

@@ -69,6 +69,7 @@ bool LoadingScreenReady;        // skrin muat (kamera atas LS) sudah disedia unt
 bool ForcedRevive;       // aliran mati GTA tak bermula: health dipulihkan terus (sekali setiap kematian)
 uint8_t Interior;      // m_byteCurInterior: interior terakhir dilapor ke server (RPC 118)
 uint32_t DeathTime;
+uint32_t SpawnTime;  // S9k B1: nama kawasan ikut server 1 s lepas spawn (client lama m_iDisplayZoneTick)
 unsigned SpawnCount, DeathCount, ScreenCount;
 std::string LastUi;  // JSON "spawn" terakhir ke mcui (elak hantar berulang)
 char Status[48];
@@ -109,11 +110,29 @@ void ui_spawn()
 }
 
 // Notis pulau sekejap (gaya launcher, English; notis lain, chat lain): note_srv mcui terima rentetan JSON.
-void error_notice(const char *text)
+void note(const char *kind, const char *text)
 {
     char j[160];
-    snprintf(j, sizeof(j), "\"{\\\"k\\\":\\\"err\\\",\\\"t\\\":\\\"%s\\\",\\\"ms\\\":3000}\"", text);
+    snprintf(j, sizeof(j), "\"{\\\"k\\\":\\\"%s\\\",\\\"t\\\":\\\"%s\\\",\\\"ms\\\":3000}\"", kind, text);
     mc_ui_send("note_srv", j);
+}
+
+void error_notice(const char *text)
+{
+    note("err", text);
+}
+
+// S9k B1 (R5 / client lama CLocalPlayer::Process): nama kawasan GTA tersorok masa sambung, mati dan pilih kelas; 1 s lepas
+// spawn ikut InitGame EnableZoneNames. Dipanggil setiap frame (skrip tak boleh hidupkan semula), log bila berubah.
+int ZoneNamesShown = -1;
+void zone_names_update(bool show)
+{
+    game::zone_names(show);
+    if (ZoneNamesShown == (int)show)
+        return;
+    ZoneNamesShown = show;
+    mc_samp_log("zone names (GTA area names): %s (server EnableZoneNames %d)", show ? "shown" : "hidden",
+                (int)settings().zone_names);
 }
 
 void open_screen()
@@ -178,6 +197,7 @@ bool spawn()
     game::spawn(Info, first);
     Wasted = false;
     Active = true;
+    SpawnTime = now_ms();
     WaitingSpawnReply = false;
     ForcedRevive = false;
 
@@ -567,6 +587,8 @@ void register_player_rpcs(RakClientInterface *k)
 
 void local_player_process()
 {
+    const bool zones = state() == State::Connected && Active && settings().zone_names && now_ms() - SpawnTime >= 1000;
+    zone_names_update(zones && game::ped_exists() && !game::ped_dead());  // S9k B1
     if (state() != State::Connected)
     {
         seat_panel_hide();  // S6c
@@ -740,6 +762,11 @@ void local_player_resend_ui()
 bool local_player_spawned()
 {
     return Active && !Wasted;
+}
+
+void local_player_notice(const char *kind, const char *text)
+{
+    note(kind, text);
 }
 
 const char *local_player_status()

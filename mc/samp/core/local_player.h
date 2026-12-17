@@ -33,4 +33,7 @@ const char *local_player_status();
 
 // S5b: pemain sudah spawn dan hidup (client lama m_bIsActive): panel kekunci mcui ditunjuk.
 bool local_player_spawned();
+
+// Notis pulau sekejap mcui (gaya launcher, English; notis lain, chat lain). kind "err" / "warn" / "info". S9k: carjack.
+void local_player_notice(const char *kind, const char *text);
 }  // namespace mcsamp

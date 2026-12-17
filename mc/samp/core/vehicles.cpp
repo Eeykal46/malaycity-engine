@@ -13,6 +13,7 @@
 
 #include "game.h"
 #include "keys.h"
+#include "local_player.h"
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
@@ -416,6 +417,21 @@ bool remote_ok(uint16_t id)
 }
 
 // R5 StoreInCarFullSyncData / StorePassengerFullSyncData: ped mesti duduk di kerusi sync
+// S9k A7 (R5 CRemotePlayer::StateChange): pemain lain dari atas kaki terus jadi pemandu kenderaan yang kita pandu = kita
+// dirampas: keluar serta-merta 1 m atas kedudukan sendiri (RemoveFromVehicleAndPutAt) + "Car Jacked!" (R5 game text
+// merah 1 s; di sini notis pulau English). Sebelum seat_remote: kerusi pemandu kosong dulu, baru ped dia duduk.
+void carjack_check(uint16_t id, uint16_t vehicle)
+{
+    game::LocalVehicle lv;
+    if (!game::local_vehicle(lv) || !lv.in_vehicle || !lv.driver || lv.id != vehicle)
+        return;
+    const bool out = game::local_jacked();
+    mc_samp_log("car jacked by %s (id %u): vehicle %u, %s", name_of(id), (unsigned)id, (unsigned)vehicle,
+                out ? "out of the vehicle 1 m above (like SA-MP)" : "already out");
+    if (out)
+        local_player_notice("err", "Car jacked!");
+}
+
 void seat_remote(uint16_t id, RemoteCar &r, uint16_t vehicle, uint8_t seat, uint32_t now)
 {
     game::RemoteSeat s;
@@ -536,6 +552,7 @@ void packet_incar(Packet *p)
         return;  // client lama MC_QuatOk / MC_PosOk / MC_VelOk: data rosak dibuang
     RemoteCar &r = RemoteCars[id];
     const bool fresh = r.state != DriverState || r.vehicle != vehicle;
+    const bool from_foot = r.state == OnFootState;  // S9k A7: R5 StateChange ONFOOT -> DRIVER
     r.state = DriverState;
     r.vehicle = vehicle;
     r.seat = 0;
@@ -570,6 +587,8 @@ void packet_incar(Packet *p)
     }
     if (!Vehicles[vehicle].created)
         return;  // kenderaan belum StreamIn di sini
+    if (from_foot)
+        carjack_check(id, vehicle);  // S9k A7
     seat_remote(id, r, vehicle, 0, now_ms());
     game::remote_incar(id, vehicle, d);
     remote_weapon_driver(id, d.weapon & 0x3F, d.keys);  // S9d: senjata pemandu + drive-by (LOOK_LEFT / RIGHT + FIRE)

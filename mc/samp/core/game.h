@@ -517,6 +517,21 @@ bool vehicle_hydraulics(uint16_t vehicle);  // kereta ni ada hidraulik dipasang 
 // (macam GetCarGunLeftRight / GetCarGunUpDown -128 / 128). Jambatan jalankan HydraulicControl setiap frame (kayu
 // terakhir, kosong bila sync senyap) supaya kereta rendah bila berhenti / naik bila jalan macam GTA.
 void remote_hydraulics(uint16_t id, uint16_t vehicle, bool toggle, int8_t lr, int8_t ud);
+// ---- S9k tetapan server (docs/SAMP_TERTINGGAL.md B1, B3, B4) + carjack (A7). B2 AllowInteriorWeapons tak berkesan dalam
+// SA-MP 0.3.7 asli (wiki SA-MP / open.mp: "does not work in the current SA:MP version"): tiada fungsi.
+// B1 nama kawasan GTA (arahan skrip 09BA DISPLAY_ZONE_NAMES = CHud::bScriptDontDisplayAreaName). Setiap frame: R5 /
+// client lama CLocalPlayer::Process sorok masa sambung, mati, pilih kelas; 1 s lepas spawn ikut InitGame (SA-MP 0.3.7
+// sentiasa 0, open.mp config "use_zone_names").
+void zone_names(bool show);
+// B3 InitGame DisableInteriorEnterExits: bendera semua penanda masuk / keluar bangunan GTA (CEntryExit) dikosongkan
+// macam R5 CGame::DisableEnterExits (penanda kuning hilang, tak boleh masuk). Pulang bilangan.
+int disable_enter_exits();
+// B4 InitGame + RPC 104: bonus stunt SA-MP = global $709 skrip SA-MP sendiri (SAMP/main.scm, thread HJ semak sebelum
+// beri wang; R5 CGame::EnableStuntBonus tulis ScriptSpace + 0xB14). false = main.scm tiada global tu (bukan skrip SA-MP).
+bool stunt_bonus(bool enable);
+// A7 R5 CRemotePlayer::StateChange "Car Jacked": pemain lain dari atas kaki terus memandu kenderaan yang kita pandu = kita
+// keluar serta-merta 1 m atas kedudukan sendiri (RemoveFromVehicleAndPutAt). false = tak dalam kenderaan.
+bool local_jacked();
 // ---- S9g senjata kenderaan udara pemain lain (docs/SAMP_TERTINGGAL.md A6 separuh 1). Client SA-MP PC: kekunci 200 jadi
 // pad ped pemain lain, GTA tembak senjata kenderaan dia (CVehicle::ProcessWeapons). Teras (vehicle_weapons.cpp) tukar
 // kekunci jadi niat tembak ikut model; jambatan tembak dengan fungsi GTA (pemilik = kenderaan dia: kena kita = rosak GTA

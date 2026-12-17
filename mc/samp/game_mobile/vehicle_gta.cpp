@@ -590,5 +590,19 @@ bool local_train_exit()
     p->Teleport(CVector(pos.x + 2.5f, pos.y + 2.5f, pos.z + p->GetDistanceFromCentreOfMassToBaseOfModel()), false);
     return true;
 }
+
+// S9k A7 R5 CRemotePlayer::StateChange "Car Jacked": RemoveFromVehicleAndPutAt(kedudukan sendiri + 1 m) = arahan skrip
+// WARP_CHAR_FROM_CAR_TO_COORD: task dalam kenderaan dibatal serta-merta (FlushImmediately: CTaskSimpleCarSetPedOut,
+// tanpa task keluar = tiada RPC 154 macam SA-MP), Teleport
+bool local_jacked()
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    if (!p || !p->m_nPedFlags.bInVehicle || !p->m_pMyVehicle)
+        return false;
+    const CVector pos = p->GetPosition();
+    p->GetPedIntelligence()->FlushImmediately(true);
+    p->Teleport(CVector(pos.x, pos.y, pos.z + 1.0f), false);
+    return !p->m_nPedFlags.bInVehicle;
+}
 }  // namespace game
 }  // namespace mcsamp

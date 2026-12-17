@@ -1934,6 +1934,43 @@ void remote_hydraulics(uint16_t id, uint16_t vehicle, bool toggle, int8_t lr, in
     last_ud[id] = ud;
 }
 
+// S9k: tetapan server + carjack (jambatan sebenar: CHud area name, CEntryExit flags, global $709 skrip SA-MP,
+// WARP_CHAR_FROM_CAR_TO_COORD). Palsu: log bila berubah; carjack = keluar kenderaan palsu serta-merta.
+void zone_names(bool show)
+{
+    static int last = -1;
+    if (last != (int)show)
+        mc_samp_log("FAKE zone_names %s", show ? "on" : "off");
+    last = show;
+}
+
+int disable_enter_exits()
+{
+    mc_samp_log("FAKE disable_enter_exits: all GTA entry / exit markers off");
+    return 3;
+}
+
+bool stunt_bonus(bool enable)
+{
+    mc_samp_log("FAKE stunt_bonus %s", enable ? "on" : "off");
+    return true;
+}
+
+bool local_jacked()
+{
+    if (InVehicle == 0xFFFF)
+        return false;
+    const uint16_t v = InVehicle;
+    P.z = Vehicles[v].z + 1.0f;
+    P.x = Vehicles[v].x;
+    P.y = Vehicles[v].y;
+    InVehicle = 0xFFFF;
+    Seat = 0;
+    ExitAt = 0.0;
+    mc_samp_log("FAKE local_jacked: out of vehicle %u, 1 m above", (unsigned)v);
+    return true;
+}
+
 // ---- S6c butang G: panel kerusi palsu. Titik pintu ikut kedudukan kenderaan sahaja (kamera palsu tetap), jadi "gq"
 // dihantar bila kenderaan bergerak, bukan setiap langkah pemain.
 const char *fake_vehicle_name(int32_t model)
