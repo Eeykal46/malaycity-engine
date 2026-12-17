@@ -9,6 +9,8 @@
 // S9e (A3 + A4): peluru = combat_gta.cpp. Lag compensation hidup: peluru datang dari 206 (dimain semula dengan peluru
 // GTA, garis lalu titik kena penembak). Mati (tiada 206): setiap tembakan di sini juga peluru GTA dari muncung ke titik
 // bidik dia (remote_free_shot), mangsa kira kena macam SA-MP PC.
+// S9f (A5): roket pada masa tembak animasi, task baling ikut KEY_FIRE, semburan senjata kawasan (api, spray, pemadam
+// api) dengan task senjata yang sama; projektil + kesan dibuat projectile_gta.cpp.
 // S9d (docs/SAMP_TERTINGGAL.md A1 + A2): client SA-MP PC jadikan pemain lain CPlayerPed dengan pad sendiri, jadi GTA
 // buat tumbukan + drive-by pemandu dia. Ped kita ped skrip, jadi: tumbukan = CTaskSimpleFight dikawal setiap frame
 // (macam CTaskSimplePlayerOnFoot::PlayerControlFighter), drive-by pemandu = animasi + peluru GTA sebenar macam
@@ -166,6 +168,19 @@ void apply_weapon(uint16_t id, Gun &g, CPed *ped, bool in_vehicle = false)
                 skill == WEAPONSKILL_PRO ? "PRO" : skill == WEAPONSKILL_POOR ? "POOR" : "STD");
 }
 
+// S9f: senjata kawasan (flamethrower, spray, pemadam api: task senjata GTA yang sama, FireAreaEffect) dan baling
+bool area_weapon(CPed *ped)
+{
+    CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, WEAPONSKILL_STD);
+    return wi && wi->GetWeaponFireType() == FIRETYPE_AREA_EFFECT;
+}
+
+bool throw_weapon(CPed *ped)
+{
+    CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, WEAPONSKILL_STD);
+    return wi && wi->IsWeaponFlagSet(WEAPONINFO_THROW);
+}
+
 // senjata yang boleh dibidik ped (pistol .. minigun): CANAIM, bukan baling, bukan jarak dekat
 bool aim_weapon(CPed *ped)
 {
@@ -192,6 +207,27 @@ bool aim_ready(const Gun &g, CPed *ped)
 {
     return g.set && g.applied && g.aiming && (uint8_t)ped->GetWeapon()->m_eWeaponType == g.weapon && aim_weapon(ped) &&
            !aim_blocked(ped);
+}
+
+// S9f: senjata dia di tangan ped dan tangan bebas (baling / sembur)
+bool held_ready(const Gun &g, CPed *ped)
+{
+    return g.set && g.applied && (uint8_t)ped->GetWeapon()->m_eWeaponType == g.weapon && !aim_blocked(ped);
+}
+
+// S9f: KEY_FIRE senjata kawasan ditahan; titik = aim 203 (point) atau depan ped paras dada
+bool spray_ready(uint16_t id, const Gun &g, CPed *ped, CVector &point)
+{
+    bool has = false;
+    if (!held_ready(g, ped) || !area_weapon(ped) || !mcsamp::game::projectile_spraying(id, has, point))
+        return false;
+    if (!has)
+    {
+        const CVector &f = ped->GetMatrix().GetForward();
+        const CVector &p = ped->GetPosition();
+        point = CVector(p.x + f.x * 6.0f, p.y + f.y * 6.0f, p.z + 0.3f);
+    }
+    return true;
 }
 
 CVector aim_point(const Gun &g, CPed *ped)
@@ -269,7 +305,8 @@ void shots(uint16_t id, Gun &g, CPed *ped, CTaskSimpleUseGun *gun, const CVector
 {
     CAnimBlendAssociation *anim = gun->GetAnim();
     CWeaponInfo *wi = gun->GetWeaponInfo();
-    if (!anim || !wi || !gun->GetIsFiring() || wi->GetWeaponFireType() != FIRETYPE_INSTANT_HIT ||
+    const bool rocket = wi && wi->GetWeaponFireType() == FIRETYPE_PROJECTILE;  // S9f: pelancar roket 35 / 36
+    if (!anim || !wi || !gun->GetIsFiring() || (wi->GetWeaponFireType() != FIRETYPE_INSTANT_HIT && !rocket) ||
         !anim->IsFlagSet(ABA_FLAG_ISPLAYING) || anim->GetBlendAmount() < 0.5f)
         return;
     const bool duck = ped->m_nPedFlags.bIsDucking;
@@ -288,6 +325,12 @@ void shots(uint16_t id, Gun &g, CPed *ped, CTaskSimpleUseGun *gun, const CVector
         right = t > fire && prev <= fire;
         left = wi->IsWeaponFlagSet(WEAPONINFO_TWIN_PISTOL) && !ped->m_nPedFlags.bLeftArmBlocked && t > fire2 &&
                prev <= fire2;
+    }
+    if (rocket)
+    {
+        if (right)
+            mcsamp::game::projectile_rocket(id, ped, point);  // roket GTA (sela isi semula dalam projectile_gta.cpp)
+        return;
     }
     if (right)
     {
@@ -527,7 +570,8 @@ bool weapon_remote_strafe(uint16_t id, CPed *ped, const CVector &goal, float hea
     if (id >= Slots)
         return false;
     Gun &g = Guns[id];
-    if (!aim_ready(g, ped))
+    CVector spray;
+    if (!aim_ready(g, ped) && !spray_ready(id, g, ped, spray))
     {
         g.strafe = false;
         return false;
@@ -572,9 +616,15 @@ void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now)
         apply_weapon(id, g, ped);
     g.ddriveby = false;  // atas kaki: animasi drive-by pemandu sudah tiada
     melee_control(id, g, ped, CTimer::GetTimeInMilliseconds());  // S9d: tumbukan / senjata jarak dekat
+    // S9f: baling (task baling GTA ikut KEY_FIRE, projektil pada masa lepas)
+    mcsamp::game::projectile_throw_control(id, ped, held_ready(g, ped) && throw_weapon(ped));
     CPedIntelligence *in = ped->GetPedIntelligence();
     CTaskSimpleUseGun *gun = in->GetTaskUseGun();
-    if (!aim_ready(g, ped))
+    const bool aim = aim_ready(g, ped);
+    CVector spray_point;
+    const bool spraying = spray_ready(id, g, ped, spray_point);  // S9f: senjata kawasan
+    mcsamp::game::projectile_aim(id, ped, aim_point(g, ped), aim);  // S9f: kunci roket pencari haba
+    if (!aim && !spraying)
     {
         g.strafe = false;
         // berhenti bidik macam pemain GTA (PlayerPassiveControlGun): task tamat lembut, animasi diam
@@ -582,7 +632,7 @@ void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now)
             gun->ControlGun(ped, NULL, GCOMMAND_END_LEISURE);
         return;
     }
-    const CVector point = aim_point(g, ped);
+    const CVector point = aim ? aim_point(g, ped) : spray_point;
     if (!gun)
     {
         CTask *attack = in->GetTaskSecondaryAttack();
@@ -600,11 +650,13 @@ void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now)
             mc_samp_log("remote player %u: aims weapon %u (gun task #%u)", (unsigned)id, (unsigned)g.weapon, g.tasks);
     }
     gun->*member_of(UseGunCoords()) = point;
-    gun->ControlGun(ped, NULL, g.firing ? GCOMMAND_FIRE : GCOMMAND_AIM);
+    gun->ControlGun(ped, NULL, g.firing || spraying ? GCOMMAND_FIRE : GCOMMAND_AIM);
     CVector2D move(g.strafe ? g.move_x : 0.0f, g.strafe ? g.move_y : 0.0f);
     gun->ControlGunMove(&move);
     if (g.firing)
         shots(id, g, ped, gun, point);
+    if (spraying && gun->GetIsFiring())
+        mcsamp::game::projectile_area(id, ped, point);  // S9f: api / sembur GTA setiap frame
 }
 
 void weapon_remote_cleanup(uint16_t id, CPed *ped)
@@ -614,6 +666,7 @@ void weapon_remote_cleanup(uint16_t id, CPed *ped)
     if (ped)
         end_gun(ped);
     Guns[id] = Gun();
+    projectile_cleanup(id);  // S9f
 }
 
 void remote_driveby(uint16_t id, bool want, bool has_point, float x, float y, float z, bool firing)

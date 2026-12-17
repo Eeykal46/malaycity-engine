@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (40 pintu, 31 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e 17 Dis 2026)
+## Senarai pintu (41 pintu, 31 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026)
 
 Asas SA-MP:
 
@@ -133,6 +133,15 @@ Server lag compensation mati: tembakan pemain lain (ikut animasi + kekunci) juga
 | # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 40 | `Code/Weapons/Weapon.cpp` (fail sama dengan pintu #37) | `CWeapon::FireInstantHit`, lepas semua cabang garis tembakan (sebelum `CEventGunShot`) | `mc_samp_shot_line(pEntity, &vecShotOrigin, &vecShotVector, &colPoint, &pHitEntity);` | Tembakan pemain lain yang dimain jambatan sahaja (penembak = ped yang jambatan sedang tembak; tembakan lain dan SA-MP OFF tiada ubah). 206 dengan entiti: hujung garis = titik kena x 2 - asal; 206 tanpa entiti: lalu titik kena dunia dan tak boleh kena ped / kenderaan kita (macam SA-MP); lag compensation mati: ke titik bidik sejauh jarak senjata. `CWorld::ProcessLineOfSight` sebenar (abai ped / kenderaan penembak, termasuk tayar + penunggang), hujung + titik kena + entiti ditulis semula. |
+
+S9f projektil + senjata kawasan pemain lain (17 Dis 2026; `mc/samp/game_mobile/projectile_gta.cpp`,
+`docs/SAMP_TERTINGGAL.md` A5). Roket, bom tangan, molotov, satchel, api dibuat jambatan dengan fungsi GTA sendiri (tiada
+pintu). Satu pintu untuk detonator: GTA `CWorld::UseDetonator` letupkan semua satchel di dunia (permainan seorang); dalam
+SA-MP setiap pemain ada satchel sendiri.
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 41 | `Code/Core/World.cpp` (fail sama dengan pintu #26) | `CWorld::UseDetonator`, sebelum `CProjectileInfo::RemoveDetonatorProjectiles()` | `if (mc_samp_detonate(pUser)) return;` | Satchel milik pengguna detonator sahaja meletup (letupan bom tangan GTA, pemilik = dia), untuk kita dan pemain lain (detonator dia lewat `UseDetonator(ped dia)`). Bom kenderaan jauh (`BombOnBoard` 3) sudah ikut pemilik dalam kod GTA di atas pintu. SA-MP OFF: 0, GTA asal. |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

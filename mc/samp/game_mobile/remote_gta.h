@@ -32,6 +32,13 @@ float remote_sync_speed(uint16_t id);
 // kekunci) juga peluru GTA sebenar dari muncung ped ke titik bidik dia; mangsa kira kena macam SA-MP PC
 bool remote_free_shots();
 void remote_free_shot(uint16_t id, CPed *ped, bool left, const CVector &point);
+// S9f (projectile_gta.cpp): projektil + senjata kawasan pemain lain, dari weapon_gta.cpp setiap frame
+void projectile_rocket(uint16_t id, CPed *ped, const CVector &point);           // masa tembak animasi pelancar roket
+void projectile_aim(uint16_t id, CPed *ped, const CVector &point, bool aiming);  // kunci roket pencari haba
+void projectile_throw_control(uint16_t id, CPed *ped, bool ready);  // task baling ikut KEY_FIRE (ready = di tangan)
+bool projectile_spraying(uint16_t id, bool &has_point, CVector &point);  // KEY_FIRE senjata kawasan ditahan
+void projectile_area(uint16_t id, CPed *ped, const CVector &point);      // satu frame semburan (task senjata menembak)
+void projectile_cleanup(uint16_t id);
 // S6a (vehicle_gta.cpp): kenderaan GTA untuk id SA-MP (NULL = tiada / dibuang GTA) dan sebaliknya (0xFFFF = bukan
 // kenderaan server)
 CVehicle *vehicle_of(uint16_t id);

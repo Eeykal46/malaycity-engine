@@ -488,6 +488,17 @@ void remote_melee(uint16_t id, uint8_t weapon);
 // tembak tanpa sisi = ke depan. Animasi + peluru GTA sebenar macam CVehicle::DoDriveByShootings (pemandu tak hantar 206,
 // macam SA-MP): kena kita = TakeDamage lewat pintu #38. Semua false = tamat.
 void remote_driver_driveby(uint16_t id, bool left, bool right, bool firing);
+// ---- S9f projektil + senjata kawasan pemain lain (docs/SAMP_TERTINGGAL.md A5). SA-MP tiada sync projektil: client PC
+// baling / tembak / sembur untuk setiap pemain lain ikut kekunci + bidik dia, letupan + api dikira di setiap skrin.
+// Roket (35 / 36) ikut laluan bidik + tembak S5c (remote_aim); di sini senjata baling, detonator, senjata kawasan.
+// Baling (bom tangan 16, gas 17, molotov 18, satchel 39): held = KEY_FIRE ditekan (task baling GTA, tangan diangkat),
+// false = dilepas (projektil GTA, daya ikut lama tekan macam pemain GTA).
+void remote_throw(uint16_t id, uint8_t weapon, bool held);
+// Detonator (40): KEY_FIRE baru ditekan = satchel dia (sahaja) meletup.
+void remote_detonate(uint16_t id);
+// Senjata kawasan (flamethrower 37, spray 41, pemadam api 42): on = KEY_FIRE ditahan (setiap sync), false = berhenti;
+// titik = aim 203 baru (tiada = depan ped).
+void remote_spray(uint16_t id, uint8_t weapon, bool on, bool has_point, float x, float y, float z);
 
 }  // namespace game
 }  // namespace mcsamp

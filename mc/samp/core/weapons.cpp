@@ -29,6 +29,7 @@ constexpr uint32_t AimFresh = 1000;            // ms: aim 203 pemain lain diangg
 constexpr float AimDistance = 50.0f;           // titik bidik = kamera + depan x 50 m
 constexpr uint16_t NoTarget = 0xFFFF;
 constexpr uint8_t SpecialNone = 0, SpecialDuck = 1;
+constexpr uint8_t WeaponDetonator = 40;
 
 uint32_t now_ms()
 {
@@ -71,6 +72,13 @@ struct RemoteGun
     uint8_t driver_side = 0;  // S9d: drive-by pemandu 0 tiada, 1 kiri, 2 kanan
     bool driver_firing = false;
     unsigned driver_logs = 0;
+    // S9f: senjata baling / detonator / kawasan (KEY_FIRE dalam sync 207)
+    bool throw_held = false;
+    uint8_t throw_weapon = 0;
+    uint32_t throw_press = 0;
+    bool spray = false;
+    uint8_t spray_weapon = 0;
+    unsigned throws = 0, detonates = 0, sprays = 0, projectile_logs = 0;
     uint8_t last_mode = 0xFF;
     unsigned aim_logs = 0, weapon_logs = 0, state_logs = 0;
 };
@@ -341,6 +349,62 @@ void remote_weapon_process(uint16_t id, const OnFoot &d)
                         g.melee_count, (unsigned)weapon);
         game::remote_melee(id, weapon);
     }
+    // S9f (A5): SA-MP tiada sync projektil; client PC baling / letup / sembur untuk pemain lain ikut KEY_FIRE pad dia.
+    // Baling: tekan = mula (tangan diangkat), lepas = baling (daya ikut lama tekan). Detonator: tekan baru = satchel dia
+    // meletup. Senjata kawasan: tahan = sembur ke arah bidik.
+    const bool throwing = free_hands && fire_down && weapon_is_throwable(weapon);
+    if (throwing != g.throw_held)
+    {
+        const uint32_t t = now_ms();
+        if (throwing)
+        {
+            g.throw_weapon = weapon;
+            g.throw_press = t;
+            ++g.throws;
+        }
+        if (++g.projectile_logs <= 60 || g.throws % 100 == 0)
+        {
+            if (throwing)
+                mc_samp_log("%s (id %u) throw #%u with weapon %u: KEY_FIRE pressed (arm up)", name_of(id),
+                            (unsigned)id, g.throws, (unsigned)weapon);
+            else
+                mc_samp_log("%s (id %u) throw #%u with weapon %u: KEY_FIRE released after %u ms (throw)", name_of(id),
+                            (unsigned)id, g.throws, (unsigned)g.throw_weapon, (unsigned)(t - g.throw_press));
+        }
+        g.throw_held = throwing;
+        game::remote_throw(id, g.throw_weapon, throwing);
+    }
+    if (fire_down && !g.fire_down && free_hands && weapon == WeaponDetonator)
+    {
+        ++g.detonates;
+        if (++g.projectile_logs <= 60 || g.detonates % 100 == 0)
+            mc_samp_log("%s (id %u) detonator #%u (KEY_FIRE pressed): his satchel charges explode", name_of(id),
+                        (unsigned)id, g.detonates);
+        game::remote_detonate(id);
+    }
+    const bool spray = free_hands && fire_down && weapon_is_area(weapon);
+    if (spray != g.spray)
+    {
+        if (spray)
+        {
+            g.spray_weapon = weapon;
+            ++g.sprays;
+        }
+        if (++g.projectile_logs <= 60 || g.sprays % 100 == 0)
+            mc_samp_log("%s (id %u) %s weapon %u (KEY_FIRE %s)", name_of(id), (unsigned)id,
+                        spray ? "sprays" : "stops spraying", (unsigned)g.spray_weapon, spray ? "held" : "released");
+        g.spray = spray;
+        if (!spray)
+            game::remote_spray(id, g.spray_weapon, false, false, 0.0f, 0.0f, 0.0f);
+    }
+    if (spray)
+    {
+        if (fresh)
+            game::remote_spray(id, weapon, true, true, a.px + a.fx * AimDistance, a.py + a.fy * AimDistance,
+                               a.pz + a.fz * AimDistance);
+        else
+            game::remote_spray(id, weapon, true, false, 0.0f, 0.0f, 0.0f);
+    }
     g.fire_down = fire_down;
     if (g.driver_side || g.driver_firing)
     {
@@ -468,6 +532,16 @@ bool weapon_is_melee(uint8_t weapon)
 bool weapon_is_driveby(uint8_t weapon)
 {
     return weapon == 28 || weapon == 29 || weapon == 32;  // CVehicle::DoDriveByShootings: slot SMG sahaja
+}
+
+bool weapon_is_throwable(uint8_t weapon)
+{
+    return (weapon >= 16 && weapon <= 18) || weapon == 39;  // WEAPONINFO_THROW GTA (slot 8 + satchel)
+}
+
+bool weapon_is_area(uint8_t weapon)
+{
+    return weapon == 37 || weapon == 41 || weapon == 42;  // FIRETYPE_AREA_EFFECT GTA
 }
 
 int weapon_skill_type(uint8_t weapon)

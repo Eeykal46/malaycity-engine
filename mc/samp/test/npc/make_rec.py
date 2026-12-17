@@ -9,6 +9,10 @@
 # S5c: rakaman ketiga mc_aim (arg "aim"): MC_Walker berdiri di jalan, muka ke selatan (arah spawn) dan ikut urutan
 # /s5c langkah 6-10 (setiap satu 4 s): pegang M4, bidik (KEY_HANDBRAKE 128), bidik + tembak (+ KEY_FIRE 4), Desert
 # Eagle bidik + tembak, tangan kosong. NPC tiada aim 203: telefon bidik lurus ke hadapan ped.
+# S9f: rakaman mc_arms (arg "arms"): MC_Walker berdiri di tempat rakaman mc_aim, muka ke TIMUR (sepanjang jalan) dan
+# ikut urutan /s9f: RPG bidik + tembak satu roket, bom tangan (KEY_FIRE 0.6 s), molotov (0.3 s), flamethrower (api 2 s),
+# satchel (0.4 s), detonator (tekan 0.3 s), tangan kosong; kira-kira 25 s. SA-MP tiada sync projektil: telefon tembak /
+# baling / sembur sendiri ikut senjata + kekunci dalam sync on-foot (S9f), jadi NPC cukup untuk uji.
 # S6b: rakaman keempat mc_drive (arg "drive", rakaman PEMANDU): MC_Walker dalam Sultan putih (mc_test.pwn /s6b langkah
 # 2 PutPlayerInVehicle, skrip NPC mula rakaman dalam OnNPCEnterVehicle) di jalan MC_Walker (y -1674), muka ke barat:
 # diam 2 s, pecut ke barat (KEY_SPRINT) sampai x 2478, brek (KEY_JUMP), berhenti 2 s, undur balik ke timur (KEY_JUMP,
@@ -25,7 +29,7 @@
 # int 1), blok 67 bait = u32 masa + INCAR_SYNC_DATA 63 bait (id kenderaan, lr, ud, kekunci, quaternion w x y z, pos xyz,
 # laju xyz, f32 nyawa kenderaan, nyawa, perisai, senjata, siren, gear, u16 treler, f32 laju keretapi); samp-npc tolak
 # fail yang saiznya bukan gandaan 67 (bot/net/netgame.cpp decomp SA-MP).
-#   python3 make_rec.py <output.rec> [walk | show | aim | drive | surf]
+#   python3 make_rec.py <output.rec> [walk | show | aim | drive | surf | arms]
 import math
 import struct
 import sys
@@ -117,6 +121,47 @@ def build_aim():
     hold(4000, WEAPON_M4, KEY_AIM | KEY_FIRE)      # 8 bidik + tembak
     hold(4000, WEAPON_DEAGLE, KEY_AIM | KEY_FIRE)  # 9 Desert Eagle bidik + tembak
     hold(3000, 0, 0)                               # 10 tangan kosong
+    return blocks, time_ms
+
+
+# S9f: senjata projektil + kawasan (id senjata SA-MP = GTA)
+WEAPON_GRENADE = 16
+WEAPON_MOLOTOV = 18
+WEAPON_RPG = 35
+WEAPON_FLAME = 37
+WEAPON_SATCHEL = 39
+WEAPON_DETONATOR = 40
+
+
+def build_arms():
+    blocks = []
+    time_ms = 0
+
+    def hold(ms, weapon, keys):
+        nonlocal time_ms
+        for _ in range(ms // STEP_MS):
+            blocks.append(block(time_ms, SHOW_X, HEADING_EAST, 0.0, keys, 0, weapon=weapon))
+            time_ms += STEP_MS
+
+    hold(2000, WEAPON_RPG, 0)                    # RPG di tangan
+    hold(1500, WEAPON_RPG, KEY_AIM)              # bidik ke timur
+    hold(1000, WEAPON_RPG, KEY_AIM | KEY_FIRE)   # tembak: satu roket (isi semula RPG lebih lama dari ni)
+    hold(1500, WEAPON_RPG, 0)
+    hold(1500, WEAPON_GRENADE, 0)
+    hold(600, WEAPON_GRENADE, KEY_FIRE)          # tekan 0.6 s = baling jauh sikit
+    hold(3000, WEAPON_GRENADE, 0)                # bom tangan meletup lepas ~3 s
+    hold(1000, WEAPON_MOLOTOV, 0)
+    hold(300, WEAPON_MOLOTOV, KEY_FIRE)          # baling dekat: api atas jalan
+    hold(2500, WEAPON_MOLOTOV, 0)
+    hold(1000, WEAPON_FLAME, 0)
+    hold(2000, WEAPON_FLAME, KEY_FIRE)           # api flamethrower 2 s
+    hold(1000, WEAPON_FLAME, 0)
+    hold(1000, WEAPON_SATCHEL, 0)
+    hold(400, WEAPON_SATCHEL, KEY_FIRE)          # satchel dibaling atas jalan
+    hold(1500, WEAPON_SATCHEL, 0)
+    hold(1000, WEAPON_DETONATOR, 0)
+    hold(300, WEAPON_DETONATOR, KEY_FIRE)        # letup: satchel dia sahaja
+    hold(2000, 0, 0)                             # tangan kosong
     return blocks, time_ms
 
 
@@ -228,12 +273,13 @@ def build():
 
 
 def main():
-    kinds = ("walk", "show", "aim", "drive", "surf")
+    kinds = ("walk", "show", "aim", "drive", "surf", "arms")
     if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in kinds):
-        print("usage: make_rec.py <output.rec> [walk | show | aim | drive | surf]", file=sys.stderr)
+        print("usage: make_rec.py <output.rec> [walk | show | aim | drive | surf | arms]", file=sys.stderr)
         return 2
     kind = sys.argv[2] if len(sys.argv) == 3 else "walk"
-    builders = {"walk": build, "show": build_show, "aim": build_aim, "drive": build_drive, "surf": build_surf}
+    builders = {"walk": build, "show": build_show, "aim": build_aim, "drive": build_drive, "surf": build_surf,
+                "arms": build_arms}
     blocks, duration = builders[kind]()
     rec_type, size = (1, 67) if kind == "drive" else (2, 72)  # 1 pemandu, 2 on-foot
     with open(sys.argv[1], "wb") as f:

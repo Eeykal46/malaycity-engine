@@ -82,10 +82,13 @@
 // (darah, nyawa turun, OnPlayerTakeDamage dari game kau), kemudian kau dalam Sultan dan dia tembak kereta (kereta
 // rosak). NPC laptop: rakaman mc_aim tembak ke selatan; NPC tiada 206, jadi peluru hanya bila server
 // lag compensation mati (lagcompmode 0 dalam server.cfg). Lag compensation hidup: guna telefon kedua bernama MC_Walker.
+// S9f: projektil + senjata kawasan pemain lain. Taip /s9f: MC_Walker 10 m utara kau muka ke timur: roket, bom tangan,
+// molotov, flamethrower, satchel + detonator sepanjang jalan (letupan + api dibuat game kau sendiri ikut kekunci dia,
+// macam SA-MP). NPC laptop: rakaman mc_arms (25 s); bot CI / telefon kedua: mesej "walker: ...".
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S9e"
+#define TEST_PHASE "S9f"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -101,6 +104,7 @@
 #define COLOR_WALKER_RED 0xFF3355FF
 
 new WalkerId = INVALID_PLAYER_ID;
+new bool:S9fWatch;  // S9f: urutan /s9f jalan, OnPlayerKeyStateChange cetak KEY_FIRE MC_Walker
 new S6Car = INVALID_VEHICLE_ID, S6Car2 = INVALID_VEHICLE_ID, S6Bike = INVALID_VEHICLE_ID;  // S6a
 new S8dFire[MAX_PLAYERS];  // S8d: KEY_FIRE ditekan sebagai penumpang semasa drive-by
 
@@ -164,7 +168,7 @@ stock ResetTestState(playerid)
 {
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
-        "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar"
+        "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -1051,6 +1055,11 @@ public TestS5bStep(playerid)
 // panel kekunci telefon (ALT F 2 + Y N H): kekunci dari sync on-foot
 public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 {
+    // S9f: KEY_FIRE MC_Walker (bot CI / NPC / telefon kedua) dengan senjata projektil / kawasan sampai server
+    if (S9fWatch && playerid == WalkerId && (newkeys & KEY_FIRE) && !(oldkeys & KEY_FIRE))
+    {
+        printf("[TEST S9F] OnPlayerKeyStateChange: MC_Walker KEY_FIRE down with weapon %d", GetPlayerWeapon(playerid));
+    }
     if (IsPlayerNPC(playerid))
     {
         return 1;
@@ -2912,6 +2921,155 @@ public TestS9aStep(playerid)
     return 1;
 }
 
+// ---- S9f projektil + senjata kawasan pemain lain ----
+// SA-MP tiada sync projektil: setiap game buat roket / bom tangan / api pemain lain sendiri ikut senjata + kekunci dia.
+// Bot CI: mesej "walker: ..." = "fire" (bidik + tembak RPG) / "hold:<s>" (KEY_FIRE ditahan). NPC laptop: rakaman
+// mc_arms sekali (MC_S9F_ARMS). Telefon kedua bernama MC_Walker: ikut mesej sendiri. Semua ke timur sepanjang jalan,
+// kau 10 m di selatan (selamat).
+
+#define S9F_X 2493.0       // tempat rakaman NPC (npc/make_rec.py SHOW_X, jalan y -1674)
+#define S9F_WALKER_Y -1674.0
+#define S9F_Y -1684.0
+#define S9F_Z 13.5
+
+forward TestS9fStep(playerid);
+
+stock S9fArm(walker, weaponid, ammo)
+{
+    ResetPlayerWeapons(walker);
+    GivePlayerWeapon(walker, weaponid, ammo);
+    SetPlayerArmedWeapon(walker, weaponid);
+}
+
+public TestS9fStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        S9fWatch = false;
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s9f"), delay = 3000;
+    new walker = WalkerId;
+    if (walker != INVALID_PLAYER_ID && !IsPlayerConnected(walker))
+    {
+        walker = INVALID_PLAYER_ID;
+    }
+    new bool:npc = walker != INVALID_PLAYER_ID && IsPlayerNPC(walker);
+    new bool:bot = walker != INVALID_PLAYER_ID && !npc;
+    switch (step)
+    {
+        case 1:
+        {
+            S9fWatch = true;
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerInterior(playerid, 0);
+            SetPlayerPos(playerid, S9F_X, S9F_Y, S9F_Z);
+            SetPlayerFacingAngle(playerid, 0.0);
+            SetPlayerHealth(playerid, 100.0);
+            SetPlayerTeam(playerid, NO_TEAM);
+            ResetPlayerWeapons(playerid);
+            if (walker != INVALID_PLAYER_ID)
+            {
+                SetPlayerVirtualWorld(walker, 0);
+                SetPlayerInterior(walker, 0);
+                SetPlayerTeam(walker, NO_TEAM);
+            }
+            if (bot)
+            {
+                SetPlayerPos(walker, S9F_X, S9F_WALKER_Y, S9F_Z);
+                SetPlayerFacingAngle(walker, 270.0);
+                SetPlayerHealth(walker, 100.0);
+                S9fArm(walker, WEAPON_ROCKETLAUNCHER, 20);
+            }
+            S5bSay(playerid, "[TEST S9F] step 1: MC_Walker stands 10 m north of you, facing east along the road");
+        }
+        case 2:
+        {
+            if (npc)
+            {
+                SendClientMessage(walker, -1, "MC_S9F_ARMS");
+                S5bSay(playerid, "[TEST S9F] step 2: MC_Walker (NPC, 25 s): rocket, grenade, molotov, flamethrower, satchel + detonator");
+                SetPVarInt(playerid, "s9f", 8);  // NPC: satu rakaman untuk langkah 2-7
+                SetTimerEx("TestS9fStep", 26000, false, "i", playerid);
+                return 1;
+            }
+            if (bot)
+            {
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9F] walker: fire the rocket now");
+            }
+            S5bSay(playerid, "[TEST S9F] step 2: MC_Walker fires a rocket east: rocket smoke + explosion down the road");
+            delay = 4000;
+        }
+        case 3:
+        {
+            if (bot)
+            {
+                S9fArm(walker, WEAPON_GRENADE, 5);
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9F] walker: throw the grenade now");
+            }
+            S5bSay(playerid, "[TEST S9F] step 3: MC_Walker throws a grenade east: it bounces, explodes after 3 s");
+        }
+        case 4:
+        {
+            if (bot)
+            {
+                S9fArm(walker, WEAPON_MOLTOV, 5);  // ejaan a_samp.inc
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9F] walker: throw the molotov now");
+            }
+            S5bSay(playerid, "[TEST S9F] step 4: MC_Walker throws a molotov: fire on the road");
+        }
+        case 5:
+        {
+            if (bot)
+            {
+                S9fArm(walker, WEAPON_FLAMETHROWER, 500);
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9F] walker: use the flamethrower now");
+            }
+            S5bSay(playerid, "[TEST S9F] step 5: MC_Walker uses a flamethrower for 2 s: flames + fire sound");
+            delay = 3500;
+        }
+        case 6:
+        {
+            if (bot)
+            {
+                S9fArm(walker, WEAPON_SATCHEL, 3);
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9F] walker: throw the satchel now");
+            }
+            S5bSay(playerid, "[TEST S9F] step 6: MC_Walker throws a satchel charge on the road");
+            delay = 2500;
+        }
+        case 7:
+        {
+            if (bot)
+            {
+                S9fArm(walker, WEAPON_BOMB, 1);
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9F] walker: press the detonator now");
+            }
+            S5bSay(playerid, "[TEST S9F] step 7: MC_Walker presses the detonator: his satchel explodes");
+            delay = 2500;
+        }
+        case 8:
+        {
+            if (walker != INVALID_PLAYER_ID && !npc)
+            {
+                ResetPlayerWeapons(walker);
+            }
+            delay = 1000;
+        }
+        default:
+        {
+            S9fWatch = false;
+            SendClientMessage(playerid, COLOR_OK, "[TEST S9F] done");
+            printf("[TEST S9F] done: id %d, all S9f steps sent by the server", playerid);
+            SetPVarInt(playerid, "s9f", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s9f", step + 1);
+    SetTimerEx("TestS9fStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- S9e peluru pemain lain = peluru GTA sebenar ----
 // Langkah 2: MC_Walker tembak kau. Bot CI: mesej "walker: shoot me now" = "hit" (206 jenis 1 + GiveDamage; game kau
 // main semula peluru GTA, kena = TakeDamage). Telefon kedua: tembak sendiri. NPC laptop: rakaman mc_aim (M4 bidik +
@@ -3540,6 +3698,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS9bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S9B] /s9b received: the bullet + damage test starts");
         printf("[TEST S9B] sequence started by /s9b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s9f", true))
+    {
+        new step = GetPVarInt(playerid, "s9f");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S9F] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s9f", 1);
+        SetTimerEx("TestS9fStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S9F] /s9f received: the projectile + flamethrower test starts");
+        printf("[TEST S9F] sequence started by /s9f (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s9e", true))

@@ -84,6 +84,7 @@ FakeSpecial Specials[1005];
 double StickUntil;   // samp_test "on:...=stick": kayu bedik ke depan (gerak tari)
 bool AttackPress;    // samp_test "on:...=attack": butang tumbuk sekali (minum)
 double SwingUntil;   // S9d: samp_test "swing": KEY_FIRE 0.4 s dengan senjata jarak dekat di tangan
+double HoldUntil;    // S9f: samp_test "hold:<s>": KEY_FIRE ditahan tanpa bidik (baling, detonator, sembur)
 double DriveByUntil; // S9d: samp_test "driveby:left" / "driveby:right": drive-by pemandu 2 s (LOOK + FIRE)
 bool DriveByLeft;
 
@@ -734,6 +735,8 @@ bool local_onfoot(OnFoot &d)
         d.keys |= FireToo ? 128 | 4 : 128;
     if (seconds() < SwingUntil)
         d.keys |= 4;  // S9d: KEY_FIRE (butang tumbuk) dengan senjata jarak dekat
+    if (seconds() < HoldUntil)
+        d.keys |= 4;  // S9f: KEY_FIRE ditahan (bom tangan, satchel, detonator, flamethrower)
     // konvensyen quaternion SA-MP (client lama CQuaternion::SetFromMatrix): arah h -> qz = -sin(h / 2)
     d.qw = std::cos(heading * 0.5f);
     d.qz = -std::sin(heading * 0.5f);
@@ -1684,6 +1687,39 @@ void remote_driver_driveby(uint16_t id, bool left, bool right, bool firing)
     }
 }
 
+// S9f: projektil + senjata kawasan pemain lain. Jambatan sebenar: task baling GTA + projektil dari tangan dia, satchel
+// dia sahaja meletup (pintu #41), api / sembur GTA setiap frame. Palsu: log (letupan / api kena kita = pintu #38).
+static bool FakeSpray[1004];
+
+void remote_throw(uint16_t id, uint8_t weapon, bool held)
+{
+    if (id >= 1004)
+        return;
+    mc_samp_log("FAKE remote_throw id %u weapon %u: %s%s", (unsigned)id, (unsigned)weapon,
+                held ? "arm up (throw task)" : "released, GTA projectile thrown",
+                Remotes[id].present ? "" : " (not streamed)");
+}
+
+void remote_detonate(uint16_t id)
+{
+    if (id >= 1004)
+        return;
+    mc_samp_log("FAKE remote_detonate id %u: only his satchel charges explode%s", (unsigned)id,
+                Remotes[id].present ? "" : " (not streamed)");
+}
+
+void remote_spray(uint16_t id, uint8_t weapon, bool on, bool has_point, float x, float y, float z)
+{
+    (void)x;
+    (void)y;
+    (void)z;
+    if (id >= 1004 || on == FakeSpray[id])
+        return;  // dipanggil setiap sync semasa menyembur: log mula / henti sahaja
+    FakeSpray[id] = on;
+    mc_samp_log("FAKE remote_spray id %u weapon %u %s%s", (unsigned)id, (unsigned)weapon, on ? "on" : "off",
+                on ? (has_point ? " to his aim point" : " straight ahead") : "");
+}
+
 // ---- S6c butang G: panel kerusi palsu. Titik pintu ikut kedudukan kenderaan sahaja (kamera palsu tetap), jadi "gq"
 // dihantar bila kenderaan bergerak, bukan setiap langkah pemain.
 const char *fake_vehicle_name(int32_t model)
@@ -2363,6 +2399,14 @@ void fake_vehicle_action(const char *action)
                     (unsigned)v.damage.panels, (unsigned)v.damage.doors, (unsigned)v.damage.lights,
                     (unsigned)v.damage.tyres);
     }
+}
+
+// S9f: pencetus samp_test "hold:<saat>": KEY_FIRE ditahan tanpa bidik dengan senjata di tangan (baling, detonator,
+// senjata kawasan)
+void fake_hold(double duration)
+{
+    HoldUntil = seconds() + duration;
+    mc_samp_log("FAKE hold KEY_FIRE %.1f s, weapon %u", duration, (unsigned)Armed);
 }
 
 // S5c: pencetus samp_test "on:<teks>=aim" / "=fire": bidik (dan tembak) selama saat yang diberi

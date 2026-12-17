@@ -109,6 +109,10 @@ void mc_samp_sniper_bullet(void *owner, void *hit, void *colpoint, int weapon);
 // dan SA-MP OFF: tiada ubah.
 void mc_samp_shot_line(void *shooter, void *origin, void *end, void *colpoint, void *hit);
 
+// S9f CWorld::UseDetonator, sebelum CProjectileInfo::RemoveDetonatorProjectiles (pengguna detonator). GTA letupkan SEMUA
+// satchel (pemain seorang); SA-MP ON: satchel pengguna ni sahaja meletup, 1 = GTA tak letupkan yang lain. SA-MP OFF: 0.
+int mc_samp_detonate(void *user);
+
 #ifdef __cplusplus
 }
 #endif

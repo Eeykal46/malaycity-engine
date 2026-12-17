@@ -33,5 +33,7 @@ void weapons_reset();                   // putus / gmx: aim + senjata yang dihan
 bool weapon_is_firearm(uint8_t weapon);
 bool weapon_is_melee(uint8_t weapon);    // S9d: 0..15 (tangan, buku lima, kayu, pisau, katana, gergaji, hadiah)
 bool weapon_is_driveby(uint8_t weapon);  // S9d: SMG drive-by pemandu (slot SMG GTA: Uzi 28, MP5 29, Tec-9 32)
+bool weapon_is_throwable(uint8_t weapon);  // S9f: baling (bom tangan 16, gas 17, molotov 18, satchel 39)
+bool weapon_is_area(uint8_t weapon);       // S9f: senjata kawasan (flamethrower 37, spray 41, pemadam api 42)
 int weapon_skill_type(uint8_t weapon);  // -1 = tiada skil
 }  // namespace mcsamp

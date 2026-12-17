@@ -8,3 +8,11 @@
  
  // names ours, not the original's (unconfirmed):
  #define GROUND_PROBE_HEIGHT 1000.0f  // the ground is looked for down from this height (or up from below it)
+@@ -3212,6 +3213,7 @@
+         }
+     }
+ 
++    if (mc_samp_detonate(pUser)) return;
+     CProjectileInfo::RemoveDetonatorProjectiles();
+ }
+ 
