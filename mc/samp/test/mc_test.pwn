@@ -70,7 +70,7 @@
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S8e"
+#define TEST_PHASE "S9a"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -149,7 +149,7 @@ stock ResetTestState(playerid)
 {
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
-        "s8wait", "s8b", "s8c", "s8d", "s8e"
+        "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -393,6 +393,14 @@ public TestS2Step(playerid)
 public OnPlayerDeath(playerid, killerid, reason)
 {
     printf("[TEST S2] OnPlayerDeath id %d, killer %d, reason %d", playerid, killerid, reason);
+    if (killerid != INVALID_PLAYER_ID)
+    {
+        // S9a: pembunuh dari RPC 53 (client lama FindDeathReasonAndResponsiblePlayer penuh)
+        new victim[MAX_PLAYER_NAME], killer[MAX_PLAYER_NAME];
+        GetPlayerName(playerid, victim, sizeof victim);
+        GetPlayerName(killerid, killer, sizeof killer);
+        printf("[TEST S9A] OnPlayerDeath: %s killed by %s, reason %d", victim, killer, reason);
+    }
     return 1;
 }
 
@@ -2762,6 +2770,75 @@ public TestS8eStep(playerid)
     return 1;
 }
 
+// ---- S9a mati + letupan + stunt bonus ----
+// SetPlayerHealth 0 (telefon hantar RPC 53 dengan pembunuh kalau pemain lain punca: bot CI "shotby" = MC_Walker),
+// pemain lain nampak mati (RPC 166, disemak di MC_Walker bot), CreateExplosion kecil 12 m timur, stunt bonus off / on.
+
+forward TestS9aStep(playerid);
+
+public TestS9aStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s9a"), delay = 4000, Float:x, Float:y, Float:z, message[144];
+    switch (step)
+    {
+        case 1:
+        {
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerInterior(playerid, 0);
+            SetPlayerPos(playerid, 2514.0, -1680.0, 13.5);
+            if (WalkerId != INVALID_PLAYER_ID && IsPlayerConnected(WalkerId))
+            {
+                // bot CI MC_Walker dekat kau: dia "tembak" kau (pencetus shotby) + nampak kau mati (RPC 166)
+                SetPlayerVirtualWorld(WalkerId, 0);
+                SetPlayerInterior(WalkerId, 0);
+                SetPlayerPos(WalkerId, 2504.0, -1682.0, 13.5);
+            }
+            S5bSay(playerid, "[TEST S9A] step 1: MC_Walker stands near you");
+            delay = 3000;
+        }
+        case 2:
+        {
+            SetPlayerHealth(playerid, 0.0);
+            S5bSay(playerid, "[TEST S9A] step 2: SetPlayerHealth 0: you die, then respawn");
+            delay = 9000;
+        }
+        case 3:
+        {
+            GetPlayerPos(playerid, x, y, z);
+            CreateExplosion(x + 12.0, y, z, 12, 2.0);
+            format(message, sizeof message, "[TEST S9A] step 3: CreateExplosion type 12 at (%.1f, %.1f, %.1f)", x + 12.0, y, z);
+            print(message);
+            S5bSay(playerid, "[TEST S9A] step 3: CreateExplosion: a small explosion 12 m east of you");
+        }
+        case 4:
+        {
+            EnableStuntBonusForPlayer(playerid, 0);
+            S5bSay(playerid, "[TEST S9A] step 4: EnableStuntBonusForPlayer off (no effect on mobile, like the old client)");
+            delay = 2000;
+        }
+        case 5:
+        {
+            EnableStuntBonusForPlayer(playerid, 1);
+            S5bSay(playerid, "[TEST S9A] step 5: EnableStuntBonusForPlayer on");
+            delay = 2000;
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S9A] done");
+            printf("[TEST S9A] done: id %d, all S9a steps sent by the server", playerid);
+            SetPVarInt(playerid, "s9a", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s9a", step + 1);
+    SetTimerEx("TestS9aStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- arahan ujian ----
 
 public OnPlayerCommandText(playerid, cmdtext[])
@@ -2963,6 +3040,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS8eStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S8E] /s8e received: the train test starts");
         printf("[TEST S8E] sequence started by /s8e (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s9a", true))
+    {
+        new step = GetPVarInt(playerid, "s9a");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S9A] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s9a", 1);
+        SetTimerEx("TestS9aStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S9A] /s9a received: the death + explosion test starts");
+        printf("[TEST S9A] sequence started by /s9a (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/pos", true))

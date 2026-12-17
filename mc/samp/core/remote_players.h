@@ -2,6 +2,8 @@
 // S3: pemain lain (strim masuk/keluar, nama, warna, pasukan, nametag, sync on-foot 207, blip 208).
 // Ped pemain lain dicipta dan digerak oleh jambatan game (game.h remote_*).
 #pragma once
+
+#include <cstddef>
 #include <cstdint>
 
 struct Packet;
@@ -17,7 +19,8 @@ void remote_player_quit(uint16_t id);   // ServerQuit
 int remote_streamed_count();
 bool remote_streamed(uint16_t id);
 void remote_skin_rpc(uint16_t id, int32_t skin);  // RPC 153 untuk pemain lain (local_player.cpp)
-void remote_health_sync(uint16_t id, uint8_t health, uint8_t armour);  // S6b: nyawa dari sync 200 / 211 (nametag)
+void remote_health_sync(uint16_t id, uint8_t health, uint8_t armour);
+void remote_name(uint16_t id, char *out, size_t size);  // S9a: nama ASCII pemain (log pembunuh)  // S6b: nyawa dari sync 200 / 211 (nametag)
 
 // S3 nametag: data untuk lukisan (gaya dipilih user, kod lukis dalam jambatan game)
 struct TagInfo

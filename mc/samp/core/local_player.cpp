@@ -193,10 +193,11 @@ bool spawn()
 // client lama: kesan mati dalam CLocalPlayer::Process + SendWastedNotification
 void on_death(uint32_t now)
 {
-    const uint8_t reason = game::death_reason();
+    uint16_t killer = InvalidPlayer;
+    const uint8_t reason = game::death_cause(killer);  // S9a: pembunuh pemain lain (client lama penuh)
     RakNet::BitStream bs;
     bs.Write(reason);
-    bs.Write(InvalidPlayer);
+    bs.Write(killer);
     send_rpc(&RPC_Death, bs, RELIABLE_ORDERED);
     Active = false;
     Wasted = true;
@@ -206,7 +207,14 @@ void on_death(uint32_t now)
     surf_local_reset("death");  // S8c
     game::set_controllable(true);  // client lama: TogglePlayerControllable(true) sebelum aliran mati GTA
     game::kill();
-    mc_samp_log("death #%u: RPC 53 sent (reason %u, no killer), %s", DeathCount, (unsigned)reason,
+    char who[80] = "no killer";
+    if (killer != InvalidPlayer)
+    {
+        char name[64];
+        remote_name(killer, name, sizeof(name));
+        std::snprintf(who, sizeof(who), "killer %s (id %u)", name, (unsigned)killer);
+    }
+    mc_samp_log("death #%u: RPC 53 sent (reason %u, %s), %s", DeathCount, (unsigned)reason, who,
                 WantsAnotherClass ? "after respawn: class selection (ForceClassSelection)"
                               : (ClearedToSpawn ? "after respawn: spawn again" : "after respawn: class selection"));
 }

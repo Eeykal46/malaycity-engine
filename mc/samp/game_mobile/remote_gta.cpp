@@ -10,6 +10,7 @@
 #include "mc_samp.h"
 #include "../core/network.h"
 
+#include "Code/Animation/AnimManagerData.h"
 #include "Code/Control/script.h"
 #include "Code/Core/Camera.h"
 #include "Code/Core/Pad.h"
@@ -17,6 +18,7 @@
 #include "Code/Core/Timer.h"
 #include "Code/Core/World.h"
 #include "Code/Core/player.h"
+#include "Code/Event/Events.h"
 #include "Code/FrontEnd/Radar.h"
 #include "Code/FrontEnd/TouchInterface.h"
 #include "Code/ModelInfo/ModelInfo.h"
@@ -57,6 +59,7 @@ struct RemotePed
     int32 marker = 0;       // blip koordinat bila luar strim (208)
     uint32 color = 0;
     bool has_sync = false;
+    bool dead = false;      // S9a: RPC 166 (mati sampai strim semula)
     OnFoot sync;
     uint32 sync_ms = 0;
     unsigned teleports = 0;
@@ -509,6 +512,33 @@ CPed *remote_ped_of(uint16_t id)
     return remote_ped(id);
 }
 
+// S9a: RPC 166 pemain lain mati (client lama CRemotePlayer::HandleDeath -> SetDead: Teleport ke tempat sendiri = task
+// dibuang, nyawa 0, ScriptCommand kill_actor 0x321). 0x321 dalam source ni = EXPLODE_CHAR_HEAD (tembakan kepala
+// sniper): PC / R5 guna CPlayerPed (kepala pemain tak pecah) tapi ped kita CCivilianPed kalis rosak, jadi guna TASK_DIE
+// (1470: CTaskComplexDie KO depan lewat GivePedScriptedTask) = jatuh mati tanpa kepala pecah. Dalam kenderaan: keluar
+// dulu di sebelah (R5 RemoveFromVehicleAndPutAt). Mayat kekal sampai strim semula masa dia spawn (open.mp / 0.3.7).
+bool remote_die(uint16_t id)
+{
+    if (id >= Slots)
+        return false;
+    RemotePed &r = Remotes[id];
+    CPed *ped = remote_ped(id);
+    if (!ped)
+        return false;
+    if (r.dead)
+        return true;
+    if (ped->m_nPedFlags.bInVehicle)
+        remote_remove_from_vehicle(id);
+    ped->GetPedIntelligence()->FlushImmediately(false);
+    ped->m_nHealth = 0.0f;
+    CTaskComplexDie *task =
+        new CTaskComplexDie(WEAPONTYPE_UNARMED, ANIM_STD_PED, ANIM_STD_KO_FRONT, 4.0f, 0.0f, false, false, 0, false);
+    CEventScriptCommand e(CTaskManager::TASK_PRIORITY_PRIMARY, task, false);
+    ped->GetPedIntelligence()->AddEvent(e, false);
+    r.dead = true;
+    return true;
+}
+
 void remote_process()
 {
     const uint32 now = now_ms();
@@ -524,6 +554,8 @@ void remote_process()
             r.handle = -1;
             continue;
         }
+        if (r.dead)  // S9a: mayat: tiada gerak / task sampai strim semula (remote_create)
+            continue;
         // S6b: dalam kenderaan = kenderaan ikut sync 200 (pemandu; pemain yang masuk strim sambil memandu tiada sync
         // 207); animasi masuk / keluar (RPC 26 / 154) dibiar jalan
         if (ped->m_nPedFlags.bInVehicle)

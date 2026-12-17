@@ -205,6 +205,8 @@ dua kali.
 - **S9 Senjata + mati (9):** Bullet (206; GiveWeapon 22, ResetWeapons 21, ArmedWeapon 67, Ammo 145 dipindah ke
   S5c), Give/TakeDamage (115) + kita mangsa, friendly fire, PlayerDeath (166), OnPlayerDeath (53: asas sudah S2; di sini
   pembunuh + senjata pemain lain), kill feed (55), Explosion (79), StuntBonus (104).
+  **Dibahagi 3 batch (17 Dis):** S9a mati + letupan + stunt kod siap 17 Dis pagi (RPC 166 TASK_DIE, 53 pembunuh penuh,
+  79, 104 log sahaja); S9b peluru + rosak (206, 115, kita mangsa, friendly fire); S9c kill feed 55 (UI: demo dulu).
 - **S10 Dialog + senarai pemain (3):** ShowDialog 6 jenis (61) + OnDialogResponse (62), senarai pemain + OnPlayerClick
   Player (23).
 - **S11 TextDraw + teks skrin (10):** Show/Hide (134, 135), SetString (105), pilih + klik (83 dua arah) + model preview,

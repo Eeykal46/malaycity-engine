@@ -57,7 +57,9 @@ bool ped_dead();          // health <= 0 atau sedang mati / dah mati (client lam
 bool ped_dying();   // GTA masih jalankan aliran mati (animasi mati, "wasted", pudar): belum hidup semula
 float ped_health();
 uint8_t interior();       // kawasan dalaman sekarang (0 = dunia luar)
-uint8_t death_reason();     // RPC 53: 53 lemas, 54 jatuh/langgar, 255 lain (pembunuh + senjata pemain lain: S9)
+// S9a: sebab mati + pembunuh (client lama FindDeathReasonAndResponsiblePlayer penuh: ped pemain lain, atau pemandu
+// kenderaan server pemain lain); killer 0xFFFF = tiada
+uint8_t death_cause(uint16_t &killer);
 
 // --- skrin muat (client lama CNetGame::ProcessLoadingScreen, bila tak tersambung) ---
 bool loading_screen_begin();   // sekali: HUD sorok, interior 0, ped disimpan + dibekukan. false = ped belum ada
@@ -446,5 +448,10 @@ void train_camera(uint16_t id);
 // Keluar keretapi pemain sendiri (client R5 hook task keluar: CPed::WarpFromVehicle(x + 2.5, y + 2.5, z) =
 // WARP_CHAR_FROM_CAR_TO_COORD, tiada animasi). false = ped bukan dalam keretapi.
 bool local_train_exit();
+// ---- S9a mati + letupan
+bool remote_die(uint16_t id);  // RPC 166: ped pemain lain mati (TASK_DIE); false = tiada ped (luar strim)
+// RPC 79: CExplosion::AddExplosion (skrip ADD_EXPLOSION_VARIABLE_SHAKE), goncang kamera ikut client lama
+void explosion(float x, float y, float z, uint32_t type, float camera_shake);
+
 }  // namespace game
 }  // namespace mcsamp

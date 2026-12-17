@@ -18,6 +18,7 @@
 #include "vehicle_state.h"
 #include "vehicle_sync.h"
 #include "vehicles.h"
+#include "combat.h"
 #include "weapons.h"
 #include "keys.h"
 #include "special_action.h"
@@ -636,6 +637,7 @@ void register_rpcs()
     register_special_rpcs(Client); // S5b (special_action.cpp)
     register_weapon_rpcs(Client);  // S5c (weapons.cpp)
     register_vehicle_rpcs(Client); // S6a (vehicles.cpp)
+    register_combat_rpcs(Client);  // S9a (combat.cpp)
     register_vehicle_state_rpcs(Client);  // S7a (vehicle_state.cpp)
     register_vehicle_sync_rpcs(Client);   // S7b (vehicle_sync.cpp)
     register_vehicle_mods_rpcs(Client);   // S8a (vehicle_mods.cpp)

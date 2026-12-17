@@ -150,6 +150,22 @@ void rpc_stream_in(RPCParameters *r)  // 32
                 (unsigned)style, (unsigned)skills[0], ok ? "" : " (ped NOT created)");
 }
 
+// S9a: RPC 166 WorldPlayerDeath (client lama netrpc WorldPlayerDeath -> CRemotePlayer::HandleDeath: SetDead, keadaan
+// WASTED, data sync dibuang). open.mp hantar ke semua kecuali yang mati; mayat kekal sampai strim semula masa spawn.
+void rpc_player_death(RPCParameters *r)  // 166
+{
+    READ_RPC(r);
+    uint16_t id = 0;
+    if (!bs.Read(id) || !valid_id(id))
+        return;
+    char name[64];
+    name_of(id, name, sizeof(name));
+    remote_weapon_reset(id);
+    const bool shown = game::remote_die(id);
+    mc_samp_log("WorldPlayerDeath: %s (id %u) died%s", name, (unsigned)id,
+                shown ? ", death animation" : " (no ped: not streamed)");
+}
+
 void rpc_stream_out(RPCParameters *r)  // 163
 {
     READ_RPC(r);
@@ -357,6 +373,7 @@ void packet_markers(Packet *p)  // 208: u32 bilangan, setiap satu: u16 id, bit a
 void register_remote_rpcs(RakClientInterface *k)
 {
     k->RegisterAsRemoteProcedureCall(&RPC_WorldPlayerAdd, rpc_stream_in);
+    k->RegisterAsRemoteProcedureCall(&RPC_WorldPlayerDeath, rpc_player_death);  // S9a
     k->RegisterAsRemoteProcedureCall(&RPC_WorldPlayerRemove, rpc_stream_out);
     k->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerName, rpc_set_name);
     k->RegisterAsRemoteProcedureCall(&RPC_ScrSetPlayerColor, rpc_set_color);
@@ -489,4 +506,9 @@ bool nametag_of(uint16_t id, Nametag &tag)
     tag.armour = t.armour;
     return true;
 }
+void remote_name(uint16_t id, char *out, size_t size)
+{
+    name_of(id, out, size);
+}
+
 }  // namespace mcsamp

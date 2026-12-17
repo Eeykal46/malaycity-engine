@@ -47,7 +47,8 @@
 void fake_walk(bool on);  // fake_game.cpp (S3: arg "walk")
 void fake_stick_up(double duration);  // fake_game.cpp (S5b: pencetus "stick")
 void fake_attack();                   // fake_game.cpp (S5b: pencetus "attack")
-void fake_aim(double duration, bool fire);  // fake_game.cpp (S5c: pencetus "aim" / "fire")
+void fake_aim(double duration, bool fire);
+void fake_shot_by();  // fake_game.cpp (S9a: pencetus "shotby")  // fake_game.cpp (S5c: pencetus "aim" / "fire")
 void fake_vehicle_action(const char *action);  // fake_game.cpp (S6a: enter / exit / drive, S7a: crash, S7b: push, S8a: modshop)
 namespace
 {
@@ -232,6 +233,8 @@ void run_triggers()
             fake_attack();
         else if (t.action == "stick")
             fake_stick_up(2.0);
+        else if (t.action == "shotby")
+            fake_shot_by();
         else if (t.action == "aim")
             fake_aim(4.0, false);
         else if (t.action == "fire")

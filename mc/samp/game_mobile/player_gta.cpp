@@ -204,17 +204,45 @@ uint8_t interior()
     return (uint8_t)CGame::currArea;
 }
 
-uint8_t death_reason()
+// S9a: client lama FindDeathReasonAndResponsiblePlayer penuh: senjata (< 43, 50 bilah, 51 letupan) oleh ped pemain lain
+// atau pemandu kenderaan server pemain lain; 49 dilanggar kenderaan server yang dipandu pemain lain; 54 jatuh /
+// langgar (pemandu kalau ada); 53 lemas; lain 255. Pembunuh 0xFFFF = tiada.
+uint8_t death_cause(uint16_t &killer)
 {
-    // client lama FindDeathReasonAndResponsiblePlayer tanpa pemain lain (S9): lemas 53, jatuh / langgar 54, lain 255
+    killer = 0xFFFF;
     CPlayerPed *p = ped();
     if (!p)
         return 255;
     const int type = p->LastDamagedWeaponType;
     if (type == 53)
         return 53;
-    if (type == 54 && p->pLastDamageEntity)
+    CEntity *src = p->pLastDamageEntity;
+    if (!src)
+        return 255;
+    CVehicle *car = src->GetIsTypeVehicle() ? (CVehicle *)src : NULL;
+    const int32_t driver = car && vehicle_id_of(car) != 0xFFFF && car->pDriver ? remote_id_of(car->pDriver) : -1;
+    if (type < 43 || type == 50 || type == 51)
+    {
+        const int32_t shooter = src->GetIsTypePed() ? remote_id_of((CPed *)src) : -1;
+        const int32_t who = shooter >= 0 ? shooter : driver;
+        if (who < 0)
+            return 255;
+        killer = (uint16_t)who;
+        return (uint8_t)type;
+    }
+    if (type == 49)
+    {
+        if (driver < 0)
+            return 255;
+        killer = (uint16_t)driver;
+        return 49;
+    }
+    if (type == 54)
+    {
+        if (driver >= 0)
+            killer = (uint16_t)driver;
         return 54;
+    }
     return 255;
 }
 

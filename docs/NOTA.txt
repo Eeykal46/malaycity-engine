@@ -1581,3 +1581,22 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - 17 Dec 2026 07:38 MYT: ci/run.sh kali kedua (selepas pembetulan kerusi any_seat) juga STEP PASS, server 120/120, 0 gagal.
 - 17 Dec 2026 07:56 MYT: CI GitHub 5482b91 LULUS: PAWN 49933506451 (amx 17062180001), SA-MP test 49933506412, iOS
   49933506534 (IPA 17062100929, dSYM 17061639620). Pautan langkah 1 + 3 SAMBUNG dikemas kini.
+
+=== 17 Dec 2026 08:20 MYT | chat lain (sambung) | S9a mati + letupan + stunt bonus ===
+- 17 Dis 08:12 user: "sambung". Repo: S8e keretapi dah siap (sesi lain, 5482b91). S9 (9 item) dibahagi: S9a mati +
+  letupan + stunt (sekarang), S9b peluru 206 + rosak 115 + kita mangsa + friendly fire, S9c kill feed 55 (UI: demo dulu).
+- Client lama: SendWastedNotification = FindDeathReasonAndResponsiblePlayer (playerped.cpp 1707: 53 lemas; ada
+  m_pLastEntityDamage: senjata < 43 / 50 / 51 = ped pemain lain atau pemandu kenderaan pool; 49 = pemandu kenderaan
+  pool; 54 = pemandu kalau ada, kalau tiada tetap 54; lain 255). WorldPlayerDeath -> HandleDeath -> SetDead (SetPosn,
+  SetHealth 0, kill_actor 0x321). Dalam source GTA ni 0x321 = COMMAND_EXPLODE_CHAR_HEAD (CEventDamage sniper kepala
+  1000): untuk CCivilianPed kita (kalis rosak, bukan pemain) = kepala pecah / tiada kesan, jadi guna COMMAND_TASK_DIE
+  (1470: CTaskComplexDie UNARMED, STD_PED, KO_FRONT lewat GivePedScriptedTask). ScrCreateExplosion: jenis <= 13, NaN
+  diabaikan, create_explosion_with_radius = ADD_EXPLOSION_VARIABLE_SHAKE (AddExplosion(NULL, NULL, jenis, pos, 0, true,
+  goncang, false)); R5 hantar jejari sebagai double = goncang dapat 32 bit bawah (2.0 / 5.0 = 0). ScrEnableStuntBonus
+  -> CGame::EnableStuntBonus kosong (komen). open.mp: RPC 166 broadcast ke semua kecuali yang mati, spawn = strim
+  keluar + masuk semula untuk pemain lain (ped dicipta semula).
+- Teras: combat.cpp (79, 104), remote_players.cpp rpc_player_death (166) + remote_name(), local_player.cpp on_death
+  pakai death_cause + log pembunuh. Jambatan: player_gta.cpp death_cause, remote_gta.cpp remote_die + RemotePed.dead
+  (remote_process langkau mayat), combat_gta.cpp explosion. Game palsu: death_cause (pembunuh dari "shotby"),
+  remote_die, explosion; samp_test.cpp pencetus "shotby".
+- PAWN /s9a + PVar s9a + OnPlayerDeath cetak pembunuh. CI Test_D 836 -> 866 s, MC_Walker 846 -> 876 s, cmd:/s9a wait:28.

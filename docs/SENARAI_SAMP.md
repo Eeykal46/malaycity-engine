@@ -345,14 +345,17 @@ jambatan baru). S8c (surfing kenderaan, 1 item) kod siap 16 Dis malam (teras `su
 RPC 22 / 21 / 67 / 145 (beri / buang / pegang senjata, peluru) dipindah ke S5c (14 Dis 2026): aim + senarai senjata
 perlu senjata untuk diuji.
 
+S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pagi, `mc/samp/test/S9_PANDUAN.md`),
+**S9b** peluru 206 + rosak 115 + kita mangsa + friendly fire, **S9c** kill feed 55 (UI: demo dulu).
+
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 166 | PlayerDeath | RPC server → client | belum | belum | belum | belum |
+| 166 | PlayerDeath (pemain lain mati: TASK_DIE, keluar kenderaan dulu, mayat sampai strim semula; S9a) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
 | 55 | SendDeathMessage | RPC server → client | belum | belum | belum | belum |
-| 79 | CreateExplosion | RPC server → client | belum | belum | belum | belum |
-| 104 | EnableStuntBonusForPlayer | RPC server → client | belum | belum | belum | belum |
+| 79 | CreateExplosion (jenis 0..13, goncang kamera nilai R5; S9a) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
+| 104 | EnableStuntBonusForPlayer (dicatat, tiada kesan mobile = client lama; S9a) | RPC server → client | siap (tunggu CI) | belum | belum | belum |
 | 115 | OnPlayerGiveDamage / OnPlayerTakeDamage | RPC client → server | belum | belum | belum | belum |
-| 53 | OnPlayerDeath penuh: pembunuh + senjata pemain lain (asas sudah S2) | RPC client → server | belum | belum | belum | belum |
+| 53 | OnPlayerDeath penuh: pembunuh + senjata pemain lain (asas sudah S2; pembunuh S9a, peluru pemain lain S9b) | RPC client → server | siap (tunggu CI) | belum | belum | belum |
 | 206 | Bullet | paket sync, hantar + terima | belum | belum | belum | belum |
 | — | TakeDamage (kita mangsa) | sistem | belum | belum | belum | belum |
 | — | Friendly fire (pasukan sama) | sistem | belum | belum | belum | belum |

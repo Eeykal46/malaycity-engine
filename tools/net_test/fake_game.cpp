@@ -432,9 +432,38 @@ uint8_t interior()
     return P.interior;
 }
 
-uint8_t death_reason()
+// S9a: pembunuh palsu dari pencetus "shotby" (pemain lain pertama dalam strim, Desert Eagle 24), sekali pakai
+static uint16_t FakeKiller = 0xFFFF;
+
+uint8_t death_cause(uint16_t &killer)
 {
-    return 255;
+    killer = FakeKiller;
+    FakeKiller = 0xFFFF;
+    return killer != 0xFFFF ? 24 : 255;
+}
+
+bool remote_die(uint16_t id)
+{
+    const bool present = id < 1004 && Remotes[id].present;
+    mc_samp_log("FAKE remote_die id %u%s", (unsigned)id, present ? "" : " (not streamed)");
+    return present;
+}
+
+void explosion(float x, float y, float z, uint32_t type, float camera_shake)
+{
+    mc_samp_log("FAKE explosion type %u at (%.2f, %.2f, %.2f), shake %.3f", (unsigned)type, x, y, z, camera_shake);
+}
+
+void fake_shot_by_first_remote()
+{
+    for (uint16_t i = 0; i < 1004; ++i)
+        if (Remotes[i].present)
+        {
+            FakeKiller = i;
+            mc_samp_log("FAKE shot by remote player %u (Desert Eagle): the next death reports this killer", (unsigned)i);
+            return;
+        }
+    mc_samp_log("FAKE shot by: no remote player streamed");
 }
 
 bool loading_screen_begin()
@@ -2139,4 +2168,10 @@ void fake_aim(double duration, bool fire)
     FireToo = fire;
     NextShot = 0.0;
     mc_samp_log("FAKE aim %.1f s%s, weapon %u", duration, fire ? " + fire" : "", (unsigned)Armed);
+}
+
+// S9a: pencetus "shotby" (samp_test.cpp)
+void fake_shot_by()
+{
+    mcsamp::game::fake_shot_by_first_remote();
 }
