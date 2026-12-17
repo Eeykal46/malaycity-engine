@@ -2014,3 +2014,27 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   gagal, server 183/183), iOS 50070742924: cubaan 1 + 2 "job was not acquired by Runner" (kapasiti macOS GitHub,
   bukan kod), cubaan 3 lulus 22:49 MYT (0 ralat,
   IPA 17129970785, dSYM 17130215496). Seterusnya S10 (dialog + senarai pemain: demo UI dulu, user pilih).
+
+=== 17 Dec 2026 23:06 MYT | chat lain (sambung) | S10 mula: demo UI dialog + senarai pemain ===
+- 22:53 user "sambung" -> S10 (dialog + senarai pemain). Peraturan UI: demo gambar dulu, user pilih, baru kod.
+- Semakan apa yang sudah ada: mcui index.html dialog #dl (showDlg: gaya 0-5, tajuk {RRGGBB}, TABLIST_HEADERS baris
+  pertama = tajuk lajur, maks 4 lajur, tekan baris dipilih lagi = butang kiri, mata kata laluan, naik atas bila papan
+  kekunci) -> send('dlg_resp', id, butang 1/0, item, teks); MC.recv 'dlg' / 'dlg_hide'. Senarai pemain #sb sudah
+  disambung teras (samp_core.cpp sb_open / sb_close -> network.cpp RPC 155 + JSON players), ketik baris =
+  send('sb_click', id) tapi teras belum kendali (log "no handler yet").
+- R5 (github dashr9230/sa-mp, baca sahaja): scoreboard.cpp = baris pertama pemain sendiri, NPC dilangkau, susun ikut
+  nama / skor pilihan, ClickPlayer = u16 id + u8 0, RPC 155 dihantar maks setiap 3 s (netgame.cpp
+  UpdateScoresPingsIPs). Dialog (unkclass3.cpp, belum lengkap dalam sumber tu): kotak senarai + 2 butang + kotak IME,
+  latar kotak input ARGB 240,5,5,5, teks pilihan latar 185,34,40.
+- Client lama (MALAYCITY_FULL, baca sahaja): netrpc.cpp ShowDialog: id 65535 (-1) = tutup dialog, gaya > 5 = kotak
+  mesej, mesej DecodeString 4096; netgame.cpp SendDialogResponse: teks dihadkan 128 (macam PC).
+- Demo: tools/demo/demo_dialog.py (salinan index.html SEBENAR + CSS konsep + renderSb diganti untuk konsep baru,
+  dipacu MC.recv 'dlg' / 'players' / 'sb_show', 844x390 @2x, latar demo_spawn.html?v=bg). 4 keadaan: kata laluan
+  (Login / Quit), TABLIST_HEADERS kedai kenderaan (baris 3 dipilih), kotak mesej peraturan (satu butang), senarai 10
+  pemain. Konsep: A lama, B bingkai launcher (sudut potong 14px, garis 1px merah mengalir macam .cb.flow, butang
+  launcher, cip "10 ONLINE"), C kaca iOS (panel bulat kabur, tajuk tengah, senarai berkumpulan + tanda semak,
+  butang bar bawah, avatar huruf awal + tag YOU), D SA-MP PC klasik (kotak hitam 78%, Liberation Sans Bold, butang
+  1 kiri / 2 kanan di tengah, tajuk lajur A9C4E4, senarai = nama server + "Players: N", tiada lajur tajuk / carian /
+  butang tambahan), E helaian bawah (pemegang merah, baris 38 px, butang penuh lebar) + laci senarai kanan (jalur
+  warna pemain). Dijumpa: gaya A lama #sbList baris mengecut (flex) bila ramai pemain -> konsep baru flex:none.
+- 23:05 gambar dialog_A.png .. dialog_E.png dihantar. Tiada kod teras / mcui diubah, tiada CI. Tunggu pilihan user.
