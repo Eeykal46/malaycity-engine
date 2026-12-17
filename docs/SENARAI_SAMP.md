@@ -26,7 +26,7 @@ PAWN bila ada server.
 - **Semakan semula S0-S9b lawan SA-MP ori (17 Dis 11:13, permintaan user)**: protokol lengkap; yang tertinggal (pemain
   lain menyerang kita, tetapan server, visual kecil) disenarai dalam **`docs/SAMP_TERTINGGAL.md`** dengan batch baru
   S9d / S9e / S9f lepas S9c. Baris baru ditambah dalam S9, S19, S20 di bawah.
-- **S9c kill feed (17 Dis tengah hari) siap, lulus CI** (`S9_PANDUAN.md` bahagian S9c, `/s9c`): user pilih **gaya A
+- **S9c kill feed (17 Dis tengah hari) siap, CI 5850b98 lulus** (`S9_PANDUAN.md` bahagian S9c, `/s9c`): user pilih **gaya A
   tanpa notifikasi pulau atas**; RPC 55 (+ ToPlayer, baris kosong), fon `gtaweap3.ttf` dari data
   (`SAMP/fonts/gtaweap3.ttf`, user perlu letak dalam hosting). Seterusnya **S9d** (`docs/SAMP_TERTINGGAL.md`).
 
@@ -355,7 +355,7 @@ perlu senjata untuk diuji.
 
 S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pagi, CI f93011c lulus, `mc/samp/test/S9_PANDUAN.md`),
 **S9b** peluru 206 + rosak 115 + kita mangsa + friendly fire (kod siap 17 Dis pagi, CI bae5098 lulus, pintu #37-#39),
-**S9c** kill feed 55 (gaya A tanpa notifikasi pulau, pilihan user 17 Dis; kod siap 17 Dis, lulus CI, `/s9c`).
+**S9c** kill feed 55 (gaya A tanpa notifikasi pulau, pilihan user 17 Dis; kod siap 17 Dis, CI 5850b98 lulus, `/s9c`).
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|

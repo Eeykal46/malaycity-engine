@@ -187,4 +187,4 @@ sebab 34 (`SendDeathMessageToPlayer` untuk Test_D sahaja, semakan baru `none:`).
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Kill feed RPC 55 + fon gtaweap3.ttf dari data (`kill_feed.cpp`, mcui `addKill`) | siap (CI), tunggu uji akhir + fon dalam hosting | belum build (kod sama, mcui sama) | belum (lapisan UI PC F6) |
+| Kill feed RPC 55 + fon gtaweap3.ttf dari data (`kill_feed.cpp`, mcui `addKill`) | siap (CI 5850b98), tunggu uji akhir + fon dalam hosting | belum build (kod sama, mcui sama) | belum (lapisan UI PC F6) |

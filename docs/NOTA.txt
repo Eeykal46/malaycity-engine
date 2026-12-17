@@ -1690,3 +1690,7 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   "SendDeathMessage(65535, 1, 255)". Lepas tu log "about you" dihadkan ke sebab 200 / 201 (255 = "you died").
 - Semak: x86 bina 0 amaran, arm64 kill_feed / samp_core / network rc 0, pawncc 0 amaran, JS mcui new Function OK,
   render Playwright (dengan fon: ikon, tanpa fon: tag nama, tiada notis pulau).
+- 17 Dec 2026 12:43 MYT: CI 5850b98 LULUS kali pertama: PAWN 49975371304 (amx 17081060070), SA-MP test 49975371353
+  (5 bot 0 gagal, termasuk semakan S9c baru: JSON kill feed, fon palsu 2053 bait, none: sebab 34 MC_Walker,
+  "reason 255, no killer, you died"), iOS 49975371325 (IPA 17080886718, dSYM 17080995682). SAMBUNG langkah 0.1 / 0.3
+  ditukar ke amx + IPA baru (ada /s9c + kod S9c).

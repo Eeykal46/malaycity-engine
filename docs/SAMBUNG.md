@@ -1,6 +1,6 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S9c kill feed: kod siap 17 Dis tengah hari, lulus CI** (gaya A pilihan user, tanpa
+**Fasa sekarang:** F4 SA-MP **S9c kill feed: kod siap 17 Dis tengah hari, CI 5850b98 lulus** (gaya A pilihan user, tanpa
 notifikasi pulau atas; fon `gtaweap3.ttf` dari data: **user perlu letak dalam hosting** `mobile/files/SAMP/fonts/`);
 seterusnya **S9d** (`docs/SAMP_TERTINGGAL.md`) (keputusan user 16 Dis: semua fasa dulu, uji telefon sekali di hujung).
 S9b peluru + rosak + friendly fire siap 17 Dis pagi (CI bae5098). S9a mati + letupan siap 17 Dis pagi (CI f93011c). Sejarah: **S8b penumpang bergari: kod siap 15 Dis petang, CI 0123112 lulus; tunggu uji iPhone S1
@@ -34,7 +34,7 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 17 Dec 2026 12:24 (S9c kill feed siap: gaya A tanpa notis pulau, fon gtaweap3.ttf dari data; seterusnya S9d)
+**Kemas kini terakhir:** 17 Dec 2026 12:43 (S9c kill feed siap, CI 5850b98 lulus: gaya A tanpa notis pulau, fon gtaweap3.ttf dari data; seterusnya S9d)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -141,7 +141,7 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 | SA-MP S8a mod kenderaan + bengkel mod (`vehicle_mods.cpp` + `vehicle_components.cpp` + `vehicle_mods_gta.cpp`: StreamIn warna 0-255 + komponen + paintjob + siren, RPC 96 dua arah, RPC 57, warna server dikekalkan, event bengkel carmod1 09C6 + 09D3) | siap (CI 2270a21 lulus: Test_D /s8 + MC_Walker + server 107/107, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | Pintu #33-#36 (`script13.cpp` 09C6 + 09D3, `VehicleModelInfo.cpp` warna 128-255, `Vehicle.cpp` UsesSiren, `mc/doors`) | siap (iOS 2270a21 dibina dengan 3 fail bertampal), tunggu uji | belum build (patch sama) | belum (F6) |
 | SA-MP S9b peluru + rosak (`combat.cpp` + `combat_gta.cpp`: paket 206 hantar + terima, RPC 115 Give / TakeDamage, friendly fire RPC 69, kenderaan kita kena peluru; pintu #37 `DoBulletImpact`, #38 `ComputeDamageResponse`, #39 `CBulletInfo::Update`) | siap (CI bae5098: server 130/130, iOS dibina dengan 3 fail bertampal), tunggu uji akhir | belum build (kod + patch sama) | belum (F6) |
-| SA-MP S9c kill feed (`kill_feed.cpp`: RPC 55 + ToPlayer, baris kosong; fon `gtaweap3.ttf` dari folder data base64 ke mcui; mcui `addKill` gaya A tanpa notis pulau, tiada fon = nama senjata) | siap (CI), tunggu uji akhir + fon dalam hosting | belum (kod + mcui sama, WebView) | belum (kod sama; WebView2 F6) |
+| SA-MP S9c kill feed (`kill_feed.cpp`: RPC 55 + ToPlayer, baris kosong; fon `gtaweap3.ttf` dari folder data base64 ke mcui; mcui `addKill` gaya A tanpa notis pulau, tiada fon = nama senjata) | siap (CI 5850b98: server 131/131, build iOS), tunggu uji akhir + fon dalam hosting | belum (kod + mcui sama, WebView) | belum (kod sama; WebView2 F6) |
 | SA-MP S9d-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 ## Dah siap
@@ -222,17 +222,17 @@ keretapi (17 Dis pagi)** siap.
    user, **samp-server 0.3.7-R2**, `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot
    iPhone 172.20.10.x). NPC MC_Walker id 0, telefon id 1, pulau 2 PLAYERS. **Satu langkah setiap mesej** (tunggu
    "siap"); butiran setiap langkah dalam panduan `mc/samp/test/S2_PANDUAN.md` hingga `S8_PANDUAN.md`:
-   1. **Laptop: amx** (run PAWN 49948870190, bae5098): https://github.com/Eeykal46/malaycity-engine/actions/runs/49948870190/artifacts/17068985410 , salin `mc_test.amx` ke `gamemodes`
+   1. **Laptop: amx** (run PAWN 49975371304, 5850b98): https://github.com/Eeykal46/malaycity-engine/actions/runs/49975371304/artifacts/17081060070 , salin `mc_test.amx` ke `gamemodes`
       (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` + `recordings/mc_walk.rec` + `mc_show.rec` +
       `mc_aim.rec` + `mc_drive.rec` + `mc_surf.rec`). amx sebelum 16 Dis malam tiada `/s8c` + `mc_surf.rec`, sebelum 17 Dis
-      pagi tiada `/s8e` + `/s9a` + `/s9b`.
+      pagi tiada `/s8e` + `/s9a` + `/s9b`, sebelum 17 Dis tengah hari tiada `/s9c`.
    2. **Laptop: server.** `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan
-      `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S9b` (`phase S8a` hingga `S9a`
+      `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S9c` (`phase S8a` hingga `S9b`
       = amx lama: ganti dengan amx langkah 1),
       `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
       `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
-   3. **iPhone: pasang IPA** (run iOS 49948870123, bae5098; ada kod client S9b):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/49948870123/artifacts/17069190751, SA-MP ON, MAIN. iOS tanya
+   3. **iPhone: pasang IPA** (run iOS 49975371325, 5850b98; ada kod client S9c):
+      https://github.com/Eeykal46/malaycity-engine/actions/runs/49975371325/artifacts/17080886718, SA-MP ON, MAIN. iOS tanya
       Local Network: **Allow** (tertekan Don't Allow: Tetapan > MalayCity > Local Network ON).
    4. **S2** (`S2_PANDUAN.md` langkah 4-10): skrin muat, pilih kelas, `>` `>` SPAWN ditolak, `<` **SPAWN polis
       CLASS 02**, 14 langkah automatik setiap 5 s (spawn semula langkah 12 kini di y -1680, jauh dari kenderaan), SPAWN
@@ -413,4 +413,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 17 Dis 2026 | chat lain (sambung) | 08:12 user "sambung" (S8e dah siap sesi lain) → S9 dibahagi 3 batch; **S9a mati + letupan + stunt kod siap**: RPC 53 dengan pembunuh (client lama FindDeathReasonAndResponsiblePlayer penuh: ped pemain lain / pemandu kenderaan server; jambatan `death_cause`), RPC 166 pemain lain mati (TASK_DIE 1470 kerana 0x321 client lama = EXPLODE_CHAR_HEAD akan pecahkan kepala CCivilianPed; keluar kenderaan dulu; mayat sampai strim semula), RPC 79 CreateExplosion (AddExplosion, goncang kamera = 32 bit bawah double R5), RPC 104 log sahaja (client lama kosong). Teras baru `combat.cpp`, jambatan baru `combat_gta.cpp`. PAWN `/s9a`, pencetus bot `shotby`, CI Test_D 7 + MC_Walker 2 + server 2 semakan. Semak tempatan: clang teras, arm64 jambatan, game palsu lulus. **CI f93011c lulus kali pertama**: PAWN 49940445453 (amx 17065066100), SA-MP test 49940445408 (semua bot 0 gagal, server 122/122: "[TEST S9A] OnPlayerDeath: Test_D killed by MC_Walker, reason 24"; MC_Walker "WorldPlayerDeath: Test_D (id 1) died, death animation"; letupan jenis 12 goncang 0.000), iOS 49940445434 (IPA 17063738497). |
 | 17 Dis 2026 | chat lain (sambung) | 08:42 user "sambung" → **S9b peluru + rosak + friendly fire kod siap**: 3 pintu satu baris baru (#37 `CWeapon::DoBulletImpact` = paket 206 setiap tembakan kita, senapang patah satu paket setiap das, pemandu tak hantar, pemain dalam kenderaan = jenis kenderaan macam SA-MP; #38 `ComputeDamageResponse` = RPC 115 GiveDamage / TakeDamage rosak mentah x 0.33, pasukan sama disekat, nyawa ped pemain lain tak diubah; #39 `CBulletInfo::Update` = sniper teropong). Peluru pemain lain: jejak + kesan hentaman dari garis `CWorld::ProcessLineOfSight` sendiri, rosak kita lewat `CWeapon::GenerateDamageEvent` (pelet senapang patah dikira ujian pelet GTA), kenderaan yang kita pandu = rosak / tayar pecah. Pasukan sendiri dari RPC 69 diri sendiri (macam client lama). PAWN `/s9b` + OnPlayerWeaponShot / GiveDamage / TakeDamage, pencetus bot `hit` / `miss` / `hurt`, semakan server bilangan tepat untuk friendly fire. **CI bae5098 lulus kali pertama**: PAWN 49948870190 (amx 17068985410), SA-MP test 49948870235 (semua bot 0 gagal, server 130/130), iOS 49948870123 (IPA 17069190751, unit gagal 0). |
 | 17 Dis 2026 | chat lain (sambung) | 11:00-11:13 user tanya pintu #37-#39 (dijelaskan), hook lawan pintu (pintu lebih sesuai: iPhone tak benarkan ubah kod masa berjalan, satu kod semua platform, patch gagal awal), dan minta semak semula semua fasa lawan SA-MP ori + simpan senarai. **Semakan siap**: protokol S0-S9b lengkap; tertinggal = A1 tumbukan pemain lain (ped dia tak menyerang), A2 drive-by pemandu, A3 tembakan semula macam PC (percikan air, kereta kosong), A4 lagcomp mati, A5 projektil, A6 senjata kenderaan, A7 carjack, B1-B4 tetapan server dibaca tapi tak dipakai (EnableZoneNames, AllowInteriorWeapons, DisableInteriorEnterExits, bonus stunt), C1-C5 visual kecil (ikon AFK, kepala ikut kamera, chatlog.txt, payung terjun / Hydra / turet / nitro, pelayar server). Disimpan **`docs/SAMP_TERTINGGAL.md`** + 10 baris baru `SENARAI_SAMP.md` (S9 / S19 / S20), S19 RCON ditanda siap (S4), jumlah dikira semula 294, `SAMP_FASA.md` batch S9d / S9e / S9f. |
-| 17 Dis 2026 | eeeykal46 (sambung) | 11:30 user "sambung" → S9c kill feed: gaya A lama dirender + 4 konsep baru B-E (`tools/demo/demo_killfeed.py`); 11:50 user pilih **gaya A, tanpa notifikasi pulau atas** ("notification aku tak mahu kat atas"). **S9c kod siap**: teras `kill_feed.cpp` (RPC 55 + ToPlayer ikut client lama + R5: mangsa 0xFFFF diabaikan, mangsa tak bersambung = baris kosong), fon `gtaweap3.ttf` dari folder data `SAMP/fonts/` base64 → mcui FontFace (tiada fon = nama senjata), PAWN `/s9c`, semakan `none:`. CI tempatan 5 bot 0 gagal, server 131/131. User perlu upload fon ke hosting `mobile/files/SAMP/fonts/`. Seterusnya S9d |
+| 17 Dis 2026 | eeeykal46 (sambung) | 11:30 user "sambung" → S9c kill feed: gaya A lama dirender + 4 konsep baru B-E (`tools/demo/demo_killfeed.py`); 11:50 user pilih **gaya A, tanpa notifikasi pulau atas** ("notification aku tak mahu kat atas"). **S9c kod siap**: teras `kill_feed.cpp` (RPC 55 + ToPlayer ikut client lama + R5: mangsa 0xFFFF diabaikan, mangsa tak bersambung = baris kosong), fon `gtaweap3.ttf` dari folder data `SAMP/fonts/` base64 → mcui FontFace (tiada fon = nama senjata), PAWN `/s9c`, semakan `none:`. CI tempatan 5 bot 0 gagal, server 131/131; **GitHub CI 5850b98 lulus** (PAWN 49975371304, SA-MP test 49975371353, iOS 49975371325). User perlu upload fon ke hosting `mobile/files/SAMP/fonts/`. Seterusnya S9d |
