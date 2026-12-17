@@ -1723,3 +1723,6 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   140/140 (setiap GiveDamage / TakeDamage weapon 5 / 0 / 28 tepat sekali, kekunci 200 = 260).
 - Semak: arm64 weapon_gta / remote_gta / vehicle_gta / weapons / vehicles rc 0, x86 bina 0 amaran, pawncc 0 amaran.
   Tiada pintu baru.
+- 17 Dec 2026 14:10 MYT: CI 1464d3b LULUS kali pertama: PAWN 49986944949 (amx 17085343163), SA-MP test 49986944896
+  (5 bot 0 gagal, semakan S9d server + bot), iOS 49986944969 (IPA 17084797827, dSYM 17084004539: jambatan tumbukan +
+  drive-by dibina dengan SDK iOS). SAMBUNG langkah 0.1 / 0.3 ditukar ke amx + IPA baru (ada /s9d + kod S9d).

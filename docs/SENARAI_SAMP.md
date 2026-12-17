@@ -29,7 +29,7 @@ PAWN bila ada server.
 - **S9c kill feed (17 Dis tengah hari) siap, CI 5850b98 lulus** (`S9_PANDUAN.md` bahagian S9c, `/s9c`): user pilih **gaya A
   tanpa notifikasi pulau atas**; RPC 55 (+ ToPlayer, baris kosong), fon `gtaweap3.ttf` dari data
   (`SAMP/fonts/gtaweap3.ttf`, user perlu letak dalam hosting). Seterusnya **S9d** (`docs/SAMP_TERTINGGAL.md`).
-- **S9d tumbukan + drive-by pemandu pemain lain (17 Dis petang) siap, lulus CI** (`S9_PANDUAN.md` bahagian S9d,
+- **S9d tumbukan + drive-by pemandu pemain lain (17 Dis petang) siap, CI 1464d3b lulus** (`S9_PANDUAN.md` bahagian S9d,
   `/s9d`; tiada pintu baru): A1 + A2 dari `SAMP_TERTINGGAL.md`. S9d asal (A1-A4) dipecah dua (kerja separuh-separuh):
   seterusnya **S9e** = A3 tembakan semula macam PC + A4 lagcomp mati, kemudian S9f (A5, A6, C4), S9g (B1-B4, A7).
 

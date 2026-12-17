@@ -256,4 +256,4 @@ masa uji akhir.
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Tumbukan pemain lain + drive-by pemandu (`weapons.cpp`, `weapon_gta.cpp`, `vehicle_gta.cpp`) | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Tumbukan pemain lain + drive-by pemandu (`weapons.cpp`, `weapon_gta.cpp`, `vehicle_gta.cpp`) | siap (CI 1464d3b), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
