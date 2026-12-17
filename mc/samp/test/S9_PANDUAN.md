@@ -523,4 +523,4 @@ pemandu tepat. Turret GTA sebenar (`turret_gta.cpp`) = jambatan iOS (dibina CI i
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Turret pemain lain + aim turret + kekunci sendiri (`vehicle_weapons.cpp`, `turret_gta.cpp`, `vehicles.cpp`, `vehicle_gta.cpp`) | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Turret pemain lain + aim turret + kekunci sendiri (`vehicle_weapons.cpp`, `turret_gta.cpp`, `vehicles.cpp`, `vehicle_gta.cpp`) | siap (CI d784283), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |

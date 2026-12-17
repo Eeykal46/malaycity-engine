@@ -1879,3 +1879,7 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   ACTION 0, depan kamera Test_D (-0.00, -0.99, -0.09) mod 18; MC_Walker nampak 20 perubahan aim dalam ~0.7 s
   (31 ms), meriam heading 90. CI tempatan jalan sebelum Micro Uzi ditambah dalam langkah 7 (CI GitHub uji versi akhir).
 - Seterusnya S9i (C4: payung terjun, muncung Hydra, nitro, hidraulik pemain lain).
+- 17 Dec 2026 18:41 MYT: CI d784283 LULUS kali pertama (versi akhir, Micro Uzi dalam langkah 7): PAWN 50029864563
+  (amx 17104855322), SA-MP test 50029864707 (semakan sama dengan tempatan: 5 bot, server 169), iOS 50029864564 (IPA
+  17105410359, dSYM 17105310180; turret_gta.cpp dibina, ralat 0). Pautan amx + IPA dalam SAMBUNG dikemas kini ke
+  d784283.
