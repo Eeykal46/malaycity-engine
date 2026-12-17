@@ -1756,3 +1756,5 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   49993628825 (IPA 17088855509, unit gagal 0, Weapon.cpp bertampal 2 pintu). Lepas tu teks langkah 3 /s9e dibetulkan
   ("sparks", bukan "bullet holes": GTA SA tiada lubang peluru pada kereta), amx baru dari run PAWN komit dokumen.
 - Seterusnya S9f (A5 projektil, A6 senjata kenderaan, C4).
+- 17 Dec 2026 15:00 MYT: komit dokumen 71dbe58 (teks langkah 3 /s9e): PAWN 49996652710 lulus (amx 17089717689); SAMBUNG langkah
+  0.1 = amx ni, 0.3 = IPA d859c66 (kod app sama).

@@ -36,7 +36,7 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 17 Dec 2026 15:05 (S9e peluru pemain lain = peluru GTA sebenar siap, CI d859c66 lulus; seterusnya S9f = A5 + A6 + C4)
+**Kemas kini terakhir:** 17 Dec 2026 15:00 (S9e peluru pemain lain = peluru GTA sebenar siap, CI d859c66 lulus; seterusnya S9f = A5 + A6 + C4)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -230,7 +230,7 @@ keretapi (17 Dis pagi)** siap.
    user, **samp-server 0.3.7-R2**, `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot
    iPhone 172.20.10.x). NPC MC_Walker id 0, telefon id 1, pulau 2 PLAYERS. **Satu langkah setiap mesej** (tunggu
    "siap"); butiran setiap langkah dalam panduan `mc/samp/test/S2_PANDUAN.md` hingga `S8_PANDUAN.md`:
-   1. **Laptop: amx** (run PAWN 49993628772, d859c66): https://github.com/Eeykal46/malaycity-engine/actions/runs/49993628772/artifacts/17087163731 , salin `mc_test.amx` ke `gamemodes`
+   1. **Laptop: amx** (run PAWN 49996652710, 71dbe58): https://github.com/Eeykal46/malaycity-engine/actions/runs/49996652710/artifacts/17089717689 , salin `mc_test.amx` ke `gamemodes`
       (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` + `recordings/mc_walk.rec` + `mc_show.rec` +
       `mc_aim.rec` + `mc_drive.rec` + `mc_surf.rec`). amx sebelum 16 Dis malam tiada `/s8c` + `mc_surf.rec`, sebelum 17 Dis
       pagi tiada `/s8e` + `/s9a` + `/s9b`, sebelum 17 Dis tengah hari tiada `/s9c`, sebelum 17 Dis petang tiada `/s9d`
