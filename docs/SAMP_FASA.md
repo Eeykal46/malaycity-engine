@@ -211,8 +211,10 @@ dua kali.
   GenerateDamageEvent, friendly fire RPC 69); **S9c kill feed 55 kod siap 17 Dis, CI 5850b98 lulus** (gaya A pilihan user,
   tanpa notifikasi pulau atas; ToPlayer; mangsa tak bersambung = baris kosong macam R5 CDeathWindow; fon gtaweap3.ttf
   dari folder data). Batch baru dari semakan semula
-  17 Dis (`docs/SAMP_TERTINGGAL.md`): **S9d** tumbukan pemain lain, drive-by pemandu, tembakan semula macam PC + lagcomp
-  mati; **S9e** projektil + senjata kenderaan pemain lain; **S9f** tetapan server (nama kawasan, senjata interior,
+  17 Dis (`docs/SAMP_TERTINGGAL.md`): **S9d tumbukan pemain lain + drive-by pemandu kod siap 17 Dis petang, lulus CI**
+  (task tumbuk GTA ikut KEY_FIRE, LOOK_LEFT / RIGHT + FIRE dalam 200, animasi + peluru GTA sebenar pemandu); **S9e**
+  tembakan semula macam PC + lagcomp mati (separuh kedua S9d asal); **S9f** projektil + senjata kenderaan pemain lain;
+  **S9g** tetapan server (nama kawasan, senjata interior,
   penanda masuk / keluar, bonus stunt) + carjack.
 - **S10 Dialog + senarai pemain (3):** ShowDialog 6 jenis (61) + OnDialogResponse (62), senarai pemain + OnPlayerClick
   Player (23).

@@ -24,10 +24,14 @@ bool weapons_packet(Packet *p);  // 203 dari server (aim pemain lain); true = di
 void remote_weapon_process(uint16_t id, const OnFoot &d);
 // S8d: penumpang sync 211: senjata + drive-by (bit 6) + FIRE
 void remote_weapon_passenger(uint16_t id, uint8_t weapon, bool driveby, bool firing);
+// S9d: pemandu sync 200: senjata di tangan + drive-by pemandu (SMG + KEY_LOOK_LEFT / KEY_LOOK_RIGHT, KEY_FIRE tembak)
+void remote_weapon_driver(uint16_t id, uint8_t weapon, uint16_t keys);
 void remote_weapon_reset(uint16_t id);  // stream out / keluar server
 void weapons_reset();                   // putus / gmx: aim + senjata yang dihantar dilupakan
 
 // Jadual senjata SA-MP (0..46, open.mp WeaponInfo): senjata api boleh bidik + kilat (22..38), skil (WEAPONSKILL_*)
 bool weapon_is_firearm(uint8_t weapon);
+bool weapon_is_melee(uint8_t weapon);    // S9d: 0..15 (tangan, buku lima, kayu, pisau, katana, gergaji, hadiah)
+bool weapon_is_driveby(uint8_t weapon);  // S9d: SMG drive-by pemandu (slot SMG GTA: Uzi 28, MP5 29, Tec-9 32)
 int weapon_skill_type(uint8_t weapon);  // -1 = tiada skil
 }  // namespace mcsamp

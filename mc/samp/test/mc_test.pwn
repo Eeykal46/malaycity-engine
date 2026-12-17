@@ -75,10 +75,13 @@
 // S9c: kill feed. Taip /s9c: warna kau 3EE6FF + MC_Walker FF2E4D, SendDeathMessage: MC_Walker bunuh kau (M4), kau bunuh
 // dia (Deagle), lemas tanpa pembunuh, ikon masuk 200 / keluar 201, SendDeathMessageToPlayer (kau sahaja, sniper),
 // 3 mesej kosong (senarai dikosongkan), kau mati betul (OnPlayerDeath panggil SendDeathMessage macam gamemode biasa).
+// S9d: tumbukan + drive-by pemandu pemain lain. Taip /s9d: MC_Walker depan kau dengan kayu besbol, dia hayun (kena kau:
+// rosak dari game telefon kau = OnPlayerTakeDamage), kau tumbuk dia, kemudian kau pandu Greenwood dengan Micro Uzi,
+// MC_Walker 6 m di kiri: drive-by kiri (OnPlayerKeyStateChange KEY_LOOK_LEFT + KEY_FIRE), peluru kena dia.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S9c"
+#define TEST_PHASE "S9d"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -157,7 +160,7 @@ stock ResetTestState(playerid)
 {
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
-        "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c"
+        "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -1054,6 +1057,17 @@ public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
         GetPlayerState(playerid) == PLAYER_STATE_PASSENGER)
     {
         S8dFire[playerid]++;
+    }
+    // S9d: drive-by pemandu (sync 200: KEY_LOOK_LEFT + KEY_FIRE) lepas langkah 5 /s9d, sekali
+    new s9d = GetPVarInt(playerid, "s9d");
+    if (s9d >= 5 && s9d <= 7 && (newkeys & KEY_LOOK_LEFT) && (newkeys & KEY_FIRE) &&
+        GetPlayerState(playerid) == PLAYER_STATE_DRIVER && !GetPVarInt(playerid, "s9dkeys"))
+    {
+        new name[MAX_PLAYER_NAME];
+        GetPlayerName(playerid, name, sizeof name);
+        SetPVarInt(playerid, "s9dkeys", 1);
+        printf("[TEST S9D] OnPlayerKeyStateChange: %s drive-by keys LOOK_LEFT + FIRE as the driver, weapon %d", name,
+               GetPlayerWeapon(playerid));
     }
     new const watch[6] = {KEY_SECONDARY_ATTACK, KEY_WALK, KEY_SUBMISSION, KEY_YES, KEY_NO, KEY_CTRL_BACK};
     new const names[6][24] = {"KEY_SECONDARY_ATTACK F", "KEY_WALK ALT", "KEY_SUBMISSION 2", "KEY_YES Y", "KEY_NO N",
@@ -2894,6 +2908,117 @@ public TestS9aStep(playerid)
     return 1;
 }
 
+// ---- S9d tumbukan + drive-by pemandu pemain lain ----
+// Langkah 2: MC_Walker hayun kayu besbol (bot CI: mesej "walker: swing the bat now" = "swing"); NPC laptop tak boleh
+// menyerang: perlu peranti kedua. Langkah 3: kau tumbuk dia (butang tumbuk; bot CI "swing"). Langkah 5: drive-by kiri
+// (butang tembak kiri GTA; bot CI "driveby:left"). Rosak dicetak OnPlayerGiveDamage / OnPlayerTakeDamage (S9b).
+
+#define S9D_X 2500.0
+#define S9D_Y -1682.0
+#define S9D_Z 13.5
+#define S9D_CAR_X 2520.0   // tempat kereta ujian lain (S7 / S8 / S8d), arah barat: kiri = selatan
+#define S9D_CAR_Y -1674.0
+#define S9D_CAR_Z 13.4
+
+forward TestS9dStep(playerid);
+
+public TestS9dStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s9d"), delay = 3000, car;
+    new walker = WalkerId;
+    if (walker != INVALID_PLAYER_ID && !IsPlayerConnected(walker))
+    {
+        walker = INVALID_PLAYER_ID;
+    }
+    switch (step)
+    {
+        case 1:
+        {
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerInterior(playerid, 0);
+            SetPlayerPos(playerid, S9D_X, S9D_Y, S9D_Z);
+            SetPlayerFacingAngle(playerid, 270.0);
+            SetPlayerHealth(playerid, 100.0);
+            SetPlayerTeam(playerid, NO_TEAM);
+            ResetPlayerWeapons(playerid);
+            if (walker != INVALID_PLAYER_ID)
+            {
+                SetPlayerVirtualWorld(walker, 0);
+                SetPlayerInterior(walker, 0);
+                SetPlayerPos(walker, S9D_X + 1.5, S9D_Y, S9D_Z);
+                SetPlayerFacingAngle(walker, 90.0);
+                SetPlayerHealth(walker, 100.0);
+                SetPlayerTeam(walker, NO_TEAM);
+                ResetPlayerWeapons(walker);
+                GivePlayerWeapon(walker, WEAPON_BAT, 1);
+            }
+            S5bSay(playerid, "[TEST S9D] step 1: MC_Walker stands 1.5 m in front of you with a baseball bat");
+        }
+        case 2:
+        {
+            if (walker != INVALID_PLAYER_ID)
+            {
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9D] walker: swing the bat now");
+            }
+            S5bSay(playerid, "[TEST S9D] step 2: MC_Walker swings the bat at you: you get hurt (your game counts it)");
+        }
+        case 3:
+        {
+            S5bSay(playerid, "[TEST S9D] step 3: punch MC_Walker (attack button): he gets hurt in his game");
+        }
+        case 4:
+        {
+            car = CreateVehicle(492, S9D_CAR_X, S9D_CAR_Y, S9D_CAR_Z, 90.0, 1, 1, -1);
+            SetPVarInt(playerid, "s9dcar", car);
+            GivePlayerWeapon(playerid, WEAPON_UZI, 500);
+            PutPlayerInVehicle(playerid, car, 0);
+            SetPlayerArmedWeapon(playerid, WEAPON_UZI);
+            if (walker != INVALID_PLAYER_ID)
+            {
+                ResetPlayerWeapons(walker);
+                SetPlayerPos(walker, S9D_CAR_X, S9D_CAR_Y - 6.0, S9D_Z);
+            }
+            S5bSay(playerid, "[TEST S9D] step 4: you drive a Greenwood (facing west) with a Micro Uzi, MC_Walker is 6 m to your left");
+            delay = 4000;
+        }
+        case 5:
+        {
+            S5bSay(playerid, "[TEST S9D] step 5: drive-by to the left: hold the left shoot button (MC_Walker gets hurt)");
+            delay = 4000;
+        }
+        case 6:
+        {
+            RemovePlayerFromVehicle(playerid);
+            S5bSay(playerid, "[TEST S9D] step 6: out of the car");
+        }
+        case 7:
+        {
+            car = GetPVarInt(playerid, "s9dcar");
+            if (car > 0)
+            {
+                DestroyVehicle(car);
+            }
+            SetPVarInt(playerid, "s9dcar", 0);
+            ResetPlayerWeapons(playerid);
+            delay = 1000;
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S9D] done");
+            printf("[TEST S9D] done: id %d, all S9d steps sent by the server", playerid);
+            SetPVarInt(playerid, "s9d", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s9d", step + 1);
+    SetTimerEx("TestS9dStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- S9c kill feed (RPC 55 SendDeathMessage) ----
 // Client tunjuk baris kill feed (gaya A: 3 baris, hilang 6 s, baris kau merah, ikon fon gtaweap3.ttf dari data).
 // Warna ditetapkan supaya CI boleh semak warna nama dalam JSON mcui. Tiada MC_Walker: baris tanpa dia.
@@ -3289,6 +3414,21 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS9bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S9B] /s9b received: the bullet + damage test starts");
         printf("[TEST S9B] sequence started by /s9b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s9d", true))
+    {
+        new step = GetPVarInt(playerid, "s9d");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S9D] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s9d", 1);
+        SetPVarInt(playerid, "s9dkeys", 0);
+        SetTimerEx("TestS9dStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S9D] /s9d received: the melee + driver drive-by test starts");
+        printf("[TEST S9D] sequence started by /s9d (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s9c", true))

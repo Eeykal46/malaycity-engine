@@ -26,6 +26,8 @@ void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now);  // S8d: drive
 // S5c: dipanggil move_remote sebelum task jalan. true = pemain ni sedang bidik: ped gerak ke goal dengan animasi strafe
 // senjata (task jalan dibuang), muka ikut heading sync; move_remote berhenti di situ.
 bool weapon_remote_strafe(uint16_t id, CPed *ped, const CVector &goal, float heading);
+// S9d: laju mendatar sync 207 terakhir pemain ni (m/s; 0 = tiada sync): task tumbuk dilepas bila dia bergerak
+float remote_sync_speed(uint16_t id);
 // S6a (vehicle_gta.cpp): kenderaan GTA untuk id SA-MP (NULL = tiada / dibuang GTA) dan sebaliknya (0xFFFF = bukan
 // kenderaan server)
 CVehicle *vehicle_of(uint16_t id);

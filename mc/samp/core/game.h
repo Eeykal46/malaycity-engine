@@ -475,6 +475,15 @@ void explosion(float x, float y, float z, uint32_t type, float camera_shake);
 // CWeapon::GenerateDamageEvent (pintu #38 hantar TakeDamage). hurt_vehicle: kita pandu kenderaan tu = tayar pecah /
 // rosak kenderaan (pemandu urus nyawa kenderaan). Pasukan sudah disemak teras. false = penembak tiada ped (luar strim).
 bool remote_bullet(uint16_t shooter, const Bullet &b, bool hurt_me, bool hurt_vehicle);
+// ---- S9d senjata pemain lain 1 (docs/SAMP_TERTINGGAL.md A1 + A2). Client SA-MP PC: ped pemain lain ialah CPlayerPed
+// dengan pad sendiri, jadi GTA buat tumbukan + drive-by dia. Ped pemain lain kita ped skrip: task GTA diberi terus.
+// Tumbukan / senjata jarak dekat (0..15): satu serangan (KEY_FIRE baru ditekan dalam sync 207). Task tumbuk GTA
+// (CTaskSimpleFight) pada ped dia; kena kita = rosak GTA biasa lewat pintu #38 (TakeDamage dengan id dia).
+void remote_melee(uint16_t id, uint8_t weapon);
+// Drive-by pemandu (sync 200, SMG): sisi kiri / kanan (KEY_LOOK_LEFT / KEY_LOOK_RIGHT), tembak = KEY_FIRE; motosikal
+// tembak tanpa sisi = ke depan. Animasi + peluru GTA sebenar macam CVehicle::DoDriveByShootings (pemandu tak hantar 206,
+// macam SA-MP): kena kita = TakeDamage lewat pintu #38. Semua false = tamat.
+void remote_driver_driveby(uint16_t id, bool left, bool right, bool firing);
 
 }  // namespace game
 }  // namespace mcsamp

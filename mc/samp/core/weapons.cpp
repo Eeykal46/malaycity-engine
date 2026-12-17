@@ -24,6 +24,7 @@ namespace mcsamp
 namespace
 {
 constexpr uint16_t KeyFire = 4, KeyAim = 128;  // atas kaki: KEY_FIRE, KEY_HANDBRAKE (bidik)
+constexpr uint16_t KeyLookRight = 64, KeyLookLeft = 256;  // S9d dalam kenderaan: KEY_LOOK_RIGHT, KEY_LOOK_LEFT
 constexpr uint32_t AimFresh = 1000;            // ms: aim 203 pemain lain dianggap semasa
 constexpr float AimDistance = 50.0f;           // titik bidik = kamera + depan x 50 m
 constexpr uint16_t NoTarget = 0xFFFF;
@@ -65,6 +66,11 @@ struct RemoteGun
     bool aiming = false, firing = false;
     bool driveby = false;  // S8d: penumpang sync 211 bit 6
     unsigned driveby_logs = 0;
+    bool fire_down = false;  // S9d: KEY_FIRE dalam sync 207 terakhir (tekan baru = satu serangan jarak dekat)
+    unsigned melee_count = 0, melee_logs = 0;
+    uint8_t driver_side = 0;  // S9d: drive-by pemandu 0 tiada, 1 kiri, 2 kanan
+    bool driver_firing = false;
+    unsigned driver_logs = 0;
     uint8_t last_mode = 0xFF;
     unsigned aim_logs = 0, weapon_logs = 0, state_logs = 0;
 };
@@ -324,6 +330,25 @@ void remote_weapon_process(uint16_t id, const OnFoot &d)
     const bool aiming =
         free_hands && weapon_is_firearm(weapon) && ((d.keys & KeyAim) || (fresh && aiming_mode(a.cam_mode)));
     const bool firing = aiming && (d.keys & KeyFire);
+    // S9d (A1): tumbukan / senjata jarak dekat = KEY_FIRE baru ditekan (macam CPad::MeleeAttackJustDown pad pemain lain
+    // di client SA-MP PC), satu serangan setiap tekan; ped dia serang dengan task tumbuk GTA
+    const bool fire_down = (d.keys & KeyFire) != 0;
+    if (fire_down && !g.fire_down && free_hands && weapon_is_melee(weapon))
+    {
+        ++g.melee_count;
+        if (++g.melee_logs <= 40 || g.melee_count % 100 == 0)
+            mc_samp_log("%s (id %u) melee attack #%u with weapon %u (KEY_FIRE pressed)", name_of(id), (unsigned)id,
+                        g.melee_count, (unsigned)weapon);
+        game::remote_melee(id, weapon);
+    }
+    g.fire_down = fire_down;
+    if (g.driver_side || g.driver_firing)
+    {
+        // atas kaki lagi (sync 207): drive-by pemandu dari sync 200 lama tamat
+        g.driver_side = 0;
+        g.driver_firing = false;
+        game::remote_driver_driveby(id, false, false, false);
+    }
     if (aiming != g.aiming || firing != g.firing)
     {
         if (++g.state_logs <= 60)
@@ -374,6 +399,39 @@ void remote_weapon_passenger(uint16_t id, uint8_t weapon, bool driveby, bool fir
         game::remote_driveby(id, on, false, 0.0f, 0.0f, 0.0f, on && firing);
 }
 
+// S9d (A2): pemandu (sync 200). Client SA-MP PC: kekunci 200 jadi pad ped pemain lain (LOOK_LEFT = LeftShoulder2,
+// LOOK_RIGHT = RightShoulder2, FIRE = Circle tembak kenderaan) dan GTA buat drive-by dia (CVehicle::DoDriveByShootings).
+void remote_weapon_driver(uint16_t id, uint8_t weapon, uint16_t keys)
+{
+    if (id >= MaxPlayers)
+        return;
+    RemoteGun &g = Guns[id];
+    const int skill_type = weapon_skill_type(weapon);
+    const uint16_t skill = skill_type >= 0 ? remote_skill(id, skill_type) : 0;
+    if (!g.known || g.weapon != weapon || g.skill != skill)
+    {
+        if ((!g.known || g.weapon != weapon) && ++g.weapon_logs <= 40)
+            mc_samp_log("%s (id %u) holds weapon %u (driver)", name_of(id), (unsigned)id, (unsigned)weapon);
+        g.known = true;
+        g.weapon = weapon;
+        g.skill = skill;
+        game::remote_weapon(id, weapon, skill);
+    }
+    const bool smg = weapon_is_driveby(weapon);
+    const uint8_t side = !smg ? 0 : (keys & KeyLookLeft) ? 1 : (keys & KeyLookRight) ? 2 : 0;
+    const bool firing = smg && (keys & KeyFire) != 0;
+    if (side != g.driver_side || firing != g.driver_firing)
+    {
+        if (++g.driver_logs <= 40)
+            mc_samp_log("driver %s (id %u) drive-by %s%s (weapon %u, sync 200 keys %u)", name_of(id), (unsigned)id,
+                        side == 1 ? "left" : side == 2 ? "right" : "off", firing ? " + fire" : "", (unsigned)weapon,
+                        (unsigned)keys);
+        g.driver_side = side;
+        g.driver_firing = firing;
+    }
+    game::remote_driver_driveby(id, side == 1, side == 2, firing);
+}
+
 void remote_weapon_reset(uint16_t id)
 {
     if (id >= MaxPlayers)
@@ -400,6 +458,16 @@ void weapons_reset()
 bool weapon_is_firearm(uint8_t weapon)
 {
     return weapon >= 22 && weapon <= 38;  // pistol .. minigun (slot 2..7: boleh bidik)
+}
+
+bool weapon_is_melee(uint8_t weapon)
+{
+    return weapon <= 15;  // slot 0 tangan + 1 jarak dekat + 10 hadiah (FIRETYPE_MELEE GTA)
+}
+
+bool weapon_is_driveby(uint8_t weapon)
+{
+    return weapon == 28 || weapon == 29 || weapon == 32;  // CVehicle::DoDriveByShootings: slot SMG sahaja
 }
 
 int weapon_skill_type(uint8_t weapon)

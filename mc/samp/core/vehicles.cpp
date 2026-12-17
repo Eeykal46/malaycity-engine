@@ -556,6 +556,7 @@ void packet_incar(Packet *p)
         return;  // kenderaan belum StreamIn di sini
     seat_remote(id, r, vehicle, 0, now_ms());
     game::remote_incar(id, vehicle, d);
+    remote_weapon_driver(id, d.weapon & 0x3F, d.keys);  // S9d: senjata pemandu + drive-by (LOOK_LEFT / RIGHT + FIRE)
     vehicle_sync_remote_trailer(id, vehicle, trailer);  // S7b: sambung / lepas treler ikut sync
 }
 

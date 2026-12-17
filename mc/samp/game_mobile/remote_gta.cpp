@@ -576,6 +576,14 @@ void remote_process()
     }
 }
 
+float remote_sync_speed(uint16_t id)
+{
+    if (id >= Slots || !Remotes[id].has_sync)
+        return 0.0f;
+    const OnFoot &d = Remotes[id].sync;
+    return std::sqrt(d.vx * d.vx + d.vy * d.vy) * 50.0f;
+}
+
 int32_t remote_id_of(const CPed *ped)
 {
     if (!ped)

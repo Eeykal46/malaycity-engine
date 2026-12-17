@@ -1694,3 +1694,32 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   (5 bot 0 gagal, termasuk semakan S9c baru: JSON kill feed, fon palsu 2053 bait, none: sebab 34 MC_Walker,
   "reason 255, no killer, you died"), iOS 49975371325 (IPA 17080886718, dSYM 17080995682). SAMBUNG langkah 0.1 / 0.3
   ditukar ke amx + IPA baru (ada /s9c + kod S9c).
+
+=== 17 Dec 2026 13:50 MYT | eeeykal46 (sambung) | S9d tumbukan + drive-by pemandu pemain lain ===
+- 13:14 user "sambung" -> S9d (docs/SAMP_TERTINGGAL.md A1-A4). Ikut peraturan user kerja separuh-separuh: S9d asal
+  dipecah dua. S9d = A1 tumbukan + A2 drive-by pemandu; A3 tembakan semula macam PC + A4 lagcomp mati = S9e; S9f = A5,
+  A6, C4; S9g = B1-B4, A7 (SAMP_TERTINGGAL, SENARAI_SAMP, SAMP_FASA, SAMBUNG dikemas kini).
+- Kaji: client SA-MP PC (R5) jadikan pemain lain CPlayerPed dengan pad sendiri (KeyStuff::ApplyPlayerKeys; CPed::GetKeys
+  / SetKeys: LeftShoulder2 = KEY_LOOK_LEFT 256, RightShoulder2 = KEY_LOOK_RIGHT 64 dalam kenderaan sahaja, Circle =
+  KEY_FIRE), jadi GTA buat tumbukan + DoDriveByShootings dia. R5 cuma urus drive-by penumpang secara khusus. Ped kita
+  ped skrip (CCivilianPed, pembuat keputusan -1), jadi task GTA diberi terus.
+- A1: teras weapons.cpp: KEY_FIRE baru ditekan dalam 207 + senjata 0-15 + tangan bebas = game::remote_melee. Jambatan
+  weapon_gta.cpp melee_control: CTaskSimpleFight(NULL, MCOMMAND_ATTACK_1, 2000) sebagai task serangan sekunder,
+  ControlFight setiap frame (ProcessPed set m_bIsInControl = false di hujung: tanpa kawalan task berhenti di tempat),
+  IDLE / END_QUICK (senjata bukan jarak dekat, ped bergerak > 0.5 m/s ikut sync, 600 ms lepas serangan) / END_SLOW
+  (2 s). Ped bukan pemain = ChooseAttackAI (gerak serangan rawak AI). Kena kita = FightStrike GTA -> pintu #38.
+- A2 hantar: vehicle_gta.cpp local_incar tambah KEY_LOOK_LEFT / RIGHT bila butang WIDGET_VEHICLE_SHOOT_LEFT / RIGHT
+  ditekan atau kamera LookingLeft / Right (FIRE sedia ada). A2 papar: teras remote_weapon_driver dari 200 (SMG 28 / 29 /
+  32 sahaja, macam DoDriveByShootings slot SMG); jambatan driver_driveby: animasi ANIM_STD_CAR_DRIVEBY_LEFT/RIGHT (_LO
+  kereta rendah) atau BIKE_DRIVEBY_LHS/RHS/FORWARD (motosikal, depan bila tembak tanpa sisi), tembak bila animasi penuh
+  + berhenti, 70 ms: salinan FireInstantHitFromCar (muncung tulang tangan kanan, sisi kanan x 1.8 z - 0.1, sebaran
+  rawak) + DoDriveByAutoAiming(ped dia) + FireInstantHitFromCar2 (peluru GTA sebenar, tiada semakan peluru) + bunyi +
+  kilat. Tiada drive-by: heli, kapal terbang (kecuali Vortex), Rhino, SWAT, bomba, keretapi.
+- Dibaiki (S8d): apply_weapon dulu pulang awal bila ped dalam kenderaan, jadi senjata penumpang drive-by yang ditukar
+  dalam kenderaan tak pernah dipakai. Kini dipakai dalam kenderaan untuk drive-by.
+- Ujian: mc_test.pwn /s9d 7 langkah (kayu besbol MC_Walker, tumbuk, Greenwood + Micro Uzi, drive-by kiri,
+  OnPlayerKeyStateChange LOOK_LEFT + FIRE pemandu); game palsu remote_melee (kena dalam 5 m) + remote_driver_driveby
+  (30 m), pencetus baru samp_test "swing" + "driveby:left/right". CI tempatan 13:30-13:50: 5 bot 0 gagal, server
+  140/140 (setiap GiveDamage / TakeDamage weapon 5 / 0 / 28 tepat sekali, kekunci 200 = 260).
+- Semak: arm64 weapon_gta / remote_gta / vehicle_gta / weapons / vehicles rc 0, x86 bina 0 amaran, pawncc 0 amaran.
+  Tiada pintu baru.

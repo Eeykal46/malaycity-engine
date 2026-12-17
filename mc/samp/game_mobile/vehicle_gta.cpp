@@ -54,6 +54,7 @@ constexpr uint16_t NoVehicle = 0xFFFF;
 // kekunci SA-MP dalam kenderaan (a_samp: KEY_CROUCH hon, KEY_FIRE senjata kenderaan, KEY_SPRINT pecut, KEY_JUMP brek /
 // undur, KEY_SECONDARY_ATTACK masuk / keluar, KEY_HANDBRAKE brek tangan)
 constexpr uint16_t KeyHorn = 2, KeyFire = 4, KeyAccelerate = 8, KeyEnterExit = 16, KeyBrake = 32, KeyHandbrake = 128;
+constexpr uint16_t KeyLookRight = 64, KeyLookLeft = 256;  // S9d: drive-by pemandu
 
 int32 Handles[Slots];  // handle pool kenderaan GTA (CPools::GetVehiclePool().GetIndex), -1 = tiada
 bool Ready;
@@ -447,6 +448,14 @@ bool local_incar(InCar &d)
         CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_LEFT, NULL, 0) ||
         CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_RIGHT, NULL, 0))
         d.keys |= KeyFire;
+    // S9d: drive-by pemandu = pandang kiri / kanan + FIRE macam pad PC (client R5 CPed::GetKeys dalam kenderaan:
+    // LeftShoulder2 = KEY_LOOK_LEFT, RightShoulder2 = KEY_LOOK_RIGHT). Telefon: butang tembak kiri / kanan GTA = pandang
+    // + tembak serentak; kamera GTA yang memandang ke sisi (CVehicle::DoDriveByShootings) pun dikira.
+    const CCam &cam = TheCamera.Cams[TheCamera.ActiveCam];
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_LEFT, NULL, 0) || cam.LookingLeft)
+        d.keys |= KeyLookLeft;
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_RIGHT, NULL, 0) || cam.LookingRight)
+        d.keys |= KeyLookRight;
     if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_CAR, NULL, 0))
         d.keys |= KeyEnterExit;
     d.siren = v->m_nVehicleFlags.bSirenOrAlarm ? 1 : 0;

@@ -4,7 +4,7 @@ S9 dibahagi 3 batch (17 Dis 2026): **S9a** mati + letupan + stunt bonus, **S9b**
 Give/TakeDamage 115, kita mangsa, friendly fire), **S9c** kill feed (55, UI baru: demo gambar dulu).
 
 Keputusan user 16 Dis: uji telefon sekali di hujung (server SA-MP awam besar); panduan ni untuk ujian akhir + rujukan.
-Server ujian laptop (`mc_test`): konsol `phase S9c`, pulau `MALAYCITY TEST S9c`.
+Server ujian laptop (`mc_test`): konsol `phase S9d`, pulau `MALAYCITY TEST S9d`.
 
 ## S9a: mati + letupan + stunt bonus (17 Dis 2026)
 
@@ -188,3 +188,72 @@ sebab 34 (`SendDeathMessageToPlayer` untuk Test_D sahaja, semakan baru `none:`).
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
 | Kill feed RPC 55 + fon gtaweap3.ttf dari data (`kill_feed.cpp`, mcui `addKill`) | siap (CI 5850b98), tunggu uji akhir + fon dalam hosting | belum build (kod sama, mcui sama) | belum (lapisan UI PC F6) |
+
+## S9d: tumbukan + drive-by pemandu pemain lain (17 Dis 2026)
+
+Dari semakan semula (`docs/SAMP_TERTINGGAL.md` A1 + A2; S9d asal A1-A4 dipecah dua, A3 + A4 = S9e). Client SA-MP PC
+jadikan pemain lain `CPlayerPed` dengan pad sendiri, jadi GTA sendiri buat tumbukan + drive-by pemandu dia. Ped pemain
+lain kita ped skrip, jadi task GTA diberi terus (tiada hook, tiada pintu baru). Kod: teras `weapons.cpp`, jambatan
+`weapon_gta.cpp` + `vehicle_gta.cpp` (hantar).
+- **Tumbukan / senjata jarak dekat pemain lain** (tangan, buku lima, kayu besbol, pisau, katana, gergaji, hadiah: senjata
+  0-15): setiap kali kekunci FIRE baru ditekan dalam sync 207 = satu serangan (macam pad PC). Ped dia serang dengan task
+  tumbuk GTA (`CTaskSimpleFight`, dikawal setiap frame macam pemain GTA; dilepas bila dia bergerak / tukar senjata / 2 s
+  tanpa serangan). Kena kau = rosak GTA biasa: nyawa turun + `TakeDamage` (pintu #38). Gerak serangan (1 / 2 / 3)
+  dipilih AI GTA, mungkin lain sikit dari skrin dia; kena atau tak dikira di telefon kau, macam SA-MP. Log
+  `NAMA (id N) melee attack #K with weapon W (KEY_FIRE pressed)`, `remote player N: melee attack #K (weapon W)`.
+- **Drive-by pemandu**:
+  - Kau memandu dengan Micro Uzi / MP5 / Tec-9 + butang tembak kiri / kanan GTA: sync 200 bawa `KEY_LOOK_LEFT` /
+    `KEY_LOOK_RIGHT` + `KEY_FIRE` (macam pad PC), jadi server + pemain PC nampak kau drive-by. Pemandu tak hantar peluru
+    206 (SA-MP sama: `OnPlayerWeaponShot` tiada untuk pemandu); peluru kau kena orang = `GiveDamage`.
+  - Pemain lain memandu + drive-by: animasi GTA condong keluar tingkap (kiri / kanan; motosikal boleh ke depan), peluru
+    GTA sebenar 70 ms sekali dengan auto aim drive-by GTA (macam `CVehicle::DoDriveByShootings`). Kena kau = nyawa turun
+    + `TakeDamage`. Log `driver NAMA (id N) drive-by left + fire (weapon 28, ...)`,
+    `remote player N: driver drive-by shot #K (weapon 28, GTA bullet)`.
+  - Tiada drive-by pemandu (sama GTA): heli, kapal terbang (kecuali Vortex), Rhino, SWAT, bomba, keretapi.
+- **Dibaiki dari S8d**: senjata pemain lain yang ditukar **dalam** kenderaan dulu tak dipakai langsung (penumpang
+  drive-by pegang senjata lama / tiada). Kini senjata dipakai dalam kenderaan bila drive-by.
+- Belum (S9e): tembakan semula peluru pemain lain dengan peluru GTA sebenar macam PC (A3), server lag compensation mati
+  (A4).
+
+### Uji (`/s9d`, lepas S9c)
+
+Langkah 2 perlu pemain kedua sebenar (NPC laptop tak boleh menyerang): peranti kedua, atau buat masa uji akhir di server
+awam. Taip `/s9d`. Hijau `[TEST S9D] /s9d received: the melee + driver drive-by test starts`. Mesej biru:
+
+| Langkah | Telefon patut nampak |
+|---|---|
+| 1 | kau dipindah, MC_Walker 1.5 m depan kau pegang kayu besbol |
+| 2 | (pemain kedua) dia hayun kayu: kau kena, nyawa turun; konsol `OnPlayerTakeDamage: NAMA from MC_Walker 9.9 weapon 5` lebih kurang |
+| 3 | tekan butang tumbuk depan dia: konsol `OnPlayerGiveDamage: NAMA -> MC_Walker ... weapon 0` |
+| 4 | kau duduk pandu Greenwood (arah barat) dengan Micro Uzi, MC_Walker 6 m di kiri |
+| 5 | tahan butang **tembak kiri**: condong + tembak keluar tingkap kiri; konsol `OnPlayerKeyStateChange: NAMA drive-by keys LOOK_LEFT + FIRE as the driver, weapon 28` (+ `OnPlayerGiveDamage ... weapon 28` kalau kena) |
+| 6 | kau dikeluarkan dari kereta |
+| 7 | kereta dibuang |
+
+Akhir: hijau `[TEST S9D] done`.
+
+Ujian akhir server awam: orang tumbuk / pukul kau (animasi serangan nampak, nyawa turun), kau tumbuk orang, orang
+drive-by kau dari kereta (dia condong keluar tingkap + tembak, kau cedera), kau drive-by orang (butang tembak kiri /
+kanan, orang lain nampak kau condong + tembak).
+
+Kalau pelik: kena tumbuk tapi nyawa tak turun (log ada `melee attack` tapi tiada `TakeDamage from` = hantar log +
+rakaman); orang tumbuk tapi ped dia diam (log tiada `melee attack` = FIRE tak sampai atau senjata dia bukan jarak dekat);
+drive-by orang tak nampak (log tiada `driver ... drive-by` = dia bukan guna SMG / tiada kekunci LOOK); drive-by kau tak
+nampak di skrin orang (konsol tiada `drive-by keys LOOK_LEFT + FIRE` = hantar log).
+
+### CI
+
+MC_Walker pegang kayu besbol (`GivePlayerWeapon` 5), mesej `walker: swing the bat now` = pencetus `swing` (KEY_FIRE
+0.4 s dalam 207): Test_D nampak serangan (`melee attack ... weapon 5`), game palsu kira kena (dalam 5 m) = TakeDamage 9.9;
+MC_Walker sendiri hantar GiveDamage. Test_D `swing` lepas langkah 3 (tangan): sebaliknya. Test_D pandu Greenwood +
+Micro Uzi, `driveby:left` lepas langkah 5 = KEY_LOOK_LEFT + KEY_FIRE 2 s dalam 200: MC_Walker nampak `driver Test_D ...
+drive-by left + fire (weapon 28`, peluru palsu kena dia (30 m) = TakeDamage 9.9 weapon 28; Test_D GiveDamage weapon 28.
+Server semak setiap GiveDamage / TakeDamage **tepat sekali** dan kekunci LOOK_LEFT + FIRE pemandu sampai
+`OnPlayerKeyStateChange`. Task tumbuk + animasi / peluru drive-by GTA sebenar = jambatan iOS (dibina CI iOS), disahkan
+masa uji akhir.
+
+### Fungsi S9d ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Tumbukan pemain lain + drive-by pemandu (`weapons.cpp`, `weapon_gta.cpp`, `vehicle_gta.cpp`) | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |

@@ -82,6 +82,9 @@ struct FakeSpecial
 FakeSpecial Specials[1005];
 double StickUntil;   // samp_test "on:...=stick": kayu bedik ke depan (gerak tari)
 bool AttackPress;    // samp_test "on:...=attack": butang tumbuk sekali (minum)
+double SwingUntil;   // S9d: samp_test "swing": KEY_FIRE 0.4 s dengan senjata jarak dekat di tangan
+double DriveByUntil; // S9d: samp_test "driveby:left" / "driveby:right": drive-by pemandu 2 s (LOOK + FIRE)
+bool DriveByLeft;
 
 double seconds()
 {
@@ -701,6 +704,8 @@ bool local_onfoot(OnFoot &d)
     d.weapon = Armed;
     if (aiming_now())
         d.keys |= FireToo ? 128 | 4 : 128;
+    if (seconds() < SwingUntil)
+        d.keys |= 4;  // S9d: KEY_FIRE (butang tumbuk) dengan senjata jarak dekat
     // konvensyen quaternion SA-MP (client lama CQuaternion::SetFromMatrix): arah h -> qz = -sin(h / 2)
     d.qw = std::cos(heading * 0.5f);
     d.qz = -std::sin(heading * 0.5f);
@@ -1399,6 +1404,8 @@ bool local_incar(InCar &d)
     d.weapon = Armed;
     if (seconds() < DriveUntil)
         d.keys |= 8;  // KEY_SPRINT = pecut
+    if (seconds() < DriveByUntil)
+        d.keys |= 4 | (DriveByLeft ? 256 : 64);  // S9d: KEY_FIRE + KEY_LOOK_LEFT / KEY_LOOK_RIGHT (drive-by pemandu)
     if (v.engine)
         d.lean = std::sqrt(v.vx * v.vx + v.vy * v.vy);  // S8e: laju landasan palsu (m setiap frame 50 fps)
     return true;
@@ -1596,6 +1603,57 @@ void remote_driveby(uint16_t id, bool want, bool has_point, float x, float y, fl
     FakeRemoteDriveBy[id] = s;
     mc_samp_log("FAKE remote_driveby id %u %s%s%s", (unsigned)id, want ? "on" : "off", firing ? " + fire" : "",
                 has_point ? " (aim point)" : "");
+}
+
+// ---- S9d tumbukan + drive-by pemandu pemain lain. Jambatan sebenar: task tumbuk GTA / animasi + peluru GTA, kena kita =
+// rosak GTA lewat pintu #38. Palsu: kena kita bila dekat (tumbuk 5 m, drive-by 30 m), rosak lalu fake_damage (pintu #38).
+static uint8_t FakeDriverDriveBy[1004];
+
+float distance_to_me(uint16_t id)
+{
+    const FakeRemote &r = Remotes[id];
+    float x = r.x, y = r.y;
+    if (r.vehicle != 0xFFFF && r.vehicle < 2000 && Vehicles[r.vehicle].exists)
+    {
+        x = Vehicles[r.vehicle].x;
+        y = Vehicles[r.vehicle].y;
+    }
+    return std::sqrt((x - P.x) * (x - P.x) + (y - P.y) * (y - P.y));
+}
+
+void remote_melee(uint16_t id, uint8_t weapon)
+{
+    if (id >= 1004 || !Remotes[id].present)
+        return;
+    const float d = distance_to_me(id);
+    const bool hit = d < 5.0f && !P.dead && InVehicle == 0xFFFF;
+    mc_samp_log("FAKE remote_melee id %u weapon %u: attack%s (%.1f m)", (unsigned)id, (unsigned)weapon,
+                hit ? ", hits me" : "", d);
+    if (hit)
+        fake_damage(true, id, weapon);
+}
+
+void remote_driver_driveby(uint16_t id, bool left, bool right, bool firing)
+{
+    if (id >= 1004)
+        return;
+    const uint8_t s = (uint8_t)((left ? 1 : 0) | (right ? 2 : 0) | (firing ? 4 : 0));
+    const uint8_t old = FakeDriverDriveBy[id];
+    if (s == old)
+        return;
+    FakeDriverDriveBy[id] = s;
+    mc_samp_log("FAKE remote_driver_driveby id %u %s%s", (unsigned)id, left ? "left" : right ? "right" : "off",
+                firing ? " + fire" : "");
+    // das pertama ke sisi: peluru GTA palsu kena kita kalau dalam 30 m
+    if ((left || right) && firing && !((old & 3) && (old & 4)) && Remotes[id].present && !P.dead)
+    {
+        const float d = distance_to_me(id);
+        const uint8_t weapon = RemoteGuns[id].weapon >= 0 ? (uint8_t)RemoteGuns[id].weapon : 28;
+        mc_samp_log("FAKE driver drive-by bullet from id %u (weapon %u, %.1f m)%s", (unsigned)id, (unsigned)weapon, d,
+                    d < 30.0f ? ": hits me" : "");
+        if (d < 30.0f)
+            fake_damage(true, id, weapon);
+    }
 }
 
 // ---- S6c butang G: panel kerusi palsu. Titik pintu ikut kedudukan kenderaan sahaja (kamera palsu tetap), jadi "gq"
@@ -2111,6 +2169,49 @@ void fake_stick_up(double duration)
 void fake_attack()
 {
     AttackPress = true;
+}
+
+// S9d: pencetus samp_test "swing": butang tumbuk 0.4 s (KEY_FIRE dalam sync 207); tumbukan GTA palsu kena pemain lain
+// pertama dalam strim yang dekat (5 m) = GiveDamage lewat pintu #38 palsu
+void fake_swing()
+{
+    SwingUntil = seconds() + 0.4;
+    for (uint16_t i = 0; i < 1004; ++i)
+        if (Remotes[i].present)
+        {
+            const float d = mcsamp::game::distance_to_me(i);
+            mc_samp_log("FAKE swing weapon %u at remote player %u (%.1f m)%s", (unsigned)Armed, (unsigned)i, d,
+                        d < 5.0f ? ": hits" : "");
+            if (d < 5.0f)
+                mcsamp::game::fake_damage(false, i, Armed);
+            return;
+        }
+    mc_samp_log("FAKE swing weapon %u: no remote player streamed", (unsigned)Armed);
+}
+
+// S9d: pencetus "driveby:left" / "driveby:right": pemandu tembak ke sisi 2 s (KEY_LOOK_* + KEY_FIRE dalam sync 200);
+// peluru GTA palsu kena pemain lain pertama dalam strim (30 m) = GiveDamage
+void fake_driver_driveby(bool left)
+{
+    if (InVehicle == 0xFFFF || Seat != 0)
+    {
+        mc_samp_log("FAKE driver drive-by: not driving");
+        return;
+    }
+    DriveByUntil = seconds() + 2.0;
+    DriveByLeft = left;
+    mc_samp_log("FAKE driver drive-by %s (vehicle %u, weapon %u)", left ? "left" : "right",
+                (unsigned)InVehicle, (unsigned)Armed);
+    for (uint16_t i = 0; i < 1004; ++i)
+        if (Remotes[i].present)
+        {
+            const float d = mcsamp::game::distance_to_me(i);
+            mc_samp_log("FAKE driver drive-by bullet at remote player %u (%.1f m)%s", (unsigned)i, d,
+                        d < 30.0f ? ": hits" : "");
+            if (d < 30.0f)
+                mcsamp::game::fake_damage(false, i, Armed);
+            return;
+        }
 }
 
 // S6a: pencetus samp_test "enter" / "exit" / "drive"

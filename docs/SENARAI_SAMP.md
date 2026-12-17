@@ -25,10 +25,13 @@ PAWN bila ada server.
   `/s9b`; pintu #37-#39). Seterusnya **S9c kill feed** (RPC 55, UI baru: demo gambar dulu, user pilih).
 - **Semakan semula S0-S9b lawan SA-MP ori (17 Dis 11:13, permintaan user)**: protokol lengkap; yang tertinggal (pemain
   lain menyerang kita, tetapan server, visual kecil) disenarai dalam **`docs/SAMP_TERTINGGAL.md`** dengan batch baru
-  S9d / S9e / S9f lepas S9c. Baris baru ditambah dalam S9, S19, S20 di bawah.
+  S9d / S9e / S9f lepas S9c (kini S9d-S9g: S9d asal dipecah dua). Baris baru ditambah dalam S9, S19, S20 di bawah.
 - **S9c kill feed (17 Dis tengah hari) siap, CI 5850b98 lulus** (`S9_PANDUAN.md` bahagian S9c, `/s9c`): user pilih **gaya A
   tanpa notifikasi pulau atas**; RPC 55 (+ ToPlayer, baris kosong), fon `gtaweap3.ttf` dari data
   (`SAMP/fonts/gtaweap3.ttf`, user perlu letak dalam hosting). Seterusnya **S9d** (`docs/SAMP_TERTINGGAL.md`).
+- **S9d tumbukan + drive-by pemandu pemain lain (17 Dis petang) siap, lulus CI** (`S9_PANDUAN.md` bahagian S9d,
+  `/s9d`; tiada pintu baru): A1 + A2 dari `SAMP_TERTINGGAL.md`. S9d asal (A1-A4) dipecah dua (kerja separuh-separuh):
+  seterusnya **S9e** = A3 tembakan semula macam PC + A4 lagcomp mati, kemudian S9f (A5, A6, C4), S9g (B1-B4, A7).
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -369,13 +372,13 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | 206 | Bullet (hantar: pintu #37 `DoBulletImpact` + #39 sniper teropong; terima: jejak + kesan hentaman, rosak kita / kenderaan yang kita pandu; S9b) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
 | — | TakeDamage (kita mangsa: peluru pemain lain lewat `GenerateDamageEvent`, tumbukan / letupan / jatuh / lemas terus dari GTA; S9b) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Friendly fire (pasukan sama dari RPC 69 diri sendiri: tiada rosak dua hala; EnableVehicleFriendlyFire untuk kenderaan kita; S9b) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Tumbuk / senjata jarak dekat pemain lain kena kita (task tumbuk GTA pada ped dia ikut KEY_FIRE; S9d, `SAMP_TERTINGGAL.md` A1) | sistem | belum | belum | belum | belum |
-| — | Drive-by pemandu (SMG keluar tingkap: hantar + papar; S9d, A2) | sistem | belum | belum | belum | belum |
-| — | Tembakan semula peluru pemain lain macam PC (pintu `FireInstantHit`, peluru GTA sebenar) + server lag compensation mati (S9d, A3 + A4) | sistem | belum | belum | belum | belum |
-| — | Projektil pemain lain: roket, bom tangan, gas, molotov, satchel + detonator, flamethrower, spray, pemadam api (S9e, A5) | sistem | belum | belum | belum | belum |
-| — | Senjata kenderaan pemain lain: Hunter, Hydra, Rustler, Seasparrow, Rhino, pancutan air (S9e, A6) + payung terjun / muncung Hydra / turet / nitro / hidraulik pemain lain (C4) | sistem | belum | belum | belum | belum |
-| — | Tetapan server belum dipakai: EnableZoneNames, AllowInteriorWeapons, DisableInteriorEnterExits, bonus stunt (S9f, B1-B4) | sistem | belum | belum | belum | belum |
-| — | Carjack: pemain lain rampas kereta yang kita pandu (S9f, A7) | sistem | belum | belum | belum | belum |
+| — | Tumbuk / senjata jarak dekat pemain lain kena kita (KEY_FIRE baru = CTaskSimpleFight pada ped dia, rosak lalu pintu #38; S9d, `SAMP_TERTINGGAL.md` A1) | sistem | siap (lulus CI) | belum | belum | belum |
+| — | Drive-by pemandu (SMG keluar tingkap: hantar KEY_LOOK_LEFT / RIGHT + FIRE dalam 200, papar animasi + peluru GTA sebenar; S9d, A2) | sistem | siap (lulus CI) | belum | belum | belum |
+| — | Tembakan semula peluru pemain lain macam PC (pintu `FireInstantHit`, peluru GTA sebenar) + server lag compensation mati (S9e, A3 + A4) | sistem | belum | belum | belum | belum |
+| — | Projektil pemain lain: roket, bom tangan, gas, molotov, satchel + detonator, flamethrower, spray, pemadam api (S9f, A5) | sistem | belum | belum | belum | belum |
+| — | Senjata kenderaan pemain lain: Hunter, Hydra, Rustler, Seasparrow, Rhino, pancutan air (S9f, A6) + payung terjun / muncung Hydra / turet / nitro / hidraulik pemain lain (C4) | sistem | belum | belum | belum | belum |
+| — | Tetapan server belum dipakai: EnableZoneNames, AllowInteriorWeapons, DisableInteriorEnterExits, bonus stunt (S9g, B1-B4) | sistem | belum | belum | belum | belum |
+| — | Carjack: pemain lain rampas kereta yang kita pandu (S9g, A7) | sistem | belum | belum | belum | belum |
 | — | Peluru kena objek (jenis 3 / 4; S12) | sistem | belum | belum | belum | belum |
 
 ## S10 Dialog + senarai pemain (3)
