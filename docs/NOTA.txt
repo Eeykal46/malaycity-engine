@@ -1642,3 +1642,27 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   0.00, 0.30)", "OnPlayerGiveDamage: Test_D -> MC_Walker 46.2", "OnPlayerTakeDamage: MC_Walker from Test_D 46.2", jenis 0
   id 65535, tepat sekali setiap rosak walau tembakan kedua dalam pasukan 3, "OnPlayerTakeDamage: Test_D from MC_Walker
   3.3 weapon 0"), iOS 49948870123 (IPA 17069190751, unit gagal 0, 1200 langkah Ninja).
+
+=== 17 Dec 2026 11:21 MYT | chat lain (sambung) | Semakan semula S0-S9b lawan SA-MP ori ===
+- 11:00 user tanya "(#37, #38, #39) ni apa": dijelaskan (pintu = satu baris dalam salinan fail GTA masa build; #37
+  DoBulletImpact tembakan kita -> 206, #38 ComputeDamageResponse rosak -> 115 + friendly fire, #39 CBulletInfo::Update
+  sniper teropong). 11:02 "hook ka pintu lagi bagus": pintu (iPhone tak benarkan ubah kod masa berjalan tanpa
+  jailbreak, satu kod semua platform tanpa alamat, patch gagal masa build bila source berubah, boleh letak tengah
+  fungsi); hook cuma berbaloi tanpa source (client lama atas libGTASA.so). 11:08 "fungsi sama macam samp ori?": server
+  + pemain lain nampak sama (paket + nilai sama, CI); skrin kita hampir sama, beza bukan sebab pintu. Ditawar S9d.
+- 11:13 user: semak semula semua fasa dari awal, cari sistem yang tertinggal, simpan senarai untuk sambung.
+- Disemak: SENARAI_SAMP.md, panduan S0-S9, kod teras + jambatan, client lama, sumber GTA. Penemuan utama:
+  - Ped pemain lain TAK menyerang (weapon_gta.cpp aim_weapon buang FIRETYPE_MELEE; tiada CTaskSimpleFight ikut
+    KEY_FIRE), padahal S5 panduan kata "Tumbuk pemain lain: S9" -> belum dibuat dalam S9a / S9b.
+  - Bendera fizik ped bNotDamagedByBullets / Melee tak disemak langsung dalam kod rosak ped sumber ni (cuma simpanan),
+    jadi tumbukan / peluru kita pada ped pemain lain lalu pintu #38 (GiveDamage) macam dijangka.
+  - InitGame dibaca tapi tak dipakai: zone_names (client lama guna skrip enable_zone_names), interior_weapons (client
+    lama pun tak), disable_interior_enter_exits (client lama pun tak), stunt_bonus + RPC 104 (client lama: badan
+    EnableStuntBonus dikomen). Tak perlu: chat radius (server), death drop money + instagib (tak jalan 0.3.7).
+  - Drive-by pemain lain hanya penumpang (weapon_gta.cpp: pDriver != ped). Kenderaan pemain lain tiada senjata.
+    Carjack mangsa belum (nota S6). Payung terjun pemain lain tiada objek.
+  - SENARAI S19 baris 201 + /rcon masih "belum" padahal siap S4 -> dibetulkan. Jumlah baris dikira semula 294
+    (kiraan lama 271 tak dikemas kini sejak S5).
+- Disimpan docs/SAMP_TERTINGGAL.md (A1-A7 penting, B1-B4 tetapan server, C1-C5 kecil, D belum disahkan telefon,
+  susunan: S9c -> S9d -> S9e -> S9f -> S10-S20). SAMP_FASA.md S9 + SAMBUNG.md langkah seterusnya dikemas kini.
+  Tiada kod diubah, tiada CI baru.

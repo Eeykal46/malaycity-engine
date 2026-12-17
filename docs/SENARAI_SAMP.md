@@ -23,6 +23,9 @@ PAWN bila ada server.
   **S9 senjata + mati** (`docs/SAMP_FASA.md`).
 - **S9a (CI f93011c) + S9b peluru + rosak + friendly fire (17 Dis pagi, CI bae5098) siap** (`S9_PANDUAN.md`, `/s9a`,
   `/s9b`; pintu #37-#39). Seterusnya **S9c kill feed** (RPC 55, UI baru: demo gambar dulu, user pilih).
+- **Semakan semula S0-S9b lawan SA-MP ori (17 Dis 11:13, permintaan user)**: protokol lengkap; yang tertinggal (pemain
+  lain menyerang kita, tetapan server, visual kecil) disenarai dalam **`docs/SAMP_TERTINGGAL.md`** dengan batch baru
+  S9d / S9e / S9f lepas S9c. Baris baru ditambah dalam S9, S19, S20 di bawah.
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -188,7 +191,7 @@ server). Uji iPhone: `mc/samp/test/S2_PANDUAN.md`. Pintu data `CWorld::Players` 
 | — | Senjata spawn (model dimuat dulu, senjata pertama dipegang) | asas | siap (lulus CI) | belum | belum | belum |
 | — | UsePlayerPedAnims (InitGame jalan CJ) masa tukar skin | asas | siap (lulus CI) | belum | belum | belum |
 
-## S3 Jalan kaki + pemain lain (10)
+## S3 Jalan kaki + pemain lain (13)
 
 Kod siap 13 Dis 2026: teras `mc/samp/core/remote_players.cpp` + hantar 207/205 dalam `local_player.cpp`, jambatan
 `mc/samp/game_mobile/remote_gta.cpp`. CI 13 Dis: SA-MP test bot `MC_Walker` (jalan) + `Test_D` (urutan S3) lulus,
@@ -342,7 +345,7 @@ jambatan baru). S8c (surfing kenderaan, 1 item) kod siap 16 Dis malam (teras `su
 | — | Penumpang bergari (hantar: sync 211 bit 7 bila gari, S8b) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Penumpang bergari (papar pemain lain: 211 bit 7 → pose gari pintu #27 dalam kenderaan, S8b) | sistem | siap (lulus CI) | belum | belum | belum |
 
-## S9 Senjata + mati (9)
+## S9 Senjata + mati (17)
 
 RPC 22 / 21 / 67 / 145 (beri / buang / pegang senjata, peluru) dipindah ke S5c (14 Dis 2026): aim + senarai senjata
 perlu senjata untuk diuji.
@@ -362,7 +365,14 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | 206 | Bullet (hantar: pintu #37 `DoBulletImpact` + #39 sniper teropong; terima: jejak + kesan hentaman, rosak kita / kenderaan yang kita pandu; S9b) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
 | — | TakeDamage (kita mangsa: peluru pemain lain lewat `GenerateDamageEvent`, tumbukan / letupan / jatuh / lemas terus dari GTA; S9b) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Friendly fire (pasukan sama dari RPC 69 diri sendiri: tiada rosak dua hala; EnableVehicleFriendlyFire untuk kenderaan kita; S9b) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Peluru objek (jenis 3 / 4), projektil pemain lain (roket, bom tangan, api), server lag compensation mati | sistem | belum (objek S12; projektil + lagcomp mati kemudian) | belum | belum | belum |
+| — | Tumbuk / senjata jarak dekat pemain lain kena kita (task tumbuk GTA pada ped dia ikut KEY_FIRE; S9d, `SAMP_TERTINGGAL.md` A1) | sistem | belum | belum | belum | belum |
+| — | Drive-by pemandu (SMG keluar tingkap: hantar + papar; S9d, A2) | sistem | belum | belum | belum | belum |
+| — | Tembakan semula peluru pemain lain macam PC (pintu `FireInstantHit`, peluru GTA sebenar) + server lag compensation mati (S9d, A3 + A4) | sistem | belum | belum | belum | belum |
+| — | Projektil pemain lain: roket, bom tangan, gas, molotov, satchel + detonator, flamethrower, spray, pemadam api (S9e, A5) | sistem | belum | belum | belum | belum |
+| — | Senjata kenderaan pemain lain: Hunter, Hydra, Rustler, Seasparrow, Rhino, pancutan air (S9e, A6) + payung terjun / muncung Hydra / turet / nitro / hidraulik pemain lain (C4) | sistem | belum | belum | belum | belum |
+| — | Tetapan server belum dipakai: EnableZoneNames, AllowInteriorWeapons, DisableInteriorEnterExits, bonus stunt (S9f, B1-B4) | sistem | belum | belum | belum | belum |
+| — | Carjack: pemain lain rampas kereta yang kita pandu (S9f, A7) | sistem | belum | belum | belum | belum |
+| — | Peluru kena objek (jenis 3 / 4; S12) | sistem | belum | belum | belum | belum |
 
 ## S10 Dialog + senarai pemain (3)
 
@@ -489,11 +499,11 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 | 140 | OnPlayerExitedMenu | RPC client → server | belum | belum | belum | belum |
 | 177 | OnPlayerGiveDamageActor | RPC client → server | belum | belum | belum | belum |
 
-## S19 Arahan client (11)
+## S19 Arahan client (13)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 201 | RCON command | paket sync, hantar | belum | belum | belum | belum |
+| 201 | RCON command (siap dalam S4: `/rcon`, paket ID_RCON_COMMAND) | paket sync, hantar | siap (S4, lulus CI) | belum | belum | belum |
 | — | RPC berganda dalam satu frame | sistem | belum | belum | belum | belum |
 | — | /timestamp | arahan client | belum | belum | belum | belum |
 | — | /dl | arahan client | belum | belum | belum | belum |
@@ -502,16 +512,19 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 | — | /audiomsg | arahan client | belum | belum | belum | belum |
 | — | /fontsize | arahan client | belum | belum | belum | belum |
 | — | /ctd | arahan client | belum | belum | belum | belum |
-| — | /rcon (dengan RCON 201) | arahan client | belum | belum | belum | belum |
+| — | /rcon (dengan RCON 201; siap dalam S4) | arahan client | siap (S4, lulus CI) | belum | belum | belum |
+| — | Ikon AFK (jeda) atas nametag pemain yang berhenti hantar sync (sistem untuk /nametagstatus; `SAMP_TERTINGGAL.md` C1) | sistem | belum | belum | belum | belum |
+| — | Fail chatlog.txt (log chat SA-MP; C3) | sistem | belum | belum | belum | belum |
 | — | /hudscalefix | arahan client | belum | belum | belum | belum |
 
-## S20 Tetapan sa-mp.cfg (16)
+## S20 Tetapan sa-mp.cfg (17)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
 | — | /fpslimit (keputusan lama: masuk Tetapan, bukan arahan) | arahan client | belum | belum | belum | belum |
 | — | /pagesize (keputusan lama: masuk Tetapan, bukan arahan) | arahan client | belum | belum | belum | belum |
 | — | /headmove (keputusan lama: kepala menoleh auto) | arahan client | belum | belum | belum | belum |
+| — | Kepala pemain lain ikut arah kamera dia (head move; `SAMP_TERTINGGAL.md` C2) | sistem | belum | belum | belum | belum |
 | — | pagesize | sa-mp.cfg | belum | belum | belum | belum |
 | — | fpslimit | sa-mp.cfg | belum | belum | belum | belum |
 | — | disableheadmove | sa-mp.cfg | belum | belum | belum | belum |
@@ -574,6 +587,6 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 | — | Model kustom 0.3.DL | sistem | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 | — | /vw (arahan server (gamemode), bukan client) | arahan client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 
-Jumlah: 271 baris (9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod, +3 asas S1, +1 pool ColModel;
+Jumlah: 294 baris (17 Dis: dikira semula dengan skrip, kiraan lama 271 tak dikemas kini sejak S5; semakan SA-MP ori +10 baris, 2 baris S19 RCON ditanda siap S4; 9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod, +3 asas S1, +1 pool ColModel;
 10 Dis: +2 notis pulau gaya launcher + status sambungan; S2: 3 kamera dari S16 dipindah, +1 mati asas, +5 asas).
 

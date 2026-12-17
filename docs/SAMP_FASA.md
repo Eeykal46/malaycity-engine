@@ -208,7 +208,10 @@ dua kali.
   **Dibahagi 3 batch (17 Dis):** S9a mati + letupan + stunt kod siap 17 Dis pagi (RPC 166 TASK_DIE, 53 pembunuh penuh,
   79, 104 log sahaja); **S9b peluru + rosak kod siap 17 Dis pagi, CI bae5098 lulus** (206 hantar lewat pintu #37
   DoBulletImpact + #39 sniper, 115 lewat pintu #38 ComputeDamageResponse, peluru pemain lain dilukis + rosak kita lewat
-  GenerateDamageEvent, friendly fire RPC 69); S9c kill feed 55 (UI: demo dulu).
+  GenerateDamageEvent, friendly fire RPC 69); S9c kill feed 55 (UI: demo dulu). Batch baru dari semakan semula
+  17 Dis (`docs/SAMP_TERTINGGAL.md`): **S9d** tumbukan pemain lain, drive-by pemandu, tembakan semula macam PC + lagcomp
+  mati; **S9e** projektil + senjata kenderaan pemain lain; **S9f** tetapan server (nama kawasan, senjata interior,
+  penanda masuk / keluar, bonus stunt) + carjack.
 - **S10 Dialog + senarai pemain (3):** ShowDialog 6 jenis (61) + OnDialogResponse (62), senarai pemain + OnPlayerClick
   Player (23).
 - **S11 TextDraw + teks skrin (10):** Show/Hide (134, 135), SetString (105), pilih + klik (83 dua arah) + model preview,
