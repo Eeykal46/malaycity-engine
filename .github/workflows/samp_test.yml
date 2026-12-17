@@ -140,7 +140,7 @@ jobs:
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync) + S8a (vehicle mods + mod shop) + S8b (cuffed passenger) + S8c (vehicle surfing) + S8d (passenger drive-by) + S8e (trains) + S9a (death + explosions) + S9b (bullets + damage + friendly fire) + S9c (kill feed) + S9d (melee + driver drive-by) + S9e (other players' bullets = GTA bullets) + S9f (other players' projectiles + flamethrower) + S9g (air vehicle weapons) + S9h (turrets) + S9i (parachute + Hydra nozzles + nitro) + S9j (hydraulics) + S9k (server settings + carjack)
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync) + S8a (vehicle mods + mod shop) + S8b (cuffed passenger) + S8c (vehicle surfing) + S8d (passenger drive-by) + S8e (trains) + S9a (death + explosions) + S9b (bullets + damage + friendly fire) + S9c (kill feed) + S9d (melee + driver drive-by) + S9e (other players' bullets = GTA bullets) + S9f (other players' projectiles + flamethrower) + S9g (air vehicle weapons) + S9h (turrets) + S9i (parachute + Hydra nozzles + nitro) + S9j (hydraulics) + S9k (server settings + carjack) + S10 (dialogs + player list)
         run: |
           cd Server
           mkfifo console
@@ -237,11 +237,16 @@ jobs:
           # S9k ~34 s: InitGame DisableInteriorEnterExits (gamemode) + use_zone_names (config) sampai client (game palsu
           # disable_enter_exits, zone_names on 1 s lepas spawn / off bila mati), NRG-500 + EnableStuntBonusForPlayer
           # 0 / 1 (global $709 skrip SA-MP), Test_D pandu Sultan dan MC_Walker diletak di kerusi pemandu = "Car jacked!"
-          # (Test_D keluar 1 m atas tanpa RPC 154, notis pulau); server baca keadaan kedua-dua. /q selepas S9k.
+          # (Test_D keluar 1 m atas tanpa RPC 154, notis pulau); server baca keadaan kedua-dua.
+          # S10 ~30 s: 6 gaya dialog (RPC 61 -> "UI dlg") dijawab bot Test_D macam mcui ("dlg:<butang>:<item>:<teks>" =
+          # dlg_resp; teras kira teks item senarai sendiri tanpa kod warna = RPC 62), dialog 1007 disorok server
+          # (ShowPlayerDialog -1: "UI dlg_hide"), jawapan basi untuk 1007 diabaikan teras, ketik MC_Walker dalam senarai
+          # pemain ("click:MC_Walker" = sb_click = RPC 23 sumber 0). Server cetak OnDialogResponse + OnPlayerClickPlayer.
+          # /q selepas S10.
           mkdir -p /tmp/mc_samp_test/Test_D/SAMP/fonts
           python3 -c "import sys; sys.stdout.buffer.write(b'\x00\x01\x00\x00' + bytes(range(256)) * 8 + b'\x7f')" \
             > /tmp/mc_samp_test/Test_D/SAMP/fonts/gtaweap3.ttf
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 1165 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 1197 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -373,7 +378,7 @@ jobs:
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 1155 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 1187 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -383,7 +388,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
@@ -632,6 +637,25 @@ jobs:
             "line:car jacked by MC_Walker (id|out of the vehicle 1 m above (like SA-MP)" \
             "line:FAKE local_jacked: out of vehicle|1 m above" "line:UI note_srv|Car jacked!" \
             "log:[TEST S9K] done" \
+            "on:UI_dlg_{\"id\":1001=dlg:1:-1:@1" "on:UI_dlg_{\"id\":1002=dlg:1:-1:hello_MALAYCITY@1" \
+            "on:UI_dlg_{\"id\":1003=dlg:1:1:@1" "on:UI_dlg_{\"id\":1004=dlg:0:-1:secret12@1" \
+            "on:UI_dlg_{\"id\":1005=dlg:1:1:@1" "on:UI_dlg_{\"id\":1006=dlg:1:1:@1" \
+            "on:[TEST_S10]_step_8:=dlg:1:-1:@1" "on:[TEST_S10]_step_9:=click:MC_Walker@1" \
+            "line:UI dlg {\"id\":1001,\"st\":0,\"t\":\"S10 Message\",\"m\":\"{FFFFFF}Line one\n\t{3EE6FF}Line two (tab + colour)\",\"b1\":\"OK\",\"b2\":\"\"}" \
+            "line:ShowDialog: id 1003, style 2 LIST, title \"S10 List\", buttons \"Pick\" / \"Back\"|4 items" \
+            "line:ShowDialog: id 1006, style 5 TABLIST_HEADERS|2 items (+ column headers line)" \
+            "line:DialogResponse: dialog 1001 (MSGBOX), button 1, item -1, text \"\" (0 bytes), RPC 62 sent" \
+            "line:DialogResponse: dialog 1002 (INPUT), button 1, item -1, text \"hello MALAYCITY\" (15 bytes), RPC 62 sent" \
+            "line:DialogResponse: dialog 1003 (LIST), button 1, item 1, text \"Item B\" (6 bytes), RPC 62 sent" \
+            "line:DialogResponse: dialog 1004 (PASSWORD), button 0, item -1, text hidden (password, 8 chars), RPC 62 sent" \
+            "line:DialogResponse: dialog 1005 (TABLIST), button 1, item 1, text \"Sawnoff\" (7 bytes), RPC 62 sent" \
+            "line:DialogResponse: dialog 1006 (TABLIST_HEADERS), button 1, item 1, text \"Sultan\" (6 bytes), RPC 62 sent" \
+            "line:[TEST S10] dialog 1003 answered: button 1, item 1, text \"Item B\"" \
+            "line:ShowDialog id -1: dialog 1007 hidden by the server" "log:UI dlg_hide null" \
+            "line:DialogResponse for dialog 1007 ignored: no dialog open" \
+            "line:ClickPlayer: MC_Walker (id|tapped in the player list, source 0 (scoreboard), RPC 23 sent" \
+            "line:[TEST S10] you tapped MC_Walker (id|in the player list (source 0)" \
+            "log:[TEST S10] done" \
             "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
             "line:crash report: running:" "line:crash report: last SA-MP log lines:" \
             > client_d.log 2>&1 || rd=$?
@@ -871,6 +895,19 @@ jobs:
           check_server "\[TEST S9K\] sequence started by /s9k" 1
           check_server_exact "\[TEST S9K\] after the jack: Test_D state 1 (1 = on foot), MC_Walker state 2 (2 = driver)" 1
           check_server "\[TEST S9K\] done" 1
+          # S10: 6 gaya dialog dijawab macam client SA-MP (butang, item, teks tanpa kod warna; kata laluan + butang 2 tetap
+          # hantar teks), dialog 1007 disorok server = tiada jawapan, tiada langkah tamat masa, ketik MC_Walker = sumber 0
+          check_server "\[TEST S10\] sequence started by /s10" 1
+          check_server_exact "\[TEST S10\] OnDialogResponse id [0-9]*: dialog 1001, response 1, listitem -1, inputtext \"\" (0)" 1
+          check_server_exact "\[TEST S10\] OnDialogResponse id [0-9]*: dialog 1002, response 1, listitem -1, inputtext \"hello MALAYCITY\" (15)" 1
+          check_server_exact "\[TEST S10\] OnDialogResponse id [0-9]*: dialog 1003, response 1, listitem 1, inputtext \"Item B\" (6)" 1
+          check_server_exact "\[TEST S10\] OnDialogResponse id [0-9]*: dialog 1004, response 0, listitem -1, inputtext \"secret12\" (8)" 1
+          check_server_exact "\[TEST S10\] OnDialogResponse id [0-9]*: dialog 1005, response 1, listitem 1, inputtext \"Sawnoff\" (7)" 1
+          check_server_exact "\[TEST S10\] OnDialogResponse id [0-9]*: dialog 1006, response 1, listitem 1, inputtext \"Sultan\" (6)" 1
+          check_server_exact "OnDialogResponse id [0-9]*: dialog 1007" 0
+          check_server_exact "\[TEST S10\] step [0-9]*: no answer in" 0
+          check_server "\[TEST S10\] OnPlayerClickPlayer: Test_D (id [0-9]*) clicked MC_Walker (id [0-9]*), source 0" 1
+          check_server "\[TEST S10\] done" 1
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"

@@ -14,10 +14,14 @@
 #   python3 -I tools/demo/demo_dialog.py <folder hasil>
 #
 # Hasil dialog_A.png .. dialog_E.png (setiap satu 4 keadaan: kata laluan, jadual kedai, kotak mesej, senarai pemain).
+# Keputusan user 17 Dis 23:10: gaya B (dialog + senarai pemain), kod S10. index.html kini gaya B, jadi demo dibina dari
+# index.html sebelum S10 (commit BASE_REV, gaya A lama) supaya gambar sama setiap kali; semakan kod sebenar lawan demo B:
+# tools/demo/check_dialog.py.
 import asyncio
 import os
 import pathlib
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -26,6 +30,16 @@ from playwright.async_api import async_playwright
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 W, H, SCALE = 844, 390, 2
+BASE_REV = "1e0f3ff"  # index.html gaya A lama (sebelum kod S10)
+
+
+def base_html():
+    # index.html sebelum S10 dari git; tiada git: fail semasa (selepas S10 = gaya B, konsep A tak lagi gaya lama)
+    try:
+        return subprocess.check_output(["git", "-C", str(REPO), "show", BASE_REV + ":mc/ui/mcui/index.html"],
+                                       stderr=subprocess.DEVNULL).decode("utf-8")
+    except (OSError, subprocess.CalledProcessError):
+        return (REPO / "mc/ui/mcui/index.html").read_text(encoding="utf-8")
 
 PLAYERS = {"srv": "MALAYCITY TEST S10", "me": 0, "p": [
     [0, "Haikal_Rahman", "FF2E4D", 77, 32, 0], [1, "Ali_Bakar", "3EE6FF", 15, 58, 0],
@@ -354,7 +368,7 @@ async def main(out):
     shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
     shutil.copytree(REPO / "platform/ios/launcher/assets/launcher/media/fonts", work / "launcher/media/fonts")
     path = shutil.which("google-chrome") or shutil.which("chromium")
-    base = (work / "mcui/index.html").read_text(encoding="utf-8")
+    base = base_html()
     title = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 34)
     small = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 22)
     async with async_playwright() as p:

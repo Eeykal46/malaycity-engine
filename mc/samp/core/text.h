@@ -8,7 +8,8 @@
 namespace mcsamp
 {
 // Rentetan JSON (dengan tanda petik) dari teks cp1252: aksara kawalan dibuang, " \ dilepaskan, 0x80-0xFF ke UTF-8.
-std::string json_cp1252(const char *text, size_t max_length = 4096);
+// lines = true (S10 teks dialog): \n dan \t kekal (baris baru, lajur / jarak tab), aksara kawalan lain tetap dibuang.
+std::string json_cp1252(const char *text, size_t max_length = 4096, bool lines = false);
 
 // Salin teks untuk fon GTA (teks status 2D): ASCII boleh cetak sahaja, '~' (kod format GTA) jadi '-', lain jadi '?'.
 void ascii_gta(const char *text, char *out, size_t size);

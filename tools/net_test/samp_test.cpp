@@ -31,6 +31,8 @@
 //        207 macam animasi GTA: contoh PARACHUTE:PARA_float = payung terjun)
 //        S8a: modshop (event skrip carmod1 palsu untuk kenderaan yang kita pandu, 0.6 s sekali: masuk Loco Low Co,
 //        komponen 1010 + 1009, paintjob 2, warna 3/1, keluar = RPC 96)
+//        S10: dlg:<butang>:<item>:<teks> (jawab dialog terakhir "UI dlg" macam mcui: dlg_resp [id, butang, item, teks],
+//        teks '_' = ruang), click:<nama> (ketik pemain dalam senarai pemain: sb_click [id])
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   semakan S9c: none:<a>|<b>|... (TIADA baris log yang mengandungi semua bahagian, contoh mesej untuk pemain lain)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
@@ -229,6 +231,56 @@ void tap_seat(bool passenger)
     mc_ui_receive("gseat", args.c_str());
 }
 
+// S10: jawab dialog terakhir yang teras hantar ke mcui ("UI dlg {"id":N,...}"), macam mcui dlgResp
+void answer_dialog(const std::string &spec)
+{
+    long id = -1;
+    {
+        std::lock_guard<std::mutex> k(Lock);
+        const std::string head = "UI dlg {\"id\":";
+        for (size_t i = Log.size(); i-- > 0;)
+            if (Log[i].compare(0, head.size(), head) == 0)
+            {
+                id = strtol(Log[i].c_str() + head.size(), nullptr, 10);
+                break;
+            }
+    }
+    const size_t a = spec.find(':');
+    const size_t b = a == std::string::npos ? std::string::npos : spec.find(':', a + 1);
+    if (id < 0 || b == std::string::npos)
+    {
+        record("BOT dlg: " + std::string(id < 0 ? "no dialog shown" : "bad spec " + spec));
+        return;
+    }
+    std::string json = "[" + std::to_string(id) + "," + std::to_string(atol(spec.substr(0, a).c_str())) + "," +
+                       std::to_string(atol(spec.substr(a + 1, b - a - 1).c_str())) + ",\"";
+    for (char c : spec.substr(b + 1))
+    {
+        if (c == '"' || c == '\\')
+            json += '\\';
+        json += c == '_' ? ' ' : c;
+    }
+    json += "\"]";
+    record("BOT dlg_resp " + json);
+    mc_ui_receive("dlg_resp", json.c_str());
+}
+
+// S10: ketik pemain ikut nama dalam senarai pemain (mcui sb_click [id])
+void click_player(const std::string &name)
+{
+    for (int i = 0; i < mcsamp::MaxPlayers; i++)
+    {
+        const mcsamp::Player &p = mcsamp::player(i);
+        if (!p.present || name != p.name)
+            continue;
+        const std::string json = "[" + std::to_string(i) + "]";
+        record("BOT sb_click " + name + " " + json);
+        mc_ui_receive("sb_click", json.c_str());
+        return;
+    }
+    record("BOT sb_click: no player named " + name);
+}
+
 void run_triggers()
 {
     for (Trigger &t : Triggers)
@@ -276,6 +328,10 @@ void run_triggers()
             fake_vehicle_action(t.action.c_str());
         else if (t.action == "tap:passenger" || t.action == "tap:driver")
             tap_seat(t.action == "tap:passenger");
+        else if (t.action.compare(0, 4, "dlg:") == 0)
+            answer_dialog(t.action.substr(4));
+        else if (t.action.compare(0, 6, "click:") == 0)
+            click_player(t.action.substr(6));
     }
 }
 

@@ -5,6 +5,7 @@
 #include "samp_core.h"
 
 #include "chat.h"
+#include "dialogs.h"
 #include "keys.h"
 #include "kill_feed.h"
 #include "special_action.h"
@@ -247,9 +248,14 @@ void process_ui()
             special_resend_ui();     // S5b: panel kekunci + petunjuk F
             seat_panel_resend_ui();  // S6c: panel kerusi butang G
             kill_feed_resend_ui();   // S9c: fon ikon senjata gtaweap3.ttf dari data
+            dialogs_resend_ui();     // S10: dialog yang masih menunggu jawapan
         }
         else if (m.ev == "sb_open" || m.ev == "sb_close")
             scoreboard(m.ev == "sb_open");  // senarai pemain + skor/ping (RPC 155) bila papan skor terbuka
+        else if (m.ev == "sb_click")
+            scoreboard_ui_click(m.args.c_str());  // S10: ketik pemain dalam senarai = RPC 23 ClickPlayer
+        else if (m.ev == "dlg_resp")
+            dialog_ui_response(m.args.c_str(), first_json_string(m.args));  // S10: jawapan dialog = RPC 62
         else if (m.ev == "sp_prev")
             local_player_button(SpawnButton::Prev);  // skrin pilih kelas (S2)
         else if (m.ev == "sp_next")

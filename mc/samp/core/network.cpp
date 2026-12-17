@@ -19,6 +19,7 @@
 #include "vehicle_sync.h"
 #include "vehicles.h"
 #include "combat.h"
+#include "dialogs.h"
 #include "kill_feed.h"
 #include "weapons.h"
 #include "keys.h"
@@ -192,17 +193,27 @@ std::string players_json()
         j += "[" + std::to_string(id) + "," + json_cp1252(p.name) + ",\"" + color + "\"," + std::to_string(p.score) +
              "," + std::to_string(p.ping) + "," + (p.npc ? "1" : "0") + "]";
     };
+    // S10 (R5 saco/scoreboard.cpp): pemain sendiri dulu, pemain lain ikut id, NPC tak dipapar (bot server)
     if (Current == State::Connected || Current == State::Restarting)
         add(Settings.my_id, Players[Settings.my_id]);
     for (int i = 0; i < MaxPlayers; i++)
-        if (Players[i].present && i != Settings.my_id)
+        if (Players[i].present && !Players[i].npc && i != Settings.my_id)
             add(i, Players[i]);
     return j + "]}";
 }
 
+// S10: bilangan pemain dalam senarai pemain + pulau (R5 GetPlayerCount(0) + 1: tanpa NPC, termasuk diri sendiri)
+int list_count()
+{
+    int n = 0;
+    for (const Player &p : Players)
+        n += p.present && !p.npc ? 1 : 0;
+    return n;
+}
+
 void ui_count(bool force)
 {
-    const int n = player_count();
+    const int n = list_count();
     if (!force && n == CountSent)
         return;
     CountSent = n;
@@ -255,6 +266,7 @@ void set_state(State new_state, const char *reason)
         keys_reset();                   // S5b: panel kekunci
         seat_panel_disconnected();      // S6c: panel kerusi butang G
         combat_reset();                 // S9b: pasukan + kiraan peluru
+        dialogs_reset();                // S10: dialog terbuka dilupakan (mcui tutup sendiri bila "conn" 0)
     }
 }
 
@@ -653,6 +665,7 @@ void register_rpcs()
     register_vehicle_rpcs(Client); // S6a (vehicles.cpp)
     register_combat_rpcs(Client);  // S9a (combat.cpp)
     register_kill_feed_rpcs(Client);  // S9c (kill_feed.cpp)
+    register_dialog_rpcs(Client);     // S10 (dialogs.cpp)
     register_vehicle_state_rpcs(Client);  // S7a (vehicle_state.cpp)
     register_vehicle_sync_rpcs(Client);   // S7b (vehicle_sync.cpp)
     register_vehicle_mods_rpcs(Client);   // S8a (vehicle_mods.cpp)

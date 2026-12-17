@@ -32,7 +32,7 @@ void append_utf8(std::string &s, uint32_t code)
 
 namespace mcsamp
 {
-std::string json_cp1252(const char *text, size_t max_length)
+std::string json_cp1252(const char *text, size_t max_length, bool lines)
 {
     std::string s = "\"";
     for (size_t i = 0; text && text[i] && i < max_length; i++)
@@ -43,6 +43,8 @@ std::string json_cp1252(const char *text, size_t max_length)
             s += '\\';
             s += (char)c;
         }
+        else if (lines && (c == '\n' || c == '\t'))
+            s += c == '\n' ? "\\n" : "\\t";
         else if (c < 0x20 || c == 0x7F)
             continue;
         else if (c < 0x80)

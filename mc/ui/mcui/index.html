@@ -205,37 +205,95 @@ body.gl2 .gat.gx{text-shadow:2px 0 rgba(255,46,77,.6),-2px 0 rgba(62,230,255,.45
 .gabtn:active{filter:brightness(.8)}
 .gaglow{filter:drop-shadow(0 0 7px rgba(255,46,77,.6));display:flex}
 .gaft{display:flex;gap:8px;justify-content:flex-end;padding:10px 16px 14px;flex:none}
-/* 1. dialog gaya A */
-#dl .panel.ga{padding:0;gap:0}
-#dl .ga #dlBody{padding:10px 16px 0;gap:10px!important}
-#dl .ga .dtext{font-family:McMono,monospace;font-size:14px;line-height:1.5;color:rgba(255,255,255,.88);padding:0}
-#dl .ga .dlist{margin:0 -6px}
-#dl .ga .dlist table{border-spacing:0}
-#dl .ga .dlist th{font-family:McMono,monospace;font-weight:400;font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.45);height:24px;padding:0 10px}
-#dl .ga .dlist td{height:34px;padding:0 10px;font-family:McMono,monospace;font-weight:400;font-size:14px;color:rgba(255,255,255,.85);border:0!important;border-radius:0!important}
-#dl .ga .dlist tr[data-i]:nth-child(odd) td{background:rgba(255,255,255,.04)}
-#dl .ga .dlist tr.on td{background:none!important;color:#fff}
-#dl .ga .dlist tr.on{background:linear-gradient(90deg,rgba(255,46,77,.35),rgba(255,46,77,.05))}
-#dl .ga .dlist tr.on td:first-child{box-shadow:inset 3px 0 0 var(--red)}
-#dl .ga .dlist::-webkit-scrollbar,#dl .ga .dtext::-webkit-scrollbar{width:4px}
-#dl .ga .dlist::-webkit-scrollbar-track,#dl .ga .dtext::-webkit-scrollbar-track{background:rgba(255,255,255,.08)}
-#dl .ga .dlist::-webkit-scrollbar-thumb,#dl .ga .dtext::-webkit-scrollbar-thumb{background:var(--red)}
-#dl .ga .dinp{height:40px;border-radius:0;border:1px solid rgba(62,230,255,.45);
-  background:linear-gradient(225deg,transparent 6.4px,rgba(62,230,255,.45) 6.4px,rgba(62,230,255,.45) 7.6px,transparent 7.6px) right top/10px 10px no-repeat,rgba(0,0,0,.45);   /* garis serong bucu potong */
-  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
-#dl .ga .dinp .ico{stroke:#3EE6FF}
-#dl .ga .dinp input{font-family:McMono,monospace;font-size:15px;caret-color:#FF2E4D}
-#dl .ga #dlB2{width:auto}   /* 4 Dis: dulu 120px tetap -> label panjang terpotong */
+/* S10 GAYA B "bingkai launcher" (pilihan user 17 Dis 2026, demo tools/demo/demo_dialog.py dialog_B.png): dialog SA-MP
+   (#dl) + senarai pemain (#sb). Sama kotak .cb launcher: sudut potong 14px (atas kiri + bawah kanan), garis 1px merah
+   mengalir (macam .cb.flow), isi kaca gelap kabur, tajuk Tektur + plat merah serong (wordmark launcher), teks Inter,
+   tag mono, butang launcher (sudut potong 8px, OK merah). Baris dipilih / baris kau: bingkai merah 1px + bar kiri. */
+#dl .panel,#sb .panel{--k:14px;padding:0;gap:0;border:0;border-radius:0;box-shadow:none;background:none;isolation:isolate;
+  clip-path:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k))}
+#dl .panel::before,#sb .panel::before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
+  background:linear-gradient(110deg,rgba(255,46,77,.55) 0 38%,#ff6a80 47%,#fff 50%,#ff6a80 53%,rgba(255,46,77,.55) 62% 100%) 0 0/320% 100%;
+  animation:bflow 5s linear infinite;clip-path:polygon(evenodd,var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k),
+    var(--k) 0,calc(var(--k) + .41px) 1px,1px calc(var(--k) + .41px),1px calc(100% - 1px),calc(100% - var(--k) - .41px) calc(100% - 1px),
+    calc(100% - 1px) calc(100% - var(--k) - .41px),calc(100% - 1px) 1px,calc(var(--k) + .41px) 1px,var(--k) 0)}
+@keyframes bflow{from{background-position:130% 0}to{background-position:-30% 0}}
+#dl .panel::after,#sb .panel::after{content:"";position:absolute;inset:0;z-index:-2;background:rgba(8,6,10,.86);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#dl .gahd,#sb .gahd{height:46px;padding:0 18px;gap:10px;border-bottom:0;
+  background:linear-gradient(90deg,rgba(255,46,77,.8),rgba(255,46,77,.15) 55%,rgba(255,46,77,0)) left bottom/100% 1px no-repeat}
+#dl .gat,#sb .gat{font:900 16px McTek,Impact,sans-serif;letter-spacing:.05em;padding:2px 0;text-shadow:none;animation:none}
+#dl .gat::before,#sb .gat::before{content:"";display:inline-block;width:9px;height:14px;margin-right:10px;vertical-align:-1px;
+  background:var(--red);clip-path:polygon(35% 0,100% 0,65% 100%,0 100%)}
+#dl #dlT{font-size:18px;padding:2px 4px 4px}   /* tajuk dialog 18px (macam demo B) */
+#dl .gatag{font:11px McMono,monospace;letter-spacing:.14em;color:rgba(255,255,255,.45)}
+#dl #dlBody{padding:14px 18px 2px;gap:12px!important}
+#dl .dtext{font:400 13.5px/1.6 LInter,Inter,sans-serif;color:#E4E4EA;padding:0}
+#dl .dinp{--k:9px;position:relative;height:42px;border:0;border-radius:0;background:rgba(0,0,0,.5);padding:0 14px;gap:10px;
+  clip-path:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k))}
+#dl .dinp::before{content:"";position:absolute;inset:0;pointer-events:none;background:var(--red);clip-path:polygon(evenodd,var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k),
+    var(--k) 0,calc(var(--k) + .41px) 1px,1px calc(var(--k) + .41px),1px calc(100% - 1px),calc(100% - var(--k) - .41px) calc(100% - 1px),
+    calc(100% - 1px) calc(100% - var(--k) - .41px),calc(100% - 1px) 1px,calc(var(--k) + .41px) 1px,var(--k) 0)}
+#dl .dinp .ico{stroke:var(--red)}
+#dl .dinp input{font:600 15px LInter,Inter,sans-serif;letter-spacing:.06em;caret-color:#FF2E4D}
+#dl .dinp input[type=password]{letter-spacing:.14em}
 #dlEye{display:flex;padding:6px}
 #dlEye .ico{stroke:rgba(255,255,255,.6)!important}
-#dlEye.on .ico{stroke:#3EE6FF!important}
-
-/* 6. senarai pemain gaya A */
-/* McWeap = ikon senjata fon SA-MP gtaweap3.ttf (sama PC CDeathWindow). Fail SA-MP, tak masuk repo: S9c native baca dari
-   folder data (SAMP/fonts/gtaweap3.ttf) dan hantar base64 (MC.recv 'wfont' -> FontFace), lihat loadWeapFont */
-#sb .panel.ga{padding:0;gap:0}
-#sb .ga .gahd{height:50px;gap:8px}
-#sb .ga #sbSearch{margin-left:auto}
+#dlEye.on .ico{stroke:var(--red)!important}
+#dl .dlist table{border-spacing:0 3px}
+#dl .dlist th{font:400 10.5px McMono,monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.42);
+  height:20px;padding:0 12px}
+#dl .dlist td{height:35px;padding:0 12px;font:600 13px LInter,Inter,sans-serif;color:rgba(255,255,255,.86);
+  background:rgba(255,255,255,.04);border:0;border-radius:0}
+#dl .dlist tr.on td{background:rgba(255,46,77,.17);color:#fff;box-shadow:inset 0 1px 0 rgba(255,46,77,.9),inset 0 -1px 0 rgba(255,46,77,.9)}
+#dl .dlist tr.on td:first-child{box-shadow:inset 3px 0 0 var(--red),inset 0 1px 0 rgba(255,46,77,.9),inset 0 -1px 0 rgba(255,46,77,.9)}
+#dl .dlist tr.on td:last-child{box-shadow:inset -1px 0 0 rgba(255,46,77,.9),inset 0 1px 0 rgba(255,46,77,.9),inset 0 -1px 0 rgba(255,46,77,.9)}
+#dl .dlist tr.on td:only-child{box-shadow:inset 3px 0 0 var(--red),inset -1px 0 0 rgba(255,46,77,.9),inset 0 1px 0 rgba(255,46,77,.9),
+  inset 0 -1px 0 rgba(255,46,77,.9)}
+#dl .dlist::-webkit-scrollbar,#dl .dtext::-webkit-scrollbar{width:3px}
+#dl .dlist::-webkit-scrollbar-thumb,#dl .dtext::-webkit-scrollbar-thumb{background:var(--red)}
+#dl .gaft{padding:12px 18px 16px;gap:10px}
+/* papan kekunci terbuka (#dl.top, maks 47vh): kepala, jarak dan butang dipadatkan supaya baris pertama teks dialog
+   masih nampak (dulu teks mengecut habis, tinggal input + butang) */
+#dl.top .gahd{height:36px}
+#dl.top #dlBody{padding-top:8px;gap:8px!important}
+#dl.top .dtext{min-height:21px}
+#dl.top .dinp{height:38px}
+#dl.top .gaft{padding:8px 18px 10px}
+#dl.top .gabtn{height:32px}
+#dl .gabtn{--k:8px;position:relative;width:auto;height:36px;min-width:104px;padding:0 22px;font:700 12px LInter,Inter,sans-serif;
+  letter-spacing:.1em;text-transform:uppercase;background:rgba(255,255,255,.06);color:#fff;clip-path:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k))}
+#dl .gabtn::before{content:"";position:absolute;inset:0;pointer-events:none;background:rgba(255,255,255,.24);clip-path:polygon(evenodd,var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k),
+    var(--k) 0,calc(var(--k) + .41px) 1px,1px calc(var(--k) + .41px),1px calc(100% - 1px),calc(100% - var(--k) - .41px) calc(100% - 1px),
+    calc(100% - 1px) calc(100% - var(--k) - .41px),calc(100% - 1px) 1px,calc(var(--k) + .41px) 1px,var(--k) 0)}
+#dl .gabtn.p{background:var(--red);color:#fff}
+#dl .gabtn.p::before{background:#ff8a9a}
+#sb .gahd{height:52px;gap:8px}
+#sb .gat{flex:none}
+#sb .sbn{display:inline-flex;align-items:center;height:20px;padding:0 8px;font:11px McMono,monospace;letter-spacing:.12em;color:#fff;
+  background:rgba(255,46,77,.22);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);flex:none}
+#sb .sbn::after{content:" ONLINE";white-space:pre;color:rgba(255,255,255,.6)}
+#sb #sbSearch{width:clamp(140px,28vw,230px)}   /* 17 Dis 23:22 user: butang tetapan game / susun HUD / suara dibuang, X sahaja */
+#sb .gain{--k:9px;height:32px;padding:0 12px;clip-path:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k));background:rgba(0,0,0,.5)!important}
+#sb .gain::before{background:rgba(255,255,255,.24);clip-path:polygon(evenodd,var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k),
+    var(--k) 0,calc(var(--k) + .41px) 1px,1px calc(var(--k) + .41px),1px calc(100% - 1px),calc(100% - var(--k) - .41px) calc(100% - 1px),
+    calc(100% - 1px) calc(100% - var(--k) - .41px),calc(100% - 1px) 1px,calc(var(--k) + .41px) 1px,var(--k) 0)}
+#sb .gain .ico{stroke:var(--red)}
+#sb .gain input{font:600 12.5px LInter,Inter,sans-serif}
+#sb .gasq{--k:7px;position:relative;width:32px;height:32px;background:rgba(255,255,255,.05);clip-path:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k))}
+#sb .gasq::before{content:"";position:absolute;inset:0;pointer-events:none;background:rgba(255,255,255,.22);clip-path:polygon(evenodd,var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k),
+    var(--k) 0,calc(var(--k) + .41px) 1px,1px calc(var(--k) + .41px),1px calc(100% - 1px),calc(100% - var(--k) - .41px) calc(100% - 1px),
+    calc(100% - 1px) calc(100% - var(--k) - .41px),calc(100% - 1px) 1px,calc(var(--k) + .41px) 1px,var(--k) 0)}
+#sb .gasq:active{background:var(--red)}
+#sb .row{font:600 13px LInter,Inter,sans-serif;height:32px;margin:0 14px;padding:0 12px;border:0;border-radius:0}
+#sb .row.h{font:400 10.5px McMono,monospace;letter-spacing:.14em;color:rgba(255,255,255,.42);height:26px;margin-top:6px}
+#sbList{gap:3px;padding-bottom:12px}
+#sbList .row{flex:none;background:rgba(255,255,255,.04)}   /* flex:none: baris kekal 32px bila ramai, senarai tatal (A lama mengecut) */
+#sbList .row.me{background:rgba(255,46,77,.17);box-shadow:inset 3px 0 0 var(--red),inset 0 0 0 1px rgba(255,46,77,.9)}
+#sbList .row.sel{background:rgba(255,46,77,.45)}
+#sb .ping i{border-radius:0;width:7px;height:7px;transform:rotate(45deg)}
+#sbList::-webkit-scrollbar{width:3px}
+#sbList::-webkit-scrollbar-thumb{background:var(--red)}
+/* kotak input + butang segi empat gaya A (bar chat #cb guna ni; S10 senarai pemain atasnya dengan #sb .gain / #sb .gasq) */
 .gain{height:32px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid rgba(62,230,255,.45);
   background:linear-gradient(225deg,transparent 5.8px,rgba(62,230,255,.45) 5.8px,rgba(62,230,255,.45) 7px,transparent 7px) right top/9px 9px no-repeat,rgba(0,0,0,.45);
   border-radius:0;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%);min-width:0}
@@ -244,16 +302,8 @@ body.gl2 .gat.gx{text-shadow:2px 0 rgba(255,46,77,.6),-2px 0 rgba(62,230,255,.45
 .gasq{width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08);flex:none;
   clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
 .gasq:active{background:var(--red)}
-#sb .ga .row{font-family:McMono,monospace;font-weight:400;font-size:13px;border-radius:0;border:0;margin:0 10px;padding:0 10px}
-#sb .ga .row.h{font-size:10.5px;letter-spacing:2px;color:rgba(255,255,255,.45);height:26px;margin-top:4px}
-#sb .ga #sbList{gap:0;padding-bottom:8px}
-#sb .ga #sbList .row:nth-child(odd){background:rgba(255,255,255,.04)}
-#sb .ga #sbList .row.me{background:linear-gradient(90deg,rgba(255,46,77,.35),rgba(255,46,77,.05));box-shadow:inset 3px 0 0 var(--red);
-  clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%)}
-#sb .ga #sbList .row.sel{background:rgba(255,46,77,.5)}
-#sb .ga .ping i{border-radius:0;transform:rotate(45deg);width:6px;height:6px}
-#sb .ga #sbList::-webkit-scrollbar{width:4px}
-#sb .ga #sbList::-webkit-scrollbar-thumb{background:var(--red)}
+/* McWeap = ikon senjata fon SA-MP gtaweap3.ttf (sama PC CDeathWindow). Fail SA-MP, tak masuk repo: S9c native baca dari
+   folder data (SAMP/fonts/gtaweap3.ttf) dan hantar base64 (MC.recv 'wfont' -> FontFace), lihat loadWeapFont */
 /* 8. kill feed gaya A: baris selari gelap, hujung kanan merah, ikon fon SA-MP */
 #kf .kfp{height:24px;border-radius:0;border:0;padding:0 12px 0 12px;gap:8px;font-family:McMono,monospace;font-weight:400;font-size:12.5px;
   background:linear-gradient(90deg,rgba(10,4,8,.9) 70%,rgba(255,46,77,.18));box-shadow:inset -2px 0 0 var(--red);
@@ -362,13 +412,13 @@ body.spw #kf{visibility:hidden}
   clip-path:polygon(14px 0,16.83px 0,2px 14.83px,2px 100%,0 100%,0 14px)}
 #heTool::before{top:0!important;bottom:0!important;width:auto!important;right:0;z-index:5;pointer-events:none;
   clip-path:polygon(12px 0,14.83px 0,2px 12.83px,2px 100%,0 100%,0 12px)}
-/* kotak input (bar chat, carian senarai pemain, input dialog): garis biru 1px termasuk serong kanan-atas */
-.gain,#dl .ga .dinp{position:relative;border:0!important;background:rgba(0,0,0,.45)!important}
-.gain::before,#dl .ga .dinp::before{content:"";position:absolute;inset:0;pointer-events:none;background:rgba(62,230,255,.45);
+/* kotak input gaya A (bar chat): garis biru 1px termasuk serong kanan-atas. S10: carian senarai pemain + input dialog
+   kini gaya B (#sb .gain, #dl .dinp) */
+.gain{position:relative;border:0!important;background:rgba(0,0,0,.45)!important}
+.gain::before{content:"";position:absolute;inset:0;pointer-events:none;background:rgba(62,230,255,.45);
   clip-path:polygon(evenodd,0 0,calc(100% - var(--k)) 0,100% var(--k),100% 100%,0 100%,0 0,
     1px 1px,1px calc(100% - 1px),calc(100% - 1px) calc(100% - 1px),calc(100% - 1px) calc(var(--k) + .41px),calc(100% - var(--k) - .41px) 1px,1px 1px,0 0)}
 .gain{--k:9px}
-#dl .ga .dinp{--k:10px}
 /* cip arahan bar chat: selari, garis 1px pada 4 sisi (dulu sisi serong tiada garis) */
 #cb .chip{position:relative;border:0!important;--bd:rgba(255,46,77,.35)}
 #cb .chip.on,#cb .chip.del{--bd:var(--red)}
@@ -452,7 +502,9 @@ body.dlo #isl{display:none!important}   /* dialog dibuka: tajuk sudah dlm dialog
    wayar bersiku titik -> baris aktif. Animasi CSS: glitch masuk / keluar (scrIn launcher), nafas bingkai (navglow),
    kilat sapu, garis imbas, stereng goyang, kerusi denyut, kursor, riak ketik, bar "Entering...". Titik + wayar ikut pintu
    kenderaan dalam rAF (gLoop). Zon panel: kanan tengah, bawah log chat + panel kekunci, kiri butang GTA. Tiada kuning. */
+@font-face{font-family:LInter;src:url(../launcher/media/fonts/inter-latin-400-normal.woff2);font-weight:400}
 @font-face{font-family:LInter;src:url(../launcher/media/fonts/inter-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:LInter;src:url(../launcher/media/fonts/inter-latin-700-normal.woff2);font-weight:700}   /* S10 gaya B */
 #gx{position:fixed;inset:0;z-index:21;pointer-events:none}
 #gx.hide,body.spw #gx,body.mdl #gx,body.cb #gx,body.kb #gx,body.kbj #gx{display:none}
 #gw{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
@@ -856,14 +908,11 @@ body.pm .pill:active,body.pm .round:active{transform:none}
 <!-- 1. senarai pemain -->
 <div id="sb" class="hide">
   <div class="dim" data-close="sb"></div>
-  <div class="panel glass ga">
+  <div class="panel glass">
     <div class="head gahd">
-      <div class="gat gx">Players</div>
+      <div class="gat gx">Players</div><span class="sbn hide" id="sbN"></span>
       <div class="gain" id="sbSearch"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
         <input id="sbQ" placeholder="Search name / ID" maxlength="24"></div>
-      <div class="gasq" id="sbGame" title="Game settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></div>
-      <div class="gasq" id="sbHud" title="Arrange HUD"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="4" rx="2"/><rect x="13" y="10" width="8" height="10" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/></svg></div>
-      <div class="gasq" id="sbVoice" title="Voice settings"><svg class="ico" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
       <div class="gasq" data-close="sb"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
     </div>
     <div class="row h"><div>ID</div><div>NAME</div><div class="r">SCORE</div><div class="r">PING</div></div>
@@ -906,10 +955,10 @@ body.pm .pill:active,body.pm .round:active{transform:none}
   </div>
 </div>
 
-<!-- 1. dialog SA-MP (gaya Pulau Dinamik) -->
+<!-- 1. dialog SA-MP (S10 gaya B bingkai launcher) -->
 <div id="dl" class="hide">
   <div class="dim"></div>
-  <div class="panel glass ga">
+  <div class="panel glass">
     <div class="gahd"><div class="gat gx" id="dlT"></div><span class="gatag" id="dlTag"></span></div>
     <div id="dlBody" style="display:flex;flex-direction:column;gap:8px;min-height:0;flex:1 1 auto"></div>
     <div class="gaft"><div class="gabtn" id="dlB2">Cancel</div><div class="gaglow"><div class="gabtn p" id="dlB1">OK</div></div></div>
@@ -1252,7 +1301,8 @@ function pingCol(p){return p<80?'#30D158':(p<150?'#FF9F45':'#FF2E4D')}   /* 4 Di
 function openSb(){if(S.sb)return;S.sb=true;$('sb').classList.remove('hide');$('sbQ').value='';send('sb_open');renderSb();syncModal()}
 function closeSb(){if(!S.sb)return;S.sb=false;$('sb').classList.add('hide');try{$('sbQ').blur()}catch(e){}send('sb_close');syncModal()}
 function renderSb(){
-  var q=$('sbQ').value.trim().toLowerCase(),h='',n=0;
+  var q=$('sbQ').value.trim().toLowerCase(),h='',n=0,sn=$('sbN');
+  sn.textContent=String(S.players.length);sn.classList.toggle('hide',!S.players.length);   /* S10 gaya B: cip "N ONLINE" */
   for(var k=0;k<S.players.length;k++){
     var p=S.players[k];
     if(q&&String(p[0])!==q&&String(p[1]).toLowerCase().indexOf(q)<0)continue;
@@ -1271,8 +1321,6 @@ $('sbList').addEventListener('click',function(e){
   send('sb_click',id);   // OnPlayerClickPlayer (sumber: scoreboard)
   setTimeout(closeSb,140);
 });
-$('sbVoice').addEventListener('click',function(){closeSb();openGs(4)});
-$('sbHud').addEventListener('click',function(){closeSb();setTimeout(openHud,60)});
 
 /* ================= 2. KILL FEED ================= */
 var IC={
@@ -1730,7 +1778,6 @@ function islandBody(){
   if(S.se)return '<span class="dot"></span><span>'+esc(S.seTxt||'Tap an object to select')+'</span>';
   if(S.mn&&S.menu)return '<span class="dot"></span><span>'+esc(clean(S.menu.t)||'Menu')+'</span>';
   if(S.vc)return '<span class="dot"></span><span>Voice Settings</span>'+(S.vcData&&S.vcData.bl.length?'<span class="sub">· '+S.vcData.bl.length+' blocked</span>':'');
-  if(S.sb)return '<span class="dot"></span><span>'+esc(clean(S.srv)||'Server')+' · '+S.count+' players</span>';
   /* UIA9: label English (item 15 demo: RECONNECTING), penerangan English; sama PC mc_island_net */
   if(S.netDown)return S.netKind===2?'<span class="spin"></span><span>Server restarting…</span>':'<span class="spin"></span><span>Reconnecting…</span>';
   if(S.mic.st===2){var s=Math.max(0,Math.floor((Date.now()-S.mic.t0)/1000));return '<span class="dot"></span>'+wave('r')+'<span>Mic Locked</span><span class="sub">· '+Math.floor(s/60)+':'+('0'+s%60).slice(-2)+'</span>'}
@@ -1757,8 +1804,12 @@ function island(){
   i.classList.toggle('net',S.netDown&&!noteCur&&!anyModal());
   i.classList.toggle('err',!!(noteCur&&noteCur.cls==='err'));
   var b=islandBody();
-  i.classList.toggle('cnt',!b);
-  i.innerHTML=b||('<span class="dot"></span><span class="t">'+S.count+(S.count===1?' Player':' Players')+'</span>');
+  /* S10 (user 17 Dis 23:23 "notification aku tak nak show pemain"): pulau = notifikasi sahaja, tiada bilangan pemain
+     (dulu "N Players" masa biasa + "server · N players" masa senarai pemain dibuka). Tiada notifikasi = pulau tersorok;
+     senarai pemain dibuka dengan butang TAB panel kekunci (bilangan dalam cip "N ONLINE" senarai). */
+  if(!b){i.classList.add('hide');updHot();return}
+  i.classList.remove('cnt');
+  i.innerHTML=b;
   updHot();
 }
 /* ---------- S2. SKRIN PILIH KELAS: native "spawn" {v,c,n,s}; butang -> sp_prev / sp_spawn / sp_next ---------- */
@@ -2188,7 +2239,6 @@ $('gsBody').addEventListener('input',function(e){
 $('gsBody').addEventListener('change',function(e){var r=e.target;if(!r.getAttribute)return;
   if(r.getAttribute('data-gk')){send('gs_samp',r.getAttribute('data-gk'),+r.value);return}
   if(r.getAttribute('data-gi')==='1')gsSet(1,+r.value,true)});
-$('sbGame').addEventListener('click',function(){closeSb();openGs()});
 
 /* ================= PETA 3B (butang Kembali) ================= */
 S.mp=false;

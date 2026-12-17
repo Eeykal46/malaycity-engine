@@ -101,10 +101,14 @@
 // S9k: tetapan server + carjack. OnGameModeInit: DisableInteriorEnterExits (penanda kuning hilang semua fasa). Taip
 // /s9k: NRG-500 dengan bonus stunt OFF lalu ON (wheelie), kemudian Sultan kau dan MC_Walker diletak di kerusi pemandu =
 // "Car jacked!" (kau keluar 1 m atas). Server cetak keadaan kau + dia lepas rampasan.
+// S10: dialog + senarai pemain. Taip /s10: 6 gaya dialog satu per satu (jawab ikut mesej: OK, taip hello MALAYCITY,
+// pilih Item B, taip secret12 + Quit, pilih Sawnoff, pilih Sultan), dialog yang server sorok sendiri (ShowPlayerDialog
+// -1), lepas tu buka senarai pemain (TAB) dan ketik MC_Walker (atau pemain lain / diri sendiri) = OnPlayerClickPlayer.
+// Setiap langkah tunggu jawapan sampai 30 s. Server cetak setiap OnDialogResponse.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S9k"
+#define TEST_PHASE "S10"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -190,7 +194,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -3697,6 +3701,142 @@ public TestS9kStep(playerid)
     return 1;
 }
 
+// ---- S10 dialog + senarai pemain ----
+// ShowPlayerDialog 6 gaya (RPC 61) + OnDialogResponse (RPC 62: butang, item, teks macam client SA-MP), dialog disorok
+// server (dialogid -1, tiada jawapan), OnPlayerClickPlayer (RPC 23, ketik pemain dalam senarai pemain, sumber 0).
+// Langkah seterusnya bila jawapan sampai (bot CI 1 s), atau selepas 30 s tanpa jawapan.
+
+#define S10_DIALOG 1000  // dialog langkah n = 1000 + n
+#define S10_WAIT 30000
+
+forward TestS10Step(playerid, step);
+forward TestS10Timeout(playerid, step);
+
+stock S10Go(playerid, step, delay)
+{
+    SetPVarInt(playerid, "s10", step);
+    SetTimerEx("TestS10Step", delay, false, "ii", playerid, step);
+}
+
+public TestS10Step(playerid, step)
+{
+    if (!IsPlayerConnected(playerid) || GetPVarInt(playerid, "s10") != step)
+    {
+        return 0;
+    }
+    switch (step)
+    {
+        case 1:
+        {
+            ShowPlayerDialog(playerid, S10_DIALOG + 1, DIALOG_STYLE_MSGBOX, "S10 Message",
+                             "{FFFFFF}Line one\n\t{3EE6FF}Line two (tab + colour)", "OK", "");
+            S5bSay(playerid, "[TEST S10] step 1: message box: press OK");
+        }
+        case 2:
+        {
+            ShowPlayerDialog(playerid, S10_DIALOG + 2, DIALOG_STYLE_INPUT, "S10 Input",
+                             "Type {3EE6FF}hello MALAYCITY{FFFFFF} and press Send", "Send", "Cancel");
+            S5bSay(playerid, "[TEST S10] step 2: input: type hello MALAYCITY, press Send");
+        }
+        case 3:
+        {
+            ShowPlayerDialog(playerid, S10_DIALOG + 3, DIALOG_STYLE_LIST, "S10 List",
+                             "Item A\n{FF2E4D}Item B\nItem C\nItem D", "Pick", "Back");
+            S5bSay(playerid, "[TEST S10] step 3: list: pick Item B (red), press Pick");
+        }
+        case 4:
+        {
+            ShowPlayerDialog(playerid, S10_DIALOG + 4, DIALOG_STYLE_PASSWORD, "S10 Password",
+                             "Type secret12 and press Quit (the right button)", "Login", "Quit");
+            S5bSay(playerid, "[TEST S10] step 4: password: type secret12, press Quit");
+        }
+        case 5:
+        {
+            ShowPlayerDialog(playerid, S10_DIALOG + 5, DIALOG_STYLE_TABLIST, "S10 Tablist",
+                             "Deagle\t$5000\t100\n{FF0000}Sawnoff\t$5000\t100\nPistol\t$1000\t50", "Buy", "Close");
+            S5bSay(playerid, "[TEST S10] step 5: tablist: pick Sawnoff (red), press Buy");
+        }
+        case 6:
+        {
+            ShowPlayerDialog(playerid, S10_DIALOG + 6, DIALOG_STYLE_TABLIST_HEADERS, "S10 Shop",
+                             "Vehicle\tPrice\nInfernus\t{4ADE80}$95000\nSultan\t{4ADE80}$35000", "Buy", "Close");
+            S5bSay(playerid, "[TEST S10] step 6: tablist with headers: pick Sultan, press Buy");
+        }
+        case 7:
+        {
+            ShowPlayerDialog(playerid, S10_DIALOG + 7, DIALOG_STYLE_MSGBOX, "S10 Hide",
+                             "The server hides this dialog in 3 s.\nDo not press anything.", "OK", "");
+            S5bSay(playerid, "[TEST S10] step 7: the server hides this dialog in 3 s, do not press anything");
+            S10Go(playerid, 8, 3000);
+            return 1;
+        }
+        case 8:
+        {
+            ShowPlayerDialog(playerid, -1, DIALOG_STYLE_MSGBOX, "", "", "", "");  // SA-MP: dialogid -1 = tutup
+            S5bSay(playerid, "[TEST S10] step 8: dialog 1007 hidden by the server (ShowPlayerDialog -1)");
+            S10Go(playerid, 9, 2500);
+            return 1;
+        }
+        case 9:
+        {
+            S5bSay(playerid, "[TEST S10] step 9: open the player list (TAB) and tap a player (yourself is fine, NPC bots are not listed)");
+        }
+        default:
+        {
+            SetPVarInt(playerid, "s10", 99);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S10] done");
+            printf("[TEST S10] done: id %d, all S10 steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    SetTimerEx("TestS10Timeout", S10_WAIT, false, "ii", playerid, step);
+    return 1;
+}
+
+public TestS10Timeout(playerid, step)
+{
+    if (!IsPlayerConnected(playerid) || GetPVarInt(playerid, "s10") != step)
+    {
+        return 0;
+    }
+    printf("[TEST S10] step %d: no answer in %d s, next step", step, S10_WAIT / 1000);
+    S10Go(playerid, step + 1, 100);
+    return 1;
+}
+
+public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
+{
+    printf("[TEST S10] OnDialogResponse id %d: dialog %d, response %d, listitem %d, inputtext \"%s\" (%d)", playerid,
+           dialogid, response, listitem, inputtext, strlen(inputtext));
+    new step = GetPVarInt(playerid, "s10");
+    if (step >= 1 && step <= 6 && dialogid == S10_DIALOG + step)
+    {
+        new text[144];
+        format(text, sizeof text, "[TEST S10] dialog %d answered: button %d, item %d, text \"%s\"", dialogid,
+               response, listitem, inputtext);
+        SendClientMessage(playerid, COLOR_OK, text);
+        S10Go(playerid, step + 1, 1500);
+    }
+    return 1;
+}
+
+public OnPlayerClickPlayer(playerid, clickedplayerid, source)
+{
+    new name[MAX_PLAYER_NAME], other[MAX_PLAYER_NAME], text[144];
+    GetPlayerName(playerid, name, sizeof name);
+    GetPlayerName(clickedplayerid, other, sizeof other);
+    printf("[TEST S10] OnPlayerClickPlayer: %s (id %d) clicked %s (id %d), source %d", name, playerid, other,
+           clickedplayerid, source);
+    format(text, sizeof text, "[TEST S10] you tapped %s (id %d) in the player list (source %d)", other, clickedplayerid,
+           source);
+    SendClientMessage(playerid, COLOR_OK, text);
+    if (GetPVarInt(playerid, "s10") == 9)
+    {
+        S10Go(playerid, 10, 1000);
+    }
+    return 1;
+}
+
 // SA-MP tiada sync projektil: setiap game buat roket / bom tangan / api pemain lain sendiri ikut senjata + kekunci dia.
 // Bot CI: mesej "walker: ..." = "fire" (bidik + tembak RPG) / "hold:<s>" (KEY_FIRE ditahan). NPC laptop: rakaman
 // mc_arms sekali (MC_S9F_ARMS). Telefon kedua bernama MC_Walker: ikut mesej sendiri. Semua ke timur sepanjang jalan,
@@ -4473,6 +4613,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS9bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S9B] /s9b received: the bullet + damage test starts");
         printf("[TEST S9B] sequence started by /s9b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s10", true))
+    {
+        new step = GetPVarInt(playerid, "s10");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S10] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S10] /s10 received: the dialog + player list test starts");
+        printf("[TEST S10] sequence started by /s10 (id %d)", playerid);
+        S10Go(playerid, 1, 1000);
         return 1;
     }
     if (!strcmp(cmdtext, "/s9k", true))
