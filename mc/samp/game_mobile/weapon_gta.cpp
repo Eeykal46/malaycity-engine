@@ -3,9 +3,12 @@
 // Bidik ikut cara AI GTA (CTaskComplexGoToPointAiming + CTaskSimpleGunControl): task sekunder CTaskSimpleUseGun
 // dikawal setiap frame (ControlGun), gerak semasa bidik = animasi strafe senjata (ControlGunMove, task jalan dibuang),
 // ped pandang ikut arah sync. Senjata pemain lain diberi 0 peluru: GTA main animasi tembak (sentak tangan) tapi
-// CWeapon::Fire pulang awal tanpa peluru, jadi tiada damage dari ped ni (peluru pemain lain = S9 bullet sync 206).
-// Kilat, cahaya, asap, bunyi + kelongsong dibuat di sini ikut masa tembak animasi (macam CTaskSimpleUseGun::FireGun +
-// CWeapon::FireInstantHit). Tiada hook: GTA dipanggil ikut nama dari remote_process (pintu CGame::Process).
+// CWeapon::Fire pulang awal tanpa peluru. Kilat, cahaya, asap, bunyi + kelongsong dibuat di sini ikut masa tembak
+// animasi (macam CTaskSimpleUseGun::FireGun + CWeapon::FireInstantHit). Tiada hook: GTA dipanggil ikut nama dari
+// remote_process (pintu CGame::Process).
+// S9e (A3 + A4): peluru = combat_gta.cpp. Lag compensation hidup: peluru datang dari 206 (dimain semula dengan peluru
+// GTA, garis lalu titik kena penembak). Mati (tiada 206): setiap tembakan di sini juga peluru GTA dari muncung ke titik
+// bidik dia (remote_free_shot), mangsa kira kena macam SA-MP PC.
 // S9d (docs/SAMP_TERTINGGAL.md A1 + A2): client SA-MP PC jadikan pemain lain CPlayerPed dengan pad sendiri, jadi GTA
 // buat tumbukan + drive-by pemandu dia. Ped kita ped skrip, jadi: tumbukan = CTaskSimpleFight dikawal setiap frame
 // (macam CTaskSimplePlayerOnFoot::PlayerControlFighter), drive-by pemandu = animasi + peluru GTA sebenar macam
@@ -287,15 +290,22 @@ void shots(uint16_t id, Gun &g, CPed *ped, CTaskSimpleUseGun *gun, const CVector
                prev <= fire2;
     }
     if (right)
+    {
         shot_fx(ped, wi, false, point);
+        mcsamp::game::remote_free_shot(id, ped, false, point);
+    }
     if (left)
+    {
         shot_fx(ped, wi, true, point);
+        mcsamp::game::remote_free_shot(id, ped, true, point);
+    }
     if (!right && !left)
         return;
     g.last_shot = now;
     if (++g.shots == 1 || g.shots % 100 == 0)
-        mc_samp_log("remote player %u: shot effect #%u (weapon %u, no bullet: S9)", (unsigned)id, g.shots,
-                    (unsigned)g.weapon);
+        mc_samp_log("remote player %u: shot effect #%u (weapon %u, bullet %s)", (unsigned)id, g.shots,
+                    (unsigned)g.weapon,
+                    mcsamp::game::remote_free_shots() ? "fired here: lag compensation off" : "from packet 206");
 }
 // S8d: titik drive-by = aim 203 kalau ada, kalau tiada = 20 m keluar tingkap sisi kerusi (kiri untuk belakang kiri)
 CVector driveby_point(const Gun &g, CPed *ped)
@@ -622,7 +632,8 @@ void remote_driveby(uint16_t id, bool want, bool has_point, float x, float y, fl
 // S8d: drive-by penumpang pemain lain (sync 211 bit 6; client lama 22 Okt StartPassengerDriveByMode(true) = senjata apa
 // pun yang dia pegang, cuba semula 1 s sekali). Task AI CTaskSimpleGangDriveBy (TASK_DRIVE_BY lewat event skrip, kadar
 // tembak AI 0) dengan sasaran = titik aim 203 setiap bingkai. Ped pemain lain 0 peluru (S5c), jadi kesan tembakan
-// (tanpa peluru: S9) dibuat sendiri ikut kekunci FIRE dalam 211 + kadar senjata.
+// dibuat sendiri ikut kekunci FIRE dalam 211 + kadar senjata. Peluru (S9e): 206 penumpang (SA-MP hantar), atau lag
+// compensation mati = peluru GTA dari sini (remote_free_shot).
 void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now)
 {
     (void)now;
@@ -676,10 +687,12 @@ void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now)
     if (g.last_shot != 0 && t - g.last_shot < (uint32)(rate > 40 ? rate : 40))
         return;
     shot_fx(ped, wi, false, point);
+    remote_free_shot(id, ped, false, point);
     g.last_shot = t;
     if (++g.driveby_shots == 1 || g.driveby_shots % 100 == 0)
-        mc_samp_log("remote player %u: drive-by shot effect #%u (weapon %u, no bullet: S9)", (unsigned)id,
-                    g.driveby_shots, (unsigned)g.weapon);
+        mc_samp_log("remote player %u: drive-by shot effect #%u (weapon %u, bullet %s)", (unsigned)id,
+                    g.driveby_shots, (unsigned)g.weapon,
+                    remote_free_shots() ? "fired here: lag compensation off" : "from packet 206");
 }
 void remote_melee(uint16_t id, uint8_t weapon)
 {

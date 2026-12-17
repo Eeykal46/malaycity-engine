@@ -6,6 +6,7 @@
 
 #include "../../mc/samp/core/combat.h"
 #include "../../mc/samp/core/game.h"
+#include "../../mc/samp/core/network.h"
 #include "../../mc/samp/core/vehicle_mods.h"
 
 #include <algorithm>
@@ -471,31 +472,46 @@ void fake_damage(bool taking, uint16_t other, uint32_t weapon)
                 amount, (unsigned)weapon, blocked ? " blocked by the team check" : "", P.health);
 }
 
-// S9b: peluru pemain lain (jambatan sebenar: jejak + kesan hentaman + rosak GTA lewat pintu #38)
-bool remote_bullet(uint16_t shooter, const Bullet &b, bool hurt_me, bool hurt_vehicle)
+// S9b / S9e: peluru pemain lain. Jambatan sebenar: ped penembak tembak semula peluru GTA (pintu #40 paksa garis lalu
+// titik kena), rosak kita lewat pintu #38 (pasukan sama disekat di situ). Palsu: kena kita = fake_damage (pintu #38),
+// kena kenderaan kita = log sahaja.
+bool remote_bullet(uint16_t shooter, const Bullet &b, bool allow_me, bool allow_vehicle)
 {
     const bool present = shooter < 1004 && Remotes[shooter].present;
+    const bool on_me = b.type == 1 && b.id == mcsamp::settings().my_id;
+    const bool my_car = b.type == 2 && InVehicle != 0xFFFF && b.id == InVehicle;
     mc_samp_log("FAKE remote_bullet from id %u: type %u id %u weapon %u%s%s%s", (unsigned)shooter, (unsigned)b.type,
-                (unsigned)b.id, (unsigned)b.weapon, hurt_me ? ", hurts me" : "", hurt_vehicle ? ", hurts my vehicle" : "",
+                (unsigned)b.id, (unsigned)b.weapon,
+                on_me ? (allow_me ? ", hurts me" : ", misses me (not spawned)") : "",
+                my_car ? (allow_vehicle ? ", hits my vehicle" : ", passes my vehicle (vehicle friendly fire)") : "",
                 present ? "" : " (not streamed)");
     if (!present)
         return false;
-    if (hurt_me && b.type == 1 && !P.dead)
+    if (on_me && allow_me && !P.dead)
         fake_damage(true, shooter, b.weapon);
     return true;
 }
 
+// S9e: mod lag compensation dari InitGame (jambatan sebenar: 0 = tembakan pemain lain jadi peluru GTA dari bidikan dia)
+void lag_compensation(uint8_t mode)
+{
+    mc_samp_log("FAKE lag compensation %u (%s)", (unsigned)mode,
+                mode ? "bullets of other players from packet 206" : "other players' shots fire their own GTA bullets");
+}
+
 // S9b: pencetus samp_test "hit" / "miss" (pintu #37 + #38: tembakan kita kena pemain lain pertama dalam strim / kena
-// dinding 20 m timur) dan "hurt" (pintu #38: dia tumbuk kita)
+// dinding 20 m timur) dan "hurt" (pintu #38: dia tumbuk kita). S9e: "hitcar" (pintu #37: tembakan kena kenderaan
+// pemain lain pertama yang duduk dalam kenderaan, jenis 2, tiada RPC 115 macam SA-MP)
 void fake_combat_action(const char *action)
 {
+    const bool car = !strcmp(action, "hitcar");
     uint16_t id = 0xFFFF;
     for (uint16_t i = 0; i < 1004 && id == 0xFFFF; ++i)
-        if (Remotes[i].present)
+        if (Remotes[i].present && (!car || Remotes[i].vehicle != 0xFFFF))
             id = i;
     if (id == 0xFFFF)
     {
-        mc_samp_log("FAKE %s: no remote player streamed", action);
+        mc_samp_log("FAKE %s: no remote player streamed%s", action, car ? " in a vehicle" : "");
         return;
     }
     const FakeRemote &r = Remotes[id];
@@ -516,6 +532,18 @@ void fake_combat_action(const char *action)
         mc_samp_log("FAKE shot hits remote player %u (weapon %u)", (unsigned)id, (unsigned)weapon);
         mcsamp::combat_local_bullet(b);
         fake_damage(false, id, weapon);
+    }
+    else if (car)
+    {
+        b.type = 2;
+        b.id = r.vehicle;
+        b.hit[0] = r.x;
+        b.hit[1] = r.y;
+        b.hit[2] = r.z + 0.4f;
+        b.offset[2] = 0.4f;
+        mc_samp_log("FAKE shot hits vehicle %u of remote player %u (weapon %u)", (unsigned)r.vehicle, (unsigned)id,
+                    (unsigned)weapon);
+        mcsamp::combat_local_bullet(b);
     }
     else if (!strcmp(action, "miss"))
     {
@@ -2352,7 +2380,7 @@ void fake_shot_by()
     mcsamp::game::fake_shot_by_first_remote();
 }
 
-// S9b: pencetus "hit" / "miss" / "hurt" (samp_test.cpp)
+// S9b: pencetus "hit" / "miss" / "hurt", S9e: "hitcar" (samp_test.cpp)
 void fake_combat(const char *action)
 {
     mcsamp::game::fake_combat_action(action);

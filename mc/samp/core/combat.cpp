@@ -205,11 +205,12 @@ void packet_bullet(Packet *p)
     const bool on_me = b.type == 1 && b.id == me;
     const bool in_car = b.type == 2 && b.id != NoVehicle &&
                         (b.id == car || vehicles_local_passenger_seat(b.id) != 0);
-    const bool hurt_me = spawned && !team && (on_me || in_car);
+    const bool hurt_me = spawned && !team && (on_me || in_car);  // untuk log; rosak sebenar = GTA + pintu #38
     // EnableVehicleFriendlyFire (InitGame): kenderaan rakan sepasukan tak boleh dirosakkan
-    const bool car_blocked = team && settings().vehicle_friendly_fire != 0;
+    const bool car_blocked = combat_vehicle_blocked(shooter);
     const bool hurt_vehicle = spawned && b.type == 2 && car != NoVehicle && b.id == car && !car_blocked;
-    const bool shown = game::remote_bullet(shooter, b, hurt_me, hurt_vehicle);
+    // S9e: ped penembak tembak semula peluru GTA (garis lalu titik kena dia); sebelum spawn ped kita tak boleh kena
+    const bool shown = game::remote_bullet(shooter, b, spawned, !car_blocked);
 
     const bool mine = on_me || in_car;
     if (!(mine ? ++MeLogs <= 200 : (++ReceiveLogs <= 30 || BulletsReceived % 100 == 0)))
@@ -282,6 +283,11 @@ void combat_local_bullet(const Bullet &b)
     mc_samp_log("bullet sync sent (packet 206) #%u: weapon %u, hit %s at (%.2f, %.2f, %.2f), offset (%.2f, %.2f, %.2f)",
                 BulletsSent, (unsigned)b.weapon, target, b.hit[0], b.hit[1], b.hit[2], b.offset[0], b.offset[1],
                 b.offset[2]);
+}
+
+bool combat_vehicle_blocked(uint16_t other)
+{
+    return same_team(other) && settings().vehicle_friendly_fire != 0;
 }
 
 bool combat_local_damage(bool taking, uint16_t other, float amount, uint32_t weapon, uint32_t bodypart)

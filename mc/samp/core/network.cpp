@@ -465,6 +465,7 @@ void rpc_init_game(RPCParameters *r)
                 (int)t.spawns_available, t.show_nametags, t.nametag_distance, t.nametag_los, (int)t.player_markers, t.zone_names,
                 t.cj_walk, t.stunt_bonus, t.disable_interior_enter_exits, t.manual_engine_lights, (int)t.onfoot_rate,
                 (int)t.incar_rate, (int)t.weapon_rate, (int)t.send_multiplier, (int)t.lag_compensation, t.lan_mode);
+    game::lag_compensation((uint8_t)t.lag_compensation);  // S9e: 0 = tembakan pemain lain jadi peluru GTA sendiri
     status_card(nullptr);
     if (!EverConnected)
         notice("ok", "Connected", t.server_name);

@@ -78,10 +78,14 @@
 // S9d: tumbukan + drive-by pemandu pemain lain. Taip /s9d: MC_Walker depan kau dengan kayu besbol, dia hayun (kena kau:
 // rosak dari game telefon kau = OnPlayerTakeDamage), kau tumbuk dia, kemudian kau pandu Greenwood dengan Micro Uzi,
 // MC_Walker 6 m di kiri: drive-by kiri (OnPlayerKeyStateChange KEY_LOOK_LEFT + KEY_FIRE), peluru kena dia.
+// S9e: peluru pemain lain = peluru GTA sebenar. Taip /s9e: MC_Walker 5 m utara kau dengan Desert Eagle, dia tembak kau
+// (darah, nyawa turun, OnPlayerTakeDamage dari game kau), kemudian kau dalam Sultan dan dia tembak kereta (lubang
+// peluru, kereta rosak). NPC laptop: rakaman mc_aim tembak ke selatan; NPC tiada 206, jadi peluru hanya bila server
+// lag compensation mati (lagcompmode 0 dalam server.cfg). Lag compensation hidup: guna telefon kedua bernama MC_Walker.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S9d"
+#define TEST_PHASE "S9e"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -160,7 +164,7 @@ stock ResetTestState(playerid)
 {
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
-        "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys"
+        "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -2908,6 +2912,128 @@ public TestS9aStep(playerid)
     return 1;
 }
 
+// ---- S9e peluru pemain lain = peluru GTA sebenar ----
+// Langkah 2: MC_Walker tembak kau. Bot CI: mesej "walker: shoot me now" = "hit" (206 jenis 1 + GiveDamage; game kau
+// main semula peluru GTA, kena = TakeDamage). Telefon kedua: tembak sendiri. NPC laptop: rakaman mc_aim (M4 bidik +
+// tembak 8-12 s, Desert Eagle 12-16 s, muka ke selatan = ke kau): peluru hanya bila lagcompmode 0. Langkah 3: kau dalam
+// Sultan 10 m selatan dia (NPC: tembakan Desert Eagle kena kereta), bot CI "walker: shoot the car now" = "hitcar"
+// (206 jenis 2). Rosak dicetak OnPlayerGiveDamage / OnPlayerTakeDamage / OnPlayerWeaponShot (S9b).
+
+#define S9E_X 2493.0       // 5 m selatan tempat rakaman NPC mc_aim (npc/make_rec.py SHOW_X, jalan y -1674)
+#define S9E_Y -1679.0
+#define S9E_Z 13.5
+#define S9E_WALKER_Y -1674.0
+#define S9E_CAR_Y -1684.0  // Sultan 10 m selatan MC_Walker, muka ke timur
+#define S9E_CAR_Z 13.4
+
+forward TestS9eStep(playerid);
+
+public TestS9eStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s9e"), delay = 4000, car;
+    new walker = WalkerId;
+    if (walker != INVALID_PLAYER_ID && !IsPlayerConnected(walker))
+    {
+        walker = INVALID_PLAYER_ID;
+    }
+    new bool:npc = walker != INVALID_PLAYER_ID && IsPlayerNPC(walker);
+    switch (step)
+    {
+        case 1:
+        {
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerInterior(playerid, 0);
+            SetPlayerPos(playerid, S9E_X, S9E_Y, S9E_Z);
+            SetPlayerFacingAngle(playerid, 0.0);
+            SetPlayerHealth(playerid, 100.0);
+            SetPlayerTeam(playerid, NO_TEAM);
+            ResetPlayerWeapons(playerid);
+            if (walker != INVALID_PLAYER_ID)
+            {
+                SetPlayerVirtualWorld(walker, 0);
+                SetPlayerInterior(walker, 0);
+                SetPlayerTeam(walker, NO_TEAM);
+                if (!npc)
+                {
+                    SetPlayerPos(walker, S9E_X, S9E_WALKER_Y, S9E_Z);
+                    SetPlayerFacingAngle(walker, 180.0);
+                    SetPlayerHealth(walker, 100.0);
+                    ResetPlayerWeapons(walker);
+                    GivePlayerWeapon(walker, WEAPON_DEAGLE, 100);
+                    SetPlayerArmedWeapon(walker, WEAPON_DEAGLE);
+                }
+            }
+            S5bSay(playerid, "[TEST S9E] step 1: MC_Walker stands 5 m north of you, facing you");
+            delay = 3000;
+        }
+        case 2:
+        {
+            if (npc)
+            {
+                SendClientMessage(walker, -1, S5C_NPC_AIM);
+                S5bSay(playerid, "[TEST S9E] step 2: MC_Walker (NPC) aims and fires at you: GTA bullets only with lagcompmode 0");
+                delay = 12000;
+            }
+            else if (walker != INVALID_PLAYER_ID)
+            {
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9E] walker: shoot me now");
+                S5bSay(playerid, "[TEST S9E] step 2: MC_Walker shoots you: a real GTA bullet in your game (blood, health down)");
+            }
+            else
+            {
+                S5bSay(playerid, "[TEST S9E] step 2: no walker, nobody shoots");
+                delay = 1000;
+            }
+        }
+        case 3:
+        {
+            car = CreateVehicle(560, S9E_X, S9E_CAR_Y, S9E_CAR_Z, 90.0, 1, 1, -1);
+            SetPVarInt(playerid, "s9ecar", car);
+            PutPlayerInVehicle(playerid, car, 0);
+            if (walker != INVALID_PLAYER_ID && !npc)
+            {
+                SendClientMessage(walker, COLOR_TEST, "[TEST S9E] walker: shoot the car now");
+            }
+            S5bSay(playerid, "[TEST S9E] step 3: you sit in a Sultan, MC_Walker shoots the car: bullet holes, the car gets damaged");
+            delay = npc ? 6000 : 5000;
+        }
+        case 4:
+        {
+            RemovePlayerFromVehicle(playerid);
+            S5bSay(playerid, "[TEST S9E] step 4: out of the car");
+            delay = 2000;
+        }
+        case 5:
+        {
+            car = GetPVarInt(playerid, "s9ecar");
+            if (car > 0)
+            {
+                DestroyVehicle(car);
+            }
+            SetPVarInt(playerid, "s9ecar", 0);
+            if (walker != INVALID_PLAYER_ID && !npc)
+            {
+                ResetPlayerWeapons(walker);
+            }
+            delay = 1000;
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S9E] done");
+            printf("[TEST S9E] done: id %d, all S9e steps sent by the server", playerid);
+            SetPVarInt(playerid, "s9e", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s9e", step + 1);
+    SetTimerEx("TestS9eStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- S9d tumbukan + drive-by pemandu pemain lain ----
 // Langkah 2: MC_Walker hayun kayu besbol (bot CI: mesej "walker: swing the bat now" = "swing"); NPC laptop tak boleh
 // menyerang: perlu peranti kedua. Langkah 3: kau tumbuk dia (butang tumbuk; bot CI "swing"). Langkah 5: drive-by kiri
@@ -3414,6 +3540,21 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS9bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S9B] /s9b received: the bullet + damage test starts");
         printf("[TEST S9B] sequence started by /s9b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s9e", true))
+    {
+        new step = GetPVarInt(playerid, "s9e");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S9E] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s9e", 1);
+        SetPVarInt(playerid, "s9ecar", 0);
+        SetTimerEx("TestS9eStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S9E] /s9e received: the GTA bullet test starts");
+        printf("[TEST S9E] sequence started by /s9e (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s9d", true))

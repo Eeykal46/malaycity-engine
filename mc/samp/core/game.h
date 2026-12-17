@@ -469,12 +469,16 @@ void explosion(float x, float y, float z, uint32_t type, float camera_shake);
 // ---- S9b peluru + rosak. Tembakan + rosak pemain sendiri lalu pintu GTA (mc/doors #37 CWeapon::DoBulletImpact, #38
 // CPedDamageResponseCalculator::ComputeDamageResponse, #39 CBulletInfo::Update) terus ke teras combat.h; di sini
 // peluru pemain lain sahaja.
-// 206 dari server: jejak + kesan hentaman di titik pertama garis tembakan kena (CWorld::ProcessLineOfSight sendiri: ped
-// pemain lain tiada peluru GTA). hurt_me: jenis 1 kena kita = rosak walau garis kita tak kena (penembak tentukan,
-// lagcomp), jenis 2 kenderaan yang kita naik = rosak hanya kalau garis kena kita (penumpang terdedah). Rosak lalu
-// CWeapon::GenerateDamageEvent (pintu #38 hantar TakeDamage). hurt_vehicle: kita pandu kenderaan tu = tayar pecah /
-// rosak kenderaan (pemandu urus nyawa kenderaan). Pasukan sudah disemak teras. false = penembak tiada ped (luar strim).
-bool remote_bullet(uint16_t shooter, const Bullet &b, bool hurt_me, bool hurt_vehicle);
+// S9e (docs/SAMP_TERTINGGAL.md A3): 206 dari server dimain semula macam client SA-MP PC: ped penembak tembak peluru GTA
+// sebenar (CWeapon::FireInstantHit), garis dipaksa lalu titik kena dia (pintu #40, macam hook lagcomp SA-MP: hujung =
+// titik x 2 - asal; 206 tanpa entiti tak boleh kena kita / kenderaan kita). GTA buat jejak, darah, kaca, tayar, rosak
+// kenderaan, pelet senapang patah; kena kita = rosak GTA biasa (pintu #38 hantar TakeDamage, pasukan sama disekat di
+// situ). allow_me = kita sudah spawn; allow_vehicle = bukan EnableVehicleFriendlyFire + pasukan sama. false = penembak
+// tiada ped (luar strim).
+bool remote_bullet(uint16_t shooter, const Bullet &b, bool allow_me, bool allow_vehicle);
+// S9e (A4): mod lag compensation server dari InitGame. 0 = server tak hantar 206: tembakan pemain lain (ikut animasi +
+// kekunci, S5c / S8d) jadi peluru GTA dari titik bidik dia, mangsa kira kena (macam SA-MP PC).
+void lag_compensation(uint8_t mode);
 // ---- S9d senjata pemain lain 1 (docs/SAMP_TERTINGGAL.md A1 + A2). Client SA-MP PC: ped pemain lain ialah CPlayerPed
 // dengan pad sendiri, jadi GTA buat tumbukan + drive-by dia. Ped pemain lain kita ped skrip: task GTA diberi terus.
 // Tumbukan / senjata jarak dekat (0..15): satu serangan (KEY_FIRE baru ditekan dalam sync 207). Task tumbuk GTA

@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (39 pintu, 31 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b 17 Dis 2026)
+## Senarai pintu (40 pintu, 31 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e 17 Dis 2026)
 
 Asas SA-MP:
 
@@ -113,15 +113,26 @@ terus keluar, GTA asal tak berubah.
 
 S9b peluru + rosak (17 Dis 2026; `mc/samp/game_mobile/combat_gta.cpp`). SA-MP OFF: setiap fungsi terus keluar, GTA
 asal tak berubah. SA-MP PC dan client lama hook `CWeapon::FireInstantHit` + `CWeapon::ProcessLineOfSight` (peluru, main
-semula tembakan pemain lain) dan `CPedDamageResponseCalculator::ComputeDamageResponse` (rosak). Kita tiada hook: peluru
-pemain lain dilukis jambatan (jejak + kesan hentaman di titik `CWorld::ProcessLineOfSight`), rosak kita lalu
-`CWeapon::GenerateDamageEvent` jadi pintu #38 yang hantar TakeDamage.
+semula tembakan pemain lain) dan `CPedDamageResponseCalculator::ComputeDamageResponse` (rosak). Kita tiada hook: S9b
+lukis peluru pemain lain sendiri (jejak + kesan hentaman); S9e ganti dengan peluru GTA sebenar lewat pintu #40 (bawah).
+Rosak kita lalu pintu #38 yang hantar TakeDamage.
 
 | # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 37 | `Code/Weapons/Weapon.cpp` | `CWeapon::DoBulletImpact`, baris pertama | `mc_samp_bullet(pEntity, pHitEntity, pShotOrigin, pShotTarget, pColPoint, nIncrementalHit, m_eWeaponType);` | Paket 206 (bullet sync): setiap tembakan peluru pemain sendiri (pistol, SMG, senapang, senapang patah, minigun, drive-by penumpang) sampai sini dengan entiti kena + titik kena. Pemain lain = jenis 1 (dalam kenderaan = jenis 2 kenderaan dia, macam SA-MP), kenderaan server = 2, lain = 0. Senapang patah: satu paket setiap das (pelet perantaraan dilangkau). Pemandu tak hantar (SA-MP). |
 | 38 | `Code/Event/Events.cpp` | `CPedDamageResponseCalculator::ComputeDamageResponse`, lepas respons dimulakan (sebelum nyawa dikira) | `if (mc_samp_damage(pVictim, m_pInflictor, m_fRawDamage, m_eWeaponUsed, m_eHitZone)) return;` | RPC 115: semua rosak ped (peluru, tumbukan, letupan, api, kenderaan, jatuh) lalu sini. Kita mangsa = TakeDamage (rosak mentah x 0.33, penyerang = ped / pemandu pemain lain); kita cederakan pemain lain = GiveDamage. Pasukan sama (`SetPlayerTeam`) = return tanpa rosak (friendly fire). Nyawa ped pemain lain tak pernah ditolak game kita (nyawa = sync dia, mati = RPC 166). |
 | 39 | `Code/Weapons/BulletInfo.cpp` | `CBulletInfo::Update`, lepas `CheckForShootingVehicleOccupant` | `mc_samp_sniper_bullet(pBullet->m_pEntBulletOwner, pHitEntity, &colPoint, pBullet->m_eBulletType);` | Sniper dengan teropong (`CWeapon::FireSniper`) guna peluru bergerak, bukan `DoBulletImpact`: 206 bila peluru pemain sendiri kena sesuatu (client lama: sniper dihantar hanya bila kena entiti). |
+
+S9e peluru pemain lain (17 Dis 2026; `mc/samp/game_mobile/combat_gta.cpp`, `docs/SAMP_TERTINGGAL.md` A3 + A4). SA-MP PC
+main semula 206 dengan `CWeapon::FireInstantHit` dari ped penembak, dan hook `CWorld::ProcessLineOfSight` tukar hujung
+garis (titik kena x 2 - asal) supaya peluru lalu titik kena penembak. Kita: ped pemain lain tembak `FireInstantHit`
+(CWeapon sementara, tiada kesan senjata), pintu #40 buat semula garis yang sama sebelum GTA guna (event tembakan,
+pelet senapang patah, `DoBulletImpact`). GTA buat jejak, darah, kaca, tayar, rosak kenderaan; kena kita = pintu #38.
+Server lag compensation mati: tembakan pemain lain (ikut animasi + kekunci) juga peluru GTA, garis ke titik bidik dia.
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 40 | `Code/Weapons/Weapon.cpp` (fail sama dengan pintu #37) | `CWeapon::FireInstantHit`, lepas semua cabang garis tembakan (sebelum `CEventGunShot`) | `mc_samp_shot_line(pEntity, &vecShotOrigin, &vecShotVector, &colPoint, &pHitEntity);` | Tembakan pemain lain yang dimain jambatan sahaja (penembak = ped yang jambatan sedang tembak; tembakan lain dan SA-MP OFF tiada ubah). 206 dengan entiti: hujung garis = titik kena x 2 - asal; 206 tanpa entiti: lalu titik kena dunia dan tak boleh kena ped / kenderaan kita (macam SA-MP); lag compensation mati: ke titik bidik sejauh jarak senjata. `CWorld::ProcessLineOfSight` sebenar (abai ped / kenderaan penembak, termasuk tayar + penunggang), hujung + titik kena + entiti ditulis semula. |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

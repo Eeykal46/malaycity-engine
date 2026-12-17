@@ -1,6 +1,14 @@
 --- a/src/Code/Weapons/Weapon.cpp
 +++ b/src/Code/Weapons/Weapon.cpp
-@@ -1125,6 +1125,7 @@
+@@ -815,6 +815,7 @@
+                            true, true, false, false);
+     }
+ 
++    mc_samp_shot_line(pEntity, &vecShotOrigin, &vecShotVector, &colPoint, &pHitEntity);
+     CEventGunShot eventGunShot(pEntity, vecShotOrigin, vecShotVector,
+                                m_eWeaponType == WEAPONTYPE_PISTOL_SILENCED || m_eWeaponType == WEAPONTYPE_TEARGAS);
+     GetEventGlobalGroup()->Add(eventGunShot, false);
+@@ -1125,6 +1126,7 @@
  void CWeapon::DoBulletImpact(CEntity *pEntity, CEntity *pHitEntity, CVector *pShotOrigin, CVector *pShotTarget,
                               CColPoint *pColPoint, int nIncrementalHit)
  {

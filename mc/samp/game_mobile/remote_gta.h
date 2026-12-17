@@ -28,6 +28,10 @@ void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now);  // S8d: drive
 bool weapon_remote_strafe(uint16_t id, CPed *ped, const CVector &goal, float heading);
 // S9d: laju mendatar sync 207 terakhir pemain ni (m/s; 0 = tiada sync): task tumbuk dilepas bila dia bergerak
 float remote_sync_speed(uint16_t id);
+// S9e (combat_gta.cpp): server lag compensation mati (InitGame) = tembakan pemain lain (kesan S5c / S8d ikut animasi +
+// kekunci) juga peluru GTA sebenar dari muncung ped ke titik bidik dia; mangsa kira kena macam SA-MP PC
+bool remote_free_shots();
+void remote_free_shot(uint16_t id, CPed *ped, bool left, const CVector &point);
 // S6a (vehicle_gta.cpp): kenderaan GTA untuk id SA-MP (NULL = tiada / dibuang GTA) dan sebaliknya (0xFFFF = bukan
 // kenderaan server)
 CVehicle *vehicle_of(uint16_t id);

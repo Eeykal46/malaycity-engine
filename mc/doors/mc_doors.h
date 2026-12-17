@@ -103,6 +103,12 @@ int mc_samp_damage(void *victim, const void *inflictor, float raw, int weapon, i
 // sendiri (pemilik, entiti kena, titik kena, jenis senjata) -> paket 206.
 void mc_samp_sniper_bullet(void *owner, void *hit, void *colpoint, int weapon);
 
+// S9e CWeapon::FireInstantHit, lepas garis tembakan utama (sebelum event tembakan + pelet): penembak, asal garis,
+// hujung garis (CVector, boleh ditukar), titik kena, entiti kena (CEntity *, boleh ditukar). Hanya untuk peluru pemain
+// lain yang dimain semula (206 / lag compensation mati): garis dibuat semula macam hook lagcomp SA-MP PC. Tembakan lain
+// dan SA-MP OFF: tiada ubah.
+void mc_samp_shot_line(void *shooter, void *origin, void *end, void *colpoint, void *hit);
+
 #ifdef __cplusplus
 }
 #endif
