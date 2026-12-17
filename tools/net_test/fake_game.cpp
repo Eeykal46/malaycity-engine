@@ -93,6 +93,10 @@ struct CarKeys
     double until;
 };
 std::vector<CarKeys> CarKeyList;
+// S9h: kamera palsu pemandu kenderaan turret (mod 18 MODE_CAM_ON_A_STRING, depan = sudut ni, konvensyen heading SA-MP;
+// mula = arah kenderaan; pencetus samp_test "turret:<darjah>:<saat>" pusing kamera perlahan-lahan)
+uint16_t TurretCamVehicle = 0xFFFF;
+double TurretYawFrom = 0.0, TurretYawDelta = 0.0, TurretSweepStart = 0.0, TurretSweepTime = 0.0;
 double DriveByUntil; // S9d: samp_test "driveby:left" / "driveby:right": drive-by pemandu 2 s (LOOK + FIRE)
 bool DriveByLeft;
 
@@ -1207,9 +1211,54 @@ void weapon_ammo(int32_t type, int32_t ammo)
     mc_samp_log("FAKE weapon_ammo %d ammo %d", (int)type, (int)ammo);
 }
 
+bool turret_model(int32_t m)  // R5 CVehicle::HasTurret
+{
+    return m == 432 || m == 564 || m == 407 || m == 601;
+}
+
+double turret_yaw_now()
+{
+    double k = 1.0;
+    if (TurretSweepTime > 0.0)
+    {
+        k = (seconds() - TurretSweepStart) / TurretSweepTime;
+        k = k < 0.0 ? 0.0 : k > 1.0 ? 1.0 : k;
+    }
+    return TurretYawFrom + TurretYawDelta * k;
+}
+
+bool turret_camera()  // pemandu kenderaan turret: kamera turret palsu (mula = arah kenderaan)
+{
+    if (InVehicle == 0xFFFF || Seat != 0 || !turret_model(Vehicles[InVehicle].model))
+        return false;
+    if (TurretCamVehicle != InVehicle)
+    {
+        TurretCamVehicle = InVehicle;
+        TurretYawFrom = Vehicles[InVehicle].angle;
+        TurretYawDelta = 0.0;
+        TurretSweepTime = 0.0;
+    }
+    return true;
+}
+
 bool local_aim(Aim &a)
 {
     a = Aim();
+    if (turret_camera())
+    {
+        // S9h: kamera belakang kenderaan, depan ikut sudut kamera turret palsu
+        const FakeVehicle &v = Vehicles[InVehicle];
+        const double yaw = turret_yaw_now() * 3.14159265358979 / 180.0;
+        a.cam_mode = 18;
+        a.fx = (float)-std::sin(yaw);
+        a.fy = (float)std::cos(yaw);
+        a.fz = -0.1f;
+        a.px = v.x - a.fx * 6.0f;
+        a.py = v.y - a.fy * 6.0f;
+        a.pz = v.z + 2.0f;
+        a.aspect = 1.7777f;
+        return true;
+    }
     // kamera di belakang ped, pandang ke utara (+y); bidik = mod 53 (AIMWEAPON), lain = 4 (FOLLOWPED)
     a.cam_mode = aiming_now() ? 53 : 4;
     a.fx = 0.0f;
@@ -1737,6 +1786,72 @@ void remote_vehicle_fire(uint16_t id, uint16_t vehicle, const VehicleFire &f)
     if (f.missile)
         mc_samp_log("FAKE remote_vehicle_fire id %u vehicle %u: missile %s", (unsigned)id, (unsigned)vehicle,
                     f.locked ? "heat-seeking (locked)" : "unguided");
+}
+
+// ---- S9h turret pemain lain. Jambatan sebenar: arah turret ikut depan kamera dia (mod 18) dengan kadar GTA, meriam
+// Rhino = letupan GTA (pencipta ped dia), air bomba / SWAT = CWaterCannons setiap frame. Palsu: log niat + bilangan
+// perubahan aim (kadar aim 203 turret: setiap kitaran sync 200 pengirim).
+struct FakeTurret
+{
+    uint16_t vehicle = 0xFFFF;
+    bool water = false;
+    float fx = 0.0f, fy = 0.0f, fz = 0.0f;
+    int cam_mode = -1;
+    unsigned aim_changes = 0;
+};
+static FakeTurret FakeTurrets[1004];
+
+static int heading_of(float fx, float fy)  // konvensyen SA-MP: depan = (-sin h, cos h)
+{
+    int h = (int)std::lround(std::atan2(-fx, fy) * 180.0 / 3.14159265358979);
+    return ((h % 360) + 360) % 360;
+}
+
+void remote_vehicle_turret(uint16_t id, uint16_t vehicle, const VehicleTurret &t)
+{
+    if (id >= 1004)
+        return;
+    FakeTurret &f = FakeTurrets[id];
+    if (vehicle == 0xFFFF)
+    {
+        if (f.vehicle != 0xFFFF)
+            mc_samp_log("FAKE remote_vehicle_turret id %u: stopped", (unsigned)id);
+        f = FakeTurret();
+        return;
+    }
+    const int model = vehicle < 2000 ? (int)Vehicles[vehicle].model : 0;
+    if (f.vehicle != vehicle)
+    {
+        f = FakeTurret();
+        f.vehicle = vehicle;
+        mc_samp_log("FAKE remote_vehicle_turret id %u vehicle %u model %d: started", (unsigned)id, (unsigned)vehicle,
+                    model);
+    }
+    if (t.aim && (t.fx != f.fx || t.fy != f.fy || t.fz != f.fz))
+    {
+        f.fx = t.fx;
+        f.fy = t.fy;
+        f.fz = t.fz;
+        ++f.aim_changes;
+        if ((int)t.cam_mode != f.cam_mode)
+        {
+            f.cam_mode = t.cam_mode;
+            mc_samp_log("FAKE remote_vehicle_turret id %u vehicle %u model %d: aim camera mode %u, heading %d",
+                        (unsigned)id, (unsigned)vehicle, model, (unsigned)t.cam_mode, heading_of(t.fx, t.fy));
+        }
+        if (f.aim_changes == 20 || f.aim_changes == 100)
+            mc_samp_log("FAKE remote_vehicle_turret id %u vehicle %u model %d: %u aim changes (heading %d)",
+                        (unsigned)id, (unsigned)vehicle, model, f.aim_changes, heading_of(t.fx, t.fy));
+    }
+    if (t.shoot)
+        mc_samp_log("FAKE remote_vehicle_turret id %u vehicle %u model %d: cannon shot (camera mode %u, heading %d)",
+                    (unsigned)id, (unsigned)vehicle, model, (unsigned)t.cam_mode, heading_of(f.fx, f.fy));
+    if (t.water != f.water)
+    {
+        f.water = t.water;
+        mc_samp_log("FAKE remote_vehicle_turret id %u vehicle %u model %d: water %s (heading %d)", (unsigned)id,
+                    (unsigned)vehicle, model, t.water ? "on" : "off", heading_of(f.fx, f.fy));
+    }
 }
 
 // S9f: projektil + senjata kawasan pemain lain. Jambatan sebenar: task baling GTA + projektil dari tangan dia, satchel
@@ -2478,6 +2593,29 @@ void fake_carkeys(const char *spec)
     }
     CarKeyList.push_back({(uint16_t)keys, seconds() + duration});
     mc_samp_log("FAKE car keys %u for %.2f s (vehicle %u)", keys, duration, (unsigned)InVehicle);
+}
+
+// S9h: pencetus samp_test "turret:<darjah>:<saat>": kamera turret palsu pusing <darjah> (positif = ke kiri / lawan jam,
+// konvensyen heading SA-MP) selama <saat>
+void fake_turret(const char *spec)
+{
+    double degrees = 0.0, duration = 0.0;
+    if (std::sscanf(spec, "%lf:%lf", &degrees, &duration) != 2 || duration <= 0.0)
+    {
+        mc_samp_log("FAKE turret camera: bad spec \"%s\"", spec);
+        return;
+    }
+    if (!mcsamp::game::turret_camera())
+    {
+        mc_samp_log("FAKE turret camera: not driving a turret vehicle");
+        return;
+    }
+    TurretYawFrom = mcsamp::game::turret_yaw_now();
+    TurretYawDelta = degrees;
+    TurretSweepStart = seconds();
+    TurretSweepTime = duration;
+    mc_samp_log("FAKE turret camera %+.1f degrees over %.2f s (vehicle %u, heading %.1f -> %.1f)", degrees, duration,
+                (unsigned)InVehicle, TurretYawFrom, TurretYawFrom + degrees);
 }
 
 // S5c: pencetus samp_test "on:<teks>=aim" / "=fire": bidik (dan tembak) selama saat yang diberi

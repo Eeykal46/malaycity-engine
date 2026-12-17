@@ -42,6 +42,9 @@ PAWN bila ada server.
 - **S9g senjata kenderaan udara pemain lain (17 Dis petang) siap, lulus CI** (`S9_PANDUAN.md` bahagian S9g, `/s9g`;
   tiada pintu baru): S9g asal (A6 + C4) dipecah dua. Seterusnya **S9h** = turret Rhino + pancutan air bomba / SWAT,
   kemudian **S9i** = C4 (payung terjun, muncung Hydra, nitro, hidraulik), **S9j** = B1-B4 + A7.
+- **S9h turret pemain lain (17 Dis petang) siap, lulus CI** (`S9_PANDUAN.md` bahagian S9h, `/s9h`; tiada pintu baru):
+  meriam Rhino + air bomba / SWAT ikut kekunci 200, turret ikut depan kamera aim 203 (mod 18); aim sendiri setiap
+  kitaran sync 200 dalam kenderaan turret. Seterusnya **S9i** = C4, kemudian **S9j** = B1-B4 + A7.
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -387,7 +390,7 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | — | Tembakan semula peluru pemain lain macam PC (pintu #40 `FireInstantHit`, peluru GTA sebenar) + server lag compensation mati = tembakan S5c / S8d jadi peluru GTA (S9e, A3 + A4) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Projektil pemain lain: roket (+ pencari haba kunci 1.5 s), bom tangan, gas, molotov, satchel + detonator (satchel dia sahaja, pintu #41), flamethrower, spray, pemadam api; dibuat setiap game ikut KEY_FIRE + bidik dia (S9f, A5, `projectile_gta.cpp`) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Senjata kenderaan udara pemain lain: Hunter (senapang + roket), Seasparrow / RC Baron / Rustler (senapang), Hydra (flare, peluru berpandu, kunci pencari haba); hantar kekunci pad PC sendiri dari masa tembakan GTA (S9g, A6 separuh 1) | sistem | siap (CI 355e86b) | belum | belum | belum |
-| — | Turret pemain lain: Rhino (meriam), pancutan air bomba / SWAT + aim 203 laju untuk turret (S9h, A6 separuh 2) | sistem | belum | belum | belum | belum |
+| — | Turret pemain lain: Rhino (meriam), pancutan air bomba / SWAT, arah turret ikut aim 203 mod 18; aim sendiri setiap kitaran sync 200 bila pandu kenderaan turret (S9h, A6 separuh 2) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Payung terjun / muncung Hydra / nitro / hidraulik pemain lain (S9i, C4) | sistem | belum | belum | belum | belum |
 | — | Tetapan server belum dipakai: EnableZoneNames, AllowInteriorWeapons, DisableInteriorEnterExits, bonus stunt (S9j, B1-B4) | sistem | belum | belum | belum | belum |
 | — | Carjack: pemain lain rampas kereta yang kita pandu (S9j, A7) | sistem | belum | belum | belum | belum |

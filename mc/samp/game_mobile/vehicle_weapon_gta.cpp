@@ -31,7 +31,6 @@ namespace
 {
 constexpr int Slots = 1004;            // MAX_PLAYERS 0.3.7
 constexpr uint16_t NoVehicle = 0xFFFF;
-constexpr uint32 StaleMs = 1000;       // senapang berhenti kalau sync 200 senyap 1 s
 constexpr uint32 FlareMs = 2000;       // GetPlaneWeaponFiringStatus: flare Hydra 2 s sekali
 constexpr float LockCos = 0.866f;      // sasaran pencari haba dalam kon 30 darjah depan
 constexpr float LockRange = 250.0f;
@@ -43,7 +42,6 @@ struct Fire
 {
     uint16_t vehicle = NoVehicle;
     bool guns = false, rocket = false, flare = false, missile = false, locked = false;
-    uint32 time = 0;  // masa GTA sync terakhir
     unsigned bursts = 0, rockets = 0, flares = 0, missiles = 0;
     bool firing_logged = false;
 };
@@ -111,7 +109,6 @@ void remote_vehicle_fire(uint16_t id, uint16_t vehicle, const VehicleFire &f)
         s.missile = true;
         s.locked = f.locked;
     }
-    s.time = CTimer::GetTimeInMilliseconds();
 }
 
 // setiap frame dari remote_process (ped pemain lain dalam kenderaan). Semua masa di sini jam GTA (CTimer): sama dengan
@@ -131,8 +128,9 @@ void vehicle_weapon_remote_apply(uint16_t id, CPed *ped)
         s.guns = s.rocket = s.flare = s.missile = false;
         return;
     }
-    const bool fresh = now - s.time <= StaleMs;
-    if (s.guns && fresh)
+    // kekunci kekal sampai sync 200 seterusnya (R5 tiada had masa: client PC hantar 200 hanya bila data berubah, jadi
+    // kenderaan diam yang terus tembak tiada paket baru; S9h buang had 1 s yang dulu ada di sini)
+    if (s.guns)
     {
         const uint32 before = v->TimeOfLastShotFired;
         v->FirePlaneGuns();  // kadar tembak + kesan + bunyi GTA; peluru FireInstantHit pemilik kenderaan

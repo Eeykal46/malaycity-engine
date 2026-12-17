@@ -1833,3 +1833,49 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - 17 Dec 2026 17:37 MYT: CI 355e86b LULUS kali pertama: PAWN 50018418248 (amx 17099147234), SA-MP test
   50018418279 (semakan sama dengan tempatan: 5 bot, server 162), iOS 50018418206 (IPA 17099058095, dSYM 17099431773;
   vehicle_weapon_gta.cpp dibina, ralat 0). Pautan amx + IPA dalam SAMBUNG dikemas kini ke 355e86b.
+
+=== 17 Dec 2026 18:18 MYT | eeeykal46 (sambung) | S9h turret pemain lain ===
+- 17:39 user "sambung" -> S9h (A6 separuh 2): turret Rhino / bomba / SWAT pemain lain + aim turret sendiri.
+- Rujukan R5: hook ProcessControl kenderaan pemain lain (hooks.cpp 0x000a3b90): pemain jauh = UpdateKeys +
+  ApplyPlayerKeys (pad), GetPlayerCameraMode (mod kamera dia, 4 -> 0), UpdateAim + ApplyPlayerAim (depan kamera dia),
+  lalu ProcessControl GTA. Local: SendInCarFullSyncData hantar 200 hanya bila data berubah (HasDataChanged), aim 203
+  setiap panggilan bila HasTurret (0x1b0 Rhino, 0x234 RC Tiger, 0x197 bomba, 0x259 SWAT), lain 1000 ms. Remote tiada
+  had masa kekunci in-car (3000 ms hanya reset gerak atas kaki).
+- Rujukan GTA (gta-reversed + source mobile): TankControl Rhino perlu STATUS_PLAYER + pemandu IsPlayer: mod kamera 18
+  = turret ikut depan kamera dalam ruang kenderaan (kadar 0.015 / 0.005 setiap langkah masa, +15 darjah, had 35 / -7 /
+  belakang -3), CarGunJustDown (Circle atau L1) + 800 ms = meriam: DoTankDoomAiming, garis 60 m, AddExplosion
+  TANK_GRENADE pencipta FindPlayerPed (dalam hook R5 = ped pemain jauh), TriggerTankFire, ApplyForce -0.1 x jisim.
+  RC Tiger tembak hanya STATUS_PLAYER_REMOTE / REMOTE_CONTROLLED (mod RC). FireTruckControl (bomba 407, SWAT 601):
+  dipanggil hanya STATUS_PLAYER, kamera mod 18 (kadar 0.05 / 0.02, +15 / +22 darjah, had -20..20 / -10..35),
+  GetCarGunFired (Circle atau L1 ditahan; mobile: (true, false), SWAT perlu senjata berpeluru, bomba dikecualikan) =
+  CWaterCannons::UpdateOne((UInt32)kenderaan, muncung, laju) setiap frame. PreRender guna GunOrientation /
+  GunElevation untuk turret Rhino / SWAT / bomba (semua kenderaan).
+- Teras vehicle_weapons.cpp (bahagian S9h): TurretState setiap pemain (kenderaan, model, kekunci, air, aim terakhir).
+  turret_keys dari 200: tekan baru (KEY_FIRE | KEY_ACTION) & ~lama = meriam (Rhino), ditahan = air (407 / 601),
+  RC Tiger log "aim only"; kenderaan / model baru = kekunci semasa bukan tekanan baru. remote_vehicle_weapons_aim dari
+  packet_aim (setiap 203): simpan aim, hantar bila pemain ni pemandu kenderaan turret (vehicles_remote_drives).
+  air_stop / turret_stop berasingan (Hunter terus ke Rhino tak hentikan turret baru). game::remote_vehicle_turret.
+- Jambatan turret_gta.cpp (baru): setiap frame untuk ped pemandu (remote_gta.cpp): model 432 / 407 / 601, jenis kereta,
+  tak hangus; mod 18 = aim_turret (Multiply3x3(depan, matriks), ATan2, kadar GTA), clamp_turret setiap frame,
+  tank_shot (nod CAR_MISC_C atau hujung laras dari pusat turret, hentakan, DoTankDoomAiming, ProcessLineOfSight,
+  AddExplosion(NULL, ped dia, TANK_GRENADE), TriggerTankFire, 800 ms setiap pemain), water_cannon (nod CAR_MISC_A +
+  muncung 1.2 / 2.0, laju 0.5 / 0.4 + laju kenderaan) setiap frame selagi air. Pemalar GTA static disalin dengan
+  nama asal dalam komen. Kekunci sendiri turret_local_keys (vehicle_gta.cpp local_incar): Rhino LastTimeBigGunFired
+  naik = KEY_FIRE 150 ms; bomba / SWAT CPad::GetPad(0)->GetCarGunFired(true, false) = KEY_FIRE ditahan (panggilan sama
+  dengan FireTruckControl, kesan sampingan IsTouched sama).
+- vehicles.cpp: pemandu kenderaan turret = weapons_send_aim_now setiap send_rate(incar_rate) (CI: 31 ms), log sekali
+  setiap kenderaan "turret vehicle N (model M): aim sync (packet 203) with every in-car sync cycle". weapons.cpp:
+  weapons_send_aim_now (send_aim, tapisan berubah / 500 ms kekal).
+- S9g dibetulkan: vehicle_weapon_gta.cpp tak lagi henti senapang bila sync 200 senyap 1 s (R5 tiada had; client PC
+  hantar 200 hanya bila data berubah, jadi kenderaan diam yang tembak tiada paket baru).
+- Masih terbuka: status kenderaan pemain lain di client PC masa tembak (auto-aim + sebaran senapang kenderaan S9g):
+  hook R5 `or byte [kenderaan + 0x36], 0x20` dalam asm, maksud bit belum jelas.
+- Ujian: PAWN /s9h 10 langkah (Rhino 432, bomba 407, SWAT 601 di 2520, -1674 arah barat; MC_Walker 2490, -1674;
+  Micro Uzi sebelum SWAT); langkah 3 cetak GetPlayerCameraFrontVector + GetPlayerCameraMode, "looks south" bila y <
+  -0.8 dan mod 18. Bot: pencetus baru turret:<darjah>:<saat> (pemandu kenderaan turret: kamera mod 18 palsu, depan
+  ikut heading SA-MP, mula = arah kenderaan). Game palsu remote_vehicle_turret log mula / aim (bila mod berubah) /
+  20 + 100 perubahan aim / meriam / air on-off dengan heading.
+- CI tempatan: 5 bot 0 gagal, server 169/169 (S9g 162 + 7): kekunci 432 FIRE 1, 407 FIRE 1, 601 ACTION 1, 432
+  ACTION 0, depan kamera Test_D (-0.00, -0.99, -0.09) mod 18; MC_Walker nampak 20 perubahan aim dalam ~0.7 s
+  (31 ms), meriam heading 90. CI tempatan jalan sebelum Micro Uzi ditambah dalam langkah 7 (CI GitHub uji versi akhir).
+- Seterusnya S9i (C4: payung terjun, muncung Hydra, nitro, hidraulik pemain lain).

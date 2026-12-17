@@ -88,10 +88,13 @@
 // S9g: senjata kenderaan udara. Taip /s9g: kau dalam Hunter (arah barat), MC_Walker 30 m depan: senapang (AIR GUN),
 // roket (ROCKET); kemudian Hydra: flare, kunci sasaran (butang sasaran 2 s) + peluru berpandu, peluru berpandu tanpa
 // kunci. Server cetak kekunci KEY_ACTION / KEY_FIRE / KEY_HANDBRAKE pemandu (pemain PC nampak tembakan kau).
+// S9h: turret. Taip /s9h: kau dalam Rhino (arah barat), MC_Walker 30 m depan: pusing kamera ke kiri (selatan, turret
+// ikut), balik ke barat, tembak meriam sekali; kemudian bomba (tahan butang air 2 s) dan SWAT (tahan 1.5 s). Server
+// cetak depan kamera kau dari aim 203 (GetPlayerCameraFrontVector) + kekunci pemandu.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S9g"
+#define TEST_PHASE "S9h"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -171,7 +174,7 @@ stock ResetTestState(playerid)
 {
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
-        "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar"
+        "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -1087,6 +1090,25 @@ public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
             if ((newkeys & KEY_HANDBRAKE) && !(oldkeys & KEY_HANDBRAKE))
             {
                 printf("[TEST S9G] keys: %s driver of model %d pressed KEY_HANDBRAKE", name, model);
+            }
+        }
+    }
+    // S9h: kekunci turret pemandu (sync 200): KEY_FIRE (Circle) / KEY_ACTION (L1) baru, Rhino / bomba / SWAT / RC Tiger
+    new s9h = GetPVarInt(playerid, "s9h");
+    if (s9h > 1 && s9h < 99 && GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
+    {
+        new model = GetVehicleModel(GetPlayerVehicleID(playerid));
+        if (model == 432 || model == 407 || model == 601 || model == 564)
+        {
+            new name[MAX_PLAYER_NAME];
+            GetPlayerName(playerid, name, sizeof name);
+            if ((newkeys & KEY_FIRE) && !(oldkeys & KEY_FIRE))
+            {
+                printf("[TEST S9H] keys: %s driver of model %d pressed KEY_FIRE", name, model);
+            }
+            if ((newkeys & KEY_ACTION) && !(oldkeys & KEY_ACTION))
+            {
+                printf("[TEST S9H] keys: %s driver of model %d pressed KEY_ACTION", name, model);
             }
         }
     }
@@ -3050,6 +3072,127 @@ public TestS9gStep(playerid)
     return 1;
 }
 
+// ---- S9h turret (Rhino, bomba, SWAT) ----
+// Arah turret di skrin orang lain = depan kamera kau dalam aim 203 (mod 18), dihantar setiap kitaran sync 200 bila
+// pandu kenderaan turret (R5 HasTurret). Meriam / air = KEY_FIRE dalam sync 200 dari keadaan GTA kau.
+
+#define S9H_X 2520.0       // tempat sama dengan S9g (jalan y -1674), arah barat
+#define S9H_Y -1674.0
+#define S9H_Z 14.0
+#define S9H_WALKER_X 2490.0
+
+forward TestS9hStep(playerid);
+
+S9hVehicle(playerid, model)
+{
+    new car = GetPVarInt(playerid, "s9hcar");
+    if (car > 0)
+    {
+        DestroyVehicle(car);
+    }
+    car = CreateVehicle(model, S9H_X, S9H_Y, S9H_Z, 90.0, -1, -1, -1);
+    SetPVarInt(playerid, "s9hcar", car);
+    PutPlayerInVehicle(playerid, car, 0);
+}
+
+public TestS9hStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s9h"), delay = 3000, car;
+    switch (step)
+    {
+        case 1:
+        {
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerInterior(playerid, 0);
+            ResetPlayerWeapons(playerid);
+            SetPlayerHealth(playerid, 100.0);
+            if (WalkerId != INVALID_PLAYER_ID && IsPlayerConnected(WalkerId) && !IsPlayerNPC(WalkerId))
+            {
+                SetPlayerVirtualWorld(WalkerId, 0);
+                SetPlayerInterior(WalkerId, 0);
+                SetPlayerPos(WalkerId, S9H_WALKER_X, S9H_Y, 13.5);
+                SetPlayerHealth(WalkerId, 100.0);
+            }
+            SetPVarInt(playerid, "s9hcar", 0);
+            S9hVehicle(playerid, 432);
+            S5bSay(playerid, "[TEST S9H] step 1: you drive a Rhino (facing west), MC_Walker stands 30 m in front");
+        }
+        case 2:
+        {
+            S5bSay(playerid, "[TEST S9H] step 2: turn the camera to the left (south) slowly: the turret follows");
+            delay = 3500;
+        }
+        case 3:
+        {
+            new Float:fx, Float:fy, Float:fz, mode = GetPlayerCameraMode(playerid);
+            GetPlayerCameraFrontVector(playerid, fx, fy, fz);
+            printf("[TEST S9H] step 3: camera front of id %d (%.2f, %.2f, %.2f), camera mode %d", playerid, fx, fy, fz,
+                mode);
+            if (fy < -0.8 && mode == 18)
+            {
+                printf("[TEST S9H] turret aim reached the server: id %d looks south (camera mode 18)", playerid);
+            }
+            S5bSay(playerid, "[TEST S9H] step 3: turn the camera back to MC_Walker (west)");
+            delay = 2500;
+        }
+        case 4:
+        {
+            S5bSay(playerid, "[TEST S9H] step 4: fire the cannon once (fire button)");
+        }
+        case 5:
+        {
+            S9hVehicle(playerid, 407);
+            S5bSay(playerid, "[TEST S9H] step 5: you drive a fire truck now (facing west)");
+        }
+        case 6:
+        {
+            S5bSay(playerid, "[TEST S9H] step 6: hold the water button 2 s (fire truck water cannon)");
+            delay = 3500;
+        }
+        case 7:
+        {
+            // GTA mobile GetCarGunFired: air SWAT perlu senjata di tangan ada peluru (bomba dikecualikan)
+            GivePlayerWeapon(playerid, 28, 200);
+            S9hVehicle(playerid, 601);
+            S5bSay(playerid, "[TEST S9H] step 7: you drive a SWAT van now (facing west, Micro Uzi given: mobile GTA needs ammo for it)");
+        }
+        case 8:
+        {
+            S5bSay(playerid, "[TEST S9H] step 8: hold the water button 1.5 s (SWAT water cannon)");
+        }
+        case 9:
+        {
+            RemovePlayerFromVehicle(playerid);
+            S5bSay(playerid, "[TEST S9H] step 9: out of the SWAT van");
+            delay = 2000;
+        }
+        case 10:
+        {
+            car = GetPVarInt(playerid, "s9hcar");
+            if (car > 0)
+            {
+                DestroyVehicle(car);
+            }
+            SetPVarInt(playerid, "s9hcar", 0);
+            delay = 1000;
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_OK, "[TEST S9H] done");
+            printf("[TEST S9H] done: id %d, all S9h steps sent by the server", playerid);
+            SetPVarInt(playerid, "s9h", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s9h", step + 1);
+    SetTimerEx("TestS9hStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // SA-MP tiada sync projektil: setiap game buat roket / bom tangan / api pemain lain sendiri ikut senjata + kekunci dia.
 // Bot CI: mesej "walker: ..." = "fire" (bidik + tembak RPG) / "hold:<s>" (KEY_FIRE ditahan). NPC laptop: rakaman
 // mc_arms sekali (MC_S9F_ARMS). Telefon kedua bernama MC_Walker: ikut mesej sendiri. Semua ke timur sepanjang jalan,
@@ -3826,6 +3969,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS9bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S9B] /s9b received: the bullet + damage test starts");
         printf("[TEST S9B] sequence started by /s9b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s9h", true))
+    {
+        new step = GetPVarInt(playerid, "s9h");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S9H] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s9h", 1);
+        SetTimerEx("TestS9hStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S9H] /s9h received: the turret test starts");
+        printf("[TEST S9H] sequence started by /s9h (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s9g", true))

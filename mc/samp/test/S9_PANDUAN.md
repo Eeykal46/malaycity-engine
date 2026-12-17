@@ -4,7 +4,7 @@ S9 dibahagi 3 batch (17 Dis 2026): **S9a** mati + letupan + stunt bonus, **S9b**
 Give/TakeDamage 115, kita mangsa, friendly fire), **S9c** kill feed (55, UI baru: demo gambar dulu).
 
 Keputusan user 16 Dis: uji telefon sekali di hujung (server SA-MP awam besar); panduan ni untuk ujian akhir + rujukan.
-Server ujian laptop (`mc_test`): konsol `phase S9g`, pulau `MALAYCITY TEST S9g`.
+Server ujian laptop (`mc_test`): konsol `phase S9h`, pulau `MALAYCITY TEST S9h`.
 
 ## S9a: mati + letupan + stunt bonus (17 Dis 2026)
 
@@ -452,3 +452,75 @@ masa tembakan GTA = jambatan iOS (dibina CI iOS), disahkan masa uji akhir.
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
 | Senjata kenderaan udara pemain lain + hantar kekunci sendiri (`vehicle_weapons.cpp`, `vehicle_weapon_gta.cpp`, `vehicle_gta.cpp`) | siap (CI 355e86b), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
+
+## S9h: turret pemain lain (17 Dis 2026)
+
+Dari semakan semula (`docs/SAMP_TERTINGGAL.md` A6 separuh 2). Client SA-MP PC (R5) jalankan `TankControl` (Rhino) dan
+`FireTruckControl` (bomba, SWAT) GTA untuk kenderaan pemain lain dengan pad = kekunci 200 dia dan kamera = aim 203 dia.
+Kenderaan pemain lain kita GTA tak urus (bukan STATUS_PLAYER), jadi kerja yang sama dibuat dengan pemalar + fungsi GTA
+(tiada hook, tiada pintu baru). Kod: teras `vehicle_weapons.cpp` (bahagian S9h), jambatan `turret_gta.cpp`, hantar aim
+dalam `vehicles.cpp`.
+
+| Kenderaan | Arah turret | Tembak (pad PC) | Telefon buat |
+|---|---|---|---|
+| Rhino 432 | depan kamera dia (mod 18), kadar pusing GTA | KEY_FIRE (Circle) atau KEY_ACTION (L1) baru ditekan | peluru meriam: letupan GTA (800 ms sekali), kesan api laras, hentakan |
+| Bomba 407 | depan kamera dia (mod 18) | KEY_FIRE atau KEY_ACTION ditahan | pancutan air GTA (tolak orang, padam api) |
+| SWAT 601 | depan kamera dia (mod 18) | KEY_FIRE atau KEY_ACTION ditahan | pancutan air GTA |
+| RC Tiger 564 | tiada turret bergerak dalam GTA | GTA tembak hanya mod kawalan jauh | aim dihantar (R5 HasTurret), tiada tembakan |
+
+- **Kau** pandu Rhino / RC Tiger / bomba / SWAT: aim 203 dihantar setiap kitaran sync 200 (macam R5 `HasTurret`),
+  bukan 500 ms, jadi turret kau di skrin orang lain ikut kamera kau dengan lancar. Log
+  `turret vehicle N (model 432): aim sync (packet 203) with every in-car sync cycle (M ms)`.
+- Tembakan kau: Rhino = KEY_FIRE 150 ms bila GTA tembak meriam (`LastTimeBigGunFired`), bomba / SWAT = KEY_FIRE selagi
+  GTA pancut air (`GetCarGunFired`, butang yang sama). Log `my Rhino fired the cannon: ...`,
+  `my vehicle (model 407) water cannon on: ...`.
+- Peluru meriam pemain lain kena kau = rosak letupan GTA, TakeDamage dengan id dia (pencipta letupan = ped dia, macam
+  R5).
+- Turret hanya ikut kamera bila mod kamera dia 18 (kamera belakang kenderaan). Mod lain (contoh orang pertama): turret
+  diam di skrin orang lain (PC pun sama: pad turret tak disync).
+- GTA mobile: `GetCarGunFired` semak peluru senjata di tangan untuk SWAT van (bomba dikecualikan), jadi air SWAT mungkin
+  tak keluar dengan tangan kosong. Kod GTA, tak diubah; ujian `/s9h` beri Micro Uzi dulu supaya pasti.
+- Berubah dari S9g: senapang kenderaan udara pemain lain tak lagi berhenti lepas 1 s tanpa sync (R5 tiada had masa;
+  client PC hantar 200 hanya bila data berubah). Kekunci kekal sampai paket seterusnya, sama untuk air bomba / SWAT.
+- Masih belum disahkan (dari S9g): status kenderaan pemain lain di client PC masa tembak (auto-aim + sebaran peluru
+  senapang kenderaan). Hook R5 ubah bit status dalam asm, maksudnya belum jelas.
+
+### Uji (`/s9h`, lepas S9g)
+
+Bahagian kau boleh dengan laptop sahaja; turret pemain lain = telefon kedua atau server awam (NPC laptop tak pandu
+Rhino). Taip `/s9h`. Hijau `[TEST S9H] /s9h received: the turret test starts`. Mesej biru:
+
+| Langkah | Telefon patut nampak |
+|---|---|
+| 1 | kau dalam Rhino (arah barat, jalan depan rumah CJ), MC_Walker 30 m depan |
+| 2 | sapu kamera ke kiri (selatan) perlahan: turret ikut kamera |
+| 3 | konsol `[TEST S9H] step 3: camera front of id N (0.00, -0.99, ...), camera mode 18` + `turret aim reached the server: id N looks south (camera mode 18)`; sapu kamera balik ke barat |
+| 4 | tekan butang tembak sekali: peluru meriam ke arah MC_Walker (barat) dan meletup; konsol `[TEST S9H] keys: NAMA driver of model 432 pressed KEY_FIRE` |
+| 5-6 | kau dalam bomba, tahan butang air 2 s: air keluar; konsol `... model 407 pressed KEY_FIRE` |
+| 7-8 | kau dapat Micro Uzi dan masuk SWAT, tahan butang air: air keluar; konsol `... model 601 pressed KEY_FIRE` |
+| 9-10 | kau keluar, SWAT dibuang |
+
+Akhir: hijau `[TEST S9H] done`.
+
+Ujian akhir server awam: turret Rhino / bomba / SWAT orang berpusing ikut kamera dia; meriam Rhino orang meletup
+(kau kena = nyawa turun); air bomba / SWAT orang tolak kau jatuh. Turret kau di skrin orang lain ikut kamera kau.
+
+Kalau pelik: turret orang tak bergerak (log `turret aim: camera mode X (the turret stays: not camera mode 18)` = kamera
+dia bukan mod 18, normal; kalau mod 18 tapi diam, hantar log); meriam orang tiada letupan (log ada `fires the cannon`
+tapi tiada `cannon shot` = 800 ms belum lepas atau dia bukan pemandu, hantar log); kau tembak tapi konsol tiada
+`pressed KEY_FIRE` (log tiada `my Rhino fired the cannon` / `water cannon on`, hantar log).
+
+### CI
+
+Test_D pandu Rhino, bomba dan SWAT yang dicipta `/s9h`. Game palsu: pemandu kenderaan turret = kamera mod 18, pencetus
+baru `turret:<darjah>:<saat>` pusing kamera (Rhino: 90 darjah ke kiri dalam 2 s, balik dalam 1 s), `carkeys:4:0.2`
+meriam, `carkeys:4:2` air bomba, `carkeys:1:1.2` air SWAT (KEY_ACTION, L1 PC). MC_Walker nampak aim turret mod 18
+(sekurang-kurangnya 20 perubahan aim dalam sapuan = aim setiap kitaran sync 200, bukan 500 ms), meriam ke arah 90
+(barat), air on / off; server baca depan kamera Test_D selatan + mod 18 (`GetPlayerCameraFrontVector`) dan kekunci
+pemandu tepat. Turret GTA sebenar (`turret_gta.cpp`) = jambatan iOS (dibina CI iOS), disahkan masa uji akhir.
+
+### Fungsi S9h ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Turret pemain lain + aim turret + kekunci sendiri (`vehicle_weapons.cpp`, `turret_gta.cpp`, `vehicles.cpp`, `vehicle_gta.cpp`) | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |

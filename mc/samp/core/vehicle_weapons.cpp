@@ -9,6 +9,14 @@
 //   ditahan lebih 1.5 s sebelum itu (sasaran dikunci, HS_MISSILE_LOCK_ON_TIME), kalau tidak roket biasa
 // Senjata ditembak jambatan dengan fungsi GTA yang sama (game::remote_vehicle_fire), kena kita = rosak GTA biasa lewat
 // pintu #38 (TakeDamage dengan id pemandu, macam client R5 GameResolveDamagePlayer).
+// S9h turret (A6 separuh 2). Client R5 (hook ProcessControl kenderaan pemain lain): pad = kekunci 200 dia, kamera = aim
+// 203 dia (mod + depan), jadi GTA PC jalankan untuk dia (gta-reversed):
+//   Rhino: TankControl: turret ikut depan kamera bila mod 18 (MODE_CAM_ON_A_STRING), CarGunJustDown (Circle = KEY_FIRE
+//   atau L1 = KEY_ACTION baru ditekan) = satu peluru meriam (800 ms sekali, LastTimeBigGunFired)
+//   bomba / SWAT: FireTruckControl: turret ikut depan kamera bila mod 18, GetCarGunFired (KEY_FIRE / KEY_ACTION
+//   ditahan) = pancutan air setiap frame
+//   RC Tiger: HasTurret (aim dihantar) tapi TankControl tembak hanya bila STATUS_REMOTE_CONTROLLED (mod RC GTA)
+// Aim 203 + kekunci kekal sampai paket seterusnya (R5 tiada had masa: client PC hantar 200 hanya bila data berubah).
 #include "vehicle_weapons.h"
 
 #include "game.h"
@@ -16,6 +24,7 @@
 #include "network.h"
 #include "network_internal.h"
 #include "text.h"
+#include "vehicles.h"
 
 #include <chrono>
 #include <cstdint>
@@ -27,7 +36,6 @@ namespace
 {
 constexpr uint16_t KeyAction = 1, KeyFire = 4, KeyTarget = 128;  // L1, Circle, R1 dalam kenderaan
 constexpr uint32_t LockMs = 1500;                                // HS_MISSILE_LOCK_ON_TIME (Weapon.cpp)
-constexpr uint16_t NoVehicle = 0xFFFF;
 
 enum class Air
 {
@@ -47,6 +55,29 @@ struct AirState
 };
 
 AirState States[MaxPlayers];
+
+// ---- S9h turret
+enum class Turret
+{
+    None,
+    Cannon,  // Rhino 432
+    Water,   // bomba 407, SWAT 601
+    AimOnly  // RC Tiger 564
+};
+
+struct TurretState
+{
+    uint16_t vehicle = NoVehicle;
+    int model = 0;
+    uint16_t keys = 0;
+    bool water = false;
+    bool aim = false;  // aim 203 terakhir pemain ni (kekal antara kenderaan, macam R5)
+    uint8_t cam_mode = 0, logged_mode = 0xFF;
+    float fx = 0.0f, fy = 0.0f, fz = 0.0f;
+    unsigned shots = 0, logs = 0;
+};
+
+TurretState Turrets[MaxPlayers];
 
 uint32_t now_ms()
 {
@@ -76,7 +107,149 @@ void log_name(uint16_t id, char *out, size_t size)
 {
     ascii_gta(player(id).name, out, size);
 }
+
+void air_stop(uint16_t id)
+{
+    AirState &s = States[id];
+    if (s.vehicle != NoVehicle)
+        game::remote_vehicle_fire(id, NoVehicle, game::VehicleFire());
+    s = AirState();
+}
+
+Turret turret_of(int model)
+{
+    switch (model)
+    {
+    case 432:  // Rhino
+        return Turret::Cannon;
+    case 407:  // bomba
+    case 601:  // SWAT
+        return Turret::Water;
+    case 564:  // RC Tiger
+        return Turret::AimOnly;
+    default:
+        return Turret::None;
+    }
+}
+
+void turret_send(uint16_t id, bool shoot)
+{
+    const TurretState &t = Turrets[id];
+    game::VehicleTurret g;
+    g.aim = t.aim;
+    g.cam_mode = t.cam_mode;
+    g.fx = t.fx;
+    g.fy = t.fy;
+    g.fz = t.fz;
+    g.shoot = shoot;
+    g.water = t.water;
+    game::remote_vehicle_turret(id, t.vehicle, g);
+}
+
+void turret_stop(uint16_t id)
+{
+    TurretState &t = Turrets[id];
+    if (t.vehicle == NoVehicle)
+        return;
+    game::remote_vehicle_turret(id, NoVehicle, game::VehicleTurret());
+    t.vehicle = NoVehicle;
+    t.model = 0;
+    t.keys = 0;
+    t.water = false;
+    t.logged_mode = 0xFF;
+}
+
+// sync 200 pemandu kenderaan turret: CarGunJustDown / GetCarGunFired PC = Circle (KEY_FIRE) atau L1 (KEY_ACTION)
+void turret_keys(uint16_t id, uint16_t vehicle, int model, uint16_t keys)
+{
+    const Turret kind = turret_of(model);
+    if (kind == Turret::None)
+    {
+        turret_stop(id);
+        return;
+    }
+    TurretState &t = Turrets[id];
+    char name[64];
+    if (t.vehicle != vehicle || t.model != model)
+    {
+        turret_stop(id);
+        t.vehicle = vehicle;
+        t.model = model;
+        t.keys = keys;  // kenderaan baru: kekunci yang sudah ditekan bukan tekanan baru
+        if (kind == Turret::AimOnly && t.logs < 40)
+        {
+            ++t.logs;
+            log_name(id, name, sizeof(name));
+            mc_samp_log("vehicle weapons of %s (id %u): vehicle %u model %d (RC Tiger): turret aim only, GTA fires the "
+                        "RC Tiger gun in remote-control mode only",
+                        name, (unsigned)id, (unsigned)vehicle, model);
+        }
+    }
+    const uint16_t gun = keys & (KeyFire | KeyAction);
+    const uint16_t pressed = gun & (uint16_t)~t.keys;
+    t.keys = keys;
+    bool shoot = false;
+    if (kind == Turret::Cannon && pressed)
+    {
+        shoot = true;
+        ++t.shots;
+        if (t.logs < 40 || t.shots % 50 == 0)
+        {
+            ++t.logs;
+            log_name(id, name, sizeof(name));
+            mc_samp_log("vehicle weapons of %s (id %u): vehicle %u model %d fires the cannon (%s pressed) (#%u)", name,
+                        (unsigned)id, (unsigned)vehicle, model, (pressed & KeyFire) ? "KEY_FIRE" : "KEY_ACTION",
+                        t.shots);
+        }
+    }
+    if (kind == Turret::Water)
+    {
+        const bool water = gun != 0;
+        if (water != t.water && t.logs < 40)
+        {
+            ++t.logs;
+            log_name(id, name, sizeof(name));
+            mc_samp_log("vehicle weapons of %s (id %u): vehicle %u model %d water cannon %s (%s %s)", name,
+                        (unsigned)id, (unsigned)vehicle, model, water ? "on" : "off",
+                        water ? ((gun & KeyFire) ? "KEY_FIRE" : "KEY_ACTION") : "keys", water ? "held" : "released");
+        }
+        t.water = water;
+    }
+    turret_send(id, shoot);
+}
 }  // namespace
+
+bool vehicle_has_turret(int model)
+{
+    return turret_of(model) != Turret::None;
+}
+
+void remote_vehicle_weapons_aim(uint16_t id, uint8_t cam_mode, float fx, float fy, float fz)
+{
+    if (id >= MaxPlayers)
+        return;
+    TurretState &t = Turrets[id];
+    t.aim = true;
+    t.cam_mode = cam_mode;
+    t.fx = fx;
+    t.fy = fy;
+    t.fz = fz;
+    if (t.vehicle == NoVehicle || !vehicles_remote_drives(id, t.vehicle))
+        return;
+    if (cam_mode != t.logged_mode && t.logs < 40)
+    {
+        ++t.logs;
+        t.logged_mode = cam_mode;
+        char name[64];
+        log_name(id, name, sizeof(name));
+        mc_samp_log("vehicle weapons of %s (id %u): vehicle %u model %d turret aim: camera mode %u%s, front (%.2f, %.2f, "
+                    "%.2f)",
+                    name, (unsigned)id, (unsigned)t.vehicle, t.model, (unsigned)cam_mode,
+                    cam_mode == 18 ? " (the turret follows the camera)" : " (the turret stays: not camera mode 18)", fx,
+                    fy, fz);
+    }
+    turret_send(id, false);
+}
 
 bool vehicle_air_weapons(int model)
 {
@@ -87,12 +260,12 @@ void remote_vehicle_weapons(uint16_t id, uint16_t vehicle, int model, uint16_t k
 {
     if (id >= MaxPlayers)
         return;
+    turret_keys(id, vehicle, model, keys);  // S9h (model lain = turret berhenti)
     AirState &s = States[id];
     const Air air = air_of(model);
     if (air == Air::None)
     {
-        if (s.vehicle != NoVehicle)
-            remote_vehicle_weapons_reset(id);
+        air_stop(id);
         return;
     }
     const uint32_t now = now_ms();
@@ -162,9 +335,7 @@ void remote_vehicle_weapons_reset(uint16_t id)
 {
     if (id >= MaxPlayers)
         return;
-    AirState &s = States[id];
-    if (s.vehicle != NoVehicle)
-        game::remote_vehicle_fire(id, NoVehicle, game::VehicleFire());
-    s = AirState();
+    air_stop(id);
+    turret_stop(id);
 }
 }  // namespace mcsamp

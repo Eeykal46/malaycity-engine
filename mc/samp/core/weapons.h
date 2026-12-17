@@ -18,6 +18,8 @@ void register_weapon_rpcs(RakClientInterface *k);  // network.cpp, sekali bila R
 // Pemain sendiri hidup atas kaki, setiap frame: aim 203 (client R5: 100 ms bila bidik / tembak, 1000 ms lain) dan
 // senarai senjata 204 (client R5: semak setiap 100 ms atau bila sasaran berubah, slot yang berubah sahaja).
 void weapons_send(uint32_t now);
+// S9h: pemandu kenderaan turret (R5 SendInCarFullSyncData: HasTurret = aim setiap kitaran sync 200): aim 203 sekarang
+void weapons_send_aim_now(uint32_t now);
 bool weapons_packet(Packet *p);  // 203 dari server (aim pemain lain); true = diurus di sini
 // Setiap frame untuk pemain lain dalam strim yang ada sync: senjata di tangan ikut bait senjata 207, bidik bila
 // kekunci AIM / mod kamera bidik dalam aim 203, tembak (visual) bila kekunci FIRE.

@@ -1,4 +1,4 @@
-// mc/samp/core/vehicle_weapons.h - S9g senjata kenderaan udara pemain lain (teras, tiada kod GTA)
+// mc/samp/core/vehicle_weapons.h - S9g senjata kenderaan udara + S9h turret pemain lain (teras, tiada kod GTA)
 #pragma once
 
 #include <cstdint>
@@ -10,4 +10,8 @@ namespace mcsamp
 void remote_vehicle_weapons(uint16_t id, uint16_t vehicle, int model, uint16_t keys);
 void remote_vehicle_weapons_reset(uint16_t id);  // pemain keluar / strim keluar
 bool vehicle_air_weapons(int model);             // model ada senjata kenderaan udara
+// S9h turret: R5 CVehicle::HasTurret (Rhino 432, RC Tiger 564, bomba 407, SWAT 601). Pemandu sendiri hantar aim 203
+// setiap kitaran sync 200 (arah turret = depan kamera); pemain lain: kekunci 200 (remote_vehicle_weapons) + aim 203 ni.
+bool vehicle_has_turret(int model);
+void remote_vehicle_weapons_aim(uint16_t id, uint8_t cam_mode, float fx, float fy, float fz);  // setiap aim 203
 }  // namespace mcsamp

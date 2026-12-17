@@ -271,6 +271,7 @@ void packet_aim(Packet *p)  // [203][u16 id][u8 mod][vec3 depan][vec3 kamera][f3
     a.has = true;
     a.time = now_ms();
     Aims[id] = a;
+    remote_vehicle_weapons_aim(id, a.cam_mode, a.fx, a.fy, a.fz);  // S9h: arah turret pemandu Rhino / bomba / SWAT
     RemoteGun &g = Guns[id];
     // log paket pertama pemain ni + setiap kali mod kamera berubah (had 30 setiap pemain)
     if (a.cam_mode != g.last_mode && ++g.aim_logs <= 30)
@@ -304,6 +305,12 @@ void weapons_send(uint32_t now)
         send_aim(now);
     }
     send_weapons(now);
+}
+
+void weapons_send_aim_now(uint32_t now)
+{
+    LastAimTime = now;
+    send_aim(now);  // hantar bila berubah (atau 500 ms sekali, client lama)
 }
 
 bool weapons_packet(Packet *p)

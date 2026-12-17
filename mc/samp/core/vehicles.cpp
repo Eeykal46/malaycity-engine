@@ -61,6 +61,8 @@ uint8_t LastInCar[63], LastPassenger[24];  // bait paket terakhir (tanpa ID pake
 uint32_t LastInCarTime, LastPassengerTime;
 unsigned InCarSent, PassengerSent;
 constexpr uint32_t KeepAlive = 500;  // client lama: hantar juga 500 ms sekali walaupun sama
+uint32_t LastTurretAim = 0;            // S9h: aim 203 terakhir sebagai pemandu kenderaan turret
+uint16_t TurretAimLogged = 0xFFFF;     // S9h: kenderaan turret yang sudah dilog (sekali setiap kenderaan)
 // S8e pemain sendiri dalam keretapi: kamera belakang keretapi sejak RPC 26 (R5 g_localTrainCameraTick, pulih 5 s
 // kemudian kalau tak dalam kenderaan), bahagian keretapi yang diduduki (pulih kamera bila keluar, fixes.inc
 // FIX_TrainExit), laju landasan pertama yang dihantar (log)
@@ -1116,7 +1118,23 @@ bool vehicles_local_process(uint32_t now)
     if (v.id == NoVehicle || !vehicle_streamed(v.id))
         return true;
     if (v.driver)
+    {
         send_incar(now, v.id);
+        // S9h: Rhino / RC Tiger / bomba / SWAT (R5 CVehicle::HasTurret): aim 203 setiap kitaran sync 200, arah turret di
+        // skrin orang lain = depan kamera kita (TankControl / FireTruckControl mereka); kenderaan lain 500 ms
+        // (weapons_send)
+        if (vehicle_has_turret(Vehicles[v.id].model) && now - LastTurretAim >= send_rate(settings().incar_rate))
+        {
+            LastTurretAim = now;
+            weapons_send_aim_now(now);
+            if (TurretAimLogged != v.id)
+            {
+                TurretAimLogged = v.id;
+                mc_samp_log("turret vehicle %u (model %d): aim sync (packet 203) with every in-car sync cycle (%u ms)",
+                            (unsigned)v.id, (int)Vehicles[v.id].model, (unsigned)send_rate(settings().incar_rate));
+            }
+        }
+    }
     else
     {
         game::Passenger pd;

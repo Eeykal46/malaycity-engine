@@ -442,6 +442,7 @@ void remote_destroy(uint16_t id)
     weapon_remote_cleanup(id, ped);   // S5c: task bidik, model senjata
     vehicle_remote_cleanup(id);       // S6b: kenderaan yang dipandu kembali ke GTA (RemoveThisPed: STATUS_ABANDONED)
     vehicle_weapon_cleanup(id);       // S9g
+    turret_cleanup(id);               // S9h
     if (ped)
         CTheScripts::RemoveThisPed(ped);
     const int32 marker = r.marker;
@@ -564,6 +565,7 @@ void remote_process()
             vehicle_remote_apply((uint16_t)i, ped, now);
             weapon_remote_driveby((uint16_t)i, ped, now);         // S8d: drive-by penumpang
             vehicle_weapon_remote_apply((uint16_t)i, ped);       // S9g: senjata kenderaan udara
+            turret_remote_apply((uint16_t)i, ped);               // S9h: turret Rhino / bomba / SWAT
             continue;
         }
         if (!r.has_sync)

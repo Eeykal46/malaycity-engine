@@ -43,6 +43,11 @@ void projectile_cleanup(uint16_t id);
 // sendiri: kekunci pad PC (KEY_ACTION / KEY_FIRE / KEY_HANDBRAKE) dari masa tembakan GTA kenderaan yang dipandu
 void vehicle_weapon_remote_apply(uint16_t id, CPed *ped);  // jam GTA (CTimer), bukan now_ms()
 void vehicle_weapon_cleanup(uint16_t id);
+// S9h (turret_gta.cpp): turret Rhino / bomba / SWAT pemain lain setiap frame + buang; pemain sendiri: KEY_FIRE dari
+// LastTimeBigGunFired (Rhino) / GetCarGunFired (pancutan air)
+void turret_remote_apply(uint16_t id, CPed *ped);
+void turret_cleanup(uint16_t id);
+uint16_t turret_local_keys(CVehicle *v);
 uint16_t vehicle_weapon_local_keys(CVehicle *v);
 // S6a (vehicle_gta.cpp): kenderaan GTA untuk id SA-MP (NULL = tiada / dibuang GTA) dan sebaliknya (0xFFFF = bukan
 // kenderaan server)

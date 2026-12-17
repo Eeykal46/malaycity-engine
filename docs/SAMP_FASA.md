@@ -218,8 +218,9 @@ dua kali.
   kawasan pemain lain kod siap 17 Dis petang, CI affe89e lulus** (roket, bom tangan, molotov, satchel + detonator,
   flamethrower / spray / pemadam api dibuat setiap game ikut KEY_FIRE + bidik dia; pintu #41 satchel dia sahaja); **S9g
   senjata kenderaan udara pemain lain kod siap 17 Dis petang, lulus CI** (Hunter / Seasparrow / RC Baron / Rustler /
-  Hydra ikut kekunci 200 macam pad PC, hantar kekunci dari masa tembakan GTA; S9g asal dipecah dua); **S9h** turret
-  Rhino + pancutan air bomba / SWAT; **S9i** payung terjun / muncung Hydra / nitro / hidraulik pemain lain; **S9j**
+  Hydra ikut kekunci 200 macam pad PC, hantar kekunci dari masa tembakan GTA; S9g asal dipecah dua); **S9h turret
+  Rhino + pancutan air bomba / SWAT kod siap 17 Dis petang, lulus CI** (arah turret ikut aim 203 mod 18, aim turret
+  sendiri setiap kitaran sync 200); **S9i** payung terjun / muncung Hydra / nitro / hidraulik pemain lain; **S9j**
   tetapan server (nama kawasan, senjata interior, penanda masuk / keluar, bonus stunt) + carjack.
 - **S10 Dialog + senarai pemain (3):** ShowDialog 6 jenis (61) + OnDialogResponse (62), senarai pemain + OnPlayerClick
   Player (23).

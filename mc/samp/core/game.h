@@ -512,6 +512,19 @@ struct VehicleFire
     bool locked = false;   // missile pencari haba (R1 ditahan > 1.5 s); tidak = roket biasa
 };
 void remote_vehicle_fire(uint16_t id, uint16_t vehicle, const VehicleFire &f);
+// ---- S9h turret pemain lain (docs/SAMP_TERTINGGAL.md A6 separuh 2). Client R5: dalam ProcessControl kenderaan pemain
+// lain, pad = kekunci 200 dan kamera = aim 203 dia, jadi CAutomobile::TankControl (Rhino) / FireTruckControl (bomba,
+// SWAT) GTA pusing turret ikut depan kamera dia (mod 18 MODE_CAM_ON_A_STRING) dan tembak ikut pad. Teras
+// (vehicle_weapons.cpp) beri aim + niat; jambatan buat kerja yang sama dengan fungsi GTA. vehicle 0xFFFF = berhenti.
+struct VehicleTurret
+{
+    bool aim = false;         // ada aim 203 dari pemain ni (aim terakhir kekal, macam R5)
+    uint8_t cam_mode = 0;     // 18 = arah turret ikut depan kamera; mod lain = turret tak bergerak (pad turret tak disync)
+    float fx = 0.0f, fy = 0.0f, fz = 0.0f;  // depan kamera (vektor unit, dunia)
+    bool shoot = false;       // Rhino: KEY_FIRE / KEY_ACTION baru ditekan (CarGunJustDown) = satu peluru meriam (800 ms)
+    bool water = false;       // bomba / SWAT: KEY_FIRE / KEY_ACTION ditahan (GetCarGunFired) = pancutan air
+};
+void remote_vehicle_turret(uint16_t id, uint16_t vehicle, const VehicleTurret &t);
 
 }  // namespace game
 }  // namespace mcsamp

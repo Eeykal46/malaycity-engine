@@ -23,7 +23,7 @@ Disemak: `docs/SENARAI_SAMP.md` (semua 154 RPC + 12 paket ada baris), panduan `m
 | A3 | Tembakan semula peluru orang lain macam PC | Kita lukis sendiri (jejak, darah, percikan, kaca, bunyi). Tiada: percikan air, kereta kosong yang ditembak orang tak rosak di skrin kita. | GTA tembak semula dari ped dia, titik kena dipaksa (hook). | **Siap S9e (17 Dis)**: pintu #40 dalam `CWeapon::FireInstantHit` buat garis macam hook PC (titik x 2 - asal), ped dia tembak peluru GTA sebenar (jejak, darah, tayar, rosak kenderaan, air, pelet). |
 | A4 | Server lag compensation mati | Tembakan orang lain tak kena kita (server tak hantar 206). | Ped dia tembak sendiri, mangsa kira kena. | **Siap S9e (17 Dis)**: lag compensation 0 dari InitGame = setiap tembakan S5c / S8d jadi peluru GTA ke titik bidik dia, kena kita = TakeDamage. |
 | A5 | Projektil pemain lain: roket, roket pencari haba, bom tangan, gas pemedih, molotov, satchel + detonator, flamethrower, spray, pemadam api | Tiada langsung (ped dia 0 peluru). | Ped dia tembak / baling betul, letupan + api kena kita. | **Siap S9f (17 Dis)**: `projectile_gta.cpp`, roket pada masa tembak animasi, task baling GTA ikut KEY_FIRE, satchel dia sahaja meletup (pintu #41), api / sembur `FireAreaEffect` setiap frame. |
-| A6 | Senjata kenderaan pemain lain: Hunter, Hydra, Rustler, Seasparrow, Rhino, pancutan air bomba / SWAT | Tiada. | Ada (ikut kekunci dalam sync kenderaan). | **Udara siap S9g (17 Dis)**: Hunter / Seasparrow / RC Baron / Rustler / Hydra ikut kekunci 200 macam pad PC (FirePlaneGuns, FireUnguidedMissile, flare, FireHeatSeakingMissile), hantar kekunci dari masa tembakan GTA. **Turret Rhino + pancutan air bomba / SWAT = S9h** (S9g asal dipecah dua). |
+| A6 | Senjata kenderaan pemain lain: Hunter, Hydra, Rustler, Seasparrow, Rhino, pancutan air bomba / SWAT | Tiada. | Ada (ikut kekunci dalam sync kenderaan). | **Udara siap S9g (17 Dis)**: Hunter / Seasparrow / RC Baron / Rustler / Hydra ikut kekunci 200 macam pad PC (FirePlaneGuns, FireUnguidedMissile, flare, FireHeatSeakingMissile), hantar kekunci dari masa tembakan GTA. **Turret siap S9h (17 Dis)**: Rhino meriam + bomba / SWAT air ikut kekunci 200 + arah turret ikut aim 203 (mod 18), macam TankControl / FireTruckControl; aim turret sendiri setiap kitaran sync 200 (R5 HasTurret). RC Tiger: GTA tembak hanya mod RC. |
 | A7 | Carjack: pemain lain rampas kereta yang kita pandu | Belum dibuat / disahkan di telefon mangsa (nota S6). | Dia tarik kita keluar, dia pandu. | **S9j** |
 
 ## B. Tetapan server (InitGame / RPC) yang dibaca tapi belum dipakai
@@ -45,7 +45,7 @@ instagib (tak berfungsi dalam 0.3.7).
 | C1 | Ikon AFK (jeda) atas nametag pemain yang berhenti hantar sync | Belum. S19 cuma ada arahan `/nametagstatus`. | **S19** (sistem + arahan) |
 | C2 | Kepala pemain lain ikut arah kamera dia (head move) | Belum. | **S20** bersama `/headmove` |
 | C3 | Fail `chatlog.txt` (log chat SA-MP) | Belum. | **S19** bersama `/timestamp` |
-| C4 | Payung terjun pemain lain (objek payung), muncung Hydra / turet Rhino, nitro + hidraulik pemain lain | Belum / belum disemak. | **S9i** |
+| C4 | Payung terjun pemain lain (objek payung), muncung Hydra, nitro + hidraulik pemain lain (turet Rhino siap S9h) | Belum / belum disemak. | **S9i** |
 | C5 | Pelayar server (senarai internet, kegemaran) | Launcher ada query server + medan IP:port. | Pilihan, tanya user. |
 
 ## D. Belum disahkan di telefon (masa uji akhir)
@@ -76,10 +76,12 @@ Langkah uji penuh: `docs/SAMBUNG.md` langkah 0.
    (A5 + A6 + C4) dipecah dua ikut peraturan kerja separuh-separuh: A6 + C4 jadi S9g.
 5. ~~**S9g** senjata pemain lain 4: A6 senjata kenderaan udara~~ siap 17 Dis (`S9_PANDUAN.md` bahagian S9g). S9g asal
    (A6 + C4) dipecah dua ikut peraturan kerja separuh-separuh: turret darat = S9h, C4 = S9i.
-6. **S9h** senjata pemain lain 5: A6 turret Rhino (meriam) + pancutan air bomba / SWAT (+ aim 203 laju untuk turret)
-   + semak: status kenderaan pemain lain masa tembak. FireInstantHit GTA: kenderaan STATUS_PLAYER / PLAYER_REMOTE dapat
-   DoDriveByAutoAiming + sebaran 0.3; kenderaan pemain lain kita PLAYBACKFROMBUFFER = tiada auto-aim, sebaran 0.6
-   (senapang Hunter / Seasparrow S9g). Belum disahkan status apa client PC guna masa ProcessWeapons pemain lain.
+6. ~~**S9h** senjata pemain lain 5: A6 turret Rhino (meriam) + pancutan air bomba / SWAT (+ aim 203 laju untuk
+   turret)~~ siap 17 Dis (`S9_PANDUAN.md` bahagian S9h). Semakan status kenderaan pemain lain masa tembak masih
+   terbuka: FireInstantHit GTA beri kenderaan STATUS_PLAYER / PLAYER_REMOTE DoDriveByAutoAiming + sebaran 0.3,
+   kenderaan pemain lain kita PLAYBACKFROMBUFFER = tiada auto-aim, sebaran 0.6 (senapang Hunter / Seasparrow S9g).
+   Hook ProcessControl R5 ubah bit status dalam asm (`or byte [kenderaan + 0x36], 0x20`), maksud belum jelas: perlu
+   kaji lebih dalam atau uji lawan client PC di server awam.
 7. **S9i** visual pemain lain: C4 (payung terjun, muncung Hydra, nitro, hidraulik)
 8. **S9j** kecil: B1-B4 tetapan server, A7 carjack
 9. **S10-S20** ikut `docs/SAMP_FASA.md` (C1 + C3 dalam S19, C2 dalam S20)
