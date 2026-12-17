@@ -1726,3 +1726,33 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - 17 Dec 2026 14:10 MYT: CI 1464d3b LULUS kali pertama: PAWN 49986944949 (amx 17085343163), SA-MP test 49986944896
   (5 bot 0 gagal, semakan S9d server + bot), iOS 49986944969 (IPA 17084797827, dSYM 17084004539: jambatan tumbukan +
   drive-by dibina dengan SDK iOS). SAMBUNG langkah 0.1 / 0.3 ditukar ke amx + IPA baru (ada /s9d + kod S9d).
+
+=== 17 Dec 2026 15:00 MYT | chat lain (sambung) | S9e peluru pemain lain = peluru GTA sebenar ===
+- 14:16 user "sambung" (sesi lain siap S9c + S9d) -> S9e = docs/SAMP_TERTINGGAL.md A3 + A4.
+- Kaji: client lama (macam SA-MP PC R5) main semula 206 dengan FireInstantHit (sniper: FireSniper) dari ped penembak,
+  hook ProcessLineOfSight: lagcomp = hujung garis = (kedudukan entiti + offset) x 2 - asal; 206 tanpa entiti: kena ped /
+  kenderaan kita dibatalkan. open.mp lagcomp 0 buang 206 (mod 2 = kedudukan sahaja, 206 tetap diproses).
+- Pintu #40 (Weapon.cpp, fail sama dengan #37): mc_samp_shot_line(pEntity, &vecShotOrigin, &vecShotVector, &colPoint,
+  &pHitEntity) lepas semua cabang garis FireInstantHit, sebelum CEventGunShot. Hanya untuk ped yang jambatan sedang
+  tembak (Line.shooter); lain = tiada ubah. CWorld::ProcessLineOfSight sebenar (abai ped / kenderaan penembak, mayat +
+  tayar + penunggang), CheckForShootingVehicleOccupant, batal kena kita ikut peraturan SA-MP, percikan air bila tembak
+  ke bawah (GTA buat untuk pemain sahaja). Penunggang motosikal penembak: bTestForShotInVehicle dimatikan masa garis.
+- Jambatan combat_gta.cpp: buang lukisan S9b (impact, guess_piece, pellets, hurt_local, hurt_vehicle). remote_bullet =
+  CWeapon sementara (peluru 0, Reload pulang awal) FireInstantHit(ped, muncung, NULL, titik, NULL, true, false): tiada
+  kesan senjata (S5c buat ikut animasi). Log "remote player N: bullet replay #K (weapon W, GTA bullet): hit ...".
+  lag_compensation(mode) dari InitGame; mode 0: remote_free_shot dari shots() + drive-by penumpang (weapon_gta.cpp),
+  garis ke titik bidik sejauh jarak senjata, 206 diabaikan. Log "remote player N: shot #K (... lag compensation off)".
+- Teras: packet_bullet hantar remote_bullet(shooter, b, spawned, !combat_vehicle_blocked(shooter)); log terima kekal.
+  network.cpp panggil game::lag_compensation lepas log InitGame.
+- Ujian: PAWN /s9e 5 langkah (2493, -1679; MC_Walker 2493, -1674 muka ke selatan = tempat rakaman mc_aim NPC; Sultan
+  2493, -1684). Bot: "walker: shoot me now" = hit, "walker: shoot the car now" = hitcar (baru: 206 jenis 2 kenderaan
+  pemain lain). Game palsu: remote_bullet(allow_me, allow_vehicle) log ", hurts me" / ", hits my vehicle", fake_damage
+  bila kena kita (sekatan pasukan di teras macam pintu #38); "FAKE lag compensation N". CI Test_D 966 s, MC_Walker 976 s.
+- Semak tempatan: units.py + check_a64 Weapon.cpp bertampal (ujian negatif: prototaip salah ditangkap), check_a64 16
+  fail game_mobile rc 0 tanpa amaran, clang teras (amaran vendor sahaja), samp_test link, pawncc 3.10.10 bina sendiri
+  dari /tmp/pawn 0 amaran.
+- 17 Dec 2026 15:00 MYT: CI d859c66 LULUS kali pertama: PAWN 49993628772 (amx 17087163731), SA-MP test 49993629039
+  (5 bot 0 gagal, server 146/146: S9E sequence + WeaponShot jenis 1 + 2 + Give/TakeDamage 46.2 tepat sekali), iOS
+  49993628825 (IPA 17088855509, unit gagal 0, Weapon.cpp bertampal 2 pintu). Lepas tu teks langkah 3 /s9e dibetulkan
+  ("sparks", bukan "bullet holes": GTA SA tiada lubang peluru pada kereta), amx baru dari run PAWN komit dokumen.
+- Seterusnya S9f (A5 projektil, A6 senjata kenderaan, C4).

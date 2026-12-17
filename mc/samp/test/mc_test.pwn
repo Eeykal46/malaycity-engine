@@ -79,8 +79,8 @@
 // rosak dari game telefon kau = OnPlayerTakeDamage), kau tumbuk dia, kemudian kau pandu Greenwood dengan Micro Uzi,
 // MC_Walker 6 m di kiri: drive-by kiri (OnPlayerKeyStateChange KEY_LOOK_LEFT + KEY_FIRE), peluru kena dia.
 // S9e: peluru pemain lain = peluru GTA sebenar. Taip /s9e: MC_Walker 5 m utara kau dengan Desert Eagle, dia tembak kau
-// (darah, nyawa turun, OnPlayerTakeDamage dari game kau), kemudian kau dalam Sultan dan dia tembak kereta (lubang
-// peluru, kereta rosak). NPC laptop: rakaman mc_aim tembak ke selatan; NPC tiada 206, jadi peluru hanya bila server
+// (darah, nyawa turun, OnPlayerTakeDamage dari game kau), kemudian kau dalam Sultan dan dia tembak kereta (kereta
+// rosak). NPC laptop: rakaman mc_aim tembak ke selatan; NPC tiada 206, jadi peluru hanya bila server
 // lag compensation mati (lagcompmode 0 dalam server.cfg). Lag compensation hidup: guna telefon kedua bernama MC_Walker.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
@@ -2998,7 +2998,7 @@ public TestS9eStep(playerid)
             {
                 SendClientMessage(walker, COLOR_TEST, "[TEST S9E] walker: shoot the car now");
             }
-            S5bSay(playerid, "[TEST S9E] step 3: you sit in a Sultan, MC_Walker shoots the car: bullet holes, the car gets damaged");
+            S5bSay(playerid, "[TEST S9E] step 3: you sit in a Sultan, MC_Walker shoots the car: sparks on the car, its health goes down");
             delay = npc ? 6000 : 5000;
         }
         case 4:

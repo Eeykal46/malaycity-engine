@@ -32,6 +32,10 @@ PAWN bila ada server.
 - **S9d tumbukan + drive-by pemandu pemain lain (17 Dis petang) siap, CI 1464d3b lulus** (`S9_PANDUAN.md` bahagian S9d,
   `/s9d`; tiada pintu baru): A1 + A2 dari `SAMP_TERTINGGAL.md`. S9d asal (A1-A4) dipecah dua (kerja separuh-separuh):
   seterusnya **S9e** = A3 tembakan semula macam PC + A4 lagcomp mati, kemudian S9f (A5, A6, C4), S9g (B1-B4, A7).
+- **S9e peluru pemain lain = peluru GTA sebenar (17 Dis petang) siap, CI d859c66 lulus** (`S9_PANDUAN.md` bahagian S9e,
+  `/s9e`; pintu #40 `CWeapon::FireInstantHit`): A3 (206 dimain semula dari ped penembak, garis macam hook lagcomp PC) +
+  A4 (lag compensation 0 = tembakan S5c / S8d jadi peluru GTA). Seterusnya **S9f** (A5 projektil, A6 senjata kenderaan,
+  C4), kemudian S9g (B1-B4, A7).
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -369,12 +373,12 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | 104 | EnableStuntBonusForPlayer (dicatat, tiada kesan mobile = client lama; S9a) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 115 | OnPlayerGiveDamage / OnPlayerTakeDamage (pintu #38 `ComputeDamageResponse`: semua rosak GTA, x 0.33, bahagian badan 3..9; S9b) | RPC client → server | siap (lulus CI) | belum | belum | belum |
 | 53 | OnPlayerDeath penuh: pembunuh + senjata pemain lain (asas sudah S2; pembunuh S9a, peluru pemain lain S9b) | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 206 | Bullet (hantar: pintu #37 `DoBulletImpact` + #39 sniper teropong; terima: jejak + kesan hentaman, rosak kita / kenderaan yang kita pandu; S9b) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
-| — | TakeDamage (kita mangsa: peluru pemain lain lewat `GenerateDamageEvent`, tumbukan / letupan / jatuh / lemas terus dari GTA; S9b) | sistem | siap (lulus CI) | belum | belum | belum |
+| 206 | Bullet (hantar: pintu #37 `DoBulletImpact` + #39 sniper teropong; terima: S9b jejak + kesan hentaman, S9e ped penembak tembak peluru GTA sebenar lalu titik kena dia, pintu #40) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
+| — | TakeDamage (kita mangsa: peluru pemain lain = peluru GTA sejak S9e, tumbukan / letupan / jatuh / lemas terus dari GTA, semua lalu pintu #38; S9b) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Friendly fire (pasukan sama dari RPC 69 diri sendiri: tiada rosak dua hala; EnableVehicleFriendlyFire untuk kenderaan kita; S9b) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Tumbuk / senjata jarak dekat pemain lain kena kita (KEY_FIRE baru = CTaskSimpleFight pada ped dia, rosak lalu pintu #38; S9d, `SAMP_TERTINGGAL.md` A1) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Drive-by pemandu (SMG keluar tingkap: hantar KEY_LOOK_LEFT / RIGHT + FIRE dalam 200, papar animasi + peluru GTA sebenar; S9d, A2) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Tembakan semula peluru pemain lain macam PC (pintu `FireInstantHit`, peluru GTA sebenar) + server lag compensation mati (S9e, A3 + A4) | sistem | belum | belum | belum | belum |
+| — | Tembakan semula peluru pemain lain macam PC (pintu #40 `FireInstantHit`, peluru GTA sebenar) + server lag compensation mati = tembakan S5c / S8d jadi peluru GTA (S9e, A3 + A4) | sistem | siap (lulus CI) | belum | belum | belum |
 | — | Projektil pemain lain: roket, bom tangan, gas, molotov, satchel + detonator, flamethrower, spray, pemadam api (S9f, A5) | sistem | belum | belum | belum | belum |
 | — | Senjata kenderaan pemain lain: Hunter, Hydra, Rustler, Seasparrow, Rhino, pancutan air (S9f, A6) + payung terjun / muncung Hydra / turet / nitro / hidraulik pemain lain (C4) | sistem | belum | belum | belum | belum |
 | — | Tetapan server belum dipakai: EnableZoneNames, AllowInteriorWeapons, DisableInteriorEnterExits, bonus stunt (S9g, B1-B4) | sistem | belum | belum | belum | belum |

@@ -4,7 +4,7 @@ S9 dibahagi 3 batch (17 Dis 2026): **S9a** mati + letupan + stunt bonus, **S9b**
 Give/TakeDamage 115, kita mangsa, friendly fire), **S9c** kill feed (55, UI baru: demo gambar dulu).
 
 Keputusan user 16 Dis: uji telefon sekali di hujung (server SA-MP awam besar); panduan ni untuk ujian akhir + rujukan.
-Server ujian laptop (`mc_test`): konsol `phase S9d`, pulau `MALAYCITY TEST S9d`.
+Server ujian laptop (`mc_test`): konsol `phase S9e`, pulau `MALAYCITY TEST S9e`.
 
 ## S9a: mati + letupan + stunt bonus (17 Dis 2026)
 
@@ -70,7 +70,8 @@ Client lama (macam SA-MP PC) pasang hook pada `CWeapon::FireInstantHit` / `Proce
   Jumlah = rosak GTA x 0.33 (Desert Eagle 46.2, M4 9.9, Colt 8.25). Log `GiveDamage to ...` / `TakeDamage from ...`.
 - **Peluru pemain lain** (206 dari server): jejak peluru + kesan hentaman (darah, kaca, debu / percikan ikut permukaan,
   bunyi). Kena kau = rosak kau (senapang patah: kira pelet GTA sendiri); kena kenderaan yang kau pandu = rosak kenderaan
-  / tayar pecah. Log `bullet from NAMA (id N): weapon W, hit ...`.
+  / tayar pecah. Log `bullet from NAMA (id N): weapon W, hit ...`. **S9e ganti** lukisan sendiri ni dengan peluru GTA
+  sebenar (bawah).
 - **Friendly fire**: pasukan sama (`SetPlayerTeam`, bukan 255) = tiada rosak dua hala, tiada RPC 115 (peluru tetap
   dihantar). `EnableVehicleFriendlyFire`: rakan sepasukan tak boleh rosakkan kenderaan kau. Log `my team: A -> B` dan
   `friendly fire: NAMA (id N) is in my team T, no damage ...`.
@@ -257,3 +258,64 @@ masa uji akhir.
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
 | Tumbukan pemain lain + drive-by pemandu (`weapons.cpp`, `weapon_gta.cpp`, `vehicle_gta.cpp`) | siap (CI 1464d3b), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
+
+## S9e: peluru pemain lain = peluru GTA sebenar (17 Dis 2026)
+
+Dari semakan semula (`docs/SAMP_TERTINGGAL.md` A3 + A4). SA-MP PC (dan client lama) main semula peluru pemain lain
+dengan `CWeapon::FireInstantHit` dari ped dia, dan hook garis tembakan supaya peluru lalu titik yang dia kena di skrin
+dia. Kita tiada hook: pintu satu baris #40 dalam `FireInstantHit` (`mc/doors/README.md`), kod `combat_gta.cpp` +
+`weapon_gta.cpp`.
+- **Lag compensation hidup** (lalai server SA-MP / open.mp): setiap 206 = ped dia tembak peluru GTA sebenar (gantikan
+  lukisan sendiri S9b). Garis lalu titik kena dia (titik x 2 - asal, macam PC): kalau dia kena kau, peluru lalu badan
+  kau di skrin kau. GTA sendiri buat semua: jejak, darah, kaca kedai pecah, tayar pecah, rosak kenderaan, percikan
+  air, pelet senapang patah, peluru kena penumpang dalam kenderaan. Kena kau = rosak GTA biasa → `TakeDamage`
+  (pintu #38; pasukan sama disekat di situ). 206 yang tak kena orang / kenderaan tak boleh kena kau (macam SA-MP).
+  Belum spawn = peluru tak kena kau. `EnableVehicleFriendlyFire` + pasukan sama = peluru lalu kenderaan kau. Log
+  `remote player N: bullet replay #K (weapon W, GTA bullet): hit me / hit player 3 / hit vehicle 12 / hit the world`.
+- **Lag compensation mati** (`lagcompmode 0`; server tak hantar 206): setiap tembakan pemain lain yang telefon nampak
+  (ikut animasi + kekunci FIRE dia, S5c; drive-by penumpang S8d) jadi peluru GTA dari muncung ke titik bidik dia; kau
+  kira sendiri kena atau tak (macam SA-MP PC). Log `lag compensation 0: no packet 206, ...` (masa masuk server) dan
+  `remote player N: shot #K (weapon W, GTA bullet, lag compensation off): hit me`.
+- Kesan tembakan (kilat, asap, bunyi, kelongsong) kekal ikut animasi dia (S5c), jadi tiada kilat berganda.
+- Belum: roket / bom tangan / api / sniper pemain lain dengan lag compensation mati (S9f: projektil), objek (jenis 3/4,
+  tunggu S12).
+
+### Uji (`/s9e`, lepas S9d)
+
+Lag compensation hidup perlu pemain kedua sebenar bernama `MC_Walker` (telefon kedua) atau buat masa uji akhir di
+server awam. NPC laptop tak hantar 206: dengan NPC, uji lag compensation **mati** (`lagcompmode 0` dalam `server.cfg`,
+restart server). Taip `/s9e`. Hijau `[TEST S9E] /s9e received: the GTA bullet test starts`. Mesej biru:
+
+| Langkah | Telefon patut nampak |
+|---|---|
+| 1 | kau dipindah ke jalan depan rumah CJ, MC_Walker 5 m utara muka ke kau |
+| 2 | dia tembak kau (NPC: rakaman M4 + Desert Eagle 8 s): **darah**, jejak peluru dari pistol dia, nyawa turun; konsol `OnPlayerTakeDamage: NAMA from MC_Walker ...` |
+| 3 | kau duduk dalam Sultan 10 m selatan dia, dia tembak kereta: percikan peluru di badan kereta, nyawa kereta turun (NPC: Desert Eagle kena kereta) |
+| 4 | kau dikeluarkan dari kereta |
+| 5 | kereta dibuang |
+
+Akhir: hijau `[TEST S9E] done`. Lag compensation hidup + NPC = tiada peluru langsung (betul: NPC tiada 206).
+
+Ujian akhir server awam: kena tembak dari jauh (darah keluar di badan kau, nyawa turun ikut senjata), tembakan orang
+kena dinding / kereta di tempat yang sama dia nampak, senapang patah orang = beberapa pelet, orang tembak tayar kereta
+kau = tayar pecah.
+
+Kalau pelik: kena tembak tapi tiada darah / nyawa tak turun (log `bullet replay ... hit the world` / `hit nothing` =
+garis tak lalu badan kau, hantar log + rakaman; `cancelled (...)` = sebab dalam kurungan); log tiada `bullet replay`
+langsung (log ada `bullet from` = ped penembak tiada di skrin; tiada `bullet from` = server tak hantar 206, semak
+`lag compensation` dalam log).
+
+### CI
+
+MC_Walker pegang Desert Eagle, mesej `walker: shoot me now` = pencetus `hit` (206 jenis 1 kena Test_D + GiveDamage
+46.2); Test_D terima 206 → `hit me (damage)` → game palsu (pintu #38) → TakeDamage 46.2. Test_D duduk dalam Sultan,
+`walker: shoot the car now` = pencetus baru `hitcar` (206 jenis 2): Test_D `hit my vehicle N (vehicle damage)`. Server
+semak GiveDamage / TakeDamage **tepat sekali** + `OnPlayerWeaponShot` jenis 1 dan 2. Dua-dua client: `FAKE lag
+compensation 1` (InitGame sampai ke game). Peluru GTA sebenar (pintu #40, garis, darah, rosak) = jambatan iOS (dibina CI
+iOS), disahkan masa uji akhir.
+
+### Fungsi S9e ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Peluru pemain lain = peluru GTA (main semula 206 + lag compensation mati; `combat_gta.cpp`, `weapon_gta.cpp`, pintu #40) | siap (CI d859c66), tunggu uji akhir | belum build (kod + patch sama) | belum (jambatan GTA PC F6) |

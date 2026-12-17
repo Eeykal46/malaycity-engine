@@ -20,8 +20,8 @@ Disemak: `docs/SENARAI_SAMP.md` (semua 154 RPC + 12 paket ada baris), panduan `m
 |---|---|---|---|---|
 | A1 | Pemain lain tumbuk / pisau / kayu / katana kita | Ped dia tak menyerang (tiada task tumbuk GTA ikut KEY_FIRE; S5c buat senjata api sahaja). Kita tak cedera. | Ped dia tumbuk betul di skrin kita, rosak dikira di telefon mangsa (TakeDamage). | **Siap S9d (17 Dis)**: KEY_FIRE baru ditekan = CTaskSimpleFight pada ped dia (dikawal setiap frame), rosak lalu pintu #38. |
 | A2 | Drive-by pemandu (SMG keluar tingkap masa memandu) | Belum hantar + belum papar (S8d = penumpang sahaja). | Ada (`OnPlayerWeaponShot` tak dipanggil untuk pemandu). | **Siap S9d (17 Dis)**: hantar LOOK_LEFT / RIGHT + FIRE dalam 200; papar animasi + peluru GTA sebenar. |
-| A3 | Tembakan semula peluru orang lain macam PC | Kita lukis sendiri (jejak, darah, percikan, kaca, bunyi). Tiada: percikan air, kereta kosong yang ditembak orang tak rosak di skrin kita. | GTA tembak semula dari ped dia, titik kena dipaksa (hook). | **S9e**: satu pintu dalam `CWeapon::FireInstantHit` (paksa titik kena), ped dia tembak peluru GTA sebenar. |
-| A4 | Server lag compensation mati | Tembakan orang lain tak kena kita (server tak hantar 206). | Ped dia tembak sendiri, mangsa kira kena. | **S9e**, lepas A3 (guna laluan tembakan sebenar yang sama). |
+| A3 | Tembakan semula peluru orang lain macam PC | Kita lukis sendiri (jejak, darah, percikan, kaca, bunyi). Tiada: percikan air, kereta kosong yang ditembak orang tak rosak di skrin kita. | GTA tembak semula dari ped dia, titik kena dipaksa (hook). | **Siap S9e (17 Dis)**: pintu #40 dalam `CWeapon::FireInstantHit` buat garis macam hook PC (titik x 2 - asal), ped dia tembak peluru GTA sebenar (jejak, darah, tayar, rosak kenderaan, air, pelet). |
+| A4 | Server lag compensation mati | Tembakan orang lain tak kena kita (server tak hantar 206). | Ped dia tembak sendiri, mangsa kira kena. | **Siap S9e (17 Dis)**: lag compensation 0 dari InitGame = setiap tembakan S5c / S8d jadi peluru GTA ke titik bidik dia, kena kita = TakeDamage. |
 | A5 | Projektil pemain lain: roket, roket pencari haba, bom tangan, gas pemedih, molotov, satchel + detonator, flamethrower, spray, pemadam api | Tiada langsung (ped dia 0 peluru). | Ped dia tembak / baling betul, letupan + api kena kita. | **S9f** |
 | A6 | Senjata kenderaan pemain lain: Hunter, Hydra, Rustler, Seasparrow, Rhino, pancutan air bomba / SWAT | Tiada. | Ada (ikut kekunci dalam sync kenderaan). | **S9f** |
 | A7 | Carjack: pemain lain rampas kereta yang kita pandu | Belum dibuat / disahkan di telefon mangsa (nota S6). | Dia tarik kita keluar, dia pandu. | **S9g** |
@@ -55,7 +55,8 @@ instagib (tak berfungsi dalam 0.3.7).
 - S5: pose gari, jetpack pemain lain, objek botol (model 1543 / 1486 / 1546 / 1485 mesti ada dalam data), pose bidik +
   kesan tembak pemain lain.
 - S6-S8: kereta pemain lain licin + atas jalan, animasi naik / keluar, heli / kapal terbang / bot, keretapi.
-- S9b: jejak + darah + rosak kita dari peluru orang lain (CI uji protokol sahaja, bukan grafik).
+- S9b + S9e: peluru orang lain = peluru GTA (jejak, darah, rosak kita + kenderaan; CI uji protokol sahaja, bukan
+  grafik), lag compensation mati (perlu server `lagcompmode 0`).
 
 Langkah uji penuh: `docs/SAMBUNG.md` langkah 0.
 
@@ -69,7 +70,8 @@ Langkah uji penuh: `docs/SAMBUNG.md` langkah 0.
 1. ~~**S9c** kill feed (RPC 55; UI baru: demo gambar dulu)~~ siap 17 Dis (gaya A, `S9_PANDUAN.md`)
 2. ~~**S9d** senjata pemain lain 1: A1 tumbuk, A2 drive-by pemandu~~ siap 17 Dis (`S9_PANDUAN.md` bahagian S9d).
    S9d asal (A1-A4) dipecah dua ikut peraturan user (kerja separuh-separuh): A3 + A4 jadi S9e.
-3. **S9e** senjata pemain lain 2: A3 tembakan semula macam PC + A4 lagcomp mati
+3. ~~**S9e** senjata pemain lain 2: A3 tembakan semula macam PC + A4 lagcomp mati~~ siap 17 Dis (`S9_PANDUAN.md`
+   bahagian S9e, pintu #40)
 4. **S9f** senjata pemain lain 3: A5 projektil, A6 senjata kenderaan, C4
 5. **S9g** kecil: B1-B4 tetapan server, A7 carjack
 6. **S10-S20** ikut `docs/SAMP_FASA.md` (C1 + C3 dalam S19, C2 dalam S20)

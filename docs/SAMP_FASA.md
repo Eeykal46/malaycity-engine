@@ -212,8 +212,10 @@ dua kali.
   tanpa notifikasi pulau atas; ToPlayer; mangsa tak bersambung = baris kosong macam R5 CDeathWindow; fon gtaweap3.ttf
   dari folder data). Batch baru dari semakan semula
   17 Dis (`docs/SAMP_TERTINGGAL.md`): **S9d tumbukan pemain lain + drive-by pemandu kod siap 17 Dis petang, CI 1464d3b lulus**
-  (task tumbuk GTA ikut KEY_FIRE, LOOK_LEFT / RIGHT + FIRE dalam 200, animasi + peluru GTA sebenar pemandu); **S9e**
-  tembakan semula macam PC + lagcomp mati (separuh kedua S9d asal); **S9f** projektil + senjata kenderaan pemain lain;
+  (task tumbuk GTA ikut KEY_FIRE, LOOK_LEFT / RIGHT + FIRE dalam 200, animasi + peluru GTA sebenar pemandu); **S9e
+  tembakan semula macam PC + lagcomp mati kod siap 17 Dis petang, CI d859c66 lulus** (pintu #40 FireInstantHit: 206 dimain
+  semula dengan peluru GTA, lag compensation 0 = tembakan S5c / S8d jadi peluru GTA); **S9f** projektil + senjata
+  kenderaan pemain lain;
   **S9g** tetapan server (nama kawasan, senjata interior,
   penanda masuk / keluar, bonus stunt) + carjack.
 - **S10 Dialog + senarai pemain (3):** ShowDialog 6 jenis (61) + OnDialogResponse (62), senarai pemain + OnPlayerClick
