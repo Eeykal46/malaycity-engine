@@ -1603,3 +1603,42 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - 17 Dec 2026 08:40 MYT: CI f93011c LULUS kali pertama: PAWN 49940445453 (amx 17065066100), SA-MP test 49940445408 (0 gagal, server
   122/122; Test_D [798 s] "death #1: RPC 53 sent (reason 24, killer MC_Walker (id 0))", MC_Walker [801 s] "WorldPlayerDeath:
   Test_D (id 1) died, death animation"; CreateExplosion PAWN dihantar ke semua pemain), iOS 49940445434 (IPA 17063738497).
+
+=== 17 Dec 2026 09:36 MYT | chat lain (sambung) | S9b peluru + rosak + friendly fire ===
+- 17 Dis 08:42 user: "sambung" -> S9b (bullet sync 206 hantar + terima, Give/TakeDamage RPC 115, kita mangsa,
+  friendly fire). S9c kill feed (UI) kemudian, demo gambar dulu.
+- Client lama (macam SA-MP PC): hook CWeapon::FireInstantHit + CWeapon::ProcessLineOfSight (SendBulletSync: offset
+  lagcomp = titik kena - kedudukan entiti paksi dunia; entiti tiada = 0; main semula tembakan pemain lain dengan peluru
+  GTA + paksa titik kena) dan hook ComputeDamageResponse (kita mangsa: TakeDamage, pasukan sama = sekat; kita penyerang
+  ped pemain lain: GiveDamage, rosak x 0.33). Pasukan sendiri client lama = RPC 69 sahaja (open.mp hantar RPC 69 ke
+  pemain tu juga setiap setTeam, termasuk pasukan kelas RequestClass + SetSpawnInfo), jadi tiada pasukan dari spawn
+  (kalau ambil dari spawn info, SetPlayerTeam dalam OnPlayerRequestSpawn akan tertimpa).
+- SA-MP / open.mp: OnPlayerWeaponShot tak dipanggil untuk pemandu; pemain dalam kenderaan = jenis kena kenderaan;
+  jenis 0 = koordinat dunia atau 0 kalau tak kena apa-apa; pulang 0 = peluru tak dihantar. open.mp tolak 206 bila
+  lagcomp mati, senjata tak menembak, kena diri sendiri, sasaran luar strim, kenderaan sendiri; 115 bila rosak < 0,
+  bahagian badan bukan 3..9 (client lama hantar mentah = rosak jatuh / letupan hilang), pemain luar strim. Senjata 0
+  bila pemain kena < 1 m (client lama) = server buang paket.
+- Tiada hook, jadi 3 pintu satu baris: #37 awal CWeapon::DoBulletImpact (semua tembakan peluru: FireInstantHit biasa +
+  pelet, FireM16_1stPerson, FireInstantHitFromCar2), #38 ComputeDamageResponse lepas respons dimulakan (pulang 1 =
+  tiada rosak: pasukan sama, atau ped pemain lain), #39 CBulletInfo::Update lepas CheckForShootingVehicleOccupant
+  (sniper teropong FireSniper = peluru bergerak, asal = kamera). Senapang patah: pelet perantaraan (nIncrementalHit >
+  0) dilangkau, satu paket setiap das (frame sama). Rosak senapang patah di pihak mangsa: CWeapon::SetUpPelletCol +
+  CCollision::ProcessColModels pada ped kita (macam FireInstantHit; pemalar SHOTGUN_SPREAD_RATE / SHOTGUN_NUM_PELLETS /
+  SPAS_NUM_PELLETS global dalam Weapon.cpp, dirujuk ikut nama) -> 15 pelet x 10 x 0.33 = 49.5 maksimum (sama SA-MP).
+- Peluru pemain lain: ped dia 0 peluru (S5c), jadi jambatan lukis sendiri: titik hujung = entiti di skrin kita +
+  offset, CWorld::ProcessLineOfSight dari asal (abaikan penembak / kenderaan dia, tayar + penunggang motosikal),
+  CheckForShootingVehicleOccupant, CBulletTraces::AddTrace, darah / kaca / AddBulletImpact / ReportBulletHit. Kena
+  kita (jenis 1) = CWeapon::GenerateDamageEvent walau garis tak kena (penembak tentukan, lagcomp; bahagian badan dari
+  garis atau tinggi offset); jenis 2 kenderaan yang kita naik = kena kita hanya kalau garis kena kita; kita pandu =
+  BurstTyre / InflictDamage. EnableVehicleFriendlyFire disemak.
+- Teras: combat.cpp (206 + 115 + pasukan), remote_players.cpp remote_team() + RPC 69 diri sendiri, network.cpp paket
+  206 + combat_reset. Jambatan: combat_gta.cpp. Game palsu: remote_bullet, fake_damage, pencetus hit / miss / hurt.
+  Pembetulan komen tercantum remote_players.h + samp_test.cpp (sesi lepas).
+- PAWN /s9b (5 langkah) + OnPlayerWeaponShot / OnPlayerGiveDamage / OnPlayerTakeDamage. CI Test_D 866 -> 890 s,
+  MC_Walker 876 -> 900 s, lag_compensation_mode 1 ditulis dalam config.json, check_server_exact (friendly fire).
+- Semak tempatan: clang teras, arm64 jambatan + 3 salinan bertampal (units.py), samp_test dibina + dipaut penuh.
+- 17 Dec 2026 09:34 MYT: CI bae5098 LULUS kali pertama: PAWN 49948870190 (amx 17068985410), SA-MP test 49948870235
+  (5 bot 0 gagal, server 130/130: "OnPlayerWeaponShot: Test_D weapon 24 hit type 1 id 0 (MC_Walker) offset (0.00,
+  0.00, 0.30)", "OnPlayerGiveDamage: Test_D -> MC_Walker 46.2", "OnPlayerTakeDamage: MC_Walker from Test_D 46.2", jenis 0
+  id 65535, tepat sekali setiap rosak walau tembakan kedua dalam pasukan 3, "OnPlayerTakeDamage: Test_D from MC_Walker
+  3.3 weapon 0"), iOS 49948870123 (IPA 17069190751, unit gagal 0, 1200 langkah Ninja).

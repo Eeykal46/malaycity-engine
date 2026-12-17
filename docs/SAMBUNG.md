@@ -1,7 +1,8 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S9a mati + letupan + stunt bonus: kod siap 17 Dis pagi, CI f93011c lulus**; seterusnya S9b peluru +
-rosak, S9c kill feed (UI: demo dulu) (keputusan user 16 Dis: semua fasa dulu, uji telefon sekali di hujung). Sejarah: **S8b penumpang bergari: kod siap 15 Dis petang, CI 0123112 lulus; tunggu uji iPhone S1
+**Fasa sekarang:** F4 SA-MP **S9b peluru + rosak + friendly fire: kod siap 17 Dis pagi, CI bae5098 lulus**; seterusnya S9c
+kill feed (UI baru: demo gambar dulu) (keputusan user 16 Dis: semua fasa dulu, uji telefon sekali di hujung). S9a mati +
+letupan siap 17 Dis pagi (CI f93011c). Sejarah: **S8b penumpang bergari: kod siap 15 Dis petang, CI 0123112 lulus; tunggu uji iPhone S1
 hingga S8b sekali.** User 15 Dis 13:38 "nanti aku test, langkah seterusnya, ikut bajet" (gambar: had mingguan 92%, reset
 Rabu 18:59) → S8b dikecilkan ke gari penumpang (2 item, teras sahaja); S8c (keretapi, surfing, drive-by) kemudian.
 S8a mod kenderaan + bengkel mod: kod siap 15 Dis pagi, CI 2270a21 lulus. User 15 Dis 08:22 "sambung" (lepas S7b, belum uji) → S8 Kenderaan 3 dibahagi 2 batch: S8a (komponen +
@@ -32,7 +33,7 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 17 Dec 2026 08:40 (S9a siap, CI f93011c lulus; seterusnya S9b peluru + rosak)
+**Kemas kini terakhir:** 17 Dec 2026 09:36 (S9b siap, CI bae5098 lulus; seterusnya S9c kill feed, demo UI dulu)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -138,6 +139,7 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 | Pintu #29-#32 `ProcessEntityCollision` (Automobile / Bike / MonsterTruck / Physical, `mc/doors`) | siap (iOS 1ea31b2 dibina dengan 4 fail bertampal), tunggu uji | belum build (patch sama) | belum (F6) |
 | SA-MP S8a mod kenderaan + bengkel mod (`vehicle_mods.cpp` + `vehicle_components.cpp` + `vehicle_mods_gta.cpp`: StreamIn warna 0-255 + komponen + paintjob + siren, RPC 96 dua arah, RPC 57, warna server dikekalkan, event bengkel carmod1 09C6 + 09D3) | siap (CI 2270a21 lulus: Test_D /s8 + MC_Walker + server 107/107, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | Pintu #33-#36 (`script13.cpp` 09C6 + 09D3, `VehicleModelInfo.cpp` warna 128-255, `Vehicle.cpp` UsesSiren, `mc/doors`) | siap (iOS 2270a21 dibina dengan 3 fail bertampal), tunggu uji | belum build (patch sama) | belum (F6) |
+| SA-MP S9b peluru + rosak (`combat.cpp` + `combat_gta.cpp`: paket 206 hantar + terima, RPC 115 Give / TakeDamage, friendly fire RPC 69, kenderaan kita kena peluru; pintu #37 `DoBulletImpact`, #38 `ComputeDamageResponse`, #39 `CBulletInfo::Update`) | siap (CI bae5098: server 130/130, iOS dibina dengan 3 fail bertampal), tunggu uji akhir | belum build (kod + patch sama) | belum (F6) |
 | SA-MP S8b-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 ## Dah siap
@@ -206,25 +208,26 @@ MALAYCITY, jadi M1-M5 tak perlu untuk ujian tu).** Jadi: bila user kata "sambung
 seterusnya terus (jangan tawar uji telefon). Setiap batch tetap lulus CI (open.mp + bot) sebelum push. Crash masa uji
 akhir dikesan dengan `crash.txt` (`mc/samp/test/CRASH_PANDUAN.md`). User mungkin sambung dari akaun / chat lain: repo
 ni satu-satunya ingatan, jadi setiap batch mesti dicatat di sini + push.
-Fasa seterusnya: **S9b peluru + rosak** (bullet sync 206, Give/TakeDamage 115, kita mangsa, friendly fire), lepas tu
-**S9c kill feed** (55, UI baru: demo gambar dulu). S9a mati + letupan + stunt siap 17 Dis pagi (`mc/samp/test/S9_PANDUAN.md`). S8 habis: S8d drive-by penumpang (16 Dis malam) + **S8e
+Fasa seterusnya: **S9c kill feed** (RPC 55 SendDeathMessage, UI baru: **tunjuk demo gambar dulu, user pilih, baru
+tulis kod**, tiada kuning, notifikasi English), lepas tu S10 dialog + senarai pemain. S9b peluru + rosak + friendly fire
+siap 17 Dis pagi (CI bae5098), S9a mati + letupan siap 17 Dis pagi (`mc/samp/test/S9_PANDUAN.md`). S8 habis: S8d drive-by penumpang (16 Dis malam) + **S8e
 keretapi (17 Dis pagi)** siap.
 0. **(Ditangguh ke uji akhir, keputusan user 16 Dis) Uji iPhone S1 hingga S8e sekali: 18 langkah** (user 15 Dis 09:51 pilih uji dulu sebelum S8b; senarai disemak
    semula 15 Dis atas permintaan user: 3 pembetulan skrip + 1 semakan baru, butiran dalam log). Server: laptop Windows
    user, **samp-server 0.3.7-R2**, `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot
    iPhone 172.20.10.x). NPC MC_Walker id 0, telefon id 1, pulau 2 PLAYERS. **Satu langkah setiap mesej** (tunggu
    "siap"); butiran setiap langkah dalam panduan `mc/samp/test/S2_PANDUAN.md` hingga `S8_PANDUAN.md`:
-   1. **Laptop: amx** (run PAWN 49940445453, f93011c): https://github.com/Eeykal46/malaycity-engine/actions/runs/49940445453/artifacts/17065066100 , salin `mc_test.amx` ke `gamemodes`
+   1. **Laptop: amx** (run PAWN 49948870190, bae5098): https://github.com/Eeykal46/malaycity-engine/actions/runs/49948870190/artifacts/17068985410 , salin `mc_test.amx` ke `gamemodes`
       (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` + `recordings/mc_walk.rec` + `mc_show.rec` +
       `mc_aim.rec` + `mc_drive.rec` + `mc_surf.rec`). amx sebelum 16 Dis malam tiada `/s8c` + `mc_surf.rec`, sebelum 17 Dis
-      pagi tiada `/s8e`.
+      pagi tiada `/s8e` + `/s9a` + `/s9b`.
    2. **Laptop: server.** `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan
-      `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S8e` (`phase S8a` hingga `S8d`
+      `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S9b` (`phase S8a` hingga `S9a`
       = amx lama: ganti dengan amx langkah 1),
       `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
       `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
-   3. **iPhone: pasang IPA** (run iOS 49940445434, f93011c; ada kod client S9a):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/49940445434/artifacts/17063738497, SA-MP ON, MAIN. iOS tanya
+   3. **iPhone: pasang IPA** (run iOS 49948870123, bae5098; ada kod client S9b):
+      https://github.com/Eeykal46/malaycity-engine/actions/runs/49948870123/artifacts/17069190751, SA-MP ON, MAIN. iOS tanya
       Local Network: **Allow** (tertekan Don't Allow: Tetapan > MalayCity > Local Network ON).
    4. **S2** (`S2_PANDUAN.md` langkah 4-10): skrin muat, pilih kelas, `>` `>` SPAWN ditolak, `<` **SPAWN polis
       CLASS 02**, 14 langkah automatik setiap 5 s (spawn semula langkah 12 kini di y -1680, jauh dari kenderaan), SPAWN
@@ -270,7 +273,8 @@ keretapi (17 Dis pagi)** siap.
        (pecut, kamera belakang keretapi), brek, keluar = lompat 2.5 m, duduk gerabak 1, RemovePlayerFromVehicle. Log
        telefon `train N (model 538): carriages ... (3 of 3)` + `exit train N: jumped out 2.5 m`.
        Lepas tu **S9a** (`S9_PANDUAN.md`): `/s9a`: kau mati + spawn semula, letupan kecil 12 m timur, stunt bonus
-       off / on (log).
+       off / on (log). Lepas tu **S9b**: `/s9b`: Desert Eagle, tembak MC_Walker (konsol `OnPlayerWeaponShot` +
+       `OnPlayerGiveDamage ... 46.2`), tembak dinding (`hit type 0`), pasukan 3 = tembak lagi tanpa `GiveDamage`.
    17. **Latar belakang** (baru, S1 sambung semula belum ada langkah uji): Home, tunggu 30 s, buka app: `RECONNECTING…`,
        ~10-20 s lepas tu pilih kelas semula, SPAWN. Konsol `id 1 left, reason 0` lalu `joined`.
    18. **`/q`** (app tutup), lepas tu hantar `log.txt` + konsol laptop + `SAMP/savedpositions.txt` +
@@ -400,3 +404,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 16 Dis 2026 | chat lain (sambung) | 23:33 user "sambung" (keputusan 16 Dis: fasa seterusnya terus) → **S8d drive-by penumpang kod siap**: kau (H panel + Micro Uzi / MP5 / Tec-9 sebagai penumpang = CTaskSimpleGangDriveBy macam TASK_DRIVE_BY client lama lewat CEventScriptCommand; H lagi / tangan kosong / bergari = henti; bit 6 sync 211 ikut task; aim 203 100 ms; butang tembak / tembak kenderaan = KEY_FIRE 211) + pemain lain (bit 6 bukan bergari → task drive-by AI ke titik aim 203 setiap bingkai lewat akses m_vecCoords, cuba semula 1 s; kesan tembakan tanpa peluru ikut FIRE 211 + kadar senjata). Teras `vehicles.cpp` + `weapons.cpp` + `keys.cpp` (kiraan tekanan), jambatan `vehicle_gta.cpp` + `weapon_gta.cpp` + `remote_gta.cpp`. Tiada pintu / UI baru. PAWN `/s8d` (Greenwood 492, penumpang 1, Uzi 28), CI pencetus key:h / fire / key:h, semakan Test_D 6 + MC_Walker 3 + server 3. Semak tempatan: clang teras, arm64 jambatan, game palsu lulus. CI 16f010f gagal (rentetan fasa "S"S8d" salah tulis) → a9ad755 dibetulkan. **CI a9ad755 lulus**: PAWN 49838634439 (amx 17020380019), SA-MP test 49838634207 (semua bot 0 gagal, server 115/115: langkah 3 penumpang Uzi, langkah 4 FIRE 1; MC_Walker "passenger Test_D (id 1) drive-by on (sync 211 bit 6, weapon 28)" + "FAKE remote_driveby id 1 on + fire (aim point)" + "drive-by off"), iOS 49838634564 (IPA 17019218637). |
 | 17 Dis 2026 | eeeykal46 (sambung) | 06:32 user "sambung" (chat lain siap S8d malam tadi) → **S8e keretapi kod siap, S8 habis**: ikut client R5 (Android lama terlepas gerabak, keretapi pemain lain beku). Lokomotif 538 / 537 + trem 449 = CREATE_MISSION_TRAIN jenis 5 / 3 / 9 di landasan terdekat (pemandu AI dibuang); server strim lokomotif sahaja, **client cipta 3 gerabak id + 1..3** (macam SA-MP 0.3.7, open.mp "carriages are created/destroyed by client"), lokomotif dibuang = gerabak sekali (penumpang semua bahagian dikeluarkan dulu). Pandu: laju landasan dalam sync 200 + pecut / brek dari pad; kamera belakang keretapi (GTA asal kamera sinematik); keluar = lompat 2.5 m tanpa RPC 154; gerabak 570 dari panel G = duduk terus + RPC 26; pemain lain pandu = R5 UpdateTrain (laju landasan dikekal, > 10 m = SetNewTrainPosition); tiada sync 209 keretapi. Pembetulan S6b: kerusi penumpang pilihan GTA (bas, kerusi 4+) diterima, tiada pindah setiap paket. Tiada pintu / UI baru. PAWN `/s8e` 8 langkah (Unity Station), CI Test_D 836 s + MC_Walker 846 s. ci/run.sh tempatan STEP PASS dua kali (server 120/120, 0 gagal; kali kedua selepas pembetulan kerusi). Panduan `S8_PANDUAN.md` bahagian S8e. **CI GitHub 5482b91 lulus**: PAWN 49933506451 (amx 17062180001), SA-MP test 49933506412, iOS 49933506534 (IPA 17062100929). |
 | 17 Dis 2026 | chat lain (sambung) | 08:12 user "sambung" (S8e dah siap sesi lain) → S9 dibahagi 3 batch; **S9a mati + letupan + stunt kod siap**: RPC 53 dengan pembunuh (client lama FindDeathReasonAndResponsiblePlayer penuh: ped pemain lain / pemandu kenderaan server; jambatan `death_cause`), RPC 166 pemain lain mati (TASK_DIE 1470 kerana 0x321 client lama = EXPLODE_CHAR_HEAD akan pecahkan kepala CCivilianPed; keluar kenderaan dulu; mayat sampai strim semula), RPC 79 CreateExplosion (AddExplosion, goncang kamera = 32 bit bawah double R5), RPC 104 log sahaja (client lama kosong). Teras baru `combat.cpp`, jambatan baru `combat_gta.cpp`. PAWN `/s9a`, pencetus bot `shotby`, CI Test_D 7 + MC_Walker 2 + server 2 semakan. Semak tempatan: clang teras, arm64 jambatan, game palsu lulus. **CI f93011c lulus kali pertama**: PAWN 49940445453 (amx 17065066100), SA-MP test 49940445408 (semua bot 0 gagal, server 122/122: "[TEST S9A] OnPlayerDeath: Test_D killed by MC_Walker, reason 24"; MC_Walker "WorldPlayerDeath: Test_D (id 1) died, death animation"; letupan jenis 12 goncang 0.000), iOS 49940445434 (IPA 17063738497). |
+| 17 Dis 2026 | chat lain (sambung) | 08:42 user "sambung" → **S9b peluru + rosak + friendly fire kod siap**: 3 pintu satu baris baru (#37 `CWeapon::DoBulletImpact` = paket 206 setiap tembakan kita, senapang patah satu paket setiap das, pemandu tak hantar, pemain dalam kenderaan = jenis kenderaan macam SA-MP; #38 `ComputeDamageResponse` = RPC 115 GiveDamage / TakeDamage rosak mentah x 0.33, pasukan sama disekat, nyawa ped pemain lain tak diubah; #39 `CBulletInfo::Update` = sniper teropong). Peluru pemain lain: jejak + kesan hentaman dari garis `CWorld::ProcessLineOfSight` sendiri, rosak kita lewat `CWeapon::GenerateDamageEvent` (pelet senapang patah dikira ujian pelet GTA), kenderaan yang kita pandu = rosak / tayar pecah. Pasukan sendiri dari RPC 69 diri sendiri (macam client lama). PAWN `/s9b` + OnPlayerWeaponShot / GiveDamage / TakeDamage, pencetus bot `hit` / `miss` / `hurt`, semakan server bilangan tepat untuk friendly fire. **CI bae5098 lulus kali pertama**: PAWN 49948870190 (amx 17068985410), SA-MP test 49948870235 (semua bot 0 gagal, server 130/130), iOS 49948870123 (IPA 17069190751, unit gagal 0). |

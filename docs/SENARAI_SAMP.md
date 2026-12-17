@@ -21,6 +21,8 @@ PAWN bila ada server.
 - **Pengesan crash (16 Dis)**: `crash.txt` (iOS) dengan nama fungsi + konteks SA-MP, `mc/samp/test/CRASH_PANDUAN.md`.
 - **S8e keretapi (17 Dis pagi) siap, CI 5482b91 lulus** (`S8_PANDUAN.md` bahagian S8e, `/s8e`): S8 habis. Seterusnya
   **S9 senjata + mati** (`docs/SAMP_FASA.md`).
+- **S9a (CI f93011c) + S9b peluru + rosak + friendly fire (17 Dis pagi, CI bae5098) siap** (`S9_PANDUAN.md`, `/s9a`,
+  `/s9b`; pintu #37-#39). Seterusnya **S9c kill feed** (RPC 55, UI baru: demo gambar dulu, user pilih).
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -346,7 +348,8 @@ RPC 22 / 21 / 67 / 145 (beri / buang / pegang senjata, peluru) dipindah ke S5c (
 perlu senjata untuk diuji.
 
 S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pagi, CI f93011c lulus, `mc/samp/test/S9_PANDUAN.md`),
-**S9b** peluru 206 + rosak 115 + kita mangsa + friendly fire, **S9c** kill feed 55 (UI: demo dulu).
+**S9b** peluru 206 + rosak 115 + kita mangsa + friendly fire (kod siap 17 Dis pagi, CI bae5098 lulus, pintu #37-#39),
+**S9c** kill feed 55 (UI: demo dulu).
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
@@ -354,11 +357,12 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | 55 | SendDeathMessage | RPC server → client | belum | belum | belum | belum |
 | 79 | CreateExplosion (jenis 0..13, goncang kamera nilai R5; S9a) | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 104 | EnableStuntBonusForPlayer (dicatat, tiada kesan mobile = client lama; S9a) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 115 | OnPlayerGiveDamage / OnPlayerTakeDamage | RPC client → server | belum | belum | belum | belum |
+| 115 | OnPlayerGiveDamage / OnPlayerTakeDamage (pintu #38 `ComputeDamageResponse`: semua rosak GTA, x 0.33, bahagian badan 3..9; S9b) | RPC client → server | siap (lulus CI) | belum | belum | belum |
 | 53 | OnPlayerDeath penuh: pembunuh + senjata pemain lain (asas sudah S2; pembunuh S9a, peluru pemain lain S9b) | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 206 | Bullet | paket sync, hantar + terima | belum | belum | belum | belum |
-| — | TakeDamage (kita mangsa) | sistem | belum | belum | belum | belum |
-| — | Friendly fire (pasukan sama) | sistem | belum | belum | belum | belum |
+| 206 | Bullet (hantar: pintu #37 `DoBulletImpact` + #39 sniper teropong; terima: jejak + kesan hentaman, rosak kita / kenderaan yang kita pandu; S9b) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
+| — | TakeDamage (kita mangsa: peluru pemain lain lewat `GenerateDamageEvent`, tumbukan / letupan / jatuh / lemas terus dari GTA; S9b) | sistem | siap (lulus CI) | belum | belum | belum |
+| — | Friendly fire (pasukan sama dari RPC 69 diri sendiri: tiada rosak dua hala; EnableVehicleFriendlyFire untuk kenderaan kita; S9b) | sistem | siap (lulus CI) | belum | belum | belum |
+| — | Peluru objek (jenis 3 / 4), projektil pemain lain (roket, bom tangan, api), server lag compensation mati | sistem | belum (objek S12; projektil + lagcomp mati kemudian) | belum | belum | belum |
 
 ## S10 Dialog + senarai pemain (3)
 

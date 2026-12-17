@@ -117,4 +117,4 @@ kena → `OnPlayerTakeDamage: Test_D from MC_Walker 3.3 weapon 0`.
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Peluru 206 + rosak 115 + friendly fire (`combat.cpp`, `remote_players.cpp`; jambatan `combat_gta.cpp`; pintu #37-#39) | kod siap, CI belum | belum build (kod sama) | belum (jambatan GTA PC F6) |
+| Peluru 206 + rosak 115 + friendly fire (`combat.cpp`, `remote_players.cpp`; jambatan `combat_gta.cpp`; pintu #37-#39) | siap (CI bae5098), tunggu uji akhir | belum build (kod + patch sama) | belum (jambatan GTA PC F6) |
