@@ -2241,3 +2241,11 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   samp_test tiada amaran baru. demo_tdselect.py C2: ESC sedia ada dalam index.html dibuka (bukan disuntik) supaya
   gambar sama dengan 13:46 (disemak sama piksel).
 - Model preview fon 5 = S11d (seterusnya). Fon 5 sudah boleh diketik (kotak R5), belum dilukis.
+
+=== 18 Dec 2026 14:41 MYT | eeeykal46 (sambung) | S11c CI lulus ===
+- CI tempatan (run.sh, workflow sebenar): STEP PASS, 1676 semakan lulus; urutan S11c penuh 32 s (Test_D klik 5 kali,
+  gelongsor tanpa klik, ESC, server hidup + batal, ketik masa mati diabaikan). Kotak S11b textdraw pemain kanan (saiz x
+  100 < x 600) kini dilog (2200, 160)-(1200, 260) = kosong, sama dengan R5 (kawasan kanan = 2x - saiz x .. x).
+- GitHub CI f36e234 lulus kali pertama: PAWN 50238492696 (amx 17200078443, 14:15), SA-MP test 50238492769, iOS
+  50238492772 (IPA 17200368669, dSYM 17201280307, anotasi tiada amaran kompil).
+- Seterusnya S11d model preview fon 5.

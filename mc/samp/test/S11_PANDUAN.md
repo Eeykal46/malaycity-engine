@@ -223,11 +223,13 @@ CancelSelectTextDraw = client balas 65535 sendiri (R5), ketik masa mod pilih mat
 tepat sekali, 2 INVALID_TEXT_DRAW, tiada klik masa gelongsor / mod pilih mati. mcui: `tools/demo/check_tdselect.py`
 (mcui sebenar = demo C2 piksel sama 5 keadaan, beza 0.000; 21 semakan tingkah laku dengan native palsu: modal, ESC,
 td_touch, jari kedua, chat, dialog, skrin pilih kelas, putus).
+**CI f36e234 lulus kali pertama** (18 Dis 14:40): PAWN 50238492696, SA-MP test 50238492769 (server S11c 11 / 11
+semakan), iOS 50238492772 (IPA 17200368669).
 
 ### Fungsi S11c ikut platform
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| RPC 83 dua arah, kotak boleh pilih R5, hover, klik, ESC, batal server (teras `textdraws.cpp`) | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (F6) |
-| Warna hover dilukis + HUD / kawalan GTA disorok masa mod pilih (jambatan `textdraw_gta.cpp` + `player_gta.cpp`) | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (F6) |
-| UI C2: lapisan sentuh `#tds`, ESC dalam panel kekunci (mcui `index.html`, native setModal) | siap (CI + check_tdselect), tunggu uji akhir | belum (WebView Android: setModal perlu ada) | belum (F6) |
+| RPC 83 dua arah, kotak boleh pilih R5, hover, klik, ESC, batal server (teras `textdraws.cpp`) | siap (CI f36e234), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| Warna hover dilukis + HUD / kawalan GTA disorok masa mod pilih (jambatan `textdraw_gta.cpp` + `player_gta.cpp`) | siap (CI f36e234), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| UI C2: lapisan sentuh `#tds`, ESC dalam panel kekunci (mcui `index.html`, native setModal) | siap (CI f36e234 + check_tdselect), tunggu uji akhir | belum (WebView Android: setModal perlu ada) | belum (F6) |
