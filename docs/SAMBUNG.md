@@ -239,7 +239,12 @@ butang buka (ikon cip), selepas TAB macam app lama (`buttonpanel.cpp`: `<< TAB E
 LED laju; ESC ada masa mod pilih sahaja (app lama: sentiasa ada, bug batal palsu, lihat NOTA); masa mod pilih panel
 dipapar walaupun belum spawn / skrin pilih kelas (`#kp` sekarang hanya spawn + hidup, `body.spw` sorok); panel dah
 terbuka = ESC terus ada; panel terbuka tutup textdraw di bawahnya (macam app lama), `<` tutup panel. Lepas user
-setuju C2: tulis kod S11c. Demo pertama 13:34 (`tools/demo/demo_tdselect.py`, gambar
+setuju C2: tulis kod S11c. 13:49: user tanya "tak payah muncul apa2 button? semua ui nanti mesti ada button exit". Cadangan
+(dijawab): kekal C2. UI server tanpa butang exit bergantung pada ESC (client hantar 83 dengan 0xFFFF, open.mp
+`textdraws_main.cpp` onPlayerCancelTextDrawSelection, Pawn `Events.hpp` = OnPlayerClickTextDraw(INVALID_TEXT_DRAW));
+tanpa ESC pemain tersangkut (kawalan dikunci masa mod pilih); server awam dibina untuk PC (ESC sentiasa ada); C2
+tak tunjuk apa-apa kecuali pemain buka panel. Pilihan tambahan ditawar: butang back Android = ESC (iOS tiada back,
+panel ESC tetap perlu). Tunggu jawapan user. Demo pertama 13:34 (`tools/demo/demo_tdselect.py`, gambar
 `tdselect_A.png` .. `tdselect_E.png` + `tdselect_all.png`): mod pilih TextDraw di telefon = lapisan sentuh telus seluruh
 skrin (kawalan GTA tak bergerak, butang sentuh GTA disorok macam app lama), jari atas textdraw boleh pilih = warna hover
 server, angkat = klik (RPC 83), ESC = batal (83 dengan 0xFFFF). Gaya: **A** lama (bar pilih objek #se: pil + Cancel

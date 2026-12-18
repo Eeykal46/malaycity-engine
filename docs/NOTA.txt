@@ -2198,3 +2198,13 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   walaupun belum spawn / skrin pilih kelas; panel dah terbuka = ESC terus ada; panel terbuka tutup textdraw di bawahnya
   (macam app lama), < tutup panel.
 - Tunggu user setuju C2, baru kod S11c.
+
+=== 18 Dec 2026 13:49 MYT | eeeykal46 (sambung) | S11c: soalan "tak payah butang langsung?" ===
+- 13:48 user: "atau lagi bagus tak payah muncul apa2 button ? sebab semua ui nanti mesti ada button exit".
+- Semak source open.mp: TextDraws/textdraws_main.cpp RPC 83 Invalid (0xFFFF) -> cancelSelecting +
+  onPlayerCancelTextDrawSelection; Pawn/Scripting/TextDraw/Events.hpp -> OnPlayerClickTextDraw(playerid,
+  INVALID_TEXTDRAW). Itu satu-satunya cara server tahu pemain batal pilih.
+- Cadangan dijawab: kekal C2 (ESC dalam panel, tiada apa muncul di skrin kecuali pemain buka panel). Sebab: UI server
+  tanpa butang exit (tutup bila ESC) buat pemain telefon tersangkut (kawalan dikunci masa mod pilih); server awam besar
+  dibina untuk PC; fungsi sama semua platform. Pilihan tambahan ditawar: butang back Android = ESC masa mod pilih
+  (iOS tiada butang back). Tunggu jawapan user, tiada kod.
