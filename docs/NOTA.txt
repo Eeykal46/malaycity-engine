@@ -2437,3 +2437,41 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   17222605971).
 - Perlu disahkan masa uji akhir (telefon): objek tepat di tulang (kepala, tangan, belakang), arah putaran macam PC,
   skala, tiada ketinggalan bila lari, objek pemain lain, objek hilang bila pemain keluar strim. Seterusnya S12d.
+
+=== 18 Dec 2026 21:35 MYT | chat lain (seterusnya) | S12d bahan objek tekstur + warna ===
+- 18 Dec 20:23 user "Seterusnya" → S12d bahan objek. S12 dipecah lagi: S12d bahan tekstur + warna (84 jenis 1 + dalam
+  CreateObject + warna objek tulang S12c), S12e teks bahan (84 jenis 2, tekstur teks dijana), S12f RemoveBuilding (43)
+  + jarak lukis + NoCameraCol (169).
+- Rujukan (baca sahaja): client lama samp/game/object.cpp SetMaterial / SetMaterialText (UJI42: "none" / kosong =
+  tekstur asal kekal, warna sahaja; semua bahan CreateObject dibaca), game/hooks.cpp CObject_Render_hook +
+  MC_ObjMatApplyCB (tukar tekstur / warna bahan ke-i setiap atomik sebelum dilukis, MODULATE warna, pulih lepas;
+  geometri dikongsi), game/materialtextgenerator.cpp (untuk S12e), net/scriptrpc.cpp ScrSetObjectMaterial; R5
+  net/scriptrpc.cpp (model > 20000 / 0xFFFF = -1, nama >= 32 abai); open.mp NetCode object.hpp (jenis 1: u16 model, str8
+  txd, str8 tekstur, u32 ABGR; jenis 2: u8 saiz, str8 fon, u8 saiz fon, u8 tebal, u32 fon ARGB, u32 latar ARGB, u8
+  jajar, teks mampat). Source GTA: Object.cpp CObject::Render → CEntity::Render, bamateri.h RpMaterial {texture,
+  color}, bageomet.h flags + matList, rpGEOMETRYMODULATEMATERIALCOLOR 64, baclump.h RpClumpForAllAtomics.
+- Teras objects.cpp: struct Material, std::map id x 16 + indeks; read_str8 + read_material (teks: stringCompressor
+  DecodeString); CreateObject baca semua bahan lepas cipta; RPC 84 rpc_object_material (RPC_ScrSetObjectMaterial);
+  bahan dipasang bila cipta / cipta semula (kolam penuh dicuba lagi), dibuang bila objek dibuang / reset; teks pada
+  indeks yang ada bahan biasa = bahan biasa dibuang (object_material model -1, warna 0). Log "CreateObject material: ...",
+  "SetObjectMaterial: ...", "SetObjectMaterialText: ... not drawn yet" (had 40). game.h object_material.
+- Jambatan baru mc/samp/game_mobile/material_gta.cpp: daftar bahan setiap CEntity (16 slot, tekstur dipegang refCount),
+  mc_samp_object_render_begin / _end (simpan + tukar tekstur / warna per atomik, klump lewat RpClumpForAllAtomics,
+  MODULATE dihidupkan sementara, pulih lepas dilukis). object_gta.cpp object_material ("none" = tekstur kekal; cari
+  tekstur lewat find_texture = carian sprite S11b dalam textdraw_gta.cpp; log "from texture database" / "not in the
+  phone texture databases, original texture kept"), materials_clear bila objek dibuang. player_object_gta.cpp: warna
+  objek tulang pada bahan 0 + 1 (log teras ditukar "material colours ... on materials 0 / 1"). Pintu baru #45
+  mc/doors/Code/Objects/Object.cpp.patch (render_begin sebelum + render_end selepas CEntity::Render dalam
+  CObject::Render; README 45 pintu, 32 fail).
+- Ujian: MC_SAMP_PHASE S12d; mc_test.pwn /s12d 7 langkah (dua dinding 19353 + tong objek pemain 1337, merah warna
+  sahaja, telur Easter 19341 egg_texts / easter_egg01, teks MALAYCITY, tong hijau + teks MC, dinding merah dilekat ke
+  Sultan baru, buang semua). samp_test.yml: Test_D 1455 s, MC_Walker 1465 s, cmd:/s12d wait:22.
+- CI e58331f GAGAL 4 semakan Test_D (PAWN + iOS lulus, unit gagal 0): open.mp hantar SetObjectMaterial /
+  SetObjectMaterialText objek GLOBAL sebagai CreateObject semula dengan semua bahan (bukan RPC 84); objek pemain guna
+  RPC 84. Kod betul; semakan dibaiki ikut jalan tu + teks log berpetikan dua kali (json_cp1252 dah letak petikan) +
+  tong dapat SetPlayerObjectMaterialText "MC" (RPC 84 jenis 2) → 458754f.
+- 18 Dec 2026 21:30 MYT: CI 458754f LULUS: PAWN 50300172356 (amx 17227019722), SA-MP test 50300172428 (5 bot 0 gagal,
+  server 227/227), iOS 50300172325 (unit gagal 0, IPA 17228432229, dSYM 17226969420).
+- Perlu disahkan masa uji akhir (telefon): warna betul (ABGR), tekstur PC yang ada / tiada dalam pangkalan tekstur
+  mudah alih, objek lain model sama tak ikut berwarna, warna objek tulang, prestasi bila banyak objek berbahan (peta
+  server awam). Seterusnya S12e teks bahan.

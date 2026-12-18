@@ -246,8 +246,9 @@ dua kali.
   game macam R5 kod siap 18 Dis petang, CI dfad9de lulus** (`mc/samp/test/S12_PANDUAN.md`; teras `objects.cpp`, jambatan
   `object_gta.cpp`, pintu #43 matriks 6000); **S12b objek dilekat ke kenderaan / objek / pemain (CreateObject, 75) +
   surfing objek kod siap 18 Dis malam, CI 9dbd55e lulus**; **S12c objek pada tulang pemain (113) kod siap 18 Dis malam,
-  CI f4bd2a7 lulus** (pintu #44); **S12d** bahan + teks bahan (84 + warna bahan objek tulang), RemoveBuilding (43), jarak
-  lukis + NoCameraCol.
+  CI f4bd2a7 lulus** (pintu #44); **S12d bahan objek tekstur + warna (84 jenis 1 + dalam CreateObject, warna objek
+  tulang) kod siap 18 Dis malam, CI 458754f lulus** (pintu #45 CObject::Render, `material_gta.cpp`); **S12e** teks bahan
+  (84 jenis 2, tekstur teks dijana); **S12f** RemoveBuilding (43), jarak lukis + NoCameraCol (169).
 - **S13 Objek 2, edit (7):** pilih objek (27 dua arah), edit objek (117 dua arah), edit objek dilekat (116 dua arah),
   batal edit (28).
 - **S14 Pickup + checkpoint + peta (10):** Pickup cipta/buang/ambil (95, 63, 131), Checkpoint (107, 37), Race (38, 39),

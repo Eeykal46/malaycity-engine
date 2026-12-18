@@ -105,6 +105,14 @@ PAWN bila ada server.
   pemain sendiri + dalam strim, tulang SA-MP 1-18 (luar = abai, objek lama kekal), objek diletak setiap frame di matriks
   tulang lepas CRenderer::PreRender (offset, RwMatrixRotate X / Y / Z PRECONCAT, skala) macam client lama. Seterusnya
   **S12d** bahan + teks bahan (84; warna bahan objek tulang juga), RemoveBuilding (43), jarak lukis + NoCameraCol.
+- **S12d bahan objek tekstur + warna (18 Dis malam) siap, CI 458754f** (`mc/samp/test/S12_PANDUAN.md` bahagian S12d,
+  `/s12d`; jambatan baru `material_gta.cpp`, pintu baru #45 dalam CObject::Render): bahan jenis 1 dalam CreateObject +
+  RPC 84 (u16 model, txd, tekstur, warna ABGR; `"none"` = tekstur asal, warna sahaja; nama >= 32 aksara abai), tekstur
+  dicari dalam pangkalan tekstur mudah alih (tiada = tekstur asal + log), ditukar sebelum objek dilukis + dipulihkan
+  lepas (macam hook render client lama, tanpa hook); warna objek tulang S12c pada bahan 0 + 1. Teks bahan (jenis 2)
+  dibaca + dilog sahaja. open.mp hantar bahan objek global sebagai CreateObject semula, objek pemain guna RPC 84. S12
+  dipecah lagi: seterusnya **S12e** teks bahan (tekstur teks dijana), kemudian **S12f** RemoveBuilding (43), jarak lukis
+  + NoCameraCol (169).
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -494,15 +502,15 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | 47 | DestroyObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
 | 99 | MoveObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
 | 122 | StopObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
-| 84 | SetPlayerObjectMaterial | RPC server → client | belum | belum | belum | belum |
-| 43 | RemoveBuildingForPlayer | RPC server → client | belum | belum | belum | belum |
+| 84 | SetPlayerObjectMaterial | RPC server → client | separuh: bahan tekstur + warna siap (CI 458754f; juga dalam CreateObject), teks bahan = S12e | belum | belum | belum |
+| 43 | RemoveBuildingForPlayer | RPC server → client | belum (S12f) | belum | belum | belum |
 | 75 | AttachObjectToPlayer | RPC server → client | siap (CI 9dbd55e) | belum | belum | belum |
-| 113 | SetPlayerAttachedObject | RPC server → client | siap (CI f4bd2a7; warna bahan = S12d) | belum | belum | belum |
+| 113 | SetPlayerAttachedObject | RPC server → client | siap (CI f4bd2a7; warna bahan sejak S12d CI 458754f) | belum | belum | belum |
 | — | Surfing objek (id + MAX_VEHICLES) | paket sync, hantar + terima | siap (CI 9dbd55e) | belum | belum | belum |
 | — | CreateObject dilekat ke kenderaan / objek (AttachObjectToVehicle / AttachObjectToObject: server cipta semula objek) | sistem | siap (CI 9dbd55e) | belum | belum | belum |
 | — | Objek 0.3.7 (SAMP.ide, samp.img, SAMPCOL.img): data dimuat sejak S0, CreateObject guna model 18631-19999 (S12a) | sistem | siap (CI dfad9de) | belum | belum | belum |
 | — | Had game macam R5 ApplyGameLimitPatches: objek 3000, matriks 6000 (pintu #43), nod sektor, bangunan, dummy, kenderaan 710, ped 240, task, event (S12a, pintu #23) | sistem | siap (CI dfad9de) | belum | belum | belum |
-| — | CreateObject: jarak lukis + tanpa kolisi kamera (NoCameraCol, juga RPC 169) | sistem | belum (S12b) | belum | belum | belum |
+| — | CreateObject: jarak lukis + tanpa kolisi kamera (NoCameraCol, juga RPC 169) | sistem | belum (S12f) | belum | belum | belum |
 
 ## S13 Objek 2 (edit) (7)
 

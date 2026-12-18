@@ -6,7 +6,7 @@ Server ujian laptop (`mc_test`): konsol `phase S12a`, notis masuk `CONNECTED · 
 S12 dipecah (kerja separuh-separuh): **S12a** cipta / letak / putar / buang / gerak / henti objek + model objek
 0.3.7 + had game macam R5 (18 Dis); **S12b** objek dilekat ke kenderaan / objek / pemain (CreateObject, 75) + surfing
 objek (18 Dis); **S12c** objek dilekat pada tulang pemain (113 SetPlayerAttachedObject, 18 Dis); **S12d** bahan
-(tekstur + warna, 84 + dalam CreateObject) + warna objek tulang (18 Dis); **S12e** teks bahan; **S12f**
+(tekstur + warna, 84 + dalam CreateObject) + warna objek tulang (18 Dis, CI 458754f); **S12e** teks bahan; **S12f**
 RemoveBuildingForPlayer (43), jarak lukis + kamera tembus (belum).
 
 ## S12a: objek server (18 Dis 2026)
@@ -192,7 +192,7 @@ hantar ke pemain dalam strim). Server: `slots used: 0 1 2 3`.
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
 | Objek tulang pemain sendiri + pemain lain (`player_objects.cpp`, `player_object_gta.cpp`, pintu #44) | siap (CI f4bd2a7), tunggu uji akhir | belum build (kod sama, pintu sama) | belum (F6) |
-| Warna bahan objek tulang | siap S12d (CI e58331f), tunggu uji akhir | belum build | belum (F6) |
+| Warna bahan objek tulang | siap S12d (CI 458754f), tunggu uji akhir | belum build | belum (F6) |
 
 ## S12d: bahan objek (18 Dis 2026)
 
@@ -223,7 +223,7 @@ Telefon seorang cukup. Taip `/s12d`. Satu langkah setiap ~2.5 s.
 | 2 | dinding timur jadi merah |
 | 3 | dinding barat jadi tekstur telur Easter SA-MP (log `from texture database ...`; tiada = tekstur asal + log) |
 | 4 | tiada perubahan (teks MALAYCITY dilukis S12e; log `not drawn yet`) |
-| 5 | tong jadi hijau |
+| 5 | tong jadi hijau (teks `MC` pada tong dilukis S12e; log `SetObjectMaterialText: ... not drawn yet`) |
 | 6 | Sultan baru, dinding merah melekat di atasnya (masih merah: bahan dihantar semula dalam CreateObject) |
 | 7 | semua hilang |
 
@@ -237,11 +237,14 @@ Test_D taip `/s12d`. Game palsu log bahan (`FAKE object_material id N index I: t
 0xFF0000FF (ABGR). Dilihat CI e58331f: open.mp hantar SetObjectMaterial / SetObjectMaterialText **objek global**
 sebagai CreateObject semula dengan semua bahan (log `CreateObject material: ...`, bukan RPC 84); objek pemain guna RPC
 84 (`SetObjectMaterial: ...`). Semakan CI dibetulkan ikut jalan tu (e58331f gagal 4 semakan yang anggap RPC 84 untuk
-objek global; kod betul) + teks log dahulu berpetikan dua kali (`""MALAYCITY""`).
+objek global; kod betul) + teks log dahulu berpetikan dua kali (`""MALAYCITY""`). **CI 458754f lulus**: PAWN
+50300172356 (amx 17227019722), SA-MP test 50300172428 (5 bot 0 gagal, server 227/227), iOS 50300172325 (unit gagal 0,
+IPA 17228432229, dSYM 17226969420). Teks bahan pada indeks yang ada bahan biasa: bahan biasa dibuang (bahan asal
+semula; game palsu log `texture kept, colour 0x00000000` = kosong).
 
 ### Fungsi S12d ikut platform
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Bahan objek tekstur + warna (`objects.cpp`, `object_gta.cpp`, `material_gta.cpp`, pintu #45) | siap (CI e58331f), tunggu uji akhir | belum build (kod sama, pintu sama) | belum (F6) |
+| Bahan objek tekstur + warna (`objects.cpp`, `object_gta.cpp`, `material_gta.cpp`, pintu #45) | siap (CI 458754f), tunggu uji akhir | belum build (kod sama, pintu sama) | belum (F6) |
 | Teks bahan | belum (S12e) | belum | belum |
