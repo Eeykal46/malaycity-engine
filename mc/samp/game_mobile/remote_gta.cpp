@@ -17,6 +17,7 @@
 #include "Code/Core/Pools.h"
 #include "Code/Core/Timer.h"
 #include "Code/Core/World.h"
+#include "Code/Objects/Object.h"
 #include "Code/Core/player.h"
 #include "Code/Event/Events.h"
 #include "Code/FrontEnd/Radar.h"
@@ -159,7 +160,8 @@ void go_to(CPed *ped, CTask *primary, const CVector &goal, eMoveState state)
                                                          CTaskManager::TASK_PRIORITY_PRIMARY, false);
 }
 
-// S8c: pemain ni menumpang kenderaan (client lama CRemotePlayer::ProcessSurfing): ped diletak di matriks kenderaan x
+// S8c: pemain ni menumpang kenderaan (S12b: atau objek server, id 2000 + objek; client lama CRemotePlayer::
+// ProcessSurfing): ped diletak di matriks kenderaan / objek x
 // offset sync setiap frame, laju = laju kenderaan, arah ikut sync. Kolisi ped dimatikan semasa menumpang (client lama
 // SetCollisionChecking(false)): kenderaan tak tolak ped, dan GTA tak mula jatuh (CEventInAir abaikan ped tanpa kolisi).
 // Offset tak sah (NaN / >= 100 m, wiki SA-MP "invisible" cheat) atau kenderaan tiada = gerak biasa ikut kedudukan sync.
@@ -167,10 +169,13 @@ bool surf_remote(uint16_t id, CPed *ped)
 {
     RemotePed &r = Remotes[id];
     const OnFoot &d = r.sync;
-    CVehicle *v = NULL;
-    if (d.surf_id >= 1 && d.surf_id < 2000 && std::isfinite(d.sx) && std::isfinite(d.sy) && std::isfinite(d.sz) &&
-        std::fabs(d.sx) < 100.0f && std::fabs(d.sy) < 100.0f && std::fabs(d.sz) < 100.0f)
+    CPhysical *v = NULL;
+    const bool offset_ok = std::isfinite(d.sx) && std::isfinite(d.sy) && std::isfinite(d.sz) &&
+                           std::fabs(d.sx) < 100.0f && std::fabs(d.sy) < 100.0f && std::fabs(d.sz) < 100.0f;
+    if (offset_ok && d.surf_id >= 1 && d.surf_id < 2000)
         v = mcsamp::game::vehicle_of(d.surf_id);
+    else if (offset_ok && d.surf_id >= 2000 && d.surf_id < 4000)
+        v = mcsamp::game::object_entity((uint16_t)(d.surf_id - 2000));  // S12b: objek server bergerak
     if (!v)
     {
         if (r.surfing)

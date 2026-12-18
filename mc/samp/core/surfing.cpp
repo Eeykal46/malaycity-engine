@@ -4,10 +4,13 @@
 // 0.3.DL R5 (CLocalPlayer::ProcessSurfing: kenderaan ada pemandu atau gerabak 569 / 570; ApplySurfingPhysics; ScrSetPlayer
 // Position / ScrSetPlayerPositionFindZ / buang kenderaan = ClearSurfingState) tanpa kod GTA. Format disemak dengan open.mp
 // (Server/Source/player_pool.hpp PlayerFootSyncHandler: kenderaan mesti wujud, offset < 50 m).
+// S12b objek: objek server yang bergerak / dilekat ke kenderaan (client lama MC_SurfEntity + AttachedToMovingEntity),
+// id sync = 2000 + id objek; objek berhenti = surfing henti.
 #include "surfing.h"
 
 #include "game.h"
 #include "mc_samp.h"
+#include "objects.h"
 
 #include <cmath>
 
@@ -20,11 +23,12 @@ constexpr float MaxDistance = 30.0f;       // client lama: kenderaan dalam 30 m 
 constexpr float MaxOffset = 50.0f;         // open.mp buang surfing bila offset >= 50 m
 constexpr int32_t CarriageModels[] = {569, 570};  // gerabak keretapi: tiada pemandu tapi boleh ditumpang (R5)
 constexpr unsigned LogLimit = 40;          // log mula / henti: 40 baris pertama, lepas tu setiap ke-50
+constexpr uint16_t ObjectBase = 2000;      // S12b: id surf objek = MAX_VEHICLES + id objek (0.3.7, open.mp)
 
 struct Surf
 {
     bool active = false;
-    uint16_t vehicle = 0;
+    uint16_t vehicle = 0;  // id surf sync: kenderaan 1..1999, objek ObjectBase + id
     int32_t model = 0;
     float x = 0.0f, y = 0.0f, z = 0.0f;
 };
@@ -54,7 +58,8 @@ bool offset_ok(float x, float y, float z)
 void surf_local_reset(const char *why)
 {
     if (S.active && log_ok())
-        mc_samp_log("surfing: stopped on vehicle %u (%s)", (unsigned)S.vehicle, why);
+        mc_samp_log("surfing: stopped on %s %u (%s)", S.vehicle >= ObjectBase ? "object" : "vehicle",
+                    (unsigned)(S.vehicle >= ObjectBase ? S.vehicle - ObjectBase : S.vehicle), why);
     S = Surf();
 }
 
@@ -64,10 +69,21 @@ void surf_vehicle_destroyed(uint16_t id)
         surf_local_reset("vehicle removed");
 }
 
+void surf_object_destroyed(uint16_t id)
+{
+    if (S.active && S.vehicle == (uint16_t)(ObjectBase + id))
+        surf_local_reset("object removed");
+}
+
 bool surf_local_lock(const OnFoot &d)
 {
     if (!S.active || (d.keys & KeyJump))
         return false;
+    if (S.vehicle >= ObjectBase && !object_surfable((uint16_t)(S.vehicle - ObjectBase)))
+    {
+        surf_local_reset("object stopped moving");  // client lama: objek diam = berdiri biasa
+        return false;
+    }
     if (d.lr || d.ud)
     {
         // berjalan atas kenderaan: offset ikut kedudukan baru (client lama UpdateSurfing, kekunci tak dipadam)
@@ -95,13 +111,15 @@ void surf_local_fill(OnFoot &d)
     const bool jump = (d.keys & KeyJump) != 0;
     game::SurfProbe p;
     uint16_t found = 0;
-    if (!jump && game::local_surf_probe(p) && p.vehicle != 0 && (p.has_driver || carriage(p.model)) &&
-        p.distance < MaxDistance)
+    const bool probed = !jump && game::local_surf_probe(p);
+    if (probed && p.vehicle != 0 && (p.has_driver || carriage(p.model)) && p.distance < MaxDistance)
         found = p.vehicle;
+    else if (probed && p.vehicle == 0 && p.object < ObjectBase && object_surfable(p.object))
+        found = (uint16_t)(ObjectBase + p.object);  // S12b: objek bergerak di bawah ped
     if (!found)
     {
         if (S.active)
-            surf_local_reset(jump ? "jump" : "no driven vehicle under the player");
+            surf_local_reset(jump ? "jump" : "no driven vehicle or moving object under the player");
     }
     else if (!S.active || found != S.vehicle)
     {
@@ -115,7 +133,10 @@ void surf_local_fill(OnFoot &d)
             S.x = x;
             S.y = y;
             S.z = z;
-            if (log_ok())
+            if (log_ok() && found >= ObjectBase)
+                mc_samp_log("surfing: on object %u (moving), offset (%.2f, %.2f, %.2f) in on-foot sync (id %u)",
+                            (unsigned)(found - ObjectBase), x, y, z, (unsigned)found);
+            else if (log_ok())
                 mc_samp_log("surfing: on vehicle %u (model %d, %s), offset (%.2f, %.2f, %.2f) in on-foot sync",
                             (unsigned)found, (int)p.model, p.has_driver ? "has a driver" : "train carriage", x, y, z);
         }

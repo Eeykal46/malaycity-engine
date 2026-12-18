@@ -7,7 +7,7 @@
 // - Henti juga bila naik kenderaan, mati, SetPlayerPos / SetPlayerPosFindZ, kenderaan dibuang (macam R5).
 // Ditulis semula dari client Android lama (net/localplayer.cpp ProcessSurfing + UpdateSurfing) dan client SA-MP 0.3.DL
 // R5 (CLocalPlayer::ProcessSurfing / ApplySurfingPhysics / ClearSurfingState). Pemain lain menumpang: dipapar jambatan
-// (remote_gta.cpp), log dalam remote_players.cpp. Objek bergerak (id + MAX_VEHICLES): fasa objek nanti.
+// (remote_gta.cpp), log dalam remote_players.cpp. S12b: objek bergerak (id sync 2000 + id objek) sama macam kenderaan.
 // Tiada kod GTA (game.h). Thread game sahaja.
 #pragma once
 
@@ -24,4 +24,5 @@ bool surf_local_lock(const OnFoot &d);
 void surf_local_fill(OnFoot &d);
 void surf_local_reset(const char *why);   // henti menumpang (log sekali bila sedang menumpang)
 void surf_vehicle_destroyed(uint16_t id);  // kenderaan dibuang (StreamOut / DestroyVehicle): henti kalau itu yang ditumpang
+void surf_object_destroyed(uint16_t id);   // S12b: objek dibuang (DestroyObject / cipta semula / putus)
 }  // namespace mcsamp

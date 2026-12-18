@@ -267,11 +267,15 @@ jobs:
           # 18631, SetPlayerObjectPos + Rot 45, MovePlayerObject 4 m 2 m/s, naik 2 m 1 m/s sambil pusing ke 90 (slerp),
           # gelongsor 20 m dihenti selepas 2 s (StopPlayerObject), dinding Rot x 90, objek global naik 3 m 1.5 m/s, buang
           # semua. Game palsu log cipta / letak / buang (heading dari paksi forward). Server cetak OnPlayerObjectMoved
-          # (tepat 2: gerakan dihenti tiada panggilan) + OnObjectMoved. /q selepas S12a.
+          # (tepat 2: gerakan dihenti tiada panggilan) + OnObjectMoved.
+          # S12b ~23 s: tong atas Sultan baru (AttachObjectToVehicle = CreateObject dengan kenderaan), tong atas dinding
+          # bergerak (AttachObjectToObject), tong atas kepala (AttachObjectToPlayer RPC 75), Test_D dipindah atas papan
+          # 19353 baring lalu papan bergerak 6 m: sync on-foot surf id 2000 + objek (server GetPlayerSurfingObjectID,
+          # MC_Walker log Test_D surfing on object), papan berhenti = surfing henti. /q selepas S12b.
           mkdir -p /tmp/mc_samp_test/Test_D/SAMP/fonts
           python3 -c "import sys; sys.stdout.buffer.write(b'\x00\x01\x00\x00' + bytes(range(256)) * 8 + b'\x7f')" \
             > /tmp/mc_samp_test/Test_D/SAMP/fonts/gtaweap3.ttf
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 1381 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 1411 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -399,11 +403,12 @@ jobs:
             "line:hydraulics of Test_D (id|model 567 up / down (KEY_CROUCH horn pressed, #1)" \
             "line:hydraulics of Test_D (id|wheels back (analog keys 4096)" \
             "line:FAKE remote_hydraulics id|up / down toggle" "line:FAKE remote_hydraulics id|stick lr 0 ud 1" \
+            "line:Test_D (id|surfing on object|offset (" \
             > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 1371 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 1401 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -413,7 +418,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/s11a wait:42 cmd:/s11b wait:26 cmd:/s11c wait:40 cmd:/s11d wait:42 cmd:/s12a wait:30 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/s11a wait:42 cmd:/s11b wait:26 cmd:/s11c wait:40 cmd:/s11d wait:42 cmd:/s12a wait:30 cmd:/s12b wait:28 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
@@ -769,6 +774,15 @@ jobs:
             "line:MoveObject: id|at 1.50 m/s (2.0 s)" "count:3: reached (" \
             "line:DestroyObject: id|(0 objects left)" "line:FAKE object_destroy id|(0 objects in the GTA pool)" \
             "log:[TEST S12A] done" \
+            "line:CreateObject: id|attached to vehicle|offset (0.00, 0.00, 1.20), rot (0.0, 0.0, 90.0)" \
+            "line:FAKE object_attach id|to vehicle|offset 0.00 0.00 1.20, rot 0.0 0.0 90.0" "line:object|attached to vehicle" \
+            "line:CreateObject: id|attached to object|offset (0.00, 0.00, 2.00)|sync rotation" \
+            "line:FAKE object_attach id|to object|offset 0.00 0.00 2.00" \
+            "line:AttachObjectToPlayer: object|(you), offset (0.00, 0.00, 1.50)" \
+            "line:FAKE object_attach id|to player|(local ped), offset 0.00 0.00 1.50" \
+            "line:surfing: on object|(moving)|in on-foot sync (id 20" "line:FAKE surf_lock object|ped moved with it" \
+            "line:surfing: stopped on object|object stopped moving" \
+            "log:[TEST S12B] done" \
             "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
             "line:crash report: running:" "line:crash report: last SA-MP log lines:" \
             > client_d.log 2>&1 || rd=$?
@@ -1051,6 +1065,11 @@ jobs:
           check_server_exact "\[TEST S12A\] OnPlayerObjectMoved: id [0-9]*, player object [0-9]* reached its target" 2
           check_server_exact "\[TEST S12A\] OnObjectMoved: global object [0-9]* reached its target" 1
           check_server "\[TEST S12A\] done" 1
+          # S12b: server nampak Test_D menumpang papan bergerak (GetPlayerSurfingObjectID = papan)
+          check_server "\[TEST S12B\] sequence started by /s12b" 1
+          check_server "\[TEST S12B\] surfing object [0-9]* reported by the server" 1
+          check_server_exact "\[TEST S12B\] step 10: the server never saw surfing" 0
+          check_server "\[TEST S12B\] done" 1
           n=$(grep -c "\[SAMP\] FAKE textdraw [0-9]* model preview plan:" client_d.log || true)
           if [ "$n" -eq 9 ]; then echo "CHECK client Test_D model preview plans x$n PASS"; else echo "CHECK client Test_D model preview plans x$n (need exactly 9) FAIL"; rs=1; fi
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)

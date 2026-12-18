@@ -17,7 +17,9 @@
 
 #include "game.h"
 #include "mc_samp.h"
+#include "network.h"
 #include "network_internal.h"
+#include "surfing.h"
 
 #include <chrono>
 #include <cmath>
@@ -50,11 +52,17 @@ struct Obj
     uint32_t start_ms = 0;
     float q_start[4] = {0.0f, 0.0f, 0.0f, 1.0f}, q_target[4] = {0.0f, 0.0f, 0.0f, 1.0f};
     uint32_t retry_ms = 0;
+    // S12b dilekat: kenderaan / objek (CreateObject), pemain (AttachObjectToPlayer 75)
+    int attach = game::AttachNone;
+    uint16_t attach_to = 0xFFFF;
+    float offset[3] = {}, offset_rot[3] = {};
+    bool attached = false;  // GTA dah lekat (sasaran ada)
 };
 
 Obj Objects[MaxObjects];
 size_t Count;
-unsigned CreateLogs, PlaceLogs, MoveLogs, DestroyLogs, IgnoreLogs;
+unsigned CreateLogs, PlaceLogs, MoveLogs, DestroyLogs, IgnoreLogs, AttachLogs;
+const char *const AttachNames[] = {"nothing", "vehicle", "object", "player"};
 const float Zero[3] = {0.0f, 0.0f, 0.0f};
 
 uint32_t now_ms()
@@ -201,6 +209,7 @@ void rpc_create_object(RPCParameters *r)
     {
         if (Objects[id].created)
             game::object_destroy(id);
+        surf_object_destroyed(id);
         Objects[id] = Obj();
         Count--;
         if (log_ok(CreateLogs, "CreateObject"))
@@ -225,6 +234,14 @@ void rpc_create_object(RPCParameters *r)
     o.model = use;
     memcpy(o.pos, pos, sizeof(o.pos));
     object_quat_from_axes(object_axes_from_degrees(rot[0], rot[1], rot[2]), o.q);
+    if (attached && finite3(offset) && finite3(offset_rot))
+    {
+        // R5 / client lama: kenderaan dulu bila kedua-dua ada; lekat dibuat setiap frame bila sasaran ada (objects_process)
+        o.attach = vehicle != 0xFFFF ? game::AttachVehicle : game::AttachObject;
+        o.attach_to = vehicle != 0xFFFF ? vehicle : object;
+        memcpy(o.offset, offset, sizeof(o.offset));
+        memcpy(o.offset_rot, offset_rot, sizeof(o.offset_rot));
+    }
     Count++;
     o.created = try_create(id, o);
     if (log_ok(CreateLogs, "CreateObject"))
@@ -238,15 +255,51 @@ void rpc_create_object(RPCParameters *r)
             n += snprintf(extra + n, sizeof(extra) - n, ", draw distance %.1f", draw);
         if (no_camera)
             n += snprintf(extra + n, sizeof(extra) - n, ", no camera collision");
-        if (vehicle != 0xFFFF && n < sizeof(extra))
-            n += snprintf(extra + n, sizeof(extra) - n, ", attached to vehicle %u", (unsigned)vehicle);
-        if (object != 0xFFFF && n < sizeof(extra))
-            n += snprintf(extra + n, sizeof(extra) - n, ", attached to object %u", (unsigned)object);
         if (materials && n < sizeof(extra))
             n += snprintf(extra + n, sizeof(extra) - n, ", %u material slots", (unsigned)materials);
         if (n)
             mc_samp_log("CreateObject: id %u, not applied yet: %s", (unsigned)id, extra + 2);
+        if (o.attach)
+            mc_samp_log("CreateObject: id %u attached to %s %u, offset (%.2f, %.2f, %.2f), rot (%.1f, %.1f, %.1f)%s",
+                        (unsigned)id, AttachNames[o.attach], (unsigned)o.attach_to, offset[0], offset[1], offset[2],
+                        offset_rot[0], offset_rot[1], offset_rot[2], sync_rotation ? ", sync rotation" : "");
     }
+}
+
+void rpc_attach_to_player(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint16_t id = 0xFFFF, player = 0xFFFF;
+    float offset[3] = {}, rot[3] = {};
+    if (!bs.Read(id) || !bs.Read(player) || !bs.Read(offset[0]) || !bs.Read(offset[1]) || !bs.Read(offset[2]) ||
+        !bs.Read(rot[0]) || !bs.Read(rot[1]) || !bs.Read(rot[2]))
+        return;
+    Obj *o = object_of(id, "AttachObjectToPlayer");
+    if (!o || !finite3(offset) || !finite3(rot))
+        return;
+    o->attach = game::AttachPlayer;
+    o->attach_to = player;
+    memcpy(o->offset, offset, sizeof(o->offset));
+    memcpy(o->offset_rot, rot, sizeof(o->offset_rot));
+    o->attached = false;
+    o->moving = false;  // GTA letak objek ikut ped
+    if (log_ok(AttachLogs, "object attach"))
+        mc_samp_log("AttachObjectToPlayer: object %u to player %u%s, offset (%.2f, %.2f, %.2f), rot (%.1f, %.1f, %.1f)",
+                    (unsigned)id, (unsigned)player, player == settings().my_id ? " (you)" : "", offset[0], offset[1],
+                    offset[2], rot[0], rot[1], rot[2]);
+}
+
+// Lekat setiap frame bila sasaran ada (R5 CObject::Process: kenderaan / objek stream masuk kemudian = dilekat masa tu;
+// GTA buang rujukan bila sasaran dibuang, jadi lekat semula bila ia kembali).
+void process_attach(uint16_t id, Obj &o)
+{
+    const bool was = o.attached;
+    o.attached = game::object_attach(id, o.attach, o.attach_to, o.attach == game::AttachPlayer &&
+                                                                     o.attach_to == settings().my_id,
+                                     o.offset, o.offset_rot);
+    if (o.attached != was && log_ok(AttachLogs, "object attach"))
+        mc_samp_log(o.attached ? "object %u attached to %s %u" : "object %u waits for %s %u (not in the game now)",
+                    (unsigned)id, AttachNames[o.attach], (unsigned)o.attach_to);
 }
 
 void rpc_set_object_pos(RPCParameters *r)
@@ -297,6 +350,7 @@ void rpc_destroy_object(RPCParameters *r)
         return;
     if (o->created)
         game::object_destroy(id);
+    surf_object_destroyed(id);
     *o = Obj();
     Count--;
     if (log_ok(DestroyLogs, "DestroyObject"))
@@ -496,6 +550,7 @@ void register_object_rpcs(RakClientInterface *k)
     k->RegisterAsRemoteProcedureCall(&RPC_ScrDestroyObject, rpc_destroy_object);
     k->RegisterAsRemoteProcedureCall(&RPC_ScrMoveObject, rpc_move_object);
     k->RegisterAsRemoteProcedureCall(&RPC_ScrStopObject, rpc_stop_object);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrAttachObjectToPlayer, rpc_attach_to_player);
 }
 
 void objects_process()
@@ -516,7 +571,23 @@ void objects_process()
         }
         if (o.moving)
             advance((uint16_t)i, o, now);  // belum dicipta: keadaan tetap bergerak, place() langkau GTA
+        if (o.attach && o.created)
+            process_attach((uint16_t)i, o);
     }
+}
+
+bool object_surfable(uint16_t id)
+{
+    // client lama CObject::AttachedToMovingEntity: bergerak (MoveObject), dilekat ke kenderaan, atau dilekat ke objek
+    // yang bergerak. Objek diam = pemain berdiri biasa (tiada surfing dalam sync).
+    if (id >= MaxObjects || !Objects[id].used || !Objects[id].created)
+        return false;
+    const Obj &o = Objects[id];
+    if (o.attach == game::AttachVehicle)
+        return true;
+    if (o.attach == game::AttachObject)
+        return o.attach_to < MaxObjects && Objects[o.attach_to].used && Objects[o.attach_to].moving;
+    return o.moving;
 }
 
 void objects_reset()
@@ -526,10 +597,12 @@ void objects_reset()
     {
         if (Objects[i].used && Objects[i].created)
             game::object_destroy((uint16_t)i);
+        if (Objects[i].used)
+            surf_object_destroyed((uint16_t)i);
         Objects[i] = Obj();
     }
     Count = 0;
-    CreateLogs = PlaceLogs = MoveLogs = DestroyLogs = IgnoreLogs = 0;
+    CreateLogs = PlaceLogs = MoveLogs = DestroyLogs = IgnoreLogs = AttachLogs = 0;
     if (removed)
         mc_samp_log("objects: %u removed (disconnect / gmx)", (unsigned)removed);
 }

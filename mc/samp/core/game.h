@@ -434,10 +434,12 @@ struct SurfProbe
     bool has_driver = false;
     int32_t model = 0;
     float distance = 0.0f;  // m, tengah kenderaan ke ped
+    uint16_t object = 0xFFFF;  // S12b: objek server di bawah ped (bila bukan kenderaan), 0xFFFF = tiada
 };
 // false = ped tiada / tak berjalan kaki / sedang naik atau keluar kenderaan (R5: task naik / keluar = henti surfing)
 bool local_surf_probe(SurfProbe &s);
-bool local_surf_offset(uint16_t vehicle, float &x, float &y, float &z);  // false = kenderaan / ped tiada
+// S12b: id = id surf sync (1..1999 kenderaan, 2000 + id objek server untuk objek)
+bool local_surf_offset(uint16_t vehicle, float &x, float &y, float &z);  // false = kenderaan / objek / ped tiada
 // kunci ped pada kenderaan: kedudukan = matriks kenderaan x offset, laju x y + pusing z ikut kenderaan (client lama
 // UpdateSurfing bila kayu bedik dilepas). false = kenderaan / ped tiada atau task naik / keluar kenderaan
 bool local_surf_lock(uint16_t vehicle, float x, float y, float z);
@@ -601,6 +603,19 @@ bool object_create(uint16_t id, int32_t model, const ObjectPose &pose);
 void object_destroy(uint16_t id);
 // SetObjectPosition / Rotation / StopObject / sampai sasaran: moving false. Setiap frame semasa MoveObject: true.
 void object_place(uint16_t id, const ObjectPose &pose, bool moving);
+// ---- S12b objek dilekat (CreateObject ke kenderaan / objek, AttachObjectToPlayer 75): arahan skrip
+// ATTACH_OBJECT_TO_CAR / _OBJECT / _CHAR (CPhysical::AttachEntityToEntity, darjah -> radian); GTA letak objek setiap
+// frame (CWorld::ProcessAttachedEntities). Dipanggil setiap frame oleh teras: true = melekat (dah, atau baru dilekat);
+// false = sasaran belum ada dalam GTA (kenderaan / ped belum stream masuk), cuba lagi frame seterusnya (R5).
+enum ObjectAttachKind
+{
+    AttachNone = 0,
+    AttachVehicle = 1,
+    AttachObject = 2,
+    AttachPlayer = 3,
+};
+bool object_attach(uint16_t id, int kind, uint16_t target, bool local_player, const float offset[3],
+                   const float rot[3]);
 
 }  // namespace game
 }  // namespace mcsamp

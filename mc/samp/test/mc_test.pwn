@@ -125,10 +125,14 @@
 // 20001 tiada + model kenderaan 411), tong pindah + pusing 45, gelongsor 4 m (2 m/s), naik 2 m sambil pusing ke 90,
 // gelongsor jauh lalu dihenti selepas 2 s, dinding baring (x 90), objek global naik 3 m, buang semua. Tengok sahaja;
 // server cetak OnPlayerObjectMoved / OnObjectMoved.
+// S12b: objek dilekat + surfing objek. Taip /s12b: tong atas bumbung Sultan baru (AttachObjectToVehicle), dinding SA-MP
+// di barat bergerak 4 m dengan tong di atasnya (AttachObjectToObject), tong atas kepala kau (AttachObjectToPlayer), lepas
+// tu kau dipindah atas papan baring 10 m di utara dan papan bergerak 6 m ke timur: kau patut dibawa sekali (server
+// cetak GetPlayerSurfingObjectID). Jangan sentuh kayu bedik masa papan bergerak. Buang semua di akhir.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S12a"
+#define TEST_PHASE "S12b"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -214,7 +218,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -4459,6 +4463,124 @@ public TestS12aStep(playerid)
     return 1;
 }
 
+// ---- S12b objek dilekat + surfing objek ----
+// AttachObjectToVehicle / AttachObjectToObject (server cipta semula objek dengan data lekat dalam CreateObject 44),
+// AttachObjectToPlayer (RPC 75), surfing objek (sync on-foot id 2000 + objek; GetPlayerSurfingObjectID).
+
+new S12bObj[5] = {INVALID_OBJECT_ID, ...}, S12bCar = INVALID_VEHICLE_ID, S12bSurfSeen;
+
+forward TestS12bStep(playerid);
+
+S12bCheckSurf(playerid, step)
+{
+    new surf = GetPlayerSurfingObjectID(playerid);
+    if (surf != INVALID_OBJECT_ID && surf == S12bObj[4] && !S12bSurfSeen)
+    {
+        S12bSurfSeen = 1;
+        printf("[TEST S12B] surfing object %d reported by the server at step %d (GetPlayerSurfingObjectID)", surf, step);
+        S5bSay(playerid, "[TEST S12B] the server sees you surfing on the moving board");
+    }
+}
+
+public TestS12bStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s12b"), delay = 1000, text[144];
+    new Float:x = S12aBase[playerid][0], Float:y = S12aBase[playerid][1], Float:z = S12aBase[playerid][2];
+    SetPVarInt(playerid, "s12b", step + 1);
+    switch (step)
+    {
+        case 1:
+        {
+            GetPlayerPos(playerid, x, y, z);
+            S12aBase[playerid][0] = x;
+            S12aBase[playerid][1] = y;
+            S12aBase[playerid][2] = z;
+            S12bCar = CreateVehicle(560, x + 8.0, y, z, 90.0, 1, 1, -1);
+            S12bObj[0] = CreateObject(1337, x + 8.0, y, z + 3.0, 0.0, 0.0, 0.0);
+            AttachObjectToVehicle(S12bObj[0], S12bCar, 0.0, 0.0, 1.2, 0.0, 0.0, 90.0);
+            format(text, sizeof text, "[TEST S12B] step 1: bin %d on the roof of the new Sultan %d (8 m east)", S12bObj[0], S12bCar);
+            S5bSay(playerid, text);
+            delay = 3000;
+        }
+        case 2:
+        {
+            S12bObj[1] = CreateObject(19353, x - 6.0, y, z + 1.0, 0.0, 0.0, 0.0);
+            S12bObj[2] = CreateObject(1337, x - 6.0, y, z + 3.0, 0.0, 0.0, 0.0);
+            AttachObjectToObject(S12bObj[2], S12bObj[1], 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1);
+            MoveObject(S12bObj[1], x - 6.0, y + 4.0, z + 1.0, 1.0);
+            format(text, sizeof text, "[TEST S12B] step 2: SA-MP wall %d in the west moves 4 m north with bin %d on top", S12bObj[1], S12bObj[2]);
+            S5bSay(playerid, text);
+            delay = 5000;
+        }
+        case 3:
+        {
+            S12bObj[3] = CreateObject(1337, x, y, z + 2.0, 0.0, 0.0, 0.0);
+            AttachObjectToPlayer(S12bObj[3], playerid, 0.0, 0.0, 1.5, 0.0, 0.0, 0.0);
+            format(text, sizeof text, "[TEST S12B] step 3: bin %d on your head (AttachObjectToPlayer)", S12bObj[3]);
+            S5bSay(playerid, text);
+            delay = 3000;
+        }
+        case 4:
+        {
+            S12bObj[4] = CreateObject(19353, x, y + 10.0, z - 1.0, 90.0, 0.0, 0.0);
+            SetPlayerPos(playerid, x, y + 10.0, z + 0.2);
+            format(text, sizeof text, "[TEST S12B] step 4: you stand on board %d, 10 m north; do not touch the stick", S12bObj[4]);
+            S5bSay(playerid, text);
+            delay = 2000;
+        }
+        case 5:
+        {
+            MoveObject(S12bObj[4], x + 6.0, y + 10.0, z - 1.0, 1.5);
+            S5bSay(playerid, "[TEST S12B] step 5: the board moves 6 m east (4 s), you ride on it");
+        }
+        case 6, 7, 8, 9:
+        {
+            S12bCheckSurf(playerid, step);
+        }
+        case 10:
+        {
+            S12bCheckSurf(playerid, step);
+            if (!S12bSurfSeen)
+            {
+                print("[TEST S12B] step 10: the server never saw surfing on the board");
+            }
+            S5bSay(playerid, "[TEST S12B] step 10: the board stopped");
+            delay = 1500;
+        }
+        case 11:
+        {
+            for (new i = 0; i < sizeof S12bObj; i++)
+            {
+                if (S12bObj[i] != INVALID_OBJECT_ID)
+                {
+                    DestroyObject(S12bObj[i]);
+                    S12bObj[i] = INVALID_OBJECT_ID;
+                }
+            }
+            if (S12bCar != INVALID_VEHICLE_ID)
+            {
+                DestroyVehicle(S12bCar);
+                S12bCar = INVALID_VEHICLE_ID;
+            }
+            S5bSay(playerid, "[TEST S12B] step 11: all S12b objects + the Sultan destroyed");
+            delay = 1500;
+        }
+        default:
+        {
+            SetPVarInt(playerid, "s12b", 0);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S12B] done");
+            printf("[TEST S12B] done: id %d, all S12b steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    SetTimerEx("TestS12bStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- S11d gambar model (fon 5) ----
 // TextDrawSetPreviewModel / Rot / VehCol: medan RPC papar (134), jadi ubah = papar semula (macam SA-MP + open.mp).
 // Telefon lukis model ke tekstur 256 x 256 (pintu #1, awal frame) lalu lukis macam sprite. Kiri = ped (global), tengah =
@@ -5410,6 +5532,20 @@ public OnPlayerCommandText(playerid, cmdtext[])
         printf("[TEST S11B] sequence started by /s11b (id %d)", playerid);
         SetPVarInt(playerid, "s11b", 1);
         SetTimerEx("TestS11bStep", 1000, false, "i", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s12b", true))
+    {
+        if (GetPVarInt(playerid, "s12b") > 0)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S12B] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S12B] /s12b received: the attached object + object surfing test starts");
+        printf("[TEST S12B] sequence started by /s12b (id %d)", playerid);
+        S12bSurfSeen = 0;
+        SetPVarInt(playerid, "s12b", 1);
+        SetTimerEx("TestS12bStep", 1000, false, "i", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s12a", true))

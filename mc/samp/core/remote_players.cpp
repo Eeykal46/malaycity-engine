@@ -326,13 +326,15 @@ void packet_onfoot(Packet *p)  // 207 server -> client
             char name[64];
             name_of(id, name, sizeof(name));
             if (d.surf_id == 0)
-                mc_samp_log("%s (id %u) stopped surfing (vehicle %u)", name, (unsigned)id, (unsigned)r.surf);
+                mc_samp_log("%s (id %u) stopped surfing (%s %u)", name, (unsigned)id,
+                            r.surf < MaxVehicles ? "vehicle" : "object",
+                            (unsigned)(r.surf < MaxVehicles ? r.surf : r.surf - MaxVehicles));
             else if (d.surf_id < MaxVehicles)
                 mc_samp_log("%s (id %u) surfing on vehicle %u, offset (%.2f, %.2f, %.2f)", name, (unsigned)id,
                             (unsigned)d.surf_id, d.sx, d.sy, d.sz);
             else
-                mc_samp_log("%s (id %u) surfing on object %u (objects: later phase, shown at the sync position)", name,
-                            (unsigned)id, (unsigned)(d.surf_id - MaxVehicles));
+                mc_samp_log("%s (id %u) surfing on object %u, offset (%.2f, %.2f, %.2f)", name, (unsigned)id,
+                            (unsigned)(d.surf_id - MaxVehicles), d.sx, d.sy, d.sz);
         }
         r.surf = d.surf_id;
     }

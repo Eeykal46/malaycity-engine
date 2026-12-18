@@ -1,7 +1,8 @@
 // C++, mc/samp/game_mobile/surf_gta.cpp, semua platform mobile (source GTA 2.10)
 // S8c jambatan game surfing pemain sendiri (logik dalam teras surfing.cpp). Kenderaan di bawah ped = garis turun dari
 // 0.25 m sampai 2 m bawah tengah ped (client lama CPlayerPed::GetEntityUnderPlayer, CWorld::ProcessLineOfSight
-// kenderaan sahaja; objek bergerak: fasa objek nanti). Offset = matriks kenderaan songsang x kedudukan ped. Kunci =
+// kenderaan + objek; S12b: objek server bergerak = id 2000 + id objek). Offset = matriks kenderaan / objek songsang x
+// kedudukan ped. Kunci =
 // kedudukan ped ikut matriks kenderaan x offset, laju x y + pusing z dari kenderaan (client lama UpdateSurfing, R5
 // ApplySurfingPhysics). Panggil GTA ikut nama, tiada hook.
 #include "../core/game.h"
@@ -10,6 +11,7 @@
 #include "Code/Collision/ColPoint.h"
 #include "Code/Core/World.h"
 #include "Code/Core/player.h"
+#include "Code/Objects/Object.h"
 #include "Code/Peds/PedIntelligence.h"
 #include "Code/Peds/PlayerPed.h"
 #include "Code/Task/TaskTypes.h"
@@ -42,6 +44,14 @@ CPlayerPed *walking_ped()
         return NULL;
     return p;
 }
+
+// S12b: id surf sync = kenderaan 1..1999 atau 2000 + id objek server
+CPhysical *surf_entity(uint16_t id)
+{
+    if (id >= 2000)
+        return (CPhysical *)mcsamp::game::object_entity((uint16_t)(id - 2000));
+    return mcsamp::game::vehicle_of(id);
+}
 }  // namespace
 
 namespace mcsamp
@@ -58,9 +68,15 @@ bool local_surf_probe(SurfProbe &s)
     const CVector start(pos.x, pos.y, pos.z - 0.25f), end(pos.x, pos.y, pos.z - 2.0f);
     CColPoint col;
     CEntity *hit = NULL;
-    if (!CWorld::ProcessLineOfSight(start, end, col, hit, false, true, false, false, false, false, false, false) || !hit ||
-        !hit->GetIsTypeVehicle())
-        return true;  // ped ada, tiada kenderaan di bawah
+    if (!CWorld::ProcessLineOfSight(start, end, col, hit, false, true, false, true, false, false, false, false) || !hit)
+        return true;  // ped ada, tiada kenderaan / objek di bawah
+    if (hit->GetIsTypeObject())
+    {
+        s.object = object_id_of(hit);  // S12b: objek server (0xFFFF = objek GTA biasa)
+        return true;
+    }
+    if (!hit->GetIsTypeVehicle())
+        return true;
     CVehicle *v = (CVehicle *)hit;
     const uint16_t id = vehicle_id_of(v);
     if (id == NoVehicle || id == 0)
@@ -75,7 +91,7 @@ bool local_surf_probe(SurfProbe &s)
 bool local_surf_offset(uint16_t vehicle, float &x, float &y, float &z)
 {
     CPlayerPed *p = walking_ped();
-    CVehicle *v = vehicle_of(vehicle);
+    CPhysical *v = surf_entity(vehicle);
     if (!p || !v)
         return false;
     const CVector o = Invert(v->GetMatrix()) * p->GetPosition();
@@ -90,7 +106,7 @@ bool local_surf_offset(uint16_t vehicle, float &x, float &y, float &z)
 bool local_surf_lock(uint16_t vehicle, float x, float y, float z)
 {
     CPlayerPed *p = walking_ped();
-    CVehicle *v = vehicle_of(vehicle);
+    CPhysical *v = surf_entity(vehicle);
     if (!p || !v)
         return false;
     const CVector pos = v->GetMatrix() * CVector(x, y, z);

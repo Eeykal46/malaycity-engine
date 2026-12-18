@@ -1,5 +1,5 @@
 // C++, mc/samp/game_mobile/object_gta.cpp, semua platform mobile (source GTA 2.10: iOS, Android armeabi-v7a + arm64-v8a)
-// S12a jambatan objek server (game.h bahagian S12a). Ikut client Android lama (game/object.cpp CObject: create_object
+// S12a jambatan objek server (game.h bahagian S12a); S12b objek dilekat + cari objek untuk surfing. Ikut client Android lama (game/object.cpp CObject: create_object
 // + put_object_at, InstantRotate = CPlaceable::SetOrientation, MoveTo / Process: matriks + laju ditetapkan setiap
 // frame, ~CObject = destroy_object) tetapi GTA dipanggil terus ikut nama macam badan arahan skrip GTA:
 // CREATE_OBJECT (script.cpp case 263: SetAlpha 255, CObject::Create, MISSION_OBJECT, SetupBigBuilding untuk model
@@ -9,8 +9,12 @@
 // dibuang). Model tak dimuat terus: objek masuk dunia, streaming GTA muat model bila dekat (CStreaming::
 // ProcessEntitiesInSectorList) macam client lama; R5 PC tunggu model dimuat (tersentak bila banyak objek).
 #include "../core/game.h"
+#include "remote_gta.h"
 
 #include "Code/Core/Pools.h"
+#include "Code/Core/player.h"
+#include "Code/Peds/PlayerPed.h"
+#include "Code/Vehicles/Vehicle.h"
 #include "Code/Core/World.h"
 #include "Code/ModelInfo/ModelInfo.h"
 #include "Code/Objects/CutsceneObject.h"  // kolam objek GTA: CPool<CObject, CCutsceneObject>
@@ -102,6 +106,47 @@ void object_destroy(uint16_t id)
     CWorld::RemoveReferencesToDeletedObject(o);
     delete o;
     Handles[id] = -1;
+}
+
+CObject *object_entity(uint16_t id)
+{
+    return object_of(id);
+}
+
+uint16_t object_id_of(const CEntity *e)
+{
+    init();
+    if (!e || !e->GetIsTypeObject())
+        return 0xFFFF;
+    const int32 handle = CPools::GetObjectPool().GetIndex((CObject *)e);
+    for (int i = 0; i < Slots; i++)
+        if (Handles[i] == handle)
+            return (uint16_t)i;
+    return 0xFFFF;
+}
+
+// S12b: arahan skrip ATTACH_OBJECT_TO_CAR / ATTACH_OBJECT_TO_OBJECT / ATTACH_OBJECT_TO_CHAR (script9.cpp):
+// CPhysical::AttachEntityToEntity(sasaran, offset, darjah x PI / 180). CWorld::ProcessAttachedEntities letak objek
+// setiap frame; sasaran dibuang = GTA kosongkan m_pAttachToEntity (rujukan berdaftar), teras lekat semula bila ada.
+bool object_attach(uint16_t id, int kind, uint16_t target, bool local_player, const float offset[3], const float rot[3])
+{
+    CObject *o = object_of(id);
+    if (!o)
+        return false;
+    CEntity *to = NULL;
+    if (kind == AttachVehicle)
+        to = vehicle_of(target);
+    else if (kind == AttachObject && target != id)
+        to = object_of(target);
+    else if (kind == AttachPlayer)
+        to = local_player ? (CEntity *)FindPlayerPed(-1) : (CEntity *)remote_ped_of(target);
+    if (!to)
+        return false;
+    if (o->m_pAttachToEntity == to)
+        return true;
+    const float k = 3.14159265f / 180.0f;
+    o->AttachEntityToEntity(to, CVector(offset[0], offset[1], offset[2]), CVector(rot[0] * k, rot[1] * k, rot[2] * k));
+    return true;
 }
 
 void object_place(uint16_t id, const ObjectPose &pose, bool moving)

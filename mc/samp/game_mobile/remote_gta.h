@@ -4,7 +4,9 @@
 
 #include <cstdint>
 
+class CEntity;
 class CMatrix;
+class CObject;
 class CPed;
 class CVector;
 class CVehicle;
@@ -78,5 +80,9 @@ void vehicle_remote_cleanup(uint16_t id);
 void siren_creating(bool on);
 void siren_add(const CVehicle *v);
 void siren_remove(const CVehicle *v);
+// S12b (object_gta.cpp): objek GTA untuk id objek server (NULL = tiada / belum dicipta) dan sebaliknya (0xFFFF = bukan
+// objek server). Untuk surfing objek (surf_gta.cpp, remote_gta.cpp).
+CObject *object_entity(uint16_t id);
+uint16_t object_id_of(const CEntity *e);
 }  // namespace game
 }  // namespace mcsamp

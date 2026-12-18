@@ -2075,6 +2075,14 @@ namespace
 {
 bool FakeObjects[2000];
 int FakeObjectCount;
+// S12b: kedudukan + paksi objek palsu (surfing objek) dan sasaran lekat terakhir (log sekali setiap lekat)
+struct FakeObjectPose
+{
+    float pos[3], right[3], forward[3], up[3];
+    int attach_kind;
+    uint16_t attach_to;
+};
+FakeObjectPose FakePoses[2000];
 
 void fake_object_log(const char *what, uint16_t id, const ObjectPose &p)
 {
@@ -2107,6 +2115,11 @@ bool object_create(uint16_t id, int32_t model, const ObjectPose &pose)
     if (!FakeObjects[id])
         FakeObjectCount++;
     FakeObjects[id] = true;
+    FakePoses[id] = FakeObjectPose();
+    memcpy(FakePoses[id].pos, pose.pos, sizeof(pose.pos));
+    memcpy(FakePoses[id].right, pose.right, sizeof(pose.right));
+    memcpy(FakePoses[id].forward, pose.forward, sizeof(pose.forward));
+    memcpy(FakePoses[id].up, pose.up, sizeof(pose.up));
     char what[48];
     snprintf(what, sizeof(what), "object_create model %d", (int)model);
     fake_object_log(what, id, pose);
@@ -2125,9 +2138,56 @@ void object_destroy(uint16_t id)
 // semasa MoveObject dipanggil setiap frame: tak dilog (telefon tetapkan matriks + laju); letak / henti / sampai dilog
 void object_place(uint16_t id, const ObjectPose &pose, bool moving)
 {
-    if (id >= 2000 || !FakeObjects[id] || moving)
+    if (id >= 2000 || !FakeObjects[id])
         return;
-    fake_object_log("object_place", id, pose);
+    memcpy(FakePoses[id].pos, pose.pos, sizeof(pose.pos));
+    memcpy(FakePoses[id].right, pose.right, sizeof(pose.right));
+    memcpy(FakePoses[id].forward, pose.forward, sizeof(pose.forward));
+    memcpy(FakePoses[id].up, pose.up, sizeof(pose.up));
+    if (!moving)
+        fake_object_log("object_place", id, pose);
+}
+
+// S12b: telefon lekat objek GTA ke kenderaan / objek / ped (GTA letak setiap frame). Palsu: sasaran mesti ada, log
+// sekali setiap kali lekat bertukar.
+bool object_attach(uint16_t id, int kind, uint16_t target, bool local_player, const float offset[3], const float rot[3])
+{
+    if (id >= 2000 || !FakeObjects[id])
+        return false;
+    bool exists = false;
+    if (kind == AttachVehicle)
+        exists = target > 0 && target < 2000 && Vehicles[target].exists;
+    else if (kind == AttachObject)
+        exists = target < 2000 && target != id && FakeObjects[target];
+    else if (kind == AttachPlayer)
+        exists = true;  // pemain sendiri / pemain lain: ped palsu sentiasa ada
+    if (!exists)
+        return false;
+    FakeObjectPose &f = FakePoses[id];
+    if (f.attach_kind != kind || f.attach_to != target)
+    {
+        f.attach_kind = kind;
+        f.attach_to = target;
+        static const char *const names[] = {"nothing", "vehicle", "object", "player"};
+        mc_samp_log("FAKE object_attach id %u to %s %u%s, offset %.2f %.2f %.2f, rot %.1f %.1f %.1f", (unsigned)id,
+                    names[kind & 3], (unsigned)target, local_player ? " (local ped)" : "", offset[0], offset[1],
+                    offset[2], rot[0], rot[1], rot[2]);
+    }
+    return true;
+}
+
+// S12b surfing objek palsu: objek di bawah ped (tengah objek dalam 2.5 m mendatar, 0.3-2.6 m di bawah)
+uint16_t surf_object_under()
+{
+    for (int i = 0; i < 2000; ++i)
+    {
+        if (!FakeObjects[i])
+            continue;
+        const float dx = P.x - FakePoses[i].pos[0], dy = P.y - FakePoses[i].pos[1], dz = P.z - FakePoses[i].pos[2];
+        if (dx * dx + dy * dy < 2.5f * 2.5f && dz > 0.3f && dz < 2.6f)
+            return (uint16_t)i;
+    }
+    return 0xFFFF;
 }
 
 // S11c: kesan mod pilih (telefon: HUD + kawalan GTA disorok), log bila bertukar
@@ -2530,7 +2590,10 @@ bool local_surf_probe(SurfProbe &s)
         return false;
     const int i = surf_vehicle_under();
     if (!i)
+    {
+        s.object = surf_object_under();  // S12b
         return true;
+    }
     const FakeVehicle &v = Vehicles[i];
     s.vehicle = (uint16_t)i;
     s.has_driver = fake_has_driver((uint16_t)i);
@@ -2542,6 +2605,19 @@ bool local_surf_probe(SurfProbe &s)
 
 bool local_surf_offset(uint16_t vehicle, float &x, float &y, float &z)
 {
+    if (vehicle >= 2000 && vehicle < 4000)
+    {
+        // S12b objek: offset = paksi objek songsang x (ped - objek)
+        const uint16_t o = (uint16_t)(vehicle - 2000);
+        if (!FakeObjects[o] || InVehicle != 0xFFFF)
+            return false;
+        const FakeObjectPose &f = FakePoses[o];
+        const float d[3] = {P.x - f.pos[0], P.y - f.pos[1], P.z - f.pos[2]};
+        x = d[0] * f.right[0] + d[1] * f.right[1] + d[2] * f.right[2];
+        y = d[0] * f.forward[0] + d[1] * f.forward[1] + d[2] * f.forward[2];
+        z = d[0] * f.up[0] + d[1] * f.up[1] + d[2] * f.up[2];
+        return true;
+    }
     if (vehicle == 0 || vehicle >= 2000 || !Vehicles[vehicle].exists || InVehicle != 0xFFFF)
         return false;
     const FakeVehicle &v = Vehicles[vehicle];
@@ -2554,6 +2630,23 @@ bool local_surf_offset(uint16_t vehicle, float &x, float &y, float &z)
 
 bool local_surf_lock(uint16_t vehicle, float x, float y, float z)
 {
+    if (vehicle >= 2000 && vehicle < 4000)
+    {
+        // S12b objek: ped = objek + paksi x offset (telefon: matriks objek x offset)
+        const uint16_t o = (uint16_t)(vehicle - 2000);
+        if (!FakeObjects[o] || InVehicle != 0xFFFF || EnterTarget != 0xFFFF)
+            return false;
+        const FakeObjectPose &f = FakePoses[o];
+        const float ox = P.x, oy = P.y;
+        P.x = f.pos[0] + f.right[0] * x + f.forward[0] * y + f.up[0] * z;
+        P.y = f.pos[1] + f.right[1] * x + f.forward[1] * y + f.up[1] * z;
+        P.z = f.pos[2] + f.right[2] * x + f.forward[2] * y + f.up[2] * z;
+        static unsigned object_locks;
+        const float mx = P.x - ox, my = P.y - oy;
+        if (mx * mx + my * my > 0.0001f && ++object_locks <= 3)
+            mc_samp_log("FAKE surf_lock object %u: ped moved with it to %.1f %.1f %.1f", (unsigned)o, P.x, P.y, P.z);
+        return true;
+    }
     if (vehicle == 0 || vehicle >= 2000 || !Vehicles[vehicle].exists || InVehicle != 0xFFFF || EnterTarget != 0xFFFF)
         return false;
     const FakeVehicle &v = Vehicles[vehicle];

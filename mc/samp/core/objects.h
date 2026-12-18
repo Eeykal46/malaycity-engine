@@ -1,7 +1,8 @@
 // C++, mc/samp/core/objects.h, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
 // S12a objek server: CreateObject 44, SetObjectPosition 45, SetObjectRotation 46, DestroyObject 47, MoveObject 99,
 // StopObject 122. Teras simpan keadaan + kira gerakan (garis lurus ikut laju, putaran slerp ikut jarak macam SA-MP);
-// kerja GTA lewat game:: (game_mobile/object_gta.cpp). Bahan, objek dilekat, jarak lukis, kamera tembus = S12b.
+// kerja GTA lewat game:: (game_mobile/object_gta.cpp). S12b: objek dilekat (CreateObject ke kenderaan / objek,
+// AttachObjectToPlayer 75) + surfing objek (surfing.cpp). Bahan, jarak lukis, kamera tembus, RemoveBuilding = S12c.
 #pragma once
 
 #include <cstddef>
@@ -19,6 +20,9 @@ void objects_process();
 void objects_reset();
 
 size_t objects_count();
+// S12b surfing: objek ni sedang bergerak / dilekat ke kenderaan / dilekat ke objek bergerak (client lama
+// CObject::AttachedToMovingEntity). Hanya objek macam ni dihantar dalam sync on-foot (id + 2000).
+bool object_surfable(uint16_t id);
 
 // Matematik putaran (fungsi tulen, diuji tanpa game): darjah SA-MP -> paksi matriks GTA (CMatrix::SetRotate:
 // right / forward / up), kuaternion (x, y, z, w) <-> paksi, slerp laluan terpendek.
