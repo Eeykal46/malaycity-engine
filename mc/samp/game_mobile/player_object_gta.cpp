@@ -1,0 +1,199 @@
+// C++, mc/samp/game_mobile/player_object_gta.cpp, semua platform mobile (source GTA 2.10: iOS, Android armeabi-v7a +
+// arm64-v8a)
+// S12c jambatan objek pada tulang pemain (teras player_objects.cpp simpan slot). Ikut client Android lama
+// (game/playerped.cpp AttachObject: CObject tanpa kolisi; ProcessAttach dalam CWorld::ProcessPedsAfterPreRender: ped
+// UpdateRpHAnim, matriks tulang RpHAnimHierarchyGetMatrixArray[RpHAnimIDGetIndex], kedudukan = tulang x offset,
+// RwMatrixRotate X / Y / Z PRECONCAT, skala paksi, Remove + matriks + Add) tetapi GTA dipanggil ikut nama dari pintu
+// #44 (hujung CWorld::ProcessPedsAfterPreRender: tulang ped dah dikemas kini oleh CRenderer::PreRender frame ni, macam
+// GTA letak CHandObject). Tiada hook. Warna bahan = S12d.
+#include "../core/game.h"
+#include "../core/network.h"
+#include "../core/player_objects.h"
+#include "remote_gta.h"
+
+#include "mc_samp.h"
+
+#include "Code/Core/Pools.h"
+#include "Code/Core/World.h"
+#include "Code/Core/player.h"
+#include "Code/ModelInfo/ModelInfo.h"
+#include "Code/Objects/CutsceneObject.h"  // kolam objek GTA: CPool<CObject, CCutsceneObject>
+#include "Code/Objects/Object.h"
+#include "Code/Peds/PlayerPed.h"
+#include "Code/RwStuff/handy.h"
+#include "RWMBR/SDK/plugin/hanim/rphanim.h"
+
+#include <cmath>
+#include <map>
+#include <vector>
+
+namespace
+{
+struct Live
+{
+    int32 handle = -1;     // handle kolam objek GTA, -1 = tiada
+    uint32_t version = 0;  // versi slot teras yang objek ni ikut
+    bool added = false;    // dalam dunia GTA (ped tersorok = dikeluarkan)
+    bool seen = false;
+};
+std::map<uint32_t, Live> Lives;  // pemain x 16 + slot
+std::vector<mcsamp::PlayerObjectRef> Refs;
+
+CObject *object_of(const Live &l)
+{
+    return l.handle >= 0 ? CPools::GetObjectPool().GetAt(l.handle) : NULL;
+}
+
+void destroy(Live &l)
+{
+    CObject *o = object_of(l);
+    if (o)
+    {
+        // arahan skrip DELETE_OBJECT
+        CWorld::Remove(o);
+        CWorld::RemoveReferencesToDeletedObject(o);
+        delete o;
+    }
+    l.handle = -1;
+    l.added = false;
+}
+
+void hide(Live &l)
+{
+    CObject *o = object_of(l);
+    if (o && l.added)
+        CWorld::Remove(o);
+    l.added = false;
+}
+
+// badan CREATE_OBJECT tanpa kedudukan skrip; client lama: tiada kolisi (objek tak tolak ped / kenderaan)
+bool create(Live &l, int32 model)
+{
+    if (CPools::GetObjectPool().GetNoOfFreeSpaces() <= 0 || mcsamp::game::object_model_kind(model) != 1)
+        return false;
+    CBaseModelInfo *mi = CModelInfo::GetModelInfo(model);
+    mi->SetAlpha(255);
+    CObject *o = CObject::Create(model, false);
+    if (!o)
+        return false;
+    o->ObjectCreatedBy = MISSION_OBJECT;
+    o->SetUsesCollision(false);
+    l.handle = CPools::GetObjectPool().GetIndex(o);
+    l.added = false;
+    return true;
+}
+
+CPed *ped_of(uint16_t player)
+{
+    if (player == mcsamp::settings().my_id)
+        return FindPlayerPed(-1);
+    return mcsamp::game::remote_ped_of(player);
+}
+
+bool finite(const RwV3d &v)
+{
+    return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
+}
+
+// matriks objek = tulang x offset, putar paksi tempatan X, Y, Z (darjah), skala paksi (client lama ProcessAttach)
+bool place(Live &l, CPed *ped, const mcsamp::PlayerObject &p)
+{
+    CObject *o = object_of(l);
+    RpClump *clump = (RpClump *)ped->GetRwObject();
+    if (!o || !clump || !ped->GetIsVisible())
+        return false;
+    ped->UpdateRpHAnim();
+    RpHAnimHierarchy *h = GetAnimHierarchyFromSkinClump(clump);
+    if (!h)
+        return false;
+    const RwInt32 index = RpHAnimIDGetIndex(h, p.gta_bone);
+    if (index < 0)
+        return false;
+    RwMatrix m = RpHAnimHierarchyGetMatrixArray(h)[index];
+    const RwV3d pos = {m.pos.x + m.right.x * p.offset[0] + m.up.x * p.offset[1] + m.at.x * p.offset[2],
+                       m.pos.y + m.right.y * p.offset[0] + m.up.y * p.offset[1] + m.at.y * p.offset[2],
+                       m.pos.z + m.right.z * p.offset[0] + m.up.z * p.offset[1] + m.at.z * p.offset[2]};
+    m.pos = pos;
+    static const RwV3d Axis[3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
+    for (int i = 0; i < 3; i++)
+        if (p.rot[i] != 0.0f)
+            RwMatrixRotate(&m, &Axis[i], p.rot[i], rwCOMBINEPRECONCAT);
+    m.right.x *= p.scale[0];
+    m.right.y *= p.scale[0];
+    m.right.z *= p.scale[0];
+    m.up.x *= p.scale[1];
+    m.up.y *= p.scale[1];
+    m.up.z *= p.scale[1];
+    m.at.x *= p.scale[2];
+    m.at.y *= p.scale[2];
+    m.at.z *= p.scale[2];
+    if (!finite(m.pos) || std::fabs(m.pos.x) >= 10000.0f || std::fabs(m.pos.y) >= 10000.0f ||
+        std::fabs(m.pos.z) >= 10000.0f)
+        return false;
+    if (l.added)
+        CWorld::Remove(o);
+    o->GetMatrix() = CMatrix(&m, false);
+    o->UpdateRwMatrix();
+    o->UpdateRwFrame();
+    CWorld::Add(o);
+    l.added = true;
+    return true;
+}
+}  // namespace
+
+namespace mcsamp
+{
+namespace game
+{
+// slot ditukar / dibuang: pintu #44 bandingkan versi slot teras setiap frame (cipta semula / buang di situ)
+void player_object_changed(uint16_t player, int slot)
+{
+    (void)player;
+    (void)slot;
+}
+}  // namespace game
+}  // namespace mcsamp
+
+// Pintu #44 (S12c). Hujung CWorld::ProcessPedsAfterPreRender: setiap slot objek tulang = objek GTA di tulang ped
+// pemain tu. Ped tiada (keluar strim) = objek dibuang; ped tersorok = objek dikeluarkan dari dunia.
+extern "C" void mc_samp_peds_after_prerender(void)
+{
+    if (!mc_samp_active() || (Lives.empty() && mcsamp::player_objects_count() == 0))
+        return;
+    for (auto &e : Lives)
+        e.second.seen = false;
+    Refs.resize(mcsamp::player_objects_count());
+    Refs.resize(mcsamp::player_objects_list(Refs.data(), Refs.size()));
+    for (const mcsamp::PlayerObjectRef &r : Refs)
+    {
+        Live &l = Lives[(uint32_t)r.player * 16u + (uint32_t)r.slot];
+        l.seen = true;
+        if (l.version != r.object->version)
+        {
+            destroy(l);  // model / tulang baru: objek baru (R5 RemoveAttachedObject lalu cipta)
+            l.version = r.object->version;
+        }
+        CPed *ped = ped_of(r.player);
+        if (!ped)
+        {
+            destroy(l);
+            continue;
+        }
+        if (l.handle >= 0 && !object_of(l))
+            l.handle = -1;  // GTA dah buang objek (tak patut untuk MISSION_OBJECT): cipta semula
+        if (l.handle < 0 && !create(l, r.object->model))
+            continue;  // kolam objek penuh: cuba lagi frame seterusnya
+        if (!place(l, ped, *r.object))
+            hide(l);
+    }
+    for (auto it = Lives.begin(); it != Lives.end();)
+    {
+        if (!it->second.seen)
+        {
+            destroy(it->second);
+            it = Lives.erase(it);
+        }
+        else
+            ++it;
+    }
+}

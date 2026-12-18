@@ -61,6 +61,10 @@ void mc_samp_enlarge_pool(void);
 // S12a CGame::Init1, lepas CPlaceable::InitMatrixArray: SA-MP ON matriks 900 -> 6000 (R5), objek server berputar.
 void mc_samp_enlarge_matrices(void);
 
+// S12c hujung CWorld::ProcessPedsAfterPreRender (lepas CRenderer::PreRender, tulang ped frame ni dah dikemas kini):
+// objek SetPlayerAttachedObject diletak di tulang ped (client lama ProcessAttachedObjects).
+void mc_samp_peds_after_prerender(void);
+
 // S5 CWidgetPlayerInfo::DrawWanted, lepas baca tahap wanted GTA: SA-MP ON = bintang ikut SetPlayerWantedLevel server
 // (paparan sahaja, polis GTA tak dipanggil, macam SA-MP PC), tiada bintang parol.
 void mc_samp_wanted_display(int *level, int *parole);

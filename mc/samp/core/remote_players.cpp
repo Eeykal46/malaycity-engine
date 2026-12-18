@@ -3,6 +3,7 @@
 // (WorldPlayerAdd/Remove, SetPlayerName/Color/Team, ShowNameTag), open.mp NetCode core.hpp (format bait).
 // Ped pemain lain = boneka jambatan game (game.h remote_*): kedudukan + laju dari sync, tiada CPad / hook.
 #include "remote_players.h"
+#include "player_objects.h"
 
 #include "nametags.h"
 
@@ -87,6 +88,7 @@ void destroy(uint16_t id)
         remote_vehicle_weapons_reset(id);  // S9g
     }
     vehicles_remote_reset(id);        // S6b: keadaan kenderaan pemain ni
+    player_objects_clear(id);         // S12c: objek tulang (server hantar semula bila stream masuk)
     const bool marker = r.marker;
     r = Remote();
     if (marker)

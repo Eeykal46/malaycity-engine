@@ -8,7 +8,15 @@
  
  // names ours, not the original's (unconfirmed):
  #define GROUND_PROBE_HEIGHT 1000.0f  // the ground is looked for down from this height (or up from below it)
-@@ -3212,6 +3213,7 @@
+@@ -1951,6 +1952,7 @@
+             pPed->GetPedIntelligence()->ProcessAfterPreRender();
+         }
+     }
++    mc_samp_peds_after_prerender();
+ }
+ 
+ // For when the scan code wraps (AdvanceCurrentScanCode), so that an old stamp can't pass for the new code
+@@ -3212,6 +3214,7 @@
          }
      }
  

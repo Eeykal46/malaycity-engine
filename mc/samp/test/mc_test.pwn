@@ -129,10 +129,13 @@
 // di barat bergerak 4 m dengan tong di atasnya (AttachObjectToObject), tong atas kepala kau (AttachObjectToPlayer), lepas
 // tu kau dipindah atas papan baring 10 m di utara dan papan bergerak 6 m ke timur: kau patut dibawa sekali (server
 // cetak GetPlayerSurfingObjectID). Jangan sentuh kayu bedik masa papan bergerak. Buang semua di akhir.
+// S12c: objek pada tulang. Taip /s12c: topi keledar di kepala, beg bimbit di tangan kanan, beg payung terjun besar
+// (skala 1.5) di belakang, topi keledar berwarna di lengan bawah kanan (warna = S12d), tulang 19 (diabaikan), model
+// kenderaan (tanda soal), kepala tukar jadi cermin mata, beg bimbit dibuang, lepas tu semua dibuang. Tengok sahaja.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S12b"
+#define TEST_PHASE "S12c"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -218,7 +221,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -4581,6 +4584,89 @@ public TestS12bStep(playerid)
     return 1;
 }
 
+// ---- S12c objek pada tulang pemain ----
+// SetPlayerAttachedObject / RemovePlayerAttachedObject (RPC 113, pemain sendiri + pemain dalam strim).
+
+forward TestS12cStep(playerid);
+
+public TestS12cStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s12c"), delay = 2000, text[144];
+    SetPVarInt(playerid, "s12c", step + 1);
+    switch (step)
+    {
+        case 1:
+        {
+            SetPlayerAttachedObject(playerid, 0, 18645, 2, 0.07, 0.0, 0.0, 88.0, 75.0, 0.0);
+            S5bSay(playerid, "[TEST S12C] step 1: helmet 18645 on your head (slot 0, bone 2)");
+        }
+        case 2:
+        {
+            SetPlayerAttachedObject(playerid, 1, 1210, 6, 0.3, 0.1, 0.0, 0.0, -90.0, 0.0);
+            S5bSay(playerid, "[TEST S12C] step 2: briefcase 1210 in your right hand (slot 1, bone 6)");
+        }
+        case 3:
+        {
+            SetPlayerAttachedObject(playerid, 2, 371, 1, 0.1, -0.15, 0.0, 0.0, 90.0, 0.0, 1.5, 1.5, 1.5);
+            S5bSay(playerid, "[TEST S12C] step 3: big parachute bag 371 on your back (slot 2, bone 1, scale 1.5)");
+        }
+        case 4:
+        {
+            SetPlayerAttachedObject(playerid, 3, 18645, 14, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0xFFFF0000, 0xFF00FF00);
+            S5bSay(playerid, "[TEST S12C] step 4: helmet on your right forearm with red / green material colours (slot 3)");
+        }
+        case 5:
+        {
+            SetPlayerAttachedObject(playerid, 4, 18645, 19, 0.0, 0.0, 0.0);
+            SetPlayerAttachedObject(playerid, 5, 411, 5, 0.0, 0.0, 0.0);
+            S5bSay(playerid, "[TEST S12C] step 5: slot 4 bone 19 (phone ignores), slot 5 car model 411 (question mark in your left hand)");
+        }
+        case 6:
+        {
+            format(text, sizeof text, "[TEST S12C] step 6: slots used:%s%s%s%s%s%s",
+                IsPlayerAttachedObjectSlotUsed(playerid, 0) ? " 0" : "", IsPlayerAttachedObjectSlotUsed(playerid, 1) ? " 1" : "",
+                IsPlayerAttachedObjectSlotUsed(playerid, 2) ? " 2" : "", IsPlayerAttachedObjectSlotUsed(playerid, 3) ? " 3" : "",
+                IsPlayerAttachedObjectSlotUsed(playerid, 4) ? " 4" : "", IsPlayerAttachedObjectSlotUsed(playerid, 5) ? " 5" : "");
+            S5bSay(playerid, text);
+        }
+        case 7:
+        {
+            SetPlayerAttachedObject(playerid, 0, 19006, 2, 0.09, 0.03, 0.0, 90.0, 90.0, 0.0);
+            S5bSay(playerid, "[TEST S12C] step 7: slot 0 replaced: glasses 19006 on your head");
+        }
+        case 8:
+        {
+            RemovePlayerAttachedObject(playerid, 1);
+            S5bSay(playerid, "[TEST S12C] step 8: briefcase removed (slot 1)");
+        }
+        case 9:
+        {
+            for (new i = 0; i < 10; i++)
+            {
+                if (IsPlayerAttachedObjectSlotUsed(playerid, i))
+                {
+                    RemovePlayerAttachedObject(playerid, i);
+                }
+            }
+            S5bSay(playerid, "[TEST S12C] step 9: all attached objects removed");
+            delay = 1500;
+        }
+        default:
+        {
+            SetPVarInt(playerid, "s12c", 0);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S12C] done");
+            printf("[TEST S12C] done: id %d, all S12c steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    SetTimerEx("TestS12cStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- S11d gambar model (fon 5) ----
 // TextDrawSetPreviewModel / Rot / VehCol: medan RPC papar (134), jadi ubah = papar semula (macam SA-MP + open.mp).
 // Telefon lukis model ke tekstur 256 x 256 (pintu #1, awal frame) lalu lukis macam sprite. Kiri = ped (global), tengah =
@@ -5532,6 +5618,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         printf("[TEST S11B] sequence started by /s11b (id %d)", playerid);
         SetPVarInt(playerid, "s11b", 1);
         SetTimerEx("TestS11bStep", 1000, false, "i", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s12c", true))
+    {
+        if (GetPVarInt(playerid, "s12c") > 0)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S12C] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S12C] /s12c received: the bone attached object test starts");
+        printf("[TEST S12C] sequence started by /s12c (id %d)", playerid);
+        SetPVarInt(playerid, "s12c", 1);
+        SetTimerEx("TestS12cStep", 1000, false, "i", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s12b", true))

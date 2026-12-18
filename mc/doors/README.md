@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (43 pintu, 31 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a 18 Dis 2026)
+## Senarai pintu (44 pintu, 31 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c 18 Dis 2026)
 
 Asas SA-MP:
 
@@ -160,6 +160,14 @@ DELETE_OBJECT; tiada pintu). Satu pintu untuk had matriks (R5 patch "CPlaceable 
 | # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 43 | `Code/Core/Init_overlay.cpp` (fail sama dengan pintu #6) | `CGame::Init1`, lepas `CPlaceable::InitMatrixArray();` | `mc_samp_enlarge_matrices();` | Matriks CPlaceable 900 → 6000 macam R5. Bila habis, `CPlaceable::AllocateMatrix` ambil matriks entiti paling lama (entiti tu tinggal arah sahaja): objek server berputar jadi rata. SA-MP OFF: 900. |
+
+S12c objek pada tulang pemain (18 Dis 2026; `mc/samp/game_mobile/player_object_gta.cpp`, teras
+`mc/samp/core/player_objects.cpp`). SA-MP PC + client lama letak objek SetPlayerAttachedObject lepas tulang ped dikemas
+kini (client lama ganti CWorld::ProcessPedsAfterPreRender); GTA sendiri letak CHandObject masa yang sama.
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 44 | `Code/Core/World.cpp` (fail sama dengan pintu #26 + #41) | `CWorld::ProcessPedsAfterPreRender` (hujung, lepas gelung ped) | `mc_samp_peds_after_prerender();` | Objek tulang pemain diletak di matriks tulang frame ni (CRenderer::PreRender dah kemas kini tulang): tiada ketinggalan satu frame. SA-MP OFF: pulang terus. |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

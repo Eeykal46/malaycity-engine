@@ -616,6 +616,10 @@ enum ObjectAttachKind
 };
 bool object_attach(uint16_t id, int kind, uint16_t target, bool local_player, const float offset[3],
                    const float rot[3]);
+// ---- S12c objek pada tulang pemain (teras player_objects.cpp simpan slot). Dipanggil bila slot dicipta / ditukar /
+// dibuang; jambatan cipta / buang objek GTA dan letak setiap frame di matriks tulang dalam pintu #44 (lepas
+// CRenderer::PreRender, macam client lama CWorld::ProcessPedsAfterPreRender).
+void player_object_changed(uint16_t player, int slot);
 
 }  // namespace game
 }  // namespace mcsamp

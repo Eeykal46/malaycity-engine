@@ -8,6 +8,7 @@
 #include "../../mc/samp/core/game.h"
 #include "../../mc/samp/core/network.h"
 #include "../../mc/samp/core/textdraws.h"
+#include "../../mc/samp/core/player_objects.h"
 #include "../../mc/samp/core/vehicle_mods.h"
 
 #include <algorithm>
@@ -2188,6 +2189,26 @@ uint16_t surf_object_under()
             return (uint16_t)i;
     }
     return 0xFFFF;
+}
+
+// ---- S12c objek tulang pemain: telefon cipta objek GTA + letak di tulang ped setiap frame (pintu #44). Palsu: log
+// slot dari teras setiap kali berubah.
+void player_object_changed(uint16_t player, int slot)
+{
+    std::vector<PlayerObjectRef> refs(player_objects_count());
+    refs.resize(player_objects_list(refs.data(), refs.size()));
+    for (const PlayerObjectRef &r : refs)
+    {
+        if (r.player != player || r.slot != slot)
+            continue;
+        const PlayerObject &o = *r.object;
+        mc_samp_log("FAKE player_object player %u slot %d: model %d, GTA bone %d, offset %.2f %.2f %.2f, rot %.1f %.1f "
+                    "%.1f, scale %.2f %.2f %.2f",
+                    (unsigned)player, slot, (int)o.model, o.gta_bone, o.offset[0], o.offset[1], o.offset[2], o.rot[0],
+                    o.rot[1], o.rot[2], o.scale[0], o.scale[1], o.scale[2]);
+        return;
+    }
+    mc_samp_log("FAKE player_object player %u slot %d removed", (unsigned)player, slot);
 }
 
 // S11c: kesan mod pilih (telefon: HUD + kawalan GTA disorok), log bila bertukar
