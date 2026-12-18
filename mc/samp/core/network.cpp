@@ -22,6 +22,7 @@
 #include "dialogs.h"
 #include "kill_feed.h"
 #include "weapons.h"
+#include "world.h"
 #include "keys.h"
 #include "special_action.h"
 #include "samp_core.h"
@@ -100,8 +101,6 @@ std::string LastNotice;  // JSON notis sambungan mcui terakhir ("cst"), dihantar
 
 ServerSettings Settings;
 uint32_t SettingsVersion;
-uint8_t WorldHour = 12, WorldMinute = 0;
-bool HoldTime = true;
 
 Player Players[MaxPlayers];
 char MyName[MaxPlayerName + 1];
@@ -109,7 +108,7 @@ bool ScoreboardOpen;
 int CountSent = -1;
 
 // had log supaya log telefon tak penuh (setiap peristiwa dikira, log N kali pertama)
-unsigned JoinCount, QuitCount, TimerCount, ScoreCount, CheckCount, TimeCount, OtherPacketCount;
+unsigned JoinCount, QuitCount, TimerCount, ScoreCount, CheckCount, OtherPacketCount;
 
 bool resolved_ip(const std::string &host, std::string &ip)
 {
@@ -266,6 +265,7 @@ void set_state(State new_state, const char *reason)
         keys_reset();                   // S5b: panel kekunci
         seat_panel_disconnected();      // S6c: panel kerusi butang G
         combat_reset();                 // S9b: pasukan + kiraan peluru
+        world_reset();                  // S11a: skrin lebar dimatikan, jam HUD GTA semula
         dialogs_reset();                // S10: dialog terbuka dilupakan (mcui tutup sendiri bila "conn" 0)
     }
 }
@@ -460,9 +460,7 @@ void rpc_init_game(RPCParameters *r)
 
     Settings = t;
     SettingsVersion++;
-    WorldHour = t.hour;
-    WorldMinute = 0;
-    HoldTime = true;
+    world_init_game(t.hour, t.weather);  // S11a: jam ditahan + cuaca terus (world.cpp)
     Player &self = Players[t.my_id];
     self.present = true;
     self.npc = false;
@@ -572,9 +570,7 @@ void rpc_game_mode_restart(RPCParameters *r)
 {
     (void)r;
     // client lama ShutdownForGameModeRestart: sambungan kekal, server hantar InitGame baru selepas gamemode dimuat
-    WorldHour = 12;
-    WorldMinute = 0;
-    HoldTime = true;
+    world_restart();  // S11a: jam 12:00 ditahan, skrin lebar dimatikan
     set_state(State::Restarting, "GameModeRestart (gmx), waiting for new InitGame");
     notice("spin", "Server restarting\u2026");
 }
@@ -586,17 +582,6 @@ void rpc_timer_update(RPCParameters *r)
     bs.Read(server_time);
     if (++TimerCount <= 3)
         mc_samp_log("TimerUpdate: server time %u ms (old client ignores it too)", (unsigned)server_time);
-}
-
-void rpc_world_time(RPCParameters *r)
-{
-    READ_RPC(r);
-    uint8_t hour = 0;
-    bs.Read(hour);
-    WorldHour = (uint8_t)(hour % 24);
-    WorldMinute = 0;
-    if (++TimeCount <= 20)
-        mc_samp_log("WorldTime: world hour %u", (unsigned)hour);
 }
 
 void rpc_client_check(RPCParameters *r)
@@ -653,7 +638,7 @@ void register_rpcs()
     Client->RegisterAsRemoteProcedureCall(&RPC_ServerQuit, rpc_server_quit);
     Client->RegisterAsRemoteProcedureCall(&RPC_GameModeRestart, rpc_game_mode_restart);
     Client->RegisterAsRemoteProcedureCall(&RPC_TimerUpdate, rpc_timer_update);
-    Client->RegisterAsRemoteProcedureCall(&RPC_WorldTime, rpc_world_time);
+    register_world_rpcs(Client);  // S11a: masa, jam, cuaca, skrin lebar, GameText (world.cpp; WorldTime 94 sejak S1)
     Client->RegisterAsRemoteProcedureCall(&RpcClientCheck, rpc_client_check);
     Client->RegisterAsRemoteProcedureCall(&RPC_UpdateScoresPingsIPs, rpc_scores_pings);
     register_player_rpcs(Client);  // S2 (local_player.cpp)
@@ -910,21 +895,6 @@ const ServerSettings &settings()
 uint32_t settings_version()
 {
     return SettingsVersion;
-}
-
-uint8_t world_hour()
-{
-    return WorldHour;
-}
-
-uint8_t world_minute()
-{
-    return WorldMinute;
-}
-
-bool hold_time()
-{
-    return HoldTime;
 }
 
 const Player &player(int id)

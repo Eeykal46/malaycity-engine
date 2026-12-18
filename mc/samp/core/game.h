@@ -559,5 +559,19 @@ struct VehicleTurret
 };
 void remote_vehicle_turret(uint16_t id, uint16_t vehicle, const VehicleTurret &t);
 
+// ---- S11a dunia + teks skrin (teras world.cpp). Jam ditahan setiap frame dalam game_mobile/doors.cpp (jam server).
+// SetPlayerTime: jam GTA sekarang (CClock::SetGameClock, macam R5 SetWorldTime).
+void world_time(uint8_t hour, uint8_t minute);
+// TogglePlayerClock 0: jam GTA sekarang (masa ditahan dari sini, client lama ToggleClock).
+void world_time_now(uint8_t *hour, uint8_t *minute);
+// InitGame + SetPlayerWeather: now = terus (CWeather::ForceWeatherNow), false = beransur (CWeather::ForceWeather; R5 bila
+// jam hidup). Id 0..255 macam SA-MP (lebih 22 = langit pelik yang server guna).
+void world_weather(uint8_t id, bool now);
+// ToggleWidescreen: jalur hitam + HUD GTA tersorok (TheCamera.SetWideScreenOn / Off, opcode SWITCH_WIDESCREEN R5).
+void widescreen(bool on);
+// GameText: teks dah dibersihkan (gta_text.cpp), gaya 0..7 = baris mesej besar GTA. R5: CLEAR_PRINTS dulu, kemudian
+// CMessages::AddBigMessage (simpan penunjuk: penimbal statik dalam jambatan).
+void game_text(const char *text, int32_t time_ms, int style);
+
 }  // namespace game
 }  // namespace mcsamp

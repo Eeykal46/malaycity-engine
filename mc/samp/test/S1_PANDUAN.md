@@ -54,7 +54,8 @@ open.mp dan samp-server ada versi Windows dan Linux sahaja. Laptop Mac: berhenti
    (S10, 17 Dis: pulau notifikasi sahaja, tiada bilangan pemain; dulu `1 PLAYER`). Garis debug
    bawah skrin: `MALAYCITY SA-MP S1 - connected: MALAYCITY TEST S1 (id 0, 1 players)`.
 8. Konsol laptop: `[TEST S1] <nama> (id 0) joined, client 0.3.7` dan `[TEST S1] ClientCheck reply ... result 0`.
-9. Tunggu 5 saat: konsol `[TEST S1] SetWorldTime(21) sent`, langit di telefon jadi malam (jam 21:00, tak bergerak).
+9. Tunggu 5 saat: konsol `[TEST S1] SetWorldTime(21) sent`, langit di telefon jadi malam (jam 21:00, tak bergerak). Jam HUD
+    atas kanan tersorok (S11a, 18 Dis: macam SA-MP asal, nampak hanya bila server `TogglePlayerClock(playerid, 1)`).
 10. Lepas spawn, tekan butang **TAB** (panel kekunci kiri; dulu tekan pulau): senarai pemain tunjuk nama kau, skor
     **77** dan ping.
 11. Taip `gmx` dalam konsol laptop (Enter). Telefon: notis `SERVER RESTARTING…`, lepas tu `RECONNECTED` dan
@@ -75,7 +76,7 @@ open.mp dan samp-server ada versi Windows dan Linux sahaja. Laptop Mac: berhenti
 [SAMP] RakNet connected (slot 0): ClientJoin sent (netgame 4057, client "0.3.7", name "...")
 [SAMP] InitGame: server "MALAYCITY TEST S1", my id 0, hour 12, weather 1, ...
 [SAMP] network: waiting for InitGame -> connected
-[SAMP] world follows InitGame: hour 12:00 held, weather 1
+[SAMP] world follows InitGame: hour 12:00 held (HUD clock hidden), weather 1 now
 [SAMP] ClientCheck: type 0x48 address 0x00000000 offset 0 count 2, answer 0 sent
 [SAMP] WorldTime: world hour 21
 [SAMP] score & ping: 1 players (my id 0: score 77, ping ...)

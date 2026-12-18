@@ -1,6 +1,14 @@
 --- a/src/Code/FrontEnd/WidgetPlayerInfo.cpp
 +++ b/src/Code/FrontEnd/WidgetPlayerInfo.cpp
-@@ -431,6 +431,7 @@
+@@ -183,6 +183,7 @@
+         CFont::SetColor(HudColour.GetRGB(HUD_COLOUR_WHITE, m_Color.alpha));
+ 
+         sprintf(TempString, "%02d:%02d", CClock::GetGameClockHours(), CClock::GetGameClockMinutes());
++        mc_samp_clock_text(TempString);
+         AsciiToGxtChar(TempString, GxtTempString);
+ 
+         float fTextX = m_bAltDrawingMode ? m_RectScreen.right : m_RectScreen.left + m_RectScreen.Width() * 0.55f;
+@@ -431,6 +432,7 @@
  
      int nWantedLevel = FindPlayerWanted(-1)->m_WantedLevel;
      int nWantedParole = FindPlayerWanted(-1)->m_WantedLevelBeforeParole;

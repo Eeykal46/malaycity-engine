@@ -105,10 +105,14 @@
 // pilih Item B, taip secret12 + Quit, pilih Sawnoff, pilih Sultan), dialog yang server sorok sendiri (ShowPlayerDialog
 // -1), lepas tu buka senarai pemain (TAB) dan ketik MC_Walker (atau pemain lain / diri sendiri) = OnPlayerClickPlayer.
 // Setiap langkah tunggu jawapan sampai 30 s. Server cetak setiap OnDialogResponse.
+// S11a: dunia + teks skrin. Taip /s11a: GameText gaya 0-6 satu per satu (gaya 3 token kekunci jadi (FIRE), gaya 4 tilde
+// ganjil, gaya 5 ruang di hujung), teks terlalu panjang + gaya 9 (telefon abaikan), malam 22:30 + ribut, jam HUD
+// hidup (masa berjalan, cuaca beransur), jam mati (masa ditahan), skrin lebar (CI open.mp sahaja: server SA-MP 0.3.7
+// tiada native), lepas tu 12:00 cerah semula.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S10"
+#define TEST_PHASE "S11a"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -194,7 +198,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -3837,6 +3841,114 @@ public OnPlayerClickPlayer(playerid, clickedplayerid, source)
     return 1;
 }
 
+// ---- S11a dunia + teks skrin ----
+// GameText (RPC 73: gaya = baris mesej besar GTA), SetPlayerTime (29), TogglePlayerClock (30), SetPlayerWeather (152),
+// TogglePlayerWidescreen (111, native open.mp sahaja: dikompil bila MC_OPENMP ditakrif, CI samp_test). Satu langkah
+// setiap 2.5 s; telefon log setiap RPC, server cetak langkah.
+
+#if defined MC_OPENMP
+native TogglePlayerWidescreen(playerid, bool:wide);
+#endif
+
+forward TestS11aStep(playerid);
+
+public TestS11aStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s11a"), delay = 2500, text[144];
+    SetPVarInt(playerid, "s11a", step + 1);
+    switch (step)
+    {
+        case 1, 2, 3, 7:
+        {
+            new style = step == 7 ? 6 : step - 1;
+            format(text, sizeof text, "~g~S11A ~w~style %d", style);
+            GameTextForPlayer(playerid, text, 2000, style);
+            printf("[TEST S11A] step %d: GameText style %d", step, style);
+        }
+        case 4:
+        {
+            GameTextForPlayer(playerid, "Press ~k~~PED_FIREWEAPON~ to shoot", 2000, 3);
+            print("[TEST S11A] step 4: GameText style 3 with a key token (phone shows (FIRE))");
+        }
+        case 5:
+        {
+            GameTextForPlayer(playerid, "odd tilde ~r~red~ end", 2000, 4);
+            print("[TEST S11A] step 5: GameText style 4 with an odd tilde (phone turns it into a space)");
+        }
+        case 6:
+        {
+            GameTextForPlayer(playerid, "trailing spaces   ", 2000, 5);
+            print("[TEST S11A] step 6: GameText style 5 with trailing spaces (phone removes them)");
+        }
+        case 8:
+        {
+            new big[210];
+            for (new i = 0; i < 201; i++)
+            {
+                big[i] = 'x';
+            }
+            big[201] = 0;
+            GameTextForPlayer(playerid, big, 2000, 3);
+            GameTextForPlayer(playerid, "style nine", 2000, 9);
+            print("[TEST S11A] step 8: GameText 201 chars + style 9 (phone ignores both, like SA-MP)");
+            delay = 1500;
+        }
+        case 9:
+        {
+            SetPlayerTime(playerid, 22, 30);
+            SetPlayerWeather(playerid, 8);
+            S5bSay(playerid, "[TEST S11A] step 9: night 22:30 + storm (weather 8 at once, clock off)");
+            delay = 4000;
+        }
+        case 10:
+        {
+            TogglePlayerClock(playerid, 1);
+            SetPlayerWeather(playerid, 1);
+            S5bSay(playerid, "[TEST S11A] step 10: HUD clock on (time passes), weather 1 changes slowly");
+            delay = 5000;
+        }
+        case 11:
+        {
+            TogglePlayerClock(playerid, 0);
+            S5bSay(playerid, "[TEST S11A] step 11: HUD clock off, time held where it is");
+            delay = 3000;
+        }
+        case 12:
+        {
+#if defined MC_OPENMP
+            TogglePlayerWidescreen(playerid, true);
+            S5bSay(playerid, "[TEST S11A] step 12: widescreen on (black bars, GTA HUD hidden)");
+#else
+            S5bSay(playerid, "[TEST S11A] step 12: widescreen skipped (SA-MP 0.3.7 server has no native, open.mp only)");
+#endif
+            delay = 3000;
+        }
+        case 13:
+        {
+#if defined MC_OPENMP
+            TogglePlayerWidescreen(playerid, false);
+#endif
+            SetPlayerTime(playerid, 12, 0);
+            SetPlayerWeather(playerid, 1);
+            S5bSay(playerid, "[TEST S11A] step 13: widescreen off, 12:00 clear again");
+            delay = 1500;
+        }
+        default:
+        {
+            SetPVarInt(playerid, "s11a", 0);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S11A] done");
+            printf("[TEST S11A] done: id %d, all S11a steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    SetTimerEx("TestS11aStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // SA-MP tiada sync projektil: setiap game buat roket / bom tangan / api pemain lain sendiri ikut senjata + kekunci dia.
 // Bot CI: mesej "walker: ..." = "fire" (bidik + tembak RPG) / "hold:<s>" (KEY_FIRE ditahan). NPC laptop: rakaman
 // mc_arms sekali (MC_S9F_ARMS). Telefon kedua bernama MC_Walker: ikut mesej sendiri. Semua ke timur sepanjang jalan,
@@ -4613,6 +4725,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS9bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S9B] /s9b received: the bullet + damage test starts");
         printf("[TEST S9B] sequence started by /s9b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s11a", true))
+    {
+        if (GetPVarInt(playerid, "s11a") > 0)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S11A] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S11A] /s11a received: game text, time, clock, weather, widescreen test starts");
+        printf("[TEST S11A] sequence started by /s11a (id %d)", playerid);
+        SetPVarInt(playerid, "s11a", 1);
+        SetTimerEx("TestS11aStep", 1000, false, "i", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s10", true))

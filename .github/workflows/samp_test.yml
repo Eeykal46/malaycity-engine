@@ -70,7 +70,8 @@ on:
 jobs:
   s1:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # S10 ambil ~24 min (bot Test_D ~20 min); 40 supaya fasa seterusnya (S11b, S11c, ...) muat
+    timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -101,7 +102,9 @@ jobs:
           PAWNCC=$(find "$PWD" -type f -name pawncc | head -1)
           export LD_LIBRARY_PATH=$(dirname "$(find "$PWD" -type f -name 'libpawnc.so' | head -1)")
           cd ..
-          "$PAWNCC" mc/samp/test/mc_test.pwn -ipawn-tools/samp-stdlib -ipawn-tools/pawn-stdlib -obuild/mc_test.amx -d3 '-;+' '-(+'
+          # MC_OPENMP=1: native open.mp sahaja (TogglePlayerWidescreen, S11a) dikompil untuk server CI; amx laptop (workflow
+          # PAWN) tanpa takrif ni supaya server SA-MP 0.3.7 tetap muat gamemode
+          "$PAWNCC" mc/samp/test/mc_test.pwn -ipawn-tools/samp-stdlib -ipawn-tools/pawn-stdlib -obuild/mc_test.amx -d3 '-;+' '-(+' MC_OPENMP=1
           test -f build/mc_test.amx
 
       - name: open.mp server Linux x86 (latest release)
@@ -140,7 +143,7 @@ jobs:
           print("config.json pawn:", c["pawn"])
           EOF
 
-      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync) + S8a (vehicle mods + mod shop) + S8b (cuffed passenger) + S8c (vehicle surfing) + S8d (passenger drive-by) + S8e (trains) + S9a (death + explosions) + S9b (bullets + damage + friendly fire) + S9c (kill feed) + S9d (melee + driver drive-by) + S9e (other players' bullets = GTA bullets) + S9f (other players' projectiles + flamethrower) + S9g (air vehicle weapons) + S9h (turrets) + S9i (parachute + Hydra nozzles + nitro) + S9j (hydraulics) + S9k (server settings + carjack) + S10 (dialogs + player list)
+      - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync) + S8a (vehicle mods + mod shop) + S8b (cuffed passenger) + S8c (vehicle surfing) + S8d (passenger drive-by) + S8e (trains) + S9a (death + explosions) + S9b (bullets + damage + friendly fire) + S9c (kill feed) + S9d (melee + driver drive-by) + S9e (other players' bullets = GTA bullets) + S9f (other players' projectiles + flamethrower) + S9g (air vehicle weapons) + S9h (turrets) + S9i (parachute + Hydra nozzles + nitro) + S9j (hydraulics) + S9k (server settings + carjack) + S10 (dialogs + player list) + S11a (game text, time, clock, weather, widescreen)
         run: |
           cd Server
           mkfifo console
@@ -242,11 +245,14 @@ jobs:
           # dlg_resp; teras kira teks item senarai sendiri tanpa kod warna = RPC 62), dialog 1007 disorok server
           # (ShowPlayerDialog -1: "UI dlg_hide"), jawapan basi untuk 1007 diabaikan teras, ketik MC_Walker dalam senarai
           # pemain ("click:MC_Walker" = sb_click = RPC 23 sumber 0). Server cetak OnDialogResponse + OnPlayerClickPlayer.
-          # /q selepas S10.
+          # S11a ~38 s: GameText gaya 0-6 (RPC 73; komponen Fixes open.mp tak dimuat di CI, jadi GameText tak jadi
+          # textdraw), token ~k~ jadi (FIRE), tilde ganjil, ruang hujung, teks 201 aksara + gaya 9 diabaikan, SetPlayerTime
+          # 22:30 + cuaca 8 terus, jam hidup + cuaca 1 beransur, jam mati (tahan 22:30, jam palsu tak berjalan), skrin
+          # lebar hidup / mati (native open.mp, MC_OPENMP), 12:00. /q selepas S11a.
           mkdir -p /tmp/mc_samp_test/Test_D/SAMP/fonts
           python3 -c "import sys; sys.stdout.buffer.write(b'\x00\x01\x00\x00' + bytes(range(256)) * 8 + b'\x7f')" \
             > /tmp/mc_samp_test/Test_D/SAMP/fonts/gtaweap3.ttf
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 1197 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 1241 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -378,7 +384,7 @@ jobs:
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 1187 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 1231 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -388,7 +394,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/s11a wait:42 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
@@ -656,6 +662,26 @@ jobs:
             "line:ClickPlayer: MC_Walker (id|tapped in the player list, source 0 (scoreboard), RPC 23 sent" \
             "line:[TEST S10] you tapped MC_Walker (id|in the player list (source 0)" \
             "log:[TEST S10] done" \
+            "line:world follows InitGame: hour|HUD clock hidden|weather" "line:FAKE world_weather|now" \
+            "line:GameText: style 0, 2000 ms: \"~g~S11A ~w~style 0\"" "line:FAKE game_text style 0, 2000 ms: ~g~S11A ~w~style 0" \
+            "line:GameText: style 1, 2000 ms: \"~g~S11A ~w~style 1\"" "line:FAKE game_text style 1, 2000 ms: ~g~S11A ~w~style 1" \
+            "line:GameText: style 2, 2000 ms: \"~g~S11A ~w~style 2\"" "line:FAKE game_text style 2, 2000 ms: ~g~S11A ~w~style 2" \
+            "line:GameText: style 6, 2000 ms: \"~g~S11A ~w~style 6\"" "line:FAKE game_text style 6, 2000 ms: ~g~S11A ~w~style 6" \
+            "line:GameText: style 3, 2000 ms: \"Press (FIRE) to shoot\" (cleaned like the old client)" \
+            "line:FAKE game_text style 3, 2000 ms: Press (FIRE) to shoot" \
+            "line:GameText: style 4, 2000 ms: \"odd tilde ~r~red  end\" (cleaned like the old client)" \
+            "line:GameText: style 5, 2000 ms: \"trailing spaces\" (cleaned like the old client)" \
+            "line:GameText ignored: text 201 chars (more than 200, like SA-MP)" \
+            "line:GameText ignored: style 9 (GTA has styles 0-7)" \
+            "line:SetPlayerTime: 22:30 (held, clock off)" "line:FAKE world_time 22:30" \
+            "line:SetPlayerWeather: 8, now (clock off)" "line:FAKE world_weather 8 now" \
+            "line:TogglePlayerClock: on (HUD clock shown, time passes 1 minute per second)" \
+            "line:SetPlayerWeather: 1, gradually (clock on)" "line:FAKE world_weather 1 gradually" \
+            "line:TogglePlayerClock: off (HUD clock hidden, time held at 22:30)" \
+            "line:ToggleWidescreen: on (black bars, GTA HUD hidden)" "line:FAKE widescreen on" \
+            "line:ToggleWidescreen: off" "line:FAKE widescreen off" \
+            "line:SetPlayerTime: 12:00 (held, clock off)" "line:FAKE world_time 12:00" \
+            "log:[TEST S11A] done" \
             "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
             "line:crash report: running:" "line:crash report: last SA-MP log lines:" \
             > client_d.log 2>&1 || rd=$?
@@ -908,6 +934,10 @@ jobs:
           check_server_exact "\[TEST S10\] step [0-9]*: no answer in" 0
           check_server "\[TEST S10\] OnPlayerClickPlayer: Test_D (id [0-9]*) clicked MC_Walker (id [0-9]*), source 0" 1
           check_server "\[TEST S10\] done" 1
+          # S11a: urutan lengkap (GameText 0-6, masa, jam, cuaca, skrin lebar open.mp)
+          check_server "\[TEST S11A\] sequence started by /s11a" 1
+          check_server "\[TEST S11A\] step 8: GameText 201 chars + style 9" 1
+          check_server "\[TEST S11A\] done" 1
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"

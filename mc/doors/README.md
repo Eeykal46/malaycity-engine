@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (41 pintu, 31 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026)
+## Senarai pintu (42 pintu, 31 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a 18 Dis 2026)
 
 Asas SA-MP:
 
@@ -142,6 +142,16 @@ SA-MP setiap pemain ada satchel sendiri.
 | # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 41 | `Code/Core/World.cpp` (fail sama dengan pintu #26) | `CWorld::UseDetonator`, sebelum `CProjectileInfo::RemoveDetonatorProjectiles()` | `if (mc_samp_detonate(pUser)) return;` | Satchel milik pengguna detonator sahaja meletup (letupan bom tangan GTA, pemilik = dia), untuk kita dan pemain lain (detonator dia lewat `UseDetonator(ped dia)`). Bom kenderaan jauh (`BombOnBoard` 3) sudah ikut pemilik dalam kod GTA di atas pintu. SA-MP OFF: 0, GTA asal. |
+
+S11a jam HUD (18 Dis 2026; `mc/samp/game_mobile/world_gta.cpp`, teras `mc/samp/core/world.cpp`). SA-MP sorok jam HUD
+sampai server `TogglePlayerClock(playerid, 1)` (R5 `CGame::EnableClock` kosongkan rentetan format jam GTA PC). GTA
+mudah alih tulis jam terus dengan `sprintf(TempString, "%02d:%02d", ...)` dalam `CWidgetPlayerInfo` (tiada rentetan
+global untuk dikosongkan), jadi satu pintu kosongkan teks tu. GameText, masa, cuaca, skrin lebar: fungsi GTA sendiri
+ikut nama (tiada pintu).
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 42 | `Code/FrontEnd/WidgetPlayerInfo.cpp` (fail sama dengan pintu #24) | `CWidgetPlayerInfo::Draw` (jam HUD), lepas `sprintf(TempString, "%02d:%02d", ...)` | `mc_samp_clock_text(TempString);` | Jam HUD tersorok bila tersambung SA-MP dan server belum `TogglePlayerClock(playerid, 1)` (teks kosong = tiada dilukis, macam SA-MP asal). Tak tersambung / SA-MP OFF: jam GTA biasa. |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

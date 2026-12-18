@@ -11,6 +11,7 @@
 #include "../core/network.h"
 #include "../core/player_state.h"
 #include "../core/samp_core.h"
+#include "../core/world.h"
 
 #include "Code/Collision/ColModel.h"
 #include "Code/Core/Clock.h"
@@ -21,7 +22,6 @@
 #include "Code/Peds/PlayerPed.h"
 #include "Code/Renderer/Streaming.h"
 #include "Code/Renderer/font.h"
-#include "Code/Renderer/weather.h"
 #include "Code/skeleton/skeleton.h"
 #include "OSWrapper/OS_BASE/OS/OSFile.h"
 #include "RWMBR/SDK/src/texdb/batexdb.h"
@@ -56,7 +56,6 @@ bool FirstFrame = true;
 bool ScriptTested;
 const char *ScriptState = "ScriptCommand not tested yet";
 int MenuBefore = -1;   // menu GTA terbuka pada frame lepas (-1 = belum disemak)
-uint32_t AppliedVersion;  // mcsamp::settings_version() yang dah dipakai pada GTA
 int MenuLogCount;       // bilangan baris log buka/tutup menu (dihadkan supaya log tak penuh)
 
 // Menu GTA (jeda, peta, tetapan, ...) terbuka: lapisan mcui disorok supaya tak bertindih dengan menu, macam SA-MP PC
@@ -94,8 +93,8 @@ void test_script()
                 same ? "SAME" : "DIFFERENT");
 }
 // S1: dunia ikut server. Jam dunia ditahan pada jam server (SA-MP: jam tak bergerak; client lama SetWorldTime setiap
-// frame bila byteHoldTime), cuaca InitGame dipakai sekali setiap InitGame. Graviti, nametag, zon dll ikut fasa
-// masing-masing (docs/SENARAI_SAMP.md).
+// frame bila byteHoldTime). S11a: cuaca (InitGame + SetPlayerWeather), SetPlayerTime, TogglePlayerClock dalam teras
+// world.cpp + world_gta.cpp. Graviti, nametag, zon dll ikut fasa masing-masing (docs/SENARAI_SAMP.md).
 void apply_server_world()
 {
     const mcsamp::State k = mcsamp::state();
@@ -103,12 +102,6 @@ void apply_server_world()
         return;
     if (mcsamp::hold_time())
         CClock::SetGameClock(mcsamp::world_hour(), mcsamp::world_minute(), 0);
-    if (AppliedVersion == mcsamp::settings_version())
-        return;
-    AppliedVersion = mcsamp::settings_version();
-    const mcsamp::ServerSettings &t = mcsamp::settings();
-    CWeather::ForceWeatherNow(t.weather);
-    mc_samp_log("world follows InitGame: hour %u:00 held, weather %u", (unsigned)mcsamp::world_hour(), (unsigned)t.weather);
 }
 }  // namespace
 

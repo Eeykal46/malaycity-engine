@@ -1971,6 +1971,43 @@ bool local_jacked()
     return true;
 }
 
+// ---- S11a dunia + teks skrin palsu: jam palsu ikut nilai terakhir (tiada masa berjalan), log untuk CI
+namespace
+{
+uint8_t FakeHour = 12, FakeMinute = 0;
+bool FakeWidescreen = false;
+}  // namespace
+
+void world_time(uint8_t hour, uint8_t minute)
+{
+    FakeHour = hour;
+    FakeMinute = minute;
+    mc_samp_log("FAKE world_time %02u:%02u", (unsigned)hour, (unsigned)minute);
+}
+
+void world_time_now(uint8_t *hour, uint8_t *minute)
+{
+    *hour = FakeHour;
+    *minute = FakeMinute;
+}
+
+void world_weather(uint8_t id, bool now)
+{
+    mc_samp_log("FAKE world_weather %u %s", (unsigned)id, now ? "now" : "gradually");
+}
+
+void widescreen(bool on)
+{
+    if (on != FakeWidescreen)
+        mc_samp_log("FAKE widescreen %s", on ? "on" : "off");
+    FakeWidescreen = on;
+}
+
+void game_text(const char *text, int32_t time_ms, int style)
+{
+    mc_samp_log("FAKE game_text style %d, %d ms: %s", style, (int)time_ms, text);
+}
+
 // ---- S6c butang G: panel kerusi palsu. Titik pintu ikut kedudukan kenderaan sahaja (kamera palsu tetap), jadi "gq"
 // dihantar bila kenderaan bergerak, bukan setiap langkah pemain.
 const char *fake_vehicle_name(int32_t model)

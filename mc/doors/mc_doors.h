@@ -61,6 +61,11 @@ void mc_samp_enlarge_pool(void);
 // (paparan sahaja, polis GTA tak dipanggil, macam SA-MP PC), tiada bintang parol.
 void mc_samp_wanted_display(int *level, int *parole);
 
+// S11a CWidgetPlayerInfo, lepas sprintf jam HUD "%02d:%02d": SA-MP ON + jam SA-MP tersorok (lalai; TogglePlayerClock 0)
+// = teks dikosongkan, jam tak dilukis (R5 CGame::EnableClock kosongkan rentetan format jam). Definisi:
+// game_mobile/world_gta.cpp.
+void mc_samp_clock_text(char *text);
+
 // S5 pintu data graviti (mc_gravity.h): GRAVITY GTA dalam Physical.cpp + World.cpp. 0.008 = GTA asal; SA-MP ON tukar
 // ikut InitGame / SetPlayerGravity (game_mobile/state_gta.cpp). Definisi: game_mobile/doors.cpp.
 extern float mc_door_gravity;

@@ -84,9 +84,6 @@ State state();
 const char *state_name(State k);
 const ServerSettings &settings();
 uint32_t settings_version();  // naik setiap InitGame: game_mobile pakai tetapan sekali setiap versi
-uint8_t world_hour();
-uint8_t world_minute();
-bool hold_time();  // SA-MP: jam dunia tak bergerak (ditetapkan server)
 const Player &player(int id);
 // S4: warna pemain RGBA (SetPlayerColor / ServerJoin; 0 = warna lalai SA-MP ikut id, macam client lama)
 uint32_t player_color(int id);
