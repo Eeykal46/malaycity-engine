@@ -2637,14 +2637,26 @@ bool local_surf_lock(uint16_t vehicle, float x, float y, float z)
         if (!FakeObjects[o] || InVehicle != 0xFFFF || EnterTarget != 0xFFFF)
             return false;
         const FakeObjectPose &f = FakePoses[o];
-        const float ox = P.x, oy = P.y;
+        // langkah setiap frame kecil (papan 1.5 m/s): log bila ped dah dibawa 0.5 m dari mula kunci (3 kali sahaja)
+        static unsigned object_locks;
+        static float start_x, start_y;
+        static uint16_t start_object = 0xFFFF;
+        if (start_object != o)
+        {
+            start_object = o;
+            start_x = P.x;
+            start_y = P.y;
+        }
         P.x = f.pos[0] + f.right[0] * x + f.forward[0] * y + f.up[0] * z;
         P.y = f.pos[1] + f.right[1] * x + f.forward[1] * y + f.up[1] * z;
         P.z = f.pos[2] + f.right[2] * x + f.forward[2] * y + f.up[2] * z;
-        static unsigned object_locks;
-        const float mx = P.x - ox, my = P.y - oy;
-        if (mx * mx + my * my > 0.0001f && ++object_locks <= 3)
+        const float mx = P.x - start_x, my = P.y - start_y;
+        if (mx * mx + my * my > 0.25f && object_locks < 3)
+        {
+            ++object_locks;
+            start_object = 0xFFFF;
             mc_samp_log("FAKE surf_lock object %u: ped moved with it to %.1f %.1f %.1f", (unsigned)o, P.x, P.y, P.z);
+        }
         return true;
     }
     if (vehicle == 0 || vehicle >= 2000 || !Vehicles[vehicle].exists || InVehicle != 0xFFFF || EnterTarget != 0xFFFF)

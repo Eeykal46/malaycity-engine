@@ -3,10 +3,10 @@
 Keputusan user 16 Dis: uji telefon sekali di hujung (server SA-MP awam besar); panduan ni untuk ujian akhir + rujukan.
 Server ujian laptop (`mc_test`): konsol `phase S12a`, notis masuk `CONNECTED · MALAYCITY TEST S12a`.
 
-S12 dipecah dua (kerja separuh-separuh): **S12a** cipta / letak / putar / buang / gerak / henti objek + model objek
-0.3.7 + had game macam R5 (18 Dis, bahagian ni); **S12b** bahan + teks bahan (84 + dalam CreateObject),
-RemoveBuildingForPlayer (43), objek dilekat (CreateObject ke kenderaan / objek, 75, 113), surfing objek, jarak lukis +
-kamera tembus (belum).
+S12 dipecah (kerja separuh-separuh): **S12a** cipta / letak / putar / buang / gerak / henti objek + model objek
+0.3.7 + had game macam R5 (18 Dis); **S12b** objek dilekat ke kenderaan / objek / pemain (CreateObject, 75) + surfing
+objek (18 Dis); **S12c** objek dilekat pada tulang pemain (113 SetPlayerAttachedObject); **S12d** bahan + teks bahan
+(84 + dalam CreateObject), RemoveBuildingForPlayer (43), jarak lukis + kamera tembus (belum).
 
 ## S12a: objek server (18 Dis 2026)
 
@@ -82,3 +82,53 @@ tentu, CI semak up z sahaja).
 |---|---|---|---|
 | Objek cipta / letak / putar / buang / gerak / henti (teras `objects.cpp`, jambatan `object_gta.cpp`) | siap (CI dfad9de), tunggu uji akhir | belum build (kod sama, jambatan game_mobile sama) | belum (F6) |
 | Had game macam R5 (pintu #23 + #43) | siap (CI dfad9de), tunggu uji akhir | belum build (pintu sama) | belum (F6) |
+
+## S12b: objek dilekat + surfing objek (18 Dis 2026)
+
+| Benda | R5 / SA-MP PC | Client Android lama | Kita (S12b) |
+|---|---|---|---|
+| CreateObject dilekat ke kenderaan / objek | setiap frame: sasaran ada + belum dilekat = `attach_object_to_car` / `_object` | sama (CObject::Process) | sama, GTA ikut nama (`CPhysical::AttachEntityToEntity`, badan ATTACH_OBJECT_TO_CAR / _OBJECT); kenderaan dulu bila kedua-dua ada |
+| AttachObjectToPlayer (75) | `attach_object_to_player` sekali | sama (ped tiada = abai) | sama macam ATTACH_OBJECT_TO_CHAR, tapi dicuba setiap frame sampai ped pemain tu ada |
+| GTA letak objek dilekat | `CWorld::ProcessAttachedEntities` | sama | sama (sasaran dibuang = GTA lepaskan, teras lekat semula bila sasaran kembali) |
+| Surfing objek (sync on-foot) | id 2000 + objek bila objek bergerak / dilekat ke benda bergerak | sama (MC_SurfEntity + AttachedToMovingEntity) | sama; objek berhenti = surfing henti |
+| Pemain lain surfing objek | ped diletak di matriks objek x offset | sama | sama (macam kenderaan S8c) |
+
+- Log telefon: `CreateObject: id N attached to vehicle V, offset (...), rot (...)`, `object N attached to vehicle V`
+  (atau `object N waits for vehicle V (not in the game now)` bila kenderaan belum stream masuk), `AttachObjectToPlayer:
+  object N to player P (you), offset (...)`, `surfing: on object N (moving), offset (...) in on-foot sync (id 20NN)`,
+  `surfing: stopped on object N (object stopped moving)`, pemain lain `NAMA (id N) surfing on object M, offset (...)`.
+- SyncRotation AttachObjectToObject: dibaca + dilog (`sync rotation`); GTA lekat sentiasa ikut putaran induk (client
+  lama pun abaikan bendera ni).
+
+### Uji (`/s12b`, lepas S12a)
+
+Telefon seorang cukup (pemain lain surfing: peranti kedua / server awam). Taip `/s12b`. Jangan sentuh kayu bedik dari
+langkah 4 sampai papan berhenti.
+
+| Langkah | Telefon patut nampak |
+|---|---|
+| 1 | Sultan baru 8 m di timur dengan tong sampah di atas bumbung (pusing 90) |
+| 2 | dinding SA-MP di barat bergerak 4 m ke utara, tong di atasnya ikut sekali |
+| 3 | tong di atas kepala kau, ikut bila kau jalan |
+| 4 | kau dipindah atas papan baring 10 m di utara |
+| 5-10 | papan bergerak 6 m ke timur (4 s), kau dibawa sekali; mesej hijau `the server sees you surfing on the moving board` |
+| 11 | semua objek + Sultan hilang |
+
+Akhir: `[TEST S12B] done`. Konsol laptop: `[TEST S12B] surfing object N reported by the server` (tiada `never saw`).
+
+Kalau pelik: tong tak ikut kereta / dinding / kepala (hantar log `attached` / `waits for`), kau jatuh dari papan atau
+tertinggal (rakaman skrin + log `surfing:`), papan menolak kau keluar (rakaman).
+
+### CI S12b
+
+Test_D taip `/s12b`. Game palsu: `FAKE object_attach id N to vehicle / object / player ...` (sekali setiap lekat),
+papan palsu di bawah ped (2.5 m mendatar, 0.3-2.6 m bawah) = objek untuk surfing, `FAKE surf_lock object N: ped moved
+with it` (ped ikut papan). Server: GetPlayerSurfingObjectID = papan sekali. MC_Walker: `Test_D (id N) surfing on object
+M`.
+
+### Fungsi S12b ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Objek dilekat ke kenderaan / objek / pemain (`objects.cpp`, `object_gta.cpp`) | siap (CI c6bb929), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| Surfing objek sendiri + pemain lain (`surfing.cpp`, `surf_gta.cpp`, `remote_gta.cpp`) | siap (CI c6bb929), tunggu uji akhir | belum build (kod sama) | belum (F6) |

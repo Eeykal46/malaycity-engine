@@ -1063,7 +1063,8 @@ jobs:
           # S12a: dua gerakan objek pemain sampai (yang dihenti tiada OnPlayerObjectMoved) + satu objek global
           check_server "\[TEST S12A\] sequence started by /s12a" 1
           check_server_exact "\[TEST S12A\] OnPlayerObjectMoved: id [0-9]*, player object [0-9]* reached its target" 2
-          check_server_exact "\[TEST S12A\] OnObjectMoved: global object [0-9]* reached its target" 1
+          # OnObjectMoved dicetak oleh callback yang sama untuk S12a (1 objek global) + S12b (dinding + papan) = tepat 3
+          check_server_exact "\[TEST S12A\] OnObjectMoved: global object [0-9]* reached its target" 3
           check_server "\[TEST S12A\] done" 1
           # S12b: server nampak Test_D menumpang papan bergerak (GetPlayerSurfingObjectID = papan)
           check_server "\[TEST S12B\] sequence started by /s12b" 1
