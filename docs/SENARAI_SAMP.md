@@ -100,6 +100,11 @@ PAWN bila ada server.
   surfing objek bergerak / dilekat ke kenderaan (sync on-foot id 2000 + objek, pemain lain diletak atas objek). S12
   dipecah lagi: seterusnya **S12c** objek pada tulang pemain (113), kemudian **S12d** bahan + teks bahan (84),
   RemoveBuilding (43), jarak lukis + NoCameraCol.
+- **S12c objek pada tulang pemain (18 Dis malam) siap, CI f4bd2a7** (`mc/samp/test/S12_PANDUAN.md` bahagian S12c,
+  `/s12c`; teras baru `player_objects.cpp`, jambatan baru `player_object_gta.cpp`, pintu baru #44): RPC 113, 10 slot
+  pemain sendiri + dalam strim, tulang SA-MP 1-18 (luar = abai, objek lama kekal), objek diletak setiap frame di matriks
+  tulang lepas CRenderer::PreRender (offset, RwMatrixRotate X / Y / Z PRECONCAT, skala) macam client lama. Seterusnya
+  **S12d** bahan + teks bahan (84; warna bahan objek tulang juga), RemoveBuilding (43), jarak lukis + NoCameraCol.
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -492,7 +497,7 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | 84 | SetPlayerObjectMaterial | RPC server → client | belum | belum | belum | belum |
 | 43 | RemoveBuildingForPlayer | RPC server → client | belum | belum | belum | belum |
 | 75 | AttachObjectToPlayer | RPC server → client | siap (CI 9dbd55e) | belum | belum | belum |
-| 113 | SetPlayerAttachedObject | RPC server → client | belum (S12c) | belum | belum | belum |
+| 113 | SetPlayerAttachedObject | RPC server → client | siap (CI f4bd2a7; warna bahan = S12d) | belum | belum | belum |
 | — | Surfing objek (id + MAX_VEHICLES) | paket sync, hantar + terima | siap (CI 9dbd55e) | belum | belum | belum |
 | — | CreateObject dilekat ke kenderaan / objek (AttachObjectToVehicle / AttachObjectToObject: server cipta semula objek) | sistem | siap (CI 9dbd55e) | belum | belum | belum |
 | — | Objek 0.3.7 (SAMP.ide, samp.img, SAMPCOL.img): data dimuat sejak S0, CreateObject guna model 18631-19999 (S12a) | sistem | siap (CI dfad9de) | belum | belum | belum |

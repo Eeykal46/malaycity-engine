@@ -136,3 +136,58 @@ dilog `(0.00, 1.20, -0.00)`: paksi forward papan (rot x 90) menghala ke atas, ja
 |---|---|---|---|
 | Objek dilekat ke kenderaan / objek / pemain (`objects.cpp`, `object_gta.cpp`) | siap (CI 9dbd55e), tunggu uji akhir | belum build (kod sama) | belum (F6) |
 | Surfing objek sendiri + pemain lain (`surfing.cpp`, `surf_gta.cpp`, `remote_gta.cpp`) | siap (CI 9dbd55e), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+
+## S12c: objek pada tulang pemain (18 Dis 2026)
+
+| Benda | R5 / SA-MP PC | Client Android lama | Kita (S12c) |
+|---|---|---|---|
+| SetPlayerAttachedObject (113) | 10 slot, pemain sendiri + pemain lain; buang = RemoveAttachedObject | sama | sama (teras `player_objects.cpp`) |
+| Tulang | SA-MP 1-18 → tag tulang GTA; luar 1-18 = abai, objek lama kekal (AddAccessory) | sama + lengan atas kiri / kanan dibetulkan (22 Okt) | sama (jadual client lama, disemak dengan BONETAG source GTA) |
+| Letak setiap frame | lepas tulang ped dikemas kini | ganti CWorld::ProcessPedsAfterPreRender (hook) | pintu #44 hujung CWorld::ProcessPedsAfterPreRender: matriks tulang x offset, RwMatrixRotate X / Y / Z PRECONCAT, skala paksi (sama macam client lama) |
+| Objek | CObject tanpa kolisi | sama | sama (badan CREATE_OBJECT, MISSION_OBJECT, tiada kolisi) |
+| Model tiada / ped / kenderaan | tanda soal 18631 | 18631 bila tiada maklumat | 18631 (macam S12a) |
+| Warna bahan 1 + 2 | SetMaterial warna | sama (19 Nov) | dilog sahaja: **S12d** |
+| Pemain lain keluar strim | objek dibuang | sama | sama; server hantar semula semua slot bila stream masuk (open.mp onPlayerStreamIn) |
+
+- Log telefon: `SetPlayerAttachedObject: player P (you) slot S: model M on bone B (nama, GTA bone T), offset (...),
+  rot (...), scale (...)`, `... material colours 0x... / 0x... not applied yet`, `... ignored: ... bone 19 (SA-MP bones
+  1-18), old object kept`, `... slot S removed`, `... player P objects removed (left the stream)`.
+- Ped tersorok (contoh dalam kenderaan RC) = objek dikeluarkan dari dunia sampai ped nampak semula.
+
+### Uji (`/s12c`, lepas S12b)
+
+Telefon seorang cukup (pemain lain nampak objek kau: peranti kedua / server awam). Taip `/s12c`, berdiri dan jalan
+sikit supaya nampak objek ikut badan. Satu langkah setiap 2 s.
+
+| Langkah | Telefon patut nampak |
+|---|---|
+| 1 | topi keledar di kepala |
+| 2 | beg bimbit di tangan kanan |
+| 3 | beg payung terjun besar di belakang |
+| 4 | topi keledar di lengan bawah kanan (warna asal dulu: warna bahan = S12d) |
+| 5 | tiada objek baru di slot 4 (tulang 19); tanda soal di tangan kiri |
+| 6 | mesej `slots used: 0 1 2 3 ...` |
+| 7 | topi keledar bertukar jadi cermin mata |
+| 8 | beg bimbit hilang |
+| 9 | semua hilang |
+
+Akhir: `[TEST S12C] done`. Jalan / lari / lompat masa objek ada: objek patut ikut tulang tanpa ketinggalan.
+
+Kalau pelik: objek terapung jauh dari badan / salah tulang (gambar + log `SetPlayerAttachedObject:`), objek
+ketinggalan bila lari (rakaman), objek tak hilang bila dibuang.
+
+### CI S12c
+
+Test_D taip `/s12c`. Game palsu log slot teras setiap berubah (`FAKE player_object player P slot S: model M, GTA bone
+T, ...` / `... removed`); matriks tulang + RwMatrixRotate hanya di telefon. MC_Walker nampak slot 0 Test_D (server
+hantar ke pemain dalam strim). Server: `slots used: 0 1 2 3`.
+**CI f4bd2a7 lulus kali pertama** (18 Dis 19:59): PAWN 50286356653, SA-MP test 50286356754 (5 bot 0 gagal, server
+225/225), iOS 50286356576 (unit gagal 0). Dilihat dalam log: server open.mp terima slot 4 tulang 19 (`slots used: 0 1 2 3
+4 5`), telefon abai macam R5; warna bahan sampai ABGR (`0xFFFF0000` skrip = `0xFF0000FF` dalam RPC).
+
+### Fungsi S12c ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Objek tulang pemain sendiri + pemain lain (`player_objects.cpp`, `player_object_gta.cpp`, pintu #44) | siap (CI f4bd2a7), tunggu uji akhir | belum build (kod sama, pintu sama) | belum (F6) |
+| Warna bahan objek tulang | belum (S12d) | belum | belum |

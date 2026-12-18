@@ -2395,3 +2395,45 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   222/222; ped palsu dibawa 2508.0 -> 2509.0 ...), iOS 50280232579 (unit gagal 0, IPA 17220010437, dSYM 17220130276).
 - Perlu disahkan masa uji akhir (telefon): objek ikut kereta / objek / kepala tanpa ketinggalan, pemain atas papan
   bergerak dibawa licin (kunci ped + laju objek), pemain lain atas objek bergerak nampak betul. Seterusnya S12c.
+
+=== 18 Dec 2026 20:00 MYT | chat lain (seterusnya) | S12c objek pada tulang pemain ===
+- 18 Dec 19:23 user "seterusnya" → S12c SetPlayerAttachedObject 113 (objek pada tulang pemain).
+- Rujukan (baca sahaja): client lama samp/game/playerped.cpp ATTACHED_OBJECT_INFO 52 bait (model, tulang, offset,
+  putaran, skala, warna x 2), AttachObject (19 Nov: tulang 1..18 sahaja = R5 CPed::AddAccessory, objek lama kekal;
+  21 Okt: NaN = 0 / 0 / 1; CObject jarak 200, m_bUsesCollision false; warna = SetMaterial(-1, 0/1, warna)),
+  ProcessAttach (needRender false bila dalam kenderaan RC, UpdateRpHAnim, GetAnimHierarchyFromSkinClump +
+  RpHAnimIDGetIndex, kedudukan = ProjectMatrix(tulang, offset), RwMatrixRotate paksi X / Y / Z rwCOMBINEPRECONCAT bila
+  bukan 0, RwMatrixScale paksi right / up / at, had 10000, Remove + SetMatrix + UpdateRW + UpdateRwFrame + Add);
+  game/World.cpp ganti CWorld::ProcessPedsAfterPreRender (ProcessAttachedObjects + ProcessAfterPreRender setiap ped);
+  net/scriptrpc.cpp GetInternalBoneIDFromSampID (1 3, 2 5, 3 32, 4 22, 5 34, 6 24, 7 41, 8 51, 9 43, 10 53, 11 52,
+  12 42, 13 33, 14 23, 15 31, 16 21, 17 4, 18 8; lengan atas dibetulkan 22 Okt ikut ConvertPedNode2BoneTag). R5
+  net/scriptrpc.cpp ScrSetPlayerAttachedObject (u16, i32 slot, bit, 52 bait) + game/playerped.cpp (10 slot). open.mp
+  NetCode SetPlayerAttachedObject + Server Components/Objects objects_impl.hpp (setAttachedObject broadcastToStreamed
+  termasuk pemain tu) + objects_main.cpp onPlayerStreamIn (hantar semula semua slot + AttachObjectToPlayer). Source GTA:
+  Main.cpp (CRenderer::ConstructRenderList → PreRender → CWorld::ProcessPedsAfterPreRender → render), World.cpp
+  ProcessPedsAfterPreRender, HandObject.cpp (RpHAnimHierarchyGetMatrixArray[index] → CMatrix(pMatrix, false)),
+  AnimManagerData.h BONETAG_*, rphanim.h, bamatrix.h RwMatrixRotate.
+- Teras baru mc/samp/core/player_objects.h + .cpp: std::map kunci pemain x 16 + slot; RPC 113 (slot luar 0-9 abai;
+  buang = erase + log "(was empty)" bila tiada; tulang luar 1-18 abai + objek lama kekal; NaN = 0 / 0 / 1; tiada
+  maklumat model / ped / kenderaan = 18631; versi bertambah setiap slot ditukar; log "material colours ... not applied
+  yet" bila warna); player_objects_list / count / clear (keluar strim / keluar: remote_players.cpp destroy) / reset
+  (putus / gmx: dikosongkan dulu, baru jambatan diberitahu); samp_bone_to_gta + samp_bone_name.
+- game.h player_object_changed (jambatan: kosong, pintu banding versi; palsu: log slot). Jambatan baru
+  mc/samp/game_mobile/player_object_gta.cpp: Live (handle, versi, dalam dunia), versi berubah = buang + cipta baru,
+  ped tiada = buang, ped tersorok / tiada klump / tulang tiada = keluarkan dari dunia, cipta = CREATE_OBJECT tanpa
+  kolisi (SetUsesCollision false, MISSION_OBJECT, kolam penuh = cuba frame seterusnya), letak = UpdateRpHAnim + matriks
+  tulang + offset + RwMatrixRotate PRECONCAT + skala + had 10000 + Remove / GetMatrix() = CMatrix(&m, false) /
+  UpdateRwMatrix / UpdateRwFrame / Add. Pintu baru #44 World.cpp hujung CWorld::ProcessPedsAfterPreRender
+  "mc_samp_peds_after_prerender();" (mc_doors.h + README: 44 pintu, 31 fail).
+- Ujian: MC_SAMP_PHASE S12c; mc_test.pwn TEST_PHASE "S12c", /s12c 9 langkah (18645 kepala, 1210 tangan kanan, 371
+  belakang skala 1.5, 18645 lengan bawah + warna 0xFFFF0000 / 0xFF00FF00, slot 4 tulang 19 + slot 5 model 411, cetak
+  slot dipakai, slot 0 jadi 19006, buang slot 1, buang semua). samp_test.yml: Test_D 1431 s, MC_Walker 1441 s,
+  cmd:/s12c wait:26, 13 semakan Test_D, 1 MC_Walker, 3 server.
+- Semak tempatan: clang teras, arm64 player_object_gta.cpp + object_gta.cpp + doors.cpp + World.cpp bertampal (units.py
+  semua patch masuk), test client link, pawncc 0 amaran (dengan + tanpa MC_OPENMP).
+- 18 Dec 2026 20:00 MYT: CI f4bd2a7 LULUS kali pertama: PAWN 50286356653 (amx 17222500995), SA-MP test 50286356754 (5 bot 0
+  gagal, server 225/225; server open.mp terima slot 4 tulang 19 = "slots used: 0 1 2 3 4 5", telefon abai macam R5;
+  warna sampai ABGR 0xFF0000FF untuk skrip 0xFFFF0000), iOS 50286356576 (unit gagal 0, IPA 17222910835, dSYM
+  17222605971).
+- Perlu disahkan masa uji akhir (telefon): objek tepat di tulang (kepala, tangan, belakang), arah putaran macam PC,
+  skala, tiada ketinggalan bila lari, objek pemain lain, objek hilang bila pemain keluar strim. Seterusnya S12d.
