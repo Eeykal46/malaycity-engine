@@ -1,9 +1,9 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S12a objek server: kod siap 18 Dis petang, CI dfad9de lulus** (`mc/samp/test/S12_PANDUAN.md`;
-teras baru `objects.cpp`, jambatan baru `object_gta.cpp`, had game macam R5 dalam pintu #23 + pintu baru #43 matriks).
-Seterusnya **S12b** bahan + RemoveBuilding + objek dilekat + surfing objek (keputusan user 16 Dis: semua fasa dulu, uji
-telefon sekali di hujung). S11d model preview fon 5 siap 18 Dis petang (CI 51ac8d2). **S11 habis.** S11c pilih + klik
+**Fasa sekarang:** F4 SA-MP **S12b objek dilekat + surfing objek: kod siap 18 Dis malam, CI 9dbd55e lulus**
+(`mc/samp/test/S12_PANDUAN.md` bahagian S12b; tiada pintu baru). Seterusnya **S12c** objek pada tulang pemain (113)
+(keputusan user 16 Dis: semua fasa dulu, uji telefon sekali di hujung). S12a objek server siap 18 Dis petang (CI
+dfad9de; teras `objects.cpp`, jambatan `object_gta.cpp`, had game macam R5 pintu #23 + #43). S11d model preview fon 5 siap 18 Dis petang (CI 51ac8d2). **S11 habis.** S11c pilih + klik
 TextDraw siap 18 Dis petang (CI f36e234, UI gaya C2 pilihan user). S11b
 TextDraw papar / sorok / tukar teks siap 18 Dis (CI 60091cc). S11a
 GameText, masa, jam HUD, cuaca, skrin lebar siap 18 Dis pagi (CI 5ed44d8). S10 dialog + senarai pemain siap 17 Dis malam (CI 11c71b8, gaya B). S9k tetapan server
@@ -46,8 +46,8 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 18 Dec 2026 18:14 (S12a objek server siap, CI dfad9de lulus; seterusnya S12b bahan + RemoveBuilding + objek
-dilekat + surfing objek)
+**Kemas kini terakhir:** 18 Dec 2026 19:21 (S12b objek dilekat + surfing objek siap, CI 9dbd55e lulus; seterusnya S12c objek
+pada tulang pemain 113)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -236,16 +236,21 @@ MALAYCITY, jadi M1-M5 tak perlu untuk ujian tu).** Jadi: bila user kata "sambung
 seterusnya terus (jangan tawar uji telefon). Setiap batch tetap lulus CI (open.mp + bot) sebelum push. Crash masa uji
 akhir dikesan dengan `crash.txt` (`mc/samp/test/CRASH_PANDUAN.md`). User mungkin sambung dari akaun / chat lain: repo
 ni satu-satunya ingatan, jadi setiap batch mesti dicatat di sini + push.
-Fasa seterusnya: **S12b** (`docs/SENARAI_SAMP.md` bahagian S12, baki: 84 SetPlayerObjectMaterial + bahan / teks bahan
-dalam CreateObject (teras dah baca bilangan, butiran belum), 43 RemoveBuildingForPlayer, objek dilekat ke kenderaan /
-objek dalam CreateObject (teras dah baca + log `not applied yet`), 75 AttachObjectToPlayer, 113 SetPlayerAttachedObject,
-surfing objek (sync on-foot id objek + 2000, hantar + terima), jarak lukis CreateObject + NoCameraCol (RPC 169). Mula:
-client lama `game/object.cpp` SetMaterial / SetMaterialText / ProcessMaterialText (penjana teks bahan, had 2 sebingkai),
-AttachToVehicle / AttachToObject (opcode attach_object_to_car / _object), `net/scriptrpc.cpp` ScrSetObjectMaterial +
-ScrRemoveBuilding + ScrAttachObjectToPlayer + ScrSetPlayerAttachedObject, `playerped.cpp` objek dilekat ped, R5
-`net/scriptrpc.cpp` FUNC_1001B070 (bahan: model > 20000 / 0xFFFF = -1, nama < 32), open.mp NetCode `object.hpp`. Jarak
-lukis + NoCameraCol mungkin perlu pintu (CRenderer::SetupEntityVisibility; CObjectInfo salinan ikut nama). Tiada UI
-baru dijangka. **S12a objek server siap 18 Dis petang, CI dfad9de lulus kali pertama** (PAWN 50269362679 amx
+Fasa seterusnya: **S12c** objek pada tulang pemain (`docs/SENARAI_SAMP.md` bahagian S12: 113 SetPlayerAttachedObject:
+u16 pemain, u32 slot 0-9, bit cipta, [u32 model, u32 tulang SA-MP 1-18, vec3 offset, vec3 putaran, vec3 skala, u32
+warna 1 + 2 ABGR]; slot disimpan untuk pemain yang belum stream masuk). Mula: client lama `game/playerped.cpp`
+(AttachObject / ProcessAttachedObjects / jadual tulang SA-MP -> GTA, matriks tulang RpHAnim x offset x skala, tiada
+kolisi), R5 `net/scriptrpc.cpp` ScrSetPlayerAttachedObject + `game/playerped.cpp` (kalau ada), open.mp NetCode
+`object.hpp` SetPlayerAttachedObject. Perkara: matriks tulang dikemas kini masa render ped (mungkin perlu pintu selepas
+ped dilukis / PreRender supaya objek tak ketinggalan satu frame), warna bahan (sama kerja dengan bahan S12d: mungkin
+ditangguh ke S12d, catat). Lepas S12c: **S12d** bahan + teks bahan (84), RemoveBuilding (43), jarak lukis +
+NoCameraCol. Tiada UI baru dijangka. **S12b objek dilekat + surfing objek siap 18 Dis malam, CI 9dbd55e lulus**
+(PAWN 50280232572 amx 17219178060, SA-MP test 50280232714, iOS 50280232579 IPA 17220010437 dSYM 17220130276;
+`mc/samp/test/S12_PANDUAN.md` bahagian S12b, `/s12b`): teras `objects.cpp` (dilekat dari CreateObject, kenderaan dulu
+macam R5; AttachObjectToPlayer 75; lekat setiap frame bila sasaran ada; object_surfable = bergerak / dilekat ke kenderaan
+/ ke objek bergerak), `surfing.cpp` (id surf 2000 + objek, henti bila objek berhenti / dibuang), jambatan `object_gta.cpp`
+(ATTACH_OBJECT_TO_CAR / _OBJECT / _CHAR = CPhysical::AttachEntityToEntity; cari objek untuk surfing), `surf_gta.cpp`
+(garis turun kini kena objek juga), `remote_gta.cpp` (pemain lain diletak di matriks objek x offset). **S12a objek server siap 18 Dis petang, CI dfad9de lulus kali pertama** (PAWN 50269362679 amx
 17212874362, SA-MP test 50269362580, iOS 50269362983 IPA 17214356653 dSYM 17215010076; `mc/samp/test/S12_PANDUAN.md`,
 `/s12a`): teras `objects.cpp` (id 0-1999; tiada maklumat model atau model ped / kenderaan = tanda soal 18631; gerak
 garis lurus ikut masa sejak mula, putaran slerp kuaternion ikut pecahan jarak, MoveObject henti dulu + kedudukan
@@ -323,20 +328,20 @@ keretapi (17 Dis pagi)** siap.
    iPhone 172.20.10.x). NPC MC_Walker id 0, telefon id 1 (senarai pemain TAB `1 ONLINE`: NPC tak dipapar macam SA-MP PC,
    S10). **Satu langkah setiap mesej** (tunggu
    "siap"); butiran setiap langkah dalam panduan `mc/samp/test/S2_PANDUAN.md` hingga `S8_PANDUAN.md`:
-   1. **Laptop: amx** (run PAWN 50269362679, dfad9de): https://github.com/Eeykal46/malaycity-engine/actions/runs/50269362679/artifacts/17212874362 , salin `mc_test.amx` ke `gamemodes`
+   1. **Laptop: amx** (run PAWN 50280232572, 9dbd55e): https://github.com/Eeykal46/malaycity-engine/actions/runs/50280232572/artifacts/17219178060 , salin `mc_test.amx` ke `gamemodes`
       (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` + `recordings/mc_walk.rec` + `mc_show.rec` +
       `mc_aim.rec` + `mc_drive.rec` + `mc_surf.rec` + `mc_arms.rec` + `mc_para.rec` + `mc_low.rec`). amx sebelum 16 Dis malam tiada `/s8c` + `mc_surf.rec`, sebelum 17 Dis
       pagi tiada `/s8e` + `/s9a` + `/s9b`, sebelum 17 Dis tengah hari tiada `/s9c`, sebelum 17 Dis petang tiada `/s9d`
       + `/s9e` + `/s9f` (+ `mc_arms.rec`), sebelum 17 Dis 17:15 tiada `/s9g`, sebelum 17 Dis 18:20 tiada `/s9h`,
       sebelum 17 Dis 20:00 tiada `/s9i` (+ `mc_para.rec`), sebelum 17 Dis 20:50 tiada `/s9j` (+ `mc_low.rec`),
-      sebelum 17 Dis 22:00 tiada `/s9k`, sebelum 17 Dis 23:40 tiada `/s10`, sebelum 18 Dis 09:30 tiada `/s11a`, sebelum 18 Dis 10:40 tiada `/s11b`, sebelum 18 Dis 14:15 tiada `/s11c`, sebelum 18 Dis 16:44 tiada `/s11d`, sebelum 18 Dis 17:45 tiada `/s12a`.
+      sebelum 17 Dis 22:00 tiada `/s9k`, sebelum 17 Dis 23:40 tiada `/s10`, sebelum 18 Dis 09:30 tiada `/s11a`, sebelum 18 Dis 10:40 tiada `/s11b`, sebelum 18 Dis 14:15 tiada `/s11c`, sebelum 18 Dis 16:44 tiada `/s11d`, sebelum 18 Dis 17:45 tiada `/s12a`, sebelum 18 Dis 18:30 tiada `/s12b`.
    2. **Laptop: server.** `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan
-      `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S12a` (`phase S8a` hingga `S11d`
+      `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S12b` (`phase S8a` hingga `S12a`
       = amx lama: ganti dengan amx langkah 1),
       `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
       `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
-   3. **iPhone: pasang IPA** (run iOS 50269362983, dfad9de; ada kod client S12a):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/50269362983/artifacts/17214356653, SA-MP ON, MAIN. iOS tanya
+   3. **iPhone: pasang IPA** (run iOS 50280232579, 9dbd55e; ada kod client S12b):
+      https://github.com/Eeykal46/malaycity-engine/actions/runs/50280232579/artifacts/17220010437, SA-MP ON, MAIN. iOS tanya
       Local Network: **Allow** (tertekan Don't Allow: Tetapan > MalayCity > Local Network ON).
    4. **S2** (`S2_PANDUAN.md` langkah 4-10): skrin muat, pilih kelas, `>` `>` SPAWN ditolak, `<` **SPAWN polis
       CLASS 02**, 14 langkah automatik setiap 5 s (spawn semula langkah 12 kini di y -1680, jauh dari kenderaan), SPAWN
@@ -398,6 +403,9 @@ keretapi (17 Dis pagi)** siap.
        Lepas tu **S12a** `/s12a` (`S12_PANDUAN.md`, tengok sahaja, ~3 s setiap langkah): tong sampah + dinding SA-MP
        19353 + dua tanda soal, tong pindah + pusing, gelongsor, naik sambil pusing, gelongsor dihenti, dinding baring,
        tong global naik, semua hilang. Konsol: `OnPlayerObjectMoved` 2 kali + `OnObjectMoved` sekali.
+       Lepas tu **S12b** `/s12b` (`S12_PANDUAN.md` bahagian S12b; jangan sentuh kayu bedik dari langkah 4): tong atas
+       Sultan baru, tong atas dinding bergerak, tong atas kepala, kau dipindah atas papan dan dibawa 6 m. Konsol:
+       `[TEST S12B] surfing object N reported by the server`.
    17. **Latar belakang** (baru, S1 sambung semula belum ada langkah uji): Home, tunggu 30 s, buka app: `RECONNECTING…`,
        ~10-20 s lepas tu pilih kelas semula, SPAWN. Konsol `id 1 left, reason 0` lalu `joined`.
    18. **`/q`** (app tutup), lepas tu hantar `log.txt` + konsol laptop + `SAMP/savedpositions.txt` +
@@ -405,7 +413,7 @@ keretapi (17 Dis pagi)** siap.
        S5c: kau tembak, MC_Walker bidik + tembak; S6a: langkah 1-10; S6b: langkah 2-5; S6c: langkah 1-5 panel kerusi +
        kamera dipusing; S7a: langkah 1-14; S7b: langkah 1-11; S8a: langkah 1-10; S8b: langkah 3; S8c: langkah 2 + 6;
        S8d: langkah 2-3; S8e: langkah 1, 2 (pandu), 4 (keluar), 6 (dalam gerabak); S11a: rakaman langkah 1-13;
-       S11c: rakaman langkah 1-10; S11d: gambar skrin langkah 1-9; S12a: rakaman langkah 1-9).
+       S11c: rakaman langkah 1-10; S11d: gambar skrin langkah 1-9; S12a: rakaman langkah 1-9; S12b: rakaman langkah 1-10).
    Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + S4 + S5a + S5b + S5c + S6a + S6b + S6c + S7a + S7b +
    S8a + S8b + S8c + S8d + S8e + notis + nametag + chat + panel kekunci + panel kerusi; sambung semula lepas latar belakang (langkah 17);
    "Matikan single player" jadi 14/14 kalau `log.txt` ada `single player disabled:` untuk
@@ -549,3 +557,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 18 Dis 2026 | eeeykal46 (sambung) | 13:51 user "ya c2" → **S11c pilih + klik TextDraw kod siap, UI gaya C2** (tiada notis, ESC dalam panel kekunci selepas TAB masa mod pilih sahaja, panel nampak walaupun belum spawn). Rujukan: R5 `textdrawselection.cpp` (hover semua, klik id terbesar, ESC / RPC 83 mati = 65535 sentiasa, HUD sorok setiap frame), R5 `game/textdraw.cpp` kotak boleh pilih (asm, int), open.mp NetCode 83 dua arah + `textdraws_main.cpp` (Invalid = OnPlayerClickTextDraw INVALID_TEXTDRAW), client lama `textdrawpool.cpp` (2 bug dicatat: hover basi, MakePlayerSafe). Teras `textdraws.cpp` (+ `textdraw_hit_rect`, `textdraws_ui_touch` / `cancel` / `resend_ui` / `process`), `game.h` (`screen_size`, `textdraw_select_frame`), jambatan `player_gta.cpp` (bit `DisablePlayerControls` 0x8000 + HudWanted), `textdraw_gta.cpp` (warna hover), mcui (`#tds`, ESC `#kpRow`, modal), tiada pintu baru. PAWN `/s11c` 11 langkah, game palsu + samp_test `tdtap` / `esc`, CI Test_D 1297 s. Semak tempatan: unit kotak R5 8 kes, `check_tdselect.py` (5 rupa beza 0.000 + 21 tingkah laku), pawncc 0 amaran, arm64. CI tempatan 1676 semakan lulus (server S11c 11 / 11). **CI f36e234 lulus kali pertama**: PAWN 50238492696 (amx 17200078443), SA-MP test 50238492769, iOS 50238492772 (IPA 17200368669, dSYM 17201280307, tiada amaran kompil). Seterusnya S11d model preview fon 5 |
 | 18 Dis 2026 | eeeykal46 (sambung) | 15:46 user "sambung" → **S11d model preview fon 5 kod siap** (tiada UI baru). Rujukan: R5 `game/textdraw.cpp` Native0B30A0 (pemetaan ped / 400-611 / 321-373 + 615+ / lain tiada, 18631 bila tiada maklumat, cipta gagal = slot -1 = cuba lagi setiap frame; SetText fon 5 kekal tekstur) + `game/model_preview.cpp` (CModelPreview: kamera (0, 0, 50) pusing x 90, klip 0.01-300, tingkap 0.5, cahaya ambien putih, RenderPed / RenderVehicle / RenderObject, jarak jejari kolisi, subjenis 4 = CBoat ikut vtable) + `game/entity.cpp` (SetupVehicleVariables + PreRender + RenderOneNonRoad), client lama `snapshothelper.cpp` + `textdraw.cpp` SnapshotProcess (cuba sekali, 12500-12799 kenderaan kustom = M nanti), source GTA mudah alih (baintogl.cpp raster camera texture = RQRenderTarget RGB565 + kedalaman LowAcc, BeginUpdate / EndUpdate / Clear pilih + pulih sasaran, RQES2Texture.cpp kedalaman dikongsi tak dibuang bila sasaran dibuang, Idle: pintu #1 sebelum cermin / bayang / kamera utama, opengllights.cpp ambien dijumlah). Teras: `textdraw_preview_plan` + `preview_kind_name`, tukar teks fon 5 tak panggil `textdraw_changed`, log papar fon 5. Jambatan baru `model_preview_gta.cpp` (tiada PreRender: elak kesan sampingan dunia; kolam ped / kenderaan penuh = jangan cipta, cuba lagi), `textdraw_gta.cpp` (Pending / Retry / Done, 4 setiap frame, had 100, cuba lagi 60 frame, sprite v terbalik), `remote_gta.h`, `game.h`, `doors.cpp` komen. `MC_SAMP_PHASE` "S11d". PAWN `/s11d` 12 langkah (ped 105, Infernus 3 / 1, M4 textdraw pemain latar 00000000, Sultan zum 0.8, 570 → 538, bot 452, ped 180, model 74, 19300, tukar teks, sorok, buang). Game palsu: kotak gambar 1280 x 720 + pelan R5 (ped 0-311 tanpa 74, id >= 18000 tiada). CI: Test_D 1339 s, MC_Walker 1349 s, `cmd:/s11d wait:42`, 15 semakan client + 3 server + tepat 9 pelan. Semak tempatan: unit pelan R5 20 kes, arm64 jambatan + teras, pawncc 0 amaran (dengan + tanpa MC_OPENMP), CI tempatan STEP PASS 1714 semakan (S11d semua lulus, pelan x9). **CI 51ac8d2 lulus kali pertama**: PAWN 50259362190 (amx 17209277349), SA-MP test 50259361877, iOS 50259361819 (IPA 17209573106, dSYM 17210311682, tiada amaran kompil). **S11 habis.** Seterusnya S12 objek |
 | 18 Dis 2026 | chat lain (seterusnya) | 17:26 user "Seterusnya" → repo ditarik dulu (chat lain dah siap S11b-S11d, 9 commit) → **S12a objek server kod siap** (S12 dipecah: S12a cipta / letak / putar / buang / gerak / henti + model 0.3.7 + had game; S12b bahan, RemoveBuilding, dilekat, surfing, jarak lukis, NoCameraCol). Rujukan: open.mp NetCode object.hpp (44 / 45 / 46 / 47 / 99 / 122, model negatif = 18631), client lama game/object.cpp + net/objectpool.cpp + net/scriptrpc.cpp (tiada maklumat model = 18631, MoveTo / Process + kuaternion slerp, ScrMoveObject 19 Nov henti dulu + kedudukan semasa), R5 net/scriptrpc.cpp (45 / 46 / 47 / 122; 44 + 99 kosong dalam R5 dibina semula) + game/patches.cpp ApplyGameLimitPatches, source GTA script.cpp CREATE_OBJECT (jarak tengah jisim ke tapak + ClearSpaceForMissionEntity: kita tak guna), script2.cpp SET_OBJECT_COORDINATES (Teleport), script6.cpp SET_OBJECT_ROTATION, streaming.cpp ProcessEntitiesInSectorList (model objek dunia distream sendiri), Placeable.cpp AllocateMatrix (habis = curi matriks entiti lama). Kod: teras baru objects.h/.cpp, game.h ObjectPose + object_model_kind / create / destroy / place, network.cpp daftar + objects_reset; jambatan baru object_gta.cpp; doors.cpp had macam R5 + mc_samp_enlarge_matrices + objects_process setiap frame; pintu baru #43 Init_overlay.cpp; README pintu (43 pintu). MC_SAMP_PHASE S12a. Mesej S11d "SA-MP objects come in S12" dibetulkan (telefon: 18631 dari SAMP.ide sejak S0). Game palsu: model ped 0-311 + kenderaan 400-611 bukan objek, 19999 + 20000+ tiada, log heading dari paksi forward. PAWN /s12a 9 langkah. CI: Test_D 1371 s, MC_Walker 1381 s, cmd:/s12a wait:30, 22 semakan client + 4 server (OnPlayerObjectMoved tepat 2, OnObjectMoved tepat 1). Semak tempatan: clang teras, arm64 jambatan + doors + Init_overlay bertampal, test client link, pawncc 0 amaran, ujian unit matematik putaran 5000 rawak. **CI dfad9de lulus kali pertama**: PAWN 50269362679 (amx 17212874362), SA-MP test 50269362580 (5 bot 0 gagal, server 218/218), iOS 50269362983 (unit gagal 0, IPA 17214356653, dSYM 17215010076). Seterusnya S12b |
+| 18 Dis 2026 | chat lain (seterusnya) | 18:17 user "Seterusnya" → S12 dipecah lagi (S12b dilekat + surfing objek, S12c tulang pemain 113, S12d bahan + RemoveBuilding + jarak lukis + NoCameraCol) → **S12b objek dilekat + surfing objek kod siap**. Rujukan: source GTA script9.cpp ATTACH_OBJECT_TO_CAR / _OBJECT / _CHAR (AttachEntityToEntity, darjah ke radian), IS_OBJECT_ATTACHED, Physical.cpp AttachEntityToEntity (REGREF, tiada kolisi dengan induk), World.cpp ProcessAttachedEntities (letak objek dilekat setiap frame); client lama game/object.cpp Process + AttachToVehicle / AttachToObject + AttachedToMovingEntity, net/scriptrpc.cpp ScrAttachObjectToPlayer (pemain sendiri / lain, ped tiada = abai), net/localplayer.cpp (surf objek bergerak = MAX_VEHICLES + id), net/remoteplayer.cpp; open.mp NetCode core.hpp PlayerFootSync (id < 2000 + 2000 = objek) + Server player_pool.hpp (objek global atau objek pemain, kalau tiada = None). Kod: teras objects.cpp (lekat + RPC 75 + object_surfable + surf_object_destroyed), surfing.cpp (id surf objek), remote_players.cpp (log objek), game.h (SurfProbe.object, ObjectAttachKind, object_attach); jambatan object_gta.cpp (object_attach, object_entity, object_id_of), surf_gta.cpp (garis turun kena objek, surf_entity), remote_gta.cpp (surf objek); game palsu (lekat, papan, kunci objek). MC_SAMP_PHASE S12b, PAWN /s12b 11 langkah, CI Test_D 1401 s, MC_Walker 1411 s, cmd:/s12b wait:28, 11 semakan client + MC_Walker 1 + server 4. CI c6bb929: semua semakan lekat + surfing lulus, 1 gagal = log palsu surf_lock (langkah papan setiap frame < ambang) + server OnObjectMoved kini 3 (callback dikongsi S12a) → dibaiki 9dbd55e. **CI 9dbd55e lulus**: PAWN 50280232572 (amx 17219178060), SA-MP test 50280232714 (5 bot 0 gagal, server 222/222), iOS 50280232579 (unit gagal 0, IPA 17220010437, dSYM 17220130276). Seterusnya S12c |

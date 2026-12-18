@@ -94,6 +94,12 @@ PAWN bila ada server.
   + kedudukan semasa server macam client lama), 122; objek dicipta macam badan CREATE_OBJECT (tanpa ClearSpace, model
   distream GTA); had game macam R5 (objek 3000, matriks 6000, kenderaan 710, ped 240 ...). Seterusnya **S12b** bahan +
   teks bahan (84), RemoveBuilding (43), objek dilekat (CreateObject, 75, 113), surfing objek, jarak lukis + NoCameraCol.
+- **S12b objek dilekat + surfing objek (18 Dis malam) siap, CI 9dbd55e** (`mc/samp/test/S12_PANDUAN.md` bahagian S12b,
+  `/s12b`; tiada pintu baru): CreateObject dilekat ke kenderaan / objek + AttachObjectToPlayer 75 = badan arahan skrip
+  ATTACH_OBJECT_TO_CAR / _OBJECT / _CHAR (CPhysical::AttachEntityToEntity), dilekat setiap frame bila sasaran ada (R5);
+  surfing objek bergerak / dilekat ke kenderaan (sync on-foot id 2000 + objek, pemain lain diletak atas objek). S12
+  dipecah lagi: seterusnya **S12c** objek pada tulang pemain (113), kemudian **S12d** bahan + teks bahan (84),
+  RemoveBuilding (43), jarak lukis + NoCameraCol.
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -485,9 +491,10 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | 122 | StopObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
 | 84 | SetPlayerObjectMaterial | RPC server → client | belum | belum | belum | belum |
 | 43 | RemoveBuildingForPlayer | RPC server → client | belum | belum | belum | belum |
-| 75 | AttachObjectToPlayer | RPC server → client | belum | belum | belum | belum |
-| 113 | SetPlayerAttachedObject | RPC server → client | belum | belum | belum | belum |
-| — | Surfing objek (id + MAX_VEHICLES) | paket sync, hantar + terima | belum | belum | belum | belum |
+| 75 | AttachObjectToPlayer | RPC server → client | siap (CI 9dbd55e) | belum | belum | belum |
+| 113 | SetPlayerAttachedObject | RPC server → client | belum (S12c) | belum | belum | belum |
+| — | Surfing objek (id + MAX_VEHICLES) | paket sync, hantar + terima | siap (CI 9dbd55e) | belum | belum | belum |
+| — | CreateObject dilekat ke kenderaan / objek (AttachObjectToVehicle / AttachObjectToObject: server cipta semula objek) | sistem | siap (CI 9dbd55e) | belum | belum | belum |
 | — | Objek 0.3.7 (SAMP.ide, samp.img, SAMPCOL.img): data dimuat sejak S0, CreateObject guna model 18631-19999 (S12a) | sistem | siap (CI dfad9de) | belum | belum | belum |
 | — | Had game macam R5 ApplyGameLimitPatches: objek 3000, matriks 6000 (pintu #43), nod sektor, bangunan, dummy, kenderaan 710, ped 240, task, event (S12a, pintu #23) | sistem | siap (CI dfad9de) | belum | belum | belum |
 | — | CreateObject: jarak lukis + tanpa kolisi kamera (NoCameraCol, juga RPC 169) | sistem | belum (S12b) | belum | belum | belum |

@@ -2353,3 +2353,45 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Perlu disahkan masa uji akhir (telefon): objek nampak + kolisi (termasuk 19353 + 18631 dari samp.img), arah betul,
   gerakan licin, pemain atas objek bergerak dibawa, tiada crash bila banyak objek / buang berulang, had 3000 + matriks.
   Seterusnya S12b.
+
+=== 18 Dec 2026 19:21 MYT | chat lain (seterusnya) | S12b objek dilekat + surfing objek ===
+- 18 Dec 18:17 user "Seterusnya" → fasa seterusnya terus. Baki S12 besar, jadi dipecah lagi: S12b = objek dilekat ke
+  kenderaan / objek (CreateObject) + AttachObjectToPlayer 75 + surfing objek; S12c = SetPlayerAttachedObject 113
+  (tulang pemain); S12d = bahan + teks bahan 84, RemoveBuilding 43, jarak lukis + NoCameraCol.
+- Rujukan (baca sahaja): source GTA script9.cpp ATTACH_OBJECT_TO_CAR / ATTACH_OBJECT_TO_OBJECT / ATTACH_OBJECT_TO_CHAR
+  (pObj->AttachEntityToEntity(sasaran, offset, darjah x PI / 180)), IS_OBJECT_ATTACHED (m_pAttachToEntity),
+  DETACH_OBJECT; Physical.cpp AttachEntityToEntity (REGREF, m_pNOCollisionVehicle = induk, PositionAttachedEntity);
+  World.cpp ProcessAttachedEntities (objek dilekat diletak setiap frame, Remove / Add sektor). Client lama
+  game/object.cpp Process (kenderaan / objek dilekat bila ada + belum dilekat), AttachedToMovingEntity, net/scriptrpc.cpp
+  ScrCreateObject (kenderaan / objek dilekat) + ScrAttachObjectToPlayer (attach_object_to_actor; ped tiada = abai),
+  net/localplayer.cpp (surf objek bergerak sahaja, wSurfID = MAX_VEHICLES + id), net/remoteplayer.cpp (id <
+  MAX_VEHICLES + MAX_OBJECTS = objek). open.mp NetCode core.hpp PlayerFootSync (id 2000..3999 = objek) + Server
+  player_pool.hpp (objek global, atau objek pemain tu; tiada = surfing None).
+- Teras objects.cpp: Obj.attach (kenderaan / objek / pemain), attach_to, offset, offset_rot, attached; CreateObject
+  simpan lekat (kenderaan dulu bila kedua-dua, macam R5), log "attached to vehicle V, offset ..., rot ...(, sync
+  rotation)"; RPC 75 AttachObjectToPlayer (log "(you)" bila pemain sendiri); process_attach setiap frame (log bila
+  berubah: attached / waits for ... (not in the game now)); object_surfable (bergerak, dilekat ke kenderaan, dilekat ke
+  objek bergerak); DestroyObject / cipta semula / reset panggil surf_object_destroyed.
+- Teras surfing.cpp: id surf 2000 + objek bila tiada kenderaan berpemandu di bawah dan objek server di bawah boleh
+  ditumpang; henti bila objek berhenti ("object stopped moving") / dibuang ("object removed"); log "surfing: on object N
+  (moving), offset ... (id 20NN)". surfing.h surf_object_destroyed. remote_players.cpp: log "NAMA (id N) surfing on
+  object M, offset (...)" + "stopped surfing (object M)".
+- game.h: SurfProbe.object, ObjectAttachKind, object_attach; local_surf_offset / lock kini id surf (kenderaan atau 2000
+  + objek). Jambatan object_gta.cpp: object_attach (kenderaan vehicle_of, objek object_of, pemain FindPlayerPed(-1) atau
+  remote_ped_of; sudah dilekat ke sasaran sama = true), object_entity + object_id_of (remote_gta.h); surf_gta.cpp:
+  ProcessLineOfSight kini objek juga (bCheckObjects), surf_entity (CPhysical kenderaan / objek); remote_gta.cpp: pemain
+  lain atas objek = matriks objek x offset (macam kenderaan S8c).
+- Ujian: MC_SAMP_PHASE S12b; mc_test.pwn TEST_PHASE "S12b", /s12b 11 langkah (Sultan baru + tong AttachObjectToVehicle,
+  dinding bergerak + tong AttachObjectToObject, tong AttachObjectToPlayer, SetPlayerPos atas papan 19353 baring lalu
+  MoveObject 6 m 1.5 m/s, GetPlayerSurfingObjectID setiap 1 s, buang semua). samp_test.yml: Test_D 1401 s, MC_Walker
+  1411 s, cmd:/s12b wait:28, 11 semakan Test_D, 1 MC_Walker ("Test_D (id|surfing on object|offset ("), 4 server.
+  Game palsu: FakeObjectPose (kedudukan + paksi, dikemas kini setiap frame termasuk semasa bergerak), object_attach
+  (sasaran mesti ada, log sekali), surf_object_under, local_surf_offset / lock untuk objek.
+- CI c6bb929 (18:30): Test_D 1 gagal = "FAKE surf_lock object|ped moved with it" (ped palsu memang dibawa, tapi log
+  perlukan langkah > 1 cm setiap frame: papan 1.5 m/s x 5 ms = 0.75 cm) + server OnObjectMoved x3 (perlu tepat 1:
+  callback dikongsi, S12b gerak dinding + papan). Semua semakan lekat + surfing lain lulus (server nampak surfing).
+  Baiki 9dbd55e: log palsu bila ped dibawa 0.5 m dari mula kunci (3 kali), semakan OnObjectMoved tepat 3.
+- 18 Dec 2026 19:21 MYT: CI 9dbd55e LULUS: PAWN 50280232572 (amx 17219178060), SA-MP test 50280232714 (5 bot 0 gagal, server
+  222/222; ped palsu dibawa 2508.0 -> 2509.0 ...), iOS 50280232579 (unit gagal 0, IPA 17220010437, dSYM 17220130276).
+- Perlu disahkan masa uji akhir (telefon): objek ikut kereta / objek / kepala tanpa ketinggalan, pemain atas papan
+  bergerak dibawa licin (kunci ped + laju objek), pemain lain atas objek bergerak nampak betul. Seterusnya S12c.

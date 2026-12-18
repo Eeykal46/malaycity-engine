@@ -242,10 +242,11 @@ dua kali.
   petang, CI 51ac8d2 lulus** (pemetaan R5, tekstur RGBA 256 x 256 dalam pintu #1, `model_preview_gta.cpp`). **S11 habis**, seterusnya S12.
 - **S12 Objek 1 (11):** Create/Pos/Rot/Destroy (44-47), Move/Stop (99, 122), Material + material text (84), objek
   0.3.7 (`SAMP.ide`, `samp.img`, `SAMPCOL.img`), RemoveBuilding (43), AttachObjectToPlayer (75), AttachedObject
-  (113), surfing objek. Dipecah dua (18 Dis): **S12a cipta / letak / putar / buang / gerak / henti + model 0.3.7 + had
+  (113), surfing objek. Dipecah (18 Dis): **S12a cipta / letak / putar / buang / gerak / henti + model 0.3.7 + had
   game macam R5 kod siap 18 Dis petang, CI dfad9de lulus** (`mc/samp/test/S12_PANDUAN.md`; teras `objects.cpp`, jambatan
-  `object_gta.cpp`, pintu #43 matriks 6000); **S12b** bahan + teks bahan, RemoveBuilding, objek dilekat (CreateObject,
-  75, 113), surfing objek, jarak lukis + NoCameraCol.
+  `object_gta.cpp`, pintu #43 matriks 6000); **S12b objek dilekat ke kenderaan / objek / pemain (CreateObject, 75) +
+  surfing objek kod siap 18 Dis malam, CI 9dbd55e lulus**; **S12c** objek pada tulang pemain (113 SetPlayerAttachedObject:
+  tulang, skala, warna bahan); **S12d** bahan + teks bahan (84), RemoveBuilding (43), jarak lukis + NoCameraCol.
 - **S13 Objek 2, edit (7):** pilih objek (27 dua arah), edit objek (117 dua arah), edit objek dilekat (116 dua arah),
   batal edit (28).
 - **S14 Pickup + checkpoint + peta (10):** Pickup cipta/buang/ambil (95, 63, 131), Checkpoint (107, 37), Race (38, 39),

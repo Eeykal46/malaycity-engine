@@ -125,10 +125,14 @@ Test_D taip `/s12b`. Game palsu: `FAKE object_attach id N to vehicle / object / 
 papan palsu di bawah ped (2.5 m mendatar, 0.3-2.6 m bawah) = objek untuk surfing, `FAKE surf_lock object N: ped moved
 with it` (ped ikut papan). Server: GetPlayerSurfingObjectID = papan sekali. MC_Walker: `Test_D (id N) surfing on object
 M`.
+**CI 9dbd55e lulus** (18 Dis 19:20; c6bb929 sebelumnya: semua semakan S12b lulus, cuma log palsu `surf_lock` perlu
+langkah lebih besar dari papan 1.5 m/s setiap frame + OnObjectMoved kini tepat 3 = S12a + S12b): PAWN 50280232572,
+SA-MP test 50280232714 (5 bot 0 gagal, server 222/222), iOS 50280232579 (unit gagal 0). Offset surfing papan baring
+dilog `(0.00, 1.20, -0.00)`: paksi forward papan (rot x 90) menghala ke atas, jadi tinggi ped di atas papan = y.
 
 ### Fungsi S12b ikut platform
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Objek dilekat ke kenderaan / objek / pemain (`objects.cpp`, `object_gta.cpp`) | siap (CI c6bb929), tunggu uji akhir | belum build (kod sama) | belum (F6) |
-| Surfing objek sendiri + pemain lain (`surfing.cpp`, `surf_gta.cpp`, `remote_gta.cpp`) | siap (CI c6bb929), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| Objek dilekat ke kenderaan / objek / pemain (`objects.cpp`, `object_gta.cpp`) | siap (CI 9dbd55e), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| Surfing objek sendiri + pemain lain (`surfing.cpp`, `surf_gta.cpp`, `remote_gta.cpp`) | siap (CI 9dbd55e), tunggu uji akhir | belum build (kod sama) | belum (F6) |
