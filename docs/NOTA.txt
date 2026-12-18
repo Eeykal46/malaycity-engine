@@ -2125,3 +2125,39 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   server 197/197; log telefon palsu tepat: "Press (FIRE) to shoot", "odd tilde ~r~red  end", "trailing spaces",
   201 aksara + gaya 9 diabaikan, "time held at 22:30"), iOS 50200993170 (unit gagal 0, IPA 17185215028, dSYM
   17182859234). Seterusnya S11b TextDraw papar / sorok / tukar teks.
+
+=== 18 Dec 2026 10:38 MYT | eeeykal46 (sambung) | S11b TextDraw papar / sorok / tukar teks ===
+- 09:57 user "sambung". Repo: chat lain siapkan S9i (e0a80c7), S9j (ed20d46), S9k (883c1c5), S10 (11c71b8, gaya B
+  pilihan user), S11a (5ed44d8). Seterusnya ikut SAMBUNG: S11b.
+- Rujukan open.mp NetCode textdraw.hpp: PlayerShowTextDraw 134 = u16 id (pemain = GLOBAL_TEXTDRAW_POOL_SIZE 2048 +
+  id), u8 bendera (UseBox | Alignment << 1 | Proportional << 4; komponen TextDraws isi Alignment kiri 1, tengah 4,
+  kanan 2 = bit1 kiri, bit2 kanan, bit3 tengah), vec2 saiz huruf, u32 warna ABGR, vec2 saiz teks, u32 kotak, u8
+  bayang, u8 garis, u32 latar, u8 fon, u8 boleh pilih, vec2 kedudukan, u16 model, vec3 putaran, f32 zum, i16 x 2 warna
+  kenderaan, dynstr16 teks. Hide 135 = u16 id. SetString 105 = u16 id + dynstr16. Server open.mp potong ruang hujung.
+- Rujukan R5: CTextDrawPool 2304 slot, Create id sama = Delete dulu, Draw semua id ikut turutan kecuali papan skor
+  dibuka; CTextDraw bendera (kotak bit0, kiri bit1, kanan bit2, tengah bit3, proporsional bit4), SetText memset 800 +
+  strlen >= 800 = kosong, tilde ganjil / token > 24 = "Error: unmatched tilde", ~k~ + > 255 = ralat; Draw fon 0-3:
+  alamat GTA 0x719380 SetScale(x, y), 0x719600 SetJustify(0), 0x719610 SetOrientation, 0x7194D0 SetWrapx, 0x7194E0
+  SetCentreSize, 0x7195C0 SetBackground, SetDropShadowPosition / SetEdge, 0x69DE90 InsertNumberInString, 0x69E160
+  InsertPlayerControlKeysInString; RightJustifyWrap tak pernah ditetapkan. Sprite: CSprite2d::Draw rect (x s, y s,
+  (x + saiz x) s, (y + saiz y) s), tapis linear, LoadTexture "txd:tekstur" < 64, tiada slash, khas hud / samaps /
+  vehicleprev / mdl.
+- CFont mudah alih: SetScale(tinggi) sahaja (ScaleX = 0.54 x tinggi), Details protected; PrintChar sama unit dengan PC
+  (ScaleX x 32 lebar, ScaleY x 40 x 0.5 tinggi), GetTextRect sama dengan PC (kanan guna RightJustifyWrap). Teks
+  dibuffer (flush bila gaya bertukar / penuh), DrawRect kotak terus: lapisan sama dengan PC.
+- Teras textdraws.cpp (baru): pool + Shown, rpc_show (semak panjang paket + id), rpc_hide (buang), rpc_set_string
+  (hanya yang dipapar), log 60 setiap jenis, textdraws_reset dalam cabang putus (gmx juga lalu sini). textdraw_layout
+  tulen (R5), textdraw_sprite_name (R5). network: scoreboard_open().
+- Jambatan textdraw_gta.cpp (baru): FontState : CFont (kelas terbitan, skala x / y + simpan / pulih Details);
+  draw_text ikut R5 + SetAlphaFade(255) + SetRightJustifyWrap(0) (bukan R5: nilai sisa HUD tak tentu di mudah alih);
+  sprite: find_sprite cari pangkalan txd, samp, mobile, gta3, gta_int, menu, player, cutscene (daftar sementara,
+  SetParentName(txd) sebab tekstur sama nama disimpan "tekstur_txd", huruf kecil sebagai cubaan kedua, curParentName
+  dipulihkan), refCount + 1 / RwTextureDestroy bila sorok / tukar teks; CSprite2d pinjam mpTexture; CRect(kiri,
+  y kecil, kanan, y besar): SetVertices mudah alih beri UV v 0 pada "bottom" = sprite tegak. Pintu #2 doors.cpp:
+  draw_textdraws lepas nametag (menu jeda dibuka = tiada).
+- Belum: segi empat boleh pilih + hover + klik (S11c), fon 5 model (S11c), CMessages::InsertNumberInString (~1~).
+- Ujian: PAWN /s11b 8 langkah (tajuk global fon 1 tengah kotak garis, pemain fon 3 kanan bayang boleh pilih, tukar teks
+  2 baris, sprite LD_SPAC:white, (FIRE), 900 aksara kosong, sorok, buang). Game palsu textdraw_changed log susun atur
+  1280 x 720. CI tempatan: semua semakan S11b lulus; 7 semakan S9k (nama zon) + S11a (skrin lebar) gagal hanya kerana
+  run.sh tempatan belum ikut workflow (MC_OPENMP=1, lag_compensation_mode, use_zone_names): run.sh dibetulkan.
+- Seterusnya S11c (pilih + klik TextDraw RPC 83 dua arah, butang ESC / batal: demo UI gambar dulu; model preview fon 5).

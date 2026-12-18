@@ -572,6 +572,10 @@ void widescreen(bool on);
 // GameText: teks dah dibersihkan (gta_text.cpp), gaya 0..7 = baris mesej besar GTA. R5: CLEAR_PRINTS dulu, kemudian
 // CMessages::AddBigMessage (simpan penunjuk: penimbal statik dalam jambatan).
 void game_text(const char *text, int32_t time_ms, int style);
+// ---- S11b TextDraw (teras textdraws.cpp simpan + kira susun atur; jambatan textdraw_gta.cpp lukis setiap frame dalam
+// pintu 2D #2). Dipanggil bila textdraw(index) dipapar / teks berubah (fon 4: muat tekstur sprite semula) / disorok
+// (textdraw(index) = NULL: lepaskan tekstur).
+void textdraw_changed(uint16_t index);
 
 }  // namespace game
 }  // namespace mcsamp

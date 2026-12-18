@@ -70,6 +70,11 @@ PAWN bila ada server.
   tersambung sampai server hidupkan, macam SA-MP), 152 (jam mati = terus, jam hidup = beransur), 111. S11 dipecah tiga:
   seterusnya **S11b** TextDraw papar / sorok / tukar teks (134, 135, 105), kemudian **S11c** pilih + klik (83) + model
   preview.
+- **S11b TextDraw papar / sorok / tukar teks (18 Dis) siap, lulus CI** (`mc/samp/test/S11_PANDUAN.md` bahagian S11b,
+  `/s11b`; teras baru `textdraws.cpp`, jambatan baru `textdraw_gta.cpp` dalam pintu 2D #2, tiada pintu baru): 2304 slot
+  (pemain id + 2048), format open.mp NetCode, teks 800+ kosong (R5), fon 0-3 CFont macam R5 (skala lebar + tinggi
+  berasingan), kotak, garis / bayang, sprite fon 4 dari pangkalan tekstur mudah alih, papan skor dibuka = tersorok.
+  Seterusnya **S11c** pilih + klik (83, butang ESC: demo UI dulu) + model preview fon 5.
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -435,9 +440,9 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 134 | PlayerShowTextDraw | RPC server → client | belum | belum | belum | belum |
-| 135 | PlayerHideTextDraw | RPC server → client | belum | belum | belum | belum |
-| 105 | PlayerTextDrawSetString | RPC server → client | belum | belum | belum | belum |
+| 134 | PlayerShowTextDraw | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 135 | PlayerHideTextDraw | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 105 | PlayerTextDrawSetString | RPC server → client | siap (lulus CI) | belum | belum | belum |
 | 83 | PlayerBeginTextDrawSelect | RPC server → client | belum | belum | belum | belum |
 | 73 | SendGameText | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
 | 111 | ToggleWidescreen | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |

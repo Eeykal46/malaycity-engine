@@ -1,0 +1,219 @@
+// C++, mc/samp/game_mobile/textdraw_gta.cpp, semua platform mobile (source GTA 2.10: iOS, Android armeabi-v7a +
+// arm64-v8a)
+// S11b jambatan TextDraw (teras textdraws.cpp simpan + kira susun atur). Tiada hook. Dilukis setiap frame dalam pas 2D
+// GTA (pintu #2 mc_samp_draw_2d, lepas nametag, sebelum CFont::RenderFontBuffer), id 0..2303 ikut turutan macam R5
+// CTextDrawPool::Draw:
+//   fon 0-3: CFont ikut R5 CTextDraw::Draw (skala lebar / tinggi berasingan, warna, orientasi, wrap = saiz teks x,
+//   centre = saiz teks y, kotak = latar CFont, proporsional, garis atau bayang, gaya fon) lalu PrintString
+//   fon 4: sprite "txd:tekstur" dari pangkalan tekstur GTA mudah alih (nama induk = txd, macam CTxdStore::SetCurrentTxd),
+//   CSprite2d::Draw (x, y)..(x + saiz x, y + saiz y) warna huruf, tapis linear
+//   fon 5 (model) = S11c
+// Teks CFont dibuffer (dilukis masa RenderFontBuffer), kotak + sprite terus: susunan lapisan sama dengan PC.
+#include "../core/game.h"
+#include "../core/textdraws.h"
+#include "remote_gta.h"
+
+#include "mc_samp.h"
+
+#include "Code/Maths/Rect.h"
+#include "Code/Renderer/font.h"
+#include "Code/Renderer/sprite2d.h"
+#include "Code/skeleton/skeleton.h"
+#include "RWMBR/SDK/src/texdb/batexdb.h"
+
+#include <cctype>
+#include <cstring>
+#include <string>
+
+namespace
+{
+using mcsamp::MaxTextDraws;
+using mcsamp::TextDraw;
+using mcsamp::TextDrawLayout;
+
+// CFont mudah alih cuma ada SetScale(tinggi) (lebar = 0.54 x tinggi); R5 guna SetScale(x, y) PC = Details.ScaleX /
+// ScaleY berasingan. Details protected: dicapai lewat kelas terbitan (C++ biasa, bukan hook).
+struct FontState : CFont
+{
+    static void scale(float x, float y)
+    {
+        Details.ScaleX = x;
+        Details.ScaleY = y;
+    }
+    static CFontDetails save()
+    {
+        return Details;
+    }
+    static void restore(const CFontDetails &d)
+    {
+        Details = d;
+    }
+};
+
+RwTexture *Sprites[MaxTextDraws];  // fon 4: tekstur dipegang (refCount + 1) sampai textdraw disorok / teks bertukar
+CSprite2d Drawer;                  // mpTexture dipinjam setiap lukisan lalu NULL (destruktor tak musnahkan tekstur)
+unsigned SpriteLogs;
+
+CRGBA color_of(uint32_t abgr)  // ABGR: bait memori R, G, B, A (warna R5 dipakai terus sebagai CRGBA)
+{
+    return CRGBA((uint8)(abgr & 0xFF), (uint8)((abgr >> 8) & 0xFF), (uint8)((abgr >> 16) & 0xFF), (uint8)(abgr >> 24));
+}
+
+std::string lower(const std::string &s)
+{
+    std::string out = s;
+    for (char &c : out)
+        c = (char)std::tolower((unsigned char)c);
+    return out;
+}
+
+// Pangkalan tekstur GTA mudah alih: TXD PC models/txd (LD_SPAC, LD_BEAT ...) dalam "txd", SA-MP dalam "samp" (pintu
+// mc_samp_load_texdb), HUD dalam "mobile". Tekstur bernama sama dalam beberapa TXD disimpan "tekstur_txd": nama induk
+// = txd (TextureDatabaseRuntime::GetTexture guna curParentName, macam CTxdStore::SetCurrentTxd), dipulihkan selepas.
+RwTexture *find_sprite(const std::string &txd, const std::string &texture, const char **from)
+{
+    static const char *const Databases[] = {"txd", "samp", "mobile", "gta3", "gta_int", "menu", "player", "cutscene"};
+    char saved[sizeof(TextureDatabaseRuntime::curParentName)];
+    memcpy(saved, TextureDatabaseRuntime::curParentName, sizeof(saved));
+    RwTexture *found = NULL;
+    for (const char *name : Databases)
+    {
+        TextureDatabaseRuntime *db = TextureDatabaseRuntime::GetDatabase(name);
+        if (!db)
+            continue;
+        const bool was = TextureDatabaseRuntime::IsRegistered(db);
+        if (!was)
+            TextureDatabaseRuntime::Register(db);
+        TextureDatabaseRuntime::SetParentName(txd.c_str());  // < 64 aksara (teras semak)
+        found = TextureDatabaseRuntime::GetTexture(texture.c_str());
+        if (!found)
+        {
+            TextureDatabaseRuntime::SetParentName(lower(txd).c_str());
+            found = TextureDatabaseRuntime::GetTexture(lower(texture).c_str());
+        }
+        if (!was)
+            TextureDatabaseRuntime::Unregister(db);
+        if (found)
+        {
+            *from = name;
+            break;
+        }
+    }
+    memcpy(TextureDatabaseRuntime::curParentName, saved, sizeof(saved));
+    if (found)
+        found->refCount++;  // macam MobileMenu GetTexture: kita pegang sampai RwTextureDestroy
+    return found;
+}
+
+void release_sprite(int index)
+{
+    if (Sprites[index])
+    {
+        RwTextureDestroy(Sprites[index]);
+        Sprites[index] = NULL;
+    }
+}
+
+void load_sprite(int index, const TextDraw &t)
+{
+    std::string txd, texture;
+    if (!mcsamp::textdraw_sprite_name(t.text, txd, texture))
+        return;  // teras dah log nama tak sah; R5: tiada tekstur = tiada lukisan
+    const char *from = NULL;
+    Sprites[index] = find_sprite(txd, texture, &from);
+    if (++SpriteLogs <= 40)
+    {
+        if (Sprites[index])
+            mc_samp_log("TextDraw sprite %d: \"%s\" found (texture database %s)", index, t.text.c_str(), from);
+        else
+            mc_samp_log("TextDraw sprite %d: \"%s\" not found in the texture databases (txd, samp, mobile, gta3, "
+                        "gta_int, menu, player, cutscene): nothing drawn, like SA-MP with a missing TXD",
+                        index, t.text.c_str());
+    }
+}
+
+void draw_text(const TextDraw &t, const TextDrawLayout &l)
+{
+    if (t.text.empty())
+        return;  // R5: teks kosong = tiada kotak, tiada teks
+    GxtChar text[mcsamp::TextDrawTextMax + 1];
+    size_t n = 0;
+    for (; n < t.text.size() && n < (size_t)mcsamp::TextDrawTextMax; ++n)
+        text[n] = (GxtChar)(uint8_t)t.text[n];  // bait cp1252 0..255 (macam GameText S11a)
+    text[n] = 0;
+    FontState::scale(l.scale_x, l.scale_y);
+    CFont::SetAlphaFade(255.0f);
+    CFont::SetColor(color_of(t.letter_abgr));
+    CFont::SetJustify(false);
+    CFont::SetOrientation((uint8)l.orientation);
+    CFont::SetWrapx(l.wrap_x);
+    CFont::SetCentreSize(l.centre_size);
+    // bukan R5 (PC guna nilai sisa HUD GTA): kanan = kotak dari tepi kiri skrin, tiada balut (HUD GTA guna 0)
+    CFont::SetRightJustifyWrap(0.0f);
+    CFont::SetBackground(t.box(), false);
+    CFont::SetBackgroundColor(color_of(t.box_abgr));
+    CFont::SetProportional(t.proportional());
+    CFont::SetDropColor(color_of(t.background_abgr));
+    if (t.outline)
+        CFont::SetEdge((int8)t.outline);
+    else
+        CFont::SetDropShadowPosition((int8)t.shadow);
+    CFont::SetFontStyle(t.style);
+    CFont::PrintString(l.x, l.y, text);
+    CFont::SetEdge(0);
+}
+
+void draw_sprite(int index, const TextDraw &t, const TextDrawLayout &l)
+{
+    if (!Sprites[index])
+        return;
+    RwRenderStateSet(rwRENDERSTATETEXTUREFILTER, (void *)rwFILTERLINEAR);  // R5 ClientSetRenderState(9, 2)
+    Drawer.mpTexture = Sprites[index];
+    // CRect(kiri, bawah, kanan, atas): "bawah" = y kecil = UV v 0 (sprite tegak, macam HUD GTA)
+    Drawer.Draw(CRect(l.left, l.top, l.right, l.bottom), color_of(t.letter_abgr));
+    Drawer.mpTexture = NULL;
+}
+}  // namespace
+
+namespace mcsamp
+{
+namespace game
+{
+void textdraw_changed(uint16_t index)
+{
+    if (index >= MaxTextDraws)
+        return;
+    release_sprite(index);
+    const TextDraw *t = textdraw(index);
+    if (t && t->style == 4)
+        load_sprite(index, *t);  // R5 CTextDraw::SetText fon 4: tekstur dimuat semula
+}
+
+void draw_textdraws()
+{
+    if (textdraws_hidden())
+        return;
+    const float sw = (float)RsGlobal.screenWidth, sh = (float)RsGlobal.screenHeight;
+    bool any = false;
+    CFontDetails saved;
+    for (int i = 0; i < MaxTextDraws; ++i)
+    {
+        const TextDraw *t = textdraw(i);
+        if (!t || t->style > 4)
+            continue;  // fon 5 = S11c; fon 6+ tiada dalam SA-MP
+        if (!any)
+        {
+            any = true;
+            saved = FontState::save();  // keadaan CFont GTA dipulihkan selepas (teks dibuffer bawa keadaan sendiri)
+        }
+        const TextDrawLayout l = textdraw_layout(*t, sw, sh);
+        if (t->style == 4)
+            draw_sprite(i, *t, l);
+        else
+            draw_text(*t, l);
+    }
+    if (any)
+        FontState::restore(saved);
+}
+}  // namespace game
+}  // namespace mcsamp

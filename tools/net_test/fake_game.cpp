@@ -7,6 +7,7 @@
 #include "../../mc/samp/core/combat.h"
 #include "../../mc/samp/core/game.h"
 #include "../../mc/samp/core/network.h"
+#include "../../mc/samp/core/textdraws.h"
 #include "../../mc/samp/core/vehicle_mods.h"
 
 #include <algorithm>
@@ -2006,6 +2007,30 @@ void widescreen(bool on)
 void game_text(const char *text, int32_t time_ms, int style)
 {
     mc_samp_log("FAKE game_text style %d, %d ms: %s", style, (int)time_ms, text);
+}
+
+// ---- S11b TextDraw. Jambatan sebenar lukis setiap frame (CFont / CSprite2d, pintu 2D #2). Palsu: log susun atur skrin
+// 1280 x 720 dari fungsi tulen teras textdraw_layout (sama dengan telefon) setiap kali dipapar / teks berubah.
+void textdraw_changed(uint16_t index)
+{
+    static unsigned logs = 0;
+    if (++logs > 120)
+        return;
+    const TextDraw *t = textdraw(index);
+    if (!t)
+    {
+        mc_samp_log("FAKE textdraw %u hidden", (unsigned)index);
+        return;
+    }
+    const TextDrawLayout l = textdraw_layout(*t, 1280.0f, 720.0f);
+    if (t->style == 4)
+        mc_samp_log("FAKE textdraw %u layout 1280x720: sprite rect (%.1f, %.1f)-(%.1f, %.1f), text \"%s\"",
+                    (unsigned)index, l.left, l.top, l.right, l.bottom, t->text.c_str());
+    else
+        mc_samp_log("FAKE textdraw %u layout 1280x720: font %u scale %.2f x %.2f at (%.1f, %.1f), wrap x %.1f, centre "
+                    "size %.1f, orientation %d, text \"%s\"",
+                    (unsigned)index, (unsigned)t->style, l.scale_x, l.scale_y, l.x, l.y, l.wrap_x, l.centre_size,
+                    l.orientation, t->text.c_str());
 }
 
 // ---- S6c butang G: panel kerusi palsu. Titik pintu ikut kedudukan kenderaan sahaja (kamera palsu tetap), jadi "gq"

@@ -30,7 +30,7 @@ Asas SA-MP:
 | # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 1 | `Code/Core/Game.cpp` | `CGame::Process` (awal) | `mc_samp_every_frame();` | Kerja SA-MP setiap frame dalam game (client lama: `MainLoop` di awal `CGame::Process`). |
-| 2 | `Code/Core/Main.cpp` | `Render2dStuff` (sebelum `CFont::RenderFontBuffer`) | `mc_samp_draw_2d();` | Lukis 2D SA-MP: teks status S0, nametag S3 (gaya B, `game_mobile/nametags_gta.cpp`), nanti textdraw. |
+| 2 | `Code/Core/Main.cpp` | `Render2dStuff` (sebelum `CFont::RenderFontBuffer`) | `mc_samp_draw_2d();` | Lukis 2D SA-MP: teks status S0, nametag S3 (gaya B, `game_mobile/nametags_gta.cpp`), textdraw S11b (`game_mobile/textdraw_gta.cpp`, lepas nametag). |
 | 3 | `Code/FrontEnd/MobileMenu.cpp` | `MainMenuScreen::Update` (hujung) | `if (mc_samp_start_direct(isPauseScreen)) StartGameScreen::OnNewGameCheck();` | Terus mula game dari menu utama, macam client lama. |
 | 4 | `Code/FrontEnd/MobileMenu.cpp` | `MainMenuScreen::OnStartGame` (awal) | `if (mc_samp_block_start_game()) return;` | Start Game (menu jeda) tak boleh mula semula dunia SA-MP sebagai single player. |
 | 5 | `Code/win/GameState.cpp` | `SaveGameForPause` (awal) | `if (mc_samp_block_save()) return false;` | Dunia SA-MP tak disimpan jadi simpanan jeda single player (client lama: RET). |

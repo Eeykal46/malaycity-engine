@@ -139,9 +139,12 @@ extern "C" void mc_samp_draw_2d(void)
     if (!mc_samp_active())
         return;
 
-    mcsamp::trace_stage("SA-MP 2D: nametags + status text");
+    mcsamp::trace_stage("SA-MP 2D: nametags + textdraws + status text");
     if (!gMobileMenu.IsActive())
+    {
         mcsamp::game::draw_nametags();  // S3: nametag gaya B, di bawah teks GTA (CFont dilukis lepas ni)
+        mcsamp::game::draw_textdraws();  // S11b: textdraw server di atas nametag (R5: semua id, turutan id)
+    }
 
     char status[120], text[200];
     mcsamp::status_text(status, sizeof(status));

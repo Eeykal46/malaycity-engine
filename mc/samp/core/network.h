@@ -98,4 +98,5 @@ void status_text(char *out, unsigned size);
 // UI mcui: hantar semula keadaan penuh (mcui "ready"), papan skor dibuka/ditutup (sb_open / sb_close).
 void ui_state();
 void scoreboard(bool show);
+bool scoreboard_open();  // S11b: R5 tak lukis textdraw bila papan skor dibuka
 }  // namespace mcsamp

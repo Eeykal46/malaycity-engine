@@ -1,11 +1,11 @@
 # Panduan uji S11: teks skrin + TextDraw
 
 Keputusan user 16 Dis: uji telefon sekali di hujung (server SA-MP awam besar); panduan ni untuk ujian akhir + rujukan.
-Server ujian laptop (`mc_test`): konsol `phase S11a`, notis masuk `CONNECTED · MALAYCITY TEST S11a`.
+Server ujian laptop (`mc_test`): konsol `phase S11b`, notis masuk `CONNECTED · MALAYCITY TEST S11b`.
 
-S11 dipecah tiga (kerja separuh-separuh): **S11a** GameText, masa, jam HUD, cuaca, skrin lebar (18 Dis, bahagian ni);
-**S11b** TextDraw papar / sorok / tukar teks (belum); **S11c** pilih + klik TextDraw (butang ESC, demo UI dulu) + model
-preview (belum).
+S11 dipecah tiga (kerja separuh-separuh): **S11a** GameText, masa, jam HUD, cuaca, skrin lebar (18 Dis pagi);
+**S11b** TextDraw papar / sorok / tukar teks (18 Dis, fon 0-4); **S11c** pilih + klik TextDraw (butang ESC, demo UI
+dulu) + model preview fon 5 (belum).
 
 ## S11a: GameText, masa, jam HUD, cuaca, skrin lebar (18 Dis 2026)
 
@@ -85,3 +85,67 @@ kes (token `~k~`, nama tak dikenali, tilde ganjil, aksara kawalan, ruang di huju
 | GameText RPC 73 (teras `world.cpp` + `gta_text.cpp`, jambatan `world_gta.cpp`) | siap (CI 5ed44d8), tunggu uji akhir | belum build (kod sama, jambatan game_mobile sama) | belum (F6) |
 | Masa 29 + jam HUD 30 (pintu #42) + cuaca 152 + InitGame | siap (CI 5ed44d8), tunggu uji akhir | belum build (kod sama) | belum (F6) |
 | Skrin lebar 111 | siap (CI 5ed44d8), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+
+## S11b: TextDraw papar / sorok / tukar teks (18 Dis 2026)
+
+| Benda | R5 (PC) | Client Android lama | Kita (S11b) |
+|---|---|---|---|
+| PlayerShowTextDraw (RPC 134) | 2304 slot (global 0-2047, pemain id + 2048); id sama = ganti | sama (id disemak) | sama. Format open.mp NetCode: bendera kotak / kiri / kanan / tengah / proporsional, saiz huruf, warna ABGR, saiz teks, kotak, bayang, garis, latar, fon, kedudukan 640 x 448, model, putaran, zum, warna kenderaan, teks |
+| PlayerHideTextDraw (135) | textdraw dibuang | sama | sama |
+| PlayerTextDrawSetString (105) | teks baru; fon 4 = tekstur dimuat semula | sama | sama; hanya textdraw yang dipapar |
+| Teks | 800 aksara atau lebih = kosong; tilde ganjil = `Error: unmatched tilde` | ruang hujung dibuang, `~k~` jadi label, tilde ganjil dibaiki | 800+ = kosong (R5); fon 0-3 dibersih macam client lama (sama dengan GameText S11a): `~k~~PED_FIREWEAPON~` jadi `(FIRE)`, tilde ganjil jadi ruang, ruang hujung dibuang |
+| Fon 0-3 | CFont: skala lebar w / 640 x huruf_w, tinggi h / 448 x huruf_h x 0.5; kedudukan x w / 640, y h / 448; orientasi kanan > tengah > kiri; wrap = saiz teks x, centre = saiz teks y (kedua-dua ikut lebar skrin); kotak = latar CFont; garis kalau ada, kalau tidak bayang | sama, tapi skala satu nilai | sama dengan R5 (CFont mudah alih: skala lebar + tinggi berasingan lewat kelas terbitan, bukan hook) |
+| Fon 4 (sprite) | `txd:tekstur` (< 64 aksara, tiada `/` `\`) dari TXD PC, CSprite2d warna huruf | cari nama dalam pangkalan tekstur (banyak cubaan) | pangkalan tekstur mudah alih `txd` (TXD PC models/txd), `samp`, `mobile`, `gta3`, `gta_int`, `menu`, `player`, `cutscene`, nama induk = txd (tekstur nama sama dalam beberapa TXD); tiada = tiada lukisan |
+| Fon 5 (model) | gambar model 3D | snapshot | **S11c** (belum dilukis, log sahaja) |
+| Papan skor | textdraw tak dilukis bila papan skor dibuka | tiada | sama (senarai pemain TAB dibuka = textdraw tersorok) |
+
+- Dilukis dalam pintu 2D #2 (`mc_samp_draw_2d`) lepas nametag, sebelum `CFont::RenderFontBuffer`: textdraw di atas HUD,
+  butang sentuh dan GameText. Turutan id macam R5; teks CFont dibuffer, kotak + sprite terus (lapisan sama dengan PC).
+- Bukan R5: penjajaran kanan guna `SetRightJustifyWrap(0)` (PC guna nilai sisa HUD GTA): kotak teks kanan bermula dari
+  tepi kiri skrin, teks tak dibalut.
+- Log telefon: `TextDraw show: global textdraw N, font F at (X, Y), letter ..., text size ..., align ..., box on|off
+  (RRGGBBAA), shadow S, outline O, proportional P, selectable 0|1, color ..., background ..., text "..."` (+ `(cleaned
+  like the old client)` / `(text N chars: 800 or more, shown empty like SA-MP)` / `, sprite txd "T" texture "X"`),
+  `TextDraw hide: ...`, `TextDraw set string: ...: "..."`, `TextDraw sprite N: "txd:tekstur" found (texture database
+  D)` atau `not found ...`. Setiap jenis 60 kali sahaja setiap sambungan (meter laju tukar teks kerap).
+
+### Uji (`/s11b`, lepas S11a)
+
+Telefon seorang cukup, tengok sahaja. Taip `/s11b`. Hijau `[TEST S11B] /s11b received: the textdraw test starts`. Satu
+langkah setiap 2.5 s:
+
+| Langkah | Telefon patut nampak |
+|---|---|
+| 1 | tengah skrin: `S11B global text` putih (`global` merah) dengan garis hitam, dalam kotak gelap |
+| 2 | atas kanan: `player TD right` biru dengan bayang (fon tajuk GTA), `TD` hijau |
+| 3 | teks tengah jadi dua baris: `S11B updated` / `second line` |
+| 4 | bawah kiri: segi empat merah jambu (sprite `LD_SPAC:white`) |
+| 5 | teks atas kanan: `Press (FIRE) to fire` |
+| 6 | teks tengah hilang (900 aksara = kosong macam SA-MP), kotak pun hilang |
+| 7 | teks atas kanan + tengah disorok, segi empat merah jambu tinggal |
+| 8 | tiada textdraw |
+
+Akhir: hijau `[TEST S11B] done`.
+
+Ujian akhir server awam: skrin log masuk / daftar textdraw (latar penuh, logo sprite, kotak), meter laju, wang, jam,
+HUD server, nama zon. Banding dengan pemain PC: kedudukan, saiz huruf, kotak, warna.
+
+Kalau pelik: textdraw tiada (log tiada `TextDraw show` = server belum hantar; ada tapi skrin kosong = hantar log +
+gambar); sprite tiada (log `not found in the texture databases` = nama tekstur lain dalam pangkalan mudah alih: hantar
+log nama `txd:tekstur`); saiz / kedudukan lain dari PC (hantar gambar kedua-dua telefon + PC kalau boleh).
+
+### CI
+
+Test_D taip `/s11b`: game palsu panggil `textdraw_layout` teras (fungsi tulen sama dengan telefon) untuk skrin 1280 x
+720 dan log susun atur setiap textdraw dipapar / bertukar: tajuk fon 1 skala `1.00 x 1.61` di `(640.0, 321.4)` centre
+`400.0`; textdraw pemain id 2048 fon 3 skala `0.80 x 1.29` di `(1200.0, 160.7)` wrap `200.0` orientasi 2 (kanan);
+sprite `(100.0, 482.1)-(228.0, 585.0)`. Teras log semua medan RPC 134 (warna RRGGBBAA macam PAWN), tukar teks,
+pembersihan `(FIRE)`, teks 900 aksara kosong, sorok. Lukisan CFont / CSprite2d + tekstur sebenar (`textdraw_gta.cpp`)
+= jambatan iOS (dibina CI iOS), disahkan masa uji akhir.
+
+### Fungsi S11b ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| TextDraw 134 / 135 / 105 (teras `textdraws.cpp`, susun atur `textdraw_layout`) | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| Lukis fon 0-3 + kotak + sprite fon 4 (jambatan `textdraw_gta.cpp`, pintu #2) | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (F6) |

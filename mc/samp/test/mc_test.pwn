@@ -109,10 +109,13 @@
 // ganjil, gaya 5 ruang di hujung), teks terlalu panjang + gaya 9 (telefon abaikan), malam 22:30 + ribut, jam HUD
 // hidup (masa berjalan, cuaca beransur), jam mati (masa ditahan), skrin lebar (CI open.mp sahaja: server SA-MP 0.3.7
 // tiada native), lepas tu 12:00 cerah semula.
+// S11b: TextDraw. Taip /s11b: textdraw global (fon 1, tengah, kotak, garis), textdraw pemain (fon 3, kanan, bayang),
+// tukar teks global (dua baris), sprite fon 4 LD_SPAC:white merah jambu, token kekunci jadi (FIRE), teks 900 aksara
+// (kosong macam SA-MP), sorok, buang. Tengok sahaja; telefon log setiap RPC.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S11a"
+#define TEST_PHASE "S11b"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -198,7 +201,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -3949,6 +3952,134 @@ public TestS11aStep(playerid)
     return 1;
 }
 
+// ---- S11b TextDraw ----
+// PlayerShowTextDraw (134), PlayerHideTextDraw (135), PlayerTextDrawSetString (105). Id global dari 0, pemain id + 2048
+// di telefon. Satu langkah setiap 2.5 s; telefon log setiap RPC (CI: susun atur 1280 x 720 dari game palsu).
+
+new Text:S11bTitle = Text:INVALID_TEXT_DRAW, Text:S11bSprite = Text:INVALID_TEXT_DRAW;
+new PlayerText:S11bPlayer[MAX_PLAYERS] = {PlayerText:INVALID_TEXT_DRAW, ...};
+
+forward TestS11bStep(playerid);
+
+public TestS11bStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s11b"), delay = 2500;
+    SetPVarInt(playerid, "s11b", step + 1);
+    switch (step)
+    {
+        case 1:
+        {
+            if (S11bTitle != Text:INVALID_TEXT_DRAW)
+            {
+                TextDrawDestroy(S11bTitle);
+            }
+            S11bTitle = TextDrawCreate(320.0, 200.0, "S11B ~r~global~w~ text");
+            TextDrawFont(S11bTitle, 1);
+            TextDrawLetterSize(S11bTitle, 0.5, 2.0);
+            TextDrawTextSize(S11bTitle, 0.0, 200.0);  // tengah: y = lebar kotak
+            TextDrawAlignment(S11bTitle, 2);
+            TextDrawColor(S11bTitle, 0xFFFFFFFF);
+            TextDrawSetShadow(S11bTitle, 0);
+            TextDrawSetOutline(S11bTitle, 1);
+            TextDrawBackgroundColor(S11bTitle, 0x000000FF);
+            TextDrawSetProportional(S11bTitle, 1);
+            TextDrawUseBox(S11bTitle, 1);
+            TextDrawBoxColor(S11bTitle, 0x000000AA);
+            TextDrawShowForPlayer(playerid, S11bTitle);
+            printf("[TEST S11B] step 1: global textdraw %d shown (font 1, centre, box, outline)", _:S11bTitle);
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S11B] step 1: white S11B global text in a dark box, middle of the screen");
+        }
+        case 2:
+        {
+            new PlayerText:td = CreatePlayerTextDraw(playerid, 600.0, 100.0, "player ~g~TD~w~ right");
+            S11bPlayer[playerid] = td;
+            PlayerTextDrawFont(playerid, td, 3);
+            PlayerTextDrawLetterSize(playerid, td, 0.4, 1.6);
+            PlayerTextDrawTextSize(playerid, td, 100.0, 50.0);
+            PlayerTextDrawAlignment(playerid, td, 3);
+            PlayerTextDrawColor(playerid, td, 0x33CCFFFF);
+            PlayerTextDrawSetShadow(playerid, td, 2);
+            PlayerTextDrawSetOutline(playerid, td, 0);
+            PlayerTextDrawBackgroundColor(playerid, td, 0x000000AA);
+            PlayerTextDrawSetProportional(playerid, td, 1);
+            PlayerTextDrawSetSelectable(playerid, td, 1);
+            PlayerTextDrawShow(playerid, td);
+            printf("[TEST S11B] step 2: player textdraw %d shown (font 3, right, shadow, selectable)", _:td);
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S11B] step 2: blue player TD text at the top right (heading font)");
+        }
+        case 3:
+        {
+            TextDrawSetString(S11bTitle, "S11B updated~n~second line");
+            print("[TEST S11B] step 3: global textdraw text changed (two lines)");
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S11B] step 3: the middle text has two lines now");
+        }
+        case 4:
+        {
+            if (S11bSprite != Text:INVALID_TEXT_DRAW)
+            {
+                TextDrawDestroy(S11bSprite);
+            }
+            S11bSprite = TextDrawCreate(50.0, 300.0, "LD_SPAC:white");
+            TextDrawFont(S11bSprite, 4);
+            TextDrawTextSize(S11bSprite, 64.0, 64.0);
+            TextDrawColor(S11bSprite, 0xFF3366FF);
+            TextDrawShowForPlayer(playerid, S11bSprite);
+            printf("[TEST S11B] step 4: sprite textdraw %d shown (font 4, LD_SPAC:white)", _:S11bSprite);
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S11B] step 4: pink square at the bottom left (sprite LD_SPAC:white)");
+        }
+        case 5:
+        {
+            PlayerTextDrawSetString(playerid, S11bPlayer[playerid], "Press ~k~~PED_FIREWEAPON~ to fire");
+            print("[TEST S11B] step 5: player textdraw text with a key token (phone shows (FIRE))");
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S11B] step 5: top right text reads Press (FIRE) to fire");
+        }
+        case 6:
+        {
+            new big[901];
+            for (new i = 0; i < 900; i++)
+            {
+                big[i] = 'a';
+            }
+            big[900] = 0;
+            TextDrawSetString(S11bTitle, big);
+            print("[TEST S11B] step 6: global textdraw text 900 chars (phone shows it empty, like SA-MP)");
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S11B] step 6: the middle text is gone (900 chars = empty like SA-MP)");
+        }
+        case 7:
+        {
+            PlayerTextDrawHide(playerid, S11bPlayer[playerid]);
+            TextDrawHideForPlayer(playerid, S11bTitle);
+            print("[TEST S11B] step 7: player + global textdraw hidden");
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S11B] step 7: only the pink square is left");
+        }
+        case 8:
+        {
+            TextDrawDestroy(S11bSprite);
+            S11bSprite = Text:INVALID_TEXT_DRAW;
+            TextDrawDestroy(S11bTitle);
+            S11bTitle = Text:INVALID_TEXT_DRAW;
+            PlayerTextDrawDestroy(playerid, S11bPlayer[playerid]);
+            S11bPlayer[playerid] = PlayerText:INVALID_TEXT_DRAW;
+            print("[TEST S11B] step 8: all S11b textdraws destroyed");
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S11B] step 8: no textdraw left");
+            delay = 1500;
+        }
+        default:
+        {
+            SetPVarInt(playerid, "s11b", 0);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S11B] done");
+            printf("[TEST S11B] done: id %d, all S11b steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    SetTimerEx("TestS11bStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // SA-MP tiada sync projektil: setiap game buat roket / bom tangan / api pemain lain sendiri ikut senjata + kekunci dia.
 // Bot CI: mesej "walker: ..." = "fire" (bidik + tembak RPG) / "hold:<s>" (KEY_FIRE ditahan). NPC laptop: rakaman
 // mc_arms sekali (MC_S9F_ARMS). Telefon kedua bernama MC_Walker: ikut mesej sendiri. Semua ke timur sepanjang jalan,
@@ -4725,6 +4856,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SetTimerEx("TestS9bStep", 1000, false, "i", playerid);
         SendClientMessage(playerid, COLOR_OK, "[TEST S9B] /s9b received: the bullet + damage test starts");
         printf("[TEST S9B] sequence started by /s9b (id %d)", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s11b", true))
+    {
+        if (GetPVarInt(playerid, "s11b") > 0)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S11B] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S11B] /s11b received: the textdraw test starts");
+        printf("[TEST S11B] sequence started by /s11b (id %d)", playerid);
+        SetPVarInt(playerid, "s11b", 1);
+        SetTimerEx("TestS11bStep", 1000, false, "i", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s11a", true))

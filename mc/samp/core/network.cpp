@@ -23,6 +23,7 @@
 #include "kill_feed.h"
 #include "weapons.h"
 #include "world.h"
+#include "textdraws.h"
 #include "keys.h"
 #include "special_action.h"
 #include "samp_core.h"
@@ -266,6 +267,7 @@ void set_state(State new_state, const char *reason)
         seat_panel_disconnected();      // S6c: panel kerusi butang G
         combat_reset();                 // S9b: pasukan + kiraan peluru
         world_reset();                  // S11a: skrin lebar dimatikan, jam HUD GTA semula
+        textdraws_reset();              // S11b: semua textdraw dibuang (R5 pool baru bila putus / gmx)
         dialogs_reset();                // S10: dialog terbuka dilupakan (mcui tutup sendiri bila "conn" 0)
     }
 }
@@ -639,6 +641,7 @@ void register_rpcs()
     Client->RegisterAsRemoteProcedureCall(&RPC_GameModeRestart, rpc_game_mode_restart);
     Client->RegisterAsRemoteProcedureCall(&RPC_TimerUpdate, rpc_timer_update);
     register_world_rpcs(Client);  // S11a: masa, jam, cuaca, skrin lebar, GameText (world.cpp; WorldTime 94 sejak S1)
+    register_textdraw_rpcs(Client);  // S11b: TextDraw papar / sorok / tukar teks (textdraws.cpp)
     Client->RegisterAsRemoteProcedureCall(&RpcClientCheck, rpc_client_check);
     Client->RegisterAsRemoteProcedureCall(&RPC_UpdateScoresPingsIPs, rpc_scores_pings);
     register_player_rpcs(Client);  // S2 (local_player.cpp)
@@ -991,6 +994,11 @@ void ui_state()
     else if (!LastNotice.empty())
         mc_ui_send("cst", LastNotice.c_str());  // mcui baru sedia: hantar semula notis sambungan semasa
     local_player_resend_ui();  // skrin pilih kelas (S2)
+}
+
+bool scoreboard_open()
+{
+    return ScoreboardOpen;
 }
 
 void scoreboard(bool show)
