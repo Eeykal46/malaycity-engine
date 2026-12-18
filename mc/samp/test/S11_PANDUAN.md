@@ -142,10 +142,12 @@ Test_D taip `/s11b`: game palsu panggil `textdraw_layout` teras (fungsi tulen sa
 sprite `(100.0, 482.1)-(228.0, 585.0)`. Teras log semua medan RPC 134 (warna RRGGBBAA macam PAWN), tukar teks,
 pembersihan `(FIRE)`, teks 900 aksara kosong, sorok. Lukisan CFont / CSprite2d + tekstur sebenar (`textdraw_gta.cpp`)
 = jambatan iOS (dibina CI iOS), disahkan masa uji akhir.
+**CI 60091cc lulus kali pertama** (18 Dis 11:04): PAWN 50211034589, SA-MP test 50211034371, iOS 50211034387 (IPA
+17189515059).
 
 ### Fungsi S11b ikut platform
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| TextDraw 134 / 135 / 105 (teras `textdraws.cpp`, susun atur `textdraw_layout`) | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (F6) |
-| Lukis fon 0-3 + kotak + sprite fon 4 (jambatan `textdraw_gta.cpp`, pintu #2) | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| TextDraw 134 / 135 / 105 (teras `textdraws.cpp`, susun atur `textdraw_layout`) | siap (CI 60091cc), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| Lukis fon 0-3 + kotak + sprite fon 4 (jambatan `textdraw_gta.cpp`, pintu #2) | siap (CI 60091cc), tunggu uji akhir | belum build (kod sama) | belum (F6) |

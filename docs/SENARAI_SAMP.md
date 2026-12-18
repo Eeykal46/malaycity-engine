@@ -70,7 +70,7 @@ PAWN bila ada server.
   tersambung sampai server hidupkan, macam SA-MP), 152 (jam mati = terus, jam hidup = beransur), 111. S11 dipecah tiga:
   seterusnya **S11b** TextDraw papar / sorok / tukar teks (134, 135, 105), kemudian **S11c** pilih + klik (83) + model
   preview.
-- **S11b TextDraw papar / sorok / tukar teks (18 Dis) siap, lulus CI** (`mc/samp/test/S11_PANDUAN.md` bahagian S11b,
+- **S11b TextDraw papar / sorok / tukar teks (18 Dis) siap, CI 60091cc** (`mc/samp/test/S11_PANDUAN.md` bahagian S11b,
   `/s11b`; teras baru `textdraws.cpp`, jambatan baru `textdraw_gta.cpp` dalam pintu 2D #2, tiada pintu baru): 2304 slot
   (pemain id + 2048), format open.mp NetCode, teks 800+ kosong (R5), fon 0-3 CFont macam R5 (skala lebar + tinggi
   berasingan), kotak, garis / bayang, sprite fon 4 dari pangkalan tekstur mudah alih, papan skor dibuka = tersorok.
@@ -440,9 +440,9 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 134 | PlayerShowTextDraw | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 135 | PlayerHideTextDraw | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 105 | PlayerTextDrawSetString | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 134 | PlayerShowTextDraw | RPC server → client | siap (CI 60091cc) | belum | belum | belum |
+| 135 | PlayerHideTextDraw | RPC server → client | siap (CI 60091cc) | belum | belum | belum |
+| 105 | PlayerTextDrawSetString | RPC server → client | siap (CI 60091cc) | belum | belum | belum |
 | 83 | PlayerBeginTextDrawSelect | RPC server → client | belum | belum | belum | belum |
 | 73 | SendGameText | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
 | 111 | ToggleWidescreen | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |

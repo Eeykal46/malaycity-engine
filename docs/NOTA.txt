@@ -2161,3 +2161,6 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   1280 x 720. CI tempatan: semua semakan S11b lulus; 7 semakan S9k (nama zon) + S11a (skrin lebar) gagal hanya kerana
   run.sh tempatan belum ikut workflow (MC_OPENMP=1, lag_compensation_mode, use_zone_names): run.sh dibetulkan.
 - Seterusnya S11c (pilih + klik TextDraw RPC 83 dua arah, butang ESC / batal: demo UI gambar dulu; model preview fon 5).
+- 18 Dec 2026 11:04 MYT: CI 60091cc LULUS kali pertama: PAWN 50211034589 (amx 17189465146), SA-MP test 50211034371
+  (workflow sebenar: semua semakan termasuk S9k nama zon + S11a skrin lebar), iOS 50211034387 (IPA 17189515059, dSYM
+  17189275360; textdraw_gta.cpp dibina, ralat 0). Pautan amx + IPA dalam SAMBUNG dikemas kini ke 60091cc.
