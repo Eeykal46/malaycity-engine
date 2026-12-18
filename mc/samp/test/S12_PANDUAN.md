@@ -6,8 +6,8 @@ Server ujian laptop (`mc_test`): konsol `phase S12a`, notis masuk `CONNECTED · 
 S12 dipecah (kerja separuh-separuh): **S12a** cipta / letak / putar / buang / gerak / henti objek + model objek
 0.3.7 + had game macam R5 (18 Dis); **S12b** objek dilekat ke kenderaan / objek / pemain (CreateObject, 75) + surfing
 objek (18 Dis); **S12c** objek dilekat pada tulang pemain (113 SetPlayerAttachedObject, 18 Dis); **S12d** bahan
-(tekstur + warna, 84 + dalam CreateObject) + warna objek tulang (18 Dis, CI 458754f); **S12e** teks bahan; **S12f**
-RemoveBuildingForPlayer (43), jarak lukis + kamera tembus (belum).
+(tekstur + warna, 84 + dalam CreateObject) + warna objek tulang (18 Dis, CI 458754f); **S12e** teks bahan (18 Dis, CI
+001dd04); **S12f** RemoveBuildingForPlayer (43), jarak lukis + kamera tembus (belum).
 
 ## S12a: objek server (18 Dis 2026)
 
@@ -204,7 +204,7 @@ hantar ke pemain dalam strim). Server: `slots used: 0 1 2 3`.
 | `"none"` / kosong | tekstur asal, warna sahaja | sama (UJI42) | sama |
 | Warna | ARGB skrip, ABGR dalam RPC; modulasi warna bahan | sama | sama (rpGEOMETRYMODULATEMATERIALCOLOR semasa dilukis sahaja) |
 | Nama txd / tekstur >= 32 aksara | abai | sama | sama |
-| Teks bahan (84 jenis 2) | tekstur teks dijana | penjana teks bahan (had 2 sebingkai) | dibaca + dilog `not drawn yet`: **S12e** |
+| Teks bahan (84 jenis 2) | tekstur teks dijana | penjana teks bahan (had 2 sebingkai) | sejak **S12e** dilukis (bahagian S12e) |
 | Warna objek tulang (S12c) | SetMaterial(-1, 0 / 1, warna) | sama (19 Nov) | sama (bahan 0 + 1) |
 
 - Log telefon: `SetObjectMaterial: id N index I: model M, txd "T", texture "X", colour 0x... (ABGR)`, `CreateObject
@@ -222,8 +222,8 @@ Telefon seorang cukup. Taip `/s12d`. Satu langkah setiap ~2.5 s.
 | 1 | dua dinding SA-MP (timur, barat) + tong (utara) |
 | 2 | dinding timur jadi merah |
 | 3 | dinding barat jadi tekstur telur Easter SA-MP (log `from texture database ...`; tiada = tekstur asal + log) |
-| 4 | tiada perubahan (teks MALAYCITY dilukis S12e; log `not drawn yet`) |
-| 5 | tong jadi hijau (teks `MC` pada tong dilukis S12e; log `SetObjectMaterialText: ... not drawn yet`) |
+| 4 | teks MALAYCITY jingga atas hitam pada bahan 1 dinding merah (sejak S12e; dinding 19353 mungkin tiada bahan 1 = tak nampak) |
+| 5 | tong jadi hijau (+ teks `MC` putih pada bahan 1 tong sejak S12e, kalau model tong ada bahan 1) |
 | 6 | Sultan baru, dinding merah melekat di atasnya (masih merah: bahan dihantar semula dalam CreateObject) |
 | 7 | semua hilang |
 
@@ -247,4 +247,68 @@ semula; game palsu log `texture kept, colour 0x00000000` = kosong).
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
 | Bahan objek tekstur + warna (`objects.cpp`, `object_gta.cpp`, `material_gta.cpp`, pintu #45) | siap (CI 458754f), tunggu uji akhir | belum build (kod sama, pintu sama) | belum (F6) |
-| Teks bahan | belum (S12e) | belum | belum |
+| Teks bahan | siap S12e (CI 001dd04, lihat bawah) | belum | belum |
+
+## S12e: teks bahan objek (18 Dis 2026)
+
+| Benda | R5 / SA-MP PC | Client Android lama | Kita (S12e) |
+|---|---|---|---|
+| SetObjectMaterialText / SetPlayerObjectMaterialText (84 jenis 2) + teks dalam CreateObject | tekstur teks dijana (fon Windows ikut nama, D3DX) | `MaterialTextGenerator` ImGui ke kamera RW (satu fon UI, tebal diabai) | teras `material_text.cpp` lukis RGBA sendiri (stb_truetype), jambatan jadi tekstur 8888 (`material_gta.cpp`) |
+| Saiz bahan 10-140 | 32x32 ... 512x512 | `GetMaterialSize` (saiz / 10 - 1, tiada semakan julat) | sama, luar julat diapit + dilog |
+| Saiz fon | maks 255 | saiz x 0.75 (ImGui: tinggi ascent - descent) | sama (x 0.75); 0 = 16 (GDI saiz lalai) |
+| Fon | fon Windows ikut nama | satu fon UI | fail fon Windows dalam folder data `SAMP/fonts/` (huruf kecil: `arial.ttf`, `arialbd.ttf`, `cour.ttf`, `times.ttf`, `webdings.ttf`, `gtaweap3.ttf` ...) dulu; tiada = Liberation dalam app (Sans = Arial, Serif = Times New Roman, Mono = Courier New: lebar huruf sama; fon lain = yang paling dekat) |
+| Tebal | fon tebal | diabai | fail tebal (Bold) |
+| Fon simbol (Webdings, Wingdings) | glyph simbol | huruf biasa | ada fail dalam `SAMP/fonts/` = dilukis; tiada = **latar sahaja** (log) |
+| Jajar | kiri / tengah / kanan | kiri = atas kiri, tengah = tengah-tengah, kanan = atas kanan | sama; setiap baris dijajar sendiri (client lama jajar blok) |
+| Kod warna `{RRGGBB}` | ya | ya (sscanf longgar) | ya, ketat macam R5 (6 heks), alfa ikut warna fon |
+| Baris baru / tab | ya | baris = satu saiz fon, tab = satu saiz fon | sama |
+| Aksara cp1252 (é, ç, €) | ya | UTF-8 dari cp1252 | ya (cp1252 ke Unicode) |
+| Prestasi | - | 2 tekstur dijana sebingkai | sama + teks sama (teks, fon, saiz, warna, jajar) = satu tekstur dikongsi semua objek |
+| Latar telus | telus | telus | telus (RGB = warna fon supaya tepi tak gelap) |
+
+- Log telefon: `material text: font "Arial" bold -> mcui/f/LiberationSans-Bold.ttf (...)` (sekali setiap fon),
+  `object N material I: text drawn WxH, font F P px, L line(s), G glyph(s), left top` (kedudukan dakwat: left / centre /
+  right + top / middle / bottom), `... text texture shared (...)`, `... background only (font "Webdings" not on the
+  phone)`.
+- **Perlu banding masa uji akhir** (tak pasti, tiada sumber PC): saiz teks x 0.75 macam client lama (kalau teks nampak
+  kecil / besar berbanding PC, hantar gambar PC + telefon tempat sama), jajar kiri / kanan di atas (client lama) atau di
+  tengah tegak (PC?).
+- Rupa sama macam PC: letak fon Windows dalam hosting `mobile/files/SAMP/fonts/` (sama tempat `gtaweap3.ttf` kill feed),
+  nama fail huruf kecil. Tanpa fon tu Liberation dipakai (bentuk huruf lain sikit, lebar sama untuk Arial / Times /
+  Courier).
+
+### Uji (`/s12e`, lepas S12d)
+
+Telefon seorang cukup. Taip `/s12e`. Satu langkah setiap ~2.5 s.
+
+| Langkah | Telefon patut nampak |
+|---|---|
+| 1 | 4 dinding bertulis: timur `SA-MP 0.3e RC7` jingga / putih / hijau di tengah atas hitam; barat `LEFT` + `second line` putih kiri atas, latar telus; utara `RIGHT` + `mono` hijau Courier kanan atas, latar hitam separuh telus; selatan `Times` + `New Roman` putih di tengah atas biru |
+| 2 | dinding barat jadi merah (Webdings `g` tiada di telefon: latar sahaja) |
+| 3 | dinding utara: teks hilang, warna biru muda (bahan biasa ganti teks) |
+| 4 | 2 dinding baru 6 m timur + barat, `SHARED` putih atas ungu (satu tekstur dikongsi) |
+| 5 | dinding timur jadi `XL` kuning besar atas biru gelap (512x512, saiz 200) |
+| 6 | dinding pemain timur: `Café Ação  €5` (putih + hijau), dinding pemain barat kekal `SHARED` |
+| 7 | semua hilang |
+
+Akhir: `[TEST S12E] done`. Kalau pelik: teks terbalik / cermin (gambar), teks kabur / bergerigi, tepi huruf gelap, latar
+telus nampak hitam, huruf `?` / kotak untuk é ç €, objek lain model sama ikut bertulis, lag bila banyak papan tanda.
+
+### CI S12e
+
+Test_D taip `/s12e`. Teras lukis betul-betul dalam CI (fon Liberation sama dari `mc/ui/mcui/f`), log `text drawn ...`
+dengan fail fon, saiz piksel, baris, glyph dan kedudukan dakwat disemak; game palsu log tekstur dikongsi + simpan gambar
+TGA dalam `material_images/` (artifak `samp-test-log`, buka dengan GIMP / Photoshop / penukar dalam talian). Alat
+`tools/material_text_check` lukis teks yang sama di komputer (PNG atas papan dam) untuk semakan mata.
+**CI 001dd04 lulus kali pertama** (18 Dis 22:43): PAWN 50313005773 (amx 17234290964), SA-MP test 50313005599 (5 bot 0
+gagal, server 229/229), iOS 50313005615 (unit gagal 0, fon Liberation masuk `MalayCity.app/assets/mcui/f`, IPA
+17234192512, dSYM 17234911501). Log CI sama tepat dengan lukisan di komputer (glyph, saiz piksel, kedudukan); objek
+global dicipta semula open.mp (CreateObject + bahan) setiap teks ditukar, objek pemain guna RPC 84; bahan biasa ganti
+teks = teks tak dilukis lagi; dua objek teks sama = satu tekstur (`shared texture (2 objects use it)`).
+
+### Fungsi S12e ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Teks bahan (`material_text.cpp`, `objects.cpp`, `material_gta.cpp`, `object_gta.cpp`, pintu #45) | siap (CI 001dd04), tunggu uji akhir | belum build (kod sama, pintu sama) | belum (F6: PC boleh guna D3D macam R5) |
+| Fon Liberation dalam app (`mc/ui/mcui/f`) | ada dalam IPA | belum build | belum |

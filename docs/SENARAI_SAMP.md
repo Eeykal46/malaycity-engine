@@ -113,6 +113,12 @@ PAWN bila ada server.
   dibaca + dilog sahaja. open.mp hantar bahan objek global sebagai CreateObject semula, objek pemain guna RPC 84. S12
   dipecah lagi: seterusnya **S12e** teks bahan (tekstur teks dijana), kemudian **S12f** RemoveBuilding (43), jarak lukis
   + NoCameraCol (169).
+- **S12e teks bahan objek (18 Dis malam) siap, CI 001dd04** (`mc/samp/test/S12_PANDUAN.md` bahagian S12e, `/s12e`; teras
+  baru `material_text.cpp`, tiada pintu baru): RPC 84 jenis 2 + teks dalam CreateObject dilukis jadi gambar RGBA macam
+  client lama (jadual saiz bahan, saiz fon x 0.75, kiri = atas kiri, tengah = tengah-tengah, kanan = atas kanan, kod
+  warna {RRGGBB}, baris baru, tab, cp1252), fon ikut nama: fail fon Windows dalam `SAMP/fonts/` data dulu, lain fon
+  Liberation dalam app (Sans / Serif / Mono, tebal), fon simbol tiada = latar sahaja; 2 sebingkai, teks sama = satu
+  tekstur dikongsi. Seterusnya **S12f** RemoveBuilding (43), jarak lukis + NoCameraCol (169).
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -502,7 +508,7 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | 47 | DestroyObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
 | 99 | MoveObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
 | 122 | StopObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
-| 84 | SetPlayerObjectMaterial | RPC server → client | separuh: bahan tekstur + warna siap (CI 458754f; juga dalam CreateObject), teks bahan = S12e | belum | belum | belum |
+| 84 | SetPlayerObjectMaterial | RPC server → client | siap: bahan tekstur + warna (CI 458754f) + teks bahan (CI 001dd04), juga dalam CreateObject | belum | belum | belum |
 | 43 | RemoveBuildingForPlayer | RPC server → client | belum (S12f) | belum | belum | belum |
 | 75 | AttachObjectToPlayer | RPC server → client | siap (CI 9dbd55e) | belum | belum | belum |
 | 113 | SetPlayerAttachedObject | RPC server → client | siap (CI f4bd2a7; warna bahan sejak S12d CI 458754f) | belum | belum | belum |

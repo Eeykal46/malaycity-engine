@@ -2475,3 +2475,57 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Perlu disahkan masa uji akhir (telefon): warna betul (ABGR), tekstur PC yang ada / tiada dalam pangkalan tekstur
   mudah alih, objek lain model sama tak ikut berwarna, warna objek tulang, prestasi bila banyak objek berbahan (peta
   server awam). Seterusnya S12e teks bahan.
+
+=== 18 Dec 2026 22:55 MYT | chat lain (sambung) | S12e teks bahan objek ===
+- 18 Dec 21:49 user "sambung" → S12e teks bahan objek (SetObjectMaterialText / SetPlayerObjectMaterialText: RPC 84
+  jenis 2 + teks dalam CreateObject).
+- Rujukan (baca sahaja): client lama samp/game/materialtextgenerator.cpp (GetMaterialSize sizes[14][2] indeks saiz / 10 -
+  1 tanpa semakan julat; RwCameraClear warna latar; ImGui drawText; jajar 0 = (0, 0), 1 = tengah-tengah, 2 = (W - w, 0)),
+  game/object.cpp SetMaterialText + ProcessMaterialText (saiz fon x 0.75, tebal false, had 2 sebingkai UJI13, bahan biasa
+  ganti teks UJI42), gui/imguirenderer.cpp drawText(std::string) + calculateTextSize (kod warna {RRGGBB} sscanf, '\n' =
+  turun saiz fon, '\t' = ke kanan saiz fon; lebar = baris paling lebar; client lama jajar blok, baris kiri dalam blok).
+  R5 saco/game/util.cpp GetColorFromEmbedCode (6 heks ketat) + fontrender.cpp (D3DXCreateFont tinggi positif). Wiki
+  SA-MP / open.mp docs: teks maks 2048, saiz fon maks 255, lalai Arial 24 tebal kiri, kod warna boleh. Source GTA:
+  RWMBR barstate.cpp _rwGLHandleBlend (raster tanpa pangkalan tekstur + bukan 888 = GL_BLEND + GL_ALPHA_TEST),
+  baconvgl.cpp (8888 = bait R G B A), rq/es2/RQES2Texture.cpp (TF_RGBA_8888 = GL_RGBA / GL_UNSIGNED_BYTE),
+  CustomBuildingPipeline.cpp (warna bahan + tekstur setiap mesh).
+- Teras baru mc/samp/core/material_text.h/.cpp: MaterialTextSpec / MaterialTextImage; saiz (jadual client lama, luar
+  julat diapit), kunci FNV-1a 64-bit (teks sama = tekstur dikongsi), material_text_render (stb_truetype: saiz piksel =
+  saiz fon x 0.75 lewat ScaleForPixelHeight macam ImGui, baris = saiz piksel, garis dasar = ascent; tiada kerning; glyph
+  subpiksel; tindih "over" alfa lurus; latar telus RGB = warna fon), material_text_placement (kiri / tengah / kanan +
+  atas / tengah / bawah dakwat untuk log + CI). Fon: jadual nama Windows -> fail C:\Windows\Fonts huruf kecil dalam data
+  SAMP/fonts/ (arial.ttf, arialbd.ttf, ariblk.ttf, cour.ttf, times.ttf, webdings.ttf, wingding.ttf, gtaweap3.ttf ...),
+  fon lain = SAMP/fonts/<nama>.ttf, tiada = Liberation (Sans / Serif / Mono ikut keluarga, Bold bila tebal atau fon berat
+  Arial Black / Impact); fon simbol (Webdings, Wingdings, Marlett, Symbol, GTAWEAPON3) tanpa fail = latar sahaja; cmap
+  simbol (3, 0) ditukar (3, 1) dalam salinan supaya stb_truetype v1.19 boleh baca (aksara U+F000 + bait macam GDI).
+  text.h/.cpp: unicode_cp1252.
+- objects.cpp: apply_material jenis 2 = TextPending; forget_materials / reset buang; RPC 84 jenis 1 buang teks menunggu,
+  jenis 2 kosongkan bahan biasa dulu; process_material_text dalam objects_process (2 dilukis sebingkai, guna semula tak
+  dikira, langkah maks 64): game::object_material_text_reuse (kunci) atau material_text_render + game::object_material_image;
+  log "object N material I: text drawn WxH, font F P px, L line(s), G glyph(s), kedudukan" / "text texture shared" /
+  "background only (font ... not on the phone)" / saiz bahan luar julat. Log bahan teks tak lagi "not drawn yet".
+- Jambatan: material_gta.cpp cache TextTextures (kunci -> RwTexture, cache 1 rujukan + 1 setiap slot), release() buang
+  dari cache bila slot terakhir lepas, text_texture_find / text_texture_create (RwRasterCreate 8888 TEXTURE, lock tulis
+  baris ikut stride, RwTextureCreate, linear). object_gta.cpp object_material_text_reuse / object_material_image
+  (materials_set warna 0). remote_gta.h + game.h pengisytiharan.
+- Fon baru mc/ui/mcui/f (Debian fonts-liberation2 2.1.5, tak diubah, OFL dalam LiberationSans-OFL.txt):
+  LiberationSans-Regular, LiberationSerif-Regular, LiberationSerif-Bold, LiberationMono-Regular, LiberationMono-Bold
+  (~1.8 MB, masuk IPA lewat glob mcui).
+- Game palsu: object_material_text_reuse / object_material_image (pengguna tekstur ikut kunci macam cache telefon,
+  dilepas bila objek dibuang / bahan ditulis ganti; log piksel nampak / legap; TGA bila MC_MATERIAL_IMAGES).
+- Alat baru tools/material_text_check (material_text_check.cpp + sheet.py): lukis spesifikasi ke RGBA, PNG atas papan
+  dam; 16 kes + 10 kes CI disemak dengan mata (wiki SA-MP, LEFT dua baris telus, Courier kanan, Times tengah, Webdings
+  latar, XL 512, aksen cp1252 é ç ã € ™, tab + kod warna salah dilukis biasa, saiz 5, saiz fon 0, teks panjang dipotong,
+  GTAWEAPON3 dari data = ikon senjata). Uji fuzz 4000 spesifikasi rawak dengan ASan + UBSan: lulus.
+- Ujian: MC_SAMP_PHASE S12e; mc_test.pwn /s12e 7 langkah (4 dinding 19353 global bertulis, Webdings, bahan biasa ganti
+  teks, 2 dinding objek pemain SHARED, XL 512x512 saiz 200, aksen + kod warna + tab + fon tak dikenali, buang semua);
+  langkah 4 / 5 S12d tak lagi kata "drawn in S12e". samp_test.yml: Test_D 1478 s, MC_Walker 1488 s, cmd:/s12e wait:22,
+  17 semakan Test_D baru + 2 semakan S12d "text drawn" (ganti "not drawn yet"), 2 semakan server, artifak
+  material_images/.
+- 18 Dec 2026 22:43 MYT: CI 001dd04 LULUS kali pertama: PAWN 50313005773 (amx 17234290964), SA-MP test 50313005599 (5 bot
+  0 gagal, server 229/229; log CI sama tepat dengan lukisan komputer), iOS 50313005615 (unit gagal 0, fon dalam
+  MalayCity.app/assets/mcui/f, IPA 17234192512, dSYM 17234911501). Artifak gambar TGA dari CI tak dapat dimuat turun dari
+  sesi ni (proksi tolak hos blob GitHub); user boleh muat turun samp-test-log dari GitHub kalau nak tengok.
+- Perlu disahkan masa uji akhir (telefon): teks tak terbalik / cermin (UV model), tepi huruf, telus, saiz teks x 0.75
+  (client lama) lawan PC, jajar kiri / kanan di atas (client lama) lawan PC, prestasi bila banyak papan tanda. Seterusnya
+  S12f (RemoveBuilding 43, jarak lukis, NoCameraCol 169).
