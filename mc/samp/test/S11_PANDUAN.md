@@ -300,10 +300,13 @@ preview plan: ped model 105, rotation (-16.0, 0.0, -55.0), zoom 1.00, colours -1
 ped putaran 180, `none model 74`, `none model 18631: ... (SA-MP objects come in S12)`), tepat 9 pelan (tukar teks fon
 5 tiada pelan baru, macam R5 SetText). Game palsu: ped = id 0-311 tanpa 74, model >= 18000 tiada. Lukisan sebenar
 (RenderWare, GL) hanya di telefon: disahkan masa uji akhir.
+**CI 51ac8d2 lulus kali pertama** (18 Dis 17:10): PAWN 50259362190, SA-MP test 50259361877 (CI tempatan: 1714 semakan,
+S11d 15 client + 3 server + tepat 9 pelan), iOS 50259361819 (IPA 17209573106, `model_preview_gta.cpp` dikompil tanpa
+amaran).
 
 ### Fungsi S11d ikut platform
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Pelan gambar model R5 (teras `textdraws.cpp` `textdraw_preview_plan`), fon 5 kekal bila tukar teks | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (F6) |
-| Lukis model ke tekstur RGBA 256 x 256 (jambatan `model_preview_gta.cpp`), jadual + lukis sprite v terbalik (`textdraw_gta.cpp`) | siap (CI: dikompil), tunggu uji akhir | belum build (kod sama; GLES sama) | belum (F6: PC ada D3D / GL lain) |
+| Pelan gambar model R5 (teras `textdraws.cpp` `textdraw_preview_plan`), fon 5 kekal bila tukar teks | siap (CI 51ac8d2), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| Lukis model ke tekstur RGBA 256 x 256 (jambatan `model_preview_gta.cpp`), jadual + lukis sprite v terbalik (`textdraw_gta.cpp`) | siap (CI 51ac8d2: dikompil), tunggu uji akhir | belum build (kod sama; GLES sama) | belum (F6: PC ada D3D / GL lain) |

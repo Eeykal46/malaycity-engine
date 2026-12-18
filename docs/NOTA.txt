@@ -2290,3 +2290,9 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Perlu disahkan masa uji akhir (telefon): arah gambar (v terbalik), latar telus, kecerahan, ped / kenderaan / objek
   nampak macam PC, tiada tersangkut / crash bila menu banyak gambar, gambar selepas app ke latar belakang dan kembali.
 - S11 habis. Seterusnya S12 objek (cadangan pecah S12a / S12b).
+
+=== 18 Dec 2026 17:13 MYT | eeeykal46 (sambung) | S11d CI lulus ===
+- GitHub CI 51ac8d2 lulus kali pertama: PAWN 50259362190 (amx 17209277349, 16:43), SA-MP test 50259361877, iOS
+  50259361819 (IPA 17209573106, dSYM 17210311682, anotasi tiada amaran kompil).
+- S11 habis (S11a-S11d). Seterusnya S12 objek (cadangan pecah S12a cipta / gerak + model objek 0.3.7 termasuk 18631,
+  S12b material + RemoveBuilding + dilekat + surfing).

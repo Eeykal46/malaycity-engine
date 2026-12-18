@@ -81,7 +81,7 @@ PAWN bila ada server.
   balas 65535), HUD + kawalan + butang sentuh GTA disorok lewat bit sendiri `DisablePlayerControls` (beku server tak
   terusik), lapisan sentuh mcui `#tds` (native modal), ketik teks chat masih buka bar chat. Bug app lama tak disalin:
   ESC luar mod pilih (65535 palsu), hover basi. Model preview fon 5 dipindah ke **S11d** (seterusnya).
-- **S11d model preview fon 5 (18 Dis petang) kod siap** (`mc/samp/test/S11_PANDUAN.md` bahagian S11d, `/s11d`; tiada UI
+- **S11d model preview fon 5 (18 Dis petang) siap, CI 51ac8d2** (`mc/samp/test/S11_PANDUAN.md` bahagian S11d, `/s11d`; tiada UI
   baru): teras `textdraw_preview_plan` = pemetaan R5 Native0B30A0 (ped / 400-611 / 321-373 + 615+, 570 → 538, 569 → 537,
   tiada maklumat atau 1373 / 3118 / 3552 / 3553 → 18631), tukar teks fon 5 tak lukis semula (R5 SetText); jambatan baru
   `model_preview_gta.cpp` (babak R5 CModelPreview: kamera RW (0, 0, 50), cahaya ambien putih, ped / kenderaan GTA
@@ -465,7 +465,7 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | 83 | OnPlayerClickTextDraw / PlayerTextDraw | RPC client → server | siap (CI f36e234) | belum | belum | belum |
 | — | Jam HUD tersorok bila tersambung sampai TogglePlayerClock 1 (R5 EnableClock; pintu #42), cuaca InitGame terus, GameText dibersih macam client lama (`~k~` jadi label, tilde ganjil, ruang hujung) (S11a) | sistem | siap (CI 5ed44d8) | belum | belum | belum |
 | — | Mod pilih TextDraw gaya C2 (pilihan user): tiada notis, ESC dalam panel kekunci selepas TAB masa mod pilih sahaja, panel nampak walaupun belum spawn, lapisan sentuh telus, kotak boleh pilih + hover macam R5, HUD + kawalan GTA disorok (S11c) | UI | siap (CI f36e234) | belum | belum | belum |
-| — | Model preview fon 5 (TextDrawSetPreviewModel / Rot / VehCol: model ped / kenderaan / objek dilukis ke tekstur RGBA 256 x 256 macam R5, latar alfa 0 telus, pemetaan R5 570 → 538 dll., tukar teks = gambar kekal; 18631 tanda soal = S12) (S11d) | sistem | siap (CI S11d) | belum | belum | belum |
+| — | Model preview fon 5 (TextDrawSetPreviewModel / Rot / VehCol: model ped / kenderaan / objek dilukis ke tekstur RGBA 256 x 256 macam R5, latar alfa 0 telus, pemetaan R5 570 → 538 dll., tukar teks = gambar kekal; 18631 tanda soal = S12) (S11d) | sistem | siap (CI 51ac8d2) | belum | belum | belum |
 
 ## S12 Objek 1 (12)
 
