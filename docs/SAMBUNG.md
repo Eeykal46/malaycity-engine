@@ -1,9 +1,12 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S9k tetapan server (nama kawasan, penanda masuk / keluar, bonus stunt) + carjack: kod
-siap 17 Dis malam, CI 883c1c5 lulus** (`docs/SAMP_TERTINGGAL.md` B1-B4 + A7, jambatan baru `server_settings_gta.cpp`,
-tiada pintu baru). **S9 habis** (S9a-S9k); semua item `SAMP_TERTINGGAL.md` A1-A7, B1-B4, C4 siap. Seterusnya **S10**
-dialog + senarai pemain (keputusan user 16 Dis: semua fasa dulu, uji telefon sekali di hujung). S9j hidraulik pemain
+**Fasa sekarang:** F4 SA-MP **S11a GameText, masa, jam HUD, cuaca, skrin lebar: kod siap 18 Dis pagi, CI 5ed44d8
+lulus** (`mc/samp/test/S11_PANDUAN.md`; teras baru `world.cpp` + `gta_text.cpp`, jambatan baru `world_gta.cpp`, pintu
+#42 jam HUD). Seterusnya **S11b** TextDraw papar / sorok / tukar teks (keputusan user 16 Dis: semua fasa dulu, uji
+telefon sekali di hujung). S10 dialog + senarai pemain siap 17 Dis malam (CI 11c71b8, gaya B). S9k tetapan server
+(nama kawasan, penanda masuk / keluar, bonus stunt) + carjack siap 17 Dis malam, CI 883c1c5 lulus
+(`docs/SAMP_TERTINGGAL.md` B1-B4 + A7, jambatan baru `server_settings_gta.cpp`, tiada pintu baru). **S9 habis**
+(S9a-S9k); semua item `SAMP_TERTINGGAL.md` A1-A7, B1-B4, C4 siap. S9j hidraulik pemain
 lain siap 17 Dis malam (CI ed20d46). S9i payung terjun, muncung Hydra, nitro pemain lain siap 17 Dis malam (CI e0a80c7). S9h turret
 pemain lain (meriam Rhino, air bomba / SWAT) siap 17 Dis petang (CI d784283). S9g senjata kenderaan udara pemain
 lain siap 17 Dis petang (CI 355e86b). S9f roket, bom tangan, molotov, satchel, api pemain lain siap 17 Dis petang (CI affe89e).
@@ -40,7 +43,8 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 17 Dec 2026 23:54 (S10 dialog + senarai pemain siap gaya B, CI 11c71b8; seterusnya S11 TextDraw)
+**Kemas kini terakhir:** 18 Dec 2026 09:52 (S11a GameText + masa + jam HUD + cuaca + skrin lebar siap, CI 5ed44d8;
+seterusnya S11b TextDraw papar / sorok / tukar teks)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -225,11 +229,16 @@ MALAYCITY, jadi M1-M5 tak perlu untuk ujian tu).** Jadi: bila user kata "sambung
 seterusnya terus (jangan tawar uji telefon). Setiap batch tetap lulus CI (open.mp + bot) sebelum push. Crash masa uji
 akhir dikesan dengan `crash.txt` (`mc/samp/test/CRASH_PANDUAN.md`). User mungkin sambung dari akaun / chat lain: repo
 ni satu-satunya ingatan, jadi setiap batch mesti dicatat di sini + push.
-Fasa seterusnya: **S11** TextDraw + teks skrin (`docs/SAMP_FASA.md` S11, `docs/SENARAI_SAMP.md` bahagian S11:
-PlayerShowTextDraw 134, PlayerHideTextDraw 135, PlayerTextDrawSetString 105, SelectTextDraw + klik 83 dua arah + model
-preview, GameText 73, Widescreen 111, jam 30, masa 29, cuaca 152). Semak dulu client lama + R5 (textdraw dilukis dengan
-fon / sprite GTA macam PC; panel kekunci S5b simpan tempat butang ESC = CancelSelectTextDraw). Ada UI baru reka sendiri
-(contoh rupa butang ESC / kursor pilih) = demo gambar dulu, user pilih. **S10 dialog + senarai pemain siap 17 Dis malam**
+Fasa seterusnya: **S11b** TextDraw papar / sorok / tukar teks (`docs/SAMP_FASA.md` S11, `docs/SENARAI_SAMP.md`
+bahagian S11: PlayerShowTextDraw 134, PlayerHideTextDraw 135, PlayerTextDrawSetString 105; textdraw global + pemain, id
+pemain = id + 2048 macam open.mp). Rancangan: teras baru simpan textdraw ikut format open.mp NetCode `ShowTextDraw`
+(bendera kotak / jajaran / proporsional, saiz huruf, warna ABGR, saiz teks, kotak, bayang, garis, latar, fon,
+kedudukan, model, putaran, zum, warna kenderaan, teks dynstr16); jambatan lukis dalam pintu 2D #2 `mc_samp_draw_2d`:
+fon 0-3 lewat CFont (skala + kedudukan port dari `textdraw.cpp` client lama: asas 640 x 448), kotak CSprite2d, fon 4
+sprite TXD. Model preview fon 5 + pilih / klik 83 + butang ESC = **S11c** (UI baru: demo gambar dulu, user pilih).
+**S11a GameText, masa, jam HUD, cuaca, skrin lebar siap 18 Dis pagi** (`mc/samp/test/S11_PANDUAN.md`; jam HUD kini
+tersorok bila tersambung sampai server `TogglePlayerClock(playerid, 1)`, macam SA-MP; GameText `~k~~NAMA~` jadi label
+macam client lama; skrin lebar native open.mp sahaja, amx laptop 0.3.7 langkau langkah tu). **S10 dialog + senarai pemain siap 17 Dis malam**
 (`mc/samp/test/S10_PANDUAN.md`; gaya B "bingkai launcher" pilihan user 23:10 dari demo A-E `tools/demo/demo_dialog.py`;
 23:22 user buang butang tetapan game / susun HUD / suara dari senarai pemain; 23:23 user: pulau notifikasi TAK tunjuk
 bilangan pemain (pulau = notifikasi sahaja, senarai dibuka dengan butang TAB, cip `N ONLINE`); senarai tanpa NPC macam
@@ -261,20 +270,20 @@ keretapi (17 Dis pagi)** siap.
    iPhone 172.20.10.x). NPC MC_Walker id 0, telefon id 1 (senarai pemain TAB `1 ONLINE`: NPC tak dipapar macam SA-MP PC,
    S10). **Satu langkah setiap mesej** (tunggu
    "siap"); butiran setiap langkah dalam panduan `mc/samp/test/S2_PANDUAN.md` hingga `S8_PANDUAN.md`:
-   1. **Laptop: amx** (run PAWN 50089004349, 11c71b8): https://github.com/Eeykal46/malaycity-engine/actions/runs/50089004349/artifacts/17133985898 , salin `mc_test.amx` ke `gamemodes`
+   1. **Laptop: amx** (run PAWN 50200993181, 5ed44d8): https://github.com/Eeykal46/malaycity-engine/actions/runs/50200993181/artifacts/17183588613 , salin `mc_test.amx` ke `gamemodes`
       (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` + `recordings/mc_walk.rec` + `mc_show.rec` +
       `mc_aim.rec` + `mc_drive.rec` + `mc_surf.rec` + `mc_arms.rec` + `mc_para.rec` + `mc_low.rec`). amx sebelum 16 Dis malam tiada `/s8c` + `mc_surf.rec`, sebelum 17 Dis
       pagi tiada `/s8e` + `/s9a` + `/s9b`, sebelum 17 Dis tengah hari tiada `/s9c`, sebelum 17 Dis petang tiada `/s9d`
       + `/s9e` + `/s9f` (+ `mc_arms.rec`), sebelum 17 Dis 17:15 tiada `/s9g`, sebelum 17 Dis 18:20 tiada `/s9h`,
       sebelum 17 Dis 20:00 tiada `/s9i` (+ `mc_para.rec`), sebelum 17 Dis 20:50 tiada `/s9j` (+ `mc_low.rec`),
-      sebelum 17 Dis 22:00 tiada `/s9k`, sebelum 17 Dis 23:40 tiada `/s10`.
+      sebelum 17 Dis 22:00 tiada `/s9k`, sebelum 17 Dis 23:40 tiada `/s10`, sebelum 18 Dis 09:30 tiada `/s11a`.
    2. **Laptop: server.** `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan
-      `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S10` (`phase S8a` hingga `S9k`
+      `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S11a` (`phase S8a` hingga `S10`
       = amx lama: ganti dengan amx langkah 1),
       `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
       `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
-   3. **iPhone: pasang IPA** (run iOS 50089004319, 11c71b8; ada kod client S10):
-      https://github.com/Eeykal46/malaycity-engine/actions/runs/50089004319/artifacts/17134156355, SA-MP ON, MAIN. iOS tanya
+   3. **iPhone: pasang IPA** (run iOS 50200993170, 5ed44d8; ada kod client S11a):
+      https://github.com/Eeykal46/malaycity-engine/actions/runs/50200993170/artifacts/17185215028, SA-MP ON, MAIN. iOS tanya
       Local Network: **Allow** (tertekan Don't Allow: Tetapan > MalayCity > Local Network ON).
    4. **S2** (`S2_PANDUAN.md` langkah 4-10): skrin muat, pilih kelas, `>` `>` SPAWN ditolak, `<` **SPAWN polis
       CLASS 02**, 14 langkah automatik setiap 5 s (spawn semula langkah 12 kini di y -1680, jauh dari kenderaan), SPAWN
@@ -325,14 +334,16 @@ keretapi (17 Dis pagi)** siap.
        Lepas tu **S9c-S9k** (`S9_PANDUAN.md` bahagian masing-masing: `/s9c` hingga `/s9k`). Lepas tu **S10**
        (`S10_PANDUAN.md`): `/s10`: 6 dialog gaya B (OK; taip `hello MALAYCITY` + SEND; pilih Item B + PICK; `secret12` +
        QUIT; pilih Sawnoff + BUY; pilih Sultan + BUY), dialog `S10 HIDE` hilang sendiri, tekan TAB + ketik nama sendiri.
-       Konsol: 6 baris `OnDialogResponse` + `OnPlayerClickPlayer ... source 0`.
+       Konsol: 6 baris `OnDialogResponse` + `OnPlayerClickPlayer ... source 0`. Lepas tu **S11a** (`S11_PANDUAN.md`):
+       `/s11a`: GameText gaya 0-6 (`Press (FIRE) to shoot`, tilde ganjil, ruang di hujung), malam 22:30 + ribut tanpa
+       jam HUD, jam HUD muncul + bergerak, jam hilang, `widescreen skipped` (laptop 0.3.7), siang 12:00.
    17. **Latar belakang** (baru, S1 sambung semula belum ada langkah uji): Home, tunggu 30 s, buka app: `RECONNECTING…`,
        ~10-20 s lepas tu pilih kelas semula, SPAWN. Konsol `id 1 left, reason 0` lalu `joined`.
    18. **`/q`** (app tutup), lepas tu hantar `log.txt` + konsol laptop + `SAMP/savedpositions.txt` +
        `SAMP/rawpositions.txt` + gambar/rakaman skrin (S5b: jetpack, tari, botol, gari, MC_Walker jetpack, panel kekunci;
        S5c: kau tembak, MC_Walker bidik + tembak; S6a: langkah 1-10; S6b: langkah 2-5; S6c: langkah 1-5 panel kerusi +
        kamera dipusing; S7a: langkah 1-14; S7b: langkah 1-11; S8a: langkah 1-10; S8b: langkah 3; S8c: langkah 2 + 6;
-       S8d: langkah 2-3; S8e: langkah 1, 2 (pandu), 4 (keluar), 6 (dalam gerabak)).
+       S8d: langkah 2-3; S8e: langkah 1, 2 (pandu), 4 (keluar), 6 (dalam gerabak); S11a: rakaman langkah 1-13).
    Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + S4 + S5a + S5b + S5c + S6a + S6b + S6c + S7a + S7b +
    S8a + S8b + S8c + S8d + S8e + notis + nametag + chat + panel kekunci + panel kerusi; sambung semula lepas latar belakang (langkah 17);
    "Matikan single player" jadi 14/14 kalau `log.txt` ada `single player disabled:` untuk
@@ -470,3 +481,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 17 Dis 2026 | chat lain (sambung) | 21:40 user "sambung" → **S9k tetapan server + carjack kod siap** (B1-B4 + A7; S9 habis). Semakan client lama + R5 (rujukan: client lama, sumber SA-MP yang dibina semula `dashr9230/sa-mp` saco/game/game.cpp, nota samp-rs dalam `ghosty2004/sa-engine` docs/samp, baca sahaja): B1 R5 / client lama EnableZoneNames = arahan 09BA, sorok masa sambung / mati, ikut InitGame 1 s lepas spawn (SA-MP 0.3.7 server sentiasa 0, "removed since 0.3"; open.mp `use_zone_names`); B2 AllowInteriorWeapons tiada kesan dalam SA-MP 0.3.7 (docs open.mp) = tiada kerja; B3 R5 kosongkan perkataan bendera di ofset 48 setiap CEntryExit (client lama 32-bit sahaja, dan client lama buang CEntryExitManager::Update terus); B4 R5 tulis 0xA4A474 = ScriptSpace + 0xB14 = global $709 skrip SA-MP (thread HJ semak sebelum beri wang; client lama komen); A7 R5 CRemotePlayer::StateChange ONFOOT → DRIVER kereta yang kita pandu = RemoveFromVehicleAndPutAt kedudukan sendiri + 1 m + "~r~Car Jacked~w~!" (client lama guna kedudukan ped dia). Kita: `local_player.cpp` nama kawasan setiap frame (log bila berubah) + `local_player_notice`; `network.cpp` InitGame stunt + DisableInteriorEnterExits; `combat.cpp` RPC 104; jambatan baru `server_settings_gta.cpp` (CHud::bScriptDontDisplayAreaName, CEntryExit::flags = 0 semua slot pool, ScriptSpace $709 hanya bila arahan pertama GOTO dan sasaran dia > 2840); `vehicles.cpp` carjack sebelum seat_remote (kerusi kosong dulu) + `vehicle_gta.cpp` `local_jacked` (FlushImmediately + Teleport, tiada RPC 154). PAWN `/s9k` 6 langkah (NRG-500 bonus OFF / ON, Sultan + PutPlayerInVehicle MC_Walker = rampasan) + DisableInteriorEnterExits dalam OnGameModeInit; CI config open.mp `use_zone_names` hidup; rentetan semakan `\$709` (bash). Semak tempatan: arm64 semua jambatan, clang teras, test client link, pawncc 0 amaran. **CI 883c1c5 lulus kali pertama**: PAWN 50070742968 (amx 17123353662), SA-MP test 50070742882 (5 bot 0 gagal, server 183/183: Test_D atas kaki (1) + MC_Walker pemandu (2) lepas rampasan), iOS 50070742924 lulus pada cubaan 3 (cubaan 1 + 2 tiada runner macOS GitHub, bukan kod; 0 ralat, IPA 17129970785, dSYM 17130215496). Seterusnya S10 (dialog + senarai pemain: demo UI dulu) |
 | 17 Dis 2026 | chat lain (sambung) | 22:53 user "sambung" → **S10 mula: demo UI dulu** (peraturan CLAUDE.md). Semakan: mcui sudah ada dialog `#dl` (showDlg 6 gaya, `dlg_resp` [id, butang, item, teks]) + senarai pemain `#sb` (`players`, `sb_open` / `sb_close` sudah dikendali teras sejak S3, `sb_click` belum); R5 `saco/scoreboard.cpp` (pemain sendiri dulu, NPC tak dipapar, ClickPlayer id + sumber 0, RPC 155 maks setiap 3 s), dialog R5 (`unkclass3.cpp`: 600x300, kotak input latar 240,5,5,5, pilihan teks merah 185,34,40); client lama (`netrpc.cpp` ShowDialog: id 65535 tutup, gaya > 5 = kotak mesej; `SendDialogResponse` teks maks 128). Alat baru `tools/demo/demo_dialog.py` (index.html sebenar + CSS konsep, MC.recv macam native): A lama, B bingkai launcher, C kaca iOS, D SA-MP PC klasik, E helaian bawah + laci kanan; 5 gambar dihantar 23:05. Tiada kod teras diubah, tiada CI. Tunggu pilihan user |
 | 17 Dis 2026 | chat lain (sambung) | 23:10 user "Aku nak B" → **S10 dialog + senarai pemain kod siap, gaya B "bingkai launcher"** (dialog + senarai pemain). 23:22 user (gambar 3 butang): "yang ni aku tak mahu ada button ni" → butang tetapan game / susun HUD / suara dibuang dari kepala senarai pemain (X kekal, carian lebih lebar). 23:23 user (gambar pulau "MALAYCITY TEST S10 · 10 PLAYERS"): "notification aku tak nak show pemain" → pulau = notifikasi sahaja (tiada "N Players" masa biasa, tiada "server · N players" masa senarai dibuka; tersorok bila tiada notis), senarai dibuka dengan TAB, cip `N ONLINE`. Rujukan: open.mp NetCode dialog.hpp + core.hpp (format RPC 61 / 62 / 23), open.mp docs Dialog Styles (jawapan setiap gaya) + Limits (4096 / 64 / 128 / 4 lajur), R5 `saco/scoreboard.cpp` (NPC dilangkau, GetPlayerCount(0) tanpa NPC, ClickPlayer u16 + u8 0), client lama netrpc.cpp / netgame.cpp. Teras baru `dialogs.cpp` (RPC 61 → mcui `dlg`, teks kekal `\n` `\t` lewat `json_cp1252(..., lines)`; id -1 = `dlg_hide`; gaya > 5 = kotak mesej; RPC 62: teras kira teks item dari teks asal (lajur pertama, tanpa `{RRGGBB}`, tajuk TABLIST_HEADERS dilangkau), input maks 128, kata laluan tak dilog, jawapan basi / id salah / putus diabaikan; RPC 23 sumber 0, NPC ditolak, diri sendiri boleh); `network.cpp` senarai + bilangan tanpa NPC (R5), dialog dilupakan bila putus / gmx; `samp_core.cpp` `dlg_resp`, `sb_click`, `ready` papar semula dialog; `MC_SAMP_PHASE` "S10" (tertinggal "S9h" sejak S9i). mcui: CSS gaya B (`#dl` + `#sb`, `.gain` / `.gasq` gaya A kekal untuk bar chat, disemak sama piksel), tajuk dialog 18px, baris senarai `flex:none` (tak mengecut), mod papan kekunci dipadatkan (2 baris teks nampak), LInter 400 / 700. Alat: `demo_dialog.py` guna index.html commit 1e0f3ff, `check_dialog.py` (mcui sebenar = demo B, beza 0.000). Ujian: PAWN `/s10` 9 langkah (6 gaya, sorok 1007, ketik pemain; tunggu jawapan 30 s), samp_test `dlg:` + `click:`, ujian unit sementara /tmp dengan RakNet sebenar (24 semakan lulus). Panduan S1 / S2 / S3 dikemas kini (pulau tiada bilangan, TAB buka senarai). **CI 11c71b8 lulus kali pertama**: PAWN 50089004349 (amx 17133985898), SA-MP test 50089004327 (5 bot 0 gagal, server 194/194; open.mp beri amaran biasa "Invalid dialog ID -1 used" tapi dialog tetap disorok), iOS 50089004319 (0 ralat, IPA 17134156355, dSYM 17133228008). Seterusnya S11 TextDraw + teks skrin |
+| 18 Dis 2026 | chat lain (sambung) | 09:09 user "sambung" → S11 dipecah tiga (kerja separuh-separuh: S11a teks skrin + dunia, S11b TextDraw papar / sorok / tukar teks, S11c pilih + klik + model preview); **S11a GameText, masa, jam HUD, cuaca, skrin lebar kod siap**. Rujukan: R5 (`dashr9230/sa-mp` netrpc.cpp WorldTime / SetTimeEx / Weather / ToggleClock, scriptrpc.cpp ScrDisplayGameText 1..200 + widescreen 02A3, game.cpp DisplayGameText: CLEAR_PRINTS + aksara kawalan jadi ruang + AddBigMessage baris = gaya, EnableClock), client lama (ToggleClock 0 = tahan pada jam GTA sekarang, GameText 0..200 gaya 0..7, `~k~~NAMA~` jadi `(LABEL)` jadual KeyLabels, tilde ganjil, ruang hujung), open.mp NetCode (SendGameText u32 gaya + u32 masa + str32) + Server player_impl.hpp (GameText lewat komponen Fixes = TextDraw kalau dimuat, kalau tak RPC 73) + Components/Fixes fixes.cpp; CI open.mp tak muat Fixes (senarai komponen log S10). Teras baru `world.cpp` (WorldTime dipindah dari network.cpp; 29, 30, 152, 111, 73; jam HUD nampak hanya bila tak tersambung atau TogglePlayerClock 1; cuaca InitGame terus dalam teras, dulu `doors.cpp`; log terhad 40 setiap jenis) + `gta_text.cpp` (pembersih GameText); jambatan baru `world_gta.cpp` (CClock::SetGameClock / GetGameClock*, CWeather::ForceWeatherNow / ForceWeather, TheCamera.SetWideScreenOn / Off, CMessages::ClearMessages(false) + AddBigMessage dengan penimbal statik, baris disemak NUM_BIG_MESSAGE_ROWS); pintu baru **#42** `CWidgetPlayerInfo::Draw` `mc_samp_clock_text(TempString);` (GTA mudah alih sprintf jam terus, tiada rentetan format global macam PC). `MC_SAMP_PHASE` "S11a". PAWN `/s11a` 13 langkah; native TogglePlayerWidescreen hanya bila `MC_OPENMP` (CI samp_test `MC_OPENMP=1`; amx laptop 0.3.7 tanpa native). CI: Test_D 1231 s, MC_Walker 1241 s, `cmd:/s11a wait:42`, 31 semakan client + 3 server, had masa job 30 → 40 minit (S10 ~24 minit). `S1_PANDUAN.md` contoh log InitGame + jam HUD tersorok. Semak tempatan: clang teras, arm64 jambatan + WidgetPlayerInfo bertampal, test client link, pawncc 0 amaran (dengan + tanpa MC_OPENMP), ujian unit gta_text 11 kes. **CI 5ed44d8 lulus kali pertama**: PAWN 50200993181 (amx 17183588613), SA-MP test 50200993272 (5 bot 0 gagal, server 197/197), iOS 50200993170 (unit gagal 0, IPA 17185215028, dSYM 17182859234). Seterusnya S11b |

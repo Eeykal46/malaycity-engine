@@ -64,6 +64,12 @@ PAWN bila ada server.
   TABLIST_HEADERS bukan item, input maks 128, kata laluan tak dilog), RPC 23 ketik pemain (sumber 0); senarai pemain
   tanpa NPC (R5); user: butang tetapan game / HUD / suara dibuang, pulau tiada bilangan pemain. Seterusnya **S11**
   TextDraw + teks skrin.
+- **S11a GameText, masa, jam HUD, cuaca, skrin lebar (18 Dis pagi) siap, CI 5ed44d8** (`mc/samp/test/S11_PANDUAN.md`,
+  `/s11a`; teras baru `world.cpp` + `gta_text.cpp`, jambatan baru `world_gta.cpp`, pintu #42 jam HUD): RPC 73 (teks
+  0-200, gaya 0-7, CLEAR_PRINTS + AddBigMessage macam R5, dibersih macam client lama), 29, 30 (jam HUD tersorok bila
+  tersambung sampai server hidupkan, macam SA-MP), 152 (jam mati = terus, jam hidup = beransur), 111. S11 dipecah tiga:
+  seterusnya **S11b** TextDraw papar / sorok / tukar teks (134, 135, 105), kemudian **S11c** pilih + klik (83) + model
+  preview.
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -433,12 +439,13 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | 135 | PlayerHideTextDraw | RPC server → client | belum | belum | belum | belum |
 | 105 | PlayerTextDrawSetString | RPC server → client | belum | belum | belum | belum |
 | 83 | PlayerBeginTextDrawSelect | RPC server → client | belum | belum | belum | belum |
-| 73 | SendGameText | RPC server → client | belum | belum | belum | belum |
-| 111 | ToggleWidescreen | RPC server → client | belum | belum | belum | belum |
-| 30 | TogglePlayerClock | RPC server → client | belum | belum | belum | belum |
-| 29 | SetPlayerTime | RPC server → client | belum | belum | belum | belum |
-| 152 | SetPlayerWeather | RPC server → client | belum | belum | belum | belum |
+| 73 | SendGameText | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
+| 111 | ToggleWidescreen | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
+| 30 | TogglePlayerClock | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
+| 29 | SetPlayerTime | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
+| 152 | SetPlayerWeather | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
 | 83 | OnPlayerClickTextDraw / PlayerTextDraw | RPC client → server | belum | belum | belum | belum |
+| — | Jam HUD tersorok bila tersambung sampai TogglePlayerClock 1 (R5 EnableClock; pintu #42), cuaca InitGame terus, GameText dibersih macam client lama (`~k~` jadi label, tilde ganjil, ruang hujung) (S11a) | sistem | siap (CI 5ed44d8) | belum | belum | belum |
 
 ## S12 Objek 1 (12)
 

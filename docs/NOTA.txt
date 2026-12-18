@@ -2080,3 +2080,48 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - 17 Dec 2026 23:53 MYT: CI 11c71b8 LULUS kali pertama: PAWN 50089004349 (amx 17133985898), SA-MP test 50089004327
   (5 bot 0 gagal, server 194/194; open.mp amaran "Invalid dialog ID -1 used. Use HidePlayerDialog()" = biasa, RPC sorok
   tetap dihantar), iOS 50089004319 (0 ralat, IPA 17134156355, dSYM 17133228008). Seterusnya S11 TextDraw + teks skrin.
+
+=== 18 Dec 2026 09:52 MYT | chat lain (sambung) | S11a GameText, masa, jam HUD, cuaca, skrin lebar ===
+- 18 Dec 09:09 user "sambung" (lepas S10). S11 (10 item) dipecah tiga, kerja separuh-separuh: S11a = GameText 73,
+  Widescreen 111, TogglePlayerClock 30, SetPlayerTime 29, SetPlayerWeather 152; S11b = TextDraw papar / sorok / tukar
+  teks (134, 135, 105); S11c = pilih + klik TextDraw (83 dua arah, butang ESC: demo UI dulu) + model preview fon 5.
+- Rujukan (baca sahaja): R5 dashr9230/sa-mp saco net/netrpc.cpp (WorldTime tahan jam sahaja, SetTimeEx jam GTA + jam
+  ditahan, Weather: jam hidup = ForcedWeather sahaja / jam mati = Old + New + Forced, ToggleClock), net/scriptrpc.cpp
+  (ScrDisplayGameText panjang 1..200, widescreen opcode 02A3), game/game.cpp (DisplayGameText: text_clear_all 00BE,
+  aksara kawalan jadi ruang, CMessages::AddBigMessage(teks, masa, gaya) simpan penunjuk = penimbal statik; EnableClock
+  kosongkan rentetan format jam PC). Client lama samp/net/netrpc.cpp ToggleClock (0 = tahan pada jam GTA sekarang) +
+  scriptrpc.cpp ScrShowGameText (0..200) + game/game.cpp DisplayGameText (gaya 0..7: AddBigMessage tak semak baris;
+  ~k~~NAMA~ jadi "(LABEL)" ikut jadual KeyLabels, tilde ganjil, ruang hujung dibuang). open.mp NetCode core.hpp
+  (SendGameText u32 gaya, u32 masa, dynstr32; SetPlayerTime u8 u8; TogglePlayerClock u8; SetPlayerWeather u8;
+  ToggleWidescreen u8), Server/Source/player_impl.hpp sendGameText (komponen Fixes dimuat = GameText jadi TextDraw
+  pemain, kalau tak RPC 73 terus, tiada semakan) + Components/Fixes/fixes.cpp (gaya 0-15 = TextDraw) + Pawn
+  Scripting/Player/Natives.cpp (TogglePlayerWidescreen native open.mp sahaja). Senarai komponen log CI S10: tiada
+  Fixes.so, jadi CI terima RPC 73. GTA mudah alih: jam HUD dalam CWidgetPlayerInfo::Draw sprintf(TempString,
+  "%02d:%02d") terus (tiada rentetan global) = perlu pintu; CMessages NUM_BIG_MESSAGE_ROWS 8; CFont ~k~ = simbol PS2.
+- Teras baru mc/samp/core/world.cpp + .h: WorldHour / WorldMinute / HoldTime dipindah dari network.cpp (+ rpc_world_time,
+  log sama "WorldTime: world hour N"); RPC 29 (jam GTA + jam ditahan), 30 (on: masa berjalan; off: baca jam GTA,
+  tahan), 152 (HoldTime = terus, jam hidup = beransur), 111, 73 (panjang 0..200, gaya 0..7, teks lain diabaikan dengan
+  log); world_init_game (InitGame: jam ditahan, jam HUD tersorok, cuaca terus; dulu doors.cpp apply_server_world),
+  world_restart (gmx: skrin lebar dimatikan), world_reset (putus: kiraan log dikosongkan), clock_shown() = ClockOn atau
+  tak tersambung. Log terhad 40 setiap jenis setiap sambungan.
+- Teras baru mc/samp/core/gta_text.cpp + .h: gta_screen_text(teks, maks) = aksara kawalan (kecuali \n) jadi ruang,
+  ~k~~NAMA~ jadi "(LABEL)" (jadual client lama; nama tak dikenali = "(NAMA DENGAN RUANG)", maks 24), tilde tak
+  berpasang jadi ruang (pasang dari kiri), ruang hujung dibuang kecuali teks ruang sahaja. Ujian unit /tmp/gtt: 11 kes.
+- Jambatan baru mc/samp/game_mobile/world_gta.cpp: CClock::SetGameClock / GetGameClockHours / Minutes,
+  CWeather::ForceWeatherNow / ForceWeather, TheCamera.SetWideScreenOn / Off, GameText = GxtChar GameTextBuffer[512]
+  statik + CMessages::ClearMessages(false) + AddBigMessage (baris disemak NUM_BIG_MESSAGE_ROWS), fungsi pintu
+  mc_samp_clock_text (teks kosong bila SA-MP aktif + jam tersorok). doors.cpp apply_server_world kini tahan jam sahaja.
+- Pintu baru #42 Code/FrontEnd/WidgetPlayerInfo.cpp (fail sama pintu #24): CWidgetPlayerInfo::Draw lepas sprintf jam,
+  "mc_samp_clock_text(TempString);". mc_doors.h + README (42 pintu, 31 fail). MC_SAMP_PHASE "S11a".
+- Ujian: mc_test.pwn TEST_PHASE "S11a", /s11a TestS11aStep 13 langkah (GameText gaya 0-6, ~k~, tilde ganjil, ruang
+  hujung, 201 aksara + gaya 9, 22:30 + cuaca 8, jam on + cuaca 1, jam off, skrin lebar #if defined MC_OPENMP, 12:00).
+  samp_test.yml: pawncc MC_OPENMP=1 (amx workflow PAWN tanpa native, untuk samp-server 0.3.7 laptop), Test_D 1231 s,
+  MC_Walker 1241 s, cmd:/s11a wait:42, 31 semakan client + 3 semakan server, timeout-minutes 30 -> 40 (S10 ~24 min).
+  Game palsu: FAKE world_time / world_weather now|gradually / widescreen on|off / game_text; jam palsu tak berjalan.
+  S1_PANDUAN.md: contoh log InitGame baru + jam HUD tersorok (langkah 9). Panduan baru mc/samp/test/S11_PANDUAN.md.
+- Semak tempatan: clang teras (world, gta_text, network), arm64 world_gta.cpp + doors.cpp + WidgetPlayerInfo.cpp
+  bertampal (units.py semua patch masuk), test client link, pawncc 0 amaran dengan + tanpa MC_OPENMP.
+- 18 Dec 2026 09:52 MYT: CI 5ed44d8 LULUS kali pertama: PAWN 50200993181 (amx 17183588613), SA-MP test 50200993272 (5 bot 0 gagal,
+  server 197/197; log telefon palsu tepat: "Press (FIRE) to shoot", "odd tilde ~r~red  end", "trailing spaces",
+  201 aksara + gaya 9 diabaikan, "time held at 22:30"), iOS 50200993170 (unit gagal 0, IPA 17185215028, dSYM
+  17182859234). Seterusnya S11b TextDraw papar / sorok / tukar teks.

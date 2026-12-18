@@ -232,7 +232,11 @@ dua kali.
   (pilihan user dari demo A-E), jawapan ikut open.mp docs Dialog Styles, senarai pemain tanpa NPC macam R5; user buang
   butang tetapan game / HUD / suara dari senarai pemain dan bilangan pemain dari pulau notifikasi.
 - **S11 TextDraw + teks skrin (10):** Show/Hide (134, 135), SetString (105), pilih + klik (83 dua arah) + model preview,
-  GameText (73), Widescreen (111), jam (30), masa (29), cuaca (152).
+  GameText (73), Widescreen (111), jam (30), masa (29), cuaca (152). Dipecah tiga (18 Dis): **S11a GameText + masa +
+  jam + cuaca + skrin lebar kod siap 18 Dis pagi, CI 5ed44d8 lulus** (`mc/samp/test/S11_PANDUAN.md`; jam HUD tersorok
+  bila tersambung sampai TogglePlayerClock 1 macam R5, pintu #42; GameText dibersih macam client lama); **S11b**
+  TextDraw papar / sorok / tukar teks (fon 0-3 CFont, kotak, sprite fon 4, dilukis dalam pintu 2D #2); **S11c** pilih +
+  klik TextDraw (butang ESC: demo UI dulu) + model preview fon 5.
 - **S12 Objek 1 (11):** Create/Pos/Rot/Destroy (44-47), Move/Stop (99, 122), Material + material text (84), objek
   0.3.7 (`SAMP.ide`, `samp.img`, `SAMPCOL.img`), RemoveBuilding (43), AttachObjectToPlayer (75), AttachedObject
   (113), surfing objek.
