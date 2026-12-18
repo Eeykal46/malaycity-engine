@@ -48,6 +48,7 @@
 #include "../../mc/samp/core/network.h"
 #include "../../mc/samp/core/samp_core.h"
 #include "../../mc/samp/core/textdraws.h"
+#include "../../mc/samp/core/objects.h"
 
 #include <chrono>
 #include <cstdio>
@@ -673,6 +674,7 @@ int main(int argc, char **argv)
         mcsamp::network_process();
         mcsamp::local_player_process();
         mcsamp::textdraws_process();
+        mcsamp::objects_process();  // S12a: MoveObject
         bot(use_bot);
         bot_chat();
         run_triggers();

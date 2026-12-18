@@ -24,6 +24,7 @@
 #include "weapons.h"
 #include "world.h"
 #include "textdraws.h"
+#include "objects.h"
 #include "keys.h"
 #include "special_action.h"
 #include "samp_core.h"
@@ -268,6 +269,7 @@ void set_state(State new_state, const char *reason)
         combat_reset();                 // S9b: pasukan + kiraan peluru
         world_reset();                  // S11a: skrin lebar dimatikan, jam HUD GTA semula
         textdraws_reset();              // S11b: semua textdraw dibuang (R5 pool baru bila putus / gmx)
+        objects_reset();                // S12a: semua objek dibuang (R5 ResetObjectPool bila putus / gmx)
         dialogs_reset();                // S10: dialog terbuka dilupakan (mcui tutup sendiri bila "conn" 0)
     }
 }
@@ -642,6 +644,7 @@ void register_rpcs()
     Client->RegisterAsRemoteProcedureCall(&RPC_TimerUpdate, rpc_timer_update);
     register_world_rpcs(Client);  // S11a: masa, jam, cuaca, skrin lebar, GameText (world.cpp; WorldTime 94 sejak S1)
     register_textdraw_rpcs(Client);  // S11b: TextDraw papar / sorok / tukar teks (textdraws.cpp)
+    register_object_rpcs(Client);    // S12a: objek cipta / letak / putar / buang / gerak / henti (objects.cpp)
     Client->RegisterAsRemoteProcedureCall(&RpcClientCheck, rpc_client_check);
     Client->RegisterAsRemoteProcedureCall(&RPC_UpdateScoresPingsIPs, rpc_scores_pings);
     register_player_rpcs(Client);  // S2 (local_player.cpp)

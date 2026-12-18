@@ -54,8 +54,12 @@ void mc_samp_add_img(void);
 // Baris pertama fungsi single player (enum McSampSp): 1 = pulang terus (SA-MP ON).
 int mc_samp_sp_disabled(int func_id);
 
-// CPools::Initialise, hujung: SA-MP ON besarkan pool ColModel (10150 -> 50000) untuk kolisi objek SA-MP.
+// CPools::Initialise, hujung: SA-MP ON besarkan pool ColModel (10150 -> 50000) untuk kolisi objek SA-MP, dan (S12a)
+// had lain macam R5: objek 3000, nod sektor, bangunan, dummy, kenderaan 710, ped 240, task, event.
 void mc_samp_enlarge_pool(void);
+
+// S12a CGame::Init1, lepas CPlaceable::InitMatrixArray: SA-MP ON matriks 900 -> 6000 (R5), objek server berputar.
+void mc_samp_enlarge_matrices(void);
 
 // S5 CWidgetPlayerInfo::DrawWanted, lepas baca tahap wanted GTA: SA-MP ON = bintang ikut SetPlayerWantedLevel server
 // (paparan sahaja, polis GTA tak dipanggil, macam SA-MP PC), tiada bintang parol.

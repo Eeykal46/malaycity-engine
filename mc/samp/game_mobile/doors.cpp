@@ -12,15 +12,28 @@
 #include "../core/player_state.h"
 #include "../core/samp_core.h"
 #include "../core/textdraws.h"
+#include "../core/objects.h"
 #include "../core/world.h"
 
 #include "Code/Collision/ColModel.h"
 #include "Code/Core/Clock.h"
+#include "Code/Core/Dummy.h"
+#include "Code/Core/EntryInfoNode.h"
+#include "Code/Core/Placeable.h"
+#include "Code/Core/PtrList.h"
 #include "Code/Core/Pools.h"
 #include "Code/Core/player.h"
 #include "Code/Core/zones.h"
 #include "Code/FrontEnd/MobileMenu.h"
+#include "Code/Buildings/Building.h"
+#include "Code/Event/Events.h"
+#include "Code/Objects/CutsceneObject.h"
+#include "Code/Peds/PedIntelligence.h"
 #include "Code/Peds/PlayerPed.h"
+#include "Code/Peds/copped.h"
+#include "Code/Task/Task.h"
+#include "Code/Vehicles/Heli.h"
+#include "Code/Vehicles/Planes.h"
 #include "Code/Renderer/Streaming.h"
 #include "Code/Renderer/font.h"
 #include "Code/skeleton/skeleton.h"
@@ -131,6 +144,7 @@ extern "C" void mc_samp_every_frame(void)
     mcsamp::local_player_process();  // S2: skrin muat, pilih kelas, spawn, mati asas (player_gta.cpp buat kerja GTA)
     mcsamp::textdraws_process();     // S11c: mod pilih TextDraw = HUD + kawalan GTA disorok (textdraw_select_frame);
                                      // S11d: gambar model fon 5 dilukis ke tekstur (sebelum kamera utama)
+    mcsamp::objects_process();       // S12a: MoveObject (matriks + laju sebelum fizik GTA frame ni)
     mcsamp::trace_stage("SA-MP frame: server world (time, weather)");
     apply_server_world();
     // pengesan crash: crash lepas ni = dalam GTA (dunia, fizik, render), backtrace tunjuk fungsi GTA
@@ -224,20 +238,60 @@ extern "C" void mc_samp_add_img(void)
     }
 }
 
+// senarai matriks CPlaceable: global GTA dalam Placeable.cpp, tiada dalam Placeable.h
+extern CMatrixLinkList gMatrixList;
+
+namespace
+{
+// Pool masih kosong (hujung CPools::Initialise): ganti dengan saiz lebih besar. Tak pernah kecilkan.
+template <typename Pool> void enlarge(Pool *&pool, int32 size, const char *name, const char *why)
+{
+    const int32 original = pool->GetSize();
+    if (original >= size)
+        return;
+    delete pool;
+    pool = new Pool(size, name);
+    mc_samp_log("pool %s %d -> %d (%s)", name, (int)original, (int)size, why);
+}
+}  // namespace
+
 // Pintu #23. Kolisi objek SA-MP (TEXDB\SAMPCOL.IMG) + GTA lebih had pool ColModel asal 10150: CPool::New pulang NULL,
 // `new CColModel` bina atas NULL dan CBoundingBox::CBoundingBox tulis alamat 0x0 (crash dari
 // CFileLoader::LoadCollisionFileFirstTime, uji iPhone 9 Dis 23:15 + 23:16, SA-MP ON tanpa cache CINFO). Client lama
 // (SAMP/mc_limits.ini "colmodels", lalai 50000) dan kuzia15 (50000) guna saiz yang sama. Pool masih kosong di sini;
 // CColAccel::startCache (lepas CGame::Init1) ambil saiz baru untuk cache CINFO SA-MP. SA-MP OFF: saiz asal.
+// S12a: had lain macam R5 game/patches.cpp ApplyGameLimitPatches (objek 3000 untuk objek server 0.3.7 / open.mp,
+// nod senarai sektor dunia untuk objek tu, kenderaan 710 + ped 240 untuk server sesak; kolam penuh = CPool::New NULL
+// dan pembina CPed / CVehicle jalan atas NULL). Matriks CPlaceable: pintu #43 (mc_samp_enlarge_matrices).
 extern "C" void mc_samp_enlarge_pool(void)
 {
     if (!mc_samp_active())
         return;
-    constexpr int32 MaxColModel = 50000;
-    const int32 original = CPools::GetColModelPool().GetSize();
-    delete CPools::ms_pColModelPool;
-    CPools::ms_pColModelPool = new CColModelPool(MaxColModel, "ColModel");
-    mc_samp_log("pool ColModel %d -> %d (SA-MP object collision)", (int)original, (int)MaxColModel);
+    enlarge(CPools::ms_pColModelPool, 50000, "ColModel", "SA-MP object collision");
+    enlarge(CPools::ms_pObjectPool, 3000, "Objects", "server objects, like R5");
+    enlarge(CPools::ms_pPtrNodeSingleLinkPool, 100000, "PtrNode SingleLink", "world sector lists, like R5");
+    enlarge(CPools::ms_pPtrNodeDoubleLinkPool, 8000, "PtrNode DoubleLink", "world sector lists, like R5");
+    enlarge(CPools::ms_pEntryInfoNodePool, 5000, "EntryInfoNode", "world sector entries, like R5");
+    enlarge(CPools::ms_pBuildingPool, 20000, "Buildings", "like R5");
+    enlarge(CPools::ms_pDummyPool, 4000, "Dummys", "like R5");
+    enlarge(CPools::ms_pVehiclePool, 710, "Vehicles", "server vehicles, like R5");
+    enlarge(CPools::ms_pPedPool, 240, "Peds", "server players, like R5");
+    enlarge(CPools::ms_pPedIntelligencePool, 240, "PedIntelligence", "one for every ped, like R5");
+    enlarge(CPools::ms_pTaskPool, 1524, "Task", "like R5");
+    enlarge(CPools::ms_pEventPool, 456, "Event", "like R5");
+}
+
+// Pintu #43 (S12a). CGame::Init1 lepas CPlaceable::InitMatrixArray: matriks penuh 900 -> 6000 macam R5 (patch
+// CPlaceable matrix array). Bila habis, CPlaceable::AllocateMatrix ambil matriks entiti paling lama (entiti tu tinggal
+// arah sahaja, putaran X / Y hilang): objek server dengan putaran jadi rata. Senarai masih kosong di sini.
+extern "C" void mc_samp_enlarge_matrices(void)
+{
+    if (!mc_samp_active())
+        return;
+    constexpr int32 Matrices = 6000;
+    gMatrixList.Shutdown();
+    gMatrixList.Init(Matrices);
+    mc_samp_log("matrices 900 -> %d (rotated server objects, like R5)", (int)Matrices);
 }
 
 // Pintu #25 + #26 (pintu data, mc_gravity.h): GRAVITY GTA. Lalai = pemalar GTA asal; ditukar hanya oleh SA-MP

@@ -1,0 +1,541 @@
+// C++, mc/samp/core/objects.cpp, semua platform.
+// S12a objek server. Rujukan (baca sahaja):
+// - open.mp NetCode object.hpp: CreateObject 44 (u16 id, i32 model, vec3 kedudukan, vec3 putaran, float jarak lukis,
+//   u8 tanpa kolisi kamera, u16 kenderaan dilekat, u16 objek dilekat, [vec3 ofset, vec3 putaran, u8 ikut putaran],
+//   u8 bilangan bahan + bahan), SetObjectPosition 45 (u16 + vec3), SetObjectRotation 46 (u16 + vec3), DestroyObject 47
+//   (u16), MoveObject 99 (u16, vec3 kedudukan semasa server, vec3 sasaran, float laju, vec3 putaran sasaran),
+//   StopObject 122 (u16); model negatif = QUESTION_MARK_MODEL_ID 18631 untuk client 0.3.7;
+// - client Android lama samp/game/object.cpp (CObject: tiada maklumat model = 18631, MoveTo / Process: garis lurus ikut
+//   laju m/s, putaran slerp kuaternion ikut baki jarak, RotX/Y/Z <= -999 = putaran tak berubah, StopMoving) +
+//   net/scriptrpc.cpp ScrMoveObject (19 Nov: henti dulu, letak di kedudukan semasa server, baru gerak; R5 asal snap ke
+//   sasaran lama) + net/objectpool.cpp (id dah ada = buang dulu);
+// - R5 (dashr9230/sa-mp, belum lengkap untuk objek): net/scriptrpc.cpp SetObjectPos (TeleportTo), SetObjectRotation,
+//   DestroyObject, StopObject.
+// Beza dengan client lama: kedudukan dikira terus dari masa sejak mula (laju tetap). Client lama (0.3.7) melangkah
+// setiap frame dengan pembetulan masa supaya laju purata sama; hasil akhir sama, tiada hanyut.
+#include "objects.h"
+
+#include "game.h"
+#include "mc_samp.h"
+#include "network_internal.h"
+
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+
+namespace mcsamp
+{
+namespace
+{
+constexpr int MaxObjects = 2000;         // id 0..1999 (0.3.7 hantar sampai 1000, 0.3.DL / open.mp 2000)
+constexpr int32_t QuestionMark = 18631;  // objek tanda soal SA-MP (samp.img)
+constexpr float NoRotation = -999.0f;    // MoveObject RotX/Y/Z -1000 (a_objects lalai) = putaran tak berubah
+constexpr float MaxCoord = 20000.0f;     // kedudukan semasa MoveObject di luar ni diabaikan (client lama)
+constexpr unsigned MaxLogs = 60;         // setiap jenis: server peta besar cipta ribuan objek
+constexpr uint32_t RetryMs = 2000;       // kolam objek GTA penuh: cuba cipta lagi
+constexpr float DegToRad = 3.14159265f / 180.0f;
+
+struct Obj
+{
+    bool used = false;
+    bool created = false;  // ada dalam GTA (kolam penuh = belum)
+    int32_t model = 0;     // model GTA dipakai (selepas tanda soal)
+    float pos[3] = {};
+    float q[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    bool moving = false;
+    bool rotate = false;
+    float start[3] = {}, target[3] = {};
+    float speed = 0.0f, total = 0.0f;
+    uint32_t start_ms = 0;
+    float q_start[4] = {0.0f, 0.0f, 0.0f, 1.0f}, q_target[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    uint32_t retry_ms = 0;
+};
+
+Obj Objects[MaxObjects];
+size_t Count;
+unsigned CreateLogs, PlaceLogs, MoveLogs, DestroyLogs, IgnoreLogs;
+const float Zero[3] = {0.0f, 0.0f, 0.0f};
+
+uint32_t now_ms()
+{
+    return (uint32_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
+bool log_ok(unsigned &count, const char *what)
+{
+    if (count < MaxLogs)
+    {
+        count++;
+        return true;
+    }
+    if (count == MaxLogs)
+    {
+        count++;
+        mc_samp_log("%s: more than %u messages this session, not logged any more", what, MaxLogs);
+    }
+    return false;
+}
+
+bool finite3(const float v[3])
+{
+    return std::isfinite(v[0]) && std::isfinite(v[1]) && std::isfinite(v[2]);
+}
+
+float distance3(const float a[3], const float b[3])
+{
+    const float dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+    return std::sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+Obj *object_of(uint16_t id, const char *what)
+{
+    if (id < MaxObjects && Objects[id].used)
+        return &Objects[id];
+    if (log_ok(IgnoreLogs, "object RPC ignored"))
+        mc_samp_log("%s ignored: object %u does not exist", what, (unsigned)id);
+    return nullptr;
+}
+
+void place(uint16_t id, const Obj &o, const float speed[3], bool moving)
+{
+    if (!o.created)
+        return;
+    game::ObjectPose p;
+    const ObjectAxes a = object_axes_from_quat(o.q);
+    for (int i = 0; i < 3; i++)
+    {
+        p.pos[i] = o.pos[i];
+        p.right[i] = a.right[i];
+        p.forward[i] = a.forward[i];
+        p.up[i] = a.up[i];
+        p.speed[i] = speed[i];
+    }
+    game::object_place(id, p, moving);
+}
+
+bool try_create(uint16_t id, Obj &o)
+{
+    game::ObjectPose p;
+    const ObjectAxes a = object_axes_from_quat(o.q);
+    for (int i = 0; i < 3; i++)
+    {
+        p.pos[i] = o.pos[i];
+        p.right[i] = a.right[i];
+        p.forward[i] = a.forward[i];
+        p.up[i] = a.up[i];
+        p.speed[i] = 0.0f;
+    }
+    if (game::object_create(id, o.model, p))
+        return true;
+    o.retry_ms = now_ms();
+    return false;
+}
+
+// Gerakan ikut masa sejak mula: kedudukan di garis lurus (laju m/s), putaran slerp ikut pecahan jarak (client lama:
+// slerpDelta = 1 - baki / jumlah). Sampai = tepat di sasaran, laju 0.
+void advance(uint16_t id, Obj &o, uint32_t now)
+{
+    const float travelled = o.speed * (float)(uint32_t)(now - o.start_ms) / 1000.0f;
+    if (travelled >= o.total)
+    {
+        o.moving = false;
+        memcpy(o.pos, o.target, sizeof(o.pos));
+        if (o.rotate)
+            memcpy(o.q, o.q_target, sizeof(o.q));
+        place(id, o, Zero, false);
+        if (log_ok(MoveLogs, "MoveObject"))
+            mc_samp_log("MoveObject: id %u reached (%.2f, %.2f, %.2f)%s", (unsigned)id, o.pos[0], o.pos[1], o.pos[2],
+                        o.rotate ? " with its target rotation" : "");
+        return;
+    }
+    const float f = travelled / o.total;
+    float speed[3];
+    for (int i = 0; i < 3; i++)
+    {
+        o.pos[i] = o.start[i] + (o.target[i] - o.start[i]) * f;
+        speed[i] = (o.target[i] - o.start[i]) / o.total * o.speed;
+    }
+    if (o.rotate)
+        object_quat_slerp(o.q_start, o.q_target, f, o.q);
+    place(id, o, speed, true);
+}
+
+// Mula semula gerakan dari kedudukan + putaran sekarang (SetObjectPosition / Rotation semasa bergerak).
+void restart_move(Obj &o, uint32_t now)
+{
+    memcpy(o.start, o.pos, sizeof(o.start));
+    memcpy(o.q_start, o.q, sizeof(o.q_start));
+    o.total = distance3(o.start, o.target);
+    o.start_ms = now;
+}
+
+void rpc_create_object(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint16_t id = 0xFFFF, vehicle = 0xFFFF, object = 0xFFFF;
+    int32_t model = 0;
+    float pos[3] = {}, rot[3] = {}, draw = 0.0f, offset[3] = {}, offset_rot[3] = {};
+    uint8_t no_camera = 0, sync_rotation = 0, materials = 0;
+    bool ok = bs.Read(id) && bs.Read(model) && bs.Read(pos[0]) && bs.Read(pos[1]) && bs.Read(pos[2]) &&
+              bs.Read(rot[0]) && bs.Read(rot[1]) && bs.Read(rot[2]) && bs.Read(draw) && bs.Read(no_camera) &&
+              bs.Read(vehicle) && bs.Read(object);
+    const bool attached = vehicle != 0xFFFF || object != 0xFFFF;
+    if (ok && attached)
+        ok = bs.Read(offset[0]) && bs.Read(offset[1]) && bs.Read(offset[2]) && bs.Read(offset_rot[0]) &&
+             bs.Read(offset_rot[1]) && bs.Read(offset_rot[2]) && bs.Read(sync_rotation);
+    if (ok)
+        bs.Read(materials);  // butiran bahan: S12b
+    if (!ok || id >= MaxObjects || !finite3(pos))
+    {
+        if (log_ok(IgnoreLogs, "object RPC ignored"))
+            mc_samp_log("CreateObject ignored: id %u, model %d (%s)", (unsigned)id, (int)model,
+                        !ok ? "short packet" : id >= MaxObjects ? "id more than 1999" : "position not a number");
+        return;
+    }
+    if (!finite3(rot))
+        rot[0] = rot[1] = rot[2] = 0.0f;
+    if (Objects[id].used)
+    {
+        if (Objects[id].created)
+            game::object_destroy(id);
+        Objects[id] = Obj();
+        Count--;
+        if (log_ok(CreateLogs, "CreateObject"))
+            mc_samp_log("CreateObject: id %u already exists, old object removed first (like SA-MP)", (unsigned)id);
+    }
+    int32_t use = model;
+    const int kind = game::object_model_kind(model);
+    if (kind != 1)
+    {
+        use = game::object_model_kind(QuestionMark) == 1 ? QuestionMark : -1;
+        if (log_ok(CreateLogs, "CreateObject"))
+            mc_samp_log("CreateObject: id %u model %d %s, %s", (unsigned)id, (int)model,
+                        kind == 2 ? "is a ped / vehicle model" : "has no model info",
+                        use < 0 ? "question mark 18631 missing too, not created"
+                                : "question mark 18631 instead (like SA-MP)");
+        if (use < 0)
+            return;
+    }
+    Obj &o = Objects[id];
+    o = Obj();
+    o.used = true;
+    o.model = use;
+    memcpy(o.pos, pos, sizeof(o.pos));
+    object_quat_from_axes(object_axes_from_degrees(rot[0], rot[1], rot[2]), o.q);
+    Count++;
+    o.created = try_create(id, o);
+    if (log_ok(CreateLogs, "CreateObject"))
+    {
+        mc_samp_log("CreateObject: id %u, model %d at (%.2f, %.2f, %.2f), rot (%.1f, %.1f, %.1f)%s (%u objects)",
+                    (unsigned)id, (int)use, pos[0], pos[1], pos[2], rot[0], rot[1], rot[2],
+                    o.created ? "" : ", GTA object pool full: trying again every 2 s", (unsigned)Count);
+        char extra[160] = "";
+        size_t n = 0;
+        if (draw > 0.0f)
+            n += snprintf(extra + n, sizeof(extra) - n, ", draw distance %.1f", draw);
+        if (no_camera)
+            n += snprintf(extra + n, sizeof(extra) - n, ", no camera collision");
+        if (vehicle != 0xFFFF && n < sizeof(extra))
+            n += snprintf(extra + n, sizeof(extra) - n, ", attached to vehicle %u", (unsigned)vehicle);
+        if (object != 0xFFFF && n < sizeof(extra))
+            n += snprintf(extra + n, sizeof(extra) - n, ", attached to object %u", (unsigned)object);
+        if (materials && n < sizeof(extra))
+            n += snprintf(extra + n, sizeof(extra) - n, ", %u material slots", (unsigned)materials);
+        if (n)
+            mc_samp_log("CreateObject: id %u, not applied yet: %s", (unsigned)id, extra + 2);
+    }
+}
+
+void rpc_set_object_pos(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint16_t id = 0xFFFF;
+    float pos[3] = {};
+    if (!bs.Read(id) || !bs.Read(pos[0]) || !bs.Read(pos[1]) || !bs.Read(pos[2]))
+        return;
+    Obj *o = object_of(id, "SetObjectPosition");
+    if (!o || !finite3(pos))
+        return;
+    memcpy(o->pos, pos, sizeof(o->pos));
+    if (o->moving)
+        restart_move(*o, now_ms());  // R5 TeleportTo: gerakan diteruskan dari tempat baru
+    place(id, *o, Zero, o->moving);
+    if (log_ok(PlaceLogs, "SetObjectPosition / Rotation"))
+        mc_samp_log("SetObjectPosition: id %u at (%.2f, %.2f, %.2f)%s", (unsigned)id, pos[0], pos[1], pos[2],
+                    o->moving ? ", still moving to its target" : "");
+}
+
+void rpc_set_object_rot(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint16_t id = 0xFFFF;
+    float rot[3] = {};
+    if (!bs.Read(id) || !bs.Read(rot[0]) || !bs.Read(rot[1]) || !bs.Read(rot[2]))
+        return;
+    Obj *o = object_of(id, "SetObjectRotation");
+    if (!o || !finite3(rot))
+        return;
+    object_quat_from_axes(object_axes_from_degrees(rot[0], rot[1], rot[2]), o->q);
+    if (o->moving && o->rotate)
+        restart_move(*o, now_ms());  // putaran beransur ke sasaran dari putaran baru
+    place(id, *o, Zero, o->moving);
+    if (log_ok(PlaceLogs, "SetObjectPosition / Rotation"))
+        mc_samp_log("SetObjectRotation: id %u to (%.1f, %.1f, %.1f)", (unsigned)id, rot[0], rot[1], rot[2]);
+}
+
+void rpc_destroy_object(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint16_t id = 0xFFFF;
+    if (!bs.Read(id))
+        return;
+    Obj *o = object_of(id, "DestroyObject");
+    if (!o)
+        return;
+    if (o->created)
+        game::object_destroy(id);
+    *o = Obj();
+    Count--;
+    if (log_ok(DestroyLogs, "DestroyObject"))
+        mc_samp_log("DestroyObject: id %u (%u objects left)", (unsigned)id, (unsigned)Count);
+}
+
+void rpc_move_object(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint16_t id = 0xFFFF;
+    float current[3] = {}, target[3] = {}, speed = 0.0f, rot[3] = {};
+    if (!bs.Read(id) || !bs.Read(current[0]) || !bs.Read(current[1]) || !bs.Read(current[2]) || !bs.Read(target[0]) ||
+        !bs.Read(target[1]) || !bs.Read(target[2]) || !bs.Read(speed) || !bs.Read(rot[0]) || !bs.Read(rot[1]) ||
+        !bs.Read(rot[2]))
+        return;
+    Obj *o = object_of(id, "MoveObject");
+    if (!o)
+        return;
+    if (!finite3(target) || !std::isfinite(speed) || speed <= 0.0f)
+    {
+        if (log_ok(IgnoreLogs, "object RPC ignored"))
+            mc_samp_log("MoveObject ignored: id %u, speed %.2f or target not usable", (unsigned)id, speed);
+        return;
+    }
+    const uint32_t now = now_ms();
+    // client lama 19 Nov: henti dulu (putaran sekarang kekal), letak di kedudukan semasa server, baru gerak
+    o->moving = false;
+    if (finite3(current) && std::fabs(current[0]) < MaxCoord && std::fabs(current[1]) < MaxCoord &&
+        std::fabs(current[2]) < MaxCoord)
+        memcpy(o->pos, current, sizeof(o->pos));
+    memcpy(o->target, target, sizeof(o->target));
+    o->speed = speed;
+    o->rotate = finite3(rot) && rot[0] > NoRotation && rot[1] > NoRotation && rot[2] > NoRotation;
+    restart_move(*o, now);
+    if (o->rotate)
+        object_quat_from_axes(object_axes_from_degrees(rot[0], rot[1], rot[2]), o->q_target);
+    else
+        memcpy(o->q_target, o->q, sizeof(o->q_target));
+    o->moving = true;
+    if (log_ok(MoveLogs, "MoveObject"))
+    {
+        char turn[64] = "";
+        if (o->rotate)
+            snprintf(turn, sizeof(turn), ", turning to (%.1f, %.1f, %.1f)", rot[0], rot[1], rot[2]);
+        mc_samp_log("MoveObject: id %u from (%.2f, %.2f, %.2f) to (%.2f, %.2f, %.2f) at %.2f m/s (%.1f s)%s",
+                    (unsigned)id, o->pos[0], o->pos[1], o->pos[2], target[0], target[1], target[2], speed,
+                    o->total / speed, turn);
+    }
+}
+
+void rpc_stop_object(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint16_t id = 0xFFFF;
+    if (!bs.Read(id))
+        return;
+    Obj *o = object_of(id, "StopObject");
+    if (!o)
+        return;
+    if (!o->moving)
+    {
+        if (log_ok(MoveLogs, "MoveObject"))
+            mc_samp_log("StopObject: id %u was not moving", (unsigned)id);
+        return;
+    }
+    advance(id, *o, now_ms());  // kedudukan tepat sekarang
+    if (o->moving)
+    {
+        o->moving = false;
+        place(id, *o, Zero, false);
+    }
+    if (log_ok(MoveLogs, "MoveObject"))
+        mc_samp_log("StopObject: id %u stopped at (%.2f, %.2f, %.2f)", (unsigned)id, o->pos[0], o->pos[1], o->pos[2]);
+}
+}  // namespace
+
+ObjectAxes object_axes_from_degrees(float rx, float ry, float rz)
+{
+    // CMatrix::SetRotate (Code/Maths/Matrix.cpp): xx yx zx = right, xy yy zy = forward, xz yz zz = up
+    const float ax = rx * DegToRad, ay = ry * DegToRad, az = rz * DegToRad;
+    const float cax = std::cos(ax), sax = std::sin(ax), cay = std::cos(ay), say = std::sin(ay);
+    const float caz = std::cos(az), saz = std::sin(az);
+    ObjectAxes a;
+    a.right[0] = cay * caz - saz * sax * say;
+    a.right[1] = cay * saz + caz * sax * say;
+    a.right[2] = -cax * say;
+    a.forward[0] = -saz * cax;
+    a.forward[1] = cax * caz;
+    a.forward[2] = sax;
+    a.up[0] = say * caz + saz * sax * cay;
+    a.up[1] = say * saz - caz * sax * cay;
+    a.up[2] = cax * cay;
+    return a;
+}
+
+void object_quat_from_axes(const ObjectAxes &a, float q[4])
+{
+    // matriks putaran: lajur 0 = right, 1 = forward, 2 = up (m[baris][lajur])
+    const float m00 = a.right[0], m10 = a.right[1], m20 = a.right[2];
+    const float m01 = a.forward[0], m11 = a.forward[1], m21 = a.forward[2];
+    const float m02 = a.up[0], m12 = a.up[1], m22 = a.up[2];
+    const float tr = m00 + m11 + m22;
+    float x, y, z, w;
+    if (tr > 0.0f)
+    {
+        const float s = std::sqrt(tr + 1.0f) * 2.0f;
+        w = 0.25f * s;
+        x = (m21 - m12) / s;
+        y = (m02 - m20) / s;
+        z = (m10 - m01) / s;
+    }
+    else if (m00 > m11 && m00 > m22)
+    {
+        const float s = std::sqrt(1.0f + m00 - m11 - m22) * 2.0f;
+        w = (m21 - m12) / s;
+        x = 0.25f * s;
+        y = (m01 + m10) / s;
+        z = (m02 + m20) / s;
+    }
+    else if (m11 > m22)
+    {
+        const float s = std::sqrt(1.0f + m11 - m00 - m22) * 2.0f;
+        w = (m02 - m20) / s;
+        x = (m01 + m10) / s;
+        y = 0.25f * s;
+        z = (m12 + m21) / s;
+    }
+    else
+    {
+        const float s = std::sqrt(1.0f + m22 - m00 - m11) * 2.0f;
+        w = (m10 - m01) / s;
+        x = (m02 + m20) / s;
+        y = (m12 + m21) / s;
+        z = 0.25f * s;
+    }
+    const float len = std::sqrt(x * x + y * y + z * z + w * w);
+    q[0] = x / len;
+    q[1] = y / len;
+    q[2] = z / len;
+    q[3] = w / len;
+}
+
+ObjectAxes object_axes_from_quat(const float q[4])
+{
+    const float x = q[0], y = q[1], z = q[2], w = q[3];
+    ObjectAxes a;
+    a.right[0] = 1.0f - 2.0f * (y * y + z * z);
+    a.right[1] = 2.0f * (x * y + z * w);
+    a.right[2] = 2.0f * (x * z - y * w);
+    a.forward[0] = 2.0f * (x * y - z * w);
+    a.forward[1] = 1.0f - 2.0f * (x * x + z * z);
+    a.forward[2] = 2.0f * (y * z + x * w);
+    a.up[0] = 2.0f * (x * z + y * w);
+    a.up[1] = 2.0f * (y * z - x * w);
+    a.up[2] = 1.0f - 2.0f * (x * x + y * y);
+    return a;
+}
+
+void object_quat_slerp(const float a[4], const float b[4], float t, float out[4])
+{
+    float bb[4] = {b[0], b[1], b[2], b[3]};
+    float dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+    if (dot < 0.0f)  // laluan terpendek
+    {
+        dot = -dot;
+        for (float &v : bb)
+            v = -v;
+    }
+    float wa, wb;
+    if (dot > 0.9995f)
+    {
+        wa = 1.0f - t;
+        wb = t;
+    }
+    else
+    {
+        const float theta = std::acos(dot), s = std::sin(theta);
+        wa = std::sin((1.0f - t) * theta) / s;
+        wb = std::sin(t * theta) / s;
+    }
+    float len = 0.0f;
+    for (int i = 0; i < 4; i++)
+    {
+        out[i] = wa * a[i] + wb * bb[i];
+        len += out[i] * out[i];
+    }
+    len = std::sqrt(len);
+    for (int i = 0; i < 4; i++)
+        out[i] /= len;
+}
+
+void register_object_rpcs(RakClientInterface *k)
+{
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrCreateObject, rpc_create_object);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetObjectPos, rpc_set_object_pos);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetObjectRotation, rpc_set_object_rot);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrDestroyObject, rpc_destroy_object);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrMoveObject, rpc_move_object);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrStopObject, rpc_stop_object);
+}
+
+void objects_process()
+{
+    if (!Count)
+        return;
+    const uint32_t now = now_ms();
+    for (int i = 0; i < MaxObjects; i++)
+    {
+        Obj &o = Objects[i];
+        if (!o.used)
+            continue;
+        if (!o.created && (uint32_t)(now - o.retry_ms) >= RetryMs)
+        {
+            o.created = try_create((uint16_t)i, o);
+            if (o.created && log_ok(CreateLogs, "CreateObject"))
+                mc_samp_log("CreateObject: id %d created now (GTA object pool has space again)", i);
+        }
+        if (o.moving)
+            advance((uint16_t)i, o, now);  // belum dicipta: keadaan tetap bergerak, place() langkau GTA
+    }
+}
+
+void objects_reset()
+{
+    const size_t removed = Count;
+    for (int i = 0; i < MaxObjects; i++)
+    {
+        if (Objects[i].used && Objects[i].created)
+            game::object_destroy((uint16_t)i);
+        Objects[i] = Obj();
+    }
+    Count = 0;
+    CreateLogs = PlaceLogs = MoveLogs = DestroyLogs = IgnoreLogs = 0;
+    if (removed)
+        mc_samp_log("objects: %u removed (disconnect / gmx)", (unsigned)removed);
+}
+
+size_t objects_count()
+{
+    return Count;
+}
+}  // namespace mcsamp

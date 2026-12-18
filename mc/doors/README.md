@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (42 pintu, 31 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a 18 Dis 2026)
+## Senarai pintu (43 pintu, 31 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a 18 Dis 2026)
 
 Asas SA-MP:
 
@@ -71,7 +71,7 @@ Pintu had pool (SA-MP ON sahaja; OFF kekal saiz GTA asal, jadi cache CINFO mod O
 
 | # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
 |---|---|---|---|---|
-| 23 | `Code/Core/Pools.cpp` | `CPools::Initialise` (hujung) | `mc_samp_enlarge_pool();` | Pool `ColModel` 10150 → 50000. Kolisi objek SA-MP (`TEXDB\SAMPCOL.IMG`) + GTA lebih had asal: `CPool::New` pulang NULL, `new CColModel` bina atas NULL → crash alamat 0x0 dalam `CBoundingBox::CBoundingBox` dari `CFileLoader::LoadCollisionFileFirstTime` (uji iPhone 9 Dis 23:15 + 23:16, SA-MP ON, cache CINFO SA-MP belum ada). Client lama (`SAMP/mc_limits.ini` `colmodels` lalai 50000) dan kuzia15 (50000) guna saiz sama. Pool baru dibina sebelum `CColAccel::startCache`, jadi cache CINFO SA-MP ikut saiz baru. |
+| 23 | `Code/Core/Pools.cpp` | `CPools::Initialise` (hujung) | `mc_samp_enlarge_pool();` | Pool `ColModel` 10150 → 50000. Kolisi objek SA-MP (`TEXDB\SAMPCOL.IMG`) + GTA lebih had asal: `CPool::New` pulang NULL, `new CColModel` bina atas NULL → crash alamat 0x0 dalam `CBoundingBox::CBoundingBox` dari `CFileLoader::LoadCollisionFileFirstTime` (uji iPhone 9 Dis 23:15 + 23:16, SA-MP ON, cache CINFO SA-MP belum ada). Client lama (`SAMP/mc_limits.ini` `colmodels` lalai 50000) dan kuzia15 (50000) guna saiz sama. Pool baru dibina sebelum `CColAccel::startCache`, jadi cache CINFO SA-MP ikut saiz baru. S12a (18 Dis): had lain macam R5 `game/patches.cpp` ApplyGameLimitPatches: Objects 350 → 3000, PtrNode SingleLink 75000 → 100000, PtrNode DoubleLink 6000 → 8000, EntryInfoNode 500 → 5000, Buildings 14000 → 20000, Dummys 3500 → 4000, Vehicles 110 → 710, Peds + PedIntelligence 140 → 240, Task 500 → 1524, Event 200 → 456 (tak pernah kecilkan). |
 
 S5a keadaan pemain (13 Dis 2026):
 
@@ -152,6 +152,14 @@ ikut nama (tiada pintu).
 | # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 42 | `Code/FrontEnd/WidgetPlayerInfo.cpp` (fail sama dengan pintu #24) | `CWidgetPlayerInfo::Draw` (jam HUD), lepas `sprintf(TempString, "%02d:%02d", ...)` | `mc_samp_clock_text(TempString);` | Jam HUD tersorok bila tersambung SA-MP dan server belum `TogglePlayerClock(playerid, 1)` (teks kosong = tiada dilukis, macam SA-MP asal). Tak tersambung / SA-MP OFF: jam GTA biasa. |
+
+S12a objek server (18 Dis 2026; `mc/samp/game_mobile/object_gta.cpp`, teras `mc/samp/core/objects.cpp`). Cipta / letak
+/ putar / buang / gerak objek = fungsi GTA ikut nama (badan arahan skrip CREATE_OBJECT, SET_OBJECT_ROTATION,
+DELETE_OBJECT; tiada pintu). Satu pintu untuk had matriks (R5 patch "CPlaceable matrix array"):
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 43 | `Code/Core/Init_overlay.cpp` (fail sama dengan pintu #6) | `CGame::Init1`, lepas `CPlaceable::InitMatrixArray();` | `mc_samp_enlarge_matrices();` | Matriks CPlaceable 900 → 6000 macam R5. Bila habis, `CPlaceable::AllocateMatrix` ambil matriks entiti paling lama (entiti tu tinggal arah sahaja): objek server berputar jadi rata. SA-MP OFF: 900. |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

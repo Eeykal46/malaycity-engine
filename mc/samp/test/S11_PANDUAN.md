@@ -297,7 +297,7 @@ Test_D taip `/s11d` (game palsu tiada RenderWare): game palsu log kotak gambar 1
 466.1)`, objek id 2048 `(800.0, 225.0)-(1040.0, 466.1)`) + pelan pemetaan R5 teras setiap papar (`FAKE textdraw N model
 preview plan: ped model 105, rotation (-16.0, 0.0, -55.0), zoom 1.00, colours -1 / -1`, Infernus 3 / 1, M4 latar
 00000000, Sultan zum 0.80 warna 0 / 1, `vehicle model 538: train carriage 570 drawn as engine 538 like SA-MP`, bot 452,
-ped putaran 180, `none model 74`, `none model 18631: ... (SA-MP objects come in S12)`), tepat 9 pelan (tukar teks fon
+ped putaran 180, `none model 74`, `none model 18631: ... has no model info (SAMP.ide)`), tepat 9 pelan (tukar teks fon
 5 tiada pelan baru, macam R5 SetText). Game palsu: ped = id 0-311 tanpa 74, model >= 18000 tiada. Lukisan sebenar
 (RenderWare, GL) hanya di telefon: disahkan masa uji akhir.
 **CI 51ac8d2 lulus kali pertama** (18 Dis 17:10): PAWN 50259362190, SA-MP test 50259361877 (CI tempatan: 1714 semakan,

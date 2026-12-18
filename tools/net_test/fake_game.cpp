@@ -2034,7 +2034,8 @@ void textdraw_changed(uint16_t index)
     if (t->style == 5)
     {
         // S11d: pelan gambar model teras (pemetaan R5). Game palsu tiada maklumat model GTA: julat id SA (ped 0-311
-        // tanpa 74 yang tiada dalam peds.ide, objek SA-MP 18631+ belum ada = S12, jadi tanda soal 18631 pun belum)
+        // tanpa 74 yang tiada dalam peds.ide); ujian S11d anggap model 18000+ tiada maklumat, tanda soal 18631 pun
+        // (laluan "tiada gambar"). Telefon: SAMP.ide dimuat sejak S0, jadi 18631 ada (objek S12a guna maklumat sama).
         const int model = (int)(int16_t)t->model;
         const bool exists = model >= 0 && model < 18000 && model != 74;
         const PreviewPlan plan = textdraw_preview_plan(model, exists && model <= 311, exists, false);
@@ -2066,6 +2067,67 @@ void screen_size(float &w, float &h)
 // textdraw_changed)
 void textdraw_render_previews()
 {
+}
+
+// ---- S12a objek. Model: id 0..19999 ada maklumat kecuali ped 0..311 + kenderaan 400..611 (bukan objek) dan 19999
+// (dibuat tiada untuk ujian model tak wujud); 18631 tanda soal ada. Kolam objek GTA palsu 3000 (macam R5).
+namespace
+{
+bool FakeObjects[2000];
+int FakeObjectCount;
+
+void fake_object_log(const char *what, uint16_t id, const ObjectPose &p)
+{
+    // sudut z dari paksi forward (GTA: forward = (-sin z, cos z) bila x = y = 0)
+    // nilai sangat kecil (cos 90 dalam float) dicetak 0, bukan -0.00
+    float heading = std::atan2(-p.forward[0], p.forward[1]) * 57.2957795f;
+    if (heading < -0.05f)
+        heading += 360.0f;
+    if (std::fabs(heading) < 0.05f || heading > 359.95f)
+        heading = 0.0f;
+    const float up_z = std::fabs(p.up[2]) < 0.005f ? 0.0f : p.up[2];
+    mc_samp_log("FAKE %s id %u pos %.2f %.2f %.2f, up z %.2f, heading %.1f", what, (unsigned)id, p.pos[0], p.pos[1],
+                p.pos[2], up_z, heading);
+}
+}  // namespace
+
+int object_model_kind(int32_t model)
+{
+    if (model < 0 || model >= 20000 || model == 19999)
+        return 0;
+    if (model <= 311 || (model >= 400 && model <= 611))
+        return 2;
+    return 1;
+}
+
+bool object_create(uint16_t id, int32_t model, const ObjectPose &pose)
+{
+    if (id >= 2000 || object_model_kind(model) != 1 || FakeObjectCount >= 3000)
+        return false;
+    if (!FakeObjects[id])
+        FakeObjectCount++;
+    FakeObjects[id] = true;
+    char what[48];
+    snprintf(what, sizeof(what), "object_create model %d", (int)model);
+    fake_object_log(what, id, pose);
+    return true;
+}
+
+void object_destroy(uint16_t id)
+{
+    if (id >= 2000 || !FakeObjects[id])
+        return;
+    FakeObjects[id] = false;
+    FakeObjectCount--;
+    mc_samp_log("FAKE object_destroy id %u (%d objects in the GTA pool)", (unsigned)id, FakeObjectCount);
+}
+
+// semasa MoveObject dipanggil setiap frame: tak dilog (telefon tetapkan matriks + laju); letak / henti / sampai dilog
+void object_place(uint16_t id, const ObjectPose &pose, bool moving)
+{
+    if (id >= 2000 || !FakeObjects[id] || moving)
+        return;
+    fake_object_log("object_place", id, pose);
 }
 
 // S11c: kesan mod pilih (telefon: HUD + kawalan GTA disorok), log bila bertukar

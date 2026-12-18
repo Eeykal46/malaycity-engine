@@ -585,6 +585,22 @@ void textdraw_select_frame(bool selecting);
 // ---- S11d model preview fon 5: setiap frame, luar kemas kini kamera utama (pintu #1): textdraw fon 5 baru / bertukar
 // (textdraw_changed) dilukis ke tekstur (beberapa setiap frame), dilukis dalam pintu 2D #2 macam sprite fon 4.
 void textdraw_render_previews();
+// ---- S12a objek server (teras objects.cpp simpan keadaan + kira gerakan; jambatan object_gta.cpp). Id SA-MP
+// 0..1999. Kedudukan + paksi matriks GTA (CMatrix: right, forward, up) dikira teras dari darjah SA-MP.
+struct ObjectPose
+{
+    float pos[3];
+    float right[3], forward[3], up[3];
+    float speed[3];  // m/s semasa MoveObject (pemain berdiri atas objek dibawa), 0 = diam
+};
+// Model untuk objek: 0 = tiada maklumat model, 1 = boleh jadi objek, 2 = model ped / kenderaan (bukan objek).
+int object_model_kind(int32_t model);
+// Cipta macam arahan skrip CREATE_OBJECT + kedudukan tepat (tanpa jarak ke tapak, tanpa ClearSpaceForMissionEntity);
+// model dimuat oleh streaming GTA bila dekat. false = kolam objek GTA penuh.
+bool object_create(uint16_t id, int32_t model, const ObjectPose &pose);
+void object_destroy(uint16_t id);
+// SetObjectPosition / Rotation / StopObject / sampai sasaran: moving false. Setiap frame semasa MoveObject: true.
+void object_place(uint16_t id, const ObjectPose &pose, bool moving);
 
 }  // namespace game
 }  // namespace mcsamp

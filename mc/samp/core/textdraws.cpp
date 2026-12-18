@@ -613,7 +613,7 @@ PreviewPlan textdraw_preview_plan(int model, bool ped_model, bool has_info, bool
         }
         if (p.model == PreviewQuestionMark && !question_mark)
         {
-            p.why = "object 18631 (SA-MP question mark) is not loaded (SA-MP objects come in S12): nothing drawn";
+            p.why = "object 18631 (SA-MP question mark) has no model info (SAMP.ide): nothing drawn";
             return p;
         }
         p.kind = PreviewKind::Object;

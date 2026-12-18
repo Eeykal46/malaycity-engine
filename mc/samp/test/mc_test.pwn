@@ -121,10 +121,14 @@
 // tanpa latar (telus), lepas tu tengah jadi Sultan hitam lebih besar, enjin keretapi (gerabak 570 = enjin 538 macam
 // SA-MP), bot Speeder, lelaki pusing belakang, model 74 kanan (tiada gambar), model 19300 (tanda soal 18631 = S12, kosong
 // dulu), tukar teks (gambar kekal), sorok tengah, buang semua. Tengok sahaja; satu langkah setiap 3 s.
+// S12a: objek. Taip /s12a: tong sampah 1337 4 m di timur, dinding SA-MP 19353 di utara, dua tanda soal 18631 (model
+// 20001 tiada + model kenderaan 411), tong pindah + pusing 45, gelongsor 4 m (2 m/s), naik 2 m sambil pusing ke 90,
+// gelongsor jauh lalu dihenti selepas 2 s, dinding baring (x 90), objek global naik 3 m, buang semua. Tengok sahaja;
+// server cetak OnPlayerObjectMoved / OnObjectMoved.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S11d"
+#define TEST_PHASE "S12a"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -210,7 +214,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -4332,6 +4336,129 @@ public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
     return 1;
 }
 
+// ---- S12a objek ----
+// CreatePlayerObject / SetPlayerObjectPos / Rot / MovePlayerObject / StopPlayerObject / DestroyPlayerObject (RPC 44,
+// 45, 46, 99, 122, 47) + satu objek global (CreateObject / MoveObject / DestroyObject). Kedudukan ikut pemain.
+
+new S12aObj[MAX_PLAYERS][4], S12aGlobal = INVALID_OBJECT_ID, Float:S12aBase[MAX_PLAYERS][3];
+
+forward TestS12aStep(playerid);
+
+public OnPlayerObjectMoved(playerid, objectid)
+{
+    printf("[TEST S12A] OnPlayerObjectMoved: id %d, player object %d reached its target", playerid, objectid);
+    return 1;
+}
+
+public OnObjectMoved(objectid)
+{
+    printf("[TEST S12A] OnObjectMoved: global object %d reached its target", objectid);
+    return 1;
+}
+
+S12aDestroy(playerid)
+{
+    for (new i = 0; i < 4; i++)
+    {
+        if (S12aObj[playerid][i] != INVALID_OBJECT_ID)
+        {
+            DestroyPlayerObject(playerid, S12aObj[playerid][i]);
+            S12aObj[playerid][i] = INVALID_OBJECT_ID;
+        }
+    }
+    if (S12aGlobal != INVALID_OBJECT_ID)
+    {
+        DestroyObject(S12aGlobal);
+        S12aGlobal = INVALID_OBJECT_ID;
+    }
+}
+
+public TestS12aStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s12a"), delay = 3000, text[144];
+    new Float:x = S12aBase[playerid][0], Float:y = S12aBase[playerid][1], Float:z = S12aBase[playerid][2];
+    new a = S12aObj[playerid][0], b = S12aObj[playerid][1];
+    SetPVarInt(playerid, "s12a", step + 1);
+    switch (step)
+    {
+        case 1:
+        {
+            GetPlayerPos(playerid, x, y, z);
+            S12aBase[playerid][0] = x;
+            S12aBase[playerid][1] = y;
+            S12aBase[playerid][2] = z;
+            S12aObj[playerid][0] = CreatePlayerObject(playerid, 1337, x + 4.0, y, z, 0.0, 0.0, 0.0);
+            S12aObj[playerid][1] = CreatePlayerObject(playerid, 19353, x, y + 5.0, z + 1.0, 0.0, 0.0, 90.0);
+            S12aObj[playerid][2] = CreatePlayerObject(playerid, 20001, x - 2.0, y + 3.0, z, 0.0, 0.0, 0.0);
+            S12aObj[playerid][3] = CreatePlayerObject(playerid, 411, x + 2.0, y + 3.0, z, 0.0, 0.0, 0.0);
+            format(text, sizeof text, "[TEST S12A] step 1: objects %d (bin 1337), %d (SA-MP wall 19353), %d + %d (question marks)",
+                S12aObj[playerid][0], S12aObj[playerid][1], S12aObj[playerid][2], S12aObj[playerid][3]);
+            S5bSay(playerid, text);
+            printf("[TEST S12A] step 1 base %.1f %.1f %.1f", x, y, z);
+        }
+        case 2:
+        {
+            SetPlayerObjectPos(playerid, a, x + 4.0, y + 2.0, z);
+            SetPlayerObjectRot(playerid, a, 0.0, 0.0, 45.0);
+            S5bSay(playerid, "[TEST S12A] step 2: bin moved 2 m north at once, turned to 45");
+        }
+        case 3:
+        {
+            MovePlayerObject(playerid, a, x + 4.0, y + 6.0, z, 2.0);
+            S5bSay(playerid, "[TEST S12A] step 3: bin slides 4 m north at 2 m/s (2 s)");
+        }
+        case 4:
+        {
+            MovePlayerObject(playerid, a, x + 4.0, y + 6.0, z + 2.0, 1.0, 0.0, 0.0, 90.0);
+            S5bSay(playerid, "[TEST S12A] step 4: bin rises 2 m at 1 m/s while turning to 90");
+        }
+        case 5:
+        {
+            MovePlayerObject(playerid, a, x + 24.0, y + 6.0, z + 2.0, 2.0);
+            S5bSay(playerid, "[TEST S12A] step 5: bin starts a 20 m slide east (10 s), the server stops it after 2 s");
+            delay = 2000;
+        }
+        case 6:
+        {
+            StopPlayerObject(playerid, a);
+            S5bSay(playerid, "[TEST S12A] step 6: bin stopped about 4 m east");
+            delay = 2500;
+        }
+        case 7:
+        {
+            SetPlayerObjectRot(playerid, b, 90.0, 0.0, 0.0);
+            S5bSay(playerid, "[TEST S12A] step 7: SA-MP wall lies down (rot x 90)");
+            delay = 2500;
+        }
+        case 8:
+        {
+            S12aGlobal = CreateObject(1337, x - 4.0, y, z, 0.0, 0.0, 0.0);
+            MoveObject(S12aGlobal, x - 4.0, y, z + 3.0, 1.5);
+            format(text, sizeof text, "[TEST S12A] step 8: global object %d (bin 1337) rises 3 m in the west (2 s)", S12aGlobal);
+            S5bSay(playerid, text);
+        }
+        case 9:
+        {
+            S12aDestroy(playerid);
+            S5bSay(playerid, "[TEST S12A] step 9: all S12a objects destroyed");
+            delay = 1500;
+        }
+        default:
+        {
+            SetPVarInt(playerid, "s12a", 0);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S12A] done");
+            printf("[TEST S12A] done: id %d, all S12a steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    SetTimerEx("TestS12aStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- S11d gambar model (fon 5) ----
 // TextDrawSetPreviewModel / Rot / VehCol: medan RPC papar (134), jadi ubah = papar semula (macam SA-MP + open.mp).
 // Telefon lukis model ke tekstur 256 x 256 (pintu #1, awal frame) lalu lukis macam sprite. Kiri = ped (global), tengah =
@@ -4461,7 +4588,7 @@ public TestS11dStep(playerid)
             PlayerTextDrawSetPreviewModel(playerid, S11dObject[playerid], 19300);
             PlayerTextDrawShow(playerid, S11dObject[playerid]);
             print("[TEST S11D] step 9: object textdraw shown again: model 19300 (SA-MP draws question mark object 18631)");
-            S5bSay(playerid, "[TEST S11D] step 9: right side still empty (SA-MP shows a question mark here: SA-MP objects come in S12)");
+            S5bSay(playerid, "[TEST S11D] step 9: right side: SA-MP object 19300 from samp.img (no model info = question mark 18631)");
         }
         case 10:
         {
@@ -5283,6 +5410,23 @@ public OnPlayerCommandText(playerid, cmdtext[])
         printf("[TEST S11B] sequence started by /s11b (id %d)", playerid);
         SetPVarInt(playerid, "s11b", 1);
         SetTimerEx("TestS11bStep", 1000, false, "i", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s12a", true))
+    {
+        if (GetPVarInt(playerid, "s12a") > 0)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S12A] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S12A] /s12a received: the object test starts");
+        printf("[TEST S12A] sequence started by /s12a (id %d)", playerid);
+        for (new i = 0; i < 4; i++)
+        {
+            S12aObj[playerid][i] = INVALID_OBJECT_ID;
+        }
+        SetPVarInt(playerid, "s12a", 1);
+        SetTimerEx("TestS12aStep", 1000, false, "i", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s11d", true))

@@ -8,3 +8,11 @@
      TextureDatabaseRuntime::Load("mobile", false, DF_Default);
      TextureDatabaseRuntime::Load("txd", false, DF_Default);
      TextureDatabaseRuntime::Load("gta3", false, DF_Default);
+@@ -341,6 +342,7 @@
+     CPools::Initialise();
+ 
+     CPlaceable::InitMatrixArray();
++    mc_samp_enlarge_matrices();
+ 
+     CIniFile::LoadIniFile();
+ 
