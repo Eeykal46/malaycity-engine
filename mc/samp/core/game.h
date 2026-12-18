@@ -616,6 +616,11 @@ enum ObjectAttachKind
 };
 bool object_attach(uint16_t id, int kind, uint16_t target, bool local_player, const float offset[3],
                    const float rot[3]);
+// ---- S12d bahan objek (SetObjectMaterial jenis 1, CreateObject): indeks bahan 0..15 = bahan ke-n dalam geometri setiap
+// atomik model (client lama MC_ObjMatApplyCB). Tekstur dicari ikut txd + nama dalam pangkalan tekstur mudah alih
+// (macam sprite S11b); "none" / kosong / tiada = tekstur asal kekal. Warna ABGR (bait rendah = merah), 0 = warna asal.
+// Dilukis dalam pintu render objek (#45). Model -1 = mana-mana. Teks + warna kosong = bahan asal semula.
+void object_material(uint16_t id, int index, int32_t model, const char *txd, const char *texture, uint32_t color);
 // ---- S12c objek pada tulang pemain (teras player_objects.cpp simpan slot). Dipanggil bila slot dicipta / ditukar /
 // dibuang; jambatan cipta / buang objek GTA dan letak setiap frame di matriks tulang dalam pintu #44 (lepas
 // CRenderer::PreRender, macam client lama CWorld::ProcessPedsAfterPreRender).

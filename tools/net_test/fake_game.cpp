@@ -2149,6 +2149,20 @@ void object_place(uint16_t id, const ObjectPose &pose, bool moving)
         fake_object_log("object_place", id, pose);
 }
 
+// S12d: telefon cari tekstur dalam pangkalan tekstur + tukar bahan masa objek dilukis (pintu #45). Palsu: log.
+void object_material(uint16_t id, int index, int32_t model, const char *txd, const char *texture, uint32_t color)
+{
+    if (id >= 2000 || !FakeObjects[id])
+        return;
+    const bool keep = !texture || !texture[0] || !strcasecmp(texture, "none");
+    if (keep)
+        mc_samp_log("FAKE object_material id %u index %d: texture kept, colour 0x%08X", (unsigned)id, index,
+                    (unsigned)color);
+    else
+        mc_samp_log("FAKE object_material id %u index %d: texture \"%s\" (txd \"%s\", model %d), colour 0x%08X",
+                    (unsigned)id, index, texture, txd ? txd : "", (int)model, (unsigned)color);
+}
+
 // S12b: telefon lekat objek GTA ke kenderaan / objek / ped (GTA letak setiap frame). Palsu: sasaran mesti ada, log
 // sekali setiap kali lekat bertukar.
 bool object_attach(uint16_t id, int kind, uint16_t target, bool local_player, const float offset[3], const float rot[3])

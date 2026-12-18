@@ -5,7 +5,7 @@
 // UpdateRpHAnim, matriks tulang RpHAnimHierarchyGetMatrixArray[RpHAnimIDGetIndex], kedudukan = tulang x offset,
 // RwMatrixRotate X / Y / Z PRECONCAT, skala paksi, Remove + matriks + Add) tetapi GTA dipanggil ikut nama dari pintu
 // #44 (hujung CWorld::ProcessPedsAfterPreRender: tulang ped dah dikemas kini oleh CRenderer::PreRender frame ni, macam
-// GTA letak CHandObject). Tiada hook. Warna bahan = S12d.
+// GTA letak CHandObject). Tiada hook. S12d: warna bahan 1 + 2 (material_gta.cpp, pintu render #45).
 #include "../core/game.h"
 #include "../core/network.h"
 #include "../core/player_objects.h"
@@ -49,6 +49,7 @@ void destroy(Live &l)
     CObject *o = object_of(l);
     if (o)
     {
+        mcsamp::game::materials_clear(o);  // S12d warna bahan
         // arahan skrip DELETE_OBJECT
         CWorld::Remove(o);
         CWorld::RemoveReferencesToDeletedObject(o);
@@ -66,8 +67,9 @@ void hide(Live &l)
     l.added = false;
 }
 
-// badan CREATE_OBJECT tanpa kedudukan skrip; client lama: tiada kolisi (objek tak tolak ped / kenderaan)
-bool create(Live &l, int32 model)
+// badan CREATE_OBJECT tanpa kedudukan skrip; client lama: tiada kolisi (objek tak tolak ped / kenderaan). S12d: warna
+// bahan 1 + 2 = bahan indeks 0 + 1 (R5 SetMaterial(-1, 0 / 1, tiada tekstur, warna) bila bukan 0)
+bool create(Live &l, int32 model, const uint32_t color[2])
 {
     if (CPools::GetObjectPool().GetNoOfFreeSpaces() <= 0 || mcsamp::game::object_model_kind(model) != 1)
         return false;
@@ -78,6 +80,9 @@ bool create(Live &l, int32 model)
         return false;
     o->ObjectCreatedBy = MISSION_OBJECT;
     o->SetUsesCollision(false);
+    for (int i = 0; i < 2; i++)
+        if (color[i])
+            mcsamp::game::materials_set(o, i, NULL, color[i]);
     l.handle = CPools::GetObjectPool().GetIndex(o);
     l.added = false;
     return true;
@@ -181,7 +186,7 @@ extern "C" void mc_samp_peds_after_prerender(void)
         }
         if (l.handle >= 0 && !object_of(l))
             l.handle = -1;  // GTA dah buang objek (tak patut untuk MISSION_OBJECT): cipta semula
-        if (l.handle < 0 && !create(l, r.object->model))
+        if (l.handle < 0 && !create(l, r.object->model, r.object->color))
             continue;  // kolam objek penuh: cuba lagi frame seterusnya
         if (!place(l, ped, *r.object))
             hide(l);

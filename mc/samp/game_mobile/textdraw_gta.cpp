@@ -320,3 +320,19 @@ void draw_textdraws()
 }
 }  // namespace game
 }  // namespace mcsamp
+
+namespace mcsamp
+{
+namespace game
+{
+// S12d bahan objek: carian sama dengan sprite fon 4 (txd = nama induk, semua pangkalan tekstur)
+RwTexture *find_texture(const char *txd, const char *texture, const char **from)
+{
+    const char *where = "";
+    RwTexture *t = find_sprite(txd ? txd : "", texture ? texture : "", &where);
+    if (from)
+        *from = where;
+    return t;
+}
+}  // namespace game
+}  // namespace mcsamp

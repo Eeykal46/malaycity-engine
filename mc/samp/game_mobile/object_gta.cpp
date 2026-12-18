@@ -11,10 +11,14 @@
 #include "../core/game.h"
 #include "remote_gta.h"
 
+#include "mc_samp.h"
+
 #include "Code/Core/Pools.h"
 #include "Code/Core/player.h"
 #include "Code/Peds/PlayerPed.h"
 #include "Code/Vehicles/Vehicle.h"
+
+#include <strings.h>
 #include "Code/Core/World.h"
 #include "Code/ModelInfo/ModelInfo.h"
 #include "Code/Objects/CutsceneObject.h"  // kolam objek GTA: CPool<CObject, CCutsceneObject>
@@ -101,6 +105,7 @@ void object_destroy(uint16_t id)
     CObject *o = object_of(id);
     if (!o)
         return;
+    materials_clear(o);  // S12d
     // arahan skrip DELETE_OBJECT
     CWorld::Remove(o);
     CWorld::RemoveReferencesToDeletedObject(o);
@@ -147,6 +152,30 @@ bool object_attach(uint16_t id, int kind, uint16_t target, bool local_player, co
     const float k = 3.14159265f / 180.0f;
     o->AttachEntityToEntity(to, CVector(offset[0], offset[1], offset[2]), CVector(rot[0] * k, rot[1] * k, rot[2] * k));
     return true;
+}
+
+// S12d: tekstur bahan dicari sekali (bila server tetapkan), dipakai setiap kali objek dilukis (material_gta.cpp)
+void object_material(uint16_t id, int index, int32_t model, const char *txd, const char *texture, uint32_t color)
+{
+    CObject *o = object_of(id);
+    if (!o)
+        return;
+    // client lama UJI42: "none" / kosong = tekstur asal kekal, warna sahaja (SA-MP PC)
+    const bool keep = !texture || !texture[0] || !strcasecmp(texture, "none");
+    const char *from = "";
+    RwTexture *t = keep ? NULL : find_texture(txd, texture, &from);
+    static unsigned logs;
+    if (!keep && ++logs <= 40)
+    {
+        if (t)
+            mc_samp_log("object %u material %d: texture \"%s\" (txd \"%s\", model %d) from texture database %s",
+                        (unsigned)id, index, texture, txd, (int)model, from);
+        else
+            mc_samp_log("object %u material %d: texture \"%s\" (txd \"%s\") not in the phone texture databases, "
+                        "original texture kept",
+                        (unsigned)id, index, texture, txd);
+    }
+    materials_set(o, index, t, color);
 }
 
 void object_place(uint16_t id, const ObjectPose &pose, bool moving)

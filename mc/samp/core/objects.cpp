@@ -20,11 +20,16 @@
 #include "network.h"
 #include "network_internal.h"
 #include "surfing.h"
+#include "text.h"
+
+#include "StringCompressor.h"
 
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <map>
+#include <string>
 
 namespace mcsamp
 {
@@ -61,6 +66,24 @@ struct Obj
 
 Obj Objects[MaxObjects];
 size_t Count;
+
+// S12d bahan objek (CreateObject + SetObjectMaterial 84): kunci id x 16 + indeks. Jenis 1 = bahan (model, txd,
+// tekstur, warna ABGR), jenis 2 = teks bahan (S12e: disimpan, belum dilukis).
+constexpr int MaterialSlots = 16;  // MAX_OBJECT_MATERIAL_SLOTS
+struct Material
+{
+    uint8_t type = 0;
+    int32_t model = -1;
+    char txd[33] = "", texture[33] = "";
+    uint32_t color = 0;
+    // teks bahan
+    uint8_t size = 0, font_size = 0, bold = 0, align = 0;
+    char font[33] = "";
+    uint32_t font_color = 0, back_color = 0;
+    std::string text;
+};
+std::map<uint32_t, Material> Materials;
+unsigned MaterialLogs;
 unsigned CreateLogs, PlaceLogs, MoveLogs, DestroyLogs, IgnoreLogs, AttachLogs;
 const char *const AttachNames[] = {"nothing", "vehicle", "object", "player"};
 const float Zero[3] = {0.0f, 0.0f, 0.0f};
@@ -105,6 +128,101 @@ Obj *object_of(uint16_t id, const char *what)
     if (log_ok(IgnoreLogs, "object RPC ignored"))
         mc_samp_log("%s ignored: object %u does not exist", what, (unsigned)id);
     return nullptr;
+}
+
+// str8 (u8 panjang + bait) ke out (maks 32 aksara macam R5 / client lama: panjang lebih = false, tak dipakai)
+bool read_str8(RakNet::BitStream &bs, char *out, size_t size)
+{
+    uint8_t length = 0;
+    char buffer[256];
+    if (!bs.Read(length) || !bs.Read(buffer, length))
+        return false;
+    buffer[length] = 0;
+    if (strlen(buffer) >= size)
+    {
+        out[0] = 0;
+        return true;  // bait tetap dibaca (strim kekal sejajar), nama terlalu panjang = kosong
+    }
+    memcpy(out, buffer, strlen(buffer) + 1);
+    return true;
+}
+
+// Satu bahan dari strim (CreateObject selepas bilangan, SetObjectMaterial selepas id): u8 jenis, u8 indeks, data.
+bool read_material(RakNet::BitStream &bs, uint8_t &index, Material &m)
+{
+    if (!bs.Read(m.type) || !bs.Read(index))
+        return false;
+    if (m.type == 1)
+    {
+        uint16_t model = 0xFFFF;
+        if (!bs.Read(model) || !read_str8(bs, m.txd, sizeof(m.txd)) || !read_str8(bs, m.texture, sizeof(m.texture)) ||
+            !bs.Read(m.color))
+            return false;
+        m.model = model == 0xFFFF || model > 20000 ? -1 : model;  // R5 FUNC_1001B070
+        return true;
+    }
+    if (m.type == 2)
+    {
+        char text[2049] = "";
+        if (!bs.Read(m.size) || !read_str8(bs, m.font, sizeof(m.font)) || !bs.Read(m.font_size) || !bs.Read(m.bold) ||
+            !bs.Read(m.font_color) || !bs.Read(m.back_color) || !bs.Read(m.align) ||
+            !stringCompressor->DecodeString(text, (int)sizeof(text) - 1, &bs))
+            return false;
+        m.text = text;
+        return true;
+    }
+    return false;  // jenis tak dikenali: format strim tak diketahui, berhenti
+}
+
+void apply_material(uint16_t id, uint8_t index, const Material &m)
+{
+    if (m.type == 1 && Objects[id].created)
+        game::object_material(id, index, m.model, m.txd, m.texture, m.color);
+}
+
+void apply_materials(uint16_t id)
+{
+    for (auto it = Materials.lower_bound((uint32_t)id * MaterialSlots);
+         it != Materials.end() && it->first < (uint32_t)(id + 1) * MaterialSlots; ++it)
+        apply_material(id, (uint8_t)(it->first % MaterialSlots), it->second);
+}
+
+void forget_materials(uint16_t id)
+{
+    Materials.erase(Materials.lower_bound((uint32_t)id * MaterialSlots),
+                    Materials.lower_bound((uint32_t)(id + 1) * MaterialSlots));
+}
+
+bool material_log_ok()
+{
+    if (MaterialLogs < MaxLogs)
+    {
+        MaterialLogs++;
+        return true;
+    }
+    if (MaterialLogs == MaxLogs)
+    {
+        MaterialLogs++;
+        mc_samp_log("object materials: more than %u messages this session, not logged any more", MaxLogs);
+    }
+    return false;
+}
+
+void log_material(const char *what, uint16_t id, uint8_t index, const Material &m)
+{
+    if (!material_log_ok())
+        return;
+    if (m.type == 1)
+    {
+        mc_samp_log("%s: id %u index %u: model %d, txd \"%s\", texture \"%s\", colour 0x%08X (ABGR)", what, (unsigned)id,
+                    (unsigned)index, (int)m.model, m.txd, m.texture, (unsigned)m.color);
+        return;
+    }
+    const std::string shown = json_cp1252(m.text.c_str(), 60);
+    mc_samp_log("%s: id %u index %u: text \"%s\" (material size %u, font \"%s\" %u%s, colour 0x%08X, background "
+                "0x%08X, align %u) not drawn yet",
+                what, (unsigned)id, (unsigned)index, shown.c_str(), (unsigned)m.size, m.font, (unsigned)m.font_size,
+                m.bold ? " bold" : "", (unsigned)m.font_color, (unsigned)m.back_color, (unsigned)m.align);
 }
 
 void place(uint16_t id, const Obj &o, const float speed[3], bool moving)
@@ -195,7 +313,7 @@ void rpc_create_object(RPCParameters *r)
         ok = bs.Read(offset[0]) && bs.Read(offset[1]) && bs.Read(offset[2]) && bs.Read(offset_rot[0]) &&
              bs.Read(offset_rot[1]) && bs.Read(offset_rot[2]) && bs.Read(sync_rotation);
     if (ok)
-        bs.Read(materials);  // butiran bahan: S12b
+        bs.Read(materials);
     if (!ok || id >= MaxObjects || !finite3(pos))
     {
         if (log_ok(IgnoreLogs, "object RPC ignored"))
@@ -210,6 +328,7 @@ void rpc_create_object(RPCParameters *r)
         if (Objects[id].created)
             game::object_destroy(id);
         surf_object_destroyed(id);
+        forget_materials(id);
         Objects[id] = Obj();
         Count--;
         if (log_ok(CreateLogs, "CreateObject"))
@@ -244,6 +363,23 @@ void rpc_create_object(RPCParameters *r)
     }
     Count++;
     o.created = try_create(id, o);
+    // S12d: semua bahan dalam CreateObject (client lama UJI42: [jenis][indeks][data] x bilangan, macam 0.3.7 / open.mp)
+    forget_materials(id);
+    for (unsigned i = 0; i < materials && i < (unsigned)MaterialSlots; i++)
+    {
+        uint8_t index = 0;
+        Material m;
+        if (!read_material(bs, index, m))
+            break;
+        if (index >= MaterialSlots)
+            continue;
+        if (m.type == 1 && strlen(m.txd) < 32 && strlen(m.texture) < 32)
+            Materials[(uint32_t)id * MaterialSlots + index] = m;
+        else if (m.type == 2 && strlen(m.font) < 32 && !m.text.empty())
+            Materials[(uint32_t)id * MaterialSlots + index] = m;
+        log_material("CreateObject material", id, index, m);
+    }
+    apply_materials(id);
     if (log_ok(CreateLogs, "CreateObject"))
     {
         mc_samp_log("CreateObject: id %u, model %d at (%.2f, %.2f, %.2f), rot (%.1f, %.1f, %.1f)%s (%u objects)",
@@ -255,8 +391,6 @@ void rpc_create_object(RPCParameters *r)
             n += snprintf(extra + n, sizeof(extra) - n, ", draw distance %.1f", draw);
         if (no_camera)
             n += snprintf(extra + n, sizeof(extra) - n, ", no camera collision");
-        if (materials && n < sizeof(extra))
-            n += snprintf(extra + n, sizeof(extra) - n, ", %u material slots", (unsigned)materials);
         if (n)
             mc_samp_log("CreateObject: id %u, not applied yet: %s", (unsigned)id, extra + 2);
         if (o.attach)
@@ -264,6 +398,29 @@ void rpc_create_object(RPCParameters *r)
                         (unsigned)id, AttachNames[o.attach], (unsigned)o.attach_to, offset[0], offset[1], offset[2],
                         offset_rot[0], offset_rot[1], offset_rot[2], sync_rotation ? ", sync rotation" : "");
     }
+}
+
+// SetObjectMaterial / SetObjectMaterialText / SetPlayerObject* (RPC 84): u16 id, satu bahan
+void rpc_object_material(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint16_t id = 0xFFFF;
+    uint8_t index = 0;
+    Material m;
+    if (!bs.Read(id) || !read_material(bs, index, m))
+        return;
+    Obj *o = object_of(id, m.type == 2 ? "SetObjectMaterialText" : "SetObjectMaterial");
+    if (!o || index >= MaterialSlots)
+        return;
+    if ((m.type == 1 && (strlen(m.txd) >= 32 || strlen(m.texture) >= 32)) || (m.type == 2 && m.text.empty()))
+        return;  // R5: nama tekstur / fon >= 32 atau teks kosong = abai
+    // client lama UJI42: bahan biasa ganti teks bahan pada indeks sama (dan sebaliknya)
+    Materials[(uint32_t)id * MaterialSlots + index] = m;
+    log_material(m.type == 2 ? "SetObjectMaterialText" : "SetObjectMaterial", id, index, m);
+    if (m.type == 1)
+        apply_material(id, index, m);
+    else if (o->created)
+        game::object_material(id, index, -1, "", "", 0);  // teks (S12e) ganti bahan biasa: bahan asal semula
 }
 
 void rpc_attach_to_player(RPCParameters *r)
@@ -351,6 +508,7 @@ void rpc_destroy_object(RPCParameters *r)
     if (o->created)
         game::object_destroy(id);
     surf_object_destroyed(id);
+    forget_materials(id);
     *o = Obj();
     Count--;
     if (log_ok(DestroyLogs, "DestroyObject"))
@@ -551,6 +709,7 @@ void register_object_rpcs(RakClientInterface *k)
     k->RegisterAsRemoteProcedureCall(&RPC_ScrMoveObject, rpc_move_object);
     k->RegisterAsRemoteProcedureCall(&RPC_ScrStopObject, rpc_stop_object);
     k->RegisterAsRemoteProcedureCall(&RPC_ScrAttachObjectToPlayer, rpc_attach_to_player);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetObjectMaterial, rpc_object_material);
 }
 
 void objects_process()
@@ -566,6 +725,8 @@ void objects_process()
         if (!o.created && (uint32_t)(now - o.retry_ms) >= RetryMs)
         {
             o.created = try_create((uint16_t)i, o);
+            if (o.created)
+                apply_materials((uint16_t)i);
             if (o.created && log_ok(CreateLogs, "CreateObject"))
                 mc_samp_log("CreateObject: id %d created now (GTA object pool has space again)", i);
         }
@@ -602,7 +763,8 @@ void objects_reset()
         Objects[i] = Obj();
     }
     Count = 0;
-    CreateLogs = PlaceLogs = MoveLogs = DestroyLogs = IgnoreLogs = AttachLogs = 0;
+    Materials.clear();
+    CreateLogs = PlaceLogs = MoveLogs = DestroyLogs = IgnoreLogs = AttachLogs = MaterialLogs = 0;
     if (removed)
         mc_samp_log("objects: %u removed (disconnect / gmx)", (unsigned)removed);
 }

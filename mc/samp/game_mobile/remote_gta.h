@@ -84,5 +84,12 @@ void siren_remove(const CVehicle *v);
 // objek server). Untuk surfing objek (surf_gta.cpp, remote_gta.cpp).
 CObject *object_entity(uint16_t id);
 uint16_t object_id_of(const CEntity *e);
+// S12d (material_gta.cpp): bahan objek ikut entiti GTA (indeks 0..15, tekstur dipegang, warna ABGR; kedua-dua kosong
+// = bahan asal), dipakai dalam pintu render #45. Dibuang sebelum objek dipadam.
+void materials_set(const CEntity *e, int index, RwTexture *texture, uint32_t abgr);
+void materials_clear(const CEntity *e);
+// S12d (textdraw_gta.cpp): tekstur txd + nama dari pangkalan tekstur mudah alih (sprite S11b); refCount + 1 (lepas =
+// RwTextureDestroy), NULL = tiada. from = nama pangkalan.
+RwTexture *find_texture(const char *txd, const char *texture, const char **from);
 }  // namespace game
 }  // namespace mcsamp

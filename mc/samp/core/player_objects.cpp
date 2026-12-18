@@ -123,7 +123,8 @@ void rpc_attached_object(RPCParameters *r)
                     samp_bone_name((int)bone), gta_bone, o.offset[0], o.offset[1], o.offset[2], o.rot[0], o.rot[1],
                     o.rot[2], o.scale[0], o.scale[1], o.scale[2]);
         if (o.color[0] || o.color[1])
-            mc_samp_log("SetPlayerAttachedObject: player %u slot %u: material colours 0x%08X / 0x%08X not applied yet",
+            mc_samp_log("SetPlayerAttachedObject: player %u slot %u: material colours 0x%08X / 0x%08X (ABGR) on materials "
+                        "0 / 1",
                         (unsigned)player, (unsigned)slot, (unsigned)o.color[0], (unsigned)o.color[1]);
     }
 }

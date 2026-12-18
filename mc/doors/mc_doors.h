@@ -65,6 +65,11 @@ void mc_samp_enlarge_matrices(void);
 // objek SetPlayerAttachedObject diletak di tulang ped (client lama ProcessAttachedObjects).
 void mc_samp_peds_after_prerender(void);
 
+// S12d CObject::Render, sebelum + selepas CEntity::Render: bahan objek server (tekstur / warna) ditukar untuk objek
+// ni sahaja lalu dipulihkan (geometri dikongsi model). object = CObject * (this).
+void mc_samp_object_render_begin(void *object);
+void mc_samp_object_render_end(void *object);
+
 // S5 CWidgetPlayerInfo::DrawWanted, lepas baca tahap wanted GTA: SA-MP ON = bintang ikut SetPlayerWantedLevel server
 // (paparan sahaja, polis GTA tak dipanggil, macam SA-MP PC), tiada bintang parol.
 void mc_samp_wanted_display(int *level, int *parole);

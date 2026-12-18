@@ -3,7 +3,7 @@
 // bit cipta, [u32 model, u32 tulang SA-MP 1-18, vec3 offset, vec3 putaran, vec3 skala, u32 warna 1, u32 warna 2]).
 // Teras simpan slot (pemain sendiri + pemain lain dalam strim); jambatan (game_mobile/player_object_gta.cpp) cipta
 // objek GTA dan letak setiap frame di matriks tulang ped selepas CRenderer::PreRender (pintu #44, macam client lama
-// CWorld::ProcessPedsAfterPreRender). Warna bahan = S12d.
+// CWorld::ProcessPedsAfterPreRender). S12d: warna bahan 1 + 2 = bahan 0 + 1 (jambatan material_gta.cpp).
 #pragma once
 
 #include <cstddef>
@@ -23,7 +23,7 @@ struct PlayerObject
     float offset[3] = {0.0f, 0.0f, 0.0f};
     float rot[3] = {0.0f, 0.0f, 0.0f};   // darjah, diputar paksi tempatan X, Y, Z (RwMatrixRotate PRECONCAT)
     float scale[3] = {1.0f, 1.0f, 1.0f};
-    uint32_t color[2] = {0, 0};          // warna bahan 1 + 2 dari server (S12d)
+    uint32_t color[2] = {0, 0};          // warna bahan 1 + 2 dari server (ABGR), 0 = warna asal
     uint32_t version = 0;                // bertambah setiap kali slot ditukar (jambatan cipta semula objek)
 };
 

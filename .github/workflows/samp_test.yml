@@ -274,11 +274,14 @@ jobs:
           # MC_Walker log Test_D surfing on object), papan berhenti = surfing henti.
           # S12c ~21 s: SetPlayerAttachedObject slot 0-5 (kepala, tangan kanan, belakang skala 1.5, lengan bawah + warna
           # bahan = S12d, tulang 19 diabaikan, model kenderaan = tanda soal), slot 0 ditukar, slot 1 dibuang, semua
-          # dibuang. Game palsu log slot dari teras; MC_Walker nampak slot Test_D. /q selepas S12c.
+          # dibuang. Game palsu log slot dari teras; MC_Walker nampak slot Test_D.
+          # S12d ~18 s: SetObjectMaterial warna sahaja ("none"), tekstur egg_texts / easter_egg01, SetObjectMaterialText
+          # (dibaca + dilog, dilukis S12e), SetPlayerObjectMaterial, AttachObjectToVehicle = CreateObject semula dengan 2
+          # bahan. Warna sampai ABGR (skrip ARGB). Game palsu log bahan. /q selepas S12d.
           mkdir -p /tmp/mc_samp_test/Test_D/SAMP/fonts
           python3 -c "import sys; sys.stdout.buffer.write(b'\x00\x01\x00\x00' + bytes(range(256)) * 8 + b'\x7f')" \
             > /tmp/mc_samp_test/Test_D/SAMP/fonts/gtaweap3.ttf
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 1441 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 1465 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -412,7 +415,7 @@ jobs:
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 1431 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 1455 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -422,7 +425,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/s11a wait:42 cmd:/s11b wait:26 cmd:/s11c wait:40 cmd:/s11d wait:42 cmd:/s12a wait:30 cmd:/s12b wait:28 cmd:/s12c wait:26 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/s11a wait:42 cmd:/s11b wait:26 cmd:/s11c wait:40 cmd:/s11d wait:42 cmd:/s12a wait:30 cmd:/s12b wait:28 cmd:/s12c wait:26 cmd:/s12d wait:22 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
@@ -791,13 +794,22 @@ jobs:
             "line:FAKE player_object player|slot 0: model 18645, GTA bone 5" \
             "line:(you) slot 1: model 1210 on bone 6 (right hand, GTA bone 24)" \
             "line:(you) slot 2: model 371 on bone 1 (spine, GTA bone 3)|scale (1.50, 1.50, 1.50)" \
-            "line:(you) slot 3: model 18645 on bone 14 (right forearm, GTA bone 23)" "line:slot 3: material colours|not applied yet" \
+            "line:(you) slot 3: model 18645 on bone 14 (right forearm, GTA bone 23)" "line:slot 3: material colours|(ABGR) on materials 0 / 1" \
             "line:SetPlayerAttachedObject ignored: player|slot 4, bone 19 (SA-MP bones 1-18), old object kept" \
             "line:slot 5 model 411 is a ped / vehicle model, question mark 18631 instead (like SA-MP)" \
             "line:FAKE player_object player|slot 5: model 18631, GTA bone 34" \
             "line:(you) slot 0: model 19006 on bone 2 (head, GTA bone 5)" \
             "line:(you) slot 1 removed" "line:FAKE player_object player|slot 1 removed" "line:(you) slot 5 removed" \
             "log:[TEST S12C] done" \
+            "line:SetObjectMaterial: id|index 0: model -1, txd \"none\", texture \"none\", colour 0xFF0000FF (ABGR)" \
+            "line:FAKE object_material id|index 0: texture kept, colour 0xFF0000FF" \
+            "line:SetObjectMaterial: id|index 0: model 19341, txd \"egg_texts\", texture \"easter_egg01\", colour 0xFFFFFFFF (ABGR)" \
+            "line:FAKE object_material id|index 0: texture \"easter_egg01\" (txd \"egg_texts\", model 19341), colour 0xFFFFFFFF" \
+            "line:SetObjectMaterialText: id|index 1: text \"MALAYCITY\" (material size 90, font \"Arial\" 28 bold|not drawn yet" \
+            "line:SetObjectMaterial: id|colour 0xFF00FF00 (ABGR)" \
+            "line:CreateObject material: id|index 0: model -1, txd \"none\", texture \"none\", colour 0xFF0000FF (ABGR)" \
+            "line:CreateObject material: id|index 1: text \"MALAYCITY\"" \
+            "log:[TEST S12D] done" \
             "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
             "line:crash report: running:" "line:crash report: last SA-MP log lines:" \
             > client_d.log 2>&1 || rd=$?
@@ -1090,6 +1102,8 @@ jobs:
           check_server "\[TEST S12C\] sequence started by /s12c" 1
           check_server "\[TEST S12C\] step 6: slots used: 0 1 2 3" 1
           check_server "\[TEST S12C\] done" 1
+          check_server "\[TEST S12D\] sequence started by /s12d" 1
+          check_server "\[TEST S12D\] done" 1
           n=$(grep -c "\[SAMP\] FAKE textdraw [0-9]* model preview plan:" client_d.log || true)
           if [ "$n" -eq 9 ]; then echo "CHECK client Test_D model preview plans x$n PASS"; else echo "CHECK client Test_D model preview plans x$n (need exactly 9) FAIL"; rs=1; fi
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)

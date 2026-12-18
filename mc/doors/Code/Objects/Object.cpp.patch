@@ -1,0 +1,12 @@
+--- a/src/Code/Objects/Object.cpp
++++ b/src/Code/Objects/Object.cpp
+@@ -700,7 +700,9 @@
+         }
+     }
+ 
++    mc_samp_object_render_begin(this);
+     CEntity::Render();
++    mc_samp_object_render_end(this);
+ }
+ 
+ void CObject::SpecialEntityPreCollisionStuff(CPhysical *pPhysical, bool bDoingShift, bool &bSkipTestEntirely,

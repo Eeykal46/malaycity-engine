@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (44 pintu, 31 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c 18 Dis 2026)
+## Senarai pintu (45 pintu, 32 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026)
 
 Asas SA-MP:
 
@@ -168,6 +168,13 @@ kini (client lama ganti CWorld::ProcessPedsAfterPreRender); GTA sendiri letak CH
 | # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 44 | `Code/Core/World.cpp` (fail sama dengan pintu #26 + #41) | `CWorld::ProcessPedsAfterPreRender` (hujung, lepas gelung ped) | `mc_samp_peds_after_prerender();` | Objek tulang pemain diletak di matriks tulang frame ni (CRenderer::PreRender dah kemas kini tulang): tiada ketinggalan satu frame. SA-MP OFF: pulang terus. |
+
+S12d bahan objek (18 Dis 2026; `mc/samp/game_mobile/material_gta.cpp`, teras `mc/samp/core/objects.cpp`). Client
+lama hook CObject::Render (tukar tekstur / warna bahan setiap atomik, lukis, pulih). Kita: dua baris dalam fungsi sama.
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 45 | `Code/Objects/Object.cpp` | `CObject::Render`, sebelum + selepas `CEntity::Render();` | `mc_samp_object_render_begin(this);` + `mc_samp_object_render_end(this);` | SetObjectMaterial (tekstur / warna) + warna objek tulang untuk objek server sahaja, dipulihkan selepas dilukis (geometri dikongsi semua salinan model). SA-MP OFF / tiada bahan: pulang terus. |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

@@ -132,10 +132,13 @@
 // S12c: objek pada tulang. Taip /s12c: topi keledar di kepala, beg bimbit di tangan kanan, beg payung terjun besar
 // (skala 1.5) di belakang, topi keledar berwarna di lengan bawah kanan (warna = S12d), tulang 19 (diabaikan), model
 // kenderaan (tanda soal), kepala tukar jadi cermin mata, beg bimbit dibuang, lepas tu semua dibuang. Tengok sahaja.
+// S12d: bahan objek. Taip /s12d: dinding SA-MP timur jadi merah (warna sahaja), dinding barat jadi tekstur telur Easter
+// SA-MP (egg_texts / easter_egg01), teks bahan "MALAYCITY" di dinding merah (dilukis S12e), tong objek pemain jadi
+// hijau, dinding merah dilekat ke Sultan baru (server cipta semula objek dengan bahan dalam CreateObject), buang semua.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S12c"
+#define TEST_PHASE "S12d"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -221,7 +224,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -4667,6 +4670,85 @@ public TestS12cStep(playerid)
     return 1;
 }
 
+// ---- S12d bahan objek ----
+// SetObjectMaterial / SetObjectMaterialText / SetPlayerObjectMaterial (RPC 84) + bahan dalam CreateObject (cipta semula).
+
+new S12dObj[3] = {INVALID_OBJECT_ID, ...}, S12dCar = INVALID_VEHICLE_ID;
+
+forward TestS12dStep(playerid);
+
+public TestS12dStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s12d"), delay = 2500;
+    new Float:x = S12aBase[playerid][0], Float:y = S12aBase[playerid][1], Float:z = S12aBase[playerid][2];
+    SetPVarInt(playerid, "s12d", step + 1);
+    switch (step)
+    {
+        case 1:
+        {
+            GetPlayerPos(playerid, x, y, z);
+            S12aBase[playerid][0] = x;
+            S12aBase[playerid][1] = y;
+            S12aBase[playerid][2] = z;
+            S12dObj[0] = CreateObject(19353, x + 3.0, y, z + 1.0, 0.0, 0.0, 90.0);
+            S12dObj[1] = CreateObject(19353, x - 3.0, y, z + 1.0, 0.0, 0.0, 90.0);
+            S12dObj[2] = CreatePlayerObject(playerid, 1337, x, y + 3.0, z, 0.0, 0.0, 0.0);
+            S5bSay(playerid, "[TEST S12D] step 1: two SA-MP walls (east, west) and a bin (north)");
+        }
+        case 2:
+        {
+            SetObjectMaterial(S12dObj[0], 0, -1, "none", "none", 0xFFFF0000);
+            S5bSay(playerid, "[TEST S12D] step 2: east wall red (colour only, texture kept)");
+        }
+        case 3:
+        {
+            SetObjectMaterial(S12dObj[1], 0, 19341, "egg_texts", "easter_egg01", 0xFFFFFFFF);
+            S5bSay(playerid, "[TEST S12D] step 3: west wall with the SA-MP Easter egg texture");
+        }
+        case 4:
+        {
+            SetObjectMaterialText(S12dObj[0], "MALAYCITY", 1, OBJECT_MATERIAL_SIZE_256x128, "Arial", 28, 1, 0xFFFF8200, 0xFF000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+            S5bSay(playerid, "[TEST S12D] step 4: material text MALAYCITY on the red wall (drawn in S12e)");
+        }
+        case 5:
+        {
+            SetPlayerObjectMaterial(playerid, S12dObj[2], 0, -1, "none", "none", 0xFF00FF00);
+            S5bSay(playerid, "[TEST S12D] step 5: the bin turns green (player object material)");
+        }
+        case 6:
+        {
+            S12dCar = CreateVehicle(560, x + 8.0, y + 4.0, z, 90.0, 1, 1, -1);
+            AttachObjectToVehicle(S12dObj[0], S12dCar, 0.0, 0.0, 1.5, 0.0, 0.0, 0.0);
+            S5bSay(playerid, "[TEST S12D] step 6: red wall attached to a new Sultan (server sends it again with its materials)");
+            delay = 3000;
+        }
+        case 7:
+        {
+            DestroyObject(S12dObj[0]);
+            DestroyObject(S12dObj[1]);
+            DestroyPlayerObject(playerid, S12dObj[2]);
+            DestroyVehicle(S12dCar);
+            S12dObj[0] = S12dObj[1] = S12dObj[2] = INVALID_OBJECT_ID;
+            S12dCar = INVALID_VEHICLE_ID;
+            S5bSay(playerid, "[TEST S12D] step 7: all S12d objects + the Sultan destroyed");
+            delay = 1500;
+        }
+        default:
+        {
+            SetPVarInt(playerid, "s12d", 0);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S12D] done");
+            printf("[TEST S12D] done: id %d, all S12d steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    SetTimerEx("TestS12dStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- S11d gambar model (fon 5) ----
 // TextDrawSetPreviewModel / Rot / VehCol: medan RPC papar (134), jadi ubah = papar semula (macam SA-MP + open.mp).
 // Telefon lukis model ke tekstur 256 x 256 (pintu #1, awal frame) lalu lukis macam sprite. Kiri = ped (global), tengah =
@@ -5618,6 +5700,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         printf("[TEST S11B] sequence started by /s11b (id %d)", playerid);
         SetPVarInt(playerid, "s11b", 1);
         SetTimerEx("TestS11bStep", 1000, false, "i", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s12d", true))
+    {
+        if (GetPVarInt(playerid, "s12d") > 0)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S12D] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S12D] /s12d received: the object material test starts");
+        printf("[TEST S12D] sequence started by /s12d (id %d)", playerid);
+        SetPVarInt(playerid, "s12d", 1);
+        SetTimerEx("TestS12dStep", 1000, false, "i", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s12c", true))
