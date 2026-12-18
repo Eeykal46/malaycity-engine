@@ -219,7 +219,7 @@ void log_material(const char *what, uint16_t id, uint8_t index, const Material &
         return;
     }
     const std::string shown = json_cp1252(m.text.c_str(), 60);
-    mc_samp_log("%s: id %u index %u: text \"%s\" (material size %u, font \"%s\" %u%s, colour 0x%08X, background "
+    mc_samp_log("%s: id %u index %u: text %s (material size %u, font \"%s\" %u%s, colour 0x%08X, background "
                 "0x%08X, align %u) not drawn yet",
                 what, (unsigned)id, (unsigned)index, shown.c_str(), (unsigned)m.size, m.font, (unsigned)m.font_size,
                 m.bold ? " bold" : "", (unsigned)m.font_color, (unsigned)m.back_color, (unsigned)m.align);

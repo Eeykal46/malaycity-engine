@@ -275,9 +275,10 @@ jobs:
           # S12c ~21 s: SetPlayerAttachedObject slot 0-5 (kepala, tangan kanan, belakang skala 1.5, lengan bawah + warna
           # bahan = S12d, tulang 19 diabaikan, model kenderaan = tanda soal), slot 0 ditukar, slot 1 dibuang, semua
           # dibuang. Game palsu log slot dari teras; MC_Walker nampak slot Test_D.
-          # S12d ~18 s: SetObjectMaterial warna sahaja ("none"), tekstur egg_texts / easter_egg01, SetObjectMaterialText
-          # (dibaca + dilog, dilukis S12e), SetPlayerObjectMaterial, AttachObjectToVehicle = CreateObject semula dengan 2
-          # bahan. Warna sampai ABGR (skrip ARGB). Game palsu log bahan. /q selepas S12d.
+          # S12d ~18 s: open.mp hantar SetObjectMaterial(Text) objek global = CreateObject semula dengan semua bahan
+          # (bukan RPC 84); objek pemain = RPC 84. Warna sahaja ("none"), tekstur egg_texts / easter_egg01, teks bahan
+          # (dibaca + dilog, dilukis S12e), SetPlayerObjectMaterial(Text), AttachObjectToVehicle = CreateObject semula.
+          # Warna sampai ABGR (skrip ARGB). Game palsu log bahan. /q selepas S12d.
           mkdir -p /tmp/mc_samp_test/Test_D/SAMP/fonts
           python3 -c "import sys; sys.stdout.buffer.write(b'\x00\x01\x00\x00' + bytes(range(256)) * 8 + b'\x7f')" \
             > /tmp/mc_samp_test/Test_D/SAMP/fonts/gtaweap3.ttf
@@ -801,14 +802,15 @@ jobs:
             "line:(you) slot 0: model 19006 on bone 2 (head, GTA bone 5)" \
             "line:(you) slot 1 removed" "line:FAKE player_object player|slot 1 removed" "line:(you) slot 5 removed" \
             "log:[TEST S12C] done" \
-            "line:SetObjectMaterial: id|index 0: model -1, txd \"none\", texture \"none\", colour 0xFF0000FF (ABGR)" \
-            "line:FAKE object_material id|index 0: texture kept, colour 0xFF0000FF" \
-            "line:SetObjectMaterial: id|index 0: model 19341, txd \"egg_texts\", texture \"easter_egg01\", colour 0xFFFFFFFF (ABGR)" \
-            "line:FAKE object_material id|index 0: texture \"easter_egg01\" (txd \"egg_texts\", model 19341), colour 0xFFFFFFFF" \
-            "line:SetObjectMaterialText: id|index 1: text \"MALAYCITY\" (material size 90, font \"Arial\" 28 bold|not drawn yet" \
-            "line:SetObjectMaterial: id|colour 0xFF00FF00 (ABGR)" \
             "line:CreateObject material: id|index 0: model -1, txd \"none\", texture \"none\", colour 0xFF0000FF (ABGR)" \
-            "line:CreateObject material: id|index 1: text \"MALAYCITY\"" \
+            "line:FAKE object_material id|index 0: texture kept, colour 0xFF0000FF" \
+            "line:CreateObject material: id|index 0: model 19341, txd \"egg_texts\", texture \"easter_egg01\", colour 0xFFFFFFFF (ABGR)" \
+            "line:FAKE object_material id|index 0: texture \"easter_egg01\" (txd \"egg_texts\", model 19341), colour 0xFFFFFFFF" \
+            "line:CreateObject material: id|index 1: text \"MALAYCITY\" (material size 90, font \"Arial\" 28 bold|not drawn yet" \
+            "line:SetObjectMaterial: id|index 0: model -1, txd \"none\", texture \"none\", colour 0xFF00FF00 (ABGR)" \
+            "line:FAKE object_material id|index 0: texture kept, colour 0xFF00FF00" \
+            "line:SetObjectMaterialText: id|index 1: text \"MC\" (material size 90, font \"Arial\" 24 bold|not drawn yet" \
+            "count:3:index 0: model -1, txd \"none\", texture \"none\", colour 0xFF0000FF (ABGR)" \
             "log:[TEST S12D] done" \
             "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
             "line:crash report: running:" "line:crash report: last SA-MP log lines:" \

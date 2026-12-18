@@ -5,8 +5,9 @@ Server ujian laptop (`mc_test`): konsol `phase S12a`, notis masuk `CONNECTED · 
 
 S12 dipecah (kerja separuh-separuh): **S12a** cipta / letak / putar / buang / gerak / henti objek + model objek
 0.3.7 + had game macam R5 (18 Dis); **S12b** objek dilekat ke kenderaan / objek / pemain (CreateObject, 75) + surfing
-objek (18 Dis); **S12c** objek dilekat pada tulang pemain (113 SetPlayerAttachedObject); **S12d** bahan + teks bahan
-(84 + dalam CreateObject), RemoveBuildingForPlayer (43), jarak lukis + kamera tembus (belum).
+objek (18 Dis); **S12c** objek dilekat pada tulang pemain (113 SetPlayerAttachedObject, 18 Dis); **S12d** bahan
+(tekstur + warna, 84 + dalam CreateObject) + warna objek tulang (18 Dis); **S12e** teks bahan; **S12f**
+RemoveBuildingForPlayer (43), jarak lukis + kamera tembus (belum).
 
 ## S12a: objek server (18 Dis 2026)
 
@@ -146,11 +147,12 @@ dilog `(0.00, 1.20, -0.00)`: paksi forward papan (rot x 90) menghala ke atas, ja
 | Letak setiap frame | lepas tulang ped dikemas kini | ganti CWorld::ProcessPedsAfterPreRender (hook) | pintu #44 hujung CWorld::ProcessPedsAfterPreRender: matriks tulang x offset, RwMatrixRotate X / Y / Z PRECONCAT, skala paksi (sama macam client lama) |
 | Objek | CObject tanpa kolisi | sama | sama (badan CREATE_OBJECT, MISSION_OBJECT, tiada kolisi) |
 | Model tiada / ped / kenderaan | tanda soal 18631 | 18631 bila tiada maklumat | 18631 (macam S12a) |
-| Warna bahan 1 + 2 | SetMaterial warna | sama (19 Nov) | dilog sahaja: **S12d** |
+| Warna bahan 1 + 2 | SetMaterial warna | sama (19 Nov) | sejak S12d: bahan 0 + 1 (material_gta.cpp) |
 | Pemain lain keluar strim | objek dibuang | sama | sama; server hantar semula semua slot bila stream masuk (open.mp onPlayerStreamIn) |
 
 - Log telefon: `SetPlayerAttachedObject: player P (you) slot S: model M on bone B (nama, GTA bone T), offset (...),
-  rot (...), scale (...)`, `... material colours 0x... / 0x... not applied yet`, `... ignored: ... bone 19 (SA-MP bones
+  rot (...), scale (...)`, `... material colours 0x... / 0x... (ABGR) on materials 0 / 1` (sejak S12d), `... ignored:
+  ... bone 19 (SA-MP bones
   1-18), old object kept`, `... slot S removed`, `... player P objects removed (left the stream)`.
 - Ped tersorok (contoh dalam kenderaan RC) = objek dikeluarkan dari dunia sampai ped nampak semula.
 
@@ -164,7 +166,7 @@ sikit supaya nampak objek ikut badan. Satu langkah setiap 2 s.
 | 1 | topi keledar di kepala |
 | 2 | beg bimbit di tangan kanan |
 | 3 | beg payung terjun besar di belakang |
-| 4 | topi keledar di lengan bawah kanan (warna asal dulu: warna bahan = S12d) |
+| 4 | topi keledar di lengan bawah kanan, berwarna merah / hijau (warna bahan, sejak S12d) |
 | 5 | tiada objek baru di slot 4 (tulang 19); tanda soal di tangan kiri |
 | 6 | mesej `slots used: 0 1 2 3 ...` |
 | 7 | topi keledar bertukar jadi cermin mata |
@@ -190,4 +192,56 @@ hantar ke pemain dalam strim). Server: `slots used: 0 1 2 3`.
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
 | Objek tulang pemain sendiri + pemain lain (`player_objects.cpp`, `player_object_gta.cpp`, pintu #44) | siap (CI f4bd2a7), tunggu uji akhir | belum build (kod sama, pintu sama) | belum (F6) |
-| Warna bahan objek tulang | belum (S12d) | belum | belum |
+| Warna bahan objek tulang | siap S12d (CI e58331f), tunggu uji akhir | belum build | belum (F6) |
+
+## S12d: bahan objek (18 Dis 2026)
+
+| Benda | R5 / SA-MP PC | Client Android lama | Kita (S12d) |
+|---|---|---|---|
+| SetObjectMaterial / SetPlayerObjectMaterial (84 jenis 1) + bahan dalam CreateObject | tekstur dari TXD model + warna, dipakai masa objek dilukis | sama (hook CObject::Render, UJI42: semua bahan CreateObject dibaca) | sama, pintu #45 dalam CObject::Render (tukar sebelum, pulih selepas) |
+| Indeks bahan | bahan ke-n geometri setiap atomik | sama (maks 16) | sama (atomik + klump) |
+| Tekstur | TXD PC | TXD dalam IMG + pangkalan tekstur | pangkalan tekstur mudah alih ikut txd + nama (carian sprite S11b); tiada = tekstur asal kekal (log) |
+| `"none"` / kosong | tekstur asal, warna sahaja | sama (UJI42) | sama |
+| Warna | ARGB skrip, ABGR dalam RPC; modulasi warna bahan | sama | sama (rpGEOMETRYMODULATEMATERIALCOLOR semasa dilukis sahaja) |
+| Nama txd / tekstur >= 32 aksara | abai | sama | sama |
+| Teks bahan (84 jenis 2) | tekstur teks dijana | penjana teks bahan (had 2 sebingkai) | dibaca + dilog `not drawn yet`: **S12e** |
+| Warna objek tulang (S12c) | SetMaterial(-1, 0 / 1, warna) | sama (19 Nov) | sama (bahan 0 + 1) |
+
+- Log telefon: `SetObjectMaterial: id N index I: model M, txd "T", texture "X", colour 0x... (ABGR)`, `CreateObject
+  material: ...` (bahan dalam CreateObject), `object N material I: texture "X" (txd "T", model M) from texture database
+  D` atau `... not in the phone texture databases, original texture kept`, `SetObjectMaterialText: ... not drawn yet`.
+- Tekstur PC yang tiada dalam pangkalan tekstur mudah alih (bukan semua TXD PC ada dalam data mudah alih): tekstur asal
+  kekal (log beritahu). Disahkan masa uji akhir dengan peta server awam.
+
+### Uji (`/s12d`, lepas S12c)
+
+Telefon seorang cukup. Taip `/s12d`. Satu langkah setiap ~2.5 s.
+
+| Langkah | Telefon patut nampak |
+|---|---|
+| 1 | dua dinding SA-MP (timur, barat) + tong (utara) |
+| 2 | dinding timur jadi merah |
+| 3 | dinding barat jadi tekstur telur Easter SA-MP (log `from texture database ...`; tiada = tekstur asal + log) |
+| 4 | tiada perubahan (teks MALAYCITY dilukis S12e; log `not drawn yet`) |
+| 5 | tong jadi hijau |
+| 6 | Sultan baru, dinding merah melekat di atasnya (masih merah: bahan dihantar semula dalam CreateObject) |
+| 7 | semua hilang |
+
+Akhir: `[TEST S12D] done`. Kalau pelik: dinding tak berwarna / warna salah (gambar + log `SetObjectMaterial:`), objek
+lain dengan model sama ikut berwarna (sepatutnya tak: bahan dipulihkan lepas setiap objek), tekstur pelik.
+
+### CI S12d
+
+Test_D taip `/s12d`. Game palsu log bahan (`FAKE object_material id N index I: texture kept, colour ...` / `texture
+"X" (txd "T", model M), colour ...`); tukar bahan semasa render hanya di telefon. Warna: skrip 0xFFFF0000 = RPC
+0xFF0000FF (ABGR). Dilihat CI e58331f: open.mp hantar SetObjectMaterial / SetObjectMaterialText **objek global**
+sebagai CreateObject semula dengan semua bahan (log `CreateObject material: ...`, bukan RPC 84); objek pemain guna RPC
+84 (`SetObjectMaterial: ...`). Semakan CI dibetulkan ikut jalan tu (e58331f gagal 4 semakan yang anggap RPC 84 untuk
+objek global; kod betul) + teks log dahulu berpetikan dua kali (`""MALAYCITY""`).
+
+### Fungsi S12d ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Bahan objek tekstur + warna (`objects.cpp`, `object_gta.cpp`, `material_gta.cpp`, pintu #45) | siap (CI e58331f), tunggu uji akhir | belum build (kod sama, pintu sama) | belum (F6) |
+| Teks bahan | belum (S12e) | belum | belum |

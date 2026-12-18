@@ -4717,7 +4717,8 @@ public TestS12dStep(playerid)
         case 5:
         {
             SetPlayerObjectMaterial(playerid, S12dObj[2], 0, -1, "none", "none", 0xFF00FF00);
-            S5bSay(playerid, "[TEST S12D] step 5: the bin turns green (player object material)");
+            SetPlayerObjectMaterialText(playerid, S12dObj[2], "MC", 1, OBJECT_MATERIAL_SIZE_256x128, "Arial", 24, 1, 0xFFFFFFFF, 0, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+            S5bSay(playerid, "[TEST S12D] step 5: the bin turns green (player object material) + text MC (S12e)");
         }
         case 6:
         {
