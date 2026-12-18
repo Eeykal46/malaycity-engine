@@ -2249,3 +2249,44 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - GitHub CI f36e234 lulus kali pertama: PAWN 50238492696 (amx 17200078443, 14:15), SA-MP test 50238492769, iOS
   50238492772 (IPA 17200368669, dSYM 17201280307, anotasi tiada amaran kompil).
 - Seterusnya S11d model preview fon 5.
+
+=== 18 Dec 2026 16:43 MYT | eeeykal46 (sambung) | S11d model preview fon 5 ===
+- 15:46 user "sambung" → S11d (fon 5 = gambar model 3D dalam textdraw). Tiada UI baru (textdraw server).
+- R5 game/textdraw.cpp Native0B30A0: ped (maklumat model ped; tiada maklumat = 0), 400-611 kenderaan, 321-373 atau
+  615+ objek (tiada maklumat = 18631), id negatif = model kustom (0.3.DL), lain = tiada gambar. Cipta gagal = slot -1 =
+  dicuba lagi setiap frame. SetText: hanya fon 4 muat semula tekstur, fon 5 kekal. OnLostDevice: fon 5 dibuang (dibuat
+  semula). 200 slot dikongsi sprite + model.
+- R5 game/model_preview.cpp CModelPreview: cahaya RpLightCreate(2) putih; kamera frame anjak (0, 0, 50) lalu pusing x 90
+  PRECONCAT, klip 0.01 / 300, tingkap 0.5 x 0.5, perspektif, RpWorldAddCamera; raster 256 x 256 jenis 0x505. Ped
+  (0, zum x -2.25, 50.05; 162 = 50.15), animasi 100. Kenderaan: 570 → 538, 569 → 537; y = (-1 - 2 x jejari) x zum, bot
+  (subjenis 4 = vtable CBoat) -5.5 - 2.5 x jejari tanpa zum; warna bila kedua-dua bukan -1. Objek: (-pusat x, (-0.1 -
+  2.25 x jejari) x zum, 50 - pusat z), 1373 / 3118 / 3552 / 3553 → 18631, 18631 pusing z 180. Keadaan render ZTEST,
+  ZWRITE, GOURAUD, kabus mati (objek + rujukan alfa 0, tiada cull). Entiti: SetupVehicleVariables + PreRender +
+  RenderOneNonRoad (game/entity.cpp; slot vtable 17 = PreRender).
+- Client lama (MALAYCITY_FULL): snapshothelper.cpp sama babak; RwRasterCreate camera texture 8888 tapi GL mudah alih
+  buat RGB565 = latar telus jadi legap (beza dengan PC). textdraw.cpp SnapshotProcess cuba SEKALI sahaja; 400-611 +
+  12500-12799 (kenderaan kustom MALAYCITY: ingat untuk fasa M); model lain semua objek (R5: tiada gambar).
+- Source GTA mudah alih: baintogl.cpp camera texture = RQRenderTarget::Create(w, h, TCT_RGB_565, TDT_LowAcc), tex =
+  rt->GetTexture(); RasterDestroy padam rt sahaja (rt padam teksturnya). RQES2Texture.cpp: Create(w, h, warna, kongsi)
+  = FBO guna depthBuffer sasaran lain, Delete tak padam kedalaman kongsi (depthBuffer 0). BeginUpdate / EndUpdate /
+  Clear pilih sasaran raster lalu pulih (curCamera NULL lepas EndUpdate). Sasaran segi empat sama = cull mati.
+  Main.cpp Idle: emu_SetAltRenderTarget → CGame::Process (pintu #1) → ... → cermin, bayang, kamera utama. opengllights:
+  cahaya ambien dunia dijumlah (cahaya kita + GTA). CPool::New pulang NULL bila penuh dan CPed / CVehicle operator new
+  tiada noexcept: pembina jalan atas NULL = crash (kod GTA semak bilangan dulu). Bug sedia ada (catat): remote_gta.cpp
+  remote_create + vehicle_gta.cpp tak semak kolam penuh sebelum new (server sesak = crash mungkin).
+- Kod: teras textdraws.h/.cpp (PreviewKind, PreviewPlan, PreviewQuestionMark 18631, textdraw_preview_plan,
+  preview_kind_name; textdraws_process panggil game::textdraw_render_previews; rpc_set_string fon 5 tak panggil
+  textdraw_changed; log papar fon 5), game.h (textdraw_render_previews). Jambatan baru model_preview_gta.cpp (setup sekali
+  bila Scene.world ada; sasaran RGBA8888 ganti RGB565 dalam _rwGlRasterExt rt / tex, kedalaman HighAcc dikongsi; ped
+  CCivilianPed, kenderaan GetNewVehicleDependingOnCarModel / CBoat, objek CreateInstance; tiada PreRender = elak kesan
+  sampingan dunia (bayang / zarah / lampu) pada entiti sementara; RemoveReferencesToDeletedObject sebelum delete;
+  emu_SetCameraPosition kamera kita masa melukis), textdraw_gta.cpp (Preview None / Pending / Retry / Done, 4 setiap
+  frame, had 100, cuba lagi 60 frame untuk kolam penuh / memori / dunia / had; draw_sprite v terbalik untuk fon 5),
+  remote_gta.h (model_preview_render dengan retry). MC_SAMP_PHASE S11d. Game palsu: kotak gambar + pelan R5 (id SA).
+  PAWN /s11d 12 langkah. CI Test_D 1339 s, MC_Walker 1349 s.
+- Semak tempatan: unit pelan R5 20 kes lulus (tepi 320 / 321 / 373 / 614 / 615, 570, 569, 1373, 18631 ada / tiada,
+  negatif), arm64 jambatan + teras OK, pawncc 0 amaran (dengan + tanpa MC_OPENMP), CI tempatan STEP PASS 1714 semakan
+  (S11d: 15 client + 3 server + tepat 9 pelan, tukar teks fon 5 tiada pelan baru).
+- Perlu disahkan masa uji akhir (telefon): arah gambar (v terbalik), latar telus, kecerahan, ped / kenderaan / objek
+  nampak macam PC, tiada tersangkut / crash bila menu banyak gambar, gambar selepas app ke latar belakang dan kembali.
+- S11 habis. Seterusnya S12 objek (cadangan pecah S12a / S12b).

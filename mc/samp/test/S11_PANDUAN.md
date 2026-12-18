@@ -1,11 +1,11 @@
 # Panduan uji S11: teks skrin + TextDraw
 
 Keputusan user 16 Dis: uji telefon sekali di hujung (server SA-MP awam besar); panduan ni untuk ujian akhir + rujukan.
-Server ujian laptop (`mc_test`): konsol `phase S11c`, notis masuk `CONNECTED · MALAYCITY TEST S11c`.
+Server ujian laptop (`mc_test`): konsol `phase S11d`, notis masuk `CONNECTED · MALAYCITY TEST S11d`.
 
 S11 dipecah (kerja separuh-separuh): **S11a** GameText, masa, jam HUD, cuaca, skrin lebar (18 Dis pagi); **S11b**
 TextDraw papar / sorok / tukar teks (18 Dis, fon 0-4); **S11c** pilih + klik TextDraw + ESC (18 Dis, gaya C2 pilihan
-user); **S11d** model preview fon 5 (belum).
+user); **S11d** model preview fon 5 (18 Dis petang).
 
 ## S11a: GameText, masa, jam HUD, cuaca, skrin lebar (18 Dis 2026)
 
@@ -96,7 +96,7 @@ kes (token `~k~`, nama tak dikenali, tilde ganjil, aksara kawalan, ruang di huju
 | Teks | 800 aksara atau lebih = kosong; tilde ganjil = `Error: unmatched tilde` | ruang hujung dibuang, `~k~` jadi label, tilde ganjil dibaiki | 800+ = kosong (R5); fon 0-3 dibersih macam client lama (sama dengan GameText S11a): `~k~~PED_FIREWEAPON~` jadi `(FIRE)`, tilde ganjil jadi ruang, ruang hujung dibuang |
 | Fon 0-3 | CFont: skala lebar w / 640 x huruf_w, tinggi h / 448 x huruf_h x 0.5; kedudukan x w / 640, y h / 448; orientasi kanan > tengah > kiri; wrap = saiz teks x, centre = saiz teks y (kedua-dua ikut lebar skrin); kotak = latar CFont; garis kalau ada, kalau tidak bayang | sama, tapi skala satu nilai | sama dengan R5 (CFont mudah alih: skala lebar + tinggi berasingan lewat kelas terbitan, bukan hook) |
 | Fon 4 (sprite) | `txd:tekstur` (< 64 aksara, tiada `/` `\`) dari TXD PC, CSprite2d warna huruf | cari nama dalam pangkalan tekstur (banyak cubaan) | pangkalan tekstur mudah alih `txd` (TXD PC models/txd), `samp`, `mobile`, `gta3`, `gta_int`, `menu`, `player`, `cutscene`, nama induk = txd (tekstur nama sama dalam beberapa TXD); tiada = tiada lukisan |
-| Fon 5 (model) | gambar model 3D | snapshot | **S11d** (belum dilukis, log sahaja; S11c: sudah boleh diketik) |
+| Fon 5 (model) | gambar model 3D | snapshot | **S11d** (bahagian S11d di bawah; boleh diketik sejak S11c) |
 | Papan skor | textdraw tak dilukis bila papan skor dibuka | tiada | sama (senarai pemain TAB dibuka = textdraw tersorok) |
 
 - Dilukis dalam pintu 2D #2 (`mc_samp_draw_2d`) lepas nametag, sebelum `CFont::RenderFontBuffer`: textdraw di atas HUD,
@@ -233,3 +233,77 @@ semakan), iOS 50238492772 (IPA 17200368669).
 | RPC 83 dua arah, kotak boleh pilih R5, hover, klik, ESC, batal server (teras `textdraws.cpp`) | siap (CI f36e234), tunggu uji akhir | belum build (kod sama) | belum (F6) |
 | Warna hover dilukis + HUD / kawalan GTA disorok masa mod pilih (jambatan `textdraw_gta.cpp` + `player_gta.cpp`) | siap (CI f36e234), tunggu uji akhir | belum build (kod sama) | belum (F6) |
 | UI C2: lapisan sentuh `#tds`, ESC dalam panel kekunci (mcui `index.html`, native setModal) | siap (CI f36e234 + check_tdselect), tunggu uji akhir | belum (WebView Android: setModal perlu ada) | belum (F6) |
+
+## S11d: model preview fon 5 (18 Dis 2026)
+
+Tiada UI baru (gambar model = textdraw server). `TextDrawSetPreviewModel` / `SetPreviewRot` / `SetPreviewVehCol` ialah
+medan dalam RPC papar 134 (model i16, putaran x / y / z, zum, warna kenderaan 1 / 2), jadi server ubah = papar semula.
+
+| Benda | R5 (PC) | Client Android lama | Kita (S11d) |
+|---|---|---|---|
+| Bila dilukis | dalam Draw textdraw, bila slot tekstur -1 | sekali sahaja (gagal = tak dicuba lagi) | pintu #1 (awal `CGame::Process`, sebelum kamera utama), 4 setiap frame, gagal sementara dicuba lagi setiap ~2 s |
+| Pilih jenis | ped (maklumat model ped) / 400-611 kenderaan / 321-373 atau 615+ objek (tiada maklumat = 18631) / lain = tiada gambar | ped / 400-611 + 12500-12799 / lain semua objek (tiada maklumat = 18631) | sama dengan R5 (`textdraw_preview_plan` teras, diuji unit 20 kes) |
+| Tukar model | gerabak 570 = enjin 538, 569 = 537; objek 1373 / 3118 / 3552 / 3553 = 18631 | - | sama dengan R5 |
+| Babak | kamera RW (0, 0, 50) pandang -y, klip 0.01-300, tingkap 0.5, cahaya ambien putih | sama | sama |
+| Ped | (0, zum x -2.25, 50.05; skin 162 50.15), animasi berdiri 100 | sama | sama (ped GTA sementara, tak masuk dunia) |
+| Kenderaan | y = (-1 - 2 x jejari) x zum, bot -5.5 - 2.5 x jejari (tanpa zum), warna kalau kedua-dua bukan -1 | sama | sama (kenderaan GTA sementara, tak masuk dunia) |
+| Objek | (-pusat x, (-0.1 - 2.25 x jejari) x zum, 50 - pusat z), 18631 pusing z 180 | sama | sama |
+| Tekstur | 256 x 256 A8R8G8B8 (latar alfa 0 = telus) | 256 x 256 RGB565 (tiada alfa: latar telus jadi warna penuh) | 256 x 256 RGBA (latar alfa 0 = telus macam PC), satu penimbal kedalaman dikongsi |
+| Had | 200 slot dikongsi sprite + model | 200 | 100 gambar model (~0.5 MB memori grafik setiap satu); lebih = tunggu yang lain dibuang |
+| Tukar teks (105) | fon 5 kekal gambar sama | - | sama dengan R5 (tiada lukisan semula) |
+| Model tiada (18631 = objek SA-MP) | tanda soal 18631 | 18631 | 18631 belum ada sampai **S12** (objek SA-MP): tiada gambar dulu |
+
+- Gambar dilukis macam sprite fon 4 (warna huruf = warna darab, hover S11c pun kena), v terbalik (tekstur sasaran GL).
+- Kolam ped / kenderaan penuh: tiada ped / kenderaan dicipta (GTA crash kalau cipta masa penuh), cuba lagi ~2 s.
+- Log telefon: `TextDraw show: global textdraw N ..., font 5 ..., model M preview: rotation (x, y, z), zoom Z, vehicle
+  colours A / B`, `TextDraw model preview: scene ready (...)` (sekali), `TextDraw N model preview: ped model 105
+  (rotation ..., zoom ..., colours ..., background RRGGBBAA) rendered 256x256` atau `... : <sebab>, nothing drawn` /
+  `model 74: SA-MP draws no preview for this model id`. 60 baris pertama sahaja (lepas tu setiap 100).
+
+### Uji (`/s11d`, lepas S11c)
+
+Telefon seorang cukup. Taip `/s11d`. Hijau `[TEST S11D] /s11d received: the model preview test starts`. Tengok sahaja,
+satu langkah setiap 3 s:
+
+| Langkah | Patut nampak |
+|---|---|
+| 1 | kiri: lelaki Grove Street (skin 105, baju hijau) atas segi empat kelabu gelap, badan condong sikit |
+| 2 | tengah: Infernus merah + putih atas segi empat biru gelap, dari depan-kiri atas |
+| 3 | kanan: senapang M4 **tanpa** segi empat di belakang (latar telus: nampak dunia game di belakang) |
+| 4 | tengah jadi Sultan hitam, sedikit lebih besar (zum 0.8) |
+| 5 | tengah jadi kepala keretapi (SA-MP lukis gerabak 570 sebagai enjin 538) |
+| 6 | tengah jadi bot Speeder, seluruh bot muat |
+| 7 | lelaki kiri pusing: nampak belakang dia |
+| 8 | kanan kosong (model 74 tiada: SA-MP pun tak lukis apa-apa) |
+| 9 | kanan masih kosong (SA-MP tunjuk objek tanda soal 18631: objek SA-MP datang dalam S12) |
+| 10 | kiri tak berubah (tukar teks textdraw gambar = gambar kekal, macam SA-MP) |
+| 11 | tengah hilang |
+| 12 | semua gambar hilang |
+
+Akhir: hijau `[TEST S11D] done`.
+
+Ujian akhir server awam: menu pilih skin / kenderaan / kedai baju (mSelection, inventori), gambar kenderaan di
+pengedar kereta, ikon senjata. Banding dengan PC: sudut, saiz, warna kenderaan, latar telus.
+
+Kalau pelik: gambar terbalik atas-bawah (hantar gambar skrin: v terbalik salah untuk telefon tu), latar hitam padahal
+patut telus (hantar log `scene ready` + gambar), gambar gelap sangat / terang sangat (cahaya: hantar gambar), gambar
+kosong (hantar log `model preview:` baris dengan sebab), game tersangkut sekejap bila menu banyak gambar dibuka (model
+dimuat serentak, 4 gambar setiap frame: hantar video + log).
+
+### CI
+
+Test_D taip `/s11d` (game palsu tiada RenderWare): game palsu log kotak gambar 1280 x 720 (`FAKE textdraw N layout
+1280x720: model preview rect (L, T)-(R, B)`: ped `(80.0, 225.0)-(320.0, 466.1)`, kenderaan `(400.0, 225.0)-(720.0,
+466.1)`, objek id 2048 `(800.0, 225.0)-(1040.0, 466.1)`) + pelan pemetaan R5 teras setiap papar (`FAKE textdraw N model
+preview plan: ped model 105, rotation (-16.0, 0.0, -55.0), zoom 1.00, colours -1 / -1`, Infernus 3 / 1, M4 latar
+00000000, Sultan zum 0.80 warna 0 / 1, `vehicle model 538: train carriage 570 drawn as engine 538 like SA-MP`, bot 452,
+ped putaran 180, `none model 74`, `none model 18631: ... (SA-MP objects come in S12)`), tepat 9 pelan (tukar teks fon
+5 tiada pelan baru, macam R5 SetText). Game palsu: ped = id 0-311 tanpa 74, model >= 18000 tiada. Lukisan sebenar
+(RenderWare, GL) hanya di telefon: disahkan masa uji akhir.
+
+### Fungsi S11d ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Pelan gambar model R5 (teras `textdraws.cpp` `textdraw_preview_plan`), fon 5 kekal bila tukar teks | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| Lukis model ke tekstur RGBA 256 x 256 (jambatan `model_preview_gta.cpp`), jadual + lukis sprite v terbalik (`textdraw_gta.cpp`) | siap (CI: dikompil), tunggu uji akhir | belum build (kod sama; GLES sama) | belum (F6: PC ada D3D / GL lain) |

@@ -238,7 +238,8 @@ dua kali.
   TextDraw papar / sorok / tukar teks kod siap 18 Dis, lulus CI** (fon 0-3 CFont macam R5, kotak, sprite fon 4 dari
   pangkalan tekstur mudah alih, dilukis dalam pintu 2D #2; teras `textdraws.cpp`, jambatan `textdraw_gta.cpp`); **S11c** pilih +
   klik TextDraw **kod siap 18 Dis petang, CI f36e234 lulus** (UI gaya C2 pilihan user: tiada notis, ESC dalam panel kekunci; RPC 83 dua arah
-  macam R5, kotak boleh pilih R5, HUD + kawalan GTA disorok); **S11d** model preview fon 5 (seterusnya).
+  macam R5, kotak boleh pilih R5, HUD + kawalan GTA disorok); **S11d** model preview fon 5 **kod siap 18 Dis
+  petang** (pemetaan R5, tekstur RGBA 256 x 256 dalam pintu #1, `model_preview_gta.cpp`). **S11 habis**, seterusnya S12.
 - **S12 Objek 1 (11):** Create/Pos/Rot/Destroy (44-47), Move/Stop (99, 122), Material + material text (84), objek
   0.3.7 (`SAMP.ide`, `samp.img`, `SAMPCOL.img`), RemoveBuilding (43), AttachObjectToPlayer (75), AttachedObject
   (113), surfing objek.

@@ -8,14 +8,20 @@ class CMatrix;
 class CPed;
 class CVector;
 class CVehicle;
+struct RwTexture;
 
 namespace mcsamp
 {
+struct TextDraw;
 namespace game
 {
 CPed *remote_ped_of(uint16_t id);  // ped pemain lain dalam strim, NULL kalau tiada / dibuang GTA
 void draw_nametags();              // pas 2D GTA (pintu mc_samp_draw_2d)
-void draw_textdraws();             // S11b: textdraw fon 0-4, pas 2D GTA lepas nametag (textdraw_gta.cpp)
+void draw_textdraws();             // S11b: textdraw fon 0-5, pas 2D GTA lepas nametag (textdraw_gta.cpp)
+// S11d (model_preview_gta.cpp): textdraw fon 5 dilukis ke tekstur 256 x 256 RGBA (NULL = tiada lukisan, sebab dalam
+// log; retry = gagal sementara: kolam ped / kenderaan penuh, memori grafik, dunia belum ada, cuba lagi nanti macam R5
+// yang cuba setiap frame selagi slot -1). Luar kemas kini kamera utama sahaja (pintu #1).
+RwTexture *model_preview_render(int index, const TextDraw &t, bool &retry);
 // S5b (special_gta.cpp): objek di tangan, kesan kencing, gari, jetpack ped ni dibersihkan sebelum ped dibuang
 void special_remote_cleanup(uint16_t id, CPed *ped);
 // S5c: id pemain lain untuk ped ni (sasaran kunci paket 204), -1 = bukan ped pemain lain

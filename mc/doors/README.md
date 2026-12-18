@@ -29,7 +29,7 @@ Asas SA-MP:
 
 | # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
 |---|---|---|---|---|
-| 1 | `Code/Core/Game.cpp` | `CGame::Process` (awal) | `mc_samp_every_frame();` | Kerja SA-MP setiap frame dalam game (client lama: `MainLoop` di awal `CGame::Process`); S11c: mod pilih TextDraw (HUD + kawalan GTA disorok, `textdraws_process`). |
+| 1 | `Code/Core/Game.cpp` | `CGame::Process` (awal) | `mc_samp_every_frame();` | Kerja SA-MP setiap frame dalam game (client lama: `MainLoop` di awal `CGame::Process`); S11c: mod pilih TextDraw (HUD + kawalan GTA disorok, `textdraws_process`); S11d: gambar model fon 5 dilukis ke tekstur RGBA 256 x 256 di sini (kamera RW sendiri, sebelum kamera utama + cermin + bayang frame ni). |
 | 2 | `Code/Core/Main.cpp` | `Render2dStuff` (sebelum `CFont::RenderFontBuffer`) | `mc_samp_draw_2d();` | Lukis 2D SA-MP: teks status S0, nametag S3 (gaya B, `game_mobile/nametags_gta.cpp`), textdraw S11b (`game_mobile/textdraw_gta.cpp`, lepas nametag; S11c warna hover). |
 | 3 | `Code/FrontEnd/MobileMenu.cpp` | `MainMenuScreen::Update` (hujung) | `if (mc_samp_start_direct(isPauseScreen)) StartGameScreen::OnNewGameCheck();` | Terus mula game dari menu utama, macam client lama. |
 | 4 | `Code/FrontEnd/MobileMenu.cpp` | `MainMenuScreen::OnStartGame` (awal) | `if (mc_samp_block_start_game()) return;` | Start Game (menu jeda) tak boleh mula semula dunia SA-MP sebagai single player. |

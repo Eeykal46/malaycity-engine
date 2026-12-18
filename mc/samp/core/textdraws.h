@@ -88,5 +88,26 @@ uint32_t textdraw_hover_abgr();    // warna hover server (RGBA SelectTextDraw di
 void textdraws_ui_touch(const char *args);
 void textdraws_cancel();       // mcui "td_cancel": kekunci ESC panel kekunci = batal (65535), macam ESC PC
 void textdraws_resend_ui();    // mcui "ready": hantar semula "tds" 1 / 0
-void textdraws_process();      // setiap frame: kesan mod pilih dalam game (HUD + kawalan GTA disorok)
+void textdraws_process();      // setiap frame: kesan mod pilih dalam game (HUD + kawalan GTA disorok), gambar model S11d
+
+// ---- S11d model preview fon 5 (R5 CTextDraw::Native0B30A0 + CModelPreview::RenderPed / RenderVehicle /
+// RenderObject): model dilukis ke tekstur 256 x 256 (latar = warna latar textdraw), dilukis macam sprite fon 4.
+enum class PreviewKind : uint8_t
+{
+    None,     // SA-MP tak lukis apa-apa
+    Ped,      // model ped (skin): ped GTA berdiri, animasi berdiri
+    Vehicle,  // 400-611: kenderaan GTA, warna 1 / 2 kalau kedua-duanya bukan -1
+    Object,   // 321-373 (senjata) atau 615+: objek RW mentah
+};
+struct PreviewPlan
+{
+    PreviewKind kind = PreviewKind::None;
+    int model = 0;            // model yang dilukis (pemetaan R5: gerabak 569 / 570 = lokomotif 537 / 538, 18631)
+    const char *why = "";     // sebab tiada lukisan / pemetaan (log)
+};
+constexpr int PreviewQuestionMark = 18631;  // objek SA-MP "?" (R5: model objek tiada / model bermasalah)
+// Fungsi tulen. ped_model = maklumat model GTA jenis ped; has_info = maklumat model wujud; question_mark = 18631
+// wujud (objek SA-MP 0.3.7, S12).
+PreviewPlan textdraw_preview_plan(int model, bool ped_model, bool has_info, bool question_mark);
+const char *preview_kind_name(PreviewKind k);
 }  // namespace mcsamp

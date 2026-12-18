@@ -2014,7 +2014,7 @@ void game_text(const char *text, int32_t time_ms, int style)
 void textdraw_changed(uint16_t index)
 {
     static unsigned logs = 0;
-    if (++logs > 120)
+    if (++logs > 200)
         return;
     const TextDraw *t = textdraw(index);
     if (!t)
@@ -2023,14 +2023,26 @@ void textdraw_changed(uint16_t index)
         return;
     }
     const TextDrawLayout l = textdraw_layout(*t, 1280.0f, 720.0f);
-    if (t->style == 4)
-        mc_samp_log("FAKE textdraw %u layout 1280x720: sprite rect (%.1f, %.1f)-(%.1f, %.1f), text \"%s\"",
-                    (unsigned)index, l.left, l.top, l.right, l.bottom, t->text.c_str());
+    if (t->style == 4 || t->style == 5)
+        mc_samp_log("FAKE textdraw %u layout 1280x720: %s rect (%.1f, %.1f)-(%.1f, %.1f), text \"%s\"", (unsigned)index,
+                    t->style == 4 ? "sprite" : "model preview", l.left, l.top, l.right, l.bottom, t->text.c_str());
     else
         mc_samp_log("FAKE textdraw %u layout 1280x720: font %u scale %.2f x %.2f at (%.1f, %.1f), wrap x %.1f, centre "
                     "size %.1f, orientation %d, text \"%s\"",
                     (unsigned)index, (unsigned)t->style, l.scale_x, l.scale_y, l.x, l.y, l.wrap_x, l.centre_size,
                     l.orientation, t->text.c_str());
+    if (t->style == 5)
+    {
+        // S11d: pelan gambar model teras (pemetaan R5). Game palsu tiada maklumat model GTA: julat id SA (ped 0-311
+        // tanpa 74 yang tiada dalam peds.ide, objek SA-MP 18631+ belum ada = S12, jadi tanda soal 18631 pun belum)
+        const int model = (int)(int16_t)t->model;
+        const bool exists = model >= 0 && model < 18000 && model != 74;
+        const PreviewPlan plan = textdraw_preview_plan(model, exists && model <= 311, exists, false);
+        mc_samp_log("FAKE textdraw %u model preview plan: %s model %d%s%s, rotation (%.1f, %.1f, %.1f), zoom %.2f, "
+                    "colours %d / %d",
+                    (unsigned)index, preview_kind_name(plan.kind), plan.model, plan.why[0] ? ": " : "", plan.why,
+                    t->rx, t->ry, t->rz, t->zoom, (int)t->color1, (int)t->color2);
+    }
     if (t->selectable)
     {
         // S11c: kotak boleh pilih R5 (teras textdraw_hit_rect) pada skrin palsu yang sama
@@ -2048,6 +2060,12 @@ void screen_size(float &w, float &h)
 {
     w = 1280.0f;
     h = 720.0f;
+}
+
+// S11d: telefon lukis gambar model ke tekstur di sini (pintu #1); game palsu tiada RenderWare (pelan dilog dalam
+// textdraw_changed)
+void textdraw_render_previews()
+{
 }
 
 // S11c: kesan mod pilih (telefon: HUD + kawalan GTA disorok), log bila bertukar

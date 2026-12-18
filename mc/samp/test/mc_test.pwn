@@ -117,10 +117,14 @@
 // gelongsor LOGIN ke QUIT lalu angkat di tempat kosong (tiada klik), ESC. Lepas tu server hidupkan semula (hover merah)
 // dan batalkan sendiri, kemudian ketik LOGIN (tiada apa: mod pilih mati). Setiap ketikan tunggu sampai 30 s. Server
 // cetak setiap OnPlayerClickTextDraw / OnPlayerClickPlayerTextDraw (batal = INVALID_TEXT_DRAW).
+// S11d: gambar model (fon 5). Taip /s11d: lelaki Grove Street (skin 105) kiri, Infernus merah / putih tengah, M4 kanan
+// tanpa latar (telus), lepas tu tengah jadi Sultan hitam lebih besar, enjin keretapi (gerabak 570 = enjin 538 macam
+// SA-MP), bot Speeder, lelaki pusing belakang, model 74 kanan (tiada gambar), model 19300 (tanda soal 18631 = S12, kosong
+// dulu), tukar teks (gambar kekal), sorok tengah, buang semua. Tengok sahaja; satu langkah setiap 3 s.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S11c"
+#define TEST_PHASE "S11d"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -206,7 +210,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -4328,6 +4332,168 @@ public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
     return 1;
 }
 
+// ---- S11d gambar model (fon 5) ----
+// TextDrawSetPreviewModel / Rot / VehCol: medan RPC papar (134), jadi ubah = papar semula (macam SA-MP + open.mp).
+// Telefon lukis model ke tekstur 256 x 256 (pintu #1, awal frame) lalu lukis macam sprite. Kiri = ped (global), tengah =
+// kenderaan (global), kanan = objek (textdraw pemain). Satu langkah setiap 3 s; telefon log setiap gambar (CI: pelan R5
+// dari game palsu).
+
+new Text:S11dPed = Text:INVALID_TEXT_DRAW, Text:S11dCar = Text:INVALID_TEXT_DRAW;
+new PlayerText:S11dObject[MAX_PLAYERS] = {PlayerText:INVALID_TEXT_DRAW, ...};
+
+forward TestS11dStep(playerid);
+
+stock S11dDestroy(playerid)
+{
+    if (S11dPed != Text:INVALID_TEXT_DRAW)
+    {
+        TextDrawDestroy(S11dPed);
+        S11dPed = Text:INVALID_TEXT_DRAW;
+    }
+    if (S11dCar != Text:INVALID_TEXT_DRAW)
+    {
+        TextDrawDestroy(S11dCar);
+        S11dCar = Text:INVALID_TEXT_DRAW;
+    }
+    if (S11dObject[playerid] != PlayerText:INVALID_TEXT_DRAW)
+    {
+        PlayerTextDrawDestroy(playerid, S11dObject[playerid]);
+        S11dObject[playerid] = PlayerText:INVALID_TEXT_DRAW;
+    }
+}
+
+stock Text:S11dPreview(Float:x, Float:y, Float:w, Float:h, model, background)
+{
+    new Text:td = TextDrawCreate(x, y, "_");
+    TextDrawFont(td, TEXT_DRAW_FONT_MODEL_PREVIEW);
+    TextDrawTextSize(td, w, h);  // fon 5: saiz kotak gambar
+    TextDrawColor(td, 0xFFFFFFFF);
+    TextDrawBackgroundColor(td, background);  // fon 5: warna latar gambar (alfa 0 = telus)
+    TextDrawSetPreviewModel(td, model);
+    return td;
+}
+
+public TestS11dStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s11d"), delay = 3000;
+    SetPVarInt(playerid, "s11d", step + 1);
+    switch (step)
+    {
+        case 1:
+        {
+            S11dDestroy(playerid);
+            S11dPed = S11dPreview(40.0, 140.0, 120.0, 150.0, 105, 0x222222FF);
+            TextDrawSetPreviewRot(S11dPed, -16.0, 0.0, -55.0, 1.0);
+            TextDrawShowForPlayer(playerid, S11dPed);
+            printf("[TEST S11D] step 1: global textdraw %d: ped model 105 (rotation -16, 0, -55, zoom 1.0, background 222222FF)",
+                   _:S11dPed);
+            S5bSay(playerid, "[TEST S11D] step 1: Grove Street man (skin 105) on a dark grey square at the left");
+        }
+        case 2:
+        {
+            S11dCar = S11dPreview(200.0, 140.0, 160.0, 150.0, 411, 0x22334AFF);
+            TextDrawSetPreviewRot(S11dCar, -20.0, 0.0, -45.0, 1.0);
+            TextDrawSetPreviewVehCol(S11dCar, 3, 1);
+            TextDrawShowForPlayer(playerid, S11dCar);
+            printf("[TEST S11D] step 2: global textdraw %d: vehicle model 411 (rotation -20, 0, -45, zoom 1.0, colours 3 / 1, background 22334AFF)",
+                   _:S11dCar);
+            S5bSay(playerid, "[TEST S11D] step 2: red and white Infernus on a dark blue square in the middle");
+        }
+        case 3:
+        {
+            new PlayerText:td = CreatePlayerTextDraw(playerid, 400.0, 140.0, "_");
+            S11dObject[playerid] = td;
+            PlayerTextDrawFont(playerid, td, TEXT_DRAW_FONT_MODEL_PREVIEW);
+            PlayerTextDrawTextSize(playerid, td, 120.0, 150.0);
+            PlayerTextDrawColor(playerid, td, 0xFFFFFFFF);
+            PlayerTextDrawBackgroundColor(playerid, td, 0x00000000);
+            PlayerTextDrawSetPreviewModel(playerid, td, 356);
+            PlayerTextDrawSetPreviewRot(playerid, td, 0.0, 0.0, 90.0, 1.0);
+            PlayerTextDrawShow(playerid, td);
+            printf("[TEST S11D] step 3: player textdraw %d: object model 356 (rotation 0, 0, 90, zoom 1.0, background 00000000)",
+                   _:td);
+            S5bSay(playerid, "[TEST S11D] step 3: M4 rifle at the right with no square behind it (see-through background)");
+        }
+        case 4:
+        {
+            TextDrawSetPreviewModel(S11dCar, 560);
+            TextDrawSetPreviewVehCol(S11dCar, 0, 1);
+            TextDrawSetPreviewRot(S11dCar, -20.0, 0.0, -45.0, 0.8);
+            TextDrawShowForPlayer(playerid, S11dCar);
+            print("[TEST S11D] step 4: vehicle textdraw shown again: model 560, colours 0 / 1, zoom 0.8");
+            S5bSay(playerid, "[TEST S11D] step 4: the middle is now a black Sultan, a bit bigger (zoom 0.8)");
+        }
+        case 5:
+        {
+            TextDrawSetPreviewModel(S11dCar, 570);
+            TextDrawSetPreviewRot(S11dCar, -20.0, 0.0, -45.0, 1.0);
+            TextDrawShowForPlayer(playerid, S11dCar);
+            print("[TEST S11D] step 5: vehicle textdraw shown again: model 570 (train carriage, SA-MP draws engine 538)");
+            S5bSay(playerid, "[TEST S11D] step 5: the middle is a train engine (SA-MP draws carriage 570 as engine 538)");
+        }
+        case 6:
+        {
+            TextDrawSetPreviewModel(S11dCar, 452);
+            TextDrawShowForPlayer(playerid, S11dCar);
+            print("[TEST S11D] step 6: vehicle textdraw shown again: model 452 (boat: SA-MP ignores zoom)");
+            S5bSay(playerid, "[TEST S11D] step 6: the middle is a Speeder boat, the whole boat fits");
+        }
+        case 7:
+        {
+            TextDrawSetPreviewRot(S11dPed, 0.0, 0.0, 180.0, 1.0);
+            TextDrawShowForPlayer(playerid, S11dPed);
+            print("[TEST S11D] step 7: ped textdraw shown again: rotation 0, 0, 180");
+            S5bSay(playerid, "[TEST S11D] step 7: the man at the left turned around (you see his back)");
+        }
+        case 8:
+        {
+            PlayerTextDrawSetPreviewModel(playerid, S11dObject[playerid], 74);
+            PlayerTextDrawShow(playerid, S11dObject[playerid]);
+            print("[TEST S11D] step 8: object textdraw shown again: model 74 (no such model: SA-MP draws nothing)");
+            S5bSay(playerid, "[TEST S11D] step 8: the right side is empty now (model 74 does not exist, SA-MP draws nothing)");
+        }
+        case 9:
+        {
+            PlayerTextDrawSetPreviewModel(playerid, S11dObject[playerid], 19300);
+            PlayerTextDrawShow(playerid, S11dObject[playerid]);
+            print("[TEST S11D] step 9: object textdraw shown again: model 19300 (SA-MP draws question mark object 18631)");
+            S5bSay(playerid, "[TEST S11D] step 9: right side still empty (SA-MP shows a question mark here: SA-MP objects come in S12)");
+        }
+        case 10:
+        {
+            TextDrawSetString(S11dPed, "S11D");
+            print("[TEST S11D] step 10: ped textdraw text changed (font 5 keeps the same picture)");
+            S5bSay(playerid, "[TEST S11D] step 10: nothing changes at the left (a model picture keeps its image)");
+        }
+        case 11:
+        {
+            TextDrawHideForPlayer(playerid, S11dCar);
+            print("[TEST S11D] step 11: vehicle textdraw hidden");
+            S5bSay(playerid, "[TEST S11D] step 11: the middle picture is gone");
+        }
+        case 12:
+        {
+            S11dDestroy(playerid);
+            print("[TEST S11D] step 12: all S11d textdraws destroyed");
+            S5bSay(playerid, "[TEST S11D] step 12: no model picture left");
+            delay = 1500;
+        }
+        default:
+        {
+            SetPVarInt(playerid, "s11d", 0);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S11D] done");
+            printf("[TEST S11D] done: id %d, all S11d steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    SetTimerEx("TestS11dStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // SA-MP tiada sync projektil: setiap game buat roket / bom tangan / api pemain lain sendiri ikut senjata + kekunci dia.
 // Bot CI: mesej "walker: ..." = "fire" (bidik + tembak RPG) / "hold:<s>" (KEY_FIRE ditahan). NPC laptop: rakaman
 // mc_arms sekali (MC_S9F_ARMS). Telefon kedua bernama MC_Walker: ikut mesej sendiri. Semua ke timur sepanjang jalan,
@@ -5117,6 +5283,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         printf("[TEST S11B] sequence started by /s11b (id %d)", playerid);
         SetPVarInt(playerid, "s11b", 1);
         SetTimerEx("TestS11bStep", 1000, false, "i", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s11d", true))
+    {
+        if (GetPVarInt(playerid, "s11d") > 0)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S11D] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S11D] /s11d received: the model preview test starts");
+        printf("[TEST S11D] sequence started by /s11d (id %d)", playerid);
+        SetPVarInt(playerid, "s11d", 1);
+        SetTimerEx("TestS11dStep", 1000, false, "i", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s11c", true))

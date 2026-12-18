@@ -157,7 +157,8 @@ void rpc_show(RPCParameters *r)
                                            "slashes)");
     }
     else if (t.style == 5)
-        snprintf(extra, sizeof(extra), ", model %u preview (S11c, not drawn yet)", (unsigned)t.model);
+        snprintf(extra, sizeof(extra), ", model %d preview: rotation (%.1f, %.1f, %.1f), zoom %.2f, vehicle colours %d / %d",
+                 (int)(int16_t)t.model, t.rx, t.ry, t.rz, t.zoom, (int)t.color1, (int)t.color2);
     else if (t.style > 5)
         snprintf(extra, sizeof(extra), " (font %u: SA-MP draws fonts 0-5 only)", (unsigned)t.style);
     mc_samp_log("TextDraw show: %s, font %u at (%.1f, %.1f), letter %.3f x %.3f, text size %.1f x %.1f, align %s, box %s "
@@ -217,7 +218,9 @@ void rpc_set_string(RPCParameters *r)
     }
     TextDraw &t = Pool[id];
     t.text = shown_text(t, raw);
-    game::textdraw_changed(id);
+    // R5 CTextDraw::SetText: hanya fon 4 muat semula tekstur; fon 5 kekal gambar model yang sama (teks tak dilukis)
+    if (t.style != 5)
+        game::textdraw_changed(id);
     if (log_ok(TextLogs, "TextDraw set string"))
         mc_samp_log("TextDraw set string: %s: \"%s\"%s", name, utf8_cp1252(t.text.c_str(), 255).c_str(),
                     length >= (unsigned)TextDrawTextMax ? " (800 chars or more: empty like SA-MP)"
@@ -545,5 +548,80 @@ void textdraws_resend_ui()
 void textdraws_process()
 {
     game::textdraw_select_frame(Selecting);
+    game::textdraw_render_previews();  // S11d: luar kemas kini kamera utama (pintu #1, awal CGame::Process)
+}
+
+// ---- S11d
+
+const char *preview_kind_name(PreviewKind k)
+{
+    switch (k)
+    {
+    case PreviewKind::Ped:
+        return "ped";
+    case PreviewKind::Vehicle:
+        return "vehicle";
+    case PreviewKind::Object:
+        return "object";
+    default:
+        return "none";
+    }
+}
+
+PreviewPlan textdraw_preview_plan(int model, bool ped_model, bool has_info, bool question_mark)
+{
+    PreviewPlan p;
+    p.model = model;
+    if (ped_model)
+    {
+        p.kind = PreviewKind::Ped;  // R5 GameIsPedModel: maklumat model jenis ped
+        return p;
+    }
+    if (model >= 400 && model <= 611)
+    {
+        if (!has_info)
+        {
+            p.why = "no vehicle model with this id";
+            return p;
+        }
+        // R5 RenderVehicle: gerabak keretapi dilukis sebagai lokomotif
+        if (model == 570)
+        {
+            p.model = 538;
+            p.why = "train carriage 570 drawn as engine 538 like SA-MP";
+        }
+        else if (model == 569)
+        {
+            p.model = 537;
+            p.why = "train carriage 569 drawn as engine 537 like SA-MP";
+        }
+        p.kind = PreviewKind::Vehicle;
+        return p;
+    }
+    if ((model > 320 && model <= 373) || model >= 615)
+    {
+        // R5 Native0B30A0: tiada maklumat model = 18631; RenderObject: 1373, 3118, 3552, 3553 = 18631
+        if (!has_info)
+        {
+            p.model = PreviewQuestionMark;
+            p.why = "no model with this id: SA-MP draws object 18631 (question mark)";
+        }
+        else if (model == 1373 || model == 3118 || model == 3552 || model == 3553)
+        {
+            p.model = PreviewQuestionMark;
+            p.why = "SA-MP draws object 18631 (question mark) for this model";
+        }
+        if (p.model == PreviewQuestionMark && !question_mark)
+        {
+            p.why = "object 18631 (SA-MP question mark) is not loaded (SA-MP objects come in S12): nothing drawn";
+            return p;
+        }
+        p.kind = PreviewKind::Object;
+        return p;
+    }
+    // R5: model 0-320 bukan ped, 374-399, 612-614 dan negatif (model kustom 0.3.DL) = tiada tekstur
+    p.why = model < 0 ? "custom model (SA-MP 0.3.DL): not in 0.3.7, nothing drawn"
+                      : "SA-MP draws no preview for this model id";
+    return p;
 }
 }  // namespace mcsamp

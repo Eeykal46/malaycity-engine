@@ -7,7 +7,9 @@
 //   centre = saiz teks y, kotak = latar CFont, proporsional, garis atau bayang, gaya fon) lalu PrintString
 //   fon 4: sprite "txd:tekstur" dari pangkalan tekstur GTA mudah alih (nama induk = txd, macam CTxdStore::SetCurrentTxd),
 //   CSprite2d::Draw (x, y)..(x + saiz x, y + saiz y) warna huruf, tapis linear
-//   fon 5 (model) = S11d
+//   fon 5 (model, S11d): model_preview_gta.cpp lukis ke tekstur dalam pintu #1 (textdraw_render_previews, 4 setiap
+//   frame, had 100, gagal sementara dicuba lagi setiap ~2 s), dilukis di sini macam sprite dengan v terbalik (tekstur
+//   sasaran GL)
 // Teks CFont dibuffer (dilukis masa RenderFontBuffer), kotak + sprite terus: susunan lapisan sama dengan PC.
 // S11c: jari atas textdraw boleh pilih dalam mod pilih = warna hover server ganti warna huruf (teks + sprite, R5
 // Native0B2DA0 / Native0B2C90); saiz skrin untuk kotak boleh pilih teras + sentuhan mcui.
@@ -53,8 +55,29 @@ struct FontState : CFont
 };
 
 RwTexture *Sprites[MaxTextDraws];  // fon 4: tekstur dipegang (refCount + 1) sampai textdraw disorok / teks bertukar
+                                   // fon 5: tekstur gambar model kita sendiri (RwTextureDestroy = buang sasaran)
 CSprite2d Drawer;                  // mpTexture dipinjam setiap lukisan lalu NULL (destruktor tak musnahkan tekstur)
 unsigned SpriteLogs;
+
+// S11d gambar model fon 5
+enum class Preview : uint8_t
+{
+    None,
+    Pending,  // perlu dilukis (pintu #1)
+    Retry,    // gagal sementara (kolam penuh, memori grafik, had gambar): cuba lagi selepas RetryFrames (R5 cuba setiap
+              // frame selagi slot tekstur -1)
+    Done,     // Sprites[i] = tekstur (atau NULL kalau gagal tetap: tak dicuba lagi sampai textdraw bertukar)
+};
+Preview Previews[MaxTextDraws];
+uint32_t RetryFrame[MaxTextDraws];
+uint32_t Frame;                // kiraan panggilan textdraw_render_previews (satu setiap frame)
+bool AnyPending;               // ada Pending atau Retry
+int PreviewCount;              // tekstur gambar model hidup
+// R5 g_textDrawTextures[200] dikongsi sprite + model. Telefon: setiap gambar model = tekstur RGBA 256 x 256 + penimbal
+// warna FBO (~0.5 MB memori grafik): had 100 (50 MB paling banyak)
+constexpr int MaxPreviews = 100;
+constexpr int PreviewsPerFrame = 4;
+constexpr uint32_t RetryFrames = 60;  // ~2 s pada 30 fps
 
 CRGBA color_of(uint32_t abgr)  // ABGR: bait memori R, G, B, A (warna R5 dipakai terus sebagai CRGBA)
 {
@@ -113,7 +136,10 @@ void release_sprite(int index)
     {
         RwTextureDestroy(Sprites[index]);
         Sprites[index] = NULL;
+        if (Previews[index] == Preview::Done)
+            PreviewCount--;
     }
+    Previews[index] = Preview::None;
 }
 
 void load_sprite(int index, const TextDraw &t)
@@ -165,14 +191,18 @@ void draw_text(const TextDraw &t, const TextDrawLayout &l, uint32_t color)
     CFont::SetEdge(0);
 }
 
-void draw_sprite(int index, const TextDrawLayout &l, uint32_t color)
+void draw_sprite(int index, const TextDrawLayout &l, uint32_t color, bool target)
 {
     if (!Sprites[index])
         return;
     RwRenderStateSet(rwRENDERSTATETEXTUREFILTER, (void *)rwFILTERLINEAR);  // R5 ClientSetRenderState(9, 2)
     Drawer.mpTexture = Sprites[index];
-    // CRect(kiri, bawah, kanan, atas): "bawah" = y kecil = UV v 0 (sprite tegak, macam HUD GTA)
-    Drawer.Draw(CRect(l.left, l.top, l.right, l.bottom), color_of(color));
+    // CRect(kiri, bawah, kanan, atas): "bawah" = y kecil = UV v 0 (sprite tegak, macam HUD GTA). Tekstur sasaran render
+    // GL (fon 5) terbalik menegak: v 0 di bawah (client Android lama uv_reflected)
+    if (target)
+        Drawer.Draw(CRect(l.left, l.bottom, l.right, l.top), color_of(color));
+    else
+        Drawer.Draw(CRect(l.left, l.top, l.right, l.bottom), color_of(color));
     Drawer.mpTexture = NULL;
 }
 }  // namespace
@@ -189,6 +219,70 @@ void textdraw_changed(uint16_t index)
     const TextDraw *t = textdraw(index);
     if (t && t->style == 4)
         load_sprite(index, *t);  // R5 CTextDraw::SetText fon 4: tekstur dimuat semula
+    else if (t && t->style == 5)
+    {
+        Previews[index] = Preview::Pending;  // R5 Native0B30A0 bila slot tekstur -1: dilukis sebelum dipapar
+        AnyPending = true;
+    }
+}
+
+void textdraw_render_previews()
+{
+    ++Frame;
+    if (!AnyPending)
+        return;
+    int rendered = 0;
+    bool left = false;
+    for (int i = 0; i < MaxTextDraws; ++i)
+    {
+        if (Previews[i] != Preview::Pending && Previews[i] != Preview::Retry)
+            continue;
+        const TextDraw *t = textdraw(i);
+        if (!t || t->style != 5)
+        {
+            Previews[i] = Preview::None;
+            continue;
+        }
+        if (Previews[i] == Preview::Retry && (int32_t)(Frame - RetryFrame[i]) < 0)
+        {
+            left = true;  // belum masa cuba lagi
+            continue;
+        }
+        if (rendered >= PreviewsPerFrame)
+        {
+            left = true;  // baki frame seterusnya (model dimuat serentak: elak tersangkut lama)
+            break;
+        }
+        rendered++;
+        if (PreviewCount >= MaxPreviews)
+        {
+            // R5: slot tekstur penuh = slot -1 = dicuba lagi; di sini cuba lagi bila gambar lain dibuang
+            if (++SpriteLogs <= 40)
+                mc_samp_log("TextDraw %d model preview: %d model previews in use already (phone limit %d, graphics "
+                            "memory): drawn when another one is removed",
+                            i, PreviewCount, MaxPreviews);
+            Previews[i] = Preview::Retry;
+            RetryFrame[i] = Frame + RetryFrames;
+            left = true;
+            continue;
+        }
+        bool retry = false;
+        Sprites[i] = model_preview_render(i, *t, retry);
+        if (Sprites[i])
+        {
+            Previews[i] = Preview::Done;
+            PreviewCount++;
+        }
+        else if (retry)
+        {
+            Previews[i] = Preview::Retry;
+            RetryFrame[i] = Frame + RetryFrames;
+            left = true;
+        }
+        else
+            Previews[i] = Preview::Done;
+    }
+    AnyPending = left;
 }
 
 void screen_size(float &w, float &h)
@@ -207,8 +301,8 @@ void draw_textdraws()
     for (int i = 0; i < MaxTextDraws; ++i)
     {
         const TextDraw *t = textdraw(i);
-        if (!t || t->style > 4)
-            continue;  // fon 5 = S11d; fon 6+ tiada dalam SA-MP
+        if (!t || t->style > 5)
+            continue;  // fon 6+ tiada dalam SA-MP
         if (!any)
         {
             any = true;
@@ -216,8 +310,8 @@ void draw_textdraws()
         }
         const TextDrawLayout l = textdraw_layout(*t, sw, sh);
         const uint32_t color = textdraw_hovered(i) ? textdraw_hover_abgr() : t->letter_abgr;
-        if (t->style == 4)
-            draw_sprite(i, l, color);
+        if (t->style >= 4)
+            draw_sprite(i, l, color, t->style == 5);  // fon 5 sebelum dilukis ke tekstur: kosong (R5 slot -1)
         else
             draw_text(*t, l, color);
     }

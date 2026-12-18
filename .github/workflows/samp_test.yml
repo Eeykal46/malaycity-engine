@@ -257,11 +257,16 @@ jobs:
           # kiri, segi empat textdraw pemain (id 2048), RIGHT kanan (kotak R5 560..600), panel di belakang (id kecil kalah
           # bila bertindih); gelongsor LOGIN ke QUIT lalu angkat di tempat kosong (tiada klik), ESC panel kekunci
           # (td_cancel = 65535), server hidupkan semula + CancelSelectTextDraw (client balas 65535 macam R5), ketik masa
-          # mod pilih mati (diabaikan). Server cetak setiap OnPlayerClick(Player)TextDraw. /q selepas S11c.
+          # mod pilih mati (diabaikan). Server cetak setiap OnPlayerClick(Player)TextDraw.
+          # S11d ~38 s: gambar model fon 5 (medan RPC 134: model, putaran, zum, warna kenderaan): ped 105, Infernus 3 / 1,
+          # M4 textdraw pemain (latar alfa 0), papar semula = model / warna / zum baru (Sultan), gerabak 570 = enjin 538
+          # (R5), bot 452, ped pusing 180, model 74 (tiada gambar), 19300 (tanda soal 18631 belum ada = S12), tukar teks fon
+          # 5 (gambar kekal: tiada pelan baru, R5 SetText), sorok, buang. Game palsu log pelan pemetaan R5 teras + kotak
+          # 1280 x 720. /q selepas S11d.
           mkdir -p /tmp/mc_samp_test/Test_D/SAMP/fonts
           python3 -c "import sys; sys.stdout.buffer.write(b'\x00\x01\x00\x00' + bytes(range(256)) * 8 + b'\x7f')" \
             > /tmp/mc_samp_test/Test_D/SAMP/fonts/gtaweap3.ttf
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 1307 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 1349 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -393,7 +398,7 @@ jobs:
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 1297 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 1339 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -403,7 +408,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/s11a wait:42 cmd:/s11b wait:26 cmd:/s11c wait:40 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/s11a wait:42 cmd:/s11b wait:26 cmd:/s11c wait:40 cmd:/s11d wait:42 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
@@ -727,6 +732,23 @@ jobs:
             "line:TextDraw select: off (server CancelSelectTextDraw): cancel 65535 sent like SA-MP (RPC 83, server OnPlayerClickTextDraw with INVALID_TEXT_DRAW)" \
             "line:TextDraw tap ignored: select mode is off" "count:2:FAKE textdraw select mode off: HUD + GTA controls back" \
             "log:[TEST S11C] done" \
+            "line:TextDraw show: global textdraw|, font 5 at (40.0, 140.0)|background 222222FF|, model 105 preview: rotation (-16.0, 0.0, -55.0), zoom 1.00, vehicle colours -1 / -1" \
+            "line:FAKE textdraw|layout 1280x720: model preview rect (80.0, 225.0)-(320.0, 466.1)" \
+            "line:FAKE textdraw|model preview plan: ped model 105, rotation (-16.0, 0.0, -55.0), zoom 1.00, colours -1 / -1" \
+            "line:TextDraw show: global textdraw|, font 5 at (200.0, 140.0)|, model 411 preview: rotation (-20.0, 0.0, -45.0), zoom 1.00, vehicle colours 3 / 1" \
+            "line:FAKE textdraw|layout 1280x720: model preview rect (400.0, 225.0)-(720.0, 466.1)" \
+            "line:FAKE textdraw|model preview plan: vehicle model 411, rotation (-20.0, 0.0, -45.0), zoom 1.00, colours 3 / 1" \
+            "line:TextDraw show: player textdraw 0 (id 2048), font 5 at (400.0, 140.0)|background 00000000|, model 356 preview: rotation (0.0, 0.0, 90.0), zoom 1.00" \
+            "line:FAKE textdraw 2048 layout 1280x720: model preview rect (800.0, 225.0)-(1040.0, 466.1)" \
+            "line:FAKE textdraw 2048 model preview plan: object model 356, rotation (0.0, 0.0, 90.0), zoom 1.00" \
+            "line:FAKE textdraw|model preview plan: vehicle model 560, rotation (-20.0, 0.0, -45.0), zoom 0.80, colours 0 / 1" \
+            "line:FAKE textdraw|model preview plan: vehicle model 538: train carriage 570 drawn as engine 538 like SA-MP, rotation (-20.0, 0.0, -45.0), zoom 1.00" \
+            "line:FAKE textdraw|model preview plan: vehicle model 452, rotation (-20.0, 0.0, -45.0), zoom 1.00, colours 0 / 1" \
+            "line:FAKE textdraw|model preview plan: ped model 105, rotation (0.0, 0.0, 180.0), zoom 1.00" \
+            "line:FAKE textdraw 2048 model preview plan: none model 74: SA-MP draws no preview for this model id" \
+            "line:FAKE textdraw 2048 model preview plan: none model 18631: object 18631 (SA-MP question mark) is not loaded (SA-MP objects come in S12): nothing drawn" \
+            "line:TextDraw set string: global textdraw|: \"S11D\"" "count:3:FAKE textdraw 2048 hidden" \
+            "log:[TEST S11D] done" \
             "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
             "line:crash report: running:" "line:crash report: last SA-MP log lines:" \
             > client_d.log 2>&1 || rd=$?
@@ -1000,6 +1022,12 @@ jobs:
           check_server_exact "\[TEST S11C\] OnPlayerClick[A-Za-z]*TextDraw id [0-9]*: .* at step \(6\|10\|11\)$" 0
           check_server_exact "\[TEST S11C\] step [0-9]*: no tap in" 0
           check_server "\[TEST S11C\] done" 1
+          # S11d: semua langkah dihantar; telefon / bot: 9 pelan gambar (langkah 1-9), tukar teks fon 5 tiada pelan baru
+          check_server "\[TEST S11D\] sequence started by /s11d" 1
+          check_server "\[TEST S11D\] step 3: player textdraw [0-9]*: object model 356" 1
+          check_server "\[TEST S11D\] done" 1
+          n=$(grep -c "\[SAMP\] FAKE textdraw [0-9]* model preview plan:" client_d.log || true)
+          if [ "$n" -eq 9 ]; then echo "CHECK client Test_D model preview plans x$n PASS"; else echo "CHECK client Test_D model preview plans x$n (need exactly 9) FAIL"; rs=1; fi
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"

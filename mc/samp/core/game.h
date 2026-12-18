@@ -582,6 +582,9 @@ void screen_size(float &w, float &h);
 // EnableHUD(FALSE)) + kawalan pemain + butang sentuh GTA disorok (client lama SetSelectState); mati = pulih. Tidak
 // sentuh keadaan TogglePlayerControllable server.
 void textdraw_select_frame(bool selecting);
+// ---- S11d model preview fon 5: setiap frame, luar kemas kini kamera utama (pintu #1): textdraw fon 5 baru / bertukar
+// (textdraw_changed) dilukis ke tekstur (beberapa setiap frame), dilukis dalam pintu 2D #2 macam sprite fon 4.
+void textdraw_render_previews();
 
 }  // namespace game
 }  // namespace mcsamp
