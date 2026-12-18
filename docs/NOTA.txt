@@ -2296,3 +2296,60 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   50259361819 (IPA 17209573106, dSYM 17210311682, anotasi tiada amaran kompil).
 - S11 habis (S11a-S11d). Seterusnya S12 objek (cadangan pecah S12a cipta / gerak + model objek 0.3.7 termasuk 18631,
   S12b material + RemoveBuilding + dilekat + surfing).
+
+=== 18 Dec 2026 18:15 MYT | chat lain (seterusnya) | S12a objek server ===
+- 18 Dec 17:26 user "Seterusnya". Repo ditarik dulu: chat lain dah siap S11b, S11c (UI C2), S11d (9 commit, CI lulus),
+  SAMBUNG kata seterusnya S12 objek (cadangan pecah S12a / S12b). Ikut CLAUDE.md: terus fasa seterusnya.
+- S12 dipecah dua (kerja separuh-separuh): S12a = CreateObject 44, SetObjectPosition 45, SetObjectRotation 46,
+  DestroyObject 47, MoveObject 99, StopObject 122 + objek 0.3.7 + had game macam R5; S12b = bahan + teks bahan (84 +
+  dalam CreateObject), RemoveBuilding 43, objek dilekat (CreateObject ke kenderaan / objek, 75, 113), surfing objek,
+  jarak lukis + NoCameraCol (RPC 169).
+- Rujukan (baca sahaja): open.mp NetCode object.hpp (format semua RPC objek, model negatif = 18631 untuk client
+  bukan DL); client lama samp/game/object.cpp (CObject: tiada maklumat model = 18631, create_object + put_object_at,
+  InstantRotate = SetOrientation, MoveTo + Process: garis lurus laju m/s dengan pembetulan masa, putaran kuaternion
+  slerp ikut baki jarak, RotX/Y/Z <= -999 = tak pusing, laju entiti = langkah / dt x 0.02, laju pusing diapit 0.001),
+  net/objectpool.cpp (id dah ada = buang dulu), net/scriptrpc.cpp ScrCreateObject (bahan semua dibaca, UJI42) +
+  ScrMoveObject (19 Nov: StopMoving + SetPos kedudukan semasa server, baru MoveTo; R5 asal snap ke sasaran lama) +
+  ScrDestroyObject; R5 dashr9230/sa-mp net/scriptrpc.cpp (45 TeleportTo, 46, 47, 122; 44 + 99 kosong dalam binaan
+  semula, game/object.cpp tiada) + game/patches.cpp ApplyGameLimitPatches (kenderaan 710, bangunan 20000, dummy 4000,
+  PtrNode 100000 / 8000, EntryInfoNode 5000, objek 3000, ped + kecerdasan 240, task 1524, event 456, matriks 6000,
+  kolisi 32511). Source GTA: script.cpp case 263 CREATE_OBJECT (SetAlpha 255, CObject::Create, MISSION_OBJECT, z +
+  jarak tengah jisim ke tapak, ClearSpaceForMissionEntity buang kenderaan / ped yang CanBeDeleted, SetupBigBuilding
+  model LOD, CWorld::Add), script2.cpp 444 SET_OBJECT_COORDINATES (Teleport), script6.cpp 1107 SET_OBJECT_ROTATION
+  (Remove, SetOrientation darjah ke radian, Add), streaming.cpp ProcessEntitiesInSectorList (model entiti dunia dimuat
+  bila dekat + CreateRwObject), Placeable.cpp AllocateMatrix (900 matriks; habis = matriks entiti paling lama diambil),
+  Object.cpp CObject::Create (new kedua tanpa semakan kolam penuh), Matrix.cpp CMatrix::SetRotate (formula paksi).
+- Teras baru mc/samp/core/objects.h + .cpp: 2000 slot; CreateObject baca semua medan (dilekat + bilangan bahan dibaca,
+  log "not applied yet"), id dah ada = buang dulu, kedudukan bukan nombor = abaikan, putaran bukan nombor = 0, model
+  tiada maklumat / ped / kenderaan = 18631 (kalau 18631 pun tiada = tak dicipta); kolam GTA penuh = keadaan kekal,
+  cuba lagi setiap 2 s. MoveObject: henti dulu, kedudukan semasa server (terhingga, < 20000), sasaran, laju > 0,
+  putaran sasaran bila semua > -999; kedudukan = mula + arah x laju x masa (tiada hanyut), putaran slerp kuaternion
+  ikut pecahan jarak, sampai = tepat di sasaran. SetObjectPosition / Rotation semasa bergerak: gerakan diteruskan dari
+  tempat / putaran baru. StopObject: kedudukan tepat sekarang. objects_reset bila putus / gmx. Fungsi tulen
+  object_axes_from_degrees (CMatrix::SetRotate), kuaternion <-> paksi, slerp laluan terpendek. Log terhad 60 setiap jenis.
+- game.h: ObjectPose (kedudukan + right / forward / up + laju m/s), object_model_kind (0 tiada, 1 objek, 2 ped /
+  kenderaan), object_create, object_destroy, object_place(moving).
+- Jambatan baru mc/samp/game_mobile/object_gta.cpp: semak kolam objek ada ruang dulu, SetAlpha 255, CObject::Create,
+  MISSION_OBJECT, matriks dari teras (tanpa jarak ke tapak, tanpa ClearSpace), SetupBigBuilding model LOD, CWorld::Add;
+  model tak dimuat terus (streaming GTA, macam client lama; R5 PC tunggu). object_place: SetMoveSpeed m/s x 0.02;
+  bergerak = matriks + RemoveAndAdd, lain = Remove + matriks + Add. object_destroy = DELETE_OBJECT.
+- doors.cpp: mc_samp_enlarge_pool (pintu #23) kini templat enlarge (tak pernah kecilkan) untuk semua had R5;
+  mc_samp_enlarge_matrices (pintu baru #43, extern gMatrixList: global Placeable.cpp tanpa header) Shutdown + Init 6000;
+  objects_process setiap frame lepas textdraws_process. mc_doors.h + README (43 pintu, 31 fail).
+- Dibetulkan: mesej S11d "object 18631 ... is not loaded (SA-MP objects come in S12)" salah faham (SAMP.ide dimuat
+  sejak S0, telefon dah ada maklumat 18631) → "has no model info (SAMP.ide)"; semakan CI S11d + PAWN langkah 9 +
+  S11_PANDUAN dikemas kini. Game palsu S11d kekal (model 18000+ tiada) supaya laluan "tiada gambar" masih diuji.
+- Ujian: MC_SAMP_PHASE S12a; mc_test.pwn TEST_PHASE "S12a", /s12a 9 langkah (objek pemain 1337, 19353, 20001, 411;
+  Pos + Rot 45; gerak 4 m 2 m/s; naik 2 m sambil pusing 90; gelongsor 20 m dihenti 2 s; dinding rot x 90; objek global
+  naik 3 m; buang semua), OnPlayerObjectMoved + OnObjectMoved dicetak. samp_test.yml: Test_D 1371 s, MC_Walker 1381 s,
+  cmd:/s12a wait:30, 22 semakan client + 4 server. Game palsu: model ped 0-311 + kenderaan 400-611 bukan objek, 19999
+  + 20000+ tiada maklumat, kolam 3000, log heading dari paksi forward (nilai kecil = 0).
+- Semak tempatan: clang teras (objects, network, textdraws), arm64 object_gta.cpp + doors.cpp + model_preview_gta.cpp +
+  Init_overlay.cpp bertampal (units.py semua patch masuk), test client link, pawncc 0 amaran (dengan + tanpa MC_OPENMP),
+  ujian unit /tmp/objt matematik putaran (5000 rawak, ortonormal, slerp, laluan terpendek): 0 gagal.
+- 18 Dec 2026 18:15 MYT: CI dfad9de LULUS kali pertama: PAWN 50269362679 (amx 17212874362), SA-MP test 50269362580 (5 bot 0
+  gagal, server 218/218; open.mp id client objek pemain 1-4, global 5; MovePlayerObject tanpa putaran dihantar dengan
+  putaran sekarang), iOS 50269362983 (unit gagal 0, IPA 17214356653, dSYM 17215010076).
+- Perlu disahkan masa uji akhir (telefon): objek nampak + kolisi (termasuk 19353 + 18631 dari samp.img), arah betul,
+  gerakan licin, pemain atas objek bergerak dibawa, tiada crash bila banyak objek / buang berulang, had 3000 + matriks.
+  Seterusnya S12b.

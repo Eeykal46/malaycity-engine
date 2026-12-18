@@ -88,6 +88,12 @@ PAWN bila ada server.
   sementara + RenderOneNonRoad, objek CreateInstance; sasaran GL RGB565 ditukar RGBA8888 berkongsi satu penimbal
   kedalaman = latar telus macam PC), `textdraw_gta.cpp` (pintu #1: 4 gambar setiap frame, had 100, gagal sementara
   dicuba lagi ~2 s; dilukis macam sprite v terbalik). Tiada pintu baru. **S11 habis.** Seterusnya **S12** objek.
+- **S12a objek server (18 Dis petang) siap, CI dfad9de** (`mc/samp/test/S12_PANDUAN.md` bahagian S12a, `/s12a`; teras baru
+  `objects.cpp`, jambatan baru `object_gta.cpp`, pintu #23 dibesarkan + pintu baru #43): RPC 44 (tiada maklumat model /
+  model ped / kenderaan = tanda soal 18631), 45, 46, 47, 99 (garis lurus ikut laju, putaran slerp ikut jarak, henti dulu
+  + kedudukan semasa server macam client lama), 122; objek dicipta macam badan CREATE_OBJECT (tanpa ClearSpace, model
+  distream GTA); had game macam R5 (objek 3000, matriks 6000, kenderaan 710, ped 240 ...). Seterusnya **S12b** bahan +
+  teks bahan (84), RemoveBuilding (43), objek dilekat (CreateObject, 75, 113), surfing objek, jarak lukis + NoCameraCol.
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -471,18 +477,20 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 44 | CreateObject | RPC server → client | belum | belum | belum | belum |
-| 45 | SetObjectPosition | RPC server → client | belum | belum | belum | belum |
-| 46 | SetObjectRotation | RPC server → client | belum | belum | belum | belum |
-| 47 | DestroyObject | RPC server → client | belum | belum | belum | belum |
-| 99 | MoveObject | RPC server → client | belum | belum | belum | belum |
-| 122 | StopObject | RPC server → client | belum | belum | belum | belum |
+| 44 | CreateObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
+| 45 | SetObjectPosition | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
+| 46 | SetObjectRotation | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
+| 47 | DestroyObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
+| 99 | MoveObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
+| 122 | StopObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
 | 84 | SetPlayerObjectMaterial | RPC server → client | belum | belum | belum | belum |
 | 43 | RemoveBuildingForPlayer | RPC server → client | belum | belum | belum | belum |
 | 75 | AttachObjectToPlayer | RPC server → client | belum | belum | belum | belum |
 | 113 | SetPlayerAttachedObject | RPC server → client | belum | belum | belum | belum |
 | — | Surfing objek (id + MAX_VEHICLES) | paket sync, hantar + terima | belum | belum | belum | belum |
-| — | Objek 0.3.7 (SAMP.ide, samp.img, SAMPCOL.img) | sistem | belum | belum | belum | belum |
+| — | Objek 0.3.7 (SAMP.ide, samp.img, SAMPCOL.img): data dimuat sejak S0, CreateObject guna model 18631-19999 (S12a) | sistem | siap (CI dfad9de) | belum | belum | belum |
+| — | Had game macam R5 ApplyGameLimitPatches: objek 3000, matriks 6000 (pintu #43), nod sektor, bangunan, dummy, kenderaan 710, ped 240, task, event (S12a, pintu #23) | sistem | siap (CI dfad9de) | belum | belum | belum |
+| — | CreateObject: jarak lukis + tanpa kolisi kamera (NoCameraCol, juga RPC 169) | sistem | belum (S12b) | belum | belum | belum |
 
 ## S13 Objek 2 (edit) (7)
 
