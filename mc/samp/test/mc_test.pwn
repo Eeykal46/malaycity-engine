@@ -135,10 +135,15 @@
 // S12d: bahan objek. Taip /s12d: dinding SA-MP timur jadi merah (warna sahaja), dinding barat jadi tekstur telur Easter
 // SA-MP (egg_texts / easter_egg01), teks bahan "MALAYCITY" di dinding merah (dilukis S12e), tong objek pemain jadi
 // hijau, dinding merah dilekat ke Sultan baru (server cipta semula objek dengan bahan dalam CreateObject), buang semua.
+// S12e: teks bahan. Taip /s12e: empat dinding bertulis (timur teks wiki SA-MP berwarna di tengah, barat "LEFT" dua baris
+// kiri atas latar telus, utara Courier New hijau kanan atas latar hitam separuh telus, selatan Times New Roman di
+// tengah latar biru), barat jadi Webdings "g" (fon simbol tiada di telefon: latar merah sahaja), utara jadi bahan biasa
+// biru muda (teks hilang), dua dinding objek pemain "SHARED" (satu tekstur dikongsi), timur jadi "XL" 512x512, dinding
+// pemain timur jadi "Cafe Acao 5" beraksen + kod warna + tab (fon tak dikenali = Liberation Sans), buang semua.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S12d"
+#define TEST_PHASE "S12e"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -224,7 +229,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -4712,13 +4717,13 @@ public TestS12dStep(playerid)
         case 4:
         {
             SetObjectMaterialText(S12dObj[0], "MALAYCITY", 1, OBJECT_MATERIAL_SIZE_256x128, "Arial", 28, 1, 0xFFFF8200, 0xFF000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-            S5bSay(playerid, "[TEST S12D] step 4: material text MALAYCITY on the red wall (drawn in S12e)");
+            S5bSay(playerid, "[TEST S12D] step 4: material text MALAYCITY on the red wall (index 1)");
         }
         case 5:
         {
             SetPlayerObjectMaterial(playerid, S12dObj[2], 0, -1, "none", "none", 0xFF00FF00);
             SetPlayerObjectMaterialText(playerid, S12dObj[2], "MC", 1, OBJECT_MATERIAL_SIZE_256x128, "Arial", 24, 1, 0xFFFFFFFF, 0, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
-            S5bSay(playerid, "[TEST S12D] step 5: the bin turns green (player object material) + text MC (S12e)");
+            S5bSay(playerid, "[TEST S12D] step 5: the bin turns green (player object material) + text MC (index 1)");
         }
         case 6:
         {
@@ -4747,6 +4752,97 @@ public TestS12dStep(playerid)
         }
     }
     SetTimerEx("TestS12dStep", delay, false, "i", playerid);
+    return 1;
+}
+
+// ---- S12e teks bahan ----
+// SetObjectMaterialText (objek global: open.mp cipta semula objek dengan bahan) + SetPlayerObjectMaterialText (RPC 84).
+
+new S12eObj[4] = {INVALID_OBJECT_ID, ...}, S12ePObj[2] = {INVALID_OBJECT_ID, ...};
+
+forward TestS12eStep(playerid);
+
+public TestS12eStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s12e"), delay = 2500;
+    new Float:x = S12aBase[playerid][0], Float:y = S12aBase[playerid][1], Float:z = S12aBase[playerid][2];
+    SetPVarInt(playerid, "s12e", step + 1);
+    switch (step)
+    {
+        case 1:
+        {
+            GetPlayerPos(playerid, x, y, z);
+            S12aBase[playerid][0] = x;
+            S12aBase[playerid][1] = y;
+            S12aBase[playerid][2] = z;
+            S12eObj[0] = CreateObject(19353, x + 3.0, y, z + 1.0, 0.0, 0.0, 90.0);
+            S12eObj[1] = CreateObject(19353, x - 3.0, y, z + 1.0, 0.0, 0.0, 90.0);
+            S12eObj[2] = CreateObject(19353, x, y + 3.0, z + 1.0, 0.0, 0.0, 0.0);
+            S12eObj[3] = CreateObject(19353, x, y - 3.0, z + 1.0, 0.0, 0.0, 0.0);
+            SetObjectMaterialText(S12eObj[0], "SA-MP {FFFFFF}0.3{008500}e {FF8200}RC7", 0, OBJECT_MATERIAL_SIZE_256x128, "Arial", 28, 0, 0xFFFF8200, 0xFF000000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+            SetObjectMaterialText(S12eObj[1], "LEFT\nsecond line", 0, OBJECT_MATERIAL_SIZE_256x128, "Arial", 24, 1, 0xFFFFFFFF, 0, OBJECT_MATERIAL_TEXT_ALIGN_LEFT);
+            SetObjectMaterialText(S12eObj[2], "RIGHT\nmono", 0, OBJECT_MATERIAL_SIZE_512x128, "Courier New", 40, 0, 0xFF00FF00, 0x80000000, OBJECT_MATERIAL_TEXT_ALIGN_RIGHT);
+            SetObjectMaterialText(S12eObj[3], "Times\nNew Roman", 0, OBJECT_MATERIAL_SIZE_256x256, "Times New Roman", 36, 1, 0xFFFFFFFF, 0xFF0000FF, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+            S5bSay(playerid, "[TEST S12E] step 1: four walls with text (east centre, west left, north right, south Times)");
+            delay = 3000;
+        }
+        case 2:
+        {
+            SetObjectMaterialText(S12eObj[1], "g", 0, OBJECT_MATERIAL_SIZE_256x128, "Webdings", 100, 0, 0xFFFFFFFF, 0xFFFF0000, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+            S5bSay(playerid, "[TEST S12E] step 2: west wall Webdings g (symbol font not on the phone: red background only)");
+        }
+        case 3:
+        {
+            SetObjectMaterial(S12eObj[2], 0, -1, "none", "none", 0xFF00FFFF);
+            S5bSay(playerid, "[TEST S12E] step 3: north wall text replaced by a normal material (light blue)");
+        }
+        case 4:
+        {
+            S12ePObj[0] = CreatePlayerObject(playerid, 19353, x + 6.0, y, z + 1.0, 0.0, 0.0, 90.0);
+            S12ePObj[1] = CreatePlayerObject(playerid, 19353, x - 6.0, y, z + 1.0, 0.0, 0.0, 90.0);
+            SetPlayerObjectMaterialText(playerid, S12ePObj[0], "SHARED", 0, OBJECT_MATERIAL_SIZE_256x128, "Arial", 30, 1, 0xFFFFFFFF, 0xFF8000C0, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+            SetPlayerObjectMaterialText(playerid, S12ePObj[1], "SHARED", 0, OBJECT_MATERIAL_SIZE_256x128, "Arial", 30, 1, 0xFFFFFFFF, 0xFF8000C0, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+            S5bSay(playerid, "[TEST S12E] step 4: two player object walls with the same text (one shared texture)");
+            delay = 3000;
+        }
+        case 5:
+        {
+            SetObjectMaterialText(S12eObj[0], "XL", 0, OBJECT_MATERIAL_SIZE_512x512, "Arial", 200, 1, 0xFFFFFF00, 0xFF000080, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+            S5bSay(playerid, "[TEST S12E] step 5: east wall XL (512x512, font size 200)");
+        }
+        case 6:
+        {
+            SetPlayerObjectMaterialText(playerid, S12ePObj[0], "Caf\xE9; {00FF00}A\xE7;\xE3;o\t\x80;5", 0, OBJECT_MATERIAL_SIZE_256x128, "MC Unknown Font", 24, 1, 0xFFFFFFFF, 0xFF333333, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+            S5bSay(playerid, "[TEST S12E] step 6: east player wall with accents, a colour code and a tab (unknown font)");
+        }
+        case 7:
+        {
+            for (new i = 0; i < sizeof S12eObj; i++)
+            {
+                DestroyObject(S12eObj[i]);
+                S12eObj[i] = INVALID_OBJECT_ID;
+            }
+            for (new i = 0; i < sizeof S12ePObj; i++)
+            {
+                DestroyPlayerObject(playerid, S12ePObj[i]);
+                S12ePObj[i] = INVALID_OBJECT_ID;
+            }
+            S5bSay(playerid, "[TEST S12E] step 7: all S12e objects destroyed");
+            delay = 1500;
+        }
+        default:
+        {
+            SetPVarInt(playerid, "s12e", 0);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S12E] done");
+            printf("[TEST S12E] done: id %d, all S12e steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    SetTimerEx("TestS12eStep", delay, false, "i", playerid);
     return 1;
 }
 
@@ -5701,6 +5797,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         printf("[TEST S11B] sequence started by /s11b (id %d)", playerid);
         SetPVarInt(playerid, "s11b", 1);
         SetTimerEx("TestS11bStep", 1000, false, "i", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s12e", true))
+    {
+        if (GetPVarInt(playerid, "s12e") > 0)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S12E] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S12E] /s12e received: the material text test starts");
+        printf("[TEST S12E] sequence started by /s12e (id %d)", playerid);
+        SetPVarInt(playerid, "s12e", 1);
+        SetTimerEx("TestS12eStep", 1000, false, "i", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s12d", true))

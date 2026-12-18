@@ -16,7 +16,10 @@
 #include <cmath>
 #include <cctype>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <map>
+#include <set>
 #include <strings.h>
 #include <string>
 #include <vector>
@@ -2076,6 +2079,22 @@ namespace
 {
 bool FakeObjects[2000];
 int FakeObjectCount;
+// S12e: tekstur teks bahan dikongsi ikut kunci (macam cache material_gta.cpp): kunci -> slot (id x 16 + indeks) yang
+// guna. Tiada slot lagi = tekstur dibuang (telefon: RwTextureDestroy).
+std::map<uint64_t, std::set<uint32_t>> FakeTextUsers;
+unsigned FakeTextImages;
+
+void fake_text_release(uint32_t slot)
+{
+    for (auto it = FakeTextUsers.begin(); it != FakeTextUsers.end();)
+    {
+        it->second.erase(slot);
+        if (it->second.empty())
+            it = FakeTextUsers.erase(it);
+        else
+            ++it;
+    }
+}
 // S12b: kedudukan + paksi objek palsu (surfing objek) dan sasaran lekat terakhir (log sekali setiap lekat)
 struct FakeObjectPose
 {
@@ -2133,6 +2152,8 @@ void object_destroy(uint16_t id)
         return;
     FakeObjects[id] = false;
     FakeObjectCount--;
+    for (uint32_t i = 0; i < 16; ++i)
+        fake_text_release((uint32_t)id * 16 + i);
     mc_samp_log("FAKE object_destroy id %u (%d objects in the GTA pool)", (unsigned)id, FakeObjectCount);
 }
 
@@ -2155,12 +2176,82 @@ void object_material(uint16_t id, int index, int32_t model, const char *txd, con
     if (id >= 2000 || !FakeObjects[id])
         return;
     const bool keep = !texture || !texture[0] || !strcasecmp(texture, "none");
+    fake_text_release((uint32_t)id * 16 + (uint32_t)index);  // telefon: slot bahan ditulis ganti (tekstur teks dilepas)
     if (keep)
         mc_samp_log("FAKE object_material id %u index %d: texture kept, colour 0x%08X", (unsigned)id, index,
                     (unsigned)color);
     else
         mc_samp_log("FAKE object_material id %u index %d: texture \"%s\" (txd \"%s\", model %d), colour 0x%08X",
                     (unsigned)id, index, texture, txd ? txd : "", (int)model, (unsigned)color);
+}
+
+// S12e: telefon pasang tekstur teks yang dah ada (cache material_gta.cpp). Palsu: kunci yang masih ada pengguna.
+bool object_material_text_reuse(uint16_t id, int index, uint64_t key)
+{
+    if (id >= 2000 || !FakeObjects[id] || index < 0 || index >= 16)
+        return false;
+    auto it = FakeTextUsers.find(key);
+    if (it == FakeTextUsers.end())
+        return false;
+    const uint32_t slot = (uint32_t)id * 16 + (uint32_t)index;
+    if (!it->second.count(slot))
+    {
+        fake_text_release(slot);
+        FakeTextUsers[key].insert(slot);
+    }
+    mc_samp_log("FAKE object_material_text id %u index %d: shared texture (%u objects use it)", (unsigned)id, index,
+                (unsigned)FakeTextUsers[key].size());
+    return true;
+}
+
+// S12e: telefon cipta tekstur 8888 dari gambar teras. Palsu: kira piksel + simpan TGA bila MC_MATERIAL_IMAGES = folder
+// (CI muat naik sebagai artifak untuk disemak dengan mata).
+bool object_material_image(uint16_t id, int index, uint64_t key, int width, int height, const uint8_t *rgba)
+{
+    if (id >= 2000 || !FakeObjects[id] || index < 0 || index >= 16 || width <= 0 || height <= 0 || !rgba)
+        return false;
+    const uint32_t slot = (uint32_t)id * 16 + (uint32_t)index;
+    fake_text_release(slot);
+    FakeTextUsers[key].insert(slot);
+    unsigned opaque = 0, visible = 0;
+    for (int i = 0; i < width * height; ++i)
+    {
+        const uint8_t a = rgba[i * 4 + 3];
+        visible += a > 0;
+        opaque += a == 255;
+    }
+    FakeTextImages++;
+    mc_samp_log("FAKE object_material_image id %u index %d: %dx%d texture, %u visible pixels (%u opaque)", (unsigned)id,
+                index, width, height, visible, opaque);
+    const char *folder = getenv("MC_MATERIAL_IMAGES");
+    if (folder && folder[0])
+    {
+        char path[512];
+        snprintf(path, sizeof(path), "%s/%03u_object%u_material%d.tga", folder, FakeTextImages, (unsigned)id, index);
+        FILE *f = fopen(path, "wb");
+        if (f)
+        {
+            // TGA tanpa mampatan 32 bit, asal atas kiri (bait 17 = 0x28): BGRA
+            const uint8_t header[18] = {0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, (uint8_t)width, (uint8_t)(width >> 8),
+                                        (uint8_t)height, (uint8_t)(height >> 8), 32, 0x28};
+            fwrite(header, 1, sizeof(header), f);
+            std::vector<uint8_t> row((size_t)width * 4);
+            for (int y = 0; y < height; ++y)
+            {
+                const uint8_t *src = rgba + (size_t)y * width * 4;
+                for (int x = 0; x < width; ++x)
+                {
+                    row[x * 4 + 0] = src[x * 4 + 2];
+                    row[x * 4 + 1] = src[x * 4 + 1];
+                    row[x * 4 + 2] = src[x * 4 + 0];
+                    row[x * 4 + 3] = src[x * 4 + 3];
+                }
+                fwrite(row.data(), 1, row.size(), f);
+            }
+            fclose(f);
+        }
+    }
+    return true;
 }
 
 // S12b: telefon lekat objek GTA ke kenderaan / objek / ped (GTA letak setiap frame). Palsu: sasaran mesti ada, log

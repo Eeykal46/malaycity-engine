@@ -91,5 +91,10 @@ void materials_clear(const CEntity *e);
 // S12d (textdraw_gta.cpp): tekstur txd + nama dari pangkalan tekstur mudah alih (sprite S11b); refCount + 1 (lepas =
 // RwTextureDestroy), NULL = tiada. from = nama pangkalan.
 RwTexture *find_texture(const char *txd, const char *texture, const char **from);
+// S12e (material_gta.cpp): tekstur teks bahan dikongsi ikut kunci teras. find: refCount + 1, NULL = belum ada.
+// create: gambar RGBA (baris 0 atas) jadi tekstur 8888, disimpan dalam cache, refCount + 1 untuk pemanggil; NULL =
+// gagal. Lepas = materials_set / materials_clear (cache dibuang bila slot terakhir dilepas).
+RwTexture *text_texture_find(uint64_t key);
+RwTexture *text_texture_create(uint64_t key, int width, int height, const uint8_t *rgba);
 }  // namespace game
 }  // namespace mcsamp

@@ -32,6 +32,13 @@ void append_utf8(std::string &s, uint32_t code)
 
 namespace mcsamp
 {
+uint32_t unicode_cp1252(unsigned char c)
+{
+    if (c >= 0x80 && c < 0xA0)
+        return Cp1252High[c - 0x80];
+    return c;
+}
+
 std::string json_cp1252(const char *text, size_t max_length, bool lines)
 {
     std::string s = "\"";

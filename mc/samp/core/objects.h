@@ -2,7 +2,8 @@
 // S12a objek server: CreateObject 44, SetObjectPosition 45, SetObjectRotation 46, DestroyObject 47, MoveObject 99,
 // StopObject 122. Teras simpan keadaan + kira gerakan (garis lurus ikut laju, putaran slerp ikut jarak macam SA-MP);
 // kerja GTA lewat game:: (game_mobile/object_gta.cpp). S12b: objek dilekat (CreateObject ke kenderaan / objek,
-// AttachObjectToPlayer 75) + surfing objek (surfing.cpp). Bahan, jarak lukis, kamera tembus, RemoveBuilding = S12c.
+// AttachObjectToPlayer 75) + surfing objek (surfing.cpp). S12d bahan (SetObjectMaterial 84 + dalam CreateObject),
+// S12e teks bahan (dilukis material_text.cpp, 2 sebingkai). Jarak lukis, kamera tembus, RemoveBuilding = S12f.
 #pragma once
 
 #include <cstddef>

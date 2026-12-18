@@ -16,6 +16,7 @@
 #include "objects.h"
 
 #include "game.h"
+#include "material_text.h"
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
@@ -29,6 +30,7 @@
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include <set>
 #include <string>
 
 namespace mcsamp
@@ -68,7 +70,8 @@ Obj Objects[MaxObjects];
 size_t Count;
 
 // S12d bahan objek (CreateObject + SetObjectMaterial 84): kunci id x 16 + indeks. Jenis 1 = bahan (model, txd,
-// tekstur, warna ABGR), jenis 2 = teks bahan (S12e: disimpan, belum dilukis).
+// tekstur, warna ABGR), jenis 2 = teks bahan (S12e: dilukis teras material_text.cpp, paling banyak 2 sebingkai macam
+// client lama ProcessMaterialText; warna fon + latar ARGB macam skrip).
 constexpr int MaterialSlots = 16;  // MAX_OBJECT_MATERIAL_SLOTS
 struct Material
 {
@@ -83,7 +86,10 @@ struct Material
     std::string text;
 };
 std::map<uint32_t, Material> Materials;
-unsigned MaterialLogs;
+std::set<uint32_t> TextPending;      // teks bahan menunggu dilukis (kunci sama dengan Materials)
+constexpr int MaxTextPerFrame = 2;   // client lama ProcessMaterialText: had 2 tekstur sebingkai (UJI13 prestasi)
+constexpr int MaxTextVisits = 64;    // guna semula tekstur tak dikira had, tapi langkah sebingkai tetap dihad
+unsigned MaterialLogs, TextLogs;
 unsigned CreateLogs, PlaceLogs, MoveLogs, DestroyLogs, IgnoreLogs, AttachLogs;
 const char *const AttachNames[] = {"nothing", "vehicle", "object", "player"};
 const float Zero[3] = {0.0f, 0.0f, 0.0f};
@@ -176,8 +182,12 @@ bool read_material(RakNet::BitStream &bs, uint8_t &index, Material &m)
 
 void apply_material(uint16_t id, uint8_t index, const Material &m)
 {
-    if (m.type == 1 && Objects[id].created)
+    if (!Objects[id].created)
+        return;
+    if (m.type == 1)
         game::object_material(id, index, m.model, m.txd, m.texture, m.color);
+    else if (m.type == 2)
+        TextPending.insert((uint32_t)id * MaterialSlots + index);  // dilukis dalam objects_process
 }
 
 void apply_materials(uint16_t id)
@@ -191,6 +201,8 @@ void forget_materials(uint16_t id)
 {
     Materials.erase(Materials.lower_bound((uint32_t)id * MaterialSlots),
                     Materials.lower_bound((uint32_t)(id + 1) * MaterialSlots));
+    TextPending.erase(TextPending.lower_bound((uint32_t)id * MaterialSlots),
+                      TextPending.lower_bound((uint32_t)(id + 1) * MaterialSlots));
 }
 
 bool material_log_ok()
@@ -220,7 +232,7 @@ void log_material(const char *what, uint16_t id, uint8_t index, const Material &
     }
     const std::string shown = json_cp1252(m.text.c_str(), 60);
     mc_samp_log("%s: id %u index %u: text %s (material size %u, font \"%s\" %u%s, colour 0x%08X, background "
-                "0x%08X, align %u) not drawn yet",
+                "0x%08X, align %u)",
                 what, (unsigned)id, (unsigned)index, shown.c_str(), (unsigned)m.size, m.font, (unsigned)m.font_size,
                 m.bold ? " bold" : "", (unsigned)m.font_color, (unsigned)m.back_color, (unsigned)m.align);
 }
@@ -415,12 +427,80 @@ void rpc_object_material(RPCParameters *r)
     if ((m.type == 1 && (strlen(m.txd) >= 32 || strlen(m.texture) >= 32)) || (m.type == 2 && m.text.empty()))
         return;  // R5: nama tekstur / fon >= 32 atau teks kosong = abai
     // client lama UJI42: bahan biasa ganti teks bahan pada indeks sama (dan sebaliknya)
-    Materials[(uint32_t)id * MaterialSlots + index] = m;
+    const uint32_t key = (uint32_t)id * MaterialSlots + index;
+    Materials[key] = m;
     log_material(m.type == 2 ? "SetObjectMaterialText" : "SetObjectMaterial", id, index, m);
     if (m.type == 1)
-        apply_material(id, index, m);
+        TextPending.erase(key);  // teks lama belum dilukis: tak dilukis lagi
     else if (o->created)
-        game::object_material(id, index, -1, "", "", 0);  // teks (S12e) ganti bahan biasa: bahan asal semula
+        game::object_material(id, index, -1, "", "", 0);  // bahan biasa lama dibuang dulu, teks dilukis sebingkai dua
+    apply_material(id, index, m);
+}
+
+MaterialTextSpec spec_of(const Material &m)
+{
+    MaterialTextSpec s;
+    s.size = m.size;
+    s.font = m.font;
+    s.font_size = m.font_size;
+    s.bold = m.bold != 0;
+    s.font_argb = m.font_color;
+    s.back_argb = m.back_color;
+    s.align = m.align;
+    s.text = m.text;
+    return s;
+}
+
+// S12e: paling banyak 2 teks bahan dilukis sebingkai (client lama); teks sama dengan tekstur sedia ada = dikongsi
+void process_material_text()
+{
+    int drawn = 0, visits = 0;
+    auto it = TextPending.begin();
+    while (it != TextPending.end() && drawn < MaxTextPerFrame && visits < MaxTextVisits)
+    {
+        const uint32_t k = *it;
+        it = TextPending.erase(it);
+        ++visits;
+        const uint16_t id = (uint16_t)(k / MaterialSlots);
+        const unsigned index = k % MaterialSlots;
+        const auto m = Materials.find(k);
+        if (m == Materials.end() || m->second.type != 2 || id >= MaxObjects || !Objects[id].created)
+            continue;
+        const MaterialTextSpec spec = spec_of(m->second);
+        const uint64_t key = material_text_key(spec);
+        if (game::object_material_text_reuse(id, (int)index, key))
+        {
+            if (log_ok(TextLogs, "object material text"))
+                mc_samp_log("object %u material %u: text texture shared (same text, font, size and colours as one "
+                            "already drawn)",
+                            (unsigned)id, index);
+            continue;
+        }
+        drawn++;
+        MaterialTextImage image;
+        if (!material_text_render(spec, image))
+        {
+            if (log_ok(TextLogs, "object material text"))
+                mc_samp_log("object %u material %u: text not drawn, no font file in the app", (unsigned)id, index);
+            continue;
+        }
+        const bool ok = game::object_material_image(id, (int)index, key, image.width, image.height, image.rgba.data());
+        if (!log_ok(TextLogs, "object material text"))
+            continue;
+        if (!material_text_size_valid(spec.size))
+            mc_samp_log("object %u material %u: material size %u is not an SA-MP size, drawn as %dx%d", (unsigned)id,
+                        index, (unsigned)spec.size, image.width, image.height);
+        if (!ok)
+            mc_samp_log("object %u material %u: text texture %dx%d could not be created", (unsigned)id, index,
+                        image.width, image.height);
+        else if (image.font_file.empty())
+            mc_samp_log("object %u material %u: text drawn %dx%d, background only (font \"%s\" not on the phone)",
+                        (unsigned)id, index, image.width, image.height, spec.font.c_str());
+        else
+            mc_samp_log("object %u material %u: text drawn %dx%d, font %s %.1f px, %d line(s), %d glyph(s), %s",
+                        (unsigned)id, index, image.width, image.height, image.font_file.c_str(),
+                        (double)image.pixel_size, image.lines, image.glyphs, material_text_placement(image).c_str());
+    }
 }
 
 void rpc_attach_to_player(RPCParameters *r)
@@ -735,6 +815,8 @@ void objects_process()
         if (o.attach && o.created)
             process_attach((uint16_t)i, o);
     }
+    if (!TextPending.empty())
+        process_material_text();
 }
 
 bool object_surfable(uint16_t id)
@@ -764,7 +846,8 @@ void objects_reset()
     }
     Count = 0;
     Materials.clear();
-    CreateLogs = PlaceLogs = MoveLogs = DestroyLogs = IgnoreLogs = AttachLogs = MaterialLogs = 0;
+    TextPending.clear();
+    CreateLogs = PlaceLogs = MoveLogs = DestroyLogs = IgnoreLogs = AttachLogs = MaterialLogs = TextLogs = 0;
     if (removed)
         mc_samp_log("objects: %u removed (disconnect / gmx)", (unsigned)removed);
 }

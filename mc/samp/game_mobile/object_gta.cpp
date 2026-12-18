@@ -178,6 +178,30 @@ void object_material(uint16_t id, int index, int32_t model, const char *txd, con
     materials_set(o, index, t, color);
 }
 
+// S12e teks bahan: tekstur teks sama dah ada (cache material_gta.cpp) = pasang terus, teras tak perlu lukis
+bool object_material_text_reuse(uint16_t id, int index, uint64_t key)
+{
+    CObject *o = object_of(id);
+    RwTexture *t = o ? text_texture_find(key) : NULL;
+    if (!t)
+        return false;
+    materials_set(o, index, t, 0);
+    return true;
+}
+
+// S12e: gambar teks dari teras jadi tekstur bahan index (warna bahan 0 = asal, macam client lama SetMaterialText)
+bool object_material_image(uint16_t id, int index, uint64_t key, int width, int height, const uint8_t *rgba)
+{
+    CObject *o = object_of(id);
+    if (!o)
+        return false;
+    RwTexture *t = text_texture_create(key, width, height, rgba);
+    if (!t)
+        return false;
+    materials_set(o, index, t, 0);
+    return true;
+}
+
 void object_place(uint16_t id, const ObjectPose &pose, bool moving)
 {
     CObject *o = object_of(id);

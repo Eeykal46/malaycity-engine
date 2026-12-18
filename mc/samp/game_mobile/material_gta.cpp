@@ -4,6 +4,10 @@
 // tekstur / warna, rpGEOMETRYMODULATEMATERIALCOLOR dihidupkan bila warna dipakai, lepas dilukis semua dipulihkan;
 // geometri model dikongsi semua salinan) tetapi dari pintu #45 dalam CObject::Render (sebelum + selepas
 // CEntity::Render), tiada hook. Tekstur dicari ikut txd + nama dalam pangkalan tekstur mudah alih (find_texture).
+// S12e teks bahan: gambar RGBA dari teras (material_text.cpp) jadi tekstur macam plat nombor GTA (CCustomCarPlateMgr:
+// RwRasterCreate 8888, lock tulis, RwTextureCreate; bait R, G, B, A = TF_RGBA_8888 / GL_RGBA RQES2Texture). Raster
+// tanpa pangkalan tekstur + 8888 = campuran alfa + ujian alfa hidup (_rwGLHandleBlend): latar telus nampak telus.
+// Tekstur teks sama (kunci teras) dikongsi semua objek; dibuang bila bahan terakhir yang guna dilepas.
 #include "../core/game.h"
 #include "remote_gta.h"
 
@@ -11,10 +15,13 @@
 
 #include "Code/Objects/CutsceneObject.h"
 #include "Code/Objects/Object.h"
+#include "RWMBR/SDK/src/baraster.h"
+#include "RWMBR/SDK/src/batextur.h"
 #include "RWMBR/SDK/world/baclump.h"
 #include "RWMBR/SDK/world/bageomet.h"
 #include "RWMBR/SDK/world/bamateri.h"
 
+#include <cstring>
 #include <unordered_map>
 
 namespace
@@ -31,6 +38,9 @@ struct Entry
     Slot slots[Slots];
 };
 std::unordered_map<const CEntity *, Entry> Registry;
+// S12e tekstur teks bahan: kunci -> tekstur (cache pegang satu rujukan, setiap slot satu lagi)
+std::unordered_map<uint64_t, RwTexture *> TextTextures;
+std::unordered_map<const RwTexture *, uint64_t> TextKeys;
 
 // keadaan asal semasa satu objek dilukis (pulih dalam render_end)
 struct SavedMaterial
@@ -53,7 +63,18 @@ const Entry *Applying;
 void release(Slot &s)
 {
     if (s.texture)
-        RwTextureDestroy(s.texture);
+    {
+        RwTexture *t = s.texture;
+        auto k = TextKeys.find(t);
+        if (k != TextKeys.end() && t->refCount <= 2)
+        {
+            // slot terakhir yang guna tekstur teks ni: buang dari cache juga (rujukan cache + rujukan slot)
+            TextTextures.erase(k->second);
+            TextKeys.erase(k);
+            RwTextureDestroy(t);
+        }
+        RwTextureDestroy(t);
+    }
     s.texture = NULL;
     s.abgr = 0;
 }
@@ -123,6 +144,51 @@ void materials_set(const CEntity *e, int index, RwTexture *texture, uint32_t abg
         any = any || s.texture || s.abgr;
     if (!any)
         Registry.erase(e);
+}
+
+RwTexture *text_texture_find(uint64_t key)
+{
+    auto it = TextTextures.find(key);
+    if (it == TextTextures.end())
+        return NULL;
+    it->second->refCount++;  // rujukan pemanggil (slot bahan)
+    return it->second;
+}
+
+RwTexture *text_texture_create(uint64_t key, int width, int height, const uint8_t *rgba)
+{
+    if (width <= 0 || height <= 0 || width > 1024 || height > 1024 || !rgba)
+        return NULL;
+    RwRaster *raster = RwRasterCreate(width, height, 32, rwRASTERTYPETEXTURE | rwRASTERFORMAT8888);
+    RwUInt8 *pixels = raster ? RwRasterLock(raster, 0, rwRASTERLOCKWRITE | rwRASTERLOCKNOFETCH) : NULL;
+    if (!pixels)
+    {
+        if (raster)
+            RwRasterDestroy(raster);
+        return NULL;
+    }
+    const int stride = RwRasterGetStride(raster);
+    for (int y = 0; y < height; ++y)
+        memcpy(pixels + (size_t)y * stride, rgba + (size_t)y * width * 4, (size_t)width * 4);
+    RwRasterUnlock(raster);
+    RwTexture *t = RwTextureCreate(raster);
+    if (!t)
+    {
+        RwRasterDestroy(raster);
+        return NULL;
+    }
+    RwTextureSetFilterMode(t, rwFILTERLINEAR);
+    auto old = TextTextures.find(key);
+    if (old != TextTextures.end())
+    {
+        // tak dijangka (teras tanya cache dulu): tekstur lama kekal untuk slot yang guna, cache tunjuk yang baru
+        TextKeys.erase(old->second);
+        RwTextureDestroy(old->second);
+    }
+    TextTextures[key] = t;  // rujukan cache (RwTextureCreate)
+    TextKeys[t] = key;
+    t->refCount++;  // rujukan pemanggil (slot bahan)
+    return t;
 }
 
 void materials_clear(const CEntity *e)

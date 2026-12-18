@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 
 namespace mcsamp
@@ -13,6 +14,9 @@ std::string json_cp1252(const char *text, size_t max_length = 4096, bool lines =
 
 // Salin teks untuk fon GTA (teks status 2D): ASCII boleh cetak sahaja, '~' (kod format GTA) jadi '-', lain jadi '?'.
 void ascii_gta(const char *text, char *out, size_t size);
+
+// S12e: satu bait cp1252 ke titik kod Unicode (0x80-0x9F ikut jadual Windows-1252; bait tiada aksara = 0).
+uint32_t unicode_cp1252(unsigned char c);
 
 // S4: teks cp1252 ke UTF-8 biasa (log), aksara kawalan dibuang.
 std::string utf8_cp1252(const char *text, size_t max_length = 4096);

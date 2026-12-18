@@ -621,6 +621,13 @@ bool object_attach(uint16_t id, int kind, uint16_t target, bool local_player, co
 // (macam sprite S11b); "none" / kosong / tiada = tekstur asal kekal. Warna ABGR (bait rendah = merah), 0 = warna asal.
 // Dilukis dalam pintu render objek (#45). Model -1 = mana-mana. Teks + warna kosong = bahan asal semula.
 void object_material(uint16_t id, int index, int32_t model, const char *txd, const char *texture, uint32_t color);
+// ---- S12e teks bahan objek (teras material_text.cpp lukis gambar RGBA, objects.cpp hantar paling banyak 2 sebingkai
+// macam client lama). key = gambar sama (teks, fon, saiz, warna, jajar): jambatan kongsi satu tekstur untuk semua objek
+// dengan kunci sama. reuse: true = tekstur dah ada, dipasang pada bahan index objek id (teras tak perlu lukis).
+// image: gambar (bait R, G, B, A, alfa lurus, baris 0 = atas tekstur) jadi tekstur bahan index; false = objek tiada /
+// tekstur tak dapat dicipta. Tekstur dilepas bila bahan diganti / objek dibuang (cache dibuang bila tiada pengguna).
+bool object_material_text_reuse(uint16_t id, int index, uint64_t key);
+bool object_material_image(uint16_t id, int index, uint64_t key, int width, int height, const uint8_t *rgba);
 // ---- S12c objek pada tulang pemain (teras player_objects.cpp simpan slot). Dipanggil bila slot dicipta / ditukar /
 // dibuang; jambatan cipta / buang objek GTA dan letak setiap frame di matriks tulang dalam pintu #44 (lepas
 // CRenderer::PreRender, macam client lama CWorld::ProcessPedsAfterPreRender).

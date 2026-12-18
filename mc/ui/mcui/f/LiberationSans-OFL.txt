@@ -1,5 +1,7 @@
-Liberation Sans Bold 2.1.5 (LiberationSans-Bold.ttf, unmodified, from the Debian fonts-liberation2 package).
-Used by the SA-MP client nametags (mc/samp/core/font.cpp) and available to mcui.
+Liberation fonts 2.1.5, unmodified, from the Debian fonts-liberation2 package:
+LiberationSans-Bold.ttf (SA-MP client nametags, mc/samp/core/font.cpp, and mcui), and for SA-MP object material text
+(mc/samp/core/material_text.cpp: same metrics as Arial, Times New Roman and Courier New) LiberationSans-Regular.ttf,
+LiberationSerif-Regular.ttf, LiberationSerif-Bold.ttf, LiberationMono-Regular.ttf, LiberationMono-Bold.ttf.
 
 Copyright:
 Digitized data copyright (c) 2010 Google Corporation with Reserved Font Arimo, Tinos and Cousine.
