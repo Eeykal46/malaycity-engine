@@ -2179,3 +2179,22 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   keadaan (mod mula, jari atas LOGIN = warna hover server biru muda). Lapisan sentuh telus + butang GTA disorok sama
   untuk semua gaya.
 - Cadangan pecah: S11c = pilih + klik + UI ESC; S11d = model preview fon 5.
+
+=== 18 Dec 2026 13:46 MYT | eeeykal46 (sambung) | S11c: user pilih C + ubah, demo C2 ===
+- 13:39 user (gambar tdselect_C.png): "aku nak macam ni tapi notification tak payah naik yang atas tu , pastu click
+  button tu baru muncul esc cuba bagi demo". Faham: tiada tip / notis (pulau atas tak berubah); ESC tak muncul sendiri,
+  ia kekunci dalam panel kekunci #kp yang nampak bila pemain ketik butang buka panel (ikon cip).
+- Rujukan app lama: buttonpanel.cpp susunan "<< TAB ESC ALT H F Y N G 2" + butang ">>" buka (OpenButton); panel nampak
+  sejak DoInitStuff (main.cpp, sebelum spawn); gui.cpp GAYA A (22) petunjuk bawah "[ESC] untuk batal pilih" (notis jenis
+  ni yang user tak mahu sekarang).
+- BUG app lama Android (jangan salin): butang ESC panggil SetSelectState(false) walaupun mod pilih tak aktif ->
+  SendClick 0xFFFF (server dapat OnPlayerClickTextDraw INVALID_TEXT_DRAW palsu) + DisplayHUD(true) +
+  TogglePlayerControllable. Enjin baru: ESC dalam panel masa mod pilih sahaja, batal dihantar sekali.
+- demo_tdselect.py: argumen konsep pilihan, keadaan setiap konsep = senarai skrip JS. A-D sama piksel dengan gambar
+  13:34; E beza kecil (fasa animasi titik pulau sahaja). C2 guna panel #kp SEBENAR (MC.recv kp 1, pointerdown kpOpen =
+  kpPress sebenar) + kekunci ESC disuntik selepas TAB (cincin merah + LED laju macam C). 5 keadaan: mula, ketik butang
+  panel, panel buka (ESC), jari atas LOGIN, ketik ESC.
+- Keputusan sendiri, dinyatakan kepada user: ESC dalam panel masa mod pilih sahaja; panel dipapar masa mod pilih
+  walaupun belum spawn / skrin pilih kelas; panel dah terbuka = ESC terus ada; panel terbuka tutup textdraw di bawahnya
+  (macam app lama), < tutup panel.
+- Tunggu user setuju C2, baru kod S11c.

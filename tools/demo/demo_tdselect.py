@@ -8,12 +8,16 @@
 #   C  panel kekunci: kekunci ESC (gaya k13, LED denyut) dalam panel kiri (dirancang sejak demo_keys) + tip kecil
 #   D  bingkai launcher: 4 sudut merah skrin + tag sudut potong garis mengalir (gaya B dialog S10) + butang ESC
 #   E  ibu jari: butang bulat kaca besar kanan bawah (X, ESC), tepi skrin bercahaya merah, notis pulau
+#   C2 revisi C (user 18 Dis 13:39: "notification tak payah naik", "click button tu baru muncul esc"): tiada tip, pulau
+#      tak berubah; ESC = kekunci dalam panel kekunci SEBENAR (#kp), nampak bila panel dibuka dengan butang buka (ikon
+#      cip), selepas TAB macam app lama (buttonpanel.cpp: << TAB ESC ALT H F Y N G 2). 5 keadaan.
 # Semua: lapisan sentuh telus seluruh skrin (kawalan GTA tak bergerak), jari atas butang = warna hover server (contoh
 # biru muda 3EE6FF), angkat jari = klik.
 #
-#   python3 -I tools/demo/demo_tdselect.py <folder hasil>
+#   python3 -I tools/demo/demo_tdselect.py <folder hasil> [KONSEP ...]
 #
-# Hasil tdselect_A.png .. tdselect_E.png (2 keadaan: mod mula, jari atas LOGIN) + tdselect_all.png (semua, keadaan 2).
+# Tanpa KONSEP: tdselect_A.png .. tdselect_E.png (2 keadaan: mod mula, jari atas LOGIN) + tdselect_all.png (semua,
+# keadaan 2). Contoh "C2": tdselect_C2.png sahaja.
 import asyncio
 import os
 import pathlib
@@ -150,7 +154,51 @@ SCRIPT_E_ISL = ("() => { const i = document.getElementById('isl'); i.classList.r
                 " document.getElementById('islTxt').textContent = 'Select mode \u00b7 tap a button';"
                 " const d = document.getElementById('islDot'); d.className = 'dot r'; d.style.background = '#FF2E4D'; }")
 
-# keadaan bersama: (label, hover LOGIN + sentuhan?)
+JS_A = ("() => { MC.recv('sel', 1);"
+        " document.getElementById('seInfo').textContent = 'Tap a button on the screen';"
+        " const i = document.getElementById('isl');"
+        " i.innerHTML = i.innerHTML.replace(/Touch an object to select it/i, 'Tap a button on the screen'); }")
+JS_ISL_HIDE = "() => document.getElementById('isl').classList.add('hide')"
+JS_HOVER = ("() => { document.getElementById('tdLogin').classList.add('hv');"
+            " document.getElementById('tch').classList.remove('hide'); }")
+
+# ---- C2: panel kekunci sebenar (#kp, kpRender / kpPress index.html) + kekunci ESC disuntik selepas TAB.
+# Cincin merah + LED laju (hl) sama C supaya ESC senang dijumpa; tekan (dn) kekal cincin.
+CSS_C2 = """
+#kp .k13.esc .pl{box-shadow:0 2.5px 0 rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1.5px 0 rgba(0,0,0,.6),
+  0 0 0 1.5px rgba(255,46,77,.85),0 0 14px rgba(255,46,77,.55)}
+#kp .k13.esc.dn .pl{box-shadow:inset 0 0 0 1px rgba(255,46,77,.35),inset 0 1px 0 rgba(255,255,255,.06),
+  0 0 0 1.5px rgba(255,46,77,.85)}
+"""
+JS_KP_ON = "() => MC.recv('kp', 1)"
+JS_KP_OPEN = ("() => document.getElementById('kpOpen').dispatchEvent("
+              "new PointerEvent('pointerdown', {bubbles: true, cancelable: true}))")
+JS_ESC_ADD = ("() => { const row = document.getElementById('kpRow'); if (row.querySelector('[data-k=\"esc\"]')) return;"
+              " const e = document.createElement('div'); e.className = 'k13 esc hl'; e.setAttribute('data-k', 'esc');"
+              " e.innerHTML = '<div class=\"pl\"></div><div class=\"led\"></div><div class=\"sc l\"></div>"
+              "<div class=\"sc r\"></div><span class=\"t s\">ESC</span>';"
+              " row.querySelector('[data-k=\"tab\"]').after(e); }")
+
+
+def js_press(sel):
+    # kekunci nampak ditekan (dn) + jari di tengahnya
+    return ("() => { const b = document.querySelector('" + sel + "'); b.classList.add('dn');"
+            " const r = b.getBoundingClientRect(); const t = document.getElementById('tch');"
+            " t.style.left = (r.left + r.width / 2) + 'px'; t.style.top = (r.top + r.height / 2) + 'px';"
+            " t.classList.remove('hide'); }")
+
+
+STATES_C2 = [
+    ("1 \u00b7 Select mode starts: no notification, key panel closed (only its button)", [JS_KP_ON]),
+    ("2 \u00b7 Tap the key panel button", [JS_KP_ON, js_press("#kpOpen")]),
+    ("3 \u00b7 Panel opens: ESC is there, after TAB (like the old app)", [JS_KP_ON, JS_KP_OPEN, JS_ESC_ADD]),
+    ("4 \u00b7 Finger on LOGIN: server hover colour (here light blue), lift = click",
+     [JS_KP_ON, JS_KP_OPEN, JS_ESC_ADD, JS_HOVER]),
+    ("5 \u00b7 Tap ESC: select mode closes (cancel sent to the server), ESC leaves the panel",
+     [JS_KP_ON, JS_KP_OPEN, JS_ESC_ADD, js_press('#kpRow [data-k="esc"]')]),
+]
+
+# keadaan bersama A-E: (label, hover LOGIN + sentuhan?)
 STATES = [("Select mode starts (server SelectTextDraw)", False),
           ("Finger on LOGIN: server hover colour (here light blue), lift = click", True)]
 
@@ -160,7 +208,17 @@ CONCEPTS = {
     "C": ("NEW C \u00b7 ESC KEY IN THE KEY PANEL", MARK_C, CSS_C, ""),
     "D": ("NEW D \u00b7 LAUNCHER FRAME (LIKE DIALOG B)", MARK_D, CSS_D, ""),
     "E": ("NEW E \u00b7 THUMB BUTTON + EDGE GLOW", MARK_E, CSS_E, SCRIPT_E_ISL),
+    "C2": ("NEW C2 \u00b7 ESC IN THE KEY PANEL, NO NOTIFICATION", None, CSS_C2, ""),
 }
+DEFAULT_KEYS = ["A", "B", "C", "D", "E"]
+
+
+def concept_states(key, extra):
+    # senarai (label, [skrip JS ikut urutan]) untuk satu konsep
+    if key == "C2":
+        return STATES_C2
+    pre = ([JS_A] if key == "A" else []) + ([JS_ISL_HIDE] if key in ("B", "D", "E") else []) + ([extra] if extra else [])
+    return [(label, pre + ([JS_HOVER] if hover else [])) for label, hover in STATES]
 
 
 def concept_page(base, key, mark, css):
@@ -173,32 +231,22 @@ def concept_page(base, key, mark, css):
     return html
 
 
-async def shot(browser, url, key, hover, extra, path):
+async def shot(browser, url, steps, path):
     h = await browser.new_page(viewport={"width": W, "height": H}, device_scale_factor=SCALE)
     await h.goto(url)
     await h.evaluate("document.fonts.ready")
     await h.wait_for_timeout(150)
     await h.evaluate("() => MC.recv('conn', 1)")
     await h.wait_for_timeout(80)
-    if key == "A":
-        await h.evaluate("() => { MC.recv('sel', 1);"
-                         " document.getElementById('seInfo').textContent = 'Tap a button on the screen';"
-                         " const i = document.getElementById('isl');"
-                         " i.innerHTML = i.innerHTML.replace(/Touch an object to select it/i, 'Tap a button on the screen'); }")
-    if key in ("B", "D", "E"):
-        await h.evaluate("() => document.getElementById('isl').classList.add('hide')")
-    if extra:
-        await h.evaluate(extra)
-    if hover:
-        await h.evaluate("() => { document.getElementById('tdLogin').classList.add('hv');"
-                         " document.getElementById('tch').classList.remove('hide'); }")
+    for js in steps:
+        await h.evaluate(js)
     await h.evaluate("document.fonts.ready")
     await h.wait_for_timeout(500)
     await h.screenshot(path=str(path))
     await h.close()
 
 
-async def main(out):
+async def main(out, keys):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="demo_tdselect_"))
     shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
@@ -217,13 +265,14 @@ async def main(out):
         await h.wait_for_timeout(150)
         await h.screenshot(path=str(work / "mcui/bg.png"))
         await h.close()
-        for key, (name, mark, css, extra) in CONCEPTS.items():
+        for key in keys:
+            name, mark, css, extra = CONCEPTS[key]
             page = work / f"mcui/tdselect_{key}.html"
             page.write_text(concept_page(base, key, mark, css), encoding="utf-8")
             shots = []
-            for i, (label, hover) in enumerate(STATES):
+            for i, (label, steps) in enumerate(concept_states(key, extra)):
                 t = work / f"{key}_{i}.png"
-                await shot(browser, page.as_uri(), key, hover, extra, t)
+                await shot(browser, page.as_uri(), steps, t)
                 shots.append((label, t))
             finals.append((key, name, shots[-1][1]))
             lh, sh = 76, 46
@@ -238,6 +287,9 @@ async def main(out):
                 y += sh + H * SCALE
             image.save(os.path.join(out, f"tdselect_{key}.png"))
         await browser.close()
+    if keys != DEFAULT_KEYS:
+        shutil.rmtree(work, ignore_errors=True)
+        return
     # helaian semua konsep (keadaan 2), separuh saiz: banding cepat di telefon
     tw, th, lh = W, H, 56
     sheet = Image.new("RGB", (tw, (th + lh) * len(finals)), (5, 7, 12))
@@ -252,6 +304,6 @@ async def main(out):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("usage: demo_tdselect.py <output folder>")
-    asyncio.run(main(sys.argv[1]))
+    if len(sys.argv) < 2 or any(k not in CONCEPTS for k in sys.argv[2:]):
+        sys.exit("usage: demo_tdselect.py <output folder> [" + " | ".join(CONCEPTS) + " ...]")
+    asyncio.run(main(sys.argv[1], sys.argv[2:] or DEFAULT_KEYS))
