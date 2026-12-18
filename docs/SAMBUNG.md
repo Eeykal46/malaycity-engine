@@ -232,7 +232,15 @@ MALAYCITY, jadi M1-M5 tak perlu untuk ujian tu).** Jadi: bila user kata "sambung
 seterusnya terus (jangan tawar uji telefon). Setiap batch tetap lulus CI (open.mp + bot) sebelum push. Crash masa uji
 akhir dikesan dengan `crash.txt` (`mc/samp/test/CRASH_PANDUAN.md`). User mungkin sambung dari akaun / chat lain: repo
 ni satu-satunya ingatan, jadi setiap batch mesti dicatat di sini + push.
-Fasa seterusnya: **S11c** pilih + klik TextDraw + model preview (`docs/SAMP_FASA.md` S11, `docs/SENARAI_SAMP.md`
+**S11c DIMULAKAN 18 Dis 13:34: DEMO UI DIHANTAR, TUNGGU PILIHAN USER** (`tools/demo/demo_tdselect.py`, gambar
+`tdselect_A.png` .. `tdselect_E.png` + `tdselect_all.png`): mod pilih TextDraw di telefon = lapisan sentuh telus seluruh
+skrin (kawalan GTA tak bergerak, butang sentuh GTA disorok macam app lama), jari atas textdraw boleh pilih = warna hover
+server, angkat = klik (RPC 83), ESC = batal (83 dengan 0xFFFF). Gaya: **A** lama (bar pilih objek #se: pil + Cancel
+bawah tengah), **B** pulau mod (pulau launcher SELECT + segmen ESC merah), **C** kekunci ESC dalam panel kekunci kiri
+(dirancang sejak demo_keys) + tip, **D** bingkai launcher (4 sudut merah + tag sudut potong garis mengalir + ESC, macam
+dialog B), **E** butang bulat kaca ibu jari kanan bawah + tepi skrin bercahaya + notis pulau. S11c dipecah: **S11c** =
+pilih + klik + UI ESC; **S11d** = model preview fon 5 (berat: lukis model ke tekstur). Lepas user pilih: tulis kod S11c.
+Rancangan asal: **S11c** pilih + klik TextDraw + model preview (`docs/SAMP_FASA.md` S11, `docs/SENARAI_SAMP.md`
 bahagian S11: PlayerBeginTextDrawSelect 83 server -> client (hidup / mati + warna hover), OnPlayerClickTextDraw /
 PlayerTextDraw 83 client -> server (u16 id, 0xFFFF = batal), model preview fon 5). Rujukan: R5 `CTextDrawPool`
 (pilih: kursor + hover warna, segi empat boleh pilih dari lukisan terakhir), client lama `textdrawpool.cpp` (sentuh:

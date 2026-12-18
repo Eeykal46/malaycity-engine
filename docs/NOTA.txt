@@ -2164,3 +2164,18 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - 18 Dec 2026 11:04 MYT: CI 60091cc LULUS kali pertama: PAWN 50211034589 (amx 17189465146), SA-MP test 50211034371
   (workflow sebenar: semua semakan termasuk S9k nama zon + S11a skrin lebar), iOS 50211034387 (IPA 17189515059, dSYM
   17189275360; textdraw_gta.cpp dibina, ralat 0). Pautan amx + IPA dalam SAMBUNG dikemas kini ke 60091cc.
+
+=== 18 Dec 2026 13:34 MYT | eeeykal46 (sambung) | S11c mula: demo UI mod pilih TextDraw ===
+- 13:27 user "sambung". Repo tiada perubahan sejak 09fcbf4. S11c perlu UI baru (butang ESC / batal di telefon):
+  peraturan UI = demo gambar dulu, user pilih, baru kod.
+- Rujukan: client lama textdrawpool.cpp SetSelectState (hidup: warna hover ditukar ABGR, DisplayHUD(false),
+  TogglePlayerControllable(false); mati: HUD semula, kawalan ikut server terakhir, SendClick 0xFFFF / id), onTouchEvent
+  (tekan / gerak = hover, lepas = klik ke baris gilir -> RPC 83 RELIABLE_SEQUENCED), butang "ESC" dalam panel butang
+  ImGui (buttonpanel.cpp) = SetSelectState(false). mcui sekarang: #se (bar pilih objek, "Touch an object to select it"
+  + Cancel, sel_tap / sel_cancel) dan panel kekunci #kp (komen: "ESC = S11 textdraw, ditambah bila fasa siap").
+- Demo tools/demo/demo_tdselect.py (Playwright + index.html sebenar + contoh skrin log masuk textdraw ditiru HTML):
+  A lama (#se), B pulau mod (salinan gaya pulau launcher + segmen ESC), C kekunci ESC k13 + tip, D bingkai launcher
+  (sudut + tag garis mengalir gaya B dialog + ESC), E butang bulat kaca + tepi bercahaya + notis pulau. Setiap gambar 2
+  keadaan (mod mula, jari atas LOGIN = warna hover server biru muda). Lapisan sentuh telus + butang GTA disorok sama
+  untuk semua gaya.
+- Cadangan pecah: S11c = pilih + klik + UI ESC; S11d = model preview fon 5.
