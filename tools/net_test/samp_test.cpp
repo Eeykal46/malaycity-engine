@@ -33,6 +33,9 @@
 //        komponen 1010 + 1009, paintjob 2, warna 3/1, keluar = RPC 96)
 //        S10: dlg:<butang>:<item>:<teks> (jawab dialog terakhir "UI dlg" macam mcui: dlg_resp [id, butang, item, teks],
 //        teks '_' = ruang), click:<nama> (ketik pemain dalam senarai pemain: sb_click [id])
+//        S11c: tdtap:<x>:<y> (jari tekan + angkat pada lapisan sentuh mcui #tds, x y skrin maya textdraw 640 x 448 =
+//        td_touch fasa 0 lalu 2), tddown:<x>:<y> / tdmove:<x>:<y> / tdup:<x>:<y> (satu fasa), esc (kekunci ESC panel
+//        kekunci = td_cancel)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   semakan S9c: none:<a>|<b>|... (TIADA baris log yang mengandungi semua bahagian, contoh mesej untuk pemain lain)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
@@ -44,6 +47,7 @@
 #include "../../mc/samp/core/local_player.h"
 #include "../../mc/samp/core/network.h"
 #include "../../mc/samp/core/samp_core.h"
+#include "../../mc/samp/core/textdraws.h"
 
 #include <chrono>
 #include <cstdio>
@@ -265,6 +269,23 @@ void answer_dialog(const std::string &spec)
     mc_ui_receive("dlg_resp", json.c_str());
 }
 
+// S11c: sentuhan lapisan mcui #tds macam index.html: td_touch [fasa, x / lebar, y / tinggi]; spec "x:y" dalam unit
+// textdraw 640 x 448 (pecahan skrin sama untuk mana-mana saiz)
+void td_touch(int phase, const std::string &spec)
+{
+    const size_t c = spec.find(':');
+    if (c == std::string::npos)
+    {
+        record("BOT td_touch: bad spec " + spec);
+        return;
+    }
+    char json[96];
+    snprintf(json, sizeof(json), "[%d,%.6f,%.6f]", phase, std::atof(spec.substr(0, c).c_str()) / 640.0,
+             std::atof(spec.substr(c + 1).c_str()) / 448.0);
+    record(std::string("BOT td_touch ") + json);
+    mc_ui_receive("td_touch", json);
+}
+
 // S10: ketik pemain ikut nama dalam senarai pemain (mcui sb_click [id])
 void click_player(const std::string &name)
 {
@@ -332,6 +353,22 @@ void run_triggers()
             answer_dialog(t.action.substr(4));
         else if (t.action.compare(0, 6, "click:") == 0)
             click_player(t.action.substr(6));
+        else if (t.action.compare(0, 6, "tdtap:") == 0)
+        {
+            td_touch(0, t.action.substr(6));
+            td_touch(2, t.action.substr(6));
+        }
+        else if (t.action.compare(0, 7, "tddown:") == 0)
+            td_touch(0, t.action.substr(7));
+        else if (t.action.compare(0, 7, "tdmove:") == 0)
+            td_touch(1, t.action.substr(7));
+        else if (t.action.compare(0, 5, "tdup:") == 0)
+            td_touch(2, t.action.substr(5));
+        else if (t.action == "esc")
+        {
+            record("BOT td_cancel (ESC key in the key panel)");
+            mc_ui_receive("td_cancel", "[]");
+        }
     }
 }
 
@@ -635,6 +672,7 @@ int main(int argc, char **argv)
         mcsamp::process_ui();
         mcsamp::network_process();
         mcsamp::local_player_process();
+        mcsamp::textdraws_process();
         bot(use_bot);
         bot_chat();
         run_triggers();

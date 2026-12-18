@@ -75,6 +75,12 @@ PAWN bila ada server.
   (pemain id + 2048), format open.mp NetCode, teks 800+ kosong (R5), fon 0-3 CFont macam R5 (skala lebar + tinggi
   berasingan), kotak, garis / bayang, sprite fon 4 dari pangkalan tekstur mudah alih, papan skor dibuka = tersorok.
   Seterusnya **S11c** pilih + klik (83, butang ESC: demo UI dulu) + model preview fon 5.
+- **S11c pilih + klik TextDraw (18 Dis) kod siap** (`mc/samp/test/S11_PANDUAN.md` bahagian S11c, `/s11c`; UI gaya C2
+  pilihan user dari demo A-E: tiada notis, ESC dalam panel kekunci selepas TAB masa mod pilih sahaja): RPC 83 dua arah
+  macam R5 (hover semua textdraw di bawah jari, klik = id terbesar, kotak boleh pilih R5, CancelSelectTextDraw = client
+  balas 65535), HUD + kawalan + butang sentuh GTA disorok lewat bit sendiri `DisablePlayerControls` (beku server tak
+  terusik), lapisan sentuh mcui `#tds` (native modal), ketik teks chat masih buka bar chat. Bug app lama tak disalin:
+  ESC luar mod pilih (65535 palsu), hover basi. Model preview fon 5 dipindah ke **S11d** (seterusnya).
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -443,14 +449,16 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | 134 | PlayerShowTextDraw | RPC server → client | siap (CI 60091cc) | belum | belum | belum |
 | 135 | PlayerHideTextDraw | RPC server → client | siap (CI 60091cc) | belum | belum | belum |
 | 105 | PlayerTextDrawSetString | RPC server → client | siap (CI 60091cc) | belum | belum | belum |
-| 83 | PlayerBeginTextDrawSelect | RPC server → client | belum | belum | belum | belum |
+| 83 | PlayerBeginTextDrawSelect | RPC server → client | siap (CI S11c) | belum | belum | belum |
 | 73 | SendGameText | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
 | 111 | ToggleWidescreen | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
 | 30 | TogglePlayerClock | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
 | 29 | SetPlayerTime | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
 | 152 | SetPlayerWeather | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
-| 83 | OnPlayerClickTextDraw / PlayerTextDraw | RPC client → server | belum | belum | belum | belum |
+| 83 | OnPlayerClickTextDraw / PlayerTextDraw | RPC client → server | siap (CI S11c) | belum | belum | belum |
 | — | Jam HUD tersorok bila tersambung sampai TogglePlayerClock 1 (R5 EnableClock; pintu #42), cuaca InitGame terus, GameText dibersih macam client lama (`~k~` jadi label, tilde ganjil, ruang hujung) (S11a) | sistem | siap (CI 5ed44d8) | belum | belum | belum |
+| — | Mod pilih TextDraw gaya C2 (pilihan user): tiada notis, ESC dalam panel kekunci selepas TAB masa mod pilih sahaja, panel nampak walaupun belum spawn, lapisan sentuh telus, kotak boleh pilih + hover macam R5, HUD + kawalan GTA disorok (S11c) | UI | siap (CI S11c) | belum | belum | belum |
+| — | Model preview fon 5 (TextDrawSetPreviewModel / Rot / VehCol: model 3D dilukis ke tekstur) (S11d) | sistem | belum | belum | belum | belum |
 
 ## S12 Objek 1 (12)
 

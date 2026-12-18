@@ -112,10 +112,15 @@
 // S11b: TextDraw. Taip /s11b: textdraw global (fon 1, tengah, kotak, garis), textdraw pemain (fon 3, kanan, bayang),
 // tukar teks global (dua baris), sprite fon 4 LD_SPAC:white merah jambu, token kekunci jadi (FIRE), teks 900 aksara
 // (kosong macam SA-MP), sorok, buang. Tengok sahaja; telefon log setiap RPC.
+// S11c: pilih + klik TextDraw. Taip /s11c: mod pilih hidup (tiada notis; kekunci ESC dalam panel kekunci selepas TAB).
+// Ketik ikut mesej: LOGIN, QUIT, segi empat merah jambu (textdraw pemain), RIGHT kanan atas, panel gelap tepi butang,
+// gelongsor LOGIN ke QUIT lalu angkat di tempat kosong (tiada klik), ESC. Lepas tu server hidupkan semula (hover merah)
+// dan batalkan sendiri, kemudian ketik LOGIN (tiada apa: mod pilih mati). Setiap ketikan tunggu sampai 30 s. Server
+// cetak setiap OnPlayerClickTextDraw / OnPlayerClickPlayerTextDraw (batal = INVALID_TEXT_DRAW).
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S11b"
+#define TEST_PHASE "S11c"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -201,7 +206,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -4080,6 +4085,249 @@ public TestS11bStep(playerid)
     return 1;
 }
 
+// ---- S11c pilih + klik TextDraw ----
+// SelectTextDraw / CancelSelectTextDraw (RPC 83 server -> client: hidup + warna hover), OnPlayerClickTextDraw /
+// OnPlayerClickPlayerTextDraw (RPC 83 client -> server: id, 65535 = batal = INVALID_TEXT_DRAW). Panel gelap boleh pilih
+// (id kecil) di belakang LOGIN + QUIT (id besar: menang bila bertindih, R5), segi empat merah jambu = textdraw pemain,
+// RIGHT penjajaran kanan (saiz teks x 640: kotak boleh pilih 560..600 macam R5). Langkah ketik tunggu klik yang betul
+// (bot CI 1 s, "tdtap:x:y") atau 30 s.
+
+#define S11C_WAIT 30000
+
+new Text:S11cPanel = Text:INVALID_TEXT_DRAW, Text:S11cLogin = Text:INVALID_TEXT_DRAW,
+    Text:S11cQuit = Text:INVALID_TEXT_DRAW, Text:S11cRight = Text:INVALID_TEXT_DRAW;
+new PlayerText:S11cIcon[MAX_PLAYERS] = {PlayerText:INVALID_TEXT_DRAW, ...};
+
+forward TestS11cStep(playerid, step);
+forward TestS11cTimeout(playerid, step);
+
+stock S11cGo(playerid, step, delay)
+{
+    SetPVarInt(playerid, "s11c", step);
+    SetTimerEx("TestS11cStep", delay, false, "ii", playerid, step);
+}
+
+stock S11cDestroy(playerid)
+{
+    if (S11cPanel != Text:INVALID_TEXT_DRAW)
+    {
+        TextDrawDestroy(S11cPanel);
+        S11cPanel = Text:INVALID_TEXT_DRAW;
+    }
+    if (S11cLogin != Text:INVALID_TEXT_DRAW)
+    {
+        TextDrawDestroy(S11cLogin);
+        S11cLogin = Text:INVALID_TEXT_DRAW;
+    }
+    if (S11cQuit != Text:INVALID_TEXT_DRAW)
+    {
+        TextDrawDestroy(S11cQuit);
+        S11cQuit = Text:INVALID_TEXT_DRAW;
+    }
+    if (S11cRight != Text:INVALID_TEXT_DRAW)
+    {
+        TextDrawDestroy(S11cRight);
+        S11cRight = Text:INVALID_TEXT_DRAW;
+    }
+    if (S11cIcon[playerid] != PlayerText:INVALID_TEXT_DRAW)
+    {
+        PlayerTextDrawDestroy(playerid, S11cIcon[playerid]);
+        S11cIcon[playerid] = PlayerText:INVALID_TEXT_DRAW;
+    }
+}
+
+stock Text:S11cButton(Float:x, Float:y, const text[], font, align, Float:size_x, Float:size_y)
+{
+    new Text:td = TextDrawCreate(x, y, text);
+    TextDrawFont(td, font);
+    TextDrawLetterSize(td, 0.4, 1.6);
+    TextDrawTextSize(td, size_x, size_y);
+    TextDrawAlignment(td, align);
+    TextDrawColor(td, 0xFFFFFFFF);
+    TextDrawSetOutline(td, 1);
+    TextDrawBackgroundColor(td, 0x000000FF);
+    TextDrawSetProportional(td, 1);
+    TextDrawUseBox(td, align == 3 ? 0 : 1);
+    TextDrawBoxColor(td, 0x000000CC);
+    TextDrawSetSelectable(td, 1);
+    return td;
+}
+
+public TestS11cStep(playerid, step)
+{
+    if (!IsPlayerConnected(playerid) || GetPVarInt(playerid, "s11c") != step)
+    {
+        return 0;
+    }
+    switch (step)
+    {
+        case 1:
+        {
+            S11cDestroy(playerid);
+            S11cPanel = TextDrawCreate(200.0, 180.0, "_");
+            TextDrawFont(S11cPanel, 1);
+            TextDrawLetterSize(S11cPanel, 0.0, 13.0);
+            TextDrawTextSize(S11cPanel, 440.0, 120.0);  // kiri: x = tepi kanan, y = tinggi kotak boleh pilih
+            TextDrawUseBox(S11cPanel, 1);
+            TextDrawBoxColor(S11cPanel, 0x000000AA);
+            TextDrawSetSelectable(S11cPanel, 1);
+            S11cLogin = S11cButton(320.0, 200.0, "LOGIN", 2, 2, 20.0, 120.0);  // tengah: x = tinggi, y = lebar (SA-MP)
+            S11cQuit = S11cButton(260.0, 240.0, "QUIT", 1, 1, 380.0, 16.0);
+            S11cRight = S11cButton(600.0, 100.0, "RIGHT", 3, 3, 640.0, 20.0);
+            new PlayerText:icon = CreatePlayerTextDraw(playerid, 500.0, 300.0, "LD_SPAC:white");
+            S11cIcon[playerid] = icon;
+            PlayerTextDrawFont(playerid, icon, 4);
+            PlayerTextDrawTextSize(playerid, icon, 40.0, 40.0);
+            PlayerTextDrawColor(playerid, icon, 0xFF3366FF);
+            PlayerTextDrawSetSelectable(playerid, icon, 1);
+            TextDrawShowForPlayer(playerid, S11cPanel);
+            TextDrawShowForPlayer(playerid, S11cLogin);
+            TextDrawShowForPlayer(playerid, S11cQuit);
+            TextDrawShowForPlayer(playerid, S11cRight);
+            PlayerTextDrawShow(playerid, icon);
+            SelectTextDraw(playerid, 0x3EE6FFFF);
+            printf("[TEST S11C] step 1: select mode on (hover 3EE6FFFF): panel %d, LOGIN %d, QUIT %d, RIGHT %d, icon player textdraw %d",
+                   _:S11cPanel, _:S11cLogin, _:S11cQuit, _:S11cRight, _:icon);
+            S5bSay(playerid, "[TEST S11C] step 1: select mode on: tap LOGIN (light blue under your finger)");
+        }
+        case 2:
+        {
+            S5bSay(playerid, "[TEST S11C] step 2: tap QUIT");
+        }
+        case 3:
+        {
+            S5bSay(playerid, "[TEST S11C] step 3: tap the small pink square (player textdraw)");
+        }
+        case 4:
+        {
+            S5bSay(playerid, "[TEST S11C] step 4: tap RIGHT at the top right");
+        }
+        case 5:
+        {
+            S5bSay(playerid, "[TEST S11C] step 5: tap the dark panel beside the buttons");
+        }
+        case 6:
+        {
+            S5bSay(playerid, "[TEST S11C] step 6: slide from LOGIN to QUIT, lift your finger on empty space (no click)");
+            S11cGo(playerid, 7, 6000);
+            return 1;
+        }
+        case 7:
+        {
+            S5bSay(playerid, "[TEST S11C] step 7: open the key panel and press ESC");
+        }
+        case 8:
+        {
+            SelectTextDraw(playerid, 0xFF3355FF);
+            S5bSay(playerid, "[TEST S11C] step 8: select mode on again (red hover), the server cancels it in 3 seconds");
+            S11cGo(playerid, 9, 3000);
+            return 1;
+        }
+        case 9:
+        {
+            CancelSelectTextDraw(playerid);
+            S5bSay(playerid, "[TEST S11C] step 9: the server cancelled select mode (ESC is gone from the key panel)");
+        }
+        case 10:
+        {
+            S5bSay(playerid, "[TEST S11C] step 10: tap LOGIN: nothing happens now (select mode is off)");
+            S11cGo(playerid, 11, 4000);
+            return 1;
+        }
+        case 11:
+        {
+            S11cDestroy(playerid);
+            S5bSay(playerid, "[TEST S11C] step 11: all S11c textdraws removed");
+            S11cGo(playerid, 12, 1500);
+            return 1;
+        }
+        default:
+        {
+            SetPVarInt(playerid, "s11c", 99);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S11C] done");
+            printf("[TEST S11C] done: id %d, all S11c steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    SetTimerEx("TestS11cTimeout", S11C_WAIT, false, "ii", playerid, step);
+    return 1;
+}
+
+public TestS11cTimeout(playerid, step)
+{
+    if (!IsPlayerConnected(playerid) || GetPVarInt(playerid, "s11c") != step)
+    {
+        return 0;
+    }
+    printf("[TEST S11C] step %d: no tap in %d s, next step", step, S11C_WAIT / 1000);
+    S11cGo(playerid, step + 1, 100);
+    return 1;
+}
+
+public OnPlayerClickTextDraw(playerid, Text:clickedid)
+{
+    new step = GetPVarInt(playerid, "s11c");
+    if (step < 1 || step > 11)
+    {
+        return 0;
+    }
+    if (clickedid == Text:INVALID_TEXT_DRAW)
+    {
+        // jangan CancelSelectTextDraw di sini: client balas 65535 lagi = gelung (open.mp docs)
+        printf("[TEST S11C] OnPlayerClickTextDraw id %d: INVALID_TEXT_DRAW (select cancelled) at step %d", playerid, step);
+        if (step == 7 || step == 9)
+        {
+            S5bSay(playerid, "[TEST S11C] cancel received (INVALID_TEXT_DRAW)");
+            S11cGo(playerid, step + 1, 1500);
+        }
+        return 1;
+    }
+    new name[8] = "other";
+    if (clickedid == S11cPanel)
+    {
+        name = "PANEL";
+    }
+    else if (clickedid == S11cLogin)
+    {
+        name = "LOGIN";
+    }
+    else if (clickedid == S11cQuit)
+    {
+        name = "QUIT";
+    }
+    else if (clickedid == S11cRight)
+    {
+        name = "RIGHT";
+    }
+    printf("[TEST S11C] OnPlayerClickTextDraw id %d: %s (textdraw %d) at step %d", playerid, name, _:clickedid, step);
+    if ((step == 1 && clickedid == S11cLogin) || (step == 2 && clickedid == S11cQuit) ||
+        (step == 4 && clickedid == S11cRight) || (step == 5 && clickedid == S11cPanel))
+    {
+        new text[64];
+        format(text, sizeof text, "[TEST S11C] you tapped %s", name);
+        SendClientMessage(playerid, COLOR_OK, text);
+        S11cGo(playerid, step + 1, 1500);
+    }
+    return 1;
+}
+
+public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
+{
+    new step = GetPVarInt(playerid, "s11c");
+    if (step < 1 || step > 11)
+    {
+        return 0;
+    }
+    printf("[TEST S11C] OnPlayerClickPlayerTextDraw id %d: %s (player textdraw %d) at step %d", playerid,
+           playertextid == S11cIcon[playerid] ? ("icon") : ("other"), _:playertextid, step);
+    if (step == 3 && playertextid == S11cIcon[playerid])
+    {
+        SendClientMessage(playerid, COLOR_OK, "[TEST S11C] you tapped the pink square");
+        S11cGo(playerid, 4, 1500);
+    }
+    return 1;
+}
+
 // SA-MP tiada sync projektil: setiap game buat roket / bom tangan / api pemain lain sendiri ikut senjata + kekunci dia.
 // Bot CI: mesej "walker: ..." = "fire" (bidik + tembak RPG) / "hold:<s>" (KEY_FIRE ditahan). NPC laptop: rakaman
 // mc_arms sekali (MC_S9F_ARMS). Telefon kedua bernama MC_Walker: ikut mesej sendiri. Semua ke timur sepanjang jalan,
@@ -4869,6 +5117,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         printf("[TEST S11B] sequence started by /s11b (id %d)", playerid);
         SetPVarInt(playerid, "s11b", 1);
         SetTimerEx("TestS11bStep", 1000, false, "i", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s11c", true))
+    {
+        new now = GetPVarInt(playerid, "s11c");
+        if (now > 0 && now < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S11C] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S11C] /s11c received: the textdraw select test starts");
+        printf("[TEST S11C] sequence started by /s11c (id %d)", playerid);
+        S11cGo(playerid, 1, 1000);
         return 1;
     }
     if (!strcmp(cmdtext, "/s11a", true))

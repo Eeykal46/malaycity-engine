@@ -1,9 +1,9 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S11b TextDraw papar / sorok / tukar teks: kod siap 18 Dis, CI 60091cc lulus**
-(`mc/samp/test/S11_PANDUAN.md` bahagian S11b; teras baru `textdraws.cpp`, jambatan baru `textdraw_gta.cpp` dalam pintu
-2D #2, tiada pintu baru). Seterusnya **S11c** pilih + klik TextDraw (RPC 83 dua arah, butang ESC: demo UI gambar dulu,
-user pilih) + model preview fon 5 (keputusan user 16 Dis: semua fasa dulu, uji telefon sekali di hujung). S11a
+**Fasa sekarang:** F4 SA-MP **S11c pilih + klik TextDraw: kod siap 18 Dis petang, UI gaya C2 pilihan user**
+(`mc/samp/test/S11_PANDUAN.md` bahagian S11c; tiada notis, ESC dalam panel kekunci; RPC 83 dua arah macam R5).
+Seterusnya **S11d** model preview fon 5 (keputusan user 16 Dis: semua fasa dulu, uji telefon sekali di hujung). S11b
+TextDraw papar / sorok / tukar teks siap 18 Dis (CI 60091cc). S11a
 GameText, masa, jam HUD, cuaca, skrin lebar siap 18 Dis pagi (CI 5ed44d8). S10 dialog + senarai pemain siap 17 Dis malam (CI 11c71b8, gaya B). S9k tetapan server
 (nama kawasan, penanda masuk / keluar, bonus stunt) + carjack siap 17 Dis malam, CI 883c1c5 lulus
 (`docs/SAMP_TERTINGGAL.md` B1-B4 + A7, jambatan baru `server_settings_gta.cpp`, tiada pintu baru). **S9 habis**
@@ -44,8 +44,8 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 18 Dec 2026 11:04 (S11b TextDraw papar / sorok / tukar teks siap, CI 60091cc lulus; seterusnya
-S11c pilih + klik TextDraw + model preview)
+**Kemas kini terakhir:** 18 Dec 2026 14:14 (S11c pilih + klik TextDraw siap, UI gaya C2 pilihan user; seterusnya S11d
+model preview fon 5)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -164,7 +164,8 @@ S11c pilih + klik TextDraw + model preview)
 | SA-MP S10 dialog + senarai pemain (`dialogs.cpp`: RPC 61 6 gaya + sorok, RPC 62 jawapan macam client SA-MP, RPC 23 ketik pemain; `network.cpp`: senarai tanpa NPC macam R5; mcui `#dl` + `#sb` gaya B, pulau tanpa bilangan pemain) | siap (CI 11c71b8), tunggu uji akhir | belum build (kod + mcui sama) | belum (UI PC F6) |
 | SA-MP S11a GameText, masa, jam HUD, cuaca, skrin lebar (`world.cpp`, `gta_text.cpp`, `world_gta.cpp`, pintu #42; butiran `mc/samp/test/S11_PANDUAN.md`) | siap (CI 5ed44d8), tunggu uji akhir | belum build (kod sama) | belum (F6) |
 | SA-MP S11b TextDraw (`textdraws.cpp`: RPC 134 / 135 / 105 format open.mp NetCode, 2304 slot pemain id + 2048, teks 800+ kosong macam R5, fon 0-3 dibersih macam client lama, susun atur tulen `textdraw_layout` 640 x 448; `textdraw_gta.cpp`: CFont macam R5 (skala lebar + tinggi berasingan), kotak, garis / bayang, sprite fon 4 dari pangkalan tekstur mudah alih, papan skor dibuka = tersorok, pintu 2D #2) | siap (CI 60091cc), tunggu uji akhir | belum build (kod sama) | belum (F6) |
-| SA-MP S11c-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
+| SA-MP S11c pilih + klik TextDraw (`textdraws.cpp`: RPC 83 dua arah macam R5, kotak boleh pilih R5, hover, ESC + CancelSelectTextDraw = 65535; `player_gta.cpp` HUD + kawalan GTA disorok lewat bit `DisablePlayerControls` sendiri; `textdraw_gta.cpp` warna hover; mcui gaya C2: lapisan `#tds` + ESC dalam panel kekunci) | siap (CI), tunggu uji akhir | belum build (kod + mcui sama; WebView perlu setModal) | belum (F6) |
+| SA-MP S11d-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -232,33 +233,27 @@ MALAYCITY, jadi M1-M5 tak perlu untuk ujian tu).** Jadi: bila user kata "sambung
 seterusnya terus (jangan tawar uji telefon). Setiap batch tetap lulus CI (open.mp + bot) sebelum push. Crash masa uji
 akhir dikesan dengan `crash.txt` (`mc/samp/test/CRASH_PANDUAN.md`). User mungkin sambung dari akaun / chat lain: repo
 ni satu-satunya ingatan, jadi setiap batch mesti dicatat di sini + push.
-**S11c: USER PILIH C + UBAH (18 Dis 13:39), DEMO C2 DIHANTAR 13:46, TUNGGU USER SETUJU C2** (`python3 -I tools/demo/demo_tdselect.py <folder> C2`, gambar `tdselect_C2.png`, 5 keadaan). Kata user: "aku nak
-macam ni tapi notification tak payah naik yang atas tu, pastu click button tu baru muncul esc". **C2**: tiada tip /
-notis (pulau atas tak berubah); ESC = kekunci k13 dalam panel kekunci `#kp`, nampak bila pemain buka panel dengan
-butang buka (ikon cip), selepas TAB macam app lama (`buttonpanel.cpp`: `<< TAB ESC ALT H F Y N G 2`), cincin merah +
-LED laju; ESC ada masa mod pilih sahaja (app lama: sentiasa ada, bug batal palsu, lihat NOTA); masa mod pilih panel
-dipapar walaupun belum spawn / skrin pilih kelas (`#kp` sekarang hanya spawn + hidup, `body.spw` sorok); panel dah
-terbuka = ESC terus ada; panel terbuka tutup textdraw di bawahnya (macam app lama), `<` tutup panel. Lepas user
-setuju C2: tulis kod S11c. 13:49: user tanya "tak payah muncul apa2 button? semua ui nanti mesti ada button exit". Cadangan
-(dijawab): kekal C2. UI server tanpa butang exit bergantung pada ESC (client hantar 83 dengan 0xFFFF, open.mp
-`textdraws_main.cpp` onPlayerCancelTextDrawSelection, Pawn `Events.hpp` = OnPlayerClickTextDraw(INVALID_TEXT_DRAW));
-tanpa ESC pemain tersangkut (kawalan dikunci masa mod pilih); server awam dibina untuk PC (ESC sentiasa ada); C2
-tak tunjuk apa-apa kecuali pemain buka panel. Pilihan tambahan ditawar: butang back Android = ESC (iOS tiada back,
-panel ESC tetap perlu). Tunggu jawapan user. Demo pertama 13:34 (`tools/demo/demo_tdselect.py`, gambar
-`tdselect_A.png` .. `tdselect_E.png` + `tdselect_all.png`): mod pilih TextDraw di telefon = lapisan sentuh telus seluruh
-skrin (kawalan GTA tak bergerak, butang sentuh GTA disorok macam app lama), jari atas textdraw boleh pilih = warna hover
-server, angkat = klik (RPC 83), ESC = batal (83 dengan 0xFFFF). Gaya: **A** lama (bar pilih objek #se: pil + Cancel
-bawah tengah), **B** pulau mod (pulau launcher SELECT + segmen ESC merah), **C** kekunci ESC dalam panel kekunci kiri
-(dirancang sejak demo_keys) + tip, **D** bingkai launcher (4 sudut merah + tag sudut potong garis mengalir + ESC, macam
-dialog B), **E** butang bulat kaca ibu jari kanan bawah + tepi skrin bercahaya + notis pulau. S11c dipecah: **S11c** =
-pilih + klik + UI ESC; **S11d** = model preview fon 5 (berat: lukis model ke tekstur). Lepas user pilih: tulis kod S11c.
-Rancangan asal: **S11c** pilih + klik TextDraw + model preview (`docs/SAMP_FASA.md` S11, `docs/SENARAI_SAMP.md`
-bahagian S11: PlayerBeginTextDrawSelect 83 server -> client (hidup / mati + warna hover), OnPlayerClickTextDraw /
-PlayerTextDraw 83 client -> server (u16 id, 0xFFFF = batal), model preview fon 5). Rujukan: R5 `CTextDrawPool`
-(pilih: kursor + hover warna, segi empat boleh pilih dari lukisan terakhir), client lama `textdrawpool.cpp` (sentuh:
-tekan / gerak = hover, lepas = klik, `TogglePlayerControllable` ikut server), R5 `model_preview` + client lama
-`SnapshotProcess` (gambar model ped / kenderaan / objek ke tekstur). UI baru (butang ESC / batal pilih di telefon):
-**demo gambar dulu, user pilih, baru tulis kod** (peraturan UI). **S11b TextDraw papar / sorok / tukar teks siap 18 Dis**
+Fasa seterusnya: **S11d** model preview fon 5 (TextDrawSetPreviewModel / Rot / VehCol + zum: model ped / kenderaan /
+objek dilukis ke tekstur, latar warna latar textdraw; `docs/SENARAI_SAMP.md` bahagian S11 baris S11d). Mula: baca R5
+`game/textdraw.cpp` Native0B30A0 (tekstur slot 200, dibuat semula bila peranti hilang) + modul snapshot R5, client lama
+`SnapshotProcess` / `CSnapShotHelper`, kemudian cari dalam source GTA mudah alih cara lukis RpClump ke RwRaster sasaran
+(kamera RW luar skrin) tanpa hook. Fon 5 sudah boleh diketik sejak S11c (kotak (x, y)..(x + saiz)); lukisan sahaja yang
+tinggal. Kalau perlu UI baru: demo gambar dulu.
+**S11c pilih + klik TextDraw siap 18 Dis** (`mc/samp/test/S11_PANDUAN.md` bahagian S11c, `/s11c`): user pilih **C2**
+(13:39 "aku nak macam ni tapi notification tak payah naik yang atas tu, pastu click button tu baru muncul esc"; 13:48
+tanya "tak payah muncul apa2 button?" → dijawab kekal C2 sebab UI server tanpa butang exit bergantung pada ESC; 13:51
+"ya c2"): tiada notis, ESC = kekunci dalam panel kekunci selepas TAB masa mod pilih sahaja (cincin merah + LED laju),
+panel nampak walaupun belum spawn. Teras `textdraws.cpp`: RPC 83 server -> client (bit + RGBA, diterbalik jadi ABGR
+macam R5), hover R5 (semua textdraw boleh pilih di bawah jari, klik = id terbesar), kotak boleh pilih R5
+(`textdraw_hit_rect`, int, disahkan lawan asm R5), klik 83 client -> server u16, ESC (`td_cancel`) + CancelSelectTextDraw
+= 65535 (R5: sentiasa balas), putus / gmx = mod pilih mati tanpa paket; `textdraws_process` setiap frame. Jambatan:
+`player_gta.cpp` HUD + radar + kawalan + butang sentuh GTA disorok lewat bit sendiri `DisablePlayerControls` 0x8000
+(bukan MakePlayerSafe / bit skrip 0x20: beku server tak terusik; HudWanted supaya spawn masa mod pilih tak tunjuk HUD),
+`textdraw_gta.cpp` warna hover + `screen_size`. mcui: lapisan `#tds` (native setModal, jari pertama, gerak sekali setiap
+frame, ketik teks chat = bar chat), ESC dalam `#kpRow`. Tiada pintu baru (pintu #1 panggil `textdraws_process`).
+Semak: `tools/demo/check_tdselect.py` (mcui sebenar = demo C2 piksel sama, 21 semakan tingkah laku lulus), ujian unit
+kotak R5 8 kes, pawncc 0 amaran (dengan + tanpa MC_OPENMP), arm64 jambatan. Platform: iOS siap (CI), Android / PC
+belum (kod teras + jambatan sama; WebView Android perlu `setModal`). **S11b TextDraw papar / sorok / tukar teks siap 18 Dis**
 (`mc/samp/test/S11_PANDUAN.md` bahagian S11b; fon 0-3 CFont macam R5, kotak, sprite fon 4 dari pangkalan tekstur
 mudah alih (txd, samp, mobile, ...), textdraw tersorok bila senarai pemain dibuka; susun atur tulen `textdraw_layout`
 diuji CI pada skrin 1280 x 720; lukisan + tekstur sebenar disahkan masa uji akhir). **S11a GameText, masa, jam HUD, cuaca, skrin lebar siap 18 Dis pagi** (`mc/samp/test/S11_PANDUAN.md`; jam HUD kini
@@ -301,9 +296,9 @@ keretapi (17 Dis pagi)** siap.
       pagi tiada `/s8e` + `/s9a` + `/s9b`, sebelum 17 Dis tengah hari tiada `/s9c`, sebelum 17 Dis petang tiada `/s9d`
       + `/s9e` + `/s9f` (+ `mc_arms.rec`), sebelum 17 Dis 17:15 tiada `/s9g`, sebelum 17 Dis 18:20 tiada `/s9h`,
       sebelum 17 Dis 20:00 tiada `/s9i` (+ `mc_para.rec`), sebelum 17 Dis 20:50 tiada `/s9j` (+ `mc_low.rec`),
-      sebelum 17 Dis 22:00 tiada `/s9k`, sebelum 17 Dis 23:40 tiada `/s10`, sebelum 18 Dis 09:30 tiada `/s11a`, sebelum 18 Dis 10:40 tiada `/s11b`.
+      sebelum 17 Dis 22:00 tiada `/s9k`, sebelum 17 Dis 23:40 tiada `/s10`, sebelum 18 Dis 09:30 tiada `/s11a`, sebelum 18 Dis 10:40 tiada `/s11b`, sebelum 18 Dis 14:30 tiada `/s11c`.
    2. **Laptop: server.** `server.cfg` tambah `maxnpc 1` (baris lain kekal), pastikan `samp-npc.exe` ada, jalankan
-      `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S11b` (`phase S8a` hingga `S11a`
+      `samp-server.exe` (Windows Firewall tanya: tanda Private + Public, Allow access). Konsol `phase S11c` (`phase S8a` hingga `S11b`
       = amx lama: ganti dengan amx langkah 1),
       `[TEST S6] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)`, `ConnectNPC MC_Walker`,
       `[npc:join] MC_Walker ...`, `walker MC_Walker spawned`.
@@ -361,14 +356,17 @@ keretapi (17 Dis pagi)** siap.
        QUIT; pilih Sawnoff + BUY; pilih Sultan + BUY), dialog `S10 HIDE` hilang sendiri, tekan TAB + ketik nama sendiri.
        Konsol: 6 baris `OnDialogResponse` + `OnPlayerClickPlayer ... source 0`. Lepas tu **S11a** (`S11_PANDUAN.md`):
        `/s11a`: GameText gaya 0-6 (`Press (FIRE) to shoot`, tilde ganjil, ruang di hujung), malam 22:30 + ribut tanpa
-       jam HUD, jam HUD muncul + bergerak, jam hilang, `widescreen skipped` (laptop 0.3.7), siang 12:00.
+       jam HUD, jam HUD muncul + bergerak, jam hilang, `widescreen skipped` (laptop 0.3.7), siang 12:00. Lepas tu
+       **S11b** `/s11b` (tengok sahaja) dan **S11c** `/s11c`: ketik LOGIN, QUIT, segi empat merah jambu, RIGHT, panel
+       gelap, gelongsor LOGIN ke QUIT lalu angkat di tempat kosong, buka panel kekunci + ESC, tunggu server batal sendiri.
    17. **Latar belakang** (baru, S1 sambung semula belum ada langkah uji): Home, tunggu 30 s, buka app: `RECONNECTING…`,
        ~10-20 s lepas tu pilih kelas semula, SPAWN. Konsol `id 1 left, reason 0` lalu `joined`.
    18. **`/q`** (app tutup), lepas tu hantar `log.txt` + konsol laptop + `SAMP/savedpositions.txt` +
        `SAMP/rawpositions.txt` + gambar/rakaman skrin (S5b: jetpack, tari, botol, gari, MC_Walker jetpack, panel kekunci;
        S5c: kau tembak, MC_Walker bidik + tembak; S6a: langkah 1-10; S6b: langkah 2-5; S6c: langkah 1-5 panel kerusi +
        kamera dipusing; S7a: langkah 1-14; S7b: langkah 1-11; S8a: langkah 1-10; S8b: langkah 3; S8c: langkah 2 + 6;
-       S8d: langkah 2-3; S8e: langkah 1, 2 (pandu), 4 (keluar), 6 (dalam gerabak); S11a: rakaman langkah 1-13).
+       S8d: langkah 2-3; S8e: langkah 1, 2 (pandu), 4 (keluar), 6 (dalam gerabak); S11a: rakaman langkah 1-13;
+       S11c: rakaman langkah 1-10).
    Lepas user OK: tick `diuji` dalam `SENARAI_SAMP.md` (S1 + S2 + S3 + S4 + S5a + S5b + S5c + S6a + S6b + S6c + S7a + S7b +
    S8a + S8b + S8c + S8d + S8e + notis + nametag + chat + panel kekunci + panel kerusi; sambung semula lepas latar belakang (langkah 17);
    "Matikan single player" jadi 14/14 kalau `log.txt` ada `single player disabled:` untuk
@@ -509,3 +507,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 18 Dis 2026 | chat lain (sambung) | 09:09 user "sambung" → S11 dipecah tiga (kerja separuh-separuh: S11a teks skrin + dunia, S11b TextDraw papar / sorok / tukar teks, S11c pilih + klik + model preview); **S11a GameText, masa, jam HUD, cuaca, skrin lebar kod siap**. Rujukan: R5 (`dashr9230/sa-mp` netrpc.cpp WorldTime / SetTimeEx / Weather / ToggleClock, scriptrpc.cpp ScrDisplayGameText 1..200 + widescreen 02A3, game.cpp DisplayGameText: CLEAR_PRINTS + aksara kawalan jadi ruang + AddBigMessage baris = gaya, EnableClock), client lama (ToggleClock 0 = tahan pada jam GTA sekarang, GameText 0..200 gaya 0..7, `~k~~NAMA~` jadi `(LABEL)` jadual KeyLabels, tilde ganjil, ruang hujung), open.mp NetCode (SendGameText u32 gaya + u32 masa + str32) + Server player_impl.hpp (GameText lewat komponen Fixes = TextDraw kalau dimuat, kalau tak RPC 73) + Components/Fixes fixes.cpp; CI open.mp tak muat Fixes (senarai komponen log S10). Teras baru `world.cpp` (WorldTime dipindah dari network.cpp; 29, 30, 152, 111, 73; jam HUD nampak hanya bila tak tersambung atau TogglePlayerClock 1; cuaca InitGame terus dalam teras, dulu `doors.cpp`; log terhad 40 setiap jenis) + `gta_text.cpp` (pembersih GameText); jambatan baru `world_gta.cpp` (CClock::SetGameClock / GetGameClock*, CWeather::ForceWeatherNow / ForceWeather, TheCamera.SetWideScreenOn / Off, CMessages::ClearMessages(false) + AddBigMessage dengan penimbal statik, baris disemak NUM_BIG_MESSAGE_ROWS); pintu baru **#42** `CWidgetPlayerInfo::Draw` `mc_samp_clock_text(TempString);` (GTA mudah alih sprintf jam terus, tiada rentetan format global macam PC). `MC_SAMP_PHASE` "S11a". PAWN `/s11a` 13 langkah; native TogglePlayerWidescreen hanya bila `MC_OPENMP` (CI samp_test `MC_OPENMP=1`; amx laptop 0.3.7 tanpa native). CI: Test_D 1231 s, MC_Walker 1241 s, `cmd:/s11a wait:42`, 31 semakan client + 3 server, had masa job 30 → 40 minit (S10 ~24 minit). `S1_PANDUAN.md` contoh log InitGame + jam HUD tersorok. Semak tempatan: clang teras, arm64 jambatan + WidgetPlayerInfo bertampal, test client link, pawncc 0 amaran (dengan + tanpa MC_OPENMP), ujian unit gta_text 11 kes. **CI 5ed44d8 lulus kali pertama**: PAWN 50200993181 (amx 17183588613), SA-MP test 50200993272 (5 bot 0 gagal, server 197/197), iOS 50200993170 (unit gagal 0, IPA 17185215028, dSYM 17182859234). Seterusnya S11b |
 | 18 Dis 2026 | eeeykal46 (sambung) | 09:57 user "sambung" (chat lain buat S9i, S9j, S9k, S10, S11a malam tadi + pagi ni) → **S11b TextDraw papar / sorok / tukar teks kod siap**. Rujukan: open.mp NetCode textdraw.hpp (format 134 / 135 / 105; bendera bit0 kotak, bit1 kiri, bit2 kanan, bit3 tengah, bit4 proporsional; komponen TextDraws: penjajaran kiri 1, tengah 4, kanan 2), R5 textdrawpool.cpp + textdraw.cpp (2304 slot, papar id sama = ganti, sorok = buang, papan skor dibuka = tiada lukisan, SetText 800+ = kosong, Draw: SetScale(w x huruf_w / 640, h x huruf_h / 448 x 0.5), SetJustify(0), SetOrientation kanan > tengah > kiri, SetWrapx(w x saiz_x / 640), SetCentreSize(w x saiz_y / 640), SetBackground(kotak), garis atau bayang, PrintString(x w / 640, y h / 448); sprite CSprite2d (x, y)..(x + saiz) warna huruf), client lama textdraw.cpp. Teras baru `textdraws.cpp` (pool, log semua medan warna RRGGBBAA, teks fon 0-3 = gta_screen_text S11a, `textdraw_layout` tulen, `textdraw_sprite_name` macam R5 LoadTexture) + `scoreboard_open()`. Jambatan baru `textdraw_gta.cpp` dalam pintu 2D #2 lepas nametag: CFont mudah alih SetScale(tinggi) sahaja, jadi skala lebar + tinggi berasingan lewat kelas terbitan CFont (Details protected, bukan hook); SetRightJustifyWrap(0) (bukan R5); keadaan CFont disimpan + dipulihkan; sprite fon 4 dari pangkalan tekstur txd / samp / mobile / gta3 / gta_int / menu / player / cutscene dengan nama induk = txd (curParentName dipulihkan), refCount + 1, CRect(kiri, y kecil, kanan, y besar) = UV tegak. PAWN `/s11b` 8 langkah; game palsu log susun atur 1280 x 720. Semak tempatan: arm64 teras + jambatan, pawncc 0 amaran (dengan + tanpa MC_OPENMP), CI tempatan semua semakan S11b lulus (server 200 semakan lulus); 7 semakan S9k / S11a gagal hanya kerana run.sh tempatan lama (tiada MC_OPENMP, tiada use_zone_names: kini dibetulkan). **CI 60091cc lulus kali pertama** (semua semakan termasuk S9k / S11a): PAWN 50211034589 (amx 17189465146), SA-MP test 50211034371, iOS 50211034387 (IPA 17189515059, dSYM 17189275360). Seterusnya S11c |
 | 18 Dis 2026 | eeeykal46 (sambung) | 13:27 user "sambung" → **S11c mula: demo UI dulu** (mod pilih TextDraw perlu butang batal di telefon). Rujukan client lama: `textdrawpool.cpp` SetSelectState (warna hover ABGR, DisplayHUD(false), TogglePlayerControllable(false); mati = HUD + kawalan ikut server + SendClick), onTouchEvent (tekan / gerak = hover, lepas = klik), `buttonpanel.cpp` ESC, `gui.cpp` petunjuk "[ESC] untuk batal pilih". Alat baru `tools/demo/demo_tdselect.py` (index.html sebenar + contoh skrin log masuk textdraw): A lama (#se), B pulau mod, C ESC dalam panel kekunci + tip, D bingkai launcher, E butang ibu jari; dihantar 13:34 (commit 53b067f). Cadangan pecah: S11c = pilih + klik + UI ESC, S11d = model preview fon 5. 13:39 user pilih **C + ubah**: tiada notification, ESC muncul bila butang panel ditekan → demo **C2** (panel `#kp` sebenar, ESC selepas TAB macam app lama, 5 keadaan) dihantar 13:46. Bug app lama dicatat dalam NOTA (ESC luar mod pilih hantar batal 0xFFFF palsu). Tiada kod teras diubah, tiada CI. Tunggu user setuju C2 |
+| 18 Dis 2026 | eeeykal46 (sambung) | 13:51 user "ya c2" → **S11c pilih + klik TextDraw kod siap, UI gaya C2** (tiada notis, ESC dalam panel kekunci selepas TAB masa mod pilih sahaja, panel nampak walaupun belum spawn). Rujukan: R5 `textdrawselection.cpp` (hover semua, klik id terbesar, ESC / RPC 83 mati = 65535 sentiasa, HUD sorok setiap frame), R5 `game/textdraw.cpp` kotak boleh pilih (asm, int), open.mp NetCode 83 dua arah + `textdraws_main.cpp` (Invalid = OnPlayerClickTextDraw INVALID_TEXTDRAW), client lama `textdrawpool.cpp` (2 bug dicatat: hover basi, MakePlayerSafe). Teras `textdraws.cpp` (+ `textdraw_hit_rect`, `textdraws_ui_touch` / `cancel` / `resend_ui` / `process`), `game.h` (`screen_size`, `textdraw_select_frame`), jambatan `player_gta.cpp` (bit `DisablePlayerControls` 0x8000 + HudWanted), `textdraw_gta.cpp` (warna hover), mcui (`#tds`, ESC `#kpRow`, modal), tiada pintu baru. PAWN `/s11c` 11 langkah, game palsu + samp_test `tdtap` / `esc`, CI Test_D 1297 s. Semak tempatan: unit kotak R5 8 kes, `check_tdselect.py` (5 rupa beza 0.000 + 21 tingkah laku), pawncc 0 amaran, arm64. Seterusnya S11d model preview fon 5 |

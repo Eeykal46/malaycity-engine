@@ -7,8 +7,10 @@
 //   centre = saiz teks y, kotak = latar CFont, proporsional, garis atau bayang, gaya fon) lalu PrintString
 //   fon 4: sprite "txd:tekstur" dari pangkalan tekstur GTA mudah alih (nama induk = txd, macam CTxdStore::SetCurrentTxd),
 //   CSprite2d::Draw (x, y)..(x + saiz x, y + saiz y) warna huruf, tapis linear
-//   fon 5 (model) = S11c
+//   fon 5 (model) = S11d
 // Teks CFont dibuffer (dilukis masa RenderFontBuffer), kotak + sprite terus: susunan lapisan sama dengan PC.
+// S11c: jari atas textdraw boleh pilih dalam mod pilih = warna hover server ganti warna huruf (teks + sprite, R5
+// Native0B2DA0 / Native0B2C90); saiz skrin untuk kotak boleh pilih teras + sentuhan mcui.
 #include "../core/game.h"
 #include "../core/textdraws.h"
 #include "remote_gta.h"
@@ -132,7 +134,7 @@ void load_sprite(int index, const TextDraw &t)
     }
 }
 
-void draw_text(const TextDraw &t, const TextDrawLayout &l)
+void draw_text(const TextDraw &t, const TextDrawLayout &l, uint32_t color)
 {
     if (t.text.empty())
         return;  // R5: teks kosong = tiada kotak, tiada teks
@@ -143,7 +145,7 @@ void draw_text(const TextDraw &t, const TextDrawLayout &l)
     text[n] = 0;
     FontState::scale(l.scale_x, l.scale_y);
     CFont::SetAlphaFade(255.0f);
-    CFont::SetColor(color_of(t.letter_abgr));
+    CFont::SetColor(color_of(color));
     CFont::SetJustify(false);
     CFont::SetOrientation((uint8)l.orientation);
     CFont::SetWrapx(l.wrap_x);
@@ -163,14 +165,14 @@ void draw_text(const TextDraw &t, const TextDrawLayout &l)
     CFont::SetEdge(0);
 }
 
-void draw_sprite(int index, const TextDraw &t, const TextDrawLayout &l)
+void draw_sprite(int index, const TextDrawLayout &l, uint32_t color)
 {
     if (!Sprites[index])
         return;
     RwRenderStateSet(rwRENDERSTATETEXTUREFILTER, (void *)rwFILTERLINEAR);  // R5 ClientSetRenderState(9, 2)
     Drawer.mpTexture = Sprites[index];
     // CRect(kiri, bawah, kanan, atas): "bawah" = y kecil = UV v 0 (sprite tegak, macam HUD GTA)
-    Drawer.Draw(CRect(l.left, l.top, l.right, l.bottom), color_of(t.letter_abgr));
+    Drawer.Draw(CRect(l.left, l.top, l.right, l.bottom), color_of(color));
     Drawer.mpTexture = NULL;
 }
 }  // namespace
@@ -189,6 +191,12 @@ void textdraw_changed(uint16_t index)
         load_sprite(index, *t);  // R5 CTextDraw::SetText fon 4: tekstur dimuat semula
 }
 
+void screen_size(float &w, float &h)
+{
+    w = (float)RsGlobal.screenWidth;
+    h = (float)RsGlobal.screenHeight;
+}
+
 void draw_textdraws()
 {
     if (textdraws_hidden())
@@ -200,17 +208,18 @@ void draw_textdraws()
     {
         const TextDraw *t = textdraw(i);
         if (!t || t->style > 4)
-            continue;  // fon 5 = S11c; fon 6+ tiada dalam SA-MP
+            continue;  // fon 5 = S11d; fon 6+ tiada dalam SA-MP
         if (!any)
         {
             any = true;
             saved = FontState::save();  // keadaan CFont GTA dipulihkan selepas (teks dibuffer bawa keadaan sendiri)
         }
         const TextDrawLayout l = textdraw_layout(*t, sw, sh);
+        const uint32_t color = textdraw_hovered(i) ? textdraw_hover_abgr() : t->letter_abgr;
         if (t->style == 4)
-            draw_sprite(i, *t, l);
+            draw_sprite(i, l, color);
         else
-            draw_text(*t, l);
+            draw_text(*t, l, color);
     }
     if (any)
         FontState::restore(saved);

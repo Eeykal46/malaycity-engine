@@ -11,6 +11,18 @@
 // - client Android lama samp/net/scriptrpc.cpp ScrShowTextDraw / ScrHideTextDraw / ScrTextDrawSetString (id disemak,
 //   panjang disemak) + game/textdraw.cpp SetText (ruang hujung dibuang, ~k~ jadi label, tilde ganjil dibaiki: sama
 //   dengan gta_screen_text S11a).
+// S11c pilih + klik (RPC 83):
+// - open.mp NetCode PlayerBeginTextDrawSelect 83 server -> client = bit hidup + u32 warna RGBA; OnPlayerSelectTextDraw
+//   83 client -> server = u16 id (65535 = batal: server panggil OnPlayerClickTextDraw INVALID_TEXT_DRAW; id >= 2048 =
+//   textdraw pemain, OnPlayerClickPlayerTextDraw id - 2048);
+// - R5 textdrawselection.cpp: Enable(warna) = warna RGBA diterbalikkan bait jadi ABGR, pilihan 65535; UpdateHovered =
+//   SEMUA textdraw boleh pilih + ada kotak yang mengandungi kursor dapat warna hover, pilihan = id terbesar; butang
+//   kiri dilepas = hantar pilihan kalau bukan 65535; ESC atau RPC 83 mati = Disable: hantar 65535 (walaupun mod pilih
+//   memang mati: CancelSelectTextDraw sentiasa jadi OnPlayerClickTextDraw INVALID_TEXT_DRAW di server) + hover dibuang;
+//   Process setiap frame = HUD GTA disorok. RPC 83 HIGH_PRIORITY RELIABLE_ORDERED saluran 0;
+// - R5 game/textdraw.cpp kotak boleh pilih (textdraw_hit_rect); client lama onTouchEvent: tekan / gerak = hover, lepas
+//   = klik. Pembetulan: client lama tak buang hover textdraw lain (hover basi), butang ESC dia hantar 65535 walaupun
+//   mod pilih mati (OnPlayerClickTextDraw palsu): di sini ESC hanya masa mod pilih.
 #include "textdraws.h"
 
 #include "game.h"
@@ -22,6 +34,8 @@
 
 #include <array>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <vector>
 
 namespace mcsamp
@@ -33,6 +47,14 @@ constexpr unsigned MaxLogs = 60;  // setiap jenis: server boleh tukar teks kerap
 std::array<TextDraw, MaxTextDraws> Pool;
 std::array<bool, MaxTextDraws> Shown{};
 unsigned ShowLogs, HideLogs, TextLogs;
+
+// S11c mod pilih
+bool Selecting;
+uint32_t HoverAbgr;
+std::array<bool, MaxTextDraws> Hovered{};
+bool AnyHovered;
+int TouchTop = -1;  // textdraw atas (id terbesar) di bawah jari sekarang, -1 = tiada (log gerak bila bertukar)
+unsigned SelectLogs, TouchLogs;
 
 bool log_ok(unsigned &count, const char *what)
 {
@@ -114,6 +136,7 @@ void rpc_show(RPCParameters *r)
     t.text = shown_text(t, raw);
     Pool[id] = t;
     Shown[id] = true;
+    Hovered[id] = false;  // R5: papar semula = CTextDraw baru (hover dikira semula bila jari bergerak)
     game::textdraw_changed(id);
     if (!log_ok(ShowLogs, "TextDraw show"))
         return;
@@ -160,6 +183,7 @@ void rpc_hide(RPCParameters *r)
     const bool was = Shown[id];
     Shown[id] = false;
     Pool[id] = TextDraw();
+    Hovered[id] = false;
     if (was)
         game::textdraw_changed(id);
     if (log_ok(HideLogs, "TextDraw hide"))
@@ -199,6 +223,116 @@ void rpc_set_string(RPCParameters *r)
                     length >= (unsigned)TextDrawTextMax ? " (800 chars or more: empty like SA-MP)"
                     : (t.style <= 3 && t.text != raw) ? " (cleaned like the old client)"
                                                       : "");
+}
+
+// ---- S11c pilih + klik
+
+void clear_hover()
+{
+    if (AnyHovered)
+        Hovered.fill(false);
+    AnyHovered = false;
+    TouchTop = -1;
+}
+
+// R5 UpdateHovered pada titik (px, py) piksel skrin: semua textdraw boleh pilih yang mengandungi titik dapat warna hover,
+// pulang id terbesar (yang diklik), -1 kalau tiada.
+int hover_at(int px, int py)
+{
+    float sw = 0.0f, sh = 0.0f;
+    game::screen_size(sw, sh);
+    clear_hover();
+    int top = -1;
+    for (int i = 0; i < MaxTextDraws; ++i)
+    {
+        if (!Shown[(size_t)i] || !Pool[(size_t)i].selectable)
+            continue;
+        const TextDrawHitRect r = textdraw_hit_rect(Pool[(size_t)i], sw, sh);
+        if (!r.valid || px < r.left || px >= r.right || py < r.top || py >= r.bottom)
+            continue;
+        Hovered[(size_t)i] = true;
+        AnyHovered = true;
+        top = i;
+    }
+    TouchTop = top;
+    return top;
+}
+
+// RPC 83 client -> server: u16 id (65535 = batal), macam R5 SendNotification
+bool send_click(uint16_t id)
+{
+    RakNet::BitStream bs;
+    bs.Write(id);
+    return send_rpc(&RPC_ClickTextDraw, bs, RELIABLE_ORDERED);
+}
+
+const char *callback_of(uint16_t id)
+{
+    if (id == NoTextDraw)
+        return "server OnPlayerClickTextDraw with INVALID_TEXT_DRAW";
+    return id < GlobalTextDraws ? "server OnPlayerClickTextDraw" : "server OnPlayerClickPlayerTextDraw";
+}
+
+// mod pilih mati di client (mcui + kesan game); 65535 dihantar oleh pemanggil kalau perlu
+void stop_select()
+{
+    const bool was = Selecting;
+    Selecting = false;
+    clear_hover();
+    if (was)
+        mc_ui_send("tds", "0");
+}
+
+void rpc_select(RPCParameters *r)  // 83 PlayerBeginTextDrawSelect (SelectTextDraw / CancelSelectTextDraw)
+{
+    READ_RPC(r);
+    bool enable = false;
+    uint32_t rgba = 0;
+    if (!bs.Read(enable) || !bs.Read(rgba))
+    {
+        if (log_ok(SelectLogs, "TextDraw select"))
+            mc_samp_log("TextDraw select ignored: packet too short (%u bits)", (unsigned)r->numberOfBitsOfData);
+        return;
+    }
+    if (enable)
+    {
+        const bool was = Selecting;
+        Selecting = true;
+        // R5 Enable: ((c & 0xff) << 24) | ((c & 0xff00) << 8) | ((c & 0xff0000) >> 8) | (c >> 24)
+        HoverAbgr = ((rgba & 0xFFu) << 24) | ((rgba & 0xFF00u) << 8) | ((rgba & 0xFF0000u) >> 8) | (rgba >> 24);
+        clear_hover();
+        if (!was)
+            mc_ui_send("tds", "1");
+        if (log_ok(SelectLogs, "TextDraw select"))
+            mc_samp_log("TextDraw select: on (server SelectTextDraw), hover colour %08X%s: tap a selectable textdraw, ESC "
+                        "in the key panel cancels",
+                        rgba, was ? " (was already on: colour changed)" : "");
+        return;
+    }
+    // R5 Disable: 65535 sentiasa dihantar (CancelSelectTextDraw = OnPlayerClickTextDraw INVALID_TEXT_DRAW di server)
+    const bool was = Selecting;
+    stop_select();
+    const bool sent = send_click(NoTextDraw);
+    if (log_ok(SelectLogs, "TextDraw select"))
+        mc_samp_log("TextDraw select: off (server CancelSelectTextDraw)%s: cancel 65535 %s like SA-MP (RPC 83, %s)",
+                    was ? "" : " while select mode was off", sent ? "sent" : "NOT sent", callback_of(NoTextDraw));
+}
+
+// "[fasa, x, y]" mcui
+bool parse_touch(const char *args, int &phase, float &x, float &y)
+{
+    const char *s = args ? strchr(args, '[') : nullptr;
+    if (!s)
+        return false;
+    char *end = nullptr;
+    phase = (int)strtol(s + 1, &end, 10);
+    if (!end || *end != ',')
+        return false;
+    x = strtof(end + 1, &end);
+    if (!end || *end != ',')
+        return false;
+    y = strtof(end + 1, &end);
+    return end && (*end == ']' || *end == ' ');
 }
 }  // namespace
 
@@ -249,10 +383,18 @@ void register_textdraw_rpcs(RakClientInterface *k)
     k->RegisterAsRemoteProcedureCall(&RPC_ScrShowTextDraw, rpc_show);
     k->RegisterAsRemoteProcedureCall(&RPC_ScrHideTextDraw, rpc_hide);
     k->RegisterAsRemoteProcedureCall(&RPC_ScrTextDrawSetString, rpc_set_string);
+    k->RegisterAsRemoteProcedureCall(&RPC_ClickTextDraw, rpc_select);  // 83 server -> client: SelectTextDraw (S11c)
 }
 
 void textdraws_reset()
 {
+    if (Selecting)
+    {
+        // R5 tak matikan mod pilih bila putus / gmx (kursor kekal sampai ESC); di sini dimatikan supaya HUD + kawalan
+        // GTA pulih terus. Tiada 65535: sambungan / skrip lama sudah tiada.
+        stop_select();
+        mc_samp_log("TextDraw select: off (disconnected or server restarting), nothing sent");
+    }
     unsigned count = 0;
     for (int i = 0; i < MaxTextDraws; ++i)
     {
@@ -265,6 +407,143 @@ void textdraws_reset()
     }
     if (count)
         mc_samp_log("TextDraw: %u removed (disconnected or server restarting)", count);
-    ShowLogs = HideLogs = TextLogs = 0;
+    ShowLogs = HideLogs = TextLogs = SelectLogs = TouchLogs = 0;
+}
+
+// ---- S11c
+
+TextDrawHitRect textdraw_hit_rect(const TextDraw &t, float screen_w, float screen_h)
+{
+    TextDrawHitRect r;
+    if (t.style == 4 || t.style == 5)
+    {
+        // R5 CTextDraw::Native0B2C90 (sprite / model): kiri, atas dipotong ke int dulu, lebar / tinggi ditambah selepas
+        const float scale_x = screen_w * (1.0f / 640.0f), scale_y = screen_h * (1.0f / 448.0f);
+        r.left = (int)(t.x * scale_x);
+        r.top = (int)(t.y * scale_y);
+        r.right = (int)(scale_x * t.text_w + (float)r.left);
+        r.bottom = (int)(scale_y * t.text_h + (float)r.top);
+        r.valid = true;
+        return r;
+    }
+    if (t.style > 3 || t.text.empty())
+        return r;  // R5 Native0B2DA0: teks kosong keluar sebelum kotak dikira; fon 6+ tiada dalam SA-MP
+    // R5 Native0B2DA0: posX / posY = kedudukan PrintString, wrapX = saiz teks x, wrapY = saiz teks y (kedua-dua x lebar
+    // skrin / 640)
+    const TextDrawLayout l = textdraw_layout(t, screen_w, screen_h);
+    const float pos_x = l.x, pos_y = l.y, wrap_x = l.wrap_x, wrap_y = l.centre_size;
+    if (t.right())
+    {
+        r.left = (int)(pos_x - (wrap_x - pos_x));
+        r.right = (int)pos_x;
+    }
+    else if (t.centre())
+    {
+        r.left = (int)(pos_x - wrap_y * 0.5f);
+        r.right = (int)wrap_y + r.left;
+    }
+    else
+    {
+        r.left = (int)pos_x;
+        r.right = (int)(wrap_x - pos_x + pos_x);
+    }
+    r.top = (int)pos_y;
+    // tengah (bukan kanan): tinggi = saiz teks x (saiz bertukar macam SA-MP), lain: saiz teks y
+    r.bottom = (!t.right() && t.centre()) ? (int)(pos_y + wrap_x) : (int)(pos_y + wrap_y);
+    r.valid = true;
+    return r;
+}
+
+bool textdraw_selecting()
+{
+    return Selecting;
+}
+
+bool textdraw_hovered(int index)
+{
+    return Selecting && index >= 0 && index < MaxTextDraws && Hovered[(size_t)index];
+}
+
+uint32_t textdraw_hover_abgr()
+{
+    return HoverAbgr;
+}
+
+void textdraws_ui_touch(const char *args)
+{
+    int phase = -1;
+    float x = 0.0f, y = 0.0f;
+    if (!parse_touch(args, phase, x, y) || phase < 0 || phase > 3)
+    {
+        if (log_ok(TouchLogs, "TextDraw touch"))
+            mc_samp_log("TextDraw touch ignored: bad mcui data %s", args ? args : "(none)");
+        return;
+    }
+    if (!Selecting)
+    {
+        // mcui belum tahu mod pilih mati (mesej bersilang): tiada klik
+        if (phase == 2 && log_ok(TouchLogs, "TextDraw touch"))
+            mc_samp_log("TextDraw tap ignored: select mode is off");
+        return;
+    }
+    float sw = 0.0f, sh = 0.0f;
+    game::screen_size(sw, sh);
+    const int px = (int)(x * sw), py = (int)(y * sh);
+    char name[48] = "no selectable textdraw";
+    if (phase == 3)
+    {
+        clear_hover();
+        return;
+    }
+    const int before = TouchTop;
+    const int top = hover_at(px, py);
+    if (top >= 0)
+        name_of((uint16_t)top, name, sizeof(name));
+    if (phase == 0 || (phase == 1 && top != before))
+    {
+        if (log_ok(TouchLogs, "TextDraw touch"))
+            mc_samp_log("TextDraw touch %s at (%d, %d) on %dx%d: %s%s", phase == 0 ? "down" : "moved", px, py, (int)sw,
+                        (int)sh, name, top >= 0 ? " (hover colour)" : "");
+        return;
+    }
+    if (phase == 1)
+        return;
+    // angkat jari = butang kiri dilepas R5: klik id terbesar di bawah jari, hover dibuang (tiada kursor lagi)
+    clear_hover();
+    if (top < 0)
+    {
+        if (log_ok(TouchLogs, "TextDraw touch"))
+            mc_samp_log("TextDraw tap at (%d, %d): no selectable textdraw there, nothing sent", px, py);
+        return;
+    }
+    const bool sent = send_click((uint16_t)top);
+    if (log_ok(TouchLogs, "TextDraw touch"))
+        mc_samp_log("TextDraw click: %s tapped at (%d, %d), RPC 83 %s (%s)", name, px, py, sent ? "sent" : "NOT sent",
+                    callback_of((uint16_t)top));
+}
+
+void textdraws_cancel()
+{
+    if (!Selecting)
+    {
+        // client lama hantar 65535 di sini juga (OnPlayerClickTextDraw palsu): tidak di sini
+        mc_samp_log("TextDraw select: ESC ignored (select mode is off), nothing sent");
+        mc_ui_send("tds", "0");
+        return;
+    }
+    stop_select();
+    const bool sent = send_click(NoTextDraw);
+    mc_samp_log("TextDraw select: cancelled with ESC (key panel): cancel 65535 %s (RPC 83, %s)", sent ? "sent" : "NOT sent",
+                callback_of(NoTextDraw));
+}
+
+void textdraws_resend_ui()
+{
+    mc_ui_send("tds", Selecting ? "1" : "0");
+}
+
+void textdraws_process()
+{
+    game::textdraw_select_frame(Selecting);
 }
 }  // namespace mcsamp

@@ -11,6 +11,7 @@
 #include "../core/network.h"
 #include "../core/player_state.h"
 #include "../core/samp_core.h"
+#include "../core/textdraws.h"
 #include "../core/world.h"
 
 #include "Code/Collision/ColModel.h"
@@ -128,6 +129,7 @@ extern "C" void mc_samp_every_frame(void)
     mcsamp::process_ui();
     mcsamp::network_process();
     mcsamp::local_player_process();  // S2: skrin muat, pilih kelas, spawn, mati asas (player_gta.cpp buat kerja GTA)
+    mcsamp::textdraws_process();     // S11c: mod pilih TextDraw = HUD + kawalan GTA disorok (textdraw_select_frame)
     mcsamp::trace_stage("SA-MP frame: server world (time, weather)");
     apply_server_world();
     // pengesan crash: crash lepas ni = dalam GTA (dunia, fizik, render), backtrace tunjuk fungsi GTA

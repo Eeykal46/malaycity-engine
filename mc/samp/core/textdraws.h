@@ -1,8 +1,11 @@
 // C++, mc/samp/core/textdraws.h, semua platform.
 // S11b TextDraw: papar (RPC 134), sorok (135), tukar teks (105). Teras simpan textdraw + kira susun atur skrin (fungsi
 // tulen, boleh diuji tanpa game); jambatan (game_mobile/textdraw_gta.cpp) lukis setiap frame dalam pintu 2D #2.
+// S11c pilih + klik (RPC 83 dua arah): SelectTextDraw / CancelSelectTextDraw server, sentuhan mcui "td_touch" (lapisan
+// telus #tds) uji kotak boleh pilih R5, klik = id textdraw, ESC panel kekunci = 65535 (batal).
 // Rujukan: open.mp NetCode textdraw.hpp (format paket), R5 net/textdrawpool.cpp + game/textdraw.cpp (lukis, 2304
-// slot, teks 800), client Android lama samp/game/textdraw.cpp.
+// slot, teks 800, kotak boleh pilih) + textdrawselection.cpp (hover, klik, batal), client Android lama
+// samp/game/textdraw.cpp + net/textdrawpool.cpp (sentuhan).
 #pragma once
 
 #include <cstdint>
@@ -61,5 +64,29 @@ const TextDraw *textdraw(int index);
 bool textdraws_hidden();
 
 void register_textdraw_rpcs(RakClientInterface *k);
-void textdraws_reset();  // putus sambungan / GameModeRestart: semua textdraw dibuang (R5 pool baru)
+void textdraws_reset();  // putus sambungan / GameModeRestart: semua textdraw dibuang (R5 pool baru), mod pilih mati
+
+// ---- S11c pilih + klik TextDraw ----
+constexpr uint16_t NoTextDraw = 0xFFFF;  // INVALID_TEXT_DRAW: klik ini = batal pilih (ESC / CancelSelectTextDraw)
+
+// Kotak boleh pilih R5 CTextDraw::Draw (piksel skrin, int macam RECT Windows: kiri <= x < kanan, atas <= y < bawah).
+// Fon 0-3: kiri = x, kanan = saiz teks x; tengah: lebar = saiz teks y, tinggi = saiz teks x; kanan: x - (saiz x - x)
+// .. x; tinggi = saiz teks y; teks kosong = tiada kotak. Fon 4 / 5: (x, y) .. (x + saiz x, y + saiz y). Fon 6+ tiada.
+struct TextDrawHitRect
+{
+    bool valid = false;
+    int left = 0, top = 0, right = 0, bottom = 0;
+};
+TextDrawHitRect textdraw_hit_rect(const TextDraw &t, float screen_w, float screen_h);
+
+bool textdraw_selecting();       // mod pilih hidup (SelectTextDraw)
+bool textdraw_hovered(int index);  // jari atas textdraw ni (R5: semua yang mengandungi titik, klik = id terbesar)
+uint32_t textdraw_hover_abgr();    // warna hover server (RGBA SelectTextDraw diterbalikkan jadi ABGR macam R5)
+
+// mcui "td_touch" [fasa, x, y]: fasa 0 tekan, 1 gerak, 2 angkat (= klik textdraw di bawah jari), 3 batal; x, y
+// pecahan skrin 0..1 (jari pertama sahaja).
+void textdraws_ui_touch(const char *args);
+void textdraws_cancel();       // mcui "td_cancel": kekunci ESC panel kekunci = batal (65535), macam ESC PC
+void textdraws_resend_ui();    // mcui "ready": hantar semula "tds" 1 / 0
+void textdraws_process();      // setiap frame: kesan mod pilih dalam game (HUD + kawalan GTA disorok)
 }  // namespace mcsamp

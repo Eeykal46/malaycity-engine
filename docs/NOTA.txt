@@ -2208,3 +2208,36 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   tanpa butang exit (tutup bila ESC) buat pemain telefon tersangkut (kawalan dikunci masa mod pilih); server awam besar
   dibina untuk PC; fungsi sama semua platform. Pilihan tambahan ditawar: butang back Android = ESC masa mod pilih
   (iOS tiada butang back). Tunggu jawapan user, tiada kod.
+
+=== 18 Dec 2026 14:15 MYT | eeeykal46 (sambung) | S11c kod siap: pilih + klik TextDraw, UI C2 ===
+- 13:51 user "ya c2" (lepas soalan "tak payah muncul apa2 button?" dijawab: kekal ESC sebab UI server tanpa butang
+  exit bergantung pada ESC). Pilihan tambahan butang back Android = ESC tak dijawab: tidak dibuat.
+- Rujukan baru: R5 textdrawselection.cpp (Enable: warna RGBA diterbalik bait jadi ABGR, pilihan 65535; UpdateHovered:
+  SEMUA textdraw boleh pilih + ada kotak yang mengandungi kursor dapat hover, pilihan = id terbesar; WM_LBUTTONUP =
+  hantar kalau bukan 65535; ESC + RPC 83 mati = Disable: 65535 SENTIASA dihantar walaupun tak memilih; Process setiap
+  frame = SetCursorMode(2) + EnableHUD(FALSE)); R5 subclass.cpp (ESC WM_CHAR), scriptrpc.cpp ClickTextDraw (bit + DWORD),
+  netrpc.cpp (EditObject / EnterEditObject matikan pilih: S13); R5 game/textdraw.cpp Native0B2DA0 / Native0B2C90 (kotak
+  boleh pilih, int _ftol2): kiri x .. saiz x (kiri), x - saiz y / 2 lebar saiz y tinggi saiz x (tengah), 2x - saiz x
+  .. x (kanan), tinggi saiz y; sprite / model (x, y)..(x + saiz); teks kosong = tiada kotak. open.mp NetCode
+  PlayerBeginTextDrawSelect (writeBIT + writeUINT32 RGBA) + OnPlayerSelectTextDraw (u16, 65535 = Invalid, >= 2048 =
+  pemain); open.mp textdraws_main.cpp: Invalid = cancelSelecting + onPlayerCancelTextDrawSelection -> Pawn
+  OnPlayerClickTextDraw(INVALID_TEXTDRAW); endSelection tak panggil callback sendiri (client yang balas).
+- BUG app lama Android (catat, jangan salin): (1) onTouchEvent pulang lepas textdraw pertama (id terbesar) yang kena,
+  hover textdraw id lebih kecil yang kena sebelum ni tak dibuang (hover basi bila jari gelongsor); (2) SetSelectState
+  hidup panggil TogglePlayerControllable(false) = MakePlayerSafe: tugas ped dibuang (animasi telefon server terputus),
+  kebal, letupan / api / projektil dibuang. Enjin baru guna bit DisablePlayerControls 0x8000 sendiri sahaja.
+- GTA mudah alih: CTouchInterface::Update matikan widget (pudar) bila DisablePlayerControls bukan 0; menu jeda simpan +
+  pulih nilai penuh (CachePlayerControls / RestorePlayerControls), jadi bit dipasang / dibuang setiap frame.
+- Kod: teras textdraws.cpp (rpc_select 83, hover_at, send_click, textdraw_hit_rect, textdraws_ui_touch / cancel /
+  resend_ui / process, reset = mod pilih mati tanpa paket), textdraws.h, game.h (screen_size, textdraw_select_frame),
+  samp_core.cpp (td_touch, td_cancel, ready), doors.cpp + samp_test.cpp (textdraws_process setiap frame); jambatan
+  player_gta.cpp (HudWanted + SelectMode, bit 0x8000), textdraw_gta.cpp (warna hover, screen_size); mcui index.html
+  (ESC dalam #kpRow, #tds, syncModal modal bila S.tds, kpRender panel nampak masa mod pilih, chat lewat chHot);
+  MC_SAMP_PHASE S11c. Game palsu: screen_size 1280 x 720, log kotak boleh pilih, select mode on / off. samp_test:
+  tdtap / tddown / tdmove / tdup / esc. PAWN /s11c 11 langkah (tunggu klik 30 s, macam S10), OnPlayerClickTextDraw +
+  OnPlayerClickPlayerTextDraw. CI: Test_D 1297 s, MC_Walker 1307 s, cmd:/s11c wait:40, semakan client + server.
+- Semak tempatan: ujian unit kotak R5 8 kes lulus (kiraan tangan dari asm), check_tdselect.py 5 rupa (beza 0.000 lawan
+  demo C2) + 21 tingkah laku lulus, pawncc 0 amaran (dengan + tanpa MC_OPENMP), arm64 jambatan + teras OK, build
+  samp_test tiada amaran baru. demo_tdselect.py C2: ESC sedia ada dalam index.html dibuka (bukan disuntik) supaya
+  gambar sama dengan 13:46 (disemak sama piksel).
+- Model preview fon 5 = S11d (seterusnya). Fon 5 sudah boleh diketik (kotak R5), belum dilukis.

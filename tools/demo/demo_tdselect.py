@@ -173,7 +173,9 @@ CSS_C2 = """
 JS_KP_ON = "() => MC.recv('kp', 1)"
 JS_KP_OPEN = ("() => document.getElementById('kpOpen').dispatchEvent("
               "new PointerEvent('pointerdown', {bubbles: true, cancelable: true}))")
-JS_ESC_ADD = ("() => { const row = document.getElementById('kpRow'); if (row.querySelector('[data-k=\"esc\"]')) return;"
+# index.html selepas S11c sudah ada kekunci ESC (tersorok di luar mod pilih): dibuka sahaja; sebelum S11c: disuntik
+JS_ESC_ADD = ("() => { const row = document.getElementById('kpRow'); const old = row.querySelector('[data-k=\"esc\"]');"
+              " if (old) { old.classList.remove('hide'); return; }"
               " const e = document.createElement('div'); e.className = 'k13 esc hl'; e.setAttribute('data-k', 'esc');"
               " e.innerHTML = '<div class=\"pl\"></div><div class=\"led\"></div><div class=\"sc l\"></div>"
               "<div class=\"sc r\"></div><span class=\"t s\">ESC</span>';"

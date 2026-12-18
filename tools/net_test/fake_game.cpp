@@ -2031,6 +2031,34 @@ void textdraw_changed(uint16_t index)
                     "size %.1f, orientation %d, text \"%s\"",
                     (unsigned)index, (unsigned)t->style, l.scale_x, l.scale_y, l.x, l.y, l.wrap_x, l.centre_size,
                     l.orientation, t->text.c_str());
+    if (t->selectable)
+    {
+        // S11c: kotak boleh pilih R5 (teras textdraw_hit_rect) pada skrin palsu yang sama
+        const TextDrawHitRect r = textdraw_hit_rect(*t, 1280.0f, 720.0f);
+        if (r.valid)
+            mc_samp_log("FAKE textdraw %u selectable rect 1280x720: (%d, %d)-(%d, %d)", (unsigned)index, r.left, r.top,
+                        r.right, r.bottom);
+        else
+            mc_samp_log("FAKE textdraw %u selectable rect 1280x720: none (empty text)", (unsigned)index);
+    }
+}
+
+// S11c: skrin palsu 1280 x 720 (sama dengan log susun atur S11b)
+void screen_size(float &w, float &h)
+{
+    w = 1280.0f;
+    h = 720.0f;
+}
+
+// S11c: kesan mod pilih (telefon: HUD + kawalan GTA disorok), log bila bertukar
+void textdraw_select_frame(bool selecting)
+{
+    static bool shown = false;
+    if (selecting == shown)
+        return;
+    shown = selecting;
+    mc_samp_log(selecting ? "FAKE textdraw select mode on: HUD + GTA controls hidden"
+                          : "FAKE textdraw select mode off: HUD + GTA controls back");
 }
 
 // ---- S6c butang G: panel kerusi palsu. Titik pintu ikut kedudukan kenderaan sahaja (kamera palsu tetap), jadi "gq"

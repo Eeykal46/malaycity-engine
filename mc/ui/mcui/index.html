@@ -464,7 +464,8 @@ body.dlo #isl{display:none!important}   /* dialog dibuka: tajuk sudah dlm dialog
 /* S5b panel kekunci SA-MP (user pilih gaya 4 + butang app lama, 13 Dis 2026): butang C13 "Armor Plate" sama app Android
    lama (gui/widgets/button.cpp 4 Dis: plat besi 2 tona + sorot, LED merah berdenyut atas, skru bucu bawah, tekan =
    tenggelam + LED biru + huruf merah; buka = ikon cip I4, tutup = chevron). Tempat app lama: kiri, bawah log chat.
-   Butang: < TAB ALT H F Y N 2 (ESC = S11 textdraw, G = S6 kenderaan: ditambah bila fasa siap). Demo tools/demo/demo_keys.html */
+   Butang: < TAB ALT H F Y N 2 (+ ESC selepas TAB masa mod pilih TextDraw S11c; G kenderaan = panel kerusi S6c).
+   Demo tools/demo/demo_keys.html */
 #kp{position:fixed;left:max(7px,env(safe-area-inset-left));top:calc(max(9px,env(safe-area-inset-top)) + 138px);z-index:22;
   display:flex;gap:6px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #kp.hide,body.spw #kp,body.mdl #kp,body.cb #kp,body.kb #kp,body.kbj #kp{display:none}
@@ -495,6 +496,16 @@ body.dlo #isl{display:none!important}   /* dialog dibuka: tajuk sudah dlm dialog
   letter-spacing:.13em;color:#F5F5F7;display:flex;align-items:center;gap:6px;white-space:nowrap;pointer-events:none;
   clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);box-shadow:inset 0 0 0 1px rgba(255,46,77,.55)}
 #kpTip .dot{width:5px;height:5px}
+/* S11c mod pilih TextDraw (SelectTextDraw server; pilihan user C2 18 Dis 2026, demo tools/demo/demo_tdselect.py C2):
+   tiada notis; kekunci ESC dalam panel kekunci selepas TAB (susunan app lama), cincin merah + LED laju, nampak masa mod
+   pilih sahaja. Panel nampak masa mod pilih walaupun belum spawn / skrin pilih kelas (ESC mesti boleh dicapai).
+   Lapisan telus #tds bawah semua UI: sentuhan tempat kosong = jari atas textdraw (C++ uji kotak R5). */
+.k13.esc .pl{box-shadow:0 2.5px 0 rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1.5px 0 rgba(0,0,0,.6),
+  0 0 0 1.5px rgba(255,46,77,.85),0 0 14px rgba(255,46,77,.55)}
+.k13.esc.dn .pl{box-shadow:inset 0 0 0 1px rgba(255,46,77,.35),inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1.5px rgba(255,46,77,.85)}
+body.tds.spw:not(.mdl):not(.cb):not(.kb):not(.kbj) #kp:not(.hide){display:flex}
+#tds{position:fixed;inset:0;z-index:1;touch-action:none}
+body.tds:not(.cb) #ch{pointer-events:none}   /* ketik teks chat dikesan dalam #tds (kawasan chHot, sama macam biasa) */
 
 /* S6c butang G: panel kerusi gaya 3b1 (pilihan user 14 Dis 2026, demo tools/demo/demo_g_live.html): tab gaya launcher
    (.cb launcher: sudut potong, bingkai 1px ::before, isi ::after), ikon user i/wheel.png (pemandu) + i/seat.png
@@ -869,6 +880,8 @@ body.pm .pill:active,body.pm .round:active{transform:none}
 </style>
 </head>
 <body class="gl2">
+<!-- S11c: lapisan sentuh mod pilih TextDraw (telus, bawah semua UI) -->
+<div id="tds" class="hide"></div>
 
 <!-- pulau (sentiasa di atas bila bersambung) -->
 <div id="isl" class="hide"><span class="dot g" id="islDot"></span><svg class="pi" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 4 6"/></svg><span class="t" id="islTxt">0</span></div>
@@ -880,6 +893,7 @@ body.pm .pill:active,body.pm .round:active{transform:none}
   <div id="kpRow" class="hide">
     <div class="k13" data-k="close"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><svg viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M15 6 L9 12 L15 18"/></svg></div>
     <div class="k13" data-k="tab"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><span class="t s">TAB</span></div>
+    <div class="k13 esc hl hide" data-k="esc"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><span class="t s">ESC</span></div>
     <div class="k13" data-k="alt"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><span class="t s">ALT</span></div>
     <div class="k13" data-k="h"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><span class="t">H</span></div>
     <div class="k13" data-k="f"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><span class="t">F</span></div>
@@ -1073,12 +1087,13 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 // buang kod warna SA-MP {RRGGBB} & GTA ~r~
 function clean(s){return String(s||'').replace(/\{[0-9a-fA-F]{6}\}/g,'').replace(/~[a-zA-Z]~/g,'').trim()}
 
-var S={conn:false,count:0,sb:false,mn:false,se:false,vc:false,me:-1,players:[],srv:'',menu:null,menuSel:-1,vcData:null,tab:0};
+var S={conn:false,count:0,sb:false,mn:false,se:false,vc:false,me:-1,players:[],srv:'',menu:null,menuSel:-1,vcData:null,tab:0,tds:false};
 
 /* ---------- modal & kawasan panas ---------- */
 function anyModal(){return S.sb||S.mn||S.se||S.vc||S.dl||S.cb||S.he||S.gs||S.mp}
 var lastModal=null;
-function syncModal(){var m=anyModal();document.body.classList.toggle('mdl',!!m);if(m!==lastModal){lastModal=m;try{NAT&&NAT.setModal(m)}catch(e){}}updHot();island()}
+// S11c: mod pilih TextDraw = native modal juga (WebView ambil semua sentuhan, lapisan #tds) tanpa body.mdl (panel kekunci kekal)
+function syncModal(){var m=anyModal();document.body.classList.toggle('mdl',!!m);var n=!!(m||S.tds);if(n!==lastModal){lastModal=n;try{NAT&&NAT.setModal(n)}catch(e){}}updHot();island()}
 /* S4: beberapa kawasan panas (pulau / butang pilih kelas + teks log chat). Native lama tanpa setHots: kawasan pertama. */
 function hot(list){
   var W=innerWidth,H=innerHeight,a=[];
@@ -1104,7 +1119,7 @@ function updHot(){
     var i=$('isl'),list=[];
     // skrin pilih kelas (S2): kawasan sentuh = baris butang < SPAWN > (pulau info sahaja) + log chat, lain ke game
     if(S.spw&&!anyModal()){list.push($('spw').getBoundingClientRect());list.push(chHot());hot(list);return}
-    if(anyModal()){hot([]);return}   // modal: WebView ambil semua sentuhan (native setModal)
+    if(anyModal()||S.tds){hot([]);return}   // modal / mod pilih TextDraw: WebView ambil semua sentuhan (native setModal)
     // NOTA: offsetParent sentiasa null utk position:fixed -> guna getComputedStyle
     if(!(i.classList.contains('hide')||getComputedStyle(i).display==='none'))list.push(i.getBoundingClientRect());
     list.push(chHot());
@@ -1120,8 +1135,9 @@ addEventListener('resize',function(){setTimeout(updHot,50)});
 // Butang: open/close panel (diingat), TAB = senarai pemain, lain = send('key', nama) -> kekunci SA-MP dalam sync.
 var KP={on:false,open:!!lsGet('kpOpen',false),sa:null};
 function kpRender(){
-  var vis=KP.on&&S.conn;
+  var vis=(KP.on||S.tds)&&S.conn;   // S11c: mod pilih TextDraw = panel nampak walaupun belum spawn (ESC)
   $('kp').classList.toggle('hide',!vis);
+  var e=document.querySelector('#kpRow [data-k="esc"]');if(e)e.classList.toggle('hide',!S.tds);
   $('kpOpen').classList.toggle('hide',KP.open);
   $('kpRow').classList.toggle('hide',!KP.open);
   var t=$('kpTip'),f=document.querySelector('#kpRow [data-k="f"]'),a=KP.sa;
@@ -1135,9 +1151,44 @@ function kpPress(b){
   b.classList.add('dn');setTimeout(function(){b.classList.remove('dn')},160);
   if(k==='open'||k==='close'){KP.open=k==='open';lsSet('kpOpen',KP.open);send(KP.open?'kp_open':'kp_close');kpRender();return}
   if(k==='tab'){if(!anyModal())openSb();return}
+  if(k==='esc'){send('td_cancel');return}   // S11c: batal pilih TextDraw (C++ hantar RPC 83 65535, balas "tds" 0)
   send('key',k);
 }
 $('kp').addEventListener('pointerdown',function(e){var b=e.target.closest('.k13');if(!b)return;e.preventDefault();kpPress(b)});
+
+/* ---------- S11c mod pilih TextDraw (pilihan user C2) ---------- */
+// C++ "tds" 1 / 0. Lapisan #tds ambil sentuhan tempat kosong (native modal): jari pertama sahaja,
+// send('td_touch', fasa 0 tekan / 1 gerak / 2 angkat / 3 batal, x, y pecahan skrin); C++ uji kotak boleh pilih R5,
+// warna hover, angkat = klik (RPC 83). Gerak dihantar paling kerap sekali setiap frame. Ketik teks log chat = buka bar
+// chat (kawasan chHot, sama macam di luar mod pilih). ESC panel kekunci = td_cancel.
+var TD={id:null,chat:false,mx:0,my:0,raf:0};
+function tdsSet(on){
+  on=!!on;if(S.tds===on)return;S.tds=on;
+  document.body.classList.toggle('tds',on);$('tds').classList.toggle('hide',!on);
+  if(!on){TD.id=null;TD.chat=false;cancelAnimationFrame(TD.raf);TD.raf=0}
+  kpRender();syncModal();
+}
+function tdsIn(e,r){return !!r&&e.clientX>=r.left&&e.clientX<r.left+r.width&&e.clientY>=r.top&&e.clientY<r.top+r.height}
+$('tds').addEventListener('pointerdown',function(e){
+  e.preventDefault();
+  if(TD.id!==null)return;   // jari kedua diabaikan
+  TD.id=e.pointerId;TD.chat=tdsIn(e,chHot());
+  try{this.setPointerCapture(e.pointerId)}catch(x){}
+  if(!TD.chat)send('td_touch',0,e.clientX/innerWidth,e.clientY/innerHeight);
+});
+$('tds').addEventListener('pointermove',function(e){
+  if(e.pointerId!==TD.id||TD.chat)return;
+  TD.mx=e.clientX;TD.my=e.clientY;
+  if(!TD.raf)TD.raf=requestAnimationFrame(function(){TD.raf=0;if(TD.id!==null&&!TD.chat)send('td_touch',1,TD.mx/innerWidth,TD.my/innerHeight)});
+});
+function tdsEnd(e,phase){
+  if(e.pointerId!==TD.id)return;
+  var chat=TD.chat;TD.id=null;TD.chat=false;cancelAnimationFrame(TD.raf);TD.raf=0;
+  if(chat){if(phase===2&&tdsIn(e,chHot())&&!S.cb&&!anyModal())openChat('',true);return}
+  send('td_touch',phase,e.clientX/innerWidth,e.clientY/innerHeight);
+}
+$('tds').addEventListener('pointerup',function(e){tdsEnd(e,2)});
+$('tds').addEventListener('pointercancel',function(e){tdsEnd(e,3)});
 
 /* ---------- S6c butang G: panel kerusi 3b1 ---------- */
 // C++ (seat_panel.cpp) hantar "gp" {id,n,s,f,d,t,near,e,ep} / null dan "gq" [x,y] titik pintu (pecahan skrin) / null.
@@ -2364,7 +2415,7 @@ back:function(){   // butang Kembali Android
 },
 recv:function(ev,d){
   switch(ev){
-    case 'conn':S.conn=!!d;S.ready=true;if(S.conn){S.ever=true;S.cst=null}cnCard();if(!S.conn){closeSb();closeVc();hideMenu();setSel(0);closeDlg();closeChat(true);closeHud();S.spk=[];if(S.spw)spwShow(null)}else S.netDown=false;island();break;
+    case 'conn':S.conn=!!d;S.ready=true;if(S.conn){S.ever=true;S.cst=null}cnCard();if(!S.conn){closeSb();closeVc();hideMenu();setSel(0);tdsSet(0);closeDlg();closeChat(true);closeHud();S.spk=[];if(S.spw)spwShow(null)}else S.netDown=false;island();break;
     case 'cnh':$('cnH').textContent=String(d||'');break;   // UIA9: host:port kad menyambung (kad tak dipapar lagi)
     // status sambungan {k:spin|ok|warn|err, t:teks English, s:nama server} (10 Dis 2026); ok = notis "Connected"
     case 'cst':if(d&&d.t){if(d.k==='ok'){S.cst=null;pushNote({html:cstBody(d),ms:3200,cls:''})}else S.cst=d}else S.cst=null;island();break;
@@ -2402,13 +2453,14 @@ recv:function(ev,d){
     case 'vc_lvl':meter(+d);break;
     case 'spawn':spwShow(d);break;
     case 'kp':KP.on=+d===1;kpRender();break;   // S5b panel kekunci: pemain spawn + hidup
+    case 'tds':tdsSet(+d===1);break;   // S11c mod pilih TextDraw (SelectTextDraw) 1 / 0
     case 'sa':KP.sa=d||null;if(KP.sa&&KP.sa.f)KP.open=true;kpRender();break;   // S5b: special action aktif, F buat apa
     case 'gp':gState(d);break;   // S6c panel kerusi butang G: keadaan / null
     case 'gq':gPos(d);break;     // S6c titik pintu [x,y] pecahan skrin / null
     case 'hud':var h=+d||0;document.body.classList.toggle('kb',!!(h&1));document.body.classList.toggle('sp',!!(h&2));document.body.classList.toggle('pn',!!(h&4));updHot();break;
     case 'kbj':document.body.classList.toggle('kbj',+d===1);updHot();break;
     case 'kbh':kbH(d);break;   // 22 Okt: tinggi papan kekunci Android (pecahan skrin) dari McUi.java   // bar input papan kekunci Android (atas skrin)
-    case 'reset':gClose(true);$('kf').innerHTML='';if(S.spw)spwShow(null);hideMenu();setSel(0);closeSb();closeDlg();closeChat(true);NOTES=[];nextNote();break;
+    case 'reset':gClose(true);$('kf').innerHTML='';if(S.spw)spwShow(null);hideMenu();setSel(0);tdsSet(0);closeSb();closeDlg();closeChat(true);NOTES=[];nextNote();break;
   }
 }};
 send('ready');

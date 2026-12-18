@@ -1,11 +1,11 @@
 # Panduan uji S11: teks skrin + TextDraw
 
 Keputusan user 16 Dis: uji telefon sekali di hujung (server SA-MP awam besar); panduan ni untuk ujian akhir + rujukan.
-Server ujian laptop (`mc_test`): konsol `phase S11b`, notis masuk `CONNECTED · MALAYCITY TEST S11b`.
+Server ujian laptop (`mc_test`): konsol `phase S11c`, notis masuk `CONNECTED · MALAYCITY TEST S11c`.
 
-S11 dipecah tiga (kerja separuh-separuh): **S11a** GameText, masa, jam HUD, cuaca, skrin lebar (18 Dis pagi);
-**S11b** TextDraw papar / sorok / tukar teks (18 Dis, fon 0-4); **S11c** pilih + klik TextDraw (butang ESC, demo UI
-dulu) + model preview fon 5 (belum).
+S11 dipecah (kerja separuh-separuh): **S11a** GameText, masa, jam HUD, cuaca, skrin lebar (18 Dis pagi); **S11b**
+TextDraw papar / sorok / tukar teks (18 Dis, fon 0-4); **S11c** pilih + klik TextDraw + ESC (18 Dis, gaya C2 pilihan
+user); **S11d** model preview fon 5 (belum).
 
 ## S11a: GameText, masa, jam HUD, cuaca, skrin lebar (18 Dis 2026)
 
@@ -96,7 +96,7 @@ kes (token `~k~`, nama tak dikenali, tilde ganjil, aksara kawalan, ruang di huju
 | Teks | 800 aksara atau lebih = kosong; tilde ganjil = `Error: unmatched tilde` | ruang hujung dibuang, `~k~` jadi label, tilde ganjil dibaiki | 800+ = kosong (R5); fon 0-3 dibersih macam client lama (sama dengan GameText S11a): `~k~~PED_FIREWEAPON~` jadi `(FIRE)`, tilde ganjil jadi ruang, ruang hujung dibuang |
 | Fon 0-3 | CFont: skala lebar w / 640 x huruf_w, tinggi h / 448 x huruf_h x 0.5; kedudukan x w / 640, y h / 448; orientasi kanan > tengah > kiri; wrap = saiz teks x, centre = saiz teks y (kedua-dua ikut lebar skrin); kotak = latar CFont; garis kalau ada, kalau tidak bayang | sama, tapi skala satu nilai | sama dengan R5 (CFont mudah alih: skala lebar + tinggi berasingan lewat kelas terbitan, bukan hook) |
 | Fon 4 (sprite) | `txd:tekstur` (< 64 aksara, tiada `/` `\`) dari TXD PC, CSprite2d warna huruf | cari nama dalam pangkalan tekstur (banyak cubaan) | pangkalan tekstur mudah alih `txd` (TXD PC models/txd), `samp`, `mobile`, `gta3`, `gta_int`, `menu`, `player`, `cutscene`, nama induk = txd (tekstur nama sama dalam beberapa TXD); tiada = tiada lukisan |
-| Fon 5 (model) | gambar model 3D | snapshot | **S11c** (belum dilukis, log sahaja) |
+| Fon 5 (model) | gambar model 3D | snapshot | **S11d** (belum dilukis, log sahaja; S11c: sudah boleh diketik) |
 | Papan skor | textdraw tak dilukis bila papan skor dibuka | tiada | sama (senarai pemain TAB dibuka = textdraw tersorok) |
 
 - Dilukis dalam pintu 2D #2 (`mc_samp_draw_2d`) lepas nametag, sebelum `CFont::RenderFontBuffer`: textdraw di atas HUD,
@@ -151,3 +151,83 @@ pembersihan `(FIRE)`, teks 900 aksara kosong, sorok. Lukisan CFont / CSprite2d +
 |---|---|---|---|
 | TextDraw 134 / 135 / 105 (teras `textdraws.cpp`, susun atur `textdraw_layout`) | siap (CI 60091cc), tunggu uji akhir | belum build (kod sama) | belum (F6) |
 | Lukis fon 0-3 + kotak + sprite fon 4 (jambatan `textdraw_gta.cpp`, pintu #2) | siap (CI 60091cc), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+
+## S11c: pilih + klik TextDraw, ESC (18 Dis 2026)
+
+UI gaya **C2** pilihan user (demo `tools/demo/demo_tdselect.py C2`, 18 Dis 13:39 + 13:51 "ya c2"): **tiada notis**;
+kekunci **ESC** dalam panel kekunci kiri selepas TAB (susunan app lama), cincin merah + LED laju, ada masa mod pilih
+sahaja. ESC muncul bila panel dibuka dengan butang panel (ikon cip); kalau panel memang terbuka, ESC terus ada.
+
+| Benda | R5 (PC) | Client Android lama | Kita (S11c) |
+|---|---|---|---|
+| SelectTextDraw (RPC 83 server -> client: bit hidup + u32 warna RGBA) | kursor tetikus, HUD GTA disorok setiap frame, warna diterbalik jadi ABGR | HUD sorok, pemain dibekukan (TogglePlayerControllable) | HUD + radar sorok, kawalan pemain + butang sentuh GTA disorok lewat bit sendiri `DisablePlayerControls` 0x8000 (bukan bit skrip 0x20 TogglePlayerControllable: keadaan beku server tak terusik, tiada MakePlayerSafe); mcui lapisan telus `#tds` ambil sentuhan (native modal) |
+| Hover | semua textdraw boleh pilih yang mengandungi kursor dapat warna hover | satu sahaja (id terbesar), hover lama tak dibuang (hover basi) | macam R5: semua yang mengandungi jari, warna hover ganti warna huruf (teks + sprite) |
+| Klik (83 client -> server: u16 id) | butang kiri dilepas atas textdraw = id terbesar | jari diangkat = id | jari diangkat = id terbesar di bawah jari; tempat kosong = tiada apa dihantar |
+| Kotak boleh pilih | fon 0-3: kiri x .. saiz teks x; tengah: lebar saiz teks y, tinggi saiz teks x; kanan: x - (saiz x - x) .. x; tinggi saiz teks y; teks kosong tiada. Fon 4 / 5: (x, y) .. (x + saiz). Int, kiri <= x < kanan | sama (float) | sama dengan R5 (`textdraw_hit_rect`, int) |
+| ESC | ESC = batal: 65535 dihantar, hover buang | butang ESC panel sentiasa ada, hantar 65535 walaupun mod pilih mati (OnPlayerClickTextDraw palsu) | ESC dalam panel masa mod pilih sahaja, hantar 65535 sekali |
+| CancelSelectTextDraw (83 mati) | Disable: 65535 SENTIASA dihantar (server dapat OnPlayerClickTextDraw INVALID_TEXT_DRAW) | 65535 dihantar | sama dengan R5 |
+| Putus / gmx | mod pilih kekal sampai ESC | - | mod pilih mati terus (HUD + kawalan pulih), tiada 65535 |
+| Panel kekunci | - | panel nampak sejak masuk game | biasa: spawn + hidup sahaja; masa mod pilih: nampak walaupun belum spawn / skrin pilih kelas |
+| Chat | T masih boleh | chat ImGui biasa | ketik teks log chat = buka bar chat (kawasan sama macam biasa) |
+
+- Sentuhan: jari pertama sahaja (jari kedua diabaikan); gerak dihantar paling kerap sekali setiap frame.
+- Dialog / senarai pemain / bar chat dibuka masa mod pilih: UI tu di atas (panel kekunci tersorok sementara), tutup =
+  kembali ke mod pilih.
+- Log telefon: `TextDraw select: on (server SelectTextDraw), hover colour RRGGBBAA: ...`, `TextDraw select mode: GTA
+  HUD, radar and touch controls hidden ...`, `TextDraw touch down at (X, Y) on WxH: global textdraw N (hover colour)` /
+  `no selectable textdraw`, `TextDraw touch moved ...` (bila textdraw bawah jari bertukar), `TextDraw click: global
+  textdraw N tapped at (X, Y), RPC 83 sent (server OnPlayerClickTextDraw)` (textdraw pemain: `player textdraw N (id
+  M)` + `OnPlayerClickPlayerTextDraw`), `TextDraw tap at (X, Y): no selectable textdraw there, nothing sent`,
+  `TextDraw select: cancelled with ESC (key panel): cancel 65535 sent ...`, `TextDraw select: off (server
+  CancelSelectTextDraw): cancel 65535 sent like SA-MP ...`, `TextDraw select mode ended: GTA touch controls back, HUD
+  back`. Sentuhan + klik 60 kali sahaja setiap sambungan.
+
+### Uji (`/s11c`, lepas S11b)
+
+Telefon seorang cukup. Taip `/s11c`. Hijau `[TEST S11C] /s11c received: the textdraw select test starts`. Setiap
+langkah ketik tunggu sampai 30 s (betul = hijau `[TEST S11C] you tapped ...`, terus langkah seterusnya):
+
+| Langkah | Buat | Patut jadi |
+|---|---|---|
+| 1 | ketik **LOGIN** (tengah) | HUD GTA (wang, senjata) + radar + butang sentuh GTA hilang, tiada notis; jari atas LOGIN = LOGIN biru muda; angkat = `you tapped LOGIN` |
+| 2 | ketik **QUIT** (bawah LOGIN) | `you tapped QUIT` |
+| 3 | ketik **segi empat merah jambu** kecil (kanan) | `you tapped the pink square` (textdraw pemain) |
+| 4 | ketik **RIGHT** (kanan atas) | `you tapped RIGHT` (kawasan ketik R5: kiri teks sedikit, sampai hujung kanan teks) |
+| 5 | ketik **panel gelap** di tepi butang (bukan atas butang) | `you tapped PANEL` (atas butang = butang menang, id lebih besar) |
+| 6 | letak jari atas LOGIN, gelongsor ke QUIT (warna biru ikut jari), angkat di tempat kosong | tiada klik (6 s, langkah 7 sendiri) |
+| 7 | buka panel kekunci (butang ikon cip), tekan **ESC** | ESC hilang, butang GTA + HUD kembali, `cancel received (INVALID_TEXT_DRAW)` |
+| 8 | tunggu | mod pilih hidup semula (hover merah), ESC kembali dalam panel |
+| 9 | tunggu | server batal sendiri: ESC hilang, butang GTA kembali, `cancel received` |
+| 10 | ketik LOGIN | tiada apa (mod pilih mati) |
+| 11 | - | semua textdraw S11c hilang |
+
+Akhir: hijau `[TEST S11C] done`.
+
+Ujian akhir server awam: skrin log masuk / daftar textdraw (LOGIN / REGISTER, butang anak panah pilih skin, menu kedai
+/ inventori / telefon textdraw). Banding dengan PC: warna hover, kawasan ketik, ESC tutup menu (server yang tutup menu
+bila OnPlayerClickTextDraw INVALID_TEXT_DRAW).
+
+Kalau pelik: ketik tiada kesan (log `TextDraw tap at ...: no selectable textdraw there` = jari di luar kotak R5: hantar
+gambar + log; log tiada langsung = lapisan sentuh tak dapat sentuhan, hantar log + video skrin); ESC tiada (panel
+tertutup: tekan butang ikon cip dulu); butang GTA tak kembali lepas ESC (hantar log `TextDraw select mode ended`).
+
+### CI
+
+Test_D taip `/s11c` (game palsu 1280 x 720): log kotak boleh pilih R5 setiap textdraw boleh pilih (`FAKE textdraw N
+selectable rect 1280x720: (L, T)-(R, B)`: panel `(400, 289)-(880, 529)`, LOGIN tengah `(520, 321)-(760, 361)`, QUIT kiri
+`(520, 385)-(760, 417)`, RIGHT kanan `(1120, 160)-(1200, 200)`, segi empat id 2048 `(1000, 482)-(1080, 546)`; sama
+dengan kiraan tangan dari asm R5), lalu ketik lapisan mcui macam telefon (`tdtap:x:y` = `td_touch` tekan + angkat dalam
+unit 640 x 448): 5 klik sampai server ikut langkah (LOGIN, QUIT, textdraw pemain = OnPlayerClickPlayerTextDraw,
+RIGHT, PANEL), gelongsor + angkat di tempat kosong = tiada klik, ESC = `td_cancel` = 65535, server hidupkan semula +
+CancelSelectTextDraw = client balas 65535 sendiri (R5), ketik masa mod pilih mati = diabaikan. Server: setiap klik
+tepat sekali, 2 INVALID_TEXT_DRAW, tiada klik masa gelongsor / mod pilih mati. mcui: `tools/demo/check_tdselect.py`
+(mcui sebenar = demo C2 piksel sama 5 keadaan, beza 0.000; 21 semakan tingkah laku dengan native palsu: modal, ESC,
+td_touch, jari kedua, chat, dialog, skrin pilih kelas, putus).
+
+### Fungsi S11c ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| RPC 83 dua arah, kotak boleh pilih R5, hover, klik, ESC, batal server (teras `textdraws.cpp`) | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| Warna hover dilukis + HUD / kawalan GTA disorok masa mod pilih (jambatan `textdraw_gta.cpp` + `player_gta.cpp`) | siap (CI), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| UI C2: lapisan sentuh `#tds`, ESC dalam panel kekunci (mcui `index.html`, native setModal) | siap (CI + check_tdselect), tunggu uji akhir | belum (WebView Android: setModal perlu ada) | belum (F6) |

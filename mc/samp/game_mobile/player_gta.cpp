@@ -68,12 +68,30 @@ bool is_dying(CPlayerPed *p)
 }
 
 // client lama CGame::DisplayHUD (dua bait = CTheScripts::bDisplayHud + CHud::bScriptDontDisplayRadar, sama dengan
-// opcode DISPLAY_HUD + DISPLAY_RADAR)
-void hud(bool show)
+// opcode DISPLAY_HUD + DISPLAY_RADAR). S11c: HudWanted = keadaan yang aliran SA-MP mahu (skrin muat / pilih kelas
+// sorok, spawn tunjuk); mod pilih TextDraw sorok sementara di atasnya, jadi spawn semasa mod pilih tak tunjuk HUD dan
+// HUD kembali ikut HudWanted bila mod pilih tamat.
+bool HudWanted = true;
+bool SelectMode;
+
+void apply_hud()
 {
+    const bool show = HudWanted && !SelectMode;
     CTheScripts::bDisplayHud = show;
     CHud::bScriptDontDisplayRadar = !show;
 }
+
+void hud(bool show)
+{
+    HudWanted = show;
+    apply_hud();
+}
+
+// S11c: bit kawalan sendiri dalam CPad::DisablePlayerControls (GTA guna 0x1-0x100: kamera, kren, garaj, ped, fade,
+// skrip 0x20, telefon, cutscene, shortcut). Bukan 0 = kawalan pemain mati + CTouchInterface::Update matikan widget
+// (butang sentuh pudar), tanpa sentuh bit skrip 0x20 TogglePlayerControllable server. Dipasang / dibuang setiap frame:
+// menu jeda GTA simpan + pulih nilai penuh (CachePlayerControls / RestorePlayerControls).
+constexpr UInt16 SelectControls = 0x8000;
 
 bool is_ped_model(int32 model)
 {
@@ -392,6 +410,24 @@ void interior(uint8_t id)
         CTimeCycle::StopExtraColour(false);
     }
     CColStore::RequestCollision(p->GetPosition(), CGame::currArea);
+}
+
+void textdraw_select_frame(bool selecting)
+{
+    CPad *pad = CPad::GetPad(0);
+    if (selecting)
+        pad->DisablePlayerControls |= SelectControls;
+    else if (pad->DisablePlayerControls & SelectControls)
+        pad->DisablePlayerControls &= (UInt16)~SelectControls;
+    if (selecting == SelectMode)
+        return;
+    SelectMode = selecting;
+    apply_hud();
+    if (selecting)
+        mc_samp_log("TextDraw select mode: GTA HUD, radar and touch controls hidden (like SA-MP / the old client)");
+    else
+        mc_samp_log("TextDraw select mode ended: GTA touch controls back, HUD %s",
+                    HudWanted ? "back" : "stays hidden (not spawned yet)");
 }
 
 void set_controllable(bool enabled)

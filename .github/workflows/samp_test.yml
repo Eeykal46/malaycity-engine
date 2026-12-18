@@ -251,11 +251,17 @@ jobs:
           # lebar hidup / mati (native open.mp, MC_OPENMP), 12:00.
           # S11b ~24 s: TextDraw global (fon 1 tengah + kotak + garis), pemain (fon 3 kanan, id + 2048), tukar teks, sprite
           # fon 4 LD_SPAC:white, token ~k~ jadi (FIRE), teks 900 aksara (kosong macam R5), sorok, buang. Test_D log setiap
-          # RPC 134 / 135 / 105 + susun atur 1280 x 720 (game palsu panggil textdraw_layout teras). /q selepas S11b.
+          # RPC 134 / 135 / 105 + susun atur 1280 x 720 (game palsu panggil textdraw_layout teras).
+          # S11c ~34 s: SelectTextDraw (RPC 83 hover 3EE6FF) + kotak boleh pilih R5 (game palsu log 1280 x 720), Test_D ketik
+          # lapisan mcui #tds macam telefon ("tdtap:x:y" = td_touch tekan + angkat, unit 640 x 448): LOGIN tengah, QUIT
+          # kiri, segi empat textdraw pemain (id 2048), RIGHT kanan (kotak R5 560..600), panel di belakang (id kecil kalah
+          # bila bertindih); gelongsor LOGIN ke QUIT lalu angkat di tempat kosong (tiada klik), ESC panel kekunci
+          # (td_cancel = 65535), server hidupkan semula + CancelSelectTextDraw (client balas 65535 macam R5), ketik masa
+          # mod pilih mati (diabaikan). Server cetak setiap OnPlayerClick(Player)TextDraw. /q selepas S11c.
           mkdir -p /tmp/mc_samp_test/Test_D/SAMP/fonts
           python3 -c "import sys; sys.stdout.buffer.write(b'\x00\x01\x00\x00' + bytes(range(256)) * 8 + b'\x7f')" \
             > /tmp/mc_samp_test/Test_D/SAMP/fonts/gtaweap3.ttf
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 1267 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 1307 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -387,7 +393,7 @@ jobs:
           W=$!
           sleep 3
           rd=0
-          ./build/samp_test 127.0.0.1 7777 Test_D 1257 bot_spawn connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 Test_D 1297 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -397,7 +403,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/s11a wait:42 cmd:/s11b wait:26 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/s11a wait:42 cmd:/s11b wait:26 cmd:/s11c wait:40 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
@@ -410,6 +416,11 @@ jobs:
             "on:[TEST_S9B]_step_2:=hit@1" "on:[TEST_S9B]_step_3:=miss@1" "on:[TEST_S9B]_step_4:=hit@1.5" \
             "on:[TEST_S9B]_step_4:=hurt@3" "on:[TEST_S9B]_step_5:=hurt@1.5" \
             "on:[TEST_S8E]_step_2:=drive@2" "on:[TEST_S8E]_step_4:=exit@1" \
+            "on:[TEST_S11C]_step_1:=tdtap:320:210@1" "on:[TEST_S11C]_step_2:=tdtap:300:250@1" \
+            "on:[TEST_S11C]_step_3:=tdtap:520:320@1" "on:[TEST_S11C]_step_4:=tdtap:590:108@1" \
+            "on:[TEST_S11C]_step_5:=tdtap:230:300@1" "on:[TEST_S11C]_step_6:=tddown:320:210@0.5" \
+            "on:[TEST_S11C]_step_6:=tdmove:300:250@1.5" "on:[TEST_S11C]_step_6:=tdup:40:420@2.5" \
+            "on:[TEST_S11C]_step_7:=esc@1" "on:[TEST_S11C]_step_10:=tdtap:320:210@1" \
             "log:chat sent: hello from the CI bot" "log:chat: Test_D: hello from the CI bot" "log:command sent: /s4" \
             "log:chat: [33CCFF] [TEST S4] step 1: this line is light blue" \
             "log:chat: [FF3355] [TEST S4] step 1: this line is red" "log:chat: [33FF66] [TEST S4] step 1: this line is green" \
@@ -696,6 +707,26 @@ jobs:
             "line:TextDraw set string: global textdraw|: \"\" (800 chars or more: empty like SA-MP)" \
             "line:TextDraw hide: player textdraw 0 (id 2048)" "count:2:TextDraw hide: global textdraw" \
             "line:FAKE textdraw 2048 hidden" "log:[TEST S11B] done" \
+            "line:TextDraw select: on (server SelectTextDraw), hover colour 3EE6FFFF" "count:2:UI tds 1" \
+            "line:FAKE textdraw select mode on: HUD + GTA controls hidden" \
+            "line:FAKE textdraw|selectable rect 1280x720: (400, 289)-(880, 529)" \
+            "line:FAKE textdraw|selectable rect 1280x720: (520, 321)-(760, 361)" \
+            "line:FAKE textdraw|selectable rect 1280x720: (520, 385)-(760, 417)" \
+            "line:FAKE textdraw|selectable rect 1280x720: (1120, 160)-(1200, 200)" \
+            "line:FAKE textdraw 2048 selectable rect 1280x720: (1000, 482)-(1080, 546)" \
+            "line:TextDraw touch down at (640, 337) on 1280x720: global textdraw|(hover colour)" \
+            "line:TextDraw click: global textdraw|tapped at (640, 337), RPC 83 sent (server OnPlayerClickTextDraw)" \
+            "line:TextDraw click: global textdraw|tapped at (600, 401), RPC 83 sent (server OnPlayerClickTextDraw)" \
+            "line:TextDraw click: player textdraw 0 (id 2048) tapped at (1040, 514), RPC 83 sent (server OnPlayerClickPlayerTextDraw)" \
+            "line:TextDraw click: global textdraw|tapped at (1180, 173), RPC 83 sent (server OnPlayerClickTextDraw)" \
+            "line:TextDraw click: global textdraw|tapped at (460, 482), RPC 83 sent (server OnPlayerClickTextDraw)" \
+            "line:TextDraw touch moved at (600, 401) on 1280x720: global textdraw|(hover colour)" \
+            "line:TextDraw tap at (80, 675): no selectable textdraw there, nothing sent" \
+            "line:TextDraw select: cancelled with ESC (key panel): cancel 65535 sent (RPC 83, server OnPlayerClickTextDraw with INVALID_TEXT_DRAW)" \
+            "line:TextDraw select: on (server SelectTextDraw), hover colour FF3355FF" \
+            "line:TextDraw select: off (server CancelSelectTextDraw): cancel 65535 sent like SA-MP (RPC 83, server OnPlayerClickTextDraw with INVALID_TEXT_DRAW)" \
+            "line:TextDraw tap ignored: select mode is off" "count:2:FAKE textdraw select mode off: HUD + GTA controls back" \
+            "log:[TEST S11C] done" \
             "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
             "line:crash report: running:" "line:crash report: last SA-MP log lines:" \
             > client_d.log 2>&1 || rd=$?
@@ -956,6 +987,19 @@ jobs:
           check_server "\[TEST S11B\] sequence started by /s11b" 1
           check_server "\[TEST S11B\] step 2: player textdraw [0-9]* shown (font 3, right, shadow, selectable)" 1
           check_server "\[TEST S11B\] done" 1
+          # S11c: klik sampai server ikut langkah, batal ESC + batal server = INVALID_TEXT_DRAW, tiada klik masa gelongsor /
+          # mod pilih mati
+          check_server "\[TEST S11C\] sequence started by /s11c" 1
+          check_server_exact "\[TEST S11C\] OnPlayerClickTextDraw id [0-9]*: LOGIN (textdraw [0-9]*) at step 1" 1
+          check_server_exact "\[TEST S11C\] OnPlayerClickTextDraw id [0-9]*: QUIT (textdraw [0-9]*) at step 2" 1
+          check_server_exact "\[TEST S11C\] OnPlayerClickPlayerTextDraw id [0-9]*: icon (player textdraw 0) at step 3" 1
+          check_server_exact "\[TEST S11C\] OnPlayerClickTextDraw id [0-9]*: RIGHT (textdraw [0-9]*) at step 4" 1
+          check_server_exact "\[TEST S11C\] OnPlayerClickTextDraw id [0-9]*: PANEL (textdraw [0-9]*) at step 5" 1
+          check_server_exact "\[TEST S11C\] OnPlayerClickTextDraw id [0-9]*: INVALID_TEXT_DRAW (select cancelled) at step 7" 1
+          check_server_exact "\[TEST S11C\] OnPlayerClickTextDraw id [0-9]*: INVALID_TEXT_DRAW (select cancelled) at step 9" 1
+          check_server_exact "\[TEST S11C\] OnPlayerClick[A-Za-z]*TextDraw id [0-9]*: .* at step \(6\|10\|11\)$" 0
+          check_server_exact "\[TEST S11C\] step [0-9]*: no tap in" 0
+          check_server "\[TEST S11C\] done" 1
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
           rf=0
           echo "::group::SAMP files Test_D"; cat /tmp/mc_samp_test/Test_D/SAMP/*.txt || true; echo "::endgroup::"

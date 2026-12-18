@@ -12,6 +12,7 @@
 #include "local_player.h"
 #include "network.h"
 #include "seat_panel.h"
+#include "textdraws.h"
 
 #include <atomic>
 #include <cstdarg>
@@ -249,6 +250,7 @@ void process_ui()
             seat_panel_resend_ui();  // S6c: panel kerusi butang G
             kill_feed_resend_ui();   // S9c: fon ikon senjata gtaweap3.ttf dari data
             dialogs_resend_ui();     // S10: dialog yang masih menunggu jawapan
+            textdraws_resend_ui();   // S11c: mod pilih TextDraw (ESC panel kekunci + lapisan sentuh)
         }
         else if (m.ev == "sb_open" || m.ev == "sb_close")
             scoreboard(m.ev == "sb_open");  // senarai pemain + skor/ping (RPC 155) bila papan skor terbuka
@@ -272,6 +274,10 @@ void process_ui()
             continue;  // panel kekunci dibuka / ditutup (UI sahaja)
         else if (m.ev == "gseat")
             seat_panel_tap(m.args.c_str());  // S6c: ketik baris panel kerusi [id kenderaan, 1 penumpang / 0 pemandu]
+        else if (m.ev == "td_touch")
+            textdraws_ui_touch(m.args.c_str());  // S11c: sentuhan lapisan #tds [fasa, x, y] = hover / klik TextDraw
+        else if (m.ev == "td_cancel")
+            textdraws_cancel();  // S11c: kekunci ESC panel kekunci = batal pilih (RPC 83 65535)
         else if (m.ev == "wfont_ok" || m.ev == "wfont_err")
             kill_feed_ui_event(m.ev, m.args);  // S9c: fon ikon senjata dimuat / gagal dalam mcui (log)
         else

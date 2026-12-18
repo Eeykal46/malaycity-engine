@@ -576,6 +576,12 @@ void game_text(const char *text, int32_t time_ms, int style);
 // pintu 2D #2). Dipanggil bila textdraw(index) dipapar / teks berubah (fon 4: muat tekstur sprite semula) / disorok
 // (textdraw(index) = NULL: lepaskan tekstur).
 void textdraw_changed(uint16_t index);
+// ---- S11c pilih TextDraw. Saiz skrin game dalam piksel (kotak boleh pilih R5 + sentuhan mcui pecahan skrin).
+void screen_size(float &w, float &h);
+// Setiap frame (teras textdraws_process): mod pilih hidup = HUD GTA disorok (R5 CTextDrawSelection::Process
+// EnableHUD(FALSE)) + kawalan pemain + butang sentuh GTA disorok (client lama SetSelectState); mati = pulih. Tidak
+// sentuh keadaan TogglePlayerControllable server.
+void textdraw_select_frame(bool selecting);
 
 }  // namespace game
 }  // namespace mcsamp
