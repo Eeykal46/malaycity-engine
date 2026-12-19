@@ -7,7 +7,7 @@ S12 dipecah (kerja separuh-separuh): **S12a** cipta / letak / putar / buang / ge
 0.3.7 + had game macam R5 (18 Dis); **S12b** objek dilekat ke kenderaan / objek / pemain (CreateObject, 75) + surfing
 objek (18 Dis); **S12c** objek dilekat pada tulang pemain (113 SetPlayerAttachedObject, 18 Dis); **S12d** bahan
 (tekstur + warna, 84 + dalam CreateObject) + warna objek tulang (18 Dis, CI 458754f); **S12e** teks bahan (18 Dis, CI
-001dd04); **S12f** RemoveBuildingForPlayer (43), jarak lukis + kamera tembus (belum).
+001dd04); **S12f** RemoveBuildingForPlayer (43), jarak lukis + kamera tembus (19 Dis, CI 37d406c). **S12 habis.**
 
 ## S12a: objek server (18 Dis 2026)
 
@@ -27,9 +27,9 @@ objek (18 Dis); **S12c** objek dilekat pada tulang pemain (113 SetPlayerAttached
   server cipta ratusan objek). Objek jauh mungkin muncul sekejap lepas kau dekat.
 - Pemain berdiri atas objek bergerak: laju objek ditetapkan setiap frame macam client lama supaya GTA bawa pemain
   sekali (disahkan di telefon). Laju pusingan tak ditetapkan: objek berpusing tak pusingkan pemain.
-- Belum (S12b): bahan / teks bahan (papan tanda, warna), objek dilekat ke kenderaan / objek / pemain, RemoveBuilding,
-  jarak lukis CreateObject (kini jarak model GTA), kamera tembus (NoCameraCol), surfing objek dalam sync. Log telefon
-  tulis `not applied yet: ...` bila CreateObject ada benda ni.
+- Masa S12a belum (sekarang siap): bahan / teks bahan (S12d / S12e), objek dilekat + surfing objek (S12b),
+  RemoveBuilding + jarak lukis CreateObject + kamera tembus (S12f; log lama `not applied yet: ...` kini
+  `CreateObject: id N draw distance D, camera passes through ...`).
 - Log telefon: `CreateObject: id N, model M at (x, y, z), rot (rx, ry, rz) (K objects)`, `... question mark 18631
   instead (like SA-MP)`, `SetObjectPosition: ...`, `SetObjectRotation: ...`, `MoveObject: id N from (...) to (...) at
   S m/s (T s)`, `MoveObject: id N reached (...)`, `StopObject: id N stopped at (...)`, `DestroyObject: id N (K objects
@@ -312,3 +312,59 @@ teks = teks tak dilukis lagi; dua objek teks sama = satu tekstur (`shared textur
 |---|---|---|---|
 | Teks bahan (`material_text.cpp`, `objects.cpp`, `material_gta.cpp`, `object_gta.cpp`, pintu #45) | siap (CI 001dd04), tunggu uji akhir | belum build (kod sama, pintu sama) | belum (F6: PC boleh guna D3D macam R5) |
 | Fon Liberation dalam app (`mc/ui/mcui/f`) | ada dalam IPA | belum build | belum |
+
+## S12f: RemoveBuildingForPlayer, jarak lukis, kamera tembus (19 Dis 2026)
+
+| Benda | R5 / SA-MP PC | Client Android lama | Kita (S12f) |
+|---|---|---|---|
+| RemoveBuildingForPlayer (43: u32 model, vec3, float jejari) | bangunan peta hilang sampai keluar | senarai (jejari NaN / negatif abai, entri sama sekali, had 1000), hook CEntity::Render: entiti peta padan tak dilukis + tiada perlanggaran | teras `buildings.cpp` senarai sama; jambatan `building_gta.cpp`: bendera GTA sendiri (tak nampak + tiada perlanggaran) untuk bangunan, dummy, objek peta (bukan objek server) |
+| Model -1 | semua model dalam jejari | sama | sama |
+| Bangunan distream kemudian (IPL) | hilang juga | semakan setiap kali dilukis (cache) | slot kolam disemak hujung `CGame::Process` (pintu #46, sebelum dilukis: tiada kelip) |
+| Occluder (kotak sorok GTA) | ? | dibuang dalam 500 m (UJI35, "macam PC") | sama, dipulihkan bila putus |
+| LOD bangunan | kekal kalau model LOD tak dibuang | sama | sama |
+| gmx | kekal | kekal | kekal (server hantar semula, entri sama diabai) |
+| Putus / masuk server lain | kekal sampai game ditutup | kekal | **dipulihkan** (app boleh masuk server lain tanpa ditutup) |
+| Jarak lukis CreateObject / CreatePlayerObject | jarak sendiri | jarak model ditukar sementara (hook SetupEntityVisibility + RenderEntity) | sama, pintu #47 + #48 (satu baris jaga skop) |
+| Kamera tembus (bait CreateObject, SetObjectNoCameraCol 169) | wiki: hanya luar sempadan peta | salinan CObjectInfo `m_CamAvoidThis` 0 (UJI43), semua tempat | sama (open.mp hantar CreateObject semula, server 0.3.7 hantar 169) |
+
+- Log telefon: `RemoveBuildingForPlayer: model M at (x, y, z) radius R, N world entities hidden now (K removals)`,
+  `... already removed`, `... ignored: model M, radius or position is not a valid number`, `RemoveBuilding: N occluders
+  within 500 m of (x, y) removed`, `RemoveBuildingForPlayer: disconnected, K removals undone`, `CreateObject: id N draw
+  distance D, camera passes through (no camera collision)`, `SetObjectNoCameraCol: id N, camera passes through`.
+- Prestasi: setiap frame slot kolam bangunan / dummy / objek (~27000) dibanding nombor sahaja; entiti baru disemak
+  ikut model (peta model) + entri model -1. Ratusan RemoveBuilding masa masuk: setiap satu imbas kolam sekali.
+- Kelip satu frame mungkin: dummy (contoh lampu jalan) yang dibuang tapi dah jadi objek sebenar masa RemoveBuilding
+  sampai, bila kau jauh GTA tukar balik jadi dummy (nampak) sebelum disorok semula frame depan.
+
+### Uji (`/s12f`, lepas S12e)
+
+Telefon seorang cukup, berdiri di Grove Street (tempat spawn). Taip `/s12f`. Satu langkah setiap ~2.5 s.
+
+| Langkah | Telefon patut nampak |
+|---|---|
+| 1 | pokok model 615 hilang di seluruh peta (contoh wiki SA-MP), lampu jalan / lampu isyarat model 1226 / 1297 / 1283 / 1315 dalam 300 m hilang (kalau ada di situ; log tulis berapa entiti disorok) + boleh jalan tembus tempat tu |
+| 2 | tiada perubahan (sama sekali lagi + jejari salah diabai, semua model di bawah peta) |
+| 3 | dinding timur (jarak lukis 500) + dinding barat (objek pemain, jarak lukis 50) |
+| 4 | pusing kamera ke dinding: kamera tembus dinding (tak tolak ke depan) |
+| 5 | dinding hilang; pokok / lampu tadi kekal hilang |
+
+Akhir: `[TEST S12F] done`. Lepas tu: jalan jauh ~100 m dari dinding barat sebelum langkah 5 (ulang `/s12f`) = dinding
+barat hilang awal (jarak 50), dinding timur masih nampak jauh. Keluar server (`/q`) + masuk balik: pokok + lampu muncul
+semula sampai server buang lagi. Kalau pelik: bangunan berkelip, lubang di tanah tempat lain, pemain jatuh tembus tanah
+yang tak dibuang, objek server hilang di belakang dinding ghaib (occluder), lag bila server buang ratusan bangunan.
+
+### CI S12f
+
+Test_D taip `/s12f`. Game palsu tiada dunia (`FAKE building_remove ... 0 hidden`), semakan: senarai (entri baru, sama =
+diabai, jejari -1 = diabai, model -1), jarak lukis 500 / 50 + kamera tembus sampai ke jambatan (open.mp cipta semula
+objek global + objek pemain dengan bait kamera), `/q` = putus: `disconnected, 6 removals undone` + `FAKE
+buildings_restore`. **CI 37d406c lulus kali pertama** (19 Dis 11:21): PAWN 50433897299 (amx 17287273597), SA-MP test
+50433897338 (5 bot 0 gagal, server 231/231), iOS 50433897398 (unit gagal 0, `Renderer.cpp` + `VisibilityPlugins.cpp`
+bertampal, IPA 17286694555, dSYM 17287572148).
+
+### Fungsi S12f ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| RemoveBuilding (`buildings.cpp`, `building_gta.cpp`, pintu #46) | siap (CI 37d406c), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
+| Jarak lukis + kamera tembus (`objects.cpp`, `object_gta.cpp`, pintu #47 + #48) | siap (CI 37d406c), tunggu uji akhir | belum build | belum |

@@ -119,6 +119,13 @@ PAWN bila ada server.
   warna {RRGGBB}, baris baru, tab, cp1252), fon ikut nama: fail fon Windows dalam `SAMP/fonts/` data dulu, lain fon
   Liberation dalam app (Sans / Serif / Mono, tebal), fon simbol tiada = latar sahaja; 2 sebingkai, teks sama = satu
   tekstur dikongsi. Seterusnya **S12f** RemoveBuilding (43), jarak lukis + NoCameraCol (169).
+- **S12f RemoveBuilding + jarak lukis + kamera tembus (19 Dis pagi) siap, CI 37d406c** (`mc/samp/test/S12_PANDUAN.md`
+  bahagian S12f, `/s12f`; teras baru `buildings.cpp`, jambatan baru `building_gta.cpp`, pintu baru #46 hujung
+  CGame::Process, #47 CRenderer::SetupEntityVisibility, #48 CVisibilityPlugins::RenderEntity): senarai macam client lama
+  (jejari salah abai, entri sama sekali, had 1000; kekal bila gmx, dipulihkan bila putus), bangunan / dummy / objek peta
+  disorok dengan bendera GTA sendiri (tak nampak + tiada perlanggaran, yang distream kemudian pun), occluder 500 m; jarak
+  lukis = jarak model ditukar sementara masa objek tu diproses; kamera tembus = salinan CObjectInfo objek (bait CreateObject
+  + RPC 169). **S12 habis.** Seterusnya **S13** edit objek (27, 117, 116, 28; UI baru: demo gambar dulu, user pilih).
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -509,14 +516,14 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | 99 | MoveObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
 | 122 | StopObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
 | 84 | SetPlayerObjectMaterial | RPC server → client | siap: bahan tekstur + warna (CI 458754f) + teks bahan (CI 001dd04), juga dalam CreateObject | belum | belum | belum |
-| 43 | RemoveBuildingForPlayer | RPC server → client | belum (S12f) | belum | belum | belum |
+| 43 | RemoveBuildingForPlayer | RPC server → client | siap (CI 37d406c) | belum | belum | belum |
 | 75 | AttachObjectToPlayer | RPC server → client | siap (CI 9dbd55e) | belum | belum | belum |
 | 113 | SetPlayerAttachedObject | RPC server → client | siap (CI f4bd2a7; warna bahan sejak S12d CI 458754f) | belum | belum | belum |
 | — | Surfing objek (id + MAX_VEHICLES) | paket sync, hantar + terima | siap (CI 9dbd55e) | belum | belum | belum |
 | — | CreateObject dilekat ke kenderaan / objek (AttachObjectToVehicle / AttachObjectToObject: server cipta semula objek) | sistem | siap (CI 9dbd55e) | belum | belum | belum |
 | — | Objek 0.3.7 (SAMP.ide, samp.img, SAMPCOL.img): data dimuat sejak S0, CreateObject guna model 18631-19999 (S12a) | sistem | siap (CI dfad9de) | belum | belum | belum |
 | — | Had game macam R5 ApplyGameLimitPatches: objek 3000, matriks 6000 (pintu #43), nod sektor, bangunan, dummy, kenderaan 710, ped 240, task, event (S12a, pintu #23) | sistem | siap (CI dfad9de) | belum | belum | belum |
-| — | CreateObject: jarak lukis + tanpa kolisi kamera (NoCameraCol, juga RPC 169) | sistem | belum (S12f) | belum | belum | belum |
+| — | CreateObject: jarak lukis + tanpa kolisi kamera (NoCameraCol, juga RPC 169) | sistem | siap (CI 37d406c) | belum | belum | belum |
 
 ## S13 Objek 2 (edit) (7)
 

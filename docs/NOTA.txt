@@ -2529,3 +2529,51 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Perlu disahkan masa uji akhir (telefon): teks tak terbalik / cermin (UV model), tepi huruf, telus, saiz teks x 0.75
   (client lama) lawan PC, jajar kiri / kanan di atas (client lama) lawan PC, prestasi bila banyak papan tanda. Seterusnya
   S12f (RemoveBuilding 43, jarak lukis, NoCameraCol 169).
+
+=== 19 Dec 2026 11:30 MYT | chat lain (seterusnya) | S12f RemoveBuilding + jarak lukis + kamera tembus, S12 habis ===
+- 19 Dec 10:32 user "Seterusnya" → S12f: RPC 43 RemoveBuildingForPlayer, jarak lukis CreateObject, kamera tembus (bait
+  CreateObject + RPC 169 SetObjectNoCameraCol).
+- Rujukan (baca sahaja): client lama samp/game/util.cpp RemoveBuilding (MALAYCITY 22 Okt: jejari NaN / negatif abai,
+  entri sama tak ditambah, had 1000, model -1 = 0xFFFF semua) + RemoveObjectInRange lama (dikomen: z -= 2000) +
+  RemoveOccludersInRadius (UJI35/UJI78: occluder dalam 500 m saiz 0 + Z -8192); game/hooks.cpp CEntity_Render_hook (sorok
+  entiti peta bukan objek SA-MP: tak dilukis + m_bUsesCollision 0, cache per entiti) + McObjDDSwap (UJI42: jarak model
+  ditukar sementara dalam hook CRenderer::SetupEntityVisibility + CVisibilityPlugins::RenderEntity); game/object.cpp
+  SetNoCameraCol (UJI43: salinan m_pObjectInfo, m_CamAvoidThis 0, dipasang semula bila GTA set semula); net/scriptrpc.cpp
+  ScrSetObjectNoCameraCol (RPC 169 u16). open.mp: NetCode core.hpp RemoveBuildingForPlayer (u32 model, vec3, float),
+  player_impl.hpp removeDefaultObjects, Objects object.hpp setCameraCollision = restream (bukan 169). Source GTA:
+  Renderer.cpp SetupEntityVisibility / SetupMapEntityVisibility (bIsVisible palsu = ENTITY_INVISIBLE + tak stream, LOD
+  dilukis bila anak tak dilukis), World.cpp (GetUsesCollision dalam line of sight + perlanggaran,
+  CameraToIgnoreThisObject: CAMERA_DISALLOW_COLLISION = kamera tembus), Population.cpp (ManageDummy tukar dummy nampak
+  sahaja; ConvertToRealObject sorok dummy; ConvertToDummyObject set dummy nampak semula), IplStore.cpp
+  (LoadObjectInstance + Add), Game.cpp CGame::Process (CStreaming::Update, CPopulation::Update, CWorld::Process, hujung
+  CWaterLevel::PreRenderWater), Pool.h (bendera: bit 0x80 kosong + kiraan guna semula 7 bit, GetIndex = indeks << 8 |
+  bendera), occlusion.h (COccluder getter / setter, aOccluders + NumOccludersOnMap), ObjectData.h (CObjectInfo),
+  BaseModelInfo.h (m_lodDistance, GetLodDistanceUnscaled / SetLodDistance), VisibilityPlugins.cpp RenderEntity
+  (CalculateFadingAtomicAlpha).
+- Teras baru mc/samp/core/buildings.h/.cpp: RPC 43 (model int32 dari u32), semakan + entri sama + had 1000, log 40
+  pertama, game::building_remove; buildings_disconnected(gmx = kekal, putus = game::buildings_restore + kosong).
+  network.cpp: daftar + panggil dalam set_state (Restarting = gmx). objects.cpp: Obj.draw (NaN / <= 0 = 0, had 20000
+  macam client lama) + Obj.no_camera, dipasang dalam try_create (cipta semula / cuba lagi), log CreateObject baru (ganti
+  "not applied yet"), RPC 169 rpc_object_no_camera. game.h 4 fungsi baru.
+- Jambatan baru mc/samp/game_mobile/building_gta.cpp: Removals + ByModel (model -> entri) + AnyModel (-1); HiddenMap
+  (kolam << 32 | slot -> handle + bendera asal); Seen[3] handle terakhir setiap slot (bangunan, dummy, objek
+  RANDOM_OBJECT sahaja); building_remove: occluder 500 m + hide_existing; buildings_process (pintu #46): slot berubah =
+  semak entiti baru, rekod disorok ditulis semula / dibuang bila entiti hilang; buildings_restore: bendera asal (dummy:
+  nampak kalau tiada objek sebenar guna dia), occluder asal. object_gta.cpp: NoCameras (salinan CObjectInfo + asal;
+  asal dipasang balik sebelum CWorld::Remove / delete), objects_after_process, DrawDistances + mc_samp_draw_distance_begin
+  / _end + mc_samp_draw_distance_objects. doors.cpp mc_samp_after_game_process. mc_doors.h: deklarasi + struct
+  McSampDrawDistance + makro MC_SAMP_DRAW_DISTANCE.
+- Pintu baru: #46 Code/Core/Game.cpp hujung CGame::Process (patch sama dengan #1, 2 hunk), #47 Code/Core/Renderer.cpp
+  CRenderer::SetupEntityVisibility baris pertama, #48 Code/RwStuff/VisibilityPlugins.cpp CVisibilityPlugins::RenderEntity
+  lepas pEntity; README 48 pintu, 34 fail. Semua unit bertampal dikompil arm64 di sini.
+- Ujian: MC_SAMP_PHASE S12f; mc_test.pwn /s12f 5 langkah (pokok 615 seluruh peta contoh wiki, 1226 / 1297 / 1283 / 1315
+  300 m, sama sekali lagi, jejari -1, model -1 di bawah peta, dinding jarak lukis 500 + objek pemain 50, NoCameraCol
+  kedua-dua, buang); samp_test.yml Test_D 1496 s, MC_Walker 1506 s, cmd:/s12f wait:18, 17 semakan Test_D (termasuk
+  putus /q = dipulihkan) + 2 semakan server. Game palsu: building_remove / buildings_restore / object_draw_distance /
+  object_no_camera_collision (log; tiada dunia = 0 disorok).
+- 19 Dec 2026 11:21 MYT: CI 37d406c LULUS kali pertama: PAWN 50433897299 (amx 17287273597), SA-MP test 50433897338 (5 bot
+  0 gagal, server 231/231), iOS 50433897398 (unit gagal 0, IPA 17286694555, dSYM 17287572148). S12 habis.
+- Perlu disahkan masa uji akhir (telefon): bangunan / pokok / lampu betul-betul hilang + boleh jalan tembus, tiada kelip
+  bila IPL distream, objek server tak hilang di belakang occluder, LOD (kekal kalau model LOD tak dibuang), jarak lukis
+  objek jauh, kamera tembus, prestasi dengan ratusan RemoveBuilding (server peta besar). Seterusnya S13 edit objek: UI
+  baru, demo gambar dulu.

@@ -249,7 +249,8 @@ dua kali.
   CI f4bd2a7 lulus** (pintu #44); **S12d bahan objek tekstur + warna (84 jenis 1 + dalam CreateObject, warna objek
   tulang) kod siap 18 Dis malam, CI 458754f lulus** (pintu #45 CObject::Render, `material_gta.cpp`); **S12e teks bahan
   (84 jenis 2 + dalam CreateObject) kod siap 18 Dis malam, CI 001dd04 lulus** (`material_text.cpp`, fon Liberation dalam
-  app, tekstur teks dikongsi); **S12f** RemoveBuilding (43), jarak lukis + NoCameraCol (169).
+  app, tekstur teks dikongsi); **S12f RemoveBuilding (43) + jarak lukis + NoCameraCol (169) kod siap 19 Dis pagi, CI
+  37d406c lulus** (`buildings.cpp`, `building_gta.cpp`, pintu #46-#48). **S12 habis.**
 - **S13 Objek 2, edit (7):** pilih objek (27 dua arah), edit objek (117 dua arah), edit objek dilekat (116 dua arah),
   batal edit (28).
 - **S14 Pickup + checkpoint + peta (10):** Pickup cipta/buang/ambil (95, 63, 131), Checkpoint (107, 37), Race (38, 39),
