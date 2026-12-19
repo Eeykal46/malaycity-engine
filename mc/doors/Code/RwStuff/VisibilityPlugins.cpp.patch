@@ -1,0 +1,10 @@
+--- a/src/Code/RwStuff/VisibilityPlugins.cpp
++++ b/src/Code/RwStuff/VisibilityPlugins.cpp
+@@ -1109,6 +1109,7 @@
+ {
+     CBaseModelInfo *pModelInfo;
+     CEntity *pEntity = (CEntity *)pObj;
++    MC_SAMP_DRAW_DISTANCE(pEntity);
+ 
+     if (!pEntity->GetRwObject())
+         return;

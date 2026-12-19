@@ -151,6 +151,17 @@ extern "C" void mc_samp_every_frame(void)
     mcsamp::trace_stage("GTA game process (after the SA-MP frame)");
 }
 
+// S12f hujung CGame::Process (pintu #46): entiti peta RemoveBuilding baru disorok sebelum dunia dilukis frame ni
+extern "C" void mc_samp_after_game_process(void)
+{
+    if (!mc_samp_active())
+        return;
+    mcsamp::trace_stage("SA-MP after game process: removed buildings, object camera");
+    mcsamp::game::buildings_process();
+    mcsamp::game::objects_after_process();
+    mcsamp::trace_stage("GTA render (after the SA-MP after game process)");
+}
+
 extern "C" void mc_samp_draw_2d(void)
 {
     if (!mc_samp_active())

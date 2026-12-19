@@ -628,6 +628,19 @@ void object_material(uint16_t id, int index, int32_t model, const char *txd, con
 // tekstur tak dapat dicipta. Tekstur dilepas bila bahan diganti / objek dibuang (cache dibuang bila tiada pengguna).
 bool object_material_text_reuse(uint16_t id, int index, uint64_t key);
 bool object_material_image(uint16_t id, int index, uint64_t key, int width, int height, const uint8_t *rgba);
+// ---- S12f jarak lukis + kamera tembus objek server, RemoveBuildingForPlayer (buildings.cpp)
+// Jarak lukis sendiri (client lama UJI42: jarak model ditukar sementara masa objek NI diproses visibility + render,
+// dipulihkan serta-merta; model dikongsi). Dipanggil lepas objek GTA dicipta, distance > 0.
+void object_draw_distance(uint16_t id, float distance);
+// Kamera tembus objek (client lama SetNoCameraCol UJI43: salinan CObjectInfo objek ni dengan m_CamAvoidThis =
+// CAMERA_DISALLOW_COLLISION, dipasang semula kalau GTA set semula). Dipanggil lepas objek GTA dicipta.
+void object_no_camera_collision(uint16_t id);
+// Sorok bangunan / dummy / objek peta (bukan objek server) model (-1 = semua model) dalam jejari 3D dari pos: tak
+// dilukis + tiada perlanggaran, yang distream / dicipta kemudian pun disorok (jambatan semak setiap frame). Occluder
+// dalam 500 m dibuang (client lama UJI35). Pulang bilangan entiti disorok sekarang (untuk log).
+int building_remove(int32_t model, const float pos[3], float radius);
+// Putus sambungan: semua entiti + occluder dipulihkan, senarai jambatan dikosongkan.
+void buildings_restore();
 // ---- S12c objek pada tulang pemain (teras player_objects.cpp simpan slot). Dipanggil bila slot dicipta / ditukar /
 // dibuang; jambatan cipta / buang objek GTA dan letak setiap frame di matriks tulang dalam pintu #44 (lepas
 // CRenderer::PreRender, macam client lama CWorld::ProcessPedsAfterPreRender).

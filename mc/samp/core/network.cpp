@@ -24,6 +24,7 @@
 #include "weapons.h"
 #include "world.h"
 #include "textdraws.h"
+#include "buildings.h"
 #include "objects.h"
 #include "player_objects.h"
 #include "keys.h"
@@ -272,6 +273,7 @@ void set_state(State new_state, const char *reason)
         textdraws_reset();              // S11b: semua textdraw dibuang (R5 pool baru bila putus / gmx)
         objects_reset();                // S12a: semua objek dibuang (R5 ResetObjectPool bila putus / gmx)
         player_objects_reset();         // S12c: objek tulang semua pemain dibuang
+        buildings_disconnected(new_state == State::Restarting);  // S12f: gmx kekal (SA-MP), putus = dipulihkan
         dialogs_reset();                // S10: dialog terbuka dilupakan (mcui tutup sendiri bila "conn" 0)
     }
 }
@@ -648,6 +650,7 @@ void register_rpcs()
     register_textdraw_rpcs(Client);  // S11b: TextDraw papar / sorok / tukar teks (textdraws.cpp)
     register_object_rpcs(Client);    // S12a: objek cipta / letak / putar / buang / gerak / henti (objects.cpp)
     register_player_object_rpcs(Client);  // S12c: SetPlayerAttachedObject (player_objects.cpp)
+    register_building_rpcs(Client);  // S12f: RemoveBuildingForPlayer (buildings.cpp)
     Client->RegisterAsRemoteProcedureCall(&RpcClientCheck, rpc_client_check);
     Client->RegisterAsRemoteProcedureCall(&RPC_UpdateScoresPingsIPs, rpc_scores_pings);
     register_player_rpcs(Client);  // S2 (local_player.cpp)

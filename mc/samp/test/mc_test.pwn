@@ -140,10 +140,14 @@
 // tengah latar biru), barat jadi Webdings "g" (fon simbol tiada di telefon: latar merah sahaja), utara jadi bahan biasa
 // biru muda (teks hilang), dua dinding objek pemain "SHARED" (satu tekstur dikongsi), timur jadi "XL" 512x512, dinding
 // pemain timur jadi "Cafe Acao 5" beraksen + kod warna + tab (fon tak dikenali = Liberation Sans), buang semua.
+// S12f: RemoveBuildingForPlayer + jarak lukis + kamera tembus. Taip /s12f: pokok model 615 seluruh peta (contoh wiki)
+// + lampu jalan / lampu isyarat (1226, 1297, 1283, 1315) dalam 300 m hilang; buang sama sekali lagi (diabai), jejari
+// salah (diabai), semua model di bawah peta (tiada); dinding timur jarak lukis 500 + dinding barat (objek pemain) jarak
+// 50; kamera tembus kedua-dua dinding; dinding dibuang (bangunan kekal hilang sampai keluar server).
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S12e"
+#define TEST_PHASE "S12f"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -229,7 +233,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e", "s12f"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -4846,6 +4850,78 @@ public TestS12eStep(playerid)
     return 1;
 }
 
+// ---- S12f RemoveBuildingForPlayer + jarak lukis + kamera tembus ----
+
+new S12fObj = INVALID_OBJECT_ID, S12fPObj = INVALID_OBJECT_ID;
+
+forward TestS12fStep(playerid);
+
+public TestS12fStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s12f"), delay = 2500;
+    new Float:x = S12aBase[playerid][0], Float:y = S12aBase[playerid][1], Float:z = S12aBase[playerid][2];
+    SetPVarInt(playerid, "s12f", step + 1);
+    switch (step)
+    {
+        case 1:
+        {
+            GetPlayerPos(playerid, x, y, z);
+            S12aBase[playerid][0] = x;
+            S12aBase[playerid][1] = y;
+            S12aBase[playerid][2] = z;
+            RemoveBuildingForPlayer(playerid, 615, 0.0, 0.0, 0.0, 200000.0);
+            RemoveBuildingForPlayer(playerid, 1226, x, y, z, 300.0);
+            RemoveBuildingForPlayer(playerid, 1297, x, y, z, 300.0);
+            RemoveBuildingForPlayer(playerid, 1283, x, y, z, 300.0);
+            RemoveBuildingForPlayer(playerid, 1315, x, y, z, 300.0);
+            S5bSay(playerid, "[TEST S12F] step 1: trees 615 everywhere + lamp posts / traffic lights within 300 m removed");
+            delay = 3000;
+        }
+        case 2:
+        {
+            RemoveBuildingForPlayer(playerid, 615, 0.0, 0.0, 0.0, 200000.0);
+            RemoveBuildingForPlayer(playerid, 1226, x, y, z, -1.0);
+            RemoveBuildingForPlayer(playerid, -1, 0.0, 0.0, -500.0, 5.0);
+            S5bSay(playerid, "[TEST S12F] step 2: same removal again + bad radius (both ignored), all models under the map");
+        }
+        case 3:
+        {
+            S12fObj = CreateObject(19353, x + 4.0, y, z + 1.0, 0.0, 0.0, 90.0, 500.0);
+            S12fPObj = CreatePlayerObject(playerid, 19353, x - 4.0, y, z + 1.0, 0.0, 0.0, 90.0, 50.0);
+            S5bSay(playerid, "[TEST S12F] step 3: east wall draw distance 500, west wall (player object) draw distance 50");
+        }
+        case 4:
+        {
+            SetObjectNoCameraCol(S12fObj);
+            SetPlayerObjectNoCameraCol(playerid, S12fPObj);
+            S5bSay(playerid, "[TEST S12F] step 4: the camera passes through both walls");
+            delay = 3000;
+        }
+        case 5:
+        {
+            DestroyObject(S12fObj);
+            DestroyPlayerObject(playerid, S12fPObj);
+            S12fObj = INVALID_OBJECT_ID;
+            S12fPObj = INVALID_OBJECT_ID;
+            S5bSay(playerid, "[TEST S12F] step 5: walls destroyed (removed buildings stay removed until you leave)");
+            delay = 1500;
+        }
+        default:
+        {
+            SetPVarInt(playerid, "s12f", 0);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S12F] done");
+            printf("[TEST S12F] done: id %d, all S12f steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    SetTimerEx("TestS12fStep", delay, false, "i", playerid);
+    return 1;
+}
+
 // ---- S11d gambar model (fon 5) ----
 // TextDrawSetPreviewModel / Rot / VehCol: medan RPC papar (134), jadi ubah = papar semula (macam SA-MP + open.mp).
 // Telefon lukis model ke tekstur 256 x 256 (pintu #1, awal frame) lalu lukis macam sprite. Kiri = ped (global), tengah =
@@ -5797,6 +5873,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         printf("[TEST S11B] sequence started by /s11b (id %d)", playerid);
         SetPVarInt(playerid, "s11b", 1);
         SetTimerEx("TestS11bStep", 1000, false, "i", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s12f", true))
+    {
+        if (GetPVarInt(playerid, "s12f") > 0)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S12F] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S12F] /s12f received: the removed building + draw distance test starts");
+        printf("[TEST S12F] sequence started by /s12f (id %d)", playerid);
+        SetPVarInt(playerid, "s12f", 1);
+        SetTimerEx("TestS12fStep", 1000, false, "i", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s12e", true))

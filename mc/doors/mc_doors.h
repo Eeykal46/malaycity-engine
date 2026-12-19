@@ -131,6 +131,38 @@ void mc_samp_shot_line(void *shooter, void *origin, void *end, void *colpoint, v
 // satchel (pemain seorang); SA-MP ON: satchel pengguna ni sahaja meletup, 1 = GTA tak letupkan yang lain. SA-MP OFF: 0.
 int mc_samp_detonate(void *user);
 
+// S12f CGame::Process, baris terakhir (lepas CStreaming::Update muat IPL + CPopulation tukar dummy, sebelum dunia
+// dilukis): RemoveBuildingForPlayer sorok entiti peta baru + tulis semula yang disorok; kamera tembus objek server
+// dipasang semula (game_mobile/building_gta.cpp + object_gta.cpp). SA-MP OFF: pulang terus.
+void mc_samp_after_game_process(void);
+
+// S12f jarak lukis objek server (CreateObject DrawDistance, client lama UJI42): baris pertama
+// CRenderer::SetupEntityVisibility + CVisibilityPlugins::RenderEntity lewat MC_SAMP_DRAW_DISTANCE(entiti) di bawah.
+// begin: objek server berjarak = jarak model disimpan dalam *saved + ditukar, pulang model (lain NULL); end: dipulihkan.
+// mc_samp_draw_distance_objects = bilangan objek berjarak (0 = pintu tak panggil langsung). Definisi:
+// game_mobile/object_gta.cpp.
+extern int mc_samp_draw_distance_objects;
+void *mc_samp_draw_distance_begin(void *entity, float *saved);
+void mc_samp_draw_distance_end(void *model, float saved);
+
 #ifdef __cplusplus
 }
+
+// Satu baris pintu #47 / #48: jarak model ditukar dari baris ni sampai fungsi pulang (semua laluan return).
+struct McSampDrawDistance
+{
+    void *model;
+    float saved;
+    explicit McSampDrawDistance(void *entity) : model(0), saved(0.0f)
+    {
+        if (mc_samp_draw_distance_objects)
+            model = mc_samp_draw_distance_begin(entity, &saved);
+    }
+    ~McSampDrawDistance()
+    {
+        if (model)
+            mc_samp_draw_distance_end(model, saved);
+    }
+};
+#define MC_SAMP_DRAW_DISTANCE(entity) McSampDrawDistance mc_samp_draw_distance_guard(entity)
 #endif

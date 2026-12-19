@@ -2185,6 +2185,33 @@ void object_material(uint16_t id, int index, int32_t model, const char *txd, con
                     (unsigned)id, index, texture, txd ? txd : "", (int)model, (unsigned)color);
 }
 
+// S12f: telefon tukar jarak model sementara masa objek ni dilukis (pintu #47 / #48). Palsu: log sahaja.
+void object_draw_distance(uint16_t id, float distance)
+{
+    if (id < 2000 && FakeObjects[id])
+        mc_samp_log("FAKE object_draw_distance id %u: %.1f", (unsigned)id, (double)distance);
+}
+
+// S12f: telefon salin CObjectInfo objek ni dengan kamera tembus. Palsu: log sahaja.
+void object_no_camera_collision(uint16_t id)
+{
+    if (id < 2000 && FakeObjects[id])
+        mc_samp_log("FAKE object_no_camera_collision id %u: camera passes through", (unsigned)id);
+}
+
+// S12f: telefon sorok bangunan / dummy / objek peta dalam jejari. Palsu: tiada dunia, 0 entiti.
+int building_remove(int32_t model, const float pos[3], float radius)
+{
+    mc_samp_log("FAKE building_remove model %d at (%.2f, %.2f, %.2f) radius %.2f: no world here, 0 hidden", (int)model,
+                (double)pos[0], (double)pos[1], (double)pos[2], (double)radius);
+    return 0;
+}
+
+void buildings_restore()
+{
+    mc_samp_log("FAKE buildings_restore: world entities and occluders shown again");
+}
+
 // S12e: telefon pasang tekstur teks yang dah ada (cache material_gta.cpp). Palsu: kunci yang masih ada pengguna.
 bool object_material_text_reuse(uint16_t id, int index, uint64_t key)
 {

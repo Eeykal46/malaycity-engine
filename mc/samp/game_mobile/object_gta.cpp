@@ -11,6 +11,7 @@
 #include "../core/game.h"
 #include "remote_gta.h"
 
+#include "mc_doors.h"
 #include "mc_samp.h"
 
 #include "Code/Core/Pools.h"
@@ -19,16 +20,31 @@
 #include "Code/Vehicles/Vehicle.h"
 
 #include <strings.h>
+#include <unordered_map>
 #include "Code/Core/World.h"
 #include "Code/ModelInfo/ModelInfo.h"
 #include "Code/Objects/CutsceneObject.h"  // kolam objek GTA: CPool<CObject, CCutsceneObject>
 #include "Code/Objects/Object.h"
+#include "Code/Objects/ObjectData.h"  // S12f CObjectInfo (kamera tembus)
 
 namespace
 {
 constexpr int Slots = 2000;  // id SA-MP 0..1999 (teras objects.cpp)
 int32 Handles[Slots];        // handle kolam objek GTA (CPools::GetObjectPool().GetIndex), -1 = tiada
 bool Ready;
+
+// S12f kamera tembus (client lama CObject::SetNoCameraCol UJI43): salinan CObjectInfo objek ni sahaja dengan
+// m_CamAvoidThis = CAMERA_DISALLOW_COLLISION (CWorld::CameraToIgnoreThisObject = kamera tembus). Maklumat asal
+// CObjectData::ms_aObjectInfo dikongsi model, jadi tak diubah.
+struct NoCamera
+{
+    CObjectInfo info;
+    CObjectInfo *original;  // CObjectData::ms_aObjectInfo[...] (dipasang balik sebelum objek dibuang)
+};
+std::unordered_map<uint16_t, NoCamera> NoCameras;
+
+// S12f jarak lukis objek server (client lama UJI42): entiti -> jarak; pintu #47 / #48 tukar jarak model sementara
+std::unordered_map<const CEntity *, float> DrawDistances;
 
 void init()
 {
@@ -106,6 +122,17 @@ void object_destroy(uint16_t id)
     if (!o)
         return;
     materials_clear(o);  // S12d
+    // S12f: maklumat kamera asal dipasang balik dulu (CWorld::Remove / ~CObject boleh baca m_pObjectInfo), jarak lukis
+    // dilupakan
+    const auto nc = NoCameras.find(id);
+    if (nc != NoCameras.end())
+    {
+        if (o->m_pObjectInfo == &nc->second.info)
+            o->m_pObjectInfo = nc->second.original;
+        NoCameras.erase(nc);
+    }
+    if (DrawDistances.erase(o))
+        mc_samp_draw_distance_objects = (int)DrawDistances.size();
     // arahan skrip DELETE_OBJECT
     CWorld::Remove(o);
     CWorld::RemoveReferencesToDeletedObject(o);
@@ -116,6 +143,46 @@ void object_destroy(uint16_t id)
 CObject *object_entity(uint16_t id)
 {
     return object_of(id);
+}
+
+void object_draw_distance(uint16_t id, float distance)
+{
+    CObject *o = object_of(id);
+    if (!o || !(distance > 0.0f))
+        return;
+    DrawDistances[o] = distance;
+    mc_samp_draw_distance_objects = (int)DrawDistances.size();
+}
+
+void object_no_camera_collision(uint16_t id)
+{
+    CObject *o = object_of(id);
+    if (!o || !o->m_pObjectInfo)
+        return;
+    NoCamera &n = NoCameras[id];
+    if (o->m_pObjectInfo != &n.info)
+    {
+        n.original = o->m_pObjectInfo;
+        n.info = *o->m_pObjectInfo;  // jisim, anjal, uproot, kesan pecah kekal sama
+    }
+    n.info.m_CamAvoidThis = CAMERA_DISALLOW_COLLISION;
+    o->m_pObjectInfo = &n.info;
+}
+
+// Pintu #46 (hujung CGame::Process): GTA set semula m_pObjectInfo (CObjectData::SetObjectData) = salinan dipasang semula
+void objects_after_process()
+{
+    for (auto &it : NoCameras)
+    {
+        CObject *o = object_of(it.first);
+        if (o && o->m_pObjectInfo && o->m_pObjectInfo != &it.second.info)
+        {
+            it.second.original = o->m_pObjectInfo;
+            it.second.info = *o->m_pObjectInfo;
+            it.second.info.m_CamAvoidThis = CAMERA_DISALLOW_COLLISION;
+            o->m_pObjectInfo = &it.second.info;
+        }
+    }
 }
 
 uint16_t object_id_of(const CEntity *e)
@@ -223,3 +290,30 @@ void object_place(uint16_t id, const ObjectPose &pose, bool moving)
 }
 }  // namespace game
 }  // namespace mcsamp
+
+// S12f pintu #47 (CRenderer::SetupEntityVisibility) + #48 (CVisibilityPlugins::RenderEntity), baris pertama lewat
+// MC_SAMP_DRAW_DISTANCE: objek server dengan jarak lukis = jarak model ditukar sementara (client lama UJI42
+// McObjDDSwap), dipulihkan bila fungsi habis. Laluan pantas: tiada objek berjarak = pintu tak panggil sini.
+extern "C" int mc_samp_draw_distance_objects;
+int mc_samp_draw_distance_objects;
+
+extern "C" void *mc_samp_draw_distance_begin(void *entity, float *saved)
+{
+    const CEntity *e = (const CEntity *)entity;
+    if (!e || !e->GetIsTypeObject())
+        return NULL;
+    const auto it = DrawDistances.find(e);
+    if (it == DrawDistances.end())
+        return NULL;
+    CBaseModelInfo *mi = CModelInfo::GetModelInfo(e->GetModelIndex());
+    if (!mi)
+        return NULL;
+    *saved = mi->GetLodDistanceUnscaled();
+    mi->SetLodDistance(it->second);
+    return mi;
+}
+
+extern "C" void mc_samp_draw_distance_end(void *model, float saved)
+{
+    ((CBaseModelInfo *)model)->SetLodDistance(saved);
+}

@@ -64,6 +64,9 @@ struct Obj
     uint16_t attach_to = 0xFFFF;
     float offset[3] = {}, offset_rot[3] = {};
     bool attached = false;  // GTA dah lekat (sasaran ada)
+    // S12f: jarak lukis CreateObject (0 = jarak model), kamera tembus (bait CreateObject / SetObjectNoCameraCol 169)
+    float draw = 0.0f;
+    bool no_camera = false;
 };
 
 Obj Objects[MaxObjects];
@@ -90,7 +93,7 @@ std::set<uint32_t> TextPending;      // teks bahan menunggu dilukis (kunci sama 
 constexpr int MaxTextPerFrame = 2;   // client lama ProcessMaterialText: had 2 tekstur sebingkai (UJI13 prestasi)
 constexpr int MaxTextVisits = 64;    // guna semula tekstur tak dikira had, tapi langkah sebingkai tetap dihad
 unsigned MaterialLogs, TextLogs;
-unsigned CreateLogs, PlaceLogs, MoveLogs, DestroyLogs, IgnoreLogs, AttachLogs;
+unsigned CreateLogs, PlaceLogs, MoveLogs, DestroyLogs, IgnoreLogs, AttachLogs, CameraLogs;
 const char *const AttachNames[] = {"nothing", "vehicle", "object", "player"};
 const float Zero[3] = {0.0f, 0.0f, 0.0f};
 
@@ -267,7 +270,14 @@ bool try_create(uint16_t id, Obj &o)
         p.speed[i] = 0.0f;
     }
     if (game::object_create(id, o.model, p))
+    {
+        // S12f: jarak lukis + kamera tembus dipasang setiap kali objek GTA dicipta (cipta semula / cuba lagi juga)
+        if (o.draw > 0.0f)
+            game::object_draw_distance(id, o.draw);
+        if (o.no_camera)
+            game::object_no_camera_collision(id);
         return true;
+    }
     o.retry_ms = now_ms();
     return false;
 }
@@ -363,6 +373,9 @@ void rpc_create_object(RPCParameters *r)
     o = Obj();
     o.used = true;
     o.model = use;
+    // S12f client lama UJI42: <= 0 / NaN = jarak model; had atas 20000 (jarak sebenar tetap dihad imbasan dunia GTA)
+    o.draw = std::isfinite(draw) && draw > 0.0f ? (draw < 20000.0f ? draw : 20000.0f) : 0.0f;
+    o.no_camera = no_camera != 0;
     memcpy(o.pos, pos, sizeof(o.pos));
     object_quat_from_axes(object_axes_from_degrees(rot[0], rot[1], rot[2]), o.q);
     if (attached && finite3(offset) && finite3(offset_rot))
@@ -399,12 +412,12 @@ void rpc_create_object(RPCParameters *r)
                     o.created ? "" : ", GTA object pool full: trying again every 2 s", (unsigned)Count);
         char extra[160] = "";
         size_t n = 0;
-        if (draw > 0.0f)
-            n += snprintf(extra + n, sizeof(extra) - n, ", draw distance %.1f", draw);
-        if (no_camera)
-            n += snprintf(extra + n, sizeof(extra) - n, ", no camera collision");
+        if (o.draw > 0.0f)
+            n += snprintf(extra + n, sizeof(extra) - n, ", draw distance %.1f", o.draw);
+        if (o.no_camera)
+            n += snprintf(extra + n, sizeof(extra) - n, ", camera passes through (no camera collision)");
         if (n)
-            mc_samp_log("CreateObject: id %u, not applied yet: %s", (unsigned)id, extra + 2);
+            mc_samp_log("CreateObject: id %u %s", (unsigned)id, extra + 2);
         if (o.attach)
             mc_samp_log("CreateObject: id %u attached to %s %u, offset (%.2f, %.2f, %.2f), rot (%.1f, %.1f, %.1f)%s",
                         (unsigned)id, AttachNames[o.attach], (unsigned)o.attach_to, offset[0], offset[1], offset[2],
@@ -435,6 +448,27 @@ void rpc_object_material(RPCParameters *r)
     else if (o->created)
         game::object_material(id, index, -1, "", "", 0);  // bahan biasa lama dibuang dulu, teks dilukis sebingkai dua
     apply_material(id, index, m);
+}
+
+// S12f SetObjectNoCameraCol / SetPlayerObjectNoCameraCol (RPC 169, server SA-MP 0.3.7: u16 id). open.mp hantar
+// CreateObject semula dengan bait kamera (bahagian CreateObject). Client lama ScrSetObjectNoCameraCol (UJI43).
+void rpc_object_no_camera(RPCParameters *r)
+{
+    READ_RPC(r);
+    uint16_t id = 0xFFFF;
+    if (!bs.Read(id) || id >= MaxObjects || !Objects[id].used)
+    {
+        if (log_ok(IgnoreLogs, "object RPC ignored"))
+            mc_samp_log("SetObjectNoCameraCol ignored: id %u is not an object", (unsigned)id);
+        return;
+    }
+    Obj &o = Objects[id];
+    o.no_camera = true;
+    if (o.created)
+        game::object_no_camera_collision(id);
+    if (log_ok(CameraLogs, "SetObjectNoCameraCol"))
+        mc_samp_log("SetObjectNoCameraCol: id %u, camera passes through%s", (unsigned)id,
+                    o.created ? "" : " (when the object is created)");
 }
 
 MaterialTextSpec spec_of(const Material &m)
@@ -790,6 +824,7 @@ void register_object_rpcs(RakClientInterface *k)
     k->RegisterAsRemoteProcedureCall(&RPC_ScrStopObject, rpc_stop_object);
     k->RegisterAsRemoteProcedureCall(&RPC_ScrAttachObjectToPlayer, rpc_attach_to_player);
     k->RegisterAsRemoteProcedureCall(&RPC_ScrSetObjectMaterial, rpc_object_material);
+    k->RegisterAsRemoteProcedureCall(&RPC_ScrSetObjectNoCameraCol, rpc_object_no_camera);
 }
 
 void objects_process()
@@ -847,7 +882,7 @@ void objects_reset()
     Count = 0;
     Materials.clear();
     TextPending.clear();
-    CreateLogs = PlaceLogs = MoveLogs = DestroyLogs = IgnoreLogs = AttachLogs = MaterialLogs = TextLogs = 0;
+    CreateLogs = PlaceLogs = MoveLogs = DestroyLogs = IgnoreLogs = AttachLogs = MaterialLogs = TextLogs = CameraLogs = 0;
     if (removed)
         mc_samp_log("objects: %u removed (disconnect / gmx)", (unsigned)removed);
 }

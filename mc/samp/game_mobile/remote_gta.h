@@ -96,5 +96,9 @@ RwTexture *find_texture(const char *txd, const char *texture, const char **from)
 // gagal. Lepas = materials_set / materials_clear (cache dibuang bila slot terakhir dilepas).
 RwTexture *text_texture_find(uint64_t key);
 RwTexture *text_texture_create(uint64_t key, int width, int height, const uint8_t *rgba);
+// S12f hujung CGame::Process (pintu #46): building_gta.cpp sorok entiti peta baru yang padan RemoveBuilding + tulis
+// semula yang disorok; object_gta.cpp pasang semula salinan CObjectInfo kamera tembus.
+void buildings_process();
+void objects_after_process();
 }  // namespace game
 }  // namespace mcsamp

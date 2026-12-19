@@ -8,3 +8,11 @@
      CPad::UpdatePads();
  
      CTouchInterface::Clear();
+@@ -810,6 +811,7 @@
+     CCheat::ProcessAllCheats();
+ 
+     CWaterLevel::PreRenderWater();
++    mc_samp_after_game_process();
+ }
+ 
+ void CGame::GenerateTempPedAtStartOfNetworkGame()

@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (45 pintu, 32 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026)
+## Senarai pintu (48 pintu, 34 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026)
 
 Asas SA-MP:
 
@@ -175,6 +175,18 @@ lama hook CObject::Render (tukar tekstur / warna bahan setiap atomik, lukis, pul
 | # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 45 | `Code/Objects/Object.cpp` | `CObject::Render`, sebelum + selepas `CEntity::Render();` | `mc_samp_object_render_begin(this);` + `mc_samp_object_render_end(this);` | SetObjectMaterial (tekstur / warna) + warna objek tulang untuk objek server sahaja, dipulihkan selepas dilukis (geometri dikongsi semua salinan model). SA-MP OFF / tiada bahan: pulang terus. |
+
+S12f RemoveBuildingForPlayer + jarak lukis + kamera tembus (19 Dis 2026; `mc/samp/game_mobile/building_gta.cpp` +
+`object_gta.cpp`, teras `mc/samp/core/buildings.cpp` + `objects.cpp`). Client lama hook CEntity::Render (sorok entiti
+peta), CRenderer::SetupEntityVisibility + CVisibilityPlugins::RenderEntity (tukar jarak model sementara). Kita: bendera
+GTA sendiri (bIsVisible, bUsesCollision) ditulis hujung CGame::Process, dan satu baris jaga skop jarak lukis
+(`MC_SAMP_DRAW_DISTANCE`, `mc_doors.h`: ditukar dari baris tu, dipulihkan bila fungsi pulang di mana-mana `return`).
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 46 | `Code/Core/Game.cpp` (fail sama dengan pintu #1) | `CGame::Process`, baris terakhir (lepas `CWaterLevel::PreRenderWater();`) | `mc_samp_after_game_process();` | Lepas `CStreaming::Update` muat IPL + `CPopulation` tukar dummy jadi objek, sebelum dunia dilukis: entiti peta baru yang padan RemoveBuilding disorok frame yang sama (tiada kelip), entiti disorok ditulis semula (GTA set semula dummy), salinan CObjectInfo kamera tembus dipasang semula. SA-MP OFF: pulang terus. |
+| 47 | `Code/Core/Renderer.cpp` | `CRenderer::SetupEntityVisibility`, baris pertama | `MC_SAMP_DRAW_DISTANCE(pEntity);` | Objek server dengan jarak lukis CreateObject: jarak model ditukar semasa visibility objek ni sahaja (model dikongsi). Tiada objek berjarak / SA-MP OFF: satu semakan nombor sahaja. |
+| 48 | `Code/RwStuff/VisibilityPlugins.cpp` | `CVisibilityPlugins::RenderEntity`, lepas `CEntity *pEntity = (CEntity *)pObj;` | `MC_SAMP_DRAW_DISTANCE(pEntity);` | Sama untuk alfa pudar (`CalculateFadingAtomicAlpha` baca jarak model masa dilukis). |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

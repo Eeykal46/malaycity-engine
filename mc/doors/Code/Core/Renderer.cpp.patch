@@ -1,0 +1,10 @@
+--- a/src/Code/Core/Renderer.cpp
++++ b/src/Code/Core/Renderer.cpp
+@@ -947,6 +947,7 @@
+ 
+ CRenderer::VisibilityState CRenderer::SetupEntityVisibility(CEntity *pEntity, float &dist)
+ {
++    MC_SAMP_DRAW_DISTANCE(pEntity);
+     CBaseModelInfo *pModelInfo = CModelInfo::GetModelInfo(pEntity->GetModelIndex());
+     CAtomicModelInfo *pAtomicModelInfo = pModelInfo->AsAtomicModelInfoPtr();
+     int32 otherModel;

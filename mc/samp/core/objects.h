@@ -3,7 +3,8 @@
 // StopObject 122. Teras simpan keadaan + kira gerakan (garis lurus ikut laju, putaran slerp ikut jarak macam SA-MP);
 // kerja GTA lewat game:: (game_mobile/object_gta.cpp). S12b: objek dilekat (CreateObject ke kenderaan / objek,
 // AttachObjectToPlayer 75) + surfing objek (surfing.cpp). S12d bahan (SetObjectMaterial 84 + dalam CreateObject),
-// S12e teks bahan (dilukis material_text.cpp, 2 sebingkai). Jarak lukis, kamera tembus, RemoveBuilding = S12f.
+// S12e teks bahan (dilukis material_text.cpp, 2 sebingkai). S12f jarak lukis CreateObject + kamera tembus (bait
+// CreateObject + SetObjectNoCameraCol 169); RemoveBuildingForPlayer dalam buildings.cpp.
 #pragma once
 
 #include <cstddef>
