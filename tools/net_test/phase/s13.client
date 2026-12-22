@@ -26,7 +26,8 @@ log:UI so 1
 log:FAKE object_edit_controls 1: GTA action buttons hidden
 line:SelectObject: object|(model 1337) tapped at (|RPC 27 sent
 line:SelectObject: object|(model 19353) tapped at (|RPC 27 sent
-# edit tong: RPC 117, bar UI, nilai semasa menyeret, kemas kini berkala, simpan
+# edit tong: RPC 117, bar UI, nilai semasa menyeret, kemas kini berkala, simpan. Nilai UI (oev) dihantar berkala dan
+# hilang bila jari diangkat, jadi nilai akhir tak semestinya sempat dipapar: nilai tepat disemak pada RPC simpan
 line:EditObject: object|(model 1337) at (|rot (0.0, 0.0, 30.0): editor open
 log:UI oe {"m":0,"a":0}
 log:object editor: move handle X held
@@ -35,7 +36,7 @@ line:UI oev "MOVE Z|+0.
 line:EditObject: update, object|RPC 117 sent
 log:object editor: rotate mode
 log:UI oe {"m":1,"a":0}
-line:UI oev "ROTATE Z|75.0
+line:UI oev "ROTATE Z|
 line:EditObject: final (save), object|rot (0.0, 0.0, 75.0): RPC 117 sent
 log:UI oe 0
 line:SetObjectPosition: object|our own edit sent back by the server, newer position kept
@@ -48,7 +49,7 @@ line:EditObject: cancel, object|RPC 117 sent
 line:EditAttachedObject: slot 0 (model 18645 on bone 2 head)|editor open with scale
 log:UI oe {"m":0,"a":1}
 log:object editor: scale mode
-line:UI oev "SCALE X|1.50"
+line:UI oev "SCALE X|1.
 line:EditAttachedObject: final (save), slot 0 (model 18645, bone 2)|scale (1.50, 1.00, 1.00): RPC 116 sent
 # server tutup mod pilih; langit + ESC = tiada RPC; objek dimusnahkan semasa diedit
 log:CancelEdit: select mode closed by the server (nothing sent back)
