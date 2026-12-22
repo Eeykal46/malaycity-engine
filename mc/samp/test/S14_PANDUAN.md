@@ -67,9 +67,14 @@ lumba, admin klik peta untuk teleport.
 - Tanpa server ("Offline checks"): `tools/marker_check/marker_check.cpp`, 27 semakan (700 pickup serentak, radar penuh, id /
   jenis / kedudukan salah, paket pendek, id sama dicipta semula, nombor pickup lama, putus sambungan).
 
+**CI 5912654 lulus** (22 Dis): PAWN 51025448756 (amx 17533615287), iOS 51025448615 (unit gagal 0, tiga unit bertampal baru, IPA
+17533666356, dSYM 17532319123), uji satu fasa s14 51024582420 (lulus kali pertama), SA-MP test penuh 51031802977 (d557bbf: kod
+sama, dua semakan S13 dibaiki sebab bergantung pada masa paparan nilai seretan; ujian penuh 5912654 gagal pada satu semakan
+S13 tu sahaja).
+
 ## Fungsi S14 ikut platform
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Pickup (`pickups.cpp`, `pickup_gta.cpp`, pintu #50, #52, #53) | kod siap, tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
-| Checkpoint + lumba, ikon peta, klik peta (`map_markers.cpp`, `map_marker_gta.cpp`, pintu #51) | kod siap, tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
+| Pickup (`pickups.cpp`, `pickup_gta.cpp`, pintu #50, #52, #53) | siap (CI 5912654), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
+| Checkpoint + lumba, ikon peta, klik peta (`map_markers.cpp`, `map_marker_gta.cpp`, pintu #51) | siap (CI 5912654), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |

@@ -255,7 +255,11 @@ dua kali.
   batal edit (28). **Kod siap 22 Dis petang, CI 506f63c lulus** (`mc/samp/test/S13_PANDUAN.md`; UI gaya A pilihan user,
   `object_edit.cpp`, `gizmo.cpp`, `object_edit_gta.cpp`, pintu #49).
 - **S14 Pickup + checkpoint + peta (10):** Pickup cipta/buang/ambil (95, 63, 131), Checkpoint (107, 37), Race (38, 39),
-  MapIcon (56, 144), OnPlayerClickMap (119).
+  MapIcon (56, 144), OnPlayerClickMap (119). **Kod siap 22 Dis petang, CI 5912654 lulus** (`mc/samp/test/S14_PANDUAN.md`;
+  `pickups.cpp`, `map_markers.cpp`, `pickup_gta.cpp`, `map_marker_gta.cpp`, pintu #50-#53).
+- **S14d Dunia SA-MP bersih (cadangan, belum):** hadiah kereta, kereta parkir, orang dalam bangunan, kapal terbang /
+  ambulans, "Wasted" dan lapar GTA belum dimatikan dalam mod SA-MP (`docs/SAMP_TERTINGGAL.md` bahagian F). Trafik + orang
+  jalan dah tiada (`main.scm` SA-MP).
 - **S15 Gang zone + label 3D (7):** GangZone show/hide/flash/stop (108, 120, 121, 85), label 3D (36, 58), WorldBounds
   (17).
 - **S16 Kamera + spectate (8):** Interpolate (82), AttachToObject (81), Spectating (124, 126, 127), sync spectator

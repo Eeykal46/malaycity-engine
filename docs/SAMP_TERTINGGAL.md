@@ -65,6 +65,29 @@ Langkah uji penuh: `docs/SAMBUNG.md` langkah 0.
 - `SENARAI_SAMP.md` S19: baris paket 201 RCON + `/rcon` sebenarnya siap dalam S4 (lulus CI), kini ditanda.
 - Item A-C ditambah sebagai baris baru dalam `SENARAI_SAMP.md` (S9, S19, S20).
 
+## F. Dunia single player GTA yang belum dimatikan dalam mod SA-MP (dijumpa 22 Dis masa S14)
+
+S0 matikan 14 fungsi sahaja (`ApplyPatches_level0` client lama). Baki RET client lama (`game/patches.cpp`
+`ApplyGlobalPatches`) dan tampalan SA-MP PC (senarai penuh 384 baris: repo awam ghosty2004/sa-engine,
+`samp-rs/docs/re/data/gta-patches-r4-annotated.csv`) belum dipindah. Disemak dalam source GTA 2.10 + skrip `main.scm`
+SA-MP (md5 ab72a2f3), belum dilihat di telefon.
+
+| # | Benda | Kesan sekarang | SA-MP PC | Client lama | Cadangan |
+|---|---|---|---|---|---|
+| F1 | `CPlane::DoPlaneGenerationAndRemoval` (kapal terbang + heli polis) dan `CCarCtrl::GenerateEmergencyServicesCar` (ambulans bila ada 2 mayat, bomba bila ada 3 api) | Muncul sekali-sekala, di skrin sendiri sahaja; ketumpatan 0 dan jalan tutup tak menghalang | mati | mati | **S14d** pintu |
+| F2 | `CTheCarGenerators::Process`: kereta parkir peta | Kereta kosong yang server tak tahu (sampai 5 siang, 10 malam), boleh dinaiki | mati | mati | **S14d** pintu |
+| F3 | Trafik jalan raya + orang jalan kaki (`CCarCtrl::GenerateOneRandomCar`, `CPopulation::AddToPopulation`) | **Dah tiada**: `main.scm` SA-MP set ketumpatan kereta (01EB) + orang (03DE) 0 dan tutup semua jalan (01E8, 022B). GTA mudah alih tulis ketumpatan kereta 1.0 pada frame pertama (tetapan trafik), skrip tulis 0 semula selepas tu | mati | mati | tak wajib; pintu `GenerateRandomCars` untuk jaga-jaga sahaja |
+| F4 | `CEntryExit::GenerateAmbientPeds` + orang rumah / kedai `InteriorGroup` | Orang GTA dalam bangunan (contoh kelab Alhambra 8 orang) | mati | mati | **S14d** pintu (jaga `CTrain::CreateMissionTrain`: perlu `AddPedInCar`) |
+| F5 | `CVehicle::SetDriver` + `RemoveDriver`: hadiah kereta | Ambulans +20 nyawa, Enforcer armor penuh, kereta polis shotgun, Caddy kayu golf, teksi $12: anti-cheat server boleh salah sangka | mati | senjata mati | **S14d** `bFreebies` dikosongkan masa kereta server dicipta + pintu |
+| F6 | `CHud::SetHelpMessage`: kotak bantuan GTA | Berkelip sekejap sahaja: skrip SA-MP bersihkan (03E6) setiap 0.1 s | mati | mati | **S14d** pintu |
+| F7 | Teks besar "Wasted" | Keluar masa mati | mati | mati | **S14d** pintu |
+| F8 | `CPlayerInfo::WorkOutEnergyFromHunger`: lapar | Lepas 48 kali jam bertukar (`SetWorldTime` pun dikira) nyawa turun 1.6 setiap jam permainan | tiada dalam senarai tampalan, belum disahkan | mati | **S14d** pintu |
+| F9 | `PlayIdleAnimations`, nama kenderaan HUD, tembakan rawak kawasan gang (bunyi), cheat papan kekunci | Kecil | mati | mati (nama kenderaan belum disahkan) | **S14d** |
+| F10 | Bil hospital $100 setiap mati (`CGameLogic::Update`) | Sama macam PC | ada (bug asal; skrip `fixes.inc` pulangkan $100) | dimatikan | kekal macam PC untuk server awam; nilai semula masa M1-M5 |
+
+Siap dalam S14: pickup rawak rumah berperabot (`Interior_c::AddPickups`) + buang pickup server masa keluar (pintu #52,
+#53), senjata pemain lain yang mati jadi pickup percuma.
+
 ## Susunan cadangan
 
 1. ~~**S9c** kill feed (RPC 55; UI baru: demo gambar dulu)~~ siap 17 Dis (gaya A, `S9_PANDUAN.md`)
@@ -90,3 +113,4 @@ Langkah uji penuh: `docs/SAMBUNG.md` langkah 0.
 9. ~~**S9k** kecil: B1-B4 tetapan server, A7 carjack~~ siap 17 Dis (`S9_PANDUAN.md` bahagian S9k; B2 tiada kesan dalam
    SA-MP 0.3.7, tiada kerja). **S9 habis.**
 10. **S10-S20** ikut `docs/SAMP_FASA.md` (C1 + C3 dalam S19, C2 dalam S20)
+11. **S14d dunia SA-MP bersih**: F1, F2, F4-F9 (cadangan: sebelum S15; F5 paling penting untuk ujian di server awam)

@@ -2638,3 +2638,35 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   gambar sahaja) dibanding piksel dengan mcui a2b39f0: sama (beza hanya animasi pusing). CI b431d6b: uji satu fasa s13
   51014019163 lulus termasuk langkah "Offline checks". Dijumpa (bukan S13, dari S9c, belum dibetulkan): kill feed baris
   ketiga terpotong 6 px di bawah pada tinggi 390 (#kf max-height 19vh = 74 px, 3 baris = 80 px).
+
+=== 22 Dec 2026 18:53 MYT | eeeykal46 (seterusnya) | S14 pickup + checkpoint + peta siap; kill feed dibetulkan ===
+- User 17:16 "seterusnya" (S14), 17:19 "betulkan kill feed tu sekali masa S14". Kill feed (d312f0b): #kf max-height 19vh -> 80 px
+  (3 baris penuh), check_killfeed.py semak 390 + 360 px (PASS / FAIL).
+- S14a pickup: teras baru pickups.h/.cpp (RPC 95 / 63 / 131, id 0-4095, jenis satu bait, id sama = ganti, 620 slot GTA penuh =
+  tunggu, 131 terus + setiap 2.1 s), jambatan baru pickup_gta.cpp (CPickups::GenerateNewOne / RemovePickUp / IsPickUpPickedUp macam
+  0213 / 0215 / 0214). Pickup GTA sebenar: senjata, nyawa, armor, jetpack diberi GTA macam PC. Pintu #50 CPickup::Update
+  sebelum if (bPickedUp) pertama (tempat hook PC 0x4579C6).
+- Kekerapan 131 PC: kiraan 15, turun satu setiap ~7 frame (nota sa-engine docs/re world-entities.md) = 105 frame = "every few
+  seconds" wiki; client lama 15 frame sahaja. Kita 2100 ms (105 frame pada had asal 50 fps), masa bukan frame = sama semua peranti.
+- S14b + S14c: teras baru map_markers.h/.cpp, jambatan baru map_marker_gta.cpp. Silinder CTheScripts::HighlightImportantArea
+  setiap frame dari pintu #1 (bukan masa jeda: C3dMarkers tak dikemas kini masa jeda, 32 slot habis), AddScriptCheckpoint /
+  RemoveScriptCheckpoint, blip SetShortRangeCoordBlip / SetCoordBlip COORDS / CONTACT + warna + saiz. Warna ikon jenis 0: < 1004
+  warna pemain saiz 2, 1004-1006 warna SA-MP, lain RGBA saiz 3. Ikon 1 / 2 / 4 / 56 / > 63 = 52 (petunjuk peta jeda teks NULL).
+  Radar penuh 250: remote_give_up_marker buang satu blip pemain luar strim, kemudian cuba setiap 60 frame.
+- Klik peta: pintu #51 PlaceRedMarker; z = CWorld::FindGroundZForCoord + 2.0, RELIABLE (PC 0.3.7-R5); jauh = 22.0.
+- Dibetulkan sekali (jumpa masa kaji pickup): Interior_c::AddPickups letak duit / kayu besbol / pistol / shotgun rawak dalam rumah
+  berperabot, Interior_c::Exit buang SEMUA pickup 50 m termasuk server (pintu #52 + #53, PC matikan dua-dua); ped pemain lain
+  CCivilianPed mati jatuhkan senjata jadi pickup (CTaskSimpleDead -> CreateDeadPedWeaponPickups): bDoesntDropWeaponsWhenDead;
+  object_model_kind: model tanpa CColModel = tiada maklumat (CEntity::GetBoundRect baca NULL) = tanda soal.
+- Ujian: mc_test.pwn /s14 25 langkah (~68 s), game palsu CPickups (620 slot, semakan 6 frame, jenis 2 / 3 / 14, hati + Desert
+  Eagle) + radar 250 slot, phase/s14.client + .server, tools/marker_check (27 kes luar talian), tools/net_test/offline_rpc.h
+  dikongsi dengan rpc_check.cpp. MC_SAMP_PHASE S14, 53 pintu 38 fail.
+- CI: 0073f3f uji satu fasa s14 51024582420 lulus kali pertama; 5912654 PAWN 51025448756 + iOS 51025448615 lulus (unit gagal 0);
+  ujian penuh 51025448611 gagal satu semakan S13 sahaja (nilai seretan terakhir dipapar 1.45 bukan 1.50: ikut masa), corak
+  dibaiki d557bbf, ujian penuh 51031802977 lulus.
+- DIJUMPA (penting, belum dibuat): S0 matikan 14 fungsi single player sahaja; baki RET client lama ApplyGlobalPatches belum
+  dipindah: hadiah kereta (armor / shotgun / nyawa), kereta parkir, orang dalam bangunan, kapal terbang + ambulans + bomba, "Wasted",
+  lapar. Trafik + orang jalan TIADA: main.scm SA-MP (md5 ab72a2f3) tulis 01EB 0.0 + 03DE 0.0 dua kali (kedua selepas WAIT 0, jadi
+  menang atas CGame::Process MS_Traffic = 1.0 frame pertama) + 01E8 / 022B seluruh peta; kotak bantuan dibersih skrip setiap 0.1 s.
+  Senarai F1-F10 docs/SAMP_TERTINGGAL.md, cadangan batch S14d sebelum S15. Rujukan penuh tampalan PC: repo awam
+  ghosty2004/sa-engine samp-rs/docs/re/data/gta-patches-r4-annotated.csv (384 baris) + docs/phase3/trace-notes.md.

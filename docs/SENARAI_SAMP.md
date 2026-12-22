@@ -132,6 +132,13 @@ PAWN bila ada server.
   di skrin), edit objek dunia / objek pemain (RPC 117: kemas kini 4 kali sesaat, simpan, batal), edit objek pada badan
   (RPC 116, skala juga), CancelEdit; gema kedudukan sendiri dari server diabai supaya objek tak tersentak. **S13 habis.**
   Seterusnya **S14** pickup + checkpoint + peta (95, 63, 131, 107, 37, 38, 39, 56, 144, 119).
+- **S14 pickup + checkpoint + peta (22 Dis petang) siap, CI 5912654** (`mc/samp/test/S14_PANDUAN.md`, `/s14`; teras baru
+  `pickups.cpp` + `map_markers.cpp`, jambatan baru `pickup_gta.cpp` + `map_marker_gta.cpp`, pintu baru #50 CPickup::Update,
+  #51 PlaceRedMarker, #52 + #53 Interior_c): pickup GTA sebenar macam PC (senjata / nyawa / armor diberi GTA, jenis 14
+  kenderaan, 131 terus + setiap 2.1 s), silinder + checkpoint lumba GTA dengan petak merah radar, 100 ikon peta (4 gaya,
+  warna jenis 0, ikon yang crash jadi ikon duit), klik peta jeda -> 119. Tiada UI baru. **S14 habis.** Dijumpa: benda
+  single player GTA (hadiah kereta, kereta parkir, orang dalam bangunan, ...) belum dimatikan dalam mod SA-MP,
+  `docs/SAMP_TERTINGGAL.md` bahagian F = cadangan batch **S14d** sebelum **S15** gang zone + label 3D (108, 120, 121, 85, 36, 58, 17).
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -548,16 +555,17 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 95 | PlayerCreatePickup | RPC server → client | belum | belum | belum | belum |
-| 63 | PlayerDestroyPickup | RPC server → client | belum | belum | belum | belum |
-| 107 | SetCheckpoint | RPC server → client | belum | belum | belum | belum |
-| 37 | DisableCheckpoint | RPC server → client | belum | belum | belum | belum |
-| 38 | SetRaceCheckpoint | RPC server → client | belum | belum | belum | belum |
-| 39 | DisableRaceCheckpoint | RPC server → client | belum | belum | belum | belum |
-| 56 | SetPlayerMapIcon | RPC server → client | belum | belum | belum | belum |
-| 144 | RemovePlayerMapIcon | RPC server → client | belum | belum | belum | belum |
-| 131 | OnPlayerPickUpPickup | RPC client → server | belum | belum | belum | belum |
-| 119 | OnPlayerClickMap | RPC client → server | belum | belum | belum | belum |
+| 95 | PlayerCreatePickup | RPC server → client | siap (CI 5912654) | belum | belum | belum |
+| 63 | PlayerDestroyPickup | RPC server → client | siap (CI 5912654) | belum | belum | belum |
+| 107 | SetCheckpoint | RPC server → client | siap (CI 5912654) | belum | belum | belum |
+| 37 | DisableCheckpoint | RPC server → client | siap (CI 5912654) | belum | belum | belum |
+| 38 | SetRaceCheckpoint | RPC server → client | siap (CI 5912654) | belum | belum | belum |
+| 39 | DisableRaceCheckpoint | RPC server → client | siap (CI 5912654) | belum | belum | belum |
+| 56 | SetPlayerMapIcon | RPC server → client | siap (CI 5912654) | belum | belum | belum |
+| 144 | RemovePlayerMapIcon | RPC server → client | siap (CI 5912654) | belum | belum | belum |
+| 131 | OnPlayerPickUpPickup | RPC client → server | siap (CI 5912654) | belum | belum | belum |
+| 119 | OnPlayerClickMap | RPC client → server | siap (CI 5912654) | belum | belum | belum |
+| — | Pickup GTA sendiri dimatikan bila SA-MP ON: duit / senjata rawak rumah berperabot, buang pickup server masa keluar rumah (pintu #52, #53), senjata pemain lain yang mati | kelakuan | siap (CI 5912654) | belum | belum | belum |
 
 ## S15 Gang zone + label 3D (7)
 
