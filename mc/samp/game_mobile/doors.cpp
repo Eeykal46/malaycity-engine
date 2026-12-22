@@ -17,6 +17,7 @@
 #include "../core/object_edit.h"
 #include "../core/objects.h"
 #include "../core/world.h"
+#include "../core/world_bounds.h"
 
 #include "Code/Collision/ColModel.h"
 #include "Code/Core/Clock.h"
@@ -168,6 +169,7 @@ extern "C" void mc_samp_every_frame(void)
     mcsamp::object_edit_process();   // S13: editor objek (kemas kini berkala, sasaran hilang) + mod pilih objek
     mcsamp::pickups_process();       // S14a: masa sentuhan pickup, jenis 14 (kenderaan)
     mcsamp::map_markers_process();   // S14b: silinder checkpoint (sebelum C3dMarkers::Update frame ni)
+    mcsamp::world_bounds_process();  // S15c: pemain di luar sempadan ditolak balik (sebelum fizik GTA frame ni)
     mcsamp::trace_stage("SA-MP frame: server world (time, weather)");
     apply_server_world();
     // pengesan crash: crash lepas ni = dalam GTA (dunia, fizik, render), backtrace tunjuk fungsi GTA
@@ -191,9 +193,10 @@ extern "C" void mc_samp_draw_2d(void)
     if (!mc_samp_active())
         return;
 
-    mcsamp::trace_stage("SA-MP 2D: nametags + textdraws + object editor + status text");
+    mcsamp::trace_stage("SA-MP 2D: 3D labels + nametags + textdraws + object editor + status text");
     if (!gMobileMenu.IsActive())
     {
+        mcsamp::game::draw_labels();    // S15b: label 3D server, bawah nametag
         mcsamp::game::draw_nametags();  // S3: nametag gaya B, di bawah teks GTA (CFont dilukis lepas ni)
         mcsamp::game::draw_textdraws();  // S11b: textdraw server di atas nametag (R5: semua id, turutan id)
         mcsamp::game::draw_object_edit();  // S13: pemegang X / Y / Z editor objek, kurungan mod pilih objek

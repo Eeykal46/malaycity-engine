@@ -711,5 +711,21 @@ int radar_icon_create(const float pos[3], int sprite, uint32_t rgba, int scale, 
 void radar_icon_destroy(int icon);
 float ground_height(float x, float y);  // CWorld::FindGroundZForCoord: 20.0 bila kolisi di situ belum dimuat (jauh)
 
+// ---- S15b label 3D (teras labels.cpp; jambatan nametags_gta.cpp + vehicle_gta.cpp)
+bool remote_head(uint16_t id, float pos[3]);  // kepala (tulang 8, titik nametag) pemain lain dalam strim, false = tiada
+bool vehicle_point(uint16_t id, const float offset[3], float pos[3]);  // offset ikut paksi kenderaan -> dunia
+bool sight_clear(const float from[3], const float to[3]);  // tiada bangunan / objek di antara (arahan 06BD SA-MP PC)
+// ---- S15c SetPlayerWorldBounds (teras world_bounds.cpp; jambatan world_bounds_gta.cpp)
+struct BoundsBody
+{
+    float pos[3];
+    float speed[3];  // laju GTA (m setiap 1/50 s)
+    bool vehicle;    // kenderaan yang pemain pandu, bukan ped
+};
+bool local_bounds_body(BoundsBody &b);  // false = tiada ped, penumpang, atau game dijeda
+// Setiap frame di luar sempadan: laju baru + naik sedikit. Ped yang berdiri melompat dulu (animasi jalan GTA tulis semula
+// laju ped di tanah), macam SA-MP PC yang tekan butang lompat; senjata jadi tangan kosong.
+void local_bounds_push(const float speed[3]);
+
 }  // namespace game
 }  // namespace mcsamp

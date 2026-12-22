@@ -51,6 +51,9 @@ TEXTDRAW = pack("B2fI2fIBBIBB2fH3ffhh", 0x1B, 0.5, 1.5, 0xFFFFFFFF, 400.0, 20.0,
 MATERIAL = pack("BBH", 1, 0, 19341) + s8(b"egg_texts") + s8(b"easter_egg01") + pack("I", 0xFFFF0000)
 MATERIAL_TEXT = pack("BBB", 2, 1, 90) + s8(b"Arial") + pack("BBIIB", 24, 1, 0xFFFFFFFF, 0xFF000000, 1)
 TEXT = b"Hello {FF0000}red ~r~world~n~two \xe9\xff [e:heart]"
+# StringCompressor: "{33CCFF}Shop\n{FFFFFF}Press ~k~~CONVERSATION_YES~ \xe9"
+PACKED_TEXT = bytes.fromhex("7400be522bc15e13b676ab158f94f56621435f29158ac562b158ac7ca79d991bdfab6bfab6d5b67698c6255e558c9562a54b"
+                            "518c62ab6356956ab2adbe742100")
 
 RPCS = {
     11: pack("H", 1) + s8(b"New_Name") + b"\x01",
@@ -75,7 +78,7 @@ RPCS = {
     33: b"FDPIZA" + b"\0" * 26,
     34: pack("HIH", 5, 1, 999),
     35: pack("i", 6000),
-    36: pack("HI", 1, 0xFF0000FF) + POS + pack("fBHH", 50.0, 1, 0xFFFF, 0xFFFF) + b"\0",
+    36: pack("HI", 1, 0xFF0000FF) + POS + pack("fBHH", 50.0, 1, 0xFFFF, 0xFFFF) + PACKED_TEXT,
     37: b"",
     38: b"\x00" + POS + POS + pack("f", 5.0),
     39: b"",
@@ -112,7 +115,7 @@ RPCS = {
     82: b"\xff" + POS + POS + pack("iB", 1000, 1),
     83: Bits().flag(1).data(pack("I", 0xFF0000FF)).out(),
     84: pack("H", 7) + MATERIAL,
-    85: pack("H", 1),
+    85: pack("H", 5),
     86: Bits().data(pack("H", 1) + s8(b"DANCING") + s8(b"dnce_M_a") + pack("f", 4.1)).flag(1).flag(0).flag(0).flag(0)
         .data(pack("i", 0)).out(),
     87: pack("H", 1),
@@ -131,10 +134,13 @@ RPCS = {
     105: pack("H", 4) + s16(b"New ~g~text"),
     106: pack("HIIBB", 3, 0x02020202, 0x01010101, 5, 3),
     107: POS + pack("f", 3.0),
+    108: pack("H4fI", 5, 1900.0, 1300.0, 2000.0, 1400.0, 0x80FF0000),
     111: b"\x01",
     113: Bits().data(pack("HI", 1, 0)).flag(1).data(pack("iI", 18645, 2) + ZERO + ZERO + pack("3fII", 1, 1, 1, 0, 0)).out(),
     116: pack("I", 0),
     117: Bits().flag(0).data(pack("H", 7)).out(),
+    120: pack("H", 5),
+    121: pack("HI", 5, 0x8000FF00),
     122: pack("H", 7),
     123: pack("H", 3) + s8(b"MC {FF0000}1"),
     124: pack("I", 1),
@@ -231,7 +237,11 @@ def ui(event, args):
 
 OBJECT = pack("Hi", 7, 19341) + POS + ZERO + pack("fBHH", 200.0, 0, 0xFFFF, 0xFFFF) + b"\x01" + b"\x01" + MATERIAL
 WORLD = (rpc(44, OBJECT) + rpc(164, vehicle(3, 411)) + rpc(164, vehicle(6, 435)) + rpc(95, RPCS[95]) +
-         rpc(134, RPCS[134]) + rpc(61, RPCS[61]) + frame())
+         rpc(134, RPCS[134]) + rpc(61, RPCS[61]) + rpc(108, RPCS[108]) + rpc(36, RPCS[36]) + frame())
+
+
+def label(lid, player, vehicle):
+    return rpc(36, pack("HI", lid, 0xFF3355FF) + pack("3f", 0.0, 0.0, 0.5) + pack("fBHH", 50.0, 1, player, vehicle) + PACKED_TEXT)
 
 
 def main(folder):
@@ -243,6 +253,10 @@ def main(folder):
         files["packet_%03d" % n] = WORLD + packet(n, d) + frame() + packet(n, d) + frame(20)
     PACKETS[207] = on_foot(weapon=24, keys=8, walk=True)
     files["packet_207"] = WORLD + packet(207, PACKETS[207]) + frame() + packet(207, on_foot(surf=3)) + frame(20)
+    # S15: label pada pemain + kenderaan, pemain di luar sempadan (berjalan kaki, lepas tu memandu)
+    files["labels_attached"] = WORLD + label(2, 1, 0xFFFF) + label(1026, 0xFFFF, 3) + label(4, 5, 3) + frame(20)
+    files["world_bounds"] = (WORLD + rpc(17, pack("4f", 1950.0, 1900.0, 1400.0, 1300.0)) + frame(20) + rpc(70, RPCS[70]) + act(2) +
+                             frame(20) + rpc(17, pack("4f", 1990.0, 1970.0, 1400.0, 1350.0)) + frame(20))
     # pemain lain: setiap aksi khas, animasi sync (ID + bendera), senjata + bidik
     moves = b""
     for action in (1, 2, 5, 6, 7, 8, 10, 11, 13, 20, 21, 22, 23, 24, 25, 68, 0):

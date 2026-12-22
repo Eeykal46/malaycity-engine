@@ -30,6 +30,7 @@ void reset_weapon_skills();        // state_gta.cpp: skil senjata balik ke lalai
 void head_look_local(uint32_t now);
 void head_look_remote(uint16_t id, CPed *ped, uint32_t now);
 void head_look_reset(uint16_t id);
+void draw_labels();                // S15b: label 3D server (nametags_gta.cpp), pas 2D GTA sebelum nametag
 void draw_nametags();              // pas 2D GTA (pintu mc_samp_draw_2d)
 void draw_textdraws();             // S11b: textdraw fon 0-5, pas 2D GTA lepas nametag (textdraw_gta.cpp)
 // S11d (model_preview_gta.cpp): textdraw fon 5 dilukis ke tekstur 256 x 256 RGBA (NULL = tiada lukisan, sebab dalam

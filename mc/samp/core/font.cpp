@@ -18,6 +18,7 @@ namespace
 {
 constexpr int First = 32, Count = 224;  // cp1252 32..255 (gelembung chat server Portugis / Sepanyol / Turki ada aksen)
 constexpr int Padding = 2;             // piksel kosong antara glyph dalam atlas (penapis linear)
+constexpr int16_t KernUnknown = INT16_MIN;
 
 stbtt_fontinfo *info_of(std::vector<uint8_t> &v)
 {
@@ -35,6 +36,24 @@ int next_pow2(int v)
     while (p < v)
         p <<= 1;
     return p;
+}
+
+// Liputan 6 salinan glyph yang beralih o piksel, digabung macam dilukis satu atas satu: 1 - (1 - a1)(1 - a2)...
+void bake_outline(const uint8_t *glyph, int w, int h, int o, uint8_t *out, int stride)
+{
+    static const int Dirs[6][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}};
+    for (int y = 0; y < h + 2 * o; ++y)
+        for (int x = 0; x < w + 2 * o; ++x)
+        {
+            float clear = 1.0f;
+            for (const int *d : Dirs)
+            {
+                const int gx = x - o - d[0] * o, gy = y - o - d[1] * o;
+                if (gx >= 0 && gy >= 0 && gx < w && gy < h)
+                    clear *= 1.0f - glyph[(size_t)gy * stride + gx] / 255.0f;
+            }
+            out[(size_t)y * stride + x] = (uint8_t)(255.0f * (1.0f - clear) + 0.5f);
+        }
 }
 }  // namespace
 
@@ -59,16 +78,17 @@ bool Font::load(const char *asset_path)
         Info.clear();
         return false;
     }
+    Kerning.assign((size_t)Count * Count, KernUnknown);
     Size = 0.0f;
     mc_samp_log("font: %s loaded (%u bytes)", asset_path, (unsigned)size);
     return true;
 }
 
-bool Font::bake(float em_px)
+bool Font::bake(float em_px, int outline_px)
 {
-    if (!loaded() || em_px < 4.0f || em_px > 200.0f)
+    if (!loaded() || em_px < 4.0f || em_px > 200.0f || outline_px < 0 || outline_px > 32)
         return false;
-    if (std::fabs(em_px - Size) < 0.001f && !Atlas.empty())
+    if (std::fabs(em_px - Size) < 0.001f && outline_px == OutlinePx && !Atlas.empty())
         return true;
     stbtt_fontinfo *info = info_of(Info);
     Scale = stbtt_ScaleForMappingEmToPixels(info, em_px);
@@ -78,30 +98,12 @@ bool Font::bake(float em_px)
     Descent = (int)std::lround(-desc * Scale);
     LineGap = (int)std::lround(gap * Scale);
 
-    // susun glyph dalam rak (kiri ke kanan, baris baru bila penuh)
-    int boxes[Count][4];
+    // susun glyph dalam rak (kiri ke kanan, baris baru bila penuh): glyph biasa dulu, lepas tu garis luar
     int width = em_px > 60.0f ? 1024 : 512, x = Padding, y = Padding, row = 0;
-    for (int i = 0; i < Count; ++i)
-    {
-        Glyph &g = Glyphs[i];
-        g = Glyph();
-        const int c = (int)unicode_cp1252((unsigned char)(First + i));  // 0 = tiada aksara
-        int *b = boxes[i];
-        b[0] = b[1] = b[2] = b[3] = 0;
-        g.present = c == ' ' || (c != 0 && c != 0x7F && stbtt_FindGlyphIndex(info, c) != 0);
-        if (!g.present)
-            continue;
-        int adv = 0, lsb = 0;
-        stbtt_GetCodepointHMetrics(info, c, &adv, &lsb);
-        g.advance = adv * Scale;
-        stbtt_GetCodepointBitmapBoxSubpixel(info, c, Scale, Scale, 0.0f, 0.0f, &b[0], &b[1], &b[2], &b[3]);
-        const int w = b[2] - b[0], h = b[3] - b[1];
-        g.x0 = b[0];
-        g.y0 = b[1];
-        g.x1 = b[2];
-        g.y1 = b[3];
+    auto place = [&](Glyph &g) {
+        const int w = g.x1 - g.x0, h = g.y1 - g.y0;
         if (w <= 0 || h <= 0)
-            continue;
+            return;
         if (x + w + Padding > width)
         {
             x = Padding;
@@ -113,6 +115,32 @@ bool Font::bake(float em_px)
         x += w + Padding;
         if (h > row)
             row = h;
+    };
+    for (int i = 0; i < Count; ++i)
+    {
+        Glyph &g = Glyphs[i];
+        g = Glyph();
+        const int c = (int)unicode_cp1252((unsigned char)(First + i));  // 0 = tiada aksara
+        g.present = c == ' ' || (c != 0 && c != 0x7F && stbtt_FindGlyphIndex(info, c) != 0);
+        if (!g.present)
+            continue;
+        int adv = 0, lsb = 0;
+        stbtt_GetCodepointHMetrics(info, c, &adv, &lsb);
+        g.advance = adv * Scale;
+        stbtt_GetCodepointBitmapBoxSubpixel(info, c, Scale, Scale, 0.0f, 0.0f, &g.x0, &g.y0, &g.x1, &g.y1);
+        place(g);
+    }
+    for (int i = 0; i < Count; ++i)
+    {
+        Glyph &o = Outlines[i];
+        o = Glyphs[i];
+        if (outline_px == 0 || o.x1 <= o.x0 || o.y1 <= o.y0)
+            continue;
+        o.x0 -= outline_px;
+        o.y0 -= outline_px;
+        o.x1 += outline_px;
+        o.y1 += outline_px;
+        place(o);
     }
     const int height = next_pow2(y + row + Padding);
     AtlasW = width;
@@ -126,8 +154,13 @@ bool Font::bake(float em_px)
             continue;
         stbtt_MakeCodepointBitmapSubpixel(info, &Atlas[(size_t)g.ay * width + g.ax], w, h, width, Scale, Scale, 0.0f,
                                           0.0f, (int)unicode_cp1252((unsigned char)(First + i)));
+        if (outline_px > 0)
+            bake_outline(&Atlas[(size_t)g.ay * width + g.ax], w, h, outline_px,
+                         &Atlas[(size_t)Outlines[i].ay * width + Outlines[i].ax], width);
     }
     Missing = Glyphs['?' - First];
+    MissingOutline = Outlines['?' - First];
+    OutlinePx = outline_px;
     Size = em_px;
     ++Generation;
     mc_samp_log("font: atlas %dx%d for %.1f px (ascent %d, descent %d, line gap %d)", AtlasW, AtlasH, em_px, Ascent,
@@ -142,11 +175,21 @@ const Glyph &Font::glyph(unsigned char c) const
     return Glyphs[c - First];
 }
 
+const Glyph &Font::outline(unsigned char c) const
+{
+    if (c < First || !Outlines[c - First].present)
+        return MissingOutline;
+    return Outlines[c - First];
+}
+
 float Font::kern(unsigned char a, unsigned char b) const
 {
-    if (!loaded())
+    if (!loaded() || a < First || b < First)
         return 0.0f;
-    return stbtt_GetCodepointKernAdvance(info_of(Info), (int)unicode_cp1252(a), (int)unicode_cp1252(b)) * Scale;
+    int16_t &k = Kerning[(size_t)(a - First) * Count + (b - First)];
+    if (k == KernUnknown)
+        k = (int16_t)stbtt_GetCodepointKernAdvance(info_of(Info), (int)unicode_cp1252(a), (int)unicode_cp1252(b));
+    return k * Scale;
 }
 
 float Font::measure(const char *text) const

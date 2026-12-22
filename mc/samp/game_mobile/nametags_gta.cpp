@@ -9,10 +9,13 @@
 // objek, disimpan 150 ms setiap pemain) ikut InitGame. Pemain jauh dilukis dulu, dekat di atas.
 // S4: gelembung chat (RPC 59, mc/samp/core/chat.cpp) atas nametag di titik sauh yang sama, ikut jarak gelembung sendiri
 // (bukan jarak / garis pandang nametag), juga bila nametag disorok.
+// S15b: label 3D server (mc/samp/core/labels.cpp pilih + letak) dengan fon + atlas yang sama, semua label satu kumpulan.
 #include "remote_gta.h"
 
 #include "mc_samp.h"
 #include "../core/chat.h"
+#include "../core/game.h"
+#include "../core/labels.h"
 #include "../core/nametags.h"
 #include "../core/network.h"
 #include "../core/remote_players.h"
@@ -106,21 +109,37 @@ bool line_of_sight(uint16_t id, const CVector &head, const CVector &camera, uint
     return c.clear;
 }
 
+// Glyph atlas nametag dikumpul dalam penimbal CSprite2d (dilukis sendiri bila penuh) antara begin dan end
+void glyphs_begin()
+{
+    if (!CSprite2d::IsVertexBufferEmpty())
+        CSprite2d::RenderVertexBuffer();
+    RwRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, (void *)TRUE);
+    RwRenderStateSet(rwRENDERSTATETEXTURERASTER, (void *)RwTextureGetRaster(Atlas));
+}
+
+void glyphs_add(const mcsamp::TagDraw &d, float dx, float dy)
+{
+    for (const mcsamp::TagGlyph &g : d.glyphs)
+        CSprite2d::AddToBuffer(CRect(g.x0 + dx, g.y0 + dy, g.x1 + dx, g.y1 + dy), color(g.rgba), g.u0, g.v0, g.u1, g.v0,
+                               g.u0, g.v1, g.u1, g.v1);
+}
+
+void glyphs_end()
+{
+    CSprite2d::RenderVertexBuffer();
+    RwRenderStateSet(rwRENDERSTATETEXTURERASTER, NULL);
+}
+
 void draw_one(const mcsamp::TagDraw &d)
 {
     for (const mcsamp::TagRect &r : d.rects)
         CSprite2d::DrawRect(CRect(r.x0, r.y0, r.x1, r.y1), color(r.rgba));
     if (d.glyphs.empty())
         return;
-    if (!CSprite2d::IsVertexBufferEmpty())
-        CSprite2d::RenderVertexBuffer();
-    RwRenderStateSet(rwRENDERSTATEVERTEXALPHAENABLE, (void *)TRUE);
-    RwRenderStateSet(rwRENDERSTATETEXTURERASTER, (void *)RwTextureGetRaster(Atlas));
-    for (const mcsamp::TagGlyph &g : d.glyphs)
-        CSprite2d::AddToBuffer(CRect(g.x0, g.y0, g.x1, g.y1), color(g.rgba), g.u0, g.v0, g.u1, g.v0, g.u0, g.v1, g.u1,
-                               g.v1);
-    CSprite2d::RenderVertexBuffer();
-    RwRenderStateSet(rwRENDERSTATETEXTURERASTER, NULL);
+    glyphs_begin();
+    glyphs_add(d, 0.0f, 0.0f);
+    glyphs_end();
 }
 }  // namespace
 
@@ -161,6 +180,45 @@ RwTexture *alpha_texture(const uint8_t *alpha, int width, int height)
     RwTextureSetFilterMode(t, rwFILTERLINEAR);
     RwTextureSetAddressing(t, rwTEXTUREADDRESSCLAMP);
     return t;
+}
+
+bool remote_head(uint16_t id, float pos[3])
+{
+    CPed *ped = remote_ped_of(id);
+    if (!ped || !ped->GetRwObject())
+        return false;
+    RwV3d bone = {0.0f, 0.0f, 0.0f};
+    ped->GetBonePosition(bone, BoneTag, false);
+    pos[0] = bone.x;
+    pos[1] = bone.y;
+    pos[2] = bone.z;
+    return true;
+}
+
+bool sight_clear(const float from[3], const float to[3])
+{
+    return CWorld::GetIsLineOfSightClear(CVector(from[0], from[1], from[2]), CVector(to[0], to[1], to[2]), true, false,
+                                         false, true, false, false, false);
+}
+
+void draw_labels()
+{
+    if (state() != State::Connected)
+        return;
+    const std::vector<LabelSpot> &spots = labels_visible();
+    if (spots.empty())
+        return;
+    const float sh = (float)RsGlobal.screenHeight, scale = nametag_scale(sh);
+    const Font *font = nametag_font(sh);
+    if (!font || !upload(*font))
+        return;
+    glyphs_begin();
+    for (const LabelSpot &s : spots)
+    {
+        label_layout(*font, scale, s.label->text.c_str(), s.label->color, Draw);
+        glyphs_add(Draw, std::round(s.x), std::round(s.y));
+    }
+    glyphs_end();
 }
 
 void draw_nametags()

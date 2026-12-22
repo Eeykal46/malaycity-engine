@@ -29,7 +29,7 @@ struct TagGlyph
 struct TagDraw
 {
     std::vector<TagRect> rects;    // dilukis dulu, ikut urutan
-    std::vector<TagGlyph> glyphs;  // lepas tu: garis hitam dulu, teks warna di atas
+    std::vector<TagGlyph> glyphs;  // lepas tu, ikut urutan: garis hitam setiap baris, teks warna di atasnya
     void clear()
     {
         rects.clear();
@@ -64,4 +64,9 @@ void nametag_layout(const Font &font, float scale, float ax, float ay, const Nam
 // gelembung 3 px atas titik sauh nametag. Kod warna {RRGGBB} dalam teks. text cp1252 (ASCII dilukis; lain '?').
 // Ditambah ke out (tak dikosongkan dulu).
 void bubble_layout(const Font &font, float scale, float ax, float ay, const char *text, uint32_t rgba, TagDraw &out);
+
+// S15b label 3D (RPC 36) gaya SA-MP PC dengan fon nametag: titik sauh (0, 0) = tengah atas teks, setiap baris ("\n") di
+// tengah, tiada balutan, tinggi baris 11 px. Kod {RRGGBB} tukar warna aksara seterusnya dengan alfa penuh; garis hitam
+// hanya bila alfa warna label FF. Pemanggil alihkan hasil ke titik skrin (piksel penuh).
+void label_layout(const Font &font, float scale, const char *text, uint32_t rgba, TagDraw &out);
 }  // namespace mcsamp

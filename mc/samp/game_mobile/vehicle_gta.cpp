@@ -285,6 +285,18 @@ void vehicle_position(uint16_t id, float x, float y, float z)
     v->Teleport(CVector(x, y, z), false);
 }
 
+bool vehicle_point(uint16_t id, const float offset[3], float pos[3])
+{
+    CVehicle *v = vehicle_of(id);
+    if (!v)
+        return false;
+    const CVector p = v->GetMatrix() * CVector(offset[0], offset[1], offset[2]);
+    pos[0] = p.x;
+    pos[1] = p.y;
+    pos[2] = p.z;
+    return true;
+}
+
 void vehicle_zangle(uint16_t id, float angle)
 {
     CVehicle *v = vehicle_of(id);

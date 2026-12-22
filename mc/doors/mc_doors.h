@@ -263,6 +263,10 @@ int mc_samp_swim(void *ped, void *task);
 // (game_mobile/map_marker_gta.cpp).
 void mc_samp_map_click(float x, float y);
 
+// S15a CRadar::DrawRadarGangOverlay (radar dalam game + peta menu jeda), baris pertama: zon geng server dilukis di sini.
+// 1 = SA-MP ON, kawasan perang geng GTA tak dilukis. Definisi: game_mobile/gang_zone_gta.cpp.
+int mc_samp_gang_zones(void);
+
 // S12f jarak lukis objek server (CreateObject DrawDistance, client lama UJI42): baris pertama
 // CRenderer::SetupEntityVisibility + CVisibilityPlugins::RenderEntity lewat MC_SAMP_DRAW_DISTANCE(entiti) di bawah.
 // begin: objek server berjarak = jarak model disimpan dalam *saved + ditukar, pulang model (lain NULL); end: dipulihkan.

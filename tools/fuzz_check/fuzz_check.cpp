@@ -14,6 +14,8 @@
 #include "mc_samp.h"
 
 #include "../../mc/samp/core/chat.h"
+#include "../../mc/samp/core/gang_zones.h"
+#include "../../mc/samp/core/labels.h"
 #include "../../mc/samp/core/local_player.h"
 #include "../../mc/samp/core/map_markers.h"
 #include "../../mc/samp/core/nametags.h"
@@ -25,6 +27,7 @@
 #include "../../mc/samp/core/remote_players.h"
 #include "../../mc/samp/core/samp_core.h"
 #include "../../mc/samp/core/textdraws.h"
+#include "../../mc/samp/core/world_bounds.h"
 
 #include "RakNetworkFactory.h"
 #include "StringCompressor.h"
@@ -464,6 +467,7 @@ void frame(unsigned ms)
     mcsamp::object_edit_process();
     mcsamp::pickups_process();
     mcsamp::map_markers_process();
+    mcsamp::world_bounds_process();
     // yang jambatan GTA minta setiap frame untuk melukis
     mcsamp::GizmoDraw gizmo;
     mcsamp::object_edit_draw(gizmo);
@@ -480,6 +484,26 @@ void frame(unsigned ms)
             if (mcsamp::chat_bubble(id, b))
                 mcsamp::bubble_layout(*font, scale, 900.0f, 500.0f, b.text, b.rgba, draw);
         }
+        for (const mcsamp::LabelSpot &s : mcsamp::labels_visible())
+            mcsamp::label_layout(*font, scale, s.label->text.c_str(), s.label->color, draw);
+    }
+    for (const auto &it : mcsamp::gang_zones())
+    {
+        // radar 180 m di tempat spawn, dipusing ikut masa
+        const mcsamp::GangZone &z = it.second;
+        const float world[4][2] = {{z.x0, z.y0}, {z.x1, z.y0}, {z.x1, z.y1}, {z.x0, z.y1}};
+        const float turn = (float)(FakeNow / 1000000 % 6283) / 1000.0f, c = std::cos(turn), s = std::sin(turn);
+        float corner[4][2], polygon[8][2];
+        for (int i = 0; i < 4; i++)
+        {
+            const float x = (world[i][0] - 1958.0f) / 180.0f, y = (world[i][1] - 1343.0f) / 180.0f;
+            corner[i][0] = c * x + s * y;
+            corner[i][1] = -s * x + c * y;
+        }
+        const int n = mcsamp::clip_to_radar(corner, polygon);
+        for (int i = 0; i < n; i++)
+            if (!(std::fabs(polygon[i][0]) < 1.001f) || !(std::fabs(polygon[i][1]) < 1.001f))
+                broken("a gang zone leaves the radar", std::to_string(it.first).c_str());
     }
     if (!mcsamp::textdraws_hidden())
         for (int i = 0; i < mcsamp::MaxTextDraws; i++)

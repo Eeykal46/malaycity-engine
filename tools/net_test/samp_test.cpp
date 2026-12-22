@@ -44,6 +44,7 @@
 //        S14: mapclick:<x>:<y> (pemain letak penanda destinasi atas peta jeda GTA, pintu #51)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   semakan S9c: none:<a>|<b>|... (TIADA baris log yang mengandungi semua bahagian, contoh mesej untuk pemain lain)
+//   semakan S15: order:<a>|<b> (baris pertama dengan a muncul sebelum baris pertama dengan b)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
 //        kali seterusnya: SPAWN. Selang 1.5 s. bot_spawn: terus SPAWN kelas 0 (S3). walk: game palsu hantar sync
 //        on-foot berjalan dalam bulatan 3 m (S3, pemain lain nampak bot bergerak).
@@ -56,7 +57,9 @@
 #include "../../mc/samp/core/textdraws.h"
 #include "../../mc/samp/core/objects.h"
 #include "../../mc/samp/core/game.h"
+#include "../../mc/samp/core/labels.h"
 #include "../../mc/samp/core/map_markers.h"
+#include "../../mc/samp/core/world_bounds.h"
 #include "../../mc/samp/core/object_edit.h"
 #include "../../mc/samp/core/pickups.h"
 
@@ -584,6 +587,13 @@ bool check(const std::string &s)
         return has_all(value);  // satu baris log yang mengandungi semua bahagian "a|b|c"
     if (kind == "none")
         return !has_all(value);  // S9c: TIADA baris log yang mengandungi semua bahagian "a|b|c"
+    if (kind == "order")
+    {
+        // order:<a>|<b> = baris pertama yang mengandungi a muncul sebelum baris pertama yang mengandungi b
+        const size_t u = value.find('|');
+        size_t a = 0, b = 0;
+        return u != std::string::npos && has_line(value.substr(0, u), 0, &a) && has_line(value.substr(u + 1), 0, &b) && a < b;
+    }
     if (kind == "count")
     {
         // count:<n>:<teks> = sekurang-kurangnya n baris log mengandungi teks
@@ -811,6 +821,8 @@ int main(int argc, char **argv)
         mcsamp::object_edit_process();  // S13: editor objek + mod pilih objek
         mcsamp::pickups_process();      // S14a
         mcsamp::map_markers_process();  // S14b + S14c
+        mcsamp::world_bounds_process();  // S15c
+        mcsamp::labels_visible();        // S15b (telefon: pas 2D GTA)
         touch_frame();
         mcsamp::GizmoDraw gizmo;
         mcsamp::object_edit_draw(gizmo);  // susun atur pemegang (telefon: pas 2D GTA)

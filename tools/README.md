@@ -24,6 +24,9 @@ Skrip build, semak data, salin upstream.
   (RakClient palsu, dikongsi dengan `rpc_check.cpp`).
 - `audit_check/audit_check.cpp`: perkara kecil dari semakan S0-S14 (baris chat, nametag bot, gelembung, huruf cp1252, objek
   dilekat tanpa ikut putaran, bahan model 0 / -1, teks bahan, HUD mabuk) tanpa server.
+- `label_check/label_check.cpp`: zon geng, label 3D + sempadan dunia S15 tanpa server (pemotongan zon pada radar yang
+  berpusing lawan kiraan baris demi baris, lekatan pemain / kenderaan, garis pandang, baris + kod warna teks, tolakan
+  sempadan, paket salah).
 - `fuzz_check/`: ujian fuzz teras SA-MP (`mc/samp/core`) dengan AddressSanitizer + UndefinedBehaviorSanitizer: RPC, paket
   sync, mesej mcui, sentuhan + frame rawak, setiap JSON ke mcui mesti sah. `build.sh <folder>` bina, `seeds.py <folder>` =
   satu paket sah setiap jenis. `raknet_fuzz.cpp`: datagram + paket RPC rawak ke RakNet vendor. `check_ui.py`: setiap

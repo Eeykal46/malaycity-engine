@@ -3306,6 +3306,108 @@ float ground_height(float x, float y)
     return dx * dx + dy * dy < 300.0f * 300.0f ? 13.5f : 20.0f;  // 20 = kolisi di situ belum dimuat (GTA)
 }
 
+// ---- S15b label 3D palsu: kepala 0.7 m atas tengah ped, dinding 19353 (3.5 m) menghalang pandangan
+bool remote_head(uint16_t id, float pos[3])
+{
+    if (id >= 1004 || !Remotes[id].present)
+        return false;
+    const FakeRemote &r = Remotes[id];
+    const bool seated = r.vehicle != 0xFFFF && Vehicles[r.vehicle].exists;
+    pos[0] = seated ? Vehicles[r.vehicle].x : r.x;
+    pos[1] = seated ? Vehicles[r.vehicle].y : r.y;
+    pos[2] = (seated ? Vehicles[r.vehicle].z : r.z) + 0.7f;
+    return true;
+}
+
+bool vehicle_point(uint16_t id, const float offset[3], float pos[3])
+{
+    if (id >= 2000 || !Vehicles[id].exists)
+        return false;
+    surf_world(Vehicles[id], offset[0], offset[1], offset[2], pos[0], pos[1], pos[2]);
+    return true;
+}
+
+bool sight_clear(const float from[3], const float to[3])
+{
+    fake_numbers("sight_clear", {from[0], from[1], from[2], to[0], to[1], to[2]}, {});
+    float d[3], n2 = 0.0f;
+    for (int i = 0; i < 3; ++i)
+    {
+        d[i] = to[i] - from[i];
+        n2 += d[i] * d[i];
+    }
+    for (uint16_t id = 0; id < 2000; ++id)
+    {
+        mcsamp::ObjectState s;
+        if (!FakeObjects[id] || !mcsamp::object_state(id, s) || s.model != 19353)
+            continue;
+        float along = 0.0f, away = 0.0f;
+        for (int i = 0; i < 3; ++i)
+            along += n2 > 0.0f ? (FakePoses[id].pos[i] - from[i]) * d[i] / n2 : 0.0f;
+        for (int i = 0; i < 3; ++i)
+        {
+            const float off = FakePoses[id].pos[i] - from[i] - d[i] * along;
+            away += off * off;
+        }
+        if (along > 0.0f && along < 1.0f && away < 1.7f * 1.7f)
+            return false;
+    }
+    return true;
+}
+
+// ---- S15c sempadan dunia palsu: ped yang pegun di luar melompat dulu (laju kecil), lepas tu bergerak ikut laju teras
+namespace
+{
+float BoundsSpeed[3];
+double BoundsPushAt;
+}  // namespace
+
+bool local_bounds_body(BoundsBody &b)
+{
+    if (P.dead || (InVehicle != 0xFFFF && Seat != 0))
+        return false;
+    b = BoundsBody();
+    b.vehicle = InVehicle != 0xFFFF;
+    b.pos[0] = P.x;
+    b.pos[1] = P.y;
+    b.pos[2] = P.z;
+    if (b.vehicle)
+    {
+        b.speed[0] = Vehicles[InVehicle].vx;
+        b.speed[1] = Vehicles[InVehicle].vy;
+        b.speed[2] = Vehicles[InVehicle].vz;
+    }
+    else if (seconds() - BoundsPushAt < 0.5)
+        std::copy(BoundsSpeed, BoundsSpeed + 3, b.speed);
+    return true;
+}
+
+void local_bounds_push(const float speed[3])
+{
+    fake_numbers("local_bounds_push", {}, {speed[0], speed[1], speed[2]});
+    const double now = seconds();
+    const float frames = now - BoundsPushAt < 0.5 ? (float)(now - BoundsPushAt) * 50.0f : 0.0f;
+    if (now - BoundsPushAt >= 0.5)
+        mc_samp_log("FAKE bounds push of the %s at %.1f %.1f", InVehicle != 0xFFFF ? "vehicle" : "player", P.x, P.y);
+    BoundsPushAt = now;
+    if (InVehicle != 0xFFFF)
+    {
+        FakeVehicle &v = Vehicles[InVehicle];
+        v.vx = speed[0];
+        v.vy = speed[1];
+        v.x += speed[0] * frames;
+        v.y += speed[1] * frames;
+        return;
+    }
+    if (Armed != 0)
+        armed_weapon(0);
+    std::copy(speed, speed + 3, BoundsSpeed);
+    if (speed[0] == 0.0f && speed[1] == 0.0f)
+        BoundsSpeed[0] = BoundsSpeed[1] = 0.02f;
+    P.x += speed[0] * frames;
+    P.y += speed[1] * frames;
+}
+
 void process()
 {
     pickups_tick();

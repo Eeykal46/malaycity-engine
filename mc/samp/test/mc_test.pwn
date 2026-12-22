@@ -155,10 +155,16 @@
 // udara); 6 ikon radar + peta (petak, rumah, duit x 2, hospital, semburan), tukar + buang satu. Langkah terakhir: buka
 // menu jeda > peta, tekan satu tempat (penanda merah), tutup menu = kau dipindah ke situ. Server cetak
 // OnPlayerPickUpPickup / OnPlayerEnterCheckpoint / OnPlayerEnterRaceCheckpoint / OnPlayerClickMap.
+// S15: zon geng + label 3D + sempadan dunia. Taip /s15 (~65 s, jalan sendiri): tiga zon di radar + peta (hijau keliling
+// kau, biru di barat, merah di timur laut), berkelip, berhenti, sorok, tukar warna; label 3D di utara (tiga baris tiga
+// warna, nama butang, separuh telus, jarak lukis 5 m, tukar teks), dinding: hanya label tanpa ujian garis pandang nampak,
+// label pada MC_Walker, pada Sultan yang dialih, pada diri sendiri (tak nampak), label pemain; sempadan 3 m keliling kau
+// (cuba lari keluar: melompat balik ke dalam + mesej), sempadan masa memandu Sultan ke timur, sempadan dibuang. Server
+// cetak sama ada kau di dalam sempadan.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S14"
+#define TEST_PHASE "S15"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -244,7 +250,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e", "s12f", "s13", "s14"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e", "s12f", "s13", "s14", "s15"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -5497,6 +5503,237 @@ public OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)
     return 1;
 }
 
+// ---- S15 zon geng + label 3D + sempadan dunia ----
+// GangZoneShowForPlayer / Flash / StopFlash / Hide (RPC 108, 121, 85, 120), Create3DTextLabel + label pemain + lekatan
+// (36), Delete (58), SetPlayerWorldBounds (17). Urutan jalan sendiri; pada langkah 13 + 15 pemain boleh cuba keluar sendiri.
+
+#define S15_RED 0xFF335580
+#define S15_GREEN 0x33FF6680
+#define S15_BLUE 0x33CCFF80
+
+new S15Zone[3] = {-1, ...}, S15Car = INVALID_VEHICLE_ID, S15Wall = INVALID_OBJECT_ID;
+new Text3D:S15Label[8] = {Text3D:INVALID_3DTEXT_ID, ...}, PlayerText3D:S15Mine[MAX_PLAYERS] = {PlayerText3D:INVALID_3DTEXT_ID, ...};
+new Float:S15Base[MAX_PLAYERS][3];
+
+forward TestS15Step(playerid, step);
+
+stock S15Go(playerid, step, delay)
+{
+    SetPVarInt(playerid, "s15", step);
+    SetTimerEx("TestS15Step", delay, false, "ii", playerid, step);
+}
+
+stock S15DestroyZones()
+{
+    for (new i = 0; i < sizeof S15Zone; i++)
+    {
+        if (S15Zone[i] != -1)
+        {
+            GangZoneDestroy(S15Zone[i]);
+            S15Zone[i] = -1;
+        }
+    }
+}
+
+stock S15DestroyLabels(playerid)
+{
+    for (new i = 0; i < sizeof S15Label; i++)
+    {
+        if (S15Label[i] != Text3D:INVALID_3DTEXT_ID)
+        {
+            Delete3DTextLabel(S15Label[i]);
+            S15Label[i] = Text3D:INVALID_3DTEXT_ID;
+        }
+    }
+    if (S15Mine[playerid] != PlayerText3D:INVALID_3DTEXT_ID)
+    {
+        DeletePlayer3DTextLabel(playerid, S15Mine[playerid]);
+        S15Mine[playerid] = PlayerText3D:INVALID_3DTEXT_ID;
+    }
+    if (S15Wall != INVALID_OBJECT_ID)
+    {
+        DestroyObject(S15Wall);
+        S15Wall = INVALID_OBJECT_ID;
+    }
+}
+
+stock S15Destroy(playerid)
+{
+    S15DestroyZones();
+    S15DestroyLabels(playerid);
+    if (S15Car != INVALID_VEHICLE_ID)
+    {
+        DestroyVehicle(S15Car);
+        S15Car = INVALID_VEHICLE_ID;
+    }
+    SetPlayerWorldBounds(playerid, 20000.0, -20000.0, 20000.0, -20000.0);
+}
+
+public TestS15Step(playerid, step)
+{
+    if (!IsPlayerConnected(playerid) || GetPVarInt(playerid, "s15") != step)
+    {
+        return 0;
+    }
+    new delay = 3000;
+    new Float:x = S15Base[playerid][0], Float:y = S15Base[playerid][1], Float:z = S15Base[playerid][2];
+    switch (step)
+    {
+        case 1:
+        {
+            S15Destroy(playerid);
+            GetPlayerPos(playerid, x, y, z);
+            S15Base[playerid][0] = x;
+            S15Base[playerid][1] = y;
+            S15Base[playerid][2] = z;
+            S15Zone[0] = GangZoneCreate(x - 100.0, y - 100.0, x + 100.0, y + 100.0);
+            S15Zone[1] = GangZoneCreate(x - 400.0, y - 100.0, x - 150.0, y + 100.0);
+            S15Zone[2] = GangZoneCreate(x + 110.0, y + 110.0, x + 170.0, y + 170.0);
+            GangZoneShowForPlayer(playerid, S15Zone[0], S15_GREEN);
+            GangZoneShowForPlayer(playerid, S15Zone[1], S15_BLUE);
+            GangZoneShowForPlayer(playerid, S15Zone[2], S15_RED);
+            S5bSay(playerid, "[TEST S15] step 1: radar + map: green square around you, light blue in the west, red in the north east");
+            delay = 6000;
+        }
+        case 2:
+        {
+            GangZoneFlashForPlayer(playerid, S15Zone[0], S15_RED);
+            S5bSay(playerid, "[TEST S15] step 2: the green square flashes red, twice a second");
+            delay = 4000;
+        }
+        case 3:
+        {
+            GangZoneStopFlashForPlayer(playerid, S15Zone[0]);
+            GangZoneHideForPlayer(playerid, S15Zone[1]);
+            GangZoneShowForPlayer(playerid, S15Zone[2], 0xFFFFFFAA);
+            S5bSay(playerid, "[TEST S15] step 3: the green square stops flashing, the blue one is gone, the red one is white");
+        }
+        case 4:
+        {
+            S15DestroyZones();
+            S5bSay(playerid, "[TEST S15] step 4: no more squares");
+            delay = 1500;
+        }
+        case 5:
+        {
+            S15Label[0] = Create3DTextLabel("{33CCFF}MALAYCITY\n{FFFFFF}3D text label\n{33FF66}three lines", 0xFFFFFFFF, x, y + 6.0,
+                                            z + 1.0, 40.0, 0, 0);
+            S15Label[1] = Create3DTextLabel("Press ~k~~CONVERSATION_YES~ here", 0xFFFFFFFF, x - 4.0, y + 7.0, z + 0.5, 40.0, 0, 0);
+            S15Label[2] = Create3DTextLabel("half transparent\nno outline", 0xFFFFFF80, x + 4.0, y + 7.0, z + 0.5, 40.0, 0, 0);
+            S15Label[3] = Create3DTextLabel("only within 5 m", 0xFF3355FF, x, y + 14.0, z + 1.0, 5.0, 0, 0);
+            S5bSay(playerid, "[TEST S15] step 5: 3D labels in the north: three coloured lines, a button name (left), half transparent (right)");
+            delay = 6000;
+        }
+        case 6:
+        {
+            Update3DTextLabelText(S15Label[0], 0xFF3355FF, "updated text: red\n{FFFFFF}then white");
+            S5bSay(playerid, "[TEST S15] step 6: the label in the middle has a new text");
+        }
+        case 7:
+        {
+            S15Wall = CreateObject(19353, x, y + 4.0, z + 0.8, 0.0, 0.0, 90.0);
+            S15Label[4] = Create3DTextLabel("behind the wall", 0x33CCFFFF, x, y + 9.0, z + 0.5, 40.0, 0, 1);
+            S15Label[5] = Create3DTextLabel("seen through the wall", 0x33FF66FF, x, y + 9.0, z + 1.2, 40.0, 0, 0);
+            S5bSay(playerid, "[TEST S15] step 7: a wall in the north: 'behind the wall' is hidden, 'seen through the wall' is not");
+            delay = 5000;
+        }
+        case 8:
+        {
+            DestroyObject(S15Wall);
+            S15Wall = INVALID_OBJECT_ID;
+            S5bSay(playerid, "[TEST S15] step 8: the wall is gone: both labels");
+        }
+        case 9:
+        {
+            S15Car = CreateVehicle(560, x + 6.0, y + 9.0, z, 90.0, 1, 1, -1);
+            S15Label[6] = Create3DTextLabel("label on the Sultan", 0x33CCFFFF, 0.0, 0.0, 0.0, 40.0, 0, 0);
+            Attach3DTextLabelToVehicle(S15Label[6], S15Car, 0.0, 0.0, 1.2);
+            S15Label[7] = Create3DTextLabel("label on you", 0xFF3355FF, 0.0, 0.0, 0.0, 40.0, 0, 0);
+            Attach3DTextLabelToPlayer(S15Label[7], playerid, 0.0, 0.0, 0.5);
+            S15Mine[playerid] = CreatePlayer3DTextLabel(playerid, "player label", 0x33FF66FF, x - 6.0, y + 9.0, z + 1.0, 40.0);
+            if (WalkerId != INVALID_PLAYER_ID)
+            {
+                Update3DTextLabelText(S15Label[3], 0xFFFFFFFF, "label on MC_Walker");
+                Attach3DTextLabelToPlayer(S15Label[3], WalkerId, 0.0, 0.0, 0.5);
+            }
+            S5bSay(playerid, "[TEST S15] step 9: labels on the Sultan (right), on MC_Walker, one only for you (left); the one on you is not seen");
+            delay = 5000;
+        }
+        case 10:
+        {
+            SetVehiclePos(S15Car, x + 2.0, y + 11.0, z);
+            S5bSay(playerid, "[TEST S15] step 10: the Sultan moved, its label too");
+        }
+        case 11:
+        {
+            S15DestroyLabels(playerid);
+            S5bSay(playerid, "[TEST S15] step 11: no more labels");
+            delay = 2000;
+        }
+        case 12:
+        {
+            SetPlayerPos(playerid, x, y, z);
+            SetPlayerWorldBounds(playerid, x + 4.0, x - 4.0, y + 4.0, y - 4.0);
+            S5bSay(playerid, "[TEST S15] step 12: world bounds 4 m around you: try to run out, you jump back in");
+            delay = 8000;
+        }
+        case 13:
+        {
+            SetPlayerPos(playerid, x + 7.0, y, z);
+            S5bSay(playerid, "[TEST S15] step 13: 3 m outside: thrown back to the west with a message");
+            delay = 4000;
+        }
+        case 14:
+        {
+            GetPlayerPos(playerid, x, y, z);
+            x -= S15Base[playerid][0];
+            printf("[TEST S15] player %.1f m east of the start, inside the bounds: %s", x, x < 4.3 ? "yes" : "NO");
+            x = S15Base[playerid][0];
+            y = S15Base[playerid][1];
+            z = S15Base[playerid][2];
+            SetVehiclePos(S15Car, x, y + 3.0, z);
+            SetVehicleZAngle(S15Car, 270.0);
+            SetPlayerWorldBounds(playerid, x + 10.0, x - 10.0, y + 30.0, y - 30.0);
+            PutPlayerInVehicle(playerid, S15Car, 0);
+            delay = 1000;
+        }
+        case 15:
+        {
+            S5bSay(playerid, "[TEST S15] step 15: in the Sultan: drive east, the car is pushed back after 10 m");
+            delay = 8000;
+        }
+        case 16:
+        {
+            GetVehiclePos(S15Car, x, y, z);
+            x -= S15Base[playerid][0];
+            printf("[TEST S15] Sultan %.1f m east of the start, inside the bounds: %s", x, x < 11.0 ? "yes" : "NO");
+            x = S15Base[playerid][0];
+            y = S15Base[playerid][1];
+            z = S15Base[playerid][2];
+            SetPlayerWorldBounds(playerid, 20000.0, -20000.0, 20000.0, -20000.0);
+            SetPlayerPos(playerid, x + 15.0, y, z);
+            S5bSay(playerid, "[TEST S15] step 16: no bounds: you stay 15 m in the east");
+        }
+        case 17:
+        {
+            GetPlayerPos(playerid, x, y, z);
+            printf("[TEST S15] player %.1f m east of the start without bounds", x - S15Base[playerid][0]);
+            delay = 500;
+        }
+        default:
+        {
+            S15Destroy(playerid);
+            SetPlayerPos(playerid, x, y, z);
+            SetPVarInt(playerid, "s15", 99);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S15] done");
+            printf("[TEST S15] done: id %d, all S15 steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    S15Go(playerid, step + 1, delay);
+    return 1;
+}
+
 // ---- S11d gambar model (fon 5) ----
 // TextDrawSetPreviewModel / Rot / VehCol: medan RPC papar (134), jadi ubah = papar semula (macam SA-MP + open.mp).
 // Telefon lukis model ke tekstur 256 x 256 (pintu #1, awal frame) lalu lukis macam sprite. Kiri = ped (global), tengah =
@@ -6449,6 +6686,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         printf("[TEST S11B] sequence started by /s11b (id %d)", playerid);
         SetPVarInt(playerid, "s11b", 1);
         SetTimerEx("TestS11bStep", 1000, false, "i", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s15", true))
+    {
+        new now = GetPVarInt(playerid, "s15");
+        if (now > 0 && now < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S15] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S15] /s15 received: the gang zone, 3D label and world bounds test starts");
+        printf("[TEST S15] sequence started by /s15 (id %d)", playerid);
+        S15Go(playerid, 1, 1000);
         return 1;
     }
     if (!strcmp(cmdtext, "/s14", true))

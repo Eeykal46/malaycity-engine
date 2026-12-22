@@ -23,14 +23,14 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (137 pintu, 74 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026)
+## Senarai pintu (138 pintu, 75 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 23 Dis 2026)
 
 Asas SA-MP:
 
 | # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 1 | `Code/Core/Game.cpp` | `CGame::Process` (awal) | `mc_samp_every_frame();` | Kerja SA-MP setiap frame dalam game (client lama: `MainLoop` di awal `CGame::Process`); S11c: mod pilih TextDraw (HUD + kawalan GTA disorok, `textdraws_process`); S11d: gambar model fon 5 dilukis ke tekstur RGBA 256 x 256 di sini (kamera RW sendiri, sebelum kamera utama + cermin + bayang frame ni). |
-| 2 | `Code/Core/Main.cpp` | `Render2dStuff` (sebelum `CFont::RenderFontBuffer`) | `mc_samp_draw_2d();` | Lukis 2D SA-MP: teks status S0, nametag S3 (gaya B, `game_mobile/nametags_gta.cpp`), textdraw S11b (`game_mobile/textdraw_gta.cpp`, lepas nametag; S11c warna hover). |
+| 2 | `Code/Core/Main.cpp` | `Render2dStuff` (sebelum `CFont::RenderFontBuffer`) | `mc_samp_draw_2d();` | Lukis 2D SA-MP: teks status S0, label 3D S15b lalu nametag S3 (gaya B, dua-dua `game_mobile/nametags_gta.cpp`), textdraw S11b (`game_mobile/textdraw_gta.cpp`, lepas nametag; S11c warna hover). |
 | 3 | `Code/FrontEnd/MobileMenu.cpp` | `MainMenuScreen::Update` (hujung) | `if (mc_samp_start_direct(isPauseScreen)) StartGameScreen::OnNewGameCheck();` | Terus mula game dari menu utama, macam client lama. |
 | 4 | `Code/FrontEnd/MobileMenu.cpp` | `MainMenuScreen::OnStartGame` (awal) | `if (mc_samp_block_start_game()) return;` | Start Game (menu jeda) tak boleh mula semula dunia SA-MP sebagai single player. |
 | 5 | `Code/win/GameState.cpp` | `SaveGameForPause` (awal) | `if (mc_samp_block_save()) return false;` | Dunia SA-MP tak disimpan jadi simpanan jeda single player (client lama: RET). |
@@ -342,6 +342,12 @@ Badan pemain lain:
 | 135 | `Code/Task/TaskJumpFall.cpp` | `CTaskComplexInAirAndLand::CreateNextSubTask` | `if (mc_samp_remote_running(pPed)) { ...ANIM_STD_JUMP_LAND... }` | Mendarat sambil lari, bukan jatuh berat |
 | 136 | `Code/Core/Physical.cpp` | `CPhysical::CheckCollision` | `if (...GetTaskClimb()... && mc_samp_remote_ped(this)) m_nPhysicalFlags.bSkipLineCol = true;` | Kaki tak tolak dia dari dinding yang dipanjat |
 | 137 | `Code/Core/Fire.cpp` | `CFireManager::StartFire` | `if (... mc_samp_remote_ped(pBurningEntity)) pNewFire->m_nTimeToBurn = ... + FIRE_PLAYER_BURN_TIME;` | Terbakar 2.3 saat macam pemain, bukan 7–8 saat |
+
+S15 zon geng:
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 138 | `Code/FrontEnd/Radar.cpp` | `CRadar::DrawRadarGangOverlay` (awal; radar dalam game + peta menu jeda) | `if (mc_samp_gang_zones()) return;` | Zon geng server dilukis atas gambar peta (`game_mobile/gang_zone_gta.cpp`); kawasan perang geng GTA tak dilukis |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

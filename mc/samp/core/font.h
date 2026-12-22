@@ -24,8 +24,9 @@ public:
     bool load(const char *asset_path);
     bool loaded() const { return !Data.empty(); }
 
-    // Bina atlas untuk saiz em em_px (macam font-size CSS). Tak buat apa-apa kalau saiz sama dah dibina.
-    bool bake(float em_px);
+    // Bina atlas untuk saiz em em_px (macam font-size CSS). outline_px > 0: juga glyph garis luar (6 arah, tebal tu).
+    // Tak buat apa-apa kalau saiz sama dah dibina.
+    bool bake(float em_px, int outline_px = 0);
     float size() const { return Size; }
 
     // Ukuran garis ikut hhea fon (macam Blink: ascent, descent, line gap dibundar ke piksel penuh).
@@ -35,6 +36,9 @@ public:
     int line_height() const { return Ascent + Descent + LineGap; }
 
     const Glyph &glyph(unsigned char c) const;
+    // Garis luar glyph ni siap digabung dalam atlas: sama rupa macam glyph dilukis 6 kali beralih outline_px piksel
+    // ({1,0} {-1,0} {0,1} {0,-1} {1,1} {-1,-1}), tapi satu segi empat sahaja (server besar: ribuan aksara label).
+    const Glyph &outline(unsigned char c) const;
     float kern(unsigned char a, unsigned char b) const;  // piksel (negatif = rapat)
     float measure(const char *text) const;               // lebar teks (advance + kern), piksel
 
@@ -47,11 +51,13 @@ private:
     std::vector<uint8_t> Data;  // fail TTF (stb_truetype baca terus dari sini)
     std::vector<uint8_t> Info;  // stbtt_fontinfo (disimpan legap supaya header stb tak masuk ke semua fail)
     std::vector<uint8_t> Atlas;
-    Glyph Glyphs[224];
-    Glyph Missing;
+    mutable std::vector<int16_t> Kerning;  // unit fon setiap pasangan aksara, dicari dalam TTF sekali sahaja
+    Glyph Glyphs[224], Outlines[224];
+    Glyph Missing, MissingOutline;
     int AtlasW = 0, AtlasH = 0;
     int Ascent = 0, Descent = 0, LineGap = 0;
     float Size = 0.0f, Scale = 0.0f;
+    int OutlinePx = 0;
     unsigned Generation = 0;
 };
 }  // namespace mcsamp

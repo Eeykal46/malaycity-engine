@@ -19,4 +19,7 @@ std::string gta_screen_text(const char *text, size_t max_length);
 
 // Baris chat server (SA-MP PC): aksara kawalan 1..31 -> ruang, "~k~~NAMA_KAWALAN~" -> "(LABEL)"
 std::string chat_line_text(const char *text);
+
+// Label 3D (SA-MP PC): "~k~~NAMA_KAWALAN~" -> "(LABEL)" hanya bila teks dan hasilnya kurang 400 aksara; \n kekal
+std::string label_text(const char *text);
 }  // namespace mcsamp

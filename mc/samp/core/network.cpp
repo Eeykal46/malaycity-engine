@@ -25,6 +25,8 @@
 #include "world.h"
 #include "textdraws.h"
 #include "buildings.h"
+#include "gang_zones.h"
+#include "labels.h"
 #include "map_markers.h"
 #include "object_edit.h"
 #include "objects.h"
@@ -34,6 +36,7 @@
 #include "special_action.h"
 #include "samp_core.h"
 #include "text.h"
+#include "world_bounds.h"
 
 #include "BitStream.h"
 #include "NetworkTypes.h"
@@ -282,6 +285,9 @@ void set_state(State new_state, const char *reason)
         object_edit_reset();            // S13: editor + mod pilih objek ditutup
         pickups_reset();                // S14a: semua pickup dibuang (R5 ResetPickupPool)
         map_markers_reset();            // S14b + S14c: checkpoint + ikon peta dibuang
+        gang_zones_reset();             // S15a: zon geng radar
+        labels_reset();                 // S15b: label 3D
+        world_bounds_reset();           // S15c: tiada sempadan
         buildings_disconnected(new_state == State::Restarting);  // S12f: gmx kekal (SA-MP), putus = dipulihkan
         dialogs_reset();                // S10: dialog terbuka dilupakan (mcui tutup sendiri bila "conn" 0)
     }
@@ -478,6 +484,7 @@ void rpc_init_game(RPCParameters *r)
     Settings = t;
     SettingsVersion++;
     world_init_game(t.hour, t.weather);  // S11a: jam ditahan + cuaca terus (world.cpp)
+    world_bounds_reset();                // S15c: InitGame = tiada sempadan
     Player &self = Players[t.my_id];
     self.present = true;
     self.npc = false;
@@ -668,6 +675,9 @@ void register_rpcs()
     register_object_edit_rpcs(Client);  // S13: pilih + edit objek (object_edit.cpp)
     register_pickup_rpcs(Client);       // S14a: pickup (pickups.cpp)
     register_map_marker_rpcs(Client);   // S14b + S14c: checkpoint, ikon peta (map_markers.cpp)
+    register_gang_zone_rpcs(Client);    // S15a: zon geng radar (gang_zones.cpp)
+    register_label_rpcs(Client);        // S15b: label 3D (labels.cpp)
+    register_world_bounds_rpcs(Client);  // S15c: SetPlayerWorldBounds (world_bounds.cpp)
     Client->RegisterAsRemoteProcedureCall(&RpcClientCheck, rpc_client_check);
     Client->RegisterAsRemoteProcedureCall(&RPC_UpdateScoresPingsIPs, rpc_scores_pings);
     register_player_rpcs(Client);  // S2 (local_player.cpp)

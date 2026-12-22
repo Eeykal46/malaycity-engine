@@ -1,0 +1,10 @@
+--- a/src/Code/FrontEnd/Radar.cpp
++++ b/src/Code/FrontEnd/Radar.cpp
+@@ -2209,6 +2209,7 @@
+ {
+     static CRect rect;
+ 
++    if (mc_samp_gang_zones()) return;
+     if (!CGangWars::bGangWarsActive)
+         return;
+ 

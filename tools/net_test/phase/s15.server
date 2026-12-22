@@ -1,0 +1,6 @@
+# Fasa S15, semakan log server open.mp (grep asas): "<bilangan>+ <corak>" = sekurang-kurangnya, "<bilangan> <corak>" = tepat.
+1+ \[TEST S15\] sequence started by /s15
+1 \[TEST S15\] player [0-9.-]* m east of the start, inside the bounds: yes$
+1 \[TEST S15\] Sultan [0-9.-]* m east of the start, inside the bounds: yes$
+1 \[TEST S15\] player 15\.0 m east of the start without bounds$
+1+ \[TEST S15\] done

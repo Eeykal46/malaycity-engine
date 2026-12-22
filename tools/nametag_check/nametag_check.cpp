@@ -9,10 +9,12 @@
 //   nametag_check <ui folder> <latar.rgba> <lebar> <tinggi> <tag.txt> <hasil.rgba>
 //   tag.txt: satu baris setiap tag "ax ay nyawa perisai RRGGBBAA teks..." (piksel skrin, titik sauh = tengah atas)
 //            atau gelembung chat S4 "bubble ax ay RRGGBBAA teks..." (titik sauh nametag; gelembung di atasnya)
+//            atau label 3D S15b "label ax ay RRGGBBAA teks..." (tengah atas teks; "|" = baris baru)
 #include "font.h"
 #include "mc_samp.h"
 #include "nametags.h"
 
+#include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -89,7 +91,7 @@ int main(int argc, char **argv)
     FILE *t = fopen(argv[5], "r");
     if (!t)
         return 1;
-    char line[256];
+    char line[512];
     mcsamp::TagDraw draw;
     int tags = 0;
     while (fgets(line, sizeof(line), t))
@@ -106,6 +108,23 @@ int main(int argc, char **argv)
             text[strcspn(text, "\r\n")] = 0;
             draw.clear();
             mcsamp::bubble_layout(*font, scale, ax, ay, text, rgba, draw);
+        }
+        else if (!strncmp(line, "label ", 6))
+        {
+            if (sscanf(line + 6, "%f %f %x %n", &ax, &ay, &rgba, &used) < 3)
+                continue;
+            char *text = line + 6 + used;
+            text[strcspn(text, "\r\n")] = 0;
+            for (char *p = text; (p = strchr(p, '|'));)
+                *p = '\n';
+            mcsamp::label_layout(*font, scale, text, rgba, draw);
+            for (mcsamp::TagGlyph &g : draw.glyphs)
+            {
+                g.x0 += std::round(ax);
+                g.x1 += std::round(ax);
+                g.y0 += std::round(ay);
+                g.y1 += std::round(ay);
+            }
         }
         else
         {

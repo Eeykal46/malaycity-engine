@@ -150,4 +150,14 @@ std::string chat_line_text(const char *text)
             c = ' ';
     return replace_key_tokens(s);
 }
+
+std::string label_text(const char *text)
+{
+    constexpr size_t Limit = 400;
+    std::string s = text ? text : "";
+    if (s.size() >= Limit)
+        return s;
+    std::string t = replace_key_tokens(s);
+    return t.size() < Limit ? t : s;
+}
 }  // namespace mcsamp

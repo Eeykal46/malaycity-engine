@@ -1,0 +1,43 @@
+# Fasa S15 (zon geng, label 3D, sempadan dunia), bot Test_D: satu argumen samp_test setiap baris.
+# Dipakai ujian penuh (.github/workflows/samp_test.yml) dan ujian satu fasa (tools/net_test/phase_test.sh s15).
+# %wait = saat dari /s15 sampai /q (urutan mc_test.pwn ~67 s).
+%wait 73
+on:[TEST_S15]_step_15:=drive@1
+# zon: papar, kelip, henti, sorok, papar semula dengan warna lain, dimusnahkan
+line:GangZoneShow: zone|color 33FF6680
+line:GangZoneShow: zone|color 33CCFF80
+line:GangZoneShow: zone|color FF335580
+line:GangZoneFlash: zone|between 33FF6680 and FF335580
+line:GangZoneStopFlash: zone|stays 33FF6680
+line:GangZoneHide: zone|2 left
+line:GangZoneShow: zone|color FFFFFFAA (replaces the old one)
+line:GangZoneHide: zone|0 left
+# label dunia: baris, warna, nama butang, alfa, jarak lukis, teks baru
+line:Create3DTextLabel: label|color FFFFFFFF distance 40.0: "{33CCFF}MALAYCITY|{FFFFFF}3D text label|{33FF66}three lines"
+line:3D text label|"{33CCFF}MALAYCITY|drawn
+line:3D text label|"Press (YES) here" drawn
+line:Create3DTextLabel: label|color FFFFFF80 distance 40.0: "half transparent|no outline"
+line:3D text label|"half transparent|drawn
+line:Create3DTextLabel: label|distance 5.0: "only within 5 m"
+none:"only within 5 m" drawn
+line:Create3DTextLabel: label|color FF3355FF|"updated text: red|then white"
+# garis pandang: dinding halang label dengan ujian LOS sahaja
+line:Create3DTextLabel: label|distance 40.0 LOS: "behind the wall"
+order:"seen through the wall" drawn|[TEST S15] step 8
+order:[TEST S15] step 8|"behind the wall" drawn
+# lekatan: kenderaan, diri sendiri (tak dilukis), label pemain = 1024 + id
+line:Create3DTextLabel: label|on vehicle|"label on the Sultan"
+line:3D text label|"label on the Sultan" drawn
+line:Create3DTextLabel: label|on player|(me)|"label on you"
+none:"label on you" drawn
+line:Create3DTextLabel: label 1024 at|"player label"
+line:3D text label 1024 "player label" drawn
+line:Delete3DTextLabel: label|0 left
+# sempadan: ped + kenderaan yang dipandu ditolak balik, mesej asal SA-MP
+line:SetPlayerWorldBounds: x -20000.0 to 20000.0, y -20000.0 to 20000.0
+line:world bounds: player at|is outside, pushed back
+log:FAKE bounds push of the player
+line:world bounds: driven vehicle at|is outside, pushed back
+log:FAKE bounds push of the vehicle
+line:FAKE game_text style 5, 1000 ms: Stay within the ~r~world boundries
+log:[TEST S15] done
