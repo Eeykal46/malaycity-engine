@@ -50,6 +50,7 @@ using mcsamp::game::engine_off;
 using mcsamp::game::InCar;
 using mcsamp::game::Passenger;
 using mcsamp::game::RemoteSeat;
+using mcsamp::game::steer_limit;
 
 namespace
 {
@@ -59,6 +60,7 @@ constexpr uint16_t NoVehicle = 0xFFFF;
 constexpr uint16_t KeyHorn = 2, KeyAccelerate = 8, KeyBrake = 32, KeyHandbrake = 128;
 constexpr uint32 StaleMs = 1000;  // tiada sync selama ni = pemain tu AFK / lambat: pedal dilepas
 constexpr uint32 GroundCheckMs = 200;
+constexpr float RotorFlies = 0.15f, RotorFull = 0.22f;  // CHeli::ProcessFlyingCarStuff
 
 struct RemoteDrive
 {
@@ -198,7 +200,8 @@ void apply_inputs(CVehicle *v, RemoteDrive &r, bool stale)
     }
     if (stale && std::fabs(speed) < 0.05f)
         v->SetIsHandbrakeOn(true);  // pemain tu senyap + kenderaan hampir berhenti: kekal di tempat
-    v->SetSteerAngle(r.steer * (v->pHandling->fSteeringLock * 3.14159265f / 180.0f));
+    const float angle = r.steer * (v->pHandling->fSteeringLock * 3.14159265f / 180.0f);
+    v->SetSteerAngle(angle * steer_limit(v, angle));  // GTA: status pemain sahaja
 }
 
 // client R5 UpdateInCarMatrixAndSpeed + UpdateInCarTargetPosition: bila paket baru sampai
@@ -255,8 +258,8 @@ void correct_rotation(CVehicle *v, const InCar &d)
     v->UpdateRwMatrix();
 }
 
-// helikopter / kapal terbang / bot: laju sync + tolakan ke kedudukan ramalan setiap frame (GTA tiada tujahan untuk
-// status main semula), tarikan graviti satu frame dibalas
+// helikopter / kapal terbang / bot: laju sync + tolakan ke kedudukan ramalan setiap frame, tarikan graviti satu frame dibalas
+// (GTA tiada tujahan untuk status main semula; heli yang kipasnya laju ada daya angkat sendiri lewat MC_STATUS_ROTOR)
 void hold_course(CVehicle *v, const RemoteDrive &r, uint32 now, bool stale)
 {
     const InCar &d = r.d;
@@ -269,16 +272,21 @@ void hold_course(CVehicle *v, const RemoteDrive &r, uint32 now, bool stale)
     s.x += (target.x - pos.x) * 0.1f;
     s.y += (target.y - pos.y) * 0.1f;
     s.z += (target.z - pos.z) * 0.1f;
-    if (v->GetVehicleType() != VEHICLE_TYPE_BOAT)
+    bool lifted = v->GetVehicleType() == VEHICLE_TYPE_BOAT;
+    if (v->GetVehicleType() == VEHICLE_TYPE_HELI && !engine_off(r.vehicle))
+    {
+        // kipas (m_aWheelAngularVelocity[1]) dilajukan oleh CHeli::ProcessFlyingCarStuff sendiri: 0 -> 0.22, terbang > 0.15.
+        // Masuk strim masa sudah di udara: kipas terus laju
+        CAutomobile *h = (CAutomobile *)v;
+        if (h->m_aWheelAngularVelocity[1] < RotorFlies && h->nNoOfContactWheels == 0)
+            h->m_aWheelAngularVelocity[1] = RotorFull;
+        lifted = h->m_aWheelAngularVelocity[1] > RotorFlies;
+        v->m_nVehicleFlags.bEngineOn = true;
+    }
+    if (!lifted)
         s.z += mc_door_gravity * CTimer::GetTimeStep();  // SetGravity server: kenderaan udara tak jatuh antara paket
     v->SetIsStatic(false);
     v->SetMoveSpeed(s);
-    if (v->GetVehicleType() == VEHICLE_TYPE_HELI && !engine_off(r.vehicle))
-    {
-        // CHeli::ProcessFlyingCarStuff matikan enjin + perlahankan kipas bila bukan status pemain / AI
-        ((CAutomobile *)v)->m_aWheelAngularVelocity[1] = 0.22f;
-        v->m_nVehicleFlags.bEngineOn = true;
-    }
 }
 
 // S8e keretapi pemain lain (client R5 CRemotePlayer::UpdateTrain, client lama UpdateTrainDriverMatrixAndSpeed). Bila
@@ -515,6 +523,7 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
             v->SetMoveSpeed(0.0f, 0.0f, 0.0f);  // SA-MP PC: NPC yang berhenti tak tergelincir di cerun
         hydraulics_remote_frame(id, v, r.vehicle, stale);  // S9j: kereta berhidraulik (HydraulicControl GTA)
     }
+    moving_part_remote_frame(v, stale ? 0 : r.d.keys);
     correct_rotation(v, r.d);
     // siren (bait sync), hon (KEY_CROUCH dalam kenderaan) macam CVehicle::ProcessSirenAndHorn pemain sendiri: kereta
     // berhidraulik tiada hon (GTA ProcessSirenAndHorn(!HF_HYDRAULICS_INSTALLED ...): hon = hidraulik naik / turun)

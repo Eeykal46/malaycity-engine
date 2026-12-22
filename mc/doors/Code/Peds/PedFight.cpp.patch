@@ -1,0 +1,10 @@
+--- a/src/Code/Peds/PedFight.cpp
++++ b/src/Code/Peds/PedFight.cpp
+@@ -135,6 +135,7 @@
+ // location, listed before every local).
+ void CPed::KillPedWithCar(CVehicle *pVehicle, float fImpulse, bool bAddAnims)
+ {
++    if (mc_samp_run_over_skip(this, pVehicle)) return; const auto IsPlayer = [this] { return mc_samp_is_player(this) != 0; };
+     int nActiveTaskType;
+     if (GetPedIntelligence()->GetTaskActiveSimplest())
+     {

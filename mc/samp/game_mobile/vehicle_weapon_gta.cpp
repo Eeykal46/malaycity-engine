@@ -133,7 +133,12 @@ void vehicle_weapon_remote_apply(uint16_t id, CPed *ped)
     if (s.guns)
     {
         const uint32 before = v->TimeOfLastShotFired;
-        v->FirePlaneGuns();  // kadar tembak + kesan + bunyi GTA; peluru FireInstantHit pemilik kenderaan
+        // kadar tembak + kesan + bunyi GTA; peluru FireInstantHit pemilik kenderaan. Status pemain masa ni (SA-MP PC): bidik
+        // automatik GTA + serakan 0.1 / 0.3, bukan serakan AI 0.6
+        const int32 status = v->GetStatus();
+        v->SetStatus(STATUS_PLAYER);
+        v->FirePlaneGuns();
+        v->SetStatus(status);
         if (v->TimeOfLastShotFired != before && !s.firing_logged)
         {
             s.firing_logged = true;

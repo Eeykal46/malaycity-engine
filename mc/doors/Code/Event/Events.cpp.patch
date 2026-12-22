@@ -8,3 +8,11 @@
      if (pVictim->IsPlayer() && CPlayerPed::bDebugPlayerInvincible)
          return;
      AccountForPedDamageStats(pVictim, damageResponse);
+@@ -1862,6 +1863,7 @@
+         m_nAnimId = ANIM_STD_NUM;
+         return;
+     }
++    if (mc_samp_hit_anim_wait(pPed, m_eWeaponUsed)) { m_nAnimId = ANIM_STD_NUM; m_bFallDown = false; return; }
+     eMoveState moveState = pPed->GetMoveState();
+     bool bShotgun = false;
+     if (m_eWeaponUsed == WEAPONTYPE_SPAS12_SHOTGUN || m_eWeaponUsed == WEAPONTYPE_SHOTGUN ||

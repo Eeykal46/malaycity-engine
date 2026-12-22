@@ -1,0 +1,18 @@
+--- a/src/Code/Audio/AEVehicleAudioEntity.cpp
++++ b/src/Code/Audio/AEVehicleAudioEntity.cpp
+@@ -1504,6 +1504,7 @@
+ 
+ void CAEVehicleAudioEntity::Service()
+ {
++    MC_SAMP_STATUS(m_pGameEntity, MC_STATUS_SOUND);
+     Bool8 bNowPlayerDriven;
+     Bool8 bNowPlayerAttached;
+     Bool8 bNowPlayerOnlyAttached;
+@@ -5978,6 +5979,7 @@
+ 
+ void CAEVehicleAudioEntity::ProcessVehicleSirenAlarmHorn(cVehicleParams &VehicleParams)
+ {
++    MC_SAMP_STATUS(VehicleParams.pVehicle, MC_STATUS_HORN);
+     Bool8 bHornOn = FALSE;
+     Bool8 bAlarmOn = FALSE;
+     Bool8 bSirenOn = FALSE;

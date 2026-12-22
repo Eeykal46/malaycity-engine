@@ -48,7 +48,15 @@
  
      float fDragDv = DotProduct(m_vecMoveSpeed, GetMatrix().GetForward());
      fDragDv = fWaterResistance * (fDragDv * fDragDv + 0.05f);
-@@ -6856,6 +6862,7 @@
+@@ -4510,6 +4516,7 @@
+ {
+     if (m_nFlags.bOffscreen)
+         return;
++    if (!mc_samp_remote_ped(pPed))
+ 
+     if (!pPed->IsPlayer())
+         return;
+@@ -6856,6 +6863,7 @@
      bool bUseRL = (nLightFlags & 1) &&
                    ((nLightFlags & 4) || (pCar && pCar->Damage.GetLightStatus(RIGHT_TAIL_LIGHT) == DT_LIGHT_OK));
  

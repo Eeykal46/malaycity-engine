@@ -8,7 +8,15 @@
      UpdateRpHAnim();
  
      if (!CTimer::bSkipProcessThisFrame)
-@@ -4014,6 +4015,7 @@
+@@ -3940,6 +3941,7 @@
+         if (!m_nPedFlags.bRenderPedInCar)
+             return;
+ 
++        if (!mc_samp_remote_ped(this))
+         if (m_pMyVehicle->GetBaseVehicleType() != VEHICLE_TYPE_BIKE &&
+             m_pMyVehicle->GetVehicleType() != VEHICLE_TYPE_QUADBIKE && !IsPlayer())
+         {
+@@ -4014,6 +4016,7 @@
  
      if (GetPedIntelligence()->GetTaskJetPack())
          GetPedIntelligence()->GetTaskJetPack()->RenderJetPack(this);

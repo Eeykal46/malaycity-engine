@@ -472,6 +472,7 @@ bool local_incar(InCar &d)
     d.keys |= vehicle_weapon_local_keys(v);  // S9g: senjata kenderaan udara (masa tembakan GTA -> kekunci pad PC)
     d.keys |= turret_local_keys(v);          // S9h: meriam Rhino / pancutan air bomba + SWAT (KEY_FIRE)
     d.keys |= hydraulics_local_keys(v);      // S9j: butang hidraulik = KEY_ANALOG_* (numpad PC)
+    d.keys |= moving_part_local_keys(v);     // garpu forklift, bilah jentolak ... = KEY_ANALOG_UP / DOWN
     d.keys |= engine_local_keys(v);          // enjin mati: butang sebenar tetap dihantar; suis asap Stuntplane
     d.siren = v->m_nVehicleFlags.bSirenOrAlarm ? 1 : 0;
     if (v->GetVehicleType() == VEHICLE_TYPE_PLANE)

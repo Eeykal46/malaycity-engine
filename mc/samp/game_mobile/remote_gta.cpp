@@ -57,6 +57,7 @@ constexpr float MoveDistance = 0.6f;      // m: beza kecil = berdiri, pusing iku
 constexpr float GoRadius = 0.5f;          // m: jejari sasaran task jalan
 constexpr float AirTeleportDistance = 6.0f;  // m: di udara / dalam air ped ikut laju sync; lebih jauh = terus pindah
 constexpr uint32 GroundCheckMs = 200;
+constexpr float PlayerHeadingRate = 15.0f;  // darjah setiap frame (pedstats PLAYER); ped biasa lebih perlahan
 constexpr uint8_t SpecialDuck = 1;        // SPECIAL_ACTION_DUCK
 constexpr uint16_t KeyFire = 4, KeySprint = 8, KeyEnterExit = 16, KeyJump = 32, KeyAim = 128;
 char BlipOwner[] = "samp";
@@ -78,6 +79,7 @@ struct RemotePed
     bool rc_hidden = false;  // memandu kenderaan RC: tak dilukis
     bool ground = true;  // tanah di tempat dia sudah dimuat (disemak setiap GroundCheckMs)
     uint32 ground_ms = 0;
+    uint32 hit_anim_until = 0;  // animasi kena tembak seterusnya (GTA pemain: 1.5 s / 2.5 s M4)
 };
 RemotePed Remotes[Slots];
 
@@ -343,6 +345,9 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
 {
     RemotePed &r = Remotes[id];
     const OnFoot &d = r.sync;
+    // CPed::CalculateNewVelocity: pemain pusing laju penuh terus, ped biasa mula 10% (nampak lambat pusing)
+    ped->m_fHeadingChangeRateAccel =
+        CGeneral::LimitRadianAngle(ped->m_fDesiredHeading - ped->m_fCurrentHeading) < 0.0f ? -1.0f : 1.0f;
     if (surf_remote(id, ped))
         return;
     // ramalan ringkas sampai 10 frame (200 ms) selepas paket terakhir
@@ -568,6 +573,9 @@ bool remote_create(const RemoteInfo &info)
     ped->SetCharCreatedBy(MISSION_CHAR);
     ped->m_nPedFlags.bAllowMedicsToReviveMe = false;
     ped->m_nPedFlags.bDoesntDropWeaponsWhenDead = true;  // CTaskSimpleDead: senjata pemain mati jadi pickup percuma
+    // CEventDamage::ComputeDamageAnim: shotgun / Deagle ke dada jatuhkan ped biasa, tapi bukan pemain
+    ped->m_nPedFlags.bUpperBodyDamageAnimsOnly = true;
+    ped->SetHeadingChangeRate(PlayerHeadingRate);
     if (player(info.id).npc)
     {
         // SA-MP PC: bot server (ConnectNPC) kalis api + letupan (SET_CHAR_PROOFS 0 1 1 0 0); peluru + tumbuk: teras batalkan
@@ -804,6 +812,55 @@ int32_t remote_id_of(const CPed *ped)
 }
 }  // namespace game
 }  // namespace mcsamp
+
+// Pintu audit pusingan kedua (23 Dis 2026): peraturan GTA "pemain sahaja" untuk ped pemain lain (mc/doors/mc_doors.h)
+extern "C" int mc_samp_remote_ped(const void *ped)
+{
+    return ped && mc_samp_on() && mcsamp::game::remote_id_of((const CPed *)ped) >= 0 ? 1 : 0;
+}
+
+extern "C" int mc_samp_is_player(const void *ped)
+{
+    return ((const CPed *)ped)->IsPlayer() || mc_samp_remote_ped(ped) ? 1 : 0;
+}
+
+// Dilanggar kenderaan. Pemain: laju kenderaan ke arah dia mesti lebih 0.1 (CCollisionEventScanner), atau dia tersepit di
+// dinding dan kenderaan bergerak (CPhysical::ProcessCollisionSectorList). Ped biasa jatuh walau disentuh perlahan
+extern "C" int mc_samp_run_over_skip(const void *ped, const void *vehicle)
+{
+    if (!vehicle || !mc_samp_remote_ped(ped))
+        return 0;
+    CPed *p = (CPed *)ped;
+    CVehicle *v = (CVehicle *)vehicle;
+    const CVector speed = v->m_vecMoveSpeed;
+    if (v->GetVehicleType() == VEHICLE_TYPE_TRAIN || (p->m_nFlags.bHasHitWall && speed.MagnitudeSqr() > 0.05f * 0.05f))
+        return 0;
+    const CVector low = v->GetColModel().GetBoundBoxMin(), high = v->GetColModel().GetBoundBoxMax();
+    const CVector centre = v->GetMatrix() * ((low + high) / 2.0f) - p->GetPosition();
+    const float side = CGeneral::LimitRadianAngle(v->GetHeading() - std::atan2(-centre.x, centre.y));
+    const float corner = std::atan2(high.x - low.x, high.y - low.y);
+    CVector towards = p->GetPosition() - v->GetPosition();
+    towards.Normalise();
+    if (std::fabs(side) >= corner && std::fabs(side) <= PI - corner)
+        towards = side > 0.0f ? -1.0f * v->GetMatrix().GetRight() : v->GetMatrix().GetRight();
+    return DotProduct(towards, speed) <= 0.1f ? 1 : 0;
+}
+
+// Peluru sahaja (letupan, jatuh dan langgar ada animasi sendiri). Pemain GTA: m_nHitAnimDelayTimer
+extern "C" int mc_samp_hit_anim_wait(const void *ped, int weapon)
+{
+    if (!ped || weapon < WEAPONTYPE_PISTOL || weapon > WEAPONTYPE_MINIGUN || !mc_samp_on())
+        return 0;
+    const int32_t id = mcsamp::game::remote_id_of((const CPed *)ped);
+    if (id < 0)
+        return 0;
+    const uint32 now = CTimer::GetTimeInMilliseconds();
+    uint32 &until = Remotes[id].hit_anim_until;
+    if (now <= until)
+        return 1;
+    until = now + (weapon == WEAPONTYPE_M4 || weapon > WEAPONTYPE_COUNTRYRIFLE ? 2500 : 1500);
+    return 0;
+}
 
 // Pintu CEventGroup::Add (audit R7). Ped pemain lain cuma ambil event fizikal: rosak (animasi kena, terjatuh; berjalan
 // kaki sahaja), udara (jatuh + mendarat), air (berenang), arahan skrip (task kita) dan mati. Yang lain ialah akal GTA

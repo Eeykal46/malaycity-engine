@@ -1,6 +1,14 @@
 --- a/src/Code/Vehicles/Heli.cpp
 +++ b/src/Code/Vehicles/Heli.cpp
-@@ -816,6 +816,7 @@
+@@ -525,6 +525,7 @@
+ 
+ void CHeli::ProcessFlyingCarStuff()
+ {
++    MC_SAMP_STATUS(this, MC_STATUS_ROTOR);
+     bool bDoRotorWooop = false;
+ 
+     if (GetStatus() == STATUS_PLAYER || GetStatus() == STATUS_PHYSICS || GetStatus() == STATUS_PLAYER_REMOTE)
+@@ -816,6 +817,7 @@
  
  void CHeli::InitHelis()
  {

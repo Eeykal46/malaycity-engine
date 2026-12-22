@@ -1,0 +1,10 @@
+--- a/src/Code/Task/TaskCar.cpp
++++ b/src/Code/Task/TaskCar.cpp
+@@ -3274,6 +3274,7 @@
+ // Taps an arm out of the window to the beat, for a ped that isn't the player; rain closes the windows
+ void CTaskSimpleCarDrive::ProcessArmBopping(CPed *pPed, bool8 active, float distSqr)
+ {
++    if (mc_samp_remote_ped(pPed)) return;
+     if (pPed->IsPlayer())
+         return;
+ 

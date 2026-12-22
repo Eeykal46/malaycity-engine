@@ -20,6 +20,7 @@
 #include "Code/Peds/PlayerPed.h"
 #include "Code/Vehicles/Boat.h"
 #include "Code/Vehicles/DamageMgr.h"
+#include "Code/Vehicles/Heli.h"
 #include "Code/Vehicles/Planes.h"
 #include "Code/Vehicles/Vehicle.h"
 
@@ -30,8 +31,9 @@ using mcsamp::game::InCar;
 namespace
 {
 constexpr int Slots = 2000;  // MAX_VEHICLES 0.3.7
-constexpr uint16_t KeyAccelerate = 8, KeyBrake = 32, KeySubmission = 512;
-constexpr uint32 SmokePulseMs = 200;  // KEY_SUBMISSION ditekan sekejap bila asap kita ditukar
+constexpr uint16_t KeyAccelerate = 8, KeyBrake = 32, KeyLookRight = 64, KeyLookLeft = 256, KeySubmission = 512;
+constexpr float OnFireHealth = 250.0f;  // VEHICLE_HEALTH_ON_FIRE
+constexpr uint32 SmokePulseMs = 200;    // KEY_SUBMISSION ditekan sekejap bila asap kita ditukar
 constexpr float TrainSpeedLimit = 1.0f;
 
 bool Off[Slots];     // server matikan enjin kenderaan ni
@@ -73,6 +75,21 @@ void gear_follow(CPlane *p, bool up)
         angle = step - now;
         if (angle >= 0.0f)
             p->SetGearDown();
+    }
+}
+
+// Heli pemain lain: kawalan dari kekunci sync macam CHeli::ProcessControlInputs dengan pad dia (PC tukar pad), dipakai oleh
+// CHeli::ProcessFlyingCarStuff lewat pintu MC_STATUS_ROTOR. Kedudukan + putaran tetap ikut sync (hold_course)
+void heli_controls(CHeli *h, const InCar &d)
+{
+    h->m_fThrottleControl = ((d.keys & KeyAccelerate) ? 1.0f : 0.0f) - ((d.keys & KeyBrake) ? 1.0f : 0.0f);
+    h->m_fPitchControl = (float)(int16_t)d.ud / 128.0f;
+    h->m_fRollControl = (float)(int16_t)d.lr / -128.0f;
+    h->m_fYawControl = ((d.keys & KeyLookRight) ? 1.0f : 0.0f) - ((d.keys & KeyLookLeft) ? 1.0f : 0.0f);
+    if (h->m_nHealth < OnFireHealth)
+    {
+        h->m_fThrottleControl = -0.1f;
+        h->m_fYawControl += 0.5f;
     }
 }
 }  // namespace
@@ -177,6 +194,11 @@ uint16_t engine_local_keys(CVehicle *v)
 void engine_remote(uint16_t id, CVehicle *v, const InCar &d, float &speed, bool stale)
 {
     const bool plane = v->GetVehicleType() == VEHICLE_TYPE_PLANE;
+    if (v->GetVehicleType() == VEHICLE_TYPE_HELI)
+    {
+        heli_controls((CHeli *)v, stale || engine_off(id) ? InCar() : d);
+        return;
+    }
     if (!plane && v->GetVehicleType() != VEHICLE_TYPE_BOAT)
         return;
     if (plane)

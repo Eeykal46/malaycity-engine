@@ -225,6 +225,29 @@ void mc_samp_pickup_touched(int index);
 int mc_samp_weather_colours(void *set, int time, int weather);
 void mc_samp_weather_wind(int old_type, int new_type, float *old_wind, float *new_wind);
 
+// Audit kenderaan + badan pemain lain (23 Dis 2026). SA-MP PC: ped pemain lain = CPlayerPed, kenderaan dia STATUS_PLAYER.
+// Ped kita CCivilianPed dan kenderaan dia STATUS_PLAYER_PLAYBACKFROMBUFFER, jadi peraturan GTA "pemain sahaja" dibetulkan
+// di sini.
+// MC_SAMP_STATUS(kenderaan, mod): status ditukar dari baris ni sampai fungsi pulang (game_mobile/remote_driver_gta.cpp).
+enum
+{
+    MC_STATUS_SOUND,  // CAEVehicleAudioEntity::Service: STATUS_PHYSICS (PC sama), bunyi enjin heli / kapal terbang dia
+    MC_STATUS_HORN,   // ProcessVehicleSirenAlarmHorn: ada pemandu = STATUS_PLAYER, tiada = STATUS_ABANDONED (PC sama)
+    MC_STATUS_FIRE,   // CAutomobile::ProcessCarOnFireAndExplode: STATUS_PLAYER, tiada letupan rawak heli yang terbakar
+    MC_STATUS_ROTOR   // CHeli::ProcessFlyingCarStuff: STATUS_PLAYER, kipas + bilah + angin + habuk heli dia
+};
+int mc_samp_status_begin(void *vehicle, int mode, int *set);  // pulang status lama, -1 = tak ditukar
+void mc_samp_status_end(void *vehicle, int set, int old);
+// Dalam baris pintu MC_STATUS_FIRE: 1 = heli / kapal terbang dia yang terbakar baru terhempas (GTA: status pemain sahaja).
+int mc_samp_aircraft_crashed(void *vehicle, int in_air);
+// 1 = ped pemain lain (game_mobile/remote_gta.cpp): animasi stereng, dilukis dalam kereta dari jauh, tiada goyang ikut radio.
+int mc_samp_remote_ped(const void *ped);
+int mc_samp_is_player(const void *ped);  // CPed::IsPlayer atau ped pemain lain (CPed::KillPedWithCar)
+// CPed::KillPedWithCar, baris pertama: 1 = kenderaan tu perlahan (<= 0.1 ke arah dia): pemain tak terjatuh (GTA pemain).
+int mc_samp_run_over_skip(const void *ped, const void *vehicle);
+// CEventDamage::ComputeDamageAnim: 1 = animasi kena tembak pemain lain masih dalam selang 1.5 s / 2.5 s (GTA pemain).
+int mc_samp_hit_anim_wait(const void *ped, int weapon);
+
 // S14c PlaceRedMarker, lepas penanda destinasi peta GTA dicipta: titik peta -> RPC 119 OnPlayerClickMap
 // (game_mobile/map_marker_gta.cpp).
 void mc_samp_map_click(float x, float y);
@@ -258,4 +281,17 @@ struct McSampDrawDistance
     }
 };
 #define MC_SAMP_DRAW_DISTANCE(entity) McSampDrawDistance mc_samp_draw_distance_guard(entity)
+
+struct McSampStatus
+{
+    void *vehicle;
+    int set, old;
+    McSampStatus(void *v, int mode) : vehicle(v), set(0), old(mc_samp_status_begin(v, mode, &set)) {}
+    ~McSampStatus()
+    {
+        if (old >= 0)
+            mc_samp_status_end(vehicle, set, old);
+    }
+};
+#define MC_SAMP_STATUS(vehicle, mode) McSampStatus mc_samp_status_guard(vehicle, mode)
 #endif
