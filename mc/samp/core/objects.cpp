@@ -69,6 +69,7 @@ struct Obj
     int attach = game::AttachNone;
     uint16_t attach_to = 0xFFFF;
     float offset[3] = {}, offset_rot[3] = {};
+    bool own_rotation = false;  // AttachObjectToObject SyncRotation 0: kedudukan ikut induk, putaran kekal sendiri
     bool attached = false;  // GTA dah lekat (sasaran ada)
     // S12f: jarak lukis CreateObject (0 = jarak model), kamera tembus (bait CreateObject / SetObjectNoCameraCol 169)
     float draw = 0.0f;
@@ -261,6 +262,8 @@ void place(uint16_t id, const Obj &o, const float speed[3], bool moving)
         p.speed[i] = speed[i];
     }
     game::object_place(id, p, moving);
+    if (o.own_rotation)
+        game::object_own_rotation(id, p);
 }
 
 bool try_create(uint16_t id, Obj &o)
@@ -282,6 +285,8 @@ bool try_create(uint16_t id, Obj &o)
             game::object_draw_distance(id, o.draw);
         if (o.no_camera)
             game::object_no_camera_collision(id);
+        if (o.own_rotation)
+            game::object_own_rotation(id, p);
         return true;
     }
     o.retry_ms = now_ms();
@@ -398,6 +403,7 @@ void rpc_create_object(RPCParameters *r)
         // R5 / client lama: kenderaan dulu bila kedua-dua ada; lekat dibuat setiap frame bila sasaran ada (objects_process)
         o.attach = vehicle != 0xFFFF ? game::AttachVehicle : game::AttachObject;
         o.attach_to = vehicle != 0xFFFF ? vehicle : object;
+        o.own_rotation = vehicle == 0xFFFF && !sync_rotation;  // SA-MP PC: objek ke objek sahaja
         memcpy(o.offset, offset, sizeof(o.offset));
         memcpy(o.offset_rot, offset_rot, sizeof(o.offset_rot));
     }
@@ -436,7 +442,8 @@ void rpc_create_object(RPCParameters *r)
         if (o.attach)
             mc_samp_log("CreateObject: id %u attached to %s %u, offset (%.2f, %.2f, %.2f), rot (%.1f, %.1f, %.1f)%s",
                         (unsigned)id, AttachNames[o.attach], (unsigned)o.attach_to, offset[0], offset[1], offset[2],
-                        offset_rot[0], offset_rot[1], offset_rot[2], sync_rotation ? ", sync rotation" : "");
+                        offset_rot[0], offset_rot[1], offset_rot[2],
+                        sync_rotation ? ", sync rotation" : o.own_rotation ? ", keeps its own rotation" : "");
     }
 }
 
@@ -565,6 +572,7 @@ void rpc_attach_to_player(RPCParameters *r)
         return;
     o->attach = game::AttachPlayer;
     o->attach_to = player;
+    o->own_rotation = false;
     memcpy(o->offset, offset, sizeof(o->offset));
     memcpy(o->offset_rot, rot, sizeof(o->offset_rot));
     o->attached = false;

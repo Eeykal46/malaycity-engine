@@ -3,10 +3,12 @@
 // CLocalPlayer / CRemotePlayer: "FollowPedSA") dan client Android lama (CPlayerPed::ProcessHeadLook): sekali sesaat titik
 // 20 m di hadapan kamera (pemain sendiri: kamera GTA; pemain lain: depan kamera dalam aim 203 terakhir dia), dan setiap
 // 200 ms IKChainManager_c::LookAt ke titik tu. GTA sendiri hadkan: ped hidup, di skrin, dalam 20 m dari kamera, bukan
-// sedang minum / merokok; leher ada had sudut. Berjalan kaki sahaja. Arahan /headmove matikan / hidupkan (macam PC).
+// sedang minum / merokok; leher ada had sudut. Pemain sendiri: berjalan kaki, memandu dan penumpang, bukan semasa edit
+// objek; pemain lain: berjalan kaki sahaja (PC). Arahan /headmove matikan / hidupkan (macam PC).
 #include "../core/chat.h"
 #include "../core/local_player.h"
 #include "../core/network.h"
+#include "../core/object_edit.h"
 #include "../core/weapons.h"
 #include "remote_gta.h"
 
@@ -59,7 +61,7 @@ namespace game
 void head_look_local(uint32_t now)
 {
     CPlayerPed *ped = FindPlayerPed(-1);
-    if (!ped || !head_move_enabled() || !local_player_spawned() || ped->m_nPedFlags.bInVehicle || !ped->GetRwObject())
+    if (!ped || !head_move_enabled() || !local_player_spawned() || object_editing() || !ped->GetRwObject())
         return;
     look(Mine, ped, TheCamera.Cams[TheCamera.ActiveCam].Front, now, 2000);
 }

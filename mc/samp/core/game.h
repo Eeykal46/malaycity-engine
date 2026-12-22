@@ -627,6 +627,9 @@ enum ObjectAttachKind
 };
 bool object_attach(uint16_t id, int kind, uint16_t target, bool local_player, const float offset[3],
                    const float rot[3]);
+// AttachObjectToObject SyncRotation 0: putaran objek ni kekal pose (kedudukan tetap ikut induk). Dilupakan bila objek
+// dibuang.
+void object_own_rotation(uint16_t id, const ObjectPose &pose);
 // ---- S12d bahan objek (SetObjectMaterial jenis 1, CreateObject): indeks bahan 0..15 = bahan ke-n dalam geometri setiap
 // atomik model (client lama MC_ObjMatApplyCB). Tekstur dicari ikut txd + nama dalam pangkalan tekstur mudah alih
 // (macam sprite S11b); "none" / kosong / tiada = tekstur asal kekal. Warna ABGR (bait rendah = merah), 0 = warna asal.

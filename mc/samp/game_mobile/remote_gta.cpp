@@ -553,6 +553,12 @@ bool remote_create(const RemoteInfo &info)
     ped->SetCharCreatedBy(MISSION_CHAR);
     ped->m_nPedFlags.bAllowMedicsToReviveMe = false;
     ped->m_nPedFlags.bDoesntDropWeaponsWhenDead = true;  // CTaskSimpleDead: senjata pemain mati jadi pickup percuma
+    if (player(info.id).npc)
+    {
+        // SA-MP PC: bot server (ConnectNPC) kalis api + letupan (SET_CHAR_PROOFS 0 1 1 0 0); peluru + tumbuk: teras batalkan
+        ped->m_nPhysicalFlags.bNotDamagedByFlames = true;
+        ped->m_nPhysicalFlags.bIgnoresExplosions = true;
+    }
     ped->GetPedIntelligence()->SetPedDecisionMakerType(CDecisionMakerTypes::DECISION_MAKER_PED_EMPTY);
     if (settings().cj_walk)
         ped->m_motionAnimGroup = ANIM_PLAYER_PED;

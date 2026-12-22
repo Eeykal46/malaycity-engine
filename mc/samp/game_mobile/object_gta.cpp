@@ -48,6 +48,9 @@ std::unordered_map<uint16_t, NoCamera> NoCameras;
 // S12f jarak lukis objek server (client lama UJI42): entiti -> jarak; pintu #47 / #48 tukar jarak model sementara
 std::unordered_map<const CEntity *, float> DrawDistances;
 
+// AttachObjectToObject dengan SyncRotation 0 (SA-MP PC: PositionAttachedEntity GTA, lepas tu putaran sendiri ditulis balik)
+std::unordered_map<uint16_t, mcsamp::game::ObjectPose> OwnRotations;
+
 void init()
 {
     if (Ready)
@@ -126,6 +129,7 @@ void object_destroy(uint16_t id)
     if (!o)
         return;
     materials_clear(o);  // S12d
+    OwnRotations.erase(id);
     // S12f: maklumat kamera asal dipasang balik dulu (CWorld::Remove / ~CObject boleh baca m_pObjectInfo), jarak lukis
     // dilupakan
     const auto nc = NoCameras.find(id);
@@ -187,6 +191,23 @@ void objects_after_process()
             o->m_pObjectInfo = &it.second.info;
         }
     }
+    for (auto &it : OwnRotations)
+    {
+        CObject *o = object_of(it.first);
+        if (!o || !o->m_pAttachToEntity)
+            continue;
+        const CVector at = o->GetMatrix().GetTranslate();  // GTA dah letak ikut induk (CWorld::ProcessAttachedEntities)
+        it.second.pos[0] = at.x;
+        it.second.pos[1] = at.y;
+        it.second.pos[2] = at.z;
+        set_matrix(o, it.second);
+    }
+}
+
+void object_own_rotation(uint16_t id, const ObjectPose &pose)
+{
+    if (object_of(id))
+        OwnRotations[id] = pose;
 }
 
 uint16_t object_id_of(const CEntity *e)

@@ -2298,6 +2298,13 @@ bool object_material_image(uint16_t id, int index, uint64_t key, int width, int 
 
 // S12b: telefon lekat objek GTA ke kenderaan / objek / ped (GTA letak setiap frame). Palsu: sasaran mesti ada, log
 // sekali setiap kali lekat bertukar.
+void object_own_rotation(uint16_t id, const ObjectPose &pose)
+{
+    if (id < 2000 && FakeObjects[id])
+        mc_samp_log("FAKE object_own_rotation id %u: forward (%.2f, %.2f, %.2f) kept", (unsigned)id, pose.forward[0],
+                    pose.forward[1], pose.forward[2]);
+}
+
 bool object_attach(uint16_t id, int kind, uint16_t target, bool local_player, const float offset[3], const float rot[3])
 {
     if (id >= 2000 || !FakeObjects[id])
@@ -2708,6 +2715,7 @@ bool vehicle_unoccupied(uint16_t id, UnoccupiedState &s)
     s = UnoccupiedState();
     s.driver = fake_has_driver(id);
     s.towed = v.towed_by != 0xFFFF;
+    s.tow_driven = s.towed && fake_has_driver(v.towed_by);
     s.moving = v.vx != 0.0f || v.vy != 0.0f || v.vz != 0.0f;
     s.distance = std::sqrt((v.x - P.x) * (v.x - P.x) + (v.y - P.y) * (v.y - P.y) + (v.z - P.z) * (v.z - P.z));
     const float h = v.angle * 3.14159265f / 180.0f;
