@@ -1,6 +1,7 @@
 // C++, tools/audit_check/audit_check.cpp, Linux (tanpa GTA, tanpa server; CI samp_test.yml langkah "Offline checks").
 // Peraturan SA-MP PC yang dibetulkan masa audit S0-S14 (docs/AUDIT_S0_S14.md) dan urutan ujian penuh tak sentuh: baris
-// chat, gelembung chat, nametag bot server (NPC), bahan model 0 (telus), teks bahan, HUD masa mabuk.
+// chat, gelembung chat, nametag bot server (NPC), bahan model 0 (telus), teks bahan, HUD masa mabuk, kekunci cangkung,
+// nombor pelik dari skrip server.
 //
 //   g++ -std=gnu++17 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat
 //       -o audit_check tools/audit_check/audit_check.cpp <semua .o samp_test kecuali samp_test.o> -lpthread
@@ -13,6 +14,7 @@
 #include "../../mc/samp/core/gta_text.h"
 #include "../../mc/samp/core/material_text.h"
 #include "../../mc/samp/core/nametags.h"
+#include "../../mc/samp/core/numbers.h"
 #include "../../mc/samp/core/player_state.h"
 #include "../../mc/samp/core/remote_players.h"
 
@@ -64,6 +66,13 @@ size_t bubble_lines(const mcsamp::ChatBubble &b, std::set<uint32_t> &colors)
             rows.insert((int)(g.y1 / 25.0f));  // satu baris ~30 px pada skrin ni
         }
     return rows.size();
+}
+
+void player_health(float h)
+{
+    RakNet::BitStream bs;
+    bs.Write(h);
+    receive(&RPC_ScrSetPlayerHealth, bs);
 }
 
 void drunk(int32_t level)
@@ -133,6 +142,7 @@ int main()
     register_chat_rpcs(k);
     register_state_rpcs(k);
     register_object_rpcs(k);
+    register_player_rpcs(k);
 
     check("chat line: new lines and tabs become spaces", chat_line_text("one\ntwo\tthree") == "one two three");
     check("chat line: ~k~~CONTROL~ becomes a label", chat_line_text("Press ~k~~PED_JUMPING~ now").find("~k~") ==
@@ -202,6 +212,19 @@ int main()
     foot.entering = true;
     keys_fill_onfoot(foot);
     check("crouch: no key when getting into a vehicle ends it", foot.keys == 0);
+
+    // nombor pelik dari skrip server: "kebal" (infiniti / 1000000) diterima, NaN tidak, tempat terlalu jauh dihadkan
+    player_health(INFINITY);
+    check("SetPlayerHealth with infinity = god mode like PC", game::ped_health() > 1.0e29f);
+    player_health(1000000.0f);
+    check("SetPlayerHealth 1000000 is accepted", game::ped_health() == 1000000.0f);
+    player_health(50.0f);
+    player_health(NAN);
+    check("SetPlayerHealth with a broken number is ignored", game::ped_health() == 50.0f);
+    float far_away[3] = {1.0e30f, -1.0e30f, 5.0f}, broken[3] = {0.0f, NAN, 0.0f};
+    check("positions very far away are limited, broken ones refused",
+          world_position(far_away) && far_away[0] == WorldFar && far_away[1] == -WorldFar && far_away[2] == 5.0f &&
+              !world_position(broken));
 
     chat_send("/headmove");
     const bool off = !head_move_enabled();

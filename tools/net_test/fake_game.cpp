@@ -107,6 +107,25 @@ double TurretYawFrom = 0.0, TurretYawDelta = 0.0, TurretSweepStart = 0.0, Turret
 double DriveByUntil; // S9d: samp_test "driveby:left" / "driveby:right": drive-by pemandu 2 s (LOOK + FIRE)
 bool DriveByLeft;
 
+// Teras tak boleh beri nombor rosak dari server kepada GTA: NaN / infiniti merebak ke fizik, kedudukan sangat jauh
+// buat gelung sektor dunia GTA tak tamat. Ujian fuzz (tools/fuzz_check) tukar fake_bad_number: gagal terus.
+}  // namespace
+extern "C" __attribute__((weak)) void fake_bad_number(const char *function, float value)
+{
+    mc_samp_log("FAKE BAD NUMBER %g given to the game (%s)", value, function);
+}
+namespace
+{
+void fake_numbers(const char *function, std::initializer_list<float> position, std::initializer_list<float> other)
+{
+    for (float v : position)
+        if (!std::isfinite(v) || std::fabs(v) > 1.0e6f)
+            fake_bad_number(function, v);
+    for (float v : other)
+        if (!std::isfinite(v))
+            fake_bad_number(function, v);
+}
+
 double seconds()
 {
     return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -476,6 +495,7 @@ bool remote_die(uint16_t id)
 
 void explosion(float x, float y, float z, uint32_t type, float camera_shake)
 {
+    fake_numbers("explosion", {x, y, z}, {camera_shake});
     mc_samp_log("FAKE explosion type %u at (%.2f, %.2f, %.2f), shake %.3f", (unsigned)type, x, y, z, camera_shake);
 }
 
@@ -497,6 +517,8 @@ void fake_damage(bool taking, uint16_t other, uint32_t weapon)
 // kena kenderaan kita = log sahaja.
 bool remote_bullet(uint16_t shooter, const Bullet &b, bool allow_me, bool allow_vehicle)
 {
+    fake_numbers("remote_bullet", {b.origin[0], b.origin[1], b.origin[2], b.hit[0], b.hit[1], b.hit[2]},
+                 {b.offset[0], b.offset[1], b.offset[2]});
     const bool present = shooter < 1004 && Remotes[shooter].present;
     const bool on_me = b.type == 1 && b.id == mcsamp::settings().my_id;
     const bool my_car = b.type == 2 && InVehicle != 0xFFFF && b.id == InVehicle;
@@ -612,6 +634,7 @@ void class_selection()
 
 bool spawn(const SpawnInfo &s, bool first)
 {
+    fake_numbers("spawn", {s.x, s.y, s.z}, {s.angle});
     if (InVehicle != 0xFFFF)
     {
         mc_samp_log("FAKE spawn while in vehicle %u: taken out first", (unsigned)InVehicle);
@@ -631,6 +654,7 @@ bool spawn(const SpawnInfo &s, bool first)
 
 void set_position(float x, float y, float z)
 {
+    fake_numbers("set_position", {x, y, z}, {});
     warp_out_for_position();
     P.x = x;
     P.y = y;
@@ -640,6 +664,7 @@ void set_position(float x, float y, float z)
 
 void set_position_find_z(float x, float y, float z)
 {
+    fake_numbers("set_position_find_z", {x, y, z}, {});
     warp_out_for_position();
     P.x = x;
     P.y = y;
@@ -649,6 +674,7 @@ void set_position_find_z(float x, float y, float z)
 
 void angle(float degrees)
 {
+    fake_numbers("angle", {}, {degrees});
     P.angle = degrees;
     mc_samp_log("FAKE angle %.1f", degrees);
 }
@@ -679,12 +705,14 @@ void set_controllable(bool enabled)
 
 void health(float h)
 {
+    fake_numbers("health", {}, {h});
     P.health = h;
     mc_samp_log("FAKE health %.1f", h);
 }
 
 void armour(float a)
 {
+    fake_numbers("armour", {}, {a});
     P.armour = a;
     mc_samp_log("FAKE armour %.1f", a);
 }
@@ -712,11 +740,13 @@ void play_sound(int id)
 
 void camera_position(float x, float y, float z)
 {
+    fake_numbers("camera_position", {x, y, z}, {});
     mc_samp_log("FAKE camera_position %.1f %.1f %.1f", x, y, z);
 }
 
 void camera_look_at(float x, float y, float z, uint8_t type)
 {
+    fake_numbers("camera_look_at", {x, y, z}, {});
     mc_samp_log("FAKE camera_look_at %.1f %.1f %.1f type %u", x, y, z, (unsigned)type);
 }
 
@@ -783,6 +813,7 @@ bool local_place(Place &p)
 
 bool remote_create(const RemoteInfo &r)
 {
+    fake_numbers("remote_create", {r.x, r.y, r.z}, {r.angle});
     if (r.id >= 1004)
         return false;
     FakeRemote &f = Remotes[r.id];
@@ -805,6 +836,7 @@ void remote_destroy(uint16_t id)
 
 void remote_onfoot(uint16_t id, const OnFoot &d)
 {
+    fake_numbers("remote_onfoot", {d.x, d.y, d.z}, {d.qw, d.qx, d.qy, d.qz, d.vx, d.vy, d.vz});
     if (id >= 1004 || !Remotes[id].present)
         return;
     FakeRemote &f = Remotes[id];
@@ -856,6 +888,7 @@ void remote_color(uint16_t id, uint32_t rgba)
 
 void remote_marker(uint16_t id, bool show, float x, float y, float z, uint32_t rgba)
 {
+    fake_numbers("remote_marker", {x, y, z}, {});
     (void)x;
     (void)y;
     (void)z;
@@ -898,11 +931,13 @@ void drunk_hud(bool hidden)
 
 void gravity(float g)
 {
+    fake_numbers("gravity", {}, {g});
     mc_samp_log("FAKE gravity %.4f", g);
 }
 
 void velocity(float x, float y, float z)
 {
+    fake_numbers("velocity", {}, {x, y, z});
     mc_samp_log("FAKE velocity %.3f %.3f %.3f", x, y, z);
 }
 
@@ -945,6 +980,7 @@ const char *who_text(int32_t who, char *buf, size_t n)
 
 AnimResult animation(int32_t who, const Animation &a)
 {
+    fake_numbers("animation", {}, {a.delta});
     if (!strncmp(a.lib, "NOSUCH", 6))
         return AnimResult::Invalid;
     if (strcmp(a.lib, "PED") != 0)
@@ -1328,6 +1364,7 @@ void remote_weapon(uint16_t id, uint8_t type, uint16_t skill)
 
 void remote_aim(uint16_t id, bool aiming, bool has_point, float x, float y, float z, bool firing)
 {
+    fake_numbers("remote_aim", {x, y, z}, {});
     if (id >= 1004)
         return;
     FakeRemoteGun &g = RemoteGuns[id];
@@ -1347,6 +1384,7 @@ void remote_aim(uint16_t id, bool aiming, bool has_point, float x, float y, floa
 // ---- S6a kenderaan palsu
 bool vehicle_create(const VehicleSpawn &s)
 {
+    fake_numbers("vehicle_create", {s.x, s.y, s.z}, {s.angle, s.health});
     if (s.id == 0 || s.id >= 2000)
         return false;
     FakeVehicle &v = Vehicles[s.id];
@@ -1406,6 +1444,7 @@ void vehicle_destroy(uint16_t id)
 
 void vehicle_position(uint16_t id, float x, float y, float z)
 {
+    fake_numbers("vehicle_position", {x, y, z}, {});
     if (id >= 2000 || !Vehicles[id].exists)
         return;
     if (Vehicles[id].train && !Vehicles[id].engine)
@@ -1419,6 +1458,7 @@ void vehicle_position(uint16_t id, float x, float y, float z)
 
 void vehicle_zangle(uint16_t id, float angle)
 {
+    fake_numbers("vehicle_zangle", {}, {angle});
     if (id >= 2000 || !Vehicles[id].exists || Vehicles[id].train)
         return;  // S8e: arah keretapi dari landasan
     Vehicles[id].angle = angle;
@@ -1427,6 +1467,7 @@ void vehicle_zangle(uint16_t id, float angle)
 
 void vehicle_health(uint16_t id, float health)
 {
+    fake_numbers("vehicle_health", {}, {health});
     if (id >= 2000 || !Vehicles[id].exists)
         return;
     Vehicles[id].health = health;
@@ -1435,6 +1476,7 @@ void vehicle_health(uint16_t id, float health)
 
 void local_vehicle_velocity(uint8_t type, float x, float y, float z)
 {
+    fake_numbers("local_vehicle_velocity", {}, {x, y, z});
     if (InVehicle == 0xFFFF)
         return;
     if (type == 0)
@@ -1616,6 +1658,7 @@ void remote_exit_vehicle(uint16_t id)
 
 void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d)
 {
+    fake_numbers("remote_incar", {d.x, d.y, d.z}, {d.qw, d.qx, d.qy, d.qz, d.vx, d.vy, d.vz, d.car_health});
     if (id >= 1004 || vehicle >= 2000)
         return;
     FakeRemote &f = Remotes[id];
@@ -1653,6 +1696,7 @@ void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d)
 
 void remote_passenger(uint16_t id, const Passenger &d)
 {
+    fake_numbers("remote_passenger", {d.x, d.y, d.z}, {});
     if (id >= 1004)
         return;
     if (++Remotes[id].passenger_logs <= 2)
@@ -1706,6 +1750,7 @@ void local_driveby_stop()
 
 void remote_driveby(uint16_t id, bool want, bool has_point, float x, float y, float z, bool firing)
 {
+    fake_numbers("remote_driveby", {x, y, z}, {});
     (void)x;
     (void)y;
     (void)z;
@@ -1832,6 +1877,7 @@ static int heading_of(float fx, float fy)  // konvensyen SA-MP: depan = (-sin h,
 
 void remote_vehicle_turret(uint16_t id, uint16_t vehicle, const VehicleTurret &t)
 {
+    fake_numbers("remote_vehicle_turret", {}, {t.fx, t.fy, t.fz});
     if (id >= 1004)
         return;
     FakeTurret &f = FakeTurrets[id];
@@ -1900,6 +1946,7 @@ void remote_detonate(uint16_t id)
 
 void remote_spray(uint16_t id, uint8_t weapon, bool on, bool has_point, float x, float y, float z)
 {
+    fake_numbers("remote_spray", {x, y, z}, {});
     (void)x;
     (void)y;
     (void)z;
@@ -2142,6 +2189,8 @@ int object_model_kind(int32_t model)
 
 bool object_create(uint16_t id, int32_t model, const ObjectPose &pose)
 {
+    fake_numbers("object_create", {pose.pos[0], pose.pos[1], pose.pos[2]},
+                 {pose.right[0], pose.right[1], pose.right[2], pose.forward[0], pose.forward[1], pose.forward[2], pose.up[0], pose.up[1], pose.up[2]});
     if (id >= 2000 || object_model_kind(model) != 1 || FakeObjectCount >= 3000)
         return false;
     if (!FakeObjects[id])
@@ -2172,6 +2221,8 @@ void object_destroy(uint16_t id)
 // semasa MoveObject dipanggil setiap frame: tak dilog (telefon tetapkan matriks + laju); letak / henti / sampai dilog
 void object_place(uint16_t id, const ObjectPose &pose, bool moving)
 {
+    fake_numbers("object_place", {pose.pos[0], pose.pos[1], pose.pos[2]},
+                 {pose.right[0], pose.right[1], pose.right[2], pose.forward[0], pose.forward[1], pose.forward[2], pose.up[0], pose.up[1], pose.up[2]});
     if (id >= 2000 || !FakeObjects[id])
         return;
     memcpy(FakePoses[id].pos, pose.pos, sizeof(pose.pos));
@@ -2203,6 +2254,7 @@ void object_material(uint16_t id, int index, int32_t model, const char *txd, con
 // S12f: telefon tukar jarak model sementara masa objek ni dilukis (pintu #47 / #48). Palsu: log sahaja.
 void object_draw_distance(uint16_t id, float distance)
 {
+    fake_numbers("object_draw_distance", {}, {distance});
     if (id < 2000 && FakeObjects[id])
         mc_samp_log("FAKE object_draw_distance id %u: %.1f", (unsigned)id, (double)distance);
 }
@@ -2217,6 +2269,7 @@ void object_no_camera_collision(uint16_t id)
 // S12f: telefon sorok bangunan / dummy / objek peta dalam jejari. Palsu: tiada dunia, 0 entiti.
 int building_remove(int32_t model, const float pos[3], float radius)
 {
+    fake_numbers("building_remove", {pos[0], pos[1], pos[2]}, {radius});
     mc_samp_log("FAKE building_remove model %d at (%.2f, %.2f, %.2f) radius %.2f: no world here, 0 hidden", (int)model,
                 (double)pos[0], (double)pos[1], (double)pos[2], (double)radius);
     return 0;
@@ -2300,6 +2353,8 @@ bool object_material_image(uint16_t id, int index, uint64_t key, int width, int 
 // sekali setiap kali lekat bertukar.
 void object_own_rotation(uint16_t id, const ObjectPose &pose)
 {
+    fake_numbers("object_own_rotation", {pose.pos[0], pose.pos[1], pose.pos[2]},
+                 {pose.right[0], pose.right[1], pose.right[2], pose.forward[0], pose.forward[1], pose.forward[2], pose.up[0], pose.up[1], pose.up[2]});
     if (id < 2000 && FakeObjects[id])
         mc_samp_log("FAKE object_own_rotation id %u: forward (%.2f, %.2f, %.2f) kept", (unsigned)id, pose.forward[0],
                     pose.forward[1], pose.forward[2]);
@@ -2307,6 +2362,7 @@ void object_own_rotation(uint16_t id, const ObjectPose &pose)
 
 bool object_attach(uint16_t id, int kind, uint16_t target, bool local_player, const float offset[3], const float rot[3])
 {
+    fake_numbers("object_attach", {}, {offset[0], offset[1], offset[2], rot[0], rot[1], rot[2]});
     if (id >= 2000 || !FakeObjects[id])
         return false;
     bool exists = false;
@@ -2738,6 +2794,8 @@ bool vehicle_unoccupied(uint16_t id, UnoccupiedState &s)
 
 void vehicle_unoccupied_apply(uint16_t id, const Unoccupied &d)
 {
+    fake_numbers("vehicle_unoccupied_apply", {d.x, d.y, d.z},
+                 {d.rx, d.ry, d.rz, d.fx, d.fy, d.fz, d.vx, d.vy, d.vz, d.tx, d.ty, d.tz, d.health});
     if (!vehicle_exists(id))
         return;
     FakeVehicle &v = Vehicles[id];
@@ -2829,6 +2887,8 @@ bool vehicle_trailer_sync(uint16_t trailer, TrailerSync &d)
 
 void vehicle_trailer_apply(uint16_t trailer, const TrailerSync &d)
 {
+    fake_numbers("vehicle_trailer_apply", {d.x, d.y, d.z},
+                 {d.qw, d.qx, d.qy, d.qz, d.vx, d.vy, d.vz, d.tx, d.ty, d.tz});
     if (!vehicle_exists(trailer))
         return;
     FakeVehicle &t = Vehicles[trailer];
@@ -2958,6 +3018,7 @@ bool local_surf_offset(uint16_t vehicle, float &x, float &y, float &z)
 
 bool local_surf_lock(uint16_t vehicle, float x, float y, float z)
 {
+    fake_numbers("local_surf_lock", {}, {x, y, z});
     if (vehicle >= 2000 && vehicle < 4000)
     {
         // S12b objek: ped = objek + paksi x offset (telefon: matriks objek x offset)
@@ -3124,6 +3185,7 @@ void pickups_tick()
 
 int pickup_create(int32_t model, int32_t type, const float pos[3])
 {
+    fake_numbers("pickup_create", {pos[0], pos[1], pos[2]}, {});
     for (int i = 0; i < 620; ++i)
     {
         FakePickup &k = FakePickups[i];
@@ -3170,6 +3232,7 @@ void cylinder_tick()
 
 void checkpoint_draw(const float pos[3], float size)
 {
+    fake_numbers("checkpoint_draw", {pos[0], pos[1], pos[2]}, {size});
     const float now[4] = {pos[0], pos[1], pos[2], size};
     if (!CylinderFrames || memcmp(now, CylinderAt, sizeof(now)))
         mc_samp_log("FAKE checkpoint cylinder at %.2f %.2f %.2f, radius %.2f", pos[0], pos[1], pos[2], size);
@@ -3179,6 +3242,7 @@ void checkpoint_draw(const float pos[3], float size)
 
 int race_checkpoint_create(int type, const float pos[3], const float next[3], float size)
 {
+    fake_numbers("race_checkpoint_create", {pos[0], pos[1], pos[2], next[0], next[1], next[2]}, {size});
     static int handle;
     ++handle;
     mc_samp_log("FAKE race checkpoint %d created: type %d at %.2f %.2f %.2f, next %.2f %.2f %.2f, size %.2f", handle, type,
@@ -3193,6 +3257,7 @@ void race_checkpoint_destroy(int handle)
 
 int radar_icon_create(const float pos[3], int sprite, uint32_t rgba, int scale, bool short_range, bool contact)
 {
+    fake_numbers("radar_icon_create", {pos[0], pos[1], pos[2]}, {});
     static int handle;
     if (RadarUsed >= 250)
         return -1;

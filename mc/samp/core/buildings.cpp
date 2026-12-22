@@ -7,6 +7,7 @@
 #include "game.h"
 #include "mc_samp.h"
 #include "network_internal.h"
+#include "numbers.h"
 
 #include <cmath>
 #include <vector>
@@ -41,8 +42,7 @@ void rpc_remove_building(RPCParameters *r)
     }
     const int32_t m = (int32_t)model;  // 0xFFFFFFFF = -1 (semua model dalam jejari)
     // client lama: jejari NaN / negatif + kedudukan bukan nombor = abai
-    if (!(radius >= 0.0f) || !std::isfinite(radius) || !std::isfinite(pos[0]) || !std::isfinite(pos[1]) ||
-        !std::isfinite(pos[2]))
+    if (!(radius >= 0.0f) || !std::isfinite(radius) || !world_position(pos))
     {
         if (Ignored++ < MaxLogs)
             mc_samp_log("RemoveBuildingForPlayer ignored: model %d, radius or position is not a valid number", (int)m);

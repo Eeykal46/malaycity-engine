@@ -10,6 +10,7 @@
 #include "game.h"
 #include "mc_samp.h"
 #include "network_internal.h"
+#include "numbers.h"
 
 #include <chrono>
 #include <cmath>
@@ -99,8 +100,7 @@ void rpc_create_pickup(RPCParameters *r)  // 95
     p.handle = -1;
     const bool ok = bs.Read(id) && bs.Read(p.model) && bs.Read(p.type) && bs.Read(p.pos[0]) && bs.Read(p.pos[1]) &&
                     bs.Read(p.pos[2]);
-    if (!ok || id < 0 || id >= PickupIds || !std::isfinite(p.pos[0]) || !std::isfinite(p.pos[1]) ||
-        !std::isfinite(p.pos[2]))
+    if (!ok || id < 0 || id >= PickupIds || !world_position(p.pos))
     {
         if (log_ok(IgnoreLogs, "CreatePickup ignored"))
             mc_samp_log("CreatePickup ignored: id %d (%s)", (int)id,

@@ -1,0 +1,42 @@
+// C++, mc/samp/core/numbers.h, semua platform (tiada kod GTA).
+// Nombor dari server sebelum sampai ke GTA (dijumpai ujian fuzz tools/fuzz_check, 22 Dis 2026).
+#pragma once
+
+#include <cmath>
+
+namespace mcsamp
+{
+// Skrip suka "sorok" objek / pickup di tempat sangat jauh. Had ni masih jauh di luar peta, dan gelung sektor dunia GTA
+// (x / 50, CPhysical::Add) tak boleh melimpah int: kedudukan seperti 1e30 buat gelung tu tak tamat = game beku.
+constexpr float WorldFar = 100000.0f;
+
+inline bool world_axis(float &v)
+{
+    if (!std::isfinite(v))
+        return false;
+    v = v > WorldFar ? WorldFar : v < -WorldFar ? -WorldFar : v;
+    return true;
+}
+
+// Kedudukan dunia: false = bukan nombor (abaikan RPC); terlalu jauh dihadkan ke WorldFar.
+inline bool world_position(float &x, float &y, float &z)
+{
+    return world_axis(x) && world_axis(y) && world_axis(z);
+}
+inline bool world_position(float v[3])
+{
+    return world_position(v[0], v[1], v[2]);
+}
+
+// SetPlayerHealth / SetPlayerArmour / SetVehicleHealth: skrip "kebal" biasa hantar nombor sangat besar atau infiniti
+// (Float:0x7F800000). SA-MP PC terima terus; di sini infiniti jadi 1e30 (rosak ditolak dari 1e30 = tetap 1e30) supaya
+// sync kita tetap nombor sebenar. false = NaN.
+inline bool health_value(float &h)
+{
+    if (std::isnan(h))
+        return false;
+    constexpr float Max = 1.0e30f;
+    h = h > Max ? Max : h < -Max ? -Max : h;
+    return true;
+}
+}  // namespace mcsamp

@@ -233,6 +233,11 @@ bool valid_json(const char *s)
 }
 }  // namespace
 
+extern "C" void fake_bad_number(const char *function, float value)
+{
+    broken("the core gave a broken number to the game", (std::string(function) + ": " + std::to_string(value)).c_str());
+}
+
 // ---------------------------------------------------------------- fungsi platform
 extern "C" void mc_samp_platform_log(const char *line)
 {

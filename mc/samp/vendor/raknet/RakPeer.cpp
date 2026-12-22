@@ -1027,7 +1027,7 @@ void RakPeer::DeallocatePacket( Packet *packet )
 		return;
 
 	if (packet->deleteData)
-		delete packet->data;
+		delete [] packet->data; // MALAYCITY (22 Dis 2026): dicipta dengan new[]
 	free(packet);
 }
 

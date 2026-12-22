@@ -17,6 +17,7 @@
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
+#include "numbers.h"
 #include "remote_players.h"
 #include "special_action.h"
 #include "surfing.h"
@@ -221,7 +222,7 @@ void rpc_stream_in(RPCParameters *r)
         mc_samp_log("StreamInVehicle id %u model %u: invalid, ignored", (unsigned)id, (unsigned)model);
         return;
     }
-    if (!std::isfinite(v.health))
+    if (!health_value(v.health))
         v.health = 1000.0f;
     if (carriage_model((int32_t)model))
     {
@@ -282,7 +283,7 @@ void rpc_position(RPCParameters *r)  // 159: u16 id, vec3
     READ_RPC(r);
     uint16_t id = 0;
     float x = 0.0f, y = 0.0f, z = 0.0f;
-    if (!bs.Read(id) || !bs.Read(x) || !bs.Read(y) || !bs.Read(z) || !valid_id(id) || !finite3(x, y, z))
+    if (!bs.Read(id) || !bs.Read(x) || !bs.Read(y) || !bs.Read(z) || !valid_id(id) || !world_position(x, y, z))
         return;
     if (Vehicles[id].created)
         game::vehicle_position(id, x, y, z);
@@ -307,7 +308,7 @@ void rpc_health(RPCParameters *r)  // 147: u16 id, f32
     READ_RPC(r);
     uint16_t id = 0;
     float health = 0.0f;
-    if (!bs.Read(id) || !bs.Read(health) || !valid_id(id) || !std::isfinite(health))
+    if (!bs.Read(id) || !bs.Read(health) || !valid_id(id) || !health_value(health))
         return;
     if (Vehicles[id].created)
         game::vehicle_health(id, health);
@@ -611,7 +612,7 @@ void packet_passenger(Packet *p)
         !bs.Read(d.y) || !bs.Read(d.z))
         return;
     const uint8_t seat = flags & 0x3F;  // bit 6 drive-by = S8d, bit 7 bergari = S8b (di bawah)
-    if (!remote_ok(id) || !valid_id(vehicle) || seat == 0 || seat > 7 || !finite3(d.x, d.y, d.z))
+    if (!remote_ok(id) || !valid_id(vehicle) || seat == 0 || seat > 7 || !world_position(d.x, d.y, d.z))
         return;
     RemoteCar &r = RemoteCars[id];
     const bool fresh = r.state != PassengerState || r.vehicle != vehicle || r.seat != seat;

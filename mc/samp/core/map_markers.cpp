@@ -11,6 +11,7 @@
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
+#include "numbers.h"
 
 #include <cmath>
 #include <cstring>
@@ -57,11 +58,6 @@ bool log_ok(unsigned &count, const char *what)
         mc_samp_log("%s: more than %u messages this session, not logged any more", what, MaxLogs);
     }
     return false;
-}
-
-bool finite3(const float v[3])
-{
-    return std::isfinite(v[0]) && std::isfinite(v[1]) && std::isfinite(v[2]);
 }
 
 bool read3(RakNet::BitStream &bs, float v[3])
@@ -125,7 +121,7 @@ void rpc_set_checkpoint(RPCParameters *r)  // 107
 {
     READ_RPC(r);
     float pos[3] = {}, size = 0.0f;
-    if (!read3(bs, pos) || !bs.Read(size) || !finite3(pos) || !std::isfinite(size))
+    if (!read3(bs, pos) || !bs.Read(size) || !world_position(pos) || !std::isfinite(size))
     {
         if (log_ok(IgnoreLogs, "map marker ignored"))
             mc_samp_log("SetCheckpoint ignored: short packet or not a number");
@@ -149,14 +145,14 @@ void rpc_set_race_checkpoint(RPCParameters *r)  // 38
     READ_RPC(r);
     uint8_t type = 0;
     float pos[3] = {}, next[3] = {}, size = 0.0f;
-    if (!bs.Read(type) || !read3(bs, pos) || !read3(bs, next) || !bs.Read(size) || !finite3(pos) ||
+    if (!bs.Read(type) || !read3(bs, pos) || !read3(bs, next) || !bs.Read(size) || !world_position(pos) ||
         !std::isfinite(size) || type > LastRaceType)
     {
         if (log_ok(IgnoreLogs, "map marker ignored"))
             mc_samp_log("SetRaceCheckpoint ignored: type %u (0-8), short packet or not a number", (unsigned)type);
         return;
     }
-    if (!finite3(next))
+    if (!world_position(next))
         memcpy(next, pos, sizeof(next));
     remove_race_checkpoint();
     place_checkpoint_marker(RaceMarker, pos);
@@ -183,7 +179,7 @@ void rpc_set_map_icon(RPCParameters *r)  // 56
     const bool ok = bs.Read(slot) && read3(bs, pos) && bs.Read(sprite) && bs.Read(color);
     if (ok)
         bs.Read(style);  // tiada dalam server lama: 0
-    if (!ok || slot >= IconSlots || !finite3(pos))
+    if (!ok || slot >= IconSlots || !world_position(pos))
     {
         if (log_ok(IgnoreLogs, "map marker ignored"))
             mc_samp_log("SetPlayerMapIcon ignored: slot %u (%s)", (unsigned)slot,

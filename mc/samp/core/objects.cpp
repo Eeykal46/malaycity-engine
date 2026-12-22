@@ -20,6 +20,7 @@
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
+#include "numbers.h"
 #include "object_edit.h"
 #include "surfing.h"
 #include "text.h"
@@ -354,7 +355,7 @@ void rpc_create_object(RPCParameters *r)
              bs.Read(offset_rot[1]) && bs.Read(offset_rot[2]) && bs.Read(sync_rotation);
     if (ok)
         bs.Read(materials);
-    if (!ok || id >= MaxObjects || !finite3(pos))
+    if (!ok || id >= MaxObjects || !world_position(pos))
     {
         if (log_ok(IgnoreLogs, "object RPC ignored"))
             mc_samp_log("CreateObject ignored: id %u, model %d (%s)", (unsigned)id, (int)model,
@@ -604,7 +605,7 @@ void rpc_set_object_pos(RPCParameters *r)
     if (!bs.Read(id) || !bs.Read(pos[0]) || !bs.Read(pos[1]) || !bs.Read(pos[2]))
         return;
     Obj *o = object_of(id, "SetObjectPosition");
-    if (!o || !finite3(pos) || object_edit_echo_position(id, pos))  // S13: gema kemas kini editor kita sendiri
+    if (!o || !world_position(pos) || object_edit_echo_position(id, pos))  // S13: gema kemas kini editor kita sendiri
         return;
     memcpy(o->pos, pos, sizeof(o->pos));
     if (o->moving)
@@ -674,7 +675,7 @@ void rpc_move_object(RPCParameters *r)
             mc_samp_log("MoveObject ignored: id %u is open in the object editor (like SA-MP)", (unsigned)id);
         return;
     }
-    if (!finite3(target) || !std::isfinite(speed) || speed <= 0.0f)
+    if (!world_position(target) || !std::isfinite(speed) || speed <= 0.0f)
     {
         if (log_ok(IgnoreLogs, "object RPC ignored"))
             mc_samp_log("MoveObject ignored: id %u, speed %.2f or target not usable", (unsigned)id, speed);

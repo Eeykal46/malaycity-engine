@@ -12,6 +12,7 @@
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
+#include "numbers.h"
 #include "player_state.h"
 #include "special_action.h"
 #include "text.h"
@@ -112,7 +113,7 @@ void rpc_stream_in(RPCParameters *r)  // 32
     for (uint16_t &s : skills)
         if (!bs.Read(s))
             s = 0;
-    if (!valid_id(id) || !finite3(x, y, z) || !std::isfinite(angle))
+    if (!valid_id(id) || !world_position(x, y, z) || !std::isfinite(angle))
     {
         mc_samp_log("StreamIn: invalid data (id %u), ignored", (unsigned)id);
         return;

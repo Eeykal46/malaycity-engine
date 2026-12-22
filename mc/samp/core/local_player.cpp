@@ -15,6 +15,7 @@
 #include "network_internal.h"
 #include "dialogs.h"
 #include "keys.h"
+#include "numbers.h"
 #include "player_state.h"
 #include "vehicles.h"
 #include "weapons.h"
@@ -417,7 +418,7 @@ void rpc_health(RPCParameters *r)  // 14
 {
     READ_RPC(r);
     float h = 0.0f;
-    if (!bs.Read(h) || !valid(h))
+    if (!bs.Read(h) || !health_value(h))
         return;
     if (log_script())
         mc_samp_log("SetPlayerHealth %.1f", h);
@@ -428,7 +429,7 @@ void rpc_armour(RPCParameters *r)  // 66
 {
     READ_RPC(r);
     float a = 0.0f;
-    if (!bs.Read(a) || !valid(a))
+    if (!bs.Read(a) || !health_value(a))
         return;
     if (log_script())
         mc_samp_log("SetPlayerArmour %.1f", a);

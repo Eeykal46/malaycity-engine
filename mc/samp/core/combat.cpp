@@ -15,6 +15,7 @@
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
+#include "numbers.h"
 #include "remote_players.h"
 #include "vehicles.h"
 
@@ -52,7 +53,7 @@ void rpc_explosion(RPCParameters *r)  // 79
     uint32_t type = 0;
     if (!bs.Read(x) || !bs.Read(y) || !bs.Read(z) || !bs.Read(type) || !bs.Read(radius))
         return;
-    if (type > 13 || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) || !std::isfinite(radius))
+    if (type > 13 || !world_position(x, y, z) || !std::isfinite(radius))
     {
         mc_samp_log("CreateExplosion ignored: type %u, invalid (like the old client)", (unsigned)type);
         return;
