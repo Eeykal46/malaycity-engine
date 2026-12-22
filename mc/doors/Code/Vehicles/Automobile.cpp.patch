@@ -16,7 +16,15 @@
      if (GetStatus() != STATUS_SIMPLE)
      {
          m_nVehicleFlags.bVehicleColProcessed = true;
-@@ -8094,6 +8096,7 @@
+@@ -7472,6 +7474,7 @@
+ 
+ bool CAutomobile::BreakTowLink()
+ {
++    if (mc_samp_keep_tow(this)) return false;  // CAutomobile
+     if (m_pTowingVehicle)
+     {
+         if (m_pTowingVehicle->m_pVehicleBeingTowed)
+@@ -8094,6 +8097,7 @@
          else if (bDriveWheels && nBrakesOn)
          {
              float fBurnoutRotForce = BURNOUT_STEER_MULT * m_fTurnMass * CMaths::Min(1.0f, 3000.0f / m_fTurnMass);

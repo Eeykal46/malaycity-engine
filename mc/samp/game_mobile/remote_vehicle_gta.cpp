@@ -19,6 +19,7 @@
 // sahaja), nitro pemain lain (macam cabang STATUS_PHYSICS CAutomobile::NitrousControl: suhu tayar negatif = nitro mula,
 // kesan + masa ikut NitrousControl dalam ProcessControl).
 #include "../core/game.h"
+#include "../core/network.h"
 #include "remote_gta.h"
 
 #include "mc_doors.h"
@@ -45,6 +46,7 @@
 #include <cmath>
 #include <cstring>
 
+using mcsamp::game::engine_off;
 using mcsamp::game::InCar;
 using mcsamp::game::Passenger;
 using mcsamp::game::RemoteSeat;
@@ -56,6 +58,7 @@ constexpr uint16_t NoVehicle = 0xFFFF;
 // kekunci SA-MP dalam kenderaan (a_samp): KEY_CROUCH hon, KEY_SPRINT pecut, KEY_JUMP brek / undur, KEY_HANDBRAKE
 constexpr uint16_t KeyHorn = 2, KeyAccelerate = 8, KeyBrake = 32, KeyHandbrake = 128;
 constexpr uint32 StaleMs = 1000;  // tiada sync selama ni = pemain tu AFK / lambat: pedal dilepas
+constexpr uint32 GroundCheckMs = 200;
 
 struct RemoteDrive
 {
@@ -66,6 +69,9 @@ struct RemoteDrive
     uint32 seq = 0, applied = 0;  // paket ke berapa / paket terakhir yang pembetulannya sudah dibuat
     float steer = 0.0f;           // stereng licin (CAutomobile::ProcessControlInputs fSteer)
     unsigned snaps = 0;
+    float fan = 0.0f;    // kelajuan kipas kapal terbang / enjin bot (engine_gta.cpp)
+    bool ground = true;  // tanah di bawah kenderaan sudah dimuat (disemak setiap GroundCheckMs)
+    uint32 ground_ms = 0;
 };
 RemoteDrive Drives[Slots];
 
@@ -142,7 +148,9 @@ bool flies_or_floats(CVehicle *v)
 void apply_inputs(CVehicle *v, RemoteDrive &r, bool stale)
 {
     const InCar &d = r.d;
-    const uint16_t keys = stale ? 0 : d.keys;
+    uint16_t keys = stale ? 0 : d.keys;
+    if (engine_off(r.vehicle))
+        keys &= (uint16_t)~(KeyAccelerate | KeyBrake);  // SA-MP PC: enjin mati = pecut + brek dikosongkan
     const float steer_target = stale ? 0.0f : -(float)(int16_t)d.lr / 128.0f;
     r.steer += (steer_target - r.steer) * 0.2f * CTimer::GetTimeStep();  // CAR_STEER_SMOOTH_RATE
     r.steer = clamp_abs(r.steer, 1.0f);
@@ -265,7 +273,7 @@ void hold_course(CVehicle *v, const RemoteDrive &r, uint32 now, bool stale)
         s.z += mc_door_gravity * CTimer::GetTimeStep();  // SetGravity server: kenderaan udara tak jatuh antara paket
     v->SetIsStatic(false);
     v->SetMoveSpeed(s);
-    if (v->GetVehicleType() == VEHICLE_TYPE_HELI)
+    if (v->GetVehicleType() == VEHICLE_TYPE_HELI && !engine_off(r.vehicle))
     {
         // CHeli::ProcessFlyingCarStuff matikan enjin + perlahankan kipas bila bukan status pemain / AI
         ((CAutomobile *)v)->m_aWheelAngularVelocity[1] = 0.22f;
@@ -297,7 +305,7 @@ void train_follow(uint16_t id, CTrain *t, RemoteDrive &r, bool fresh, bool stale
         t->SetMoveSpeed(d.vx, d.vy, d.vz);
     }
     if (!stale && d.lean >= -100.0f && d.lean <= 100.0f)
-        t->LinearSpeed = d.lean;
+        t->LinearSpeed = clamp_abs(d.lean, 1.0f);  // had sama dengan pintu mc_samp_train_speed (PC: status pemain)
 }
 }  // namespace
 
@@ -427,6 +435,8 @@ void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d)
         r.active = true;
         r.vehicle = vehicle;
     }
+    if (r.seq && vehicle_of(vehicle))
+        engine_remote_keys(vehicle_of(vehicle), r.d.keys, d.keys);
     r.d = d;
     r.sync_ms = now_ms();
     ++r.seq;
@@ -487,11 +497,22 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
         if (!flies_or_floats(v))
             correct_position(id, v, r);
     }
-    if (flies_or_floats(v))
+    if (now - r.ground_ms > GroundCheckMs)
+    {
+        r.ground_ms = now;
+        r.ground = ground_ready(v);
+    }
+    // kereta di kawasan yang belum dimuat (jauh): ikut sync sahaja macam kenderaan udara, kalau tidak jatuh tembus peta
+    if (flies_or_floats(v) || !r.ground)
+    {
         hold_course(v, r, now, stale);
+        engine_remote(r.vehicle, v, r.d, r.fan, stale);
+    }
     else
     {
         apply_inputs(v, r, stale);
+        if (r.d.vx == 0.0f && r.d.vy == 0.0f && r.d.vz == 0.0f && mcsamp::player(id).npc)
+            v->SetMoveSpeed(0.0f, 0.0f, 0.0f);  // SA-MP PC: NPC yang berhenti tak tergelincir di cerun
         hydraulics_remote_frame(id, v, r.vehicle, stale);  // S9j: kereta berhidraulik (HydraulicControl GTA)
     }
     correct_rotation(v, r.d);
@@ -499,10 +520,15 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
     // berhidraulik tiada hon (GTA ProcessSirenAndHorn(!HF_HYDRAULICS_INSTALLED ...): hon = hidraulik naik / turun)
     v->m_nVehicleFlags.bSirenOrAlarm = r.d.siren != 0 && !stale;
     v->m_cHorn = (!stale && (r.d.keys & KeyHorn) && !(v->hFlagsLocal & HF_HYDRAULICS_INSTALLED)) ? 1 : 0;
-    // condong penunggang motosikal (client R5 SetBikeLean: hanya bila sync beri nilai)
-    if (CRideAnimData *ride = v->GetRideAnimData())
-        if (std::fabs(r.d.lean) > 0.0001f && !stale)
-            ride->m_fAnimLeanLeft = r.d.lean;
+    // condong motosikal / basikal ikut sync (SA-MP PC: separuh beza setiap frame, bukan kiraan fizik kita). GTA salin
+    // DesiredLeanAngle -> LeanAngle dalam CBike::ProcessControl; badan penunggang ikut sendiri. 0 = client telefon lama
+    // yang tak hantar condong: biar GTA kira.
+    if (v->GetBaseVehicleType() == VEHICLE_TYPE_BIKE && std::fabs(r.d.lean) > 0.0001f && !stale)
+    {
+        CRideAnimData *ride = v->GetRideAnimData();
+        ride->m_fLeanAngle += (clamp_abs(r.d.lean, 1.0f) - ride->m_fLeanAngle) * 0.5f;
+        ride->m_fDesiredLeanAngle = ride->m_fLeanAngle;
+    }
     // S9i: muncung Hydra (bit medan lean, bukan nombor: memcpy)
     if (v->GetModelIndex() == MODEL_HYDRA && !stale)
     {

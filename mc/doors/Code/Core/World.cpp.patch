@@ -8,7 +8,15 @@
  
  // names ours, not the original's (unconfirmed):
  #define GROUND_PROBE_HEIGHT 1000.0f  // the ground is looked for down from this height (or up from below it)
-@@ -1951,6 +1952,7 @@
+@@ -1059,6 +1060,7 @@
+                                  bool bCheckBuildings, bool bCheckVehicles, bool bCheckPeds, bool bCheckObjects,
+                                  bool bCheckDummies, bool bSeeThroughStuff, CStoredCollPoly *pStoredPoly)
+ {
++    if (bCheckBuildings && mc_samp_ground_objects()) bCheckObjects = true;
+     AdvanceCurrentScanCode();
+ 
+     ms_iProcessLineNumCrossings = 0;
+@@ -1951,6 +1953,7 @@
              pPed->GetPedIntelligence()->ProcessAfterPreRender();
          }
      }
@@ -16,7 +24,7 @@
  }
  
  // For when the scan code wraps (AdvanceCurrentScanCode), so that an old stamp can't pass for the new code
-@@ -3212,6 +3214,7 @@
+@@ -3212,6 +3215,7 @@
          }
      }
  

@@ -85,6 +85,15 @@ void mc_samp_move_group(void *ped, void *group);
 // CPlayerInfo::Process, lepas nyawa penuh dikira dari stat: mudah alih x 220 = 125, SA-MP (PC) 100 (bar HUD penuh pada
 // 100, pickup hati + hidup semula beri 100). ped_max = float CPed::m_nMaxHealth, info_max = UInt8 CPlayerInfo.
 void mc_samp_max_health(float *ped_max, unsigned char *info_max);
+// CTrafficLights::LightForCars1 / LightForCars2 / LightForPeds, lepas masa kitaran dikira (0..16383): SA-MP ON = jam
+// server (RPC 60), jadi semua pemain nampak lampu isyarat yang sama warna (game_mobile/world_gta.cpp).
+unsigned int mc_samp_traffic_time(unsigned int cycle_time);
+// CObject::PreRender, lepas kecerahan dari permukaan di bawah objek dikira: objek server guna kecerahan tempat pemain
+// berdiri (peta server = banyak objek bertindih, setiap satu lain cerah = tompok gelap; game_mobile/object_gta.cpp).
+void mc_samp_object_light(const void *object, float *light);
+// CHud::DrawCrossHairs, lepas titik bidik orang ketiga dikira: skrin lebar buka sudut pandangan tapi titik bidik kekal
+// kiraan 4:3 (crosshair lebih tinggi dari tempat peluru kena). game_mobile/combat_gta.cpp.
+void mc_samp_crosshair(float *x, float *y);
 // CEventGroup::Add, baris pertama: 1 = ped pemain lain tak ambil event AI ni (langgar, tembakan, bidik, api: gerak dia
 // ikut sync client dia sahaja). Rosak, udara, air, skrip dibiar (game_mobile/remote_gta.cpp).
 int mc_samp_block_event(const void *ped, int type);
@@ -136,6 +145,25 @@ void mc_samp_ped_bones(void *ped);
 // S5b CPed::Render, lepas jetpack pemain dilukis: GTA cuma lukis jetpack CPlayerPed; ped pemain lain (ped skrip) yang
 // pakai jetpack dilukis di sini (game_mobile/special_gta.cpp).
 void mc_samp_ped_render(void *ped);
+
+// CWorld::ProcessVerticalLine, baris pertama: 1 = semakan tanah yang kira bangunan kira objek juga (SA-MP PC, hook
+// 0x5674E0): turun kenderaan, jatuh, bayang, lampu dan SetPlayerPosFindZ betul atas peta objek server. Kecuali panggilan
+// BreakObject_c::Init (cari tanah di bawah objek pecah: akan jumpa objek tu sendiri) = mc_samp_ground_buildings_once
+// sebelumnya. game_mobile/ground_gta.cpp.
+int mc_samp_ground_objects(void);
+void mc_samp_ground_buildings_once(void);
+// CAutomobile / CTrailer::BreakTowLink, baris pertama: 1 = jangan putuskan. Treler yang ditarik kenderaan pemain lain cuma
+// dilepas oleh pemandu dia / server (SA-MP PC); game kita sendiri tak boleh putuskan sebab sync lambat
+// (game_mobile/vehicle_sync_gta.cpp).
+int mc_samp_keep_tow(const void *trailer);
+
+// CPad::GetAccelerate / CPad::GetBrake, baris pertama: 1 = kita memandu kenderaan server yang enjinnya mati, GTA dapat 0
+// (SA-MP PC). Fungsi asal dipanggil sekali lagi dalam baris yang sama (butang skrin kekal) dan nilai sebenarnya disimpan
+// oleh mc_samp_engine_pad (0 pecut, 1 brek) untuk sync (game_mobile/engine_gta.cpp).
+int mc_samp_engine_off(void);
+short mc_samp_engine_pad(int button, short value);
+// CTrain::ProcessControl, sebelum semakan terkeluar landasan: laju landasan dihad 1.0 (SA-MP PC 0x6F8CF8).
+float mc_samp_train_speed(float speed);
 
 // S7b baris pertama ProcessEntityCollision CAutomobile / CBike / CMonsterTruck / CPhysical: 1 = tiada perlanggaran
 // (DisableRemoteVehicleCollisions RPC 167 aktif dan kedua-dua kenderaan SA-MP ada pemandu; game_mobile/vehicle_sync_gta.cpp).

@@ -15,6 +15,7 @@
 #include "../core/game.h"
 #include "../core/local_player.h"
 #include "../core/network.h"
+#include "../core/surfing.h"
 #include "remote_gta.h"
 
 #include "mc_doors.h"
@@ -29,11 +30,13 @@
 #include "Code/Effects/fx.h"
 #include "Code/Peds/Ped.h"
 #include "Code/Peds/PlayerPed.h"
+#include "Code/Renderer/Draw.h"
 #include "Code/Vehicles/Vehicle.h"
 #include "Code/Vehicles/WaterLevel.h"
 #include "Code/Weapons/Weapon.h"
 #include "Code/Weapons/WeaponInfo.h"
 #include "Code/Weapons/explosion.h"
+#include "Code/skeleton/skeleton.h"  // RsGlobal
 
 #include <cmath>
 #include <cstdio>
@@ -355,6 +358,15 @@ extern "C" int mc_samp_damage(void *victim, const void *inflictor, float raw, in
     const float amount = raw * 0.33f;  // SA-MP: rosak mentah GTA x 0.33 (AccountForPedDamageStats untuk pemain)
     if (victim == (void *)me)
     {
+        // menumpang atas kenderaan / objek bergerak (surfing): rosak dari benda tu dan rosak jatuh dibatalkan tanpa RPC,
+        // macam SA-MP 0.3.7 (kalau tidak kereta yang ditumpang melanggar kaki kita = nyawa turun)
+        if (const uint16_t surface = surf_local_surface())
+        {
+            const CEntity *under = surface >= 2000 ? (const CEntity *)object_entity((uint16_t)(surface - 2000))
+                                                   : (const CEntity *)vehicle_of(surface);
+            if (weapon == WEAPONTYPE_FALL || (under && inflictor == (const void *)under))
+                return 1;
+        }
         const int32_t issuer = inflictor == (const void *)me ? -1 : player_of((const CEntity *)inflictor);
         return combat_local_damage(true, issuer >= 0 ? (uint16_t)issuer : 0xFFFF, amount, (uint32_t)weapon,
                                    (uint32_t)piece)
@@ -454,4 +466,21 @@ extern "C" void mc_samp_shot_line(void *shooter, void *origin, void *end, void *
     }
     Line.used = true;
     Line.hit = h;
+}
+
+// Pintu CHud::DrawCrossHairs. Peluru orang ketiga pergi ke titik (0.53, 0.40) skrin 4:3 (CCamera::Find3rdPersonCamTarget
+// Vector guna sudut pandangan kamera), tapi CDraw::SetFOV buka sudut pandangan untuk skrin lebar. Crosshair dilukis tetap di
+// (0.53, 0.40): iPhone 19.5:9 peluru kena 38 piksel lebih rendah. Titik lukis dipadankan dengan sudut skrin sebenar (client
+// Android lama guna anggaran lurus untuk masalah yang sama).
+extern "C" void mc_samp_crosshair(float *x, float *y)
+{
+    if (!mc_samp_active() || !x || !y)
+        return;
+    const float shot = std::tan(TheCamera.FindCamFOV() * (float)(M_PI / 360.0));
+    const float screen = std::tan(CDraw::GetFOV() * (float)(M_PI / 360.0));
+    if (!std::isfinite(shot) || !std::isfinite(screen) || shot <= 0.0f || screen <= shot)
+        return;  // 4:3 atau lebih sempit: sudah tepat
+    const float cx = RsGlobal.screenWidth * 0.5f, cy = RsGlobal.screenHeight * 0.5f;
+    *x = cx + (*x - cx) * (shot / screen);
+    *y = cy + (*y - cy) * (shot / screen);
 }

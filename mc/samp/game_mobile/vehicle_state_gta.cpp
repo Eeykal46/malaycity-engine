@@ -30,6 +30,9 @@ using mcsamp::game::VehicleDamage;
 namespace
 {
 constexpr uint32 ObjectiveColour = 0xE2C063FF;  // SA-MP hudcolor 1006 (penanda objektif, client lama MC_BlipColour)
+constexpr uint32 DotColour = 0x89A4C440;        // SA-MP hudcolor 1004 (kenderaan kosong)
+constexpr float DotRange = 200.0f;              // R5 CVehicle::ProcessMarkers
+constexpr int DotKeepFree = 60;                 // slot radar yang ditinggalkan untuk penanda lain
 constexpr uint16 AlarmMs = 20000;               // client lama SetAlarmState(20000)
 constexpr float SinkRange = 200.0f;             // R5 CVehiclePool::Process: tenggelam dalam 200 m pemain sahaja
 char BlipOwner[] = "samp";
@@ -205,15 +208,53 @@ void vehicle_objective(uint16_t id, bool on)
         CRadar::ChangeBlipColour(blip, ObjectiveColour);
 }
 
+bool vehicle_empty_near(uint16_t id)
+{
+    CVehicle *v = vehicle_of(id);
+    const CPlayerPed *p = FindPlayerPed(-1);
+    if (!v || !p || v->pDriver || v->m_pTowingVehicle || v->GetStatus() == STATUS_WRECKED)
+        return false;
+    for (CPed *passenger : v->pPassengers)
+        if (passenger)
+            return false;
+    return (v->GetPosition() - p->GetPosition()).MagnitudeSqr() < DotRange * DotRange;
+}
+
+bool vehicle_dot(uint16_t id, bool on)
+{
+    CVehicle *v = vehicle_of(id);
+    if (!v)
+        return false;
+    const int32 index = CPools::GetVehiclePool().GetIndex(v);
+    if (!on)
+    {
+        CRadar::ClearBlipForEntity(BLIPTYPE_CAR, index);
+        return true;
+    }
+    // radar GTA mobile 250 slot dikongsi: titik kenderaan jangan habiskan tempat pemain, ikon peta dan checkpoint
+    int free_slots = 0;
+    for (const sRadarTrace &t : CRadar::ms_RadarTrace)
+        free_slots += t.bTrackingBlip ? 0 : 1;
+    if (free_slots < DotKeepFree)
+        return false;
+    const int32 blip = CRadar::SetEntityBlip(BLIPTYPE_CAR, index, 0, BLIPDISPLAY_BLIPONLY, BlipOwner);  // R5 0161 (1, 2)
+    if (blip == -1)
+        return false;
+    CRadar::ChangeBlipColour(blip, DotColour);
+    return true;
+}
+
 void vehicle_engine_lights(uint16_t id, int8_t engine, int8_t lights, bool manual)
 {
     CVehicle *v = vehicle_of(id);
     if (!v || v->GetStatus() == STATUS_WRECKED)
         return;
+    v->SetBodyDirtLevel(0.0f);  // SA-MP PC tak pasang tekstur kotor langsung; GTA kotorkan sikit-sikit masa dipandu
     if (manual)
     {
         // ManualVehicleEngineAndLights: hanya params server (client lama: belum ditetap = mati)
         v->m_nVehicleFlags.bEngineOn = engine == 1;
+        engine_state(id, v, engine != 1);
         v->OverrideLights = lights == 1 ? FORCE_CAR_LIGHTS_ON : FORCE_CAR_LIGHTS_OFF;
         v->m_nVehicleFlags.bLightsOn = lights == 1;
         return;
@@ -223,6 +264,7 @@ void vehicle_engine_lights(uint16_t id, int8_t engine, int8_t lights, bool manua
         v->m_nVehicleFlags.bEngineOn = engine == 1;
     else
         v->m_nVehicleFlags.bEngineOn = v->pDriver != NULL;
+    engine_state(id, v, engine == 0);
     if (lights == 1)
     {
         v->OverrideLights = NO_CAR_LIGHT_OVERRIDE;

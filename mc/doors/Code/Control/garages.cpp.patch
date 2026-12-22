@@ -8,3 +8,11 @@
      for (Int32 Garage = 0; Garage < NumGarages; Garage++)
      {
          aGarages[Garage].Type = aGarages[Garage].OriginalType;
+@@ -1819,6 +1820,7 @@
+ 
+ bool CGarages::IsCarSprayable(CVehicle *pCar)
+ {
++    if (mc_samp_on()) return true;
+     if (pCar->m_nHealth < VEHICLE_HEALTH_ON_FIRE)
+         return false;
+ 

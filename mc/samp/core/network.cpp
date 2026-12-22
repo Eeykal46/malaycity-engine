@@ -113,6 +113,10 @@ char MyName[MaxPlayerName + 1];
 bool ScoreboardOpen;
 int CountSent = -1;
 
+// RPC 60: jam server (ms) + masa ia sampai
+bool HasServerClock;
+uint32_t ServerClock, ServerClockAt;
+
 // had log supaya log telefon tak penuh (setiap peristiwa dikira, log N kali pertama)
 unsigned JoinCount, QuitCount, TimerCount, ScoreCount, CheckCount, OtherPacketCount;
 
@@ -592,9 +596,14 @@ void rpc_timer_update(RPCParameters *r)
 {
     READ_RPC(r);
     uint32_t server_time = 0;
-    bs.Read(server_time);
+    if (!bs.Read(server_time))
+        return;
+    HasServerClock = true;
+    ServerClock = server_time;
+    ServerClockAt = now_ms();
     if (++TimerCount <= 3)
-        mc_samp_log("TimerUpdate: server time %u ms (old client ignores it too)", (unsigned)server_time);
+        mc_samp_log("TimerUpdate: server time %u ms (traffic lights follow it, same colour for every player)",
+                    (unsigned)server_time);
 }
 
 void rpc_client_check(RPCParameters *r)
@@ -902,6 +911,15 @@ const char *state_name(State k)
         return "disconnected by server";
     }
     return "?";
+}
+
+uint32_t server_clock()
+{
+    if (HasServerClock)
+        return ServerClock + (now_ms() - ServerClockAt);
+    return (uint32_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::system_clock::now().time_since_epoch())
+        .count();
 }
 
 const ServerSettings &settings()

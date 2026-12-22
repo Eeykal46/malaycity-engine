@@ -19,6 +19,8 @@
 #include "Code/Peds/PlayerPed.h"
 #include "Code/Vehicles/Vehicle.h"
 
+#include <algorithm>
+#include <cmath>
 #include <strings.h>
 #include <unordered_map>
 #include "Code/Core/World.h"
@@ -318,4 +320,17 @@ extern "C" void *mc_samp_draw_distance_begin(void *entity, float *saved)
 extern "C" void mc_samp_draw_distance_end(void *model, float saved)
 {
     ((CBaseModelInfo *)model)->SetLodDistance(saved);
+}
+
+// Pintu CObject::PreRender. GTA kira kecerahan setiap objek dari permukaan di bawahnya, dan CObject::SetupLighting darab
+// cahaya objek dengan nilai tu. Peta server = banyak objek bertindih: setiap satu dapat nilai lain, jadi nampak tompok gelap
+// bersegi (client Android lama, video user 29 Okt). Objek server guna kecerahan tempat pemain berdiri: seragam, gelap dalam
+// bangunan, cerah di luar. Objek yang dilekat pada ped (payung terjun, barang di tangan) turut sama.
+extern "C" void mc_samp_object_light(const void *object, float *light)
+{
+    if (!mc_samp_active() || !object || !light || ((const CObject *)object)->ObjectCreatedBy != MISSION_OBJECT)
+        return;
+    const CPlayerPed *me = FindPlayerPed(-1);
+    const float ground = me ? me->m_lightingFromCollision : 0.0f;
+    *light = std::isfinite(ground) && ground > 0.01f ? std::min(std::max(ground, 0.25f), 0.5f) : 0.27f;
 }

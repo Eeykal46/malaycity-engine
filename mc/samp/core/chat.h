@@ -1,7 +1,7 @@
 // C++, mc/samp/core/chat.h, semua platform (tiada kod GTA)
 // S4 chat. Masuk: RPC 93 ClientMessage, 101 Chat (pemain), 59 ChatBubble. Keluar: 101 chat, 50 arahan (ServerCommand),
 // paket 201 /rcon. Arahan client tempatan macam PC 0.3.7 / client Android lama (netgame.cpp 29 Nov): /q /quit,
-// /save /savepos, /rs, /interior. Baris chat ke mcui (event "cmsg", log chat dilukis mcui bila gaya dipilih);
+// /save /savepos, /rs, /interior, /headmove. Baris chat ke mcui (event "cmsg", log chat dilukis mcui bila gaya dipilih);
 // gelembung chat disimpan untuk lukisan native atas nametag.
 #pragma once
 
@@ -21,6 +21,9 @@ void chat_send(const char *utf8);
 
 // Baris chat dari client sendiri (contoh "Current Interior: 0"), teks cp1252.
 void chat_local(uint32_t rgba, const char *text);
+
+// /headmove (SA-MP PC): kepala pemain ikut arah kamera. Lalai hidup, togol sampai app ditutup.
+bool head_move_enabled();
 
 struct ChatBubble
 {

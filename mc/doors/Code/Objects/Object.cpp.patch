@@ -1,6 +1,14 @@
 --- a/src/Code/Objects/Object.cpp
 +++ b/src/Code/Objects/Object.cpp
-@@ -700,7 +700,9 @@
+@@ -650,6 +650,7 @@
+ 
+     if (m_pAttachToEntity == NULL)
+         m_lightingFromCollision = CColTriangle::CalculateLighting(m_storedCollisionLighting, 0.5f);
++    mc_samp_object_light(this, &m_lightingFromCollision);
+ 
+     if (GetRwObject() && RwObjectGetType(GetRwObject()) == rpCLUMP && m_nObjectFlags.bFadeOut)
+     {
+@@ -700,7 +701,9 @@
          }
      }
  

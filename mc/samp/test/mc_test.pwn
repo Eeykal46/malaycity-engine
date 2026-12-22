@@ -6119,7 +6119,8 @@ public TestS9cStep(playerid)
 // ---- S9b peluru + rosak + friendly fire ----
 // MC_Walker 4 m timur, Desert Eagle. Bot CI: "hit" = tembakan kena MC_Walker (206 + GiveDamage; MC_Walker terima
 // peluru, rosak, TakeDamage), "miss" = kena dinding (jenis 0), "hurt" = MC_Walker tumbuk kau (TakeDamage). Langkah 4:
-// pasukan sama = tiada RPC 115 (friendly fire), peluru tetap dihantar. Langkah 5: pasukan dibuang, tumbukan kena.
+// pasukan sama (friendly fire) = OnPlayerGiveDamage / OnPlayerTakeDamage tetap dipanggil macam SA-MP PC, tapi nyawa tak
+// turun. Langkah 5: pasukan dibuang, tumbukan kena.
 
 forward TestS9bStep(playerid);
 

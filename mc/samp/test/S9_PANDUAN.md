@@ -72,8 +72,8 @@ Client lama (macam SA-MP PC) pasang hook pada `CWeapon::FireInstantHit` / `Proce
   bunyi). Kena kau = rosak kau (senapang patah: kira pelet GTA sendiri); kena kenderaan yang kau pandu = rosak kenderaan
   / tayar pecah. Log `bullet from NAMA (id N): weapon W, hit ...`. **S9e ganti** lukisan sendiri ni dengan peluru GTA
   sebenar (bawah).
-- **Friendly fire**: pasukan sama (`SetPlayerTeam`, bukan 255) = tiada rosak dua hala, tiada RPC 115 (peluru tetap
-  dihantar). `EnableVehicleFriendlyFire`: rakan sepasukan tak boleh rosakkan kenderaan kau. Log `my team: A -> B` dan
+- **Friendly fire**: pasukan sama (`SetPlayerTeam`, bukan 255) = tiada rosak dua hala. RPC 115 tetap dihantar macam SA-MP
+  PC (audit 22 Dis; server dengan sistem rosak sendiri bergantung pada `OnPlayerGiveDamage`). `EnableVehicleFriendlyFire`: rakan sepasukan tak boleh rosakkan kenderaan kau. Log `my team: A -> B` dan
   `friendly fire: NAMA (id N) is in my team T, no damage ...`.
 - Belum: objek (jenis 3/4, tunggu objek S12), roket / bom tangan / api pemain lain (ped dia belum menembak projektil
   sendiri), server dengan lag compensation mati (peluru 206 tak dihantar server; jarang di server awam).
@@ -87,7 +87,7 @@ Client lama (macam SA-MP PC) pasang hook pada `CWeapon::FireInstantHit` / `Proce
    | 1 | kau dipindah, Desert Eagle di tangan, MC_Walker 4 m timur |
    | 2 | **tembak MC_Walker** (bidik + tembak): konsol `OnPlayerWeaponShot` + `OnPlayerGiveDamage ... 46.2` |
    | 3 | tembak dinding / jalan: konsol `OnPlayerWeaponShot ... hit type 0` |
-   | 4 | kau + MC_Walker pasukan 3: tembak dia lagi = konsol `OnPlayerWeaponShot` sahaja (tiada `GiveDamage`) |
+   | 4 | kau + MC_Walker pasukan 3: tembak dia lagi = konsol `OnPlayerWeaponShot` + `OnPlayerGiveDamage`, nyawa tak turun |
    | 5 | pasukan dibuang |
 
    Akhir: hijau `[TEST S9B] done`. NPC laptop tak menembak / menumbuk: rosak dari pemain lain + peluru pemain lain perlu
@@ -110,8 +110,8 @@ ditembak (log tiada `bullet from` = peluru tak sampai; ada `hit me (damage)` tap
 Test_D `/s9b` lepas `/s9a`: pencetus `hit` (pintu #37 + #38 palsu: 206 kena MC_Walker + GiveDamage 46.2), `miss`
 (206 jenis 0, dinding 20 m), `hurt` (pintu #38 palsu: MC_Walker tumbuk, 3.3 senjata 0). MC_Walker terima 206 →
 `hit me (damage)` → TakeDamage 46.2 → server `OnPlayerTakeDamage: MC_Walker from Test_D 46.2`. Langkah 4 pasukan 3:
-`hit` + `hurt` disekat dua-dua pihak (`friendly fire: ...`, `hit me: same team 3, no damage`); server semak
-**tepat sekali** setiap `OnPlayerGiveDamage` / `OnPlayerTakeDamage` (yang kedua tak boleh wujud). Langkah 5: `hurt`
+`hit` + `hurt` tiada rosak dua-dua pihak (`friendly fire: ... RPC 115 sent`, `hit me: same team 3, no damage`); server
+semak **tepat dua kali** setiap `OnPlayerGiveDamage` / `OnPlayerTakeDamage` (langkah 2 atau 5 + langkah 4). Langkah 5: `hurt`
 kena → `OnPlayerTakeDamage: Test_D from MC_Walker 3.3 weapon 0`.
 
 ### Fungsi S9b ikut platform

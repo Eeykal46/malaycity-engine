@@ -712,6 +712,11 @@ void send_enter(uint16_t id, bool passenger)  // client lama SendEnterVehicleNot
     mc_samp_log("enter vehicle %u as %s: RPC 26 sent", (unsigned)id, passenger ? "passenger" : "driver");
 }
 
+bool rc_model(int32_t m)  // client lama CVehicle::IsRCVehicle
+{
+    return m == 441 || m == 464 || m == 465 || m == 501 || m == 564 || m == 594;
+}
+
 void send_exit(uint16_t id)  // client lama SendExitVehicleNotification
 {
     RakNet::BitStream bs;
@@ -1096,6 +1101,8 @@ bool vehicles_local_process(uint32_t now)
             mc_samp_log("exit train %u: %s (no RPC 154, like SA-MP)", (unsigned)v.id,
                         warped ? "jumped out 2.5 m beside it" : "already out");
         }
+        else if (rc_model(Vehicles[v.id].model))
+            mc_samp_log("exit RC vehicle %u: no RPC 154 (like SA-MP PC)", (unsigned)v.id);
         else if (ServerRemovePending && now - ServerRemoveTime < 3000)
             mc_samp_log("exit vehicle %u by RemovePlayerFromVehicle: no RPC 154 (like SA-MP PC)", (unsigned)v.id);
         else

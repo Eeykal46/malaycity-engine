@@ -1,0 +1,223 @@
+// C++, mc/samp/game_mobile/engine_gta.cpp, semua platform mobile (source GTA 2.10: iOS, Android armeabi-v7a + arm64-v8a)
+// Enjin kenderaan server (audit S0-S14, 22 Dis 2026):
+// 1. Enjin mati (SetVehicleParamsEx enjin 0 / ManualVehicleEngineAndLights). GTA mudah alih cuma tahan daya enjin kereta;
+//    motosikal, bot dan helikopter masih boleh dipandu. SA-MP PC (hook ProcessControl) kosongkan butang pecut + brek pad
+//    dan jadikan helikopter "ditinggalkan" (kipas perlahan sampai berhenti). Di sini: dua baris pintu CPad::GetAccelerate /
+//    CPad::GetBrake. Fungsi asal tetap dipanggil supaya butang skrin kekal dan kekunci sebenar dihantar dalam sync macam PC.
+// 2. Kapal terbang + bot pemain lain: GTA kira kelajuan kipas untuk status pemain / AI sahaja, jadi kipas mereka berhenti
+//    dan enjin senyap di skrin kita. Dikira di sini dari kekunci sync dengan rumus GTA sendiri.
+// 3. Keretapi: laju landasan dihad 1.0 (SA-MP PC tampal CTrain::ProcessControl 0x6F8CF8), tak pernah terkeluar landasan.
+// 4. Asap Stuntplane / Cropduster: suis = KEY_SUBMISSION (PC ShockButtonR), dihantar dan dibaca.
+// 5. Mod RC (SA-MP PC + client lama): pemandu kenderaan RC (kita atau orang lain) tak dilukis, objek badannya juga.
+#include "../core/game.h"
+#include "mc_doors.h"
+#include "remote_gta.h"
+
+#include "Code/Core/ModelIds.h"
+#include "Code/Core/Pad.h"
+#include "Code/Core/Timer.h"
+#include "Code/Core/player.h"
+#include "Code/Peds/PlayerPed.h"
+#include "Code/Vehicles/Boat.h"
+#include "Code/Vehicles/DamageMgr.h"
+#include "Code/Vehicles/Planes.h"
+#include "Code/Vehicles/Vehicle.h"
+
+#include <cmath>
+
+using mcsamp::game::InCar;
+
+namespace
+{
+constexpr int Slots = 2000;  // MAX_VEHICLES 0.3.7
+constexpr uint16_t KeyAccelerate = 8, KeyBrake = 32, KeySubmission = 512;
+constexpr uint32 SmokePulseMs = 200;  // KEY_SUBMISSION ditekan sekejap bila asap kita ditukar
+constexpr float TrainSpeedLimit = 1.0f;
+
+bool Off[Slots];     // server matikan enjin kenderaan ni
+bool PadInside;      // fungsi pad asal sedang dipanggil dari pintu
+bool PadPressed[2];  // butang sebenar masa enjin mati: 0 pecut, 1 brek
+const CVehicle *SmokePlane;
+bool SmokeOn;
+uint32 SmokePulseUntil;
+
+bool smoke_plane(const CVehicle *v)
+{
+    return v->GetModelIndex() == MODEL_CROPDUST || v->GetModelIndex() == MODEL_STUNT;
+}
+
+float approach(float from, float to, float rate)
+{
+    const float step = rate * CTimer::GetTimeStep();
+    return from + (to - from) * (step > 1.0f ? 1.0f : step);
+}
+
+// Roda kapal terbang pemain lain ikut bit gear sync, dengan animasi GTA (CPlane::ProcessControlInputs): sudut 0 = roda
+// turun, 0..1 = sedang naik, 1 = naik, -1..0 = sedang turun
+void gear_follow(CPlane *p, bool up)
+{
+    float &angle = p->m_fLGearAngle;
+    if (angle == (up ? 1.0f : 0.0f) || p->pFlyingHandling->fGearUpResMult >= 1.0f || p->GetModelIndex() == MODEL_RCBARON)
+        return;
+    const float step = CTimer::GetTimeStep() * 0.02f, now = std::fabs(angle);
+    if (up)
+    {
+        for (int i = 0; i < 4; ++i)
+            p->Damage.m_Wheel[i] = DT_WHEEL_MISSING;
+        angle = now + step;
+        if (angle >= 1.0f)
+            p->SetGearUp();
+    }
+    else
+    {
+        angle = step - now;
+        if (angle >= 0.0f)
+            p->SetGearDown();
+    }
+}
+}  // namespace
+
+// Pintu baris pertama CPad::GetAccelerate / GetBrake: 1 = kita memandu kenderaan server yang enjinnya mati
+extern "C" int mc_samp_engine_off(void)
+{
+    if (PadInside || !mc_samp_on())
+        return 0;
+    const CPlayerPed *me = FindPlayerPed(-1);
+    const CVehicle *v = me && me->m_nPedFlags.bInVehicle ? me->m_pMyVehicle : NULL;
+    if (!v || v->pDriver != me || v->m_nVehicleFlags.bEngineOn || mcsamp::game::vehicle_id_of(v) == 0xFFFF)
+        return 0;
+    PadInside = true;
+    return 1;
+}
+
+extern "C" short mc_samp_engine_pad(int button, short value)
+{
+    PadInside = false;
+    PadPressed[button & 1] = value > 0;
+    return 0;
+}
+
+// Pintu CTrain::ProcessControl, sebelum semakan terkeluar landasan (pemandu = kita)
+extern "C" float mc_samp_train_speed(float speed)
+{
+    if (!mc_samp_on())
+        return speed;
+    return speed > TrainSpeedLimit ? TrainSpeedLimit : speed < -TrainSpeedLimit ? -TrainSpeedLimit : speed;
+}
+
+namespace mcsamp
+{
+namespace game
+{
+void engine_state(uint16_t id, CVehicle *v, bool off)
+{
+    if (id >= Slots)
+        return;
+    Off[id] = off;
+    if (v->GetVehicleType() != VEHICLE_TYPE_HELI)
+        return;
+    const CPlayerPed *me = FindPlayerPed(-1);
+    if (!me || v->pDriver != me)
+        return;
+    if (off)
+    {
+        // CHeli::ProcessFlyingCarStuff: kipas perlahan + heli jatuh. Status ni buat GTA tak baca pad: dipanggil di sini
+        // supaya butang naik / turun kekal di skrin
+        v->SetStatus(STATUS_ABANDONED);
+        CPad::GetPad(0)->GetAccelerate();
+        CPad::GetPad(0)->GetBrake();
+    }
+    else if (v->GetStatus() == STATUS_ABANDONED)
+        v->SetStatus(STATUS_PLAYER);
+}
+
+bool rc_driver(const CPed *ped)
+{
+    const CVehicle *v = ped->m_nPedFlags.bInVehicle ? ped->m_pMyVehicle : NULL;
+    if (!v || v->pDriver != ped)
+        return false;
+    switch (v->GetModelIndex())
+    {
+    case 441:  // RC Bandit
+    case 464:  // RC Baron
+    case 465:  // RC Raider
+    case 501:  // RC Goblin
+    case 564:  // RC Tiger
+    case 594:  // RC Cam
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool engine_off(uint16_t id)
+{
+    return id < Slots && Off[id];
+}
+
+uint16_t engine_local_keys(CVehicle *v)
+{
+    uint16_t keys = 0;
+    if (!v->m_nVehicleFlags.bEngineOn)
+        keys |= (PadPressed[0] ? KeyAccelerate : 0) | (PadPressed[1] ? KeyBrake : 0);
+    if (smoke_plane(v))
+    {
+        const bool on = ((CPlane *)v)->m_fxActive != 0;
+        const uint32 now = CTimer::GetTimeInMilliseconds();
+        if (SmokePlane == v && SmokeOn != on)
+            SmokePulseUntil = now + SmokePulseMs;
+        SmokePlane = v;
+        SmokeOn = on;
+        if (now < SmokePulseUntil)
+            keys |= KeySubmission;
+    }
+    return keys;
+}
+
+void engine_remote(uint16_t id, CVehicle *v, const InCar &d, float &speed, bool stale)
+{
+    const bool plane = v->GetVehicleType() == VEHICLE_TYPE_PLANE;
+    if (!plane && v->GetVehicleType() != VEHICLE_TYPE_BOAT)
+        return;
+    if (plane)
+        gear_follow((CPlane *)v, d.landing_gear != 0);
+    float &fan = plane ? ((CPlane *)v)->m_fEngineSpeed : ((CBoat *)v)->m_fEngineSpeed;
+    if (engine_off(id))
+    {
+        speed = fan;  // GTA sendiri perlahankan
+        return;
+    }
+    const uint16_t keys = stale ? 0 : d.keys;
+    const float gas = ((keys & KeyAccelerate) ? 1.0f : 0.0f) - ((keys & KeyBrake) ? 1.0f : 0.0f);
+    // CPlane::ProcessFlyingCarStuff / CBoat::ProcessControl (bot biasa: enjin laju hanya bila ada pecut)
+    float want = plane || gas != 0.0f ? CPlane::PLANE_STD_PROP_SPEED : 0.0f;
+    want += gas > 0.0f   ? gas * (CPlane::PLANE_MAX_PROP_SPEED - CPlane::PLANE_STD_PROP_SPEED)
+            : gas < 0.0f ? gas * (CPlane::PLANE_STD_PROP_SPEED - CPlane::PLANE_MIN_PROP_SPEED)
+                         : 0.0f;
+    if (speed <= 0.0f && v->m_vecMoveSpeed.MagnitudeSqr() > 0.01f)
+        speed = want;  // masuk strim sambil terbang / belayar: kipas sudah berpusing
+    speed = approach(speed, want, CPlane::PLANE_ROC_PROP_SPEED * (!plane && gas != 0.0f ? 5.0f : 1.0f));
+    fan = speed;
+    v->m_nVehicleFlags.bEngineOn = true;
+    const float side = stale ? 0.0f : (float)(int16_t)d.lr / 128.0f, up = stale ? 0.0f : (float)(int16_t)d.ud / 128.0f;
+    if (plane)
+    {
+        // sayap kemudi, kemudi ekor, semburan jet (CPlane::PreRender; kadar CPlane::ProcessControlInputs)
+        CPlane *p = (CPlane *)v;
+        p->m_fRollControl = approach(p->m_fRollControl, side, 0.069f);
+        p->m_fPitchControl = approach(p->m_fPitchControl, up, 0.069f);
+        p->m_fYawControl = approach(p->m_fYawControl, side, 0.069f);
+        p->m_fThrottleControl = gas;
+    }
+    else
+        // kemudi bot (CBoat::ProcessControlInputs)
+        v->SetSteerAngle(-side * (v->pHandling->fSteeringLock * 3.14159265f / 180.0f));
+}
+
+void engine_remote_keys(CVehicle *v, uint16_t before, uint16_t now)
+{
+    if (smoke_plane(v) && (now & KeySubmission) && !(before & KeySubmission))
+        ((CPlane *)v)->m_fxActive = !((CPlane *)v)->m_fxActive;
+}
+}  // namespace game
+}  // namespace mcsamp

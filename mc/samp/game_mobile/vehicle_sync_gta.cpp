@@ -29,10 +29,27 @@ namespace
 {
 constexpr uint16_t NoVehicle = 0xFFFF;
 bool CollisionsOff;  // RPC 167 (pemain sendiri): kenderaan berpemandu tak berlanggar sesama sendiri
+bool Detaching;      // kita sendiri (server / sync pemandu) yang melepaskan treler: pintu mc_samp_keep_tow benarkan
+
+void break_tow(CVehicle *trailer)
+{
+    Detaching = true;
+    trailer->BreakTowLink();
+    Detaching = false;
+}
+
+// semua paksi lari tak lebih dari ni = kenderaan dibiar (SA-MP PC: 0.1 untuk 209, 0.5 untuk treler), kalau tidak kereta
+// yang pegun dikejutkan setiap paket
+bool close_enough(const CVehicle *v, float x, float y, float z, float limit)
+{
+    const CVector &pos = ((CVehicle *)v)->GetPosition();
+    return std::fabs(x - pos.x) <= limit && std::fabs(y - pos.y) <= limit && std::fabs(z - pos.z) <= limit;
+}
 
 // Client R5 (StoreUnoccupiedSyncData / StoreTrailerFullSyncData): kedudukan sync jauh (> 6 m mendatar / 3 m menegak) =
-// lompat terus; kalau tak, laju sync + tolakan ke kedudukan sync (paksi yang lari > 0.05 m sahaja)
-void follow(CVehicle *v, const CVector &target, const CVector &speed, const CVector &turn, float pull)
+// lompat terus; kalau tak, laju near_speed + tolakan ke kedudukan sync (paksi yang lari > 0.05 m sahaja)
+void follow(CVehicle *v, const CVector &target, const CVector &speed, const CVector &near_speed, const CVector &turn,
+            float pull)
 {
     const CVector pos = v->GetPosition();
     const float ex = std::fabs(target.x - pos.x), ey = std::fabs(target.y - pos.y), ez = std::fabs(target.z - pos.z);
@@ -44,7 +61,7 @@ void follow(CVehicle *v, const CVector &target, const CVector &speed, const CVec
     }
     else
     {
-        CVector s = speed;
+        CVector s = near_speed;
         if (ex > 0.05f)
             s.x += (target.x - pos.x) * pull;
         if (ey > 0.05f)
@@ -73,6 +90,20 @@ extern "C" int mc_samp_no_collision(void *entity, void *other)
     return ((CVehicle *)a)->pDriver && ((CVehicle *)b)->pDriver ? 1 : 0;
 }
 
+// Pintu baris pertama CAutomobile / CTrailer::BreakTowLink (SA-MP PC, hook 5 vtable): treler hidup yang ditarik kenderaan
+// server yang BUKAN kita pandu tak diputuskan oleh game kita. Dulu: sync pemandu lori lambat sikit = jarak penyambung
+// > 0.7 m = GTA putuskan, sync 210 seterusnya sambung semula = treler berkelip lompat.
+extern "C" int mc_samp_keep_tow(const void *trailer)
+{
+    const CVehicle *t = (const CVehicle *)trailer;
+    CVehicle *cab = t->m_pTowingVehicle;
+    if (Detaching || !mc_samp_on() || !cab || cab->m_pVehicleBeingTowed != t || t->m_nHealth <= 0.0f ||
+        mcsamp::game::vehicle_id_of(cab) == NoVehicle)
+        return 0;
+    const CPlayerPed *me = FindPlayerPed(-1);
+    return me && cab->pDriver == me ? 0 : 1;
+}
+
 namespace mcsamp
 {
 namespace game
@@ -85,8 +116,10 @@ bool vehicle_unoccupied(uint16_t id, UnoccupiedState &s)
     s = UnoccupiedState();
     s.driver = v->pDriver != NULL;
     s.towed = v->m_pTowingVehicle != NULL;
+    s.tow_driven = s.towed && v->m_pTowingVehicle->pDriver;
     const CVector &speed = v->m_vecMoveSpeed, &turn = v->m_vecTurnSpeed;
-    s.moving = speed.x != 0.0f || speed.y != 0.0f || speed.z != 0.0f;  // R5: kenderaan pegun dilangkau
+    // R5: kenderaan pegun dilangkau; yang dibekukan sebab tanah belum dimuat (vehicle_ground) pun tak dilaporkan
+    s.moving = !v->m_nFlags.bIsStaticWaitingForCollision && (speed.x != 0.0f || speed.y != 0.0f || speed.z != 0.0f);
     const CVector &pos = v->GetPosition();
     if (CPlayerPed *p = FindPlayerPed(-1))
         s.distance = (pos - p->GetPosition()).Magnitude();
@@ -115,7 +148,7 @@ bool vehicle_unoccupied(uint16_t id, UnoccupiedState &s)
 void vehicle_unoccupied_apply(uint16_t id, const Unoccupied &d)
 {
     CVehicle *v = vehicle_of(id);
-    if (!v)
+    if (!v || close_enough(v, d.x, d.y, d.z, 0.1f))
         return;
     // client lama StoreUnoccupiedSyncData: atas = kanan x hadapan (paksi dah unit + ortogonal dari teras)
     const CVector right(d.rx, d.ry, d.rz), fwd(d.fx, d.fy, d.fz);
@@ -124,7 +157,8 @@ void vehicle_unoccupied_apply(uint16_t id, const Unoccupied &d)
     m.GetForward() = fwd;
     m.GetUp() = CrossProduct(right, fwd);
     v->UpdateRwMatrix();
-    follow(v, CVector(d.x, d.y, d.z), CVector(d.vx, d.vy, d.vz), CVector(d.tx, d.ty, d.tz), 0.06f);
+    const CVector speed(d.vx, d.vy, d.vz);
+    follow(v, CVector(d.x, d.y, d.z), speed, speed, CVector(d.tx, d.ty, d.tz), 0.06f);
 }
 
 float remote_distance(uint16_t player, float x, float y, float z)
@@ -151,9 +185,9 @@ bool vehicle_attach_trailer(uint16_t cab, uint16_t trailer)
     if (!v || !t || v == t)
         return false;
     if (t->m_pTowingVehicle && t->m_pTowingVehicle != v)
-        t->BreakTowLink();  // treler sedang ditarik kenderaan lain
+        break_tow(t);  // treler sedang ditarik kenderaan lain
     if (v->m_pVehicleBeingTowed && v->m_pVehicleBeingTowed != t)
-        v->m_pVehicleBeingTowed->BreakTowLink();
+        break_tow(v->m_pVehicleBeingTowed);
     t->SetTowLink(v, true);  // ATTACH_TRAILER_TO_CAB (client lama put_trailer_on_cab)
     return t->m_pTowingVehicle == v && v->m_pVehicleBeingTowed == t;
 }
@@ -162,7 +196,7 @@ void vehicle_detach_trailer(uint16_t cab)
 {
     CVehicle *v = vehicle_of(cab);
     if (v && v->m_pVehicleBeingTowed)
-        v->m_pVehicleBeingTowed->BreakTowLink();  // DETACH_TRAILER_FROM_CAB
+        break_tow(v->m_pVehicleBeingTowed);  // DETACH_TRAILER_FROM_CAB
 }
 
 bool vehicle_trailer_sync(uint16_t trailer, TrailerSync &d)
@@ -188,12 +222,13 @@ bool vehicle_trailer_sync(uint16_t trailer, TrailerSync &d)
 void vehicle_trailer_apply(uint16_t trailer, const TrailerSync &d)
 {
     CVehicle *t = vehicle_of(trailer);
-    if (!t)
+    if (!t || close_enough(t, d.x, d.y, d.z, 0.5f))
         return;
     CMatrix &m = t->GetMatrix();
     matrix_from_quat(d.qw, d.qx, d.qy, d.qz, m.GetRight(), m.GetForward(), m.GetUp());
     t->UpdateRwMatrix();
-    follow(t, CVector(d.x, d.y, d.z), CVector(d.vx, d.vy, d.vz), CVector(d.tx, d.ty, d.tz), 0.025f);
+    // treler dekat: laju dari penyambung GTA dikekalkan (SA-MP PC), bukan laju sync
+    follow(t, CVector(d.x, d.y, d.z), CVector(d.vx, d.vy, d.vz), t->GetMoveSpeed(), CVector(d.tx, d.ty, d.tz), 0.025f);
 }
 
 void vehicle_collisions(bool remote_off)

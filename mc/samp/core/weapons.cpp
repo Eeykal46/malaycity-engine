@@ -313,6 +313,16 @@ void weapons_send_aim_now(uint32_t now)
     send_aim(now);  // hantar bila berubah (atau 500 ms sekali, client lama)
 }
 
+bool remote_aim_front(uint16_t id, float front[3])
+{
+    if (id >= MaxPlayers || !Aims[id].has)
+        return false;
+    front[0] = Aims[id].fx;
+    front[1] = Aims[id].fy;
+    front[2] = Aims[id].fz;
+    return true;
+}
+
 bool weapons_packet(Packet *p)
 {
     if (!p || !p->length || p->data[0] != ID_AIM_SYNC)

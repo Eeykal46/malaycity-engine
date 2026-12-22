@@ -16,3 +16,11 @@
      CWidgetHelpText *pWidgetHelpText = (CWidgetHelpText *)CTouchInterface::GetWidget(CTouchInterface::WIDGET_HELP_TEXT);
  
      if (pWidgetHelpText)
+@@ -388,6 +390,7 @@
+         {
+             float f3rdPersonAimX = RsGlobal.screenWidth * CCamera::m_f3rdPersonCHairMultX;
+             float f3rdPersonAimY = RsGlobal.screenHeight * CCamera::m_f3rdPersonCHairMultY;
++            mc_samp_crosshair(&f3rdPersonAimX, &f3rdPersonAimY);
+             float fScopeSizeMult = pPlayerPed->GetWeaponRadiusOnScreen();
+ 
+             if (fScopeSizeMult == 0.2f)

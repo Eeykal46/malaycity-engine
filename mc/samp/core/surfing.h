@@ -23,6 +23,9 @@ bool surf_local_lock(const OnFoot &d);
 // Lepas sync dibaca (client lama ProcessSurfing): cari kenderaan di bawah ped, isi surf_id + sx sy sz dalam sync.
 void surf_local_fill(OnFoot &d);
 void surf_local_reset(const char *why);   // henti menumpang (log sekali bila sedang menumpang)
+// Benda yang sedang ditumpang: id surf sync (kenderaan 1..1999, objek 2000 + id), 0 = tak menumpang. Rosak dari benda tu
+// dan rosak jatuh (54) masa menumpang dibatalkan tanpa RPC 115 (SA-MP 0.3.7, pintu rosak combat_gta.cpp).
+uint16_t surf_local_surface();
 void surf_vehicle_destroyed(uint16_t id);  // kenderaan dibuang (StreamOut / DestroyVehicle): henti kalau itu yang ditumpang
 void surf_object_destroyed(uint16_t id);   // S12b: objek dibuang (DestroyObject / cipta semula / putus)
 }  // namespace mcsamp

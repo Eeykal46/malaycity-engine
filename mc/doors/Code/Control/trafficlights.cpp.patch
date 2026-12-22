@@ -1,0 +1,26 @@
+--- a/src/Code/Control/trafficlights.cpp
++++ b/src/Code/Control/trafficlights.cpp
+@@ -161,6 +161,7 @@
+         return LIGHT_GREEN;
+ 
+     Time = (CTimer::GetTimeInMilliseconds() / CYCLE_TIMER_DIVISOR) & (CYCLE_LENGTH - 1);
++    Time = mc_samp_traffic_time(Time);  // cars 1
+     if (Time < CARS1_GREEN_END)
+         return LIGHT_GREEN;
+     if (Time < CARS1_YELLOW_END)
+@@ -176,6 +177,7 @@
+         return LIGHT_GREEN;
+ 
+     Time = (CTimer::GetTimeInMilliseconds() / CYCLE_TIMER_DIVISOR) & (CYCLE_LENGTH - 1);
++    Time = mc_samp_traffic_time(Time);  // cars 2
+     if (Time < CARS1_YELLOW_END)
+         return LIGHT_RED;
+     if (Time < CARS2_GREEN_END)
+@@ -211,6 +213,7 @@
+ UInt8 CTrafficLights::LightForPeds()
+ {
+     UInt32 Time = (CTimer::GetTimeInMilliseconds() / CYCLE_TIMER_DIVISOR) & (CYCLE_LENGTH - 1);
++    Time = mc_samp_traffic_time(Time);  // peds
+ 
+     if (Time < CARS2_YELLOW_END)
+         return LIGHT_RED;

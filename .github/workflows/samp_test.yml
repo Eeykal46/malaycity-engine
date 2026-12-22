@@ -243,7 +243,7 @@ jobs:
           # S8e: /s8e ~41 s: Test_D pandu keretapi ("drive" lepas langkah 2), keluar ("exit" lepas langkah 4), penumpang
           # gerabak + MC_Walker pandu bila mesej "walker: drive the train now". S9a ~23 s: Test_D mati ("shotby" = pembunuh
           # MC_Walker). S9b ~20 s: Test_D "hit" (tembak MC_Walker: 206 + GiveDamage, MC_Walker terima peluru + TakeDamage),
-          # "miss" (dinding), pasukan sama 3 = friendly fire ("hit" + "hurt" disekat), pasukan dibuang ("hurt" kena).
+          # "miss" (dinding), pasukan sama 3 = friendly fire ("hit" + "hurt" dilapor, tiada rosak), pasukan dibuang ("hurt" kena).
           # S9c ~27 s: SendDeathMessage (MC_Walker bunuh Test_D, Test_D bunuh MC_Walker, lemas, ikon 200 / 201), satu
           # SendDeathMessageToPlayer (Test_D sahaja), 3 mesej kosong (mangsa 1000), Test_D mati (OnPlayerDeath hantar).
           # Fon ikon senjata: Test_D ada fail palsu SAMP/fonts/gtaweap3.ttf (2053 bait, kepala TrueType), MC_Walker tiada.
@@ -365,7 +365,7 @@ jobs:
             "line:FAKE vehicle_engine_lights id 4 engine 1 lights game" \
             "log:SetVehicleDamageStatus id 4: panels 00310000, doors 00000002, lights 05, tyres 00" \
             "line:FAKE vehicle_set_damage id 4 panels 00310000 doors 00000002 lights 05 tyres 00" \
-            "log:vehicle 4 destroyed (health 0): RPC 136 sent" "log:vehicle 4 wreck removed (15 s after it was destroyed)" \
+            "log:vehicle 4 destroyed (health 0): not the last one we drove, no RPC 136" "log:vehicle 4 wreck removed (15 s after it was destroyed)" \
             "on:[TEST_S7B]_walker:_drive_now=drive@1" \
             "line:unoccupied sync from Test_D (id|vehicle 3 seat 0" "line:FAKE vehicle_unoccupied_apply id 3" \
             "line:unoccupied sync from Test_D (id|vehicle 2 seat 1" "line:FAKE vehicle_unoccupied_apply id 2" \
@@ -662,7 +662,8 @@ jobs:
             "line:GiveDamage to MC_Walker (id|: 46.20, weapon 24, body part 3 (RPC 115 sent)" \
             "line:bullet sync sent (packet 206)|weapon 24, hit the world at" "line:my team: 255 -> 3 (SetPlayerTeam)" \
             "line:friendly fire: MC_Walker (id|is in my team 3, no damage given (weapon 24" \
-            "line:friendly fire: MC_Walker (id|is in my team 3, no damage to me (weapon 0" \
+            "line:friendly fire: MC_Walker (id|is in my team 3, no damage to me (weapon 0|RPC 115 sent" \
+            "line:FAKE damage from id|blocked by the team check, my health 100.0" \
             "line:my team: 3 -> 255 (SetPlayerTeam)" \
             "line:TakeDamage from MC_Walker (id|: 3.30, weapon 0, body part 3 (RPC 115 sent)" "log:[TEST S9B] done" \
             "line:kill feed: weapon font SAMP/fonts/gtaweap3.ttf (2053 bytes) sent to mcui" \
@@ -917,7 +918,7 @@ jobs:
             n=$(grep -c "$1" server.log || true)
             if [ "$n" -ge "$2" ]; then echo "CHECK server \"$1\" x$n PASS"; else echo "CHECK server \"$1\" x$n (need $2) FAIL"; rs=1; fi
           }
-          # S9b: bilangan tepat (friendly fire: panggilan balik rosak kedua TAK boleh berlaku)
+          # S9b: bilangan tepat (rosak tak boleh dilapor dua kali)
           check_server_exact() {
             n=$(grep -c "$1" server.log || true)
             if [ "$n" -eq "$2" ]; then echo "CHECK server \"$1\" x$n PASS"; else echo "CHECK server \"$1\" x$n (need exactly $2) FAIL"; rs=1; fi
@@ -1069,13 +1070,14 @@ jobs:
           # S9a: Test_D mati dengan pembunuh MC_Walker (RPC 53 penuh), letupan + stunt bonus
           check_server "\[TEST S9A\] OnPlayerDeath: Test_D killed by MC_Walker, reason 24" 1
           check_server "\[TEST S9A\] done" 1
-          # S9b: peluru Test_D kena MC_Walker 2 kali (kedua dalam pasukan sama) + dinding; rosak sekali sahaja setiap arah
-          # (pasukan sama = tiada RPC 115), tumbukan MC_Walker kena Test_D sekali (lepas pasukan dibuang)
+          # S9b: peluru Test_D kena MC_Walker 2 kali (kedua dalam pasukan sama) + dinding, tumbukan MC_Walker 2 kali
+          # (pertama dalam pasukan sama). Audit 22 Dis: pasukan sama tetap dilapor dengan RPC 115 (SA-MP 0.3.7), rosak
+          # dibatalkan dalam game sahaja, jadi setiap panggilan balik tepat 2 kali
           check_server "\[TEST S9B\] OnPlayerWeaponShot: Test_D weapon 24 hit type 1 id [0-9]* (MC_Walker)" 2
           check_server "\[TEST S9B\] OnPlayerWeaponShot: Test_D weapon 24 hit type 0 id [-0-9]* (-)" 1
-          check_server_exact "\[TEST S9B\] OnPlayerGiveDamage: Test_D -> MC_Walker 46.2 weapon 24 body part 3" 1
-          check_server_exact "\[TEST S9B\] OnPlayerTakeDamage: MC_Walker from Test_D 46.2 weapon 24 body part 3" 1
-          check_server_exact "\[TEST S9B\] OnPlayerTakeDamage: Test_D from MC_Walker 3.3 weapon 0 body part 3" 1
+          check_server_exact "\[TEST S9B\] OnPlayerGiveDamage: Test_D -> MC_Walker 46.2 weapon 24 body part 3" 2
+          check_server_exact "\[TEST S9B\] OnPlayerTakeDamage: MC_Walker from Test_D 46.2 weapon 24 body part 3" 2
+          check_server_exact "\[TEST S9B\] OnPlayerTakeDamage: Test_D from MC_Walker 3.3 weapon 0 body part 3" 2
           check_server "\[TEST S9B\] done" 1
           # S9c: kill feed dari skrip (SendDeathMessage / ToPlayer / mesej kosong), Test_D mati = OnPlayerDeath hantar
           # SendDeathMessage macam gamemode biasa (semakan baris kill feed di log Test_D + MC_Walker)

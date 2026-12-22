@@ -8,6 +8,7 @@ class CEntity;
 class CMatrix;
 class CObject;
 class CPed;
+class CPhysical;
 class CVector;
 class CVehicle;
 struct RwTexture;
@@ -23,12 +24,17 @@ CPed *remote_ped_of(uint16_t id);  // ped pemain lain dalam strim, NULL kalau ti
 void swap_ped_model(CPed *ped, int model);
 void hold_stats();                 // state_gta.cpp: stat GTA pemain ditahan setiap frame (skil, stamina, nyawa penuh 100)
 void reset_weapon_skills();        // state_gta.cpp: skil senjata balik ke lalai SA-MP (belum / tak tersambung)
+// Audit S0-S14 (head_look_gta.cpp): kepala ikut arah kamera, berjalan kaki, setiap frame (kerja sebenar 200 ms sekali)
+void head_look_local(uint32_t now);
+void head_look_remote(uint16_t id, CPed *ped, uint32_t now);
+void head_look_reset(uint16_t id);
 void draw_nametags();              // pas 2D GTA (pintu mc_samp_draw_2d)
 void draw_textdraws();             // S11b: textdraw fon 0-5, pas 2D GTA lepas nametag (textdraw_gta.cpp)
 // S11d (model_preview_gta.cpp): textdraw fon 5 dilukis ke tekstur 256 x 256 RGBA (NULL = tiada lukisan, sebab dalam
 // log; retry = gagal sementara: kolam ped / kenderaan penuh, memori grafik, dunia belum ada, cuba lagi nanti macam R5
 // yang cuba setiap frame selagi slot -1). Luar kemas kini kamera utama sahaja (pintu #1).
 RwTexture *model_preview_render(int index, const TextDraw &t, bool &retry);
+bool special_local_restricted();  // special_gta.cpp: pemain sendiri bergari / angkat barang (tak boleh memandu)
 // S5b (special_gta.cpp): objek di tangan, kesan kencing, gari, jetpack ped ni dibersihkan sebelum ped dibuang
 void special_remote_cleanup(uint16_t id, CPed *ped);
 // S5c: id pemain lain untuk ped ni (sasaran kunci paket 204), -1 = bukan ped pemain lain
@@ -69,6 +75,17 @@ uint16_t vehicle_weapon_local_keys(CVehicle *v);
 void hydraulics_remote_frame(uint16_t id, CVehicle *v, uint16_t vehicle, bool stale);
 void hydraulics_remote_cleanup(uint16_t id);
 uint16_t hydraulics_local_keys(CVehicle *v);
+// Audit S0-S14 (engine_gta.cpp): enjin mati ikut server (setiap frame dari vehicle_engine_lights), kekunci sebenar masa
+// enjin mati + suis asap, kipas / enjin / kemudi kapal terbang + bot pemain lain (speed = kelajuan kipas yang disimpan
+// pemanggil), kekunci sync baru pemain lain
+void engine_state(uint16_t id, CVehicle *v, bool off);
+bool engine_off(uint16_t id);
+uint16_t engine_local_keys(CVehicle *v);
+void engine_remote(uint16_t id, CVehicle *v, const InCar &d, float &speed, bool stale);
+void engine_remote_keys(CVehicle *v, uint16_t before, uint16_t now);
+bool rc_driver(const CPed *ped);  // memandu kenderaan RC: ped tak dilukis (mod RC SA-MP)
+// Audit S0-S14 (ground_gta.cpp): entiti ni dalam 200 m dan kolisi + bangunan di kedudukannya sudah dimuat
+bool ground_ready(CPhysical *e);
 // S6a (vehicle_gta.cpp): kenderaan GTA untuk id SA-MP (NULL = tiada / dibuang GTA) dan sebaliknya (0xFFFF = bukan
 // kenderaan server)
 CVehicle *vehicle_of(uint16_t id);

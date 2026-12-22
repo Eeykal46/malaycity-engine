@@ -80,6 +80,10 @@ void network_process();
 // Putus dengan baik (server dapat "keluar", bukan masa tamat), contoh app ditutup. Tak sambung lagi selepas ni.
 void network_close();
 
+// Jam server (ms, RPC 60 + masa sejak sampai). Belum ada: jam telefon (epoch). Untuk benda yang patut sama bagi semua
+// pemain, contoh lampu isyarat.
+uint32_t server_clock();
+
 State state();
 const char *state_name(State k);
 const ServerSettings &settings();

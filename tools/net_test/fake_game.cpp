@@ -2666,6 +2666,31 @@ void vehicle_interior(uint16_t id, uint8_t interior)
         mc_samp_log("FAKE vehicle_interior id %u interior %u", (unsigned)id, (unsigned)interior);
 }
 
+void vehicle_ground(uint16_t id)  // dunia palsu tiada tanah yang belum dimuat
+{
+    (void)id;
+}
+
+// titik radar kenderaan kosong (audit S0-S14): jarak + penghuni ikut dunia palsu
+bool vehicle_empty_near(uint16_t id)
+{
+    if (!vehicle_exists(id) || InVehicle == id || Vehicles[id].towed_by != 0xFFFF)
+        return false;
+    for (const FakeRemote &r : Remotes)
+        if (r.present && r.vehicle == id)
+            return false;
+    const FakeVehicle &v = Vehicles[id];
+    return (v.x - P.x) * (v.x - P.x) + (v.y - P.y) * (v.y - P.y) + (v.z - P.z) * (v.z - P.z) < 200.0f * 200.0f;
+}
+
+bool vehicle_dot(uint16_t id, bool on)
+{
+    if (!vehicle_exists(id))
+        return false;
+    mc_samp_log("FAKE vehicle_dot id %u %s", (unsigned)id, on ? "on" : "off");
+    return true;
+}
+
 // ---- S7b sync 209 / 210, treler, perlanggaran palsu
 bool vehicle_unoccupied(uint16_t id, UnoccupiedState &s)
 {

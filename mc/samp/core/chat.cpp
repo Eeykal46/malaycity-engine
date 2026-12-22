@@ -26,6 +26,7 @@ constexpr uint32_t LocalColor = 0xBEBEBEFF;  // mesej client sendiri (client lam
 constexpr uint8_t IdRconCommand = 201;      // paket ID_RCON_COMMAND (PC R5 cmdRcon)
 
 ChatBubble Bubbles[MaxPlayers];
+bool HeadMove = true;  // /headmove
 
 uint32_t now_ms()
 {
@@ -217,9 +218,20 @@ bool local_command(const char *s)
         chat_local(LocalColor, t);
         return true;
     }
+    if (command_is(s, "headmove", &a))
+    {
+        HeadMove = !HeadMove;
+        chat_local(LocalColor, HeadMove ? "-> Head movements enabled" : "-> Head movements disabled");
+        return true;
+    }
     return false;
 }
 }  // namespace
+
+bool head_move_enabled()
+{
+    return HeadMove;
+}
 
 void register_chat_rpcs(RakClientInterface *k)
 {

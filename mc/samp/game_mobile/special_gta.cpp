@@ -329,6 +329,8 @@ void local_restrictions()
     {
         p->SetDisablePlayerSprint(true);
         pad->bDisablePlayerJump = true;
+        // SA-MP PC tolak naik sebagai pemandu (penumpang boleh, seat_gta.cpp); dalam kenderaan flag ni juga halang keluar
+        pad->bDisablePlayerEnterCar = !p->m_nPedFlags.bInVehicle;
         if (CTaskSimpleFight *fight = p->GetPedIntelligence()->GetTaskFighting())
             fight->MakeAbortable(p, CTask::ABORT_PRIORITY_URGENT, NULL);
         if (Local.cuffed && p->GetWeapon()->GetWeaponType() != WEAPONTYPE_UNARMED)
@@ -339,6 +341,7 @@ void local_restrictions()
     {
         p->SetDisablePlayerSprint(false);
         pad->bDisablePlayerJump = false;
+        pad->bDisablePlayerEnterCar = false;
         Restricted = false;
     }
 }
@@ -902,6 +905,11 @@ uint32_t anim_key(const char *name)
 }
 
 // remote_gta.cpp: ped pemain lain dibuang (StreamOut / keluar / putus): objek, kesan, senarai pintu dibersihkan dulu
+bool special_local_restricted()
+{
+    return Local.cuffed || Local.carry;
+}
+
 void special_remote_cleanup(uint16_t id, CPed *ped)
 {
     if (id >= Slots)

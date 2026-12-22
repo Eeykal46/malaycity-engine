@@ -22,7 +22,7 @@ void combat_local_team(uint8_t team, const char *from);
 void combat_local_bullet(const Bullet &b);
 // Jambatan, pintu #38: rosak dikira GTA. taking = kita mangsa (other = penyerang, 0xFFFF tiada), lain = kita cederakan
 // pemain lain other. amount = rosak SA-MP (mentah GTA x 0.33), bodypart = jenis bahagian ped GTA (3..9 sama dengan
-// SA-MP). true = disekat (pasukan sama, friendly fire): tiada RPC, GTA tak tolak nyawa.
+// SA-MP). RPC 115 dihantar; true = pasukan sama (friendly fire): GTA tak tolak nyawa.
 bool combat_local_damage(bool taking, uint16_t other, float amount, uint32_t weapon, uint32_t bodypart);
 // S9e jambatan: true = peluru pemain other tak boleh kena kenderaan yang kita naik (EnableVehicleFriendlyFire +
 // pasukan sama)

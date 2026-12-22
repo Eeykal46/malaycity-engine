@@ -11,6 +11,7 @@
 //   jam HUD: pintu #42 CWidgetPlayerInfo (sprintf "%02d:%02d") -> mc_samp_clock_text: teks kosong bila jam SA-MP tersorok
 //            (R5 CGame::EnableClock kosongkan rentetan format jam; GTA mudah alih sprintf terus, tiada rentetan global).
 #include "../core/game.h"
+#include "../core/network.h"
 #include "../core/world.h"
 #include "mc_doors.h"
 #include "mc_samp.h"
@@ -70,6 +71,14 @@ void game_text(const char *text, int32_t time_ms, int style)
 }
 }  // namespace game
 }  // namespace mcsamp
+
+// Pintu lampu isyarat (CTrafficLights). GTA kira warna dari masa sejak game dimulakan, jadi setiap pemain nampak warna lain.
+// SA-MP PC tulis jam server (RPC 60) ke jam GTA; di sini hanya kitaran lampu ikut jam server (16.4 s satu kitaran macam PC;
+// mudah alih asal 32.8 s). Client Android lama guna jam telefon untuk sebab yang sama.
+extern "C" unsigned int mc_samp_traffic_time(unsigned int cycle_time)
+{
+    return mc_samp_active() ? (mcsamp::server_clock() & 16383u) : cycle_time;
+}
 
 extern "C" void mc_samp_clock_text(char *text)
 {

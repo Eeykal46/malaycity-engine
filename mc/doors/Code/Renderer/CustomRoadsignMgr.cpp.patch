@@ -1,0 +1,10 @@
+--- a/src/Code/Renderer/CustomRoadsignMgr.cpp
++++ b/src/Code/Renderer/CustomRoadsignMgr.cpp
+@@ -446,6 +446,7 @@
+ 
+ RpAtomic *CCustomRoadsignMgr::RenderRoadsignAtomic(RpAtomic *pAtomic, const CVector &camPos)
+ {
++    if (mc_samp_on() && !pAtomic) return NULL;  // the sign text is shared by all entities of the model
+     RwFrame *pFrame = RpAtomicGetFrame(pAtomic);
+     RwMatrix *pMat = RwFrameGetMatrix(pFrame);
+     RwV3d *pAtmPos = RwMatrixGetPos(pMat);

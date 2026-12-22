@@ -55,6 +55,7 @@ constexpr float TeleportDistance = 4.0f;  // m: ped jauh dari kedudukan sync = t
 constexpr float MoveDistance = 0.6f;      // m: beza kecil = berdiri, pusing ikut sync
 constexpr float GoRadius = 0.5f;          // m: jejari sasaran task jalan
 constexpr float AirTeleportDistance = 6.0f;  // m: di udara / dalam air ped ikut laju sync; lebih jauh = terus pindah
+constexpr uint32 GroundCheckMs = 200;
 constexpr uint8_t SpecialDuck = 1;        // SPECIAL_ACTION_DUCK
 constexpr uint16_t KeyFire = 4, KeySprint = 8, KeyJump = 32, KeyAim = 128;
 char BlipOwner[] = "samp";
@@ -73,6 +74,9 @@ struct RemotePed
     bool surfing = false;  // S8c: ped diletak atas kenderaan ikut offset sync, kolisi ped dimatikan
     bool jump_key = false;  // KEY_JUMP dalam sync frame lepas (lompat bila baru ditekan)
     unsigned jumps = 0, air_frames = 0, water_frames = 0;
+    bool rc_hidden = false;  // memandu kenderaan RC: tak dilukis
+    bool ground = true;  // tanah di tempat dia sudah dimuat (disemak setiap GroundCheckMs)
+    uint32 ground_ms = 0;
 };
 RemotePed Remotes[Slots];
 
@@ -291,6 +295,28 @@ bool move_in_air(RemotePed &r, CPed *ped, const CVector &target, float dist, flo
     return true;
 }
 
+// Tanah di tempat dia belum dimuat (lebih ~120 m dari kita, ground_gta.cpp): ped GTA jatuh tembus peta dan main animasi
+// jatuh. Graviti ped tu dimatikan, laju ikut sync + pembetulan sampai tanah ada.
+bool hold_over_missing_ground(RemotePed &r, CPed *ped, const CVector &target, float dist, float dz, float heading, uint32 now)
+{
+    if (now - r.ground_ms > GroundCheckMs)
+    {
+        r.ground_ms = now;
+        r.ground = mcsamp::game::ground_ready(ped);
+        ped->m_nPhysicalFlags.bDoGravity = r.ground;
+    }
+    if (r.ground)
+        return false;
+    if (dist > AirTeleportDistance || std::fabs(dz) > AirTeleportDistance)
+    {
+        place_at(ped, target, heading);
+        ++r.teleports;
+    }
+    follow_speed(ped, r.sync, target);
+    ped->m_fDesiredHeading = heading;
+    return true;
+}
+
 // Audit R1 + R2: KEY_JUMP baru ditekan = lompat GTA sebenar (CTaskComplexJump: lompat, panjat dinding / pagar kalau ada
 // tepi, mendarat), daya lompat pemain. Dulu ped pemain lain meluncur atas tanah masa dia melompat.
 bool jump(uint16_t id, CPed *ped)
@@ -344,6 +370,8 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         ped->m_fDesiredHeading = heading;
         return;
     }
+    if (hold_over_missing_ground(r, ped, target, dist, dz, heading, now))
+        return;
     CPedIntelligence *in = ped->GetPedIntelligence();
     if (move_in_water(r, ped, target, dist, dz, heading) || move_in_air(r, ped, target, dist, dz, heading))
         return;
@@ -534,6 +562,9 @@ bool remote_create(const RemoteInfo &info)
     ped->m_fCurrentHeading = heading;
     ped->m_fDesiredHeading = heading;
     CWorld::Add(ped);
+    // model dipegang ped (rujukan RwObject); tanda "misi perlukan" dibuang supaya skin yang tak dipakai lagi boleh dibuang
+    // dari memori (dulu setiap skin yang pernah nampak kekal dimuat)
+    CStreaming::SetMissionDoesntRequireModel(model);
     CPopulation::ms_nTotalMissionPeds++;
     RemotePed &r = Remotes[info.id];
     r = RemotePed();
@@ -552,6 +583,7 @@ void remote_destroy(uint16_t id)
     CPed *ped = remote_ped(id);
     special_remote_cleanup(id, ped);  // S5b: objek di tangan, kesan kencing, gari, jetpack
     weapon_remote_cleanup(id, ped);   // S5c: task bidik, model senjata
+    head_look_reset(id);
     vehicle_remote_cleanup(id);       // S6b: kenderaan yang dipandu kembali ke GTA (RemoveThisPed: STATUS_ABANDONED)
     vehicle_weapon_cleanup(id);       // S9g
     turret_cleanup(id);               // S9h
@@ -589,6 +621,7 @@ void remote_skin(uint16_t id, int32_t skin)
         return;
     }
     swap_ped_model(ped, skin);
+    CStreaming::SetMissionDoesntRequireModel(skin);
     ped->GetPedIntelligence()->SetPedDecisionMakerType(CDecisionMakerTypes::DECISION_MAKER_PED_EMPTY);  // SetModelIndex tukar
     if (settings().cj_walk)
         ped->m_motionAnimGroup = ANIM_PLAYER_PED;
@@ -672,6 +705,7 @@ bool remote_die(uint16_t id)
     if (ped->m_nPedFlags.bInVehicle)
         remote_remove_from_vehicle(id);
     ped->GetPedIntelligence()->FlushImmediately(false);
+    ped->m_nPhysicalFlags.bDoGravity = true;
     ped->m_nHealth = 0.0f;
     CTaskComplexDie *task =
         new CTaskComplexDie(WEAPONTYPE_UNARMED, ANIM_STD_PED, ANIM_STD_KO_FRONT, 4.0f, 0.0f, false, false, 0, false);
@@ -684,6 +718,7 @@ bool remote_die(uint16_t id)
 void remote_process()
 {
     const uint32 now = now_ms();
+    head_look_local(now);
     for (int i = 0; i < Slots; ++i)
     {
         RemotePed &r = Remotes[i];
@@ -698,6 +733,11 @@ void remote_process()
         }
         if (r.dead)  // S9a: mayat: tiada gerak / task sampai strim semula (remote_create)
             continue;
+        if (rc_driver(ped) != r.rc_hidden)
+        {
+            r.rc_hidden = !r.rc_hidden;
+            ped->m_nFlags.bIsVisible = !r.rc_hidden;
+        }
         // S6b: dalam kenderaan = kenderaan ikut sync 200 (pemandu; pemain yang masuk strim sambil memandu tiada sync
         // 207); animasi masuk / keluar (RPC 26 / 154) dibiar jalan
         if (ped->m_nPedFlags.bInVehicle)
@@ -717,6 +757,7 @@ void remote_process()
             continue;
         move_remote((uint16_t)i, ped, now);
         weapon_remote_apply((uint16_t)i, ped, now);  // S5c: bidik selepas gerak (arah bidik menang)
+        head_look_remote((uint16_t)i, ped, now);
     }
 }
 

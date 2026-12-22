@@ -1,0 +1,10 @@
+--- a/src/Code/Objects/BreakObject.cpp
++++ b/src/Code/Objects/BreakObject.cpp
+@@ -525,6 +525,7 @@
+             objPos = pObj->GetMatrix() * objPos;
+         }
+ 
++        mc_samp_ground_buildings_once();
+         if (CWorld::ProcessVerticalLine(objPos, -1000.0f, testColPoint, testEntity, true, false, false, false, false,
+                                         false, NULL) == true)
+         {

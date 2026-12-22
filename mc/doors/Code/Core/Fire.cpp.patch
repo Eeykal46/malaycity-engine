@@ -1,0 +1,10 @@
+--- a/src/Code/Core/Fire.cpp
++++ b/src/Code/Core/Fire.cpp
+@@ -555,6 +555,7 @@
+             {
+                 if ((pVehicle->GetPosition() - m_vLocation).Magnitude() < 2.0f)
+                 {
++                    if (mc_samp_on() && pVehicle->GetVehicleType() == VEHICLE_TYPE_BMX) continue;
+                     if (pVehicle->GetVehicleType() == VEHICLE_TYPE_BMX)
+                     {
+                         FindPlayerPed(-1)->DoStuffToGoOnFire();

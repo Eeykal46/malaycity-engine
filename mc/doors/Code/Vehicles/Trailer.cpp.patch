@@ -1,0 +1,10 @@
+--- a/src/Code/Vehicles/Trailer.cpp
++++ b/src/Code/Vehicles/Trailer.cpp
+@@ -525,6 +525,7 @@
+ 
+ bool CTrailer::BreakTowLink()
+ {
++    if (mc_samp_keep_tow(this)) return false;  // CTrailer
+     if (m_pTowingVehicle)
+     {
+         m_pTowingVehicle->m_VehicleAudioEntity.AddAudioEvent(AUDIO_EVENT_TRAILER_DETACH, 0.0f);

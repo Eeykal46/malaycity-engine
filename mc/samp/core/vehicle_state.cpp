@@ -21,15 +21,19 @@ namespace
 {
 constexpr uint32_t WreckRemoveMs = 15000;  // R5: bangkai dibuang 15 s selepas musnah (CVehiclePool::Process)
 constexpr uint32_t DamageCheckMs = 100;    // client lama: semak kerosakan setiap hantar sync pemandu
-constexpr uint8_t Unset = 255;             // open.mp VEHICLE_PARAMS_UNSET (-1 ditulis sebagai u8)
+constexpr uint32_t DotCheckMs = 300;       // titik radar kenderaan kosong (R5 semak setiap frame)
+constexpr uint32_t GroundCheckMs = 200;    // tanah di bawah kenderaan kosong
 
 struct CarState
 {
     int8_t engine = -1, lights = -1;  // params: -1 belum ditetap (dipakai setiap frame, R5)
     bool objective = false;           // params objektif (penanda dipasang oleh process)
     bool objective_shown = false;
+    bool dot = false;                 // titik radar kenderaan kosong
+    uint32_t dot_checked = 0;
+    uint32_t ground_checked = 0;
     int8_t proofs = -1;               // kebal sekarang: -1 belum dipasang, 0 tak, 1 kebal
-    bool dead_sent = false;           // RPC 136 sekali sehayat (client lama m_bMcDeathSent)
+    bool dead_seen = false;           // mati / tenggelam sudah diurus (RPC 136 sekali sehayat)
     bool wrecked = false;             // musnah: bangkai dibuang selepas WreckRemoveMs
     uint32_t wrecked_at = 0;
 };
@@ -39,7 +43,8 @@ CarState Cars[MaxVehicles];
 uint16_t DamageId = NoVehicle;
 game::VehicleDamage DamageLast;
 uint32_t DamageCheckTime;
-unsigned DamageSent, DeathSent;
+unsigned DamageSent, DeathLogs;
+uint16_t LastDriven = NoVehicle;  // kenderaan terakhir kita pandu: hanya itu yang kita lapor mati
 uint16_t ProofsLogId = NoVehicle;  // log kebal pemandu kita (sekali setiap tukar)
 
 bool valid_id(uint16_t id)
@@ -197,14 +202,21 @@ void rpc_interior(RPCParameters *r)
 
 // ---------------------------------------------------------------- client -> server
 
-void send_death(uint16_t id, bool sunk)  // client lama NotifyVehicleDeath: RPC 136 u16 id
+// RPC 136 u16 id (OnVehicleDeath). SA-MP PC 0.3.7: hanya pemain yang terakhir memandu kenderaan tu melapor, sekali. Client
+// Android lama lapor kenderaan sesiapa sahaja dalam strim, jadi server boleh dapat pembunuh yang salah.
+void vehicle_died(uint16_t id, bool sunk)
 {
-    RakNet::BitStream bs;
-    bs.Write(id);
-    send_rpc(&RPC_VehicleDestroyed, bs, RELIABLE_SEQUENCED);
-    if (++DeathSent <= 50 || DeathSent % 50 == 0)
-        mc_samp_log("vehicle %u %s: RPC 136 sent", (unsigned)id,
-                    sunk ? "sank in water" : "destroyed (health 0)");
+    const bool mine = id == LastDriven;
+    if (mine)
+    {
+        RakNet::BitStream bs;
+        bs.Write(id);
+        send_rpc(&RPC_VehicleDestroyed, bs, RELIABLE_SEQUENCED);
+        LastDriven = NoVehicle;
+    }
+    if (++DeathLogs <= 50 || DeathLogs % 50 == 0)
+        mc_samp_log("vehicle %u %s: %s", (unsigned)id, sunk ? "sank in water" : "destroyed (health 0)",
+                    mine ? "RPC 136 sent" : "not the last one we drove, no RPC 136");
 }
 
 // Pemandu sahaja (open.mp terima RPC 106 dari pemandu kenderaan dia): hantar bila panel / pintu / lampu / tayar berubah
@@ -274,8 +286,8 @@ void vehicle_state_destroyed(uint16_t id)
         DamageId = NoVehicle;
 }
 
-// Client R5 CVehiclePool::Process setiap frame, setiap kenderaan wujud: kebal kecuali dipandu kita, mati (RPC 136
-// sekali) + bangkai dibuang 15 s kemudian, tenggelam (RPC 136 sekali), enjin + lampu ikut params, penanda objektif
+// Client R5 CVehiclePool::Process setiap frame, setiap kenderaan wujud: kebal kecuali dipandu kita, mati + bangkai
+// dibuang 15 s kemudian, tenggelam (RPC 136 sekali bila kita pemandu terakhir), enjin + lampu ikut params, penanda objektif
 void vehicle_state_process(uint32_t now)
 {
     const bool manual = settings().manual_engine_lights;
@@ -288,12 +300,19 @@ void vehicle_state_process(uint32_t now)
             mc_samp_log("vehicle %u: we drive it, it can be damaged (invulnerable off)", (unsigned)driving);
         ProofsLogId = driving;
     }
+    if (driving != NoVehicle)
+        LastDriven = driving;
     for (int i = 1; i < MaxVehicles; ++i)
     {
         const uint16_t id = (uint16_t)i;
         if (!vehicle_created(id))
             continue;
         CarState &s = Cars[id];
+        if (now - s.ground_checked >= GroundCheckMs)
+        {
+            s.ground_checked = now;
+            game::vehicle_ground(id);
+        }
         if (s.wrecked)
         {
             if (now - s.wrecked_at >= WreckRemoveMs)
@@ -309,10 +328,13 @@ void vehicle_state_process(uint32_t now)
         const int dead = game::vehicle_dead(id);
         if (dead)
         {
-            if (!s.dead_sent)
+            if (s.dot)
+                game::vehicle_dot(id, false);
+            s.dot = false;
+            if (!s.dead_seen)
             {
-                s.dead_sent = true;
-                send_death(id, dead == 2);
+                s.dead_seen = true;
+                vehicle_died(id, dead == 2);
             }
             if (dead == 1)
             {
@@ -324,8 +346,16 @@ void vehicle_state_process(uint32_t now)
         game::vehicle_engine_lights(id, s.engine, s.lights, manual);
         if (s.objective != s.objective_shown)
         {
-            game::vehicle_objective(id, s.objective);
+            game::vehicle_objective(id, s.objective);  // buang blip lama kenderaan ni (termasuk titik)
             s.objective_shown = s.objective;
+            s.dot = false;
+        }
+        if (now - s.dot_checked >= DotCheckMs)
+        {
+            s.dot_checked = now;
+            const bool want = !s.objective && game::vehicle_empty_near(id);
+            if (want != s.dot)
+                s.dot = game::vehicle_dot(id, want) && want;
         }
     }
     damage_out(now, driving);
@@ -335,8 +365,8 @@ void vehicle_state_disconnected()
 {
     for (CarState &s : Cars)
         s = CarState();
-    DamageId = ProofsLogId = NoVehicle;
+    DamageId = ProofsLogId = LastDriven = NoVehicle;
     DamageCheckTime = 0;
-    DamageSent = DeathSent = 0;
+    DamageSent = DeathLogs = 0;
 }
 }  // namespace mcsamp

@@ -362,10 +362,16 @@ void vehicle_window(uint16_t id, uint8_t window, bool open);  // 0 depan kiri, 1
 void vehicle_alarm(uint16_t id, bool on);                     // penggera berbunyi 20 s (client lama SetAlarmState 20000)
 void vehicle_siren(uint16_t id, bool on);
 void vehicle_objective(uint16_t id, bool on);  // anak panah + blip radar objektif (warna SA-MP 1006)
+// Audit S0-S14: titik kecil di radar untuk kenderaan kosong berdekatan (R5 CVehicle::ProcessMarkers, warna SA-MP 1004)
+bool vehicle_empty_near(uint16_t id);     // tiada pemandu / penumpang, tak ditarik, dalam 200 m dari pemain
+bool vehicle_dot(uint16_t id, bool on);   // false = radar hampir penuh, cuba lagi nanti
 // Setiap frame (client R5 CVehiclePool::Process): enjin / lampu ikut params server. engine / lights: -1 belum ditetap,
 // 0 mati, 1 hidup. manual = InitGame ManualVehicleEngineAndLights.
 void vehicle_engine_lights(uint16_t id, int8_t engine, int8_t lights, bool manual);
 void vehicle_proofs(uint16_t id, bool invulnerable);  // R5 SetInvulnerable: tak dipandu kita = kebal + tayar tak pecah
+// Kenderaan tanpa pemandu dibekukan selagi tanah di bawahnya belum dimuat / lebih 200 m (SA-MP PC), kalau tidak jatuh
+// tembus peta (ground_gta.cpp)
+void vehicle_ground(uint16_t id);
 int vehicle_dead(uint16_t id);  // 0 elok, 1 musnah (nyawa 0 / meletup), 2 tenggelam (bukan bot, dalam 200 m pemain)
 void vehicle_plate(uint16_t id, const char *text);     // nombor plat (teras: huruf besar, tanpa kod warna, 8 aksara)
 void vehicle_interior(uint16_t id, uint8_t interior);  // LinkVehicleToInterior (SetAreaCode)
@@ -386,6 +392,7 @@ struct UnoccupiedState
 {
     bool driver = false;     // ada pemandu (sesiapa)
     bool towed = false;      // sedang ditarik kenderaan lain (treler / kereta ditunda)
+    bool tow_driven = false; // ... dan penariknya ada pemandu
     bool moving = false;     // laju bukan sifar (GTA: kenderaan pegun = laju tepat 0)
     float distance = -1.0f;  // jarak ped pemain sendiri ke kenderaan (-1 = ped tiada)
     Unoccupied d;

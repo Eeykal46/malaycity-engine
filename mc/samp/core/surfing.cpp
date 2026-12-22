@@ -63,6 +63,11 @@ void surf_local_reset(const char *why)
     S = Surf();
 }
 
+uint16_t surf_local_surface()
+{
+    return S.active ? S.vehicle : 0;
+}
+
 void surf_vehicle_destroyed(uint16_t id)
 {
     if (S.active && S.vehicle == id)

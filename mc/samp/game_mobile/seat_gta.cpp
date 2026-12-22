@@ -57,7 +57,8 @@ CVehicle *enterable(uint16_t id, CPlayerPed *&ped)
 bool can_start_entering()
 {
     CPad *pad = CPad::GetPad(0);
-    return pad && !pad->DisablePlayerControls && !pad->bDisablePlayerEnterCar;
+    return pad && !pad->DisablePlayerControls &&
+           (!pad->bDisablePlayerEnterCar || mcsamp::game::special_local_restricted());
 }
 
 // nama GXT kenderaan (GxtChar 16 bit) -> ASCII boleh cetak; tiada dalam GXT = kunci nama model. Kunci disalin ke
@@ -134,7 +135,7 @@ bool vehicle_seat_panel(uint16_t id, SeatPanel &s)
     for (int i = 0; i < s.seats; ++i)
         if (!v->pPassengers[i])
             s.free_seats++;
-    s.driver_seat = v->CanBeDriven();
+    s.driver_seat = v->CanBeDriven() && !special_local_restricted();  // bergari / angkat barang: penumpang sahaja (PC)
     s.driver_taken = v->pDriver != NULL;
     const CVector a = door_point(v, p->GetPosition());
     const RwV3d in = {a.x, a.y, a.z};
@@ -153,7 +154,8 @@ bool local_enter_vehicle(uint16_t id, bool passenger)
 {
     CPlayerPed *p;
     CVehicle *v = can_start_entering() ? enterable(id, p) : NULL;
-    if (!v || p->m_nPedFlags.bInVehicle || (passenger ? v->m_nMaxPassengers == 0 : !v->CanBeDriven()))
+    if (!v || p->m_nPedFlags.bInVehicle ||
+        (passenger ? v->m_nMaxPassengers == 0 : !v->CanBeDriven() || special_local_restricted()))
         return false;
     if (p->GetWeapon()->m_eWeaponType == WEAPONTYPE_PARACHUTE)
         p->SetCurrentWeapon(WEAPONTYPE_UNARMED);  // client R5 / lama: payung terjun = tangan kosong

@@ -209,8 +209,8 @@ void packet_unoccupied(Packet *p)
     if (!position_ok(d.x, d.y, d.z) || !finite3(d.vx, d.vy, d.vz) || !finite3(d.tx, d.ty, d.tz) || !orthonormal(d))
         return;  // client lama MC_PosOk / MC_VelOk / MC_VecOk
     game::UnoccupiedState s;
-    if (!game::vehicle_unoccupied(id, s) || s.driver || s.towed)
-        return;  // R5: ada pemandu di sini / sedang ditarik = sync dia yang betul
+    if (!game::vehicle_unoccupied(id, s) || s.driver || s.tow_driven)
+        return;  // R5: ada pemandu di sini / ditarik kenderaan berpemandu = sync dia yang betul
     game::vehicle_unoccupied_apply(id, d);
     LastRemote[id] = now_ms();
     if (burst_log(ReceivedLog[id], LastRemote[id]))

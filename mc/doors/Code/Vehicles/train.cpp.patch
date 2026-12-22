@@ -1,0 +1,10 @@
+--- a/src/Code/Vehicles/train.cpp
++++ b/src/Code/Vehicles/train.cpp
+@@ -570,6 +570,7 @@
+                     CPad::GetPad(0)->StartShake(300, 70, 0);
+                     TheCamera.CamShake(0.1f, GetPosition().x, GetPosition().y, GetPosition().z);
+                 }
++                LinearSpeed = mc_samp_train_speed(LinearSpeed);
+                 if (ABS(LinearSpeed) > DerailSpeed)
+                 {
+                     Int32 OldNode = CurrentNode - 1;

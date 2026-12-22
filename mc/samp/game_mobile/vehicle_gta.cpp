@@ -58,6 +58,7 @@ constexpr uint16_t NoVehicle = 0xFFFF;
 // undur, KEY_SECONDARY_ATTACK masuk / keluar, KEY_HANDBRAKE brek tangan)
 constexpr uint16_t KeyHorn = 2, KeyFire = 4, KeyAccelerate = 8, KeyEnterExit = 16, KeyBrake = 32, KeyHandbrake = 128;
 constexpr uint16_t KeyLookRight = 64, KeyLookLeft = 256;  // S9d: drive-by pemandu
+constexpr int PedalPressed = 25;  // pad 0..255: joypad ada pemicu analog
 
 int32 Handles[Slots];  // handle pool kenderaan GTA (CPools::GetVehiclePool().GetIndex), -1 = tiada
 bool Ready;
@@ -220,9 +221,11 @@ bool vehicle_create(const VehicleSpawn &s)
     v->m_nVehicleFlags.bPetrolTankIsWeakPoint = false;
     v->m_nVehicleFlags.bTyresDontBurst = true;
     v->m_eDoorLockState = CARLOCK_UNLOCKED;
+    v->SetBodyDirtLevel(0.0f);  // SA-MP PC: kenderaan server bersih (GTA: kotor rawak)
     // warna: teras pasang selepas dicipta (S8a vehicle_mods.cpp, R5 CVehiclePool::Create SetColor 0-255)
     v->m_nHealth = s.health;
     v->SetAreaCode(s.interior);
+    v->m_nFlags.bIsStaticWaitingForCollision = !ground_ready(v);  // beku sampai tanah dimuat (vehicle_ground)
     CWorld::Add(v);
     if (v->GetVehicleType() != VEHICLE_TYPE_HELI && v->GetVehicleType() != VEHICLE_TYPE_PLANE)
         v->AutoPilot.bWaitForValidNodes = true;
@@ -437,12 +440,14 @@ bool local_incar(InCar &d)
     CPad *pad = CPad::GetPad(0);
     d.lr = (uint16_t)pad->GetSteeringLeftRight();
     d.ud = (uint16_t)pad->GetSteeringUpDown();
-    // kekunci dari input yang GTA sudah proses (semua mod kawalan telefon: butang, condong, hibrid)
-    if (v->m_fGasPedal > 0.1f)
+    // Kekunci dari pad GTA (semua mod kawalan telefon: butang, condong, hibrid), bukan pedal: GTA tukar pedal ikut arah
+    // gerak (kereta mengundur + pecut = pedal brek) dan helikopter / kapal terbang tak guna pedal gas langsung.
+    if (pad->GetAccelerate() > PedalPressed)
         d.keys |= KeyAccelerate;
-    if (v->m_fBrakePedal > 0.1f || v->m_fGasPedal < -0.1f)
+    if (pad->GetBrake() > PedalPressed)
         d.keys |= KeyBrake;
-    if (v->m_nVehicleFlags.bIsHandbrakeOn)
+    // GTA tarik brek tangan sendiri masa butang keluar ditekan: itu bukan kekunci pemain
+    if (v->m_nVehicleFlags.bIsHandbrakeOn && !CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_CAR, NULL, 0))
         d.keys |= KeyHandbrake;
     // butang dibaca tanpa paksa nampak (bingkai 0)
     if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_HORN, NULL, 0))
@@ -467,22 +472,20 @@ bool local_incar(InCar &d)
     d.keys |= vehicle_weapon_local_keys(v);  // S9g: senjata kenderaan udara (masa tembakan GTA -> kekunci pad PC)
     d.keys |= turret_local_keys(v);          // S9h: meriam Rhino / pancutan air bomba + SWAT (KEY_FIRE)
     d.keys |= hydraulics_local_keys(v);      // S9j: butang hidraulik = KEY_ANALOG_* (numpad PC)
+    d.keys |= engine_local_keys(v);          // enjin mati: butang sebenar tetap dihantar; suis asap Stuntplane
     d.siren = v->m_nVehicleFlags.bSirenOrAlarm ? 1 : 0;
     if (v->GetVehicleType() == VEHICLE_TYPE_PLANE)
         d.landing_gear = ((CPlane *)v)->m_fLGearAngle != 0.0f ? 1 : 0;  // R5: 1 = roda naik
     if (is_train(v))
     {
-        // S8e: CTrain::ProcessControl (STATUS_PLAYER) baca pecut / brek terus dari pad, bukan m_fGasPedal. Laju landasan
-        // mentah (arah ikut bDirection keretapi) macam client R5 GetTrainSpeed, lokomotif + trem sahaja.
-        if (pad->GetAccelerate() > 0)
-            d.keys |= KeyAccelerate;
-        if (pad->GetBrake() > 0)
-            d.keys |= KeyBrake;
+        // S8e: laju landasan mentah (arah ikut bDirection keretapi) macam client R5 GetTrainSpeed, lokomotif + trem sahaja
         if (train_engine_model(v->GetModelIndex()))
             d.lean = ((CTrain *)v)->LinearSpeed;
     }
-    else if (CRideAnimData *ride = v->GetRideAnimData())
-        d.lean = ride->m_fAnimLeanLeft;  // client lama GetBikeLean (CBike::m_RideAnimData)
+    else if (v->GetBaseVehicleType() == VEHICLE_TYPE_BIKE)
+        // condong MOTOR (radian), medan yang PC hantar (CRideAnimData LeanAngle) + client lama GetBikeLean (+0x838 arm64).
+        // Bukan m_fAnimLeanLeft (condong badan penunggang, -1..1): PC nampak motor kita rebah masa belok
+        d.lean = v->GetRideAnimData()->m_fLeanAngle;
     else if (v->GetModelIndex() == MODEL_HYDRA)
     {
         // S9i: muncung Hydra = u32 (sekarang | sebelum << 16) dalam medan lean, bit disalin (R5 GetHydraThrusters)

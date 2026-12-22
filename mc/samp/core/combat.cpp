@@ -305,13 +305,6 @@ bool combat_local_damage(bool taking, uint16_t other, float amount, uint32_t wea
     char name[64] = "no player";
     if (other != NoPlayer)
         remote_name(other, name, sizeof(name));
-    if (same_team(other))
-    {
-        if (++FriendlyLogs <= 40)
-            mc_samp_log("friendly fire: %s (id %u) is in my team %u, no damage %s (weapon %u, %.2f)", name,
-                        (unsigned)other, (unsigned)LocalTeam, taking ? "to me" : "given", (unsigned)weapon, amount);
-        return true;
-    }
     const uint32_t part = body_part(bodypart);
     RakNet::BitStream bs;
     bs.Write(taking);
@@ -321,6 +314,15 @@ bool combat_local_damage(bool taking, uint16_t other, float amount, uint32_t wea
     bs.Write(part);
     send_rpc(&RPC_PlayerGiveTakeDamage, bs, RELIABLE_ORDERED);
     ++Damages;
+    // Rakan sepasukan: SA-MP 0.3.7 lapor dulu (OnPlayerGiveDamage / OnPlayerTakeDamage tetap dipanggil, server dengan
+    // sistem rosak sendiri bergantung pada ni), lepas tu rosak dibatalkan dalam game
+    if (same_team(other))
+    {
+        if (++FriendlyLogs <= 40)
+            mc_samp_log("friendly fire: %s (id %u) is in my team %u, no damage %s (weapon %u, %.2f, RPC 115 sent)", name,
+                        (unsigned)other, (unsigned)LocalTeam, taking ? "to me" : "given", (unsigned)weapon, amount);
+        return true;
+    }
     if (++DamageLogs <= 60 || Damages % 100 == 0)
         mc_samp_log("%s %s (id %u): %.2f, weapon %u, body part %u (RPC 115 sent)", taking ? "TakeDamage from" : "GiveDamage to",
                     name, (unsigned)other, amount, (unsigned)weapon, (unsigned)part);

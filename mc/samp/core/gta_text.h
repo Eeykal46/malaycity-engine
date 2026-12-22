@@ -9,7 +9,7 @@
 namespace mcsamp
 {
 // Teks server (cp1252, token GTA ~r~ ~n~ ...) -> teks selamat untuk CFont:
-// 1. aksara kawalan 1..31 kecuali \n -> ruang (R5 CGame::DisplayGameText);
+// 1. aksara kawalan 1..31 -> ruang (R5 CGame::DisplayGameText; \n juga: CFont tak kenal, baris baru GTA = ~n~);
 // 2. "~k~~NAMA_KAWALAN~" -> "(LABEL)" (client lama MC_ReplaceKeyTokens: GTA mudah alih tiada
 //    CMessages::InsertPlayerControlKeysInString, CFont buang token = ruang kosong);
 // 3. '~' tanpa pasangan -> ruang (client lama MC_FixTildes; open.mp wiki: tilde ganjil boleh crash);

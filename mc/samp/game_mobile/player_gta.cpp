@@ -627,9 +627,16 @@ int32_t local_target()
 void process()
 {
     hold_stats();
+    CHud::bScriptDontDisplayVehicleName = true;  // S14d: SA-MP PC tak papar nama kenderaan bila naik (CTheScripts::Init reset)
+    CPlayerPed *p = ped();
+    static bool rc_hidden = false;  // kita memandu kenderaan RC: badan sendiri tak dilukis (engine_gta.cpp)
+    if (p && rc_driver(p) != rc_hidden)
+    {
+        rc_hidden = !rc_hidden;
+        p->m_nFlags.bIsVisible = !rc_hidden;
+    }
     if (PendingSkin < 0)
         return;
-    CPlayerPed *p = ped();
     if (p && !p->m_nPedFlags.bInVehicle && !is_dying(p) && p->m_nHealth > 0.0f)
         apply_skin(p, PendingSkin);
 }

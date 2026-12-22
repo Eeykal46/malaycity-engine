@@ -1,0 +1,18 @@
+--- a/src/Code/Renderer/font.cpp
++++ b/src/Code/Renderer/font.cpp
+@@ -70,6 +70,7 @@
+ }
+ 
+ static GxtChar fontBuffer[512] __attribute__((aligned(4)));
++#include "mc_font_limits.h"
+ 
+ static GxtChar *pFontBufferPosn;
+ 
+@@ -988,6 +989,7 @@
+ {
+     GxtChar *pNewStringChars = NewStringChars;
+     GxtChar NewTempChars[400];
++#define NewTempChars McFontLine  // SA-MP: 799 characters (mc_font_limits.h)
+     bool8 FirstWord;
+     Int16 NumberSpaces;
+     float LastWordEndx;

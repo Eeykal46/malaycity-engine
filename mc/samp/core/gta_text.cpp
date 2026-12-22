@@ -130,7 +130,7 @@ std::string gta_screen_text(const char *text, size_t max_length)
     for (size_t i = 0; text && text[i] && i < max_length; i++)
     {
         const unsigned char c = (unsigned char)text[i];
-        s += (c < ' ' && c != '\n') ? ' ' : (char)c;
+        s += c < ' ' ? ' ' : (char)c;  // termasuk \n: CFont ukur aksara 10 di luar jadual lebar (baris baru GTA = ~n~)
     }
     s = replace_key_tokens(s);
     fix_tildes(s);

@@ -1,0 +1,18 @@
+--- a/src/Code/Core/Pad.cpp
++++ b/src/Code/Core/Pad.cpp
+@@ -1541,6 +1541,7 @@
+ 
+ int16 CPad::GetBrake()
+ {
++    if (mc_samp_engine_off()) return mc_samp_engine_pad(1, GetBrake());  // brake
+     if (DisablePlayerControls || bTrainPassenger)
+         return 0;
+ 
+@@ -1870,6 +1871,7 @@
+ 
+ int16 CPad::GetAccelerate()
+ {
++    if (mc_samp_engine_off()) return mc_samp_engine_pad(0, GetAccelerate());  // accelerate
+     if (DisablePlayerControls || bTrainPassenger)
+         return 0;
+ 
