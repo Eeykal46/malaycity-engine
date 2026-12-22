@@ -2577,3 +2577,16 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   bila IPL distream, objek server tak hilang di belakang occluder, LOD (kekal kalau model LOD tak dibuang), jarak lukis
   objek jauh, kamera tembus, prestasi dengan ratusan RemoveBuilding (server peta besar). Seterusnya S13 edit objek: UI
   baru, demo gambar dulu.
+
+=== 22 Dec 2026 15:00 MYT | eeeykal46 (seterusnya) | S13 mula: demo UI edit objek ===
+- 14:55 user "seterusnya". Repo tiada perubahan sejak 985af49. S13 perlu UI baru: demo gambar dulu, user pilih, baru kod.
+- Rujukan client lama java/editobject.cpp (UJI37 / UIA10b-d): garis paksi X biru, Y merah jambu, Z hijau, pemegang 60U,
+  bar bawah X / alih / putar / (skala lampiran sahaja) / simpan, seret tempat kosong = kamera GTA, respons 2 maks 4x
+  sesaat semasa seret objek + sekali bila jari diangkat, lampiran hanya respons 0 / 1 (+ warna bahan asal dihantar balik),
+  sasaran hilang = tutup senyap tanpa RPC. RPC 27 lama = #se dalam mcui (sentuh terus, Cancel tutup tanpa RPC).
+- Demo tools/demo/demo_objedit.html (?v=A|B|C|S&s=1..3, kamera perspektif sebenar dalam canvas) + demo_objedit.py:
+  A pada objek (gaya client lama), B anak panah / cincin / kiub 3D + butang ibu jari kanan (Save besar), C panel kanan
+  (gelangsar + - / + + nombor). 3 keadaan setiap gaya: alih X, putar Z, topi pada pemain + skala.
+  S pilih objek sama untuk semua gaya: bucu merah pada objek disentuh, batal = ESC dalam panel kekunci (macam C2 S11c).
+- Semua gaya: butang tembak / lompat GTA disorok masa edit, kayu bedik kekal, seret tempat kosong = pusing kamera.
+- Tunggu user pilih. Tiada kod game lagi.
