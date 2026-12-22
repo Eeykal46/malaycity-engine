@@ -1,9 +1,10 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S12f RemoveBuilding + jarak lukis + kamera tembus: kod siap 19 Dis pagi, CI 37d406c lulus
-kali pertama. S12 habis** (`mc/samp/test/S12_PANDUAN.md` bahagian S12f; teras baru `buildings.cpp`, jambatan baru
-`building_gta.cpp` + `object_gta.cpp`, pintu baru #46-#48). Seterusnya **S13** edit objek: **demo UI dah dihantar 22 Dis
-(gaya A / B / C, `tools/demo/demo_objedit.py`), tunggu user pilih, belum ada kod** ( keputusan user 16 Dis: semua fasa dulu, uji telefon sekali di hujung). S12e teks bahan objek siap 18 Dis
+**Fasa sekarang:** F4 SA-MP **S13 edit objek: kod siap 22 Dis petang, CI 506f63c lulus. S13 habis**
+(`mc/samp/test/S13_PANDUAN.md`; user pilih UI gaya A 22 Dis 15:32; teras baru `object_edit.cpp` + `gizmo.cpp`, jambatan
+baru `object_edit_gta.cpp`, pintu baru #49, mcui `#oe`). Seterusnya **S14** pickup + checkpoint + peta (keputusan user
+16 Dis: semua fasa dulu, uji telefon sekali di hujung). S12f RemoveBuilding + jarak lukis + kamera tembus siap 19 Dis
+pagi (CI 37d406c), S12 habis. S12e teks bahan objek siap 18 Dis
 malam (CI 001dd04). S12d bahan objek tekstur + warna siap 18 Dis malam (CI 458754f). S12c objek pada tulang pemain siap 18 Dis malam (CI f4bd2a7). S12b objek dilekat + surfing objek siap 18 Dis malam (CI 9dbd55e). S12a objek server siap 18 Dis petang (CI
 dfad9de; teras `objects.cpp`, jambatan `object_gta.cpp`, had game macam R5 pintu #23 + #43). S11d model preview fon 5 siap 18 Dis petang (CI 51ac8d2). **S11 habis.** S11c pilih + klik
 TextDraw siap 18 Dis petang (CI f36e234, UI gaya C2 pilihan user). S11b
@@ -48,8 +49,8 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 19 Dec 2026 11:30 (S12f RemoveBuilding + jarak lukis + kamera tembus siap, CI 37d406c lulus, S12
-habis; seterusnya S13 edit objek, demo UI dulu)
+**Kemas kini terakhir:** 22 Dec 2026 16:45 (S13 edit objek siap, CI 506f63c lulus; seterusnya S14 pickup + checkpoint +
+peta)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -174,7 +175,8 @@ habis; seterusnya S13 edit objek, demo UI dulu)
 | SA-MP S12d bahan objek tekstur + warna (`objects.cpp`: CreateObject + RPC 84 jenis 1; `material_gta.cpp`: tukar bahan sebelum CObject dilukis, pulih lepas; `object_gta.cpp`: tekstur dari pangkalan tekstur mudah alih; warna objek tulang; pintu #45) | siap (CI 458754f), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6: TXD PC lain) |
 | SA-MP S12e teks bahan objek (`material_text.cpp`: gambar RGBA stb_truetype, fon data SAMP/fonts / Liberation; `objects.cpp` 2 sebingkai; `material_gta.cpp` tekstur 8888 dikongsi; fon dalam `mc/ui/mcui/f`) | siap (CI 001dd04), tunggu uji akhir | belum build (kod + fon sama) | belum (F6) |
 | SA-MP S12f RemoveBuilding + jarak lukis + kamera tembus (`buildings.cpp`, `objects.cpp`; `building_gta.cpp`, `object_gta.cpp`; pintu #46-#48) | siap (CI 37d406c), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
-| SA-MP S13-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
+| SA-MP S13 edit objek (`object_edit.cpp`: RPC 27 / 117 / 116 / 28, jari, gema server; `gizmo.cpp`: pemegang X / Y / Z + kurungan; `object_edit_gta.cpp`: unjuran kamera, garis kolisi, lukisan pas 2D, butang tindakan GTA disorok; pintu #49; mcui `#oe` bar gaya A + ESC mod pilih) | siap (CI 506f63c), tunggu uji akhir | belum build (kod + pintu + mcui sama) | belum (F6) |
+| SA-MP S14-S20 + M1-M5 (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -242,18 +244,28 @@ MALAYCITY, jadi M1-M5 tak perlu untuk ujian tu).** Jadi: bila user kata "sambung
 seterusnya terus (jangan tawar uji telefon). Setiap batch tetap lulus CI (open.mp + bot) sebelum push. Crash masa uji
 akhir dikesan dengan `crash.txt` (`mc/samp/test/CRASH_PANDUAN.md`). User mungkin sambung dari akaun / chat lain: repo
 ni satu-satunya ingatan, jadi setiap batch mesti dicatat di sini + push.
-Fasa seterusnya: **S13** edit objek (`docs/SENARAI_SAMP.md` bahagian S13, 7 item): server -> client 27
-PlayerBeginObjectSelect (SelectObject: pemain pilih objek), 117 PlayerBeginObjectEdit (bool objek pemain, u16 id),
-116 PlayerBeginAttachedObjectEdit (indeks slot objek tulang S12c), 28 PlayerCancelObjectEdit; client -> server 27
-OnPlayerSelectObject (jenis, id, model, kedudukan), 117 OnPlayerEditObject (objek pemain, id, respons 0 batal / 1
-siap / 2 kemas kini, kedudukan, putaran), 116 OnPlayerEditAttachedObject (respons, indeks, model, tulang, offset,
-putaran, skala, 2 warna). Format: open.mp NetCode `object.hpp` (PlayerBeginObjectSelect ... OnPlayerEditAttachedObject).
-Client lama: `java/editobject.cpp` + `editobject.h` (CObjectEditor: TYPE_PLAYER_ATTACH / TYPE_OBJECT, respons
-CANCEL / FINAL / UPDATE, panel Java), `net/netrpc.cpp` EditObject / EnterEditObject, `game/object.cpp`. PC SA-MP guna
-gizmo tetikus; telefon perlu **UI baru** (butang / gelangsar kedudukan + putaran + skala, pilih objek dengan sentuh):
-**peraturan UI: tunjuk demo gambar dulu (2-3 gaya, tiada kuning, gaya launcher / pulau), user pilih, baru tulis kod.**
-Teras S12a-S12c dah ada kedudukan / putaran objek + objek tulang (slot, offset, skala) untuk dihantar balik. Lepas S13:
-**S14** pickup + checkpoint + peta (`docs/SAMP_FASA.md`).
+Fasa seterusnya: **S14** pickup + checkpoint + peta (`docs/SENARAI_SAMP.md` bahagian S14, 10 item). Format open.mp
+NetCode: `pickup.hpp` 95 cipta (i32 id, i32 model, i32 jenis, vec3), 63 buang (i32 id), 131 ke server (i32 id);
+`checkpoint.hpp` 107 (vec3, float saiz), 37 (kosong), 38 lumba (u8 jenis, vec3, vec3 seterusnya, float saiz), 39 (kosong);
+`core.hpp` 56 ikon peta (u8 slot, vec3, u8 jenis, u32 warna RGBA, u8 gaya), 144 buang (u8 slot), 119 ke server (vec3 titik
+peta yang ditekan). Masuk / keluar checkpoint: server kira sendiri dari kedudukan sync. Client lama: `net/pickuppool.cpp`
+(slot sama dicipta semula, jenis 14 = dalam kenderaan, 131 sekali setiap 15 frame), `net/netrpc.cpp` (Pickup,
+SetCheckpoint, SetRaceCheckpoint), `game/game.cpp` (CreatePickup, checkpoint setiap frame), `net/scriptrpc.cpp`
+ScrSetPlayerMapIcon (jenis 1 / 2 / 4 / 56 dan > 63 bahaya, slot 0-99), `net/netgame.cpp` SetMapIcon, peta: hook kuzia
+"CODEWAY" -> 119. GTA: `Code/Control/pickups.h` NUMPICKUPS 620 (id SA-MP 0-4095; R5 + client lama pun
+620 slot GTA sahaja), client lama ganti `CPickups::Update` (setiap frame semua slot) + tangkap ambilan di situ; `C3dMarkers`,
+`CRadar`. Tiada UI baru
+dijangka; kalau perlu UI: demo gambar dulu, user pilih. Boleh dipecah (contoh S14a pickup, S14b checkpoint + lumba,
+S14c ikon peta + klik peta). Uji cepat satu fasa di CI: `tools/net_test/phase/<fasa>.client` + `.server`, Actions > SA-MP
+test > Run workflow > phase (3 minit).
+**S13 edit objek siap 22 Dis petang, CI 506f63c lulus** (PAWN 51008369279, SA-MP test 51008369308, iOS 51008369400 IPA
+17526415653 dSYM 17525771861; `mc/samp/test/S13_PANDUAN.md`, `/s13`): UI gaya A pilihan user. Teras `object_edit.cpp`
+(keadaan, RPC 27 / 117 / 116 / 28, jari, gema kedudukan sendiri dari server diabai) + `gizmo.cpp` (pemegang, kurungan,
+atlas alfa, matematik paksi); jambatan `object_edit_gta.cpp` (CSprite::CalcScreenCoors, garis kolisi CWorld, lukisan RwIm2D
+dalam pas 2D, widget tindakan dimatikan setiap frame); pintu #49 satu baris dalam CTouchInterface::Clear (jari pada
+pemegang tak sampai ke GTA). Bar + nilai = mcui `#oe` (sama piksel dengan demo), ESC mod pilih dalam panel kekunci. Bar
+pilih lama `#se` mcui (tak pernah dipakai) dibuang. Perlu disahkan di telefon: pemegang melekat pada objek bila kamera
+berpusing, kamera tak bergerak masa pemegang diseret, butang GTA hilang / balik, ketikan objek kecil.
 **S12f RemoveBuilding + jarak lukis + kamera tembus siap 19 Dis pagi, CI 37d406c lulus kali pertama** (PAWN 50433897299
 amx 17287273597, SA-MP test 50433897338, iOS 50433897398 IPA 17286694555 dSYM 17287572148; `mc/samp/test/S12_PANDUAN.md`
 bahagian S12f, `/s12f`): teras baru `buildings.cpp` (RPC 43 macam client lama: jejari / kedudukan salah abai, entri
@@ -626,3 +638,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 18 Dis 2026 | chat lain (sambung) | 21:49 user "sambung" → **S12e teks bahan objek kod siap**. Rujukan: client lama game/materialtextgenerator.cpp (GetMaterialSize 14 saiz, latar, jajar kiri atas / tengah-tengah / kanan atas) + game/object.cpp ProcessMaterialText (saiz fon x 0.75, had 2 sebingkai) + gui/imguirenderer.cpp drawText std::string (kod warna, baris baru, tab = saiz fon); R5 util.cpp GetColorFromEmbedCode (6 heks ketat), fontrender.cpp (D3DXCreateFont tinggi positif); wiki / open.mp SetObjectMaterialText (maks 2048, saiz fon maks 255, kod warna disokong); source GTA RWMBR barstate.cpp _rwGLHandleBlend (raster 8888 tanpa pangkalan tekstur = campuran + ujian alfa), baconvgl.cpp + RQES2Texture (8888 = bait R G B A, GL_RGBA), CustomBuildingPipeline. Kod: teras baru material_text.h/.cpp (+ text.cpp unicode_cp1252), objects.cpp (TextPending, 2 sebingkai, kunci FNV, log `text drawn`), game.h object_material_text_reuse / object_material_image; jambatan material_gta.cpp (cache tekstur teks, text_texture_create 8888, lepas bila slot terakhir) + object_gta.cpp; game palsu (pengguna tekstur, TGA bila MC_MATERIAL_IMAGES); 5 fon Liberation baru (OFL); alat tools/material_text_check (PNG), uji fuzz ASan/UBSan 4000 kes lulus. MC_SAMP_PHASE S12e, PAWN /s12e 7 langkah, CI Test_D 1478 s, MC_Walker 1488 s, cmd:/s12e wait:22, semakan S12d `not drawn yet` ditukar ke `text drawn`. **CI 001dd04 lulus kali pertama**: PAWN 50313005773 (amx 17234290964), SA-MP test 50313005599 (5 bot 0 gagal, server 229/229), iOS 50313005615 (unit gagal 0, IPA 17234192512, dSYM 17234911501; artifak gambar TGA CI tak boleh dimuat turun dari sesi ni, proksi). Seterusnya S12f |
 | 19 Dis 2026 | chat lain (seterusnya) | 10:32 user "Seterusnya" → **S12f RemoveBuilding + jarak lukis + kamera tembus kod siap, S12 habis**. Rujukan: client lama game/util.cpp RemoveBuilding + RemoveOccludersInRadius (UJI35) + game/hooks.cpp CEntity_Render_hook (cache per entiti) + McObjDDSwap (UJI42, hook SetupEntityVisibility + RenderEntity) + game/object.cpp SetNoCameraCol (UJI43) + net/scriptrpc.cpp ScrSetObjectNoCameraCol; open.mp NetCode core.hpp RemoveBuildingForPlayer + Objects object.hpp setCameraCollision (restream); source GTA Renderer.cpp (bIsVisible, LOD), World.cpp (GetUsesCollision, CameraToIgnoreThisObject), Population.cpp (ManageDummy hanya dummy nampak, ConvertToDummyObject set semula nampak), IplStore.cpp, occlusion.h, Pool.h (bait bendera + kiraan guna semula), ObjectData.h CObjectInfo, BaseModelInfo.h m_lodDistance. Kod: teras baru buildings.h/.cpp + objects.cpp (draw, no_camera, RPC 169) + network.cpp (daftar + buildings_disconnected); game.h building_remove / buildings_restore / object_draw_distance / object_no_camera_collision; jambatan baru building_gta.cpp + object_gta.cpp + doors.cpp mc_samp_after_game_process; pintu #46 Game.cpp, #47 Renderer.cpp, #48 VisibilityPlugins.cpp (MC_SAMP_DRAW_DISTANCE dalam mc_doors.h); game palsu 4 fungsi; MC_SAMP_PHASE S12f, PAWN /s12f 5 langkah, CI Test_D 1496 s, MC_Walker 1506 s, cmd:/s12f wait:18, 17 semakan Test_D + 2 server. **CI 37d406c lulus kali pertama**: PAWN 50433897299 (amx 17287273597), SA-MP test 50433897338 (5 bot 0 gagal, server 231/231), iOS 50433897398 (unit gagal 0, IPA 17286694555, dSYM 17287572148). Seterusnya S13 (demo UI dulu) |
 | 22 Dis 2026 | chat lain (seterusnya) | 14:55 user "seterusnya" → **S13 edit objek mula: demo UI** (`tools/demo/demo_objedit.html` + `demo_objedit.py`): A pemegang X/Y/Z pada objek + bar bawah (client lama UJI37), B anak panah / cincin 3D + butang ibu jari kanan, C panel gelangsar + butang − / + + nombor, S mod pilih objek (sentuh objek, ESC dalam panel kekunci macam S11c C2). Belum ada kod game; tunggu user pilih gaya |
+| 22 Dis 2026 | chat lain (seterusnya) | 15:32 user "A" → **S13 edit objek kod siap, S13 habis** (UI gaya A: pemegang X / Y / Z pada objek + bar bawah macam app lama). Rujukan: open.mp NetCode object.hpp (27 / 117 / 116 / 28 dua arah) + Server Components/Objects (respons 0 / 1 = tamat edit + balas 28, mana-mana jawapan 116 tamatkan edit, pilih disahkan id + model), R5 net/netrpc.cpp, client lama java/editobject.cpp (UJI37 / UIA10b-d) + malaycity/mc_ui.cpp SelectTap; source GTA TouchInterface.cpp (Clear, IsTouched), WidgetRegionLook / Move / Sprint (jari yang ditelan tak pusing kamera), Sprite.cpp CalcScreenCoors, World.cpp ProcessLineOfSight. Kod: teras baru object_edit.h/.cpp + gizmo.h/.cpp, objects.cpp (ObjectState, object_edit_place, gema 45 / 46), player_objects.cpp (slot + model server), textdraws.cpp (sentuhan tak kena textdraw ke editor), game.h bahagian S13; jambatan baru object_edit_gta.cpp, player_object_gta.cpp (local_bone), nametags_gta.cpp (alpha_texture dikongsi), doors.cpp; pintu baru #49 (49 pintu, 35 fail); mcui `#oe` + `so`, bar lama `#se` dibuang. PAWN /s13 11 langkah, bot jari palsu (pick / drag / oe / soesc), **mod baru uji satu fasa di CI** (`phase_test.sh`, 3 minit) + concurrency. Semak tempatan: 9 ujian matematik, gizmo atas demo, bar mcui lawan demo beza 0.000-0.002 + 34 tingkah laku, 6 semakan UI lama lulus, pawncc 0 amaran, arm64. CI 5c107a7: iOS gagal link (`CMatrix::GetTranslate() const` tiada isi dalam source GTA), 2 corak ujian salah → dibaiki. **CI 506f63c LULUS** (PAWN 51008369279 amx 17525217973, SA-MP test 51008369308 5 bot 0 gagal server 239/239, satu fasa 51008372770, iOS 51008369400 IPA 17526415653 dSYM 17525771861). Ujian luar talian `rpc_check.cpp` 17 kes ditambah dalam CI. Seterusnya S14 pickup + checkpoint + peta |

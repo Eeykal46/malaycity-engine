@@ -2590,3 +2590,47 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   S pilih objek sama untuk semua gaya: bucu merah pada objek disentuh, batal = ESC dalam panel kekunci (macam C2 S11c).
 - Semua gaya: butang tembak / lompat GTA disorok masa edit, kayu bedik kekal, seret tempat kosong = pusing kamera.
 - Tunggu user pilih. Tiada kod game lagi.
+
+=== 22 Dec 2026 16:45 MYT | eeeykal46 (seterusnya) | S13 edit objek kod siap, S13 habis ===
+- 15:32 user "A" (gaya A: pemegang X / Y / Z pada objek + bar bawah macam app lama). Janji masa demo: seret tempat kosong =
+  kamera GTA, kayu bedik kekal, butang tembak / lompat disorok masa edit, SCALE untuk objek pada badan sahaja, mod pilih:
+  ketik objek, ESC dalam panel kekunci, tiada notis.
+- Teras baru mc/samp/core/object_edit.h/.cpp: RPC 27 / 117 / 116 / 28 dua arah. Keputusan: 117 respons 2 paling kerap 250 ms
+  semasa menyeret + sekali bila jari diangkat; 116 hanya 0 / 1 (open.mp tamatkan edit pada mana-mana jawapan 116), warna
+  dihantar ARGB (simpanan ABGR ditukar); 27 jenis 1 sentiasa + model asal server; ESC mod pilih tiada RPC; RPC 28 tutup
+  senyap; batal = objek kekal, skrip pulangkan (macam SA-MP). Gema: kedudukan / putaran yang kita sendiri hantar dan server
+  hantar balik lewat 45 / 46 (contoh wiki: SetObjectPos dalam OnPlayerEditObject) diabai (senarai 5 s), jadi objek tak
+  tersentak masa diseret; nilai lain dari server tetap dipakai.
+- Teras baru gizmo.h/.cpp: susun atur pemegang (unjuran paksi 0.1 m, jarak ikut jejari model, had min / maks, dua pemegang
+  bertindih ditolak keluar), kena jari, seretan sepanjang garis paksi, atlas alfa 512x512 (kotak, ikon, huruf, garis, kurungan)
+  dibina sekali ikut tinggi skrin, 25 segi empat. Garis mod ROTATE = paksi putaran sebenar (Rz x Rx x Ry objek dunia, tulang
+  PRECONCAT objek badan).
+- objects.cpp: ObjectState, object_edit_place (MoveObject yang jalan dihentikan), putaran darjah asal disimpan;
+  player_objects.cpp: slot + model server; textdraws.cpp: sentuhan yang tak kena textdraw (mod pilih TextDraw serentak)
+  diserah kepada editor; network.cpp + samp_core.cpp: daftar, reset, oe_btn, so_cancel, hantar semula UI.
+- Jambatan baru mc/samp/game_mobile/object_edit_gta.cpp: CSprite::CalcScreenCoors, garis kolisi CWorld::ProcessLineOfSight
+  (pilih), kotak kolisi model (kurungan), RwIm2D bertekstur dalam pas 2D lepas textdraw, 25 widget tindakan GTA dimatikan
+  setiap frame (pintu #46 + awal pintu #49). player_object_gta.cpp local_bone; nametags_gta.cpp alpha_texture dikongsi;
+  doors.cpp: teks status bawah tak dilukis semasa bar editor ada.
+- Pintu baru #49 Code/FrontEnd/TouchInterface.cpp CTouchInterface::Clear, awal gelung jari baru ditekan: jari pada pemegang
+  ditelan sampai diangkat (GTA tak nampak: kamera / kayu bedik tak bergerak), titik mula jari diletak di luar skrin sebab
+  CWidgetRegionMove (EARLY_TOUCH) baca terus. README 49 pintu, 35 fail.
+- mcui: #oe (bar + nilai gaya A, sama piksel dengan demo), "oe" / "oev" / "so", ESC panel kekunci untuk mod pilih objek (belum
+  spawn / skrin pilih kelas pun boleh), kawasan panas chat dihad sepertiga kiri masa edit, panel kerusi G tersorok, butang
+  Kembali Android = batal. Bar pilih lama #se (tak pernah dipakai C++) dibuang; demo_tdselect.py gaya A simpan salinan sendiri.
+- Ujian: MC_SAMP_PHASE S13; mc_test.pwn /s13 11 langkah; samp_test jari palsu (pick / drag / oe / soesc), kamera palsu;
+  tools/net_test/phase/s13.client + s13.server; mod baru uji satu fasa di CI (workflow_dispatch phase, phase_test.sh, ~3
+  minit) + concurrency (push baru batalkan ujian lama); Test_D 1546 s, MC_Walker 1556 s.
+- Semak tempatan: objedit_check 9 / 9 + gizmo atas demo (beza pemegang 0-16.7 px demo), check_objedit.py bar + nilai beza
+  0.000-0.002 + 34 tingkah laku, 6 semakan UI lama lulus semula, pawncc 0 amaran (dua cara), arm64 semua unit diubah.
+- CI 5c107a7: iOS gagal link: `CMatrix::GetTranslate() const` diisytihar dalam matrix.h tapi tiada isi (versi bukan const ada).
+  Semakan sintaks arm64 tak nampak benda ni: untuk jambatan baru, kompil jadi objek + `nm -uC` dan pastikan setiap simbol GTA
+  ada isi. 2 corak ujian salah (nama tulang tanpa kurungan; printf PAWN potong 1.4999 jadi 1.49).
+- 22 Dec 2026 16:45 MYT: CI 506f63c LULUS: PAWN 51008369279 (amx 17525217973), SA-MP test 51008369308 (5 bot 0 gagal, server 239/239), uji satu fasa
+  s13 51008372770 (0 gagal, server 8 / 8), iOS 51008369400 (unit gagal 0, IPA 17526415653, dSYM 17525771861). S13 habis.
+- Lepas CI: ujian luar talian baru tools/objedit_check/rpc_check.cpp (17 kes tepi, RPC dibuat sendiri + jari palsu: mod pilih
+  TextDraw + editor serentak lewat lapisan #tds, objek / slot dibuang masa diseret, paket pendek, gema lawan kedudukan server
+  sebenar) + langkah CI "Offline checks (object editor)" sebelum server open.mp. Kod game tak berubah sejak 506f63c.
+- Perlu disahkan masa uji akhir (telefon): pemegang melekat pada objek bila kamera berpusing, kamera tak bergerak masa pemegang
+  diseret, ketik objek kecil / tanpa kolisi, butang GTA hilang + balik, topi pada kepala (paksi ikut tulang), server yang
+  segerakkan objek setiap kemas kini. Seterusnya S14 pickup + checkpoint + peta.

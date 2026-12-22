@@ -12,6 +12,12 @@ Skrip build, semak data, salin upstream.
   banding kawasan log chat dengan demo A.
 - `nametag_check/`: kod teras nametag + gelembung chat (`nametags.cpp`) dilukis atas latar demo, banding dengan demo
   Chrome: `check.py` (nametag B, `demo_nametag.html`), `check_bubble.py` (gelembung + nametag, `demo_chat.html`).
-- `net_test/`: client SA-MP tanpa GTA untuk CI (`samp_test`, game palsu `fake_game.cpp`).
+- `net_test/`: client SA-MP tanpa GTA untuk CI (`samp_test`, game palsu `fake_game.cpp`). `phase/<fasa>.client` +
+  `.server` = skrip bot + semakan satu fasa (sejak S13), `phase_test.sh <fasa>` = uji fasa tu sahaja (CI: Actions > SA-MP
+  test > Run workflow > phase, ~3 minit), `check_server_log.sh` = semak log server.
+- `objedit_check/check.py`: matematik paksi editor objek S13 (matriks GTA) + gizmo sebenar (`mc/samp/core/gizmo.cpp`)
+  dilukis atas dunia demo gaya A, jarak setiap pemegang dari demo. `objedit_check/rpc_check.cpp`: editor dipacu RPC buatan
+  sendiri + jari palsu tanpa server (kes tepi). `demo/check_objedit.py`: bar + nilai mcui `#oe` lawan demo + tingkah laku
+  butang.
 - `material_text_check/`: teks bahan objek S12e (`mc/samp/core/material_text.cpp`) dilukis tanpa GTA ke fail RGBA,
   `sheet.py` jadikan PNG atas papan dam (piksel telus nampak) untuk disemak dengan mata.

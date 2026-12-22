@@ -126,6 +126,12 @@ PAWN bila ada server.
   disorok dengan bendera GTA sendiri (tak nampak + tiada perlanggaran, yang distream kemudian pun), occluder 500 m; jarak
   lukis = jarak model ditukar sementara masa objek tu diproses; kamera tembus = salinan CObjectInfo objek (bait CreateObject
   + RPC 169). **S12 habis.** Seterusnya **S13** edit objek (27, 117, 116, 28; UI baru: demo gambar dulu, user pilih).
+- **S13 edit objek (22 Dis petang) siap, CI 506f63c** (`mc/samp/test/S13_PANDUAN.md`, `/s13`; teras baru `object_edit.cpp`
+  + `gizmo.cpp`, jambatan baru `object_edit_gta.cpp`, pintu baru #49 dalam CTouchInterface::Clear): user pilih gaya A
+  (pemegang X / Y / Z pada objek + bar bawah macam app lama). Pilih objek dengan ketikan (kolisi GTA, kemudian kotak objek
+  di skrin), edit objek dunia / objek pemain (RPC 117: kemas kini 4 kali sesaat, simpan, batal), edit objek pada badan
+  (RPC 116, skala juga), CancelEdit; gema kedudukan sendiri dari server diabai supaya objek tak tersentak. **S13 habis.**
+  Seterusnya **S14** pickup + checkpoint + peta (95, 63, 131, 107, 37, 38, 39, 56, 144, 119).
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -529,13 +535,14 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 27 | PlayerBeginObjectSelect | RPC server → client | belum | belum | belum | belum |
-| 117 | PlayerBeginObjectEdit | RPC server → client | belum | belum | belum | belum |
-| 116 | PlayerBeginAttachedObjectEdit | RPC server → client | belum | belum | belum | belum |
-| 28 | PlayerCancelObjectEdit | RPC server → client | belum | belum | belum | belum |
-| 27 | OnPlayerSelectObject | RPC client → server | belum | belum | belum | belum |
-| 117 | OnPlayerEditObject | RPC client → server | belum | belum | belum | belum |
-| 116 | OnPlayerEditAttachedObject | RPC client → server | belum | belum | belum | belum |
+| 27 | PlayerBeginObjectSelect | RPC server → client | siap (CI 506f63c) | belum | belum | belum |
+| 117 | PlayerBeginObjectEdit | RPC server → client | siap (CI 506f63c) | belum | belum | belum |
+| 116 | PlayerBeginAttachedObjectEdit | RPC server → client | siap (CI 506f63c) | belum | belum | belum |
+| 28 | PlayerCancelObjectEdit | RPC server → client | siap (CI 506f63c) | belum | belum | belum |
+| 27 | OnPlayerSelectObject | RPC client → server | siap (CI 506f63c) | belum | belum | belum |
+| 117 | OnPlayerEditObject | RPC client → server | siap (CI 506f63c) | belum | belum | belum |
+| 116 | OnPlayerEditAttachedObject | RPC client → server | siap (CI 506f63c) | belum | belum | belum |
+| — | Editor gaya A (pilihan user): pemegang X / Y / Z pada objek dilukis GTA, bar bawah CANCEL / MOVE / ROTATE / SCALE / SAVE + nilai mcui, seret tempat kosong = kamera, butang tindakan GTA disorok; mod pilih: ketik objek, 4 bucu merah, ESC dalam panel kekunci (pintu #49) | UI | siap (CI 506f63c) | belum | belum | belum |
 
 ## S14 Pickup + checkpoint + peta (10)
 

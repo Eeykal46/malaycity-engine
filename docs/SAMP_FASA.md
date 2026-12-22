@@ -252,7 +252,8 @@ dua kali.
   app, tekstur teks dikongsi); **S12f RemoveBuilding (43) + jarak lukis + NoCameraCol (169) kod siap 19 Dis pagi, CI
   37d406c lulus** (`buildings.cpp`, `building_gta.cpp`, pintu #46-#48). **S12 habis.**
 - **S13 Objek 2, edit (7):** pilih objek (27 dua arah), edit objek (117 dua arah), edit objek dilekat (116 dua arah),
-  batal edit (28).
+  batal edit (28). **Kod siap 22 Dis petang, CI 506f63c lulus** (`mc/samp/test/S13_PANDUAN.md`; UI gaya A pilihan user,
+  `object_edit.cpp`, `gizmo.cpp`, `object_edit_gta.cpp`, pintu #49).
 - **S14 Pickup + checkpoint + peta (10):** Pickup cipta/buang/ambil (95, 63, 131), Checkpoint (107, 37), Race (38, 39),
   MapIcon (56, 144), OnPlayerClickMap (119).
 - **S15 Gang zone + label 3D (7):** GangZone show/hide/flash/stop (108, 120, 121, 85), label 3D (36, 58), WorldBounds

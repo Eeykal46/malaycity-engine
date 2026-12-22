@@ -69,12 +69,19 @@ Di server awam: arahan yang ada edit objek (contoh `/edit`, perabot rumah, `/hat
 - Bot Test_D guna jari palsu pada pemegang sebenar gizmo (kamera palsu 1280 x 720): ketik tong (kolisi), seret X 2 m,
   Z 0.5 m, putar Z 45 darjah, SAVE; ketik dinding (kotak di skrin), seret Y, CANCEL; topi SCALE X 1.5, SAVE; CancelEdit;
   langit + ESC; objek dimusnahkan semasa diedit. Server semak nilai dari OnPlayerEditObject / OnPlayerEditAttachedObject.
+- Tanpa server (langkah CI "Offline checks", beberapa saat): `tools/objedit_check/objedit_check.cpp` (9 ujian matematik) +
+  `rpc_check.cpp` (17 kes tepi: mod pilih TextDraw + editor serentak, objek / slot dibuang masa diseret, paket pendek, objek
+  dilekat, gema lawan kedudukan server sebenar).
 - Semakan tempatan: `tools/objedit_check/check.py` (matematik paksi + gizmo sebenar atas demo), `tools/demo/check_objedit.py`
   (bar mcui sama dengan demo, beza piksel 0.000-0.002, 34 tingkah laku).
+
+**CI 506f63c lulus** (22 Dis 16:44): PAWN 51008369279 (amx 17525217973), SA-MP test 51008369308 (5 bot 0 gagal, server
+239/239), satu fasa 51008372770, iOS 51008369400 (unit gagal 0, `TouchInterface.cpp` bertampal, IPA 17526415653, dSYM
+17525771861).
 
 ## Fungsi S13 ikut platform
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Pilih + edit objek (`object_edit.cpp`, `gizmo.cpp`, `object_edit_gta.cpp`, pintu #49) | siap, tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
-| Bar + nilai mcui `#oe`, ESC mod pilih | siap, tunggu uji akhir | belum build (mcui sama) | belum (UI PC F6) |
+| Pilih + edit objek (`object_edit.cpp`, `gizmo.cpp`, `object_edit_gta.cpp`, pintu #49) | siap (CI 506f63c), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
+| Bar + nilai mcui `#oe`, ESC mod pilih | siap (CI 506f63c), tunggu uji akhir | belum build (mcui sama) | belum (UI PC F6) |

@@ -101,6 +101,19 @@ jobs:
           g++ -o build/samp_test build/*.o -lpthread
           ls -l build/samp_test
 
+      # Editor objek S13 tanpa server: matematik paksi + kes tepi RPC / sentuhan yang urutan /s13 tak sentuh
+      - name: Offline checks (object editor)
+        run: |
+          mkdir -p offline
+          CORE=$(ls build/*.o | grep -v mc_samp_test.o)
+          for c in objedit_check rpc_check; do
+            g++ -std=gnu++17 -O1 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat \
+              -o "offline/$c" "tools/objedit_check/$c.cpp" $CORE -lpthread
+          done
+          ./offline/objedit_check test
+          ./offline/rpc_check | grep "^PASS\|^FAIL\|checks failed"
+          test "${PIPESTATUS[0]}" -eq 0
+
       - name: Compile mc_test.pwn (PAWN 3.10.10 + samp-stdlib, same as the PAWN workflow)
         run: |
           mkdir -p pawn-tools && cd pawn-tools
