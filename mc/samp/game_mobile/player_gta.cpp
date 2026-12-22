@@ -257,6 +257,8 @@ uint8_t death_cause(uint16_t &killer)
     }
     if (type == 54)
     {
+        if (car && vehicle_id_of(car) != 0xFFFF && driver < 0)
+            return 255;  // PC: jatuh atas kenderaan server tanpa pemandu
         if (driver >= 0)
             killer = (uint16_t)driver;
         return 54;
@@ -328,6 +330,7 @@ bool spawn(const SpawnInfo &s, bool first)
     p->ClearWeapons();
     TIDYREF(p->pLastDamageEntity, &p->pLastDamageEntity);
     p->pLastDamageEntity = NULL;  // client lama ResetDamageEntity
+    p->LastDamagedWeaponType = -1;  // PC: kalau tak, lemas sekali = semua kematian lepas tu dilapor lemas (53)
     for (int i = 2; i >= 0; i--)  // client lama: senjata 3, 2, 1 (senjata pertama dipegang)
         if (s.weapons[i] != -1)
             give_ped_weapon(p, s.weapons[i], s.ammo[i]);

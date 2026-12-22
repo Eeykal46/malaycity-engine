@@ -180,6 +180,11 @@ int main()
     player_state_process();
     check("HUD back when the level is 5000 again", count_log("drunk level 5000: GTA HUD and radar back") == 1);
 
+    chat_send("/headmove");
+    const bool off = !head_move_enabled();
+    chat_send("/HeadMove");
+    check("/headmove turns the head movement off and on again", off && head_move_enabled());
+
     printf("%d checks failed\n", Failed);
     return Failed != 0;
 }

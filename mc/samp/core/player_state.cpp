@@ -447,6 +447,15 @@ void player_state_disconnected()
         game::gravity(DefaultGravity);
     Gravity = DefaultGravity;
     memset(Skills, 0, sizeof(Skills));
+    // gmx + sambungan putus (PC / client lama ShutdownForGameModeRestart): wang dan perisai 0. Server anggap pemain baru
+    // masuk dan beri wang semula; wang lama yang tinggal = HUD tunjuk jumlah berganda
+    const int32_t left = game::money();
+    if (left != 0)
+    {
+        game::give_money(-left);
+        mc_samp_log("money %d -> 0, armour 0 (server restarting or connection closed)", (int)left);
+    }
+    game::armour(0.0f);
 }
 
 uint8_t wanted_level()

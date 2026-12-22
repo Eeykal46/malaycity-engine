@@ -243,7 +243,7 @@ void on_death(uint32_t now)
     }
     mc_samp_log("death #%u: RPC 53 sent (reason %u, %s), %s", DeathCount, (unsigned)reason, who,
                 WantsAnotherClass ? "after respawn: class selection (ForceClassSelection)"
-                              : (ClearedToSpawn ? "after respawn: spawn again" : "after respawn: class selection"));
+                              : (HasInfo ? "after respawn: spawn again" : "after respawn: class selection"));
 }
 
 // ---------------------------------------------------------------- RPC server -> client
@@ -680,10 +680,12 @@ void local_player_process()
                 mc_samp_log("GTA death flow did not start within %u ms: health restored directly", DeathFlowLimit);
                 game::health(100.0f);
             }
-            if (ClearedToSpawn && !WantsAnotherClass)
+            if (HasInfo && !WantsAnotherClass)
                 return;  // client lama: Spawn hanya bila health > 0
         }
-        if (ClearedToSpawn && !WantsAnotherClass)
+        // PC: cukup ada maklumat spawn (jawapan RequestClass ATAU SetSpawnInfo). Server RP: dialog log masuk, lepas tu
+        // SetSpawnInfo + SpawnPlayer tanpa pilih kelas = lepas mati spawn semula, bukan skrin pilih kelas
+        if (HasInfo && !WantsAnotherClass)
         {
             mc_samp_log("respawn: spawn again");
             spawn();
@@ -742,6 +744,13 @@ void local_player_button(SpawnButton b)
 {
     if (state() != State::Connected || !ScreenOpen)
         return;
+    // PC: anak panah + Shift hanya jalan bila server dah benarkan kelas sekarang. OnPlayerRequestClass return 0 (contoh
+    // belum log masuk) = tak boleh tukar kelas atau spawn; dulu butang SPAWN masih boleh minta spawn
+    if (!ClearedToSpawn)
+    {
+        mc_samp_log("class selection button ignored: the server has not allowed class %d", SelectedClass);
+        return;
+    }
     const int n = class_count();
     switch (b)
     {

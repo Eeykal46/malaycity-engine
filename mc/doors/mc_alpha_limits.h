@@ -1,5 +1,5 @@
 // C++, mc/doors/mc_alpha_limits.h, semua platform.
-// Pintu data #76: had senarai lukis lut sinar CVisibilityPlugins. Disertakan oleh satu baris dalam
+// Pintu data #70: had senarai lukis lut sinar CVisibilityPlugins. Disertakan oleh satu baris dalam
 // Code/RwStuff/VisibilityPlugins.cpp selepas #define asal. Bila senarai penuh GTA terus tak lukis entiti tu (kaca,
 // pagar, objek jauh yang memudar hilang), jadi server dengan banyak objek lut sinar nampak berlubang. Hanya saiz
 // senarai berubah (satu CLink setiap entri).

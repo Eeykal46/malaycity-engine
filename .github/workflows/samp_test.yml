@@ -190,11 +190,13 @@ jobs:
           # S1. A: 60 s. B masuk pada ~8 s selama 10 s (A nampak join + quit). gmx pada ~25 s (A mula semula, sambung
           # lagi). A dan B tak tekan SPAWN: kekal di skrin pilih kelas.
           ./build/samp_test 127.0.0.1 7777 Test_A 60 connected client_check score:77 time:21 join:Test_B quit:Test_B gmx \
+            "log:money 500 -> 0, armour 0 (server restarting or connection closed)" \
             "notice:Connecting to server" "notice:Joining the game" "notice:Connected" "notice:Server restarting" \
             screen:2 class:0:106 > client_a.log 2>&1 &
           A=$!
           sleep 8
-          ./build/samp_test 127.0.0.1 7777 Test_B 10 connected join:Test_A client_check > client_b.log 2>&1 &
+          ./build/samp_test 127.0.0.1 7777 Test_B 10 bot_spawn connected join:Test_A client_check \
+            "log:class selection button ignored: the server has not allowed class 0" > client_b.log 2>&1 &
           B=$!
           sleep 17
           echo "gmx" >&3
@@ -607,6 +609,7 @@ jobs:
             "log:StreamInVehicle id 4 damage: panels 03310000, doors 00020204, lights 05, tyres 0A" \
             "count:2:alarm 0, locked 1, bonnet 0, boot 0, objective 0" \
             "count:2:SetVehicleNumberPlate id 4: \"{33CCFF}mc S7a\" -> \"MC S7A\"" "count:2:FAKE vehicle_plate id 4 \"MC S7A\"" \
+            "log:FAKE vehicle_dot id 1 on" "log:FAKE vehicle_dot id 2 off" \
             "log:LinkVehicleToInterior id 4 interior 5" "log:FAKE vehicle_interior id 4 interior 5" \
             "log:FAKE vehicle_interior id 4 interior 0" "line:PutPlayerInVehicle 4 seat 0" \
             "log:vehicle 4: we drive it, it can be damaged (invulnerable off)" "log:FAKE vehicle_proofs id 4 invulnerable 0" \

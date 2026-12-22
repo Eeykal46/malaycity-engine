@@ -330,6 +330,14 @@ public OnPlayerRequestClass(playerid, classid)
     {
         return 1;
     }
+    // CI: Test_B tak dibenarkan (macam server yang tunggu log masuk): butang client mesti tunggu, tiada RequestSpawn
+    new name[MAX_PLAYER_NAME + 1];
+    GetPlayerName(playerid, name, sizeof(name));
+    if (!strcmp(name, "Test_B"))
+    {
+        printf("[TEST S2] OnPlayerRequestClass id %d class %d: REFUSED on purpose", playerid, classid);
+        return 0;
+    }
     SetPVarInt(playerid, "class", classid);
     SetPlayerPos(playerid, SPAWN_X, SPAWN_Y, SPAWN_Z);
     SetPlayerFacingAngle(playerid, 0.0);
