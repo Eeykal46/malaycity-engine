@@ -266,6 +266,8 @@ dalam pas 2D, widget tindakan dimatikan setiap frame); pintu #49 satu baris dala
 pemegang tak sampai ke GTA). Bar + nilai = mcui `#oe` (sama piksel dengan demo), ESC mod pilih dalam panel kekunci. Bar
 pilih lama `#se` mcui (tak pernah dipakai) dibuang. Perlu disahkan di telefon: pemegang melekat pada objek bila kamera
 berpusing, kamera tak bergerak masa pemegang diseret, butang GTA hilang / balik, ketikan objek kecil.
+Dijumpa semasa semak S13 (dari S9c, **belum dibetulkan**, cadangan dah diberi kepada user): kill feed mcui, baris ketiga
+(paling baru) terpotong 6 px di bawah pada tinggi skrin 390 (`#kf` max-height 19vh = 74 px, 3 baris perlukan 80 px).
 **S12f RemoveBuilding + jarak lukis + kamera tembus siap 19 Dis pagi, CI 37d406c lulus kali pertama** (PAWN 50433897299
 amx 17287273597, SA-MP test 50433897338, iOS 50433897398 IPA 17286694555 dSYM 17287572148; `mc/samp/test/S12_PANDUAN.md`
 bahagian S12f, `/s12f`): teras baru `buildings.cpp` (RPC 43 macam client lama: jejari / kedudukan salah abai, entri

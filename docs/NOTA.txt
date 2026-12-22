@@ -2634,3 +2634,7 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Perlu disahkan masa uji akhir (telefon): pemegang melekat pada objek bila kamera berpusing, kamera tak bergerak masa pemegang
   diseret, ketik objek kecil / tanpa kolisi, butang GTA hilang + balik, topi pada kepala (paksi ikut tulang), server yang
   segerakkan objek setiap kemas kini. Seterusnya S14 pickup + checkpoint + peta.
+- 22 Dec 2026 16:54 MYT: semakan UI lama lepas S13: tdselect / chat / dialog lulus automatik; notis / skrin kelas / kill feed (skrip
+  gambar sahaja) dibanding piksel dengan mcui a2b39f0: sama (beza hanya animasi pusing). CI b431d6b: uji satu fasa s13
+  51014019163 lulus termasuk langkah "Offline checks". Dijumpa (bukan S13, dari S9c, belum dibetulkan): kill feed baris
+  ketiga terpotong 6 px di bawah pada tinggi 390 (#kf max-height 19vh = 74 px, 3 baris = 80 px).
