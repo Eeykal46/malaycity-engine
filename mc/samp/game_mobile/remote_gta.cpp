@@ -17,6 +17,7 @@
 #include "Code/Animation/RpAnimBlend.h"
 #include "Code/Control/script.h"
 #include "Code/Core/Camera.h"
+#include "Code/Core/Fire.h"
 #include "Code/Core/Pad.h"
 #include "Code/Core/Pools.h"
 #include "Code/Core/Timer.h"
@@ -43,6 +44,7 @@
 #include "Code/Task/TaskTypes.h"
 #include "Code/Vehicles/Vehicle.h"
 #include "Code/Weapons/Weapon.h"
+#include "Code/Weapons/WeaponInfo.h"
 
 #include <chrono>
 #include <cmath>
@@ -57,7 +59,7 @@ constexpr float MoveDistance = 0.6f;      // m: beza kecil = berdiri, pusing iku
 constexpr float GoRadius = 0.5f;          // m: jejari sasaran task jalan
 constexpr float AirTeleportDistance = 6.0f;  // m: di udara / dalam air ped ikut laju sync; lebih jauh = terus pindah
 constexpr uint32 GroundCheckMs = 200;
-constexpr float PlayerHeadingRate = 15.0f;  // darjah setiap frame (pedstats PLAYER); ped biasa lebih perlahan
+constexpr uint32 SilentMs = 1000;  // tiada paket selama ni (lag, AFK): berdiri di kedudukan terakhir
 constexpr uint8_t SpecialDuck = 1;        // SPECIAL_ACTION_DUCK
 constexpr uint16_t KeyFire = 4, KeySprint = 8, KeyEnterExit = 16, KeyJump = 32, KeyAim = 128;
 char BlipOwner[] = "samp";
@@ -248,6 +250,12 @@ bool move_in_water(RemotePed &r, CPed *ped, const CVector &target, float dist, f
         return false;
     const OnFoot &d = r.sync;
     ++r.water_frames;
+    const bool jump_key = (d.keys & KeyJump) != 0;
+    if (jump_key && !r.jump_key)
+        mcsamp::game::remote_swim_jump((uint16_t)(&r - Remotes));  // keluar dari air: panjat dermaga / bot
+    r.jump_key = jump_key;
+    if (ped->m_pFire)
+        ped->m_pFire->Extinguish();  // CTaskSimplePlayerOnFire: pemain yang berenang tak terbakar
     if (dist > AirTeleportDistance || std::fabs(dz) > AirTeleportDistance)
     {
         place_at(ped, target, heading);
@@ -321,7 +329,8 @@ bool hold_over_missing_ground(RemotePed &r, CPed *ped, const CVector &target, fl
 }
 
 // Audit R1 + R2: KEY_JUMP baru ditekan = lompat GTA sebenar (CTaskComplexJump: lompat, panjat dinding / pagar kalau ada
-// tepi, mendarat), daya lompat pemain. Dulu ped pemain lain meluncur atas tanah masa dia melompat.
+// tepi, mendarat), daya lompat pemain. Dulu ped pemain lain meluncur atas tanah masa dia melompat. Tepi dicari macam
+// pemain lewat pintu MC_SAMP_AS_PLAYER (remote_body_gta.cpp), panjat = remote_climb.
 bool jump(uint16_t id, CPed *ped)
 {
     RemotePed &r = Remotes[id];
@@ -330,8 +339,20 @@ bool jump(uint16_t id, CPed *ped)
     const bool pressed = key && !r.jump_key;
     r.jump_key = key;
     if (in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_JUMP))
+    {
+        // mendarat sambil pecut: CTaskSimpleLand pemain main animasi mendarat dua kali laju
+        if (r.sync.keys & KeySprint)
+            if (CAnimBlendAssociation *land =
+                    RpAnimBlendClumpGetAssociation((RpClump *)ped->GetRwObject(), ANIM_STD_JUMP_LAND))
+                land->SetSpeed(2.0f);
         return true;  // sedang melompat / memanjat: task jalan tak boleh ganti
+    }
     if (!pressed || !ped->GetIsStanding() || ped->m_nPedFlags.bIsDucking)
+        return false;
+    // CTaskSimplePlayerOnFoot::PlayerControlZelda: tiada lompat masa bidik (bidik + lompat = tangkis tumbukan) atau
+    // pegang senjata berat (minigun, pelancar roket, flamethrower)
+    const CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, WEAPONSKILL_STD);
+    if ((r.sync.keys & KeyAim) || (wi && (wi->m_nFlags & WEAPONINFO_HEAVY)))
         return false;
     CTaskComplexJump *task = new CTaskComplexJump(0);
     task->SetUsePlayerLaunchForce(true);
@@ -344,7 +365,14 @@ bool jump(uint16_t id, CPed *ped)
 void move_remote(uint16_t id, CPed *ped, uint32 now)
 {
     RemotePed &r = Remotes[id];
+    if (now - r.sync_ms > SilentMs)
+    {
+        r.sync.vx = r.sync.vy = r.sync.vz = 0.0f;
+        r.sync.keys &= (uint16_t)~(KeySprint | KeyJump);
+    }
     const OnFoot &d = r.sync;
+    // renang + task lain pulangkan kadar pusing pedstats (CPed::RestoreHeadingRate)
+    ped->SetHeadingChangeRate(mcsamp::game::PlayerHeadingRate);
     // CPed::CalculateNewVelocity: pemain pusing laju penuh terus, ped biasa mula 10% (nampak lambat pusing)
     ped->m_fHeadingChangeRateAccel =
         CGeneral::LimitRadianAngle(ped->m_fDesiredHeading - ped->m_fCurrentHeading) < 0.0f ? -1.0f : 1.0f;
@@ -376,9 +404,15 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         ped->m_fDesiredHeading = heading;
         return;
     }
+    CPedIntelligence *in = ped->GetPedIntelligence();
+    if (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_STEALTH_KILL))
+        return;  // pisau dari belakang (penyerang / mangsa): GTA gerakkan kedua-dua ped
+    if (ped->GetPedState() == PED_DIE_BY_STEALTH)
+        ped->SetPedState(PED_IDLE);  // mangsa yang server biarkan hidup
+    if (mcsamp::game::remote_climb(ped, d.keys, dist, dz))
+        return;
     if (hold_over_missing_ground(r, ped, target, dist, dz, heading, now))
         return;
-    CPedIntelligence *in = ped->GetPedIntelligence();
     if (move_in_water(r, ped, target, dist, dz, heading) || move_in_air(r, ped, target, dist, dz, heading))
         return;
     if (dist > TeleportDistance || std::fabs(dz) > 3.0f)
@@ -502,8 +536,22 @@ bool local_onfoot(OnFoot &d)
         d.keys |= KeySprint;
     if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_CAR, NULL, 0))
         d.keys |= KeyEnterExit;
-    if (p->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_JUMP))
+    if (in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_JUMP))
         d.keys |= KeyJump;
+    if (const CTaskSimpleSwim *swim = in->GetTaskSwim())
+    {
+        // butang renang mudah alih lain dari butang lari; menyelam = KEY_FIRE, lompat keluar air = KEY_JUMP (pad PC):
+        // pemain lain main animasi renang ikut kekunci ni
+        if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_BUTTON_SWIM, NULL, 0) || swim->m_nSwimState == SWIM_CRAWL)
+            d.keys |= KeySprint;
+        if (swim->m_nSwimState == SWIM_DIVE)
+            d.keys |= KeyFire;
+        if (swim->m_nSwimState == SWIM_JUMP)
+            d.keys |= KeyJump;
+    }
+    const CTaskSimpleFight *fight = in->GetTaskFighting();
+    if (fight && fight->GetCurrentCommand() == MCOMMAND_BLOCK)
+        d.keys |= KeyAim | KeyJump;  // tangkis (joypad)
     // S5c: bidik (KEY_HANDBRAKE) + tembak / tumbuk (KEY_FIRE) macam pad PC: pemain lain bidik + tembak ikut kekunci ni
     if (TheCamera.IsTargetingActive(p))
         d.keys |= KeyAim;
@@ -571,17 +619,7 @@ bool remote_create(const RemoteInfo &info)
     CCivilianPed *ped = new CCivilianPed(PEDTYPE_CIVMALE, model);
     ped->GetPedIntelligence()->AddTaskDefault(new CTaskSimpleStandStill(999999, true, false, 8.0f), false);
     ped->SetCharCreatedBy(MISSION_CHAR);
-    ped->m_nPedFlags.bAllowMedicsToReviveMe = false;
-    ped->m_nPedFlags.bDoesntDropWeaponsWhenDead = true;  // CTaskSimpleDead: senjata pemain mati jadi pickup percuma
-    // CEventDamage::ComputeDamageAnim: shotgun / Deagle ke dada jatuhkan ped biasa, tapi bukan pemain
-    ped->m_nPedFlags.bUpperBodyDamageAnimsOnly = true;
-    ped->SetHeadingChangeRate(PlayerHeadingRate);
-    if (player(info.id).npc)
-    {
-        // SA-MP PC: bot server (ConnectNPC) kalis api + letupan (SET_CHAR_PROOFS 0 1 1 0 0); peluru + tumbuk: teras batalkan
-        ped->m_nPhysicalFlags.bNotDamagedByFlames = true;
-        ped->m_nPhysicalFlags.bIgnoresExplosions = true;
-    }
+    remote_player_rules(ped, player(info.id).npc);
     ped->GetPedIntelligence()->SetPedDecisionMakerType(CDecisionMakerTypes::DECISION_MAKER_PED_EMPTY);
     if (settings().cj_walk)
         ped->m_motionAnimGroup = ANIM_PLAYER_PED;
@@ -613,6 +651,7 @@ void remote_destroy(uint16_t id)
     special_remote_cleanup(id, ped);  // S5b: objek di tangan, kesan kencing, gari, jetpack
     weapon_remote_cleanup(id, ped);   // S5c: task bidik, model senjata
     head_look_reset(id);
+    remote_body_reset(id);
     vehicle_remote_cleanup(id);       // S6b: kenderaan yang dipandu kembali ke GTA (RemoveThisPed: STATUS_ABANDONED)
     vehicle_weapon_cleanup(id);       // S9g
     turret_cleanup(id);               // S9h
@@ -651,6 +690,7 @@ void remote_skin(uint16_t id, int32_t skin)
     }
     swap_ped_model(ped, skin);
     CStreaming::SetMissionDoesntRequireModel(skin);
+    remote_player_rules(ped, player(id).npc);
     ped->GetPedIntelligence()->SetPedDecisionMakerType(CDecisionMakerTypes::DECISION_MAKER_PED_EMPTY);  // SetModelIndex tukar
     if (settings().cj_walk)
         ped->m_motionAnimGroup = ANIM_PLAYER_PED;
@@ -714,6 +754,9 @@ void swap_ped_model(CPed *ped, int model)
     ped->SetModelIndex(model);
     if (anims)
         RpAnimBlendClumpGiveAssociations((RpClump *)ped->GetRwObject(), anims);
+    // suara (sakit, langgar, gaduh) ikut skin baru: SA-MP PC panggil Initialise selepas setiap tukar skin
+    ped->m_PedSpeechAudioEntity.Terminate();
+    ped->m_PedSpeechAudioEntity.Initialise(ped);
 }
 
 // S9a: RPC 166 pemain lain mati (client lama CRemotePlayer::HandleDeath -> SetDead: Teleport ke tempat sendiri = task
@@ -788,6 +831,11 @@ void remote_process()
         weapon_remote_apply((uint16_t)i, ped, now);  // S5c: bidik selepas gerak (arah bidik menang)
         head_look_remote((uint16_t)i, ped, now);
     }
+}
+
+const OnFoot *remote_sync(uint16_t id)
+{
+    return id < Slots && Remotes[id].has_sync ? &Remotes[id].sync : NULL;
 }
 
 float remote_sync_speed(uint16_t id)

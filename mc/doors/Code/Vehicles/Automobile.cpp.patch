@@ -8,7 +8,15 @@
      uint8 EngineDamage = Damage.GetEngineStatus();
  
      // ... 2482-2524
-@@ -5097,6 +5098,7 @@
+@@ -4104,6 +4105,7 @@
+             while (i--)
+             {
+                 pPed = pool.GetSlot(i);
++                if (mc_samp_remote_ped(pPed)) continue;
+                 if (pPed && !pPed->IsPlayer())
+                 {
+                     // is the ped in front of the blades?
+@@ -5097,6 +5099,7 @@
              CVector vecDoorOffset = Multiply3x3(GetMatrix(), posn);
              ChassisDoor.Process(this, m_vecOldMoveSpeed, m_vecOldTurnSpeed, vecDoorOffset);
              orien[ChassisDoor.m_nAxis] = ChassisDoor.RetDoorAngle();
@@ -16,7 +24,7 @@
  
              matrix.SetRotate(orien[0], orien[1], orien[2]);
  
-@@ -5437,6 +5439,7 @@
+@@ -5437,6 +5440,7 @@
  // The TEST_CAR_LINE_COL_* values are inferred (0.1/0.3/0.2 from the literal pool, DEPTH_MULT assumed 1.0)
  int32 CAutomobile::ProcessEntityCollision(CEntity *pEntity, CColPoint *aColPoints)
  {
@@ -24,7 +32,7 @@
      if (GetStatus() != STATUS_SIMPLE)
      {
          m_nVehicleFlags.bVehicleColProcessed = true;
-@@ -7472,6 +7475,7 @@
+@@ -7472,6 +7476,7 @@
  
  bool CAutomobile::BreakTowLink()
  {
@@ -32,7 +40,7 @@
      if (m_pTowingVehicle)
      {
          if (m_pTowingVehicle->m_pVehicleBeingTowed)
-@@ -8094,6 +8098,7 @@
+@@ -8094,6 +8099,7 @@
          else if (bDriveWheels && nBrakesOn)
          {
              float fBurnoutRotForce = BURNOUT_STEER_MULT * m_fTurnMass * CMaths::Min(1.0f, 3000.0f / m_fTurnMass);

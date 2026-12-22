@@ -80,6 +80,7 @@ void rpc_stunt_bonus(RPCParameters *r)  // 104
 // ---- S9b
 constexpr uint8_t NoTeam = 255;             // NO_TEAM
 constexpr uint16_t NoPlayer = 0xFFFF;       // INVALID_PLAYER_ID
+constexpr uint32_t WeaponKnife = 4;
 constexpr float MaxOffset = 300.0f;         // client lama StoreBulletSyncData
 constexpr float WorldLimit = 20000.0f;      // open.mp: asal tembakan luar dunia ditolak
 
@@ -296,8 +297,10 @@ bool combat_vehicle_blocked(uint16_t other)
 
 bool combat_local_damage(bool taking, uint16_t other, float amount, uint32_t weapon, uint32_t bodypart)
 {
-    // rosak 0 (contoh detik lemas pertama): GTA tak tolak apa-apa, tiada RPC
-    if (state() != State::Connected || !local_player_spawned() || !std::isfinite(amount) || amount <= 0.0f)
+    // rosak 0 (contoh detik lemas pertama): GTA tak tolak apa-apa, tiada RPC. Kecuali pisau: bunuh dari belakang = 0.0 masa
+    // mula, 1833.33 masa habis (SA-MP PC); sistem rosak server (weapon-config) kenal tikaman tu dari 0.0
+    const bool stab = amount == 0.0f && weapon == WeaponKnife;
+    if (state() != State::Connected || !local_player_spawned() || !std::isfinite(amount) || (amount <= 0.0f && !stab))
         return false;
     if (other >= MaxPlayers || other == settings().my_id)
         other = NoPlayer;  // rosak sendiri (letupan sendiri, jatuh, lemas): tiada penyerang

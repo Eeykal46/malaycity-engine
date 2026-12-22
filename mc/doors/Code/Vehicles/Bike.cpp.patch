@@ -8,3 +8,11 @@
      if (GetStatus() != STATUS_SIMPLE)
          m_nVehicleFlags.bVehicleColProcessed = true;
  
+@@ -3141,6 +3142,7 @@
+                               tBikeHandlingData *pBikeHandData, int16 nFlags)
+ {
+     bool bIsPlayer = pPed->IsPlayer();
++    bIsPlayer = bIsPlayer || mc_samp_remote_ped(pPed);
+ 
+     CBike *pBike = NULL;
+     CAutomobile *pCar = NULL;

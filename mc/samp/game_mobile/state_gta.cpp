@@ -119,6 +119,9 @@ void hold_stats()
     n[FLYING_SKILL - FIRST_INT_STAT] = 1000;
     n[BIKE_SKILL - FIRST_INT_STAT] = 1000;
     n[CYCLE_SKILL - FIRST_INT_STAT] = 1000;
+    // SA-MP PC: SET_CHAR_SUFFERS_CRITICAL_HITS 0 untuk pemain sendiri: katana tak boleh bunuh terus
+    if (CPlayerPed *p = FindPlayerPed(-1))
+        p->m_nPedFlags.bNoCriticalHits = true;
     // H3 (client lama UJI14, JPatch WeaponSpreadFix): arah serakan peluru pemain = sin / cos(masa x fPlayerAimRotRate).
     // Mudah alih guna kadar tetap = corak bulatan ikut jam; PC rawak. Kadar rawak setiap frame = arah rawak setiap das.
     fPlayerAimRotRate = (float)((double)std::rand() / RAND_MAX * 6.283185307179586);

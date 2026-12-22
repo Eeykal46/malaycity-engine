@@ -6,6 +6,7 @@
 // JPatch, RusJJ, lesen MIT); di sini satu baris pintu di setiap tempat (mc/doors/README.md). SA-MP OFF: GTA asal.
 #include "mc_doors.h"
 #include "mc_samp.h"
+#include "private_member.h"
 
 #include "Code/Core/Timer.h"
 #include "Code/Effects/fxManager.h"
@@ -17,12 +18,7 @@ namespace
 {
 constexpr float Step30 = 50.0f / 30.0f;  // CTimer::GetTimeStep pada 30 FPS
 
-// senarai FX hidup ialah medan peribadi FxManager_c: akses cara C++ standard (sama dengan weapon_gta.cpp), bukan alamat
-template <typename Tag, typename Tag::type Member>
-struct Grant
-{
-    friend typename Tag::type member_of(Tag) { return Member; }
-};
+// senarai FX hidup ialah medan peribadi FxManager_c (private_member.h)
 struct FxSystems
 {
     typedef List_c FxManager_c::*type;

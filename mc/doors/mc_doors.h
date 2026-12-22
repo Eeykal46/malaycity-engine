@@ -248,6 +248,17 @@ int mc_samp_run_over_skip(const void *ped, const void *vehicle);
 // CEventDamage::ComputeDamageAnim: 1 = animasi kena tembak pemain lain masih dalam selang 1.5 s / 2.5 s (GTA pemain).
 int mc_samp_hit_anim_wait(const void *ped, int weapon);
 
+// Audit bahagian 11 (game_mobile/remote_body_gta.cpp). MC_SAMP_AS_PLAYER(ped): dari baris ni sampai fungsi pulang (atau
+// MC_SAMP_AS_PLAYER_END) ped pemain lain = pemain bagi GTA: CPed::IsPlayer benar, CPlayerPedData sementara. Hanya dalam
+// fungsi yang tak baca pad (GetPadFromPlayer = skrin sentuh KITA). begin pulang jenis ped lama, -1 = bukan ped pemain lain.
+int mc_samp_as_player_begin(void *ped);
+void mc_samp_as_player_end(void *ped, int old_type);
+// CTaskComplexInAirAndLand: 1 = pemain lain yang mendarat sambil berlari (pemain: ANIM_STD_JUMP_LAND).
+int mc_samp_remote_running(const void *ped);
+// CTaskSimpleSwim::ProcessPed, lepas kawalan AI: gaya renang pemain lain ikut kedudukan sync (menyelam, condong, panjat
+// keluar). 1 = dia di dalam air.
+int mc_samp_swim(void *ped, void *task);
+
 // S14c PlaceRedMarker, lepas penanda destinasi peta GTA dicipta: titik peta -> RPC 119 OnPlayerClickMap
 // (game_mobile/map_marker_gta.cpp).
 void mc_samp_map_click(float x, float y);
@@ -294,4 +305,20 @@ struct McSampStatus
     }
 };
 #define MC_SAMP_STATUS(vehicle, mode) McSampStatus mc_samp_status_guard(vehicle, mode)
+
+struct McSampAsPlayer
+{
+    void *ped;
+    int old;
+    explicit McSampAsPlayer(void *p) : ped(p), old(p ? mc_samp_as_player_begin(p) : -1) {}
+    void end()
+    {
+        if (old >= 0)
+            mc_samp_as_player_end(ped, old);
+        old = -1;
+    }
+    ~McSampAsPlayer() { end(); }
+};
+#define MC_SAMP_AS_PLAYER(ped) McSampAsPlayer mc_samp_as_player_guard(ped)
+#define MC_SAMP_AS_PLAYER_END() mc_samp_as_player_guard.end()
 #endif

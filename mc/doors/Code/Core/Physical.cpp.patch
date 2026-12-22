@@ -24,7 +24,15 @@
      }
  }
  
-@@ -4079,6 +4082,7 @@
+@@ -1163,6 +1166,7 @@
+             }
+         }
+ 
++        if (((CPed *)this)->GetPedIntelligence()->GetTaskClimb() && ((CPed *)this)->GetPedIntelligence()->GetTaskClimb()->GetSkipLegCollision() && mc_samp_remote_ped(this)) m_nPhysicalFlags.bSkipLineCol = true;
+         if (((CPed *)this)->IsPlayer() && ((CPed *)this)->GetPedIntelligence()->GetTaskClimb() &&
+             ((CPed *)this)->GetPedIntelligence()->GetTaskClimb()->GetSkipLegCollision())
+             m_nPhysicalFlags.bSkipLineCol = true;
+@@ -4079,6 +4083,7 @@
  
  int32 CPhysical::ProcessEntityCollision(CEntity *pEntity, CColPoint *aColPoints)
  {

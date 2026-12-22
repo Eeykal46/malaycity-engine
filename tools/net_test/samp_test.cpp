@@ -21,6 +21,8 @@
 //        S7b: push (kenderaan kosong terdekat / yang kita duduk sebagai penumpang ditolak 2 m/s selama 2 s: sync 209)
 //        S9d: swing (butang tumbuk 0.4 s: KEY_FIRE 207, kena pemain lain dekat = GiveDamage), driveby:left /
 //        driveby:right (pemandu: KEY_LOOK_* + KEY_FIRE 200 selama 2 s, peluru palsu kena pemain lain = GiveDamage)
+//        footkeys:<kekunci>:<saat> (kekunci tambahan dalam sync 207, contoh 144 = bidik + gaya khas tumbukan, 160 = bidik +
+//        lompat: tangkis)
 //        S9e: hitcar (tembakan palsu kena kenderaan pemain lain pertama yang dalam kenderaan: 206 jenis 2)
 //        S9f: hold:<saat> (KEY_FIRE ditahan tanpa bidik: baling bom tangan / satchel, detonator, flamethrower)
 //        S9g: carkeys:<kekunci>:<saat> (pemandu: kekunci tambahan dalam sync 200, contoh 1 = KEY_ACTION senapang Hunter,
@@ -82,6 +84,7 @@ void fake_carkeys(const char *spec);        // fake_game.cpp (S9g: pencetus "car
 void fake_turret(const char *spec);         // fake_game.cpp (S9h: pencetus "turret:<darjah>:<saat>")
 void fake_anim(const char *spec);           // fake_game.cpp (S9i: pencetus "anim:<pustaka>:<nama>:<saat>")
 void fake_swing();                          // fake_game.cpp (S9d: pencetus "swing" = butang tumbuk)
+void fake_footkeys(const char *spec);       // fake_game.cpp (pencetus "footkeys:<kekunci>:<saat>")
 void fake_driver_driveby(bool left);        // fake_game.cpp (S9d: pencetus "driveby:left" / "driveby:right")
 void fake_vehicle_action(const char *action);  // fake_game.cpp (S6a: enter / exit / drive, S7a: crash, S7b: push, S8a: modshop)
 namespace
@@ -433,6 +436,8 @@ void run_triggers()
             fake_combat(t.action.c_str());
         else if (t.action == "swing")
             fake_swing();
+        else if (t.action.compare(0, 9, "footkeys:") == 0)
+            fake_footkeys(t.action.c_str() + 9);
         else if (t.action.compare(0, 5, "hold:") == 0)
             fake_hold(std::atof(t.action.c_str() + 5));
         else if (t.action.compare(0, 8, "carkeys:") == 0)

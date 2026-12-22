@@ -92,6 +92,8 @@ double StickUntil;   // samp_test "on:...=stick": kayu bedik ke depan (gerak tar
 bool AttackPress;    // samp_test "on:...=attack": butang tumbuk sekali (minum)
 double SwingUntil;   // S9d: samp_test "swing": KEY_FIRE 0.4 s dengan senjata jarak dekat di tangan
 double HoldUntil;    // S9f: samp_test "hold:<s>": KEY_FIRE ditahan tanpa bidik (baling, detonator, sembur)
+uint16_t FootKeys;   // samp_test "footkeys:<kekunci>:<saat>": kekunci tambahan dalam sync 207 sendiri (144 = bidik + gaya
+double FootKeysUntil;  // khas tumbukan, 160 = bidik + lompat: tangkis)
 // S9g: samp_test "carkeys:<kekunci>:<saat>": kekunci tambahan dalam sync 200 sendiri (senjata kenderaan udara: 1 =
 // KEY_ACTION senapang / peluru berpandu Hydra, 4 = KEY_FIRE roket Hunter / flare Hydra, 128 = KEY_HANDBRAKE kunci Hydra)
 struct CarKeys
@@ -142,6 +144,7 @@ uint8_t Armed;          // senjata di tangan (0 tangan kosong)
 double AimUntil;        // bidik sampai masa ni
 bool FireToo;           // tembak sekali (KEY_FIRE + peluru turun)
 double NextShot;        // tembakan palsu seterusnya: peluru -1 setiap 0.25 s
+double ReloadFrom;      // semasa menembak: keadaan senjata "isi semula" 1.0 .. 1.6 s selepas mula (aim 203)
 struct FakeRemoteGun
 {
     int weapon = -1;
@@ -786,6 +789,8 @@ bool local_onfoot(OnFoot &d)
         d.keys |= 4;  // S9d: KEY_FIRE (butang tumbuk) dengan senjata jarak dekat
     if (seconds() < HoldUntil)
         d.keys |= 4;  // S9f: KEY_FIRE ditahan (bom tangan, satchel, detonator, flamethrower)
+    if (seconds() < FootKeysUntil)
+        d.keys |= FootKeys;
     // konvensyen quaternion SA-MP (client lama CQuaternion::SetFromMatrix): arah h -> qz = -sin(h / 2)
     d.qw = std::cos(heading * 0.5f);
     d.qz = -std::sin(heading * 0.5f);
@@ -1324,6 +1329,8 @@ bool local_aim(Aim &a)
     a.aspect = 1.7777f;
     const int slot = slot_of(Armed);
     a.weapon_state = slot >= 0 && Slots[slot].ammo > 1 ? 2 : slot >= 0 ? (uint8_t)Slots[slot].ammo : 0;
+    if (aiming_now() && FireToo && seconds() >= ReloadFrom && seconds() < ReloadFrom + 0.6)
+        a.weapon_state = 3;
     return true;
 }
 
@@ -1360,6 +1367,14 @@ void remote_weapon(uint16_t id, uint8_t type, uint16_t skill)
         return;
     RemoteGuns[id].weapon = type;
     mc_samp_log("FAKE remote_weapon id %u weapon %u skill %u", (unsigned)id, (unsigned)type, (unsigned)skill);
+}
+
+void remote_weapon_state(uint16_t id, uint8_t state)
+{
+    if (id >= 1004 || state > 3)
+        return;
+    if (state == 3)
+        mc_samp_log("FAKE remote_weapon_state id %u: reloading", (unsigned)id);
 }
 
 void remote_aim(uint16_t id, bool aiming, bool has_point, float x, float y, float z, bool firing)
@@ -1780,16 +1795,23 @@ float distance_to_me(uint16_t id)
     return std::sqrt((x - P.x) * (x - P.x) + (y - P.y) * (y - P.y));
 }
 
-void remote_melee(uint16_t id, uint8_t weapon)
+void remote_melee(uint16_t id, uint8_t weapon, bool style, bool aim)
 {
     if (id >= 1004 || !Remotes[id].present)
         return;
     const float d = distance_to_me(id);
-    const bool hit = d < 5.0f && !P.dead && InVehicle == 0xFFFF;
-    mc_samp_log("FAKE remote_melee id %u weapon %u: attack%s (%.1f m)", (unsigned)id, (unsigned)weapon,
-                hit ? ", hits me" : "", d);
+    const bool hit = !style && d < 5.0f && !P.dead && InVehicle == 0xFFFF;
+    mc_samp_log("FAKE remote_melee id %u weapon %u: %sattack%s%s (%.1f m)", (unsigned)id, (unsigned)weapon,
+                style ? "style " : "", hit ? ", hits me" : "", aim ? " while aiming" : "", d);
     if (hit)
         fake_damage(true, id, weapon);
+}
+
+void remote_melee_hold(uint16_t id, bool cutting, bool block)
+{
+    if (id < 1004 && Remotes[id].present)
+        mc_samp_log("FAKE remote_melee_hold id %u:%s%s%s", (unsigned)id, cutting ? " cutting" : "",
+                    block ? " block" : "", !cutting && !block ? " released" : "");
 }
 
 void remote_driver_driveby(uint16_t id, bool left, bool right, bool firing)
@@ -3329,6 +3351,18 @@ void fake_attack()
     AttackPress = true;
 }
 
+// Pencetus samp_test "footkeys:<kekunci>:<saat>"
+void fake_footkeys(const char *spec)
+{
+    unsigned keys = 0;
+    float duration = 0.0f;
+    if (std::sscanf(spec, "%u:%f", &keys, &duration) != 2)
+        return;
+    FootKeys = (uint16_t)keys;
+    FootKeysUntil = seconds() + duration;
+    mc_samp_log("FAKE foot keys %u for %.1f s", keys, duration);
+}
+
 // S9d: pencetus samp_test "swing": butang tumbuk 0.4 s (KEY_FIRE dalam sync 207); tumbukan GTA palsu kena pemain lain
 // pertama dalam strim yang dekat (5 m) = GiveDamage lewat pintu #38 palsu
 void fake_swing()
@@ -3573,6 +3607,7 @@ void fake_aim(double duration, bool fire)
     AimUntil = seconds() + duration;
     FireToo = fire;
     NextShot = 0.0;
+    ReloadFrom = seconds() + 1.0;
     mc_samp_log("FAKE aim %.1f s%s, weapon %u", duration, fire ? " + fire" : "", (unsigned)Armed);
 }
 

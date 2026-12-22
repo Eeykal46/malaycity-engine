@@ -1,6 +1,14 @@
 --- a/src/Code/Core/Fire.cpp
 +++ b/src/Code/Core/Fire.cpp
-@@ -555,6 +555,7 @@
+@@ -413,6 +413,7 @@
+             pNewFire->m_nTimeToBurn =
+                 CTimer::GetTimeInMilliseconds() + ArgBurnTime + CGeneral::GetRandomNumberInRange(0, 1000);
+ 
++        if (pBurningEntity->GetIsTypePed() && mc_samp_remote_ped(pBurningEntity)) pNewFire->m_nTimeToBurn = CTimer::GetTimeInMilliseconds() + FIRE_PLAYER_BURN_TIME;
+         TIDYREF(pNewFire->m_pEntityOnFire, &pNewFire->m_pEntityOnFire);
+         pNewFire->m_pEntityOnFire = pBurningEntity;
+         REGREF(pBurningEntity, &pNewFire->m_pEntityOnFire);
+@@ -555,6 +556,7 @@
              {
                  if ((pVehicle->GetPosition() - m_vLocation).Magnitude() < 2.0f)
                  {

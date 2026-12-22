@@ -8,3 +8,11 @@
      CAnimBlendAssociation *pAnim;
      CPad *pPad = pPlayerPed->GetPadFromPlayer();
  
+@@ -1488,6 +1489,7 @@
+         }
+     }
+ 
++    McSampAsPlayer mc_samp_diver(mc_samp_swim(pPed, this) ? pPed : NULL);
+     ProcessSwimAnims(pPed);
+     ProcessSwimmingResistance(pPed);
+     ProcessEffects(pPed);

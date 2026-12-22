@@ -24,13 +24,16 @@ namespace mcsamp
 {
 namespace
 {
-constexpr uint16_t KeyFire = 4, KeyAim = 128;  // atas kaki: KEY_FIRE, KEY_HANDBRAKE (bidik)
+// atas kaki: KEY_FIRE, KEY_SECONDARY_ATTACK (gaya khas tumbukan), KEY_JUMP, KEY_HANDBRAKE (bidik)
+constexpr uint16_t KeyFire = 4, KeySecondary = 16, KeyJump = 32, KeyAim = 128;
 constexpr uint16_t KeyLookRight = 64, KeyLookLeft = 256;  // S9d dalam kenderaan: KEY_LOOK_RIGHT, KEY_LOOK_LEFT
 constexpr uint32_t AimFresh = 1000;            // ms: aim 203 pemain lain dianggap semasa
 constexpr float AimDistance = 50.0f;           // titik bidik = kamera + depan x 50 m
 constexpr uint16_t NoTarget = 0xFFFF;
 constexpr uint8_t SpecialNone = 0, SpecialDuck = 1;
-constexpr uint8_t WeaponDetonator = 40;
+constexpr uint8_t WeaponDetonator = 40, WeaponChainsaw = 9;
+constexpr uint8_t WeaponReloading = 3;  // SA-MP WEAPONSTATE_RELOADING (0 tiada peluru, 1 peluru terakhir, 2 lebih)
+constexpr uint32_t MeleeStance = 2000;  // ms: kuda-kuda tumbuk GTA kekal selepas serangan terakhir (CTaskSimpleFight)
 
 uint32_t now_ms()
 {
@@ -70,6 +73,9 @@ struct RemoteGun
     unsigned driveby_logs = 0;
     bool fire_down = false;  // S9d: KEY_FIRE dalam sync 207 terakhir (tekan baru = satu serangan jarak dekat)
     unsigned melee_count = 0, melee_logs = 0;
+    bool style_down = false;             // KEY_SECONDARY_ATTACK dalam sync 207 terakhir
+    uint32_t melee_time = 0;             // serangan terakhir: gaya khas tanpa bidik cuma semasa kuda-kuda
+    bool cutting = false, block = false;  // gergaji dihidupkan terus, tangkis (bidik + lompat)
     uint8_t driver_side = 0;  // S9d: drive-by pemandu 0 tiada, 1 kiri, 2 kanan
     bool driver_firing = false;
     unsigned driver_logs = 0;
@@ -81,6 +87,8 @@ struct RemoteGun
     uint8_t spray_weapon = 0;
     unsigned throws = 0, detonates = 0, sprays = 0, projectile_logs = 0;
     uint8_t last_mode = 0xFF;
+    uint8_t weapon_state = 2;  // aim 203 terakhir: 3 isi semula, 2 lebih sebutir, 1 / 0 peluru dalam klip
+    unsigned reloads = 0;
     unsigned aim_logs = 0, weapon_logs = 0, state_logs = 0;
 };
 RemoteAim Aims[MaxPlayers];
@@ -279,6 +287,16 @@ void packet_aim(Packet *p)  // [203][u16 id][u8 mod][vec3 depan][vec3 kamera][f3
                     name_of(id), (unsigned)id, (unsigned)a.cam_mode, aiming_mode(a.cam_mode) ? " (aiming)" : "", a.fx,
                     a.fy, a.fz, a.px, a.py, a.pz);
     g.last_mode = a.cam_mode;
+    // isi semula: paket "3" yang pertama sahaja (dihantar berulang selagi dia mengisi); lain setiap paket
+    const uint8_t state = a.zoom_state >> 6;
+    if (state != WeaponReloading || g.weapon_state != WeaponReloading)
+    {
+        if (state == WeaponReloading && (++g.reloads <= 5 || g.reloads % 100 == 0))
+            mc_samp_log("%s (id %u) reloads weapon %u (#%u)", name_of(id), (unsigned)id, (unsigned)g.weapon,
+                        g.reloads);
+        game::remote_weapon_state(id, state);
+    }
+    g.weapon_state = state;
 }
 }  // namespace
 
@@ -358,14 +376,39 @@ void remote_weapon_process(uint16_t id, const OnFoot &d)
     const bool firing = aiming && (d.keys & KeyFire);
     // S9d (A1): tumbukan / senjata jarak dekat = KEY_FIRE baru ditekan (macam CPad::MeleeAttackJustDown pad pemain lain
     // di client SA-MP PC), satu serangan setiap tekan; ped dia serang dengan task tumbuk GTA
-    const bool fire_down = (d.keys & KeyFire) != 0;
-    if (fire_down && !g.fire_down && free_hands && weapon_is_melee(weapon))
+    const bool fire_down = (d.keys & KeyFire) != 0, melee = free_hands && weapon_is_melee(weapon);
+    if (fire_down && !g.fire_down && melee)
     {
         ++g.melee_count;
         if (++g.melee_logs <= 40 || g.melee_count % 100 == 0)
             mc_samp_log("%s (id %u) melee attack #%u with weapon %u (KEY_FIRE pressed)", name_of(id), (unsigned)id,
                         g.melee_count, (unsigned)weapon);
-        game::remote_melee(id, weapon);
+        g.melee_time = now_ms();
+        game::remote_melee(id, weapon, false, (d.keys & KeyAim) != 0);
+    }
+    // Audit: gaya khas (SetPlayerFightingStyle: tendangan, siku ...) = KEY_SECONDARY_ATTACK sambil bidik atau semasa
+    // bertumbuk (CPad::MeleeAttackJustDown 2); gergaji memotong selagi KEY_FIRE ditahan; bidik + lompat = tangkis
+    const bool style_down = (d.keys & KeySecondary) != 0;
+    if (style_down && !g.style_down && melee &&
+        ((d.keys & KeyAim) || (g.melee_count && now_ms() - g.melee_time < MeleeStance)))
+    {
+        ++g.melee_count;
+        if (++g.melee_logs <= 40 || g.melee_count % 100 == 0)
+            mc_samp_log("%s (id %u) melee attack #%u with weapon %u (fighting style move)", name_of(id), (unsigned)id,
+                        g.melee_count, (unsigned)weapon);
+        g.melee_time = now_ms();
+        game::remote_melee(id, weapon, true, (d.keys & KeyAim) != 0);
+    }
+    g.style_down = style_down;
+    const bool cutting = melee && fire_down && weapon == WeaponChainsaw;
+    const bool block = melee && (d.keys & (KeyAim | KeyJump)) == (KeyAim | KeyJump);
+    if (cutting != g.cutting || block != g.block)
+    {
+        if (block != g.block && ++g.melee_logs <= 40)
+            mc_samp_log("%s (id %u) %s", name_of(id), (unsigned)id, block ? "blocks punches" : "stops blocking");
+        g.cutting = cutting;
+        g.block = block;
+        game::remote_melee_hold(id, cutting, block);
     }
     // S9f (A5): SA-MP tiada sync projektil; client PC baling / letup / sembur untuk pemain lain ikut KEY_FIRE pad dia.
     // Baling: tekan = mula (tangan diangkat), lepas = baling (daya ikut lama tekan). Detonator: tekan baru = satchel dia

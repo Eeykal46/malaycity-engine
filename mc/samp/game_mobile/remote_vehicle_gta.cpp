@@ -200,6 +200,12 @@ void apply_inputs(CVehicle *v, RemoteDrive &r, bool stale)
     }
     if (stale && std::fabs(speed) < 0.05f)
         v->SetIsHandbrakeOn(true);  // pemain tu senyap + kenderaan hampir berhenti: kekal di tempat
+    if (CRideAnimData *ride = v->GetRideAnimData())
+    {
+        // motosikal, basikal, quad: badan penunggang ke depan / belakang (CBike::ProcessControlInputs)
+        const float lean = stale ? 0.0f : -(float)(int16_t)d.ud / 128.0f;
+        ride->m_fLeanFwd = clamp_abs(ride->m_fLeanFwd + (lean - ride->m_fLeanFwd) * 0.2f * CTimer::GetTimeStep(), 1.0f);
+    }
     const float angle = r.steer * (v->pHandling->fSteeringLock * 3.14159265f / 180.0f);
     v->SetSteerAngle(angle * steer_limit(v, angle));  // GTA: status pemain sahaja
 }

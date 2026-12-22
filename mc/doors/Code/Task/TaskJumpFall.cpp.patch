@@ -1,0 +1,26 @@
+--- a/src/Code/Task/TaskJumpFall.cpp
++++ b/src/Code/Task/TaskJumpFall.cpp
+@@ -828,6 +828,7 @@
+             else
+                 pNextSubTask = new CTaskSimpleLand(ANIM_STD_FALL_LAND);
+ 
++            if (mc_samp_remote_running(pPed)) { delete pNextSubTask; pNextSubTask = new CTaskSimpleLand(ANIM_STD_JUMP_LAND); }
+             pPed->m_PedAudioEntity.AddAudioEvent(AUDIO_EVENT_PED_LAND_ON_FEET_AFTER_FALL, 0.0f, 1.0f, NULL, 0, 0, 0);
+ 
+             if (pPed->GetPlayerData())
+@@ -932,6 +933,7 @@
+ 
+ bool CTaskSimpleInAir::ProcessPed(CPed *pPed)
+ {
++    MC_SAMP_AS_PLAYER(pPed);
+     CVector vecStart = CVector(pPed->GetMatrix().tx, pPed->GetMatrix().ty, pPed->GetMatrix().tz);
+     CVector vecEnd = CVector(pPed->GetMatrix().tx, pPed->GetMatrix().ty, pPed->GetMatrix().tz - 4.0f);
+     CColPoint colPt;
+@@ -1515,6 +1517,7 @@
+ 
+ bool CTaskSimpleJump::ProcessPed(CPed *pPed)
+ {
++    MC_SAMP_AS_PLAYER(pPed);
+     if (m_bIsFinished)
+     {
+         if ((pPed->IsPlayer() || m_bForceEdgeSearch) && CGame::currArea == AREA_MAIN_MAP)

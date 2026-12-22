@@ -414,6 +414,8 @@ jobs:
             "line:DeathMessage: MC_Walker (id|, reason 201 (leave icon), no killer, about you -> kill feed" \
             "none:DeathMessage:|reason 34" "count:3:DeathMessage: victim id 1000 not connected: empty line" \
             "on:[TEST_S9D]_walker:_swing_the_bat_now=swing@0.5" "line:FAKE swing weapon 5 at remote player|: hits" \
+            "on:[TEST_S9D]_walker:_swing_the_bat_now=footkeys:144:0.3@1.5" "on:[TEST_S9D]_walker:_swing_the_bat_now=footkeys:160:0.6@2.2" \
+            "line:FAKE foot keys 144 for" "line:FAKE foot keys 160 for" \
             "line:GiveDamage to Test_D (id|: 9.90, weapon 5, body part 3 (RPC 115 sent)" \
             "line:Test_D (id|melee attack #|with weapon 0 (KEY_FIRE pressed)" "line:FAKE remote_melee id|weapon 0: attack, hits me" \
             "line:TakeDamage from Test_D (id|: 3.30, weapon 0, body part 3 (RPC 115 sent)" \
@@ -566,7 +568,8 @@ jobs:
             "line:MC_Walker (id|holds weapon 31" "line:FAKE remote_weapon id|weapon 31" \
             "line:aim sync from MC_Walker|camera mode 53 (aiming)" "line:MC_Walker (id|aims weapon 31" \
             "line:FAKE remote_aim id|aiming 1 firing 0 point" "line:MC_Walker (id|aims weapon 31 and fires" \
-            "line:FAKE remote_aim id|aiming 1 firing 1 point" "line:MC_Walker (id|holds weapon 24" \
+            "line:FAKE remote_aim id|aiming 1 firing 1 point" "line:MC_Walker (id|reloads weapon" \
+            "line:FAKE remote_weapon_state id|reloading" "line:MC_Walker (id|holds weapon 24" \
             "line:MC_Walker (id|aims weapon 24 and fires" "line:MC_Walker (id|stops aiming" "line:MC_Walker (id|holds weapon 0" \
             "log:[TEST S5C] done" \
             "line:StreamInVehicle id|model 411" "line:FAKE vehicle_create id|model 411" "log:command sent: /s6" \
@@ -693,6 +696,9 @@ jobs:
             "line:DeathMessage: Test_D (id|, reason 255, no killer, you died -> kill feed" "log:[TEST S9C] done" \
             "on:[TEST_S9D]_step_3:=swing@1" "on:[TEST_S9D]_step_5:=driveby:left@1" \
             "line:MC_Walker (id|melee attack #|with weapon 5 (KEY_FIRE pressed)" "line:FAKE remote_melee id|weapon 5: attack, hits me" \
+            "line:MC_Walker (id|melee attack #|with weapon 5 (fighting style move)" "line:FAKE remote_melee id|weapon 5: style attack while aiming" \
+            "line:MC_Walker (id|blocks punches" "line:FAKE remote_melee_hold id|: block" \
+            "line:MC_Walker (id|stops blocking" "line:FAKE remote_melee_hold id|: released" \
             "line:TakeDamage from MC_Walker (id|: 9.90, weapon 5, body part 3 (RPC 115 sent)" \
             "line:FAKE swing weapon 0 at remote player|: hits" \
             "line:GiveDamage to MC_Walker (id|: 3.30, weapon 0, body part 3 (RPC 115 sent)" \

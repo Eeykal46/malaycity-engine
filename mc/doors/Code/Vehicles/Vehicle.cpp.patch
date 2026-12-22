@@ -16,7 +16,15 @@
          }
  
          if (fDriveDeceleration <= fAdhesiveLimit)
-@@ -1659,6 +1661,7 @@
+@@ -1415,6 +1417,7 @@
+             break;
+         }
+ 
++        if (mc_samp_remote_ped(pInflictor)) nHitTyreChance = 0;
+         if (((CPed *)pInflictor)->IsPlayer())
+             nHitTyreChance = 0;
+ 
+@@ -1659,6 +1662,7 @@
      pDriver = pPed;
      REGREF(pDriver, (CEntity **)&pDriver);
  
@@ -24,7 +32,7 @@
      if (m_nVehicleFlags.bFreebies && pPed == FindPlayerPed(-1))
      {
          m_nVehicleFlags.bFreebies = false;
-@@ -1710,6 +1713,7 @@
+@@ -1710,6 +1714,7 @@
  
      if (pDriver == FindPlayerPed(-1))
      {
@@ -32,7 +40,7 @@
          switch (GetModelIndex())
          {
          case MODEL_COPCARLA:
-@@ -1912,6 +1916,7 @@
+@@ -1912,6 +1917,7 @@
  
  Bool8 CVehicle::UsesSiren() const
  {
@@ -40,7 +48,7 @@
      switch (GetModelIndex())
      {
      case MODEL_FIRETRUK:
-@@ -3583,6 +3588,7 @@
+@@ -3583,6 +3589,7 @@
  
      if (m_nModelIndex == MODEL_SKIMMER)
          fWaterResistance *= fSeaPlaneWaterResistance;
@@ -48,7 +56,7 @@
  
      float fDragDv = DotProduct(m_vecMoveSpeed, GetMatrix().GetForward());
      fDragDv = fWaterResistance * (fDragDv * fDragDv + 0.05f);
-@@ -4510,6 +4516,7 @@
+@@ -4510,6 +4517,7 @@
  {
      if (m_nFlags.bOffscreen)
          return;
@@ -56,7 +64,7 @@
  
      if (!pPed->IsPlayer())
          return;
-@@ -6856,6 +6863,7 @@
+@@ -6856,6 +6864,7 @@
      bool bUseRL = (nLightFlags & 1) &&
                    ((nLightFlags & 4) || (pCar && pCar->Damage.GetLightStatus(RIGHT_TAIL_LIGHT) == DT_LIGHT_OK));
  

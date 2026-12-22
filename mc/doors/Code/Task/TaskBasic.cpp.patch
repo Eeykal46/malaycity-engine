@@ -1,0 +1,10 @@
+--- a/src/Code/Task/TaskBasic.cpp
++++ b/src/Code/Task/TaskBasic.cpp
+@@ -3864,6 +3864,7 @@
+ 
+ CTask *CTaskComplexInWater::CreateFirstSubTask(CPed *pPed)
+ {
++    if (mc_samp_remote_ped(pPed)) return new CTaskSimpleSwim(NULL, NULL);
+     if (pPed->IsPlayer() || CPopulation::IsSunbather(pPed->GetModelIndex()))
+         return new CTaskSimpleSwim(NULL, NULL);
+     if (pPed->m_nPedFlags.bDrownsInWater)

@@ -17,6 +17,7 @@
 // CVehicle::DoDriveByShootings (CWeapon::FireInstantHitFromCar2, pemandu SA-MP tak hantar 206). Kena kita = rosak GTA
 // biasa, pintu #38 hantar TakeDamage dengan id penyerang.
 #include "../core/game.h"
+#include "private_member.h"
 #include "remote_gta.h"
 
 #include "mc_samp.h"
@@ -36,6 +37,7 @@
 #include "Code/Renderer/pointlights.h"
 #include "Code/Task/TaskAttack.h"
 #include "Code/Task/TaskManager.h"
+#include "Code/Task/TaskSecondary.h"
 #include "Code/Task/TaskTypes.h"
 #include "Code/Vehicles/Vehicle.h"
 #include "Code/Weapons/Weapon.h"
@@ -49,16 +51,11 @@ constexpr int Slots = 1004;  // MAX_PLAYERS 0.3.7
 constexpr uint32 MeleeIdle = 2000;   // S9d: task tumbuk tamat 2 s tanpa serangan (pemain GTA: CTaskSimpleFight 2000)
 constexpr uint32 MeleeWait = 500;    // serangan menunggu senjata / ped sedia paling lama 0.5 s
 constexpr uint32 DriverShotMs = 70;  // CVehicle::DoDriveByShootings: m_nTimer = masa + 70 ms
+constexpr uint32 ReloadLimit = 4000;  // isi semula paling lama (pistol berkembar 2 s): keadaan tak boleh tersekat
+constexpr uint8_t StateReloading = 3, StateMore = 2;  // SA-MP WEAPONSTATE dalam aim 203
 
-// Titik bidik task senjata (CTaskSimpleUseGun::m_vecCoords) ialah medan peribadi; GTA tiada setter selain Reset, dan
-// Reset batalkan IK lengan setiap kali (lengan tersentak bila titik dikemas kini setiap frame). Akses guna peraturan
-// C++ standard: semakan akses tak berlaku pada nama dalam instansiasi templat eksplisit ([temp.explicit]). Bukan hook:
-// tiada alamat atau offset, pengkompil sendiri kira kedudukan medan dari header GTA.
-template <typename Tag, typename Tag::type Member>
-struct Grant
-{
-    friend typename Tag::type member_of(Tag) { return Member; }
-};
+// Titik bidik task senjata (CTaskSimpleUseGun::m_vecCoords) ialah medan peribadi (private_member.h); GTA tiada setter
+// selain Reset, dan Reset batalkan IK lengan setiap kali (lengan tersentak bila titik dikemas kini setiap frame).
 struct UseGunCoords
 {
     typedef CVector CTaskSimpleUseGun::*type;
@@ -90,12 +87,18 @@ struct Gun
     uint32_t driveby_try = 0;  // masa GTA cubaan task drive-by terakhir (cuba semula 1 s, macam client lama)
     unsigned driveby_tasks = 0, driveby_shots = 0;
     unsigned melee_pending = 0;  // S9d: serangan jarak dekat dari teras belum dibuat
+    bool melee_style = false, melee_aim = false;    // serangan tu: gaya khas, sambil bidik (pisau dari belakang)
+    bool melee_cutting = false, melee_block = false;  // ditahan: gergaji memotong, tangkis
     uint32_t melee_asked = 0, melee_last = 0;
     unsigned melee_tasks = 0, melee_attacks = 0;
     bool dleft = false, dright = false, dfire = false;  // S9d: drive-by pemandu dari sync 200
     bool ddriveby = false;                              // animasi drive-by pemandu sedang dimain
     uint32_t dshot = 0;
     unsigned dshots = 0, druns = 0;
+    int clip = 0;  // peluru dalam klip dia (aim 203 + tembakan di sini)
+    bool reloading = false;
+    uint32_t reload_time = 0;
+    unsigned reloads = 0;
 };
 Gun Guns[Slots];
 
@@ -136,6 +139,79 @@ void end_gun(CPed *ped)
         gun->MakeAbortable(ped, CTask::ABORT_PRIORITY_URGENT, NULL);
 }
 
+// Klip + isi semula. Ped pemain lain tiada peluru (lihat atas), jadi klip dikira di sini macam ped pemain lain di client
+// SA-MP PC: aim 203 beri keadaan senjata dia, setiap tembakan di sini tolak satu, klip kosong = isi semula. Keadaan
+// WEAPONSTATE_RELOADING GTA yang sebenar: masa, bunyi dan tamatnya dikira CWeapon::Update ped tu.
+int clip_size(CPed *ped)
+{
+    CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, ped->GetWeaponSkill());
+    return wi ? wi->GetWeaponAmmo() : 0;
+}
+
+bool reloading(CPed *ped)
+{
+    return ped->GetWeapon()->m_eState == WEAPONSTATE_RELOADING;
+}
+
+void start_reload(uint16_t id, Gun &g, CPed *ped)
+{
+    CWeapon *w = ped->GetWeapon();
+    CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(w->m_eWeaponType, ped->GetWeaponSkill());
+    if (!wi || wi->GetWeaponFireType() != FIRETYPE_INSTANT_HIT || reloading(ped))
+        return;
+    g.reload_time = CTimer::GetTimeInMilliseconds();
+    w->m_eState = WEAPONSTATE_RELOADING;
+    w->m_nTimer = g.reload_time + wi->GetWeaponReloadTime();
+    g.reloading = true;
+    if (++g.reloads <= 3 || g.reloads % 100 == 0)
+        mc_samp_log("remote player %u: reloads weapon %u (#%u)", (unsigned)id, (unsigned)g.weapon, g.reloads);
+}
+
+// setiap frame: GTA selesai mengisi (WEAPONSTATE_READY) = klip penuh semula
+void reload_process(Gun &g, CPed *ped)
+{
+    if (!g.reloading)
+        return;
+    if (reloading(ped))
+    {
+        if (CTimer::GetTimeInMilliseconds() - g.reload_time < ReloadLimit)
+            return;
+        ped->GetWeapon()->m_eState = WEAPONSTATE_READY;
+    }
+    g.reloading = false;
+    g.clip = clip_size(ped);
+}
+
+bool can_shoot(const Gun &g, CPed *ped)
+{
+    return g.clip > 0 && !reloading(ped);
+}
+
+void shot_used(uint16_t id, Gun &g, CPed *ped)
+{
+    if (--g.clip <= 0)
+        start_reload(id, g, ped);
+}
+
+// animasi isi semula tanpa task senjata (berjalan / duduk tanpa bidik), macam CTaskSimplePlayerOnFoot
+void reload_anim(CPed *ped)
+{
+    CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, ped->GetWeaponSkill());
+    RpClump *clump = (RpClump *)ped->m_pRwObject;
+    if (!clump || !wi || !wi->IsWeaponFlagSet(WEAPONINFO_RELOAD))
+        return;
+    AnimationId anim = wi->GetReloadAnim();
+    if (ped->m_nPedFlags.bIsDucking)
+    {
+        CTaskSimpleDuck *duck = ped->GetPedIntelligence()->GetTaskDuck(true);
+        anim = wi->GetCrouchReloadAnim();
+        if (anim == ANIM_STD_WALK || !duck || duck->StopAimGun())
+            return;
+    }
+    if (!RpAnimBlendClumpGetAssociation(clump, anim))
+        CAnimManager::BlendAnimation(clump, wi->GetAnimGroup(), anim, 4.0f);
+}
+
 // client lama CPedGTA::GiveWeapon pemain lain: model dimuat, senjata ditambah + dipegang. 0 peluru (lihat atas).
 // Dalam kenderaan senjata dipakai hanya untuk drive-by (in_vehicle: S8d penumpang, S9d pemandu).
 void apply_weapon(uint16_t id, Gun &g, CPed *ped, bool in_vehicle = false)
@@ -163,6 +239,15 @@ void apply_weapon(uint16_t id, Gun &g, CPed *ped, bool in_vehicle = false)
     ped->SetCurrentWeapon(type);
     const int8 skill = gta_skill(type, g.skill);
     ped->SetWeaponSkill(type, skill);
+    g.reloading = false;
+    g.clip = clip_size(ped);
+    // pisau: animasi bunuh dari belakang (pemain GTA muatkan masa senjata dipegang; ped biasa tidak)
+    if (wi->GetWeaponFireType() == FIRETYPE_MELEE && wi->GetStealthAnimGroup() != ANIM_STD_PED)
+    {
+        const int32 block = CAnimManager::GetAnimationBlockIndex(CAnimManager::GetAnimBlockName(wi->GetStealthAnimGroup()));
+        if (block >= 0 && !CAnimManager::GetAnimationBlock(block)->m_loaded)
+            CStreaming::RequestAnimations(block, STRFLAG_MISSION_REQUIRED);
+    }
     g.applied = true;
     mc_samp_log("remote player %u: weapon %u in hand, skill %s", (unsigned)id, (unsigned)g.weapon,
                 skill == WEAPONSKILL_PRO ? "PRO" : skill == WEAPONSKILL_POOR ? "POOR" : "STD");
@@ -192,11 +277,14 @@ bool aim_weapon(CPed *ped)
            wi->GetWeaponFireType() != FIRETYPE_MELEE;
 }
 
-// ped tengah buat benda lain yang tak boleh bidik (animasi server S5, special action S5b, kenderaan S6)
+// ped tengah buat benda lain yang tak boleh bidik (animasi server S5, special action S5b, kenderaan S6) atau tumbuk: pemain
+// GTA yang berenang / melompat / memanjat tak menyerang (KEY_FIRE di air = menyelam)
 bool aim_blocked(CPed *ped)
 {
     CPedIntelligence *in = ped->GetPedIntelligence();
-    return ped->m_nPedFlags.bInVehicle || ped->m_nHealth <= 0.0f ||
+    return ped->m_nPedFlags.bInVehicle || ped->m_nHealth <= 0.0f || in->GetTaskSwim() ||
+           in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_JUMP) ||
+           in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_STEALTH_KILL) ||
            in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM) ||
            in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_HANDS_UP) ||
            in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_JETPACK) ||
@@ -332,15 +420,19 @@ void shots(uint16_t id, Gun &g, CPed *ped, CTaskSimpleUseGun *gun, const CVector
             mcsamp::game::projectile_rocket(id, ped, point);  // roket GTA (sela isi semula dalam projectile_gta.cpp)
         return;
     }
+    right = right && can_shoot(g, ped);
     if (right)
     {
         shot_fx(ped, wi, false, point);
         mcsamp::game::remote_free_shot(id, ped, false, point);
+        shot_used(id, g, ped);
     }
+    left = left && can_shoot(g, ped);
     if (left)
     {
         shot_fx(ped, wi, true, point);
         mcsamp::game::remote_free_shot(id, ped, true, point);
+        shot_used(id, g, ped);
     }
     if (!right && !left)
         return;
@@ -370,8 +462,10 @@ bool melee_weapon(CPed *ped)
 }
 
 // S9d (A1): task tumbuk ped pemain lain. CTaskSimpleFight perlu ControlFight setiap frame (kalau tidak ia berhenti di
-// tempat), macam pemain GTA: serangan baru = MCOMMAND_ATTACK_1, tiada = IDLE, tamat bila senjata bukan jarak dekat /
-// ped bergerak (sync) / 2 s tanpa serangan. Gerak serangan dipilih AI GTA (ChooseAttackAI: ped bukan CPlayerPed).
+// tempat), macam pemain GTA (CTaskSimplePlayerOnFoot::ProcessPlayerWeapon): serangan baru = MCOMMAND_ATTACK_1, gaya khas =
+// ATTACK_2 (senjata berat tiada gaya khas), gergaji / tangkis setiap frame selagi ditahan, tiada = IDLE; tamat bila senjata
+// bukan jarak dekat / ped bergerak (sync) / 2 s tanpa serangan. Gerak dan kekuatan = peraturan pemain (pintu
+// MC_SAMP_AS_PLAYER dalam CTaskSimpleFight::ProcessPed).
 void melee_control(uint16_t id, Gun &g, CPed *ped, uint32 t)
 {
     CPedIntelligence *in = ped->GetPedIntelligence();
@@ -380,8 +474,21 @@ void melee_control(uint16_t id, Gun &g, CPed *ped, uint32 t)
                        !aim_blocked(ped);
     if (g.melee_pending && t - g.melee_asked > MeleeWait)
         g.melee_pending = 0;  // senjata / ped tak sedia setengah saat: serangan ni dilangkau
-    if (g.melee_pending && ready)
+    const bool held = g.melee_block || (g.melee_cutting && fight);
+    if ((g.melee_pending || held) && ready)
     {
+        int8 command = MCOMMAND_BLOCK;
+        if (g.melee_pending || g.melee_cutting)
+        {
+            const CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, WEAPONSKILL_STD);
+            const bool style = g.melee_pending && g.melee_style && !(wi->m_nFlags & WEAPONINFO_HEAVY);
+            command = style ? MCOMMAND_ATTACK_2 : MCOMMAND_ATTACK_1;
+        }
+        if (g.melee_pending && g.melee_aim && !g.melee_style && mcsamp::game::remote_stealth_kill(id, ped))
+        {
+            g.melee_pending = 0;
+            return;
+        }
         if (!fight)
         {
             CTask *attack = in->GetTaskSecondaryAttack();
@@ -391,16 +498,17 @@ void melee_control(uint16_t id, Gun &g, CPed *ped, uint32 t)
                 attack->MakeAbortable(ped, CTask::ABORT_PRIORITY_URGENT, NULL);
                 return;
             }
-            in->AddTaskSecondaryAttack(new CTaskSimpleFight(NULL, MCOMMAND_ATTACK_1, MeleeIdle));
+            in->AddTaskSecondaryAttack(new CTaskSimpleFight(NULL, command, MeleeIdle));
             if (++g.melee_tasks <= 3 || g.melee_tasks % 50 == 0)
                 mc_samp_log("remote player %u: melee with weapon %u (fight task #%u)", (unsigned)id,
                             (unsigned)g.weapon, g.melee_tasks);
         }
         else
-            fight->ControlFight(NULL, MCOMMAND_ATTACK_1);
+            fight->ControlFight(NULL, command);
+        const bool attack = g.melee_pending != 0;
         g.melee_pending = 0;
         g.melee_last = t;
-        if (++g.melee_attacks == 1 || g.melee_attacks % 100 == 0)
+        if (attack && (++g.melee_attacks == 1 || g.melee_attacks % 100 == 0))
             mc_samp_log("remote player %u: melee attack #%u (weapon %u)", (unsigned)id, g.melee_attacks,
                         (unsigned)g.weapon);
         return;
@@ -525,9 +633,10 @@ void driver_driveby(uint16_t id, Gun &g, CPed *ped, CVehicle *v, uint32 t)
     }
     if (!g.dfire || (anim && (anim->IsFlagSet(ABA_FLAG_ISPLAYING) || anim->GetBlendAmount() <= 0.99f)))
         return;
-    if (g.dshot != 0 && t - g.dshot < DriverShotMs)
+    if ((g.dshot != 0 && t - g.dshot < DriverShotMs) || !can_shoot(g, ped))
         return;
     driver_shot(ped, v, side);
+    shot_used(id, g, ped);
     g.dshot = t;
     if (++g.dshots == 1 || g.dshots % 100 == 0)
         mc_samp_log("remote player %u: driver drive-by shot #%u (weapon %u, GTA bullet)", (unsigned)id, g.dshots,
@@ -550,6 +659,22 @@ void remote_weapon(uint16_t id, uint8_t type, uint16_t skill)
     g.applied = false;
     if (CPed *ped = remote_ped_of(id))
         apply_weapon(id, g, ped);
+}
+
+void remote_weapon_state(uint16_t id, uint8_t state)
+{
+    if (id >= Slots || !Guns[id].applied)
+        return;
+    Gun &g = Guns[id];
+    CPed *ped = remote_ped_of(id);
+    if (!ped || (uint8_t)ped->GetWeapon()->m_eWeaponType != g.weapon)
+        return;
+    if (state == StateReloading)
+        start_reload(id, g, ped);
+    else if (state != StateMore)
+        g.clip = state;
+    else if (g.clip < 2)
+        g.clip = 2;
 }
 
 void remote_aim(uint16_t id, bool aiming, bool has_point, float x, float y, float z, bool firing)
@@ -615,6 +740,7 @@ void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now)
     if (wrong && !aim_blocked(ped) && (g.retry == 0 || CTimer::GetTimeInMilliseconds() - g.retry > 1000))
         apply_weapon(id, g, ped);
     g.ddriveby = false;  // atas kaki: animasi drive-by pemandu sudah tiada
+    reload_process(g, ped);
     melee_control(id, g, ped, CTimer::GetTimeInMilliseconds());  // S9d: tumbukan / senjata jarak dekat
     // S9f: baling (task baling GTA ikut KEY_FIRE, projektil pada masa lepas)
     mcsamp::game::projectile_throw_control(id, ped, held_ready(g, ped) && throw_weapon(ped));
@@ -627,9 +753,12 @@ void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now)
     if (!aim && !spraying)
     {
         g.strafe = false;
-        // berhenti bidik macam pemain GTA (PlayerPassiveControlGun): task tamat lembut, animasi diam
+        // berhenti bidik macam pemain GTA (PlayerPassiveControlGun): task tamat lembut (animasi isi semula dihabiskan),
+        // animasi diam
         if (gun && !gun->GetIsFinished())
             gun->ControlGun(ped, NULL, GCOMMAND_END_LEISURE);
+        else if (reloading(ped) && !aim_blocked(ped))
+            reload_anim(ped);
         return;
     }
     const CVector point = aim ? aim_point(g, ped) : spray_point;
@@ -650,7 +779,10 @@ void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now)
             mc_samp_log("remote player %u: aims weapon %u (gun task #%u)", (unsigned)id, (unsigned)g.weapon, g.tasks);
     }
     gun->*member_of(UseGunCoords()) = point;
-    gun->ControlGun(ped, NULL, g.firing || spraying ? GCOMMAND_FIRE : GCOMMAND_AIM);
+    // macam pemain GTA: semasa isi semula picu yang ditekan jadi bidik sahaja, dan task senjata main animasi isi semula
+    gun->ControlGun(ped, NULL, (g.firing || spraying) && !reloading(ped) ? GCOMMAND_FIRE : GCOMMAND_AIM);
+    if (reloading(ped) && gun->GetWeaponInfo() && gun->GetWeaponInfo()->IsWeaponFlagSet(WEAPONINFO_RELOAD))
+        gun->ControlGun(ped, NULL, GCOMMAND_RELOAD);
     CVector2D move(g.strafe ? g.move_x : 0.0f, g.strafe ? g.move_y : 0.0f);
     gun->ControlGunMove(&move);
     if (g.firing)
@@ -698,6 +830,7 @@ void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now)
     if (id >= Slots || !ped)
         return;
     Gun &g = Guns[id];
+    reload_process(g, ped);
     CPedIntelligence *in = ped->GetPedIntelligence();
     CTaskSimpleGangDriveBy *db =
         (CTaskSimpleGangDriveBy *)in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY);
@@ -742,24 +875,36 @@ void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now)
     if (!wi || wi->GetWeaponFireType() != FIRETYPE_INSTANT_HIT)
         return;
     const int32 rate = wi->GetWeaponFiringRate();
-    if (g.last_shot != 0 && t - g.last_shot < (uint32)(rate > 40 ? rate : 40))
+    if ((g.last_shot != 0 && t - g.last_shot < (uint32)(rate > 40 ? rate : 40)) || !can_shoot(g, ped))
         return;
     shot_fx(ped, wi, false, point);
     remote_free_shot(id, ped, false, point);
+    shot_used(id, g, ped);
     g.last_shot = t;
     if (++g.driveby_shots == 1 || g.driveby_shots % 100 == 0)
         mc_samp_log("remote player %u: drive-by shot effect #%u (weapon %u, bullet %s)", (unsigned)id,
                     g.driveby_shots, (unsigned)g.weapon,
                     remote_free_shots() ? "fired here: lag compensation off" : "from packet 206");
 }
-void remote_melee(uint16_t id, uint8_t weapon)
+
+void remote_melee(uint16_t id, uint8_t weapon, bool style, bool aim)
 {
     (void)weapon;  // senjata di tangan ped ikut remote_weapon (sync 207 sama)
     if (id >= Slots)
         return;
     Gun &g = Guns[id];
     g.melee_pending++;
+    g.melee_style = style;
+    g.melee_aim = aim;
     g.melee_asked = CTimer::GetTimeInMilliseconds();
+}
+
+void remote_melee_hold(uint16_t id, bool cutting, bool block)
+{
+    if (id >= Slots)
+        return;
+    Guns[id].melee_cutting = cutting;
+    Guns[id].melee_block = block;
 }
 
 void remote_driver_driveby(uint16_t id, bool left, bool right, bool firing)

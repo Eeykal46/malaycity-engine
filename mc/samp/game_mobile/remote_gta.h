@@ -15,6 +15,7 @@ struct RwTexture;
 
 namespace mcsamp
 {
+struct OnFoot;
 struct TextDraw;
 namespace game
 {
@@ -50,6 +51,15 @@ void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now);  // S8d: drive
 bool weapon_remote_strafe(uint16_t id, CPed *ped, const CVector &goal, float heading);
 // S9d: laju mendatar sync 207 terakhir pemain ni (m/s; 0 = tiada sync): task tumbuk dilepas bila dia bergerak
 float remote_sync_speed(uint16_t id);
+const OnFoot *remote_sync(uint16_t id);  // sync 207 terakhir pemain lain dalam strim, NULL = tiada
+// Audit bahagian 11 (remote_body_gta.cpp): ped pemain lain ikut peraturan GTA pemain. rules: bendera + statistik ped,
+// selepas dicipta dan setiap kali skin ditukar; climb / swim_jump / stealth_kill: lihat fail tu
+constexpr float PlayerHeadingRate = 15.0f;  // darjah setiap frame (pedstats PLAYER); ped biasa lebih perlahan
+void remote_player_rules(CPed *ped, bool npc);
+void remote_body_reset(uint16_t id);
+bool remote_climb(CPed *ped, uint16_t keys, float dist, float dz);
+void remote_swim_jump(uint16_t id);
+bool remote_stealth_kill(uint16_t id, CPed *ped);
 // S9e (combat_gta.cpp): server lag compensation mati (InitGame) = tembakan pemain lain (kesan S5c / S8d ikut animasi +
 // kekunci) juga peluru GTA sebenar dari muncung ped ke titik bidik dia; mangsa kira kena macam SA-MP PC
 bool remote_free_shots();

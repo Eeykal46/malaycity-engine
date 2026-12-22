@@ -1,6 +1,22 @@
 --- a/src/Code/Task/TaskAttack.cpp
 +++ b/src/Code/Task/TaskAttack.cpp
-@@ -2425,6 +2425,7 @@
+@@ -173,6 +173,7 @@
+ // function order).
+ bool CTaskSimpleFight::ProcessPed(CPed *pPed)
+ {
++    MC_SAMP_AS_PLAYER(pPed);
+     if (m_bIsFinished)
+     {
+         if (m_pIdleAnim)
+@@ -351,6 +352,7 @@
+         }
+     }
+ 
++    MC_SAMP_AS_PLAYER_END();
+     if (m_pTargetEntity)
+     {
+         CVector vecDir = m_pTargetEntity->GetPosition() - pPed->GetPosition();
+@@ -2425,6 +2427,7 @@
      }
  
      float fBlendAmountForMovement = 1.0f;
@@ -8,7 +24,7 @@
      if (fMoveLength < 0.1f)
      {
          if (m_pWeaponInfo->IsWeaponFlagSet(WEAPONINFO_AIMWITHARM))
-@@ -2687,6 +2688,7 @@
+@@ -2687,6 +2690,7 @@
      else
          pPed->GetWeapon()->Fire(pPed, &vecShotPos, &vecBarrelPos, m_pTargetEntity, NULL, NULL);
  

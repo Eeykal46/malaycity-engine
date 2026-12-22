@@ -223,6 +223,9 @@ bool local_weapons(WeaponSlots &w);  // 13 slot senjata GTA = slot SA-MP
 int32_t local_target();              // id pemain lain yang dikunci sasaran (lock-on), -1 tiada
 // Pemain lain: senjata di tangan (model dimuat; skil 0..1000 jadi POOR / STD / PRO GTA, dual pistol bila PRO)
 void remote_weapon(uint16_t id, uint8_t type, uint16_t skill);
+// keadaan senjata dia dari aim 203 (2 bit atas zum, client PC / lama): 3 = baru mula isi semula, 2 = lebih sebutir dalam
+// klip, 1 / 0 = tinggal itu. Ped dia berhenti menembak dan main animasi + bunyi isi semula; klip dikira setiap tembakan
+void remote_weapon_state(uint16_t id, uint8_t state);
 // Pemain lain setiap frame: bidik ke titik (has_point false = arah hadapan ped), firing = kilat + bunyi + asap +
 // kelongsong (tiada peluru / damage: S9 bullet sync)
 void remote_aim(uint16_t id, bool aiming, bool has_point, float x, float y, float z, bool firing);
@@ -497,9 +500,12 @@ bool remote_bullet(uint16_t shooter, const Bullet &b, bool allow_me, bool allow_
 void lag_compensation(uint8_t mode);
 // ---- S9d senjata pemain lain 1 (docs/SAMP_TERTINGGAL.md A1 + A2). Client SA-MP PC: ped pemain lain ialah CPlayerPed
 // dengan pad sendiri, jadi GTA buat tumbukan + drive-by dia. Ped pemain lain kita ped skrip: task GTA diberi terus.
-// Tumbukan / senjata jarak dekat (0..15): satu serangan (KEY_FIRE baru ditekan dalam sync 207). Task tumbuk GTA
-// (CTaskSimpleFight) pada ped dia; kena kita = rosak GTA biasa lewat pintu #38 (TakeDamage dengan id dia).
-void remote_melee(uint16_t id, uint8_t weapon);
+// Tumbukan / senjata jarak dekat (0..15): satu serangan (KEY_FIRE baru ditekan dalam sync 207; style = gaya khas
+// SetPlayerFightingStyle, KEY_SECONDARY_ATTACK; aim = KEY_HANDBRAKE ditahan). Task tumbuk GTA (CTaskSimpleFight) pada ped
+// dia; kena kita = rosak GTA biasa lewat pintu #38 (TakeDamage dengan id dia).
+void remote_melee(uint16_t id, uint8_t weapon, bool style, bool aim);
+// Keadaan yang ditahan: gergaji memotong (KEY_FIRE), tangkis (KEY_HANDBRAKE + KEY_JUMP). Dipanggil bila bertukar.
+void remote_melee_hold(uint16_t id, bool cutting, bool block);
 // Drive-by pemandu (sync 200, SMG): sisi kiri / kanan (KEY_LOOK_LEFT / KEY_LOOK_RIGHT), tembak = KEY_FIRE; motosikal
 // tembak tanpa sisi = ke depan. Animasi + peluru GTA sebenar macam CVehicle::DoDriveByShootings (pemandu tak hantar 206,
 // macam SA-MP): kena kita = TakeDamage lewat pintu #38. Semua false = tamat.
