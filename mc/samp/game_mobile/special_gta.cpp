@@ -318,7 +318,8 @@ void cuff_bones(CPed *ped)
     }
 }
 
-// pemain sendiri bergari / angkat barang: tak boleh pecut, lompat, tumbuk (SA-MP); bergari: tiada senjata di tangan
+// pemain sendiri, ikut topeng pad SA-MP PC: bergari = tak boleh pecut, senjata sentiasa balik ke tangan kosong (lompat +
+// tumbuk masih boleh); angkat barang = tak boleh pecut, lompat, cangkung
 void local_restrictions()
 {
     CPlayerPed *p = FindPlayerPed(-1);
@@ -328,11 +329,10 @@ void local_restrictions()
     if (Local.cuffed || Local.carry)
     {
         p->SetDisablePlayerSprint(true);
-        pad->bDisablePlayerJump = true;
+        pad->bDisablePlayerJump = Local.carry;
+        pad->bDisablePlayerDuck = Local.carry;
         // SA-MP PC tolak naik sebagai pemandu (penumpang boleh, seat_gta.cpp); dalam kenderaan flag ni juga halang keluar
         pad->bDisablePlayerEnterCar = !p->m_nPedFlags.bInVehicle;
-        if (CTaskSimpleFight *fight = p->GetPedIntelligence()->GetTaskFighting())
-            fight->MakeAbortable(p, CTask::ABORT_PRIORITY_URGENT, NULL);
         if (Local.cuffed && p->GetWeapon()->GetWeaponType() != WEAPONTYPE_UNARMED)
             p->SetCurrentWeapon(WEAPONTYPE_UNARMED);
         Restricted = true;
@@ -341,6 +341,7 @@ void local_restrictions()
     {
         p->SetDisablePlayerSprint(false);
         pad->bDisablePlayerJump = false;
+        pad->bDisablePlayerDuck = false;
         pad->bDisablePlayerEnterCar = false;
         Restricted = false;
     }

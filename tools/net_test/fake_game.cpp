@@ -759,8 +759,8 @@ bool local_onfoot(OnFoot &d)
     // konvensyen quaternion SA-MP (client lama CQuaternion::SetFromMatrix): arah h -> qz = -sin(h / 2)
     d.qw = std::cos(heading * 0.5f);
     d.qz = -std::sin(heading * 0.5f);
-    d.health = (uint8_t)P.health;
-    d.armour = (uint8_t)P.armour;
+    d.health = (uint8_t)std::min(std::max(P.health, 0.0f), 255.0f);
+    d.armour = (uint8_t)std::min(std::max(P.armour, 0.0f), 255.0f);
     return true;
 }
 

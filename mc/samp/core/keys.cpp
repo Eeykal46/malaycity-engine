@@ -17,6 +17,13 @@ namespace mcsamp
 namespace
 {
 constexpr uint32_t PulseMs = 150;
+constexpr uint16_t KeyCrouch = 2;
+constexpr uint32_t CrouchMs = 200;  // client lama
+
+// KEY_CROUCH jalan kaki. Butang cangkung GTA mudah alih = ketik dua kali kayu gerak, jadi denyut dihantar bila keadaan
+// cangkung bertukar (client lama 22 Okt): server OnPlayerKeyStateChange, dan pemain PC cangkung ikut kekunci ni.
+bool Ducking, CrouchDown;
+uint32_t CrouchUntil;
 
 struct Key
 {
@@ -60,6 +67,25 @@ void key_press(const char *name)
 void keys_fill_onfoot(OnFoot &d)
 {
     keys_fill(d.keys, d.weapon);
+    const uint32_t now = now_ms();
+    if (d.ducking != Ducking)
+    {
+        Ducking = d.ducking;
+        if (!d.entering)  // naik kenderaan batalkan cangkung sendiri: bukan kekunci cangkung
+        {
+            CrouchDown = true;
+            CrouchUntil = now + CrouchMs;
+        }
+    }
+    if (CrouchDown && (int32_t)(CrouchUntil - now) > 0)
+        d.keys |= KeyCrouch;
+    else
+        CrouchDown = false;
+}
+
+void keys_not_on_foot()
+{
+    Ducking = CrouchDown = false;
 }
 
 void keys_fill(uint16_t &keys, uint8_t &weapon)
@@ -92,6 +118,7 @@ unsigned key_presses(const char *name)
 
 void keys_reset()
 {
+    keys_not_on_foot();
     for (Key &k : Keys)
     {
         k.down = false;

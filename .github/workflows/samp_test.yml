@@ -64,6 +64,7 @@ on:
       - "mc/samp/vendor/**"
       - "mc/samp/test/**"
       - "tools/net_test/**"
+      - "tools/fuzz_check/**"
       - ".github/workflows/samp_test.yml"
   workflow_dispatch:
     inputs:
@@ -1234,4 +1235,40 @@ jobs:
             client_w.log
             client_d.log
             material_images/
+          retention-days: 14
+
+  # Ujian fuzz teras (tools/fuzz_check): paket sah setiap jenis, kemudian 3 minit paket / RPC / sentuhan rawak dengan
+  # AddressSanitizer + UndefinedBehaviorSanitizer. Tiada paket dari server boleh jatuhkan client atau rosakkan memori.
+  fuzz:
+    runs-on: ubuntu-latest
+    if: ${{ !inputs.phase }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the fuzz test (clang, AddressSanitizer + UndefinedBehaviorSanitizer)
+        run: |
+          echo 'extern "C" int LLVMFuzzerTestOneInput(const unsigned char *, unsigned long) { return 0; }' > runtime.cpp
+          clang++ -fsanitize=fuzzer,address runtime.cpp -o runtime 2> /dev/null ||
+            { sudo apt-get update -q && sudo apt-get install -y "libclang-rt-$(clang++ -dumpversion | cut -d. -f1)-dev"; }
+          tools/fuzz_check/build.sh fuzz
+          python3 tools/fuzz_check/seeds.py seeds
+
+      - name: Valid packets of every kind
+        run: |
+          set -o pipefail
+          ./fuzz/fuzz_check seeds/* 2>&1 | tail -4
+
+      - name: Random packets for 3 minutes
+        run: |
+          set -o pipefail
+          mkdir -p corpus problems
+          ./fuzz/fuzz_check -fork="$(nproc)" -max_len=4096 -timeout=20 -max_total_time=180 \
+            -artifact_prefix=problems/ corpus seeds 2>&1 | tail -60 | cut -c1-300
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: fuzz-problems
+          path: problems/
           retention-days: 14

@@ -35,6 +35,8 @@ struct OnFoot
     float sx = 0.0f, sy = 0.0f, sz = 0.0f;
     uint16_t surf_id = 0;
     uint32_t animation = 0;
+    // pemain sendiri sahaja, tak masuk paket: sedang cangkung / sedang naik kenderaan (keys.cpp: KEY_CROUCH)
+    bool ducking = false, entering = false;
 };
 
 // S3: pemain lain masuk strim (RPC 32 PlayerStreamIn)

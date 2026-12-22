@@ -10,6 +10,7 @@
 #include "mc_doors.h"
 #include "mc_samp.h"
 #include "../core/network.h"
+#include "../core/object_edit.h"
 
 #include "Code/Animation/AnimBlendAssociation.h"
 #include "Code/Animation/AnimManagerData.h"
@@ -57,7 +58,7 @@ constexpr float GoRadius = 0.5f;          // m: jejari sasaran task jalan
 constexpr float AirTeleportDistance = 6.0f;  // m: di udara / dalam air ped ikut laju sync; lebih jauh = terus pindah
 constexpr uint32 GroundCheckMs = 200;
 constexpr uint8_t SpecialDuck = 1;        // SPECIAL_ACTION_DUCK
-constexpr uint16_t KeyFire = 4, KeySprint = 8, KeyJump = 32, KeyAim = 128;
+constexpr uint16_t KeyFire = 4, KeySprint = 8, KeyEnterExit = 16, KeyJump = 32, KeyAim = 128;
 char BlipOwner[] = "samp";
 
 struct RemotePed
@@ -483,19 +484,33 @@ bool local_onfoot(OnFoot &d)
     CPad *pad = CPad::GetPad(0);
     d.lr = (uint16_t)pad->GetPedWalkLeftRight();
     d.ud = (uint16_t)pad->GetPedWalkUpDown();
-    if (p->GetMoveState() == PEDMOVE_SPRINT)
+    CPedIntelligence *in = p->GetPedIntelligence();
+    // Butang ditekan = kekunci, walau GTA tak guna (PC baca pad terus: tenaga habis, sedang animasi). Semasa animasi
+    // skrip (ApplyAnimation) GTA sorok butang lari + tumbuk; server biasa minta "SPACE / klik untuk berhenti", jadi
+    // butang tu kekal di skrin selagi animasi main.
+    const int show = in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM) && !special_local_restricted() &&
+                             !object_editing()
+                         ? 1
+                         : 0;
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_BUTTON_SPRINT, NULL, show) ||
+        CTouchInterface::IsTouched(CTouchInterface::WIDGET_SPRINT, NULL, show) || p->GetMoveState() == PEDMOVE_SPRINT)
         d.keys |= KeySprint;
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_CAR, NULL, 0))
+        d.keys |= KeyEnterExit;
     if (p->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_JUMP))
         d.keys |= KeyJump;
     // S5c: bidik (KEY_HANDBRAKE) + tembak / tumbuk (KEY_FIRE) macam pad PC: pemain lain bidik + tembak ikut kekunci ni
     if (TheCamera.IsTargetingActive(p))
         d.keys |= KeyAim;
     const CTaskSimpleUseGun *gun = p->GetPedIntelligence()->GetTaskUseGun();
-    // butang dibaca tanpa paksa nampak (bingkai 0): butang tumbuk disembunyi GTA / S5b (gari) kekal tersembunyi
-    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ATTACK, NULL, 0) || (gun && gun->GetIsFiring()) ||
+    // di luar animasi dibaca tanpa paksa nampak (bingkai 0): butang tumbuk yang disembunyi GTA kekal tersembunyi
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ATTACK, NULL, show) || (gun && gun->GetIsFiring()) ||
         p->GetWeapon()->m_eState == WEAPONSTATE_FIRING)
         d.keys |= KeyFire;
-    if (p->m_nPedFlags.bIsDucking)
+    d.ducking = p->m_nPedFlags.bIsDucking;
+    d.entering = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER) ||
+                 in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER);
+    if (d.ducking)
         d.special_action = SpecialDuck;
     return true;
 }

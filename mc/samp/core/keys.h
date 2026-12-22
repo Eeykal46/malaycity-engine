@@ -16,7 +16,9 @@ struct OnFoot;
 void key_press(const char *name);
 // Sync on-foot pemain sendiri: kekunci panel yang masih ditekan ditambah ke kekunci + kekunci tambahan (YES / NO /
 // CTRL_BACK, 2 bit atas bait senjata, macam client lama GetAdditionalKeys).
+// KEY_CROUCH 200 ms setiap kali cangkung bertukar.
 void keys_fill_onfoot(OnFoot &d);
+void keys_not_on_foot();  // dalam kenderaan / mati: cangkung dilupakan
 // S6a: sama untuk sync pemandu 200 / penumpang 211 (kekunci + bait senjata dengan kekunci tambahan)
 void keys_fill(uint16_t &keys, uint8_t &weapon);
 // S8d: kiraan tekanan butang panel sejak app mula (H penumpang = drive-by: banding dengan kiraan lepas)

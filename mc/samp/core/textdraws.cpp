@@ -421,6 +421,12 @@ void textdraws_reset()
 
 // ---- S11c
 
+// Piksel int macam PC. Koordinat mengarut dari server (NaN, 1e30) = tepi jauh, bukan tingkah laku tak tentu.
+static int pixel(float v)
+{
+    return v > -1.0e6f ? v < 1.0e6f ? (int)v : 1000000 : -1000000;
+}
+
 TextDrawHitRect textdraw_hit_rect(const TextDraw &t, float screen_w, float screen_h)
 {
     TextDrawHitRect r;
@@ -428,10 +434,10 @@ TextDrawHitRect textdraw_hit_rect(const TextDraw &t, float screen_w, float scree
     {
         // R5 CTextDraw::Native0B2C90 (sprite / model): kiri, atas dipotong ke int dulu, lebar / tinggi ditambah selepas
         const float scale_x = screen_w * (1.0f / 640.0f), scale_y = screen_h * (1.0f / 448.0f);
-        r.left = (int)(t.x * scale_x);
-        r.top = (int)(t.y * scale_y);
-        r.right = (int)(scale_x * t.text_w + (float)r.left);
-        r.bottom = (int)(scale_y * t.text_h + (float)r.top);
+        r.left = pixel(t.x * scale_x);
+        r.top = pixel(t.y * scale_y);
+        r.right = pixel(scale_x * t.text_w + (float)r.left);
+        r.bottom = pixel(scale_y * t.text_h + (float)r.top);
         r.valid = true;
         return r;
     }
@@ -443,22 +449,22 @@ TextDrawHitRect textdraw_hit_rect(const TextDraw &t, float screen_w, float scree
     const float pos_x = l.x, pos_y = l.y, wrap_x = l.wrap_x, wrap_y = l.centre_size;
     if (t.right())
     {
-        r.left = (int)(pos_x - (wrap_x - pos_x));
-        r.right = (int)pos_x;
+        r.left = pixel(pos_x - (wrap_x - pos_x));
+        r.right = pixel(pos_x);
     }
     else if (t.centre())
     {
-        r.left = (int)(pos_x - wrap_y * 0.5f);
-        r.right = (int)wrap_y + r.left;
+        r.left = pixel(pos_x - wrap_y * 0.5f);
+        r.right = pixel(wrap_y) + r.left;
     }
     else
     {
-        r.left = (int)pos_x;
-        r.right = (int)(wrap_x - pos_x + pos_x);
+        r.left = pixel(pos_x);
+        r.right = pixel(wrap_x - pos_x + pos_x);
     }
-    r.top = (int)pos_y;
+    r.top = pixel(pos_y);
     // tengah (bukan kanan): tinggi = saiz teks x (saiz bertukar macam SA-MP), lain: saiz teks y
-    r.bottom = (!t.right() && t.centre()) ? (int)(pos_y + wrap_x) : (int)(pos_y + wrap_y);
+    r.bottom = (!t.right() && t.centre()) ? pixel(pos_y + wrap_x) : pixel(pos_y + wrap_y);
     r.valid = true;
     return r;
 }

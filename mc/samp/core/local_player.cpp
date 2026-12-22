@@ -497,6 +497,7 @@ void send_onfoot(uint32_t now)
     if (!game::local_onfoot(d))
     {
         surf_local_reset("not on foot");  // S8c
+        keys_not_on_foot();
         return;
     }
     // S8c surfing: kunci ped pada kenderaan yang ditumpang dulu (client lama UpdateSurfing), lepas tu sync dibaca semula

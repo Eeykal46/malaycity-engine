@@ -9,6 +9,7 @@
 #include "../net_test/offline_rpc.h"
 
 #include "../../mc/samp/core/chat.h"
+#include "../../mc/samp/core/keys.h"
 #include "../../mc/samp/core/gta_text.h"
 #include "../../mc/samp/core/material_text.h"
 #include "../../mc/samp/core/nametags.h"
@@ -179,6 +180,28 @@ int main()
     player_state_process();
     player_state_process();
     check("HUD back when the level is 5000 again", count_log("drunk level 5000: GTA HUD and radar back") == 1);
+
+    OnFoot foot;
+    foot.ducking = true;
+    keys_fill_onfoot(foot);
+    const bool down = foot.keys == 2;
+    usleep(250000);
+    foot = OnFoot();
+    foot.ducking = true;
+    keys_fill_onfoot(foot);
+    const bool released = foot.keys == 0;
+    foot = OnFoot();
+    keys_fill_onfoot(foot);
+    check("crouch: KEY_CROUCH for a moment when the player ducks and when he stands up", down && released && foot.keys == 2);
+    usleep(250000);
+    foot = OnFoot();
+    foot.ducking = true;
+    keys_fill_onfoot(foot);
+    usleep(250000);
+    foot = OnFoot();
+    foot.entering = true;
+    keys_fill_onfoot(foot);
+    check("crouch: no key when getting into a vehicle ends it", foot.keys == 0);
 
     chat_send("/headmove");
     const bool off = !head_move_enabled();

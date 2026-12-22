@@ -22,5 +22,10 @@ Skrip build, semak data, salin upstream.
 - `marker_check/marker_check.cpp`: pickup, checkpoint, ikon peta S14 dipacu RPC buatan sendiri tanpa server (lebih 620
   pickup, radar GTA penuh, id / jenis / kedudukan salah, paket pendek). `net_test/offline_rpc.h` = asas ujian luar talian
   (RakClient palsu, dikongsi dengan `rpc_check.cpp`).
+- `audit_check/audit_check.cpp`: perkara kecil dari semakan S0-S14 (baris chat, nametag bot, gelembung, huruf cp1252, objek
+  dilekat tanpa ikut putaran, bahan model 0 / -1, teks bahan, HUD mabuk) tanpa server.
+- `fuzz_check/`: ujian fuzz teras SA-MP (`mc/samp/core`) dengan AddressSanitizer + UndefinedBehaviorSanitizer: RPC, paket
+  sync, mesej mcui, sentuhan + frame rawak, setiap JSON ke mcui mesti sah. `build.sh <folder>` bina, `seeds.py <folder>` =
+  satu paket sah setiap jenis. CI (job `fuzz`): semua paket sah + 3 minit rawak.
 - `material_text_check/`: teks bahan objek S12e (`mc/samp/core/material_text.cpp`) dilukis tanpa GTA ke fail RGBA,
   `sheet.py` jadikan PNG atas papan dam (piksel telus nampak) untuk disemak dengan mata.

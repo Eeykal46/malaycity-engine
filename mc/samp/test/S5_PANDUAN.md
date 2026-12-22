@@ -164,8 +164,8 @@ Belum ada: `ESC` (S11 menu) dan `G` (S6 naik kenderaan penumpang) dalam panel, d
    | 10 | **botol wain** | tumbuk = teguk |
    | 11 | **cawan sprunk** | tekan **F**: cawan jatuh ke tanah, hilang lepas 3 s |
    | 12 | **kencing** (air memancut depan) | (pilihan) F hentikan |
-   | 13 | **bergari**, tangan ke belakang | cuba lari, lompat, tumbuk: semua tak jalan |
-   | 14 | **angkat barang** (tangan depan) | jalan: boleh, lari / lompat / tumbuk: tak |
+   | 13 | **bergari**, tangan ke belakang | cuba pecut: tak jalan; keluarkan senjata: terus hilang (lompat + tumbuk masih boleh, macam PC; semakan 22 Dis) |
+   | 14 | **angkat barang** (tangan depan) | jalan + tumbuk: boleh; pecut / lompat / cangkung: tak |
    | 15 | biasa semula | lari + lompat: boleh |
    | 16 | **MC_Walker** berhenti di tengah jalan: telefon di telinga | tengok MC_Walker |
    | 17 | MC_Walker angkat tangan | |
