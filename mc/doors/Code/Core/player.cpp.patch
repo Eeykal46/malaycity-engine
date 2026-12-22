@@ -1,0 +1,26 @@
+--- a/src/Code/Core/player.cpp
++++ b/src/Code/Core/player.cpp
+@@ -408,6 +408,7 @@
+ 
+     pPed->m_nMaxHealth = CStats::GetFatAndMuscleModifier(STAT_MODIFIER_MAX_HEALTH);
+     MaxHealth = pPed->m_nMaxHealth;
++    mc_samp_max_health(&pPed->m_nMaxHealth, &MaxHealth);
+ 
+     if (pPed->m_nPedFlags.bInVehicle && CStats::GetStatValue(FLYING_SKILL) >= 400.0f)
+         StreamParachuteWeapon(true);
+@@ -1232,6 +1233,7 @@
+     PlayerState = PLAYERSTATE_HASDIED;
+     CDarkel::ResetOnPlayerDeath();
+     pText = TheText.Get("DEAD");
++    if (!mc_samp_sp_disabled(MC_SP_WASTED_TEXT))
+     CMessages::AddBigMessage(pText, 4000, 2);
+     CStats::IncrementStat(TIMES_DIED, 1.0f);
+     CGangWars::EndGangWar(false);
+@@ -1251,6 +1253,7 @@
+ 
+ void CPlayerInfo::WorkOutEnergyFromHunger()
+ {
++    if (mc_samp_sp_disabled(MC_SP_HUNGER)) return;
+     if (CCheat::IsCheatActive(CCheat::NOFOOD_CHEAT))
+         return;
+ 

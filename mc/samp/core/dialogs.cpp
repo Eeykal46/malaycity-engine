@@ -249,6 +249,11 @@ void register_dialog_rpcs(RakClientInterface *k)
     k->RegisterAsRemoteProcedureCall(&RPC_DialogBox, rpc_show_dialog);
 }
 
+bool dialog_is_open()
+{
+    return OpenId != NoDialog;
+}
+
 void dialogs_reset()
 {
     if (OpenId != NoDialog)

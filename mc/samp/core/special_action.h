@@ -16,6 +16,7 @@ void register_special_rpcs(RakClientInterface *k);  // network.cpp: RPC 88
 
 // Setiap frame bila tersambung (local_player_process): butang mcui, tari, minum, had gari / angkat barang, UI.
 void special_action_process();
+void special_action_stop(const char *why);  // spawn / mati: semua aksi khas pemain sendiri dihentikan (termasuk gari)
 void special_action_disconnected();  // putus / gmx: semua aksi pemain sendiri dihentikan, keadaan pemain lain dibuang
 
 // Butang mcui (S5b): Stop = kekunci F SA-MP PC (berhenti tari / telefon / kencing / angkat tangan, buang botol /

@@ -7,10 +7,13 @@
 #include "../core/game.h"
 #include "remote_gta.h"
 
+#include "mc_doors.h"
 #include "mc_samp.h"
 #include "../core/network.h"
 
+#include "Code/Animation/AnimBlendAssociation.h"
 #include "Code/Animation/AnimManagerData.h"
+#include "Code/Animation/RpAnimBlend.h"
 #include "Code/Control/script.h"
 #include "Code/Core/Camera.h"
 #include "Code/Core/Pad.h"
@@ -33,7 +36,9 @@
 #include "Code/Task/TaskAttack.h"
 #include "Code/Task/TaskBasic.h"
 #include "Code/Task/TaskGoTo.h"
+#include "Code/Task/TaskJumpFall.h"
 #include "Code/Task/TaskManager.h"
+#include "Code/Task/TaskPlayer.h"
 #include "Code/Task/TaskTypes.h"
 #include "Code/Vehicles/Vehicle.h"
 #include "Code/Weapons/Weapon.h"
@@ -49,6 +54,7 @@ constexpr int Slots = 1004;               // MAX_PLAYERS 0.3.7
 constexpr float TeleportDistance = 4.0f;  // m: ped jauh dari kedudukan sync = terus pindah
 constexpr float MoveDistance = 0.6f;      // m: beza kecil = berdiri, pusing ikut sync
 constexpr float GoRadius = 0.5f;          // m: jejari sasaran task jalan
+constexpr float AirTeleportDistance = 6.0f;  // m: di udara / dalam air ped ikut laju sync; lebih jauh = terus pindah
 constexpr uint8_t SpecialDuck = 1;        // SPECIAL_ACTION_DUCK
 constexpr uint16_t KeyFire = 4, KeySprint = 8, KeyJump = 32, KeyAim = 128;
 char BlipOwner[] = "samp";
@@ -65,6 +71,8 @@ struct RemotePed
     uint32 sync_ms = 0;
     unsigned teleports = 0;
     bool surfing = false;  // S8c: ped diletak atas kenderaan ikut offset sync, kolisi ped dimatikan
+    bool jump_key = false;  // KEY_JUMP dalam sync frame lepas (lompat bila baru ditekan)
+    unsigned jumps = 0, air_frames = 0, water_frames = 0;
 };
 RemotePed Remotes[Slots];
 
@@ -207,6 +215,99 @@ bool surf_remote(uint16_t id, CPed *ped)
     return true;
 }
 
+// Laju ped pemain lain di udara / dalam air = laju sync + 10% beza kedudukan setiap frame (SA-MP PC UpdateOnFootPosition;
+// graviti GTA kemudian tolak 0.008, jadi beza tetap < 10 cm).
+void follow_speed(CPed *ped, const OnFoot &d, const CVector &target)
+{
+    const CVector pos = ped->GetPosition();
+    ped->SetMoveSpeed(d.vx + (target.x - pos.x) * 0.1f, d.vy + (target.y - pos.y) * 0.1f,
+                      d.vz + (target.z - pos.z) * 0.1f);
+}
+
+void place_at(CPed *ped, const CVector &target, float heading)
+{
+    ped->Teleport(target, false);  // ped skrip: task (termasuk animasi S5) tak dibuang oleh Teleport
+    ped->SetHeading(heading);
+    ped->m_fCurrentHeading = heading;
+    ped->m_fDesiredHeading = heading;
+}
+
+// Audit R4: pemain lain berenang. GTA beri ped skrip task berenang sendiri (CTaskComplexInWater); sasaran + gaya renang
+// ikut sync, laju ikut follow_speed. Tanpa ni ped berenang ke mana-mana dan dilompatkan setiap 3 m.
+bool move_in_water(RemotePed &r, CPed *ped, const CVector &target, float dist, float dz, float heading)
+{
+    CTask *task = ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_SWIM);
+    if (!task)
+        return false;
+    const OnFoot &d = r.sync;
+    ++r.water_frames;
+    if (dist > AirTeleportDistance || std::fabs(dz) > AirTeleportDistance)
+    {
+        place_at(ped, target, heading);
+        ++r.teleports;
+        return true;
+    }
+    const float speed = std::sqrt(d.vx * d.vx + d.vy * d.vy) * 50.0f;
+    CTaskSimpleSwim *swim = (CTaskSimpleSwim *)task;
+    const CVector &fwd = ped->GetMatrix().GetForward();
+    CVector goal = speed > 0.3f ? CVector(target.x + d.vx * 50.0f, target.y + d.vy * 50.0f, target.z + d.vz * 50.0f)
+                                : CVector(target.x + fwd.x * 0.1f, target.y + fwd.y * 0.1f, target.z);
+    swim->SetTargetPos(goal);
+    swim->SetSwimSpeed((d.keys & KeySprint) || speed > 2.5f ? 2.0f : 1.0f);
+    follow_speed(ped, d, target);
+    ped->m_fDesiredHeading = heading;
+    return true;
+}
+
+// Audit R3: pemain lain di udara (lompat, jatuh, payung terjun, ditolak SetPlayerVelocity). Task jalan cuma gerak
+// mendatar, jadi dulu ped jatuh sendiri ikut graviti dan dilompatkan setiap 3 m. Sekarang laju sync terus, termasuk masa
+// animasi payung terjun (TASK_SIMPLE_NAMED_ANIM) main. Mendarat = GTA sendiri (kolisi tanah set bIsStanding).
+bool move_in_air(RemotePed &r, CPed *ped, const CVector &target, float dist, float dz, float heading)
+{
+    const OnFoot &d = r.sync;
+    const bool rising = d.vz > 0.03f, falling = d.vz < -0.05f;
+    if (ped->GetIsStanding())
+    {
+        // dia di udara tapi ped kita masih berdiri (dia terjun dari bumbung / ditolak ke atas): lepaskan dari tanah bila
+        // beza tinggi sudah nyata. Lompat biasa ditangani jump().
+        if (!((falling && dz < -1.0f) || (rising && dz > 1.5f)))
+            return false;
+        ped->SetIsStanding(false);
+    }
+    else if (std::fabs(d.vz) < 0.01f && dist < 1.0f && std::fabs(dz) < 0.7f)
+        return false;  // dia sudah di tanah dan ped hampir sampai: biar GTA mendarat
+    ++r.air_frames;
+    if (dist > AirTeleportDistance || std::fabs(dz) > AirTeleportDistance)
+    {
+        place_at(ped, target, heading);
+        ++r.teleports;
+    }
+    follow_speed(ped, d, target);
+    ped->m_fDesiredHeading = heading;
+    return true;
+}
+
+// Audit R1 + R2: KEY_JUMP baru ditekan = lompat GTA sebenar (CTaskComplexJump: lompat, panjat dinding / pagar kalau ada
+// tepi, mendarat), daya lompat pemain. Dulu ped pemain lain meluncur atas tanah masa dia melompat.
+bool jump(uint16_t id, CPed *ped)
+{
+    RemotePed &r = Remotes[id];
+    CPedIntelligence *in = ped->GetPedIntelligence();
+    const bool key = (r.sync.keys & KeyJump) != 0;
+    const bool pressed = key && !r.jump_key;
+    r.jump_key = key;
+    if (in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_JUMP))
+        return true;  // sedang melompat / memanjat: task jalan tak boleh ganti
+    if (!pressed || !ped->GetIsStanding() || ped->m_nPedFlags.bIsDucking)
+        return false;
+    CTaskComplexJump *task = new CTaskComplexJump(0);
+    task->SetUsePlayerLaunchForce(true);
+    in->GetTaskManager()->SetTask(task, CTaskManager::TASK_PRIORITY_PRIMARY, false);
+    if (++r.jumps <= 3)
+        mc_samp_log("remote player %u: jump #%u", (unsigned)id, r.jumps);
+    return true;
+}
+
 void move_remote(uint16_t id, CPed *ped, uint32 now)
 {
     RemotePed &r = Remotes[id];
@@ -239,6 +340,9 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         ped->m_fDesiredHeading = heading;
         return;
     }
+    CPedIntelligence *in = ped->GetPedIntelligence();
+    if (move_in_water(r, ped, target, dist, dz, heading) || move_in_air(r, ped, target, dist, dz, heading))
+        return;
     if (dist > TeleportDistance || std::fabs(dz) > 3.0f)
     {
         ped->Teleport(target, false);  // ped skrip: task (termasuk animasi S5) tak dibuang oleh Teleport
@@ -250,10 +354,11 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
     }
     // S5 ApplyAnimation pada pemain ni: animasi dibiar habis / ClearAnimations; tiada task jalan yang menggantinya.
     // S5b angkat tangan / telefon sama (pemain lain R5 pun berdiri: task utama ganti kawalan)
-    CPedIntelligence *in = ped->GetPedIntelligence();
     if (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM) ||
         in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_HANDS_UP) ||
         in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE))
+        return;
+    if (jump(id, ped))
         return;
     const float speed = std::sqrt(d.vx * d.vx + d.vy * d.vy) * 50.0f;
     // S5c bidik: gerak strafe ikut task senjata (sasaran depan 0.2 s bila bergerak, macam go_to di bawah)
@@ -394,8 +499,10 @@ int32_t money()
     return CWorld::Players[0].Score;
 }
 
-// COMMAND_CREATE_CHAR: CCivilianPed MISSION_CHAR + task lalai berdiri; tak boleh dicederakan di sini (cedera pemain
-// lain ikut server, S9)
+// COMMAND_CREATE_CHAR: CCivilianPed MISSION_CHAR + task lalai berdiri. Ped boleh kena tembak / tumbuk macam ped biasa (audit
+// R25): bendera kalis rosak buat GTA pulang sebelum ComputeDamageResponse, jadi pintu #38 tak pernah hantar GiveDamage bila
+// kita tembak dia. Nyawa ped dia tetap tak berubah: pintu #38 pulang 1 untuk ped pemain lain (nyawa = sync dia).
+// Otak ped = DECISION_MAKER_PED_EMPTY + pintu CEventGroup::Add: tiada lari / lawan / elak sendiri (audit R7).
 bool remote_create(const RemoteInfo &info)
 {
     if (info.id >= Slots)
@@ -414,12 +521,7 @@ bool remote_create(const RemoteInfo &info)
     ped->SetCharCreatedBy(MISSION_CHAR);
     ped->m_nPedFlags.bAllowMedicsToReviveMe = false;
     ped->m_nPedFlags.bDoesntDropWeaponsWhenDead = true;  // CTaskSimpleDead: senjata pemain mati jadi pickup percuma
-    ped->m_nPhysicalFlags.bNotDamagedByBullets = true;
-    ped->m_nPhysicalFlags.bNotDamagedByFlames = true;
-    ped->m_nPhysicalFlags.bNotDamagedByCollisions = true;
-    ped->m_nPhysicalFlags.bNotDamagedByMelee = true;
-    ped->m_nPhysicalFlags.bIgnoresExplosions = true;
-    ped->GetPedIntelligence()->SetPedDecisionMakerType(-1);  // tiada reaksi AI (lari, lawan)
+    ped->GetPedIntelligence()->SetPedDecisionMakerType(CDecisionMakerTypes::DECISION_MAKER_PED_EMPTY);
     if (settings().cj_walk)
         ped->m_motionAnimGroup = ANIM_PLAYER_PED;
     const float heading = info.angle * 3.14159265f / 180.0f;
@@ -482,10 +584,8 @@ void remote_skin(uint16_t id, int32_t skin)
         mc_samp_log("remote player %u: skin %d could not be loaded", (unsigned)id, (int)skin);
         return;
     }
-    ped->GetPedIntelligence()->GetTaskManager()->SetTaskSecondary(NULL, CTaskManager::TASK_SECONDARY_IK);
-    ped->DeleteRwObject();
-    ped->m_nModelIndex = -1;
-    ped->SetModelIndex(skin);
+    swap_ped_model(ped, skin);
+    ped->GetPedIntelligence()->SetPedDecisionMakerType(CDecisionMakerTypes::DECISION_MAKER_PED_EMPTY);  // SetModelIndex tukar
     if (settings().cj_walk)
         ped->m_motionAnimGroup = ANIM_PLAYER_PED;
 }
@@ -532,6 +632,22 @@ bool remote_give_up_marker()
 CPed *remote_ped_of(uint16_t id)
 {
     return remote_ped(id);
+}
+
+void swap_ped_model(CPed *ped, int model)
+{
+    // cara GTA CClothes::RebuildPlayer: senarai animasi dikeluarkan dari klump lama dan diberi kepada klump baru. Task
+    // (tari, tumbuk, bidik, telefon) simpan penunjuk animasi; kalau klump lama dibuang terus, penunjuk tu berjuntai dan
+    // GTA crash masa task habis. Task IK (pandang kepala) pegang tulang klump lama: dibuang dulu.
+    RpClump *old_clump = (RpClump *)ped->GetRwObject();
+    CAnimBlendAssociation *anims =
+        old_clump && RpAnimBlendClumpGetFirstAssociation(old_clump) ? RpAnimBlendClumpExtractAssociations(old_clump) : NULL;
+    ped->GetPedIntelligence()->GetTaskManager()->SetTaskSecondary(NULL, CTaskManager::TASK_SECONDARY_IK);
+    ped->DeleteRwObject();
+    ped->m_nModelIndex = -1;
+    ped->SetModelIndex(model);
+    if (anims)
+        RpAnimBlendClumpGiveAssociations((RpClump *)ped->GetRwObject(), anims);
 }
 
 // S9a: RPC 166 pemain lain mati (client lama CRemotePlayer::HandleDeath -> SetDead: Teleport ke tempat sendiri = task
@@ -612,10 +728,37 @@ int32_t remote_id_of(const CPed *ped)
 {
     if (!ped)
         return -1;
+    if (!CPools::GetPedPool().IsValidPtr((CPed *)ped))
+        return -1;
+    const int32 handle = CPools::GetPedPool().GetIndex((CPed *)ped);
     for (int i = 0; i < Slots; ++i)
-        if (Remotes[i].handle >= 0 && remote_ped((uint16_t)i) == ped)
+        if (Remotes[i].handle == handle)
             return i;
     return -1;
 }
 }  // namespace game
 }  // namespace mcsamp
+
+// Pintu CEventGroup::Add (audit R7). Ped pemain lain cuma ambil event fizikal: rosak (animasi kena, terjatuh; berjalan
+// kaki sahaja), udara (jatuh + mendarat), air (berenang), arahan skrip (task kita) dan mati. Yang lain ialah akal GTA
+// (elak kereta, lari dari tembakan, padam api, jalan keliling dinding) yang melawan kedudukan sync dia. SA-MP PC: pemain
+// lain ialah CPlayerPed, jadi GTA memang tak beri event tu kepada mereka.
+extern "C" int mc_samp_block_event(const void *ped, int type)
+{
+    if (!ped || !mc_samp_active() || ((const CPed *)ped)->IsPlayer())
+        return 0;
+    if (mcsamp::game::remote_id_of((const CPed *)ped) < 0)
+        return 0;
+    switch (type)
+    {
+    case CEventTypes::EVENT_SCRIPT_COMMAND:
+    case CEventTypes::EVENT_DEATH:
+    case CEventTypes::EVENT_IN_AIR:
+    case CEventTypes::EVENT_IN_WATER:
+        return 0;
+    case CEventTypes::EVENT_DAMAGE:
+        return ((const CPed *)ped)->m_nPedFlags.bInVehicle ? 1 : 0;
+    default:
+        return 1;
+    }
+}

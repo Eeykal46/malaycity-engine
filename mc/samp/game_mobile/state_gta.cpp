@@ -23,12 +23,20 @@
 #include "Code/Task/TaskAnims.h"
 #include "Code/Task/TaskManager.h"
 #include "Code/Task/TaskTypes.h"
+#include "Code/Vehicles/Vehicle.h"
+
+#include <cmath>
+#include <cstdlib>
 
 static_assert(WEAPONTYPE_PISTOL_SKILL == 69, "stat skil pistol GTA = 69 (client lama pPlayerStats[69 + jenis])");
 static_assert(WEAPONTYPE_SNIPERRIFLE_SKILL == 79, "11 stat skil senjata berturutan 69..79");
 
 namespace
 {
+constexpr float SkillDefault = 1000.0f;  // lalai SA-MP sebelum SetPlayerSkillLevel
+float WeaponSkills[11] = {SkillDefault, SkillDefault, SkillDefault, SkillDefault, SkillDefault, SkillDefault,
+                          SkillDefault, SkillDefault, SkillDefault, SkillDefault, SkillDefault};
+
 CPed *ped_of(int32_t who)
 {
     if (who == mcsamp::game::LocalPed)
@@ -80,8 +88,51 @@ void weapon_skill(int32_t type, uint16_t level)
 {
     if (type < 0 || type > 10)
         return;
-    // client lama GameUpdateLocalPlayerSkill: stat terus (tanpa mesej stat GTA)
+    // client lama GameUpdateLocalPlayerSkill: stat terus (tanpa mesej stat GTA). Ditahan setiap frame oleh hold_stats.
+    WeaponSkills[type] = (float)level;
     CStats::StatTypesFloat[WEAPONTYPE_PISTOL_SKILL + type] = (float)level;
+}
+
+void reset_weapon_skills()
+{
+    for (float &v : WeaponSkills)
+        v = SkillDefault;
+}
+
+// Audit C6. SA-MP PC (SetMaxStats: VehicleSkillsCheat + WeaponSkillsCheat, lepas tu CStats::SetStatValue ditampal
+// RET) dan client Android lama: pemain mula dengan semua kemahiran penuh dan stat GTA tak naik / turun semasa main.
+// Tanpa ni skil senjata 0 (tembak perlahan, serakan besar, tiada pistol berkembar) dan memandu 0. main.scm SA-MP tulis
+// DRIVING_SKILL 0 semula, jadi ditulis setiap frame.
+void hold_stats()
+{
+    float *f = CStats::StatTypesFloat;
+    Int32 *n = CStats::StatTypesInt;
+    f[STAMINA] = 999.0f;
+    f[FAT] = 0.0f;
+    f[BODY_MUSCLE] = 0.0f;
+    for (int i = 0; i < 11; ++i)
+        f[WEAPONTYPE_PISTOL_SKILL + i] = WeaponSkills[i];
+    n[UNDERWATER_BREATH_STAMINA - FIRST_INT_STAT] = 999;
+    n[DRIVING_SKILL - FIRST_INT_STAT] = 1000;
+    n[FLYING_SKILL - FIRST_INT_STAT] = 1000;
+    n[BIKE_SKILL - FIRST_INT_STAT] = 1000;
+    n[CYCLE_SKILL - FIRST_INT_STAT] = 1000;
+}
+
+void drunk_steering(bool strong)
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    CVehicle *v = p && p->m_nPedFlags.bInVehicle ? p->m_pMyVehicle : NULL;
+    if (!v || v->pDriver != p)
+        return;
+    // PC: nombor 0..39, < 20 tiada apa-apa, 20..30 ke satu arah, > 30 ke arah lain; hanya bila kenderaan bergerak
+    if (std::fabs(v->m_vecMoveSpeed.x) <= 0.05f && std::fabs(v->m_vecMoveSpeed.y) <= 0.05f)
+        return;
+    const int r = std::rand() % 40;
+    if (r < 20)
+        return;
+    const float force = strong ? 0.015f : 0.012f;
+    v->m_vecTurnSpeed.z += r <= 30 ? -force : force;
 }
 
 void fighting_style(int32_t who, uint8_t style)
@@ -165,3 +216,13 @@ void clear_animation(int32_t who)
 }
 }  // namespace game
 }  // namespace mcsamp
+
+// Pintu CPlayerInfo::Process (audit H8, client lama UJI80). GTA mudah alih: nyawa penuh = stat 24 x 220 = 125 (PC x 176 =
+// 100): bar HUD 80% pada 100 HP, dan pickup hati / hidup semula beri 125 HP (server anggap curang).
+extern "C" void mc_samp_max_health(float *ped_max, unsigned char *info_max)
+{
+    if (!mc_samp_active() || !ped_max || !info_max)
+        return;
+    *ped_max = 100.0f;
+    *info_max = 100;
+}

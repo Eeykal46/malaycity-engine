@@ -1,0 +1,10 @@
+--- a/src/Code/Task/TaskPlayer.cpp
++++ b/src/Code/Task/TaskPlayer.cpp
+@@ -743,6 +743,7 @@
+ 
+ void CTaskSimplePlayerOnFoot::PlayIdleAnimations(CPlayerPed *pPlayerPed)
+ {
++    if (mc_samp_sp_disabled(MC_SP_IDLE_ANIMS)) return;
+     CAnimBlendAssociation *pAnim;
+     CPad *pPad = pPlayerPed->GetPadFromPlayer();
+ 

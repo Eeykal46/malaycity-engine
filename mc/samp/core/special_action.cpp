@@ -639,6 +639,12 @@ void special_action_process()
     ui_update();
 }
 
+void special_action_stop(const char *why)
+{
+    if (game::ped_exists())
+        stop_all_local(why, true);
+}
+
 void special_action_disconnected()
 {
     if (game::ped_exists())

@@ -1,0 +1,10 @@
+--- a/src/RWMBR/SDK/gl2toes2/ImplArrays.cpp
++++ b/src/RWMBR/SDK/gl2toes2/ImplArrays.cpp
+@@ -360,6 +360,7 @@
+ 
+ u_native emu_ArraysGetID(u_native vertexRef)
+ {
++    if (!vertexRef) return 0;
+     return (u_native)((ArrayState *)vertexRef)->GPUresource;
+ }
+ 

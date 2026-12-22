@@ -1,0 +1,18 @@
+--- a/src/Code/FrontEnd/hud.cpp
++++ b/src/Code/FrontEnd/hud.cpp
+@@ -223,6 +223,7 @@
+ void CHud::SetHelpMessage(const char *helpLabel, GxtChar *pHelpMsg, bool bQuick, bool bDisplayForever, bool bAddToBrief,
+                           unsigned int nConditionFlag)
+ {
++    if (mc_samp_sp_disabled(MC_SP_HELP_TEXT)) return;
+     CWidgetHelpText *pWidgetHelpText = (CWidgetHelpText *)CTouchInterface::GetWidget(CTouchInterface::WIDGET_HELP_TEXT);
+ 
+     if (pWidgetHelpText)
+@@ -239,6 +240,7 @@
+ 
+ void CHud::SetHelpMessageStatUpdate(bool8 bIncrement, UInt16 nStatID, float fValue, float fMaxValue)
+ {
++    if (mc_samp_sp_disabled(MC_SP_HELP_STATS)) return;
+     CWidgetHelpText *pWidgetHelpText = (CWidgetHelpText *)CTouchInterface::GetWidget(CTouchInterface::WIDGET_HELP_TEXT);
+ 
+     if (pWidgetHelpText)

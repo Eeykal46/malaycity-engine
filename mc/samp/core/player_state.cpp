@@ -26,6 +26,8 @@ namespace
 {
 constexpr float DefaultGravity = 0.008f;  // GTA asal (Physical.h GRAVITY)
 constexpr int32_t MaxDrunk = 50000;      // client lama SetDrunkLevel
+constexpr int32_t DrunkSteerLevel = 2000, DrunkSteerStrongLevel = 5000;  // audit S1: stereng goyang masa memandu
+constexpr uint32_t DrunkSteerInterval = 200;
 constexpr int SkillTypes = 11;           // WEAPONSKILL_PISTOL .. SNIPERRIFLE
 constexpr uint16_t MaxSkill = 1000;
 constexpr uint32_t AnimLoadLimit = 5000;  // ms: pustaka animasi tak dimuat dalam masa ni = batal (client lama R5)
@@ -42,6 +44,7 @@ int32_t Drunk;              // tahap mabuk SA-MP 0..50000
 int32_t AppliedVisual = -1;  // kesan mabuk terakhir yang dipakai pada GTA (0..250)
 uint8_t Wanted;
 float Gravity = DefaultGravity;
+uint32_t DrunkSteerTime;
 uint16_t Skills[MaxPlayers][SkillTypes];
 
 struct PendingAnim
@@ -105,6 +108,14 @@ const char *style_name(uint8_t style)
     default:
         return nullptr;  // bukan gaya SA-MP (8..14 = combo senjata GTA, lain = luar jadual combo)
     }
+}
+
+bool same_text(const char *a, const char *b)
+{
+    for (; *a && *b; ++a, ++b)
+        if ((*a | 0x20) != (*b | 0x20))
+            return false;
+    return *a == *b;
 }
 
 // client lama ProcessDrunk: <= 2000 tiada kesan, lebih = tahap x 0.02 (maks 250, < 5 jadi 0)
@@ -305,6 +316,12 @@ void rpc_apply_animation(RPCParameters *r)
         mc_samp_log("ApplyAnimation id %u: invalid library \"%s\" / name \"%s\", ignored", (unsigned)id, lib, name);
         return;
     }
+    if (same_text(lib, "SEX"))  // SA-MP PC abaikan pustaka ni terus
+    {
+        if (log_ok())
+            mc_samp_log("ApplyAnimation id %u: library SEX is ignored (like SA-MP)", (unsigned)id);
+        return;
+    }
     memcpy(a.lib, lib, lib_len + 1);
     memcpy(a.name, name, name_len + 1);
     a.time = (int32_t)time;
@@ -383,6 +400,12 @@ void player_state_process()
         game::drunk_visuals(v);
         AppliedVisual = v;
     }
+    // PC ProcessDrunk: memandu mabuk (> 2000) = stereng goyang rawak setiap 200 ms
+    if (Drunk > DrunkSteerLevel && now - DrunkSteerTime >= DrunkSteerInterval)
+    {
+        DrunkSteerTime = now;
+        game::drunk_steering(Drunk >= DrunkSteerStrongLevel);
+    }
     if (Drunk > 0)
         --Drunk;
 }
@@ -419,6 +442,13 @@ uint8_t wanted_level()
 int32_t drunk_level()
 {
     return Drunk;
+}
+
+void drunk_reset()
+{
+    if (Drunk > 0 && log_ok())
+        mc_samp_log("drunk level %d -> 0 (death)", (int)Drunk);
+    Drunk = 0;
 }
 
 void remote_state_stream_in(uint16_t id, const uint16_t skills[11], uint8_t style)

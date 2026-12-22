@@ -1,0 +1,10 @@
+--- a/src/Code/Control/cheat.cpp
++++ b/src/Code/Control/cheat.cpp
+@@ -561,6 +561,7 @@
+ 
+ void CCheat::DoCheats()
+ {
++    if (mc_samp_sp_disabled(MC_SP_CHEATS)) return;
+     int32 i;
+ 
+     for (i = 0; i < 256; i++)

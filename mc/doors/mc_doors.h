@@ -27,6 +27,21 @@ enum McSampSp
     MC_SP_FX_WHEEL_DUST,      // Fx_c::AddWheelDust
     MC_SP_FX_WHEEL_SPRAY,     // Fx_c::AddWheelSpray
     MC_SP_INTERIOR_PICKUPS,   // Interior_c::AddPickups + buang pickup dalam Interior_c::Exit
+    MC_SP_TRAFFIC,            // S14d CCarCtrl::GenerateRandomCars (trafik, keretapi rawak, kapal terbang, ambulans)
+    MC_SP_CAR_GENERATORS,     // S14d CTheCarGenerators::Process (kereta parkir peta)
+    MC_SP_ENTRYEXIT_PEDS,     // S14d CEntryExit::GenerateAmbientPeds (orang dalam kedai)
+    MC_SP_INTERIOR_PEDS,      // S14d InteriorGroup_c::SetupPeds (orang dalam rumah / pejabat)
+    MC_SP_PEDS,               // S14d CPopulation::AddToPopulation (pejalan kaki)
+    MC_SP_ATTRACTOR_PEDS,     // S14d CPopulation::GeneratePedsAtAttractors (orang duduk / beratur)
+    MC_SP_VEHICLE_FREEBIES,   // S14d CVehicle::SetDriver / RemoveDriver (shotgun polis, duit teksi, armor, kayu golf)
+    MC_SP_HELP_TEXT,          // S14d CHud::SetHelpMessage (kotak bantuan GTA)
+    MC_SP_HELP_STATS,         // S14d CHud::SetHelpMessageStatUpdate (stat naik / turun)
+    MC_SP_WASTED_TEXT,        // S14d CPlayerInfo::KillPlayer (tulisan "Wasted")
+    MC_SP_HUNGER,             // S14d CPlayerInfo::WorkOutEnergyFromHunger
+    MC_SP_IDLE_ANIMS,         // S14d CTaskSimplePlayerOnFoot::PlayIdleAnimations
+    MC_SP_AMBIENT_GUNFIRE,    // S14d CAEGlobalWeaponAudioEntity (bunyi tembakan jauh di Los Santos)
+    MC_SP_CHEATS,             // S14d CCheat::DoCheats (cheat papan kekunci)
+    MC_SP_RW_AFTER_DEATH,     // audit: CStreaming::DeleteRwObjectsAfterDeath (muat semula peta setiap kali mati)
     MC_SP_COUNT
 };
 
@@ -52,12 +67,33 @@ void mc_samp_load_texdb(void);
 // CStreaming::InitImageList, hujung: tambah TEXDB\SAMP.IMG dan TEXDB\SAMPCOL.IMG.
 void mc_samp_add_img(void);
 
+// Audit S0-S14 (22 Dis 2026):
+// CCamera::Fade, baris pertama: 1 = tiada pudar hitam selepas spawn pertama (SA-MP PC tampal Fade jadi RET masa spawn).
+int mc_samp_no_fade(void);
+// CPlayerPed::ProcessAnimGroups, sebelum kumpulan gerak dibanding: tanpa UsePlayerPedAnims, pemain sendiri jalan ikut
+// gaya skin dia (GTA asal: sentiasa gaya CJ). group = AssocGroupId * (game_mobile/player_gta.cpp).
+void mc_samp_move_group(void *ped, void *group);
+// CPlayerInfo::Process, lepas nyawa penuh dikira dari stat: mudah alih x 220 = 125, SA-MP (PC) 100 (bar HUD penuh pada
+// 100, pickup hati + hidup semula beri 100). ped_max = float CPed::m_nMaxHealth, info_max = UInt8 CPlayerInfo.
+void mc_samp_max_health(float *ped_max, unsigned char *info_max);
+// CEventGroup::Add, baris pertama: 1 = ped pemain lain tak ambil event AI ni (langgar, tembakan, bidik, api: gerak dia
+// ikut sync client dia sahaja). Rosak, udara, air, skrip dibiar (game_mobile/remote_gta.cpp).
+int mc_samp_block_event(const void *ped, int type);
+
 // Baris pertama fungsi single player (enum McSampSp): 1 = pulang terus (SA-MP ON).
 int mc_samp_sp_disabled(int func_id);
 
 // CPools::Initialise, hujung: SA-MP ON besarkan pool ColModel (10150 -> 50000) untuk kolisi objek SA-MP, dan (S12a)
 // had lain macam R5: objek 3000, nod sektor, bangunan, dummy, kenderaan 710, ped 240, task, event.
 void mc_samp_enlarge_pool(void);
+
+// Audit S0-S14, had enjin (game_mobile/engine_limits_gta.cpp). SA-MP OFF: nilai GTA asal.
+// CStreaming::Init2: memori streaming ikut RAM telefon (asal 50 MB); 1 = senarai entiti bermodel dibesarkan juga.
+int mc_samp_streaming_limits(unsigned int *memory);
+// CVehicleModelInfo::SetupCommonData: saiz pool VehicleStruct (asal 50; habis = crash masa model kenderaan ke-51).
+int mc_samp_vehicle_structs(int gta_size);
+// RenderQueue::RenderQueue: penimbal arahan lukis 1 MB -> 16 MB (ditulis tanpa semak had).
+void mc_samp_render_queue(char **start, char **end);
 
 // S12a CGame::Init1, lepas CPlaceable::InitMatrixArray: SA-MP ON matriks 900 -> 6000 (R5), objek server berputar.
 void mc_samp_enlarge_matrices(void);

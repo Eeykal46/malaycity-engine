@@ -66,8 +66,23 @@ const char *const SpNames[MC_SP_COUNT] = {
     "Fx_c::AddWheelDust",
     "Fx_c::AddWheelSpray",
     "pickups of furnished interiors (Interior_c::AddPickups, Exit)",
+    "traffic, random trains and planes, emergency vehicles (CCarCtrl::GenerateRandomCars)",
+    "parked cars of the map (CTheCarGenerators::Process)",
+    "people in shops (CEntryExit::GenerateAmbientPeds)",
+    "people in furnished interiors (InteriorGroup_c::SetupPeds)",
+    "pedestrians (CPopulation::AddToPopulation)",
+    "people at benches and stalls (CPopulation::GeneratePedsAtAttractors)",
+    "gifts from special vehicles (CVehicle::SetDriver, RemoveDriver)",
+    "help box (CHud::SetHelpMessage)",
+    "stat help box (CHud::SetHelpMessageStatUpdate)",
+    "Wasted text (CPlayerInfo::KillPlayer)",
+    "hunger (CPlayerInfo::WorkOutEnergyFromHunger)",
+    "idle animations (CTaskSimplePlayerOnFoot::PlayIdleAnimations)",
+    "distant gunfire sound (CAEGlobalWeaponAudioEntity)",
+    "keyboard cheats (CCheat::DoCheats)",
+    "map reload after death (CStreaming::DeleteRwObjectsAfterDeath)",
 };
-std::atomic<uint32_t> SpLogged{0};
+std::atomic<bool> SpLogged[MC_SP_COUNT];
 
 bool StartRequested;    // menu utama dah minta game mula (mc_samp_start_direct)
 bool FirstFrame = true;
@@ -303,8 +318,10 @@ extern "C" void mc_samp_enlarge_pool(void)
     enlarge(CPools::ms_pVehiclePool, 710, "Vehicles", "server vehicles, like R5");
     enlarge(CPools::ms_pPedPool, 240, "Peds", "server players, like R5");
     enlarge(CPools::ms_pPedIntelligencePool, 240, "PedIntelligence", "one for every ped, like R5");
-    enlarge(CPools::ms_pTaskPool, 1524, "Task", "like R5");
-    enlarge(CPools::ms_pEventPool, 456, "Event", "like R5");
+    // ped pemain lain kita ped skrip dengan task GTA penuh (R5: CPlayerPed dengan pad), jadi lebih task dari R5;
+    // client Android lama guna 6000 / 1000 juga
+    enlarge(CPools::ms_pTaskPool, 6000, "Task", "like the old Android client");
+    enlarge(CPools::ms_pEventPool, 1000, "Event", "like the old Android client");
 }
 
 // Pintu #43 (S12a). CGame::Init1 lepas CPlaceable::InitMatrixArray: matriks penuh 900 -> 6000 macam R5 (patch
@@ -342,8 +359,7 @@ extern "C" int mc_samp_sp_disabled(int func_id)
         return 0;
     if (func_id >= 0 && func_id < MC_SP_COUNT)
     {
-        const uint32_t bit = 1u << func_id;
-        if (!(SpLogged.fetch_or(bit) & bit))
+        if (!SpLogged[func_id].exchange(true))
             mc_samp_log("single player disabled: %s", SpNames[func_id]);
     }
     return 1;

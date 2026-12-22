@@ -198,6 +198,8 @@ void rpc_set_name(RPCParameters *r)  // 11: u16 id, u8 panjang + nama, u8 berjay
     Player *p = player_slot(id);
     if (!p)
         return;
+    if (!success && id != settings().my_id)
+        return;  // PC: berjaya 0 = nama pemain lain tak ditukar (hanya nama sendiri)
     char old[64], fresh[64];
     ascii_gta(p->name, old, sizeof(old));
     ascii_gta(name, fresh, sizeof(fresh));

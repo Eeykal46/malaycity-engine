@@ -1,6 +1,14 @@
 --- a/src/Code/RwStuff/VisibilityPlugins.cpp
 +++ b/src/Code/RwStuff/VisibilityPlugins.cpp
-@@ -1109,6 +1109,7 @@
+@@ -30,6 +30,7 @@
+ #define NUM_ALPHA_UNDERWATER_LIST_ENTRIES 100
+ #define NUM_ALPHA_DRAW_LAST_LIST_ENTRIES 50
+ #define NUM_WEAPON_PEDS_LIST_ENTRIES 100
++#include "mc_alpha_limits.h"
+ #define ALPHA_LIST_TAIL_DIST 100000000.0f
+ 
+ #define SQR(x) ((x) * (x))
+@@ -1109,6 +1110,7 @@
  {
      CBaseModelInfo *pModelInfo;
      CEntity *pEntity = (CEntity *)pObj;

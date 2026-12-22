@@ -13,6 +13,7 @@
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
+#include "dialogs.h"
 #include "keys.h"
 #include "player_state.h"
 #include "vehicles.h"
@@ -69,6 +70,8 @@ bool LoadingScreenReady;        // skrin muat (kamera atas LS) sudah disedia unt
 bool ForcedRevive;       // aliran mati GTA tak bermula: health dipulihkan terus (sekali setiap kematian)
 uint8_t Interior;      // m_byteCurInterior: interior terakhir dilapor ke server (RPC 118)
 uint32_t DeathTime;
+uint32_t SpawnAskTime;  // RequestSpawn terakhir dihantar
+constexpr uint32_t SpawnAskLimit = 3000;  // ms: lepas ni butang SPAWN boleh minta semula walau tiada jawapan
 uint32_t SpawnTime;  // S9k B1: nama kawasan ikut server 1 s lepas spawn (client lama m_iDisplayZoneTick)
 unsigned SpawnCount, DeathCount, ScreenCount;
 std::string LastUi;  // JSON "spawn" terakhir ke mcui (elak hantar berulang)
@@ -194,6 +197,7 @@ bool spawn()
     const bool first = FirstSpawn;
     FirstSpawn = false;
     surf_local_reset("spawn");  // S8c
+    special_action_stop("spawn");  // PC Spawn: special action 0, gari dibuka
     game::spawn(Info, first);
     Wasted = false;
     Active = true;
@@ -225,6 +229,8 @@ void on_death(uint32_t now)
     ForcedRevive = false;
     DeathCount++;
     surf_local_reset("death");  // S8c
+    special_action_stop("death");  // PC: jetpack, telefon, angkat barang dihentikan bila mati
+    drunk_reset();                 // PC: tahap mabuk 0 bila mati
     game::set_controllable(true);  // client lama: TogglePlayerControllable(true) sebelum aliran mati GTA
     game::kill();
     char who[80] = "no killer";
@@ -691,8 +697,9 @@ void local_player_process()
         return;
     }
 
-    // client lama ProcessClassSelection: skrin + minta kelas sekali bila belum spawn
-    if (!ScreenOpen && !game::ped_dying())
+    // client lama ProcessClassSelection: skrin + minta kelas sekali bila belum spawn. SA-MP PC: selagi dialog server
+    // terbuka (log masuk masa sambung), pilih kelas belum dimulakan (OnPlayerRequestClass lepas dialog dijawab)
+    if (!ScreenOpen && !game::ped_dying() && !dialog_is_open())
     {
         open_screen();
         request_class(SelectedClass);
@@ -747,6 +754,10 @@ void local_player_button(SpawnButton b)
         ui_spawn();
         break;
     case SpawnButton::Spawn:
+        // PC tunggu jawapan sebelum minta lagi (ketik dua kali = OnPlayerRequestSpawn sekali)
+        if (WaitingSpawnReply && now_ms() - SpawnAskTime < SpawnAskLimit)
+            break;
+        SpawnAskTime = now_ms();
         request_spawn();
         WaitingSpawnReply = true;
         break;
@@ -762,6 +773,11 @@ void local_player_resend_ui()
 bool local_player_spawned()
 {
     return Active && !Wasted;
+}
+
+bool local_player_ever_spawned()
+{
+    return SpawnCount > 0;
 }
 
 void local_player_notice(const char *kind, const char *text)

@@ -7,7 +7,9 @@
 // 04BB SET_AREA_VISIBLE, 0860 SET_CHAR_AREA_VISIBLE, 04E4 REQUEST_COLLISION, 015F/0160 kamera tetap, 0373 + 02EB
 // kamera belakang pemain, 018C bunyi, 06D7 keretapi, SET_PLAYER_MODEL (skin), SET_CHAR_HEALTH 0 (mati).
 #include "../core/game.h"
+#include "../core/local_player.h"
 
+#include "mc_doors.h"
 #include "mc_samp.h"
 #include "../core/network.h"
 #include "remote_gta.h"
@@ -29,6 +31,7 @@
 #include "Code/Event/Events.h"
 #include "Code/FrontEnd/hud.h"
 #include "Code/ModelInfo/ModelInfo.h"
+#include "Code/ModelInfo/PedModelInfo.h"
 #include "Code/Peds/PedIntelligence.h"
 #include "Code/Peds/PlayerPed.h"
 #include "Code/Renderer/Draw.h"
@@ -138,8 +141,7 @@ void move_to(CPlayerPed *p, const CVector &pos)
     p->Teleport(pos, false);
 }
 
-// COMMAND_SET_PLAYER_MODEL GTA + client lama CPlayerPed::SetModelIndex: buang task IK sekunder (pandang kepala) dulu
-// sebab rantai IK pegang tulang klump lama (penunjuk berjuntai = crash, client lama R5), klump lama dibuang, model baru.
+// COMMAND_SET_PLAYER_MODEL GTA + client lama CPlayerPed::SetModelIndex (swap_ped_model: animasi + task kekal sah).
 void apply_skin(CPlayerPed *p, int32 model)
 {
     PendingSkin = -1;
@@ -151,13 +153,11 @@ void apply_skin(CPlayerPed *p, int32 model)
         mc_samp_log("skin %d: model could not be loaded, keeping skin %d", (int)model, (int)old);
         return;
     }
-    p->GetPedIntelligence()->GetTaskManager()->SetTaskSecondary(NULL, CTaskManager::TASK_SECONDARY_IK);
-    p->DeleteRwObject();
-    p->m_nModelIndex = -1;
-    p->SetModelIndex(model);
+    mcsamp::game::swap_ped_model(p, model);
     // UsePlayerPedAnims (InitGame "jalan CJ"): semua skin jalan macam CJ. Tanpa: gaya jalan skin sendiri (SA-MP asal).
     if (mcsamp::settings().cj_walk)
         p->m_motionAnimGroup = ANIM_PLAYER_PED;
+    p->ReApplyMoveAnims();  // animasi gerak yang sedang main bertukar ke gaya jalan skin baru
     // skin lama tak diperlukan lagi (MARK_MODEL_AS_NO_LONGER_NEEDED); CJ (0) kekal
     if (old > 0 && is_ped_model(old))
         CStreaming::SetMissionDoesntRequireModel(old);
@@ -270,6 +270,7 @@ bool loading_screen_begin()
     if (!p)
         return false;
     hud(false);
+    reset_weapon_skills();
     if (CGame::currArea != 0)
         interior(0);
     if (!p->m_nPedFlags.bInVehicle)
@@ -438,6 +439,10 @@ void set_controllable(bool enabled)
     // client lama TogglePlayerControllable: 01B4 SET_PLAYER_CONTROL (MakePlayerSafe) + 04D7 FREEZE_CHAR_POSITION
     CWorld::Players[0].MakePlayerSafe(!enabled, 10.0f);
     p->m_nPhysicalFlags.bCoorsFrozenByScript = !enabled;
+    // SA-MP PC (0x100a0f90) + client lama: masa dibenarkan bergerak semula, ped berjalan kaki di-Teleport ke tempat
+    // sendiri = task + animasi dibersihkan. Skrip server harap ni (skin / animasi tersangkut dibetulkan begini).
+    if (enabled && !p->m_nPedFlags.bInVehicle && !is_dying(p) && p->m_nHealth > 0.0f)
+        p->Teleport(p->GetPosition(), false);
 }
 
 void health(float h)
@@ -523,15 +528,20 @@ void armed_weapon(int32_t type)
         return;
     // COMMAND_SET_CURRENT_CHAR_WEAPON pemain (SA-MP PC CPlayerPed::SetArmedWeapon): slot yang memang pegang senjata tu
     // jadi pilihan pemain, GTA tukar sendiri dengan animasi senjata lama dibuang (CPlayerPed::ProcessWeaponSwitch).
-    // Senjata yang tiada: tiada perubahan.
+    // Senjata yang tiada: tiada perubahan. Dalam kenderaan ProcessWeaponSwitch tak jalan, jadi ditukar terus macam PC
+    // (server guna ni untuk halang drive-by: SetPlayerArmedWeapon 0 masa naik).
+    int8 slot = -1;
     if (type == WEAPONTYPE_UNARMED)
-    {
-        p->GetPlayerData()->m_nChosenWeapon = WEAPONSLOT_TYPE_UNARMED;
+        slot = WEAPONSLOT_TYPE_UNARMED;
+    else
+        for (int i = 0; i < PED_NUM_WEAPON_SLOTS; ++i)
+            if (p->m_WeaponSlots[i].m_eWeaponType == (eWeaponType)type)
+                slot = (int8)i;
+    if (slot < 0)
         return;
-    }
-    for (int i = 0; i < PED_NUM_WEAPON_SLOTS; ++i)
-        if (p->m_WeaponSlots[i].m_eWeaponType == (eWeaponType)type)
-            p->GetPlayerData()->m_nChosenWeapon = (int8)i;
+    p->GetPlayerData()->m_nChosenWeapon = slot;
+    if (p->m_nPedFlags.bInVehicle)
+        p->SetCurrentWeapon((eWeaponType)type);
 }
 
 void weapon_ammo(int32_t type, int32_t ammo)
@@ -616,6 +626,7 @@ int32_t local_target()
 
 void process()
 {
+    hold_stats();
     if (PendingSkin < 0)
         return;
     CPlayerPed *p = ped();
@@ -624,3 +635,25 @@ void process()
 }
 }  // namespace game
 }  // namespace mcsamp
+
+// Pintu CPlayerPed::ProcessAnimGroups (audit C19). GTA pilih gaya jalan pemain setiap frame: gaya CJ + senjata dua
+// tangan, jadi semua skin jalan macam CJ. SA-MP PC (NOP panggilan ProcessAnimGroups) dan client lama: tanpa
+// UsePlayerPedAnims (InitGame) gaya = gaya skin dalam peds.ide. Jetpack kekal gaya jetpack.
+extern "C" void mc_samp_move_group(void *ped, void *group)
+{
+    if (!mc_samp_active() || !ped || !group || mcsamp::settings().cj_walk)
+        return;
+    CPed *p = (CPed *)ped;
+    AssocGroupId &g = *(AssocGroupId *)group;
+    if (g == ANIM_PLAYER_JETPACK_PED)
+        return;
+    CBaseModelInfo *mi = CModelInfo::GetModelInfo(p->GetModelIndex());
+    if (mi && mi->GetModelType() == MI_TYPE_PED)
+        g = ((CPedModelInfo *)mi)->GetMotionAnimGroup();
+}
+
+// Pintu CCamera::Fade: SA-MP PC tampal Fade jadi RET masa spawn pertama. Sebelum tu (menu, main.scm) pudar GTA biasa.
+extern "C" int mc_samp_no_fade(void)
+{
+    return mc_samp_active() && mcsamp::local_player_ever_spawned();
+}

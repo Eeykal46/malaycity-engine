@@ -1,0 +1,10 @@
+--- a/src/Code/Core/Camera.cpp
++++ b/src/Code/Core/Camera.cpp
+@@ -8988,6 +8988,7 @@
+ 
+ void CCamera::Fade(float FadeOutTime, Int16 OutOrIn)
+ {
++    if (mc_samp_no_fade()) return;
+     m_bFading = true;
+     m_iFadingDirection = OutOrIn;
+     m_fTimeToFadeOut = FadeOutTime;

@@ -71,7 +71,6 @@ constexpr uint8_t ClientMode = 1;
 // supaya server kenal client mudah alih yang sama.
 constexpr const char *AuthBs = "E02262CF28BC542486C558D4BE9EFB716592AFAF8B";
 constexpr uint32_t ConnectInterval = 1000;    // ms antara cubaan sambung (client lama)
-constexpr uint32_t ReceiveInterval = 1000 / 30;  // terima paket 30 kali sesaat (client lama UpdateNetwork)
 constexpr uint32_t ScoreRequestInterval = 3000;  // RPC 155 paling kerap (client lama UpdatePlayerScoresAndPings)
 constexpr uint32_t ScoreboardInterval = 1000;  // senarai pemain ke mcui bila papan skor terbuka (client lama PushPlayers)
 constexpr uint32_t CountInterval = 2000;   // bilangan pemain ke pulau mcui (client lama)
@@ -101,7 +100,7 @@ bool DnsFailed = false;
 RakClientInterface *Client = nullptr;
 State Current = State::None;
 bool EverConnected = false;
-uint32_t ConnectTime, ReceiveTime, ScoreRequestTime, ScoreboardTime, CountTime, LanStatusTime;
+uint32_t ConnectTime, ScoreRequestTime, ScoreboardTime, CountTime, LanStatusTime;
 unsigned AttemptCount;
 std::string StatusCard;  // teks status ringkas (English) untuk garis debug atas skrin, bukan notis
 std::string LastNotice;  // JSON notis sambungan mcui terakhir ("cst"), dihantar semula bila mcui sedia
@@ -794,13 +793,10 @@ void network_process()
     if (!Client)
         return;
     const uint32_t now = now_ms();
-    if (now - ReceiveTime >= ReceiveInterval)
-    {
-        ReceiveTime = now;
-        trace_stage("network: receive (RPC / packet handlers)");
-        receive_packets();
-        trace_stage("network: after receive");
-    }
+    // setiap frame macam SA-MP PC (client Android lama 30 kali sesaat: sync pemain lain lewat sampai 33 ms)
+    trace_stage("network: receive (RPC / packet handlers)");
+    receive_packets();
+    trace_stage("network: after receive");
     if (Current == State::LanSearch)
     {
         LanServer s;

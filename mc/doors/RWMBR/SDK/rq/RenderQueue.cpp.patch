@@ -1,0 +1,10 @@
+--- a/src/RWMBR/SDK/rq/RenderQueue.cpp
++++ b/src/RWMBR/SDK/rq/RenderQueue.cpp
+@@ -29,6 +29,7 @@
+     // 512 KB of commands on low-spec devices, else 1 MB
+     queueStart = (char *)malloc(IsLowSpecDevice() ? 0x80000 : 0x100000);
+     queueEnd = queueStart + (IsLowSpecDevice() ? 0x80000 : 0x100000);
++    mc_samp_render_queue(&queueStart, &queueEnd);
+     renderPointer = queueStart;
+     mainPointer = queueStart;
+     mainWorkPointer = queueStart;

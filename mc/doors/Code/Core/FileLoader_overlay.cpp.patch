@@ -8,3 +8,19 @@
      float x, y, z;
      int32 type;
  
+@@ -2540,6 +2541,7 @@
+         desiredNumVehiclesLoaded = 22;
+     }
+ 
++    if (mc_samp_streaming_limits(&ms_memoryAvailable)) ms_rwObjectInstances.Init(12000); else
+     ms_rwObjectInstances.Init(1500);
+ 
+     ms_bIsInitialised = true;
+@@ -2731,6 +2733,7 @@
+     CLoadingScreen::NewChunkLoaded();
+ 
+     CVehicleStructure::m_pInfoPool = new CPool<CVehicleStructure, CVehicleStructure>(50, "VehicleStruct");
++    delete CVehicleStructure::m_pInfoPool, CVehicleStructure::m_pInfoPool = new CPool<CVehicleStructure, CVehicleStructure>(mc_samp_vehicle_structs(50), "VehicleStruct");
+ 
+     CCarFXRenderer::InitialiseDirtTexture();
+ 

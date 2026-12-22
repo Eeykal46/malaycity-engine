@@ -8,3 +8,11 @@
  }
  
  int32 CStreaming::AddImageToList(const char *pImageName, bool bRegisterFiles)
+@@ -1819,6 +1820,7 @@
+ 
+ void CStreaming::DeleteRwObjectsAfterDeath(const CVector &posn)
+ {
++    if (mc_samp_sp_disabled(MC_SP_RW_AFTER_DEATH)) return;
+     CVector cameraPosn;
+     int32 posnSectorX, posnSectorY;
+     int32 nLeft, nBottom, nRight, nTop;

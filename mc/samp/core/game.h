@@ -128,6 +128,9 @@ void give_money(int32_t amount);                // RPC 18 / 20: wang pemain send
 void drunk_visuals(int32_t amount);            // RPC 35: kesan mabuk GTA 0..250 (SET_PLAYER_DRUNKENNESS)
 void gravity(float g);                          // RPC 146 + InitGame: graviti dunia (GTA asal 0.008)
 void velocity(float x, float y, float z);       // RPC 90: laju pemain sendiri (unit GTA setiap frame 50 fps)
+// Audit: memandu mabuk, dipanggil setiap 200 ms bila tahap > 2000: kenderaan yang dipandu dapat pusingan kecil rawak
+// (PC 0.012, strong = tahap >= 5000: 0.015).
+void drunk_steering(bool strong);
 void weapon_skill(int32_t type, uint16_t level);  // RPC 34: skil senjata pemain sendiri (jenis 0..10, 0..1000)
 void fighting_style(int32_t who, uint8_t style);  // RPC 89 + StreamIn: 4 5 6 7 15 16
 // RPC 86 ApplyAnimation: pustaka + nama (GTA simpan 16 + 24 aksara), delta, loop, lock x/y, freeze, masa ms

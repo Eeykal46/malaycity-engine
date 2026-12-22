@@ -1,0 +1,10 @@
+--- a/src/Code/Vehicles/cargen.cpp
++++ b/src/Code/Vehicles/cargen.cpp
+@@ -584,6 +584,7 @@
+ 
+ void CTheCarGenerators::Process()
+ {
++    if (mc_samp_sp_disabled(MC_SP_CAR_GENERATORS)) return;
+     if (FindPlayerTrain(-1) || CCutsceneMgr::IsCutsceneProcessing())
+         return;
+ 

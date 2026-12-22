@@ -1,0 +1,10 @@
+--- a/src/Code/Interiors/InteriorGroup.cpp
++++ b/src/Code/Interiors/InteriorGroup.cpp
+@@ -682,6 +682,7 @@
+ 
+ void InteriorGroup_c::SetupPeds()
+ {
++    if (mc_samp_sp_disabled(MC_SP_INTERIOR_PEDS)) return;
+     if (m_pEntryExit == NULL || !g_interiorMan.m_activePeds)
+         return;
+ 

@@ -1,0 +1,10 @@
+--- a/src/Code/Control/carctrl.cpp
++++ b/src/Code/Control/carctrl.cpp
+@@ -524,6 +524,7 @@
+ 
+ void CCarCtrl::GenerateRandomCars()
+ {
++    if (mc_samp_sp_disabled(MC_SP_TRAFFIC)) return;
+     Int16 Tries;
+ 
+     if (CCutsceneMgr::IsCutsceneRunning())

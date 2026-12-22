@@ -18,6 +18,11 @@ struct TextDraw;
 namespace game
 {
 CPed *remote_ped_of(uint16_t id);  // ped pemain lain dalam strim, NULL kalau tiada / dibuang GTA
+// Tukar model ped (skin) dengan animasi dipindah ke klump baru, cara GTA CClothes::RebuildPlayer: task yang sedang
+// main animasi (tari, tumbuk, bidik) kekal pegang animasi yang sah. remote_gta.cpp.
+void swap_ped_model(CPed *ped, int model);
+void hold_stats();                 // state_gta.cpp: stat GTA pemain ditahan setiap frame (skil, stamina, nyawa penuh 100)
+void reset_weapon_skills();        // state_gta.cpp: skil senjata balik ke lalai SA-MP (belum / tak tersambung)
 void draw_nametags();              // pas 2D GTA (pintu mc_samp_draw_2d)
 void draw_textdraws();             // S11b: textdraw fon 0-5, pas 2D GTA lepas nametag (textdraw_gta.cpp)
 // S11d (model_preview_gta.cpp): textdraw fon 5 dilukis ke tekstur 256 x 256 RGBA (NULL = tiada lukisan, sebab dalam

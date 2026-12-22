@@ -1,0 +1,10 @@
+--- a/src/Code/Control/entryexits.cpp
++++ b/src/Code/Control/entryexits.cpp
+@@ -1008,6 +1008,7 @@
+ 
+ void CEntryExit::GenerateAmbientPeds(const CVector &spawn)
+ {
++    if (mc_samp_sp_disabled(MC_SP_ENTRYEXIT_PEDS)) return;
+     if (CGame::currArea == AREA_MAIN_MAP)
+     {
+         CPopulation::NumberOfPedsInUseInterior = 0;

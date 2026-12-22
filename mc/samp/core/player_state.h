@@ -22,6 +22,7 @@ void player_state_disconnected();  // keluar dari Tersambung: semua kembali asal
 uint8_t wanted_level();
 // Paket 205: tahap mabuk SA-MP 0..50000 (bukan nilai kesan GTA). Server kira FPS dari beza ni.
 int32_t drunk_level();
+void drunk_reset();  // mati: tahap mabuk 0 (SA-MP PC)
 
 // S3 StreamIn (remote_players.cpp): skil senjata 11 jenis + gaya lawan pemain lain. Skil disimpan untuk aim/senjata
 // pemain lain (S5c); gaya terus dipakai pada ped.

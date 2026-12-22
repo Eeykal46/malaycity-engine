@@ -11,6 +11,9 @@ namespace mcsamp
 {
 void register_dialog_rpcs(RakClientInterface *k);  // RPC 61 ShowDialog (ShowPlayerDialog / HidePlayerDialog)
 
+// Dialog server sedang terbuka (belum dijawab): PC tunggu sebelum mula pilih kelas.
+bool dialog_is_open();
+
 // Putus / gmx: dialog terbuka dilupakan (mcui tutup dialog sendiri bila "conn" 0), kiraan log baru.
 void dialogs_reset();
 

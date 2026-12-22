@@ -1,0 +1,10 @@
+--- a/src/Code/Audio/AEGlobalWeaponAudioEntity.cpp
++++ b/src/Code/Audio/AEGlobalWeaponAudioEntity.cpp
+@@ -235,6 +235,7 @@
+     case 1:
+         if (LastTime + Delay <= CTimer::GetTimeInMilliseconds())
+         {
++            if (mc_samp_sp_disabled(MC_SP_AMBIENT_GUNFIRE)) { State = 0; break; }
+             playerPos = FindPlayerCoors(-1);
+             playerPos -= m_pGunFirePhysical->GetPosition();
+             fMag = playerPos.Magnitude();

@@ -901,6 +901,11 @@ void velocity(float x, float y, float z)
     mc_samp_log("FAKE velocity %.3f %.3f %.3f", x, y, z);
 }
 
+void drunk_steering(bool strong)
+{
+    mc_samp_log("FAKE drunk_steering strong %d", (int)strong);
+}
+
 void weapon_skill(int32_t type, uint16_t level)
 {
     mc_samp_log("FAKE weapon_skill type %d level %u", (int)type, (unsigned)level);

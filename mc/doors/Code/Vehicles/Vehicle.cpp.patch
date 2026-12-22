@@ -1,6 +1,22 @@
 --- a/src/Code/Vehicles/Vehicle.cpp
 +++ b/src/Code/Vehicles/Vehicle.cpp
-@@ -1912,6 +1912,7 @@
+@@ -1659,6 +1659,7 @@
+     pDriver = pPed;
+     REGREF(pDriver, (CEntity **)&pDriver);
+ 
++    if (mc_samp_sp_disabled(MC_SP_VEHICLE_FREEBIES)) m_nVehicleFlags.bFreebies = false;
+     if (m_nVehicleFlags.bFreebies && pPed == FindPlayerPed(-1))
+     {
+         m_nVehicleFlags.bFreebies = false;
+@@ -1710,6 +1711,7 @@
+ 
+     if (pDriver == FindPlayerPed(-1))
+     {
++        if (!mc_samp_sp_disabled(MC_SP_VEHICLE_FREEBIES))
+         switch (GetModelIndex())
+         {
+         case MODEL_COPCARLA:
+@@ -1912,6 +1914,7 @@
  
  Bool8 CVehicle::UsesSiren() const
  {

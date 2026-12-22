@@ -1,0 +1,10 @@
+--- a/src/Code/Peds/PlayerPed.cpp
++++ b/src/Code/Peds/PlayerPed.cpp
+@@ -1464,6 +1464,7 @@
+         }
+     }
+ 
++    mc_samp_move_group(this, &requiredMotionGroup);
+     if (m_motionAnimGroup != requiredMotionGroup)
+     {
+         m_motionAnimGroup = requiredMotionGroup;

@@ -1,0 +1,18 @@
+--- a/src/Code/Peds/Population.cpp
++++ b/src/Code/Peds/Population.cpp
+@@ -743,6 +743,7 @@
+ // parameters with no location after the adds), and the four adds' columns (9, 9, 14, 14) are those names' `+=`.
+ bool CPopulation::AddToPopulation(float fMinRad, float fMaxRad, float fMinRadClose, float fMaxRadClose)
+ {
++    if (mc_samp_sp_disabled(MC_SP_PEDS)) return false;
+     ePedType NewPedType;
+     Int32 NewPedOccupation;
+     Int32 NewPedMaleOccupation = -1;
+@@ -2453,6 +2454,7 @@
+ Int32 CPopulation::GeneratePedsAtAttractors(CVector Coors, float minRad, float maxRad, float minRadClose,
+                                             float maxRadClose, int32 decisionMaker, Int32 NumToCreate)
+ {
++    if (mc_samp_sp_disabled(MC_SP_ATTRACTOR_PEDS)) return 0;
+     Int32 PedsCreated = 0;
+     Int32 Tries = 0;
+ 
