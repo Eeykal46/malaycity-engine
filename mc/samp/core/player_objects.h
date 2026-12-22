@@ -18,6 +18,7 @@ constexpr int PlayerObjectSlots = 10;  // MAX_PLAYER_ATTACHED_OBJECTS
 struct PlayerObject
 {
     int32_t model = 0;  // model GTA dipakai (tiada maklumat / ped / kenderaan = tanda soal 18631)
+    int32_t server_model = 0;  // model dari server (S13: OnPlayerEditAttachedObject mesti sama dengan slot server)
     int bone = 0;       // tulang SA-MP 1-18
     int gta_bone = 0;   // tag tulang GTA (BONETAG_*)
     float offset[3] = {0.0f, 0.0f, 0.0f};
@@ -39,6 +40,9 @@ void register_player_object_rpcs(RakClientInterface *k);
 // Semua slot yang ada sekarang (turutan pemain, slot). Pulangkan bilangan ditulis ke out (paling banyak max).
 size_t player_objects_list(PlayerObjectRef *out, size_t max);
 size_t player_objects_count();
+// S13 editor (EditAttachedObject): slot untuk diubah (offset / putaran / skala dibaca jambatan setiap frame, versi
+// kekal = objek GTA tak dicipta semula). NULL = slot kosong.
+PlayerObject *player_object_slot(uint16_t player, int slot);
 // Pemain lain keluar strim / keluar server: slot dia dibuang (server hantar semula bila stream masuk, macam open.mp
 // ObjectComponent::onPlayerStreamIn).
 void player_objects_clear(uint16_t player);

@@ -144,10 +144,15 @@
 // + lampu jalan / lampu isyarat (1226, 1297, 1283, 1315) dalam 300 m hilang; buang sama sekali lagi (diabai), jejari
 // salah (diabai), semua model di bawah peta (tiada); dinding timur jarak lukis 500 + dinding barat (objek pemain) jarak
 // 50; kamera tembus kedua-dua dinding; dinding dibuang (bangunan kekal hilang sampai keluar server).
+// S13: pilih + edit objek. Taip /s13: ketik tong sampah di utara (mod pilih, tiada notis) = editor dibuka: seret X / Y /
+// Z, ROTATE, SAVE (server segerakkan setiap kemas kini macam contoh wiki); ketik dinding (objek pemain), alih, CANCEL =
+// skrip pulangkan; topi keledar di kepala (SCALE ada), SAVE; mod pilih ditutup server selepas 3 s; ketik langit (tiada
+// apa) + ESC dalam panel kekunci; tong diedit lagi lalu dimusnahkan server (bar tutup sendiri). Setiap edit tunggu
+// sampai 90 s. Server cetak OnPlayerSelectObject / OnPlayerEditObject / OnPlayerEditAttachedObject.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S12f"
+#define TEST_PHASE "S13"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -233,7 +238,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e", "s12f"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e", "s12f", "s13"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -4922,6 +4927,240 @@ public TestS12fStep(playerid)
     return 1;
 }
 
+// ---- S13 pilih + edit objek ----
+// SelectObject (RPC 27) -> OnPlayerSelectObject, EditObject / EditPlayerObject (RPC 117) -> OnPlayerEditObject,
+// EditAttachedObject (RPC 116) -> OnPlayerEditAttachedObject, CancelEdit (RPC 28). Aliran sama macam skrip peta biasa:
+// pilih -> terus edit; kemas kini (EDIT_RESPONSE_UPDATE) disegerakkan supaya pemain lain nampak (contoh wiki SA-MP);
+// batal = skrip pulangkan kedudukan asal (client biarkan objek di tempat akhir). "moved" = beza dari kedudukan asal.
+
+#define S13_WAIT 90000
+
+new S13Obj = INVALID_OBJECT_ID, S13PObj[MAX_PLAYERS] = {INVALID_OBJECT_ID, ...};
+new Float:S13Old[MAX_PLAYERS][6], S13Updates[MAX_PLAYERS];
+
+forward TestS13Step(playerid, step);
+forward TestS13Timeout(playerid, step);
+
+stock S13Go(playerid, step, delay)
+{
+    SetPVarInt(playerid, "s13", step);
+    SetTimerEx("TestS13Step", delay, false, "ii", playerid, step);
+}
+
+stock S13Destroy(playerid)
+{
+    if (S13Obj != INVALID_OBJECT_ID)
+    {
+        DestroyObject(S13Obj);
+        S13Obj = INVALID_OBJECT_ID;
+    }
+    if (S13PObj[playerid] != INVALID_OBJECT_ID)
+    {
+        DestroyPlayerObject(playerid, S13PObj[playerid]);
+        S13PObj[playerid] = INVALID_OBJECT_ID;
+    }
+    RemovePlayerAttachedObject(playerid, 0);
+}
+
+public TestS13Step(playerid, step)
+{
+    if (!IsPlayerConnected(playerid) || GetPVarInt(playerid, "s13") != step)
+    {
+        return 0;
+    }
+    switch (step)
+    {
+        case 1:
+        {
+            new Float:x, Float:y, Float:z;
+            S13Destroy(playerid);
+            GetPlayerPos(playerid, x, y, z);
+            S13Obj = CreateObject(1337, x + 1.0, y + 4.0, z - 0.3, 0.0, 0.0, 30.0);
+            S13PObj[playerid] = CreatePlayerObject(playerid, 19353, x - 3.0, y + 5.0, z + 0.75, 0.0, 0.0, 90.0);
+            SelectObject(playerid);
+            printf("[TEST S13] step 1: objects %d (bin 1337, global) + %d (wall 19353, player object), select mode on",
+                   S13Obj, S13PObj[playerid]);
+            S5bSay(playerid, "[TEST S13] step 1: select mode on: tap the wheelie bin north of you");
+        }
+        case 2:
+        {
+            GetObjectPos(S13Obj, S13Old[playerid][0], S13Old[playerid][1], S13Old[playerid][2]);
+            GetObjectRot(S13Obj, S13Old[playerid][3], S13Old[playerid][4], S13Old[playerid][5]);
+            S13Updates[playerid] = 0;
+            EditObject(playerid, S13Obj);
+            S5bSay(playerid, "[TEST S13] step 2: drag the X / Y / Z boxes, press ROTATE and drag again, then SAVE");
+        }
+        case 3:
+        {
+            SelectObject(playerid);
+            S5bSay(playerid, "[TEST S13] step 3: select mode on again: tap the wall in the north west (player object)");
+        }
+        case 4:
+        {
+            GetPlayerObjectPos(playerid, S13PObj[playerid], S13Old[playerid][0], S13Old[playerid][1], S13Old[playerid][2]);
+            GetPlayerObjectRot(playerid, S13PObj[playerid], S13Old[playerid][3], S13Old[playerid][4], S13Old[playerid][5]);
+            S13Updates[playerid] = 0;
+            EditPlayerObject(playerid, S13PObj[playerid]);
+            S5bSay(playerid, "[TEST S13] step 4: move the wall, then CANCEL (the server puts it back)");
+        }
+        case 5:
+        {
+            SetPlayerAttachedObject(playerid, 0, 18645, 2, 0.07, 0.0, 0.0, 88.0, 75.0, 0.0);
+            EditAttachedObject(playerid, 0);
+            S5bSay(playerid, "[TEST S13] step 5: the helmet on your head: press SCALE and drag, then SAVE");
+        }
+        case 6:
+        {
+            SelectObject(playerid);
+            S5bSay(playerid, "[TEST S13] step 6: select mode on, the server closes it in 3 seconds");
+            S13Go(playerid, 7, 3000);
+            return 1;
+        }
+        case 7:
+        {
+            CancelEdit(playerid);
+            S5bSay(playerid, "[TEST S13] step 7: the server closed select mode (ESC is gone from the key panel)");
+            S13Go(playerid, 8, 1500);
+            return 1;
+        }
+        case 8:
+        {
+            SelectObject(playerid);
+            S5bSay(playerid, "[TEST S13] step 8: tap the sky (nothing happens), then open the key panel and press ESC");
+            S13Go(playerid, 9, 8000);  // ESC tiada RPC dalam SA-MP: server tak tahu
+            return 1;
+        }
+        case 9:
+        {
+            EditObject(playerid, S13Obj);
+            S5bSay(playerid, "[TEST S13] step 9: the bin is in the editor again, the server destroys it in 3 seconds");
+            S13Go(playerid, 10, 3000);
+            return 1;
+        }
+        case 10:
+        {
+            DestroyObject(S13Obj);
+            S13Obj = INVALID_OBJECT_ID;
+            S5bSay(playerid, "[TEST S13] step 10: the bin is destroyed, the editor closes by itself");
+            S13Go(playerid, 11, 2000);
+            return 1;
+        }
+        default:
+        {
+            S13Destroy(playerid);
+            SetPVarInt(playerid, "s13", 99);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S13] done");
+            printf("[TEST S13] done: id %d, all S13 steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    SetTimerEx("TestS13Timeout", S13_WAIT, false, "ii", playerid, step);
+    return 1;
+}
+
+public TestS13Timeout(playerid, step)
+{
+    if (!IsPlayerConnected(playerid) || GetPVarInt(playerid, "s13") != step)
+    {
+        return 0;
+    }
+    printf("[TEST S13] step %d: no answer in %d s, next step", step, S13_WAIT / 1000);
+    // pilih tak dijawab = langkau edit objek tu juga; editor / mod pilih yang masih dibuka ditutup
+    CancelEdit(playerid);
+    S13Go(playerid, step == 1 || step == 3 ? step + 2 : step + 1, 500);
+    return 1;
+}
+
+public OnPlayerSelectObject(playerid, type, objectid, modelid, Float:fX, Float:fY, Float:fZ)
+{
+    new step = GetPVarInt(playerid, "s13");
+    if (step < 1 || step > 11)
+    {
+        return 0;
+    }
+    printf("[TEST S13] OnPlayerSelectObject id %d: %s object %d, model %d at %.2f, %.2f, %.2f, step %d", playerid,
+           type == SELECT_OBJECT_PLAYER_OBJECT ? ("player") : ("global"), objectid, modelid, fX, fY, fZ, step);
+    if ((step == 1 && type == SELECT_OBJECT_GLOBAL_OBJECT && objectid == S13Obj) ||
+        (step == 3 && type == SELECT_OBJECT_PLAYER_OBJECT && objectid == S13PObj[playerid]))
+    {
+        S13Go(playerid, step + 1, 500);
+    }
+    return 1;
+}
+
+public OnPlayerEditObject(playerid, playerobject, objectid, response, Float:fX, Float:fY, Float:fZ, Float:fRotX,
+                          Float:fRotY, Float:fRotZ)
+{
+    new step = GetPVarInt(playerid, "s13");
+    if (step < 1 || step > 11)
+    {
+        return 0;
+    }
+    if (response == EDIT_RESPONSE_UPDATE)
+    {
+        S13Updates[playerid]++;
+    }
+    else
+    {
+        printf("[TEST S13] OnPlayerEditObject id %d: %s object %d %s after %d updates, moved %.2f, %.2f, %.2f, rot %.1f, %.1f, %.1f, step %d",
+               playerid, playerobject ? ("player") : ("global"), objectid,
+               response == EDIT_RESPONSE_FINAL ? ("SAVED") : ("CANCELLED"), S13Updates[playerid],
+               fX - S13Old[playerid][0], fY - S13Old[playerid][1], fZ - S13Old[playerid][2], fRotX, fRotY, fRotZ, step);
+    }
+    if (response == EDIT_RESPONSE_CANCEL)
+    {
+        fX = S13Old[playerid][0];
+        fY = S13Old[playerid][1];
+        fZ = S13Old[playerid][2];
+        fRotX = S13Old[playerid][3];
+        fRotY = S13Old[playerid][4];
+        fRotZ = S13Old[playerid][5];
+    }
+    if (playerobject)
+    {
+        SetPlayerObjectPos(playerid, objectid, fX, fY, fZ);
+        SetPlayerObjectRot(playerid, objectid, fRotX, fRotY, fRotZ);
+    }
+    else
+    {
+        SetObjectPos(objectid, fX, fY, fZ);
+        SetObjectRot(objectid, fRotX, fRotY, fRotZ);
+    }
+    if (response != EDIT_RESPONSE_UPDATE && (step == 2 || step == 4))
+    {
+        S13Go(playerid, step + 1, 1500);
+    }
+    return 1;
+}
+
+public OnPlayerEditAttachedObject(playerid, response, index, modelid, boneid, Float:fOffsetX, Float:fOffsetY,
+                                  Float:fOffsetZ, Float:fRotX, Float:fRotY, Float:fRotZ, Float:fScaleX, Float:fScaleY,
+                                  Float:fScaleZ)
+{
+    new step = GetPVarInt(playerid, "s13");
+    if (step < 1 || step > 11)
+    {
+        return 0;
+    }
+    printf("[TEST S13] OnPlayerEditAttachedObject id %d: slot %d %s, model %d, bone %d, offset %.2f, %.2f, %.2f, rot %.1f, %.1f, %.1f, scale %.2f, %.2f, %.2f, step %d",
+           playerid, index, response ? ("SAVED") : ("CANCELLED"), modelid, boneid, fOffsetX, fOffsetY, fOffsetZ, fRotX,
+           fRotY, fRotZ, fScaleX, fScaleY, fScaleZ, step);
+    if (response)
+    {
+        SetPlayerAttachedObject(playerid, index, modelid, boneid, fOffsetX, fOffsetY, fOffsetZ, fRotX, fRotY, fRotZ,
+                                fScaleX, fScaleY, fScaleZ);
+    }
+    else
+    {
+        SetPlayerAttachedObject(playerid, 0, 18645, 2, 0.07, 0.0, 0.0, 88.0, 75.0, 0.0);
+    }
+    if (step == 5)
+    {
+        S13Go(playerid, 6, 2000);
+    }
+    return 1;
+}
+
 // ---- S11d gambar model (fon 5) ----
 // TextDrawSetPreviewModel / Rot / VehCol: medan RPC papar (134), jadi ubah = papar semula (macam SA-MP + open.mp).
 // Telefon lukis model ke tekstur 256 x 256 (pintu #1, awal frame) lalu lukis macam sprite. Kiri = ped (global), tengah =
@@ -5873,6 +6112,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         printf("[TEST S11B] sequence started by /s11b (id %d)", playerid);
         SetPVarInt(playerid, "s11b", 1);
         SetTimerEx("TestS11bStep", 1000, false, "i", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s13", true))
+    {
+        new now = GetPVarInt(playerid, "s13");
+        if (now > 0 && now < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S13] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S13] /s13 received: the object editor test starts");
+        printf("[TEST S13] sequence started by /s13 (id %d)", playerid);
+        S13Go(playerid, 1, 1000);
         return 1;
     }
     if (!strcmp(cmdtext, "/s12f", true))

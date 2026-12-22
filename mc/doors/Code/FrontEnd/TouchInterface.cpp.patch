@@ -1,0 +1,10 @@
+--- a/src/Code/FrontEnd/TouchInterface.cpp
++++ b/src/Code/FrontEnd/TouchInterface.cpp
+@@ -1230,6 +1230,7 @@
+ 
+     for (int ndxTouch = 0; ndxTouch < m_nMaxTouches; ndxTouch++)
+     {
++        if (mc_samp_touch(ndxTouch)) continue;
+         if (IsTouchDown(ndxTouch) && !m_bTouchDown[ndxTouch])
+         {
+             CWidget *pTouchedWidget = NULL;

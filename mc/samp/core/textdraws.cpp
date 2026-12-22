@@ -30,6 +30,7 @@
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
+#include "object_edit.h"
 #include "text.h"
 
 #include <array>
@@ -54,6 +55,7 @@ uint32_t HoverAbgr;
 std::array<bool, MaxTextDraws> Hovered{};
 bool AnyHovered;
 int TouchTop = -1;  // textdraw atas (id terbesar) di bawah jari sekarang, -1 = tiada (log gerak bila bertukar)
+bool EditorTouch;   // S13: sentuhan ni diserahkan kepada editor objek (tiada textdraw di bawah jari)
 unsigned SelectLogs, TouchLogs;
 
 bool log_ok(unsigned &count, const char *what)
@@ -282,6 +284,9 @@ void stop_select()
     const bool was = Selecting;
     Selecting = false;
     clear_hover();
+    if (EditorTouch)
+        object_edit_touch(EditFingers - 1, false, 0.0f, 0.0f);  // lapisan #tds hilang: tiada fasa angkat lagi
+    EditorTouch = false;
     if (was)
         mc_ui_send("tds", "0");
 }
@@ -492,6 +497,12 @@ void textdraws_ui_touch(const char *args)
     float sw = 0.0f, sh = 0.0f;
     game::screen_size(sw, sh);
     const int px = (int)(x * sw), py = (int)(y * sh);
+    if (EditorTouch)
+    {
+        object_edit_touch(EditFingers - 1, phase < 2, x * sw, y * sh);
+        EditorTouch = phase < 2;
+        return;
+    }
     char name[48] = "no selectable textdraw";
     if (phase == 3)
     {
@@ -500,6 +511,13 @@ void textdraws_ui_touch(const char *args)
     }
     const int before = TouchTop;
     const int top = hover_at(px, py);
+    if (phase == 0 && top < 0 && object_edit_wants_touch())
+    {
+        // S13: editor objek / mod pilih objek hidup serentak: sentuhan di luar textdraw = pemegang / objek
+        EditorTouch = true;
+        object_edit_touch(EditFingers - 1, true, x * sw, y * sh);
+        return;
+    }
     if (top >= 0)
         name_of((uint16_t)top, name, sizeof(name));
     if (phase == 0 || (phase == 1 && top != before))

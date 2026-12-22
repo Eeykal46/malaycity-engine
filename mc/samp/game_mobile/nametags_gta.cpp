@@ -69,7 +69,6 @@ CRGBA color(uint32_t rgba)
     return CRGBA((uint8)(rgba >> 24), (uint8)(rgba >> 16), (uint8)(rgba >> 8), (uint8)rgba);
 }
 
-// atlas alfa 8-bit -> tekstur RW 8888 (RGB putih: susunan bait RGBA / BGRA tak penting, alfa bait ke-4 dua-dua)
 bool upload(const mcsamp::Font &font)
 {
     if (Atlas && AtlasGeneration == font.generation())
@@ -82,40 +81,13 @@ bool upload(const mcsamp::Font &font)
         Atlas = NULL;
     }
     const int w = font.atlas_width(), h = font.atlas_height();
-    RwRaster *raster = RwRasterCreate(w, h, 32, rwRASTERTYPETEXTURE | rwRASTERFORMAT8888);
-    RwUInt8 *pixels = raster ? RwRasterLock(raster, 0, rwRASTERLOCKWRITE | rwRASTERLOCKNOFETCH) : NULL;
-    if (!pixels)
+    Atlas = mcsamp::game::alpha_texture(font.atlas(), w, h);
+    if (!Atlas)
     {
-        if (raster)
-            RwRasterDestroy(raster);
         AtlasFailed = true;
         mc_samp_log("nametags: atlas texture %dx%d could not be created, name tags are not drawn", w, h);
         return false;
     }
-    const int stride = RwRasterGetStride(raster);
-    const uint8_t *alpha = font.atlas();
-    for (int y = 0; y < h; ++y)
-    {
-        RwUInt8 *row = pixels + (size_t)y * stride;
-        for (int x = 0; x < w; ++x)
-        {
-            row[x * 4 + 0] = 255;
-            row[x * 4 + 1] = 255;
-            row[x * 4 + 2] = 255;
-            row[x * 4 + 3] = alpha[(size_t)y * w + x];
-        }
-    }
-    RwRasterUnlock(raster);
-    Atlas = RwTextureCreate(raster);
-    if (!Atlas)
-    {
-        RwRasterDestroy(raster);
-        AtlasFailed = true;
-        mc_samp_log("nametags: RwTextureCreate failed, name tags are not drawn");
-        return false;
-    }
-    RwTextureSetFilterMode(Atlas, rwFILTERLINEAR);
-    RwTextureSetAddressing(Atlas, rwTEXTUREADDRESSCLAMP);
     AtlasGeneration = font.generation();
     mc_samp_log("nametags: atlas texture %dx%d (font %.1f px, screen %dx%d)", w, h, font.size(),
                 (int)RsGlobal.screenWidth, (int)RsGlobal.screenHeight);
@@ -155,6 +127,41 @@ namespace mcsamp
 {
 namespace game
 {
+// atlas alfa 8-bit -> tekstur RW 8888 (RGB putih: susunan bait RGBA / BGRA tak penting, alfa bait ke-4 dua-dua)
+RwTexture *alpha_texture(const uint8_t *alpha, int width, int height)
+{
+    RwRaster *raster = RwRasterCreate(width, height, 32, rwRASTERTYPETEXTURE | rwRASTERFORMAT8888);
+    RwUInt8 *pixels = raster ? RwRasterLock(raster, 0, rwRASTERLOCKWRITE | rwRASTERLOCKNOFETCH) : NULL;
+    if (!pixels)
+    {
+        if (raster)
+            RwRasterDestroy(raster);
+        return NULL;
+    }
+    const int stride = RwRasterGetStride(raster);
+    for (int y = 0; y < height; ++y)
+    {
+        RwUInt8 *row = pixels + (size_t)y * stride;
+        for (int x = 0; x < width; ++x)
+        {
+            row[x * 4 + 0] = 255;
+            row[x * 4 + 1] = 255;
+            row[x * 4 + 2] = 255;
+            row[x * 4 + 3] = alpha[(size_t)y * width + x];
+        }
+    }
+    RwRasterUnlock(raster);
+    RwTexture *t = RwTextureCreate(raster);
+    if (!t)
+    {
+        RwRasterDestroy(raster);
+        return NULL;
+    }
+    RwTextureSetFilterMode(t, rwFILTERLINEAR);
+    RwTextureSetAddressing(t, rwTEXTUREADDRESSCLAMP);
+    return t;
+}
+
 void draw_nametags()
 {
     const ServerSettings &t = settings();

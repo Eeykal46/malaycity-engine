@@ -12,6 +12,7 @@
 #include "../core/player_state.h"
 #include "../core/samp_core.h"
 #include "../core/textdraws.h"
+#include "../core/object_edit.h"
 #include "../core/objects.h"
 #include "../core/world.h"
 
@@ -145,6 +146,7 @@ extern "C" void mc_samp_every_frame(void)
     mcsamp::textdraws_process();     // S11c: mod pilih TextDraw = HUD + kawalan GTA disorok (textdraw_select_frame);
                                      // S11d: gambar model fon 5 dilukis ke tekstur (sebelum kamera utama)
     mcsamp::objects_process();       // S12a: MoveObject (matriks + laju sebelum fizik GTA frame ni)
+    mcsamp::object_edit_process();   // S13: editor objek (kemas kini berkala, sasaran hilang) + mod pilih objek
     mcsamp::trace_stage("SA-MP frame: server world (time, weather)");
     apply_server_world();
     // pengesan crash: crash lepas ni = dalam GTA (dunia, fizik, render), backtrace tunjuk fungsi GTA
@@ -159,6 +161,7 @@ extern "C" void mc_samp_after_game_process(void)
     mcsamp::trace_stage("SA-MP after game process: removed buildings, object camera");
     mcsamp::game::buildings_process();
     mcsamp::game::objects_after_process();
+    mcsamp::game::object_edit_after_process();  // S13: butang tindakan GTA disorok semasa edit / pilih objek
     mcsamp::trace_stage("GTA render (after the SA-MP after game process)");
 }
 
@@ -167,11 +170,18 @@ extern "C" void mc_samp_draw_2d(void)
     if (!mc_samp_active())
         return;
 
-    mcsamp::trace_stage("SA-MP 2D: nametags + textdraws + status text");
+    mcsamp::trace_stage("SA-MP 2D: nametags + textdraws + object editor + status text");
     if (!gMobileMenu.IsActive())
     {
         mcsamp::game::draw_nametags();  // S3: nametag gaya B, di bawah teks GTA (CFont dilukis lepas ni)
         mcsamp::game::draw_textdraws();  // S11b: textdraw server di atas nametag (R5: semua id, turutan id)
+        mcsamp::game::draw_object_edit();  // S13: pemegang X / Y / Z editor objek, kurungan mod pilih objek
+    }
+    if (mcsamp::object_editing())
+    {
+        // bar editor mcui duduk di tempat teks status ni
+        mcsamp::trace_stage("GTA render (after SA-MP 2D)");
+        return;
     }
 
     char status[120], text[200];

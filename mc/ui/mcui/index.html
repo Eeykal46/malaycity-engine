@@ -104,11 +104,38 @@ body.kb #kf,body.kbj #kf,body.sp #kf,body.pn #kf,body.mdl #kf{visibility:hidden}
 #mnRows{overflow-y:auto;display:flex;flex-direction:column;gap:2px}
 #mn .btns{display:flex;gap:8px;margin-top:6px}
 
-/* ---------- 4. SelectObject ---------- */
-#se{position:fixed;inset:0;z-index:40}
-#seBox{position:fixed;border:2px solid var(--red);border-radius:10px;box-shadow:0 0 18px rgba(255,46,77,.6);pointer-events:none}
-#se .bar{position:fixed;left:0;right:0;bottom:16px;display:flex;justify-content:center;gap:10px}
-#se .bar .pill{background:rgba(12,6,8,.86)}
+/* ---------- 4. editor objek SA-MP S13 (EditObject / EditAttachedObject) ----------
+   Pilihan user gaya A (22 Dis 2026, demo tools/demo/demo_objedit.py A): bar bawah + pil nilai semasa menyeret. Pemegang
+   X / Y / Z atas objek + kurungan mod pilih objek dilukis dalam GTA (mc/samp/core/gizmo.cpp), bukan di sini. */
+#oe{position:fixed;inset:0;z-index:22;pointer-events:none}
+#oe.hide,body.spw #oe,body.mdl #oe,body.cb #oe,body.kb #oe,body.kbj #oe{display:none}
+#oe .f,#oe .f:before,#oeV,#oeV:before{   /* bukan pada #oe: var(--k) mesti dikira pada elemen sendiri */
+  --cut:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k));
+  --ring:polygon(evenodd,var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k),var(--k) 0,
+    calc(var(--k) + .41px) 1px,1px calc(var(--k) + .41px),1px calc(100% - 1px),calc(100% - var(--k) - .41px) calc(100% - 1px),
+    calc(100% - 1px) calc(100% - var(--k) - .41px),calc(100% - 1px) 1px,calc(var(--k) + .41px) 1px,var(--k) 0)}
+#oeB{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:16px;pointer-events:auto;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#oeB .b{--k:8px;position:relative;width:44px;height:44px;flex:none;filter:drop-shadow(1px 2px 0 rgba(0,0,0,.45));
+  -webkit-tap-highlight-color:transparent}
+#oeB .b.hide{display:none}
+#oeB .b:after{content:"";position:absolute;inset:-8px -8px -16px}   /* kawasan sentuh: separuh jurang + teks bawah butang */
+#oeB .f{position:absolute;inset:0;background:rgba(10,4,8,.82);clip-path:var(--cut);display:flex;align-items:center;justify-content:center}
+#oeB .f:before{content:"";position:absolute;inset:0;background:rgba(255,46,77,.6);clip-path:var(--ring)}
+#oeB .b.on{filter:drop-shadow(0 0 7px rgba(255,46,77,.55))}
+#oeB .b.on .f{background:var(--red)}
+#oeB .b.on .f:before{display:none}
+#oeB .b:active .f{filter:brightness(.72)}
+#oeB svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#oeB .b.on svg{stroke:#000}
+#oeB .c{position:absolute;left:-10px;right:-10px;top:calc(100% + 3px);text-align:center;font:400 9px McMono,monospace;letter-spacing:.1em;
+  color:#F5F5F7;text-shadow:0 0 3px #000,0 1px 2px #000}
+#oeV{--k:6px;position:absolute;left:50%;top:62px;transform:translate(-50%,-50%);height:25px;padding:0 12px;display:flex;align-items:center;
+  gap:8px;isolation:isolate;font:400 13px McMono,monospace;letter-spacing:.06em;white-space:nowrap;color:#F5F5F7;
+  clip-path:var(--cut);background:rgba(8,4,6,.9)}
+#oeV.hide{display:none}
+#oeV:before{content:"";position:absolute;inset:0;background:rgba(255,46,77,.75);clip-path:var(--ring)}
+#oeV b{font:900 12px McTek,Impact,sans-serif}
 
 /* ---------- 5. tetapan suara ---------- */
 #vc .panel{position:fixed;left:max(16px,4vw);right:max(16px,4vw);top:44px;bottom:10px;padding:12px;display:flex;gap:14px}
@@ -373,20 +400,6 @@ body.gl2 .gat.gx{text-shadow:2px 0 rgba(255,46,77,.6),-2px 0 rgba(62,230,255,.45
 #isl .msg{text-transform:none;letter-spacing:.02em}   /* isi PM pemain: huruf asal */
 #isl .ch,#isl .rp{border-radius:0;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
 #isl .rp{color:#000;font-family:McTek,Impact,sans-serif;font-weight:900;letter-spacing:.5px}
-/* 16. SelectObject gaya A: bucu kurungan merah + tag label, bar bawah */
-#seBox{border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 0 5px rgba(255,46,77,.8));--k:16px;--t:3px;
-  background:
-    linear-gradient(var(--red),var(--red)) left top/var(--k) var(--t) no-repeat,linear-gradient(var(--red),var(--red)) left top/var(--t) var(--k) no-repeat,
-    linear-gradient(var(--red),var(--red)) right top/var(--k) var(--t) no-repeat,linear-gradient(var(--red),var(--red)) right top/var(--t) var(--k) no-repeat,
-    linear-gradient(var(--red),var(--red)) left bottom/var(--k) var(--t) no-repeat,linear-gradient(var(--red),var(--red)) left bottom/var(--t) var(--k) no-repeat,
-    linear-gradient(var(--red),var(--red)) right bottom/var(--k) var(--t) no-repeat,linear-gradient(var(--red),var(--red)) right bottom/var(--t) var(--k) no-repeat}
-#seBox:before{content:attr(data-l);position:absolute;left:0;bottom:calc(100% + 6px);white-space:nowrap;background:var(--red);color:#000;
-  font-family:McMono,monospace;font-size:11.5px;letter-spacing:1.5px;padding:3px 8px;line-height:1.2}
-#se .bar{align-items:center;gap:8px}
-#se .bar .pill.gahint{height:32px;border:0;border-radius:0;padding:0 18px;background:linear-gradient(180deg,#0d0709,#030203);position:relative;
-  clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);font-family:McMono,monospace;font-weight:400;font-size:12.5px;letter-spacing:.5px}
-#se .bar .pill.gahint:after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--red),transparent)}
-#se .bar .gabtn{background:rgba(10,4,8,.92);height:32px}
 /* S2. skrin pilih kelas SA-MP (user pilih demo A2 gaya launcher 10 Dis 2026: tools/demo/demo_spawn.html ?v=A3).
    Kelas + skin dalam pulau atas (#isl gaya launcher), butang gaya A app lama (spawn.cpp) di tengah bawah:
    < gelap, SPAWN merah, > gelap. Native "spawn" buka/tutup; tekan -> sp_prev / sp_spawn / sp_next */
@@ -503,7 +516,8 @@ body.dlo #isl{display:none!important}   /* dialog dibuka: tajuk sudah dlm dialog
 .k13.esc .pl{box-shadow:0 2.5px 0 rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1.5px 0 rgba(0,0,0,.6),
   0 0 0 1.5px rgba(255,46,77,.85),0 0 14px rgba(255,46,77,.55)}
 .k13.esc.dn .pl{box-shadow:inset 0 0 0 1px rgba(255,46,77,.35),inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1.5px rgba(255,46,77,.85)}
-body.tds.spw:not(.mdl):not(.cb):not(.kb):not(.kbj) #kp:not(.hide){display:flex}
+body.tds.spw:not(.mdl):not(.cb):not(.kb):not(.kbj) #kp:not(.hide),
+body.so.spw:not(.mdl):not(.cb):not(.kb):not(.kbj) #kp:not(.hide){display:flex}   /* so: mod pilih objek S13 */
 #tds{position:fixed;inset:0;z-index:1;touch-action:none}
 body.tds:not(.cb) #ch{pointer-events:none}   /* ketik teks chat dikesan dalam #tds (kawasan chHot, sama macam biasa) */
 
@@ -517,7 +531,7 @@ body.tds:not(.cb) #ch{pointer-events:none}   /* ketik teks chat dikesan dalam #t
 @font-face{font-family:LInter;src:url(../launcher/media/fonts/inter-latin-600-normal.woff2);font-weight:600}
 @font-face{font-family:LInter;src:url(../launcher/media/fonts/inter-latin-700-normal.woff2);font-weight:700}   /* S10 gaya B */
 #gx{position:fixed;inset:0;z-index:21;pointer-events:none}
-#gx.hide,body.spw #gx,body.mdl #gx,body.cb #gx,body.kb #gx,body.kbj #gx{display:none}
+#gx.hide,body.spw #gx,body.mdl #gx,body.cb #gx,body.kb #gx,body.kbj #gx,body.oed #gx{display:none}   /* oed: edit / pilih objek */
 #gw{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
 #gwp{fill:none;stroke:rgba(255,46,77,.9);stroke-width:1}
 #gdot{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
@@ -944,10 +958,16 @@ body.pm .pill:active,body.pm .round:active{transform:none}
   </div>
 </div>
 
-<!-- 4. SelectObject -->
-<div id="se" class="hide">
-  <div id="seBox" class="hide"></div>
-  <div class="bar"><div class="pill gahint" id="seInfo">Touch an object to select it</div><div class="gabtn" id="seCancel">Cancel</div></div>
+<!-- 4. editor objek S13 gaya A: bar bawah + nilai semasa menyeret (C++ object_edit.cpp "oe" / "oev") -->
+<div id="oe" class="hide">
+  <div id="oeV" class="hide"></div>
+  <div id="oeB">
+    <div class="b" data-n="0"><div class="f"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div><div class="c">CANCEL</div></div>
+    <div class="b" data-n="1"><div class="f"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></div><div class="c">MOVE</div></div>
+    <div class="b" data-n="2"><div class="f"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20.4 3.2v4.4H16"/></svg></div><div class="c">ROTATE</div></div>
+    <div class="b hide" data-n="3" id="oeSc"><div class="f"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 13h7v7M12 12l5-5M13 7h4v4"/></svg></div><div class="c">SCALE</div></div>
+    <div class="b on" data-n="4"><div class="f"><svg viewBox="0 0 24 24"><path d="M4 4h13l3 3v13H4zM8 4v5h7V4M8 20v-6h8v6"/></svg></div><div class="c">SAVE</div></div>
+  </div>
 </div>
 
 <!-- 5. tetapan suara -->
@@ -1087,10 +1107,10 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 // buang kod warna SA-MP {RRGGBB} & GTA ~r~
 function clean(s){return String(s||'').replace(/\{[0-9a-fA-F]{6}\}/g,'').replace(/~[a-zA-Z]~/g,'').trim()}
 
-var S={conn:false,count:0,sb:false,mn:false,se:false,vc:false,me:-1,players:[],srv:'',menu:null,menuSel:-1,vcData:null,tab:0,tds:false};
+var S={conn:false,count:0,sb:false,mn:false,oe:false,so:false,vc:false,me:-1,players:[],srv:'',menu:null,menuSel:-1,vcData:null,tab:0,tds:false};
 
 /* ---------- modal & kawasan panas ---------- */
-function anyModal(){return S.sb||S.mn||S.se||S.vc||S.dl||S.cb||S.he||S.gs||S.mp}
+function anyModal(){return S.sb||S.mn||S.vc||S.dl||S.cb||S.he||S.gs||S.mp}
 var lastModal=null;
 // S11c: mod pilih TextDraw = native modal juga (WebView ambil semua sentuhan, lapisan #tds) tanpa body.mdl (panel kekunci kekal)
 function syncModal(){var m=anyModal();document.body.classList.toggle('mdl',!!m);var n=!!(m||S.tds);if(n!==lastModal){lastModal=n;try{NAT&&NAT.setModal(n)}catch(e){}}updHot();island()}
@@ -1111,6 +1131,8 @@ function chHot(){
     l=Math.min(l,q.left);r=Math.max(r,q.right);t=Math.min(t,Math.max(q.top,box.top));b=Math.max(b,Math.min(q.bottom,box.bottom));
   }
   if(r<0)return null;
+  // S13 edit / pilih objek: baris chat panjang tak halang pemegang / objek di tengah skrin, sepertiga kiri masih buka chat
+  if(S.oe||S.so){r=Math.min(r,innerWidth*.34);if(r<l+20)return null}
   return {left:l-6,top:t-6,width:r-l+12,height:b-t+12};
 }
 function updHot(){
@@ -1118,13 +1140,20 @@ function updHot(){
     if(!NAT)return;
     var i=$('isl'),list=[];
     // skrin pilih kelas (S2): kawasan sentuh = baris butang < SPAWN > (pulau info sahaja) + log chat, lain ke game
-    if(S.spw&&!anyModal()){list.push($('spw').getBoundingClientRect());list.push(chHot());hot(list);return}
+    if(S.spw&&!anyModal()){
+      list.push($('spw').getBoundingClientRect());list.push(chHot());
+      if(S.so)list.push($('kp').getBoundingClientRect());   // S13: ESC mod pilih objek
+      hot(list);return;
+    }
     if(anyModal()||S.tds){hot([]);return}   // modal / mod pilih TextDraw: WebView ambil semua sentuhan (native setModal)
     // NOTA: offsetParent sentiasa null utk position:fixed -> guna getComputedStyle
     if(!(i.classList.contains('hide')||getComputedStyle(i).display==='none'))list.push(i.getBoundingClientRect());
     list.push(chHot());
     var kp=$('kp');if(kp&&getComputedStyle(kp).display!=='none')list.push(kp.getBoundingClientRect());   // S5b panel kekunci
     var gp=$('gpn');if(G&&G.near&&gp&&getComputedStyle(gp).display!=='none'&&getComputedStyle($('gx')).display!=='none')list.push(gp.getBoundingClientRect());   // S6c panel kerusi
+    if(S.oe&&getComputedStyle($('oe')).display!=='none'){   // S13 bar editor objek (+ kawasan sentuh .b:after)
+      var ob=$('oeB').getBoundingClientRect();list.push({left:ob.left-8,top:ob.top-8,width:ob.width+16,height:ob.height+24});
+    }
     hot(list);
   }catch(e){}
 }
@@ -1135,9 +1164,9 @@ addEventListener('resize',function(){setTimeout(updHot,50)});
 // Butang: open/close panel (diingat), TAB = senarai pemain, lain = send('key', nama) -> kekunci SA-MP dalam sync.
 var KP={on:false,open:!!lsGet('kpOpen',false),sa:null};
 function kpRender(){
-  var vis=(KP.on||S.tds)&&S.conn;   // S11c: mod pilih TextDraw = panel nampak walaupun belum spawn (ESC)
+  var esk=S.tds||S.so,vis=(KP.on||esk)&&S.conn;   // S11c / S13: mod pilih TextDraw / objek = panel nampak walaupun belum spawn (ESC)
   $('kp').classList.toggle('hide',!vis);
-  var e=document.querySelector('#kpRow [data-k="esc"]');if(e)e.classList.toggle('hide',!S.tds);
+  var e=document.querySelector('#kpRow [data-k="esc"]');if(e)e.classList.toggle('hide',!esk);
   $('kpOpen').classList.toggle('hide',KP.open);
   $('kpRow').classList.toggle('hide',!KP.open);
   var t=$('kpTip'),f=document.querySelector('#kpRow [data-k="f"]'),a=KP.sa;
@@ -1151,7 +1180,8 @@ function kpPress(b){
   b.classList.add('dn');setTimeout(function(){b.classList.remove('dn')},160);
   if(k==='open'||k==='close'){KP.open=k==='open';lsSet('kpOpen',KP.open);send(KP.open?'kp_open':'kp_close');kpRender();return}
   if(k==='tab'){if(!anyModal())openSb();return}
-  if(k==='esc'){send('td_cancel');return}   // S11c: batal pilih TextDraw (C++ hantar RPC 83 65535, balas "tds" 0)
+  // S11c: batal pilih TextDraw (C++ hantar RPC 83 65535, balas "tds" 0); S13: keluar mod pilih objek (tiada RPC, "so" 0)
+  if(k==='esc'){if(S.tds)send('td_cancel');if(S.so)send('so_cancel');return}
   send('key',k);
 }
 $('kp').addEventListener('pointerdown',function(e){var b=e.target.closest('.k13');if(!b)return;e.preventDefault();kpPress(b)});
@@ -1468,24 +1498,27 @@ $('mnRows').addEventListener('click',function(e){
 $('mnPick').addEventListener('click',function(){if(S.menuSel>=0)send('menu_row',S.menuSel);else flash('Select a row first',false,true)});
 $('mnExit').addEventListener('click',function(){send('menu_exit')});
 
-/* ================= 4. SELECTOBJECT ================= */
-function setSel(on){
-  S.se=!!on;$('se').classList.toggle('hide',!S.se);$('seBox').classList.add('hide');$('seInfo').textContent='Touch an object to select it';
-  S.seTxt='Touch an object to select it';syncModal();
+/* ================= 4. EDITOR OBJEK S13 (gaya A) + MOD PILIH OBJEK ================= */
+// C++ (object_edit.cpp): "oe" {m: 0 alih | 1 putar | 2 skala, a: 1 = objek dilekat pada pemain (SCALE ada)} / 0 tutup;
+// "oev" "MOVE X|+0.85 m" nilai semasa pemegang diseret / "" sorok; "so" 1 / 0 mod pilih objek (tiada notis: ketik objek
+// dalam game, ESC dalam panel kekunci). Bukan modal: seret tempat kosong = kamera GTA, kayu bedik kekal; kawasan panas =
+// bar sahaja. Butang -> oe_btn n (0 batal, 1 alih, 2 putar, 3 skala, 4 simpan).
+function oeSet(d){
+  var on=!!d&&typeof d==='object';S.oe=on;
+  if(on){
+    $('oeSc').classList.toggle('hide',+d.a!==1);
+    var b=$('oeB').children;for(var k=1;k<4;k++)b[k].classList.toggle('on',k===(+d.m||0)+1);
+  }else oeVal('');
+  $('oe').classList.toggle('hide',!on);oeBody();
 }
-$('se').addEventListener('click',function(e){
-  if(e.target.closest('.bar'))return;
-  send('sel_tap',e.clientX/innerWidth,e.clientY/innerHeight);
-});
-$('seCancel').addEventListener('click',function(e){e.stopPropagation();send('sel_cancel')});
-function selHit(d){
-  var b=$('seBox'),inf=$('seInfo');
-  if(d.id<0){b.classList.add('hide');inf.textContent='Touch an object to select it';flash('No object there',false,true);return}
-  b.style.left=(d.x*innerWidth)+'px';b.style.top=(d.y*innerHeight)+'px';b.style.width=(d.w*innerWidth)+'px';b.style.height=(d.h*innerHeight)+'px';
-  b.classList.remove('hide');
-  b.setAttribute('data-l','OBJECT '+d.id+' \u00B7 '+d.model);inf.textContent='Tap another object or Cancel';
-  S.seTxt='Object selected - tap another object or Cancel';island();
+function oeVal(t){
+  var v=$('oeV'),p=String(t||'').split('|');
+  if(t)v.innerHTML='<b>'+esc(p[0])+'</b>'+esc(p[1]||'');
+  v.classList.toggle('hide',!t);
 }
+function soSet(on){S.so=!!on;document.body.classList.toggle('so',S.so);oeBody();kpRender()}
+function oeBody(){document.body.classList.toggle('oed',S.oe||S.so);updHot()}
+$('oeB').addEventListener('click',function(e){var b=e.target.closest('.b');if(b)send('oe_btn',+b.getAttribute('data-n'))});
 
 /* ================= 5. TETAPAN SUARA ================= */
 var TABN=['Sound','Microphone','Blacklist'];
@@ -1826,7 +1859,6 @@ function islandBody(){
   if(S.he)return '<span class="dot"></span><span>Edit HUD</span><span class="sub">· '+((S.heTab||1)===2?'In Vehicle':'On Foot')+'</span>';
   if(S.mp){var wp=Array.isArray(MP.wp)?' · Waypoint'+(MP.d>=0?' '+mpDist(MP.d):''):'';return '<span class="dot"></span><span>Map</span><span class="sub">'+(wp||(MP.z?' · '+esc(MP.z):''))+'</span>'}
   if(S.gs)return '<span class="dot"></span><span>Settings</span><span class="sub">· '+GTN[S.gsTab]+'</span>';
-  if(S.se)return '<span class="dot"></span><span>'+esc(S.seTxt||'Tap an object to select')+'</span>';
   if(S.mn&&S.menu)return '<span class="dot"></span><span>'+esc(clean(S.menu.t)||'Menu')+'</span>';
   if(S.vc)return '<span class="dot"></span><span>Voice Settings</span>'+(S.vcData&&S.vcData.bl.length?'<span class="sub">· '+S.vcData.bl.length+' blocked</span>':'');
   /* UIA9: label English (item 15 demo: RECONNECTING), penerangan English; sama PC mc_island_net */
@@ -2310,7 +2342,7 @@ function mpDist(d){return d<0?'':(d>=1000?(d/1000).toFixed(1)+' km':Math.round(d
 function mpExitReset(){clearTimeout(MP.exitT);MP.exitT=0;var x=$('mpExit');x.classList.remove('cf');x.textContent='Quit game'}
 function openMap(){
   if(S.mp){mpSend();return}
-  if(S.he||S.dl||S.cb||S.se||S.mn){send('map_close');return}   // panel lain penting dibuka -> jangan tindih
+  if(S.he||S.dl||S.cb||S.mn){send('map_close');return}   // panel lain penting dibuka -> jangan tindih
   closeSb();closeVc();closeGs();
   S.mp=true;MP.need=true;MP.ptr={};MP.g=null;mpExitReset();
   $('mp').classList.remove('hide');mpRender();syncModal();mpSend();pmSync();
@@ -2411,11 +2443,12 @@ back:function(){   // butang Kembali Android
   if(!$('pmQuit').classList.contains('hide')){pmQuit(false);return}
   if(S.he){send('hud_cancel');send('ghud_cancel');closeHud()}else if(S.cb)closeChat();else if(S.dl)dlgResp(0);
   else if(S.mp)closeMap();else if(S.gs)closeGs();
-  else if(S.vc)closeVc();else if(S.sb)closeSb();else if(S.mn)send('menu_exit');else if(S.se)send('sel_cancel');
+  else if(S.vc)closeVc();else if(S.sb)closeSb();else if(S.mn)send('menu_exit');
+  else if(S.oe)send('oe_btn',0);else if(S.so)send('so_cancel');
 },
 recv:function(ev,d){
   switch(ev){
-    case 'conn':S.conn=!!d;S.ready=true;if(S.conn){S.ever=true;S.cst=null}cnCard();if(!S.conn){closeSb();closeVc();hideMenu();setSel(0);tdsSet(0);closeDlg();closeChat(true);closeHud();S.spk=[];if(S.spw)spwShow(null)}else S.netDown=false;island();break;
+    case 'conn':S.conn=!!d;S.ready=true;if(S.conn){S.ever=true;S.cst=null}cnCard();if(!S.conn){closeSb();closeVc();hideMenu();oeSet(0);soSet(0);tdsSet(0);closeDlg();closeChat(true);closeHud();S.spk=[];if(S.spw)spwShow(null)}else S.netDown=false;island();break;
     case 'cnh':$('cnH').textContent=String(d||'');break;   // UIA9: host:port kad menyambung (kad tak dipapar lagi)
     // status sambungan {k:spin|ok|warn|err, t:teks English, s:nama server} (10 Dis 2026); ok = notis "Connected"
     case 'cst':if(d&&d.t){if(d.k==='ok'){S.cst=null;pushNote({html:cstBody(d),ms:3200,cls:''})}else S.cst=d}else S.cst=null;island();break;
@@ -2446,8 +2479,9 @@ recv:function(ev,d){
     case 'wfont':loadWeapFont(d);break;   // S9c: fon ikon senjata gtaweap3.ttf dari data
     case 'menu':showMenu(d);break;
     case 'menu_hide':hideMenu();break;
-    case 'sel':setSel(!!d);break;
-    case 'sel_hit':selHit(d);break;
+    case 'oe':oeSet(d);break;    // S13 editor objek {m, a} / 0
+    case 'oev':oeVal(d);break;   // S13 nilai semasa pemegang diseret
+    case 'so':soSet(+d===1);break;   // S13 mod pilih objek 1 / 0
     case 'vc':S.vcData=d;if(S.vc){var a=document.activeElement;var keepQ=a&&a.id==='vcQ';if(keepQ&&S.tab===2)renderBl();else renderVc()}island();break;
     case 'vc_chk':if(S.vcData){S.vcData.chk=+d;if(S.tab===1&&S.vc)renderVc()}break;
     case 'vc_lvl':meter(+d);break;
@@ -2460,7 +2494,7 @@ recv:function(ev,d){
     case 'hud':var h=+d||0;document.body.classList.toggle('kb',!!(h&1));document.body.classList.toggle('sp',!!(h&2));document.body.classList.toggle('pn',!!(h&4));updHot();break;
     case 'kbj':document.body.classList.toggle('kbj',+d===1);updHot();break;
     case 'kbh':kbH(d);break;   // 22 Okt: tinggi papan kekunci Android (pecahan skrin) dari McUi.java   // bar input papan kekunci Android (atas skrin)
-    case 'reset':gClose(true);$('kf').innerHTML='';if(S.spw)spwShow(null);hideMenu();setSel(0);tdsSet(0);closeSb();closeDlg();closeChat(true);NOTES=[];nextNote();break;
+    case 'reset':gClose(true);$('kf').innerHTML='';if(S.spw)spwShow(null);hideMenu();oeSet(0);soSet(0);tdsSet(0);closeSb();closeDlg();closeChat(true);NOTES=[];nextNote();break;
   }
 }};
 send('ready');

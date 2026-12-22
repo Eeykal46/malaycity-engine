@@ -95,6 +95,20 @@ CPed *ped_of(uint16_t player)
     return mcsamp::game::remote_ped_of(player);
 }
 
+// Matriks tulang ped frame ni (RpHAnim), NULL = model belum dimuat / tag tiada
+const RwMatrix *bone_matrix(CPed *ped, int gta_bone)
+{
+    RpClump *clump = (RpClump *)ped->GetRwObject();
+    if (!clump)
+        return NULL;
+    ped->UpdateRpHAnim();
+    RpHAnimHierarchy *h = GetAnimHierarchyFromSkinClump(clump);
+    if (!h)
+        return NULL;
+    const RwInt32 index = RpHAnimIDGetIndex(h, gta_bone);
+    return index < 0 ? NULL : &RpHAnimHierarchyGetMatrixArray(h)[index];
+}
+
 bool finite(const RwV3d &v)
 {
     return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
@@ -104,17 +118,10 @@ bool finite(const RwV3d &v)
 bool place(Live &l, CPed *ped, const mcsamp::PlayerObject &p)
 {
     CObject *o = object_of(l);
-    RpClump *clump = (RpClump *)ped->GetRwObject();
-    if (!o || !clump || !ped->GetIsVisible())
+    const RwMatrix *bone = o && ped->GetIsVisible() ? bone_matrix(ped, p.gta_bone) : NULL;
+    if (!bone)
         return false;
-    ped->UpdateRpHAnim();
-    RpHAnimHierarchy *h = GetAnimHierarchyFromSkinClump(clump);
-    if (!h)
-        return false;
-    const RwInt32 index = RpHAnimIDGetIndex(h, p.gta_bone);
-    if (index < 0)
-        return false;
-    RwMatrix m = RpHAnimHierarchyGetMatrixArray(h)[index];
+    RwMatrix m = *bone;
     const RwV3d pos = {m.pos.x + m.right.x * p.offset[0] + m.up.x * p.offset[1] + m.at.x * p.offset[2],
                        m.pos.y + m.right.y * p.offset[0] + m.up.y * p.offset[1] + m.at.y * p.offset[2],
                        m.pos.z + m.right.z * p.offset[0] + m.up.z * p.offset[1] + m.at.z * p.offset[2]};
@@ -155,6 +162,26 @@ void player_object_changed(uint16_t player, int slot)
 {
     (void)player;
     (void)slot;
+}
+
+// S13 EditAttachedObject: pemegang editor ikut tulang yang sama dengan objek
+bool local_bone(int gta_bone, BonePose &b)
+{
+    CPed *ped = FindPlayerPed(-1);
+    const RwMatrix *m = ped ? bone_matrix(ped, gta_bone) : NULL;
+    if (!m || !finite(m->pos))
+        return false;
+    const RwV3d *const rows[3] = {&m->right, &m->up, &m->at};
+    for (int i = 0; i < 3; i++)
+    {
+        b.axis[i][0] = rows[i]->x;
+        b.axis[i][1] = rows[i]->y;
+        b.axis[i][2] = rows[i]->z;
+    }
+    b.pos[0] = m->pos.x;
+    b.pos[1] = m->pos.y;
+    b.pos[2] = m->pos.z;
+    return true;
 }
 }  // namespace game
 }  // namespace mcsamp

@@ -645,6 +645,33 @@ void buildings_restore();
 // dibuang; jambatan cipta / buang objek GTA dan letak setiap frame di matriks tulang dalam pintu #44 (lepas
 // CRenderer::PreRender, macam client lama CWorld::ProcessPedsAfterPreRender).
 void player_object_changed(uint16_t player, int slot);
+// ---- S13 pilih + edit objek (teras object_edit.cpp: keadaan, sentuhan, RPC; gizmo.cpp: susun atur + atlas; jambatan
+// object_edit_gta.cpp: unjuran, tulang, garis pandang, lukis dalam pintu 2D #2, sentuhan lewat pintu #49).
+// Titik dunia -> piksel skrin dengan matriks kamera frame ni (CSprite::CalcScreenCoors). false = belakang / rapat kamera.
+bool world_to_screen(const float world[3], float &x, float &y);
+struct CameraPose
+{
+    float pos[3];
+    float right[3], forward[3], up[3];
+};
+void camera_pose(CameraPose &c);
+// Matriks objek GTA sebenar (juga objek dilekat yang GTA letak setiap frame). false = objek belum dicipta.
+bool object_pose(uint16_t id, ObjectPose &pose);
+bool object_corners(uint16_t id, float corner[8][3]);  // kotak sempadan kolisi model di dunia, false = tiada objek
+float model_radius(int32_t model);                     // jejari sfera sempadan kolisi model (m), 0 = tak tahu
+// Tulang ped pemain sendiri (tag tulang GTA) macam jambatan objek tulang S12c: kedudukan + paksi right / up / at.
+struct BonePose
+{
+    float pos[3];
+    float axis[3][3];
+};
+bool local_bone(int gta_bone, BonePose &b);
+// Benda pertama di garis from -> to (bangunan + objek, kolisi GTA): id objek server, 0xFFFF = bukan objek server / tiada.
+uint16_t object_on_line(const float from[3], const float to[3]);
+bool line_clear(const float from[3], const float to[3]);  // tiada bangunan di antara (objek diabaikan)
+// Setiap frame: on = butang tindakan GTA (tembak, lompat, lari, naik kenderaan, ...) disorok + tak boleh disentuh; kayu
+// bedik, seret kamera, radar dan HUD kekal (SA-MP PC: masa edit pemain boleh berjalan + pandang keliling dengan SPACE).
+void object_edit_controls(bool on);
 
 }  // namespace game
 }  // namespace mcsamp

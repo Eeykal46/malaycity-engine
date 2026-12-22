@@ -7,6 +7,7 @@
 #include "../../mc/samp/core/combat.h"
 #include "../../mc/samp/core/game.h"
 #include "../../mc/samp/core/network.h"
+#include "../../mc/samp/core/objects.h"
 #include "../../mc/samp/core/textdraws.h"
 #include "../../mc/samp/core/player_objects.h"
 #include "../../mc/samp/core/vehicle_mods.h"
@@ -2307,6 +2308,133 @@ bool object_attach(uint16_t id, int kind, uint16_t target, bool local_player, co
                     offset[2], rot[0], rot[1], rot[2]);
     }
     return true;
+}
+
+// ---- S13 pilih + edit objek. Kamera palsu pada skrin 1280 x 720: 4 m di selatan ped, 1.6 m lebih tinggi, pandang utara
+// menunduk 0.2 rad, medan pandang mendatar 90 darjah (fokus 640 piksel).
+void camera_pose(CameraPose &c)
+{
+    const float down = 0.2f;
+    c = CameraPose();
+    c.pos[0] = P.x;
+    c.pos[1] = P.y - 4.0f;
+    c.pos[2] = P.z + 1.6f;
+    c.right[0] = 1.0f;
+    c.forward[1] = std::cos(down);
+    c.forward[2] = -std::sin(down);
+    c.up[1] = std::sin(down);
+    c.up[2] = std::cos(down);
+}
+
+bool world_to_screen(const float world[3], float &x, float &y)
+{
+    CameraPose c;
+    camera_pose(c);
+    float side = 0.0f, up = 0.0f, depth = 0.0f;
+    for (int i = 0; i < 3; ++i)
+    {
+        const float d = world[i] - c.pos[i];
+        side += d * c.right[i];
+        up += d * c.up[i];
+        depth += d * c.forward[i];
+    }
+    if (depth < 1.0f)
+        return false;
+    x = 640.0f + side / depth * 640.0f;
+    y = 360.0f - up / depth * 640.0f;
+    return true;
+}
+
+bool object_pose(uint16_t id, ObjectPose &pose)
+{
+    if (id >= 2000 || !FakeObjects[id])
+        return false;
+    const FakeObjectPose &f = FakePoses[id];
+    pose = ObjectPose();
+    memcpy(pose.pos, f.pos, sizeof(pose.pos));
+    memcpy(pose.right, f.right, sizeof(pose.right));
+    memcpy(pose.forward, f.forward, sizeof(pose.forward));
+    memcpy(pose.up, f.up, sizeof(pose.up));
+    return true;
+}
+
+// setiap objek palsu = kubus 1 m
+bool object_corners(uint16_t id, float corner[8][3])
+{
+    ObjectPose p;
+    if (!object_pose(id, p))
+        return false;
+    for (int n = 0; n < 8; ++n)
+        for (int i = 0; i < 3; ++i)
+            corner[n][i] = p.pos[i] + (n & 1 ? 0.5f : -0.5f) * p.right[i] + (n & 2 ? 0.5f : -0.5f) * p.forward[i] +
+                           (n & 4 ? 0.5f : -0.5f) * p.up[i];
+    return true;
+}
+
+float model_radius(int32_t model)
+{
+    return object_model_kind(model) == 1 ? 0.866f : 0.0f;
+}
+
+// tulang palsu: kepala 0.7 m, tulang lain 0.3 m atas tengah ped; paksi right ke atas (sepanjang tulang, macam GTA)
+bool local_bone(int gta_bone, BonePose &b)
+{
+    b = BonePose();
+    b.pos[0] = P.x;
+    b.pos[1] = P.y;
+    b.pos[2] = P.z + (gta_bone == 5 ? 0.7f : 0.3f);
+    b.axis[0][2] = 1.0f;
+    b.axis[1][1] = 1.0f;
+    b.axis[2][0] = -1.0f;
+    return !P.dead;
+}
+
+// kolisi palsu: sfera 0.5 m; dinding 19353 dianggap tiada kolisi (laluan "kotak di skrin" teras)
+uint16_t object_on_line(const float from[3], const float to[3])
+{
+    float d[3], n = 0.0f;
+    for (int i = 0; i < 3; ++i)
+    {
+        d[i] = to[i] - from[i];
+        n += d[i] * d[i];
+    }
+    n = std::sqrt(n);
+    uint16_t best = 0xFFFF;
+    float nearest = 1.0e9f;
+    for (uint16_t id = 0; id < 2000; ++id)
+    {
+        mcsamp::ObjectState s;
+        if (!FakeObjects[id] || !mcsamp::object_state(id, s) || s.model == 19353)
+            continue;
+        float along = 0.0f, away = 0.0f;
+        for (int i = 0; i < 3; ++i)
+            along += (FakePoses[id].pos[i] - from[i]) * d[i] / n;
+        for (int i = 0; i < 3; ++i)
+        {
+            const float off = FakePoses[id].pos[i] - from[i] - d[i] / n * along;
+            away += off * off;
+        }
+        if (along > 0.0f && along < n && away < 0.25f && along < nearest)
+        {
+            nearest = along;
+            best = id;
+        }
+    }
+    return best;
+}
+
+bool line_clear(const float *, const float *)
+{
+    return true;
+}
+
+void object_edit_controls(bool on)
+{
+    static bool last;
+    if (on == last)
+        return;
+    last = on;
+    mc_samp_log("FAKE object_edit_controls %d: GTA action buttons %s", on ? 1 : 0, on ? "hidden" : "back");
 }
 
 // S12b surfing objek palsu: objek di bawah ped (tengah objek dalam 2.5 m mendatar, 0.3-2.6 m di bawah)

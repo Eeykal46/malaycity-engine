@@ -96,6 +96,12 @@ RwTexture *find_texture(const char *txd, const char *texture, const char **from)
 // gagal. Lepas = materials_set / materials_clear (cache dibuang bila slot terakhir dilepas).
 RwTexture *text_texture_find(uint64_t key);
 RwTexture *text_texture_create(uint64_t key, int width, int height, const uint8_t *rgba);
+// Atlas alfa 8-bit teras -> tekstur 8888 putih + alfa (nametags_gta.cpp; S13 gizmo editor objek guna juga). NULL = gagal.
+RwTexture *alpha_texture(const uint8_t *alpha, int width, int height);
+// S13 (object_edit_gta.cpp): pemegang editor objek + kurungan mod pilih, pas 2D GTA lepas textdraw; butang tindakan GTA
+// disorok semula lepas kerja game frame ni (pintu #46).
+void draw_object_edit();
+void object_edit_after_process();
 // S12f hujung CGame::Process (pintu #46): building_gta.cpp sorok entiti peta baru yang padan RemoveBuilding + tulis
 // semula yang disorok; object_gta.cpp pasang semula salinan CObjectInfo kamera tembus.
 void buildings_process();

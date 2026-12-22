@@ -36,6 +36,9 @@
 //        S11c: tdtap:<x>:<y> (jari tekan + angkat pada lapisan sentuh mcui #tds, x y skrin maya textdraw 640 x 448 =
 //        td_touch fasa 0 lalu 2), tddown:<x>:<y> / tdmove:<x>:<y> / tdup:<x>:<y> (satu fasa), esc (kekunci ESC panel
 //        kekunci = td_cancel)
+//        S13 (skrin palsu 1280 x 720, kamera palsu fake_game.cpp): pick:<model> (ketik objek pertama dengan model tu),
+//        pick:none (ketik langit), soesc (ESC mod pilih objek), oe:cancel / move / rotate / scale / save (bar editor),
+//        drag:<x|y|z>:<banyak> (jari seret pemegang paksi: meter, darjah atau skala ikut mod, 0.3 s)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   semakan S9c: none:<a>|<b>|... (TIADA baris log yang mengandungi semua bahagian, contoh mesej untuk pemain lain)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
@@ -49,8 +52,11 @@
 #include "../../mc/samp/core/samp_core.h"
 #include "../../mc/samp/core/textdraws.h"
 #include "../../mc/samp/core/objects.h"
+#include "../../mc/samp/core/game.h"
+#include "../../mc/samp/core/object_edit.h"
 
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -287,6 +293,99 @@ void td_touch(int phase, const std::string &spec)
     mc_ui_receive("td_touch", json);
 }
 
+// S13: satu jari palsu atas skrin game, diberi kepada teras setiap frame macam pintu sentuhan #49 di telefon
+struct TouchPlan
+{
+    bool down = false;
+    float x = 0.0f, y = 0.0f, dx = 0.0f, dy = 0.0f;  // gerak setiap langkah
+    int steps = 0;
+    double next = 0.0;
+} Touch;
+
+void touch_start(float x, float y, float dx, float dy, int steps)
+{
+    Touch.down = true;
+    Touch.x = x;
+    Touch.y = y;
+    Touch.dx = dx;
+    Touch.dy = dy;
+    Touch.steps = steps;
+    Touch.next = seconds() + 0.05;
+}
+
+void touch_frame()
+{
+    if (Touch.down && seconds() >= Touch.next)
+    {
+        Touch.next = seconds() + 0.03;
+        if (Touch.steps > 0)
+        {
+            Touch.steps--;
+            Touch.x += Touch.dx;
+            Touch.y += Touch.dy;
+        }
+        else
+            Touch.down = false;
+    }
+    mcsamp::object_edit_touch(0, Touch.down, Touch.x, Touch.y);
+}
+
+void tap_object(const std::string &spec)
+{
+    if (spec == "none")
+    {
+        record("BOT finger taps the sky");
+        touch_start(640.0f, 20.0f, 0.0f, 0.0f, 0);
+        return;
+    }
+    const int model = atoi(spec.c_str());
+    for (int id = 0; id < mcsamp::ObjectIds; id++)
+    {
+        mcsamp::ObjectState s;
+        float x = 0.0f, y = 0.0f;
+        if (!mcsamp::object_state((uint16_t)id, s) || s.server_model != model ||
+            !mcsamp::game::world_to_screen(s.pos, x, y))
+            continue;
+        char line[96];
+        snprintf(line, sizeof(line), "BOT finger taps object %d (model %d) at %.0f,%.0f", id, model, x, y);
+        record(line);
+        touch_start(x, y, 0.0f, 0.0f, 0);
+        return;
+    }
+    record("BOT pick: no object with model " + spec + " on the screen");
+}
+
+void drag_handle(const std::string &spec)
+{
+    const mcsamp::GizmoLayout &l = mcsamp::object_edit_layout();
+    const int axis = spec.empty() ? -1 : spec[0] - 'x';
+    if (axis < 0 || axis > 2 || spec.size() < 3 || spec[1] != ':' || !l.valid)
+    {
+        record("BOT drag: " + std::string(l.valid ? "bad spec " + spec : "no handles on the screen"));
+        return;
+    }
+    // mod dari "UI oe {"m":N,..." terakhir
+    int mode = 0;
+    {
+        std::lock_guard<std::mutex> k(Lock);
+        for (size_t i = Log.size(); i-- > 0;)
+            if (Log[i].compare(0, 11, "UI oe {\"m\":") == 0)
+            {
+                mode = Log[i][11] - '0';
+                break;
+            }
+    }
+    const float amount = (float)atof(spec.c_str() + 2);
+    const float size = std::sqrt(l.per_unit[axis][0] * l.per_unit[axis][0] + l.per_unit[axis][1] * l.per_unit[axis][1]);
+    const float pixels = mode == 0 ? amount * size : amount / (mode == 1 ? 400.0f : 2.5f) * 720.0f;
+    char line[128];
+    snprintf(line, sizeof(line), "BOT finger drags handle %c by %.1f pixels from %.0f,%.0f (%s %+.2f)", "XYZ"[axis],
+             pixels, l.handle[axis][0], l.handle[axis][1], mode == 0 ? "move" : mode == 1 ? "rotate" : "scale", amount);
+    record(line);
+    touch_start(l.handle[axis][0], l.handle[axis][1], l.dir[axis][0] * pixels / 10.0f, l.dir[axis][1] * pixels / 10.0f,
+                10);
+}
+
 // S10: ketik pemain ikut nama dalam senarai pemain (mcui sb_click [id])
 void click_player(const std::string &name)
 {
@@ -369,6 +468,25 @@ void run_triggers()
         {
             record("BOT td_cancel (ESC key in the key panel)");
             mc_ui_receive("td_cancel", "[]");
+        }
+        else if (t.action.compare(0, 5, "pick:") == 0)
+            tap_object(t.action.substr(5));
+        else if (t.action == "soesc")
+        {
+            record("BOT so_cancel (ESC key in the key panel)");
+            mc_ui_receive("so_cancel", "[]");
+        }
+        else if (t.action.compare(0, 5, "drag:") == 0)
+            drag_handle(t.action.substr(5));
+        else if (t.action.compare(0, 3, "oe:") == 0)
+        {
+            static const char *const Buttons[] = {"cancel", "move", "rotate", "scale", "save"};
+            for (int i = 0; i < 5; i++)
+                if (t.action.substr(3) == Buttons[i])
+                {
+                    record("BOT oe_btn [" + std::to_string(i) + "] (" + Buttons[i] + ")");
+                    mc_ui_receive("oe_btn", ("[" + std::to_string(i) + "]").c_str());
+                }
         }
     }
 }
@@ -675,6 +793,10 @@ int main(int argc, char **argv)
         mcsamp::local_player_process();
         mcsamp::textdraws_process();
         mcsamp::objects_process();  // S12a: MoveObject
+        mcsamp::object_edit_process();  // S13: editor objek + mod pilih objek
+        touch_frame();
+        mcsamp::GizmoDraw gizmo;
+        mcsamp::object_edit_draw(gizmo);  // susun atur pemegang (telefon: pas 2D GTA)
         bot(use_bot);
         bot_chat();
         run_triggers();

@@ -1,0 +1,35 @@
+#!/bin/bash
+# Bash, tools/net_test/phase_test.sh, Linux (CI .github/workflows/samp_test.yml, lepas langkah bina + server open.mp).
+# Uji SATU fasa sahaja (3-4 minit; ujian penuh ~28 minit): server open.mp + bot Test_D spawn, taip /<fasa>, /q.
+# Jalankan dari CI: Actions > SA-MP test > Run workflow > phase = s13.
+#
+#   tools/net_test/phase_test.sh <fasa>
+#
+# Semakan: tools/net_test/phase/<fasa>.client (argumen samp_test) + <fasa>.server (tools/net_test/check_server_log.sh).
+# Fail yang sama dipakai ujian penuh. Keluar 1 kalau ada yang gagal. Log: server.log, client_d.log.
+set -u
+PHASE=$1
+DIR=$(cd "$(dirname "$0")" && pwd)
+CLIENT=$DIR/phase/$PHASE.client
+test -f "$CLIENT" || { echo "no such phase: $CLIENT"; exit 2; }
+WAIT=$(sed -n 's/^%wait \([0-9]*\)$/\1/p' "$CLIENT")
+mapfile -t ARGS < <(grep -v '^[#%]' "$CLIENT" | grep -v '^$')
+
+cd Server || exit 2
+rm -f console && mkfifo console
+exec 3<>console   # FIFO kekal terbuka: stdin server tak EOF
+./omp-server < console > ../server.log 2>&1 &
+SERVER=$!
+cd ..
+for i in $(seq 60); do grep -q "Legacy Network started" server.log && break; sleep 0.5; done
+grep -q "Legacy Network started" server.log || { cat server.log; exit 1; }
+
+rd=0
+./build/samp_test 127.0.0.1 7777 Test_D $((WAIT + 45)) bot_spawn connected wait:3 "cmd:/$PHASE" "wait:$WAIT" cmd:/q \
+  "${ARGS[@]}" > client_d.log 2>&1 || rd=$?
+kill $SERVER 2>/dev/null
+for f in server.log client_d.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
+grep "^CHECK\|checks failed" client_d.log
+rs=0
+"$DIR/check_server_log.sh" server.log "$DIR/phase/$PHASE.server" || rs=1
+test $rd -eq 0 && test $rs -eq 0

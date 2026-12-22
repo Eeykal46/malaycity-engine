@@ -98,6 +98,7 @@ void rpc_attached_object(RPCParameters *r)
     if (!finite3(o.scale))
         o.scale[0] = o.scale[1] = o.scale[2] = 1.0f;
     o.model = model;
+    o.server_model = model;
     const int kind = game::object_model_kind(model);
     if (kind != 1)
     {
@@ -171,6 +172,14 @@ size_t player_objects_list(PlayerObjectRef *out, size_t max)
 size_t player_objects_count()
 {
     return Slots.size();
+}
+
+PlayerObject *player_object_slot(uint16_t player, int slot)
+{
+    if (slot < 0 || slot >= PlayerObjectSlots)
+        return nullptr;
+    const auto it = Slots.find((uint32_t)player * 16u + (uint32_t)slot);
+    return it == Slots.end() ? nullptr : &it->second;
 }
 
 void player_objects_clear(uint16_t player)

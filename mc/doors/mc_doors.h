@@ -136,6 +136,11 @@ int mc_samp_detonate(void *user);
 // dipasang semula (game_mobile/building_gta.cpp + object_gta.cpp). SA-MP OFF: pulang terus.
 void mc_samp_after_game_process(void);
 
+// S13 CTouchInterface::Clear, awal gelung jari baru ditekan (setiap frame, setiap jari): 1 = jari ni milik editor objek
+// SA-MP (pemegang X / Y / Z), GTA langkau: tiada widget dapat sentuhan tu sampai jari diangkat (kamera / kayu bedik tak
+// bergerak). game_mobile/object_edit_gta.cpp. SA-MP OFF / editor tutup: 0.
+int mc_samp_touch(int finger);
+
 // S12f jarak lukis objek server (CreateObject DrawDistance, client lama UJI42): baris pertama
 // CRenderer::SetupEntityVisibility + CVisibilityPlugins::RenderEntity lewat MC_SAMP_DRAW_DISTANCE(entiti) di bawah.
 // begin: objek server berjarak = jarak model disimpan dalam *saved + ditukar, pulang model (lain NULL); end: dipulihkan.

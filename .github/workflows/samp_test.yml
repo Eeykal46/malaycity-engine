@@ -66,6 +66,16 @@ on:
       - "tools/net_test/**"
       - ".github/workflows/samp_test.yml"
   workflow_dispatch:
+    inputs:
+      phase:
+        description: "Quick test of one phase only, e.g. s13 (empty = full test, ~28 min)"
+        required: false
+        default: ""
+
+# push baru batalkan ujian penuh lama (~28 min) yang belum siap; ujian satu fasa ada kumpulan sendiri
+concurrency:
+  group: samp-test-${{ github.ref }}-${{ inputs.phase }}
+  cancel-in-progress: true
 
 jobs:
   s1:
@@ -143,7 +153,15 @@ jobs:
           print("config.json pawn:", c["pawn"])
           EOF
 
+      # Ujian satu fasa sahaja (3-4 minit) masa menulis fasa baru: Run workflow > phase = s13. Semakan sama dengan ujian penuh
+      - name: Quick test of one phase (workflow_dispatch phase)
+        if: inputs.phase != ''
+        env:
+          PHASE: ${{ inputs.phase }}
+        run: tools/net_test/phase_test.sh "$PHASE"
+
       - name: Test S1 (2 clients, gmx via server console) + S2 (bot client picks a class + spawns) + S3 (walker + viewer) + S4 (chat) + S5a (player state) + S5b (special actions) + S5c (aim + weapons) + S6a (vehicles) + S6b (other players in vehicles) + S6c (G seat panel) + S7a (vehicle state) + S7b (unoccupied + trailer sync) + S8a (vehicle mods + mod shop) + S8b (cuffed passenger) + S8c (vehicle surfing) + S8d (passenger drive-by) + S8e (trains) + S9a (death + explosions) + S9b (bullets + damage + friendly fire) + S9c (kill feed) + S9d (melee + driver drive-by) + S9e (other players' bullets = GTA bullets) + S9f (other players' projectiles + flamethrower) + S9g (air vehicle weapons) + S9h (turrets) + S9i (parachute + Hydra nozzles + nitro) + S9j (hydraulics) + S9k (server settings + carjack) + S10 (dialogs + player list) + S11a (game text, time, clock, weather, widescreen)
+        if: inputs.phase == ''
         run: |
           cd Server
           mkfifo console
@@ -288,10 +306,14 @@ jobs:
           # diabai, jejari -1 = diabai, model -1), jarak lukis CreateObject / CreatePlayerObject (500 / 50), kamera
           # tembus (open.mp cipta semula objek dengan bait kamera). Game palsu tiada dunia: 0 entiti disorok. /q
           # selepas S12f = putus: RemoveBuilding dipulihkan.
+          # S13 ~41 s: pilih + edit objek (jari palsu pada pemegang sebenar gizmo, kamera palsu 1280 x 720): tong 1337
+          # dipilih, dialih + diputar + disimpan (RPC 117 respons 2 / 1, gema server diabai), dinding objek pemain
+          # dibatal (respons 0), topi keledar di kepala diskala (RPC 116), CancelEdit, langit + ESC, objek dimusnahkan
+          # semasa diedit. Semakan: tools/net_test/phase/s13.client + s13.server. MC_Walker nampak topi hasil edit.
           mkdir -p /tmp/mc_samp_test/Test_D/SAMP/fonts
           python3 -c "import sys; sys.stdout.buffer.write(b'\x00\x01\x00\x00' + bytes(range(256)) * 8 + b'\x7f')" \
             > /tmp/mc_samp_test/Test_D/SAMP/fonts/gtaweap3.ttf
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 1506 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 1556 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -421,12 +443,15 @@ jobs:
             "line:FAKE remote_hydraulics id|up / down toggle" "line:FAKE remote_hydraulics id|stick lr 0 ud 1" \
             "line:Test_D (id|surfing on object|offset (" \
             "line:SetPlayerAttachedObject: player|slot 0: model 18645 on bone 2 (head, GTA bone 5)" \
+            "line:SetPlayerAttachedObject: player|slot 0: model 18645 on bone 2 (head|scale (1.50, 1.00, 1.00)" \
             > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
           mkdir -p material_images
-          MC_MATERIAL_IMAGES="$PWD/material_images" ./build/samp_test 127.0.0.1 7777 Test_D 1496 bot_spawn connected "log:on-foot sync: first packet sent" \
+          # S13: pencetus bot + semakan fasa duduk dalam fail (dipakai juga oleh ujian satu fasa phase_test.sh)
+          mapfile -t S13 < <(grep -v '^[#%]' tools/net_test/phase/s13.client | grep -v '^$')
+          MC_MATERIAL_IMAGES="$PWD/material_images" ./build/samp_test 127.0.0.1 7777 Test_D 1546 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -436,7 +461,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/s11a wait:42 cmd:/s11b wait:26 cmd:/s11c wait:40 cmd:/s11d wait:42 cmd:/s12a wait:30 cmd:/s12b wait:28 cmd:/s12c wait:26 cmd:/s12d wait:22 cmd:/s12e wait:22 cmd:/s12f wait:18 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/s11a wait:42 cmd:/s11b wait:26 cmd:/s11c wait:40 cmd:/s11d wait:42 cmd:/s12a wait:30 cmd:/s12b wait:28 cmd:/s12c wait:26 cmd:/s12d wait:22 cmd:/s12e wait:22 cmd:/s12f wait:18 cmd:/s13 wait:46 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
@@ -859,7 +884,7 @@ jobs:
             "log:RemoveBuildingForPlayer: disconnected, 6 removals undone (buildings shown again)" \
             "log:FAKE buildings_restore: world entities and occluders shown again" \
             "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
-            "line:crash report: running:" "line:crash report: last SA-MP log lines:" \
+            "line:crash report: running:" "line:crash report: last SA-MP log lines:" "${S13[@]}" \
             > client_d.log 2>&1 || rd=$?
           rw=0; wait $W || rw=$?
           kill $SERVER 2>/dev/null || true
@@ -1156,6 +1181,8 @@ jobs:
           check_server "\[TEST S12E\] done" 1
           check_server "\[TEST S12F\] sequence started by /s12f" 1
           check_server "\[TEST S12F\] done" 1
+          # S13: pilih (objek global + objek pemain), simpan / batal dengan nilai tepat, tiada langkah tamat masa
+          tools/net_test/check_server_log.sh server.log tools/net_test/phase/s13.server || rs=1
           n=$(grep -c "\[SAMP\] FAKE textdraw [0-9]* model preview plan:" client_d.log || true)
           if [ "$n" -eq 9 ]; then echo "CHECK client Test_D model preview plans x$n PASS"; else echo "CHECK client Test_D model preview plans x$n (need exactly 9) FAIL"; rs=1; fi
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)

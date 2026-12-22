@@ -11,6 +11,7 @@
 #include "special_action.h"
 #include "local_player.h"
 #include "network.h"
+#include "object_edit.h"
 #include "seat_panel.h"
 #include "textdraws.h"
 
@@ -251,6 +252,7 @@ void process_ui()
             kill_feed_resend_ui();   // S9c: fon ikon senjata gtaweap3.ttf dari data
             dialogs_resend_ui();     // S10: dialog yang masih menunggu jawapan
             textdraws_resend_ui();   // S11c: mod pilih TextDraw (ESC panel kekunci + lapisan sentuh)
+            object_edit_resend_ui();  // S13: bar editor objek + mod pilih objek
         }
         else if (m.ev == "sb_open" || m.ev == "sb_close")
             scoreboard(m.ev == "sb_open");  // senarai pemain + skor/ping (RPC 155) bila papan skor terbuka
@@ -278,6 +280,10 @@ void process_ui()
             textdraws_ui_touch(m.args.c_str());  // S11c: sentuhan lapisan #tds [fasa, x, y] = hover / klik TextDraw
         else if (m.ev == "td_cancel")
             textdraws_cancel();  // S11c: kekunci ESC panel kekunci = batal pilih (RPC 83 65535)
+        else if (m.ev == "oe_btn")
+            object_edit_ui_button(m.args.c_str());  // S13: bar editor objek [0 batal, 1 alih, 2 putar, 3 skala, 4 simpan]
+        else if (m.ev == "so_cancel")
+            object_select_ui_cancel();  // S13: kekunci ESC panel kekunci = keluar mod pilih objek (tiada RPC)
         else if (m.ev == "wfont_ok" || m.ev == "wfont_err")
             kill_feed_ui_event(m.ev, m.args);  // S9c: fon ikon senjata dimuat / gagal dalam mcui (log)
         else

@@ -1,0 +1,59 @@
+# Fasa S13 (pilih + edit objek), bot Test_D: satu argumen samp_test setiap baris (tools/net_test/samp_test.cpp).
+# Dipakai ujian penuh (.github/workflows/samp_test.yml) dan ujian satu fasa (tools/net_test/phase_test.sh s13).
+# %wait = saat dari /s13 sampai /q (urutan mc_test.pwn ~41 s).
+%wait 46
+on:[TEST_S13]_step_1:=pick:1337@1
+on:[TEST_S13]_step_2:=drag:x:2.0@1
+on:[TEST_S13]_step_2:=drag:z:0.5@2
+on:[TEST_S13]_step_2:=oe:rotate@3
+on:[TEST_S13]_step_2:=drag:z:45@3.5
+on:[TEST_S13]_step_2:=oe:save@4.8
+on:[TEST_S13]_step_3:=pick:19353@1
+on:[TEST_S13]_step_4:=drag:y:1.5@1
+on:[TEST_S13]_step_4:=oe:cancel@2.3
+on:[TEST_S13]_step_5:=oe:scale@1
+on:[TEST_S13]_step_5:=drag:x:0.5@1.5
+on:[TEST_S13]_step_5:=oe:move@2.5
+on:[TEST_S13]_step_5:=drag:y:0.1@3
+on:[TEST_S13]_step_5:=oe:rotate@4
+on:[TEST_S13]_step_5:=drag:z:30@4.5
+on:[TEST_S13]_step_5:=oe:save@5.8
+on:[TEST_S13]_step_8:=pick:none@1
+on:[TEST_S13]_step_8:=soesc@3
+# mod pilih: butang tindakan GTA disorok, ketik tong (kolisi) dan dinding (kotak di skrin), RPC 27
+log:SelectObject: select mode on: tap an object, ESC in the key panel leaves
+log:UI so 1
+log:FAKE object_edit_controls 1: GTA action buttons hidden
+line:SelectObject: object|(model 1337) tapped at (|RPC 27 sent
+line:SelectObject: object|(model 19353) tapped at (|RPC 27 sent
+# edit tong: RPC 117, bar UI, nilai semasa menyeret, kemas kini berkala, simpan
+line:EditObject: object|(model 1337) at (|rot (0.0, 0.0, 30.0): editor open
+log:UI oe {"m":0,"a":0}
+log:object editor: move handle X held
+line:UI oev "MOVE X|+
+line:UI oev "MOVE Z|+0.
+line:EditObject: update, object|RPC 117 sent
+log:object editor: rotate mode
+log:UI oe {"m":1,"a":0}
+line:UI oev "ROTATE Z|75.0
+line:EditObject: final (save), object|rot (0.0, 0.0, 75.0): RPC 117 sent
+log:UI oe 0
+line:SetObjectPosition: object|our own edit sent back by the server, newer position kept
+line:SetObjectRotation: object|our own edit sent back by the server, newer rotation kept
+log:CancelEdit: nothing was open (nothing sent back)
+# objek pemain: batal = respons 0, skrip pulangkan kedudukan
+line:EditPlayerObject: object|(model 19353) at (|editor open
+line:EditObject: cancel, object|RPC 117 sent
+# objek pada tulang: SCALE ada, RPC 116
+line:EditAttachedObject: slot 0 (model 18645 on bone 2 (|editor open with scale
+log:UI oe {"m":0,"a":1}
+log:object editor: scale mode
+line:UI oev "SCALE X|1.50"
+line:EditAttachedObject: final (save), slot 0 (model 18645, bone 2)|scale (1.50, 1.00, 1.00): RPC 116 sent
+# server tutup mod pilih; langit + ESC = tiada RPC; objek dimusnahkan semasa diedit
+log:CancelEdit: select mode closed by the server (nothing sent back)
+log:SelectObject: no object under the finger, nothing sent
+log:SelectObject: left with ESC (key panel), nothing sent like SA-MP
+line:EditObject: object|was destroyed, editor closed, nothing sent
+log:FAKE object_edit_controls 0: GTA action buttons back
+log:[TEST S13] done

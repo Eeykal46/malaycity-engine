@@ -4,7 +4,8 @@
 // kerja GTA lewat game:: (game_mobile/object_gta.cpp). S12b: objek dilekat (CreateObject ke kenderaan / objek,
 // AttachObjectToPlayer 75) + surfing objek (surfing.cpp). S12d bahan (SetObjectMaterial 84 + dalam CreateObject),
 // S12e teks bahan (dilukis material_text.cpp, 2 sebingkai). S12f jarak lukis CreateObject + kamera tembus (bait
-// CreateObject + SetObjectNoCameraCol 169); RemoveBuildingForPlayer dalam buildings.cpp.
+// CreateObject + SetObjectNoCameraCol 169); RemoveBuildingForPlayer dalam buildings.cpp. S13 pilih + edit objek dalam
+// object_edit.cpp (baca keadaan + letak objek lewat fungsi di hujung fail ni).
 #pragma once
 
 #include <cstddef>
@@ -36,4 +37,19 @@ ObjectAxes object_axes_from_degrees(float rx, float ry, float rz);
 void object_quat_from_axes(const ObjectAxes &a, float q[4]);
 ObjectAxes object_axes_from_quat(const float q[4]);
 void object_quat_slerp(const float a[4], const float b[4], float t, float out[4]);
+void object_degrees_from_axes(const ObjectAxes &a, float rot[3]);  // songsang object_axes_from_degrees
+
+// ---- S13 edit objek
+constexpr int ObjectIds = 2000;  // id objek server 0..1999
+struct ObjectState
+{
+    int32_t model = 0;         // model GTA dipakai (tanda soal 18631 bila model server tiada)
+    int32_t server_model = 0;  // model yang server hantar
+    bool created = false;      // ada dalam GTA
+    bool attached = false;     // dilekat ke kenderaan / objek / pemain: GTA letak setiap frame
+    float pos[3] = {}, rot[3] = {};  // darjah SA-MP
+};
+bool object_state(uint16_t id, ObjectState &s);  // false = tiada objek dengan id ni
+// Editor pemain letak objek (setempat; server diberitahu lewat RPC 117). MoveObject yang sedang jalan dihentikan.
+void object_edit_place(uint16_t id, const float pos[3], const float rot[3]);
 }  // namespace mcsamp

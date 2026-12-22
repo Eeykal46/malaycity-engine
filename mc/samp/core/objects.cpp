@@ -20,6 +20,7 @@
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
+#include "object_edit.h"
 #include "surfing.h"
 #include "text.h"
 
@@ -50,11 +51,16 @@ struct Obj
     bool used = false;
     bool created = false;  // ada dalam GTA (kolam penuh = belum)
     int32_t model = 0;     // model GTA dipakai (selepas tanda soal)
+    int32_t server_model = 0;  // S13: model dari server (OnPlayerSelectObject: server banding model dia sendiri)
     float pos[3] = {};
     float q[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    // S13: darjah terakhir dari server / editor (nombor yang sama dihantar balik); tak tahu semasa berputar beransur
+    float rot[3] = {};
+    bool rot_known = true;
     bool moving = false;
     bool rotate = false;
     float start[3] = {}, target[3] = {};
+    float target_rot[3] = {};
     float speed = 0.0f, total = 0.0f;
     uint32_t start_ms = 0;
     float q_start[4] = {0.0f, 0.0f, 0.0f, 1.0f}, q_target[4] = {0.0f, 0.0f, 0.0f, 1.0f};
@@ -292,7 +298,11 @@ void advance(uint16_t id, Obj &o, uint32_t now)
         o.moving = false;
         memcpy(o.pos, o.target, sizeof(o.pos));
         if (o.rotate)
+        {
             memcpy(o.q, o.q_target, sizeof(o.q));
+            memcpy(o.rot, o.target_rot, sizeof(o.rot));
+            o.rot_known = true;
+        }
         place(id, o, Zero, false);
         if (log_ok(MoveLogs, "MoveObject"))
             mc_samp_log("MoveObject: id %u reached (%.2f, %.2f, %.2f)%s", (unsigned)id, o.pos[0], o.pos[1], o.pos[2],
@@ -307,7 +317,10 @@ void advance(uint16_t id, Obj &o, uint32_t now)
         speed[i] = (o.target[i] - o.start[i]) / o.total * o.speed;
     }
     if (o.rotate)
+    {
         object_quat_slerp(o.q_start, o.q_target, f, o.q);
+        o.rot_known = false;
+    }
     place(id, o, speed, true);
 }
 
@@ -373,11 +386,13 @@ void rpc_create_object(RPCParameters *r)
     o = Obj();
     o.used = true;
     o.model = use;
+    o.server_model = model;
     // S12f client lama UJI42: <= 0 / NaN = jarak model; had atas 20000 (jarak sebenar tetap dihad imbasan dunia GTA)
     o.draw = std::isfinite(draw) && draw > 0.0f ? (draw < 20000.0f ? draw : 20000.0f) : 0.0f;
     o.no_camera = no_camera != 0;
     memcpy(o.pos, pos, sizeof(o.pos));
     object_quat_from_axes(object_axes_from_degrees(rot[0], rot[1], rot[2]), o.q);
+    memcpy(o.rot, rot, sizeof(o.rot));
     if (attached && finite3(offset) && finite3(offset_rot))
     {
         // R5 / client lama: kenderaan dulu bila kedua-dua ada; lekat dibuat setiap frame bila sasaran ada (objects_process)
@@ -581,7 +596,7 @@ void rpc_set_object_pos(RPCParameters *r)
     if (!bs.Read(id) || !bs.Read(pos[0]) || !bs.Read(pos[1]) || !bs.Read(pos[2]))
         return;
     Obj *o = object_of(id, "SetObjectPosition");
-    if (!o || !finite3(pos))
+    if (!o || !finite3(pos) || object_edit_echo_position(id, pos))  // S13: gema kemas kini editor kita sendiri
         return;
     memcpy(o->pos, pos, sizeof(o->pos));
     if (o->moving)
@@ -600,9 +615,11 @@ void rpc_set_object_rot(RPCParameters *r)
     if (!bs.Read(id) || !bs.Read(rot[0]) || !bs.Read(rot[1]) || !bs.Read(rot[2]))
         return;
     Obj *o = object_of(id, "SetObjectRotation");
-    if (!o || !finite3(rot))
+    if (!o || !finite3(rot) || object_edit_echo_rotation(id, rot))
         return;
     object_quat_from_axes(object_axes_from_degrees(rot[0], rot[1], rot[2]), o->q);
+    memcpy(o->rot, rot, sizeof(o->rot));
+    o->rot_known = true;
     if (o->moving && o->rotate)
         restart_move(*o, now_ms());  // putaran beransur ke sasaran dari putaran baru
     place(id, *o, Zero, o->moving);
@@ -658,7 +675,10 @@ void rpc_move_object(RPCParameters *r)
     o->rotate = finite3(rot) && rot[0] > NoRotation && rot[1] > NoRotation && rot[2] > NoRotation;
     restart_move(*o, now);
     if (o->rotate)
+    {
         object_quat_from_axes(object_axes_from_degrees(rot[0], rot[1], rot[2]), o->q_target);
+        memcpy(o->target_rot, rot, sizeof(o->target_rot));
+    }
     else
         memcpy(o->q_target, o->q, sizeof(o->q_target));
     o->moving = true;
@@ -890,5 +910,54 @@ void objects_reset()
 size_t objects_count()
 {
     return Count;
+}
+
+// ---- S13 edit objek (object_edit.cpp)
+
+void object_degrees_from_axes(const ObjectAxes &a, float rot[3])
+{
+    // songsang object_axes_from_degrees: forward z = sin rx, right z = -cos rx sin ry, up z = cos rx cos ry,
+    // forward x = -sin rz cos rx, forward y = cos rx cos rz
+    const float sx = a.forward[2] < -1.0f ? -1.0f : a.forward[2] > 1.0f ? 1.0f : a.forward[2];
+    rot[0] = std::asin(sx) / DegToRad;
+    if (std::fabs(sx) > 0.99999f)
+    {
+        // hadapan tegak: ry + rz berkongsi satu paksi, semua diberi kepada rz
+        rot[1] = 0.0f;
+        rot[2] = std::atan2(a.right[1], a.right[0]) / DegToRad;
+        return;
+    }
+    rot[1] = std::atan2(-a.right[2], a.up[2]) / DegToRad;
+    rot[2] = std::atan2(-a.forward[0], a.forward[1]) / DegToRad;
+}
+
+bool object_state(uint16_t id, ObjectState &s)
+{
+    if (id >= MaxObjects || !Objects[id].used)
+        return false;
+    const Obj &o = Objects[id];
+    s.model = o.model;
+    s.server_model = o.server_model;
+    s.created = o.created;
+    s.attached = o.attach != game::AttachNone;
+    memcpy(s.pos, o.pos, sizeof(s.pos));
+    if (o.rot_known)
+        memcpy(s.rot, o.rot, sizeof(s.rot));
+    else
+        object_degrees_from_axes(object_axes_from_quat(o.q), s.rot);
+    return true;
+}
+
+void object_edit_place(uint16_t id, const float pos[3], const float rot[3])
+{
+    if (id >= MaxObjects || !Objects[id].used || !finite3(pos) || !finite3(rot))
+        return;
+    Obj &o = Objects[id];
+    o.moving = false;  // MoveObject yang sedang jalan dihentikan: pemain sedang pegang objek ni
+    memcpy(o.pos, pos, sizeof(o.pos));
+    memcpy(o.rot, rot, sizeof(o.rot));
+    o.rot_known = true;
+    object_quat_from_axes(object_axes_from_degrees(rot[0], rot[1], rot[2]), o.q);
+    place(id, o, Zero, false);
 }
 }  // namespace mcsamp

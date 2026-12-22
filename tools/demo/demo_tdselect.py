@@ -3,7 +3,7 @@
 # tanda mod + butang batal (ESC). Peraturan CLAUDE.md: tunjuk demo gambar dulu, user pilih, baru tulis kod.
 # Setiap konsep = markup + CSS dalam salinan index.html SEBENAR (mcui), atas contoh skrin log masuk textdraw server
 # (textdraw dilukis GTA, di sini ditiru dengan HTML: kotak gelap, tajuk, butang LOGIN / REGISTER / QUIT).
-#   A  lama: bar pilih objek sedia ada (#se: pil "Touch an object" + Cancel di bawah tengah), teks ditukar
+#   A  lama: bar pilih objek (pil "Tap a button" + Cancel di bawah tengah; salinan gaya #se yang dibuang dari mcui S13)
 #   B  pulau mod: pulau atas jadi pil SELECT + butang bulat ESC dalam pulau, bawah skrin bersih
 #   C  panel kekunci: kekunci ESC (gaya k13, LED denyut) dalam panel kiri (dirancang sejak demo_keys) + tip kecil
 #   D  bingkai launcher: 4 sudut merah skrin + tag sudut potong garis mengalir (gaya B dialog S10) + butang ESC
@@ -71,6 +71,20 @@ RING = ("polygon(evenodd,var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% 
         "var(--k) 0,calc(var(--k) + .41px) 1px,1px calc(var(--k) + .41px),1px calc(100% - 1px),"
         "calc(100% - var(--k) - .41px) calc(100% - 1px),calc(100% - 1px) calc(100% - var(--k) - .41px),"
         "calc(100% - 1px) 1px,calc(var(--k) + .41px) 1px,var(--k) 0)")
+
+# ---- A: bar bawah app lama (dulu #se dalam index.html)
+MARK_A = """
+<div id="tdA"><div class="hint">Tap a button on the screen</div><div class="gabtn">Cancel</div></div>
+"""
+CSS_A = """
+#tdA{position:fixed;left:0;right:0;bottom:16px;z-index:40;display:flex;justify-content:center;align-items:center;gap:8px}
+#tdA .hint{height:32px;padding:0 18px;display:flex;align-items:center;background:linear-gradient(180deg,#0d0709,#030203);
+  position:relative;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);
+  font:400 12.5px McMono,monospace;letter-spacing:.5px;white-space:nowrap}
+#tdA .hint:after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;
+  background:linear-gradient(90deg,transparent,#FF2E4D,transparent)}
+#tdA .gabtn{background:rgba(10,4,8,.92);height:32px}
+"""
 
 # ---- B: pulau mod (salinan gaya pulau launcher semasa #isl, pilihan user 10 Dis) + segmen ESC merah
 MARK_B = """
@@ -154,10 +168,6 @@ SCRIPT_E_ISL = ("() => { const i = document.getElementById('isl'); i.classList.r
                 " document.getElementById('islTxt').textContent = 'Select mode \u00b7 tap a button';"
                 " const d = document.getElementById('islDot'); d.className = 'dot r'; d.style.background = '#FF2E4D'; }")
 
-JS_A = ("() => { MC.recv('sel', 1);"
-        " document.getElementById('seInfo').textContent = 'Tap a button on the screen';"
-        " const i = document.getElementById('isl');"
-        " i.innerHTML = i.innerHTML.replace(/Touch an object to select it/i, 'Tap a button on the screen'); }")
 JS_ISL_HIDE = "() => document.getElementById('isl').classList.add('hide')"
 JS_HOVER = ("() => { document.getElementById('tdLogin').classList.add('hv');"
             " document.getElementById('tch').classList.remove('hide'); }")
@@ -205,7 +215,7 @@ STATES = [("Select mode starts (server SelectTextDraw)", False),
           ("Finger on LOGIN: server hover colour (here light blue), lift = click", True)]
 
 CONCEPTS = {
-    "A": ("OLD STYLE A \u00b7 OBJECT SELECT BAR (OLD APP)", None, "", ""),
+    "A": ("OLD STYLE A \u00b7 OBJECT SELECT BAR (OLD APP)", MARK_A, CSS_A, ""),
     "B": ("NEW B \u00b7 ISLAND MODE", MARK_B, CSS_B, ""),
     "C": ("NEW C \u00b7 ESC KEY IN THE KEY PANEL", MARK_C, CSS_C, ""),
     "D": ("NEW D \u00b7 LAUNCHER FRAME (LIKE DIALOG B)", MARK_D, CSS_D, ""),
@@ -219,7 +229,7 @@ def concept_states(key, extra):
     # senarai (label, [skrip JS ikut urutan]) untuk satu konsep
     if key == "C2":
         return STATES_C2
-    pre = ([JS_A] if key == "A" else []) + ([JS_ISL_HIDE] if key in ("B", "D", "E") else []) + ([extra] if extra else [])
+    pre = ([JS_ISL_HIDE] if key in ("B", "D", "E") else []) + ([extra] if extra else [])
     return [(label, pre + ([JS_HOVER] if hover else [])) for label, hover in STATES]
 
 
