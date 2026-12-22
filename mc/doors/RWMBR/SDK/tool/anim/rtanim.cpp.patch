@@ -1,0 +1,10 @@
+--- a/src/RWMBR/SDK/tool/anim/rtanim.cpp
++++ b/src/RWMBR/SDK/tool/anim/rtanim.cpp
+@@ -22,6 +22,7 @@
+ void Set360UVAnimHack(bool val)
+ {
+     RunUVAnim = val;
++    if (mc_samp_on()) RunUVAnim = true;
+ }
+ 
+ RwFreeList *RtAnimAnimationFreeList;

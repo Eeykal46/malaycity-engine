@@ -8,3 +8,11 @@
      m_bFading = true;
      m_iFadingDirection = OutOrIn;
      m_fTimeToFadeOut = FadeOutTime;
+@@ -9833,6 +9834,7 @@
+         FinalUp.Normalise();
+ 
+         DrunkRotation += 5.0f;
++        DrunkRotation += 5.0f * (mc_samp_fps() - 1.0f);
+     }
+ 
+     Right = CrossProduct(FinalUp, FinalFront);

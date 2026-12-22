@@ -42,6 +42,7 @@ enum McSampSp
     MC_SP_AMBIENT_GUNFIRE,    // S14d CAEGlobalWeaponAudioEntity (bunyi tembakan jauh di Los Santos)
     MC_SP_CHEATS,             // S14d CCheat::DoCheats (cheat papan kekunci)
     MC_SP_RW_AFTER_DEATH,     // audit: CStreaming::DeleteRwObjectsAfterDeath (muat semula peta setiap kali mati)
+    MC_SP_STEAL_OBJECTS,      // audit: CPlayerInfo::FindObjectToSteal (angkat TV / perabot dalam rumah)
     MC_SP_COUNT
 };
 
@@ -68,6 +69,14 @@ void mc_samp_load_texdb(void);
 void mc_samp_add_img(void);
 
 // Audit S0-S14 (22 Dis 2026):
+int mc_samp_on(void);  // SA-MP ON: 1 (syarat ringkas dalam baris pintu)
+// Pembetulan 60 FPS (game_mobile/frame_rate_gta.cpp): sebahagian fizik GTA mudah alih ditulis untuk 30 FPS dan tak didarab
+// masa frame. Pulang masa frame / masa frame 30 FPS (60 FPS = 0.5, 30 FPS = 1); SA-MP OFF: 1.
+float mc_samp_fps(void);
+// Pancutan air: tambahan langkah masa supaya setiap titik bergerak sejauh 30 FPS (cincin tambah satu titik setiap frame).
+float mc_samp_water_step(float time_step);
+// 1 = kesan FX masih wujud (CAEFireAudioEntity::UpdateParameters pegang penunjuk FX yang mungkin sudah dibuang).
+int mc_samp_fx_alive(void *fx_system);
 // CCamera::Fade, baris pertama: 1 = tiada pudar hitam selepas spawn pertama (SA-MP PC tampal Fade jadi RET masa spawn).
 int mc_samp_no_fade(void);
 // CPlayerPed::ProcessAnimGroups, sebelum kumpulan gerak dibanding: tanpa UsePlayerPedAnims, pemain sendiri jalan ikut

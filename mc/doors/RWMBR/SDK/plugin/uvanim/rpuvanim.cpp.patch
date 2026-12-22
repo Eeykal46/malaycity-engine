@@ -1,0 +1,10 @@
+--- a/src/RWMBR/SDK/plugin/uvanim/rpuvanim.cpp
++++ b/src/RWMBR/SDK/plugin/uvanim/rpuvanim.cpp
+@@ -602,6 +602,7 @@
+                                     RpUVAnimParamKeyFrameData *param =
+                                         &((RpUVAnimKeyFrame *)nodeInterpFrame)->data.param;
+ 
++                                    if (mc_samp_on()) param = &((RpUVAnimInterpFrame *)nodeInterpFrame)->data.param;
+                                     interpMatrix.right.x = param->s0;
+                                     interpMatrix.right.y = param->skew;
+                                     interpMatrix.right.z = 0.0f;

@@ -8,7 +8,23 @@
  
  // names ours, not the original's (unconfirmed):
  #define NO_CROSS_TIME 1000.0f  // ApplySpeed's time to an x or y limit it doesn't cross
-@@ -4079,6 +4080,7 @@
+@@ -191,6 +192,7 @@
+     int32 nRight = CMaths::Floor(rect.right / WORLD_SECTOR_SIZE + WORLD_SECTOR_OFFSET);
+     int32 nTop = CMaths::Floor(rect.top / WORLD_SECTOR_SIZE + WORLD_SECTOR_OFFSET);
+ 
++    if (!mc_samp_on())
+     if (nLeft < -WORLD_NUM_SECTORS_X || nLeft > WORLD_NUM_SECTORS_X || nBottom < -WORLD_NUM_SECTORS_X ||
+         nBottom > WORLD_NUM_SECTORS_X || nRight < -WORLD_NUM_SECTORS_X || nRight > WORLD_NUM_SECTORS_X ||
+         nTop < -WORLD_NUM_SECTORS_X || nTop > WORLD_NUM_SECTORS_X)
+@@ -759,6 +761,7 @@
+ 
+         m_vecMoveSpeed *= CMaths::Pow(1.0f - dragDv, CTimer::GetTimeStep());
+         m_vecTurnSpeed *= 0.99f;
++        m_vecTurnSpeed *= CMaths::Pow(0.99f, mc_samp_fps() - 1.0f);
+     }
+ }
+ 
+@@ -4079,6 +4082,7 @@
  
  int32 CPhysical::ProcessEntityCollision(CEntity *pEntity, CColPoint *aColPoints)
  {

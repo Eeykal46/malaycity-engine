@@ -22,6 +22,7 @@ void vehicles_disconnected();  // putus / gmx: semua kenderaan dibuang
 // Pemain sendiri setiap frame (Active): notis masuk / keluar; true = duduk dalam kenderaan (sync 200 / 211 dihantar di
 // sini, on-foot 207 berhenti).
 bool vehicles_local_process(uint32_t now);
+void vehicles_local_last_sync(uint32_t now);  // mati sebagai pemandu: satu sync 200 terakhir sebelum RPC 53 (PC)
 bool vehicles_local_driver();
 bool vehicles_local_driveby();  // S8d: drive-by penumpang pemain sendiri (aim 203 setiap 100 ms)  // pemain sendiri pemandu kenderaan server (untuk kadar aim 203)
 bool vehicle_streamed(uint16_t id);

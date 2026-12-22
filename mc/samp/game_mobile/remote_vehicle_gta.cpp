@@ -21,6 +21,7 @@
 #include "../core/game.h"
 #include "remote_gta.h"
 
+#include "mc_doors.h"
 #include "mc_samp.h"
 
 #include "Code/Core/ModelIds.h"
@@ -261,7 +262,7 @@ void hold_course(CVehicle *v, const RemoteDrive &r, uint32 now, bool stale)
     s.y += (target.y - pos.y) * 0.1f;
     s.z += (target.z - pos.z) * 0.1f;
     if (v->GetVehicleType() != VEHICLE_TYPE_BOAT)
-        s.z += 0.008f * CTimer::GetTimeStep();  // GRAVITY: kenderaan udara tak jatuh antara paket
+        s.z += mc_door_gravity * CTimer::GetTimeStep();  // SetGravity server: kenderaan udara tak jatuh antara paket
     v->SetIsStatic(false);
     v->SetMoveSpeed(s);
     if (v->GetVehicleType() == VEHICLE_TYPE_HELI)

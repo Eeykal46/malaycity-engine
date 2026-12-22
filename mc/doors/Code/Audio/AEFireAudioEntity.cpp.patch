@@ -1,0 +1,10 @@
+--- a/src/Code/Audio/AEFireAudioEntity.cpp
++++ b/src/Code/Audio/AEFireAudioEntity.cpp
+@@ -54,6 +54,7 @@
+ 
+     if (PlayTime > 0)
+     {
++        if (!mc_samp_fx_alive(m_pParentEffectSystem)) m_pParentEffectSystem = NULL;
+         if (m_pParentEffectSystem)
+         {
+             m_pParentEffectSystem->GetCompositeMatrix(&mFireMatrix);

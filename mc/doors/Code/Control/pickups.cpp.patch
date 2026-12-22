@@ -8,3 +8,11 @@
                  if (bPickedUp)
                  {
                      if (Type != PICKUP_COLLECTABLE1 && Type != PICKUP_MONEY && Type != PICKUP_MINE_INACTIVE &&
+@@ -1002,6 +1003,7 @@
+ 
+ bool CPickup::IsPickUpCloseEnoughForObjects()
+ {
++    if (mc_samp_on()) return true;
+     return (TheCamera.GetPosition() - GetCoors()).Magnitude2D() < 100.0f;
+ }
+ 

@@ -1,0 +1,10 @@
+--- a/src/RWMBR/SDK/plugin/uvanim/param.cpp
++++ b/src/RWMBR/SDK/plugin/uvanim/param.cpp
+@@ -32,6 +32,7 @@
+ 
+ void RpUVAnimParamKeyFrameApply(void *pMatrix, void *pVoidIFrame)
+ {
++    if (mc_samp_on()) pVoidIFrame = (char *)&((RpUVAnimInterpFrame *)pVoidIFrame)->data - ((char *)&((RpUVAnimKeyFrame *)pVoidIFrame)->data - (char *)pVoidIFrame);
+     RpUVAnimParamKeyFrameApplyMacro(pMatrix, pVoidIFrame);
+ }
+ 

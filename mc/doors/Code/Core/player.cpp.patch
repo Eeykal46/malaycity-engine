@@ -8,7 +8,15 @@
  
      if (pPed->m_nPedFlags.bInVehicle && CStats::GetStatValue(FLYING_SKILL) >= 400.0f)
          StreamParachuteWeapon(true);
-@@ -1232,6 +1233,7 @@
+@@ -999,6 +1000,7 @@
+ 
+ CObject *CPlayerInfo::FindObjectToSteal(CPed *pPed)
+ {
++    if (mc_samp_sp_disabled(MC_SP_STEAL_OBJECTS)) return NULL;
+     CObject *pObject;
+     CObject *pBestObject = NULL;
+     float fBestValue = 1000.0f;
+@@ -1232,6 +1234,7 @@
      PlayerState = PLAYERSTATE_HASDIED;
      CDarkel::ResetOnPlayerDeath();
      pText = TheText.Get("DEAD");
@@ -16,7 +24,7 @@
      CMessages::AddBigMessage(pText, 4000, 2);
      CStats::IncrementStat(TIMES_DIED, 1.0f);
      CGangWars::EndGangWar(false);
-@@ -1251,6 +1253,7 @@
+@@ -1251,6 +1254,7 @@
  
  void CPlayerInfo::WorkOutEnergyFromHunger()
  {

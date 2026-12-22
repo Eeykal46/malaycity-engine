@@ -1,0 +1,18 @@
+--- a/src/Code/Task/TaskAttack.cpp
++++ b/src/Code/Task/TaskAttack.cpp
+@@ -2425,6 +2425,7 @@
+     }
+ 
+     float fBlendAmountForMovement = 1.0f;
++    if (mc_samp_on() && fMoveLength > 0.01f && fMoveLength < 0.1f) fMoveLength = 0.1f;
+     if (fMoveLength < 0.1f)
+     {
+         if (m_pWeaponInfo->IsWeaponFlagSet(WEAPONINFO_AIMWITHARM))
+@@ -2687,6 +2688,7 @@
+     else
+         pPed->GetWeapon()->Fire(pPed, &vecShotPos, &vecBarrelPos, m_pTargetEntity, NULL, NULL);
+ 
++    if (!mc_samp_on())
+     if (pPed->GetWeapon()->GetWeaponState() != WEAPONSTATE_FIRING)
+         return;
+     static uint16 nDuration = 250;

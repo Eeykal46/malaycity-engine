@@ -1,0 +1,10 @@
+--- a/src/Code/Renderer/watercannon.cpp
++++ b/src/Code/Renderer/watercannon.cpp
+@@ -74,6 +74,7 @@
+         {
+             aSpeed[i].z -= CTimer::ms_fTimeStep * 0.004f;
+             aPoints[i] += aSpeed[i] * CTimer::ms_fTimeStep;
++            aSpeed[i].z -= mc_samp_water_step(CTimer::ms_fTimeStep) * 0.004f, aPoints[i] += aSpeed[i] * mc_samp_water_step(CTimer::ms_fTimeStep);
+         }
+     }
+ 

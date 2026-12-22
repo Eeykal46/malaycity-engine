@@ -28,6 +28,8 @@
 #include <cmath>
 #include <cstdlib>
 
+extern float fPlayerAimRotRate;  // Weapon.cpp: arah serakan peluru pemain
+
 static_assert(WEAPONTYPE_PISTOL_SKILL == 69, "stat skil pistol GTA = 69 (client lama pPlayerStats[69 + jenis])");
 static_assert(WEAPONTYPE_SNIPERRIFLE_SKILL == 79, "11 stat skil senjata berturutan 69..79");
 
@@ -117,6 +119,9 @@ void hold_stats()
     n[FLYING_SKILL - FIRST_INT_STAT] = 1000;
     n[BIKE_SKILL - FIRST_INT_STAT] = 1000;
     n[CYCLE_SKILL - FIRST_INT_STAT] = 1000;
+    // H3 (client lama UJI14, JPatch WeaponSpreadFix): arah serakan peluru pemain = sin / cos(masa x fPlayerAimRotRate).
+    // Mudah alih guna kadar tetap = corak bulatan ikut jam; PC rawak. Kadar rawak setiap frame = arah rawak setiap das.
+    fPlayerAimRotRate = (float)((double)std::rand() / RAND_MAX * 6.283185307179586);
 }
 
 void drunk_steering(bool strong)

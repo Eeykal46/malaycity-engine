@@ -1059,6 +1059,15 @@ bool vehicles_local_driver()
     return InVehicle && CurrentDriver && CurrentId != NoVehicle;
 }
 
+void vehicles_local_last_sync(uint32_t now)
+{
+    if (!InVehicle || !CurrentDriver || CurrentId == NoVehicle || !vehicle_streamed(CurrentId))
+        return;
+    HasInCar = false;  // dihantar walaupun sama / belum sampai kadar
+    send_incar(now, CurrentId);
+    mc_samp_log("last in-car sync of vehicle %u before death (like SA-MP PC)", (unsigned)CurrentId);
+}
+
 bool vehicles_local_process(uint32_t now)
 {
     // S8d: tekanan H sejak bingkai lepas (dipakai hanya bila penumpang; tekanan atas kaki / pemandu dibuang)

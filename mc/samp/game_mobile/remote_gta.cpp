@@ -233,7 +233,7 @@ void place_at(CPed *ped, const CVector &target, float heading)
 }
 
 // Audit R4: pemain lain berenang. GTA beri ped skrip task berenang sendiri (CTaskComplexInWater); sasaran + gaya renang
-// ikut sync, laju ikut follow_speed. Tanpa ni ped berenang ke mana-mana dan dilompatkan setiap 3 m.
+// ikut sync, kedudukan ditarik ke sync. Tanpa ni ped berenang ke mana-mana dan dilompatkan setiap 3 m.
 bool move_in_water(RemotePed &r, CPed *ped, const CVector &target, float dist, float dz, float heading)
 {
     CTask *task = ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_SWIM);
@@ -254,7 +254,11 @@ bool move_in_water(RemotePed &r, CPed *ped, const CVector &target, float dist, f
                                 : CVector(target.x + fwd.x * 0.1f, target.y + fwd.y * 0.1f, target.z);
     swim->SetTargetPos(goal);
     swim->SetSwimSpeed((d.keys & KeySprint) || speed > 2.5f ? 2.0f : 1.0f);
-    follow_speed(ped, d, target);
+    // laju renang dikira task dari animasi setiap frame (ProcessSwimmingResistance tulis semula laju ped), jadi beza
+    // kedudukan dibetulkan terus 10% setiap frame
+    const CVector pos = ped->GetPosition();
+    ped->SetPosition(CVector(pos.x + (target.x - pos.x) * 0.1f, pos.y + (target.y - pos.y) * 0.1f,
+                             pos.z + (target.z - pos.z) * 0.1f));
     ped->m_fDesiredHeading = heading;
     return true;
 }

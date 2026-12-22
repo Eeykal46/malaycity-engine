@@ -1,6 +1,22 @@
 --- a/src/Code/Vehicles/Vehicle.cpp
 +++ b/src/Code/Vehicles/Vehicle.cpp
-@@ -1659,6 +1659,7 @@
+@@ -988,6 +988,7 @@
+                 fDriveDeceleration = mod_HandlingManager.m_fWheelFriction * 0.2f / pHandling->fMass;
+             else
+                 fDriveDeceleration = mod_HandlingManager.m_fWheelFriction / pHandling->fMass;
++            fDriveDeceleration *= mc_samp_fps();
+         }
+ 
+         if (fDriveDeceleration <= fAdhesiveLimit)
+@@ -1187,6 +1188,7 @@
+                 fDriveDeceleration = mod_HandlingManager.m_fWheelFriction * 0.2f / pHandling->fMass;
+             else
+                 fDriveDeceleration = mod_HandlingManager.m_fWheelFriction / pHandling->fMass;
++            fDriveDeceleration *= mc_samp_fps();  // two wheels
+         }
+ 
+         if (fDriveDeceleration <= fAdhesiveLimit)
+@@ -1659,6 +1661,7 @@
      pDriver = pPed;
      REGREF(pDriver, (CEntity **)&pDriver);
  
@@ -8,7 +24,7 @@
      if (m_nVehicleFlags.bFreebies && pPed == FindPlayerPed(-1))
      {
          m_nVehicleFlags.bFreebies = false;
-@@ -1710,6 +1711,7 @@
+@@ -1710,6 +1713,7 @@
  
      if (pDriver == FindPlayerPed(-1))
      {
@@ -16,7 +32,7 @@
          switch (GetModelIndex())
          {
          case MODEL_COPCARLA:
-@@ -1912,6 +1914,7 @@
+@@ -1912,6 +1916,7 @@
  
  Bool8 CVehicle::UsesSiren() const
  {
@@ -24,3 +40,19 @@
      switch (GetModelIndex())
      {
      case MODEL_FIRETRUK:
+@@ -3583,6 +3588,7 @@
+ 
+     if (m_nModelIndex == MODEL_SKIMMER)
+         fWaterResistance *= fSeaPlaneWaterResistance;
++    if (m_nModelIndex == MODEL_SKIMMER) fWaterResistance *= mc_samp_fps();
+ 
+     float fDragDv = DotProduct(m_vecMoveSpeed, GetMatrix().GetForward());
+     fDragDv = fWaterResistance * (fDragDv * fDragDv + 0.05f);
+@@ -6856,6 +6862,7 @@
+     bool bUseRL = (nLightFlags & 1) &&
+                   ((nLightFlags & 4) || (pCar && pCar->Damage.GetLightStatus(RIGHT_TAIL_LIGHT) == DT_LIGHT_OK));
+ 
++    if (mc_samp_on() && pCar && !(nLightFlags & 4)) bUseRL = (nLightFlags & 1) && pCar->Damage.GetLightStatus(LEFT_TAIL_LIGHT) == DT_LIGHT_OK;
+     if (nLightFlags & 16)
+     {
+         bUseFR = false;

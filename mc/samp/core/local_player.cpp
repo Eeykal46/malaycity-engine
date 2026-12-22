@@ -219,6 +219,7 @@ void on_death(uint32_t now)
 {
     uint16_t killer = InvalidPlayer;
     const uint8_t reason = game::death_cause(killer);  // S9a: pembunuh pemain lain (client lama penuh)
+    vehicles_local_last_sync(now);
     RakNet::BitStream bs;
     bs.Write(reason);
     bs.Write(killer);

@@ -1,6 +1,14 @@
 --- a/src/Code/Weapons/BulletInfo.cpp
 +++ b/src/Code/Weapons/BulletInfo.cpp
-@@ -119,6 +119,7 @@
+@@ -28,6 +28,7 @@
+ #define MAX_BULLETS 8
+ #define BULLET_LIFETIME_MS 1000
+ #define BULLET_WORLD_LIMIT 3000.0f  // a bullet past this on x or y is removed
++#include "mc_bullet_limits.h"
+ 
+ static CBulletInfo gaBulletInfo[MAX_BULLETS];
+ char *pTempStrings[7] = {"Head", "Chest", "MidSection", "UArmL", "UArmR", "LegL", "LegR"};
+@@ -119,6 +120,7 @@
          {
              CWeapon::CheckForShootingVehicleOccupant(&pHitEntity, &colPoint, pBullet->m_eBulletType, vecStartCoord,
                                                       vecEndCoord);

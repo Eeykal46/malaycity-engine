@@ -1,6 +1,14 @@
 --- a/src/Code/Vehicles/Automobile.cpp
 +++ b/src/Code/Vehicles/Automobile.cpp
-@@ -5437,6 +5437,7 @@
+@@ -5097,6 +5097,7 @@
+             CVector vecDoorOffset = Multiply3x3(GetMatrix(), posn);
+             ChassisDoor.Process(this, m_vecOldMoveSpeed, m_vecOldTurnSpeed, vecDoorOffset);
+             orien[ChassisDoor.m_nAxis] = ChassisDoor.RetDoorAngle();
++            orien[ChassisDoor.m_nAxis] *= mc_samp_fps();
+ 
+             matrix.SetRotate(orien[0], orien[1], orien[2]);
+ 
+@@ -5437,6 +5438,7 @@
  // The TEST_CAR_LINE_COL_* values are inferred (0.1/0.3/0.2 from the literal pool, DEPTH_MULT assumed 1.0)
  int32 CAutomobile::ProcessEntityCollision(CEntity *pEntity, CColPoint *aColPoints)
  {
@@ -8,3 +16,11 @@
      if (GetStatus() != STATUS_SIMPLE)
      {
          m_nVehicleFlags.bVehicleColProcessed = true;
+@@ -8094,6 +8096,7 @@
+         else if (bDriveWheels && nBrakesOn)
+         {
+             float fBurnoutRotForce = BURNOUT_STEER_MULT * m_fTurnMass * CMaths::Min(1.0f, 3000.0f / m_fTurnMass);
++            fBurnoutRotForce *= mc_samp_fps();
+             // the force and the point are swapped (kept as the original has them)
+             ApplyTurnForce(aWheelOffsets[nWheel1], m_fSteerAngle * fBurnoutRotForce * GetMatrix().GetRight());
+             fFrictionForce = 0.0f;

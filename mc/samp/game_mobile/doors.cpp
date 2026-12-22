@@ -81,6 +81,7 @@ const char *const SpNames[MC_SP_COUNT] = {
     "distant gunfire sound (CAEGlobalWeaponAudioEntity)",
     "keyboard cheats (CCheat::DoCheats)",
     "map reload after death (CStreaming::DeleteRwObjectsAfterDeath)",
+    "picking up furniture (CPlayerInfo::FindObjectToSteal)",
 };
 std::atomic<bool> SpLogged[MC_SP_COUNT];
 
@@ -351,6 +352,11 @@ extern "C" void mc_samp_wanted_display(int *level, int *parole)
         return;
     *level = mcsamp::wanted_level();
     *parole = 0;
+}
+
+extern "C" int mc_samp_on(void)
+{
+    return mc_samp_active();
 }
 
 extern "C" int mc_samp_sp_disabled(int func_id)
