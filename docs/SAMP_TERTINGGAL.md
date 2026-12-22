@@ -43,12 +43,14 @@ instagib (tak berfungsi dalam 0.3.7).
 | # | Item | Sekarang | Cadangan |
 |---|---|---|---|
 | C1 | Ikon AFK (jeda) atas nametag pemain yang berhenti hantar sync | Belum. S19 cuma ada arahan `/nametagstatus`. | **S19** (sistem + arahan) |
-| C2 | Kepala pemain lain ikut arah kamera dia (head move) | Belum. | **S20** bersama `/headmove` |
+| C2 | Kepala pemain lain ikut arah kamera dia (head move) | **Siap dalam semakan semula (22 Dis)**: kepala kita + pemain lain ikut kamera (`head_look_gta.cpp`), arahan `/headmove`. Simpan pilihan ke sa-mp.cfg = S20. | siap |
 | C3 | Fail `chatlog.txt` (log chat SA-MP) | Belum. | **S19** bersama `/timestamp` |
 | C4 | Payung terjun pemain lain (objek payung), muncung Hydra, nitro + hidraulik pemain lain (turet Rhino siap S9h) | **Payung terjun + muncung Hydra + nitro siap S9i (17 Dis)**: objek 3131 + animasi objek ikut animasi PARACHUTE dia (port R5 ProcessParachuteEvent / CheckParachuteWeapon), sudut muncung u32 dalam medan 200 (R5 Get / SetHydraThrusters), KEY_FIRE dipegang pemandu lain = nitro GTA (macam NitrousControl pad dia), butang nitro telefon = KEY_FIRE. **Hidraulik siap S9j (17 Dis)**: `HydraulicControl` GTA setiap frame lewat cabang STATUS_PHYSICS kereta misi dengan kekunci 200 dia (hon KEY_CROUCH = naik / turun, KEY_ANALOG_* = roda, macam pad R5), butang hidraulik telefon = KEY_ANALOG_*. | **S9i** + **S9j** siap |
 | C5 | Pelayar server (senarai internet, kegemaran) | Launcher ada query server + medan IP:port. | Pilihan, tanya user. |
 
 ## D. Belum disahkan di telefon (masa uji akhir)
+
+Semakan semula S0–S14 (22 Dis) ada panduan sendiri: `mc/samp/test/S14D_SEMAKAN_PANDUAN.md` (apa nak tengok di telefon).
 
 - S0: 4 daripada 14 fungsi single player yang dimatikan (kesan roda kenderaan).
 - S3: reaksi AI ped pemain lain bila dilanggar.
@@ -65,7 +67,9 @@ Langkah uji penuh: `docs/SAMBUNG.md` langkah 0.
 - `SENARAI_SAMP.md` S19: baris paket 201 RCON + `/rcon` sebenarnya siap dalam S4 (lulus CI), kini ditanda.
 - Item A-C ditambah sebagai baris baru dalam `SENARAI_SAMP.md` (S9, S19, S20).
 
-## F. Dunia single player GTA yang belum dimatikan dalam mod SA-MP (dijumpa 22 Dis masa S14)
+## F. Dunia single player GTA dalam mod SA-MP (dijumpa 22 Dis masa S14): SIAP dalam S14d (22 Dis)
+
+Semua F1–F9 siap dengan pintu #54–#68 (`mc/doors/README.md`); F10 kekal macam PC. Kolum "Kesan sekarang" = sebelum S14d.
 
 S0 matikan 14 fungsi sahaja (`ApplyPatches_level0` client lama). Baki RET client lama (`game/patches.cpp`
 `ApplyGlobalPatches`) dan tampalan SA-MP PC (senarai penuh 384 baris: repo awam ghosty2004/sa-engine,
@@ -100,11 +104,10 @@ Siap dalam S14: pickup rawak rumah berperabot (`Interior_c::AddPickups`) + buang
 5. ~~**S9g** senjata pemain lain 4: A6 senjata kenderaan udara~~ siap 17 Dis (`S9_PANDUAN.md` bahagian S9g). S9g asal
    (A6 + C4) dipecah dua ikut peraturan kerja separuh-separuh: turret darat = S9h, C4 = S9i.
 6. ~~**S9h** senjata pemain lain 5: A6 turret Rhino (meriam) + pancutan air bomba / SWAT (+ aim 203 laju untuk
-   turret)~~ siap 17 Dis (`S9_PANDUAN.md` bahagian S9h). Semakan status kenderaan pemain lain masa tembak masih
-   terbuka: FireInstantHit GTA beri kenderaan STATUS_PLAYER / PLAYER_REMOTE DoDriveByAutoAiming + sebaran 0.3,
-   kenderaan pemain lain kita PLAYBACKFROMBUFFER = tiada auto-aim, sebaran 0.6 (senapang Hunter / Seasparrow S9g).
-   Hook ProcessControl R5 ubah bit status dalam asm (`or byte [kenderaan + 0x36], 0x20`), maksud belum jelas: perlu
-   kaji lebih dalam atau uji lawan client PC di server awam.
+   turret)~~ siap 17 Dis (`S9_PANDUAN.md` bahagian S9h). Semakan status kenderaan pemain lain masa tembak
+   **selesai 23 Dis** (semakan semula S0-S14): senapang udara dia guna status pemain (auto-aim + sebaran 0.3 macam di skrin
+   dia). `or byte [kenderaan + 0x36], 0x20` dalam hook R5 = status ABANDONED untuk heli yang enjinnya mati, tiada kaitan
+   dengan tembakan; enjin mati kita ikut `SetVehicleParamsEx` + pemandu.
 7. ~~**S9i** visual pemain lain: C4 separuh 1 (payung terjun, muncung Hydra, nitro)~~ siap 17 Dis (`S9_PANDUAN.md`
    bahagian S9i). S9i asal (C4) dipecah dua ikut peraturan kerja separuh-separuh: hidraulik = S9j.
 8. ~~**S9j** hidraulik pemain lain (C4 separuh 2)~~ siap 17 Dis (`S9_PANDUAN.md` bahagian S9j): `HydraulicControl`
@@ -113,4 +116,13 @@ Siap dalam S14: pickup rawak rumah berperabot (`Interior_c::AddPickups`) + buang
 9. ~~**S9k** kecil: B1-B4 tetapan server, A7 carjack~~ siap 17 Dis (`S9_PANDUAN.md` bahagian S9k; B2 tiada kesan dalam
    SA-MP 0.3.7, tiada kerja). **S9 habis.**
 10. **S10-S20** ikut `docs/SAMP_FASA.md` (C1 + C3 dalam S19, C2 dalam S20)
-11. **S14d dunia SA-MP bersih**: F1, F2, F4-F9 (cadangan: sebelum S15; F5 paling penting untuk ujian di server awam)
+11. ~~**S14d dunia SA-MP bersih**: F1, F2, F4-F9~~ siap 22 Dis bersama semakan semula S0–S14 (`docs/AUDIT_S0_S14.md`)
+
+## G. Dijumpa masa semakan semula S0–S14 (22 Dis), tinggal untuk fasa kemudian
+
+| # | Item | SA-MP ori | Cadangan |
+|---|---|---|---|
+| G1 | Kekunci F4: "Returning to class selection after next death" (minta pilih kelas semula lepas mati) | ada, client lama pun tiada | **S19 / S20**: perlu tempat butang atau arahan (tanya user) |
+| G2 | Pilihan `/headmove` kekal lepas tutup app (`disableheadmove` dalam sa-mp.cfg) | ada | **S20** |
+| G3 | Ikon AFK atas nametag | ada | **S19** (C1, perlu demo UI) |
+| G4 | RPC mentah yang hanya plugin boleh hantar (64, 92, 98, 102, 125, 150, 151) | ada pengendali | tak dibuat: tiada fungsi PAWN yang hantar |

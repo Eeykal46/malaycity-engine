@@ -20,8 +20,9 @@ S7 dibuat separuh-separuh. **S7a (batch ni, 14 Dis 2026 malam)**: keadaan kender
   telefon hantar RPC 106, server panggil `OnVehicleDamageStatusUpdate` dan hantar ke pemain lain.
 - **Kebal**: kenderaan yang bukan kau pandu tak boleh rosak / tayar tak pecah di telefon kau (macam SA-MP PC: kerosakan
   ikut sync pemandu dia). Kau pandu = boleh rosak.
-- **Mati** (RPC 136): kereta nyawa 0 / meletup, atau tenggelam (bukan bot, dalam 200 m) = telefon lapor sekali, server
-  panggil `OnVehicleDeath`. Bangkai dibuang 15 s lepas meletup kalau server belum respawn dulu.
+- **Mati** (RPC 136): kereta nyawa 0 / meletup, atau tenggelam (bukan bot, dalam 200 m) = telefon **pemandu terakhir** lapor
+  sekali, server panggil `OnVehicleDeath` (semakan 22 Dis, macam PC; dulu setiap telefon yang nampak lapor). Bangkai
+  dibuang 15 s lepas meletup kalau server belum respawn dulu.
 - **Nombor plat** (RPC 123): kod warna `{RRGGBB}` dibuang, huruf besar, 8 aksara. **LinkVehicleToInterior** (RPC 65).
 
 **S7b (batch kedua, 14 Dis 2026 malam)**: sync kenderaan tambahan (client R5 / client Android lama
@@ -182,9 +183,9 @@ Pencetus `crash` 2 s lepas mesej langkah 11: game palsu rosakkan kereta yang dip
 semula lepas StreamIn (`locked 1`), plat `MC S7A` dua kali (RPC 123 + lepas respawn), interior 5 / 0, PutPlayerInVehicle,
 kebal mati bila pandu + hidup semula bila keluar, `crash` = RPC 106, nyawa 0 = RPC 136, bangkai dibuang, done.
 `MC_Walker`: StreamIn Buffalo, params langkah 2, kerosakan langkah 5, plat, Test_D pemandu (sync 200) + enjin hidup,
-**kerosakan dari RPC 106 Test_D** (server hantar ke pemain lain), RPC 136 sendiri + bangkai dibuang. Server: id 4,
+**kerosakan dari RPC 106 Test_D** (server hantar ke pemain lain), tiada RPC 136 (bukan pemandu terakhir) + bangkai dibuang. Server: id 4,
 params langkah 2 / 4, kerosakan langkah 5, OnVehicleStreamIn 4 kali atau lebih, OnVehicleSpawn, OnVehicleDamageStatusUpdate
-dengan kerosakan `crash`, langkah 12 sama, OnVehicleDeath sekali (dua client lapor, server terima satu), done. Rupa
+dengan kerosakan `crash`, langkah 12 sama, OnVehicleDeath sekali (dari pemandu terakhir), done. Rupa
 (pintu, tingkap, kerosakan, api, letupan, penggera, anak panah) hanya telefon boleh sahkan.
 
 Beza server: open.mp hantar RPC 123 terus bila `SetVehicleNumberPlate` (plat berubah di langkah 8) dan respawn

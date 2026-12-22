@@ -98,8 +98,8 @@ tentu, CI semak up z sahaja).
   (atau `object N waits for vehicle V (not in the game now)` bila kenderaan belum stream masuk), `AttachObjectToPlayer:
   object N to player P (you), offset (...)`, `surfing: on object N (moving), offset (...) in on-foot sync (id 20NN)`,
   `surfing: stopped on object N (object stopped moving)`, pemain lain `NAMA (id N) surfing on object M, offset (...)`.
-- SyncRotation AttachObjectToObject: dibaca + dilog (`sync rotation`); GTA lekat sentiasa ikut putaran induk (client
-  lama pun abaikan bendera ni).
+- SyncRotation AttachObjectToObject: 1 = ikut putaran induk; 0 = objek ikut kedudukan induk sahaja, arah dia sendiri
+  kekal (semakan 22 Dis, macam PC; client lama abaikan bendera ni).
 
 ### Uji (`/s12b`, lepas S12a)
 
@@ -255,7 +255,7 @@ semula; game palsu log `texture kept, colour 0x00000000` = kosong).
 |---|---|---|---|
 | SetObjectMaterialText / SetPlayerObjectMaterialText (84 jenis 2) + teks dalam CreateObject | tekstur teks dijana (fon Windows ikut nama, D3DX) | `MaterialTextGenerator` ImGui ke kamera RW (satu fon UI, tebal diabai) | teras `material_text.cpp` lukis RGBA sendiri (stb_truetype), jambatan jadi tekstur 8888 (`material_gta.cpp`) |
 | Saiz bahan 10-140 | 32x32 ... 512x512 | `GetMaterialSize` (saiz / 10 - 1, tiada semakan julat) | sama, luar julat diapit + dilog |
-| Saiz fon | maks 255 | saiz x 0.75 (ImGui: tinggi ascent - descent) | sama (x 0.75); 0 = 16 (GDI saiz lalai) |
+| Saiz fon | maks 255 | saiz x 0.75 (ImGui: tinggi ascent - descent) | saiz penuh macam PC (semakan 22 Dis; dulu x 0.75 macam client lama); 0 = 16 (GDI saiz lalai) |
 | Fon | fon Windows ikut nama | satu fon UI | fail fon Windows dalam folder data `SAMP/fonts/` (huruf kecil: `arial.ttf`, `arialbd.ttf`, `cour.ttf`, `times.ttf`, `webdings.ttf`, `gtaweap3.ttf` ...) dulu; tiada = Liberation dalam app (Sans = Arial, Serif = Times New Roman, Mono = Courier New: lebar huruf sama; fon lain = yang paling dekat) |
 | Tebal | fon tebal | diabai | fail tebal (Bold) |
 | Fon simbol (Webdings, Wingdings) | glyph simbol | huruf biasa | ada fail dalam `SAMP/fonts/` = dilukis; tiada = **latar sahaja** (log) |
@@ -270,9 +270,9 @@ semula; game palsu log `texture kept, colour 0x00000000` = kosong).
   `object N material I: text drawn WxH, font F P px, L line(s), G glyph(s), left top` (kedudukan dakwat: left / centre /
   right + top / middle / bottom), `... text texture shared (...)`, `... background only (font "Webdings" not on the
   phone)`.
-- **Perlu banding masa uji akhir** (tak pasti, tiada sumber PC): saiz teks x 0.75 macam client lama (kalau teks nampak
-  kecil / besar berbanding PC, hantar gambar PC + telefon tempat sama), jajar kiri / kanan di atas (client lama) atau di
-  tengah tegak (PC?).
+- Disahkan dari nota SA-MP PC (semakan 22 Dis): tinggi huruf = saiz fon penuh, jajar kiri / kanan bermula di atas, tengah =
+  tengah-tengah; latar 0 = lut sinar, warna lain = penuh; model bahan 0 = tak nampak, -1 = tekstur asal kekal. Kalau
+  masih nampak lain daripada PC di tempat sama, hantar dua gambar.
 - Rupa sama macam PC: letak fon Windows dalam hosting `mobile/files/SAMP/fonts/` (sama tempat `gtaweap3.ttf` kill feed),
   nama fail huruf kecil. Tanpa fon tu Liberation dipakai (bentuk huruf lain sikit, lebar sama untuk Arial / Times /
   Courier).

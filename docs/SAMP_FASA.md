@@ -178,7 +178,7 @@ dua kali.
   app lama, supaya open.mp lepas treler di server; terima = sambung / lepas); sync 210 selepas 200 (hantar) dan treler
   pemain lain ikut (tolakan 0.025); RPC 167 + pintu #29-#32 `mc_samp_no_collision` baris pertama
   `ProcessEntityCollision` CAutomobile / CBike / CMonsterTruck / CPhysical (SA-MP PC + app lama hook 4 fungsi sama).
-  Teras baru `vehicle_sync.cpp`, jambatan baru `vehicle_sync_gta.cpp`; tiada UI baru. Di luar senarai (belum): blip pudar
+  Teras baru `vehicle_sync.cpp`, jambatan baru `vehicle_sync_gta.cpp`; tiada UI baru. Di luar senarai (siap dalam semakan 22 Dis): blip pudar
   kenderaan kosong dalam 200 m (app lama "car scanner", warna 1004), sebab slot blip radar 175 boleh penuh.
 - **S8 Kenderaan 3 (11):** RemoveComponent (57), komponen + paintjob, bengkel mod (96) + event bengkel + pemandu sahaja,
   keretapi, surfing kenderaan, drive-by penumpang, penumpang bergari (hantar + papar), addsiren. Dibahagi 2 batch (15 Dis,
@@ -257,9 +257,10 @@ dua kali.
 - **S14 Pickup + checkpoint + peta (10):** Pickup cipta/buang/ambil (95, 63, 131), Checkpoint (107, 37), Race (38, 39),
   MapIcon (56, 144), OnPlayerClickMap (119). **Kod siap 22 Dis petang, CI 5912654 lulus** (`mc/samp/test/S14_PANDUAN.md`;
   `pickups.cpp`, `map_markers.cpp`, `pickup_gta.cpp`, `map_marker_gta.cpp`, pintu #50-#53).
-- **S14d Dunia SA-MP bersih (cadangan, belum):** hadiah kereta, kereta parkir, orang dalam bangunan, kapal terbang /
-  ambulans, "Wasted" dan lapar GTA belum dimatikan dalam mod SA-MP (`docs/SAMP_TERTINGGAL.md` bahagian F). Trafik + orang
-  jalan dah tiada (`main.scm` SA-MP).
+- **S14d Dunia SA-MP bersih + semakan semula S0-S14:** hadiah kereta, kereta parkir, orang dalam bangunan, kapal terbang /
+  ambulans, "Wasted", lapar, kotak bantuan, animasi bosan, cheat dimatikan (pintu #54-#68); lebih 100 masalah dari S0 sampai
+  S14 dibaiki (pintu #69-#137). **Kod siap 23 Dis pagi, CI 8c87988 lulus** (`docs/AUDIT_S0_S14.md`,
+  `mc/samp/test/S14D_SEMAKAN_PANDUAN.md`).
 - **S15 Gang zone + label 3D (7):** GangZone show/hide/flash/stop (108, 120, 121, 85), label 3D (36, 58), WorldBounds
   (17).
 - **S16 Kamera + spectate (8):** Interpolate (82), AttachToObject (81), Spectating (124, 126, 127), sync spectator

@@ -115,7 +115,7 @@ PAWN bila ada server.
   + NoCameraCol (169).
 - **S12e teks bahan objek (18 Dis malam) siap, CI 001dd04** (`mc/samp/test/S12_PANDUAN.md` bahagian S12e, `/s12e`; teras
   baru `material_text.cpp`, tiada pintu baru): RPC 84 jenis 2 + teks dalam CreateObject dilukis jadi gambar RGBA macam
-  client lama (jadual saiz bahan, saiz fon x 0.75, kiri = atas kiri, tengah = tengah-tengah, kanan = atas kanan, kod
+  client lama (jadual saiz bahan, saiz fon x 0.75 (semakan 22 Dis: kini saiz penuh macam PC), kiri = atas kiri, tengah = tengah-tengah, kanan = atas kanan, kod
   warna {RRGGBB}, baris baru, tab, cp1252), fon ikut nama: fail fon Windows dalam `SAMP/fonts/` data dulu, lain fon
   Liberation dalam app (Sans / Serif / Mono, tebal), fon simbol tiada = latar sahaja; 2 sebingkai, teks sama = satu
   tekstur dikongsi. Seterusnya **S12f** RemoveBuilding (43), jarak lukis + NoCameraCol (169).
@@ -139,6 +139,13 @@ PAWN bila ada server.
   warna jenis 0, ikon yang crash jadi ikon duit), klik peta jeda -> 119. Tiada UI baru. **S14 habis.** Dijumpa: benda
   single player GTA (hadiah kereta, kereta parkir, orang dalam bangunan, ...) belum dimatikan dalam mod SA-MP,
   `docs/SAMP_TERTINGGAL.md` bahagian F = cadangan batch **S14d** sebelum **S15** gang zone + label 3D (108, 120, 121, 85, 36, 58, 17).
+- **S14d dunia SA-MP bersih + semakan semula S0–S14 (23 Dis pagi) siap, CI 8c87988** (`mc/samp/test/S14D_SEMAKAN_PANDUAN.md`,
+  `docs/AUDIT_S0_S14.md`; permintaan user "check semua balik dari awal ... fix semua"): 15 fungsi GTA seorang pemain
+  dimatikan (pintu #54-#68) dan lebih 100 masalah dibaiki (pintu #69-#137). Paling besar: tembak orang lain tak pernah
+  hantar `OnPlayerGiveDamage`, nyawa penuh 125, kenderaan jatuh sebelum tanah dimuat, enjin mati masih boleh dipandu,
+  kapal terbang / bot pemain lain tanpa enjin, pemain lain mati lemas dan tak boleh panjat, menembak semasa isi semula, berjalan sambil bidik mustahil di 60 FPS, had memori / senarai lukis yang
+  buat crash di peta server padat, cuaca 23-255, bahan model 0, saiz teks bahan. **S14 habis.** Seterusnya **S15** gang
+  zone + label 3D (108, 120, 121, 85, 36, 58, 17).
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -212,7 +219,7 @@ PAWN bila ada server.
   sebingkai) + terima (ikut, lompat > 6 / 3 m), RPC 148 / 149 (SetTowLink / BreakTowLink), treler dalam sync 200
   hantar (0 = tiada) + terima (sambung / lepas), sync 210 hantar + terima, RPC 167 + pintu #29-#32
   `mc_samp_no_collision` dalam 4 `ProcessEntityCollision`. Teras baru `vehicle_sync.cpp`, jambatan baru
-  `vehicle_sync_gta.cpp`. Di luar senarai, belum: blip pudar kenderaan kosong dalam 200 m ("car scanner" app lama,
+  `vehicle_sync_gta.cpp`. Di luar senarai (siap dalam semakan 22 Dis): blip pudar kenderaan kosong dalam 200 m ("car scanner" app lama,
   warna 1004; risiko slot blip radar 175 penuh).
 - **S8 Kenderaan 3: dibahagi 2 batch** (15 Dis 08:22, user "sambung" lepas S7b). **S8a mod kenderaan + bengkel mod kod
   siap 15 Dis, CI 2270a21 lulus, tunggu uji** (`mc/samp/test/S8_PANDUAN.md`, `/s8`): StreamIn 164 warna 0-255 (bait warna + warna
@@ -566,6 +573,9 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | 131 | OnPlayerPickUpPickup | RPC client → server | siap (CI 5912654) | belum | belum | belum |
 | 119 | OnPlayerClickMap | RPC client → server | siap (CI 5912654) | belum | belum | belum |
 | — | Pickup GTA sendiri dimatikan bila SA-MP ON: duit / senjata rawak rumah berperabot, buang pickup server masa keluar rumah (pintu #52, #53), senjata pemain lain yang mati | kelakuan | siap (CI 5912654) | belum | belum | belum |
+| — | S14d sisa GTA seorang pemain dimatikan: trafik, kereta parkir, orang, kapal terbang, hadiah kereta, kotak bantuan, "Wasted", lapar, animasi bosan, tembakan jauh, cheat (pintu #54-#68) | kelakuan | siap (CI 8c87988) | belum | belum | belum |
+| — | Semakan semula S0-S14 lawan SA-MP PC 0.3.7 + R5 + client lama + open.mp (`docs/AUDIT_S0_S14.md`, pintu #69-#137) | kelakuan | siap (CI 8c87988) | belum | belum | belum |
+| — | Titik radar kenderaan kosong (200 m) + pemain, warna SA-MP | kelakuan | siap (CI 8c87988) | belum | belum | belum |
 
 ## S15 Gang zone + label 3D (7)
 
@@ -649,7 +659,7 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 |---|---|---|---|---|---|---|
 | — | /fpslimit (keputusan lama: masuk Tetapan, bukan arahan) | arahan client | belum | belum | belum | belum |
 | — | /pagesize (keputusan lama: masuk Tetapan, bukan arahan) | arahan client | belum | belum | belum | belum |
-| — | /headmove (keputusan lama: kepala menoleh auto) | arahan client | belum | belum | belum | belum |
+| — | /headmove (kepala menoleh ikut kamera, kita + pemain lain; semakan 22 Dis) | arahan client | siap (CI 8c87988) | belum | belum | belum |
 | — | Kepala pemain lain ikut arah kamera dia (head move; `SAMP_TERTINGGAL.md` C2) | sistem | belum | belum | belum | belum |
 | — | pagesize | sa-mp.cfg | belum | belum | belum | belum |
 | — | fpslimit | sa-mp.cfg | belum | belum | belum | belum |

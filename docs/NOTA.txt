@@ -2670,3 +2670,29 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   menang atas CGame::Process MS_Traffic = 1.0 frame pertama) + 01E8 / 022B seluruh peta; kotak bantuan dibersih skrip setiap 0.1 s.
   Senarai F1-F10 docs/SAMP_TERTINGGAL.md, cadangan batch S14d sebelum S15. Rujukan penuh tampalan PC: repo awam
   ghosty2004/sa-engine samp-rs/docs/re/data/gta-patches-r4-annotated.csv (384 baris) + docs/phase3/trace-notes.md.
+
+=== 23 Dec 2026 03:30 MYT | eeeykal46 (seterusnya / sambung balik) | S14d dunia SA-MP bersih + semakan semula S0-S14 siap ===
+- User 22 Dis 19:02 "buat s14d dan check semua balik dari season awal sampai sekarang , apa lagi yang tak cukup dan apa lagi yang
+  masalah atau bug , kaji lebih dalam, pastu fix semua , s15 nanti semua dh siap dulu s14"; 19:50 + 23 Dis 00:50 "sambung balik".
+- S14d: 15 fungsi GTA seorang pemain dimatikan (pintu #54-#68; senarai F1-F10 SAMP_TERTINGGAL.md).
+- Semakan semula: SEMUA teras + jambatan + pintu dibaca lawan 384 tampalan GTA SA-MP PC, nota bongkar PC (docs/re +
+  docs/phase3 sa-engine, termasuk ukuran "MEASURED" client asal semasa berjalan dan senarai ciri hidup samp.dll), R5, client
+  lama, open.mp dan source GTA 2.10. Lebih 100 masalah dibaiki, senarai penuh docs/AUDIT_S0_S14.md. 53 -> 137 pintu, 74 fail.
+- Punca paling banyak: ped pemain lain kita CCivilianPed (IsPlayer palsu, GetPlayerData NULL, tiada pad), SA-MP PC CPlayerPed.
+  GTA ada peraturan "pemain sahaja" + bendera ped biasa. Pusingan kedua (23 Dis) semak SETIAP IsPlayer / PEDTYPE_PLAYER /
+  GetPlayerData / STATUS_PLAYER dalam source GTA. Dua cara baru:
+  * MC_SAMP_STATUS(kenderaan, mod) (remote_driver_gta.cpp, pintu #118-#121): status kenderaan dia ditukar selama satu fungsi.
+  * MC_SAMP_AS_PLAYER(ped) (remote_body_gta.cpp, pintu #129, #132-#134): ped dia jadi PEDTYPE_PLAYER2 + CPlayerPedData sementara
+    selama satu fungsi. JANGAN guna dalam fungsi yang baca pad: GetPadFromPlayer pemain 2 = skrin sentuh KITA.
+- Isi semula pemain lain: 2 bit atas zum aim 203 (3 = isi semula) dibaca tapi tak pernah dipakai; animasi tembak jalan terus
+  semasa dia isi semula, dan server lagcomp mati = peluru GTA percuma. Kini remote_weapon_state + klip dikira setiap tembakan
+  (weapon_gta.cpp), WEAPONSTATE_RELOADING GTA sebenar (masa + bunyi CWeapon::Update), had 4 saat.
+- RakNet lama: 2 tulisan luar memori dari paket (paket pecah, panjang RPC) + gelung ack; giliran antara thread guna volatile =
+  tak selamat di ARM -> std::atomic. Dijumpa oleh tools/fuzz_check (libFuzzer, job CI "fuzz") dan ThreadSanitizer.
+- Alat baru: tools/audit_check (luar talian), tools/fuzz_check, samp_test.yml input sanitize=address|thread + phase=s13|s14.
+- Fuzz akhir (teras 23 Dis): 2 x 300 saat, 0 masalah.
+- BELUM: ujian lawan server SA-MP asal 0.3.7-R2 (CI open.mp sahaja). Menjalankan samp03svr yang dimuat turun di ruang kerja ni
+  dihalang mod auto; perlu kebenaran user. Belum diuji telefon.
+- CI: 8c87988 lulus semua: SA-MP test 51141917676 (5 bot 0 gagal + fuzz), s14 address 51141120611 + thread 51141935061
+  (0 amaran), iOS 51141917620 (unit gagal 0, IPA 17583192052, dSYM 17581404707), PAWN 51077703936 (amx 17555111390).
+- Seterusnya: S15 gang zone + label 3D + sempadan dunia (fakta PC sudah ada dalam SAMBUNG.md).

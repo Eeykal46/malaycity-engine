@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (53 pintu, 38 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 22 Dis 2026)
+## Senarai pintu (137 pintu, 74 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026)
 
 Asas SA-MP:
 
@@ -208,14 +208,149 @@ lumba dan ikon peta tak perlu pintu (fungsi skrip GTA dipanggil dari pintu #1).
 | 52 | `Code/Interiors/Interior.cpp` | `Interior_c::AddPickups`, baris pertama | `if (mc_samp_sp_disabled(MC_SP_INTERIOR_PICKUPS)) return;` | GTA letak duit / pistol / shotgun rawak dalam rumah berperabot (rumah yang server RP selalu guna): senjata percuma yang server tak tahu. SA-MP PC matikan panggilan ni juga. |
 | 53 | `Code/Interiors/Interior.cpp` | `Interior_c::Exit`, sebelum `CPickups::RemovePickUpsInArea` | `if (!mc_samp_sp_disabled(MC_SP_INTERIOR_PICKUPS))` | Keluar dari rumah berperabot = GTA buang semua pickup dalam 50 m, termasuk pickup server (contoh pintu keluar rumah). SA-MP PC matikan `Interior_c::Exit` terus; kita langkau buang pickup sahaja, perabot tetap dibersihkan. |
 
+S14d sisa GTA seorang pemain (22 Dis 2026; `docs/AUDIT_S0_S14.md` bahagian akhir). SA-MP PC matikan perkara sama dengan
+tampalan; client lama guna RET. Baris: `if (mc_samp_sp_disabled(MC_SP_...)) return;` (`return false;` / `return 0;`
+ikut jenis fungsi), kecuali yang ditulis lain. Log sekali setiap satu macam jadual #8–#21.
+
+| # | Fail GTA (patch) | Fungsi | Enum / baris | Apa yang hilang |
+|---|---|---|---|---|
+| 54 | `Code/Control/carctrl.cpp` | `CCarCtrl::GenerateRandomCars` | `MC_SP_TRAFFIC` | Trafik, keretapi rawak, kapal terbang, ambulans + bomba |
+| 55 | `Code/Vehicles/cargen.cpp` | `CTheCarGenerators::Process` | `MC_SP_CAR_GENERATORS` | Kereta parkir peta GTA |
+| 56 | `Code/Control/entryexits.cpp` | `CEntryExit::GenerateAmbientPeds` | `MC_SP_ENTRYEXIT_PEDS` | Orang dalam kedai |
+| 57 | `Code/Interiors/InteriorGroup.cpp` | `InteriorGroup_c::SetupPeds` | `MC_SP_INTERIOR_PEDS` | Orang dalam rumah / pejabat |
+| 58 | `Code/Peds/Population.cpp` | `CPopulation::AddToPopulation` | `MC_SP_PEDS` | Pejalan kaki |
+| 59 | `Code/Peds/Population.cpp` | `CPopulation::GeneratePedsAtAttractors` | `MC_SP_ATTRACTOR_PEDS` | Orang duduk / beratur |
+| 60 | `Code/Vehicles/Vehicle.cpp` | `CVehicle::SetDriver` | `if (...(MC_SP_VEHICLE_FREEBIES)) m_nVehicleFlags.bFreebies = false;` | Hadiah naik kenderaan khas: duit teksi, nyawa ambulans, armor Enforcer |
+| 61 | `Code/Vehicles/Vehicle.cpp` | `CVehicle::RemoveDriver` | `if (!...(MC_SP_VEHICLE_FREEBIES))` sebelum `switch` | Senjata percuma bila keluar: shotgun (kereta polis), kayu golf (Caddy) |
+| 62 | `Code/FrontEnd/hud.cpp` | `CHud::SetHelpMessage` | `MC_SP_HELP_TEXT` | Kotak bantuan GTA |
+| 63 | `Code/FrontEnd/hud.cpp` | `CHud::SetHelpMessageStatUpdate` | `MC_SP_HELP_STATS` | Kotak stat naik / turun |
+| 64 | `Code/Core/player.cpp` | `CPlayerInfo::KillPlayer` | `if (!...(MC_SP_WASTED_TEXT))` sebelum `AddBigMessage` | Tulisan "Wasted" |
+| 65 | `Code/Core/player.cpp` | `CPlayerInfo::WorkOutEnergyFromHunger` | `MC_SP_HUNGER` | Lapar (nyawa / otot turun) |
+| 66 | `Code/Task/TaskPlayer.cpp` | `CTaskSimplePlayerOnFoot::PlayIdleAnimations` | `MC_SP_IDLE_ANIMS` | Animasi bosan |
+| 67 | `Code/Audio/AEGlobalWeaponAudioEntity.cpp` | bunyi tembakan jauh | `if (...(MC_SP_AMBIENT_GUNFIRE)) { State = 0; break; }` | Bunyi tembakan rawak di Los Santos |
+| 68 | `Code/Control/cheat.cpp` | `CCheat::DoCheats` | `MC_SP_CHEATS` | Cheat papan kekunci |
+
+Semakan semula S0 sampai S14 (22 Dis 2026; `docs/AUDIT_S0_S14.md`). Syarat ringkas dalam baris pintu: `mc_samp_on()`
+(SA-MP ON). SA-MP OFF: nilai / jalan GTA asal.
+
+Had enjin (`mc/samp/game_mobile/engine_limits_gta.cpp` + header had dalam `mc/doors`):
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 69 | `Code/Core/Renderer.cpp` | lepas tatasusunan asal | `#include "mc_renderer_limits.h"` | Senarai entiti nampak + LOD 1000 → 20000 (ditulis tanpa semak had: crash rawak di peta server padat) |
+| 70 | `Code/RwStuff/VisibilityPlugins.cpp` | lepas `#define` asal | `#include "mc_alpha_limits.h"` | Senarai lut sinar 200 → 1000 (kaca / pagar hilang), ped bersenjata 100 → 240 |
+| 71 | `Code/Renderer/font.cpp` | lepas tatasusunan asal + dalam `CFont::ProcessCurrentString` | `#include "mc_font_limits.h"` + `#define NewTempChars McFontLine` | TextDraw sampai 799 aksara: penimbal GTA 512 / 400 rosak = crash panel server panjang |
+| 72 | `Code/Weapons/BulletInfo.cpp` | lepas `#define` asal | `#include "mc_bullet_limits.h"` | Peluru sniper tak dibuang selepas 3000 m |
+| 73 | `Code/Core/FileLoader_overlay.cpp` | `CStreaming::Init2` | `if (mc_samp_streaming_limits(&ms_memoryAvailable)) ms_rwObjectInstances.Init(12000); else` | Memori model 50 MB → 128–512 MB ikut RAM telefon, 1500 → 12000 entiti bermodel |
+| 74 | `Code/Core/FileLoader_overlay.cpp` | `CVehicleModelInfo::SetupCommonData` | `delete ... m_pInfoPool, ... new CPool<...>(mc_samp_vehicle_structs(50), "VehicleStruct");` | Lebih 50 jenis kenderaan dimuat = crash; 512 |
+| 75 | `RWMBR/SDK/rq/RenderQueue.cpp` | `RenderQueue::RenderQueue` | `mc_samp_render_queue(&queueStart, &queueEnd);` | Penimbal arahan lukis 1 MB → 16 MB (ditulis tanpa semak had) |
+| 76 | `RWMBR/SDK/gl2toes2/ImplArrays.cpp` | `emu_ArraysGetID` | `if (!vertexRef) return 0;` | Geometri tanpa penimbal bucu (peta padat) = crash penunjuk NULL |
+
+Pemain dan ped:
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 77 | `Code/Renderer/streaming.cpp` | `CStreaming::DeleteRwObjectsAfterDeath` | `if (mc_samp_sp_disabled(MC_SP_RW_AFTER_DEATH)) return;` | Peta dimuat semula setiap kali mati (tersekat); PC matikan |
+| 78 | `Code/Core/player.cpp` | `CPlayerInfo::FindObjectToSteal` | `if (mc_samp_sp_disabled(MC_SP_STEAL_OBJECTS)) return NULL;` | Angkat TV / perabot rumah |
+| 79 | `Code/Core/Camera.cpp` | `CCamera::Fade` | `if (mc_samp_no_fade()) return;` | Tiada pudar hitam lepas spawn pertama (PC tampal RET) |
+| 80 | `Code/Core/player.cpp` | `CPlayerInfo::Process`, lepas nyawa penuh dikira | `mc_samp_max_health(&pPed->m_nMaxHealth, &MaxHealth);` | Nyawa penuh 100, bukan 125 |
+| 81 | `Code/Peds/PlayerPed.cpp` | `CPlayerPed::ProcessAnimGroups` | `mc_samp_move_group(this, &requiredMotionGroup);` | Tanpa `UsePlayerPedAnims`: gaya jalan ikut skin |
+| 82 | `Code/Event/EventGroup.cpp` | `CEventGroup::Add` | `if (mc_samp_block_event(m_pPed, rEvent.GetEventType())) return NULL;` | Ped pemain lain tak ada akal GTA (lari dari tembakan, elak kereta) |
+| 83 | `Code/FrontEnd/hud.cpp` | `CHud::DrawCrossHairs` | `mc_samp_crosshair(&f3rdPersonAimX, &f3rdPersonAimY);` | Crosshair skrin lebar tepat di tempat peluru kena |
+| 84 | `Code/Task/TaskAttack.cpp` | `CTaskSimpleUseGun::FireGun` | `if (!mc_samp_on())` sebelum semakan `WEAPONSTATE_FIRING` | Api muncung untuk peluru terakhir klip |
+| 85 | `Code/Task/TaskAttack.cpp` | `CTaskSimpleUseGun::SetMoveAnim` | `if (mc_samp_on() && fMoveLength > 0.01f && fMoveLength < 0.1f) fMoveLength = 0.1f;` | Berjalan sambil bidik di 60 FPS (dulu tak bergerak langsung) |
+
+Fizik 60 FPS (`mc/samp/game_mobile/frame_rate_gta.cpp`; kod GTA mudah alih yang anggap 30 FPS):
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah |
+|---|---|---|---|
+| 86 | `Code/Vehicles/Vehicle.cpp` | `CVehicle::ProcessWheel` (geseran gelek) | `fDriveDeceleration *= mc_samp_fps();` |
+| 87 | `Code/Vehicles/Vehicle.cpp` | `CVehicle::ProcessBikeWheel` | `fDriveDeceleration *= mc_samp_fps();` |
+| 88 | `Code/Vehicles/Vehicle.cpp` | `CVehicle::ApplyBoatWaterResistance` (Skimmer) | `if (m_nModelIndex == MODEL_SKIMMER) fWaterResistance *= mc_samp_fps();` |
+| 89 | `Code/Vehicles/Automobile.cpp` | `CAutomobile::PreRender` (badan kereta longgar) | `orien[ChassisDoor.m_nAxis] *= mc_samp_fps();` |
+| 90 | `Code/Vehicles/Automobile.cpp` | `CAutomobile::ProcessCarWheelPair` (burnout) | `fBurnoutRotForce *= mc_samp_fps();` |
+| 91 | `Code/Core/Physical.cpp` | `CPhysical::ApplyAirResistance` (redaman pusing) | `m_vecTurnSpeed *= CMaths::Pow(0.99f, mc_samp_fps() - 1.0f);` |
+| 92 | `Code/Core/Camera.cpp` | `CCamera::Process` (kamera mabuk) | `DrunkRotation += 5.0f * (mc_samp_fps() - 1.0f);` |
+| 93 | `Code/Renderer/watercannon.cpp` | `CWaterCannon::Update_OncePerFrame` | `aSpeed[i].z -= mc_samp_water_step(...) * 0.004f, aPoints[i] += ...;` |
+
+Dunia dan lukisan:
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 94 | `Code/Core/Physical.cpp` | `CPhysical::Add` | `if (!mc_samp_on())` sebelum semakan sektor | Objek / kenderaan / ped luar 3000 m kekal dalam dunia |
+| 95 | `Code/Control/pickups.cpp` | `CPickup::IsPickUpCloseEnoughForObjects` | `if (mc_samp_on()) return true;` | Pickup server nampak dari jauh (PC sama) |
+| 96 | `Code/Control/garages.cpp` | `CGarages::IsCarSprayable` | `if (mc_samp_on()) return true;` | Pay 'n' Spray terima semua kenderaan (PC sama) |
+| 97 | `Code/Core/Fire.cpp` | `CFire::ProcessFire` | `if (mc_samp_on() && pVehicle->GetVehicleType() == VEHICLE_TYPE_BMX) continue;` | Basikal tak terbakar (PC sama) |
+| 98 | `Code/Audio/AEFireAudioEntity.cpp` | `UpdateParameters` | `if (!mc_samp_fx_alive(m_pParentEffectSystem)) m_pParentEffectSystem = NULL;` | Kesan api yang sudah dibuang dibaca = crash |
+| 99 | `RWMBR/SDK/tool/anim/rtanim.cpp` | `Set360UVAnimHack` | `if (mc_samp_on()) RunUVAnim = true;` | Tekstur bergerak objek SA-MP (papan tanda, air terjun) |
+| 100 | `RWMBR/SDK/plugin/uvanim/param.cpp` | `RpUVAnimParamKeyFrameApply` | `if (mc_samp_on()) pVoidIFrame = ...;` | Sama: data kunci dibaca dari tempat salah |
+| 101 | `RWMBR/SDK/plugin/uvanim/rpuvanim.cpp` | `RpMaterialUVAnimApplyUpdate` | `if (mc_samp_on()) param = ...;` | Sama |
+| 102 | `Code/Vehicles/Vehicle.cpp` | `CVehicle::DoVehicleLights` | `if (mc_samp_on() && pCar && !(nLightFlags & 4)) bUseRL = ...LEFT_TAIL_LIGHT...;` | Lampu belakang kiri ikut kerosakan dia sendiri (sync kerosakan lampu) |
+| 103 | `Code/Core/Main.cpp` | `RenderEffects` | `if (mc_samp_on()) CBrightLights::Render();` | Cahaya mentol lampu isyarat: GTA mudah alih daftar tapi tak pernah lukis |
+| 104 | `Code/Control/trafficlights.cpp` | `CTrafficLights::LightForCars1` | `Time = mc_samp_traffic_time(Time);` | Lampu isyarat ikut jam server (RPC 60): sama warna untuk semua |
+| 105 | `Code/Control/trafficlights.cpp` | `CTrafficLights::LightForCars2` | sama | sama |
+| 106 | `Code/Control/trafficlights.cpp` | `CTrafficLights::LightForPeds` | sama | sama |
+| 107 | `Code/Objects/Object.cpp` | `CObject::PreRender` | `mc_samp_object_light(this, &m_lightingFromCollision);` | Peta objek server tiada tompok gelap |
+| 108 | `Code/Core/World.cpp` | `CWorld::ProcessVerticalLine` | `if (bCheckBuildings && mc_samp_ground_objects()) bCheckObjects = true;` | Semakan tanah kira objek server (PC hook 0x5674E0): turun kenderaan, jatuh, bayang, `SetPlayerPosFindZ` |
+| 109 | `Code/Objects/BreakObject.cpp` | `BreakObject_c::Init` | `mc_samp_ground_buildings_once();` | Pengecualian #108: serpihan objek pecah jatuh ke tanah, bukan atas objek tu sendiri |
+| 110 | `Code/Renderer/CustomRoadsignMgr.cpp` | `RenderRoadsignAtomic` | `if (mc_samp_on() && !pAtomic) return NULL;` | Papan jalan yang dibuat / dibuang server = crash penunjuk NULL |
+| 111 | `Code/Core/TimeCycle.cpp` | `CColourSet::CColourSet` | `if (mc_samp_weather_colours(this, Time, Weather)) return;` | `SetWeather` 23–255 (langit khas server) macam PC (`mc/samp/game_mobile/weather_gta.cpp`) |
+| 112 | `Code/Renderer/weather.cpp` | `CWeather::Update`, lepas jadual angin | `mc_samp_weather_wind(OldWeatherType, NewWeatherType, &OldWindyness, &NewWindyness);` | Sama: angin cuaca luar jadual 0 |
+
+Kenderaan:
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 113 | `Code/Core/Pad.cpp` | `CPad::GetBrake` | `if (mc_samp_engine_off()) return mc_samp_engine_pad(1, GetBrake());` | Enjin mati (`SetVehicleParamsEx`): brek / undur tak gerakkan kenderaan (motosikal, bot, heli dulu masih boleh dipandu); nilai sebenar disimpan untuk sync |
+| 114 | `Code/Core/Pad.cpp` | `CPad::GetAccelerate` | `if (mc_samp_engine_off()) return mc_samp_engine_pad(0, GetAccelerate());` | Sama untuk pecut |
+| 115 | `Code/Vehicles/Automobile.cpp` | `CAutomobile::BreakTowLink` | `if (mc_samp_keep_tow(this)) return false;` | Treler yang ditarik pemain lain hanya dilepas oleh dia / server |
+| 116 | `Code/Vehicles/Trailer.cpp` | `CTrailer::BreakTowLink` | sama | sama |
+| 117 | `Code/Vehicles/train.cpp` | `CTrain::ProcessControl` | `LinearSpeed = mc_samp_train_speed(LinearSpeed);` | Keretapi tak terkeluar landasan (PC had 1.0) |
+
+Peraturan GTA "pemain sahaja" untuk pemain lain (23 Dis 2026; `mc/samp/game_mobile/remote_driver_gta.cpp` +
+`remote_body_gta.cpp`). SA-MP PC: ped pemain lain = `CPlayerPed` dengan pad sendiri, kenderaan dia `STATUS_PLAYER`. Ped kita
+`CCivilianPed`, jadi GTA layan dia macam orang jalanan. `MC_SAMP_STATUS(kenderaan, mod)` dan `MC_SAMP_AS_PLAYER(ped)`
+tukar status / jenis dari baris tu sampai fungsi pulang sahaja, kemudian dipulihkan. `MC_SAMP_AS_PLAYER` hanya untuk
+fungsi yang **tak baca pad** (pad kedua GTA mudah alih = skrin sentuh kita).
+
+Kenderaan yang dia pandu:
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 118 | `Code/Audio/AEVehicleAudioEntity.cpp` | `CAEVehicleAudioEntity::Service` | `MC_SAMP_STATUS(m_pGameEntity, MC_STATUS_SOUND);` | Heli + kapal terbang pemain lain senyap |
+| 119 | `Code/Audio/AEVehicleAudioEntity.cpp` | `ProcessVehicleSirenAlarmHorn` | `MC_SAMP_STATUS(VehicleParams.pVehicle, MC_STATUS_HORN);` | Hon pemain lain tak pernah berbunyi |
+| 120 | `Code/Vehicles/Automobile.cpp` | `CAutomobile::ProcessCarOnFireAndExplode` | `MC_SAMP_STATUS(this, MC_STATUS_FIRE); forceExplode = forceExplode \|\| mc_samp_aircraft_crashed(this, IsInAir());` | Heli yang terbakar melepas letupan roket rawak, dan tak meletup masa terhempas |
+| 121 | `Code/Vehicles/Heli.cpp` | `CHeli::ProcessFlyingCarStuff` | `MC_SAMP_STATUS(this, MC_STATUS_ROTOR);` | Kipas tak mula perlahan, tiada habuk / angin, bilah tak kena orang |
+| 122 | `Code/Vehicles/Vehicle.cpp` | `CVehicle::ProcessDrivingAnims` | `if (!mc_samp_remote_ped(pPed))` sebelum pulang awal | Tangan pemandu tak ikut stereng |
+| 123 | `Code/Peds/Ped.cpp` | `CPed::Render` | `if (!mc_samp_remote_ped(this))` sebelum pulang awal | Orang dalam kereta hilang lebih 16–25 m |
+| 124 | `Code/Peds/PedFight.cpp` | `CPed::KillPedWithCar`, baris pertama | `if (mc_samp_run_over_skip(this, pVehicle)) return; const auto IsPlayer = ...;` | Kereta perlahan sentuh sikit = dia terpelanting, bonet tercabut |
+| 125 | `Code/Event/Events.cpp` | `CEventDamage::ComputeDamageAnim` | `if (mc_samp_hit_anim_wait(pPed, m_eWeaponUsed)) { ...; return; }` | Setiap tembakan mula semula animasi sakit (pemain: selang 1.5 / 2.5 saat) |
+| 126 | `Code/Task/TaskCar.cpp` | `CTaskSimpleCarDrive::ProcessArmBopping` | `if (mc_samp_remote_ped(pPed)) return;` | Lengan orang jalanan keluar tingkap ikut radio |
+
+Badan pemain lain:
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 127 | `Code/Vehicles/Vehicle.cpp` | `CVehicle::InflictDamage` | `if (mc_samp_remote_ped(pInflictor)) nHitTyreChance = 0;` | Tembakan dia ke badan kereta pecahkan tayar rawak (Deagle 50%) |
+| 128 | `Code/Vehicles/Automobile.cpp` | `CAutomobile::ProcessHarvester` | `if (mc_samp_remote_ped(pPed)) continue;` | Combine Harvester buang ped pemain lain dari dunia |
+| 129 | `Code/Task/TaskAttack.cpp` | `CTaskSimpleFight::ProcessPed` (baris kedua: sebelum bahagian arah sasaran) | `MC_SAMP_AS_PLAYER(pPed);` + `MC_SAMP_AS_PLAYER_END();` | Tumbukan: gerak, kombo dan kekuatan pemain, bukan AI rawak |
+| 130 | `Code/Vehicles/Bike.cpp` | `CBike::ProcessRiderAnims` | `bIsPlayer = bIsPlayer \|\| mc_samp_remote_ped(pPed);` | Penunggang condong ke depan / belakang |
+| 131 | `Code/Task/TaskBasic.cpp` | `CTaskComplexInWater::CreateFirstSubTask` | `if (mc_samp_remote_ped(pPed)) return new CTaskSimpleSwim(NULL, NULL);` | Dia berenang; dulu cuma terapung, dan mati lemas |
+| 132 | `Code/Task/TaskPlayer.cpp` | `CTaskSimpleSwim::ProcessPed`, lepas kawalan AI | `McSampAsPlayer mc_samp_diver(mc_samp_swim(pPed, this) ? pPed : NULL);` | Menyelam (condong badan), lompat keluar dari air |
+| 133 | `Code/Task/TaskJumpFall.cpp` | `CTaskSimpleInAir::ProcessPed` | `MC_SAMP_AS_PLAYER(pPed);` | Cari tepi dinding / pagar masa di udara |
+| 134 | `Code/Task/TaskJumpFall.cpp` | `CTaskSimpleJump::ProcessPed` | `MC_SAMP_AS_PLAYER(pPed);` | Lompat terus panjat kalau ada tepi |
+| 135 | `Code/Task/TaskJumpFall.cpp` | `CTaskComplexInAirAndLand::CreateNextSubTask` | `if (mc_samp_remote_running(pPed)) { ...ANIM_STD_JUMP_LAND... }` | Mendarat sambil lari, bukan jatuh berat |
+| 136 | `Code/Core/Physical.cpp` | `CPhysical::CheckCollision` | `if (...GetTaskClimb()... && mc_samp_remote_ped(this)) m_nPhysicalFlags.bSkipLineCol = true;` | Kaki tak tolak dia dari dinding yang dipanjat |
+| 137 | `Code/Core/Fire.cpp` | `CFireManager::StartFire` | `if (... mc_samp_remote_ped(pBurningEntity)) pNewFire->m_nTimeToBurn = ... + FIRE_PLAYER_BURN_TIME;` | Terbakar 2.3 saat macam pemain, bukan 7–8 saat |
+
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal
   (kalau dimatikan, skrin hitam masa muat).
 - Langkau pangkalan tekstur `cutscene`: tukar baris GTA, bukan tambah. Kekal dimuat (memori lebih sikit, tiada kesan).
 - RET lain dalam `ApplyGlobalPatches` + `hooks.cpp` app lama (ped/kereta rawak, kereta kecemasan, kapal terbang, cheat,
   cutscene, `CPopulation::Initialise` + `CPlayerInfo::LoadPlayerSkin` arm64 "wtf crash x64"): bukan punca crash dalam
-  build source kita (GTA asal main 100 saat dengan data sama, log 9 Dis 10:33) dan tukar perangai dunia. Dinilai bila
-  fasa perlukan (dunia SA-MP tanpa ped/kereta rawak). Jangan RET `CPopulation::Initialise` bulat-bulat: kumpulan ped
+  build source kita (GTA asal main 100 saat dengan data sama, log 9 Dis 10:33). Dunia tanpa ped / kereta rawak: S14d,
+  pintu #54–#68. Jangan RET `CPopulation::Initialise` bulat-bulat: kumpulan ped
   (`pedgrp.dat`) tak dimuat tapi `CStreaming` masih baca `CPopulation::m_PedGroups`.
 - `CWorld::Players[1004]`: **tak perlu untuk S3** (13 Dis): pemain lain = ped skrip CCivilianPed, bukan CPlayerPed
   (`mc/samp/game_mobile/remote_gta.cpp`). Kaji semula di S5/S9 kalau aim/senjata pemain lain perlukan slot pemain.

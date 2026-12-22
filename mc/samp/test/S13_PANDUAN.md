@@ -70,7 +70,8 @@ Di server awam: arahan yang ada edit objek (contoh `/edit`, perabot rumah, `/hat
   Z 0.5 m, putar Z 45 darjah, SAVE; ketik dinding (kotak di skrin), seret Y, CANCEL; topi SCALE X 1.5, SAVE; CancelEdit;
   langit + ESC; objek dimusnahkan semasa diedit. Server semak nilai dari OnPlayerEditObject / OnPlayerEditAttachedObject.
 - Tanpa server (langkah CI "Offline checks", beberapa saat): `tools/objedit_check/objedit_check.cpp` (9 ujian matematik) +
-  `rpc_check.cpp` (17 kes tepi: mod pilih TextDraw + editor serentak, objek / slot dibuang masa diseret, paket pendek, objek
+  `rpc_check.cpp` (kes tepi: buka editor lain / mod pilih = editor sekarang dibatalkan dengan jawapan 0 dan TextDraw select
+  ditutup macam PC, MoveObject diabai untuk objek yang sedang diedit, objek / slot dibuang masa diseret, paket pendek, objek
   dilekat, gema lawan kedudukan server sebenar).
 - Semakan tempatan: `tools/objedit_check/check.py` (matematik paksi + gizmo sebenar atas demo), `tools/demo/check_objedit.py`
   (bar mcui sama dengan demo, beza piksel 0.000-0.002, 34 tingkah laku).
