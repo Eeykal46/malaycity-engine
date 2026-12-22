@@ -485,7 +485,7 @@ public:
 	/// \brief All the information representing a connected system system
 	struct RemoteSystemStruct
 	{
-		bool isActive; // Is this structure in use?
+		std::atomic<bool> isActive; // Is this structure in use? MALAYCITY (23 Dis 2026): Disconnect() tunggu flag ni dari thread game
 		PlayerID playerId;  /// The remote system associated with this reliability layer
 		PlayerID myExternalPlayerId;  /// Your own IP, as reported by the remote system
 		ReliabilityLayer reliabilityLayer;  /// The reliability layer associated with this player
