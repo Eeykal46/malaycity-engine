@@ -45,7 +45,7 @@ log:CancelEdit: nothing was open (nothing sent back)
 line:EditPlayerObject: object|(model 19353) at (|editor open
 line:EditObject: cancel, object|RPC 117 sent
 # objek pada tulang: SCALE ada, RPC 116
-line:EditAttachedObject: slot 0 (model 18645 on bone 2 (|editor open with scale
+line:EditAttachedObject: slot 0 (model 18645 on bone 2 head)|editor open with scale
 log:UI oe {"m":0,"a":1}
 log:object editor: scale mode
 line:UI oev "SCALE X|1.50"

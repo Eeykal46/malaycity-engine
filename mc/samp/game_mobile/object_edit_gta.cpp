@@ -132,7 +132,7 @@ bool object_pose(uint16_t id, ObjectPose &pose)
     CObject *o = object_entity(id);
     if (!o)
         return false;
-    const CMatrix &m = o->GetMatrix();
+    CMatrix &m = o->GetMatrix();  // GetTranslate const dalam source GTA tiada isi
     copy(pose.pos, m.GetTranslate());
     copy(pose.right, m.GetRight());
     copy(pose.forward, m.GetForward());
@@ -153,7 +153,7 @@ bool object_corners(uint16_t id, float corner[8][3])
         low = mi->GetColModel().GetBoundBoxMin();
         high = mi->GetColModel().GetBoundBoxMax();
     }
-    const CMatrix &m = o->GetMatrix();
+    CMatrix &m = o->GetMatrix();
     for (int i = 0; i < 8; i++)
     {
         const float x = i & 1 ? high.x : low.x, y = i & 2 ? high.y : low.y, z = i & 4 ? high.z : low.z;
