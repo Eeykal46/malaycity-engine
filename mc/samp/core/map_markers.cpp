@@ -221,12 +221,11 @@ void rpc_remove_map_icon(RPCParameters *r)  // 144
 {
     READ_RPC(r);
     uint8_t slot = 0xFF;
-    if (!bs.Read(slot) || slot >= IconSlots)
-        return;
-    const bool used = Icons[slot].used;
+    if (!bs.Read(slot) || slot >= IconSlots || !Icons[slot].used)
+        return;  // skrip biasa buang semua 100 slot masa pemain masuk
     hide(Icons[slot]);
     if (log_ok(IconLogs, "SetPlayerMapIcon"))
-        mc_samp_log("RemovePlayerMapIcon: slot %u%s", (unsigned)slot, used ? "" : " was empty");
+        mc_samp_log("RemovePlayerMapIcon: slot %u", (unsigned)slot);
 }
 }  // namespace
 

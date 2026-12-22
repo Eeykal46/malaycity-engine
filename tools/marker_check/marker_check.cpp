@@ -119,8 +119,10 @@ int main()
     destroy_pickup(9);
     check("bad ids, positions and short packets create nothing", pickups_count() == 1);
     create_pickup(6, 1273, 0, {0.0f, 0.0f, 0.0f});
+    create_pickup(6, 1273, 256, {0.0f, 0.0f, 0.0f});  // GTA simpan satu bait: 256 = 0
     frames(12);
-    check("type 0 is known but not shown", pickups_count() == 2 && count_log("PickUpPickup: id 6 ") == 0);
+    check("type 0 is known but not shown", pickups_count() == 2 && count_log("type 0 is not shown") == 2 &&
+          count_log("PickUpPickup: id 6 ") == 0);
     destroy_pickup(5);
     destroy_pickup(6);
     check("destroyed", pickups_count() == 0);

@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (49 pintu, 35 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 22 Dis 2026)
+## Senarai pintu (53 pintu, 38 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 22 Dis 2026)
 
 Asas SA-MP:
 
@@ -195,6 +195,18 @@ Kita: pemegang X / Y / Z dilukis dalam pas 2D GTA (pintu #2), dan satu baris dal
 | # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 49 | `Code/FrontEnd/TouchInterface.cpp` | `CTouchInterface::Clear`, awal gelung jari baru ditekan (setiap frame, setiap jari) | `if (mc_samp_touch(ndxTouch)) continue;` | Jari pada pemegang editor objek jadi milik SA-MP sampai diangkat: tiada widget GTA dapat sentuhan tu (kamera / kayu bedik tak bergerak), jari lain macam biasa. Ketikan mod pilih objek dibaca di sini juga (tak ditelan: seret tetap pusing kamera). SA-MP OFF / editor tutup: 0. |
+
+S14 pickup + peta (22 Dis 2026; `mc/samp/game_mobile/pickup_gta.cpp` + `map_marker_gta.cpp`, teras
+`mc/samp/core/pickups.cpp` + `map_markers.cpp`). SA-MP PC hook `CPickup::Update` (0x4579C6) dan matikan pickup dalam
+rumah berperabot; client lama ganti `CPickups::Update` + hook `CRadar::SetCoordBlip` ("CODEWAY"). Checkpoint, checkpoint
+lumba dan ikon peta tak perlu pintu (fungsi skrip GTA dipanggil dari pintu #1).
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 50 | `Code/Control/pickups.cpp` | `CPickup::Update`, sebelum `if (bPickedUp)` yang pertama | `if (bPickedUp) mc_samp_pickup_touched((int)(this - CPickups::aPickUps));` | Pemain sedang menyentuh pickup, sebelum GTA semak senjata / nyawa penuh (tempat hook SA-MP PC): RPC 131 OnPlayerPickUpPickup. Pickup yang bukan dari server diabai. |
+| 51 | `Code/FrontEnd/MobileMenuMap.cpp` | `PlaceRedMarker`, lepas ikon penanda dipasang | `mc_samp_map_click(gMobileMenu.MAP_AREA_X, gMobileMenu.MAP_AREA_Y);` | Penanda destinasi diletak atas peta jeda: RPC 119 OnPlayerClickMap. Buang penanda = tiada RPC (macam PC). |
+| 52 | `Code/Interiors/Interior.cpp` | `Interior_c::AddPickups`, baris pertama | `if (mc_samp_sp_disabled(MC_SP_INTERIOR_PICKUPS)) return;` | GTA letak duit / pistol / shotgun rawak dalam rumah berperabot (rumah yang server RP selalu guna): senjata percuma yang server tak tahu. SA-MP PC matikan panggilan ni juga. |
+| 53 | `Code/Interiors/Interior.cpp` | `Interior_c::Exit`, sebelum `CPickups::RemovePickUpsInArea` | `if (!mc_samp_sp_disabled(MC_SP_INTERIOR_PICKUPS))` | Keluar dari rumah berperabot = GTA buang semua pickup dalam 50 m, termasuk pickup server (contoh pintu keluar rumah). SA-MP PC matikan `Interior_c::Exit` terus; kita langkau buang pickup sahaja, perabot tetap dibersihkan. |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

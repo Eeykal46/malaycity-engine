@@ -19,5 +19,8 @@ Skrip build, semak data, salin upstream.
   dilukis atas dunia demo gaya A, jarak setiap pemegang dari demo. `objedit_check/rpc_check.cpp`: editor dipacu RPC buatan
   sendiri + jari palsu tanpa server (kes tepi). `demo/check_objedit.py`: bar + nilai mcui `#oe` lawan demo + tingkah laku
   butang.
+- `marker_check/marker_check.cpp`: pickup, checkpoint, ikon peta S14 dipacu RPC buatan sendiri tanpa server (lebih 620
+  pickup, radar GTA penuh, id / jenis / kedudukan salah, paket pendek). `net_test/offline_rpc.h` = asas ujian luar talian
+  (RakClient palsu, dikongsi dengan `rpc_check.cpp`).
 - `material_text_check/`: teks bahan objek S12e (`mc/samp/core/material_text.cpp`) dilukis tanpa GTA ke fail RGBA,
   `sheet.py` jadikan PNG atas papan dam (piksel telus nampak) untuk disemak dengan mata.

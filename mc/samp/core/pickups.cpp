@@ -107,6 +107,7 @@ void rpc_create_pickup(RPCParameters *r)  // 95
                         !ok ? "short packet" : id < 0 || id >= PickupIds ? "ids are 0-4095" : "position not a number");
         return;
     }
+    p.type &= 0xFF;  // GTA simpan jenis dalam satu bait: 256 = 0 = slot "kosong" yang masih ada objek
     const auto old = Pickups.find(id);
     if (old != Pickups.end())
         remove(old);  // id sama: yang lama diganti (client lama; server hantar semula bila model / kedudukan berubah)
