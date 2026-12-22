@@ -1,0 +1,10 @@
+--- a/src/Code/Control/pickups.cpp
++++ b/src/Code/Control/pickups.cpp
+@@ -645,6 +645,7 @@
+                     ModelIndex == MODEL_JETPACK)
+                     bPickedUp = false;
+ 
++                if (bPickedUp) mc_samp_pickup_touched((int)(this - CPickups::aPickUps));
+                 if (bPickedUp)
+                 {
+                     if (Type != PICKUP_COLLECTABLE1 && Type != PICKUP_MONEY && Type != PICKUP_MINE_INACTIVE &&

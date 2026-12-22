@@ -90,7 +90,9 @@ int object_model_kind(int32_t model)
     if (!mi)
         return 0;
     const uint8 type = mi->GetModelType();
-    return type == MI_TYPE_VEHICLE || type == MI_TYPE_PED ? 2 : 1;
+    if (type == MI_TYPE_VEHICLE || type == MI_TYPE_PED)
+        return 2;
+    return mi->HasColModel() ? 1 : 0;  // tanpa kolisi: CEntity::GetBoundRect baca NULL bila objek / pickup masuk dunia
 }
 
 bool object_create(uint16_t id, int32_t model, const ObjectPose &pose)

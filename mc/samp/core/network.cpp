@@ -25,8 +25,10 @@
 #include "world.h"
 #include "textdraws.h"
 #include "buildings.h"
+#include "map_markers.h"
 #include "object_edit.h"
 #include "objects.h"
+#include "pickups.h"
 #include "player_objects.h"
 #include "keys.h"
 #include "special_action.h"
@@ -275,6 +277,8 @@ void set_state(State new_state, const char *reason)
         objects_reset();                // S12a: semua objek dibuang (R5 ResetObjectPool bila putus / gmx)
         player_objects_reset();         // S12c: objek tulang semua pemain dibuang
         object_edit_reset();            // S13: editor + mod pilih objek ditutup
+        pickups_reset();                // S14a: semua pickup dibuang (R5 ResetPickupPool)
+        map_markers_reset();            // S14b + S14c: checkpoint + ikon peta dibuang
         buildings_disconnected(new_state == State::Restarting);  // S12f: gmx kekal (SA-MP), putus = dipulihkan
         dialogs_reset();                // S10: dialog terbuka dilupakan (mcui tutup sendiri bila "conn" 0)
     }
@@ -654,6 +658,8 @@ void register_rpcs()
     register_player_object_rpcs(Client);  // S12c: SetPlayerAttachedObject (player_objects.cpp)
     register_building_rpcs(Client);  // S12f: RemoveBuildingForPlayer (buildings.cpp)
     register_object_edit_rpcs(Client);  // S13: pilih + edit objek (object_edit.cpp)
+    register_pickup_rpcs(Client);       // S14a: pickup (pickups.cpp)
+    register_map_marker_rpcs(Client);   // S14b + S14c: checkpoint, ikon peta (map_markers.cpp)
     Client->RegisterAsRemoteProcedureCall(&RpcClientCheck, rpc_client_check);
     Client->RegisterAsRemoteProcedureCall(&RPC_UpdateScoresPingsIPs, rpc_scores_pings);
     register_player_rpcs(Client);  // S2 (local_player.cpp)

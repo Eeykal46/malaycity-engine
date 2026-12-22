@@ -1,0 +1,46 @@
+# Fasa S14 (pickup, checkpoint, ikon peta, klik peta), bot Test_D: satu argumen samp_test setiap baris.
+# Dipakai ujian penuh (.github/workflows/samp_test.yml) dan ujian satu fasa (tools/net_test/phase_test.sh s14).
+# %wait = saat dari /s14 sampai /q (urutan mc_test.pwn ~68 s).
+%wait 73
+on:[TEST_S14]_step_24:=mapclick:2400.0:-1600.0@2
+on:[TEST_S14]_step_24:=mapclick:0.0:0.0@3
+# pickup: model tiada = tanda soal, sentuhan RPC 131, GTA beri nyawa + senjata, jenis sekali, jenis 14 kenderaan
+line:CreatePickup: id|model 1273 type 1 at (
+line:CreatePickup: id|model 20001 (missing, question mark 18631 instead) type 1
+line:PickUpPickup: id|(model 1273, type 1): RPC 131 sent
+count:1:(model 1240, type 2): RPC 131 sent
+log:FAKE pickup model 1240 type 2 taken by GTA, back in 30 s
+count:1:(model 348, type 2): RPC 131 sent
+count:1:(model 1550, type 3): RPC 131 sent
+log:FAKE pickup model 1550 type 3 taken by GTA, gone
+count:1:(model 18631, type 1): RPC 131 sent
+line:FAKE pickup model 1318 taken by vehicle|removed by GTA
+count:1:(model 1318, type 14): RPC 131 sent
+line:DestroyPickup: id|pickups left)
+# checkpoint: silinder setiap frame + petak merah radar, ditukar, dipadam
+line:SetCheckpoint: at (|size 3.00
+line:FAKE checkpoint cylinder at|radius 3.00
+line:FAKE radar icon|square AA0000FF scale 3 at|short range
+line:FAKE checkpoint cylinder at|radius 1.50
+log:DisableCheckpoint
+log:FAKE checkpoint cylinder gone
+# lumba: anak panah, garisan tamat dari callback, gelang udara
+line:SetRaceCheckpoint: type 0 at (|size 4.00
+line:SetRaceCheckpoint: type 1 at (|size 4.00
+line:SetRaceCheckpoint: type 3 at (|size 5.00
+line:FAKE race checkpoint|created: type 1
+log:DisableRaceCheckpoint
+line:FAKE race checkpoint 3|removed
+# ikon peta: petak berwarna, gaya, jenis 56 yang GTA tak kenal, slot 99, tukar, buang
+line:SetPlayerMapIcon: slot 0 icon 0 at (|color FF3355FF, global
+line:FAKE radar icon|square FF3355FF scale 3 at
+line:SetPlayerMapIcon: slot 2 icon 52 at (|local + checkpoint
+line:FAKE radar icon|sprite 52 at|short range, red cylinder
+line:SetPlayerMapIcon: slot 4 icon 56 (not in GTA's map legend, cash icon 52 instead)
+line:SetPlayerMapIcon: slot 99 icon 63 at (
+line:SetPlayerMapIcon: slot 1 icon 30 at (|(replaces the old one)
+log:RemovePlayerMapIcon: slot 0
+# klik peta: z = tanah + 2.0; 22.0 = kolisi di situ belum dimuat
+log:ClickMap: waypoint placed at (2400.00, -1600.00, 15.50): RPC 119 sent
+log:ClickMap: waypoint placed at (0.00, 0.00, 22.00): RPC 119 sent
+log:[TEST S14] done

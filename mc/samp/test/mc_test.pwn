@@ -149,10 +149,16 @@
 // skrip pulangkan; topi keledar di kepala (SCALE ada), SAVE; mod pilih ditutup server selepas 3 s; ketik langit (tiada
 // apa) + ESC dalam panel kekunci; tong diedit lagi lalu dimusnahkan server (bar tutup sendiri). Setiap edit tunggu
 // sampai 90 s. Server cetak OnPlayerSelectObject / OnPlayerEditObject / OnPlayerEditAttachedObject.
+// S14: pickup + checkpoint + peta. Taip /s14 (~65 s, jalan sendiri): enam pickup di utara (rumah kekal, hati = nyawa
+// penuh dari 40, Desert Eagle, beg duit sekali, tanda soal = model tiada, anak panah untuk kenderaan), kau dipindah ke
+// atas setiap satu; checkpoint merah (masuk, keluar, tukar, padam), checkpoint lumba (anak panah, garisan tamat, gelang
+// udara); 6 ikon radar + peta (petak, rumah, duit x 2, hospital, semburan), tukar + buang satu. Langkah terakhir: buka
+// menu jeda > peta, tekan satu tempat (penanda merah), tutup menu = kau dipindah ke situ. Server cetak
+// OnPlayerPickUpPickup / OnPlayerEnterCheckpoint / OnPlayerEnterRaceCheckpoint / OnPlayerClickMap.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S13"
+#define TEST_PHASE "S14"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -238,7 +244,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e", "s12f", "s13"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e", "s12f", "s13", "s14"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -5161,6 +5167,326 @@ public OnPlayerEditAttachedObject(playerid, response, index, modelid, boneid, Fl
     return 1;
 }
 
+// ---- S14 pickup + checkpoint + peta ----
+// CreatePickup / DestroyPickup (RPC 95 / 63) -> OnPlayerPickUpPickup (131), SetPlayerCheckpoint + SetPlayerRaceCheckpoint
+// (107 / 37 / 38 / 39), SetPlayerMapIcon / RemovePlayerMapIcon (56 / 144), OnPlayerClickMap (119). Skrip pindahkan pemain
+// ke atas pickup dan ke dalam checkpoint, jadi urutan jalan sendiri; langkah 24 sahaja tunggu pemain tekan peta.
+
+#define S14_WAIT 60000
+
+#define S14_HOUSE 0  // jenis 1: kekal, dilapor lagi setiap ~2 s selagi berdiri di atasnya (macam SA-MP PC)
+#define S14_HEART 1  // jenis 2: GTA beri nyawa penuh, hilang 30 s
+#define S14_GUN 2    // jenis 2: GTA beri Desert Eagle
+#define S14_BAG 3    // jenis 3: sekali sahaja
+#define S14_MARK 4   // model 20001 tiada = tanda soal 18631
+#define S14_ARROW 5  // jenis 14: kenderaan sahaja
+
+new S14Pick[6] = {-1, ...}, S14Taken[6], S14Car = INVALID_VEHICLE_ID;
+new Float:S14Base[MAX_PLAYERS][3], Float:S14Click[MAX_PLAYERS][3];
+
+forward TestS14Step(playerid, step);
+forward TestS14Timeout(playerid, step);
+
+stock S14Go(playerid, step, delay)
+{
+    SetPVarInt(playerid, "s14", step);
+    SetTimerEx("TestS14Step", delay, false, "ii", playerid, step);
+}
+
+stock S14Destroy(playerid)
+{
+    for (new i = 0; i < sizeof S14Pick; i++)
+    {
+        if (S14Pick[i] != -1)
+        {
+            DestroyPickup(S14Pick[i]);
+            S14Pick[i] = -1;
+        }
+    }
+    if (S14Car != INVALID_VEHICLE_ID)
+    {
+        DestroyVehicle(S14Car);
+        S14Car = INVALID_VEHICLE_ID;
+    }
+    DisablePlayerCheckpoint(playerid);
+    DisablePlayerRaceCheckpoint(playerid);
+    for (new i = 0; i < 5; i++)
+    {
+        RemovePlayerMapIcon(playerid, i);
+    }
+    RemovePlayerMapIcon(playerid, 99);
+}
+
+public TestS14Step(playerid, step)
+{
+    if (!IsPlayerConnected(playerid) || GetPVarInt(playerid, "s14") != step)
+    {
+        return 0;
+    }
+    new delay = 1500, text[144];
+    new Float:x = S14Base[playerid][0], Float:y = S14Base[playerid][1], Float:z = S14Base[playerid][2];
+    switch (step)
+    {
+        case 1:
+        {
+            S14Destroy(playerid);
+            for (new i = 0; i < sizeof S14Taken; i++)
+            {
+                S14Taken[i] = 0;
+            }
+            GetPlayerPos(playerid, x, y, z);
+            S14Base[playerid][0] = x;
+            S14Base[playerid][1] = y;
+            S14Base[playerid][2] = z;
+            ResetPlayerWeapons(playerid);
+            SetPlayerHealth(playerid, 40.0);
+            S14Pick[S14_HOUSE] = CreatePickup(1273, 1, x + 4.0, y + 4.0, z, -1);
+            S14Pick[S14_HEART] = CreatePickup(1240, 2, x, y + 5.0, z, -1);
+            S14Pick[S14_GUN] = CreatePickup(348, 2, x - 4.0, y + 4.0, z, -1);
+            S14Pick[S14_BAG] = CreatePickup(1550, 3, x - 7.0, y + 2.0, z, -1);
+            S14Pick[S14_MARK] = CreatePickup(20001, 1, x + 7.0, y + 2.0, z, -1);
+            S14Pick[S14_ARROW] = CreatePickup(1318, 14, x + 11.0, y + 14.0, z, -1);
+            S14Car = CreateVehicle(560, x + 11.0, y + 6.0, z, 0.0, 1, 1, -1);
+            S5bSay(playerid, "[TEST S14] step 1: pickups north of you: house, heart, gun, money bag, question mark, arrow. Health 40");
+            delay = 4000;
+        }
+        case 2:
+        {
+            SetPlayerPos(playerid, x + 4.0, y + 4.0, z);
+            S5bSay(playerid, "[TEST S14] step 2: on the house for 5 seconds (reported again every 2 seconds, like SA-MP)");
+            delay = 5000;
+        }
+        case 3:
+        {
+            SetPlayerPos(playerid, x, y + 5.0, z);
+            S5bSay(playerid, "[TEST S14] step 3: on the heart: full health, the heart is gone for 30 seconds");
+            delay = 2000;
+        }
+        case 4:
+        {
+            new Float:health;
+            GetPlayerHealth(playerid, health);
+            printf("[TEST S14] health %.0f after the heart", health);
+            SetPlayerPos(playerid, x - 4.0, y + 4.0, z);
+            S5bSay(playerid, "[TEST S14] step 4: on the gun: you get a Desert Eagle");
+            delay = 3000;
+        }
+        case 5:
+        {
+            new weapon, ammo;
+            GetPlayerWeaponData(playerid, 2, weapon, ammo);
+            printf("[TEST S14] weapon %d with %d bullets after the gun", weapon, ammo);
+            SetPlayerPos(playerid, x - 7.0, y + 2.0, z);
+            S5bSay(playerid, "[TEST S14] step 5: on the money bag: it disappears for good");
+        }
+        case 6:
+        {
+            SetPlayerPos(playerid, x, y, z);
+            delay = 2500;
+        }
+        case 7:
+        {
+            SetPlayerPos(playerid, x - 7.0, y + 2.0, z);
+            S5bSay(playerid, "[TEST S14] step 7: back where the money bag was: nothing happens");
+        }
+        case 8:
+        {
+            SetPlayerPos(playerid, x + 7.0, y + 2.0, z);
+            S5bSay(playerid, "[TEST S14] step 8: on the question mark (a pickup model that does not exist)");
+        }
+        case 9:
+        {
+            PutPlayerInVehicle(playerid, S14Car, 0);
+            S5bSay(playerid, "[TEST S14] step 9: in the Sultan: the arrow ahead can only be taken by a vehicle");
+        }
+        case 10:
+        {
+            SetVehiclePos(S14Car, x + 11.0, y + 14.0, z);
+            S5bSay(playerid, "[TEST S14] step 10: the Sultan is on the arrow: it disappears");
+            delay = 2500;
+        }
+        case 11:
+        {
+            format(text, sizeof text, "[TEST S14] pickups taken: house %d, heart %d, gun %d, money bag %d, question mark %d, arrow %d",
+                   S14Taken[S14_HOUSE], S14Taken[S14_HEART], S14Taken[S14_GUN], S14Taken[S14_BAG], S14Taken[S14_MARK],
+                   S14Taken[S14_ARROW]);
+            S5bSay(playerid, text);
+            SetPlayerPos(playerid, x, y, z);
+            DestroyVehicle(S14Car);
+            S14Car = INVALID_VEHICLE_ID;
+            DestroyPickup(S14Pick[S14_HOUSE]);
+            S14Pick[S14_HOUSE] = -1;
+        }
+        case 12:
+        {
+            SetPlayerPos(playerid, x + 4.0, y + 4.0, z);
+            S5bSay(playerid, "[TEST S14] step 12: the house pickup is destroyed: nothing happens here");
+        }
+        case 13:
+        {
+            SetPlayerPos(playerid, x, y, z);
+            SetPlayerCheckpoint(playerid, x, y + 12.0, z, 3.0);
+            S5bSay(playerid, "[TEST S14] step 13: checkpoint: red cylinder 12 m north, red square on the radar");
+            delay = 3000;
+        }
+        case 14:
+        {
+            SetPlayerPos(playerid, x, y + 12.0, z);
+            delay = 2000;
+        }
+        case 15:
+        {
+            SetPlayerPos(playerid, x, y, z);
+            delay = 2000;
+        }
+        case 16:
+        {
+            SetPlayerCheckpoint(playerid, x + 5.0, y + 8.0, z, 1.5);
+            S5bSay(playerid, "[TEST S14] step 16: a smaller checkpoint in the north east replaces it");
+            delay = 2000;
+        }
+        case 17:
+        {
+            DisablePlayerCheckpoint(playerid);
+            S5bSay(playerid, "[TEST S14] step 17: checkpoint off");
+        }
+        case 18:
+        {
+            SetPlayerRaceCheckpoint(playerid, 0, x, y + 12.0, z, x + 12.0, y + 12.0, z, 4.0);
+            S5bSay(playerid, "[TEST S14] step 18: race checkpoint 12 m north, its arrow points east");
+            delay = 3000;
+        }
+        case 19:
+        {
+            SetPlayerPos(playerid, x, y + 12.0, z);
+            S5bSay(playerid, "[TEST S14] step 19: in the race checkpoint: the finish flag appears 12 m east");
+            delay = 3000;
+        }
+        case 20:
+        {
+            DisablePlayerRaceCheckpoint(playerid);
+            SetPlayerRaceCheckpoint(playerid, 3, x, y + 24.0, z + 5.0, x, y + 40.0, z + 10.0, 5.0);
+            S5bSay(playerid, "[TEST S14] step 20: air race ring 5 m up in the north");
+            delay = 3000;
+        }
+        case 21:
+        {
+            DisablePlayerRaceCheckpoint(playerid);
+            SetPlayerPos(playerid, x, y, z);
+            S5bSay(playerid, "[TEST S14] step 21: race checkpoint off");
+        }
+        case 22:
+        {
+            SetPlayerMapIcon(playerid, 0, x + 300.0, y, z, 0, 0xFF3355FF, MAPICON_GLOBAL);
+            SetPlayerMapIcon(playerid, 1, x + 40.0, y + 40.0, z, 31, 0, MAPICON_LOCAL);
+            SetPlayerMapIcon(playerid, 2, x - 10.0, y + 10.0, z, 52, 0, MAPICON_LOCAL_CHECKPOINT);
+            SetPlayerMapIcon(playerid, 3, x - 300.0, y + 300.0, z, 22, 0, MAPICON_GLOBAL);
+            SetPlayerMapIcon(playerid, 4, x, y - 40.0, z, 56, 0, MAPICON_LOCAL);
+            SetPlayerMapIcon(playerid, 99, x - 40.0, y - 40.0, z, 63, 0, MAPICON_LOCAL);
+            S5bSay(playerid, "[TEST S14] step 22: radar: pink square east, hospital north west, house, 2 x money, spray can; 1 red cylinder");
+            delay = 4000;
+        }
+        case 23:
+        {
+            SetPlayerMapIcon(playerid, 1, x + 40.0, y + 40.0, z, 30, 0, MAPICON_LOCAL);
+            RemovePlayerMapIcon(playerid, 0);
+            S5bSay(playerid, "[TEST S14] step 23: the house icon is a police badge now, the pink square is gone");
+            delay = 3000;
+        }
+        case 24:
+        {
+            S5bSay(playerid, "[TEST S14] step 24: open the pause menu, open the map and tap a place: the red marker appears");
+            SetTimerEx("TestS14Timeout", S14_WAIT, false, "ii", playerid, step);
+            return 1;
+        }
+        case 25:
+        {
+            SetPlayerPosFindZ(playerid, S14Click[playerid][0], S14Click[playerid][1], S14Click[playerid][2]);
+            S5bSay(playerid, "[TEST S14] step 25: you are at the place you tapped on the map");
+            delay = 4000;
+        }
+        default:
+        {
+            S14Destroy(playerid);
+            SetPlayerPos(playerid, x, y, z);
+            SetPVarInt(playerid, "s14", 99);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S14] done");
+            printf("[TEST S14] done: id %d, all S14 steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    S14Go(playerid, step + 1, delay);
+    return 1;
+}
+
+public TestS14Timeout(playerid, step)
+{
+    if (!IsPlayerConnected(playerid) || GetPVarInt(playerid, "s14") != step)
+    {
+        return 0;
+    }
+    printf("[TEST S14] step %d: no answer in %d s, next step", step, S14_WAIT / 1000);
+    S14Go(playerid, step + 2, 500);
+    return 1;
+}
+
+public OnPlayerPickUpPickup(playerid, pickupid)
+{
+    static const names[][] = {"house", "heart", "gun", "money bag", "question mark", "arrow"};
+    new step = GetPVarInt(playerid, "s14");
+    for (new i = 0; i < sizeof S14Pick; i++)
+    {
+        if (S14Pick[i] == pickupid && step > 0)
+        {
+            S14Taken[i]++;
+            printf("[TEST S14] OnPlayerPickUpPickup id %d: %s (pickup %d), time %d, step %d", playerid, names[i], pickupid,
+                   S14Taken[i], step - 1);
+            return 1;
+        }
+    }
+    printf("[TEST S14] pickup %d taken by player %d, not counted", pickupid, playerid);
+    return 1;
+}
+
+public OnPlayerEnterCheckpoint(playerid)
+{
+    printf("[TEST S14] OnPlayerEnterCheckpoint id %d, step %d", playerid, GetPVarInt(playerid, "s14") - 1);
+    SendClientMessage(playerid, COLOR_TEST, "[TEST S14] the server sees you in the checkpoint");
+    return 1;
+}
+
+public OnPlayerLeaveCheckpoint(playerid)
+{
+    printf("[TEST S14] OnPlayerLeaveCheckpoint id %d, step %d", playerid, GetPVarInt(playerid, "s14") - 1);
+    return 1;
+}
+
+public OnPlayerEnterRaceCheckpoint(playerid)
+{
+    printf("[TEST S14] OnPlayerEnterRaceCheckpoint id %d, step %d", playerid, GetPVarInt(playerid, "s14") - 1);
+    if (GetPVarInt(playerid, "s14") == 20)
+    {
+        // garisan tamat (jenis 1), macam skrip lumba biasa: checkpoint seterusnya dipasang dalam callback ni
+        SetPlayerRaceCheckpoint(playerid, 1, S14Base[playerid][0] + 12.0, S14Base[playerid][1] + 12.0,
+                                S14Base[playerid][2], 0.0, 0.0, 0.0, 4.0);
+    }
+    return 1;
+}
+
+public OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)
+{
+    printf("[TEST S14] OnPlayerClickMap id %d: %.2f, %.2f, %.2f", playerid, fX, fY, fZ);
+    if (GetPVarInt(playerid, "s14") == 24)
+    {
+        S14Click[playerid][0] = fX;
+        S14Click[playerid][1] = fY;
+        S14Click[playerid][2] = fZ;
+        SendClientMessage(playerid, COLOR_TEST, "[TEST S14] close the menu: in 5 seconds you are moved to that place");
+        S14Go(playerid, 25, 5000);
+    }
+    return 1;
+}
+
 // ---- S11d gambar model (fon 5) ----
 // TextDrawSetPreviewModel / Rot / VehCol: medan RPC papar (134), jadi ubah = papar semula (macam SA-MP + open.mp).
 // Telefon lukis model ke tekstur 256 x 256 (pintu #1, awal frame) lalu lukis macam sprite. Kiri = ped (global), tengah =
@@ -6112,6 +6438,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         printf("[TEST S11B] sequence started by /s11b (id %d)", playerid);
         SetPVarInt(playerid, "s11b", 1);
         SetTimerEx("TestS11bStep", 1000, false, "i", playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s14", true))
+    {
+        new now = GetPVarInt(playerid, "s14");
+        if (now > 0 && now < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S14] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S14] /s14 received: the pickup, checkpoint and map test starts");
+        printf("[TEST S14] sequence started by /s14 (id %d)", playerid);
+        S14Go(playerid, 1, 1000);
         return 1;
     }
     if (!strcmp(cmdtext, "/s13", true))

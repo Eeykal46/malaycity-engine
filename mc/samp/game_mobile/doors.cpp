@@ -8,7 +8,9 @@
 #include "script.h"
 #include "../core/crash_trace.h"
 #include "../core/local_player.h"
+#include "../core/map_markers.h"
 #include "../core/network.h"
+#include "../core/pickups.h"
 #include "../core/player_state.h"
 #include "../core/samp_core.h"
 #include "../core/textdraws.h"
@@ -63,6 +65,7 @@ const char *const SpNames[MC_SP_COUNT] = {
     "SurfaceInfos_c::CreatesWheelSpray",
     "Fx_c::AddWheelDust",
     "Fx_c::AddWheelSpray",
+    "pickups of furnished interiors (Interior_c::AddPickups, Exit)",
 };
 std::atomic<uint32_t> SpLogged{0};
 
@@ -147,6 +150,8 @@ extern "C" void mc_samp_every_frame(void)
                                      // S11d: gambar model fon 5 dilukis ke tekstur (sebelum kamera utama)
     mcsamp::objects_process();       // S12a: MoveObject (matriks + laju sebelum fizik GTA frame ni)
     mcsamp::object_edit_process();   // S13: editor objek (kemas kini berkala, sasaran hilang) + mod pilih objek
+    mcsamp::pickups_process();       // S14a: masa sentuhan pickup, jenis 14 (kenderaan)
+    mcsamp::map_markers_process();   // S14b: silinder checkpoint (sebelum C3dMarkers::Update frame ni)
     mcsamp::trace_stage("SA-MP frame: server world (time, weather)");
     apply_server_world();
     // pengesan crash: crash lepas ni = dalam GTA (dunia, fizik, render), backtrace tunjuk fungsi GTA

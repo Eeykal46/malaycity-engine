@@ -1,0 +1,10 @@
+--- a/src/Code/FrontEnd/MobileMenuMap.cpp
++++ b/src/Code/FrontEnd/MobileMenuMap.cpp
+@@ -115,6 +115,7 @@
+                 CRadar::SetCoordBlip(BLIPTYPE_COORDS, CVector(gMobileMenu.MAP_AREA_X, gMobileMenu.MAP_AREA_Y, 0.0f), 0,
+                                      BLIPDISPLAY_BLIPONLY, (Char *)"CODEWAY");
+             CRadar::SetBlipSprite(gMobileMenu.waypoint_blip, RADAR_SPRITE_WAYPOINT);
++            mc_samp_map_click(gMobileMenu.MAP_AREA_X, gMobileMenu.MAP_AREA_Y);
+         }
+     }
+ }

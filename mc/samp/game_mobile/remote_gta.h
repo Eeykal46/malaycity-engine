@@ -106,5 +106,8 @@ void object_edit_after_process();
 // semula yang disorok; object_gta.cpp pasang semula salinan CObjectInfo kamera tembus.
 void buildings_process();
 void objects_after_process();
+// S14 (remote_gta.cpp): radar GTA penuh = satu blip pemain di luar strim dibuang (dibuat semula oleh MarkersSync 208 bila
+// ada tempat). false = tiada blip begitu.
+bool remote_give_up_marker();
 }  // namespace game
 }  // namespace mcsamp

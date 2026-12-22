@@ -7,43 +7,13 @@
 //       -o rpc_check tools/objedit_check/rpc_check.cpp <semua .o samp_test kecuali samp_test.o> -lpthread
 //
 // Keluar 1 kalau ada yang gagal.
-#define main samp_test_main
-#include "../net_test/samp_test.cpp"
-#undef main
+#include "../net_test/offline_rpc.h"
 
-#include "../../mc/samp/core/network_internal.h"
 #include "../../mc/samp/core/player_objects.h"
-
-#include <map>
 
 namespace
 {
 constexpr uint16_t None = 0xFFFF;
-
-// RakClient palsu: setiap fungsi maya ke register_rpc, jadi RegisterAsRemoteProcedureCall simpan pengendali di sini
-std::map<int *, void (*)(RPCParameters *)> Handlers;
-
-void register_rpc(void *, int *id, void (*handler)(RPCParameters *))
-{
-    Handlers[id] = handler;
-}
-
-void *VirtualTable[256];
-void *FakeClient[1] = {VirtualTable};
-
-void receive(int *id, RakNet::BitStream &bs)
-{
-    RPCParameters p = RPCParameters();
-    p.input = bs.GetData();
-    p.numberOfBitsOfData = bs.GetNumberOfBitsUsed();
-    Handlers.at(id)(&p);
-}
-
-void write_floats(RakNet::BitStream &bs, std::initializer_list<float> values)
-{
-    for (float v : values)
-        bs.Write(v);
-}
 
 void create_object(uint16_t id, std::initializer_list<float> pos, uint16_t on_object = None)
 {
@@ -149,31 +119,12 @@ mcsamp::ObjectState state(uint16_t id)
     mcsamp::object_state(id, s);
     return s;
 }
-
-size_t count_log(const char *part)
-{
-    std::lock_guard<std::mutex> k(Lock);
-    size_t n = 0;
-    for (const std::string &line : Log)
-        n += line.find(part) != std::string::npos;
-    return n;
-}
-
-int Failed;
-
-void check(const char *what, bool ok)
-{
-    printf("%s %s\n", ok ? "PASS" : "FAIL", what);
-    Failed += !ok;
-}
 }  // namespace
 
 int main()
 {
     using namespace mcsamp;
-    for (void *&f : VirtualTable)
-        f = (void *)&register_rpc;
-    RakClientInterface *const k = (RakClientInterface *)FakeClient;
+    RakClientInterface *const k = fake_client();
     register_object_rpcs(k);
     register_player_object_rpcs(k);
     register_textdraw_rpcs(k);

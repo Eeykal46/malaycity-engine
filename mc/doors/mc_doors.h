@@ -26,6 +26,7 @@ enum McSampSp
     MC_SP_WHEEL_SPRAY,        // SurfaceInfos_c::CreatesWheelSpray
     MC_SP_FX_WHEEL_DUST,      // Fx_c::AddWheelDust
     MC_SP_FX_WHEEL_SPRAY,     // Fx_c::AddWheelSpray
+    MC_SP_INTERIOR_PICKUPS,   // Interior_c::AddPickups + buang pickup dalam Interior_c::Exit
     MC_SP_COUNT
 };
 
@@ -140,6 +141,14 @@ void mc_samp_after_game_process(void);
 // SA-MP (pemegang X / Y / Z), GTA langkau: tiada widget dapat sentuhan tu sampai jari diangkat (kamera / kayu bedik tak
 // bergerak). game_mobile/object_edit_gta.cpp. SA-MP OFF / editor tutup: 0.
 int mc_samp_touch(int finger);
+
+// S14a CPickup::Update, sebaik GTA dapati pemain menyentuh pickup (sebelum semakan senjata / nyawa penuh, tempat hook
+// SA-MP PC): index = slot CPickups::aPickUps -> RPC 131 OnPlayerPickUpPickup (game_mobile/pickup_gta.cpp).
+void mc_samp_pickup_touched(int index);
+
+// S14c PlaceRedMarker, lepas penanda destinasi peta GTA dicipta: titik peta -> RPC 119 OnPlayerClickMap
+// (game_mobile/map_marker_gta.cpp).
+void mc_samp_map_click(float x, float y);
 
 // S12f jarak lukis objek server (CreateObject DrawDistance, client lama UJI42): baris pertama
 // CRenderer::SetupEntityVisibility + CVisibilityPlugins::RenderEntity lewat MC_SAMP_DRAW_DISTANCE(entiti) di bawah.

@@ -413,6 +413,7 @@ bool remote_create(const RemoteInfo &info)
     ped->GetPedIntelligence()->AddTaskDefault(new CTaskSimpleStandStill(999999, true, false, 8.0f), false);
     ped->SetCharCreatedBy(MISSION_CHAR);
     ped->m_nPedFlags.bAllowMedicsToReviveMe = false;
+    ped->m_nPedFlags.bDoesntDropWeaponsWhenDead = true;  // CTaskSimpleDead: senjata pemain mati jadi pickup percuma
     ped->m_nPhysicalFlags.bNotDamagedByBullets = true;
     ped->m_nPhysicalFlags.bNotDamagedByFlames = true;
     ped->m_nPhysicalFlags.bNotDamagedByCollisions = true;
@@ -512,6 +513,20 @@ void remote_marker(uint16_t id, bool show, float x, float y, float z, uint32_t r
     r.marker = CRadar::SetCoordBlip(BLIPTYPE_COORDS, CVector(x, y, z), rgba | 0xFF, BLIPDISPLAY_BLIPONLY, BlipOwner);
     if (r.marker)
         CRadar::ChangeBlipScale(r.marker, 2);
+}
+
+bool remote_give_up_marker()
+{
+    for (int id = Slots - 1; id >= 0; id--)
+    {
+        int32 &marker = Remotes[id].marker;
+        if (marker && CRadar::GetActualBlipArrayIndex(marker) != -1)
+        {
+            clear_blip(marker);
+            return true;
+        }
+    }
+    return false;
 }
 
 CPed *remote_ped_of(uint16_t id)

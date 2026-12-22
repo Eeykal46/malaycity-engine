@@ -8,6 +8,7 @@
 #include "../../mc/samp/core/game.h"
 #include "../../mc/samp/core/network.h"
 #include "../../mc/samp/core/objects.h"
+#include "../../mc/samp/core/pickups.h"
 #include "../../mc/samp/core/textdraws.h"
 #include "../../mc/samp/core/player_objects.h"
 #include "../../mc/samp/core/vehicle_mods.h"
@@ -2999,8 +3000,183 @@ bool local_train_exit()
     return true;
 }
 
+// ---- S14a pickup palsu: kelakuan CPickups GTA 2.10 yang teras bergantung padanya. 620 slot, nombor = slot | kiraan guna
+// << 16. Sentuhan disemak setiap 6 frame: berjalan kaki, mendatar^2 < 1.8, beza tinggi < 2; jenis 14 = kenderaan yang
+// dipandu dalam 3 m. Hati 1240 / Desert Eagle 348 diberi oleh GTA (jenis 2 / 15 hilang 30 s, jenis sekali dibuang GTA).
+namespace
+{
+struct FakePickup
+{
+    int type = 0;  // 0 = slot kosong
+    int32_t model = 0;
+    float pos[3] = {};
+    uint32_t uses = 0;
+    double off_until = 0.0;
+};
+FakePickup FakePickups[620];
+int FakeCollected = -1;
+
+int pickup_handle(int slot)
+{
+    return (int)((uint32_t)slot | (FakePickups[slot].uses << 16));
+}
+
+bool fake_pickup_gives(int32_t model)  // false = GTA tak ambil sekarang (nyawa penuh, senjata lain dalam slot)
+{
+    if (model == 1240)
+    {
+        if (P.health > 99.8f)
+            return false;
+        health(100.0f);
+    }
+    if (model == 348)
+    {
+        const FakeSlot &s = Slots[slot_of(24)];
+        if (s.type != 0 && s.type != 24)
+            return false;
+        give_weapon(24, 10);  // AmmoForWeapon_OnStreet
+    }
+    return true;
+}
+
+void pickups_tick()
+{
+    static int frame;
+    if (P.dead || ++frame % 6)
+        return;
+    const bool driving = InVehicle != 0xFFFF;
+    for (int i = 0; i < 620; ++i)
+    {
+        FakePickup &k = FakePickups[i];
+        const bool vehicle_only = k.type == 14;
+        if (!k.type || vehicle_only != driving || seconds() < k.off_until)
+            continue;
+        const float dx = P.x - k.pos[0], dy = P.y - k.pos[1];
+        if (std::fabs(P.z - k.pos[2]) >= 2.0f || dx * dx + dy * dy >= (vehicle_only ? 9.0f : 1.8f))
+            continue;
+        const int handle = pickup_handle(i);
+        if (vehicle_only)
+        {
+            FakeCollected = handle;
+            k.type = 0;
+            mc_samp_log("FAKE pickup model %d taken by vehicle %u, removed by GTA", (int)k.model, (unsigned)InVehicle);
+            continue;
+        }
+        pickup_touched(handle);
+        const int type = k.type;
+        const bool street = type == 2 || type == 15;
+        if ((!street && type != 3 && type != 4 && type != 5 && type != 22) || !fake_pickup_gives(k.model))
+            continue;
+        if (street)
+            k.off_until = seconds() + 30.0;
+        else
+            k.type = 0;
+        mc_samp_log("FAKE pickup model %d type %d taken by GTA, %s", (int)k.model, type, street ? "back in 30 s" : "gone");
+    }
+}
+}  // namespace
+
+int pickup_create(int32_t model, int32_t type, const float pos[3])
+{
+    for (int i = 0; i < 620; ++i)
+    {
+        FakePickup &k = FakePickups[i];
+        if (k.type)
+            continue;
+        k.type = (int)(uint8_t)type;
+        k.model = model;
+        memcpy(k.pos, pos, sizeof(k.pos));
+        k.uses = k.uses % 0xFFFE + 1;
+        k.off_until = 0.0;
+        return pickup_handle(i);
+    }
+    return -1;
+}
+
+void pickup_destroy(int handle)
+{
+    const int slot = handle & 0xFFFF;
+    if (slot < 620 && pickup_handle(slot) == handle)
+        FakePickups[slot].type = 0;
+}
+
+bool pickup_collected(int handle)
+{
+    const bool yes = FakeCollected == handle;
+    if (yes)
+        FakeCollected = -1;
+    return yes;
+}
+
+// ---- S14b + S14c checkpoint, radar, peta palsu
+namespace
+{
+float CylinderAt[4];
+int CylinderFrames;  // 0 = tiada silinder
+int RadarUsed;
+
+void cylinder_tick()
+{
+    if (CylinderFrames && --CylinderFrames == 0)
+        mc_samp_log("FAKE checkpoint cylinder gone");
+}
+}  // namespace
+
+void checkpoint_draw(const float pos[3], float size)
+{
+    const float now[4] = {pos[0], pos[1], pos[2], size};
+    if (!CylinderFrames || memcmp(now, CylinderAt, sizeof(now)))
+        mc_samp_log("FAKE checkpoint cylinder at %.2f %.2f %.2f, radius %.2f", pos[0], pos[1], pos[2], size);
+    memcpy(CylinderAt, now, sizeof(now));
+    CylinderFrames = 2;
+}
+
+int race_checkpoint_create(int type, const float pos[3], const float next[3], float size)
+{
+    static int handle;
+    ++handle;
+    mc_samp_log("FAKE race checkpoint %d created: type %d at %.2f %.2f %.2f, next %.2f %.2f %.2f, size %.2f", handle, type,
+                pos[0], pos[1], pos[2], next[0], next[1], next[2], size);
+    return handle;
+}
+
+void race_checkpoint_destroy(int handle)
+{
+    mc_samp_log("FAKE race checkpoint %d removed", handle);
+}
+
+int radar_icon_create(const float pos[3], int sprite, uint32_t rgba, int scale, bool short_range, bool contact)
+{
+    static int handle;
+    if (RadarUsed >= 250)
+        return -1;
+    ++RadarUsed;
+    ++handle;
+    if (sprite == 0)
+        mc_samp_log("FAKE radar icon %d: square %08X scale %d at %.2f %.2f %.2f%s%s", handle, (unsigned)rgba, scale, pos[0],
+                    pos[1], pos[2], short_range ? ", short range" : "", contact ? ", red cylinder" : "");
+    else
+        mc_samp_log("FAKE radar icon %d: sprite %d at %.2f %.2f %.2f%s%s", handle, sprite, pos[0], pos[1], pos[2],
+                    short_range ? ", short range" : "", contact ? ", red cylinder" : "");
+    return handle;
+}
+
+void radar_icon_destroy(int icon)
+{
+    --RadarUsed;
+    mc_samp_log("FAKE radar icon %d removed", icon);
+}
+
+float ground_height(float x, float y)
+{
+    const float dx = P.x - x, dy = P.y - y;
+    return dx * dx + dy * dy < 300.0f * 300.0f ? 13.5f : 20.0f;  // 20 = kolisi di situ belum dimuat (GTA)
+}
+
 void process()
 {
+    pickups_tick();
+    cylinder_tick();
     // S5c: tembakan palsu semasa "fire": peluru senjata di tangan turun (server nampak lewat paket 204)
     if (aiming_now() && FireToo && seconds() >= NextShot)
     {
@@ -3299,4 +3475,10 @@ void fake_shot_by()
 void fake_combat(const char *action)
 {
     mcsamp::game::fake_combat_action(action);
+}
+
+// S14c (ujian luar talian marker_check): slot radar GTA palsu yang dipakai, boleh diisi penuh
+int &fake_radar_used()
+{
+    return mcsamp::game::RadarUsed;
 }

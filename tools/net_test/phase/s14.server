@@ -1,0 +1,15 @@
+# Fasa S14, semakan log server open.mp (grep asas): "<bilangan>+ <corak>" = sekurang-kurangnya, "<bilangan> <corak>" = tepat.
+# Rumah jenis 1: 5 s di atasnya = dilapor 3 kali (0, 2.1, 4.2 s); 2 kalau mesin CI tersekat.
+1+ \[TEST S14\] sequence started by /s14
+1 \[TEST S14\] pickups taken: house [23], heart 1, gun 1, money bag 1, question mark 1, arrow 1$
+1 \[TEST S14\] health 100 after the heart$
+1 \[TEST S14\] weapon 24 with 10 bullets after the gun$
+0 \[TEST S14\] OnPlayerPickUpPickup .*, step 7$
+0 \[TEST S14\] OnPlayerPickUpPickup .*, step 1[1-9]$
+1 \[TEST S14\] OnPlayerEnterCheckpoint id [0-9]*, step 14$
+1 \[TEST S14\] OnPlayerLeaveCheckpoint id [0-9]*, step 15$
+1 \[TEST S14\] OnPlayerEnterRaceCheckpoint id [0-9]*, step 19$
+1 \[TEST S14\] OnPlayerClickMap id [0-9]*: 2400\.00, -1600\.00, 15\.50$
+1 \[TEST S14\] OnPlayerClickMap id [0-9]*: 0\.00, 0\.00, 22\.00$
+0 \[TEST S14\] step [0-9]*: no answer in
+1+ \[TEST S14\] done

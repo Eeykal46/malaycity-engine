@@ -39,6 +39,7 @@
 //        S13 (skrin palsu 1280 x 720, kamera palsu fake_game.cpp): pick:<model> (ketik objek pertama dengan model tu),
 //        pick:none (ketik langit), soesc (ESC mod pilih objek), oe:cancel / move / rotate / scale / save (bar editor),
 //        drag:<x|y|z>:<banyak> (jari seret pemegang paksi: meter, darjah atau skala ikut mod, 0.3 s)
+//        S14: mapclick:<x>:<y> (pemain letak penanda destinasi atas peta jeda GTA, pintu #51)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   semakan S9c: none:<a>|<b>|... (TIADA baris log yang mengandungi semua bahagian, contoh mesej untuk pemain lain)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
@@ -53,7 +54,9 @@
 #include "../../mc/samp/core/textdraws.h"
 #include "../../mc/samp/core/objects.h"
 #include "../../mc/samp/core/game.h"
+#include "../../mc/samp/core/map_markers.h"
 #include "../../mc/samp/core/object_edit.h"
+#include "../../mc/samp/core/pickups.h"
 
 #include <chrono>
 #include <cmath>
@@ -478,6 +481,13 @@ void run_triggers()
         }
         else if (t.action.compare(0, 5, "drag:") == 0)
             drag_handle(t.action.substr(5));
+        else if (t.action.compare(0, 9, "mapclick:") == 0)
+        {
+            float x = 0.0f, y = 0.0f;
+            sscanf(t.action.c_str() + 9, "%f:%f", &x, &y);
+            record("BOT waypoint on the pause map at " + t.action.substr(9));
+            mcsamp::map_clicked(x, y);
+        }
         else if (t.action.compare(0, 3, "oe:") == 0)
         {
             static const char *const Buttons[] = {"cancel", "move", "rotate", "scale", "save"};
@@ -794,6 +804,8 @@ int main(int argc, char **argv)
         mcsamp::textdraws_process();
         mcsamp::objects_process();  // S12a: MoveObject
         mcsamp::object_edit_process();  // S13: editor objek + mod pilih objek
+        mcsamp::pickups_process();      // S14a
+        mcsamp::map_markers_process();  // S14b + S14c
         touch_frame();
         mcsamp::GizmoDraw gizmo;
         mcsamp::object_edit_draw(gizmo);  // susun atur pemegang (telefon: pas 2D GTA)

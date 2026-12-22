@@ -1,0 +1,18 @@
+--- a/src/Code/Interiors/Interior.cpp
++++ b/src/Code/Interiors/Interior.cpp
+@@ -86,6 +86,7 @@
+ void Interior_c::Exit()
+ {
+     CVector center(*RwMatrixGetPos(&m_mat));
++    if (!mc_samp_sp_disabled(MC_SP_INTERIOR_PICKUPS))
+     CPickups::RemovePickUpsInArea(center.x - 50.0f, center.x + 50.0f, center.y - 50.0f, center.y + 50.0f,
+                                   center.z - 50.0f, center.z + 50.0f);
+ 
+@@ -1184,6 +1185,7 @@
+ 
+ void Interior_c::AddPickups()
+ {
++    if (mc_samp_sp_disabled(MC_SP_INTERIOR_PICKUPS)) return;
+     int32 numPickups;
+     int32 count;
+     int32 maxPickups;

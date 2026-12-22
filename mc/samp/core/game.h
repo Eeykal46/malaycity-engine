@@ -595,7 +595,7 @@ struct ObjectPose
     float right[3], forward[3], up[3];
     float speed[3];  // m/s semasa MoveObject (pemain berdiri atas objek dibawa), 0 = diam
 };
-// Model untuk objek: 0 = tiada maklumat model, 1 = boleh jadi objek, 2 = model ped / kenderaan (bukan objek).
+// Model untuk objek + pickup: 0 = tiada maklumat model atau kolisi, 1 = boleh, 2 = model ped / kenderaan (bukan objek).
 int object_model_kind(int32_t model);
 // Cipta macam arahan skrip CREATE_OBJECT + kedudukan tepat (tanpa jarak ke tapak, tanpa ClearSpaceForMissionEntity);
 // model dimuat oleh streaming GTA bila dekat. false = kolam objek GTA penuh.
@@ -672,6 +672,22 @@ bool line_clear(const float from[3], const float to[3]);  // tiada bangunan di a
 // Setiap frame: on = butang tindakan GTA (tembak, lompat, lari, naik kenderaan, ...) disorok + tak boleh disentuh; kayu
 // bedik, seret kamera, radar dan HUD kekal (SA-MP PC: masa edit pemain boleh berjalan + pandang keliling dengan SPACE).
 void object_edit_controls(bool on);
+// ---- S14a pickup (teras pickups.cpp; jambatan pickup_gta.cpp guna CPickups GTA macam arahan 0213 CREATE_PICKUP yang
+// SA-MP PC panggil). Sentuhan pemain sampai lewat pintu #50 -> mcsamp::pickup_touched(handle).
+int pickup_create(int32_t model, int32_t type, const float pos[3]);  // pickup GTA, -1 = tiada slot kosong (620)
+void pickup_destroy(int handle);
+bool pickup_collected(int handle);  // sekali: GTA dah ambil pickup ni (jenis 14: disentuh kenderaan pemain, 0214)
+// ---- S14b checkpoint (teras map_markers.cpp; jambatan map_marker_gta.cpp)
+// Setiap frame selagi dibuka: silinder merah misi GTA (LOCATE_CHAR_ANY_MEANS_3D dengan penanda, macam SA-MP).
+void checkpoint_draw(const float pos[3], float size);
+// Checkpoint lumba GTA (06D5 CREATE_CHECKPOINT, jenis 0-8), pulang pemegang; destroy = 06D6.
+int race_checkpoint_create(int type, const float pos[3], const float next[3], float size);
+void race_checkpoint_destroy(int handle);
+// ---- S14b + S14c penanda radar + peta (04CE / 02A8 / 0570 / 02A7, 0165, 0168). sprite 0 = petak warna rgba dengan saiz
+// scale; contact = juga silinder merah di dunia. Pulang pemegang, -1 = semua 250 slot radar dipakai.
+int radar_icon_create(const float pos[3], int sprite, uint32_t rgba, int scale, bool short_range, bool contact);
+void radar_icon_destroy(int icon);
+float ground_height(float x, float y);  // CWorld::FindGroundZForCoord: 20.0 bila kolisi di situ belum dimuat (jauh)
 
 }  // namespace game
 }  // namespace mcsamp
