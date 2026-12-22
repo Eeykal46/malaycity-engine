@@ -74,9 +74,10 @@ button{font:inherit;color:inherit;background:none;border:none}
 #sbList::-webkit-scrollbar{width:0}
 
 /* ---------- 2. kill feed ---------- */
-/* ZON kill feed: x 47.5-81.5% (butang GTA Tukar Senjata/Hidraulik bermula x82.6%), y 34-53% (bawah chat 32.7%, atas TALK 58%) */
+/* ZON kill feed: x 47.5-81.5% (butang GTA Tukar Senjata/Hidraulik bermula x82.6%), y 34-54.5% (bawah chat 32.7%, atas TALK
+   58%). Tinggi = 3 baris penuh (3 x 24 + 2 x 4 px): dulu 19vh = 74 px, baris paling baru terpotong 6 px (user 22 Dis). */
 #kf{position:fixed;right:18.5vw;top:34vh;display:flex;flex-direction:column;gap:4px;align-items:flex-end;z-index:5;pointer-events:none;
-  max-height:19vh;overflow:hidden}
+  max-height:80px;overflow:hidden}
 .kfp{height:22px;border-radius:999px;display:flex;align-items:center;gap:6px;padding:0 4px 0 10px;font-weight:700;font-size:10.5px;
   background:rgba(12,6,8,.74);border:1px solid rgba(255,255,255,.12);transition:opacity .5s,transform .3s;max-width:34vw;flex:none}
 .kfp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:13vw}
@@ -1468,7 +1469,7 @@ function addKill(d){
     el.innerHTML=(d.k?'<span style="color:#'+d.kc+'">'+esc(d.k)+'</span>':'')+wGlyph(+d.r)+'<span style="color:#'+d.vc+'">'+esc(d.v)+'</span>&nbsp;';
   }
   kf.appendChild(el);
-  while(kf.children.length>3)kf.removeChild(kf.firstChild);   // maks 3 baris (zon 19% tinggi)
+  while(kf.children.length>3)kf.removeChild(kf.firstChild);   // maks 3 baris (#kf max-height)
   setTimeout(function(){el.classList.add('out');setTimeout(function(){el.parentNode&&el.parentNode.removeChild(el)},520)},6000);
   /* 17 Dis (user): tiada notifikasi pulau atas untuk bunuh / mati; baris 'me' merah dalam kill feed sudah jadi tanda */
 }

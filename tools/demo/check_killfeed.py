@@ -8,7 +8,8 @@
 #
 # gtaweap3.ttf (fon ikon senjata SA-MP) TAK masuk repo (fail SA-MP): beri laluan fail tempatan untuk gambar dengan ikon.
 # Tanpa fon: gambar tunjuk rupa bila data tiada fon (nama senjata pendek ganti ikon).
-# Hasil: killfeed_actual.png (atas: dengan fon, 2 keadaan; bawah: tanpa fon).
+# Hasil: killfeed_actual.png (atas: dengan fon, 2 keadaan; bawah: tanpa fon) + PASS / FAIL: 5 bunuh berturut = 3 baris
+# terbaru nampak penuh, tak masuk zon TALK (58% tinggi). Keluar 1 kalau gagal.
 import asyncio
 import base64
 import os
@@ -61,6 +62,21 @@ async def shot(browser, url, events, path, font_b64=None):
     await h.close()
 
 
+async def rows_visible(browser, url, height):
+    # 5 bunuh serentak pada tinggi skrin ni: baris (teks, nampak penuh dalam #kf) + bawah kotak dalam % tinggi
+    h = await browser.new_page(viewport={"width": W, "height": height})
+    await h.goto(url)
+    await h.evaluate("() => { MC.recv('conn', 1); for (let i = 1; i <= 5; i++)"
+                     " MC.recv('kill', {k: 'Killer' + i, kc: '33CCFF', v: 'Victim' + i, vc: 'FFFFFF', r: 31, me: 0}) }")
+    await h.wait_for_timeout(100)
+    rows, bottom = await h.evaluate(
+        "() => { const f = document.getElementById('kf').getBoundingClientRect(); return [[...document.querySelectorAll("
+        "'#kf .kfp')].map(e => { const r = e.getBoundingClientRect(); return [e.firstChild.textContent, r.top >= f.top"
+        " - .5 && r.bottom <= f.bottom + .5] }), f.bottom / innerHeight] }")
+    await h.close()
+    return rows, bottom
+
+
 async def main(out, weapon_font):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="check_killfeed_"))
@@ -86,6 +102,12 @@ async def main(out, weapon_font):
         if weapon_font:
             variants.append(("with the SA-MP weapon font", True))
         variants.append(("without the font (data has no gtaweap3.ttf)", False))
+        failed = 0
+        for height in (390, 360):
+            rows, bottom = await rows_visible(browser, url, height)
+            ok = rows == [["Killer3", True], ["Killer4", True], ["Killer5", True]] and bottom < 0.58
+            failed += not ok
+            print(("PASS" if ok else "FAIL") + f" 5 kills, screen height {height}: {rows}, box ends at {bottom:.1%}")
         font_b64 = base64.b64encode(pathlib.Path(weapon_font).read_bytes()).decode("ascii") if weapon_font else None
         for name, with_font in variants:
             states = STATES if with_font else STATES[:1]
@@ -105,9 +127,10 @@ async def main(out, weapon_font):
         image.paste(Image.open(t).convert("RGB"), (0, y + lh))
     image.save(os.path.join(out, "killfeed_actual.png"))
     shutil.rmtree(work, ignore_errors=True)
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
     if len(sys.argv) not in (2, 3):
         sys.exit("usage: check_killfeed.py <output folder> [gtaweap3.ttf]")
-    asyncio.run(main(sys.argv[1], sys.argv[2] if len(sys.argv) == 3 else None))
+    sys.exit(asyncio.run(main(sys.argv[1], sys.argv[2] if len(sys.argv) == 3 else None)))
