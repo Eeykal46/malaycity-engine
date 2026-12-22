@@ -18,6 +18,7 @@ namespace mcsamp
 struct TextDraw;
 namespace game
 {
+struct InCar;
 CPed *remote_ped_of(uint16_t id);  // ped pemain lain dalam strim, NULL kalau tiada / dibuang GTA
 // Tukar model ped (skin) dengan animasi dipindah ke klump baru, cara GTA CClothes::RebuildPlayer: task yang sedang
 // main animasi (tari, tumbuk, bidik) kekal pegang animasi yang sah. remote_gta.cpp.
@@ -84,6 +85,7 @@ uint16_t engine_local_keys(CVehicle *v);
 void engine_remote(uint16_t id, CVehicle *v, const InCar &d, float &speed, bool stale);
 void engine_remote_keys(CVehicle *v, uint16_t before, uint16_t now);
 bool rc_driver(const CPed *ped);  // memandu kenderaan RC: ped tak dilukis (mod RC SA-MP)
+bool npc_driven(const CVehicle *v);  // seat_gta.cpp: pemandu = bot server (ConnectNPC): tak boleh dirampas (SA-MP PC)
 // Audit S0-S14 (ground_gta.cpp): entiti ni dalam 200 m dan kolisi + bangunan di kedudukannya sudah dimuat
 bool ground_ready(CPhysical *e);
 // S6a (vehicle_gta.cpp): kenderaan GTA untuk id SA-MP (NULL = tiada / dibuang GTA) dan sebaliknya (0xFFFF = bukan
@@ -118,6 +120,7 @@ RwTexture *find_texture(const char *txd, const char *texture, const char **from)
 // gagal. Lepas = materials_set / materials_clear (cache dibuang bila slot terakhir dilepas).
 RwTexture *text_texture_find(uint64_t key);
 RwTexture *text_texture_create(uint64_t key, int width, int height, const uint8_t *rgba);
+RwTexture *blank_texture();  // telus penuh (SetObjectMaterial model 0), refCount + 1 untuk pemanggil; NULL = gagal
 // Atlas alfa 8-bit teras -> tekstur 8888 putih + alfa (nametags_gta.cpp; S13 gizmo editor objek guna juga). NULL = gagal.
 RwTexture *alpha_texture(const uint8_t *alpha, int width, int height);
 // S13 (object_edit_gta.cpp): pemegang editor objek + kurungan mod pilih, pas 2D GTA lepas textdraw; butang tindakan GTA

@@ -141,4 +141,13 @@ std::string gta_screen_text(const char *text, size_t max_length)
         s.resize(end);
     return s;
 }
+
+std::string chat_line_text(const char *text)
+{
+    std::string s = text ? text : "";
+    for (char &c : s)
+        if ((unsigned char)c < ' ')
+            c = ' ';
+    return replace_key_tokens(s);
+}
 }  // namespace mcsamp

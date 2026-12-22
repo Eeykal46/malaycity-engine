@@ -797,7 +797,7 @@ public TestS5Step(playerid)
         case 3:
         {
             SetPlayerDrunkLevel(playerid, 10000);
-            print("[TEST S5] step 3: SetPlayerDrunkLevel 10000 (phone: camera sways like drunk, walking wobbles)");
+            print("[TEST S5] step 3: SetPlayerDrunkLevel 10000 (phone: camera sways like drunk, walking wobbles, HUD + radar hidden)");
             delay = 6000;
         }
         case 4:
@@ -4744,7 +4744,9 @@ public TestS12dStep(playerid)
         {
             S12dCar = CreateVehicle(560, x + 8.0, y + 4.0, z, 90.0, 1, 1, -1);
             AttachObjectToVehicle(S12dObj[0], S12dCar, 0.0, 0.0, 1.5, 0.0, 0.0, 0.0);
-            S5bSay(playerid, "[TEST S12D] step 6: red wall attached to a new Sultan (server sends it again with its materials)");
+            // model 0 = telus (wiki SetObjectMaterial "Use 0 for alpha"): banyak peta guna untuk buang bahagian objek
+            SetPlayerObjectMaterial(playerid, S12dObj[2], 0, 0, "none", "none", 0);
+            S5bSay(playerid, "[TEST S12D] step 6: red wall attached to a new Sultan, the bin body is invisible (material model 0)");
             delay = 3000;
         }
         case 7:

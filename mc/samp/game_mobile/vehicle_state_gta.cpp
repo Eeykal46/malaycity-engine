@@ -250,6 +250,7 @@ void vehicle_engine_lights(uint16_t id, int8_t engine, int8_t lights, bool manua
     if (!v || v->GetStatus() == STATUS_WRECKED)
         return;
     v->SetBodyDirtLevel(0.0f);  // SA-MP PC tak pasang tekstur kotor langsung; GTA kotorkan sikit-sikit masa dipandu
+    v->m_nVehicleFlags.bConsideredByPlayer = !npc_driven(v);  // butang kereta GTA langkau kenderaan bot server
     if (manual)
     {
         // ManualVehicleEngineAndLights: hanya params server (client lama: belum ditetap = mati)

@@ -16,6 +16,7 @@
 #include "../core/nametags.h"
 #include "../core/network.h"
 #include "../core/remote_players.h"
+#include "../core/text.h"
 
 #include "Code/Core/Camera.h"
 #include "Code/Core/World.h"
@@ -234,8 +235,8 @@ void draw_nametags()
     if (bubble >= 0 && BubbleLogs < 3)
     {
         ++BubbleLogs;
-        mc_samp_log("chat bubble drawn: \"%s\" at %.1f m, screen %.0f,%.0f", List[bubble].bubble.text,
-                    List[bubble].dist, List[bubble].x, List[bubble].y);
+        mc_samp_log("chat bubble drawn: \"%s\" at %.1f m, screen %.0f,%.0f",
+                    utf8_cp1252(List[bubble].bubble.text).c_str(), List[bubble].dist, List[bubble].x, List[bubble].y);
     }
 }
 }  // namespace game

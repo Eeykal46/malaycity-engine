@@ -323,9 +323,12 @@ bool combat_local_damage(bool taking, uint16_t other, float amount, uint32_t wea
                         (unsigned)other, (unsigned)LocalTeam, taking ? "to me" : "given", (unsigned)weapon, amount);
         return true;
     }
+    // Bot server (ConnectNPC): dilapor sahaja, badan dia tak bertindak balas (SA-MP PC + client Android lama)
+    const bool npc = !taking && player(other).npc;
     if (++DamageLogs <= 60 || Damages % 100 == 0)
-        mc_samp_log("%s %s (id %u): %.2f, weapon %u, body part %u (RPC 115 sent)", taking ? "TakeDamage from" : "GiveDamage to",
-                    name, (unsigned)other, amount, (unsigned)weapon, (unsigned)part);
-    return false;
+        mc_samp_log("%s %s (id %u): %.2f, weapon %u, body part %u (RPC 115 sent)%s", taking ? "TakeDamage from" : "GiveDamage to",
+                    name, (unsigned)other, amount, (unsigned)weapon, (unsigned)part,
+                    npc ? ", NPC: no reaction in the game like SA-MP" : "");
+    return npc;
 }
 }  // namespace mcsamp

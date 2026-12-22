@@ -28,6 +28,7 @@ constexpr float DefaultGravity = 0.008f;  // GTA asal (Physical.h GRAVITY)
 constexpr int32_t MaxDrunk = 50000;      // client lama SetDrunkLevel
 constexpr int32_t DrunkSteerLevel = 2000, DrunkSteerStrongLevel = 5000;  // audit S1: stereng goyang masa memandu
 constexpr uint32_t DrunkSteerInterval = 200;
+constexpr int32_t DrunkHudLevel = 5000;  // wiki SA-MP + PC: lebih dari ni = HUD + radar disorok
 constexpr int SkillTypes = 11;           // WEAPONSKILL_PISTOL .. SNIPERRIFLE
 constexpr uint16_t MaxSkill = 1000;
 constexpr uint32_t AnimLoadLimit = 5000;  // ms: pustaka animasi tak dimuat dalam masa ni = batal (client lama R5)
@@ -45,6 +46,7 @@ int32_t AppliedVisual = -1;  // kesan mabuk terakhir yang dipakai pada GTA (0..2
 uint8_t Wanted;
 float Gravity = DefaultGravity;
 uint32_t DrunkSteerTime;
+bool DrunkHud;  // HUD sedang disorok sebab mabuk
 uint16_t Skills[MaxPlayers][SkillTypes];
 
 struct PendingAnim
@@ -116,6 +118,17 @@ bool same_text(const char *a, const char *b)
         if ((*a | 0x20) != (*b | 0x20))
             return false;
     return *a == *b;
+}
+
+void drunk_hud(bool hidden)
+{
+    if (hidden == DrunkHud)
+        return;
+    DrunkHud = hidden;
+    game::drunk_hud(hidden);
+    if (log_ok())
+        mc_samp_log("drunk level %d: GTA HUD and radar %s", (int)Drunk,
+                    hidden ? "hidden (more than 5000, like SA-MP)" : "back");
 }
 
 // client lama ProcessDrunk: <= 2000 tiada kesan, lebih = tahap x 0.02 (maks 250, < 5 jadi 0)
@@ -400,6 +413,7 @@ void player_state_process()
         game::drunk_visuals(v);
         AppliedVisual = v;
     }
+    drunk_hud(Drunk > DrunkHudLevel);
     // PC ProcessDrunk: memandu mabuk (> 2000) = stereng goyang rawak setiap 200 ms
     if (Drunk > DrunkSteerLevel && now - DrunkSteerTime >= DrunkSteerInterval)
     {
@@ -427,6 +441,7 @@ void player_state_disconnected()
     if (AppliedVisual != 0)
         game::drunk_visuals(0);
     AppliedVisual = 0;
+    drunk_hud(false);
     Wanted = 0;
     if (Gravity != DefaultGravity)
         game::gravity(DefaultGravity);

@@ -4,8 +4,9 @@
 //   PlayerBeginObjectEdit 117, OnPlayerEditObject 117, PlayerBeginAttachedObjectEdit 116, OnPlayerEditAttachedObject
 //   116) + Server Components/Objects objects_impl.hpp: respons 0 / 1 = endEditing (server balas RPC 28); mana-mana
 //   respons 116 tamatkan edit objek dilekat (jadi 2 tak dihantar); pilih objek disahkan id + model server;
-// - R5 dashr9230/sa-mp net/netrpc.cpp: EditObject / EditAttachedObject tutup mod pilih, SelectObject tutup editor, RPC 28
-//   tutup kedua-dua (tiada balasan);
+// - R5 dashr9230/sa-mp net/netrpc.cpp + catatan PC 0.3.7 world-entities.md: EditObject / EditAttachedObject tutup mod
+//   pilih, SelectObject + EditObject tutup mod pilih TextDraw (65535 dihantar), SelectObject / RPC 28 / RPC 83 semasa
+//   editor dibuka = editor tamat dengan respons 0 (batal) dihantar, MoveObject untuk objek dalam editor diabaikan;
 // - client Android lama java/editobject.cpp (UJI37 / UIA10b-d: seretan ikut garis paksi, putaran 400 darjah + skala 2.5
 //   setiap tinggi skrin, had 5 m / 2 m setiap frame, respons 2 paling kerap 4 kali sesaat + sekali bila jari diangkat,
 //   sasaran hilang = tutup senyap) + malaycity/mc_ui.cpp SelectTap (jenis 1, id, model, kedudukan; ESC tiada RPC).
@@ -17,6 +18,7 @@
 #include "network_internal.h"
 #include "objects.h"
 #include "player_objects.h"
+#include "textdraws.h"
 
 #include <chrono>
 #include <cmath>
@@ -272,6 +274,19 @@ void close_editor()
     send_ui();
 }
 
+// Editor ditutup oleh server (RPC 28, atau mod lain dibuka): SA-MP PC hantar respons 0, skrip pulangkan kedudukan asal
+bool cancel_editor()
+{
+    if (Editing == Target::None)
+        return false;
+    if (Editing == Target::Object)
+        send_object(ResponseCancel);
+    else
+        send_attached(ResponseCancel);
+    close_editor();
+    return true;
+}
+
 void stop_selecting()
 {
     if (!Selecting)
@@ -303,6 +318,7 @@ void rpc_edit_object(RPCParameters *r)  // 117 EditObject / EditPlayerObject
         return;
     stop_selecting();
     close_editor();
+    textdraws_leave_select();
     const char *const what = player_object ? "EditPlayerObject" : "EditObject";
     ObjectState s;
     if (!object_state(id, s))
@@ -349,7 +365,8 @@ void rpc_edit_attached(RPCParameters *r)  // 116 EditAttachedObject
 
 void rpc_select_object(RPCParameters *)  // 27 SelectObject
 {
-    close_editor();
+    textdraws_leave_select();
+    cancel_editor();
     const bool was = Selecting;
     Selecting = true;
     Picked = NoObject;
@@ -361,13 +378,12 @@ void rpc_select_object(RPCParameters *)  // 27 SelectObject
 
 void rpc_cancel_edit(RPCParameters *)  // 28 CancelEdit; open.mp hantar juga selepas setiap simpan / batal
 {
-    const bool edit = Editing != Target::None, select = Selecting;
-    close_editor();
+    const bool select = Selecting, edit = cancel_editor();
     stop_selecting();
     if (log_ok(EditLogs, "EditObject"))
-        mc_samp_log("CancelEdit: %s (nothing sent back)", edit     ? "editor closed by the server"
-                                                          : select ? "select mode closed by the server"
-                                                                   : "nothing was open");
+        mc_samp_log("CancelEdit: %s", edit     ? "editor closed by the server (cancel sent like SA-MP)"
+                                      : select ? "select mode closed by the server (nothing sent back)"
+                                               : "nothing was open (nothing sent back)");
 }
 
 // ---- susun atur
@@ -534,9 +550,9 @@ void select_object(uint16_t id)
     }
     game::ObjectPose pose;
     const float *pos = game::object_pose(id, pose) ? pose.pos : s.pos;
-    // jenis 1 macam SA-MP: client tak tahu objek global / objek pemain, server sahkan ikut id + model
+    // jenis sentiasa 0 macam SA-MP PC: client tak tahu objek global / objek pemain, server cari ikut id + model
     RakNet::BitStream bs;
-    bs.Write((uint32_t)1);
+    bs.Write((uint32_t)0);
     bs.Write(id);
     bs.Write((uint32_t)s.server_model);
     for (int i = 0; i < 3; i++)
@@ -768,6 +784,18 @@ bool object_selecting()
 bool object_edit_wants_touch()
 {
     return Editing != Target::None || Selecting;
+}
+
+bool object_edit_has(uint16_t id)
+{
+    return Editing == Target::Object && EditId == id;
+}
+
+void object_edit_leave()
+{
+    if (cancel_editor() && log_ok(EditLogs, "EditObject"))
+        mc_samp_log("object editor: closed by TextDraw select (cancel sent like SA-MP)");
+    stop_selecting();
 }
 
 bool object_edit_touch(int finger, bool down, float x, float y)

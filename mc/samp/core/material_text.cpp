@@ -3,8 +3,9 @@
 // samp/game/materialtextgenerator.cpp + game/object.cpp ProcessMaterialText + gui/imguirenderer.cpp drawText /
 // calculateTextSize; R5 saco/game/util.cpp GetColorFromEmbedCode; SA-MP wiki / open.mp docs SetObjectMaterialText
 // (teks maks 2048, saiz fon maks 255, lalai Arial 24 tebal, jajar lalai kiri, "Color embedding can be used").
-// Saiz piksel macam ImGui client lama: tinggi ascent - descent (hhea) = saiz fon x 0.75 (stbtt_ScaleForPixelHeight);
-// baris = satu saiz piksel; tiada kerning (ImGui + DrawText GDI pun tiada).
+// Saiz + warna ikut SA-MP PC 0.3.7 (catatan world-entities.md RPC 44, diukur): D3DXCreateFont tinggi = saiz fon, iaitu
+// tinggi sel ascent + descent (stbtt_ScaleForPixelHeight; client Android lama x 0.75, teks peta jadi kecil); baris =
+// satu tinggi sel; tiada kerning; latar 0 = telus, latar lain = legap walau alfa 00; lepas {RRGGBB} alfa sentiasa FF.
 #include "material_text.h"
 
 #include "mc_samp.h"
@@ -26,7 +27,6 @@ namespace mcsamp
 {
 namespace
 {
-constexpr float FontScale = 0.75f;              // client lama ProcessMaterialText: m_iMaterialFontSize x 0.75
 constexpr int DefaultFontSize = 16;             // saiz fon 0: GDI lfHeight 0 = tinggi lalai (sel ~16 px)
 constexpr size_t MaxFontBytes = 32u << 20;      // fail fon data lebih 32 MB = abai
 constexpr unsigned MaxFaceLogs = 40;            // log pilihan fon (sekali setiap nama fon)
@@ -397,17 +397,24 @@ bool material_text_render(const MaterialTextSpec &spec, MaterialTextImage &out)
     material_text_pixels(spec.size, out.width, out.height);
     const int W = out.width, H = out.height;
     out.rgba.assign((size_t)W * H * 4, 0);
-    // latar (client lama RwCameraClear warna latar). Telus: RGB = warna fon supaya tepi glyph tak gelap bila penapis
-    // linear campur piksel telus (alfa 0 tetap tak nampak).
+    // Latar telus: RGB = warna huruf pertama supaya tepi glyph tak gelap bila penapis linear campur piksel telus (alfa 0
+    // tetap tak nampak)
     const uint32_t bg = spec.back_argb;
-    const uint32_t fill_rgb = ((bg >> 24) & 0xFF) ? bg : spec.font_argb;
+    uint32_t fill_rgb = bg ? bg : spec.font_argb;
+    for (const char *p = spec.text.c_str(); !bg && *p; ++p)
+    {
+        if (*p == '{' && strlen(p) >= 8 && embed_code(p, fill_rgb))
+            p += 7;
+        else if ((unsigned char)*p > ' ')
+            break;
+    }
     for (size_t i = 0; i < (size_t)W * H; ++i)
     {
         uint8_t *p = &out.rgba[i * 4];
         p[0] = (uint8_t)(fill_rgb >> 16);
         p[1] = (uint8_t)(fill_rgb >> 8);
         p[2] = (uint8_t)fill_rgb;
-        p[3] = (uint8_t)(bg >> 24);
+        p[3] = bg ? 255 : 0;
     }
 
     const Choice choice = choose_font(spec.font, spec.bold);
@@ -416,14 +423,13 @@ bool material_text_render(const MaterialTextSpec &spec, MaterialTextImage &out)
         return choice.symbol_missing;
     const LoadedFont &f = *choice.font;
     out.font_file = f.name;
-    const int font_size = spec.font_size ? spec.font_size : DefaultFontSize;
-    const float px = (float)font_size * FontScale;
+    const float px = (float)(spec.font_size ? spec.font_size : DefaultFontSize);
     out.pixel_size = px;
     const float scale = stbtt_ScaleForPixelHeight(&f.info, px);
     int ascent = 0, descent = 0, gap = 0;
     stbtt_GetFontVMetrics(&f.info, &ascent, &descent, &gap);
 
-    // baris + warna (kod warna dibuang, alfa ikut warna fon macam gelembung chat S4)
+    // baris + warna (kod warna dibuang)
     std::vector<Line> lines(1);
     uint32_t color = spec.font_argb;
     const char *text = spec.text.c_str();
@@ -434,7 +440,7 @@ bool material_text_render(const MaterialTextSpec &spec, MaterialTextImage &out)
         uint32_t rgb = 0;
         if (c == '{' && i + 8 <= length && embed_code(text + i, rgb))
         {
-            color = (spec.font_argb & 0xFF000000u) | rgb;
+            color = 0xFF000000u | rgb;
             i += 7;
             continue;
         }

@@ -21,10 +21,12 @@ void object_edit_resend_ui();  // mcui "ready"
 
 bool object_editing();   // editor dibuka (bar bawah nampak)
 bool object_selecting();  // mod pilih objek hidup
+bool object_edit_has(uint16_t id);  // objek ni dalam editor: MoveObject server diabaikan (SA-MP PC)
+void object_edit_leave();           // RPC 83: editor tamat dengan respons 0 dihantar, mod pilih objek ditutup (SA-MP PC)
 
 // Pintu sentuhan #49, setiap frame setiap jari (0..): x, y piksel skrin. true = jari ni milik editor (GTA tak nampak
 // sentuhan sampai jari diangkat). Jari yang sudah ditekan sebelum editor dibuka kekal milik GTA.
-constexpr int EditFingers = 4;  // 0..2 jari GTA, 3 = lapisan mcui #tds (mod pilih TextDraw hidup serentak)
+constexpr int EditFingers = 4;  // 0..2 jari GTA, 3 = lapisan mcui #tds (EditAttachedObject semasa mod pilih TextDraw)
 bool object_edit_touch(int finger, bool down, float x, float y);
 // Mod pilih TextDraw (S11c) ambil semua sentuhan skrin: sentuhan yang tak kena textdraw dihantar ke sini.
 bool object_edit_wants_touch();

@@ -1,0 +1,10 @@
+--- a/src/Code/Core/TimeCycle.cpp
++++ b/src/Code/Core/TimeCycle.cpp
+@@ -96,6 +96,7 @@
+ 
+ CColourSet::CColourSet(Int32 Time, Int32 Weather)
+ {
++    if (mc_samp_weather_colours(this, Time, Weather)) return;  // server weather ids 23-255
+     m_fAmbientRed = CTimeCycle::m_nAmbientRed[Time][Weather];
+     m_fAmbientGreen = CTimeCycle::m_nAmbientGreen[Time][Weather];
+     m_fAmbientBlue = CTimeCycle::m_nAmbientBlue[Time][Weather];

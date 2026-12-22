@@ -891,6 +891,11 @@ void drunk_visuals(int32_t amount)
         mc_samp_log("FAKE drunk_visuals %d", (int)amount);
 }
 
+void drunk_hud(bool hidden)
+{
+    mc_samp_log("FAKE drunk_hud: GTA HUD + radar %s", hidden ? "hidden" : "back");
+}
+
 void gravity(float g)
 {
     mc_samp_log("FAKE gravity %.4f", g);
@@ -2182,9 +2187,12 @@ void object_material(uint16_t id, int index, int32_t model, const char *txd, con
 {
     if (id >= 2000 || !FakeObjects[id])
         return;
-    const bool keep = !texture || !texture[0] || !strcasecmp(texture, "none");
+    const bool keep = model < 0 || !texture || !texture[0] || !strcasecmp(texture, "none");
     fake_text_release((uint32_t)id * 16 + (uint32_t)index);  // telefon: slot bahan ditulis ganti (tekstur teks dilepas)
-    if (keep)
+    if (model == 0)
+        mc_samp_log("FAKE object_material id %u index %d: blank texture (invisible), colour 0x%08X", (unsigned)id, index,
+                    (unsigned)color);
+    else if (keep)
         mc_samp_log("FAKE object_material id %u index %d: texture kept, colour 0x%08X", (unsigned)id, index,
                     (unsigned)color);
     else

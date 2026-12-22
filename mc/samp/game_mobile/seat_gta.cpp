@@ -9,6 +9,7 @@
 // 0) / TASK_ENTER_CAR_AS_DRIVER (1483) dengan masa 3000 ms, diberi lewat GivePedScriptedTask (CEventScriptCommand
 // keutamaan PRIMARY). Tiada hook.
 #include "../core/game.h"
+#include "../core/network.h"
 #include "remote_gta.h"
 
 #include "Code/Core/Pad.h"
@@ -116,6 +117,12 @@ namespace mcsamp
 {
 namespace game
 {
+bool npc_driven(const CVehicle *v)
+{
+    const int32_t id = v->pDriver ? remote_id_of(v->pDriver) : -1;
+    return id >= 0 && player((uint16_t)id).npc;
+}
+
 float vehicle_enter_distance(uint16_t id)
 {
     CPlayerPed *p;
@@ -135,7 +142,8 @@ bool vehicle_seat_panel(uint16_t id, SeatPanel &s)
     for (int i = 0; i < s.seats; ++i)
         if (!v->pPassengers[i])
             s.free_seats++;
-    s.driver_seat = v->CanBeDriven() && !special_local_restricted();  // bergari / angkat barang: penumpang sahaja (PC)
+    // bergari / angkat barang, atau bot server memandu: penumpang sahaja (SA-MP PC)
+    s.driver_seat = v->CanBeDriven() && !special_local_restricted() && !npc_driven(v);
     s.driver_taken = v->pDriver != NULL;
     const CVector a = door_point(v, p->GetPosition());
     const RwV3d in = {a.x, a.y, a.z};
@@ -155,7 +163,7 @@ bool local_enter_vehicle(uint16_t id, bool passenger)
     CPlayerPed *p;
     CVehicle *v = can_start_entering() ? enterable(id, p) : NULL;
     if (!v || p->m_nPedFlags.bInVehicle ||
-        (passenger ? v->m_nMaxPassengers == 0 : !v->CanBeDriven() || special_local_restricted()))
+        (passenger ? v->m_nMaxPassengers == 0 : !v->CanBeDriven() || special_local_restricted() || npc_driven(v)))
         return false;
     if (p->GetWeapon()->m_eWeaponType == WEAPONTYPE_PARACHUTE)
         p->SetCurrentWeapon(WEAPONTYPE_UNARMED);  // client R5 / lama: payung terjun = tangan kosong

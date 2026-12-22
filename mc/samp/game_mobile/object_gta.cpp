@@ -231,8 +231,14 @@ void object_material(uint16_t id, int index, int32_t model, const char *txd, con
     CObject *o = object_of(id);
     if (!o)
         return;
-    // client lama UJI42: "none" / kosong = tekstur asal kekal, warna sahaja (SA-MP PC)
-    const bool keep = !texture || !texture[0] || !strcasecmp(texture, "none");
+    // SA-MP PC: model 0 = telus (nama tekstur diabaikan), -1 = tekstur asal kekal, warna sahaja; client lama UJI42:
+    // "none" / kosong pun kekal
+    if (model == 0)
+    {
+        materials_set(o, index, blank_texture(), color);
+        return;
+    }
+    const bool keep = model < 0 || !texture || !texture[0] || !strcasecmp(texture, "none");
     const char *from = "";
     RwTexture *t = keep ? NULL : find_texture(txd, texture, &from);
     static unsigned logs;

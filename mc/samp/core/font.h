@@ -1,6 +1,6 @@
 // C++, mc/samp/core/font.h, semua platform (tiada kod GTA)
 // Fon TrueType untuk teks yang SA-MP lukis sendiri (nametag S3; nanti 3D text / textdraw): stb_truetype
-// (mc/samp/vendor/stb) bina atlas alfa 8-bit ASCII 32..126 pada saiz piksel tepat skrin. Jambatan game muat atlas jadi
+// (mc/samp/vendor/stb) bina atlas alfa 8-bit cp1252 32..255 pada saiz piksel tepat skrin. Jambatan game muat atlas jadi
 // tekstur dan lukis segi empat glyph; alat semak Linux (tools/nametag_check) lukis atlas yang sama tanpa GPU.
 #pragma once
 
@@ -47,7 +47,7 @@ private:
     std::vector<uint8_t> Data;  // fail TTF (stb_truetype baca terus dari sini)
     std::vector<uint8_t> Info;  // stbtt_fontinfo (disimpan legap supaya header stb tak masuk ke semua fail)
     std::vector<uint8_t> Atlas;
-    Glyph Glyphs[95];
+    Glyph Glyphs[224];
     Glyph Missing;
     int AtlasW = 0, AtlasH = 0;
     int Ascent = 0, Descent = 0, LineGap = 0;

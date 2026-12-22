@@ -4,6 +4,7 @@
 #include "font.h"
 
 #include "mc_samp.h"
+#include "text.h"
 
 #include "../vendor/stb/stb_truetype.h"
 
@@ -15,7 +16,7 @@ namespace mcsamp
 {
 namespace
 {
-constexpr int First = 32, Count = 95;  // ASCII 32..126 (nama pemain SA-MP + "(id)")
+constexpr int First = 32, Count = 224;  // cp1252 32..255 (gelembung chat server Portugis / Sepanyol / Turki ada aksen)
 constexpr int Padding = 2;             // piksel kosong antara glyph dalam atlas (penapis linear)
 
 stbtt_fontinfo *info_of(std::vector<uint8_t> &v)
@@ -84,12 +85,15 @@ bool Font::bake(float em_px)
     {
         Glyph &g = Glyphs[i];
         g = Glyph();
-        const int c = First + i;
+        const int c = (int)unicode_cp1252((unsigned char)(First + i));  // 0 = tiada aksara
+        int *b = boxes[i];
+        b[0] = b[1] = b[2] = b[3] = 0;
+        g.present = c == ' ' || (c != 0 && c != 0x7F && stbtt_FindGlyphIndex(info, c) != 0);
+        if (!g.present)
+            continue;
         int adv = 0, lsb = 0;
         stbtt_GetCodepointHMetrics(info, c, &adv, &lsb);
         g.advance = adv * Scale;
-        g.present = stbtt_FindGlyphIndex(info, c) != 0 || c == ' ';
-        int *b = boxes[i];
         stbtt_GetCodepointBitmapBoxSubpixel(info, c, Scale, Scale, 0.0f, 0.0f, &b[0], &b[1], &b[2], &b[3]);
         const int w = b[2] - b[0], h = b[3] - b[1];
         g.x0 = b[0];
@@ -121,7 +125,7 @@ bool Font::bake(float em_px)
         if (w <= 0 || h <= 0)
             continue;
         stbtt_MakeCodepointBitmapSubpixel(info, &Atlas[(size_t)g.ay * width + g.ax], w, h, width, Scale, Scale, 0.0f,
-                                          0.0f, First + i);
+                                          0.0f, (int)unicode_cp1252((unsigned char)(First + i)));
     }
     Missing = Glyphs['?' - First];
     Size = em_px;
@@ -133,7 +137,7 @@ bool Font::bake(float em_px)
 
 const Glyph &Font::glyph(unsigned char c) const
 {
-    if (c < First || c >= First + Count || !Glyphs[c - First].present)
+    if (c < First || !Glyphs[c - First].present)
         return Missing;
     return Glyphs[c - First];
 }
@@ -142,7 +146,7 @@ float Font::kern(unsigned char a, unsigned char b) const
 {
     if (!loaded())
         return 0.0f;
-    return stbtt_GetCodepointKernAdvance(info_of(Info), a, b) * Scale;
+    return stbtt_GetCodepointKernAdvance(info_of(Info), (int)unicode_cp1252(a), (int)unicode_cp1252(b)) * Scale;
 }
 
 float Font::measure(const char *text) const

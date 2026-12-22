@@ -302,6 +302,7 @@ void rpc_select(RPCParameters *r)  // 83 PlayerBeginTextDrawSelect (SelectTextDr
             mc_samp_log("TextDraw select ignored: packet too short (%u bits)", (unsigned)r->numberOfBitsOfData);
         return;
     }
+    object_edit_leave();  // R5: mod pilih objek + editor objek ditutup dulu (hidup atau mati)
     if (enable)
     {
         const bool was = Selecting;
@@ -513,7 +514,7 @@ void textdraws_ui_touch(const char *args)
     const int top = hover_at(px, py);
     if (phase == 0 && top < 0 && object_edit_wants_touch())
     {
-        // S13: editor objek / mod pilih objek hidup serentak: sentuhan di luar textdraw = pemegang / objek
+        // S13: EditAttachedObject semasa mod pilih ni hidup (SA-MP tak tutup): sentuhan di luar textdraw = pemegang
         EditorTouch = true;
         object_edit_touch(EditFingers - 1, true, x * sw, y * sh);
         return;
@@ -541,6 +542,17 @@ void textdraws_ui_touch(const char *args)
     if (log_ok(TouchLogs, "TextDraw touch"))
         mc_samp_log("TextDraw click: %s tapped at (%d, %d), RPC 83 %s (%s)", name, px, py, sent ? "sent" : "NOT sent",
                     callback_of((uint16_t)top));
+}
+
+void textdraws_leave_select()
+{
+    if (!Selecting)
+        return;
+    stop_select();
+    const bool sent = send_click(NoTextDraw);
+    if (log_ok(SelectLogs, "TextDraw select"))
+        mc_samp_log("TextDraw select: closed by the object editor / object select: cancel 65535 %s (RPC 83, %s)",
+                    sent ? "sent" : "NOT sent", callback_of(NoTextDraw));
 }
 
 void textdraws_cancel()

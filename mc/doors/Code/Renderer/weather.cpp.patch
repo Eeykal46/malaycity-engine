@@ -1,0 +1,10 @@
+--- a/src/Code/Renderer/weather.cpp
++++ b/src/Code/Renderer/weather.cpp
+@@ -437,6 +437,7 @@
+ 
+     OldWindyness = Windyness[OldWeatherType];
+     NewWindyness = Windyness[NewWeatherType];
++    mc_samp_weather_wind(OldWeatherType, NewWeatherType, &OldWindyness, &NewWindyness);
+     Wind = (1.0f - InterpolationValue) * OldWindyness + InterpolationValue * NewWindyness;
+ 
+     WindClipped = WEATHER_MIN(Wind, 1.0f);

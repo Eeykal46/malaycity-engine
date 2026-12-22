@@ -79,6 +79,30 @@ void release(Slot &s)
     s.abgr = 0;
 }
 
+RwTexture *rgba_texture(int width, int height, const uint8_t *rgba)
+{
+    RwRaster *raster = RwRasterCreate(width, height, 32, rwRASTERTYPETEXTURE | rwRASTERFORMAT8888);
+    RwUInt8 *pixels = raster ? RwRasterLock(raster, 0, rwRASTERLOCKWRITE | rwRASTERLOCKNOFETCH) : NULL;
+    if (!pixels)
+    {
+        if (raster)
+            RwRasterDestroy(raster);
+        return NULL;
+    }
+    const int stride = RwRasterGetStride(raster);
+    for (int y = 0; y < height; ++y)
+        memcpy(pixels + (size_t)y * stride, rgba + (size_t)y * width * 4, (size_t)width * 4);
+    RwRasterUnlock(raster);
+    RwTexture *t = RwTextureCreate(raster);
+    if (!t)
+    {
+        RwRasterDestroy(raster);
+        return NULL;
+    }
+    RwTextureSetFilterMode(t, rwFILTERLINEAR);
+    return t;
+}
+
 RpAtomic *apply_atomic(RpAtomic *atomic, void *)
 {
     RpGeometry *g = atomic ? RpAtomicGetGeometry(atomic) : NULL;
@@ -146,6 +170,19 @@ void materials_set(const CEntity *e, int index, RwTexture *texture, uint32_t abg
         Registry.erase(e);
 }
 
+// SetObjectMaterial model 0 (wiki SA-MP "Use 0 for alpha"; PC: tekstur "blanktex"): bahan tak nampak langsung. Banyak
+// peta guna ni untuk buang sebahagian objek. Tekstur telus 4 x 4 (campuran alfa + ujian alfa: tiada kedalaman ditulis).
+RwTexture *blank_texture()
+{
+    static const uint8_t Clear[4 * 4 * 4] = {};
+    static RwTexture *blank;
+    if (!blank)
+        blank = rgba_texture(4, 4, Clear);
+    if (blank)
+        blank->refCount++;  // rujukan pemanggil (slot bahan)
+    return blank;
+}
+
 RwTexture *text_texture_find(uint64_t key)
 {
     auto it = TextTextures.find(key);
@@ -159,25 +196,9 @@ RwTexture *text_texture_create(uint64_t key, int width, int height, const uint8_
 {
     if (width <= 0 || height <= 0 || width > 1024 || height > 1024 || !rgba)
         return NULL;
-    RwRaster *raster = RwRasterCreate(width, height, 32, rwRASTERTYPETEXTURE | rwRASTERFORMAT8888);
-    RwUInt8 *pixels = raster ? RwRasterLock(raster, 0, rwRASTERLOCKWRITE | rwRASTERLOCKNOFETCH) : NULL;
-    if (!pixels)
-    {
-        if (raster)
-            RwRasterDestroy(raster);
-        return NULL;
-    }
-    const int stride = RwRasterGetStride(raster);
-    for (int y = 0; y < height; ++y)
-        memcpy(pixels + (size_t)y * stride, rgba + (size_t)y * width * 4, (size_t)width * 4);
-    RwRasterUnlock(raster);
-    RwTexture *t = RwTextureCreate(raster);
+    RwTexture *t = rgba_texture(width, height, rgba);
     if (!t)
-    {
-        RwRasterDestroy(raster);
         return NULL;
-    }
-    RwTextureSetFilterMode(t, rwFILTERLINEAR);
     auto old = TextTextures.find(key);
     if (old != TextTextures.end())
     {

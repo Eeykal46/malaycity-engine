@@ -73,13 +73,13 @@ bool is_dying(CPlayerPed *p)
 // client lama CGame::DisplayHUD (dua bait = CTheScripts::bDisplayHud + CHud::bScriptDontDisplayRadar, sama dengan
 // opcode DISPLAY_HUD + DISPLAY_RADAR). S11c: HudWanted = keadaan yang aliran SA-MP mahu (skrin muat / pilih kelas
 // sorok, spawn tunjuk); mod pilih TextDraw sorok sementara di atasnya, jadi spawn semasa mod pilih tak tunjuk HUD dan
-// HUD kembali ikut HudWanted bila mod pilih tamat.
+// HUD kembali ikut HudWanted bila mod pilih tamat. DrunkHud: tahap mabuk > 5000 (sama, sementara).
 bool HudWanted = true;
-bool SelectMode;
+bool SelectMode, DrunkHud;
 
 void apply_hud()
 {
-    const bool show = HudWanted && !SelectMode;
+    const bool show = HudWanted && !SelectMode && !DrunkHud;
     CTheScripts::bDisplayHud = show;
     CHud::bScriptDontDisplayRadar = !show;
 }
@@ -429,6 +429,12 @@ void textdraw_select_frame(bool selecting)
     else
         mc_samp_log("TextDraw select mode ended: GTA touch controls back, HUD %s",
                     HudWanted ? "back" : "stays hidden (not spawned yet)");
+}
+
+void drunk_hud(bool hidden)
+{
+    DrunkHud = hidden;
+    apply_hud();
 }
 
 void set_controllable(bool enabled)

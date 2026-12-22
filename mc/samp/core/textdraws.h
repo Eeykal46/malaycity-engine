@@ -86,6 +86,7 @@ uint32_t textdraw_hover_abgr();    // warna hover server (RGBA SelectTextDraw di
 // mcui "td_touch" [fasa, x, y]: fasa 0 tekan, 1 gerak, 2 angkat (= klik textdraw di bawah jari), 3 batal; x, y
 // pecahan skrin 0..1 (jari pertama sahaja).
 void textdraws_ui_touch(const char *args);
+void textdraws_leave_select();  // SelectObject / EditObject: mod pilih yang hidup ditutup, 65535 dihantar (SA-MP PC)
 void textdraws_cancel();       // mcui "td_cancel": kekunci ESC panel kekunci = batal (65535), macam ESC PC
 void textdraws_resend_ui();    // mcui "ready": hantar semula "tds" 1 / 0
 void textdraws_process();      // setiap frame: kesan mod pilih dalam game (HUD + kawalan GTA disorok), gambar model S11d

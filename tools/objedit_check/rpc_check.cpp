@@ -1,7 +1,7 @@
 // C++, tools/objedit_check/rpc_check.cpp, Linux (tanpa GTA, tanpa server; CI samp_test.yml langkah "Offline checks").
 // Editor objek S13 dipacu dengan RPC yang dibuat di sini + jari palsu, untuk kes yang urutan /s13 tak sentuh: mod pilih
-// TextDraw dan editor serentak (sentuhan lewat lapisan mcui #tds), objek / slot dibuang masa diseret, paket pendek, gema
-// lawan kedudukan server yang sebenar. Guna game palsu + fungsi platform samp_test.cpp.
+// TextDraw + EditAttachedObject serentak (sentuhan lewat lapisan mcui #tds), mod yang saling menutup macam SA-MP PC
+// (respons 0 / 65535 dihantar), objek / slot dibuang masa diseret, paket pendek, gema lawan kedudukan server yang sebenar. Guna game palsu + fungsi platform samp_test.cpp.
 //
 //   g++ -std=gnu++17 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat
 //       -o rpc_check tools/objedit_check/rpc_check.cpp <semua .o samp_test kecuali samp_test.o> -lpthread
@@ -81,6 +81,22 @@ void set_attached(uint32_t slot, bool create)
     receive(&RPC_ScrSetPlayerAttachedObject, bs);
 }
 
+void move_object(uint16_t id, std::initializer_list<float> target)
+{
+    RakNet::BitStream bs;
+    bs.Write(id);
+    write_floats(bs, {0.0f, 0.0f, 0.0f});  // kedudukan semasa server
+    write_floats(bs, target);
+    write_floats(bs, {5.0f, -1000.0f, -1000.0f, -1000.0f});  // laju, tiada putaran
+    receive(&RPC_ScrMoveObject, bs);
+}
+
+void cancel_edit()
+{
+    RakNet::BitStream bs;
+    receive(&RPC_ScrCancelEdit, bs);
+}
+
 void select_object()
 {
     RakNet::BitStream bs;
@@ -130,45 +146,70 @@ int main()
     register_textdraw_rpcs(k);
     register_object_edit_rpcs(k);
 
-    create_object(7, {1.0f, 4.0f, 0.0f});
-    frame();
-    edit_object(7, false);
+    // EditAttachedObject (116) tak tutup mod pilih TextDraw: dua-dua hidup, sentuhan masuk ikut lapisan #tds
+    set_attached(2, true);
     select_textdraw(true);
+    edit_attached(2);
     GizmoLayout l = frame();
-    check("editor and TextDraw select are on together", object_editing() && textdraw_selecting() && l.valid);
+    check("attached editor and TextDraw select are on together", object_editing() && textdraw_selecting() && l.valid);
+    const PlayerObject *const slot = player_object_slot((uint16_t)settings().my_id, 2);
     layer_touch(0, l.handle[0][0], l.handle[0][1]);
     for (int i = 1; i <= 5; i++)
     {
         layer_touch(1, l.handle[0][0] + l.dir[0][0] * i * 8.0f, l.handle[0][1] + l.dir[0][1] * i * 8.0f);
         frame();
     }
-    const float moved = state(7).pos[0];
-    check("a handle dragged through the TextDraw layer moves the object", moved > 1.2f);
-    select_textdraw(false);
-    layer_touch(1, 900.0f, 400.0f);
-    layer_touch(2, 900.0f, 400.0f);
-    frame();
-    check("select mode off while holding: the drag ends, the object stays", state(7).pos[0] == moved && object_editing());
-    select_textdraw(true);
-    frame();
+    layer_touch(2, l.handle[0][0], l.handle[0][1]);
+    const float moved = slot->offset[0];
+    check("a handle dragged through the TextDraw layer moves the attached object", moved > 0.05f);
     layer_touch(0, 30.0f, 700.0f);
     layer_touch(1, 200.0f, 600.0f);
     layer_touch(2, 200.0f, 600.0f);
     frame();
-    check("a touch beside the handles moves nothing", state(7).pos[0] == moved);
+    check("a touch beside the handles moves nothing", slot->offset[0] == moved);
+    size_t cancels = count_log("EditAttachedObject: cancel");
     select_textdraw(false);
+    check("CancelSelectTextDraw closes the editor, response 0 sent",
+          !object_editing() && !textdraw_selecting() && count_log("EditAttachedObject: cancel") == cancels + 1);
+    set_attached(2, false);
 
-    select_object();
-    select_textdraw(true);
+    // mod yang saling menutup (R5 + catatan PC 0.3.7)
+    create_object(7, {1.0f, 4.0f, 0.0f});
     frame();
-    check("SelectObject closes the editor", !object_editing() && object_selecting());
+    select_textdraw(true);
+    size_t clicks = count_log("cancel 65535");
+    edit_object(7, false);
+    check("EditObject closes TextDraw select, 65535 sent",
+          object_editing() && !textdraw_selecting() && count_log("cancel 65535") == clicks + 1);
+    move_object(7, {50.0f, 4.0f, 0.0f});
+    frame();
+    check("MoveObject does not move the object that is open in the editor", state(7).pos[0] == 1.0f);
+    cancels = count_log("EditObject: cancel");
+    select_textdraw(true);
+    check("SelectTextDraw closes the editor, response 0 sent",
+          !object_editing() && textdraw_selecting() && count_log("EditObject: cancel") == cancels + 1);
+    clicks = count_log("cancel 65535");
+    select_object();
+    check("SelectObject closes TextDraw select, 65535 sent",
+          object_selecting() && !textdraw_selecting() && count_log("cancel 65535") == clicks + 1);
+    edit_object(7, false);
+    select_object();
+    check("SelectObject closes the editor, response 0 sent",
+          !object_editing() && object_selecting() && count_log("EditObject: cancel") == cancels + 2);
+    frame();
     float x = 0.0f, y = 0.0f;
     game::world_to_screen(state(7).pos, x, y);
     const size_t taps = count_log("tapped at (");
-    layer_touch(0, x, y);
-    layer_touch(2, x, y);
-    check("a tap through the TextDraw layer selects the object", count_log("tapped at (") == taps + 1);
-    select_textdraw(false);
+    object_edit_touch(0, true, x, y);
+    object_edit_touch(0, false, x, y);
+    check("a tap selects the object", count_log("tapped at (") == taps + 1);
+    edit_object(7, false);
+    cancel_edit();
+    check("CancelEdit closes the editor, response 0 sent",
+          !object_editing() && count_log("EditObject: cancel") == cancels + 3);
+    cancel_edit();
+    check("CancelEdit again: nothing open, nothing sent", count_log("EditObject: cancel") == cancels + 3);
+    select_object();
     edit_object(9, false);
     check("EditObject for a missing object: select mode closed, nothing opens", !object_editing() && !object_selecting());
 

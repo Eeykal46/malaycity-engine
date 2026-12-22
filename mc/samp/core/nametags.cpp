@@ -146,16 +146,16 @@ void bubble_layout(const Font &font, float scale, float ax, float ay, const char
             continue;
         }
         const unsigned char c = (unsigned char)*p;
-        cells.push_back({(c >= 32 && c < 127) ? c : (unsigned char)'?', color});
+        cells.push_back({c >= 32 || c == '\n' ? c : (unsigned char)' ', color});
     }
-    // balut ikut perkataan (macam CSS white-space normal): perkataan terlalu panjang dibiar melimpah
+    // balut ikut perkataan (macam CSS white-space normal): perkataan terlalu panjang dibiar melimpah; "\n" = baris baru
     const float max_w = BubbleWidth * scale;
     std::vector<std::vector<Cell>> lines(1);
     size_t i = 0;
     while (i < cells.size())
     {
         size_t j = i;
-        while (j < cells.size() && cells[j].c != ' ')
+        while (j < cells.size() && cells[j].c != ' ' && cells[j].c != '\n')
             ++j;
         std::vector<Cell> word(cells.begin() + (long)i, cells.begin() + (long)j);
         std::vector<Cell> &line = lines.back();
@@ -171,8 +171,12 @@ void bubble_layout(const Font &font, float scale, float ax, float ay, const char
         }
         else
             line = word;
+        if (j < cells.size() && cells[j].c == '\n')
+            lines.emplace_back();
         i = j < cells.size() ? j + 1 : j;
     }
+    while (lines.size() > 1 && lines.back().empty())
+        lines.pop_back();
     if (lines.size() == 1 && lines[0].empty())
         return;
     const float line_h = BubbleLine * scale, o = std::fmax(1.0f, std::round(scale));

@@ -4,7 +4,8 @@
 // INVSRCALPHA, tekstur putih x warna). check.py banding hasil dengan demo Chrome (tools/demo/demo_nametag.html ?v=B).
 //
 //   g++ -std=gnu++17 -O2 -funsigned-char -Imc/samp/include -Imc/samp/core tools/nametag_check/nametag_check.cpp
-//       mc/samp/core/font.cpp mc/samp/core/nametags.cpp mc/samp/core/stb_truetype_impl.cpp -o /tmp/nametag_check
+//       mc/samp/core/font.cpp mc/samp/core/nametags.cpp mc/samp/core/text.cpp mc/samp/core/stb_truetype_impl.cpp
+//       -o /tmp/nametag_check
 //   nametag_check <ui folder> <latar.rgba> <lebar> <tinggi> <tag.txt> <hasil.rgba>
 //   tag.txt: satu baris setiap tag "ax ay nyawa perisai RRGGBBAA teks..." (piksel skrin, titik sauh = tengah atas)
 //            atau gelembung chat S4 "bubble ax ay RRGGBBAA teks..." (titik sauh nametag; gelembung di atasnya)

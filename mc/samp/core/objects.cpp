@@ -658,6 +658,14 @@ void rpc_move_object(RPCParameters *r)
     Obj *o = object_of(id, "MoveObject");
     if (!o)
         return;
+    if (object_edit_has(id))
+    {
+        // SA-MP PC: objek dalam editor tak ikut MoveObject. Skrip wiki panggil MoveObject setiap kemas kini editor:
+        // kedudukan server lebih lama dari jari, objek akan tersentak ke belakang.
+        if (log_ok(MoveLogs, "MoveObject"))
+            mc_samp_log("MoveObject ignored: id %u is open in the object editor (like SA-MP)", (unsigned)id);
+        return;
+    }
     if (!finite3(target) || !std::isfinite(speed) || speed <= 0.0f)
     {
         if (log_ok(IgnoreLogs, "object RPC ignored"))

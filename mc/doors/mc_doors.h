@@ -219,6 +219,12 @@ int mc_samp_touch(int finger);
 // SA-MP PC): index = slot CPickups::aPickUps -> RPC 131 OnPlayerPickUpPickup (game_mobile/pickup_gta.cpp).
 void mc_samp_pickup_touched(int index);
 
+// Audit CColourSet::CColourSet(Time, Weather), baris pertama: cuaca server 23..255 (luar jadual GTA) = 1, set warna diisi
+// macam memori SA-MP PC (game_mobile/weather_gta.cpp). Cuaca GTA 0..22 / SA-MP OFF: 0. CWeather::Update, lepas jadual
+// angin dibaca: angin cuaca luar jadual = 0.
+int mc_samp_weather_colours(void *set, int time, int weather);
+void mc_samp_weather_wind(int old_type, int new_type, float *old_wind, float *new_wind);
+
 // S14c PlaceRedMarker, lepas penanda destinasi peta GTA dicipta: titik peta -> RPC 119 OnPlayerClickMap
 // (game_mobile/map_marker_gta.cpp).
 void mc_samp_map_click(float x, float y);

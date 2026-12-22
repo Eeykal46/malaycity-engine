@@ -126,6 +126,7 @@ void remote_process();                             // setiap frame: gerak ped pe
 constexpr int32_t LocalPed = -1;
 void give_money(int32_t amount);                // RPC 18 / 20: wang pemain sendiri (COMMAND_ADD_SCORE)
 void drunk_visuals(int32_t amount);            // RPC 35: kesan mabuk GTA 0..250 (SET_PLAYER_DRUNKENNESS)
+void drunk_hud(bool hidden);                   // tahap mabuk > 5000: HUD + radar GTA disorok (bila bertukar)
 void gravity(float g);                          // RPC 146 + InitGame: graviti dunia (GTA asal 0.008)
 void velocity(float x, float y, float z);       // RPC 90: laju pemain sendiri (unit GTA setiap frame 50 fps)
 // Audit: memandu mabuk, dipanggil setiap 200 ms bila tahap > 2000: kenderaan yang dipandu dapat pusingan kecil rawak

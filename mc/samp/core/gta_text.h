@@ -16,4 +16,7 @@ namespace mcsamp
 // 4. ruang di hujung dibuang kecuali teks semua ruang (bug CFont GTA: ruang hujung = seluruh teks kosong).
 // Dipotong pada max_length bait dulu.
 std::string gta_screen_text(const char *text, size_t max_length);
+
+// Baris chat server (SA-MP PC): aksara kawalan 1..31 -> ruang, "~k~~NAMA_KAWALAN~" -> "(LABEL)"
+std::string chat_line_text(const char *text);
 }  // namespace mcsamp

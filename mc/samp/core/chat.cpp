@@ -5,6 +5,7 @@
 #include "chat.h"
 
 #include "game.h"
+#include "gta_text.h"
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
@@ -68,7 +69,7 @@ void rpc_client_message(RPCParameters *r)  // 93: u32 warna, u32 panjang + teks
     if (length && !bs.Read(text, length))
         return;
     text[length] = 0;
-    show(nullptr, 0, text, color);
+    show(nullptr, 0, chat_line_text(text).c_str(), color);
 }
 
 void rpc_chat(RPCParameters *r)  // 101: u16 id, u8 panjang + teks ("Nama: teks", nama warna pemain)
@@ -85,7 +86,7 @@ void rpc_chat(RPCParameters *r)  // 101: u16 id, u8 panjang + teks ("Nama: teks"
     if (state() != State::Connected || id >= MaxPlayers)
         return;
     const bool me = id == settings().my_id;
-    show(me ? player_name() : player(id).name, player_color(id), text, 0xFFFFFFFF);
+    show(me ? player_name() : player(id).name, player_color(id), chat_line_text(text).c_str(), 0xFFFFFFFF);
 }
 
 void rpc_chat_bubble(RPCParameters *r)  // 59: u16 id, u32 warna, f32 jarak, u32 tempoh ms, u8 panjang + teks
@@ -107,7 +108,7 @@ void rpc_chat_bubble(RPCParameters *r)  // 59: u16 id, u32 warna, f32 jarak, u32
     if (!std::isfinite(distance) || distance < 0.0f)
         distance = 0.0f;
     memcpy(b.text, text, sizeof(b.text));
-    b.rgba = color;
+    b.rgba = color | 0xFF;  // SA-MP PC: sentiasa legap (warna skrip biasa ada alfa AA / 00)
     b.distance = distance;
     b.expire_ms = now_ms() + duration;
     mc_samp_log("SetPlayerChatBubble: %s (id %u) \"%s\" color %08X, %.0f m, %u ms",

@@ -1651,7 +1651,7 @@ function showDlg(d){
   if(st===2||st===4||st===5){
     var lines=String(d.m||'').split('\n');
     if(lines.length&&lines[lines.length-1]==='')lines.pop();
-    if(st===5&&lines.length)DL.hdr=lines.shift().split('\t');
+    if(st===5&&lines.length)DL.hdr=lines.shift().split('\t').filter(function(x,j){return j===0||x!==''});
     for(var i=0;i<lines.length;i++)DL.rows.push(st===2?[lines[i]]:lines[i].split('\t').filter(function(x,j){return j===0||x!==''}).slice(0,4));
     var nc=1;for(var r=0;r<DL.rows.length;r++)nc=Math.max(nc,DL.rows[r].length);if(DL.hdr)nc=Math.max(nc,Math.min(4,DL.hdr.length));
     var h='<table class="'+(nc>1?'mc':'')+'">';

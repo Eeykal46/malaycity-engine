@@ -507,10 +507,12 @@ bool nametag_of(uint16_t id, Nametag &tag)
     if (!t.show)
         return false;
     const Player &p = player(id);
+    if (p.npc)
+        return false;  // bot server (ConnectNPC) tiada nametag (SA-MP PC + client Android lama)
     char name[MaxPlayerName + 1];
     int n = 0;
     for (const char *c = p.name; *c && n < MaxPlayerName; ++c)
-        name[n++] = (*c >= 32 && *c < 127) ? *c : '?';  // nama SA-MP ASCII; lain jadi '?' (atlas ASCII sahaja)
+        name[n++] = (unsigned char)*c >= 32 && *c != 127 ? *c : '?';
     name[n] = 0;
     snprintf(tag.text, sizeof(tag.text), "%s (%u)", n ? name : "?", (unsigned)id);
     tag.rgba = player_color(id) | 0xFF;  // alfa warna pemain (blip) tak sorok nama; 0 = warna lalai SA-MP ikut id
