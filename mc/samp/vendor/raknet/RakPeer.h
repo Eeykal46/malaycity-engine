@@ -562,9 +562,9 @@ protected:
 	bool SetupIOCompletionPortSocket( int index );
 #endif
 	///Set this to true to terminate the Peer thread execution 
-	volatile bool endThreads;
+	std::atomic<bool> endThreads; // MALAYCITY (22 Dis 2026): atomic ganti volatile, lihat SingleProducerConsumer.h
 	///true if the peer thread is active. 
-	volatile bool isMainLoopThreadActive;
+	std::atomic<bool> isMainLoopThreadActive;
 	bool occasionalPing;  /// Do we occasionally ping the other systems?*/
 	///Store the maximum number of peers allowed to connect
 	unsigned short maximumNumberOfPeers;

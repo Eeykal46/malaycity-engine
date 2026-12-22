@@ -72,10 +72,14 @@ on:
         description: "Quick test of one phase only, e.g. s13 (empty = full test, ~28 min)"
         required: false
         default: ""
+      sanitize:
+        description: "Build the test client with a sanitizer: thread or address (with a phase; empty = none)"
+        required: false
+        default: ""
 
 # push baru batalkan ujian penuh lama (~28 min) yang belum siap; ujian satu fasa ada kumpulan sendiri
 concurrency:
-  group: samp-test-${{ github.ref }}-${{ inputs.phase }}
+  group: samp-test-${{ github.ref }}-${{ inputs.phase }}-${{ inputs.sanitize }}
   cancel-in-progress: true
 
 jobs:
@@ -89,22 +93,27 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build test client samp_test (Linux, RakNet -DNDEBUG like the phone build)
+        env:
+          SANITIZE: ${{ inputs.sanitize }}
         run: |
           set -o pipefail
           mkdir -p build
+          export SAN=
+          if [ -n "$SANITIZE" ]; then SAN="-g -fsanitize=$SANITIZE"; fi
           ls mc/samp/vendor/raknet/*.cpp mc/samp/vendor/raknet/SAMP/*.cpp | xargs -P4 -I{} sh -c \
-            'g++ -std=gnu++17 -O1 -funsigned-char -w -DNDEBUG -Imc/samp/vendor/compat -Imc/samp/vendor/raknet \
+            'g++ -std=gnu++17 -O1 $SAN -funsigned-char -w -DNDEBUG -Imc/samp/vendor/compat -Imc/samp/vendor/raknet \
                -c "{}" -o "build/rk_$(echo "{}" | tr / _).o"'
           for c in mc/samp/core/*.cpp tools/net_test/*.cpp; do
-            g++ -std=gnu++17 -O1 -Wall -Wno-format-truncation -Imc/samp/include -Imc/samp/core \
+            g++ -std=gnu++17 -O1 $SAN -Wall -Wno-format-truncation -Imc/samp/include -Imc/samp/core \
               -Imc/samp/vendor/raknet -Imc/samp/vendor/compat -c "$c" -o "build/mc_$(basename "${c%.cpp}").o"
           done
-          g++ -o build/samp_test build/*.o -lpthread
+          g++ $SAN -o build/samp_test build/*.o -lpthread
           ls -l build/samp_test
 
       # Tanpa server, kes tepi yang urutan /s13 dan /s14 tak sentuh: matematik paksi + RPC / sentuhan editor objek S13,
       # pickup / checkpoint / ikon peta S14 (lebih 620 pickup, radar penuh, paket salah), peraturan PC dari audit S0-S14
       - name: Offline checks (object editor, pickups, map markers, audit rules)
+        if: ${{ !inputs.sanitize }}
         run: |
           mkdir -p offline
           CORE=$(ls build/*.o | grep -v mc_samp_test.o)
@@ -1265,6 +1274,20 @@ jobs:
           mkdir -p corpus problems
           ./fuzz/fuzz_check -fork="$(nproc)" -max_len=4096 -timeout=20 -max_total_time=180 \
             -artifact_prefix=problems/ corpus seeds 2>&1 | tail -60 | cut -c1-300
+
+      - name: Random datagrams into RakNet for 1 minute
+        run: |
+          set -o pipefail
+          mkdir -p corpus_raknet problems
+          ./fuzz/raknet_fuzz -fork="$(nproc)" -max_len=4000 -timeout=20 -max_total_time=60 -artifact_prefix=problems/ \
+            corpus_raknet 2>&1 | tail -20 | cut -c1-300
+
+      # mcui sebenar dalam Chrome: setiap mesej yang teras hantar tadi, dan teks HTML dalam setiap medan teksnya
+      - name: Real UI page with every message of the test
+        run: |
+          python3 -m venv venv && venv/bin/pip install -q playwright
+          MC_FUZZ_UI=ui.txt ./fuzz/fuzz_check seeds/* corpus/* > /dev/null 2>&1
+          venv/bin/python3 -I tools/fuzz_check/check_ui.py ui.txt
 
       - uses: actions/upload-artifact@v4
         if: failure()

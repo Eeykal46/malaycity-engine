@@ -30,6 +30,8 @@ rd=0
 kill $SERVER 2>/dev/null
 for f in server.log client_d.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
 grep "^CHECK\|checks failed" client_d.log
+# client dibina dengan sanitizer (input "sanitize" workflow): ringkasan masalah thread / memori
+grep "^SUMMARY: " client_d.log | sort | uniq -c
 rs=0
 "$DIR/check_server_log.sh" server.log "$DIR/phase/$PHASE.server" || rs=1
 test $rd -eq 0 && test $rs -eq 0

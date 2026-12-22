@@ -9,7 +9,8 @@
 //
 // Bentuk input: ulangan [u8 jenis][u8 pilihan][u16 panjang][data]
 //   jenis 0 = RPC (pilihan = nombor RPC), 1 = paket (pilihan = nombor paket), 2 = frame (pilihan x 16 ms), 3 = mesej
-//   mcui (pilihan = nama mesej, data = args), 4 = sentuhan editor objek
+//   mcui (pilihan = nama mesej, data = args), 4 = sentuhan editor objek, 5 = perbuatan pemain sendiri (game palsu: naik
+//   kereta, pandu, bidik, tembak, baling, bengkel mod ...)
 #include "mc_samp.h"
 
 #include "../../mc/samp/core/chat.h"
@@ -29,12 +30,14 @@
 #include "StringCompressor.h"
 
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <fcntl.h>
 #include <map>
+#include <set>
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -56,6 +59,21 @@ steady_clock::time_point steady_clock::now() noexcept
 }  // namespace _V2
 }  // namespace chrono
 }  // namespace std
+
+// tools/net_test/fake_game.cpp
+void fake_walk(bool on);
+void fake_stick_up(double duration);
+void fake_attack();
+void fake_aim(double duration, bool fire);
+void fake_shot_by();
+void fake_combat(const char *action);
+void fake_hold(double duration);
+void fake_carkeys(const char *spec);
+void fake_turret(const char *spec);
+void fake_anim(const char *spec);
+void fake_swing();
+void fake_driver_driveby(bool left);
+void fake_vehicle_action(const char *action);
 
 namespace
 {
@@ -229,6 +247,15 @@ extern "C" void mc_ui_send(const char *ev, const char *json)
         broken("mcui message without a name", json ? json : "");
     if (json && *json && !valid_json(json))
         broken("mcui message is not valid JSON", (std::string(ev) + " " + json).c_str());
+    // MC_FUZZ_UI=<fail>: setiap mesej (sekali sahaja) disimpan untuk check_ui.py (mcui sebenar dalam Chrome)
+    static FILE *const file = getenv("MC_FUZZ_UI") ? fopen(getenv("MC_FUZZ_UI"), "a") : nullptr;
+    static std::set<std::string> seen;
+    if (file && strcmp(ev, "wfont"))
+    {
+        const std::string line = std::string("[\"") + ev + "\"," + (json && *json ? json : "null") + "]";
+        if (seen.size() < 200000 && seen.insert(line).second)
+            fprintf(file, "%s\n", line.c_str());
+    }
 }
 
 extern "C" void mc_ui_show(int)
@@ -271,6 +298,7 @@ namespace
 {
 std::map<int, void (*)(RPCParameters *)> Handlers;  // ikut nombor RPC
 std::deque<Packet *> Incoming;
+std::map<int, unsigned> PacketsSent, RpcsSent;  // ikut nombor, untuk ringkasan ulangan
 
 template <typename F> size_t slot_of(F member)
 {
@@ -287,6 +315,54 @@ intptr_t ignore_call(void *)
 
 bool ok_call(void *)
 {
+    return true;
+}
+
+// Paket sync yang dihantar: saiz tepat (server buang / tendang paket pelik) dan semua float mesti nombor sebenar.
+bool send_packet(void *, RakNet::BitStream *bs, PacketPriority, PacketReliability, char)
+{
+    struct Format
+    {
+        uint8_t id;
+        int size;
+        int from, floats;  // float pertama + bilangan berturutan
+        int from2, floats2;
+    };
+    static const Format Formats[] = {
+        {200, 64, 9, 11, 0, 0},  // pemandu: quaternion, kedudukan, laju, nyawa
+        {203, 32, 2, 7, 0, 0},   // aim
+        {205, 9, 0, 0, 0, 0},    // stats
+        {206, 41, 4, 9, 0, 0},   // peluru
+        {207, 69, 7, 7, 39, 6},  // on-foot: kedudukan, quaternion; laju, offset surf
+        {209, 68, 4, 16, 0, 0},  // kenderaan kosong
+        {210, 55, 3, 13, 0, 0},  // treler
+        {211, 25, 13, 3, 0, 0},  // penumpang
+    };
+    const unsigned char *d = bs->GetData();
+    const int size = bs->GetNumberOfBytesUsed();
+    for (const Format &f : Formats)
+    {
+        if (size < 1 || d[0] != f.id)
+            continue;
+        PacketsSent[f.id]++;
+        if (size != f.size)
+            broken("wrong size of an outgoing packet", (std::to_string(f.id) + ": " + std::to_string(size)).c_str());
+        for (int i = 0; i < f.floats + f.floats2; i++)
+        {
+            const int at = i < f.floats ? f.from + i * 4 : f.from2 + (i - f.floats) * 4;
+            float v;
+            memcpy(&v, d + at, sizeof(v));
+            if (!std::isfinite(v))
+                broken("outgoing packet with a float that is not a number",
+                       (std::to_string(f.id) + " offset " + std::to_string(at)).c_str());
+        }
+    }
+    return true;
+}
+
+bool send_rpc_call(void *, int *id)
+{
+    RpcsSent[*id]++;
     return true;
 }
 
@@ -323,9 +399,9 @@ RakClientInterface *fake_client()
     m[slot_of(&K::DeallocatePacket)] = (void *)&free_packet;
     m[slot_of(&K::Connect)] = (void *)&ok_call;
     m[slot_of(static_cast<bool (K::*)(RakNet::BitStream *, PacketPriority, PacketReliability, char)>(&K::Send))] =
-        (void *)&ok_call;
+        (void *)&send_packet;
     m[slot_of(static_cast<bool (K::*)(int *, RakNet::BitStream *, PacketPriority, PacketReliability, char, bool,
-                                      NetworkID, RakNet::BitStream *)>(&K::RPC))] = (void *)&ok_call;
+                                      NetworkID, RakNet::BitStream *)>(&K::RPC))] = (void *)&send_rpc_call;
     return (RakClientInterface *)object;
 }
 }  // namespace
@@ -417,6 +493,37 @@ const char *const UiEvents[] = {
     "chat_open", "chat_close", "chat_bar", "key",   "kp_open",  "kp_close", "gseat",     "td_touch", "td_cancel",
     "oe_btn",   "so_cancel", "wfont_ok", "wfont_err", "unknown",
 };
+
+void player_action(unsigned choice)
+{
+    switch (choice % 24)
+    {
+    case 0: fake_vehicle_action("enter"); break;
+    case 1: fake_vehicle_action("exit"); break;
+    case 2: fake_vehicle_action("drive"); break;
+    case 3: fake_vehicle_action("crash"); break;
+    case 4: fake_vehicle_action("push"); break;
+    case 5: fake_vehicle_action("modshop"); break;
+    case 6: fake_aim(1.0, false); break;
+    case 7: fake_aim(1.0, true); break;
+    case 8: fake_hold(0.5); break;
+    case 9: fake_swing(); break;
+    case 10: fake_attack(); break;
+    case 11: fake_stick_up(1.0); break;
+    case 12: fake_shot_by(); break;
+    case 13: fake_combat("hit"); break;
+    case 14: fake_combat("miss"); break;
+    case 15: fake_combat("hurt"); break;
+    case 16: fake_combat("hitcar"); break;
+    case 17: fake_driver_driveby(true); break;
+    case 18: fake_driver_driveby(false); break;
+    case 19: fake_carkeys("4:0.5"); break;    // KEY_FIRE
+    case 20: fake_carkeys("1:0.5"); break;    // KEY_ACTION
+    case 21: fake_turret("90:0.5"); break;
+    case 22: fake_anim("PARACHUTE:PARA_float:1.0"); break;
+    default: fake_walk((choice / 24) & 1); break;
+    }
+}
 
 void init_game()
 {
@@ -520,7 +627,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     unsigned steps = 0;
     while (size >= 4 && ++steps <= 64)
     {
-        const uint8_t kind = data[0] % 5, choice = data[1];
+        const uint8_t kind = data[0] % 6, choice = data[1];
         size_t n = (size_t)(data[2] | (data[3] << 8));
         data += 4;
         size -= 4;
@@ -541,6 +648,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         case 3:
             mc_ui_receive(UiEvents[choice % (sizeof(UiEvents) / sizeof(UiEvents[0]))],
                           std::string((const char *)data, n).c_str());
+            break;
+        case 5:
+            player_action(choice);
+            n = 0;
             break;
         default:
         {
@@ -580,6 +691,10 @@ int main(int argc, char **argv)
         fclose(f);
         LLVMFuzzerTestOneInput(data.data(), data.size());
     }
+    for (const auto &p : PacketsSent)
+        printf("sent packet %d x%u\n", p.first, p.second);
+    for (const auto &p : RpcsSent)
+        printf("sent RPC %d x%u\n", p.first, p.second);
     printf("fuzz replay: %d inputs, 0 problems\n", argc - 1);
     return 0;
 }

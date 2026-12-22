@@ -420,6 +420,8 @@ bool ReliabilityLayer::HandleSocketReceiveFromConnectedPlayer( const char *buffe
 				{
 					lastAckTime = time; // Just got an ack.  Record when we got it so we know the connection is alive
 				}
+				if (messageNumber==incomingAcks.ranges[i].maxIndex)
+					break; // MALAYCITY (22 Dis 2026): julat 0..65535 pusing balik ke 0 = gelung tak tamat (ujian fuzz)
 			}
 		}
 	}
@@ -2201,7 +2203,13 @@ void ReliabilityLayer::InsertIntoSplitPacketList( InternalPacket * internalPacke
 		SplitPacketChannel *newChannel = new SplitPacketChannel;
         index=splitPacketChannelList.Insert(internalPacket->splitPacketId, newChannel);
 	}
-	splitPacketChannelList[index]->splitPacketList.Insert(internalPacket->splitPacketIndex, internalPacket);
+	if (splitPacketChannelList[index]->splitPacketList.Insert(internalPacket->splitPacketIndex, internalPacket)==(unsigned)-1)
+	{
+		// MALAYCITY (22 Dis 2026): bahagian yang sama dihantar dua kali tak disimpan; asal: memori dia bocor (ujian fuzz).
+		// Pemanggil cuma baca splitPacketId lepas ni (objek kekal dalam kolam)
+		delete [] internalPacket->data;
+		internalPacketPool.ReleasePointer( internalPacket );
+	}
 	splitPacketChannelList[index]->lastUpdateTime=time;
 
 	if (splitMessageProgressInterval &&
@@ -2259,10 +2267,16 @@ InternalPacket * ReliabilityLayer::BuildPacketFromSplitPacketList( SplitPacketId
 		// Reconstruct
 		internalPacket = CreateInternalPacketCopy( splitPacketChannelList[i]->splitPacketList[0], 0, 0, time );
 		internalPacket->dataBitLength=0;
+		// MALAYCITY (22 Dis 2026): setiap bahagian disalin dalam bait penuh, jadi ruang = jumlah bait setiap bahagian, bukan
+		// jumlah bit. Asal: server nakal hantar bahagian yang bukan gandaan 8 bit = tulis luar penimbal (ujian fuzz)
+		byteProgress=0;
 		for (j=0; j < splitPacketChannelList[i]->splitPacketList.Size(); j++)
+		{
 			internalPacket->dataBitLength+=splitPacketChannelList[i]->splitPacketList[j]->dataBitLength;
+			byteProgress+=BITS_TO_BYTES(splitPacketChannelList[i]->splitPacketList[j]->dataBitLength);
+		}
 
-		internalPacket->data = new unsigned char[ BITS_TO_BYTES( internalPacket->dataBitLength ) ];
+		internalPacket->data = new unsigned char[ byteProgress ];
 
 		byteProgress=0;
 		for (j=0; j < splitPacketChannelList[i]->splitPacketList.Size(); j++)

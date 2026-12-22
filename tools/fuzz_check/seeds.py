@@ -179,9 +179,7 @@ def vehicle(vid, model):
 
 
 RPCS[164] = vehicle(12, 520)
-ON_FOOT = pack("HhhH", 1, 0, -128, 8) + POS + b"\x80\x40\x20\x10" + pack("B", 0xF8) + pack("BB", 24, 0) + b"\0" * 24
 PACKETS = {
-    207: ON_FOOT,
     203: pack("HB9ffBB", 1, 53, *([0.5] * 9), 0.1, 0x40, 85),
     200: pack("HHHhhH", 1, 3, 0, 128, 0, 4) + b"\x80\x40\x20" + POS + b"\0" * 24,
     211: pack("HHBBBB", 1, 3, 1, 24, 100, 50) + pack("hhH", 0, 0, 0) + POS,
@@ -205,6 +203,28 @@ def frame(n=2):
     return pack("BBH", 2, n, 0)
 
 
+def act(n):
+    return pack("BBH", 5, n, 0)
+
+
+def on_foot(weapon=0, action=0, animation=0, keys=0, walk=False, surf=0, pos=POS):
+    """Paket 207 server -> client (selepas nombor paket) pemain 1."""
+    b = Bits().data(pack("H", 1)).flag(False).flag(walk)
+    if walk:
+        b.data(pack("h", -128))
+    b.data(pack("H", keys) + pos)
+    for negative in (False, False, False, True):
+        b.flag(negative)
+    b.data(pack("3H", 0, 0, 23170) + pack("BBB", 0xF8, weapon, action) + pack("f", 0.1) + pack("3H", 40000, 40000, 32768))
+    b.flag(surf)
+    if surf:
+        b.data(pack("H3f", surf, 0.0, 0.0, 1.0))
+    b.flag(animation)
+    if animation:
+        b.data(pack("I", animation))
+    return b.out()
+
+
 def ui(event, args):
     return pack("BBH", 3, event, len(args)) + args
 
@@ -221,6 +241,54 @@ def main(folder):
         files["rpc_%03d" % n] = WORLD + rpc(n, d) + frame()
     for n, d in PACKETS.items():
         files["packet_%03d" % n] = WORLD + packet(n, d) + frame() + packet(n, d) + frame(20)
+    PACKETS[207] = on_foot(weapon=24, keys=8, walk=True)
+    files["packet_207"] = WORLD + packet(207, PACKETS[207]) + frame() + packet(207, on_foot(surf=3)) + frame(20)
+    # pemain lain: setiap aksi khas, animasi sync (ID + bendera), senjata + bidik
+    moves = b""
+    for action in (1, 2, 5, 6, 7, 8, 10, 11, 13, 20, 21, 22, 23, 24, 25, 68, 0):
+        moves += packet(207, on_foot(action=action)) + frame(10)
+    files["remote_actions"] = WORLD + moves
+    moves = b""
+    for animation in (0x1101 << 16 | 1660, 0x8004 << 16 | 1189, 0x0104 << 16 | 957, 0x0104 << 16 | 1027, 0):
+        moves += packet(207, on_foot(weapon=46, animation=animation, pos=pack("3f", 1960.0, 1345.0, 300.0))) + frame(20)
+    files["remote_animations"] = WORLD + moves
+    moves = b""
+    for weapon in (4, 9, 16, 17, 18, 24, 28, 31, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 46):
+        moves += packet(207, on_foot(weapon=weapon, keys=128 | 4)) + packet(203, PACKETS[203]) + frame(10)
+    files["remote_weapons"] = WORLD + moves
+    # pemain sendiri: setiap senjata, setiap kenderaan bersenjata, menolak, bengkel mod, drive-by, treler, arahan tempatan
+    moves = b""
+    for weapon in (24, 28, 31, 35, 16, 39, 40, 37, 43):
+        moves += rpc(22, pack("II", weapon, 50)) + act(7) + frame(20) + act(8) + frame(40)
+    files["local_weapons"] = WORLD + moves + act(9) + act(12) + act(13) + act(14) + act(15) + act(16) + frame(20)
+    for model in (407, 425, 432, 447, 464, 476, 520, 601, 411, 509, 537):
+        files["drive_%d" % model] = (WORLD + rpc(164, vehicle(20, model)) + rpc(70, pack("HB", 20, 0)) + frame() + act(2) +
+                                     act(19) + act(20) + act(21) + frame(30) + act(3) + frame(10) + act(17) + frame(20) +
+                                     act(5) + frame(200) + act(1) + frame(80) + act(4) + frame(100))
+        files["remote_drive_%d" % model] = (WORLD + rpc(164, vehicle(20, model)) + packet(
+            200, pack("HHHhhH", 1, 20, 0, 128, 4 | 1, 4) + b"\x80\x40\x20" + POS + b"\0" * 24) + frame(10)) * 2
+    files["enter"] = WORLD + act(0) + frame(120) + act(2) + frame(20) + act(1) + frame(90)
+    files["passenger_driveby"] = (WORLD + rpc(22, pack("II", 28, 100)) + rpc(70, pack("HB", 3, 1)) + frame() +
+                                  ui(12, b'["h"]') + frame(20) + act(7) + frame(60) + ui(12, b'["h"]') + frame(20))
+    files["commands"] = WORLD + b"".join(ui(8, t) + frame() for t in (
+        b'["/save a place"]', b'["/rs another"]', b'["/interior"]', b'["/headmove"]', b'["/rcon login x"]', b'["/hello 1"]',
+        b'["hello world"]', b'["/q"]'))
+    files["keys"] = WORLD + b"".join(ui(12, b'["%s"]' % k) + frame(5) for k in (b"alt", b"f", b"h", b"y", b"n", b"2"))
+    files["select_object"] = (WORLD + rpc(27, b"") + frame() + pack("BBH", 4, 4, 8) + pack("ff", 1266.0, 585.0) + frame() +
+                              pack("BBH", 4, 0, 8) + pack("ff", 1266.0, 585.0) + frame() + rpc(28, b"") + frame())
+    files["edit_attached"] = (WORLD + rpc(113, RPCS[113]) + frame() + rpc(116, RPCS[116]) + frame() + ui(18, b"[2]") +
+                              pack("BBH", 4, 4, 8) + pack("ff", 1300.0, 585.0) + frame() + pack("BBH", 4, 4, 8) +
+                              pack("ff", 1350.0, 500.0) + frame() + pack("BBH", 4, 0, 8) + pack("ff", 1350.0, 500.0) +
+                              frame() + ui(18, b"[4]") + frame())
+    # teks server yang cuba masukkan HTML ke mcui (check_ui.py: mesti keluar sebagai teks biasa)
+    html = b"<img src=x onerror=P()>"
+    bad = html + b"'\"&<b>x</b><script>P()</script>\t\\u003c{FF0000}"
+    moves = rpc(137, pack("HIB", 3, 0xFFFF00FF, 0) + s8(html)) + rpc(11, pack("H", 1) + s8(html) + b"\x01")
+    moves += rpc(93, pack("I", 0xFFFFFFFF) + s32(bad)) + rpc(101, pack("H", 3) + s8(bad)) + rpc(155, RPCS[155])
+    moves += rpc(55, pack("HHB", 3, 1, 24)) + rpc(55, pack("HHB", 1, 3, 54)) + ui(1, b"[]") + frame(80)
+    for style in range(6):
+        moves += rpc(61, pack("HB", style, style) + s8(bad) + s8(bad) + s8(bad) + b"\x12\x34\x56\x78" * 40) + frame()
+    files["html"] = WORLD + moves
     files["passenger"] = WORLD + rpc(70, pack("HB", 3, 1)) + frame() + packet(200, PACKETS[200]) + frame() + rpc(71, b"")
     files["driver"] = WORLD + rpc(70, pack("HB", 3, 0)) + frame() + rpc(148, RPCS[148]) + frame(30) + rpc(149, RPCS[149])
     files["material_text"] = WORLD + rpc(84, pack("H", 7) + MATERIAL_TEXT) + frame()

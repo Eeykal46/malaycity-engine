@@ -26,6 +26,8 @@ Skrip build, semak data, salin upstream.
   dilekat tanpa ikut putaran, bahan model 0 / -1, teks bahan, HUD mabuk) tanpa server.
 - `fuzz_check/`: ujian fuzz teras SA-MP (`mc/samp/core`) dengan AddressSanitizer + UndefinedBehaviorSanitizer: RPC, paket
   sync, mesej mcui, sentuhan + frame rawak, setiap JSON ke mcui mesti sah. `build.sh <folder>` bina, `seeds.py <folder>` =
-  satu paket sah setiap jenis. CI (job `fuzz`): semua paket sah + 3 minit rawak.
+  satu paket sah setiap jenis. `raknet_fuzz.cpp`: datagram + paket RPC rawak ke RakNet vendor. `check_ui.py`: setiap
+  mesej yang teras hantar masa ujian, dan teks HTML dalam setiap medannya, ke mcui sebenar (Chrome): tiada ralat
+  JavaScript, tiada teks server jadi HTML. CI: job `fuzz` dalam SA-MP test.
 - `material_text_check/`: teks bahan objek S12e (`mc/samp/core/material_text.cpp`) dilukis tanpa GTA ke fail RGBA,
   `sheet.py` jadikan PNG atas papan dam (piksel telus nampak) untuk disemak dengan mata.

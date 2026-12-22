@@ -19,6 +19,7 @@
 #define __SINGLE_PRODUCER_CONSUMER_H
 
 #include <assert.h>
+#include <atomic>
 
 static const int MINIMUM_LIST_SIZE=8;
 
@@ -82,69 +83,74 @@ namespace DataStructures
 	private:
 		struct DataPlusPtr
 		{
+			DataPlusPtr() : readyToRead(false), next(0) {}
+
 			SingleProducerConsumerType object;
 
 			// Ready to read is so we can use an equality boolean comparison, in case the writePointer var is trashed while context switching.
-			volatile bool readyToRead;
-			volatile DataPlusPtr *next;
+			std::atomic<bool> readyToRead;
+			DataPlusPtr *next;
 		};
-		volatile DataPlusPtr *readAheadPointer;
-		volatile DataPlusPtr *writeAheadPointer;
-		volatile DataPlusPtr *readPointer;
-		volatile DataPlusPtr *writePointer;
-		unsigned readCount, writeCount;
+		// MALAYCITY (22 Dis 2026): std::atomic (release / acquire) ganti volatile. volatile cukup untuk PC (x86), tapi CPU ARM
+		// (iPhone + Android) boleh nampak "readyToRead" sebelum isi "object": thread game baca penunjuk paket lama yang
+		// sudah dibuang = crash rawak. Nod yang belum diterbitkan milik penulis, yang diterbitkan milik pembaca.
+		DataPlusPtr *readAheadPointer;   // pembaca sahaja
+		DataPlusPtr *writeAheadPointer;  // penulis sahaja
+		std::atomic<DataPlusPtr *> readPointer;   // ditulis pembaca
+		std::atomic<DataPlusPtr *> writePointer;  // ditulis penulis
+		std::atomic<unsigned> readCount, writeCount;
 	};
 
 	template <class SingleProducerConsumerType>
 		SingleProducerConsumer<SingleProducerConsumerType>::SingleProducerConsumer()
 	{
 		// Preallocate
-		readPointer = new DataPlusPtr;
-		writePointer=readPointer;
-		readPointer->next = new DataPlusPtr;
+		DataPlusPtr *first = new DataPlusPtr;
+		DataPlusPtr *last = first;
 		int listSize;
 #ifdef _DEBUG
 		assert(MINIMUM_LIST_SIZE>=3);
 #endif
-		for (listSize=2; listSize < MINIMUM_LIST_SIZE; listSize++)
+		for (listSize=1; listSize < MINIMUM_LIST_SIZE; listSize++)
 		{
-			readPointer=readPointer->next;
-			readPointer->next = new DataPlusPtr;
+			last->next = new DataPlusPtr;
+			last=last->next;
 		}
-		readPointer->next->next=writePointer; // last to next = start
-		readPointer=writePointer;
-		readAheadPointer=readPointer;
-		writeAheadPointer=writePointer;
-		readCount=writeCount=0;
+		last->next=first; // last to next = start
+		readPointer=first;
+		writePointer=first;
+		readAheadPointer=first;
+		writeAheadPointer=first;
+		readCount=0;
+		writeCount=0;
 	}
 
 	template <class SingleProducerConsumerType>
 		SingleProducerConsumer<SingleProducerConsumerType>::~SingleProducerConsumer()
 	{
-		volatile DataPlusPtr *next;
-		readPointer=writeAheadPointer->next;
-		while (readPointer!=writeAheadPointer)
+		DataPlusPtr *node=writeAheadPointer->next;
+		while (node!=writeAheadPointer)
 		{
-			next=readPointer->next;
-			delete (char*) readPointer;
-			readPointer=next;
+			DataPlusPtr *next=node->next;
+			delete node;
+			node=next;
 		}
-		delete (char*) readPointer;
+		delete node;
 	}
 
 	template <class SingleProducerConsumerType>
 		SingleProducerConsumerType* SingleProducerConsumer<SingleProducerConsumerType>::WriteLock( void )
 	{
-		if (writeAheadPointer->next==readPointer ||
-			writeAheadPointer->next->readyToRead==true)
+		if (writeAheadPointer->next==readPointer.load(std::memory_order_acquire) ||
+			writeAheadPointer->next->readyToRead.load(std::memory_order_acquire)==true)
 		{
-			volatile DataPlusPtr *originalNext=writeAheadPointer->next;
+			DataPlusPtr *originalNext=writeAheadPointer->next;
 			writeAheadPointer->next=new DataPlusPtr;
 			assert(writeAheadPointer->next);
 			writeAheadPointer->next->next=originalNext;
 		}
 
-		volatile DataPlusPtr *last;
+		DataPlusPtr *last;
 		last=writeAheadPointer;
 		writeAheadPointer=writeAheadPointer->next;
 
@@ -162,27 +168,28 @@ namespace DataStructures
 	{
 		//	DataPlusPtr *dataContainer = (DataPlusPtr *)structure;
 
+		DataPlusPtr *node=writePointer.load(std::memory_order_relaxed);
 #ifdef _DEBUG
-		assert(writePointer->next!=readPointer);
-		assert(writePointer!=writeAheadPointer);
+		assert(node->next!=readPointer);
+		assert(node!=writeAheadPointer);
 #endif
 
 		writeCount++;
 		// User is done with the data, allow send by updating the write pointer
-		writePointer->readyToRead=true;
-		writePointer=writePointer->next;
+		node->readyToRead.store(true, std::memory_order_release);
+		writePointer.store(node->next, std::memory_order_release);
 	}
 
 	template <class SingleProducerConsumerType>
 		SingleProducerConsumerType* SingleProducerConsumer<SingleProducerConsumerType>::ReadLock( void )
 	{
-			if (readAheadPointer==writePointer ||
-				readAheadPointer->readyToRead==false)
+			if (readAheadPointer==writePointer.load(std::memory_order_acquire) ||
+				readAheadPointer->readyToRead.load(std::memory_order_acquire)==false)
 			{
 				return 0;
 			}
 
-			volatile DataPlusPtr *last;
+			DataPlusPtr *last;
 			last=readAheadPointer;
 			readAheadPointer=readAheadPointer->next;
 			return (SingleProducerConsumerType*)last;
@@ -207,40 +214,39 @@ namespace DataStructures
 		readCount++;
 
 		// Allow writes to this memory block
-		readPointer->readyToRead=false;
-		readPointer=readPointer->next;
+		DataPlusPtr *node=readPointer.load(std::memory_order_relaxed);
+		DataPlusPtr *next=node->next;
+		node->readyToRead.store(false, std::memory_order_release);
+		readPointer.store(next, std::memory_order_release);
 	}
 
 	template <class SingleProducerConsumerType>
 		void SingleProducerConsumer<SingleProducerConsumerType>::Clear( void )
 	{
 		// Shrink the list down to MINIMUM_LIST_SIZE elements
-		volatile DataPlusPtr *next;
-		writePointer=readPointer->next;
+		DataPlusPtr *first=readPointer;
+		DataPlusPtr *node=first->next;
 
 		int listSize=1;
-		next=readPointer->next;
-		while (next!=readPointer)
-		{
+		for (DataPlusPtr *next=first->next; next!=first; next=next->next)
 			listSize++;
-			next=next->next;
-		}
 
 		while (listSize-- > MINIMUM_LIST_SIZE)
 		{
-			next=writePointer->next;
+			DataPlusPtr *next=node->next;
 #ifdef _DEBUG
-			assert(writePointer!=readPointer);
+			assert(node!=first);
 #endif
-			delete (char*) writePointer;
-			writePointer=next;
+			delete node;
+			node=next;
 		}
 
-		readPointer->next=writePointer;
-		writePointer=readPointer;
-		readAheadPointer=readPointer;
-		writeAheadPointer=writePointer;
-		readCount=writeCount=0;
+		first->next=node;
+		writePointer=first;
+		readAheadPointer=first;
+		writeAheadPointer=first;
+		readCount=0;
+		writeCount=0;
 	}
 
 	template <class SingleProducerConsumerType>
@@ -252,7 +258,7 @@ namespace DataStructures
 	template <class SingleProducerConsumerType>
 		bool SingleProducerConsumer<SingleProducerConsumerType>::CheckReadUnlockOrder(const SingleProducerConsumerType* data) const
 	{
-		return const_cast<const SingleProducerConsumerType *>(&readPointer->object) == data;
+		return &readPointer.load()->object == data;
 	}
 
 

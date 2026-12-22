@@ -224,7 +224,9 @@ bool BitStream::Read( char* output, const int numberOfBytes )
 	// Optimization:
 	if ((readOffset & 7) == 0)
 	{
-		if ( readOffset + ( numberOfBytes << 3 ) > numberOfBitsUsed )
+		// MALAYCITY (22 Dis 2026): had ditulis tanpa tambah / darab, panjang besar atau negatif dari rangkaian melimpah int
+		// dan lepas semakan asal (ReadBits + ReadAlignedBytes di bawah sama)
+		if ( numberOfBytes < 0 || numberOfBytes > ( numberOfBitsUsed - readOffset ) >> 3 )
 			return false;
 
 		// Write the data
@@ -317,7 +319,7 @@ bool BitStream::ReadAlignedBytes( unsigned char* output, const int numberOfBytes
 	// Byte align
 	AlignReadToByteBoundary();
 
-	if ( readOffset + ( numberOfBytesToRead << 3 ) > numberOfBitsUsed )
+	if ( numberOfBytesToRead > ( numberOfBitsUsed - readOffset ) >> 3 )
 		return false;
 
 	// Write the data
@@ -468,7 +470,7 @@ bool BitStream::ReadBits( unsigned char* output, int numberOfBitsToRead, const b
 	if (numberOfBitsToRead<=0)
 	  return false;
 	
-	if ( readOffset + numberOfBitsToRead > numberOfBitsUsed )
+	if ( numberOfBitsToRead > numberOfBitsUsed - readOffset )
 		return false;
 		
 	int readOffsetMod8;

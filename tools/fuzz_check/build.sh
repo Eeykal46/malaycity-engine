@@ -1,7 +1,8 @@
 #!/bin/bash
 # Bina ujian fuzz teras SA-MP (tools/fuzz_check/fuzz_check.cpp) dengan AddressSanitizer + UndefinedBehaviorSanitizer.
 #
-#   tools/fuzz_check/build.sh <build folder>          libFuzzer (clang + compiler-rt): <build folder>/fuzz_check
+#   tools/fuzz_check/build.sh <build folder>          libFuzzer (clang + compiler-rt): <build folder>/fuzz_check (teras)
+#                                                     dan <build folder>/raknet_fuzz (RakNet vendor)
 #   tools/fuzz_check/build.sh <build folder> replay   g++: ulang input yang disimpan sahaja (CI)
 #
 # Cari kes baru:  <build folder>/fuzz_check -max_len=4096 -timeout=10 -max_total_time=600 <corpus folder>
@@ -32,4 +33,9 @@ ls mc/samp/vendor/raknet/*.cpp mc/samp/vendor/raknet/SAMP/*.cpp | grep -v "/RakN
 ls mc/samp/core/*.cpp tools/net_test/fake_game.cpp tools/fuzz_check/fuzz_check.cpp |
   xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS $ASAN $UB -w -c "{}" -o "$OUT/obj/mc_$(basename "{}" .cpp).o"'
 $CXX $LINK -o "$OUT/fuzz_check" "$OUT"/obj/*.o -lpthread
-ls -l "$OUT/fuzz_check"
+if [ "$MODE" != replay ]; then
+  mkdir -p "$OUT/raknet"
+  $CXX $FLAGS $ASAN -w -c tools/fuzz_check/raknet_fuzz.cpp -o "$OUT/raknet/raknet_fuzz.o"
+  $CXX -fsanitize=address,fuzzer -o "$OUT/raknet_fuzz" "$OUT/raknet/raknet_fuzz.o" "$OUT"/obj/rk_*.o -lpthread
+fi
+ls -l "$OUT"/*fuzz*
