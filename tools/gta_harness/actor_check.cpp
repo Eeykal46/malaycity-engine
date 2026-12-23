@@ -6,6 +6,7 @@
 #define protected public  // ped dan model dibina dengan tangan
 #define private public
 #include "tools/gta_harness/harness.h"
+#include "tools/gta_harness/streaming_start.h"
 
 #include "mc/samp/core/combat.h"
 #include "mc/samp/core/game.h"
@@ -326,6 +327,7 @@ static void start_game()
     for (int skin : {0, 7, 211})
         CModelInfo::AddPedModel(skin)->SetColModel(&CTempColModels::ms_colModelPed1, false);
     CModelInfo::AddAtomicModel(3001)->SetColModel(box_model(CVector(-10.0f, -10.0f, -0.5f), CVector(10.0f, 10.0f, 0.5f)), false);
+    start_streaming();
     for (int skin : {0, 7, 211})
         CStreaming::ms_aInfoForModel[skin].SetStatus(STRINFO_LOADED);
     // data/PedEvent.txt tiada: semua event guna baris pertama penentu akal, yang kosong (= tiada tindak balas)
