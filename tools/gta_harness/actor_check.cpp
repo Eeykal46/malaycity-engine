@@ -7,6 +7,7 @@
 #define private public
 #include "tools/gta_harness/harness.h"
 
+#include "mc/samp/core/combat.h"
 #include "mc/samp/core/game.h"
 #include "mc/samp/game_mobile/remote_gta.h"
 
@@ -20,10 +21,12 @@
 #include "Code/Animation/AnimManager.h"
 #include "Code/Animation/RpAnimBlend.h"
 #include "Code/Audio/AEPedAudioEntity.h"
+#include "Code/Audio/AudioEngine.h"
 #include "Code/Audio/AEPedWeaponAudioEntity.h"
 #include "Code/Buildings/Building.h"
 #include "Code/Buildings/IplStore.h"
 #include "Code/Collision/ColModel.h"
+#include "Code/Collision/ColPoint.h"
 #include "Code/Collision/ColStore.h"
 #include "Code/Collision/TempColModels.h"
 #include "Code/Control/script.h"
@@ -33,6 +36,7 @@
 #include "Code/Core/Timer.h"
 #include "Code/Core/World.h"
 #include "Code/Core/player.h"
+#include "Code/Effects/fx.h"
 #include "Code/Event/Events.h"
 #include "Code/ModelInfo/AtomicModelInfo.h"
 #include "Code/ModelInfo/ModelInfo.h"
@@ -49,6 +53,7 @@
 #include "Code/Task/TaskBasic.h"
 #include "Code/Task/TaskPlayer.h"
 #include "Code/Vehicles/Vehicle.h"
+#include "Code/Weapons/Weapon.h"
 
 #include <chrono>
 #include <map>
@@ -85,6 +90,7 @@ struct Hit
     uint32_t weapon, part;
 };
 static std::vector<Hit> Hits;  // apa yang teras akan hantar (RPC 177)
+static std::vector<mcsamp::Bullet> Bullets;  // (paket 206)
 
 // ---- apa yang teras + jambatan lain biasanya beri
 namespace mcsamp
@@ -92,6 +98,10 @@ namespace mcsamp
 void actor_local_damage(uint16_t id, float amount, uint32_t weapon, uint32_t bodypart)
 {
     Hits.push_back({id, amount, weapon, bodypart});
+}
+void combat_local_bullet(const Bullet &b)
+{
+    Bullets.push_back(b);
 }
 namespace game
 {
@@ -232,6 +242,18 @@ void CAEPedWeaponAudioEntity::Service()
 {
 }
 
+void CAudioEngine::ReportBulletHit(CEntity *, UInt8, CVector &, float)
+{
+}
+
+void Fx_c::AddBulletImpact(CVector &, CVector &, int32, int32, float)  // tiada tekstur
+{
+}
+
+void Fx_c::AddBlood(CVector &, CVector &, int32, float)
+{
+}
+
 bool CColStore::HasCollisionLoaded(const CVector &, int32)
 {
     return AreaLoaded;
@@ -240,6 +262,13 @@ bool CColStore::HasCollisionLoaded(const CVector &, int32)
 bool CIplStore::HaveIplsLoaded(const CVector &, int32)
 {
     return AreaLoaded;
+}
+
+static CColModel *box_model(const CVector &lo, const CVector &hi);
+CColModel *CPedModelInfo::AnimatePedColModelSkinned(RpClump *)  // tiada rangka: badan = satu kotak
+{
+    static CColModel *body = box_model(CVector(-0.3f, -0.3f, -1.0f), CVector(0.3f, 0.3f, 0.9f));
+    return body;
 }
 
 static void check(bool ok, const char *format, ...)
@@ -449,6 +478,43 @@ static void damage()
     check(strong->GetIsStanding() && strong->IsAlive(), "he still stands normally");
 }
 
+// tembakan kita: garis GTA sebenar jumpa sasaran, CWeapon::DoBulletImpact (pintu #37) -> paket 206
+static const mcsamp::Bullet &shoot(const CVector &from, const CVector &to)
+{
+    CColPoint point;
+    CEntity *hit = NULL;
+    CVector origin = from, end = to;
+    Bullets.clear();
+    if (!CWorld::ProcessLineOfSight(origin, end, point, hit, true, true, true, true, true, false, false, true))
+        hit = NULL;
+    CWeapon weapon(WEAPONTYPE_DESERT_EAGLE, 50);
+    weapon.DoBulletImpact(Own, hit, &origin, &end, &point, 0);
+    static const mcsamp::Bullet none;
+    return Bullets.empty() ? none : Bullets.back();
+}
+
+static void bullets()
+{
+    printf("---- my bullets (door #37)\n");
+    const mcsamp::game::ObjectPose pose = {{100.0f, 100.0f, 60.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {}};
+    const bool made = game::object_create(12, 3001, pose) && game::object_entity(12);
+    const mcsamp::Bullet object = shoot(CVector(101.0f, 98.0f, 65.0f), CVector(101.0f, 98.0f, 40.0f));
+    check(made && Bullets.size() == 1 && object.type == 3 && object.id == 12 && std::fabs(object.offset[0] - 1.0f) < 0.01f &&
+              std::fabs(object.offset[1] + 2.0f) < 0.01f && std::fabs(object.offset[2] - 0.5f) < 0.01f && std::fabs(object.hit[2] - 60.5f) < 0.01f,
+          "a server object: type %d id %d, offset (%.2f, %.2f, %.2f)", (int)object.type, (int)object.id, object.offset[0], object.offset[1],
+          object.offset[2]);
+    game::object_destroy(12);
+    game::object_create(0, 3001, pose);
+    check(shoot(CVector(101.0f, 98.0f, 65.0f), CVector(101.0f, 98.0f, 40.0f)).type == 0 && Bullets.size() == 1, "object 0 does not exist for SA-MP: the world");
+    game::object_destroy(0);
+    const mcsamp::Bullet floor = shoot(CVector(101.0f, 98.0f, 65.0f), CVector(101.0f, 98.0f, 10.0f));
+    check(floor.type == 0 && floor.id == 0xFFFF && std::fabs(floor.offset[2] - 20.0f) < 0.01f, "the map: type %d, offset = the point (z %.2f)", (int)floor.type,
+          floor.offset[2]);
+    const CVector man = Remote->GetPosition();
+    const mcsamp::Bullet player = shoot(man + CVector(0.0f, 6.0f, 0.0f), man - CVector(0.0f, 6.0f, 0.0f));
+    check(player.type == 1 && player.id == 1, "another player: type %d id %d", (int)player.type, (int)player.id);
+}
+
 static void death()
 {
     printf("---- health 0\n");
@@ -607,6 +673,7 @@ int main()
     start_game();
     standing();
     damage();
+    bullets();
     death();
     ground();
     pools();

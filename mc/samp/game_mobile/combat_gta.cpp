@@ -158,11 +158,22 @@ void send_local_bullet(CPlayerPed *me, CEntity *hit, const CVector &origin, cons
             base = hit;
         }
     }
+    else if (hit && hit->GetIsTypeObject())
+    {
+        // S19d: objek server = jenis 3, juga untuk objek pemain (server bezakan ikut id). PC tak pernah jumpa id 0
+        const uint16_t id = object_id_of(hit);
+        if (id != 0xFFFF && id != 0)
+        {
+            b.type = 3;
+            b.id = id;
+            base = hit;
+        }
+    }
     CVector offset(0.0f, 0.0f, 0.0f);
     if (base)
         offset = pos - base->GetPosition();  // lagcomp: titik kena - kedudukan entiti (paksi dunia)
     else if (world_hit)
-        offset = pos;  // kena dunia / ped / kenderaan bukan SA-MP: titik kena; tak kena apa-apa: 0
+        offset = pos;  // kena dunia / ped / kenderaan / objek bukan SA-MP: titik kena; tak kena apa-apa: 0
     b.offset[0] = offset.x;
     b.offset[1] = offset.y;
     b.offset[2] = offset.z;

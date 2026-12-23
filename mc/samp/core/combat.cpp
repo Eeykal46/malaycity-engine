@@ -165,7 +165,7 @@ void target_text(const Bullet &b, char *out, size_t size)
         snprintf(out, size, "player %s (id %u)", name, (unsigned)b.id);
     }
     else if (b.type != 0)
-        snprintf(out, size, "%s %u%s", hit_name(b.type), (unsigned)b.id, b.type >= 3 ? " (objects: S12)" : "");
+        snprintf(out, size, "%s %u", hit_name(b.type), (unsigned)b.id);
     else
         snprintf(out, size, "%s",
                  b.offset[0] == 0.0f && b.offset[1] == 0.0f && b.offset[2] == 0.0f ? "nothing" : "the world");
