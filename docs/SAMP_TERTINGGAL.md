@@ -126,4 +126,30 @@ Siap dalam S14: pickup rawak rumah berperabot (`Interior_c::AddPickups`) + buang
 | G2 | Pilihan `/headmove` kekal lepas tutup app (`disableheadmove` dalam sa-mp.cfg) | ada | **S20** |
 | G3 | Ikon AFK atas nametag | ada | **S19** (C1, perlu demo UI) |
 | G4 | RPC mentah yang hanya plugin boleh hantar (64, 92, 98, 102, 125, 150, 151) | ada pengendali | tak dibuat: tiada fungsi PAWN yang hantar |
-| G5 | Pautan `https://` untuk PlayAudioStreamForPlayer (S17 main `http://` sahaja; `https` = baris log) | belum disahkan (bass.dll 0.3.7 lama; BASS app Android lama ada tetapan LIBSSL) | perlu pustaka TLS (contoh mbedTLS / BearSSL) atau TLS telefon. Tanya user: server MALAYCITY guna pautan `https`? Kalau ya, buat sebelum uji akhir |
+| G5 | Pautan `https://` untuk PlayAudioStreamForPlayer (S17 main `http://` sahaja; `https` = baris log) | app Android lama ikut BASS; bass.dll 0.3.7 belum disahkan | **Wajib, S19c.** User 23 Dis 18:01: "aku guna http dn https". Pelan: bahagian H |
+| G6 | Peluru kita kena **objek server** (206 jenis 3 objek / 4 objek pemain; `OnPlayerWeaponShot` hittype 3 / 4) | ada | **S19d.** Tertinggal sejak S9 ("tunggu objek S12"), dijumpa 23 Dis masa kira semula senarai. Sekarang dihantar sebagai jenis 0 (dinding), jadi skrip lapang sasar / objek boleh musnah tak nampak tembakan. Tempat: `mc/samp/game_mobile/combat_gta.cpp` `send_local_bullet()` (ada cabang ped + kenderaan sahaja; `object_id_of()` dalam `remote_gta.h` dah ada). Rujukan: sa-engine `phase3/m7-notes.md` 131-138 (hantar jenis 3 + id objek, offset = titik kena tolak kedudukan objek), open.mp `Server/Source/player_pool.hpp` 1069-1095 (id bukan objek global = dianggap objek pemain, jadi jenis 3 cukup) |
+
+## H. Pelan G5: lagu `https://` (S19c, belum dibuat; fakta luar disemak di web 23 Dis 2026)
+
+**Sekarang.** `http://` jalan penuh (S17). `parse_url()` dalam `mc/samp/core/http_stream.cpp` tolak `https://` dengan sebab dalam log, termasuk bila
+pautan `http` dihala (redirect) ke `https`.
+
+**Tempat ubah** (satu fail teras sahaja; penyahkod, senarai main, sambung semula dan `audio_stream.cpp` tak berubah)
+- `HttpUrl`: tambah tanda TLS, port lalai 443. `parse_url` + `join_url` terima `https`. `make_request`: port 443 tak ditulis dalam `Host`.
+- `tcp_connect`: lepas soket bersambung, buat jabat tangan TLS (SNI = nama host, semak sijil), pulangkan `NetSource` kedua yang baca lewat TLS.
+  Ujian ganti `http_connect` dengan sumber memori, jadi itu kekal.
+- Kekalkan: soket tak menyekat, tanda `stop` disemak setiap `SliceMs`, had `ConnectMs` + `AnswerMs`. Jabat tangan jalan dalam thread audio
+  stream, bukan thread game.
+- iOS: kita guna soket sendiri, jadi App Transport Security tak terlibat (http pun jalan hari ni).
+
+**Pustaka.** Satu pustaka C untuk semua platform (peraturan sama fungsi). Cadangan: **Mbed TLS**, lesen Apache-2.0 atau GPL-2.0-or-later (boleh dengan
+GPL-3 projek). Dua cabang jangka panjang: 4.1 (4.1.0 keluar Mei 2026, dijaga sampai Mac 2029) dan 3.6 (sampai sekurang-kurangnya Mac 2027). Pilih 4.1
+kecuali ada masalah bina. Letak dalam `mc/samp/vendor/` macam `xiph` (satu unit C kalau boleh), catat `mc/samp/vendor/README.md` + `KREDIT.md`, tambah
+sasaran dalam `platform/ios/CMakeLists.txt`. TLS bawaan telefon (Network.framework, Java, Schannel) tak dipilih: tiga kod berbeza.
+
+**Sijil akar.** Senarai Mozilla `cacert.pem` (~200 KB, MPL-2.0, `https://curl.se/docs/caextract.html`) dibundle dalam app. Nama host + tarikh sijil mesti
+disemak; gagal = senyap + sebab dalam log.
+
+**Ujian.** `tools/stream_check`: server HTTPS kecil dengan CA ujian sendiri (sijil betul, tamat tempoh, nama salah, putus masa jabat tangan, redirect
+http ke https dan sebaliknya, radio ICY lewat TLS). Tiga semakan lama yang harap `https` ditolak mesti ditukar (`stream_check.cpp` baris 401, 562, 749).
+`/s17radio`: tambah satu radio `https`. Panduan `S17_PANDUAN.md`: buang ayat "mesti `http://`".

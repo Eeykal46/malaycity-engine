@@ -274,7 +274,8 @@ dua kali.
 - **S18 Menu GTA + actor (13):** menu (76, 77, 78, 132, 140), actor (171-176, 178), OnPlayerGiveDamageActor (177). **Kod siap
   23 Dis petang, CI 88a4f9b lulus** (`mc/samp/test/S18_PANDUAN.md`; `actors.cpp`, `menus.cpp`, `actor_gta.cpp`, mcui `#mn` gaya B, pintu #145).
 - **S19 Arahan client (11):** /timestamp, /dl, /nametagstatus, /mem, /audiomsg, /fontsize, /ctd, /rcon + RCON (201),
-  /hudscalefix, RPC berganda dalam satu frame.
+  /hudscalefix, RPC berganda dalam satu frame. Ditambah kemudian: ikon AFK (C1), `chatlog.txt` (C3), lagu `https://` (G5, user guna `http` dan
+  `https`), peluru kena objek server (G6): `docs/SAMP_TERTINGGAL.md`.
 - **S20 Tetapan `sa-mp.cfg` (16):** pagesize, fpslimit, disableheadmove, timestamp, ime, audiomsgoff, multicore,
   directmode, audioproxyoff, nonametagstatus, fontface, fontweight, nohudscale, /fpslimit, /pagesize, /headmove (ikut
   keputusan lama: masuk Tetapan, bukan arahan). Yang tak berkenaan di telefon ditanda "tak berkenaan".

@@ -167,7 +167,7 @@ PAWN bila ada server.
   animasi, kebal, ditembak = `OnPlayerGiveDamageActor`, mati, tak jatuh tembus lantai yang belum dimuat) dan menu server gaya B
   pilihan user (ketik = tanda, ketik lagi / SELECT = pilih, EXIT = keluar; joystick + kamera bebas semasa menu terbuka). **S18 habis.**
   Seterusnya **S19** arahan client (/timestamp, /dl, /nametagstatus, /mem, /audiomsg, /fontsize, /ctd, /hudscalefix, ikon AFK, chatlog.txt,
-  RPC berganda satu frame). Ikon AFK = UI: tunjuk demo dulu.
+  RPC berganda satu frame) + lagu `https://` (G5, user guna dua-dua) + peluru kena objek server (G6). Ikon AFK = UI: tunjuk demo dulu.
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -518,7 +518,7 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | — | Hidraulik pemain lain (hon KEY_CROUCH = naik / turun, KEY_ANALOG_* = roda; `HydraulicControl` GTA lewat cabang kereta misi) + butang hidraulik sendiri = KEY_ANALOG_* (S9j, C4 separuh 2) | sistem | siap (CI ed20d46) | belum | belum | belum |
 | — | Tetapan server: EnableZoneNames (nama kawasan 1 s lepas spawn), DisableInteriorEnterExits (CEntryExit::flags = 0), bonus stunt (global $709 skrip SA-MP); AllowInteriorWeapons tiada kesan dalam SA-MP 0.3.7 (S9k, B1-B4) | sistem | siap (CI 883c1c5) | belum | belum | belum |
 | — | Carjack: pemain lain rampas kereta yang kita pandu = kita keluar 1 m atas + "Car jacked!" (S9k, A7) | sistem | siap (CI 883c1c5) | belum | belum | belum |
-| — | Peluru kena objek (jenis 3 / 4; S12) | sistem | belum | belum | belum | belum |
+| — | Peluru kena objek (jenis 3 / 4; tertinggal, dibuat dalam S19: `SAMP_TERTINGGAL.md` G6) | sistem | belum | belum | belum | belum |
 
 ## S10 Dialog + senarai pemain (3)
 
@@ -657,7 +657,7 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 | 140 | OnPlayerExitedMenu | RPC client → server | siap (CI 88a4f9b) | belum | belum | belum |
 | 177 | OnPlayerGiveDamageActor | RPC client → server | siap (CI 88a4f9b) | belum | belum | belum |
 
-## S19 Arahan client (13)
+## S19 Arahan client (14)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
@@ -674,6 +674,7 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 | — | Ikon AFK (jeda) atas nametag pemain yang berhenti hantar sync (sistem untuk /nametagstatus; `SAMP_TERTINGGAL.md` C1) | sistem | belum | belum | belum | belum |
 | — | Fail chatlog.txt (log chat SA-MP; C3) | sistem | belum | belum | belum | belum |
 | — | /hudscalefix | arahan client | belum | belum | belum | belum |
+| 41 | PlayAudioStreamForPlayer lewat `https://` (user guna `http` dan `https`; `SAMP_TERTINGGAL.md` G5 + H) | sistem | belum | belum | belum | belum |
 
 ## S20 Tetapan sa-mp.cfg (17)
 
@@ -745,6 +746,6 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 | — | Model kustom 0.3.DL | sistem | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 | — | /vw (arahan server (gamemode), bukan client) | arahan client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 
-Jumlah: 294 baris (17 Dis: dikira semula dengan skrip, kiraan lama 271 tak dikemas kini sejak S5; semakan SA-MP ori +10 baris, 2 baris S19 RCON ditanda siap S4; 9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod, +3 asas S1, +1 pool ColModel;
+Jumlah: 311 baris (23 Dis: dikira semula dengan skrip, +1 lagu `https`; 17 Dis: 294, kiraan lama 271 tak dikemas kini sejak S5; semakan SA-MP ori +10 baris, 2 baris S19 RCON ditanda siap S4; 9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod, +3 asas S1, +1 pool ColModel;
 10 Dis: +2 notis pulau gaya launcher + status sambungan; S2: 3 kamera dari S16 dipindah, +1 mati asas, +5 asas).
 

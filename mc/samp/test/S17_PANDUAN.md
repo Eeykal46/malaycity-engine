@@ -24,7 +24,7 @@ Kod: teras `mc/samp/core/sounds.cpp`, `audio_stream.cpp`, `http_stream.cpp`, `au
 | Lagu habis / alamat rosak | radio kereta kekal senyap sampai server henti | radio kereta memang hidup | radio kereta terus hidup semula |
 | Radio putus (telefon tukar WiFi / data) | berhenti | berhenti | sambung sendiri (sampai 6 kali), fail sambung dari tempat terakhir |
 | Tajuk lagu | baris kiri bawah + baris chat `Audio stream: <alamat>` | tiada | pulau notifikasi: `Now playing: <lagu>` + nama stesen. Tiada baris chat (peraturan projek) |
-| Jenis lagu yang sah (dokumen open.mp): MP3 dan OGG, senarai main PLS | ya | ya | ya, tambah WAV + M3U. Pautan mesti `http://`: **`https://` belum disokong** (`docs/SAMP_TERTINGGAL.md` G5). AAC, Opus, FLAC, HLS tak main. Sebab ditulis dalam log |
+| Jenis lagu yang sah (dokumen open.mp): MP3 dan OGG, senarai main PLS | ya | ya | ya, tambah WAV + M3U. Pautan mesti `http://`: **`https://` belum disokong**, dibuat dalam S19 sebab user guna dua-dua (`docs/SAMP_TERTINGGAL.md` G5 + H). AAC, Opus, FLAC, HLS tak main. Sebab ditulis dalam log |
 
 Log telefon: `PlayerPlaySound N at (x, y, z): sound | music track | mission sound, loading | stop | ...`, `PlayCrimeReport: crime N ...`,
 `SetPlayerShopName "NAMA": shop script can start`, `Audio stream: <alamat>`, `audio stream: <host> opened: MP3, radio, station X`,

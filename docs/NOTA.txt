@@ -2806,3 +2806,15 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   (unit gagal 0, IPA 17643598925, dSYM 17642864266), PAWN 51287771286 (amx 17641734090).
 - BELUM: uji telefon; ujian lawan server SA-MP asal (dihalang mod auto, perlu kebenaran user, "sambung" sahaja bukan kebenaran).
 - Seterusnya: S19 arahan client. Ikon AFK = UI, tunjuk demo gambar dulu. Fakta + rujukan dalam SAMBUNG.md.
+
+=== 23 Dec 2026 18:06 MYT | eeeykal46 (sambung) | nota untuk sambung di akaun lain, tiada kod ===
+- User 18:01: "aku guna http dn https , jangan tulis script simpan nota semua nanti aku nak sambung di account lagi satu".
+- Jawapan G5: server dia guna pautan lagu http DAN https -> https wajib, masuk S19c. Pelan penuh SAMP_TERTINGGAL.md bahagian H (Mbed TLS 4.1
+  LTS + senarai sijil Mozilla, satu fail teras http_stream.cpp). Belum dibuat.
+- SAMBUNG.md: bahagian baru "BACA DULU" paling atas: kerja seterusnya, apa perlu ada di akaun baru, rujukan luar + commit, cara uji, cara kerja
+  dengan user, apa yang ditunggu.
+- Senarai dikira semula dengan skrip: 311 baris. S0 sampai S18 semua siap kecuali satu yang terlepas pandang: peluru KITA kena objek server
+  (206 jenis 3 / 4) dihantar sebagai jenis 0 sejak S9b. Nota S9 kata "tunggu objek S12", lepas S12 tak ada siapa sambung, dan semakan semula
+  22 Dis pun tak perasan. Kini G6 -> S19d.
+- Ruang kerja akaun ni: semua di-push, tiada fail yang tinggal. Alat sementara (/tmp) tak perlu dibawa: cara buat semula ada dalam SAMBUNG.md.
+- BELUM: uji telefon; ujian lawan server SA-MP asal 0.3.7-R2 (dihalang mod auto, perlu izin jelas user).
