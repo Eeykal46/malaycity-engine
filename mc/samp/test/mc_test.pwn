@@ -170,7 +170,7 @@
 // audio/SFX/SCRIPT.osw), angin senyap, radio polis (dalam Sultan merah, kemudian berjalan kaki; perlu SCRIPT.osw), kedai
 // piza (nama kedai FDPIZA: skrip kedai SA-MP boleh jual), radio internet (tajuk lagu = pulau notifikasi, senyap dalam
 // menu GTA), radio di satu tempat (perlahan bila jauh), senarai main, alamat rosak, radio yang putus, henti.
-// /s17 <alamat http> = main alamat kau sendiri, /s17 stop = henti.
+// /s17 <alamat http> = main alamat kau sendiri, /s17 stop = henti. /s17radio (~32 s) = dua radio internet awam sebenar.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
@@ -6068,6 +6068,8 @@ public TestS16Step(playerid, step)
 // StopAudioStreamForPlayer (42). Server CI (MC_OPENMP): radio kecil tools/net_test/radio_server.py di mesin yang sama.
 // Laptop: radio internet awam untuk semua langkah stream (http sahaja, macam SA-MP PC).
 
+#define S17_PUBLIC_1 "http://ice1.somafm.com/groovesalad-128-mp3"
+#define S17_PUBLIC_2 "http://stream.radioparadise.com/mp3-128"
 #if defined MC_OPENMP
     #define S17_RADIO "http://127.0.0.1:8017/radio"
     #define S17_SONG "http://127.0.0.1:8017/song.mp3"
@@ -6075,11 +6077,11 @@ public TestS16Step(playerid, step)
     #define S17_MISSING "http://127.0.0.1:8017/missing.mp3"
     #define S17_DROP "http://127.0.0.1:8017/drop"
 #else
-    #define S17_RADIO "http://ice1.somafm.com/groovesalad-128-mp3"
-    #define S17_SONG S17_RADIO
-    #define S17_LIST S17_RADIO
+    #define S17_RADIO S17_PUBLIC_1
+    #define S17_SONG S17_PUBLIC_1
+    #define S17_LIST S17_PUBLIC_2
     #define S17_MISSING "http://ice1.somafm.com/no-such-radio"
-    #define S17_DROP S17_RADIO
+    #define S17_DROP S17_PUBLIC_1
 #endif
 #define S17_CLUB 147    // trek ambien GTA AUDIO_TRACK_AMBIENCE_CLUB (AudioTracks.h)
 #define S17_HORN 3200   // 2000 + (bank SCRIPT_AIR_HORN - SCRIPT_SCANNER_AREAS) * 200
@@ -6087,6 +6089,7 @@ public TestS16Step(playerid, step)
 new S17Car[MAX_PLAYERS] = {INVALID_VEHICLE_ID, ...};
 
 forward TestS17Step(playerid, step);
+forward TestS17Radio(playerid, step);
 
 stock S17Go(playerid, step, delay)
 {
@@ -6101,6 +6104,26 @@ stock S17Destroy(playerid)
         DestroyVehicle(S17Car[playerid]);
         S17Car[playerid] = INVALID_VEHICLE_ID;
     }
+}
+
+// /s17radio: dua radio internet sebenar, 15 s setiap satu
+public TestS17Radio(playerid, step)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    if (step > 2)
+    {
+        StopAudioStreamForPlayer(playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S17] radio test done");
+        printf("[TEST S17] radio test done: id %d", playerid);
+        return 1;
+    }
+    PlayAudioStreamForPlayer(playerid, step == 1 ? S17_PUBLIC_1 : S17_PUBLIC_2);
+    S5bSay(playerid, step == 1 ? "[TEST S17] radio 1: SomaFM Groove Salad" : "[TEST S17] radio 2: Radio Paradise");
+    SetTimerEx("TestS17Radio", 15000, false, "ii", playerid, step + 1);
+    return 1;
 }
 
 public TestS17Step(playerid, step)
@@ -7212,6 +7235,12 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_OK, "[TEST S15] /s15 received: the gang zone, 3D label and world bounds test starts");
         printf("[TEST S15] sequence started by /s15 (id %d)", playerid);
         S15Go(playerid, 1, 1000);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s17radio", true))
+    {
+        printf("[TEST S17] radio test started by /s17radio (id %d)", playerid);
+        TestS17Radio(playerid, 1);
         return 1;
     }
     if (!strcmp(cmdtext, "/s17 stop", true))

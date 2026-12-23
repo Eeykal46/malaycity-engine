@@ -1,0 +1,15 @@
+# S17b dengan radio internet awam SEBENAR (perlu internet), bot Test_D. TAK masuk ujian penuh: stesen luar boleh mati atau
+# bertukar alamat. Jalankan bila http_stream / audio_decoder berubah: Actions > SA-MP test > Run workflow > phase = s17radio.
+%wait 36
+log:Audio stream: http://ice1.somafm.com/groovesalad-128-mp3
+line:audio stream: ice1.somafm.com opened: MP3, radio, station
+log:Audio stream: http://stream.radioparadise.com/mp3-128
+line:audio stream:|radioparadise.com opened: MP3, radio
+count:2:audio stream: playing, 44100 Hz stereo
+count:2:audio stream: now playing "
+count:2:UI note_srv
+none:the network is slower than the music
+none:reconnect in
+count:2:FAKE audio out closed, 1
+log:audio stream stopped: StopAudioStreamForPlayer
+log:[TEST S17] radio test done
