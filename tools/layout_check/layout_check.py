@@ -105,7 +105,10 @@ MEASURE = """([controls, panels, apart]) => {
     const p = cut(x), q = cut(y), w = Math.min(p.r, q.r) - Math.max(p.l, q.l), h = Math.min(p.b, q.b) - Math.max(p.t, q.t);
     if (w > 1 && h > 1) { hits.push([a, b, Math.round(w), Math.round(h)]); break; } }
   const scale = window.visualViewport ? visualViewport.scale : 1;
-  return {w: innerWidth, h: innerHeight, scale, controls: pick(controls), panels: pick(panels), hits}; }"""
+  // satu baris log chat = 10.58 px x saiz fon pilihan pemain (iPhone landskap besarkan teks sendiri kalau text-size-adjust tak dimatikan)
+  const lines = all('#ch .l').map(e => e.getBoundingClientRect().height);
+  const line = lines.length ? [Math.min(...lines), 10.58 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chk')) || 1)] : null;
+  return {w: innerWidth, h: innerHeight, scale, line, controls: pick(controls), panels: pick(panels), hits}; }"""
 failed = 0
 
 
@@ -130,6 +133,8 @@ def judge(where, m, safe, state="", smallest=27):
     for p in m["panels"]:
         report(p["l"] >= -1 and p["r"] <= w + 1 and p["t"] >= -1 and p["b"] <= h + 1,
                f"{where}: {p['name']} outside the screen ({p['l']:.0f},{p['t']:.0f} - {p['r']:.0f},{p['b']:.0f}) of {w}x{h}")
+    if m["line"]:
+        report(abs(m["line"][0] - m["line"][1]) < 0.7, f"{where}: a chat line is {m['line'][0]:.1f} px high instead of {m['line'][1]:.1f}")
     for a, b, ow, oh in m["hits"]:
         report((a, b) in ALLOWED.get(state, []), f"{where}: {a} covers {b} by {ow}x{oh}")
 
@@ -172,9 +177,11 @@ def export(path):
     shared = (REPO / "platform/shared/launcher/samp_settings.js").read_text(encoding="utf-8")
     close = "document.getElementById('modal').classList.remove('on');"
     measure = "JSON.stringify((%s)(%s))"
+    # "play" dulu: dibuka pada muatan pertama halaman, masa iOS baru nak beritahu tepi takuk (yang lain: halaman dimuat semula)
+    order = sorted(states.STATES.items(), key=lambda s: s[0] != "play")
     job = {
         "game": {"file": "mcui/index.html", "setup": freeze,
-                 "states": [[n, "for (const [e, d] of %s) MC.recv(e, d); %s; 0" % (json.dumps(e), js or "0")] for n, (e, js) in states.STATES.items()],
+                 "states": [[n, "for (const [e, d] of %s) MC.recv(e, d); %s; 0" % (json.dumps(e), js or "0")] for n, (e, js) in order],
                  "measure": measure % (MEASURE, json.dumps([CONTROLS, PANELS, APART]))},
         "launcher": {"file": "launcher/index.html", "setup": freeze + L_FILTER + ";" + shared + ";0",
                      "states": [[n, "%s %s; 0" % (close, js)] for n, js in LAUNCHER.items()],

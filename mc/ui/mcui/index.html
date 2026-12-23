@@ -20,6 +20,8 @@
 :root{--el:env(safe-area-inset-left,0px);--er:env(safe-area-inset-right,0px);--et:env(safe-area-inset-top,0px);--eb:env(safe-area-inset-bottom,0px);
   --gx:max(0px,min(9.375vw,calc(max(var(--el),var(--er)) - 1.5625vw)))}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+/* iPhone landskap besarkan sendiri teks dalam kotak lebar (log chat 1.6 kali: 9 baris jadi 5.6, dilihat di telefon 23 Dis): matikan */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{width:100%;height:100%;overflow:hidden;background:transparent;color:var(--txt);
   font-family:Inter,-apple-system,"SF Pro Display",Roboto,system-ui,sans-serif;font-size:13px}
 input{user-select:text;-webkit-user-select:text;font:inherit;color:#fff;background:none;border:none;outline:none;min-width:0}
@@ -1150,6 +1152,19 @@ function fitScreen(){
   if(c!==FITNOW){FITNOW=c;m.setAttribute('content',c)}
 }
 fitScreen();addEventListener('resize',fitScreen);
+/* tepi tertutup (--el ...): WebKit iOS baru tahu env() lepas halaman mula dilukis dan tak kira semula benda yang sudah nampak (dilihat
+   dalam simulator 24 Dis), jadi diukur dengan elemen baru dan nilainya ditulis ke akar. "edges" dari native (Android) menang. */
+var EDGE={k:'',nat:false};
+function edges(){
+  if(EDGE.nat)return;
+  var p=document.createElement('div'),c,v,k,q=['top','right','bottom','left'].map(function(n){return 'env(safe-area-inset-'+n+',0px)'});
+  p.style.cssText='position:fixed;visibility:hidden;width:0;height:0;padding:'+q.join(' ');
+  document.body.appendChild(p);c=getComputedStyle(p);v=[c.paddingLeft,c.paddingRight,c.paddingTop,c.paddingBottom];document.body.removeChild(p);
+  k=v.join();if(k===EDGE.k)return;EDGE.k=k;
+  ['--el','--er','--et','--eb'].forEach(function(n,i){document.documentElement.style.setProperty(n,v[i]||'0px')});
+  chLayout();kpFit();updHot();
+}
+[0,100,300,900,2500].forEach(function(t){setTimeout(edges,t)});addEventListener('resize',edges);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 // buang kod warna SA-MP {RRGGBB} & GTA ~r~
 function clean(s){return String(s||'').replace(/\{[0-9a-fA-F]{6}\}/g,'').replace(/~[a-zA-Z]~/g,'').trim()}
@@ -2565,7 +2580,7 @@ back:function(){   // butang Kembali Android
 },
 recv:function(ev,d){
   switch(ev){
-    case 'conn':S.conn=!!d;S.ready=true;if(S.conn){S.ever=true;S.cst=null}cnCard();if(!S.conn){closeSb();closeVc();hideMenu();oeSet(0);soSet(0);tdsSet(0);closeDlg();closeChat(true);closeHud();S.spk=[];if(S.spw)spwShow(null)}else S.netDown=false;island();break;
+    case 'conn':edges();S.conn=!!d;S.ready=true;if(S.conn){S.ever=true;S.cst=null}cnCard();if(!S.conn){closeSb();closeVc();hideMenu();oeSet(0);soSet(0);tdsSet(0);closeDlg();closeChat(true);closeHud();S.spk=[];if(S.spw)spwShow(null)}else S.netDown=false;island();break;
     case 'cnh':$('cnH').textContent=String(d||'');break;   // UIA9: host:port kad menyambung (kad tak dipapar lagi)
     // status sambungan {k:spin|ok|warn|err, t:teks English, s:nama server} (10 Dis 2026); ok = notis "Connected"
     case 'cst':if(d&&d.t){if(d.k==='ok'){S.cst=null;pushNote({html:cstBody(d),ms:3200,cls:''})}else S.cst=d}else S.cst=null;island();break;
@@ -2604,14 +2619,14 @@ recv:function(ev,d){
     case 'vc_chk':if(S.vcData){S.vcData.chk=+d;if(S.tab===1&&S.vc)renderVc()}break;
     case 'vc_lvl':meter(+d);break;
     case 'spawn':spwShow(d);break;
-    case 'kp':KP.on=+d===1;kpRender();break;   // S5b panel kekunci: pemain spawn + hidup
+    case 'kp':edges();KP.on=+d===1;kpRender();break;   // S5b panel kekunci: pemain spawn + hidup
     case 'tds':tdsSet(+d===1);break;   // S11c mod pilih TextDraw (SelectTextDraw) 1 / 0
     case 'sa':KP.sa=d||null;if(KP.sa&&KP.sa.f)KP.open=true;kpRender();break;   // S5b: special action aktif, F buat apa
     case 'gp':gState(d);break;   // S6c panel kerusi butang G: keadaan / null
     case 'gq':gPos(d);break;     // S6c titik pintu [x,y] pecahan skrin / null
     case 'hud':var h=+d||0;document.body.classList.toggle('kb',!!(h&1));document.body.classList.toggle('sp',!!(h&2));document.body.classList.toggle('pn',!!(h&4));updHot();break;
     case 'kbj':document.body.classList.toggle('kbj',+d===1);updHot();break;
-    case 'edges':if(d)[['l','vw'],['r','vw'],['t','vh'],['b','vh']].forEach(function(e){   // tepi tertutup dari native (WebView tanpa env())
+    case 'edges':EDGE.nat=!!d;if(d)[['l','vw'],['r','vw'],['t','vh'],['b','vh']].forEach(function(e){   // tepi tertutup dari native (WebView tanpa env())
       document.documentElement.style.setProperty('--e'+e[0],Math.max(0,Math.min(.25,+d[e[0]]||0))*100+e[1])});break;
     case 'kbh':kbH(d);break;   // 22 Okt: tinggi papan kekunci Android (pecahan skrin) dari McUi.java   // bar input papan kekunci Android (atas skrin)
     case 'reset':gClose(true);$('kf').innerHTML='';if(S.spw)spwShow(null);hideMenu();oeSet(0);soSet(0);tdsSet(0);closeSb();closeDlg();closeChat(true);NOTES=[];nextNote();break;

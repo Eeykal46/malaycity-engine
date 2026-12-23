@@ -25,6 +25,7 @@
 :root{--red:#FF2E4D;--red2:#ff6a80;--bg:#050305;--txt:#F5F5F7;--mut:rgba(255,255,255,.62);--dim:rgba(255,255,255,.4);
   --pad:max(18px,env(safe-area-inset-left));--padr:max(18px,env(safe-area-inset-right));--top:54px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* iPhone landskap jangan besarkan teks sendiri */
 html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:Inter,Roboto,system-ui,sans-serif}
 input{user-select:text;-webkit-user-select:text}
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
@@ -528,13 +529,24 @@ function fitAll(){
   squeeze(ft, ["q1","q2","q3"], function(){ return cn.offsetHeight + 28 > ft.clientHeight; });   // .cn bottom:16px + ruang atas
 }
 window.addEventListener("resize", fitAll);
+/* Tepi takuk (--pad / --padr): WebKit iOS baru tahu env() lepas halaman mula dilukis dan tak kira semula benda yang sudah nampak (dalam
+   simulator iPhone 17 Pro Max butang bunyi + tutup duduk di bawah pulau dinamik). Diukur dengan elemen baru, ditulis ke akar sebagai px. */
+function edges(){
+  if(!document.body) return;
+  var p=document.createElement("div"), c, l, r, st=document.documentElement.style;
+  p.style.cssText="position:fixed;visibility:hidden;width:0;height:0;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)";
+  document.body.appendChild(p); c=getComputedStyle(p); l=parseFloat(c.paddingLeft)||0; r=parseFloat(c.paddingRight)||0; document.body.removeChild(p);
+  if(edges.k===l+"/"+r) return; edges.k=l+"/"+r;
+  st.setProperty("--pad", Math.max(18,l)+"px"); st.setProperty("--padr", Math.max(18,r)+"px"); fitAll();
+}
+[0,100,300,900,2500].forEach(function(t){ setTimeout(edges,t); }); window.addEventListener("resize", edges);
 try{ if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ fitAll(); }); }catch(e){}   // ukur semula bila font Tektur siap dimuat
 /* ================= skrin ================= */
 var SCREENS=["sSplash","sDl","sMain","sNews","sSet"];
 function show(id){
   if(id==="sSplash") $("sSplash").classList.remove("out");
   SCREENS.forEach(function(s){ var e=$(s); if(s===id){ e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); } else e.classList.remove("on"); });
-  S.screen=id; document.body.className=id+(S.lowfx?" lowfx":"")+(S.pc?" pc":"");
+  S.screen=id; document.body.className=id+(S.lowfx?" lowfx":"")+(S.pc?" pc":""); edges();
   ["bHome","bNews","bSet"].forEach(function(b){ $(b).classList.toggle("on", $(b).getAttribute("data-go")===id); });
   $("ver").style.display = id==="sSplash" ? "block" : "none";
   if(id!=="sNews") $("newsImg").classList.remove("on");
