@@ -204,7 +204,7 @@ int audio_out_queued_ms()
     double frames = -A.position;
     for (int n : A.buffers)
         frames += n;
-    return A.rate > 0 && frames > 0.0 ? (int)(frames * 1000.0 / A.rate) : 0;
+    return A.rate > 0 && frames > 0.0 ? (int)std::ceil(frames * 1000.0 / A.rate) : 0;
 }
 
 bool audio_out_playing()

@@ -801,7 +801,7 @@ void radio_silence();    // setiap frame semasa stream: radio kenderaan GTA dihe
 void radio_restore();    // stream habis: radio kenderaan hidup semula kalau radio_silence yang hentikan
 // Satu sumber OpenAL dalam peranti bunyi game. write: satu penimbal (<= 200 ms), false = giliran penuh / tiada peranti
 bool audio_out_write(int rate, int channels, const int16_t *pcm, int frames);
-int audio_out_queued_ms();  // belum dimainkan
+int audio_out_queued_ms();  // belum dimainkan, dibundarkan ke atas (0 = kosong)
 bool audio_out_playing();   // false = belum mula, atau kering (giliran habis dimainkan)
 void audio_out_play();
 void audio_out_volume(float gain);

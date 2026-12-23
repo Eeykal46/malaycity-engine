@@ -1,8 +1,8 @@
 // C++, mc/samp/core/audio_decoder.h, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
 // S17b: penyahkod audio internet (RPC 41 PlayAudioStream). Bait fail / radio masuk sedikit-sedikit (feed), sampel 16-bit
 // mono / stereo keluar lewat AudioSink. Jenis dikenal dari kandungan, bukan nama fail: MP3 (MPEG 1 / 2 / 2.5 layer I-III,
-// dr_mp3), Ogg Vorbis (libvorbis) dan WAV PCM = yang bass.dll SA-MP PC boleh main tanpa plugin. AAC, Opus, FLAC tak
-// disokong (sama macam PC): unsupported() beri namanya untuk log. Tiada thread dan tiada kod GTA di sini.
+// dr_mp3), Ogg Vorbis (libvorbis) dan WAV PCM. Dokumen PlayAudioStreamForPlayer (SA-MP / open.mp): format sah = mp3 dan
+// ogg/vorbis. AAC, Opus, FLAC tak disokong: create_audio_decoder beri namanya untuk log. Tiada thread dan tiada kod GTA di sini.
 #pragma once
 
 #include <cstddef>

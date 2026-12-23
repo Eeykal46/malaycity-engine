@@ -142,7 +142,7 @@ int audio_out_queued_ms()
     ALint offset = 0;
     alGetSourcei(Source, AL_SAMPLE_OFFSET, &offset);
     frames -= offset;
-    return frames > 0 && Rate > 0 ? (int)(frames * 1000 / Rate) : 0;
+    return frames > 0 && Rate > 0 ? (int)((frames * 1000 + Rate - 1) / Rate) : 0;  // 0 hanya bila betul-betul kosong
 }
 
 bool audio_out_playing()
