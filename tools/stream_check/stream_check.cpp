@@ -841,6 +841,8 @@ void sound_checks()
     shop(std::string(32, 'A'));
     shop("A B");
     check("shop: names GTA cannot have", count_log("FAKE shop name") == 2 && count_log("not a GTA shop name") == 1);
+    shop(std::string("FDBURG\0\xCC\x7F leftover bytes \xFF\xFE..\x01\x02", 32));  // open.mp: medan 32 bait tak dikosongkan
+    check("shop: junk after the end of the name", count_log("FAKE shop name \"FDBURG\"") == 1);
 }
 }  // namespace
 

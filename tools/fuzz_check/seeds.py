@@ -75,7 +75,7 @@ RPCS = {
     29: pack("BB", 23, 30),
     30: b"\x01",
     32: pack("HBi4fIB11H", 2, 255, 101, 1961.0, 1340.0, 15.3, 0.0, 0xFF00FF00, 4, *([999] * 11)),
-    33: b"FDPIZA" + b"\0" * 26,
+    33: b"FDPIZA\0" + b"\xCC\x7F\xFFjunk" * 3 + b"\x01" * 4,
     34: pack("HIH", 5, 1, 999),
     35: pack("i", 6000),
     36: pack("HI", 1, 0xFF0000FF) + POS + pack("fBHH", 50.0, 1, 0xFFFF, 0xFFFF) + PACKED_TEXT,

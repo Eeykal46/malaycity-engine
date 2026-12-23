@@ -367,13 +367,14 @@ void rpc_clear_animation(RPCParameters *r)  // 87: u16 id
         mc_samp_log("ClearAnimations id %u (%s)", (unsigned)id, name_of(id));
 }
 
-// 33 SetPlayerShopName: 32 bait mentah (open.mp StaticArray), kosong = buang. Skrip SA-MP (SAMP/main.scm) baca nama ni dan
-// mula skrip kedai dalam interior (FDPIZA, FDBURG, FDCHICK, AMMUN1..5). PC: 32 aksara tanpa penamat ditolak.
+// 33 SetPlayerShopName: 32 bait mentah (open.mp StaticString: bait selepas penamat = sampah), kosong = buang. Skrip SA-MP
+// (SAMP/main.scm) baca nama ni dan mula skrip kedai dalam interior (FDPIZA, FDBURG, FDCHICK, AMMUN1..5). PC: 32 aksara
+// tanpa penamat ditolak.
 void rpc_shop_name(RPCParameters *r)
 {
     READ_RPC(r);
     char name[33] = {0};
-    if (!bs.Read(name, 32) || name[31])
+    if (!bs.Read(name, 32) || strlen(name) >= 32)
         return;
     for (char *c = name; *c; ++c)
         if ((uint8_t)*c < 0x21 || (uint8_t)*c > 0x7E)
