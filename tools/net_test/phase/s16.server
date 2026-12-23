@@ -2,6 +2,7 @@
 1+ \[TEST S16\] sequence started by /s16
 # kedudukan kamera dari sync 203
 1 \[TEST S16\] after the glide: camera 25 m east, 25 m south of the start$
+1 \[TEST S16\] OnObjectMoved: the crate reached its target$
 1 \[TEST S16\] on the crate: camera 10 m east, 12 m south of the start$
 # RPC 168
 1 \[TEST S16\] camera target: vehicle Sultan, object crate$

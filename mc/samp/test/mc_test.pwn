@@ -189,6 +189,7 @@ new bool:S9iWatch;  // S9i: urutan /s9i jalan, OnPlayerKeyStateChange cetak KEY_
 new bool:S9jWatch;  // S9j: urutan /s9j jalan, OnPlayerKeyStateChange cetak kekunci hidraulik pemandu Savanna
 new bool:S9kWatch;  // S9k: urutan /s9k jalan, OnPlayerStateChange cetak keadaan semua pemain
 new bool:S16Watch;  // S16: urutan /s16 jalan, OnPlayerStateChange + kekunci penonton dicetak
+new S16Car = INVALID_VEHICLE_ID, S16Object = INVALID_OBJECT_ID;  // S16: Sultan yang ditonton, peti yang kamera naiki
 new S6Car = INVALID_VEHICLE_ID, S6Car2 = INVALID_VEHICLE_ID, S6Bike = INVALID_VEHICLE_ID;  // S6a
 new S8dFire[MAX_PLAYERS];  // S8d: KEY_FIRE ditekan sebagai penumpang semasa drive-by
 
@@ -4419,6 +4420,11 @@ public OnPlayerObjectMoved(playerid, objectid)
 
 public OnObjectMoved(objectid)
 {
+    if (objectid == S16Object)
+    {
+        print("[TEST S16] OnObjectMoved: the crate reached its target");
+        return 1;
+    }
     printf("[TEST S12A] OnObjectMoved: global object %d reached its target", objectid);
     return 1;
 }
@@ -5771,7 +5777,6 @@ public TestS15Step(playerid, step)
 // InterpolateCameraPos / LookAt (RPC 82), AttachCameraToObject + AttachCameraToPlayerObject (81), EnablePlayerCameraTarget
 // (170 / 168), TogglePlayerSpectating (124), PlayerSpectatePlayer (126), PlayerSpectateVehicle (127), sync 212.
 
-new S16Car = INVALID_VEHICLE_ID, S16Object = INVALID_OBJECT_ID;
 new S16Fly[MAX_PLAYERS] = {INVALID_OBJECT_ID, ...}, S16Timer[MAX_PLAYERS];
 new Float:S16Base[MAX_PLAYERS][3];
 
