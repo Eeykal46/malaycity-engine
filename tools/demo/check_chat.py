@@ -51,8 +51,8 @@ async def main(out):
     mcui = pathlib.Path(tmp, "mcui", "index.html").as_uri()
     async with async_playwright() as p:
         path = chrome()
-        browser = await (p.chromium.launch(executable_path=path, headless=True) if path else
-                         p.chromium.launch(headless=True))
+        # tanpa huruf LCD (warna di tepi huruf): demo ada latar, mcui telus, jadi di mesin GitHub hanya demo yang kena
+        browser = await p.chromium.launch(headless=True, args=["--disable-lcd-text"], **({"executable_path": path} if path else {}))
         page = await browser.new_page(viewport={"width": W, "height": H}, device_scale_factor=SCALE)
         for name, url in (("demo", f"{demo}?v=A"), ("bg", f"{demo}?v=A&chat=0"), ("bgk", f"{demo}?v=A&chat=0&k=1")):
             await page.goto(url)

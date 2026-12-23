@@ -57,6 +57,16 @@ Skrip build, semak data, salin upstream.
   pusing, animasi, ditembak, mati, ditolak, lantai yang lambat muncul, kolam 240 ped penuh). Fungsi yang perlukan data:
   `skip.txt` (`<ujian>.real` = baris yang ujian tu guna yang sebenar). CI: workflow "GTA code". Ujian baru = satu fail `.cpp`
   dalam folder ni.
+  `entity_check.cpp`: dua crash + skrin hitam uji telefon 1 (model keretapi kekal, objek tulang tak dipadam semasa melukis, skrin tak
+  kekal gelap). `touch_check.cpp`: butang sentuh GTA tak masuk takuk pada 11 telefon.
+- `layout_check/layout_check.py <folder> [--sheets]`: **layout ikut skrin masing-masing** (arahan user 23 Dis 2026). mcui sebenar (16
+  keadaan, `states.py`) + launcher sebenar (8 skrin) dalam Chrome pada 31 saiz (`screens.py`: iPhone SE sampai Pro Max, Android, iPad,
+  tablet, PC) dengan takuk + bar rumah, dan butang GTA sendiri (`gta_buttons.py`): tiada yang terkeluar, bertindih, terpotong atau terlalu
+  kecil untuk jari. ~4 minit; `--state` / `--screen` / `--page` untuk sebahagian. **Jalankan setiap kali UI berubah**; UI baru = tambah
+  keadaan dalam `states.py`. CI: workflow "Layout" (gambar dalam artifact).
+- `ios_screen_check/run.sh <folder> ["nama peranti" ...]` (Mac sahaja): keadaan yang sama dalam simulator iPhone + iPad, dengan lapisan
+  mcui sebenar (`MCUiOverlay.swift`) dan WebKit iOS sebenar, dinilai dengan peraturan yang sama; gambar "game" mesti nampak di bawah
+  UI. CI: workflow "iOS screens" (tangan, atau bila alat ni berubah).
 - `zone_check/run.sh <folder>`: jambatan GTA **sebenar** `gang_zone_gta.cpp` dijalankan di Linux dengan beberapa fungsi GTA
   ditulis semula, hasil lukisan radar + peta dibanding piksel demi piksel dengan rujukan (perlu submodule GTA; tak dalam CI).
   Contoh cara uji jambatan kecil tanpa telefon.

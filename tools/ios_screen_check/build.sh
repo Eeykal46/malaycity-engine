@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bash, tools/ios_screen_check/build.sh, macOS (Xcode). Bina ScreenCheck.app untuk simulator iPhone arm64: screen_app.m + fail Swift
+# Bash, tools/ios_screen_check/build.sh, macOS (Xcode). Bina ScreenCheck.app untuk simulator iPhone: screen_app.m + fail Swift
 # SEBENAR app (lapisan mcui, launcher) + halaman sebenar. Tiada enjin GTA, tiada data game. Dipanggil oleh run.sh.
 #
 #   tools/ios_screen_check/build.sh <folder hasil> <job.json>
@@ -10,7 +10,7 @@ JOB=$2
 APP=$OUT/ScreenCheck.app
 SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
 VERSION=$(xcrun --sdk iphonesimulator --show-sdk-version)
-TARGET=arm64-apple-ios15.0-simulator
+TARGET=$(uname -m)-apple-ios15.0-simulator  # simulator jalan pada CPU Mac sendiri (arm64 atau Intel x86_64)
 rm -rf "$APP" && mkdir -p "$APP/assets"
 xcrun --sdk iphonesimulator swiftc -sdk "$SDK" -target $TARGET -swift-version 5 -O -whole-module-optimization -parse-as-library \
   -module-name MalayCityLauncher -import-objc-header platform/ios/launcher/mc_launcher_swift.h -emit-object -o "$OUT/ui.o" \

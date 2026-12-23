@@ -14,9 +14,14 @@ on:
       devices:
         description: "Simulator names with commas between them, empty = the usual eight (example: iPhone 16e, iPad mini (A17 Pro))"
         default: ""
+      runner:
+        description: "Mac that runs the simulators"
+        type: choice
+        default: macos-latest
+        options: [macos-latest, macos-26-intel]
 
 concurrency:
-  group: ios-screens-${{ github.ref }}
+  group: ios-screens-${{ github.ref }}-${{ inputs.runner || 'macos-latest' }}
   cancel-in-progress: true
 
 permissions:
@@ -25,7 +30,7 @@ permissions:
 jobs:
   simulators:
     name: Interface on iPhone and iPad simulators
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
