@@ -2,9 +2,7 @@
 // S8c jambatan game surfing pemain sendiri (logik dalam teras surfing.cpp). Kenderaan di bawah ped = garis turun dari
 // 0.25 m sampai 2 m bawah tengah ped (client lama CPlayerPed::GetEntityUnderPlayer, CWorld::ProcessLineOfSight
 // kenderaan + objek; S12b: objek server bergerak = id 2000 + id objek). Offset = matriks kenderaan / objek songsang x
-// kedudukan ped. Kunci =
-// kedudukan ped ikut matriks kenderaan x offset, laju x y + pusing z dari kenderaan (client lama UpdateSurfing, R5
-// ApplySurfingPhysics). Panggil GTA ikut nama, tiada hook.
+// kedudukan ped. Kunci = ride_on (remote_gta.h), dipakai untuk pemain lain juga. Panggil GTA ikut nama, tiada hook.
 #include "../core/game.h"
 #include "remote_gta.h"
 
@@ -64,6 +62,7 @@ bool local_surf_probe(SurfProbe &s)
     CPlayerPed *p = walking_ped();
     if (!p)
         return false;
+    s.standing = p->GetIsStanding();
     const CVector pos = p->GetPosition();
     const CVector start(pos.x, pos.y, pos.z - 0.25f), end(pos.x, pos.y, pos.z - 2.0f);
     CColPoint col;
@@ -107,16 +106,22 @@ bool local_surf_lock(uint16_t vehicle, float x, float y, float z)
 {
     CPlayerPed *p = walking_ped();
     CPhysical *v = surf_entity(vehicle);
-    if (!p || !v)
-        return false;
-    const CVector pos = v->GetMatrix() * CVector(x, y, z);
+    return p && v && ride_on(p, v, CVector(x, y, z));
+}
+
+bool ride_on(CPed *ped, CPhysical *v, const CVector &offset)
+{
+    const CVector pos = v->GetMatrix() * offset;
     if (!finite(pos))
         return false;
-    p->SetPosition(pos);
-    // laju jatuh (z) ped kekal macam client lama; pusing z ikut kenderaan (R5 memcpy turn z)
-    p->m_vecMoveSpeed.x = v->m_vecMoveSpeed.x;
-    p->m_vecMoveSpeed.y = v->m_vecMoveSpeed.y;
-    p->m_vecTurnSpeed.z = v->m_vecTurnSpeed.z;
+    ped->SetPosition(pos);
+    ped->UpdateRwMatrix();
+    ped->UpdateRwFrame();
+    ped->RemoveAndAdd();  // sektor dunia tempat baru
+    // laju ke atas tak diberi: GTA anggap ped yang naik dengan laju sendiri sedang melompat (lif laju)
+    const CVector speed = v->m_vecMoveSpeed;
+    ped->SetMoveSpeed(speed.x, speed.y, speed.z < 0.0f ? speed.z : 0.0f);
+    ped->m_vecTurnSpeed.z = v->m_vecTurnSpeed.z;
     return true;
 }
 }  // namespace game

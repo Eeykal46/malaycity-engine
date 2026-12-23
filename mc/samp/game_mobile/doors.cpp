@@ -13,6 +13,7 @@
 #include "../core/pickups.h"
 #include "../core/player_state.h"
 #include "../core/samp_core.h"
+#include "../core/surfing.h"
 #include "../core/textdraws.h"
 #include "../core/object_edit.h"
 #include "../core/objects.h"
@@ -198,6 +199,15 @@ extern "C" void mc_samp_every_frame(void)
     apply_server_world();
     // pengesan crash: crash lepas ni = dalam GTA (dunia, fizik, render), backtrace tunjuk fungsi GTA
     mcsamp::trace_stage("GTA game process (after the SA-MP frame)");
+}
+
+// Hujung fizik CWorld::Process (pintu #156), sebelum kamera: sesiapa yang berdiri atas kenderaan / objek yang bergerak
+extern "C" void mc_samp_after_physics(void)
+{
+    if (!mc_samp_active())
+        return;
+    mcsamp::surf_after_physics();
+    mcsamp::game::remote_surf_after_physics();
 }
 
 // S12f hujung CGame::Process (pintu #46): entiti peta RemoveBuilding baru disorok sebelum dunia dilukis frame ni

@@ -3254,6 +3254,7 @@ bool local_surf_probe(SurfProbe &s)
     s = SurfProbe();
     if (P.dead || P.health <= 0.0f || InVehicle != 0xFFFF || EnterTarget != 0xFFFF)
         return false;
+    s.standing = true;
     const int i = surf_vehicle_under();
     if (!i)
     {

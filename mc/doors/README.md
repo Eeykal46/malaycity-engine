@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (155 pintu, 81 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan 24 Dis 2026)
+## Senarai pintu (156 pintu, 81 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan 24 Dis 2026)
 
 Asas SA-MP:
 
@@ -402,6 +402,13 @@ ujian `tools/gta_harness/vehicle_check.cpp`):
 | 153 | `Code/Vehicles/Automobile.cpp` | `CAutomobile::ProcessBuoyancy`, baris pertama | `MC_SAMP_STATUS(this, MC_STATUS_WATER);` | Vortex pemain lain terapung; GTA hanya apungkan yang pemain pandu, kalau tidak dia tenggelam dan enjin mati |
 | 154 | `Code/Vehicles/Heli.cpp` | `CHeli::ProcessControl` (lampu suluh) | `if (mc_samp_searchlight(this)) bDoSearchLight = true;` | Lampu suluh Police Maverick pemain lain (KEY_CROUCH dia) |
 | 155 | `Code/Vehicles/Planes.cpp` | `CPlane::ProcessControlInputs` | `bToggleLandingGear = mc_samp_landing_gear(this, bToggleLandingGear) != 0;` | Roda pendaratan dengan kekunci 2 macam PC. GTA mudah alih naikkan sendiri 30 m atas tanah dan turunkan sendiri; sekali kekunci 2 ditekan, pemain kawal sampai dia keluar |
+
+Berdiri atas kenderaan / objek yang bergerak, tepat di tempatnya macam SA-MP PC (24 Dis 2026; `mc/samp/core/surfing.cpp` +
+`mc/samp/game_mobile/surf_gta.cpp`, ujian `tools/gta_harness/surf_check.cpp`):
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 156 | `Code/Core/World.cpp` (fail sama dengan pintu #26 + #41 + #44 + #108) | `CWorld::Process`, selepas `ProcessAttachedEntities()` | `mc_samp_after_physics();` | Kenderaan dan objek sudah di tempat baru frame ni: kita dan pemain lain yang berdiri di atasnya diletak semula ikut offset (tempat hook PC A 0x100A4990). Tanpa ni pemain lain tertinggal 0.3 m pada 36 km/j dan 0.8 m pada 90 km/j. SA-MP OFF: pulang terus. |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

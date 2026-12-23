@@ -125,6 +125,10 @@ void mc_samp_enlarge_matrices(void);
 // objek SetPlayerAttachedObject diletak di tulang ped (client lama ProcessAttachedObjects).
 void mc_samp_peds_after_prerender(void);
 
+// CWorld::Process, selepas ProcessAttachedEntities (semua kenderaan + objek sudah di tempat baru frame ni, sebelum kamera):
+// pemain yang berdiri atas kenderaan / objek yang bergerak diletak tepat di atasnya. Tempat yang sama dengan SA-MP PC.
+void mc_samp_after_physics(void);
+
 // S12d CObject::Render, sebelum + selepas CEntity::Render: bahan objek server (tekstur / warna) ditukar untuk objek
 // ni sahaja lalu dipulihkan (geometri dikongsi model). object = CObject * (this).
 void mc_samp_object_render_begin(void *object);

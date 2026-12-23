@@ -218,17 +218,22 @@ void stop_going(CPed *ped)
 // offset sync setiap frame, laju = laju kenderaan, arah ikut sync. Kolisi ped dimatikan semasa menumpang (client lama
 // SetCollisionChecking(false)): kenderaan tak tolak ped, dan GTA tak mula jatuh (CEventInAir abaikan ped tanpa kolisi).
 // Offset tak sah (NaN / >= 100 m, wiki SA-MP "invisible" cheat) atau kenderaan tiada = gerak biasa ikut kedudukan sync.
+CPhysical *surf_target(const OnFoot &d)
+{
+    const bool offset_ok = std::isfinite(d.sx) && std::isfinite(d.sy) && std::isfinite(d.sz) &&
+                           std::fabs(d.sx) < 100.0f && std::fabs(d.sy) < 100.0f && std::fabs(d.sz) < 100.0f;
+    if (offset_ok && d.surf_id >= 1 && d.surf_id < 2000)
+        return mcsamp::game::vehicle_of(d.surf_id);
+    if (offset_ok && d.surf_id >= 2000 && d.surf_id < 4000)
+        return (CPhysical *)mcsamp::game::object_entity((uint16_t)(d.surf_id - 2000));  // S12b: objek server bergerak
+    return NULL;
+}
+
 bool surf_remote(uint16_t id, CPed *ped)
 {
     RemotePed &r = Remotes[id];
     const OnFoot &d = r.sync;
-    CPhysical *v = NULL;
-    const bool offset_ok = std::isfinite(d.sx) && std::isfinite(d.sy) && std::isfinite(d.sz) &&
-                           std::fabs(d.sx) < 100.0f && std::fabs(d.sy) < 100.0f && std::fabs(d.sz) < 100.0f;
-    if (offset_ok && d.surf_id >= 1 && d.surf_id < 2000)
-        v = mcsamp::game::vehicle_of(d.surf_id);
-    else if (offset_ok && d.surf_id >= 2000 && d.surf_id < 4000)
-        v = mcsamp::game::object_entity((uint16_t)(d.surf_id - 2000));  // S12b: objek server bergerak
+    CPhysical *v = surf_target(d);
     if (!v)
     {
         if (r.surfing)
@@ -238,8 +243,7 @@ bool surf_remote(uint16_t id, CPed *ped)
         }
         return false;
     }
-    const CVector pos = v->GetMatrix() * CVector(d.sx, d.sy, d.sz);
-    if (!std::isfinite(pos.x) || !std::isfinite(pos.y) || !std::isfinite(pos.z))
+    if (!mcsamp::game::ride_on(ped, v, CVector(d.sx, d.sy, d.sz)))
         return false;
     if (!r.surfing)
     {
@@ -248,8 +252,6 @@ bool surf_remote(uint16_t id, CPed *ped)
         // jalan / lari ke kedudukan sync lama dihentikan: ped berdiri atas kenderaan (task lalai berdiri)
         stop_going(ped);
     }
-    ped->SetPosition(pos);
-    ped->SetMoveSpeed(v->m_vecMoveSpeed);
     const float heading = heading_of(d);
     ped->SetHeading(heading);
     ped->m_fCurrentHeading = heading;
@@ -998,6 +1000,20 @@ void remote_process()
         move_remote((uint16_t)i, ped, now);
         weapon_remote_apply((uint16_t)i, ped, now);  // S5c: bidik selepas gerak (arah bidik menang)
         head_look_remote((uint16_t)i, ped, now);
+    }
+}
+
+void remote_surf_after_physics()
+{
+    for (int i = 0; i < Slots; ++i)
+    {
+        const RemotePed &r = Remotes[i];
+        if (!r.surfing || r.dead || r.seated)
+            continue;
+        CPed *ped = remote_ped((uint16_t)i);
+        CPhysical *v = ped && !ped->m_nPedFlags.bInVehicle ? surf_target(r.sync) : NULL;
+        if (v)
+            ride_on(ped, v, CVector(r.sync.sx, r.sync.sy, r.sync.sz));
     }
 }
 

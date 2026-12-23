@@ -28,12 +28,22 @@ constexpr uint16_t ObjectBase = 2000;      // S12b: id surf objek = MAX_VEHICLES
 struct Surf
 {
     bool active = false;
+    bool held = false;     // frame ni dikunci (kayu bedik dilepas): surf_after_physics letak semula
     uint16_t vehicle = 0;  // id surf sync: kenderaan 1..1999, objek ObjectBase + id
     int32_t model = 0;
     float x = 0.0f, y = 0.0f, z = 0.0f;
 };
 Surf S;
 unsigned Logs;
+
+// Benda yang dipijak pada hujung frame lepas, bergerak atau tidak. Bila ia mula bergerak, offset dari sini dipakai: masa teras
+// melihatnya, benda tu sudah bergerak satu frame dan ped belum
+struct Step
+{
+    uint16_t surface = 0;
+    float x = 0.0f, y = 0.0f, z = 0.0f;
+};
+Step Last;
 
 bool log_ok()
 {
@@ -82,6 +92,7 @@ void surf_object_destroyed(uint16_t id)
 
 bool surf_local_lock(const OnFoot &d)
 {
+    S.held = false;
     if (!S.active || (d.keys & KeyJump))
         return false;
     if (S.vehicle >= ObjectBase && !object_surfable((uint16_t)(S.vehicle - ObjectBase)))
@@ -108,7 +119,31 @@ bool surf_local_lock(const OnFoot &d)
         surf_local_reset("vehicle gone or vehicle task");
         return false;
     }
+    S.held = true;
     return true;
+}
+
+void surf_after_physics()
+{
+    if (S.active && S.held)
+    {
+        game::local_surf_lock(S.vehicle, S.x, S.y, S.z);
+        return;
+    }
+    uint16_t surface = S.active ? S.vehicle : 0;
+    game::SurfProbe p;
+    if (!surface && game::local_surf_probe(p) && p.standing)
+        surface = p.vehicle ? p.vehicle : p.object < ObjectBase ? (uint16_t)(ObjectBase + p.object) : 0;
+    Step step;
+    if (surface && game::local_surf_offset(surface, step.x, step.y, step.z) && offset_ok(step.x, step.y, step.z))
+        step.surface = surface;
+    Last = step;
+    if (S.active && step.surface)  // berjalan atas benda yang bergerak
+    {
+        S.x = step.x;
+        S.y = step.y;
+        S.z = step.z;
+    }
 }
 
 void surf_local_fill(OnFoot &d)
@@ -121,6 +156,8 @@ void surf_local_fill(OnFoot &d)
         found = p.vehicle;
     else if (probed && p.vehicle == 0 && p.object < ObjectBase && object_surfable(p.object))
         found = (uint16_t)(ObjectBase + p.object);  // S12b: objek bergerak di bawah ped
+    if (found != S.vehicle && !p.standing)
+        found = 0;  // masih di udara: dikunci sekarang = tergantung di atas bumbung
     if (!found)
     {
         if (S.active)
@@ -129,10 +166,11 @@ void surf_local_fill(OnFoot &d)
     else if (!S.active || found != S.vehicle)
     {
         // kenderaan baru di bawah: offset dikira sekali (kenderaan sama = offset dikekal, dikemas kini oleh kunci)
-        float x = 0.0f, y = 0.0f, z = 0.0f;
-        if (game::local_surf_offset(found, x, y, z) && offset_ok(x, y, z))
+        float x = Last.x, y = Last.y, z = Last.z;
+        if (Last.surface == found || (game::local_surf_offset(found, x, y, z) && offset_ok(x, y, z)))
         {
             S.active = true;
+            S.held = !d.lr && !d.ud;
             S.vehicle = found;
             S.model = p.model;
             S.x = x;

@@ -1,7 +1,7 @@
 // C++, mc/samp/core/surfing.h, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
 // S8c surfing kenderaan (SENARAI_SAMP S8): pemain sendiri berdiri atas kenderaan SA-MP yang bergerak.
-// - Setiap frame berjalan kaki: kenderaan di bawah ped (ada pemandu, atau gerabak keretapi 569 / 570, dalam 30 m) =
-//   menumpang. Kayu bedik dilepas = ped dikunci pada kenderaan (kedudukan ikut offset, laju ikut kenderaan); kayu bedik
+// - Setiap frame berjalan kaki: kenderaan yang dipijak ped (ada pemandu, atau gerabak keretapi 569 / 570, dalam 30 m) =
+//   menumpang; masih jatuh ke atasnya = belum (SA-MP PC: benda yang dipijak). Kayu bedik dilepas = ped dikunci pada kenderaan (kedudukan ikut offset, laju ikut kenderaan); kayu bedik
 //   ditekan = offset dikira semula (berjalan atas kenderaan). Lompat = henti.
 // - Sync on-foot 207: id kenderaan + offset ped dalam ruang kenderaan (server: GetPlayerSurfingVehicleID).
 // - Henti juga bila naik kenderaan, mati, SetPlayerPos / SetPlayerPosFindZ, kenderaan dibuang (macam R5).
@@ -20,6 +20,9 @@ struct OnFoot;
 // Sebelum sync dibaca setiap frame berjalan kaki (client lama UpdateSurfing): true = ped dipindah ke atas kenderaan,
 // baca semula kedudukan.
 bool surf_local_lock(const OnFoot &d);
+// Hujung fizik GTA setiap frame (pintu mc_samp_after_physics, tempat SA-MP PC letak dia): kenderaan sudah di tempat baru,
+// ped yang dikunci diletak semula, kalau tidak dia nampak tertinggal satu frame (0.4 m pada 90 km/j).
+void surf_after_physics();
 // Lepas sync dibaca (client lama ProcessSurfing): cari kenderaan di bawah ped, isi surf_id + sx sy sz dalam sync.
 void surf_local_fill(OnFoot &d);
 void surf_local_reset(const char *why);   // henti menumpang (log sekali bila sedang menumpang)

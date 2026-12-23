@@ -451,13 +451,14 @@ struct SurfProbe
     int32_t model = 0;
     float distance = 0.0f;  // m, tengah kenderaan ke ped
     uint16_t object = 0xFFFF;  // S12b: objek server di bawah ped (bila bukan kenderaan), 0xFFFF = tiada
+    bool standing = false;     // kaki ped memijak sesuatu (GTA bIsStanding), bukan sedang jatuh / melompat
 };
 // false = ped tiada / tak berjalan kaki / sedang naik atau keluar kenderaan (R5: task naik / keluar = henti surfing)
 bool local_surf_probe(SurfProbe &s);
 // S12b: id = id surf sync (1..1999 kenderaan, 2000 + id objek server untuk objek)
 bool local_surf_offset(uint16_t vehicle, float &x, float &y, float &z);  // false = kenderaan / objek / ped tiada
-// kunci ped pada kenderaan: kedudukan = matriks kenderaan x offset, laju x y + pusing z ikut kenderaan (client lama
-// UpdateSurfing bila kayu bedik dilepas). false = kenderaan / ped tiada atau task naik / keluar kenderaan
+// kunci ped pada kenderaan: kedudukan = matriks kenderaan x offset, laju + pusing z ikut kenderaan (SA-MP PC). false =
+// kenderaan / ped tiada atau task naik / keluar kenderaan
 bool local_surf_lock(uint16_t vehicle, float x, float y, float z);
 
 // ---- S8e keretapi (client R5: CVehicle::CVehicle cabang keretapi + gerabak, CVehiclePool::ProcessWaitingList /

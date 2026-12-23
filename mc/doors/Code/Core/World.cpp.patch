@@ -16,7 +16,15 @@
      AdvanceCurrentScanCode();
  
      ms_iProcessLineNumCrossings = 0;
-@@ -1951,6 +1953,7 @@
+@@ -1850,6 +1852,7 @@
+     g_ikChainMan.Update(CTimer::GetTimeStepInSeconds());
+ 
+     ProcessAttachedEntities();
++    mc_samp_after_physics();
+ 
+     pNode = ms_listMovingEntityPtrs.GetHeadPtr();
+     while (pNode)
+@@ -1951,6 +1954,7 @@
              pPed->GetPedIntelligence()->ProcessAfterPreRender();
          }
      }
@@ -24,7 +32,7 @@
  }
  
  // For when the scan code wraps (AdvanceCurrentScanCode), so that an old stamp can't pass for the new code
-@@ -3212,6 +3215,7 @@
+@@ -3212,6 +3216,7 @@
          }
      }
  
