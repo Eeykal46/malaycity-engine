@@ -37,7 +37,7 @@ masalah sebelum push. Apa yang lapisan Android / PC mesti buat: `docs/PELAN_FASA
 **Uji tanpa telefon**
 - Tempatan di Linux: client ujian = `tools/net_test/build.sh`, ujian luar talian = `tools/net_test/offline_checks.sh` (~90 saat; CI guna skrip
   yang sama). CPU telefon: job CI `arm64` (mesin ARM sebenar) + `armv7` (emulator), `phase=arm` = dua job tu sahaja; di Linux biasa pun boleh, cara
-  dalam `offline_checks.sh`. Kod GTA sebenar = `tools/gta_harness/run.sh <folder> <ujian>` (11 ujian: camera, sound, actor, entity, touch, radar, vehicle, remote,
+  dalam `offline_checks.sh`. Kod GTA sebenar = `tools/gta_harness/run.sh <folder> <ujian>` (10 ujian: camera, sound, actor, entity, touch, radar, vehicle, remote,
   enter, surf `_check`; ped, kenderaan dan fizik GTA sebenar tanpa fail data); fuzz = `tools/fuzz_check/build.sh <folder>`;
   jambatan arm64 = `tools/compile_check/check_a64.sh <fail>`; UI = `tools/layout_check` (semua saiz skrin) + `tools/demo/check_*.py`. Butiran
   `tools/README.md`.

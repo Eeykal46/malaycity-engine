@@ -2916,7 +2916,7 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Log build 162: gambar keluar (15/15 titik), 60 FPS, memori <= 378 MB, tiada crash. Skrin hitam SELESAI.
 - Commit: 3919ead (radar, latar belakang, fungsi khas kenderaan), 68f1dc9 (jalan kaki), 57f674f (naik / turun), 66cdfdd (berdiri atas kereta). Pintu #151-#156.
 - Senarai penuh + angka sebelum / selepas: docs/SAMP_TERTINGGAL.md J. Apa user patut cuba: mc/samp/test/UJIAN_AKHIR.md "Pusingan 3".
-- Pelajaran: baca kod sahaja tak cukup. Bila paket pemain lain buatan dijalankan atas kod GTA sebenar dan jaraknya diukur, 12 pepijat keluar yang tak nampak dalam dua
+- Pelajaran: baca kod sahaja tak cukup. Bila paket pemain lain buatan dijalankan atas kod GTA sebenar dan jaraknya diukur, 13 pepijat keluar yang tak nampak dalam dua
   semakan semula sebelum ni. Punca yang sama berulang: paket / data LAMA masih dipakai selepas keadaan bertukar (207 lama selepas naik kereta, 200 lama selepas turun).
 - CI 66cdfdd: iOS 51453415704 (build 169, IPA 17713837712, dSYM 17713673191, unit gagal 0), GTA code 51453415821, SA-MP test 51453415702. Semua lulus.
 - Mac arm64 GitHub kosong semula pagi ni (run biasa dapat terus).
