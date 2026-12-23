@@ -25,6 +25,7 @@
 #include "Code/Objects/Object.h"
 #include "Code/Core/player.h"
 #include "Code/Event/Events.h"
+#include "Code/FrontEnd/MobileMenu.h"
 #include "Code/FrontEnd/Radar.h"
 #include "Code/FrontEnd/TouchInterface.h"
 #include "Code/ModelInfo/ModelInfo.h"
@@ -62,6 +63,7 @@ constexpr uint32 GroundCheckMs = 200;
 constexpr uint32 SilentMs = 1000;  // tiada paket selama ni (lag, AFK): berdiri di kedudukan terakhir
 constexpr uint8_t SpecialDuck = 1;        // SPECIAL_ACTION_DUCK
 constexpr uint16_t KeyFire = 4, KeySprint = 8, KeyEnterExit = 16, KeyJump = 32, KeyAim = 128;
+constexpr int32 PedBlipSize = 3, MarkerSize = 2;  // PC: 0187 = 3 (dalam strim), 0168 = 2 (luar strim)
 char BlipOwner[] = "samp";
 
 struct RemotePed
@@ -120,16 +122,44 @@ void clear_blip(int32 &blip)
     blip = 0;
 }
 
+// GTA abaikan warna yang diberi masa blip dicipta (ped = merah ancaman, koordinat = kuning destinasi), jadi warna SA-MP
+// ditulis selepas tu, macam client PC (0165 warna, 0168 saiz). Alfa warna dipakai: 20 = hampir tak nampak (pasukan lawan
+// dalam mini game), FF = penuh. -1 = 250 slot radar penuh: tiada blip.
+void dress_blip(int32 &blip, uint32 rgba, int32 size)
+{
+    if (blip == -1)
+        blip = 0;
+    if (!blip)
+        return;
+    CRadar::ChangeBlipColour(blip, rgba);
+    CRadar::ChangeBlipScale(blip, size);
+}
+
+// Blip yang dibuat masa peta jeda terbuka dipaksa saiz 1 oleh GTA; saiz SA-MP dipasang semula bila peta ditutup
+void blip_sizes_after_map()
+{
+    static bool map_open = false;
+    const bool was_open = map_open;
+    map_open = gMobileMenu.DisplayingMap;
+    if (!was_open || map_open)
+        return;
+    for (RemotePed &r : Remotes)
+    {
+        if (r.blip)
+            CRadar::ChangeBlipScale(r.blip, PedBlipSize);
+        if (r.marker)
+            CRadar::ChangeBlipScale(r.marker, MarkerSize);
+    }
+}
+
 void set_ped_blip(uint16_t id, CPed *ped)
 {
     RemotePed &r = Remotes[id];
     clear_blip(r.blip);
     if (!ped || !blip_visible(r.color))
         return;
-    r.blip = CRadar::SetEntityBlip(BLIPTYPE_CHAR, CPools::GetPedPool().GetIndex(ped), r.color | 0xFF,
-                                   BLIPDISPLAY_BLIPONLY, BlipOwner);
-    if (r.blip)
-        CRadar::ChangeBlipScale(r.blip, 2);
+    r.blip = CRadar::SetEntityBlip(BLIPTYPE_CHAR, CPools::GetPedPool().GetIndex(ped), 0, BLIPDISPLAY_BLIPONLY, BlipOwner);
+    dress_blip(r.blip, r.color, PedBlipSize);
 }
 
 eMoveState move_state(float speed, uint16_t keys)
@@ -707,8 +737,13 @@ void remote_color(uint16_t id, uint32_t rgba)
 {
     if (id >= Slots)
         return;
-    Remotes[id].color = rgba;
+    RemotePed &r = Remotes[id];
+    r.color = rgba;
     set_ped_blip(id, remote_ped(id));
+    if (r.marker && blip_visible(rgba))
+        dress_blip(r.marker, rgba, MarkerSize);
+    else
+        clear_blip(r.marker);
 }
 
 void remote_marker(uint16_t id, bool show, float x, float y, float z, uint32_t rgba)
@@ -721,11 +756,9 @@ void remote_marker(uint16_t id, bool show, float x, float y, float z, uint32_t r
         clear_blip(r.marker);
         return;
     }
-    if (r.marker)
-        clear_blip(r.marker);
-    r.marker = CRadar::SetCoordBlip(BLIPTYPE_COORDS, CVector(x, y, z), rgba | 0xFF, BLIPDISPLAY_BLIPONLY, BlipOwner);
-    if (r.marker)
-        CRadar::ChangeBlipScale(r.marker, 2);
+    clear_blip(r.marker);
+    r.marker = CRadar::SetCoordBlip(BLIPTYPE_COORDS, CVector(x, y, z), 0, BLIPDISPLAY_BLIPONLY, BlipOwner);
+    dress_blip(r.marker, rgba, MarkerSize);
 }
 
 bool remote_give_up_marker()
@@ -797,6 +830,7 @@ bool remote_die(uint16_t id)
 void remote_process()
 {
     const uint32 now = now_ms();
+    blip_sizes_after_map();
     head_look_local(now);
     for (int i = 0; i < Slots; ++i)
     {
@@ -827,6 +861,7 @@ void remote_process()
             turret_remote_apply((uint16_t)i, ped);               // S9h: turret Rhino / bomba / SWAT
             continue;
         }
+        ped->m_nPedFlags.bDontRender = false;  // kapal terbang yang meletup sorok orang di dalamnya (CPlane::BlowUpCar)
         if (!r.has_sync)
             continue;
         CPedIntelligence *in = ped->GetPedIntelligence();

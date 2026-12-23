@@ -33,7 +33,7 @@ struct CarState
     uint32_t dot_checked = 0;
     uint32_t ground_checked = 0;
     int8_t proofs = -1;               // kebal sekarang: -1 belum dipasang, 0 tak, 1 kebal
-    bool dead_seen = false;           // mati / tenggelam sudah diurus (RPC 136 sekali sehayat)
+    bool dead_seen = false;           // mati / tenggelam sudah diurus
     bool wrecked = false;             // musnah: bangkai dibuang selepas WreckRemoveMs
     uint32_t wrecked_at = 0;
 };
@@ -45,6 +45,7 @@ game::VehicleDamage DamageLast;
 uint32_t DamageCheckTime;
 unsigned DamageSent, DeathLogs;
 uint16_t LastDriven = NoVehicle;  // kenderaan terakhir kita pandu: hanya itu yang kita lapor mati
+uint16_t Driving = NoVehicle;     // frame lepas
 uint16_t ProofsLogId = NoVehicle;  // log kebal pemandu kita (sekali setiap tukar)
 
 bool valid_id(uint16_t id)
@@ -300,8 +301,9 @@ void vehicle_state_process(uint32_t now)
             mc_samp_log("vehicle %u: we drive it, it can be damaged (invulnerable off)", (unsigned)driving);
         ProofsLogId = driving;
     }
-    if (driving != NoVehicle)
+    if (driving != NoVehicle && driving != Driving)
         LastDriven = driving;
+    Driving = driving;
     for (int i = 1; i < MaxVehicles; ++i)
     {
         const uint16_t id = (uint16_t)i;
@@ -331,7 +333,7 @@ void vehicle_state_process(uint32_t now)
             if (s.dot)
                 game::vehicle_dot(id, false);
             s.dot = false;
-            if (!s.dead_seen)
+            if (!s.dead_seen || id == LastDriven)  // PC: sekali setiap kali kita jadi pemandu terakhir
             {
                 s.dead_seen = true;
                 vehicle_died(id, dead == 2);
@@ -343,6 +345,9 @@ void vehicle_state_process(uint32_t now)
             }
             continue;  // tenggelam: kekal sehingga server respawn (R5)
         }
+        s.dead_seen = false;  // server angkat dia keluar dari air: tenggelam lagi = lapor lagi
+        if (id == driving)
+            LastDriven = id;
         game::vehicle_engine_lights(id, s.engine, s.lights, manual);
         if (s.objective != s.objective_shown)
         {
@@ -365,7 +370,7 @@ void vehicle_state_disconnected()
 {
     for (CarState &s : Cars)
         s = CarState();
-    DamageId = ProofsLogId = LastDriven = NoVehicle;
+    DamageId = ProofsLogId = LastDriven = Driving = NoVehicle;
     DamageCheckTime = 0;
     DamageSent = DeathLogs = 0;
 }

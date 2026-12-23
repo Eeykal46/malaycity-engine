@@ -20,6 +20,10 @@ RakClientInterface *client();
 // Hantar RPC client -> server (HIGH_PRIORITY, saluran 0, macam client lama). false kalau tiada RakClient.
 bool send_rpc(int *id, RakNet::BitStream &bs, PacketReliability reliability);
 
+// Hantar paket client -> server (HIGH_PRIORITY). Semua paket lalu sini, bukan client()->Send: lepas app ditinggalkan, sync
+// dibuang dan yang RELIABLE ditahan sampai server terbukti masih kenal kita (network.cpp AwayMs).
+bool send_packet(RakNet::BitStream &bs, PacketReliability reliability, char channel);
+
 // Daftar RPC pemain sendiri (local_player.cpp). Dipanggil sekali bila RakClient dicipta.
 void register_player_rpcs(RakClientInterface *k);
 struct Player;

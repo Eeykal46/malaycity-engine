@@ -3,7 +3,8 @@
 # Fasa S1: sambung, ClientCheck, skor (RPC 155), WorldTime, pemain lain masuk / keluar, gmx + sambung semula.
 # Fasa S2: pilih kelas (bot tekan butang), spawn ditolak, spawn, RPC skrip pemain sendiri (langkah 1-14 mc_test.pwn),
 # SetSpawnInfo + SpawnPlayer, mati + spawn semula, ForceClassSelection + pilih kelas semula.
-# Keluar 1 kalau ada yang gagal. Log: server.log, client_a.log, client_b.log, client_c.log.
+# App ditinggalkan di latar: proses client dibekukan (macam iOS), sekejap dan lama.
+# Keluar 1 kalau ada yang gagal. Log: server.log, client_a.log, client_b.log, client_c.log, client_f.log.
 set -u
 DIR=$(cd "$(dirname "$0")" && pwd)
 cd Server || exit 2
@@ -45,13 +46,22 @@ rc=0
   "log:respawn: spawn again" "log:ForceClassSelection" \
   "log:respawn: class selection (ForceClassSelection)" "fake:play_sound 1052" "fake:play_sound 1053" \
   > client_c.log 2>&1 || rc=$?
+# F beku 6 s: server masih kenal dia, sambungan sama. Beku 25 s: server lepaskan selepas 10 s, dia sambung semula sendiri dan
+# spawn lagi.
+./build/samp_test 127.0.0.1 7777 Test_F 80 bot_spawn connected spawn:2 "log:network: still connected after 6." \
+  "count:2:RakNet connected (slot" "notice:Reconnecting" > client_f.log 2>&1 &
+F=$!
+sleep 14; kill -STOP $F; sleep 6; kill -CONT $F
+sleep 8; kill -STOP $F; sleep 25; kill -CONT $F
+rf=0; wait $F || rf=$?
 kill $SERVER 2>/dev/null
-for f in server.log client_a.log client_b.log client_c.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
+for f in server.log client_a.log client_b.log client_c.log client_f.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
 {
-  grep -h "^CHECK\|checks failed" client_a.log client_b.log client_c.log
-  grep -h "^SUMMARY: " client_a.log client_b.log client_c.log | sort | uniq -c
+  grep -h "^CHECK\|checks failed" client_a.log client_b.log client_c.log client_f.log
+  grep -h "^SUMMARY: " client_a.log client_b.log client_c.log client_f.log | sort | uniq -c
   "$DIR/check_server_log.sh" server.log "$DIR/phase/s2.server"
+  "$DIR/check_server_log.sh" server.log "$DIR/phase/resume.server"
 } | tee checks.txt
 echo "$(grep -c "PASS$" checks.txt) checks passed, failed:"
 grep "FAIL$\|SUMMARY" checks.txt || echo "none"
-test $ra -eq 0 && test $rb -eq 0 && test $rc -eq 0 && ! grep -q "FAIL$" checks.txt
+test $ra -eq 0 && test $rb -eq 0 && test $rc -eq 0 && test $rf -eq 0 && ! grep -q "FAIL$" checks.txt

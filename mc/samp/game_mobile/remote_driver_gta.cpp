@@ -11,9 +11,12 @@
 // 4. kipas heli: tiada pusingan mula, bilah yang mencederakan, angin dan habuk;
 // 5. roda depan masa laju: GTA kecilkan sudutnya supaya tayar tak gelincir, untuk pemain sahaja (steer_limit);
 // 6. bahagian bergerak (forklift, jentolak, dumper, Packer, lori tunda, traktor, Andromada, lori simen): PC gerakkan
-//    ikut KEY_ANALOG_UP / DOWN dalam sync 200 dia. Pemain sendiri: butang GTA mudah alih gerakkan sampai habis, jadi
-//    kekunci dikira dari arah gerakan sebenar.
-// 1-4: status ditukar sekejap oleh pintu MC_SAMP_STATUS (mc/doors/mc_doors.h), dipulihkan bila fungsi GTA tu pulang.
+//    ikut KEY_ANALOG_UP / DOWN dalam sync 200 dia, dalam ProcessControl supaya kereta / orang di atasnya ikut naik.
+//    Pemain sendiri: butang GTA mudah alih gerakkan sampai habis, jadi kekunci dikira dari arah gerakan sebenar.
+//    Andromada + lori simen tiada butang dalam GTA mudah alih: diberi butang yang sama (WIDGET_AUTO_HYDRAULICS);
+// 7. lampu suluh Police Maverick: hidup / mati dengan KEY_CROUCH dia (PC: HornJustDown);
+// 8. Vortex di atas air: GTA apungkan untuk pemain sahaja, kalau tidak dia dikira tenggelam.
+// 1-4, 8: status ditukar sekejap oleh pintu MC_SAMP_STATUS (mc/doors/mc_doors.h), dipulihkan bila fungsi GTA tu pulang.
 #include "../core/game.h"
 #include "mc_doors.h"
 #include "remote_gta.h"
@@ -22,6 +25,7 @@
 #include "Code/Core/ModelIds.h"
 #include "Code/Core/SurfaceTable.h"
 #include "Code/Core/Timer.h"
+#include "Code/FrontEnd/TouchInterface.h"
 #include "Code/Peds/Ped.h"
 #include "Code/Vehicles/Automobile.h"
 #include "Code/Vehicles/Bike.h"
@@ -40,8 +44,12 @@ constexpr float OnFireHealth = 250.0f;  // VEHICLE_HEALTH_ON_FIRE
 constexpr int BlownInTheAir = 2;        // CAutomobile::m_statusWhenEngineBlown
 constexpr float Radian = 3.14159265f / 180.0f;
 constexpr float Wheels = 4.0f;
-constexpr uint16_t KeyAnalogUp = 2048, KeyAnalogDown = 4096;
+constexpr uint16_t KeyHorn = 2, KeyAnalogUp = 2048, KeyAnalogDown = 4096;
 constexpr float StickMax = 128.0f;  // PAD_STICK_MAX
+constexpr int VehicleSlots = 2000;  // MAX_VEHICLES 0.3.7
+
+bool SearchLight[VehicleSlots];
+bool CementOn;  // lori simen kita: tong berpusing laju
 
 bool remote_driven(const CVehicle *v)
 {
@@ -67,7 +75,65 @@ bool moving_part_model(int32 model)
         return false;
     }
 }
+
+// Kayu kanan pad PC = KEY_ANALOG_DOWN +128, KEY_ANALOG_UP -128. Kadar sama dengan CAutomobile::UpdateMovingCollision /
+// TowTruckControl; lori tunda tak sambung kereta di sini (treler ikut sync dia). true = bergerak
+bool move_part(CAutomobile *a, uint16_t keys)
+{
+    const int32 model = a->GetModelIndex();
+    const float stick = (keys & KeyAnalogDown) ? StickMax : (keys & KeyAnalogUp) ? -StickMax : 0.0f;
+    const float step = CTimer::GetTimeStep();
+    const int32 now = a->m_nSuspensionHydraulics, limit = DEFAULT_COLLISION_EXTENDLIMIT;
+    int32 next = now;
+    if (model == MODEL_TOWTRUCK || model == MODEL_TRACTOR)
+    {
+        next += (int32)((stick > 0.0f ? 6.0f : 2.0f) * stick * step);
+        next = std::min(std::max(next, 0), (int32)TOWTRUCK_HOIST_DOWN_LIMIT);
+        if (a->m_pVehicleBeingTowed)
+            next = std::max(next, (int32)TOWTRUCK_HOIST_UP_LIMIT);
+        a->m_nSuspensionHydraulics = (UInt16)next;
+        return next != now;
+    }
+    if (model == MODEL_CEMENT)
+        next += stick < 0.0f ? (int32)(-2.0f * stick * 10.0f * step / StickMax)
+                             : -(int32)((stick + 100.0f) * 10.0f * step / StickMax);
+    else
+        next += (int32)(stick * (model == MODEL_FORKLIFT && stick < 0.0f ? 20.0f : 10.0f) * step / StickMax);
+    next = std::min(std::max(next, 0), limit);
+    if (next == now)
+        return false;
+    a->UpdateMovingCollision(((float)next + 0.5f) / (float)limit);  // cabang skrip GTA untuk kereta misi
+    return true;
+}
 }  // namespace
+
+// Pintu CAutomobile::ProcessControl. 0 = tak bergerak: GTA sendiri kosongkan laju sentuhan
+extern "C" int mc_samp_moving_part(void *vehicle)
+{
+    CVehicle *v = (CVehicle *)vehicle;
+    if (!moving_part_model(v->GetModelIndex()) || !mc_samp_on() || !remote_driven(v))
+        return 0;
+    const int32_t driver = mcsamp::game::remote_id_of(v->pDriver);
+    return move_part((CAutomobile *)v, mcsamp::game::remote_drive_keys((uint16_t)driver)) ? 1 : 0;
+}
+
+extern "C" unsigned int mc_samp_part_button(unsigned int model)
+{
+    return model == MODEL_ANDROM && mc_samp_on() ? MODEL_PACKER : model;
+}
+
+extern "C" int mc_samp_searchlight(void *heli)
+{
+    const CVehicle *v = (const CVehicle *)heli;
+    if (v->GetModelIndex() != MODEL_POLMAV || !mc_samp_on())
+        return 0;
+    const uint16_t id = mcsamp::game::vehicle_id_of(v);
+    if (id >= VehicleSlots || !SearchLight[id])
+        return 0;
+    if (!remote_driven(v))
+        SearchLight[id] = false;  // dia keluar: lampu mati (GTA sama)
+    return SearchLight[id] ? 1 : 0;
+}
 
 extern "C" int mc_samp_status_begin(void *vehicle, int mode, int *set)
 {
@@ -84,6 +150,8 @@ extern "C" int mc_samp_status_begin(void *vehicle, int mode, int *set)
     }
     else
     {
+        if (mode == MC_STATUS_WATER && v->GetModelIndex() != MODEL_VORTEX)
+            return -1;
         if (!remote_driven(v) || (mode == MC_STATUS_ROTOR && mcsamp::game::engine_off(mcsamp::game::vehicle_id_of(v))))
             return -1;
         *set = mode == MC_STATUS_SOUND ? STATUS_PHYSICS : STATUS_PLAYER;
@@ -153,36 +221,11 @@ float steer_limit(CVehicle *v, float angle)
     return std::min(std::asin(std::min(grip / (speed * speed), 1.0f)) / lock, 1.0f);
 }
 
-// Setiap frame, kenderaan yang dipandu pemain lain: kayu kanan pad PC = KEY_ANALOG_DOWN +128, KEY_ANALOG_UP -128. Kadar
-// sama dengan CAutomobile::UpdateMovingCollision / TowTruckControl; lori tunda tak sambung kereta di sini (treler ikut
-// sync dia)
-void moving_part_remote_frame(CVehicle *v, uint16_t keys)
+void searchlight_remote_keys(const CVehicle *v, uint16_t before, uint16_t now)
 {
-    const int32 model = v->GetModelIndex();
-    if (!moving_part_model(model) || v->GetBaseVehicleType() != VEHICLE_TYPE_CAR)
-        return;
-    CAutomobile *a = (CAutomobile *)v;
-    const float stick = (keys & KeyAnalogDown) ? StickMax : (keys & KeyAnalogUp) ? -StickMax : 0.0f;
-    const float step = CTimer::GetTimeStep();
-    const int32 now = a->m_nSuspensionHydraulics, limit = DEFAULT_COLLISION_EXTENDLIMIT;
-    int32 next = now;
-    if (model == MODEL_TOWTRUCK || model == MODEL_TRACTOR)
-    {
-        next += (int32)((stick > 0.0f ? 6.0f : 2.0f) * stick * step);
-        next = std::min(std::max(next, 0), (int32)TOWTRUCK_HOIST_DOWN_LIMIT);
-        if (a->m_pVehicleBeingTowed)
-            next = std::max(next, (int32)TOWTRUCK_HOIST_UP_LIMIT);
-        a->m_nSuspensionHydraulics = (UInt16)next;
-        return;
-    }
-    if (model == MODEL_CEMENT)
-        next += stick < 0.0f ? (int32)(-2.0f * stick * 10.0f * step / StickMax)
-                             : -(int32)((stick + 100.0f) * 10.0f * step / StickMax);
-    else
-        next += (int32)(stick * (model == MODEL_FORKLIFT && stick < 0.0f ? 20.0f : 10.0f) * step / StickMax);
-    next = std::min(std::max(next, 0), limit);
-    if (next != now)  // cabang skrip GTA untuk kereta misi (CONTROL_MOVABLE_VEHICLE_PART)
-        a->UpdateMovingCollision(((float)next + 0.5f) / (float)limit);
+    const uint16_t id = vehicle_id_of(v);
+    if (v->GetModelIndex() == MODEL_POLMAV && id < VehicleSlots && (now & KeyHorn) && !(before & KeyHorn))
+        SearchLight[id] = !SearchLight[id];
 }
 
 // local_incar: sekali setiap frame GTA (dipanggil lebih dari sekali = nilai sama)
@@ -198,15 +241,30 @@ uint16_t moving_part_local_keys(CVehicle *v)
         Last = NULL;
         return 0;
     }
-    const int32 value = ((CAutomobile *)v)->m_nSuspensionHydraulics;
+    CAutomobile *a = (CAutomobile *)v;
     const uint32 frame = CTimer::m_FrameCounter;
     if (Last == v && LastFrame == frame)
         return Keys;
-    const int32 moved = Last == v ? value - LastValue : 0;
     if (model == MODEL_CEMENT)
-        Keys = moved > 0 ? KeyAnalogUp : 0;  // turun sendiri bila butang dilepas
-    else
-        Keys = moved > 0 ? KeyAnalogDown : moved < 0 ? KeyAnalogUp : 0;
+    {
+        // PC: numpad 8 ditahan = tong laju, dilepas = perlahan semula. Telefon: butang hidup / mati. GTA kurangkan nilai ni
+        // setiap frame bila kayu tak ditekan (UpdateMovingCollision), jadi ditambah lebih
+        if (Last != v)
+            CementOn = false;
+        if (CTouchInterface::IsReleased(CTouchInterface::WIDGET_AUTO_HYDRAULICS, NULL, 2) == true)
+            CementOn = !CementOn;
+        if (CementOn)
+            a->m_nSuspensionHydraulics =
+                (UInt16)std::min((int32)a->m_nSuspensionHydraulics + (int32)(28.0f * CTimer::GetTimeStep()),
+                                 (int32)DEFAULT_COLLISION_EXTENDLIMIT);
+        Keys = CementOn ? KeyAnalogUp : 0;
+        Last = v;
+        LastFrame = frame;
+        return Keys;
+    }
+    const int32 value = a->m_nSuspensionHydraulics;
+    const int32 moved = Last == v ? value - LastValue : 0;
+    Keys = moved > 0 ? KeyAnalogDown : moved < 0 ? KeyAnalogUp : 0;
     Last = v;
     LastValue = value;
     LastFrame = frame;

@@ -1,6 +1,14 @@
 --- a/src/Code/Core/Pad.cpp
 +++ b/src/Code/Core/Pad.cpp
-@@ -1541,6 +1541,7 @@
+@@ -1087,6 +1087,7 @@
+             // the vehicles whose special part the hydraulics button moves: the dumper, packer, dozer, tow truck,
+             // forklift and tractor
+             uint32 nModelIndex = pAutomobile->GetModelIndex();
++            nModelIndex = mc_samp_part_button(nModelIndex);
+             switch (nModelIndex)
+             {
+             case MODEL_DUMPER:
+@@ -1541,6 +1542,7 @@
  
  int16 CPad::GetBrake()
  {
@@ -8,7 +16,7 @@
      if (DisablePlayerControls || bTrainPassenger)
          return 0;
  
-@@ -1870,6 +1871,7 @@
+@@ -1870,6 +1872,7 @@
  
  int16 CPad::GetAccelerate()
  {

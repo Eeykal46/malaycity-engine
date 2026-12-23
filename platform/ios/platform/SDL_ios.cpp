@@ -596,9 +596,11 @@ static int SDLCALL AppEvents(void *userdata, SDL_Event *event)
             WasAndroidPaused = 1;
         }
         ParkGLThread();
+        mc_ios_background_time(mc_samp_active() != 0);  // sambungan server terus dijawab ~30 s
         mc_ios_log("app moved to background");
         break;
     case SDL_APP_DIDENTERFOREGROUND:
+        mc_ios_background_time(false);
         SDL_AtomicSet(&InBackground, 0);
         QueueEvent(NV_EVENT_RESUME);
         mc_ios_log("app back in foreground");

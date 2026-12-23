@@ -166,8 +166,7 @@ void chat_send(const char *utf8)
             bs.Write(length);
             if (length)
                 bs.Write(args, length);
-            if (client())
-                client()->Send(&bs, HIGH_PRIORITY, RELIABLE, 0);
+            send_packet(bs, RELIABLE, 0);
             mc_samp_log("/rcon sent (%u bytes)", (unsigned)length);
             return;
         }

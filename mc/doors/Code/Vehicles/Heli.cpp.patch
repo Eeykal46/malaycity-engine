@@ -1,6 +1,14 @@
 --- a/src/Code/Vehicles/Heli.cpp
 +++ b/src/Code/Vehicles/Heli.cpp
-@@ -525,6 +525,7 @@
+@@ -205,6 +205,7 @@
+             bFireSearchLightGun = false;
+         }
+ 
++        if (mc_samp_searchlight(this)) bDoSearchLight = true;
+         if (m_nPhysicalFlags.bIsInWater)
+             bDoSearchLight = bFireSearchLightGun = false;
+ 
+@@ -525,6 +526,7 @@
  
  void CHeli::ProcessFlyingCarStuff()
  {
@@ -8,7 +16,7 @@
      bool bDoRotorWooop = false;
  
      if (GetStatus() == STATUS_PLAYER || GetStatus() == STATUS_PHYSICS || GetStatus() == STATUS_PLAYER_REMOTE)
-@@ -816,6 +817,7 @@
+@@ -816,6 +818,7 @@
  
  void CHeli::InitHelis()
  {

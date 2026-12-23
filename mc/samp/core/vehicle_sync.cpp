@@ -161,8 +161,7 @@ bool nearest(const game::UnoccupiedState &s)
 // (client lama UNOCCUPIED_SYNC_DATA 67 bait, open.mp PlayerUnoccupiedSync::read)
 void send_unoccupied(uint16_t id, uint8_t seat, game::Unoccupied d)
 {
-    RakClientInterface *k = client();
-    if (!k || !orthonormal(d) || !position_ok(d.x, d.y, d.z) || !finite3(d.vx, d.vy, d.vz) ||
+    if (!client() || !orthonormal(d) || !position_ok(d.x, d.y, d.z) || !finite3(d.vx, d.vy, d.vz) ||
         !finite3(d.tx, d.ty, d.tz) || !std::isfinite(d.health))
         return;  // client lama: jangan hantar NaN
     RakNet::BitStream bs;
@@ -185,7 +184,7 @@ void send_unoccupied(uint16_t id, uint8_t seat, game::Unoccupied d)
     bs.Write(d.ty);
     bs.Write(d.tz);
     bs.Write(d.health);
-    k->Send(&bs, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
+    send_packet(bs, UNRELIABLE_SEQUENCED, 0);
     if (burst_log(SentLog[id], now_ms()))
         mc_samp_log("unoccupied sync sent (packet 209): vehicle %u seat %u at (%.2f, %.2f, %.2f), speed %.1f km/h",
                     (unsigned)id, (unsigned)seat, d.x, d.y, d.z, speed_kmh(d.vx, d.vy, d.vz));
@@ -394,8 +393,7 @@ uint16_t vehicle_sync_local_trailer(uint16_t cab)
 void vehicle_sync_send_trailer(uint16_t cab, uint16_t trailer)
 {
     game::TrailerSync d;
-    RakClientInterface *k = client();
-    if (!k || !trailer || !game::vehicle_trailer_sync(trailer, d))
+    if (!client() || !trailer || !game::vehicle_trailer_sync(trailer, d))
         return;
     if (!position_ok(d.x, d.y, d.z) || !finite3(d.vx, d.vy, d.vz) || !finite3(d.tx, d.ty, d.tz) ||
         !std::isfinite(d.qw) || !finite3(d.qx, d.qy, d.qz))
@@ -416,7 +414,7 @@ void vehicle_sync_send_trailer(uint16_t cab, uint16_t trailer)
     bs.Write(d.tx);
     bs.Write(d.ty);
     bs.Write(d.tz);
-    k->Send(&bs, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
+    send_packet(bs, UNRELIABLE_SEQUENCED, 0);
     if (++TrailerSent == 1 || TrailerSent % 200 == 0)
         mc_samp_log("trailer sync sent (packet 210): trailer %u of vehicle %u at (%.2f, %.2f, %.2f), speed %.1f km/h",
                     (unsigned)trailer, (unsigned)cab, d.x, d.y, d.z, speed_kmh(d.vx, d.vy, d.vz));

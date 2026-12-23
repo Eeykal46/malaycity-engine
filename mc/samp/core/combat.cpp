@@ -279,7 +279,7 @@ void combat_local_bullet(const Bullet &b)
     RakNet::BitStream bs;
     bs.Write((uint8_t)ID_BULLET_SYNC);
     write_bullet(bs, b);
-    client()->Send(&bs, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
+    send_packet(bs, UNRELIABLE_SEQUENCED, 0);
     ++BulletsSent;
     if (++SendLogs > 30 && BulletsSent % 100 != 0)
         return;

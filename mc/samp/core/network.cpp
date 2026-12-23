@@ -63,12 +63,15 @@
 #include <sys/socket.h>
 #endif
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 void gen_auth_key(char *buf, char *auth_in);  // mc/samp/vendor/raknet/SAMP/samp_auth.cpp
 
@@ -85,6 +88,20 @@ constexpr uint32_t ConnectInterval = 1000;    // ms antara cubaan sambung (clien
 constexpr uint32_t ScoreRequestInterval = 3000;  // RPC 155 paling kerap (client lama UpdatePlayerScoresAndPings)
 constexpr uint32_t ScoreboardInterval = 1000;  // senarai pemain ke mcui bila papan skor terbuka (client lama PushPlayers)
 constexpr uint32_t CountInterval = 2000;   // bilangan pemain ke pulau mcui (client lama)
+
+// App ditinggalkan (latar, telefon dikunci): thread ditidurkan sistem, RakNet tak menjawab, server buang kita lepas ~10 s.
+// Sambungan yang server dah lupa tak boleh terus dipakai: satu datagram melebihi 512 bait dari alamat yang dia tak kenal =
+// alamat kita ditolak 10 s ("You are banned from this server"). Jadi lepas jeda semua yang hendak dihantar ditahan sampai
+// server terbukti masih menjawab; kalau tidak, sambung semula terus.
+constexpr uint32_t AwayMs = 5000;         // tiada frame selama ni: app mungkin ditidurkan
+constexpr uint32_t BacklogMs = 300;       // mesej sebelum ni mungkin baki soket dari sebelum app ditidurkan
+constexpr uint32_t ProbePingMs = 400;
+constexpr uint32_t ProbeLimitMs = 2500, ProbeLimitShortMs = 5000;  // jeda pendek: server mungkin masih simpan tempat kita
+constexpr uint32_t ShortAwayMs = 30000;
+constexpr uint32_t OddDataWaitMs = 10000;  // semakan kerana data pelik (paket 38) paling kerap sekali selama ni
+constexpr uint32_t BanWaitMs = 11000;     // ban sementara RakNet 10 s
+constexpr unsigned BanRetryLimit = 2;     // lepas tu ban sebenar
+constexpr size_t HeldLimit = 256;
 
 int RpcClientCheck = 103;  // RPC 103 dua arah (open.mp ClientCheck); SAMPRPC.h tiada nama untuk ID ni
 
@@ -112,7 +129,27 @@ RakClientInterface *Client = nullptr;
 State Current = State::None;
 bool EverConnected = false;
 uint32_t ConnectTime, ScoreRequestTime, ScoreboardTime, CountTime, LanStatusTime;
+uint32_t ConnectWait = ConnectInterval;  // cubaan seterusnya selepas ni (ban sementara: BanWaitMs)
 unsigned AttemptCount;
+unsigned BanRetries;  // berturut-turut "banned" tanpa pernah bersambung
+uint32_t FrameTime;   // frame terakhir, jam steady dan jam dinding (jam steady Android berhenti masa telefon tidur)
+int64_t FrameWall;
+
+struct Held  // RPC / paket RELIABLE yang ditahan semasa semakan
+{
+    int *rpc;  // null = paket
+    RakNet::BitStream data;
+    PacketReliability reliability;
+    char channel;
+};
+
+struct
+{
+    bool on = false, counted = false;
+    uint32_t since = 0, pinged = 0, away = 0, odd_time = 0;
+    unsigned messages = 0;  // mesej sah dari server masa kiraan mula
+    std::vector<std::unique_ptr<Held>> held;
+} Probe;
 std::string StatusCard;  // teks status ringkas (English) untuk garis debug atas skrin, bukan notis
 std::string LastNotice;  // JSON notis sambungan mcui terakhir ("cst"), dihantar semula bila mcui sedia
 
@@ -206,7 +243,7 @@ std::string players_json()
     bool first = true;
     auto add = [&](int id, const Player &p) {
         char color[8];
-        snprintf(color, sizeof(color), "%06X", p.color ? (unsigned)(p.color >> 8) : 0xFFFFFFu);
+        snprintf(color, sizeof(color), "%06X", (unsigned)(player_color(id) >> 8));
         if (!first)
             j += ',';
         first = false;
@@ -240,6 +277,17 @@ void ui_count(bool force)
     mc_ui_send("count", std::to_string(n).c_str());
 }
 
+bool joined()  // RakNet bersambung
+{
+    return Current == State::WaitJoin || Current == State::Connected || Current == State::Restarting;
+}
+
+void probe_end()
+{
+    Probe.on = false;
+    Probe.held.clear();
+}
+
 void set_state(State new_state, const char *reason)
 {
     if (new_state == Current)
@@ -248,6 +296,10 @@ void set_state(State new_state, const char *reason)
     const bool was_connected = Current == State::Connected;
     const bool connected_now = new_state == State::Connected;
     Current = new_state;
+    if (connected_now)
+        BanRetries = 0;
+    if (!joined())
+        probe_end();
     if (was_connected == connected_now)
         return;
     // pulau mcui: putus (0) / server mula semula (2) / disambung semula (1), hanya selepas pernah bersambung
@@ -390,6 +442,110 @@ void disconnect(State new_state, const char *reason, const char *card, unsigned 
     ConnectTime = now_ms();
 }
 
+// Server tak menjawab lagi atau dah lupa kita: sambung semula (refused = alamat kita ditolak sementara)
+void server_lost(const char *reason, bool refused)
+{
+    disconnect(State::WaitConnect, reason, "connection lost, reconnecting...", 100);
+    ConnectWait = refused ? BanWaitMs : 0;
+    notice("spin", "Reconnecting\u2026");
+}
+
+// Mesej sah dari server setakat ni (kaunter thread RakNet; datagram yang bukan mesej tak dikira). false = tiada sambungan
+bool messages_received(unsigned &n)
+{
+    const RakNetStatisticsStruct *s = Client->GetStatistics();
+    if (s)
+        n = s->messagesReceived;
+    return s != nullptr;
+}
+
+void probe_start(uint32_t now, uint32_t away)
+{
+    if (Probe.on)
+        return;
+    Probe.on = true;
+    Probe.counted = false;
+    Probe.since = Probe.pinged = now;
+    Probe.away = away;
+}
+
+void probe_process(uint32_t now)
+{
+    if (!Probe.on || now - Probe.since < BacklogMs)
+        return;
+    unsigned n = 0;
+    const bool known = messages_received(n);
+    if (!Probe.counted)
+    {
+        Probe.counted = true;
+        Probe.messages = n;
+        Probe.pinged = now;
+        Client->PingServer();
+        return;
+    }
+    if (known && n != Probe.messages)
+    {
+        std::vector<std::unique_ptr<Held>> held;
+        held.swap(Probe.held);
+        Probe.on = false;
+        if (Probe.away)
+            mc_samp_log("network: still connected after %.1f s away (checked in %u ms, %u held messages sent)", Probe.away / 1000.0f,
+                        (unsigned)(now - Probe.since), (unsigned)held.size());
+        for (const auto &h : held)
+        {
+            if (h->rpc)
+                Client->RPC(h->rpc, &h->data, HIGH_PRIORITY, h->reliability, h->channel, false, UNASSIGNED_NETWORK_ID, nullptr);
+            else
+                Client->Send(&h->data, HIGH_PRIORITY, h->reliability, h->channel);
+        }
+        return;
+    }
+    if (now - Probe.since >= (Probe.away < ShortAwayMs ? ProbeLimitShortMs : ProbeLimitMs))
+    {
+        char why[120];
+        if (Probe.away)
+            snprintf(why, sizeof(why), "the server gave up waiting while the app was away (%.0f s), reconnecting", Probe.away / 1000.0f);
+        else
+            snprintf(why, sizeof(why), "the server does not answer any more, reconnecting");
+        server_lost(why, false);
+    }
+    else if (now - Probe.pinged >= ProbePingMs)
+    {
+        Probe.pinged = now;
+        Client->PingServer();
+    }
+}
+
+// Paket 38: datagram dari server yang bukan mesej RakNet. Server yang dah lupa kita dan menolak alamat kita 10 s balas
+// setiap datagram dengan {ID_CONNECTION_BANNED, 0} sahaja.
+void odd_data(uint32_t now)
+{
+    if (!joined())
+        return;
+    if (Probe.on)
+    {
+        if (Probe.counted)
+            server_lost("the server forgot us and refuses our address for 10 s, reconnecting after that", true);
+        return;
+    }
+    if (Probe.odd_time && now - Probe.odd_time < OddDataWaitMs)
+        return;
+    Probe.odd_time = now;
+    mc_samp_log("network: data from the server that is not a message, checking that it still knows us");
+    probe_start(now, 0);
+}
+
+// Masa sejak frame lepas, ms (jam yang lebih panjang)
+uint32_t time_away(uint32_t now)
+{
+    const int64_t wall = std::chrono::duration_cast<std::chrono::milliseconds>(
+                             std::chrono::system_clock::now().time_since_epoch()).count();
+    const int64_t away = FrameWall ? std::max<int64_t>((uint32_t)(now - FrameTime), wall - FrameWall) : 0;
+    FrameTime = now;
+    FrameWall = wall;
+    return (uint32_t)std::min<int64_t>(away, 0x7FFFFFFF);
+}
+
 void receive_packets()
 {
     while (Packet *p = Client->Receive())
@@ -425,8 +581,20 @@ void receive_packets()
             notice("spin", "Reconnecting\u2026");
             break;
         case ID_CONNECTION_BANNED:
+            // ban sementara (10 s, lihat AwayMs) dan ban sebenar datang sebagai paket yang sama: cuba lagi dulu
+            if (++BanRetries <= BanRetryLimit)
+            {
+                disconnect(State::WaitConnect, "the server refuses our address (10 s refusal or a ban), trying again in 11 s",
+                           "server refuses the connection, retrying...", 0);
+                ConnectWait = BanWaitMs;
+                notice("spin", EverConnected ? "Reconnecting\u2026" : "Connection refused, retrying\u2026");
+                break;
+            }
             disconnect(State::Rejected, "banned from the server (ban)", "banned from the server", 0);
             notice("err", "You are banned from this server");
+            break;
+        case ID_MODIFIED_PACKET:
+            odd_data(now_ms());
             break;
         case ID_INVALID_PASSWORD:
             disconnect(State::Rejected, "wrong server password", "wrong server password", 0);
@@ -649,7 +817,7 @@ void rpc_client_check(RPCParameters *r)
     answer.Write(kind);
     answer.Write(address);
     answer.Write((uint8_t)0);
-    Client->RPC(&RpcClientCheck, &answer, HIGH_PRIORITY, RELIABLE, 0, false, UNASSIGNED_NETWORK_ID, nullptr);
+    send_rpc(&RpcClientCheck, answer, RELIABLE);
     if (++CheckCount <= 20)
         mc_samp_log("ClientCheck: type 0x%02X address 0x%08X offset %u count %u, answer 0 sent",
                     (unsigned)kind, (unsigned)address, (unsigned)offset, (unsigned)count);
@@ -723,9 +891,10 @@ void register_rpcs()
 
 void try_connect(uint32_t now)
 {
-    if (now - ConnectTime < ConnectInterval)
+    if (now - ConnectTime < ConnectWait)
         return;
     ConnectTime = now;
+    ConnectWait = ConnectInterval;
     std::string ip;
     bool failed;
     {
@@ -765,11 +934,36 @@ RakClientInterface *client()
     return Client;
 }
 
+static bool hold(int *rpc, const RakNet::BitStream &bs, PacketReliability reliability, char channel)
+{
+    if (Probe.held.size() < HeldLimit)
+    {
+        std::unique_ptr<Held> h(new Held);
+        h->rpc = rpc;
+        h->data.WriteBits(bs.GetData(), bs.GetNumberOfBitsUsed(), false);
+        h->reliability = reliability;
+        h->channel = channel;
+        Probe.held.push_back(std::move(h));
+    }
+    return true;
+}
+
 bool send_rpc(int *id, RakNet::BitStream &bs, PacketReliability reliability)
 {
     if (!Client)
         return false;
+    if (Probe.on)
+        return hold(id, bs, reliability, 0);
     return Client->RPC(id, &bs, HIGH_PRIORITY, reliability, 0, false, UNASSIGNED_NETWORK_ID, nullptr);
+}
+
+bool send_packet(RakNet::BitStream &bs, PacketReliability reliability, char channel)
+{
+    if (!Client)
+        return false;
+    if (Probe.on)  // sync semasa semakan dibuang: yang baru ganti sekejap lagi
+        return reliability == RELIABLE && hold(nullptr, bs, reliability, channel);
+    return Client->Send(&bs, HIGH_PRIORITY, reliability, channel);
 }
 
 // RakClient + RPC, sekali. false kalau tak boleh.
@@ -840,9 +1034,13 @@ void network_process()
     if (!Client)
         return;
     const uint32_t now = now_ms();
+    const uint32_t away = time_away(now);
+    if (away >= AwayMs && joined())
+        probe_start(now, away);
     // setiap frame macam SA-MP PC (client Android lama 30 kali sesaat: sync pemain lain lewat sampai 33 ms)
     trace_stage("network: receive (RPC / packet handlers)");
     receive_packets();
+    probe_process(now);
     trace_stage("network: after receive");
     if (Current == State::LanSearch)
     {
@@ -909,8 +1107,7 @@ void network_process()
         {
             ScoreRequestTime = now;
             RakNet::BitStream empty;
-            Client->RPC(&RPC_UpdateScoresPingsIPs, &empty, HIGH_PRIORITY, RELIABLE, 0, false, UNASSIGNED_NETWORK_ID,
-                       nullptr);
+            send_rpc(&RPC_UpdateScoresPingsIPs, empty, RELIABLE);
         }
         mc_ui_send("players", players_json().c_str());
     }

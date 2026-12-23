@@ -65,6 +65,9 @@ bool HasInfo;          // m_bHasSpawnInfo
 int SelectedClass;             // m_iSelectedClass
 int ShownSkin = -1;    // skin kelas terpilih (jawapan RequestClass), -1 = belum ada: info pulau skrin pilih kelas
 bool ClearedToSpawn;       // m_bClearedToSpawn: jawapan RequestClass "boleh"
+bool WaitingClassReply;    // RequestClass dihantar, jawapan belum sampai: ketikan disimpan, bukan dibuang (ping tinggi)
+int KeptSteps;             // anak panah yang diketik semasa menunggu (+1 seterusnya, -1 sebelum)
+bool KeptSpawn;            // SPAWN diketik semasa menunggu
 bool WaitingSpawnReply;      // m_bWaitingForSpawnRequestReply
 bool ScreenOpen;            // m_bSpawnDialogShowed: skrin pilih kelas mcui terbuka
 bool Active;            // m_bIsActive: dah spawn dan hidup
@@ -101,6 +104,12 @@ int class_count()
     return n > 0 ? n : 1;
 }
 
+int class_after(int steps)
+{
+    const int n = class_count();
+    return ((SelectedClass + steps) % n + n) % n;
+}
+
 // ---------------------------------------------------------------- UI mcui
 
 // "spawn": {"v":1,"c":<kelas 1..n>,"n":<bilangan kelas server>,"s":<skin, -1 belum tahu>} atau {"v":0}
@@ -108,7 +117,8 @@ void ui_spawn()
 {
     char j[96];
     if (ScreenOpen)
-        snprintf(j, sizeof(j), "{\"v\":1,\"c\":%d,\"n\":%d,\"s\":%d}", SelectedClass + 1, (int)settings().spawns_available, ShownSkin);
+        snprintf(j, sizeof(j), "{\"v\":1,\"c\":%d,\"n\":%d,\"s\":%d}", class_after(KeptSteps) + 1,
+                 (int)settings().spawns_available, KeptSteps ? -1 : ShownSkin);
     else
         snprintf(j, sizeof(j), "{\"v\":0}");
     if (LastUi == j)
@@ -168,6 +178,7 @@ void request_class(int k)
     RakNet::BitStream bs;
     bs.Write((int32_t)k);  // int32 macam client lama (open.mp baca uint16: bait rendah sama)
     send_rpc(&RPC_RequestClass, bs, RELIABLE);
+    WaitingClassReply = true;
     mc_samp_log("RequestClass class %d sent", k);
 }
 
@@ -175,13 +186,49 @@ void request_spawn()
 {
     RakNet::BitStream bs;
     send_rpc(&RPC_RequestSpawn, bs, RELIABLE);
+    SpawnAskTime = now_ms();
+    WaitingSpawnReply = true;
     mc_samp_log("RequestSpawn sent (class %d)", SelectedClass);
+}
+
+void step_class(int steps)
+{
+    ClearedToSpawn = false;
+    SelectedClass = class_after(steps);
+    ShownSkin = -1;
+    request_class(SelectedClass);
+}
+
+void forget_taps()
+{
+    KeptSteps = 0;
+    KeptSpawn = false;
+}
+
+// Jawapan RequestClass sampai: buat apa yang diketik semasa menunggu
+void kept_taps()
+{
+    const int steps = KeptSteps;
+    if (!ClearedToSpawn || !ScreenOpen)
+    {
+        forget_taps();
+        return;
+    }
+    KeptSteps = 0;
+    if (class_after(steps) != SelectedClass)
+        step_class(steps);  // SPAWN (kalau ada) tunggu jawapan kelas ni
+    else if (KeptSpawn)
+    {
+        KeptSpawn = false;
+        request_spawn();
+    }
 }
 
 // client lama HandleClassSelection
 void class_selection()
 {
     ClearedToSpawn = false;
+    forget_taps();
     game::class_selection();
 }
 
@@ -299,6 +346,8 @@ void rpc_request_class(RPCParameters *r)
     mc_samp_log("RequestClass class %d: allowed %u, skin %d, pos (%.2f, %.2f, %.2f) angle %.1f, weapons %d/%d/%d%s", SelectedClass,
                 (unsigned)allowed, (int)s.skin, s.x, s.y, s.z, s.angle, (int)s.weapons[0], (int)s.weapons[1],
                 (int)s.weapons[2], enough ? "" : " (SHORT / invalid, ignored)");
+    WaitingClassReply = false;
+    kept_taps();
     ui_spawn();
 }
 
@@ -559,7 +608,7 @@ void send_onfoot(uint32_t now)
     bs.Write(d.sz);
     bs.Write(d.surf_id);
     bs.Write(d.animation);
-    client()->Send(&bs, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 1);
+    send_packet(bs, UNRELIABLE_SEQUENCED, 1);
     if (++SyncSent == 1)
         mc_samp_log("on-foot sync: first packet sent, pos (%.2f, %.2f, %.2f), health %u, rate %u ms", d.x, d.y, d.z,
                     (unsigned)d.health, (unsigned)rate);
@@ -595,7 +644,7 @@ void send_stats(uint32_t now)
     bs.Write((uint8_t)ID_STATS_UPDATE);
     bs.Write(money);
     bs.Write(drunk);
-    client()->Send(&bs, HIGH_PRIORITY, UNRELIABLE, 0);
+    send_packet(bs, UNRELIABLE, 0);
     if (LastMoney == -1)
         mc_samp_log("stats: money %d, drunk level %d (packet 205)", (int)money, (int)drunk);
     LastMoney = money;
@@ -775,6 +824,8 @@ void local_player_disconnected()
     ShownSkin = -1;
     HasInfo = false;
     ClearedToSpawn = false;
+    WaitingClassReply = false;
+    forget_taps();
     WaitingSpawnReply = false;
     WantsAnotherClass = false;
     ForcedRevive = false;
@@ -795,34 +846,31 @@ void local_player_button(SpawnButton b)
 {
     if (state() != State::Connected || !ScreenOpen)
         return;
+    const int step = b == SpawnButton::Next ? 1 : b == SpawnButton::Prev ? -1 : 0;
     // PC: anak panah + Shift hanya jalan bila server dah benarkan kelas sekarang. OnPlayerRequestClass return 0 (contoh
     // belum log masuk) = tak boleh tukar kelas atau spawn; dulu butang SPAWN masih boleh minta spawn
-    if (!ClearedToSpawn)
+    if (!ClearedToSpawn && !WaitingClassReply)
     {
         mc_samp_log("class selection button ignored: the server has not allowed class %d", SelectedClass);
         return;
     }
-    const int n = class_count();
-    switch (b)
+    if (step)
+        game::play_sound(step > 0 ? SoundNext : SoundPrev);
+    if (!ClearedToSpawn)
     {
-    case SpawnButton::Next:
-    case SpawnButton::Prev:
-        ClearedToSpawn = false;
-        SelectedClass = b == SpawnButton::Next ? (SelectedClass + 1) % n : (SelectedClass + n - 1) % n;
-        ShownSkin = -1;
-        game::play_sound(b == SpawnButton::Next ? SoundNext : SoundPrev);
-        request_class(SelectedClass);
+        KeptSteps += step;
+        KeptSpawn = !step;
         ui_spawn();
-        break;
-    case SpawnButton::Spawn:
-        // PC tunggu jawapan sebelum minta lagi (ketik dua kali = OnPlayerRequestSpawn sekali)
-        if (WaitingSpawnReply && now_ms() - SpawnAskTime < SpawnAskLimit)
-            break;
-        SpawnAskTime = now_ms();
-        request_spawn();
-        WaitingSpawnReply = true;
-        break;
+        return;
     }
+    if (step)
+    {
+        step_class(step);
+        ui_spawn();
+    }
+    // PC tunggu jawapan sebelum minta lagi (ketik dua kali = OnPlayerRequestSpawn sekali)
+    else if (!WaitingSpawnReply || now_ms() - SpawnAskTime >= SpawnAskLimit)
+        request_spawn();
 }
 
 void local_player_resend_ui()

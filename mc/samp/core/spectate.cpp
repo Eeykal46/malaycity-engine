@@ -168,7 +168,7 @@ void send_sync(uint32_t now)
     bs.Write(in.pos[0]);
     bs.Write(in.pos[1]);
     bs.Write(in.pos[2]);
-    client()->Send(&bs, HIGH_PRIORITY, UNRELIABLE, 1);
+    send_packet(bs, UNRELIABLE, 1);
     if (!HasSync)
         mc_samp_log("spectator sync: first packet 212 sent, camera (%.1f, %.1f, %.1f), rate %u ms", in.pos[0], in.pos[1],
                     in.pos[2], (unsigned)rate);

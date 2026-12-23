@@ -786,7 +786,7 @@ void send_incar(uint32_t now, uint16_t id)
         return;
     if (HasInCar && !keys_changed && memcmp(data, LastInCar, sizeof(LastInCar)) == 0 && now - LastInCarTime < KeepAlive)
         return;
-    client()->Send(&bs, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
+    send_packet(bs, UNRELIABLE_SEQUENCED, 0);
     memcpy(LastInCar, data, sizeof(LastInCar));
     HasInCar = true;
     LastInCarTime = now;
@@ -883,7 +883,7 @@ void send_passenger(uint32_t now, uint16_t id, uint8_t seat)
     if (HasPassenger && !keys_changed && memcmp(data, LastPassenger, sizeof(LastPassenger)) == 0 &&
         now - LastPassengerTime < KeepAlive)
         return;
-    client()->Send(&bs, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 1);
+    send_packet(bs, UNRELIABLE_SEQUENCED, 1);
     memcpy(LastPassenger, data, sizeof(LastPassenger));
     HasPassenger = true;
     LastPassengerTime = now;

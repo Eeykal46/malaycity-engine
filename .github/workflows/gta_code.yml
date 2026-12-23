@@ -1,7 +1,8 @@
 # Kod GTA sebenar (submodule, pintu mc/doors ditampal) + jambatan sebenar mc/samp/game_mobile dijalankan di Linux tanpa telefon
 # dan tanpa fail data game (tools/gta_harness/run.sh): kamera + spectate S16, bunyi + radio + radio polis S17, aktor S18
-# (fizik, rosak, mati, lantai yang lambat muncul). Selain tu
-# keluaran audio stream S17b atas OpenAL Soft game yang campur bunyi ke memori (tools/audio_out_check).
+# (fizik, rosak, mati, lantai yang lambat muncul), warna + saiz titik pemain di radar, kenderaan berfungsi khas pemain lain
+# (rampa, asap, roda pendaratan, lampu suluh, bot, putaran pesawat). Selain tu keluaran audio stream S17b atas OpenAL Soft
+# game yang campur bunyi ke memori (tools/audio_out_check).
 name: GTA code
 
 on:
@@ -31,7 +32,7 @@ jobs:
   camera:
     name: Real GTA camera, sound and peds with the SA-MP bridge
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -52,6 +53,12 @@ jobs:
 
       - name: touch_check (GTA's touch buttons stay clear of the notch on every phone)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" touch_check
+
+      - name: radar_check (player dots on the radar and the map - server colour, size, hidden colours)
+        run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" radar_check
+
+      - name: vehicle_check (other players' ramps, smoke, landing gear, searchlight, boats, bicycles, aircraft turning)
+        run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" vehicle_check
 
       - name: audio_out_check (audio stream through the game's own OpenAL Soft, mixed into memory)
         run: tools/audio_out_check/run.sh "$RUNNER_TEMP/audio_out"

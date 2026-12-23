@@ -3,7 +3,8 @@
 // S9g jambatan senjata kenderaan udara (game.h bahagian S9g, docs/SAMP_TERTINGGAL.md A6 separuh 1). Tiada hook.
 // Pemain lain: client SA-MP PC jadikan kekunci 200 pad ped dia, jadi CVehicle::ProcessWeapons GTA tembak untuk dia.
 // Kenderaan pemain lain kita STATUS_PLAYER_PLAYBACKFROMBUFFER (GTA tak tembak sendiri), jadi fungsi GTA yang sama
-// dipanggil terus ikut niat dari teras (vehicle_weapons.cpp): FirePlaneGuns (kadar tembak GTA), FireUnguidedMissile
+// dipanggil terus ikut niat dari teras (vehicle_weapons.cpp): FirePlaneGuns / FireFixedMachineGuns bot Predator (kadar
+// tembak GTA), FireUnguidedMissile
 // (kadar GTA), flare Hydra (CProjectileInfo::AddProjectile macam GetPlaneWeaponFiringStatus, 2 s sekali),
 // FireHeatSeakingMissile ke sasaran yang dikunci. Pemilik peluru / roket = kenderaan dia: kena kita = rosak GTA biasa,
 // pintu #38 hantar TakeDamage dengan id pemandu (player_of kenderaan).
@@ -37,6 +38,8 @@ constexpr float LockRange = 250.0f;
 constexpr uint16_t KeyAction = 1, KeyFire = 4, KeyHandbrake = 128;
 constexpr uint32 PressMs = 150;        // tekanan (roket / flare / peluru berpandu) dalam sekurang-kurangnya satu sync
 constexpr uint32 GunHoldMs = 300;      // senapang: KEY_ACTION kekal antara das (kadar GTA 50-200 ms)
+constexpr uint32 BoatReloadMs = 1400;  // DoFixedMachineGuns: berhenti menembak selama ni = klip penuh semula
+constexpr uint32 BoatClip = 20;
 
 struct Fire
 {
@@ -122,7 +125,8 @@ void vehicle_weapon_remote_apply(uint16_t id, CPed *ped)
     if (s.vehicle == NoVehicle)
         return;
     CVehicle *v = ped->m_pMyVehicle;
-    if (!v || v->pDriver != ped || vehicle_id_of(v) != s.vehicle || !air_model(v->GetModelIndex()) ||
+    const bool boat = v && v->GetModelIndex() == MODEL_PREDATOR;
+    if (!v || v->pDriver != ped || vehicle_id_of(v) != s.vehicle || !(boat || air_model(v->GetModelIndex())) ||
         v->GetStatus() == STATUS_WRECKED || v->m_nPhysicalFlags.bRenderScorched)
     {
         s.guns = s.rocket = s.flare = s.missile = false;
@@ -137,7 +141,10 @@ void vehicle_weapon_remote_apply(uint16_t id, CPed *ped)
         // automatik GTA + serakan 0.1 / 0.3, bukan serakan AI 0.6
         const int32 status = v->GetStatus();
         v->SetStatus(STATUS_PLAYER);
-        v->FirePlaneGuns();
+        if (boat)
+            v->FireFixedMachineGuns();
+        else
+            v->FirePlaneGuns();
         v->SetStatus(status);
         if (v->TimeOfLastShotFired != before && !s.firing_logged)
         {
@@ -148,7 +155,11 @@ void vehicle_weapon_remote_apply(uint16_t id, CPed *ped)
         }
     }
     else
+    {
         s.firing_logged = false;
+        if (boat && now > v->TimeOfLastShotFired + BoatReloadMs)
+            v->AmmoInClip = BoatClip;
+    }
     if (s.rocket)
     {
         s.rocket = false;

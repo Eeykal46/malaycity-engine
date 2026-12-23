@@ -194,7 +194,7 @@ void send_aim(uint32_t now)
     const bool changed = !AimSent || memcmp(data, LastAimPacket, sizeof(LastAimPacket)) != 0;
     if (!changed && now - LastAimKeep < 500)
         return;
-    client()->Send(&bs, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 1);
+    send_packet(bs, UNRELIABLE_SEQUENCED, 1);
     memcpy(LastAimPacket, data, sizeof(LastAimPacket));
     AimSent = true;
     LastAimKeep = now;
@@ -244,7 +244,7 @@ void send_weapons(uint32_t now)
         return;
     LastTarget = t;
     LastTargetActor = ta;
-    client()->Send(&bs, HIGH_PRIORITY, RELIABLE, 0);
+    send_packet(bs, RELIABLE, 0);
     if (++WeaponsSentCount <= 80 || WeaponsSentCount % 100 == 0)
     {
         char list[200] = "";

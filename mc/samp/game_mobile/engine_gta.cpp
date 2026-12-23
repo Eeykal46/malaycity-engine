@@ -7,10 +7,14 @@
 // 2. Kapal terbang + bot pemain lain: GTA kira kelajuan kipas untuk status pemain / AI sahaja, jadi kipas mereka berhenti
 //    dan enjin senyap di skrin kita. Dikira di sini dari kekunci sync dengan rumus GTA sendiri.
 // 3. Keretapi: laju landasan dihad 1.0 (SA-MP PC tampal CTrain::ProcessControl 0x6F8CF8), tak pernah terkeluar landasan.
-// 4. Asap Stuntplane / Cropduster: suis = KEY_SUBMISSION (PC ShockButtonR), dihantar dan dibaca.
+// 4. Asap Stuntplane / Cropduster: suis = KEY_SUBMISSION (PC ShockButtonR), dihantar dan dibaca. GTA mudah alih hanya ada
+//    suis tu pada joypad, jadi kekunci 2 panel kekunci hidupkan asap kita sendiri; kapal terbang lain: kekunci 2 = roda
+//    pendaratan (PC), lepas tu peraturan automatik GTA (naik 30 m atas tanah) berhenti sampai kita keluar.
 // 5. Mod RC (SA-MP PC + client lama): pemandu kenderaan RC (kita atau orang lain) tak dilukis, objek badannya juga.
 #include "../core/game.h"
+#include "../core/keys.h"
 #include "mc_doors.h"
+#include "mc_samp.h"
 #include "remote_gta.h"
 
 #include "Code/Core/ModelIds.h"
@@ -42,6 +46,10 @@ bool PadPressed[2];  // butang sebenar masa enjin mati: 0 pecut, 1 brek
 const CVehicle *SmokePlane;
 bool SmokeOn;
 uint32 SmokePulseUntil;
+const CVehicle *Flown;     // kapal terbang yang kita pandu frame lepas
+uint32 FlownFrame;
+unsigned KeyTwoPresses;
+bool GearByHand, GearAsked;
 
 bool smoke_plane(const CVehicle *v)
 {
@@ -75,6 +83,33 @@ void gear_follow(CPlane *p, bool up)
         angle = step - now;
         if (angle >= 0.0f)
             p->SetGearDown();
+    }
+}
+
+// Kekunci 2 baru ditekan sambil memandu kapal terbang ni
+void key_two(CPlane *p)
+{
+    const uint32 frame = CTimer::m_FrameCounter;
+    const unsigned presses = mcsamp::key_presses("2");
+    const bool pressed = presses != KeyTwoPresses;
+    KeyTwoPresses = presses;
+    const bool boarded = p != Flown || frame - FlownFrame > 2;
+    Flown = p;
+    FlownFrame = frame;
+    if (boarded)
+        GearByHand = GearAsked = false;
+    if (boarded || !pressed)
+        return;
+    if (smoke_plane(p))
+    {
+        if (p->m_nVehicleFlags.bEngineOn && !p->m_nVehicleFlags.bIsDrowning)
+            p->m_fxActive = !p->m_fxActive;
+        mc_samp_log("key 2: smoke %s", p->m_fxActive ? "on" : "off");
+    }
+    else if (p->pFlyingHandling->fGearUpResMult < 1.0f && p->GetModelIndex() != MODEL_RCBARON)
+    {
+        GearByHand = GearAsked = true;
+        mc_samp_log("key 2: landing gear %s", p->m_fLGearAngle <= 0.0f ? "up" : "down");
     }
 }
 
@@ -112,6 +147,16 @@ extern "C" short mc_samp_engine_pad(int button, short value)
     PadInside = false;
     PadPressed[button & 1] = value > 0;
     return 0;
+}
+
+// Pintu CPlane::ProcessControlInputs (kapal terbang kita)
+extern "C" int mc_samp_landing_gear(void *plane, int automatic)
+{
+    if (!GearByHand || plane != (const void *)Flown || !mc_samp_on())
+        return automatic;
+    const int asked = GearAsked ? 1 : 0;
+    GearAsked = false;
+    return asked;
 }
 
 // Pintu CTrain::ProcessControl, sebelum semakan terkeluar landasan (pemandu = kita)
@@ -177,6 +222,8 @@ uint16_t engine_local_keys(CVehicle *v)
     uint16_t keys = 0;
     if (!v->m_nVehicleFlags.bEngineOn)
         keys |= (PadPressed[0] ? KeyAccelerate : 0) | (PadPressed[1] ? KeyBrake : 0);
+    if (v->GetVehicleType() == VEHICLE_TYPE_PLANE)
+        key_two((CPlane *)v);
     if (smoke_plane(v))
     {
         const bool on = ((CPlane *)v)->m_fxActive != 0;
@@ -228,7 +275,11 @@ void engine_remote(uint16_t id, CVehicle *v, const InCar &d, float &speed, bool 
         CPlane *p = (CPlane *)v;
         p->m_fRollControl = approach(p->m_fRollControl, side, 0.069f);
         p->m_fPitchControl = approach(p->m_fPitchControl, up, 0.069f);
-        p->m_fYawControl = approach(p->m_fYawControl, side, 0.069f);
+        // kemudi ekor + roda depan: PC = pandang kiri / kanan (Q / E), telefon = kayu
+        const float look = ((keys & KeyLookRight) ? 1.0f : 0.0f) - ((keys & KeyLookLeft) ? 1.0f : 0.0f);
+        p->m_fYawControl = approach(p->m_fYawControl, look != 0.0f ? look : side, 0.069f);
+        const float slow = 1.0f - DotProduct(v->m_vecMoveSpeed, v->GetMatrix().GetForward());
+        v->SetSteerAngle(-p->m_fYawControl * (v->pHandling->fSteeringLock * 3.14159265f / 180.0f) * (slow > 0.1f ? slow : 0.1f));
         p->m_fThrottleControl = gas;
     }
     else
@@ -240,6 +291,7 @@ void engine_remote_keys(CVehicle *v, uint16_t before, uint16_t now)
 {
     if (smoke_plane(v) && (now & KeySubmission) && !(before & KeySubmission))
         ((CPlane *)v)->m_fxActive = !((CPlane *)v)->m_fxActive;
+    searchlight_remote_keys(v, before, now);
 }
 }  // namespace game
 }  // namespace mcsamp

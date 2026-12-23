@@ -1,0 +1,10 @@
+--- a/src/Code/Vehicles/Planes.cpp
++++ b/src/Code/Vehicles/Planes.cpp
+@@ -365,6 +365,7 @@
+             bToggleLandingGear = true;
+     }
+ 
++    bToggleLandingGear = mc_samp_landing_gear(this, bToggleLandingGear) != 0;
+     if ((CHID::IsReleased(HID_MAPPING_TOGGLE_LANDING_GEAR) == true || bToggleLandingGear) &&
+         m_aWheelRatios[0] == 1.0f && m_aWheelRatios[1] == 1.0f && m_aWheelRatios[2] == 1.0f &&
+         m_aWheelRatios[3] == 1.0f && pFlyingHandling->fGearUpResMult < 1.0f && GetModelIndex() != MODEL_RCBARON)

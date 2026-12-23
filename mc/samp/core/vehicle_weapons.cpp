@@ -5,6 +5,7 @@
 // (CVehicle::GetPlaneWeaponFiringStatus, gta-reversed; client mobile GTA 2.10 guna butang skrin, model sama):
 //   Hunter: L1 ditahan (GetCarGunFired 2) = senapang, Circle baru ditekan (CarGunJustDown 1) = roket
 //   Seasparrow / RC Baron / Rustler: L1 ditahan = senapang
+//   Predator (bot): Circle atau L1 ditahan = senapang tetap (DoFixedMachineGuns, GetCarGunFired)
 //   Hydra: Circle baru ditekan = flare (2 s sekali), L1 baru ditekan = peluru berpandu: pencari haba bila R1 (GetTarget)
 //   ditahan lebih 1.5 s sebelum itu (sasaran dikunci, HS_MISSILE_LOCK_ON_TIME), kalau tidak roket biasa
 // Senjata ditembak jambatan dengan fungsi GTA yang sama (game::remote_vehicle_fire), kena kita = rosak GTA biasa lewat
@@ -45,6 +46,7 @@ enum class Air
     None,
     GunsRockets,  // Hunter
     Guns,         // Seasparrow, RC Baron, Rustler
+    BoatGuns,     // Predator
     Hydra
 };
 
@@ -59,8 +61,10 @@ struct AirState
 
 AirState States[MaxPlayers];
 
-// ---- S9i nitro: GTA PC NitrousControl (pemandu pemain, pad dia) = GetNitroFired (Circle = KEY_FIRE) tanpa pandang kiri /
-// kanan / belakang; client R5 pad = kekunci 200. Kenderaan berudara / turret guna KEY_FIRE untuk senjata (tiada nitro).
+// ---- S9i nitro: GTA PC NitrousControl (pemandu pemain, pad dia) = butang senjata kereta, Circle (KEY_FIRE) atau L1
+// (KEY_ACTION, Ctrl kiri), tanpa pandang kiri / kanan / belakang; client R5 pad = kekunci 200. Kenderaan berudara / turret
+// guna butang yang sama untuk senjata (tiada nitro).
+constexpr uint16_t KeyNitro = KeyFire | KeyAction;
 constexpr uint16_t KeyLookRight = 64, KeyLookLeft = 256, KeyLookBehind = 512;
 struct NitroState
 {
@@ -137,6 +141,8 @@ Air air_of(int model)
     case 464:  // RC Baron
     case 476:  // Rustler
         return Air::Guns;
+    case 430:  // Predator
+        return Air::BoatGuns;
     case 520:  // Hydra
         return Air::Hydra;
     default:
@@ -302,7 +308,7 @@ void remote_vehicle_weapons(uint16_t id, uint16_t vehicle, int model, uint16_t k
     if (id >= MaxPlayers)
         return;
     turret_keys(id, vehicle, model, keys);  // S9h (model lain = turret berhenti)
-    // S9i: nitro (KEY_FIRE dipegang, macam GetNitroFired pad dia); jambatan pasang nitro GTA kalau kereta tu ada
+    // S9i: nitro (butang dipegang, macam pad dia); jambatan pasang nitro GTA kalau kereta tu ada
     // komponen nitro dan tabung penuh (pegang terus = nitro lagi bila penuh semula, macam GTA)
     NitroState &n = Nitros[id];
     if (n.vehicle != vehicle)
@@ -311,9 +317,9 @@ void remote_vehicle_weapons(uint16_t id, uint16_t vehicle, int model, uint16_t k
         n.vehicle = vehicle;
         n.keys = keys;  // kenderaan baru: kekunci yang sudah ditekan bukan tekanan baru
     }
-    const bool held = (keys & KeyFire) && !(keys & (KeyLookLeft | KeyLookRight | KeyLookBehind)) &&
+    const bool held = (keys & KeyNitro) && !(keys & (KeyLookLeft | KeyLookRight | KeyLookBehind)) &&
                       air_of(model) == Air::None && !vehicle_has_turret(model);
-    const bool nitro_pressed = held && !(n.keys & KeyFire);
+    const bool nitro_pressed = held && !(n.keys & KeyNitro);
     n.keys = keys;
     if (nitro_pressed)
     {
@@ -322,8 +328,8 @@ void remote_vehicle_weapons(uint16_t id, uint16_t vehicle, int model, uint16_t k
         {
             char name[64];
             log_name(id, name, sizeof(name));
-            mc_samp_log("nitro of %s (id %u): vehicle %u model %d (KEY_FIRE pressed, #%u)", name, (unsigned)id,
-                        (unsigned)vehicle, model, n.presses);
+            mc_samp_log("nitro of %s (id %u): vehicle %u model %d (%s pressed, #%u)", name, (unsigned)id,
+                        (unsigned)vehicle, model, (keys & KeyFire) ? "KEY_FIRE" : "KEY_ACTION", n.presses);
         }
     }
     if (held)
@@ -392,6 +398,9 @@ void remote_vehicle_weapons(uint16_t id, uint16_t vehicle, int model, uint16_t k
     case Air::Guns:
         f.guns = (keys & KeyAction) != 0;
         break;
+    case Air::BoatGuns:
+        f.guns = (keys & (KeyFire | KeyAction)) != 0;
+        break;
     case Air::Hydra:
         f.flare = (pressed & KeyFire) != 0;
         f.missile = (pressed & KeyAction) != 0;
@@ -406,8 +415,9 @@ void remote_vehicle_weapons(uint16_t id, uint16_t vehicle, int model, uint16_t k
     {
         ++s.logs;
         log_name(id, name, sizeof(name));
-        mc_samp_log("vehicle weapons of %s (id %u): vehicle %u model %d guns %s (KEY_ACTION %s)", name, (unsigned)id,
-                    (unsigned)vehicle, model, f.guns ? "on" : "off", f.guns ? "held" : "released");
+        mc_samp_log("vehicle weapons of %s (id %u): vehicle %u model %d guns %s (%s %s)", name, (unsigned)id,
+                    (unsigned)vehicle, model, f.guns ? "on" : "off",
+                    air == Air::BoatGuns ? "KEY_FIRE or KEY_ACTION" : "KEY_ACTION", f.guns ? "held" : "released");
     }
     s.guns = f.guns;
     if (f.rocket || f.flare || f.missile)

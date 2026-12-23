@@ -559,7 +559,7 @@ bool local_jacked();
 // biasa lewat pintu #38, TakeDamage dengan id pemandu). vehicle 0xFFFF = berhenti / tiada.
 struct VehicleFire
 {
-    bool guns = false;     // senapang ditahan (Hunter, Seasparrow, RC Baron, Rustler; kadar tembak GTA)
+    bool guns = false;     // senapang ditahan (Hunter, Seasparrow, RC Baron, Rustler, Predator; kadar tembak GTA)
     bool rocket = false;   // satu roket Hunter (kadar tembak GTA)
     bool flare = false;    // satu flare Hydra (2 s sekali)
     bool missile = false;  // satu peluru berpandu Hydra

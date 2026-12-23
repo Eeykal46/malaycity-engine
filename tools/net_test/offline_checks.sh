@@ -4,8 +4,9 @@
 # checkpoint / ikon peta S14 (lebih 620 pickup, radar penuh, paket salah), peraturan PC dari audit S0-S14, zon geng
 # (pemotongan radar), label 3D (lekatan, LOS, susun atur teks) + peraturan sempadan S15, setiap turutan RPC kamera / spectate
 # S16 dan aktor + menu server S18 serta apa yang dibalas (atas game + sambungan palsu ujian fuzz), ikon AFK + arahan client +
-# chatlog S19, audio stream S17 + S19c (radio + server rosak dalam ujian tu sendiri, server TLS OpenSSL dengan sijil betul dan
-# salah, ~90 s masa sebenar). Keluar 1 kalau ada yang gagal.
+# chatlog S19, app ditinggalkan di latar + alamat ditolak server (resume_check), audio stream S17 + S19c (radio + server
+# rosak dalam ujian tu sendiri, server TLS OpenSSL dengan sijil betul dan salah, ~90 s masa sebenar). Keluar 1 kalau ada
+# yang gagal.
 #
 #   tools/net_test/offline_checks.sh
 #
@@ -23,12 +24,12 @@ for c in objedit_check/objedit_check objedit_check/rpc_check marker_check/marker
   $CXX -std=gnu++17 -O1 -funsigned-char -Wno-psabi -w $INC -o "offline/$(basename "$c")" "tools/$c.cpp" $CORE -lpthread
 done
 # sambungan RakNet diganti yang palsu (fuzz_check.cpp): tanpa kilang RakNet sebenar
-for c in spectate_check actor_check client_check; do
+for c in spectate_check actor_check client_check resume_check; do
   $CXX -std=gnu++17 -O1 -funsigned-char -Wno-psabi -w $INC -o offline/$c tools/$c/$c.cpp $(echo "$CORE" | grep -v RakNetworkFactory) -lpthread
 done
 $RUN ./offline/objedit_check test
 failed=0
-for c in rpc_check marker_check audit_check label_check spectate_check actor_check client_check "stream_check tools/stream_check/data"; do
+for c in rpc_check marker_check audit_check label_check spectate_check actor_check client_check resume_check "stream_check tools/stream_check/data"; do
   if $RUN ./offline/$c > offline/log.txt 2>&1; then
     grep "^PASS\|checks failed" offline/log.txt
   else

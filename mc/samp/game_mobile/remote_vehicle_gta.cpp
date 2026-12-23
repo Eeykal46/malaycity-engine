@@ -20,6 +20,7 @@
 // kesan + masa ikut NitrousControl dalam ProcessControl).
 #include "../core/game.h"
 #include "../core/network.h"
+#include "../core/rotation.h"
 #include "remote_gta.h"
 
 #include "mc_doors.h"
@@ -39,6 +40,7 @@
 #include "Code/Task/TaskManager.h"
 #include "Code/Task/TaskTypes.h"
 #include "Code/Vehicles/Automobile.h"
+#include "Code/Vehicles/Boat.h"
 #include "Code/Vehicles/Vehicle.h"
 #include "Code/Vehicles/train.h"
 
@@ -74,6 +76,7 @@ struct RemoteDrive
     float fan = 0.0f;    // kelajuan kipas kapal terbang / enjin bot (engine_gta.cpp)
     bool ground = true;  // tanah di bawah kenderaan sudah dimuat (disemak setiap GroundCheckMs)
     uint32 ground_ms = 0;
+    mcsamp::SpinFollow spin;  // pesawat, heli, bot: pusingan antara paket
 };
 RemoteDrive Drives[Slots];
 
@@ -264,6 +267,33 @@ void correct_rotation(CVehicle *v, const InCar &d)
     v->UpdateRwMatrix();
 }
 
+mcsamp::Vec vec_of(const CVector &v)
+{
+    return {v.x, v.y, v.z};
+}
+
+// Pesawat, heli, bot: laju pusingan dia diberi kepada fizik GTA (CPhysical::ApplyTurnSpeed), sisa beza 25% setiap frame 50
+// fps macam PC. Penumpang atas geladak pun ikut pusing sebab laju pusingan tu sebenar.
+void follow_spin(CVehicle *v, const RemoteDrive &r, uint32 now, bool stale)
+{
+    const mcsamp::Vec rate = stale ? mcsamp::Vec() : r.spin.rate(now);
+    v->SetTurnSpeed(rate.x * 20.0f, rate.y * 20.0f, rate.z * 20.0f);  // radian setiap 20 ms
+    CMatrix &m = v->GetMatrix();
+    mcsamp::Axes at;
+    at.right = vec_of(m.GetRight());
+    at.forward = vec_of(m.GetForward());
+    at.up = vec_of(m.GetUp());
+    const mcsamp::Axes want = r.spin.target(now);
+    mcsamp::Vec turn;
+    const mcsamp::Axes next = mcsamp::turn_between(at, want, turn)
+                                  ? mcsamp::turned(at, turn * (1.0f - std::pow(0.75f, CTimer::GetTimeStep())))
+                                  : want;
+    m.GetRight() = CVector(next.right.x, next.right.y, next.right.z);
+    m.GetForward() = CVector(next.forward.x, next.forward.y, next.forward.z);
+    m.GetUp() = CVector(next.up.x, next.up.y, next.up.z);
+    v->UpdateRwMatrix();
+}
+
 // helikopter / kapal terbang / bot: laju sync + tolakan ke kedudukan ramalan setiap frame, tarikan graviti satu frame dibalas
 // (GTA tiada tujahan untuk status main semula; heli yang kipasnya laju ada daya angkat sendiri lewat MC_STATUS_ROTOR)
 void hold_course(CVehicle *v, const RemoteDrive &r, uint32 now, bool stale)
@@ -279,6 +309,8 @@ void hold_course(CVehicle *v, const RemoteDrive &r, uint32 now, bool stale)
     s.y += (target.y - pos.y) * 0.1f;
     s.z += (target.z - pos.z) * 0.1f;
     bool lifted = v->GetVehicleType() == VEHICLE_TYPE_BOAT;
+    if (lifted)
+        ((CBoat *)v)->m_nBoatFlags.bLockedToXY = false;  // bot baru berlabuh; GTA lepaskan untuk pemain / AI sahaja
     if (v->GetVehicleType() == VEHICLE_TYPE_HELI && !engine_off(r.vehicle))
     {
         // kipas (m_aWheelAngularVelocity[1]) dilajukan oleh CHeli::ProcessFlyingCarStuff sendiri: 0 -> 0.22, terbang > 0.15.
@@ -454,6 +486,17 @@ void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d)
     r.d = d;
     r.sync_ms = now_ms();
     ++r.seq;
+    const float n = std::sqrt(d.qw * d.qw + d.qx * d.qx + d.qy * d.qy + d.qz * d.qz);
+    if (n > 0.0001f)
+    {
+        CVector right, forward, up;
+        matrix_from_quat(d.qw / n, d.qx / n, d.qy / n, d.qz / n, right, forward, up);
+        mcsamp::Axes at;
+        at.right = vec_of(right);
+        at.forward = vec_of(forward);
+        at.up = vec_of(up);
+        r.spin.packet(at, r.sync_ms);
+    }
     if (CPed *ped = remote_ped_of(id))
     {
         // nyawa tak pernah 0 di sini: mati pemain lain ikut server (S9)
@@ -476,6 +519,11 @@ void remote_passenger(uint16_t id, const Passenger &d)
         ped->m_nHealth = d.health > 0 ? (float)d.health : 1.0f;
         ped->m_nArmour = (float)d.armour;
     }
+}
+
+uint16_t remote_drive_keys(uint16_t id)
+{
+    return id < Slots && Drives[id].active && now_ms() - Drives[id].sync_ms <= StaleMs ? Drives[id].d.keys : 0;
 }
 
 // remote_gta.cpp remote_process: setiap frame untuk ped pemain lain yang duduk dalam kenderaan
@@ -503,6 +551,17 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
         v->m_cHorn = (!stale && (r.d.keys & KeyHorn)) ? 1 : 0;  // hon keretapi (KEY_CROUCH)
         return;
     }
+    const int32 mission = v->AutoPilot.Mission;
+    if (mission == CAutoPilot::MISSION_PLANE_CRASH_AND_BURN || mission == CAutoPilot::MISSION_HELI_CRASH_AND_BURN)
+    {
+        // roket habiskan nyawa heli / kapal terbang: GTA suruh pemandu AI jatuh terbakar dulu dan letupkan masa terhempas;
+        // sync dia pulihkan nyawa, jadi dia hanya meletup masa mendarat nanti. Status pemain (PC) = meletup terus
+        v->AutoPilot.Mission = CAutoPilot::MISSION_NONE;
+        v->SetStatus(STATUS_PLAYER);
+        v->BlowUpCar(v->pLastDamageEntity, false);
+        if (v->GetStatus() == STATUS_WRECKED)
+            return;
+    }
     if (v->GetStatus() != STATUS_PLAYER_PLAYBACKFROMBUFFER)
         v->SetStatus(STATUS_PLAYER_PLAYBACKFROMBUFFER);  // tiada AI pandu / pedal ikut kita
     if (r.applied != r.seq)
@@ -529,8 +588,10 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
             v->SetMoveSpeed(0.0f, 0.0f, 0.0f);  // SA-MP PC: NPC yang berhenti tak tergelincir di cerun
         hydraulics_remote_frame(id, v, r.vehicle, stale);  // S9j: kereta berhidraulik (HydraulicControl GTA)
     }
-    moving_part_remote_frame(v, stale ? 0 : r.d.keys);
-    correct_rotation(v, r.d);
+    if (flies_or_floats(v))
+        follow_spin(v, r, now, stale);
+    else
+        correct_rotation(v, r.d);
     // siren (bait sync), hon (KEY_CROUCH dalam kenderaan) macam CVehicle::ProcessSirenAndHorn pemain sendiri: kereta
     // berhidraulik tiada hon (GTA ProcessSirenAndHorn(!HF_HYDRAULICS_INSTALLED ...): hon = hidraulik naik / turun)
     v->m_nVehicleFlags.bSirenOrAlarm = r.d.siren != 0 && !stale;
@@ -538,6 +599,8 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
     // condong motosikal / basikal ikut sync (SA-MP PC: separuh beza setiap frame, bukan kiraan fizik kita). GTA salin
     // DesiredLeanAngle -> LeanAngle dalam CBike::ProcessControl; badan penunggang ikut sendiri. 0 = client telefon lama
     // yang tak hantar condong: biar GTA kira.
+    if (v->GetVehicleType() == VEHICLE_TYPE_BMX)
+        bmx_remote_frame(v, ped, stale ? 0 : r.d.keys);
     if (v->GetBaseVehicleType() == VEHICLE_TYPE_BIKE && std::fabs(r.d.lean) > 0.0001f && !stale)
     {
         CRideAnimData *ride = v->GetRideAnimData();

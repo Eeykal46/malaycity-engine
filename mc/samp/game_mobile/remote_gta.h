@@ -111,10 +111,14 @@ void engine_remote(uint16_t id, CVehicle *v, const InCar &d, float &speed, bool 
 void engine_remote_keys(CVehicle *v, uint16_t before, uint16_t now);
 bool rc_driver(const CPed *ped);  // memandu kenderaan RC: ped tak dilukis (mod RC SA-MP)
 // Audit pusingan kedua (remote_driver_gta.cpp): had sudut roda depan masa laju (0..1), bahagian bergerak (garpu forklift,
-// bilah jentolak ...) ikut KEY_ANALOG_UP / DOWN, dan kekunci yang sama untuk pemain sendiri
+// bilah jentolak ...) ikut KEY_ANALOG_UP / DOWN (pintu mc_samp_moving_part) dan kekunci yang sama untuk pemain sendiri
 float steer_limit(CVehicle *v, float angle);
-void moving_part_remote_frame(CVehicle *v, uint16_t keys);
 uint16_t moving_part_local_keys(CVehicle *v);
+void searchlight_remote_keys(const CVehicle *v, uint16_t before, uint16_t now);  // Police Maverick: KEY_CROUCH baru
+uint16_t remote_drive_keys(uint16_t id);  // remote_vehicle_gta.cpp: kekunci 200 terakhir pemandu, 0 = senyap
+// Lompat BMX / basikal (bmx_gta.cpp): KEY_ACTION, macam butang L1 PC
+void bmx_remote_frame(CVehicle *v, CPed *ped, uint16_t keys);
+uint16_t bmx_local_keys(CVehicle *v);
 bool npc_driven(const CVehicle *v);  // seat_gta.cpp: pemandu = bot server (ConnectNPC): tak boleh dirampas (SA-MP PC)
 // Audit S0-S14 (ground_gta.cpp): entiti ni dalam 200 m dan kolisi + bangunan di kedudukannya sudah dimuat. Ped = kawasan
 // dalaman kita sekarang (server hanya tunjuk ped berdekatan; kawasan ped sendiri sentiasa 0)

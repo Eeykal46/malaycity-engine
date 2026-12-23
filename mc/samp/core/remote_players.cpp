@@ -150,8 +150,9 @@ void rpc_stream_in(RPCParameters *r)  // 32
     rem.last.y = y;
     rem.last.z = z;
     remote_synced(id, false);  // dia tengah jeda: ikon keluar 3 saat selepas ni (PC: terus, sampai sync pertama)
-    if (Player *p = player_slot(id))
-        p->color = color;
+    Player *p = player_slot(id);
+    if (p && color)
+        p->color = color;  // PC: 0 = warna yang sedia ada dikekalkan
     RemoteInfo info;
     info.id = id;
     info.skin = (int32_t)skin;
@@ -159,7 +160,7 @@ void rpc_stream_in(RPCParameters *r)  // 32
     info.y = y;
     info.z = z;
     info.angle = angle;
-    info.color = color;
+    info.color = player_color(id);
     info.team = team;
     info.fighting_style = style;
     const bool ok = game::remote_create(info);
@@ -241,8 +242,8 @@ void rpc_set_color(RPCParameters *r)  // 72: u16 id, u32 RGBA
     char name[64];
     name_of(id, name, sizeof(name));
     mc_samp_log("SetPlayerColor: %s (id %u) %08X", name, (unsigned)id, (unsigned)color);
-    if (id < MaxPlayers && Remotes[id].streamed)
-        game::remote_color(id, color);
+    if (id < MaxPlayers && (Remotes[id].streamed || Remotes[id].marker))
+        game::remote_color(id, player_color(id));  // blip luar strim pun terus bertukar (PC: jadual warna)
 }
 
 void rpc_show_tag(RPCParameters *r)  // 80: u16 id, u8 tunjuk
@@ -390,7 +391,7 @@ void packet_markers(Packet *p)  // 208: u32 bilangan, setiap satu: u16 id, bit a
         if (want)
         {
             ++shown;
-            game::remote_marker(id, true, x, y, z, player(id).color);
+            game::remote_marker(id, true, x, y, z, player_color(id));  // tiada warna dari server = warna lalai SA-MP
         }
         else if (r.marker)
             game::remote_marker(id, false, 0.0f, 0.0f, 0.0f, 0);

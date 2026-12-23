@@ -2998,7 +2998,9 @@ void vehicle_proofs(uint16_t id, bool invulnerable)
 
 int vehicle_dead(uint16_t id)
 {
-    return vehicle_exists(id) && Vehicles[id].health <= 0.0f ? 1 : 0;  // tiada air dalam game palsu
+    if (!vehicle_exists(id))
+        return 0;
+    return Vehicles[id].health <= 0.0f ? 1 : Vehicles[id].z < -1.0f ? 2 : 0;  // laut: z 0
 }
 
 void vehicle_plate(uint16_t id, const char *text)

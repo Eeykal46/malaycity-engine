@@ -35,6 +35,7 @@
 #include "Code/Vehicles/Boat.h"
 #include "Code/Vehicles/Planes.h"
 #include "Code/Vehicles/Vehicle.h"
+#include "Code/Vehicles/WaterLevel.h"
 #include "Code/Vehicles/train.h"
 #include "Code/Weapons/Weapon.h"
 
@@ -391,12 +392,29 @@ void local_vehicle_velocity(uint8_t type, float x, float y, float z)
         v->SetTurnSpeed(x, y, z);
 }
 
+// Motosikal bawah air: GTA campak penunggang keluar dalam frame seterusnya (CBike::ProcessBuoyancy). Server yang letak
+// pemain balik setiap kali dia jatuh (UIF) = gelung tak habis (log telefon 24 Dis 2026: 47 kali dalam 10 s). Pemain dibiar
+// berenang; server nampak dia jalan kaki.
+static bool bike_under_water(CVehicle *v)
+{
+    if (v->GetBaseVehicleType() != VEHICLE_TYPE_BIKE)
+        return false;
+    const CVector at = v->GetPosition();
+    float level = 0.0f;
+    return CWaterLevel::GetWaterLevel(at.x, at.y, at.z, &level, true, NULL) && level > at.z;
+}
+
 bool put_in_vehicle(uint16_t id, uint8_t seat)
 {
     CPlayerPed *p = FindPlayerPed(-1);
     CVehicle *v = vehicle_of(id);
     if (!p || !v || v->m_nHealth <= 0.0f)
         return false;
+    if (bike_under_water(v))
+    {
+        mc_samp_log("vehicle %u is a bike under water: GTA would throw us off at once, we stay out of it", (unsigned)id);
+        return false;
+    }
     // client lama (PC 0.3.7 / R5): kerusi mesti wujud, treler / gerabak tiada pemandu, kerusi berpenghuni diabaikan
     if (seat > 7 || (seat > 0 && seat > v->m_nMaxPassengers))
         return false;
@@ -549,6 +567,7 @@ bool local_incar(InCar &d)
     d.keys |= hydraulics_local_keys(v);      // S9j: butang hidraulik = KEY_ANALOG_* (numpad PC)
     d.keys |= moving_part_local_keys(v);     // garpu forklift, bilah jentolak ... = KEY_ANALOG_UP / DOWN
     d.keys |= engine_local_keys(v);          // enjin mati: butang sebenar tetap dihantar; suis asap Stuntplane
+    d.keys |= bmx_local_keys(v);             // lompat basikal = KEY_ACTION
     d.siren = v->m_nVehicleFlags.bSirenOrAlarm ? 1 : 0;
     if (v->GetVehicleType() == VEHICLE_TYPE_PLANE)
         d.landing_gear = ((CPlane *)v)->m_fLGearAngle != 0.0f ? 1 : 0;  // R5: 1 = roda naik

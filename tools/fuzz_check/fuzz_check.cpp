@@ -349,9 +349,31 @@ intptr_t ignore_call(void *)
     return 0;
 }
 
-bool ok_call(void *)
+// server palsu: kaunter mesej RakNet, balas ping (atau diam), berapa kali disambung / diputus
+RakNetStatisticsStruct Stats;
+bool ServerAnswers = true;
+unsigned Pings, Connects, Disconnects;
+
+RakNetStatisticsStruct *stats_call(void *)
 {
+    return &Stats;
+}
+
+void ping_call(void *)
+{
+    ++Pings;
+    Stats.messagesReceived += ServerAnswers;
+}
+
+bool connect_call(void *, const char *, unsigned short, unsigned short, unsigned, int)
+{
+    ++Connects;
     return true;
+}
+
+void disconnect_call(void *, unsigned, unsigned char)
+{
+    ++Disconnects;
 }
 
 // Paket sync yang dihantar: saiz tepat (server buang / tendang paket pelik) dan semua float mesti nombor sebenar.
@@ -438,7 +460,10 @@ RakClientInterface *fake_client()
     m[slot_of(&K::RegisterAsRemoteProcedureCall)] = (void *)&register_rpc;
     m[slot_of(&K::Receive)] = (void *)&receive_packet;
     m[slot_of(&K::DeallocatePacket)] = (void *)&free_packet;
-    m[slot_of(&K::Connect)] = (void *)&ok_call;
+    m[slot_of(&K::Connect)] = (void *)&connect_call;
+    m[slot_of(&K::Disconnect)] = (void *)&disconnect_call;
+    m[slot_of(&K::GetStatistics)] = (void *)&stats_call;
+    m[slot_of(static_cast<void (K::*)(void)>(&K::PingServer))] = (void *)&ping_call;
     m[slot_of(static_cast<bool (K::*)(RakNet::BitStream *, PacketPriority, PacketReliability, char)>(&K::Send))] =
         (void *)&send_packet;
     m[slot_of(static_cast<bool (K::*)(int *, RakNet::BitStream *, PacketPriority, PacketReliability, char, bool,

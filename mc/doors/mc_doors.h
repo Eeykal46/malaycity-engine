@@ -245,10 +245,22 @@ enum
     MC_STATUS_SOUND,  // CAEVehicleAudioEntity::Service: STATUS_PHYSICS (PC sama), bunyi enjin heli / kapal terbang dia
     MC_STATUS_HORN,   // ProcessVehicleSirenAlarmHorn: ada pemandu = STATUS_PLAYER, tiada = STATUS_ABANDONED (PC sama)
     MC_STATUS_FIRE,   // CAutomobile::ProcessCarOnFireAndExplode: STATUS_PLAYER, tiada letupan rawak heli yang terbakar
-    MC_STATUS_ROTOR   // CHeli::ProcessFlyingCarStuff: STATUS_PLAYER, kipas + bilah + angin + habuk heli dia
+    MC_STATUS_ROTOR,  // CHeli::ProcessFlyingCarStuff: STATUS_PLAYER, kipas + bilah + angin + habuk heli dia
+    MC_STATUS_WATER   // CAutomobile::ProcessBuoyancy: STATUS_PLAYER, Vortex dia terapung (GTA: status pemain sahaja)
 };
 int mc_samp_status_begin(void *vehicle, int mode, int *set);  // pulang status lama, -1 = tak ditukar
 void mc_samp_status_end(void *vehicle, int set, int old);
+// Fungsi khas kenderaan (24 Dis 2026; game_mobile/remote_driver_gta.cpp + engine_gta.cpp).
+// CAutomobile::ProcessControl, sebelum "switch (GetModelIndex())": 1 = bahagian bergerak kenderaan pemain lain (rampa
+// Packer, garpu forklift ...) baru digerakkan ikut kekunci sync dia; GTA jangan sentuh, laju sentuhannya kekal.
+int mc_samp_moving_part(void *vehicle);
+// CPad::GetCarGunUpDown: model yang ada butang bahagian bergerak. Andromada = Packer (GTA mudah alih tak beri dia butang).
+unsigned int mc_samp_part_button(unsigned int model);
+// CHeli::ProcessControl: 1 = lampu suluh Police Maverick pemain lain hidup (KEY_CROUCH dia).
+int mc_samp_searchlight(void *heli);
+// CPlane::ProcessControlInputs: roda pendaratan ditukar sekarang? automatic = jawapan GTA (naik sendiri 30 m atas tanah).
+// Kekunci 2 macam PC; sekali ditekan, pemain kawal sendiri sampai dia keluar.
+int mc_samp_landing_gear(void *plane, int automatic);
 // Dalam baris pintu MC_STATUS_FIRE: 1 = heli / kapal terbang dia yang terbakar baru terhempas (GTA: status pemain sahaja).
 int mc_samp_aircraft_crashed(void *vehicle, int in_air);
 // 1 = ped pemain lain (game_mobile/remote_gta.cpp): animasi stereng, dilukis dalam kereta dari jauh, tiada goyang ikut radio.

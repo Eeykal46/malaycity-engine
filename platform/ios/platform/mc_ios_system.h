@@ -3,6 +3,7 @@
 // makro header Apple tak bertembung dengan header GTA dalam unity build OS wrapper.
 #pragma once
 
+#include <stdbool.h>
 #include <stddef.h>
 
 #ifdef __cplusplus
@@ -39,6 +40,10 @@ void mc_ios_catch_crash_thread(void);
 
 // Jalankan call(argument) dalam thread UI, kemudian (tak tunggu).
 void mc_ios_on_main_thread(void (*call)(void *), void *argument);
+
+// true: minta iOS biar thread rangkaian jalan sekejap lagi (~30 s) selepas app ditinggalkan. false: app dah balik.
+// Thread utama sahaja (MCBackgroundTime.swift).
+void mc_ios_background_time(bool wanted);
 
 // Model peranti (contoh "iPhone14,2").
 const char *mc_ios_model(void);
