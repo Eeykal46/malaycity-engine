@@ -662,13 +662,11 @@ bool target_position(float v[3])
 
 void fake_camera_view(float pos[3], float forward[3])
 {
-    float look[3];
+    // tanpa skrip: arah tepat (bukan beza dua titik jauh dari asal: pembundaran float ubah sudut seretan S13 0.04 darjah)
+    float look[3] = {}, ahead[3] = {0.0f, std::cos(0.2f), -std::sin(0.2f)};
     pos[0] = P.x;
     pos[1] = P.y - 4.0f;
     pos[2] = P.z + 1.6f;
-    look[0] = pos[0];
-    look[1] = pos[1] + std::cos(0.2f);
-    look[2] = pos[2] - std::sin(0.2f);
     if (Cam.script)
     {
         std::copy(Cam.pos, Cam.pos + 3, pos);
@@ -679,10 +677,9 @@ void fake_camera_view(float pos[3], float forward[3])
             pos[1] = look[1] - 4.0f;
             pos[2] = look[2] + 1.6f;
         }
+        for (int i = 0; i < 3; ++i)
+            ahead[i] = look[i] - pos[i];
     }
-    float ahead[3];
-    for (int i = 0; i < 3; ++i)
-        ahead[i] = look[i] - pos[i];
     if (Cam.move.on)
         Cam.move.at(pos);
     if (Cam.track.on)
@@ -691,7 +688,9 @@ void fake_camera_view(float pos[3], float forward[3])
         for (int i = 0; i < 3; ++i)
             ahead[i] = look[i] - pos[i];
     }
-    const float n = std::sqrt(ahead[0] * ahead[0] + ahead[1] * ahead[1] + ahead[2] * ahead[2]);
+    const float n = Cam.script || Cam.track.on
+                        ? std::sqrt(ahead[0] * ahead[0] + ahead[1] * ahead[1] + ahead[2] * ahead[2])
+                        : 1.0f;
     for (int i = 0; i < 3; ++i)
         forward[i] = n > 0.0f ? ahead[i] / n : i == 1 ? 1.0f : 0.0f;
 }
