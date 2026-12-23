@@ -403,7 +403,8 @@ dalam satu thread (OpenSSL), kalau tak ujian gagal sekali-sekala. Fail C yang **
 disalin juga: skrip vendor kini kompil untuk x86-64, arm64 dan armv7. Dalam ujian penuh, `/s17` mesti ada stream yang masih main masa `/q`:
 sebab tu langkah akhir `/s19` = radio https yang terus main; fasa selepas ni jangan henti stream tu.
 **S20 siap 23 Dis malam, CI 479c082 lulus** (SA-MP test penuh 51348007896, s20 address 51348005510 + thread 51348009589, PAWN 51345324178 amx 17668280522, GTA code
-51343774720, iOS 51345323637 IPA 17666564837 dSYM 17669140188; `mc/samp/test/S20_PANDUAN.md`).
+51343774720, iOS 51345323637 IPA 17666564837 dSYM 17669140188; satu sesi panjang S3-S20 dengan pengesan memori 51352285905: 1417 semakan, 0 gagal;
+`mc/samp/test/S20_PANDUAN.md`).
 UI: aku hantar 4 gambar (A / B / C + tab launcher); user balas gambar **4** ("ni") = tab SA-MP launcher sahaja, tiada panel dalam game. Jadi kekunci
 F4 (G1) = arahan `/f4`, tetapan lain = arahan chat.
 Dijumpa: **GTA mobile kunci diri pada 30 FPS** (`DoGameState`, 20 dengan "Frame Limiter"); app iOS kita 30 FPS dalam SA-MP sejak mula, client lama

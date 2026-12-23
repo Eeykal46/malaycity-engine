@@ -68,7 +68,8 @@ Ujian server awam: `UJIAN_AKHIR.md`.
 
 **CI lulus** (23 Dis): SA-MP test penuh 51348007896 (479c082), s20 + pengesan memori 51348005510 (address) + thread 51348009589, PAWN 51345324178
 (amx 17668280522), kod GTA sebenar 51343774720 (ce361b9, kod sama), iOS 51345323637 (b598e7c, kod telefon sama), unit gagal 0, IPA 17666564837,
-dSYM 17669140188. Belum tengok di telefon.
+dSYM 17669140188. Satu sesi panjang semua fasa S3 sampai S20 dengan pengesan memori (51352285905): 1417 semakan, 0 gagal, 0 masalah memori.
+Belum tengok di telefon.
 
 ## Fungsi S20 ikut platform
 
