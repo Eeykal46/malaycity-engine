@@ -64,5 +64,11 @@ jobs:
       - name: remote_check (other players on foot - walking, running, jumping, falling, swimming, lost packets)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" remote_check
 
+      - name: enter_check (others getting in and out of vehicles, every step interrupted)
+        run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" enter_check
+
+      - name: surf_check (standing and walking on moving server objects)
+        run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" surf_check
+
       - name: audio_out_check (audio stream through the game's own OpenAL Soft, mixed into memory)
         run: tools/audio_out_check/run.sh "$RUNNER_TEMP/audio_out"

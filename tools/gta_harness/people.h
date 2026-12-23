@@ -1,5 +1,5 @@
 // C++, tools/gta_harness/people.h, Linux x86_64. Dunia kecil dengan ped GTA SEBENAR tanpa fail data game, dikongsi oleh
-// actor_check, radar_check dan vehicle_check: klump kosong satu tulang, setiap animasi 1 saat, lantai kotak, pemain sendiri.
+// semua ujian yang ada ped: klump kosong satu tulang, setiap animasi 1 saat, lantai kotak, pemain sendiri.
 // Fail yang guna: #define protected public + private public dahulu, dan <ujian>.real sama dengan actor_check.real.
 #pragma once
 #include "tools/gta_harness/harness.h"
@@ -25,6 +25,7 @@
 #include "Code/Core/Timer.h"
 #include "Code/Core/World.h"
 #include "Code/Core/player.h"
+#include "Code/Core/references.h"
 #include "Code/Effects/fx.h"
 #include "Code/Event/Events.h"
 #include "Code/ModelInfo/AtomicModelInfo.h"
@@ -241,6 +242,7 @@ static void start_game()
     static RwFrame rw_frame;
     static CPedStats stats;
     CPools::Initialise();
+    CReferences::Init();  // tanpa ni penunjuk task kepada benda yang dipadam tak dikosongkan
     CPlaceable::InitMatrixArray();
     CModelInfo::Initialise();
     CTempColModels::Initialise();

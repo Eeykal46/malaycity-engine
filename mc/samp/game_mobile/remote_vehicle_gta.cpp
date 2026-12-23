@@ -451,6 +451,7 @@ bool remote_enter_vehicle(uint16_t id, uint16_t vehicle, bool passenger)
         return false;
     special_remote_cleanup(id, ped);
     weapon_remote_cleanup(id, ped);
+    Drives[id] = RemoteDrive();  // paket 200 kali terakhir dia memandu (arah kenderaan masa tu) tak dipakai lagi
     // TASK_ENTER_CAR_AS_DRIVER / TASK_ENTER_CAR_AS_PASSENGER (kerusi -1 = pintu terdekat): lari ke pintu, buka, duduk
     CTaskComplexEnterCar *task =
         passenger ? (CTaskComplexEnterCar *)new CTaskComplexEnterCarAsPassenger(v, 0, false)
@@ -474,6 +475,7 @@ void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d)
 {
     if (id >= Slots)
         return;
+    remote_seated(id);
     RemoteDrive &r = Drives[id];
     if (!r.active || r.vehicle != vehicle)
     {
@@ -513,6 +515,7 @@ void remote_passenger(uint16_t id, const Passenger &d)
 {
     if (id >= Slots)
         return;
+    remote_seated(id);
     Drives[id].active = false;
     if (CPed *ped = remote_ped_of(id))
     {

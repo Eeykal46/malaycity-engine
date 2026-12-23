@@ -67,6 +67,7 @@ bool weapon_remote_strafe(uint16_t id, CPed *ped, const CVector &goal, float hea
 // S9d: laju mendatar sync 207 terakhir pemain ni (m/s; 0 = tiada sync): task tumbuk dilepas bila dia bergerak
 float remote_sync_speed(uint16_t id);
 const OnFoot *remote_sync(uint16_t id);  // sync 207 terakhir pemain lain dalam strim, NULL = tiada
+void remote_seated(uint16_t id);  // paket 200 / 211 dia sampai: 207 yang lama (tempat dia naik) tak dipakai lagi
 // Audit bahagian 11 (remote_body_gta.cpp): ped pemain lain ikut peraturan GTA pemain. rules: bendera + statistik ped,
 // selepas dicipta dan setiap kali skin ditukar; climb / swim_jump / stealth_kill: lihat fail tu
 constexpr float PlayerHeadingRate = 15.0f;  // darjah setiap frame (pedstats PLAYER); ped biasa lebih perlahan
