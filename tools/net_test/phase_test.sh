@@ -7,7 +7,9 @@
 #   tools/net_test/phase_test.sh <fasa>
 #
 # Semakan: tools/net_test/phase/<fasa>.client (argumen samp_test) + <fasa>.server (tools/net_test/check_server_log.sh).
-# Fail yang sama dipakai ujian penuh. Keluar 1 kalau ada yang gagal. Log: server.log, client_d.log, client_w.log.
+# Baris "%radio" dalam <fasa>.client = server lagu + radio kecil (radio_server.py, port 8017) hidup semasa ujian, dan
+# permintaannya disemak dengan <fasa>.radio.
+# Fail yang sama dipakai ujian penuh. Keluar 1 kalau ada yang gagal. Log: server.log, client_d.log, client_w.log, radio.log.
 set -u
 PHASE=$1
 DIR=$(cd "$(dirname "$0")" && pwd)
@@ -28,6 +30,11 @@ grep -q "Legacy Network started" server.log || { cat server.log; exit 1; }
 rw=0
 BEFORE=3  # saat dari spawn sampai /<fasa>
 LOGS="server.log client_d.log"
+if grep -q '^%radio$' "$CLIENT"; then
+  python3 "$DIR/radio_server.py" 8017 > radio.log 2>&1 &
+  RADIO=$!
+  LOGS="$LOGS radio.log"
+fi
 if [ -f "$DIR/phase/$PHASE.walker" ]; then
   # ada MC_Walker = urutan S3 mc_test.pwn jalan sendiri 60 s lepas Test_D spawn (dunia maya 1, warna, skin): tunggu habis
   BEFORE=66
@@ -41,11 +48,12 @@ rd=0
 ./build/samp_test 127.0.0.1 7777 Test_D $((BEFORE + WAIT + 42)) bot_spawn connected wait:$BEFORE "cmd:/$PHASE" "wait:$WAIT" cmd:/q \
   "${ARGS[@]}" > client_d.log 2>&1 || rd=$?
 if [ -n "${WALKER:-}" ]; then wait $WALKER || rw=$?; fi
-kill $SERVER 2>/dev/null
+kill $SERVER ${RADIO:-} 2>/dev/null
 for f in $LOGS; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
 grep -h "^CHECK\|checks failed" $LOGS
 # client dibina dengan sanitizer (input "sanitize" workflow): ringkasan masalah thread / memori
 grep -h "^SUMMARY: " $LOGS | sort | uniq -c
 rs=0
 "$DIR/check_server_log.sh" server.log "$DIR/phase/$PHASE.server" || rs=1
+if [ -n "${RADIO:-}" ]; then "$DIR/check_server_log.sh" radio.log "$DIR/phase/$PHASE.radio" || rs=1; fi
 test $rd -eq 0 && test $rw -eq 0 && test $rs -eq 0

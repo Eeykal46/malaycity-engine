@@ -43,6 +43,7 @@
 //        drag:<x|y|z>:<banyak> (jari seret pemegang paksi: meter, darjah atau skala ikut mod, 0.3 s)
 //        S14: mapclick:<x>:<y> (pemain letak penanda destinasi atas peta jeda GTA, pintu #51)
 //        S16: footkeys + stick juga jadi kekunci sync penonton 212
+//        S17: menu:1 / menu:0 (menu GTA dibuka / ditutup: audio stream senyap), radio:<peratus> (kuat radio tetapan GTA)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   semakan S9c: none:<a>|<b>|... (TIADA baris log yang mengandungi semua bahagian, contoh mesej untuk pemain lain)
 //   semakan S15: order:<a>|<b> (baris pertama dengan a muncul sebelum baris pertama dengan b)
@@ -92,6 +93,8 @@ void fake_swing();                          // fake_game.cpp (S9d: pencetus "swi
 void fake_footkeys(const char *spec);       // fake_game.cpp (pencetus "footkeys:<kekunci>:<saat>")
 void fake_driver_driveby(bool left);        // fake_game.cpp (S9d: pencetus "driveby:left" / "driveby:right")
 void fake_vehicle_action(const char *action);  // fake_game.cpp (S6a: enter / exit / drive, S7a: crash, S7b: push, S8a: modshop)
+void fake_menu(bool open);                  // fake_sound.cpp (S17: pencetus "menu:1" / "menu:0")
+void fake_radio_volume(float volume);       // fake_sound.cpp (S17: pencetus "radio:<peratus>")
 namespace
 {
 std::mutex Lock;
@@ -498,6 +501,10 @@ void run_triggers()
             record("BOT waypoint on the pause map at " + t.action.substr(9));
             mcsamp::map_clicked(x, y);
         }
+        else if (t.action == "menu:1" || t.action == "menu:0")
+            fake_menu(t.action == "menu:1");
+        else if (t.action.compare(0, 6, "radio:") == 0)
+            fake_radio_volume((float)std::atof(t.action.c_str() + 6) / 100.0f);
         else if (t.action.compare(0, 3, "oe:") == 0)
         {
             static const char *const Buttons[] = {"cancel", "move", "rotate", "scale", "save"};

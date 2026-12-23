@@ -154,6 +154,13 @@ target_include_directories(mc_samp PRIVATE ${GAME_INCLUDES} ${MC_SAMP}/include $
 target_compile_definitions(mc_samp PRIVATE ${GAME_DEFINES})
 target_compile_options(mc_samp PRIVATE ${GAME_FLAGS})
 
+# Penyahkod Ogg Vorbis PlayAudioStream (S17b, mc/samp/vendor/xiph: libogg + libvorbis Xiph tak diubah, satu unit C).
+# MP3 = dr_mp3 (header dalam mc/samp/core/audio_decoder.cpp).
+add_library(mc_vorbis OBJECT ${MC_SAMP}/vendor/xiph/mc_vorbis.c)
+target_include_directories(mc_vorbis PRIVATE ${MC_SAMP}/vendor/xiph/include)
+target_compile_options(mc_vorbis PRIVATE -w)
+set_target_properties(mc_vorbis PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+
 # zlib 1.1.3 + libpng 1.6.34 baca TARGET_OS_MAC sebagai Mac Klasik: include/mc_ios_no_classic_mac.h
 foreach(src IN LISTS THIRDPARTY_SOURCES)
   if(src MATCHES "/thirdparty/(zlib-1\\.1\\.3|libpng-1\\.6\\.34)/")
@@ -271,7 +278,7 @@ endif()
 add_executable(MalayCity MACOSX_BUNDLE
   $<TARGET_OBJECTS:gtasa_game> $<TARGET_OBJECTS:gtasa_thirdparty>
   $<TARGET_OBJECTS:oswrapper_ios> $<TARGET_OBJECTS:system_ios> $<TARGET_OBJECTS:openal_sdl>
-  $<TARGET_OBJECTS:mc_samp> $<TARGET_OBJECTS:mc_shared> $<TARGET_OBJECTS:mc_raknet>
+  $<TARGET_OBJECTS:mc_samp> $<TARGET_OBJECTS:mc_vorbis> $<TARGET_OBJECTS:mc_shared> $<TARGET_OBJECTS:mc_raknet>
   platform/mc_ios_launcher.c ${MC_LAUNCHER_OBJ} ${MC_BUNDLE_FILES})
 set_target_properties(MalayCity PROPERTIES
   LINKER_LANGUAGE CXX

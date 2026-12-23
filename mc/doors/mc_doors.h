@@ -275,6 +275,15 @@ void mc_samp_camera_process(void);
 int mc_samp_follow_ped_begin(void *entity);
 void mc_samp_follow_ped_end(void);
 
+// S17a bunyi (game_mobile/sound_gta.cpp). CAEWeatherAudioEntity::UpdateParameters, baris pertama lewat
+// MC_SAMP_WEATHER_SOUND(): PlayerPlaySound 1 = kawasan GTA jadi interior sampai fungsi pulang (angin + bunyi bandar pudar).
+int mc_samp_weather_sound_begin(void);
+void mc_samp_weather_sound_end(int area);
+// CAEPoliceScannerAudioEntity::AddAudioEvent, sebelum dialog dimainkan: PlayCrimeReport server = 5 perkataan "suspect last
+// seen" (tScannerSlot) ikut kenderaan suspek, bukan pemain sendiri. Laporan GTA sendiri: tiada apa-apa.
+void mc_samp_crime_suspect(void *last_seen, const short *type_sounds, const short *colour_sounds,
+                           const unsigned char *coloured_types);
+
 // S12f jarak lukis objek server (CreateObject DrawDistance, client lama UJI42): baris pertama
 // CRenderer::SetupEntityVisibility + CVisibilityPlugins::RenderEntity lewat MC_SAMP_DRAW_DISTANCE(entiti) di bawah.
 // begin: objek server berjarak = jarak model disimpan dalam *saved + ditukar, pulang model (lain NULL); end: dipulihkan.
@@ -286,6 +295,14 @@ void mc_samp_draw_distance_end(void *model, float saved);
 
 #ifdef __cplusplus
 }
+
+struct McSampWeatherSound
+{
+    int area;
+    McSampWeatherSound() : area(mc_samp_weather_sound_begin()) {}
+    ~McSampWeatherSound() { mc_samp_weather_sound_end(area); }
+};
+#define MC_SAMP_WEATHER_SOUND() McSampWeatherSound mc_samp_weather_sound
 
 // Satu baris pintu #47 / #48: jarak model ditukar dari baris ni sampai fungsi pulang (semua laluan return).
 struct McSampDrawDistance

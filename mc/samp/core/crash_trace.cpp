@@ -9,6 +9,7 @@
 #include "network.h"
 #include "remote_players.h"
 
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -31,7 +32,7 @@ constexpr unsigned LogLines = 12, LogLineSize = 200;
 Event Events[EventCount];
 unsigned EventNext;
 char Log[LogLines][LogLineSize];
-unsigned LogNext;
+std::atomic<unsigned> LogNext{0};  // log datang dari beberapa thread (DNS, audio stream S17)
 const char *Stage = "app start";
 uint32_t Frames;
 
@@ -161,10 +162,9 @@ void trace_packet(uint8_t id, uint16_t from)
 
 void trace_log_line(const char *line)
 {
-    char *slot = Log[LogNext % LogLines];
+    char *slot = Log[LogNext.fetch_add(1) % LogLines];
     strncpy(slot, line, LogLineSize - 1);
     slot[LogLineSize - 1] = 0;
-    ++LogNext;
 }
 }  // namespace mcsamp
 
@@ -202,8 +202,8 @@ extern "C" void mc_samp_crash_report(int fd)
         out(fd, line);
     }
     out(fd, "last SA-MP log lines:\n");
-    const unsigned lfirst = LogNext > LogLines ? LogNext - LogLines : 0;
-    for (unsigned i = lfirst; i < LogNext; ++i)
+    const unsigned llast = LogNext, lfirst = llast > LogLines ? llast - LogLines : 0;
+    for (unsigned i = lfirst; i < llast; ++i)
     {
         out(fd, "  ");
         out(fd, Log[i % LogLines]);

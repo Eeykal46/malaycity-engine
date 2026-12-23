@@ -15,7 +15,7 @@ Skrip build, semak data, salin upstream.
 - `net_test/`: client SA-MP tanpa GTA untuk CI (`samp_test`, game palsu `fake_game.cpp`). `phase/<fasa>.client` +
   `.server` = skrip bot + semakan satu fasa (sejak S13; `.walker` = bot kedua MC_Walker kalau fasa perlu dua pemain),
   `phase_test.sh <fasa>` = uji fasa tu sahaja (CI: Actions > SA-MP
-  test > Run workflow > phase, ~3 minit), `check_server_log.sh` = semak log server.
+  test > Run workflow > phase, ~3 minit), `check_server_log.sh` = semak log server. `fake_sound.cpp` = bunyi palsu S17.
 - `objedit_check/check.py`: matematik paksi editor objek S13 (matriks GTA) + gizmo sebenar (`mc/samp/core/gizmo.cpp`)
   dilukis atas dunia demo gaya A, jarak setiap pemegang dari demo. `objedit_check/rpc_check.cpp`: editor dipacu RPC buatan
   sendiri + jari palsu tanpa server (kes tepi). `demo/check_objedit.py`: bar + nilai mcui `#oe` lawan demo + tingkah laku
@@ -31,17 +31,25 @@ Skrip build, semak data, salin upstream.
 - `spectate_check/spectate_check.cpp`: kamera + spectate S16 tanpa server: setiap turutan RPC yang server boleh hantar, frame
   demi frame dengan jam palsu, dan paket / RPC yang dibalas (212, 203, 207, 52, 53, 128, 154, 168). Atas game + sambungan
   palsu `fuzz_check.cpp` (`MC_SCENARIO`); cara yang sama boleh dipakai untuk fasa lain.
+- `stream_check/stream_check.cpp`: bunyi S17 tanpa server SA-MP: audio stream dengan server radio kecil dalam ujian tu
+  sendiri (MP3 / Ogg / WAV, tajuk ICY, chunked, 302, senarai main, putus + sambung semula, server lambat / rosak), RPC 16, 33,
+  112. Nada yang sampai ke peranti bunyi palsu (`net_test/fake_sound.cpp`) diukur. `data/` = nada dijana sendiri
+  (`make_data.sh`). `net_test/radio_server.py`: server radio yang sama untuk urutan `/s17` (baris `%radio` dalam fail fasa).
+- `audio_out_check/run.sh <folder>`: keluaran audio stream (`game_mobile/audio_out.cpp`) atas OpenAL Soft game **sebenar** yang
+  campur bunyi ke memori: nada, kuat, kiri / kanan, sambungan penimbal, giliran penuh / kering, HRTF. CI: "GTA code".
 - `gta_harness/run.sh <folder> [ujian]`: kod GTA **sebenar** (semua unit source, pintu `mc/doors` ditampal) + jambatan sebenar
   `mc/samp/game_mobile` dijalankan di Linux tanpa telefon dan tanpa fail data. Ped, kereta, dinding dibina oleh ujian. Kali
   pertama ~90 saat, lepas tu ~20 saat. `camera_check.cpp`: kamera + spectate S16 (ikut pemain berlari, tetap, sisi, kereta,
-  dinding, kamera terbang, butang, sasaran kamera). Fungsi yang perlukan data: `skip.txt`. CI: workflow "GTA code". Ujian baru =
+  dinding, kamera terbang, butang, sasaran kamera). `sound_check.cpp`: bunyi skrip, lagu GTA, radio kenderaan semasa audio
+  stream, ayat radio polis, angin, nama kedai (S17). Fungsi yang perlukan data: `skip.txt`. CI: workflow "GTA code". Ujian baru =
   satu fail `.cpp` dalam folder ni.
 - `zone_check/run.sh <folder>`: jambatan GTA **sebenar** `gang_zone_gta.cpp` dijalankan di Linux dengan beberapa fungsi GTA
   ditulis semula, hasil lukisan radar + peta dibanding piksel demi piksel dengan rujukan (perlu submodule GTA; tak dalam CI).
   Contoh cara uji jambatan kecil tanpa telefon.
 - `fuzz_check/`: ujian fuzz teras SA-MP (`mc/samp/core`) dengan AddressSanitizer + UndefinedBehaviorSanitizer: RPC, paket
   sync, mesej mcui, sentuhan + frame rawak, setiap JSON ke mcui mesti sah. `build.sh <folder>` bina, `seeds.py <folder>` =
-  satu paket sah setiap jenis. `raknet_fuzz.cpp`: datagram + paket RPC rawak ke RakNet vendor. `check_ui.py`: setiap
+  satu paket sah setiap jenis. `raknet_fuzz.cpp`: datagram + paket RPC rawak ke RakNet vendor. `stream_fuzz.cpp` + `stream_seeds.py`:
+  jawapan server radio + fail lagu rosak ke audio stream S17. `check_ui.py`: setiap
   mesej yang teras hantar masa ujian, dan teks HTML dalam setiap medannya, ke mcui sebenar (Chrome): tiada ralat
   JavaScript, tiada teks server jadi HTML. CI: job `fuzz` dalam SA-MP test.
 - `material_text_check/`: teks bahan objek S12e (`mc/samp/core/material_text.cpp`) dilukis tanpa GTA ke fail RGBA,

@@ -1,0 +1,10 @@
+--- a/src/Code/Audio/AEMP3TrackLoader.cpp
++++ b/src/Code/Audio/AEMP3TrackLoader.cpp
+@@ -124,6 +124,7 @@
+         zipFiles[lookup.PackFile] = ZIP_FileCreate(fileName);
+ 
+     ZIPFile *streamZip = zipFiles[lookup.PackFile];
++    if (!streamZip && mc_samp_on()) return NULL;
+ 
+     int indexInPack = 0;
+     for (unsigned int i = 0; i < m_numTracks; i++)

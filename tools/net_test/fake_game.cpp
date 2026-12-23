@@ -1026,6 +1026,14 @@ int32_t money()
     return Money;
 }
 
+bool ped_position(float pos[3])  // S17b: tanpa log (setiap frame semasa stream berkedudukan)
+{
+    pos[0] = P.x;
+    pos[1] = P.y;
+    pos[2] = P.z;
+    return true;
+}
+
 bool local_place(Place &p)
 {
     p = Place();

@@ -1,0 +1,10 @@
+--- a/src/Code/Audio/AEPoliceScannerAudioEntity.cpp
++++ b/src/Code/Audio/AEPoliceScannerAudioEntity.cpp
+@@ -303,6 +303,7 @@
+                 }
+             }
+ 
++            mc_samp_crime_suspect(LastSeenSlots, gnPlayerVehicleTypeLookup, gnPlayerVehicleColourLookup, gbColouredVehicleTypeLookup);
+             PlayPoliceScannerDialogue(CrimeSlots, LastSeenSlots);
+             break;
+         }

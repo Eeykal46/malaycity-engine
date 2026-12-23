@@ -44,6 +44,7 @@ uint32_t now_ms()
 int32_t Drunk;              // tahap mabuk SA-MP 0..50000
 int32_t AppliedVisual = -1;  // kesan mabuk terakhir yang dipakai pada GTA (0..250)
 uint8_t Wanted;
+bool ShopName;  // S17a: server beri nama kedai
 float Gravity = DefaultGravity;
 uint32_t DrunkSteerTime;
 bool DrunkHud;  // HUD sedang disorok sebab mabuk
@@ -365,6 +366,30 @@ void rpc_clear_animation(RPCParameters *r)  // 87: u16 id
     if (log_ok())
         mc_samp_log("ClearAnimations id %u (%s)", (unsigned)id, name_of(id));
 }
+
+// 33 SetPlayerShopName: 32 bait mentah (open.mp StaticArray), kosong = buang. Skrip SA-MP (SAMP/main.scm) baca nama ni dan
+// mula skrip kedai dalam interior (FDPIZA, FDBURG, FDCHICK, AMMUN1..5). PC: 32 aksara tanpa penamat ditolak.
+void rpc_shop_name(RPCParameters *r)
+{
+    READ_RPC(r);
+    char name[33] = {0};
+    if (!bs.Read(name, 32) || name[31])
+        return;
+    for (char *c = name; *c; ++c)
+        if ((uint8_t)*c < 0x21 || (uint8_t)*c > 0x7E)
+            return;  // bukan nama kedai (skrip GTA guna huruf + nombor sahaja)
+    const bool ok = game::shop_name(name);
+    if (ok)
+        ShopName = name[0] != 0;
+    if (!log_ok())
+        return;
+    if (!name[0])
+        mc_samp_log("SetPlayerShopName: cleared%s", ok ? "" : " (no player yet)");
+    else
+        mc_samp_log("SetPlayerShopName \"%s\": %s", name, ok ? "shop script can start" : "ignored (not a GTA shop name)");
+}
+
+int RpcSetShopName = 33;  // SAMPRPC.h tiada nama untuk ID ni
 }  // namespace
 
 void register_state_rpcs(RakClientInterface *k)
@@ -379,6 +404,7 @@ void register_state_rpcs(RakClientInterface *k)
     k->RegisterAsRemoteProcedureCall(&RPC_ScrSetFightingStyle, rpc_fighting_style);
     k->RegisterAsRemoteProcedureCall(&RPC_ScrApplyPlayerAnimation, rpc_apply_animation);
     k->RegisterAsRemoteProcedureCall(&RPC_ScrClearPlayerAnimations, rpc_clear_animation);
+    k->RegisterAsRemoteProcedureCall(&RpcSetShopName, rpc_shop_name);  // S17a
 }
 
 void player_state_process()
@@ -443,6 +469,9 @@ void player_state_disconnected()
     AppliedVisual = 0;
     drunk_hud(false);
     Wanted = 0;
+    if (ShopName)
+        game::shop_name("");  // S17a: kedai server lama
+    ShopName = false;
     if (Gravity != DefaultGravity)
         game::gravity(DefaultGravity);
     Gravity = DefaultGravity;

@@ -27,3 +27,25 @@
   kuzia15), disalin 13 Dis 2026 tanpa ubah. Sean Barrett, MIT atau domain awam (pilih; teks lesen di hujung fail).
 - Dipakai oleh `mc/samp/core/font.cpp` (atlas glyph nametag S3). Pelaksanaan dicompile sekali dalam
   `mc/samp/core/stb_truetype_impl.cpp` (amaran stb disenyapkan di situ sahaja).
+
+## `dr_mp3/`: dr_mp3 0.7.5
+
+- Asal: [mackron/dr_libs](https://github.com/mackron/dr_libs) `dr_mp3.h`, commit `dfbebc3` (master, 23 Dis 2026), tak diubah.
+  David Reid, dari minimp3 (lieff). Domain awam atau MIT-0 (pilih; teks lesen di hujung fail).
+- Dipakai oleh `mc/samp/core/audio_decoder.cpp` (S17b PlayAudioStream: MP3). Hanya penyahkod frame peringkat rendah
+  (`drmp3dec_*`), semua `static`.
+
+## `xiph/`: libogg + libvorbis (nyahkod Ogg Vorbis)
+
+- Asal: [xiph/ogg](https://github.com/xiph/ogg) commit `06a5e02` (selepas 1.3.6) dan [xiph/vorbis](https://github.com/xiph/vorbis)
+  commit `1b75110` (selepas 1.3.7, master: baiki buku kod rosak yang minta memori tindanan besar). BSD 3 fasal, fail
+  `COPYING` di setiap folder. Kod tak diubah; fail pengekod yang tak perlu untuk nyahkod tak disalin.
+- Fail kita: `mc_vorbis.c` + `mc_vorbis.h` (bait masuk, sampel 16-bit keluar, lagu berantai radio Ogg) dan
+  `include/ogg/config_types.h`. `mc_vorbis.c` masukkan semua fail Xiph sebagai **satu unit C**, jadi setiap sistem bina cuma
+  tambah satu fail:
+
+  ```
+  cc -std=gnu11 -O2 -w -Imc/samp/vendor/xiph/include -c mc/samp/vendor/xiph/mc_vorbis.c
+  ```
+
+  iOS: `platform/ios/CMakeLists.txt` sasaran `mc_vorbis`. Android / PC: tambah bila build SA-MP dibuat.

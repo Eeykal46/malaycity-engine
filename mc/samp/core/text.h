@@ -21,6 +21,10 @@ uint32_t unicode_cp1252(unsigned char c);
 // S4: teks cp1252 ke UTF-8 biasa (log), aksara kawalan dibuang.
 std::string utf8_cp1252(const char *text, size_t max_length = 4096);
 
+// S17b: rentetan JSON (dengan tanda petik) dari teks UTF-8 (tajuk radio): " \ dilepaskan, aksara kawalan dan bait rosak
+// dibuang, dipotong pada sempadan aksara bila melebihi max_length bait.
+std::string json_utf8(const char *text, size_t max_length = 4096);
+
 // S4: teks UTF-8 (bar chat mcui) ke cp1252 untuk server: aksara tiada dalam cp1252 jadi '?', aksara kawalan dibuang,
 // UTF-8 rosak dilangkau satu bait. Paling banyak max_bytes bait.
 std::string cp1252_utf8(const char *text, size_t max_bytes);

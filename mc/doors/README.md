@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (140 pintu, 75 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 + S16 23 Dis 2026)
+## Senarai pintu (144 pintu, 79 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 + S16 + S17 23 Dis 2026)
 
 Asas SA-MP:
 
@@ -355,6 +355,15 @@ S16 kamera + spectate:
 |---|---|---|---|---|
 | 139 | `Code/Core/Camera.cpp` | `CCamera::Process` (baris pertama, tempat hook SA-MP PC) | `mc_samp_camera_process();` | Kamera diletak di objek yang diikut (AttachCameraToObject); semasa menonton: butang GTA dibaca, seretan skrin pusing kamera (`game_mobile/spectate_gta.cpp`) |
 | 140 | `Code/Core/Camera.cpp` | `CCam::Process_FollowPed_SA` (sebelum semakan `IsPlayer()`) | `MC_SAMP_FOLLOW_PED(CamTargetEntity)` | Kamera jalan kaki terima ped pemain lain yang ditonton (GTA hanya ikut ped jenis pemain); kenderaan yang dia duduki tak halang kamera |
+
+S17 bunyi (semua lewat `game_mobile/sound_gta.cpp`):
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 141 | `Code/Audio/AEWeatherAudioEntity.cpp` | `CAEWeatherAudioEntity::UpdateParameters` (baris pertama, tempat hook SA-MP PC) | `MC_SAMP_WEATHER_SOUND();` | PlayerPlaySound 1: kawasan GTA dianggap interior sampai fungsi pulang, jadi angin + bunyi bandar pudar |
+| 142 | `Code/Audio/AEPoliceScannerAudioEntity.cpp` | `CAEPoliceScannerAudioEntity::AddAudioEvent` (sebelum `PlayPoliceScannerDialogue`) | `mc_samp_crime_suspect(LastSeenSlots, ...);` | PlayCrimeReportForPlayer: radio polis sebut kenderaan suspek dari server, bukan kenderaan pemain sendiri. Laporan GTA sendiri tak berubah |
+| 143 | `Code/Audio/AEMP3TrackLoader.cpp` | `CAEMP3TrackLoader::GetDataStream` (lepas pek dibuka) | `if (!streamZip && mc_samp_on()) return NULL;` | Server minta lagu dari pek yang tiada dalam telefon: GTA baca penunjuk kosong = crash |
+| 144 | `Code/Audio/AEAmbienceTrackManager.cpp` | `CAEAmbienceTrackManager::Service` (`AMBIENCE_WAITING_TO_STOP`) | `if (TrackPlayTime == STREAM_STATUS_NO_TRACK && mc_samp_on()) m_nAmbienceStatus = AMBIENCE_STOPPED;` | Lepas lagu yang gagal dimuat, pengurus lagu tersekat menunggu berhenti: tiada lagu / radio lagi sampai app ditutup |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

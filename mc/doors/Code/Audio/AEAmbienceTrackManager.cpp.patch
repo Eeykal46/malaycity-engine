@@ -1,0 +1,10 @@
+--- a/src/Code/Audio/AEAmbienceTrackManager.cpp
++++ b/src/Code/Audio/AEAmbienceTrackManager.cpp
+@@ -103,6 +103,7 @@
+         m_nAmbienceStatus = AMBIENCE_WAITING_TO_STOP;
+         break;
+     case AMBIENCE_WAITING_TO_STOP:
++        if (TrackPlayTime == STREAM_STATUS_NO_TRACK && mc_samp_on()) m_nAmbienceStatus = AMBIENCE_STOPPED;
+         if (TrackPlayTime == STREAM_STATUS_STOPPED)
+             m_nAmbienceStatus = AMBIENCE_STOPPED;
+         else if (TrackPlayTime == STREAM_STATUS_PAUSED || TrackPlayTime == STREAM_STATUS_READY)

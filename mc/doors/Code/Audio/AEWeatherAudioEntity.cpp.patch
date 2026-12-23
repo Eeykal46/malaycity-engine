@@ -1,0 +1,10 @@
+--- a/src/Code/Audio/AEWeatherAudioEntity.cpp
++++ b/src/Code/Audio/AEWeatherAudioEntity.cpp
+@@ -258,6 +258,7 @@
+ 
+ void CAEWeatherAudioEntity::UpdateParameters(CAESound *pSound, Int16 PlayTime)
+ {
++    MC_SAMP_WEATHER_SOUND();
+     UInt32 FadeInMs;
+     float fEventVolume, fLinearVolume, fCityNoiseVolumeBoost, fMaxWindVolume, fOldEmittedVolume, fMaxCityNoiseVolume;
+     float fRelativeVelocity = 0.0f, fCityNoiseFrequencyScaling;

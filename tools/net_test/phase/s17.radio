@@ -1,0 +1,9 @@
+# Fasa S17, semakan radio.log (tools/net_test/radio_server.py): permintaan yang client hantar, format macam s17.server.
+# kepala macam bass.dll SA-MP PC
+2 ^GET /radio HTTP/1.1 | Host: 127.0.0.1:8017 | User-Agent: SA-MP/0.3 | .*Icy-MetaData: 1
+1 ^GET /song.mp3 HTTP/1.1
+1 ^GET /list.pls HTTP/1.1
+2 ^GET /missing.mp3 HTTP/1.1
+1 ^GET /moved HTTP/1.1
+1 ^GET /song.ogg HTTP/1.1
+2 ^GET /drop HTTP/1.1

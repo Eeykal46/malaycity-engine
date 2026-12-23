@@ -1,0 +1,66 @@
+# Fasa S17 (bunyi server + audio stream), bot Test_D: satu argumen samp_test setiap baris.
+# Dipakai ujian penuh (.github/workflows/samp_test.yml) dan ujian satu fasa (tools/net_test/phase_test.sh s17).
+# %wait = saat dari /s17 sampai /q (urutan mc_test.pwn ~87 s). %radio = hidupkan tools/net_test/radio_server.py.
+%wait 96
+%radio
+# menu GTA dibuka 2 s semasa radio langkah 11
+on:[TEST_S17]_step_11:=menu:1@6
+on:[TEST_S17]_step_11:=menu:0@8
+# S17a: PlayerPlaySound (sekali main, lagu GTA, bunyi misi, angin), radio polis, nama kedai
+log:PlayerPlaySound 1056 at (0.0, 0.0, 0.0): sound
+log:FAKE sound 1056 at (0.0, 0.0, 0.0)
+log:FAKE sound 1132 at (2500.0, -1687.0, 13.5)
+log:PlayerPlaySound 147 at (0.0, 0.0, 0.0): music track
+log:FAKE music track 147
+count:2:FAKE music track stop
+order:FAKE music track 147|FAKE music track stop
+log:PlayerPlaySound 3200 at (2495.0, -1682.0, 13.5): mission sound, loading
+log:FAKE mission sound 3200 loading, at (2495.0, -1682.0, 13.5)
+log:FAKE mission sound plays after 3 polls
+log:PlayerPlaySound 1 at (0.0, 0.0, 0.0): wind and city sounds off
+log:FAKE mission sound cleared
+line:PlayCrimeReport: crime 16 at (|in vehicle 560: police radio
+line:FAKE police radio: crime 16 at (|vehicle model 560 colour 3
+line:PlayCrimeReport: crime 3 at (|on foot, vehicle 0: police radio
+line:FAKE police radio: crime 3 at (|vehicle model 0 colour 0
+log:SetPlayerShopName "FDPIZA": shop script can start
+log:FAKE shop name "FDPIZA"
+log:SetPlayerShopName: cleared
+log:FAKE shop name ""
+# S17b: radio Shoutcast, tajuk = notifikasi pulau, senyap dalam menu GTA, radio kenderaan GTA mati selama stream
+log:Audio stream: http://127.0.0.1:8017/radio
+log:FAKE vehicle radio off
+log:audio stream: 127.0.0.1 opened: MP3, radio, station Tone FM
+line:audio stream: playing, 44100 Hz stereo|s after the request
+log:audio stream: now playing "Tone Maker - Concert A" on Tone FM
+log:audio stream: now playing "Tone Maker - Long Wave" on Tone FM
+line:UI note_srv|Now playing: Tone Maker - Concert A|Tone FM
+line:FAKE audio heard|(~440)|gain 0.70
+order:FAKE audio out gain 0.70|FAKE GTA menu open
+order:FAKE GTA menu open|FAKE audio out gain 0.00
+# di satu tempat: 0.8 x (1 - jarak / 40)
+line:Audio stream: http://127.0.0.1:8017/song.mp3 (at 2505.0 -1687.0 13.5, heard within 40.0 m)
+count:2:audio stream stopped: replaced by a new stream
+log:audio stream: 127.0.0.1 opened: MP3, file
+line:FAKE audio heard|(~660)
+log:FAKE audio out gain 0.60
+log:FAKE audio out gain 0.40
+count:2:FAKE audio out gain 0.00
+# senarai main: pautan mati, alamat berpindah (302), Ogg Vorbis; fail habis = radio kenderaan hidup semula
+log:Audio stream: http://127.0.0.1:8017/list.pls
+log:audio stream: 127.0.0.1 opened: Ogg Vorbis, file
+log:audio stream: now playing "Tone Maker - Eight Eighty"
+line:FAKE audio heard|(~880)|gain 0.70
+count:2:audio stream stopped: the end of the file, or it could not be played
+count:2:FAKE vehicle radio back
+# alamat rosak
+line:audio stream: HTTP 404 from 127.0.0.1|(nothing played)
+# radio putus sekali: sambung semula sendiri tanpa henti berbunyi
+log:audio stream: 127.0.0.1 opened: MP3, radio, station Broken FM
+log:audio stream: the radio closed the connection, reconnect in 1 s
+log:audio stream: now playing "Tone Maker - Take 2" on Broken FM
+log:audio stream stopped: StopAudioStreamForPlayer
+# masih berbunyi masa /q
+log:audio stream stopped: disconnected
+none:audio stream: the network is slower than the music
+log:[TEST S17] done

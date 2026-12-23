@@ -15,6 +15,7 @@
 // tiada main; jam, log, paket dan RPC yang dihantar boleh dibaca).
 #include "mc_samp.h"
 
+#include "../../mc/samp/core/audio_stream.h"
 #include "../../mc/samp/core/camera.h"
 #include "../../mc/samp/core/chat.h"
 #include "../../mc/samp/core/gang_zones.h"
@@ -666,6 +667,7 @@ void start()
 extern "C" int LLVMFuzzerInitialize(int *, char ***)
 {
     StringCompressor::AddReference();  // RakClient sebenar buat ni dalam pembina (teks dialog dimampat)
+    mcsamp::audio_stream_test_threads(false);  // RPC 41 rawak: tiada sambungan keluar (data stream: stream_fuzz.cpp)
     mc_samp_setup(1, "Fuzz_A");
     mc_samp_server("127.0.0.1", 7777, "", "0.3.7");
     if (Handlers.size() < 90)

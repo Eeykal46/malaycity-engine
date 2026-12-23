@@ -166,10 +166,15 @@
 // tetap, sisi) dan Sultan yang dia pandu, Sultan hilang (kamera ke tempat kosong macam SA-MP), spawn semula; kamera
 // terbang bebas (kayu bedik = gerak, seret = pandang), spawn semula; kill cam: kau mati, tonton MC_Walker 1.5 saat, spawn
 // sekali sahaja. Server cetak kedudukan kamera, sasaran, kekunci, bilangan mati + spawn.
+// S17: bunyi. Taip /s17 (~85 s, jalan sendiri): bip di telinga, klik kamera 5 m di timur, lagu kelab GTA, hon (perlu
+// audio/SFX/SCRIPT.osw), angin senyap, radio polis (dalam Sultan merah, kemudian berjalan kaki; perlu SCRIPT.osw), kedai
+// piza (nama kedai FDPIZA: skrip kedai SA-MP boleh jual), radio internet (tajuk lagu = pulau notifikasi, senyap dalam
+// menu GTA), radio di satu tempat (perlahan bila jauh), senarai main, alamat rosak, radio yang putus, henti.
+// /s17 <alamat http> = main alamat kau sendiri, /s17 stop = henti.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S16"
+#define TEST_PHASE "S17"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -259,7 +264,7 @@ stock ResetTestState(playerid)
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
         "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e", "s12f", "s13", "s14", "s15",
-        "s16"
+        "s16", "s17"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -6058,6 +6063,190 @@ public TestS16Step(playerid, step)
     return 1;
 }
 
+// ---- S17 bunyi server + audio stream ----
+// PlayerPlaySound (RPC 16), PlayCrimeReportForPlayer (112), SetPlayerShopName (33), PlayAudioStreamForPlayer (41),
+// StopAudioStreamForPlayer (42). Server CI (MC_OPENMP): radio kecil tools/net_test/radio_server.py di mesin yang sama.
+// Laptop: radio internet awam untuk semua langkah stream (http sahaja, macam SA-MP PC).
+
+#if defined MC_OPENMP
+    #define S17_RADIO "http://127.0.0.1:8017/radio"
+    #define S17_SONG "http://127.0.0.1:8017/song.mp3"
+    #define S17_LIST "http://127.0.0.1:8017/list.pls"
+    #define S17_MISSING "http://127.0.0.1:8017/missing.mp3"
+    #define S17_DROP "http://127.0.0.1:8017/drop"
+#else
+    #define S17_RADIO "http://ice1.somafm.com/groovesalad-128-mp3"
+    #define S17_SONG S17_RADIO
+    #define S17_LIST S17_RADIO
+    #define S17_MISSING "http://ice1.somafm.com/no-such-radio"
+    #define S17_DROP S17_RADIO
+#endif
+#define S17_CLUB 147    // trek ambien GTA AUDIO_TRACK_AMBIENCE_CLUB (AudioTracks.h)
+#define S17_HORN 3200   // 2000 + (bank SCRIPT_AIR_HORN - SCRIPT_SCANNER_AREAS) * 200
+
+new S17Car[MAX_PLAYERS] = {INVALID_VEHICLE_ID, ...};
+
+forward TestS17Step(playerid, step);
+
+stock S17Go(playerid, step, delay)
+{
+    SetPVarInt(playerid, "s17", step);
+    SetTimerEx("TestS17Step", delay, false, "ii", playerid, step);
+}
+
+stock S17Destroy(playerid)
+{
+    if (S17Car[playerid] != INVALID_VEHICLE_ID)
+    {
+        DestroyVehicle(S17Car[playerid]);
+        S17Car[playerid] = INVALID_VEHICLE_ID;
+    }
+}
+
+public TestS17Step(playerid, step)
+{
+    if (!IsPlayerConnected(playerid) || GetPVarInt(playerid, "s17") != step)
+    {
+        return 0;
+    }
+    new delay = 2000;
+    new Float:x = SPAWN_X, Float:y = SPAWN_Y, Float:z = SPAWN_Z;
+    switch (step)
+    {
+        case 1:
+        {
+            S17Destroy(playerid);
+            SetPlayerInterior(playerid, 0);
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerPos(playerid, x, y, z);
+            SetPlayerFacingAngle(playerid, 0.0);
+            SetCameraBehindPlayer(playerid);
+            PlayerPlaySound(playerid, 1056, 0.0, 0.0, 0.0);
+            S5bSay(playerid, "[TEST S17] step 1: a beep in both ears");
+        }
+        case 2:
+        {
+            PlayerPlaySound(playerid, 1132, x + 5.0, y, z);
+            S5bSay(playerid, "[TEST S17] step 2: a camera click 5 m to the east (your right)");
+        }
+        case 3:
+        {
+            PlayerPlaySound(playerid, S17_CLUB, 0.0, 0.0, 0.0);
+            S5bSay(playerid, "[TEST S17] step 3: GTA club music");
+            delay = 6000;
+        }
+        case 4:
+        {
+            PlayerPlaySound(playerid, 0, 0.0, 0.0, 0.0);
+            PlayerPlaySound(playerid, S17_HORN, x, y + 5.0, z);
+            S5bSay(playerid, "[TEST S17] step 4: the music stops, an air horn (silent without audio/SFX/SCRIPT.osw)");
+            delay = 4000;
+        }
+        case 5:
+        {
+            PlayerPlaySound(playerid, 1, 0.0, 0.0, 0.0);
+            S5bSay(playerid, "[TEST S17] step 5: wind and city noise fade out");
+            delay = 5000;
+        }
+        case 6:
+        {
+            PlayerPlaySound(playerid, 0, 0.0, 0.0, 0.0);
+            S17Car[playerid] = CreateVehicle(560, x, y + 4.0, z, 0.0, 3, 3, -1);
+            PutPlayerInVehicle(playerid, S17Car[playerid], 0);
+            S5bSay(playerid, "[TEST S17] step 6: wind and city noise are back, you sit in a red Sultan");
+            delay = 2500;
+        }
+        case 7:
+        {
+            printf("[TEST S17] crime report in the vehicle: %s", PlayCrimeReportForPlayer(playerid, playerid, 16) ? "sent" : "NOT SENT");
+            S5bSay(playerid, "[TEST S17] step 7: police radio: a red Sultan (silent without audio/SFX/SCRIPT.osw)");
+            delay = 5000;
+        }
+        case 8:
+        {
+            S17Destroy(playerid);
+            SetPlayerPos(playerid, x, y, z);
+            S5bSay(playerid, "[TEST S17] step 8: on foot again");
+            delay = 1500;
+        }
+        case 9:
+        {
+            printf("[TEST S17] crime report on foot: %s", PlayCrimeReportForPlayer(playerid, playerid, 3) ? "sent" : "NOT SENT");
+            S5bSay(playerid, "[TEST S17] step 9: police radio without a vehicle");
+            delay = 4000;
+        }
+        case 10:
+        {
+            SetPlayerInterior(playerid, 5);
+            SetPlayerPos(playerid, 372.35, -131.65, 1001.49);
+            SetPlayerShopName(playerid, "FDPIZA");
+            S5bSay(playerid, "[TEST S17] step 10: pizza shop: walk to the counter, the shop script of SA-MP can sell");
+            delay = 6000;
+        }
+        case 11:
+        {
+            SetPlayerShopName(playerid, "");
+            SetPlayerInterior(playerid, 0);
+            SetPlayerPos(playerid, x, y, z);
+            PlayAudioStreamForPlayer(playerid, S17_RADIO);
+            S5bSay(playerid, "[TEST S17] step 11: internet radio: the song title shows at the top, silent in the GTA menu");
+            delay = 13000;
+        }
+        case 12:
+        {
+            PlayAudioStreamForPlayer(playerid, S17_SONG, x + 10.0, y, z, 40.0, 1);
+            S5bSay(playerid, "[TEST S17] step 12: the sound is at a place 10 m to the east, heard within 40 m");
+            delay = 4000;
+        }
+        case 13:
+        {
+            SetPlayerPos(playerid, x - 10.0, y, z);
+            S5bSay(playerid, "[TEST S17] step 13: you are 20 m away: softer");
+            delay = 3000;
+        }
+        case 14:
+        {
+            SetPlayerPos(playerid, x - 35.0, y, z);
+            S5bSay(playerid, "[TEST S17] step 14: 45 m away: silent");
+            delay = 2500;
+        }
+        case 15:
+        {
+            SetPlayerPos(playerid, x, y, z);
+            PlayAudioStreamForPlayer(playerid, S17_LIST);
+            S5bSay(playerid, "[TEST S17] step 15: a playlist: a dead link, then a song that moved to another address");
+            delay = 9000;
+        }
+        case 16:
+        {
+            PlayAudioStreamForPlayer(playerid, S17_MISSING);
+            S5bSay(playerid, "[TEST S17] step 16: an address that does not exist: nothing breaks");
+        }
+        case 17:
+        {
+            PlayAudioStreamForPlayer(playerid, S17_DROP);
+            S5bSay(playerid, "[TEST S17] step 17: a radio that drops the connection once: the music goes on");
+            delay = 11000;
+        }
+        case 18:
+        {
+            StopAudioStreamForPlayer(playerid);
+            S5bSay(playerid, "[TEST S17] step 18: the stream is stopped");
+        }
+        default:
+        {
+            S17Destroy(playerid);
+            PlayAudioStreamForPlayer(playerid, S17_RADIO);  // masih berbunyi: putus / keluar server mesti hentikan
+            SetPVarInt(playerid, "s17", 99);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S17] done. The radio plays on: /s17 stop, or /s17 <http address>");
+            printf("[TEST S17] done: id %d, all S17 steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    S17Go(playerid, step + 1, delay);
+    return 1;
+}
+
 // ---- S11d gambar model (fon 5) ----
 // TextDrawSetPreviewModel / Rot / VehCol: medan RPC papar (134), jadi ubah = papar semula (macam SA-MP + open.mp).
 // Telefon lukis model ke tekstur 256 x 256 (pintu #1, awal frame) lalu lukis macam sprite. Kiri = ped (global), tengah =
@@ -7023,6 +7212,30 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_OK, "[TEST S15] /s15 received: the gang zone, 3D label and world bounds test starts");
         printf("[TEST S15] sequence started by /s15 (id %d)", playerid);
         S15Go(playerid, 1, 1000);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s17 stop", true))
+    {
+        StopAudioStreamForPlayer(playerid);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s17 ", true, 5) && cmdtext[5])
+    {
+        PlayAudioStreamForPlayer(playerid, cmdtext[5]);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S17] your address was sent, /s17 stop = silence");
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s17", true))
+    {
+        new now = GetPVarInt(playerid, "s17");
+        if (now > 0 && now < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S17] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S17] /s17 received: the sound and audio stream test starts");
+        printf("[TEST S17] sequence started by /s17 (id %d)", playerid);
+        S17Go(playerid, 1, 1000);
         return 1;
     }
     if (!strcmp(cmdtext, "/s16", true))

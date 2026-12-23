@@ -1,0 +1,6 @@
+# Fasa S17, semakan log server open.mp (grep asas): "<bilangan>+ <corak>" = sekurang-kurangnya, "<bilangan> <corak>" = tepat.
+1+ \[TEST S17\] sequence started by /s17
+# server hanya hantar 112 bila suspek hidup (dalam kenderaan = keadaan pemandu dari sync 200)
+1 \[TEST S17\] crime report in the vehicle: sent$
+1 \[TEST S17\] crime report on foot: sent$
+1+ \[TEST S17\] done

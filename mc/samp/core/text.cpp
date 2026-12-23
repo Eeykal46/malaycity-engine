@@ -89,6 +89,45 @@ std::string utf8_cp1252(const char *text, size_t max_length)
     return s;
 }
 
+std::string json_utf8(const char *text, size_t max_length)
+{
+    std::string s = "\"";
+    const uint8_t *p = (const uint8_t *)(text ? text : "");
+    for (size_t used = 0; *p;)
+    {
+        const uint8_t c = *p;
+        if (c < 0x80)
+        {
+            ++p;
+            if (c < 0x20 || c == 0x7F)
+                continue;
+            if (++used > max_length)
+                break;
+            if (c == '"' || c == '\\')
+                s += '\\';
+            s += (char)c;
+            continue;
+        }
+        const size_t n = c >= 0xC2 && c < 0xE0 ? 2 : (c & 0xF0) == 0xE0 ? 3 : c >= 0xF0 && c < 0xF5 ? 4 : 0;
+        bool ok = n > 0;
+        for (size_t k = 1; ok && k < n; ++k)
+            ok = (p[k] & 0xC0) == 0x80;
+        // U+2028 / U+2029: sah dalam JSON, tapi pemisah baris dalam JavaScript lama
+        if (!ok || (c == 0xE2 && p[1] == 0x80 && (p[2] == 0xA8 || p[2] == 0xA9)))
+        {
+            p += ok ? n : 1;
+            continue;
+        }
+        used += n;
+        if (used > max_length)
+            break;
+        s.append((const char *)p, n);
+        p += n;
+    }
+    s += '"';
+    return s;
+}
+
 std::string cp1252_utf8(const char *text, size_t max_bytes)
 {
     std::string s;

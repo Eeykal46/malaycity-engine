@@ -136,6 +136,7 @@ RPCS = {
     107: POS + pack("f", 3.0),
     108: pack("H4fI", 5, 1900.0, 1300.0, 2000.0, 1400.0, 0x80FF0000),
     111: b"\x01",
+    112: pack("H4I", 1, 1, 560, 3, 16) + POS,
     113: Bits().data(pack("HI", 1, 0)).flag(1).data(pack("iI", 18645, 2) + ZERO + ZERO + pack("3fII", 1, 1, 1, 0, 0)).out(),
     116: pack("I", 0),
     117: Bits().flag(0).data(pack("H", 7)).out(),
@@ -319,6 +320,10 @@ def main(folder):
     for style in range(6):
         moves += rpc(61, pack("HB", style, style) + s8(bad) + s8(bad) + s8(bad) + b"\x12\x34\x56\x78" * 40) + frame()
     files["html"] = WORLD + moves
+    sounds = b"".join(rpc(16, pack("I", n) + POS) + frame(5) for n in (147, 1, 1057, 3200, 0, 3200, 70000, 21002))
+    files["sounds"] = (WORLD + sounds + frame(250) * 3 + rpc(112, RPCS[112]) + rpc(112, pack("H4I", 1, 0, 0, 0, 3) + POS) +
+                       rpc(33, RPCS[33]) + rpc(41, RPCS[41]) + frame(20) + rpc(41, s8(b"http://[::1]:99999/") + POS + pack("fB", 0.0, 0)) +
+                       frame(20) + rpc(41, s8(b"") + POS + pack("fB", 1.0, 1)) + frame() + rpc(42, b"") + rpc(33, b"\0" * 32) + frame())
     files["passenger"] = WORLD + rpc(70, pack("HB", 3, 1)) + frame() + packet(200, PACKETS[200]) + frame() + rpc(71, b"")
     files["driver"] = WORLD + rpc(70, pack("HB", 3, 0)) + frame() + rpc(148, RPCS[148]) + frame(30) + rpc(149, RPCS[149])
     files["material_text"] = WORLD + rpc(84, pack("H", 7) + MATERIAL_TEXT) + frame()

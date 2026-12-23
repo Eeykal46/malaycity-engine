@@ -1,8 +1,9 @@
 #!/bin/bash
 # Bina ujian fuzz teras SA-MP (tools/fuzz_check/fuzz_check.cpp) dengan AddressSanitizer + UndefinedBehaviorSanitizer.
 #
-#   tools/fuzz_check/build.sh <build folder>          libFuzzer (clang + compiler-rt): <build folder>/fuzz_check (teras)
-#                                                     dan <build folder>/raknet_fuzz (RakNet vendor)
+#   tools/fuzz_check/build.sh <build folder>          libFuzzer (clang + compiler-rt): <build folder>/fuzz_check (teras),
+#                                                     <build folder>/raknet_fuzz (RakNet vendor) dan
+#                                                     <build folder>/stream_fuzz (audio stream S17: HTTP + penyahkod)
 #   tools/fuzz_check/build.sh <build folder> replay   g++: ulang input yang disimpan sahaja (CI)
 #
 # Cari kes baru:  <build folder>/fuzz_check -max_len=4096 -timeout=10 -max_total_time=600 <corpus folder>
@@ -17,11 +18,13 @@ FLAGS="-std=gnu++17 -O1 -g -fno-omit-frame-pointer -funsigned-char -DNDEBUG -Imc
   -isystem mc/samp/vendor/raknet -isystem mc/samp/vendor/compat"
 UB="-fsanitize=undefined,float-cast-overflow -fno-sanitize-recover=all -fno-sanitize=vptr"
 if [ "$MODE" = replay ]; then
+  CC=gcc
   CXX=g++
   ASAN="-fsanitize=address"
   LINK="-fsanitize=address,undefined"
   FLAGS="$FLAGS -DMC_FUZZ_REPLAY"
 else
+  CC=clang
   CXX=clang++
   ASAN="-fsanitize=address,fuzzer-no-link"
   LINK="-fsanitize=address,undefined,fuzzer"
@@ -30,9 +33,16 @@ export CXX FLAGS UB ASAN OUT
 # RakNet: BitStream + pembahagian memori dengan AddressSanitizer sahaja (kod luar, UB lama dia bukan urusan kita)
 ls mc/samp/vendor/raknet/*.cpp mc/samp/vendor/raknet/SAMP/*.cpp | grep -v "/RakNetworkFactory.cpp" |
   xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS $ASAN -w -c "{}" -o "$OUT/obj/rk_$(basename "{}" .cpp).o"'
-ls mc/samp/core/*.cpp tools/net_test/fake_game.cpp tools/fuzz_check/fuzz_check.cpp |
+ls mc/samp/core/*.cpp tools/net_test/fake_game.cpp tools/net_test/fake_sound.cpp tools/fuzz_check/fuzz_check.cpp |
   xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS $ASAN $UB -w -c "{}" -o "$OUT/obj/mc_$(basename "{}" .cpp).o"'
+# Ogg Vorbis: tanpa semakan CRC halaman, supaya data rosak sampai ke penyahkod
+$CC -std=gnu11 -O1 -g -fno-omit-frame-pointer -funsigned-char -DDISABLE_CRC -Imc/samp/vendor/xiph/include $ASAN $UB -w \
+  -c mc/samp/vendor/xiph/mc_vorbis.c -o "$OUT/obj/vorbis.o"
 $CXX $LINK -o "$OUT/fuzz_check" "$OUT"/obj/*.o -lpthread
+mkdir -p "$OUT/stream"
+$CXX $FLAGS $ASAN $UB -w -c tools/fuzz_check/stream_fuzz.cpp -o "$OUT/stream/stream_fuzz.o"
+$CXX $LINK -o "$OUT/stream_fuzz" "$OUT/stream/stream_fuzz.o" "$OUT"/obj/mc_{audio_decoder,http_stream,text}.o \
+  "$OUT/obj/vorbis.o" -lpthread
 if [ "$MODE" != replay ]; then
   mkdir -p "$OUT/raknet"
   $CXX $FLAGS $ASAN -w -c tools/fuzz_check/raknet_fuzz.cpp -o "$OUT/raknet/raknet_fuzz.o"

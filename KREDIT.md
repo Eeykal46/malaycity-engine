@@ -13,6 +13,9 @@
   nama fon simpanan "Liberation"; fail asal tak diubah) dalam `mc/ui/mcui/f/` dengan lesen `LiberationSans-OFL.txt`.
   **stb_truetype** v1.19 (Sean Barrett, MIT / domain awam; salinan asal dari vendor ImGui client Android) dalam
   `mc/samp/vendor/stb/`.
+- **Audio stream SA-MP (23 Dis 2026):** **dr_mp3** 0.7.5 (David Reid, dari minimp3 oleh lieff; domain awam / MIT-0) dalam
+  `mc/samp/vendor/dr_mp3/`; **libogg** + **libvorbis** (Xiph.Org Foundation, BSD 3 fasal, `COPYING` disertakan, kod tak
+  diubah) dalam `mc/samp/vendor/xiph/`. Ganti `bass.dll` SA-MP PC (Un4seen, berlesen, tak dipakai).
 - **Bakal ditambah:** ANGLE (BSD).
 - **SA-MP:** protokol dan client asal milik pasukan SA-MP. Kod client dalam `mc/samp/` disalin dari client Android MALAYCITY.
 

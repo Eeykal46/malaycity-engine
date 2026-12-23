@@ -7,6 +7,7 @@
 #include "crash_trace.h"
 #include "network.h"
 
+#include "audio_stream.h"
 #include "lan_search.h"
 #include "local_player.h"
 #include "network_internal.h"
@@ -35,6 +36,7 @@
 #include "pickups.h"
 #include "player_objects.h"
 #include "keys.h"
+#include "sounds.h"
 #include "special_action.h"
 #include "spectate.h"
 #include "samp_core.h"
@@ -294,6 +296,8 @@ void set_state(State new_state, const char *reason)
         gang_zones_reset();             // S15a: zon geng radar
         labels_reset();                 // S15b: label 3D
         world_bounds_reset();           // S15c: tiada sempadan
+        sounds_reset();                 // S17a: bunyi dari server dihentikan
+        audio_stream_reset();           // S17b: lagu / radio server dihentikan
         buildings_disconnected(new_state == State::Restarting);  // S12f: gmx kekal (SA-MP), putus = dipulihkan
         dialogs_reset();                // S10: dialog terbuka dilupakan (mcui tutup sendiri bila "conn" 0)
     }
@@ -688,6 +692,8 @@ void register_rpcs()
     register_camera_rpcs(Client);        // S16a: InterpolateCamera, AttachCameraToObject (camera.cpp)
     register_spectate_rpcs(Client);      // S16b: TogglePlayerSpectating, PlayerSpectate* (spectate.cpp)
     register_camera_target_rpcs(Client);  // S16c: EnablePlayerCameraTarget (camera_target.cpp)
+    register_sounds_rpcs(Client);         // S17a: PlayerPlaySound, PlayCrimeReport (sounds.cpp)
+    register_audio_stream_rpcs(Client);   // S17b: PlayAudioStream, StopAudioStream (audio_stream.cpp)
     Client->RegisterAsRemoteProcedureCall(&RpcClientCheck, rpc_client_check);
     Client->RegisterAsRemoteProcedureCall(&RPC_UpdateScoresPingsIPs, rpc_scores_pings);
     register_player_rpcs(Client);  // S2 (local_player.cpp)
@@ -875,6 +881,10 @@ void network_process()
         try_connect(now);
     if (Current != State::Connected)
         return;
+    trace_stage("server sounds + audio stream (S17)");
+    sounds_process(now);        // S17a: bunyi misi yang sedang dimuat
+    audio_stream_process(now);  // S17b: di sini (bukan local_player) supaya jalan juga semasa menu GTA + pilih kelas
+    trace_stage("network: player list");
     if (now - CountTime >= CountInterval)
     {
         CountTime = now;

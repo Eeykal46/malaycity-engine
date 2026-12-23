@@ -773,5 +773,39 @@ bool local_bounds_body(BoundsBody &b);  // false = tiada ped, penumpang, atau ga
 // laju ped di tanah), macam SA-MP PC yang tekan butang lompat; senjata jadi tangan kosong.
 void local_bounds_push(const float speed[3]);
 
+// ---- S17a bunyi server + nama kedai (teras sounds.cpp + player_state.cpp; jambatan sound_gta.cpp)
+void sound_at(int32_t id, float x, float y, float z);  // RPC 16 1000..1999: 018C, (0, 0, 0) = bunyi depan (bukan 3D)
+void mission_track(int32_t id);  // 2..999: lagu / suasana GTA (menggantikan radio kenderaan); 0 = henti
+// 2000 ke atas (040D + 03CF + 03D7 slot 1). false = ID luar jadual, atau audio/SFX/SCRIPT.osw tiada dalam data GTA
+bool mission_sound_load(int32_t id, float x, float y, float z);
+bool mission_sound_ready();  // 03D0
+void mission_sound_play();   // 03D1
+void mission_sound_clear();  // 040D
+struct CrimeReport
+{
+    int32_t crime = 0;                   // eCrimeType GTA 2..22 = nombor crime SA-MP
+    float x = 0.0f, y = 0.0f, z = 0.0f;  // tempat kejadian (nama kawasan disebut)
+    int32_t vehicle_model = 0;           // 400..611 = suspek dalam kenderaan ni, 0 = kenderaan tak disebut
+    uint8_t vehicle_colour = 0;
+};
+bool crime_report(const CrimeReport &r);  // RPC 112 radio polis. false = tiada ped / SCRIPT.osw tiada
+// RPC 33: nama pintu masuk terakhir pemain (CPed::m_pLastEntryExit, dibaca skrip kedai SA-MP) + CShopping::LoadShop.
+// "" = buang. false = ped tiada, atau nama yang tak mungkin nama kedai GTA (lebih 7 aksara)
+bool shop_name(const char *name);
+
+// ---- S17b audio stream RPC 41 / 42 (teras audio_stream.cpp; jambatan audio_out.cpp + sound_gta.cpp)
+float radio_volume();    // kuat radio dalam tetapan GTA, 0..1
+bool menu_open();        // menu GTA (jeda, peta, tetapan) terbuka
+bool ped_position(float pos[3]);  // matriks ped sendiri (stream berkedudukan), false = ped tiada
+void radio_silence();    // setiap frame semasa stream: radio kenderaan GTA dihentikan
+void radio_restore();    // stream habis: radio kenderaan hidup semula kalau radio_silence yang hentikan
+// Satu sumber OpenAL dalam peranti bunyi game. write: satu penimbal (<= 200 ms), false = giliran penuh / tiada peranti
+bool audio_out_write(int rate, int channels, const int16_t *pcm, int frames);
+int audio_out_queued_ms();  // belum dimainkan
+bool audio_out_playing();   // false = belum mula, atau kering (giliran habis dimainkan)
+void audio_out_play();
+void audio_out_volume(float gain);
+void audio_out_close();     // senyap terus, sumber + penimbal dibuang
+
 }  // namespace game
 }  // namespace mcsamp
