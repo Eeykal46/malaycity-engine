@@ -228,9 +228,10 @@ extern "C" void mc_samp_draw_2d(void)
         mcsamp::game::draw_textdraws();  // S11b: textdraw server di atas nametag (R5: semua id, turutan id)
         mcsamp::game::draw_object_edit();  // S13: pemegang X / Y / Z editor objek, kurungan mod pilih objek
     }
-    if (mcsamp::object_editing())
+    if (mcsamp::object_editing() || mcsamp::state() == mcsamp::State::Connected)
     {
-        // bar editor mcui duduk di tempat teks status ni
+        // teks status untuk masa menyambung sahaja: bila dah masuk server, pulau mcui + log.txt yang tunjuk keadaan (bar editor
+        // objek dan bar rumah iPhone pun duduk di tempat ni)
         mcsamp::trace_stage("GTA render (after SA-MP 2D)");
         return;
     }
@@ -252,8 +253,8 @@ extern "C" void mc_samp_draw_2d(void)
     CFont::SetDropColor(CRGBA(0, 0, 0, 255));
     CFont::SetDropShadowPosition(0);
     CFont::SetEdge(1);
-    // bawah skrin: atas tengah kini pulau notis mcui (gaya launcher, 10 Dis 2026), garis debug ni jangan bertindih
-    CFont::PrintString(RsGlobal.screenWidth * 0.5f, RsGlobal.screenHeight * 0.955f, text_gxt);
+    // bawah skrin: atas tengah kini pulau notis mcui (gaya launcher, 10 Dis 2026), garis debug ni jangan bertindih; atas bar rumah
+    CFont::PrintString(RsGlobal.screenWidth * 0.5f, RsGlobal.screenHeight * 0.91f, text_gxt);
     mcsamp::trace_stage("GTA render (after SA-MP 2D)");
 }
 

@@ -4,7 +4,7 @@
 // semua fail diindeks sekali masa mula: kunci = laluan relatif huruf kecil, nilai = laluan sebenar.
 // Dua tempat (mc_ios_file.h): fail APK dalam MalayCity.app/assets/, dan fail lepas yang launcher muat turun ke
 // Documents/. Indeks juga lapor ke log: bilangan dan saiz setiap tempat, folder yang diabaikan, fail sama nama (beza
-// huruf sahaja), dan senarai penuh ke fail.txt.
+// huruf sahaja), dan senarai penuh ke files.txt.
 #include "mc_ios_file.h"
 #include "mc_ios_system.h"
 

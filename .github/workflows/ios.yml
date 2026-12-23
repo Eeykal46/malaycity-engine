@@ -96,11 +96,21 @@ jobs:
             echo "Android NDK (Khronos reference): ${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-none}}"
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          command -v ninja >/dev/null || brew install ninja
-          command -v ccache >/dev/null || brew install ccache
+          if [ "$(uname -m)" = arm64 ]; then
+            command -v ninja >/dev/null || brew install ninja
+            command -v ccache >/dev/null || brew install ccache
+          else
+            # Mac Intel: Homebrew tiada pakej siap lagi dan bina dari source (berjam); ninja dari pip, tanpa ccache
+            python3 -m venv "$RUNNER_TEMP/tools" && "$RUNNER_TEMP/tools/bin/pip" install --quiet ninja
+            echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+            export PATH="$RUNNER_TEMP/tools/bin:$PATH"
+          fi
+          if command -v ccache >/dev/null; then
+            echo "LAUNCHER=-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_OBJC_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
+            ccache --version | head -1
+            ccache -z
+          fi
           ninja --version
-          ccache --version | head -1
-          ccache -z
 
       - name: Check GL/EGL tokens against Khronos
         run: python3 tools/ci/check_gl_tokens.py platform/ios/include "${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
@@ -109,7 +119,7 @@ jobs:
         run: >
           cmake -S platform/ios -B build/ios -G Ninja
           -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
-          -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_OBJC_COMPILER_LAUNCHER=ccache
+          $LAUNCHER
           -DMC_BUILD=${{ github.run_number }} -DMC_APK_ASSETS="$GITHUB_WORKSPACE/ext/samp-mobile/app/src/main/assets"
 
       - name: Compile + link (continue on errors)
