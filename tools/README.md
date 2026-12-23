@@ -30,7 +30,11 @@ Skrip build, semak data, salin upstream.
   sempadan, paket salah).
 - `spectate_check/spectate_check.cpp`: kamera + spectate S16 tanpa server: setiap turutan RPC yang server boleh hantar, frame
   demi frame dengan jam palsu, dan paket / RPC yang dibalas (212, 203, 207, 52, 53, 128, 154, 168). Atas game + sambungan
-  palsu `fuzz_check.cpp` (`MC_SCENARIO`); cara yang sama boleh dipakai untuk fasa lain.
+  palsu `fuzz_check.cpp` lewat `fuzz_check/scenario.h`; cara yang sama boleh dipakai untuk fasa lain.
+- `actor_check/actor_check.cpp`: aktor + menu server S18 dengan cara yang sama: setiap RPC 171 sampai 178 dan 76 sampai 78, id /
+  nombor / paket rosak, kolam ped penuh, 1000 aktor, JSON tepat ke mcui, jawapan 132 / 140 / 177, sasaran dalam 204 + 168.
+  `demo/check_menu.py`: panel menu mcui `#mn` lawan demo gaya B (`demo_menu.html`) + ketik, tatal, warna, kawasan sentuh,
+  panel lain di atasnya, telefon kecil + tablet. Game palsu: `net_test/fake_actor.cpp`.
 - `stream_check/stream_check.cpp`: bunyi S17 tanpa server SA-MP: audio stream dengan server radio kecil dalam ujian tu
   sendiri (MP3 / Ogg / WAV, tajuk ICY, chunked, 302, senarai main, putus + sambung semula, server lambat / rosak), RPC 16, 33,
   112. Nada yang sampai ke peranti bunyi palsu (`net_test/fake_sound.cpp`) diukur. `data/` = nada dijana sendiri
@@ -41,8 +45,10 @@ Skrip build, semak data, salin upstream.
   `mc/samp/game_mobile` dijalankan di Linux tanpa telefon dan tanpa fail data. Ped, kereta, dinding dibina oleh ujian. Kali
   pertama ~90 saat, lepas tu ~20 saat. `camera_check.cpp`: kamera + spectate S16 (ikut pemain berlari, tetap, sisi, kereta,
   dinding, kamera terbang, butang, sasaran kamera). `sound_check.cpp`: bunyi skrip, lagu GTA, radio kenderaan semasa audio
-  stream, ayat radio polis, angin, nama kedai (S17). Fungsi yang perlukan data: `skip.txt`. CI: workflow "GTA code". Ujian baru =
-  satu fail `.cpp` dalam folder ni.
+  stream, ayat radio polis, angin, nama kedai (S17). `actor_check.cpp`: aktor S18 dalam `CWorld::Process` sebenar (berdiri,
+  pusing, animasi, ditembak, mati, ditolak, lantai yang lambat muncul, kolam 240 ped penuh). Fungsi yang perlukan data:
+  `skip.txt` (`<ujian>.real` = baris yang ujian tu guna yang sebenar). CI: workflow "GTA code". Ujian baru = satu fail `.cpp`
+  dalam folder ni.
 - `zone_check/run.sh <folder>`: jambatan GTA **sebenar** `gang_zone_gta.cpp` dijalankan di Linux dengan beberapa fungsi GTA
   ditulis semula, hasil lukisan radar + peta dibanding piksel demi piksel dengan rujukan (perlu submodule GTA; tak dalam CI).
   Contoh cara uji jambatan kecil tanpa telefon.

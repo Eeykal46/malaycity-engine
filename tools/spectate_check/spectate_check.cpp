@@ -7,62 +7,13 @@
 //       <semua .o samp_test kecuali samp_test.o dan RakNetworkFactory.o> -lpthread
 //
 // Keluar 1 kalau ada yang gagal.
-#define MC_SCENARIO
-#include "../fuzz_check/fuzz_check.cpp"
+#include "../fuzz_check/scenario.h"
 
 #include "../../mc/samp/core/camera_target.h"
 #include "../../mc/samp/core/spectate.h"
 
 namespace
 {
-std::vector<std::string> Lines;
-std::vector<SentData> Sent;
-int Failed;
-
-void check(const char *what, bool ok)
-{
-    printf("%s %s\n", ok ? "PASS" : "FAIL", what);
-    Failed += !ok;
-}
-
-void clear()
-{
-    Lines.clear();
-    Sent.clear();
-}
-
-size_t logged(const char *part)
-{
-    size_t n = 0;
-    for (const std::string &l : Lines)
-        n += l.find(part) != std::string::npos;
-    return n;
-}
-
-size_t sent(int number)
-{
-    size_t n = 0;
-    for (const SentData &d : Sent)
-        n += d.number == number;
-    return n;
-}
-
-const std::string *last(int number)
-{
-    for (size_t i = Sent.size(); i-- > 0;)
-        if (Sent[i].number == number)
-            return &Sent[i].data;
-    return nullptr;
-}
-
-template <typename T> T value(const std::string &d, size_t at)
-{
-    T v = T();
-    if (at + sizeof(T) <= d.size())
-        memcpy(&v, d.data() + at, sizeof(T));
-    return v;
-}
-
 // paket 212 terakhir: kamera di (x, y, z)
 bool camera_at(float x, float y, float z, float within = 0.2f)
 {
@@ -71,20 +22,6 @@ bool camera_at(float x, float y, float z, float within = 0.2f)
         return false;
     const float dx = value<float>(*d, 7) - x, dy = value<float>(*d, 11) - y, dz = value<float>(*d, 15) - z;
     return std::fabs(dx) < within && std::fabs(dy) < within && std::fabs(dz) < within;
-}
-
-void frames(int n, unsigned ms = 16)
-{
-    for (int i = 0; i < n; i++)
-        frame(ms);
-}
-
-template <typename... T> void call(int number, T... values)
-{
-    RakNet::BitStream bs;
-    const int unused[] = {0, (bs.Write(values), 0)...};
-    (void)unused;
-    rpc(number, bs);
 }
 
 void toggle(uint32_t on)
@@ -98,51 +35,6 @@ void watch_player(uint16_t id, uint8_t mode)
 void watch_vehicle(uint16_t id, uint8_t mode)
 {
     call(127, id, mode);
-}
-
-void remote_in(uint16_t id, float x, float y, float z)
-{
-    RakNet::BitStream bs;
-    bs.Write(id);
-    bs.Write((uint8_t)255);
-    bs.Write((int32_t)7);
-    for (float v : {x, y, z, 0.0f})
-        bs.Write(v);
-    bs.Write((uint32_t)0xFF8800FF);
-    bs.Write((uint8_t)4);
-    for (int i = 0; i < 11; i++)
-        bs.Write((uint16_t)999);
-    rpc(32, bs);
-}
-
-void vehicle_in(uint16_t id, float x, float y, float z)
-{
-    RakNet::BitStream bs;
-    bs.Write(id);
-    bs.Write((int32_t)411);
-    for (float v : {x, y, z, 0.0f})
-        bs.Write(v);
-    bs.Write((uint8_t)1);
-    bs.Write((uint8_t)1);
-    bs.Write(1000.0f);
-    bs.Write((uint8_t)0);
-    for (int i = 0; i < 40; i++)
-        bs.Write((uint8_t)0);
-    rpc(164, bs);
-}
-
-void object_in(uint16_t id, int32_t model, float x, float y, float z)
-{
-    RakNet::BitStream bs;
-    bs.Write(id);
-    bs.Write(model);
-    for (float v : {x, y, z, 0.0f, 0.0f, 0.0f, 0.0f})
-        bs.Write(v);
-    bs.Write((uint8_t)0);
-    bs.Write((uint16_t)0xFFFF);
-    bs.Write((uint16_t)0xFFFF);
-    bs.Write((uint8_t)0);
-    rpc(44, bs);
 }
 
 void interpolate(bool position, float x0, float y0, float z0, float x1, float y1, float z1, int32_t ms, uint8_t cut = 2)
@@ -610,9 +502,7 @@ void disconnect()
 
 int main()
 {
-    LLVMFuzzerInitialize(nullptr, nullptr);
-    LogSink = &Lines;
-    SentSink = &Sent;
+    scenario_begin();
     toggles();
     players();
     vehicles();

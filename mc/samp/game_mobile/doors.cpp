@@ -184,6 +184,7 @@ extern "C" void mc_samp_after_game_process(void)
     mcsamp::trace_stage("SA-MP after game process: removed buildings, object camera, spectator");
     mcsamp::game::buildings_process();
     mcsamp::game::objects_after_process();
+    mcsamp::game::actors_after_process();       // S18a: aktor kebal yang ditolak
     mcsamp::game::spectate_after_process();     // S16b: badan penonton disorok, pad hidup semula
     mcsamp::game::object_edit_after_process();  // S13: butang tindakan GTA disorok semasa edit / pilih objek
     mcsamp::trace_stage("GTA render (after the SA-MP after game process)");

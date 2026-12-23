@@ -6,6 +6,7 @@
 #include "weapons.h"
 #include "vehicle_weapons.h"
 
+#include "actors.h"
 #include "game.h"
 #include "mc_samp.h"
 #include "network.h"
@@ -50,7 +51,7 @@ uint8_t LastAimMode = 0xFF;
 unsigned AimSentCount, AimModeLogs;
 uint8_t LastSlotType[13];
 uint32_t LastSlotAmmo[13];
-uint16_t LastTarget = NoTarget;
+uint16_t LastTarget = NoTarget, LastTargetActor = NoTarget;
 uint32_t LastWeaponsTime;
 unsigned WeaponsSentCount;
 
@@ -212,7 +213,9 @@ void send_weapons(uint32_t now)
 {
     const int32_t target = game::local_target();
     const uint16_t t = target >= 0 && target < MaxPlayers ? (uint16_t)target : NoTarget;
-    const bool target_changed = t != LastTarget;
+    const int32_t actor = game::local_target_actor();  // S18a
+    const uint16_t ta = actor >= 0 && actor < ActorIds ? (uint16_t)actor : NoTarget;
+    const bool target_changed = t != LastTarget || ta != LastTargetActor;
     if (!target_changed && now - LastWeaponsTime < 100)
         return;
     LastWeaponsTime = now;
@@ -222,7 +225,7 @@ void send_weapons(uint32_t now)
     RakNet::BitStream bs;
     bs.Write((uint8_t)ID_WEAPONS_UPDATE);
     bs.Write(t);
-    bs.Write(NoTarget);  // sasaran aktor: aktor SA-MP = S13
+    bs.Write(ta);
     bool changed = target_changed;
     unsigned slots = 0;
     for (uint8_t i = 0; i < 13; ++i)
@@ -240,6 +243,7 @@ void send_weapons(uint32_t now)
     if (!changed)
         return;
     LastTarget = t;
+    LastTargetActor = ta;
     client()->Send(&bs, HIGH_PRIORITY, RELIABLE, 0);
     if (++WeaponsSentCount <= 80 || WeaponsSentCount % 100 == 0)
     {
@@ -249,8 +253,11 @@ void send_weapons(uint32_t now)
             if (w.type[i])
                 len += (size_t)snprintf(list + len, sizeof(list) - len, " %d:%u/%u", i, (unsigned)w.type[i],
                                         (unsigned)w.ammo[i]);
-        mc_samp_log("weapons update sent (packet 204): target player %d, %u slots changed, weapons%s",
-                    t == NoTarget ? -1 : (int)t, slots, len ? list : " none");
+        char aimed[32] = "";
+        if (ta != NoTarget)
+            snprintf(aimed, sizeof(aimed), ", target actor %u", (unsigned)ta);
+        mc_samp_log("weapons update sent (packet 204): target player %d%s, %u slots changed, weapons%s",
+                    t == NoTarget ? -1 : (int)t, aimed, slots, len ? list : " none");
     }
 }
 
@@ -573,7 +580,7 @@ void weapons_reset()
     LastAimMode = 0xFF;
     memset(LastSlotType, 0xFF, sizeof(LastSlotType));
     memset(LastSlotAmmo, 0xFF, sizeof(LastSlotAmmo));
-    LastTarget = NoTarget;
+    LastTarget = LastTargetActor = NoTarget;
     for (int i = 0; i < MaxPlayers; ++i)
     {
         Aims[i] = RemoteAim();

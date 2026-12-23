@@ -85,7 +85,7 @@ concurrency:
 jobs:
   s1:
     runs-on: ubuntu-latest
-    # S17 ambil ~40 min (bot Test_D ~32 min); 55 supaya fasa seterusnya (S18, S19, ...) muat
+    # S18 ambil ~41 min (bot Test_D ~33 min); 55 supaya fasa seterusnya (S19, S20) muat
     timeout-minutes: 55
     env:
       GH_TOKEN: ${{ github.token }}
@@ -115,9 +115,10 @@ jobs:
       # Tanpa server, kes tepi yang urutan /s13 - /s15 tak sentuh: matematik paksi + RPC / sentuhan editor objek S13,
       # pickup / checkpoint / ikon peta S14 (lebih 620 pickup, radar penuh, paket salah), peraturan PC dari audit S0-S14,
       # zon geng (pemotongan radar), label 3D (lekatan, LOS, susun atur teks) + peraturan sempadan S15, setiap turutan
-      # RPC kamera / spectate S16 dan paket yang dibalas (atas game + sambungan palsu ujian fuzz), audio stream S17 (radio
+      # RPC kamera / spectate S16 dan aktor + menu server S18 serta apa yang dibalas (atas game + sambungan palsu ujian
+      # fuzz), audio stream S17 (radio
       # + server rosak dalam ujian tu sendiri, ~50 s masa sebenar)
-      - name: Offline checks (object editor, pickups, map markers, audit rules, gang zones, 3D labels, world bounds, spectate, sounds + audio stream)
+      - name: Offline checks (object editor, pickups, map markers, audit rules, gang zones, 3D labels, world bounds, spectate, actors + menus, sounds + audio stream)
         if: ${{ !inputs.sanitize }}
         run: |
           mkdir -p offline
@@ -128,11 +129,12 @@ jobs:
               -o "offline/$(basename "$c")" "tools/$c.cpp" $CORE -lpthread
           done
           # sambungan RakNet diganti yang palsu (fuzz_check.cpp): tanpa kilang RakNet sebenar
-          g++ -std=gnu++17 -O1 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat \
-            -o offline/spectate_check tools/spectate_check/spectate_check.cpp \
-            $(echo "$CORE" | grep -v RakNetworkFactory) -lpthread
+          for c in spectate_check actor_check; do
+            g++ -std=gnu++17 -O1 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat \
+              -o offline/$c tools/$c/$c.cpp $(echo "$CORE" | grep -v RakNetworkFactory) -lpthread
+          done
           ./offline/objedit_check test
-          for c in rpc_check marker_check audit_check label_check spectate_check "stream_check tools/stream_check/data"; do
+          for c in rpc_check marker_check audit_check label_check spectate_check actor_check "stream_check tools/stream_check/data"; do
             ./offline/$c | grep "^PASS\|^FAIL\|checks failed"
             test "${PIPESTATUS[0]}" -eq 0
           done
@@ -358,12 +360,14 @@ jobs:
           # S17 ~87 s: PlayerPlaySound (sekali main, lagu GTA, bunyi misi, angin), radio polis (dalam kenderaan / jalan kaki),
           # nama kedai, audio stream dari radio_server.py (radio + tajuk, menu GTA = senyap, kedudukan + jarak, senarai main,
           # 302, Ogg, 404, putus + sambung semula, henti, masih main masa /q). Semakan: s17.client + s17.server + s17.radio.
+          # S18 ~57 s: 5 aktor (kebal / boleh ditembak, animasi, nyawa 0, arah, kedudukan, dunia maya), GiveDamageActor +
+          # sasaran 204 / 168, menu 2 lajur (baris mati), 12 baris, baca sahaja, sorok. Semakan: s18.client + s18.server.
           mkdir -p /tmp/mc_samp_test/Test_D/SAMP/fonts
           python3 -c "import sys; sys.stdout.buffer.write(b'\x00\x01\x00\x00' + bytes(range(256)) * 8 + b'\x7f')" \
             > /tmp/mc_samp_test/Test_D/SAMP/fonts/gtaweap3.ttf
           mapfile -t S15W < <(grep -v '^[#%]' tools/net_test/phase/s15.walker | grep -v '^$')
           mapfile -t S16W < <(grep -v '^[#%]' tools/net_test/phase/s16.walker | grep -v '^$')
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 1900 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 1970 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -502,15 +506,16 @@ jobs:
           sleep 3
           rd=0
           mkdir -p material_images
-          # S13 - S17: pencetus bot + semakan fasa duduk dalam fail (dipakai juga oleh ujian satu fasa phase_test.sh)
+          # S13 - S18: pencetus bot + semakan fasa duduk dalam fail (dipakai juga oleh ujian satu fasa phase_test.sh)
           mapfile -t S13 < <(grep -v '^[#%]' tools/net_test/phase/s13.client | grep -v '^$')
           mapfile -t S14 < <(grep -v '^[#%]' tools/net_test/phase/s14.client | grep -v '^$')
           mapfile -t S15 < <(grep -v '^[#%]' tools/net_test/phase/s15.client | grep -v '^$')
           mapfile -t S16 < <(grep -v '^[#%]' tools/net_test/phase/s16.client | grep -v '^$')
           mapfile -t S17 < <(grep -v '^[#%]' tools/net_test/phase/s17.client | grep -v '^$')
+          mapfile -t S18 < <(grep -v '^[#%]' tools/net_test/phase/s18.client | grep -v '^$')
           python3 tools/net_test/radio_server.py 8017 > radio.log 2>&1 &
           RADIO=$!
-          MC_MATERIAL_IMAGES="$PWD/material_images" ./build/samp_test 127.0.0.1 7777 Test_D 1890 bot_spawn connected "log:on-foot sync: first packet sent" \
+          MC_MATERIAL_IMAGES="$PWD/material_images" ./build/samp_test 127.0.0.1 7777 Test_D 1960 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -520,7 +525,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/s11a wait:42 cmd:/s11b wait:26 cmd:/s11c wait:40 cmd:/s11d wait:42 cmd:/s12a wait:30 cmd:/s12b wait:28 cmd:/s12c wait:26 cmd:/s12d wait:22 cmd:/s12e wait:22 cmd:/s12f wait:18 cmd:/s13 wait:46 cmd:/s14 wait:73 cmd:/s15 wait:73 cmd:/s16 wait:94 cmd:/s17 wait:96 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/s11a wait:42 cmd:/s11b wait:26 cmd:/s11c wait:40 cmd:/s11d wait:42 cmd:/s12a wait:30 cmd:/s12b wait:28 cmd:/s12c wait:26 cmd:/s12d wait:22 cmd:/s12e wait:22 cmd:/s12f wait:18 cmd:/s13 wait:46 cmd:/s14 wait:73 cmd:/s15 wait:73 cmd:/s16 wait:94 cmd:/s17 wait:96 cmd:/s18 wait:64 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
@@ -951,7 +956,7 @@ jobs:
             "log:RemoveBuildingForPlayer: disconnected, 6 removals undone (buildings shown again)" \
             "log:FAKE buildings_restore: world entities and occluders shown again" \
             "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
-            "line:crash report: running:" "line:crash report: last SA-MP log lines:" "${S13[@]}" "${S14[@]}" "${S15[@]}" "${S16[@]}" "${S17[@]}" \
+            "line:crash report: running:" "line:crash report: last SA-MP log lines:" "${S13[@]}" "${S14[@]}" "${S15[@]}" "${S16[@]}" "${S17[@]}" "${S18[@]}" \
             > client_d.log 2>&1 || rd=$?
           rw=0; wait $W || rw=$?
           kill $SERVER $RADIO 2>/dev/null || true
@@ -1256,6 +1261,7 @@ jobs:
           tools/net_test/check_server_log.sh server.log tools/net_test/phase/s16.server || rs=1
           tools/net_test/check_server_log.sh server.log tools/net_test/phase/s17.server || rs=1
           tools/net_test/check_server_log.sh radio.log tools/net_test/phase/s17.radio || rs=1
+          tools/net_test/check_server_log.sh server.log tools/net_test/phase/s18.server || rs=1
           n=$(grep -c "\[SAMP\] FAKE textdraw [0-9]* model preview plan:" client_d.log || true)
           if [ "$n" -eq 9 ]; then echo "CHECK client Test_D model preview plans x$n PASS"; else echo "CHECK client Test_D model preview plans x$n (need exactly 9) FAIL"; rs=1; fi
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)

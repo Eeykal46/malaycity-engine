@@ -7,6 +7,7 @@
 #include "crash_trace.h"
 #include "network.h"
 
+#include "actors.h"
 #include "audio_stream.h"
 #include "lan_search.h"
 #include "local_player.h"
@@ -31,6 +32,7 @@
 #include "gang_zones.h"
 #include "labels.h"
 #include "map_markers.h"
+#include "menus.h"
 #include "object_edit.h"
 #include "objects.h"
 #include "pickups.h"
@@ -298,6 +300,8 @@ void set_state(State new_state, const char *reason)
         world_bounds_reset();           // S15c: tiada sempadan
         sounds_reset();                 // S17a: bunyi dari server dihentikan
         audio_stream_reset();           // S17b: lagu / radio server dihentikan
+        actors_reset();                 // S18a: aktor (R5 ResetActorPool bila putus / gmx)
+        menus_reset();                  // S18b: menu server (R5 ResetMenuPool)
         buildings_disconnected(new_state == State::Restarting);  // S12f: gmx kekal (SA-MP), putus = dipulihkan
         dialogs_reset();                // S10: dialog terbuka dilupakan (mcui tutup sendiri bila "conn" 0)
     }
@@ -694,6 +698,8 @@ void register_rpcs()
     register_camera_target_rpcs(Client);  // S16c: EnablePlayerCameraTarget (camera_target.cpp)
     register_sounds_rpcs(Client);         // S17a: PlayerPlaySound, PlayCrimeReport (sounds.cpp)
     register_audio_stream_rpcs(Client);   // S17b: PlayAudioStream, StopAudioStream (audio_stream.cpp)
+    register_actor_rpcs(Client);          // S18a: aktor (actors.cpp)
+    register_menu_rpcs(Client);           // S18b: menu server (menus.cpp)
     Client->RegisterAsRemoteProcedureCall(&RpcClientCheck, rpc_client_check);
     Client->RegisterAsRemoteProcedureCall(&RPC_UpdateScoresPingsIPs, rpc_scores_pings);
     register_player_rpcs(Client);  // S2 (local_player.cpp)

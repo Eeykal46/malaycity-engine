@@ -91,6 +91,8 @@ bool camera_body(CameraBody kind, uint16_t id, BodyBounds &b)
         e = object_entity(id);
     else if (kind == CameraBody::Vehicle)
         e = vehicle_of(id);
+    else if (kind == CameraBody::Actor)
+        e = actor_ped_of(id);
     else
         e = remote_ped_of(id);
     if (!e || !e->GetRwObject() || !CModelInfo::GetModelInfo(e->GetModelIndex())->HasColModel())

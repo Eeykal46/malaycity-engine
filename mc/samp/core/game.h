@@ -746,6 +746,7 @@ enum class CameraBody
     Object,
     Vehicle,
     Player,
+    Actor,
 };
 struct BodyBounds
 {
@@ -807,5 +808,30 @@ void audio_out_play();
 void audio_out_volume(float gain);
 void audio_out_close();     // senyap terus, sumber + penimbal dibuang
 
+// ---- S18a aktor server (teras actors.cpp; jambatan actor_gta.cpp): ped GTA biasa tanpa akal, macam SA-MP PC
+struct ActorInfo
+{
+    uint16_t id = 0xFFFF;
+    int32_t skin = 0;
+    float pos[3] = {0.0f, 0.0f, 0.0f};
+    float angle = 0.0f;     // darjah
+    float health = 100.0f;  // <= 0 = terus mati
+    bool invulnerable = false;
+};
+enum class ActorResult
+{
+    Created,
+    NoSkin,  // bukan model ped
+    Later,   // kolam ped GTA penuh, atau skin tak dapat dimuat sekarang
+};
+constexpr int32_t ActorPeds = 0x10000;  // who untuk animation() + clear_animation(): ActorPeds + id aktor
+ActorResult actor_create(const ActorInfo &a);
+void actor_destroy(uint16_t id);
+bool actor_exists(uint16_t id);
+void actor_position(uint16_t id, const float pos[3]);
+void actor_angle(uint16_t id, float degrees);  // pusing sendiri ke arah ni
+void actor_health(uint16_t id, float health);
+void actors_frame();                           // setiap frame: tanah di bawah setiap aktor
+int32_t local_target_actor();                  // aktor yang dikunci sasaran (paket 204), -1 = tiada
 }  // namespace game
 }  // namespace mcsamp

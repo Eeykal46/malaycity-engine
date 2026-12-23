@@ -32,7 +32,7 @@ constexpr int32_t DrunkHudLevel = 5000;  // wiki SA-MP + PC: lebih dari ni = HUD
 constexpr int SkillTypes = 11;           // WEAPONSKILL_PISTOL .. SNIPERRIFLE
 constexpr uint16_t MaxSkill = 1000;
 constexpr uint32_t AnimLoadLimit = 5000;  // ms: pustaka animasi tak dimuat dalam masa ni = batal (client lama R5)
-constexpr int MaxPending = 16;
+constexpr int MaxPending = 256;  // S18a: banyak aktor boleh masuk serentak, setiap satu dengan animasi
 
 uint32_t now_ms()
 {
@@ -156,9 +156,11 @@ void log_anim(const char *what, int32_t who, const game::Animation &a)
 {
     if (!log_ok())
         return;
+    char actor[24];
+    snprintf(actor, sizeof(actor), "actor %d", (int)(who - game::ActorPeds));
     mc_samp_log("%s %s %s:%s (delta %.1f, loop %d, lock %d/%d, freeze %d, time %d): %s", AnimWhy,
-                who == game::LocalPed ? "self" : name_of((uint16_t)who), a.lib, a.name, a.delta, (int)a.loop,
-                (int)a.lock_x, (int)a.lock_y, (int)a.freeze, (int)a.time, what);
+                who == game::LocalPed ? "self" : who >= game::ActorPeds ? actor : name_of((uint16_t)who), a.lib, a.name,
+                a.delta, (int)a.loop, (int)a.lock_x, (int)a.lock_y, (int)a.freeze, (int)a.time, what);
 }
 
 void play(int32_t who, const game::Animation &a)
@@ -315,30 +317,9 @@ void rpc_apply_animation(RPCParameters *r)
 {
     READ_RPC(r);
     uint16_t id = 0;
-    uint8_t lib_len = 0, name_len = 0;
-    char lib[256] = {}, name[256] = {};
     game::Animation a;
-    uint32_t time = 0;
-    if (!bs.Read(id) || !bs.Read(lib_len) || (lib_len && !bs.Read(lib, lib_len)) || !bs.Read(name_len) ||
-        (name_len && !bs.Read(name, name_len)) || !bs.Read(a.delta) || !bs.Read(a.loop) || !bs.Read(a.lock_x) ||
-        !bs.Read(a.lock_y) || !bs.Read(a.freeze) || !bs.Read(time))
+    if (!bs.Read(id) || !read_animation(bs, "ApplyAnimation", id, a))
         return;
-    lib[lib_len] = 0;
-    name[name_len] = 0;
-    if (!lib_len || !name_len || lib_len >= sizeof(a.lib) || name_len >= sizeof(a.name) || !std::isfinite(a.delta))
-    {
-        mc_samp_log("ApplyAnimation id %u: invalid library \"%s\" / name \"%s\", ignored", (unsigned)id, lib, name);
-        return;
-    }
-    if (same_text(lib, "SEX"))  // SA-MP PC abaikan pustaka ni terus
-    {
-        if (log_ok())
-            mc_samp_log("ApplyAnimation id %u: library SEX is ignored (like SA-MP)", (unsigned)id);
-        return;
-    }
-    memcpy(a.lib, lib, lib_len + 1);
-    memcpy(a.name, name, name_len + 1);
-    a.time = (int32_t)time;
     int32_t who = 0;
     if (!target_of(id, who))
     {
@@ -529,6 +510,40 @@ void play_animation(int32_t who, const game::Animation &a, const char *why)
 {
     AnimWhy = why ? why : "animation";
     play(who, a);
+}
+
+void cancel_animation(int32_t who)
+{
+    cancel_pending(who);
+}
+
+bool read_animation(RakNet::BitStream &bs, const char *what, uint16_t id, game::Animation &a)
+{
+    uint8_t lib_len = 0, name_len = 0;
+    char lib[256] = {}, name[256] = {};
+    uint32_t time = 0;
+    if (!bs.Read(lib_len) || (lib_len && !bs.Read(lib, lib_len)) || !bs.Read(name_len) ||
+        (name_len && !bs.Read(name, name_len)) || !bs.Read(a.delta) || !bs.Read(a.loop) || !bs.Read(a.lock_x) ||
+        !bs.Read(a.lock_y) || !bs.Read(a.freeze) || !bs.Read(time))
+        return false;
+    lib[lib_len] = 0;
+    name[name_len] = 0;
+    if (!lib_len || !name_len || lib_len >= sizeof(a.lib) || name_len >= sizeof(a.name) || !std::isfinite(a.delta))
+    {
+        if (log_ok())
+            mc_samp_log("%s id %u: invalid library \"%s\" / name \"%s\", ignored", what, (unsigned)id, lib, name);
+        return false;
+    }
+    if (same_text(lib, "SEX"))  // SA-MP PC abaikan pustaka ni terus
+    {
+        if (log_ok())
+            mc_samp_log("%s id %u: library SEX is ignored (like SA-MP)", what, (unsigned)id);
+        return false;
+    }
+    memcpy(a.lib, lib, lib_len + 1);
+    memcpy(a.name, name, name_len + 1);
+    a.time = (int32_t)time;
+    return true;
 }
 
 bool animation_pending(int32_t who)

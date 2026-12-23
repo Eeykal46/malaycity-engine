@@ -99,20 +99,6 @@ CPed *remote_ped(uint16_t id)
     return CPools::GetPedPool().GetAt(Remotes[id].handle);
 }
 
-bool load_ped_model(int32 model)
-{
-    if (model < 0 || model >= NUM_MODEL_INFOS || !CModelInfo::GetModelInfo(model) ||
-        CModelInfo::GetModelInfo(model)->GetModelType() != MI_TYPE_PED)
-        return false;
-    if (CStreaming::HasModelLoaded(model))
-        return true;
-    CStreaming::RequestModel(model, STRFLAG_MISSION_REQUIRED | STRFLAG_FORCE_LOAD);
-    CTimer::Suspend();
-    CStreaming::LoadAllRequestedModels(false);
-    CTimer::Resume();
-    return CStreaming::HasModelLoaded(model);
-}
-
 // arah hadapan ped dari quaternion SA-MP (client lama CQuaternion::GetMatrix: lajur "up" RW = hadapan GTA)
 float heading_of(const OnFoot &d)
 {
@@ -599,6 +585,30 @@ int32_t money()
     return CWorld::Players[0].Score;
 }
 
+bool is_ped_skin(int model)
+{
+    return model >= 0 && model < NUM_MODEL_INFOS && CModelInfo::GetModelInfo(model) &&
+           CModelInfo::GetModelInfo(model)->GetModelType() == MI_TYPE_PED;
+}
+
+bool load_ped_model(int model)
+{
+    if (!is_ped_skin(model))
+        return false;
+    if (CStreaming::HasModelLoaded(model))
+        return true;
+    CStreaming::RequestModel(model, STRFLAG_MISSION_REQUIRED | STRFLAG_FORCE_LOAD);
+    CTimer::Suspend();
+    CStreaming::LoadAllRequestedModels(false);
+    CTimer::Resume();
+    return CStreaming::HasModelLoaded(model);
+}
+
+bool ped_room()
+{
+    return CPools::GetPedPool().GetNoOfFreeSpaces() > 0 && CPools::GetPedIntelligencePool().GetNoOfFreeSpaces() > 0;
+}
+
 // COMMAND_CREATE_CHAR: CCivilianPed MISSION_CHAR + task lalai berdiri. Ped boleh kena tembak / tumbuk macam ped biasa (audit
 // R25): bendera kalis rosak buat GTA pulang sebelum ComputeDamageResponse, jadi pintu #38 tak pernah hantar GiveDamage bila
 // kita tembak dia. Nyawa ped dia tetap tak berubah: pintu #38 pulang 1 untuk ped pemain lain (nyawa = sync dia).
@@ -615,6 +625,11 @@ bool remote_create(const RemoteInfo &info)
         model = 0;
         if (!load_ped_model(model))
             return false;
+    }
+    if (!ped_room())
+    {
+        mc_samp_log("remote player %u: GTA has no room for another ped", (unsigned)info.id);
+        return false;
     }
     CCivilianPed *ped = new CCivilianPed(PEDTYPE_CIVMALE, model);
     ped->GetPedIntelligence()->AddTaskDefault(new CTaskSimpleStandStill(999999, true, false, 8.0f), false);

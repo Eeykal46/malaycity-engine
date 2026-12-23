@@ -9,6 +9,7 @@
 // mati asas (RPC 53) masuk S2 supaya ForceClassSelection dan spawn semula boleh jalan. Pembunuh + kill feed: S9.
 #include "local_player.h"
 
+#include "actors.h"
 #include "camera.h"
 #include "camera_target.h"
 #include "game.h"
@@ -643,6 +644,8 @@ void local_player_process()
     game::process();
     trace_stage("remote players: peds follow sync (S3, S5, S6b, S8c)");
     remote_players_process();  // S3: ped pemain lain ikut sync
+    trace_stage("actors (S18a)");
+    actors_process();          // S18a: sebelum animasi yang menunggu (aktor baru dicipta)
     trace_stage("player state (S5)");
     player_state_process();    // S5: mabuk setiap frame, animasi menunggu pustaka
     trace_stage("special actions (S5b)");

@@ -43,6 +43,8 @@ CPed *ped_of(int32_t who)
 {
     if (who == mcsamp::game::LocalPed)
         return FindPlayerPed(-1);
+    if (who >= mcsamp::game::ActorPeds)
+        return mcsamp::game::actor_ped_of((uint16_t)(who - mcsamp::game::ActorPeds));
     return who >= 0 ? mcsamp::game::remote_ped_of((uint16_t)who) : NULL;
 }
 }  // namespace
@@ -198,7 +200,8 @@ AnimResult animation(int32_t who, const Animation &a)
     }
     else
     {
-        // ped pemain lain: task utama terus (sama macam task jalan remote_gta.cpp; jalan disambung bila animasi habis)
+        // ped pemain lain / aktor: task utama terus (sama macam task jalan remote_gta.cpp; jalan disambung bila animasi
+        // habis)
         p->GetPedIntelligence()->GetTaskManager()->SetTask(task, CTaskManager::TASK_PRIORITY_PRIMARY, false);
     }
     return AnimResult::Played;

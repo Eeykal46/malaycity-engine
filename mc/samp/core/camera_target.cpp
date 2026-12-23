@@ -3,10 +3,11 @@
 // sampai 70 m dipotong dulu oleh benda pertama yang menghalang, kemudian yang paling dekat dengan pangkal garis dipilih:
 // - objek: dalam 40 m, garis setebal 0.25 m menyentuh kolisi modelnya (tiada kolisi = sfera sempadan); dihalang bangunan;
 // - kenderaan (bukan yang kita naiki): dalam 40 m dari kamera, sfera sempadan; dihalang bangunan + objek;
-// - pemain: dalam 20 m, sfera sempadan x 1.5; dihalang bangunan + objek + kenderaan. Aktor: S18 (sekarang tiada).
+// - pemain, aktor (S18a): dalam 20 m, sfera sempadan x 1.5; dihalang bangunan + objek + kenderaan.
 // RPC 168 hanya dihantar bila salah satu id berubah. Server yang matikan (170 0) = ingatan dikosongkan.
 #include "camera_target.h"
 
+#include "actors.h"
 #include "game.h"
 #include "mc_samp.h"
 #include "network.h"
@@ -16,6 +17,7 @@
 #include "vehicles.h"
 
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 
 namespace mcsamp
@@ -24,8 +26,8 @@ namespace
 {
 constexpr uint16_t None = 0xFFFF;
 constexpr uint32_t Interval = 100;  // ms, mesti lebih (PC)
-constexpr float RayLength = 70.0f, ObjectRange = 40.0f, VehicleRange = 40.0f, PlayerRange = 20.0f;
-constexpr float RayThickness = 0.25f, PlayerScale = 1.5f;
+constexpr float RayLength = 70.0f, ObjectRange = 40.0f, VehicleRange = 40.0f, PedRange = 20.0f;
+constexpr float RayThickness = 0.25f, PedScale = 1.5f;
 constexpr int32_t RemovedBuilding = 19300;  // objek kosong pengganti RemoveBuilding
 constexpr unsigned MaxLogs = 60;
 
@@ -104,16 +106,17 @@ uint16_t find_vehicle(const game::CameraRay &ray, const float start[3], const fl
     return best;
 }
 
-uint16_t find_player(const game::CameraRay &ray, const float start[3], const float end[3])
+uint16_t find_ped(game::CameraBody kind, int ids, bool (*there)(uint16_t), const game::CameraRay &ray, const float start[3],
+                  const float end[3])
 {
     uint16_t best = None;
     float nearest = 100000.0f;
-    for (int i = 0; i < MaxPlayers; ++i)
+    for (int i = 0; i < ids; ++i)
     {
         const uint16_t id = (uint16_t)i;
         game::BodyBounds b;
-        if (!remote_streamed(id) || !game::camera_body(game::CameraBody::Player, id, b) ||
-            distance(b.pos, ray.pos) >= PlayerRange || !bounds_hit(start, end, b, PlayerScale))
+        if (!there(id) || !game::camera_body(kind, id, b) || distance(b.pos, ray.pos) >= PedRange ||
+            !bounds_hit(start, end, b, PedScale))
             continue;
         const float d = distance(b.pos, start);
         if (d < nearest)
@@ -143,7 +146,8 @@ bool find(Targets &t)
     game::line_end(start, far_end, false, true, end);
     t.vehicle = find_vehicle(ray, start, end);
     game::line_end(start, far_end, true, true, end);
-    t.player = find_player(ray, start, end);
+    t.player = find_ped(game::CameraBody::Player, MaxPlayers, remote_streamed, ray, start, end);
+    t.actor = find_ped(game::CameraBody::Actor, ActorIds, actor_created, ray, start, end);
     return true;
 }
 
@@ -216,7 +220,11 @@ void camera_target_process(uint32_t now)
     char name[64] = "none";
     if (t.player != None)
         remote_name(t.player, name, sizeof(name));
-    mc_samp_log("camera target: object %d, vehicle %d, player %s, RPC 168 sent", shown(t.object), shown(t.vehicle), name);
+    char actor[24] = "";
+    if (t.actor != None)
+        snprintf(actor, sizeof(actor), ", actor %u", (unsigned)t.actor);
+    mc_samp_log("camera target: object %d, vehicle %d, player %s%s, RPC 168 sent", shown(t.object), shown(t.vehicle), name,
+                actor);
 }
 
 void camera_target_reset()

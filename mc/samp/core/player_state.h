@@ -6,6 +6,10 @@
 #include <cstdint>
 
 class RakClientInterface;
+namespace RakNet
+{
+class BitStream;
+}
 
 namespace mcsamp
 {
@@ -30,13 +34,17 @@ void remote_state_stream_in(uint16_t id, const uint16_t skills[11], uint8_t styl
 void remote_state_stream_out(uint16_t id);  // animasi yang menunggu untuk ped ni dibatal
 uint16_t remote_skill(uint16_t id, int type);
 
-// S5b (special_action.cpp): main animasi dengan laluan sama RPC 86 (pustaka dimuat dulu, had 5 s). who = LocalPed
-// atau id pemain lain. why = sebab dalam log ("dance", "network sync", ...).
+// S5b (special_action.cpp): main animasi dengan laluan sama RPC 86 (pustaka dimuat dulu, had 5 s). who = LocalPed, id
+// pemain lain, atau ActorPeds + id aktor (S18a). why = sebab dalam log ("dance", "network sync", ...).
 namespace game
 {
 struct Animation;
 }
 void play_animation(int32_t who, const game::Animation &a, const char *why);
 bool animation_pending(int32_t who);  // animasi untuk who masih menunggu pustaka
+void cancel_animation(int32_t who);     // yang masih menunggu pustaka dibatal
+// S18a: bahagian yang sama dalam RPC 86 dan 173 (pustaka .. masa) selepas id. false = tak sah / pustaka SEX (sebab dalam
+// log, what = nama fungsi server)
+bool read_animation(RakNet::BitStream &bs, const char *what, uint16_t id, game::Animation &a);
 void add_drunk(int32_t amount);         // minum bir / wain: tahap mabuk SA-MP naik (client lama + 1250)
 }  // namespace mcsamp

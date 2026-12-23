@@ -171,10 +171,15 @@
 // piza (nama kedai FDPIZA: skrip kedai SA-MP boleh jual), radio internet (tajuk lagu = pulau notifikasi, senyap dalam
 // menu GTA), radio di satu tempat (perlahan bila jauh), senarai main, alamat rosak, radio yang putus, henti.
 // /s17 <alamat http> = main alamat kau sendiri, /s17 stop = henti. /s17radio (~32 s) = dua radio internet awam sebenar.
+// S18: aktor + menu. Taip /s18 (~50 s + menu ikut kau): lima orang di utara (pengawal kebal silang tangan, sasaran, penari,
+// orang duduk, mayat); sasaran pusing ke arah kau, pengawal datang dekat; tembak sasaran (server kira rosak, dia mati bila
+// nyawa habis; pengawal tak lapor apa-apa); penari berhenti; semua hilang (dunia lain) dan balik semula. Lepas tu menu:
+// kedai kereta 2 lajur (baris Rhino dimatikan), senarai 12 baris (tatal, tekan EXIT), menu baca sahaja yang server tutup.
+// Setiap menu tunggu sampai 60 s. Server cetak OnPlayerGiveDamageActor / OnPlayerSelectedMenuRow / OnPlayerExitedMenu.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S17"
+#define TEST_PHASE "S18"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -264,7 +269,7 @@ stock ResetTestState(playerid)
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
         "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e", "s12f", "s13", "s14", "s15",
-        "s16", "s17"
+        "s16", "s17", "s18"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -6270,6 +6275,324 @@ public TestS17Step(playerid, step)
     return 1;
 }
 
+// ---- S18 aktor + menu server ----
+// CreateActor (RPC 171 / 172), ApplyActorAnimation (173), ClearActorAnimations (174), SetActorFacingAngle (175), SetActorPos
+// (176), SetActorHealth (178), OnPlayerGiveDamageActor (177), GetPlayerTargetActor (sync 204), GetPlayerCameraTargetActor
+// (168); CreateMenu + ShowMenuForPlayer (76 + 77), HideMenuForPlayer (78), OnPlayerSelectedMenuRow (132),
+// OnPlayerExitedMenu (140).
+
+#define S18_ACTORS 5
+#define S18_MENUS 3
+#define S18_SHOP 0
+#define S18_PLACES 1
+#define S18_NOTICE 2
+enum
+{
+    S18_GUARD,
+    S18_TARGET,
+    S18_DANCER,
+    S18_SEATED,
+    S18_BODY
+}
+new S18Actor[S18_ACTORS] = {INVALID_ACTOR_ID, ...};
+new Menu:S18Menu[S18_MENUS] = {INVALID_MENU, ...};
+new S18Name[S18_ACTORS][8] = {"guard", "target", "dancer", "seated", "body"};
+new S18Shown = -1;                 // menu yang sedang dipapar
+new S18Look[MAX_PLAYERS];          // bit 1 = sasaran dikunci, bit 2 = kamera pandang penari (dicetak sekali)
+new S18Timer[MAX_PLAYERS];
+
+forward TestS18Step(playerid, step);
+forward S18Watch(playerid);
+
+stock S18Go(playerid, step, delay)
+{
+    SetPVarInt(playerid, "s18", step);
+    SetTimerEx("TestS18Step", delay, false, "ii", playerid, step);
+}
+
+stock S18Find(actorid)
+{
+    for (new i = 0; i < S18_ACTORS; i++)
+    {
+        if (S18Actor[i] == actorid)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+stock S18Destroy(playerid)
+{
+    KillTimer(S18Timer[playerid]);
+    EnablePlayerCameraTarget(playerid, 0);
+    for (new i = 0; i < S18_ACTORS; i++)
+    {
+        if (S18Actor[i] != INVALID_ACTOR_ID)
+        {
+            DestroyActor(S18Actor[i]);
+            S18Actor[i] = INVALID_ACTOR_ID;
+        }
+    }
+    for (new i = 0; i < S18_MENUS; i++)
+    {
+        if (S18Menu[i] != INVALID_MENU)
+        {
+            DestroyMenu(S18Menu[i]);
+            S18Menu[i] = INVALID_MENU;
+        }
+    }
+    S18Shown = -1;
+}
+
+stock S18People(Float:x, Float:y, Float:z)
+{
+    // aktor baru = kebal (lalai SA-MP); sasaran sahaja boleh ditembak
+    S18Actor[S18_GUARD] = CreateActor(164, x - 4.0, y + 5.0, z, 180.0);
+    S18Actor[S18_TARGET] = CreateActor(106, x - 2.0, y + 5.0, z, 0.0);
+    S18Actor[S18_DANCER] = CreateActor(63, x, y + 5.0, z, 180.0);
+    S18Actor[S18_SEATED] = CreateActor(230, x + 2.0, y + 5.0, z, 180.0);
+    S18Actor[S18_BODY] = CreateActor(7, x + 4.0, y + 5.0, z, 180.0);
+    SetActorInvulnerable(S18Actor[S18_TARGET], false);
+    ApplyActorAnimation(S18Actor[S18_GUARD], "COP_AMBIENT", "Coplook_loop", 4.1, 1, 0, 0, 0, 0);
+    ApplyActorAnimation(S18Actor[S18_DANCER], "DANCING", "DAN_Loop_A", 4.1, 1, 0, 0, 0, 0);
+    ApplyActorAnimation(S18Actor[S18_SEATED], "BEACH", "ParkSit_M_loop", 4.1, 1, 0, 0, 0, 0);
+    SetActorHealth(S18Actor[S18_BODY], 0.0);
+}
+
+stock S18Menus()
+{
+    static const cars[][] = {"Infernus", "Turismo", "Sultan", "NRG-500", "Sanchez", "Rhino"};
+    static const prices[][] = {"$95,000", "$85,000", "$35,000", "$20,000", "~g~$5,000", "Not for sale"};
+    static const places[][] = {
+        "Los Santos Airport", "Grove Street", "Unity Station", "Santa Maria Beach", "Mount Chiliad", "San Fierro Airport",
+        "Area 51", "Las Venturas Strip", "Bayside", "Palomino Creek", "Montgomery", "Blueberry"
+    };
+    new Menu:m = CreateMenu("Vehicle Shop", 2, 200.0, 120.0, 150.0, 90.0);
+    SetMenuColumnHeader(m, 0, "Vehicle");
+    SetMenuColumnHeader(m, 1, "Price");
+    for (new i = 0; i < sizeof cars; i++)
+    {
+        AddMenuItem(m, 0, cars[i]);
+        AddMenuItem(m, 1, prices[i]);
+    }
+    DisableMenuRow(m, 5);
+    S18Menu[S18_SHOP] = m;
+    m = CreateMenu("Teleport", 1, 200.0, 120.0, 220.0);
+    SetMenuColumnHeader(m, 0, "Choose a place");
+    for (new i = 0; i < sizeof places; i++)
+    {
+        AddMenuItem(m, 0, places[i]);
+    }
+    S18Menu[S18_PLACES] = m;
+    m = CreateMenu("Notice", 1, 200.0, 120.0, 220.0);
+    AddMenuItem(m, 0, "The server closes");
+    AddMenuItem(m, 0, "this menu by itself");
+    DisableMenu(m);
+    S18Menu[S18_NOTICE] = m;
+}
+
+stock S18Show(playerid, which)
+{
+    S18Shown = which;
+    ShowMenuForPlayer(S18Menu[which], playerid);
+}
+
+// 2 kali sesaat: siapa yang dikunci sasaran (204) dan apa yang kamera pandang (168)
+public S18Watch(playerid)
+{
+    if (!IsPlayerConnected(playerid) || GetPVarInt(playerid, "s18") >= 99)
+    {
+        KillTimer(S18Timer[playerid]);
+        return 0;
+    }
+    if (!(S18Look[playerid] & 1) && S18Actor[S18_TARGET] != INVALID_ACTOR_ID && GetPlayerTargetActor(playerid) == S18Actor[S18_TARGET])
+    {
+        S18Look[playerid] |= 1;
+        print("[TEST S18] locked on the target (GetPlayerTargetActor)");
+    }
+    if (!(S18Look[playerid] & 2) && S18Actor[S18_DANCER] != INVALID_ACTOR_ID && GetPlayerCameraTargetActor(playerid) == S18Actor[S18_DANCER])
+    {
+        S18Look[playerid] |= 2;
+        print("[TEST S18] the camera looks at the dancer (GetPlayerCameraTargetActor)");
+    }
+    return 1;
+}
+
+public OnActorStreamIn(actorid, forplayerid)
+{
+    new i = S18Find(actorid);
+    if (i >= 0)
+    {
+        printf("[TEST S18] OnActorStreamIn: %s for id %d", S18Name[i], forplayerid);
+    }
+    return 1;
+}
+
+public OnActorStreamOut(actorid, forplayerid)
+{
+    new i = S18Find(actorid);
+    if (i >= 0)
+    {
+        printf("[TEST S18] OnActorStreamOut: %s for id %d", S18Name[i], forplayerid);
+    }
+    return 1;
+}
+
+public OnPlayerGiveDamageActor(playerid, damaged_actorid, Float:amount, weaponid, bodypart)
+{
+    new i = S18Find(damaged_actorid), Float:health, text[96];
+    if (i < 0)
+    {
+        return 1;
+    }
+    GetActorHealth(damaged_actorid, health);
+    health = health > amount ? health - amount : 0.0;
+    SetActorHealth(damaged_actorid, health);
+    printf("[TEST S18] OnPlayerGiveDamageActor: %s -%.1f, weapon %d, body part %d, health now %.1f", S18Name[i], amount, weaponid, bodypart,
+           health);
+    format(text, sizeof text, "[TEST S18] hit: -%.0f, he has %.0f health left", amount, health);
+    SendClientMessage(playerid, COLOR_TEST, text);
+    return 1;
+}
+
+public OnPlayerSelectedMenuRow(playerid, row)
+{
+    new now = GetPVarInt(playerid, "s18"), text[64];
+    printf("[TEST S18] OnPlayerSelectedMenuRow: menu %d row %d", S18Shown, row);
+    if (now > 0 && now < 99 && S18Shown >= 0)
+    {
+        S18Shown = -1;
+        format(text, sizeof text, "[TEST S18] you picked row %d", row + 1);
+        SendClientMessage(playerid, COLOR_OK, text);
+        S18Go(playerid, now, 1000);
+    }
+    return 1;
+}
+
+public OnPlayerExitedMenu(playerid)
+{
+    new now = GetPVarInt(playerid, "s18");
+    printf("[TEST S18] OnPlayerExitedMenu: menu %d", S18Shown);
+    if (now > 0 && now < 99 && S18Shown >= 0)
+    {
+        S18Shown = -1;
+        SendClientMessage(playerid, COLOR_OK, "[TEST S18] you left the menu");
+        S18Go(playerid, now, 1000);
+    }
+    return 1;
+}
+
+public TestS18Step(playerid, step)
+{
+    if (!IsPlayerConnected(playerid) || GetPVarInt(playerid, "s18") != step)
+    {
+        return 0;
+    }
+    new delay = 3000;
+    new Float:x = SPAWN_X, Float:y = SPAWN_Y, Float:z = SPAWN_Z;
+    switch (step)
+    {
+        case 1:
+        {
+            S18Destroy(playerid);
+            SetPlayerInterior(playerid, 0);
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerPos(playerid, x, y, z);
+            SetPlayerFacingAngle(playerid, 0.0);
+            SetCameraBehindPlayer(playerid);
+            S18Look[playerid] = 0;
+            S18People(x, y, z);
+            EnablePlayerCameraTarget(playerid, 1);
+            S18Timer[playerid] = SetTimerEx("S18Watch", 500, true, "i", playerid);
+            S5bSay(playerid, "[TEST S18] step 1: five people in the north: a guard, a man, a dancer, a seated man, a dead body");
+            delay = 5000;
+        }
+        case 2:
+        {
+            SetActorFacingAngle(S18Actor[S18_TARGET], 180.0);
+            SetActorPos(S18Actor[S18_GUARD], x - 4.0, y + 2.5, z);
+            S5bSay(playerid, "[TEST S18] step 2: the man turns to you, the guard stands closer");
+        }
+        case 3:
+        {
+            ResetPlayerWeapons(playerid);
+            GivePlayerWeapon(playerid, 24, 50);
+            S5bSay(playerid, "[TEST S18] step 3: shoot the man in green (3 hits). The others cannot be hurt or pushed");
+            delay = 12000;
+        }
+        case 4:
+        {
+            new Float:health;
+            GetActorHealth(S18Actor[S18_TARGET], health);
+            printf("[TEST S18] the target has %.1f health after the shooting", health);
+            SetActorHealth(S18Actor[S18_TARGET], 0.0);
+            S5bSay(playerid, "[TEST S18] step 4: his health is 0: he lies on the ground, his head is still on");
+        }
+        case 5:
+        {
+            ResetPlayerWeapons(playerid);
+            ClearActorAnimations(S18Actor[S18_DANCER]);
+            S5bSay(playerid, "[TEST S18] step 5: the dancer stands still");
+        }
+        case 6:
+        {
+            for (new i = 0; i < S18_ACTORS; i++)
+            {
+                SetActorVirtualWorld(S18Actor[i], 7);
+            }
+            S5bSay(playerid, "[TEST S18] step 6: all five are gone (another virtual world)");
+        }
+        case 7:
+        {
+            for (new i = 0; i < S18_ACTORS; i++)
+            {
+                SetActorVirtualWorld(S18Actor[i], 0);
+            }
+            S5bSay(playerid, "[TEST S18] step 7: they are back, the two dead ones lie there");
+            delay = 4000;
+        }
+        case 8:
+        {
+            S18Menus();
+            TogglePlayerControllable(playerid, 0);
+            S18Show(playerid, S18_SHOP);
+            S5bSay(playerid, "[TEST S18] step 8: a shop: tap a car, then tap it again or press SELECT. Rhino is switched off");
+            delay = 60000;
+        }
+        case 9:
+        {
+            TogglePlayerControllable(playerid, 1);
+            S18Show(playerid, S18_PLACES);
+            S5bSay(playerid, "[TEST S18] step 9: 12 rows: scroll to the end, you can walk and look around. Then press EXIT");
+            delay = 60000;
+        }
+        case 10:
+        {
+            S18Show(playerid, S18_NOTICE);
+            S5bSay(playerid, "[TEST S18] step 10: a menu to read only (no SELECT), the server closes it in 4 seconds");
+            delay = 4000;
+        }
+        case 11:
+        {
+            HideMenuForPlayer(S18Menu[S18_NOTICE], playerid);
+            S18Shown = -1;
+            S5bSay(playerid, "[TEST S18] step 11: the menu is gone");
+            delay = 2000;
+        }
+        default:
+        {
+            S18Destroy(playerid);
+            SetPVarInt(playerid, "s18", 99);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S18] done");
+            printf("[TEST S18] done: id %d, all S18 steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    S18Go(playerid, step + 1, delay);
+    return 1;
+}
+
 // ---- S11d gambar model (fon 5) ----
 // TextDrawSetPreviewModel / Rot / VehCol: medan RPC papar (134), jadi ubah = papar semula (macam SA-MP + open.mp).
 // Telefon lukis model ke tekstur 256 x 256 (pintu #1, awal frame) lalu lukis macam sprite. Kiri = ped (global), tengah =
@@ -7235,6 +7558,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_OK, "[TEST S15] /s15 received: the gang zone, 3D label and world bounds test starts");
         printf("[TEST S15] sequence started by /s15 (id %d)", playerid);
         S15Go(playerid, 1, 1000);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s18", true))
+    {
+        new now = GetPVarInt(playerid, "s18");
+        if (now > 0 && now < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S18] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S18] /s18 received: the actor and menu test starts");
+        printf("[TEST S18] sequence started by /s18 (id %d)", playerid);
+        S18Go(playerid, 1, 1000);
         return 1;
     }
     if (!strcmp(cmdtext, "/s17radio", true))

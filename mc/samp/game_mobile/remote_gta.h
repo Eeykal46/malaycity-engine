@@ -21,6 +21,13 @@ namespace game
 {
 struct InCar;
 CPed *remote_ped_of(uint16_t id);  // ped pemain lain dalam strim, NULL kalau tiada / dibuang GTA
+bool is_ped_skin(int model);
+bool load_ped_model(int model);  // dimuat sekarang juga; false = bukan skin ped / tak dapat dimuat
+bool ped_room();                 // kolam ped GTA belum penuh (new CPed bila penuh = crash)
+// S18a (actor_gta.cpp)
+CPed *actor_ped_of(uint16_t id);
+int32_t actor_id_of(const CPed *ped);  // -1 = bukan aktor server
+void actors_after_process();           // hujung CGame::Process: aktor kebal kembali ke tempatnya
 // Tukar model ped (skin) dengan animasi dipindah ke klump baru, cara GTA CClothes::RebuildPlayer: task yang sedang
 // main animasi (tari, tumbuk, bidik) kekal pegang animasi yang sah. remote_gta.cpp.
 void swap_ped_model(CPed *ped, int model);
@@ -102,7 +109,8 @@ float steer_limit(CVehicle *v, float angle);
 void moving_part_remote_frame(CVehicle *v, uint16_t keys);
 uint16_t moving_part_local_keys(CVehicle *v);
 bool npc_driven(const CVehicle *v);  // seat_gta.cpp: pemandu = bot server (ConnectNPC): tak boleh dirampas (SA-MP PC)
-// Audit S0-S14 (ground_gta.cpp): entiti ni dalam 200 m dan kolisi + bangunan di kedudukannya sudah dimuat
+// Audit S0-S14 (ground_gta.cpp): entiti ni dalam 200 m dan kolisi + bangunan di kedudukannya sudah dimuat. Ped = kawasan
+// dalaman kita sekarang (server hanya tunjuk ped berdekatan; kawasan ped sendiri sentiasa 0)
 bool ground_ready(CPhysical *e);
 // S6a (vehicle_gta.cpp): kenderaan GTA untuk id SA-MP (NULL = tiada / dibuang GTA) dan sebaliknya (0xFFFF = bukan
 // kenderaan server)

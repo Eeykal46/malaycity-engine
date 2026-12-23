@@ -55,6 +55,17 @@ TEXT = b"Hello {FF0000}red ~r~world~n~two \xe9\xff [e:heart]"
 PACKED_TEXT = bytes.fromhex("7400be522bc15e13b676ab158f94f56621435f29158ac562b158ac7ca79d991bdfab6bfab6d5b67698c6255e558c9562a54b"
                             "518c62ab6356956ab2adbe742100")
 
+
+
+def menu(mid, columns, interactive=1, rows=(b"~g~Infernus", b"", b"Sultan \"x\" \xe9")):
+    """RPC 76: teks 32 bait, sampah selepas penamat."""
+    def t(text):
+        return (text + b"\0" + bytes(range(0xCC, 0xEC)))[:32]
+    data = pack("BI", mid, columns == 2) + t(b"Shop") + pack("%df" % (columns + 2), 200.0, 100.0, *([120.0] * columns))
+    data += pack("13I", interactive, *([1] * 11 + [0]))
+    return data + b"".join(t(b"Header %d" % c) + pack("B", len(rows)) + b"".join(map(t, rows)) for c in range(columns))
+
+
 RPCS = {
     11: pack("H", 1) + s8(b"New_Name") + b"\x01",
     12: POS,
@@ -111,6 +122,9 @@ RPCS = {
     75: pack("HH", 7, 1) + ZERO + ZERO,
     79: POS + pack("If", 7, 10.0),
     80: pack("HB", 1, 0),
+    76: menu(5, 2),
+    77: b"\x05",
+    78: b"\x05",
     81: pack("H", 7),
     82: Bits().flag(1).data(POS + pack("3f", 1970.0, 1345.0, 25.5) + pack("iB", 1000, 1)).out(),
     83: Bits().flag(1).data(pack("I", 0xFF0000FF)).out(),
@@ -178,6 +192,14 @@ RPCS = {
     167: b"\x01",
     169: pack("H", 7),
     170: b"\x80",
+    171: pack("HI", 5, 211) + POS + pack("ffB", 90.0, 100.0, 0),
+    172: pack("H", 5),
+    173: Bits().data(pack("H", 5) + s8(b"DEALER") + s8(b"shop_pay") + pack("f", 4.1)).flag(1).flag(0).flag(0).flag(0)
+        .data(pack("I", 0)).out(),
+    174: pack("H", 5),
+    175: pack("Hf", 5, 180.0),
+    176: pack("H", 5) + POS,
+    178: pack("Hf", 5, 0.0),
 }
 
 
@@ -239,7 +261,8 @@ def ui(event, args):
 
 OBJECT = pack("Hi", 7, 19341) + POS + ZERO + pack("fBHH", 200.0, 0, 0xFFFF, 0xFFFF) + b"\x01" + b"\x01" + MATERIAL
 WORLD = (rpc(44, OBJECT) + rpc(164, vehicle(3, 411)) + rpc(164, vehicle(6, 435)) + rpc(95, RPCS[95]) +
-         rpc(134, RPCS[134]) + rpc(61, RPCS[61]) + rpc(108, RPCS[108]) + rpc(36, RPCS[36]) + frame())
+         rpc(134, RPCS[134]) + rpc(61, RPCS[61]) + rpc(108, RPCS[108]) + rpc(36, RPCS[36]) + rpc(171, RPCS[171]) +
+         rpc(76, RPCS[76]) + frame())
 
 
 def label(lid, player, vehicle):
@@ -274,6 +297,15 @@ def main(folder):
                                  frame(20))
     files["spectate_camera"] = (WORLD + on + rpc(157, POS) + rpc(158, POS + b"\x02") + frame(5) + rpc(82, RPCS[82]) + look +
                                 frame(40) + rpc(81, pack("H", 7)) + frame(10) + rpc(74, b"") + off + frame(20))
+    # S18: aktor (animasi, ditembak, dibidik, mati, ditunjuk semula, sasaran kamera) + menu server (pilih, keluar, tukar)
+    files["actors"] = (WORLD + rpc(170, RPCS[170]) + rpc(173, RPCS[173]) + frame(30) + act(24) + act(25) + frame(5) + rpc(175, RPCS[175]) +
+                       rpc(176, RPCS[176]) + frame(5) + rpc(178, RPCS[178]) + frame(5) + act(24) + rpc(171, RPCS[171]) + rpc(174, RPCS[174]) +
+                       frame(5) + rpc(171, pack("HI", 5, 999) + POS + pack("ffB", 90.0, 100.0, 1)) + rpc(173, RPCS[173]) + frame(80) +
+                       rpc(172, RPCS[172]) + act(24) + act(25) + frame(5))
+    files["menus"] = (WORLD + rpc(77, b"\x05") + frame() + ui(23, b"[5,1]") + ui(23, b"[5,2]") + frame() + rpc(77, b"\x05") + frame() +
+                      ui(24, b"[5]") + frame() + rpc(76, menu(6, 1)) + rpc(77, b"\x06") + rpc(77, b"\x05") + frame() + rpc(76, menu(5, 1)) +
+                      rpc(78, b"\x06") + frame() + rpc(76, menu(7, 2, 0, [b"R" * 32] * 13)) + rpc(77, b"\x07") + ui(23, b"[7,0]") + ui(0, b"[]") +
+                      frame() + ui(24, b"[7]") + frame())
     # pemain lain: setiap aksi khas, animasi sync (ID + bendera), senjata + bidik
     moves = b""
     for action in (1, 2, 5, 6, 7, 8, 10, 11, 13, 20, 21, 22, 23, 24, 25, 68, 0):
@@ -319,6 +351,7 @@ def main(folder):
     moves += rpc(55, pack("HHB", 3, 1, 24)) + rpc(55, pack("HHB", 1, 3, 54)) + ui(1, b"[]") + frame(80)
     for style in range(6):
         moves += rpc(61, pack("HB", style, style) + s8(bad) + s8(bad) + s8(bad) + b"\x12\x34\x56\x78" * 40) + frame()
+    moves += rpc(76, menu(8, 2, 1, [html, b"<b>x</b>'\"&~r~{FF0000}"])) + rpc(77, b"\x08") + frame()
     files["html"] = WORLD + moves
     sounds = b"".join(rpc(16, pack("I", n) + POS) + frame(5) for n in (147, 1, 1057, 3200, 0, 3200, 70000, 21002))
     files["sounds"] = (WORLD + sounds + frame(250) * 3 + rpc(112, RPCS[112]) + rpc(112, pack("H4I", 1, 0, 0, 0, 3) + POS) +

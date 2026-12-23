@@ -61,7 +61,9 @@ ls mc/samp/game_mobile/*.cpp | xargs -P "$JOBS" -I{} bash -c 'compile_ours "$1" 
 compile_ours $HERE/stand_ins.cpp "$OUT/stand_ins.o"
 compile_ours "$HERE/$TEST.cpp" "$OUT/$TEST.o"
 
-python3 -I $HERE/stubs.py "$OUT" $HERE/skip.txt "$OUT/$TEST.o" "$OUT/stand_ins.o" "$OUT"/bridge/*.o "$OUT"/game/*.o
+# <ujian>.real: baris skip.txt yang ujian ni guna yang sebenar atau takrif sendiri
+grep -vxFf <(cat "$HERE/$TEST.real" 2>/dev/null) $HERE/skip.txt > "$OUT/skip.txt"
+python3 -I $HERE/stubs.py "$OUT" "$OUT/skip.txt" "$OUT/$TEST.o" "$OUT/stand_ins.o" "$OUT"/bridge/*.o "$OUT"/game/*.o
 gcc -c "$OUT/skip.s" -o "$OUT/skip.o"
 gcc -c "$OUT/missing.s" -o "$OUT/missing.o"
 # urutan penting: yang pertama menang (fungsi ujian, pengganti, kemudian yang sebenar)

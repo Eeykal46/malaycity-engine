@@ -33,7 +33,7 @@ export CXX FLAGS UB ASAN OUT
 # RakNet: BitStream + pembahagian memori dengan AddressSanitizer sahaja (kod luar, UB lama dia bukan urusan kita)
 ls mc/samp/vendor/raknet/*.cpp mc/samp/vendor/raknet/SAMP/*.cpp | grep -v "/RakNetworkFactory.cpp" |
   xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS $ASAN -w -c "{}" -o "$OUT/obj/rk_$(basename "{}" .cpp).o"'
-ls mc/samp/core/*.cpp tools/net_test/fake_game.cpp tools/net_test/fake_sound.cpp tools/fuzz_check/fuzz_check.cpp |
+ls mc/samp/core/*.cpp tools/net_test/fake_*.cpp tools/fuzz_check/fuzz_check.cpp |
   xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS $ASAN $UB -w -c "{}" -o "$OUT/obj/mc_$(basename "{}" .cpp).o"'
 # Ogg Vorbis: tanpa semakan CRC halaman, supaya data rosak sampai ke penyahkod
 $CC -std=gnu11 -O1 -g -fno-omit-frame-pointer -funsigned-char -DDISABLE_CRC -Imc/samp/vendor/xiph/include $ASAN $UB -w \

@@ -1,5 +1,6 @@
 # Kod GTA sebenar (submodule, pintu mc/doors ditampal) + jambatan sebenar mc/samp/game_mobile dijalankan di Linux tanpa telefon
-# dan tanpa fail data game (tools/gta_harness/run.sh): kamera + spectate S16, bunyi + radio + radio polis S17. Selain tu
+# dan tanpa fail data game (tools/gta_harness/run.sh): kamera + spectate S16, bunyi + radio + radio polis S17, aktor S18
+# (fizik, rosak, mati, lantai yang lambat muncul). Selain tu
 # keluaran audio stream S17b atas OpenAL Soft game yang campur bunyi ke memori (tools/audio_out_check).
 name: GTA code
 
@@ -28,7 +29,7 @@ permissions:
 
 jobs:
   camera:
-    name: Real GTA camera + sound with the SA-MP bridge
+    name: Real GTA camera, sound and peds with the SA-MP bridge
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -42,6 +43,9 @@ jobs:
 
       - name: sound_check (GTA sounds, music tracks, vehicle radio, police radio, wind, shop name)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" sound_check
+
+      - name: actor_check (server actors - animations, damage, death, pushes, late floors, full ped pool)
+        run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" actor_check
 
       - name: audio_out_check (audio stream through the game's own OpenAL Soft, mixed into memory)
         run: tools/audio_out_check/run.sh "$RUNNER_TEMP/audio_out"

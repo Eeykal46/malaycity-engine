@@ -12,6 +12,7 @@
 
 #include "Code/Buildings/IplStore.h"
 #include "Code/Collision/ColStore.h"
+#include "Code/Core/Game.h"
 #include "Code/Core/player.h"
 #include "Code/Peds/PlayerPed.h"
 #include "Code/Vehicles/Vehicle.h"
@@ -48,7 +49,7 @@ bool ground_ready(CPhysical *e)
         if (dx * dx + dy * dy >= PhysicsRange * PhysicsRange)
             return false;
     }
-    const int32 area = e->GetAreaCode();
+    const int32 area = e->GetIsTypePed() ? (int32)CGame::currArea : (int32)e->GetAreaCode();
     return CColStore::HasCollisionLoaded(pos, area) && CIplStore::HaveIplsLoaded(pos, area);
 }
 

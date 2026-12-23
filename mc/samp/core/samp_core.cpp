@@ -10,6 +10,7 @@
 #include "kill_feed.h"
 #include "special_action.h"
 #include "local_player.h"
+#include "menus.h"
 #include "network.h"
 #include "object_edit.h"
 #include "seat_panel.h"
@@ -253,6 +254,7 @@ void process_ui()
             dialogs_resend_ui();     // S10: dialog yang masih menunggu jawapan
             textdraws_resend_ui();   // S11c: mod pilih TextDraw (ESC panel kekunci + lapisan sentuh)
             object_edit_resend_ui();  // S13: bar editor objek + mod pilih objek
+            menus_resend_ui();        // S18b: menu server yang sedang dipapar
         }
         else if (m.ev == "sb_open" || m.ev == "sb_close")
             scoreboard(m.ev == "sb_open");  // senarai pemain + skor/ping (RPC 155) bila papan skor terbuka
@@ -284,6 +286,10 @@ void process_ui()
             object_edit_ui_button(m.args.c_str());  // S13: bar editor objek [0 batal, 1 alih, 2 putar, 3 skala, 4 simpan]
         else if (m.ev == "so_cancel")
             object_select_ui_cancel();  // S13: kekunci ESC panel kekunci = keluar mod pilih objek (tiada RPC)
+        else if (m.ev == "menu_row")
+            menu_ui_select(m.args.c_str());  // S18b: baris menu server dipilih = RPC 132
+        else if (m.ev == "menu_exit")
+            menu_ui_exit(m.args.c_str());  // S18b: RPC 140
         else if (m.ev == "wfont_ok" || m.ev == "wfont_err")
             kill_feed_ui_event(m.ev, m.args);  // S9c: fon ikon senjata dimuat / gagal dalam mcui (log)
         else

@@ -11,8 +11,8 @@
 //   jenis 0 = RPC (pilihan = nombor RPC), 1 = paket (pilihan = nombor paket), 2 = frame (pilihan x 16 ms), 3 = mesej
 //   mcui (pilihan = nama mesej, data = args), 4 = sentuhan editor objek, 5 = perbuatan pemain sendiri (game palsu: naik
 //   kereta, pandu, bidik, tembak, baling, bengkel mod ...)
-// tools/spectate_check/spectate_check.cpp guna fail ni sebagai "server + game palsu yang sudah bersambung" (MC_SCENARIO:
-// tiada main; jam, log, paket dan RPC yang dihantar boleh dibaca).
+// scenario.h (tools/spectate_check, tools/actor_check) guna fail ni sebagai "server + game palsu yang sudah bersambung"
+// (MC_SCENARIO: tiada main; jam, log, paket dan RPC yang dihantar boleh dibaca).
 #include "mc_samp.h"
 
 #include "../../mc/samp/core/audio_stream.h"
@@ -82,6 +82,7 @@ void fake_swing();
 void fake_driver_driveby(bool left);
 void fake_vehicle_action(const char *action);
 void fake_footkeys(const char *spec);
+void fake_actor_action(const char *action);  // fake_actor.cpp
 
 namespace
 {
@@ -543,12 +544,12 @@ void frame(unsigned ms)
 const char *const UiEvents[] = {
     "ready",    "sb_open",  "sb_close", "sb_click", "dlg_resp", "sp_prev",  "sp_next",   "sp_spawn", "chat_send",
     "chat_open", "chat_close", "chat_bar", "key",   "kp_open",  "kp_close", "gseat",     "td_touch", "td_cancel",
-    "oe_btn",   "so_cancel", "wfont_ok", "wfont_err", "unknown",
+    "oe_btn",   "so_cancel", "wfont_ok", "wfont_err", "unknown", "menu_row", "menu_exit",
 };
 
 void player_action(unsigned choice)
 {
-    switch (choice % 25)
+    switch (choice % 27)
     {
     case 0: fake_vehicle_action("enter"); break;
     case 1: fake_vehicle_action("exit"); break;
@@ -574,7 +575,9 @@ void player_action(unsigned choice)
     case 21: fake_turret("90:0.5"); break;
     case 22: fake_anim("PARACHUTE:PARA_float:1.0"); break;
     case 23: fake_footkeys("132:0.5"); break;  // tembak + bidik (penonton: 212)
-    default: fake_walk((choice / 25) & 1); break;
+    case 24: fake_actor_action("hit:5"); break;
+    case 25: fake_actor_action("aim:5"); break;
+    default: fake_walk((choice / 27) & 1); break;
     }
 }
 
@@ -670,7 +673,7 @@ extern "C" int LLVMFuzzerInitialize(int *, char ***)
     mcsamp::audio_stream_test_threads(false);  // RPC 41 rawak: tiada sambungan keluar (data stream: stream_fuzz.cpp)
     mc_samp_setup(1, "Fuzz_A");
     mc_samp_server("127.0.0.1", 7777, "", "0.3.7");
-    if (Handlers.size() < 90)
+    if (Handlers.size() < 105)
         broken("the core registered too few RPCs", std::to_string(Handlers.size()).c_str());
     return 0;
 }

@@ -644,16 +644,22 @@ bool local_weapons(WeaponSlots &w)
     return true;
 }
 
-int32_t local_target()
+// telefon: sasaran kunci (lock-on). Client R5 PC: sasaran tetikus orang ketiga, tiada di telefon.
+static const CPed *target_ped()
 {
     CPlayerPed *p = ped();
-    if (!p)
-        return -1;
-    // telefon: sasaran kunci (lock-on). Client R5 PC: sasaran tetikus orang ketiga, tiada di telefon.
-    CEntity *t = p->GetWeaponLockOnTarget();
-    if (!t || !t->GetIsTypePed())
-        return -1;
-    return remote_id_of((const CPed *)t);
+    CEntity *t = p ? p->GetWeaponLockOnTarget() : NULL;
+    return t && t->GetIsTypePed() ? (const CPed *)t : NULL;
+}
+
+int32_t local_target()
+{
+    return remote_id_of(target_ped());
+}
+
+int32_t local_target_actor()
+{
+    return actor_id_of(target_ped());
 }
 
 void process()

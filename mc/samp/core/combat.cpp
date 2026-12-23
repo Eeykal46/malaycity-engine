@@ -126,20 +126,6 @@ bool same_team(uint16_t other)
     return other < MaxPlayers && LocalTeam != NoTeam && remote_team(other) == LocalTeam;
 }
 
-// jenis bahagian ped GTA (ePedPieceTypes) = bahagian badan SA-MP untuk 3..9 (badan, pinggang, lengan kiri / kanan,
-// kaki kiri / kanan, kepala). 0..2 sfera kolisi ringkas (kaki, tengah, kepala) dan lain-lain (jatuh, letupan) ditukar:
-// open.mp tolak RPC 115 di luar 3..9 (client lama hantar mentah = rosak itu hilang di server).
-uint32_t body_part(uint32_t piece)
-{
-    if (piece >= 3 && piece <= 9)
-        return piece;
-    if (piece == 2)
-        return 9;
-    if (piece == 0)
-        return 7;
-    return 3;
-}
-
 void write_bullet(RakNet::BitStream &bs, const Bullet &b)
 {
     bs.Write(b.type);
@@ -263,6 +249,20 @@ void combat_reset()
     SendLogs = ReceiveLogs = MeLogs = DamageLogs = FriendlyLogs = BadLogs = 0;
 }
 
+// jenis bahagian ped GTA (ePedPieceTypes) = bahagian badan SA-MP untuk 3..9 (badan, pinggang, lengan kiri / kanan,
+// kaki kiri / kanan, kepala). 0..2 sfera kolisi ringkas (kaki, tengah, kepala) dan lain-lain (jatuh, letupan) ditukar:
+// open.mp tolak RPC 115 di luar 3..9 (client lama hantar mentah = rosak itu hilang di server).
+uint32_t samp_body_part(uint32_t piece)
+{
+    if (piece >= 3 && piece <= 9)
+        return piece;
+    if (piece == 2)
+        return 9;
+    if (piece == 0)
+        return 7;
+    return 3;
+}
+
 void combat_local_team(uint8_t team, const char *from)
 {
     if (team == LocalTeam)
@@ -309,7 +309,7 @@ bool combat_local_damage(bool taking, uint16_t other, float amount, uint32_t wea
     char name[64] = "no player";
     if (other != NoPlayer)
         remote_name(other, name, sizeof(name));
-    const uint32_t part = body_part(bodypart);
+    const uint32_t part = samp_body_part(bodypart);
     RakNet::BitStream bs;
     bs.Write(taking);
     bs.Write(other);

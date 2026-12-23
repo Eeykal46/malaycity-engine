@@ -1,0 +1,16 @@
+# Fasa S18, semakan log server open.mp (grep asas): "<bilangan>+ <corak>" = sekurang-kurangnya, "<bilangan> <corak>" = tepat.
+1+ \[TEST S18\] sequence started by /s18
+2 \[TEST S18\] OnActorStreamIn: guard for id
+2 \[TEST S18\] OnActorStreamIn: body for id
+1+ \[TEST S18\] OnActorStreamOut: dancer for id
+1 \[TEST S18\] the camera looks at the dancer (GetPlayerCameraTargetActor)$
+1 \[TEST S18\] locked on the target (GetPlayerTargetActor)$
+# rosak mentah (bukan x 0.33), pengawal kebal tak dilapor
+1 \[TEST S18\] OnPlayerGiveDamageActor: target -25.0, weapon 24, body part 3, health now 75.0$
+1 \[TEST S18\] OnPlayerGiveDamageActor: target -25.0, weapon 24, body part 3, health now 50.0$
+1 \[TEST S18\] OnPlayerGiveDamageActor: target -25.0, weapon 24, body part 3, health now 25.0$
+0 \[TEST S18\] OnPlayerGiveDamageActor: guard
+1 \[TEST S18\] the target has 25.0 health after the shooting$
+1 \[TEST S18\] OnPlayerSelectedMenuRow: menu 0 row 2$
+1 \[TEST S18\] OnPlayerExitedMenu: menu 1$
+1+ \[TEST S18\] done

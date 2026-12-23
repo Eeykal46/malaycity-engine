@@ -24,3 +24,11 @@
  
      m_nPedFlags.bHasBeenRendered = true;
  
+@@ -4285,6 +4288,7 @@
+     // GetIndex gives the handle (slot << 8 | reference); 140: the ped pool's size (no name in the DWARF)
+     Index = CPools::GetPedPool().GetIndex(this) >> 8;
+ 
++    if (mc_samp_on() && Index < CPools::GetPedPool().GetSize()) Index = 0;
+     if (Index < 0 || Index >= 140)
+         return false;
+ 

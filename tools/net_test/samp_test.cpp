@@ -44,6 +44,8 @@
 //        S14: mapclick:<x>:<y> (pemain letak penanda destinasi atas peta jeda GTA, pintu #51)
 //        S16: footkeys + stick juga jadi kekunci sync penonton 212
 //        S17: menu:1 / menu:0 (menu GTA dibuka / ditutup: audio stream senyap), radio:<peratus> (kuat radio tetapan GTA)
+//        S18: actor:hit:<id> (tembakan kita kena aktor: 206 + RPC 177 kalau dia tak kebal), actor:aim:<id> (sasaran kunci
+//        1.5 s: paket 204), menurow:<baris> / menuexit (jawab menu server terakhir macam mcui)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   semakan S9c: none:<a>|<b>|... (TIADA baris log yang mengandungi semua bahagian, contoh mesej untuk pemain lain)
 //   semakan S15: order:<a>|<b> (baris pertama dengan a muncul sebelum baris pertama dengan b)
@@ -90,6 +92,7 @@ void fake_carkeys(const char *spec);        // fake_game.cpp (S9g: pencetus "car
 void fake_turret(const char *spec);         // fake_game.cpp (S9h: pencetus "turret:<darjah>:<saat>")
 void fake_anim(const char *spec);           // fake_game.cpp (S9i: pencetus "anim:<pustaka>:<nama>:<saat>")
 void fake_swing();                          // fake_game.cpp (S9d: pencetus "swing" = butang tumbuk)
+void fake_actor_action(const char *action);  // fake_actor.cpp (S18a: "actor:hit:<id>" / "actor:aim:<id>")
 void fake_footkeys(const char *spec);       // fake_game.cpp (pencetus "footkeys:<kekunci>:<saat>")
 void fake_driver_driveby(bool left);        // fake_game.cpp (S9d: pencetus "driveby:left" / "driveby:right")
 void fake_vehicle_action(const char *action);  // fake_game.cpp (S6a: enter / exit / drive, S7a: crash, S7b: push, S8a: modshop)
@@ -400,6 +403,23 @@ void drag_handle(const std::string &spec)
                 10);
 }
 
+// S18b: jawab menu server yang terakhir dipapar macam mcui: "menurow:<baris>" = menu_row [id, baris], "menuexit" =
+// menu_exit [id]
+void answer_menu(const std::string &action)
+{
+    std::string id;
+    {
+        std::lock_guard<std::mutex> k(Lock);
+        for (size_t i = Log.size(); i-- > 0 && id.empty();)
+            if (Log[i].compare(0, 14, "UI menu {\"id\":") == 0)
+                id = std::to_string(atoi(Log[i].c_str() + 14));
+    }
+    const bool exit = action == "menuexit";
+    const std::string json = "[" + id + (exit ? "" : "," + action.substr(8)) + "]";
+    record(std::string("BOT ") + (exit ? "menu_exit " : "menu_row ") + json);
+    mc_ui_receive(exit ? "menu_exit" : "menu_row", json.c_str());
+}
+
 // S10: ketik pemain ikut nama dalam senarai pemain (mcui sb_click [id])
 void click_player(const std::string &name)
 {
@@ -444,6 +464,10 @@ void run_triggers()
             fake_combat(t.action.c_str());
         else if (t.action == "swing")
             fake_swing();
+        else if (t.action.compare(0, 6, "actor:") == 0)
+            fake_actor_action(t.action.c_str() + 6);
+        else if (t.action.compare(0, 8, "menurow:") == 0 || t.action == "menuexit")
+            answer_menu(t.action);
         else if (t.action.compare(0, 9, "footkeys:") == 0)
             fake_footkeys(t.action.c_str() + 9);
         else if (t.action.compare(0, 5, "hold:") == 0)

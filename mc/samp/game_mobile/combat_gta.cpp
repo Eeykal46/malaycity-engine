@@ -11,6 +11,7 @@
 // rosak kenderaan, pelet senapang patah; kena kita = rosak GTA biasa, pintu #38 hantar TakeDamage. Server lag
 // compensation mati: tiada 206, tembakan pemain lain (S5c / S8d ikut animasi + kekunci) jadi peluru GTA dari titik
 // bidik dia, mangsa kira kena (macam SA-MP PC).
+#include "../core/actors.h"
 #include "../core/combat.h"
 #include "../core/game.h"
 #include "../core/local_player.h"
@@ -375,7 +376,15 @@ extern "C" int mc_samp_damage(void *victim, const void *inflictor, float raw, in
     }
     const int32_t id = remote_id_of((const CPed *)victim);
     if (id < 0)
-        return 0;  // ped GTA biasa: rosak GTA asal
+    {
+        // S18a: aktor server. PC: rosak dari sesiapa pun dibatalkan, yang dari kita dilapor (nilai mentah)
+        const int32_t actor = actor_id_of((const CPed *)victim);
+        if (actor < 0)
+            return 0;  // ped GTA biasa: rosak GTA asal
+        if (inflictor == (const void *)me)
+            actor_local_damage((uint16_t)actor, raw, (uint32_t)weapon, (uint32_t)piece);
+        return 1;
+    }
     if (inflictor == (const void *)me)
         combat_local_damage(false, (uint16_t)id, amount, (uint32_t)weapon, (uint32_t)piece);
     return 1;

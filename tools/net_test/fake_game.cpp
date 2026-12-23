@@ -27,6 +27,8 @@
 #include <string>
 #include <vector>
 
+bool fake_actor_at(uint16_t id, float pos[3]);  // fake_actor.cpp (S18a)
+
 namespace
 {
 struct FakePed
@@ -82,7 +84,7 @@ struct FakeAnim
     int time = 0;
     double start = 0.0;
 };
-FakeAnim Anims[1005];
+std::map<int32_t, FakeAnim> Anims;  // ikut who (game.h): pemain sendiri, pemain lain, aktor S18a
 struct FakeSpecial
 {
     bool jetpack = false, hands_up = false, phone = false, piss = false, cuffed = false, carry = false, duck = false;
@@ -1197,7 +1199,7 @@ void fighting_style(int32_t who, uint8_t style)
 
 FakeAnim &anim_of(int32_t who)
 {
-    return Anims[who == mcsamp::game::LocalPed ? 1004 : (who >= 0 && who < 1004 ? who : 1004)];
+    return Anims[who];
 }
 
 FakeSpecial &special_of(int32_t who)
@@ -1209,6 +1211,8 @@ const char *who_text(int32_t who, char *buf, size_t n)
 {
     if (who == mcsamp::game::LocalPed)
         snprintf(buf, n, "self");
+    else if (who >= mcsamp::game::ActorPeds)
+        snprintf(buf, n, "actor %d", (int)(who - mcsamp::game::ActorPeds));
     else
         snprintf(buf, n, "id %d", (int)who);
     return buf;
@@ -1234,10 +1238,9 @@ AnimResult animation(int32_t who, const Animation &a)
         if (seconds() - lib->requested < 0.3)
             return AnimResult::Loading;
     }
-    if (who == LocalPed)
-        mc_samp_log("FAKE animation self %s:%s loop %d time %d", a.lib, a.name, (int)a.loop, (int)a.time);
-    else
-        mc_samp_log("FAKE animation id %d %s:%s loop %d time %d", (int)who, a.lib, a.name, (int)a.loop, (int)a.time);
+    char text[24];
+    mc_samp_log("FAKE animation %s %s:%s loop %d time %d", who_text(who, text, sizeof(text)), a.lib, a.name, (int)a.loop,
+                (int)a.time);
     FakeAnim &f = anim_of(who);
     f.active = true;
     snprintf(f.lib, sizeof(f.lib), "%s", a.lib);
@@ -1260,10 +1263,11 @@ void clear_animation(int32_t who)
         mc_samp_log("FAKE clear_animation self in vehicle %u: out of the vehicle", (unsigned)InVehicle);
         leave_vehicle();
     }
-    else if (who == LocalPed)
-        mc_samp_log("FAKE clear_animation self");
     else
-        mc_samp_log("FAKE clear_animation id %d", (int)who);
+    {
+        char text[24];
+        mc_samp_log("FAKE clear_animation %s", who_text(who, text, sizeof(text)));
+    }
 }
 
 // ---- S5b special action (palsu: keadaan dalam memori, setiap mula / henti dilog)
@@ -3660,6 +3664,12 @@ bool camera_body(CameraBody kind, uint16_t id, BodyBounds &b)
         b.pos[2] = Vehicles[id].z;
         b.radius = 2.5f;
     }
+    else if (kind == CameraBody::Actor)
+    {
+        if (!fake_actor_at(id, b.pos))
+            return false;
+        b.radius = 1.0f;
+    }
     else
     {
         if (id >= 1004 || !Remotes[id].present || Remotes[id].vehicle != 0xFFFF)
@@ -4045,6 +4055,19 @@ void fake_aim(double duration, bool fire)
 void fake_shot_by()
 {
     mcsamp::game::fake_shot_by_first_remote();
+}
+
+// S18a: fake_actor.cpp
+uint8_t fake_armed_weapon()
+{
+    return Armed ? Armed : 24;
+}
+
+void fake_ped_place(float pos[3])
+{
+    pos[0] = P.x;
+    pos[1] = P.y;
+    pos[2] = P.z;
 }
 
 // S9b: pencetus "hit" / "miss" / "hurt", S9e: "hitcar" (samp_test.cpp)
