@@ -1,0 +1,54 @@
+# Layout ikut skrin masing-masing pada WebKit iOS sebenar (arahan user 23 Dis 2026): UI dalam game + launcher dalam simulator iPhone kecil
+# sampai Pro Max dan iPad (tools/ios_screen_check). Sekali jalan ~15 minit Mac, jadi bila alatnya sendiri berubah atau dipanggil tangan;
+# setiap perubahan UI biasa disemak oleh workflow Layout (semua saiz, Chrome).
+name: iOS screens
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/ios_screen_check/**"
+      - ".github/workflows/ios_screens.yml"
+  workflow_dispatch:
+    inputs:
+      devices:
+        description: "Simulator names with commas between them, empty = the usual eight (example: iPhone 16e, iPad mini (A17 Pro))"
+        default: ""
+
+concurrency:
+  group: ios-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  simulators:
+    name: Interface on iPhone and iPad simulators
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pillow
+        run: python3 -m venv "$RUNNER_TEMP/web" && "$RUNNER_TEMP/web/bin/pip" install --quiet pillow
+
+      - name: Build the check app, measure every screen
+        env:
+          DEVICES: ${{ inputs.devices }}
+        run: |
+          export PYTHON="$RUNNER_TEMP/web/bin/python"
+          list=()
+          IFS=',' read -r -a names <<< "$DEVICES"
+          for name in "${names[@]}"; do name=$(echo "$name" | xargs); [ -n "$name" ] && list+=("$name"); done
+          tools/ios_screen_check/run.sh "$RUNNER_TEMP/screens" "${list[@]}"
+
+      - name: Pictures and measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screens
+          path: |
+            ${{ runner.temp }}/screens/pictures
+            ${{ runner.temp }}/screens/measured
+          retention-days: 14

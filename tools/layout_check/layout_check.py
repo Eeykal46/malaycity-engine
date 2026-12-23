@@ -5,6 +5,8 @@
 # teks butang tak terpotong. Butang sentuh GTA sendiri (gta_buttons.py) juga dikira: tak di belakang takuk, tak ditutup UI kita.
 #
 #   python3 -I tools/layout_check/layout_check.py <folder hasil> [--sheets] [--page game|launcher] [--state name] [--screen text]
+#   python3 -I tools/layout_check/layout_check.py <job.json> --export      skrip yang sama untuk simulator iPhone (tools/ios_screen_check)
+#   python3 -I tools/layout_check/layout_check.py <folder> --judge         nilai ukuran yang simulator hantar (*.json) dengan peraturan sama
 #
 # --sheets: gambar setiap keadaan di semua skrin (sheet_<page>_<state>.jpg). Keluar 1 kalau ada yang gagal.
 import argparse
@@ -17,8 +19,12 @@ import shutil
 import sys
 import tempfile
 
-from PIL import Image, ImageDraw, ImageFont
-from playwright.async_api import async_playwright
+try:
+    from PIL import Image, ImageDraw, ImageFont
+    from playwright.async_api import async_playwright
+except ImportError:  # Mac GitHub: --export dan --judge sahaja
+    if "--export" not in sys.argv and "--judge" not in sys.argv:
+        raise
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -160,6 +166,50 @@ async def picture(page, view_width, safe, label, m, w, gta=()):
     return label + (f"  page {m['w']}x{m['h']}" if m["w"] != w else ""), shot
 
 
+def export(path):
+    """Kerja untuk app simulator: setiap halaman, keadaan (skrip) dan skrip ukuran. Tiada Python atau Playwright di sana."""
+    freeze = "document.head.insertAdjacentHTML('beforeend', %s);" % json.dumps(FREEZE)
+    shared = (REPO / "platform/shared/launcher/samp_settings.js").read_text(encoding="utf-8")
+    close = "document.getElementById('modal').classList.remove('on');"
+    measure = "JSON.stringify((%s)(%s))"
+    job = {
+        "game": {"file": "mcui/index.html", "setup": freeze,
+                 "states": [[n, "for (const [e, d] of %s) MC.recv(e, d); %s; 0" % (json.dumps(e), js or "0")] for n, (e, js) in states.STATES.items()],
+                 "measure": measure % (MEASURE, json.dumps([CONTROLS, PANELS, APART]))},
+        "launcher": {"file": "launcher/index.html", "setup": freeze + L_FILTER + ";" + shared + ";0",
+                     "states": [[n, "%s %s; 0" % (close, js)] for n, js in LAUNCHER.items()],
+                     "measure": measure % (MEASURE, json.dumps([L_CONTROLS, L_PANELS, L_APART]))},
+    }
+    pathlib.Path(path).write_text(json.dumps(job), encoding="utf-8")
+    print(f"{path}: game {len(job['game']['states'])} states, launcher {len(job['launcher']['states'])} states")
+    return 0
+
+
+def judge_measured(folder):
+    """Ukuran dari simulator: {name, w, h, left, right, top, bottom, page, states: {name: ukuran}}."""
+    files = sorted(pathlib.Path(folder).glob("*.json"))
+    count = 0
+    for path in files:
+        d = json.loads(path.read_text(encoding="utf-8"))
+        name = path.stem.rsplit("_", 1)[0].replace("_", " ").strip()  # iOS 16+ tak beri nama peranti kepada app
+        w, h, edges = d["w"], d["h"], (d["left"], d["right"], d["top"], d["bottom"])
+        listed = [s for s in screens.PHONES + screens.LARGE if s[1] == round(w) and s[2] == round(h) and "iP" in s[0]]
+        sizes = set()
+        for state, m in d["states"].items():
+            count += 1
+            where, s = f"{name} {w:.0f}x{h:.0f} {d['page']} {state}", m["scale"]
+            sizes.add((m["w"], m["h"], round(s, 3)))
+            judge(where, m, [e / s for e in edges], state, 27 if d["page"] == "game" else 24)
+            if d["page"] == "game":
+                judge_gta(where, gta_boxes(name, w, h, edges[0], edges[1], state), m, w, edges[0], edges[1], state)
+        report(d["states"], f"{name} {d['page']}: nothing measured")
+        print(f"{name} (iOS {d['ios']}): {w:.0f}x{h:.0f} points, safe area {edges}, {d['page']} page {sorted(sizes)}, {len(d['states'])} states")
+        if listed and tuple(listed[0][3:]) != tuple(edges):
+            print(f"  note: screens.py has {listed[0][3:]} for {listed[0][0]}")
+    print(f"{len(files)} pages measured in the simulator, {count} states, {failed} problems")
+    return 1 if failed or not files else 0
+
+
 async def main(args):
     os.makedirs(args.out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="layout_check_"))
@@ -279,4 +329,7 @@ if __name__ == "__main__":
     parser.add_argument("--page", choices=["game", "launcher"])
     parser.add_argument("--state")
     parser.add_argument("--screen")
-    sys.exit(asyncio.run(main(parser.parse_args())))
+    parser.add_argument("--export", action="store_true")
+    parser.add_argument("--judge", action="store_true")
+    a = parser.parse_args()
+    sys.exit(export(a.out) if a.export else judge_measured(a.out) if a.judge else asyncio.run(main(a)))
