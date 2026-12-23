@@ -1,12 +1,13 @@
 #!/bin/bash
 # Bash, tools/net_test/phase_test.sh, Linux (CI .github/workflows/samp_test.yml, lepas langkah bina + server open.mp).
-# Uji SATU fasa sahaja (3-4 minit; ujian penuh ~28 minit): server open.mp + bot Test_D spawn, taip /<fasa>, /q.
+# Uji SATU fasa sahaja (3-4 minit; ujian penuh ~33 minit): server open.mp + bot Test_D spawn, taip /<fasa>, /q. Kalau
+# fail <fasa>.walker ada, bot kedua MC_Walker (berjalan dalam bulatan) masuk dulu dengan semakannya sendiri.
 # Jalankan dari CI: Actions > SA-MP test > Run workflow > phase = s13.
 #
 #   tools/net_test/phase_test.sh <fasa>
 #
 # Semakan: tools/net_test/phase/<fasa>.client (argumen samp_test) + <fasa>.server (tools/net_test/check_server_log.sh).
-# Fail yang sama dipakai ujian penuh. Keluar 1 kalau ada yang gagal. Log: server.log, client_d.log.
+# Fail yang sama dipakai ujian penuh. Keluar 1 kalau ada yang gagal. Log: server.log, client_d.log, client_w.log.
 set -u
 PHASE=$1
 DIR=$(cd "$(dirname "$0")" && pwd)
@@ -24,14 +25,24 @@ cd ..
 for i in $(seq 60); do grep -q "Legacy Network started" server.log && break; sleep 0.5; done
 grep -q "Legacy Network started" server.log || { cat server.log; exit 1; }
 
+rw=0
+LOGS="server.log client_d.log"
+if [ -f "$DIR/phase/$PHASE.walker" ]; then
+  mapfile -t WALKER_ARGS < <(grep -v '^[#%]' "$DIR/phase/$PHASE.walker" | grep -v '^$')
+  ./build/samp_test 127.0.0.1 7777 MC_Walker $((WAIT + 20)) bot_spawn walk connected "${WALKER_ARGS[@]}" > client_w.log 2>&1 &
+  WALKER=$!
+  LOGS="$LOGS client_w.log"
+  sleep 3
+fi
 rd=0
 ./build/samp_test 127.0.0.1 7777 Test_D $((WAIT + 45)) bot_spawn connected wait:3 "cmd:/$PHASE" "wait:$WAIT" cmd:/q \
   "${ARGS[@]}" > client_d.log 2>&1 || rd=$?
+if [ -n "${WALKER:-}" ]; then wait $WALKER || rw=$?; fi
 kill $SERVER 2>/dev/null
-for f in server.log client_d.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
-grep "^CHECK\|checks failed" client_d.log
+for f in $LOGS; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
+grep -h "^CHECK\|checks failed" $LOGS
 # client dibina dengan sanitizer (input "sanitize" workflow): ringkasan masalah thread / memori
-grep "^SUMMARY: " client_d.log | sort | uniq -c
+grep -h "^SUMMARY: " $LOGS | sort | uniq -c
 rs=0
 "$DIR/check_server_log.sh" server.log "$DIR/phase/$PHASE.server" || rs=1
-test $rd -eq 0 && test $rs -eq 0
+test $rd -eq 0 && test $rw -eq 0 && test $rs -eq 0

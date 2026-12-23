@@ -13,7 +13,8 @@ Skrip build, semak data, salin upstream.
 - `nametag_check/`: kod teras nametag + gelembung chat (`nametags.cpp`) dilukis atas latar demo, banding dengan demo
   Chrome: `check.py` (nametag B, `demo_nametag.html`), `check_bubble.py` (gelembung + nametag, `demo_chat.html`).
 - `net_test/`: client SA-MP tanpa GTA untuk CI (`samp_test`, game palsu `fake_game.cpp`). `phase/<fasa>.client` +
-  `.server` = skrip bot + semakan satu fasa (sejak S13), `phase_test.sh <fasa>` = uji fasa tu sahaja (CI: Actions > SA-MP
+  `.server` = skrip bot + semakan satu fasa (sejak S13; `.walker` = bot kedua MC_Walker kalau fasa perlu dua pemain),
+  `phase_test.sh <fasa>` = uji fasa tu sahaja (CI: Actions > SA-MP
   test > Run workflow > phase, ~3 minit), `check_server_log.sh` = semak log server.
 - `objedit_check/check.py`: matematik paksi editor objek S13 (matriks GTA) + gizmo sebenar (`mc/samp/core/gizmo.cpp`)
   dilukis atas dunia demo gaya A, jarak setiap pemegang dari demo. `objedit_check/rpc_check.cpp`: editor dipacu RPC buatan
@@ -27,6 +28,9 @@ Skrip build, semak data, salin upstream.
 - `label_check/label_check.cpp`: zon geng, label 3D + sempadan dunia S15 tanpa server (pemotongan zon pada radar yang
   berpusing lawan kiraan baris demi baris, lekatan pemain / kenderaan, garis pandang, baris + kod warna teks, tolakan
   sempadan, paket salah).
+- `zone_check/run.sh <folder>`: jambatan GTA **sebenar** `gang_zone_gta.cpp` dijalankan di Linux dengan beberapa fungsi GTA
+  ditulis semula, hasil lukisan radar + peta dibanding piksel demi piksel dengan rujukan (perlu submodule GTA; tak dalam CI).
+  Contoh cara uji jambatan kecil tanpa telefon.
 - `fuzz_check/`: ujian fuzz teras SA-MP (`mc/samp/core`) dengan AddressSanitizer + UndefinedBehaviorSanitizer: RPC, paket
   sync, mesej mcui, sentuhan + frame rawak, setiap JSON ke mcui mesti sah. `build.sh <folder>` bina, `seeds.py <folder>` =
   satu paket sah setiap jenis. `raknet_fuzz.cpp`: datagram + paket RPC rawak ke RakNet vendor. `check_ui.py`: setiap

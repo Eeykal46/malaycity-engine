@@ -1,0 +1,6 @@
+# Fasa S15, bot kedua MC_Walker: satu argumen samp_test setiap baris (phase_test.sh s15 + ujian penuh samp_test.yml).
+# Langkah 9: dia di utara Test_D (Test_D nampak label padanya, dia sendiri tidak); langkah 10: di selatan, nampak label Test_D.
+line:Create3DTextLabel: label|on player|(me)|"label on MC_Walker"
+none:"label on MC_Walker" drawn
+line:Create3DTextLabel: label|on player|"label on you"
+line:3D text label|"label on you" drawn

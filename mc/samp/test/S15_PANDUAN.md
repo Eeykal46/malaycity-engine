@@ -69,7 +69,8 @@ Di server awam: kawasan geng di radar, tulisan rumah / kedai / ATM, `/plate` ata
 ## CI S15
 
 - Ujian satu fasa: Actions > SA-MP test > Run workflow > phase = `s15` (4 minit); ujian penuh guna fail yang sama
-  (`tools/net_test/phase/s15.client` + `s15.server`) dan label pada MC_Walker.
+  (`tools/net_test/phase/s15.client` + `s15.walker` + `s15.server`). Dua bot: Test_D dan MC_Walker, setiap satu nampak label
+  pada yang lain (langkah 9 dan 10) dan tak nampak label pada diri sendiri.
 - Bot Test_D: kamera palsu + dinding palsu (garis pandang), kenderaan berpusing (label ikut), game palsu bergerak ikut laju
   yang teras beri. Server semak kedudukan pemain dan Sultan lepas ditolak.
 - Tanpa server ("Offline checks"): `tools/label_check/label_check.cpp`, 46 semakan (20 000 zon rawak pada radar yang berpusing

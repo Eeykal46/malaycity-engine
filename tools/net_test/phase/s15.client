@@ -28,6 +28,8 @@ order:[TEST S15] step 8|"behind the wall" drawn
 # lekatan: kenderaan, diri sendiri (tak dilukis), label pemain = 1024 + id
 line:Create3DTextLabel: label|on vehicle|"label on the Sultan"
 line:3D text label|"label on the Sultan" drawn
+line:Create3DTextLabel: label|on player|"label on MC_Walker"
+line:3D text label|"label on MC_Walker" drawn
 line:Create3DTextLabel: label|on player|(me)|"label on you"
 none:"label on you" drawn
 line:Create3DTextLabel: label 1024 at|"player label"

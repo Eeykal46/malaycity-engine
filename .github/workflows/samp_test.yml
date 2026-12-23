@@ -347,6 +347,7 @@ jobs:
           mkdir -p /tmp/mc_samp_test/Test_D/SAMP/fonts
           python3 -c "import sys; sys.stdout.buffer.write(b'\x00\x01\x00\x00' + bytes(range(256)) * 8 + b'\x7f')" \
             > /tmp/mc_samp_test/Test_D/SAMP/fonts/gtaweap3.ttf
+          mapfile -t S15W < <(grep -v '^[#%]' tools/net_test/phase/s15.walker | grep -v '^$')
           ./build/samp_test 127.0.0.1 7777 MC_Walker 1705 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
@@ -480,7 +481,7 @@ jobs:
             "line:Test_D (id|surfing on object|offset (" \
             "line:SetPlayerAttachedObject: player|slot 0: model 18645 on bone 2 (head, GTA bone 5)" \
             "line:SetPlayerAttachedObject: player|slot 0: model 18645 on bone 2 (head|scale (1.50, 1.00, 1.00)" \
-            "line:3D text label|\"label on you\" drawn" \
+            "${S15W[@]}" \
             > client_w.log 2>&1 &
           W=$!
           sleep 3
@@ -932,7 +933,6 @@ jobs:
             "log:FAKE buildings_restore: world entities and occluders shown again" \
             "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
             "line:crash report: running:" "line:crash report: last SA-MP log lines:" "${S13[@]}" "${S14[@]}" "${S15[@]}" \
-            "line:Create3DTextLabel: label|on player|label on MC_Walker" "line:3D text label|\"label on MC_Walker\" drawn" \
             > client_d.log 2>&1 || rd=$?
           rw=0; wait $W || rw=$?
           kill $SERVER 2>/dev/null || true

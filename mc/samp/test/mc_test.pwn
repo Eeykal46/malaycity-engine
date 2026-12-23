@@ -5651,8 +5651,14 @@ public TestS15Step(playerid, step)
             S15Label[7] = Create3DTextLabel("label on you", 0xFF3355FF, 0.0, 0.0, 0.0, 40.0, 0, 0);
             Attach3DTextLabelToPlayer(S15Label[7], playerid, 0.0, 0.0, 0.5);
             S15Mine[playerid] = CreatePlayer3DTextLabel(playerid, "player label", 0x33FF66FF, x - 6.0, y + 9.0, z + 1.0, 40.0);
-            if (WalkerId != INVALID_PLAYER_ID)
+            if (WalkerId != INVALID_PLAYER_ID && IsPlayerConnected(WalkerId))
             {
+                if (!IsPlayerNPC(WalkerId))  // bot ujian: di utara, dalam pandangan kamera (sebelum ni di belakang kamera)
+                {
+                    SetPlayerVirtualWorld(WalkerId, 0);
+                    SetPlayerInterior(WalkerId, 0);
+                    SetPlayerPos(WalkerId, x - 2.0, y + 11.0, z);
+                }
                 S15Label[8] = Create3DTextLabel("label on MC_Walker", 0xFFFFFFFF, 0.0, 0.0, 0.0, 40.0, 0, 0);
                 Attach3DTextLabelToPlayer(S15Label[8], WalkerId, 0.0, 0.0, 0.5);
             }
@@ -5662,6 +5668,10 @@ public TestS15Step(playerid, step)
         case 10:
         {
             SetVehiclePos(S15Car, x + 2.0, y + 11.0, z);
+            if (WalkerId != INVALID_PLAYER_ID && IsPlayerConnected(WalkerId) && !IsPlayerNPC(WalkerId))
+            {
+                SetPlayerPos(WalkerId, x - 2.0, y - 12.0, z);  // di selatan: bot itu pula nampak label pada awak
+            }
             S5bSay(playerid, "[TEST S15] step 10: the Sultan moved, its label too");
         }
         case 11:
