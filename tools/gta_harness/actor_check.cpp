@@ -299,6 +299,8 @@ static void start_game()
     CModelInfo::AddAtomicModel(3001)->SetColModel(box_model(CVector(-10.0f, -10.0f, -0.5f), CVector(10.0f, 10.0f, 0.5f)), false);
     for (int skin : {0, 7, 211})
         CStreaming::ms_aInfoForModel[skin].SetStatus(STRINFO_LOADED);
+    // data/PedEvent.txt tiada: semua event guna baris pertama penentu akal, yang kosong (= tiada tindak balas)
+    memset(CDecisionMakerTypes::GetDecisionMakerTypes()->m_eventIndices, 0, sizeof(CDecisionMakerTypes::GetDecisionMakerTypes()->m_eventIndices));
     CGame::m_pWorkingMatrix1 = &work[0];
     CGame::m_pWorkingMatrix2 = &work[1];
     CTimer::m_snTimeInMilliseconds = 100000;

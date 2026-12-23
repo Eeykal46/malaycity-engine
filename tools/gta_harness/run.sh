@@ -70,4 +70,5 @@ gcc -c "$OUT/missing.s" -o "$OUT/missing.o"
 clang++ -no-pie -o "$OUT/$TEST" "$OUT/skip.o" "$OUT/$TEST.o" "$OUT/stand_ins.o" "$OUT"/bridge/*.o "$OUT"/game/*.o "$OUT/missing.o" \
   -lpthread -lm -Wl,--unresolved-symbols=ignore-all -Wl,--allow-multiple-definition 2> "$OUT/link.log" ||
   { tail -20 "$OUT/link.log"; exit 1; }
-"$OUT/$TEST"
+# ingatan baru diisi sampah tetap (glibc): data GTA yang tak dimuatkan gagal setiap kali, bukan kadang-kadang
+MALLOC_PERTURB_=165 "$OUT/$TEST"
