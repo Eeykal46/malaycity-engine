@@ -1,17 +1,15 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (23 Dis 2026 20:40)
+## BACA DULU: sambung dari akaun / chat lain (23 Dis 2026 22:32)
 
-**Semua dah di-push, tiada kerja separuh jalan.** S19 siap 23 Dis malam (kod `13cbd0c`), lepas tu dokumen sahaja. Fail ni besar: baca
-`CLAUDE.md`, bahagian ni, perenggan "S19 ..." + "Fasa seterusnya: S20" di bawah "Langkah seterusnya", dan `docs/SENARAI_SAMP.md`
-bahagian S20. Selebihnya rujukan.
+**SA-MP asli S0 sampai S20: kod semua siap, CI lulus. Belum diuji di telefon.** Semua dah di-push, tiada kerja separuh jalan (S20:
+`ce361b9`, `b598e7c`, `479c082`). Fail ni besar: baca `CLAUDE.md`, bahagian ni, perenggan "S20 ..." di bawah "Langkah seterusnya".
+Selebihnya rujukan.
 
 **Kerja seterusnya, ikut susunan**
-1. **S20** (bila user kata "sambung"): tetapan `sa-mp.cfg`, fasa terakhir SA-MP asli. Tanya user tempat butang kekunci F4 (G1). Kalau ada UI
-   baru (halaman tetapan): 3 gambar demo dulu.
-2. **Uji telefon sekali** di server SA-MP awam yang besar (iPhone 13 Pro, pasang guna ESign). Panduan setiap fasa:
-   `mc/samp/test/S*_PANDUAN.md`, crash: `CRASH_PANDUAN.md`. Sebelum tu: kemas kini akar sijil + Mbed TLS (`SAMP_TERTINGGAL.md` H).
-3. Lepas tu M1-M5 (sistem MALAYCITY), F5 Android, F6 PC.
+1. **Uji telefon sekali** di server SA-MP awam yang besar (iPhone 13 Pro, pasang guna ESign): **`mc/samp/test/UJIAN_AKHIR.md`**, satu langkah
+   setiap mesej. IPA dihantar hanya bila dia minta. Betulkan apa yang dia jumpa sebelum kerja baru.
+2. Lepas dia kata OK, atau dia suruh terus: **M1-M5** (sistem MALAYCITY, `docs/SAMP_FASA.md`), F5 Android, F6 PC. Tanya dia mana dulu.
 
 **Perlu ada di akaun baru**
 - GitHub `Eeykal46` disambung: push ke repo ni, dan baca `MALAYCITY_FULL` (private). Repo ni public, jadi clone boleh tanpa sambungan
@@ -35,26 +33,27 @@ bahagian S20. Selebihnya rujukan.
   dalam `offline_checks.sh`. Kod GTA sebenar = `tools/gta_harness/run.sh <folder> actor_check` (atau `camera_check`, `sound_check`); fuzz = `tools/fuzz_check/build.sh <folder>`;
   jambatan arm64 = `tools/compile_check/check_a64.sh <fail>`; UI = `tools/demo/check_*.py`. Butiran `tools/README.md`.
 - Server open.mp + bot = CI sahaja: `gh api -X POST repos/Eeykal46/malaycity-engine/actions/workflows/samp_test.yml/dispatches -f ref=main
-  -f 'inputs[phase]=s19'` (~4 minit). Tambah `-f 'inputs[sanitize]=address'` atau `thread`. `phase=fuzz` = job fuzz sahaja (~6 minit). Tanpa
-  phase = ujian penuh (~41 minit). `ios.yml`, `gta_code.yml`, `pawn.yml` cara sama tanpa `inputs`.
-- Ujian penuh lama (~42 minit) sebab dua bot main S1 sampai S19 dalam masa sebenar. User 23 Dis 20:09: "kenapa lama check balik". Cadangan masa
-  S20: S13 ke atas jadi job selari (`phase_test.sh` setiap fasa, ~4 minit), kemudian pecahkan S1-S8 / S9-S12 (semakannya masih ditulis terus dalam
-  `samp_test.yml`). Sasaran bawah 20 minit.
+  -f 'inputs[phase]=s20'` (~4 minit; beberapa fasa sekali: `s9g s9h`; `connect` = S1 + S2). Tambah `-f 'inputs[sanitize]=address'` atau
+  `thread`. `phase=fuzz` = job fuzz sahaja (~6 minit). Tanpa phase = ujian penuh (**~12 minit** sejak S20: lima kumpulan serentak, dulu ~42
+  minit). `ios.yml`, `gta_code.yml`, `pawn.yml` cara sama tanpa `inputs`.
+- Semakan setiap fasa S3-S20 dalam `tools/net_test/phase/<fasa>.client` / `.walker` / `.server`; `phase_test.sh <fasa> ...` jalankan satu atau beberapa
+  fasa dalam satu sesi server, `connect_test.sh` = S1 + S2. Satu sesi panjang semua fasa: `phase` = "s3 s4 s5 ... s20" (~38 minit).
 - Push baru batalkan ujian penuh yang belum siap. Commit dokumen sahaja: tulis `[skip ci]` dalam mesej. iOS mesti "Failed units: 0". iOS "not
   acquired by Runner" = pelari macOS GitHub sesak: `gh run rerun <id>`.
 - Artifact GitHub tak boleh dimuat turun dari ruang kerja Claude (hos disekat). Baca log job: `gh api repos/Eeykal46/malaycity-engine/actions/jobs/<id>/logs`.
 - Run 51296745003 (`88a4f9b`) merah di GitHub: semua bot lulus, job `fuzz` sahaja gagal pada kod Xiph (S17). Dibetulkan `c2f3f85`, ulangan
   51301495789 lulus.
 - Fasa baru sentuh: teras + jambatan, game palsu `tools/net_test/fake_*.cpp`, PAWN `/sNN` + `TEST_PHASE`, `MC_SAMP_PHASE` (`mc_samp.h`),
-  `tools/net_test/phase/sNN.client` + `.server`, `samp_test.yml` (arahan bot, tempoh Test_D 2022 s + MC_Walker 2032 s, semakan server), benih
-  fuzz, panduan, senarai pintu + alat, dokumen sesi. Contoh terbaru: commit `e5f4a2b`. Semakan server "tepat N": MC_Walker pun dekat dalam
-  ujian penuh, jadi kira satu pemain (`for id 0$`).
+  `tools/net_test/phase/sNN.client` + `.server`, nama fasa dalam senarai `session` `samp_test.yml`, benih fuzz, panduan, senarai pintu + alat,
+  dokumen sesi. Contoh terbaru: commit `ce361b9`. Semakan server "tepat N": MC_Walker pun dekat dalam ujian penuh, jadi kira satu pemain
+  (`for id 0$`). Lepas `offline_checks.sh` jangan `git add -A` buta: folder `offline/` + `SAMP/` kini dalam `.gitignore` (tersilap masuk
+  `ce361b9`, dibuang `86bfc66`; ~9 MB kekal dalam sejarah git).
 
 **Cara kerja dengan user**
 - "sambung" / "seterusnya" = satu fasa sampai habis (kod, ujian, CI lulus, dokumen, push), lepas tu berhenti dan lapor pendek.
 - UI baru: 3 gambar demo, dia balas satu huruf. Tiada warna kuning. Soalan dia dijawab dulu sebelum tulis kod.
 - Ajar satu langkah setiap mesej, dan pastikan langkah tu betul dulu. Dia baca di telefon: Melayu santai, pendek.
-- Jangan tawar uji telefon sebelum S20 siap. Jangan hantar IPA / APK kecuali dia minta.
+- S20 dah siap: langkah seterusnya ujian telefon (`UJIAN_AKHIR.md`). Jangan hantar IPA / APK kecuali dia minta.
 - Mutu yang dia minta untuk projek iOS dia: jalan di semua iPhone + versi iOS tanpa crash, 60 FPS (120 kalau telefon sokong), suhu stabil,
   folder repo kemas.
 
@@ -66,10 +65,12 @@ bahagian S20. Selebihnya rujukan.
 
 ## Keadaan sekarang
 
-**Fasa sekarang:** F4 SA-MP **S19 arahan client, ikon AFK, chatlog, lagu https, peluru kena objek: siap 23 Dis malam, CI 13cbd0c lulus**
+**Fasa sekarang:** F4 SA-MP **S20 tetapan `sa-mp.cfg`, had FPS, `/f4`, tab SA-MP launcher: siap 23 Dis malam, CI 479c082 lulus**
+(`mc/samp/test/S20_PANDUAN.md`, `/s20`; teras `config_file.cpp`, `frame_limit.cpp`, `client_settings.cpp`; launcher `samp_settings.js`; pintu
+#146-#148: 148 pintu, 80 fail). **SA-MP asli S0-S20 habis.** Seterusnya **uji telefon sekali** di server awam (`UJIAN_AKHIR.md`).
+S19 arahan client, ikon AFK, chatlog, lagu https, peluru kena objek: siap 23 Dis malam, CI 13cbd0c lulus
 (`mc/samp/test/S19_PANDUAN.md`, `/s19`; teras `client_commands.cpp`, `client_settings.cpp`, `chat_log.cpp`, `debug_text.cpp`; ikon gaya B
-pilihan user dalam `nametags.cpp`; pustaka `mc/samp/vendor/mbedtls`; tiada pintu baru: 145 pintu, 79 fail). **S19 habis.**
-Seterusnya **S20** tetapan `sa-mp.cfg` (keputusan user 16 Dis: semua fasa dulu, uji telefon sekali di hujung).
+pilihan user dalam `nametags.cpp`; pustaka `mc/samp/vendor/mbedtls`; tiada pintu baru). **S19 habis.**
 S18 aktor + menu server: siap 23 Dis petang, CI 88a4f9b lulus (`mc/samp/test/S18_PANDUAN.md`, `/s18`; teras `actors.cpp`, `menus.cpp`; jambatan
 `actor_gta.cpp`; mcui `#mn` gaya B pilihan user; pintu #145).
 **Perlu dari user (bila-bila):** fail `audio/SFX/SCRIPT.osw` + `SCRIPT.osw.idx` (data GTA SA mobile 2.10) dalam hosting + manifest launcher,
@@ -135,7 +136,7 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 23 Dis 2026 20:40 (S19 siap, CI 13cbd0c lulus; seterusnya S20)
+**Kemas kini terakhir:** 23 Dis 2026 22:32 (S20 siap, CI 479c082 lulus; SA-MP asli habis; seterusnya uji telefon)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -268,7 +269,9 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 | SA-MP S17 bunyi + lain (`sounds.cpp`: 16 / 112; `player_state.cpp`: 33; `audio_stream.cpp` + `http_stream.cpp` + `audio_decoder.cpp`: 41 / 42; `sound_gta.cpp`, `audio_out.cpp`; `mc/samp/vendor/dr_mp3`, `xiph`; pintu #141-#144) | siap (CI 3707056), tunggu uji akhir | belum build (kod + pintu sama; tambah satu fail C `vendor/xiph/mc_vorbis.c`) | belum (F6; soket Windows ditulis) |
 | SA-MP S18 aktor + menu server (`actors.cpp`: 171 / 172 / 173 / 174 / 175 / 176 / 178 / 177; `menus.cpp`: 76 / 77 / 78 / 132 / 140; `actor_gta.cpp`; mcui `#mn` gaya B; pintu #145, guna semula #38 + #46) | siap (CI 88a4f9b), tunggu uji akhir | belum build (kod + pintu + mcui sama) | belum (F6; menu perlu papan kekunci anak panah / Space / Enter) |
 | SA-MP S19 arahan client + ikon AFK + chatlog + lagu https + peluru objek (`client_commands.cpp`, `client_settings.cpp`, `chat_log.cpp`, `debug_text.cpp`, `remote_players.cpp` bila AFK, `nametags.cpp` + `font.cpp` ikon, `http_stream.cpp` TLS; `combat_gta.cpp` jenis 3; `mc/samp/vendor/mbedtls`, `mc/ui/mcui/ca/cacert.pem`; mcui `chat_opts`) | siap (CI 13cbd0c), tunggu uji akhir | belum build (kod sama, tambah sasaran `mc_tls`; WebView `setMinimumFontSize(1)`) | belum (F6) |
-| SA-MP S20 + M1-M5 (`docs/SENARAI_SAMP.md`, `docs/SAMP_TERTINGGAL.md` G) | belum | belum | belum |
+| SA-MP S20 tetapan `sa-mp.cfg`, had FPS, `/f4` (`config_file.cpp`, `client_settings.cpp`, `frame_limit.cpp`, `local_player.cpp`; pintu #146-#148; `mc_samp_platform_set_fps` dalam `SDL_ios.cpp`) | siap (CI 479c082), tunggu uji akhir | belum build (kod + pintu sama, perlu `mc_samp_platform_set_fps`) | belum (F6) |
+| Tab SA-MP launcher: alamat server, suis, had FPS (`platform/shared/launcher/samp_settings.js`, `MCBridge.swift`) | siap (CI b598e7c), tunggu uji akhir | belum (F5, skrip sama) | belum (F6, skrip sama) |
+| M1-M5 sistem MALAYCITY (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -399,7 +402,23 @@ berkelip pada setiap orang yang baru nampak); baris "Audio stream: <alamat>" tia
 dalam satu thread (OpenSSL), kalau tak ujian gagal sekali-sekala. Fail C yang **kosong di x86-64 tapi ada isi di ARM** (`chacha20_neon.c`) mesti
 disalin juga: skrip vendor kini kompil untuk x86-64, arm64 dan armv7. Dalam ujian penuh, `/s17` mesti ada stream yang masih main masa `/q`:
 sebab tu langkah akhir `/s19` = radio https yang terus main; fasa selepas ni jangan henti stream tu.
-Fasa seterusnya: **S20** tetapan `sa-mp.cfg` (`docs/SENARAI_SAMP.md` bahagian S20). Fakta PC: fail `SAMP/sa-mp.cfg` dalam folder user, baris `kunci=nilai`,
+**S20 siap 23 Dis malam, CI 479c082 lulus** (SA-MP test penuh 51348007896, s20 address 51348005510 + thread 51348009589, PAWN 51345324178 amx 17668280522, GTA code
+51343774720, iOS 51345323637 IPA 17666564837 dSYM 17669140188; `mc/samp/test/S20_PANDUAN.md`).
+UI: aku hantar 4 gambar (A / B / C + tab launcher); user balas gambar **4** ("ni") = tab SA-MP launcher sahaja, tiada panel dalam game. Jadi kekunci
+F4 (G1) = arahan `/f4`, tetapan lain = arahan chat.
+Dijumpa: **GTA mobile kunci diri pada 30 FPS** (`DoGameState`, 20 dengan "Frame Limiter"); app iOS kita 30 FPS dalam SA-MP sejak mula, client lama
+tampal had tu. Kini pintu #146 (`mc_samp_frame_wait`) ganti had GTA dengan `fpslimit`; skrin 120 Hz: Info.plist
+`CADisableMinimumFrameDurationOnPhone`, SDL `SDL_iPhoneSetAnimationCallback` (selang paparan), `presentRenderbuffer:afterMinimumDuration:` supaya
+frame sekata. SA-MP OFF = GTA asal (30 FPS) tak berubah. #147 (ped tolak ped) + #148 (awan) = dua pembetulan 60 FPS client lama yang tertinggal.
+Cara jalan fail: `ConfigFile` simpan setiap baris asal (kunci tak dikenali + nilainya kekal), tulis ke `.new` lalu tukar nama. Launcher tulis fail yang sama
+sebelum game mula (`mc_samp_config_get` / `_set`). Alamat server = UserDefaults `sampAddress`, sampai ke enjin lewat `mc_launcher_save_address` →
+`mc_samp_server_address` (host, host:port, samp://). Kosong = cari dalam WiFi macam dulu.
+mcui: `chat_opts {"ts","fs","ps","fw","ff"}`; tinggi log = `--chh`, panel kekunci `#kp` ikut di bawahnya dan tak keluar skrin.
+Lain dari PC (sengaja): `/pagesize` 5 sampai 20 (PC 10-20), `/fpslimit` 20 sampai 120 (PC 20-90), notis F4 = pulau. Tak dibuat: F1 (bantuan kekunci PC), F5
+(statistik rangkaian), F7 (mod tetingkap chat), F8 (gambar skrin): kekunci papan kekunci PC, tiada item dalam senarai; tanya user kalau dia mahu.
+**Alat baru:** ujian penuh lima kumpulan serentak (`tools/net_test/phase_test.sh` beberapa fasa, `connect_test.sh`, 105 fail fasa S3-S12 dijana dari ujian lama
+dan disahkan atas log lama), semakan bot `exact:` `file:` `cfgfile:` + `cfg:`, `tools/demo/check_launcher.py`, `tools/demo/demo_settings.py`.
+Rujukan S20 (dah siap): `docs/SENARAI_SAMP.md` bahagian S20. Fakta PC: fail `SAMP/sa-mp.cfg` dalam folder user, baris `kunci=nilai`,
 ditulis bila arahan ditukar. Kunci + balasan: nota `ghosty2004/sa-engine` `samp-rs/docs/phase3/trace-notes.md` 1850-1892; source
 `dashr9230/sa-mp` `saco/config.cpp` + `cmdprocs.cpp` 50-200. Tempat: tambah baca / tulis pada `mc/samp/core/client_settings.cpp`
 (`mc_samp_platform_data_path("SAMP/sa-mp.cfg", ...)`; medan sekarang: timestamp, font_size, nametag_status = `nonametagstatus` terbalik,
@@ -811,3 +830,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 23 Dis 2026 | chat lain (sambung) | 15:22 user "sambung" → S18: 3 gambar demo menu, 15:35 user "**B**" (bingkai launcher) → **S18 aktor + menu server siap, S18 habis**. Rujukan: open.mp NetCode actor.hpp + menu.hpp, nota sa-engine world-entities.md + trace-notes.md + ui-chat-audio.md, R5 game/actorped.cpp + net/menupool.cpp + game/menu.cpp, client lama net/actorpool.cpp + game/actor.cpp + malaycity/mc_ui.cpp; source GTA Ped.cpp, PedIntelligence.cpp, Events.cpp, Weapon.cpp, World.cpp, Physical.cpp, CivilianPed.cpp. Kod: teras baru actors + menus, jambatan baru actor_gta, mcui #mn, pintu #145 (145 pintu, 79 fail). Ujian: /s18 11 langkah, tools/actor_check luar talian, benih fuzz actors + menus + angles, tools/gta_harness actor_check 49 semakan atas kod ped GTA sebenar, check_menu.py 26 semakan rupa + sentuhan. Ujian jumpa + dibaiki: aktor kebal dengan nyawa 0 tak mati (urutan kalis rosak), aktor jatuh sikit sebelum lantai dimuat tak diletak balik, aktor kebal dianjak kereta, ped ke-141 ke atas dianggap tak sah oleh GTA, arah -1.6e32 darjah dari server sampai ke game (fuzz CI; kini semua arah dari server dibuang pusingan penuh), jadual akal ped tak dimuat dalam ujian = crash sekali-sekala di CI (ujian sahaja). 17:20 user "sambung balik": kiraan stream-in ujian penuh dibetulkan, semakan shift-base kod Xiph dikecualikan dalam job fuzz. **88a4f9b**: SA-MP test 51296745003 (job `fuzz` 51301495789), s18 51296789041, address 51296761525 + thread 51296775029, GTA code 51296792718; f5b067b (kod telefon sama): iOS 51287771267 (unit gagal 0, IPA 17643598925, dSYM 17642864266), PAWN 51287771286 (amx 17641734090). Belum uji telefon. Seterusnya S19 arahan client. |
 | 23 Dis 2026 | chat lain (sambung) | 18:01 user "aku guna http dn https , jangan tulis script simpan nota semua nanti aku nak sambung di account lagi satu" → **nota sahaja, tiada kod**: bahagian "BACA DULU" di atas fail ni (kerja seterusnya, rujukan + commit, cara uji, cara kerja, apa yang ditunggu), pelan lagu `https://` (`SAMP_TERTINGGAL.md` H), senarai dikira semula (311 baris). Dijumpa masa kira semula: peluru kita yang kena objek server (206 jenis 3 / 4) tak pernah dibuat = G6, masuk S19d. Seterusnya S19: gambar demo ikon AFK dulu. |
 | 23 Dis 2026 | chat lain (sambung) | 18:14 user "sambung" → S19: 3 gambar demo ikon AFK, 18:19 user "**B**" (jubin launcher di kiri nama) → **S19 siap, S19 habis**. Rujukan: dashr9230 saco/cmdprocs.cpp + chatwindow.cpp + remoteplayer.cpp + IDirect3DDevice9Hook.cpp, nota sa-engine ui-chat-audio.md + remote-players-sync.md + trace-notes.md + featb / feata-notes.md, client lama playertags.cpp + remoteplayer.cpp, open.mp player_pool.hpp, Mbed TLS 4.1. Kod: teras baru client_commands / client_settings / chat_log / debug_text, ikon dalam atlas fon, https (Mbed TLS 4.1.2 + 113 akar Mozilla), peluru objek (G6), tiada pintu baru. Ujian: /s19 dengan dua bot, tools/client_check 40 semakan, tools/stream_check 181 semakan (juga ASan, UBSan, TSan), radio https sebenar (SomaFM + Radio Paradise), check_chat + nametag_check rupa, fuzz teras 256 saat 0 masalah. Jumpa + dibaiki: server ujian TLS baca + tulis dari dua thread (gagal rawak di CI); `/fontsize` dengan nombor gergasi; iOS gagal paut pada `d6d6efe` sebab `chacha20_neon.c` tak disalin (kosong di x86-64) → skrip vendor semak tiga CPU + job CI baru `arm64` + `armv7` (semua ujian luar talian lulus pada CPU telefon 64-bit dan 32-bit); ujian penuh `d6d6efe` 1 semakan S17 gagal sebab `/s19` habis tanpa stream → radio https jadi langkah akhir. CI 13cbd0c lulus. Seterusnya S20. |
+| 23 Dis 2026 | chat lain (sambung) | 21:00 user "sambung" → S20: 4 gambar demo (A panel tengah, B laci kanan, C launcher sahaja, tab launcher), 21:17 user hantar semula gambar 4 "**ni**" = tab SA-MP launcher, tiada panel dalam game → **S20 siap, SA-MP asli S0-S20 habis**. Rujukan: nota sa-engine trace-notes.md + feature-sweep.md + feata-notes.md, dashr9230 saco/config.cpp + cmdprocs.cpp, client lama game/patches.cpp (had FPS + JPatch). Kod: teras baru config_file + frame_limit, client_settings simpan ke `SAMP/sa-mp.cfg`, `/pagesize` `/fpslimit` `/f4`, alamat server awam, pintu #146-#148 (148 pintu, 80 fail), tab SA-MP launcher (skrip kongsi + Swift), skrin 120 Hz iOS. Jumpa: GTA mobile had 30 FPS, app kita 30 FPS sejak S0. Ujian: /s20 (bot: sa-mp.cfg PC, /f4, mati dua kali), client_check + 24 semakan launcher + rupa chat; ujian penuh dipecah lima kumpulan serentak, 42 → 12 minit. Silap: hasil ujian tempatan (`offline/`, `SAMP/`) termasuk dalam ce361b9, dibuang 86bfc66 + .gitignore. CI 479c082 lulus (SA-MP test 51348007896, iOS 51345323637 unit gagal 0). Belum uji telefon. Seterusnya: ujian akhir di server awam (`UJIAN_AKHIR.md`). |

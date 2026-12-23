@@ -45,3 +45,18 @@ IDE SA-MP, jadi cache mod OFF salah untuk ON (uji iPhone 9 Dis 16:11: ~1550 DFF 
 | iOS | `SDL_ios.cpp` main() + `OSWrapperIOS.cpp` OS_FileOpen; uji Linux lulus (9 Dis), tunggu uji iPhone |
 | PC, Android 32 + 64 | F5/F6: panggil dua fungsi yang sama dari lapisan fail platform |
 
+## `launcher/`: tab SA-MP launcher
+
+`samp_settings.js` dipasang selepas `index.html` launcher dimuat (HTML tak diubah). Tab **SA-MP** di depan tetapan: Server Address, SA-MP Client,
+FPS Limit. Keluar hanya bila native kata enjin ada SA-MP. Native perlu:
+
+| `getSettings()` | Maksud | `setSetting(kunci, nilai)` |
+|---|---|---|
+| `sampAllowed` | `true` = enjin ada SA-MP | |
+| `samp` | suis SA-MP | simpan (lalai hidup) |
+| `sampAddress` | `host:port`, `""` = cari server ujian dalam WiFi | simpan; masa PLAY hantar ke `mc_samp_server_address` |
+| `sampFps` | `mc_samp_config_get(<data>/SAMP/sa-mp.cfg, "fpslimit", 60)` | `mc_samp_config_set` |
+| `screenHz` | kadar skrin tertinggi (90 / 120 = butang FPS tambahan) | |
+
+`query` (kiraan pemain) guna `sampAddress` kalau ada. iOS: `platform/ios/launcher/Bridge/MCBridge.swift`. Android F5, PC F6: skrip yang sama. Semakan rupa +
+tingkah laku: `tools/demo/check_launcher.py`.

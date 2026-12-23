@@ -2844,3 +2844,22 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   (unit gagal 0, IPA 17660114286, dSYM 17662016889).
 - BELUM: uji telefon; ujian lawan server SA-MP asal 0.3.7-R2 (dihalang mod auto, perlu izin jelas user).
 - Seterusnya: S20 sa-mp.cfg. Fakta + tempat dalam SAMBUNG.md. Tanya user tempat butang F4 (G1).
+
+=== 23 Dec 2026 22:32 MYT | eeeykal46 (sambung) | S20 tetapan sa-mp.cfg, 60 FPS, /f4, tab SA-MP launcher: SIAP. SA-MP ASLI S0-S20 HABIS ===
+- User 21:00 "sambung". 21:10 aku hantar 4 gambar + soalan A / B / C. 21:17 dia hantar semula gambar 4 (tab launcher) dengan "ni" -> tiada panel / butang
+  baru dalam game; F4 = arahan /f4; tetapan lain = arahan chat; launcher ada alamat server, suis SA-MP, had FPS. Dia diberitahu begitu 21:17.
+- Jumpa: GTA mobile hadkan diri 30 FPS (DoGameState). App iOS kita 30 FPS dalam SA-MP sejak S0 (log 9-10 Dis). Client Android lama tampal had tu
+  (lalai 60). Kini pintu #146 + frame_limit.cpp. Skrin 120 Hz iPhone Pro perlu kunci Info.plist CADisableMinimumFrameDurationOnPhone.
+- sa-mp.cfg: format PC. Kunci tak dikenali + nilainya tak disentuh. Fail rosak / besar = nilai biasa. Ditulis ke .new dulu.
+- Alamat server: sebelum ni app hanya boleh cari server dalam WiFi yang sama. Kini "IP:port" dari launcher; kata laluan MALAYCITY tak dihantar ke server awam.
+- Kiraan pemain di skrin utama launcher ikut alamat yang ditaip.
+- Ujian CI: S20 lulus lawan open.mp kali pertama kecuali satu semakan yang salah tulis. Mati lepas /f4 = RPC 128, mati seterusnya = 52.
+- Ujian penuh dipecah lima kumpulan serentak: 42 minit -> 12 minit. 703 + 195 argumen bot + 227 semakan server S3-S12 dipindah dari samp_test.yml ke fail fasa oleh skrip, dan setiap satu
+  disahkan pada bahagian log fasanya sendiri sebelum dipakai.
+- Silap aku: hasil ujian tempatan (offline/ 27 MB, SAMP/) termasuk dalam commit ce361b9. Dibuang 86bfc66 + .gitignore. Sejarah git kekal ~9 MB lebih besar; tak
+  ditulis semula sebab itu perlu izin user (force push).
+- CI: SA-MP test 51348007896 (479c082), s20 address 51348005510 + thread 51348009589, PAWN 51345324178 (amx 17668280522), GTA code 51343774720 (ce361b9), iOS 51345323637
+  (b598e7c, unit gagal 0, IPA 17666564837, dSYM 17669140188). Satu sesi panjang S3-S20 dengan pengesan memori: run 51352285905 (masih jalan masa nota ni ditulis).
+- Senarai S0-S20: semua baris siap / diuji / tak berkenaan. F1, F5, F7, F8 PC tak dibuat (kekunci papan kekunci; tiada dalam senarai).
+- BELUM: uji telefon (UJIAN_AKHIR.md); ujian lawan server SA-MP asal 0.3.7-R2 (dihalang mod auto, perlu izin jelas user).
+- Seterusnya: ujian akhir di server awam, satu langkah setiap mesej. Lepas tu M1-M5 / F5 / F6 ikut pilihan dia.

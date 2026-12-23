@@ -1,0 +1,39 @@
+# Ujian akhir SA-MP asli di server awam (semua fasa S0 sampai S20)
+
+Keputusan user 16 Dis 2026: uji telefon **sekali** bila semua fasa siap, di server SA-MP awam yang besar. Semua kod dah lulus CI, tapi
+belum pernah jalan di telefon lawan server. Beri user **satu langkah setiap mesej**, tunggu dia jawab.
+
+## Sebelum mula
+
+1. User minta IPA dulu. Beri IPA dari run iOS terakhir (artifact `MalayCity-ipa`), pasang guna ESign macam biasa.
+2. (Kalau dah lebih sebulan dari 23 Dis 2026) kemas kini akar sijil + Mbed TLS dulu: `docs/SAMP_TERTINGGAL.md` bahagian H.
+3. Belum wajib: `audio/SFX/SCRIPT.osw` + `SCRIPT.osw.idx` (bunyi misi, radio polis) dan fon `SAMP/fonts/gtaweap3.ttf` (ikon kill feed) dalam
+   hosting. Tanpa tu bunyi berkenaan senyap dan kill feed tunjuk nama senjata.
+
+## Pilih server
+
+Senarai server: https://www.open.mp/servers . Cari yang ramai, versi **0.3.7** (bukan 0.3.DL sahaja), tanpa kata laluan. Elok dua jenis: satu roleplay
+(dialog daftar, textdraw, pekerjaan) dan satu deathmatch / stunt (tembak, kenderaan). Server yang sekat pemain mobile akan tolak atau
+tendang kita: tukar server lain, itu bukan pepijat.
+
+## Langkah
+
+| # | Buat | Patut nampak |
+|---|---|---|
+| 1 | Launcher > gear > **SA-MP** > Server Address: taip `IP:port`, Done | `SERVER SAVED`; skrin utama tunjuk bilangan pemain server tu |
+| 2 | PLAY | pulau `Connecting to server…` → `Joining the game…` → `Connected`, chat server keluar |
+| 3 | Pilih kelas / isi dialog daftar | huruf jelas, butang OK jalan, papan kekunci tak tutup kotak |
+| 4 | Jalan, lompat, chat | 60 FPS, pemain lain jalan licin, nama + nyawa di atas kepala |
+| 5 | Naik kereta sebagai pemandu, kemudian penumpang (butang G) | pintu, enjin, pemain lain nampak kita |
+| 6 | Tembak, kena tembak, mati | nyawa turun betul, kill feed, spawn semula |
+| 7 | Rayau 10 minit | pickup, checkpoint, ikon peta, zon geng, teks 3D, bangunan tambahan server, muzik login |
+| 8 | Tekan Home 30 saat, buka semula | sambung semula sendiri |
+| 9 | Main 30 minit | tiada crash, telefon tak terlalu panas |
+
+## Bila ada masalah
+
+Minta user hantar dari Files > On My iPhone > MALAYCITY: `log.txt`, `SAMP/chatlog.txt`, dan `crash.txt` kalau ada (`CRASH_PANDUAN.md`). Tambah nama
+server + gambar skrin. Untuk asingkan punca: benda yang sama pada server ujian kita (`/sNN` fasa berkenaan), kemudian SA-MP Client OFF
+(`docs/PELAN_FASA.md` "Cara asingkan bug").
+
+Lepas user kata OK: tukar `siap` jadi `diuji` dalam `docs/SENARAI_SAMP.md`, tick `docs/PELAN_FASA.md`.

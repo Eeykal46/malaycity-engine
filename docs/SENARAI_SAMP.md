@@ -170,7 +170,11 @@ PAWN bila ada server.
   `/s19`, `/s19radio`; teras baru `client_commands.cpp`, `client_settings.cpp`, `chat_log.cpp`, `debug_text.cpp`; pustaka baru
   `mc/samp/vendor/mbedtls`; tiada pintu baru): ikon jeda gaya B pilihan user di kiri nama pemain yang berhenti hantar sync, arahan
   client PC yang tinggal, `SAMP/chatlog.txt`, lagu + radio `https://` dengan sijil disemak, tembakan kita yang kena objek server.
-  **S19 habis.** Seterusnya **S20** tetapan `sa-mp.cfg` (satu fasa terakhir SA-MP asli). Tanya user tempat butang F4 (G1).
+  **S19 habis.**
+- **S20 tetapan `sa-mp.cfg` + had FPS + `/f4` + tab SA-MP launcher (23 Dis malam) siap, CI 479c082** (`mc/samp/test/S20_PANDUAN.md`, `/s20`; teras
+  baru `config_file.cpp`, `frame_limit.cpp`; pintu baru #146 sampai #148; launcher `samp_settings.js`): tetapan kekal lepas app ditutup, 60 FPS (120
+  kalau skrin sokong) ganti had 30 FPS GTA mobile, alamat server awam. **S20 habis, SA-MP asli S0 sampai S20 habis.** Seterusnya **uji
+  telefon sekali** di server awam (`mc/samp/test/UJIAN_AKHIR.md`), kemudian M1.
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -680,27 +684,29 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 | — | /testdw (8 baris contoh kill feed; ada dalam SA-MP PC) | arahan client | siap (CI 13cbd0c) | belum | belum | belum |
 | 41 | PlayAudioStreamForPlayer lewat `https://` (user guna `http` dan `https`; `SAMP_TERTINGGAL.md` G5 + H) | sistem | siap (CI 13cbd0c) | belum | belum | belum |
 
-## S20 Tetapan sa-mp.cfg (17)
+## S20 Tetapan sa-mp.cfg (19)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| — | /fpslimit (keputusan lama: masuk Tetapan, bukan arahan) | arahan client | belum | belum | belum | belum |
-| — | /pagesize (keputusan lama: masuk Tetapan, bukan arahan) | arahan client | belum | belum | belum | belum |
+| — | /fpslimit 20-120 (juga dalam tab SA-MP launcher; ganti had 30 FPS GTA mobile, pintu #146) | arahan client | siap (CI 479c082) | belum | belum | belum |
+| — | /pagesize 5-20 | arahan client | siap (CI 479c082) | belum | belum | belum |
+| — | Kekunci F4: pilih kelas lepas mati seterusnya = arahan `/f4` (`SAMP_TERTINGGAL.md` G1) | sistem | siap (CI 479c082) | belum | belum | belum |
+| — | Alamat server awam dalam launcher (tab SA-MP: `IP:port`, kosong = cari dalam WiFi) | sistem | siap (CI b598e7c) | belum | belum | belum |
 | — | /headmove (kepala menoleh ikut kamera, kita + pemain lain; semakan 22 Dis) | arahan client | siap (CI 8c87988) | belum | belum | belum |
 | — | Kepala pemain lain ikut arah kamera dia (head move; `SAMP_TERTINGGAL.md` C2; siap masa semakan 22 Dis) | sistem | siap (CI 8c87988) | belum | belum | belum |
-| — | pagesize | sa-mp.cfg | belum | belum | belum | belum |
-| — | fpslimit | sa-mp.cfg | belum | belum | belum | belum |
-| — | disableheadmove | sa-mp.cfg | belum | belum | belum | belum |
-| — | timestamp | sa-mp.cfg | belum | belum | belum | belum |
-| — | ime | sa-mp.cfg | belum | belum | belum | belum |
-| — | audiomsgoff | sa-mp.cfg | belum | belum | belum | belum |
-| — | multicore | sa-mp.cfg | belum | belum | belum | belum |
-| — | directmode | sa-mp.cfg | belum | belum | belum | belum |
-| — | audioproxyoff | sa-mp.cfg | belum | belum | belum | belum |
-| — | nonametagstatus | sa-mp.cfg | belum | belum | belum | belum |
-| — | fontface | sa-mp.cfg | belum | belum | belum | belum |
-| — | fontweight | sa-mp.cfg | belum | belum | belum | belum |
-| — | nohudscale | sa-mp.cfg | belum | belum | belum | belum |
+| — | pagesize | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
+| — | fpslimit | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
+| — | disableheadmove | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
+| — | timestamp | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
+| — | ime | sa-mp.cfg | tak berkenaan (dikekalkan dalam fail) | tak berkenaan | tak berkenaan | belum |
+| — | audiomsgoff | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
+| — | multicore | sa-mp.cfg | tak berkenaan (dikekalkan dalam fail) | tak berkenaan | tak berkenaan | belum |
+| — | directmode | sa-mp.cfg | tak berkenaan (dikekalkan dalam fail) | tak berkenaan | tak berkenaan | belum |
+| — | audioproxyoff | sa-mp.cfg | tak berkenaan (dikekalkan dalam fail) | tak berkenaan | tak berkenaan | belum |
+| — | nonametagstatus | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
+| — | fontface | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
+| — | fontweight | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
+| — | nohudscale | sa-mp.cfg | tak berkenaan (dikekalkan dalam fail) | tak berkenaan | tak berkenaan | belum |
 
 ## M1 CEF + log masuk server MALAYCITY (2)
 
@@ -751,6 +757,6 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 | — | /vw (arahan server (gamemode), bukan client) | arahan client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 | — | /logurls, /togobjlight, /cmpstat (arahan pembangun PC tanpa kesan dalam 0.3.7; dihantar ke server macam arahan biasa) | arahan client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 
-Jumlah: 313 baris (23 Dis: dikira semula dengan skrip, +1 lagu `https`, +1 `/testdw`, +1 arahan pembangun PC; 17 Dis: 294, kiraan lama 271 tak dikemas kini sejak S5; semakan SA-MP ori +10 baris, 2 baris S19 RCON ditanda siap S4; 9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod, +3 asas S1, +1 pool ColModel;
+Jumlah: 315 baris (23 Dis malam: +1 kekunci F4, +1 alamat server; 23 Dis: 313, dikira semula dengan skrip, +1 lagu `https`, +1 `/testdw`, +1 arahan pembangun PC; 17 Dis: 294, kiraan lama 271 tak dikemas kini sejak S5; semakan SA-MP ori +10 baris, 2 baris S19 RCON ditanda siap S4; 9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod, +3 asas S1, +1 pool ColModel;
 10 Dis: +2 notis pulau gaya launcher + status sambungan; S2: 3 kamera dari S16 dipindah, +1 mati asas, +5 asas).
 

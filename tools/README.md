@@ -9,13 +9,16 @@ Skrip build, semak data, salin upstream.
   `python3 -I tools/demo/demo_launcher.py <salinan folder assets/launcher> /tmp/demo --video`
 - `demo/demo_chat.html` + `demo_chat.py`: demo log chat S4 gaya A/B/C (`?v=A|B|C`, `&k=1` menaip, `&chat=0` tanpa
   log, `&tags=0` tanpa nametag/gelembung). `demo/check_chat.py`: mcui sebenar (mesej `cmsg`) atas demo `&chat=0`,
-  banding kawasan log chat dengan demo A.
+  banding kawasan log chat dengan demo A; juga cap masa, saiz tulisan, bilangan baris (S20) dan panel kekunci di bawah log.
+- `demo/demo_settings.py`: demo S20 tempat tetapan SA-MP (user pilih tab launcher). `demo/check_launcher.py`: tab SA-MP launcher sebenar
+  (`platform/shared/launcher/samp_settings.js`) dengan jambatan palsu: alamat betul / salah, had FPS ikut skrin, app lama tanpa SA-MP.
 - `nametag_check/`: kod teras nametag + gelembung chat (`nametags.cpp`) dilukis atas latar demo, banding dengan demo
   Chrome: `check.py` (nametag B, `demo_nametag.html`), `check_bubble.py` (gelembung + nametag, `demo_chat.html`).
 - `net_test/`: client SA-MP tanpa GTA untuk CI (`samp_test`, game palsu `fake_game.cpp`). `phase/<fasa>.client` +
-  `.server` = skrip bot + semakan satu fasa (sejak S13; `.walker` = bot kedua MC_Walker kalau fasa perlu dua pemain),
-  `phase_test.sh <fasa>` = uji fasa tu sahaja (CI: Actions > SA-MP
-  test > Run workflow > phase, ~3 minit), `check_server_log.sh` = semak log server. `fake_sound.cpp` = bunyi palsu S17.
+  `.server` = skrip bot + semakan setiap fasa S3-S20 (`.walker` = bot kedua MC_Walker kalau fasa perlu dua pemain),
+  `phase_test.sh <fasa> [<fasa> ...]` = uji satu fasa atau beberapa dalam satu sesi (CI: Actions > SA-MP test > Run workflow >
+  phase, ~4 minit), `connect_test.sh` = S1 + S2 (gmx, pilih kelas), `check_server_log.sh` = semak log server. Ujian penuh CI = lima
+  kumpulan serentak, ~12 minit. `fake_sound.cpp` = bunyi palsu S17.
   `build.sh` = bina `samp_test` (ke `build/`), `offline_checks.sh` = semua ujian tanpa server (~90 saat). CI + mesin sendiri guna skrip yang sama;
   job `arm64` + `armv7` jalankan dua-dua untuk CPU telefon (mesin ARM sebenar / emulator).
 - `objedit_check/check.py`: matematik paksi editor objek S13 (matriks GTA) + gizmo sebenar (`mc/samp/core/gizmo.cpp`)
@@ -37,8 +40,8 @@ Skrip build, semak data, salin upstream.
   nombor / paket rosak, kolam ped penuh, 1000 aktor, JSON tepat ke mcui, jawapan 132 / 140 / 177, sasaran dalam 204 + 168.
   `demo/check_menu.py`: panel menu mcui `#mn` lawan demo gaya B (`demo_menu.html`) + ketik, tatal, warna, kawasan sentuh,
   panel lain di atasnya, telefon kecil + tablet. Game palsu: `net_test/fake_actor.cpp`.
-- `client_check/client_check.cpp`: ikon AFK (masa tepat), arahan client, teks `/dl` + `/ctd` dan chatlog.txt S19, dengan jam +
-  sambungan palsu ujian fuzz.
+- `client_check/client_check.cpp`: ikon AFK (masa tepat), arahan client, teks `/dl` + `/ctd` dan chatlog.txt S19; fail `sa-mp.cfg`, rentak frame
+  dan `/f4` S20, dengan jam + sambungan palsu ujian fuzz.
 - `stream_check/stream_check.cpp`: bunyi S17 tanpa server SA-MP: audio stream dengan server radio kecil dalam ujian tu
   sendiri (MP3 / Ogg / WAV, tajuk ICY, chunked, 302, senarai main, putus + sambung semula, server lambat / rosak), RPC 16, 33,
   112. Nada yang sampai ke peranti bunyi palsu (`net_test/fake_sound.cpp`) diukur. `data/` = nada dijana sendiri

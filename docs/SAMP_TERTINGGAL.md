@@ -43,7 +43,7 @@ instagib (tak berfungsi dalam 0.3.7).
 | # | Item | Sekarang | Cadangan |
 |---|---|---|---|
 | C1 | Ikon AFK (jeda) atas nametag pemain yang berhenti hantar sync | **Siap S19a (23 Dis)**: jubin launcher gaya B (pilihan user) di kiri nama, tiada sync 3 s / 1.5 s bila bergerak, `/nametagstatus`. | **S19** siap (CI 13cbd0c) |
-| C2 | Kepala pemain lain ikut arah kamera dia (head move) | **Siap dalam semakan semula (22 Dis)**: kepala kita + pemain lain ikut kamera (`head_look_gta.cpp`), arahan `/headmove`. Simpan pilihan ke sa-mp.cfg = S20. | siap |
+| C2 | Kepala pemain lain ikut arah kamera dia (head move) | **Siap dalam semakan semula (22 Dis)**: kepala kita + pemain lain ikut kamera (`head_look_gta.cpp`), arahan `/headmove`, disimpan dalam sa-mp.cfg (S20). | siap |
 | C3 | Fail `chatlog.txt` (log chat SA-MP) | **Siap S19b (23 Dis)**: `SAMP/chatlog.txt`, ditimpa setiap kali app dibuka, macam PC. | **S19** siap (CI 13cbd0c) |
 | C4 | Payung terjun pemain lain (objek payung), muncung Hydra, nitro + hidraulik pemain lain (turet Rhino siap S9h) | **Payung terjun + muncung Hydra + nitro siap S9i (17 Dis)**: objek 3131 + animasi objek ikut animasi PARACHUTE dia (port R5 ProcessParachuteEvent / CheckParachuteWeapon), sudut muncung u32 dalam medan 200 (R5 Get / SetHydraThrusters), KEY_FIRE dipegang pemandu lain = nitro GTA (macam NitrousControl pad dia), butang nitro telefon = KEY_FIRE. **Hidraulik siap S9j (17 Dis)**: `HydraulicControl` GTA setiap frame lewat cabang STATUS_PHYSICS kereta misi dengan kekunci 200 dia (hon KEY_CROUCH = naik / turun, KEY_ANALOG_* = roda, macam pad R5), butang hidraulik telefon = KEY_ANALOG_*. | **S9i** + **S9j** siap |
 | C5 | Pelayar server (senarai internet, kegemaran) | Launcher ada query server + medan IP:port. | Pilihan, tanya user. |
@@ -115,15 +115,15 @@ Siap dalam S14: pickup rawak rumah berperabot (`Interior_c::AddPickups`) + buang
    dipulihkan sejurus; jambatan baru `hydraulics_gta.cpp`.
 9. ~~**S9k** kecil: B1-B4 tetapan server, A7 carjack~~ siap 17 Dis (`S9_PANDUAN.md` bahagian S9k; B2 tiada kesan dalam
    SA-MP 0.3.7, tiada kerja). **S9 habis.**
-10. **S10-S20** ikut `docs/SAMP_FASA.md` (C1 + C3 dalam S19, C2 dalam S20)
+10. ~~**S10-S20** ikut `docs/SAMP_FASA.md` (C1 + C3 dalam S19, C2 dalam S20)~~ siap 23 Dis malam: SA-MP asli habis
 11. ~~**S14d dunia SA-MP bersih**: F1, F2, F4-F9~~ siap 22 Dis bersama semakan semula S0–S14 (`docs/AUDIT_S0_S14.md`)
 
 ## G. Dijumpa masa semakan semula S0–S14 (22 Dis), tinggal untuk fasa kemudian
 
 | # | Item | SA-MP ori | Cadangan |
 |---|---|---|---|
-| G1 | Kekunci F4: "Returning to class selection after next death" (minta pilih kelas semula lepas mati) | ada, client lama pun tiada | **S20**: perlu tempat butang atau arahan (tanya user) |
-| G2 | Pilihan `/headmove` kekal lepas tutup app (`disableheadmove` dalam sa-mp.cfg) | ada | **S20** |
+| G1 | Kekunci F4: "Returning to class selection after next death" (minta pilih kelas semula lepas mati) | ada, client lama pun tiada | **Siap S20** (CI 479c082): arahan `/f4`, notis pulau (user pilih tiada panel baru dalam game) |
+| G2 | Pilihan `/headmove` kekal lepas tutup app (`disableheadmove` dalam sa-mp.cfg) | ada | **Siap S20** (CI 479c082) |
 | G3 | Ikon AFK atas nametag | ada | **S19** siap (C1, CI 13cbd0c) |
 | G4 | RPC mentah yang hanya plugin boleh hantar (64, 92, 98, 102, 125, 150, 151) | ada pengendali | tak dibuat: tiada fungsi PAWN yang hantar |
 | G5 | Pautan `https://` untuk PlayAudioStreamForPlayer (user 23 Dis 18:01: "aku guna http dn https") | app Android lama ikut BASS; bass.dll 0.3.7 belum disahkan | **Siap S19c** (CI 13cbd0c): bahagian H |

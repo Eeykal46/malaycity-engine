@@ -131,7 +131,7 @@ Pelan penuh + perbandingan app lama dan kuzia15/SAMP-Mobile: **`docs/SAMP_FASA.m
 - [ ] Launcher HTML yang sama dalam WebView2, SA-MP asas yang sama.
 
 ## F7: SA-MP penuh, ikut `docs/SAMP_FASA.md` S6-S20, separuh demi separuh
-- S6-S8 kenderaan, S9 senjata + mati, S10 dialog + senarai pemain, S11 textdraw, S12-S13 objek, S14 pickup + checkpoint + peta, S15 gang zone + label 3D, S16 kamera + spectate, S17 bunyi + audio stream, S18 menu + actor, S19 arahan client, S20 tetapan `sa-mp.cfg`.
+- S6-S8 kenderaan, S9 senjata + mati, S10 dialog + senarai pemain, S11 textdraw, S12-S13 objek, S14 pickup + checkpoint + peta, S15 gang zone + label 3D, S16 kamera + spectate, S17 bunyi + audio stream, S18 menu + actor, S19 arahan client, S20 tetapan `sa-mp.cfg`. **Kod S6-S20 siap 23 Dis 2026, tunggu ujian telefon (`mc/samp/test/UJIAN_AKHIR.md`).**
 - Setiap batch: skrip PAWN uji + panduan uji.
 
 ## F8: Sistem MALAYCITY (`docs/SAMP_FASA.md` M1-M4), lepas semua SA-MP asli

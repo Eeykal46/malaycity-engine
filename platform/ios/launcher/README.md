@@ -19,7 +19,7 @@ dibaca sahaja). Kod, HTML dan gambar launcher ialah milik projek MALAYCITY sendi
 | `ready`, `check` | semak manifest (`manifest.php`, kalau gagal `manifest.json`) + muat `launcher.json` (salinan dulu, kemudian hosting) |
 | `download`, `verifyAll` | muat turun / semak & baiki (tekstur PVR sahaja) |
 | `query` | status server (UDP) |
-| `setNick`, `setSetting`, `getSettings` (segerak, dari cache) | `settings.ini`; `devMode` = suis mod pembangun |
+| `setNick`, `setSetting`, `getSettings` (segerak, dari cache) | `settings.ini`; `devMode` = suis mod pembangun; `samp`, `sampAddress` = UserDefaults; `sampFps` = kunci `fpslimit` dalam `SAMP/sa-mp.cfg`; `screenHz` (baca sahaja) |
 | `copyText` | salin ke papan klip (ID peranti) |
 | `play` | tutup launcher, mula enjin |
 | `openUrl`, `exitApp` | Safari, `exit(0)` |
@@ -33,6 +33,8 @@ gambar), `pause` / `resume` (app ke latar belakang). Tiada `back` (tiada butang 
 Skrip `MCSettingsIOS` (dalam `LauncherViewController.swift`) tapis `TABS` selepas HTML dimuat; `index.html` tak diubah.
 - `firstPerson`, `voice`: dibaca client SA-MP. Buang dari `MCConfig.settingsNotYetAvailable` bila `mc/samp` iOS sokong.
 - `music` + butang bunyi: disorok selagi `media/music.mp3` tiada (fail tu memang tiada dalam projek).
+Ditambah oleh skrip kongsi `platform/shared/launcher/samp_settings.js` (S20): tab **SA-MP** di depan (Server Address, SA-MP Client, FPS Limit). Alamat
+yang ditaip dipakai untuk PLAY dan kiraan pemain di skrin utama; kosong = cari server ujian dalam WiFi.
 Yang tinggal: Visual Effects, Effect Style, Check & Repair Files, Files Folder, App Version, Device ID (salin),
 Developer Mode (keluar bila ID peranti ada dalam manifest `devDevices`).
 

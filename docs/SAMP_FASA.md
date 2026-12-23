@@ -278,8 +278,10 @@ dua kali.
   `https`), peluru kena objek server (G6): `docs/SAMP_TERTINGGAL.md`. **Kod siap 23 Dis malam, CI 13cbd0c lulus**
   (`mc/samp/test/S19_PANDUAN.md`; `client_commands.cpp`, `client_settings.cpp`, `chat_log.cpp`, `debug_text.cpp`, `mc/samp/vendor/mbedtls`).
 - **S20 Tetapan `sa-mp.cfg` (16):** pagesize, fpslimit, disableheadmove, timestamp, ime, audiomsgoff, multicore,
-  directmode, audioproxyoff, nonametagstatus, fontface, fontweight, nohudscale, /fpslimit, /pagesize, /headmove (ikut
-  keputusan lama: masuk Tetapan, bukan arahan). Yang tak berkenaan di telefon ditanda "tak berkenaan".
+  directmode, audioproxyoff, nonametagstatus, fontface, fontweight, nohudscale, /fpslimit, /pagesize, /headmove. Ditambah: kekunci F4 =
+  `/f4` (G1), alamat server awam dalam launcher, had 30 FPS GTA dibuang. Kunci yang telefon tak guna dikekalkan dalam fail. **Kod siap 23 Dis
+  malam, CI 479c082 lulus** (`mc/samp/test/S20_PANDUAN.md`; `config_file.cpp`, `client_settings.cpp`, `frame_limit.cpp`, `samp_settings.js`, pintu
+  #146 sampai #148). **SA-MP asli habis: seterusnya ujian telefon `mc/samp/test/UJIAN_AKHIR.md`.**
 - **Tak berkenaan (7 baris, 9 ID):** muat turun model 0.3.DL (179, 183, 185, 181/182/184, model kustom 0.3.DL):
   server MALAYCITY 0.3.7. NPCConnect (54): server sahaja. /vw: arahan gamemode, bukan client.
 
