@@ -6517,7 +6517,7 @@ public TestS18Step(playerid, step)
         case 3:
         {
             ResetPlayerWeapons(playerid);
-            GivePlayerWeapon(playerid, 24, 50);
+            GivePlayerWeapon(playerid, 22, 50);  // Colt 45: rosak mentah 25 (Desert Eagle 140 = mati sekali tembak)
             S5bSay(playerid, "[TEST S18] step 3: shoot the man in green (3 hits). The others cannot be hurt or pushed");
             delay = 12000;
         }

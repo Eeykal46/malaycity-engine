@@ -203,8 +203,8 @@ RPCS = {
 }
 
 
-def vehicle(vid, model):
-    return (pack("Hi", vid, model) + POS + pack("fBBfBIIBBB", 90.0, 3, 1, 1000.0, 0, 0, 0, 0, 0, 0) + b"\0" * 14 +
+def vehicle(vid, model, angle=90.0):
+    return (pack("Hi", vid, model) + POS + pack("fBBfBIIBBB", angle, 3, 1, 1000.0, 0, 0, 0, 0, 0, 0) + b"\0" * 14 +
             pack("BII", 0, 0, 0))
 
 
@@ -306,6 +306,12 @@ def main(folder):
                       ui(24, b"[5]") + frame() + rpc(76, menu(6, 1)) + rpc(77, b"\x06") + rpc(77, b"\x05") + frame() + rpc(76, menu(5, 1)) +
                       rpc(78, b"\x06") + frame() + rpc(76, menu(7, 2, 0, [b"R" * 32] * 13)) + rpc(77, b"\x07") + ui(23, b"[7,0]") + ui(0, b"[]") +
                       frame() + ui(24, b"[7]") + frame())
+    # sudut yang bukan-bukan dari server: pemain sendiri, kenderaan, aktor, pemain lain
+    files["angles"] = WORLD + b"".join(
+        rpc(19, pack("f", turn)) + rpc(160, pack("Hf", 3, turn)) + rpc(175, pack("Hf", 5, turn)) + frame(3) +
+        rpc(171, pack("HI", 9, 211) + POS + pack("ffB", turn, 100.0, 0)) + rpc(164, vehicle(8, 411, angle=turn)) +
+        rpc(32, pack("HBi4fIB11H", 4, 255, 101, 1961.0, 1340.0, 15.3, turn, 0xFF00FF00, 4, *([999] * 11))) + frame(3)
+        for turn in (765.0, -1.6e32, 3.0e38, float("inf"), float("nan")))
     # pemain lain: setiap aksi khas, animasi sync (ID + bendera), senjata + bidik
     moves = b""
     for action in (1, 2, 5, 6, 7, 8, 10, 11, 13, 20, 21, 22, 23, 24, 25, 68, 0):

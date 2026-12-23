@@ -276,7 +276,7 @@ bool read_info(RakNet::BitStream &bs, SpawnInfo &s)
     bool ok = true;
     for (int i = 0; i < 3; i++)
         ok = bs.Read(s.ammo[i]) && ok;
-    return ok && valid(s.x) && valid(s.y) && valid(s.z) && valid(s.angle);
+    return ok && valid(s.x) && valid(s.y) && valid(s.z) && angle_value(s.angle);
 }
 
 // RPC 128 jawapan: u8 boleh + PLAYER_SPAWN_INFO (client lama RequestClass + HandleClassSelectionOutcome)
@@ -378,7 +378,7 @@ void rpc_facing_angle(RPCParameters *r)  // 19
 {
     READ_RPC(r);
     float a = 0.0f;
-    if (!bs.Read(a) || !valid(a))
+    if (!bs.Read(a) || !angle_value(a))
         return;
     if (log_script())
         mc_samp_log("SetPlayerFacingAngle %.1f", a);

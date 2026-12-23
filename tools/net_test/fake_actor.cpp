@@ -113,7 +113,7 @@ namespace game
 ActorResult actor_create(const ActorInfo &a)
 {
     numbers("actor_create", a.pos, 3, 1.0e6f);
-    numbers("actor_create", &a.angle, 1, 1.0e31f);
+    numbers("actor_create", &a.angle, 1, 360.0f);
     if (a.id >= ActorIds || a.skin < 0 || a.skin > 311)
         return ActorResult::NoSkin;
     Actors.erase(a.id);
@@ -148,7 +148,7 @@ void actor_position(uint16_t id, const float pos[3])
 
 void actor_angle(uint16_t id, float degrees)
 {
-    numbers("actor_angle", &degrees, 1, 1.0e31f);
+    numbers("actor_angle", &degrees, 1, 360.0f);
     if (FakeActor *a = find(id))
         a->info.angle = degrees;
     mc_samp_log("FAKE actor %u turns to %.1f", (unsigned)id, degrees);

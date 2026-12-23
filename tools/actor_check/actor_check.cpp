@@ -120,6 +120,11 @@ void showing()
     check("broken ids and numbers are ignored", logged("ShowActor ignored") == 6 && logged("FAKE") == 0);
     show(7, 0, 0, 0, -1.0e20f, 0.0f, Inf);
     check("far away and endless health stay inside what GTA can count with", logged("created: skin 0 at 0.0 0.0 -100000.0 angle 0.0 health 1000000015") == 1);
+    show(7, 0, 0, 0, 0, 765.0f);
+    call(175, (uint16_t)7, -90.0f);
+    call(175, (uint16_t)7, -4000.0f);
+    check("an angle loses its full turns (GTA cuts headings at 1432 degrees)", logged("created: skin 0 at 0.0 0.0 0.0 angle 45.0 health 100") == 1 &&
+          logged("FAKE actor 7 turns to -90.0") == 1 && logged("FAKE actor 7 turns to -40.0") == 1);
     call(172, (uint16_t)7);
     clear();
     show(7, 312, 0, 0, 0);

@@ -116,7 +116,7 @@ void rpc_stream_in(RPCParameters *r)  // 32
     for (uint16_t &s : skills)
         if (!bs.Read(s))
             s = 0;
-    if (!valid_id(id) || !world_position(x, y, z) || !std::isfinite(angle))
+    if (!valid_id(id) || !world_position(x, y, z) || !angle_value(angle))
     {
         mc_samp_log("StreamIn: invalid data (id %u), ignored", (unsigned)id);
         return;

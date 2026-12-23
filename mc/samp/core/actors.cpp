@@ -104,7 +104,7 @@ void rpc_show(RPCParameters *r)  // 171: u16 id, u32 skin, vec3, f32 sudut, f32 
         return ignored("ShowActor", i.id, "short packet");
     if (i.id >= ActorIds)
         return ignored("ShowActor", i.id, "ids are 0-999");
-    if (!world_position(i.pos) || !std::isfinite(i.angle) || !health_value(i.health))
+    if (!world_position(i.pos) || !angle_value(i.angle) || !health_value(i.health))
         return ignored("ShowActor", i.id, "position, angle or health is not a number");
     i.skin = (int32_t)skin;
     i.invulnerable = invulnerable != 0;
@@ -175,7 +175,7 @@ void rpc_angle(RPCParameters *r)  // 175: u16, f32
     Actor *a = find("SetActorFacingAngle", id);
     if (!a)
         return;
-    if (!std::isfinite(angle))
+    if (!angle_value(angle))
         return ignored("SetActorFacingAngle", id, "angle is not a number");
     a->info.angle = angle;
     if (a->created)

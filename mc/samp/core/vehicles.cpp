@@ -218,7 +218,7 @@ void rpc_stream_in(RPCParameters *r)
     bs.Read(mods.paintjob);
     bs.Read(mods.body1);
     bs.Read(mods.body2);
-    if (!valid_id(id) || model < 400 || model > 611 || !finite3(v.x, v.y, v.z) || !std::isfinite(v.angle) ||
+    if (!valid_id(id) || model < 400 || model > 611 || !finite3(v.x, v.y, v.z) || !angle_value(v.angle) ||
         std::fabs(v.x) > 20000.0f || std::fabs(v.y) > 20000.0f || std::fabs(v.z) > 20000.0f)
     {
         mc_samp_log("StreamInVehicle id %u model %u: invalid, ignored", (unsigned)id, (unsigned)model);
@@ -298,7 +298,7 @@ void rpc_zangle(RPCParameters *r)  // 160: u16 id, f32 darjah
     READ_RPC(r);
     uint16_t id = 0;
     float angle = 0.0f;
-    if (!bs.Read(id) || !bs.Read(angle) || !valid_id(id) || !std::isfinite(angle))
+    if (!bs.Read(id) || !bs.Read(angle) || !valid_id(id) || !angle_value(angle))
         return;
     if (Vehicles[id].created)
         game::vehicle_zangle(id, angle);

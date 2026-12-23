@@ -25,7 +25,7 @@ line:FAKE actor|turns to 180.0
 line:FAKE actor|moved to 2491.0 -1684.5
 line:weapons update sent (packet 204)|target player -1, target actor
 count:3:GiveDamage to actor
-line:GiveDamage to actor|: 25.00, weapon 24, body part 3 (RPC 177 sent)
+line:GiveDamage to actor|: 25.00, weapon 22, body part 3 (RPC 177 sent)
 line:FAKE shot hits actor|(bulletproof, no damage)
 line:SetActorHealth: id|health 75.0
 line:SetActorHealth: id|health 0.0 (dies)

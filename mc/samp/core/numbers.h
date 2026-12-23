@@ -28,6 +28,16 @@ inline bool world_position(float v[3])
     return world_position(v[0], v[1], v[2]);
 }
 
+// Arah dalam darjah: false = bukan nombor. Pusingan penuh dibuang: GTA potong arah ped pada 25 radian (1432 darjah), jadi
+// skrip yang tambah sudut tanpa henti buat dia pandang arah lain.
+inline bool angle_value(float &degrees)
+{
+    if (!std::isfinite(degrees))
+        return false;
+    degrees = std::fmod(degrees, 360.0f);
+    return true;
+}
+
 // SetPlayerHealth / SetPlayerArmour / SetVehicleHealth: skrip "kebal" biasa hantar nombor sangat besar atau infiniti
 // (Float:0x7F800000). SA-MP PC terima terus; di sini infiniti jadi 1e30 (rosak ditolak dari 1e30 = tetap 1e30) supaya
 // sync kita tetap nombor sebenar. false = NaN.
