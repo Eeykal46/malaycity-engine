@@ -55,7 +55,8 @@
 - Asal: [Mbed-TLS/mbedtls](https://github.com/Mbed-TLS/mbedtls) tag **v4.1.2** (cawangan sokongan panjang 4.1, dibaiki sampai Mac
   2029) dengan submodule TF-PSA-Crypto; commit dalam `mbedtls/UPSTREAM.txt`. Apache-2.0 **atau** GPL-2.0-or-later (pilih; `LICENSE`).
 - Disalin oleh skrip, bukan dengan tangan: `tools/vendor/update_mbedtls.sh v4.1.2 <folder kerja kosong>`. Skrip jana fail yang
-  perlu dijana, ambil hanya fail yang ada isi dengan tetapan kita, dan ratakan folder jadi `include/` + `src/`. Kod tak diubah.
+  perlu dijana, ambil hanya fail yang ada isi dengan tetapan kita (di x86-64, arm64 atau armv7), dan ratakan folder jadi `include/` + `src/`.
+  Kod tak diubah.
 - Fail kita: `mc_tls.c` + `mc_tls.h` (client kecil: sambung, semak sijil, hantar, terima), `mc_tls_config.h` + `mc_crypto_config.h`
   (client TLS 1.2 + 1.3 sahaja; skrip letak salinannya di tempat `mbedtls/mbedtls_config.h` + `psa/crypto_config.h`).
 - Bina (semua platform, tiada `-D`): `mc_tls.c` + `src/*.c`, C11 GNU, `-Imc/samp/vendor/mbedtls/include -Imc/samp/vendor/mbedtls/src`.

@@ -39,12 +39,11 @@ constexpr int MaxRedirects = 8;
 constexpr size_t MaxHead = 32768;  // kepala jawapan
 constexpr size_t MaxEntries = 16;  // baris senarai main yang dicuba
 
-int now_ms()
+uint32_t now_ms()
 {
-    return (int)(std::chrono::duration_cast<std::chrono::milliseconds>(
-                     std::chrono::steady_clock::now().time_since_epoch())
-                     .count() &
-                 0x3FFFFFFF);
+    return (uint32_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
 }
 
 bool prefix(const std::string &text, const char *start)
@@ -283,7 +282,7 @@ private:
     // Ulang panggilan TLS sampai siap, gagal, atau limit_ms habis (pulang MC_TLS_WANT_*)
     template <typename Call> int repeat(int limit_ms, const std::atomic<bool> &stop, Call call)
     {
-        const int start = now_ms();
+        const uint32_t start = now_ms();
         for (;;)
         {
             int n;
@@ -291,7 +290,7 @@ private:
                 std::lock_guard<std::mutex> k(TlsLock);
                 n = call();
             }
-            const int left = limit_ms - (now_ms() - start);
+            const int left = limit_ms - (int)(now_ms() - start);
             if ((n != MC_TLS_WANT_READ && n != MC_TLS_WANT_WRITE) || left <= 0 || stop)
                 return n;
             if (wait_socket(socket_, n == MC_TLS_WANT_WRITE ? POLLOUT : POLLIN, left < SliceMs ? left : SliceMs) < 0)
@@ -362,10 +361,10 @@ std::unique_ptr<NetSource> socket_connect(const HttpUrl &url, const std::string 
         return nullptr;
     }
     Socket s = NoSocket;
-    const int start = now_ms();
+    const uint32_t start = now_ms();
     for (const addrinfo *a = list; a && !stop; a = a->ai_next)
     {
-        const int left = ConnectMs - (now_ms() - start);
+        const int left = ConnectMs - (int)(now_ms() - start);
         if (left <= 0)
             break;
         s = socket(a->ai_family, a->ai_socktype, a->ai_protocol);
