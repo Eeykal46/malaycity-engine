@@ -4,7 +4,9 @@
      ?v=B  gaya SA-MP asli (nama (id) tebal bergaris hitam, bar segi empat: armour atas, health bawah)
      ?v=C  gaya pulau launcher (pil heksagon gelap, garis bar nipis bawah)
      Saiz iPhone 13 Pro landskap 844x390 CSS px @3x. Kotak ZOOM kanan bawah = nametag pemain paling dekat x2.2.
-     &tags=0 = tanpa nametag (latar untuk tools/nametag_check/check.py). -->
+     &tags=0 = tanpa nametag (latar untuk tools/nametag_check/check.py).
+     &afk=A|B|C (dengan v=B): ikon pemain berhenti hantar sync (S19a). A macam SA-MP asli (bulat, dua palang, di kiri bar),
+     B jubin gaya launcher di kiri nama, C tulisan AFK + masa di bawah bar. Haikal_Rahman + Siti_Nur = AFK. -->
 <html>
 <head>
 <meta charset="utf-8">
@@ -56,6 +58,15 @@ body{position:relative;font-family:Inter,-apple-system,system-ui,sans-serif;colo
 .tC .bb i{position:absolute;left:0;top:0;bottom:0;background:var(--red);box-shadow:0 0 6px rgba(255,46,77,.7)}
 .tC .ba{margin-bottom:2px}
 .tC .ba i{background:#F5F5F7;box-shadow:none}
+/* S19a: ikon AFK atas gaya B */
+.tB .wrap{position:relative}
+.iA{position:absolute;right:calc(50% + 23px);top:12px;width:13px;height:13px}
+.iB{position:absolute;right:calc(100% + 4px);top:-1px;width:18px;height:18px}
+.iC{margin:2.5px auto 0;display:flex;align-items:center;justify-content:center;gap:3px;font:700 8px Arial,Helvetica,sans-serif;color:#E8EAEE;
+  text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,1px 1px #000,-1px -1px #000}
+.iC svg{width:7px;height:7px;flex:none}
+.zoom.big{width:356px;height:150px}
+.zoom.big .z{left:53%;top:52%;transform:translate(-50%,-50%) scale(2.8)}
 .zoom{position:absolute;right:10px;bottom:10px;width:250px;height:110px;border:1px solid rgba(255,255,255,.18);
   background:radial-gradient(ellipse at 50% 80%,#22324f,#0b111e);overflow:hidden}
 .zoom .z{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%) scale(2.2);transform-origin:center}
@@ -79,6 +90,24 @@ body{position:relative;font-family:Inter,-apple-system,system-ui,sans-serif;colo
 const V = (new URLSearchParams(location.search).get('v') || 'A').toUpperCase();
 // tags=0: latar + watak tanpa nametag (tools/nametag_check/check.py lukis nametag kod sebenar di atasnya)
 const TAGS = new URLSearchParams(location.search).get('tags') !== '0';
+const AFK = (new URLSearchParams(location.search).get('afk') || '').toUpperCase();
+const AFK_NAMES = {A: 'IDLE ICON <b>A</b> &middot; LIKE ORIGINAL SA-MP', B: 'IDLE ICON <b>B</b> &middot; LAUNCHER TILE', C: 'IDLE ICON <b>C</b> &middot; TEXT + TIME'};
+const AFK_NOTES = {A: 'round black dot with two bars, left of the health bar', B: 'dark cut tile with red bars, left of the name',
+  C: 'AFK and how long, below the bars'};
+const AFK_TIME = {3: '2:15', 12: '0:08'};
+// dua palang jeda, dilukis sendiri
+function idle(id) {
+  if (!AFK || !(id in AFK_TIME))
+    return '';
+  if (AFK === 'A')
+    return '<svg class="iA" viewBox="0 0 26 26"><circle cx="13" cy="13" r="12.4" fill="#000"/><circle cx="13" cy="13" r="10" fill="#E3E1E3"/>' +
+      '<rect x="8" y="7.4" width="3.6" height="11.2" fill="#000"/><rect x="14.4" y="7.4" width="3.6" height="11.2" fill="#000"/></svg>';
+  if (AFK === 'B')
+    return '<svg class="iB" viewBox="0 0 36 36"><path d="M9 1H35V27L27 35H1V9Z" fill="#0B0609" fill-opacity=".92" stroke="#FF2E4D" stroke-width="1.6"/>' +
+      '<rect x="11" y="10" width="5" height="16" fill="#FF2E4D"/><rect x="20" y="10" width="5" height="16" fill="#FF2E4D"/></svg>';
+  return `<div class="iC"><svg viewBox="0 0 14 14"><rect x="1" y="1" width="4.4" height="12" fill="#FF2E4D" stroke="#000" stroke-width="1"/>` +
+    `<rect x="8.6" y="1" width="4.4" height="12" fill="#FF2E4D" stroke="#000" stroke-width="1"/></svg>AFK ${AFK_TIME[id]}</div>`;
+}
 const NAMES = {A: 'STYLE <b>A</b> &middot; OLD APP', B: 'STYLE <b>B</b> &middot; ORIGINAL SA-MP', C: 'STYLE <b>C</b> &middot; LAUNCHER ISLAND'};
 const NOTES = {A: 'Tektur name in player color, mono (id), slanted red health bar + white armour bar',
   B: 'bold name (id) with black outline, grey armour bar above, red health bar below',
@@ -108,8 +137,8 @@ function tag(p) {
   }
   if (V === 'B') {
     const bb = (cls, v) => `<div class="bb ${cls}"><i style="width:${v}%"></i></div>`;
-    return `<div class="tag tB"><div class="n" style="color:${p.c};text-align:center">${p.name} (${p.id})</div>` +
-      `<div class="bars">${p.ar > 0 ? bb('ba', p.ar) : ''}${bb('', p.hp)}</div></div>`;
+    return `<div class="tag tB"><div class="wrap"><div class="n" style="color:${p.c};text-align:center">${p.name} (${p.id})</div>` +
+      `<div class="bars">${p.ar > 0 ? bb('ba', p.ar) : ''}${bb('', p.hp)}</div>${idle(p.id)}</div></div>`;
   }
   const bb = (cls, v) => `<div class="bb ${cls}"><i style="width:${v}%"></i></div>`;
   return `<div class="tag tC" style="--c:${p.c}"><div class="pill"><span class="n" style="color:${p.c}">${p.name}</span>` +
@@ -123,8 +152,12 @@ for (const p of P) {
     html += tag(p).replace('class="tag', `style="left:${p.x}px;top:${head - 30}px" class="tag`);
 }
 document.getElementById('scene').innerHTML = html;
-document.getElementById('label').innerHTML = NAMES[V];
-document.getElementById('note').textContent = NOTES[V];
+document.getElementById('label').innerHTML = AFK ? AFK_NAMES[AFK] : NAMES[V];
+document.getElementById('note').textContent = AFK ? AFK_NOTES[AFK] : NOTES[V];
+if (AFK) {
+  document.querySelector('.zoom').classList.add('big');
+  document.querySelector('.zl').textContent = 'ZOOM x2.8';
+}
 document.getElementById('zoom').innerHTML = TAGS ? tag(P[0]) : '';
 </script>
 </body>
