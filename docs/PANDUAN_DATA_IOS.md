@@ -12,7 +12,8 @@
   masa build dari repo awam `kuzia15/samp-mobile` (GTA-2.10), tak masuk repo ni.
 - **Simpanan permainan dan tetapan GTA** (`GTASAsf*.b`, `gta_sa.set`, `Adjustable.cfg`): terus dalam folder MALAYCITY,
   macam folder `files/` Android.
-- **Log:** `MALAYCITY/log.txt` (run ni), `log_sebelum.txt` (run lepas), `fail.txt` (semua fail data yang enjin jumpa).
+- **Log:** `MALAYCITY/log.txt` (run ni), `log_previous.txt` ... `log_previous_5.txt` (lima run lepas), `crash.txt`, `files.txt` (semua fail data
+  yang enjin jumpa).
   Hantar sebagai **fail** (lampiran), bukan screenshot.
 
 ## Nota

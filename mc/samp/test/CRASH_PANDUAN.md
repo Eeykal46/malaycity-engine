@@ -8,7 +8,8 @@ sendiri), app mesti tunjuk **di mana** crash. Ini caranya.
 Setiap kali app crash, dua tempat ditulis serentak:
 - `Documents/crash.txt` (app Files > MalayCity > `crash.txt`): **tak dipadam** bila app dibuka semula. Setiap crash
   ditambah di hujung (lebih 512 KB = disimpan sebagai `crash_old.txt` masa app dibuka).
-- `log.txt` (hujung fail). Bila app dibuka semula, log tu jadi `log_sebelum.txt`.
+- `log.txt` (hujung fail). Bila app dibuka semula, log tu jadi `log_previous.txt`; lima run terakhir disimpan
+  (`log_previous_2.txt` ... `log_previous_5.txt`, yang paling lama nombor paling besar).
 
 Isi satu crash:
 - Baris `*** CRASH SIGSEGV (11), address 0x..., ... after the app started (masa), build N, iPhone...`: jenis crash,
@@ -27,7 +28,7 @@ Log permulaan (`log.txt`) ada baris `crash reports: function names exact` (nama 
 ## Bila crash, hantar
 
 1. Buka app Files > MalayCity.
-2. Hantar `crash.txt` + `log_sebelum.txt` (kalau app dah dibuka semula) atau `log.txt` (kalau belum).
+2. Hantar `crash.txt` + `log_previous.txt` (kalau app dah dibuka semula) atau `log.txt` (kalau belum).
 3. Tulis apa kau buat sebelum crash (contoh "taip /s8c langkah 6, pandu Sultan").
 
 ## Platform

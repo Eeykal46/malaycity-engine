@@ -26,7 +26,7 @@ Kiraan pemain di skrin utama ikut server yang kau taip.
 | Taip | Jadi apa |
 |---|---|
 | `/fpslimit 60` | had FPS, 20 sampai 120 |
-| `/pagesize 15` | bilangan baris chat, 5 sampai 20 (biasa 9). Panel kekunci turun sendiri di bawah chat |
+| `/pagesize 15` | bilangan baris chat, 5 sampai 20 (biasa 9). Deretan kekunci terbuka turun sendiri di bawah chat; tertutup, satu kekunci kekal di kiri chat, atas butang tembak kiri GTA |
 | `/f4` | pulau `Returning to class selection after next death`; mati seterusnya = pilih kelas. Sekali sahaja |
 | `/timestamp`, `/fontsize`, `/nametagstatus`, `/audiomsg`, `/headmove` | dari S19 dan sebelum tu, sekarang disimpan |
 
@@ -35,12 +35,12 @@ Kiraan pemain di skrin utama ikut server yang kau taip.
 | Benda | SA-MP PC | Client Android lama | Kita (S20) |
 |---|---|---|---|
 | Fail tetapan | `sa-mp.cfg` | `settings.ini` | `SAMP/sa-mp.cfg`, kunci sama; fail dari PC boleh disalin terus |
-| Had FPS | 20 sampai 90, biasa 48 | 20 sampai 120, biasa 60 | 20 sampai 120, biasa 60; skrin yang tentukan rentak bila boleh, jadi gerak sekata |
+| Had FPS | 20 sampai 90, biasa 48 | 20 sampai 120, biasa 60 | 20 sampai 120, biasa 60. Skrin 60 Hz tahan sendiri pada 60; skrin 120 Hz: app jadualkan setiap frame |
 | Baris chat | 10 sampai 20 | 6, ikut tetapan | 5 sampai 20, biasa 9 |
 | Kekunci F4 | ada, notis dalam chat | tiada | `/f4`, notis pulau |
 | Kunci yang telefon tak guna (`ime`, `multicore`, `directmode`, `audioproxyoff`, `nohudscale`) | ada | tiada | dibaca dan dikekalkan dalam fail, tiada kesan |
 
-Log telefon: `sa-mp.cfg read: fpslimit 60, pagesize 9, ...`, `setting pagesize=15`, `FPS limit 60, screen 120 Hz, the screen sets the pace`,
+Log telefon: `sa-mp.cfg read: fpslimit 60, pagesize 9, ...`, `setting pagesize=15`, `FPS limit 60, screen 120 Hz` (skrin 60 Hz: `... screen 60 Hz, the screen sets the pace`),
 `F4: class selection after the next death`, `network: server 203.0.113.10:7777, client 0.3.7, ...`.
 
 ## Uji (`/s20`)

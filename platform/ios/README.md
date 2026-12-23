@@ -20,7 +20,7 @@ Lapisan iOS (F1) + launcher (F2). Rancangan: `docs/PELAN_FASA.md`, `RANCANGAN_F1
 - `Documents/` (Files > On My iPhone > MALAYCITY): data yang launcher muat turun (`texdb/`, `models/`, `anim/`, `audio/`, `data/`, `fonts/`, `Text/`, `SAMP/`, `stream.ini` ...), tekstur PVR sahaja. `.mc_index.json`: indeks fail yang dah disahkan.
 - `Documents/SAMP/settings.ini`: tetapan launcher + nama pemain (bukan host/port/kata laluan).
 - Fail user GTA dalam folder yang sama (`Documents/`), macam folder `files/` Android: simpanan `GTASAsf*.b`, `gta_sa.set`, `Adjustable.cfg` (salinan awal dari server, `keep`).
-- `Documents/log.txt` (run ni), `log_sebelum.txt` (run lepas), `fail.txt` (semua fail data yang enjin jumpa).
+- `Documents/log.txt` (run ni), `log_previous.txt` ... `log_previous_5.txt` (lima run lepas), `crash.txt` (semua crash), `files.txt` (semua fail data yang enjin jumpa).
 - `Documents/gamedata/`, `Documents/save/`: cara lama, diabaikan.
 
 ## Build
