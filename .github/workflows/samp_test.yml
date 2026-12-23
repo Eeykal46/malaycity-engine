@@ -69,7 +69,7 @@ on:
   workflow_dispatch:
     inputs:
       phase:
-        description: "Quick test of one phase only, e.g. s13 (empty = full test, ~40 min)"
+        description: "Quick test of one phase only, e.g. s13; fuzz = only the fuzz job (empty = full test, ~40 min)"
         required: false
         default: ""
       sanitize:
@@ -85,6 +85,7 @@ concurrency:
 jobs:
   s1:
     runs-on: ubuntu-latest
+    if: ${{ inputs.phase != 'fuzz' }}
     # S18 ambil ~41 min (bot Test_D ~33 min); 55 supaya fasa seterusnya (S19, S20) muat
     timeout-minutes: 55
     env:
@@ -1293,7 +1294,7 @@ jobs:
   # AddressSanitizer + UndefinedBehaviorSanitizer. Tiada paket dari server boleh jatuhkan client atau rosakkan memori.
   fuzz:
     runs-on: ubuntu-latest
-    if: ${{ !inputs.phase }}
+    if: ${{ !inputs.phase || inputs.phase == 'fuzz' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

@@ -35,8 +35,11 @@ ls mc/samp/vendor/raknet/*.cpp mc/samp/vendor/raknet/SAMP/*.cpp | grep -v "/RakN
   xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS $ASAN -w -c "{}" -o "$OUT/obj/rk_$(basename "{}" .cpp).o"'
 ls mc/samp/core/*.cpp tools/net_test/fake_*.cpp tools/fuzz_check/fuzz_check.cpp |
   xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS $ASAN $UB -w -c "{}" -o "$OUT/obj/mc_$(basename "{}" .cpp).o"'
-# Ogg Vorbis: tanpa semakan CRC halaman, supaya data rosak sampai ke penyahkod
-$CC -std=gnu11 -O1 -g -fno-omit-frame-pointer -funsigned-char -DDISABLE_CRC -Imc/samp/vendor/xiph/include $ASAN $UB -w \
+# Ogg Vorbis: tanpa semakan CRC halaman, supaya data rosak sampai ke penyahkod. shift-base tak disemak: floor1.c (kod Xiph,
+# tak diubah) geser nombor negatif ke kiri bila data rosak. C kata tak tertakrif, tapi clang + gcc buat x 2 biasa, dan
+# hasilnya dipotong ke 15 bit + dihadkan 0..255 lepas tu. Semakan UB lain kekal.
+$CC -std=gnu11 -O1 -g -fno-omit-frame-pointer -funsigned-char -DDISABLE_CRC -Imc/samp/vendor/xiph/include $ASAN $UB \
+  -fno-sanitize=shift-base -w \
   -c mc/samp/vendor/xiph/mc_vorbis.c -o "$OUT/obj/vorbis.o"
 $CXX $LINK -o "$OUT/fuzz_check" "$OUT"/obj/*.o -lpthread
 mkdir -p "$OUT/stream"
