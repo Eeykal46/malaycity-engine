@@ -69,7 +69,7 @@ on:
   workflow_dispatch:
     inputs:
       phase:
-        description: "Quick test of one phase only, e.g. s13 (empty = full test, ~28 min)"
+        description: "Quick test of one phase only, e.g. s13 (empty = full test, ~40 min)"
         required: false
         default: ""
       sanitize:
@@ -77,7 +77,7 @@ on:
         required: false
         default: ""
 
-# push baru batalkan ujian penuh lama (~28 min) yang belum siap; ujian satu fasa ada kumpulan sendiri
+# push baru batalkan ujian penuh lama (~40 min) yang belum siap; ujian satu fasa ada kumpulan sendiri
 concurrency:
   group: samp-test-${{ github.ref }}-${{ inputs.phase }}-${{ inputs.sanitize }}
   cancel-in-progress: true
@@ -85,7 +85,7 @@ concurrency:
 jobs:
   s1:
     runs-on: ubuntu-latest
-    # S17 ambil ~38 min (bot Test_D ~32 min); 55 supaya fasa seterusnya (S18, S19, ...) muat
+    # S17 ambil ~40 min (bot Test_D ~32 min); 55 supaya fasa seterusnya (S18, S19, ...) muat
     timeout-minutes: 55
     env:
       GH_TOKEN: ${{ github.token }}

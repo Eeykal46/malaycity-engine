@@ -1,6 +1,6 @@
 #!/bin/bash
 # Bash, tools/net_test/phase_test.sh, Linux (CI .github/workflows/samp_test.yml, lepas langkah bina + server open.mp).
-# Uji SATU fasa sahaja (3-5 minit; ujian penuh ~33 minit): server open.mp + bot Test_D spawn, taip /<fasa>, /q. Kalau
+# Uji SATU fasa sahaja (3-5 minit; ujian penuh ~40 minit): server open.mp + bot Test_D spawn, taip /<fasa>, /q. Kalau
 # fail <fasa>.walker ada, bot kedua MC_Walker (berjalan dalam bulatan) masuk dulu dengan semakannya sendiri.
 # Jalankan dari CI: Actions > SA-MP test > Run workflow > phase = s13.
 #

@@ -1,9 +1,13 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S16 kamera + spectate: siap 23 Dis pagi, CI f3ec07b lulus** (`mc/samp/test/S16_PANDUAN.md`, `/s16`;
-teras `camera.cpp`, `spectate.cpp`, `camera_target.cpp`; jambatan `camera_gta.cpp`, `spectate_gta.cpp`; pintu #139 + #140; 140
-pintu, 75 fail). **S16 habis.** Seterusnya **S17** bunyi + lain (keputusan user 16 Dis: semua fasa dulu, uji telefon sekali di
-hujung). S15 zon geng + label 3D + sempadan dunia: siap 23 Dis pagi, CI b662f9e lulus
+**Fasa sekarang:** F4 SA-MP **S17 bunyi + lain: siap 23 Dis petang, CI 3707056 lulus** (`mc/samp/test/S17_PANDUAN.md`, `/s17`;
+teras `sounds.cpp`, `audio_stream.cpp`, `http_stream.cpp`, `audio_decoder.cpp`; jambatan `sound_gta.cpp`, `audio_out.cpp`; pustaka
+`dr_mp3`, `libogg` + `libvorbis`; pintu #141 sampai #144; 144 pintu, 79 fail). **S17 habis.** Seterusnya **S18** menu GTA + actor
+(keputusan user 16 Dis: semua fasa dulu, uji telefon sekali di hujung).
+**Perlu dari user (bila-bila):** fail `audio/SFX/SCRIPT.osw` + `SCRIPT.osw.idx` (data GTA SA mobile 2.10) dalam hosting + manifest launcher,
+kalau tak PlayerPlaySound 2000 ke atas dan radio polis senyap.
+S16 kamera + spectate: siap 23 Dis pagi, CI f3ec07b lulus (`mc/samp/test/S16_PANDUAN.md`, `/s16`; teras `camera.cpp`, `spectate.cpp`,
+`camera_target.cpp`; jambatan `camera_gta.cpp`, `spectate_gta.cpp`; pintu #139 + #140). S15 zon geng + label 3D + sempadan dunia: siap 23 Dis pagi, CI b662f9e lulus
 (`mc/samp/test/S15_PANDUAN.md`, `/s15`; teras `gang_zones.cpp`, `labels.cpp`, `world_bounds.cpp`; jambatan `gang_zone_gta.cpp`,
 `world_bounds_gta.cpp`, label dalam `nametags_gta.cpp`; pintu #138). **S15 habis.**
 S14d dunia SA-MP bersih + semakan semula S0 sampai S14: siap 23 Dis pagi, CI 8c87988 lulus
@@ -60,7 +64,7 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 23 Dis 2026 12:03 (S16 kamera + spectate siap, CI f3ec07b lulus; seterusnya S17 bunyi + lain)
+**Kemas kini terakhir:** 23 Dis 2026 15:04 (S17 bunyi + lain siap, CI 3707056 lulus; seterusnya S18 menu GTA + actor)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -190,7 +194,8 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 | SA-MP S14d + semakan semula S0-S14 (`docs/AUDIT_S0_S14.md`; pintu #54-#137; `engine_limits_gta.cpp`, `frame_rate_gta.cpp`, `engine_gta.cpp`, `ground_gta.cpp`, `head_look_gta.cpp`, `weather_gta.cpp`, `remote_driver_gta.cpp`, `remote_body_gta.cpp`) | siap (CI 8c87988), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
 | SA-MP S15 zon geng + label 3D + sempadan dunia (`gang_zones.cpp`: 108 / 120 / 121 / 85, pemotongan radar; `labels.cpp`: 36 / 58, titik + jarak + LOS; `world_bounds.cpp`: 17; `gang_zone_gta.cpp`, `nametags_gta.cpp`, `world_bounds_gta.cpp`; garis hitam teks dalam atlas fon; pintu #138) | siap (CI b662f9e), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
 | SA-MP S16 kamera + spectate (`camera.cpp`: 82 / 81; `spectate.cpp`: 124 / 126 / 127 + 212 + 203; `camera_target.cpp`: 170 / 168; `camera_gta.cpp`, `spectate_gta.cpp`; pintu #139 + #140) | siap (CI f3ec07b), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
-| SA-MP S17-S20 + M1-M5 (`docs/SENARAI_SAMP.md`, `docs/SAMP_TERTINGGAL.md` G) | belum | belum | belum |
+| SA-MP S17 bunyi + lain (`sounds.cpp`: 16 / 112; `player_state.cpp`: 33; `audio_stream.cpp` + `http_stream.cpp` + `audio_decoder.cpp`: 41 / 42; `sound_gta.cpp`, `audio_out.cpp`; `mc/samp/vendor/dr_mp3`, `xiph`; pintu #141-#144) | siap (CI 3707056), tunggu uji akhir | belum build (kod + pintu sama; tambah satu fail C `vendor/xiph/mc_vorbis.c`) | belum (F6; soket Windows ditulis) |
+| SA-MP S18-S20 + M1-M5 (`docs/SENARAI_SAMP.md`, `docs/SAMP_TERTINGGAL.md` G) | belum | belum | belum |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -282,16 +287,30 @@ rosak, sempadan, panel kerusi); pintu #139 = kamera ikut objek + butang penonton
 jalan kaki GTA terima ped pemain lain. Lain dari PC (sengaja): 158 dalam frame sama dengan 124 dikekalkan; 81 lepas pandangan
 kosong = kamera bebas; 212 dihantar terus bila kekunci berubah; kayu bedik 212 = -128 / 0 / 128.
 open.mp: DestroyVehicle kenderaan yang ditonton = server sendiri hantar 124 (0).
-Fasa seterusnya: **S17** bunyi + lain (`docs/SENARAI_SAMP.md` bahagian S17, 8 item). Format open.mp `core.hpp`: 16 PlayerPlaySound (u32
-bunyi, vec3), 41 PlayAudioStreamForPlayer (u8 panjang + URL, vec3, f32 jarak, u8 guna kedudukan), 42 StopAudioStream (kosong), 112
-PlayCrimeReport (u16 suspek, u32 dalam kenderaan, u32 model, u32 warna, u32 jenayah, vec3), 33 SetPlayerShopName (32 huruf), 96 SCMEvent
-(mod kenderaan S8a sudah ada; tinggal selebihnya).
-Rujukan S17: nota PC repo `ghosty2004/sa-engine`, folder `samp-rs/docs` (`phase3/m9-notes.md` audio penuh: 16 = 0 berhenti, 1 senyapkan bunyi
-cuaca, < 1000 lagu misi khas, < 2000 arahan 018C, lain 03CF / 03D7 / 03D0 / 03D1; `re/subsystems/ui-chat-audio.md` 41 + 42;
-`re/subsystems/player-state.md` 16, 33, 112, 96), client lama `net/scriptrpc.cpp` 1639 (PlayServerSound), 2010 (aliran), 2139 (nama kedai),
-2198 (laporan jenayah) + `audiostream.cpp` (BASS, 206 baris). BASS berlesen: kita perlu dekoder sendiri (MP3 / OGG / AAC) atas
-OpenAL Soft `platform/shared/openal`, muat turun HTTP + ICY ("SA-MP/0.3"), senarai main PLS / M3U, kelantangan ikut radio GTA: radio x
-7000 (dengan kedudukan x 8000 x (1 - jarak / had)), 0 dalam menu jeda. `game::play_sound(id)` sudah ada (pilih kelas 1052 / 1053).
+**S17 bunyi + lain siap 23 Dis petang, CI 3707056 lulus** (PAWN 51262433848 amx 17632053365, SA-MP test 51265311954, s17 51265309953, address 51265313825 +
+thread 51265316651, iOS 51265311638 IPA 17635624740 dSYM 17636272706, GTA code 51265311650, radio internet sebenar 51265319449; `mc/samp/test/S17_PANDUAN.md`).
+Cara jalan audio stream: satu thread latar setiap stream (paling banyak 4, `shared_ptr<Session>`; henti = tanda sahaja, thread game tak
+pernah tunggu) → `HttpStream` → `AudioDecoder` → ketul PCM 100 ms (5 s) → `audio_out_write` (48 penimbal OpenAL). Mula selepas 1 s bunyi,
+isi semula 2 s kalau kering. Lain dari PC (sengaja): tajuk = pulau notifikasi, tiada baris chat; radio kenderaan hidup semula bila
+stream habis; radio putus disambung semula 1, 2, 3, 5, 10, 20 s.
+Fakta GTA mobile: `StartRadio(-1)` tulis di luar jadual stesen (guna `StopRadio(NULL, true)`); `LoadShop("bought")` biar jam game
+tergantung (ditolak); pek lagu yang tiada = crash / pengurus lagu tersekat (pintu #143, #144). open.mp hantar teks saiz tetap (33, dan 76
+menu S18) dengan **bait sampah selepas penamat**: baca sampai penamat sahaja.
+**Alat baru:** `tools/gta_harness/sound_check.cpp` (kod bunyi GTA sebenar), `tools/audio_out_check` (OpenAL Soft game campur ke memori),
+`tools/stream_check` (server radio dalam ujian), `tools/net_test/radio_server.py` + baris `%radio` dalam fail fasa, phase `s17radio`.
+Fasa seterusnya: **S18** menu GTA + actor (`docs/SENARAI_SAMP.md` bahagian S18, 13 item). **Menu ada rupa di skrin: tunjuk demo gambar dulu,
+user pilih, baru tulis kod** (menu GTA asli `CMenuSystem` `Code/FrontEnd/MenuSystem.cpp`, atau mcui macam client lama).
+Format open.mp `menu.hpp`: 76 PlayerInitMenu (u8 id, u32 dua lajur, 32 bait tajuk, f32 x, f32 y, f32 lebar 1, [f32 lebar 2 kalau dua lajur],
+u32 boleh pilih, 12 x u32 baris hidup, 32 bait kepala lajur 1, u8 bilangan, n x 32 bait, [kepala + bilangan + baris lajur 2]), 77 show (u8),
+78 hide (u8), balas 132 (u8 baris) / 140 (kosong), reliable, menu tutup sendiri satu frame selepas pilih / keluar. `actor.hpp`: 171 (u16
+id, u32 skin, vec3, f32 sudut, f32 nyawa, u8 kebal), 172 (u16), 173 (u16, str8 pustaka, str8 nama, f32 delta, 4 bit loop / lockx / locky /
+freeze, u32 masa), 174 (u16), 175 (u16, f32), 176 (u16, vec3), 178 (u16, f32), balas 177 (1 bit, u16 actor, f32 rosak, u32 senjata, u32
+bahagian badan).
+Rujukan S18: nota PC `ghosty2004/sa-engine` `samp-rs/docs`: `re/subsystems/ui-chat-audio.md` 474-545 (76 / 77 / 78 / 132 / 140),
+`phase3/m8a-notes.md` (menu), `phase3/trace-notes.md` 1204-1228 + `phase3/m6-notes.md` 64 (actor: ped jenis 5, z - 1, nyawa 0 = jatuh mati
+dengan kepala, 177 tak didarab dan rosak dibatalkan, 206 hit_type 0, 204 target_actor), client lama `malaycity/mc_ui.cpp` 218-560 + 1125
+(menu dalam mcui), `net/actorpool.cpp`, `net/scriptrpc.cpp` 1886-1990, `net/netrpc.cpp` 1430-1450, `net/localplayer.cpp` 2210. Ped pemain
+lain kita (`remote_gta.cpp`) boleh jadi asas ped actor.
 **S14 pickup + checkpoint + peta siap 22 Dis petang, CI 5912654 lulus** (PAWN 51025448756 amx 17533615287, SA-MP test
 51031802977 pada d557bbf, uji satu fasa s14 51024582420, iOS 51025448615 IPA 17533666356 dSYM 17532319123;
 `mc/samp/test/S14_PANDUAN.md`, `/s14`): pickup = pickup GTA
@@ -691,3 +710,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 22-23 Dis 2026 | chat lain (seterusnya) | 19:02 user "buat s14d dan check semua balik dari season awal sampai sekarang , apa lagi yang tak cukup dan apa lagi yang masalah atau bug , kaji lebih dalam, pastu fix semua , s15 nanti semua dh siap dulu s14", 19:50 "sambung balik" → **S14d + semakan semula S0-S14 siap, S14 habis**. Dibaca semula: semua teras + jambatan + pintu SA-MP, 384 tampalan PC, nota bongkar PC (docs/re + docs/phase3 sa-engine), R5, client lama, open.mp, source GTA 2.10. Jumpa + baiki lebih 100 perkara (`docs/AUDIT_S0_S14.md`), pintu 53 → 137 dalam 74 fail; punca paling besar: bendera kalis rosak pada ped pemain lain (OnPlayerGiveDamage tak pernah dihantar; CI tak nampak sebab game palsu). 23 Dis 00:50 "sambung balik" → pusingan kedua: setiap peraturan GTA "pemain sahaja" (`IsPlayer`, `GetPlayerData`, `STATUS_PLAYER`) disemak untuk pemain lain (hon, bunyi heli, berenang, panjat, tumbuk, pisau, isi semula, kena tembak). Jambatan baru engine_limits / frame_rate / engine / ground / head_look / weather / remote_driver / remote_body_gta; ujian baru tools/audit_check + tools/fuzz_check (RakNet lama: 2 lubang memori ditutup, `std::atomic` untuk ARM). CI **8c87988**: SA-MP test 51141917676 (5 bot 0 gagal, job `fuzz` lulus), satu fasa s14 dengan pengesan memori 51141120611 (address) dan thread 51141935061 (0 amaran), iOS 51141917620 (unit gagal 0, IPA 17583192052, dSYM 17581404707), PAWN 51077703936 (amx 17555111390; `mc_test.pwn` tak berubah sejak itu). Seterusnya S15 |
 | 23 Dis 2026 | chat lain (sambung) | 07:29 user "sambung" → **S15 zon geng + label 3D + sempadan dunia siap, S15 habis**. Rujukan: open.mp NetCode gangzone / textlabel / core.hpp, nota sa-engine docs/re world-entities.md + ui-rendering.md + docs/phase3 trace-notes.md / m8b-notes.md / fixa-notes.md (lompat di sempadan), R5 net/gangzonepool.cpp + game/entity.cpp, client lama net/gangzonepool.cpp + textlabelpool.cpp + localplayer.cpp McEnforceWorldBounds; source GTA Radar.cpp (DrawAreaOnRadar, ClipRadarPoly, DrawRadarMask), MobileMenuMap.cpp, Ped.cpp UpdatePosition (laju ped berdiri ditulis semula dari animasi), TaskJumpFall.cpp, TaskPlayer.cpp. Kod: teras baru gang_zones / labels / world_bounds, `label_layout` + garis hitam dalam atlas (`font.cpp`, nametag lama lawan baru beza paling besar 2 / 255 pada 5 saiz skrin, semakan demo Chrome lulus), jambatan baru gang_zone_gta + world_bounds_gta, nametags_gta (draw_labels), vehicle_gta (vehicle_point), pintu #138 (138 pintu, 75 fail). Ujian: /s15 17 langkah, phase/s15.client + .server, `order:` baru dalam samp_test, tools/label_check 46 semakan luar talian, tools/zone_check (jambatan zon sebenar lawan rujukan piksel, 4 babak), benih fuzz S15 (300 saat, 0 masalah). CI: s15 satu fasa lulus kali pertama; ujian penuh 5877cf4 dan b84c5e6 gagal satu semakan sama (skrip ujian: label MC_Walker 5 m, lepas tu bot berdiri di belakang kamera Test_D) → skrip letak bot depan kamera, ujian satu fasa kini boleh dua bot (`phase/<fasa>.walker`, berguna untuk S16 spectate); **b662f9e**: SA-MP test 51215253314, s15 dua bot 51216037972, address 51216052518 + thread 51216067558, iOS 51209226333 pada b84c5e6, kod app sama (unit gagal 0, IPA 17610608191, dSYM 17611810658; ulangan 51215253370 pada b662f9e beratur, GitHub tiada mesin Mac kosong), PAWN 51215253330 (amx 17614345076). Belum uji telefon. Seterusnya S16 kamera + spectate. |
 | 23 Dis 2026 | chat lain (sambung) | 09:43 user "sambung" → **S16 kamera + spectate siap, S16 habis**. Rujukan: open.mp NetCode core.hpp + player_impl.hpp / player_pool.hpp, nota sa-engine player-state.md + remote-players-sync.md + trace-notes.md / feata-notes.md, client lama localplayer.cpp ToggleSpectating / ProcessSpectating / UpdateCameraTarget + scriptrpc.cpp; source GTA Camera.cpp (CamControl, Process_FollowPed_SA, TakeControl, VectorMoveLinear, ProcessScriptedCommands), TouchInterface.cpp, Pad.cpp, Collision.cpp, Ped.cpp Teleport. Kod: teras baru camera / spectate / camera_target, jambatan baru camera_gta + spectate_gta, pintu #139 + #140 (140 pintu, 75 fail). Ujian: /s16 18 langkah dengan dua bot (Test_D menonton MC_Walker), phase/s16.client + .walker + .server, tools/spectate_check 93 semakan luar talian (atas game palsu ujian fuzz), benih fuzz S16 (310 saat, 0 masalah), kamera palsu game palsu kini ikut skrip kamera; **alat baru tools/gta_harness**: semua unit GTA sebenar dengan pintu + jambatan sebenar dikompil x86_64 dan dijalankan tanpa telefon / data, camera_check 60 semakan (ikut pemain berlari, tetap, sisi, kereta 20 m/s, dinding, kamera terbang, keluar dari kereta, menonton masa mati, kill cam dengan CGameLogic sebenar, butang, sasaran kamera); jambatan sengaja dirosakkan = ujian gagal (tanpa pengawal kamera memanjat 4 km). CI: s16 kali pertama gagal 2 semakan sebab skrip ujian (open.mp hentikan mod tonton sendiri bila kenderaan dimusnahkan; aim palsu tak ikut kamera skrip) → dibaiki; semakan kedua jumpa 2 masalah client yang dibaiki: pemain yang ditonton spawn semula dalam satu frame (kamera hilang sasaran), kill cam yang tamat sebelum aliran mati GTA habis (nyawa 0 = mati kedua, GTA hidupkan sekali lagi); **f3ec07b**: SA-MP test 51237909201, s16 dua bot 51237907425, address 51238642085 + thread 51238645181, iOS 51237909209 (unit gagal 0, IPA 17623302677, dSYM 17621724895), GTA code 51237909264, PAWN 51237909193 (amx 17623665488). Belum uji telefon. Seterusnya S17 bunyi + lain. |
+| 23 Dis 2026 | chat lain (sambung) | 12:21 user "sambung" → **S17 bunyi + lain siap, S17 habis**. Rujukan: open.mp NetCode core.hpp + player_impl.hpp, nota sa-engine m9-notes.md + trace-notes.md (Audio TRACE-8) + feata-notes.md FEAT-9, client lama audiostream.cpp + scriptrpc.cpp + game.cpp; source GTA AEScriptAudioEntity, AERadioTrackManager, AEAmbienceTrackManager, AEPoliceScannerAudioEntity, AEWeatherAudioEntity, AEMP3TrackLoader, shopping.cpp. Kod: teras baru sounds / audio_stream / http_stream / audio_decoder, jambatan baru sound_gta + audio_out, pustaka baru dr_mp3 0.7.5 + libogg + libvorbis (satu unit C mc_vorbis.c), pintu #141 sampai #144 (144 pintu, 79 fail). SCMEvent 96 disemak: sudah siap sejak S8a. Ujian: /s17 18 langkah dengan server radio kecil, tools/stream_check 153 semakan (juga dengan ASan, UBSan, TSan), stream_fuzz 680 saat + fuzz teras 303 saat 0 masalah, tools/audio_out_check 42 semakan atas OpenAL Soft game sebenar, tools/gta_harness sound_check 46 semakan atas kod bunyi GTA sebenar. Ujian jumpa + dibaiki: nama kedai dari server open.mp ada bait sampah selepas penamat (mula-mula ditolak), log dari dua thread berebut satu indeks, stesen radio yang pemain pilih hilang lepas stream, radio kenderaan berbunyi sekejap antara dua stream, lagu GTA dari server (1187 dan kawan-kawan) main terus lepas putus, slider radio telefon (lalai 80 = faktor 1.25) tak bergerak antara 64 dan 100, baki giliran bunyi bawah 1 ms dikira kosong (semakan CI gagal sekali-sekala). **3707056**: SA-MP test 51265311954, s17 51265309953, address 51265313825 + thread 51265316651, iOS 51265311638 (unit gagal 0, IPA 17635624740, dSYM 17636272706), GTA code 51265311650, PAWN 51262433848 (amx 17632053365), radio internet sebenar 51265319449. Belum uji telefon. Seterusnya S18 menu GTA + actor. |

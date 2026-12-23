@@ -2751,3 +2751,31 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   (unit gagal 0, IPA 17623302677, dSYM 17621724895), GTA code 51237909264, PAWN 51237909193 (amx 17623665488).
 - BELUM: uji telefon; ujian lawan server SA-MP asal (dihalang mod auto, perlu kebenaran user, "sambung" sahaja bukan kebenaran).
 - Seterusnya: S17 bunyi + lain (16, 41, 42, 112, 33, 96); fakta + rujukan dalam SAMBUNG.md.
+
+=== 23 Dec 2026 15:04 MYT | eeeykal46 (sambung) | S17 bunyi + lain siap ===
+- User 12:21 "sambung" -> S17 (16, 41, 42, 112, 33, 96 + nama kedai + radio polis). 8 item siap, S17 habis. Tiada UI baru: tajuk lagu
+  guna pulau notifikasi sedia ada ("Now playing: <lagu>" + nama stesen).
+- DATA YANG TIADA: manifest launcher (dibaca 23 Dis) cuma ada audio/SFX FEET, GENRL, PAIN_A. SCRIPT.osw + SCRIPT.osw.idx tiada, jadi
+  PlayerPlaySound 2000 ke atas dan radio polis senyap (log tulis sebabnya). Tambah fail ke hosting = terus jalan, kod tak perlu tukar.
+- bass.dll berlesen, tak boleh dipakai. Ganti: dr_mp3 (MP3) + libogg / libvorbis Xiph (OGG) + pembaca WAV sendiri. Dokumen
+  open.mp: format sah = mp3 + ogg/vorbis (+ senarai main .pls). AAC / Opus / FLAC / https / HLS tak main; sebab ditulis dalam log.
+- Thread game tak pernah tunggu internet. Satu thread latar setiap stream; henti = tanda, thread habis sendiri.
+- Kuat: radio GTA x 0.7, atau di satu tempat x 0.8 x (1 - jarak / had). Slider radio 0 = stream tak dimulakan (macam PC).
+- Radio kenderaan: GTA mobile StartRadio(-1) macam PC = tulis di luar jadual. Guna StopRadio(NULL, true) setiap frame, stesen yang
+  pemain pilih disimpan dalam kenderaan dulu, dan dihidupkan semula bila stream habis.
+- open.mp hantar SetPlayerShopName sebagai 32 bait TANPA dikosongkan: bait selepas penamat ialah sampah. Ujian tempatan (bait 0) lulus,
+  server sebenar gagal, baru nampak. Sama akan jadi untuk teks menu S18 (76).
+- Slider bunyi GTA mobile 0..100 dibahagi 64 (lalai 80 = 1.25, bukan 0..1 macam PC): kuat stream guna faktor penuh, had 1 di hujung.
+- Bunyi skrip 1062, 1068, 1076, 1097, 1183, 1185, 1187 ... = LAGU yang main sampai nombor "stop": dihentikan bila putus / gmx.
+- LoadShop("bought") dalam GTA biar jam game tergantung: nama tu ditolak.
+- Pek lagu yang tiada dalam telefon: GTA baca penunjuk kosong (pintu #143) dan pengurus lagu tersekat selama-lamanya (pintu #144).
+- Baki giliran bunyi mesti dibundarkan KE ATAS: 0.4 ms jadi 0 = lagu kadar sampel lain ditolak satu frame, semakan CI gagal kira-kira
+  1 dalam 8 kali.
+- Radio internet sebenar (phase s17radio, dari mesin CI): SomaFM + Radio Paradise bunyi 0.1 sampai 0.2 saat lepas diminta, tajuk betul.
+- mc_samp_log dipanggil dari dua thread: indeks baris log untuk laporan crash kini atomic (TSan jumpa).
+- gta_harness: menu utama GTA dianggap terbuka selagi FrontEndMenuManager.m_MainMenu tak dimatikan (lagu suasana tak mula).
+- OpenAL Soft game boleh campur bunyi ke memori (alcLoopbackOpenDeviceSOFT): cara uji bunyi tanpa telinga dan tanpa telefon.
+- CI: 3707056 lulus: SA-MP test 51265311954, s17 51265309953 + address 51265313825 + thread 51265316651, iOS 51265311638 (unit gagal 0, IPA 17635624740,
+  dSYM 17636272706), GTA code 51265311650, PAWN 51262433848 (amx 17632053365), radio internet sebenar 51265319449.
+- BELUM: uji telefon; ujian lawan server SA-MP asal (dihalang mod auto, perlu kebenaran user, "sambung" sahaja bukan kebenaran).
+- Seterusnya: S18 menu GTA + actor. Menu = UI, tunjuk demo gambar dulu. Fakta + rujukan dalam SAMBUNG.md.
