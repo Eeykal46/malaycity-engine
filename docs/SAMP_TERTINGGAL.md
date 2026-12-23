@@ -135,6 +135,7 @@ Siap dalam S14: pickup rawak rumah berperabot (`Interior_c::AddPickups`) + buang
 |---|---|---|
 | I1 | Crash model keretapi, crash objek tulang, skrin hitam | Dibaiki (`9865765`), ujian `tools/gta_harness/entity_check.cpp`; skrin hitam tunggu sah di telefon |
 | I2 | Butang sentuh GTA di belakang takuk / pulau dinamik | Dibaiki: pintu #150, `touch_layout.h`. Kalau pemain simpan susun atur sendiri dalam GTA (`Adjustable.cfg`), kedudukan dia dipakai terus |
+| I2b | Teks chat dibesarkan sendiri oleh iPhone (1.6 kali), butang launcher di bawah pulau dinamik | Dibaiki (`e4f971c`): dijumpa oleh `tools/ios_screen_check` (WebKit iOS sebenar), tak nampak dalam Chrome |
 | I3 | TextDraw server di hujung kiri / kanan skrin | Kekal penuh skrin macam SA-MP PC (640 x 448 diregang). Teks dalam ~36 unit dari tepi boleh kena takuk di sisi takuk sahaja. **Tengok di server sebenar dulu**; kalau mengganggu: petakan x ke kawasan selamat dalam `textdraw_layout` + `textdraw_hit_rect` (kotak yang penuh skrin mesti kekal sampai ke tepi) |
 | I4 | Menu jeda GTA asal ("Back" di bucu kanan bawah) | Ikut GTA asal, boleh ditekan; tak diubah |
 

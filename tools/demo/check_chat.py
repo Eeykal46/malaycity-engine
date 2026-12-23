@@ -132,13 +132,14 @@ async def main(out):
         sheet.paste(picture.convert("RGB").crop((0, 0, W * SCALE, 215 * SCALE)), (0, 215 * SCALE * i))
     sheet.resize((W * 3 // 2, 215 * 9 // 2), Image.LANCZOS).save(os.path.join(out, "chat_options.png"))
     for (ts, k), o in zip(((1, 1.0), (1, 0.625), (1, 1.625), (0, 1.0)), options):
-        good = (abs(o["size"] - 10 * k) < 0.1 and abs(o["line"] - 10.58 * k) < 0.2 and abs(o["height"] - 95.22 * k) < 0.5 and
+        good = (abs(o["size"] - 10 * k) < 0.1 and abs(o["line"] - 10.58 * k) < 0.2 and abs(o["height"] - 9 * o["line"]) < 0.5 and
                 abs(o["last"] - o["bottom"]) < 1 and o["colour"] == "rgb(255, 255, 255)" and
                 (re.fullmatch(r"\[\d\d:\d\d:\d\d\] ", o["stamp"]) is not None if ts else o["stamp"] == ""))
         print(f"time stamps {'on' if ts else 'off'}, size x{k}: {'OK' if good else 'FAIL'} {o}")
         ok = ok and good
     for is_open, ps, fs, height, gap, bottom in pages:
-        want = min(10.58 * ps * (16 + 2 * fs) / 16, H - 9 - 89)
+        line = 10.578 * (16 + 2 * fs) / 16
+        want = line * min(ps, int((H - 9 - 89) / line + 0.01))  # baris penuh sahaja
         shoot = 0.5513 * H - 0.031875 * W  # tepi atas butang tembak kiri GTA (tools/layout_check/gta_buttons.py)
         place = 5.78 if is_open else min(5.78, shoot - 39 - (46 + want))
         good = abs(height - want) < 0.5 and abs(gap - place) < 0.3 and bottom <= (H - 1 if is_open else shoot)

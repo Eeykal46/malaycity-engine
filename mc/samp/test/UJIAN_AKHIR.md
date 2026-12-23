@@ -43,6 +43,7 @@ server + gambar skrin. Untuk asingkan punca: benda yang sama pada server ujian k
 | 23 Dis 23:05 | build 154, `play.uifserver.net:7776` | Sambung OK, chat + kill feed jalan. Crash masa server cipta keretapi | GTA buang model gerabak dari memori semasa keretapi dibina. `model_gta.cpp` pegang model sampai entiti siap (`9865765`) |
 | 23 Dis 23:09 | build 154 | **Skrin hitam** (UI kita nampak, gambar GTA tidak) + crash masa melukis | Objek tulang pemain dipadam semasa GTA melukis: kini hujung `CGame::Process` sahaja (pintu #46) |
 | 23 Dis 23:28 | build 154, rakaman skrin | Gambar hilang tepat pada frame pertama yang guna cara papar baru S20 (`presentRenderbuffer:afterMinimumDuration:`); HUD GTA pun hitam, jadi bukan pudar | Papar biasa SDL dipakai balik. **Belum disahkan di telefon.** Log baru tulis sendiri: `picture: 14 of 15 points lit` atau `BLACK, 0 of 15` |
+| 24 Dis 03:03 | build 162 (`e4f971c`) diberi | tunggu jawapan user | Selain di atas: teks chat 1.6 kali terlalu besar, butang GTA + launcher di bawah takuk |
 
 Nombor app seterusnya dan jawapan user: tambah baris di sini.
 

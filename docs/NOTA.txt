@@ -2893,3 +2893,18 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   (kumpulan concurrency sama); dibetulkan.
 - CI: iOS 51387026447 (IPA 17684634097), GTA code 51387026514 (camera, sound, actor, entity, touch), SA-MP test 51386328183, Layout 51391615898.
 - Seterusnya: jawapan user untuk build 159: gambar keluar -> sambung UJIAN_AKHIR.md langkah 3; hitam / crash -> log.txt + crash.txt.
+
+=== 24 Dec 2026 03:27 MYT | eeeykal46 (sambung) | build 162 diberi; dua pepijat layout yang cuma nampak pada iOS sebenar ===
+- Simulator iPhone / iPad (Mac Intel GitHub, iOS 26.5, ~15 minit setiap dua peranti): mcui 16 keadaan + launcher 8 skrin diukur dalam WebKit iOS sebenar
+  dengan lapisan app sendiri (MCUiOverlay.swift). fitScreen() jalan di iPad (halaman 731x480 pada iPad mini, 640x480 pada iPad Pro 13).
+- Jumpa 1: teks chat 1.6 kali terlalu besar. Sama dengan gambar telefon user 23:09 (51 piksel sebaris pada skala 3 = 17 titik, reka bentuk 10.58). Punca:
+  pembesaran teks automatik iOS untuk kotak lebih lebar dari 390 titik. text-size-adjust:100% dalam mcui + launcher. Chat kini 9 baris macam gambar yang dia
+  pilih, tulisan lebih kecil dari yang dia nampak dalam build 154; /fontsize -3..5 kalau dia nak besar.
+- Jumpa 2: iPhone 17 Pro Max: butang bunyi + tutup launcher di bawah pulau dinamik, sebab iOS beritahu tepi takuk lepas halaman dilukis. edges() ukur semula.
+- Semak semula punca skrin hitam: corak swap (framebuffer 1 / 45, renderbuffer 88 / 90) SAMA antara build 9-10 Dis yang nampak dan build 154 yang hitam;
+  satu-satunya beza ialah presentRenderbuffer:afterMinimumDuration:. Dalam simulator cara tu nampak elok, jadi cuma telefon sebenar boleh sahkan.
+- 02:56 user "tengah buat lagi ka" -> 03:03 dijawab: siap, build 162 (run 51411997185, artifact 17697175905), pasang + masuk UIF, balas ok / log.
+- iOS screens 51412001040 (Mac Intel, 30 minit): iPhone 17 Pro Max + iPad mini, 48 keadaan, 0 masalah; gambar "game" nampak di bawah UI. Mac arm64 masih
+  penuh (run dibatalkan GitHub selepas 15 minit).
+- 03:15 user "kalau aku tunggu siap semua , nak test yang ipa baru ni boleh ka" -> 03:23 dijawab: semakan habis, 0 masalah, guna build 162.
+- Lepas tu: baris chat paling atas terpotong separuh (WebKit bulatkan tinggi baris) dibaiki dengan chPitch(); masuk build seterusnya sahaja.

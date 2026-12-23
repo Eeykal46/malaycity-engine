@@ -108,7 +108,9 @@ MEASURE = """([controls, panels, apart]) => {
   // satu baris log chat = 10.58 px x saiz fon pilihan pemain (iPhone landskap besarkan teks sendiri kalau text-size-adjust tak dimatikan)
   const lines = all('#ch .l').map(e => e.getBoundingClientRect().height);
   const line = lines.length ? [Math.min(...lines), 10.58 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chk')) || 1)] : null;
-  return {w: innerWidth, h: innerHeight, scale, line, controls: pick(controls), panels: pick(panels), hits}; }"""
+  // log chat = baris penuh sahaja (tiada baris terpotong separuh di atas)
+  const log = all('#ch')[0], half = line && log ? Math.abs(log.getBoundingClientRect().height / line[0] - Math.round(log.getBoundingClientRect().height / line[0])) * line[0] : 0;
+  return {w: innerWidth, h: innerHeight, scale, line, half, controls: pick(controls), panels: pick(panels), hits}; }"""
 failed = 0
 
 
@@ -135,6 +137,7 @@ def judge(where, m, safe, state="", smallest=27):
                f"{where}: {p['name']} outside the screen ({p['l']:.0f},{p['t']:.0f} - {p['r']:.0f},{p['b']:.0f}) of {w}x{h}")
     if m["line"]:
         report(abs(m["line"][0] - m["line"][1]) < 0.7, f"{where}: a chat line is {m['line'][0]:.1f} px high instead of {m['line'][1]:.1f}")
+    report(m["half"] < 0.8, f"{where}: the top line of the chat log is cut ({m['half']:.1f} px)")
     for a, b, ow, oh in m["hits"]:
         report((a, b) in ALLOWED.get(state, []), f"{where}: {a} covers {b} by {ow}x{oh}")
 

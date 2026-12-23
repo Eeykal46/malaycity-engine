@@ -1,6 +1,6 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (24 Dis 2026 01:27)
+## BACA DULU: sambung dari akaun / chat lain (24 Dis 2026 03:27)
 
 **SA-MP asli S0 sampai S20: kod semua siap, CI lulus. Ujian telefon SEDANG JALAN.** Semua dah di-push, tiada kerja separuh jalan. Fail ni besar:
 baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 1 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
@@ -8,8 +8,8 @@ baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 1 ..." di bawah "Langkah s
 **Kerja seterusnya, ikut susunan**
 1. **Tunggu keputusan app baru dari user** (iPhone 13 Pro, ESign, server `play.uifserver.net:7776`): jadual "Keputusan setakat ni" dalam
    **`mc/samp/test/UJIAN_AKHIR.md`**. Build 154: crash keretapi, crash objek tulang, skrin hitam. Dua-dua crash + cara papar dibaiki
-   (`9865765`); **skrin hitam belum disahkan di telefon**. Pautan app terbaru yang diberi: **build 159**, run iOS 51387026447, artifact
-   17684634097 (commit `2c9046b`).
+   (`9865765`); **skrin hitam belum disahkan di telefon**. Pautan app terbaru yang diberi (24 Dis 03:03): **build 162**, run iOS 51411997185,
+   artifact 17697175905 (commit `e4f971c`).
    - Dia kata "ok" / gambar keluar: sambung langkah 3 jadual `UJIAN_AKHIR.md`, satu langkah setiap mesej.
    - Masih hitam: cari baris `picture:` dan `GTA picture:` dalam `log.txt` (15 titik skrin dibaca sebelum papar + keadaan pudar / menu /
      kamera). Titik terang tapi skrin hitam = cara papar; titik gelap = GTA sendiri tak melukis.
@@ -77,8 +77,8 @@ masalah sebelum push. Apa yang lapisan Android / PC mesti buat: `docs/PELAN_FASA
 ## Keadaan sekarang
 
 **Fasa sekarang:** F4 SA-MP, **uji telefon** di server awam. 23-24 Dis malam: 2 crash + skrin hitam build 154 dibaiki, layout semua UI + butang
-sentuh GTA disemak pada 31 saiz skrin dan dibaiki (pintu #149 + #150: 150 pintu, 80 fail). CI `2c9046b`: iOS 51387026447, GTA code 51387026514,
-SA-MP test 51386328183, Layout 51391615898.
+sentuh GTA disemak pada 31 saiz skrin dan dibaiki (pintu #149 + #150: 150 pintu, 80 fail). CI: iOS 51411997185 (`e4f971c`), GTA code 51387026514 (`2c9046b`),
+SA-MP test 51411981351, Layout 51411981203, iOS screens 51412001040 (iPhone 17 Pro Max + iPad mini) + 51399444715 (SE 3).
 **S20 tetapan `sa-mp.cfg`, had FPS, `/f4`, tab SA-MP launcher: siap 23 Dis malam, CI 479c082 lulus**
 (`mc/samp/test/S20_PANDUAN.md`, `/s20`; teras `config_file.cpp`, `frame_limit.cpp`, `client_settings.cpp`; launcher `samp_settings.js`; pintu
 #146-#148: 148 pintu, 80 fail). **SA-MP asli S0-S20 habis.** Seterusnya **uji telefon sekali** di server awam (`UJIAN_AKHIR.md`).
@@ -446,6 +446,12 @@ Log baru: `picture: N of 15 points lit` (SDL_ios.cpp `CheckPicture`), `GTA pictu
 Layout: mcui direka untuk halaman 360-480 px tinggi; `fitScreen()` tukar `<meta viewport>` supaya iPad / tablet / telefon sangat kecil dapat
 nisbah yang sama. GTA pilih susun atur butang telefon / tablet sendiri (`LoadDefaultConfigFile`), pintu #150 gerakkan butang tepi ikut `safeAreaInsets`
 (13 Pro: 25.6 daripada 640 unit); kill feed + panel kerusi ikut `--gx`. Teks status bawah skrin kini masa menyambung sahaja.
+Dua pepijat yang cuma nampak pada WebKit iOS sebenar (simulator, disahkan dengan gambar telefon user): (1) iPhone landskap besarkan sendiri teks
+dalam kotak lebar: log chat 17 px sebaris, sepatutnya 10.58 (5.6 baris, bukan 9): `text-size-adjust:100%` dalam mcui + launcher; (2) iOS beri tepi takuk
+lepas halaman mula dilukis dan tak kira semula benda yang sudah nampak (butang bunyi + tutup launcher di bawah pulau dinamik): `edges()`
+dalam dua-dua halaman ukur sendiri dengan elemen baru dan tulis px ke akar.
+Lepas build 162: log chat tunjuk baris penuh sahaja (`chPitch()`: WebKit bulatkan 10.58 px jadi 10, dulu baris ke-10 nampak separuh di atas). Masuk
+build seterusnya; tak perlu ulang ujian kerana ni.
 **Alat baru:** `tools/layout_check`, `tools/ios_screen_check`, `tools/gta_harness/entity_check.cpp` + `touch_check.cpp`, workflow "Layout" + "iOS screens".
 Jebak: run CI yang dibatalkan oleh push baru jangan di-rerun (dia batalkan yang baru, kumpulan `concurrency` sama).
 Rujukan S20 (dah siap): `docs/SENARAI_SAMP.md` bahagian S20. Fakta PC: fail `SAMP/sa-mp.cfg` dalam folder user, baris `kunci=nilai`,
@@ -861,4 +867,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 23 Dis 2026 | chat lain (sambung) | 18:01 user "aku guna http dn https , jangan tulis script simpan nota semua nanti aku nak sambung di account lagi satu" → **nota sahaja, tiada kod**: bahagian "BACA DULU" di atas fail ni (kerja seterusnya, rujukan + commit, cara uji, cara kerja, apa yang ditunggu), pelan lagu `https://` (`SAMP_TERTINGGAL.md` H), senarai dikira semula (311 baris). Dijumpa masa kira semula: peluru kita yang kena objek server (206 jenis 3 / 4) tak pernah dibuat = G6, masuk S19d. Seterusnya S19: gambar demo ikon AFK dulu. |
 | 23 Dis 2026 | chat lain (sambung) | 18:14 user "sambung" → S19: 3 gambar demo ikon AFK, 18:19 user "**B**" (jubin launcher di kiri nama) → **S19 siap, S19 habis**. Rujukan: dashr9230 saco/cmdprocs.cpp + chatwindow.cpp + remoteplayer.cpp + IDirect3DDevice9Hook.cpp, nota sa-engine ui-chat-audio.md + remote-players-sync.md + trace-notes.md + featb / feata-notes.md, client lama playertags.cpp + remoteplayer.cpp, open.mp player_pool.hpp, Mbed TLS 4.1. Kod: teras baru client_commands / client_settings / chat_log / debug_text, ikon dalam atlas fon, https (Mbed TLS 4.1.2 + 113 akar Mozilla), peluru objek (G6), tiada pintu baru. Ujian: /s19 dengan dua bot, tools/client_check 40 semakan, tools/stream_check 181 semakan (juga ASan, UBSan, TSan), radio https sebenar (SomaFM + Radio Paradise), check_chat + nametag_check rupa, fuzz teras 256 saat 0 masalah. Jumpa + dibaiki: server ujian TLS baca + tulis dari dua thread (gagal rawak di CI); `/fontsize` dengan nombor gergasi; iOS gagal paut pada `d6d6efe` sebab `chacha20_neon.c` tak disalin (kosong di x86-64) → skrip vendor semak tiga CPU + job CI baru `arm64` + `armv7` (semua ujian luar talian lulus pada CPU telefon 64-bit dan 32-bit); ujian penuh `d6d6efe` 1 semakan S17 gagal sebab `/s19` habis tanpa stream → radio https jadi langkah akhir. CI 13cbd0c lulus. Seterusnya S20. |
 | 23 Dis 2026 | chat lain (sambung) | 21:00 user "sambung" → S20: 4 gambar demo (A panel tengah, B laci kanan, C launcher sahaja, tab launcher), 21:17 user hantar semula gambar 4 "**ni**" = tab SA-MP launcher, tiada panel dalam game → **S20 siap, SA-MP asli S0-S20 habis**. Rujukan: nota sa-engine trace-notes.md + feature-sweep.md + feata-notes.md, dashr9230 saco/config.cpp + cmdprocs.cpp, client lama game/patches.cpp (had FPS + JPatch). Kod: teras baru config_file + frame_limit, client_settings simpan ke `SAMP/sa-mp.cfg`, `/pagesize` `/fpslimit` `/f4`, alamat server awam, pintu #146-#148 (148 pintu, 80 fail), tab SA-MP launcher (skrip kongsi + Swift), skrin 120 Hz iOS. Jumpa: GTA mobile had 30 FPS, app kita 30 FPS sejak S0. Ujian: /s20 (bot: sa-mp.cfg PC, /f4, mati dua kali), client_check + 24 semakan launcher + rupa chat; ujian penuh dipecah lima kumpulan serentak, 42 → 12 minit. Silap: hasil ujian tempatan (`offline/`, `SAMP/`) termasuk dalam ce361b9, dibuang 86bfc66 + .gitignore. CI 479c082 lulus (SA-MP test 51348007896, iOS 51345323637 unit gagal 0). Belum uji telefon. Seterusnya: ujian akhir di server awam (`UJIAN_AKHIR.md`). |
-| 23-24 Dis 2026 | chat lain (sambung) | 22:51 user "ya" (IPA build 154) → ujian telefon mula; 23:06 "crash", 23:09 "black screen tapi masih ada crash", 23:28 "tengok video dan ada log baru", 23:35 "pastikan ... support semua telefon ios ... android ... pc , simpan nota ni , ... pastikan layout semua ui atau layout lain2 support semua" → **2 crash + skrin hitam dibaiki, layout semua UI pada 31 saiz skrin, butang GTA keluar dari takuk**. 00:32 dia diberi build 156 (run 51381534119, artifact 17683199005); 24 Dis 2026 01:27 build 159 (run 51387026447, artifact 17684634097). Pintu #149 + #150, ujian `entity_check` + `touch_check`, `tools/layout_check`, `tools/ios_screen_check`, workflow Layout + iOS screens, ios.yml boleh guna Mac Intel. Tunggu jawapan dia: gambar keluar atau tidak |
+| 23-24 Dis 2026 | chat lain (sambung) | 22:51 user "ya" (IPA build 154) → ujian telefon mula; 23:06 "crash", 23:09 "black screen tapi masih ada crash", 23:28 "tengok video dan ada log baru", 23:35 "pastikan ... support semua telefon ios ... android ... pc , simpan nota ni , ... pastikan layout semua ui atau layout lain2 support semua" → **2 crash + skrin hitam dibaiki, layout semua UI pada 31 saiz skrin, butang GTA keluar dari takuk**. 00:32 dia diberi build 156 (run 51381534119, artifact 17683199005), 03:03 build 162 (run 51411997185, artifact 17697175905; 02:56 dia tanya "tengah buat lagi ka"). Pintu #149 + #150, ujian `entity_check` + `touch_check`, `tools/layout_check`, `tools/ios_screen_check`, workflow Layout + iOS screens, ios.yml boleh guna Mac Intel. Tunggu jawapan dia: gambar keluar atau tidak |
