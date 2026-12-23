@@ -170,17 +170,6 @@ CTask *jetpack_task(CPed *ped)
     return ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_JETPACK);
 }
 
-bool load_model(int32 model)
-{
-    if (CStreaming::HasModelLoaded(model))
-        return true;
-    CStreaming::RequestModel(model, STRFLAG_MISSION_REQUIRED | STRFLAG_FORCE_LOAD);
-    CTimer::Suspend();
-    CStreaming::LoadAllRequestedModels(false);
-    CTimer::Resume();
-    return CStreaming::HasModelLoaded(model);
-}
-
 void drop_stuff(CPed *ped, SpecialPed &s)
 {
     CObject *obj = object_at(s.object);
@@ -213,7 +202,7 @@ bool give_stuff(int32_t who, CPed *ped, SpecialPed &s, uint8_t action)
         return false;
     if (s.stuff)
         drop_stuff(ped, s);
-    if (!load_model(m->model))
+    if (!require_model(m->model))
     {
         mc_samp_log("special action: object model %d could not be loaded", (int)m->model);
         return false;
@@ -490,7 +479,7 @@ bool para_open(uint16_t id, CPed *ped)
             return true;
         para_remove(id, NULL);  // objek hilang: kiraan dibetulkan, dicipta semula
     }
-    if (!load_model(ParachuteModel))
+    if (!require_model(ParachuteModel))
     {
         if (para_log())
             mc_samp_log("remote player %u: parachute model 3131 could not be loaded", (unsigned)id);

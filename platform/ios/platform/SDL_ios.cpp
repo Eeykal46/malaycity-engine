@@ -10,14 +10,13 @@
 //   Documents/ (tiada OBB), dan fail user (simpanan, tetapan) dalam folder yang sama; semua nampak dalam app Files
 //   kecuali fail APK
 // - thread game dapat stack sekurang-kurangnya 1 MiB macam Android (lalai Darwin cuma 512 KiB)
-// - log ke Documents/log.txt (log run lepas: log_sebelum.txt): launcher, data yang dijumpai, setiap fail yang game
+// - log ke Documents/log.txt (5 run lepas: log_previous.txt, log_previous_2.txt ... _5): launcher, data yang dijumpai, setiap fail yang game
 //   buka (sekali setiap fail), GL, thread, FPS + memori + bunyi setiap 5 s, kitar hayat, gamepad, crash
 // - bunyi: OpenAL Soft 1.15.1 game (sama dengan Android) + backend SDL, platform/shared/openal
 #include <SDL.h>
 #include <SDL_syswm.h>
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
-#include <atomic>
 #include <sys/stat.h>
 
 #include "OSWrapper/OS_AND/BUILD/jnilibs/nv_apk_file/nv_apk_file.h"
@@ -72,18 +71,17 @@ static int ScreenHz()
     return SDL_GetDesktopDisplayMode(0, &mode) == 0 && mode.refresh_rate > 0 ? mode.refresh_rate : 60;
 }
 
-// Saat frame yang sedang dipapar mesti kekal sebelum diganti; 0 = ganti pada vsync seterusnya (cara biasa SDL)
-static std::atomic<double> HoldFrame{0.0};
-
+// Present biasa SDL sahaja (presentRenderbuffer:). Build 154 cuba presentRenderbuffer:afterMinimumDuration: supaya 60 FPS atas skrin
+// 120 Hz sekata: dalam rakaman user (23 Dis 2026) gambar GTA hilang (hitam) mulai frame pertama yang guna panggilan tu, sedangkan
+// skrin muat dengan present biasa nampak. Jangan guna balik tanpa ujian telefon.
+// *paced = 1: vsync sendiri menahan frame pada had tu (skrin 60 Hz + had 60). Selain tu jadual FrameClock yang menahan.
 extern "C" int mc_samp_platform_set_fps(int limit, int *paced)
 {
     const int hz = ScreenHz();
-    const int vsyncs = limit >= hz ? 1 : hz / limit;
     const bool even = limit >= hz || hz % limit == 0;
-    HoldFrame = even && vsyncs > 1 ? (vsyncs - 0.5) / hz : 0.0;  // separuh vsync awal: pembundaran tak boleh tambah satu vsync
     if (hz > 60)
-        mc_ios_on_main_thread(DisplayInterval, (void *)(intptr_t)(even ? vsyncs : 1));
-    *paced = even;
+        mc_ios_on_main_thread(DisplayInterval, (void *)(intptr_t)(even && limit < hz ? hz / limit : 1));
+    *paced = limit >= hz;
     return hz;
 }
 
@@ -156,7 +154,7 @@ static void LogGLInfo()
                (const char *)glGetString(GL_VERSION));
     mc_ios_log("GL extensions: %s", extensions ? extensions : "(none)");
     // RQES2Misc.cpp pilih format tekstur ikut sambungan ni: PVR dulu, kemudian DXT/ATC, kemudian ETC
-    mc_ios_log("GL format tekstur game: %s",
+    mc_ios_log("GL texture format of the game: %s",
                extensions && strstr(extensions, "GL_IMG_texture_compression_pvrtc") ? "PVR" : "NOT PVR (check!)");
 }
 
@@ -182,6 +180,46 @@ void NVEventEGLUnmakeCurrent()
     SDL_GL_MakeCurrent(Window, NULL);
 }
 
+// Semak gambar: 15 titik dibaca dari penimbal skrin sejurus sebelum present, untuk baris status. Jadi log tahu beza "game lukis
+// hitam" dengan "gambar ada tapi tak sampai ke skrin" (skrin hitam 23 Dis 2026: log lama tak boleh beza). Baca balik = tunggu GPU
+// siap, jadi jarang sahaja: 30 saat pertama setiap 5 saat, lepas tu seminit sekali; selagi hitam, setiap 5 saat.
+static Uint32 PictureDue;            // masa semakan seterusnya (SDL_GetTicks)
+static int PictureLit = -1;          // titik yang tak hitam dalam semakan terakhir (-1 = belum disemak)
+static int PictureBright;            // purata cerah 0-100
+#define MC_PICTURE_POINTS 15
+
+static void CheckPicture()
+{
+    static Uint32 first;
+    const Uint32 now = SDL_GetTicks();
+    if (!first)
+    {
+        first = now;
+        PictureDue = now + 3000;
+    }
+    if (!SDL_TICKS_PASSED(now, PictureDue))
+        return;
+    GLint fb = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fb);
+    if ((GLuint)fb != ViewFramebuffer)
+        glBindFramebuffer(GL_FRAMEBUFFER, ViewFramebuffer);
+    int lit = 0, sum = 0;
+    for (int i = 0; i < MC_PICTURE_POINTS; i++)
+    {
+        GLubyte c[4] = {0, 0, 0, 0};
+        glReadPixels(windowSize[0] * (2 * (i % 5) + 1) / 10, windowSize[1] * (2 * (i / 5) + 1) / 6, 1, 1, GL_RGBA,
+                     GL_UNSIGNED_BYTE, c);
+        const int bright = SDL_max(c[0], SDL_max(c[1], c[2]));
+        lit += bright > 3;
+        sum += bright;
+    }
+    if ((GLuint)fb != ViewFramebuffer)
+        glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)fb);
+    PictureLit = lit;
+    PictureBright = sum * 100 / (255 * MC_PICTURE_POINTS);
+    PictureDue = now + (lit && now - first > 30000 ? 60000 : 5000);
+}
+
 // Setiap MC_LOG_STATUS_MS: FPS, memori, sentuhan, ralat GL (dari thread GL, yang pegang konteks)
 #define MC_LOG_STATUS_MS 5000
 static SDL_atomic_t TouchEvents;
@@ -205,9 +243,13 @@ static void LogStatus()
     GLenum error = glGetError();
     char audio_text[96];
     mc_audio_status(audio_text, sizeof(audio_text));
-    mc_ios_log("status: %.1f FPS, frame %u, memory %u MB (free %u MB), touches %d, GL error %#x, rebinds %u, "
+    char picture[64] = "not checked yet";
+    if (PictureLit >= 0)
+        snprintf(picture, sizeof(picture), "%s%d of %d points lit, brightness %d%%", PictureLit ? "" : "BLACK, ", PictureLit,
+                 MC_PICTURE_POINTS, PictureBright);
+    mc_ios_log("status: %.1f FPS, frame %u, picture: %s, memory %u MB (free %u MB), touches %d, GL error %#x, rebinds %u, "
                "audio: %s",
-               frames * 1000.0f / (now - last), totalFrames, mc_ios_memory_mb(), mc_ios_memory_free_mb(),
+               frames * 1000.0f / (now - last), totalFrames, picture, mc_ios_memory_mb(), mc_ios_memory_free_mb(),
                SDL_AtomicSet(&TouchEvents, 0), error, RebindSwaps, audio_text);
     RebindSwaps = 0;
     while (error != GL_NO_ERROR && (error = glGetError()) != GL_NO_ERROR)
@@ -243,9 +285,8 @@ void NVEventEGLSwapBuffers()
         RebindSwaps++;
         glBindRenderbuffer(GL_RENDERBUFFER, ViewColorbuffer);
     }
-    const double hold = HoldFrame;
-    if (hold <= 0.0 || !mc_ios_present_after(GL_RENDERBUFFER, hold))
-        SDL_GL_SwapWindow(Window);
+    CheckPicture();
+    SDL_GL_SwapWindow(Window);
     if (diag)
     {
         mc_ios_log("swap %u: framebuffer %d (view %u), renderbuffer %d (view %u)%s, GL error frame %#x, "
@@ -968,10 +1009,7 @@ int main(int argc, char *argv[])
     char path[512];
     snprintf(path, sizeof(path), "%s/Documents", home);
     mkdir(path, 0755);
-    char previous[512];
-    snprintf(path, sizeof(path), "%s/Documents/log.txt", home);
-    snprintf(previous, sizeof(previous), "%s/Documents/log_previous.txt", home);
-    mc_ios_log_start(path, previous);
+    mc_ios_log_start(path);
 
     char app[400];
     if (!mc_ios_folder_app(app, sizeof(app)))
@@ -996,7 +1034,7 @@ int main(int argc, char *argv[])
         // launcher DAN folder fail user. Jadi simpanan (GTASAsf*.b), gta_sa.set dan Adjustable.cfg (keep=true dalam
         // manifest, dibaca dari kawasan user oleh CTouchInterface::LoadFromFile) duduk di situ juga.
         snprintf(StorageRootBuffer, sizeof(StorageRootBuffer), "%s", mc_launcher_folder_data());
-        mc_ios_log("data + simpanan: %s", DataPath);
+        mc_ios_log("data + saves: %s", DataPath);
         mc_ios_log("player: %s, server %s, server version %s", mc_launcher_name(),
                    mc_launcher_host()[0] ? "set" : "MISSING", mc_launcher_server_version());
         // cache muat GTA ikut suis SA-MP + cop data (platform/shared/cache), sebelum indeks: cache lapuk dibuang dulu
@@ -1007,7 +1045,7 @@ int main(int argc, char *argv[])
         Uint32 indexStart = SDL_GetTicks();
         mc_ios_file_clear();
         mc_ios_file_index(AppAssetPath, DataPath);
-        mc_ios_log("indeks data: %u ms", SDL_GetTicks() - indexStart);
+        mc_ios_log("data index: %u ms", SDL_GetTicks() - indexStart);
         mc_ios_file_report(path);
         const char *missing = MissingData();
         if (!missing && chdir(DataPath) != 0)
@@ -1045,7 +1083,7 @@ int main(int argc, char *argv[])
     SDL_AddEventWatch(AppEvents, NULL);
     OpenControllers();
     LoadAssetNames();
-    mc_ios_log("assets disenaraikan (assetfile.txt): %u", AssetNames.n());
+    mc_ios_log("assets listed (assetfile.txt): %u", AssetNames.n());
 
     mc_ios_log("NVEventAppMain start");
     NVEventAppMain(1, argv);

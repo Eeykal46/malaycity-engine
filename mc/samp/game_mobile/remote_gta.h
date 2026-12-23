@@ -23,11 +23,18 @@ struct InCar;
 CPed *remote_ped_of(uint16_t id);  // ped pemain lain dalam strim, NULL kalau tiada / dibuang GTA
 bool is_ped_skin(int model);
 bool load_ped_model(int model);  // dimuat sekarang juga; false = bukan skin ped / tak dapat dimuat
+// model_gta.cpp: model dimuat sekarang juga dan dikunci dalam memori (GTA tak boleh buang) sampai release_model. false = model
+// tak wujud / tak dapat dimuat (tiada kunci). release_model = MARK_MODEL_AS_NO_LONGER_NEEDED skrip.
+bool require_model(int model);
+void release_model(int model);
+void vehicle_model_limit();  // engine_limits_gta.cpp: frame pertama dunia SA-MP
 bool ped_room();                 // kolam ped GTA belum penuh (new CPed bila penuh = crash)
 // S18a (actor_gta.cpp)
 CPed *actor_ped_of(uint16_t id);
 int32_t actor_id_of(const CPed *ped);  // -1 = bukan aktor server
 void actors_after_process();           // hujung CGame::Process: aktor kebal kembali ke tempatnya
+void player_objects_after_process();   // S12c (player_object_gta.cpp): objek tulang dicipta / dibuang, sebelum GTA pilih apa
+                                       // yang dilukis frame ni
 // Tukar model ped (skin) dengan animasi dipindah ke klump baru, cara GTA CClothes::RebuildPlayer: task yang sedang
 // main animasi (tari, tumbuk, bidik) kekal pegang animasi yang sah. remote_gta.cpp.
 void swap_ped_model(CPed *ped, int model);

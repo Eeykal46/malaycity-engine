@@ -72,15 +72,33 @@ void init()
     Ready = true;
 }
 
-bool load_model(int32 model)
+// Model dikunci dalam memori sepanjang kenderaan dibina (model_gta.cpp); lepas tu kenderaan pegang rujukan model sendiri
+class KeptModels
 {
-    if (CStreaming::HasModelLoaded(model))
+public:
+    bool add(int model)
+    {
+        if (count_ >= Max || !mcsamp::game::require_model(model))
+            return false;
+        models_[count_++] = model;
         return true;
-    CStreaming::RequestModel(model, STRFLAG_FORCE_LOAD);
-    CTimer::Suspend();
-    CStreaming::LoadAllRequestedModels(false);
-    CTimer::Resume();
-    return CStreaming::HasModelLoaded(model);
+    }
+    ~KeptModels()
+    {
+        while (count_ > 0)
+            mcsamp::game::release_model(models_[--count_]);
+    }
+
+private:
+    static constexpr int Max = 4;
+    int models_[Max];
+    int count_ = 0;
+};
+
+// kolam kenderaan GTA penuh: operator new pulang NULL dan pembina CVehicle tulis ke alamat 0
+bool vehicle_room(int count)
+{
+    return CPools::GetVehiclePool().GetNoOfFreeSpaces() >= count;
 }
 
 uint8_t byte_of(float v)
@@ -119,20 +137,24 @@ bool train_engine_model(int32 m)
     return m == 537 || m == 538 || m == 449;
 }
 
-// S8e client R5 CVehicle::CVehicle cabang keretapi: 5 model keretapi dimuat, CREATE_MISSION_TRAIN (CTrain::
-// CreateMissionTrain di nod landasan terdekat dari semua 4 landasan, keretapi misi = tak berhenti di stesen) jenis 5 / 3
-// / 9, arah = sudut > 180 (R5 tanpa normalkan sudut). Pemandu AI yang CreateMissionTrain letak dalam lokomotif
+// S8e client R5 CVehicle::CVehicle cabang keretapi: model dimuat, CREATE_MISSION_TRAIN (CTrain::CreateMissionTrain di nod
+// landasan terdekat dari semua 4 landasan, keretapi misi = tak berhenti di stesen) jenis 5 (538 + 3 gerabak 570) / 3 (537 + 3
+// gerabak 569) / 9 (trem 449), arah = sudut > 180 (R5 tanpa normalkan sudut). GTA tak semak model atau kolam di situ: model
+// yang tiada = crash, jadi semua yang keretapi ni guna mesti ada dan terkunci dulu (R5 + client lama muat kelima-lima model
+// keretapi satu-satu tanpa kunci pada yang sudah ada). Pemandu AI yang CreateMissionTrain letak dalam lokomotif
 // (CPopulation::AddPedInCar, bukan trem) dibuang macam R5 GameRemoveDriverByState598 / client lama GamePrepareTrain:
 // arahan skrip DELETE_CHAR (CTheScripts::RemoveThisPed: keluar kenderaan, kenderaan STATUS_ABANDONED, ped dipadam).
 CTrain *train_create(const VehicleSpawn &s)
 {
-    static const int32 models[] = {538, 570, 537, 569, 449};
-    for (int32 m : models)
-        if (!load_model(m))
-            return NULL;
     if (NumTrackNodes[TTYPE_MAIN] <= 0)
         return NULL;  // landasan tak dimuat: CreateMissionTrain tiada nod untuk dicari
     const UInt32 config = s.model == 538 ? 5 : s.model == 537 ? 3 : 9;
+    const int carriage = s.model == 538 ? 570 : s.model == 537 ? 569 : 0;
+    if (!vehicle_room(carriage ? 4 : 1) || !mcsamp::game::ped_room())
+        return NULL;
+    KeptModels kept;
+    if (!kept.add(s.model) || (carriage && (!kept.add(carriage) || !kept.add(MODEL_MALE01))))  // MALE01: pemandu lalai GTA
+        return NULL;
     CTrain *engine = NULL;
     CTrain::CreateMissionTrain(CVector(s.x, s.y, s.z), s.angle > 180.0f, config, &engine, NULL, -1, -1, true);
     if (!engine)
@@ -186,7 +208,8 @@ bool vehicle_create(const VehicleSpawn &s)
             Handles[s.id] = CPools::GetVehiclePool().GetIndex(engine);
         return engine != NULL;
     }
-    if (CModelInfo::IsVehicleModelType(s.model) < 0 || !load_model(s.model))
+    KeptModels kept;
+    if (CModelInfo::IsVehicleModelType(s.model) < 0 || !vehicle_room(1) || !kept.add(s.model))
         return false;
     // CCarCtrl::CreateCarForScript tanpa PlaceOnRoadProperly + ClearSpaceForMissionEntity: SA-MP beri kedudukan tepat
     // dan kenderaan server lain berdekatan tak boleh dibuang. Kedudukan + sudut ditetapkan sebelum CWorld::Add.

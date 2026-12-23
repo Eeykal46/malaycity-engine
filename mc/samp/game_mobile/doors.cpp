@@ -83,6 +83,7 @@ const char *const SpNames[MC_SP_COUNT] = {
     "keyboard cheats (CCheat::DoCheats)",
     "map reload after death (CStreaming::DeleteRwObjectsAfterDeath)",
     "picking up furniture (CPlayerInfo::FindObjectToSteal)",
+    "loading of traffic and street people models (CStreaming::Update)",
 };
 std::atomic<bool> SpLogged[MC_SP_COUNT];
 
@@ -108,6 +109,27 @@ void check_menu()
         MenuLogCount++;
         mc_samp_log("GTA menu %s: mcui %s", menu ? "opened" : "closed", menu ? "hidden" : "shown");
     }
+}
+
+// Keadaan gambar GTA dalam log, setiap kali bertukar (skrin hitam 23 Dis 2026: log lama tak tunjuk sama ada GTA sendiri gelapkan
+// skrin). GTA tak lukis dunia + HUD langsung bila gelap penuh atau menu terbuka (Idle), dan tak pudar bila dijeda.
+int ScreenBefore = -1;
+int ScreenLogCount;  // had baris, supaya log tak penuh
+
+void log_screen_state()
+{
+    const int fade = TheCamera.GetScreenFadeStatus();
+    const int state = fade | (gMobileMenu.IsActive() ? 4 : 0) | (CTimer::m_UserPause ? 8 : 0) | (CTimer::m_CodePause ? 16 : 0) |
+                      (CDraw::FadeValue == 255 ? 32 : 0);
+    if (state == ScreenBefore || ScreenLogCount >= 60)
+        return;
+    ScreenBefore = state;
+    ScreenLogCount++;
+    const CVector &c = TheCamera.GetPosition();
+    mc_samp_log("GTA picture: fade %s (cover %d of 255), menu %s, pause user %d code %d, camera mode %d at (%.1f, %.1f, %.1f)",
+                fade == CLEAR_SCREEN ? "none" : fade == DARK_SCREEN ? "DARK (world and HUD not drawn)" : "running",
+                (int)CDraw::FadeValue, gMobileMenu.IsActive() ? "open" : "closed", (int)CTimer::m_UserPause, (int)CTimer::m_CodePause,
+                (int)TheCamera.Cams[TheCamera.ActiveCam].Mode, c.x, c.y, c.z);
 }
 
 // S0: uji ScriptCommand sekali bila pemain wujud. Opcode 00A0 (get_char_coordinates) atas ped pemain, banding
@@ -151,6 +173,7 @@ extern "C" void mc_samp_every_frame(void)
         // peta terbuka penuh, macam client lama (ApplySAMPPatchesInGame): semua zon dilawati
         memset(CTheZones::ZonesVisited, 1, sizeof(CTheZones::ZonesVisited));
         CTheZones::ZonesRevealed = 100;
+        mcsamp::game::vehicle_model_limit();
         mc_samp_log("SA-MP world started (first frame of CGame::Process): full map unlocked, network %s (phase %s)",
                     mcsamp::state_name(mcsamp::state()), MC_SAMP_PHASE);
     }
@@ -160,6 +183,7 @@ extern "C" void mc_samp_every_frame(void)
     mcsamp::trace_frame();
     mcsamp::trace_stage("SA-MP frame: menu + UI");
     check_menu();
+    log_screen_state();
     mcsamp::process_ui();
     mcsamp::network_process();
     mcsamp::local_player_process();  // S2: skrin muat, pilih kelas, spawn, mati asas (player_gta.cpp buat kerja GTA)
@@ -181,9 +205,10 @@ extern "C" void mc_samp_after_game_process(void)
 {
     if (!mc_samp_active())
         return;
-    mcsamp::trace_stage("SA-MP after game process: removed buildings, object camera, spectator");
+    mcsamp::trace_stage("SA-MP after game process: removed buildings, object camera, attached objects, spectator");
     mcsamp::game::buildings_process();
     mcsamp::game::objects_after_process();
+    mcsamp::game::player_objects_after_process();  // S12c: objek tulang (buang dulu, baru GTA susun senarai lukisan)
     mcsamp::game::actors_after_process();       // S18a: aktor kebal yang ditolak
     mcsamp::game::spectate_after_process();     // S16b: badan penonton disorok, pad hidup semula
     mcsamp::game::object_edit_after_process();  // S13: butang tindakan GTA disorok semasa edit / pilih objek

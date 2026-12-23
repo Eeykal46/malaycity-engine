@@ -593,15 +593,7 @@ bool is_ped_skin(int model)
 
 bool load_ped_model(int model)
 {
-    if (!is_ped_skin(model))
-        return false;
-    if (CStreaming::HasModelLoaded(model))
-        return true;
-    CStreaming::RequestModel(model, STRFLAG_MISSION_REQUIRED | STRFLAG_FORCE_LOAD);
-    CTimer::Suspend();
-    CStreaming::LoadAllRequestedModels(false);
-    CTimer::Resume();
-    return CStreaming::HasModelLoaded(model);
+    return is_ped_skin(model) && require_model(model);
 }
 
 bool ped_room()
@@ -646,7 +638,7 @@ bool remote_create(const RemoteInfo &info)
     CWorld::Add(ped);
     // model dipegang ped (rujukan RwObject); tanda "misi perlukan" dibuang supaya skin yang tak dipakai lagi boleh dibuang
     // dari memori (dulu setiap skin yang pernah nampak kekal dimuat)
-    CStreaming::SetMissionDoesntRequireModel(model);
+    release_model(model);
     CPopulation::ms_nTotalMissionPeds++;
     RemotePed &r = Remotes[info.id];
     r = RemotePed();
@@ -704,7 +696,7 @@ void remote_skin(uint16_t id, int32_t skin)
         return;
     }
     swap_ped_model(ped, skin);
-    CStreaming::SetMissionDoesntRequireModel(skin);
+    release_model(skin);
     remote_player_rules(ped, player(id).npc);
     ped->GetPedIntelligence()->SetPedDecisionMakerType(CDecisionMakerTypes::DECISION_MAKER_PED_EMPTY);  // SetModelIndex tukar
     if (settings().cj_walk)

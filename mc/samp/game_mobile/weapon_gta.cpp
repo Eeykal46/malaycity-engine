@@ -102,17 +102,10 @@ struct Gun
 };
 Gun Guns[Slots];
 
-bool load_model(int32 model)
+// 0 / -1 = senjata tanpa model (atau tanpa model kedua)
+bool weapon_model(int32 model)
 {
-    if (model <= 0)
-        return true;
-    if (CStreaming::HasModelLoaded(model))
-        return true;
-    CStreaming::RequestModel(model, STRFLAG_MISSION_REQUIRED | STRFLAG_FORCE_LOAD);
-    CTimer::Suspend();
-    CStreaming::LoadAllRequestedModels(false);
-    CTimer::Resume();
-    return CStreaming::HasModelLoaded(model);
+    return model <= 0 || mcsamp::game::require_model(model);
 }
 
 bool valid_weapon(uint8_t type)
@@ -228,7 +221,7 @@ void apply_weapon(uint16_t id, Gun &g, CPed *ped, bool in_vehicle = false)
         return;
     }
     CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(type, WEAPONSKILL_STD);
-    if (!wi || !load_model(wi->GetModelId()) || !load_model(wi->GetModelId2()))
+    if (!wi || !weapon_model(wi->GetModelId()) || !weapon_model(wi->GetModelId2()))
     {
         mc_samp_log("remote player %u: weapon %u model could not be loaded, retry in 1 s", (unsigned)id,
                     (unsigned)g.weapon);

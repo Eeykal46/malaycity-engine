@@ -4,6 +4,10 @@
 // semua nilai GTA asal.
 #include "mc_doors.h"
 #include "mc_samp.h"
+#include "private_member.h"
+#include "remote_gta.h"
+
+#include "Code/Renderer/Streaming.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -19,6 +23,13 @@ bool IsLowSpecDevice();  // src/texdb/batexdb_runtime.cpp
 
 namespace
 {
+struct VehicleModelLimit  // CStreaming::desiredNumVehiclesLoaded, peribadi (private_member.h)
+{
+    typedef int32 *type;
+    friend type member_of(VehicleModelLimit);
+};
+template struct Grant<VehicleModelLimit, &CStreaming::desiredNumVehiclesLoaded>;
+
 constexpr uint64_t Megabyte = 1024ull * 1024ull;
 
 uint64_t device_memory()
@@ -92,3 +103,20 @@ extern "C" void mc_samp_render_queue(char **start, char **end)
     *end = bigger + size;
     mc_samp_log("render queue %u KB -> %u MB", (unsigned)(old_size / 1024), (unsigned)(size / Megabyte));
 }
+
+// Frame pertama dunia SA-MP (selepas CStreaming::Init2 tetapkan had tu). GTA simpan paling banyak 22 model kenderaan (telefon lemah
+// 16) dan buang yang selebihnya; cukup untuk trafik, tapi server letak berpuluh jenis kenderaan di satu tempat, jadi model dimuat dan dibuang
+// tak henti. Client Android lama matikan semakan had tu (game/Streaming.cpp ProcessLoadingChannel). Memori tetap terhad: model
+// yang tiada siapa guna dibuang bila had memori streaming di atas penuh (CStreaming::MakeSpaceFor).
+namespace mcsamp
+{
+namespace game
+{
+void vehicle_model_limit()
+{
+    int32 &limit = *member_of(VehicleModelLimit());
+    mc_samp_log("vehicle models kept in memory: limit %d -> none (only the streaming memory limit)", (int)limit);
+    limit = 1000;  // senarai GTA sendiri paling banyak 23, jadi had ni tak pernah dicapai
+}
+}  // namespace game
+}  // namespace mcsamp

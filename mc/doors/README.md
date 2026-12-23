@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (148 pintu, 80 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 23 Dis 2026)
+## Senarai pintu (149 pintu, 80 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026)
 
 Asas SA-MP:
 
@@ -167,7 +167,7 @@ kini (client lama ganti CWorld::ProcessPedsAfterPreRender); GTA sendiri letak CH
 
 | # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
 |---|---|---|---|---|
-| 44 | `Code/Core/World.cpp` (fail sama dengan pintu #26 + #41) | `CWorld::ProcessPedsAfterPreRender` (hujung, lepas gelung ped) | `mc_samp_peds_after_prerender();` | Objek tulang pemain diletak di matriks tulang frame ni (CRenderer::PreRender dah kemas kini tulang): tiada ketinggalan satu frame. SA-MP OFF: pulang terus. |
+| 44 | `Code/Core/World.cpp` (fail sama dengan pintu #26 + #41) | `CWorld::ProcessPedsAfterPreRender` (hujung, lepas gelung ped) | `mc_samp_peds_after_prerender();` | Objek tulang pemain diletak di matriks tulang frame ni (CRenderer::PreRender dah kemas kini tulang): tiada ketinggalan satu frame. SA-MP OFF: pulang terus. **Letak / sorok sahaja**: GTA dah susun senarai benda yang nampak, jadi jangan cipta atau padam entiti di sini (crash telefon 23 Dis 2026); cipta + buang = pintu #46. |
 
 S12d bahan objek (18 Dis 2026; `mc/samp/game_mobile/material_gta.cpp`, teras `mc/samp/core/objects.cpp`). Client
 lama hook CObject::Render (tukar tekstur / warna bahan setiap atomik, lukis, pulih). Kita: dua baris dalam fungsi sama.
@@ -184,7 +184,7 @@ GTA sendiri (bIsVisible, bUsesCollision) ditulis hujung CGame::Process, dan satu
 
 | # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
 |---|---|---|---|---|
-| 46 | `Code/Core/Game.cpp` (fail sama dengan pintu #1) | `CGame::Process`, baris terakhir (lepas `CWaterLevel::PreRenderWater();`) | `mc_samp_after_game_process();` | Lepas `CStreaming::Update` muat IPL + `CPopulation` tukar dummy jadi objek, sebelum dunia dilukis: entiti peta baru yang padan RemoveBuilding disorok frame yang sama (tiada kelip), entiti disorok ditulis semula (GTA set semula dummy), salinan CObjectInfo kamera tembus dipasang semula. SA-MP OFF: pulang terus. |
+| 46 | `Code/Core/Game.cpp` (fail sama dengan pintu #1) | `CGame::Process`, baris terakhir (lepas `CWaterLevel::PreRenderWater();`) | `mc_samp_after_game_process();` | Lepas `CStreaming::Update` muat IPL + `CPopulation` tukar dummy jadi objek, sebelum dunia dilukis: entiti peta baru yang padan RemoveBuilding disorok frame yang sama (tiada kelip), entiti disorok ditulis semula (GTA set semula dummy), salinan CObjectInfo kamera tembus dipasang semula. Objek tulang pemain dicipta + dibuang di sini (tempat terakhir sebelum GTA susun senarai lukisan). SA-MP OFF: pulang terus. |
 | 47 | `Code/Core/Renderer.cpp` | `CRenderer::SetupEntityVisibility`, baris pertama | `MC_SAMP_DRAW_DISTANCE(pEntity);` | Objek server dengan jarak lukis CreateObject: jarak model ditukar semasa visibility objek ni sahaja (model dikongsi). Tiada objek berjarak / SA-MP OFF: satu semakan nombor sahaja. |
 | 48 | `Code/RwStuff/VisibilityPlugins.cpp` | `CVisibilityPlugins::RenderEntity`, lepas `CEntity *pEntity = (CEntity *)pObj;` | `MC_SAMP_DRAW_DISTANCE(pEntity);` | Sama untuk alfa pudar (`CalculateFadingAtomicAlpha` baca jarak model masa dilukis). |
 
@@ -252,7 +252,7 @@ Pemain dan ped:
 |---|---|---|---|---|
 | 77 | `Code/Renderer/streaming.cpp` | `CStreaming::DeleteRwObjectsAfterDeath` | `if (mc_samp_sp_disabled(MC_SP_RW_AFTER_DEATH)) return;` | Peta dimuat semula setiap kali mati (tersekat); PC matikan |
 | 78 | `Code/Core/player.cpp` | `CPlayerInfo::FindObjectToSteal` | `if (mc_samp_sp_disabled(MC_SP_STEAL_OBJECTS)) return NULL;` | Angkat TV / perabot rumah |
-| 79 | `Code/Core/Camera.cpp` | `CCamera::Fade` | `if (mc_samp_no_fade()) return;` | Tiada pudar hitam lepas spawn pertama (PC tampal RET) |
+| 79 | `Code/Core/Camera.cpp` | `CCamera::Fade` | `if (mc_samp_no_fade(OutOrIn)) return;` | Tiada pudar **keluar** (gelap) lepas spawn pertama (PC tampal RET). Pudar masuk sentiasa jalan, supaya skrin tak boleh kekal hitam (23 Dis 2026) |
 | 80 | `Code/Core/player.cpp` | `CPlayerInfo::Process`, lepas nyawa penuh dikira | `mc_samp_max_health(&pPed->m_nMaxHealth, &MaxHealth);` | Nyawa penuh 100, bukan 125 |
 | 81 | `Code/Peds/PlayerPed.cpp` | `CPlayerPed::ProcessAnimGroups` | `mc_samp_move_group(this, &requiredMotionGroup);` | Tanpa `UsePlayerPedAnims`: gaya jalan ikut skin |
 | 82 | `Code/Event/EventGroup.cpp` | `CEventGroup::Add` | `if (mc_samp_block_event(m_pPed, rEvent.GetEventType())) return NULL;` | Ped pemain lain tak ada akal GTA (lari dari tembakan, elak kereta) |
@@ -378,6 +378,12 @@ S20 had FPS (`mc/samp/core/frame_limit.cpp`, `mc/samp/game_mobile/frame_rate_gta
 | 146 | `Code/win/GameState.cpp` | `DoGameState`, `GS_PLAYING_GAME`, lepas `RsGlobal.maxFPS` ditetapkan | `mc_samp_frame_wait(&RsGlobal.maxFPS);` | GTA mudah alih berhenti pada 30 FPS (20 bila "Frame Limiter" hidup). SA-MP ON: tunggu ikut `fpslimit` (lalai 60) |
 | 147 | `Code/Core/Physical.cpp` | `CPhysical::ApplyCollision`, ped tolak kenderaan / objek | `vecForceB *= mc_samp_fps();` | Ped menolak setiap frame: pada 60 FPS tolakan dua kali (client lama: JPatch FixPhysicalPushForce) |
 | 148 | `Code/Renderer/clouds.cpp` | `CClouds::Update` | `CloudRotation += (mc_samp_fps() - 1.0f) * ..., IndividualRotation += ...;` | Awan bergerak dua kali laju pada 60 FPS (client lama: Re3_CloudsRotationHighFPS) |
+
+Uji telefon 1 (23 Dis 2026, server UIF; `mc/samp/game_mobile/doors.cpp` + `model_gta.cpp`):
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 149 | `Code/Renderer/streaming.cpp` | `CStreaming::Update`, sebelum blok `StreamVehiclesAndPeds` | `if (!mc_samp_sp_disabled(MC_SP_TRAFFIC_MODELS))` | GTA terus memuat model kereta trafik + orang jalanan walaupun trafik dimatikan (pintu #54–#68), dan setiap satu membuang model kenderaan server yang belum dipakai. Client Android lama matikan `StreamVehiclesAndPeds` juga |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

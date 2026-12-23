@@ -157,11 +157,53 @@ namespace mcsamp
 {
 namespace game
 {
-// slot ditukar / dibuang: pintu #44 bandingkan versi slot teras setiap frame (cipta semula / buang di situ)
+// slot ditukar / dibuang: player_objects_after_process bandingkan versi slot teras setiap frame (cipta semula / buang di situ)
 void player_object_changed(uint16_t player, int slot)
 {
     (void)player;
     (void)slot;
+}
+
+// Pintu #46 (hujung CGame::Process): SATU-SATUNYA tempat objek tulang dicipta dan dibuang. Lepas ni GTA susun senarai benda yang
+// nampak (CRenderer::ConstructRenderList) dan melukis dari senarai penunjuk tu, jadi apa-apa yang dipadam selepas titik ni
+// dilukis juga = crash (telefon 23 Dis 2026, server UIF: pemain dalam pandangan tukar aksesori; dulu dibuang dalam pintu #44).
+void player_objects_after_process()
+{
+    if (Lives.empty() && player_objects_count() == 0)
+        return;
+    for (auto &e : Lives)
+        e.second.seen = false;
+    Refs.resize(player_objects_count());
+    Refs.resize(player_objects_list(Refs.data(), Refs.size()));
+    for (const PlayerObjectRef &r : Refs)
+    {
+        Live &l = Lives[(uint32_t)r.player * 16u + (uint32_t)r.slot];
+        l.seen = true;
+        if (l.version != r.object->version)
+        {
+            destroy(l);  // model / tulang baru: objek baru (R5 RemoveAttachedObject lalu cipta)
+            l.version = r.object->version;
+        }
+        if (!ped_of(r.player))
+        {
+            destroy(l);  // ped keluar strim: objek dibuang, slot kekal sampai teras buang
+            continue;
+        }
+        if (l.handle >= 0 && !object_of(l))
+            l.handle = -1;  // GTA dah buang objek (tak patut untuk MISSION_OBJECT): cipta semula
+        if (l.handle < 0)
+            create(l, r.object->model, r.object->color);  // kolam objek penuh: cuba lagi frame seterusnya
+    }
+    for (auto it = Lives.begin(); it != Lives.end();)
+    {
+        if (!it->second.seen)
+        {
+            destroy(it->second);
+            it = Lives.erase(it);
+        }
+        else
+            ++it;
+    }
 }
 
 // S13 EditAttachedObject: pemegang editor ikut tulang yang sama dengan objek
@@ -186,46 +228,21 @@ bool local_bone(int gta_bone, BonePose &b)
 }  // namespace game
 }  // namespace mcsamp
 
-// Pintu #44 (S12c). Hujung CWorld::ProcessPedsAfterPreRender: setiap slot objek tulang = objek GTA di tulang ped
-// pemain tu. Ped tiada (keluar strim) = objek dibuang; ped tersorok = objek dikeluarkan dari dunia.
+// Pintu #44 (S12c). Hujung CWorld::ProcessPedsAfterPreRender: setiap objek tulang diletak di tulang ped pemain tu (tulang frame
+// ni). Ped tiada / tersorok = objek dikeluarkan dari dunia. GTA sedang di tengah lukisan: jangan cipta atau padam apa-apa di sini.
 extern "C" void mc_samp_peds_after_prerender(void)
 {
-    if (!mc_samp_active() || (Lives.empty() && mcsamp::player_objects_count() == 0))
+    if (!mc_samp_active() || Lives.empty())
         return;
     for (auto &e : Lives)
-        e.second.seen = false;
-    Refs.resize(mcsamp::player_objects_count());
-    Refs.resize(mcsamp::player_objects_list(Refs.data(), Refs.size()));
-    for (const mcsamp::PlayerObjectRef &r : Refs)
     {
-        Live &l = Lives[(uint32_t)r.player * 16u + (uint32_t)r.slot];
-        l.seen = true;
-        if (l.version != r.object->version)
-        {
-            destroy(l);  // model / tulang baru: objek baru (R5 RemoveAttachedObject lalu cipta)
-            l.version = r.object->version;
-        }
-        CPed *ped = ped_of(r.player);
-        if (!ped)
-        {
-            destroy(l);
+        Live &l = e.second;
+        if (l.handle < 0)
             continue;
-        }
-        if (l.handle >= 0 && !object_of(l))
-            l.handle = -1;  // GTA dah buang objek (tak patut untuk MISSION_OBJECT): cipta semula
-        if (l.handle < 0 && !create(l, r.object->model, r.object->color))
-            continue;  // kolam objek penuh: cuba lagi frame seterusnya
-        if (!place(l, ped, *r.object))
+        const uint16_t player = (uint16_t)(e.first / 16u);
+        const mcsamp::PlayerObject *p = mcsamp::player_object_slot(player, (int)(e.first % 16u));
+        CPed *ped = p ? ped_of(player) : NULL;
+        if (!ped || !place(l, ped, *p))
             hide(l);
-    }
-    for (auto it = Lives.begin(); it != Lives.end();)
-    {
-        if (!it->second.seen)
-        {
-            destroy(it->second);
-            it = Lives.erase(it);
-        }
-        else
-            ++it;
     }
 }

@@ -8,7 +8,15 @@
  }
  
  int32 CStreaming::AddImageToList(const char *pImageName, bool bRegisterFiles)
-@@ -1819,6 +1820,7 @@
+@@ -395,6 +396,7 @@
+ 
+     // One condition over three lines (the line table's columns): `!ms_disableStreaming &&`, then
+     // `!CCutsceneMgr::IsCutsceneProcessing() && height < 50.0f`, then `&& CGame::currArea == AREA_MAIN_MAP`.
++    if (!mc_samp_sp_disabled(MC_SP_TRAFFIC_MODELS))
+     if (!ms_disableStreaming && !CCutsceneMgr::IsCutsceneProcessing() && height < 50.0f &&
+         CGame::currArea == AREA_MAIN_MAP)
+     {
+@@ -1819,6 +1821,7 @@
  
  void CStreaming::DeleteRwObjectsAfterDeath(const CVector &posn)
  {

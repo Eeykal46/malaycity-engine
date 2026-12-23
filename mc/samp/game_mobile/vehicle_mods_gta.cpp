@@ -9,6 +9,7 @@
 #include "../core/game.h"
 #include "../core/vehicle_mods.h"
 #include "mc_doors.h"
+#include "private_member.h"
 #include "remote_gta.h"
 
 #include "mc_samp.h"
@@ -71,6 +72,14 @@ bool is_car(const CVehicle *v)
     return v && v->GetVehicleType() == VEHICLE_TYPE_CAR && v->GetRwObject();
 }
 
+// pasangan komponen kiri / kanan (data/carmods.dat) ialah medan peribadi CVehicleModelInfo (private_member.h)
+struct LinkedUpgrades
+{
+    typedef CVehicleModelInfo::CLinkedUpgradeList *type;
+    friend type member_of(LinkedUpgrades);
+};
+template struct Grant<LinkedUpgrades, &CVehicleModelInfo::ms_linkedUpgrades>;
+
 bool component_model(uint16_t component)
 {
     if (component < 1000 || component > 1193)
@@ -90,24 +99,21 @@ namespace mcsamp
 namespace game
 {
 // R5 CVehicle::AddComponent / client lama: REQUEST_VEHICLE_MOD (komponen + pasangan kiri / kanan) + muat terus +
-// ADD_VEHICLE_MOD. Diminta tanpa bendera misi (macam model kenderaan vehicle_gta.cpp): kenderaan pegang rujukan model
-// sendiri (CVehicle::CreateUpgradeAtomic AddRef, RemoveUpgradeCB RemoveRef), jadi tiada model yang perlu dilepas.
+// ADD_VEHICLE_MOD + MARK_VEHICLE_MOD_AS_NO_LONGER_NEEDED: dua-dua model dikunci sampai siap dipasang (model_gta.cpp), lepas tu
+// kenderaan pegang rujukan model sendiri (CVehicle::CreateUpgradeAtomic AddRef, RemoveUpgradeCB RemoveRef).
 bool vehicle_add_component(uint16_t id, uint16_t component)
 {
     CVehicle *v = vehicle_of(id);
     if (!is_car(v) || !component_model(component))
         return false;
-    if (!CStreaming::HasVehicleUpgradeLoaded(component))
-    {
-        CStreaming::RequestVehicleUpgrade(component, STRFLAG_FORCE_LOAD);
-        CTimer::Suspend();
-        CStreaming::LoadAllRequestedModels(false);
-        CTimer::Resume();
-        if (!CStreaming::HasVehicleUpgradeLoaded(component))
-            return false;
-    }
-    v->AddVehicleUpgrade(component);
-    return true;
+    const int other = member_of(LinkedUpgrades())->FindOtherUpgrade(component);
+    const bool loaded = require_model(component) && (other < 0 || require_model(other));
+    if (loaded)
+        v->AddVehicleUpgrade(component);
+    release_model(component);
+    if (other >= 0)
+        release_model(other);
+    return loaded;
 }
 
 // R5 CVehicle::RemoveComponent: arahan skrip REMOVE_VEHICLE_MOD (slot komponen tu dikosongkan)

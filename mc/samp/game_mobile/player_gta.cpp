@@ -105,20 +105,6 @@ bool is_ped_model(int32 model)
     return mi && mi->GetModelType() == MI_TYPE_PED;
 }
 
-// REQUEST_MODEL + LOAD_ALL_MODELS_NOW skrip GTA (client lama TryLoadModel / SA-MP PC RequestModel + LoadRequestedModels)
-bool load_model(int32 model)
-{
-    if (model < 0 || model >= NUM_MODEL_INFOS)
-        return false;
-    if (CStreaming::HasModelLoaded(model))
-        return true;
-    CStreaming::RequestModel(model, STRFLAG_MISSION_REQUIRED | STRFLAG_FORCE_LOAD);
-    CTimer::Suspend();
-    CStreaming::LoadAllRequestedModels(false);
-    CTimer::Resume();
-    return CStreaming::HasModelLoaded(model);
-}
-
 // Kolisi kawasan tujuan dimuat dulu (CStreaming::LoadSceneCollision) supaya ped tak jatuh tembus tanah selepas pindah
 // jauh. Client lama tahan ped sekejap selepas teleport jauh (MC_SpawnHoldStart); di sini kolisi dimuat terus.
 void load_collision(const CVector &pos)
@@ -149,7 +135,7 @@ void apply_skin(CPlayerPed *p, int32 model)
     const int32 old = (int32)p->GetModelIndex();
     if (old == model)
         return;
-    if (!load_model(model))
+    if (!mcsamp::game::require_model(model))
     {
         mc_samp_log("skin %d: model could not be loaded, keeping skin %d", (int)model, (int)old);
         return;
@@ -161,7 +147,7 @@ void apply_skin(CPlayerPed *p, int32 model)
     p->ReApplyMoveAnims();  // animasi gerak yang sedang main bertukar ke gaya jalan skin baru
     // skin lama tak diperlukan lagi (MARK_MODEL_AS_NO_LONGER_NEEDED); CJ (0) kekal
     if (old > 0 && is_ped_model(old))
-        CStreaming::SetMissionDoesntRequireModel(old);
+        mcsamp::game::release_model(old);
     if (log_ok())
         mc_samp_log("player skin %d -> %d", (int)old, (int)model);
 }
@@ -176,7 +162,7 @@ void give_ped_weapon(CPlayerPed *p, int32 type, int32 ammo)
     if (!wi)
         return;
     const int32 m1 = wi->GetModelId(), m2 = wi->GetModelId2();
-    if ((m1 > 0 && !load_model(m1)) || (m2 > 0 && !load_model(m2)))
+    if ((m1 > 0 && !mcsamp::game::require_model(m1)) || (m2 > 0 && !mcsamp::game::require_model(m2)))
     {
         mc_samp_log("weapon %d: model could not be loaded, skipped", (int)type);
         return;
@@ -322,6 +308,17 @@ void class_selection()
     hud(false);
 }
 
+// Skrin terang semula sekarang juga. Pudar keluar dihalang selepas spawn pertama (mc_samp_no_fade), jadi yang sudah bermula atau
+// sudah gelap sebelum spawn mesti dibuka di sini.
+static void clear_screen()
+{
+    if (TheCamera.GetScreenFadeStatus() == CLEAR_SCREEN && !CDraw::FadeValue)
+        return;
+    mc_samp_log("spawn: the screen was dark (cover %d of 255), opened again", (int)CDraw::FadeValue);
+    TheCamera.Fade(0.0f, CCamera::FADE_IN);
+    TheCamera.ProcessFade();
+}
+
 bool spawn(const SpawnInfo &s, bool first)
 {
     CPlayerPed *p = ped();
@@ -335,6 +332,7 @@ bool spawn(const SpawnInfo &s, bool first)
         p->GetPedIntelligence()->FlushImmediately(true);
     }
     end_death_flow(p, CVector(s.x, s.y, s.z), s.angle);
+    clear_screen();
     hud(true);
     set_controllable(true);
     if (!first)
@@ -697,8 +695,9 @@ extern "C" void mc_samp_move_group(void *ped, void *group)
         g = ((CPedModelInfo *)mi)->GetMotionAnimGroup();
 }
 
-// Pintu CCamera::Fade: SA-MP PC tampal Fade jadi RET masa spawn pertama. Sebelum tu (menu, main.scm) pudar GTA biasa.
-extern "C" int mc_samp_no_fade(void)
+// Pintu CCamera::Fade: SA-MP PC tampal Fade jadi RET masa spawn pertama. Sebelum tu (menu, main.scm) pudar GTA biasa. Pudar masuk
+// (terang) tak pernah dihalang: skrin tak boleh kekal gelap.
+extern "C" int mc_samp_no_fade(int direction)
 {
-    return mc_samp_active() && mcsamp::local_player_ever_spawned();
+    return direction == CCamera::FADE_OUT && mc_samp_active() && mcsamp::local_player_ever_spawned();
 }

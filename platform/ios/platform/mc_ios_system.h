@@ -15,10 +15,11 @@ int mc_ios_home_folder(char *buf, size_t size);
 // Folder sumber MalayCity.app (di iOS: akar bundle, yang ada assets/), tanpa '/' di hujung. 0 kalau gagal.
 int mc_ios_folder_app(char *buf, size_t size);
 
-// stderr + stdout ke fail log (ditulis semula setiap kali app dibuka; log lama disimpan sebagai previous_path, supaya
-// crash run lepas tak hilang), baris pengenalan (model, versi iOS, RAM, alamat muat binari), dan pengendali crash yang
-// tulis isyarat + backtrace ke log yang sama.
-void mc_ios_log_start(const char *path, const char *previous_path);
+// stderr + stdout ke folder/log.txt (ditulis semula setiap kali app dibuka; MC_OLD_LOGS run lepas disimpan: log_previous.txt =
+// run sebelum ni, log_previous_2.txt = sebelum tu, ... supaya log crash tak hilang bila app dibuka beberapa kali), baris
+// pengenalan (model, versi iOS, RAM, alamat muat binari), dan pengendali crash yang tulis isyarat + backtrace ke log yang sama.
+#define MC_OLD_LOGS 5
+void mc_ios_log_start(const char *folder);
 
 // Satu baris log: "[saat-sejak-mula nama-thread] mesej". Baris baru ditambah sendiri. Berhenti tulis selepas 64 MB.
 void mc_ios_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
@@ -38,10 +39,6 @@ void mc_ios_catch_crash_thread(void);
 
 // Jalankan call(argument) dalam thread UI, kemudian (tak tunggu).
 void mc_ios_on_main_thread(void (*call)(void *), void *argument);
-
-// S20: [EAGLContext presentRenderbuffer:afterMinimumDuration:] pada konteks GL thread ni: papar renderbuffer, frame sebelumnya
-// kekal sekurang-kurangnya seconds. Jadi 60 FPS atas skrin 120 Hz (dan 30 atas 60) sekata. 0 = gagal.
-int mc_ios_present_after(unsigned int renderbuffer, double seconds);
 
 // Model peranti (contoh "iPhone14,2").
 const char *mc_ios_model(void);

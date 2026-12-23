@@ -14,8 +14,6 @@
 #include <fcntl.h>
 #include <mach-o/dyld.h>
 #include <mach/mach.h>
-#include <objc/message.h>
-#include <objc/runtime.h>
 #include <os/proc.h>
 #include <pthread.h>
 #include <stdarg.h>
@@ -210,20 +208,6 @@ void mc_ios_on_main_thread(void (*call)(void *), void *argument)
     dispatch_async_f(dispatch_get_main_queue(), argument, call);
 }
 
-// fungsi @autoreleasepool dalam libobjc (tiada dalam header awam)
-void *objc_autoreleasePoolPush(void);
-void objc_autoreleasePoolPop(void *pool);
-
-int mc_ios_present_after(unsigned int renderbuffer, double seconds)
-{
-    void *pool = objc_autoreleasePoolPush();
-    id context = ((id (*)(id, SEL))objc_msgSend)((id)objc_getClass("EAGLContext"), sel_registerName("currentContext"));
-    const int done = context && ((BOOL (*)(id, SEL, unsigned long, double))objc_msgSend)(
-                                    context, sel_registerName("presentRenderbuffer:afterMinimumDuration:"), renderbuffer, seconds);
-    objc_autoreleasePoolPop(pool);
-    return done;
-}
-
 const char *mc_ios_model(void)
 {
     static char model[64];
@@ -323,10 +307,28 @@ void mc_ios_catch_crash_thread(void)
         free(ss.ss_sp);
 }
 
-void mc_ios_log_start(const char *path, const char *previous_path)
+// log run lepas: nombor 1 = log_previous.txt (run sebelum ni), 2 = log_previous_2.txt, ...
+static void old_log_path(char *out, size_t size, const char *folder, int number)
+{
+    if (number <= 1)
+        snprintf(out, size, "%s/log_previous.txt", folder);
+    else
+        snprintf(out, size, "%s/log_previous_%d.txt", folder, number);
+}
+
+void mc_ios_log_start(const char *folder)
 {
     clock_gettime(CLOCK_MONOTONIC, &LogStart);
-    rename(path, previous_path);
+    char path[1024], from[1024], to[1024];
+    snprintf(path, sizeof(path), "%s/log.txt", folder);
+    for (int i = MC_OLD_LOGS; i > 1; i--)  // yang paling lama ditindih
+    {
+        old_log_path(from, sizeof(from), folder, i - 1);
+        old_log_path(to, sizeof(to), folder, i);
+        rename(from, to);
+    }
+    old_log_path(to, sizeof(to), folder, 1);
+    rename(path, to);
     if (freopen(path, "w", stderr))
     {
         setvbuf(stderr, NULL, _IONBF, 0);
@@ -348,34 +350,27 @@ void mc_ios_log_start(const char *path, const char *previous_path)
         !CFStringGetCString(build, BuildText, sizeof(BuildText), kCFStringEncodingUTF8))
         strcpy(BuildText, "?");
     fprintf(stderr, "MALAYCITY iOS | %s | %s | iOS %s | build %s\n", time_text, mc_ios_model(), version, BuildText);
-    fprintf(stderr, "previous run log: %s\n", previous_path);
+    fprintf(stderr, "older logs in the same folder: log_previous.txt (last run), log_previous_2.txt ... log_previous_%d.txt\n",
+            MC_OLD_LOGS);
     // alamat muat binari: untuk tukar alamat dalam backtrace kepada nama fungsi (atos/llvm-symbolizer)
     fprintf(stderr, "binary %s loaded at %p (slide %#lx)\n", _dyld_get_image_name(0), (void *)_dyld_get_image_header(0),
             (unsigned long)_dyld_get_image_vmaddr_slide(0));
     fprintf(stderr, "app memory %u MB, free before the iOS limit %u MB\n", mc_ios_memory_mb(), mc_ios_memory_free_mb());
 
     // pengesan crash: Documents/crash.txt sebelah log.txt, kekal antara run (> 512 KB = disimpan sebagai crash_old.txt)
-    const char *slash = strrchr(path, '/');
-    const size_t dir = slash ? (size_t)(slash - path + 1) : 0;
-    if (dir + sizeof("crash_old.txt") < sizeof(CrashPath))
+    struct stat st;
+    snprintf(CrashPath, sizeof(CrashPath), "%s/crash.txt", folder);
+    if (stat(CrashPath, &st) == 0)
     {
-        memcpy(CrashPath, path, dir);
-        strcpy(CrashPath + dir, "crash.txt");
-        struct stat st;
-        if (stat(CrashPath, &st) == 0)
+        if (st.st_size > 512 * 1024)
         {
-            if (st.st_size > 512 * 1024)
-            {
-                char old[sizeof(CrashPath)];
-                memcpy(old, path, dir);
-                strcpy(old + dir, "crash_old.txt");
-                rename(CrashPath, old);
-                fprintf(stderr, "crash.txt was %lld bytes: moved to crash_old.txt\n", (long long)st.st_size);
-            }
-            else
-                fprintf(stderr, "crash.txt: %lld bytes from earlier crashes (send it together with log_sebelum.txt)\n",
-                        (long long)st.st_size);
+            snprintf(to, sizeof(to), "%s/crash_old.txt", folder);
+            rename(CrashPath, to);
+            fprintf(stderr, "crash.txt was %lld bytes: moved to crash_old.txt\n", (long long)st.st_size);
         }
+        else
+            fprintf(stderr, "crash.txt: %lld bytes from earlier crashes (send it together with log_previous.txt)\n",
+                    (long long)st.st_size);
     }
     // nama fungsi dalam laporan: tepat kalau dladdr jumpa fungsi static (jadual simbol penuh dalam binari)
     Dl_info di;

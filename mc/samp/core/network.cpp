@@ -435,6 +435,8 @@ void receive_packets()
         case ID_FAILED_INITIALIZE_ENCRIPTION:
             mc_samp_log("RakNet: failed to start encryption");
             break;
+        case ID_RECEIVED_STATIC_DATA:  // RakNet sendiri: data statik server (SA-MP tak guna)
+            break;
         default:
             if (remote_players_packet(p))  // S3: on-foot 207, blip 208
                 break;
@@ -444,9 +446,9 @@ void receive_packets()
                 break;
             if (combat_packet(p))  // S9b: peluru 206 pemain lain
                 break;
-            // paket sync lain (kenderaan, ...) untuk fasa seterusnya; dikira sahaja
+            // bukan paket SA-MP 0.3.7 yang client perlukan: dikira sahaja
             if (++OtherPacketCount <= 3)
-                mc_samp_log("packet %u not handled yet (later phase)", (unsigned)id);
+                mc_samp_log("packet %u ignored (nothing in SA-MP 0.3.7 for the client)", (unsigned)id);
             break;
         }
         Client->DeallocatePacket(p);

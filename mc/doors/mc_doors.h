@@ -43,6 +43,7 @@ enum McSampSp
     MC_SP_CHEATS,             // S14d CCheat::DoCheats (cheat papan kekunci)
     MC_SP_RW_AFTER_DEATH,     // audit: CStreaming::DeleteRwObjectsAfterDeath (muat semula peta setiap kali mati)
     MC_SP_STEAL_OBJECTS,      // audit: CPlayerInfo::FindObjectToSteal (angkat TV / perabot dalam rumah)
+    MC_SP_TRAFFIC_MODELS,     // CStreaming::Update (model kereta trafik, polis, geng dan orang jalan dimuat sendiri)
     MC_SP_COUNT
 };
 
@@ -79,8 +80,10 @@ float mc_samp_fps(void);
 float mc_samp_water_step(float time_step);
 // 1 = kesan FX masih wujud (CAEFireAudioEntity::UpdateParameters pegang penunjuk FX yang mungkin sudah dibuang).
 int mc_samp_fx_alive(void *fx_system);
-// CCamera::Fade, baris pertama: 1 = tiada pudar hitam selepas spawn pertama (SA-MP PC tampal Fade jadi RET masa spawn).
-int mc_samp_no_fade(void);
+// CCamera::Fade, baris pertama: 1 = jangan gelapkan skrin selepas spawn pertama (SA-MP PC tampal Fade jadi RET masa spawn).
+// direction = FADE_OUT (0) / FADE_IN (1). Pudar masuk (skrin jadi terang) sentiasa dibenarkan: kalau tak, skrin yang gelap masa
+// spawn pertama (server spawn pemain sebelum main.scm buka skrin, 0.5 saat) kekal hitam selama-lamanya.
+int mc_samp_no_fade(int direction);
 // CPlayerPed::ProcessAnimGroups, sebelum kumpulan gerak dibanding: tanpa UsePlayerPedAnims, pemain sendiri jalan ikut
 // gaya skin dia (GTA asal: sentiasa gaya CJ). group = AssocGroupId * (game_mobile/player_gta.cpp).
 void mc_samp_move_group(void *ped, void *group);

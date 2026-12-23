@@ -164,7 +164,7 @@ ActorResult actor_create(const ActorInfo &a)
     ped->SetOrientation(0.0f, 0.0f, 0.0f);
     CWorld::Add(ped);
     CPopulation::ms_nTotalMissionPeds++;
-    CStreaming::SetMissionDoesntRequireModel(a.skin);
+    release_model(a.skin);
     ActorPed &p = Actors[a.id];
     p = ActorPed();
     p.handle = CPools::GetPedPool().GetIndex(ped);

@@ -12,7 +12,7 @@
  
  void CCamera::Fade(float FadeOutTime, Int16 OutOrIn)
  {
-+    if (mc_samp_no_fade()) return;
++    if (mc_samp_no_fade(OutOrIn)) return;
      m_bFading = true;
      m_iFadingDirection = OutOrIn;
      m_fTimeToFadeOut = FadeOutTime;
