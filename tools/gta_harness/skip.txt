@@ -7,3 +7,6 @@ CAcquaintance::operator=(
 CBaseModelInfo::SetTexDictionary(
 CAnimManager::BlendAnimation(
 CPed::ClearWeapons(
+CCarEnterExit::RemoveCarSitAnim(
+CPed::RestartNonPartialAnims(
+CPed::AddWeaponModel(

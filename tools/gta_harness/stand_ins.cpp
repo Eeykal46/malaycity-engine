@@ -4,6 +4,7 @@
 
 #include "Code/Core/Camera.h"
 #include "Code/Core/Pad.h"
+#include "Code/Peds/Ped.h"
 #include "Code/RwStuff/setup.h"
 
 CVector2D TouchLook;
@@ -71,6 +72,15 @@ RwV3d *RwV3dTransformPoints(RwV3d *out, const RwV3d *in, RwInt32 n, const RwMatr
     for (RwInt32 i = 0; i < n; ++i)
         out[i] = transform(in[i], *m, 1.0f);
     return out;
+}
+
+// Tiada rangka (model): semua tulang = tengah ped
+void CPed::GetBonePosition(RwV3d &out, uint32, bool)
+{
+    const CVector &p = GetPosition();
+    out.x = p.x;
+    out.y = p.y;
+    out.z = p.z;
 }
 
 // Peraturan GTA dikekalkan: pad dimatikan = tiada sentuhan

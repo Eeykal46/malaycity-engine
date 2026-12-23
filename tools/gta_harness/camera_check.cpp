@@ -32,6 +32,7 @@
 #include "Code/Peds/PlayerPed.h"
 #include "Code/RwStuff/setup.h"
 #include "Code/Task/TaskBasic.h"
+#include "Code/Task/TaskCar.h"
 #include "Code/Task/TaskPlayer.h"
 #include "Code/Vehicles/Vehicle.h"
 
@@ -40,7 +41,7 @@ namespace game = mcsamp::game;
 static CPed *Own, *Remote;
 static CVehicle *Car;
 static CObject *Crate;
-static bool Spectating, Following;
+static bool Spectating, Following, Dying;
 static float FollowPos[3];
 static game::SpectatorInput Input;
 static int Failed;
@@ -127,7 +128,7 @@ static void step(int frames = 1)
         CTimer::m_FrameCounter++;
         if (Spectating)
         {
-            game::spectate_frame(true);
+            game::spectate_frame(!Dying);
             game::spectator_input(Input);
         }
         TheCamera.Process();
@@ -427,6 +428,63 @@ static void vehicles_and_walls()
     check(camera().y > 498.2f && camera().y < 500.0f, "a wall 2 m behind him: the camera stays in front of it (y %.2f)", camera().y);
 }
 
+static void from_a_vehicle()
+{
+    printf("---- TogglePlayerSpectating while driving\n");
+    Spectating = false;
+    game::spectate_end();
+    place(Car, 700.0f, 700.0f, 20.0f, 0.0f, 0.0f);
+    place(Own, 700.0f, 700.0f, 20.1f, 0.0f, 0.0f);
+    Own->GetPedIntelligence()->AddTaskPrimary(new CTaskSimpleCarDrive(Car, NULL, false), false);
+    Own->m_nPedFlags.bInVehicle = true;
+    Own->m_pMyVehicle = Car;
+    Car->pDriver = Own;
+    game::camera_behind();
+    step(10);
+    check(Own->m_nPedFlags.bInVehicle && Car->pDriver == Own, "driving, camera %.1f m from the car", dist(camera(), Car->GetPosition()));
+    Spectating = true;
+    game::spectate_frame(true);
+    check(!Own->m_nPedFlags.bInVehicle && Car->pDriver != Own, "out of the car in the same frame");
+    empty_view();
+    step(30);
+    check(dist(camera(), CVector(50.0f, 50.0f, 50.0f)) < 0.1f && dist(Own->GetPosition(), CVector(50.0f, 50.0f, 70.0f)) < 4.5f,
+          "empty view, own ped above it");
+}
+
+static void while_dying()
+{
+    printf("---- spectating while the own ped is dead (death match scripts)\n");
+    Spectating = false;
+    game::spectate_end();
+    place(Own, 520.0f, 540.0f, 20.0f, 0.0f, 0.0f);
+    place(Remote, 520.0f, 560.0f, 20.0f, 0.0f, 0.0f);
+    game::camera_behind();
+    step(30);
+    Own->SetPedState(PED_DEAD);
+    Own->m_nHealth = 0.0f;
+    step(10);
+    check(active().Mode == CCam::MODE_PED_DEAD_BABY, "dead: the game's own death camera, mode %d", active().Mode);
+    Spectating = Dying = true;
+    game::camera_on_player(1, 1);
+    step(60);
+    check(dist(camera(), Remote->GetPosition()) < 6.0f && active().Mode == CCam::MODE_FOLLOWPED, "camera %.1f m from the watched player, mode %d",
+          dist(camera(), Remote->GetPosition()), active().Mode);
+    check(dist(Own->GetPosition(), CVector(520.0f, 540.0f, 20.0f)) < 0.1f && Own->m_nHealth == 0.0f, "the body stays where it died");
+    game::camera_on_player(1, 3);
+    step(30);
+    check(active().Mode == CCam::MODE_WHEELCAM, "side view, mode %d", active().Mode);
+    empty_view();
+    step(30);
+    check(dist(camera(), CVector(50.0f, 50.0f, 50.0f)) < 0.1f, "empty view: %.1f %.1f %.1f, mode %d", camera().x, camera().y, camera().z,
+          active().Mode);
+    Own->SetPedState(PED_IDLE);  // spawn semula semasa menonton
+    Own->m_nHealth = 100.0f;
+    Dying = false;
+    game::camera_on_player(1, 1);
+    step(60);
+    check(dist(camera(), Remote->GetPosition()) < 6.0f && Own->GetPosition().z > 35.0f, "respawned: still on the player, own ped parked");
+}
+
 static void camera_target()
 {
     printf("---- camera target (RPC 168)\n");
@@ -488,6 +546,8 @@ int main()
     free_camera();
     buttons();
     vehicles_and_walls();
+    from_a_vehicle();
+    while_dying();
     camera_target();
     printf("camera_check: %d checks failed\n", Failed);
     return Failed ? 1 : 0;
