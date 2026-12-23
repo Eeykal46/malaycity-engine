@@ -262,7 +262,8 @@ dua kali.
   S14 dibaiki (pintu #69-#137). **Kod siap 23 Dis pagi, CI 8c87988 lulus** (`docs/AUDIT_S0_S14.md`,
   `mc/samp/test/S14D_SEMAKAN_PANDUAN.md`).
 - **S15 Gang zone + label 3D (7):** GangZone show/hide/flash/stop (108, 120, 121, 85), label 3D (36, 58), WorldBounds
-  (17).
+  (17). **Kod siap 23 Dis pagi, CI b662f9e lulus** (`mc/samp/test/S15_PANDUAN.md`; `gang_zones.cpp`, `labels.cpp`,
+  `world_bounds.cpp`, `gang_zone_gta.cpp`, `world_bounds_gta.cpp`, pintu #138).
 - **S16 Kamera + spectate (8):** Interpolate (82), AttachToObject (81), Spectating (124, 126, 127), sync spectator
   (212), CameraTarget (170 + 168). (CameraPos 157, LookAt 158, Behind 162 dibawa naik ke S2, 10 Dis.)
 - **S17 Bunyi + lain (8):** PlaySound (16), audio stream (41, 42; dekoder sendiri atas OpenAL), crime report (112),

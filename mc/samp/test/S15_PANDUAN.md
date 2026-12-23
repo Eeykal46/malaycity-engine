@@ -77,6 +77,15 @@ Di server awam: kawasan geng di radar, tulisan rumah / kedai / ATM, `/plate` ata
   lawan kiraan luas baris demi baris, id / nombor / paket salah, lekatan, garis pandang, susun atur + kod warna, peraturan
   sempadan).
 - Rupa tulisan: `tools/nametag_check` boleh lukis label (`label x y RRGGBBAA teks`, `|` = baris baru).
+- Zon di radar + peta: `tools/zone_check/run.sh <folder>` jalankan jambatan sebenar `gang_zone_gta.cpp` di mesin pembangun dan banding
+  setiap piksel dengan rujukan (1000 zon radar berpusing, 400 zon radar pudar, zon sebesar dunia, 1024 zon peta jeda).
+
+**CI b662f9e lulus** (23 Dis): PAWN 51215253330 (amx 17614345076), SA-MP test penuh 51215253314 (job `fuzz` juga), satu fasa
+s15 dengan dua bot 51216037972, sama dengan pengesan memori 51216052518 (address) dan thread 51216067558 (f58a126, kod client
+sama), iOS 51209226333 pada b84c5e6 (kod app sama, lepas tu hanya skrip ujian + alat berubah; unit gagal 0, Radar.cpp bertampal,
+IPA 17610608191, dSYM 17611810658). Ujian penuh 5877cf4 dan b84c5e6 gagal satu semakan yang sama, label pada MC_Walker: mula-mula
+labelnya hanya 5 m, lepas tu bot itu berdiri di belakang kamera Test_D. Dua-dua memang betul tak dilukis; skrip ujian yang
+dibaiki, bukan client.
 
 ## Tulisan lebih laju
 
@@ -88,6 +97,6 @@ beza paling besar 2 daripada 255.
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Zon geng (`gang_zones.cpp`, `gang_zone_gta.cpp`, pintu #138) | siap, tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
-| Label 3D (`labels.cpp`, `nametags_gta.cpp`) | siap, tunggu uji akhir | belum build (kod sama) | belum (F6) |
-| Sempadan dunia (`world_bounds.cpp`, `world_bounds_gta.cpp`) | siap, tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| Zon geng (`gang_zones.cpp`, `gang_zone_gta.cpp`, pintu #138) | siap (CI b662f9e), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
+| Label 3D (`labels.cpp`, `nametags_gta.cpp`) | siap (CI b662f9e), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| Sempadan dunia (`world_bounds.cpp`, `world_bounds_gta.cpp`) | siap (CI b662f9e), tunggu uji akhir | belum build (kod sama) | belum (F6) |

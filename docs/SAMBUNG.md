@@ -1,13 +1,16 @@
 # SAMBUNG DARI SINI
 
-**Fasa sekarang:** F4 SA-MP **S14d dunia SA-MP bersih + semakan semula S0 sampai S14: siap 23 Dis pagi, CI 8c87988 lulus**
+**Fasa sekarang:** F4 SA-MP **S15 zon geng + label 3D + sempadan dunia: siap 23 Dis pagi, CI b662f9e lulus**
+(`mc/samp/test/S15_PANDUAN.md`, `/s15`; teras `gang_zones.cpp`, `labels.cpp`, `world_bounds.cpp`; jambatan `gang_zone_gta.cpp`,
+`world_bounds_gta.cpp`, label dalam `nametags_gta.cpp`; pintu #138; 138 pintu, 75 fail). **S15 habis.** Seterusnya **S16** kamera +
+spectate (keputusan user 16 Dis: semua fasa dulu, uji telefon sekali di hujung).
+S14d dunia SA-MP bersih + semakan semula S0 sampai S14: siap 23 Dis pagi, CI 8c87988 lulus
 (permintaan user 22 Dis 19:02: "check semua balik dari season awal sampai sekarang ... fix semua, s15 nanti semua dh siap
 dulu s14"). 15 fungsi GTA seorang pemain dimatikan (pintu #54-#68), lebih 100 masalah dibaiki (pintu #69-#137): senarai
 penuh `docs/AUDIT_S0_S14.md`, apa nak tengok di telefon `mc/samp/test/S14D_SEMAKAN_PANDUAN.md`. Jambatan baru:
 `engine_limits_gta.cpp`, `frame_rate_gta.cpp`, `engine_gta.cpp`, `ground_gta.cpp`, `head_look_gta.cpp`, `weather_gta.cpp`,
 `remote_driver_gta.cpp`, `remote_body_gta.cpp` (pemain lain ikut peraturan GTA "pemain"); ujian baru `tools/audit_check`
-(luar talian) + `tools/fuzz_check` (job CI `fuzz`). **S14 habis.** Seterusnya **S15** gang zone + label 3D + sempadan dunia
-(keputusan user 16 Dis: semua fasa dulu, uji telefon sekali di hujung). S14 pickup + checkpoint + peta siap 22 Dis petang
+(luar talian) + `tools/fuzz_check` (job CI `fuzz`). **S14 habis.** S14 pickup + checkpoint + peta siap 22 Dis petang
 (CI 5912654 / d557bbf, `mc/samp/test/S14_PANDUAN.md`). S13 edit objek siap 22 Dis petang (CI
 506f63c, UI gaya A pilihan user). S12f RemoveBuilding + jarak lukis + kamera tembus siap 19 Dis
 pagi (CI 37d406c), S12 habis. S12e teks bahan objek siap 18 Dis
@@ -55,7 +58,7 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 23 Dis 2026 03:30 (S14d + semakan semula S0-S14 siap, CI 8c87988 lulus; seterusnya S15 gang zone + label 3D)
+**Kemas kini terakhir:** 23 Dis 2026 09:41 (S15 zon geng + label 3D + sempadan dunia siap, CI b662f9e lulus; seterusnya S16 kamera + spectate)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -183,7 +186,8 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 | SA-MP S13 edit objek (`object_edit.cpp`: RPC 27 / 117 / 116 / 28, jari, gema server; `gizmo.cpp`: pemegang X / Y / Z + kurungan; `object_edit_gta.cpp`: unjuran kamera, garis kolisi, lukisan pas 2D, butang tindakan GTA disorok; pintu #49; mcui `#oe` bar gaya A + ESC mod pilih) | siap (CI 506f63c), tunggu uji akhir | belum build (kod + pintu + mcui sama) | belum (F6) |
 | SA-MP S14 pickup + checkpoint + peta (`pickups.cpp`: RPC 95 / 63 / 131; `map_markers.cpp`: 107 / 37 / 38 / 39 / 56 / 144 / 119; `pickup_gta.cpp` + `map_marker_gta.cpp`: CPickups, silinder, checkpoint lumba, blip radar GTA; pintu #50-#53) | siap (CI 5912654), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
 | SA-MP S14d + semakan semula S0-S14 (`docs/AUDIT_S0_S14.md`; pintu #54-#137; `engine_limits_gta.cpp`, `frame_rate_gta.cpp`, `engine_gta.cpp`, `ground_gta.cpp`, `head_look_gta.cpp`, `weather_gta.cpp`, `remote_driver_gta.cpp`, `remote_body_gta.cpp`) | siap (CI 8c87988), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
-| SA-MP S15-S20 + M1-M5 (`docs/SENARAI_SAMP.md`, `docs/SAMP_TERTINGGAL.md` G) | belum | belum | belum |
+| SA-MP S15 zon geng + label 3D + sempadan dunia (`gang_zones.cpp`: 108 / 120 / 121 / 85, pemotongan radar; `labels.cpp`: 36 / 58, titik + jarak + LOS; `world_bounds.cpp`: 17; `gang_zone_gta.cpp`, `nametags_gta.cpp`, `world_bounds_gta.cpp`; garis hitam teks dalam atlas fon; pintu #138) | siap (CI b662f9e), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
+| SA-MP S16-S20 + M1-M5 (`docs/SENARAI_SAMP.md`, `docs/SAMP_TERTINGGAL.md` G) | belum | belum | belum |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -256,22 +260,30 @@ ni satu-satunya ingatan, jadi setiap batch mesti dicatat di sini + push.
 jambatan, `platform/ios/units.py` + `check_a64.sh` untuk setiap fail bertampal, empat program "Offline checks" (`samp_test.yml`),
 `tools/fuzz_check/build.sh` (libFuzzer), dan ujian CI dengan pengesan memori: jalankan `samp_test.yml` dengan input
 `sanitize=address` atau `thread` (+ `phase=s13` / `s14` untuk satu fasa sahaja).
-Fasa seterusnya: **S15** gang zone + label 3D + sempadan dunia (`docs/SENARAI_SAMP.md` bahagian S15, 7 item). Format open.mp NetCode:
-`gangzone.hpp` 108 papar (i16 id 0-1023, vec2 min, vec2 max, u32 warna ABGR), 120 sorok (i16 id), 121 kelip (i16 id, u32
-ABGR), 85 henti kelip (i16 id); `textlabel.hpp` 36 papar (u16 id: pemain = 1024 + id, u32 RGBA, vec3, float jarak lukis, u8
-LOS, u16 pemain, u16 kenderaan, 0xFFFF = tiada; teks mampat 4096), 58 sorok (u16 id); `core.hpp` 17 sempadan (4 float: x
-maks, x min, y maks, y min). GTA: `CRadar::DrawRadarGangOverlay` (Radar.cpp 2208, dipanggil radar + peta jeda) +
-`CRadar::DrawAreaOnRadar`; PC kelip 500 ms. Client lama: `net/gangzonepool.cpp`, `net/textlabelpool.cpp` (label ikut kepala
-pemain / kenderaan), `net/localplayer.cpp` McEnforceWorldBounds + ProcessOnFootWorldBounds / InCar. Nota PC: sa-engine
-`docs/re/subsystems/world-entities.md` "Gang zones" + "3D text labels". Label boleh guna pelukis nametag teras
-(`nametags.cpp`, fon cp1252 penuh sejak semakan 22 Dis).
-Fakta PC untuk S15 (nota sa-engine): gang zone 1024 slot, id >= 1024 mesti ditolak, papar = ganti zon lama, kelip = satu fasa
-global bertukar setiap 500 ms (warna zon / warna kelip), dilukis dalam radar + peta jeda; label 2048 slot, `~k~` ditapis hanya
-bila teks < 400 aksara (guna `chat_line_text` macam chat), dilekat pemain = tulang kepala + offset (z + 0.05 x jarak kamera),
-dilekat kenderaan = offset x matriks kenderaan, pemain dulu baru kenderaan, dilukis bila jarak kamera <= jarak lukis, LOS ikut
-bendera, alfa bukan FF = tiada garis luar, kod `{RRGGBB}` = alfa FF; sempadan dunia (17): jalan kaki setiap frame bila interior
-0, banding ketat, laju paksi 0.2 ke dalam + z 0.1, matriks z + 0.04, senjata jadi tangan kosong, GameText `Stay within the ~r~world boundries` (ejaan asal PC) 1 s gaya 5,
-lompat ditekan masa berdiri di luar, pemandu sama ikut kenderaan; InitGame set semula ke +-20000.
+**S15 zon geng + label 3D + sempadan dunia siap 23 Dis pagi, CI b662f9e lulus** (PAWN 51215253330 amx 17614345076, SA-MP test
+51215253314, s15 address 51216052518 + thread 51216067558, iOS 51209226333 pada b84c5e6 (kod app sama) IPA 17610608191 dSYM 17611810658;
+`mc/samp/test/S15_PANDUAN.md`).
+Zon: `clip_to_radar` (Sutherland-Hodgman) ganti `CRadar::ClipRadarPoly`, 64 zon satu panggilan lukis, pudar ikut radar. Label:
+`labels_visible()` pilih + susun jauh dulu, `label_layout` dalam `nametags.cpp`, garis hitam 6 arah siap dalam atlas fon
+(`Font::outline`, 2 segi empat setiap aksara, dulu 7), kerning diingat. Sempadan: ped berdiri di luar = `CTaskComplexJump` (PC tekan
+butang lompat), 0.5 saat tak dapat lompat = diangkat terus; tiada tolakan masa jeda / dibekukan.
+Fasa seterusnya: **S16** kamera + spectate (`docs/SENARAI_SAMP.md` bahagian S16, 8 item). Format open.mp `core.hpp`: 82 InterpolateCamera
+(bit 1 = kedudukan / 0 = arah pandang, vec3 dari, vec3 ke, u32 ms, u8 potong), 81 AttachCameraToObject (u16 objek), 124
+TogglePlayerSpectating (u32), 126 PlayerSpectatePlayer (u16 pemain, u8 mod), 127 PlayerSpectateVehicle (u16 kenderaan, u8 mod), 170
+SetPlayerCameraTargeting (bit), 168 OnPlayerCameraTarget ke server (4 x u16 objek, kenderaan, pemain, actor; 0xFFFF = tiada), paket 212
+ke server (u16 kiri-kanan, u16 atas-bawah, u16 kekunci, vec3 kedudukan kamera; kadar on-foot, UNRELIABLE_SEQUENCED).
+Fakta PC untuk S16 (nota sa-engine `docs/re` player-state.md + remote-players-sync.md, ukuran `docs/phase3/trace-notes.md` "Camera RPCs" +
+"Spectating", `feata-notes.md` FEAT-2): 82 dengan ms <= 0 diabai, potong 0 atau > 2 = 2; kedudukan = 0925 + 0930 + 0936
+`CCamera::VectorMoveLinear(ke, dari, ms, 1)`, arah = 092F(1) + 0920 `VectorTrackLinear`; 81 = setiap frame 0936 dari kedudukan objek ke
+kedudukan sama 100 ms (ikut objek bergerak) sampai 162 / 157 / 158; 124 hidup: tiada sync 207 / 200, hanya 212 (+ aim 203), HUD mati,
+nyawa 100, ped dipindah setiap frame ke kedudukan kamera + 20 m; tiada sasaran = kamera (50, 50, 50) pandang (60, 60, 50); 126 mod
+NORMAL = kamera 4, FIXED = 15, SIDE = 14 `TakeControl(ped, mod, 2, 1)` bila sasaran dalam strim (keluar strim / mati = sasaran
+dilupakan), 127 NORMAL = 3; keluar kenderaan dulu, interior 0; 124 mati = `RestoreWithJumpCut` + kamera belakang pemain + terus minta spawn
+(RPC 52), kecuali pilih kelas sedang menunggu; 168: setiap > 100 ms sinar kamera 70 m, objek + kenderaan dalam 40 m, pemain + actor
+dalam 20 m, dihantar bila salah satu id berubah (RELIABLE_ORDERED). Client lama: `net/localplayer.cpp` ToggleSpectating 643,
+ProcessSpectating 655, UpdateCameraTarget 1367; `net/scriptrpc.cpp` 66 + 2100. Sempadan dunia (S15), pickup dan sync biasa mesti berhenti
+masa spectate. Ujian S16 perlu pemain kedua: buat `tools/net_test/phase/s16.walker` (phase_test.sh terus jalankan MC_Walker; `/s16`
+ditaip 66 saat lepas spawn sebab urutan S3 jalan sendiri dulu), dan skrip mesti letak MC_Walker sendiri sebelum menyemaknya.
 **S14 pickup + checkpoint + peta siap 22 Dis petang, CI 5912654 lulus** (PAWN 51025448756 amx 17533615287, SA-MP test
 51031802977 pada d557bbf, uji satu fasa s14 51024582420, iOS 51025448615 IPA 17533666356 dSYM 17532319123;
 `mc/samp/test/S14_PANDUAN.md`, `/s14`): pickup = pickup GTA
@@ -669,3 +681,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 22 Dis 2026 | chat lain (seterusnya) | 15:32 user "A" → **S13 edit objek kod siap, S13 habis** (UI gaya A: pemegang X / Y / Z pada objek + bar bawah macam app lama). Rujukan: open.mp NetCode object.hpp (27 / 117 / 116 / 28 dua arah) + Server Components/Objects (respons 0 / 1 = tamat edit + balas 28, mana-mana jawapan 116 tamatkan edit, pilih disahkan id + model), R5 net/netrpc.cpp, client lama java/editobject.cpp (UJI37 / UIA10b-d) + malaycity/mc_ui.cpp SelectTap; source GTA TouchInterface.cpp (Clear, IsTouched), WidgetRegionLook / Move / Sprint (jari yang ditelan tak pusing kamera), Sprite.cpp CalcScreenCoors, World.cpp ProcessLineOfSight. Kod: teras baru object_edit.h/.cpp + gizmo.h/.cpp, objects.cpp (ObjectState, object_edit_place, gema 45 / 46), player_objects.cpp (slot + model server), textdraws.cpp (sentuhan tak kena textdraw ke editor), game.h bahagian S13; jambatan baru object_edit_gta.cpp, player_object_gta.cpp (local_bone), nametags_gta.cpp (alpha_texture dikongsi), doors.cpp; pintu baru #49 (49 pintu, 35 fail); mcui `#oe` + `so`, bar lama `#se` dibuang. PAWN /s13 11 langkah, bot jari palsu (pick / drag / oe / soesc), **mod baru uji satu fasa di CI** (`phase_test.sh`, 3 minit) + concurrency. Semak tempatan: 9 ujian matematik, gizmo atas demo, bar mcui lawan demo beza 0.000-0.002 + 34 tingkah laku, 6 semakan UI lama lulus, pawncc 0 amaran, arm64. CI 5c107a7: iOS gagal link (`CMatrix::GetTranslate() const` tiada isi dalam source GTA), 2 corak ujian salah → dibaiki. **CI 506f63c LULUS** (PAWN 51008369279 amx 17525217973, SA-MP test 51008369308 5 bot 0 gagal server 239/239, satu fasa 51008372770, iOS 51008369400 IPA 17526415653 dSYM 17525771861). Ujian luar talian `rpc_check.cpp` 17 kes ditambah dalam CI. Seterusnya S14 pickup + checkpoint + peta |
 | 22 Dis 2026 | chat lain (seterusnya) | 17:16 user "seterusnya" + 17:19 "betulkan kill feed tu sekali masa S14" → **kill feed dibetulkan (d312f0b), S14 pickup + checkpoint + peta kod siap, S14 habis**. Rujukan: open.mp NetCode pickup / checkpoint / core.hpp + Server Components/Pickups (strim ikut jarak), R5 dashr9230 game/game.cpp (UpdateCheckpoints 00FE + 04CE + 0165 1005 + 0168 3, CreateRadarMarkerIcon) + game/hooks.cpp 0x4579C6, nota sa-engine docs/re (kiraan 131 15 x 7 frame, klik peta z + 2.0, senarai 384 tampalan PC), client lama net/pickuppool.cpp + net/scriptrpc.cpp (ikon 1 / 2 / 4 / 56) + game/hooks.cpp "CODEWAY"; source GTA pickups.cpp, Radar.cpp, script5 / script9.cpp, specialfx.cpp (32 slot penanda 3D), MobileMenuMap.cpp, Interior.cpp, TaskBasic.cpp. Kod: teras baru pickups.h/.cpp + map_markers.h/.cpp, jambatan baru pickup_gta.cpp + map_marker_gta.cpp, remote_gta.cpp (remote_give_up_marker, bDoesntDropWeaponsWhenDead), object_gta.cpp (model tanpa kolisi = tiada maklumat), pintu #50 Control/pickups.cpp, #51 FrontEnd/MobileMenuMap.cpp, #52 + #53 Interiors/Interior.cpp; /s14 25 langkah, game palsu CPickups 620 slot + radar 250 slot, phase/s14.client + .server, tools/marker_check (27 kes luar talian), offline_rpc.h dikongsi. CI: 0073f3f uji satu fasa lulus kali pertama; 5912654 penuh lulus. Dijumpa: benda single player GTA yang belum dimatikan dalam mod SA-MP (hadiah kereta, kereta parkir, orang dalam bangunan, kapal terbang / ambulans, Wasted, lapar; trafik + orang jalan dah mati sebab main.scm SA-MP) = SAMP_TERTINGGAL.md F, cadangan S14d. Seterusnya S14d (cadangan) → S15 |
 | 22-23 Dis 2026 | chat lain (seterusnya) | 19:02 user "buat s14d dan check semua balik dari season awal sampai sekarang , apa lagi yang tak cukup dan apa lagi yang masalah atau bug , kaji lebih dalam, pastu fix semua , s15 nanti semua dh siap dulu s14", 19:50 "sambung balik" → **S14d + semakan semula S0-S14 siap, S14 habis**. Dibaca semula: semua teras + jambatan + pintu SA-MP, 384 tampalan PC, nota bongkar PC (docs/re + docs/phase3 sa-engine), R5, client lama, open.mp, source GTA 2.10. Jumpa + baiki lebih 100 perkara (`docs/AUDIT_S0_S14.md`), pintu 53 → 137 dalam 74 fail; punca paling besar: bendera kalis rosak pada ped pemain lain (OnPlayerGiveDamage tak pernah dihantar; CI tak nampak sebab game palsu). 23 Dis 00:50 "sambung balik" → pusingan kedua: setiap peraturan GTA "pemain sahaja" (`IsPlayer`, `GetPlayerData`, `STATUS_PLAYER`) disemak untuk pemain lain (hon, bunyi heli, berenang, panjat, tumbuk, pisau, isi semula, kena tembak). Jambatan baru engine_limits / frame_rate / engine / ground / head_look / weather / remote_driver / remote_body_gta; ujian baru tools/audit_check + tools/fuzz_check (RakNet lama: 2 lubang memori ditutup, `std::atomic` untuk ARM). CI **8c87988**: SA-MP test 51141917676 (5 bot 0 gagal, job `fuzz` lulus), satu fasa s14 dengan pengesan memori 51141120611 (address) dan thread 51141935061 (0 amaran), iOS 51141917620 (unit gagal 0, IPA 17583192052, dSYM 17581404707), PAWN 51077703936 (amx 17555111390; `mc_test.pwn` tak berubah sejak itu). Seterusnya S15 |
+| 23 Dis 2026 | chat lain (sambung) | 07:29 user "sambung" → **S15 zon geng + label 3D + sempadan dunia siap, S15 habis**. Rujukan: open.mp NetCode gangzone / textlabel / core.hpp, nota sa-engine docs/re world-entities.md + ui-rendering.md + docs/phase3 trace-notes.md / m8b-notes.md / fixa-notes.md (lompat di sempadan), R5 net/gangzonepool.cpp + game/entity.cpp, client lama net/gangzonepool.cpp + textlabelpool.cpp + localplayer.cpp McEnforceWorldBounds; source GTA Radar.cpp (DrawAreaOnRadar, ClipRadarPoly, DrawRadarMask), MobileMenuMap.cpp, Ped.cpp UpdatePosition (laju ped berdiri ditulis semula dari animasi), TaskJumpFall.cpp, TaskPlayer.cpp. Kod: teras baru gang_zones / labels / world_bounds, `label_layout` + garis hitam dalam atlas (`font.cpp`, nametag lama lawan baru beza paling besar 2 / 255 pada 5 saiz skrin, semakan demo Chrome lulus), jambatan baru gang_zone_gta + world_bounds_gta, nametags_gta (draw_labels), vehicle_gta (vehicle_point), pintu #138 (138 pintu, 75 fail). Ujian: /s15 17 langkah, phase/s15.client + .server, `order:` baru dalam samp_test, tools/label_check 46 semakan luar talian, tools/zone_check (jambatan zon sebenar lawan rujukan piksel, 4 babak), benih fuzz S15 (300 saat, 0 masalah). CI: s15 satu fasa lulus kali pertama; ujian penuh 5877cf4 dan b84c5e6 gagal satu semakan sama (skrip ujian: label MC_Walker 5 m, lepas tu bot berdiri di belakang kamera Test_D) → skrip letak bot depan kamera, ujian satu fasa kini boleh dua bot (`phase/<fasa>.walker`, berguna untuk S16 spectate); **b662f9e**: SA-MP test 51215253314, s15 dua bot 51216037972, address 51216052518 + thread 51216067558, iOS 51209226333 pada b84c5e6, kod app sama (unit gagal 0, IPA 17610608191, dSYM 17611810658; ulangan 51215253370 pada b662f9e beratur, GitHub tiada mesin Mac kosong), PAWN 51215253330 (amx 17614345076). Belum uji telefon. Seterusnya S16 kamera + spectate. |

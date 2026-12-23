@@ -146,6 +146,13 @@ PAWN bila ada server.
   kapal terbang / bot pemain lain tanpa enjin, pemain lain mati lemas dan tak boleh panjat, menembak semasa isi semula, berjalan sambil bidik mustahil di 60 FPS, had memori / senarai lukis yang
   buat crash di peta server padat, cuaca 23-255, bahan model 0, saiz teks bahan. **S14 habis.** Seterusnya **S15** gang
   zone + label 3D (108, 120, 121, 85, 36, 58, 17).
+- **S15 zon geng + label 3D + sempadan dunia (23 Dis pagi) siap, CI b662f9e** (`mc/samp/test/S15_PANDUAN.md`, `/s15`; teras baru
+  `gang_zones.cpp` + `labels.cpp` + `world_bounds.cpp`, jambatan baru `gang_zone_gta.cpp` + `world_bounds_gta.cpp`, label dilukis
+  `nametags_gta.cpp`, pintu baru #138 CRadar::DrawRadarGangOverlay): zon di radar + peta jeda dengan pemotongan sendiri (tepat
+  walaupun radar berpusing), kelip serentak 0.5 saat; label dunia / kepala pemain / kenderaan / label pemain dengan jarak,
+  garis pandang, kod warna, banyak baris; sempadan: melompat balik ke dalam macam PC, kereta ditolak balik. Lukisan teks 3.5 kali
+  lebih ringan (garis hitam siap dalam atlas fon). Tiada UI baru. **S15 habis.** Seterusnya **S16** kamera + spectate (82, 81, 124,
+  126, 127, 212, 170, 168).
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -581,13 +588,13 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 108 | ShowGangZone | RPC server → client | belum | belum | belum | belum |
-| 120 | HideGangZone | RPC server → client | belum | belum | belum | belum |
-| 121 | FlashGangZone | RPC server → client | belum | belum | belum | belum |
-| 85 | StopFlashGangZone | RPC server → client | belum | belum | belum | belum |
-| 36 | PlayerShowTextLabel | RPC server → client | belum | belum | belum | belum |
-| 58 | PlayerHideTextLabel | RPC server → client | belum | belum | belum | belum |
-| 17 | SetWorldBounds | RPC server → client | belum | belum | belum | belum |
+| 108 | ShowGangZone | RPC server → client | siap (CI b662f9e) | belum | belum | belum |
+| 120 | HideGangZone | RPC server → client | siap (CI b662f9e) | belum | belum | belum |
+| 121 | FlashGangZone | RPC server → client | siap (CI b662f9e) | belum | belum | belum |
+| 85 | StopFlashGangZone | RPC server → client | siap (CI b662f9e) | belum | belum | belum |
+| 36 | PlayerShowTextLabel | RPC server → client | siap (CI b662f9e) | belum | belum | belum |
+| 58 | PlayerHideTextLabel | RPC server → client | siap (CI b662f9e) | belum | belum | belum |
+| 17 | SetWorldBounds | RPC server → client | siap (CI b662f9e) | belum | belum | belum |
 
 ## S16 Kamera + spectate (8)
 

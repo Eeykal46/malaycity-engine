@@ -2696,3 +2696,30 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - CI: 8c87988 lulus semua: SA-MP test 51141917676 (5 bot 0 gagal + fuzz), s14 address 51141120611 + thread 51141935061
   (0 amaran), iOS 51141917620 (unit gagal 0, IPA 17583192052, dSYM 17581404707), PAWN 51077703936 (amx 17555111390).
 - Seterusnya: S15 gang zone + label 3D + sempadan dunia (fakta PC sudah ada dalam SAMBUNG.md).
+
+=== 23 Dec 2026 09:41 MYT | eeeykal46 (sambung) | S15 zon geng + label 3D + sempadan dunia siap ===
+- User 07:29 "sambung" -> S15 (108, 120, 121, 85, 36, 58, 17). 7 item siap, S15 habis. Tiada UI baru (kandungan server, rupa macam PC).
+- Zon: pintu #138 CRadar::DrawRadarGangOverlay -> gang_zone_gta.cpp. CRadar::ClipRadarPoly GTA tak dipakai: potongannya hilangkan
+  sebahagian zon pada sesetengah sudut radar (fixes.inc GangZoneCreate) dan boleh melimpah tatasusunan 8 titik bila zon terbalik.
+  clip_to_radar (teras) diuji 20 000 zon rawak lawan kiraan luas baris demi baris.
+- Setiap RwIm2DRenderIndexedPrimitive mudah alih tolak + tarik matriks sendiri: 64 zon dikumpul satu panggilan.
+- tools/zone_check: jambatan sebenar gang_zone_gta.cpp dijalankan di Linux (RwIm2D + ruang radar ditulis semula), 4 babak lawan
+  rujukan piksel: paling banyak 45 daripada 211600 piksel beza (tepi zon), 1000 zon = 2 panggilan lukis, bersih AddressSanitizer.
+- Label: SA-MP PC ukur jarak dari KAMERA, lekatan kenderaan ikut matriks (client lama: jarak dari pemain, offset tak berpusing).
+  Label pada diri sendiri tak dilukis. Alfa warna bukan FF = tiada garis hitam. testLOS disimpan 150 ms macam nametag.
+- Teks: garis hitam 6 arah kini satu glyph siap dalam atlas (1 - (1-a1)(1-a2)...), rupa sama (beza paling besar 2 / 255), 2 segi
+  empat setiap aksara (dulu 7). Kerning TTF diingat setiap pasangan: susun atur nametag 5.6 us -> 0.7 us (mesin pembangun).
+- Sempadan: laju yang ditulis pada ped BERDIRI tak berkesan (CPed::UpdatePosition ganti dengan laju animasi jalan). SA-MP PC tekan
+  butang lompat selagi pemain berdiri di luar (nota fixa-notes.md, B 0x100A2AF9); kita mulakan CTaskComplexJump terus dengan syarat
+  sama macam PlayerControlZelda. Tak boleh lompat (membidik, cerun) 0.5 saat = bendera berdiri dibuang. Client lama tak melompat,
+  jadi sempadannya boleh ditembusi masa berjalan. Ejaan "boundries" = ejaan asal SA-MP.
+- CI: b662f9e lulus: SA-MP test 51215253314, PAWN 51215253330 (amx 17614345076); s15 dua bot 51216037972 + address 51216052518 +
+  thread 51216067558 (f58a126, kod client sama); iOS 51209226333 pada b84c5e6 (kod app sama; unit gagal 0, IPA 17610608191, dSYM
+  17611810658; ulangan 51215253370 "not acquired by Runner" = GitHub tiada mesin Mac kosong, bukan ralat kod, dijalankan semula).
+  Ujian penuh 5877cf4 + b84c5e6 gagal satu semakan sama sebab skrip ujian
+  (label MC_Walker 5 m, lepas tu bot berdiri di belakang kamera Test_D), bukan client. Pengajaran: semakan yang perlu pemain lain
+  mesti letak MC_Walker sendiri (kedudukannya dalam ujian penuh ikut fasa sebelum tu), dan uji dulu dengan phase_test.sh dua bot
+  (fail phase/<fasa>.walker) sebelum tunggu ujian penuh 33 minit. Dengan dua bot, urutan S3 jalan sendiri 60 saat lepas spawn dan
+  pindahkan Test_D ke dunia maya 1 selama 5 saat: label hilang masa tu (betul), jadi phase_test.sh tunggu S3 habis dulu.
+- BELUM: uji telefon; ujian lawan server SA-MP asal (dihalang mod auto, perlu kebenaran user, "sambung" sahaja bukan kebenaran).
+- Seterusnya: S16 kamera + spectate (82, 81, 124, 126, 127, 212, 170, 168); fakta PC sudah ada dalam SAMBUNG.md.
