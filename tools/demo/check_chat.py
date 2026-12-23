@@ -1,13 +1,16 @@
 # Python 3, tools/demo/check_chat.py, Linux (Playwright + Chrome, Pillow, numpy).
 # Semak log chat S4 gaya A dalam mcui SEBENAR (mc/ui/mcui/index.html, event "cmsg" macam mc/samp/core/chat.cpp hantar)
 # lawan demo yang user pilih (tools/demo/demo_chat.html ?v=A). mcui dirender lutsinar dan ditindih atas demo &chat=0,
-# kemudian zon chat dibanding piksel demi piksel. Juga keadaan menaip: bar chat dibuka + papan kekunci 50%.
+# kemudian zon chat dibanding piksel demi piksel. Juga keadaan menaip: bar chat dibuka + papan kekunci 50%, dan tetapan
+# S19b (event "chat_opts"): cap masa /timestamp + saiz tulisan /fontsize.
 #
-#   python3 -I tools/demo/check_chat.py <output folder>   -> chat_demo_A.png, chat_mcui_A.png, chat_typing_A.png
+#   python3 -I tools/demo/check_chat.py <output folder>   -> chat_demo_A.png, chat_mcui_A.png, chat_typing_A.png,
+#                                                            chat_options.png
 import asyncio
 import json
 import os
 import pathlib
+import re
 import shutil
 import sys
 import tempfile
@@ -66,6 +69,22 @@ async def main(out):
         await ui.wait_for_timeout(200)
         await ui.screenshot(path=os.path.join(tmp, "ui.png"), omit_background=True)
         hots = await ui.evaluate("window.__hots || '[]'")
+        options, shots = [], []
+        for ts, fs in ((1, 0), (1, -3), (1, 5), (0, 0)):
+            await ui.evaluate(f"MC.recv('chat_opts', {json.dumps({'ts': ts, 'fs': fs})})")
+            await ui.wait_for_timeout(100)
+            options.append(await ui.evaluate("""() => {const ch=document.getElementById('ch'),l=ch.lastChild,i=l.querySelector('i'),
+                b=ch.getBoundingClientRect(),q=l.getBoundingClientRect();
+                return {size:parseFloat(getComputedStyle(l).fontSize),line:q.height,height:b.height,bottom:b.bottom,last:q.bottom,
+                stamp:i.getBoundingClientRect().width>0?i.textContent:'',colour:getComputedStyle(i).color}}"""))
+            shots.append(os.path.join(tmp, f"options{len(shots)}.png"))
+            await ui.screenshot(path=shots[-1], omit_background=True)
+        # saiz besar masa menaip: log masih di antara tepi atas dan bar chat
+        await ui.evaluate("MC.recv('chat_opts', {ts: 1, fs: 5}); MC.recv('chat'); MC.recv('kbh', 0.5);")
+        await ui.wait_for_timeout(300)
+        typing_big = await ui.evaluate("""() => {const b=document.getElementById('ch').getBoundingClientRect(),
+            c=document.querySelector('#cb .cbar').getBoundingClientRect(); return [b.top, b.bottom, c.top]}""")
+        await ui.evaluate("MC.recv('chat_opts', {ts: 0, fs: 0}); MC.recv('chat_close')")
         await ui.evaluate("MC.recv('chat'); MC.recv('kbh', 0.5);")
         await ui.evaluate("document.getElementById('cbIn').value='hello everyone';document.getElementById('cbCnt').textContent='14/128'")
         await ui.wait_for_timeout(300)
@@ -88,8 +107,24 @@ async def main(out):
     mean, big = diff.mean(), (diff.max(axis=2) > 48).mean() * 100
     print(f"chat zone {zone}: mean diff {mean:.3f}, pixels > 48: {big:.3f}%")
     print("hot rects (fraction of screen):", hots)
-    shutil.rmtree(tmp, ignore_errors=True)
     ok = mean < 1.0 and big < 0.5
+    sheet = Image.new("RGB", (W * SCALE, 215 * SCALE * 3), (12, 12, 16))
+    for i, name in enumerate(shots[:3]):
+        picture = Image.open(os.path.join(tmp, "bg.png")).convert("RGBA")
+        picture.alpha_composite(Image.open(name).convert("RGBA"))
+        sheet.paste(picture.convert("RGB").crop((0, 0, W * SCALE, 215 * SCALE)), (0, 215 * SCALE * i))
+    sheet.resize((W * 3 // 2, 215 * 9 // 2), Image.LANCZOS).save(os.path.join(out, "chat_options.png"))
+    for (ts, k), o in zip(((1, 1.0), (1, 0.625), (1, 1.625), (0, 1.0)), options):
+        good = (abs(o["size"] - 10 * k) < 0.1 and abs(o["line"] - 10.58 * k) < 0.2 and abs(o["height"] - 95.22 * k) < 0.5 and
+                abs(o["last"] - o["bottom"]) < 1 and o["colour"] == "rgb(255, 255, 255)" and
+                (re.fullmatch(r"\[\d\d:\d\d:\d\d\] ", o["stamp"]) is not None if ts else o["stamp"] == ""))
+        print(f"time stamps {'on' if ts else 'off'}, size x{k}: {'OK' if good else 'FAIL'} {o}")
+        ok = ok and good
+    good = typing_big[0] >= 0 and typing_big[1] <= typing_big[2] + 1
+    print(f"biggest text while typing: log {typing_big[0]:.0f}-{typing_big[1]:.0f} px, chat bar from {typing_big[2]:.0f} px: "
+          f"{'OK' if good else 'FAIL'}")
+    ok = ok and good
+    shutil.rmtree(tmp, ignore_errors=True)
     print("chat A check:", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 

@@ -84,17 +84,34 @@ void line_end(const float from[3], const float to[3], bool vehicles, bool object
     copy(end, blocked ? point.GetPosition() : vec(to));
 }
 
+static CEntity *body_entity(CameraBody kind, uint16_t id)
+{
+    if (kind == CameraBody::Object)
+        return object_entity(id);
+    if (kind == CameraBody::Vehicle)
+        return vehicle_of(id);
+    if (kind == CameraBody::Actor)
+        return actor_ped_of(id);
+    return remote_ped_of(id);
+}
+
+bool camera_body_pose(CameraBody kind, uint16_t id, ObjectPose &pose)
+{
+    CEntity *e = body_entity(kind, id);
+    if (!e)
+        return false;
+    CMatrix &m = e->GetMatrix();
+    copy(pose.pos, m.GetTranslate());
+    copy(pose.right, m.GetRight());
+    copy(pose.forward, m.GetForward());
+    copy(pose.up, m.GetUp());
+    copy(pose.speed, CVector(0.0f, 0.0f, 0.0f));
+    return true;
+}
+
 bool camera_body(CameraBody kind, uint16_t id, BodyBounds &b)
 {
-    CEntity *e = NULL;
-    if (kind == CameraBody::Object)
-        e = object_entity(id);
-    else if (kind == CameraBody::Vehicle)
-        e = vehicle_of(id);
-    else if (kind == CameraBody::Actor)
-        e = actor_ped_of(id);
-    else
-        e = remote_ped_of(id);
+    CEntity *e = body_entity(kind, id);
     if (!e || !e->GetRwObject() || !CModelInfo::GetModelInfo(e->GetModelIndex())->HasColModel())
         return false;
     const CVector centre = e->GetBoundCentre();

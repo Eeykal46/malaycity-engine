@@ -7,7 +7,8 @@
 //       mc/samp/core/font.cpp mc/samp/core/nametags.cpp mc/samp/core/text.cpp mc/samp/core/stb_truetype_impl.cpp
 //       -o /tmp/nametag_check
 //   nametag_check <ui folder> <latar.rgba> <lebar> <tinggi> <tag.txt> <hasil.rgba>
-//   tag.txt: satu baris setiap tag "ax ay nyawa perisai RRGGBBAA teks..." (piksel skrin, titik sauh = tengah atas)
+//   tag.txt: satu baris setiap tag "ax ay nyawa perisai RRGGBBAA teks..." (piksel skrin, titik sauh = tengah atas);
+//            "idle " di depan = dengan ikon AFK S19a
 //            atau gelembung chat S4 "bubble ax ay RRGGBBAA teks..." (titik sauh nametag; gelembung di atasnya)
 //            atau label 3D S15b "label ax ay RRGGBBAA teks..." (tengah atas teks; "|" = baris baru)
 #include "font.h"
@@ -128,10 +129,13 @@ int main(int argc, char **argv)
         }
         else
         {
-            if (sscanf(line, "%f %f %f %f %x %n", &ax, &ay, &health, &armour, &rgba, &used) < 5)
+            const bool idle = !strncmp(line, "idle ", 5);
+            const char *rest = line + (idle ? 5 : 0);
+            if (sscanf(rest, "%f %f %f %f %x %n", &ax, &ay, &health, &armour, &rgba, &used) < 5)
                 continue;
             mcsamp::Nametag tag;
-            snprintf(tag.text, sizeof(tag.text), "%s", line + used);
+            tag.idle = idle;
+            snprintf(tag.text, sizeof(tag.text), "%s", rest + used);
             tag.text[strcspn(tag.text, "\r\n")] = 0;
             tag.rgba = rgba;
             tag.health = health;

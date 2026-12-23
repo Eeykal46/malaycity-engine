@@ -5,6 +5,7 @@
 #include "samp_core.h"
 
 #include "chat.h"
+#include "client_settings.h"
 #include "dialogs.h"
 #include "keys.h"
 #include "kill_feed.h"
@@ -255,6 +256,7 @@ void process_ui()
             textdraws_resend_ui();   // S11c: mod pilih TextDraw (ESC panel kekunci + lapisan sentuh)
             object_edit_resend_ui();  // S13: bar editor objek + mod pilih objek
             menus_resend_ui();        // S18b: menu server yang sedang dipapar
+            client_settings_send_ui();  // S19b: cap masa + saiz tulisan log chat
         }
         else if (m.ev == "sb_open" || m.ev == "sb_close")
             scoreboard(m.ev == "sb_open");  // senarai pemain + skor/ping (RPC 155) bila papan skor terbuka

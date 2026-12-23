@@ -10,10 +10,12 @@
 // S4: gelembung chat (RPC 59, mc/samp/core/chat.cpp) atas nametag di titik sauh yang sama, ikut jarak gelembung sendiri
 // (bukan jarak / garis pandang nametag), juga bila nametag disorok.
 // S15b: label 3D server (mc/samp/core/labels.cpp pilih + letak) dengan fon + atlas yang sama, semua label satu kumpulan.
+// S19b: teks + garis bantuan /dl dan /ctd (mc/samp/core/debug_text.cpp) dilukis bersama label.
 #include "remote_gta.h"
 
 #include "mc_samp.h"
 #include "../core/chat.h"
+#include "../core/debug_text.h"
 #include "../core/game.h"
 #include "../core/labels.h"
 #include "../core/nametags.h"
@@ -131,6 +133,20 @@ void glyphs_end()
     RwRenderStateSet(rwRENDERSTATETEXTURERASTER, NULL);
 }
 
+// garis dunia setebal 1 px demo; satu hujung di belakang kamera = tak dilukis (SA-MP PC)
+void draw_line(const mcsamp::DebugLine &l)
+{
+    float x0, y0, x1, y1;
+    if (!mcsamp::game::world_to_screen(l.from, x0, y0) || !mcsamp::game::world_to_screen(l.to, x1, y1))
+        return;
+    const float dx = x1 - x0, dy = y1 - y0, length = std::sqrt(dx * dx + dy * dy);
+    if (!(length >= 0.5f))
+        return;
+    const float half = 0.5f * std::fmax(1.0f, mcsamp::nametag_scale((float)RsGlobal.screenHeight));
+    const float ox = -dy / length * half, oy = dx / length * half;
+    CSprite2d::Draw2DPolygon(x0 + ox, y0 + oy, x1 + ox, y1 + oy, x0 - ox, y0 - oy, x1 - ox, y1 - oy, color(l.color));
+}
+
 void draw_one(const mcsamp::TagDraw &d)
 {
     for (const mcsamp::TagRect &r : d.rects)
@@ -206,6 +222,8 @@ void draw_labels()
     if (state() != State::Connected)
         return;
     const std::vector<LabelSpot> &spots = labels_visible();
+    for (const DebugLine &l : debug_lines())
+        draw_line(l);
     if (spots.empty())
         return;
     const float sh = (float)RsGlobal.screenHeight, scale = nametag_scale(sh);

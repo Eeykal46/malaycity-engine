@@ -34,6 +34,7 @@ void vehicle_remove_wreck(uint16_t id);  // bangkai dibuang 15 s selepas musnah 
 
 // ---- S7b (vehicle_sync.cpp)
 int32_t vehicle_model(uint16_t id);  // model StreamIn (0 = tiada)
+void vehicle_stream_position(uint16_t id, float pos[3]);  // S19b /dl: kedudukan dalam StreamIn (gerabak: lokomotif)
 uint8_t vehicles_local_passenger_seat(uint16_t vehicle);   // kerusi pemain sendiri bila penumpang kenderaan ni, 0 = bukan
 uint8_t vehicles_remote_passenger_seat(uint16_t vehicle);  // kerusi paling kecil penumpang pemain lain (sync 211), 0 = tiada
 bool vehicles_remote_drives(uint16_t player_id, uint16_t vehicle);  // sync terakhir pemain tu: pemandu kenderaan ni

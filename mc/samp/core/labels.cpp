@@ -4,6 +4,7 @@
 // lama net/textlabelpool.cpp (LOS disimpan 150 ms, jarak -> titik skrin -> LOS supaya ujian garis mahal jarang dibuat).
 #include "labels.h"
 
+#include "debug_text.h"
 #include "game.h"
 #include "gta_text.h"
 #include "mc_samp.h"
@@ -175,13 +176,25 @@ size_t labels_count()
 const std::vector<LabelSpot> &labels_visible()
 {
     Visible.clear();
-    if (Labels.empty())
+    const std::vector<Label3d> &debug = debug_texts();
+    if (Labels.empty() && debug.empty())
         return Visible;
     game::CameraPose camera;
     game::camera_pose(camera);
     float sw = 0.0f, sh = 0.0f;
     game::screen_size(sw, sh);
     const uint32_t now = now_ms();
+    // titik boleh di luar skrin sedikit: teks lebar / berbaris masih nampak sebahagian
+    auto on_screen = [&](LabelSpot &s, const float at[3]) {
+        return s.distance <= s.label->distance && game::world_to_screen(at, s.x, s.y) && s.x >= -0.5f * sw &&
+               s.x <= 1.5f * sw && s.y >= -0.5f * sh && s.y <= sh;
+    };
+    for (const Label3d &l : debug)
+    {
+        LabelSpot s = {None, &l, distance(l.pos, camera.pos), 0.0f, 0.0f};
+        if (on_screen(s, l.pos))
+            Visible.push_back(s);
+    }
     for (auto &it : Labels)
     {
         Entry &e = it.second;
@@ -189,9 +202,7 @@ const std::vector<LabelSpot> &labels_visible()
         if (e.label.text.empty() || !place(e.label, camera.pos, at))
             continue;
         LabelSpot s = {it.first, &e.label, distance(at, camera.pos), 0.0f, 0.0f};
-        // titik boleh di luar skrin sedikit: teks lebar / berbaris masih nampak sebahagian
-        if (!(s.distance <= e.label.distance) || !game::world_to_screen(at, s.x, s.y) || s.x < -0.5f * sw ||
-            s.x > 1.5f * sw || s.y < -0.5f * sh || s.y > sh)
+        if (!on_screen(s, at))
             continue;
         if (e.label.los && !in_sight(e, at, camera.pos, now))
             continue;

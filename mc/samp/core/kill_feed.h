@@ -9,6 +9,7 @@ namespace mcsamp
 {
 void register_kill_feed_rpcs(RakClientInterface *k);  // RPC 55 ScrDeathMessage
 void kill_feed_reset();                                // InitGame: kiraan log baru setiap sambungan
+void kill_feed_test();  // S19b /testdw (SA-MP PC): lapan baris contoh, tak perlu server
 
 // mcui baru dimuat ("ready"): hantar fon ikon senjata gtaweap3.ttf (dari folder data, base64) kalau ada
 void kill_feed_resend_ui();

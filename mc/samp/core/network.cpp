@@ -14,6 +14,7 @@
 #include "network_internal.h"
 #include "remote_players.h"
 #include "chat.h"
+#include "chat_log.h"
 #include "player_state.h"
 #include "seat_panel.h"
 #include "vehicle_mods.h"
@@ -522,6 +523,7 @@ void rpc_init_game(RPCParameters *r)
         mc_samp_log("InitGame DisableInteriorEnterExits: %d entry / exit markers disabled (like SA-MP)",
                     game::disable_enter_exits());
     status_card(nullptr);
+    chat_log_line(nullptr, (std::string("Connected to {B9C9BF}") + t.server_name).c_str());  // PC: juga baris chat; di sini pulau
     if (!EverConnected)
         notice("ok", "Connected", t.server_name);
     set_state(State::Connected, nullptr);
@@ -741,6 +743,8 @@ void try_connect(uint32_t now)
     AttemptCount++;
     if (AttemptCount <= 5 || AttemptCount % 30 == 0)
         mc_samp_log("connecting to %s:%d (%s), attempt %u", Server.host.c_str(), Server.port, ip.c_str(), AttemptCount);
+    if (AttemptCount == 1)
+        chat_log_line(nullptr, ("Connecting to " + Server.host + ":" + std::to_string(Server.port) + "...").c_str());
     // threadSleepTimer 2 ms: thread rangkaian RakNet, macam client lama
     if (Client->Connect(ip.c_str(), (unsigned short)Server.port, 0, 0, 2))
         set_state(State::Connecting, nullptr);

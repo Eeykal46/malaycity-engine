@@ -30,7 +30,7 @@ size_t labels_count();
 
 struct LabelSpot
 {
-    uint16_t id;
+    uint16_t id;  // 0xFFFF = teks bantuan /dl atau /ctd (debug_text.h)
     const Label3d *label;
     float distance;  // m dari kamera
     float x, y;      // piksel skrin: tengah atas teks

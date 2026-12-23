@@ -53,6 +53,11 @@ namespace mcsamp
 {
 namespace game
 {
+uint32_t streaming_memory()
+{
+    return CStreaming::ms_memoryAvailable;
+}
+
 void give_money(int32_t amount)
 {
     CWorld::Players[0].Score += amount;  // COMMAND_ADD_SCORE: HUD wang bergerak ke nilai baru

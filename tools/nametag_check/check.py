@@ -1,6 +1,6 @@
 # Python 3, tools/nametag_check/check.py, Linux (Playwright + Chrome, Pillow).
 # Semak nametag S3 gaya B: kod teras sebenar (nametag_check, atlas stb_truetype Liberation Sans Bold) lawan demo yang
-# user pilih (tools/demo/demo_nametag.html ?v=B, Chrome). Latar demo tanpa nametag (&tags=0) dilukis semula dengan
+# user pilih (tools/demo/demo_nametag.html ?v=B&afk=B, Chrome; dua pemain dengan ikon AFK S19a gaya B). Latar demo tanpa nametag (&tags=0) dilukis semula dengan
 # nametag dari kod, kemudian dibanding piksel demi piksel dalam kawasan setiap tag.
 #
 #   python3 -I tools/nametag_check/check.py <nametag_check binary> <output folder>
@@ -40,17 +40,19 @@ async def render(out):
         browser = await (p.chromium.launch(executable_path=path, headless=True) if path else
                          p.chromium.launch(headless=True))
         page = await browser.new_page(viewport={"width": W, "height": H}, device_scale_factor=SCALE)
-        await page.goto(f"{html}?v=B")
+        await page.goto(f"{html}?v=B&afk=B")
         await page.evaluate("document.fonts.ready")
         await page.screenshot(path=os.path.join(out, "demo_B.png"))
         players = await page.evaluate("P")
         boxes = await page.evaluate("""() => [...document.querySelectorAll('#scene .tag')].map(t => {
             const r = t.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })""")
+        icons = await page.evaluate("""() => [...document.querySelectorAll('#scene .tag')].map(t => {
+            const i = t.querySelector('.iB'), r = i && i.getBoundingClientRect(); return r ? [r.left, r.top, r.right, r.bottom] : null; })""")
         await page.goto(f"{html}?v=B&tags=0")
         await page.evaluate("document.fonts.ready")
         await page.screenshot(path=os.path.join(out, "background_B.png"))
         await browser.close()
-    return players, boxes
+    return players, boxes, icons
 
 
 def side(demo, code, near, path):
@@ -58,7 +60,7 @@ def side(demo, code, near, path):
     sw, sh = scene[2] // 2, scene[3] // 2
     ttf = str(ROOT / "mc" / "ui" / "mcui" / "f" / "LiberationSans-Bold.ttf")
     big, small = ImageFont.truetype(ttf, 30), ImageFont.truetype(ttf, 24)
-    box = (int(near[0] * SCALE) - 22, int(near[1] * SCALE) - 20, int(near[2] * SCALE) + 22, int(near[3] * SCALE) + 18)
+    box = (int(near[0] * SCALE) - 22 - 24 * SCALE, int(near[1] * SCALE) - 20, int(near[2] * SCALE) + 22, int(near[3] * SCALE) + 18)
     zw, zh = (box[2] - box[0]) * 2, (box[3] - box[1]) * 2
     sheet = Image.new("RGB", (sw * 2 + 30, 50 + sh + 50 + zh + 10), (12, 12, 16))
     d = ImageDraw.Draw(sheet)
@@ -80,7 +82,7 @@ def main():
         sys.exit("usage: check.py <nametag_check binary> <output folder>")
     tool, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    players, boxes = asyncio.run(render(out))
+    players, boxes, icons = asyncio.run(render(out))
 
     bg = Image.open(os.path.join(out, "background_B.png")).convert("RGBA")
     bg_raw = os.path.join(out, "background_B.rgba")
@@ -88,11 +90,11 @@ def main():
         f.write(bg.tobytes())
     tags = os.path.join(out, "tags_B.txt")
     with open(tags, "w") as f:
-        for p in players:
+        for p, icon in zip(players, icons):
             head = p["y"] - 230 * p["s"]
             ax, ay = p["x"] * SCALE, (head - 30) * SCALE   # demo: .tag tengah p.x, atas = kepala - 30 px CSS
             color = int(p["c"].lstrip("#"), 16) << 8 | 0xFF
-            f.write(f"{ax} {ay} {p['hp']} {p['ar']} {color:08X} {p['name']} ({p['id']})\n")
+            f.write(f"{'idle ' if icon else ''}{ax} {ay} {p['hp']} {p['ar']} {color:08X} {p['name']} ({p['id']})\n")
     code_raw = os.path.join(out, "code_B.rgba")
     subprocess.run([tool, str(ROOT / "mc" / "ui"), bg_raw, str(bg.width), str(bg.height), tags, code_raw], check=True)
     code = Image.frombytes("RGBA", bg.size, open(code_raw, "rb").read())
@@ -120,6 +122,16 @@ def main():
             ok = best[0] <= limit and abs(best[1]) <= 1 and abs(best[2]) <= 1
             failed = failed or not ok
             parts.append(f"{name} diff {best[0]:.2f} at shift ({best[1]:+d}, {best[2]:+d}) {'OK' if ok else 'FAIL'}")
+        if icons[i]:
+            ibox = [int(round(v * SCALE)) for v in icons[i]]
+            ibox = (ibox[0] - 6, ibox[1] - 6, ibox[2] + 6, ibox[3] + 6)
+            pa, pc = (np.asarray(im.crop(ibox).convert("RGB")).astype(np.int32) for im in (demo, code))
+            # Chrome letak ikon pada pecahan piksel: garis nipis boleh beza separuh piksel
+            best = min(((np.abs(pa[3:-3, 3:-3] - np.roll(np.roll(pc, dy, axis=0), dx, axis=1)[3:-3, 3:-3]).mean(), dx, dy)
+                        for dy in range(-2, 3) for dx in range(-2, 3)))
+            ok = best[0] <= 8.0 and abs(best[1]) <= 1 and abs(best[2]) <= 1
+            failed = failed or not ok
+            parts.append(f"idle icon diff {best[0]:.2f} at shift ({best[1]:+d}, {best[2]:+d}) {'OK' if ok else 'FAIL'}")
         diff = ImageChops.difference(a, c).convert("L")
         hist = diff.histogram()
         mean = sum(v * k for k, v in enumerate(hist)) / sum(hist)

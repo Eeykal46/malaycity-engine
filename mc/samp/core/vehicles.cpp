@@ -44,6 +44,7 @@ struct Vehicle
     bool streamed = false;  // server kata kenderaan ni dalam strim kita (gerabak: lokomotif dalam strim, S8e)
     bool created = false;   // kenderaan GTA wujud
     int32_t model = 0;
+    float x = 0.0f, y = 0.0f, z = 0.0f;  // StreamIn (S19b /dl)
 };
 Vehicle Vehicles[MaxVehicles];
 unsigned StreamLogs;
@@ -148,6 +149,9 @@ void create_carriages(uint16_t id, const game::VehicleSpawn &v, const game::Vehi
         Vehicle &e = Vehicles[c];
         e.streamed = true;
         e.model = model;
+        e.x = v.x;
+        e.y = v.y;
+        e.z = v.z;
         e.created = ahead != NoVehicle && game::train_carriage(ahead, c);
         if (!e.created)
         {
@@ -242,6 +246,9 @@ void rpc_stream_in(RPCParameters *r)
     Vehicle &e = Vehicles[id];
     e.streamed = true;
     e.model = v.model;
+    e.x = v.x;
+    e.y = v.y;
+    e.z = v.z;
     e.created = game::vehicle_create(v);  // S8e: 449 / 537 / 538 = keretapi GTA di landasan terdekat
     ++StreamLogs;
     if (!e.created)
@@ -561,6 +568,7 @@ void packet_incar(Packet *p)
     r.seat = 0;
     r.trailer = trailer;
     remote_health_sync(id, d.health, d.armour);  // nametag
+    remote_synced(id, d.vx != 0.0f || d.vy != 0.0f || d.vz != 0.0f);
     if (++r.incar_count == 1 || fresh)
     {
         r.train_moving = false;
@@ -623,6 +631,7 @@ void packet_passenger(Packet *p)
     r.seat = seat;
     r.trailer = 0;
     remote_health_sync(id, d.health, d.armour);
+    remote_synced(id, false);
     remote_special_passenger(id, (flags & 0x80) != 0);  // S8b: pose gari ikut bit 7 (client lama 19 Nov)
     // S8d: senjata penumpang + drive-by (bit 6, bukan bergari; client lama 22 Okt) ke titik aim 203, FIRE = kesan
     remote_weapon_passenger(id, d.weapon & 0x3F, (flags & 0x40) != 0 && (flags & 0x80) == 0, (d.keys & 4) != 0);
@@ -965,6 +974,14 @@ uint16_t vehicles_local_driven()
 int32_t vehicle_model(uint16_t id)
 {
     return valid_id(id) ? Vehicles[id].model : 0;
+}
+
+void vehicle_stream_position(uint16_t id, float pos[3])
+{
+    const Vehicle v = valid_id(id) ? Vehicles[id] : Vehicle();
+    pos[0] = v.x;
+    pos[1] = v.y;
+    pos[2] = v.z;
 }
 
 uint8_t vehicles_local_passenger_seat(uint16_t vehicle)

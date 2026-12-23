@@ -86,7 +86,7 @@ void fake_stick_up(double duration);  // fake_game.cpp (S5b: pencetus "stick")
 void fake_attack();                   // fake_game.cpp (S5b: pencetus "attack")
 void fake_aim(double duration, bool fire);  // fake_game.cpp (S5c: pencetus "aim" / "fire")
 void fake_shot_by();                        // fake_game.cpp (S9a: pencetus "shotby")
-void fake_combat(const char *action);       // fake_game.cpp (S9b: "hit" / "miss" / "hurt", S9e: "hitcar")
+void fake_combat(const char *action);       // fake_game.cpp (S9b: "hit" / "miss" / "hurt", S9e: "hitcar", S19d: "hitobj:<model>")
 void fake_hold(double duration);            // fake_game.cpp (S9f: pencetus "hold:<saat>")
 void fake_carkeys(const char *spec);        // fake_game.cpp (S9g: pencetus "carkeys:<kekunci>:<saat>")
 void fake_turret(const char *spec);         // fake_game.cpp (S9h: pencetus "turret:<darjah>:<saat>")
@@ -460,7 +460,8 @@ void run_triggers()
             fake_stick_up(2.0);
         else if (t.action == "shotby")
             fake_shot_by();
-        else if (t.action == "hit" || t.action == "miss" || t.action == "hurt" || t.action == "hitcar")
+        else if (t.action == "hit" || t.action == "miss" || t.action == "hurt" || t.action == "hitcar" ||
+                 t.action.compare(0, 7, "hitobj:") == 0)
             fake_combat(t.action.c_str());
         else if (t.action == "swing")
             fake_swing();

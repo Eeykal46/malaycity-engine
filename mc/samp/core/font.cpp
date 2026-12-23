@@ -84,7 +84,7 @@ bool Font::load(const char *asset_path)
     return true;
 }
 
-bool Font::bake(float em_px, int outline_px)
+bool Font::bake(float em_px, int outline_px, const Shape *shapes, int shape_count)
 {
     if (!loaded() || em_px < 4.0f || em_px > 200.0f || outline_px < 0 || outline_px > 32)
         return false;
@@ -142,6 +142,19 @@ bool Font::bake(float em_px, int outline_px)
         o.y1 += outline_px;
         place(o);
     }
+    Shapes.clear();
+    for (int i = 0; i < shape_count; ++i)
+    {
+        Glyph g;
+        if (shapes[i].width > 0 && shapes[i].height > 0 && shapes[i].width + 2 * Padding <= width)
+        {
+            g.present = true;
+            g.x1 = shapes[i].width;
+            g.y1 = shapes[i].height;
+            place(g);
+        }
+        Shapes.push_back(g);
+    }
     const int height = next_pow2(y + row + Padding);
     AtlasW = width;
     AtlasH = height;
@@ -158,6 +171,9 @@ bool Font::bake(float em_px, int outline_px)
             bake_outline(&Atlas[(size_t)g.ay * width + g.ax], w, h, outline_px,
                          &Atlas[(size_t)Outlines[i].ay * width + Outlines[i].ax], width);
     }
+    for (int i = 0; i < shape_count; ++i)
+        if (Shapes[(size_t)i].present)
+            shapes[i].paint(&Atlas[(size_t)Shapes[(size_t)i].ay * width + Shapes[(size_t)i].ax], width, shapes[i].width, shapes[i].height);
     Missing = Glyphs['?' - First];
     MissingOutline = Outlines['?' - First];
     OutlinePx = outline_px;

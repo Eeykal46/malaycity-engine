@@ -297,6 +297,46 @@ bool vehicle_point(uint16_t id, const float offset[3], float pos[3])
     return true;
 }
 
+bool vehicle_info(uint16_t id, VehicleInfo &info)
+{
+    CVehicle *v = vehicle_of(id);
+    if (!v)
+        return false;
+    const CVector p = v->GetPosition();
+    info.pos[0] = p.x;
+    info.pos[1] = p.y;
+    info.pos[2] = p.z;
+    info.health = v->m_nHealth;
+    info.passenger_seats = v->m_nMaxPassengers;
+    switch (((CVehicleModelInfo *)CModelInfo::GetModelInfo(v->GetModelIndex()))->GetVehicleClass())
+    {
+    case VEHICLE_TYPE_CAR:
+        info.subtype = 1;
+        break;
+    case VEHICLE_TYPE_BIKE:
+        info.subtype = 2;
+        break;
+    case VEHICLE_TYPE_HELI:
+        info.subtype = 3;
+        break;
+    case VEHICLE_TYPE_BOAT:
+        info.subtype = 4;
+        break;
+    case VEHICLE_TYPE_PLANE:
+        info.subtype = 5;
+        break;
+    case VEHICLE_TYPE_BMX:
+        info.subtype = 6;
+        break;
+    case VEHICLE_TYPE_TRAIN:
+        info.subtype = 7;
+        break;
+    default:
+        info.subtype = 0;  // trak raksasa, quad, treler: tiada nombor di PC juga
+    }
+    return true;
+}
+
 void vehicle_zangle(uint16_t id, float angle)
 {
     CVehicle *v = vehicle_of(id);

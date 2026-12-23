@@ -227,6 +227,14 @@ void camera_target_process(uint32_t now)
                 actor);
 }
 
+void camera_target_ids(uint16_t ids[4])
+{
+    ids[0] = Sent.object;
+    ids[1] = Sent.vehicle;
+    ids[2] = Sent.player;
+    ids[3] = Sent.actor;
+}
+
 void camera_target_reset()
 {
     Enabled = false;

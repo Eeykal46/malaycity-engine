@@ -7,6 +7,7 @@
 
 #include "nametags.h"
 
+#include "client_settings.h"
 #include "combat.h"
 #include "game.h"
 #include "mc_samp.h"
@@ -49,12 +50,23 @@ struct Remote
     uint32_t sync_count = 0;
     bool marker = false;    // blip luar strim (208) sedang ditunjuk
     uint16_t surf = 0;      // S8c: kenderaan yang ditumpang dalam sync terakhir (log bila berubah)
+    uint32_t synced_at = 0;  // S19a: StreamIn atau sync terakhir (207 / 200 / 211)
+    bool moving = false;
+    bool idle = false;
 };
 
 Remote Remotes[MaxPlayers];
 int32_t World = 0;          // dunia maya pemain sendiri (RPC 48)
 uint32_t MarkerLogs = 0;
 uint32_t SurfLogs = 0;
+uint32_t IdleLogs = 0;
+constexpr uint32_t IdleMs = 3000, IdleMovingMs = 1500;  // SA-MP PC
+
+uint32_t now_ms()
+{
+    return (uint32_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 
 bool valid_id(unsigned id)
 {
@@ -137,6 +149,7 @@ void rpc_stream_in(RPCParameters *r)  // 32
     rem.last.x = x;
     rem.last.y = y;
     rem.last.z = z;
+    remote_synced(id, false);  // dia tengah jeda: ikon keluar 3 saat selepas ni (PC: terus, sampai sync pertama)
     if (Player *p = player_slot(id))
         p->color = color;
     RemoteInfo info;
@@ -317,6 +330,7 @@ void packet_onfoot(Packet *p)  // 207 server -> client
         std::fabs(d.y) > 20000.0f || std::fabs(d.z) > 20000.0f)
         return;  // data rosak dibuang (client lama MC_PosOk / MC_VelOk)
     vehicles_remote_onfoot(id, d.special_action);  // S6b: dalam kenderaan di sini = keluar (R5)
+    remote_synced(id, d.vx != 0.0f || d.vy != 0.0f || d.vz != 0.0f);
     Remote &r = Remotes[id];
     r.last = d;
     r.has_sync = true;
@@ -385,6 +399,28 @@ void packet_markers(Packet *p)  // 208: u32 bilangan, setiap satu: u16 id, bit a
     if (++MarkerLogs <= 2)
         mc_samp_log("MarkersSync: %u players, %u blips outside stream", (unsigned)count, shown);
 }
+// S19a: pemain yang berhenti hantar sync (jeda, tutup app, talian putus) ditanda sampai sync seterusnya
+void idle_process(uint32_t now)
+{
+    for (int i = 0; i < MaxPlayers; ++i)
+    {
+        Remote &r = Remotes[i];
+        const uint32_t quiet = now - r.synced_at;
+        const bool idle = r.streamed && !r.dead && quiet > (r.moving ? IdleMovingMs : IdleMs);
+        if (idle == r.idle)
+            continue;
+        r.idle = idle;
+        if (!player(i).npc && (++IdleLogs <= 40 || IdleLogs % 100 == 0))
+        {
+            char name[64];
+            name_of((uint16_t)i, name, sizeof(name));
+            if (idle)
+                mc_samp_log("%s (id %d) is idle: no sync for %.1f s", name, i, quiet / 1000.0f);
+            else
+                mc_samp_log("%s (id %d) is not idle any more", name, i);
+        }
+    }
+}
 }  // namespace
 
 void register_remote_rpcs(RakClientInterface *k)
@@ -418,6 +454,7 @@ bool remote_players_packet(Packet *p)
 
 void remote_players_process()
 {
+    idle_process(now_ms());
     // S5b: special action + animasi dari sync 207 dulu (task GTA), baru gerak ped ikut kedudukan sync
     for (int i = 0; i < MaxPlayers; ++i)
     {
@@ -474,6 +511,19 @@ bool remote_dead(uint16_t id)
     return id < MaxPlayers && Remotes[id].dead;
 }
 
+void remote_synced(uint16_t id, bool moving)
+{
+    if (id >= MaxPlayers)
+        return;
+    Remotes[id].synced_at = now_ms();
+    Remotes[id].moving = moving;
+}
+
+bool remote_idle(uint16_t id)
+{
+    return id < MaxPlayers && Remotes[id].idle;
+}
+
 void remote_health_sync(uint16_t id, uint8_t health, uint8_t armour)
 {
     if (id >= MaxPlayers || !Remotes[id].streamed)
@@ -528,6 +578,7 @@ bool nametag_of(uint16_t id, Nametag &tag)
     tag.rgba = player_color(id) | 0xFF;  // alfa warna pemain (blip) tak sorok nama; 0 = warna lalai SA-MP ikut id
     tag.health = t.health;
     tag.armour = t.armour;
+    tag.idle = Remotes[id].idle && client_settings().nametag_status;
     return true;
 }
 void remote_name(uint16_t id, char *out, size_t size)

@@ -471,12 +471,15 @@ body.cb #isl,body.cb #kf{visibility:hidden}
 /* 16. log chat gaya A (S4, user pilih 13 Dis 2026; sama demo tools/demo/demo_chat.html ?v=A): teks SA-MP asal, Liberation
    Sans Bold 10px bergaris hitam 1px 8 arah, tiada latar, 9 baris (10.58px), baris baru di bawah. Zon x15.6-74.2% (radar
    GTA kiri, HUD GTA kanan, uisettings.cpp app lama), mula 5px bawah pulau. Ketik teks chat = buka bar chat. Menaip
-   (body.cb): pulau tersorok, log di atas dim bar chat, boleh tatal sejarah (100 mesej), tinggi ikut ruang atas bar. */
+   (body.cb): pulau tersorok, log di atas dim bar chat, boleh tatal sejarah (100 mesej), tinggi ikut ruang atas bar.
+   S19b: --chk = skala tulisan (/fontsize), kelas ts = [HH:MM:SS] di depan setiap baris (/timestamp). */
 @font-face{font-family:McSans;src:url(f/LiberationSans-Bold.ttf);font-weight:700}
-#ch{position:fixed;left:15.6%;width:58.6%;top:calc(max(9px,env(safe-area-inset-top)) + 37px);height:95.22px;z-index:20;
+#ch{position:fixed;left:15.6%;width:58.6%;top:calc(max(9px,env(safe-area-inset-top)) + 37px);height:calc(95.22px*var(--chk,1));z-index:20;
   overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
-#ch .l{font:700 10px McSans,Arial,sans-serif;line-height:10.58px;color:#fff;white-space:normal;overflow-wrap:anywhere;flex:none;
+#ch .l{font:700 calc(10px*var(--chk,1)) McSans,Arial,sans-serif;line-height:calc(10.58px*var(--chk,1));color:#fff;white-space:normal;overflow-wrap:anywhere;flex:none;
   text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,1px 1px #000,-1px -1px #000,1px -1px #000,-1px 1px #000}
+#ch .l i{display:none;font-style:normal}
+#ch.ts .l i{display:inline}
 body.cb #ch{z-index:51;overflow-y:auto;justify-content:flex-start;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 body.cb #ch::-webkit-scrollbar{width:0;height:0}
 body.dlo #isl{display:none!important}   /* dialog dibuka: tajuk sudah dlm dialog -> pulau disorok (tiada bertindih) */
@@ -1748,7 +1751,7 @@ $('dlBody').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.
 
 /* ---------- 16. LOG CHAT (S4 gaya A) ---------- */
 /* native "cmsg" {n?: nama, nc?: warna nama, c: warna teks, t: teks dengan kod {RRGGBB} SA-MP} (mc/samp/core/chat.cpp) */
-var CH_MAX=100,CH_LINE=10.58,CH_LINES=9;
+var CH_MAX=100,CH_LINE=10.58,CH_LINES=9,CH_K=1;
 function chHex(v,d){return /^[0-9A-Fa-f]{6}$/.test(v||'')?'#'+v:d}
 function chText(t){
   var h='',parts=String(t==null?'':t).split(/(\{[0-9A-Fa-f]{6}\})/),c=null;
@@ -1763,7 +1766,8 @@ function chatMsg(d){
   if(!d)return;
   var ch=$('ch'),atEnd=ch.scrollTop+ch.clientHeight>=ch.scrollHeight-2,el=document.createElement('div');
   el.className='l';el.style.color=chHex(d.c,'#FFFFFF');
-  el.innerHTML=(d.n!=null?'<span style="color:'+chHex(d.nc,'#FFFFFF')+'">'+esc(d.n)+'</span>: ':'')+chText(d.t);
+  var t=new Date(),two=function(v){return (v<10?'0':'')+v};
+  el.innerHTML='<i>['+two(t.getHours())+':'+two(t.getMinutes())+':'+two(t.getSeconds())+'] </i>'+(d.n!=null?'<span style="color:'+chHex(d.nc,'#FFFFFF')+'">'+esc(d.n)+'</span>: ':'')+chText(d.t);
   ch.appendChild(el);
   while(ch.children.length>CH_MAX)ch.removeChild(ch.firstChild);
   if(!S.cb||atEnd)ch.scrollTop=ch.scrollHeight;
@@ -1774,9 +1778,16 @@ function chLayout(){
   var ch=$('ch');if(!ch)return;
   if(!S.cb){ch.style.top='';ch.style.height='';return}
   var b=document.querySelector('#cb .cbar');if(!b)return;
-  var q=b.getBoundingClientRect(),full=CH_LINE*CH_LINES,top,room;
+  var q=b.getBoundingClientRect(),line=CH_LINE*CH_K,full=line*CH_LINES,top,room;
   if(b.classList.contains('kbon')){top=3;room=q.top-3-4}else{top=q.bottom+5;room=innerHeight-top-8}
-  ch.style.top=top+'px';ch.style.height=Math.max(CH_LINE*2,Math.min(full,room))+'px';
+  ch.style.top=top+'px';ch.style.height=Math.max(line*2,Math.min(full,room))+'px';
+}
+/* native "chat_opts" {ts: 0|1, fs: -3..5} (mc/samp/core/client_settings.cpp): fon SA-MP PC 16 px + 2 px setiap langkah */
+function chatOpts(d){
+  var ch=$('ch');if(!ch||!d)return;
+  CH_K=(16+2*Math.max(-3,Math.min(5,d.fs|0)))/16;
+  ch.classList.toggle('ts',!!d.ts);ch.style.setProperty('--chk',CH_K);
+  chLayout();ch.scrollTop=ch.scrollHeight;updHot();
 }
 $('ch').addEventListener('click',function(){if(!S.cb&&!anyModal())openChat('',true)});
 
@@ -2508,6 +2519,7 @@ recv:function(ev,d){
     case 'dlg_hide':closeDlg();break;
     case 'chat':openChat('',false);break;
     case 'cmsg':chatMsg(d);break;   // S4: satu baris log chat (gaya A)
+    case 'chat_opts':chatOpts(d);break;   // S19b: /timestamp + /fontsize
     case 'chat_pre':if(S.cb){var ci=$('cbIn');ci.value=String(d||'').slice(0,128);cnt()}break;
     case 'spk':S.spk=Array.isArray(d)?d:[];island();break;
     case 'mic':S.mic={st:+d.st||0,t0:Date.now()-(+d.t||0)*1000};island();break;

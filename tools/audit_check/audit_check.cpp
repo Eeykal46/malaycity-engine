@@ -10,6 +10,7 @@
 #include "../net_test/offline_rpc.h"
 
 #include "../../mc/samp/core/chat.h"
+#include "../../mc/samp/core/client_settings.h"
 #include "../../mc/samp/core/keys.h"
 #include "../../mc/samp/core/gta_text.h"
 #include "../../mc/samp/core/material_text.h"
@@ -227,9 +228,9 @@ int main()
               !world_position(broken));
 
     chat_send("/headmove");
-    const bool off = !head_move_enabled();
+    const bool off = !client_settings().head_move;
     chat_send("/HeadMove");
-    check("/headmove turns the head movement off and on again", off && head_move_enabled());
+    check("/headmove turns the head movement off and on again", off && client_settings().head_move);
 
     printf("%d checks failed\n", Failed);
     return Failed != 0;

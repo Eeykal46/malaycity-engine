@@ -43,6 +43,7 @@ struct Nametag
     uint32_t rgba = 0xFFFFFFFF;
     float health = 100.0f;
     float armour = 0.0f;
+    bool idle = false;  // S19a: berhenti hantar sync (jeda / AFK): ikon di kiri nama
 };
 
 // Pemain lain id dalam strim dan nametag dia patut ditunjuk (InitGame ShowNameTags + RPC 80): isi tag, pulang true.

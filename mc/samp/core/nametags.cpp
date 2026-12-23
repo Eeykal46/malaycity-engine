@@ -4,6 +4,8 @@
 // margin-bottom 1px, nyawa #4B0B14/#B9221E. Kotak nama 11 px CSS dengan garis dasar 8 px dari atas: diukur dalam
 // Chrome untuk Liberation Sans Bold 9.5px pada skala 1, 2, 2.5, 3, 3.5, 4, 5 (Blink bundar ukuran fon pada saiz CSS:
 // tinggi baris dari hhea, garis dasar dari typo ascent/descent). Semua kedudukan = px CSS x skala, dibundar.
+// Ikon AFK S19a gaya B "jubin launcher" (pilihan user 23 Dis 2026, demo &afk=B, .iB): 18 x 18 px, dua penjuru dipotong,
+// latar gelap, bingkai + dua palang merah, 4 px di kiri nama; dilukis sendiri ke dalam atlas fon.
 #include "nametags.h"
 
 #include "mc_samp.h"
@@ -26,6 +28,9 @@ constexpr float BubbleLine = 11.0f;  // tinggi baris gelembung chat + label 3D
 constexpr uint32_t Black = 0x000000FF;
 constexpr uint32_t ArmourBack = 0x323232FF, ArmourFill = 0xC8C8C8FF;
 constexpr uint32_t HealthBack = 0x4B0B14FF, HealthFill = 0xB9221EFF;
+constexpr float IdleSize = 18.0f, IdleGap = 4.0f, IdleTop = -1.0f;
+constexpr uint32_t IdleBack = 0x0B0609EB, IdleLines = 0xFF2E4DFF;
+constexpr float IdleBox = 36.0f;  // kotak lukisan demo (viewBox)
 
 Font TagFont;
 bool FontFailed;
@@ -33,6 +38,39 @@ bool FontFailed;
 float px(float css, float scale)
 {
     return std::round(css * scale);
+}
+
+// jarak titik ke tepi jubin yang paling dekat, positif = di dalam (M9 1H35V27L27 35H1V9Z, cembung)
+float idle_inside(float x, float y)
+{
+    constexpr float Slope = 0.70710678f;
+    return std::fmin(std::fmin(std::fmin(x - 1.0f, 35.0f - x), std::fmin(y - 1.0f, 35.0f - y)),
+                     std::fmin((x + y - 10.0f) * Slope, (62.0f - x - y) * Slope));
+}
+
+bool idle_back(float x, float y)
+{
+    return idle_inside(x, y) >= 0.0f;
+}
+
+bool idle_lines(float x, float y)  // bingkai 1.6 di tengah tepi + dua palang
+{
+    return std::fabs(idle_inside(x, y)) <= 0.8f || (y >= 10.0f && y <= 26.0f && ((x >= 11.0f && x <= 16.0f) || (x >= 20.0f && x <= 25.0f)));
+}
+
+template <bool (*Inside)(float, float)>
+void paint_idle(uint8_t *out, int stride, int width, int height)
+{
+    constexpr int Samples = 8;  // setiap paksi
+    for (int y = 0; y < height; ++y)
+        for (int x = 0; x < width; ++x)
+        {
+            int n = 0;
+            for (int j = 0; j < Samples; ++j)
+                for (int i = 0; i < Samples; ++i)
+                    n += Inside((x + (i + 0.5f) / Samples) * IdleBox / width, (y + (j + 0.5f) / Samples) * IdleBox / height);
+            out[(size_t)y * stride + x] = (uint8_t)(n * 255 / (Samples * Samples));
+        }
 }
 
 // bar berbingkai: kotak luar hitam, dalam latar, isi ikut nilai (0..100) dari kiri
@@ -90,6 +128,7 @@ float cells_width(const Font &f, const std::vector<Cell> &line)
     return w;
 }
 
+// glyph: pen + garis dasar; bentuk (ikon): penjuru kiri atas
 void push_glyph(const Font &f, const Glyph &g, float pen, float baseline, uint32_t rgba, TagDraw &out)
 {
     const int w = g.x1 - g.x0, h = g.y1 - g.y0;
@@ -219,7 +258,9 @@ Font *nametag_font(float screen_height)
         return nullptr;
     }
     const float scale = nametag_scale(screen_height);
-    if (!TagFont.bake(FontSize * scale, (int)std::fmax(1.0f, px(Outline, scale))))
+    const int icon = (int)px(IdleSize, scale);
+    const Font::Shape shapes[] = {{icon, icon, paint_idle<idle_back>}, {icon, icon, paint_idle<idle_lines>}};
+    if (!TagFont.bake(FontSize * scale, (int)std::fmax(1.0f, px(Outline, scale)), shapes, 2))
         return nullptr;
     return &TagFont;
 }
@@ -232,7 +273,15 @@ void nametag_layout(const Font &font, float scale, float ax, float ay, const Nam
     std::vector<Cell> name;
     for (const char *p = tag.text; *p; ++p)
         name.push_back({(unsigned char)*p, tag.rgba});
-    cells_text(font, ax - cells_width(font, name) * 0.5f, top + px(NameBaseline, scale), name, Black, out);
+    const float name_width = cells_width(font, name);
+    if (tag.idle)
+    {
+        const float left = ax - std::fmax(name_width, BarWidth * scale) * 0.5f;
+        const float x = left - px(IdleGap, scale) - px(IdleSize, scale);
+        push_glyph(font, font.shape(0), x, top + px(IdleTop, scale), IdleBack, out);
+        push_glyph(font, font.shape(1), x, top + px(IdleTop, scale), IdleLines, out);
+    }
+    cells_text(font, ax - name_width * 0.5f, top + px(NameBaseline, scale), name, Black, out);
 
     // bar: perisai (kalau ada) atas, nyawa bawah, tengah pada ax
     const float b = std::fmax(1.0f, px(Border, scale));

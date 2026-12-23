@@ -44,17 +44,26 @@ void log_name(uint16_t id, char *out, size_t size)
         snprintf(out, size, "?");
 }
 
-// Nama (JSON) + warna RRGGBB pemain yang bersambung, termasuk diri sendiri (macam client lama NameAndColor)
-bool name_color(uint16_t id, std::string &json_name, char color[8])
+// Nama + warna RRGGBB pemain yang bersambung, termasuk diri sendiri (macam client lama NameAndColor)
+bool name_color(uint16_t id, const char *&name, char color[8])
 {
     if (id >= MaxPlayers)
         return false;
     const Player &p = player(id);
     if (!p.present || !p.name[0])
         return false;
-    json_name = json_cp1252(p.name, MaxPlayerName);
+    name = p.name;
     snprintf(color, 8, "%06X", (unsigned)(player_color(id) >> 8));
     return true;
+}
+
+// satu baris ke mcui; killer NULL = tiada pembunuh; me: 1 = kita pembunuh, 2 = kita mangsa
+void send_line(const char *killer, const char *killer_color, const char *victim, const char *victim_color, int reason, int me)
+{
+    const std::string j = "{\"k\":" + json_cp1252(killer ? killer : "", MaxPlayerName) + ",\"kc\":\"" + killer_color +
+                          "\",\"v\":" + json_cp1252(victim, MaxPlayerName) + ",\"vc\":\"" + victim_color +
+                          "\",\"r\":" + std::to_string(reason) + ",\"me\":" + std::to_string(me) + "}";
+    mc_ui_send("kill", j.c_str());
 }
 
 bool death_log_ok()
@@ -108,7 +117,7 @@ void rpc_death_message(RPCParameters *r)  // 55: u16 pembunuh, u16 mangsa, u8 se
                         (unsigned)killer, (unsigned)reason);
         return;
     }
-    std::string kname, vname;
+    const char *kname = nullptr, *vname = nullptr;
     char kcolor[8] = "FFFFFF", vcolor[8] = "FFFFFF";
     if (!name_color(victim, vname, vcolor))
     {
@@ -125,9 +134,7 @@ void rpc_death_message(RPCParameters *r)  // 55: u16 pembunuh, u16 mangsa, u8 se
     const bool has_killer = name_color(killer, kname, kcolor);
     const uint16_t me = settings().my_id;
     const int me_flag = (has_killer && killer == me) ? 1 : (victim == me ? 2 : 0);
-    std::string j = "{\"k\":" + (has_killer ? kname : std::string("\"\"")) + ",\"kc\":\"" + kcolor + "\",\"v\":" + vname +
-                    ",\"vc\":\"" + vcolor + "\",\"r\":" + std::to_string(reason) + ",\"me\":" + std::to_string(me_flag) + "}";
-    mc_ui_send("kill", j.c_str());
+    send_line(kname, kcolor, vname, vcolor, reason, me_flag);
     if (!death_log_ok())
         return;
     char vn[64], kn[64];
@@ -269,6 +276,21 @@ void register_kill_feed_rpcs(RakClientInterface *k)
 void kill_feed_reset()
 {
     DeathLogs = 0;
+}
+
+void kill_feed_test()
+{
+    static const char White[] = "FFFFFF";
+    static const struct
+    {
+        const char *killer, *victim;
+        int reason;
+    } Lines[] = {{"Player_One", "Player_Two", 1}, {"Player_One", "Player_Two", 5}, {"Player_One", "Player_Two", 15},
+                 {"Player_One", "Player_Two", 14}, {"Player_One", "Player_Two", 2}, {nullptr, "Player_With_Long_Name_3", 5},
+                 {nullptr, "Player_Two", 255},     {"Player_One", "Player_With_Long_Name_3", 0}};  // sebab ikut PC
+    for (const auto &l : Lines)
+        send_line(l.killer, White, l.victim, White, l.reason, 0);
+    mc_samp_log("/testdw: 8 example lines -> kill feed");
 }
 
 void kill_feed_resend_ui()

@@ -5,7 +5,7 @@
 // 200 ms IKChainManager_c::LookAt ke titik tu. GTA sendiri hadkan: ped hidup, di skrin, dalam 20 m dari kamera, bukan
 // sedang minum / merokok; leher ada had sudut. Pemain sendiri: berjalan kaki, memandu dan penumpang, bukan semasa edit
 // objek; pemain lain: berjalan kaki sahaja (PC). Arahan /headmove matikan / hidupkan (macam PC).
-#include "../core/chat.h"
+#include "../core/client_settings.h"
 #include "../core/local_player.h"
 #include "../core/network.h"
 #include "../core/object_edit.h"
@@ -61,7 +61,7 @@ namespace game
 void head_look_local(uint32_t now)
 {
     CPlayerPed *ped = FindPlayerPed(-1);
-    if (!ped || !head_move_enabled() || !local_player_spawned() || object_editing() || !ped->GetRwObject())
+    if (!ped || !client_settings().head_move || !local_player_spawned() || object_editing() || !ped->GetRwObject())
         return;
     look(Mine, ped, TheCamera.Cams[TheCamera.ActiveCam].Front, now, 2000);
 }
@@ -69,7 +69,7 @@ void head_look_local(uint32_t now)
 void head_look_remote(uint16_t id, CPed *ped, uint32_t now)
 {
     float front[3];
-    if (id >= Slots || !head_move_enabled() || player(id).npc || !ped->GetRwObject() || !remote_aim_front(id, front))
+    if (id >= Slots || !client_settings().head_move || player(id).npc || !ped->GetRwObject() || !remote_aim_front(id, front))
         return;
     look(Looks[id], ped, CVector(front[0], front[1], front[2]), now, 1000);
 }

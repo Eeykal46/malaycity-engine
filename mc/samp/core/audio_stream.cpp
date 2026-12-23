@@ -7,6 +7,7 @@
 #include "audio_stream.h"
 
 #include "audio_decoder.h"
+#include "client_settings.h"
 #include "game.h"
 #include "http_stream.h"
 #include "mc_samp.h"
@@ -432,8 +433,11 @@ void titles(uint32_t now)
         return;
     Announced = true;
     TitleTime = now;
-    mc_samp_log("audio stream: now playing \"%s\"%s%s", title.c_str(), station.empty() ? "" : " on ", station.c_str());
-    announce(title, station);
+    const bool shown = client_settings().audio_messages;  // S19b /audiomsg
+    mc_samp_log("audio stream: now playing \"%s\"%s%s%s", title.c_str(), station.empty() ? "" : " on ", station.c_str(),
+                shown ? "" : " (audio messages are off)");
+    if (shown)
+        announce(title, station);
 }
 
 void rpc_play_stream(RPCParameters *r)

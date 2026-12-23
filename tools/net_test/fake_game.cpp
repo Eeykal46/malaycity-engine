@@ -550,8 +550,12 @@ void lag_compensation(uint8_t mode)
 // S9b: pencetus samp_test "hit" / "miss" (pintu #37 + #38: tembakan kita kena pemain lain pertama dalam strim / kena
 // dinding 20 m timur) dan "hurt" (pintu #38: dia tumbuk kita). S9e: "hitcar" (pintu #37: tembakan kena kenderaan
 // pemain lain pertama yang duduk dalam kenderaan, jenis 2, tiada RPC 115 macam SA-MP)
+void fake_object_shot(int32_t model);  // S19d "hitobj:<model>"
+
 void fake_combat_action(const char *action)
 {
+    if (!strncmp(action, "hitobj:", 7))
+        return fake_object_shot(atoi(action + 7));
     const bool car = !strcmp(action, "hitcar");
     uint16_t id = 0xFFFF;
     for (uint16_t i = 0; i < 1004 && id == 0xFFFF; ++i)
@@ -3683,6 +3687,61 @@ bool camera_body(CameraBody kind, uint16_t id, BodyBounds &b)
     float x, y;
     b.visible = world_to_screen(b.pos, x, y) && x > -200.0f && x < 1480.0f && y > -200.0f && y < 920.0f;
     return true;
+}
+
+// ---- S19b arahan client
+bool vehicle_info(uint16_t id, VehicleInfo &v)
+{
+    if (id >= 2000 || !Vehicles[id].exists)
+        return false;
+    v.pos[0] = Vehicles[id].x;
+    v.pos[1] = Vehicles[id].y;
+    v.pos[2] = Vehicles[id].z;
+    v.health = Vehicles[id].health;
+    v.passenger_seats = max_passengers(Vehicles[id].model);
+    v.subtype = 1;
+    return true;
+}
+
+bool camera_body_pose(CameraBody kind, uint16_t id, ObjectPose &pose)
+{
+    BodyBounds b;
+    if (!camera_body(kind, id, b))
+        return false;
+    pose = ObjectPose();
+    std::copy(b.pos, b.pos + 3, pose.pos);
+    pose.right[0] = pose.forward[1] = pose.up[2] = 1.0f;
+    return true;
+}
+
+uint32_t streaming_memory()
+{
+    return 512u * 1024u * 1024u;
+}
+
+// S19d "hitobj:<model>": peluru kita kena objek server pertama dengan model tu, 0.2 m atas pusatnya
+void fake_object_shot(int32_t model)
+{
+    for (uint16_t id = 1; id < 2000; ++id)
+    {
+        mcsamp::ObjectState s;
+        if (!FakeObjects[id] || !mcsamp::object_state(id, s) || s.model != model)
+            continue;
+        Bullet b;
+        b.type = 3;
+        b.id = id;
+        b.weapon = Armed ? Armed : 24;
+        b.origin[0] = P.x;
+        b.origin[1] = P.y;
+        b.origin[2] = P.z + 0.6f;
+        std::copy(FakePoses[id].pos, FakePoses[id].pos + 3, b.hit);
+        b.hit[2] += 0.2f;
+        b.offset[2] = 0.2f;
+        mc_samp_log("FAKE shot hits object %u (model %d, weapon %u)", (unsigned)id, (int)model, (unsigned)b.weapon);
+        mcsamp::combat_local_bullet(b);
+        return;
+    }
+    mc_samp_log("FAKE shot at object model %d: no such object here", (int)model);
 }
 
 int object_line_cast(uint16_t id, const float from[3], const float to[3], float radius)

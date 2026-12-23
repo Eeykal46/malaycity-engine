@@ -762,6 +762,17 @@ int object_line_cast(uint16_t id, const float from[3], const float to[3], float 
 bool remote_head(uint16_t id, float pos[3]);  // kepala (tulang 8, titik nametag) pemain lain dalam strim, false = tiada
 bool vehicle_point(uint16_t id, const float offset[3], float pos[3]);  // offset ikut paksi kenderaan -> dunia
 bool sight_clear(const float from[3], const float to[3]);  // tiada bangunan / objek di antara (arahan 06BD SA-MP PC)
+// ---- S19b arahan client (teras debug_text.cpp + client_commands.cpp)
+struct VehicleInfo
+{
+    float pos[3];
+    float health = 0.0f;
+    unsigned passenger_seats = 0;
+    int subtype = 0;  // nombor SA-MP PC: 1 kereta, 2 motosikal, 3 helikopter, 4 bot, 5 kapal terbang, 6 basikal, 7 keretapi
+};
+bool vehicle_info(uint16_t id, VehicleInfo &v);  // false = belum dicipta
+bool camera_body_pose(CameraBody kind, uint16_t id, ObjectPose &pose);  // matriks entiti; speed = 0
+uint32_t streaming_memory();  // had memori model GTA (bait), nilai /mem SA-MP PC
 // ---- S15c SetPlayerWorldBounds (teras world_bounds.cpp; jambatan world_bounds_gta.cpp)
 struct BoundsBody
 {
