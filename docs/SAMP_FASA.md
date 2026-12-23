@@ -265,7 +265,9 @@ dua kali.
   (17). **Kod siap 23 Dis pagi, CI b662f9e lulus** (`mc/samp/test/S15_PANDUAN.md`; `gang_zones.cpp`, `labels.cpp`,
   `world_bounds.cpp`, `gang_zone_gta.cpp`, `world_bounds_gta.cpp`, pintu #138).
 - **S16 Kamera + spectate (8):** Interpolate (82), AttachToObject (81), Spectating (124, 126, 127), sync spectator
-  (212), CameraTarget (170 + 168). (CameraPos 157, LookAt 158, Behind 162 dibawa naik ke S2, 10 Dis.)
+  (212), CameraTarget (170 + 168). (CameraPos 157, LookAt 158, Behind 162 dibawa naik ke S2, 10 Dis.) **Kod siap 23 Dis
+  pagi, CI f3ec07b lulus** (`mc/samp/test/S16_PANDUAN.md`; `camera.cpp`, `spectate.cpp`, `camera_target.cpp`, `camera_gta.cpp`,
+  `spectate_gta.cpp`, pintu #139 + #140).
 - **S17 Bunyi + lain (8):** PlaySound (16), audio stream (41, 42; dekoder sendiri atas OpenAL), crime report (112),
   nama kedai (33), ScmEvent (96).
 - **S18 Menu GTA + actor (13):** menu (76, 77, 78, 132, 140), actor (171-176, 178), OnPlayerGiveDamageActor (177).

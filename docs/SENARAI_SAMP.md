@@ -151,8 +151,12 @@ PAWN bila ada server.
   `nametags_gta.cpp`, pintu baru #138 CRadar::DrawRadarGangOverlay): zon di radar + peta jeda dengan pemotongan sendiri (tepat
   walaupun radar berpusing), kelip serentak 0.5 saat; label dunia / kepala pemain / kenderaan / label pemain dengan jarak,
   garis pandang, kod warna, banyak baris; sempadan: melompat balik ke dalam macam PC, kereta ditolak balik. Lukisan teks 3.5 kali
-  lebih ringan (garis hitam siap dalam atlas fon). Tiada UI baru. **S15 habis.** Seterusnya **S16** kamera + spectate (82, 81, 124,
-  126, 127, 212, 170, 168).
+  lebih ringan (garis hitam siap dalam atlas fon). Tiada UI baru. **S15 habis.**
+- **S16 kamera + spectate (23 Dis pagi) siap, CI f3ec07b** (`mc/samp/test/S16_PANDUAN.md`, `/s16`; teras baru `camera.cpp` +
+  `spectate.cpp` + `camera_target.cpp`, jambatan baru `camera_gta.cpp` + `spectate_gta.cpp`, pintu baru #139 CCamera::Process + #140
+  CCam::Process_FollowPed_SA): kamera meluncur, kamera ikut objek, menonton pemain (biasa / tetap / sisi) dan kenderaan, sync
+  penonton dengan butang telefon, berhenti menonton = spawn atau pilih kelas, sasaran kamera. Tiada UI baru. **S16 habis.**
+  Seterusnya **S17** bunyi + lain (16, 41, 42, 112, 33, 96).
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -602,14 +606,14 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 82 | InterpolateCamera | RPC server → client | belum | belum | belum | belum |
-| 81 | AttachCameraToObject | RPC server → client | belum | belum | belum | belum |
-| 124 | TogglePlayerSpectating | RPC server → client | belum | belum | belum | belum |
-| 126 | PlayerSpectatePlayer | RPC server → client | belum | belum | belum | belum |
-| 127 | PlayerSpectateVehicle | RPC server → client | belum | belum | belum | belum |
-| 170 | SetPlayerCameraTargeting | RPC server → client | belum | belum | belum | belum |
-| 168 | OnPlayerCameraTarget (GetPlayerCameraTarget*) | RPC client → server | belum | belum | belum | belum |
-| 212 | Spectator | paket sync, hantar | belum | belum | belum | belum |
+| 82 | InterpolateCamera | RPC server → client | siap (CI f3ec07b) | belum | belum | belum |
+| 81 | AttachCameraToObject | RPC server → client | siap (CI f3ec07b) | belum | belum | belum |
+| 124 | TogglePlayerSpectating | RPC server → client | siap (CI f3ec07b) | belum | belum | belum |
+| 126 | PlayerSpectatePlayer | RPC server → client | siap (CI f3ec07b) | belum | belum | belum |
+| 127 | PlayerSpectateVehicle | RPC server → client | siap (CI f3ec07b) | belum | belum | belum |
+| 170 | SetPlayerCameraTargeting | RPC server → client | siap (CI f3ec07b) | belum | belum | belum |
+| 168 | OnPlayerCameraTarget (GetPlayerCameraTarget*) | RPC client → server | siap (CI f3ec07b) | belum | belum | belum |
+| 212 | Spectator | paket sync, hantar | siap (CI f3ec07b) | belum | belum | belum |
 
 ## S17 Bunyi + lain (8)
 

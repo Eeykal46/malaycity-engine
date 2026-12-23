@@ -2723,3 +2723,31 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   pindahkan Test_D ke dunia maya 1 selama 5 saat: label hilang masa tu (betul), jadi phase_test.sh tunggu S3 habis dulu.
 - BELUM: uji telefon; ujian lawan server SA-MP asal (dihalang mod auto, perlu kebenaran user, "sambung" sahaja bukan kebenaran).
 - Seterusnya: S16 kamera + spectate (82, 81, 124, 126, 127, 212, 170, 168); fakta PC sudah ada dalam SAMBUNG.md.
+
+=== 23 Dec 2026 12:03 MYT | eeeykal46 (sambung) | S16 kamera + spectate siap ===
+- User 09:43 "sambung" -> S16 (82, 81, 124, 126, 127, 170, 168, 212). 8 item siap, S16 habis. Tiada UI baru.
+- Kamera GTA hanya ikut ped jenis pemain (Process_FollowPed_SA: IsPlayer). Ped pemain lain kita ped biasa -> pintu #140. Kenderaan
+  yang dia duduki dilangkau (CWorld::pIgnoreEntity) sampai fungsi tu pulang, kalau tak kamera terhimpit di dalam kereta.
+- Butang penonton: CTouchInterface::Clear() kurangkan kiraan bingkai di hujungnya, jadi IsTouched(widget, 1) mesti dipanggil di
+  awal CCamera::Process (pintu #139). Baca di tempat lain = butang berkelip. WIDGET_VC_SHOOT + WIDGET_ENTER_TARGETING = pasangan
+  yang GTA sendiri tunjuk bila pegang senjata (dua tempat berlainan).
+- Badan sendiri 20 m atas kamera. Kamera yang MASIH ikut badan sendiri + badan diletak atas kamera = dua-dua memanjat tanpa henti:
+  badan tak dipindah selagi kamera ikut dia tanpa kedudukan skrip. Titik ikutan kamera dialih sama banyak, jadi pandangan kamera
+  terbang tak berpusing sendiri.
+- CCamera simpan masa sebagai float: selepas 4.6 jam 1 ms hilang dalam pembundaran (0 / 0), jadi gerakan paling pendek 16 ms.
+- CPed::Teleport pemain = FlushImmediately = keluar dari kenderaan tanpa RPC 154 (disemak semula dalam source).
+- Ped yang ditonton dibuang + dicipta semula dalam satu frame (server buat masa dia spawn): kamera GTA hilang rujukan dan balik ke
+  badan sendiri. Teras kini pasang semula kamera pada ped / kenderaan baru (spectate_player_removed / spectate_vehicle_removed).
+- Kill cam: aliran mati GTA ~7 saat (animasi, 3 s, pudar 2 s). Spawn sebelum tu = nyawa masih 0 (mati kedua, RPC 53 kedua), lepas tu
+  CGameLogic hidupkan dia sekali lagi di titik spawn. game::spawn + class_selection kini panggil RestorePlayerStuffDuringResurrection
+  sendiri dan tamatkan GameState. Berkesan untuk SpawnPlayer masa mati juga.
+- open.mp: DestroyVehicle kenderaan yang ditonton -> server hantar 124 (0) sendiri. Ujian "sasaran hilang" guna dunia maya lain.
+- tools/spectate_check: 93 semakan guna game palsu + sambungan palsu ujian fuzz (MC_SCENARIO), jam palsu, tanpa server.
+- tools/gta_harness (baru): 622 daripada 633 unit GTA dikompil terus untuk Linux x86_64 (11 lagi = pelukis OpenGL). Header sistem dulu,
+  kemudian #define __aarch64__ supaya source ambil cabang 64-bit. Yang tiada (bunyi, OpenGL, teras) = fungsi lemah pulangkan 0.
+  Ped / kereta / dinding dibina dengan tangan. Kamera, dunia, kolisi, task = kod sebenar. Dengan ni jambatan S16 dah dijalankan,
+  bukan setakat compile: kamera 3.6 m belakang pemain yang berlari, 7.7 m belakang kereta 20 m/s, tak tembus dinding.
+- CI: f3ec07b lulus: SA-MP test 51237909201, s16 dua bot 51237907425 + address 51238642085 + thread 51238645181, iOS 51237909209
+  (unit gagal 0, IPA 17623302677, dSYM 17621724895), GTA code 51237909264, PAWN 51237909193 (amx 17623665488).
+- BELUM: uji telefon; ujian lawan server SA-MP asal (dihalang mod auto, perlu kebenaran user, "sambung" sahaja bukan kebenaran).
+- Seterusnya: S17 bunyi + lain (16, 41, 42, 112, 33, 96); fakta + rujukan dalam SAMBUNG.md.
