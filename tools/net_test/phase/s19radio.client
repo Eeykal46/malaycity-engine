@@ -1,0 +1,16 @@
+# S19c dengan radio internet awam SEBENAR lewat https (perlu internet, akar sijil Mozilla sebenar app), bot Test_D. TAK masuk ujian
+# penuh: stesen luar boleh mati atau bertukar alamat. Jalankan bila http_stream / mbedtls / cacert.pem berubah: Actions >
+# SA-MP test > Run workflow > phase = s19radio.
+%wait 36
+log:Audio stream: https://ice1.somafm.com/groovesalad-128-mp3
+line:https: |trusted root certificates loaded
+line:audio stream: ice1.somafm.com opened: MP3, radio, station|, TLS 1.
+log:Audio stream: https://stream.radioparadise.com/mp3-128
+line:audio stream:|radioparadise.com opened: MP3, radio|, TLS 1.
+count:2:audio stream: playing, 44100 Hz stereo
+none:no secure connection
+none:the network is slower than the music
+none:reconnect in
+count:2:FAKE audio out closed, 1
+log:audio stream stopped: StopAudioStreamForPlayer
+log:[TEST S19] https radio test done

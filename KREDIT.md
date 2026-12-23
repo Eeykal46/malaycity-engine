@@ -16,6 +16,9 @@
 - **Audio stream SA-MP (23 Dis 2026):** **dr_mp3** 0.7.5 (David Reid, dari minimp3 oleh lieff; domain awam / MIT-0) dalam
   `mc/samp/vendor/dr_mp3/`; **libogg** + **libvorbis** (Xiph.Org Foundation, BSD 3 fasal, `COPYING` disertakan, kod tak
   diubah) dalam `mc/samp/vendor/xiph/`. Ganti `bass.dll` SA-MP PC (Un4seen, berlesen, tak dipakai).
+- **Lagu `https://` (23 Dis 2026):** **Mbed TLS** 4.1.2 + TF-PSA-Crypto (The Mbed TLS Contributors, Apache-2.0 atau GPL-2.0-or-later,
+  `LICENSE` disertakan, kod tak diubah) dalam `mc/samp/vendor/mbedtls/`; senarai akar sijil **Mozilla** (MPL-2.0, dari pakej
+  Python `certifi`) dalam `mc/ui/mcui/ca/cacert.pem`.
 - **Bakal ditambah:** ANGLE (BSD).
 - **SA-MP:** protokol dan client asal milik pasukan SA-MP. Kod client dalam `mc/samp/` disalin dari client Android MALAYCITY.
 

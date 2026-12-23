@@ -1,9 +1,9 @@
 // C++, mc/samp/core/http_stream.h, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
 // S17b: client HTTP kecil untuk audio stream (RPC 41): fail lagu dan radio internet (Shoutcast "ICY 200 OK", Icecast).
 // Buat apa yang bass.dll buat untuk SA-MP PC: GET HTTP/1.1, User-Agent "SA-MP/0.3", Icy-MetaData: 1, redirect,
-// Transfer-Encoding chunked, tajuk lagu dari metadata ICY, senarai main PLS / M3U. http:// sahaja buat masa ni: https://
-// perlukan pustaka TLS (ralat jelas dalam log; docs/SAMP_TERTINGGAL.md G5). Dipanggil dari thread audio stream sahaja
-// (menyekat, tapi semak tanda henti setiap 100 ms). Tiada kod GTA.
+// Transfer-Encoding chunked, tajuk lagu dari metadata ICY, senarai main PLS / M3U. http:// dan https:// (S19c: TLS 1.2 /
+// 1.3 dari mc/samp/vendor/mbedtls, sijil server disemak dengan senarai akar Mozilla mc/ui/mcui/ca/cacert.pem). Dipanggil
+// dari thread audio stream sahaja (menyekat, tapi semak tanda henti setiap 100 ms). Tiada kod GTA.
 #pragma once
 
 #include <atomic>
@@ -17,17 +17,18 @@ namespace mcsamp
 {
 struct HttpUrl
 {
+    bool tls = false;        // https://
     std::string host;        // tanpa [ ] (IPv6)
     int port = 80;
     std::string path = "/";  // laluan + ?query, sedia untuk baris permintaan (ruang / aksara kawalan jadi %XX)
     std::string login;       // "nama:kata" dari http://nama:kata@host (Basic), atau kosong
 };
-// false + error kalau bukan http:// yang sah ("https is not supported", "ftp is not supported", "bad host")
+// false + error kalau bukan http:// atau https:// yang sah ("ftp is not supported ...", "bad host")
 bool parse_url(const std::string &text, HttpUrl &url, std::string &error);
 // Rujukan (Location, baris M3U) relatif kepada url
 std::string join_url(const HttpUrl &base, const std::string &reference);
 
-// Satu sambungan TCP. Ujian ganti dengan sumber dalam memori.
+// Satu sambungan (TCP atau TLS). Ujian ganti dengan sumber dalam memori.
 class NetSource
 {
 public:
@@ -35,11 +36,12 @@ public:
     virtual ~NetSource() {}
     // > 0 bait; Closed = pihak sana tutup; Failed = ralat; Nothing = tiada apa-apa dalam timeout_ms
     virtual int receive(uint8_t *data, int size, int timeout_ms) = 0;
+    virtual const char *security() const { return ""; }  // "TLS 1.3", "" = http biasa
 };
 // Sambung ke url.host:url.port dan hantar request. nullptr + error kalau gagal atau stop.
 using NetConnect = std::unique_ptr<NetSource> (*)(const HttpUrl &url, const std::string &request,
                                                   const std::atomic<bool> &stop, std::string &error);
-extern NetConnect http_connect;  // TCP sebenar; ujian (tools/stream_check, fuzz) tukar
+extern NetConnect http_connect;  // soket sebenar; ujian (tools/stream_check, fuzz) tukar
 
 class HttpStream
 {
@@ -56,6 +58,7 @@ public:
     const HttpUrl &url() const { return url_; }        // selepas redirect
     const std::string &address() const { return address_; }  // url() sebagai teks (dengan nama:kata), untuk sambung semula
     const std::string &content_type() const { return type_; }
+    const char *security() const { return net_ ? net_->security() : ""; }
     bool live() const { return live_; }                // radio (kepala icy-*): tiada hujung, sambung semula kalau putus
     int64_t length() const { return length_; }         // -1 = tak diketahui
     uint64_t position() const { return position_; }    // bait badan fail yang sudah dibaca (untuk Range)

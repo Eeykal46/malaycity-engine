@@ -170,16 +170,22 @@
 // audio/SFX/SCRIPT.osw), angin senyap, radio polis (dalam Sultan merah, kemudian berjalan kaki; perlu SCRIPT.osw), kedai
 // piza (nama kedai FDPIZA: skrip kedai SA-MP boleh jual), radio internet (tajuk lagu = pulau notifikasi, senyap dalam
 // menu GTA), radio di satu tempat (perlahan bila jauh), senarai main, alamat rosak, radio yang putus, henti.
-// /s17 <alamat http> = main alamat kau sendiri, /s17 stop = henti. /s17radio (~32 s) = dua radio internet awam sebenar.
+// /s17 <alamat http / https> = main alamat kau sendiri, /s17 stop = henti. /s17radio (~32 s) = dua radio internet awam sebenar.
 // S18: aktor + menu. Taip /s18 (~50 s + menu ikut kau): lima orang di utara (pengawal kebal silang tangan, sasaran, penari,
 // orang duduk, mayat); sasaran pusing ke arah kau, pengawal datang dekat; tembak sasaran (server kira rosak, dia mati bila
 // nyawa habis; pengawal tak lapor apa-apa); penari berhenti; semua hilang (dunia lain) dan balik semula. Lepas tu menu:
 // kedai kereta 2 lajur (baris Rhino dimatikan), senarai 12 baris (tatal, tekan EXIT), menu baca sahaja yang server tutup.
 // Setiap menu tunggu sampai 60 s. Server cetak OnPlayerGiveDamageActor / OnPlayerSelectedMenuRow / OnPlayerExitedMenu.
+// S19: peluru kena objek + arahan client + ikon AFK + lagu https. Taip /s19 (~55 s, jalan sendiri): tembak peti (objek server)
+// dan tong sampah (objek pemain) = OnPlayerWeaponShot jenis 3 / 4; 40 baris chat serentak + wang, label, teks skrin dalam satu
+// paket; MC_Walker berhenti hantar sync 5 saat = ikon jeda di kiri nama dia (telefon kedua: buka menu jeda; NPC laptop tiada
+// nametag); Sultan + peti di depan: taip /dl dan /ctd; radio https; pautan https bersijil luput (senyap, tiada apa rosak).
+// Kemudian cuba sendiri: /timestamp, /fontsize 3, /fontsize 0, /nametagstatus, /audiomsg, /mem, /testdw. /s19radio (~32 s) =
+// dua radio internet awam lewat https.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S18"
+#define TEST_PHASE "S19"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -269,7 +275,7 @@ stock ResetTestState(playerid)
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
         "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e", "s12f", "s13", "s14", "s15",
-        "s16", "s17", "s18"
+        "s16", "s17", "s18", "s19"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -555,6 +561,7 @@ public OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY
     }
     printf("[TEST S9B] OnPlayerWeaponShot: %s weapon %d hit type %d id %d (%s) offset (%.2f, %.2f, %.2f)", name,
            weaponid, hittype, hitid, target, fX, fY, fZ);
+    S19Shot(playerid, hittype, hitid);
     return 1;
 }
 
@@ -6071,7 +6078,7 @@ public TestS16Step(playerid, step)
 // ---- S17 bunyi server + audio stream ----
 // PlayerPlaySound (RPC 16), PlayCrimeReportForPlayer (112), SetPlayerShopName (33), PlayAudioStreamForPlayer (41),
 // StopAudioStreamForPlayer (42). Server CI (MC_OPENMP): radio kecil tools/net_test/radio_server.py di mesin yang sama.
-// Laptop: radio internet awam untuk semua langkah stream (http sahaja, macam SA-MP PC).
+// Laptop: radio internet awam untuk semua langkah stream. https = S19.
 
 #define S17_PUBLIC_1 "http://ice1.somafm.com/groovesalad-128-mp3"
 #define S17_PUBLIC_2 "http://stream.radioparadise.com/mp3-128"
@@ -6266,7 +6273,7 @@ public TestS17Step(playerid, step)
             S17Destroy(playerid);
             PlayAudioStreamForPlayer(playerid, S17_RADIO);  // masih berbunyi: putus / keluar server mesti hentikan
             SetPVarInt(playerid, "s17", 99);
-            SendClientMessage(playerid, COLOR_OK, "[TEST S17] done. The radio plays on: /s17 stop, or /s17 <http address>");
+            SendClientMessage(playerid, COLOR_OK, "[TEST S17] done. The radio plays on: /s17 stop, or /s17 <address>");
             printf("[TEST S17] done: id %d, all S17 steps sent by the server", playerid);
             return 1;
         }
@@ -6590,6 +6597,183 @@ public TestS18Step(playerid, step)
         }
     }
     S18Go(playerid, step + 1, delay);
+    return 1;
+}
+
+// ---- S19 peluru kena objek, RPC serentak, ikon AFK, arahan client, lagu https ----
+// OnPlayerWeaponShot BULLET_HIT_TYPE_OBJECT / _PLAYER_OBJECT (sync 206 jenis 3; server tukar jadi 4 untuk objek pemain), semua
+// RPC satu langkah dalam satu paket, pemain yang berhenti hantar sync, /dl + /ctd, PlayAudioStreamForPlayer dengan https.
+// Server CI (MC_OPENMP): pintu TLS tools/stream_check/tls_server.py di depan radio_server.py.
+
+#define S19_PUBLIC_1 "https://ice1.somafm.com/groovesalad-128-mp3"
+#define S19_PUBLIC_2 "https://stream.radioparadise.com/mp3-128"
+#if defined MC_OPENMP
+    #define S19_RADIO "https://127.0.0.1:8018/radio"
+    #define S19_EXPIRED "https://127.0.0.1:8019/expired.mp3"
+#else
+    #define S19_RADIO S19_PUBLIC_1
+    #define S19_EXPIRED "https://expired.badssl.com/"
+#endif
+#define S19_LINES 40
+
+new S19Crate = INVALID_OBJECT_ID, S19Bin[MAX_PLAYERS] = {INVALID_OBJECT_ID, ...}, S19Car = INVALID_VEHICLE_ID;
+new PlayerText3D:S19Label[MAX_PLAYERS] = {PlayerText3D:INVALID_3DTEXT_ID, ...};
+
+forward TestS19Step(playerid, step);
+forward TestS19Radio(playerid, step);
+
+stock S19Go(playerid, step, delay)
+{
+    SetPVarInt(playerid, "s19", step);
+    SetTimerEx("TestS19Step", delay, false, "ii", playerid, step);
+}
+
+stock S19Destroy(playerid)
+{
+    if (S19Crate != INVALID_OBJECT_ID)
+    {
+        DestroyObject(S19Crate);
+        S19Crate = INVALID_OBJECT_ID;
+    }
+    if (S19Bin[playerid] != INVALID_OBJECT_ID)
+    {
+        DestroyPlayerObject(playerid, S19Bin[playerid]);
+        S19Bin[playerid] = INVALID_OBJECT_ID;
+    }
+    if (S19Car != INVALID_VEHICLE_ID)
+    {
+        DestroyVehicle(S19Car);
+        S19Car = INVALID_VEHICLE_ID;
+    }
+    if (S19Label[playerid] != PlayerText3D:INVALID_3DTEXT_ID)
+    {
+        DeletePlayer3DTextLabel(playerid, S19Label[playerid]);
+        S19Label[playerid] = PlayerText3D:INVALID_3DTEXT_ID;
+    }
+}
+
+// OnPlayerWeaponShot: hanya semasa /s19
+stock S19Shot(playerid, hittype, hitid)
+{
+    new now = GetPVarInt(playerid, "s19");
+    if (now == 0 || now >= 99)
+    {
+        return;
+    }
+    if (hittype == BULLET_HIT_TYPE_OBJECT && hitid == S19Crate)
+    {
+        SendClientMessage(playerid, COLOR_OK, "[TEST S19] you hit the crate (server object)");
+        print("[TEST S19] bullet hit the crate: type 3, server object");
+    }
+    else if (hittype == BULLET_HIT_TYPE_PLAYER_OBJECT && hitid == S19Bin[playerid])
+    {
+        SendClientMessage(playerid, COLOR_OK, "[TEST S19] you hit the bin (player object)");
+        print("[TEST S19] bullet hit the bin: type 4, player object");
+    }
+}
+
+// /s19radio: dua radio internet awam lewat https, 15 s setiap satu
+public TestS19Radio(playerid, step)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    if (step > 2)
+    {
+        StopAudioStreamForPlayer(playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S19] https radio test done");
+        printf("[TEST S19] https radio test done: id %d", playerid);
+        return 1;
+    }
+    PlayAudioStreamForPlayer(playerid, step == 1 ? S19_PUBLIC_1 : S19_PUBLIC_2);
+    S5bSay(playerid, step == 1 ? "[TEST S19] https radio 1: SomaFM Groove Salad" : "[TEST S19] https radio 2: Radio Paradise");
+    SetTimerEx("TestS19Radio", 15000, false, "ii", playerid, step + 1);
+    return 1;
+}
+
+public TestS19Step(playerid, step)
+{
+    if (!IsPlayerConnected(playerid) || GetPVarInt(playerid, "s19") != step)
+    {
+        return 0;
+    }
+    new delay = 3000;
+    new Float:x = SPAWN_X, Float:y = SPAWN_Y, Float:z = SPAWN_Z;
+    switch (step)
+    {
+        case 1:
+        {
+            S19Destroy(playerid);
+            SetPlayerInterior(playerid, 0);
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerPos(playerid, x, y, z);
+            SetPlayerFacingAngle(playerid, 0.0);
+            SetCameraBehindPlayer(playerid);
+            S19Crate = CreateObject(1271, x - 2.0, y + 6.0, z - 0.2, 0.0, 0.0, 0.0);
+            S19Bin[playerid] = CreatePlayerObject(playerid, 1344, x + 2.0, y + 6.0, z + 0.1, 0.0, 0.0, 180.0);
+            ResetPlayerWeapons(playerid);
+            GivePlayerWeapon(playerid, 24, 50);
+            S5bSay(playerid, "[TEST S19] step 1: shoot the crate (left) and the green bin (right): each hit answers in the chat");
+            delay = 10000;
+        }
+        case 2:
+        {
+            ResetPlayerWeapons(playerid);
+            new text[64];
+            for (new i = 1; i <= S19_LINES; i++)
+            {
+                format(text, sizeof text, "[TEST S19] line %02d of %d sent together", i, S19_LINES);
+                SendClientMessage(playerid, 0xFFFFFFFF, text);
+            }
+            ResetPlayerMoney(playerid);
+            GivePlayerMoney(playerid, 1919);
+            GameTextForPlayer(playerid, "~g~all at once", 2000, 3);
+            S19Label[playerid] = CreatePlayer3DTextLabel(playerid, "sent together", 0x33CCFFFF, x, y + 4.0, z, 30.0);
+            S5bSay(playerid, "[TEST S19] step 2: 40 lines, $1919, a text and a label came at the same moment");
+            delay = 4000;
+        }
+        case 3:
+        {
+            if (WalkerId != INVALID_PLAYER_ID && !IsPlayerNPC(WalkerId))
+            {
+                SendClientMessage(WalkerId, COLOR_TEST, "[TEST S19] walker: pause now");
+            }
+            S5bSay(playerid, "[TEST S19] step 3: MC_Walker pauses his game: a red pause icon left of his name, then it goes away");
+            delay = 9000;
+        }
+        case 4:
+        {
+            S19Car = CreateVehicle(560, x + 2.0, y + 9.0, z, 90.0, 6, 6, -1);
+            EnablePlayerCameraTarget(playerid, 1);
+            S5bSay(playerid, "[TEST S19] step 4: type /dl (data of the car) and /ctd (what the camera looks at), again = off");
+            delay = 12000;
+        }
+        case 5:
+        {
+            EnablePlayerCameraTarget(playerid, 0);
+            PlayAudioStreamForPlayer(playerid, S19_RADIO);
+            S5bSay(playerid, "[TEST S19] step 5: internet radio with an https address");
+            delay = 10000;
+        }
+        case 6:
+        {
+            PlayAudioStreamForPlayer(playerid, S19_EXPIRED);
+            S5bSay(playerid, "[TEST S19] step 6: an https address with an expired certificate: silent, nothing breaks");
+            delay = 4000;
+        }
+        default:
+        {
+            StopAudioStreamForPlayer(playerid);
+            S19Destroy(playerid);
+            SetPVarInt(playerid, "s19", 99);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S19] done. Now try: /timestamp  /fontsize 3  /fontsize 0  /nametagstatus");
+            SendClientMessage(playerid, COLOR_OK, "[TEST S19] and: /audiomsg  /mem  /testdw");
+            printf("[TEST S19] done: id %d, all S19 steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    S19Go(playerid, step + 1, delay);
     return 1;
 }
 
@@ -7571,6 +7755,25 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_OK, "[TEST S18] /s18 received: the actor and menu test starts");
         printf("[TEST S18] sequence started by /s18 (id %d)", playerid);
         S18Go(playerid, 1, 1000);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s19radio", true))
+    {
+        printf("[TEST S19] https radio test started by /s19radio (id %d)", playerid);
+        TestS19Radio(playerid, 1);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s19", true))
+    {
+        new now = GetPVarInt(playerid, "s19");
+        if (now > 0 && now < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S19] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S19] /s19 received: the client command and https test starts");
+        printf("[TEST S19] sequence started by /s19 (id %d)", playerid);
+        S19Go(playerid, 1, 1000);
         return 1;
     }
     if (!strcmp(cmdtext, "/s17radio", true))

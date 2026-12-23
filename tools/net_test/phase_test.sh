@@ -8,7 +8,7 @@
 #
 # Semakan: tools/net_test/phase/<fasa>.client (argumen samp_test) + <fasa>.server (tools/net_test/check_server_log.sh).
 # Baris "%radio" dalam <fasa>.client = server lagu + radio kecil (radio_server.py, port 8017) hidup semasa ujian, dan
-# permintaannya disemak dengan <fasa>.radio.
+# permintaannya disemak dengan <fasa>.radio. "%tls" = pintu https di depannya (tls_server.py): port 8018 sijil betul, 8019 luput.
 # Fail yang sama dipakai ujian penuh. Keluar 1 kalau ada yang gagal. Log: server.log, client_d.log, client_w.log, radio.log.
 set -u
 PHASE=$1
@@ -35,6 +35,12 @@ if grep -q '^%radio$' "$CLIENT"; then
   RADIO=$!
   LOGS="$LOGS radio.log"
 fi
+if grep -q '^%tls$' "$CLIENT"; then
+  exec 4> >(exec python3 -I "$DIR/../stream_check/tls_server.py" "$PWD/tls" 8017 tls13=8018 expired=8019 > tls.log 2>&1)
+  for i in $(seq 60); do grep -q "^ready" tls.log && break; sleep 0.5; done
+  export MC_TEST_ROOTS=$PWD/tls/ca.pem
+  LOGS="$LOGS tls.log"
+fi
 if [ -f "$DIR/phase/$PHASE.walker" ]; then
   # ada MC_Walker = urutan S3 mc_test.pwn jalan sendiri 60 s lepas Test_D spawn (dunia maya 1, warna, skin): tunggu habis
   BEFORE=66
@@ -49,6 +55,7 @@ rd=0
   "${ARGS[@]}" > client_d.log 2>&1 || rd=$?
 if [ -n "${WALKER:-}" ]; then wait $WALKER || rw=$?; fi
 kill $SERVER ${RADIO:-} 2>/dev/null
+exec 4>&-  # tls_server.py tamat bila stdin ditutup
 for f in $LOGS; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
 grep -h "^CHECK\|checks failed" $LOGS
 # client dibina dengan sanitizer (input "sanitize" workflow): ringkasan masalah thread / memori

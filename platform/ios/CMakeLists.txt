@@ -161,6 +161,13 @@ target_include_directories(mc_vorbis PRIVATE ${MC_SAMP}/vendor/xiph/include)
 target_compile_options(mc_vorbis PRIVATE -w)
 set_target_properties(mc_vorbis PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
 
+# TLS untuk lagu https:// (S19c, mc/samp/vendor/mbedtls: Mbed TLS tak diubah + mc_tls.c kita). Akar sijil: assets/mcui/ca
+file(GLOB MC_TLS_SOURCES CONFIGURE_DEPENDS ${MC_SAMP}/vendor/mbedtls/src/*.c)
+add_library(mc_tls OBJECT ${MC_SAMP}/vendor/mbedtls/mc_tls.c ${MC_TLS_SOURCES})
+target_include_directories(mc_tls PRIVATE ${MC_SAMP}/vendor/mbedtls/include ${MC_SAMP}/vendor/mbedtls/src)
+target_compile_options(mc_tls PRIVATE -w)
+set_target_properties(mc_tls PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+
 # zlib 1.1.3 + libpng 1.6.34 baca TARGET_OS_MAC sebagai Mac Klasik: include/mc_ios_no_classic_mac.h
 foreach(src IN LISTS THIRDPARTY_SOURCES)
   if(src MATCHES "/thirdparty/(zlib-1\\.1\\.3|libpng-1\\.6\\.34)/")
@@ -278,7 +285,8 @@ endif()
 add_executable(MalayCity MACOSX_BUNDLE
   $<TARGET_OBJECTS:gtasa_game> $<TARGET_OBJECTS:gtasa_thirdparty>
   $<TARGET_OBJECTS:oswrapper_ios> $<TARGET_OBJECTS:system_ios> $<TARGET_OBJECTS:openal_sdl>
-  $<TARGET_OBJECTS:mc_samp> $<TARGET_OBJECTS:mc_vorbis> $<TARGET_OBJECTS:mc_shared> $<TARGET_OBJECTS:mc_raknet>
+  $<TARGET_OBJECTS:mc_samp> $<TARGET_OBJECTS:mc_vorbis> $<TARGET_OBJECTS:mc_tls>
+  $<TARGET_OBJECTS:mc_shared> $<TARGET_OBJECTS:mc_raknet>
   platform/mc_ios_launcher.c ${MC_LAUNCHER_OBJ} ${MC_BUNDLE_FILES})
 set_target_properties(MalayCity PROPERTIES
   LINKER_LANGUAGE CXX

@@ -1,0 +1,4 @@
+# Fasa S19, semakan radio.log (tools/net_test/radio_server.py): permintaan yang sampai lewat pintu TLS, format macam s19.server.
+1 ^GET /radio HTTP/1.1 | Host: 127.0.0.1:8018 | User-Agent: SA-MP/0.3 | .*Icy-MetaData: 1
+# sijil luput: permintaan tak pernah dihantar
+0 ^GET /expired.mp3

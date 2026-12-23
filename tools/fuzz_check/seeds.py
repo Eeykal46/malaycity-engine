@@ -342,6 +342,10 @@ def main(folder):
     files["commands"] = WORLD + b"".join(ui(8, t) + frame() for t in (
         b'["/save a place"]', b'["/rs another"]', b'["/interior"]', b'["/headmove"]', b'["/rcon login x"]', b'["/hello 1"]',
         b'["hello world"]', b'["/q"]'))
+    files["client_commands"] = (WORLD + rpc(170, b"\x80") + b"".join(ui(8, b'["/%s"]' % t) for t in (
+        b"dl", b"ctd", b"timestamp", b"fontsize 5", b"fontsize", b"fontsize -99999999999", b"nametagstatus", b"audiomsg", b"mem",
+        b"testdw", b"hudscalefix")) + frame(20) + packet(207, on_foot()) + frame(250) + rpc(165, pack("H", 3)) + frame(20) +
+        packet(207, on_foot()) + frame(100) + ui(0, b"[]") + frame())
     files["keys"] = WORLD + b"".join(ui(12, b'["%s"]' % k) + frame(5) for k in (b"alt", b"f", b"h", b"y", b"n", b"2"))
     files["select_object"] = (WORLD + rpc(27, b"") + frame() + pack("BBH", 4, 4, 8) + pack("ff", 1266.0, 585.0) + frame() +
                               pack("BBH", 4, 0, 8) + pack("ff", 1266.0, 585.0) + frame() + rpc(28, b"") + frame())
@@ -362,7 +366,7 @@ def main(folder):
     sounds = b"".join(rpc(16, pack("I", n) + POS) + frame(5) for n in (147, 1, 1057, 3200, 0, 3200, 70000, 21002))
     files["sounds"] = (WORLD + sounds + frame(250) * 3 + rpc(112, RPCS[112]) + rpc(112, pack("H4I", 1, 0, 0, 0, 3) + POS) +
                        rpc(33, RPCS[33]) + rpc(41, RPCS[41]) + frame(20) + rpc(41, s8(b"http://[::1]:99999/") + POS + pack("fB", 0.0, 0)) +
-                       frame(20) + rpc(41, s8(b"") + POS + pack("fB", 1.0, 1)) + frame() + rpc(42, b"") + rpc(33, b"\0" * 32) + frame())
+                       frame(20) + rpc(41, s8(b"https://a.b:8443/x?\xff") + POS + pack("fB", 0.0, 0)) + frame(20) + rpc(41, s8(b"") + POS + pack("fB", 1.0, 1)) + frame() + rpc(42, b"") + rpc(33, b"\0" * 32) + frame())
     files["passenger"] = WORLD + rpc(70, pack("HB", 3, 1)) + frame() + packet(200, PACKETS[200]) + frame() + rpc(71, b"")
     files["driver"] = WORLD + rpc(70, pack("HB", 3, 0)) + frame() + rpc(148, RPCS[148]) + frame(30) + rpc(149, RPCS[149])
     files["material_text"] = WORLD + rpc(84, pack("H", 7) + MATERIAL_TEXT) + frame()

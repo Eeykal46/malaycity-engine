@@ -1,0 +1,4 @@
+# Fasa S19, bot kedua MC_Walker: satu argumen samp_test setiap baris (phase_test.sh s19 + ujian penuh samp_test.yml).
+# Dia berjalan dalam bulatan, kemudian semua frame dia berhenti 5 saat (macam menu jeda): Test_D nampak ikon AFK.
+on:walker:_pause_now=pause:5@1
+log:walker: pause now

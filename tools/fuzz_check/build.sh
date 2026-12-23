@@ -41,11 +41,16 @@ ls mc/samp/core/*.cpp tools/net_test/fake_*.cpp tools/fuzz_check/fuzz_check.cpp 
 $CC -std=gnu11 -O1 -g -fno-omit-frame-pointer -funsigned-char -DDISABLE_CRC -Imc/samp/vendor/xiph/include $ASAN $UB \
   -fno-sanitize=shift-base -w \
   -c mc/samp/vendor/xiph/mc_vorbis.c -o "$OUT/obj/vorbis.o"
-$CXX $LINK -o "$OUT/fuzz_check" "$OUT"/obj/*.o -lpthread
+# TLS (https, S19c): dipaut sahaja, sambungan sebenar diganti yang palsu. Mbed TLS ada ujian fuzz sendiri (OSS-Fuzz).
+mkdir -p "$OUT/tls"
+export CC
+ls mc/samp/vendor/mbedtls/mc_tls.c mc/samp/vendor/mbedtls/src/*.c | xargs -P "$(nproc)" -I{} sh -c \
+  '$CC -std=gnu11 -O1 -w -Imc/samp/vendor/mbedtls/include -Imc/samp/vendor/mbedtls/src -c "{}" -o "$OUT/tls/$(basename "{}" .c).o"'
+$CXX $LINK -o "$OUT/fuzz_check" "$OUT"/obj/*.o "$OUT"/tls/*.o -lpthread
 mkdir -p "$OUT/stream"
 $CXX $FLAGS $ASAN $UB -w -c tools/fuzz_check/stream_fuzz.cpp -o "$OUT/stream/stream_fuzz.o"
 $CXX $LINK -o "$OUT/stream_fuzz" "$OUT/stream/stream_fuzz.o" "$OUT"/obj/mc_{audio_decoder,http_stream,text}.o \
-  "$OUT/obj/vorbis.o" -lpthread
+  "$OUT/obj/vorbis.o" "$OUT"/tls/*.o -lpthread
 if [ "$MODE" != replay ]; then
   mkdir -p "$OUT/raknet"
   $CXX $FLAGS $ASAN -w -c tools/fuzz_check/raknet_fuzz.cpp -o "$OUT/raknet/raknet_fuzz.o"

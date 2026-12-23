@@ -1,10 +1,15 @@
 // C++, mc/samp/core/http_stream.cpp, semua platform. Lihat http_stream.h.
 #include "http_stream.h"
 
+#include "mc_samp.h"
+
+#include "../vendor/mbedtls/mc_tls.h"
+
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <mutex>
 
 #ifdef _WIN32
 #include <winsock2.h>
@@ -155,11 +160,36 @@ int wait_socket(Socket s, short events, int timeout_ms)
     return r > 0 ? 1 : 0;
 }
 
+#ifdef MSG_NOSIGNAL
+constexpr int SendFlags = MSG_NOSIGNAL;  // tanpa ni, server yang tutup sambungan = SIGPIPE = app mati
+#else
+constexpr int SendFlags = 0;  // Darwin: SO_NOSIGPIPE pada soket
+#endif
+
 class TcpSource : public NetSource
 {
 public:
     explicit TcpSource(Socket s) : socket_(s) {}
     ~TcpSource() override { close_socket(socket_); }
+    bool send(const std::string &data, const std::atomic<bool> &stop)
+    {
+        size_t sent = 0;
+        for (int waited = 0; sent < data.size() && !stop && waited < AnswerMs;)
+        {
+            const int n = (int)::send(socket_, data.data() + sent, data.size() - sent, SendFlags);
+            if (n > 0)
+                sent += (size_t)n;
+            else if (would_block() || interrupted())
+            {
+                if (wait_socket(socket_, POLLOUT, SliceMs) < 0)
+                    return false;
+                waited += SliceMs;
+            }
+            else
+                return false;
+        }
+        return sent == data.size();
+    }
     int receive(uint8_t *data, int size, int timeout_ms) override
     {
         const int ready = wait_socket(socket_, POLLIN, timeout_ms);
@@ -173,6 +203,114 @@ public:
 
 private:
     Socket socket_;
+};
+
+// ---------------------------------------------------------------- TLS (https)
+
+// Mbed TLS dibina tanpa kunci thread sendiri: lagu lama yang tengah ditutup dan lagu baru boleh bertindih sekejap
+std::mutex TlsLock;
+
+// Senarai akar Mozilla, sekali sahaja (~140 sijil)
+bool tls_roots()
+{
+    static int count;
+    if (count)
+        return count > 0;
+    size_t size = 0;
+    char *file = (char *)mc_samp_platform_load_asset("mcui/ca/cacert.pem", &size);
+    const std::string pem(file ? file : "", file ? size : 0);
+    free(file);
+    count = mc_tls_set_roots((const unsigned char *)pem.c_str(), pem.size() + 1);
+    mc_samp_log("https: %d trusted root certificates loaded", count > 0 ? count : 0);
+    return count > 0;
+}
+
+class TlsSource : public NetSource
+{
+public:
+    explicit TlsSource(Socket s) : socket_(s) {}
+    ~TlsSource() override
+    {
+        {
+            std::lock_guard<std::mutex> k(TlsLock);
+            mc_tls_free(tls_);
+        }
+        close_socket(socket_);
+    }
+    bool open(const std::string &host, const std::atomic<bool> &stop, std::string &error)
+    {
+        {
+            std::lock_guard<std::mutex> k(TlsLock);
+            if (tls_roots())
+                tls_ = mc_tls_new(host.c_str(), this, send_some, receive_some);
+        }
+        if (!tls_)
+        {
+            error = "https is not available: the root certificates are missing";
+            return false;
+        }
+        const int r = repeat(ConnectMs, stop, [this] { return mc_tls_handshake(tls_); });
+        if (r > 0)
+            return true;
+        char why[96] = "no answer";
+        if (r == MC_TLS_FAILED)
+            mc_tls_error(tls_, why, sizeof(why));
+        error = "no secure connection to " + host + ": " + why;
+        return false;
+    }
+    bool send(const std::string &data, const std::atomic<bool> &stop)
+    {
+        for (size_t sent = 0; sent < data.size();)
+        {
+            const int n = repeat(AnswerMs, stop, [&] {
+                return mc_tls_write(tls_, (const unsigned char *)data.data() + sent, data.size() - sent);
+            });
+            if (n <= 0)
+                return false;
+            sent += (size_t)n;
+        }
+        return true;
+    }
+    int receive(uint8_t *data, int size, int timeout_ms) override
+    {
+        static const std::atomic<bool> never{false};
+        const int n = repeat(timeout_ms, never, [&] { return mc_tls_read(tls_, data, (size_t)size); });
+        return n == MC_TLS_WANT_READ || n == MC_TLS_WANT_WRITE ? Nothing : n;  // Closed + Failed sama nilai
+    }
+    const char *security() const override { return mc_tls_version(tls_); }
+
+private:
+    // Ulang panggilan TLS sampai siap, gagal, atau limit_ms habis (pulang MC_TLS_WANT_*)
+    template <typename Call> int repeat(int limit_ms, const std::atomic<bool> &stop, Call call)
+    {
+        const int start = now_ms();
+        for (;;)
+        {
+            int n;
+            {
+                std::lock_guard<std::mutex> k(TlsLock);
+                n = call();
+            }
+            const int left = limit_ms - (now_ms() - start);
+            if ((n != MC_TLS_WANT_READ && n != MC_TLS_WANT_WRITE) || left <= 0 || stop)
+                return n;
+            if (wait_socket(socket_, n == MC_TLS_WANT_WRITE ? POLLOUT : POLLIN, left < SliceMs ? left : SliceMs) < 0)
+                return MC_TLS_FAILED;
+        }
+    }
+    static int send_some(void *self, const unsigned char *data, size_t size)
+    {
+        const int n = (int)::send(((TlsSource *)self)->socket_, (const char *)data, size, SendFlags);
+        return n > 0 ? n : would_block() || interrupted() ? MC_TLS_WANT_WRITE : MC_TLS_FAILED;
+    }
+    static int receive_some(void *self, unsigned char *data, size_t size)
+    {
+        const int n = (int)recv(((TlsSource *)self)->socket_, (char *)data, size, 0);
+        return n >= 0 ? n : would_block() || interrupted() ? MC_TLS_WANT_READ : MC_TLS_FAILED;
+    }
+
+    Socket socket_;
+    mc_tls *tls_ = nullptr;
 };
 
 bool connect_socket(Socket s, const addrinfo *a, int limit_ms, const std::atomic<bool> &stop)
@@ -198,33 +336,8 @@ bool connect_socket(Socket s, const addrinfo *a, int limit_ms, const std::atomic
     return false;
 }
 
-bool send_all(Socket s, const std::string &data, const std::atomic<bool> &stop)
-{
-#ifdef MSG_NOSIGNAL
-    const int flags = MSG_NOSIGNAL;  // tanpa ni, server yang tutup sambungan = SIGPIPE = app mati
-#else
-    const int flags = 0;             // Darwin: SO_NOSIGPIPE pada soket
-#endif
-    size_t sent = 0;
-    for (int waited = 0; sent < data.size() && !stop && waited < AnswerMs;)
-    {
-        const int n = (int)send(s, data.data() + sent, data.size() - sent, flags);
-        if (n > 0)
-            sent += (size_t)n;
-        else if (would_block() || interrupted())
-        {
-            if (wait_socket(s, POLLOUT, SliceMs) < 0)
-                return false;
-            waited += SliceMs;
-        }
-        else
-            return false;
-    }
-    return sent == data.size();
-}
-
-std::unique_ptr<NetSource> tcp_connect(const HttpUrl &url, const std::string &request, const std::atomic<bool> &stop,
-                                       std::string &error)
+std::unique_ptr<NetSource> socket_connect(const HttpUrl &url, const std::string &request, const std::atomic<bool> &stop,
+                                          std::string &error)
 {
     network_ready();
     addrinfo hint;
@@ -274,19 +387,33 @@ std::unique_ptr<NetSource> tcp_connect(const HttpUrl &url, const std::string &re
         error = "cannot connect to " + url.host + ":" + port;
         return nullptr;
     }
-    std::unique_ptr<NetSource> source(new TcpSource(s));
-    if (!send_all(s, request, stop))
+    if (url.tls)
     {
-        error = "cannot send the request to " + url.host;
-        return nullptr;
+        std::unique_ptr<TlsSource> source(new TlsSource(s));
+        if (!source->open(url.host, stop, error))
+            return nullptr;
+        if (source->send(request, stop))
+            return std::unique_ptr<NetSource>(source.release());
     }
-    return source;
+    else
+    {
+        std::unique_ptr<TcpSource> source(new TcpSource(s));
+        if (source->send(request, stop))
+            return std::unique_ptr<NetSource>(source.release());
+    }
+    error = "cannot send the request to " + url.host;
+    return nullptr;
+}
+
+int default_port(bool tls)
+{
+    return tls ? 443 : 80;
 }
 
 std::string make_request(const HttpUrl &url, uint64_t from)
 {
     std::string host = url.host.find(':') == std::string::npos ? url.host : "[" + url.host + "]";
-    if (url.port != 80)
+    if (url.port != default_port(url.tls))
         host += ":" + std::to_string(url.port);
     std::string r = "GET " + url.path + " HTTP/1.1\r\nHost: " + host +
                     "\r\nUser-Agent: SA-MP/0.3\r\nAccept: */*\r\nIcy-MetaData: 1\r\nConnection: close\r\n";
@@ -298,7 +425,7 @@ std::string make_request(const HttpUrl &url, uint64_t from)
 }
 }  // namespace
 
-NetConnect http_connect = tcp_connect;
+NetConnect http_connect = socket_connect;
 
 // ---------------------------------------------------------------- URL
 
@@ -309,13 +436,15 @@ bool parse_url(const std::string &input, HttpUrl &url, std::string &error)
     const size_t scheme = text.find("://");
     if (scheme != std::string::npos && scheme <= 8 && text.find('/') > scheme)
     {
-        if (!(scheme == 4 && prefix(text, "http")))
+        url.tls = scheme == 5 && prefix(text, "https");
+        if (!url.tls && !(scheme == 4 && prefix(text, "http")))
         {
-            error = text.substr(0, scheme) + " is not supported yet (http only)";
+            error = text.substr(0, scheme) + " is not supported (http and https only)";
             return false;
         }
-        text.erase(0, 7);
+        text.erase(0, scheme + 3);
     }
+    url.port = default_port(url.tls);
     const size_t end = text.find_first_of("/?#");
     std::string where = text.substr(0, end), path = end == std::string::npos ? "" : text.substr(end);
     const size_t fragment = path.find('#');
@@ -387,10 +516,11 @@ std::string join_url(const HttpUrl &base, const std::string &reference)
     const size_t scheme = r.find("://");
     if (scheme != std::string::npos && scheme <= 8 && r.find('/') > scheme)
         return r;
+    const std::string protocol = base.tls ? "https:" : "http:";
     if (r.compare(0, 2, "//") == 0)
-        return "http:" + r;
-    std::string root = "http://" + (base.host.find(':') == std::string::npos ? base.host : "[" + base.host + "]");
-    if (base.port != 80)
+        return protocol + r;
+    std::string root = protocol + "//" + (base.host.find(':') == std::string::npos ? base.host : "[" + base.host + "]");
+    if (base.port != default_port(base.tls))
         root += ":" + std::to_string(base.port);
     if (r.empty())
         return root + base.path;

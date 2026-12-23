@@ -1,0 +1,7 @@
+# Fasa S19, semakan log server open.mp (grep asas): "<bilangan>+ <corak>" = sekurang-kurangnya, "<bilangan> <corak>" = tepat.
+1+ \[TEST S19\] sequence started by /s19
+1 \[TEST S9B\] OnPlayerWeaponShot: Test_D weapon 24 hit type 3 id [0-9]* (-) offset (0.00, 0.00, 0.20)$
+1 \[TEST S9B\] OnPlayerWeaponShot: Test_D weapon 24 hit type 4 id [0-9]* (-) offset (0.00, 0.00, 0.20)$
+1 \[TEST S19\] bullet hit the crate: type 3, server object$
+1 \[TEST S19\] bullet hit the bin: type 4, player object$
+1+ \[TEST S19\] done

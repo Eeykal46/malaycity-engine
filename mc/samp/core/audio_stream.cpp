@@ -195,8 +195,9 @@ private:
             return false;
         }
         const std::string station = to_utf8(http_.station());
-        mc_samp_log("audio stream: %s opened: %s%s%s%s", http_.url().host.c_str(), decoder_->name(),
-                    http_.live() ? ", radio" : ", file", station.empty() ? "" : ", station ", station.c_str());
+        mc_samp_log("audio stream: %s opened: %s%s%s%s%s%s", http_.url().host.c_str(), decoder_->name(),
+                    http_.live() ? ", radio" : ", file", station.empty() ? "" : ", station ", station.c_str(),
+                    *http_.security() ? ", " : "", http_.security());
         std::lock_guard<std::mutex> k(s_->lock);
         s_->station = station;
         return true;

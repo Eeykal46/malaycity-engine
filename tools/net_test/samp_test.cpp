@@ -46,9 +46,12 @@
 //        S17: menu:1 / menu:0 (menu GTA dibuka / ditutup: audio stream senyap), radio:<peratus> (kuat radio tetapan GTA)
 //        S18: actor:hit:<id> (tembakan kita kena aktor: 206 + RPC 177 kalau dia tak kebal), actor:aim:<id> (sasaran kunci
 //        1.5 s: paket 204), menurow:<baris> / menuexit (jawab menu server terakhir macam mcui)
+//        S19: type:<teks> (taip dalam bar chat, '_' = ruang), pause:<saat> (tiada frame: macam menu jeda, pemain lain nampak
+//        ikon AFK), hitobj:<model> (tembakan kita kena objek server pertama dengan model tu: 206 jenis 3)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   semakan S9c: none:<a>|<b>|... (TIADA baris log yang mengandungi semua bahagian, contoh mesej untuk pemain lain)
 //   semakan S15: order:<a>|<b> (baris pertama dengan a muncul sebelum baris pertama dengan b)
+//   semakan S19: burst:<n>:<teks> (tepat n baris log, semua dalam 0.1 s) | chatlog:<teks> (dalam SAMP/chatlog.txt bot)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
 //        kali seterusnya: SPAWN. Selang 1.5 s. bot_spawn: terus SPAWN kelas 0 (S3). walk: game palsu hantar sync
 //        on-foot berjalan dalam bulatan 3 m (S3, pemain lain nampak bot bergerak).
@@ -68,6 +71,7 @@
 #include "../../mc/samp/core/object_edit.h"
 #include "../../mc/samp/core/pickups.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -98,6 +102,9 @@ void fake_driver_driveby(bool left);        // fake_game.cpp (S9d: pencetus "dri
 void fake_vehicle_action(const char *action);  // fake_game.cpp (S6a: enter / exit / drive, S7a: crash, S7b: push, S8a: modshop)
 void fake_menu(bool open);                  // fake_sound.cpp (S17: pencetus "menu:1" / "menu:0")
 void fake_radio_volume(float volume);       // fake_sound.cpp (S17: pencetus "radio:<peratus>")
+// S4: folder data = /tmp/mc_samp_test/<nama bot>/ (fail /save /rs; S9c fon SAMP/fonts/gtaweap3.ttf palsu dari CI)
+std::string DataFolder;
+
 namespace
 {
 std::mutex Lock;
@@ -170,26 +177,9 @@ void bot(bool active)
     BotStep++;
 }
 
-void bot_chat()
+// bar chat mcui: '_' = ruang
+void type_chat(std::string text)
 {
-    if (ChatStep >= ChatPlan.size())
-        return;
-    if (NextChat == 0.0)
-    {
-        if (has_line("RPC 52 sent"))
-            NextChat = seconds() + 3.0;
-        return;
-    }
-    if (seconds() < NextChat)
-        return;
-    std::string text = ChatPlan[ChatStep++];
-    if (!text.empty() && text[0] == '\t')
-    {
-        NextChat = seconds() + atof(text.c_str() + 1);
-        record("BOT chat wait " + text.substr(1) + " s");
-        return;
-    }
-    NextChat = seconds() + 2.0;
     for (char &c : text)
         c = c == '_' ? ' ' : c;
     std::string json = "[\"";
@@ -202,6 +192,29 @@ void bot_chat()
     json += "\"]";
     record("BOT chat_send " + text);
     mc_ui_receive("chat_send", json.c_str());
+}
+
+void bot_chat()
+{
+    if (ChatStep >= ChatPlan.size())
+        return;
+    if (NextChat == 0.0)
+    {
+        if (has_line("RPC 52 sent"))
+            NextChat = seconds() + 3.0;
+        return;
+    }
+    if (seconds() < NextChat)
+        return;
+    const std::string text = ChatPlan[ChatStep++];
+    if (!text.empty() && text[0] == '\t')
+    {
+        NextChat = seconds() + atof(text.c_str() + 1);
+        record("BOT chat wait " + text.substr(1) + " s");
+        return;
+    }
+    NextChat = seconds() + 2.0;
+    type_chat(text);
 }
 
 // S5b: pencetus "on:<teks>=<buat>[@saat]" (bot balas mesej ujian server, contoh tekan F semasa menari)
@@ -436,6 +449,26 @@ void click_player(const std::string &name)
     record("BOT sb_click: no player named " + name);
 }
 
+double PausedUntil = 0.0;  // S19a: tiada frame (menu jeda / app ditutup sekejap); thread rangkaian RakNet terus hidup
+
+// S19b: teks /dl + /ctd yang patut dilukis, sekali setiap benda
+void debug_labels(const std::vector<mcsamp::LabelSpot> &spots)
+{
+    static std::vector<std::string> seen;
+    for (const mcsamp::LabelSpot &s : spots)
+    {
+        if (s.id != 0xFFFF)
+            continue;
+        std::string text = s.label->text;
+        const std::string key = text.substr(0, text.find(','));
+        if (std::find(seen.begin(), seen.end(), key) != seen.end())
+            continue;
+        seen.push_back(key);
+        std::replace(text.begin(), text.end(), '\n', '/');
+        record("LABEL " + text);
+    }
+}
+
 void run_triggers()
 {
     for (Trigger &t : Triggers)
@@ -528,6 +561,10 @@ void run_triggers()
         }
         else if (t.action == "menu:1" || t.action == "menu:0")
             fake_menu(t.action == "menu:1");
+        else if (t.action.compare(0, 5, "type:") == 0)
+            type_chat(t.action.substr(5));
+        else if (t.action.compare(0, 6, "pause:") == 0)
+            PausedUntil = seconds() + std::atof(t.action.c_str() + 6);
         else if (t.action.compare(0, 6, "radio:") == 0)
             fake_radio_volume((float)std::atof(t.action.c_str() + 6) / 100.0f);
         else if (t.action.compare(0, 3, "oe:") == 0)
@@ -628,6 +665,29 @@ bool check(const std::string &s)
         size_t a = 0, b = 0;
         return u != std::string::npos && has_line(value.substr(0, u), 0, &a) && has_line(value.substr(u + 1), 0, &b) && a < b;
     }
+    if (kind == "chatlog")  // S19b: satu baris SAMP/chatlog.txt mengandungi teks
+    {
+        FILE *f = fopen((DataFolder + "SAMP/chatlog.txt").c_str(), "r");
+        char line[1024];
+        bool found = false;
+        while (f && !found && fgets(line, sizeof(line), f))
+            found = strstr(line, value.c_str()) != nullptr;
+        if (f)
+            fclose(f);
+        return found;
+    }
+    if (kind == "burst")
+    {
+        // burst:<n>:<teks> = n baris log dengan teks dalam 0.1 s ("[ 12.345] ..." di depan baris teras)
+        const size_t u = value.find(':');
+        std::vector<double> times;
+        std::lock_guard<std::mutex> k(Lock);
+        for (const std::string &l : Log)
+            if (u != std::string::npos && l.find(value.substr(u + 1)) != std::string::npos && l[0] == '[')
+                times.push_back(atof(l.c_str() + 1));
+        const size_t n = (size_t)atoi(value.c_str());
+        return n > 0 && times.size() == n && times.back() - times.front() <= 0.1;
+    }
     if (kind == "count")
     {
         // count:<n>:<teks> = sekurang-kurangnya n baris log mengandungi teks
@@ -644,9 +704,6 @@ extern "C" void mc_samp_platform_log(const char *line)
 {
     record(line ? line : "");
 }
-
-// S4: folder data = /tmp/mc_samp_test/<nama bot>/ (fail /save /rs; S9c fon SAMP/fonts/gtaweap3.ttf palsu dari CI)
-std::string DataFolder;
 
 bool base64_decode(const std::string &in, std::vector<unsigned char> &out)
 {
@@ -758,7 +815,10 @@ extern "C" void mc_samp_platform_quit(void)
 // fail bundle app = mc/ui/<path> dalam repo (CI jalan dari akar repo); client ujian tak lukis nametag
 extern "C" void *mc_samp_platform_load_asset(const char *path, size_t *size)
 {
-    const std::string full = std::string("mc/ui/") + (path ? path : "");
+    std::string full = std::string("mc/ui/") + (path ? path : "");
+    const char *roots = getenv("MC_TEST_ROOTS");  // S19c: akar sijil server ujian (tools/stream_check/tls_server.py)
+    if (roots && path && !strcmp(path, "mcui/ca/cacert.pem"))
+        full = roots;
     FILE *f = fopen(full.c_str(), "rb");
     if (!f)
         return nullptr;
@@ -847,6 +907,11 @@ int main(int argc, char **argv)
             report_done = true;
             crash_report_selftest();
         }
+        if (seconds() < PausedUntil)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            continue;
+        }
         mcsamp::process_ui();
         mcsamp::network_process();
         mcsamp::local_player_process();
@@ -856,7 +921,7 @@ int main(int argc, char **argv)
         mcsamp::pickups_process();      // S14a
         mcsamp::map_markers_process();  // S14b + S14c
         mcsamp::world_bounds_process();  // S15c
-        mcsamp::labels_visible();        // S15b (telefon: pas 2D GTA)
+        debug_labels(mcsamp::labels_visible());  // S15b (telefon: pas 2D GTA)
         mcsamp::camera_follow();         // S16a (telefon: pintu #139, awal CCamera::Process)
         touch_frame();
         mcsamp::GizmoDraw gizmo;

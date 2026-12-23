@@ -2,9 +2,11 @@
 // S17 bunyi: audio stream RPC 41 / 42 dengan server radio kecil dalam ujian ni sendiri (127.0.0.1): fail MP3 / OGG / WAV,
 // radio Shoutcast + Icecast dengan tajuk ICY, chunked, redirect, senarai main, putus + sambung semula, server lambat,
 // server rosak; dan RPC 16 / 33 / 112. Nada yang sampai ke "peranti bunyi" palsu (fake_sound.cpp) diukur.
+// S19c https: pintu TLS tools/stream_check/tls_server.py (OpenSSL) di depan server yang sama, dengan sijil betul dan sijil
+// yang mesti ditolak.
 //
 //   g++ -std=gnu++17 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat
-//       -o stream_check tools/stream_check/stream_check.cpp <semua .o samp_test kecuali samp_test.o> -lpthread
+//       -o stream_check tools/stream_check/stream_check.cpp <semua .o samp_test kecuali samp_test.o> libmc_tls.a -lpthread
 //   ./stream_check tools/stream_check/data          keluar 1 kalau ada yang gagal (~50 s, masa sebenar)
 #include "../net_test/offline_rpc.h"
 
@@ -14,6 +16,7 @@
 #include "../../mc/samp/core/player_state.h"
 #include "../../mc/samp/core/sounds.h"
 #include "../../mc/samp/core/text.h"
+#include "../../mc/samp/vendor/mbedtls/mc_tls.h"
 
 #include <arpa/inet.h>
 #include <atomic>
@@ -25,6 +28,7 @@
 #include <signal.h>
 #include <sys/socket.h>
 #include <thread>
+#include <unistd.h>
 
 void fake_menu(bool open);              // fake_sound.cpp
 void fake_radio_volume(float volume);
@@ -149,6 +153,42 @@ struct RadioServer
     }
 };
 RadioServer Web;
+
+// ---------------------------------------------------------------- pintu TLS (tls_server.py), hidup selagi ujian ni hidup
+std::map<std::string, int> Doors;  // nama -> port
+
+std::string door(const char *name, const char *path)
+{
+    return "https://localhost:" + std::to_string(Doors[name]) + path;
+}
+
+void start_doors()
+{
+    static char folder[] = "/tmp/mc_tls_XXXXXX";
+    int in[2], out[2];
+    if (!mkdtemp(folder) || pipe(in) || pipe(out))
+        exit(2);
+    const std::string script = Data + "/../tls_server.py", port = std::to_string(Web.port);
+    if (fork() == 0)
+    {
+        dup2(in[0], 0);
+        dup2(out[1], 1);
+        for (int fd : {in[0], in[1], out[0], out[1]})
+            close(fd);
+        execlp("python3", "python3", "-I", script.c_str(), folder, port.c_str(), (char *)nullptr);
+        _exit(127);
+    }
+    close(in[0]);
+    close(out[1]);
+    FILE *f = fdopen(out[0], "r");
+    char line[128], name[32];
+    int number = 0;
+    while (fgets(line, sizeof(line), f) && strcmp(line, "ready\n"))
+        if (sscanf(line, "%31s %d", name, &number) == 2)
+            Doors[name] = number;
+    check("https: test TLS server ready", Doors.size() == 14);
+    setenv("MC_TEST_ROOTS", (std::string(folder) + "/ca.pem").c_str(), 1);
+}
 
 std::string ok_head(const std::string &type, size_t length)
 {
@@ -398,8 +438,10 @@ void url_checks()
     check("url: spaces and non ASCII", parse_url("  http://a.b/my song \xE9.mp3 ", u, e) && u.path == "/my%20song%20%E9.mp3");
     check("url: login", parse_url("http://me:p%40ss@a.b/x", u, e) && u.login == "me:p@ss" && u.host == "a.b");
     check("url: IPv6", parse_url("http://[::1]:81/x", u, e) && u.host == "::1" && u.port == 81);
-    check("url: https is refused with a reason", !parse_url("https://a.b/x", u, e) && e.find("https is not supported") == 0);
-    check("url: ftp is refused", !parse_url("ftp://a.b/x", u, e));
+    check("url: https", parse_url("HTTPS://a.b/x", u, e) && u.tls && u.port == 443 && u.host == "a.b" && u.path == "/x");
+    check("url: https with a port", parse_url("https://a.b:8443", u, e) && u.tls && u.port == 8443);
+    check("url: http after https is plain again", parse_url("http://a.b", u, e) && !u.tls && u.port == 80);
+    check("url: ftp is refused", !parse_url("ftp://a.b/x", u, e) && e == "ftp is not supported (http and https only)");
     for (const char *bad : {"", "http://", "http:///x", "http://a b/x", "http://a\r\nX: y/x", "http://a.b:99999/", "http://a.b:x/",
                             "http://[::1/x", "http://a.b@/x"})
         check((std::string("url: refused \"") + bad + "\"").c_str(), !parse_url(bad, u, e));
@@ -409,6 +451,10 @@ void url_checks()
     check("join: relative", join_url(u, "y.mp3") == "http://h.test:81/dir/y.mp3");
     check("join: other host", join_url(u, "//o.test/y") == "http://o.test/y");
     check("join: query", join_url(u, "?z") == "http://h.test:81/dir/list.m3u?z");
+    parse_url("https://h.test/dir/list.m3u", u, e);
+    check("join: https stays https", join_url(u, "y.mp3") == "https://h.test/dir/y.mp3" && join_url(u, "//o.test/y") == "https://o.test/y" &&
+                                         join_url(u, "http://o.test/y") == "http://o.test/y");
+    parse_url("http://h.test:81/dir/list.m3u?k=1", u, e);
 
     std::string t;
     check("title: simple", title_from_metadata("StreamTitle='A - B';StreamUrl='x';", t) && t == "A - B");
@@ -558,8 +604,6 @@ void http_checks()
     check("http: redirects", read_all(Web.url("/r1"), &e) == mp3 && e.empty());
     page("/loop", [&](const Visit &v) { v.send("HTTP/1.1 302 Found\r\nLocation: /loop\r\n\r\n"); });
     check("http: redirect loop ends", read_all(Web.url("/loop"), &e).empty() && e == "too many redirects");
-    page("/tls", [&](const Visit &v) { v.send("HTTP/1.1 301 Moved\r\nLocation: https://a.b/x.mp3\r\n\r\n"); });
-    check("http: redirect to https says why", read_all(Web.url("/tls"), &e).empty() && e.find("https is not supported") == 0);
     check("http: 404", read_all(Web.url("/none"), &e).empty() && e.find("HTTP 404") == 0);
     page("/junk", [&](const Visit &v) { v.send("SSH-2.0-OpenSSH\r\n"); });
     check("http: not an HTTP server", read_all(Web.url("/junk"), &e).empty() && e.find("not an HTTP server") != std::string::npos);
@@ -714,12 +758,14 @@ void stream_checks()
     stop_stream();
 
     // fail putus separuh jalan: baki diminta dengan Range, bunyi bersambung
-    page("/cut.mp3", [&](const Visit &v) {
+    auto cut_file = [&](const Visit &v) {
         const size_t from = (size_t)atoi(v.field("Range: bytes=").c_str());
         const std::string rest = mp3.substr(from);
         v.send("HTTP/1.1 " + std::string(from ? "206 Partial Content" : "200 OK") + "\r\nContent-Type: audio/mpeg\r\nContent-Length: " +
                std::to_string(rest.size()) + "\r\n\r\n" + rest.substr(0, v.count < 2 ? 12000 : rest.size()));
-    });
+    };
+    page("/cut.mp3", cut_file);
+    page("/cut2.mp3", cut_file);
     mark();
     play(Web.url("/cut.mp3"));
     check("file cut twice: heard to the end", LOGGED("audio stream stopped: the end of the file", 14) && Web.seen("/cut.mp3") == 3);
@@ -745,8 +791,22 @@ void stream_checks()
     play("http://127.0.0.1:1/x.mp3");
     check("dead server: said in the log, radio back", LOGGED("cannot connect to 127.0.0.1:1 (nothing played)", 3) && LOGGED("FAKE vehicle radio back", 1) && !audio_stream_active());
     mark();
-    play("https://a.b/x.mp3");
-    check("https: said in the log", LOGGED("https is not supported", 2) && LOGGED("audio stream stopped", 1));
+    play(door("expired", "/song.ogg"));
+    check("https: a refused certificate is said in the log", LOGGED("its certificate has expired (nothing played)", 3) && LOGGED("audio stream stopped", 1));
+    mark();
+    play(door("tls13", "/radio"));
+    check("https: a radio plays", LOGGED("localhost opened: MP3, radio, station Tone FM, TLS 1.3", 3) && LOGGED("FAKE audio heard 4", 8) && tone_is(440) &&
+                                       count_log("ran dry") == 0);
+    mark();
+    for (int i = 0; i < 24; i++)
+        play(i % 3 ? door(i % 2 ? "tls13" : "tls12", "/radio") : door("silent", "/x"));
+    play(door("tls12", "/song.ogg"));
+    check("https: the last of 25 requests plays", LOGGED("now playing \"Tone Maker - Eight Eighty\"", 6));
+    stop_stream();
+    mark();
+    play(door("tls12", "/cut2.mp3"));
+    check("https: file cut twice, heard to the end", LOGGED("audio stream stopped: the end of the file", 14) && Web.seen("/cut2.mp3") == 3 &&
+          near(atof(last_line("FAKE audio out closed").c_str() + last_line("FAKE audio out closed").find("closed, ") + 8), 4.05, 0.15));
     page("/page", [&](const Visit &v) { v.send(ok_head("text/html", 6) + "<html>"); });
     mark();
     play(Web.url("/page"));
@@ -857,6 +917,75 @@ void sound_checks()
     shop(std::string("FDBURG\0\xCC\x7F leftover bytes \xFF\xFE..\x01\x02", 32));  // open.mp: medan 32 bait tak dikosongkan
     check("shop: junk after the end of the name", count_log("FAKE shop name \"FDBURG\"") == 1);
 }
+
+// ---------------------------------------------------------------- https
+std::string big_file(size_t n)
+{
+    std::string s;
+    for (uint32_t x = 1; s.size() < n; x = x * 1664525u + 1013904223u)
+        s.append((const char *)&x, 4);
+    return s;
+}
+
+void https_checks()
+{
+    // senarai akar sebenar app: setiap sijil mesti difahami dengan tetapan Mbed TLS kita
+    std::ifstream f("mc/ui/mcui/ca/cacert.pem", std::ios::binary);
+    const std::string mozilla((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    int listed = 0;
+    for (size_t at = 0; (at = mozilla.find("-----BEGIN CERTIFICATE-----", at)) != std::string::npos; ++at)
+        ++listed;
+    check(("https: all " + std::to_string(listed) + " Mozilla root certificates are understood").c_str(),
+          listed > 50 && mc_tls_set_roots((const unsigned char *)mozilla.c_str(), mozilla.size() + 1) == listed);
+
+    std::string e;
+    static const std::string mp3 = load("tone440.mp3"), big = big_file(6000000);
+    auto page = [](const char *path, std::function<void(const Visit &)> f) { Web.pages[path] = std::move(f); };
+    struct Case
+    {
+        const char *name, *expect;
+    };
+    for (const Case &c : {Case{"tls13", "TLS 1.3"}, Case{"tls12", "TLS 1.2"}, Case{"chacha", "TLS 1.2"}, Case{"cbc", "TLS 1.2"}, Case{"ecdsa", "TLS 1.3"}})
+    {
+        HttpStream *h = nullptr;
+        const bool same = read_all(door(c.name, "/plain.mp3"), &e, 0, &h) == mp3 && e.empty();
+        check((std::string("https: whole file, ") + c.name).c_str(), same && std::string(h->security()) == c.expect);
+        delete h;
+    }
+    page("/big", [&](const Visit &v) { v.send(ok_head("audio/mpeg", big.size()) + big); });
+    const double start = seconds();
+    check("https: 6 MB file", read_all(door("tls13", "/big"), &e) == big && e.empty() && seconds() - start < 10);
+    check("https: by address", read_all("https://127.0.0.1:" + std::to_string(Doors["tls13"]) + "/plain.mp3", &e) == mp3 && e.empty());
+    check("https: 404", read_all(door("tls13", "/none"), &e).empty() && e == "HTTP 404 from localhost");
+
+    for (const Case &c : {Case{"expired", "its certificate has expired"}, Case{"future", "its certificate is not valid yet"},
+                          Case{"othername", "its certificate belongs to another host"}, Case{"unknown", "its certificate is not from a known authority"},
+                          Case{"nochain", "its certificate is not from a known authority"}, Case{"static", "TLS error"}, Case{"cut", "the server closed the connection"}})
+        check((std::string("https: refused, ") + c.name).c_str(),
+              read_all(door(c.name, "/plain.mp3"), &e).empty() && e.find(std::string("no secure connection to localhost: ") + c.expect) == 0);
+    check("https: a plain http server", read_all("https://localhost:" + std::to_string(Web.port) + "/plain.mp3", &e).empty() &&
+                                            e.find("no secure connection to localhost: ") == 0);
+    check("http: a TLS server", read_all("http://localhost:" + std::to_string(Doors["tls13"]) + "/plain.mp3", &e).empty() && !e.empty());
+
+    page("/up", [&](const Visit &v) { v.send("HTTP/1.1 302 Found\r\nLocation: " + door("tls13", "/down") + "\r\n\r\n"); });
+    page("/down", [&](const Visit &v) { v.send("HTTP/1.1 302 Found\r\nLocation: " + Web.url("/plain.mp3") + "\r\n\r\n"); });
+    check("https: redirect http -> https -> http", read_all(Web.url("/up"), &e) == mp3 && e.empty());
+    page("/old.mp3", [&](const Visit &v) { v.send("HTTP/1.0 200 OK\r\nContent-Type: audio/mpeg\r\n\r\n" + mp3); });
+    check("https: file without a length", read_all(door("tls13", "/old.mp3"), &e) == mp3 && e.empty());
+    check("https: server that leaves without a goodbye", read_all(door("rude", "/old.mp3"), &e) == mp3 && e.empty() &&
+                                                             read_all(door("rude", "/plain.mp3"), &e) == mp3 && e.empty());
+
+    std::atomic<bool> stop{false};
+    std::thread t([&] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        stop = true;
+    });
+    const double asked = seconds();
+    HttpStream s(stop);
+    const bool opened = s.open(door("silent", "/x"));
+    check("https: stop interrupts a server that never answers", !opened && seconds() - asked < 0.8);
+    t.join();
+}
 }  // namespace
 
 int main(int argc, char **argv)
@@ -872,6 +1001,8 @@ int main(int argc, char **argv)
     url_checks();
     decoder_checks();
     http_checks();
+    start_doors();
+    https_checks();
     sound_checks();
     stream_checks();
     printf("%d checks failed\n", Failed);

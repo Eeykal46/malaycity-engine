@@ -1,0 +1,56 @@
+# Fasa S19 (peluru kena objek, RPC serentak, ikon AFK, arahan client, lagu https), bot Test_D: satu argumen samp_test setiap baris.
+# Dipakai ujian penuh (.github/workflows/samp_test.yml) dan ujian satu fasa (tools/net_test/phase_test.sh s19).
+# %wait = saat dari /s19 sampai /q (urutan mc_test.pwn ~53 s). %radio = radio_server.py, %tls = pintu TLS tls_server.py di depannya.
+%wait 60
+%radio
+%tls
+# S19d: peti (objek server) dan tong (objek pemain)
+on:[TEST_S19]_step_1:=hitobj:1271@2
+on:[TEST_S19]_step_1:=hitobj:1344@3
+line:FAKE shot hits object|(model 1271, weapon 24)
+line:FAKE shot hits object|(model 1344, weapon 24)
+log:[TEST S19] you hit the crate (server object)
+log:[TEST S19] you hit the bin (player object)
+# S19b: semua RPC satu paket sampai dalam frame yang sama
+burst:40:chat: [FFFFFF] [TEST S19] line
+order:[TEST S19] line 01 of 40|[TEST S19] line 40 of 40
+fake:give_money 1919 -> 1919
+line:FAKE game_text style 3, 2000 ms: ~g~all at once
+line:Create3DTextLabel: label|"sent together"
+# S19a: MC_Walker (berjalan) berhenti 5 saat
+line:MC_Walker (id|is idle: no sync for 1.5 s
+line:MC_Walker (id|is not idle any more
+# S19b: arahan client
+on:[TEST_S19]_step_4:=type:/dl@1
+on:[TEST_S19]_step_4:=type:/ctd@2
+on:[TEST_S19]_step_5:=type:/dl@1
+on:[TEST_S19]_step_5:=type:/ctd@1
+line:LABEL [id: |, type: 560 subtype: 1 Health: 1000.0 preloaded: |/PassengerSeats: 3/cPos: 2497.000,-1678.000,|/sPos: 2497.000,-1678.000,
+line:LABEL CAMERA_TARGET_TYPE_|: ID(
+on:[TEST_S19]_step_6:=type:/timestamp@0.5
+on:[TEST_S19]_step_6:=type:/fontsize_3@1
+on:[TEST_S19]_step_6:=type:/fontsize_9@1.5
+on:[TEST_S19]_step_6:=type:/nametagstatus@2
+on:[TEST_S19]_step_6:=type:/audiomsg@2.5
+on:[TEST_S19]_step_6:=type:/mem@3
+on:[TEST_S19]_done=type:/testdw@1
+on:[TEST_S19]_done=type:/hudscalefix@2
+log:UI chat_opts {"ts":1,"fs":0}
+log:UI chat_opts {"ts":1,"fs":3}
+log:"t":"Valid fontsize: -3 to 5"
+log:"t":"NameTag Player Status: OFF"
+log:"t":"Audio messages: Off"
+log:"t":"Memory: 536870912"
+log:/testdw: 8 example lines -> kill feed
+log:/hudscalefix: nothing to change
+none:command sent: /timestamp
+none:command sent: /dl
+# chatlog.txt
+chatlog:] Connected to {B9C9BF}MALAYCITY TEST S19
+chatlog:] [TEST S19] line 40 of 40 sent together
+chatlog:] NameTag Player Status: OFF
+# S19c: radio https (sijil disemak), pautan bersijil luput
+log:https: 1 trusted root certificates loaded
+line:audio stream: 127.0.0.1 opened: MP3, radio, station |, TLS 1.3
+line:FAKE audio heard|tone 4
+line:no secure connection to 127.0.0.1: its certificate has expired (nothing played)

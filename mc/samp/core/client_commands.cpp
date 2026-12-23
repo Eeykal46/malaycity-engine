@@ -133,14 +133,14 @@ void timestamp(const char *)
 
 void font_size(const char *args)
 {
-    const int size = atoi(args);
+    const long size = strtol(args, nullptr, 10);
     if (!*args || size < -3 || size > 5)
     {
         reply("Valid fontsize: -3 to 5");
         return;
     }
-    client_settings().font_size = size;
-    mc_samp_log("/fontsize: %d", size);
+    client_settings().font_size = (int)size;
+    mc_samp_log("/fontsize: %ld", size);
     client_settings_send_ui();
 }
 

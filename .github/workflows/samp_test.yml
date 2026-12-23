@@ -110,6 +110,10 @@ jobs:
           done
           # penyahkod Ogg Vorbis audio stream (S17b)
           gcc -std=gnu11 -O1 $SAN -w -Imc/samp/vendor/xiph/include -c mc/samp/vendor/xiph/mc_vorbis.c -o build/vorbis.o
+          # TLS lagu https:// (S19c)
+          ls mc/samp/vendor/mbedtls/mc_tls.c mc/samp/vendor/mbedtls/src/*.c | xargs -P4 -I{} sh -c \
+            'gcc -std=gnu11 -O1 $SAN -w -Imc/samp/vendor/mbedtls/include -Imc/samp/vendor/mbedtls/src \
+               -c "{}" -o "build/tls_$(basename "{}" .c).o"'
           g++ $SAN -o build/samp_test build/*.o -lpthread
           ls -l build/samp_test
 
@@ -117,9 +121,9 @@ jobs:
       # pickup / checkpoint / ikon peta S14 (lebih 620 pickup, radar penuh, paket salah), peraturan PC dari audit S0-S14,
       # zon geng (pemotongan radar), label 3D (lekatan, LOS, susun atur teks) + peraturan sempadan S15, setiap turutan
       # RPC kamera / spectate S16 dan aktor + menu server S18 serta apa yang dibalas (atas game + sambungan palsu ujian
-      # fuzz), audio stream S17 (radio
-      # + server rosak dalam ujian tu sendiri, ~50 s masa sebenar)
-      - name: Offline checks (object editor, pickups, map markers, audit rules, gang zones, 3D labels, world bounds, spectate, actors + menus, sounds + audio stream)
+      # fuzz), ikon AFK + arahan client + chatlog S19, audio stream S17 + S19c (radio + server rosak dalam ujian tu sendiri,
+      # server TLS OpenSSL dengan sijil betul dan salah, ~90 s masa sebenar)
+      - name: Offline checks (object editor, pickups, map markers, audit rules, gang zones, 3D labels, world bounds, spectate, actors + menus, client commands, sounds + audio stream + https)
         if: ${{ !inputs.sanitize }}
         run: |
           mkdir -p offline
@@ -130,12 +134,12 @@ jobs:
               -o "offline/$(basename "$c")" "tools/$c.cpp" $CORE -lpthread
           done
           # sambungan RakNet diganti yang palsu (fuzz_check.cpp): tanpa kilang RakNet sebenar
-          for c in spectate_check actor_check; do
+          for c in spectate_check actor_check client_check; do
             g++ -std=gnu++17 -O1 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat \
               -o offline/$c tools/$c/$c.cpp $(echo "$CORE" | grep -v RakNetworkFactory) -lpthread
           done
           ./offline/objedit_check test
-          for c in rpc_check marker_check audit_check label_check spectate_check actor_check "stream_check tools/stream_check/data"; do
+          for c in rpc_check marker_check audit_check label_check spectate_check actor_check client_check "stream_check tools/stream_check/data"; do
             ./offline/$c | grep "^PASS\|^FAIL\|checks failed"
             test "${PIPESTATUS[0]}" -eq 0
           done
@@ -363,12 +367,16 @@ jobs:
           # 302, Ogg, 404, putus + sambung semula, henti, masih main masa /q). Semakan: s17.client + s17.server + s17.radio.
           # S18 ~57 s: 5 aktor (kebal / boleh ditembak, animasi, nyawa 0, arah, kedudukan, dunia maya), GiveDamageActor +
           # sasaran 204 / 168, menu 2 lajur (baris mati), 12 baris, baca sahaja, sorok. Semakan: s18.client + s18.server.
+          # S19 ~53 s: peluru kena objek (206 jenis 3 / 4), 40 baris + RPC lain serentak, MC_Walker berhenti 5 s (ikon AFK), /dl +
+          # /ctd, radio https lewat tls_server.py, sijil luput, arahan client, chatlog.txt. Semakan: s19.client + s19.walker +
+          # s19.server + s19.radio.
           mkdir -p /tmp/mc_samp_test/Test_D/SAMP/fonts
           python3 -c "import sys; sys.stdout.buffer.write(b'\x00\x01\x00\x00' + bytes(range(256)) * 8 + b'\x7f')" \
             > /tmp/mc_samp_test/Test_D/SAMP/fonts/gtaweap3.ttf
           mapfile -t S15W < <(grep -v '^[#%]' tools/net_test/phase/s15.walker | grep -v '^$')
           mapfile -t S16W < <(grep -v '^[#%]' tools/net_test/phase/s16.walker | grep -v '^$')
-          ./build/samp_test 127.0.0.1 7777 MC_Walker 1970 bot_spawn walk connected "log:on-foot sync: first packet sent" \
+          mapfile -t S19W < <(grep -v '^[#%]' tools/net_test/phase/s19.walker | grep -v '^$')
+          ./build/samp_test 127.0.0.1 7777 MC_Walker 2032 bot_spawn walk connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: Test_D (id" "log:chat: Test_D: hello from the CI bot" \
             "on:[TEST_S5C]_walker:_aim_now=aim@0.5" "on:[TEST_S5C]_walker:_fire_now=fire@0.5" \
             "on:[TEST_S5C]_walker:_deagle_now=fire@0.5" "log:GivePlayerWeapon 31 ammo 500" "log:FAKE give_weapon 31 ammo 500" \
@@ -501,22 +509,27 @@ jobs:
             "line:Test_D (id|surfing on object|offset (" \
             "line:SetPlayerAttachedObject: player|slot 0: model 18645 on bone 2 (head, GTA bone 5)" \
             "line:SetPlayerAttachedObject: player|slot 0: model 18645 on bone 2 (head|scale (1.50, 1.00, 1.00)" \
-            "${S15W[@]}" "${S16W[@]}" \
+            "${S15W[@]}" "${S16W[@]}" "${S19W[@]}" \
             > client_w.log 2>&1 &
           W=$!
           sleep 3
           rd=0
           mkdir -p material_images
-          # S13 - S18: pencetus bot + semakan fasa duduk dalam fail (dipakai juga oleh ujian satu fasa phase_test.sh)
+          # S13 - S19: pencetus bot + semakan fasa duduk dalam fail (dipakai juga oleh ujian satu fasa phase_test.sh)
           mapfile -t S13 < <(grep -v '^[#%]' tools/net_test/phase/s13.client | grep -v '^$')
           mapfile -t S14 < <(grep -v '^[#%]' tools/net_test/phase/s14.client | grep -v '^$')
           mapfile -t S15 < <(grep -v '^[#%]' tools/net_test/phase/s15.client | grep -v '^$')
           mapfile -t S16 < <(grep -v '^[#%]' tools/net_test/phase/s16.client | grep -v '^$')
           mapfile -t S17 < <(grep -v '^[#%]' tools/net_test/phase/s17.client | grep -v '^$')
           mapfile -t S18 < <(grep -v '^[#%]' tools/net_test/phase/s18.client | grep -v '^$')
+          mapfile -t S19 < <(grep -v '^[#%]' tools/net_test/phase/s19.client | grep -v '^$')
           python3 tools/net_test/radio_server.py 8017 > radio.log 2>&1 &
           RADIO=$!
-          MC_MATERIAL_IMAGES="$PWD/material_images" ./build/samp_test 127.0.0.1 7777 Test_D 1960 bot_spawn connected "log:on-foot sync: first packet sent" \
+          # pintu https di depan radio tu: 8018 sijil betul, 8019 sijil luput; akar ujian ganti senarai Mozilla dalam bot
+          exec 4> >(exec python3 -I tools/stream_check/tls_server.py "$PWD/tls" 8017 tls13=8018 expired=8019 > tls.log 2>&1)
+          for i in $(seq 60); do grep -q "^ready" tls.log && break; sleep 0.5; done
+          export MC_TEST_ROOTS=$PWD/tls/ca.pem
+          MC_MATERIAL_IMAGES="$PWD/material_images" ./build/samp_test 127.0.0.1 7777 Test_D 2022 bot_spawn connected "log:on-foot sync: first packet sent" \
             "log:stats: money 500" "log:StreamIn: MC_Walker (id" "log:on-foot sync from MC_Walker" \
             "fake:remote_create id" "fake:remote_moved id" "line:SetPlayerColor: MC_Walker|FF3355FF" \
             "line:SetPlayerTeam:|team 5" "line:SetPlayerName: id|\"MC_Walker\" -> \"MC_Runner\"" \
@@ -526,7 +539,7 @@ jobs:
             "line:SetPlayerColor: MC_Walker|33CCFF00" \
             "line:FAKE remote_color id|33CCFF00" "line:FAKE remote_skin id|skin 106" \
             say:hello_from_the_CI_bot cmd:/s4 cmd:/interior cmd:/save_CI_test cmd:/rs_CI_test cmd:/nosuchcommand \
-            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/s11a wait:42 cmd:/s11b wait:26 cmd:/s11c wait:40 cmd:/s11d wait:42 cmd:/s12a wait:30 cmd:/s12b wait:28 cmd:/s12c wait:26 cmd:/s12d wait:22 cmd:/s12e wait:22 cmd:/s12f wait:18 cmd:/s13 wait:46 cmd:/s14 wait:73 cmd:/s15 wait:73 cmd:/s16 wait:94 cmd:/s17 wait:96 cmd:/s18 wait:64 cmd:/q \
+            cmd:/rcon_login_mcrcon4 wait:5 cmd:/s5 wait:62 cmd:/s5b wait:122 cmd:/s5c wait:58 cmd:/s6 wait:60 cmd:/s6b wait:48 cmd:/s6c wait:36 cmd:/s7 wait:76 cmd:/s7b wait:62 cmd:/s8 wait:44 cmd:/s8b wait:26 cmd:/s8c wait:72 cmd:/s8d wait:34 cmd:/s8e wait:44 cmd:/s9a wait:28 cmd:/s9b wait:24 cmd:/s9c wait:30 cmd:/s9d wait:26 cmd:/s9e wait:20 cmd:/s9f wait:26 cmd:/s9g wait:32 cmd:/s9h wait:34 cmd:/s9i wait:28 cmd:/s9j wait:30 cmd:/s9k wait:37 cmd:/s10 wait:30 cmd:/s11a wait:42 cmd:/s11b wait:26 cmd:/s11c wait:40 cmd:/s11d wait:42 cmd:/s12a wait:30 cmd:/s12b wait:28 cmd:/s12c wait:26 cmd:/s12d wait:22 cmd:/s12e wait:22 cmd:/s12f wait:18 cmd:/s13 wait:46 cmd:/s14 wait:73 cmd:/s15 wait:73 cmd:/s16 wait:94 cmd:/s17 wait:96 cmd:/s18 wait:64 cmd:/s19 wait:60 cmd:/q \
             "on:[TEST_S5B]_step_3:=key:f@2" "on:[TEST_S5B]_step_6:=stick@1.5" "on:[TEST_S5B]_step_7:=key:f@1" \
             "on:[TEST_S5B]_step_8:=attack@1.5" "on:[TEST_S5B]_step_11:=key:f@2" "on:[TEST_S5B]_step_15:=key:alt@1" \
             "on:[TEST_S5B]_step_16:=key:y@1" "on:[TEST_S5C]_step_1:=fire@2" "on:[TEST_S5C]_step_2:=aim@2" \
@@ -957,11 +970,12 @@ jobs:
             "log:RemoveBuildingForPlayer: disconnected, 6 removals undone (buildings shown again)" \
             "log:FAKE buildings_restore: world entities and occluders shown again" \
             "line:crash report: --- SA-MP at the crash (phase" "line:crash report:|RPC 139 InitGame" \
-            "line:crash report: running:" "line:crash report: last SA-MP log lines:" "${S13[@]}" "${S14[@]}" "${S15[@]}" "${S16[@]}" "${S17[@]}" "${S18[@]}" \
+            "line:crash report: running:" "line:crash report: last SA-MP log lines:" "${S13[@]}" "${S14[@]}" "${S15[@]}" "${S16[@]}" "${S17[@]}" "${S18[@]}" "${S19[@]}" \
             > client_d.log 2>&1 || rd=$?
           rw=0; wait $W || rw=$?
           kill $SERVER $RADIO 2>/dev/null || true
-          for f in server.log client_a.log client_b.log client_c.log client_w.log client_d.log radio.log; do
+          exec 4>&-  # tls_server.py tamat bila stdin ditutup
+          for f in server.log client_a.log client_b.log client_c.log client_w.log client_d.log radio.log tls.log; do
             echo "::group::$f"; cat "$f"; echo "::endgroup::"
           done
           grep "^CHECK\|checks failed" client_a.log client_b.log client_c.log client_w.log client_d.log || true
@@ -1263,6 +1277,8 @@ jobs:
           tools/net_test/check_server_log.sh server.log tools/net_test/phase/s17.server || rs=1
           tools/net_test/check_server_log.sh radio.log tools/net_test/phase/s17.radio || rs=1
           tools/net_test/check_server_log.sh server.log tools/net_test/phase/s18.server || rs=1
+          tools/net_test/check_server_log.sh server.log tools/net_test/phase/s19.server || rs=1
+          tools/net_test/check_server_log.sh radio.log tools/net_test/phase/s19.radio || rs=1
           n=$(grep -c "\[SAMP\] FAKE textdraw [0-9]* model preview plan:" client_d.log || true)
           if [ "$n" -eq 9 ]; then echo "CHECK client Test_D model preview plans x$n PASS"; else echo "CHECK client Test_D model preview plans x$n (need exactly 9) FAIL"; rs=1; fi
           # S4 /save + /rs: fail dalam folder data bot (format client lama / PC)
@@ -1287,6 +1303,7 @@ jobs:
             client_w.log
             client_d.log
             radio.log
+            tls.log
             material_images/
           retention-days: 14
 

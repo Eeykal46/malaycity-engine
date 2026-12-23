@@ -4,6 +4,7 @@
 // tekstur dan lukis segi empat glyph; alat semak Linux (tools/nametag_check) lukis atlas yang sama tanpa GPU.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 

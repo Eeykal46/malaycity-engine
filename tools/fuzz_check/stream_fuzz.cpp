@@ -7,12 +7,24 @@
 #include "../../mc/samp/core/http_stream.h"
 #include "../../mc/samp/core/text.h"
 
+#include "mc_samp.h"
+
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <deque>
 
 using namespace mcsamp;
+
+// sambungan sebenar (soket, TLS + akar sijil) tak pernah dibuka di sini
+extern "C" void mc_samp_log(const char *, ...)
+{
+}
+
+extern "C" void *mc_samp_platform_load_asset(const char *, size_t *)
+{
+    return nullptr;
+}
 
 namespace
 {
