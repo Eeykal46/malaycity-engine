@@ -5512,7 +5512,7 @@ public OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)
 #define S15_BLUE 0x33CCFF80
 
 new S15Zone[3] = {-1, ...}, S15Car = INVALID_VEHICLE_ID, S15Wall = INVALID_OBJECT_ID;
-new Text3D:S15Label[8] = {Text3D:INVALID_3DTEXT_ID, ...}, PlayerText3D:S15Mine[MAX_PLAYERS] = {PlayerText3D:INVALID_3DTEXT_ID, ...};
+new Text3D:S15Label[9] = {Text3D:INVALID_3DTEXT_ID, ...}, PlayerText3D:S15Mine[MAX_PLAYERS] = {PlayerText3D:INVALID_3DTEXT_ID, ...};
 new Float:S15Base[MAX_PLAYERS][3];
 
 forward TestS15Step(playerid, step);
@@ -5653,8 +5653,8 @@ public TestS15Step(playerid, step)
             S15Mine[playerid] = CreatePlayer3DTextLabel(playerid, "player label", 0x33FF66FF, x - 6.0, y + 9.0, z + 1.0, 40.0);
             if (WalkerId != INVALID_PLAYER_ID)
             {
-                Update3DTextLabelText(S15Label[3], 0xFFFFFFFF, "label on MC_Walker");
-                Attach3DTextLabelToPlayer(S15Label[3], WalkerId, 0.0, 0.0, 0.5);
+                S15Label[8] = Create3DTextLabel("label on MC_Walker", 0xFFFFFFFF, 0.0, 0.0, 0.0, 40.0, 0, 0);
+                Attach3DTextLabelToPlayer(S15Label[8], WalkerId, 0.0, 0.0, 0.5);
             }
             S5bSay(playerid, "[TEST S15] step 9: labels on the Sultan (right), on MC_Walker, one only for you (left); the one on you is not seen");
             delay = 5000;

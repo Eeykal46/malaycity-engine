@@ -480,6 +480,7 @@ jobs:
             "line:Test_D (id|surfing on object|offset (" \
             "line:SetPlayerAttachedObject: player|slot 0: model 18645 on bone 2 (head, GTA bone 5)" \
             "line:SetPlayerAttachedObject: player|slot 0: model 18645 on bone 2 (head|scale (1.50, 1.00, 1.00)" \
+            "line:3D text label|\"label on you\" drawn" \
             > client_w.log 2>&1 &
           W=$!
           sleep 3

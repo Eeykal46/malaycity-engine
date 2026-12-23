@@ -22,11 +22,11 @@ constexpr const char *Warning = "Stay within the ~r~world boundries";
 constexpr int32_t WarningTime = 1000;
 constexpr int WarningStyle = 5;
 constexpr uint32_t WarnEveryMs = 250;
+constexpr uint32_t NewVisitMs = 2000;  // lebih lama dari ni tanpa tolakan = masuk log semula
 constexpr unsigned MaxLogs = 20;
 
 WorldBounds Bounds;
-bool Outside;
-uint32_t WarnedAt;
+uint32_t PushedAt, WarnedAt;
 unsigned Logs;
 
 uint32_t now_ms()
@@ -55,7 +55,6 @@ void register_world_bounds_rpcs(RakClientInterface *k)
 void world_bounds_reset()
 {
     Bounds = WorldBounds();
-    Outside = false;
     Logs = 0;
 }
 
@@ -79,20 +78,17 @@ void world_bounds_process()
     game::BoundsBody body;
     if (state() != State::Connected || !local_player_spawned() || game::interior() != 0 || !game::local_bounds_body(body) ||
         !world_bounds_push(Bounds, body.pos, body.speed))
-    {
-        Outside = false;
         return;
-    }
-    if (!Outside && Logs++ < MaxLogs)
-        mc_samp_log("world bounds: %s at (%.1f, %.1f) is outside, pushed back", body.vehicle ? "driven vehicle" : "player",
-                    body.pos[0], body.pos[1]);
     game::local_bounds_push(body.speed);
     const uint32_t now = now_ms();
-    if (!Outside || now - WarnedAt >= WarnEveryMs)
+    if (now - PushedAt > NewVisitMs && Logs++ < MaxLogs)
+        mc_samp_log("world bounds: %s at (%.1f, %.1f) is outside, pushed back", body.vehicle ? "driven vehicle" : "player",
+                    body.pos[0], body.pos[1]);
+    PushedAt = now;
+    if (now - WarnedAt >= WarnEveryMs)
     {
         WarnedAt = now;
         game::game_text(Warning, WarningTime, WarningStyle);
     }
-    Outside = true;
 }
 }  // namespace mcsamp
