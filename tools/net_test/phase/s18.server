@@ -1,7 +1,8 @@
 # Fasa S18, semakan log server open.mp (grep asas): "<bilangan>+ <corak>" = sekurang-kurangnya, "<bilangan> <corak>" = tepat.
 1+ \[TEST S18\] sequence started by /s18
-2 \[TEST S18\] OnActorStreamIn: guard for id
-2 \[TEST S18\] OnActorStreamIn: body for id
+# setiap pemain dekat dapat aktor 2 kali (cipta, balik dari dunia maya 7). id 0 ada dalam ujian satu fasa dan ujian penuh (MC_Walker pun dekat)
+2 \[TEST S18\] OnActorStreamIn: guard for id 0$
+2 \[TEST S18\] OnActorStreamIn: body for id 0$
 1+ \[TEST S18\] OnActorStreamOut: dancer for id
 1 \[TEST S18\] the camera looks at the dancer (GetPlayerCameraTargetActor)$
 1 \[TEST S18\] locked on the target (GetPlayerTargetActor)$
