@@ -6,6 +6,7 @@
 #
 # Tanpa nama=port: semua nama, port sendiri. Baris "nama port" setiap satu, lepas tu "ready". Akar ujian: <folder>/ca.pem.
 import os
+import select
 import socket
 import ssl
 import subprocess
@@ -88,17 +89,38 @@ keyUsage = critical,keyCertSign
             f.write(inter)
 
 
-def pump(source, target):
-    try:
-        while data := source.recv(16384):
-            target.sendall(data)
-    except OSError:
-        pass
+def send_all(door, data):
+    while data:
+        try:
+            data = data[door.send(data):]
+        except ssl.SSLWantWriteError:
+            select.select([], [door], [])
+        except ssl.SSLWantReadError:
+            select.select([door], [], [])
+
+
+def relay(door, inside):
+    """Dua hala dalam satu thread (OpenSSL tak benarkan baca + tulis serentak dari dua thread). Tamat bila satu pihak tutup."""
+    door.setblocking(False)
+    while True:
+        ready = [door] if door.pending() else select.select([door, inside], [], [])[0]
+        if door in ready:
+            try:
+                data = door.recv(16384)
+                if not data:
+                    return
+                inside.sendall(data)
+            except ssl.SSLWantReadError:
+                pass
+        if inside in ready:
+            data = inside.recv(16384)
+            if not data:
+                return
+            send_all(door, data)
 
 
 def serve(raw, context, how):
     if how == "silent":
-        raw.recv(65536)
         while raw.recv(65536):
             pass
         return raw.close()
@@ -107,22 +129,18 @@ def serve(raw, context, how):
         return raw.close()
     try:
         door = context.wrap_socket(raw, server_side=True)
-    except (ssl.SSLError, OSError) as e:
+    except OSError as e:
         print("refused by the client:", e, file=sys.stderr)
         return raw.close()
-    inside = socket.create_connection(("127.0.0.1", TARGET))
-    back = threading.Thread(target=pump, args=(door, inside), daemon=True)
-    back.start()
-    pump(inside, door)
-    try:
-        if how == "rude":
-            door.shutdown(socket.SHUT_RDWR)  # TCP sahaja
-        else:
-            door.unwrap()
-    except (ssl.SSLError, OSError, ValueError):
-        pass
-    for s in (door, inside):
-        s.close()
+    with door, socket.create_connection(("127.0.0.1", TARGET)) as inside:
+        try:
+            relay(door, inside)
+            if how != "rude":
+                door.setblocking(True)
+                door.settimeout(2)
+                door.unwrap()
+        except OSError:
+            pass
 
 
 def listen(name, port):
