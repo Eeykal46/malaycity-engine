@@ -47,5 +47,8 @@ jobs:
       - name: actor_check (server actors - animations, damage, death, pushes, late floors, full ped pool)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" actor_check
 
+      - name: entity_check (models kept while a train is built, attached objects never deleted while drawing, screen never stays dark)
+        run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" entity_check
+
       - name: audio_out_check (audio stream through the game's own OpenAL Soft, mixed into memory)
         run: tools/audio_out_check/run.sh "$RUNNER_TEMP/audio_out"

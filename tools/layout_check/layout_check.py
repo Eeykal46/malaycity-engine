@@ -1,0 +1,252 @@
+# Python 3, tools/layout_check/layout_check.py, Linux/macOS/CI (Playwright + Chrome, Pillow).
+# Layout ikut skrin masing-masing (arahan user 23 Dis 2026): mcui SEBENAR (mc/ui/mcui/index.html) dengan setiap keadaan dalam
+# states.py, dan launcher SEBENAR (platform/ios/launcher) dengan setiap skrinnya, dibuka pada setiap saiz dalam screens.py dan diukur:
+# butang di dalam kawasan selamat (takuk, bar rumah) dan cukup besar untuk jari, panel tak terkeluar skrin, tiada yang bertindih,
+# teks butang tak terpotong.
+#
+#   python3 -I tools/layout_check/layout_check.py <folder hasil> [--sheets] [--page game|launcher] [--state name] [--screen text]
+#
+# --sheets: gambar setiap keadaan di semua skrin (sheet_<page>_<state>.jpg). Keluar 1 kalau ada yang gagal.
+import argparse
+import asyncio
+import io
+import json
+import os
+import pathlib
+import shutil
+import sys
+import tempfile
+
+from PIL import Image, ImageDraw, ImageFont
+from playwright.async_api import async_playwright
+
+HERE = pathlib.Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(HERE))
+import screens  # noqa: E402
+import states  # noqa: E402
+
+PAGE_HEIGHT = 480  # PC: zum halaman yang lapisan PC mesti pasang supaya halaman nampak setinggi ni (macam telefon)
+NATIVE = ("<script>window.mcNative={send:function(){},setModal:function(){},setHot:function(){},setHots:function(j){window.__hots=JSON.parse(j)},"
+          "showIme:function(){}}</script>\n")
+FREEZE = ("<style>*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;"
+          "transition:none!important}</style>\n")
+# yang ditekan jari: (nama, pemilih)
+CONTROLS = [("dialog button", "#dl .gabtn"), ("dialog input", "#dl .dinp"), ("spawn button", "#spw .spb"), ("key", "#kp .k13"),
+            ("seat button", "#gpn .gtab"), ("menu button", "#mn .gabtn"), ("player search", "#sbSearch"), ("close player list", "#sb .gahd .gasq"),
+            ("chat bar button", "#cb .gasq"), ("chat input", "#cb .cbin"), ("editor button", "#oeB .b .f")]
+PANELS = [("dialog", "#dl .panel"), ("player list", "#sb .panel"), ("server menu", "#mn .panel"), ("seat panel", "#gpn"), ("notice", "#isl"),
+          ("kill row", "#kf .kfp"), ("chat log", "#ch"), ("chat bar", "#cb .cbar"), ("editor bar", "#oeB"), ("editor value", "#oeV")]
+# pasangan yang tak boleh bertindih bila dua-dua nampak
+APART = [("#isl", "#ch .l"), ("#isl", "#kf .kfp"), ("#isl", "#kp .k13"), ("#ch .l", "#kp .k13"), ("#ch .l", "#kf .kfp"), ("#ch .l", "#spw .spb"),
+         ("#kf .kfp", "#gpn"), ("#kf .kfp", "#mn .panel"), ("#gpn", "#ch .l"), ("#gpn", "#kp .k13"), ("#mn .panel", "#ch .l"),
+         ("#mn .panel", "#isl"), ("#cb .cbar", "#ch .l"), ("#oeB", "#ch .l"), ("#oeB", "#kp .k13"), ("#sb .panel", "#isl"), ("#oeV", "#oeB"),
+         ("#spw .spb", "#kp .k13"), ("#kf .kfp", "#kp .k13"), ("#kf .kfp", "#kpTip"), ("#gpn", "#kpTip")]
+# /pagesize 20 + tulisan paling besar: pilihan pemain sendiri, log chat boleh lalu di atas baris kill feed (z-index lebih tinggi)
+ALLOWED = {"chat_20_lines": [("#ch .l", "#kf .kfp")]}
+# launcher
+L_CONTROLS = [("top button", "#nav .nb"), ("name box", "#nickPill"), ("PLAY", "#btnPlay"), ("news card", "#cards .card"),
+              ("news arrow", ".arrows .nb"), ("social button", "#social .nb"), ("tab", "#tabs .tab"), ("switch", "#setBody .sw"),
+              ("setting button", "#setBody .btn"), ("server address", ".sampaddr"), ("message button", "#modalBtns .btn"), ("retry", "#dlRetry"), ("news row", "#nl .ni"),
+              ("news filter", "#chips .chip")]
+L_PANELS = [("player panel", ".screen.on .ppanel"), ("download bar", ".screen.on .dlbar"), ("tip", ".screen.on .tipbox"),
+            ("news picture", ".screen.on .feat"), ("settings", ".screen.on #setBody"), ("message", "#modal.on .box"), ("notice", "#island"),
+            ("title", ".screen.on .hero h1"), ("splash", ".screen.on .splin")]
+L_APART = [(".hero h1", ".ppanel"), (".hero", ".nhead"), (".hero", ".cards"), (".hero", ".ppanel"), (".cards", ".ppanel"), ("#island", ".brand"),
+           ("#island", "#nav"), (".tipbox", ".dlbar"), (".feat", ".nlist"), ("#tabs", "#setBody"), (".brand", "#nav")]
+L_LONG = ("Developer Mode On", "Check & repair will REPLACE the files you changed on the phone with the hosting files. Continue?",
+          [{"t": "Cancel"}, {"t": "Replace", "red": True}])
+# tab tetapan macam di iPhone: yang belum berfungsi disorok (MCConfig.settingsNotYetAvailable), tab SA-MP dari skrip kongsi
+L_FILTER = """(() => { const hidden = ['firstPerson', 'voice', 'music'];
+  TABS = TABS.map(t => Object.assign({}, t, {opts: t.opts.filter(o => !(o.k && hidden.includes(o.k)))})).filter(t => t.opts.length);
+  Object.assign(S.settings, {samp: true, sampAllowed: true, sampAddress: 'play.uifserver.net:7776', sampFps: 60, screenHz: 120}); })()"""
+LAUNCHER = {  # keadaan -> skrip (halaman dah siap di skrin utama)
+    "home": "goMain()",
+    "news": "openNews(1)",
+    "settings_samp": "openSettings()",
+    "settings_launcher": "renderTab('l')",
+    "settings_files": "renderTab('f')",
+    "download": "S.dlActive = true; H.progress({done: 1.2e9, total: 3.1e9, speed: 6.4e6, file: 'texdb/gta3/gta3.pvr.dat'}); show('sDl')",
+    "download_error": "H.dlerror({message: 'Download failed', detail: 'The connection was lost after 4 tries (texdb/gta3/gta3.pvr.dat).'})",
+    "message": "show('sMain'); goMain(); modal(%s)" % ", ".join(json.dumps(x) for x in L_LONG),
+}
+MEASURE = """([controls, panels, apart]) => {
+  const shown = e => { const s = getComputedStyle(e), r = e.getBoundingClientRect();
+    if (s.visibility === 'hidden' || s.display === 'none' || r.width < 1 || r.height < 1) return false;
+    for (let p = e; p; p = p.parentElement) if (+getComputedStyle(p).opacity < 0.05) return false;
+    return true; };
+  // baris yang ditatal keluar dari kotak dia sendiri tak dikira
+  const cut = e => { let r = e.getBoundingClientRect(), b = {l: r.left, t: r.top, r: r.right, b: r.bottom};
+    for (let p = e.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if (o === 'visible') continue;
+      const q = p.getBoundingClientRect(); b = {l: Math.max(b.l, q.left), t: Math.max(b.t, q.top), r: Math.min(b.r, q.right), b: Math.min(b.b, q.bottom)}; }
+    return b; };
+  const all = s => [...document.querySelectorAll(s)].filter(shown);
+  const pick = list => list.flatMap(([name, s]) => all(s).filter(e => { const c = cut(e), r = e.getBoundingClientRect();
+      return e.closest('#nl,#setBody,#dlBody,#mnRows,#sbList,#chips') ? c.b - c.t > r.height * .9 && c.r - c.l > r.width * .9 : true; })
+    .map((e, i) => { const r = e.getBoundingClientRect();
+    return {name: name + (e.id ? ' #' + e.id : ' ' + i), l: r.left, t: r.top, r: r.right, b: r.bottom,
+      cut: e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'auto' && e.clientWidth > 0 ? e.scrollWidth - e.clientWidth : 0}; }));
+  const hits = [];
+  for (const [a, b] of apart) for (const x of all(a)) for (const y of all(b)) { if (x.contains(y) || y.contains(x)) continue;
+    const p = cut(x), q = cut(y), w = Math.min(p.r, q.r) - Math.max(p.l, q.l), h = Math.min(p.b, q.b) - Math.max(p.t, q.t);
+    if (w > 1 && h > 1) { hits.push([a, b, Math.round(w), Math.round(h)]); break; } }
+  const scale = window.visualViewport ? visualViewport.scale : 1;
+  return {w: innerWidth, h: innerHeight, scale, controls: pick(controls), panels: pick(panels), hits}; }"""
+failed = 0
+
+
+def report(ok, text):
+    global failed
+    failed += not ok
+    if not ok:
+        print("FAIL " + text, flush=True)
+
+
+def judge(where, m, safe, state="", smallest=27):
+    """safe = kiri, kanan, atas, bawah dalam piksel halaman."""
+    left, right, _, bottom = safe
+    w, h = m["w"], m["h"]
+    for c in m["controls"]:
+        report(c["l"] >= left - 1 and c["r"] <= w - right + 1 and c["t"] >= -1 and c["b"] <= h - bottom * 0.6 + 1,
+               f"{where}: {c['name']} outside the safe area ({c['l']:.0f},{c['t']:.0f} - {c['r']:.0f},{c['b']:.0f}) of {w}x{h}, "
+               f"safe left {left:.0f} right {right:.0f} bottom {bottom:.0f}")
+        size = min(c["r"] - c["l"], c["b"] - c["t"]) * m["scale"]
+        report(size >= smallest, f"{where}: {c['name']} only {size:.0f} points for a finger")
+        report(c["cut"] == 0, f"{where}: {c['name']} text cut by {c['cut']} px")
+    for p in m["panels"]:
+        report(p["l"] >= -1 and p["r"] <= w + 1 and p["t"] >= -1 and p["b"] <= h + 1,
+               f"{where}: {p['name']} outside the screen ({p['l']:.0f},{p['t']:.0f} - {p['r']:.0f},{p['b']:.0f}) of {w}x{h}")
+    for a, b, ow, oh in m["hits"]:
+        report((a, b) in ALLOWED.get(state, []), f"{where}: {a} covers {b} by {ow}x{oh}")
+
+
+async def picture(page, view_width, safe, label, m, w):
+    left, right, bottom = safe
+    shot = Image.open(io.BytesIO(await page.screenshot())).convert("RGB")
+    d = ImageDraw.Draw(shot, "RGBA")
+    k = shot.width / view_width
+    for box in ((0, 0, left * k, shot.height), (shot.width - right * k, 0, shot.width, shot.height),
+                (0, shot.height - bottom * k, shot.width, shot.height)):
+        if box[2] - box[0] > 1 and box[3] - box[1] > 1:
+            d.rectangle(box, fill=(0, 0, 0, 70))
+    return label + (f"  page {m['w']}x{m['h']}" if m["w"] != w else ""), shot
+
+
+async def main(args):
+    os.makedirs(args.out, exist_ok=True)
+    work = pathlib.Path(tempfile.mkdtemp(prefix="layout_check_"))
+    shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
+    shutil.copytree(REPO / "platform/ios/launcher/assets/launcher/media", work / "launcher/media")
+    html = (work / "mcui/index.html").read_text(encoding="utf-8")
+    page_file = work / "mcui/check.html"
+    page_file.write_text(html.replace("<head>", "<head>\n" + NATIVE, 1).replace("</head>", FREEZE + "</head>", 1), encoding="utf-8")
+    path = shutil.which("google-chrome") or shutil.which("chromium")
+    font = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/LiberationSans-Bold.ttf"), 15)
+    wanted = [(n, v) for n, v in states.STATES.items() if not args.state or args.state == n]
+    todo = [s for s in screens.PHONES + screens.LARGE if not args.screen or args.screen.lower() in s[0].lower()]
+    shots = {n: {} for n, _ in wanted}
+    # launcher: kad + mesej tanpa animasi masuk; tetingkap launcher PC bukan skrin penuh, jadi 4K / 21:9 tak perlu
+    l_page = REPO / "platform/ios/launcher/assets/launcher/index.html"
+    launcher_file = work / "launcher/check.html"
+    launcher_file.write_text(l_page.read_text(encoding="utf-8").replace("</head>", FREEZE + "</head>", 1), encoding="utf-8")
+    l_shared = (REPO / "platform/shared/launcher/samp_settings.js").read_text(encoding="utf-8")
+    l_wanted = [(n, v) for n, v in LAUNCHER.items() if not args.state or args.state == n]
+    l_todo = [s for s in todo if s[1] <= 1920]
+    l_shots = {n: {} for n, _ in l_wanted}
+    async with async_playwright() as p:
+        browser = await (p.chromium.launch(executable_path=path, headless=True) if path else p.chromium.launch(headless=True))
+        gate = asyncio.Semaphore(4)
+
+        async def one_screen(name, w, h, left, right, top, bottom):
+            pc = name.startswith("PC")
+            zoom = h / PAGE_HEIGHT if pc else 1.0
+            view = {"width": round(w / zoom), "height": round(h / zoom)}
+            async with gate:
+                context = await browser.new_context(viewport=view, device_scale_factor=1.5 if args.sheets else 1, is_mobile=not pc,
+                                                    has_touch=not pc)
+                for state, (events, script) in wanted:
+                    page = await context.new_page()
+                    errors = []
+                    page.on("pageerror", lambda e: errors.append(str(e)))
+                    cdp = await context.new_cdp_session(page)
+                    await cdp.send("Emulation.setSafeAreaInsetsOverride",
+                                   {"insets": {"left": left, "right": right, "top": top, "bottom": bottom}})
+                    await page.goto(page_file.as_uri())
+                    if args.sheets:
+                        await page.add_style_tag(content="html{background:linear-gradient(#6fa3d8 0 52%,#4f8a4a 52%)!important}")
+                    await page.evaluate("(l) => { for (const [e, d] of l) MC.recv(e, d); }", events)
+                    if script:
+                        await page.evaluate(script)
+                    await page.evaluate("document.fonts.ready")
+                    await page.wait_for_timeout(260)
+                    m = await page.evaluate(MEASURE, [CONTROLS, PANELS, APART])
+                    s = m["scale"]
+                    judge(f"{name} {w}x{h} {state}", m, (left / s, right / s, top / s, bottom / s), state)
+                    report(not errors, f"{name} {state}: script errors {errors}")
+                    if args.sheets:
+                        shots[state][(name, w, h)] = await picture(page, view["width"], (left, right, bottom), f"{name}  {w}x{h}", m, w)
+                    await page.close()
+                await context.close()
+
+        async def one_launcher(name, w, h, left, right, top, bottom):
+            async with gate:
+                pc = name.startswith("PC")
+                context = await browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=1.5 if args.sheets else 1,
+                                                    is_mobile=not pc, has_touch=not pc)
+                page = await context.new_page()
+                errors = []
+                page.on("pageerror", lambda e: errors.append(str(e)))
+                cdp = await context.new_cdp_session(page)
+                await cdp.send("Emulation.setSafeAreaInsetsOverride",
+                               {"insets": {"left": left, "right": right, "top": top, "bottom": bottom}})
+                await page.goto(launcher_file.as_uri() + "#main")
+                await page.wait_for_function("S.screen === 'sMain'", timeout=30000)
+                await page.wait_for_timeout(900)
+                await page.evaluate(L_FILTER)
+                await page.add_script_tag(content=l_shared)
+                for state, script in l_wanted:
+                    await page.evaluate("() => { document.getElementById('modal').classList.remove('on'); %s; }" % script)
+                    await page.evaluate("document.fonts.ready")
+                    await page.wait_for_timeout(700)
+                    m = await page.evaluate(MEASURE, [L_CONTROLS, L_PANELS, L_APART])
+                    s = m["scale"]
+                    judge(f"{name} {w}x{h} launcher {state}", m, (left / s, right / s, top / s, bottom / s), smallest=24)
+                    if args.sheets:
+                        l_shots[state][(name, w, h)] = await picture(page, w, (left, right, bottom), f"{name}  {w}x{h}", m, w)
+                report(not errors, f"{name} launcher: script errors {errors}")
+                await context.close()
+
+        jobs = [one_screen(*s) for s in todo] if args.page != "launcher" else []
+        jobs += [one_launcher(*s) for s in l_todo] if args.page != "game" else []
+        await asyncio.gather(*jobs)
+        await browser.close()
+    if args.sheets:
+        sheets = [(f"game_{n}", f, todo) for n, f in shots.items() if f] + [(f"launcher_{n}", f, l_todo) for n, f in l_shots.items() if f]
+        for state, found, order in sheets:
+            images = [found[k[:3]] for k in order]
+            cell, cols = 620, 3
+            rows = [images[i:i + cols] for i in range(0, len(images), cols)]
+            heights = [max(round(im.height * cell / im.width) for _, im in r) + 26 for r in rows]
+            sheet = Image.new("RGB", (cols * (cell + 8), sum(heights)), (12, 12, 16))
+            draw, y = ImageDraw.Draw(sheet), 0
+            for r, height in zip(rows, heights):
+                for i, (label, im) in enumerate(r):
+                    draw.text((i * (cell + 8) + 6, y + 5), label, font=font, fill=(235, 235, 240))
+                    sheet.paste(im.resize((cell, round(im.height * cell / im.width)), Image.LANCZOS), (i * (cell + 8), y + 24))
+                y += height
+            sheet.save(os.path.join(args.out, f"sheet_{state}.jpg"), quality=82)
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"{len(todo)} screens: game interface {len(wanted) if args.page != 'launcher' else 0} states, "
+          f"launcher {len(l_wanted) if args.page != 'game' else 0} states, {failed} problems")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("out")
+    parser.add_argument("--sheets", action="store_true")
+    parser.add_argument("--page", choices=["game", "launcher"])
+    parser.add_argument("--state")
+    parser.add_argument("--screen")
+    sys.exit(asyncio.run(main(parser.parse_args())))

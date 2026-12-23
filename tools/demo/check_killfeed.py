@@ -9,7 +9,8 @@
 # gtaweap3.ttf (fon ikon senjata SA-MP) TAK masuk repo (fail SA-MP): beri laluan fail tempatan untuk gambar dengan ikon.
 # Tanpa fon: gambar tunjuk rupa bila data tiada fon (nama senjata pendek ganti ikon).
 # Hasil: killfeed_actual.png (atas: dengan fon, 2 keadaan; bawah: tanpa fon) + PASS / FAIL: 5 bunuh berturut = 3 baris
-# terbaru nampak penuh, tak masuk zon TALK (58% tinggi). Keluar 1 kalau gagal.
+# terbaru nampak penuh, habis di atas 63% tinggi (24 Dis: kill feed bermula di bawah log chat; butang TALK M5 letak di bawah tu).
+# Keluar 1 kalau gagal.
 import asyncio
 import base64
 import os
@@ -105,7 +106,7 @@ async def main(out, weapon_font):
         failed = 0
         for height in (390, 360):
             rows, bottom = await rows_visible(browser, url, height)
-            ok = rows == [["Killer3", True], ["Killer4", True], ["Killer5", True]] and bottom < 0.58
+            ok = rows == [["Killer3", True], ["Killer4", True], ["Killer5", True]] and bottom < 0.63
             failed += not ok
             print(("PASS" if ok else "FAIL") + f" 5 kills, screen height {height}: {rows}, box ends at {bottom:.1%}")
         font_b64 = base64.b64encode(pathlib.Path(weapon_font).read_bytes()).decode("ascii") if weapon_font else None

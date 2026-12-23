@@ -1,0 +1,68 @@
+# Layout ikut skrin masing-masing (arahan user 23 Dis 2026): UI dalam game (mcui) dan launcher SEBENAR dibuka pada semua saiz skrin
+# iPhone, iPad, Android dan PC (tools/layout_check/screens.py) lalu diukur: tiada yang terkeluar, bertindih, masuk takuk / bar rumah,
+# atau terlalu kecil untuk jari. Kemudian semakan setiap halaman (tools/demo/check_*.py). Gambar setiap keadaan: artifact "layout".
+name: Layout
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mc/ui/**"
+      - "platform/ios/launcher/assets/**"
+      - "platform/shared/launcher/**"
+      - "tools/layout_check/**"
+      - "tools/demo/**"
+      - ".github/workflows/layout.yml"
+  pull_request:
+    paths:
+      - "mc/ui/**"
+      - "platform/ios/launcher/assets/**"
+      - "platform/shared/launcher/**"
+      - "tools/layout_check/**"
+      - "tools/demo/**"
+      - ".github/workflows/layout.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: layout-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    name: Every screen size
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Playwright (the runner's own Chrome)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/web"
+          "$RUNNER_TEMP/web/bin/pip" install --quiet playwright==1.63.0 pillow numpy
+          google-chrome --version
+
+      - name: Game interface and launcher on every screen size
+        run: |
+          mkdir -p layout
+          "$RUNNER_TEMP/web/bin/python" -I tools/layout_check/layout_check.py layout --sheets
+
+      - name: Every page of the interface
+        if: always()
+        run: |
+          status=0
+          for page in chat dialog killfeed launcher menu notices objedit spawn tdselect; do
+            echo "== $page"
+            "$RUNNER_TEMP/web/bin/python" "tools/demo/check_$page.py" "layout/$page" || { status=1; echo "::error::tools/demo/check_$page.py failed"; }
+          done
+          exit $status
+
+      - name: Pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: layout
+          path: layout
+          retention-days: 14

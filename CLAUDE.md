@@ -28,6 +28,12 @@ seterusnya, jangan tawar uji telefon. Crash masa ujian akhir: `crash.txt` (`mc/s
 - SA-MP disalin dari client Android MALAYCITY, bukan dari `malaycity.dll` PC. **TIADA HOOK langsung** (tiada alamat memori, offset libGTASA atau pustaka hook); kod dalam `mc/samp/core` + `mc/samp/game_mobile`, pintu satu baris dalam `mc/doors` (senarai: `mc/doors/README.md`). Butiran: `docs/PELAN_FASA.md` bahagian "Peraturan SA-MP".
 - Kerja separuh-separuh. Setiap batch ada panduan uji, dan skrip PAWN bila sudah sampai SA-MP.
 - **Sama fungsi di semua platform** (arahan user 9 Dis 2026): setiap skrip/kod mesti beri fungsi yang sama di Android 32-bit (armeabi-v7a), Android 64-bit (arm64-v8a), PC dan iOS. Kod yang dikongsi dalam `platform/shared/` (contoh bunyi: OpenAL Soft game + backend SDL), lapisan khusus platform nipis sahaja. Setiap batch: catat dalam `docs/SAMBUNG.md` platform mana dah ada fungsi tu dan mana belum.
+- **Sokong semua peranti** (arahan user 23 Dis 2026): kerja iOS mesti jalan di **semua iPhone** (iPhone kecil RAM 2 GB sampai Pro Max,
+  60 Hz dan 120 Hz, dengan / tanpa takuk), kerja Android di **semua telefon Android** (32-bit + 64-bit, RAM rendah, GPU lama), kerja PC di
+  **semua PC**. Had memori, format tekstur dan kadar skrin dibaca dari peranti, jangan ditetapkan untuk satu telefon sahaja.
+- **Layout ikut skrin masing-masing** (arahan user 23 Dis 2026): semua UI (launcher, mcui, butang sentuh, teks server, HUD, peta) mesti muat dan
+  boleh ditekan di semua saiz skrin iOS, Android dan PC: tak terkeluar, tak bertindih, tak masuk takuk / pulau dinamik / bar rumah. Setiap UI
+  baru atau yang diubah: semak dengan `tools/layout_check` (semua saiz) sebelum push.
 - UI: tiada warna kuning. Tunjuk demo gambar dulu, user pilih, baru tulis kod.
 - **Notifikasi dalam game: semua English**, pulau gaya launcher (`mc/ui/mcui` `#isl`). **Notifikasi lain, chat lain**:
   jangan letak notifikasi dalam chat (arahan user 10 Dis 2026).
