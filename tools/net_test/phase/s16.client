@@ -1,7 +1,7 @@
 # Fasa S16 (kamera + spectate), bot Test_D: satu argumen samp_test setiap baris.
 # Dipakai ujian penuh (.github/workflows/samp_test.yml) dan ujian satu fasa (tools/net_test/phase_test.sh s16).
-# %wait = saat dari /s16 sampai /q (urutan mc_test.pwn ~76 s).
-%wait 82
+# %wait = saat dari /s16 sampai /q (urutan mc_test.pwn ~88 s).
+%wait 94
 # butang semasa menonton: tembak + bidik, lari, lompat, F; kayu bedik gerakkan kamera terbang langkah 13
 on:[TEST_S16]_step_7:=footkeys:132:0.5@2
 on:[TEST_S16]_step_7:=footkeys:8:0.5@4
@@ -23,16 +23,16 @@ line:camera target: object|vehicle|player MC_Walker, RPC 168 sent
 line:camera target: object|vehicle|player none, RPC 168 sent
 log:camera target reports: off (EnablePlayerCameraTarget)
 # S16b: menonton pemain (tiga mod), kenderaan, kenderaan hilang, spawn semula, kamera terbang
-count:2:TogglePlayerSpectating 1
+count:3:TogglePlayerSpectating 1
 line:PlayerSpectatePlayer MC_Walker (id|normal view
 line:PlayerSpectatePlayer MC_Walker (id|fixed view
 line:PlayerSpectatePlayer MC_Walker (id|side view
 none:PlayerSpectatePlayer|ignored
-count:2:FAKE spectate on: HUD hidden
+count:3:FAKE spectate on: HUD hidden
 line:FAKE camera_on_player|mode 1
 line:FAKE camera_on_player|mode 2
 line:FAKE camera_on_player|mode 3
-count:2:spectator sync: first packet 212 sent
+count:3:spectator sync: first packet 212 sent
 line:spectator sync: keys 0 -> 132
 line:spectator sync: keys 0 -> 8
 line:spectator sync: keys 0 -> 32
@@ -42,7 +42,8 @@ none:PlayerSpectateVehicle|ignored
 line:FAKE camera_on_vehicle|mode 1
 line:spectated vehicle|streamed out: no target
 log:FAKE camera_position 50.0 50.0 50.0
-count:2:spectating off: TogglePlayerSpectating 0
-count:2:FAKE spectate off: own ped back
+count:3:spectating off: TogglePlayerSpectating 0
+count:3:FAKE spectate off: own ped back
 line:camera no longer follows object|: spawn
+log:FAKE death flow ended early
 log:[TEST S16] done

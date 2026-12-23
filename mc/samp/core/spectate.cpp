@@ -6,6 +6,8 @@
 // - 126 / 127: sasaran mesti ada dalam strim; pemain mati, keluar strim atau kenderaan hilang = tiada sasaran semula.
 // - 124 mati (atau pemain yang ditonton keluar server): spawn terus, atau pilih kelas bila ForceClassSelection.
 // Lain dari PC, supaya hasil tak bergantung pada paket mana jatuh dalam frame mana (frame telefon lebih panjang):
+// - sasaran dibuang + dicipta semula dalam satu frame (dia spawn semula): kamera dipasang pada yang baru; PC terlepas pandang
+//   dan kameranya kembali ke badan sendiri yang disimpan di atas (kamera memanjat ke langit);
 // - 158 (SetPlayerCameraLookAt) dalam frame sama dengan 124 dikekalkan; PC menindihnya dengan pandangan (50, 50, 50);
 // - 81 (AttachCameraToObject) sesudah pandangan kosong itu dipapar = kamera bebas semula; PC tersekat ke satu arah.
 #include "spectate.h"
@@ -48,6 +50,7 @@ Target Kind = Target::None;
 uint16_t Id;
 uint8_t Mode;
 bool Applied;  // m_bSpectateProcessed: kamera sudah pada sasaran
+bool Showing;  // kamera sedang ikut sasaran (belum diambil kamera skrip lain)
 bool Empty;    // yang dipapar = pandangan kosong (50, 50, 50) kita
 uint32_t LastSync, LastAim;
 bool HasSync;
@@ -65,7 +68,7 @@ void set_target(Target kind, uint16_t id, uint8_t mode)
     Kind = kind;
     Id = id;
     Mode = mode;
-    Applied = false;
+    Applied = Showing = false;
 }
 
 void stop(const char *why)
@@ -208,10 +211,10 @@ void apply_view()
         Applied = true;
         break;
     case Target::Player:
-        Applied = game::camera_on_player(Id, Mode);
+        Applied = Showing = game::camera_on_player(Id, Mode);
         break;
     case Target::Vehicle:
-        Applied = game::camera_on_vehicle(Id, Mode);
+        Applied = Showing = game::camera_on_vehicle(Id, Mode);
         break;
     }
 }
@@ -250,11 +253,13 @@ void spectate_view_lost()
 void spectate_view_taken()
 {
     Applied = true;
+    Showing = false;
 }
 
 void spectate_view_attached()
 {
     Applied = true;
+    Showing = false;
     if (On && Empty)
         game::camera_behind();  // kamera jalan kaki GTA: seretan skrin pusing pandangan, kedudukan ikut objek
     Empty = false;
@@ -262,7 +267,7 @@ void spectate_view_attached()
 
 void spectate_view_placed()
 {
-    Empty = false;
+    Empty = Showing = false;
     if (Kind == Target::None)
         Applied = true;
 }
@@ -271,6 +276,18 @@ void spectate_player_quit(uint16_t id)
 {
     if (On && Kind == Target::Player && Id == id)
         leave("the spectated player left the server");
+}
+
+void spectate_player_removed(uint16_t id)
+{
+    if (Showing && Kind == Target::Player && Id == id)
+        Applied = Showing = false;
+}
+
+void spectate_vehicle_removed(uint16_t id)
+{
+    if (Showing && Kind == Target::Vehicle && Id == id)
+        Applied = Showing = false;
 }
 
 void spectate_stop(const char *why)

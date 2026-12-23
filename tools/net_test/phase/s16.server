@@ -15,7 +15,9 @@
 1 \[TEST S16\] spectator pressed KEY_SECONDARY_ATTACK F$
 1 \[TEST S16\] fixed view: camera 8 m east, -10 m south of the start$
 1 \[TEST S16\] behind the Sultan: camera -*0 m east, -4 m south of the start$
-2 \[TEST S16\] state [0-9]* -> 9 (spectating)$
+3 \[TEST S16\] state [0-9]* -> 9 (spectating)$
 1 \[TEST S16\] player state 1 after spectating$
 1 \[TEST S16\] free camera flew more than 5 m: yes$
+# kill cam: mod tonton dimatikan sebelum aliran mati GTA habis
+1 \[TEST S16\] kill cam: 1 death, 1 spawn, health 100$
 1+ \[TEST S16\] done

@@ -161,10 +161,11 @@
 // label pada MC_Walker, pada Sultan yang dialih, pada diri sendiri (tak nampak), label pemain; sempadan 3 m keliling kau
 // (cuba lari keluar: melompat balik ke dalam + mesej), sempadan masa memandu Sultan ke timur, sempadan dibuang. Server
 // cetak sama ada kau di dalam sempadan.
-// S16: kamera + spectate. Taip /s16 (~75 s, jalan sendiri): kamera meluncur dari barat ke timur sambil pandang kau, naik
+// S16: kamera + spectate. Taip /s16 (~88 s, jalan sendiri): kamera meluncur dari barat ke timur sambil pandang kau, naik
 // objek yang bergerak, server baca apa yang kamera kau pandang (Sultan, peti, MC_Walker); kau menonton MC_Walker (biasa,
 // tetap, sisi) dan Sultan yang dia pandu, Sultan hilang (kamera ke tempat kosong macam SA-MP), spawn semula; kamera
-// terbang bebas (kayu bedik = gerak, seret = pandang), spawn semula. Server cetak kedudukan kamera, sasaran, kekunci.
+// terbang bebas (kayu bedik = gerak, seret = pandang), spawn semula; kill cam: kau mati, tonton MC_Walker 1.5 saat, spawn
+// sekali sahaja. Server cetak kedudukan kamera, sasaran, kekunci, bilangan mati + spawn.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
@@ -190,6 +191,7 @@ new bool:S9jWatch;  // S9j: urutan /s9j jalan, OnPlayerKeyStateChange cetak keku
 new bool:S9kWatch;  // S9k: urutan /s9k jalan, OnPlayerStateChange cetak keadaan semua pemain
 new bool:S16Watch;  // S16: urutan /s16 jalan, OnPlayerStateChange + kekunci penonton dicetak
 new S16Car = INVALID_VEHICLE_ID, S16Object = INVALID_OBJECT_ID;  // S16: Sultan yang ditonton, peti yang kamera naiki
+new S16Deaths, S16Spawns;  // S16: OnPlayerDeath / OnPlayerSpawn penguji semasa kill cam
 new S6Car = INVALID_VEHICLE_ID, S6Car2 = INVALID_VEHICLE_ID, S6Bike = INVALID_VEHICLE_ID;  // S6a
 new S8dFire[MAX_PLAYERS];  // S8d: KEY_FIRE ditekan sebagai penumpang semasa drive-by
 
@@ -384,6 +386,7 @@ public OnPlayerSpawn(playerid)
     new count = GetPVarInt(playerid, "spawn") + 1, step = GetPVarInt(playerid, "step"),
         class_id = GetPVarInt(playerid, "class");
     SetPVarInt(playerid, "spawn", count);
+    S16Spawns++;
     printf("[TEST S2] OnPlayerSpawn id %d #%d (class %d)", playerid, count, class_id);
     SendClientMessage(playerid, COLOR_OK, "[TEST] spawn OK");
     if (step == 0 && class_id == 0)
@@ -509,6 +512,10 @@ public TestS2Step(playerid)
 public OnPlayerDeath(playerid, killerid, reason)
 {
     printf("[TEST S2] OnPlayerDeath id %d, killer %d, reason %d", playerid, killerid, reason);
+    if (S16Watch && playerid != WalkerId)
+    {
+        S16Deaths++;
+    }
     if (killerid != INVALID_PLAYER_ID)
     {
         // S9a: pembunuh dari RPC 53 (client lama FindDeathReasonAndResponsiblePlayer penuh)
@@ -6005,6 +6012,35 @@ public TestS16Step(playerid, step)
             S16Destroy(playerid);
             TogglePlayerSpectating(playerid, 0);
             S5bSay(playerid, "[TEST S16] step 14: you spawn again");
+        }
+        case 15:
+        {
+            S16Deaths = 0;
+            S16Spawns = 0;
+            SetPlayerHealth(playerid, 0.0);
+            S5bSay(playerid, "[TEST S16] step 15: kill cam: you die, watch MC_Walker for 1.5 seconds, then spawn once");
+            delay = 1000;
+        }
+        case 16:
+        {
+            TogglePlayerSpectating(playerid, 1);
+            if (walker)
+            {
+                PlayerSpectatePlayer(playerid, w);
+            }
+            delay = 1500;
+        }
+        case 17:
+        {
+            TogglePlayerSpectating(playerid, 0);
+            delay = 9000;  // aliran mati GTA (~7 s lepas mati) tak boleh spawn atau matikan dia sekali lagi
+        }
+        case 18:
+        {
+            new Float:health;
+            GetPlayerHealth(playerid, health);
+            printf("[TEST S16] kill cam: %d death, %d spawn, health %.0f", S16Deaths, S16Spawns, health);
+            delay = 500;
         }
         default:
         {

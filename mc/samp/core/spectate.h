@@ -18,7 +18,11 @@ void spectate_view_lost();   // spawn / SetCameraBehindPlayer semasa menonton: p
 void spectate_view_taken();  // InterpolateCamera: kamera skrip pegang pandangan
 void spectate_view_attached();  // AttachCameraToObject: sama, arah pandang bebas (kamera terbang)
 void spectate_view_placed();  // SetPlayerCameraLookAt: sama, tapi hanya bila tiada sasaran
-void spectate_player_quit(uint16_t id);  // ServerQuit pemain yang ditonton = berhenti menonton (PC)
+void spectate_player_quit(uint16_t id);
+// Ped / kenderaan GTA dibuang atau diganti. Kalau kamera sedang di situ: dipasang semula pada yang baru dalam frame sama
+// (server buang + cipta semula dia masa spawn / respawn), atau tiada sasaran kalau dia tak dicipta semula.
+void spectate_player_removed(uint16_t id);
+void spectate_vehicle_removed(uint16_t id);  // ServerQuit pemain yang ditonton = berhenti menonton (PC)
 void spectate_stop(const char *why);     // berhenti tanpa spawn (mati semasa menonton: local_player.cpp urus)
 void spectate_reset();                   // putus / gmx
 const char *spectate_status();           // garis debug: "spectating player 3", "" kalau tidak

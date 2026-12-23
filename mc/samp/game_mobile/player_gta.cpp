@@ -18,6 +18,7 @@
 #include "Code/Audio/AudioEngine.h"
 #include "Code/Collision/ColStore.h"
 #include "Code/Control/entryexits.h"
+#include "Code/Control/gamelogic.h"
 #include "Code/Control/restart.h"
 #include "Code/Control/script.h"
 #include "Code/Core/Camera.h"
@@ -294,11 +295,27 @@ void loading_screen()
         set_controllable(false);
 }
 
+// Aliran mati GTA (CGameLogic::Update): animasi mati, 3 saat, kemudian ped dihidupkan di titik spawn. Spawn atau pilih kelas
+// yang datang sebelum itu (kill cam: berhenti menonton 3-5 saat lepas mati, SpawnPlayer) tamatkan aliran tu di sini dengan
+// fungsi hidup semula GTA sendiri. Kalau tak: nyawa masih 0 = mati kali kedua, dan GTA alih dia sekali lagi beberapa saat
+// kemudian. SA-MP PC: nyawa 100 ditulis setiap frame semasa menonton, tapi pindah kedua tu tetap jadi.
+static void end_death_flow(CPlayerPed *p, const CVector &pos, float degrees)
+{
+    CPlayerInfo &player = CWorld::Players[0];
+    if (!is_dying(p) && p->m_nHealth > 0.0f && player.PlayerState != CPlayerInfo::PLAYERSTATE_HASDIED)
+        return;
+    mc_samp_log("GTA death flow ended early: resurrected at (%.1f, %.1f, %.1f)", pos.x, pos.y, pos.z);
+    player.PlayerState = CPlayerInfo::PLAYERSTATE_PLAYING;
+    CGameLogic::GameState = CGameLogic::GAMESTATE_PLAYING;
+    CGameLogic::RestorePlayerStuffDuringResurrection(p, pos, degrees);
+}
+
 void class_selection()
 {
     CPlayerPed *p = ped();
     if (!p)
         return;
+    end_death_flow(p, p->GetPosition(), p->GetHeading() * 180.0f / PI);
     p->SetInitialState(false);
     p->m_nHealth = 100.0f;
     set_controllable(false);
@@ -317,6 +334,7 @@ bool spawn(const SpawnInfo &s, bool first)
         mc_samp_log("spawn: ped was in a vehicle, taken out first");
         p->GetPedIntelligence()->FlushImmediately(true);
     }
+    end_death_flow(p, CVector(s.x, s.y, s.z), s.angle);
     hud(true);
     set_controllable(true);
     if (!first)

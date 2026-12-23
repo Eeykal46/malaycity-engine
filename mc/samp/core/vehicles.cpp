@@ -20,6 +20,7 @@
 #include "numbers.h"
 #include "remote_players.h"
 #include "special_action.h"
+#include "spectate.h"
 #include "surfing.h"
 #include "vehicle_mods.h"
 #include "vehicle_state.h"
@@ -117,6 +118,7 @@ void destroy(uint16_t id)
     surf_vehicle_destroyed(id);   // S8c: kenderaan yang ditumpang dibuang (R5 ClearSurfingState)
     if (v.created)
         game::vehicle_destroy(id);  // S8e lokomotif: jambatan buang seluruh keretapi GTA (gerabak juga)
+    spectate_vehicle_removed(id);     // S16b: kamera yang ikut kenderaan ni dipasang semula pada yang baru
     v = Vehicle();
     // S8e client R5 ScrWorldVehicleRemove: lokomotif dibuang = id + 1..3 juga (gerabak tiada StreamOut dari server)
     if (locomotive)

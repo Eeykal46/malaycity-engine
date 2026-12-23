@@ -16,6 +16,7 @@
 #include "Code/Buildings/Building.h"
 #include "Code/Collision/ColModel.h"
 #include "Code/Collision/TempColModels.h"
+#include "Code/Control/gamelogic.h"
 #include "Code/Core/Camera.h"
 #include "Code/Core/Game.h"
 #include "Code/Core/Pad.h"
@@ -29,6 +30,7 @@
 #include "Code/ModelInfo/VehicleModelInfo.h"
 #include "Code/Objects/Object.h"
 #include "Code/Peds/PedIntelligence.h"
+#include "Code/Peds/PedType.h"
 #include "Code/Peds/PlayerPed.h"
 #include "Code/RwStuff/setup.h"
 #include "Code/Task/TaskBasic.h"
@@ -139,7 +141,9 @@ static void step(int frames = 1)
 
 static CPed *make_ped(uint32 type, CTask *task, float x, float y, float z)
 {
+    static CPedStats stats;
     CPed *p = new CPed(type);
+    p->m_pPedStats = &stats;
     p->SetModelIndexNoCreate(0);
     p->SetPosition(CVector(x, y, z));
     p->SetOrientation(0.0f, 0.0f, 0.0f);
@@ -197,6 +201,7 @@ static void start_game()
     Own->m_pPlayerData = &CWorld::Players[0].PlayerPedData;
     Own->m_pPlayerData->AllocateData();
     CWorld::Players[0].pPed = (CPlayerPed *)Own;
+    CWorld::Players[0].MaxHealth = 100;
 }
 
 static CTask *stand()
@@ -378,7 +383,7 @@ static void vehicles_and_walls()
     CModelInfo::AddAtomicModel(3000)->SetColModel(box_model(CVector(-8.0f, -0.2f, -4.0f), CVector(8.0f, 0.2f, 6.0f)), false);
     CModelInfo::AddAtomicModel(1271)->SetColModel(box_model(CVector(-0.35f, -0.35f, -0.35f), CVector(0.35f, 0.35f, 0.35f)), false);
     static double handling[512];
-    Car = new CVehicle(1);
+    Car = new CVehicle(MISSION_VEHICLE);
     Car->SetModelIndexNoCreate(411);
     Car->m_vehicleType = Car->m_baseVehicleType = VEHICLE_TYPE_CAR;
     Car->pHandling = (tHandlingData *)handling;
@@ -485,6 +490,39 @@ static void while_dying()
     check(dist(camera(), Remote->GetPosition()) < 6.0f && Own->GetPosition().z > 35.0f, "respawned: still on the player, own ped parked");
 }
 
+static void game_logic(int frames)
+{
+    while (frames-- > 0)
+    {
+        CTimer::m_snPreviousTimeInMilliseconds = CTimer::m_snTimeInMilliseconds;
+        CTimer::m_snTimeInMilliseconds += 33;
+        CTimer::m_FrameCounter++;
+        CGameLogic::Update();
+        TheCamera.Process();  // pudar skrin lepas mati
+    }
+}
+
+static void kill_cam()
+{
+    printf("---- kill cam: spectating ends before the game's own death flow\n");
+    Spectating = false;
+    game::spectate_end();
+    place(Own, 600.0f, 600.0f, 20.0f, 0.0f, 0.0f);
+    Own->SetPedState(PED_DEAD);
+    Own->m_nHealth = 0.0f;
+    game_logic(60);
+    check(CWorld::Players[0].PlayerState == CPlayerInfo::PLAYERSTATE_HASDIED && CGameLogic::GameState == CGameLogic::GAMESTATE_DEATH,
+          "2 s after his death: the game waits to resurrect him");
+    mcsamp::SpawnInfo info;
+    info.x = 650.0f, info.y = 640.0f, info.z = 20.0f;
+    check(game::spawn(info, false), "TogglePlayerSpectating 0: spawn");
+    check(Own->m_nHealth > 0.0f && Own->GetPedState() == PED_IDLE && CWorld::Players[0].PlayerState == CPlayerInfo::PLAYERSTATE_PLAYING,
+          "alive at once, health %.0f", Own->m_nHealth);
+    place(Own, 700.0f, 700.0f, 20.0f, 0.0f, 0.0f);
+    game_logic(600);
+    check(dist(Own->GetPosition(), CVector(700.0f, 700.0f, 20.0f)) < 0.1f, "20 s later: not moved by a second resurrection");
+}
+
 static void camera_target()
 {
     printf("---- camera target (RPC 168)\n");
@@ -548,6 +586,7 @@ int main()
     vehicles_and_walls();
     from_a_vehicle();
     while_dying();
+    kill_cam();
     camera_target();
     printf("camera_check: %d checks failed\n", Failed);
     return Failed ? 1 : 0;

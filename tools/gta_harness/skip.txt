@@ -10,3 +10,9 @@ CPed::ClearWeapons(
 CCarEnterExit::RemoveCarSitAnim(
 CPed::RestartNonPartialAnims(
 CPed::AddWeaponModel(
+RpAnimBlendClumpRemoveAllAssociations(
+CPlayerPed::SetRealMoveAnim(
+CReferences::RemoveReferencesToPlayer(
+CColStore::RequestCollision(
+CColStore::HasCollisionLoaded(
+CStreaming::LoadSceneCollision(

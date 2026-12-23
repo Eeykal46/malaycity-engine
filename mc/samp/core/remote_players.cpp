@@ -15,6 +15,7 @@
 #include "numbers.h"
 #include "player_state.h"
 #include "special_action.h"
+#include "spectate.h"
 #include "text.h"
 #include "vehicles.h"
 #include "vehicle_weapons.h"
@@ -84,6 +85,7 @@ void destroy(uint16_t id)
     if (r.streamed)
     {
         game::remote_destroy(id);
+        spectate_player_removed(id);  // S16b: kamera yang ikut dia dipasang semula pada ped baru
         remote_state_stream_out(id);  // S5: animasi yang menunggu pustaka untuk ped ni dibatal
         remote_special_reset(id);     // S5b: aksi + animasi sync pemain ni dilupakan
         remote_weapon_reset(id);      // S5c: senjata + aim dipakai semula pada ped baru

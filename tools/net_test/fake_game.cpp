@@ -660,6 +660,15 @@ bool target_position(float v[3])
     return true;
 }
 
+// Entiti yang kamera ikut dibuang: rujukan GTA jadi kosong dan kamera balik ke ped sendiri (CCamera::Process)
+void camera_target_gone(int target, uint16_t id)
+{
+    if (Cam.target != target || Cam.id != id)
+        return;
+    Cam = FakeCamera();
+    mc_samp_log("FAKE camera target %s %u gone: camera on the own ped", target == 1 ? "player" : "vehicle", (unsigned)id);
+}
+
 void fake_camera_view(float pos[3], float forward[3])
 {
     // tanpa skrip: arah tepat (bukan beza dua titik jauh dari asal: pembundaran float ubah sudut seretan S13 0.04 darjah)
@@ -707,8 +716,19 @@ void loading_screen()
 {
 }
 
+// macam jambatan: spawn / pilih kelas sebelum aliran mati habis = aliran tu ditamatkan
+void end_death_flow()
+{
+    if (!P.dead && P.health > 0.0f)
+        return;
+    P.dead = false;
+    P.health = 100.0f;
+    mc_samp_log("FAKE death flow ended early");
+}
+
 void class_selection()
 {
+    end_death_flow();
     P.health = 100.0f;
     P.set_controllable = false;
     mc_samp_log("FAKE class_selection");
@@ -722,6 +742,7 @@ bool spawn(const SpawnInfo &s, bool first)
         mc_samp_log("FAKE spawn while in vehicle %u: taken out first", (unsigned)InVehicle);
         leave_vehicle();
     }
+    end_death_flow();
     P.x = s.x;
     P.y = s.y;
     P.z = s.z + 0.5f;
@@ -1038,6 +1059,7 @@ void remote_destroy(uint16_t id)
     if (id < 1004)
         Remotes[id] = FakeRemote();
     mc_samp_log("FAKE remote_destroy id %u", (unsigned)id);
+    camera_target_gone(1, id);
 }
 
 void remote_onfoot(uint16_t id, const OnFoot &d)
@@ -1663,6 +1685,7 @@ void vehicle_destroy(uint16_t id)
     }
     if (InVehicle == id)
         leave_vehicle();
+    camera_target_gone(2, id);
     // S7b: pautan treler dibuang dari kedua-dua belah
     if (Vehicles[id].trailer != 0xFFFF)
         Vehicles[Vehicles[id].trailer].towed_by = 0xFFFF;

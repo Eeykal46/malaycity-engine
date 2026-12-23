@@ -257,6 +257,20 @@ void players()
     frames(3);
     check("respawned (streamed in again): accepted in the same frame", camera_at(2000, 1396, 21.6f));
     clear();
+    call(163, (uint16_t)1);  // open.mp / SA-MP: spawn semula = StreamOut + StreamIn
+    remote_in(1, 2100.0f, 1500.0f, 30.0f);
+    frames(2);
+    check("he respawns (out + in in one frame): the camera goes to the new ped", mcsamp::spectating() && logged("no target") == 0 &&
+          camera_at(2100, 1496, 31.6f));
+    remote_in(1, 2110.0f, 1500.0f, 30.0f);  // StreamIn tanpa StreamOut
+    frames(2);
+    check("streamed in again without StreamOut: same", camera_at(2110, 1496, 31.6f));
+    call(157, 10.0f, 20.0f, 30.0f);
+    call(158, 40.0f, 20.0f, 30.0f, (uint8_t)2);
+    remote_in(1, 2120.0f, 1500.0f, 30.0f);
+    frames(2);
+    check("but a script camera that took over is not touched", camera_at(10, 20, 30));
+    clear();
     call(138, (uint16_t)1, (uint8_t)1);
     check("he left the server: spectating ends, spawn", !mcsamp::spectating() && sent(1052) == 1);
     toggle(0);  // open.mp hantar ni juga
@@ -286,6 +300,10 @@ void vehicles()
     frames(5);
     check("camera on the vehicle", logged("FAKE camera_on_vehicle 3 mode 1") == 1 && camera_at(1970, 1339, 16.6f));
     clear();
+    call(165, (uint16_t)3);  // SetVehicleToRespawn
+    vehicle_in(3, 1900.0f, 1400.0f, 15.0f);
+    frames(2);
+    check("vehicle respawned in one frame: the camera goes to it", logged("no target") == 0 && camera_at(1900, 1396, 16.6f));
     call(165, (uint16_t)3);
     frames(5);
     check("vehicle streamed out: no target", logged("spectated vehicle 3 streamed out") == 1 && camera_at(50, 50, 50));
@@ -395,6 +413,16 @@ void deaths()
     frames(300);
     check("respawned while spectating: RPC 52, still spectating", sent(1052) == 1 && mcsamp::spectating() && sent(207) == 0);
     check("the view is put back", logged("FAKE camera_position 50.0 50.0 50.0") == 2 && camera_at(50, 50, 50));
+
+    spawned();
+    call(14, 0.0f);
+    frame(16);
+    toggle(1);
+    frames(10);
+    clear();
+    toggle(0);
+    frames(400);
+    check("off again while still dying: exactly one spawn", sent(1052) == 1 && sent(1053) == 0 && mcsamp::local_player_spawned());
 
     spawned();
     call(74);

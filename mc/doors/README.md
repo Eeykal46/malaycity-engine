@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (138 pintu, 75 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 23 Dis 2026)
+## Senarai pintu (140 pintu, 75 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 + S16 23 Dis 2026)
 
 Asas SA-MP:
 
@@ -348,6 +348,13 @@ S15 zon geng:
 | # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 138 | `Code/FrontEnd/Radar.cpp` | `CRadar::DrawRadarGangOverlay` (awal; radar dalam game + peta menu jeda) | `if (mc_samp_gang_zones()) return;` | Zon geng server dilukis atas gambar peta (`game_mobile/gang_zone_gta.cpp`); kawasan perang geng GTA tak dilukis |
+
+S16 kamera + spectate:
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 139 | `Code/Core/Camera.cpp` | `CCamera::Process` (baris pertama, tempat hook SA-MP PC) | `mc_samp_camera_process();` | Kamera diletak di objek yang diikut (AttachCameraToObject); semasa menonton: butang GTA dibaca, seretan skrin pusing kamera (`game_mobile/spectate_gta.cpp`) |
+| 140 | `Code/Core/Camera.cpp` | `CCam::Process_FollowPed_SA` (sebelum semakan `IsPlayer()`) | `MC_SAMP_FOLLOW_PED(CamTargetEntity)` | Kamera jalan kaki terima ped pemain lain yang ditonton (GTA hanya ikut ped jenis pemain); kenderaan yang dia duduki tak halang kamera |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal
