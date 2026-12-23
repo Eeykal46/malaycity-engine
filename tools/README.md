@@ -59,6 +59,11 @@ Skrip build, semak data, salin upstream.
   dalam folder ni.
   `entity_check.cpp`: dua crash + skrin hitam uji telefon 1 (model keretapi kekal, objek tulang tak dipadam semasa melukis, skrin tak
   kekal gelap). `touch_check.cpp`: butang sentuh GTA tak masuk takuk pada 11 telefon.
+  24 Dis 2026, pemain lain diukur (jarak ped / kenderaan di skrin kita dari tempat dia yang sebenar, paket buatan): `radar_check.cpp` warna + saiz
+  titik; `remote_check.cpp` jalan, lari, lompat, jatuh, berenang, paket hilang; `enter_check.cpp` naik / turun kenderaan, dipotong pada 16 saat yang
+  berbeza; `vehicle_check.cpp` rampa, asap, roda, lampu suluh, bot, basikal, pesawat, kereta, treler; `surf_check.cpp` berdiri atas objek dan kereta yang
+  bergerak. Dunia dikongsi: `people.h` (ped), `vehicles.h` (kenderaan). `MC_LOG=1` tunjuk log `[SAMP]`.
+- `resume_check/run.sh <folder>`: app ditinggalkan dan dibuka semula (jam dilompat): semak server, tahan RPC, sambung semula. Dalam `offline_checks.sh`.
 - `layout_check/layout_check.py <folder> [--sheets]`: **layout ikut skrin masing-masing** (arahan user 23 Dis 2026). mcui sebenar (16
   keadaan, `states.py`) + launcher sebenar (8 skrin) dalam Chrome pada 31 saiz (`screens.py`: iPhone SE sampai Pro Max, Android, iPad,
   tablet, PC) dengan takuk + bar rumah, dan butang GTA sendiri (`gta_buttons.py`): tiada yang terkeluar, bertindih, terpotong atau terlalu

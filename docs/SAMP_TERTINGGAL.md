@@ -133,11 +133,38 @@ Siap dalam S14: pickup rawak rumah berperabot (`Interior_c::AddPickups`) + buang
 
 | # | Item | Sekarang |
 |---|---|---|
-| I1 | Crash model keretapi, crash objek tulang, skrin hitam | Dibaiki (`9865765`), ujian `tools/gta_harness/entity_check.cpp`; skrin hitam tunggu sah di telefon |
+| I1 | Crash model keretapi, crash objek tulang, skrin hitam | Dibaiki (`9865765`), ujian `tools/gta_harness/entity_check.cpp`. **Sah di telefon** dengan build 162 (24 Dis): 15 daripada 15 titik terang, 60 FPS, tiada crash |
 | I2 | Butang sentuh GTA di belakang takuk / pulau dinamik | Dibaiki: pintu #150, `touch_layout.h`. Kalau pemain simpan susun atur sendiri dalam GTA (`Adjustable.cfg`), kedudukan dia dipakai terus |
 | I2b | Teks chat dibesarkan sendiri oleh iPhone (1.6 kali), butang launcher di bawah pulau dinamik | Dibaiki (`e4f971c`): dijumpa oleh `tools/ios_screen_check` (WebKit iOS sebenar), tak nampak dalam Chrome |
 | I3 | TextDraw server di hujung kiri / kanan skrin | Kekal penuh skrin macam SA-MP PC (640 x 448 diregang). Teks dalam ~36 unit dari tepi boleh kena takuk di sisi takuk sahaja. **Tengok di server sebenar dulu**; kalau mengganggu: petakan x ke kawasan selamat dalam `textdraw_layout` + `textdraw_hit_rect` (kotak yang penuh skrin mesti kekal sampai ke tepi) |
 | I4 | Menu jeda GTA asal ("Back" di bucu kanan bawah) | Ikut GTA asal, boleh ditekan; tak diubah |
+
+## J. Uji telefon 2 + semakan semula S0-S20 atas kod GTA sebenar (24 Dis 2026)
+
+Semua siap (CI `66cdfdd`), tunggu user cuba (`mc/samp/test/UJIAN_AKHIR.md` "Pusingan 3"). Angka = beza ped / kenderaan di skrin kita dengan tempat dia yang
+sebenar, diukur oleh `tools/gta_harness/*_check` (kod GTA sebenar, 60 FPS, paket setiap 32-48 ms).
+
+| # | Item | Sebelum | Sekarang |
+|---|---|---|---|
+| J1 | Titik pemain di radar + peta | kuning / merah GTA | warna SA-MP dia, saiz macam PC, juga di luar strim |
+| J2 | App ditinggalkan sekejap (Home, panggilan) | kekal "bersambung" tapi server dah buang kita | semak dulu, sambung semula sendiri; pilihan kelas yang ditekan masa server menjawab disimpan |
+| J3 | Rampa Packer, Andromada, garpu forklift, bilah jentolak, dumper pemain lain | diam, kereta di atasnya tak ikut | bergerak macam PC (KEY_ANALOG_UP / DOWN) dan mengangkat benda di atasnya |
+| J4 | Asap Stuntplane + Cropduster, roda pendaratan (kekunci 2), lampu suluh Police Maverick (hon), kemudi pesawat | tiada untuk pemain lain; kita tiada butang | kedua-dua arah; Andromada + lori simen dapat butang rampa |
+| J5 | Vortex pemain lain atas air, senapang tetap Predator, lompat BMX | tenggelam / tiada | macam PC |
+| J6 | Pusingan pesawat, heli, bot antara paket | tersentak | guling 200°/s: 1.1° di belakang; bot 0.3° |
+| J7 | Bot pemain lain yang belum pernah kita pandu | kekal bersauh, 160 m di belakang lepas 4 s | 0.45 m |
+| J8 | Pesawat pemain lain yang dimusnahkan; orang yang keluar daripadanya | meletup masa mendarat; dia kekal ghaib | meletup terus; nampak semula |
+| J9 | Pemain lain jalan kaki | 0.5-2.2 m, sampai 3.4 m; jalan lagi semeter lepas berhenti | 0.01-0.08 m, paling jauh 0.30 m |
+| J10 | Masuk strim semasa sudah berenang | berlari atas air | berenang |
+| J11 | Baru turun kenderaan, atau kenderaan dia dipadam | melompat balik ke tempat dia naik sampai paket pertama | berdiri di pintu |
+| J12 | Batal naik kenderaan | ped dia kejar pintu sampai 30 s | berhenti dalam 0.3 s dan ikut dia |
+| J13 | Turun dan terus berlari | 3.5 m di belakang (tutup pintu dulu) | 0.5 m |
+| J14 | Naik semula kereta yang dipusing orang lain | kereta berpusing balik ke arah lama | kekal |
+| J15 | Pemain lain berdiri atas kereta | 0.3 m di belakang pada 36 km/j, 0.8 m pada 90 km/j | 0.00 m (pintu #156) |
+| J16 | Kita jatuh ke atas bumbung kereta / platform yang bergerak | tergantung sampai 1 m di atasnya | dikunci bila kaki sampai; platform mula bergerak = tak teranjak |
+| J17 | Kenderaan musnah (136) dilapor semula; motosikal bawah air | sekali sahaja; jatuh berulang | macam PC |
+
+Yang masih tinggal dari SA-MP asli: C5 pelayar senarai server dalam app (pilihan, tanya user), dan data yang user perlu letak (`SCRIPT.osw`, `gtaweap3.ttf`).
 
 ## H. Lagu `https://` (G5): SIAP dalam S19c (23 Dis 2026)
 

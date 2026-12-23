@@ -2908,3 +2908,17 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   penuh (run dibatalkan GitHub selepas 15 minit).
 - 03:15 user "kalau aku tunggu siap semua , nak test yang ipa baru ni boleh ka" -> 03:23 dijawab: semakan habis, 0 masalah, guna build 162.
 - Lepas tu: baris chat paling atas terpotong separuh (WebKit bulatkan tinggi baris) dibaiki dengan chPitch(); masuk build seterusnya sahaja.
+
+=== 24 Dec 2026 06:45 MYT | eeeykal46 (sambung) | UJI TELEFON 2: warna radar, latar belakang, kenderaan macam PC, pemain lain tepat di tempatnya ===
+- User 04:27 (tepat): "radar palayer tak ikut color / pastu kalau ada jumpa bug fix / pastu aku nak kenderaan support macam aku screenshoot kau kaji lebih dalama lagi /
+  pastu check balik semua dari fasa awal smpai fasa sekarang apa lagi yang tak cukup atau ada bug" + files.txt, 3 log, 5 gambar (peta jeda titik kuning; Thunder
+  SAMP: Packer "Car Sync", Cropduster + Stuntplane "Use Button 2 Open Smoke", "Car Surfing (pc-mb)", video perbandingan pesawat PC / Thunder).
+- Log build 162: gambar keluar (15/15 titik), 60 FPS, memori <= 378 MB, tiada crash. Skrin hitam SELESAI.
+- Commit: 3919ead (radar, latar belakang, fungsi khas kenderaan), 68f1dc9 (jalan kaki), 57f674f (naik / turun), 66cdfdd (berdiri atas kereta). Pintu #151-#156.
+- Senarai penuh + angka sebelum / selepas: docs/SAMP_TERTINGGAL.md J. Apa user patut cuba: mc/samp/test/UJIAN_AKHIR.md "Pusingan 3".
+- Pelajaran: baca kod sahaja tak cukup. Bila paket pemain lain buatan dijalankan atas kod GTA sebenar dan jaraknya diukur, 12 pepijat keluar yang tak nampak dalam dua
+  semakan semula sebelum ni. Punca yang sama berulang: paket / data LAMA masih dipakai selepas keadaan bertukar (207 lama selepas naik kereta, 200 lama selepas turun).
+- CI 66cdfdd: iOS 51453415704 (build 169, IPA 17713837712, dSYM 17713673191, unit gagal 0), GTA code 51453415821, SA-MP test 51453415702. Semua lulus.
+- Mac arm64 GitHub kosong semula pagi ni (run biasa dapat terus).
+- BELUM: tick fasa (tunggu user kata OK), ujian lawan server SA-MP asal (dihalang mod auto, perlu izin jelas user), C5 senarai server (tanya user).
+- Seterusnya: jawapan user untuk build 169, satu langkah setiap mesej.

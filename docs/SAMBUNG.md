@@ -1,19 +1,17 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (24 Dis 2026 03:27)
+## BACA DULU: sambung dari akaun / chat lain (24 Dis 2026 07:00)
 
-**SA-MP asli S0 sampai S20: kod semua siap, CI lulus. Ujian telefon SEDANG JALAN.** Semua dah di-push, tiada kerja separuh jalan. Fail ni besar:
-baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 1 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
+**SA-MP asli S0 sampai S20: kod semua siap, CI lulus. Ujian telefon SEDANG JALAN, pusingan 3.** Semua dah di-push, tiada kerja separuh jalan. Fail ni
+besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 2 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
 
 **Kerja seterusnya, ikut susunan**
 1. **Tunggu keputusan app baru dari user** (iPhone 13 Pro, ESign, server `play.uifserver.net:7776`): jadual "Keputusan setakat ni" dalam
-   **`mc/samp/test/UJIAN_AKHIR.md`**. Build 154: crash keretapi, crash objek tulang, skrin hitam. Dua-dua crash + cara papar dibaiki
-   (`9865765`); **skrin hitam belum disahkan di telefon**. Pautan app terbaru yang diberi (24 Dis 03:03): **build 162**, run iOS 51411997185,
-   artifact 17697175905 (commit `e4f971c`).
-   - Dia kata "ok" / gambar keluar: sambung langkah 3 jadual `UJIAN_AKHIR.md`, satu langkah setiap mesej.
-   - Masih hitam: cari baris `picture:` dan `GTA picture:` dalam `log.txt` (15 titik skrin dibaca sebelum papar + keadaan pudar / menu /
-     kamera). Titik terang tapi skrin hitam = cara papar; titik gelap = GTA sendiri tak melukis.
-   - Crash: `crash.txt` (`CRASH_PANDUAN.md`), dSYM run yang sama.
+   **`mc/samp/test/UJIAN_AKHIR.md`**. Build 162: **gambar keluar, 60 FPS, tiada crash dalam tiga kali main** (log dia: `picture: 15 of 15 points lit`).
+   24 Dis 04:27 dia minta 4 benda (warna radar, pepijat dalam log, kenderaan macam gambar Thunder SAMP, semak semula S0-S20): semua siap.
+   Pautan app terbaru: **build 169**, run iOS 51453415704, artifact 17713837712 (commit `66cdfdd`).
+   - Apa yang dia patut cuba: jadual "Pusingan 3" dalam `UJIAN_AKHIR.md`. Satu langkah setiap mesej.
+   - Crash: `crash.txt` (`CRASH_PANDUAN.md`), dSYM run yang sama (17713673191).
 2. Lepas dia kata OK, atau dia suruh terus: **M1-M5** (sistem MALAYCITY, `docs/SAMP_FASA.md`), F5 Android, F6 PC. Tanya dia mana dulu.
 
 **Peraturan baru user 23 Dis 23:35 (dalam `CLAUDE.md`):** iOS mesti jalan di semua iPhone, Android di semua telefon Android, PC di semua PC;
@@ -39,7 +37,8 @@ masalah sebelum push. Apa yang lapisan Android / PC mesti buat: `docs/PELAN_FASA
 **Uji tanpa telefon**
 - Tempatan di Linux: client ujian = `tools/net_test/build.sh`, ujian luar talian = `tools/net_test/offline_checks.sh` (~90 saat; CI guna skrip
   yang sama). CPU telefon: job CI `arm64` (mesin ARM sebenar) + `armv7` (emulator), `phase=arm` = dua job tu sahaja; di Linux biasa pun boleh, cara
-  dalam `offline_checks.sh`. Kod GTA sebenar = `tools/gta_harness/run.sh <folder> actor_check` (atau `camera_check`, `sound_check`); fuzz = `tools/fuzz_check/build.sh <folder>`;
+  dalam `offline_checks.sh`. Kod GTA sebenar = `tools/gta_harness/run.sh <folder> <ujian>` (11 ujian: camera, sound, actor, entity, touch, radar, vehicle, remote,
+  enter, surf `_check`; ped, kenderaan dan fizik GTA sebenar tanpa fail data); fuzz = `tools/fuzz_check/build.sh <folder>`;
   jambatan arm64 = `tools/compile_check/check_a64.sh <fail>`; UI = `tools/layout_check` (semua saiz skrin) + `tools/demo/check_*.py`. Butiran
   `tools/README.md`.
 - Server open.mp + bot = CI sahaja: `gh api -X POST repos/Eeykal46/malaycity-engine/actions/workflows/samp_test.yml/dispatches -f ref=main
@@ -76,7 +75,10 @@ masalah sebelum push. Apa yang lapisan Android / PC mesti buat: `docs/PELAN_FASA
 
 ## Keadaan sekarang
 
-**Fasa sekarang:** F4 SA-MP, **uji telefon** di server awam. 23-24 Dis malam: 2 crash + skrin hitam build 154 dibaiki, layout semua UI + butang
+**Fasa sekarang:** F4 SA-MP, **uji telefon** di server awam, pusingan 3. 24 Dis pagi: warna radar, app di latar belakang, fungsi khas kenderaan macam PC,
+pemain lain tepat di tempatnya (jalan, naik / turun kenderaan, berdiri atas kereta), pintu #151 sampai #156: 156 pintu, 81 fail. CI `66cdfdd`: iOS 51453415704
+(build 169, IPA 17713837712, dSYM 17713673191, "Failed units: 0"), GTA code 51453415821, SA-MP test 51453415702.
+23-24 Dis malam: 2 crash + skrin hitam build 154 dibaiki (disahkan di telefon dengan build 162), layout semua UI + butang
 sentuh GTA disemak pada 31 saiz skrin dan dibaiki (pintu #149 + #150: 150 pintu, 80 fail). CI: iOS 51411997185 (`e4f971c`), GTA code 51387026514 (`2c9046b`),
 SA-MP test 51411981351, Layout 51411981203, iOS screens 51412001040 (iPhone 17 Pro Max + iPad mini) + 51399444715 (SE 3).
 **S20 tetapan `sa-mp.cfg`, had FPS, `/f4`, tab SA-MP launcher: siap 23 Dis malam, CI 479c082 lulus**
@@ -150,7 +152,7 @@ Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuj
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
-**Kemas kini terakhir:** 23 Dis 2026 22:32 (S20 siap, CI 479c082 lulus; SA-MP asli habis; seterusnya uji telefon)
+**Kemas kini terakhir:** 24 Dis 2026 07:00 (uji telefon 2: semua permintaan user 04:27 siap, build 169 diberi)
 
 ## Arahan user terkini (8-9 Dis 2026; penuh dalam `docs/NOTA.txt` dan `docs/PELAN_FASA.md`)
 - Matlamat: buka app → launcher → muat turun data → main SA-MP di server MALAYCITY (macam app Android lama).
@@ -288,6 +290,9 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 | Model + objek tulang selamat (`model_gta.cpp`, `player_object_gta.cpp`, pintu #44 / #46 / #79 / #149): crash + skrin gelap uji telefon 1 | siap (CI), tunggu user | belum build (kod + pintu sama) | belum (F6) |
 | Layout semua skrin: mcui 360-480 px (`fitScreen`), tepi takuk (`--el --er --et --eb`, `--gx`), launcher | siap (31 saiz, 0 masalah), tunggu user | belum (F5: `setUseWideViewPort`, hantar `edges`) | belum (F6: zum halaman tinggi / 480) |
 | Butang sentuh GTA keluar dari takuk (pintu #150, `touch_layout.h`, `mc_samp_platform_side_inset`) | siap (`MCUiOverlay.swift`), tunggu user | belum (F5: `DisplayCutout`) | tak perlu (pulang 0) |
+| Warna SA-MP di radar + peta (`remote_gta.cpp` `dress_blip`), tetapan server masa app di latar belakang (`network.cpp`; iOS `MCBackgroundTime.swift`) | siap (CI 66cdfdd), tunggu user | belum build (kod sama; tiada apa perlu ditambah untuk latar belakang) | belum (F6) |
+| Fungsi khas kenderaan macam PC: rampa Packer / Andromada, garpu, asap + roda kekunci 2, lampu suluh, Vortex, senapang Predator, lompat BMX (`remote_driver_gta.cpp`, `engine_gta.cpp`, `bmx_gta.cpp`, `rotation.h`; pintu #151-#155) | siap (CI 66cdfdd), tunggu user | belum build (kod + pintu sama) | belum (F6; kekunci 2 + numpad papan kekunci) |
+| Pemain lain tepat di tempatnya: jalan kaki, berenang, naik / turun kenderaan, berdiri atas kereta + objek (`remote_gta.cpp`, `surfing.cpp`, `surf_gta.cpp`; pintu #156) | siap (CI 66cdfdd), tunggu user | belum build (kod + pintu sama) | belum (F6) |
 | M1-M5 sistem MALAYCITY (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 ## Dah siap
@@ -453,6 +458,22 @@ dalam dua-dua halaman ukur sendiri dengan elemen baru dan tulis px ke akar.
 Lepas build 162: log chat tunjuk baris penuh sahaja (`chPitch()`: WebKit bulatkan 10.58 px jadi 10, dulu baris ke-10 nampak separuh di atas). Masuk
 build seterusnya; tak perlu ulang ujian kerana ni.
 **Alat baru:** `tools/layout_check`, `tools/ios_screen_check`, `tools/gta_harness/entity_check.cpp` + `touch_check.cpp`, workflow "Layout" + "iOS screens".
+**Uji telefon 2 (24 Dis pagi)** (`UJIAN_AKHIR.md`, `docs/SAMP_TERTINGGAL.md` J). User 04:27: "radar palayer tak ikut color", "kalau ada jumpa bug fix", "kenderaan
+support macam aku screenshoot" (Thunder SAMP: Packer "Car Sync", kapal terbang "New Airplane Sync (Like Samp Pc)" + asap butang 2, "Car Surfing"),
+"check balik semua dari fasa awal smpai fasa sekarang". Log build 162: gambar keluar, 60 FPS, memori ≤ 378 MB, tiada crash.
+Cara semak kali ni: kod GTA **sebenar** (ped, kenderaan, fizik, task) dijalankan di Linux dengan paket pemain lain buatan, dan diukur berapa jauh ped / kenderaan di
+skrin kita dari tempat dia yang sebenar. Baca kod sahaja tak jumpa kebanyakan pepijat ni. Dijumpa + dibaiki:
+- Radar: GTA abaikan warna yang diberi masa blip dicipta (merah ancaman / kuning destinasi). Warna ditulis selepas tu, saiz PC 3 dekat / 2 jauh.
+- App ke latar belakang: iOS bekukan app; server buang kita dalam ~10 s. Semakan pendek sama ada server masih kenal kita, RPC ditahan, sambung semula lepas 10 s.
+- Bot pemain lain tak bergerak (sauh `bLockedToXY`), pesawat dia yang ditembak baru meletup masa mendarat, orang yang keluar dari pesawat meletup kekal ghaib.
+- Jalan kaki: sampai 3.4 m dari tempat dia, kini 0.01-0.08 m (paling jauh 0.30 m). Dia berhenti terus, tak jalan semeter lagi.
+- Naik / turun: lepas turun dia melompat balik ke tempat dia NAIK sampai 207 pertama (paket lama masih dipakai); batal naik = ped dia terus kejar pintu 30 s; lari
+  terus lepas turun = 3.5 m di belakang; naik semula kereta yang dah dipusing orang = kereta berpusing balik.
+- Berdiri atas kereta: pemain lain tertinggal 0.8 m pada 90 km/j, kita tergantung 1 m atas bumbung bila jatuh ke atasnya. Kini 0.00 m, diletak selepas fizik (pintu #156).
+Peraturan status: kenderaan pemain lain `STATUS_PLAYER_PLAYBACKFROMBUFFER` (1), jadi setiap syarat GTA `== STATUS_PLAYER` / pad mesti dibuat jambatan. Semua fail
+Vehicles + Physical dibaca semula untuk syarat tu.
+Jebak ujian: lantai jubin 20 m, jangan letak benda tepat di tepi jubin (garis kaki tak kena); `CReferences::Init()` mesti dipanggil (`people.h`), kalau tidak penunjuk
+kepada kenderaan yang dipadam tak dikosongkan; `_rwSqrt` perlu diganti (jadual RenderWare tak dimuat).
 Jebak: run CI yang dibatalkan oleh push baru jangan di-rerun (dia batalkan yang baru, kumpulan `concurrency` sama).
 Rujukan S20 (dah siap): `docs/SENARAI_SAMP.md` bahagian S20. Fakta PC: fail `SAMP/sa-mp.cfg` dalam folder user, baris `kunci=nilai`,
 ditulis bila arahan ditukar. Kunci + balasan: nota `ghosty2004/sa-engine` `samp-rs/docs/phase3/trace-notes.md` 1850-1892; source
@@ -868,3 +889,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 23 Dis 2026 | chat lain (sambung) | 18:14 user "sambung" → S19: 3 gambar demo ikon AFK, 18:19 user "**B**" (jubin launcher di kiri nama) → **S19 siap, S19 habis**. Rujukan: dashr9230 saco/cmdprocs.cpp + chatwindow.cpp + remoteplayer.cpp + IDirect3DDevice9Hook.cpp, nota sa-engine ui-chat-audio.md + remote-players-sync.md + trace-notes.md + featb / feata-notes.md, client lama playertags.cpp + remoteplayer.cpp, open.mp player_pool.hpp, Mbed TLS 4.1. Kod: teras baru client_commands / client_settings / chat_log / debug_text, ikon dalam atlas fon, https (Mbed TLS 4.1.2 + 113 akar Mozilla), peluru objek (G6), tiada pintu baru. Ujian: /s19 dengan dua bot, tools/client_check 40 semakan, tools/stream_check 181 semakan (juga ASan, UBSan, TSan), radio https sebenar (SomaFM + Radio Paradise), check_chat + nametag_check rupa, fuzz teras 256 saat 0 masalah. Jumpa + dibaiki: server ujian TLS baca + tulis dari dua thread (gagal rawak di CI); `/fontsize` dengan nombor gergasi; iOS gagal paut pada `d6d6efe` sebab `chacha20_neon.c` tak disalin (kosong di x86-64) → skrip vendor semak tiga CPU + job CI baru `arm64` + `armv7` (semua ujian luar talian lulus pada CPU telefon 64-bit dan 32-bit); ujian penuh `d6d6efe` 1 semakan S17 gagal sebab `/s19` habis tanpa stream → radio https jadi langkah akhir. CI 13cbd0c lulus. Seterusnya S20. |
 | 23 Dis 2026 | chat lain (sambung) | 21:00 user "sambung" → S20: 4 gambar demo (A panel tengah, B laci kanan, C launcher sahaja, tab launcher), 21:17 user hantar semula gambar 4 "**ni**" = tab SA-MP launcher, tiada panel dalam game → **S20 siap, SA-MP asli S0-S20 habis**. Rujukan: nota sa-engine trace-notes.md + feature-sweep.md + feata-notes.md, dashr9230 saco/config.cpp + cmdprocs.cpp, client lama game/patches.cpp (had FPS + JPatch). Kod: teras baru config_file + frame_limit, client_settings simpan ke `SAMP/sa-mp.cfg`, `/pagesize` `/fpslimit` `/f4`, alamat server awam, pintu #146-#148 (148 pintu, 80 fail), tab SA-MP launcher (skrip kongsi + Swift), skrin 120 Hz iOS. Jumpa: GTA mobile had 30 FPS, app kita 30 FPS sejak S0. Ujian: /s20 (bot: sa-mp.cfg PC, /f4, mati dua kali), client_check + 24 semakan launcher + rupa chat; ujian penuh dipecah lima kumpulan serentak, 42 → 12 minit. Silap: hasil ujian tempatan (`offline/`, `SAMP/`) termasuk dalam ce361b9, dibuang 86bfc66 + .gitignore. CI 479c082 lulus (SA-MP test 51348007896, iOS 51345323637 unit gagal 0). Belum uji telefon. Seterusnya: ujian akhir di server awam (`UJIAN_AKHIR.md`). |
 | 23-24 Dis 2026 | chat lain (sambung) | 22:51 user "ya" (IPA build 154) → ujian telefon mula; 23:06 "crash", 23:09 "black screen tapi masih ada crash", 23:28 "tengok video dan ada log baru", 23:35 "pastikan ... support semua telefon ios ... android ... pc , simpan nota ni , ... pastikan layout semua ui atau layout lain2 support semua" → **2 crash + skrin hitam dibaiki, layout semua UI pada 31 saiz skrin, butang GTA keluar dari takuk**. 00:32 dia diberi build 156 (run 51381534119, artifact 17683199005), 03:03 build 162 (run 51411997185, artifact 17697175905; 02:56 dia tanya "tengah buat lagi ka"). Pintu #149 + #150, ujian `entity_check` + `touch_check`, `tools/layout_check`, `tools/ios_screen_check`, workflow Layout + iOS screens, ios.yml boleh guna Mac Intel. Tunggu jawapan dia: gambar keluar atau tidak |
+| 24 Dis 2026 | chat lain (sambung) | 04:27 user (files.txt + 3 log + 5 gambar): "radar palayer tak ikut color / pastu kalau ada jumpa bug fix / pastu aku nak kenderaan support macam aku screenshoot kau kaji lebih dalama lagi / pastu check balik semua dari fasa awal smpai fasa sekarang apa lagi yang tak cukup atau ada bug" → **semua empat siap** (commit `3919ead`, `68f1dc9`, `57f674f`, `66cdfdd`; pintu #151-#156). Skrin hitam build 162 sah selesai dari log dia. 5 ujian baru atas kod GTA sebenar (`radar_check`, `vehicle_check`, `remote_check`, `enter_check`, `surf_check`) + `tools/resume_check` + client CI yang dibekukan 6 s / 25 s. Build 169 (run 51453415704, artifact 17713837712) diberi. |

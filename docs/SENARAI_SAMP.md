@@ -18,8 +18,11 @@ PAWN bila ada server.
 - **16 Dis 2026 semakan liputan**: semua 154 RPC + 12 paket dalam open.mp `Shared/NetCode` (166 id) ada baris dalam
   senarai ni, kecuali 181 RequestDFF / 182 RequestTXD / 184 FinishDownload (+ 179 / 183 / 185, muat turun model kustom
   0.3.DL): "Tak berkenaan" sebab server MALAYCITY 0.3.7. Kalau server pakai open.mp + model kustom, tambah fasa 0.3.DL.
+- **Uji telefon 2 (24 Dis pagi)**: build 162 gambar keluar, 60 FPS, tiada crash. Permintaan user 04:27 siap semua (CI 66cdfdd, build 169, pintu #151-#156):
+  warna radar, app di latar belakang, fungsi khas kenderaan macam PC, pemain lain tepat di tempatnya. Senarai `docs/SAMP_TERTINGGAL.md` J, apa nak cuba
+  `mc/samp/test/UJIAN_AKHIR.md` "Pusingan 3". Tunggu jawapan user.
 - **Uji telefon 1 (23-24 Dis malam)**: server UIF, build 154: sambungan, chat, kill feed jalan; 2 crash + skrin hitam dibaiki (`e4f971c`, pintu
-  #149 + #150), layout semua UI + butang GTA pada 31 saiz skrin. Tunggu user sahkan gambar. `mc/samp/test/UJIAN_AKHIR.md` jadual keputusan.
+  #149 + #150), layout semua UI + butang GTA pada 31 saiz skrin. `mc/samp/test/UJIAN_AKHIR.md` jadual keputusan.
 - **Pengesan crash (16 Dis)**: `crash.txt` (iOS) dengan nama fungsi + konteks SA-MP, `mc/samp/test/CRASH_PANDUAN.md`.
 - **S8e keretapi (17 Dis pagi) siap, CI 5482b91 lulus** (`S8_PANDUAN.md` bahagian S8e, `/s8e`): S8 habis. Seterusnya
   **S9 senjata + mati** (`docs/SAMP_FASA.md`).
@@ -361,7 +364,7 @@ iOS build lulus. Uji iPhone: `mc/samp/test/S3_PANDUAN.md`.
 | 205 | Stats (wang, mabuk) | paket sync, hantar | siap (lulus CI) | belum | belum | belum |
 | 208 | Markers (blip pemain luar strim) | paket sync, terima | siap (CI: diterima) | belum | belum | belum |
 | — | Ped pemain lain: ped skrip CCivilianPed (MISSION_CHAR, kalis cedera; reaksi AI bila dilanggar belum diuji), jalan CJ bila UsePlayerPedAnims | asas | siap (semak arm64 + build iOS) | belum | belum | belum |
-| — | Blip radar pemain (ikut ped dalam strim, koordinat luar strim) | asas | siap (build iOS) | belum | belum | belum |
+| — | Blip radar pemain (ikut ped dalam strim, koordinat luar strim), warna + saiz SA-MP (24 Dis, CI 66cdfdd) | asas | siap (build iOS) | belum | belum | belum |
 | — | Nametag gaya B atas kepala: "Nama (id)" warna pemain bergaris hitam, bar perisai + nyawa; jarak + garis pandang InitGame (fon Liberation Sans Bold + stb_truetype, `nametags.cpp` + `nametags_gta.cpp`) | asas | siap (semak lawan demo + build iOS) | belum | belum | belum |
 
 ## S4 Chat (13)
