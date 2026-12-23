@@ -196,6 +196,23 @@ static WKWebView *web_view_in(UIView *view)
                    next(result);
                }];
 }
+// tunggu halaman siap (mesin CI lambat): test = ungkapan JavaScript, cuba setiap 0.25 saat
+- (void)wait:(NSString *)test tries:(int)left then:(dispatch_block_t)next
+{
+    [self.web evaluateJavaScript:[NSString stringWithFormat:@"document.readyState === 'complete' && (%@) ? 1 : 0", test]
+               completionHandler:^(id ready, NSError *error) {
+                   if ([ready isKindOfClass:[NSNumber class]] && [ready intValue])
+                       return later(0.4, next);
+                   if (left <= 0)
+                   {
+                       say(@"the page never became ready: %@", test);
+                       return next();
+                   }
+                   later(0.25, ^{
+                       [self wait:test tries:left - 1 then:next];
+                   });
+               }];
+}
 // satu keadaan demi satu; halaman game dimuat semula setiap kali (keadaan tak bercampur)
 - (void)measure:(NSUInteger)index of:(NSString *)name
 {
@@ -215,8 +232,11 @@ static WKWebView *web_view_in(UIView *view)
     }
     const BOOL fresh = [name isEqualToString:@"game"];
     if (fresh && index)
+    {
+        [self.web evaluateJavaScript:@"window.MC = undefined" completionHandler:nil];
         [self.web reload];
-    later(fresh || !index ? 1.6 : 0.1, ^{
+    }
+    [self wait:fresh ? @"typeof MC !== 'undefined' && MC" : @"typeof S !== 'undefined' && S.screen === 'sMain' || S.settings" tries:120 then:^{
         [self run:fresh || !index ? page[@"setup"] : @"0"
              then:^(id a) {
                  [self run:states[index][1]
@@ -233,7 +253,7 @@ static WKWebView *web_view_in(UIView *view)
                           });
                       }];
              }];
-    });
+    }];
 }
 - (void)started
 {
@@ -250,14 +270,16 @@ static WKWebView *web_view_in(UIView *view)
     {
         self.web = [self openPage:self.job[name][@"file"]];
         // sampai skrin utama (pembuka ~3 saat dalam app sebenar)
-        later(2.0, ^{
-            [self run:@"location.hash = 'main'; location.reload(); 0"
+        [self wait:@"typeof S !== 'undefined'" tries:120 then:^{
+            [self run:@"S = undefined; location.hash = 'main'; location.reload(); 0"
                  then:^(id r) {
-                     later(4.0, ^{
-                         [self measure:0 of:name];
+                     later(1.0, ^{
+                         [self wait:@"typeof S !== 'undefined' && S && S.screen === 'sMain'" tries:160 then:^{
+                             [self measure:0 of:name];
+                         }];
                      });
                  }];
-        });
+        }];
         return;
     }
     if (!name)
@@ -274,10 +296,12 @@ static WKWebView *web_view_in(UIView *view)
         }
         for (NSArray *s in self.job[@"game"][@"states"])
             if ([s[0] isEqualToString:state])
-                [self run:s[1]
-                     then:^(id r) {
-                         say(@"state %@ shown", state);
-                     }];
+                [self wait:@"typeof MC !== 'undefined' && MC" tries:120 then:^{
+                    [self run:s[1]
+                         then:^(id r) {
+                             say(@"state %@ shown", state);
+                         }];
+                }];
     });
 }
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options

@@ -31,7 +31,7 @@ jobs:
   simulators:
     name: Interface on iPhone and iPad simulators
     runs-on: ${{ inputs.runner || 'macos-latest' }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -54,6 +54,6 @@ jobs:
         with:
           name: ios-screens
           path: |
-            ${{ runner.temp }}/screens/pictures
-            ${{ runner.temp }}/screens/measured
+            ${{ runner.temp }}/screens/*/pictures
+            ${{ runner.temp }}/screens/*/measured
           retention-days: 14
