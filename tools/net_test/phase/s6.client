@@ -1,0 +1,40 @@
+# Fasa S6 (kenderaan), bot Test_D: satu argumen samp_test setiap baris (cara baca: tools/net_test/phase_test.sh). 3
+# kenderaan server (StreamIn 164), Test_D /s6: naik sendiri (RPC 26), pandu (sync 200), SetVehicleHealth / Pos /
+# ZAngle / Velocity, RemovePlayerFromVehicle (tiada RPC 154 macam SA-MP PC), PutPlayerInVehicle pemandu + penumpang
+# (sync 211), keluar sendiri (RPC 154). Server semak GetPlayerState / GetVehiclePos / GetVehicleHealth /
+# GetVehicleZAngle / OnPlayerEnterVehicle / OnPlayerExitVehicle. /s6, urutan ~54 s: Test_D naik (langkah 1), pandu
+# (langkah 2), keluar sendiri (langkah 10); MC_Walker nampak Test_D dalam kenderaan (S6b: RPC 26 / 154 = task naik /
+# keluar, sync 200 / 211 = duduk, sync 207 = keluar terus).
+%wait 60
+on:[TEST_S6]_step_1:=enter@1
+on:[TEST_S6]_step_2:=drive@1
+on:[TEST_S6]_step_10:=exit@1
+line:StreamInVehicle id|model 411
+line:FAKE vehicle_create id|model 411
+log:command sent: /s6
+line:FAKE enter vehicle|as driver
+line:enter vehicle|as driver: RPC 26 sent
+line:in vehicle|as driver
+line:in-car sync sent (packet 200): vehicle
+log:FAKE drive 3 s
+line:SetVehicleHealth id|500.0
+line:FAKE vehicle_health id|500.0
+line:SetVehiclePos id
+line:FAKE vehicle_position id
+line:SetVehicleZAngle id|180.0
+log:SetVehicleVelocity (0.000, 0.000, 0.200)
+line:FAKE local_vehicle_velocity type 0
+log:SetVehicleAngularVelocity (0.000, 0.000, 0.050)
+line:FAKE local_vehicle_velocity type 1
+log:RemovePlayerFromVehicle
+line:by RemovePlayerFromVehicle: no RPC 154
+line:on foot again (left vehicle
+line:PutPlayerInVehicle|seat 0
+line:FAKE put_in_vehicle id|seat 0
+line:PutPlayerInVehicle|seat 1
+line:FAKE set position while in vehicle|out of the vehicle
+line:as passenger, seat 1
+line:passenger sync sent (packet 211): vehicle|seat 1
+line:FAKE exit vehicle
+line:exit vehicle|RPC 154 sent
+log:[TEST S6] done

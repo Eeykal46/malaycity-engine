@@ -1,0 +1,9 @@
+# Fasa S8E, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+on:[TEST_S8E]_walker:_drive_the_train_now=drive@1
+line:train|(model 538): carriages|(model 570) created by the client with the locomotive|(3 of 3)
+line:FAKE vehicle_create id|model 538: mission train type 5, 3 carriages behind
+line:in-car sync from Test_D (id|: train|moving, train speed 0.100
+line:FAKE remote_train id|train speed 0.100
+line:Test_D (id|put in vehicle|(model 570) as passenger, seat 1 (sync 211)
+line:in vehicle|(model 538) as driver
+line:train|moving: train speed 0.100 sent in the in-car sync (packet 200)

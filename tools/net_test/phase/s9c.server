@@ -1,0 +1,6 @@
+# Fasa S9C, semakan log server open.mp (check_server_log.sh)
+# S9c: kill feed dari skrip (SendDeathMessage / ToPlayer / mesej kosong), Test_D mati = OnPlayerDeath hantar
+# SendDeathMessage macam gamemode biasa (semakan baris kill feed di log Test_D + MC_Walker)
+1+ \[TEST S9C\] sequence started by /s9c
+1+ \[TEST S9C\] OnPlayerDeath: SendDeathMessage(65535, [0-9]*, 255) sent to everyone
+1+ \[TEST S9C\] done

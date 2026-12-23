@@ -1,0 +1,2 @@
+# Fasa S9K, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+line:in vehicle|(model 560) as driver

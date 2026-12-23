@@ -1,0 +1,27 @@
+# Fasa S7B (sync kenderaan kosong + treler), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). sync kenderaan tambahan. Test_D /s7b: bot "push" NRG-500 (sync 209 kerusi 0, Test_D
+# pemain paling dekat: OnUnoccupiedVehicleUpdate), penumpang Sultan tanpa pemandu + "push" (209 kerusi 1),
+# AttachTrailerToVehicle (RPC 148), Test_D pandu trak + treler (treler dalam sync 200 + sync 210: OnTrailerUpdate,
+# GetVehicleTrailer, treler bergerak di server), DetachTrailerFromVehicle (RPC 149), DisableRemoteVehicleCollisions 1
+# / 0 (RPC 167) sementara MC_Walker pandu Sultan. MC_Walker nampak 209 + 210 Test_D (kenderaan + treler ikut). /s7b,
+# urutan ~57 s: bot "push" NRG-500 lepas langkah 2 + Sultan (penumpang) lepas langkah 3, "drive" trak + treler lepas
+# langkah 6; MC_Walker pandu Sultan bila mesej "walker: drive now" (langkah 9).
+%wait 62
+on:[TEST_S7B]_step_2:=push@1.5
+on:[TEST_S7B]_step_3:=push@2
+on:[TEST_S7B]_step_6:=drive@1
+log:command sent: /s7b
+line:FAKE push vehicle 3|nearest unoccupied
+line:unoccupied sync sent (packet 209): vehicle 3 seat 0
+line:FAKE push vehicle 2|we sit in it as passenger
+line:unoccupied sync sent (packet 209): vehicle 2 seat 1
+log:AttachTrailer: trailer 5 to vehicle 4
+log:FAKE vehicle_attach_trailer cab 4 trailer 5
+line:trailer sync sent (packet 210): trailer 5 of vehicle 4
+log:DetachTrailer: vehicle 4, trailer 5 detached
+log:FAKE vehicle_detach_trailer cab 4 trailer 5
+log:DisableRemoteVehicleCollisions 1: vehicles with drivers pass through each other
+log:FAKE vehicle_collisions remote off 1
+log:DisableRemoteVehicleCollisions 0: vehicles collide again
+log:FAKE vehicle_collisions remote off 0
+log:[TEST S7B] done

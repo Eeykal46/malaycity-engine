@@ -1,0 +1,5 @@
+# Fasa S8C, semakan log server open.mp (check_server_log.sh)
+# S8c: surfing (GetPlayerSurfingVehicleID setiap saat, jarak ped / Sultan bergerak ~15 m dengan "drive" 3 s)
+1+ \[TEST S8C\] step 4: you surfed on vehicle 2 for \(1[0-9]\|2[0-2]\) of 22 s, you moved \(1[0-9]\|[2-9][0-9]\)\.[0-9] m with it
+1+ \[TEST S8C\] step 8: MC_Walker surfed on vehicle 2 for \(1[0-9]\|2[0-9]\|30\) of 30 s, the Sultan moved \(1[0-9]\|[2-9][0-9]\)\.[0-9] m
+1+ \[TEST S8C\] done

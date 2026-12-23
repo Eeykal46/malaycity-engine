@@ -1,0 +1,3 @@
+# Fasa S6C, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+line:Test_D (id|enters vehicle 2 (model 560) as passenger: enter animation
+line:FAKE remote_enter_vehicle id|vehicle 2 as passenger

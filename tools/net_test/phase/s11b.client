@@ -1,0 +1,18 @@
+# Fasa S11B (textdraw), bot Test_D: satu argumen samp_test setiap baris (cara baca: tools/net_test/phase_test.sh).
+# TextDraw global (fon 1 tengah + kotak + garis), pemain (fon 3 kanan, id + 2048), tukar teks, sprite fon 4
+# LD_SPAC:white, token ~k~ jadi (FIRE), teks 900 aksara (kosong macam R5), sorok, buang. Test_D log setiap RPC 134 /
+# 135 / 105 + susun atur 1280 x 720 (game palsu panggil textdraw_layout teras).
+%wait 26
+line:TextDraw show: global textdraw|, font 1 at (320.0, 200.0), letter 0.500 x 2.000, text size 0.0 x 200.0, align centre, box on (000000AA), shadow 0, outline 1, proportional 1, selectable 0, color FFFFFFFF, background 000000FF, text "S11B ~r~global~w~ text"
+line:FAKE textdraw|layout 1280x720: font 1 scale 1.00 x 1.61 at (640.0, 321.4), wrap x 0.0, centre size 400.0, orientation 0, text "S11B ~r~global~w~ text"
+line:TextDraw show: player textdraw 0 (id 2048), font 3 at (600.0, 100.0), letter 0.400 x 1.600, text size 100.0 x 50.0, align right, box off|shadow 2, outline 0, proportional 1, selectable 1, color 33CCFFFF, background 000000AA, text "player ~g~TD~w~ right"
+line:FAKE textdraw 2048 layout 1280x720: font 3 scale 0.80 x 1.29 at (1200.0, 160.7), wrap x 200.0, centre size 100.0, orientation 2
+line:TextDraw set string: global textdraw|: "S11B updated~n~second line"
+line:TextDraw show: global textdraw|, font 4 at (50.0, 300.0)|color FF3366FF|text "LD_SPAC:white", sprite txd "LD_SPAC" texture "white"
+line:FAKE textdraw|layout 1280x720: sprite rect (100.0, 482.1)-(228.0, 585.0), text "LD_SPAC:white"
+line:TextDraw set string: player textdraw 0 (id 2048): "Press (FIRE) to fire" (cleaned like the old client)
+line:TextDraw set string: global textdraw|: "" (800 chars or more: empty like SA-MP)
+line:TextDraw hide: player textdraw 0 (id 2048)
+count:2:TextDraw hide: global textdraw
+line:FAKE textdraw 2048 hidden
+log:[TEST S11B] done

@@ -1,0 +1,7 @@
+# Fasa S12B, semakan log server open.mp (check_server_log.sh)
+# S12b: server nampak Test_D menumpang papan bergerak (GetPlayerSurfingObjectID = papan)
+1+ \[TEST S12B\] sequence started by /s12b
+1+ \[TEST S12B\] surfing object [0-9]* reported by the server
+0 \[TEST S12B\] step 10: the server never saw surfing
+2 \[TEST S12B\] OnObjectMoved: global object [0-9]* reached its target
+1+ \[TEST S12B\] done

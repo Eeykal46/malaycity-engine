@@ -1,0 +1,4 @@
+# Fasa S8D, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+line:passenger Test_D|drive-by on (sync 211 bit 6
+line:FAKE remote_driveby id|+ fire
+line:passenger Test_D|drive-by off (sync 211 bit 6

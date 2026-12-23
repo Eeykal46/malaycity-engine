@@ -1,0 +1,7 @@
+# Fasa S9I, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+on:[TEST_S9I]_walker:_open_the_parachute_now=anim:PARACHUTE:PARA_float:4@0.5
+on:[TEST_S9I]_walker:_nitro_now=carkeys:4:0.5@1.5
+line:GivePlayerWeapon 46 ammo 1
+log:FAKE anim self PARACHUTE:PARA_float for 4.0 s, weapon 46
+line:in vehicle|(model 520) as driver
+line:FAKE car keys 4 for 0.50 s (vehicle

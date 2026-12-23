@@ -1,0 +1,13 @@
+# Fasa S9F, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+on:[TEST_S9F]_walker:_fire_the_rocket_now=fire@0.5
+on:[TEST_S9F]_walker:_throw_the_grenade_now=hold:0.6@1
+on:[TEST_S9F]_walker:_throw_the_molotov_now=hold:0.3@1
+on:[TEST_S9F]_walker:_use_the_flamethrower_now=hold:2@0.5
+on:[TEST_S9F]_walker:_throw_the_satchel_now=hold:0.4@0.5
+on:[TEST_S9F]_walker:_press_the_detonator_now=hold:0.3@0.5
+log:FAKE aim 3.0 s + fire, weapon 35
+log:FAKE hold KEY_FIRE 0.6 s, weapon 16
+log:FAKE hold KEY_FIRE 0.3 s, weapon 18
+log:FAKE hold KEY_FIRE 2.0 s, weapon 37
+log:FAKE hold KEY_FIRE 0.4 s, weapon 39
+log:FAKE hold KEY_FIRE 0.3 s, weapon 40

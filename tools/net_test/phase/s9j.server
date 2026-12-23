@@ -1,0 +1,9 @@
+# Fasa S9J, semakan log server open.mp (check_server_log.sh)
+# S9j: kekunci hidraulik (hon KEY_CROUCH, KEY_ANALOG_*) MC_Walker + Test_D dalam Savanna sampai server
+1+ \[TEST S9J\] sequence started by /s9j
+2 \[TEST S9J\] keys: MC_Walker driver of model 567 pressed KEY_CROUCH
+1 \[TEST S9J\] keys: MC_Walker driver of model 567 pressed KEY_ANALOG_UP
+1 \[TEST S9J\] keys: MC_Walker driver of model 567 pressed KEY_ANALOG_LEFT
+1 \[TEST S9J\] keys: Test_D driver of model 567 pressed KEY_CROUCH
+1 \[TEST S9J\] keys: Test_D driver of model 567 pressed KEY_ANALOG_DOWN
+1+ \[TEST S9J\] done

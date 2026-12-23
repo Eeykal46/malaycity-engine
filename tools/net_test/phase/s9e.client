@@ -1,0 +1,13 @@
+# Fasa S9E (peluru pemain lain), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). MC_Walker tembak Test_D bila mesej "walker: shoot me now" ("hit": 206 jenis 1 +
+# GiveDamage; Test_D main semula peluru = TakeDamage), Test_D dalam Sultan + "walker: shoot the car now" ("hitcar":
+# 206 jenis 2, kenderaan Test_D). Kedua-dua client: InitGame lag compensation 1 sampai ke game (jambatan main semula
+# 206).
+%wait 20
+log:FAKE lag compensation 1
+line:bullet from MC_Walker (id|weapon 24, hit me (damage)
+line:FAKE remote_bullet from id|type 1|weapon 24, hurts me
+line:TakeDamage from MC_Walker (id|: 46.20, weapon 24, body part 3 (RPC 115 sent)
+line:bullet from MC_Walker (id|weapon 24, hit my vehicle|(vehicle damage)
+line:FAKE remote_bullet from id|type 2|weapon 24, hits my vehicle
+log:[TEST S9E] done

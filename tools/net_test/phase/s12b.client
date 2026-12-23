@@ -1,0 +1,17 @@
+# Fasa S12B (objek dilekat + menumpang objek), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). tong atas Sultan baru (AttachObjectToVehicle = CreateObject dengan kenderaan), tong
+# atas dinding bergerak (AttachObjectToObject), tong atas kepala (AttachObjectToPlayer RPC 75), Test_D dipindah atas
+# papan 19353 baring lalu papan bergerak 6 m: sync on-foot surf id 2000 + objek (server GetPlayerSurfingObjectID,
+# MC_Walker log Test_D surfing on object), papan berhenti = surfing henti.
+%wait 28
+line:CreateObject: id|attached to vehicle|offset (0.00, 0.00, 1.20), rot (0.0, 0.0, 90.0)
+line:FAKE object_attach id|to vehicle|offset 0.00 0.00 1.20, rot 0.0 0.0 90.0
+line:object|attached to vehicle
+line:CreateObject: id|attached to object|offset (0.00, 0.00, 2.00)|sync rotation
+line:FAKE object_attach id|to object|offset 0.00 0.00 2.00
+line:AttachObjectToPlayer: object|(you), offset (0.00, 0.00, 1.50)
+line:FAKE object_attach id|to player|(local ped), offset 0.00 0.00 1.50
+line:surfing: on object|(moving)|in on-foot sync (id 20
+line:FAKE surf_lock object|ped moved with it
+line:surfing: stopped on object|object stopped moving
+log:[TEST S12B] done

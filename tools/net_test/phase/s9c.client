@@ -1,0 +1,19 @@
+# Fasa S9C (kill feed), bot Test_D: satu argumen samp_test setiap baris (cara baca: tools/net_test/phase_test.sh).
+# SendDeathMessage (MC_Walker bunuh Test_D, Test_D bunuh MC_Walker, lemas, ikon 200 / 201), satu
+# SendDeathMessageToPlayer (Test_D sahaja), 3 mesej kosong (mangsa 1000), Test_D mati (OnPlayerDeath hantar). Fon ikon
+# senjata: Test_D ada fail palsu SAMP/fonts/gtaweap3.ttf (2053 bait, kepala TrueType), MC_Walker tiada.
+%wait 30
+line:kill feed: weapon font SAMP/fonts/gtaweap3.ttf (2053 bytes) sent to mcui
+line:UI wfont base64 2740 chars, decodes to 2053 bytes, same as the data file: yes
+line:mcui: weapon font loaded [2053], the kill feed shows SA-MP weapon icons
+line:UI kill {"k":"MC_Walker","kc":"FF2E4D","v":"Test_D","vc":"3EE6FF","r":31,"me":2}
+line:UI kill {"k":"Test_D","kc":"3EE6FF","v":"MC_Walker","vc":"FF2E4D","r":24,"me":1}
+line:UI kill {"k":"","kc":"FFFFFF","v":"Test_D","vc":"3EE6FF","r":53,"me":2}
+line:UI kill {"k":"","kc":"FFFFFF","v":"Test_D","vc":"3EE6FF","r":200,"me":2}
+line:UI kill {"k":"","kc":"FFFFFF","v":"MC_Walker","vc":"FF2E4D","r":201,"me":0}
+line:UI kill {"k":"MC_Walker","kc":"FF2E4D","v":"Test_D","vc":"3EE6FF","r":34,"me":2}
+count:3:UI kill {"e":1}
+count:3:DeathMessage: victim id 1000 not connected: empty line
+line:UI kill {"k":"","kc":"FFFFFF","v":"Test_D","vc":"3EE6FF","r":255,"me":2}
+line:DeathMessage: Test_D (id|, reason 255, no killer, you died -> kill feed
+log:[TEST S9C] done

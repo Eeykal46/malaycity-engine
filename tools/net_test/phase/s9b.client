@@ -1,0 +1,20 @@
+# Fasa S9B (peluru + rosak), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). Test_D "hit" (tembak MC_Walker: 206 + GiveDamage, MC_Walker terima peluru +
+# TakeDamage), "miss" (dinding), pasukan sama 3 = friendly fire ("hit" + "hurt" dilapor, tiada rosak), pasukan dibuang
+# ("hurt" kena).
+%wait 24
+on:[TEST_S9B]_step_2:=hit@1
+on:[TEST_S9B]_step_3:=miss@1
+on:[TEST_S9B]_step_4:=hit@1.5
+on:[TEST_S9B]_step_4:=hurt@3
+on:[TEST_S9B]_step_5:=hurt@1.5
+line:bullet sync sent (packet 206)|weapon 24, hit player MC_Walker (id
+line:GiveDamage to MC_Walker (id|: 46.20, weapon 24, body part 3 (RPC 115 sent)
+line:bullet sync sent (packet 206)|weapon 24, hit the world at
+line:my team: 255 -> 3 (SetPlayerTeam)
+line:friendly fire: MC_Walker (id|is in my team 3, no damage given (weapon 24
+line:friendly fire: MC_Walker (id|is in my team 3, no damage to me (weapon 0|RPC 115 sent
+line:FAKE damage from id|blocked by the team check, my health 100.0
+line:my team: 3 -> 255 (SetPlayerTeam)
+line:TakeDamage from MC_Walker (id|: 3.30, weapon 0, body part 3 (RPC 115 sent)
+log:[TEST S9B] done

@@ -1,0 +1,26 @@
+# Fasa S8E (keretapi), bot Test_D: satu argumen samp_test setiap baris (cara baca: tools/net_test/phase_test.sh).
+# keretapi. Test_D /s8e: Brown Streak AddStaticVehicleEx (server 4 id), client cipta 3 gerabak 570 sendiri (id +
+# 1..3), Test_D pandu ("drive": laju landasan dalam sync 200), keluar ("exit": lompat 2.5 m tanpa RPC 154), penumpang
+# gerabak 1 sementara MC_Walker pandu (mesej "walker: drive the train now"), RemovePlayerFromVehicle, DestroyVehicle =
+# keretapi + gerabak dibuang. Server semak 4 id, jarak keretapi, tiada OnPlayerExitVehicle.
+%wait 44
+on:[TEST_S8E]_step_2:=drive@2
+on:[TEST_S8E]_step_4:=exit@1
+line:train|(model 538): carriages|(model 570) created by the client with the locomotive|(3 of 3)
+line:FAKE vehicle_create id|model 538: mission train type 5, 3 carriages behind
+count:3:FAKE train_carriage
+line:train|: camera behind the train (GTA would switch to its cinematic train camera)
+line:FAKE train_camera vehicle
+line:in vehicle|(model 538) as driver
+line:train|moving: train speed 0.100 sent in the in-car sync (packet 200)
+line:exit train|: jumped out 2.5 m beside it (no RPC 154, like SA-MP)
+line:FAKE train exit: out of vehicle
+line:left train|: camera behind the player again
+line:StreamInVehicle id|model 570: train carriage already created with its locomotive, kept
+line:in vehicle|(model 570) as passenger, seat 1
+line:in-car sync from MC_Walker (id|: train|moving, train speed 0.100
+line:FAKE remote_train id|train speed 0.100
+count:2:jumped out 2.5 m beside it (no RPC 154, like SA-MP)
+line:StreamOutVehicle id|: train removed with its carriages
+line:FAKE train|removed with|carriages
+log:[TEST S8E] done

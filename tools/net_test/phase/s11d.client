@@ -1,0 +1,26 @@
+# Fasa S11D (gambar model), bot Test_D: satu argumen samp_test setiap baris (cara baca: tools/net_test/phase_test.sh).
+# gambar model fon 5 (medan RPC 134: model, putaran, zum, warna kenderaan): ped 105, Infernus 3 / 1, M4 textdraw
+# pemain (latar alfa 0), papar semula = model / warna / zum baru (Sultan), gerabak 570 = enjin 538 (R5), bot 452, ped
+# pusing 180, model 74 (tiada gambar), 19300 (game palsu tiada maklumat, tanda soal 18631 pun tiada = tiada gambar),
+# tukar teks fon 5 (gambar kekal: tiada pelan baru, R5 SetText), sorok, buang. Game palsu log pelan pemetaan R5 teras
+# + kotak 1280 x 720.
+%wait 42
+line:TextDraw show: global textdraw|, font 5 at (40.0, 140.0)|background 222222FF|, model 105 preview: rotation (-16.0, 0.0, -55.0), zoom 1.00, vehicle colours -1 / -1
+line:FAKE textdraw|layout 1280x720: model preview rect (80.0, 225.0)-(320.0, 466.1)
+line:FAKE textdraw|model preview plan: ped model 105, rotation (-16.0, 0.0, -55.0), zoom 1.00, colours -1 / -1
+line:TextDraw show: global textdraw|, font 5 at (200.0, 140.0)|, model 411 preview: rotation (-20.0, 0.0, -45.0), zoom 1.00, vehicle colours 3 / 1
+line:FAKE textdraw|layout 1280x720: model preview rect (400.0, 225.0)-(720.0, 466.1)
+line:FAKE textdraw|model preview plan: vehicle model 411, rotation (-20.0, 0.0, -45.0), zoom 1.00, colours 3 / 1
+line:TextDraw show: player textdraw 0 (id 2048), font 5 at (400.0, 140.0)|background 00000000|, model 356 preview: rotation (0.0, 0.0, 90.0), zoom 1.00
+line:FAKE textdraw 2048 layout 1280x720: model preview rect (800.0, 225.0)-(1040.0, 466.1)
+line:FAKE textdraw 2048 model preview plan: object model 356, rotation (0.0, 0.0, 90.0), zoom 1.00
+line:FAKE textdraw|model preview plan: vehicle model 560, rotation (-20.0, 0.0, -45.0), zoom 0.80, colours 0 / 1
+line:FAKE textdraw|model preview plan: vehicle model 538: train carriage 570 drawn as engine 538 like SA-MP, rotation (-20.0, 0.0, -45.0), zoom 1.00
+line:FAKE textdraw|model preview plan: vehicle model 452, rotation (-20.0, 0.0, -45.0), zoom 1.00, colours 0 / 1
+line:FAKE textdraw|model preview plan: ped model 105, rotation (0.0, 0.0, 180.0), zoom 1.00
+line:FAKE textdraw 2048 model preview plan: none model 74: SA-MP draws no preview for this model id
+line:FAKE textdraw 2048 model preview plan: none model 18631: object 18631 (SA-MP question mark) has no model info (SAMP.ide): nothing drawn
+line:TextDraw set string: global textdraw|: "S11D"
+log:FAKE textdraw 2048 hidden
+log:[TEST S11D] done
+exact:9:FAKE textdraw |model preview plan:

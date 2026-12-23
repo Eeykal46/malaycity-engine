@@ -54,6 +54,8 @@
 //   semakan S15: order:<a>|<b> (baris pertama dengan a muncul sebelum baris pertama dengan b)
 //   semakan S19: burst:<n>:<teks> (tepat n baris log, semua dalam 0.1 s) | chatlog:<teks> (dalam SAMP/chatlog.txt bot)
 //   semakan S20: cfgfile:<kunci=nilai> (baris penuh dalam SAMP/sa-mp.cfg bot selepas app ditutup)
+//               | exact:<n>:<a>|<b>|... (tepat n baris log yang mengandungi semua bahagian)
+//               | file:<nama>:<a>|<b>|... (satu baris dalam fail SAMP/<nama> bot mengandungi semua bahagian)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
 //        kali seterusnya: SPAWN. Selang 1.5 s. bot_spawn: terus SPAWN kelas 0 (S3). walk: game palsu hantar sync
 //        on-foot berjalan dalam bulatan 3 m (S3, pemain lain nampak bot bergerak).
@@ -582,8 +584,8 @@ void run_triggers()
     }
 }
 
-// satu baris log yang mengandungi semua bahagian "a|b|c"
-bool has_all(const std::string &value)
+// "a|b|c": baris yang mengandungi semua bahagian
+std::vector<std::string> parts_of(const std::string &value)
 {
     std::vector<std::string> parts;
     for (size_t from = 0;;)
@@ -591,19 +593,27 @@ bool has_all(const std::string &value)
         const size_t bar = value.find('|', from);
         parts.push_back(value.substr(from, bar == std::string::npos ? std::string::npos : bar - from));
         if (bar == std::string::npos)
-            break;
+            return parts;
         from = bar + 1;
     }
+}
+
+bool contains_all(const std::string &line, const std::vector<std::string> &parts)
+{
+    for (const std::string &part : parts)
+        if (line.find(part) == std::string::npos)
+            return false;
+    return true;
+}
+
+size_t count_all(const std::string &value)
+{
+    const std::vector<std::string> parts = parts_of(value);
     std::lock_guard<std::mutex> k(Lock);
+    size_t n = 0;
     for (const std::string &l : Log)
-    {
-        bool all = true;
-        for (const std::string &part : parts)
-            all = all && l.find(part) != std::string::npos;
-        if (all)
-            return true;
-    }
-    return false;
+        n += contains_all(l, parts);
+    return n;
 }
 
 bool check(const std::string &s)
@@ -657,9 +667,28 @@ bool check(const std::string &s)
     if (kind == "log")
         return has_line(value);
     if (kind == "line")
-        return has_all(value);  // satu baris log yang mengandungi semua bahagian "a|b|c"
+        return count_all(value) > 0;  // satu baris log yang mengandungi semua bahagian "a|b|c"
     if (kind == "none")
-        return !has_all(value);  // S9c: TIADA baris log yang mengandungi semua bahagian "a|b|c"
+        return count_all(value) == 0;  // S9c: TIADA baris log yang mengandungi semua bahagian "a|b|c"
+    if (kind == "exact" || kind == "file")
+    {
+        // exact:<n>:<a>|<b> = tepat n baris log; file:<nama>:<a>|<b> = satu baris dalam SAMP/<nama> bot
+        const size_t u = value.find(':');
+        if (u == std::string::npos)
+            return false;
+        const std::string rest = value.substr(u + 1);
+        if (kind == "exact")
+            return count_all(rest) == (size_t)atoi(value.c_str());
+        const std::vector<std::string> parts = parts_of(rest);
+        FILE *f = fopen((DataFolder + "SAMP/" + value.substr(0, u)).c_str(), "rb");
+        char line[1024];
+        bool found = false;
+        while (f && !found && fgets(line, sizeof(line), f))
+            found = contains_all(line, parts);
+        if (f)
+            fclose(f);
+        return found;
+    }
     if (kind == "order")
     {
         // order:<a>|<b> = baris pertama yang mengandungi a muncul sebelum baris pertama yang mengandungi b

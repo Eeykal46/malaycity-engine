@@ -1,0 +1,18 @@
+# Fasa S9F (projektil + flamethrower pemain lain), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). MC_Walker ikut mesej "walker: ...": RPG ("fire" = bidik + tembak), bom tangan /
+# molotov / satchel ("hold:<s>" = KEY_FIRE ditahan), flamethrower (hold 2 s), detonator (hold 0.3 s); Test_D nampak
+# tekan / lepas / sembur / letup dan game palsu terima remote_throw / remote_spray / remote_detonate.
+%wait 26
+line:MC_Walker (id|aims weapon 35 and fires
+line:MC_Walker (id|with weapon 16: KEY_FIRE pressed (arm up)
+line:MC_Walker (id|with weapon 16: KEY_FIRE released after
+line:FAKE remote_throw id|weapon 16: arm up (throw task)
+line:FAKE remote_throw id|weapon 16: released, GTA projectile thrown
+line:MC_Walker (id|with weapon 18: KEY_FIRE released after
+line:MC_Walker (id|sprays weapon 37 (KEY_FIRE held)
+line:FAKE remote_spray id|weapon 37 on
+line:FAKE remote_spray id|weapon 37 off
+line:MC_Walker (id|with weapon 39: KEY_FIRE released after
+line:MC_Walker (id|detonator #1 (KEY_FIRE pressed): his satchel charges explode
+line:FAKE remote_detonate id|only his satchel charges explode
+log:[TEST S9F] done

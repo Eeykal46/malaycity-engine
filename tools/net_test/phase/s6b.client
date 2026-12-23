@@ -1,0 +1,29 @@
+# Fasa S6B (pemain lain dalam kenderaan), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). pemain lain dalam kenderaan. MC_Walker (bot) nampak Test_D semasa S6a, Test_D nampak
+# MC_Walker semasa /s6b: sync 200 = ped duduk pemandu + kenderaan ikut sync (kekunci, nyawa kenderaan), sync 211 =
+# kerusi penumpang, sync 207 = keluar terus, RPC 26 / 154 dari server = task naik / keluar dengan animasi (game palsu:
+# task 1.5 s / 1 s). Server semak keadaan MC_Walker (pemandu, nyawa Sultan 600, penumpang kerusi 1, atas kaki,
+# OnPlayerEnterVehicle / OnPlayerExitVehicle MC_Walker). /s6b, urutan ~41 s: server letak MC_Walker dalam Sultan
+# (pemandu, pandu bila mesej "walker: drive now"), nyawa 600, kerusi penumpang, RemovePlayerFromVehicle, naik + keluar
+# sendiri (mesej "walker: enter now" / "exit now"); Test_D nampak semua.
+%wait 48
+log:command sent: /s6b
+line:in-car sync from MC_Walker (id|vehicle 2
+line:MC_Walker (id|put in vehicle 2 (model 560) as driver (sync 200)
+line:FAKE remote_put_in_vehicle id|vehicle 2 seat 0
+line:FAKE remote_incar id|vehicle 2|keys 8
+line:FAKE remote vehicle 2 health 600 (sync 200)
+line:passenger sync from MC_Walker (id|vehicle 2 seat 1
+line:MC_Walker (id|put in vehicle 2 (model 560) as passenger, seat 1 (sync 211)
+line:FAKE remote_put_in_vehicle id|vehicle 2 seat 1
+line:FAKE remote_passenger id
+line:MC_Walker (id|on foot again (sync 207): out of vehicle 2
+line:FAKE remote_remove_from_vehicle id|vehicle 2
+line:special action of MC_Walker|-> ENTER_VEHICLE
+line:MC_Walker (id|enters vehicle 2 (model 560) as driver: enter animation
+line:FAKE remote_enter_vehicle id|vehicle 2 as driver
+line:FAKE remote id|seated in vehicle 2 seat 0 (enter task done)
+line:MC_Walker (id|exits vehicle 2: exit animation
+line:FAKE remote_exit_vehicle id|vehicle 2
+line:FAKE remote id|out of vehicle 2 (exit task done)
+log:[TEST S6B] done

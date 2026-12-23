@@ -1,0 +1,10 @@
+# Fasa S9B, semakan log server open.mp (check_server_log.sh)
+# S9b: peluru Test_D kena MC_Walker 2 kali (kedua dalam pasukan sama) + dinding, tumbukan MC_Walker 2 kali
+# (pertama dalam pasukan sama). Audit 22 Dis: pasukan sama tetap dilapor dengan RPC 115 (SA-MP 0.3.7), rosak
+# dibatalkan dalam game sahaja, jadi setiap panggilan balik tepat 2 kali
+2+ \[TEST S9B\] OnPlayerWeaponShot: Test_D weapon 24 hit type 1 id [0-9]* (MC_Walker)
+1+ \[TEST S9B\] OnPlayerWeaponShot: Test_D weapon 24 hit type 0 id [-0-9]* (-)
+2 \[TEST S9B\] OnPlayerGiveDamage: Test_D -> MC_Walker 46.2 weapon 24 body part 3
+2 \[TEST S9B\] OnPlayerTakeDamage: MC_Walker from Test_D 46.2 weapon 24 body part 3
+2 \[TEST S9B\] OnPlayerTakeDamage: Test_D from MC_Walker 3.3 weapon 0 body part 3
+1+ \[TEST S9B\] done

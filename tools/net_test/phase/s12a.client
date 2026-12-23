@@ -1,0 +1,29 @@
+# Fasa S12A (objek), bot Test_D: satu argumen samp_test setiap baris (cara baca: tools/net_test/phase_test.sh). objek
+# pemain 1337, 19353 (objek SA-MP), 20001 (tiada maklumat) + 411 (model kenderaan) = tanda soal 18631,
+# SetPlayerObjectPos + Rot 45, MovePlayerObject 4 m 2 m/s, naik 2 m 1 m/s sambil pusing ke 90 (slerp), gelongsor 20 m
+# dihenti selepas 2 s (StopPlayerObject), dinding Rot x 90, objek global naik 3 m 1.5 m/s, buang semua. Game palsu log
+# cipta / letak / buang (heading dari paksi forward). Server cetak OnPlayerObjectMoved (tepat 2: gerakan dihenti tiada
+# panggilan) + OnObjectMoved.
+%wait 30
+line:CreateObject: id|, model 1337 at (|, rot (0.0, 0.0, 0.0)
+line:CreateObject: id|, model 19353 at (|, rot (0.0, 0.0, 90.0)
+line:FAKE object_create model 19353|up z 1.00, heading 90.0
+line:model 20001 has no model info, question mark 18631 instead (like SA-MP)
+line:model 411 is a ped / vehicle model, question mark 18631 instead (like SA-MP)
+count:2:FAKE object_create model 18631
+line:SetObjectPosition: id|at (
+line:SetObjectRotation: id|to (0.0, 0.0, 45.0)
+line:FAKE object_place id|up z 1.00, heading 45.0
+line:MoveObject: id|at 2.00 m/s (2.0 s)
+line:MoveObject: id|at 1.00 m/s (2.0 s), turning to (0.0, 0.0, 90.0)
+line:MoveObject: id|reached|with its target rotation
+line:FAKE object_place id|up z 1.00, heading 90.0
+line:MoveObject: id|at 2.00 m/s (10.0 s)
+line:StopObject: id|stopped at (
+line:SetObjectRotation: id|to (90.0, 0.0, 0.0)
+line:FAKE object_place id|up z 0.00
+line:MoveObject: id|at 1.50 m/s (2.0 s)
+count:3: reached (
+line:DestroyObject: id|(0 objects left)
+line:FAKE object_destroy id|(0 objects in the GTA pool)
+log:[TEST S12A] done

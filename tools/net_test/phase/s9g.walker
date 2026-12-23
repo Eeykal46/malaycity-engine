@@ -1,0 +1,13 @@
+# Fasa S9G, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+line:vehicle weapons of Test_D (id|model 425 guns on (KEY_ACTION held)
+line:FAKE remote_vehicle_fire id|: guns on
+line:FAKE vehicle guns of id|: hit me
+line:TakeDamage from Test_D (id|: 9.90, weapon 38, body part 3 (RPC 115 sent)
+line:vehicle weapons of Test_D (id|model 425 fires a rocket (KEY_FIRE pressed)
+line:FAKE remote_vehicle_fire id|: rocket
+line:vehicle weapons of Test_D (id|model 520 fires a flare (KEY_FIRE pressed)
+line:FAKE remote_vehicle_fire id|: flare
+line:vehicle weapons of Test_D (id|model 520 fires a heat-seeking missile (KEY_ACTION pressed, target locked by KEY_HANDBRAKE)
+line:FAKE remote_vehicle_fire id|: missile heat-seeking (locked)
+line:vehicle weapons of Test_D (id|model 520 fires a missile (KEY_ACTION pressed, no lock)
+line:FAKE remote_vehicle_fire id|: missile unguided

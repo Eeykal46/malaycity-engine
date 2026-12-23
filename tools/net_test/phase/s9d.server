@@ -1,0 +1,12 @@
+# Fasa S9D, semakan log server open.mp (check_server_log.sh)
+# S9d: tumbukan pemain lain (rosak dikira di telefon mangsa = TakeDamage, penyerang = GiveDamage, tepat sekali
+# setiap arah) + drive-by pemandu (kekunci LOOK_LEFT + FIRE sampai server, peluru kena MC_Walker)
+1+ \[TEST S9D\] sequence started by /s9d
+1 \[TEST S9B\] OnPlayerTakeDamage: Test_D from MC_Walker 9.9 weapon 5 body part 3
+1 \[TEST S9B\] OnPlayerGiveDamage: MC_Walker -> Test_D 9.9 weapon 5 body part 3
+1 \[TEST S9B\] OnPlayerGiveDamage: Test_D -> MC_Walker 3.3 weapon 0 body part 3
+1 \[TEST S9B\] OnPlayerTakeDamage: MC_Walker from Test_D 3.3 weapon 0 body part 3
+1 \[TEST S9B\] OnPlayerGiveDamage: Test_D -> MC_Walker 9.9 weapon 28 body part 3
+1 \[TEST S9B\] OnPlayerTakeDamage: MC_Walker from Test_D 9.9 weapon 28 body part 3
+1+ \[TEST S9D\] OnPlayerKeyStateChange: Test_D drive-by keys LOOK_LEFT + FIRE as the driver, weapon 28
+1+ \[TEST S9D\] done

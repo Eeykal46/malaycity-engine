@@ -1,0 +1,7 @@
+# Fasa S8C, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+on:[TEST_S8C]_walker:_drive_now=drive@1
+line:Test_D (id|surfing on vehicle 2, offset (
+line:FAKE remote_surf id|vehicle 2 offset
+line:FAKE remote_surf id|shown on vehicle 2 at
+line:surfing: on vehicle 2 (model 560, has a driver)
+line:FAKE surf_lock vehicle 2: ped moved with it

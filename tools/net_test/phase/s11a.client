@@ -1,0 +1,37 @@
+# Fasa S11A (teks skrin, masa, cuaca), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). GameText gaya 0-6 (RPC 73; komponen Fixes open.mp tak dimuat di CI, jadi GameText tak
+# jadi textdraw), token ~k~ jadi (FIRE), tilde ganjil, ruang hujung, teks 201 aksara + gaya 9 diabaikan, SetPlayerTime
+# 22:30 + cuaca 8 terus, jam hidup + cuaca 1 beransur, jam mati (tahan 22:30, jam palsu tak berjalan), skrin lebar
+# hidup / mati (native open.mp, MC_OPENMP), 12:00.
+%wait 42
+line:world follows InitGame: hour|HUD clock hidden|weather
+line:FAKE world_weather|now
+line:GameText: style 0, 2000 ms: "~g~S11A ~w~style 0"
+line:FAKE game_text style 0, 2000 ms: ~g~S11A ~w~style 0
+line:GameText: style 1, 2000 ms: "~g~S11A ~w~style 1"
+line:FAKE game_text style 1, 2000 ms: ~g~S11A ~w~style 1
+line:GameText: style 2, 2000 ms: "~g~S11A ~w~style 2"
+line:FAKE game_text style 2, 2000 ms: ~g~S11A ~w~style 2
+line:GameText: style 6, 2000 ms: "~g~S11A ~w~style 6"
+line:FAKE game_text style 6, 2000 ms: ~g~S11A ~w~style 6
+line:GameText: style 3, 2000 ms: "Press (FIRE) to shoot" (cleaned like the old client)
+line:FAKE game_text style 3, 2000 ms: Press (FIRE) to shoot
+line:GameText: style 4, 2000 ms: "odd tilde ~r~red  end" (cleaned like the old client)
+line:GameText: style 5, 2000 ms: "trailing spaces" (cleaned like the old client)
+line:GameText ignored: text 201 chars (more than 200, like SA-MP)
+line:GameText ignored: style 9 (GTA has styles 0-7)
+line:SetPlayerTime: 22:30 (held, clock off)
+line:FAKE world_time 22:30
+line:SetPlayerWeather: 8, now (clock off)
+line:FAKE world_weather 8 now
+line:TogglePlayerClock: on (HUD clock shown, time passes 1 minute per second)
+line:SetPlayerWeather: 1, gradually (clock on)
+line:FAKE world_weather 1 gradually
+line:TogglePlayerClock: off (HUD clock hidden, time held at 22:30)
+line:ToggleWidescreen: on (black bars, GTA HUD hidden)
+line:FAKE widescreen on
+line:ToggleWidescreen: off
+line:FAKE widescreen off
+line:SetPlayerTime: 12:00 (held, clock off)
+line:FAKE world_time 12:00
+log:[TEST S11A] done

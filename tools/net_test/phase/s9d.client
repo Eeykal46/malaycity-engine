@@ -1,0 +1,21 @@
+# Fasa S9D (tumbukan + drive-by pemandu), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). MC_Walker hayun kayu besbol bila mesej "walker: swing the bat now" ("swing": KEY_FIRE
+# 207, Test_D nampak serangan jarak dekat = rosak + TakeDamage), Test_D tumbuk dia ("swing" lepas langkah 3), Test_D
+# pandu Greenwood + Micro Uzi, drive-by kiri ("driveby:left" lepas langkah 5: KEY_LOOK_LEFT + KEY_FIRE 200).
+%wait 26
+on:[TEST_S9D]_step_3:=swing@1
+on:[TEST_S9D]_step_5:=driveby:left@1
+line:MC_Walker (id|melee attack #|with weapon 5 (KEY_FIRE pressed)
+line:FAKE remote_melee id|weapon 5: attack, hits me
+line:MC_Walker (id|melee attack #|with weapon 5 (fighting style move)
+line:FAKE remote_melee id|weapon 5: style attack while aiming
+line:MC_Walker (id|blocks punches
+line:FAKE remote_melee_hold id|: block
+line:MC_Walker (id|stops blocking
+line:FAKE remote_melee_hold id|: released
+line:TakeDamage from MC_Walker (id|: 9.90, weapon 5, body part 3 (RPC 115 sent)
+line:FAKE swing weapon 0 at remote player|: hits
+line:GiveDamage to MC_Walker (id|: 3.30, weapon 0, body part 3 (RPC 115 sent)
+line:FAKE driver drive-by left (vehicle|weapon 28)
+line:GiveDamage to MC_Walker (id|: 9.90, weapon 28, body part 3 (RPC 115 sent)
+log:[TEST S9D] done

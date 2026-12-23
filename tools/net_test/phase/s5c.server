@@ -1,0 +1,11 @@
+# Fasa S5C, semakan log server open.mp (check_server_log.sh)
+# S5c di pihak server: senjata + peluru dari paket 204 (peluru Desert Eagle turun selepas tembak), mod kamera
+# bidik dari 203, sasaran kunci dari 204, senjata di tangan dari 207; MC_Walker bidik dengan M4
+1+ \[TEST S5C\] sequence started by /s5c
+1+ \[TEST S5C\] step 2: server sees weapon 24 ammo [1-4][0-9] in slot 2, armed 24, aimed: camera mode 53, target [0-9]* (MC_Walker)
+1+ \[TEST S5C\] step 3: server sees weapon 31 ammo 200 in slot 5, armed 31, aimed: camera mode 53
+1+ \[TEST S5C\] step 4: server sees weapon 24 ammo [1-4][0-9] in slot 2, armed 24,
+1+ \[TEST S5C\] step 5: server sees weapon 31 ammo 30 in slot 5
+1+ \[TEST S5C\] step 6: server sees weapon 0 ammo 0 in slot 5, armed 0,
+1+ \[TEST S5C\] step 8: walker camera mode 53 seen while aiming, weapon 31
+1+ \[TEST S5C\] done

@@ -1,0 +1,27 @@
+# Fasa S3 (pemain lain), bot Test_D: satu argumen samp_test setiap baris (cara baca: tools/net_test/phase_test.sh).
+# bot MC_Walker (ganti NPC laptop) berjalan dalam bulatan, Test_D spawn CLASS 01 (urutan S3 skrip): StreamIn /
+# StreamOut, sync on-foot 207 dua hala, stats 205, warna, pasukan, nama, nametag, skin pemain lain, dunia maya.
+# MC_Walker: terus SPAWN kelas 0, game palsu jalan bulatan 3 m (skrip kenal nama ini sebagai pemain lain, tiada
+# urutan). Test_D masuk 3 s kemudian, SPAWN kelas 0 = urutan S3 (12 langkah setiap 5 s, kira-kira 65 s). Dunia maya:
+# server 0.3.7 tak hantar RPC 48 (0.3.DL sahaja), kesannya StreamOut + StreamIn kali kedua.
+%auto
+%wait 0
+log:on-foot sync: first packet sent
+log:stats: money 500
+log:StreamIn: MC_Walker (id
+log:on-foot sync from MC_Walker
+fake:remote_create id
+fake:remote_moved id
+line:SetPlayerColor: MC_Walker|FF3355FF
+line:SetPlayerTeam:|team 5
+line:SetPlayerName: id|"MC_Walker" -> "MC_Runner"
+line:SetPlayerName: id|"MC_Runner" -> "MC_Walker"
+line:ShowPlayerNameTagForPlayer:|hidden
+line:ShowPlayerNameTagForPlayer:|shown
+line:SetPlayerSkin id|skin 102: other player
+line:FAKE remote_skin id|skin 102
+log:StreamOut: MC_Walker (id
+count:2:StreamIn: MC_Walker (id
+line:SetPlayerColor: MC_Walker|33CCFF00
+line:FAKE remote_color id|33CCFF00
+line:FAKE remote_skin id|skin 106

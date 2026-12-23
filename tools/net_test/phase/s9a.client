@@ -1,0 +1,13 @@
+# Fasa S9A (mati + letupan), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). Test_D mati ("shotby" = pembunuh MC_Walker).
+%wait 28
+on:[TEST_S9A]_step_1:=shotby@1
+log:FAKE shot by remote player
+log:RPC 53 sent (reason 24, killer MC_Walker
+line:CreateExplosion type 12|radius 2.0
+log:FAKE explosion type 12
+log:EnableStuntBonusForPlayer: off
+log:EnableStuntBonusForPlayer: on
+log:[TEST S9A] done
+line:zone names (GTA area names): hidden (server EnableZoneNames 1)
+log:FAKE zone_names off

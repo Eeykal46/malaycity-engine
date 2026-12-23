@@ -1,0 +1,11 @@
+# Fasa S9F, semakan log server open.mp (check_server_log.sh)
+# S9f: KEY_FIRE MC_Walker dengan setiap senjata projektil / kawasan sampai server (letupan + api = game setiap
+# pemain, tiada paket)
+1+ \[TEST S9F\] sequence started by /s9f
+1+ \[TEST S9F\] OnPlayerKeyStateChange: MC_Walker KEY_FIRE down with weapon 35
+1+ \[TEST S9F\] OnPlayerKeyStateChange: MC_Walker KEY_FIRE down with weapon 16
+1+ \[TEST S9F\] OnPlayerKeyStateChange: MC_Walker KEY_FIRE down with weapon 18
+1+ \[TEST S9F\] OnPlayerKeyStateChange: MC_Walker KEY_FIRE down with weapon 37
+1+ \[TEST S9F\] OnPlayerKeyStateChange: MC_Walker KEY_FIRE down with weapon 39
+1+ \[TEST S9F\] OnPlayerKeyStateChange: MC_Walker KEY_FIRE down with weapon 40
+1+ \[TEST S9F\] done

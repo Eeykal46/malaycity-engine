@@ -1,0 +1,8 @@
+# Fasa S3, semakan log server open.mp (check_server_log.sh)
+# S3 di pihak server: bot dikenal sebagai pemain lain, urutan habis, sync + paket 205 Test_D sampai
+1+ \[TEST S3\] walker MC_Walker joined (id [0-9]*, test bot)
+1+ \[TEST S3\] walker MC_Walker spawned
+1+ \[TEST S3\] test sequence started
+1+ \[TEST S3\] step 9:
+1+ \[TEST S3\] step 10: your sync: id [0-9]* at .*, money 500,
+1+ \[TEST S3\] done

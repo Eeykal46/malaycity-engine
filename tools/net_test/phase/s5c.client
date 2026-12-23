@@ -1,0 +1,38 @@
+# Fasa S5C (bidik + senjata), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). Test_D /s5c (GivePlayerWeapon / SetPlayerArmedWeapon / SetPlayerAmmo /
+# ResetPlayerWeapons, bot bidik + tembak: aim 203 mod kamera 53, senarai senjata 204 dengan peluru turun + sasaran
+# kunci) + MC_Walker pegang M4 / Desert Eagle, bidik, tembak (Test_D nampak lewat 207 + 203). Server semak
+# GetPlayerWeaponData / GetPlayerCameraMode / GetPlayerTargetPlayer. /s5c, urutan ~51 s: Test_D tembak (langkah 1) +
+# bidik (langkah 2), MC_Walker bidik / tembak bila skrip hantar mesej "walker: ..." (langkah 7-9).
+%wait 58
+on:[TEST_S5C]_step_1:=fire@2
+on:[TEST_S5C]_step_2:=aim@2
+log:command sent: /s5c
+log:GivePlayerWeapon 24 ammo 50
+log:FAKE give_weapon 24 ammo 50
+line:weapons update sent (packet 204)|2:24/50
+log:FAKE aim 3.0 s + fire, weapon 24
+line:aim sync sent (packet 203): camera mode 53 (aiming)
+log:GivePlayerWeapon 31 ammo 200
+log:FAKE aim 4.0 s, weapon 31
+log:SetPlayerArmedWeapon 24
+log:FAKE armed_weapon 24
+log:SetPlayerAmmo weapon 31 ammo 30
+log:FAKE weapon_ammo 31 ammo 30
+log:ResetPlayerWeapons
+log:FAKE clear_weapons
+line:weapons update sent (packet 204)|2 slots changed, weapons none
+line:MC_Walker (id|holds weapon 31
+line:FAKE remote_weapon id|weapon 31
+line:aim sync from MC_Walker|camera mode 53 (aiming)
+line:MC_Walker (id|aims weapon 31
+line:FAKE remote_aim id|aiming 1 firing 0 point
+line:MC_Walker (id|aims weapon 31 and fires
+line:FAKE remote_aim id|aiming 1 firing 1 point
+line:MC_Walker (id|reloads weapon
+line:FAKE remote_weapon_state id|reloading
+line:MC_Walker (id|holds weapon 24
+line:MC_Walker (id|aims weapon 24 and fires
+line:MC_Walker (id|stops aiming
+line:MC_Walker (id|holds weapon 0
+log:[TEST S5C] done

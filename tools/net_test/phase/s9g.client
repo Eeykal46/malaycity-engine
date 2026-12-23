@@ -1,0 +1,16 @@
+# Fasa S9G (senjata pesawat), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). Test_D pandu Hunter ("carkeys:1:1.5" senapang, "carkeys:4:0.15" roket) dan Hydra
+# (flare, kunci KEY_HANDBRAKE 2.4 s + KEY_ACTION = pencari haba, KEY_ACTION tanpa kunci); MC_Walker 30 m depan nampak
+# niat tembak (vehicle_weapons.cpp) + game palsu remote_vehicle_fire, senapang kena dia = TakeDamage 38.
+%wait 32
+on:[TEST_S9G]_step_2:=carkeys:1:1.5@1
+on:[TEST_S9G]_step_3:=carkeys:4:0.15@1
+on:[TEST_S9G]_step_5:=carkeys:4:0.15@1
+on:[TEST_S9G]_step_6:=carkeys:128:2.4@0.5
+on:[TEST_S9G]_step_6:=carkeys:1:0.15@2.5
+on:[TEST_S9G]_step_7:=carkeys:1:0.15@1
+line:FAKE car keys 1 for 1.50 s (vehicle
+count:2:FAKE car keys 4 for 0.15 s (vehicle
+line:FAKE car keys 128 for 2.40 s (vehicle
+count:2:FAKE car keys 1 for 0.15 s (vehicle
+log:[TEST S9G] done

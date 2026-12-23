@@ -1,0 +1,4 @@
+# Fasa S9A, semakan log server open.mp (check_server_log.sh)
+# S9a: Test_D mati dengan pembunuh MC_Walker (RPC 53 penuh), letupan + stunt bonus
+1+ \[TEST S9A\] OnPlayerDeath: Test_D killed by MC_Walker, reason 24
+1+ \[TEST S9A\] done

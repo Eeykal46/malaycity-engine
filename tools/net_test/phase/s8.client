@@ -1,0 +1,41 @@
+# Fasa S8 (mod kenderaan + bengkel), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). mod kenderaan. Test_D /s8: Savanna warna 128 / 200 + addsiren (StreamIn: siren masa
+# dicipta, warna 0-255), AddVehicleComponent / ChangeVehiclePaintjob / ChangeVehicleColor (RPC 96 dari server),
+# RemoveVehicleComponent (RPC 57), dunia maya 10 -> 0 (StreamIn dengan komponen + paintjob + warna badan), Test_D
+# pandu + MC_Walker penumpang ke Loco Low Co, bot "modshop" (event skrip carmod1 09C6 palsu): RPC 96 keluar =
+# OnEnterExitModShop / OnVehicleMod (1009 ditolak skrip: RPC 57 ke Test_D) / OnVehiclePaintjob / OnVehicleRespray.
+# MC_Walker (penumpang) nampak mod + masuk / keluar bengkel (interior 2 + kawalan mati / hidup, macam R5). /s8, urutan
+# ~35 s: Savanna + mod dari server (langkah 1-5), Test_D pandu + MC_Walker penumpang (6), Loco Low Co penumpang (7)
+# lalu pemandu + bot "modshop" (8), tunggu keluar bengkel (9).
+%wait 44
+on:[TEST_S8]_step_8:=modshop@2
+log:FAKE vehicle_dot id 1 on
+log:FAKE vehicle_dot id 2 off
+line:PutPlayerInVehicle 4 seat 0
+log:vehicle 4: we drive it, it can be damaged (invulnerable off)
+log:FAKE vehicle_proofs id 4 invulnerable 0
+line:FAKE vehicle_engine_lights id 4 engine 1 lights game
+log:vehicle 4: invulnerable again (not driven by us)
+log:command sent: /s8
+line:StreamInVehicle id|model 567|colors 128/200
+line:FAKE vehicle_create id|model 567 siren
+line:(model 567): component 1010 added (ScmEvent)
+line:(model 567): component 1087 added (ScmEvent)
+line:(model 567): component 1079 added (ScmEvent)
+line:paintjob 1 set (ScmEvent)
+line:colors 135/240 (ScmEvent)
+line:FAKE vehicle_colours id|colors 135/240
+line:RemoveVehicleComponent: vehicle|component 1087 removed
+line:FAKE vehicle_remove_component id|component 1087
+line:StreamInVehicle id|mods: 2 components, paintjob 1, body colors 135/240, siren 1
+line:(model 567): component 1079 added (StreamIn)
+line:FAKE modshop: vehicle
+line:mod shop event: vehicle|enters Loco Low Co (interior 2), RPC 96 sent
+line:mod shop event: vehicle|component 1010, RPC 96 sent
+line:mod shop event: vehicle|component 1009, RPC 96 sent
+line:RemoveVehicleComponent: vehicle|component 1009 removed
+line:FAKE vehicle_remove_component id|component 1009
+line:mod shop event: vehicle|paintjob 2, RPC 96 sent
+line:mod shop event: vehicle|colors 3/1, RPC 96 sent
+line:mod shop event: vehicle|leaves the mod shop, RPC 96 sent
+log:[TEST S8] done

@@ -1,0 +1,12 @@
+# Fasa S9H, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+line:vehicle weapons of Test_D (id|model 432 turret aim: camera mode 18 (the turret follows the camera)
+line:FAKE remote_vehicle_turret id|model 432: aim camera mode 18, heading 90
+line:FAKE remote_vehicle_turret id|model 432: 20 aim changes
+line:vehicle weapons of Test_D (id|model 432 fires the cannon (KEY_FIRE pressed)
+line:FAKE remote_vehicle_turret id|model 432: cannon shot (camera mode 18, heading 90)
+line:vehicle weapons of Test_D (id|model 407 water cannon on (KEY_FIRE held)
+line:FAKE remote_vehicle_turret id|model 407: water on (heading 90)
+line:FAKE remote_vehicle_turret id|model 407: water off
+line:vehicle weapons of Test_D (id|model 601 water cannon on (KEY_ACTION held)
+line:FAKE remote_vehicle_turret id|model 601: water on (heading 90)
+line:FAKE remote_vehicle_turret id|model 601: water off

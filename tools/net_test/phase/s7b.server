@@ -1,0 +1,14 @@
+# Fasa S7B, semakan log server open.mp (check_server_log.sh)
+# S7b di pihak server: 209 diterima (kerusi 0 pemain paling dekat + kerusi 1 penumpang), kedudukan kenderaan
+# berubah di server, treler kekal tersambung semasa Test_D pandu (treler dalam sync 200) dan bergerak (sync 210)
+1+ \[TEST S7B\] sequence started by /s7b
+1+ \[TEST S7B\] step 1: truck 4 (Linerunner) + trailer 5 (Article Trailer) created
+1+ \[TEST S7B\] OnUnoccupiedVehicleUpdate vehicle 3 (model 522) by id [0-9]* seat 0
+1+ \[TEST S7B\] step 3: NRG-500 moved [1-9][0-9]*\.[0-9] m on the server, OnUnoccupiedVehicleUpdate [1-9]
+1+ \[TEST S7B\] OnUnoccupiedVehicleUpdate vehicle 2 (model 560) by id [0-9]* seat 1
+1+ \[TEST S7B\] step 4: OnUnoccupiedVehicleUpdate [1-9][0-9]* from the Sultan passenger (seat 1)
+1+ \[TEST S7B\] step 5: AttachTrailerToVehicle: attached 1, GetVehicleTrailer 5
+1+ \[TEST S7B\] OnTrailerUpdate id [0-9]* trailer 5
+1+ \[TEST S7B\] step 7: trailer attached 1 (GetVehicleTrailer 5), trailer moved [1-9][0-9]*\.[0-9] m on the server, OnTrailerUpdate [1-9]
+1+ \[TEST S7B\] step 8: trailer attached 0 after detach
+1+ \[TEST S7B\] done

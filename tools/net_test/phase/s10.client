@@ -1,0 +1,31 @@
+# Fasa S10 (dialog + senarai pemain), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). 6 gaya dialog (RPC 61 -> "UI dlg") dijawab bot Test_D macam mcui
+# ("dlg:<butang>:<item>:<teks>" = dlg_resp; teras kira teks item senarai sendiri tanpa kod warna = RPC 62), dialog
+# 1007 disorok server (ShowPlayerDialog -1: "UI dlg_hide"), jawapan basi untuk 1007 diabaikan teras, ketik MC_Walker
+# dalam senarai pemain ("click:MC_Walker" = sb_click = RPC 23 sumber 0). Server cetak OnDialogResponse +
+# OnPlayerClickPlayer.
+%wait 30
+on:UI_dlg_{"id":1001=dlg:1:-1:@1
+on:UI_dlg_{"id":1002=dlg:1:-1:hello_MALAYCITY@1
+on:UI_dlg_{"id":1003=dlg:1:1:@1
+on:UI_dlg_{"id":1004=dlg:0:-1:secret12@1
+on:UI_dlg_{"id":1005=dlg:1:1:@1
+on:UI_dlg_{"id":1006=dlg:1:1:@1
+on:[TEST_S10]_step_8:=dlg:1:-1:@1
+on:[TEST_S10]_step_9:=click:MC_Walker@1
+line:UI dlg {"id":1001,"st":0,"t":"S10 Message","m":"{FFFFFF}Line one\n\t{3EE6FF}Line two (tab + colour)","b1":"OK","b2":""}
+line:ShowDialog: id 1003, style 2 LIST, title "S10 List", buttons "Pick" / "Back"|4 items
+line:ShowDialog: id 1006, style 5 TABLIST_HEADERS|2 items (+ column headers line)
+line:DialogResponse: dialog 1001 (MSGBOX), button 1, item -1, text "" (0 bytes), RPC 62 sent
+line:DialogResponse: dialog 1002 (INPUT), button 1, item -1, text "hello MALAYCITY" (15 bytes), RPC 62 sent
+line:DialogResponse: dialog 1003 (LIST), button 1, item 1, text "Item B" (6 bytes), RPC 62 sent
+line:DialogResponse: dialog 1004 (PASSWORD), button 0, item -1, text hidden (password, 8 chars), RPC 62 sent
+line:DialogResponse: dialog 1005 (TABLIST), button 1, item 1, text "Sawnoff" (7 bytes), RPC 62 sent
+line:DialogResponse: dialog 1006 (TABLIST_HEADERS), button 1, item 1, text "Sultan" (6 bytes), RPC 62 sent
+line:[TEST S10] dialog 1003 answered: button 1, item 1, text "Item B"
+line:ShowDialog id -1: dialog 1007 hidden by the server
+log:UI dlg_hide null
+line:DialogResponse for dialog 1007 ignored: no dialog open
+line:ClickPlayer: MC_Walker (id|tapped in the player list, source 0 (scoreboard), RPC 23 sent
+line:[TEST S10] you tapped MC_Walker (id|in the player list (source 0)
+log:[TEST S10] done

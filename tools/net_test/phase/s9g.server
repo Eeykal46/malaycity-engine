@@ -1,0 +1,10 @@
+# Fasa S9G, semakan log server open.mp (check_server_log.sh)
+# S9g: kekunci pad PC pemandu Hunter / Hydra sampai server (pemain PC nampak tembakan), senapang kena MC_Walker
+1+ \[TEST S9G\] sequence started by /s9g
+1 \[TEST S9G\] keys: Test_D driver of model 425 pressed KEY_ACTION
+1 \[TEST S9G\] keys: Test_D driver of model 425 pressed KEY_FIRE
+1 \[TEST S9G\] keys: Test_D driver of model 520 pressed KEY_FIRE
+1 \[TEST S9G\] keys: Test_D driver of model 520 pressed KEY_HANDBRAKE
+2 \[TEST S9G\] keys: Test_D driver of model 520 pressed KEY_ACTION
+1 \[TEST S9B\] OnPlayerTakeDamage: MC_Walker from Test_D 9.9 weapon 38 body part 3
+1+ \[TEST S9G\] done

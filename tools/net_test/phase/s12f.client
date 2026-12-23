@@ -1,0 +1,23 @@
+# Fasa S12F (RemoveBuilding + jarak lukis), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). RemoveBuildingForPlayer (pokok 615 contoh wiki, lampu jalan / isyarat 300 m, sama
+# sekali lagi = diabai, jejari -1 = diabai, model -1), jarak lukis CreateObject / CreatePlayerObject (500 / 50),
+# kamera tembus (open.mp cipta semula objek dengan bait kamera). Game palsu tiada dunia: 0 entiti disorok. /q selepas
+# S12f = putus: RemoveBuilding dipulihkan.
+%wait 18
+log:RemoveBuildingForPlayer: model 615 at (0.00, 0.00, 0.00) radius 200000.00, 0 world entities hidden now (1 removals)
+log:FAKE building_remove model 615 at (0.00, 0.00, 0.00) radius 200000.00: no world here, 0 hidden
+line:RemoveBuildingForPlayer: model 1315 at (|radius 300.00, 0 world entities hidden now (5 removals)
+log:RemoveBuildingForPlayer: model 615 at (0.00, 0.00, 0.00) radius 200000.00 already removed
+log:RemoveBuildingForPlayer ignored: model 1226, radius or position is not a valid number
+log:RemoveBuildingForPlayer: model -1 (all models) at (0.00, 0.00, -500.00) radius 5.00, 0 world entities hidden now (6 removals)
+count:6:FAKE building_remove model
+line:CreateObject: id| draw distance 500.0
+line:FAKE object_draw_distance id|: 500.0
+line:CreateObject: id| draw distance 50.0
+line:FAKE object_draw_distance id|: 50.0
+line:CreateObject: id| draw distance 500.0, camera passes through (no camera collision)
+line:CreateObject: id| draw distance 50.0, camera passes through (no camera collision)
+count:2:FAKE object_no_camera_collision id
+log:[TEST S12F] done
+log:RemoveBuildingForPlayer: disconnected, 6 removals undone (buildings shown again)
+log:FAKE buildings_restore: world entities and occluders shown again

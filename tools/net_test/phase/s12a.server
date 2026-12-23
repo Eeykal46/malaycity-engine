@@ -1,0 +1,7 @@
+# Fasa S12A, semakan log server open.mp (check_server_log.sh)
+# dua gerakan objek pemain sampai (yang dihenti tiada OnPlayerObjectMoved) + satu objek global
+1+ \[TEST S12A\] sequence started by /s12a
+2 \[TEST S12A\] OnPlayerObjectMoved: id [0-9]*, player object [0-9]* reached its target
+# dua gerakan objek pemain sampai (yang dihenti tiada OnPlayerObjectMoved) + satu objek global
+1 \[TEST S12A\] OnObjectMoved: global object [0-9]* reached its target
+1+ \[TEST S12A\] done

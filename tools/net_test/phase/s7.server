@@ -1,0 +1,15 @@
+# Fasa S7, semakan log server open.mp (check_server_log.sh)
+# S7a di pihak server: params + kerosakan yang server simpan, StreamIn semula (dunia maya + respawn),
+# OnVehicleDamageStatusUpdate dari RPC 106 Test_D (pemandu), OnVehicleDeath dari RPC 136 (sekali sahaja)
+1+ \[TEST S7\] sequence started by /s7
+1+ \[TEST S7\] step 1: Buffalo 4 created
+1+ \[TEST S7\] step 2: server params engine 1, lights 1, alarm 0, locked 0, bonnet 1, boot 1, objective 1
+1+ \[TEST S7\] step 4: server params engine 0, lights 0, alarm 1, locked 1, bonnet 0, boot 0, objective 0
+1+ \[TEST S7\] step 5: damage set: panels 03310000, doors 00020204, lights 05, tyres 0A
+4+ \[TEST S7\] OnVehicleStreamIn vehicle 4 for id
+1+ \[TEST S7\] OnVehicleSpawn vehicle 4 (respawned)
+1+ \[TEST S7\] OnVehicleDamageStatusUpdate vehicle 4 by id [0-9]*: panels 00310000, doors 00000002, lights 05, tyres 00
+1+ \[TEST S7\] step 12: damage from the driver (OnVehicleDamageStatusUpdate [1-9][0-9]*): panels 00310000, doors 00000002, lights 05, tyres 00
+1+ \[TEST S7\] OnVehicleDeath vehicle 4 killer [0-9]* (
+1+ \[TEST S7\] step 14: OnVehicleDeath 1 time(s)
+1+ \[TEST S7\] done

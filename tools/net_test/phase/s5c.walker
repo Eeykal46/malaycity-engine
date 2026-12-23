@@ -1,0 +1,13 @@
+# Fasa S5C, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+on:[TEST_S5C]_walker:_aim_now=aim@0.5
+on:[TEST_S5C]_walker:_fire_now=fire@0.5
+on:[TEST_S5C]_walker:_deagle_now=fire@0.5
+log:GivePlayerWeapon 31 ammo 500
+log:FAKE give_weapon 31 ammo 500
+line:weapons update sent (packet 204)|5:31/500
+log:FAKE aim 4.0 s, weapon 31
+line:aim sync sent (packet 203): camera mode 53 (aiming)
+log:FAKE aim 3.0 s + fire, weapon 31
+log:GivePlayerWeapon 24 ammo 100
+log:FAKE aim 3.0 s + fire, weapon 24
+log:ResetPlayerWeapons

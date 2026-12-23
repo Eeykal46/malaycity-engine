@@ -1,0 +1,13 @@
+# Fasa S8D (drive-by penumpang), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). drive-by penumpang. Test_D /s8d: Greenwood + Micro Uzi, H = drive-by (sync 211 bit
+# 6), tembak, H lagi. ~34 s.
+%wait 34
+on:[TEST_S8D]_step_2:=key:h@2
+on:[TEST_S8D]_step_3:=fire@1
+on:[TEST_S8D]_step_4:=key:h@1
+log:drive-by on (H, weapon 28)
+log:FAKE drive-by start (vehicle
+log:passenger sync: drive-by bit on (packet 211 bit 6)
+log:drive-by off (H)
+log:passenger sync: drive-by bit off (packet 211 bit 6)
+log:[TEST S8D] done

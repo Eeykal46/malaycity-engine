@@ -1,0 +1,31 @@
+# Fasa S6C (panel kerusi butang G), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). butang G (panel kerusi). Test_D /s6c: Sultan diletak, Test_D 11 m jauh (titik pintu
+# sahaja, "gp" near 0) lalu di sisi (panel, near 1); bot ketik baris Passenger seat (mcui "gseat" [2,1]) = task naik
+# penumpang, RPC 26 penumpang, duduk kerusi 1; RemovePlayerFromVehicle; ketik Driver seat = naik pemandu. Server semak
+# OnPlayerEnterVehicle passenger 1 / 0 + keadaan penumpang / pemandu; MC_Walker nampak animasi naik penumpang. /s6c,
+# urutan ~32 s: panel kerusi butang G (bot ketik Passenger seat lepas langkah 2, Driver seat lepas langkah 4);
+# MC_Walker nampak animasi naik penumpang.
+%wait 36
+on:[TEST_S6C]_step_2:=tap:passenger@2
+on:[TEST_S6C]_step_4:=tap:driver@2
+log:command sent: /s6c
+line:G seat panel: door marker on vehicle 2 (Sultan)
+line:UI gp {|"id":2,"n":"Sultan","s":3,"f":3|"near":0
+line:G seat panel: vehicle 2 (Sultan)|3 of 3 passenger seats free, driver seat free
+line:UI gp {|"id":2|"near":1,"e":0
+line:UI gq [
+log:BOT gseat [2,1]
+line:G seat panel: Passenger seat tapped for vehicle 2 (Sultan)|enter task given
+line:FAKE local_enter_vehicle id 2 as passenger
+log:enter vehicle 2 as passenger: RPC 26 sent
+line:G seat panel: entering vehicle 2 (Sultan) as passenger
+line:UI gp {|"e":1,"ep":1
+line:FAKE seated in vehicle 2 as passenger, seat 1
+line:[SAMP] in vehicle 2 (model 560) as passenger, seat 1
+log:BOT gseat [2,0]
+line:G seat panel: Driver seat tapped for vehicle 2 (Sultan)|enter task given
+line:FAKE local_enter_vehicle id 2 as driver
+log:enter vehicle 2 as driver: RPC 26 sent
+line:UI gp {|"e":1,"ep":0
+line:FAKE seated in vehicle 2 as driver
+log:[TEST S6C] done

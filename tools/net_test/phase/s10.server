@@ -1,0 +1,14 @@
+# Fasa S10, semakan log server open.mp (check_server_log.sh)
+# S10: 6 gaya dialog dijawab macam client SA-MP (butang, item, teks tanpa kod warna; kata laluan + butang 2 tetap
+# hantar teks), dialog 1007 disorok server = tiada jawapan, tiada langkah tamat masa, ketik MC_Walker = sumber 0
+1+ \[TEST S10\] sequence started by /s10
+1 \[TEST S10\] OnDialogResponse id [0-9]*: dialog 1001, response 1, listitem -1, inputtext "" (0)
+1 \[TEST S10\] OnDialogResponse id [0-9]*: dialog 1002, response 1, listitem -1, inputtext "hello MALAYCITY" (15)
+1 \[TEST S10\] OnDialogResponse id [0-9]*: dialog 1003, response 1, listitem 1, inputtext "Item B" (6)
+1 \[TEST S10\] OnDialogResponse id [0-9]*: dialog 1004, response 0, listitem -1, inputtext "secret12" (8)
+1 \[TEST S10\] OnDialogResponse id [0-9]*: dialog 1005, response 1, listitem 1, inputtext "Sawnoff" (7)
+1 \[TEST S10\] OnDialogResponse id [0-9]*: dialog 1006, response 1, listitem 1, inputtext "Sultan" (6)
+0 OnDialogResponse id [0-9]*: dialog 1007
+0 \[TEST S10\] step [0-9]*: no answer in
+1+ \[TEST S10\] OnPlayerClickPlayer: Test_D (id [0-9]*) clicked MC_Walker (id [0-9]*), source 0
+1+ \[TEST S10\] done

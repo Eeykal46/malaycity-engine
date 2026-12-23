@@ -1,0 +1,5 @@
+# Fasa S12C, semakan log server open.mp (check_server_log.sh)
+# S12c: slot 0-3 dipakai di server (slot 4 tulang 19 ikut server, telefon abai), semua langkah dihantar
+1+ \[TEST S12C\] sequence started by /s12c
+1+ \[TEST S12C\] step 6: slots used: 0 1 2 3
+1+ \[TEST S12C\] done

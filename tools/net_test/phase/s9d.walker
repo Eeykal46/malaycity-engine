@@ -1,0 +1,15 @@
+# Fasa S9D, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+on:[TEST_S9D]_walker:_swing_the_bat_now=swing@0.5
+on:[TEST_S9D]_walker:_swing_the_bat_now=footkeys:144:0.3@1.5
+on:[TEST_S9D]_walker:_swing_the_bat_now=footkeys:160:0.6@2.2
+line:FAKE swing weapon 5 at remote player|: hits
+line:FAKE foot keys 144 for
+line:FAKE foot keys 160 for
+line:GiveDamage to Test_D (id|: 9.90, weapon 5, body part 3 (RPC 115 sent)
+line:Test_D (id|melee attack #|with weapon 0 (KEY_FIRE pressed)
+line:FAKE remote_melee id|weapon 0: attack, hits me
+line:TakeDamage from Test_D (id|: 3.30, weapon 0, body part 3 (RPC 115 sent)
+line:driver Test_D (id|drive-by left + fire (weapon 28
+line:FAKE remote_driver_driveby id|left + fire
+line:FAKE driver drive-by bullet from id|(weapon 28|: hits me
+line:TakeDamage from Test_D (id|: 9.90, weapon 28, body part 3 (RPC 115 sent)

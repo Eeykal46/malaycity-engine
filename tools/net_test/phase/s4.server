@@ -1,0 +1,7 @@
+# Fasa S4, semakan log server open.mp (check_server_log.sh)
+# S4 di pihak server: chat + arahan Test_D sampai, urutan /s4 habis, paket 201 /rcon login kata laluan betul
+1+ \[TEST S4\] OnPlayerText id [0-9]*: hello from the CI bot
+1+ \[TEST S4\] sequence started by /s4
+1+ \[TEST S4\] step 6: SetPlayerChatBubble walker
+1+ \[TEST S4\] done
+1+ \[TEST S4\] OnRconLoginAttempt ip [0-9.]* success 1

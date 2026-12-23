@@ -1,0 +1,5 @@
+# Fasa S9K, semakan log server open.mp (check_server_log.sh)
+# S9k: MC_Walker diletak di kerusi pemandu Sultan Test_D = Test_D atas kaki (R5 Car Jacked), dia pemandu
+1+ \[TEST S9K\] sequence started by /s9k
+1 \[TEST S9K\] after the jack: Test_D state 1 (1 = on foot), MC_Walker state 2 (2 = driver)
+1+ \[TEST S9K\] done

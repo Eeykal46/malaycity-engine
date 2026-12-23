@@ -1,0 +1,12 @@
+# Fasa S6B, semakan log server open.mp (check_server_log.sh)
+# S6b di pihak server: keadaan MC_Walker dari sync dia (pemandu + Sultan bergerak, nyawa 600 dalam sync 200,
+# penumpang kerusi 1 dari 211, atas kaki selepas RemovePlayerFromVehicle, naik sendiri = OnPlayerEnterVehicle,
+# keluar sendiri = OnPlayerExitVehicle)
+1+ \[TEST S6B\] sequence started by /s6b
+1+ \[TEST S6B\] step 3: walker state 2 (driver), vehicle 2, seat 0, .* [1-9][0-9]*\.[0-9] m from the start
+1+ \[TEST S6B\] step 4: walker state 2 (driver), vehicle 2, seat 0, .*health 600
+1+ \[TEST S6B\] step 5: walker state 3 (passenger), vehicle 2, seat 1,
+1+ \[TEST S6B\] step 6: walker state 1 (on foot)
+1+ \[TEST S6B\] step 7: walker state 2 (driver), vehicle 2, seat 0, .*OnPlayerEnterVehicle 1
+1+ \[TEST S6B\] step 8: walker state 1 (on foot), .*OnPlayerExitVehicle 1
+1+ \[TEST S6B\] done

@@ -1,0 +1,7 @@
+# Fasa S8B (penumpang bergari), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). penumpang bergari. Test_D /s8b: kereta polis, penumpang depan, CUFFED (sync 211 bit
+# 7), NONE, keluar.
+%wait 26
+log:passenger sync: cuffed bit on (packet 211 bit 7)
+log:passenger sync: cuffed bit off (packet 211 bit 7)
+log:[TEST S8B] done

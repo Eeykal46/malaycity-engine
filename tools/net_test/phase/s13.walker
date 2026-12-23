@@ -1,0 +1,2 @@
+# Fasa S13, bot kedua MC_Walker (berjalan dalam bulatan): dia nampak topi keledar hasil edit SetPlayerAttachedObject.
+line:SetPlayerAttachedObject: player|slot 0: model 18645 on bone 2 (head|scale (1.50, 1.00, 1.00)

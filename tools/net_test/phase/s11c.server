@@ -1,0 +1,14 @@
+# Fasa S11C, semakan log server open.mp (check_server_log.sh)
+# S11c: klik sampai server ikut langkah, batal ESC + batal server = INVALID_TEXT_DRAW, tiada klik masa gelongsor /
+# mod pilih mati
+1+ \[TEST S11C\] sequence started by /s11c
+1 \[TEST S11C\] OnPlayerClickTextDraw id [0-9]*: LOGIN (textdraw [0-9]*) at step 1
+1 \[TEST S11C\] OnPlayerClickTextDraw id [0-9]*: QUIT (textdraw [0-9]*) at step 2
+1 \[TEST S11C\] OnPlayerClickPlayerTextDraw id [0-9]*: icon (player textdraw 0) at step 3
+1 \[TEST S11C\] OnPlayerClickTextDraw id [0-9]*: RIGHT (textdraw [0-9]*) at step 4
+1 \[TEST S11C\] OnPlayerClickTextDraw id [0-9]*: PANEL (textdraw [0-9]*) at step 5
+1 \[TEST S11C\] OnPlayerClickTextDraw id [0-9]*: INVALID_TEXT_DRAW (select cancelled) at step 7
+1 \[TEST S11C\] OnPlayerClickTextDraw id [0-9]*: INVALID_TEXT_DRAW (select cancelled) at step 9
+0 \[TEST S11C\] OnPlayerClick[A-Za-z]*TextDraw id [0-9]*: .* at step \(6\|10\|11\)$
+0 \[TEST S11C\] step [0-9]*: no tap in
+1+ \[TEST S11C\] done

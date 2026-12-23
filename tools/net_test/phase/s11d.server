@@ -1,0 +1,5 @@
+# Fasa S11D, semakan log server open.mp (check_server_log.sh)
+# S11d: semua langkah dihantar; telefon / bot: 9 pelan gambar (langkah 1-9), tukar teks fon 5 tiada pelan baru
+1+ \[TEST S11D\] sequence started by /s11d
+1+ \[TEST S11D\] step 3: player textdraw [0-9]*: object model 356
+1+ \[TEST S11D\] done

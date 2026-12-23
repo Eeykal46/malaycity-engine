@@ -1,0 +1,9 @@
+# Fasa S9H, semakan log server open.mp (check_server_log.sh)
+# S9h: aim 203 Test_D dalam Rhino sampai server (depan kamera selatan, mod 18) + kekunci turret pemandu tepat
+1+ \[TEST S9H\] sequence started by /s9h
+1+ \[TEST S9H\] turret aim reached the server: id [0-9]* looks south (camera mode 18)
+1 \[TEST S9H\] keys: Test_D driver of model 432 pressed KEY_FIRE
+1 \[TEST S9H\] keys: Test_D driver of model 407 pressed KEY_FIRE
+1 \[TEST S9H\] keys: Test_D driver of model 601 pressed KEY_ACTION
+0 \[TEST S9H\] keys: Test_D driver of model 432 pressed KEY_ACTION
+1+ \[TEST S9H\] done

@@ -1,0 +1,13 @@
+# Fasa S8, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+line:StreamInVehicle id|model 567|colors 128/200
+line:(model 567): component 1010 added (ScmEvent)
+line:(model 567): component 1079 added (ScmEvent)
+line:paintjob 1 set (ScmEvent)
+line:colors 135/240 (ScmEvent)
+line:RemoveVehicleComponent: vehicle|component 1087 removed
+line:StreamInVehicle id|mods: 2 components, paintjob 1, body colors 135/240, siren 1
+line:mod shop: Test_D (id|enters Loco Low Co with vehicle|we are a passenger: interior of the shop, controls off
+line:FAKE vehicle_interior id|interior 2
+line:paintjob 2 set (ScmEvent)
+line:colors 3/1 (ScmEvent)
+line:mod shop: Test_D (id|leaves the mod shop with vehicle|we are a passenger: interior 0, controls on

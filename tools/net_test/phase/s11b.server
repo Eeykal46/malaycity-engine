@@ -1,0 +1,5 @@
+# Fasa S11B, semakan log server open.mp (check_server_log.sh)
+# S11b: langkah textdraw dihantar server (telefon / bot log setiap RPC, semakan di atas)
+1+ \[TEST S11B\] sequence started by /s11b
+1+ \[TEST S11B\] step 2: player textdraw [0-9]* shown (font 3, right, shadow, selectable)
+1+ \[TEST S11B\] done

@@ -1,0 +1,7 @@
+# Fasa S9B, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+line:bullet from Test_D (id|weapon 24, hit me (damage)
+line:FAKE remote_bullet from id|type 1|weapon 24, hurts me
+line:TakeDamage from Test_D (id|: 46.20, weapon 24, body part 3 (RPC 115 sent)
+line:bullet from Test_D (id|weapon 24, hit the world
+line:my team: 255 -> 3 (SetPlayerTeam)
+line:bullet from Test_D (id|hit me: same team 3, no damage (friendly fire)

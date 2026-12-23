@@ -1,0 +1,3 @@
+# Fasa S9A, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+line:WorldPlayerDeath: Test_D|died
+log:FAKE remote_die id

@@ -1,0 +1,17 @@
+# Fasa S6B, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+on:[TEST_S6B]_walker:_drive_now=drive@1
+on:[TEST_S6B]_walker:_enter_now=enter@1
+on:[TEST_S6B]_walker:_exit_now=exit@1
+line:SetVehiclePos id 2|2507.50, -1674.00
+line:PutPlayerInVehicle 2 seat 0
+line:FAKE put_in_vehicle id 2 seat 0
+line:in-car sync sent (packet 200): vehicle 2
+log:FAKE drive 3 s
+line:SetVehicleHealth id 2 600.0
+line:PutPlayerInVehicle 2 seat 1
+line:passenger sync sent (packet 211): vehicle 2 seat 1
+line:exit vehicle 2 by RemovePlayerFromVehicle: no RPC 154
+line:FAKE enter vehicle 2 as driver
+line:enter vehicle 2 as driver: RPC 26 sent
+line:special action reported in on-foot sync: 3 ENTER_VEHICLE
+line:exit vehicle 2: RPC 154 sent

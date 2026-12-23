@@ -1,0 +1,18 @@
+# Fasa S9H (turret), bot Test_D: satu argumen samp_test setiap baris (cara baca: tools/net_test/phase_test.sh). Test_D
+# pandu Rhino (kamera turret palsu mod 18 "turret:90:2" ke selatan, "turret:-90:1" balik, meriam "carkeys:4:0.2"),
+# bomba ("carkeys:4:2" air) dan SWAT ("carkeys:1:1.2" air dengan KEY_ACTION). MC_Walker nampak aim turret (>= 20
+# perubahan = aim 203 setiap kitaran sync 200) + niat meriam / air; server baca depan kamera Test_D
+# (GetPlayerCameraFrontVector = selatan, mod 18) + kekunci pemandu.
+%wait 34
+on:[TEST_S9H]_step_2:=turret:90:2@0.5
+on:[TEST_S9H]_step_3:=turret:-90:1@0.5
+on:[TEST_S9H]_step_4:=carkeys:4:0.2@1
+on:[TEST_S9H]_step_6:=carkeys:4:2@0.5
+on:[TEST_S9H]_step_8:=carkeys:1:1.2@0.5
+line:turret vehicle|(model 432): aim sync (packet 203) with every in-car sync cycle
+line:FAKE turret camera +90.0 degrees over 2.00 s (vehicle|heading 90.0 -> 180.0)
+line:FAKE turret camera -90.0 degrees over 1.00 s (vehicle|heading 180.0 -> 90.0)
+line:FAKE car keys 4 for 0.20 s (vehicle
+line:FAKE car keys 4 for 2.00 s (vehicle
+line:FAKE car keys 1 for 1.20 s (vehicle
+log:[TEST S9H] done

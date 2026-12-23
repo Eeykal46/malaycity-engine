@@ -1,0 +1,16 @@
+# Fasa S8C (menumpang atas kenderaan), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). surfing kenderaan. Test_D /s8c: (A) Test_D atas bumbung Sultan, MC_Walker pandu
+# ("drive" bila mesej "walker: drive now"): Test_D hantar 207 dengan id surf 2 + offset, ped palsu ikut kenderaan
+# (kunci), MC_Walker nampak Test_D menumpang; (B) Test_D pandu Sultan ("drive" lepas langkah 6), MC_Walker diletak
+# atas bumbung: MC_Walker menumpang, Test_D nampak. Server semak GetPlayerSurfingVehicleID setiap saat + jarak
+# bergerak. /s8c ~66 s: Test_D atas bumbung Sultan + MC_Walker pandu bila mesej "walker: drive now" (A), Test_D pandu
+# ("drive" lepas langkah 6) + MC_Walker atas bumbung (B).
+%wait 72
+on:[TEST_S8C]_step_6:=drive@2
+line:surfing: on vehicle 2 (model 560, has a driver)
+line:FAKE surf_lock vehicle 2: ped moved with it
+line:surfing: stopped on vehicle 2
+line:MC_Walker (id|surfing on vehicle 2, offset (
+line:FAKE remote_surf id|vehicle 2 offset
+line:FAKE remote_surf id|shown on vehicle 2 at
+log:[TEST S8C] done

@@ -1,0 +1,7 @@
+# Fasa S9C, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+line:kill feed: weapon font gtaweap3.ttf not found
+line:DeathMessage: MC_Walker (id|killed Test_D (id|, reason 31, you killed -> kill feed
+line:DeathMessage: Test_D (id|killed MC_Walker (id|, reason 24, you died -> kill feed
+line:DeathMessage: MC_Walker (id|, reason 201 (leave icon), no killer, about you -> kill feed
+none:DeathMessage:|reason 34
+count:3:DeathMessage: victim id 1000 not connected: empty line

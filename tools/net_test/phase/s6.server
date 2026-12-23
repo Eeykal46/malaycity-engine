@@ -1,0 +1,18 @@
+# Fasa S6, semakan log server open.mp (check_server_log.sh)
+# S6a di pihak server: kenderaan dicipta, naik sendiri (OnPlayerEnterVehicle), sync pemandu (kedudukan berubah
+# bila pandu), RPC kenderaan dipakai telefon (nyawa 500, kedudukan balik, sudut 180 kekal dalam sync),
+# RemovePlayerFromVehicle tanpa OnPlayerExitVehicle, PutPlayerInVehicle pemandu + penumpang, keluar sendiri
+1+ \[TEST S6\] vehicles created: 1 (Infernus), 2 (Sultan), 3 (NRG-500)
+1+ \[TEST S6\] sequence started by /s6
+1+ \[TEST S6\] OnPlayerEnterVehicle id [0-9]* vehicle [1-3] (model [0-9]*) passenger 0
+1+ \[TEST S6\] step 2: state 2 (driver), vehicle [1-3],.*OnPlayerEnterVehicle 1
+1+ \[TEST S6\] step 3: .*moved [1-9][0-9]*\.[0-9] m
+1+ \[TEST S6\] step 4: vehicle health 500
+1+ \[TEST S6\] step 5: .*[0-1]\.[0-9] m from the start
+1+ \[TEST S6\] step 6: z angle -\?1[78][0-9]
+1+ \[TEST S6\] step 8: state 1 (on foot).*OnPlayerExitVehicle 0
+1+ \[TEST S6\] step 9: state 2 (driver), vehicle 2,
+1+ \[TEST S6\] step 10: state 3 (passenger), vehicle 2, seat 1
+1+ \[TEST S6\] OnPlayerExitVehicle id [0-9]* vehicle 2
+1+ \[TEST S6\] step 11: state 1 (on foot).*OnPlayerExitVehicle 1
+1+ \[TEST S6\] done

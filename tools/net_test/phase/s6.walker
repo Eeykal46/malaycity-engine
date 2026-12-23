@@ -1,0 +1,16 @@
+# Fasa S6, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+line:Test_D (id|enters vehicle|as driver: enter animation
+line:FAKE remote_enter_vehicle id|as driver
+line:in-car sync from Test_D (id
+line:FAKE remote_incar id|keys 8
+line:FAKE remote vehicle|health 500 (sync 200)
+line:Test_D (id|on foot again (sync 207): out of vehicle
+line:FAKE remote_remove_from_vehicle id
+line:Test_D (id|put in vehicle 2 (model 560) as driver (sync 200)
+line:FAKE remote_put_in_vehicle id|vehicle 2 seat 0
+line:passenger sync from Test_D (id|vehicle 2 seat 1
+line:Test_D (id|put in vehicle 2 (model 560) as passenger, seat 1 (sync 211)
+line:FAKE remote_put_in_vehicle id|vehicle 2 seat 1
+line:FAKE remote_passenger id
+line:Test_D (id|exits vehicle 2: exit animation
+line:FAKE remote_exit_vehicle id|vehicle 2

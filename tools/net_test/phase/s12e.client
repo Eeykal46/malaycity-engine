@@ -1,0 +1,24 @@
+# Fasa S12E (teks bahan), bot Test_D: satu argumen samp_test setiap baris (cara baca: tools/net_test/phase_test.sh).
+# teks bahan dilukis teras (material_text.cpp, fon Liberation dalam mc/ui/mcui/f): Arial biasa / tebal, Courier New =
+# Mono, Times New Roman = Serif, Webdings tiada = latar sahaja, bahan biasa ganti teks, dua objek pemain teks sama =
+# satu tekstur dikongsi, 512x512 saiz 200, aksen cp1252 + kod warna + tab + fon tak dikenali. Kedudukan dakwat (kiri
+# atas / tengah / kanan atas) dari teras. Gambar teks (TGA) disimpan game palsu dalam material_images/ (artifak
+# samp-test-log).
+%wait 22
+log:material text: font "Arial" -> mcui/f/LiberationSans-Regular.ttf (same letter widths as the Windows font)
+log:material 0: text drawn 256x128, font mcui/f/LiberationSans-Regular.ttf 28.0 px, 1 line(s), 12 glyph(s), centre middle
+log:material 0: text drawn 256x128, font mcui/f/LiberationSans-Bold.ttf 24.0 px, 2 line(s), 14 glyph(s), left top
+log:material 0: text drawn 512x128, font mcui/f/LiberationMono-Regular.ttf 40.0 px, 2 line(s), 9 glyph(s), right top
+log:material 0: text drawn 256x256, font mcui/f/LiberationSerif-Bold.ttf 36.0 px, 2 line(s), 13 glyph(s), centre middle
+log:material text: font "Webdings" -> nothing (symbol font, put webdings.ttf in SAMP/fonts/
+log:material 0: text drawn 256x128, background only (font "Webdings" not on the phone)
+line:CreateObject material: id|index 0: model -1, txd "none", texture "none", colour 0xFFFFFF00 (ABGR)
+line:FAKE object_material id|index 0: texture kept, colour 0xFFFFFF00
+log:material 0: text drawn 256x128, font mcui/f/LiberationSans-Bold.ttf 30.0 px, 1 line(s), 6 glyph(s), centre middle
+log:material 0: text texture shared (same text, font, size and colours as one already drawn)
+line:FAKE object_material_text id|index 0: shared texture (2 objects use it)
+log:material 0: text drawn 512x512, font mcui/f/LiberationSans-Bold.ttf 200.0 px, 1 line(s), 2 glyph(s), centre middle
+log:material text: font "MC Unknown Font" bold -> mcui/f/LiberationSans-Bold.ttf (unknown font, Windows uses a default font too)
+log:material 0: text drawn 256x128, font mcui/f/LiberationSans-Bold.ttf 24.0 px, 1 line(s), 10 glyph(s), centre middle
+line:FAKE object_material_image id|index 0: 512x512 texture
+log:[TEST S12E] done

@@ -1,0 +1,13 @@
+# Fasa S9J, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+on:[TEST_S9J]_walker:_hydraulics_up_now=carkeys:2:0.3@1.5
+on:[TEST_S9J]_walker:_front_wheels_now=carkeys:2048:1.5@0.5
+on:[TEST_S9J]_walker:_left_wheels_now=carkeys:8192:1.5@0.5
+on:[TEST_S9J]_walker:_hydraulics_down_now=carkeys:2:0.3@0.5
+line:in vehicle|(model 567) as driver
+count:2:FAKE car keys 2 for 0.30 s (vehicle
+line:FAKE car keys 2048 for 1.50 s (vehicle
+line:FAKE car keys 8192 for 1.50 s (vehicle
+line:hydraulics of Test_D (id|model 567 up / down (KEY_CROUCH horn pressed, #1)
+line:hydraulics of Test_D (id|wheels back (analog keys 4096)
+line:FAKE remote_hydraulics id|up / down toggle
+line:FAKE remote_hydraulics id|stick lr 0 ud 1

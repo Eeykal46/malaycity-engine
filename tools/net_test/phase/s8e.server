@@ -1,0 +1,8 @@
+# Fasa S8E, semakan log server open.mp (check_server_log.sh)
+# S8e: keretapi Brown Streak (4 id, gerabak 570 dicipta client), Test_D pandu ~15 m ("drive" 3 s), keluar tanpa
+# OnPlayerExitVehicle, penumpang gerabak 1 sementara MC_Walker pandu ~15 m
+1+ \[TEST S8E\] step 1: Brown Streak [0-9]* created, carriages [0-9]* [0-9]* [0-9]* (models 570 570 570)
+1+ \[TEST S8E\] step 3: state 2 (driver), vehicle [0-9]* (train [0-9]*), seat 0, the train is \([5-9]\|[1-9][0-9]\)\.[0-9] m from its spawn point
+1+ \[TEST S8E\] step 5: state 1 (on foot), OnPlayerExitVehicle calls for the train: 0 (SA-MP sends none)
+1+ \[TEST S8E\] step 7: you sit in vehicle [0-9]* seat 1 (state 3), the train moved \([5-9]\|[1-9][0-9]\)\.[0-9] m with MC_Walker driving
+1+ \[TEST S8E\] done

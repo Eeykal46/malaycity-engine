@@ -4457,7 +4457,7 @@ public OnObjectMoved(objectid)
         print("[TEST S16] OnObjectMoved: the crate reached its target");
         return 1;
     }
-    printf("[TEST S12A] OnObjectMoved: global object %d reached its target", objectid);
+    printf("[TEST %s] OnObjectMoved: global object %d reached its target", S12bOwns(objectid) ? ("S12B") : ("S12A"), objectid);
     return 1;
 }
 
@@ -4569,6 +4569,18 @@ public TestS12aStep(playerid)
 // AttachObjectToPlayer (RPC 75), surfing objek (sync on-foot id 2000 + objek; GetPlayerSurfingObjectID).
 
 new S12bObj[5] = {INVALID_OBJECT_ID, ...}, S12bCar = INVALID_VEHICLE_ID, S12bSurfSeen;
+
+stock S12bOwns(objectid)
+{
+    for (new i = 0; i < sizeof S12bObj; i++)
+    {
+        if (S12bObj[i] == objectid)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 forward TestS12bStep(playerid);
 

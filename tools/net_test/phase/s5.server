@@ -1,0 +1,6 @@
+# Fasa S5, semakan log server open.mp (check_server_log.sh)
+# S5a di pihak server: urutan habis, tahap mabuk dari paket 205 turun (1..9999 selepas 10000), wang server
+1+ \[TEST S5\] sequence started by /s5
+1+ \[TEST S5\] step 4: drunk level now [1-9][0-9]\{0,3\} 
+1+ \[TEST S5\] step 13: .*server money 1500
+1+ \[TEST S5\] done

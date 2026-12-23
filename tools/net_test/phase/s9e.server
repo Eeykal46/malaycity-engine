@@ -1,0 +1,8 @@
+# Fasa S9E, semakan log server open.mp (check_server_log.sh)
+# S9e: MC_Walker tembak Test_D (jenis 1, rosak tepat sekali setiap arah) + kenderaan Test_D (jenis 2)
+1+ \[TEST S9E\] sequence started by /s9e
+1+ \[TEST S9B\] OnPlayerWeaponShot: MC_Walker weapon 24 hit type 1 id [0-9]* (Test_D)
+1+ \[TEST S9B\] OnPlayerWeaponShot: MC_Walker weapon 24 hit type 2 id [0-9]* (-)
+1 \[TEST S9B\] OnPlayerGiveDamage: MC_Walker -> Test_D 46.2 weapon 24 body part 3
+1 \[TEST S9B\] OnPlayerTakeDamage: Test_D from MC_Walker 46.2 weapon 24 body part 3
+1+ \[TEST S9E\] done

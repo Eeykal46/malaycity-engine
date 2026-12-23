@@ -1,0 +1,6 @@
+# Fasa S3, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+log:on-foot sync: first packet sent
+log:stats: money 500
+log:StreamIn: Test_D (id
+line:StreamInVehicle id|model 411
+line:FAKE vehicle_create id|model 522

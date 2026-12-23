@@ -1,0 +1,40 @@
+# Fasa S11C (pilih textdraw), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). SelectTextDraw (RPC 83 hover 3EE6FF) + kotak boleh pilih R5 (game palsu log 1280 x
+# 720), Test_D ketik lapisan mcui #tds macam telefon ("tdtap:x:y" = td_touch tekan + angkat, unit 640 x 448): LOGIN
+# tengah, QUIT kiri, segi empat textdraw pemain (id 2048), RIGHT kanan (kotak R5 560..600), panel di belakang (id
+# kecil kalah bila bertindih); gelongsor LOGIN ke QUIT lalu angkat di tempat kosong (tiada klik), ESC panel kekunci
+# (td_cancel = 65535), server hidupkan semula + CancelSelectTextDraw (client balas 65535 macam R5), ketik masa mod
+# pilih mati (diabaikan). Server cetak setiap OnPlayerClick(Player)TextDraw.
+%wait 40
+on:[TEST_S11C]_step_1:=tdtap:320:210@1
+on:[TEST_S11C]_step_2:=tdtap:300:250@1
+on:[TEST_S11C]_step_3:=tdtap:520:320@1
+on:[TEST_S11C]_step_4:=tdtap:590:108@1
+on:[TEST_S11C]_step_5:=tdtap:230:300@1
+on:[TEST_S11C]_step_6:=tddown:320:210@0.5
+on:[TEST_S11C]_step_6:=tdmove:300:250@1.5
+on:[TEST_S11C]_step_6:=tdup:40:420@2.5
+on:[TEST_S11C]_step_7:=esc@1
+on:[TEST_S11C]_step_10:=tdtap:320:210@1
+line:TextDraw select: on (server SelectTextDraw), hover colour 3EE6FFFF
+count:2:UI tds 1
+line:FAKE textdraw select mode on: HUD + GTA controls hidden
+line:FAKE textdraw|selectable rect 1280x720: (400, 289)-(880, 529)
+line:FAKE textdraw|selectable rect 1280x720: (520, 321)-(760, 361)
+line:FAKE textdraw|selectable rect 1280x720: (520, 385)-(760, 417)
+line:FAKE textdraw|selectable rect 1280x720: (1120, 160)-(1200, 200)
+line:FAKE textdraw 2048 selectable rect 1280x720: (1000, 482)-(1080, 546)
+line:TextDraw touch down at (640, 337) on 1280x720: global textdraw|(hover colour)
+line:TextDraw click: global textdraw|tapped at (640, 337), RPC 83 sent (server OnPlayerClickTextDraw)
+line:TextDraw click: global textdraw|tapped at (600, 401), RPC 83 sent (server OnPlayerClickTextDraw)
+line:TextDraw click: player textdraw 0 (id 2048) tapped at (1040, 514), RPC 83 sent (server OnPlayerClickPlayerTextDraw)
+line:TextDraw click: global textdraw|tapped at (1180, 173), RPC 83 sent (server OnPlayerClickTextDraw)
+line:TextDraw click: global textdraw|tapped at (460, 482), RPC 83 sent (server OnPlayerClickTextDraw)
+line:TextDraw touch moved at (600, 401) on 1280x720: global textdraw|(hover colour)
+line:TextDraw tap at (80, 675): no selectable textdraw there, nothing sent
+line:TextDraw select: cancelled with ESC (key panel): cancel 65535 sent (RPC 83, server OnPlayerClickTextDraw with INVALID_TEXT_DRAW)
+line:TextDraw select: on (server SelectTextDraw), hover colour FF3355FF
+line:TextDraw select: off (server CancelSelectTextDraw): cancel 65535 sent like SA-MP (RPC 83, server OnPlayerClickTextDraw with INVALID_TEXT_DRAW)
+line:TextDraw tap ignored: select mode is off
+count:2:FAKE textdraw select mode off: HUD + GTA controls back
+log:[TEST S11C] done

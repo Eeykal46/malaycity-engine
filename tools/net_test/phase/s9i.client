@@ -1,0 +1,13 @@
+# Fasa S9I (payung terjun + Hydra + nitro), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). MC_Walker ikut mesej "walker: ...": payung terjun ("anim:PARACHUTE:PARA_float:4"
+# dengan senjata 46 dari server, 60 m atas jalan), Hydra (muncung palsu 2500 dalam medan 200), Sultan + nitro 1010
+# ("carkeys:4:0.5" = KEY_FIRE pemandu). Test_D nampak animasi payung (jambatan palsu remote_parachute), muncung Hydra,
+# nitro (remote_nitro: komponen 1010 ada); server baca animasi + senjata MC_Walker + KEY_FIRE dia.
+%wait 28
+line:parachute of MC_Walker (id|animation PARACHUTE:para_float
+line:FAKE remote_parachute id|: para_float
+none:FAKE remote_parachute id|(not streamed)
+line:Hydra nozzles of MC_Walker (id|angle 2500 (previous 2500, 5000 = straight down)
+line:nitro of MC_Walker (id|model 560 (KEY_FIRE pressed
+line:FAKE remote_nitro id|: nitro on (component 1010)
+log:[TEST S9I] done

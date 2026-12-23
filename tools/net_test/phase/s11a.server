@@ -1,0 +1,5 @@
+# Fasa S11A, semakan log server open.mp (check_server_log.sh)
+# S11a: urutan lengkap (GameText 0-6, masa, jam, cuaca, skrin lebar open.mp)
+1+ \[TEST S11A\] sequence started by /s11a
+1+ \[TEST S11A\] step 8: GameText 201 chars + style 9
+1+ \[TEST S11A\] done

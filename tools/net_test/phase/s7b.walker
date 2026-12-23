@@ -1,0 +1,12 @@
+# Fasa S7B, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+on:[TEST_S7B]_walker:_drive_now=drive@1
+line:unoccupied sync from Test_D (id|vehicle 3 seat 0
+line:FAKE vehicle_unoccupied_apply id 3
+line:unoccupied sync from Test_D (id|vehicle 2 seat 1
+line:FAKE vehicle_unoccupied_apply id 2
+log:AttachTrailer: trailer 5 to vehicle 4
+log:FAKE vehicle_attach_trailer cab 4 trailer 5
+line:trailer sync from Test_D (id|trailer 5 of vehicle 4
+line:FAKE vehicle_trailer_apply id 5
+log:DetachTrailer: vehicle 4, trailer 5 detached
+line:PutPlayerInVehicle 2 seat 0

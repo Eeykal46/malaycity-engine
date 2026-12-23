@@ -1,0 +1,67 @@
+# Fasa S5B (special action), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). Test_D /s5b (special action pemain sendiri: RPC 88, lapor dalam sync, butang panel
+# kekunci F / ALT / Y, butang tumbuk = minum, kayu bedik = gerak tari) + MC_Walker buat special action (Test_D nampak
+# lewat sync 207) + animasi ikut sync (jadual ID). Server semak GetPlayerSpecialAction / GetPlayerAnimationIndex /
+# OnPlayerKeyStateChange. /s5b, urutan ~117 s (langkah 16-24 = MC_Walker); bot balas mesej langkah (on:...): F semasa
+# angkat tangan / tari / sprunk, kayu bedik semasa tari, tumbuk semasa bir, ALT + Y.
+%wait 122
+on:[TEST_S5B]_step_3:=key:f@2
+on:[TEST_S5B]_step_6:=stick@1.5
+on:[TEST_S5B]_step_7:=key:f@1
+on:[TEST_S5B]_step_8:=attack@1.5
+on:[TEST_S5B]_step_11:=key:f@2
+on:[TEST_S5B]_step_15:=key:alt@1
+on:[TEST_S5B]_step_16:=key:y@1
+log:command sent: /s5b
+log:UI kp 1
+log:SetPlayerSpecialAction 2 USEJETPACK
+log:FAKE special_start self action 2
+log:special action reported in on-foot sync: 2 USEJETPACK
+log:FAKE special_stop self action 2
+log:SetPlayerSpecialAction 10 HANDSUP
+log:key panel: f pressed
+log:special action: hands down (F key)
+log:SetPlayerSpecialAction 11 USECELLPHONE
+log:special action: cellphone put away (STOPUSECELLPHONE)
+log:SetPlayerSpecialAction 5 DANCE1
+line:dance self WOP:DANCE_LOOP|played
+line:dance move self WOP:DANCE_B1|played
+line:UI sa|STOP DANCE
+log:special action: dance stopped (F key)
+log:SetPlayerSpecialAction 20 DRINK_BEER
+line:UI sa|DROP BOTTLE|SIP
+line:drink self BAR:dnk_stndM_loop|played
+line:drunk level 0 -> 1250 (drink)
+log:SetPlayerSpecialAction 21 SMOKE_CIGGY
+log:special action: DRINK_BEER replaced by SMOKE_CIGGY
+log:SetPlayerSpecialAction 22 DRINK_WINE
+log:SetPlayerSpecialAction 23 DRINK_SPRUNK
+log:special action: DRINK_SPRUNK dropped (F key)
+log:SetPlayerSpecialAction 68 PISSING
+line:piss self PAULNMAC:PISS_LOOP|played
+log:SetPlayerSpecialAction 24 CUFFED
+log:SetPlayerSpecialAction 25 CARRY
+line:carry self CARRY:crry_prtial|played
+log:special action reported in on-foot sync: 25 CARRY
+line:carry end self CARRY:crry_prtial|played
+log:key panel: alt pressed
+log:key panel: y pressed
+line:special action of MC_Walker|NONE -> USECELLPHONE
+line:FAKE special_start id|action 11
+line:special action of MC_Walker|-> HANDSUP
+line:FAKE special_start id|action 10
+line:special action of MC_Walker|-> DRINK_BEER
+line:FAKE special_start id|action 20
+line:special action of MC_Walker|-> CUFFED
+line:FAKE special_start id|action 24
+line:special action of MC_Walker|-> CARRY
+line:FAKE special_start id|action 25
+line:carry MC_Walker CARRY:crry_prtial|played
+line:special action of MC_Walker|-> PISSING
+line:FAKE special_start id|action 68
+line:special action of MC_Walker|-> DANCE1
+line:network animation MC_Walker WOP:DANCE_LOOP|played
+line:special action of MC_Walker|-> USEJETPACK
+line:FAKE special_start id|action 2
+line:special action of MC_Walker|-> NONE
+log:[TEST S5B] done

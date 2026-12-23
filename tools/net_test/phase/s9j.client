@@ -1,0 +1,17 @@
+# Fasa S9J (hidraulik), bot Test_D: satu argumen samp_test setiap baris (cara baca: tools/net_test/phase_test.sh).
+# MC_Walker pandu Savanna + hidraulik 1087 ikut mesej "walker: ..." ("carkeys:2:0.3" hon = naik / turun,
+# "carkeys:2048:1.5" roda depan, "carkeys:8192:1.5" roda kiri); Test_D nampak hidraulik dia (teras vehicle_weapons.cpp
+# + game palsu remote_hydraulics), lepas tu Test_D pandu Savanna sendiri ("carkeys:2:0.3", "carkeys:4096:1.2" roda
+# belakang) dan MC_Walker nampak; server baca KEY_CROUCH / KEY_ANALOG_* kedua-dua.
+%wait 30
+on:[TEST_S9J]_step_6:=carkeys:2:0.3@1.5
+on:[TEST_S9J]_step_6:=carkeys:4096:1.2@3
+line:hydraulics of MC_Walker (id|model 567 up / down (KEY_CROUCH horn pressed, #1)
+line:hydraulics of MC_Walker (id|model 567 up / down (KEY_CROUCH horn pressed, #2)
+line:hydraulics of MC_Walker (id|wheels front (analog keys 2048)
+line:hydraulics of MC_Walker (id|wheels left (analog keys 8192)
+count:2:up / down toggle
+line:FAKE remote_hydraulics id|stick lr 0 ud -1
+line:FAKE remote_hydraulics id|stick lr -1 ud 0
+line:FAKE car keys 4096 for 1.20 s (vehicle
+log:[TEST S9J] done

@@ -1,0 +1,8 @@
+# Fasa S6C, semakan log server open.mp (check_server_log.sh)
+# S6c di pihak server: ketik panel kerusi = naik sendiri dengan RPC 26 penumpang lalu pemandu
+1+ \[TEST S6C\] sequence started by /s6c
+1+ \[TEST S6\] OnPlayerEnterVehicle id [0-9]* vehicle 2 (model 560) passenger 1
+1+ \[TEST S6C\] step 3: state 3 (passenger), vehicle 2, seat [1-3], OnPlayerEnterVehicle 1
+1+ \[TEST S6C\] step 4: state 1 (on foot)
+1+ \[TEST S6C\] step 5: state 2 (driver), vehicle 2, seat 0, OnPlayerEnterVehicle 1
+1+ \[TEST S6C\] done

@@ -1,0 +1,19 @@
+# Fasa S5B, semakan log server open.mp (check_server_log.sh)
+# S5b di pihak server: special action + animasi + kekunci dari sync on-foot Test_D (paket 207)
+1+ \[TEST S5B\] sequence started by /s5b
+1+ \[TEST S5B\] step 2: special action now 2,
+3+ \[TEST S5B\] key down id [0-9]*: KEY_SECONDARY_ATTACK F
+1+ \[TEST S5B\] step 4: special action now 0,
+1+ \[TEST S5B\] step 5: special action now 11,
+1+ \[TEST S5B\] step 7: special action now 5, animation [0-9]* WOP:
+1+ \[TEST S5B\] step 8: special action now 0,
+1+ \[TEST S5B\] step 9: special action now 20, .*drunk [1-9]
+1+ \[TEST S5B\] step 10: special action now 21,
+1+ \[TEST S5B\] step 12: special action now 0,
+1+ \[TEST S5B\] step 13: special action now 68, animation [0-9]* PAULNMAC:PISS_LOOP
+1+ \[TEST S5B\] step 14: special action now 24,
+1+ \[TEST S5B\] step 15: special action now 25,
+1+ \[TEST S5B\] step 16: special action now 0,
+1+ \[TEST S5B\] key down id [0-9]*: KEY_WALK ALT
+1+ \[TEST S5B\] key down id [0-9]*: KEY_YES Y
+1+ \[TEST S5B\] done

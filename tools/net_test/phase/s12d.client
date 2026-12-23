@@ -1,0 +1,20 @@
+# Fasa S12D (bahan objek), bot Test_D: satu argumen samp_test setiap baris (cara baca: tools/net_test/phase_test.sh).
+# open.mp hantar SetObjectMaterial(Text) objek global = CreateObject semula dengan semua bahan (bukan RPC 84); objek
+# pemain = RPC 84. Warna sahaja ("none"), tekstur egg_texts / easter_egg01, teks bahan (dilukis sejak S12e),
+# SetPlayerObjectMaterial(Text), AttachObjectToVehicle = CreateObject semula. Warna sampai ABGR (skrip ARGB). Game
+# palsu log bahan.
+%wait 22
+line:CreateObject material: id|index 0: model -1, txd "none", texture "none", colour 0xFF0000FF (ABGR)
+line:FAKE object_material id|index 0: texture kept, colour 0xFF0000FF
+line:CreateObject material: id|index 0: model 19341, txd "egg_texts", texture "easter_egg01", colour 0xFFFFFFFF (ABGR)
+line:FAKE object_material id|index 0: texture "easter_egg01" (txd "egg_texts", model 19341), colour 0xFFFFFFFF
+line:CreateObject material: id|index 1: text "MALAYCITY" (material size 90, font "Arial" 28 bold
+log:material 1: text drawn 256x128, font mcui/f/LiberationSans-Bold.ttf 28.0 px, 1 line(s), 9 glyph(s), centre middle
+line:SetObjectMaterial: id|index 0: model -1, txd "none", texture "none", colour 0xFF00FF00 (ABGR)
+line:FAKE object_material id|index 0: texture kept, colour 0xFF00FF00
+line:SetObjectMaterialText: id|index 1: text "MC" (material size 90, font "Arial" 24 bold
+log:material 1: text drawn 256x128, font mcui/f/LiberationSans-Bold.ttf 24.0 px, 1 line(s), 2 glyph(s), centre middle
+count:3:index 0: model -1, txd "none", texture "none", colour 0xFF0000FF (ABGR)
+line:SetObjectMaterial: id|index 0: model 0, txd "none", texture "none", colour 0x00000000 (ABGR)
+line:FAKE object_material id|index 0: blank texture (invisible), colour 0x00000000
+log:[TEST S12D] done

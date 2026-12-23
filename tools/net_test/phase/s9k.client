@@ -1,0 +1,16 @@
+# Fasa S9K (tetapan server + rampas kereta), bot Test_D: satu argumen samp_test setiap baris (cara baca:
+# tools/net_test/phase_test.sh). InitGame DisableInteriorEnterExits (gamemode) + use_zone_names (config) sampai client
+# (game palsu disable_enter_exits, zone_names on 1 s lepas spawn / off bila mati), NRG-500 + EnableStuntBonusForPlayer
+# 0 / 1 (global $709 skrip SA-MP), Test_D pandu Sultan dan MC_Walker diletak di kerusi pemandu = "Car jacked!" (Test_D
+# keluar 1 m atas tanpa RPC 154, notis pulau); server baca keadaan kedua-dua.
+%wait 37
+line:InitGame DisableInteriorEnterExits: 3 entry / exit markers disabled
+log:FAKE disable_enter_exits
+line:InitGame stunt bonus|SA-MP script global $709 set
+line:zone names (GTA area names): shown (server EnableZoneNames 1)
+log:FAKE zone_names on
+line:EnableStuntBonusForPlayer: off (SA-MP script global $709 set)
+line:car jacked by MC_Walker (id|out of the vehicle 1 m above (like SA-MP)
+line:FAKE local_jacked: out of vehicle|1 m above
+line:UI note_srv|Car jacked!
+log:[TEST S9K] done

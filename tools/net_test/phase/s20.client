@@ -1,7 +1,7 @@
 # Fasa S20 (tetapan sa-mp.cfg + kekunci F4), bot Test_D: satu argumen samp_test setiap baris.
 # Dipakai ujian penuh (.github/workflows/samp_test.yml) dan ujian satu fasa (tools/net_test/phase_test.sh s20).
-# %wait = saat dari /s20 sampai /q: urutan mc_test.pwn ~50 s (dua kali mati + kelas + hidup semula).
-%wait 62
+# %wait = saat dari /s20 sampai /q: urutan mc_test.pwn ~38 s (dua kali mati + kelas + hidup semula).
+%wait 48
 # fail dari SA-MP PC yang sudah ada: kunci yang client telefon tak guna mesti kekal
 cfg:pagesize=10
 cfg:fpslimit=60
@@ -33,7 +33,7 @@ none:command sent: /f4
 # kekunci F4: dua kali ditekan = satu notis; mati = pilih kelas, bukan hidup semula. Mati seterusnya macam biasa.
 on:[TEST_S20]_step_2:=type:/f4@1
 on:[TEST_S20]_step_2:=type:/f4@2
-burst:1:Returning to class selection after next death
+exact:1:F4: class selection after the next death
 order:Returning to class selection after next death|[TEST S20] the class list is open
 log:[TEST S20] done
 none:[TEST S20] WRONG

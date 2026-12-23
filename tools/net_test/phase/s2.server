@@ -1,0 +1,6 @@
+# Fasa S2, semakan log server open.mp (check_server_log.sh)
+1+ \[TEST S2\] OnPlayerRequestSpawn id [0-9]* class 2: DENIED
+4+ \[TEST S2\] OnPlayerSpawn id
+2+ \[TEST S2\] OnPlayerDeath id
+2+ \[TEST S2\] OnPlayerInteriorChange id
+1+ \[TEST S2\] done

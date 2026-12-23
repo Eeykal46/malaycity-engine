@@ -1,0 +1,6 @@
+# Fasa S9I, semakan log server open.mp (check_server_log.sh)
+# S9i: animasi payung terjun + senjata 46 MC_Walker sampai server (sync 207 bot), KEY_FIRE nitro dia dalam Sultan
+1+ \[TEST S9I\] sequence started by /s9i
+1+ \[TEST S9I\] MC_Walker animation index 965 (PARACHUTE:PARA_FLOAT), weapon 46
+1 \[TEST S9I\] OnPlayerKeyStateChange: MC_Walker KEY_FIRE down in vehicle model 560
+1+ \[TEST S9I\] done

@@ -1,0 +1,5 @@
+# Fasa S8D, semakan log server open.mp (check_server_log.sh)
+# S8d: Test_D penumpang Greenwood + Micro Uzi, drive-by (bit 6 disemak di log Test_D + MC_Walker), FIRE penumpang
+1+ \[TEST S8D\] step 3: state 3 (passenger), vehicle [0-9]* (Greenwood [0-9]*), seat 1, weapon 28
+1+ \[TEST S8D\] step 4: KEY_FIRE presses as a passenger: [1-9]
+1+ \[TEST S8D\] done

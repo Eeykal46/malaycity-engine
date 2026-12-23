@@ -1,0 +1,14 @@
+# Fasa S8, semakan log server open.mp (check_server_log.sh)
+# S8a di pihak server: mod dari server dipakai, event bengkel mod dari Test_D (RPC 96) sampai ke panggilan balik
+# skrip, nitro 2x ditolak (tak masuk slot), nitro 10x kekal
+1+ \[TEST S8\] sequence started by /s8
+1+ \[TEST S8\] step 1: Savanna [0-9]* created, colors 128/200, siren 1
+1+ \[TEST S8\] step 3: RemoveVehicleComponent 1087: slots nitro 1010, hydraulics 0, wheels 1079
+1+ \[TEST S8\] OnEnterExitModShop id [0-9]* enterexit 1 interior 2
+1+ \[TEST S8\] OnVehicleMod id [0-9]* vehicle [0-9]* component 1010
+1+ \[TEST S8\] OnVehicleMod id [0-9]* vehicle [0-9]* component 1009: rejected (return 0)
+1+ \[TEST S8\] OnVehiclePaintjob id [0-9]* vehicle [0-9]* paintjob 2
+1+ \[TEST S8\] OnVehicleRespray id [0-9]* vehicle [0-9]* colors 3/1
+1+ \[TEST S8\] OnEnterExitModShop id [0-9]* enterexit 0 interior 0
+1+ \[TEST S8\] step 9: mod shop enter 1 / exit 1, OnVehicleMod 2, OnVehiclePaintjob 1, OnVehicleRespray 1, nitro slot 1010
+1+ \[TEST S8\] done

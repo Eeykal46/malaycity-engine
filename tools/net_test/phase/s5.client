@@ -1,0 +1,37 @@
+# Fasa S5 (keadaan pemain), bot Test_D: satu argumen samp_test setiap baris (cara baca: tools/net_test/phase_test.sh).
+# urutan ~60 s.
+%wait 62
+log:[TEST S4] done
+log:command sent: /s5
+log:SetPlayerWantedLevel 4 (HUD shows 4 stars)
+log:SetPlayerWantedLevel 0
+log:SetPlayerDrunkLevel 10000 (visual effect 200)
+log:FAKE drunk_visuals 200
+log:SetPlayerDrunkLevel 0
+count:2:FAKE drunk_visuals 0
+log:drunk level 10000: GTA HUD and radar hidden
+log:FAKE drunk_hud: GTA HUD + radar back
+line:SetPlayerFightingStyle id|(self) style 6 KUNGFU
+log:FAKE fighting_style self 6
+line:SetPlayerFightingStyle id|(MC_Walker) style 5 BOXING
+line:SetPlayerSkillLevel id|(self) type 0 level 999
+log:FAKE weapon_skill type 0 level 999
+line:SetPlayerSkillLevel id|(MC_Walker) type 4 level 999 (stored for the other player)
+log:SetPlayerGravity 0.0020
+log:FAKE gravity 0.0020
+log:SetPlayerGravity 0.0080
+log:SetPlayerVelocity (0.000, 0.000, 0.250)
+log:FAKE velocity 0.000 0.000 0.250
+line:ApplyAnimation self DANCING:dnce_M_a|library loading
+line:ApplyAnimation self DANCING:dnce_M_a|played after
+log:FAKE animation self DANCING:dnce_M_a loop 1 time 0
+line:ClearAnimations id|(self)
+log:FAKE clear_animation self
+line:ApplyAnimation MC_Walker ON_LOOKERS:wave_loop|played
+line:FAKE animation id|ON_LOOKERS:wave_loop loop 1
+line:ClearAnimations id|(MC_Walker)
+line:FAKE clear_animation id
+log:GivePlayerMoney 1000: money 500 -> 1500
+log:ResetPlayerMoney: money 1500 -> 0
+log:[TEST S5] done
+line:network animation of MC_Walker|ON_LOOKERS:wave_loop already applied by the server
