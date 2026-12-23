@@ -220,6 +220,12 @@ void mc_samp_after_game_process(void);
 // bergerak). game_mobile/object_edit_gta.cpp. SA-MP OFF / editor tutup: 0.
 int mc_samp_touch(int finger);
 
+// Layout ikut skrin (23 Dis 2026) CTouchInterface::LoadFromFile, setiap baris susun atur lalai GTA (data/TouchDefault*.cfg):
+// position = nama "WIDGET_POSITION_...", place = x, y, separuh lebar, separuh tinggi (skrin maya 640 x 448). Butang tindakan di
+// tepi kiri / kanan digerakkan keluar dari takuk / pulau dinamik / kamera lubang (game_mobile/touch_layout_gta.cpp). Skrin tanpa
+// takuk (tablet, PC, telefon lama) dan SA-MP OFF: tiada ubah.
+void mc_samp_fit_button(const char *position, float *place);
+
 // S14a CPickup::Update, sebaik GTA dapati pemain menyentuh pickup (sebelum semakan senjata / nyawa penuh, tempat hook
 // SA-MP PC): index = slot CPickups::aPickUps -> RPC 131 OnPlayerPickUpPickup (game_mobile/pickup_gta.cpp).
 void mc_samp_pickup_touched(int index);

@@ -150,6 +150,7 @@ final class LauncherViewController: UIViewController {
         // dlm WebView; di iOS ini dikawal oleh WKWebView, bukan Info.plist.
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
+        config.defaultWebpagePreferences.preferredContentMode = .mobile  // iPad: <meta viewport> dipakai macam di iPhone
         // Fon tema CYBER (media/fonts/*.woff2) dimuat dari file:// - tanpa ini WebKit boleh anggap setiap fail
         // tempatan asal lain dan tolak fon (@font-face guna mod CORS). Tetapan dalaman WebKit: disemak dulu
         // supaya versi iOS tanpanya tak crash (NSUndefinedKeyException).

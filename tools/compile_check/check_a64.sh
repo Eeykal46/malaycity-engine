@@ -11,10 +11,16 @@ REPO=$(cd "$(dirname "$0")/../.." && pwd)
 R=$REPO/game/gtasa-android-matching
 FAKE=${TMPDIR:-/tmp}/check_a64_inc
 mkdir -p "$FAKE/gnu" "$FAKE/bits"
-: > "$FAKE/gnu/stubs-32.h"
-printf '#define __WORDSIZE 64\n#define __WORDSIZE_TIME64_COMPAT32 1\n#define __SYSCALL_WORDSIZE 64\n' > "$FAKE/bits/wordsize.h"
+# ditulis sekali sahaja, lewat mv: dua semakan serentak tak boleh nampak fail separuh siap
+put() { [ -f "$1" ] && [ "$(cat "$1")" = "$2" ] || { printf '%s\n' "$2" > "$1.$$" && mv -f "$1.$$" "$1"; }; }
+put "$FAKE/gnu/stubs-32.h" ""
+put "$FAKE/bits/wordsize.h" "#define __WORDSIZE 64
+#define __WORDSIZE_TIME64_COMPAT32 1
+#define __SYSCALL_WORDSIZE 64"
 # pthread: susun atur 64-bit x86_64 (saiz sama LP64), tanpa atribut regparm i386
-printf '#define __x86_64__ 1\n#include_next <bits/pthreadtypes-arch.h>\n#undef __x86_64__\n' > "$FAKE/bits/pthreadtypes-arch.h"
+put "$FAKE/bits/pthreadtypes-arch.h" "#define __x86_64__ 1
+#include_next <bits/pthreadtypes-arch.h>
+#undef __x86_64__"
 CXXV=$(ls /usr/include/c++ | sort -V | tail -1)
 exec clang++ --target=aarch64-linux-gnu -nostdinc++ \
   -isystem "$FAKE" -isystem "/usr/include/x86_64-linux-gnu/c++/$CXXV" -isystem "/usr/include/c++/$CXXV" \

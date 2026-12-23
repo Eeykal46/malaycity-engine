@@ -79,13 +79,19 @@ async def main(out):
                 stamp:i.getBoundingClientRect().width>0?i.textContent:'',colour:getComputedStyle(i).color}}"""))
             shots.append(os.path.join(tmp, f"options{len(shots)}.png"))
             await ui.screenshot(path=shots[-1], omit_background=True)
-        # S20: bilangan baris; panel kekunci sentiasa betul-betul di bawah log dan dalam skrin; fon dari sa-mp.cfg
+        # S20: bilangan baris; panel kekunci terbuka betul-betul di bawah log dan dalam skrin; tertutup (satu kekunci di kiri log):
+        # sama, tapi tak turun ke atas butang tembak kiri GTA (24 Dis); fon dari sa-mp.cfg
         pages = []
+        await ui.add_style_tag(content="#kp{transition:none!important}")
         await ui.evaluate("MC.recv('conn', 1); MC.recv('kp', 1)")
-        for ps, fs in ((9, 0), (5, 0), (15, 0), (20, 0), (20, 5)):
-            await ui.evaluate(f"MC.recv('chat_opts', {json.dumps({'ts': 0, 'fs': fs, 'ps': ps, 'fw': 700, 'ff': ''})})")
-            pages.append([ps, fs] + await ui.evaluate("""() => {const b=document.getElementById('ch').getBoundingClientRect(),
-                k=document.getElementById('kp').getBoundingClientRect(); return [b.height, k.top - b.bottom, k.bottom]}"""))
+        for is_open in (0, 1):
+            if is_open:
+                await ui.evaluate("MC.recv('sa', {f: 'PUT PHONE AWAY'})")
+            for ps, fs in ((9, 0), (5, 0), (15, 0), (20, 0), (20, 5)):
+                await ui.evaluate(f"MC.recv('chat_opts', {json.dumps({'ts': 0, 'fs': fs, 'ps': ps, 'fw': 700, 'ff': ''})})")
+                pages.append([is_open, ps, fs] + await ui.evaluate("""() => {const b=document.getElementById('ch').getBoundingClientRect(),
+                    k=document.getElementById('kp').getBoundingClientRect();
+                    return [b.height, k.top - b.bottom, k.bottom]}"""))
         await ui.evaluate("MC.recv('chat_opts', {ts: 0, fs: 0, ps: 9, fw: 400, ff: 'Courier New'})")
         face = await ui.evaluate("""() => {const c=getComputedStyle(document.querySelector('#ch .l')); return [c.fontWeight, c.fontFamily]}""")
         await ui.evaluate("MC.recv('chat_opts', {ts: 0, fs: 0, ps: 9, fw: 400, ff: 'x\";}'})")
@@ -131,10 +137,13 @@ async def main(out):
                 (re.fullmatch(r"\[\d\d:\d\d:\d\d\] ", o["stamp"]) is not None if ts else o["stamp"] == ""))
         print(f"time stamps {'on' if ts else 'off'}, size x{k}: {'OK' if good else 'FAIL'} {o}")
         ok = ok and good
-    for ps, fs, height, gap, bottom in pages:
+    for is_open, ps, fs, height, gap, bottom in pages:
         want = min(10.58 * ps * (16 + 2 * fs) / 16, H - 9 - 89)
-        good = abs(height - want) < 0.5 and abs(gap - 5.78) < 0.3 and bottom <= H - 1
-        print(f"{ps} lines, size {fs:+d}: {'OK' if good else 'FAIL'} log {height:.1f} px, key panel {gap:.1f} px below, ends at {bottom:.0f}")
+        shoot = 0.5513 * H - 0.031875 * W  # tepi atas butang tembak kiri GTA (tools/layout_check/gta_buttons.py)
+        place = 5.78 if is_open else min(5.78, shoot - 39 - (46 + want))
+        good = abs(height - want) < 0.5 and abs(gap - place) < 0.3 and bottom <= (H - 1 if is_open else shoot)
+        print(f"{ps} lines, size {fs:+d}, keys {'open' if is_open else 'closed'}: {'OK' if good else 'FAIL'} log {height:.1f} px, "
+              f"key panel {gap:.1f} px below, ends at {bottom:.0f}")
         ok = ok and good
     good = face[0] == "400" and face[1].startswith('"Courier New"') and face[2].startswith("McSans")
     print(f"font face and weight: {'OK' if good else 'FAIL'} {face}")

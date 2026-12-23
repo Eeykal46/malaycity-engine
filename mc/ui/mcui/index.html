@@ -14,6 +14,11 @@
 <style>
 :root{--bg:#0B0508;--red:#FF2E4D;--red2:#FF8A9A;--txt:#F5F5F7;--grey:#8E8E93;--green:#30D158;
   --glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--panel:rgba(20,10,14,.93)}
+/* tepi skrin yang tertutup (takuk, pulau dinamik, kamera lubang, bar rumah): kiri, kanan, atas, bawah. WebView Android yang tak beri
+   env(): lapisan Android hantar "edges" {l,r,t,b} (pecahan skrin). --gx = sejauh mana butang tepi GTA masuk ke dalam supaya tak
+   duduk di belakang takuk, kiraan sama dengan mc/samp/core/touch_layout.h (jarak GTA sendiri 10 / 640 = 1.5625vw, had 60 / 640). */
+:root{--el:env(safe-area-inset-left,0px);--er:env(safe-area-inset-right,0px);--et:env(safe-area-inset-top,0px);--eb:env(safe-area-inset-bottom,0px);
+  --gx:max(0px,min(9.375vw,calc(max(var(--el),var(--er)) - 1.5625vw)))}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;background:transparent;color:var(--txt);
   font-family:Inter,-apple-system,"SF Pro Display",Roboto,system-ui,sans-serif;font-size:13px}
@@ -40,7 +45,7 @@ button{font:inherit;color:inherit;background:none;border:none}
 
 /* ---------- pulau ---------- */
 /* ZON (lihat uisettings.cpp): pulau 0-7.3% tinggi skrin, tengah. Chat bermula 8.3%. */
-#isl{position:fixed;top:max(3px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:60;height:24px;max-width:48vw;
+#isl{position:fixed;top:max(3px,var(--et));left:50%;transform:translateX(-50%);z-index:60;height:24px;max-width:48vw;
   padding:0 11px 0 9px;border-radius:999px;background:#000;display:flex;align-items:center;gap:7px;font-weight:700;font-size:11.5px;
   white-space:nowrap;box-shadow:0 0 0 1px rgba(255,255,255,.09),0 4px 14px rgba(0,0,0,.5);transition:height .2s,padding .2s}
 #isl .pi{width:13px;height:13px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.9}
@@ -72,9 +77,9 @@ button{font:inherit;color:inherit;background:none;border:none}
 #sbList::-webkit-scrollbar{width:0}
 
 /* ---------- 2. kill feed ---------- */
-/* ZON kill feed: x 47.5-81.5% (butang GTA Tukar Senjata/Hidraulik bermula x82.6%), y dari bawah log chat (sampai 10 baris; 24 Dis:
+/* ZON kill feed: tepi kanan 81.5% (butang GTA Tukar Senjata/Hidraulik bermula x82.6%), dua-dua masuk --gx di telefon bertakuk; y dari bawah log chat (sampai 10 baris; 24 Dis:
    dulu tetap 34vh, baris chat terakhir bertindih pada semua telefon di bawah 414 px). Tinggi = 3 baris penuh (3 x 24 + 2 x 4 px): dulu 19vh = 74 px, baris paling baru terpotong 6 px (user 22 Dis). */
-#kf{position:fixed;right:18.5vw;top:max(34vh,calc(max(9px,env(safe-area-inset-top)) + 40px + min(var(--chh),105.8px)));display:flex;flex-direction:column;gap:4px;align-items:flex-end;z-index:5;pointer-events:none;
+#kf{position:fixed;right:calc(18.5vw + var(--gx));top:max(34vh,calc(max(9px,var(--et)) + 40px + min(var(--chh),105.8px)));display:flex;flex-direction:column;gap:4px;align-items:flex-end;z-index:5;pointer-events:none;
   max-height:80px;overflow:hidden}
 .kfp{height:22px;border-radius:999px;display:flex;align-items:center;gap:6px;padding:0 4px 0 10px;font-weight:700;font-size:10.5px;
   background:rgba(12,6,8,.74);border:1px solid rgba(255,255,255,.12);transition:opacity .5s,transform .3s;max-width:34vw;flex:none}
@@ -99,7 +104,7 @@ body.kb #kf,body.kbj #kf,body.sp #kf,body.pn #kf,body.mdl #kf{visibility:hidden}
   --ring:polygon(evenodd,var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k),var(--k) 0,
     calc(var(--k) + .41px) 1px,1px calc(var(--k) + .41px),1px calc(100% - 1px),calc(100% - var(--k) - .41px) calc(100% - 1px),
     calc(100% - 1px) calc(100% - var(--k) - .41px),calc(100% - 1px) 1px,calc(var(--k) + .41px) 1px,var(--k) 0)}
-#oeB{position:absolute;left:50%;bottom:max(24px,calc(env(safe-area-inset-bottom) + 14px));transform:translateX(-50%);display:flex;gap:16px;pointer-events:auto;
+#oeB{position:absolute;left:50%;bottom:max(24px,calc(var(--eb) + 14px));transform:translateX(-50%);display:flex;gap:16px;pointer-events:auto;
   touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #oeB .b{--k:8px;position:relative;width:44px;height:44px;flex:none;filter:drop-shadow(1px 2px 0 rgba(0,0,0,.45));
   -webkit-tap-highlight-color:transparent}
@@ -286,9 +291,9 @@ body.gl2 .gat.gx{text-shadow:2px 0 rgba(255,46,77,.6),-2px 0 rgba(62,230,255,.45
    senarai pemain, chat atau peta dibuka = menu tersorok dulu, muncul balik lepas tutup. */
 #mn{position:fixed;inset:0;z-index:35;pointer-events:none}
 body.mdl #mn,body.cb #mn,body.kb #mn,body.kbj #mn{display:none}
-#mn .panel{pointer-events:auto;position:fixed;top:calc(max(9px,env(safe-area-inset-top)) + 37px);
-  left:max(116px,13.7vw,calc(env(safe-area-inset-left) + 69px));width:max-content;min-width:326px;
-  max-width:min(440px,calc(86vw - 130px));max-height:calc(100vh - max(9px,env(safe-area-inset-top)) - 43px);display:flex;flex-direction:column}
+#mn .panel{pointer-events:auto;position:fixed;top:calc(max(9px,var(--et)) + 37px);
+  left:max(116px,13.7vw,calc(var(--el) + 69px));width:max-content;min-width:326px;
+  max-width:min(440px,calc(86vw - 130px));max-height:calc(100vh - max(9px,var(--et)) - 43px);display:flex;flex-direction:column}
 body.spw #mn .panel{max-height:calc(100vh - 118px)}   /* skrin pilih kelas: < SPAWN > di bawah kekal nampak */
 #mn .gahd{height:42px;padding:0 16px}
 #mn .gat{flex:1}
@@ -315,8 +320,8 @@ body.mno:not(.mdl):not(.cb) #ch{left:calc(var(--mnr) + 12px);width:calc(74.2% - 
 body.mno.mnn:not(.mdl):not(.cb) #ch{display:none}
 body.mno #kf .kfp{max-width:min(34vw,var(--mnk))}
 body.mno.mnk #kf{visibility:hidden}
-/* skrin sempit: baris 9 kekunci sampai ke tempat kill feed, jadi kill feed turun ke bawah kekunci */
-@media (max-width:840px){body.kpo #kf{top:calc(max(9px,env(safe-area-inset-top)) + 84px + min(var(--chh),105.8px))}}
+/* skrin sempit atau bertakuk: deretan kekunci sampai ke tempat kill feed (kpFit), jadi kill feed turun ke bawah kekunci */
+body.kpk #kf{top:calc(max(9px,var(--et)) + 84px + min(var(--chh),105.8px))}
 #sb .gahd{height:52px;gap:8px}
 #sb .gat{flex:none}
 #sb .sbn{display:inline-flex;align-items:center;height:20px;padding:0 8px;font:11px McMono,monospace;letter-spacing:.12em;color:#fff;
@@ -389,7 +394,7 @@ body.mno.mnk #kf{visibility:hidden}
    (platform/ios/launcher/assets/launcher/index.html): kotak sudut potong 9px, bingkai merah 75% 1px, isi hitam, tinggi
    32px, ikon .spin / .dot (ping) / .dot.w (cincin), .err bingkai + teks merah jambu. Semua notis English, huruf besar
    mono (Share Tech Mono). Notis lain, chat lain: notis hanya dalam pulau ni, bukan dalam chat. */
-#isl{--c:9px;--bd:rgba(255,46,77,.75);height:32px;top:max(9px,env(safe-area-inset-top));max-width:62vw;padding:0 16px 0 13px;gap:9px;
+#isl{--c:9px;--bd:rgba(255,46,77,.75);height:32px;top:max(9px,var(--et));max-width:62vw;padding:0 16px 0 13px;gap:9px;
   border-radius:0;background:none;box-shadow:none;isolation:isolate;font-family:McMono,monospace;font-weight:400;font-size:11.5px;
   letter-spacing:.12em;text-transform:uppercase;color:#F5F5F7;
   clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c));transition:none}
@@ -416,7 +421,7 @@ body.mno.mnk #kf{visibility:hidden}
 /* S2. skrin pilih kelas SA-MP (user pilih demo A2 gaya launcher 10 Dis 2026: tools/demo/demo_spawn.html ?v=A3).
    Kelas + skin dalam pulau atas (#isl gaya launcher), butang gaya A app lama (spawn.cpp) di tengah bawah:
    < gelap, SPAWN merah, > gelap. Native "spawn" buka/tutup; tekan -> sp_prev / sp_spawn / sp_next */
-#spw{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;gap:10px}
+#spw{position:fixed;left:50%;bottom:max(22px,var(--eb));transform:translateX(-50%);z-index:20;display:flex;gap:10px}
 #spw.hide{display:none}
 #spw .spb{position:relative;display:block;height:40px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .08s}
 #spw .spb svg{display:block;overflow:visible}
@@ -468,7 +473,7 @@ body.spw #kf{visibility:hidden}
 .cbchips{display:flex;gap:7px;padding-left:46px;overflow-x:auto;white-space:nowrap}
 /* 22 Okt: bar chat duduk TEPAT di atas papan kekunci (tinggi dari Java "kbh"); cip arahan di atas input */
 .cbar.kbon{top:auto;border-bottom:0;border-top:1px solid var(--line);flex-direction:column-reverse;padding:8px 14px 9px}
-.cbar,.cbar.kbon{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}   /* takuk iPhone */
+.cbar,.cbar.kbon{padding-left:max(14px,var(--el));padding-right:max(14px,var(--er))}   /* takuk iPhone */
 .cbchips::-webkit-scrollbar{height:0}
 .chip{height:26px;border-radius:999px;padding:0 11px;display:flex;align-items:center;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.08);border:1px solid var(--line);flex:none}
 .chip.on{background:rgba(255,46,77,.2);border-color:rgba(255,46,77,.6)}
@@ -484,8 +489,8 @@ body.cb #isl,body.cb #kf{visibility:hidden}
    panel kekunci #kp keluar dari skrin; #kp sentiasa di bawah log. */
 @font-face{font-family:McSans;src:url(f/LiberationSans-Bold.ttf);font-weight:700}
 @font-face{font-family:McSans;src:url(f/LiberationSans-Regular.ttf);font-weight:400}
-:root{--chl:9;--chk:1;--chw:700;--chf:McSans;--chh:min(calc(10.58px*var(--chl)*var(--chk)),calc(100vh - max(9px,env(safe-area-inset-top)) - 89px - env(safe-area-inset-bottom)))}
-#ch{position:fixed;left:15.6%;width:58.6%;top:calc(max(9px,env(safe-area-inset-top)) + 37px);height:var(--chh);z-index:20;
+:root{--chl:9;--chk:1;--chw:700;--chf:McSans;--chh:min(calc(10.58px*var(--chl)*var(--chk)),calc(100vh - max(9px,var(--et)) - 89px - var(--eb)))}
+#ch{position:fixed;left:15.6%;width:58.6%;top:calc(max(9px,var(--et)) + 37px);height:var(--chh);z-index:20;
   overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
 #ch .l{font:var(--chw) calc(10px*var(--chk)) var(--chf),McSans,Arial,sans-serif;line-height:calc(10.58px*var(--chk));color:#fff;white-space:normal;overflow-wrap:anywhere;flex:none;
   text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,1px 1px #000,-1px -1px #000,1px -1px #000,-1px 1px #000}
@@ -500,8 +505,13 @@ body.dlo #isl{display:none!important}   /* dialog dibuka: tajuk sudah dlm dialog
    tenggelam + LED biru + huruf merah; buka = ikon cip I4, tutup = chevron). Tempat app lama: kiri, bawah log chat.
    Butang: < TAB ALT H F Y N 2 (+ ESC selepas TAB masa mod pilih TextDraw S11c; G kenderaan = panel kerusi S6c).
    Demo tools/demo/demo_keys.html */
-#kp{position:fixed;left:max(7px,env(safe-area-inset-left));top:calc(max(9px,env(safe-area-inset-top)) + 42.78px + var(--chh));z-index:22;
-  display:flex;gap:6px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#kp{--kpy:calc(max(9px,var(--et)) + 42.78px + var(--chh));position:fixed;left:max(7px,var(--el));top:var(--kpy);z-index:22;
+  display:flex;gap:6px;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:top .15s}
+/* tertutup (satu kekunci di kiri log chat): atas butang tembak kiri GTA (y 247 / 448, jejari 24 / 640 lebar, 85% di skrin lebih lebar
+   dari 1.9). Hanya telefon rendah atau log chat besar yang kena naik. Terbuka: sebaris penuh di bawah log chat. */
+body:not(.kpo) #kp{top:min(var(--kpy),calc(55.13vh - 3.75vw - 39px))}
+@media (min-aspect-ratio:19/10){body:not(.kpo) #kp{top:min(var(--kpy),calc(55.13vh - 3.1875vw - 39px))}}
+@media (max-aspect-ratio:149/100){body:not(.kpo) #kp{top:min(var(--kpy),calc(50.89vh - 3.75vw - 39px))}}   /* tablet 4:3: y 228 / 448 */
 #kp.hide,body.spw #kp,body.mdl #kp,body.cb #kp,body.kb #kp,body.kbj #kp{display:none}
 #kpRow{display:flex;gap:6px}
 #kpRow.hide,#kpOpen.hide,#kpTip.hide{display:none}
@@ -738,7 +748,7 @@ body.tds:not(.cb) #ch{pointer-events:none}   /* ketik teks chat dikesan dalam #t
 :root{--pt:48px}
 .pmcut{clip-path:polygon(var(--c,8px) 0,100% 0,100% calc(100% - var(--c,8px)),calc(100% - var(--c,8px)) 100%,0 100%,0 var(--c,8px))}
 #pmTop{position:fixed;left:0;right:0;top:0;height:var(--pt);z-index:33;display:none;align-items:center;
-  padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));
+  padding:0 max(12px,var(--er)) 0 max(12px,var(--el));
   background:linear-gradient(#0b0608,rgba(11,6,8,.88));border-bottom:1px solid rgba(255,46,77,.25)}
 body.pm #pmTop{display:flex}
 body.pm #isl{display:none!important}
@@ -764,7 +774,7 @@ body.pm #isl{display:none!important}
 #pmNav .pb.on,#pmNav .pb.cf{background:var(--red);border-color:var(--red)}
 @keyframes pmIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 /* peta: kad = lubang GTA, di bawah bar atas */
-#mp{--mx:max(12px,env(safe-area-inset-left));--mt:calc(var(--pt) + 8px);--mb:10px;--dm:rgba(5,2,3,.9)}
+#mp{--mx:max(12px,var(--el));--mt:calc(var(--pt) + 8px);--mb:10px;--dm:rgba(5,2,3,.9)}
 #mpCard{top:var(--mt);bottom:var(--mb);border-radius:0;border:1px solid rgba(255,46,77,.3)}
 #mpD1{height:var(--mt)}#mpD2{height:var(--mb)}#mpD3,#mpD4{top:var(--mt);bottom:var(--mb)}
 #mp .dc{width:10px;height:10px}
@@ -784,7 +794,7 @@ body.pm #isl{display:none!important}
   clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
 /* settings: panel di bawah bar atas, tab kiri */
 #gs .dim{background:rgba(5,2,3,.8)}
-#gs .panel{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:calc(var(--pt) + 8px);bottom:10px;
+#gs .panel{left:max(12px,var(--el));right:max(12px,var(--er));top:calc(var(--pt) + 8px);bottom:10px;
   padding:0;gap:0;border-radius:0;border:1px solid rgba(255,46,77,.3);background:rgba(10,6,8,.95);box-shadow:none;
   backdrop-filter:none;-webkit-backdrop-filter:none;--c:12px;animation:pmIn .3s ease}
 #gs .side{width:clamp(124px,19vw,168px);padding:10px 8px;gap:4px;border-right:1px solid rgba(255,46,77,.2)}
@@ -857,10 +867,10 @@ body.pm .pill:active,body.pm .round:active{transform:none}
 #mp{--mx:0px;--mt:var(--pt);--mb:0px}
 #mpCard{border:0!important}
 #mpC1,#mpC4{display:none!important}
-#mpWp{left:max(10px,env(safe-area-inset-left));background:none!important}
-#mpPos{left:max(10px,env(safe-area-inset-left))}
-#mpHint{right:max(10px,env(safe-area-inset-right));background:none!important}
-#mpZoom{right:max(10px,env(safe-area-inset-right))}
+#mpWp{left:max(10px,var(--el));background:none!important}
+#mpPos{left:max(10px,var(--el))}
+#mpHint{right:max(10px,var(--er));background:none!important}
+#mpZoom{right:max(10px,var(--er))}
 /* kotak CLOSE APP (sama launcher) */
 #pmQuit{position:fixed;inset:0;z-index:36;display:flex;align-items:center;justify-content:center}
 #pmQuit.hide{display:none}
@@ -1168,6 +1178,8 @@ function chHot(){
     l=Math.min(l,q.left);r=Math.max(r,q.right);t=Math.min(t,Math.max(q.top,box.top));b=Math.max(b,Math.min(q.bottom,box.bottom));
   }
   if(r<0)return null;
+  // log 20 baris / fon besar boleh sampai ke butang stereng GTA (bermula 62% tinggi): ketikan di situ milik GTA
+  b=Math.min(b,innerHeight*.62-6);if(b<=t)return null;
   // S13 edit / pilih objek: baris chat panjang tak halang pemegang / objek di tengah skrin, sepertiga kiri masih buka chat
   if(S.oe||S.so){r=Math.min(r,innerWidth*.34);if(r<l+20)return null}
   return {left:l-6,top:t-6,width:r-l+12,height:b-t+12};
@@ -1213,8 +1225,13 @@ function kpRender(){
   if(a&&a.f&&KP.open){t.innerHTML='<span class="dot"></span>F = '+esc(a.f)+(a.use?' &nbsp;·&nbsp; PUNCH = '+esc(a.use):'');t.classList.remove('hide')}
   else t.classList.add('hide');
   if(f)f.classList.toggle('hl',!!(a&&a.f));
-  updHot();
+  kpFit();updHot();
 }
+function kpFit(){
+  var r=$('kpRow').getBoundingClientRect();
+  document.body.classList.toggle('kpk',r.width>0&&r.right+6>$('kf').getBoundingClientRect().right-innerWidth*.34);
+}
+addEventListener('resize',function(){setTimeout(kpFit,50)});
 function kpPress(b){
   var k=b.getAttribute('data-k');
   b.classList.add('dn');setTimeout(function(){b.classList.remove('dn')},160);
@@ -1280,8 +1297,8 @@ function gType(name){
 // zon panel: kanan tengah skrin (bawah log chat + panel kekunci, kiri butang GTA); kiri-atas titik macam demo
 function gPlace(){
   var W=innerWidth,H=innerHeight,el=$('gpn'),pw=el.offsetWidth||164,ph=el.offsetHeight||92;
-  // y: bawah kill feed (3 baris, 80 px), sampai 90% tinggi (butang GTA di sisi kanan bermula x 82%)
-  var kf=$('kf').getBoundingClientRect(),x0=W*.44,x1=W*.82-pw,y0=Math.min(Math.max(H*.37,kf.top+86),H-ph-4),y1=Math.max(y0,H*.9-ph),x,y;
+  // y: bawah kill feed (3 baris, 80 px), sampai 90% tinggi; x: butang GTA di sisi kanan bermula 0.5% selepas tepi kanan kill feed
+  var kf=$('kf').getBoundingClientRect(),x0=W*.44,x1=kf.right+W*.005-pw,y0=Math.min(Math.max(H*.37,kf.top+86),H-ph-4),y1=Math.max(y0,H*.9-ph),x,y;
   if(G.has){x=G.cx-6-pw;y=G.cy-156;if(x<x0)x=G.cx+28}
   else{x=x1;y=H*.45}
   x=Math.max(x0,Math.min(x1,x));y=Math.max(y0,Math.min(y1,y));
@@ -1565,7 +1582,7 @@ function menuFit(){   // bar tatal + tempat log chat ikut saiz panel
   $('mnSb').classList.toggle('hide',b.scrollHeight<=b.clientHeight+1);
   t.style.height=b.clientHeight/b.scrollHeight*100+'%';t.style.top=b.scrollTop/b.scrollHeight*100+'%';
   if(p.width>0){
-    var kill=innerWidth*.815-p.right-8;   // ruang baris kill feed di kanan panel
+    var kill=$('kf').getBoundingClientRect().right-p.right-8;   // ruang baris kill feed di kanan panel
     document.body.style.setProperty('--mnr',p.right+'px');document.body.style.setProperty('--mnk',Math.floor(kill)+'px');
     document.body.classList.toggle('mnn',innerWidth*.742-p.right<152);document.body.classList.toggle('mnk',kill<150);
   }
@@ -2037,7 +2054,7 @@ S.he=false;S.kfCfg={x:-1,y:-1,s:1,a:1};
 var HE=null;   // {b:{ch,pn,tk,kf,fp, p*/w* (GTA)}, sel}
 function applyKf(){
   var kf=$('kf'),c=S.kfCfg;
-  kf.style.right=(c.x>=0?(100-c.x*100):18.5)+'vw';
+  kf.style.right=c.x>=0?(100-c.x*100)+'vw':'';   // lalai: CSS (kiri butang GTA)
   kf.style.top=c.y>=0?c.y*100+'vh':'';   // lalai: CSS (bawah log chat)
   kf.style.transform=c.s!==1?'scale('+c.s+')':'';kf.style.transformOrigin='top right';
   var ka=(c.a==null||!isFinite(c.a))?1:c.a;if(S.he)ka=Math.max(ka,0.15);   // 29 Okt: 0 = halimunan (edit: samar)
@@ -2594,6 +2611,8 @@ recv:function(ev,d){
     case 'gq':gPos(d);break;     // S6c titik pintu [x,y] pecahan skrin / null
     case 'hud':var h=+d||0;document.body.classList.toggle('kb',!!(h&1));document.body.classList.toggle('sp',!!(h&2));document.body.classList.toggle('pn',!!(h&4));updHot();break;
     case 'kbj':document.body.classList.toggle('kbj',+d===1);updHot();break;
+    case 'edges':if(d)[['l','vw'],['r','vw'],['t','vh'],['b','vh']].forEach(function(e){   // tepi tertutup dari native (WebView tanpa env())
+      document.documentElement.style.setProperty('--e'+e[0],Math.max(0,Math.min(.25,+d[e[0]]||0))*100+e[1])});break;
     case 'kbh':kbH(d);break;   // 22 Okt: tinggi papan kekunci Android (pecahan skrin) dari McUi.java   // bar input papan kekunci Android (atas skrin)
     case 'reset':gClose(true);$('kf').innerHTML='';if(S.spw)spwShow(null);hideMenu();oeSet(0);soSet(0);tdsSet(0);closeSb();closeDlg();closeChat(true);NOTES=[];nextNote();break;
   }

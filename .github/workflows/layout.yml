@@ -37,9 +37,13 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # check_dialog.py banding dengan halaman lama (git show)
 
+      # fonts-liberation: gambar demo guna Arial = Liberation Sans, sama macam fon dalam mcui
       - name: Playwright (the runner's own Chrome)
         run: |
+          sudo apt-get install -y -q fonts-liberation > /dev/null
           python3 -m venv "$RUNNER_TEMP/web"
           "$RUNNER_TEMP/web/bin/pip" install --quiet playwright==1.63.0 pillow numpy
           google-chrome --version

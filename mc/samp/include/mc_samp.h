@@ -83,6 +83,11 @@ void mc_samp_platform_quit(void);
 // beberapa vsync tepat); 0 = teras tidur ikut jadual sendiri (mc/samp/core/frame_limit.cpp).
 int mc_samp_platform_set_fps(int limit, int *paced);
 
+// Bahagian lebar skrin (0..1) yang tertutup di SATU sisi oleh takuk, pulau dinamik, kamera lubang atau bucu bulat, dibaca dari
+// peranti (iOS safeAreaInsets, Android DisplayCutout, PC 0). Sisi yang lebih lebar: telefon boleh dipusing ke sisi satu lagi.
+// Dipanggil thread game masa GTA baca susun atur butang (selepas tetingkap wujud).
+float mc_samp_platform_side_inset(void);
+
 // SA-MP -> UI mcui: MC.recv(ev, data). json = nilai JSON sah ("false", "\"teks\"", "{\"a\":1}"). Boleh dipanggil dari
 // thread game; platform hantar ke thread UI. Tiada lapisan UI (SA-MP OFF): tiada apa-apa.
 void mc_ui_send(const char *ev, const char *json);

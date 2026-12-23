@@ -1,6 +1,14 @@
 --- a/src/Code/FrontEnd/TouchInterface.cpp
 +++ b/src/Code/FrontEnd/TouchInterface.cpp
-@@ -1230,6 +1230,7 @@
+@@ -435,6 +435,7 @@
+                                 fFloats[0] += WIDGET_EDGE_OFFSET;
+                                 fFloats[1] += WIDGET_EDGE_OFFSET;
+                             }
++                            mc_samp_fit_button(szWidgetname, fFloats);
+                         }
+ 
+                         m_WidgetPosition[ndx] = WidgetPosition(fFloats[0], fFloats[1], fFloats[2], fFloats[3]);
+@@ -1230,6 +1231,7 @@
  
      for (int ndxTouch = 0; ndxTouch < m_nMaxTouches; ndxTouch++)
      {

@@ -50,5 +50,8 @@ jobs:
       - name: entity_check (models kept while a train is built, attached objects never deleted while drawing, screen never stays dark)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" entity_check
 
+      - name: touch_check (GTA's touch buttons stay clear of the notch on every phone)
+        run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" touch_check
+
       - name: audio_out_check (audio stream through the game's own OpenAL Soft, mixed into memory)
         run: tools/audio_out_check/run.sh "$RUNNER_TEMP/audio_out"

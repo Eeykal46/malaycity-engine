@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (149 pintu, 80 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026)
+## Senarai pintu (150 pintu, 80 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin 24 Dis 2026)
 
 Asas SA-MP:
 
@@ -384,6 +384,13 @@ Uji telefon 1 (23 Dis 2026, server UIF; `mc/samp/game_mobile/doors.cpp` + `model
 | # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 149 | `Code/Renderer/streaming.cpp` | `CStreaming::Update`, sebelum blok `StreamVehiclesAndPeds` | `if (!mc_samp_sp_disabled(MC_SP_TRAFFIC_MODELS))` | GTA terus memuat model kereta trafik + orang jalanan walaupun trafik dimatikan (pintu #54–#68), dan setiap satu membuang model kenderaan server yang belum dipakai. Client Android lama matikan `StreamVehiclesAndPeds` juga |
+
+Layout ikut skrin masing-masing (arahan user 23 Dis 2026; `mc/samp/game_mobile/touch_layout_gta.cpp`, kiraan `mc/samp/core/touch_layout.h`,
+ujian `tools/gta_harness/touch_check.cpp` + `tools/layout_check`):
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 150 | `Code/FrontEnd/TouchInterface.cpp` (fail sama dengan pintu #49) | `CTouchInterface::LoadFromFile`, setiap baris susun atur lalai (`data/TouchDefault*.cfg`) | `mc_samp_fit_button(szWidgetname, fFloats);` | GTA letak butang sampai ~10 unit dari tepi skrin 640 x 448: di telefon bertakuk / pulau dinamik / kamera lubang, butang masuk kereta, tumbuk, hon dan stereng separuh di belakang benda tu. Semua butang tepi masuk ke dalam sama jauh, ikut tepi selamat peranti (`mc_samp_platform_side_inset`). Radar, jam, kayu bedik dan kedudukan yang pemain simpan sendiri (`Adjustable.cfg`) kekal. Tiada takuk / SA-MP OFF: susun atur GTA asal |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

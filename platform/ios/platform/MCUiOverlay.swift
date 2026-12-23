@@ -17,6 +17,17 @@ private final class MCUiWebView: WKWebView {
     var modal = false
     var hotRects: [CGRect] = []  // pecahan skrin 0-1 (mcui updHot)
 
+    // takuk / pulau dinamik diketahui atau berubah (tetingkap baru, telefon dipusing)
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        MCUiOverlay.measureSides(self)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        MCUiOverlay.measureSides(self)
+    }
+
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         if !modal {
             let b = bounds
@@ -41,6 +52,19 @@ private final class MCUiOverlay: NSObject, WKScriptMessageHandler, WKNavigationD
     private var loaded = false
     private var queued: [String] = []
     private var hidden = false  // mc_ui_show(0): menu GTA terbuka
+    // bahagian lebar skrin yang tertutup di satu sisi: ditulis thread UI, dibaca thread game (mc_samp_platform_side_inset)
+    private(set) static var sideInset: Float = 0
+
+    static func measureSides(_ view: UIView) {
+        let width = view.bounds.width
+        guard width > view.bounds.height else { return }  // belum landskap: tepi atas / bawah telefon
+        let covered = Float(max(view.safeAreaInsets.left, view.safeAreaInsets.right) / width)
+        if covered != sideInset {
+            sideInset = covered
+            mcLog("[MC-IOS] mcui: \(Int(view.bounds.width))x\(Int(view.bounds.height)) points, safe area left \(Int(view.safeAreaInsets.left))"
+                  + " right \(Int(view.safeAreaInsets.right)) bottom \(Int(view.safeAreaInsets.bottom))")
+        }
+    }
 
     private static let shim = """
     (function(){
@@ -79,6 +103,7 @@ private final class MCUiOverlay: NSObject, WKScriptMessageHandler, WKNavigationD
         ucc.addUserScript(WKUserScript(source: Self.shim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
+        config.defaultWebpagePreferences.preferredContentMode = .mobile  // iPad: <meta viewport> dipakai macam di iPhone
 
         let wv = MCUiWebView(frame: parent.bounds, configuration: config)
         wv.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -223,6 +248,11 @@ public func mcUiInstall(_ window: UnsafeMutableRawPointer?) {
     } else {
         DispatchQueue.main.async { MCUiOverlay.shared.install(in: w) }
     }
+}
+
+@_cdecl("mc_samp_platform_side_inset")
+public func mcSampPlatformSideInset() -> Float {
+    return MCUiOverlay.sideInset
 }
 
 @_cdecl("mc_ui_send")
