@@ -328,10 +328,14 @@ std::map<int, unsigned> PacketsSent, RpcsSent;  // ikut nombor, untuk ringkasan 
 
 template <typename F> size_t slot_of(F member)
 {
-    // ABI Itanium: penunjuk fungsi maya = 1 + offset dalam jadual maya
+    // ABI Itanium: penunjuk fungsi maya = 1 + offset dalam jadual maya. ARM: offset sahaja, tanda "maya" dalam medan kedua
     size_t v[2] = {0, 0};
     memcpy(v, &member, sizeof(member));
+#if defined(__arm__) || defined(__aarch64__)
+    return v[0] / sizeof(void *);
+#else
     return (v[0] - 1) / sizeof(void *);
+#endif
 }
 
 intptr_t ignore_call(void *)

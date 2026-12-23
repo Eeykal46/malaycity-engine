@@ -69,7 +69,7 @@ on:
   workflow_dispatch:
     inputs:
       phase:
-        description: "Quick test of one phase only, e.g. s13; fuzz / arm64 = only that job (empty = full test, ~40 min)"
+        description: "Quick test of one phase only, e.g. s13; fuzz / arm = only that job (empty = full test, ~40 min)"
         required: false
         default: ""
       sanitize:
@@ -83,21 +83,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # CPU telefon (arm64): teras, https (AES + ChaCha20 ARM dalam Mbed TLS) dan penyahkod bunyi pada ARM sebenar, tanpa server
-  arm64:
-    runs-on: ubuntu-24.04-arm
-    if: ${{ (inputs.phase == '' || inputs.phase == 'arm64') && !inputs.sanitize }}
+  # CPU telefon, tanpa server: teras, https (AES + ChaCha20 ARM dalam Mbed TLS) dan penyahkod bunyi. 64-bit (iPhone, Android
+  # arm64-v8a) atas CPU ARM sebenar, 32-bit (Android armeabi-v7a) dalam emulator
+  arm:
+    name: ${{ matrix.cpu }}
+    if: ${{ (inputs.phase == '' || inputs.phase == 'arm') && !inputs.sanitize }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {cpu: arm64, os: ubuntu-24.04-arm}
+          - {cpu: armv7, os: ubuntu-latest, triple: arm-linux-gnueabihf, run: "qemu-arm-static -L /usr/arm-linux-gnueabihf"}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    env:
+      CC: ${{ matrix.triple && format('{0}-gcc', matrix.triple) }}
+      CXX: ${{ matrix.triple && format('{0}-g++', matrix.triple) }}
+      RUN: ${{ matrix.run }}
     steps:
       - uses: actions/checkout@v4
-      - name: Build test client samp_test on arm64
+      - name: ARM compiler + emulator
+        if: matrix.triple
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq g++-${{ matrix.triple }} qemu-user-static > /dev/null
+      - name: Build test client samp_test
         run: tools/net_test/build.sh
-      - name: Offline checks on arm64
+      - name: Offline checks
         run: tools/net_test/offline_checks.sh
 
   s1:
     runs-on: ubuntu-latest
-    if: ${{ inputs.phase != 'fuzz' && inputs.phase != 'arm64' }}
+    if: ${{ inputs.phase != 'fuzz' && inputs.phase != 'arm' }}
     # S18 ambil ~41 min (bot Test_D ~33 min); 55 supaya fasa seterusnya (S19, S20) muat
     timeout-minutes: 55
     env:
