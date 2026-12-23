@@ -275,7 +275,8 @@ dua kali.
   23 Dis petang, CI 88a4f9b lulus** (`mc/samp/test/S18_PANDUAN.md`; `actors.cpp`, `menus.cpp`, `actor_gta.cpp`, mcui `#mn` gaya B, pintu #145).
 - **S19 Arahan client (11):** /timestamp, /dl, /nametagstatus, /mem, /audiomsg, /fontsize, /ctd, /rcon + RCON (201),
   /hudscalefix, RPC berganda dalam satu frame. Ditambah kemudian: ikon AFK (C1), `chatlog.txt` (C3), lagu `https://` (G5, user guna `http` dan
-  `https`), peluru kena objek server (G6): `docs/SAMP_TERTINGGAL.md`.
+  `https`), peluru kena objek server (G6): `docs/SAMP_TERTINGGAL.md`. **Kod siap 23 Dis malam, CI 13cbd0c lulus**
+  (`mc/samp/test/S19_PANDUAN.md`; `client_commands.cpp`, `client_settings.cpp`, `chat_log.cpp`, `debug_text.cpp`, `mc/samp/vendor/mbedtls`).
 - **S20 Tetapan `sa-mp.cfg` (16):** pagesize, fpslimit, disableheadmove, timestamp, ime, audiomsgoff, multicore,
   directmode, audioproxyoff, nonametagstatus, fontface, fontweight, nohudscale, /fpslimit, /pagesize, /headmove (ikut
   keputusan lama: masuk Tetapan, bukan arahan). Yang tak berkenaan di telefon ditanda "tak berkenaan".

@@ -16,6 +16,8 @@ Skrip build, semak data, salin upstream.
   `.server` = skrip bot + semakan satu fasa (sejak S13; `.walker` = bot kedua MC_Walker kalau fasa perlu dua pemain),
   `phase_test.sh <fasa>` = uji fasa tu sahaja (CI: Actions > SA-MP
   test > Run workflow > phase, ~3 minit), `check_server_log.sh` = semak log server. `fake_sound.cpp` = bunyi palsu S17.
+  `build.sh` = bina `samp_test` (ke `build/`), `offline_checks.sh` = semua ujian tanpa server (~90 saat). CI + mesin sendiri guna skrip yang sama;
+  job `arm64` + `armv7` jalankan dua-dua untuk CPU telefon (mesin ARM sebenar / emulator).
 - `objedit_check/check.py`: matematik paksi editor objek S13 (matriks GTA) + gizmo sebenar (`mc/samp/core/gizmo.cpp`)
   dilukis atas dunia demo gaya A, jarak setiap pemegang dari demo. `objedit_check/rpc_check.cpp`: editor dipacu RPC buatan
   sendiri + jari palsu tanpa server (kes tepi). `demo/check_objedit.py`: bar + nilai mcui `#oe` lawan demo + tingkah laku
@@ -35,10 +37,13 @@ Skrip build, semak data, salin upstream.
   nombor / paket rosak, kolam ped penuh, 1000 aktor, JSON tepat ke mcui, jawapan 132 / 140 / 177, sasaran dalam 204 + 168.
   `demo/check_menu.py`: panel menu mcui `#mn` lawan demo gaya B (`demo_menu.html`) + ketik, tatal, warna, kawasan sentuh,
   panel lain di atasnya, telefon kecil + tablet. Game palsu: `net_test/fake_actor.cpp`.
+- `client_check/client_check.cpp`: ikon AFK (masa tepat), arahan client, teks `/dl` + `/ctd` dan chatlog.txt S19, dengan jam +
+  sambungan palsu ujian fuzz.
 - `stream_check/stream_check.cpp`: bunyi S17 tanpa server SA-MP: audio stream dengan server radio kecil dalam ujian tu
   sendiri (MP3 / Ogg / WAV, tajuk ICY, chunked, 302, senarai main, putus + sambung semula, server lambat / rosak), RPC 16, 33,
   112. Nada yang sampai ke peranti bunyi palsu (`net_test/fake_sound.cpp`) diukur. `data/` = nada dijana sendiri
   (`make_data.sh`). `net_test/radio_server.py`: server radio yang sama untuk urutan `/s17` (baris `%radio` dalam fail fasa).
+  `stream_check/tls_server.py` = pintu https (OpenSSL) di depan server tu, dengan sijil betul, luput, salah nama, tak dikenali ...
 - `audio_out_check/run.sh <folder>`: keluaran audio stream (`game_mobile/audio_out.cpp`) atas OpenAL Soft game **sebenar** yang
   campur bunyi ke memori: nada, kuat, kiri / kanan, sambungan penimbal, giliran penuh / kering, HRTF. CI: "GTA code".
 - `gta_harness/run.sh <folder> [ujian]`: kod GTA **sebenar** (semua unit source, pintu `mc/doors` ditampal) + jambatan sebenar
@@ -60,3 +65,5 @@ Skrip build, semak data, salin upstream.
   JavaScript, tiada teks server jadi HTML. CI: job `fuzz` dalam SA-MP test.
 - `material_text_check/`: teks bahan objek S12e (`mc/samp/core/material_text.cpp`) dilukis tanpa GTA ke fail RGBA,
   `sheet.py` jadikan PNG atas papan dam (piksel telus nampak) untuk disemak dengan mata.
+- `vendor/update_mbedtls.sh`, `vendor/update_roots.py`: salin semula Mbed TLS dan senarai akar sijil Mozilla (lagu https). Jalankan
+  sebelum setiap keluaran app; cara dalam `mc/samp/vendor/README.md`.

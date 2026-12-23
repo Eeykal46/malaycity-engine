@@ -2818,3 +2818,29 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   22 Dis pun tak perasan. Kini G6 -> S19d.
 - Ruang kerja akaun ni: semua di-push, tiada fail yang tinggal. Alat sementara (/tmp) tak perlu dibawa: cara buat semula ada dalam SAMBUNG.md.
 - BELUM: uji telefon; ujian lawan server SA-MP asal 0.3.7-R2 (dihalang mod auto, perlu izin jelas user).
+
+=== 23 Dec 2026 20:40 MYT | eeeykal46 (sambung) | S19 arahan client, ikon AFK, chatlog, lagu https, peluru kena objek: SIAP ===
+- User 18:14 "sambung", 18:19 "B" (ikon jubin launcher di kiri nama).
+- S19a ikon AFK: tiada sync 3 s (1.5 s kalau laju dalam sync terakhir bukan 0), penumpang 3 s, bukan yang mati. Ikon = dua bentuk dalam atlas
+  fon nametag, banding dengan demo Chrome: beza < 8 dari 255.
+- S19b arahan: /timestamp /fontsize /nametagstatus /audiomsg /mem /dl /ctd /testdw /hudscalefix. /mem PC = ms_memoryAvailable (0x8A5A80), bukan yang
+  sedang dipakai. SAMP/chatlog.txt "w" setiap app dibuka, had 16 MB.
+- 40 baris chat + wang + GameText + label dalam satu paket: semua diproses dalam 1 ms, turutan betul (beberapa RPC satu frame).
+- S19c https: Mbed TLS 4.1.2 (LTS sampai Mac 2029), TLS 1.2 + 1.3, sijil disemak dengan 113 akar Mozilla. Radio sebenar: SomaFM bermula 0.7 s,
+  Radio Paradise 0.3 s, dua-dua TLS 1.3. Muat akar 3 ms (PC), 360 KB memori, satu sambungan 23 KB.
+- S19d: peluru kita kena objek = 206 jenis 3 + id; open.mp tukar sendiri jadi 4 untuk objek pemain. Disahkan OnPlayerWeaponShot jenis 3 dan 4.
+- Jumpa: server ujian TLS (Python) dulu baca + tulis satu sambungan dari dua thread. OpenSSL tak benarkan: di CI ujian gagal rawak. Kini satu thread.
+- iOS gagal paut pada d6d6efe (run 51314716903): "_mbedtls_chacha20_update" tiada. Punca: skrip vendor buang fail C yang kosong, tapi ia
+  hanya tengok x86-64; chacha20_neon.c ada isi pada ARM sahaja. Kini tiga CPU disemak (62 fail C), dan CI ada dua job baru: "arm64" (mesin ARM
+  sebenar) + "armv7" (emulator, Android 32-bit) yang bina + jalankan semua 505 semakan luar talian. Kali pertama jalan pada ARM: 3 ujian mati sebab
+  sambungan palsu fuzz_check.cpp baca penunjuk fungsi maya cara x86 (kod ujian sahaja, dibetulkan). Teras lulus di dua-dua CPU.
+- http_stream.cpp: kira masa had sambung guna uint32 (dulu int yang berpusing setiap 12.4 hari telefon hidup: had 10 saat boleh jadi berhari).
+- iOS run 51322489312 (14d5f27) + percubaan pertama 51326058638 dibatalkan GitHub selepas 15 minit sebab tiada mesin macOS, bukan sebab kod.
+  Ulangan (gh run rerun) dapat mesin terus: siap 2 minit.
+- User 20:09 "kenapa lama check balik": dijawab (ujian penuh 42 minit masa sebenar, build iPhone gagal sekali sebab fail tertinggal, mesin macOS sesak).
+- Ujian penuh d6d6efe (run 51314717014): semua lulus kecuali satu semakan S17 ("stream masih main masa /q"), sebab /s19 yang jalan selepasnya
+  habis dengan pautan ditolak. Kini langkah 5 = sijil luput, langkah 6 = radio https yang terus main sampai /q (sambungan TLS ditutup betul).
+- CI 13cbd0c: PAWN 51326233183 (amx 17658373614), SA-MP test 51327058033 (commit 38ad1c1: kod sama, fail CI sahaja berubah), s19 51326080641, s19radio 51326094054, address 51326107833, thread 51326120593, GTA code 51326229412, iOS 51326058638
+  (unit gagal 0, IPA 17660114286, dSYM 17662016889).
+- BELUM: uji telefon; ujian lawan server SA-MP asal 0.3.7-R2 (dihalang mod auto, perlu izin jelas user).
+- Seterusnya: S20 sa-mp.cfg. Fakta + tempat dalam SAMBUNG.md. Tanya user tempat butang F4 (G1).

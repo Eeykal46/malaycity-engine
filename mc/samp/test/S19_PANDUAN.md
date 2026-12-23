@@ -65,3 +65,25 @@ Akhir: `[TEST S19] done`, lepas tu cuba `/timestamp`, `/fontsize 3`, `/fontsize 
 Alamat kau sendiri: `/s17 https://...`. `/s19radio` = dua radio internet awam lewat `https`.
 
 Di server awam: kawan yang buka menu jeda, lapang sasar, muzik login.
+
+## CI S19
+
+- Ujian satu fasa: Actions > SA-MP test > Run workflow > phase = `s19`; ujian penuh guna fail yang sama (`tools/net_test/phase/s19.*`).
+  Dua bot: Test_D tembak peti + tong, taip arahan, dengar radio https; MC_Walker berhenti 5 saat dan ikon dia keluar pada Test_D.
+- phase = `s19radio`: dua radio internet awam **sebenar** lewat https dengan akar sijil app (tak masuk ujian penuh).
+- Tanpa server (`tools/net_test/offline_checks.sh`, atas x86-64, arm64 dan armv7): `tools/client_check` (masa tepat ikon AFK, balasan
+  setiap arahan, teks `/dl` + `/ctd`, isi chatlog.txt) dan `tools/stream_check` (https lawan server OpenSSL dengan sijil betul dan salah).
+- Kod GTA sebenar: `tools/gta_harness/actor_check.cpp` (peluru kita kena objek / peta / pemain), `camera_check.cpp` (paksi `/ctd`).
+- Rupa: `tools/nametag_check/check.py` (ikon lawan gambar demo B), `tools/demo/check_chat.py` (cap masa + saiz tulisan).
+
+**CI 13cbd0c lulus** (23 Dis): PAWN 51326233183 (amx 17658373614), SA-MP test penuh 51327058033 (commit 38ad1c1: kod sama, fail CI sahaja berubah), satu fasa s19 51326080641, radio sebenar s19radio 51326094054,
+pengesan memori 51326107833 (address) + thread 51326120593, kod GTA sebenar 51326229412. iOS 51326058638, unit gagal 0, IPA 17660114286, dSYM 17662016889.
+Belum tengok di telefon.
+
+## Fungsi S19 ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Ikon AFK, arahan client, chatlog, `/dl` + `/ctd` | siap (CI 13cbd0c), tunggu uji akhir | belum build (kod sama; WebView mesti `setMinimumFontSize(1)` supaya `/fontsize -3` jalan) | belum (F6) |
+| Lagu https (`http_stream.cpp`, `mc/samp/vendor/mbedtls`, akar sijil dalam mcui) | siap (CI 13cbd0c), tunggu uji akhir | belum build (kod sama, tambah sasaran `mc_tls`) | belum (F6: juga `bcrypt.lib`) |
+| Peluru kena objek server | siap (CI 13cbd0c), tunggu uji akhir | belum build (kod sama) | belum (F6) |
