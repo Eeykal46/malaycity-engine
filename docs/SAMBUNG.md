@@ -9,6 +9,8 @@ Selebihnya rujukan.
 **Kerja seterusnya, ikut susunan**
 1. **Uji telefon sekali** di server SA-MP awam yang besar (iPhone 13 Pro, pasang guna ESign): **`mc/samp/test/UJIAN_AKHIR.md`**, satu langkah
    setiap mesej. IPA dihantar hanya bila dia minta. Betulkan apa yang dia jumpa sebelum kerja baru.
+   **Sekarang di langkah pasang app**: 23 Dis 22:52 user "ya" → pautan IPA diberi (build 154, run iOS 51345323637, artifact 17666564837, tamat 22 Jan
+   2027). Tunggu dia kata dah pasang, lepas tu langkah 1 jadual `UJIAN_AKHIR.md` (alamat server).
 2. Lepas dia kata OK, atau dia suruh terus: **M1-M5** (sistem MALAYCITY, `docs/SAMP_FASA.md`), F5 Android, F6 PC. Tanya dia mana dulu.
 
 **Perlu ada di akaun baru**

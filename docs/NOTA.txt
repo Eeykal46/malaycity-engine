@@ -2864,3 +2864,8 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - BELUM: uji telefon (UJIAN_AKHIR.md); ujian lawan server SA-MP asal 0.3.7-R2 (dihalang mod auto, perlu izin jelas user).
 - Seterusnya: ujian akhir di server awam, satu langkah setiap mesej. Lepas tu M1-M5 / F5 / F6 ikut pilihan dia.
 - 22:46: sesi panjang 51352285905 LULUS: semua fasa S3 sampai S20 dalam satu sesi 35 minit, 1417 semakan, 0 gagal, 0 masalah memori.
+
+=== 23 Dec 2026 22:52 MYT | eeeykal46 (sambung) | ujian akhir SA-MP asli MULA ===
+- User 22:51 "ya" (nak IPA + langkah pertama). Diberi: https://github.com/Eeykal46/malaycity-engine/actions/runs/51345323637/artifacts/17666564837
+  (build 154, 12.9 MB, kod b598e7c = kod app terbaru; commit lepas tu ujian + dokumen sahaja). Pasang guna ESign atas app lama, data kekal.
+- Seterusnya: dia kata dah pasang -> pilih server awam + taip alamat dalam tab SA-MP. Satu langkah setiap mesej.
