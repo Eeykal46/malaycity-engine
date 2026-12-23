@@ -25,6 +25,8 @@
 #include "world.h"
 #include "textdraws.h"
 #include "buildings.h"
+#include "camera.h"
+#include "camera_target.h"
 #include "gang_zones.h"
 #include "labels.h"
 #include "map_markers.h"
@@ -34,6 +36,7 @@
 #include "player_objects.h"
 #include "keys.h"
 #include "special_action.h"
+#include "spectate.h"
 #include "samp_core.h"
 #include "text.h"
 #include "world_bounds.h"
@@ -265,6 +268,9 @@ void set_state(State new_state, const char *reason)
     }
     else
     {
+        spectate_reset();             // S16b: berhenti menonton sebelum ped + kenderaan dibuang
+        camera_reset();               // S16a
+        camera_target_reset();        // S16c
         remote_players_reset();       // S3: ped pemain lain dibuang
         vehicles_disconnected();      // S6a: kenderaan dibuang (pemain sendiri dikeluarkan dulu)
         vehicle_state_disconnected();  // S7a: params / kerosakan / mati direset
@@ -584,6 +590,7 @@ void rpc_server_quit(RPCParameters *r)
         ascii_gta(Players[id].name, a, sizeof(a));
         mc_samp_log("ServerQuit: %s (id %u), %s", a, (unsigned)id, reason < 3 ? Reason[reason] : "other reason");
     }
+    spectate_player_quit(id);  // S16b: sebelum ped dia dibuang
     remote_player_quit(id);  // S3: ped pemain lain dibuang (server tak hantar StreamOut dulu)
     chat_bubble_clear(id);   // S4
     Players[id] = Player();
@@ -678,6 +685,9 @@ void register_rpcs()
     register_gang_zone_rpcs(Client);    // S15a: zon geng radar (gang_zones.cpp)
     register_label_rpcs(Client);        // S15b: label 3D (labels.cpp)
     register_world_bounds_rpcs(Client);  // S15c: SetPlayerWorldBounds (world_bounds.cpp)
+    register_camera_rpcs(Client);        // S16a: InterpolateCamera, AttachCameraToObject (camera.cpp)
+    register_spectate_rpcs(Client);      // S16b: TogglePlayerSpectating, PlayerSpectate* (spectate.cpp)
+    register_camera_target_rpcs(Client);  // S16c: EnablePlayerCameraTarget (camera_target.cpp)
     Client->RegisterAsRemoteProcedureCall(&RpcClientCheck, rpc_client_check);
     Client->RegisterAsRemoteProcedureCall(&RPC_UpdateScoresPingsIPs, rpc_scores_pings);
     register_player_rpcs(Client);  // S2 (local_player.cpp)

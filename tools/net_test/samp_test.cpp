@@ -42,6 +42,7 @@
 //        pick:none (ketik langit), soesc (ESC mod pilih objek), oe:cancel / move / rotate / scale / save (bar editor),
 //        drag:<x|y|z>:<banyak> (jari seret pemegang paksi: meter, darjah atau skala ikut mod, 0.3 s)
 //        S14: mapclick:<x>:<y> (pemain letak penanda destinasi atas peta jeda GTA, pintu #51)
+//        S16: footkeys + stick juga jadi kekunci sync penonton 212
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   semakan S9c: none:<a>|<b>|... (TIADA baris log yang mengandungi semua bahagian, contoh mesej untuk pemain lain)
 //   semakan S15: order:<a>|<b> (baris pertama dengan a muncul sebelum baris pertama dengan b)
@@ -54,6 +55,7 @@
 #include "../../mc/samp/core/local_player.h"
 #include "../../mc/samp/core/network.h"
 #include "../../mc/samp/core/samp_core.h"
+#include "../../mc/samp/core/camera.h"
 #include "../../mc/samp/core/textdraws.h"
 #include "../../mc/samp/core/objects.h"
 #include "../../mc/samp/core/game.h"
@@ -823,6 +825,7 @@ int main(int argc, char **argv)
         mcsamp::map_markers_process();  // S14b + S14c
         mcsamp::world_bounds_process();  // S15c
         mcsamp::labels_visible();        // S15b (telefon: pas 2D GTA)
+        mcsamp::camera_follow();         // S16a (telefon: pintu #139, awal CCamera::Process)
         touch_frame();
         mcsamp::GizmoDraw gizmo;
         mcsamp::object_edit_draw(gizmo);  // susun atur pemegang (telefon: pas 2D GTA)

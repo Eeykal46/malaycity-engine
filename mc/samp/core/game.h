@@ -711,6 +711,52 @@ int radar_icon_create(const float pos[3], int sprite, uint32_t rgba, int scale, 
 void radar_icon_destroy(int icon);
 float ground_height(float x, float y);  // CWorld::FindGroundZForCoord: 20.0 bila kolisi di situ belum dimuat (jauh)
 
+// ---- S16a gerakan kamera (teras camera.cpp; jambatan camera_gta.cpp)
+// InterpolateCameraPos / objek diikut: 0925 + 0930 1 + 0936 (kedudukan kamera bergerak licin, kekal di hujung).
+void camera_move(const float from[3], const float to[3], uint32_t ms);
+// InterpolateCameraLookAt: 092F 1 + 0920 (titik pandang bergerak licin, kekal di hujung).
+void camera_track(const float from[3], const float to[3], uint32_t ms);
+// ---- S16b spectate (teras spectate.cpp; jambatan spectate_gta.cpp + pintu #139 + #140)
+// Setiap frame: HUD sorok; body = badan sendiri disimpan: keluar dari kenderaan, 20 m atas kamera, nyawa 100, tak
+// bergerak, tak dilukis, tak dengar butang. Butang + seretan kamera dibaca untuk spectator_input.
+void spectate_frame(bool body);
+void spectate_end();  // badan + butang pulih (spawn / pilih kelas / skrin muat menyusul)
+struct SpectatorInput
+{
+    int16_t lr = 0, ud = 0;  // -128 / 0 / 128 (kekunci anak panah PC): skrip kamera terbang bandingkan nilai tepat
+    uint16_t keys = 0;       // butang tembak, bidik (KEY_HANDBRAKE), lari, lompat (ketik lari dua kali)
+    float pos[3] = {0.0f, 0.0f, 0.0f};  // kedudukan kamera
+};
+bool spectator_input(SpectatorInput &in);  // sekali setiap frame; false = game belum sedia
+// Kamera ikut pemain lain / kenderaan (0159 / 0158, potong). mode SA-MP: 1 biasa, 2 tetap (kedudukan
+// SetPlayerCameraPos terakhir), 3 sisi. false = tiada dalam GTA.
+bool camera_on_player(uint16_t id, uint8_t mode);
+bool camera_on_vehicle(uint16_t id, uint8_t mode);
+// ---- S16c sasaran kamera (teras camera_target.cpp; jambatan camera_gta.cpp)
+struct CameraRay
+{
+    float source[3], front[3];  // kamera aktif GTA (sebelum goncangan)
+    float pos[3];               // matriks kamera
+};
+bool camera_ray(CameraRay &r);
+// Titik pertama garis from -> to terhalang (bangunan, + kenderaan, + objek), atau to.
+void line_end(const float from[3], const float to[3], bool vehicles, bool objects, float end[3]);
+enum class CameraBody
+{
+    Object,
+    Vehicle,
+    Player,
+};
+struct BodyBounds
+{
+    float pos[3], centre[3];  // kedudukan entiti, tengah sfera sempadan
+    float radius = 0.0f;
+    bool visible = false;  // sfera sempadan di dalam skrin
+};
+bool camera_body(CameraBody kind, uint16_t id, BodyBounds &b);  // false = tiada dalam GTA / model tanpa kolisi
+// Garis setebal radius menyentuh kolisi model objek: 1 ya, 0 tidak, -1 = objek tiada data kolisi.
+int object_line_cast(uint16_t id, const float from[3], const float to[3], float radius);
+
 // ---- S15b label 3D (teras labels.cpp; jambatan nametags_gta.cpp + vehicle_gta.cpp)
 bool remote_head(uint16_t id, float pos[3]);  // kepala (tulang 8, titik nametag) pemain lain dalam strim, false = tiada
 bool vehicle_point(uint16_t id, const float offset[3], float pos[3]);  // offset ikut paksi kenderaan -> dunia

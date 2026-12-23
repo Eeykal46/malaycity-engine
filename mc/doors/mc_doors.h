@@ -267,6 +267,14 @@ void mc_samp_map_click(float x, float y);
 // 1 = SA-MP ON, kawasan perang geng GTA tak dilukis. Definisi: game_mobile/gang_zone_gta.cpp.
 int mc_samp_gang_zones(void);
 
+// S16 kamera (game_mobile/spectate_gta.cpp). CCamera::Process, baris pertama (tempat hook SA-MP PC): kamera diletak di
+// objek yang diikut (AttachCameraToObject); penonton: butang GTA dibaca, seretan skrin boleh pusing kamera.
+void mc_samp_camera_process(void);
+// CCam::Process_FollowPed_SA lewat MC_SAMP_FOLLOW_PED(ped): 1 = ped pemain lain yang ditonton (GTA hanya ikut ped jenis
+// pemain), kenderaan yang dia duduki tak menghalang kamera sampai fungsi pulang.
+int mc_samp_follow_ped_begin(void *entity);
+void mc_samp_follow_ped_end(void);
+
 // S12f jarak lukis objek server (CreateObject DrawDistance, client lama UJI42): baris pertama
 // CRenderer::SetupEntityVisibility + CVisibilityPlugins::RenderEntity lewat MC_SAMP_DRAW_DISTANCE(entiti) di bawah.
 // begin: objek server berjarak = jarak model disimpan dalam *saved + ditukar, pulang model (lain NULL); end: dipulihkan.
@@ -309,6 +317,19 @@ struct McSampStatus
     }
 };
 #define MC_SAMP_STATUS(vehicle, mode) McSampStatus mc_samp_status_guard(vehicle, mode)
+
+struct McSampFollowPed
+{
+    int ok;
+    explicit McSampFollowPed(void *entity) : ok(mc_samp_follow_ped_begin(entity)) {}
+    ~McSampFollowPed()
+    {
+        if (ok)
+            mc_samp_follow_ped_end();
+    }
+};
+// Satu baris sebelum "if (!IsPlayer()) return;": ped pemain lain yang ditonton melangkau baris tu
+#define MC_SAMP_FOLLOW_PED(entity) McSampFollowPed mc_samp_follow_guard(entity); if (!mc_samp_follow_guard.ok)
 
 struct McSampAsPlayer
 {

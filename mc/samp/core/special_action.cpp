@@ -14,6 +14,7 @@
 #include "network_internal.h"
 #include "local_player.h"
 #include "player_state.h"
+#include "spectate.h"
 
 #include <chrono>
 #include <cstdio>
@@ -603,7 +604,8 @@ void panel_update(bool on)
 void special_action_process()
 {
     game::special_process();
-    panel_update(game::ped_exists() && !game::ped_dead() && local_player_spawned());
+    // S16b: menonton (juga sebelum spawn) = panel kekal, skrip spectate guna F / ALT / 2
+    panel_update(game::ped_exists() && (spectating() || (!game::ped_dead() && local_player_spawned())));
     if (!game::ped_exists())
         return;
     const uint32_t now = now_ms();

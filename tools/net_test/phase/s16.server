@@ -1,0 +1,20 @@
+# Fasa S16, semakan log server open.mp (grep asas): "<bilangan>+ <corak>" = sekurang-kurangnya, "<bilangan> <corak>" = tepat.
+1+ \[TEST S16\] sequence started by /s16
+# kedudukan kamera dari sync 203
+1 \[TEST S16\] after the glide: camera 25 m east, 25 m south of the start$
+1 \[TEST S16\] on the crate: camera 10 m east, 12 m south of the start$
+# RPC 168
+1 \[TEST S16\] camera target: vehicle Sultan, object crate$
+# sync 212: keadaan 9, kekunci penonton
+1 \[TEST S16\] watching MC_Walker: player state 9, camera near him$
+1 \[TEST S16\] spectator pressed KEY_FIRE shoot$
+1 \[TEST S16\] spectator pressed KEY_HANDBRAKE aim$
+1 \[TEST S16\] spectator pressed KEY_SPRINT$
+1 \[TEST S16\] spectator pressed KEY_JUMP$
+1 \[TEST S16\] spectator pressed KEY_SECONDARY_ATTACK F$
+1 \[TEST S16\] fixed view: camera 8 m east, -10 m south of the start$
+1 \[TEST S16\] behind the Sultan: camera -*0 m east, -4 m south of the start$
+2 \[TEST S16\] state [0-9]* -> 9 (spectating)$
+1 \[TEST S16\] player state 1 after spectating$
+1 \[TEST S16\] free camera flew more than 5 m: yes$
+1+ \[TEST S16\] done

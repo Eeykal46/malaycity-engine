@@ -161,10 +161,14 @@
 // label pada MC_Walker, pada Sultan yang dialih, pada diri sendiri (tak nampak), label pemain; sempadan 3 m keliling kau
 // (cuba lari keluar: melompat balik ke dalam + mesej), sempadan masa memandu Sultan ke timur, sempadan dibuang. Server
 // cetak sama ada kau di dalam sempadan.
+// S16: kamera + spectate. Taip /s16 (~75 s, jalan sendiri): kamera meluncur dari barat ke timur sambil pandang kau, naik
+// objek yang bergerak, server baca apa yang kamera kau pandang (Sultan, peti, MC_Walker); kau menonton MC_Walker (biasa,
+// tetap, sisi) dan Sultan yang dia pandu, Sultan dimusnahkan (kamera ke tempat kosong macam SA-MP), spawn semula; kamera
+// terbang bebas (kayu bedik = gerak, seret = pandang), spawn semula. Server cetak kedudukan kamera, sasaran, kekunci.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S15"
+#define TEST_PHASE "S16"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -184,6 +188,7 @@ new bool:S9fWatch;  // S9f: urutan /s9f jalan, OnPlayerKeyStateChange cetak KEY_
 new bool:S9iWatch;  // S9i: urutan /s9i jalan, OnPlayerKeyStateChange cetak KEY_FIRE MC_Walker dalam kenderaan
 new bool:S9jWatch;  // S9j: urutan /s9j jalan, OnPlayerKeyStateChange cetak kekunci hidraulik pemandu Savanna
 new bool:S9kWatch;  // S9k: urutan /s9k jalan, OnPlayerStateChange cetak keadaan semua pemain
+new bool:S16Watch;  // S16: urutan /s16 jalan, OnPlayerStateChange + kekunci penonton dicetak
 new S6Car = INVALID_VEHICLE_ID, S6Car2 = INVALID_VEHICLE_ID, S6Bike = INVALID_VEHICLE_ID;  // S6a
 new S8dFire[MAX_PLAYERS];  // S8d: KEY_FIRE ditekan sebagai penumpang semasa drive-by
 
@@ -250,7 +255,8 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e", "s12f", "s13", "s14", "s15"
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e", "s12f", "s13", "s14", "s15",
+        "s16"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -1229,6 +1235,19 @@ public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
             }
         }
     }
+    // S16: butang semasa menonton (sync 212)
+    if (S16Watch && GetPlayerState(playerid) == PLAYER_STATE_SPECTATING)
+    {
+        new const keys[5] = {KEY_FIRE, KEY_HANDBRAKE, KEY_SPRINT, KEY_JUMP, KEY_SECONDARY_ATTACK};
+        new const labels[5][24] = {"KEY_FIRE shoot", "KEY_HANDBRAKE aim", "KEY_SPRINT", "KEY_JUMP", "KEY_SECONDARY_ATTACK F"};
+        for (new i = 0; i < sizeof keys; i++)
+        {
+            if ((newkeys & keys[i]) && !(oldkeys & keys[i]))
+            {
+                printf("[TEST S16] spectator pressed %s", labels[i]);
+            }
+        }
+    }
     // S8d: tembak drive-by penumpang (sync 211 kekunci FIRE) semasa langkah 2-3 /s8d
     new s8d = GetPVarInt(playerid, "s8d");
     if (s8d >= 3 && s8d <= 4 && (newkeys & KEY_FIRE) && !(oldkeys & KEY_FIRE) &&
@@ -1479,6 +1498,10 @@ public OnPlayerStateChange(playerid, newstate, oldstate)
         new name[MAX_PLAYER_NAME];
         GetPlayerName(playerid, name, sizeof name);
         printf("[TEST S9K] state %s: %d -> %d", name, oldstate, newstate);
+    }
+    if (S16Watch && !IsPlayerNPC(playerid) && playerid != WalkerId)
+    {
+        printf("[TEST S16] state %d -> %d%s", oldstate, newstate, newstate == PLAYER_STATE_SPECTATING ? " (spectating)" : "");
     }
     if (newstate == PLAYER_STATE_DRIVER || newstate == PLAYER_STATE_PASSENGER || oldstate == PLAYER_STATE_DRIVER ||
         oldstate == PLAYER_STATE_PASSENGER)
@@ -5744,6 +5767,251 @@ public TestS15Step(playerid, step)
     return 1;
 }
 
+// ---- S16 kamera + spectate ----
+// InterpolateCameraPos / LookAt (RPC 82), AttachCameraToObject + AttachCameraToPlayerObject (81), EnablePlayerCameraTarget
+// (170 / 168), TogglePlayerSpectating (124), PlayerSpectatePlayer (126), PlayerSpectateVehicle (127), sync 212.
+
+new S16Car = INVALID_VEHICLE_ID, S16Object = INVALID_OBJECT_ID;
+new S16Fly[MAX_PLAYERS] = {INVALID_OBJECT_ID, ...}, S16Timer[MAX_PLAYERS];
+new Float:S16Base[MAX_PLAYERS][3];
+
+forward TestS16Step(playerid, step);
+forward S16FlyTick(playerid);
+
+stock S16Go(playerid, step, delay)
+{
+    SetPVarInt(playerid, "s16", step);
+    SetTimerEx("TestS16Step", delay, false, "ii", playerid, step);
+}
+
+stock S16Destroy(playerid)
+{
+    if (S16Car != INVALID_VEHICLE_ID)
+    {
+        DestroyVehicle(S16Car);
+        S16Car = INVALID_VEHICLE_ID;
+    }
+    if (S16Object != INVALID_OBJECT_ID)
+    {
+        DestroyObject(S16Object);
+        S16Object = INVALID_OBJECT_ID;
+    }
+    if (S16Fly[playerid] != INVALID_OBJECT_ID)
+    {
+        KillTimer(S16Timer[playerid]);
+        DestroyPlayerObject(playerid, S16Fly[playerid]);
+        S16Fly[playerid] = INVALID_OBJECT_ID;
+    }
+}
+
+// kedudukan kamera (sync 203) dari tempat mula: timur, selatan
+stock S16Camera(playerid, const text[])
+{
+    new Float:x, Float:y, Float:z;
+    GetPlayerCameraPos(playerid, x, y, z);
+    printf("[TEST S16] %s: camera %.0f m east, %.0f m south of the start", text, x - S16Base[playerid][0], S16Base[playerid][1] - y);
+}
+
+// kamera terbang: kayu bedik (212) gerakkan objek yang kamera ikut, arah = depan kamera (203)
+public S16FlyTick(playerid)
+{
+    if (!IsPlayerConnected(playerid) || S16Fly[playerid] == INVALID_OBJECT_ID)
+    {
+        KillTimer(S16Timer[playerid]);
+        return 0;
+    }
+    new keys, ud, lr, Float:fx, Float:fy, Float:fz, Float:x, Float:y, Float:z;
+    GetPlayerKeys(playerid, keys, ud, lr);
+    if (!ud && !lr)
+    {
+        if (IsPlayerObjectMoving(playerid, S16Fly[playerid]))
+        {
+            StopPlayerObject(playerid, S16Fly[playerid]);
+        }
+        return 1;
+    }
+    GetPlayerCameraFrontVector(playerid, fx, fy, fz);
+    GetPlayerObjectPos(playerid, S16Fly[playerid], x, y, z);
+    new Float:ahead = ud < 0 ? 40.0 : ud > 0 ? -40.0 : 0.0, Float:side = lr > 0 ? 40.0 : lr < 0 ? -40.0 : 0.0;
+    MovePlayerObject(playerid, S16Fly[playerid], x + fx * ahead + fy * side, y + fy * ahead - fx * side, z + fz * ahead, 12.0);
+    return 1;
+}
+
+public TestS16Step(playerid, step)
+{
+    if (!IsPlayerConnected(playerid) || GetPVarInt(playerid, "s16") != step)
+    {
+        return 0;
+    }
+    new delay = 3000, w = WalkerId;
+    new Float:x = S16Base[playerid][0], Float:y = S16Base[playerid][1], Float:z = S16Base[playerid][2];
+    new bool:walker = w != INVALID_PLAYER_ID && IsPlayerConnected(w), bool:bot = walker && !IsPlayerNPC(w);
+    switch (step)
+    {
+        case 1:
+        {
+            S16Destroy(playerid);
+            S16Watch = true;
+            GetPlayerPos(playerid, x, y, z);
+            S16Base[playerid][0] = x;
+            S16Base[playerid][1] = y;
+            S16Base[playerid][2] = z;
+            InterpolateCameraPos(playerid, x - 25.0, y - 25.0, z + 12.0, x + 25.0, y - 25.0, z + 12.0, 4000, CAMERA_MOVE);
+            InterpolateCameraLookAt(playerid, x - 5.0, y, z, x + 5.0, y, z, 4000, CAMERA_MOVE);
+            S5bSay(playerid, "[TEST S16] step 1: the camera glides from west to east, looking at you, and stays there");
+            delay = 6000;
+        }
+        case 2:
+        {
+            S16Camera(playerid, "after the glide");
+            SetCameraBehindPlayer(playerid);
+            S5bSay(playerid, "[TEST S16] step 2: the camera is behind you again");
+        }
+        case 3:
+        {
+            S16Object = CreateObject(1271, x - 10.0, y - 12.0, z + 6.0, 0.0, 0.0, 0.0);
+            AttachCameraToObject(playerid, S16Object);
+            MoveObject(S16Object, x + 10.0, y - 12.0, z + 6.0, 4.0);
+            S5bSay(playerid, "[TEST S16] step 3: the camera rides on a crate, 20 m to the east");
+            delay = 7000;
+        }
+        case 4:
+        {
+            S16Camera(playerid, "on the crate");
+            SetCameraBehindPlayer(playerid);
+            DestroyObject(S16Object);
+            S16Object = INVALID_OBJECT_ID;
+            delay = 2000;
+        }
+        case 5:
+        {
+            SetPlayerFacingAngle(playerid, 0.0);
+            SetCameraBehindPlayer(playerid);
+            S16Car = CreateVehicle(560, x, y + 8.0, z, 90.0, 1, 1, -1);
+            S16Object = CreateObject(1271, x, y + 4.0, z - 0.4, 0.0, 0.0, 0.0);
+            if (bot)  // bot ujian berjalan dalam bulatan 3 m: melintas di antara peti dan Sultan
+            {
+                SetPlayerVirtualWorld(w, 0);
+                SetPlayerInterior(w, 0);
+                SetPlayerPos(w, x - 3.0, y + 5.5, z);
+            }
+            EnablePlayerCameraTarget(playerid, 1);
+            S5bSay(playerid, "[TEST S16] step 5: point the camera at the crate and the Sultan in the north");
+            delay = 10000;
+        }
+        case 6:
+        {
+            new car[8] = "none", crate[8] = "none";
+            if (GetPlayerCameraTargetVehicle(playerid) == S16Car)
+            {
+                car = "Sultan";
+            }
+            if (GetPlayerCameraTargetObject(playerid) == S16Object)
+            {
+                crate = "crate";
+            }
+            printf("[TEST S16] camera target: vehicle %s, object %s", car, crate);
+            EnablePlayerCameraTarget(playerid, 0);
+            DestroyObject(S16Object);
+            S16Object = INVALID_OBJECT_ID;
+            if (bot)
+            {
+                SetPlayerPos(w, x, y + 20.0, z);
+            }
+            delay = 1000;
+        }
+        case 7:
+        {
+            TogglePlayerSpectating(playerid, 1);
+            if (walker)
+            {
+                PlayerSpectatePlayer(playerid, w);
+                S5bSay(playerid, "[TEST S16] step 7: you watch MC_Walker. Drag = look around, the buttons go to the server");
+                delay = 9000;
+            }
+            else
+            {
+                S5bSay(playerid, "[TEST S16] step 7: MC_Walker is not here, only the Sultan is watched");
+                S16Go(playerid, 10, 1000);
+                return 1;
+            }
+        }
+        case 8:
+        {
+            new Float:cx, Float:cy, Float:cz;
+            GetPlayerCameraPos(playerid, cx, cy, cz);
+            printf("[TEST S16] watching MC_Walker: player state %d, camera %s him", GetPlayerState(playerid),
+                   IsPlayerInRangeOfPoint(w, 15.0, cx, cy, cz) ? "near" : "far from");
+            SetPlayerCameraPos(playerid, x + 8.0, y + 10.0, z + 6.0);
+            PlayerSpectatePlayer(playerid, w, SPECTATE_MODE_FIXED);
+            S5bSay(playerid, "[TEST S16] step 8: the camera stands still and turns after MC_Walker");
+            delay = 5000;
+        }
+        case 9:
+        {
+            S16Camera(playerid, "fixed view");
+            PlayerSpectatePlayer(playerid, w, SPECTATE_MODE_SIDE);
+            S5bSay(playerid, "[TEST S16] step 9: the camera is at his side");
+        }
+        case 10:
+        {
+            if (bot)
+            {
+                PutPlayerInVehicle(w, S16Car, 0);
+            }
+            PlayerSpectateVehicle(playerid, S16Car);
+            S5bSay(playerid, "[TEST S16] step 10: the camera is behind the Sultan");
+            delay = 6000;
+        }
+        case 11:
+        {
+            S16Camera(playerid, "behind the Sultan");
+            DestroyVehicle(S16Car);
+            S16Car = INVALID_VEHICLE_ID;
+            S5bSay(playerid, "[TEST S16] step 11: the Sultan is gone: the camera looks at an empty place, like SA-MP");
+            delay = 2500;
+        }
+        case 12:
+        {
+            TogglePlayerSpectating(playerid, 0);
+            S5bSay(playerid, "[TEST S16] step 12: you spawn again and can walk");
+        }
+        case 13:
+        {
+            printf("[TEST S16] player state %d after spectating", GetPlayerState(playerid));
+            TogglePlayerSpectating(playerid, 1);
+            S16Fly[playerid] = CreatePlayerObject(playerid, 19300, x, y, z + 3.0, 0.0, 0.0, 0.0);
+            AttachCameraToPlayerObject(playerid, S16Fly[playerid]);
+            S16Timer[playerid] = SetTimerEx("S16FlyTick", 100, true, "i", playerid);
+            S5bSay(playerid, "[TEST S16] step 13: free camera: the stick flies, drag to look around");
+            delay = 14000;
+        }
+        case 14:
+        {
+            new Float:cx, Float:cy, Float:cz;
+            GetPlayerCameraPos(playerid, cx, cy, cz);
+            printf("[TEST S16] free camera flew more than 5 m: %s",
+                   floatsqroot((cx - x) * (cx - x) + (cy - y) * (cy - y)) > 5.0 ? "yes" : "NO");
+            S16Destroy(playerid);
+            TogglePlayerSpectating(playerid, 0);
+            S5bSay(playerid, "[TEST S16] step 14: you spawn again");
+        }
+        default:
+        {
+            S16Destroy(playerid);
+            SetPlayerPos(playerid, x, y, z);
+            SetCameraBehindPlayer(playerid);
+            S16Watch = false;
+            SetPVarInt(playerid, "s16", 99);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S16] done");
+            printf("[TEST S16] done: id %d, all S16 steps sent by the server", playerid);
+            return 1;
+        }
+    }
+    S16Go(playerid, step + 1, delay);
+    return 1;
+}
+
 // ---- S11d gambar model (fon 5) ----
 // TextDrawSetPreviewModel / Rot / VehCol: medan RPC papar (134), jadi ubah = papar semula (macam SA-MP + open.mp).
 // Telefon lukis model ke tekstur 256 x 256 (pintu #1, awal frame) lalu lukis macam sprite. Kiri = ped (global), tengah =
@@ -6709,6 +6977,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_OK, "[TEST S15] /s15 received: the gang zone, 3D label and world bounds test starts");
         printf("[TEST S15] sequence started by /s15 (id %d)", playerid);
         S15Go(playerid, 1, 1000);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s16", true))
+    {
+        new now = GetPVarInt(playerid, "s16");
+        if (now > 0 && now < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S16] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S16] /s16 received: the camera and spectate test starts");
+        printf("[TEST S16] sequence started by /s16 (id %d)", playerid);
+        S16Go(playerid, 1, 1000);
         return 1;
     }
     if (!strcmp(cmdtext, "/s14", true))

@@ -1,6 +1,14 @@
 --- a/src/Code/Core/Camera.cpp
 +++ b/src/Code/Core/Camera.cpp
-@@ -8988,6 +8988,7 @@
+@@ -2672,6 +2672,7 @@
+     if (!CamTargetEntity->GetIsTypePed())
+         return;
+ 
++    MC_SAMP_FOLLOW_PED(CamTargetEntity)
+     if (!((CPed *)CamTargetEntity)->IsPlayer())
+         return;
+ 
+@@ -8988,6 +8989,7 @@
  
  void CCamera::Fade(float FadeOutTime, Int16 OutOrIn)
  {
@@ -8,7 +16,15 @@
      m_bFading = true;
      m_iFadingDirection = OutOrIn;
      m_fTimeToFadeOut = FadeOutTime;
-@@ -9833,6 +9834,7 @@
+@@ -9527,6 +9529,7 @@
+ 
+ void CCamera::Process()
+ {
++    mc_samp_camera_process();
+     ResetMadeInvisibleObjects();
+ 
+     CVector Right;
+@@ -9833,6 +9836,7 @@
          FinalUp.Normalise();
  
          DrunkRotation += 5.0f;

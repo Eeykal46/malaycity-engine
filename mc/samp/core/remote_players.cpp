@@ -39,6 +39,7 @@ int RPC_SetPlayerVirtualWorld = 48;
 struct Remote
 {
     bool streamed = false;
+    bool dead = false;      // S16b: RPC 166, sampai StreamIn semula
     bool show_tag = true;   // ShowPlayerNameTagForPlayer
     uint8_t team = 255;
     int32_t skin = 0;
@@ -168,6 +169,7 @@ void rpc_player_death(RPCParameters *r)  // 166
     name_of(id, name, sizeof(name));
     remote_weapon_reset(id);
     remote_vehicle_weapons_reset(id);  // S9g
+    Remotes[id].dead = Remotes[id].streamed;
     const bool shown = game::remote_die(id);
     mc_samp_log("WorldPlayerDeath: %s (id %u) died%s", name, (unsigned)id,
                 shown ? ", death animation" : " (no ped: not streamed)");
@@ -463,6 +465,11 @@ int remote_streamed_count()
 bool remote_streamed(uint16_t id)
 {
     return id < MaxPlayers && Remotes[id].streamed;
+}
+
+bool remote_dead(uint16_t id)
+{
+    return id < MaxPlayers && Remotes[id].dead;
 }
 
 void remote_health_sync(uint16_t id, uint8_t health, uint8_t armour)

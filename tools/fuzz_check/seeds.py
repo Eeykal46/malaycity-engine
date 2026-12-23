@@ -112,7 +112,7 @@ RPCS = {
     79: POS + pack("If", 7, 10.0),
     80: pack("HB", 1, 0),
     81: pack("H", 7),
-    82: b"\xff" + POS + POS + pack("iB", 1000, 1),
+    82: Bits().flag(1).data(POS + pack("3f", 1970.0, 1345.0, 25.5) + pack("iB", 1000, 1)).out(),
     83: Bits().flag(1).data(pack("I", 0xFF0000FF)).out(),
     84: pack("H", 7) + MATERIAL,
     85: pack("H", 5),
@@ -176,6 +176,7 @@ RPCS = {
     166: pack("H", 1),
     167: b"\x01",
     169: pack("H", 7),
+    170: b"\x80",
 }
 
 
@@ -257,6 +258,21 @@ def main(folder):
     files["labels_attached"] = WORLD + label(2, 1, 0xFFFF) + label(1026, 0xFFFF, 3) + label(4, 5, 3) + frame(20)
     files["world_bounds"] = (WORLD + rpc(17, pack("4f", 1950.0, 1900.0, 1400.0, 1300.0)) + frame(20) + rpc(70, RPCS[70]) + act(2) +
                              frame(20) + rpc(17, pack("4f", 1990.0, 1970.0, 1400.0, 1350.0)) + frame(20))
+    # S16: kamera bergerak, objek diikut, menonton pemain + kenderaan (keluar strim, mati, keluar server), sasaran kamera
+    look = rpc(82, Bits().flag(0).data(POS + pack("3f", 1980.0, 1345.0, 15.5) + pack("iB", 500, 2)).out())
+    on, off = rpc(124, pack("I", 1)), rpc(124, pack("I", 0))
+    files["camera_moves"] = (WORLD + rpc(170, RPCS[170]) + rpc(82, RPCS[82]) + look + frame(20) + rpc(81, pack("H", 7)) +
+                             rpc(99, RPCS[99]) + frame(60) + rpc(47, pack("H", 7)) + frame(10) + rpc(162, b"") + frame(10))
+    files["spectate_player"] = (WORLD + on + rpc(126, pack("HB", 1, 1)) + frame(10) + act(23) + act(11) + frame(20) +
+                                rpc(126, pack("HB", 1, 2)) + frame(5) + rpc(126, pack("HB", 1, 3)) + frame(5) +
+                                rpc(166, pack("H", 1)) + frame(5) + rpc(162, b"") + frame(5) + rpc(138, pack("HB", 1, 1)) +
+                                frame(5) + off + frame(20))
+    files["spectate_quit"] = WORLD + on + rpc(126, pack("HB", 1, 1)) + frame(10) + rpc(138, pack("HB", 1, 1)) + frame(20)
+    files["spectate_vehicle"] = (WORLD + rpc(70, pack("HB", 3, 0)) + frame(5) + on + rpc(127, pack("HB", 3, 1)) + frame(10) +
+                                 rpc(165, pack("H", 3)) + frame(5) + rpc(14, pack("f", 0.0)) + frame(200) + frame(200) + off +
+                                 frame(20))
+    files["spectate_camera"] = (WORLD + on + rpc(157, POS) + rpc(158, POS + b"\x02") + frame(5) + rpc(82, RPCS[82]) + look +
+                                frame(40) + rpc(81, pack("H", 7)) + frame(10) + rpc(74, b"") + off + frame(20))
     # pemain lain: setiap aksi khas, animasi sync (ID + bendera), senjata + bidik
     moves = b""
     for action in (1, 2, 5, 6, 7, 8, 10, 11, 13, 20, 21, 22, 23, 24, 25, 68, 0):

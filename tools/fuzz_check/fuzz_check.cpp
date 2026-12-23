@@ -11,8 +11,11 @@
 //   jenis 0 = RPC (pilihan = nombor RPC), 1 = paket (pilihan = nombor paket), 2 = frame (pilihan x 16 ms), 3 = mesej
 //   mcui (pilihan = nama mesej, data = args), 4 = sentuhan editor objek, 5 = perbuatan pemain sendiri (game palsu: naik
 //   kereta, pandu, bidik, tembak, baling, bengkel mod ...)
+// tools/spectate_check/spectate_check.cpp guna fail ni sebagai "server + game palsu yang sudah bersambung" (MC_SCENARIO:
+// tiada main; jam, log, paket dan RPC yang dihantar boleh dibaca).
 #include "mc_samp.h"
 
+#include "../../mc/samp/core/camera.h"
 #include "../../mc/samp/core/chat.h"
 #include "../../mc/samp/core/gang_zones.h"
 #include "../../mc/samp/core/labels.h"
@@ -77,9 +80,18 @@ void fake_anim(const char *spec);
 void fake_swing();
 void fake_driver_driveby(bool left);
 void fake_vehicle_action(const char *action);
+void fake_footkeys(const char *spec);
 
 namespace
 {
+struct SentData
+{
+    int number;  // paket, atau 1000 + nombor RPC
+    std::string data;
+};
+std::vector<std::string> *LogSink;
+std::vector<SentData> *SentSink;
+
 [[noreturn]] void broken(const char *what, const char *detail)
 {
     fprintf(stderr, "FUZZ: %s: %s\n", what, detail);
@@ -247,6 +259,8 @@ extern "C" void mc_samp_platform_log(const char *line)
     static const bool show = getenv("MC_FUZZ_LOG") != nullptr;
     if (show)
         fprintf(stderr, "%s\n", line);
+    if (LogSink)
+        LogSink->push_back(line);
 }
 
 extern "C" void mc_ui_send(const char *ev, const char *json)
@@ -255,6 +269,8 @@ extern "C" void mc_ui_send(const char *ev, const char *json)
         broken("mcui message without a name", json ? json : "");
     if (json && *json && !valid_json(json))
         broken("mcui message is not valid JSON", (std::string(ev) + " " + json).c_str());
+    if (LogSink)
+        LogSink->push_back(std::string("UI ") + ev + " " + (json ? json : ""));
     // MC_FUZZ_UI=<fail>: setiap mesej (sekali sahaja) disimpan untuk check_ui.py (mcui sebenar dalam Chrome)
     static FILE *const file = getenv("MC_FUZZ_UI") ? fopen(getenv("MC_FUZZ_UI"), "a") : nullptr;
     static std::set<std::string> seen;
@@ -345,9 +361,12 @@ bool send_packet(void *, RakNet::BitStream *bs, PacketPriority, PacketReliabilit
         {209, 68, 4, 16, 0, 0},  // kenderaan kosong
         {210, 55, 3, 13, 0, 0},  // treler
         {211, 25, 13, 3, 0, 0},  // penumpang
+        {212, 19, 7, 3, 0, 0},   // penonton: kedudukan kamera
     };
     const unsigned char *d = bs->GetData();
     const int size = bs->GetNumberOfBytesUsed();
+    if (SentSink && size > 0)
+        SentSink->push_back({d[0], std::string((const char *)d, (size_t)size)});
     for (const Format &f : Formats)
     {
         if (size < 1 || d[0] != f.id)
@@ -368,9 +387,11 @@ bool send_packet(void *, RakNet::BitStream *bs, PacketPriority, PacketReliabilit
     return true;
 }
 
-bool send_rpc_call(void *, int *id)
+bool send_rpc_call(void *, int *id, RakNet::BitStream *bs)
 {
     RpcsSent[*id]++;
+    if (SentSink)
+        SentSink->push_back({1000 + *id, bs ? std::string((const char *)bs->GetData(), (size_t)bs->GetNumberOfBytesUsed()) : ""});
     return true;
 }
 
@@ -468,6 +489,7 @@ void frame(unsigned ms)
     mcsamp::pickups_process();
     mcsamp::map_markers_process();
     mcsamp::world_bounds_process();
+    mcsamp::camera_follow();  // pintu #139 (awal CCamera::Process)
     // yang jambatan GTA minta setiap frame untuk melukis
     mcsamp::GizmoDraw gizmo;
     mcsamp::object_edit_draw(gizmo);
@@ -525,7 +547,7 @@ const char *const UiEvents[] = {
 
 void player_action(unsigned choice)
 {
-    switch (choice % 24)
+    switch (choice % 25)
     {
     case 0: fake_vehicle_action("enter"); break;
     case 1: fake_vehicle_action("exit"); break;
@@ -550,7 +572,8 @@ void player_action(unsigned choice)
     case 20: fake_carkeys("1:0.5"); break;    // KEY_ACTION
     case 21: fake_turret("90:0.5"); break;
     case 22: fake_anim("PARACHUTE:PARA_float:1.0"); break;
-    default: fake_walk((choice / 24) & 1); break;
+    case 23: fake_footkeys("132:0.5"); break;  // tembak + bidik (penonton: 212)
+    default: fake_walk((choice / 25) & 1); break;
     }
 }
 
@@ -700,7 +723,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     return 0;
 }
 
-#ifdef MC_FUZZ_REPLAY
+#if defined(MC_FUZZ_REPLAY) && !defined(MC_SCENARIO)
 int main(int argc, char **argv)
 {
     LLVMFuzzerInitialize(&argc, &argv);

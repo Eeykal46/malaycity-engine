@@ -434,6 +434,11 @@ void textdraw_select_frame(bool selecting)
                     HudWanted ? "back" : "stays hidden (not spawned yet)");
 }
 
+void local_hud(bool show)
+{
+    hud(show);
+}
+
 void drunk_hud(bool hidden)
 {
     DrunkHud = hidden;

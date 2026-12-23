@@ -9,6 +9,8 @@
 // mati asas (RPC 53) masuk S2 supaya ForceClassSelection dan spawn semula boleh jalan. Pembunuh + kill feed: S9.
 #include "local_player.h"
 
+#include "camera.h"
+#include "camera_target.h"
 #include "game.h"
 #include "mc_samp.h"
 #include "network.h"
@@ -22,6 +24,7 @@
 #include "remote_players.h"
 #include "seat_panel.h"
 #include "special_action.h"
+#include "spectate.h"
 #include "surfing.h"
 #include "crash_trace.h"
 #include "vehicle_mods.h"
@@ -199,7 +202,9 @@ bool spawn()
     FirstSpawn = false;
     surf_local_reset("spawn");  // S8c
     special_action_stop("spawn");  // PC Spawn: special action 0, gari dibuka
+    camera_detach("spawn");        // S16a
     game::spawn(Info, first);
+    spectate_view_lost();  // S16b: spawn tak hentikan mod tonton (PC); kamera dia dipasang semula
     Wasted = false;
     Active = true;
     SpawnTime = now_ms();
@@ -218,6 +223,12 @@ bool spawn()
 // client lama: kesan mati dalam CLocalPlayer::Process + SendWastedNotification
 void on_death(uint32_t now)
 {
+    if (spectating())
+    {
+        // SetPlayerHealth 0 semasa menonton: PC spawn dulu (RPC 52), kemudian mati macam biasa
+        spectate_stop("death");
+        spawn();
+    }
     uint16_t killer = InvalidPlayer;
     const uint8_t reason = game::death_cause(killer);  // S9a: pembunuh pemain lain (client lama penuh)
     vehicles_local_last_sync(now);
@@ -443,6 +454,7 @@ void rpc_camera_pos(RPCParameters *r)  // 157
         return;
     if (log_script())
         mc_samp_log("SetPlayerCameraPos (%.2f, %.2f, %.2f)", x, y, z);
+    camera_detach("SetPlayerCameraPos");  // S16a
     game::camera_position(x, y, z);
 }
 
@@ -458,15 +470,21 @@ void rpc_camera_look_at(RPCParameters *r)  // 158: vec3 + u8 jenis (1 gerak, 2 p
         type = 2;  // client lama
     if (log_script())
         mc_samp_log("SetPlayerCameraLookAt (%.2f, %.2f, %.2f) type %u", x, y, z, (unsigned)type);
+    camera_detach("SetPlayerCameraLookAt");  // S16a
     game::camera_look_at(x, y, z, type);
+    spectate_view_placed();  // S16b
 }
 
 void rpc_camera_behind(RPCParameters *r)  // 162
 {
     (void)r;
     if (log_script())
-        mc_samp_log("SetCameraBehindPlayer");
-    game::camera_behind();
+        mc_samp_log("SetCameraBehindPlayer%s", spectating() ? " while spectating: spectator view kept" : "");
+    camera_detach("SetCameraBehindPlayer");  // S16a
+    if (spectating())
+        spectate_view_lost();  // badan sendiri disimpan atas kamera: kamera yang ikut dia akan memanjat tanpa henti
+    else
+        game::camera_behind();
 }
 
 // ---------------------------------------------------------------- S3 sync on-foot + statistik
@@ -508,9 +526,7 @@ void send_onfoot(uint32_t now)
     surf_local_fill(d);
     special_fill_onfoot(d);  // S5b: bait aksi khas (susunan client R5) + animasi u32 (jadual ID)
     keys_fill_onfoot(d);     // S5b: panel kekunci (ALT F 2 + YES / NO / CTRL_BACK)
-    const ServerSettings &t = settings();
-    const uint32_t rate =
-        t.lan_mode ? 15u : (uint32_t)std::max<int32_t>(15, t.onfoot_rate) + (uint32_t)remote_streamed_count();
+    const uint32_t rate = local_player_send_rate();
     // S5b: kekunci tambahan YES / NO / CTRL_BACK duduk dalam 2 bit atas bait senjata, jadi bait tu dikira sekali
     const bool keys = !HasSent || d.keys != LastSent.keys || d.lr != LastSent.lr || d.ud != LastSent.ud ||
                       d.weapon != LastSent.weapon;
@@ -549,6 +565,20 @@ void send_onfoot(uint32_t now)
     LastSent = d;
     HasSent = true;
     LastSendTime = now;
+}
+
+// client lama UpdateRemoteInterior -> OnPlayerInteriorChange di server
+void send_interior()
+{
+    const uint8_t i = game::interior();
+    if (i == Interior)
+        return;
+    const uint8_t old = Interior;
+    Interior = i;
+    RakNet::BitStream bs;
+    bs.Write(i);
+    send_rpc(&RPC_SetInteriorId, bs, RELIABLE);
+    mc_samp_log("interior changed %u -> %u: RPC 118 sent", (unsigned)old, (unsigned)i);
 }
 
 // client lama CLocalPlayer::SendStatsUpdate: paket 205 wang + tahap mabuk SA-MP (S5: player_state.cpp, 0..50000)
@@ -637,16 +667,16 @@ void local_player_process()
             on_death(now);
             return;
         }
-        const uint8_t i = game::interior();
-        if (i != Interior)
+        send_interior();
+        if (spectating())
         {
-            // client lama UpdateRemoteInterior -> OnPlayerInteriorChange di server
-            const uint8_t old = Interior;
-            Interior = i;
-            RakNet::BitStream bs;
-            bs.Write(i);
-            send_rpc(&RPC_SetInteriorId, bs, RELIABLE);
-            mc_samp_log("interior changed %u -> %u: RPC 118 sent", (unsigned)old, (unsigned)i);
+            // S16b: hanya 212 + 203 (tiada sync jalan kaki / kenderaan), sasaran kamera dan wang / mabuk (PC)
+            trace_stage("spectating (S16b)");
+            seat_panel_hide();
+            spectate_process(now, true);
+            camera_target_process(now);  // S16c
+            send_stats(now);
+            return;
         }
         trace_stage("local vehicle: enter / drive / passenger sync (S6a)");
         if (!vehicles_local_process(now))  // S6a: dalam kenderaan = sync 200 / 211, on-foot berhenti
@@ -663,9 +693,19 @@ void local_player_process()
         send_stats(now);
         trace_stage("weapons aim + update (S5c)");
         weapons_send(now);  // S5c: aim 203 + senjata 204 (pemandu: aim 500 ms sekali, S6a)
+        camera_target_process(now);  // S16c
         return;
     }
     seat_panel_hide();  // S6c: mati / pilih kelas
+
+    if (spectating())
+    {
+        // S16b: menonton sebelum spawn (kamera log masuk server RP) atau semasa mati (badan dibiar sampai aliran mati
+        // GTA habis; spawn semula tetap jalan macam PC)
+        trace_stage("spectating (S16b)");
+        spectate_process(now, !Wasted);
+        trace_stage("local player: spawn / death / sync");
+    }
 
     if (Wasted)
     {
@@ -699,6 +739,12 @@ void local_player_process()
             class_selection();
             WantsAnotherClass = false;
         }
+        return;
+    }
+
+    if (spectating())
+    {
+        close_screen();  // S16b: pilih kelas dimulakan semula bila berhenti menonton tanpa maklumat spawn
         return;
     }
 
@@ -784,7 +830,26 @@ void local_player_resend_ui()
 
 bool local_player_spawned()
 {
-    return Active && !Wasted;
+    return Active && !Wasted && !spectating();
+}
+
+uint32_t local_player_send_rate()
+{
+    // client lama GetOptimumOnFootSendRate: kadar InitGame (LAN 15 ms) + bilangan pemain dalam strim
+    const ServerSettings &t = settings();
+    return t.lan_mode ? 15u : (uint32_t)std::max<int32_t>(15, t.onfoot_rate) + (uint32_t)remote_streamed_count();
+}
+
+void local_player_after_spectating()
+{
+    if (state() != State::Connected)
+        return;
+    if (!WantsAnotherClass && spawn())
+        return;
+    mc_samp_log("spectating ended: class selection%s", WantsAnotherClass ? " (ForceClassSelection)" : ", no spawn info yet");
+    WantsAnotherClass = false;
+    Active = Wasted = false;
+    class_selection();
 }
 
 bool local_player_ever_spawned()
@@ -801,6 +866,8 @@ const char *local_player_status()
 {
     if (state() != State::Connected)
         Status[0] = 0;
+    else if (spectating())
+        snprintf(Status, sizeof(Status), "%s", spectate_status());
     else if (Active)
         snprintf(Status, sizeof(Status), "spawn #%u", SpawnCount);
     else if (Wasted)

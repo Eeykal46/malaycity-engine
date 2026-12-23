@@ -147,6 +147,10 @@ void object_edit_after_process();
 // semula yang disorok; object_gta.cpp pasang semula salinan CObjectInfo kamera tembus.
 void buildings_process();
 void objects_after_process();
+// S16b: HUD + radar GTA (player_gta.cpp, sama macam skrin muat / pilih kelas; spawn tunjuk semula). spectate_gta.cpp:
+// hujung CGame::Process (pintu #46), badan penonton disorok lepas CCamera::CamControl menunjuknya semula.
+void local_hud(bool show);
+void spectate_after_process();
 // S14 (remote_gta.cpp): radar GTA penuh = satu blip pemain di luar strim dibuang (dibuat semula oleh MarkersSync 208 bila
 // ada tempat). false = tiada blip begitu.
 bool remote_give_up_marker();

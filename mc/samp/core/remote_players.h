@@ -18,6 +18,7 @@ void remote_players_reset();            // putus / gmx: buang semua ped pemain l
 void remote_player_quit(uint16_t id);   // ServerQuit
 int remote_streamed_count();
 bool remote_streamed(uint16_t id);
+bool remote_dead(uint16_t id);  // S16b: mati (RPC 166) sampai strim semula masa spawn
 void remote_skin_rpc(uint16_t id, int32_t skin);  // RPC 153 untuk pemain lain (local_player.cpp)
 void remote_health_sync(uint16_t id, uint8_t health, uint8_t armour);  // S6b: nyawa dari sync 200 / 211 (nametag)
 void remote_name(uint16_t id, char *out, size_t size);  // S9a: nama ASCII pemain (log pembunuh)

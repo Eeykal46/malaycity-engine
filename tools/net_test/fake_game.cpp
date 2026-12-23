@@ -4,6 +4,7 @@
 // "animasi mati / wasted" -> hidup semula dengan health 100 (macam CGameLogic RestorePlayerStuffDuringResurrection).
 #include "mc_samp.h"
 
+#include "../../mc/samp/core/camera_target.h"
 #include "../../mc/samp/core/combat.h"
 #include "../../mc/samp/core/game.h"
 #include "../../mc/samp/core/network.h"
@@ -617,8 +618,87 @@ void fake_shot_by_first_remote()
     mc_samp_log("FAKE shot by: no remote player streamed");
 }
 
+// ---- S16 kamera palsu. Tanpa skrip: 4 m di selatan ped, 1.6 m lebih tinggi, pandang utara menunduk 0.2 rad (S13).
+// Skrip: titik tetap (157 / 158) atau sasaran spectate (4 m di selatan sasaran, 1.6 m lebih tinggi), dengan gerakan skrip
+// (82 / 81) menindih kedudukan / titik pandang macam GTA: licin di hujung, kekal di hujung.
+struct FakeMove
+{
+    bool on = false;
+    float from[3] = {}, to[3] = {};
+    double start = 0.0, time = 0.0;
+    void at(float v[3]) const
+    {
+        const double t = time > 0.0 ? std::min((seconds() - start) / time, 1.0) : 1.0;
+        const float k = (float)(0.5 - 0.5 * std::cos(t * 3.14159265));
+        for (int i = 0; i < 3; ++i)
+            v[i] = from[i] + (to[i] - from[i]) * k;
+    }
+};
+struct FakeCamera
+{
+    bool script = false;
+    int target = 0;  // 0 titik, 1 pemain, 2 kenderaan
+    uint16_t id = 0;
+    uint8_t mode = 0;
+    float pos[3] = {}, look[3] = {};
+    FakeMove move, track;
+} Cam;
+bool Spectate;           // badan sendiri disimpan
+bool SpectateBody;
+float FollowLogged[3];   // kedudukan terakhir objek yang diikut dalam log
+unsigned FollowLogs;
+
+bool target_position(float v[3])
+{
+    const bool car = Cam.target == 2 || (Cam.target == 1 && Remotes[Cam.id].vehicle != 0xFFFF);
+    const uint16_t vehicle = Cam.target == 2 ? Cam.id : Remotes[Cam.id].vehicle;
+    if (car ? !Vehicles[vehicle].exists : !Remotes[Cam.id].present)
+        return false;
+    v[0] = car ? Vehicles[vehicle].x : Remotes[Cam.id].x;
+    v[1] = car ? Vehicles[vehicle].y : Remotes[Cam.id].y;
+    v[2] = car ? Vehicles[vehicle].z : Remotes[Cam.id].z;
+    return true;
+}
+
+void fake_camera_view(float pos[3], float forward[3])
+{
+    float look[3];
+    pos[0] = P.x;
+    pos[1] = P.y - 4.0f;
+    pos[2] = P.z + 1.6f;
+    look[0] = pos[0];
+    look[1] = pos[1] + std::cos(0.2f);
+    look[2] = pos[2] - std::sin(0.2f);
+    if (Cam.script)
+    {
+        std::copy(Cam.pos, Cam.pos + 3, pos);
+        std::copy(Cam.look, Cam.look + 3, look);
+        if (Cam.target && target_position(look) && Cam.mode != 2)
+        {
+            pos[0] = look[0];
+            pos[1] = look[1] - 4.0f;
+            pos[2] = look[2] + 1.6f;
+        }
+    }
+    float ahead[3];
+    for (int i = 0; i < 3; ++i)
+        ahead[i] = look[i] - pos[i];
+    if (Cam.move.on)
+        Cam.move.at(pos);
+    if (Cam.track.on)
+    {
+        Cam.track.at(look);
+        for (int i = 0; i < 3; ++i)
+            ahead[i] = look[i] - pos[i];
+    }
+    const float n = std::sqrt(ahead[0] * ahead[0] + ahead[1] * ahead[1] + ahead[2] * ahead[2]);
+    for (int i = 0; i < 3; ++i)
+        forward[i] = n > 0.0f ? ahead[i] / n : i == 1 ? 1.0f : 0.0f;
+}
+
 bool loading_screen_begin()
 {
+    Cam = FakeCamera();
     P.set_controllable = false;
     mc_samp_log("FAKE loading_screen_begin");
     return true;
@@ -649,6 +729,7 @@ bool spawn(const SpawnInfo &s, bool first)
     P.angle = s.angle;
     P.skin = s.skin;
     P.set_controllable = true;
+    Cam = FakeCamera();
     mc_samp_log("FAKE spawn skin %d pos %.1f %.1f %.1f angle %.1f weapons %d/%d/%d ammo %d%s", (int)s.skin, s.x, s.y,
                 s.z, s.angle, (int)s.weapons[0], (int)s.weapons[1], (int)s.weapons[2], (int)s.ammo[0],
                 first ? " first" : "");
@@ -744,18 +825,139 @@ void play_sound(int id)
 void camera_position(float x, float y, float z)
 {
     fake_numbers("camera_position", {x, y, z}, {});
+    Cam.move = Cam.track = FakeMove();
+    Cam.pos[0] = x;
+    Cam.pos[1] = y;
+    Cam.pos[2] = z;
     mc_samp_log("FAKE camera_position %.1f %.1f %.1f", x, y, z);
 }
 
 void camera_look_at(float x, float y, float z, uint8_t type)
 {
     fake_numbers("camera_look_at", {x, y, z}, {});
+    Cam.move = Cam.track = FakeMove();
+    Cam.script = true;
+    Cam.target = 0;
+    Cam.look[0] = x;
+    Cam.look[1] = y;
+    Cam.look[2] = z;
     mc_samp_log("FAKE camera_look_at %.1f %.1f %.1f type %u", x, y, z, (unsigned)type);
 }
 
 void camera_behind()
 {
+    Cam = FakeCamera();
     mc_samp_log("FAKE camera_behind");
+}
+
+void camera_move(const float from[3], const float to[3], uint32_t ms)
+{
+    fake_numbers("camera_move", {from[0], from[1], from[2], to[0], to[1], to[2]}, {});
+    Cam.move = Cam.track = FakeMove();
+    Cam.move.on = true;
+    std::copy(from, from + 3, Cam.move.from);
+    std::copy(to, to + 3, Cam.move.to);
+    Cam.move.start = seconds();
+    Cam.move.time = ms / 1000.0;
+    // objek diikut: dipanggil setiap frame dengan dari = ke; log bila sudah bergerak 1 m
+    if (!memcmp(from, to, sizeof(float) * 3))
+    {
+        const float d = std::fabs(from[0] - FollowLogged[0]) + std::fabs(from[1] - FollowLogged[1]) +
+                        std::fabs(from[2] - FollowLogged[2]);
+        if (d < 1.0f || ++FollowLogs > 40)
+            return;
+        std::copy(from, from + 3, FollowLogged);
+        mc_samp_log("FAKE camera at %.1f %.1f %.1f (%u ms)", from[0], from[1], from[2], (unsigned)ms);
+        return;
+    }
+    mc_samp_log("FAKE camera_move %.1f %.1f %.1f -> %.1f %.1f %.1f in %u ms", from[0], from[1], from[2], to[0], to[1],
+                to[2], (unsigned)ms);
+}
+
+void camera_track(const float from[3], const float to[3], uint32_t ms)
+{
+    fake_numbers("camera_track", {from[0], from[1], from[2], to[0], to[1], to[2]}, {});
+    Cam.track.on = true;
+    std::copy(from, from + 3, Cam.track.from);
+    std::copy(to, to + 3, Cam.track.to);
+    Cam.track.start = seconds();
+    Cam.track.time = ms / 1000.0;
+    mc_samp_log("FAKE camera_track %.1f %.1f %.1f -> %.1f %.1f %.1f in %u ms", from[0], from[1], from[2], to[0], to[1],
+                to[2], (unsigned)ms);
+}
+
+// ---- S16b spectate palsu: badan 20 m atas kamera, kekunci dari pencetus "footkeys" + "stick" samp_test
+void spectate_frame(bool body)
+{
+    if (!Spectate)
+        mc_samp_log("FAKE spectate on: HUD hidden");
+    Spectate = true;
+    if (!body)
+        return;
+    if (InVehicle != 0xFFFF)
+    {
+        mc_samp_log("FAKE spectate: taken out of vehicle %u", (unsigned)InVehicle);
+        leave_vehicle();
+    }
+    P.health = 100.0f;
+    // kamera masih ikut badan sendiri: badan tak dipindah (jambatan GTA: kalau tak, dua-dua memanjat)
+    if (Cam.script || Cam.move.on)
+    {
+        float pos[3], forward[3];
+        fake_camera_view(pos, forward);
+        P.x = pos[0];
+        P.y = pos[1];
+        P.z = pos[2] + 20.0f;
+    }
+    if (!SpectateBody)
+        mc_samp_log("FAKE spectate: own ped parked above the camera, no collision");
+    SpectateBody = true;
+}
+
+void spectate_end()
+{
+    if (!Spectate)
+        return;
+    mc_samp_log("FAKE spectate off: own ped back");
+    Spectate = SpectateBody = false;
+}
+
+bool spectator_input(SpectatorInput &in)
+{
+    in = SpectatorInput();
+    float forward[3];
+    fake_camera_view(in.pos, forward);
+    if (seconds() < FootKeysUntil)
+        in.keys = FootKeys;
+    if (seconds() < StickUntil)
+        in.ud = -128;
+    return true;
+}
+
+bool camera_on_player(uint16_t id, uint8_t mode)
+{
+    if (id >= 1004 || !Remotes[id].present)
+        return false;
+    Cam.move = Cam.track = FakeMove();
+    Cam.script = true;
+    Cam.target = 1;
+    Cam.id = id;
+    Cam.mode = mode;
+    mc_samp_log("FAKE camera_on_player %u mode %u", (unsigned)id, (unsigned)mode);
+    return true;
+}
+
+bool camera_on_vehicle(uint16_t id, uint8_t mode)
+{
+    if (id >= 2000 || !Vehicles[id].exists)
+        return false;
+    Cam.move = Cam.track = FakeMove();
+    Cam.script = true;
+    Cam.target = 2;
+    Cam.id = id;
+    Cam.mode = mode;
+    mc_samp_log("FAKE camera_on_vehicle %u mode %u", (unsigned)id, (unsigned)mode);
+    return true;
 }
 
 bool local_onfoot(OnFoot &d)
@@ -1314,6 +1516,21 @@ bool local_aim(Aim &a)
         a.px = v.x - a.fx * 6.0f;
         a.py = v.y - a.fy * 6.0f;
         a.pz = v.z + 2.0f;
+        a.aspect = 1.7777f;
+        return true;
+    }
+    if (Spectate)
+    {
+        // mod kamera GTA: 4 ikut ped, 3 belakang kereta, 15 tetap, 14 sisi
+        float pos[3], forward[3];
+        fake_camera_view(pos, forward);
+        a.cam_mode = !Cam.script ? 4 : !Cam.target || Cam.mode == 2 ? 15 : Cam.mode == 3 ? 14 : Cam.target == 1 ? 4 : 3;
+        a.px = pos[0];
+        a.py = pos[1];
+        a.pz = pos[2];
+        a.fx = forward[0];
+        a.fy = forward[1];
+        a.fz = forward[2];
         a.aspect = 1.7777f;
         return true;
     }
@@ -2409,20 +2626,18 @@ bool object_attach(uint16_t id, int kind, uint16_t target, bool local_player, co
     return true;
 }
 
-// ---- S13 pilih + edit objek. Kamera palsu pada skrin 1280 x 720: 4 m di selatan ped, 1.6 m lebih tinggi, pandang utara
-// menunduk 0.2 rad, medan pandang mendatar 90 darjah (fokus 640 piksel).
+// ---- S13 pilih + edit objek. Kamera palsu (S16 fake_camera_view) pada skrin 1280 x 720, medan pandang mendatar 90
+// darjah (fokus 640 piksel).
 void camera_pose(CameraPose &c)
 {
-    const float down = 0.2f;
     c = CameraPose();
-    c.pos[0] = P.x;
-    c.pos[1] = P.y - 4.0f;
-    c.pos[2] = P.z + 1.6f;
-    c.right[0] = 1.0f;
-    c.forward[1] = std::cos(down);
-    c.forward[2] = -std::sin(down);
-    c.up[1] = std::sin(down);
-    c.up[2] = std::cos(down);
+    fake_camera_view(c.pos, c.forward);
+    const float *f = c.forward, flat = std::sqrt(f[0] * f[0] + f[1] * f[1]);
+    c.right[0] = flat > 0.0f ? f[1] / flat : 1.0f;
+    c.right[1] = flat > 0.0f ? -f[0] / flat : 0.0f;
+    c.up[0] = c.right[1] * f[2];
+    c.up[1] = -c.right[0] * f[2];
+    c.up[2] = c.right[0] * f[1] - c.right[1] * f[0];
 }
 
 bool world_to_screen(const float world[3], float &x, float &y)
@@ -3353,6 +3568,88 @@ bool sight_clear(const float from[3], const float to[3])
             return false;
     }
     return true;
+}
+
+// ---- S16c sasaran kamera palsu: jejari sfera kenderaan 2.5 m, ped 1 m, objek 0.87 m (kubus 1 m); kolisi objek = sfera
+// 0.5 m; dinding 19353 menghalang garis (jejari 1.7 m), objek lain tidak
+bool camera_ray(CameraRay &r)
+{
+    CameraPose c;
+    camera_pose(c);
+    std::copy(c.pos, c.pos + 3, r.source);
+    std::copy(c.pos, c.pos + 3, r.pos);
+    std::copy(c.forward, c.forward + 3, r.front);
+    return true;
+}
+
+void line_end(const float from[3], const float to[3], bool, bool objects, float end[3])
+{
+    fake_numbers("line_end", {from[0], from[1], from[2], to[0], to[1], to[2]}, {});
+    float d[3], n2 = 0.0f, best = 1.0f;
+    for (int i = 0; i < 3; ++i)
+    {
+        d[i] = to[i] - from[i];
+        n2 += d[i] * d[i];
+    }
+    for (uint16_t id = 0; objects && id < 2000; ++id)
+    {
+        mcsamp::ObjectState s;
+        if (!FakeObjects[id] || !mcsamp::object_state(id, s) || s.model != 19353)
+            continue;
+        float along = 0.0f, away = 0.0f;
+        for (int i = 0; i < 3; ++i)
+            along += n2 > 0.0f ? (FakePoses[id].pos[i] - from[i]) * d[i] / n2 : 0.0f;
+        for (int i = 0; i < 3; ++i)
+        {
+            const float off = FakePoses[id].pos[i] - from[i] - d[i] * along;
+            away += off * off;
+        }
+        if (along > 0.0f && along < best && away < 1.7f * 1.7f)
+            best = along;
+    }
+    for (int i = 0; i < 3; ++i)
+        end[i] = from[i] + d[i] * best;
+}
+
+bool camera_body(CameraBody kind, uint16_t id, BodyBounds &b)
+{
+    if (kind == CameraBody::Object)
+    {
+        if (id >= 2000 || !FakeObjects[id])
+            return false;
+        std::copy(FakePoses[id].pos, FakePoses[id].pos + 3, b.pos);
+        b.radius = 0.866f;
+    }
+    else if (kind == CameraBody::Vehicle)
+    {
+        if (id >= 2000 || !Vehicles[id].exists)
+            return false;
+        b.pos[0] = Vehicles[id].x;
+        b.pos[1] = Vehicles[id].y;
+        b.pos[2] = Vehicles[id].z;
+        b.radius = 2.5f;
+    }
+    else
+    {
+        if (id >= 1004 || !Remotes[id].present || Remotes[id].vehicle != 0xFFFF)
+            return false;
+        b.pos[0] = Remotes[id].x;
+        b.pos[1] = Remotes[id].y;
+        b.pos[2] = Remotes[id].z;
+        b.radius = 1.0f;
+    }
+    std::copy(b.pos, b.pos + 3, b.centre);
+    float x, y;
+    b.visible = world_to_screen(b.pos, x, y) && x > -200.0f && x < 1480.0f && y > -200.0f && y < 920.0f;
+    return true;
+}
+
+int object_line_cast(uint16_t id, const float from[3], const float to[3], float radius)
+{
+    fake_numbers("object_line_cast", {from[0], from[1], from[2], to[0], to[1], to[2]}, {radius});
+    if (id >= 2000 || !FakeObjects[id])
+        return -1;
+    return mcsamp::camera_target_hit(from, to, FakePoses[id].pos, 0.5f + radius) ? 1 : 0;
 }
 
 // ---- S15c sempadan dunia palsu: ped yang pegun di luar melompat dulu (laju kecil), lepas tu bergerak ikut laju teras
