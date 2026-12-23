@@ -1,5 +1,5 @@
 # Fasa S16, bot kedua MC_Walker: satu argumen samp_test setiap baris (phase_test.sh s16 + ujian penuh samp_test.yml).
-# Dia melintas depan kamera Test_D (langkah 5), ditonton (7 - 9), memandu Sultan yang ditonton lalu dimusnahkan (10 - 11).
+# Dia melintas depan kamera Test_D (langkah 5), ditonton (7 - 9), memandu Sultan yang ditonton lalu dialih ke dunia lain (10 - 11).
 # Pemain yang menonton hilang dari dunia orang lain (server: StreamOut).
 line:StreamOut: Test_D (id
 line:in vehicle|(model 560) as driver

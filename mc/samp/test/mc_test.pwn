@@ -163,7 +163,7 @@
 // cetak sama ada kau di dalam sempadan.
 // S16: kamera + spectate. Taip /s16 (~75 s, jalan sendiri): kamera meluncur dari barat ke timur sambil pandang kau, naik
 // objek yang bergerak, server baca apa yang kamera kau pandang (Sultan, peti, MC_Walker); kau menonton MC_Walker (biasa,
-// tetap, sisi) dan Sultan yang dia pandu, Sultan dimusnahkan (kamera ke tempat kosong macam SA-MP), spawn semula; kamera
+// tetap, sisi) dan Sultan yang dia pandu, Sultan hilang (kamera ke tempat kosong macam SA-MP), spawn semula; kamera
 // terbang bebas (kayu bedik = gerak, seret = pandang), spawn semula. Server cetak kedudukan kamera, sasaran, kekunci.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
@@ -5966,14 +5966,19 @@ public TestS16Step(playerid, step)
         case 11:
         {
             S16Camera(playerid, "behind the Sultan");
-            DestroyVehicle(S16Car);
-            S16Car = INVALID_VEHICLE_ID;
+            if (bot)
+            {
+                SetPlayerPos(w, x, y + 20.0, z);  // keluar dari Sultan dulu
+            }
+            // dunia lain, bukan DestroyVehicle: open.mp hentikan mod tonton sendiri bila kenderaan dimusnahkan
+            SetVehicleVirtualWorld(S16Car, 7);
             S5bSay(playerid, "[TEST S16] step 11: the Sultan is gone: the camera looks at an empty place, like SA-MP");
             delay = 2500;
         }
         case 12:
         {
             TogglePlayerSpectating(playerid, 0);
+            S16Destroy(playerid);
             S5bSay(playerid, "[TEST S16] step 12: you spawn again and can walk");
         }
         case 13:

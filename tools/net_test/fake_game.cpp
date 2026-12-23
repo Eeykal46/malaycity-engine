@@ -1519,9 +1519,10 @@ bool local_aim(Aim &a)
         a.aspect = 1.7777f;
         return true;
     }
-    if (Spectate)
+    if (Spectate || Cam.script || Cam.move.on)
     {
-        // mod kamera GTA: 4 ikut ped, 3 belakang kereta, 15 tetap, 14 sisi
+        // kamera skrip (S2, S16) macam telefon: CCam::Source / Front ikut skrip. Mod GTA: 4 ikut ped, 3 belakang kereta,
+        // 15 tetap, 14 sisi
         float pos[3], forward[3];
         fake_camera_view(pos, forward);
         a.cam_mode = !Cam.script ? 4 : !Cam.target || Cam.mode == 2 ? 15 : Cam.mode == 3 ? 14 : Cam.target == 1 ? 4 : 3;
