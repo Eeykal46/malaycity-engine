@@ -292,7 +292,7 @@ thread 51265316651, iOS 51265311638 IPA 17635624740 dSYM 17636272706, GTA code 5
 Cara jalan audio stream: satu thread latar setiap stream (paling banyak 4, `shared_ptr<Session>`; henti = tanda sahaja, thread game tak
 pernah tunggu) → `HttpStream` → `AudioDecoder` → ketul PCM 100 ms (5 s) → `audio_out_write` (48 penimbal OpenAL). Mula selepas 1 s bunyi,
 isi semula 2 s kalau kering. Lain dari PC (sengaja): tajuk = pulau notifikasi, tiada baris chat; radio kenderaan hidup semula bila
-stream habis; radio putus disambung semula 1, 2, 3, 5, 10, 20 s.
+stream habis; radio putus disambung semula 1, 2, 3, 5, 10, 20 s. Pautan `https://` belum disokong (`docs/SAMP_TERTINGGAL.md` G5).
 Fakta GTA mobile: `StartRadio(-1)` tulis di luar jadual stesen (guna `StopRadio(NULL, true)`); `LoadShop("bought")` biar jam game
 tergantung (ditolak); pek lagu yang tiada = crash / pengurus lagu tersekat (pintu #143, #144). open.mp hantar teks saiz tetap (33, dan 76
 menu S18) dengan **bait sampah selepas penamat**: baca sampai penamat sahaja.

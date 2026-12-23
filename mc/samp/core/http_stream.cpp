@@ -311,7 +311,7 @@ bool parse_url(const std::string &input, HttpUrl &url, std::string &error)
     {
         if (!(scheme == 4 && prefix(text, "http")))
         {
-            error = text.substr(0, scheme) + " is not supported (http only, like SA-MP PC)";
+            error = text.substr(0, scheme) + " is not supported yet (http only)";
             return false;
         }
         text.erase(0, 7);

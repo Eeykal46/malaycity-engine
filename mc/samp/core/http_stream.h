@@ -1,9 +1,9 @@
 // C++, mc/samp/core/http_stream.h, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
 // S17b: client HTTP kecil untuk audio stream (RPC 41): fail lagu dan radio internet (Shoutcast "ICY 200 OK", Icecast).
 // Buat apa yang bass.dll buat untuk SA-MP PC: GET HTTP/1.1, User-Agent "SA-MP/0.3", Icy-MetaData: 1, redirect,
-// Transfer-Encoding chunked, tajuk lagu dari metadata ICY, senarai main PLS / M3U. http:// sahaja macam PC (https:// =
-// ralat jelas dalam log). Dipanggil dari thread audio stream sahaja (menyekat, tapi semak tanda henti setiap 100 ms).
-// Tiada kod GTA.
+// Transfer-Encoding chunked, tajuk lagu dari metadata ICY, senarai main PLS / M3U. http:// sahaja buat masa ni: https://
+// perlukan pustaka TLS (ralat jelas dalam log; docs/SAMP_TERTINGGAL.md G5). Dipanggil dari thread audio stream sahaja
+// (menyekat, tapi semak tanda henti setiap 100 ms). Tiada kod GTA.
 #pragma once
 
 #include <atomic>

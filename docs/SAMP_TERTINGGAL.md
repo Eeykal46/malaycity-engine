@@ -126,3 +126,4 @@ Siap dalam S14: pickup rawak rumah berperabot (`Interior_c::AddPickups`) + buang
 | G2 | Pilihan `/headmove` kekal lepas tutup app (`disableheadmove` dalam sa-mp.cfg) | ada | **S20** |
 | G3 | Ikon AFK atas nametag | ada | **S19** (C1, perlu demo UI) |
 | G4 | RPC mentah yang hanya plugin boleh hantar (64, 92, 98, 102, 125, 150, 151) | ada pengendali | tak dibuat: tiada fungsi PAWN yang hantar |
+| G5 | Pautan `https://` untuk PlayAudioStreamForPlayer (S17 main `http://` sahaja; `https` = baris log) | belum disahkan (bass.dll 0.3.7 lama; BASS app Android lama ada tetapan LIBSSL) | perlu pustaka TLS (contoh mbedTLS / BearSSL) atau TLS telefon. Tanya user: server MALAYCITY guna pautan `https`? Kalau ya, buat sebelum uji akhir |
