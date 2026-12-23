@@ -2781,3 +2781,28 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Seterusnya: S18 menu GTA + actor. Menu = UI, tunjuk demo gambar dulu. Fakta + rujukan dalam SAMBUNG.md.
 - 15:20: c2abeb6 = teks log `https is not supported yet (http only)` + item G5 (tanya user: server guna pautan https?). Uji semula: s17
   51272638510, iOS 51272641229 (unit gagal 0, IPA 17637342517).
+
+=== 23 Dec 2026 17:59 MYT | eeeykal46 (sambung) | S18 aktor + menu server siap ===
+- User 15:22 "sambung" -> S18 (76, 77, 78, 132, 140, 171 sampai 178). 3 gambar demo menu dihantar, user 15:35 pilih "B" (bingkai launcher
+  sama keluarga dengan dialog S10). 13 item siap, S18 habis.
+- Aktor = ped GTA jenis 5 tanpa akal. Tembak dia = RPC 177 dengan rosak MENTAH GTA (Colt 45 = 25, Desert Eagle = 140 setiap peluru; tak didarab
+  0.33 macam pemain). Client lama darab 0.33: skrip yang kira nyawa aktor dapat satu pertiga.
+- Kebal mesti ditulis SEBELUM nyawa. Terbalik = aktor kebal dengan nyawa 0 berdiri terus (dijumpa atas kod GTA sebenar, bukan game palsu).
+- GTA mobile: CPed::IsPointerValid masih guna had 140 kolam lama, kolam ped SA-MP 240: ped ke-141 ke atas "tak sah" (pintu #145).
+- Aktor dihantar server dari ~200 m, sebelum kolisi kawasan dimuat atau sebelum objek lantai dicipta: digantung sampai lantai ada.
+- Aktor kebal: PC pulihkan kedudukan dalam CCivilianPed::ProcessControl; kita di hujung CGame::Process (pintu #46), jadi tak perlu pintu baru.
+- Menu: open.mp hantar teks 32 bait dengan sampah selepas penamat (macam nama kedai S17). 78 sorok menu semasa walau id lain (PC).
+- Menu tak modal: panel sahaja yang ambil sentuhan, jadi boleh jalan + pusing kamera. Log chat beralih ke kanan panel.
+- CI jumpa tiga perkara yang ujian tempatan tak nampak: (1) fuzz: arah aktor -1.6e32 darjah sampai ke game, kini angle_value() buang pusingan
+  penuh untuk semua arah dari server; (2) gta_harness: jadual event akal ped (data/PedEvent.txt) tak dimuat = sampah dalam ingatan =
+  crash di CI sahaja. run.sh kini mula dengan MALLOC_PERTURB_=165, jadi masalah jenis ni gagal setiap kali; (3) ujian penuh: MC_Walker pun
+  dekat dengan aktor, jadi server kira 4 stream-in, bukan 2 (semakan ujian sahaja, kini kira pemain id 0).
+- User 17:20 "sambung balik": kerja sama disambung (ujian penuh gagal sebab (3)), S18 ditutup.
+- Job fuzz jumpa satu lagi, dalam kod S17: libvorbis floor1.c geser nombor negatif ke kiri bila fail Ogg rosak. Tak bahaya (compiler kita buat
+  x 2, hasil dipotong + dihadkan), kod Xiph tak diubah: build.sh tak semak shift-base untuk satu fail tu sahaja. 9 minit fuzz tempatan
+  lepas tu: 0 masalah. Actions > SA-MP test > phase = `fuzz` = job fuzz sahaja (6 minit).
+- iOS CI: pelari macOS GitHub sesak petang ni (run 51284005572 dibatalkan GitHub selepas 15 minit, bukan salah kod).
+- CI: 88a4f9b lulus: SA-MP test 51296745003 (job `fuzz` 51301495789), s18 51296789041 + address 51296761525 + thread 51296775029, GTA code 51296792718. f5b067b (kod telefon sama): iOS 51287771267
+  (unit gagal 0, IPA 17643598925, dSYM 17642864266), PAWN 51287771286 (amx 17641734090).
+- BELUM: uji telefon; ujian lawan server SA-MP asal (dihalang mod auto, perlu kebenaran user, "sambung" sahaja bukan kebenaran).
+- Seterusnya: S19 arahan client. Ikon AFK = UI, tunjuk demo gambar dulu. Fakta + rujukan dalam SAMBUNG.md.

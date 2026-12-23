@@ -271,7 +271,8 @@ dua kali.
 - **S17 Bunyi + lain (8):** PlaySound (16), audio stream (41, 42; dekoder sendiri atas OpenAL), crime report (112),
   nama kedai (33), ScmEvent (96). **Kod siap 23 Dis petang, CI 3707056 lulus** (`mc/samp/test/S17_PANDUAN.md`; `sounds.cpp`,
   `audio_stream.cpp`, `http_stream.cpp`, `audio_decoder.cpp`, `sound_gta.cpp`, `audio_out.cpp`, pintu #141 sampai #144).
-- **S18 Menu GTA + actor (13):** menu (76, 77, 78, 132, 140), actor (171-176, 178), OnPlayerGiveDamageActor (177).
+- **S18 Menu GTA + actor (13):** menu (76, 77, 78, 132, 140), actor (171-176, 178), OnPlayerGiveDamageActor (177). **Kod siap
+  23 Dis petang, CI 88a4f9b lulus** (`mc/samp/test/S18_PANDUAN.md`; `actors.cpp`, `menus.cpp`, `actor_gta.cpp`, mcui `#mn` gaya B, pintu #145).
 - **S19 Arahan client (11):** /timestamp, /dl, /nametagstatus, /mem, /audiomsg, /fontsize, /ctd, /rcon + RCON (201),
   /hudscalefix, RPC berganda dalam satu frame.
 - **S20 Tetapan `sa-mp.cfg` (16):** pagesize, fpslimit, disableheadmove, timestamp, ime, audiomsgoff, multicore,

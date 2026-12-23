@@ -162,7 +162,12 @@ PAWN bila ada server.
   (MP3 / OGG / WAV, Shoutcast / Icecast, senarai main, sambung semula sendiri) ikut slider radio GTA. Tajuk lagu = pulau
   notifikasi sedia ada, tiada UI baru. **S17 habis.** Fail `audio/SFX/SCRIPT.osw` tiada dalam data launcher: bunyi 2000 ke atas +
   radio polis senyap sampai fail tu ditambah ke hosting.
-  Seterusnya **S18** menu GTA + actor (76, 77, 78, 132, 140, 171 sampai 178, 177). Menu = UI: tunjuk demo dulu.
+- **S18 aktor + menu server (23 Dis petang) siap, CI 88a4f9b** (`mc/samp/test/S18_PANDUAN.md`, `/s18`; teras baru `actors.cpp` +
+  `menus.cpp`, jambatan baru `actor_gta.cpp`, mcui `#mn`, pintu baru #145 CPed::IsPointerValid): orang yang server letak (berdiri,
+  animasi, kebal, ditembak = `OnPlayerGiveDamageActor`, mati, tak jatuh tembus lantai yang belum dimuat) dan menu server gaya B
+  pilihan user (ketik = tanda, ketik lagi / SELECT = pilih, EXIT = keluar; joystick + kamera bebas semasa menu terbuka). **S18 habis.**
+  Seterusnya **S19** arahan client (/timestamp, /dl, /nametagstatus, /mem, /audiomsg, /fontsize, /ctd, /hudscalefix, ikon AFK, chatlog.txt,
+  RPC berganda satu frame). Ikon AFK = UI: tunjuk demo dulu.
 
 - **S0 Asas: diuji iPhone 9 Dis 16:11 (ON) + 16:13 (OFF), lulus** (`mc/samp/test/S0_PANDUAN.md` "Keputusan uji").
   Uji 1 (14:36) crash muat `SAMP/peds.ide` → had stor model. Uji 2 jumpa dua perkara, dibaiki, tunggu uji bersama build
@@ -638,19 +643,19 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 76 | PlayerInitMenu | RPC server → client | belum | belum | belum | belum |
-| 77 | PlayerShowMenu | RPC server → client | belum | belum | belum | belum |
-| 78 | PlayerHideMenu | RPC server → client | belum | belum | belum | belum |
-| 171 | ShowActorForPlayer | RPC server → client | belum | belum | belum | belum |
-| 172 | HideActorForPlayer | RPC server → client | belum | belum | belum | belum |
-| 173 | ApplyActorAnimationForPlayer | RPC server → client | belum | belum | belum | belum |
-| 174 | ClearActorAnimationsForPlayer | RPC server → client | belum | belum | belum | belum |
-| 175 | SetActorFacingAngleForPlayer | RPC server → client | belum | belum | belum | belum |
-| 176 | SetActorPosForPlayer | RPC server → client | belum | belum | belum | belum |
-| 178 | SetActorHealthForPlayer | RPC server → client | belum | belum | belum | belum |
-| 132 | OnPlayerSelectedMenuRow | RPC client → server | belum | belum | belum | belum |
-| 140 | OnPlayerExitedMenu | RPC client → server | belum | belum | belum | belum |
-| 177 | OnPlayerGiveDamageActor | RPC client → server | belum | belum | belum | belum |
+| 76 | PlayerInitMenu | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
+| 77 | PlayerShowMenu | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
+| 78 | PlayerHideMenu | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
+| 171 | ShowActorForPlayer | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
+| 172 | HideActorForPlayer | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
+| 173 | ApplyActorAnimationForPlayer | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
+| 174 | ClearActorAnimationsForPlayer | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
+| 175 | SetActorFacingAngleForPlayer | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
+| 176 | SetActorPosForPlayer | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
+| 178 | SetActorHealthForPlayer | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
+| 132 | OnPlayerSelectedMenuRow | RPC client → server | siap (CI 88a4f9b) | belum | belum | belum |
+| 140 | OnPlayerExitedMenu | RPC client → server | siap (CI 88a4f9b) | belum | belum | belum |
+| 177 | OnPlayerGiveDamageActor | RPC client → server | siap (CI 88a4f9b) | belum | belum | belum |
 
 ## S19 Arahan client (13)
 
