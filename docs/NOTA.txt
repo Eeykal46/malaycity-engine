@@ -2779,3 +2779,5 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   dSYM 17636272706), GTA code 51265311650, PAWN 51262433848 (amx 17632053365), radio internet sebenar 51265319449.
 - BELUM: uji telefon; ujian lawan server SA-MP asal (dihalang mod auto, perlu kebenaran user, "sambung" sahaja bukan kebenaran).
 - Seterusnya: S18 menu GTA + actor. Menu = UI, tunjuk demo gambar dulu. Fakta + rujukan dalam SAMBUNG.md.
+- 15:20: c2abeb6 = teks log `https is not supported yet (http only)` + item G5 (tanya user: server guna pautan https?). Uji semula: s17
+  51272638510, iOS 51272641229 (unit gagal 0, IPA 17637342517).
