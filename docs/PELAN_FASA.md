@@ -48,6 +48,18 @@ sahaja: jangan ubah, jangan push.
 3. Perangai ikut Android asal bila ragu (contoh bunyi: format OpenSL Android, bunyi tetap keluar dalam mod senyap,
    bercampur dengan muzik app lain).
 4. Setiap batch: `docs/SAMBUNG.md` catat platform mana dah ada fungsi tu, mana belum (iOS dulu, ikut urutan fasa).
+5. **Sokong semua peranti** (arahan user 23 Dis 2026: "kalau buat ios support semua telefon ios, android semua telefon android, pc semua
+   pc"): iOS 15 ke atas, iPhone RAM 2 GB sampai Pro Max, 60 dan 120 Hz; Android 32 + 64-bit, RAM rendah, GPU lama; semua PC. Had memori,
+   tekstur dan kadar skrin dibaca dari peranti.
+6. **Layout ikut skrin masing-masing** (arahan yang sama): setiap UI muat dan boleh ditekan pada semua saiz, di luar takuk / pulau dinamik /
+   kamera lubang / bar rumah. Semak dengan `tools/layout_check` sebelum push. Yang lapisan platform mesti buat:
+   - **Android (F5):** WebView `setUseWideViewPort(true)` + `setLoadWithOverviewMode(false)` supaya `<meta viewport>` dipakai (halaman
+     mcui sentiasa 360-480 px tinggi); tetingkap `layoutInDisplayCutoutMode = shortEdges`; tepi `DisplayCutout` dihantar ke mcui
+     sebagai `edges` `{l,r,t,b}` (pecahan skrin) dan ke game lewat `mc_samp_platform_side_inset`; dibaca semula bila telefon dipusing.
+     Halaman perlukan Android System WebView 88 ke atas (`max()`, `inset`, `aspect-ratio`): semak versi masa mula, minta kemas kini di
+     Play Store kalau lebih lama.
+   - **PC (F6):** zum halaman WebView2 = tinggi tetingkap / 480; `mc_samp_platform_side_inset` = 0; dikira semula bila tetingkap
+     diubah saiz.
 
 ## Cara asingkan bug: SA-MP, GTA asal, atau port kita (soalan user 9 Dis 2026)
 Tiga lapisan, setiap satu dalam folder sendiri: `game/` = GTA asal (kod sama tepat dengan libGTASA Android 2.10, tak

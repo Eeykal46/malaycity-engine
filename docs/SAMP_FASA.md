@@ -285,6 +285,9 @@ dua kali.
 - **Tak berkenaan (7 baris, 9 ID):** muat turun model 0.3.DL (179, 183, 185, 181/182/184, model kustom 0.3.DL):
   server MALAYCITY 0.3.7. NPCConnect (54): server sahaja. /vw: arahan gamemode, bukan client.
 
+- **Uji telefon** (`mc/samp/test/UJIAN_AKHIR.md`): mula 23 Dis 2026 di `play.uifserver.net:7776`. Pusingan 1: 2 crash + skrin hitam dibaiki, layout
+  semua skrin (pintu #149 + #150). Pusingan 2 = build 159, tunggu jawapan user.
+
 ### MALAYCITY (lepas semua SA-MP asli siap)
 - **M1 CEF + log masuk server MALAYCITY:** RPC 240-248 (WKWebView ikut id browser), McClientCheck.
 - **M2 Nametag + animasi:** ikon nametag (227-231), IFP ganti/pulih/muat (232-234), anim group (235-236).

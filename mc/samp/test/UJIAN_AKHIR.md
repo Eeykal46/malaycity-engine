@@ -20,7 +20,7 @@ tendang kita: tukar server lain, itu bukan pepijat.
 
 | # | Buat | Patut nampak |
 |---|---|---|
-| 1 | Launcher > gear > **SA-MP** > Server Address: taip `IP:port`, Done | `SERVER SAVED`; skrin utama tunjuk bilangan pemain server tu |
+| 1 | Launcher > gear > **SA-MP** > Server Address: taip `IP:port`, Done (23 Dis: `play.uifserver.net:7776`) | `SERVER SAVED`; skrin utama tunjuk bilangan pemain server tu |
 | 2 | PLAY | pulau `Connecting to server…` → `Joining the game…` → `Connected`, chat server keluar |
 | 3 | Pilih kelas / isi dialog daftar | huruf jelas, butang OK jalan, papan kekunci tak tutup kotak |
 | 4 | Jalan, lompat, chat | 60 FPS, pemain lain jalan licin, nama + nyawa di atas kepala |
@@ -35,5 +35,15 @@ tendang kita: tukar server lain, itu bukan pepijat.
 Minta user hantar dari Files > On My iPhone > MALAYCITY: `log.txt`, `SAMP/chatlog.txt`, dan `crash.txt` kalau ada (`CRASH_PANDUAN.md`). Tambah nama
 server + gambar skrin. Untuk asingkan punca: benda yang sama pada server ujian kita (`/sNN` fasa berkenaan), kemudian SA-MP Client OFF
 (`docs/PELAN_FASA.md` "Cara asingkan bug").
+
+## Keputusan setakat ni
+
+| Bila | App | Apa jadi | Punca + pembetulan |
+|---|---|---|---|
+| 23 Dis 23:05 | build 154, `play.uifserver.net:7776` | Sambung OK, chat + kill feed jalan. Crash masa server cipta keretapi | GTA buang model gerabak dari memori semasa keretapi dibina. `model_gta.cpp` pegang model sampai entiti siap (`9865765`) |
+| 23 Dis 23:09 | build 154 | **Skrin hitam** (UI kita nampak, gambar GTA tidak) + crash masa melukis | Objek tulang pemain dipadam semasa GTA melukis: kini hujung `CGame::Process` sahaja (pintu #46) |
+| 23 Dis 23:28 | build 154, rakaman skrin | Gambar hilang tepat pada frame pertama yang guna cara papar baru S20 (`presentRenderbuffer:afterMinimumDuration:`); HUD GTA pun hitam, jadi bukan pudar | Papar biasa SDL dipakai balik. **Belum disahkan di telefon.** Log baru tulis sendiri: `picture: 14 of 15 points lit` atau `BLACK, 0 of 15` |
+
+Nombor app seterusnya dan jawapan user: tambah baris di sini.
 
 Lepas user kata OK: tukar `siap` jadi `diuji` dalam `docs/SENARAI_SAMP.md`, tick `docs/PELAN_FASA.md`.

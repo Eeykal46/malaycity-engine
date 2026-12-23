@@ -18,6 +18,8 @@ PAWN bila ada server.
 - **16 Dis 2026 semakan liputan**: semua 154 RPC + 12 paket dalam open.mp `Shared/NetCode` (166 id) ada baris dalam
   senarai ni, kecuali 181 RequestDFF / 182 RequestTXD / 184 FinishDownload (+ 179 / 183 / 185, muat turun model kustom
   0.3.DL): "Tak berkenaan" sebab server MALAYCITY 0.3.7. Kalau server pakai open.mp + model kustom, tambah fasa 0.3.DL.
+- **Uji telefon 1 (23-24 Dis malam)**: server UIF, build 154: sambungan, chat, kill feed jalan; 2 crash + skrin hitam dibaiki (`2c9046b`, pintu
+  #149 + #150), layout semua UI + butang GTA pada 31 saiz skrin. Tunggu user sahkan gambar. `mc/samp/test/UJIAN_AKHIR.md` jadual keputusan.
 - **Pengesan crash (16 Dis)**: `crash.txt` (iOS) dengan nama fungsi + konteks SA-MP, `mc/samp/test/CRASH_PANDUAN.md`.
 - **S8e keretapi (17 Dis pagi) siap, CI 5482b91 lulus** (`S8_PANDUAN.md` bahagian S8e, `/s8e`): S8 habis. Seterusnya
   **S9 senjata + mati** (`docs/SAMP_FASA.md`).

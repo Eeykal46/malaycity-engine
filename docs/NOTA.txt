@@ -2869,3 +2869,27 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - User 22:51 "ya" (nak IPA + langkah pertama). Diberi: https://github.com/Eeykal46/malaycity-engine/actions/runs/51345323637/artifacts/17666564837
   (build 154, 12.9 MB, kod b598e7c = kod app terbaru; commit lepas tu ujian + dokumen sahaja). Pasang guna ESign atas app lama, data kekal.
 - Seterusnya: dia kata dah pasang -> pilih server awam + taip alamat dalam tab SA-MP. Satu langkah setiap mesej.
+
+=== 24 Dec 2026 01:27 MYT | eeeykal46 (sambung) | UJI TELEFON 1: 2 crash + skrin hitam dibaiki; layout semua UI ikut skrin masing-masing ===
+- User 23 Dis 23:06 "crash" (log + crash.txt), 23:09 "black screen tapi masih ada crash" (+ gambar), 23:28 "tengok video dan ada log baru" (rakaman 23:27).
+  Server play.uifserver.net:7776, build 154, iPhone 13 Pro iOS 27.2.1. Sambungan, chat, kill feed, notifikasi jalan.
+- Crash 1: CVehicleModelInfo::CreateInstance atas model kosong. RPC 164 keretapi: CTrain::CreateMissionTrain bina lokomotif + gerabak; memuat gerabak
+  membuang lokomotif (had 22 model kenderaan + memori). Kini model dipegang (STRFLAG_MISSION_REQUIRED) sampai entiti siap.
+- Crash 2: CRenderer::RenderOneNonRoad atas objek yang sudah dipadam. SetPlayerAttachedObject: objek dibuang dalam pintu #44 iaitu selepas senarai lukisan
+  dibina. Kini dicipta / dipadam di hujung CGame::Process sahaja.
+- Skrin hitam: masa video = masa log - 5.66 s; gambar muat hilang pada 6.883 s = log 12.54 s = swap 247 = present pertama dengan afterMinimumDuration.
+  Lepas tu semua yang GTA lukis (dunia, HUD, textdraw, GameText) hitam 0,0,0, mcui (WebView) nampak. Status 63 FPS = cara tu tak menahan frame pun.
+  Dibuang; present biasa SDL. BELUM DISAHKAN di telefon.
+- User 23:35 (tepat): "pastikan kalau project ios tengah buat bagi semua support semua telefon ios kalau kita buat untuk android buat semya telefon
+  android support kalau kita buat pc pastikan semua support pc , simpan nota ni , pastu aku nak tambah lagi pastikan layout semua ui atau layout
+  lain2 support semua ikut masing2 telefon ios ke android ke semua" -> dua peraturan baru dalam CLAUDE.md + PELAN_FASA.
+- Layout diukur: mcui 16 keadaan + launcher 8 skrin x 31 saiz. Mula-mula 409 masalah: butang hantar chat di belakang takuk, UI kecil di iPad / tablet, kill
+  feed bertindih baris chat akhir + panel kerusi + menu, tajuk panjang terpotong, bar editor atas bar rumah. Semua 0 sekarang.
+- Butang GTA sendiri: kedudukan lalai GTA (640 x 448) dibanding dengan screenshot sebenar user 9 Dis: tepat sama. Butang kereta separuh di belakang takuk
+  13 Pro, lebih teruk pada pulau dinamik. Pintu #150 gerakkan semua butang tepi 25.6 unit (13 Pro) .. 37.7 unit (iPhone Air). Radar + jam kekal.
+- Teks debug "MALAYCITY SA-MP S20 - ..." di bawah skrin kini masa menyambung sahaja.
+- Diberi: 00:32 build 156 (run 51381534119, artifact 17683199005; crash + skrin hitam + layout mcui). Build 159 (tambah butang GTA + baris debug) siap 01:02, diberi lepas semakan simulator.
+- GitHub: Mac arm64 penuh sejak 23:44; Mac Intel (macos-26-intel) dapat terus. ios.yml boleh pilih mesin. Silap aku: rerun run lama membatalkan run baru
+  (kumpulan concurrency sama); dibetulkan.
+- CI: iOS 51387026447 (IPA 17684634097), GTA code 51387026514 (camera, sound, actor, entity, touch), SA-MP test 51386328183, Layout 51391615898.
+- Seterusnya: jawapan user untuk build 159: gambar keluar -> sambung UJIAN_AKHIR.md langkah 3; hitam / crash -> log.txt + crash.txt.

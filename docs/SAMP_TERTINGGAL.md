@@ -129,6 +129,15 @@ Siap dalam S14: pickup rawak rumah berperabot (`Interior_c::AddPickups`) + buang
 | G5 | Pautan `https://` untuk PlayAudioStreamForPlayer (user 23 Dis 18:01: "aku guna http dn https") | app Android lama ikut BASS; bass.dll 0.3.7 belum disahkan | **Siap S19c** (CI 13cbd0c): bahagian H |
 | G6 | Peluru kita kena **objek server** (206 jenis 3; server tukar jadi 4 untuk objek pemain) | ada | **Siap S19d** (CI 13cbd0c): `send_local_bullet()` dalam `combat_gta.cpp`. Tertinggal sejak S9 ("tunggu objek S12"), dijumpa 23 Dis masa kira semula senarai |
 
+## I. Uji telefon 1 + layout semua skrin (23-24 Dis 2026)
+
+| # | Item | Sekarang |
+|---|---|---|
+| I1 | Crash model keretapi, crash objek tulang, skrin hitam | Dibaiki (`9865765`), ujian `tools/gta_harness/entity_check.cpp`; skrin hitam tunggu sah di telefon |
+| I2 | Butang sentuh GTA di belakang takuk / pulau dinamik | Dibaiki: pintu #150, `touch_layout.h`. Kalau pemain simpan susun atur sendiri dalam GTA (`Adjustable.cfg`), kedudukan dia dipakai terus |
+| I3 | TextDraw server di hujung kiri / kanan skrin | Kekal penuh skrin macam SA-MP PC (640 x 448 diregang). Teks dalam ~36 unit dari tepi boleh kena takuk di sisi takuk sahaja. **Tengok di server sebenar dulu**; kalau mengganggu: petakan x ke kawasan selamat dalam `textdraw_layout` + `textdraw_hit_rect` (kotak yang penuh skrin mesti kekal sampai ke tepi) |
+| I4 | Menu jeda GTA asal ("Back" di bucu kanan bawah) | Ikut GTA asal, boleh ditekan; tak diubah |
+
 ## H. Lagu `https://` (G5): SIAP dalam S19c (23 Dis 2026)
 
 **Cara jalan.** `mc/samp/core/http_stream.cpp`: `HttpUrl::tls`, port 443, redirect http ke https dan sebaliknya. Lepas TCP bersambung,
