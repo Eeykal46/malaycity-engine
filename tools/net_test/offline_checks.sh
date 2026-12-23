@@ -9,8 +9,8 @@
 #
 #   tools/net_test/offline_checks.sh
 #
-# ARM tanpa mesin ARM (apt: g++-aarch64-linux-gnu qemu-user-static; 32-bit: arm-linux-gnueabihf + qemu-arm-static):
-#   export CC=aarch64-linux-gnu-gcc CXX=aarch64-linux-gnu-g++ RUN="qemu-aarch64-static -L /usr/aarch64-linux-gnu"
+# ARM tanpa mesin ARM (apt: g++-aarch64-linux-gnu qemu-user; 32-bit: arm-linux-gnueabihf + qemu-arm):
+#   export CC=aarch64-linux-gnu-gcc CXX=aarch64-linux-gnu-g++ RUN="qemu-aarch64 -L /usr/aarch64-linux-gnu"
 #   rm -rf build && tools/net_test/build.sh && tools/net_test/offline_checks.sh
 set -eo pipefail
 CXX=${CXX:-g++}

@@ -93,7 +93,7 @@ jobs:
       matrix:
         include:
           - {cpu: arm64, os: ubuntu-24.04-arm}
-          - {cpu: armv7, os: ubuntu-latest, triple: arm-linux-gnueabihf, run: "qemu-arm-static -L /usr/arm-linux-gnueabihf"}
+          - {cpu: armv7, os: ubuntu-latest, triple: arm-linux-gnueabihf, run: "qemu-arm -L /usr/arm-linux-gnueabihf"}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
@@ -104,7 +104,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: ARM compiler + emulator
         if: matrix.triple
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq g++-${{ matrix.triple }} qemu-user-static > /dev/null
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq g++-${{ matrix.triple }} qemu-user > /dev/null
       - name: Build test client samp_test
         run: tools/net_test/build.sh
       - name: Offline checks
