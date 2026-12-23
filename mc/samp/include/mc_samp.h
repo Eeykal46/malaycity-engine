@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 // Fasa kod SA-MP sekarang (docs/SAMP_FASA.md), untuk log dan teks status.
-#define MC_SAMP_PHASE "S19"
+#define MC_SAMP_PHASE "S20"
 
 // Dipanggil platform sekali, selepas launcher (MAIN) dan sebelum enjin GTA mula: aktif = suis SA-MP dalam tetapan
 // launcher (1 ON, 0 OFF = GTA asal tanpa SA-MP, untuk asingkan bug), nama = nama pemain dari launcher.
@@ -25,9 +25,18 @@ int mc_samp_active(void);
 // sambungan (kad mcui "belum ada server"). Sambungan berlaku dalam thread game (pintu setiap frame).
 void mc_samp_server(const char *host, int port, const char *password, const char *version);
 
+// S20: alamat server yang user taip dalam launcher ("203.0.113.10:7777", "play.example.com", "samp://..."; port lalai 7777).
+// 1 = alamat sah, sambungan dibuat macam mc_samp_server; 0 = kosong atau bukan alamat (tiada apa berlaku).
+int mc_samp_server_address(const char *address, const char *version);
+
 // Fasa S1 (uji): cari server SA-MP dalam WiFi yang sama pada port (server di laptop) dan sambung ke yang pertama jawab.
 // Ganti mc_samp_server untuk ujian; server MALAYCITY sebenar (manifest launcher) hanya bila user setuju.
 void mc_samp_server_lan(int port, const char *version);
+
+// Tetapan sa-mp.cfg untuk launcher (S20), sebelum game mula. path = laluan penuh <folder data>/SAMP/sa-mp.cfg, key = nama kunci
+// SA-MP PC ("fpslimit", "pagesize", ...). get: missing kalau fail / kunci tiada. set: 1 = disimpan.
+int mc_samp_config_get(const char *path, const char *key, int missing);
+int mc_samp_config_set(const char *path, const char *key, int value);
 
 // Fail GTA yang SA-MP ganti dengan fail dalam SAMP/ (macam client Android lama: main.scm, script.img, gta.dat,
 // peds.ide, vehicles.ide, handling.cfg, weapon.dat). nama = laluan yang game minta ('/' atau '\\', huruf apa pun,
@@ -68,6 +77,11 @@ int mc_samp_platform_data_path(const char *relative, char *out, size_t size);
 
 // S4 /q /quit: tutup app (dipanggil selepas putus dari server). iOS: exit macam butang keluar launcher.
 void mc_samp_platform_quit(void);
+
+// Had FPS (S20): dipanggil thread game masa mula dan setiap kali had ditukar. Pulang kadar skrin tertinggi (Hz, 0 = tak tahu).
+// *paced = 1 kalau skrin sendiri menahan frame pada had tu (had sama atau lebih dari kadar skrin, atau setiap frame dipapar
+// beberapa vsync tepat); 0 = teras tidur ikut jadual sendiri (mc/samp/core/frame_limit.cpp).
+int mc_samp_platform_set_fps(int limit, int *paced);
 
 // SA-MP -> UI mcui: MC.recv(ev, data). json = nilai JSON sah ("false", "\"teks\"", "{\"a\":1}"). Boleh dipanggil dari
 // thread game; platform hantar ke thread UI. Tiada lapisan UI (SA-MP OFF): tiada apa-apa.

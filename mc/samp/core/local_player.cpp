@@ -836,6 +836,15 @@ bool local_player_spawned()
     return Active && !Wasted && !spectating();
 }
 
+void local_player_change_class()
+{
+    if (state() != State::Connected || !local_player_spawned() || WantsAnotherClass)
+        return;
+    WantsAnotherClass = true;
+    mc_samp_log("F4: class selection after the next death");
+    note("info", "Returning to class selection after next death");
+}
+
 uint32_t local_player_send_rate()
 {
     // client lama GetOptimumOnFootSendRate: kadar InitGame (LAN 15 ms) + bilangan pemain dalam strim

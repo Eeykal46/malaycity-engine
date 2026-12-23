@@ -1,0 +1,39 @@
+# Fasa S20 (tetapan sa-mp.cfg + kekunci F4), bot Test_D: satu argumen samp_test setiap baris.
+# Dipakai ujian penuh (.github/workflows/samp_test.yml) dan ujian satu fasa (tools/net_test/phase_test.sh s20).
+# %wait = saat dari /s20 sampai /q: urutan mc_test.pwn ~50 s (dua kali mati + kelas + hidup semula).
+%wait 62
+# fail dari SA-MP PC yang sudah ada: kunci yang client telefon tak guna mesti kekal
+cfg:pagesize=10
+cfg:fpslimit=60
+cfg:multicore=1
+cfg:audioproxyoff=0
+cfg:fontface="Arial"
+line:sa-mp.cfg read: fpslimit 60, pagesize 10,|, fontface Arial
+log:UI chat_opts {"ts":0,"fs":0,"ps":10,"fw":700,"ff":"Arial"}
+# arahan client: berkesan terus, disimpan, tak dihantar ke server
+on:[TEST_S20]_step_1:=type:/pagesize_15@1
+on:[TEST_S20]_step_1:=type:/pagesize_50@2
+on:[TEST_S20]_step_1:=type:/fpslimit_48@3
+on:[TEST_S20]_step_1:=type:/fpslimit_500@4
+on:[TEST_S20]_step_1:=type:/headmove@5
+log:setting pagesize=15
+line:UI chat_opts {|"ps":15,
+log:"t":"pagesize [5-20] (lines)"
+log:"t":"-> Frame Limiter: 48"
+log:"t":"-> Frame Limiter: valid amounts are 20-120"
+cfgfile:pagesize=15
+cfgfile:fpslimit=48
+cfgfile:disableheadmove=1
+cfgfile:multicore=1
+cfgfile:audioproxyoff=0
+cfgfile:fontface="Arial"
+none:command sent: /pagesize
+none:command sent: /fpslimit
+none:command sent: /f4
+# kekunci F4: dua kali ditekan = satu notis; mati = pilih kelas, bukan hidup semula. Mati seterusnya macam biasa.
+on:[TEST_S20]_step_2:=type:/f4@1
+on:[TEST_S20]_step_2:=type:/f4@2
+burst:1:Returning to class selection after next death
+order:Returning to class selection after next death|[TEST S20] the class list is open
+log:[TEST S20] done
+none:[TEST S20] WRONG

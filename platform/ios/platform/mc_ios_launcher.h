@@ -16,6 +16,10 @@ int mc_launcher_run(void);
 void mc_launcher_save(const char *data_folder, const char *name, const char *host, int port, const char *password,
                         const char *server_version, int samp);
 
+// S20: alamat server awam yang user taip dalam tab SA-MP launcher ("host:port"), kosong = tiada. Dipanggil masa PLAY ditekan.
+void mc_launcher_save_address(const char *address);
+const char *mc_launcher_address(void);
+
 // Folder data launcher (fail lepas yang dimuat turun, tanpa '/' di hujung). "" sebelum MAIN.
 const char *mc_launcher_folder_data(void);
 // Nama pemain (sah ikut MCConfig.nickPattern).

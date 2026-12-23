@@ -1,5 +1,5 @@
 // C/C++, platform/ios/platform/mc_ios_system.h, iOS arm64.
-// Fungsi iOS yang perlukan header Apple (CoreFoundation, dyld, mach). Dalam unit C sendiri (mc_ios_system.c) supaya
+// Fungsi iOS yang perlukan header Apple (CoreFoundation, dyld, mach, Objective-C runtime). Dalam unit C sendiri (mc_ios_system.c) supaya
 // makro header Apple tak bertembung dengan header GTA dalam unity build OS wrapper.
 #pragma once
 
@@ -35,6 +35,13 @@ unsigned int mc_ios_memory_free_mb(void);
 
 // Tindanan isyarat ganti untuk thread semasa, supaya crash sebab stack penuh pun sempat ditulis ke log.
 void mc_ios_catch_crash_thread(void);
+
+// Jalankan call(argument) dalam thread UI, kemudian (tak tunggu).
+void mc_ios_on_main_thread(void (*call)(void *), void *argument);
+
+// S20: [EAGLContext presentRenderbuffer:afterMinimumDuration:] pada konteks GL thread ni: papar renderbuffer, frame sebelumnya
+// kekal sekurang-kurangnya seconds. Jadi 60 FPS atas skrin 120 Hz (dan 30 atas 60) sekata. 0 = gagal.
+int mc_ios_present_after(unsigned int renderbuffer, double seconds);
 
 // Model peranti (contoh "iPhone14,2").
 const char *mc_ios_model(void);

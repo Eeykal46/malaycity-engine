@@ -70,6 +70,8 @@ void mc_samp_add_img(void);
 
 // Audit S0-S14 (22 Dis 2026):
 int mc_samp_on(void);  // SA-MP ON: 1 (syarat ringkas dalam baris pintu)
+// DoGameState, semasa bermain, lepas GTA tetapkan had 30 / 20 FPS: tunggu masa frame seterusnya ikut fpslimit (S20).
+void mc_samp_frame_wait(int *max_fps);
 // Pembetulan 60 FPS (game_mobile/frame_rate_gta.cpp): sebahagian fizik GTA mudah alih ditulis untuk 30 FPS dan tak didarab
 // masa frame. Pulang masa frame / masa frame 30 FPS (60 FPS = 0.5, 30 FPS = 1); SA-MP OFF: 1.
 float mc_samp_fps(void);

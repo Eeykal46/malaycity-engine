@@ -8,11 +8,14 @@
 #include "mc_samp.h"
 
 #include <CoreFoundation/CoreFoundation.h>
+#include <dispatch/dispatch.h>
 #include <dlfcn.h>
 #include <execinfo.h>
 #include <fcntl.h>
 #include <mach-o/dyld.h>
 #include <mach/mach.h>
+#include <objc/message.h>
+#include <objc/runtime.h>
 #include <os/proc.h>
 #include <pthread.h>
 #include <stdarg.h>
@@ -200,6 +203,25 @@ int mc_ios_folder_app(char *buf, size_t size)
     Boolean ok = CFURLGetFileSystemRepresentation(url, true, (UInt8 *)buf, (CFIndex)size);
     CFRelease(url);
     return ok ? 1 : 0;
+}
+
+void mc_ios_on_main_thread(void (*call)(void *), void *argument)
+{
+    dispatch_async_f(dispatch_get_main_queue(), argument, call);
+}
+
+// fungsi @autoreleasepool dalam libobjc (tiada dalam header awam)
+void *objc_autoreleasePoolPush(void);
+void objc_autoreleasePoolPop(void *pool);
+
+int mc_ios_present_after(unsigned int renderbuffer, double seconds)
+{
+    void *pool = objc_autoreleasePoolPush();
+    id context = ((id (*)(id, SEL))objc_msgSend)((id)objc_getClass("EAGLContext"), sel_registerName("currentContext"));
+    const int done = context && ((BOOL (*)(id, SEL, unsigned long, double))objc_msgSend)(
+                                    context, sel_registerName("presentRenderbuffer:afterMinimumDuration:"), renderbuffer, seconds);
+    objc_autoreleasePoolPop(pool);
+    return done;
 }
 
 const char *mc_ios_model(void)

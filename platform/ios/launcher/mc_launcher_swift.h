@@ -1,7 +1,7 @@
 // C, platform/ios/launcher/mc_launcher_swift.h, iOS arm64.
 // Fungsi C yang launcher Swift panggil (swiftc -import-objc-header, platform/ios/CMakeLists.txt). Definisi:
-// mc_ios_log_text dalam platform/mc_ios_system.c, mc_launcher_save dalam platform/mc_ios_launcher.c, mc_ui_receive
-// dalam mc/samp/core/samp_core.cpp.
+// mc_ios_log_text dalam platform/mc_ios_system.c, mc_launcher_save + mc_launcher_save_address dalam platform/mc_ios_launcher.c,
+// mc_ui_receive dalam mc/samp/core/samp_core.cpp, mc_samp_config_* dalam mc/samp/core/client_settings.cpp.
 #pragma once
 
 // Satu baris teks ke Documents/log.txt.
@@ -11,6 +11,13 @@ void mc_ios_log_text(const char *text);
 // memori sahaja.
 void mc_launcher_save(const char *data_folder, const char *name, const char *host, int port, const char *password,
                         const char *server_version, int samp);
+
+// S20: alamat server awam dari tab SA-MP ("host:port"), kosong = tiada
+void mc_launcher_save_address(const char *address);
+
+// S20: satu nilai SAMP/sa-mp.cfg (mc_samp.h)
+int mc_samp_config_get(const char *path, const char *key, int missing);
+int mc_samp_config_set(const char *path, const char *key, int value);
 
 // UI mcui (platform/MCUiOverlay.swift) -> SA-MP: window.mcNative.send(ev, json). args = tatasusunan JSON.
 void mc_ui_receive(const char *ev, const char *args);

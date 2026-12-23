@@ -86,6 +86,34 @@ final class MCBridge: NSObject {
         return UserDefaults.standard.object(forKey: "sampMode") as? Bool ?? true
     }
 
+    /// S20 (tab SA-MP, samp_settings.js): alamat server awam yang user taip, "host:port". "" = cari server ujian dalam
+    /// WiFi yang sama. Skrip launcher dah semak dan kemaskan; enjin semak sekali lagi (mc_samp_server_address).
+    static var serverAddress: String {
+        return UserDefaults.standard.string(forKey: "sampAddress") ?? ""
+    }
+
+    /// Server untuk kiraan pemain di skrin utama: yang PLAY akan masuk. Alamat yang ditaip dulu, kalau kosong server manifest.
+    private func queryServer() -> (host: String, port: Int)? {
+        let parts = MCBridge.serverAddress.split(separator: ":")
+        if MCBridge.sampEnabled, parts.count == 2, let port = Int(parts[1]) {
+            return (String(parts[0]), port)
+        }
+        guard let s = downloader.manifest?.server, !s.host.isEmpty else { return nil }
+        return (s.host, s.port)
+    }
+
+    /// Had FPS disimpan dalam SAMP/sa-mp.cfg (kunci fpslimit, mc/samp/core/client_settings.cpp), fail yang sama dengan
+    /// arahan /fpslimit dalam game.
+    private static let defaultFps: Int32 = 60
+    private static func sampConfigPath() -> String {
+        let dir = MCConfig.dataDir.appendingPathComponent("SAMP", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("sa-mp.cfg").path
+    }
+
+    /// Kadar skrin tertinggi (iPhone Pro 120). Dibaca sekali, pada main thread (init jambatan).
+    private static let screenHz: Int = UIScreen.main.maximumFramesPerSecond
+
     static let deviceId: String = {
         var aid = UIDevice.current.identifierForVendor?.uuidString ?? ""
         if aid.isEmpty {
@@ -116,6 +144,9 @@ final class MCBridge: NSObject {
         s["devAllowed"] = downloader.devAllowed
         s["devActive"] = downloader.isDevActive
         s["samp"] = sampEnabled
+        s["sampAddress"] = serverAddress
+        s["sampFps"] = Int(mc_samp_config_get(sampConfigPath(), "fpslimit", defaultFps))
+        s["screenHz"] = screenHz
         s["sampAllowed"] = true  // enjin ni ada suis SA-MP (app Android lama: tiada, baris disorok)
         return s
     }
@@ -241,7 +272,7 @@ final class MCBridge: NSObject {
         case "query":
             DispatchQueue.global(qos: .utility).async { [weak self] in
                 guard let self else { return }
-                guard let s = self.downloader.manifest?.server, !s.host.isEmpty else {
+                guard let s = self.queryServer() else {
                     self.emit("query", ["online": false])
                     return
                 }
@@ -264,6 +295,19 @@ final class MCBridge: NSObject {
                 UserDefaults.standard.set(on, forKey: "sampMode")
                 mcLog("[MC-IOS] settings: SA-MP \(on ? "ON" : "OFF (original GTA)")")
                 cacheLock.lock(); settingsCache["samp"] = on; cacheLock.unlock()
+                return
+            }
+            if k == "sampAddress" {
+                UserDefaults.standard.set(v, forKey: "sampAddress")
+                mcLog("[MC-IOS] settings: server address \(v.isEmpty ? "empty, test server on this WiFi" : v)")
+                cacheLock.lock(); settingsCache["sampAddress"] = v; cacheLock.unlock()
+                return
+            }
+            if k == "sampFps" {
+                let fps = Int32(v) ?? MCBridge.defaultFps
+                let saved = mc_samp_config_set(MCBridge.sampConfigPath(), "fpslimit", fps) != 0
+                mcLog("[MC-IOS] settings: FPS limit \(fps)\(saved ? "" : " NOT saved")")
+                if saved { cacheLock.lock(); settingsCache["sampFps"] = Int(fps); cacheLock.unlock() }
                 return
             }
             if k == "devMode" {

@@ -1,0 +1,8 @@
+# Fasa S20, semakan log server open.mp (grep asas): "<bilangan>+ <corak>" = sekurang-kurangnya, "<bilangan> <corak>" = tepat.
+1 \[TEST S20\] sequence started by /s20
+1 \[TEST S20\] class selection after /f4: id
+1 \[TEST S20\] first death: spawned from the class list: id
+1 \[TEST S20\] second death: respawned by itself: id
+0 \[TEST S20\] WRONG
+0 \[TEST S20\] .* WITHOUT the class list
+1 \[TEST S20\] done

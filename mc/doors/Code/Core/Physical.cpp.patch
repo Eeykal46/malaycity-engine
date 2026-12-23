@@ -32,7 +32,15 @@
          if (((CPed *)this)->IsPlayer() && ((CPed *)this)->GetPedIntelligence()->GetTaskClimb() &&
              ((CPed *)this)->GetPedIntelligence()->GetTaskClimb()->GetSkipLegCollision())
              m_nPhysicalFlags.bSkipLineCol = true;
-@@ -4079,6 +4083,7 @@
+@@ -1815,6 +1819,7 @@
+                 if (pPhysical->GetIsInSafePosition())
+                     pPhysical->UnsetIsInSafePosition();
+ 
++                vecForceB *= mc_samp_fps();
+                 pPhysical->ApplyForce(vecForceB, vecOffsetB, true);
+             }
+ 
+@@ -4079,6 +4084,7 @@
  
  int32 CPhysical::ProcessEntityCollision(CEntity *pEntity, CColPoint *aColPoints)
  {

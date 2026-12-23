@@ -1089,6 +1089,36 @@ extern "C" void mc_samp_server(const char *host, int port, const char *password,
     mcsamp::server_setup(host, port, password, version);
 }
 
+extern "C" int mc_samp_server_address(const char *address, const char *version)
+{
+    std::string text = address ? address : "";
+    if (text.compare(0, 7, "samp://") == 0)
+        text.erase(0, 7);
+    while (!text.empty() && ((unsigned char)text.back() <= ' ' || text.back() == '/'))
+        text.pop_back();
+    while (!text.empty() && (unsigned char)text.front() <= ' ')
+        text.erase(0, 1);
+    int port = 7777;
+    const size_t colon = text.find(':');
+    if (colon != std::string::npos)
+    {
+        const std::string digits = text.substr(colon + 1);
+        port = digits.empty() || digits.size() > 5 || digits.find_first_not_of("0123456789") != std::string::npos ? 0 : atoi(digits.c_str());
+        text.erase(colon);
+    }
+    bool good = !text.empty() && text.size() <= 253 && port >= 1 && port <= 65535;
+    for (char c : text)
+        good = good && ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '.' || c == '-' || c == '_');
+    if (!good)
+    {
+        if (address && *address)
+            mc_samp_log("network: \"%.80s\" is not a server address (host:port)", address);
+        return 0;
+    }
+    mcsamp::server_setup(text.c_str(), port, "", version);
+    return 1;
+}
+
 extern "C" void mc_samp_server_lan(int port, const char *version)
 {
     mcsamp::server_lan(port, version);

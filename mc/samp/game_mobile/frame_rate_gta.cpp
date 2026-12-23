@@ -4,9 +4,12 @@
 // minyak, pusingan kenderaan cepat mati, burnout berpusing terlalu laju, dan pemain tak boleh berjalan masa membidik (arahan
 // gerak direset setiap frame sebab belum sampai 0.1). Client Android lama betulkan yang sama dengan tampalan memori (cara
 // JPatch, RusJJ, lesen MIT); di sini satu baris pintu di setiap tempat (mc/doors/README.md). SA-MP OFF: GTA asal.
+// Had FPS sendiri (S20): mc_samp_frame_wait ganti had 30 / 20 FPS GTA dengan fpslimit (mc/samp/core/frame_limit.cpp).
 #include "mc_doors.h"
 #include "mc_samp.h"
 #include "private_member.h"
+
+#include "../core/frame_limit.h"
 
 #include "Code/Core/Timer.h"
 #include "Code/Effects/fxManager.h"
@@ -26,6 +29,14 @@ struct FxSystems
 };
 template struct Grant<FxSystems, &FxManager_c::m_fxSystemList>;
 }  // namespace
+
+extern "C" void mc_samp_frame_wait(int *max_fps)
+{
+    if (!mc_samp_active())
+        return;
+    mcsamp::frame_limit_wait();
+    *max_fps = 1000;  // semakan GTA selepas ni (1 / maxFPS sejak CTimer::Update) tak menahan lagi
+}
 
 extern "C" float mc_samp_fps(void)
 {

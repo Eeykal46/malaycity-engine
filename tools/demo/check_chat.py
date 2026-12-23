@@ -2,7 +2,7 @@
 # Semak log chat S4 gaya A dalam mcui SEBENAR (mc/ui/mcui/index.html, event "cmsg" macam mc/samp/core/chat.cpp hantar)
 # lawan demo yang user pilih (tools/demo/demo_chat.html ?v=A). mcui dirender lutsinar dan ditindih atas demo &chat=0,
 # kemudian zon chat dibanding piksel demi piksel. Juga keadaan menaip: bar chat dibuka + papan kekunci 50%, dan tetapan
-# S19b (event "chat_opts"): cap masa /timestamp + saiz tulisan /fontsize.
+# S19b + S20 (event "chat_opts"): cap masa /timestamp, saiz tulisan /fontsize, bilangan baris /pagesize, fontface + fontweight.
 #
 #   python3 -I tools/demo/check_chat.py <output folder>   -> chat_demo_A.png, chat_mcui_A.png, chat_typing_A.png,
 #                                                            chat_options.png
@@ -79,6 +79,17 @@ async def main(out):
                 stamp:i.getBoundingClientRect().width>0?i.textContent:'',colour:getComputedStyle(i).color}}"""))
             shots.append(os.path.join(tmp, f"options{len(shots)}.png"))
             await ui.screenshot(path=shots[-1], omit_background=True)
+        # S20: bilangan baris; panel kekunci sentiasa betul-betul di bawah log dan dalam skrin; fon dari sa-mp.cfg
+        pages = []
+        await ui.evaluate("MC.recv('conn', 1); MC.recv('kp', 1)")
+        for ps, fs in ((9, 0), (5, 0), (15, 0), (20, 0), (20, 5)):
+            await ui.evaluate(f"MC.recv('chat_opts', {json.dumps({'ts': 0, 'fs': fs, 'ps': ps, 'fw': 700, 'ff': ''})})")
+            pages.append([ps, fs] + await ui.evaluate("""() => {const b=document.getElementById('ch').getBoundingClientRect(),
+                k=document.getElementById('kp').getBoundingClientRect(); return [b.height, k.top - b.bottom, k.bottom]}"""))
+        await ui.evaluate("MC.recv('chat_opts', {ts: 0, fs: 0, ps: 9, fw: 400, ff: 'Courier New'})")
+        face = await ui.evaluate("""() => {const c=getComputedStyle(document.querySelector('#ch .l')); return [c.fontWeight, c.fontFamily]}""")
+        await ui.evaluate("MC.recv('chat_opts', {ts: 0, fs: 0, ps: 9, fw: 400, ff: 'x\";}'})")
+        face += [await ui.evaluate("getComputedStyle(document.querySelector('#ch .l')).fontFamily")]
         # saiz besar masa menaip: log masih di antara tepi atas dan bar chat
         await ui.evaluate("MC.recv('chat_opts', {ts: 1, fs: 5}); MC.recv('chat'); MC.recv('kbh', 0.5);")
         await ui.wait_for_timeout(300)
@@ -120,6 +131,14 @@ async def main(out):
                 (re.fullmatch(r"\[\d\d:\d\d:\d\d\] ", o["stamp"]) is not None if ts else o["stamp"] == ""))
         print(f"time stamps {'on' if ts else 'off'}, size x{k}: {'OK' if good else 'FAIL'} {o}")
         ok = ok and good
+    for ps, fs, height, gap, bottom in pages:
+        want = min(10.58 * ps * (16 + 2 * fs) / 16, H - 9 - 89)
+        good = abs(height - want) < 0.5 and abs(gap - 5.78) < 0.3 and bottom <= H - 1
+        print(f"{ps} lines, size {fs:+d}: {'OK' if good else 'FAIL'} log {height:.1f} px, key panel {gap:.1f} px below, ends at {bottom:.0f}")
+        ok = ok and good
+    good = face[0] == "400" and face[1].startswith('"Courier New"') and face[2].startswith("McSans")
+    print(f"font face and weight: {'OK' if good else 'FAIL'} {face}")
+    ok = ok and good
     good = typing_big[0] >= 0 and typing_big[1] <= typing_big[2] + 1
     print(f"biggest text while typing: log {typing_big[0]:.0f}-{typing_big[1]:.0f} px, chat bar from {typing_big[2]:.0f} px: "
           f"{'OK' if good else 'FAIL'}")

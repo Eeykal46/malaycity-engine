@@ -161,6 +161,8 @@ extern "C" void mc_samp_setup(int active, const char *name)
     snprintf(PlayerName, sizeof(PlayerName), "%s", name ? name : "");
     mc_samp_log("SA-MP client MALAYCITY phase %s: switch %s%s, player name \"%s\"", MC_SAMP_PHASE, active ? "ON" : "OFF",
                 active ? "" : " (original GTA, no SA-MP)", PlayerName);
+    if (active)
+        mcsamp::client_settings_load();
 }
 
 extern "C" int mc_samp_active(void)
@@ -256,7 +258,7 @@ void process_ui()
             textdraws_resend_ui();   // S11c: mod pilih TextDraw (ESC panel kekunci + lapisan sentuh)
             object_edit_resend_ui();  // S13: bar editor objek + mod pilih objek
             menus_resend_ui();        // S18b: menu server yang sedang dipapar
-            client_settings_send_ui();  // S19b: cap masa + saiz tulisan log chat
+            client_settings_send_ui();  // S19b + S20: rupa log chat
         }
         else if (m.ev == "sb_open" || m.ev == "sb_close")
             scoreboard(m.ev == "sb_open");  // senarai pemain + skor/ping (RPC 155) bila papan skor terbuka

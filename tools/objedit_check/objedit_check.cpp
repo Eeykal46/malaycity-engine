@@ -348,6 +348,12 @@ extern "C" void mc_samp_platform_quit(void)
 {
 }
 
+extern "C" int mc_samp_platform_set_fps(int, int *paced)
+{
+    *paced = 0;
+    return 0;
+}
+
 extern "C" void *mc_samp_platform_load_asset(const char *path, size_t *size)
 {
     std::vector<uint8_t> data;

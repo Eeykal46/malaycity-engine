@@ -38,6 +38,10 @@ const char *local_player_status();
 bool local_player_spawned();
 bool local_player_ever_spawned();  // pernah spawn sejak app dibuka (pintu CCamera::Fade)
 
+// S20: kekunci F4 SA-MP PC (arahan /f4): lepas mati seterusnya, pilih kelas ganti spawn semula. Belum spawn, atau sudah
+// diminta (F4 / RPC 74) = tiada kesan.
+void local_player_change_class();
+
 // S16b: berhenti menonton (RPC 124 mati, atau pemain yang ditonton keluar server) = spawn terus, atau pilih kelas bila
 // ForceClassSelection / belum ada maklumat spawn (PC ToggleSpectating).
 void local_player_after_spectating();

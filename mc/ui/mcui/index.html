@@ -472,11 +472,15 @@ body.cb #isl,body.cb #kf{visibility:hidden}
    Sans Bold 10px bergaris hitam 1px 8 arah, tiada latar, 9 baris (10.58px), baris baru di bawah. Zon x15.6-74.2% (radar
    GTA kiri, HUD GTA kanan, uisettings.cpp app lama), mula 5px bawah pulau. Ketik teks chat = buka bar chat. Menaip
    (body.cb): pulau tersorok, log di atas dim bar chat, boleh tatal sejarah (100 mesej), tinggi ikut ruang atas bar.
-   S19b: --chk = skala tulisan (/fontsize), kelas ts = [HH:MM:SS] di depan setiap baris (/timestamp). */
+   S19b: --chk = skala tulisan (/fontsize), kelas ts = [HH:MM:SS] di depan setiap baris (/timestamp).
+   S20 (sa-mp.cfg): --chl = bilangan baris (/pagesize), --chf + --chw = fontface + fontweight. --chh = tinggi log, berhenti sebelum
+   panel kekunci #kp keluar dari skrin; #kp sentiasa di bawah log. */
 @font-face{font-family:McSans;src:url(f/LiberationSans-Bold.ttf);font-weight:700}
-#ch{position:fixed;left:15.6%;width:58.6%;top:calc(max(9px,env(safe-area-inset-top)) + 37px);height:calc(95.22px*var(--chk,1));z-index:20;
+@font-face{font-family:McSans;src:url(f/LiberationSans-Regular.ttf);font-weight:400}
+:root{--chl:9;--chk:1;--chw:700;--chf:McSans;--chh:min(calc(10.58px*var(--chl)*var(--chk)),calc(100vh - max(9px,env(safe-area-inset-top)) - 89px))}
+#ch{position:fixed;left:15.6%;width:58.6%;top:calc(max(9px,env(safe-area-inset-top)) + 37px);height:var(--chh);z-index:20;
   overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
-#ch .l{font:700 calc(10px*var(--chk,1)) McSans,Arial,sans-serif;line-height:calc(10.58px*var(--chk,1));color:#fff;white-space:normal;overflow-wrap:anywhere;flex:none;
+#ch .l{font:var(--chw) calc(10px*var(--chk)) var(--chf),McSans,Arial,sans-serif;line-height:calc(10.58px*var(--chk));color:#fff;white-space:normal;overflow-wrap:anywhere;flex:none;
   text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,1px 1px #000,-1px -1px #000,1px -1px #000,-1px 1px #000}
 #ch .l i{display:none;font-style:normal}
 #ch.ts .l i{display:inline}
@@ -489,7 +493,7 @@ body.dlo #isl{display:none!important}   /* dialog dibuka: tajuk sudah dlm dialog
    tenggelam + LED biru + huruf merah; buka = ikon cip I4, tutup = chevron). Tempat app lama: kiri, bawah log chat.
    Butang: < TAB ALT H F Y N 2 (+ ESC selepas TAB masa mod pilih TextDraw S11c; G kenderaan = panel kerusi S6c).
    Demo tools/demo/demo_keys.html */
-#kp{position:fixed;left:max(7px,env(safe-area-inset-left));top:calc(max(9px,env(safe-area-inset-top)) + 138px);z-index:22;
+#kp{position:fixed;left:max(7px,env(safe-area-inset-left));top:calc(max(9px,env(safe-area-inset-top)) + 42.78px + var(--chh));z-index:22;
   display:flex;gap:6px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #kp.hide,body.spw #kp,body.mdl #kp,body.cb #kp,body.kb #kp,body.kbj #kp{display:none}
 #kpRow{display:flex;gap:6px}
@@ -1782,11 +1786,14 @@ function chLayout(){
   if(b.classList.contains('kbon')){top=3;room=q.top-3-4}else{top=q.bottom+5;room=innerHeight-top-8}
   ch.style.top=top+'px';ch.style.height=Math.max(line*2,Math.min(full,room))+'px';
 }
-/* native "chat_opts" {ts: 0|1, fs: -3..5} (mc/samp/core/client_settings.cpp): fon SA-MP PC 16 px + 2 px setiap langkah */
+/* native "chat_opts" {ts: 0|1, fs: -3..5, ps: 5..20, fw: 400|700, ff: ""} (mc/samp/core/client_settings.cpp): fon SA-MP PC
+   16 px + 2 px setiap langkah */
 function chatOpts(d){
-  var ch=$('ch');if(!ch||!d)return;
-  CH_K=(16+2*Math.max(-3,Math.min(5,d.fs|0)))/16;
-  ch.classList.toggle('ts',!!d.ts);ch.style.setProperty('--chk',CH_K);
+  var ch=$('ch'),root=document.documentElement.style;if(!ch||!d)return;
+  CH_K=(16+2*Math.max(-3,Math.min(5,d.fs|0)))/16;CH_LINES=Math.max(1,Math.min(20,d.ps|0||9));
+  root.setProperty('--chk',CH_K);root.setProperty('--chl',CH_LINES);root.setProperty('--chw',d.fw===400?400:700);
+  root.setProperty('--chf',/^[\w -]+$/.test(d.ff||'')?'"'+d.ff+'"':'McSans');
+  ch.classList.toggle('ts',!!d.ts);
   chLayout();ch.scrollTop=ch.scrollHeight;updHot();
 }
 $('ch').addEventListener('click',function(){if(!S.cb&&!anyModal())openChat('',true)});

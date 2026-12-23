@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (145 pintu, 79 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S18 23 Dis 2026)
+## Senarai pintu (148 pintu, 80 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 23 Dis 2026)
 
 Asas SA-MP:
 
@@ -370,6 +370,14 @@ S18 aktor (menu server tiada pintu; rosak aktor lewat pintu #38, aktor kebal dip
 | # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 145 | `Code/Peds/Ped.cpp` | `CPed::IsPointerValid` (lepas indeks kolam ped dibaca) | `if (mc_samp_on() && Index < CPools::GetPedPool().GetSize()) Index = 0;` | GTA anggap ped di slot 140 ke atas "tak sah" (nombor 140 ditulis terus), sedangkan kolam ped SA-MP 240 slot (pintu #23): peluru / projektil yang ped tu lepaskan hilang pemilik. Berlaku bila pemain + aktor ramai |
+
+S20 had FPS (`mc/samp/core/frame_limit.cpp`, `mc/samp/game_mobile/frame_rate_gta.cpp`):
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 146 | `Code/win/GameState.cpp` | `DoGameState`, `GS_PLAYING_GAME`, lepas `RsGlobal.maxFPS` ditetapkan | `mc_samp_frame_wait(&RsGlobal.maxFPS);` | GTA mudah alih berhenti pada 30 FPS (20 bila "Frame Limiter" hidup). SA-MP ON: tunggu ikut `fpslimit` (lalai 60) |
+| 147 | `Code/Core/Physical.cpp` | `CPhysical::ApplyCollision`, ped tolak kenderaan / objek | `vecForceB *= mc_samp_fps();` | Ped menolak setiap frame: pada 60 FPS tolakan dua kali (client lama: JPatch FixPhysicalPushForce) |
+| 148 | `Code/Renderer/clouds.cpp` | `CClouds::Update` | `CloudRotation += (mc_samp_fps() - 1.0f) * ..., IndividualRotation += ...;` | Awan bergerak dua kali laju pada 60 FPS (client lama: Re3_CloudsRotationHighFPS) |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

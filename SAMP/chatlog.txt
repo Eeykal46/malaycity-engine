@@ -1,0 +1,2 @@
+[21:26:11] -> Head movements disabled
+[21:26:11] -> Head movements enabled

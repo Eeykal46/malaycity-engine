@@ -182,10 +182,13 @@
 // nametag); Sultan + peti di depan: taip /dl dan /ctd; pautan https bersijil luput (senyap, tiada apa rosak); radio https,
 // terus main sampai /s17 stop. Kemudian cuba sendiri: /timestamp, /fontsize 3, /fontsize 0, /nametagstatus, /audiomsg, /mem,
 // /testdw. /s19radio (~32 s) = dua radio internet awam lewat https.
+// S20: tetapan sa-mp.cfg + kekunci F4. Taip /s20 (~40 s): 20 baris chat, kau taip /pagesize 15, /fontsize 1, /timestamp (log
+// chat berubah terus, kekal walaupun app ditutup); taip /f4 (pulau "Returning to class selection after next death"); server
+// bunuh kau = skrin pilih kelas dibuka, pilih dan SPAWN; server bunuh sekali lagi tanpa /f4 = hidup semula terus.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
-#define TEST_PHASE "S19"
+#define TEST_PHASE "S20"
 #define COLOR_TEST 0x33CCFFFF
 #define COLOR_OK 0x33FF66FF
 
@@ -275,7 +278,7 @@ stock ResetTestState(playerid)
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
         "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e", "s12f", "s13", "s14", "s15",
-        "s16", "s17", "s18", "s19"
+        "s16", "s17", "s18", "s19", "s20", "s20class"
     };
     new count = 0;
     for (new i = 0; i < sizeof names; i++)
@@ -370,6 +373,7 @@ public OnPlayerRequestClass(playerid, classid)
         return 0;
     }
     SetPVarInt(playerid, "class", classid);
+    S20Class(playerid);
     SetPlayerPos(playerid, SPAWN_X, SPAWN_Y, SPAWN_Z);
     SetPlayerFacingAngle(playerid, 0.0);
     SetPlayerCameraPos(playerid, SPAWN_X, SPAWN_Y + 7.0, SPAWN_Z + 1.5);
@@ -405,6 +409,10 @@ public OnPlayerSpawn(playerid)
     S16Spawns++;
     printf("[TEST S2] OnPlayerSpawn id %d #%d (class %d)", playerid, count, class_id);
     SendClientMessage(playerid, COLOR_OK, "[TEST] spawn OK");
+    if (S20Spawn(playerid))
+    {
+        return 1;  // kelas baru dari /f4 tak mulakan urutan S2 / S3
+    }
     if (step == 0 && class_id == 0)
     {
         // S3: CLASS 01 (Grove). Urutan S2 mula dengan CLASS 02 (polis).
@@ -6776,6 +6784,103 @@ public TestS19Step(playerid, step)
     return 1;
 }
 
+// ---- S20 tetapan sa-mp.cfg + kekunci F4 ----
+// Arahan client (/pagesize, /fontsize, /timestamp, /fpslimit, /f4) tak sampai ke server. Yang server nampak: lepas /f4, mati =
+// OnPlayerRequestClass (RPC 128) dan pemain pilih kelas; tanpa /f4, mati = OnPlayerSpawn terus (RPC 52).
+
+forward TestS20Step(playerid, step);
+
+stock S20Go(playerid, step, delay)
+{
+    SetPVarInt(playerid, "s20", step);
+    SetTimerEx("TestS20Step", delay, false, "ii", playerid, step);
+}
+
+// OnPlayerRequestClass: langkah 3 (mati lepas /f4) menunggu ini, langkah 4 (mati tanpa /f4) tak patut dapat
+stock S20Class(playerid)
+{
+    new next = GetPVarInt(playerid, "s20");
+    if (next == 4)
+    {
+        SetPVarInt(playerid, "s20class", 1);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S20] the class list is open: choose and press SPAWN");
+        printf("[TEST S20] class selection after /f4: id %d", playerid);
+    }
+    else if (next == 5)
+    {
+        SendClientMessage(playerid, COLOR_TEST, "[TEST S20] WRONG: class list without /f4");
+        printf("[TEST S20] WRONG: class selection without /f4: id %d", playerid);
+    }
+}
+
+// OnPlayerSpawn: 1 = spawn ini milik /s20
+stock S20Spawn(playerid)
+{
+    new next = GetPVarInt(playerid, "s20");
+    if (next != 4 && next != 5)
+    {
+        return 0;
+    }
+    if (next == 4)
+    {
+        printf("[TEST S20] first death: spawned %s: id %d", GetPVarInt(playerid, "s20class") ? ("from the class list") : ("WITHOUT the class list"),
+               playerid);
+    }
+    else
+    {
+        printf("[TEST S20] second death: respawned by itself: id %d", playerid);
+    }
+    S20Go(playerid, next, 3000);
+    return 1;
+}
+
+public TestS20Step(playerid, step)
+{
+    if (!IsPlayerConnected(playerid) || GetPVarInt(playerid, "s20") != step)
+    {
+        return 0;
+    }
+    switch (step)
+    {
+        case 1:
+        {
+            new text[64];
+            for (new i = 1; i <= 20; i++)
+            {
+                format(text, sizeof text, "[TEST S20] chat line %02d of 20", i);
+                SendClientMessage(playerid, 0xFFFFFFFF, text);
+            }
+            S5bSay(playerid, "[TEST S20] step 1: type /pagesize 15, /fontsize 1 and /timestamp: the chat changes at once");
+            S20Go(playerid, 2, 15000);
+        }
+        case 2:
+        {
+            S5bSay(playerid, "[TEST S20] step 2: type /f4 (the F4 key of the PC client)");
+            S20Go(playerid, 3, 8000);
+        }
+        case 3:
+        {
+            DeletePVar(playerid, "s20class");
+            S5bSay(playerid, "[TEST S20] step 3: you die now: the class list opens");
+            SetPlayerHealth(playerid, 0.0);
+            S20Go(playerid, 4, 60000);  // OnPlayerSpawn teruskan lebih awal
+        }
+        case 4:
+        {
+            S5bSay(playerid, "[TEST S20] step 4: you die again, without /f4: you come back by yourself");
+            SetPlayerHealth(playerid, 0.0);
+            S20Go(playerid, 5, 60000);
+        }
+        default:
+        {
+            SetPVarInt(playerid, "s20", 99);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S20] done. Also: /fpslimit 20-120, /headmove. Close the app: the settings stay");
+            printf("[TEST S20] done: id %d, all S20 steps sent by the server", playerid);
+        }
+    }
+    return 1;
+}
+
 // ---- S11d gambar model (fon 5) ----
 // TextDrawSetPreviewModel / Rot / VehCol: medan RPC papar (134), jadi ubah = papar semula (macam SA-MP + open.mp).
 // Telefon lukis model ke tekstur 256 x 256 (pintu #1, awal frame) lalu lukis macam sprite. Kiri = ped (global), tengah =
@@ -7754,6 +7859,19 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_OK, "[TEST S18] /s18 received: the actor and menu test starts");
         printf("[TEST S18] sequence started by /s18 (id %d)", playerid);
         S18Go(playerid, 1, 1000);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s20", true))
+    {
+        new now = GetPVarInt(playerid, "s20");
+        if (now > 0 && now < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S20] already running, wait for done");
+            return 1;
+        }
+        SendClientMessage(playerid, COLOR_OK, "[TEST S20] /s20 received: the settings and F4 test starts");
+        printf("[TEST S20] sequence started by /s20 (id %d)", playerid);
+        S20Go(playerid, 1, 1000);
         return 1;
     }
     if (!strcmp(cmdtext, "/s19radio", true))

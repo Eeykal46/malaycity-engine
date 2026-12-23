@@ -12,6 +12,7 @@ static int Port;
 static char Password[256];
 static char ServerVersion[64];
 static int Samp = 1;
+static char Address[256];
 
 static void Copy(char *dest, size_t size, const char *src)
 {
@@ -31,6 +32,16 @@ void mc_launcher_save(const char *data_folder, const char *name, const char *hos
     Copy(Password, sizeof(Password), password);
     Copy(ServerVersion, sizeof(ServerVersion), server_version);
     Samp = samp ? 1 : 0;
+}
+
+void mc_launcher_save_address(const char *address)
+{
+    Copy(Address, sizeof(Address), address);
+}
+
+const char *mc_launcher_address(void)
+{
+    return Address;
 }
 
 const char *mc_launcher_folder_data(void)

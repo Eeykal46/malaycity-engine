@@ -17,6 +17,7 @@
 #include <SDL_syswm.h>
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
+#include <atomic>
 #include <sys/stat.h>
 
 #include "OSWrapper/OS_AND/BUILD/jnilibs/nv_apk_file/nv_apk_file.h"
@@ -57,6 +58,35 @@ static SDL_GameController *Controllers[4];
 
 // Window
 
+// Kadar paparan (S20, had FPS). Skrin iPhone Pro 120 Hz (Info.plist CADisableMinimumFrameDurationOnPhone), yang lain 60 Hz.
+// DisplayInterval: minta kadar skrin 1 / n dari yang tertinggi, supaya skrin 120 Hz tak dibiar laju bila game 60 FPS (bateri,
+// suhu). SDL sendiri minta 120 Hz sentiasa. Dari thread UI sahaja.
+static void DisplayInterval(void *interval)
+{
+    SDL_iPhoneSetAnimationCallback(Window, (int)(intptr_t)interval, [](void *) {}, NULL);
+}
+
+static int ScreenHz()
+{
+    SDL_DisplayMode mode;
+    return SDL_GetDesktopDisplayMode(0, &mode) == 0 && mode.refresh_rate > 0 ? mode.refresh_rate : 60;
+}
+
+// Saat frame yang sedang dipapar mesti kekal sebelum diganti; 0 = ganti pada vsync seterusnya (cara biasa SDL)
+static std::atomic<double> HoldFrame{0.0};
+
+extern "C" int mc_samp_platform_set_fps(int limit, int *paced)
+{
+    const int hz = ScreenHz();
+    const int vsyncs = limit >= hz ? 1 : hz / limit;
+    const bool even = limit >= hz || hz % limit == 0;
+    HoldFrame = even && vsyncs > 1 ? (vsyncs - 0.5) / hz : 0.0;  // separuh vsync awal: pembundaran tak boleh tambah satu vsync
+    if (hz > 60)
+        mc_ios_on_main_thread(DisplayInterval, (void *)(intptr_t)(even ? vsyncs : 1));
+    *paced = even;
+    return hz;
+}
+
 static SDL_atomic_t InBackground;
 static SDL_atomic_t ThreadsWithContext;
 static thread_local bool HasContext;
@@ -91,6 +121,8 @@ bool NVEventEGLInit()
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MALAYCITY", "Couldn't start OpenGL ES 2.", NULL);
         exit(1);
     }
+    if (ScreenHz() > 60)
+        DisplayInterval((void *)2);  // GTA asal tanpa SA-MP: 60 Hz cukup
     SDL_SysWMinfo info;
     SDL_VERSION(&info.version);
     if (SDL_GetWindowWMInfo(Window, &info) && info.subsystem == SDL_SYSWM_UIKIT)
@@ -211,7 +243,9 @@ void NVEventEGLSwapBuffers()
         RebindSwaps++;
         glBindRenderbuffer(GL_RENDERBUFFER, ViewColorbuffer);
     }
-    SDL_GL_SwapWindow(Window);
+    const double hold = HoldFrame;
+    if (hold <= 0.0 || !mc_ios_present_after(GL_RENDERBUFFER, hold))
+        SDL_GL_SwapWindow(Window);
     if (diag)
     {
         mc_ios_log("swap %u: framebuffer %d (view %u), renderbuffer %d (view %u)%s, GL error frame %#x, "
@@ -985,9 +1019,9 @@ int main(int argc, char *argv[])
     }
     // SA-MP (mc/samp): suis launcher. ON = terus masuk dunia SA-MP, OFF = GTA asal tanpa SA-MP (asingkan bug)
     mc_samp_setup(mc_launcher_samp(), mc_launcher_name());
-    // S1 (uji): cari server SA-MP dalam WiFi yang sama (server ujian di laptop user, port 7777) dan sambung. Server
-    // MALAYCITY sebenar (host manifest launcher, mc_samp_server) belum disambung sampai user setuju.
-    if (mc_launcher_samp())
+    // S20: alamat server awam dari launcher (tab SA-MP), versi client biasa 0.3.7. Kosong = S1 (uji): cari server SA-MP dalam WiFi
+    // yang sama (server ujian di laptop user, port 7777). Server MALAYCITY sebenar (host manifest) belum disambung sampai user setuju.
+    if (mc_launcher_samp() && !mc_samp_server_address(mc_launcher_address(), NULL))
         mc_samp_server_lan(7777, mc_launcher_server_version());
 
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");

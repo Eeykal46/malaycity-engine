@@ -27,6 +27,7 @@ private final class MCLauncherSession {
             let samp = MCBridge.sampEnabled
             mc_launcher_save(MCConfig.dataDir.path, name, server.host, Int32(server.port), server.password,
                                server.version, samp ? 1 : 0)
+            mc_launcher_save_address(MCBridge.serverAddress)  // S20: server awam dari tab SA-MP, kosong = WiFi
             // host, port dan kata laluan tak masuk log (log.txt boleh dibaca dalam app Files)
             mcLog("[MC-IOS] MAIN: name \(name), server \(server.name), version \(server.version), "
                   + "SA-MP \(samp ? "ON" : "OFF")")

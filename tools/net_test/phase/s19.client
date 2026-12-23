@@ -35,8 +35,8 @@ on:[TEST_S19]_step_6:=type:/audiomsg@2.5
 on:[TEST_S19]_step_6:=type:/mem@3
 on:[TEST_S19]_done=type:/testdw@1
 on:[TEST_S19]_done=type:/hudscalefix@2
-log:UI chat_opts {"ts":1,"fs":0}
-log:UI chat_opts {"ts":1,"fs":3}
+log:UI chat_opts {"ts":1,"fs":0,
+log:UI chat_opts {"ts":1,"fs":3,
 log:"t":"Valid fontsize: -3 to 5"
 log:"t":"NameTag Player Status: OFF"
 log:"t":"Audio messages: Off"

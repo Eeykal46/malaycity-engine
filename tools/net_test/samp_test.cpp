@@ -48,10 +48,12 @@
 //        1.5 s: paket 204), menurow:<baris> / menuexit (jawab menu server terakhir macam mcui)
 //        S19: type:<teks> (taip dalam bar chat, '_' = ruang), pause:<saat> (tiada frame: macam menu jeda, pemain lain nampak
 //        ikon AFK), hitobj:<model> (tembakan kita kena objek server pertama dengan model tu: 206 jenis 3)
+//   cfg:<kunci=nilai> (S20): baris SAMP/sa-mp.cfg yang sudah ada sebelum app dibuka (tiada cfg: = fail belum wujud)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   semakan S9c: none:<a>|<b>|... (TIADA baris log yang mengandungi semua bahagian, contoh mesej untuk pemain lain)
 //   semakan S15: order:<a>|<b> (baris pertama dengan a muncul sebelum baris pertama dengan b)
 //   semakan S19: burst:<n>:<teks> (tepat n baris log, semua dalam 0.1 s) | chatlog:<teks> (dalam SAMP/chatlog.txt bot)
+//   semakan S20: cfgfile:<kunci=nilai> (baris penuh dalam SAMP/sa-mp.cfg bot selepas app ditutup)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
 //        kali seterusnya: SPAWN. Selang 1.5 s. bot_spawn: terus SPAWN kelas 0 (S3). walk: game palsu hantar sync
 //        on-foot berjalan dalam bulatan 3 m (S3, pemain lain nampak bot bergerak).
@@ -665,13 +667,14 @@ bool check(const std::string &s)
         size_t a = 0, b = 0;
         return u != std::string::npos && has_line(value.substr(0, u), 0, &a) && has_line(value.substr(u + 1), 0, &b) && a < b;
     }
-    if (kind == "chatlog")  // S19b: satu baris SAMP/chatlog.txt mengandungi teks
+    if (kind == "chatlog" || kind == "cfgfile")  // S19b: baris chatlog.txt mengandungi teks; S20: baris penuh sa-mp.cfg
     {
-        FILE *f = fopen((DataFolder + "SAMP/chatlog.txt").c_str(), "r");
+        const bool whole = kind == "cfgfile";
+        FILE *f = fopen((DataFolder + (whole ? "SAMP/sa-mp.cfg" : "SAMP/chatlog.txt")).c_str(), "rb");
         char line[1024];
         bool found = false;
         while (f && !found && fgets(line, sizeof(line), f))
-            found = strstr(line, value.c_str()) != nullptr;
+            found = whole ? value + "\r\n" == line : strstr(line, value.c_str()) != nullptr;
         if (f)
             fclose(f);
         return found;
@@ -812,6 +815,12 @@ extern "C" void mc_samp_platform_quit(void)
     Quit = true;
 }
 
+extern "C" int mc_samp_platform_set_fps(int limit, int *paced)
+{
+    *paced = limit >= 60;  // skrin 60 Hz
+    return 60;
+}
+
 // fail bundle app = mc/ui/<path> dalam repo (CI jalan dari akar repo); client ujian tak lukis nametag
 extern "C" void *mc_samp_platform_load_asset(const char *path, size_t *size)
 {
@@ -875,6 +884,16 @@ int main(int argc, char **argv)
     }
     const double duration = atof(argv[4]);
     DataFolder = std::string("/tmp/mc_samp_test/") + argv[3] + "/";
+    char config[1024];
+    mc_samp_platform_data_path("SAMP/sa-mp.cfg", config, sizeof(config));  // cipta folder
+    remove(config);
+    for (int i = 5; i < argc; i++)
+        if (!strncmp(argv[i], "cfg:", 4))
+            if (FILE *f = fopen(config, "ab"))
+            {
+                fprintf(f, "%s\r\n", argv[i] + 4);
+                fclose(f);
+            }
     mc_samp_setup(1, argv[3]);
     if (!strcmp(argv[1], "lan"))
         mc_samp_server_lan(atoi(argv[2]), "0.3.7");
@@ -943,7 +962,7 @@ int main(int argc, char **argv)
     {
         if (!strcmp(argv[i], "bot") || !strcmp(argv[i], "bot_spawn") || !strcmp(argv[i], "walk") ||
             !strncmp(argv[i], "say:", 4) || !strncmp(argv[i], "cmd:", 4) || !strncmp(argv[i], "wait:", 5) ||
-            !strncmp(argv[i], "on:", 3))
+            !strncmp(argv[i], "on:", 3) || !strncmp(argv[i], "cfg:", 4))
             continue;
         const bool ok = check(argv[i]);
         printf("CHECK %-24s %s\n", argv[i], ok ? "PASS" : "FAIL");

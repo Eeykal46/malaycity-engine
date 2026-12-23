@@ -8,6 +8,7 @@
 #include "debug_text.h"
 #include "game.h"
 #include "kill_feed.h"
+#include "local_player.h"
 #include "mc_samp.h"
 #include "network.h"
 
@@ -25,6 +26,12 @@ constexpr uint32_t LocalColor = 0xBEBEBEFF;  // mesej client sendiri (client lam
 void reply(const char *text)
 {
     chat_local(LocalColor, text);
+}
+
+int number(const char *text)
+{
+    const long v = strtol(text, nullptr, 10);
+    return v > 1000000 ? 1000000 : v < -1000000 ? -1000000 : (int)v;
 }
 
 // /save, /rs (client lama MC_SavePos, format PC): savedpositions.txt (AddPlayerClass / AddStaticVehicle),
@@ -118,43 +125,51 @@ void memory(const char *)
 
 void head_move(const char *)
 {
-    bool &on = client_settings().head_move;
-    on = !on;
+    const bool on = !client_settings().head_move;
+    client_setting_change("disableheadmove", !on);
     reply(on ? "-> Head movements enabled" : "-> Head movements disabled");
 }
 
 void timestamp(const char *)
 {
-    bool &on = client_settings().timestamp;
-    on = !on;
-    mc_samp_log("/timestamp: %s", on ? "on" : "off");
-    client_settings_send_ui();
+    client_setting_change("timestamp", !client_settings().timestamp);
+}
+
+void page_size(const char *args)
+{
+    char t[48];
+    snprintf(t, sizeof(t), "pagesize [%d-%d] (lines)", MinPage, MaxPage);
+    if (!client_setting_change("pagesize", number(args)))
+        reply(t);
+}
+
+void fps_limit(const char *args)
+{
+    char t[64];
+    if (client_setting_change("fpslimit", number(args)))
+        snprintf(t, sizeof(t), "-> Frame Limiter: %d", client_settings().fps_limit);
+    else
+        snprintf(t, sizeof(t), "-> Frame Limiter: valid amounts are %d-%d", MinFps, MaxFps);
+    reply(t);
 }
 
 void font_size(const char *args)
 {
-    const long size = strtol(args, nullptr, 10);
-    if (!*args || size < -3 || size > 5)
-    {
+    if (!*args || !client_setting_change("fontsize", number(args)))
         reply("Valid fontsize: -3 to 5");
-        return;
-    }
-    client_settings().font_size = (int)size;
-    mc_samp_log("/fontsize: %ld", size);
-    client_settings_send_ui();
 }
 
 void nametag_status(const char *)
 {
-    bool &on = client_settings().nametag_status;
-    on = !on;
+    const bool on = !client_settings().nametag_status;
+    client_setting_change("nonametagstatus", !on);
     reply(on ? "NameTag Player Status: ON" : "NameTag Player Status: OFF");
 }
 
 void audio_messages(const char *)
 {
-    bool &on = client_settings().audio_messages;
-    on = !on;
+    const bool on = !client_settings().audio_messages;
+    client_setting_change("audiomsgoff", !on);
     reply(on ? "Audio messages: On" : "Audio messages: Off");
 }
 
@@ -178,6 +193,11 @@ void hud_scale_fix(const char *)
     mc_samp_log("/hudscalefix: nothing to change, the mobile HUD already fits the screen");
 }
 
+void class_after_death(const char *)
+{
+    local_player_change_class();
+}
+
 struct Command
 {
     const char *name;
@@ -194,6 +214,9 @@ const Command Commands[] = {
     {"headmove", head_move},
     {"timestamp", timestamp},
     {"fontsize", font_size},
+    {"pagesize", page_size},
+    {"fpslimit", fps_limit},
+    {"f4", class_after_death},
     {"nametagstatus", nametag_status},
     {"audiomsg", audio_messages},
     {"dl", vehicle_labels},

@@ -303,6 +303,12 @@ extern "C" void mc_samp_platform_quit(void)
 {
 }
 
+extern "C" int mc_samp_platform_set_fps(int limit, int *paced)
+{
+    *paced = limit >= 60;
+    return 60;
+}
+
 extern "C" void *mc_samp_platform_load_asset(const char *path, size_t *size)
 {
     const std::string full = std::string("mc/ui/") + (path ? path : "");
@@ -675,6 +681,7 @@ extern "C" int LLVMFuzzerInitialize(int *, char ***)
 {
     StringCompressor::AddReference();  // RakClient sebenar buat ni dalam pembina (teks dialog dimampat)
     mcsamp::audio_stream_test_threads(false);  // RPC 41 rawak: tiada sambungan keluar (data stream: stream_fuzz.cpp)
+    remove("/tmp/mc_fuzz_data/SAMP/sa-mp.cfg");  // tetapan dari larian lepas
     mc_samp_setup(1, "Fuzz_A");
     mc_samp_server("127.0.0.1", 7777, "", "0.3.7");
     if (Handlers.size() < 105)

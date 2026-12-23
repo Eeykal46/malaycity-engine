@@ -1,6 +1,7 @@
 // C++, tools/client_check/client_check.cpp, Linux (tanpa GTA, tanpa server; CI samp_test.yml langkah "Offline checks").
 // S19 ikon AFK, arahan client dan chatlog.txt: masa tepat sebelum pemain ditanda AFK, balasan setiap arahan, teks /dl +
-// /ctd, isi fail log. Game + sambungan + jam palsu dari ujian fuzz.
+// /ctd, isi fail log. S20 sa-mp.cfg (baca, tulis, fail PC, fail rosak), had FPS (jadual frame), kekunci F4. Game + sambungan +
+// jam palsu dari ujian fuzz.
 //
 //   g++ -std=gnu++17 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat
 //       -o client_check tools/client_check/client_check.cpp
@@ -10,7 +11,9 @@
 #include "../fuzz_check/scenario.h"
 
 #include "../../mc/samp/core/client_settings.h"
+#include "../../mc/samp/core/config_file.h"
 #include "../../mc/samp/core/debug_text.h"
+#include "../../mc/samp/core/frame_limit.h"
 #include "../../mc/samp/core/game.h"
 
 namespace
@@ -143,10 +146,10 @@ void commands()
     spawned();
     chat_send("/timestamp");
     check("/timestamp: time stamps on, no chat line",
-          logged("UI chat_opts {\"ts\":1,\"fs\":0}") == 1 && logged("UI cmsg") == 0);
+          logged("UI chat_opts {\"ts\":1,\"fs\":0,") == 1 && logged("UI cmsg") == 0);
     chat_send("/fontsize 5");
     chat_send("/fontsize -3");
-    check("/fontsize -3 to 5", logged("UI chat_opts {\"ts\":1,\"fs\":5}") == 1 && logged("UI chat_opts {\"ts\":1,\"fs\":-3}") == 1);
+    check("/fontsize -3 to 5", logged("UI chat_opts {\"ts\":1,\"fs\":5,") == 1 && logged("UI chat_opts {\"ts\":1,\"fs\":-3,") == 1);
     clear();
     chat_send("/fontsize");
     chat_send("/fontsize 6");
@@ -157,10 +160,10 @@ void commands()
     clear();
     mc_ui_receive("ready", "[]");
     frame(16);
-    check("a page that loads again gets the settings", logged("UI chat_opts {\"ts\":1,\"fs\":-3}") == 1);
+    check("a page that loads again gets the settings", logged("UI chat_opts {\"ts\":1,\"fs\":-3,") == 1);
     chat_send("/timestamp");
     chat_send("/fontsize 0");
-    check("both back to normal", logged("UI chat_opts {\"ts\":0,\"fs\":0}") == 1);
+    check("both back to normal", logged("UI chat_opts {\"ts\":0,\"fs\":0,") == 1);
     chat_send("/audiomsg");
     const bool off = !mcsamp::client_settings().audio_messages;
     chat_send("/audiomsg");
@@ -288,6 +291,159 @@ void chat_log()
     check("client line", n >= 3 && lines[n - 1].substr(11) == "Current Interior: 0");
     check("connection lines", all.find("] Connected to {B9C9BF}") != std::string::npos);
 }
+
+constexpr char CfgPath[] = "/tmp/mc_fuzz_data/SAMP/sa-mp.cfg";
+
+std::string cfg_text()
+{
+    std::string all;
+    char buf[4096];
+    if (FILE *f = fopen(CfgPath, "rb"))
+    {
+        for (size_t n; (n = fread(buf, 1, sizeof(buf), f)) > 0;)
+            all.append(buf, n);
+        fclose(f);
+    }
+    return all;
+}
+
+void cfg_write(const std::string &text)
+{
+    if (FILE *f = fopen(CfgPath, "wb"))
+    {
+        fwrite(text.data(), 1, text.size(), f);
+        fclose(f);
+    }
+    mcsamp::client_settings_load();
+}
+
+void settings_file()
+{
+    printf("---- sa-mp.cfg\n");
+    using mcsamp::chat_send;
+    const mcsamp::ClientSettings &s = mcsamp::client_settings();
+    remove(CfgPath);
+    clear();
+    mcsamp::client_settings_load();
+    check("no file: created with the frame limit, phone defaults",
+          cfg_text() == "fpslimit=60\r\n" && s.fps_limit == 60 && s.page_size == 9 && logged("sa-mp.cfg created") == 1);
+
+    // fail dari PC: komen, bahagian, ruang, huruf besar, kunci yang telefon tak guna
+    cfg_write("; my settings\r\n[samp]\r\n  PageSize = 15 \r\nfpslimit=48\r\nmulticore=1\r\naudioproxyoff=0\r\n"
+              "fontface=\"Courier New\"\r\nfontweight=1\r\ntimestamp=1\r\nnonametagstatus=1\r\naudiomsgoff=1\r\ndisableheadmove=1\r\n"
+              "fontsize=-2\r\nmyfloat=1.500000\r\nbroken line\r\n=5\r\ndirectmode=0");
+    check("a file from a PC is read", s.page_size == 15 && s.fps_limit == 48 && s.timestamp && !s.nametag_status && !s.audio_messages &&
+                                          !s.head_move && s.font_size == -2 && s.font_normal && s.font_face == "Courier New");
+    clear();
+    spawned();
+    mc_ui_receive("ready", "[]");
+    frame(16);
+    check("the page gets the look of the chat", logged("UI chat_opts {\"ts\":1,\"fs\":-2,\"ps\":15,\"fw\":400,\"ff\":\"Courier New\"}") == 1);
+    clear();
+    chat_send("/fpslimit 30");
+    check("a change writes the whole file again, unknown keys and their values stay",
+          cfg_text() == "pagesize=15\r\nfpslimit=30\r\nmulticore=1\r\naudioproxyoff=0\r\nfontface=\"Courier New\"\r\nfontweight=1\r\n"
+                        "timestamp=1\r\nnonametagstatus=1\r\naudiomsgoff=1\r\ndisableheadmove=1\r\nfontsize=-2\r\nmyfloat=1.500000\r\n"
+                        "directmode=0\r\n" && logged("\"t\":\"-> Frame Limiter: 30\"}") == 1);
+    chat_send("/headmove");
+    chat_send("/nametagstatus");
+    chat_send("/audiomsg");
+    chat_send("/timestamp");
+    chat_send("/fontsize 4");
+    chat_send("/pagesize 20");
+    mcsamp::client_settings_load();  // app dibuka semula
+    check("every command is kept after the app closes", s.fps_limit == 30 && s.page_size == 20 && s.font_size == 4 && s.head_move &&
+                                                            s.nametag_status && s.audio_messages && !s.timestamp);
+    clear();
+    for (const char *line : {"/fpslimit", "/fpslimit 19", "/fpslimit 121", "/fpslimit 4294967336", "/fpslimit abc"})
+        chat_send(line);
+    check("/fpslimit outside 20-120", logged("\"t\":\"-> Frame Limiter: valid amounts are 20-120\"}") == 5 && s.fps_limit == 30);
+    for (const char *line : {"/pagesize", "/pagesize 4", "/pagesize 21"})
+        chat_send(line);
+    check("/pagesize outside 5-20", logged("\"t\":\"pagesize [5-20] (lines)\"}") == 3 && s.page_size == 20);
+
+    cfg_write("fpslimit=900\r\npagesize=0\r\nfontsize=99\r\nfontface=\"a\";}body{x\"\r\ntimestamp=7\r\n");
+    check("values outside the limits are not used", s.fps_limit == 60 && s.page_size == 9 && s.font_size == 0 && s.timestamp);
+    check("a font name cannot leave its place in the page", s.font_face == "abodyx");
+    cfg_write(std::string(200000, 'x') + "\r\npagesize=12\r\n" + std::string("\0\0=\0\r\n", 6));
+    check("a broken file does not matter", s.page_size == 9 && s.fps_limit == 60);
+    check("launcher: read and write by path", mc_samp_config_set(CfgPath, "fpslimit", 120) == 1 && mc_samp_config_get(CfgPath, "fpslimit", 5) == 120 &&
+                                                  mc_samp_config_get(CfgPath, "nothing", 5) == 5 && mc_samp_config_get("/no/such/file", "fpslimit", 7) == 7 &&
+                                                  mc_samp_config_set(CfgPath, "other", 1) == 0);
+    remove(CfgPath);
+    mcsamp::client_settings_load();
+}
+
+void frame_clock()
+{
+    printf("---- frame limit\n");
+    // frame 12 +- 3 ms kerja, tidur terlebih 0 sampai 1.2 ms: kadar purata tepat, tiada frame lebih awal dari jadual
+    for (const int limit : {30, 48, 60, 90, 120})
+    {
+        mcsamp::FrameClock clock;
+        int64_t now = 5000000000ll, first = 0, last = 0, longest = 0;
+        unsigned seed = 7;
+        const int frames_count = limit * 20;
+        for (int i = 0; i < frames_count; i++)
+        {
+            while (const int64_t left = clock.wait(now, limit))
+                now += left + (int64_t)((seed = seed * 1103515245u + 12345u) >> 16) % 1200;
+            if (i == 0)
+                first = now;
+            else
+                longest = std::max(longest, now - last);
+            last = now;
+            now += 3000 + (int64_t)((seed = seed * 1103515245u + 12345u) >> 16) % 3000;
+        }
+        const double rate = (frames_count - 1) * 1e6 / (double)(last - first);
+        char what[96];
+        snprintf(what, sizeof(what), "limit %d: %.2f frames a second, longest frame %.1f ms", limit, rate, (double)longest / 1000.0);
+        check(what, std::fabs(rate - limit) < limit * 0.002 && longest < 1000000 / limit + 1300);
+    }
+    mcsamp::FrameClock clock;
+    check("the first frame starts at once", clock.wait(1000000, 60) == 0);
+    check("a pause of 10 s is not caught up", clock.wait(11000000, 60) == 0 && clock.wait(11000000, 60) > 16000);
+    check("a higher limit starts at once", clock.wait(11016667, 20) == 0 && clock.wait(11016700, 20) > 40000 && clock.wait(11016700, 120) == 0);
+    int64_t slow = 20000000;
+    int waits = 0;
+    clock.wait(slow, 60);
+    for (int i = 0; i < 100; i++)
+        waits += clock.wait(slow += 20000, 60) != 0;  // telefon tak sampai 60: tiada tidur
+    check("a phone that is too slow never waits", waits == 0);
+}
+
+void class_after_death()
+{
+    printf("---- /f4\n");
+    spawned();
+    mcsamp::chat_send("/f4");
+    mcsamp::chat_send("/f4");
+    check("once: one notice with the text of the PC client, no chat line, nothing to the server",
+          logged("Returning to class selection after next death") == 1 && logged("UI cmsg") == 0 && server_commands() == 0);
+    clear();
+    call(14, 0.0f);  // SetPlayerHealth 0
+    for (int i = 0; i < 1200 && !sent(1128); i++)
+        frame(16);
+    check("death: class selection (128) in place of the respawn (52)", sent(1053) >= 1 && sent(1128) == 1 && sent(1052) == 0);
+    clear();
+    mcsamp::chat_send("/f4");
+    check("in the class selection it does nothing", logged("Returning to class selection") == 0);
+    RakNet::BitStream info, yes;
+    info.Write((uint8_t)1);
+    spawn_info(info);
+    rpc(128, info);
+    frames(5);
+    yes.Write((uint8_t)1);
+    mc_ui_receive("sp_spawn", "[]");
+    frames(5);
+    rpc(129, yes);
+    frames(200);
+    clear();
+    call(14, 0.0f);
+    for (int i = 0; i < 1200 && !sent(1052) && !sent(1128); i++)
+        frame(16);
+    check("the death after that: respawn as usual", sent(1052) == 1 && sent(1128) == 0);
+}
 }  // namespace
 
 int main()
@@ -299,11 +455,15 @@ int main()
         fputs("LINE OF AN OLDER RUN\r\n", f);
         fclose(f);
     }
+    remove(CfgPath);
     scenario_begin();
     idle_icon();
     commands();
     debug_labels();
     chat_log();
+    settings_file();
+    frame_clock();
+    class_after_death();
     printf("%d checks failed\n", Failed);
     return Failed != 0;
 }
