@@ -1,0 +1,9 @@
+# Fungsi GTA sebenar yang diganti "return 0" dalam tools/gta_harness: perlukan fail data game (bunyi, model, animasi,
+# tekstur) dan tak menjejaskan apa yang diuji. Satu awalan nama setiap baris (nama C++ lengkap sampai kurungan).
+CAEPedWeaponAudioEntity::Initialise(
+CAEPedAudioEntity::Initialise(
+CAEPedSpeechAudioEntity::Initialise(
+CAcquaintance::operator=(
+CBaseModelInfo::SetTexDictionary(
+CAnimManager::BlendAnimation(
+CPed::ClearWeapons(

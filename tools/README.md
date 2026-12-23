@@ -28,6 +28,14 @@ Skrip build, semak data, salin upstream.
 - `label_check/label_check.cpp`: zon geng, label 3D + sempadan dunia S15 tanpa server (pemotongan zon pada radar yang
   berpusing lawan kiraan baris demi baris, lekatan pemain / kenderaan, garis pandang, baris + kod warna teks, tolakan
   sempadan, paket salah).
+- `spectate_check/spectate_check.cpp`: kamera + spectate S16 tanpa server: setiap turutan RPC yang server boleh hantar, frame
+  demi frame dengan jam palsu, dan paket / RPC yang dibalas (212, 203, 207, 52, 53, 128, 154, 168). Atas game + sambungan
+  palsu `fuzz_check.cpp` (`MC_SCENARIO`); cara yang sama boleh dipakai untuk fasa lain.
+- `gta_harness/run.sh <folder> [ujian]`: kod GTA **sebenar** (semua unit source, pintu `mc/doors` ditampal) + jambatan sebenar
+  `mc/samp/game_mobile` dijalankan di Linux tanpa telefon dan tanpa fail data. Ped, kereta, dinding dibina oleh ujian. Kali
+  pertama ~90 saat, lepas tu ~20 saat. `camera_check.cpp`: kamera + spectate S16 (ikut pemain berlari, tetap, sisi, kereta,
+  dinding, kamera terbang, butang, sasaran kamera). Fungsi yang perlukan data: `skip.txt`. CI: workflow "GTA code". Ujian baru =
+  satu fail `.cpp` dalam folder ni.
 - `zone_check/run.sh <folder>`: jambatan GTA **sebenar** `gang_zone_gta.cpp` dijalankan di Linux dengan beberapa fungsi GTA
   ditulis semula, hasil lukisan radar + peta dibanding piksel demi piksel dengan rujukan (perlu submodule GTA; tak dalam CI).
   Contoh cara uji jambatan kecil tanpa telefon.

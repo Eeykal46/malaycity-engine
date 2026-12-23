@@ -1,0 +1,38 @@
+# Kod GTA sebenar (submodule, pintu mc/doors ditampal) + jambatan sebenar mc/samp/game_mobile dijalankan di Linux tanpa telefon
+# dan tanpa fail data game (tools/gta_harness/run.sh). Setakat ni: kamera + spectate S16.
+name: GTA code
+
+on:
+  push:
+    paths:
+      - "mc/doors/**"
+      - "mc/samp/game_mobile/**"
+      - "mc/samp/core/game.h"
+      - "mc/samp/include/**"
+      - "platform/ios/units.py"
+      - "platform/ios/include/**"
+      - "game/**"
+      - "tools/gta_harness/**"
+      - ".github/workflows/gta_code.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: gta-code-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  camera:
+    name: Real GTA camera with the SA-MP bridge
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the GTA source (submodule)
+        run: git submodule update --init --depth 1 game/gtasa-android-matching
+
+      - name: Build the game code natively and run camera_check
+        run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" camera_check

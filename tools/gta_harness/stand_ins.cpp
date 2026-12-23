@@ -1,0 +1,101 @@
+// C++, tools/gta_harness/stand_ins.cpp, Linux x86_64. Pengganti kecil untuk benda yang tiada di sini: panggilan RenderWare
+// yang perlukan enjin lukisan, log SA-MP dan skrin sentuh (nilai dari ujian: harness.h).
+#include "tools/gta_harness/harness.h"
+
+#include "Code/Core/Camera.h"
+#include "Code/Core/Pad.h"
+#include "Code/RwStuff/setup.h"
+
+CVector2D TouchLook;
+unsigned TouchButtons;
+bool LogShown;
+
+RwCamera *RwCameraSetNearClipPlane(RwCamera *c, RwReal n)
+{
+    c->nearPlane = n;
+    return c;
+}
+
+RwCamera *RwCameraSetFarClipPlane(RwCamera *c, RwReal f)
+{
+    c->farPlane = f;
+    return c;
+}
+
+RwFrame *RwFrameOrthoNormalize(RwFrame *f)
+{
+    return f;
+}
+
+RwFrame *RwFrameUpdateObjects(RwFrame *f)
+{
+    f->ltm = f->modelling;
+    return f;
+}
+
+RwMatrix *RwFrameGetLTM(RwFrame *f)
+{
+    return &f->ltm;
+}
+
+static RwV3d transform(const RwV3d &v, const RwMatrix &m, float w)
+{
+    RwV3d r;
+    r.x = v.x * m.right.x + v.y * m.up.x + v.z * m.at.x + w * m.pos.x;
+    r.y = v.x * m.right.y + v.y * m.up.y + v.z * m.at.y + w * m.pos.y;
+    r.z = v.x * m.right.z + v.y * m.up.z + v.z * m.at.z + w * m.pos.z;
+    return r;
+}
+
+RwV3d *RwV3dTransformVector(RwV3d *out, const RwV3d *in, const RwMatrix *m)
+{
+    *out = transform(*in, *m, 0.0f);
+    return out;
+}
+
+RwV3d *RwV3dTransformPoint(RwV3d *out, const RwV3d *in, const RwMatrix *m)
+{
+    *out = transform(*in, *m, 1.0f);
+    return out;
+}
+
+RwV3d *RwV3dTransformVectors(RwV3d *out, const RwV3d *in, RwInt32 n, const RwMatrix *m)
+{
+    for (RwInt32 i = 0; i < n; ++i)
+        out[i] = transform(in[i], *m, 0.0f);
+    return out;
+}
+
+RwV3d *RwV3dTransformPoints(RwV3d *out, const RwV3d *in, RwInt32 n, const RwMatrix *m)
+{
+    for (RwInt32 i = 0; i < n; ++i)
+        out[i] = transform(in[i], *m, 1.0f);
+    return out;
+}
+
+// Peraturan GTA dikekalkan: pad dimatikan = tiada sentuhan
+bool CTouchInterface::IsTouched(CTouchInterface::WidgetIDs id, CVector2D *out, int)
+{
+    if (CPad::GetPad(0)->DisablePlayerControls != 0)
+        return false;
+    if (id == WIDGET_LOOK)
+    {
+        if (out)
+            *out = TouchLook;
+        return TouchLook.x != 0.0f || TouchLook.y != 0.0f;
+    }
+    return (id == WIDGET_VC_SHOOT && (TouchButtons & TouchShoot)) || (id == WIDGET_ENTER_TARGETING && (TouchButtons & TouchAim)) ||
+           (id == WIDGET_SPRINT && (TouchButtons & TouchSprint));
+}
+
+extern "C" void mc_samp_log(const char *format, ...)
+{
+    if (!LogShown)
+        return;
+    va_list a;
+    va_start(a, format);
+    printf("     [SAMP] ");
+    vprintf(format, a);
+    printf("\n");
+    va_end(a);
+}
