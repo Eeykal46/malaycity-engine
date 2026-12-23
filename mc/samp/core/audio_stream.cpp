@@ -477,15 +477,10 @@ void register_audio_stream_rpcs(RakClientInterface *k)
 
 float audio_stream_volume(float radio, bool use_position, bool has_ped, float d, float distance)
 {
-    if (!(radio > 0.0f))
+    if (!(radio > 0.0f) || (use_position && (!has_ped || !(d < distance))))
         return 0.0f;
-    if (radio > 1.0f)
-        radio = 1.0f;
-    if (!use_position)
-        return radio * 0.7f;
-    if (!has_ped || !(d < distance))
-        return 0.0f;
-    return radio * 0.8f * (1.0f - d / distance);
+    const float v = use_position ? radio * 0.8f * (1.0f - d / distance) : radio * 0.7f;
+    return v < 1.0f ? v : 1.0f;
 }
 
 bool audio_stream_active()

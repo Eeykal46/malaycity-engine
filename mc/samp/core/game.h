@@ -794,7 +794,7 @@ bool crime_report(const CrimeReport &r);  // RPC 112 radio polis. false = tiada 
 bool shop_name(const char *name);
 
 // ---- S17b audio stream RPC 41 / 42 (teras audio_stream.cpp; jambatan audio_out.cpp + sound_gta.cpp)
-float radio_volume();    // kuat radio dalam tetapan GTA, 0..1
+float radio_volume();    // faktor kuat radio dalam tetapan GTA: 0..1.56 (slider 0..100, lalai 80 = 1.25)
 bool menu_open();        // menu GTA (jeda, peta, tetapan) terbuka
 bool ped_position(float pos[3]);  // matriks ped sendiri (stream berkedudukan), false = ped tiada
 void radio_silence();    // setiap frame semasa stream: radio kenderaan GTA dihentikan

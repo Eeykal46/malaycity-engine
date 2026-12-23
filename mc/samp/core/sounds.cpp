@@ -16,6 +16,7 @@ namespace mcsamp
 namespace
 {
 constexpr uint32_t LoadLimitMs = 8000;  // bunyi misi yang tak siap dimuat selama ni dilupakan
+constexpr uint32_t HeliOff = 1000, HeliOn = 1001;  // GTA SOUND_DISABLE_HELI_AUDIO / SOUND_ENABLE_HELI_AUDIO
 
 enum class Mission
 {
@@ -26,7 +27,7 @@ enum class Mission
 Mission MissionState = Mission::None;
 uint32_t LoadTime;
 int32_t MissionId;
-bool Track, WeatherMuted;
+bool Track, WeatherMuted, HeliMuted;
 unsigned SoundLogs, CrimeLogs;
 
 bool log_ok(unsigned &count)
@@ -66,6 +67,11 @@ const char *play_sound(uint32_t id, float x, float y, float z)
     }
     if (id < 2000)
     {
+        // ada nombor yang mula lagu sampai dihentikan (1187 lagu juruterbang, 1097 lagu anugerah ...: muzik log masuk server biasa) dan
+        // 1000 / 1001 = bunyi helikopter mati / hidup: dipulihkan bila putus
+        Track = true;
+        if (id == HeliOff || id == HeliOn)
+            HeliMuted = id == HeliOff;
         game::sound_at((int32_t)id, x, y, z);
         return "sound";
     }
@@ -157,6 +163,9 @@ void sounds_reset()
 {
     if (MissionState != Mission::None || Track || WeatherMuted)
         stop_all();
+    if (HeliMuted)
+        game::sound_at((int32_t)HeliOn, 0.0f, 0.0f, 0.0f);
+    HeliMuted = false;
     SoundLogs = CrimeLogs = 0;
 }
 

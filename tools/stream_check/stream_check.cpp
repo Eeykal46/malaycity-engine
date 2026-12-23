@@ -438,6 +438,10 @@ void url_checks()
                                                   audio_stream_volume(1, true, true, 0, 0) == 0.0f &&
                                                   audio_stream_volume(1, true, true, NAN, 50) == 0.0f);
     check("volume: radio at half", near(audio_stream_volume(0.5f, false, false, 0, 0), 0.35, 0.001));
+    check("volume: phone slider at 80 (GTA factor 1.25)", near(audio_stream_volume(1.25f, false, false, 0, 0), 0.875, 0.001) &&
+                                                              near(audio_stream_volume(1.25f, true, true, 25, 50), 0.5, 0.001));
+    check("volume: phone slider at 100 stays at most 1", audio_stream_volume(1.5625f, false, false, 0, 0) == 1.0f &&
+                                                             audio_stream_volume(1.5625f, true, true, 0, 50) == 1.0f);
 }
 
 void decoder_checks()
@@ -803,6 +807,15 @@ void sound_checks()
     check("disconnect: server sounds stopped", count_log("FAKE music track stop") == 1 && !weather_sounds_muted());
     sounds_reset();
     check("disconnect: nothing twice", count_log("FAKE music track stop") == 1);
+    mark();
+    sound(1187);  // lagu yang main sampai dihentikan (muzik log masuk), 1000 = bunyi helikopter mati
+    sound(1000);
+    sounds_reset();
+    check("disconnect: music started by a script sound stops, helicopters are heard again",
+          count_log("FAKE music track stop") == 1 && count_log("FAKE sound 1001") == 1);
+    sound(1056);
+    sounds_reset();
+    check("disconnect: helicopters are left alone otherwise", count_log("FAKE sound 1001") == 1);
 
     auto crime = [](uint32_t in_vehicle, uint32_t model, uint32_t colour, uint32_t id, float x) {
         RakNet::BitStream bs;

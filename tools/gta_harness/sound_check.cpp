@@ -23,6 +23,7 @@
 #include "Code/Audio/AEVehicleAudioEntity.h"
 #include "Code/Audio/AEWeatherAudioEntity.h"
 #include "Code/Audio/AudioEngine.h"
+#include "Code/Audio/AudioTracks.h"
 #include "Code/Audio/PC/GameAudioEvents.h"
 #include "Code/Audio/PC/ScriptAudioEvents.h"
 #include "Code/Audio/PC/SoundBankSlots.h"
@@ -313,6 +314,12 @@ static void music()
     game::mission_track(0);
     frame(10);
     check(!Music.audible && !AudioEngine.IsAmbienceTrackActive(), "0 stops it");
+    game::sound_at(1187, 0.0f, 0.0f, 0.0f);
+    frame(5);
+    check(Music.audible && Music.id == AUDIO_TRACK_AMBIENCE_PLANE_AWARD, "script sound 1187 (login music of many servers) plays its track");
+    game::mission_track(0);  // sama masa putus sambungan
+    frame(10);
+    check(!Music.audible, "and is stopped the same way");
     // pintu #143 + #144: pek lagu tiada dalam data telefon
     Music.pack_missing = true;
     game::mission_track(147);
@@ -349,8 +356,8 @@ static tVehicleAudioSettings vehicle_with(int station)
 static void radio()
 {
     printf("---- vehicle radio during PlayAudioStreamForPlayer\n");
-    AEAudioHardware.SetMusicMasterScalingFactor(0.6f);
-    check(game::radio_volume() == 0.6f, "radio volume from the settings");
+    AudioEngine.SetMusicMasterVolume(80);  // slider GTA mobile 0..100, lalai 80
+    check(game::radio_volume() == 1.25f, "radio volume from the settings: %.2f", game::radio_volume());
     tVehicleAudioSettings car = vehicle_with(RS_COUNTRY), other = vehicle_with(RS_REGGAE), quiet = vehicle_with(RS_OFF);
     CAEVehicleAudioEntity::s_pVehicleAudioSettingsForRadio = &car;
     AudioEngine.StartRadio(&car);
