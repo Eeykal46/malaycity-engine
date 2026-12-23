@@ -95,6 +95,8 @@ void CPed::SetModelIndex(uint32 index)
     CAnimManager::AddAnimation((RpClump *)m_pRwObject, m_motionAnimGroup, ANIM_STD_IDLE);
 }
 
+static std::map<std::string, float> AnimSeconds;  // animasi yang bukan 1 saat, nama "kumpulan:id"
+
 static CAnimBlendHierarchy *hierarchy(const std::string &name)  // setiap nama satu animasi 1 saat
 {
     static std::map<std::string, CAnimBlendHierarchy *> all;
@@ -102,7 +104,7 @@ static CAnimBlendHierarchy *hierarchy(const std::string &name)  // setiap nama s
     if (!h)
     {
         h = new CAnimBlendHierarchy();
-        h->m_fTotalTime = 1.0f;
+        h->m_fTotalTime = AnimSeconds.count(name) ? AnimSeconds[name] : 1.0f;
         CAnimBlendSequence *track = new CAnimBlendSequence();  // tanpa bingkai kunci
         track->SetBoneTag(1);
         h->SetNumSequences(1);  // senarai kosong = task anggap animasi belum dimuat

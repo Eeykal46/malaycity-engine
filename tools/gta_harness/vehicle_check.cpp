@@ -21,6 +21,7 @@
 #include "Code/Audio/AEVehicleAudioEntity.h"
 #include "Code/Core/ModelIds.h"
 #include "Code/Core/Pad.h"
+#include "Code/Core/SurfaceTable.h"
 #include "Code/FrontEnd/Widget.h"
 #include "Code/ModelInfo/VehicleModelInfo.h"
 #include "Code/Peds/CivilianPed.h"
@@ -139,6 +140,10 @@ void CVehicleModelInfo::GetWheelPosn(int32 i, CVector &posn, bool)
     posn = CVector(i < 2 ? -0.9f : 0.9f, i == 0 || i == 2 ? 1.6f : -1.6f, -0.3f);
 }
 
+void CBike::ProcessRiderAnims(CPed *, CVehicle *, CRideAnimData *, tBikeHandlingData *, int16)  // tiada tulang
+{
+}
+
 void CPed::SetPedPositionInCar()  // model ujian tiada kedudukan kerusi
 {
     SetPosition(m_pMyVehicle->GetPosition());
@@ -222,6 +227,11 @@ void CAudioEngine::ReportWeaponEvent(int32, eWeaponType, CPhysical *)
 {
 }
 
+float SurfaceInfos_c::GetAdhesiveLimit(CColPoint &)  // data/surface.dat tiada: jalan tar kering
+{
+    return 1.0f;
+}
+
 static int Rounds;  // peluru senapang tetap
 void FireOneInstantHitRound(CVector *, CVector *, Int32)
 {
@@ -236,6 +246,7 @@ static tHandlingData *handling(int model, VehicleType type, tVehicleType id, flo
     mi->SetHandlingId(id);
     mi->m_wheelScale = mi->m_wheelScaleRear = 0.7f;
     mi->m_numDoors = 4;
+    mi->m_pStructure = new CVehicleModelInfo::CVehicleStructure();  // semua kedudukan 0 = titik lalai GTA
     mi->SetColModel(box_model(CVector(-1.0f, -2.5f, -0.5f), CVector(1.0f, 2.5f, 0.8f)), false);
     tHandlingData *h = mod_HandlingManager.GetPointer(id);
     memset((void *)h, 0, sizeof(*h));
@@ -736,6 +747,203 @@ static void spinning(const char *what, uint16_t id, int model, const mcsamp::Vec
     Sea = false;
 }
 
+// ---- kenderaan darat: tayar + suspensi GTA atas lantai, laluan lurus, bulatan, dan berhenti
+static const float FloorTop = 20.0f;
+static void make_ground(float x, float y, int across, int along)
+{
+    for (int i = 0; i < across; ++i)
+        for (int j = 0; j < along; ++j)
+            make_floor(x + 20.0f * i, y + 20.0f * j, FloorTop);
+}
+
+struct Path
+{
+    const char *name;
+    float speed;   // m/s
+    float radius;  // 0 = lurus
+    float stop_after;  // s, 0 = tak berhenti
+};
+
+static void at_time(const Path &p, float s, const CVector &start, CVector &pos, CVector &velocity, float &heading)
+{
+    const bool stopped = p.stop_after > 0.0f && s > p.stop_after;
+    if (stopped)
+        s = p.stop_after;
+    const float way = p.speed * s, v = stopped ? 0.0f : p.speed / 50.0f;
+    if (p.radius == 0.0f)
+    {
+        heading = 0.0f;
+        pos = start + CVector(0.0f, way, 0.0f);
+    }
+    else
+    {
+        heading = way / p.radius;
+        pos = start + CVector(-p.radius * (1.0f - std::cos(heading)), p.radius * std::sin(heading), 0.0f);
+    }
+    velocity = CVector(-std::sin(heading) * v, std::cos(heading) * v, 0.0f);
+}
+
+static void following(const char *what, uint16_t id, int model, const Path &p, float worst_away, float worst_angle, float worst_jump)
+{
+    const CVector start(1200.0f, 1010.0f, FloorTop + 1.5f);
+    CVehicle *v = spawn(id, model, start.x, start.y, start.z);
+    if (!v)
+    {
+        check(false, "%s: not created", what);
+        return;
+    }
+    v->m_nVehicleFlags.bEngineOn = true;
+    driver(1, id, start.x, start.y, start.z);
+    for (int i = 0; i < 90; ++i)  // jatuh ke atas tayar sendiri
+    {
+        begin_frame();
+        CWorld::Process();
+    }
+    const float ride = v->GetPosition().z;
+    const CVector origin(start.x, start.y, ride);
+    float total = 0.0f, most = 0.0f, angle_total = 0.0f, angle_most = 0.0f, jump = 0.0f, low = 0.0f;
+    int next = 0, n = 0;
+    uint32 seed = 11;
+    CVector last = v->GetPosition();
+    for (int t = 0; t < 6000; t += 16)
+    {
+        begin_frame();
+        CVector pos, velocity;
+        float heading;
+        if (t >= next)
+        {
+            seed = seed * 1103515245 + 12345;
+            next = t + 32 + (seed >> 16) % 17;  // 32..48 ms
+            at_time(p, t / 1000.0f, origin, pos, velocity, heading);
+            InCar d;
+            CMatrix m;
+            m.SetRotateZ(heading);
+            game::quat_from_matrix(m, d.qw, d.qx, d.qy, d.qz);
+            d.x = pos.x;
+            d.y = pos.y;
+            d.z = pos.z;
+            d.vx = velocity.x;
+            d.vy = velocity.y;
+            d.car_health = 1000.0f;
+            d.health = 100;
+            d.keys = velocity.Magnitude() > 0.0f ? 8 : 0;
+            d.lr = p.radius != 0.0f && velocity.Magnitude() > 0.0f ? (uint16_t)(int16_t)-40 : 0;
+            game::remote_incar(1, id, d);
+        }
+        game::remote_process();
+        CWorld::Process();
+        at_time(p, (t + 16) / 1000.0f, origin, pos, velocity, heading);
+        const CVector now = v->GetPosition();
+        if (t > 1000 && (p.stop_after == 0.0f || t < p.stop_after * 1000.0f || t > p.stop_after * 1000.0f + 1000.0f))
+        {
+            const CVector off = now - pos;
+            const float away = off.Magnitude2D();
+            total += away;
+            most = std::max(most, away);
+            low = std::max(low, std::fabs(off.z));
+            CMatrix m;
+            m.SetRotateZ(heading);
+            const float angle = angle_between(axes_of(v->GetMatrix()), axes_of(m));
+            angle_total += angle;
+            angle_most = std::max(angle_most, angle);
+            const CVector expected = velocity * 0.8f;  // 16 ms dalam unit 20 ms
+            jump = std::max(jump, (now - last - expected).Magnitude2D());
+            ++n;
+        }
+        last = now;
+    }
+    check(total / n < worst_away && most < worst_away * 2.0f && low < 0.25f, "%s, %s: average %.2f m away, at most %.2f m, height %.2f m",
+          what, p.name, total / n, most, low);
+    check(angle_total / n < worst_angle && angle_most < worst_angle * 2.0f && jump < worst_jump,
+          "    average %.1f degrees off, at most %.1f; biggest jerk %.2f m in a frame", angle_total / n, angle_most, jump);
+    game::remote_destroy(1);
+    game::vehicle_destroy(id);
+}
+
+// ---- lori + treler pemain lain: sync 200 lori dan 210 treler, pautan GTA sebenar
+static void trailer(const Path &p)
+{
+    const CVector start(1200.0f, 1040.0f, FloorTop + 1.5f);
+    CAutomobile *cab = (CAutomobile *)spawn(100, MODEL_LINERUN, start.x, start.y, start.z);
+    CAutomobile *t = (CAutomobile *)spawn(101, MODEL_ARTICT1, start.x + 8.0f, start.y - 6.0f, start.z);
+    cab->m_aCarNodes[CAR_MISC_A] = NULL;  // titik sambungan = belakang kotak
+    cab->m_nVehicleFlags.bEngineOn = true;
+    driver(1, 100, start.x, start.y, start.z);
+    for (int i = 0; i < 90; ++i)
+    {
+        begin_frame();
+        CWorld::Process();
+    }
+    check(game::vehicle_attach_trailer(100, 101) && t->m_pTowingVehicle == cab, "%s: trailer joined to his truck", p.name);
+    const float ride = cab->GetPosition().z;
+    const CVector origin(start.x, start.y, ride);
+    const float behind = dist(cab->GetPosition(), t->GetPosition()), height = t->GetPosition().z;
+    float most = 0.0f, total = 0.0f, jump = 0.0f;
+    int n = 0, loose = 0, next = 0;
+    CVector last = t->GetPosition();
+    float trailer_heading = 0.0f;
+    CVector real = origin + CVector(0.0f, -behind, 0.0f), real_before = real;
+    for (int t_ms = 0; t_ms < 6000; t_ms += 16)
+    {
+        begin_frame();
+        CVector pos, velocity;
+        float heading;
+        if (t_ms >= next)
+        {
+            next = t_ms + 40;
+            at_time(p, t_ms / 1000.0f, origin, pos, velocity, heading);
+            InCar d;
+            CMatrix m;
+            m.SetRotateZ(heading);
+            game::quat_from_matrix(m, d.qw, d.qx, d.qy, d.qz);
+            d.x = pos.x;
+            d.y = pos.y;
+            d.z = pos.z;
+            d.vx = velocity.x;
+            d.vy = velocity.y;
+            d.car_health = 1000.0f;
+            d.health = 100;
+            d.keys = 8;
+            game::remote_incar(1, 100, d);
+            game::TrailerSync s;
+            m.SetRotateZ(trailer_heading);
+            game::quat_from_matrix(m, s.qw, s.qx, s.qy, s.qz);
+            s.x = real.x;
+            s.y = real.y;
+            s.z = height;
+            s.vx = (real.x - real_before.x) / 0.8f;
+            s.vy = (real.y - real_before.y) / 0.8f;
+            game::vehicle_trailer_apply(101, s);
+        }
+        game::remote_process();
+        CWorld::Process();
+        // treler sebenar: ditarik titik belakang lori (jarak tetap ke lori)
+        at_time(p, (t_ms + 16) / 1000.0f, origin, pos, velocity, heading);
+        real_before = real;
+        const CVector pull = pos - real;
+        real = pos - pull * (behind / pull.Magnitude());
+        trailer_heading = std::atan2(-pull.x, pull.y);
+        loose += t->m_pTowingVehicle != cab;
+        const CVector now = t->GetPosition();
+        if (t_ms > 1000)
+        {
+            const float away = (now - real).Magnitude2D();
+            total += away;
+            most = std::max(most, away);
+            jump = std::max(jump, (now - last - (real - real_before)).Magnitude2D());
+            ++n;
+        }
+        last = now;
+    }
+    check(loose == 0, "    never let go (%d frames)", loose);
+    check(total / n < 1.0f && most < 1.6f && jump < 0.35f, "    average %.2f m away, at most %.2f m, biggest jerk %.2f m in a frame", total / n, most, jump);
+    game::vehicle_detach_trailer(100);
+    check(!t->m_pTowingVehicle && !cab->m_pVehicleBeingTowed, "    released when the server says so");
+    game::remote_destroy(1);
+    game::vehicle_destroy(100);
+    game::vehicle_destroy(101);
+}
+
 int main()
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
@@ -743,6 +951,8 @@ int main()
     start_game();
     Own->SetModelIndex(0);  // klump: task pemain main animasi bila masuk kenderaan
     CTimer::ms_fTimeStep = 50.0f / 60.0f;
+    CVehicleModelInfo::CVehicleStructure::m_pInfoPool =
+        new CPool<CVehicleModelInfo::CVehicleStructure, CVehicleModelInfo::CVehicleStructure>(64, "VehicleStruct");
     handling(MODEL_PACKER, VEHICLE_TYPE_CAR, VT_PACKER, 8000.0f, 48273.0f);
     handling(MODEL_ANDROM, VEHICLE_TYPE_PLANE, VT_ANDROM, 40000.0f, 500000.0f);
     handling(MODEL_CEMENT, VEHICLE_TYPE_CAR, VT_CEMENT, 5500.0f, 33187.0f);
@@ -753,6 +963,13 @@ int main()
     handling(MODEL_PREDATOR, VEHICLE_TYPE_BOAT, VT_PREDATOR, 2200.0f, 20210.0f);
     handling(MODEL_NRG500, VEHICLE_TYPE_BIKE, VT_NRG500, 400.0f, 200.0f);
     handling(MODEL_BMX, VEHICLE_TYPE_BMX, VT_BMX, 100.0f, 39.0f);
+    handling(MODEL_INFERNUS, VEHICLE_TYPE_CAR, VT_INFERNUS, 1400.0f, 2725.0f);
+    handling(MODEL_MONSTER, VEHICLE_TYPE_MONSTERTRUCK, VT_MONSTER, 5000.0f, 20000.0f);
+    handling(MODEL_QUAD, VEHICLE_TYPE_QUADBIKE, VT_QUADBIKE, 400.0f, 300.0f);
+    handling(MODEL_LINERUN, VEHICLE_TYPE_CAR, VT_LINERUN, 3800.0f, 19953.0f);
+    handling(MODEL_ARTICT1, VEHICLE_TYPE_TRAILER, VT_ARTICT1, 3800.0f, 30000.0f);
+    if (!getenv("MC_GROUND_ONLY"))
+    {
     moving_parts();
     own_parts();
     smoke_and_gear();
@@ -769,6 +986,24 @@ int main()
     spinning("Shamal flying straight", 72, MODEL_SHAMAL, {0.0f, 0.0f, 0.0f}, 0.5f);
     spinning("Police Maverick, turning 120 degrees a second", 73, MODEL_POLMAV, {0.0f, 0.0f, 120.0f}, 4.0f);
     spinning("Predator, turning 60 degrees a second", 74, MODEL_PREDATOR, {0.0f, 0.0f, 60.0f}, 3.0f);
+    }
+    printf("---- cars, motorcycles, bicycles and quads of other players on the ground (GTA physics, 60 FPS, a packet every 32-48 ms)\n");
+    make_ground(1100.0f, 1000.0f, 12, 12);
+    const Path straight = {"straight on at 90 km/h", 25.0f, 0.0f, 0.0f};
+    const Path circle = {"circle of 40 m at 54 km/h", 15.0f, 40.0f, 0.0f};
+    const Path stop = {"stops after 3 s", 15.0f, 0.0f, 3.0f};
+    uint16_t id = 80;
+    struct Kind
+    {
+        const char *name;
+        int model;
+    } kinds[] = {{"Infernus", MODEL_INFERNUS}, {"NRG-500", MODEL_NRG500}, {"BMX", MODEL_BMX}, {"Quad", MODEL_QUAD}, {"Monster", MODEL_MONSTER}};
+    for (const Kind &k : kinds)
+        for (const Path *p : {&straight, &circle, &stop})
+            following(k.name, id++, k.model, *p, 1.0f, 8.0f, 0.35f);
+    printf("---- truck and trailer of another player\n");
+    trailer(straight);
+    trailer(circle);
     printf("vehicle_check: %d checks failed\n", Failed);
     return Failed ? 1 : 0;
 }

@@ -44,6 +44,7 @@
 #include "Code/Task/TaskPlayer.h"
 #include "Code/Task/TaskTypes.h"
 #include "Code/Vehicles/Vehicle.h"
+#include "Code/Vehicles/WaterLevel.h"
 #include "Code/Weapons/Weapon.h"
 #include "Code/Weapons/WeaponInfo.h"
 
@@ -58,8 +59,11 @@ constexpr int Slots = 1004;               // MAX_PLAYERS 0.3.7
 constexpr float TeleportDistance = 4.0f;  // m: ped jauh dari kedudukan sync = terus pindah
 constexpr float MoveDistance = 0.6f;      // m: beza kecil = berdiri, pusing ikut sync
 constexpr float GoRadius = 0.5f;          // m: jejari sasaran task jalan
+constexpr float GoAhead = 3.0f;           // m: sasaran task jalan di depan dia, supaya task tak habis di tengah jalan
 constexpr float AirTeleportDistance = 6.0f;  // m: di udara / dalam air ped ikut laju sync; lebih jauh = terus pindah
 constexpr uint32 GroundCheckMs = 200;
+constexpr uint32 FloatMs = 150;
+constexpr float SwimDepth = 0.65f;
 constexpr uint32 SilentMs = 1000;  // tiada paket selama ni (lag, AFK): berdiri di kedudukan terakhir
 constexpr uint8_t SpecialDuck = 1;        // SPECIAL_ACTION_DUCK
 constexpr uint16_t KeyFire = 4, KeySprint = 8, KeyEnterExit = 16, KeyJump = 32, KeyAim = 128;
@@ -84,6 +88,7 @@ struct RemotePed
     bool ground = true;  // tanah di tempat dia sudah dimuat (disemak setiap GroundCheckMs)
     uint32 ground_ms = 0;
     uint32 hit_anim_until = 0;  // animasi kena tembak seterusnya (GTA pemain: 1.5 s / 2.5 s M4)
+    uint32 float_ms = 0;  // mula terapung di permukaan tanpa task berenang, 0 = tidak
 };
 RemotePed Remotes[Slots];
 
@@ -193,6 +198,14 @@ void go_to(CPed *ped, CTask *primary, const CVector &goal, eMoveState state)
                                                          CTaskManager::TASK_PRIORITY_PRIMARY, false);
 }
 
+void stop_going(CPed *ped)
+{
+    CTaskManager *tm = ped->GetPedIntelligence()->GetTaskManager();
+    CTask *primary = tm->GetTask(CTaskManager::TASK_PRIORITY_PRIMARY);
+    if (primary && primary->GetTaskType() == CTaskTypes::TASK_SIMPLE_GO_TO_POINT)
+        tm->SetTask(NULL, CTaskManager::TASK_PRIORITY_PRIMARY, false);
+}
+
 // S8c: pemain ni menumpang kenderaan (S12b: atau objek server, id 2000 + objek; client lama CRemotePlayer::
 // ProcessSurfing): ped diletak di matriks kenderaan / objek x
 // offset sync setiap frame, laju = laju kenderaan, arah ikut sync. Kolisi ped dimatikan semasa menumpang (client lama
@@ -226,10 +239,7 @@ bool surf_remote(uint16_t id, CPed *ped)
         r.surfing = true;
         ped->SetUsesCollision(false);
         // jalan / lari ke kedudukan sync lama dihentikan: ped berdiri atas kenderaan (task lalai berdiri)
-        CTaskManager *tm = ped->GetPedIntelligence()->GetTaskManager();
-        CTask *primary = tm->GetTask(CTaskManager::TASK_PRIORITY_PRIMARY);
-        if (primary && primary->GetTaskType() == CTaskTypes::TASK_SIMPLE_GO_TO_POINT)
-            tm->SetTask(NULL, CTaskManager::TASK_PRIORITY_PRIMARY, false);
+        stop_going(ped);
     }
     ped->SetPosition(pos);
     ped->SetMoveSpeed(v->m_vecMoveSpeed);
@@ -257,13 +267,51 @@ void place_at(CPed *ped, const CVector &target, float heading)
     ped->m_fDesiredHeading = heading;
 }
 
+// Di tanah GTA gerakkan ped ikut langkah animasinya, dan laju langkah tu tak pernah tepat sama dengan laju dia: pemain yang
+// berlari nampak sampai 3 m dari tempat dia, kemudian berjalan balik bila dia berhenti. Beza mendatar ditarik 10% setiap frame
+// 50 fps macam SA-MP PC (PC tulis laju ped; di sini GTA kira semula laju tu dari animasi, jadi kedudukan yang ditarik).
+void pull_to(CPed *ped, const CVector &target, float dist)
+{
+    if (dist < 0.02f || !ped->GetIsStanding())
+        return;
+    const float part = 1.0f - std::pow(0.9f, CTimer::GetTimeStep());
+    const CVector pos = ped->GetPosition();
+    ped->SetPosition(CVector(pos.x + (target.x - pos.x) * part, pos.y + (target.y - pos.y) * part, pos.z));
+}
+
+// GTA mula berenang hanya bila ped tenggelam 0.6 m (CPed::ProcessBuoyancy). Pemain yang masuk strim semasa sudah berenang laju
+// di permukaan (0.2 m) tak pernah sampai ke situ: ped terapung dan "berlari" atas air. Dia terapung = diturunkan sekali ke had
+// tu, GTA mula task berenang, dan kedudukannya kembali ke sync.
+void start_swimming(RemotePed &r, CPed *ped, const CVector &target, uint32 now)
+{
+    float level = 0.0f;
+    const bool floats = !ped->GetIsStanding() && ped->m_nPhysicalFlags.bIsInWater && std::fabs(r.sync.vz) < 0.02f &&
+                        CWaterLevel::GetWaterLevel(target.x, target.y, target.z, &level, true, NULL) &&
+                        level > target.z + 0.1f;
+    if (!floats)
+    {
+        r.float_ms = 0;
+        return;
+    }
+    if (!r.float_ms)
+        r.float_ms = now ? now : 1;
+    if (now - r.float_ms < FloatMs)
+        return;
+    r.float_ms = 0;
+    const CVector pos = ped->GetPosition();
+    ped->SetPosition(CVector(pos.x, pos.y, level - SwimDepth));
+}
+
 // Audit R4: pemain lain berenang. GTA beri ped skrip task berenang sendiri (CTaskComplexInWater); sasaran + gaya renang
 // ikut sync, kedudukan ditarik ke sync. Tanpa ni ped berenang ke mana-mana dan dilompatkan setiap 3 m.
-bool move_in_water(RemotePed &r, CPed *ped, const CVector &target, float dist, float dz, float heading)
+bool move_in_water(RemotePed &r, CPed *ped, const CVector &target, float dist, float dz, float heading, uint32 now)
 {
     CTask *task = ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_SWIM);
     if (!task)
+    {
+        start_swimming(r, ped, target, now);
         return false;
+    }
     const OnFoot &d = r.sync;
     ++r.water_frames;
     const bool jump_key = (d.keys & KeyJump) != 0;
@@ -429,7 +477,7 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         return;
     if (hold_over_missing_ground(r, ped, target, dist, dz, heading, now))
         return;
-    if (move_in_water(r, ped, target, dist, dz, heading) || move_in_air(r, ped, target, dist, dz, heading))
+    if (move_in_water(r, ped, target, dist, dz, heading, now) || move_in_air(r, ped, target, dist, dz, heading))
         return;
     if (dist > TeleportDistance || std::fabs(dz) > 3.0f)
     {
@@ -440,6 +488,7 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         ++r.teleports;
         return;
     }
+    pull_to(ped, target, dist);
     // S5 ApplyAnimation pada pemain ni: animasi dibiar habis / ClearAnimations; tiada task jalan yang menggantinya.
     // S5b angkat tangan / telefon sama (pemain lain R5 pun berdiri: task utama ganti kawalan)
     if (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM) ||
@@ -449,19 +498,18 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
     if (jump(id, ped))
         return;
     const float speed = std::sqrt(d.vx * d.vx + d.vy * d.vy) * 50.0f;
-    // S5c bidik: gerak strafe ikut task senjata (sasaran depan 0.2 s bila bergerak, macam go_to di bawah)
-    if (mcsamp::game::weapon_remote_strafe(
-            id, ped, speed > 0.5f ? CVector(target.x + d.vx * 10.0f, target.y + d.vy * 10.0f, target.z) : target, heading))
+    const bool moving = speed > 0.5f;
+    const float ahead = moving ? GoAhead * 50.0f / speed : 0.0f;
+    const CVector goal(target.x + d.vx * ahead, target.y + d.vy * ahead, target.z);
+    // S5c bidik: gerak strafe ikut task senjata
+    if (mcsamp::game::weapon_remote_strafe(id, ped, goal, heading))
         return;
     CTask *primary = ped->GetPedIntelligence()->GetTaskManager()->GetTask(CTaskManager::TASK_PRIORITY_PRIMARY);
-    if (speed > 0.5f)
+    if (moving)
     {
-        // bergerak: sasaran depan sedikit (0.2 s) supaya ped tak berhenti antara paket; jauh ketinggalan = laju satu
-        // tingkat lagi
-        eMoveState state = move_state(speed, d.keys);
-        if (dist > 2.0f)
-            state = faster(state);
-        go_to(ped, primary, CVector(target.x + d.vx * 10.0f, target.y + d.vy * 10.0f, target.z), state);
+        // jauh ketinggalan = laju satu tingkat lagi
+        const eMoveState state = move_state(speed, d.keys);
+        go_to(ped, primary, goal, dist > 2.0f ? faster(state) : state);
         return;
     }
     if (dist > MoveDistance)
@@ -470,7 +518,9 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         go_to(ped, primary, target, dist > 2.0f ? PEDMOVE_RUN : PEDMOVE_WALK);
         return;
     }
-    // berdiri dan dekat: pusing ikut arah sync (CPed::CalculateNewVelocity pusing ke m_fDesiredHeading)
+    // berdiri dan dekat: task jalan berhenti (task lalai = berdiri), pusing ikut arah sync (CPed::CalculateNewVelocity pusing
+    // ke m_fDesiredHeading)
+    stop_going(ped);
     ped->m_fDesiredHeading = heading;
 }
 }  // namespace
