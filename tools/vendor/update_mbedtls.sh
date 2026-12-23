@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bash, tools/vendor/update_mbedtls.sh, Linux (git, python3 + jinja2 + jsonschema, gcc, clang).
+# Bash, tools/vendor/update_mbedtls.sh, Linux x86-64 (git, python3 + jinja2 + jsonschema, gcc, clang + llvm).
 # Salin Mbed TLS (https audio stream, S19c) dari repo rasminya ke mc/samp/vendor/mbedtls: tag LTS 4.1.x dengan submodule,
 # fail jana sendiri, kemudian hanya fail .c yang ada isi dengan tetapan kita (mc_tls_config.h + mc_crypto_config.h) dan
 # header yang fail tu perlu di iOS, Android 32 / 64, Linux dan Windows. Folder diratakan: include/ (semua header awam) +
@@ -34,11 +34,27 @@ cd ../flat
 cp "$OUT/mc_tls_config.h" include/mbedtls/mbedtls_config.h
 cp "$OUT/mc_crypto_config.h" include/psa/crypto_config.h
 
-# fail .c yang ada isi: objek x86-64 bukan kosong (aesce.c = AES ARMv8, kosong di x86-64)
+# fail .c yang ada isi di sekurang-kurangnya satu CPU (aesce.c + chacha20_neon.c kosong di x86-64). ARM dikompil dengan header
+# glibc hos: saiz perkataan dipaksa, macam tools/compile_check/check_a64.sh
+for bits in 32 64; do
+  fake=../arm$bits; mkdir -p $fake/gnu $fake/bits
+  touch $fake/gnu/stubs-32.h $fake/gnu/stubs-hard.h
+  printf '#define __WORDSIZE %s\n#define __WORDSIZE_TIME64_COMPAT32 1\n#define __SYSCALL_WORDSIZE 64\n' $bits > $fake/bits/wordsize.h
+done
+HOST="-isystem /usr/include/x86_64-linux-gnu -isystem /usr/include"
+object() {  # object <x86_64|arm64|armv7> <fail>
+  case $1 in
+    x86_64) gcc -std=gnu11 -O2 -w -Iinclude -Isrc -c "$2" -o ../o/a.o;;
+    arm64) clang --target=aarch64-linux-gnu -isystem ../arm64 $HOST -std=gnu11 -O2 -w -Iinclude -Isrc -c "$2" -o ../o/a.o;;
+    armv7) clang --target=armv7a-linux-gnueabihf -mfpu=neon -isystem ../arm32 $HOST -std=gnu11 -O2 -w -Iinclude -Isrc -c "$2" -o ../o/a.o;;
+  esac
+}
 mkdir -p ../o; : > ../keep.txt
 for f in src/*.c; do
-  gcc -std=gnu11 -O2 -w -Iinclude -Isrc -c "$f" -o ../o/a.o
-  if [ "$(size ../o/a.o | tail -1 | awk '{print $1 + $2 + $3}')" -gt 40 ] || [ "$f" = src/aesce.c ]; then echo "$f" >> ../keep.txt; fi
+  for cpu in x86_64 arm64 armv7; do
+    object $cpu "$f"
+    if [ "$(llvm-size ../o/a.o | tail -1 | awk '{print $1 + $2 + $3}')" -gt 40 ]; then echo "$f" >> ../keep.txt; break; fi
+  done
 done
 # header yang dipakai di mana-mana platform (tanpa header sistem platform tu: ralat #error diabaikan, senarai tetap keluar)
 : > ../headers.txt

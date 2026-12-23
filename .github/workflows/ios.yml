@@ -135,8 +135,8 @@ jobs:
           if otool -L "$APP/MalayCity" | grep -q "OpenAL.framework"; then echo "::error::OpenAL.framework is still linked"; exit 1; fi
           # SA-MP (mc/samp): pintu dipaut, UI mcui + skrip suis SA-MP launcher dalam bundle
           test -f "$APP/assets/mcui/index.html" || { echo "::error::assets/mcui/index.html missing from MalayCity.app"; exit 1; }
-          # S6c: ikon panel kerusi butang G (ikon user: stereng = pemandu, kerusi = penumpang)
-          for f in i/wheel.png i/seat.png; do
+          # S6c: ikon panel kerusi butang G (ikon user: stereng = pemandu, kerusi = penumpang); S19c: akar sijil lagu https
+          for f in i/wheel.png i/seat.png ca/cacert.pem; do
             test -f "$APP/assets/mcui/$f" || { echo "::error::assets/mcui/$f missing from MalayCity.app"; exit 1; }
           done
           test -f "$APP/assets/shared/samp_settings.js" || { echo "::error::assets/shared/samp_settings.js missing"; exit 1; }

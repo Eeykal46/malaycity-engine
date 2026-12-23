@@ -548,6 +548,10 @@ static void camera_target()
     Car->m_pRwObject = (RwObject *)&atomic;
     check(game::camera_body(game::CameraBody::Vehicle, 3, body) && body.visible && std::fabs(body.radius - 2.8f) < 0.1f,
           "car on the screen, radius %.2f", body.radius);
+    game::ObjectPose pose;  // S19b /ctd: silang paksi ikut matriks entiti (muka ke utara)
+    check(game::camera_body_pose(game::CameraBody::Vehicle, 3, pose) && pose.pos[1] == 505.0f && pose.right[0] > 0.999f &&
+              pose.forward[1] > 0.999f && pose.up[2] > 0.999f && !game::camera_body_pose(game::CameraBody::Vehicle, 4, pose),
+          "/ctd axes: the car's own matrix");
     Car->m_pRwObject = NULL;
     place(Car, 500.0f, 530.0f, 20.5f, 0.0f, 0.0f);
     Car->m_pRwObject = (RwObject *)&atomic;

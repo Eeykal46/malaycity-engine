@@ -58,8 +58,8 @@ Taip `/s19` (~55 saat, jalan sendiri).
 | 2 | 40 baris chat, duit $1919, teks `all at once` dan label keluar serentak; tiada baris hilang (01 sampai 40) |
 | 3 | perlu telefon / PC kedua bernama `MC_Walker`: dia buka menu jeda, ikon merah keluar di kiri nama dia, hilang bila dia tutup menu |
 | 4 | **kau cuba** `/dl` (teks biru atas Sultan) dan `/ctd` (teks merah pada benda di tengah skrin); taip lagi = hilang |
-| 5 | radio internet beralamat `https` |
-| 6 | alamat `https` bersijil luput: senyap, tak apa-apa |
+| 5 | alamat `https` bersijil luput: senyap, tak apa-apa |
+| 6 | radio internet beralamat `https`, terus main (`/s17 stop` = henti) |
 
 Akhir: `[TEST S19] done`, lepas tu cuba `/timestamp`, `/fontsize 3`, `/fontsize 0`, `/nametagstatus`, `/audiomsg`, `/mem`, `/testdw`.
 Alamat kau sendiri: `/s17 https://...`. `/s19radio` = dua radio internet awam lewat `https`.

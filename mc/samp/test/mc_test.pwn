@@ -179,9 +179,9 @@
 // S19: peluru kena objek + arahan client + ikon AFK + lagu https. Taip /s19 (~55 s, jalan sendiri): tembak peti (objek server)
 // dan tong sampah (objek pemain) = OnPlayerWeaponShot jenis 3 / 4; 40 baris chat serentak + wang, label, teks skrin dalam satu
 // paket; MC_Walker berhenti hantar sync 5 saat = ikon jeda di kiri nama dia (telefon kedua: buka menu jeda; NPC laptop tiada
-// nametag); Sultan + peti di depan: taip /dl dan /ctd; radio https; pautan https bersijil luput (senyap, tiada apa rosak).
-// Kemudian cuba sendiri: /timestamp, /fontsize 3, /fontsize 0, /nametagstatus, /audiomsg, /mem, /testdw. /s19radio (~32 s) =
-// dua radio internet awam lewat https.
+// nametag); Sultan + peti di depan: taip /dl dan /ctd; pautan https bersijil luput (senyap, tiada apa rosak); radio https,
+// terus main sampai /s17 stop. Kemudian cuba sendiri: /timestamp, /fontsize 3, /fontsize 0, /nametagstatus, /audiomsg, /mem,
+// /testdw. /s19radio (~32 s) = dua radio internet awam lewat https.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
@@ -6752,23 +6752,22 @@ public TestS19Step(playerid, step)
         case 5:
         {
             EnablePlayerCameraTarget(playerid, 0);
-            PlayAudioStreamForPlayer(playerid, S19_RADIO);
-            S5bSay(playerid, "[TEST S19] step 5: internet radio with an https address");
-            delay = 10000;
+            PlayAudioStreamForPlayer(playerid, S19_EXPIRED);
+            S5bSay(playerid, "[TEST S19] step 5: an https address with an expired certificate: silent, nothing breaks");
+            delay = 4000;
         }
         case 6:
         {
-            PlayAudioStreamForPlayer(playerid, S19_EXPIRED);
-            S5bSay(playerid, "[TEST S19] step 6: an https address with an expired certificate: silent, nothing breaks");
-            delay = 4000;
+            PlayAudioStreamForPlayer(playerid, S19_RADIO);
+            S5bSay(playerid, "[TEST S19] step 6: internet radio with an https address");
+            delay = 10000;
         }
         default:
         {
-            StopAudioStreamForPlayer(playerid);
             S19Destroy(playerid);
             SetPVarInt(playerid, "s19", 99);
             SendClientMessage(playerid, COLOR_OK, "[TEST S19] done. Now try: /timestamp  /fontsize 3  /fontsize 0  /nametagstatus");
-            SendClientMessage(playerid, COLOR_OK, "[TEST S19] and: /audiomsg  /mem  /testdw");
+            SendClientMessage(playerid, COLOR_OK, "[TEST S19] and: /audiomsg  /mem  /testdw. The radio plays on: /s17 stop");
             printf("[TEST S19] done: id %d, all S19 steps sent by the server", playerid);
             return 1;
         }

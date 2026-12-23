@@ -69,7 +69,7 @@ on:
   workflow_dispatch:
     inputs:
       phase:
-        description: "Quick test of one phase only, e.g. s13; fuzz = only the fuzz job (empty = full test, ~40 min)"
+        description: "Quick test of one phase only, e.g. s13; fuzz / arm64 = only that job (empty = full test, ~40 min)"
         required: false
         default: ""
       sanitize:
@@ -83,9 +83,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # CPU telefon (arm64): teras, https (AES + ChaCha20 ARM dalam Mbed TLS) dan penyahkod bunyi pada ARM sebenar, tanpa server
+  arm64:
+    runs-on: ubuntu-24.04-arm
+    if: ${{ (inputs.phase == '' || inputs.phase == 'arm64') && !inputs.sanitize }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build test client samp_test on arm64
+        run: tools/net_test/build.sh
+      - name: Offline checks on arm64
+        run: tools/net_test/offline_checks.sh
+
   s1:
     runs-on: ubuntu-latest
-    if: ${{ inputs.phase != 'fuzz' }}
+    if: ${{ inputs.phase != 'fuzz' && inputs.phase != 'arm64' }}
     # S18 ambil ~41 min (bot Test_D ~33 min); 55 supaya fasa seterusnya (S19, S20) muat
     timeout-minutes: 55
     env:
@@ -96,53 +108,11 @@ jobs:
       - name: Build test client samp_test (Linux, RakNet -DNDEBUG like the phone build)
         env:
           SANITIZE: ${{ inputs.sanitize }}
-        run: |
-          set -o pipefail
-          mkdir -p build
-          export SAN=
-          if [ -n "$SANITIZE" ]; then SAN="-g -fsanitize=$SANITIZE"; fi
-          ls mc/samp/vendor/raknet/*.cpp mc/samp/vendor/raknet/SAMP/*.cpp | xargs -P4 -I{} sh -c \
-            'g++ -std=gnu++17 -O1 $SAN -funsigned-char -w -DNDEBUG -Imc/samp/vendor/compat -Imc/samp/vendor/raknet \
-               -c "{}" -o "build/rk_$(echo "{}" | tr / _).o"'
-          for c in mc/samp/core/*.cpp tools/net_test/*.cpp; do
-            g++ -std=gnu++17 -O1 $SAN -Wall -Wno-format-truncation -Imc/samp/include -Imc/samp/core \
-              -Imc/samp/vendor/raknet -Imc/samp/vendor/compat -c "$c" -o "build/mc_$(basename "${c%.cpp}").o"
-          done
-          # penyahkod Ogg Vorbis audio stream (S17b)
-          gcc -std=gnu11 -O1 $SAN -w -Imc/samp/vendor/xiph/include -c mc/samp/vendor/xiph/mc_vorbis.c -o build/vorbis.o
-          # TLS lagu https:// (S19c)
-          ls mc/samp/vendor/mbedtls/mc_tls.c mc/samp/vendor/mbedtls/src/*.c | xargs -P4 -I{} sh -c \
-            'gcc -std=gnu11 -O1 $SAN -w -Imc/samp/vendor/mbedtls/include -Imc/samp/vendor/mbedtls/src \
-               -c "{}" -o "build/tls_$(basename "{}" .c).o"'
-          g++ $SAN -o build/samp_test build/*.o -lpthread
-          ls -l build/samp_test
+        run: tools/net_test/build.sh
 
-      # Tanpa server, kes tepi yang urutan /s13 - /s15 tak sentuh: matematik paksi + RPC / sentuhan editor objek S13,
-      # pickup / checkpoint / ikon peta S14 (lebih 620 pickup, radar penuh, paket salah), peraturan PC dari audit S0-S14,
-      # zon geng (pemotongan radar), label 3D (lekatan, LOS, susun atur teks) + peraturan sempadan S15, setiap turutan
-      # RPC kamera / spectate S16 dan aktor + menu server S18 serta apa yang dibalas (atas game + sambungan palsu ujian
-      # fuzz), ikon AFK + arahan client + chatlog S19, audio stream S17 + S19c (radio + server rosak dalam ujian tu sendiri,
-      # server TLS OpenSSL dengan sijil betul dan salah, ~90 s masa sebenar)
       - name: Offline checks (object editor, pickups, map markers, audit rules, gang zones, 3D labels, world bounds, spectate, actors + menus, client commands, sounds + audio stream + https)
         if: ${{ !inputs.sanitize }}
-        run: |
-          mkdir -p offline
-          CORE=$(ls build/*.o | grep -v mc_samp_test.o)
-          for c in objedit_check/objedit_check objedit_check/rpc_check marker_check/marker_check audit_check/audit_check \
-              label_check/label_check stream_check/stream_check; do
-            g++ -std=gnu++17 -O1 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat \
-              -o "offline/$(basename "$c")" "tools/$c.cpp" $CORE -lpthread
-          done
-          # sambungan RakNet diganti yang palsu (fuzz_check.cpp): tanpa kilang RakNet sebenar
-          for c in spectate_check actor_check client_check; do
-            g++ -std=gnu++17 -O1 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat \
-              -o offline/$c tools/$c/$c.cpp $(echo "$CORE" | grep -v RakNetworkFactory) -lpthread
-          done
-          ./offline/objedit_check test
-          for c in rpc_check marker_check audit_check label_check spectate_check actor_check client_check "stream_check tools/stream_check/data"; do
-            ./offline/$c | grep "^PASS\|^FAIL\|checks failed"
-            test "${PIPESTATUS[0]}" -eq 0
-          done
+        run: tools/net_test/offline_checks.sh
 
       - name: Compile mc_test.pwn (PAWN 3.10.10 + samp-stdlib, same as the PAWN workflow)
         run: |
@@ -368,8 +338,8 @@ jobs:
           # S18 ~57 s: 5 aktor (kebal / boleh ditembak, animasi, nyawa 0, arah, kedudukan, dunia maya), GiveDamageActor +
           # sasaran 204 / 168, menu 2 lajur (baris mati), 12 baris, baca sahaja, sorok. Semakan: s18.client + s18.server.
           # S19 ~53 s: peluru kena objek (206 jenis 3 / 4), 40 baris + RPC lain serentak, MC_Walker berhenti 5 s (ikon AFK), /dl +
-          # /ctd, radio https lewat tls_server.py, sijil luput, arahan client, chatlog.txt. Semakan: s19.client + s19.walker +
-          # s19.server + s19.radio.
+          # /ctd, arahan client, chatlog.txt, sijil luput, radio https lewat tls_server.py yang masih main masa /q. Semakan:
+          # s19.client + s19.walker + s19.server + s19.radio.
           mkdir -p /tmp/mc_samp_test/Test_D/SAMP/fonts
           python3 -c "import sys; sys.stdout.buffer.write(b'\x00\x01\x00\x00' + bytes(range(256)) * 8 + b'\x7f')" \
             > /tmp/mc_samp_test/Test_D/SAMP/fonts/gtaweap3.ttf

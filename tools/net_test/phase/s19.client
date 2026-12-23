@@ -49,8 +49,10 @@ none:command sent: /dl
 chatlog:] Connected to {B9C9BF}MALAYCITY TEST S19
 chatlog:] [TEST S19] line 40 of 40 sent together
 chatlog:] NameTag Player Status: OFF
-# S19c: radio https (sijil disemak), pautan bersijil luput
+# S19c: pautan bersijil luput, radio https (sijil disemak) yang masih berbunyi masa /q
 log:https: 1 trusted root certificates loaded
 line:audio stream: 127.0.0.1 opened: MP3, radio, station |, TLS 1.3
 line:FAKE audio heard|tone 4
 line:no secure connection to 127.0.0.1: its certificate has expired (nothing played)
+order:its certificate has expired (nothing played)|, TLS 1.3
+log:audio stream stopped: disconnected
