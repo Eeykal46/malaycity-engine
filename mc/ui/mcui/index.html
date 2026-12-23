@@ -1849,7 +1849,8 @@ function noteFromSrv(o){
   }else if(k==='money'){var v=+o.v||0;h='<span class="'+(v<0?'rd':'g')+'">'+SVG_MONEY+'</span><b class="'+(v<0?'rd':'g')+'">'+money(v)+'</b><span class="sub">'+esc(clean(t))+'</span>'}
   else{
     var dot=k==='warn'?'dot w':'dot';
-    h='<span class="'+dot+'"></span><span>'+esc(clean(t))+'</span>'+(o.s?'<span class="sub">· '+esc(clean(o.s))+'</span>':'');
+    // tajuk lagu audio stream (S17) boleh panjang: teks kecil (stesen) mengecut dulu, lepas tu baru tajuk, dengan "…"
+    h='<span class="'+dot+'"></span><span class="t">'+esc(clean(t))+'</span>'+(o.s?'<span class="sub" style="flex-shrink:99999">· '+esc(clean(o.s))+'</span>':'');
   }
   pushNote({html:h,ms:ms,reply:o.r?String(o.r):'',cls:k==='err'?'err':''});
 }
