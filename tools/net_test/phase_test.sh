@@ -1,6 +1,6 @@
 #!/bin/bash
 # Bash, tools/net_test/phase_test.sh, Linux (CI .github/workflows/samp_test.yml, lepas langkah bina + server open.mp).
-# Uji SATU fasa sahaja (3-4 minit; ujian penuh ~33 minit): server open.mp + bot Test_D spawn, taip /<fasa>, /q. Kalau
+# Uji SATU fasa sahaja (3-5 minit; ujian penuh ~33 minit): server open.mp + bot Test_D spawn, taip /<fasa>, /q. Kalau
 # fail <fasa>.walker ada, bot kedua MC_Walker (berjalan dalam bulatan) masuk dulu dengan semakannya sendiri.
 # Jalankan dari CI: Actions > SA-MP test > Run workflow > phase = s13.
 #
@@ -26,16 +26,19 @@ for i in $(seq 60); do grep -q "Legacy Network started" server.log && break; sle
 grep -q "Legacy Network started" server.log || { cat server.log; exit 1; }
 
 rw=0
+BEFORE=3  # saat dari spawn sampai /<fasa>
 LOGS="server.log client_d.log"
 if [ -f "$DIR/phase/$PHASE.walker" ]; then
+  # ada MC_Walker = urutan S3 mc_test.pwn jalan sendiri 60 s lepas Test_D spawn (dunia maya 1, warna, skin): tunggu habis
+  BEFORE=66
   mapfile -t WALKER_ARGS < <(grep -v '^[#%]' "$DIR/phase/$PHASE.walker" | grep -v '^$')
-  ./build/samp_test 127.0.0.1 7777 MC_Walker $((WAIT + 20)) bot_spawn walk connected "${WALKER_ARGS[@]}" > client_w.log 2>&1 &
+  ./build/samp_test 127.0.0.1 7777 MC_Walker $((BEFORE + WAIT + 17)) bot_spawn walk connected "${WALKER_ARGS[@]}" > client_w.log 2>&1 &
   WALKER=$!
   LOGS="$LOGS client_w.log"
   sleep 3
 fi
 rd=0
-./build/samp_test 127.0.0.1 7777 Test_D $((WAIT + 45)) bot_spawn connected wait:3 "cmd:/$PHASE" "wait:$WAIT" cmd:/q \
+./build/samp_test 127.0.0.1 7777 Test_D $((BEFORE + WAIT + 42)) bot_spawn connected wait:$BEFORE "cmd:/$PHASE" "wait:$WAIT" cmd:/q \
   "${ARGS[@]}" > client_d.log 2>&1 || rd=$?
 if [ -n "${WALKER:-}" ]; then wait $WALKER || rw=$?; fi
 kill $SERVER 2>/dev/null
