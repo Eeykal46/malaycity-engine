@@ -282,6 +282,7 @@ PAWN bila ada server.
 | — | Had stor model GTA (pintu data `mc_model_limits.h`): ped 1000, atomik 20000, kenderaan 600; data `SAMP/` lebih had asal | asas | diuji | belum | belum | belum |
 | — | Pool ColModel 10150 → 50000 bila SA-MP ON (pintu #23 `mc_samp_enlarge_pool`): kolisi objek SA-MP `SAMPCOL.IMG` (crash 0x0 uji 9 Dis 23:15) | asas | diuji | belum | belum | belum |
 | — | Peta terbuka penuh (`CTheZones`) | asas | diuji | belum | belum | belum |
+| — | Crash yang pemain SA-MP / GTA laporkan di luar + permainan rawak (pintu #157 sampai #167, nod sektor 100000, `docs/KAJIAN_BUG.md`) | asas | siap | belum | belum | belum |
 | — | `ScriptCommand` lewat `CRunningScript` (tanpa alamat) | asas | diuji | belum | belum | belum |
 | — | Log `[SAMP]` dalam log.txt | asas | diuji | belum | belum | belum |
 | — | WebView lutsinar mcui (WKWebView) + jambatan `mcNative` / `MC.recv` | asas | diuji | belum | belum | belum |
@@ -762,6 +763,6 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 | — | /vw (arahan server (gamemode), bukan client) | arahan client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 | — | /logurls, /togobjlight, /cmpstat (arahan pembangun PC tanpa kesan dalam 0.3.7; dihantar ke server macam arahan biasa) | arahan client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 
-Jumlah: 315 baris (23 Dis malam: +1 kekunci F4, +1 alamat server; 23 Dis: 313, dikira semula dengan skrip, +1 lagu `https`, +1 `/testdw`, +1 arahan pembangun PC; 17 Dis: 294, kiraan lama 271 tak dikemas kini sejak S5; semakan SA-MP ori +10 baris, 2 baris S19 RCON ditanda siap S4; 9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod, +3 asas S1, +1 pool ColModel;
+Jumlah: 316 baris (24 Dis: +1 crash yang dilaporkan di luar; 23 Dis malam: +1 kekunci F4, +1 alamat server; 23 Dis: 313, dikira semula dengan skrip, +1 lagu `https`, +1 `/testdw`, +1 arahan pembangun PC; 17 Dis: 294, kiraan lama 271 tak dikemas kini sejak S5; semakan SA-MP ori +10 baris, 2 baris S19 RCON ditanda siap S4; 9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod, +3 asas S1, +1 pool ColModel;
 10 Dis: +2 notis pulau gaya launcher + status sambungan; S2: 3 kamera dari S16 dipindah, +1 mati asas, +5 asas).
 

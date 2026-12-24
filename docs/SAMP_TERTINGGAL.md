@@ -167,6 +167,12 @@ sebenar, diukur oleh `tools/gta_harness/*_check` (kod GTA sebenar, 60 FPS, paket
 Yang masih tinggal dari SA-MP asli: **`docs/KAJIAN_LUAR.md` A (K1-K8, kajian 24 Dis 08:53)**: kata laluan server awam, rangkaian IPv6 sahaja, numpad, sorok chat, huruf bukan
 Barat, pengawal Bluetooth, 0.3.DL, pautan `samp://`. Juga C5 pelayar senarai server dalam app (pilihan, tanya user), dan data yang user perlu letak (`SCRIPT.osw`, `gtaweap3.ttf`).
 
+## K. Kajian bug luar + permainan rawak (24 Dis 2026)
+
+Senarai penuh setiap laporan dan keadaan kita: **`docs/KAJIAN_BUG.md`**. Sembilan crash / game tersekat dibaiki (R1-R9), dua penjaga ditambah (R10, R11), semuanya dalam
+CI (`crash_check`, `monkey_check`), belum disahkan di telefon. Tinggal: E dalam fail tu (main lama di telefon, kesan penyembur api, dua pepijat PC yang belum disemak)
+dan D (beza kecil 60 FPS, bukan crash).
+
 ## H. Lagu `https://` (G5): SIAP dalam S19c (23 Dis 2026)
 
 **Cara jalan.** `mc/samp/core/http_stream.cpp`: `HttpUrl::tls`, port 443, redirect http ke https dan sebaliknya. Lepas TCP bersambung,

@@ -46,6 +46,9 @@ ped, kenderaan, objek dan senjata sahaja; tekstur, bunyi dan model sebenar hanya
 | Angkat perabot rumah (0x00593C6F) | Fungsi tu dimatikan bila SA-MP ON |
 | Kacamata malam pemain lain menukar skrin semua orang | Kesan tu hanya untuk task kacamata kita sendiri |
 | Penumpang turun = kereta kita berhenti | Kod turun kereta hanya brek kereta pemandu AI |
+| Letupan server menggegar skrin tak henti-henti sampai keluar | Kuat gegaran dihadkan (`r5_camera_shake`, `combat.cpp`), habis dalam beberapa saat |
+| Aksesori (topi, beg) menutup skop sniper | Objek tulang dikeluarkan dari dunia bila badan kita disorok kamera (`player_object_gta.cpp`) |
+| Objek bergerak lari kedudukan selepas game dijeda | Kedudukan dikira dari masa mula, bukan ditambah setiap frame (`objects.cpp`) |
 | Skimmer tak boleh terbang | Pintu #88 |
 | Jalan sambil bidik, tayar, burnout, badan kereta, bot, pancutan air, tolakan ped dan awan salah pada 60 FPS (MTA, SilentPatch, JPatch) | Pintu #85 sampai #93, #147, #148 |
 
@@ -60,8 +63,7 @@ brek bot lebih mengejut.
 - Client lain (GS-SAMP) pernah nampak bacaan model 2 sektor lebih besar dari penimbal, punca tak diketahui. Dalam kod kita jumlah bacaan sentiasa dihadkan.
 - Tapak peluru berpandu Area 51: GTA asal tembak pesawat kita di situ. Tak dapat disahkan SA-MP PC matikan atau tidak, jadi tak diubah.
 - Kesan penyembur api / pemadam api / cat pada 60 FPS (MTA kata hilang di PC pada FPS tinggi): kod nampak betul, tengok di telefon.
-- Senarai pepijat client PC yang belum disemak satu-satu: kaku lepas dibuang dari motosikal, objek dilekat di depan skop, treler separuh nampak lepas tukar dunia maya,
-  objek bergerak yang dijeda lari kedudukan, gegaran letupan jenis 2.
+- Dua pepijat client PC yang belum disemak: kaku lepas dibuang dari motosikal, treler separuh nampak lepas tukar dunia maya.
 
 ## F. Ulang sendiri
 

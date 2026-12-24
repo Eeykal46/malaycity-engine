@@ -2929,3 +2929,15 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Kurang (disemak dalam kod): K1 kata laluan server awam, K2 IPv4 sahaja, K3 numpad jalan kaki, K4 sorok chat, K5 huruf cp1252 sahaja, K6 pengawal tak diuji, K7 0.3.DL, K8 samp://.
 - Pelajaran: semakan protokol (RPC / paket) tak jumpa semua ni sebab semuanya di luar protokol: rangkaian, input, teks, launcher.
 - Seterusnya: dia pilih apa dulu; ujian build 169 masih berjalan.
+
+=== 24 Dec 2026 11:35 MYT | eeeykal46 (sambung) | kajian bug: apa yang pemain lapor, dan crash dalam app kita ===
+- User 09:20 (tepat): "kaji lebih dalam lagi pasal orang report bug game", 09:23 "dan buat game jadi crash".
+- Hasil: docs/KAJIAN_BUG.md (setiap laporan -> keadaan kita + pautan). Commit bbf14ef, pintu #157-#167 (167 pintu, 83 fail).
+- Dibaiki selepas diulang atas kod GTA sebenar: pintu garaj server, palang keretapi server, tag geng (senarai 150), objek besar (had 5000 -> 100000), satchel tanpa tuan,
+  mati selepas mendarat yang dipotong animasi, bot dipadam masa orang naik, Rhino hidung ke atas (game tersekat), pandang sisi masa kereta dipadam. Dua lori saling menarik: ditolak.
+- Alat baru: crash_check + monkey_check (tools/gta_harness), dalam CI "GTA code". 500 permainan rawak 8000 frame tanpa crash; 20 pusingan, ingatan kekal 19.8 MB.
+- Pelajaran 1: permainan rawak jumpa benda yang membaca kod tak jumpa (Rhino, bot). Benda yang dipadam mesti diisi sampah, kecuali tiga medan yang GTA sendiri baca selepas padam.
+- Pelajaran 2: separuh daripada "crash" pertama datang dari alat ujian (jadual senjata kosong, offset pintu sama, titik penyambung di 0,0,0). Cari punca sebelum percaya.
+- Belum disahkan di telefon. Belum pasti: main lama di telefon, kesan penyembur api 60 FPS, tapak peluru berpandu Area 51 (SA-MP PC tak diketahui).
+- CI bbf14ef: iOS 51500699845 (build 170, IPA 17734330312, dSYM 17733936951, unit gagal 0), GTA code 51500699856.
+- Seterusnya: jawapan user untuk build 170; dia belum jawab pilihan K1-K4 (docs/KAJIAN_LUAR.md).

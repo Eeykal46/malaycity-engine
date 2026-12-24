@@ -46,10 +46,11 @@ server + gambar skrin. Untuk asingkan punca: benda yang sama pada server ujian k
 | 24 Dis 03:03 | build 162 (`e4f971c`) | **Gambar keluar** (`picture: 15 of 15 points lit`), 60 FPS, memori ≤ 378 MB, tiada crash dalam 3 kali main (log dia 04:27). Pilih kelas, spawn, kenderaan, tembak, textdraw, objek, label 3D jalan | Selain di atas: teks chat 1.6 kali terlalu besar, butang GTA + launcher di bawah takuk |
 | 24 Dis 04:27 | build 162 | Titik pemain di radar kuning / merah, bukan warna dia. Putus bila app ditinggalkan. Nak kenderaan macam Thunder SAMP (Packer, asap pesawat, berdiri atas kereta) | Semua dibaiki (`3919ead` sampai `66cdfdd`), senarai: `docs/SAMP_TERTINGGAL.md` J |
 | 24 Dis 07:00 | build 169 (`66cdfdd`) diberi | tunggu jawapan user | |
+| 24 Dis 11:35 | build 170 (`bbf14ef`) diberi: 169 + pembaikan crash (`docs/KAJIAN_BUG.md`) | tunggu jawapan user | |
 
 Nombor app seterusnya dan jawapan user: tambah baris di sini.
 
-## Pusingan 3: apa yang patut dicuba dalam build 169
+## Pusingan 3: apa yang patut dicuba dalam build 170
 
 | # | Buat | Patut nampak |
 |---|---|---|
@@ -61,5 +62,7 @@ Nombor app seterusnya dan jawapan user: tambah baris di sini.
 | F | Naik Packer / forklift / Andromada / lori simen: butang hidraulik GTA. Naik Stuntplane / Cropduster: panel kekunci > **2** | Rampa naik turun, asap keluar; kawan nampak sama |
 | G | Naik kapal terbang beroda lipat (Shamal, Hydra): kekunci **2** | Roda pendaratan naik / turun |
 | H | Tengok bot dan pesawat pemain lain bergerak laju | Licin, tak tersangkut |
+| I | Main lama di server yang ramai (30 minit atau lebih) | Tiada crash. Kalau app tertutup sendiri: `crash.txt` |
+| J | Kalau ada flamethrower, pemadam api atau tin cat: sembur | Api / buih / cat nampak sepanjang butang ditekan |
 
 Lepas user kata OK: tukar `siap` jadi `diuji` dalam `docs/SENARAI_SAMP.md`, tick `docs/PELAN_FASA.md`.
