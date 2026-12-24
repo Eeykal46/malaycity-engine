@@ -17,7 +17,6 @@
 #include "Code/Task/TaskCar.h"
 #include "Code/Task/TaskCarUtils.h"
 #include "Code/Task/TaskManager.h"
-#include "Code/Vehicles/VehicleAnimGroupData.h"
 #include "Code/Vehicles/WaterLevel.h"
 
 #include <chrono>
@@ -524,25 +523,13 @@ int main()
     // BMX: GTA menolak basikal selepas 1/3 saat animasi naik (BMX_PUSHOFF_*), jadi panjang animasi tu penting
     for (int id : {ANIM_VEH_GETIN_FRONT_LHS, ANIM_VEH_GETIN_FRONT_RHS})
         AnimSeconds[std::to_string(ANIM_VEH_STD) + ":" + std::to_string(id)] = 0.5f;
-    const float never[] = {99999.0f, 99999.0f, 99999.0f, 99999.0f, 99999.0f}, from[] = {0.2f, 0.2f, 0.2f, 0.2f}, to[] = {0.6f, 0.6f, 0.6f, 0.6f};
-    for (CVehicleAnimGroup &g : CVehicleAnimGroupData::m_vehicleAnimGroups)
-    {
-        g.Set(ANIM_VEH_STD, ANIM_VEH_STD, 0, 0, never, from, to);
-        for (CVector &o : g.m_offsets)
-            o = CVector(0.8f, 0.0f, 0.0f);  // pintu 0.8 m dari kerusi
-    }
     handling(MODEL_PREMIER, VEHICLE_TYPE_CAR, VT_PREMIER, 1600.0f, 3921.0f);
     handling(MODEL_NRG500, VEHICLE_TYPE_BIKE, VT_NRG500, 400.0f, 200.0f);
     handling(MODEL_BMX, VEHICLE_TYPE_BMX, VT_BMX, 100.0f, 39.0f);
     handling(MODEL_QUAD, VEHICLE_TYPE_QUADBIKE, VT_QUADBIKE, 400.0f, 300.0f);
     for (int model : {MODEL_NRG500, MODEL_BMX, MODEL_QUAD})
         CModelInfo::GetModelInfo(model)->SetColModel(box_model(CVector(-0.35f, -0.9f, -0.4f), CVector(0.35f, 0.9f, 0.4f)), false);
-    for (int model : {MODEL_PREMIER, MODEL_NRG500, MODEL_BMX, MODEL_QUAD})
-    {
-        CVehicleModelInfo *mi = (CVehicleModelInfo *)CModelInfo::GetModelInfo(model);
-        mi->m_pStructure->m_positions[VEHICLE_FRONTSEAT_POSN] = CVector(0.45f, 0.2f, 0.1f);
-        mi->m_pStructure->m_positions[VEHICLE_BACKSEAT_POSN] = CVector(0.45f, -0.7f, 0.1f);
-    }
+    seats({MODEL_PREMIER, MODEL_NRG500, MODEL_BMX, MODEL_QUAD});
     printf("---- a car standing still\n");
     gets_in("driver", MODEL_PREMIER, 0);
     gets_in("front passenger", MODEL_PREMIER, 1);

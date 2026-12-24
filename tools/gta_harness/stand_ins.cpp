@@ -74,6 +74,19 @@ RwV3d *RwV3dTransformPoints(RwV3d *out, const RwV3d *in, RwInt32 n, const RwMatr
     return out;
 }
 
+RwMatrix *RwMatrixCreate()
+{
+    RwMatrix *m = (RwMatrix *)calloc(1, sizeof(RwMatrix));
+    m->right.x = m->up.y = m->at.z = 1.0f;
+    return m;
+}
+
+RwBool RwMatrixDestroy(RwMatrix *m)
+{
+    free(m);
+    return TRUE;
+}
+
 // Tiada rangka (model): semua tulang = tengah ped
 void CPed::GetBonePosition(RwV3d &out, uint32, bool)
 {

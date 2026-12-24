@@ -184,6 +184,11 @@ bool vehicle_attach_trailer(uint16_t cab, uint16_t trailer)
     CVehicle *v = vehicle_of(cab), *t = vehicle_of(trailer);
     if (!v || !t || v == t)
         return false;
+    // kenderaan yang sedang menarik kita (terus atau lewat treler lain) tak boleh kita tarik: penyambung GTA saling menolak
+    // sampai kedua-duanya melantun lebih 100 meter sesaat
+    for (CVehicle *ahead = v->m_pTowingVehicle; ahead; ahead = ahead->m_pTowingVehicle)
+        if (ahead == t)
+            return false;
     if (t->m_pTowingVehicle && t->m_pTowingVehicle != v)
         break_tow(t);  // treler sedang ditarik kenderaan lain
     if (v->m_pVehicleBeingTowed && v->m_pVehicleBeingTowed != t)

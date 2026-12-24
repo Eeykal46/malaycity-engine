@@ -1,6 +1,14 @@
 --- a/src/Code/FrontEnd/Radar.cpp
 +++ b/src/Code/FrontEnd/Radar.cpp
-@@ -2209,6 +2209,7 @@
+@@ -1241,6 +1241,7 @@
+ 
+ void CRadar::CalculateCachedSinCos()
+ {
++    if (TheCamera.GetLookDirection() != LOOKING_FORWARD && !TheCamera.Cams[TheCamera.ActiveCam].CamTargetEntity) return;
+     CVector OriginalFrontVect;
+     float OriginalHeadingAngle = 0.0f;
+ 
+@@ -2209,6 +2210,7 @@
  {
      static CRect rect;
  

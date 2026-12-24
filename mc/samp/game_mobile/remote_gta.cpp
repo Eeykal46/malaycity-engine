@@ -940,11 +940,24 @@ bool remote_die(uint16_t id)
     return true;
 }
 
+// Lompat yang diganti task lain masa ped mendarat (animasi server, naik kenderaan) tinggalkan bendera mendarat: GTA anggap dia
+// belum terkawal (api dan gas tak kena dia), dan crash masa dia mati (CPed::PlayFootSteps baca task mendarat yang tiada)
+static void landing_done(CPed *ped)
+{
+    if (!ped || !ped->m_nPedFlags.bIsLanding)
+        return;
+    CPedIntelligence *in = ped->GetPedIntelligence();
+    CTask *task = in->GetTaskActiveSimplest();
+    if (!in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_JUMP) && (!task || task->GetTaskType() != CTaskTypes::TASK_SIMPLE_LAND))
+        ped->m_nPedFlags.bIsLanding = false;
+}
+
 void remote_process()
 {
     const uint32 now = now_ms();
     blip_sizes_after_map();
     head_look_local(now);
+    landing_done(FindPlayerPed(-1));
     for (int i = 0; i < Slots; ++i)
     {
         RemotePed &r = Remotes[i];
@@ -957,6 +970,7 @@ void remote_process()
             r.handle = -1;
             continue;
         }
+        landing_done(ped);
         if (r.dead)  // S9a: mayat: tiada gerak / task sampai strim semula (remote_create)
             continue;
         if (rc_driver(ped) != r.rc_hidden)

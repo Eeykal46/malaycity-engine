@@ -1,6 +1,14 @@
 --- a/src/Code/Objects/Object.cpp
 +++ b/src/Code/Objects/Object.cpp
-@@ -650,6 +650,7 @@
+@@ -144,6 +144,7 @@
+ 
+     RemoveFromControlCodeList();
+ 
++    if (m_pRelatedDummy)
+     if (GetModelIndex() == MI_TRAINCROSSING1)
+     {
+         CVector posn = m_pRelatedDummy->GetPosition();
+@@ -650,6 +651,7 @@
  
      if (m_pAttachToEntity == NULL)
          m_lightingFromCollision = CColTriangle::CalculateLighting(m_storedCollisionLighting, 0.5f);
@@ -8,7 +16,7 @@
  
      if (GetRwObject() && RwObjectGetType(GetRwObject()) == rpCLUMP && m_nObjectFlags.bFadeOut)
      {
-@@ -700,7 +701,9 @@
+@@ -700,7 +702,9 @@
          }
      }
  
@@ -18,3 +26,11 @@
  }
  
  void CObject::SpecialEntityPreCollisionStuff(CPhysical *pPhysical, bool bDoingShift, bool &bSkipTestEntirely,
+@@ -1036,6 +1040,7 @@
+                 m_nObjectFlags.bTrainNearby = true;
+         }
+ 
++        if (m_pRelatedDummy)
+         if (GetModelIndex() == MI_TRAINCROSSING1)
+         {
+             CVector posn;

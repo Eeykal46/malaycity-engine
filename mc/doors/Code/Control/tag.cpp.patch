@@ -1,0 +1,18 @@
+--- a/src/Code/Control/tag.cpp
++++ b/src/Code/Control/tag.cpp
+@@ -34,6 +34,7 @@
+ 
+ void CTagManager::AddTag(CEntity *pEntity)
+ {
++    if (mc_samp_on() && !pEntity->GetIsTypeBuilding()) return;
+     ms_tagDesc[ms_numTags].m_pEntity = pEntity;
+     ms_tagDesc[ms_numTags].m_alpha = 0;
+     ms_numTags++;
+@@ -48,6 +49,7 @@
+             return &ms_tagDesc[i];
+     }
+ 
++    { static TagDesc none; none.m_alpha = 0; return &none; }
+     return NULL;
+ }
+ 

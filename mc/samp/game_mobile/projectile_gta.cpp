@@ -83,6 +83,14 @@ CVector hand_point(CPed *ped, CWeaponInfo *wi)
     return p;
 }
 
+// macam CProjectileInfo::RemoveDetonatorProjectiles: GTA buang objeknya dalam CWorld::Process seterusnya
+void take_away(CProjectileInfo *info, CProjectile *proj)
+{
+    info->m_bProjectileActive = false;
+    info->RemoveFXSystem(false);
+    proj->m_nFlags.bRemoveFromWorld = true;
+}
+
 CVehicle *hs_vehicle(const Arms &a)
 {
     return a.hs_ref >= 0 ? CPools::GetVehicle(a.hs_ref) : NULL;
@@ -327,10 +335,20 @@ void projectile_throw_control(uint16_t id, CPed *ped, bool ready)
     a.thrown = true;
 }
 
-void projectile_cleanup(uint16_t id)
+// Satchel dia dibuang sekali dengan ped dia. GTA baca tuan satchel setiap frame selepas 2 saat (tuan tiada = crash, pintu
+// CProjectileInfo::Update), dan satchel tak pernah meletup sendiri: 32 yang tertinggal = tiada siapa boleh baling lagi.
+void projectile_cleanup(uint16_t id, CPed *ped)
 {
     if (id < Slots)
         A[id] = Arms();
+    for (int32 i = 0; ped && i < MAX_PROJECTILES; ++i)
+    {
+        CProjectileInfo *info = CProjectileInfo::GetProjectileInfo(i);
+        CProjectile *proj = CProjectileInfo::ms_apProjectile[i];
+        if (info->m_bProjectileActive && info->m_eProjectileType == WEAPONTYPE_REMOTE_SATCHEL_CHARGE && proj &&
+            info->m_pEntProjectileOwner == (CEntity *)ped)
+            take_away(info, proj);
+    }
 }
 }  // namespace game
 }  // namespace mcsamp
@@ -351,9 +369,7 @@ extern "C" int mc_samp_detonate(void *user)
             continue;
         CExplosion::AddExplosion(NULL, info->m_pEntProjectileOwner, EXP_TYPE_GRENADE, proj->GetPosition(), 0, true,
                                  -1.0f, false);
-        info->m_bProjectileActive = false;
-        info->RemoveFXSystem(false);
-        proj->m_nFlags.bRemoveFromWorld = true;
+        take_away(info, proj);
     }
     return 1;
 }

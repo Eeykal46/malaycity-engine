@@ -2,7 +2,8 @@
 # dan tanpa fail data game (tools/gta_harness/run.sh): kamera + spectate S16, bunyi + radio + radio polis S17, aktor S18
 # (fizik, rosak, mati, lantai yang lambat muncul), warna + saiz titik pemain di radar, kenderaan berfungsi khas pemain lain
 # (rampa, asap, roda pendaratan, lampu suluh, bot, putaran pesawat, treler), dan berapa jauh pemain lain (jalan kaki, berenang,
-# memandu) di skrin kita dari tempat dia yang sebenar. Selain tu keluaran audio stream S17b atas OpenAL Soft game yang campur
+# memandu) di skrin kita dari tempat dia yang sebenar, crash yang pemain laporkan di luar (docs/KAJIAN_BUG.md) dan 60 permainan
+# rawak. Selain tu keluaran audio stream S17b atas OpenAL Soft game yang campur
 # bunyi ke memori (tools/audio_out_check).
 name: GTA code
 
@@ -69,6 +70,12 @@ jobs:
 
       - name: surf_check (standing and walking on moving server objects)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" surf_check
+
+      - name: crash_check (crashes that SA-MP and GTA players reported, each one repeated)
+        run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" crash_check
+
+      - name: monkey_check (60 random games - anything a server can send, at any moment)
+        run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" monkey_check
 
       - name: audio_out_check (audio stream through the game's own OpenAL Soft, mixed into memory)
         run: tools/audio_out_check/run.sh "$RUNNER_TEMP/audio_out"

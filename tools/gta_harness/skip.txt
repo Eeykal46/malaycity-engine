@@ -16,3 +16,6 @@ CReferences::RemoveReferencesToPlayer(
 CColStore::RequestCollision(
 CColStore::HasCollisionLoaded(
 CStreaming::LoadSceneCollision(
+CPedIK::PointGunInDirection(
+CPedIK::PitchForSlope(
+CPedIK::RotateTorsoForArm(

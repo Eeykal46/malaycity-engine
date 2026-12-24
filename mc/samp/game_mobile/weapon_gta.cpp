@@ -796,7 +796,7 @@ void weapon_remote_cleanup(uint16_t id, CPed *ped)
     if (ped)
         end_gun(ped);
     Guns[id] = Gun();
-    projectile_cleanup(id);  // S9f
+    projectile_cleanup(id, ped);  // S9f
 }
 
 void remote_driveby(uint16_t id, bool want, bool has_point, float x, float y, float z, bool firing)

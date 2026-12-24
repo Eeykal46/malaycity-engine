@@ -353,8 +353,11 @@ extern "C" void mc_samp_enlarge_pool(void)
     enlarge(CPools::ms_pColModelPool, 50000, "ColModel", "SA-MP object collision");
     enlarge(CPools::ms_pObjectPool, 3000, "Objects", "server objects, like R5");
     enlarge(CPools::ms_pPtrNodeSingleLinkPool, 100000, "PtrNode SingleLink", "world sector lists, like R5");
-    enlarge(CPools::ms_pPtrNodeDoubleLinkPool, 8000, "PtrNode DoubleLink", "world sector lists, like R5");
-    enlarge(CPools::ms_pEntryInfoNodePool, 5000, "EntryInfoNode", "world sector entries, like R5");
+    // R5: 8000 + 5000. Objek 180 x 180 m masuk 36 sektor, jadi 140 objek besar sahaja sudah penuh, dan GTA tulis pada nod NULL
+    // (open.mp "Crash addresses" 0x00544BC8, antara crash paling kerap). 100000 = 2000 objek server yang semuanya sebesar tu;
+    // bahagian kolam yang belum dipakai tak ambil ingatan telefon
+    enlarge(CPools::ms_pPtrNodeDoubleLinkPool, 100000, "PtrNode DoubleLink", "world sector lists of server objects");
+    enlarge(CPools::ms_pEntryInfoNodePool, 100000, "EntryInfoNode", "world sector entries of server objects");
     enlarge(CPools::ms_pBuildingPool, 20000, "Buildings", "like R5");
     enlarge(CPools::ms_pDummyPool, 4000, "Dummys", "like R5");
     enlarge(CPools::ms_pVehiclePool, 710, "Vehicles", "server vehicles, like R5");

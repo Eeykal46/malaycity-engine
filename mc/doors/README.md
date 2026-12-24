@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (156 pintu, 81 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan 24 Dis 2026)
+## Senarai pintu (167 pintu, 83 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026)
 
 Asas SA-MP:
 
@@ -409,6 +409,24 @@ Berdiri atas kenderaan / objek yang bergerak, tepat di tempatnya macam SA-MP PC 
 | # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 156 | `Code/Core/World.cpp` (fail sama dengan pintu #26 + #41 + #44 + #108) | `CWorld::Process`, selepas `ProcessAttachedEntities()` | `mc_samp_after_physics();` | Kenderaan dan objek sudah di tempat baru frame ni: kita dan pemain lain yang berdiri di atasnya diletak semula ikut offset (tempat hook PC A 0x100A4990). Tanpa ni pemain lain tertinggal 0.3 m pada 36 km/j dan 0.8 m pada 90 km/j. SA-MP OFF: pulang terus. |
+
+Crash yang pemain SA-MP / GTA laporkan di luar dan juga ada dalam kod GTA kita (24 Dis 2026; `docs/KAJIAN_BUG.md`, ujian
+`tools/gta_harness/crash_check.cpp` + `monkey_check.cpp`). Pintu tanpa `mc_samp_on()` hanya kena bila GTA asal akan crash, jadi SA-MP
+OFF tak berubah:
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 157 | `Code/Peds/Ped.cpp` (fail sama dengan pintu ped lain) | `CPed::PlayFootSteps`, baris pertama | `if (!GetPedIntelligence()->GetTaskActiveSimplest() \|\| !RpAnimBlendClumpGetFirstAssociation((RpClump *)m_pRwObject)) return;` | Pemain mati selepas lompatannya dipotong (animasi server, naik kereta): GTA baca task mendarat yang sudah tiada. Bendera mendarat yang tertinggal pun dipadam (`remote_gta.cpp` `landing_done`) |
+| 158 | `Code/Control/garages.cpp` | `CObject::ProcessGarageDoorBehaviour`, baris pertama | `if (!m_pRelatedDummy) return;` | Objek server dengan model pintu garaj berhampiran garaj GTA (0x0044A503): tiada dummy peta. Pintu server duduk diam di tempatnya |
+| 159 | `Code/Objects/Object.cpp` | `CObject::~CObject` | `if (m_pRelatedDummy)` | Palang keretapi (`traincross1`) yang dibuat server: crash bila dibuang |
+| 160 | `Code/Objects/Object.cpp` | `CObject::ProcessTrainCrossingBehaviour` | `if (m_pRelatedDummy)` | Palang yang sama: crash bila keretapi lalu |
+| 161 | `Code/Control/tag.cpp` | `CTagManager::AddTag`, baris pertama | `if (mc_samp_on() && !pEntity->GetIsTypeBuilding()) return;` | Objek 1490, 1524 sampai 1531 (tag geng): senarai 150 tempat GTA tak pernah dikosongkan, jadi objek ke-51 server menulis ke ingatan lain (0x0049CD77). Cat hanya kena tag peta GTA, jadi objek server tak perlu masuk senarai |
+| 162 | `Code/Control/tag.cpp` | `CTagManager::FindTagDesc`, sebelum `return NULL` | `{ static TagDesc none; none.m_alpha = 0; return &none; }` | Tag yang tak ada dalam senarai = belum dicat, bukan penunjuk kosong |
+| 163 | `Code/Weapons/ProjectileInfo.cpp` | `CProjectileInfo::Update` | `if (pProjInfo->m_pEntProjectileOwner)` | Satchel yang tuannya keluar server atau jauh: crash 2 saat selepas dibaling. Satchel dia dibuang sekali dengan ped dia (`projectile_gta.cpp`) |
+| 164 | `Code/Task/TaskCar.cpp` (fail sama dengan pintu bopping) | `CTaskComplexEnterBoatAsDriver::ControlSubTask` | `if (!m_pTargetVehicle) return NULL;` | Bot dipadam server masa seseorang berjalan ke stereng |
+| 165 | `Code/Vehicles/Automobile.cpp` | `CAutomobile::ProcessSuspension` | `if (mc_samp_on() && aWheelOffsets[i].Magnitude() > GetColModel().GetBoundRadius() + 5.0f) aWheelOffsets[i] = CVector(0.0f, 0.0f, 0.0f);` | Rhino yang mendarat hidung ke atas selepas server memindahkannya: daya roda tengah dikira dengan titik sentuh di tempat lama, kereta kebal terpelanting tanpa had dan game tersekat |
+| 166 | `Code/FrontEnd/Radar.cpp` (fail sama dengan pintu radar lain) | `CRadar::CalculateCachedSinCos` | `if (TheCamera.GetLookDirection() != LOOKING_FORWARD && !TheCamera.Cams[TheCamera.ActiveCam].CamTargetEntity) return;` | Kereta dipadam server masa kita pandang ke sisi / belakang (0x0058370A) |
+| 167 | `Code/Core/FileLoader_overlay.cpp` (fail sama dengan pintu had enjin) | `CStreaming::LoadCdDirectory` | `if (info.size > ms_streamingBufferSize) ms_streamingBufferSize = info.size;` | Penimbal baca model diukur dari saiz lain daripada yang dibaca: arkib mod boleh melimpah |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

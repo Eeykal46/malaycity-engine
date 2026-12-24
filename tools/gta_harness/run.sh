@@ -7,6 +7,7 @@
 #
 #   tools/gta_harness/run.sh <folder build> [ujian]      ujian lalai: camera_check
 #
+# BUILD_ONLY=1: bina sahaja, ujian tak dijalankan.
 # Kali pertama ~3 minit (2 teras), lepas tu ~20 saat (unit GTA dan pintu yang tak berubah tak dikompil semula).
 set -e
 cd "$(dirname "$0")/../.."
@@ -70,5 +71,6 @@ gcc -c "$OUT/missing.s" -o "$OUT/missing.o"
 clang++ -no-pie -o "$OUT/$TEST" "$OUT/skip.o" "$OUT/$TEST.o" "$OUT/stand_ins.o" "$OUT"/bridge/*.o "$OUT"/game/*.o "$OUT/missing.o" \
   -lpthread -lm -Wl,--unresolved-symbols=ignore-all -Wl,--allow-multiple-definition 2> "$OUT/link.log" ||
   { tail -20 "$OUT/link.log"; exit 1; }
+[ -z "$BUILD_ONLY" ] || exit 0
 # ingatan baru diisi sampah tetap (glibc): data GTA yang tak dimuatkan gagal setiap kali, bukan kadang-kadang
 MALLOC_PERTURB_=165 "$OUT/$TEST"

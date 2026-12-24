@@ -16,7 +16,15 @@
      ms_rwObjectInstances.Init(1500);
  
      ms_bIsInitialised = true;
-@@ -2731,6 +2733,7 @@
+@@ -2686,6 +2688,7 @@
+             ms_aInfoForModel[index].SetCdImage(imgIndex);
+             if (info.realSize != 0)
+                 info.size = info.realSize;
++            if (info.size > ms_streamingBufferSize) ms_streamingBufferSize = info.size;
+             ms_aInfoForModel[index].SetCdPosnAndSize(info.posn, info.size);
+             ms_aInfoForModel[index].ClearFlags();
+             if (prevModel != -1)
+@@ -2731,6 +2734,7 @@
      CLoadingScreen::NewChunkLoaded();
  
      CVehicleStructure::m_pInfoPool = new CPool<CVehicleStructure, CVehicleStructure>(50, "VehicleStruct");

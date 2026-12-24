@@ -19,8 +19,12 @@
 #include "Code/Vehicles/Heli.h"
 #include "Code/Vehicles/Planes.h"
 #include "Code/Vehicles/Vehicle.h"
+#include "Code/Vehicles/VehicleAnimGroupData.h"
 #include "Code/Vehicles/handlingMgr.h"
 #include "Code/Weapons/explosion.h"
+
+#include <malloc.h>
+#include <initializer_list>
 
 namespace game = mcsamp::game;
 
@@ -32,9 +36,11 @@ void CVehicle::SetModelIndex(uint32 index)
     m_nMaxPassengers = 3;
 }
 
+static long FrameBytes;  // bingkai palsu tak pernah dipulangkan (ujian ingatan tolak yang ni)
 static RwFrame *new_frame()
 {
     RwFrame *f = (RwFrame *)calloc(1, sizeof(RwFrame));
+    FrameBytes += (long)malloc_usable_size(f) + 8;
     f->modelling.right.x = f->modelling.up.y = f->modelling.at.z = 1.0f;
     f->ltm = f->modelling;
     rwLinkListInitialize(&f->objectList);
@@ -51,6 +57,8 @@ void CAutomobile::SetupModelNodes()
 {
     for (RwFrame *&f : m_aCarNodes)
         f = new_frame();
+    if (GetModelIndex() == MODEL_LINERUN)
+        m_aCarNodes[CAR_MISC_A] = NULL;  // penyambung treler: bingkai palsu sentiasa di 0, 0, 0, jadi guna belakang kotak lori
 }
 
 void CBike::SetupModelNodes()
@@ -100,13 +108,15 @@ void CAEVehicleAudioEntity::AddAudioEvent(tAudioEvent, CEntity *)
 {
 }
 
-// ---- letupan dikira sahaja
+// ---- letupan dikira sahaja (HARNESS_REAL_EXPLOSIONS: letupan GTA sebenar)
+#ifndef HARNESS_REAL_EXPLOSIONS
 static int Explosions;
 bool CExplosion::AddExplosion(CEntity *, CEntity *, eExplosionType, CVector, uint32, bool8, float, bool8)
 {
     ++Explosions;
     return true;
 }
+#endif
 CPhysical *CAutomobile::SpawnFlyingComponent(int32, uint32)
 {
     return NULL;
@@ -188,6 +198,28 @@ static tHandlingData *handling(int model, VehicleType type, tVehicleType id, flo
         f->vecSpeedRes = CVector(10.0f, 10.0f, 10.0f);
     }
     return h;
+}
+
+// kerusi dan pintu untuk ujian orang masuk / keluar (data/animgrp.dat + titik model tiada): pintu 0.8 m dari kerusi
+static void seats(std::initializer_list<int> models)
+{
+    const float never[] = {99999.0f, 99999.0f, 99999.0f, 99999.0f, 99999.0f}, from[] = {0.2f, 0.2f, 0.2f, 0.2f}, to[] = {0.6f, 0.6f, 0.6f, 0.6f};
+    for (CVehicleAnimGroup &g : CVehicleAnimGroupData::m_vehicleAnimGroups)
+    {
+        g.Set(ANIM_VEH_STD, ANIM_VEH_STD, 0, 0, never, from, to);
+        float sideways = 0.8f;  // setiap satu lain: dua yang sama saling batal = tempat keluar tepat di kerusi
+        for (CVector &o : g.m_offsets)
+        {
+            o = CVector(sideways, 0.0f, 0.0f);
+            sideways += 0.05f;
+        }
+    }
+    for (int model : models)
+    {
+        CVehicleModelInfo *mi = (CVehicleModelInfo *)CModelInfo::GetModelInfo(model);
+        mi->m_pStructure->m_positions[VEHICLE_FRONTSEAT_POSN] = CVector(0.45f, 0.2f, 0.1f);
+        mi->m_pStructure->m_positions[VEHICLE_BACKSEAT_POSN] = CVector(0.45f, -0.7f, 0.1f);
+    }
 }
 
 static CVehicle *spawn(uint16_t id, int model, float x, float y, float z)

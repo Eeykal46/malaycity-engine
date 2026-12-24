@@ -246,6 +246,11 @@ bool vehicle_create(const VehicleSpawn &s)
     v->m_nVehicleFlags.bTyresDontBurst = true;
     v->m_eDoorLockState = CARLOCK_UNLOCKED;
     v->SetBodyDirtLevel(0.0f);  // SA-MP PC: kenderaan server bersih (GTA: kotor rawak)
+    // GTA tak kosongkan titik sentuh tayar kereta baru. Kereta kebal (Rhino) guna normalnya kalau roda tengah sentuh tanah dulu:
+    // sampah dalam ingatan = kereta kebal terpelanting tanpa had (kedudukan titik tu: pintu CAutomobile::ProcessSuspension)
+    if (v->GetBaseVehicleType() == VEHICLE_TYPE_CAR)
+        for (CColPoint &wheel : ((CAutomobile *)v)->m_aWheelColPoints)
+            wheel.SetNormal(0.0f, 0.0f, 1.0f);
     // warna: teras pasang selepas dicipta (S8a vehicle_mods.cpp, R5 CVehiclePool::Create SetColor 0-255)
     v->m_nHealth = s.health;
     v->SetAreaCode(s.interior);

@@ -1,0 +1,10 @@
+--- a/src/Code/Weapons/ProjectileInfo.cpp
++++ b/src/Code/Weapons/ProjectileInfo.cpp
+@@ -546,6 +546,7 @@
+                 // player has no detonator left its time is cleared, so it's updated as a plain projectile again
+                 if (pProjInfo->m_eProjectileType == WEAPONTYPE_REMOTE_SATCHEL_CHARGE)
+                 {
++                    if (pProjInfo->m_pEntProjectileOwner)
+                     if (pProjInfo->m_pEntProjectileOwner->GetIsTypePed() &&
+                         ((CPed *)pProjInfo->m_pEntProjectileOwner)->IsPlayer() == true)
+                     {

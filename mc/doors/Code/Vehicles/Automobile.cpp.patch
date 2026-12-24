@@ -56,7 +56,15 @@
      if (m_pTowingVehicle)
      {
          if (m_pTowingVehicle->m_pVehicleBeingTowed)
-@@ -8094,6 +8101,7 @@
+@@ -7933,6 +7940,7 @@
+                 aWheelOffsets[i] = m_aWheelColPoints[i].GetPosition() - GetPosition();
+             else
+                 aWheelOffsets[i] = CVector(0.0f, 0.0f, 0.0f);
++            if (mc_samp_on() && aWheelOffsets[i].Magnitude() > GetColModel().GetBoundRadius() + 5.0f) aWheelOffsets[i] = CVector(0.0f, 0.0f, 0.0f);
+         }
+ 
+         for (int32 i = 0; i < 4; i++)
+@@ -8094,6 +8102,7 @@
          else if (bDriveWheels && nBrakesOn)
          {
              float fBurnoutRotForce = BURNOUT_STEER_MULT * m_fTurnMass * CMaths::Min(1.0f, 3000.0f / m_fTurnMass);

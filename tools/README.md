@@ -63,6 +63,10 @@ Skrip build, semak data, salin upstream.
   titik; `remote_check.cpp` jalan, lari, lompat, jatuh, berenang, paket hilang; `enter_check.cpp` naik / turun kenderaan, dipotong pada 16 saat yang
   berbeza; `vehicle_check.cpp` rampa, asap, roda, lampu suluh, bot, basikal, pesawat, kereta, treler; `surf_check.cpp` berdiri atas objek dan kereta yang
   bergerak. Dunia dikongsi: `people.h` (ped), `vehicles.h` (kenderaan). `MC_LOG=1` tunjuk log `[SAMP]`.
+  `crash_check.cpp`: setiap crash yang pemain laporkan di luar, diulang dalam proses sendiri (`docs/KAJIAN_BUG.md`; `crash_check <nama>` = tempat crash).
+  `monkey_check.cpp`: 60 permainan rawak (52 jenis kejadian server + 21 untuk pemain sendiri), benda yang dipadam diisi sampah, kolam GTA mesti kosong semula bila
+  semua orang pergi. `monkey_check <benih> <frame>` = satu permainan dengan 48 kejadian terakhir; `<pusingan>` = ukur kebocoran main lama.
+  `weapons.h` = jadual senjata buatan. `BUILD_ONLY=1` = bina sahaja.
 - `resume_check/`: app ditinggalkan dan dibuka semula (jam dilompat): semak server, tahan RPC, sambung semula. Dijalankan oleh `offline_checks.sh`.
 - `layout_check/layout_check.py <folder> [--sheets]`: **layout ikut skrin masing-masing** (arahan user 23 Dis 2026). mcui sebenar (16
   keadaan, `states.py`) + launcher sebenar (8 skrin) dalam Chrome pada 31 saiz (`screens.py`: iPhone SE sampai Pro Max, Android, iPad,

@@ -16,3 +16,11 @@
      if (pCar->m_nHealth < VEHICLE_HEALTH_ON_FIRE)
          return false;
  
+@@ -2934,6 +2936,7 @@
+ 
+ void CObject::ProcessGarageDoorBehaviour()
+ {
++    if (!m_pRelatedDummy) return;
+     if (m_Garage < 0)
+     {
+         m_Garage = CGarages::FindGarageForObject(this);

@@ -89,7 +89,7 @@ void projectile_aim(uint16_t id, CPed *ped, const CVector &point, bool aiming); 
 void projectile_throw_control(uint16_t id, CPed *ped, bool ready);  // task baling ikut KEY_FIRE (ready = di tangan)
 bool projectile_spraying(uint16_t id, bool &has_point, CVector &point);  // KEY_FIRE senjata kawasan ditahan
 void projectile_area(uint16_t id, CPed *ped, const CVector &point);      // satu frame semburan (task senjata menembak)
-void projectile_cleanup(uint16_t id);
+void projectile_cleanup(uint16_t id, CPed *ped);  // ped dia masih ada (NULL = sudah tiada)
 // S9g (vehicle_weapon_gta.cpp): senjata kenderaan udara pemain lain setiap frame (ped dalam kenderaan) + buang; pemain
 // sendiri: kekunci pad PC (KEY_ACTION / KEY_FIRE / KEY_HANDBRAKE) dari masa tembakan GTA kenderaan yang dipandu
 void vehicle_weapon_remote_apply(uint16_t id, CPed *ped);  // jam GTA (CTimer), bukan now_ms()
