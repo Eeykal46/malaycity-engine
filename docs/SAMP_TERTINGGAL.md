@@ -164,7 +164,8 @@ sebenar, diukur oleh `tools/gta_harness/*_check` (kod GTA sebenar, 60 FPS, paket
 | J16 | Kita jatuh ke atas bumbung kereta / platform yang bergerak | tergantung sampai 1 m di atasnya | dikunci bila kaki sampai; platform mula bergerak = tak teranjak |
 | J17 | Kenderaan musnah (136) dilapor semula; motosikal bawah air | sekali sahaja; jatuh berulang | macam PC |
 
-Yang masih tinggal dari SA-MP asli: C5 pelayar senarai server dalam app (pilihan, tanya user), dan data yang user perlu letak (`SCRIPT.osw`, `gtaweap3.ttf`).
+Yang masih tinggal dari SA-MP asli: **`docs/KAJIAN_LUAR.md` A (K1-K8, kajian 24 Dis 08:53)**: kata laluan server awam, rangkaian IPv6 sahaja, numpad, sorok chat, huruf bukan
+Barat, pengawal Bluetooth, 0.3.DL, pautan `samp://`. Juga C5 pelayar senarai server dalam app (pilihan, tanya user), dan data yang user perlu letak (`SCRIPT.osw`, `gtaweap3.ttf`).
 
 ## H. Lagu `https://` (G5): SIAP dalam S19c (23 Dis 2026)
 

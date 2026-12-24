@@ -2922,3 +2922,10 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Mac arm64 GitHub kosong semula pagi ni (run biasa dapat terus).
 - BELUM: tick fasa (tunggu user kata OK), ujian lawan server SA-MP asal (dihalang mod auto, perlu izin jelas user), C5 senarai server (tanya user).
 - Seterusnya: jawapan user untuk build 169, satu langkah setiap mesej.
+
+=== 24 Dec 2026 09:20 MYT | eeeykal46 (sambung) | kajian luar: apa yang tak cukup dalam SA-MP asli ===
+- User 08:22 "nak tambah apa lagi", 08:24 "SA-MP asli dah siap yakin ka dah siap semua?", 08:53 "cuba kau kaji lebih dalam lagi pasal ni apa yang tak cukup kaji di luar sana".
+- Dijawab 08:24: kod siap, tapi 272 item belum disahkan di telefon. Kajian 08:53: docs/KAJIAN_LUAR.md.
+- Kurang (disemak dalam kod): K1 kata laluan server awam, K2 IPv4 sahaja, K3 numpad jalan kaki, K4 sorok chat, K5 huruf cp1252 sahaja, K6 pengawal tak diuji, K7 0.3.DL, K8 samp://.
+- Pelajaran: semakan protokol (RPC / paket) tak jumpa semua ni sebab semuanya di luar protokol: rangkaian, input, teks, launcher.
+- Seterusnya: dia pilih apa dulu; ujian build 169 masih berjalan.
