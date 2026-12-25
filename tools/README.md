@@ -66,7 +66,15 @@ Skrip build, semak data, salin upstream.
   `crash_check.cpp`: setiap crash yang pemain laporkan di luar, diulang dalam proses sendiri (`docs/KAJIAN_BUG.md`; `crash_check <nama>` = tempat crash).
   `monkey_check.cpp`: 60 permainan rawak (52 jenis kejadian server + 21 untuk pemain sendiri), benda yang dipadam diisi sampah, kolam GTA mesti kosong semula bila
   semua orang pergi. `monkey_check <benih> <frame>` = satu permainan dengan 48 kejadian terakhir; `<pusingan>` = ukur kebocoran main lama.
+  Selepas setiap permainan semua orang mesti boleh berdiri, memandu kereta baru dan turun semula macam biasa ("somebody is stuck after it").
+  `sync_check.cpp` (25 Dis 2026): sync dari hujung ke hujung. Pemain sendiri memandu (rata, bukit, lompat, bonggol), paketnya dibundarkan macam server,
+  lalu rangkaian bagus / telefon / teruk, dan dimainkan semula sebagai pemain lain; jarak dari tempat sebenar diukur setiap frame. Juga jalan kaki,
+  pesawat, bot, kawasan yang petanya belum dimuat, server memindah kenderaan orang, nombor rosak. `MC_KIND` 0-4 / 100 / 101 = satu jenis, `MC_TABLE=1` =
+  jadual, `MC_PC=1` = kiraan PC 0.3.7 untuk banding.
   `weapons.h` = jadual senjata buatan. `BUILD_ONLY=1` = bina sahaja.
+  **`PHONE_MATH=1` (folder build lain): matematik telefon.** `-O2`, darab-campur bercantum dan `-ffinite-math-only` untuk kod GTA macam build iOS: pembundaran dan
+  cara "bukan nombor" merebak sama macam di telefon, `-O0` sorokkan. `MC_TRAP=1 monkey_check <benih>` senaraikan setiap kiraan GTA yang hasilnya bukan
+  nombor (yang dibuat awal oleh compiler dan dibuang pun keluar, jadi semak nilainya dulu).
 - `resume_check/`: app ditinggalkan dan dibuka semula (jam dilompat): semak server, tahan RPC, sambung semula. Dijalankan oleh `offline_checks.sh`.
 - `layout_check/layout_check.py <folder> [--sheets]`: **layout ikut skrin masing-masing** (arahan user 23 Dis 2026). mcui sebenar (16
   keadaan, `states.py`) + launcher sebenar (8 skrin) dalam Chrome pada 31 saiz (`screens.py`: iPhone SE sampai Pro Max, Android, iPad,

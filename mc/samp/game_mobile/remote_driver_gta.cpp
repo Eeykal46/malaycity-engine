@@ -186,6 +186,12 @@ namespace mcsamp
 {
 namespace game
 {
+// sudut roda depan paling besar sebelum tayar gelincir. SetGravity negatif: cengkaman negatif, asin(< -1) = bukan nombor
+static float grip_angle(float grip, float speed)
+{
+    return std::asin(std::max(std::min(grip / (speed * speed), 1.0f), 0.0f));
+}
+
 // CAutomobile / CBike::ProcessControl fSteerLimitNotSkid: 0..1, didarab dengan sudut roda depan
 float steer_limit(CVehicle *v, float angle)
 {
@@ -203,7 +209,7 @@ float steer_limit(CVehicle *v, float angle)
         if (b->m_aWheelCounts[0] <= 0.0f && b->m_aWheelCounts[1] <= 0.0f)
             return 1.0f;
         grip *= b->m_fExtraTractionMult * b->pBikeHandling->fSpeedSteerFrac * Wheels;
-        float limit = std::asin(std::min(grip / (speed * speed), 1.0f)) / lock;
+        float limit = grip_angle(grip, speed) / lock;
         const float lean = b->RideAnimData.m_fLeanAngle;
         if ((angle < 0.0f && lean < 0.0f) || (angle > 0.0f && lean > 0.0f))
             limit *= 2.0f;
@@ -218,7 +224,7 @@ float steer_limit(CVehicle *v, float angle)
     if ((angle < 0.0f && side > 0.05f) || (angle > 0.0f && side < -0.05f))
         return 1.0f;  // membetulkan gelincir
     grip *= 16.0f / a->m_fMassMultiplier;
-    return std::min(std::asin(std::min(grip / (speed * speed), 1.0f)) / lock, 1.0f);
+    return std::min(grip_angle(grip, speed) / lock, 1.0f);
 }
 
 void searchlight_remote_keys(const CVehicle *v, uint16_t before, uint16_t now)

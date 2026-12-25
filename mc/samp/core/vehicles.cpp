@@ -45,6 +45,11 @@ struct Vehicle
     bool created = false;   // kenderaan GTA wujud
     int32_t model = 0;
     float x = 0.0f, y = 0.0f, z = 0.0f;  // StreamIn (S19b /dl)
+    // SetVehiclePos (159) sampai: paket pemandunya yang dihantar sebelum dia sendiri terima RPC tu masih dari tempat lama
+    bool moved = false;
+    uint32_t moved_at = 0;
+    float moved_to[3] = {}, moved_from[3] = {};
+    unsigned logs = 0;  // vehicle_log_ok
 };
 Vehicle Vehicles[MaxVehicles];
 unsigned StreamLogs;
@@ -90,6 +95,15 @@ bool finite3(float a, float b, float c)
 {
     return std::isfinite(a) && std::isfinite(b) && std::isfinite(c);
 }
+
+float distance(const float a[3], float x, float y, float z)
+{
+    return std::sqrt((a[0] - x) * (a[0] - x) + (a[1] - y) * (a[1] - y) + (a[2] - z) * (a[2] - z));
+}
+
+constexpr float MovedFar = 3.0f;           // m: SetVehiclePos yang lebih dekat tak perlu ditunggu
+constexpr uint32_t MovedWait = 1500;       // ms: pemandu mesti sudah terima RPC yang sama
+constexpr uint32_t DriverFreshMs = 500;    // sync 200 selama ni = pemandu tu masih menghantar
 
 // S8e keretapi: lokomotif 537 (Freight) / 538 (Brown Streak) dengan 3 gerabak 569 / 570 (id lokomotif + 1..3, dicipta
 // client), trem 449 seorang. 590 (gerabak kotak) tiada dalam keretapi SA-MP: gerabak seorang tak dicipta (CTrain tanpa
@@ -195,6 +209,8 @@ void stream_in_carriage(uint16_t id, int32_t model)
                 (int)model);
 }
 
+bool driver_sends(uint16_t vehicle);  // pemain lain memandunya dan sync 200 dia masih sampai
+
 // ---------------------------------------------------------------- RPC server -> client
 
 // 164: u16 id, u32 model, vec3, f32 sudut, u8 warna 1, u8 warna 2, f32 nyawa, u8 interior, u32 pintu, u32 panel,
@@ -294,10 +310,21 @@ void rpc_position(RPCParameters *r)  // 159: u16 id, vec3
     float x = 0.0f, y = 0.0f, z = 0.0f;
     if (!bs.Read(id) || !bs.Read(x) || !bs.Read(y) || !bs.Read(z) || !valid_id(id) || !world_position(x, y, z))
         return;
-    if (Vehicles[id].created)
+    Vehicle &v = Vehicles[id];
+    game::VehicleInfo now;
+    v.moved = false;
+    if (v.created && game::vehicle_info(id, now))
+    {
+        v.moved = distance(now.pos, x, y, z) > MovedFar;
+        v.moved_at = now_ms();
+        const float to[3] = {x, y, z};
+        std::copy(to, to + 3, v.moved_to);
+        std::copy(now.pos, now.pos + 3, v.moved_from);
+    }
+    if (v.created)
         game::vehicle_position(id, x, y, z);
-    mc_samp_log("SetVehiclePos id %u (%.2f, %.2f, %.2f)%s", (unsigned)id, x, y, z,
-                Vehicles[id].created ? "" : ": not streamed");
+    if (vehicle_log_ok(id))
+        mc_samp_log("SetVehiclePos id %u (%.2f, %.2f, %.2f)%s", (unsigned)id, x, y, z, v.created ? "" : ": not streamed");
 }
 
 void rpc_zangle(RPCParameters *r)  // 160: u16 id, f32 darjah
@@ -307,9 +334,15 @@ void rpc_zangle(RPCParameters *r)  // 160: u16 id, f32 darjah
     float angle = 0.0f;
     if (!bs.Read(id) || !bs.Read(angle) || !valid_id(id) || !angle_value(angle))
         return;
-    if (Vehicles[id].created)
+    // Pemandu lain terima RPC yang sama dan sync dia bawa sudut tu sekejap lagi. Dipakai terus di sini = kenderaan berpusing,
+    // dipusing balik oleh paket lamanya, kemudian berpusing sekali lagi (log telefon 24 Dis 2026: kereta terbang UIF, RPC ni 20
+    // kali sesaat). Baru dipindah server (mula lumba): paket lamanya memang diabaikan, jadi sudutnya terus dipakai
+    const bool driven = !Vehicles[id].moved && driver_sends(id);
+    if (Vehicles[id].created && !driven)
         game::vehicle_zangle(id, angle);
-    mc_samp_log("SetVehicleZAngle id %u %.1f%s", (unsigned)id, angle, Vehicles[id].created ? "" : ": not streamed");
+    if (vehicle_log_ok(id))
+        mc_samp_log("SetVehicleZAngle id %u %.1f%s", (unsigned)id, angle,
+                    !Vehicles[id].created ? ": not streamed" : driven ? ": comes with the sync of its driver" : "");
 }
 
 void rpc_health(RPCParameters *r)  // 147: u16 id, f32
@@ -321,7 +354,8 @@ void rpc_health(RPCParameters *r)  // 147: u16 id, f32
         return;
     if (Vehicles[id].created)
         game::vehicle_health(id, health);
-    mc_samp_log("SetVehicleHealth id %u %.1f%s", (unsigned)id, health, Vehicles[id].created ? "" : ": not streamed");
+    if (vehicle_log_ok(id))
+        mc_samp_log("SetVehicleHealth id %u %.1f%s", (unsigned)id, health, Vehicles[id].created ? "" : ": not streamed");
 }
 
 void rpc_velocity(RPCParameters *r)  // 91: u8 jenis, vec3 (kenderaan yang pemain sendiri naiki)
@@ -382,6 +416,7 @@ enum RemoteState : uint8_t
 struct RemoteCar
 {
     uint8_t state = OnFootState;  // sync terakhir: 207 atas kaki, 200 pemandu, 211 penumpang
+    uint32_t incar_ms = 0;        // sync 200 terakhir
     uint16_t vehicle = NoVehicle;
     uint8_t seat = 0;
     bool enter_wait = false;      // RPC 26: animasi masuk bermula
@@ -404,6 +439,15 @@ RemoteCar RemoteCars[MaxPlayers];
 constexpr uint32_t EnterWait = 3000;  // ms: animasi masuk (jalan ke pintu + duduk) sebelum sync paksa masuk terus
 constexpr uint32_t ExitWait = 2500;   // ms: animasi keluar habis di sini, sync kenderaan pemain tu masih sampai
 constexpr uint8_t SpecialEnterVehicle = 3, SpecialExitVehicle = 4;
+
+bool driver_sends(uint16_t vehicle)
+{
+    const uint32_t now = now_ms();
+    for (const RemoteCar &r : RemoteCars)
+        if (r.state == DriverState && r.vehicle == vehicle && now - r.incar_ms < DriverFreshMs)
+            return true;
+    return false;
+}
 
 const char *name_of(uint16_t id)
 {
@@ -560,7 +604,9 @@ void packet_incar(Packet *p)
         !std::isfinite(d.qw) || !finite3(d.qx, d.qy, d.qz) || std::fabs(d.x) > 20000.0f || std::fabs(d.y) > 20000.0f ||
         std::fabs(d.z) > 20000.0f)
         return;  // client lama MC_QuatOk / MC_PosOk / MC_VelOk: data rosak dibuang
+    speed_value(d.vx, d.vy, d.vz);
     RemoteCar &r = RemoteCars[id];
+    r.incar_ms = now_ms();
     const bool fresh = r.state != DriverState || r.vehicle != vehicle;
     const bool from_foot = r.state == OnFootState;  // S9k A7: R5 StateChange ONFOOT -> DRIVER
     r.state = DriverState;
@@ -601,7 +647,8 @@ void packet_incar(Packet *p)
     if (from_foot)
         carjack_check(id, vehicle);  // S9k A7
     seat_remote(id, r, vehicle, 0, now_ms());
-    game::remote_incar(id, vehicle, d);
+    if (!vehicle_sync_outdated(vehicle, d.x, d.y, d.z))
+        game::remote_incar(id, vehicle, d);
     remote_weapon_driver(id, d.weapon & 0x3F, d.keys);  // S9d: senjata pemandu + drive-by (LOOK_LEFT / RIGHT + FIRE)
     remote_vehicle_weapons(id, vehicle, Vehicles[vehicle].model, d.keys);  // S9g: senjata kenderaan udara
     vehicle_sync_remote_trailer(id, vehicle, trailer);  // S7b: sambung / lepas treler ikut sync
@@ -786,7 +833,9 @@ void send_incar(uint32_t now, uint16_t id)
         return;
     if (HasInCar && !keys_changed && memcmp(data, LastInCar, sizeof(LastInCar)) == 0 && now - LastInCarTime < KeepAlive)
         return;
-    send_packet(bs, UNRELIABLE_SEQUENCED, 0);
+    // saluran 1 macam 207, 211 dan 203 (SA-MP PC): satu turutan, jadi 200 lama yang sampai lewat selepas 207 pertama dibuang;
+    // dulu saluran lain = server nampak kita masuk semula ke kenderaan sekejap
+    send_packet(bs, UNRELIABLE_SEQUENCED, 1);
     memcpy(LastInCar, data, sizeof(LastInCar));
     HasInCar = true;
     LastInCarTime = now;
@@ -954,6 +1003,29 @@ void vehicles_disconnected()
     StreamLogs = 0;
     for (RemoteCar &r : RemoteCars)
         r = RemoteCar();
+}
+
+bool vehicle_log_ok(uint16_t id)
+{
+    if (!valid_id(id))
+        return true;
+    const unsigned n = ++Vehicles[id].logs;
+    return n <= 20 || n % 50 == 0;
+}
+
+bool vehicle_sync_outdated(uint16_t id, float x, float y, float z)
+{
+    if (!valid_id(id) || !Vehicles[id].moved)
+        return false;
+    Vehicle &v = Vehicles[id];
+    if (now_ms() - v.moved_at < MovedWait && distance(v.moved_from, x, y, z) < distance(v.moved_to, x, y, z))
+    {
+        const float at[3] = {x, y, z};
+        std::copy(at, at + 3, v.moved_from);  // dia masih memandu di tempat lama
+        return true;
+    }
+    v.moved = false;
+    return false;
 }
 
 bool vehicle_streamed(uint16_t id)

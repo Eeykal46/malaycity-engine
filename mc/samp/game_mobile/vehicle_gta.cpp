@@ -24,6 +24,7 @@
 #include "Code/ModelInfo/ModelInfo.h"
 #include "Code/Peds/PedIntelligence.h"
 #include "Code/Peds/PlayerPed.h"
+#include "Code/Peds/copped.h"
 #include "Code/Renderer/Streaming.h"
 #include "Code/Task/TaskAttack.h"
 #include "Code/Task/TaskCar.h"
@@ -288,6 +289,11 @@ void vehicle_destroy(uint16_t id)
     }
     warp_everyone_out(v);  // gerabak seorang juga (DELETE_CAR: jiran lepas pautan sendiri, rujukan berdaftar)
     siren_remove(v);  // S8a addsiren
+    // ped yang sedang mengabaikan kenderaan ni (penunjuk GTA tanpa rujukan): kenderaan baru boleh dapat alamat yang sama
+    for (int i = CPools::GetPedPool().GetSize() - 1; i >= 0; --i)
+        if (CPed *p = CPools::GetPedPool().GetSlot(i))
+            if (p->m_pNOCollisionVehicle == v)
+                p->m_pNOCollisionVehicle = NULL;
     // arahan skrip DELETE_CAR
     CWorld::Remove(v);
     CWorld::RemoveReferencesToDeletedObject(v);
@@ -312,6 +318,7 @@ void vehicle_position(uint16_t id, float x, float y, float z)
     // CCarCtrl::SetCoordsOfScriptCar tanpa letak atas jalan: kedudukan tepat macam client lama SetPosn
     v->SetIsStatic(false);
     v->Teleport(CVector(x, y, z), false);
+    vehicle_remote_moved(id, CVector(x, y, z));
 }
 
 bool vehicle_point(uint16_t id, const float offset[3], float pos[3])
@@ -376,6 +383,7 @@ void vehicle_zangle(uint16_t id, float angle)
         a += 360.0f;
     v->SetHeading(a * 3.14159265f / 180.0f);
     v->UpdateRwMatrix();
+    vehicle_remote_turned(id, v->GetMatrix());
 }
 
 void vehicle_health(uint16_t id, float health)

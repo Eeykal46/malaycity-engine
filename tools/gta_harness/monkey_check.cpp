@@ -2,7 +2,8 @@
 // Server awam boleh hantar apa sahaja, bila-bila masa: kejadian rawak (52 jenis dari server + 21 jenis untuk pemain sendiri)
 // pada 8 pemain lain, 14 kenderaan (33 model), 12 objek dan 12 aktor lewat jambatan kita, dengan kod GTA SEBENAR (task, fizik,
 // api, letupan, peluru). Benda yang dipadam diisi sampah, jadi penunjuk lama crash serta-merta, dan kedudukan yang bukan
-// nombor dihentikan di frame yang sama. Cari crash yang tiada siapa terfikir untuk uji.
+// nombor dihentikan di frame yang sama. Cari crash yang tiada siapa terfikir untuk uji. Lepas huru-hara semua orang mesti
+// normal semula: berdiri, memandu kenderaan baru, turun (tiada yang ghaib, tembus lantai / kereta, atau tersangkut).
 //   monkey_check                  60 permainan rawak, 3000 frame (48 saat game) setiap satu
 //   monkey_check <benih>          satu permainan, dengan tempat crash dan 48 kejadian terakhir
 //   monkey_check <benih> <frame> <pusingan>    semua orang pergi selepas setiap pusingan: isi kolam GTA dicetak (bocor?)
@@ -42,11 +43,13 @@
 #include "Code/Core/Placeable.h"
 #include "Code/Weapons/WeaponInfo.h"
 
+#include <cfenv>
 #include <chrono>
 #include <csignal>
 #include <execinfo.h>
 #include <malloc.h>
 #include <sys/wait.h>
+#include <ucontext.h>
 #include <unistd.h>
 
 using game::InCar;
@@ -87,9 +90,10 @@ void head_look_local(uint32)  // ped ujian tiada tulang
 void head_look_remote(uint16_t, CPed *, uint32)
 {
 }
-bool ground_ready(CPhysical *)
+int Map = 0;  // 0 dimuat, 1 belum dimuat (semua jauh dari kita), 2 separuh
+bool ground_ready(CPhysical *e)
 {
-    return true;
+    return Map == 0 || (Map == 2 && e->GetPosition().x < 1030.0f);
 }
 }  // namespace game
 }  // namespace mcsamp
@@ -148,14 +152,6 @@ RwBool CCustomBuildingRenderer::IsCBPCPipelineAttached(RpAtomic *)
 }
 void CWeapon::CheckForShootingVehicleOccupant(CEntity **, CColPoint *, eWeaponType, const CVector &, const CVector &)  // tiada tulang kepala
 {
-}
-RwReal _rwSqrt(const RwReal n)  // jadual RenderWare tak dimuat
-{
-    return std::sqrt(n);
-}
-RwReal _rwInvSqrt(const RwReal n)
-{
-    return 1.0f / std::sqrt(n);
 }
 bool CWaterLevel::GetWaterLevelNoWaves(float, float y, float, float *level, float *big, float *small)
 {
@@ -251,6 +247,7 @@ static const float FloorTop = 20.0f;
 static const int FrameMs = 16;
 static const int People = 8, Cars = 14, Things = 12;
 static int Frame;
+static bool Uneven;  // frame tak sekata, 1 sampai 60 ms
 
 static char Last[48][260];
 static int LastCount;
@@ -355,6 +352,7 @@ static bool pulls(CVehicle *v)
     return v && v->m_fMass > 500.0f && (v->GetVehicleType() == VEHICLE_TYPE_CAR || v->GetVehicleType() == VEHICLE_TYPE_MONSTERTRUCK);
 }
 
+static bool Dead[People + 1];
 static void server_event()
 {
     const uint16_t who = (uint16_t)(1 + any(People)), car = (uint16_t)(1 + any(Cars)), thing = (uint16_t)(1 + any(Things));
@@ -377,6 +375,7 @@ static void server_event()
         r.color = roll();
         note("player %u streams in", who);
         game::remote_create(r);
+        Dead[who] = false;
         break;
     }
     case 2:
@@ -447,7 +446,8 @@ static void server_event()
         break;
     case 15:
         note("player %u dies", who);
-        game::remote_die(who);
+        if (game::remote_die(who))
+            Dead[who] = true;
         break;
     case 16:
     case 17:
@@ -905,8 +905,16 @@ static void packets()
             d.x = at.x;
             d.y = at.y;
             d.z = at.z;
-            d.vx = between(-0.4f, 0.4f);
-            d.vy = between(-0.4f, 0.4f);
+            const float fast = chance(10) ? 6.0f : chance(30) ? 1.8f : 0.4f;
+            d.vx = between(-fast, fast);
+            d.vy = between(-fast, fast);
+            if (chance(20))
+                d.vz = between(-0.3f, 0.3f);
+            d.ud = (uint16_t)(int16_t)between(-128.0f, 128.0f);
+            if (v->GetBaseVehicleType() == VEHICLE_TYPE_BIKE)
+                d.lean = between(-1.0f, 1.0f);
+            if (chance(3))
+                d.car_health = 10250.0f;
             d.keys = (uint16_t)(chance(40) ? roll() & 0xFFFF : 8);
             d.lr = (uint16_t)(chance(30) ? (chance(50) ? 128 : -128) : 0);
             d.car_health = chance(5) ? between(0.0f, 300.0f) : v->m_nHealth;
@@ -975,7 +983,9 @@ static void frame(bool events = true)
 {
     ++Frame;
     CTimer::m_snPreviousTimeInMilliseconds = CTimer::m_snTimeInMilliseconds;
-    CTimer::m_snTimeInMilliseconds += FrameMs;
+    const int ms = Uneven && chance(5) ? 1 + any(60) : FrameMs;
+    CTimer::m_snTimeInMilliseconds += ms;
+    CTimer::ms_fTimeStep = ms / 20.0f;
     CTimer::m_FrameCounter++;
     if (events && chance(30))
         server_event();
@@ -989,8 +999,11 @@ static void frame(bool events = true)
                 p->m_aPedFrames[i] = &Bones[i];
     all_numbers("the packets");
     if (CPlayerPed *me = FindPlayerPed(-1))
+    {
+        me->m_extractedVelocity = CVector2D(0.0f, 0.0f);  // GTA: dari animasi setiap frame (tiada animasi di sini)
         for (int i = 0; i < MAX_PED_NODES; ++i)
             me->m_aPedFrames[i] = &Bones[i];
+    }
     game::special_process();
     game::remote_process();
     game::actors_frame();
@@ -1036,11 +1049,235 @@ static void everybody_leaves()
     TouchButtons = 0;
 }
 
+// ---- selepas huru-hara semua orang mesti normal semula: berdiri biasa, memandu kenderaan baru, turun, berdiri lagi
+static int Stuck;
+static void stuck(int seed, const char *when, int id, const char *format, ...)
+{
+    ++Stuck;
+    printf("     seed %d, %s, %s %d: ", seed, when, id ? "player" : "me", id);
+    va_list a;
+    va_start(a, format);
+    vprintf(format, a);
+    va_end(a);
+    printf("\n");
+}
+
+static const uint8_t Actions[] = {1, 2, 10, 11, 20, 21, 22, 23, 24, 25, 68};
+static CVector spot(int id)  // tengah petak lantai: garis kaki GTA tepat di sempadan dua petak tak kena apa-apa
+{
+    return CVector(1003.0f + 6.0f * id, 1083.0f, FloorTop + 1.0f);
+}
+
+static void stand(int seed, const char *when)
+{
+    for (int i = 0; i < 700; ++i)
+    {
+        for (uint16_t id = 1; id <= People && i % 3 == 0; ++id)
+        {
+            CPed *ped = person(id);
+            if (!ped || Dead[id])
+                continue;
+            if (i == 0)
+            {
+                game::clear_animation(id);
+                for (uint8_t action : Actions)
+                    game::special_stop(id, action);
+                game::remote_parachute(id, "");
+                game::remote_weapon(id, 0, 0);
+            }
+            if (ped->m_nPedFlags.bInVehicle)
+                game::remote_remove_from_vehicle(id);
+            game::remote_aim(id, false, false, 0.0f, 0.0f, 0.0f, false);
+            OnFoot d;
+            d.x = spot(id).x;
+            d.y = spot(id).y;
+            d.z = spot(id).z;
+            d.health = 100;
+            game::remote_onfoot(id, d);
+        }
+        frame(false);
+    }
+    for (uint16_t id = 0; id <= People; ++id)
+    {
+        CPed *p = id ? person(id) : FindPlayerPed(-1);
+        if (!p || (id && Dead[id]) || (!id && game::ped_dead()))
+            continue;
+        const float away = id ? dist(p->GetPosition(), spot(id)) : 0.0f;
+        CTask *task = p->GetPedIntelligence()->GetTaskManager()->GetTask(CTaskManager::TASK_PRIORITY_PRIMARY);
+        if (away > 0.3f || task)
+            stuck(seed, when, id, "%.2f m away, task %d", away, task ? task->GetTaskType() : -1);
+        if (!p->m_nFlags.bUsesCollision || !p->m_nPhysicalFlags.bDoGravity || !p->GetIsStanding() || p->m_pNOCollisionVehicle || p->m_pAttachToEntity)
+            stuck(seed, when, id, "collision %d, gravity %d, stands %d, ignores a vehicle %d, attached %d", (int)p->m_nFlags.bUsesCollision, (int)p->m_nPhysicalFlags.bDoGravity, (int)p->GetIsStanding(),
+                  p->m_pNOCollisionVehicle != NULL, p->m_pAttachToEntity != NULL);
+        if (!p->m_nFlags.bIsVisible || p->m_nPedFlags.bDontRender || p->m_nPedFlags.bInVehicle || p->m_nPedFlags.bIsDucking || p->m_nPedFlags.bFallenDown || p->GetMoveState() > PEDMOVE_STILL)
+            stuck(seed, when, id, "visible %d, hidden %d, in a vehicle %d, ducks %d, lies down %d, moves %d", (int)p->m_nFlags.bIsVisible, (int)p->m_nPedFlags.bDontRender, (int)p->m_nPedFlags.bInVehicle,
+                  (int)p->m_nPedFlags.bIsDucking, (int)p->m_nPedFlags.bFallenDown, (int)p->GetMoveState());
+    }
+}
+
+static void ride(int seed)
+{
+    static const int models[] = {MODEL_PREMIER, MODEL_NRG500, MODEL_BMX, MODEL_QUAD, MODEL_INFERNUS, MODEL_MONSTER, MODEL_POLMAV, MODEL_STUNT};
+    for (uint16_t id = 1; id <= People; ++id)
+        if (person(id) && !Dead[id])
+        {
+            const CVector at(1000.0f + 10.0f * id, 1040.0f, FloorTop + 1.5f);
+            spawn(id, models[id - 1], at.x, at.y, at.z);
+        }
+    for (int i = 0; i < 60; ++i)
+        frame(false);
+    CVector parked[People + 1];
+    InCar still[People + 1];
+    for (uint16_t id = 1; id <= People; ++id)
+        if (CVehicle *v = game::vehicle_of(id))
+        {
+            InCar &d = still[id];
+            parked[id] = v->GetPosition();
+            d.x = parked[id].x;
+            d.y = parked[id].y;
+            d.z = parked[id].z;
+            game::quat_from_matrix(v->GetMatrix(), d.qw, d.qx, d.qy, d.qz);
+            d.health = 100;
+            if (!game::remote_put_in_vehicle(id, id, 0))
+                stuck(seed, "in a vehicle", id, "cannot take the wheel of model %d", v->GetModelIndex());
+        }
+    for (int i = 0; i < 400; ++i)
+    {
+        for (uint16_t id = 1; id <= People && i % 3 == 0; ++id)
+            if (game::vehicle_of(id))
+                game::remote_incar(id, id, still[id]);
+        frame(false);
+    }
+    for (uint16_t id = 1; id <= People; ++id)
+        if (CVehicle *v = game::vehicle_of(id))
+        {
+            CPed *p = person(id);
+            const float away = dist(v->GetPosition(), parked[id]);
+            if (v->pDriver != p || p->m_pMyVehicle != v || !p->m_nPedFlags.bInVehicle || away > 0.3f || v->GetMatrix().GetUp().z < 0.95f || !v->m_nFlags.bUsesCollision ||
+                (!p->m_nFlags.bIsVisible && !game::rc_driver(p)) || p->m_nPedFlags.bDontRender)
+                stuck(seed, "in a vehicle", id, "model %d: he drives %d, %.2f m away (%.2f up), upright %.2f, collision %d, he is visible %d, hidden %d", v->GetModelIndex(), v->pDriver == p, away,
+                      v->GetPosition().z - parked[id].z, v->GetMatrix().GetUp().z,
+                      (int)v->m_nFlags.bUsesCollision, (int)p->m_nFlags.bIsVisible, (int)p->m_nPedFlags.bDontRender);
+        }
+}
+
+static int calm(int seed)
+{
+    game::Map = 0;
+    for (uint16_t id = 1; id <= Cars; ++id)
+        game::vehicle_destroy(id);
+    for (uint16_t id = 1; id <= Things; ++id)
+    {
+        game::object_destroy(id);
+        game::actor_destroy(id);
+    }
+    for (uint16_t id = 1; id <= People; ++id)
+        if (Dead[id])
+            game::remote_destroy(id);  // mayat dan yang belum spawn semula: kereta ujian tak diletak atas mereka
+    TouchButtons = 0;
+    game::set_controllable(true);
+    game::remove_from_vehicle();
+    game::clear_animation(game::LocalPed);
+    for (uint8_t action : Actions)
+        game::special_stop(game::LocalPed, action);
+    if (!game::ped_dead())
+        game::set_position(1035.0f, 1015.0f, FloorTop + 1.0f);
+    Stuck = 0;
+    stand(seed, "on foot");
+    if (!Stuck)
+        ride(seed);
+    if (!Stuck)
+        stand(seed, "on foot again");
+    return Stuck;
+}
+
 static const char *Program;
+// MC_TRAP=1: catat setiap tempat dalam kod GTA yang kiraannya bukan nombor (punca kuasa dua nombor negatif, 0 / 0,
+// terlalu besar) dan teruskan permainan: arahan tu dilangkau dengan pengecualian dimatikan, satu langkah, dihidupkan semula
+struct BadNumber
+{
+    void *at[8];
+    int depth, frame, times, kind;
+};
+static BadNumber BadNumbers[400];
+static int BadCount;
+static bool Trap;
+
+static void bad_number(int, siginfo_t *info, void *context)
+{
+    ucontext_t *c = (ucontext_t *)context;
+    void *pc = (void *)c->uc_mcontext.gregs[REG_RIP];
+    int i = 0;
+    while (i < BadCount && BadNumbers[i].at[0] != pc)
+        ++i;
+    if (i < 400)
+    {
+        BadNumber &b = BadNumbers[i];
+        if (i == BadCount)
+        {
+            ++BadCount;
+            void *at[12];
+            const int n = backtrace(at, 12);
+            b.frame = Frame;
+            b.kind = info->si_code;
+            b.at[0] = pc;
+            b.depth = 1;
+            for (int k = 3; k < n && b.depth < 8; ++k)
+                b.at[b.depth++] = (char *)at[k] - 1;
+        }
+        ++b.times;
+    }
+    c->uc_mcontext.fpregs->mxcsr = (c->uc_mcontext.fpregs->mxcsr | 0x1f80) & ~0x3f;
+    c->uc_mcontext.gregs[REG_EFL] |= 0x100;  // selepas satu arahan: SIGTRAP
+}
+
+static void one_step(int, siginfo_t *, void *context)
+{
+    ucontext_t *c = (ucontext_t *)context;
+    c->uc_mcontext.fpregs->mxcsr = (c->uc_mcontext.fpregs->mxcsr & ~0x3f & ~(0x80 | 0x200 | 0x400)) | 0x1900;
+    c->uc_mcontext.gregs[REG_EFL] &= ~0x100;
+}
+
+static void print_bad_numbers()
+{
+    for (int i = 0; i < BadCount; ++i)
+    {
+        const BadNumber &b = BadNumbers[i];
+        printf("BAD NUMBER %d times, first in frame %d: %s\n", b.times, b.frame,
+               b.kind == FPE_FLTDIV ? "divided by 0" : b.kind == FPE_FLTOVF ? "too large" : "not a number");
+        char line[600];
+        int used = snprintf(line, sizeof(line), "addr2line -Cfpse %s", Program);
+        for (int k = 0; k < b.depth; ++k)
+            used += snprintf(line + used, sizeof(line) - used, " %p", b.at[k]);
+        if (system(line) != 0)
+            printf("%s\n", line);
+    }
+}
+
+static void trap_bad_numbers()
+{
+    if (!getenv("MC_TRAP"))
+        return;
+    void *warm[4];
+    backtrace(warm, 4);
+    struct sigaction a = {};
+    a.sa_flags = SA_SIGINFO | SA_NODEFER;
+    a.sa_sigaction = bad_number;
+    sigaction(SIGFPE, &a, nullptr);
+    a.sa_sigaction = one_step;
+    sigaction(SIGTRAP, &a, nullptr);
+    Trap = true;
+}
+
 static void crashed(int number)
 {
     void *at[60];
     const int n = backtrace(at, 60);
+    if (Trap)
+    {
+        fedisableexcept(FE_ALL_EXCEPT);
+        print_bad_numbers();
+    }
     char line[3000];
     int used = snprintf(line, sizeof(line), "addr2line -Cfpse %s", Program);
     for (int i = 2; i < n && used < (int)sizeof(line) - 24; ++i)
@@ -1058,6 +1295,7 @@ int main(int argc, char **argv)
     setvbuf(stdout, nullptr, _IONBF, 0);
     LogShown = getenv("MC_LOG") != nullptr;
     Program = argv[0];
+    trap_bad_numbers();
     start_game();
     start_vehicles();
     start_weapons();
@@ -1090,7 +1328,7 @@ int main(int argc, char **argv)
     CPlayerPed::SetupPlayerPed(0);  // ped pemain GTA sebenar, bukan CPed kosong people.h
     Own = CWorld::Players[0].pPed;
     Own->SetPosition(CVector(1030.0f, 1030.0f, FloorTop + 1.0f));
-    const int first = argc > 1 ? atoi(argv[1]) : 1, last = argc > 1 ? first : 60;
+    const int first = argc > 1 ? atoi(argv[1]) : 1, last = argc > 1 ? first : getenv("MC_GAMES") ? atoi(getenv("MC_GAMES")) : 60;
     const int length = argc > 2 ? atoi(argv[2]) : 3000, rounds = argc > 3 ? atoi(argv[3]) : 1;
     for (int seed = first; seed <= last; ++seed)
     {
@@ -1099,9 +1337,13 @@ int main(int argc, char **argv)
         {
             alarm(60 * rounds);
             if (argc > 1)
-                for (int s : {SIGSEGV, SIGBUS, SIGABRT, SIGFPE, SIGILL, SIGALRM})
+                for (int s : {SIGSEGV, SIGBUS, SIGABRT, SIGILL, SIGALRM})
                     signal(s, crashed);
+            if (Trap)
+                feenableexcept(FE_INVALID | FE_DIVBYZERO | FE_OVERFLOW);
             Seed = (uint32)seed * 2654435761u + 1;
+            game::Map = seed % 3;
+            Uneven = seed % 5 == 0;
             for (int i = 0; i < 60; ++i)
                 frame(false);
             const Pools before;
@@ -1109,6 +1351,8 @@ int main(int argc, char **argv)
             {
                 for (int i = 0; i < length; ++i)
                     frame();
+                if (rounds == 1 && calm(seed))
+                    _exit(4);
                 everybody_leaves();
                 for (int i = 0; i < 1500; ++i)  // satchel, api dan gas habis
                     frame(false);
@@ -1125,6 +1369,11 @@ int main(int argc, char **argv)
                 after.print("everybody gone");
                 _exit(3);
             }
+            if (Trap)
+            {
+                fedisableexcept(FE_ALL_EXCEPT);
+                print_bad_numbers();
+            }
             _exit(0);
         }
         int status = 0;
@@ -1136,10 +1385,10 @@ int main(int argc, char **argv)
         }
         else if (WEXITSTATUS(status))
         {
-            printf("FAIL seed %d: something of the players who left stays in GTA's pools\n", seed);
+            printf("FAIL seed %d: %s\n", seed, WEXITSTATUS(status) == 4 ? "somebody is stuck after it" : "something of the players who left stays in GTA's pools");
             ++Failed;
         }
     }
-    printf("monkey_check: %d of %d random games crashed or leaked\n", Failed, last - first + 1);
+    printf("monkey_check: %d of %d random games crashed, leaked or left somebody stuck\n", Failed, last - first + 1);
     return Failed ? 1 : 0;
 }

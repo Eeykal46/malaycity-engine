@@ -510,6 +510,7 @@ int main(int argc, char **argv)
         if (!child)
         {
             alarm(20);
+            Failed = 0;  // kes sebelum ni
             if (argc > 1)
                 for (int s : {SIGSEGV, SIGBUS, SIGABRT, SIGFPE, SIGILL, SIGALRM})
                     signal(s, crashed);

@@ -43,6 +43,7 @@
 #include "special_action.h"
 #include "spectate.h"
 #include "samp_core.h"
+#include "sync_report.h"
 #include "text.h"
 #include "world_bounds.h"
 
@@ -332,6 +333,7 @@ void set_state(State new_state, const char *reason)
         vehicles_disconnected();      // S6a: kenderaan dibuang (pemain sendiri dikeluarkan dulu)
         vehicle_state_disconnected();  // S7a: params / kerosakan / mati direset
         vehicle_sync_disconnected();   // S7b: sync 209 / 210, perlanggaran kenderaan semula
+        sync_report_reset();
         vehicle_mods_disconnected();   // S8a: warna server, bengkel mod
         chat_reset();                 // S4: gelembung chat dibuang (log chat mcui kekal)
         local_player_disconnected();  // S2: skrin muat semula, keadaan pemain sendiri direset
@@ -554,6 +556,8 @@ void receive_packets()
         // pengesan crash: paket sync server -> client = [u8 id][u16 id pemain]... (bukan 205 stats / 208 penanda)
         const bool sync = id >= 200 && id != 205 && id != 208 && p->length >= 3 && p->data[0] == id;
         trace_packet(id, sync ? (uint16_t)(p->data[1] | (p->data[2] << 8)) : (uint16_t)0xFFFF);
+        if (sync)
+            sync_report_received(id, now_ms());
         switch (id)
         {
         case ID_AUTH_KEY:
@@ -963,6 +967,7 @@ bool send_packet(RakNet::BitStream &bs, PacketReliability reliability, char chan
         return false;
     if (Probe.on)  // sync semasa semakan dibuang: yang baru ganti sekejap lagi
         return reliability == RELIABLE && hold(nullptr, bs, reliability, channel);
+    sync_report_sent(bs.GetNumberOfBytesUsed() ? bs.GetData()[0] : 0);
     return Client->Send(&bs, HIGH_PRIORITY, reliability, channel);
 }
 
@@ -1091,6 +1096,7 @@ void network_process()
         try_connect(now);
     if (Current != State::Connected)
         return;
+    sync_report_process(now);
     trace_stage("server sounds + audio stream (S17)");
     sounds_process(now);        // S17a: bunyi misi yang sedang dimuat
     audio_stream_process(now);  // S17b: di sini (bukan local_player) supaya jalan juga semasa menu GTA + pilih kelas

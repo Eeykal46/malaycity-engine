@@ -8,6 +8,8 @@
 #   tools/gta_harness/run.sh <folder build> [ujian]      ujian lalai: camera_check
 #
 # BUILD_ONLY=1: bina sahaja, ujian tak dijalankan.
+# PHONE_MATH=1 (guna folder build lain): kod GTA dioptimumkan dengan flag nombor build telefon (platform/ios/CMakeLists.txt:
+# -O2, darab-campur bercantum, -ffinite-math-only untuk kod game sahaja), jadi pembundaran sama macam di telefon. Lambat dibina.
 # Kali pertama ~3 minit (2 teras), lepas tu ~20 saat (unit GTA dan pintu yang tak berubah tak dikompil semula).
 set -e
 cd "$(dirname "$0")/../.."
@@ -28,13 +30,24 @@ python3 -B platform/ios/units.py $G "$OUT/units" mc/doors > "$OUT/units.cmake"
 done
 
 export OUT G HERE
-export FLAGS="-std=gnu++14 -O0 -funsigned-char -fno-strict-aliasing -fno-rtti -fno-exceptions -w -DPNG_ARM_NEON_OPT=0
+OPT="-O0"
+export GAME_OPT="" GAME_PCH=native.h
+if [ -n "$PHONE_MATH" ]; then
+  # -fsemantic-interposition: fungsi yang ujian ganti (skip.txt, stand_ins) tak dimasukkan ke dalam pemanggilnya
+  OPT="-O2 -gline-tables-only -fno-math-errno -ffp-contract=fast -mfma -fPIC -fsemantic-interposition"
+  GAME_OPT="-ffinite-math-only" GAME_PCH=native_game.h
+fi
+export FLAGS="-std=gnu++14 $OPT -funsigned-char -fno-strict-aliasing -fno-rtti -fno-exceptions -w -DPNG_ARM_NEON_OPT=0
   -DGLES_SILENCE_DEPRECATION -Iplatform/ios/include -I$G/src -I$G/src/OSWrapper -I$G/src/OSWrapper/OS_AND/BUILD/jnilibs
   -I$G/thirdparty/nvidia-tegra -I$G/thirdparty -I$G/thirdparty/jpeg-6b -I$G/thirdparty/zlib-1.1.3
   -I$G/thirdparty/libpng-1.6.34 -I$G/thirdparty/mpg123-1.13.3/Mobile -Imc/samp/include -Imc/doors -Iplatform/shared/include"
 if [ ! "$OUT/native.h.pch" -nt $HERE/native.h ]; then
   cp $HERE/native.h "$OUT/native.h"
   clang++ -x c++-header $FLAGS "$OUT/native.h" -o "$OUT/native.h.pch"
+  if [ $GAME_PCH != native.h ]; then
+    cp $HERE/native.h "$OUT/$GAME_PCH"
+    clang++ -x c++-header $FLAGS $GAME_OPT "$OUT/$GAME_PCH" -o "$OUT/$GAME_PCH.pch"
+  fi
 fi
 
 # compile_game <unit>: unit lukisan / tekstur yang perlukan header OpenGL telefon gagal di sini; tak diperlukan
@@ -47,7 +60,7 @@ compile_game() {
   esac
   n=$(echo "${1#"$OUT"/units/patched/}" | sed 's#.*gtasa-android-matching/src/##; s#/#_#g')
   [ "$OUT/game/$n.o" -nt "$f" ] && [ "$OUT/game/$n.o" -nt mc/doors/mc_doors.h -o -z "$extra" ] && return
-  clang++ -x c++ -include "$OUT/native.h" $FLAGS $extra -c "$f" -o "$OUT/game/$n.o" > "$OUT/log/$n.log" 2>&1 || echo "$n"
+  clang++ -x c++ -include "$OUT/$GAME_PCH" $FLAGS $GAME_OPT $extra -c "$f" -o "$OUT/game/$n.o" > "$OUT/log/$n.log" 2>&1 || echo "$n"
 }
 compile_ours() {
   clang++ -include "$OUT/native.h" $FLAGS -I. -c "$1" -o "$2" || { echo "FAIL $1"; exit 255; }

@@ -76,15 +76,6 @@ void CAudioEngine::ReportCollision(CEntity *, CEntity *, UInt8, UInt8, CVector &
 {
 }
 
-RwReal _rwSqrt(const RwReal n)  // jadual RenderWare tak dimuat
-{
-    return std::sqrt(n);
-}
-RwReal _rwInvSqrt(const RwReal n)
-{
-    return 1.0f / std::sqrt(n);
-}
-
 static const float FloorTop = 20.0f;
 static const int FrameMs = 16;
 static const CVector CarAt(1062.3f, 1061.7f, FloorTop + 0.9f);  // bukan di tepi jubin lantai

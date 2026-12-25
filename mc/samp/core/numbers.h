@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cmath>
+#include <initializer_list>
 
 namespace mcsamp
 {
@@ -26,6 +27,34 @@ inline bool world_position(float &x, float &y, float &z)
 inline bool world_position(float v[3])
 {
     return world_position(v[0], v[1], v[2]);
+}
+
+// Laju dalam paket sync pemain lain (unit GTA: meter setiap 20 ms). GTA tambah laju pada kedudukan setiap frame, jadi laju
+// seperti 1e15 dari client yang rosak / curang buat kedudukan bukan nombor lagi dan kenderaan tu hilang. Yang terlalu laju
+// dipendekkan ke had (3600 km/j, jauh di atas kereta terbang server awam ~1000 km/j). false = bukan nombor.
+constexpr float SpeedMax = 20.0f;
+inline bool speed_value(float &x, float &y, float &z)
+{
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z))
+        return false;
+    const float most = std::fmax(std::fabs(x), std::fmax(std::fabs(y), std::fabs(z)));
+    if (most > SpeedMax)
+    {
+        x *= SpeedMax / most;
+        y *= SpeedMax / most;
+        z *= SpeedMax / most;
+    }
+    return true;
+}
+
+// Laju pusingan 209 / 210: server open.mp terima -1 .. 1 sahaja. false = bukan nombor.
+inline bool turn_value(float &x, float &y, float &z)
+{
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z))
+        return false;
+    for (float *v : {&x, &y, &z})
+        *v = *v > 1.0f ? 1.0f : *v < -1.0f ? -1.0f : *v;
+    return true;
 }
 
 // Arah dalam darjah: false = bukan nombor. Pusingan penuh dibuang: GTA potong arah ped pada 25 radian (1432 darjah), jadi

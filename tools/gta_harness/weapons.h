@@ -46,6 +46,7 @@ static void start_weapons()
     CColModel *box = new CColModel();
     box->SetBoundBoxMin(CVector(-0.1f, -0.3f, -0.1f));
     box->SetBoundBoxMax(CVector(0.1f, 0.3f, 0.1f));
+    box->SetBoundOffset(CVector(0.0f, 0.0f, 0.0f));
     box->SetBoundRadius(0.33f);
     mi->SetColModel(box, false);
     CStreaming::ms_aInfoForModel[WeaponModel].SetStatus(STRINFO_LOADED);

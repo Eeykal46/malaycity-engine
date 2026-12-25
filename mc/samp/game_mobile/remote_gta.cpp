@@ -11,6 +11,7 @@
 #include "mc_samp.h"
 #include "../core/network.h"
 #include "../core/object_edit.h"
+#include "../core/sync_report.h"
 
 #include "Code/Animation/AnimBlendAssociation.h"
 #include "Code/Animation/AnimManagerData.h"
@@ -22,6 +23,7 @@
 #include "Code/Core/Pools.h"
 #include "Code/Core/Timer.h"
 #include "Code/Core/World.h"
+#include "Code/Objects/CutsceneObject.h"
 #include "Code/Objects/Object.h"
 #include "Code/Core/player.h"
 #include "Code/Event/Events.h"
@@ -43,6 +45,7 @@
 #include "Code/Task/TaskManager.h"
 #include "Code/Task/TaskPlayer.h"
 #include "Code/Task/TaskTypes.h"
+#include "Code/Vehicles/Planes.h"
 #include "Code/Vehicles/Vehicle.h"
 #include "Code/Vehicles/WaterLevel.h"
 #include "Code/Weapons/Weapon.h"
@@ -84,7 +87,6 @@ struct RemotePed
     bool dead = false;      // S9a: RPC 166 (mati sampai strim semula)
     OnFoot sync;
     uint32 sync_ms = 0;
-    unsigned teleports = 0;
     bool surfing = false;  // S8c: ped diletak atas kenderaan ikut offset sync, kolisi ped dimatikan
     bool jump_key = false;  // KEY_JUMP dalam sync frame lepas (lompat bila baru ditekan)
     unsigned jumps = 0, air_frames = 0, water_frames = 0;
@@ -332,7 +334,7 @@ bool move_in_water(RemotePed &r, CPed *ped, const CVector &target, float dist, f
     if (dist > AirTeleportDistance || std::fabs(dz) > AirTeleportDistance)
     {
         place_at(ped, target, heading);
-        ++r.teleports;
+        ++mcsamp::SyncOnFoot.jumps;
         return true;
     }
     const float speed = std::sqrt(d.vx * d.vx + d.vy * d.vy) * 50.0f;
@@ -372,7 +374,7 @@ bool move_in_air(RemotePed &r, CPed *ped, const CVector &target, float dist, flo
     if (dist > AirTeleportDistance || std::fabs(dz) > AirTeleportDistance)
     {
         place_at(ped, target, heading);
-        ++r.teleports;
+        ++mcsamp::SyncOnFoot.jumps;
     }
     follow_speed(ped, d, target);
     ped->m_fDesiredHeading = heading;
@@ -394,7 +396,7 @@ bool hold_over_missing_ground(RemotePed &r, CPed *ped, const CVector &target, fl
     if (dist > AirTeleportDistance || std::fabs(dz) > AirTeleportDistance)
     {
         place_at(ped, target, heading);
-        ++r.teleports;
+        ++mcsamp::SyncOnFoot.jumps;
     }
     follow_speed(ped, r.sync, target);
     ped->m_fDesiredHeading = heading;
@@ -507,6 +509,7 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
     const float dx = target.x - pos.x, dy = target.y - pos.y, dz = target.z - pos.z;
     const float dist = std::sqrt(dx * dx + dy * dy);
     const float heading = heading_of(d);
+    mcsamp::SyncOnFoot.add(id, std::sqrt(dist * dist + dz * dz));
     // S5b jetpack: ped skrip terapung (task jetpack AI tolak graviti sahaja), jadi laju diberi terus: laju sync +
     // pembetulan ke kedudukan sync (macam client R5 lerp laju pemain lain)
     if (ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_JETPACK))
@@ -514,7 +517,7 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         if (dist > 10.0f || std::fabs(dz) > 10.0f)
         {
             ped->Teleport(target, false);
-            ++r.teleports;
+            ++mcsamp::SyncOnFoot.jumps;
         }
         else
         {
@@ -541,7 +544,7 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         ped->SetHeading(heading);
         ped->m_fCurrentHeading = heading;
         ped->m_fDesiredHeading = heading;
-        ++r.teleports;
+        ++mcsamp::SyncOnFoot.jumps;
         return;
     }
     pull_to(ped, target, dist);
@@ -952,12 +955,51 @@ static void landing_done(CPed *ped)
         ped->m_nPedFlags.bIsLanding = false;
 }
 
+// Ped yang dilanggar atau melompat keluar tak dilanggar oleh kenderaan tu (m_pNOCollisionVehicle) sampai task bangun GTA
+// habis. Task yang diganti di tengah jalan (animasi server, naik kenderaan lain, sync dia sudah berlari) tinggalkannya: ped
+// tembus kenderaan tu selama-lamanya. Dia sudah berdiri dan tak menyentuhnya lagi = kolisi biasa semula.
+static void touch_vehicles_again(CPed *ped)
+{
+    CEntity *e = ped ? ped->m_pNOCollisionVehicle : NULL;
+    if (!e)
+        return;
+    const bool vehicle = CPools::GetVehiclePool().IsValidPtr((CVehicle *)e);
+    if (vehicle || CPools::GetObjectPool().IsValidPtr((CObject *)e))
+    {
+        CPedIntelligence *in = ped->GetPedIntelligence();
+        if (ped->m_nPedFlags.bInVehicle || !ped->GetIsStanding() || ped->m_nPedFlags.bFallenDown || in->GetTaskClimb() ||
+            in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_FALL) || in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GET_UP) ||
+            in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR))
+            return;
+        // kotak kolisinya + 0.6 m (jejari ped)
+        const CVector away = ped->GetPosition() - e->GetPosition();
+        const CMatrix &m = e->GetMatrix();
+        const CVector local(DotProduct(away, m.GetRight()), DotProduct(away, m.GetForward()), DotProduct(away, m.GetUp()));
+        const CVector low = e->GetColModel().GetBoundBoxMin(), high = e->GetColModel().GetBoundBoxMax();
+        if (local.x > low.x - 0.6f && local.x < high.x + 0.6f && local.y > low.y - 0.6f && local.y < high.y + 0.6f &&
+            local.z > low.z - 1.2f && local.z < high.z + 1.2f)
+            return;
+    }
+    ped->m_pNOCollisionVehicle = NULL;  // tak menyentuh, atau sudah dipadam
+}
+
+// Kapal terbang yang meletup sorok orang di dalamnya (CPlane::BlowUpCar). Yang keluar hidup-hidup (god mode, dikeluarkan
+// server) nampak semula; kita sendiri pun, dulu halimunan sampai mati
+static void seen_on_foot(CPed *ped)
+{
+    if (ped && !ped->m_nPedFlags.bInVehicle)
+        ped->m_nPedFlags.bDontRender = false;
+}
+
 void remote_process()
 {
     const uint32 now = now_ms();
+    number_guard();
     blip_sizes_after_map();
     head_look_local(now);
     landing_done(FindPlayerPed(-1));
+    touch_vehicles_again(FindPlayerPed(-1));
+    seen_on_foot(FindPlayerPed(-1));
     for (int i = 0; i < Slots; ++i)
     {
         RemotePed &r = Remotes[i];
@@ -971,6 +1013,8 @@ void remote_process()
             continue;
         }
         landing_done(ped);
+        touch_vehicles_again(ped);
+        seen_on_foot(ped);
         if (r.dead)  // S9a: mayat: tiada gerak / task sampai strim semula (remote_create)
             continue;
         if (rc_driver(ped) != r.rc_hidden)
@@ -993,7 +1037,6 @@ void remote_process()
             turret_remote_apply((uint16_t)i, ped);               // S9h: turret Rhino / bomba / SWAT
             continue;
         }
-        ped->m_nPedFlags.bDontRender = false;  // kapal terbang yang meletup sorok orang di dalamnya (CPlane::BlowUpCar)
         if (!r.has_sync)
             continue;
         if (in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER) ||

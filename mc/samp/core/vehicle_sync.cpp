@@ -12,6 +12,7 @@
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
+#include "numbers.h"
 #include "remote_players.h"
 #include "vehicles.h"
 
@@ -184,7 +185,7 @@ void send_unoccupied(uint16_t id, uint8_t seat, game::Unoccupied d)
     bs.Write(d.ty);
     bs.Write(d.tz);
     bs.Write(d.health);
-    send_packet(bs, UNRELIABLE_SEQUENCED, 0);
+    send_packet(bs, UNRELIABLE_SEQUENCED, 1);  // saluran sync SA-MP PC
     if (burst_log(SentLog[id], now_ms()))
         mc_samp_log("unoccupied sync sent (packet 209): vehicle %u seat %u at (%.2f, %.2f, %.2f), speed %.1f km/h",
                     (unsigned)id, (unsigned)seat, d.x, d.y, d.z, speed_kmh(d.vx, d.vy, d.vz));
@@ -205,11 +206,13 @@ void packet_unoccupied(Packet *p)
         return;
     if (!remote_ok(player_id) || !vehicle_created(id) || vehicles_remote_drives(player_id, id) || vehicle_train_part(id))
         return;  // R5: pemain tu pemandu kenderaan ni (paket lewat) = abaikan; S8e keretapi ikut landasan, bukan 209
-    if (!position_ok(d.x, d.y, d.z) || !finite3(d.vx, d.vy, d.vz) || !finite3(d.tx, d.ty, d.tz) || !orthonormal(d))
+    if (!position_ok(d.x, d.y, d.z) || !speed_value(d.vx, d.vy, d.vz) || !turn_value(d.tx, d.ty, d.tz) || !orthonormal(d))
         return;  // client lama MC_PosOk / MC_VelOk / MC_VecOk
     game::UnoccupiedState s;
     if (!game::vehicle_unoccupied(id, s) || s.driver || s.tow_driven)
         return;  // R5: ada pemandu di sini / ditarik kenderaan berpemandu = sync dia yang betul
+    if (vehicle_sync_outdated(id, d.x, d.y, d.z))
+        return;
     game::vehicle_unoccupied_apply(id, d);
     LastRemote[id] = now_ms();
     if (burst_log(ReceivedLog[id], LastRemote[id]))
@@ -256,8 +259,8 @@ void packet_trailer(Packet *p)
         !vehicle_created(trailer) || cab == trailer)
         return;
     const float n = std::sqrt(d.qw * d.qw + d.qx * d.qx + d.qy * d.qy + d.qz * d.qz);
-    if (!position_ok(d.x, d.y, d.z) || !finite3(d.vx, d.vy, d.vz) || !finite3(d.tx, d.ty, d.tz) || !std::isfinite(n) ||
-        n < 0.1f)
+    if (!position_ok(d.x, d.y, d.z) || !speed_value(d.vx, d.vy, d.vz) || !turn_value(d.tx, d.ty, d.tz) || !std::isfinite(n) ||
+        n < 0.1f || vehicle_sync_outdated(trailer, d.x, d.y, d.z))
         return;
     d.qw /= n;
     d.qx /= n;
@@ -414,7 +417,7 @@ void vehicle_sync_send_trailer(uint16_t cab, uint16_t trailer)
     bs.Write(d.tx);
     bs.Write(d.ty);
     bs.Write(d.tz);
-    send_packet(bs, UNRELIABLE_SEQUENCED, 0);
+    send_packet(bs, UNRELIABLE_SEQUENCED, 1);  // saluran sync SA-MP PC
     if (++TrailerSent == 1 || TrailerSent % 200 == 0)
         mc_samp_log("trailer sync sent (packet 210): trailer %u of vehicle %u at (%.2f, %.2f, %.2f), speed %.1f km/h",
                     (unsigned)trailer, (unsigned)cab, d.x, d.y, d.z, speed_kmh(d.vx, d.vy, d.vz));

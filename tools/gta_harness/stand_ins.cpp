@@ -2,6 +2,8 @@
 // yang perlukan enjin lukisan, log SA-MP dan skrin sentuh (nilai dari ujian: harness.h).
 #include "tools/gta_harness/harness.h"
 
+#include "mc/samp/core/sync_report.h"
+
 #include "Code/Core/Camera.h"
 #include "Code/Core/Pad.h"
 #include "Code/Peds/Ped.h"
@@ -10,6 +12,7 @@
 CVector2D TouchLook;
 unsigned TouchButtons;
 bool LogShown;
+mcsamp::SyncMeter mcsamp::SyncOnFoot, mcsamp::SyncDriving;  // diisi jambatan (teras tiada di sini)
 
 RwCamera *RwCameraSetNearClipPlane(RwCamera *c, RwReal n)
 {
@@ -94,6 +97,15 @@ void CPed::GetBonePosition(RwV3d &out, uint32, bool)
     out.x = p.x;
     out.y = p.y;
     out.z = p.z;
+}
+
+RwReal _rwSqrt(const RwReal n)  // jadual RenderWare tak dimuat
+{
+    return std::sqrt(n);
+}
+RwReal _rwInvSqrt(const RwReal n)
+{
+    return 1.0f / std::sqrt(n);
 }
 
 // Peraturan GTA dikekalkan: pad dimatikan = tiada sentuhan

@@ -2,6 +2,7 @@
 // bingkai kosong, tiada bunyi), dikongsi oleh vehicle_check dan enter_check. handling() daftar satu model dengan angka
 // kendalian buatan, spawn() cipta lewat jambatan (vehicle_create), driver() = pemain lain yang duduk di kerusi pemandu.
 // Fail yang guna: #define protected public + private public dahulu, people.h, dan <ujian>.real sama dengan actor_check.real.
+// HARNESS_OWN_WHEELS: ujian takrif kedudukan roda kereta sendiri (GetWheelPosn).
 #pragma once
 #include "tools/gta_harness/people.h"
 
@@ -61,10 +62,21 @@ void CAutomobile::SetupModelNodes()
         m_aCarNodes[CAR_MISC_A] = NULL;  // penyambung treler: bingkai palsu sentiasa di 0, 0, 0, jadi guna belakang kotak lori
 }
 
+static void frame_at(RwFrame *f, float y, float z)
+{
+    f->modelling.pos.y = f->ltm.pos.y = y;
+    f->modelling.pos.z = f->ltm.pos.z = z;
+}
+
 void CBike::SetupModelNodes()
 {
     for (RwFrame *&f : m_aBikeNodes)
         f = new_frame();
+    // GTA letak garis suspensi motosikal dari bingkai roda model (kereta: GetWheelPosn): saiz NRG-500
+    frame_at(m_aBikeNodes[BIKE_WHEEL_F], 0.72f, -0.28f);
+    frame_at(m_aBikeNodes[BIKE_WHEEL_R], -0.68f, -0.28f);
+    frame_at(m_aBikeNodes[BIKE_FORKS], 0.55f, 0.15f);
+    frame_at(m_aBikeNodes[BIKE_SWINGARM], -0.2f, -0.2f);
 }
 
 void CBoat::SetupModelNodes()
@@ -73,10 +85,12 @@ void CBoat::SetupModelNodes()
         f = new_frame();
 }
 
+#ifndef HARNESS_OWN_WHEELS
 void CVehicleModelInfo::GetWheelPosn(int32 i, CVector &posn, bool)
 {
     posn = CVector(i < 2 ? -0.9f : 0.9f, i == 0 || i == 2 ? 1.6f : -1.6f, -0.3f);
 }
+#endif
 
 void CBike::ProcessRiderAnims(CPed *, CVehicle *, CRideAnimData *, tBikeHandlingData *, int16)  // tiada tulang
 {

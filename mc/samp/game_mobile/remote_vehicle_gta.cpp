@@ -21,6 +21,7 @@
 #include "../core/game.h"
 #include "../core/network.h"
 #include "../core/rotation.h"
+#include "../core/sync_report.h"
 #include "remote_gta.h"
 
 #include "mc_doors.h"
@@ -62,6 +63,7 @@ constexpr uint16_t NoVehicle = 0xFFFF;
 constexpr uint16_t KeyHorn = 2, KeyAccelerate = 8, KeyBrake = 32, KeyHandbrake = 128;
 constexpr uint32 StaleMs = 1000;  // tiada sync selama ni = pemain tu AFK / lambat: pedal dilepas
 constexpr uint32 GroundCheckMs = 200;
+constexpr float FarOff = 30.0f;  // m: kenderaan yang dipegang setiap frame (udara, air, kawasan belum dimuat)
 constexpr float RotorFlies = 0.15f, RotorFull = 0.22f;  // CHeli::ProcessFlyingCarStuff
 
 struct RemoteDrive
@@ -77,6 +79,13 @@ struct RemoteDrive
     bool ground = true;  // tanah di bawah kenderaan sudah dimuat (disemak setiap GroundCheckMs)
     uint32 ground_ms = 0;
     mcsamp::SpinFollow spin;  // pesawat, heli, bot: pusingan antara paket
+
+    // tempat dia sekarang: paket terakhir + lajunya (unit setiap 20 ms) sejak itu
+    CVector expected(uint32 now, bool stale) const
+    {
+        const float frames = stale ? 0.0f : (float)(now - sync_ms) / 20.0f;
+        return CVector(d.x + d.vx * frames, d.y + d.vy * frames, d.z + d.vz * frames);
+    }
 };
 RemoteDrive Drives[Slots];
 
@@ -213,6 +222,18 @@ void apply_inputs(CVehicle *v, RemoteDrive &r, bool stale)
     v->SetSteerAngle(angle * steer_limit(v, angle));  // GTA: status pemain sahaja
 }
 
+// terus ke tempat dia (putaran dibetulkan setiap frame)
+void put_there(uint16_t id, CVehicle *v, RemoteDrive &r, const CVector &target)
+{
+    const float away = (target - v->GetPosition()).Magnitude();
+    v->Teleport(target, false);
+    v->SetMoveSpeed(r.d.vx, r.d.vy, r.d.vz);
+    ++mcsamp::SyncDriving.jumps;
+    if (++r.snaps <= 3 || r.snaps % 50 == 0)
+        mc_samp_log("remote vehicle %u of player %u: moved to the sync position (%.1f m away)", (unsigned)r.vehicle,
+                    (unsigned)id, away);
+}
+
 // client R5 UpdateInCarMatrixAndSpeed + UpdateInCarTargetPosition: bila paket baru sampai
 void correct_position(uint16_t id, CVehicle *v, RemoteDrive &r)
 {
@@ -227,12 +248,7 @@ void correct_position(uint16_t id, CVehicle *v, RemoteDrive &r)
     const float z_limit = flies_or_floats(v) ? 2.0f : 0.5f;
     if (ex > 8.0f || ey > 8.0f || ez > z_limit)
     {
-        // jauh: terus ke kedudukan sync (putaran dibetulkan setiap frame)
-        v->Teleport(target, false);
-        v->SetMoveSpeed(speed);
-        if (++r.snaps <= 3 || r.snaps % 50 == 0)
-            mc_samp_log("remote vehicle %u of player %u: moved to the sync position (%.1f m away)",
-                        (unsigned)r.vehicle, (unsigned)id, std::sqrt(ex * ex + ey * ey + ez * ez));
+        put_there(id, v, r, target);
         return;
     }
     CVector s = v->m_vecMoveSpeed;
@@ -272,8 +288,19 @@ mcsamp::Vec vec_of(const CVector &v)
     return {v.x, v.y, v.z};
 }
 
-// Pesawat, heli, bot: laju pusingan dia diberi kepada fizik GTA (CPhysical::ApplyTurnSpeed), sisa beza 25% setiap frame 50
-// fps macam PC. Penumpang atas geladak pun ikut pusing sebab laju pusingan tu sebenar.
+void follow_from(RemoteDrive &r, const CMatrix &m)  // pusingan sebelum ni dilupakan
+{
+    mcsamp::Axes at;
+    at.right = vec_of(m.GetRight());
+    at.forward = vec_of(m.GetForward());
+    at.up = vec_of(m.GetUp());
+    r.spin.reset();
+    r.spin.packet(at, r.sync_ms);
+}
+
+// Pesawat, heli, bot, dan kenderaan darat di kawasan yang petanya belum dimuat (tiada tayar atas tanah yang memusingnya):
+// laju pusingan dia diberi kepada fizik GTA (CPhysical::ApplyTurnSpeed), sisa beza 25% setiap frame 50 fps macam PC.
+// Penumpang atas geladak pun ikut pusing sebab laju pusingan tu sebenar.
 void follow_spin(CVehicle *v, const RemoteDrive &r, uint32 now, bool stale)
 {
     const mcsamp::Vec rate = stale ? mcsamp::Vec() : r.spin.rate(now);
@@ -296,18 +323,19 @@ void follow_spin(CVehicle *v, const RemoteDrive &r, uint32 now, bool stale)
 
 // helikopter / kapal terbang / bot: laju sync + tolakan ke kedudukan ramalan setiap frame, tarikan graviti satu frame dibalas
 // (GTA tiada tujahan untuk status main semula; heli yang kipasnya laju ada daya angkat sendiri lewat MC_STATUS_ROTOR)
-void hold_course(CVehicle *v, const RemoteDrive &r, uint32 now, bool stale)
+void hold_course(uint16_t id, CVehicle *v, RemoteDrive &r, uint32 now, bool stale)
 {
-    const InCar &d = r.d;
-    float frames = (float)(now - r.sync_ms) / 20.0f;  // laju sync = unit setiap frame 50 fps
-    if (frames > 10.0f || stale)
-        frames = stale ? 0.0f : 10.0f;
-    const CVector target(d.x + d.vx * frames, d.y + d.vy * frames, d.z + d.vz * frames);
-    const CVector &pos = v->GetPosition();
-    CVector s = stale ? CVector(0.0f, 0.0f, 0.0f) : CVector(d.vx, d.vy, d.vz);
-    s.x += (target.x - pos.x) * 0.1f;
-    s.y += (target.y - pos.y) * 0.1f;
-    s.z += (target.z - pos.z) * 0.1f;
+    // Paket yang tersekat (rangkaian telefon: 0.2 - 0.5 s, kemudian semuanya serentak): dia terus dengan laju terakhir macam
+    // kenderaan atas tanah. Dulu berhenti lepas 0.2 s = tersentak 10 m setiap kali. Senyap lebih 1 s: kembali perlahan ke
+    // tempat paket terakhirnya (dia jeda di situ)
+    const CVector target = r.expected(now, stale);
+    if (!stale && (target - v->GetPosition()).Magnitude() > FarOff)
+        put_there(id, v, r, target);  // dipindah server / masuk semula: bukan terbang ke situ menembusi semua benda
+    CVector s = (target - v->GetPosition()) * 0.1f;
+    if (!stale)
+        s += CVector(r.d.vx, r.d.vy, r.d.vz);
+    else if (s.Magnitude() > 0.5f)
+        s *= 0.5f / s.Magnitude();
     bool lifted = v->GetVehicleType() == VEHICLE_TYPE_BOAT;
     if (lifted)
         ((CBoat *)v)->m_nBoatFlags.bLockedToXY = false;  // bot baru berlabuh; GTA lepaskan untuk pemain / AI sahaja
@@ -542,6 +570,8 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
         return;  // pemandu sahaja yang gerakkan kenderaan
     if (v->GetStatus() == STATUS_WRECKED)
         return;
+    if (v->m_nFlags.bIsStaticWaitingForCollision)
+        vehicle_ground(r.vehicle);  // dibekukan masa kosong di kawasan belum dimuat; semakan berkala teras lewat 0.25 s
     const bool stale = now - r.sync_ms > StaleMs;
     if (v->GetBaseVehicleType() == VEHICLE_TYPE_TRAIN)
     {
@@ -567,6 +597,8 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
     }
     if (v->GetStatus() != STATUS_PLAYER_PLAYBACKFROMBUFFER)
         v->SetStatus(STATUS_PLAYER_PLAYBACKFROMBUFFER);  // tiada AI pandu / pedal ikut kita
+    if (!stale)
+        mcsamp::SyncDriving.add(id, (r.expected(now, false) - v->GetPosition()).Magnitude());
     if (r.applied != r.seq)
     {
         r.applied = r.seq;
@@ -581,7 +613,7 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
     // kereta di kawasan yang belum dimuat (jauh): ikut sync sahaja macam kenderaan udara, kalau tidak jatuh tembus peta
     if (flies_or_floats(v) || !r.ground)
     {
-        hold_course(v, r, now, stale);
+        hold_course(id, v, r, now, stale);
         engine_remote(r.vehicle, v, r.d, r.fan, stale);
     }
     else
@@ -591,7 +623,7 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
             v->SetMoveSpeed(0.0f, 0.0f, 0.0f);  // SA-MP PC: NPC yang berhenti tak tergelincir di cerun
         hydraulics_remote_frame(id, v, r.vehicle, stale);  // S9j: kereta berhidraulik (HydraulicControl GTA)
     }
-    if (flies_or_floats(v))
+    if (flies_or_floats(v) || !r.ground)
         follow_spin(v, r, now, stale);
     else
         correct_rotation(v, r.d);
@@ -647,6 +679,32 @@ void remote_nitro(uint16_t id, uint16_t vehicle, bool pressed)
     static unsigned logs = 0;
     if ((fired || pressed) && (++logs <= 40 || logs % 100 == 0))
         mc_samp_log("remote player %u: vehicle %u %s", (unsigned)id, (unsigned)vehicle, result);
+}
+
+// SetVehiclePos (159) pada kenderaan yang pemain lain pandu: keadaan sync dia dipindah sekali, kalau tidak kenderaan yang
+// ikut paket terakhir setiap frame (pesawat, bot, kawasan belum dimuat) ditarik balik ke tempat lama
+void vehicle_remote_moved(uint16_t vehicle, const CVector &to)
+{
+    for (RemoteDrive &r : Drives)
+        if (r.active && r.vehicle == vehicle)
+        {
+            r.d.x = to.x;
+            r.d.y = to.y;
+            r.d.z = to.z;
+            r.d.vx = r.d.vy = r.d.vz = 0.0f;
+            r.sync_ms = now_ms();
+            r.applied = r.seq;
+        }
+}
+
+void vehicle_remote_turned(uint16_t vehicle, const CMatrix &m)  // SetVehicleZAngle (160), sama
+{
+    for (RemoteDrive &r : Drives)
+        if (r.active && r.vehicle == vehicle)
+        {
+            quat_from_matrix(m, r.d.qw, r.d.qx, r.d.qy, r.d.qz);
+            follow_from(r, m);
+        }
 }
 
 void vehicle_remote_cleanup(uint16_t id)

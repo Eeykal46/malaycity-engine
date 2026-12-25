@@ -327,7 +327,7 @@ void packet_onfoot(Packet *p)  // 207 server -> client
     has = false;
     if (bs.Read(has) && has)
         bs.Read(d.animation);
-    if (!finite3(d.x, d.y, d.z) || !finite3(d.vx, d.vy, d.vz) || !std::isfinite(d.qw) || std::fabs(d.x) > 20000.0f ||
+    if (!finite3(d.x, d.y, d.z) || !speed_value(d.vx, d.vy, d.vz) || !std::isfinite(d.qw) || std::fabs(d.x) > 20000.0f ||
         std::fabs(d.y) > 20000.0f || std::fabs(d.z) > 20000.0f)
         return;  // data rosak dibuang (client lama MC_PosOk / MC_VelOk)
     vehicles_remote_onfoot(id, d.special_action);  // S6b: dalam kenderaan di sini = keluar (R5)

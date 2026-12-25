@@ -84,12 +84,19 @@ static RpClump *new_clump()
     return &c->clump;
 }
 
-void CPed::SetModelIndex(uint32 index)
+// data/pedstats.dat tiada: kadar pusing asal CPed (15 darjah), bukan 0 (0 / 0 dalam CPed::CalculateNewVelocity)
+static CPedStats *ped_stats()
 {
     static CPedStats stats;
+    stats.m_fMaxHeadingChange = 15.0f;
+    return &stats;
+}
+
+void CPed::SetModelIndex(uint32 index)
+{
     SetModelIndexNoCreate(index);
     m_nFlags.bIsVisible = true;
-    m_pPedStats = &stats;
+    m_pPedStats = ped_stats();
     SetPedDefaultDecisionMaker();
     m_pRwObject = (RwObject *)new_clump();
     m_motionAnimGroup = ANIM_STD_PED;
@@ -240,7 +247,6 @@ static void start_game()
     static RwMatrix work[2];
     static RwCamera rw_camera;
     static RwFrame rw_frame;
-    static CPedStats stats;
     CPools::Initialise();
     CReferences::Init();  // tanpa ni penunjuk task kepada benda yang dipadam tak dikosongkan
     CPlaceable::InitMatrixArray();
@@ -270,7 +276,7 @@ static void start_game()
     TheCamera.Init();
     TheCamera.m_pRwCamera = &rw_camera;
     Own = new CPed(PEDTYPE_PLAYER1);
-    Own->m_pPedStats = &stats;
+    Own->m_pPedStats = ped_stats();
     Own->SetModelIndexNoCreate(0);
     Own->SetPosition(CVector(100.0f, 90.0f, 21.0f));
     Own->SetOrientation(0.0f, 0.0f, 0.0f);

@@ -347,6 +347,20 @@ static void shot_down(const char *what, uint16_t id, int model)
     game::remote_destroy(1);
 }
 
+// god mode atau server keluarkan kita: kapal terbang kita meletup dan kita masih hidup
+static void our_plane_explodes()
+{
+    CVehicle *v = spawn(28, MODEL_STUNT, 470.0f, 200.0f, 200.0f);
+    check(game::put_in_vehicle(28, 0) && v->GetStatus() == STATUS_PLAYER, "we fly a Stuntplane");
+    v->BlowUpCar(NULL, false);
+    check(v->GetStatus() == STATUS_WRECKED && Own->m_nPedFlags.bDontRender, "    it explodes: GTA hides us in it");
+    Own->m_nHealth = 100.0f;
+    game::vehicle_destroy(28);
+    begin_frame();
+    game::remote_process();
+    check(!Own->m_nPedFlags.bInVehicle && !Own->m_nPedFlags.bDontRender && Own->m_nFlags.bIsVisible, "    we are out of it and alive: we see ourselves again");
+}
+
 static void water()
 {
     printf("---- water\n");
@@ -772,6 +786,7 @@ int main()
         printf("---- other players' aircraft shot down\n");
         shot_down("Stuntplane", 31, MODEL_STUNT);
         shot_down("Police Maverick", 32, MODEL_POLMAV);
+        our_plane_explodes();
         water();
         boat_guns();
         bicycles();

@@ -81,12 +81,13 @@ void rpc_params(RPCParameters *r)
     if (!valid_id(id))
         return;
     const bool created = vehicle_created(id);
-    mc_samp_log("SetVehicleParams id %u: engine %s, lights %s, alarm %s, locked %s, bonnet %s, boot %s, objective %s, "
-                "siren %s, doors %s/%s/%s/%s, windows %s/%s/%s/%s%s",
-                (unsigned)id, param_text(p[0]), param_text(p[1]), param_text(p[2]), param_text(p[3]), param_text(p[4]),
-                param_text(p[5]), param_text(p[6]), param_text(p[7]), param_text(p[8]), param_text(p[9]),
-                param_text(p[10]), param_text(p[11]), param_text(p[12]), param_text(p[13]), param_text(p[14]),
-                param_text(p[15]), created ? "" : vehicle_streamed(id) ? ": not created yet" : ": not streamed");
+    if (vehicle_log_ok(id))
+        mc_samp_log("SetVehicleParams id %u: engine %s, lights %s, alarm %s, locked %s, bonnet %s, boot %s, objective %s, "
+                    "siren %s, doors %s/%s/%s/%s, windows %s/%s/%s/%s%s",
+                    (unsigned)id, param_text(p[0]), param_text(p[1]), param_text(p[2]), param_text(p[3]), param_text(p[4]),
+                    param_text(p[5]), param_text(p[6]), param_text(p[7]), param_text(p[8]), param_text(p[9]),
+                    param_text(p[10]), param_text(p[11]), param_text(p[12]), param_text(p[13]), param_text(p[14]),
+                    param_text(p[15]), created ? "" : vehicle_streamed(id) ? ": not created yet" : ": not streamed");
     if (!vehicle_streamed(id))
         return;
     CarState &s = Cars[id];
@@ -145,9 +146,10 @@ void rpc_damage(RPCParameters *r)
         !valid_id(id))
         return;
     const bool created = vehicle_created(id);
-    mc_samp_log("SetVehicleDamageStatus id %u: panels %08X, doors %08X, lights %02X, tyres %02X%s", (unsigned)id,
-                (unsigned)d.panels, (unsigned)d.doors, (unsigned)d.lights, (unsigned)d.tyres,
-                created ? "" : ": not streamed");
+    if (vehicle_log_ok(id))
+        mc_samp_log("SetVehicleDamageStatus id %u: panels %08X, doors %08X, lights %02X, tyres %02X%s", (unsigned)id,
+                    (unsigned)d.panels, (unsigned)d.doors, (unsigned)d.lights, (unsigned)d.tyres,
+                    created ? "" : ": not streamed");
     if (!created)
         return;
     game::vehicle_set_damage(id, d);  // client lama DamageVehicle: kerosakan dulu (mungkin Fix), lepas tu tayar
