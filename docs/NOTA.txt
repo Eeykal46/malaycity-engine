@@ -2958,3 +2958,24 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - CI 29f650c: iOS 51727244710 (build 171, IPA 17825203786, dSYM 17826137016, unit gagal 0), GTA code 51727244704, SA-MP test 51727244670 (termasuk fuzz, arm64, armv7).
 - Platform: teras + jambatan sama untuk iOS dan Android (32 / 64-bit); Android (F5) + PC (F6) belum dibina.
 - Seterusnya: dia pasang build 171, main dekat pemain lain, hantar log. Baca "sync, last 10 s" + "is broken". Lepas tu K1-K4 (KAJIAN_LUAR.md) masih tunggu pilihannya.
+
+=== 25 Dec 2026 22:58 MYT | eeeykal46 (sambung) | uji telefon build 171: payung terjun, bulatan peta, butang yang terlindung ===
+- User 21:25 (tepat): "macam mana aku nak test semua fuction yang samp original system punya fasa 0 sampai sekarang". Dijawab; tawaran lengkapkan mc_test (48 fungsi + arahan
+  /test) belum dia jawab.
+- User 21:41 (tepat): "aku test tadi , ada bug parachute tak boleh buka / pastu mark pemain click2 macam dalam video aku rasa samp ori tak ada cuba check pastu check bug lain
+  sama" + log.txt, files.txt, 2 log lama, 2 rakaman skrin. iPhone 13 Pro, iOS 27.2.1, UIF 7776, build 171, 12 minit: 60 FPS, tiada crash.
+- Punca payung: kod kita sendiri (65b39ec, 22 Dis). Semasa animasi, butang tumbuk + lari diminta dengan bingkai 1 dalam mc_samp_every_frame, iaitu SEBELUM CTouchInterface::Clear.
+  Clear beri jari kepada butang yang hidup ikut nombor (tumbuk 1, payung 187) lalu matikan semuanya: butang tumbuk tak pernah dilukis tapi mengambil setiap sentuhan, dan ia
+  duduk tepat atas butang payung. Sekarang permintaan disimpan dan butang dihidupkan di hujung CGame::Process (touch_buttons_gta.cpp).
+- Bukti: button_check (butang GTA sebenar + bait skrip sebenar) dan parachute_check (skrip PLAYER_PARACHUTE telefon sebenar, dari 300 m sampai mendarat). Kod build 171 dalam
+  ujian yang sama: jatuh 30 m/s sampai mati; kod baru: terbuka, 5.7 m/s, mendarat 100 nyawa.
+- Bulatan peta: hiasan GTA mobile (circleTex, MobileMenuMap.cpp), pintu #168 (168 pintu, 83 fail).
+- Dijumpa masa semak susun atur: butang mesin air dan keluar kasino separuh di belakang pembuka panel kekunci kita pada semua telefon. Turun ke 247 unit.
+- Pelajaran 1: tekaan pertama aku salah (aku kata skrip PC minta butang pad). Rakaman dia yang tunjuk: butang payung memang keluar, jadi skripnya versi telefon. Tengok video
+  sampai habis dulu, baru cakap punca.
+- Pelajaran 2: dalam kod awal frame (mc_samp_every_frame), baca butang GTA dengan bingkai 0 sahaja.
+- Belum tahu: skrip SAMP/script.img dia versi mana (184320 bait); kalau kedai / kasino tak bertindak balas, minta fail tu + main.scm dan banding nombor butang (GTA 2.10 tambah
+  satu nombor dari ~159 ke atas).
+- CI 8ae3987: iOS 51802326796 (build 173, IPA 17855457996, dSYM 17856005051, unit gagal 0), GTA code 51800925125, SA-MP test 51800925116, Layout 51800925144.
+- Platform: teras + jambatan sama untuk iOS dan Android (32 / 64-bit), Android (F5) belum dibina. PC (F6) tiada butang sentuh; bulatan peta kena juga di sana (pintu sama).
+- Seterusnya: dia cuba payung terjun dengan build baru (UJIAN_AKHIR.md "Pusingan 4", satu langkah setiap mesej). Masih menunggu: pilihan mc_test, K1-K4 (KAJIAN_LUAR.md).

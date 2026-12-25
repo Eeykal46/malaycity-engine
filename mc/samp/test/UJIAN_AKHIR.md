@@ -48,13 +48,26 @@ server + gambar skrin. Untuk asingkan punca: benda yang sama pada server ujian k
 | 24 Dis 07:00 | build 169 (`66cdfdd`) diberi | tunggu jawapan user | |
 | 24 Dis 11:35 | build 170 (`bbf14ef`) diberi: 169 + pembaikan crash (`docs/KAJIAN_BUG.md`) | belum dicuba: log 25 Dis masih build 162 | |
 | 25 Dis 10:56 | **build 162** (lima log) | Kenderaan pemain lain melompat, satu motosikal hilang (`nan m away`), kereta berkelip | Log dari app lama. Semua diulang + dibaiki, `docs/SAMP_TERTINGGAL.md` J18-J27 (`29f650c`) |
-| 25 Dis 13:02 | build 171 (`29f650c`) diberi | tunggu jawapan user | |
+| 25 Dis 13:02 | build 171 (`29f650c`) diberi | dicuba 21:21 | |
+| 25 Dis 21:21 | **build 171** (log + 2 rakaman skrin, `play.uifserver.net:7776`) | 12 minit, 60 FPS, tiada crash, tiada `is broken`. **Payung terjun tak boleh dibuka.** Bulatan merah mengembang keliling setiap pemain di peta menu jeda | Dua-dua dibaiki, sekali dengan butang yang terlindung: `docs/SAMP_TERTINGGAL.md` J28-J32 (`8ae3987`) |
+| 25 Dis malam | build 173 (`8ae3987`) diberi | tunggu jawapan user | |
 
 Nombor app seterusnya dan jawapan user: tambah baris di sini.
 
-## Pusingan 3: apa yang patut dicuba dalam build 171
+## Pusingan 4: apa yang patut dicuba dalam build 173
 
-**Mula dengan 0.** Pastikan log tulis build 171.
+Satu langkah setiap mesej, ikut susunan. Yang di bawah (pusingan 3) masih berguna selepas ni.
+
+| # | Buat | Patut nampak |
+|---|---|---|
+| 1 | Ambil payung terjun (kedai senjata atau arahan server), terjun dari tempat tinggi, tekan **sekali** butang bulat anak panah ke atas di kanan (tempat butang tumbuk) | Payung terbuka, turun perlahan, mendarat tanpa hilang nyawa. Ketik dua kali di mana-mana skrin pun membuka payung |
+| 2 | Buka peta (menu jeda) masa ada pemain lain | Titik ikut warna nama dia, tiada bulatan yang mengembang |
+| 3 | Pergi ke mesin air (Sprunk) atau meja kasino, kalau server tu ada | Butang bulat keluar di bawah butang kekunci kita, tak terlindung |
+| 4 | Taip arahan animasi server (contoh `/dance`) | Butang lari + tumbuk kekal nampak semasa animasi; tekan = berhenti kalau server buat begitu |
+
+## Pusingan 3: apa yang patut dicuba (build 171 ke atas)
+
+**Mula dengan 0.** Log mesti tulis build 171 atau lebih baru.
 
 | # | Buat | Patut nampak |
 |---|---|---|

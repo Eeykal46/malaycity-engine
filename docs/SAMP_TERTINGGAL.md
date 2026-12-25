@@ -139,7 +139,7 @@ Siap dalam S14: pickup rawak rumah berperabot (`Interior_c::AddPickups`) + buang
 | I3 | TextDraw server di hujung kiri / kanan skrin | Kekal penuh skrin macam SA-MP PC (640 x 448 diregang). Teks dalam ~36 unit dari tepi boleh kena takuk di sisi takuk sahaja. **Tengok di server sebenar dulu**; kalau mengganggu: petakan x ke kawasan selamat dalam `textdraw_layout` + `textdraw_hit_rect` (kotak yang penuh skrin mesti kekal sampai ke tepi) |
 | I4 | Menu jeda GTA asal ("Back" di bucu kanan bawah) | Ikut GTA asal, boleh ditekan; tak diubah |
 
-## J. Uji telefon 2 + semakan semula S0-S20 atas kod GTA sebenar (24 - 25 Dis 2026)
+## J. Uji telefon 2 + 3 dan semakan semula S0-S20 atas kod GTA sebenar (24 - 25 Dis 2026)
 
 Semua siap (CI `66cdfdd`), tunggu user cuba (`mc/samp/test/UJIAN_AKHIR.md` "Pusingan 3"). Angka = beza ped / kenderaan di skrin kita dengan tempat dia yang
 sebenar, diukur oleh `tools/gta_harness/*_check` (kod GTA sebenar, 60 FPS, paket setiap 32-48 ms).
@@ -187,6 +187,21 @@ balik masa pecut. Tembakan, bidikan, cangkung, penumpang, kenderaan kosong dan t
 `is broken: not numbers any more` + `now:` / `before:`.
 **Log baru setiap 10 s:** `sync, last 10 s: on foot: 2 players, 0.12 m off on average, 0.61 m at most (id 38), 0 jumps; driving: nobody; received 207 x512, longest silence
 240 ms; sent 200 x310`. Purata bawah 0.3 m dan 0-2 lompatan = sihat; senyap lama = rangkaian.
+
+**Uji telefon 25 Dis 21:21, build 171** (user: "ada bug parachute tak boleh buka / pastu mark pemain click2 macam dalam video aku rasa samp ori tak ada cuba check pastu check
+bug lain sama"). 12 minit di UIF, 60 FPS, tiada crash. Dibaiki dalam commit `8ae3987`, belum disahkan di telefon.
+
+| # | Item | Sebelum | Sekarang |
+|---|---|---|---|
+| J28 | Payung terjun kita sendiri | butang payung nampak tapi tekan tak jadi apa-apa, jatuh sampai mati. Punca: kod kita 22 Dis (`65b39ec`) minta butang tumbuk sebelum GTA bagi jari kepada butang, jadi butang tumbuk yang tak nampak duduk tepat atas butang payung dan mengambil setiap sentuhan | satu tekan terbuka. Skrip payung telefon sebenar dari 300 m: jatuh 30 m/s, terbuka, turun 5.7 m/s, mendarat tanpa rosak (`parachute_check`) |
+| J29 | Butang lari + tumbuk semasa animasi server ("tekan untuk berhenti"), butang tumbuk masa pegang minuman / rokok | tak nampak (punca sama) | nampak; butang GTA lain di tempat yang sama menang (`button_check`) |
+| J30 | Bulatan merah mengembang keliling setiap titik di peta menu jeda | hiasan GTA mobile, SA-MP PC tiada | tiada (pintu #168). Ikon petunjuk di bawah peta yang bertukar segi tiga / petak = GTA asal, PC pun ada |
+| J31 | Butang kedai + kasino GTA | tak dialih dari takuk; mesin air dan keluar kasino separuh di belakang pembuka panel kekunci kita | keluar dari takuk; dua butang tu turun ke bawah pembuka kekunci (31 saiz skrin, `layout_check`) |
+| J32 | Baris log `sync, last 10 s` | kira juga masa menu / peta dibuka dan app di latar, nampak macam sync teruk | tak dikira; `moved to the sync position` tulis juga beza tinggi dan masa antara paket dia |
+
+Disemak dan **bukan** pepijat: kamera senget lepas terhempas (kamera mati GTA), memori naik ke 920 MB kemudian rata (had 512 MB strim untuk telefon 6 GB), `ApplyAnimation ... not
+streamed` masa masuk (server muat pustaka animasi awal), kenderaan "melompat" masa peta dibuka. Dua lompatan masa main betul (kenderaan 36 pemain 43, 1044 / 1045) ikut peraturan
+PC; log tu tak cukup untuk tahu paket siapa yang tersekat, log baru cukup.
 
 Yang masih tinggal dari SA-MP asli: **`docs/KAJIAN_LUAR.md` A (K1-K8, kajian 24 Dis 08:53)**: kata laluan server awam, rangkaian IPv6 sahaja, numpad, sorok chat, huruf bukan
 Barat, pengawal Bluetooth, 0.3.DL, pautan `samp://`. Juga C5 pelayar senarai server dalam app (pilihan, tanya user), dan data yang user perlu letak (`SCRIPT.osw`, `gtaweap3.ttf`).

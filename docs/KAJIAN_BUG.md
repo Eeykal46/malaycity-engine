@@ -30,6 +30,7 @@ objek, aktor, letupan, api. Benda yang dipadam diisi sampah supaya penunjuk lama
 | R12 | (25 Dis) Orang yang dilanggar atau lompat keluar tembus kereta tu selama-lamanya bila task bangunnya dipotong | `touch_vehicles_again` (`remote_gta.cpp`): 20 daripada 120 permainan -> 0 |
 | R13 | (25 Dis) Kapal terbang kita meletup, kita masih hidup = kita sendiri halimunan | `seen_on_foot`; ujian dalam `vehicle_check` |
 | R14 | (25 Dis) Kalau arah seorang ped jadi "bukan nombor", api / semburan dekat dia = **game beku** (`CPed::GetLocalDirection` berpusing tanpa henti). Dijumpa dalam ujian sahaja | `number_guard_gta.cpp`: dibaiki pada frame berikutnya, dan laju + pusingan dalam paket dihadkan |
+| R15 | (25 Dis, telefon user) Butang GTA yang diminta dengan bingkai > 0 (`IsTouched(id, NULL, 1)`) dalam kod yang jalan **sebelum** `CTouchInterface::Clear`: tak pernah dilukis tapi tetap mengambil jari. Payung terjun tak boleh dibuka | Minta lewat `keep_attack_button()` / `keep_sprint_button()` (`touch_buttons_gta.cpp`), dihidupkan di hujung frame. Dalam kod awal frame baca dengan bingkai 0 sahaja |
 
 **Main lama:** 20 pusingan (setiap satu 48 saat penuh kejadian, kemudian semua orang pergi): kolam GTA kembali seperti asal setiap kali dan ingatan kekal 19.8 MB. Ini logik
 ped, kenderaan, objek dan senjata sahaja; tekstur, bunyi dan model sebenar hanya boleh diukur di telefon.

@@ -4,6 +4,7 @@ out/
 # hasil tools/net_test/offline_checks.sh + fail SAMP/ yang ujian tu tulis
 /offline/
 /SAMP/
+__pycache__/
 *.o
 *.a
 *.so
