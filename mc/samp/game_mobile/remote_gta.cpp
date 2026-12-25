@@ -334,7 +334,7 @@ bool move_in_water(RemotePed &r, CPed *ped, const CVector &target, float dist, f
     if (dist > AirTeleportDistance || std::fabs(dz) > AirTeleportDistance)
     {
         place_at(ped, target, heading);
-        ++mcsamp::SyncOnFoot.jumps;
+        mcsamp::SyncOnFoot.jump();
         return true;
     }
     const float speed = std::sqrt(d.vx * d.vx + d.vy * d.vy) * 50.0f;
@@ -374,7 +374,7 @@ bool move_in_air(RemotePed &r, CPed *ped, const CVector &target, float dist, flo
     if (dist > AirTeleportDistance || std::fabs(dz) > AirTeleportDistance)
     {
         place_at(ped, target, heading);
-        ++mcsamp::SyncOnFoot.jumps;
+        mcsamp::SyncOnFoot.jump();
     }
     follow_speed(ped, d, target);
     ped->m_fDesiredHeading = heading;
@@ -396,7 +396,7 @@ bool hold_over_missing_ground(RemotePed &r, CPed *ped, const CVector &target, fl
     if (dist > AirTeleportDistance || std::fabs(dz) > AirTeleportDistance)
     {
         place_at(ped, target, heading);
-        ++mcsamp::SyncOnFoot.jumps;
+        mcsamp::SyncOnFoot.jump();
     }
     follow_speed(ped, r.sync, target);
     ped->m_fDesiredHeading = heading;
@@ -517,7 +517,7 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         if (dist > 10.0f || std::fabs(dz) > 10.0f)
         {
             ped->Teleport(target, false);
-            ++mcsamp::SyncOnFoot.jumps;
+            mcsamp::SyncOnFoot.jump();
         }
         else
         {
@@ -544,7 +544,7 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         ped->SetHeading(heading);
         ped->m_fCurrentHeading = heading;
         ped->m_fDesiredHeading = heading;
-        ++mcsamp::SyncOnFoot.jumps;
+        mcsamp::SyncOnFoot.jump();
         return;
     }
     pull_to(ped, target, dist);
@@ -650,14 +650,15 @@ bool local_onfoot(OnFoot &d)
     d.ud = (uint16_t)pad->GetPedWalkUpDown();
     CPedIntelligence *in = p->GetPedIntelligence();
     // Butang ditekan = kekunci, walau GTA tak guna (PC baca pad terus: tenaga habis, sedang animasi). Semasa animasi
-    // skrip (ApplyAnimation) GTA sorok butang lari + tumbuk; server biasa minta "SPACE / klik untuk berhenti", jadi
+    // server (ApplyAnimation) GTA sorok butang lari + tumbuk; server biasa minta "SPACE / klik untuk berhenti", jadi
     // butang tu kekal di skrin selagi animasi main.
-    const int show = in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM) && !special_local_restricted() &&
-                             !object_editing()
-                         ? 1
-                         : 0;
-    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_BUTTON_SPRINT, NULL, show) ||
-        CTouchInterface::IsTouched(CTouchInterface::WIDGET_SPRINT, NULL, show) || p->GetMoveState() == PEDMOVE_SPRINT)
+    if (local_animation_ours() && !special_local_restricted() && !object_editing())
+    {
+        keep_sprint_button();
+        keep_attack_button();
+    }
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_BUTTON_SPRINT, NULL, 0) ||
+        CTouchInterface::IsTouched(CTouchInterface::WIDGET_SPRINT, NULL, 0) || p->GetMoveState() == PEDMOVE_SPRINT)
         d.keys |= KeySprint;
     if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_CAR, NULL, 0))
         d.keys |= KeyEnterExit;
@@ -681,8 +682,9 @@ bool local_onfoot(OnFoot &d)
     if (TheCamera.IsTargetingActive(p))
         d.keys |= KeyAim;
     const CTaskSimpleUseGun *gun = p->GetPedIntelligence()->GetTaskUseGun();
-    // di luar animasi dibaca tanpa paksa nampak (bingkai 0): butang tumbuk yang disembunyi GTA kekal tersembunyi
-    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ATTACK, NULL, show) || (gun && gun->GetIsFiring()) ||
+    // butang payung terjun = KEY_FIRE di PC
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ATTACK, NULL, 0) ||
+        CTouchInterface::IsTouched(CTouchInterface::WIDGET_PARACHUTE, NULL, 0) || (gun && gun->GetIsFiring()) ||
         p->GetWeapon()->m_eState == WEAPONSTATE_FIRING)
         d.keys |= KeyFire;
     d.ducking = p->m_nPedFlags.bIsDucking;
@@ -994,6 +996,7 @@ static void seen_on_foot(CPed *ped)
 void remote_process()
 {
     const uint32 now = now_ms();
+    mcsamp::SyncOnFoot.off = mcsamp::SyncDriving.off = CTimer::m_UserPause || CTimer::m_CodePause;
     number_guard();
     blip_sizes_after_map();
     head_look_local(now);

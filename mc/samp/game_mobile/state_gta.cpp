@@ -200,6 +200,7 @@ AnimResult animation(int32_t who, const Animation &a)
     if (who == LocalPed)
     {
         // pemain: lewat event skrip macam GivePedScriptedTask (task kawalan pemain digantung semasa animasi)
+        local_animation_started(a.name, a.lib);
         CEventScriptCommand e(CTaskManager::TASK_PRIORITY_PRIMARY, task, false);
         p->GetPedIntelligence()->AddEvent(e, false);
     }

@@ -72,6 +72,7 @@ struct RemoteDrive
     uint16_t vehicle = NoVehicle;
     InCar d;
     uint32 sync_ms = 0;
+    uint32 gap_ms = 0;            // antara dua paket terakhir
     uint32 seq = 0, applied = 0;  // paket ke berapa / paket terakhir yang pembetulannya sudah dibuat
     float steer = 0.0f;           // stereng licin (CAutomobile::ProcessControlInputs fSteer)
     unsigned snaps = 0;
@@ -225,13 +226,15 @@ void apply_inputs(CVehicle *v, RemoteDrive &r, bool stale)
 // terus ke tempat dia (putaran dibetulkan setiap frame)
 void put_there(uint16_t id, CVehicle *v, RemoteDrive &r, const CVector &target)
 {
-    const float away = (target - v->GetPosition()).Magnitude();
+    const CVector gap = target - v->GetPosition();
     v->Teleport(target, false);
     v->SetMoveSpeed(r.d.vx, r.d.vy, r.d.vz);
-    ++mcsamp::SyncDriving.jumps;
+    mcsamp::SyncDriving.jump();
     if (++r.snaps <= 3 || r.snaps % 50 == 0)
-        mc_samp_log("remote vehicle %u of player %u: moved to the sync position (%.1f m away)", (unsigned)r.vehicle,
-                    (unsigned)id, away);
+        mc_samp_log("remote vehicle %u of player %u: moved to the sync position (%.1f m away, %.1f m up, %u ms between his "
+                    "packets%s)",
+                    (unsigned)r.vehicle, (unsigned)id, gap.Magnitude(), gap.z, (unsigned)r.gap_ms,
+                    mcsamp::SyncDriving.off ? ", game paused" : "");
 }
 
 // client R5 UpdateInCarMatrixAndSpeed + UpdateInCarTargetPosition: bila paket baru sampai
@@ -514,6 +517,7 @@ void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d)
     if (r.seq && vehicle_of(vehicle))
         engine_remote_keys(vehicle_of(vehicle), r.d.keys, d.keys);
     r.d = d;
+    r.gap_ms = r.seq ? now_ms() - r.sync_ms : 0;
     r.sync_ms = now_ms();
     ++r.seq;
     const float n = std::sqrt(d.qw * d.qw + d.qx * d.qx + d.qy * d.qy + d.qz * d.qz);

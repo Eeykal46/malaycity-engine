@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (167 pintu, 83 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026)
+## Senarai pintu (168 pintu, 83 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026)
 
 Asas SA-MP:
 
@@ -184,7 +184,7 @@ GTA sendiri (bIsVisible, bUsesCollision) ditulis hujung CGame::Process, dan satu
 
 | # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
 |---|---|---|---|---|
-| 46 | `Code/Core/Game.cpp` (fail sama dengan pintu #1) | `CGame::Process`, baris terakhir (lepas `CWaterLevel::PreRenderWater();`) | `mc_samp_after_game_process();` | Lepas `CStreaming::Update` muat IPL + `CPopulation` tukar dummy jadi objek, sebelum dunia dilukis: entiti peta baru yang padan RemoveBuilding disorok frame yang sama (tiada kelip), entiti disorok ditulis semula (GTA set semula dummy), salinan CObjectInfo kamera tembus dipasang semula. Objek tulang pemain dicipta + dibuang di sini (tempat terakhir sebelum GTA susun senarai lukisan). SA-MP OFF: pulang terus. |
+| 46 | `Code/Core/Game.cpp` (fail sama dengan pintu #1) | `CGame::Process`, baris terakhir (lepas `CWaterLevel::PreRenderWater();`) | `mc_samp_after_game_process();` | Lepas `CStreaming::Update` muat IPL + `CPopulation` tukar dummy jadi objek, sebelum dunia dilukis: entiti peta baru yang padan RemoveBuilding disorok frame yang sama (tiada kelip), entiti disorok ditulis semula (GTA set semula dummy), salinan CObjectInfo kamera tembus dipasang semula. Objek tulang pemain dicipta + dibuang di sini (tempat terakhir sebelum GTA susun senarai lukisan). Butang lari + tumbuk yang kita minta kekal nampak dihidupkan di sini (`touch_buttons_gta.cpp`; sebelum `CTouchInterface::Clear` = butang ghaib yang mencuri sentuhan). SA-MP OFF: pulang terus. |
 | 47 | `Code/Core/Renderer.cpp` | `CRenderer::SetupEntityVisibility`, baris pertama | `MC_SAMP_DRAW_DISTANCE(pEntity);` | Objek server dengan jarak lukis CreateObject: jarak model ditukar semasa visibility objek ni sahaja (model dikongsi). Tiada objek berjarak / SA-MP OFF: satu semakan nombor sahaja. |
 | 48 | `Code/RwStuff/VisibilityPlugins.cpp` | `CVisibilityPlugins::RenderEntity`, lepas `CEntity *pEntity = (CEntity *)pObj;` | `MC_SAMP_DRAW_DISTANCE(pEntity);` | Sama untuk alfa pudar (`CalculateFadingAtomicAlpha` baca jarak model masa dilukis). |
 
@@ -390,7 +390,7 @@ ujian `tools/gta_harness/touch_check.cpp` + `tools/layout_check`):
 
 | # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
 |---|---|---|---|---|
-| 150 | `Code/FrontEnd/TouchInterface.cpp` (fail sama dengan pintu #49) | `CTouchInterface::LoadFromFile`, setiap baris susun atur lalai (`data/TouchDefault*.cfg`) | `mc_samp_fit_button(szWidgetname, fFloats);` | GTA letak butang sampai ~10 unit dari tepi skrin 640 x 448: di telefon bertakuk / pulau dinamik / kamera lubang, butang masuk kereta, tumbuk, hon dan stereng separuh di belakang benda tu. Semua butang tepi masuk ke dalam sama jauh, ikut tepi selamat peranti (`mc_samp_platform_side_inset`). Radar, jam, kayu bedik dan kedudukan yang pemain simpan sendiri (`Adjustable.cfg`) kekal. Tiada takuk / SA-MP OFF: susun atur GTA asal |
+| 150 | `Code/FrontEnd/TouchInterface.cpp` (fail sama dengan pintu #49) | `CTouchInterface::LoadFromFile`, setiap baris susun atur lalai (`data/TouchDefault*.cfg`) | `mc_samp_fit_button(szWidgetname, fFloats);` | GTA letak butang sampai ~10 unit dari tepi skrin 640 x 448: di telefon bertakuk / pulau dinamik / kamera lubang, butang masuk kereta, tumbuk, hon dan stereng separuh di belakang benda tu. Semua butang tepi masuk ke dalam sama jauh, ikut tepi selamat peranti (`mc_samp_platform_side_inset`). Radar, jam, kayu bedik dan kedudukan yang pemain simpan sendiri (`Adjustable.cfg`) kekal. 25 Dis: butang kedai + kasino sekali; butang mesin air + keluar kasino turun ke bawah pembuka panel kekunci kita (dulu separuh di belakangnya, juga di telefon tanpa takuk). SA-MP OFF: susun atur GTA asal |
 
 Fungsi khas kenderaan, sama macam SA-MP PC (24 Dis 2026; `mc/samp/game_mobile/remote_driver_gta.cpp` + `engine_gta.cpp`,
 ujian `tools/gta_harness/vehicle_check.cpp`):
@@ -427,6 +427,12 @@ OFF tak berubah:
 | 165 | `Code/Vehicles/Automobile.cpp` | `CAutomobile::ProcessSuspension` | `if (mc_samp_on() && aWheelOffsets[i].Magnitude() > GetColModel().GetBoundRadius() + 5.0f) aWheelOffsets[i] = CVector(0.0f, 0.0f, 0.0f);` | Rhino yang mendarat hidung ke atas selepas server memindahkannya: daya roda tengah dikira dengan titik sentuh di tempat lama, kereta kebal terpelanting tanpa had dan game tersekat |
 | 166 | `Code/FrontEnd/Radar.cpp` (fail sama dengan pintu radar lain) | `CRadar::CalculateCachedSinCos` | `if (TheCamera.GetLookDirection() != LOOKING_FORWARD && !TheCamera.Cams[TheCamera.ActiveCam].CamTargetEntity) return;` | Kereta dipadam server masa kita pandang ke sisi / belakang (0x0058370A) |
 | 167 | `Code/Core/FileLoader_overlay.cpp` (fail sama dengan pintu had enjin) | `CStreaming::LoadCdDirectory` | `if (info.size > ms_streamingBufferSize) ms_streamingBufferSize = info.size;` | Penimbal baca model diukur dari saiz lain daripada yang dibaca: arkib mod boleh melimpah |
+
+Uji telefon 25 Dis 2026 (build 171):
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 168 | `Code/FrontEnd/Radar.cpp` (fail sama dengan pintu radar lain) | `CRadar::DrawBlips`, baris pertama | `if (mc_samp_on()) circleSize = -1.0f;` | Peta menu jeda GTA mobile lukis bulatan merah yang mengembang keliling setiap titik; peta SA-MP PC tiada. -1 = nilai yang radar dalam game sendiri guna |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

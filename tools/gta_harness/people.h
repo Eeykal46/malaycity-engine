@@ -21,6 +21,7 @@
 #include "Code/Collision/TempColModels.h"
 #include "Code/Core/Camera.h"
 #include "Code/Core/Game.h"
+#include "Code/Core/KeyGen.h"
 #include "Code/Core/Pools.h"
 #include "Code/Core/Timer.h"
 #include "Code/Core/World.h"
@@ -113,6 +114,7 @@ static CAnimBlendHierarchy *hierarchy(const std::string &name)  // setiap nama s
     {
         h = new CAnimBlendHierarchy();
         h->m_fTotalTime = AnimSeconds.count(name) ? AnimSeconds[name] : 1.0f;
+        h->m_hashKey = CKeyGen::GetUppercaseKey(name.c_str());  // skrip GTA cari animasi ikut nama
         CAnimBlendSequence *track = new CAnimBlendSequence();  // tanpa bingkai kunci
         track->SetBoneTag(1);
         h->SetNumSequences(1);  // senarai kosong = task anggap animasi belum dimuat

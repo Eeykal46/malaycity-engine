@@ -16,6 +16,7 @@ on:
       - "mc/samp/core/game.h"
       - "mc/samp/core/rotation.h"
       - "mc/samp/core/sync_report.h"
+      - "mc/samp/core/touch_layout.h"
       - "mc/samp/include/**"
       - "platform/ios/units.py"
       - "platform/ios/include/**"
@@ -59,7 +60,10 @@ jobs:
       - name: touch_check (GTA's touch buttons stay clear of the notch on every phone)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" touch_check
 
-      - name: radar_check (player dots on the radar and the map - server colour, size, hidden colours)
+      - name: button_check (parachute, shop, "press to stop" and drinking buttons - seen on screen and nobody steals their touch)
+        run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" button_check
+
+      - name: radar_check (player dots on the radar and the map - server colour, size, hidden colours, no pulsing rings)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" radar_check
 
       - name: vehicle_check (other players' ramps, smoke, landing gear, searchlight, boats, bicycles, aircraft, cars, trailers)

@@ -15,9 +15,10 @@ namespace
 constexpr uint32_t EveryMs = 10000;
 constexpr uint8_t First = 200;
 constexpr int Kinds = 13;  // 200 .. 212
+constexpr uint32_t AsleepMs = 2000;  // tak dipanggil selama ni: app di latar, senyap tu bukan salah rangkaian
 
 unsigned Received[Kinds], Sent[Kinds];
-uint32_t LastPacket, LongestSilence, Since;
+uint32_t LastPacket, LongestSilence, Since, LastRun;
 
 void counts(const unsigned (&n)[Kinds], char *out, size_t size)
 {
@@ -54,7 +55,7 @@ void sync_report_received(uint8_t packet, uint32_t now)
     if (packet < First || packet >= First + Kinds)
         return;
     ++Received[packet - First];
-    if (LastPacket)
+    if (LastPacket && now - LastRun < AsleepMs)
         LongestSilence = std::max(LongestSilence, now - LastPacket);
     LastPacket = now ? now : 1;
 }
@@ -67,6 +68,7 @@ void sync_report_sent(uint8_t packet)
 
 void sync_report_process(uint32_t now)
 {
+    LastRun = now;
     if (!Since)
         start(now ? now : 1);
     if (now - Since < EveryMs)

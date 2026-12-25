@@ -6,6 +6,7 @@
 
 #include "Code/Core/Camera.h"
 #include "Code/Core/Pad.h"
+#include "Code/FrontEnd/Widget.h"
 #include "Code/Peds/Ped.h"
 #include "Code/RwStuff/setup.h"
 
@@ -108,9 +109,20 @@ RwReal _rwInvSqrt(const RwReal n)
     return 1.0f / std::sqrt(n);
 }
 
-// Peraturan GTA dikekalkan: pad dimatikan = tiada sentuhan
-bool CTouchInterface::IsTouched(CTouchInterface::WidgetIDs id, CVector2D *out, int)
+// Peraturan GTA dikekalkan: pad dimatikan = tiada sentuhan. Butang sebenar (touch.h, CreateAll) = sama dengan kod GTA
+bool CTouchInterface::IsTouched(CTouchInterface::WidgetIDs id, CVector2D *out, int frames)
 {
+    if (CWidget *w = m_pWidgets[id])
+    {
+        if (CPad::GetPad(0)->DisablePlayerControls != 0 && !(w->m_nFlags & WIDGET_FLAG_ENABLED_IN_CUTSCENE))
+            return false;
+        if (frames > 0)
+        {
+            w->SetEnabled(true);
+            w->m_nFrameCount = frames > w->m_nFrameCount ? frames : w->m_nFrameCount;
+        }
+        return w->IsTouched(out);
+    }
     if (CPad::GetPad(0)->DisablePlayerControls != 0)
         return false;
     if (id == WIDGET_LOOK)

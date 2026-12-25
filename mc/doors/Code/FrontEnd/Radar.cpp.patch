@@ -1,6 +1,14 @@
 --- a/src/Code/FrontEnd/Radar.cpp
 +++ b/src/Code/FrontEnd/Radar.cpp
-@@ -1241,6 +1241,7 @@
+@@ -304,6 +304,7 @@
+ 
+ void CRadar::DrawBlips(float circleSize)
+ {
++    if (mc_samp_on()) circleSize = -1.0f;
+     CVector2D radarPt;
+     CVector2D screenPt;
+     float PlayerHeading;
+@@ -1241,6 +1242,7 @@
  
  void CRadar::CalculateCachedSinCos()
  {
@@ -8,7 +16,7 @@
      CVector OriginalFrontVect;
      float OriginalHeadingAngle = 0.0f;
  
-@@ -2209,6 +2210,7 @@
+@@ -2209,6 +2211,7 @@
  {
      static CRect rect;
  

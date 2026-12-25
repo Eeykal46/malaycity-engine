@@ -52,6 +52,15 @@ void draw_textdraws();             // S11b: textdraw fon 0-5, pas 2D GTA lepas n
 // yang cuba setiap frame selagi slot -1). Luar kemas kini kamera utama sahaja (pintu #1).
 RwTexture *model_preview_render(int index, const TextDraw &t, bool &retry);
 bool special_local_restricted();  // special_gta.cpp: pemain sendiri bergari / angkat barang (tak boleh memandu)
+// special_gta.cpp: animasi bernama pemain sendiri yang kita mainkan (ApplyAnimation, tari, minum). playing = yang sedang main
+// memang yang tu, bukan animasi skrip GTA (payung terjun, kedai)
+void local_animation_started(const char *name, const char *lib);
+bool local_animation_ours();
+// touch_buttons_gta.cpp: butang GTA kekal di skrin frame ni walau GTA menyoroknya. Diminta sebelum CTouchInterface::Clear, jadi
+// jangan guna IsTouched / IsReleased dengan bingkai > 0 di situ (butang yang tak nampak akan mencuri sentuhan)
+void keep_attack_button();
+void keep_sprint_button();
+void buttons_after_process();
 // S5b (special_gta.cpp): objek di tangan, kesan kencing, gari, jetpack ped ni dibersihkan sebelum ped dibuang
 void special_remote_cleanup(uint16_t id, CPed *ped);
 // S5c: id pemain lain untuk ped ni (sasaran kunci paket 204), -1 = bukan ped pemain lain

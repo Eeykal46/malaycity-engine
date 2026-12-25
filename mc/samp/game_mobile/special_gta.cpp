@@ -345,6 +345,10 @@ struct NamedAnimView : CTaskSimpleRunNamedAnim
     static int time(const CTaskSimpleRunNamedAnim *t) { return t->*(&NamedAnimView::m_iTime); }
     static int32 flags(const CTaskSimpleRunNamedAnim *t) { return t->*(&NamedAnimView::m_flags); }
 };
+struct
+{
+    char name[24], lib[16];
+} OwnAnim;  // animasi terakhir yang kita mainkan pada pemain sendiri
 
 // ---- S9i payung terjun pemain lain (R5 ProcessParachuteEvent): objek 3131 (paraopen) dilekat pada ped dia, animasi
 // objek ikut animasi PARACHUTE dia. Animasi objek menunggu pustaka PARACHUTE (dimuat sekali dengan animasi ped dia).
@@ -852,8 +856,28 @@ void local_stick(int16_t &lr, int16_t &ud, bool &sprint)
 
 bool local_attack_pressed()
 {
-    // butang tumbuk: dipaksa nampak (GTA sorok bila ped pegang objek), satu ketikan = dilepas
-    return CTouchInterface::IsReleased(CTouchInterface::WIDGET_ATTACK, NULL, 1);
+    // butang tumbuk: kekal nampak (GTA sorok bila ped pegang objek), satu ketikan = dilepas
+    keep_attack_button();
+    return CTouchInterface::IsReleased(CTouchInterface::WIDGET_ATTACK, NULL, 0);
+}
+
+void local_animation_started(const char *name, const char *lib)
+{
+    snprintf(OwnAnim.name, sizeof(OwnAnim.name), "%s", name);
+    snprintf(OwnAnim.lib, sizeof(OwnAnim.lib), "%s", lib);
+}
+
+bool local_animation_ours()
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    const CTask *t = p && p->GetPedIntelligence()
+                         ? p->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM)
+                         : NULL;
+    if (!t)
+        return false;
+    const CTaskSimpleRunNamedAnim *n = (const CTaskSimpleRunNamedAnim *)t;
+    return strncasecmp(NamedAnimView::name(n), OwnAnim.name, sizeof(OwnAnim.name) - 1) == 0 &&
+           strncasecmp(NamedAnimView::lib(n), OwnAnim.lib, sizeof(OwnAnim.lib) - 1) == 0;
 }
 
 bool local_animation(NetAnim &a)

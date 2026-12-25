@@ -15,9 +15,12 @@ struct SyncMeter
     unsigned frames = 0, jumps = 0;
     uint16_t most_id = 0xFFFF;
     uint32_t seen[1004 / 32 + 1] = {};
+    bool off = false;  // game dijeda (menu, peta): fizik berhenti tapi paket terus sampai, jadi beza tu bukan mutu sync
 
     void add(uint16_t id, float away)
     {
+        if (off)
+            return;
         total += away;
         ++frames;
         if (away > most)
@@ -27,6 +30,10 @@ struct SyncMeter
         }
         if (id < 1004)
             seen[id / 32] |= 1u << (id % 32);
+    }
+    void jump()
+    {
+        jumps += !off;
     }
     unsigned players() const
     {

@@ -29,7 +29,24 @@ IN_CAR = {
                    "SHOOT_RIGHT": (97, 335, MEDIUM), "HANDBRAKE": (605, 335, MEDIUM), "HYDRAULICS": (552, 284, MEDIUM),
                    "ACCELERATE": (601, 389, LARGE), "BRAKE": (539, 389, LARGE), "STEER_LEFT": (38, 389, LARGE), "STEER_RIGHT": (100, 389, LARGE)},
 }
+# mesin air, kedai, kasino (yang di tempat sama sekali sahaja: STORE_BUY = STORE_ACCEPT, blackjack = PLACE_BET / REMOVE_BET / CONTINUE)
+SHOP = {
+    "phone": {"MISSION_START": (31, 170, MEDIUM), "STORE_ACCEPT": (535, 405, LARGE), "STORE_CANCEL": (600, 405, LARGE), "GAMBLING_QUIT": (30, 175, SMALL),
+              "PLACE_BET": (605, 335, MEDIUM), "REMOVE_BET": (550, 335, MEDIUM), "GAMBLING_CONTINUE": (605, 405, MEDIUM),
+              "MINIGAME_CANCEL": (610, 273, SMALL), "BLACK_JACK_DOUBLE": (550, 405, MEDIUM)},
+    "phone_3x2": {"MISSION_START": (32, 181, MEDIUM), "STORE_ACCEPT": (530, 415, LARGE), "STORE_CANCEL": (600, 415, LARGE),
+                  "GAMBLING_QUIT": (30, 175, SMALL), "PLACE_BET": (605, 350, MEDIUM), "REMOVE_BET": (550, 350, MEDIUM),
+                  "GAMBLING_CONTINUE": (605, 410, MEDIUM), "MINIGAME_CANCEL": (610, 295, SMALL), "BLACK_JACK_DOUBLE": (550, 410, MEDIUM)},
+    "tablet": {"MISSION_START": (33, 170, MEDIUM), "STORE_ACCEPT": (565, 415, SMALL), "STORE_CANCEL": (605, 415, SMALL),
+               "GAMBLING_QUIT": (30, 175, SMALL), "PLACE_BET": (605, 340, MEDIUM), "REMOVE_BET": (550, 340, MEDIUM),
+               "GAMBLING_CONTINUE": (605, 410, MEDIUM), "MINIGAME_CANCEL": (610, 280, SMALL), "BLACK_JACK_DOUBLE": (550, 410, MEDIUM)},
+    "tablet_4x3": {"MISSION_START": (32, 170, MEDIUM), "STORE_ACCEPT": (547, 415, MEDIUM), "STORE_CANCEL": (600, 415, MEDIUM),
+                   "GAMBLING_QUIT": (30, 175, SMALL), "PLACE_BET": (605, 355, MEDIUM), "REMOVE_BET": (550, 355, MEDIUM),
+                   "GAMBLING_CONTINUE": (605, 410, MEDIUM), "MINIGAME_CANCEL": (610, 305, SMALL), "BLACK_JACK_DOUBLE": (550, 410, MEDIUM)},
+}
+SETS = {"foot": ON_FOOT, "car": IN_CAR, "shop": SHOP}
 EDGE_ROOM, SHIFT_LIMIT = 10.0, 60.0  # mc/samp/core/touch_layout.h
+BELOW_KEYS_OPENER = {"MISSION_START": 247, "GAMBLING_QUIT": 247}  # sama
 
 
 def shift(width, left, right):
@@ -37,15 +54,16 @@ def shift(width, left, right):
     return max(0.0, min(SHIFT_LIMIT, max(left, right) / width * 640 - EDGE_ROOM))
 
 
-def boxes(width, height, tablet, left, right, in_car):
+def boxes(width, height, tablet, left, right, buttons):
     """[(nama, kiri, atas, kanan, bawah)] dalam titik skrin."""
     aspect = width / height
     kind = ("tablet" if tablet else "phone") + ("" if aspect >= 1.5 else "_4x3" if tablet else "_3x2")
     small = 0.85 if aspect > 1.9 else 1.0
     moved = shift(width, left, right)
     out = []
-    for name, (x, y, size) in (IN_CAR if in_car else ON_FOOT)[kind].items():
+    for name, (x, y, size) in SETS[buttons][kind].items():
         x += moved if x < 160 else -moved if x > 480 else 0
+        y = BELOW_KEYS_OPENER.get(name, y)
         r = size * small * width / 640  # WIDGET_FLAG_PRESERVE_ASPECT: tinggi ikut skala lebar
         cx, cy = x * width / 640, y * height / 448
         out.append((name, cx - r, cy - r, cx + r, cy + r))

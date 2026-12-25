@@ -102,6 +102,18 @@ static const char *const Phone[] = {
     "PositionAndScale 541, 381, SCALE_LARGE ; WIDGET_POSITION_BRAKE",
     "PositionAndScale 36, 380, SCALE_LARGE ; WIDGET_POSITION_VEHICLE_STEER_LEFT",
     "PositionAndScale 99, 381, SCALE_LARGE ; WIDGET_POSITION_VEHICLE_STEER_RIGHT",
+    "PositionAndScale 535, 405, SCALE_LARGE ; WIDGET_POSITION_STORE_ACCEPT",
+    "PositionAndScale 600, 405, SCALE_LARGE ; WIDGET_POSITION_STORE_CANCEL",
+    "PositionAndScale 535, 405, SCALE_LARGE ; WIDGET_POSITION_STORE_BUY",
+    "PositionAndScale 605, 335, SCALE_MEDIUM ; WIDGET_POSITION_PLACE_BET",
+    "PositionAndScale 550, 335, SCALE_MEDIUM ; WIDGET_POSITION_REMOVE_BET",
+    "PositionAndScale 30, 175, SCALE_SMALL ; WIDGET_POSITION_GAMBLING_QUIT",
+    "PositionAndScale 605, 405, SCALE_MEDIUM ; WIDGET_POSITION_GAMBLING_CONTINUE",
+    "PositionAndScale 610, 273, SCALE_SMALL ; WIDGET_POSITION_MINIGAME_CANCEL",
+    "PositionAndScale 550, 335, SCALE_MEDIUM ; WIDGET_POSITION_BLACK_JACK_SPLIT",
+    "PositionAndScale 550, 405, SCALE_MEDIUM ; WIDGET_POSITION_BLACK_JACK_DOUBLE",
+    "PositionAndScale 605, 405, SCALE_MEDIUM ; WIDGET_POSITION_BLACK_JACK_HIT",
+    "PositionAndScale 605, 335, SCALE_MEDIUM ; WIDGET_POSITION_BLACK_JACK_STAND",
     "PositionAndScale 555, 70, 75, 45 ; WIDGET_POSITION_PLAYER_INFO",
     "PositionAndScale 50, 70, 45, 45 ; WIDGET_POSITION_RADAR",
     "PositionAndScale 120, 348, 120, 100 ; WIDGET_POSITION_PED_MOVE",
@@ -131,6 +143,18 @@ static const T::WidgetPositionIDs Buttons[] = {
     T::WIDGET_POSITION_BRAKE,
     T::WIDGET_POSITION_VEHICLE_STEER_LEFT,
     T::WIDGET_POSITION_VEHICLE_STEER_RIGHT,
+    T::WIDGET_POSITION_STORE_ACCEPT,
+    T::WIDGET_POSITION_STORE_CANCEL,
+    T::WIDGET_POSITION_STORE_BUY,
+    T::WIDGET_POSITION_PLACE_BET,
+    T::WIDGET_POSITION_REMOVE_BET,
+    T::WIDGET_POSITION_GAMBLING_QUIT,
+    T::WIDGET_POSITION_GAMBLING_CONTINUE,
+    T::WIDGET_POSITION_MINIGAME_CANCEL,
+    T::WIDGET_POSITION_BLACK_JACK_SPLIT,
+    T::WIDGET_POSITION_BLACK_JACK_DOUBLE,
+    T::WIDGET_POSITION_BLACK_JACK_HIT,
+    T::WIDGET_POSITION_BLACK_JACK_STAND,
 };
 static const T::WidgetPositionIDs Fixed[] = {
     T::WIDGET_POSITION_PLAYER_INFO, T::WIDGET_POSITION_RADAR, T::WIDGET_POSITION_PED_MOVE,
@@ -154,13 +178,35 @@ static bool same(const T::WidgetPositionIDs *ids, size_t count)
 }
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
+// mesin air + keluar kasino: di bawah pembuka panel kekunci kita, yang lain ketinggian GTA
+static float height_of(T::WidgetPositionIDs id)
+{
+    return id == T::WIDGET_POSITION_MISSION_START_AND_MISSION_CANCEL || id == T::WIDGET_POSITION_GAMBLING_QUIT ? 247.0f
+                                                                                                             : Plain[id].m_fOriginY;
+}
+static bool only_two_lower()
+{
+    for (T::WidgetPositionIDs id : Buttons)
+    {
+        const WidgetPosition &a = Plain[id], &b = T::m_WidgetPosition[id];
+        if (a.m_fOriginX != b.m_fOriginX || b.m_fOriginY != height_of(id) || a.m_fScaleX != b.m_fScaleX || a.m_fScaleY != b.m_fScaleY)
+            return false;
+    }
+    return same(Fixed, COUNT(Fixed));
+}
+
 int main()
 {
-    load(2532, 1170, 0.0f, Phone, true);
+    Active = 0;
+    load(2532, 1170, 47.0f / 844.0f, Phone, true);
     memcpy((void *)Plain, (const void *)T::m_WidgetPosition, sizeof(Plain));
-    check(Plain[T::WIDGET_POSITION_ENTER_CAR].m_fOriginX == 607.0f && fabsf(Plain[T::WIDGET_POSITION_ENTER_CAR].m_fScaleX - 20.4f) < 0.01f,
-          "a phone without a notch: GTA's own layout, nothing moved (enter car %.0f, half width %.1f)",
-          Plain[T::WIDGET_POSITION_ENTER_CAR].m_fOriginX, Plain[T::WIDGET_POSITION_ENTER_CAR].m_fScaleX);
+    check(Plain[T::WIDGET_POSITION_ENTER_CAR].m_fOriginX == 607.0f && fabsf(Plain[T::WIDGET_POSITION_ENTER_CAR].m_fScaleX - 20.4f) < 0.01f &&
+              Plain[T::WIDGET_POSITION_GAMBLING_QUIT].m_fOriginY == 175.0f,
+          "SA-MP off: GTA's own layout (enter car %.0f, half width %.1f)", Plain[T::WIDGET_POSITION_ENTER_CAR].m_fOriginX,
+          Plain[T::WIDGET_POSITION_ENTER_CAR].m_fScaleX);
+    Active = 1;
+    load(2532, 1170, 0.0f, Phone, true);
+    check(only_two_lower(), "a phone without a notch: only the vending machine and casino exit buttons move, below our key button");
 
     // lebar dan tepi selamat landskap Apple (titik); Android: kamera lubang 36 / 48 dp
     static const struct
@@ -184,7 +230,7 @@ int main()
             const float d = a.m_fOriginX < 320.0f ? b.m_fOriginX - a.m_fOriginX : a.m_fOriginX - b.m_fOriginX;
             if (moved < 0.0f)
                 moved = d;
-            together = together && fabsf(d - moved) < 0.01f && a.m_fOriginY == b.m_fOriginY && a.m_fScaleX == b.m_fScaleX;
+            together = together && fabsf(d - moved) < 0.01f && b.m_fOriginY == height_of(id) && a.m_fScaleX == b.m_fScaleX;
         }
         check(room >= 0.0f && moved > 0.0f, "%s: every button is clear of the notch (nearest %.1f points away, moved %.1f of 640)", p.name,
               (double)room, (double)moved);
@@ -195,16 +241,12 @@ int main()
     load(2532, 1170, 0.9f, Phone, true);
     check(T::m_WidgetPosition[T::WIDGET_POSITION_VC_SHOOT_ALT].m_fOriginX == 91.0f, "a nonsense edge is limited to 60 of 640");
     load(2532, 1170, NAN, Phone, true);
-    check(same(Buttons, COUNT(Buttons)), "an unknown edge moves nothing");
+    check(only_two_lower(), "an unknown edge moves nothing");
 
     load(2532, 1170, 47.0f / 844.0f, Phone, true);
     load(2532, 1170, 47.0f / 844.0f, Saved, false);
     check(T::m_WidgetPosition[T::WIDGET_POSITION_TARGETING_AND_ATTACK].m_fOriginX == 20.0f,
           "a button the player placed himself (Adjustable.cfg) stays where he put it");
-
-    Active = 0;
-    load(2532, 1170, 47.0f / 844.0f, Phone, true);
-    check(same(Buttons, COUNT(Buttons)), "SA-MP off: GTA's own layout");
     printf("%d failed\n", Failed);
     return Failed != 0;
 }

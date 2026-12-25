@@ -21,4 +21,6 @@ extern "C" void mc_samp_fit_button(const char *position, float *place)
                     (double)(inset * 100.0f), (double)shift);
     }
     place[0] = mcsamp::moved_button(place[0], shift);
+    if (mcsamp::behind_keys_opener(position))
+        place[1] = mcsamp::BelowKeysOpener;
 }

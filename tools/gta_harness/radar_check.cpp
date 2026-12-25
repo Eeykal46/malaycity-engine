@@ -42,9 +42,10 @@ void head_look_local(uint32)  // ped ujian tiada rangka
 }
 }  // namespace game
 }  // namespace mcsamp
+static bool SampOn = true;
 extern "C" int mc_samp_active(void)
 {
-    return 1;
+    return SampOn;
 }
 
 // ---- apa yang GTA lukis
@@ -69,6 +70,16 @@ void CSprite2d::DrawRect(const CRect &r, const CRGBA &c)
 void CSprite2d::Draw2DPolygon(float x1, float, float x2, float, float x3, float, float, float, const CRGBA &c)
 {
     Drawn.push_back({rgba_of(c), 3, std::max(std::max(x1, x2), x3) - std::min(std::min(x1, x2), x3)});
+}
+
+static int Rings;  // bulatan merah yang mengembang keliling titik, peta menu jeda GTA mobile sahaja
+void CSprite2d::Draw(const CRect &, const CRGBA &c)
+{
+    Rings += rgba_of(c) == 0xFF000064;
+}
+
+void CSprite2d::Draw(float, float, float, float, float, float, float, float, const CRGBA &)  // anak panah "anda di sini"
+{
 }
 
 void CSprite2d::SetTexture(char *)  // tiada tekstur + enjin lukisan di sini
@@ -195,6 +206,15 @@ static void map_open()
     game::remote_marker(4, true, 900.0f, 100.0f, 21.0f, 0x3366FFFF);
     frame();
     check(CRadar::ms_RadarTrace[traces()[0]].nBlipScale == 1, "GTA draws them small on the map");
+    // MobileMenuMap.cpp: DrawBlips(0..1), saiz bulatan. SA-MP PC tiada bulatan (laporan user 25 Dis 2026)
+    Rings = 0;
+    Drawn.clear();
+    CRadar::DrawBlips(0.5f);
+    check(Rings == 0 && Drawn.size() >= 4, "the map draws the players (%d shapes) without pulsing rings", (int)Drawn.size());
+    SampOn = false;
+    CRadar::DrawBlips(0.5f);
+    SampOn = true;
+    check(Rings > 0, "SA-MP off: GTA's own rings stay (%d)", Rings);
     gMobileMenu.DisplayingMap = false;
     frame();
     const std::vector<int> all = traces();

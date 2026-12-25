@@ -71,6 +71,10 @@ Skrip build, semak data, salin upstream.
   lalu rangkaian bagus / telefon / teruk, dan dimainkan semula sebagai pemain lain; jarak dari tempat sebenar diukur setiap frame. Juga jalan kaki,
   pesawat, bot, kawasan yang petanya belum dimuat, server memindah kenderaan orang, nombor rosak. `MC_KIND` 0-4 / 100 / 101 = satu jenis, `MC_TABLE=1` =
   jadual, `MC_PC=1` = kiraan PC 0.3.7 untuk banding.
+  `button_check.cpp` (25 Dis 2026): butang sentuh GTA **sebenar** + kod kita + bait skrip GTA dalam turutan satu frame yang sebenar. Butang yang kita minta kekal
+  nampak (animasi server, minuman) mesti nampak, dan tak boleh mencuri sentuhan butang lain (payung terjun, kedai). Jari dan skrin: `touch.h`.
+  `parachute_check.cpp`: skrip payung terjun telefon yang sebenar dari jatuh sampai mendarat. Perlu data game, jadi tempatan sahaja (tanpa fail tu: "skipped"):
+  `MC_SCRIPTS=<scriptv1.img> tools/gta_harness/run.sh /tmp/gtah parachute_check`.
   `weapons.h` = jadual senjata buatan. `BUILD_ONLY=1` = bina sahaja.
   **`PHONE_MATH=1` (folder build lain): matematik telefon.** `-O2`, darab-campur bercantum dan `-ffinite-math-only` untuk kod GTA macam build iOS: pembundaran dan
   cara "bukan nombor" merebak sama macam di telefon, `-O0` sorokkan. `MC_TRAP=1 monkey_check <benih>` senaraikan setiap kiraan GTA yang hasilnya bukan
@@ -78,7 +82,7 @@ Skrip build, semak data, salin upstream.
 - `resume_check/`: app ditinggalkan dan dibuka semula (jam dilompat): semak server, tahan RPC, sambung semula. Dijalankan oleh `offline_checks.sh`.
 - `layout_check/layout_check.py <folder> [--sheets]`: **layout ikut skrin masing-masing** (arahan user 23 Dis 2026). mcui sebenar (16
   keadaan, `states.py`) + launcher sebenar (8 skrin) dalam Chrome pada 31 saiz (`screens.py`: iPhone SE sampai Pro Max, Android, iPad,
-  tablet, PC) dengan takuk + bar rumah, dan butang GTA sendiri (`gta_buttons.py`): tiada yang terkeluar, bertindih, terpotong atau terlalu
+  tablet, PC) dengan takuk + bar rumah, dan butang GTA sendiri (`gta_buttons.py`: jalan kaki, kereta, kedai + kasino): tiada yang terkeluar, bertindih, terpotong atau terlalu
   kecil untuk jari. ~4 minit; `--state` / `--screen` / `--page` untuk sebahagian. **Jalankan setiap kali UI berubah**; UI baru = tambah
   keadaan dalam `states.py`. CI: workflow "Layout" (gambar dalam artifact).
 - `ios_screen_check/run.sh <folder> ["nama peranti" ...]` (Mac sahaja): keadaan yang sama dalam simulator iPhone + iPad, dengan lapisan

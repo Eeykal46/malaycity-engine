@@ -174,6 +174,17 @@ int main()
     sync_report_process(11001);
     check("    one line every 10 s", count_log("sync, last 10 s: on foot: 2 players, 2.00 m off on average, 3.00 m at most (id 900), 0 jumps; driving: nobody; "
                                                "received 207 x2, longest silence 300 ms; sent 200 x1") == 1);
+    SyncOnFoot.off = true;
+    SyncOnFoot.add(5, 40.0f);
+    SyncOnFoot.jump();
+    check("    the map is open: not counted", SyncOnFoot.frames == 0 && SyncOnFoot.jumps == 0);
+    SyncOnFoot.off = false;
+    SyncOnFoot.add(5, 1.0f);
+    SyncOnFoot.jump();
+    sync_report_received(207, 77000);  // app di latar 66 saat
+    sync_report_process(77001);
+    check("    the app was in the background: that silence is not the network's",
+          count_log("at most (id 5), 1 jumps; driving: nobody; received 207 x1, longest silence 0 ms") == 1);
 
     printf("%d checks failed\n", Failed);
     return Failed != 0;

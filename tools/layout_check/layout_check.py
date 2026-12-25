@@ -52,12 +52,13 @@ APART = [("#isl", "#ch .l"), ("#isl", "#kf .kfp"), ("#isl", "#kp .k13"), ("#ch .
          ("#spw .spb", "#kp .k13"), ("#kf .kfp", "#kp .k13"), ("#kf .kfp", "#kpTip"), ("#gpn", "#kpTip")]
 # /pagesize 20 + tulisan paling besar: pilihan pemain sendiri, log chat boleh lalu di atas baris kill feed (z-index lebih tinggi)
 ALLOWED = {"chat_20_lines": [("#ch .l", "#kf .kfp")]}
-# keadaan yang butang GTA kelihatan: jalan kaki dan (tanpa panel kerusi) dalam kereta. PC tiada butang sentuh.
-WITH_GTA = {"play": (False, True), "play_notice": (False, True), "keys_open": (False, True), "vehicle_seats": (False,),
-            "chat_20_lines": (False, True), "server_menu": (False,)}
-# deretan kekunci terbuka lalu di atas butang tembak kiri GTA beberapa piksel di telefon rendah: sementara, pemain sendiri yang buka
+# keadaan yang butang GTA kelihatan: jalan kaki, (tanpa panel kerusi) dalam kereta, kedai + kasino. PC tiada butang sentuh.
+WITH_GTA = {"play": ("foot", "car", "shop"), "play_notice": ("foot", "car", "shop"), "keys_open": ("foot", "car", "shop"),
+            "vehicle_seats": ("foot",), "chat_20_lines": ("foot", "car", "shop"), "server_menu": ("foot",)}
+# deretan kekunci terbuka lalu di atas butang tembak kiri GTA (dan mesin air / keluar kasino di tempat yang sama) beberapa piksel di
+# telefon rendah: sementara, pemain sendiri yang buka
 # /pagesize 20 + fon paling besar: tulisan sahaja lalu di atas butang stereng (ketikan di situ tetap milik GTA, chHot dalam mcui)
-ALLOWED_GTA = {"keys_open": ["VC_SHOOT_ALT"], "chat_20_lines": ["SHOOT_RIGHT", "STEER_RIGHT"]}
+ALLOWED_GTA = {"keys_open": ["VC_SHOOT_ALT", "MISSION_START", "GAMBLING_QUIT"], "chat_20_lines": ["SHOOT_RIGHT", "STEER_RIGHT"]}
 # launcher
 L_CONTROLS = [("top button", "#nav .nb"), ("name box", "#nickPill"), ("PLAY", "#btnPlay"), ("news card", "#cards .card"),
               ("news arrow", ".arrows .nb"), ("social button", "#social .nb"), ("tab", "#tabs .tab"), ("switch", "#setBody .sw"),
@@ -146,7 +147,7 @@ def gta_boxes(name, w, h, left, right, state):
     if name.startswith("PC"):
         return []
     tablet = "iPad" in name or "tablet" in name or "fold" in name
-    return [b for in_car in WITH_GTA.get(state, ()) for b in gta_buttons.boxes(w, h, tablet, left, right, in_car)]
+    return [b for buttons in WITH_GTA.get(state, ()) for b in gta_buttons.boxes(w, h, tablet, left, right, buttons)]
 
 
 def judge_gta(where, boxes, m, w, left, right, state):

@@ -13,6 +13,7 @@ namespace mcsamp
 constexpr float GtaScreenWidth = 640.0f;
 constexpr float ButtonEdgeRoom = 10.0f;    // jarak GTA sendiri dari tepi skrin (butang paling tepi: 31 - 24 x 0.85)
 constexpr float ButtonShiftLimit = 60.0f;  // tepi selamat paling lebar setakat ni: 62 titik dari 874 = 45 unit
+constexpr float BelowKeysOpener = 247.0f;  // ketinggian butang tembak kiri GTA, yang nampak masa membidik sahaja
 
 // inset: bahagian lebar skrin yang tertutup di satu sisi (0 = tiada takuk). Pulang unit GTA.
 inline float button_shift(float inset)
@@ -23,7 +24,8 @@ inline float button_shift(float inset)
     return shift < ButtonShiftLimit ? shift : ButtonShiftLimit;
 }
 
-// Butang tindakan (senarai yang sama dengan "Adjust touch controls" GTA), nama ikut fail TouchDefault*.cfg
+// Butang tindakan (senarai yang sama dengan "Adjust touch controls" GTA) dan butang kedai + kasino yang skrip SA-MP guna (keluar
+// dari meja kasino duduk betul-betul di belakang takuk), nama ikut fail TouchDefault*.cfg
 inline bool is_touch_button(const char *position)
 {
     static const char *const Names[] = {
@@ -32,6 +34,9 @@ inline bool is_touch_button(const char *position)
         "BRAKE",      "VEHICLE_STEER_LEFT",   "VEHICLE_SHOOT_LEFT", "HANDBRAKE_AND_AIR_SHOOT",
         "HORN",       "VEHICLE_STEER_RIGHT",  "CAM_TOGGLE",         "VEHICLE_SHOOT_RIGHT",
         "CAR_SHOOT",  "HYDRAULICS",           "BUTTON_SPRINT_AND_SWIM",
+        "STORE_ACCEPT",      "STORE_CANCEL",     "STORE_BUY",         "PLACE_BET",
+        "REMOVE_BET",        "GAMBLING_QUIT",    "GAMBLING_CONTINUE", "MINIGAME_CANCEL",
+        "BLACK_JACK_SPLIT",  "BLACK_JACK_DOUBLE", "BLACK_JACK_HIT",   "BLACK_JACK_STAND",
     };
     static const char Prefix[] = "WIDGET_POSITION_";
     if (strncmp(position, Prefix, sizeof(Prefix) - 1) != 0)
@@ -40,6 +45,13 @@ inline bool is_touch_button(const char *position)
         if (strcmp(position + sizeof(Prefix) - 1, name) == 0)
             return true;
     return false;
+}
+
+// Butang "mula" (mesin air) dan "keluar" kasino duduk tepat di tempat pembuka panel kekunci kita (#kpOpen): turun ke bawahnya
+inline bool behind_keys_opener(const char *position)
+{
+    return strcmp(position, "WIDGET_POSITION_MISSION_START_AND_MISSION_CANCEL") == 0 ||
+           strcmp(position, "WIDGET_POSITION_GAMBLING_QUIT") == 0;
 }
 
 // x = pusat butang (unit GTA)

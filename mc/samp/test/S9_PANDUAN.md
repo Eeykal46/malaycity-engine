@@ -544,7 +544,7 @@ hidraulik untuk kereta dengan pad pemain). Apa client lama + R5 buat, dan apa ki
 - Hydra: log `Hydra nozzles of NAMA (id N): vehicle V angle A (previous B, 5000 = straight down)` bila sudut berubah.
 - Nitro: log `nitro of NAMA (id N): vehicle V model M (KEY_FIRE pressed, #K)`, `remote player N: vehicle V nitro on (GTA
   nitro effect)` (atau `no nitro component on this car` / `nitro recharging or empty`).
-- Payung terjun kau sendiri (buka payung bila jatuh): bukan fasa ni (skrip payung GTA), belum disemak.
+- Payung terjun kau sendiri (buka payung bila jatuh): bukan fasa ni (skrip payung GTA). Uji telefon 25 Dis: tak terbuka, dibaiki (`SAMP_TERTINGGAL.md` J28).
 
 ### Uji (`/s9i`, lepas S9h)
 
