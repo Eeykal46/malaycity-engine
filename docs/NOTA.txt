@@ -2941,3 +2941,20 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Belum disahkan di telefon. Belum pasti: main lama di telefon, kesan penyembur api 60 FPS, tapak peluru berpandu Area 51 (SA-MP PC tak diketahui).
 - CI bbf14ef: iOS 51500699845 (build 170, IPA 17734330312, dSYM 17733936951, unit gagal 0), GTA code 51500699856.
 - Seterusnya: jawapan user untuk build 170; dia belum jawab pilihan K1-K4 (docs/KAJIAN_LUAR.md).
+
+=== 25 Dec 2026 13:03 MYT | eeeykal46 (sambung) | sync kenderaan, pemain dan yang lain disemak dari hujung ke hujung ===
+- User 10:56 (tepat): "ni log , cuba check balik pasal kenderaan sync pastu pemain dan yang lain sekali sync" + files.txt + 5 log (iPhone14,2, iOS 27.2.1, UIF 7776).
+- Semua lima log = build 162 (dimainkan 24 Dis 23:25). Build 169 + 170 belum dia pasang, jadi J1-J17 belum dia rasa.
+- Cara: tools/gta_harness/sync_check = pemain sendiri memandu dalam kod GTA sebenar, paket dibundarkan macam server, rangkaian bagus / telefon / teruk, dimainkan semula
+  sebagai pemain lain, jarak diukur setiap frame. Kiraan PC 0.3.7 ada untuk banding (MC_PC=1): kenderaan dekat atas tanah sama tepat.
+- Dibaiki (commit 29f650c, J18-J27): kenderaan beku masa masuk strim (lompat 5-10 m), ditarik balik lepas SetVehiclePos (449 m), berkelip bila server ulang SetVehicleZAngle,
+  pesawat / bot tersentak bila rangkaian tersekat, orang tembus kereta selama-lamanya, kedudukan "bukan nombor", laju gila, kita halimunan lepas pesawat kita meletup,
+  saluran RakNet 200 / 209 / 210.
+- Pelajaran 1: iPhone bina kod GTA dengan -O2 + FMA + -ffinite-math-only, ujian -O0 sorokkan kesan "bukan nombor". PHONE_MATH=1 sekarang wajib untuk soal nan. Jambatan kita
+  dibina TANPA -ffinite-math-only (target mc_samp), jadi std::isfinite berfungsi; jangan tambah flag tu pada mc_samp.
+- Pelajaran 2: kali ni pun separuh "pepijat" datang dari data ujian (kadar pusing ped 0, pusat kotak kolisi kosong, jadual _rwSqrt, kereta diletak atas kepala orang).
+- Belum tahu: punca nan NRG-500 1039 (log0 258.267 s). Penjaga membaiki dalam satu frame dan tulis keadaan "now:" / "before:" dalam log.
+- Tak dibuat: 1500 permainan rawak tambahan di mesin ni (semakan automatik menyekat arahan tu); 60 + 150 permainan jalan dalam CI.
+- CI 29f650c: iOS 51727244710 (build 171, IPA 17825203786, dSYM 17826137016, unit gagal 0), GTA code 51727244704, SA-MP test 51727244670 (termasuk fuzz, arm64, armv7).
+- Platform: teras + jambatan sama untuk iOS dan Android (32 / 64-bit); Android (F5) + PC (F6) belum dibina.
+- Seterusnya: dia pasang build 171, main dekat pemain lain, hantar log. Baca "sync, last 10 s" + "is broken". Lepas tu K1-K4 (KAJIAN_LUAR.md) masih tunggu pilihannya.

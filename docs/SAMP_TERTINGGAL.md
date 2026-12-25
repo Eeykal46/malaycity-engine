@@ -139,7 +139,7 @@ Siap dalam S14: pickup rawak rumah berperabot (`Interior_c::AddPickups`) + buang
 | I3 | TextDraw server di hujung kiri / kanan skrin | Kekal penuh skrin macam SA-MP PC (640 x 448 diregang). Teks dalam ~36 unit dari tepi boleh kena takuk di sisi takuk sahaja. **Tengok di server sebenar dulu**; kalau mengganggu: petakan x ke kawasan selamat dalam `textdraw_layout` + `textdraw_hit_rect` (kotak yang penuh skrin mesti kekal sampai ke tepi) |
 | I4 | Menu jeda GTA asal ("Back" di bucu kanan bawah) | Ikut GTA asal, boleh ditekan; tak diubah |
 
-## J. Uji telefon 2 + semakan semula S0-S20 atas kod GTA sebenar (24 Dis 2026)
+## J. Uji telefon 2 + semakan semula S0-S20 atas kod GTA sebenar (24 - 25 Dis 2026)
 
 Semua siap (CI `66cdfdd`), tunggu user cuba (`mc/samp/test/UJIAN_AKHIR.md` "Pusingan 3"). Angka = beza ped / kenderaan di skrin kita dengan tempat dia yang
 sebenar, diukur oleh `tools/gta_harness/*_check` (kod GTA sebenar, 60 FPS, paket setiap 32-48 ms).
@@ -163,6 +163,30 @@ sebenar, diukur oleh `tools/gta_harness/*_check` (kod GTA sebenar, 60 FPS, paket
 | J15 | Pemain lain berdiri atas kereta | 0.3 m di belakang pada 36 km/j, 0.8 m pada 90 km/j | 0.00 m (pintu #156) |
 | J16 | Kita jatuh ke atas bumbung kereta / platform yang bergerak | tergantung sampai 1 m di atasnya | dikunci bila kaki sampai; platform mula bergerak = tak teranjak |
 | J17 | Kenderaan musnah (136) dilapor semula; motosikal bawah air | sekali sahaja; jatuh berulang | macam PC |
+
+**Semakan sync 25 Dis 2026** (user 10:56: "ni log , cuba check balik pasal kenderaan sync pastu pemain dan yang lain sekali sync"). Lima log tu semua **build 162**,
+jadi J1-J17 pun belum dia rasa. Yang log tu tunjuk diulang dari hujung ke hujung (`tools/gta_harness/sync_check`): pemain sendiri memandu, paket dibundarkan macam server,
+rangkaian bagus / telefon / teruk, dimainkan semula sebagai pemain lain. Semua di bawah siap (commit `29f650c`), belum disahkan di telefon.
+
+| # | Item | Sebelum | Sekarang |
+|---|---|---|---|
+| J18 | Kenderaan yang masuk strim bersama pemandunya (log: 357 km/j) | beku sampai semakan pertama, lompat 5-10 m | jalan dari frame pertama: 0.03-0.06 m, 0 lompatan |
+| J19 | Server pindahkan kenderaan orang (SetVehiclePos) | paket lamanya tarik balik ke tempat lama (log: 449 m, 486 m) | paket dari tempat lama diabaikan sampai dia sendiri di tempat baru (paling lama 1.5 s) |
+| J20 | Server pusing kenderaan yang orang pandu 20 kali sesaat (log: 478 kali) | berpusing pergi balik | ikut paket pemandunya; dipindah + dipusing serentak (mula lumba) = terus |
+| J21 | Pesawat, heli, bot masa rangkaian tersekat 0.5 s | 36 sentakan, paling jauh 10.4 m | 3, 7.5 m |
+| J22 | Pemandu pesawat dipindah server 400 m | terbang ke situ menembusi semua benda | terus di situ |
+| J23 | Kena langgar atau lompat keluar dari kereta, kemudian bangun dipotong (animasi, naik kereta lain) | tembus kereta tu selama-lamanya (20 daripada 120 permainan rawak) | kolisi biasa semula bila dia berdiri dan tak menyentuhnya (0 daripada 700) |
+| J24 | Kedudukan "bukan nombor" (log: NRG-500 `nan m away`) | benda tu hilang | kembali ke tempat elok terakhir dalam satu frame; keadaan sebelum + selepas ditulis dalam log |
+| J25 | Laju gila dalam paket (client rosak / curang) | GTA tambah sampai bukan nombor | dihadkan 3600 km/j, arah kekal |
+| J26 | Kapal terbang kita meletup dan kita masih hidup (god mode, dikeluarkan server) | kita sendiri halimunan sampai mati | nampak semula |
+| J27 | Paket 200, 209, 210 kita | saluran RakNet 0 | saluran 1 macam PC (satu turutan dengan 207 / 211 / 203) |
+
+Kenderaan dekat atas tanah: kod sekarang sama tepat dengan kiraan PC 0.3.7 (`MC_PC=1`): purata 0.03-0.05 m. Jalan kaki: purata 0.13-0.15 m, paling jauh 0.8 m bila berpatah
+balik masa pecut. Tembakan, bidikan, cangkung, penumpang, kenderaan kosong dan treler dalam log: tiada yang luar biasa.
+**Punca `nan` tu sendiri belum tahu**: 600 permainan rawak dengan matematik telefon (`PHONE_MATH=1`) tak pernah hasilkan pada kenderaan. Kalau berlaku lagi, log akan tunjuk
+`is broken: not numbers any more` + `now:` / `before:`.
+**Log baru setiap 10 s:** `sync, last 10 s: on foot: 2 players, 0.12 m off on average, 0.61 m at most (id 38), 0 jumps; driving: nobody; received 207 x512, longest silence
+240 ms; sent 200 x310`. Purata bawah 0.3 m dan 0-2 lompatan = sihat; senyap lama = rangkaian.
 
 Yang masih tinggal dari SA-MP asli: **`docs/KAJIAN_LUAR.md` A (K1-K8, kajian 24 Dis 08:53)**: kata laluan server awam, rangkaian IPv6 sahaja, numpad, sorok chat, huruf bukan
 Barat, pengawal Bluetooth, 0.3.DL, pautan `samp://`. Juga C5 pelayar senarai server dalam app (pilihan, tanya user), dan data yang user perlu letak (`SCRIPT.osw`, `gtaweap3.ttf`).

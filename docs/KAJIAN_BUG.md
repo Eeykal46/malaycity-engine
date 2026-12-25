@@ -27,6 +27,9 @@ objek, aktor, letupan, api. Benda yang dipadam diisi sampah supaya penunjuk lama
 | R9 | Rhino yang mendarat hidung ke atas selepas dipindah server (atau yang baru dibuat): terpelanting tanpa had, kemudian **game tersekat** | Pintu #165 + titik sentuh tayar kereta baru disediakan |
 | R10 | Dua lori yang server suruh menarik satu sama lain: melantun 110 m sesaat | `vehicle_attach_trailer`: yang sedang menarik kita tak boleh kita tarik |
 | R11 | Arkib model (mod) yang dua angka saiznya berlainan: penimbal baca melimpah | Pintu #167. Dari baca kod sahaja, arkib asal tak kena |
+| R12 | (25 Dis) Orang yang dilanggar atau lompat keluar tembus kereta tu selama-lamanya bila task bangunnya dipotong | `touch_vehicles_again` (`remote_gta.cpp`): 20 daripada 120 permainan -> 0 |
+| R13 | (25 Dis) Kapal terbang kita meletup, kita masih hidup = kita sendiri halimunan | `seen_on_foot`; ujian dalam `vehicle_check` |
+| R14 | (25 Dis) Kalau arah seorang ped jadi "bukan nombor", api / semburan dekat dia = **game beku** (`CPed::GetLocalDirection` berpusing tanpa henti). Dijumpa dalam ujian sahaja | `number_guard_gta.cpp`: dibaiki pada frame berikutnya, dan laju + pusingan dalam paket dihadkan |
 
 **Main lama:** 20 pusingan (setiap satu 48 saat penuh kejadian, kemudian semua orang pergi): kolam GTA kembali seperti asal setiap kali dan ingatan kekal 19.8 MB. Ini logik
 ped, kenderaan, objek dan senjata sahaja; tekstur, bunyi dan model sebenar hanya boleh diukur di telefon.
@@ -73,6 +76,8 @@ tools/gta_harness/run.sh /tmp/gtah crash_check                 # setiap laporan 
 tools/gta_harness/run.sh /tmp/gtah monkey_check                # 60 permainan rawak (~30 saat)
 MALLOC_PERTURB_=165 /tmp/gtah/monkey_check 1234 6000           # satu permainan, dengan 48 kejadian terakhir
 MALLOC_PERTURB_=165 /tmp/gtah/monkey_check 2 3000 20           # 20 pusingan: apa yang bocor
+PHONE_MATH=1 tools/gta_harness/run.sh /tmp/gtah_phone monkey_check   # matematik telefon (folder build lain)
+MC_TRAP=1 MALLOC_PERTURB_=165 /tmp/gtah_phone/monkey_check 110       # setiap kiraan GTA yang bukan nombor
 ```
 
 Kedua-duanya dalam CI "GTA code". Bila tambah fungsi SA-MP baru yang sentuh ped / kenderaan / objek: tambah satu `case` dalam `server_event()`.

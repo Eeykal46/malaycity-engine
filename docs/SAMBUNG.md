@@ -1,6 +1,6 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (24 Dis 2026 11:35)
+## BACA DULU: sambung dari akaun / chat lain (25 Dis 2026 13:02)
 
 **SA-MP asli S0 sampai S20: kod semua siap, CI lulus. Ujian telefon SEDANG JALAN, pusingan 3.** Semua dah di-push, tiada kerja separuh jalan. Fail ni
 besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 2 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
@@ -9,9 +9,12 @@ besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 2 ..." di bawah "La
 1. **Tunggu keputusan app baru dari user** (iPhone 13 Pro, ESign, server `play.uifserver.net:7776`): jadual "Keputusan setakat ni" dalam
    **`mc/samp/test/UJIAN_AKHIR.md`**. Build 162: **gambar keluar, 60 FPS, tiada crash dalam tiga kali main** (log dia: `picture: 15 of 15 points lit`).
    24 Dis 04:27 dia minta 4 benda (warna radar, pepijat dalam log, kenderaan macam gambar Thunder SAMP, semak semula S0-S20): semua siap.
-   Pautan app terbaru: **build 170**, run iOS 51500699845, artifact 17734330312 (commit `bbf14ef`): sama dengan 169 + pembaikan crash dari kajian bug.
+   Pautan app terbaru: **build 171**, run iOS 51727244710, artifact 17825203786 (commit `29f650c`): 170 + semakan sync 25 Dis.
+   25 Dis 10:56 dia hantar 5 log ("cuba check balik pasal kenderaan sync pastu pemain dan yang lain sekali sync"): semua log tu **masih build 162**, jadi pembaikan
+   J1-J17 pun belum dia rasa. Hasil semakan: `docs/SAMP_TERTINGGAL.md` J18-J27. **Pastikan dia pasang build baru dulu** (baris `build` dalam log), kemudian baca baris
+   `sync, last 10 s` dan `is broken` dalam log barunya.
    - Apa yang dia patut cuba: jadual "Pusingan 3" dalam `UJIAN_AKHIR.md`. Satu langkah setiap mesej.
-   - Crash: `crash.txt` (`CRASH_PANDUAN.md`), dSYM run yang sama (build 170: 17733936951; build 169: 17713673191).
+   - Crash: `crash.txt` (`CRASH_PANDUAN.md`), dSYM run yang sama (build 171: 17826137016; build 170: 17733936951).
 2. **`docs/KAJIAN_BUG.md`** (24 Dis 11:35): crash dan bug yang pemain laporkan di luar, setiap satu diuji atas kod GTA sebenar. 9 crash / game tersekat dibaiki.
    Tinggal bahagian E (perlu telefon) dan D (beza kecil 60 FPS).
 3. **`docs/KAJIAN_LUAR.md`** (24 Dis 09:20): apa yang client SA-MP lain ada dan kita belum, disemak dalam kod. Cadangan: K1-K4 dulu (kata laluan server, IPv6, numpad,
@@ -41,8 +44,8 @@ masalah sebelum push. Apa yang lapisan Android / PC mesti buat: `docs/PELAN_FASA
 **Uji tanpa telefon**
 - Tempatan di Linux: client ujian = `tools/net_test/build.sh`, ujian luar talian = `tools/net_test/offline_checks.sh` (~90 saat; CI guna skrip
   yang sama). CPU telefon: job CI `arm64` (mesin ARM sebenar) + `armv7` (emulator), `phase=arm` = dua job tu sahaja; di Linux biasa pun boleh, cara
-  dalam `offline_checks.sh`. Kod GTA sebenar = `tools/gta_harness/run.sh <folder> <ujian>` (12 ujian: camera, sound, actor, entity, touch, radar, vehicle, remote,
-  enter, surf, crash, monkey `_check`; monkey = permainan rawak, cari crash yang tiada siapa terfikir; ped, kenderaan dan fizik GTA sebenar tanpa fail data); fuzz = `tools/fuzz_check/build.sh <folder>`;
+  dalam `offline_checks.sh`. Kod GTA sebenar = `tools/gta_harness/run.sh <folder> <ujian>` (13 ujian: camera, sound, actor, entity, touch, radar, vehicle, remote,
+  enter, surf, crash, monkey, sync `_check`; `PHONE_MATH=1` + folder lain = matematik telefon; monkey = permainan rawak, cari crash yang tiada siapa terfikir; ped, kenderaan dan fizik GTA sebenar tanpa fail data); fuzz = `tools/fuzz_check/build.sh <folder>`;
   jambatan arm64 = `tools/compile_check/check_a64.sh <fail>`; UI = `tools/layout_check` (semua saiz skrin) + `tools/demo/check_*.py`. Butiran
   `tools/README.md`.
 - Server open.mp + bot = CI sahaja: `gh api -X POST repos/Eeykal46/malaycity-engine/actions/workflows/samp_test.yml/dispatches -f ref=main
@@ -79,7 +82,9 @@ masalah sebelum push. Apa yang lapisan Android / PC mesti buat: `docs/PELAN_FASA
 
 ## Keadaan sekarang
 
-**Fasa sekarang:** F4 SA-MP, **uji telefon** di server awam, pusingan 3. 24 Dis pagi: warna radar, app di latar belakang, fungsi khas kenderaan macam PC,
+**Fasa sekarang:** F4 SA-MP, **uji telefon** di server awam, pusingan 3. 25 Dis: sync kenderaan + pemain disemak dari hujung ke hujung, 10 perkara dibaiki
+(J18-J27), tiada pintu baru (167 pintu, 83 fail). CI `29f650c`: iOS 51727244710 (**build 171**, IPA 17825203786, dSYM 17826137016, "Failed units: 0"), GTA code
+51727244704, SA-MP test 51727244670. Kod sama untuk Android (F5) dan PC (F6), belum dibina di sana. 24 Dis pagi: warna radar, app di latar belakang, fungsi khas kenderaan macam PC,
 pemain lain tepat di tempatnya (jalan, naik / turun kenderaan, berdiri atas kereta), pintu #151 sampai #156: 156 pintu, 81 fail. CI `66cdfdd`: iOS 51453415704
 (build 169, IPA 17713837712, dSYM 17713673191, "Failed units: 0"), GTA code 51453415821, SA-MP test 51453415702.
 24 Dis tengah hari: kajian bug luar (`docs/KAJIAN_BUG.md`), 9 crash / game tersekat dibaiki, pintu #157 sampai #167: **167 pintu, 83 fail**. CI `bbf14ef`: iOS
@@ -898,3 +903,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 24 Dis 2026 | chat lain (sambung) | 04:27 user (files.txt + 3 log + 5 gambar): "radar palayer tak ikut color / pastu kalau ada jumpa bug fix / pastu aku nak kenderaan support macam aku screenshoot kau kaji lebih dalama lagi / pastu check balik semua dari fasa awal smpai fasa sekarang apa lagi yang tak cukup atau ada bug" → **semua empat siap** (commit `3919ead`, `68f1dc9`, `57f674f`, `66cdfdd`; pintu #151-#156). Skrin hitam build 162 sah selesai dari log dia. 5 ujian baru atas kod GTA sebenar (`radar_check`, `vehicle_check`, `remote_check`, `enter_check`, `surf_check`) + `tools/resume_check` + client CI yang dibekukan 6 s / 25 s. Build 169 (run 51453415704, artifact 17713837712) diberi. |
 | 24 Dis 2026 | chat lain (sambung) | 08:22 user "nak tambah apa lagi", 08:24 "SA-MP asli dah siap yakin ka dah siap semua?", 08:53 "cuba kau kaji lebih dalam lagi pasal ni apa yang tak cukup kaji di luar sana" → **kajian sahaja, tiada kod**: `docs/KAJIAN_LUAR.md` (8 kurang dalam SA-MP asli K1-K8, 5 tambahan client lain L1-L5). Protokol disemak semula mesej demi mesej: 158 daripada 166, baki bukan untuk client 0.3.7. Tunggu dia pilih. |
 | 24 Dis 2026 | chat lain (sambung) | 09:20 user "kaji lebih dalam lagi pasal orang report bug game", 09:23 "dan buat game jadi crash" → laporan forum SA-MP, open.mp, MTA, SilentPatch, JPatch, GS-SAMP dan ulasan pemain dikumpul dan disemak satu-satu dalam kod kita. Setiap crash diulang atas kod GTA sebenar (`crash_check`), kemudian dibaiki: pintu garaj + palang keretapi server, tag geng, objek besar terlalu banyak, satchel tanpa tuan, mati selepas mendarat yang dipotong, bot dipadam, Rhino hidung ke atas, pandang sisi. `monkey_check` = permainan rawak (500 permainan rawak 8000 frame tanpa crash selepas dibaiki; 20 pusingan tanpa ingatan bertambah). Pintu #157 sampai #167. CI `bbf14ef`: iOS 51500699845 (build 170), GTA code 51500699856. Android + PC: kod sama, belum dibina. |
+| 25 Dis 2026 | chat lain (sambung) | 10:56 user (files.txt + 5 log): "ni log , cuba check balik pasal kenderaan sync pastu pemain dan yang lain sekali sync" → **sync disemak dari hujung ke hujung, 10 perkara dibaiki** (commit `29f650c`, `SAMP_TERTINGGAL.md` J18-J27, `KAJIAN_BUG.md` R12-R14). Log dia masih build 162. Alat baru: `sync_check` (memandu di sini, paket, rangkaian teruk, dimainkan semula sebagai pemain lain), `vehicle_sync_check`, `PHONE_MATH=1` (matematik telefon), `MC_TRAP=1`, bahagian tenang dalam `monkey_check`, baris log `sync, last 10 s`. Build 171 diberi. Punca `nan` NRG-500 belum tahu, penjaga + log menunggu. |
