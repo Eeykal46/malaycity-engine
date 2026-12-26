@@ -4,7 +4,7 @@
     python3 tools/android_screen_check/drive.py <MALAYCITY.apk> <abi> <folder gambar> [--data] [--old-webview] [--server <server.log>]
 
 Tanpa --data: pasang app, buka launcher, semak halaman + tetapan + papan kekunci + butang Back. Dengan --data: launcher muat turun
-semua fail (1.4 GB dari hosting, jadi jangan selalu), kemudian PLAY ke server ujian di mesin ni (10.0.2.2:7777), pilih kelas, jalan,
+semua fail (2.6 GB dari hosting, jadi jangan selalu), kemudian PLAY ke server ujian di mesin ni (10.0.2.2:7777), pilih kelas, jalan,
 chat, dua jari serentak, Back, keluar masuk app, kunci skrin, /q.
 Halaman HTML dibaca lewat Chrome DevTools (WebView dalam imej google_apis sentiasa boleh disemak); jari = sentuhan Android sebenar.
 Setiap langkah: baris PASS / FAIL, dan gambar kecil dalam log (PICTURE nama base64), sebab artifact tak selalu boleh dimuat turun.

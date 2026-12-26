@@ -1,6 +1,6 @@
 # GitHub Actions: APK Android sebenar dalam emulator (tools/android_screen_check), macam pemain: launcher, muat turun, PLAY, masuk server
 # open.mp di mesin yang sama, pilih kelas, jalan, chat, Back, keluar masuk app, /q. Emulator Android 11 jalankan app 32-bit dan 64-bit
-# (terjemahan ARM), Android 14 64-bit sahaja. Dipanggil tangan sahaja: dengan "data" app muat turun semua fail game (1.4 GB) dari hosting.
+# (terjemahan ARM), Android 14 64-bit sahaja. Dipanggil tangan sahaja: dengan "data" app muat turun semua fail game (2.6 GB) dari hosting.
 #   gh workflow run android_screens.yml -f run=<ID run Android> -f api=34 -f abi=arm64-v8a -f data=true
 name: Android screens
 
@@ -24,7 +24,7 @@ on:
         description: "Screen density"
         default: "240"
       data:
-        description: "Download the game data (1.4 GB from the hosting) and play"
+        description: "Download the game data (2.6 GB from the hosting) and play"
         type: boolean
         default: false
 

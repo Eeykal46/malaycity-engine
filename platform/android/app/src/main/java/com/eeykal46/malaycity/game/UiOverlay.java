@@ -24,6 +24,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import com.eeykal46.malaycity.Engine;
+import com.eeykal46.malaycity.KeyboardHeight;
 import com.eeykal46.malaycity.Screen;
 
 import org.json.JSONArray;

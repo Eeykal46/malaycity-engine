@@ -16,8 +16,7 @@ final class LauncherConfig {
 
     /**
      * Android: muat turun SEMUA jenis tekstur (.dxt. / .etc. / .pvr.), tak ikut telefon (keputusan user 20 Okt 2026). false =
-     * hanya jenis GPU telefon + pangkalan PVR yang game paksa di semua GPU (lebih kurang 600 MB kurang), macam iOS yang ambil PVR
-     * sahaja.
+     * hanya jenis GPU telefon + pangkalan PVR yang game paksa di semua GPU (2.6 GB jadi ~2.1 GB), macam iOS yang ambil PVR sahaja.
      */
     static final boolean ALL_TEXTURES = true;
 

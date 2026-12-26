@@ -1,8 +1,8 @@
-// Java, platform/android/app/src/main/java/com/eeykal46/malaycity/game/KeyboardHeight.java, Android 5.0+ (API 21).
-// Tinggi papan kekunci skrin (pecahan tinggi skrin) untuk mcui "kbh": bar chat duduk atas papan kekunci. Tetingkap game sendiri tak
-// diubah oleh papan kekunci (ADJUST_NOTHING). Android 11+ beritahu terus lewat insets; sebelum tu diukur dengan tetingkap kosong
-// selebar 0 yang Android kecilkan bila papan kekunci keluar.
-package com.eeykal46.malaycity.game;
+// Java, platform/android/app/src/main/java/com/eeykal46/malaycity/KeyboardHeight.java, Android 5.0+ (API 21).
+// Tinggi papan kekunci skrin (pecahan tinggi skrin). Game: mcui "kbh", bar chat duduk atas papan kekunci. Launcher: halaman dinaikkan
+// sampai kotak yang ditaip nampak. Tetingkap sendiri tak diubah oleh papan kekunci (ADJUST_NOTHING). Android 11+ beritahu terus lewat
+// insets; sebelum tu diukur dengan tetingkap kosong selebar 0 yang Android kecilkan bila papan kekunci keluar.
+package com.eeykal46.malaycity;
 
 import android.app.Activity;
 import android.graphics.Rect;
@@ -15,8 +15,8 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.PopupWindow;
 
-final class KeyboardHeight {
-    interface Listener {
+public final class KeyboardHeight {
+    public interface Listener {
         void onHeight(float fraction);
     }
 
@@ -26,12 +26,12 @@ final class KeyboardHeight {
     private int tallest;
     private float last = -1;
 
-    KeyboardHeight(Activity activity, Listener listener) {
+    public KeyboardHeight(Activity activity, Listener listener) {
         this.activity = activity;
         this.listener = listener;
     }
 
-    void start() {
+    public void start() {
         final View root = activity.getWindow().getDecorView();
         if (Build.VERSION.SDK_INT >= 30) {
             root.getViewTreeObserver().addOnGlobalLayoutListener(this::fromInsets);
@@ -77,7 +77,7 @@ final class KeyboardHeight {
         listener.onHeight(f);
     }
 
-    void stop() {
+    public void stop() {
         if (probe != null) probe.dismiss();
         probe = null;
     }

@@ -38,6 +38,7 @@ import android.widget.TextView;
 
 import com.eeykal46.malaycity.Engine;
 import com.eeykal46.malaycity.KeepAliveService;
+import com.eeykal46.malaycity.KeyboardHeight;
 import com.eeykal46.malaycity.Screen;
 import com.eeykal46.malaycity.game.GameActivity;
 
@@ -82,6 +83,7 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
     private int versionCode;
     private boolean pageReady;
     private float[] edges = {0, 0, 0, 0};
+    private KeyboardHeight keyboard;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -228,7 +230,7 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
         web.setOnApplyWindowInsetsListener((v, insets) -> {
             edges = Screen.edges(v, insets);
             sendEdges();
-            return insets;  // WebView tak perlu tahu: halaman guna "edges", dan tetingkap sendiri yang naik bila papan kekunci keluar
+            return insets;  // WebView tak perlu tahu: halaman guna "edges", dan keyboardMoved naikkan halaman
         });
         web.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (Build.VERSION.SDK_INT < 28) return;
@@ -236,7 +238,24 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
             sendEdges();
         });
         setContentView(web);
+        keyboard = new KeyboardHeight(this, this::keyboardMoved);
+        keyboard.start();
         web.loadUrl("file:///android_asset/launcher/index.html");
+    }
+
+    /** Papan kekunci tutup separuh bawah skrin: naikkan halaman secukupnya supaya kotak yang ditaip nampak (iOS buat sendiri). */
+    private void keyboardMoved(float height) {
+        if (web == null) return;
+        web.evaluateJavascript("(function(){var e=document.activeElement;return e&&e.tagName==='INPUT'?"
+                + "e.getBoundingClientRect().bottom/innerHeight:0})()", bottom -> {
+            if (web == null) return;
+            float under = 0;
+            try {
+                under = Float.parseFloat(bottom) + 0.05f - (1 - height);
+            } catch (NumberFormatException ignored) {
+            }
+            web.setTranslationY(height > 0 && under > 0 ? -under * web.getHeight() : 0);
+        });
     }
 
     private void sendEdges() {
@@ -627,6 +646,7 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
     }
 
     private void closePage() {
+        if (keyboard != null) keyboard.stop();
         if (web == null) return;
         web.removeJavascriptInterface("MCNative");
         if (web.getParent() instanceof ViewGroup) ((ViewGroup) web.getParent()).removeView(web);

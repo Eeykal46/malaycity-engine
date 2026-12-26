@@ -44,6 +44,7 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
 "$adb" shell settings put secure show_ime_with_hard_keyboard 1
 "$adb" shell svc power stayon true
 # Google Play services kemas kini diri lepas but dan Android tutup setiap app yang guna fonnya masa tu ("provider in dying proc")
+"$adb" shell settings put global heads_up_notifications_enabled 0
 "$adb" shell pm disable com.google.android.gms > /dev/null || true
 "$adb" shell pm disable com.google.android.googlequicksearchbox > /dev/null || true
 sleep 20
