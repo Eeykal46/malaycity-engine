@@ -49,6 +49,11 @@ jobs:
       - name: Build the game code natively and run camera_check
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" camera_check
 
+      - name: start_check (the real RenderWare start with every plugin - no address squeezed into 32 bits)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libgles-dev
+          tools/gta_harness/run.sh "$RUNNER_TEMP/gta" start_check
+
       - name: sound_check (GTA sounds, music tracks, vehicle radio, police radio, wind, shop name)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" sound_check
 

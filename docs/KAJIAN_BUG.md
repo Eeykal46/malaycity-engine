@@ -33,6 +33,7 @@ objek, aktor, letupan, api. Benda yang dipadam diisi sampah supaya penunjuk lama
 | R15 | (25 Dis, telefon user) Butang GTA yang diminta dengan bingkai > 0 (`IsTouched(id, NULL, 1)`) dalam kod yang jalan **sebelum** `CTouchInterface::Clear`: tak pernah dilukis tapi tetap mengambil jari. Payung terjun tak boleh dibuka | Minta lewat `keep_attack_button()` / `keep_sprint_button()` (`touch_buttons_gta.cpp`), dihidupkan di hujung frame. Dalam kod awal frame baca dengan bingkai 0 sahaja |
 | R16 | (26 Dis, bangku) Ped tanpa kolisi (`SetUsesCollision(false)`: kod kita untuk penumpang, atau GTA sendiri masa dia naik kereta) **tak wujud** untuk garis peluru, tiada graviti, dan mayatnya tergantung di udara | Peluru: pintu #171 memberi badan kepada setiap pemain lain atas kaki. Kod yang mematikan kolisi mesti menghidupkannya semula di setiap jalan keluar, termasuk mati |
 | R17 | (26 Dis) Aksi khas 3 (`ENTER_VEHICLE`) bukan sentiasa "sedang masuk": ghost mode open.mp menghantarnya selama-lamanya | Tanya task GTA (`RemoteSeat::entering`) dan sama ada 200 / 211 sudah sampai; jangan percaya aksi tu seorang diri |
+| R18 | (27 Dis, emulator Android 14 64-bit) **Game crash sejurus lepas PLAY, kadang-kadang sahaja** (nasib: ikut mana telefon letak memori). RenderWare memindah paip lukisan dengan `realloc` dan mengira beza alamat dalam 32 bit. Kod asal GTA mobile 64-bit; iPhone pun boleh kena, Android 32-bit tidak | Pintu #173. Diulang di bangku: kod asal rosakkan 8 daripada 8 paip bila memori jauh, kod baru 0 (`start_check`, `far_heap.c`) |
 
 **Main lama:** 20 pusingan (setiap satu 48 saat penuh kejadian, kemudian semua orang pergi): kolam GTA kembali seperti asal setiap kali dan ingatan kekal 19.8 MB. Ini logik
 ped, kenderaan, objek dan senjata sahaja; tekstur, bunyi dan model sebenar hanya boleh diukur di telefon.
@@ -77,10 +78,10 @@ brek bot lebih mengejut.
 tools/gta_harness/run.sh /tmp/gtah crash_check                 # setiap laporan dalam proses sendiri
 /tmp/gtah/crash_check gang_tags                                # satu, dengan tempat crash
 tools/gta_harness/run.sh /tmp/gtah monkey_check                # 60 permainan rawak (~30 saat)
-MALLOC_PERTURB_=165 /tmp/gtah/monkey_check 1234 6000           # satu permainan, dengan 48 kejadian terakhir
-MALLOC_PERTURB_=165 /tmp/gtah/monkey_check 2 3000 20           # 20 pusingan: apa yang bocor
+LD_PRELOAD=/tmp/gtah/far_heap.so /tmp/gtah/monkey_check 1234 6000           # satu permainan, dengan 48 kejadian terakhir
+LD_PRELOAD=/tmp/gtah/far_heap.so /tmp/gtah/monkey_check 2 3000 20           # 20 pusingan: apa yang bocor
 PHONE_MATH=1 tools/gta_harness/run.sh /tmp/gtah_phone monkey_check   # matematik telefon (folder build lain)
-MC_TRAP=1 MALLOC_PERTURB_=165 /tmp/gtah_phone/monkey_check 110       # setiap kiraan GTA yang bukan nombor
+MC_TRAP=1 LD_PRELOAD=/tmp/gtah_phone/far_heap.so /tmp/gtah_phone/monkey_check 110       # setiap kiraan GTA yang bukan nombor
 ```
 
 Kedua-duanya dalam CI "GTA code". Bila tambah fungsi SA-MP baru yang sentuh ped / kenderaan / objek: tambah satu `case` dalam `server_event()`.

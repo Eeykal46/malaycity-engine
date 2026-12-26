@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (172 pintu, 83 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026)
+## Senarai pintu (173 pintu, 84 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026)
 
 Asas SA-MP:
 
@@ -442,6 +442,12 @@ Ghost mode open.mp + peluru, 26 Dis 2026:
 | 170 | `Code/Vehicles/Trailer.cpp` (fail sama dengan pintu treler lain) | `CTrailer::ProcessEntityCollision`, baris pertama | `if (mc_samp_no_collision(this, pEntity)) return 0;` | Treler bersendi kira kolisinya sendiri, tak lalu #29 |
 | 171 | `Code/Core/World.cpp` (fail sama dengan pintu dunia lain) | `CWorld::ProcessLineOfSightSectorList`, ped | `mc_samp_line_meets(pEntity8);` | GTA mematikan kolisi orang yang sedang naik kenderaan, dan kita mematikannya untuk yang menumpang: peluru kita menembusi mereka. SA-MP PC menghidupkan kolisi semasa peluru dikira |
 | 172 | `Code/Task/TaskAttack.cpp` (fail sama dengan pintu bidik) | `CTaskSimpleFight::FightStrike`, setiap ped berhampiran | `if (mc_samp_no_melee(pHitPed)) continue;` | Pemain hantu tak kena tumbukan (PC: ped tanpa kolisi dilangkau GTA) |
+
+Telefon 64-bit, 27 Dis 2026 (F5, emulator Android 14):
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 173 | `RWMBR/SDK/src/pipe/p2/p2define.cpp` | `ReallocAndFixupSuperBlock` | `typedef ptrdiff_t RwInt32;` | Paip lukisan dipindah dengan `realloc`, dan alamat di dalamnya digerakkan dengan beza yang disimpan dalam 32 bit. Kalau memori baru lebih 2 GB dari yang lama (nasib, setiap kali app dibuka): GTA crash sejurus lepas PLAY. Kod asal GTA mobile 64-bit, jadi iPhone pun boleh kena. Jenis dalam blok tu sahaja dibesarkan; bukan pintu SA-MP (hidup sentiasa) |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

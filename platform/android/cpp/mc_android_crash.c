@@ -26,6 +26,7 @@ extern int __unw_init_local(unw_cursor_t_ *cursor, unw_context_t_ *context);
 extern int __unw_step(unw_cursor_t_ *cursor);
 extern int __unw_get_reg(unw_cursor_t_ *cursor, int reg, uintptr_t *value);
 #define MC_UNW_REG_IP (-1)
+#define MC_UNW_REG_SP (-2)
 
 typedef struct
 {
@@ -69,36 +70,6 @@ static bool cpu_from_signal(void *context, crash_cpu *cpu, unw_context_t_ *unw)
 #error "CPU not supported"
 #endif
     return true;
-}
-
-int mc_sys_backtrace(void *context, void **frames, int max)
-{
-    // penanda masa: kalau laporan tersangkut (crash di tengah linker), app tetap ditutup lepas 10 saat
-    signal(SIGALRM, SIG_DFL);
-    alarm(10);
-
-    unw_context_t_ unw;
-    unw_cursor_t_ cursor;
-    crash_cpu cpu = {0, 0, 0};
-    memset(&unw, 0, sizeof(unw));
-    if (__unw_getcontext(&unw) != 0 || !cpu_from_signal(context, &cpu, &unw))
-        return 0;
-    int count = 0;
-    frames[count++] = (void *)cpu.pc;
-    if (__unw_init_local(&cursor, &unw) == 0)
-    {
-        while (count < max && __unw_step(&cursor) > 0)
-        {
-            uintptr_t pc = 0;
-            if (__unw_get_reg(&cursor, MC_UNW_REG_IP, &pc) != 0 || !pc)
-                break;
-            frames[count++] = (void *)pc;
-        }
-    }
-    // alamat rosak (lompat ke NULL) tiada jadual jejak: sekurang-kurangnya siapa yang memanggil
-    if (count == 1 && cpu.lr && count < max)
-        frames[count++] = (void *)cpu.lr;
-    return count;
 }
 
 void mc_sys_crash_registers(int fd, void *context)
@@ -226,22 +197,135 @@ static const char *symbols_find(const symbol_table *t, uintptr_t offset, uintptr
     return t->names + best->st_name;
 }
 
-static bool self_library(Dl_info *info)
+// libmalaycity.so sendiri: laluan fail dan alamat muat. Dikira sekali masa log dimulakan (mc_sys_symbols_exact), jadi pengendali crash
+// cuma membaca. dladdr Android 5 (32-bit) beri nama fail tanpa folder: laluan penuh dari /proc/self/maps.
+static char SelfPath[512];
+static uintptr_t SelfBase, SelfCode, SelfCodeEnd;
+
+static bool self_library(void)
 {
-    memset(info, 0, sizeof(*info));
-    return dladdr((const void *)self_library, info) && info->dli_fname && info->dli_fbase;
+    if (SelfPath[0])
+        return true;
+    Dl_info info;
+    memset(&info, 0, sizeof(info));
+    if (!dladdr((const void *)self_library, &info) || !info.dli_fname || !info.dli_fbase)
+        return false;
+    SelfBase = (uintptr_t)info.dli_fbase;
+    const ElfW(Ehdr) *header = (const ElfW(Ehdr) *)SelfBase;
+    const ElfW(Phdr) *segments = (const ElfW(Phdr) *)(SelfBase + header->e_phoff);
+    for (int i = 0; i < header->e_phnum; i++)
+        if (segments[i].p_type == PT_LOAD && (segments[i].p_flags & PF_X))
+        {
+            SelfCode = SelfBase + segments[i].p_vaddr;
+            SelfCodeEnd = SelfCode + segments[i].p_memsz;
+        }
+    if (info.dli_fname[0] == '/')
+    {
+        snprintf(SelfPath, sizeof(SelfPath), "%s", info.dli_fname);
+        return true;
+    }
+    FILE *maps = fopen("/proc/self/maps", "r");
+    if (!maps)
+        return false;
+    char line[700];
+    while (!SelfPath[0] && fgets(line, sizeof(line), maps))
+    {
+        unsigned long from = 0, to = 0;
+        const char *path = strchr(line, '/');
+        if (path && sscanf(line, "%lx-%lx", &from, &to) == 2 && (uintptr_t)self_library >= from && (uintptr_t)self_library < to)
+            snprintf(SelfPath, sizeof(SelfPath), "%.*s", (int)strcspn(path, "\r\n"), path);
+    }
+    fclose(maps);
+    return SelfPath[0] != 0;
+}
+
+// Alamat dalam kod kita sejurus selepas arahan panggilan? (alamat pulang yang tertinggal dalam tindanan)
+static bool after_call(uintptr_t at)
+{
+#if defined(__arm__)
+    const bool thumb = at & 1;
+    at &= ~(uintptr_t)1;
+    if (at < SelfCode + 4 || at >= SelfCodeEnd || (!thumb && (at & 3)))
+        return false;
+    const uint16_t a = *(const uint16_t *)(at - 4), b = *(const uint16_t *)(at - 2);
+    if (thumb)
+        return ((a & 0xf800) == 0xf000 && (b & 0xc000) == 0xc000) || (b & 0xff80) == 0x4780;  // BL / BLX, BLX daftar
+    const uint32_t arm = (uint32_t)b << 16 | a;
+    return (arm & 0x0f000000) == 0x0b000000 || (arm & 0x0ffffff0) == 0x012fff30;
+#elif defined(__aarch64__)
+    if (at < SelfCode + 4 || at >= SelfCodeEnd || (at & 3))
+        return false;
+    const uint32_t call = *(const uint32_t *)(at - 4);
+    return (call & 0xfc000000) == 0x94000000 || (call & 0xfffffc1f) == 0xd63f0000;  // BL, BLR
+#else
+    return at > SelfCode && at < SelfCodeEnd;
+#endif
+}
+
+// Mulai bingkai ni frames[] cuma tekaan dari tindanan (mc_sys_write_frames tandakannya)
+static volatile int GuessedFrom;
+
+int mc_sys_backtrace(void *context, void **frames, int max)
+{
+    // penanda masa: kalau laporan tersangkut (crash di tengah linker), app tetap ditutup lepas 10 saat
+    signal(SIGALRM, SIG_DFL);
+    alarm(10);
+
+    unw_context_t_ unw;
+    unw_cursor_t_ cursor;
+    crash_cpu cpu = {0, 0, 0};
+    memset(&unw, 0, sizeof(unw));
+    if (__unw_getcontext(&unw) != 0 || !cpu_from_signal(context, &cpu, &unw))
+        return 0;
+    int count = 0;
+    GuessedFrom = max;
+    frames[count++] = (void *)cpu.pc;
+    frames[1] = (void *)cpu.lr;  // dipakai kalau pembaca jejak sendiri crash (tindanan penuh); kalau tak, ditindih di bawah
+    bool ours = after_call(cpu.lr);
+    if (__unw_init_local(&cursor, &unw) == 0)
+    {
+        uintptr_t last_pc = cpu.pc, last_sp = cpu.sp;
+        while (count < max && __unw_step(&cursor) > 0)
+        {
+            uintptr_t pc = 0, sp = 0;
+            if (__unw_get_reg(&cursor, MC_UNW_REG_IP, &pc) != 0 || !pc)
+                break;
+            __unw_get_reg(&cursor, MC_UNW_REG_SP, &sp);
+            if (pc == last_pc && sp == last_sp)
+                break;  // berpusing di tempat yang sama (abort() Android 5 32-bit)
+            frames[count++] = (void *)pc;
+            ours |= pc >= SelfCode && pc < SelfCodeEnd;
+            last_pc = pc;
+            last_sp = sp;
+        }
+    }
+    // alamat rosak (lompat ke NULL) tiada jadual jejak: sekurang-kurangnya siapa yang memanggil
+    if (count == 1 && cpu.lr && count < max)
+        frames[count++] = (void *)cpu.lr;
+    // jejak putus sebelum sampai ke kod kita: alamat pulang kita yang masih ada dalam tindanan. Bacaan di luar tindanan ditangkap
+    // oleh safe_backtrace (mc_log.c), dan frames[] sampai situ tetap dipakai.
+    GuessedFrom = count;
+    if (!ours)
+        for (uintptr_t at = cpu.sp & ~(uintptr_t)(sizeof(uintptr_t) - 1), n = 0; n < 6000 && count < max && count < GuessedFrom + 24; n++)
+        {
+            const uintptr_t value = ((const uintptr_t *)at)[n];
+            if (after_call(value))
+                frames[count++] = (void *)value;
+        }
+    return count;
 }
 
 void mc_sys_write_frames(int fd, void *const *frames, int count)
 {
-    Dl_info self;
     symbol_table table;
     memset(&table, 0, sizeof(table));
-    if (self_library(&self))
-        symbols_open(self.dli_fname, &table);
+    if (self_library())
+        symbols_open(SelfPath, &table);
     char line[600];
     for (int i = 0; i < count; i++)
     {
+        if (i == GuessedFrom)
+            mc_write_fd(fd, "(the trace stops here; more of the app's functions found on the stack, some may be old:)\n");
         uintptr_t pc = (uintptr_t)frames[i];
 #if defined(__arm__)
         pc &= ~(uintptr_t)1;
@@ -261,7 +345,7 @@ void mc_sys_write_frames(int fd, void *const *frames, int count)
         const uintptr_t offset = pc - (uintptr_t)info.dli_fbase;
         uintptr_t from = 0;
         const char *name = NULL;
-        if (table.symbols && info.dli_fbase == self.dli_fbase)
+        if (table.symbols && (uintptr_t)info.dli_fbase == SelfBase)
             name = symbols_find(&table, look - (uintptr_t)info.dli_fbase, &from);
         if (!name && info.dli_sname)
         {
@@ -279,19 +363,18 @@ void mc_sys_write_frames(int fd, void *const *frames, int count)
 
 bool mc_sys_symbols_exact(const void *sample, char *name, size_t size)
 {
-    Dl_info self;
     symbol_table table;
     bool exact = false;
     snprintf(name, size, "none");
-    if (self_library(&self))
+    if (self_library())
     {
-        if (symbols_open(self.dli_fname, &table))
+        if (symbols_open(SelfPath, &table))
         {
             uintptr_t at = (uintptr_t)sample, from = 1;
 #if defined(__arm__)
             at &= ~(uintptr_t)1;
 #endif
-            const char *found = symbols_find(&table, at - (uintptr_t)self.dli_fbase, &from);
+            const char *found = symbols_find(&table, at - SelfBase, &from);
             if (found)
                 snprintf(name, size, "%s", found);
             exact = found && from == 0;

@@ -70,7 +70,7 @@ jobs:
 
       - name: Tools and NDK
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build ccache >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build ccache qemu-user >/dev/null
           NDK=$ANDROID_HOME/ndk/$NDK_VERSION
           if [ ! -d "$NDK" ]; then
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" >/dev/null
@@ -111,6 +111,11 @@ jobs:
           "$BIN/llvm-size" -A out/lib/${{ matrix.abi }}/libmalaycity.so | grep -E "^\.(text|rodata|data|bss|init_array) |Total"
           # telefon Android 5.0: fungsi dari libc / GLES yang lebih baru daripada API 21 = app tak boleh dibuka langsung
           "$BIN/llvm-readelf" -d out/lib/${{ matrix.abi }}/libmalaycity.so | grep -E "NEEDED|SONAME|RUNPATH"
+
+      # fail sistem Android 5.0 ARM yang sebenar (qemu-user): pustaka mesti boleh dimuat, dan setiap cara crash mesti ada laporan
+      - name: Oldest phone (Android 5.0) - load + crash reports
+        if: steps.compile.outputs.rc == '0'
+        run: tools/android_check/old_phone.sh ${{ matrix.abi }} out/lib/${{ matrix.abi }}/libmalaycity.so "$RUNNER_TEMP/old_phone"
 
       - name: Upload the library
         if: steps.compile.outputs.rc == '0'

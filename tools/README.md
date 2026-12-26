@@ -73,6 +73,10 @@ Skrip build, semak data, salin upstream.
   jadual, `MC_PC=1` = kiraan PC 0.3.7 untuk banding.
   `button_check.cpp` (25 Dis 2026): butang sentuh GTA **sebenar** + kod kita + bait skrip GTA dalam turutan satu frame yang sebenar. Butang yang kita minta kekal
   nampak (animasi server, minuman) mesti nampak, dan tak boleh mencuri sentuhan butang lain (payung terjun, kedai). Jari dan skrin: `touch.h`.
+  `start_check.cpp` (27 Dis 2026): RenderWare **sebenar** dimulakan dengan semua plugin game (OpenGL palsu, header `gles/` + apt `libgles-dev`); setiap alamat
+  dalam setiap paip lukisan mesti menunjuk ke bloknya sendiri. Semua ujian dijalankan dengan `far_heap.so` (`far_heap.c`): setiap blok memori jauh
+  berpuluh-puluh GB dari yang lain dan diisi sampah tetap, macam malloc Android 11+ pada hari yang malang. Kod yang mampatkan alamat 64-bit jadi 32 bit
+  gagal setiap kali (pintu #173 dijumpai macam ni).
   `parachute_check.cpp`: skrip payung terjun telefon yang sebenar dari jatuh sampai mendarat. Perlu data game, jadi tempatan sahaja (tanpa fail tu: "skipped"):
   `MC_SCRIPTS=<scriptv1.img> tools/gta_harness/run.sh /tmp/gtah parachute_check`.
   `ghost_check.cpp` (26 Dis 2026): siapa boleh ditembusi dan siapa boleh ditembak. Pemain hantu (ghost mode open.mp), `DisableRemoteVehicleCollisions`, dan
@@ -87,6 +91,15 @@ Skrip build, semak data, salin upstream.
   tablet, PC) dengan takuk + bar rumah, dan butang GTA sendiri (`gta_buttons.py`: jalan kaki, kereta, kedai + kasino): tiada yang terkeluar, bertindih, terpotong atau terlalu
   kecil untuk jari. ~4 minit; `--state` / `--screen` / `--page` untuk sebahagian. **Jalankan setiap kali UI berubah**; UI baru = tambah
   keadaan dalam `states.py`. CI: workflow "Layout" (gambar dalam artifact).
+- `android_check/run.sh <folder>`: kelas launcher Android dalam JVM biasa (muat turun lawan server HTTP yang sengaja rosak: putus, tiada Range,
+  416, bait salah, 404; tetapan; status server). `android_check/old_phone.sh <abi> <libmalaycity.so> <folder>`: fail sistem **Android 5.0** ARM
+  sebenar dengan qemu-user: pustaka app mesti boleh dimuat, dan enam cara crash mesti tinggalkan `crash.txt` dengan nama fungsi betul.
+  Kedua-duanya dalam CI workflow "Android".
+- `android_screen_check/` (workflow **"Android screens"**, tangan sahaja): APK sebenar dimainkan dalam emulator macam pemain: launcher, muat turun
+  penuh (2.6 GB dari hosting), PLAY, server open.mp sebenar, pilih kelas, jalan + chat dua jari, dialog, Back, telefon dipusing, Home, kunci
+  skrin, app ditutup Android, crash. Android 14 = 64-bit, Android 11 = 32-bit atau 64-bit (emulator menterjemah ARM). Gambar dalam log job
+  (`PICTURE nama base64`).
+- `ci/check_apk.py <apk> <build-tools> [llvm-nm]`: isi APK siap. `ci/android_symbolize.py <crash.txt> ...`: crash.txt jadi nama C++ + fail:baris.
 - `ios_screen_check/run.sh <folder> ["nama peranti" ...]` (Mac sahaja): keadaan yang sama dalam simulator iPhone + iPad, dengan lapisan
   mcui sebenar (`MCUiOverlay.swift`) dan WebKit iOS sebenar, dinilai dengan peraturan yang sama; gambar "game" mesti nampak di bawah
   UI. CI: workflow "iOS screens" (tangan, atau bila alat ni berubah).

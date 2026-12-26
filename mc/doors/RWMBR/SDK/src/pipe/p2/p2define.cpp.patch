@@ -1,0 +1,10 @@
+--- a/src/RWMBR/SDK/src/pipe/p2/p2define.cpp
++++ b/src/RWMBR/SDK/src/pipe/p2/p2define.cpp
+@@ -139,6 +139,7 @@
+     if (newBlock != NULL)
+     {
+         const RwUInt32 numNodes = pipeline->numNodes;
++        typedef ptrdiff_t RwInt32;
+         RwInt32 diff;
+ 
+         diff = (RwUInt8 *)newBlock - (RwUInt8 *)oldBlock;

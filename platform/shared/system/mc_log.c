@@ -10,6 +10,7 @@
 
 #include <fcntl.h>
 #include <pthread.h>
+#include <setjmp.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdlib.h>
@@ -133,33 +134,82 @@ static const int CrashSignals[] = {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT, SIG
 #define MC_CRASH_SIGNALS (int)(sizeof(CrashSignals) / sizeof(CrashSignals[0]))
 static struct sigaction OldActions[MC_CRASH_SIGNALS];
 
-// Satu laporan crash ke fd (log.txt atau crash.txt). Nama fungsi dari jadual simbol binari (binari dalam app tak dibuang simbol:
-// nama C++ bercampur, c++filt untuk baca), ofset dalam binari di sebelahnya.
-static void crash_write(int fd, int sig, siginfo_t *info, void *context, void **frames, int count)
+// Satu laporan crash ke fd (log.txt atau crash.txt), dua bahagian. Bahagian pertama (jenis, alamat, daftar CPU) tak baca tindanan
+// langsung, jadi ia sentiasa sempat ditulis. Nama fungsi dari jadual simbol binari (binari dalam app tak dibuang simbol: nama C++
+// bercampur, c++filt untuk baca), ofset dalam binari di sebelahnya.
+static void crash_write_place(int fd, int sig, siginfo_t *info, void *context)
 {
-    char line[320];
-    snprintf(line, sizeof(line), "\n*** CRASH %s (%d), address %p, thread %p, %.1f s after the app started (%s), build %s, %s\n",
-             signal_name(sig), sig, info ? info->si_addr : NULL, (void *)pthread_self(), SecondsSinceStart(), StartText,
+    char line[360], thread[32];
+    mc_sys_thread_name(thread, sizeof(thread));
+    snprintf(line, sizeof(line), "\n*** CRASH %s (%d), address %p, thread %s (%p), %.1f s after the app started (%s), build %s, %s\n",
+             signal_name(sig), sig, info ? info->si_addr : NULL, thread, (void *)pthread_self(), SecondsSinceStart(), StartText,
              mc_sys_build(), mc_sys_model());
     mc_write_fd(fd, line);
     mc_sys_crash_registers(fd, context);
+}
+
+static void crash_write_functions(int fd, void **frames, int count)
+{
     mc_write_fd(fd, "functions, newest first (the app's own are the ones with a function name):\n");
     mc_sys_write_frames(fd, frames, count);
     mc_samp_crash_report(fd);
     mc_write_fd(fd, "*** end of crash\n");
 }
 
+// Tindanan penuh atau rosak: pembaca jejak fungsi sendiri boleh crash, dan isyarat kedua dalam pengendali menamatkan app tanpa
+// laporan. Jadi semasa ia membaca, isyarat kedua melompat balik ke sini dan laporan diteruskan dengan apa yang dah dijumpai.
+static sigjmp_buf Rescue;
+
+static void rescue_handler(int sig)
+{
+    (void)sig;
+    siglongjmp(Rescue, 1);
+}
+
+static int safe_backtrace(void *context, void **frames, int max)
+{
+    struct sigaction rescue, old_segv, old_bus;
+    sigset_t faults, before;
+    memset(&rescue, 0, sizeof(rescue));
+    rescue.sa_handler = rescue_handler;
+    rescue.sa_flags = SA_ONSTACK | SA_NODEFER;
+    sigemptyset(&rescue.sa_mask);
+    sigaction(SIGSEGV, &rescue, &old_segv);
+    sigaction(SIGBUS, &rescue, &old_bus);
+    sigemptyset(&faults);
+    sigaddset(&faults, SIGSEGV);
+    sigaddset(&faults, SIGBUS);
+    pthread_sigmask(SIG_UNBLOCK, &faults, &before);
+    memset(frames, 0, sizeof(frames[0]) * (size_t)max);
+    volatile int count = 0;
+    if (sigsetjmp(Rescue, 0) == 0)
+        count = mc_sys_backtrace(context, frames, max);
+    else
+        while (count < max && (count == 0 || frames[count]))
+            count++;
+    pthread_sigmask(SIG_SETMASK, &before, NULL);
+    sigaction(SIGSEGV, &old_segv, NULL);
+    sigaction(SIGBUS, &old_bus, NULL);
+    return count;
+}
+
 // SA_RESETHAND: isyarat kedua ikut tindakan asal, jadi app tetap mati macam biasa (OS masih tulis laporan crashnya). Kalau sudah
 // ada pengendali sebelum kita (Android: debuggerd + ART), ia dipasang semula supaya dia dapat giliran lepas kita.
 static void crash_handler(int sig, siginfo_t *info, void *context)
 {
+    static volatile int busy;
+    if (__sync_lock_test_and_set(&busy, 1))
+        sleep(5);  // thread lain sedang menulis laporannya (jarang): jangan bercampur
     void *frames[64];
-    const int count = mc_sys_backtrace(context, frames, 64);
-    crash_write(LogFd, sig, info, context, frames, count);
     const int fd = CrashPath[0] ? open(CrashPath, O_WRONLY | O_CREAT | O_APPEND, 0644) : -1;
+    crash_write_place(LogFd, sig, info, context);
+    if (fd >= 0)
+        crash_write_place(fd, sig, info, context);
+    const int count = safe_backtrace(context, frames, 64);
+    crash_write_functions(LogFd, frames, count);
     if (fd >= 0)
     {
-        crash_write(fd, sig, info, context, frames, count);
+        crash_write_functions(fd, frames, count);
         close(fd);
     }
     for (int i = 0; i < MC_CRASH_SIGNALS; i++)

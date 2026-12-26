@@ -14,8 +14,11 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- allowNativeHeapPointerTagging: Android 11+ 64-bit letak tag dalam bait teratas setiap alamat malloc; kod GTA lama kira dengan
+         alamat, jadi tanpa tag macam telefon yang ia dibuat untuknya -->
     <application
         android:allowBackup="false"
+        android:allowNativeHeapPointerTagging="false"
         android:appCategory="game"
         android:enableOnBackInvokedCallback="false"
         android:hardwareAccelerated="true"
