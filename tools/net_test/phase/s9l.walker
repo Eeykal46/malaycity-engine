@@ -1,0 +1,4 @@
+# Fasa S9L, bot kedua MC_Walker (berjalan dalam bulatan): satu argumen samp_test setiap baris.
+on:[TEST_S9L]_step_3:=fire@0.5
+line:in vehicle|(model 560) as driver
+line:on foot again (left vehicle

@@ -53,6 +53,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <vector>
 
 namespace
 {
@@ -98,8 +99,38 @@ struct RemotePed
     bool seated = false;  // paket terakhir 200 / 211: 207 yang lama ialah tempat dia NAIK, tak dipakai lagi
     uint32 enter_ms = 0;  // task masuk kenderaan mula, 0 = tiada
     uint32 entering_ms = 0;  // kali terakhir 207 dia kata sedang masuk (aksi 3), 0 = belum pernah
+    bool ghost = false;  // aksi 3 dia bukan animasi masuk: TogglePlayerGhostMode open.mp (server tulis 3 dalam setiap 207)
+    uint32 action3_ms = 0;  // aksi 3 tanpa animasi masuk di sini sejak bila, 0 = tiada
 };
 RemotePed Remotes[Slots];
+
+// Aksi khas 3 (masuk kenderaan): orang dan kenderaan lalu menembusinya. Disusun semula setiap frame (remote_process);
+// penunjuk ped dibanding sahaja, tak dibaca
+struct Ghost
+{
+    const void *ped;
+    CVector feet;  // ikut sync
+};
+std::vector<Ghost> Ghosts;
+
+const Ghost *ghost_of(const void *ped)
+{
+    for (const Ghost &g : Ghosts)
+        if (g.ped == ped)
+            return &g;
+    return NULL;
+}
+
+// Dia berdiri atas kenderaan yang diam (bumbung kereta kosong: client dia tak hantar id surf): kenderaan tu menahan dia
+bool stands_on(const Ghost &g, const CPhysical *vehicle)
+{
+    if (vehicle->m_vecMoveSpeed.MagnitudeSqr() > 0.05f * 0.05f)
+        return false;
+    CVector up = vehicle->GetMatrix().GetUp();
+    if (up.z < 0.5f)  // terbalik / terbaring
+        up = CVector(0.0f, 0.0f, 1.0f);
+    return DotProduct(g.feet - vehicle->GetPosition(), up) > 0.0f;
+}
 
 uint32 now_ms()
 {
@@ -453,7 +484,7 @@ bool gave_up_entering(RemotePed &r, const CPed *ped, uint32 now)
     }
     if (r.seated || now - r.sync_ms > SilentMs)
         return false;
-    if (r.sync.special_action == SpecialEnterVehicle)
+    if (r.sync.special_action == SpecialEnterVehicle && !r.ghost)
     {
         r.entering_ms = now ? now : 1;
         return false;
@@ -470,7 +501,7 @@ bool gave_up_entering(RemotePed &r, const CPed *ped, uint32 now)
 bool walked_off(const RemotePed &r, uint32 now)
 {
     return r.has_sync && !r.seated && now - r.sync_ms < SilentMs && r.sync.special_action != SpecialExitVehicle &&
-           r.sync.special_action != SpecialEnterVehicle && synced_speed(r.sync) > WalkOffSpeed;
+           (r.sync.special_action != SpecialEnterVehicle || r.ghost) && synced_speed(r.sync) > WalkOffSpeed;
 }
 
 // task kenderaan dihentikan serta-merta (pintu dibebaskan, dia dikeluarkan) dan dia berada di tempat sync dia
@@ -818,6 +849,8 @@ void remote_onfoot(uint16_t id, const OnFoot &d)
     r.sync = d;
     r.sync_ms = now_ms();
     r.has_sync = true;
+    if (r.seated && d.special_action == SpecialEnterVehicle)
+        r.ghost = true;  // baru keluar dari kenderaan dan "sedang masuk" lagi
     r.seated = false;
     if (CPed *ped = remote_ped(id))
     {
@@ -934,6 +967,11 @@ bool remote_die(uint16_t id)
         return true;
     if (ped->m_nPedFlags.bInVehicle)
         remote_remove_from_vehicle(id);
+    if (r.surfing)  // tanpa kolisi mayat dia tergantung di udara bila kenderaan tu pergi
+    {
+        r.surfing = false;
+        ped->SetUsesCollision(true);
+    }
     ped->GetPedIntelligence()->FlushImmediately(false);
     ped->m_nPhysicalFlags.bDoGravity = true;
     ped->m_nHealth = 0.0f;
@@ -1003,6 +1041,7 @@ void remote_process()
     landing_done(FindPlayerPed(-1));
     touch_vehicles_again(FindPlayerPed(-1));
     seen_on_foot(FindPlayerPed(-1));
+    Ghosts.clear();
     for (int i = 0; i < Slots; ++i)
     {
         RemotePed &r = Remotes[i];
@@ -1042,8 +1081,19 @@ void remote_process()
         }
         if (!r.has_sync)
             continue;
-        if (in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER) ||
-            in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER))
+        const bool entering = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER) ||
+                              in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER);
+        if (r.sync.special_action != SpecialEnterVehicle)
+            r.ghost = false;
+        if (r.sync.special_action != SpecialEnterVehicle || entering || r.seated)
+            r.action3_ms = 0;
+        else if (!r.action3_ms)
+            r.action3_ms = now ? now : 1;
+        else if (now - r.action3_ms > EnterStartMs)
+            r.ghost = true;
+        if (!r.seated && r.sync.special_action == SpecialEnterVehicle)
+            Ghosts.push_back({ped, CVector(r.sync.x, r.sync.y, r.sync.z - 1.0f)});
+        if (entering)
         {
             if (!gave_up_entering(r, ped, now))
                 continue;
@@ -1061,6 +1111,27 @@ void remote_process()
         weapon_remote_apply((uint16_t)i, ped, now);  // S5c: bidik selepas gerak (arah bidik menang)
         head_look_remote((uint16_t)i, ped, now);
     }
+}
+
+// SA-MP PC mematikan kolisi ped pemain lain bila aksi khas dia "masuk kenderaan" (3), dan TogglePlayerGhostMode open.mp
+// menghantar aksi tu untuk setiap pemain hantu. Di sini hanya sentuhan orang / kenderaan dilangkau: tanah, dinding dan peluru
+// tetap jumpa dia (PC: badan tanpa kolisi, disokong pembetulan sync).
+bool passes_through(const CEntity *a, const CEntity *b)
+{
+    if (Ghosts.empty() || !(a->GetIsTypePed() || b->GetIsTypePed()))
+        return false;
+    const Ghost *g = ghost_of(a);
+    const CEntity *other = g ? b : a;
+    if (!g)
+        g = ghost_of(b);
+    if (!g)
+        return false;
+    return other->GetIsTypePed() || (other->GetIsTypeVehicle() && !stands_on(*g, (const CPhysical *)other));
+}
+
+bool passes_through(const void *ped)
+{
+    return !Ghosts.empty() && ghost_of(ped);
 }
 
 void remote_surf_after_physics()

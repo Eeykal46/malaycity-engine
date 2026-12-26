@@ -174,9 +174,16 @@ short mc_samp_engine_pad(int button, short value);
 // CTrain::ProcessControl, sebelum semakan terkeluar landasan: laju landasan dihad 1.0 (SA-MP PC 0x6F8CF8).
 float mc_samp_train_speed(float speed);
 
-// S7b baris pertama ProcessEntityCollision CAutomobile / CBike / CMonsterTruck / CPhysical: 1 = tiada perlanggaran
-// (DisableRemoteVehicleCollisions RPC 167 aktif dan kedua-dua kenderaan SA-MP ada pemandu; game_mobile/vehicle_sync_gta.cpp).
+// S7b baris pertama ProcessEntityCollision CAutomobile / CBike / CMonsterTruck / CPhysical / CPed / CTrailer: 1 = tiada
+// perlanggaran (DisableRemoteVehicleCollisions RPC 167 aktif dan kedua-dua kenderaan SA-MP ada pemandu, atau salah satu pemain
+// hantu TogglePlayerGhostMode open.mp; game_mobile/vehicle_sync_gta.cpp).
 int mc_samp_no_collision(void *entity, void *other);
+// CWorld::ProcessLineOfSightSectorList, ped yang garis tu mungkin lalui: pemain lain yang sedang naik kenderaan atau menumpang
+// kenderaan / objek tiada kolisi, tapi peluru mesti jumpa dia (macam penunggang motosikal GTA; game_mobile/combat_gta.cpp).
+void mc_samp_line_meets(void *ped);
+// CTaskSimpleFight, setiap ped yang mungkin kena tumbukan: 1 = pemain hantu, langkau (SA-MP PC: ped dia tiada kolisi, jadi GTA
+// pun melangkaunya; game_mobile/combat_gta.cpp).
+int mc_samp_no_melee(const void *ped);
 
 // S8a CRunningScript::ProcessCommands2500To2599 opcode 09C6 (GTA kosong): event skrip SA-MP, 4 parameter dibaca (jenis,
 // kenderaan, arg1, arg2); bengkel mod (jenis 1..4) -> RPC 96 (game_mobile/vehicle_mods_gta.cpp). SA-MP OFF: tiada ubah.

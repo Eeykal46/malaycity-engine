@@ -52,6 +52,7 @@
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   semakan S9c: none:<a>|<b>|... (TIADA baris log yang mengandungi semua bahagian, contoh mesej untuk pemain lain)
 //   semakan S15: order:<a>|<b> (baris pertama dengan a muncul sebelum baris pertama dengan b)
+//               | between:<a>|<b>|<c> (selepas baris pertama dengan a, b muncul sebelum c)
 //   semakan S19: burst:<n>:<teks> (tepat n baris log, semua dalam 0.1 s) | chatlog:<teks> (dalam SAMP/chatlog.txt bot)
 //   semakan S20: cfgfile:<kunci=nilai> (baris penuh dalam SAMP/sa-mp.cfg bot selepas app ditutup)
 //               | exact:<n>:<a>|<b>|... (tepat n baris log yang mengandungi semua bahagian)
@@ -695,6 +696,13 @@ bool check(const std::string &s)
         const size_t u = value.find('|');
         size_t a = 0, b = 0;
         return u != std::string::npos && has_line(value.substr(0, u), 0, &a) && has_line(value.substr(u + 1), 0, &b) && a < b;
+    }
+    if (kind == "between")
+    {
+        // between:<a>|<b>|<c> = selepas baris pertama dengan a, satu baris dengan b muncul sebelum baris dengan c
+        const std::vector<std::string> p = parts_of(value);
+        size_t a = 0, b = 0, c = 0;
+        return p.size() == 3 && has_line(p[0], 0, &a) && has_line(p[1], a, &b) && has_line(p[2], a, &c) && b < c;
     }
     if (kind == "chatlog" || kind == "cfgfile")  // S19b: baris chatlog.txt mengandungi teks; S20: baris penuh sa-mp.cfg
     {

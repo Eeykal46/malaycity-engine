@@ -424,6 +424,7 @@ struct RemoteCar
     uint32_t enter_ms = 0;
     bool exit_wait = false;       // RPC 154: animasi keluar bermula
     uint32_t exit_ms = 0;
+    bool rode = false;            // 200 / 211 sudah sampai sejak kali terakhir dia masuk
     uint32_t incar_count = 0, passenger_count = 0;
     uint16_t trailer = 0;         // S7b: treler dalam sync 200 terakhir (0 = tiada)
     unsigned logs = 0;
@@ -610,6 +611,7 @@ void packet_incar(Packet *p)
     const bool fresh = r.state != DriverState || r.vehicle != vehicle;
     const bool from_foot = r.state == OnFootState;  // S9k A7: R5 StateChange ONFOOT -> DRIVER
     r.state = DriverState;
+    r.rode = true;
     r.vehicle = vehicle;
     r.seat = 0;
     r.trailer = trailer;
@@ -674,6 +676,7 @@ void packet_passenger(Packet *p)
     RemoteCar &r = RemoteCars[id];
     const bool fresh = r.state != PassengerState || r.vehicle != vehicle || r.seat != seat;
     r.state = PassengerState;
+    r.rode = true;
     r.vehicle = vehicle;
     r.seat = seat;
     r.trailer = 0;
@@ -725,6 +728,7 @@ void rpc_enter(RPCParameters *r)
     if (ok)
     {
         c.enter_wait = true;
+        c.rode = false;
         c.enter_vehicle = id;
         c.enter_ms = now_ms();
     }
@@ -1125,8 +1129,9 @@ void vehicles_remote_onfoot(uint16_t id, uint8_t special_action)
     game::RemoteSeat s;
     if (!game::remote_seat(id, s) || !s.in_vehicle)
         return;
-    // R5: sedang masuk / keluar kenderaan (aksi khas) = ped kekal; animasi keluar RPC 154 di sini dibiar habis
-    if (special_action == SpecialEnterVehicle || special_action == SpecialExitVehicle || s.exiting)
+    // R5: sedang masuk / keluar kenderaan (aksi khas) = ped kekal; animasi keluar RPC 154 di sini dibiar habis. Aksi 3 selepas
+    // dia sudah menunggang = ghost mode open.mp (server tulis aksi tu dalam setiap 207 dia): dia sudah keluar
+    if ((special_action == SpecialEnterVehicle && !r.rode) || special_action == SpecialExitVehicle || s.exiting)
         return;
     game::remote_remove_from_vehicle(id);
     r.enter_wait = false;

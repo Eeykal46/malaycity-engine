@@ -8,7 +8,15 @@
  
  // names ours, not the original's (unconfirmed):
  #define GROUND_PROBE_HEIGHT 1000.0f  // the ground is looked for down from this height (or up from below it)
-@@ -1059,6 +1060,7 @@
+@@ -951,6 +952,7 @@
+                 // A ped is tested against its animated spheres; the options reach peds with their collision off
+                 if (pEntity8->GetIsTypePed())
+                 {
++                    mc_samp_line_meets(pEntity8);
+                     if (pEntity8->GetUsesCollision() || ((CPed *)pEntity8)->m_pAttachToEntity ||
+                         (bProcessDeadPeds && !((CPed *)pEntity8)->IsAlive()) ||
+                         (bProcessBikers && ((CPed *)pEntity8)->m_nPedFlags.bTestForShotInVehicle))
+@@ -1059,6 +1061,7 @@
                                   bool bCheckBuildings, bool bCheckVehicles, bool bCheckPeds, bool bCheckObjects,
                                   bool bCheckDummies, bool bSeeThroughStuff, CStoredCollPoly *pStoredPoly)
  {
@@ -16,7 +24,7 @@
      AdvanceCurrentScanCode();
  
      ms_iProcessLineNumCrossings = 0;
-@@ -1850,6 +1852,7 @@
+@@ -1850,6 +1853,7 @@
      g_ikChainMan.Update(CTimer::GetTimeStepInSeconds());
  
      ProcessAttachedEntities();
@@ -24,7 +32,7 @@
  
      pNode = ms_listMovingEntityPtrs.GetHeadPtr();
      while (pNode)
-@@ -1951,6 +1954,7 @@
+@@ -1951,6 +1955,7 @@
              pPed->GetPedIntelligence()->ProcessAfterPreRender();
          }
      }
@@ -32,7 +40,7 @@
  }
  
  // For when the scan code wraps (AdvanceCurrentScanCode), so that an old stamp can't pass for the new code
-@@ -3212,6 +3216,7 @@
+@@ -3212,6 +3217,7 @@
          }
      }
  

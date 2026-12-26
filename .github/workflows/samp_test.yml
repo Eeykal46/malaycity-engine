@@ -75,7 +75,7 @@ jobs:
           {"name":"S1-S2","phases":"connect"},
           {"name":"S3-S6","phases":"s3 s4 s5 s5b s5c s6 s6b s6c"},
           {"name":"S7-S9f","phases":"s7 s7b s8 s8b s8c s8d s8e s9a s9b s9c s9d s9e s9f"},
-          {"name":"S9g-S12","phases":"s9g s9h s9i s9j s9k s10 s11a s11b s11c s11d s12a s12b s12c s12d s12e s12f"},
+          {"name":"S9g-S12","phases":"s9g s9h s9i s9j s9k s9l s10 s11a s11b s11c s11d s12a s12b s12c s12d s12e s12f"},
           {"name":"S13-S20","phases":"s13 s14 s15 s16 s17 s18 s19 s20"}]') }}
     env:
       GH_TOKEN: ${{ github.token }}

@@ -106,27 +106,13 @@ static const float FloorTop = 20.0f;
 static const int FrameMs = 16;
 static const float LaunchSeconds = 0.2f;  // animasi lompat sebelum kaki naik
 
-static void feet(CPed *ped)  // langkah animasi yang sedang main
-{
-    const struct
-    {
-        AnimationId id;
-        float speed;
-    } steps[] = {{ANIM_STD_WALK, 1.4f}, {ANIM_STD_RUN, 4.2f}, {ANIM_STD_RUNFAST, 6.4f}};
-    float speed = 0.0f;
-    for (const auto &s : steps)
-        if (CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation((RpClump *)ped->GetRwObject(), s.id))
-            speed += s.speed * a->GetBlendAmount();
-    ped->m_extractedVelocity = CVector2D(0.0f, speed * FrameMs / 1000.0f);
-}
-
 static void frame(CPed *ped)
 {
     CTimer::m_snPreviousTimeInMilliseconds = CTimer::m_snTimeInMilliseconds;
     CTimer::m_snTimeInMilliseconds += FrameMs;
     CTimer::m_FrameCounter++;
     game::remote_process();
-    feet(ped);
+    feet(ped, FrameMs);
     CWorld::Process();
 }
 

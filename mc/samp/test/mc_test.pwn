@@ -101,6 +101,9 @@
 // S9k: tetapan server + carjack. OnGameModeInit: DisableInteriorEnterExits (penanda kuning hilang semua fasa). Taip
 // /s9k: NRG-500 dengan bonus stunt OFF lalu ON (wheelie), kemudian Sultan kau dan MC_Walker diletak di kerusi pemandu =
 // "Car jacked!" (kau keluar 1 m atas). Server cetak keadaan kau + dia lepas rampasan.
+// S9l: ghost mode open.mp (TogglePlayerGhostMode; server SA-MP 0.3.7 tiada: mesej sahaja). Taip /s9l: MC_Walker jadi hantu 4 m
+// di depan kau (jalan tembus badan dia), dia membidik dan menembak, dipandu Sultan 5 s, dikeluarkan server, hantu dimatikan.
+// /ghost = hidup / mati untuk diri sendiri (kawan yang tengok kau boleh tembus kau).
 // S10: dialog + senarai pemain. Taip /s10: 6 gaya dialog satu per satu (jawab ikut mesej: OK, taip hello MALAYCITY,
 // pilih Item B, taip secret12 + Quit, pilih Sawnoff, pilih Sultan), dialog yang server sorok sendiri (ShowPlayerDialog
 // -1), lepas tu buka senarai pemain (TAB) dan ketik MC_Walker (atau pemain lain / diri sendiri) = OnPlayerClickPlayer.
@@ -277,7 +280,7 @@ stock ResetTestState(playerid)
     static const names[][] = {
         "class", "spawn", "step", "s3", "s3wait", "s4", "s5", "s5b", "s5c", "s6", "s6b", "s6c", "s7", "s7b", "s8",
         "s8wait", "s8b", "s8c", "s8d", "s8e", "s9a", "s9b", "s9c", "s9d", "s9dcar", "s9dkeys", "s9e", "s9ecar", "s9f", "s9g", "s9gcar", "s9h", "s9hcar",
-        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e", "s12f", "s13", "s14", "s15",
+        "s9i", "s9icar", "s9j", "s9jcar", "s9jcar2", "s9k", "s9kcar", "s9l", "s9lcar", "s10", "s11a", "s11b", "s11c", "s11d", "s12a", "s12b", "s12c", "s12d", "s12e", "s12f", "s13", "s14", "s15",
         "s16", "s17", "s18", "s19", "s20", "s20class"
     };
     new count = 0;
@@ -3818,6 +3821,121 @@ public TestS9kStep(playerid)
     }
     SetPVarInt(playerid, "s9k", step + 1);
     SetTimerEx("TestS9kStep", delay, false, "i", playerid);
+    return 1;
+}
+
+// ---- S9l ghost mode open.mp ----
+// TogglePlayerGhostMode: server menulis aksi khas 3 (masuk kenderaan) dalam setiap sync 207 pemain tu, tiada RPC. Client lain:
+// orang dan kenderaan menembusi dia, tapi dia mesti tetap nampak membidik, menembak, naik dan turun kenderaan.
+#if defined MC_OPENMP
+native bool:TogglePlayerGhostMode(playerid, bool:enable);
+native bool:GetPlayerGhostMode(playerid);
+#endif
+
+stock bool:S9lGhost(playerid, bool:on)  // false = server ni tiada ghost mode
+{
+#if defined MC_OPENMP
+    return TogglePlayerGhostMode(playerid, on) && GetPlayerGhostMode(playerid) == on;
+#else
+    #pragma unused playerid, on
+    return false;
+#endif
+}
+
+stock S9lTell(playerid, walker, const text[])  // bot kedua mula ikut mesej ni
+{
+    S5bSay(playerid, text);
+    SendClientMessage(walker, COLOR_TEST, text);
+}
+
+forward TestS9lStep(playerid);
+
+public TestS9lStep(playerid)
+{
+    if (!IsPlayerConnected(playerid))
+    {
+        return 0;
+    }
+    new step = GetPVarInt(playerid, "s9l"), delay = 4000, v = GetPVarInt(playerid, "s9lcar");
+    new walker = WalkerId;
+    if (walker == INVALID_PLAYER_ID || !IsPlayerConnected(walker))
+    {
+        SendClientMessage(playerid, COLOR_TEST, "[TEST S9L] needs a second player (MC_Walker): try /ghost with a friend");
+        SetPVarInt(playerid, "s9l", 99);
+        return 1;
+    }
+    switch (step)
+    {
+        case 1:
+        {
+            SetPlayerVirtualWorld(playerid, 0);
+            SetPlayerInterior(playerid, 0);
+            SetPlayerVirtualWorld(walker, 0);
+            if (IsPlayerInAnyVehicle(playerid))
+            {
+                RemovePlayerFromVehicle(playerid);
+            }
+            if (IsPlayerInAnyVehicle(walker))
+            {
+                RemovePlayerFromVehicle(walker);
+            }
+            SetPlayerPos(playerid, S9K_BIKE_X, S9K_ROAD_Y - 6.0, S9K_Z + 0.1);
+            SetPlayerPos(walker, S9K_BIKE_X, S9K_ROAD_Y - 2.0, S9K_Z + 0.1);
+            SetPlayerHealth(playerid, 100.0);
+            GivePlayerWeapon(walker, 24, 200);
+            S5bSay(playerid, "[TEST S9L] step 1: MC_Walker stands in front of you: walk into him, he is solid");
+        }
+        case 2:
+        {
+            if (!S9lGhost(walker, true))
+            {
+                SendClientMessage(playerid, COLOR_TEST, "[TEST S9L] this server has no ghost mode (open.mp only)");
+                print("[TEST S9L] this server has no ghost mode (open.mp only)");
+                SetPVarInt(playerid, "s9l", 99);
+                return 1;
+            }
+            S9lTell(playerid, walker, "[TEST S9L] step 2: ghost mode ON for MC_Walker: walk through him");
+            delay = 6000;
+        }
+        case 3:
+        {
+            S9lTell(playerid, walker, "[TEST S9L] step 3: walker: aim and shoot now (you see it, your bullets still hit him)");
+            delay = 6000;
+        }
+        case 4:
+        {
+            v = CreateVehicle(560, S9K_BIKE_X, S9K_ROAD_Y, S9K_Z, 270.0, -1, -1, -1);
+            SetPVarInt(playerid, "s9lcar", v);
+            PutPlayerInVehicle(walker, v, 0);
+            S9lTell(playerid, walker, "[TEST S9L] step 4: MC_Walker sits in the Sultan");
+            delay = 5000;
+        }
+        case 5:
+        {
+            RemovePlayerFromVehicle(walker);
+            S9lTell(playerid, walker, "[TEST S9L] step 5: the server takes him out: he stands beside the Sultan, not in it");
+        }
+        case 6:
+        {
+            printf("[TEST S9L] MC_Walker state %d (1 = on foot), ghost %d", GetPlayerState(walker), S9lGhost(walker, true));
+            S9lGhost(walker, false);
+            S9lTell(playerid, walker, "[TEST S9L] step 6: ghost mode OFF: MC_Walker is solid again");
+        }
+        default:
+        {
+            if (v)
+            {
+                DestroyVehicle(v);
+            }
+            SetPVarInt(playerid, "s9lcar", 0);
+            SendClientMessage(playerid, COLOR_OK, "[TEST S9L] done");
+            printf("[TEST S9L] done: id %d, all S9l steps sent by the server", playerid);
+            SetPVarInt(playerid, "s9l", 99);
+            return 1;
+        }
+    }
+    SetPVarInt(playerid, "s9l", step + 1);
+    SetTimerEx("TestS9lStep", delay, false, "i", playerid);
     return 1;
 }
 
@@ -8107,6 +8225,32 @@ public OnPlayerCommandText(playerid, cmdtext[])
         SendClientMessage(playerid, COLOR_OK, "[TEST S10] /s10 received: the dialog + player list test starts");
         printf("[TEST S10] sequence started by /s10 (id %d)", playerid);
         S10Go(playerid, 1, 1000);
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/ghost", true))
+    {
+        new bool:on = GetPVarInt(playerid, "ghost") == 0;
+        if (!S9lGhost(playerid, on))
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S9L] this server has no ghost mode (open.mp only)");
+            return 1;
+        }
+        SetPVarInt(playerid, "ghost", on);
+        SendClientMessage(playerid, COLOR_OK, on ? ("[TEST S9L] ghost mode ON: others walk and drive through you") : ("[TEST S9L] ghost mode OFF"));
+        return 1;
+    }
+    if (!strcmp(cmdtext, "/s9l", true))
+    {
+        new step = GetPVarInt(playerid, "s9l");
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST S9L] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, "s9l", 1);
+        SetTimerEx("TestS9lStep", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, "[TEST S9L] /s9l received: the ghost mode test starts");
+        printf("[TEST S9L] sequence started by /s9l (id %d)", playerid);
         return 1;
     }
     if (!strcmp(cmdtext, "/s9k", true))

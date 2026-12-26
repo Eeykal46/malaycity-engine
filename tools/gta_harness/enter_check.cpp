@@ -82,20 +82,6 @@ static const CVector CarAt(1062.3f, 1061.7f, FloorTop + 0.9f);  // bukan di tepi
 
 static const CVector Beside(CarAt.x - 3.0f, CarAt.y + 1.0f, FloorTop + 1.0f);  // tempat dia berdiri
 
-static void feet(CPed *ped)  // langkah animasi yang sedang main
-{
-    const struct
-    {
-        AnimationId id;
-        float speed;
-    } steps[] = {{ANIM_STD_WALK, 1.4f}, {ANIM_STD_RUN, 4.2f}, {ANIM_STD_RUNFAST, 6.4f}};
-    float speed = 0.0f;
-    for (const auto &s : steps)
-        if (CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation((RpClump *)ped->GetRwObject(), s.id))
-            speed += s.speed * a->GetBlendAmount();
-    ped->m_extractedVelocity = CVector2D(0.0f, speed * FrameMs / 1000.0f);
-}
-
 static void frame()
 {
     CTimer::m_snPreviousTimeInMilliseconds = CTimer::m_snTimeInMilliseconds;
@@ -104,7 +90,7 @@ static void frame()
     game::remote_process();
     for (uint16_t id = 1; id < 4; ++id)
         if (CPed *ped = game::remote_ped_of(id))
-            feet(ped);
+            feet(ped, FrameMs);
     CWorld::Process();
 }
 
@@ -287,40 +273,55 @@ static float away_from_him(CPed *ped, CVector &real, const CVector &speed, int m
 static void changes_his_mind()
 {
     const CVector away(-4.2f / 50.0f, 0.0f, 0.0f), still(0.0f, 0.0f, 0.0f);
-    for (bool sends_action : {true, false})
+    struct Client
+    {
+        const char *name;
+        uint8_t in, away;  // aksi khas masa naik, masa pergi
+    };
+    for (const Client &c : {Client{"", 3, 0}, Client{" (client that never says it is getting in)", 0, 0},
+                            Client{" (ghost mode of open.mp: his packets always say he is getting in)", 3, 3}})
     {
         CVehicle *v = car(10, MODEL_PREMIER);
         CVector real = Beside;
         CPed *ped = person(1, real);
         frames(20);
+        away_from_him(ped, real, still, 1500, c.away);
         game::remote_enter_vehicle(1, 10, false);
-        away_from_him(ped, real, still, 1500, sends_action ? 3 : 0);
-        away_from_him(ped, real, away, 1200, 0);  // sekejap nak perasan
-        const float most = away_from_him(ped, real, away, 1500, 0);
-        check(most < 0.5f && doors_free(v), "gives up getting in and runs away%s: at most %.2f m from him, doors free %d, %s",
-              sends_action ? "" : " (client that never says it is getting in)", most, (int)doors_free(v), task_name(ped));
+        away_from_him(ped, real, still, 1500, c.in);
+        away_from_him(ped, real, away, 1200, c.away);  // sekejap nak perasan
+        const float most = away_from_him(ped, real, away, 1500, c.away);
+        check(most < 0.5f && doors_free(v), "gives up getting in and runs away%s: at most %.2f m from him, doors free %d, %s", c.name, most, (int)doors_free(v),
+              task_name(ped));
         game::remote_destroy(1);
         game::vehicle_destroy(10);
     }
 
-    CVehicle *v = car(10, MODEL_PREMIER);
-    CPed *ped = person(1, Beside);
-    frames(20);
-    game::remote_put_in_vehicle(1, 10, 0);
-    for (int i = 0; i < 60; ++i)
+    CVehicle *v;
+    CPed *ped;
+    CVector real;
+    float most;
+    for (uint8_t action : {0, 3})
     {
-        game::remote_incar(1, 10, drives(v));
-        frame();
+        v = car(10, MODEL_PREMIER);
+        ped = person(1, Beside);
+        frames(20);
+        game::remote_put_in_vehicle(1, 10, 0);
+        for (int i = 0; i < 60; ++i)
+        {
+            game::remote_incar(1, 10, drives(v));
+            frame();
+        }
+        game::remote_exit_vehicle(1);
+        frames(1200 / FrameMs);
+        real = CCarEnterExit::GetPositionToOpenCarDoor(*v, CAR_DOOR_LF);
+        real.z = FloorTop + 1.0f;
+        away_from_him(ped, real, away, 400, action);
+        most = away_from_him(ped, real, away, 1500, action);
+        check(most < 0.6f && doors_free(v), "gets out and runs away at once%s: at most %.2f m from him, doors free %d, %s", action ? " (ghost mode)" : "", most,
+              (int)doors_free(v), task_name(ped));
+        game::remote_destroy(1);
+        game::vehicle_destroy(10);
     }
-    game::remote_exit_vehicle(1);
-    frames(1200 / FrameMs);
-    CVector real = CCarEnterExit::GetPositionToOpenCarDoor(*v, CAR_DOOR_LF);
-    real.z = FloorTop + 1.0f;
-    away_from_him(ped, real, away, 400, 0);
-    float most = away_from_him(ped, real, away, 1500, 0);
-    check(most < 0.6f && doors_free(v), "gets out and runs away at once: at most %.2f m from him, doors free %d, %s", most, (int)doors_free(v), task_name(ped));
-    game::remote_destroy(1);
-    game::vehicle_destroy(10);
 
     // dia naik di sini, memandu 40 m, keluar; 207 pertama dia sampai 400 ms selepas animasi keluar habis di sini
     v = car(10, MODEL_PREMIER);

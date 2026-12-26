@@ -1,0 +1,4 @@
+# Fasa S9L, semakan log server open.mp (check_server_log.sh)
+1+ \[TEST S9L\] sequence started by /s9l
+1 \[TEST S9L\] MC_Walker state 1 (1 = on foot), ghost 1
+1+ \[TEST S9L\] done

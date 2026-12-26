@@ -708,3 +708,51 @@ uji akhir.
 |---|---|---|---|
 | Nama kawasan ikut server, penanda masuk / keluar dimatikan, bonus stunt ikut server (`local_player.cpp`, `network.cpp`, `combat.cpp`, `server_settings_gta.cpp`) | siap (CI 883c1c5), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
 | Carjack: kau dirampas (`vehicles.cpp`, `vehicle_gta.cpp` `local_jacked`, notis pulau) | siap (CI 883c1c5), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+
+## S9l: ghost mode open.mp + peluru kena pemain tanpa kolisi (26 Dis 2026)
+
+`TogglePlayerGhostMode` (open.mp sahaja; server SA-MP 0.3.7 tiada). Server tak hantar mesej khas: dia menulis aksi khas 3 (masuk
+kenderaan) dalam setiap paket 207 pemain hantu tu. SA-MP PC mematikan kolisi ped pemain lain bila aksi dia 3 atau dia menumpang kenderaan /
+objek, dan menghidupkan semula kolisi semua orang atas kaki semasa peluru dikira.
+
+| Apa | Sebelum | Sekarang |
+|---|---|---|
+| Berjalan / memandu ke arah pemain hantu | keras macam biasa | tembus; dia tetap berdiri di tanah, dan atas bumbung kereta yang diam |
+| Pemain hantu membidik, menembak, menumbuk, membaling | **tak nampak langsung** (aksi 3 = "tangannya sibuk") | nampak |
+| Server keluarkan pemain hantu dari kenderaan | dia kekal duduk di skrin kita sampai ghost mode dimatikan | keluar terus |
+| Pemain hantu batal naik / terus berlari lepas turun | ped dia mengejar pintu, sampai 13 m dari tempat sebenar | ikut dia |
+| **Peluru kita ke pemain yang sedang naik kereta** (semua server) | tembus dari dia berdiri di pintu sampai dia duduk (2-3 saat) | kena |
+| **Peluru kita ke pemain yang menumpang** kereta / bot / objek bergerak (semua server) | tembus | kena |
+| Dia mati semasa menumpang | mayat tergantung di udara bila kenderaan tu pergi | mayat atas kenderaan / tanah |
+
+### Uji (`/s9l`, server open.mp; perlu MC_Walker atau kawan)
+
+`mc_test.pwn` mesti dikompil dengan `MC_OPENMP=1` (server SA-MP 0.3.7: `/s9l` jawab "this server has no ghost mode").
+
+| Langkah | Telefon patut nampak |
+|---|---|
+| 1 | MC_Walker 4 m di depan kau: jalan ke arah dia, dia keras |
+| 2 | ghost mode ON: jalan lagi, kau tembus dia |
+| 3 | dia membidik dan menembak: nampak. Tembak dia: peluru kau kena |
+| 4 | dia duduk dalam Sultan |
+| 5 | server keluarkan dia: dia berdiri di sebelah Sultan |
+| 6 | ghost mode OFF: dia keras semula |
+
+`/ghost` = hidup / mati untuk diri sendiri (di skrin **kawan**, dia boleh tembus kau; di skrin kau sendiri tiada beza, sama macam PC).
+
+**Tanpa server open.mp (mana-mana server):** tembak seseorang yang sedang buka pintu kereta, dan seseorang yang berdiri atas kereta kawan yang
+bergerak. Darah / animasi kena mesti nampak, dan log tulis `bullet sync sent ... hit player`.
+
+### CI
+
+Fasa `s9l` (kumpulan S9g-S12) dengan server open.mp sebenar: `special action of MC_Walker ... NONE -> ENTER_VEHICLE`, `aiming 1 firing 1` antara
+langkah 3 dan 4, `on foot again (sync 207)` antara langkah 5 dan 6 (client build 173 gagal dua-dua). Kod GTA sebenar: `ghost_check` (tembus, bumbung,
+penumbuk, 47 tembakan semasa dia naik kereta / motosikal, menumpang, mati, RPC 167) dan `enter_check` (batal naik, terus berlari). Luar talian:
+`vehicle_sync_check`.
+
+### Fungsi S9l ikut platform
+
+| Fungsi | iOS | Android 32/64 | PC |
+|---|---|---|---|
+| Ghost mode (`vehicles.cpp`, `weapons.cpp`, `remote_gta.cpp`, pintu #169, #170, #172) | siap (CI), tunggu uji | belum build (kod sama) | teras sama; jambatan F6 |
+| Peluru kena pemain tanpa kolisi (`combat_gta.cpp`, pintu #171), mayat penumpang (`remote_gta.cpp`) | siap (CI), tunggu uji | belum build (kod sama) | jambatan F6 |

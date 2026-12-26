@@ -1,6 +1,14 @@
 --- a/src/Code/Peds/Ped.cpp
 +++ b/src/Code/Peds/Ped.cpp
-@@ -2519,6 +2519,7 @@
+@@ -1958,6 +1958,7 @@
+ 
+ int32 CPed::ProcessEntityCollision(CEntity *pEntity, CColPoint *aColPoints)
+ {
++    if (mc_samp_no_collision(this, pEntity)) return 0;
+     float aLegLineRatios[2] = {1.0f, 1.0f};
+     CColPoint aLegColPoints[2];
+     CVector vecHitHead_LegNormal(0.0f, 0.0f, 1.0f);
+@@ -2519,6 +2520,7 @@
  // CEventSoundQuiet's destructor, first referenced here, then sits where the original's does.
  void CPed::PlayFootSteps()
  {
@@ -8,7 +16,7 @@
      CAnimBlendAssociation *pAnim = RpAnimBlendClumpGetFirstAssociation((RpClump *)m_pRwObject);
      CAnimBlendAssociation *pWalk = NULL;
      CAnimBlendAssociation *pSkid = NULL;
-@@ -3514,6 +3515,7 @@
+@@ -3514,6 +3516,7 @@
  
      m_nPedFlags.bCalledPreRender = true;
  
@@ -16,7 +24,7 @@
      UpdateRpHAnim();
  
      if (!CTimer::bSkipProcessThisFrame)
-@@ -3940,6 +3942,7 @@
+@@ -3940,6 +3943,7 @@
          if (!m_nPedFlags.bRenderPedInCar)
              return;
  
@@ -24,7 +32,7 @@
          if (m_pMyVehicle->GetBaseVehicleType() != VEHICLE_TYPE_BIKE &&
              m_pMyVehicle->GetVehicleType() != VEHICLE_TYPE_QUADBIKE && !IsPlayer())
          {
-@@ -4014,6 +4017,7 @@
+@@ -4014,6 +4018,7 @@
  
      if (GetPedIntelligence()->GetTaskJetPack())
          GetPedIntelligence()->GetTaskJetPack()->RenderJetPack(this);
@@ -32,7 +40,7 @@
  
      m_nPedFlags.bHasBeenRendered = true;
  
-@@ -4285,6 +4289,7 @@
+@@ -4285,6 +4290,7 @@
      // GetIndex gives the handle (slot << 8 | reference); 140: the ped pool's size (no name in the DWARF)
      Index = CPools::GetPedPool().GetIndex(this) >> 8;
  

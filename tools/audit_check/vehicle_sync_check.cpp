@@ -76,6 +76,44 @@ void drives(float x, float y, float vx = 0.1f)  // paket 200 dari server
     deliver(bs);
 }
 
+void walks(uint8_t action, uint16_t keys = 0, uint8_t weapon = 0)  // paket 207 dari server
+{
+    RakNet::BitStream bs;
+    bs.Write((uint8_t)ID_PLAYER_SYNC);
+    bs.Write(Driver);
+    bs.Write(false);
+    bs.Write(false);
+    bs.Write(keys);
+    write_floats(bs, {100.0f, 103.0f, 3.0f});
+    bs.WriteNormQuat(1.0f, 0.0f, 0.0f, 0.0f);
+    bs.Write((uint8_t)0xF0);
+    bs.Write(weapon);
+    bs.Write(action);
+    bs.WriteVector(0.0f, 0.0f, 0.0f);
+    bs.Write(false);
+    bs.Write(false);
+    Packet p = Packet();
+    p.data = bs.GetData();
+    p.length = bs.GetNumberOfBytesUsed();
+    mcsamp::remote_players_packet(&p);
+    mcsamp::remote_players_process();
+}
+
+void gets_in()  // RPC 26
+{
+    RakNet::BitStream bs;
+    bs.Write(Driver);
+    bs.Write(Car);
+    bs.Write((uint8_t)0);
+    receive(&RPC_EnterVehicle, bs);
+}
+
+bool sits()
+{
+    mcsamp::game::RemoteSeat s;
+    return mcsamp::game::remote_seat(Driver, s) && s.in_vehicle;
+}
+
 void server_moves(float x, float y)
 {
     RakNet::BitStream bs;
@@ -185,6 +223,32 @@ int main()
     sync_report_process(77001);
     check("    the app was in the background: that silence is not the network's",
           count_log("at most (id 5), 1 jumps; driving: nobody; received 207 x1, longest silence 0 ms") == 1);
+
+    // TogglePlayerGhostMode open.mp: server tulis aksi khas 3 (masuk kenderaan) dalam setiap 207 dia
+    const uint8_t entering = 3, m4 = 31;
+    const uint16_t fire = 4, aim = 128;
+    walks(0);
+    check("on foot again", !sits());
+    gets_in();
+    walks(entering);
+    walks(entering);
+    check("he gets in: his ped plays the animation", count_log("FAKE remote_enter_vehicle id 5 vehicle 40 as driver") == 1);
+    usleep(1700000);
+    walks(entering);
+    check("    our ped sits first, his packets still say \"getting in\": he stays in", sits());
+    drives(142.0f, 100.0f);
+    walks(entering);
+    check("ghost mode: taken out of his vehicle (RemovePlayerFromVehicle) his action is still 3, he is out here too", !sits());
+    walks(entering);
+    walks(entering, fire | aim, m4);
+    check("ghost mode: he aims and fires", count_log("FAKE remote_aim id 5 aiming 1 firing 1") == 1);
+    walks(entering);
+    walks(entering, fire);
+    check("ghost mode: he punches", count_log("FAKE remote_melee id 5 weapon 0: attack") == 1);
+    walks(entering);
+    gets_in();
+    walks(entering, fire);
+    check("getting in: he does not punch", count_log("FAKE remote_melee id 5 weapon 0: attack") == 1);
 
     printf("%d checks failed\n", Failed);
     return Failed != 0;

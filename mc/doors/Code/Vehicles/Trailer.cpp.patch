@@ -8,3 +8,11 @@
      if (m_pTowingVehicle)
      {
          m_pTowingVehicle->m_VehicleAudioEntity.AddAudioEvent(AUDIO_EVENT_TRAILER_DETACH, 0.0f);
+@@ -607,6 +608,7 @@
+ 
+ int32 CTrailer::ProcessEntityCollision(CEntity *pEntity, CColPoint *aColPoints)
+ {
++    if (mc_samp_no_collision(this, pEntity)) return 0;
+     if (m_fSupportExtension == -1000.0f)
+     {
+         return CAutomobile::ProcessEntityCollision(pEntity, aColPoints);

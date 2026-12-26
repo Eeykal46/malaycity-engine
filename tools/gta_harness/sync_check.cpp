@@ -992,20 +992,6 @@ static FootTrip walk(int ground)
     }
 }
 
-static void feet(CPed *ped)  // langkah animasi yang sedang main
-{
-    const struct
-    {
-        AnimationId id;
-        float speed;
-    } steps[] = {{ANIM_STD_WALK, 1.4f}, {ANIM_STD_RUN, 4.2f}, {ANIM_STD_RUNFAST, 6.4f}};
-    float speed = 0.0f;
-    for (const auto &s : steps)
-        if (CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation((RpClump *)ped->GetRwObject(), s.id))
-            speed += s.speed * a->GetBlendAmount();
-    ped->m_extractedVelocity = CVector2D(0.0f, speed * FrameMs / 1000.0f);
-}
-
 static Result walk_replay_here(const FootTrip &real, const Net &net)
 {
     Seed = 12345;
@@ -1035,7 +1021,7 @@ static Result walk_replay_here(const FootTrip &real, const Net &net)
         for (; next < packets.size() && packets[next].at <= t; ++next)
             game::remote_onfoot(1, real.packets[(size_t)packets[next].d->x].d);
         game::remote_process();
-        feet(ped);
+        feet(ped, FrameMs);
         CWorld::Process();
         Shot s;
         s.pos = ped->GetPosition();

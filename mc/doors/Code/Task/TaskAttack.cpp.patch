@@ -16,7 +16,15 @@
      if (m_pTargetEntity)
      {
          CVector vecDir = m_pTargetEntity->GetPosition() - pPed->GetPosition();
-@@ -2425,6 +2427,7 @@
+@@ -1047,6 +1049,7 @@
+ 
+         if (pCloseEntity == NULL)
+             continue;
++        if (mc_samp_no_melee(pHitPed)) continue;
+ 
+         fSphereDist = currentCombo.aRadius[m_nCurrentMove] + pCloseEntity->GetBoundRadius();
+         if (pHitPed && currentCombo.aHitLevel[m_nCurrentMove] > MHIT_LEVEL_BEHIND)  // the long-range levels
+@@ -2425,6 +2428,7 @@
      }
  
      float fBlendAmountForMovement = 1.0f;
@@ -24,7 +32,7 @@
      if (fMoveLength < 0.1f)
      {
          if (m_pWeaponInfo->IsWeaponFlagSet(WEAPONINFO_AIMWITHARM))
-@@ -2687,6 +2690,7 @@
+@@ -2687,6 +2691,7 @@
      else
          pPed->GetWeapon()->Fire(pPed, &vecShotPos, &vecBarrelPos, m_pTargetEntity, NULL, NULL);
  

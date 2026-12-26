@@ -74,15 +74,18 @@ void follow(CVehicle *v, const CVector &target, const CVector &speed, const CVec
 }
 }  // namespace
 
-// Pintu #29-#32 (mc/doors README): baris pertama ProcessEntityCollision CAutomobile / CBike / CMonsterTruck /
-// CPhysical. 1 = tiada perlanggaran: RPC 167 aktif dan kedua-dua entiti kenderaan SA-MP (model 400-611) yang ada
-// pemandu (SA-MP PC samp.dll R5 + client Android lama UJI81). SA-MP OFF / RPC 167 tak aktif: terus 0.
+// Pintu #29-#32, #169, #170 (mc/doors README): baris pertama ProcessEntityCollision CAutomobile / CBike / CMonsterTruck /
+// CPhysical / CPed / CTrailer. 1 = tiada perlanggaran: salah satu pemain hantu (passes_through), atau RPC 167 aktif dan
+// kedua-dua entiti kenderaan SA-MP (model 400-611) yang ada pemandu (SA-MP PC samp.dll R5 + client Android lama UJI81).
+// SA-MP OFF: tiada pemain lain, RPC 167 tak aktif: terus 0.
 extern "C" int mc_samp_no_collision(void *entity, void *other)
 {
-    if (!CollisionsOff)
-        return 0;
     CEntity *a = (CEntity *)entity, *b = (CEntity *)other;
-    if (!a || !b || !a->GetIsTypeVehicle() || !b->GetIsTypeVehicle())
+    if (!a || !b)
+        return 0;
+    if (mcsamp::game::passes_through(a, b))
+        return 1;
+    if (!CollisionsOff || !a->GetIsTypeVehicle() || !b->GetIsTypeVehicle())
         return 0;
     const int32 ma = a->GetModelIndex(), mb = b->GetModelIndex();
     if (ma < 400 || ma > 611 || mb < 400 || mb > 611)

@@ -31,7 +31,7 @@ constexpr uint16_t KeyLookRight = 64, KeyLookLeft = 256;  // S9d dalam kenderaan
 constexpr uint32_t AimFresh = 1000;            // ms: aim 203 pemain lain dianggap semasa
 constexpr float AimDistance = 50.0f;           // titik bidik = kamera + depan x 50 m
 constexpr uint16_t NoTarget = 0xFFFF;
-constexpr uint8_t SpecialNone = 0, SpecialDuck = 1;
+constexpr uint8_t SpecialNone = 0, SpecialDuck = 1, SpecialEnterVehicle = 3;
 constexpr uint8_t WeaponDetonator = 40, WeaponChainsaw = 9;
 constexpr uint8_t WeaponReloading = 3;  // SA-MP WEAPONSTATE_RELOADING (0 tiada peluru, 1 peluru terakhir, 2 lebih)
 constexpr uint32_t MeleeStance = 2000;  // ms: kuda-kuda tumbuk GTA kekal selepas serangan terakhir (CTaskSimpleFight)
@@ -356,6 +356,15 @@ bool weapons_packet(Packet *p)
     return true;
 }
 
+// Aksi 3 (masuk kenderaan) tanpa animasi masuk di sini = ghost mode open.mp: tangannya bebas (SA-MP PC ikut kekunci sahaja)
+static bool hands_free(uint16_t id, uint8_t action)
+{
+    game::RemoteSeat s;
+    if (action == SpecialEnterVehicle)
+        return game::remote_seat(id, s) && !s.entering && !s.in_vehicle;
+    return action == SpecialNone || action == SpecialDuck;
+}
+
 void remote_weapon_process(uint16_t id, const OnFoot &d)
 {
     if (id >= MaxPlayers)
@@ -377,7 +386,7 @@ void remote_weapon_process(uint16_t id, const OnFoot &d)
     const RemoteAim &a = Aims[id];
     const bool fresh = a.has && now_ms() - a.time < AimFresh;
     // bidik: senjata api, kekunci AIM (sync 207) atau mod kamera bidik dalam aim 203 baru; tiada special action lain
-    const bool free_hands = d.special_action == SpecialNone || d.special_action == SpecialDuck;
+    const bool free_hands = hands_free(id, d.special_action);
     const bool aiming =
         free_hands && weapon_is_firearm(weapon) && ((d.keys & KeyAim) || (fresh && aiming_mode(a.cam_mode)));
     const bool firing = aiming && (d.keys & KeyFire);

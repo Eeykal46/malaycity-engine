@@ -79,6 +79,8 @@ const OnFoot *remote_sync(uint16_t id);  // sync 207 terakhir pemain lain dalam 
 // surf_gta.cpp: ped di atas kenderaan / objek yang bergerak: kedudukan = matriks x offset, laju ikut. false = data rosak
 bool ride_on(CPed *ped, CPhysical *v, const CVector &offset);
 void remote_surf_after_physics();  // remote_gta.cpp: hujung fizik GTA, semua pemain lain yang menumpang
+bool passes_through(const CEntity *a, const CEntity *b);  // salah satu pemain hantu (ghost mode open.mp / sedang naik kenderaan)
+bool passes_through(const void *ped);                     // ped ni pemain hantu
 void remote_seated(uint16_t id);  // paket 200 / 211 dia sampai: 207 yang lama (tempat dia naik) tak dipakai lagi
 // Audit bahagian 11 (remote_body_gta.cpp): ped pemain lain ikut peraturan GTA pemain. rules: bendera + statistik ped,
 // selepas dicipta dan setiap kali skin ditukar; climb / swim_jump / stealth_kill: lihat fail tu

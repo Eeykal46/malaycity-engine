@@ -235,6 +235,20 @@ static CColModel *box_model(const CVector &lo, const CVector &hi)
     return m;
 }
 
+static void feet(CPed *ped, int ms)  // langkah animasi yang sedang main dalam satu frame (animasi ujian tak menggerakkan badan)
+{
+    const struct
+    {
+        AnimationId id;
+        float speed;
+    } steps[] = {{ANIM_STD_WALK, 1.4f}, {ANIM_STD_RUN, 4.2f}, {ANIM_STD_RUNFAST, 6.4f}};
+    float speed = 0.0f;
+    for (const auto &s : steps)
+        if (CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation((RpClump *)ped->GetRwObject(), s.id))
+            speed += s.speed * a->GetBlendAmount();
+    ped->m_extractedVelocity = CVector2D(0.0f, speed * ms / 1000.0f);
+}
+
 static CBuilding *make_floor(float x, float y, float top)  // 20 x 20 m
 {
     CBuilding *b = new CBuilding();

@@ -415,6 +415,22 @@ extern "C" void mc_samp_sniper_bullet(void *owner, void *hit, void *colpoint, in
     send_local_bullet(me, (CEntity *)hit, origin, ((CColPoint *)colpoint)->GetPosition(), true, weapon);
 }
 
+// Pintu #171 (CWorld::ProcessLineOfSightSectorList): pemain lain atas kaki tanpa kolisi (sedang naik kenderaan, menumpang
+// kenderaan / objek) tetap ada badan untuk peluru. SA-MP PC menghidupkan kolisi semua pemain atas kaki semasa peluru dikira;
+// di sini tanda GTA untuk penunggang motosikal (dipadam GTA setiap frame, dibaca bila garis tu untuk peluru sahaja).
+extern "C" void mc_samp_line_meets(void *entity)
+{
+    CPed *ped = (CPed *)entity;
+    if (CWorld::bIncludeBikers && !ped->GetUsesCollision() && !ped->m_nPedFlags.bInVehicle && mcsamp::game::remote_id_of(ped) >= 0)
+        ped->m_nPedFlags.bTestForShotInVehicle = true;
+}
+
+// Pintu #172 (CTaskSimpleFight, senarai ped yang mungkin kena tumbukan)
+extern "C" int mc_samp_no_melee(const void *ped)
+{
+    return ped && mcsamp::game::passes_through(ped) ? 1 : 0;
+}
+
 // Pintu #40 (CWeapon::FireInstantHit, lepas garis tembakan utama, sebelum event tembakan + pelet): tembakan pemain lain
 // yang dimain S9e. Garis diganti macam hook lagcomp SA-MP PC: 206 dengan entiti = hujung = titik kena x 2 - asal (garis
 // lalu badan / kenderaan sasaran di skrin kita; benda lain di tengah jalan tetap kena dulu); 206 tanpa entiti = lalu

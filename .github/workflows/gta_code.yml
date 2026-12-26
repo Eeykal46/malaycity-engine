@@ -75,6 +75,9 @@ jobs:
       - name: enter_check (others getting in and out of vehicles, every step interrupted)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" enter_check
 
+      - name: ghost_check (ghost mode, bullets against players without collision, dying while riding)
+        run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" ghost_check
+
       - name: surf_check (standing and walking on moving server objects)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" surf_check
 

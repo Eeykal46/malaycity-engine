@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (168 pintu, 83 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026)
+## Senarai pintu (172 pintu, 83 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026)
 
 Asas SA-MP:
 
@@ -433,6 +433,15 @@ Uji telefon 25 Dis 2026 (build 171):
 | # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 168 | `Code/FrontEnd/Radar.cpp` (fail sama dengan pintu radar lain) | `CRadar::DrawBlips`, baris pertama | `if (mc_samp_on()) circleSize = -1.0f;` | Peta menu jeda GTA mobile lukis bulatan merah yang mengembang keliling setiap titik; peta SA-MP PC tiada. -1 = nilai yang radar dalam game sendiri guna |
+
+Ghost mode open.mp + peluru, 26 Dis 2026:
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 169 | `Code/Peds/Ped.cpp` (fail sama dengan pintu ped lain) | `CPed::ProcessEntityCollision`, baris pertama | `if (mc_samp_no_collision(this, pEntity)) return 0;` | Pemain hantu (aksi khas 3 dalam 207: `TogglePlayerGhostMode`, atau sedang naik kenderaan) ditembusi orang dan kenderaan. Fungsi sama dengan #29-#32 (yang uruskan sisi kenderaan) |
+| 170 | `Code/Vehicles/Trailer.cpp` (fail sama dengan pintu treler lain) | `CTrailer::ProcessEntityCollision`, baris pertama | `if (mc_samp_no_collision(this, pEntity)) return 0;` | Treler bersendi kira kolisinya sendiri, tak lalu #29 |
+| 171 | `Code/Core/World.cpp` (fail sama dengan pintu dunia lain) | `CWorld::ProcessLineOfSightSectorList`, ped | `mc_samp_line_meets(pEntity8);` | GTA mematikan kolisi orang yang sedang naik kenderaan, dan kita mematikannya untuk yang menumpang: peluru kita menembusi mereka. SA-MP PC menghidupkan kolisi semasa peluru dikira |
+| 172 | `Code/Task/TaskAttack.cpp` (fail sama dengan pintu bidik) | `CTaskSimpleFight::FightStrike`, setiap ped berhampiran | `if (mc_samp_no_melee(pHitPed)) continue;` | Pemain hantu tak kena tumbukan (PC: ped tanpa kolisi dilangkau GTA) |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal
