@@ -31,7 +31,7 @@ def chrome():
 async def main(out):
     tmp = tempfile.mkdtemp(prefix="mc_demo_chat_")
     shutil.copytree(ROOT / "mc" / "ui" / "mcui", os.path.join(tmp, "mcui"))
-    shutil.copytree(ROOT / "platform" / "ios" / "launcher" / "assets" / "launcher", os.path.join(tmp, "launcher"))
+    shutil.copytree(ROOT / "mc" / "ui" / "launcher", os.path.join(tmp, "launcher"))
     demo = (ROOT / "tools" / "demo" / "demo_chat.html").as_uri()
     mcui = pathlib.Path(tmp, "mcui", "index.html").as_uri()
     async with async_playwright() as p:

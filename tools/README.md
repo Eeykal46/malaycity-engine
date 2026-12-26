@@ -77,6 +77,8 @@ Skrip build, semak data, salin upstream.
   dalam setiap paip lukisan mesti menunjuk ke bloknya sendiri. Semua ujian dijalankan dengan `far_heap.so` (`far_heap.c`): setiap blok memori jauh
   berpuluh-puluh GB dari yang lain dan diisi sampah tetap, macam malloc Android 11+ pada hari yang malang. Kod yang mampatkan alamat 64-bit jadi 32 bit
   gagal setiap kali (pintu #173 dijumpai macam ni).
+  `keyboard_check.cpp` (27 Dis 2026): papan kekunci Bluetooth, iPad dengan papan kekunci dan emulator Android di PC, atas `os_input.inl` kita yang
+  sebenar: kamera tak berpusing sendiri, satu jari pulangkan butang sentuh, huruf dalam chat tak menggerakkan pemain, tiada kekunci tersangkut.
   `parachute_check.cpp`: skrip payung terjun telefon yang sebenar dari jatuh sampai mendarat. Perlu data game, jadi tempatan sahaja (tanpa fail tu: "skipped"):
   `MC_SCRIPTS=<scriptv1.img> tools/gta_harness/run.sh /tmp/gtah parachute_check`.
   `ghost_check.cpp` (26 Dis 2026): siapa boleh ditembusi dan siapa boleh ditembak. Pemain hantu (ghost mode open.mp), `DisableRemoteVehicleCollisions`, dan

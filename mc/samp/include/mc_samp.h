@@ -61,6 +61,10 @@ void mc_samp_crash_report(int fd);
 // dalam thread game (frame seterusnya). args = tatasusunan JSON ("[]", "[1,\"a\"]").
 void mc_ui_receive(const char *ev, const char *args);
 
+// 1 = panel mcui yang mengambil semua sentuhan (chat, dialog, senarai pemain, pilih TextDraw, ...) sedang terbuka dan nampak. Papan kekunci
+// Bluetooth / PC masa tu milik panel, bukan game. Dari mana-mana thread.
+int mc_samp_panel_open(void);
+
 // --- disediakan platform ---
 
 // Satu baris ke log app (tanpa '\n' di hujung).

@@ -14,12 +14,16 @@
 #include "OSWrapper/OS_AND/ANDLanguage.cpp"
 #include "OSWrapper/OS_AND/ANDMain.cpp"
 #include "OSWrapper/OS_AND/ANDMovie.cpp"
+#define OS_PointerLock UnusedPointerLock  // kosong dalam game asal; yang kita guna: os_input.inl
 #include "OSWrapper/OS_AND/ANDPointing.cpp"
+#undef OS_PointerLock
 #include "OSWrapper/OS_AND/ANDSystem.cpp"
 #include "mc_os_thread.inl"  // folder platform: ANDThread.cpp (iOS: dengan ganti semafor + gettid Darwin)
 #include "OSWrapper/OS_AND/ANDTiming.cpp"
 #include "OSWrapper/OS_BASE/LIB/LIBZipFile.cpp"
+#define LIB_PointerGetCoordinates PointerCoordinates  // dibungkus dalam os_input.inl
 #include "OSWrapper/OS_BASE/LIB/LIBInput.cpp"
+#undef LIB_PointerGetCoordinates
 #include "OSWrapper/OS_BASE/LIB/LIBStringUtils.cpp"
 #include "OSWrapper/OS_AND/BUILD/jnilibs/nv_file/nv_file.cpp"
 
@@ -33,6 +37,8 @@
 #include "mc_cache.h"
 #include "mc_launcher.h"
 #include "mc_samp.h"
+
+#include "Code/skeleton/skeleton.h"
 
 // --- ditulis oleh platform (SDL_ios.cpp, SDL_android.cpp) ---
 

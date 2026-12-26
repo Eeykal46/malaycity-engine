@@ -171,6 +171,7 @@ int32_t NVEventGetNextEvent(NVEvent *ev, int waitMSecs)
     }
 
     ApplyWakeLock();
+    ReleaseKeys();
     Uint32 start = SDL_GetTicks();
     for (;;)
     {

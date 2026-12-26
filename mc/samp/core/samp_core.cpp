@@ -28,6 +28,7 @@
 namespace
 {
 std::atomic<int> Active{0};
+std::atomic<bool> PanelOpen{false}, MenuOpen{false};
 char PlayerName[32];
 
 struct UiMessage
@@ -217,14 +218,29 @@ extern "C" void mc_ui_receive(const char *ev, const char *args)
 {
     if (!ev || !mc_samp_active())
         return;
+    if (!strcmp(ev, "panel"))  // [1] terbuka, [0] tertutup: terus, papan kekunci tak menunggu frame seterusnya
+    {
+        PanelOpen = args && strchr(args, '1');
+        return;
+    }
     std::lock_guard<std::mutex> key(UiLock);
     if (UiQueue.size() >= UiQueueMax)
         UiQueue.pop_front();
     UiQueue.push_back(UiMessage{ev, args ? args : "[]"});
 }
 
+extern "C" int mc_samp_panel_open(void)
+{
+    return PanelOpen && !MenuOpen;
+}
+
 namespace mcsamp
 {
+void gta_menu(bool open)
+{
+    MenuOpen = open;
+}
+
 const char *player_name()
 {
     return PlayerName;

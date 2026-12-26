@@ -1,0 +1,10 @@
+--- a/src/Code/FrontEnd/HID.cpp
++++ b/src/Code/FrontEnd/HID.cpp
+@@ -304,6 +304,7 @@
+ //   and loses it when disconnected
+ void CHID::CheckForInputChange()
+ {
++    if (GetInputType() == HID_INPUT_TYPE_KEYBOARD && bAllowKeyboardInstance && LIB_PointerGetButton(0, 0) == OSPS_ButtonPressed && OS_PointerGetType(0) == OSPD_TouchScreen) { delete m_pInstance[currentInstanceIndex]; m_pInstance[currentInstanceIndex] = NULL; m_GamepadType[currentInstanceIndex] = (OSGamepadType)-1; }
+     if (GetInputType() != HID_INPUT_TYPE_TOUCH && bAllowKeyboardInstance)
+     {
+         for (int ndx = 1; ndx < OS_PointerGetNumber(); ndx++)

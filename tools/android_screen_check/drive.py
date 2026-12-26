@@ -27,6 +27,7 @@ FILES = f"/sdcard/Android/data/{APP}/files"
 OPEN = f"monkey -p {APP} -c android.intent.category.LAUNCHER 1"  # macam tekan ikon app
 MIDDLE = "(r=>r.width>0?[(r.left+r.width/2)*devicePixelRatio*visualViewport.scale,(r.top+r.height/2)*devicePixelRatio*visualViewport.scale]:null)"
 SPAWN_SPOT = MIDDLE + "((document.getElementById('spGo')||document.getElementById('spw')).getBoundingClientRect())"
+SYSTEM_LOG = pathlib.Path("logcat.txt")  # log Android penuh dari mula (penimbal Android sendiri cuma beberapa minit)
 START = time.time()
 failed = []
 
@@ -195,6 +196,20 @@ def picture(folder, name, width=720):
     small.save(out, "JPEG", quality=60)
     print(f"PICTURE {name} {base64.b64encode(out.getvalue()).decode()}", flush=True)
     return image
+
+
+def changed(before, after):
+    """Purata beza dua gambar (0-255): kamera yang diam < 15, kamera yang berpusing jauh lebih."""
+    if not before or not after:
+        return 255.0
+    a, b = (i.convert("L").resize((160, 74), Image.BILINEAR).tobytes() for i in (before, after))
+    return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+
+
+def menu_open():
+    """Menu jeda GTA terbuka sekarang? (GTA membukanya sendiri bila pemain balik ke app.)"""
+    seen = re.findall(r"GTA menu (opened|closed)", log_text())
+    return bool(seen) and seen[-1] == "opened"
 
 
 def log_text(name="log.txt"):
@@ -412,9 +427,13 @@ def crash_report():
 
 
 def type_text(read, text, seconds=25):
-    """Papan kekunci: tunggu semua huruf sampai ke kotak (emulator perlahan)."""
-    shell("input text " + "'" + text.replace(" ", "%s") + "'")
-    wait(f"the text {text!r}", lambda: read() == text, seconds, 0.5)
+    """Papan kekunci: tunggu semua huruf sampai ke kotak. Papan kekunci emulator yang baru dibuka kadang-kadang menelan huruf: cuba dua kali."""
+    for attempt in (1, 2):
+        shell("input text " + "'" + text.replace(" ", "%s") + "'")
+        if wait(f"the text {text!r}", lambda: read() == text, seconds, 0.5) or attempt == 2:
+            break
+        say(f"only {read()!r} arrived, typing it again")
+        shell("input keyevent KEYCODE_MOVE_END " + " ".join(["67"] * (len(read() or "") + 2)))
     return read()
 
 
@@ -453,13 +472,17 @@ def in_game(folder, ui, size, server_log):
                  "const r=g.getBoundingClientRect(),k=devicePixelRatio*visualViewport.scale;return[(r.left+20)*k,(r.top+r.height/2)*k]})()")
     if check(spot, "chat lines are shown"):
         tap(*spot)
-        check(wait("the chat bar", lambda: ui.js("!document.getElementById('cb').classList.contains('hide')"), 10), "a touch on the chat opens it")
+        opened = wait("the chat bar", lambda: ui.js("!document.getElementById('cb').classList.contains('hide')"), 10)
+        if not opened:
+            say(f"no chat bar after a touch at {spot}: " + str(ui.js("document.elementFromPoint(%f/devicePixelRatio,%f/devicePixelRatio).outerHTML.slice(0,200)" % tuple(spot))))
+        check(opened, "a touch on the chat opens it")
         time.sleep(3)
         picture(folder, "10_chat_keyboard")
         say("keyboard: " + str(log_line("mcui: keyboard", 5)))
-        shell("input keyevent BACK")
-        time.sleep(1)
-        shell("input keyevent BACK")
+        for _ in range(2):  # pertama: papan kekunci, kedua: bar
+            if ui.js("!document.getElementById('cb').classList.contains('hide')"):
+                shell("input keyevent BACK")
+                time.sleep(1.5)
         check(wait("the chat bar to close", lambda: ui.js("document.getElementById('cb').classList.contains('hide')"), 10), "Back closes the chat")
     # jalan ke depan dengan kayu bedik kiri; pada masa yang sama jari kedua buka chat (setiap jari milik tempat ia mula menyentuh)
     before = position(ui)
@@ -477,6 +500,15 @@ def in_game(folder, ui, size, server_log):
     moved = sum((a - b) ** 2 for a, b in zip(after, before)) ** .5 if before and after else 0
     check(moved > 1.5, "the left stick walks", f"{before} -> {after}")
     say(f"walked {moved:.1f} m")
+    # satu huruf pada papan kekunci Bluetooth / PC: kamera tak boleh berpusing sendiri, dan satu sentuhan pulangkan butang sentuh
+    still = picture(folder, "11a_before_key")
+    shell("input keyevent KEYCODE_K")
+    time.sleep(8)
+    keyed = picture(folder, "11a_after_key")
+    check(changed(still, keyed) < 15, "the camera stays still after a key on a keyboard", f"{changed(still, keyed):.1f}")
+    tap(w * .5, h * .35)
+    time.sleep(4)
+    picture(folder, "11a_touched")
     # dialog + textdraw dari server
     chat(ui, "/s10")
     shown = wait("a dialog", lambda: ui.js("!document.getElementById('dl').classList.contains('hide')"), 30)
@@ -488,10 +520,12 @@ def in_game(folder, ui, size, server_log):
         tap(*ok)
         check(wait("the answer", lambda: ui.js("document.getElementById('dlTag').textContent") != title
                    or ui.js("document.getElementById('dl').classList.contains('hide')"), 20), "a touch on OK answers the dialog")
-    for _ in range(8):  # baki dialog urutan /s10
+    end = time.time() + 120
+    while "S10] step 9" not in server_text(server_log) and time.time() < end:  # baki dialog urutan /s10
         time.sleep(2)
         if ui.js("!document.getElementById('dl').classList.contains('hide')"):
             shell("input keyevent BACK")
+    time.sleep(2)
     chat(ui, "/s11a")
     time.sleep(9)
     picture(folder, "11c_textdraw")
@@ -540,6 +574,11 @@ def leave_and_return(folder, ui, server_log):
         say(str(log_line("status:", 30)))
     after = server_text(server_log)[len(before):]
     check("[part]" not in after, "the server kept the player", after[-300:])
+    if menu_open():
+        shell("input keyevent BACK")
+        check(wait("the pause menu to close", lambda: not menu_open(), 20, 2), "Back closes the pause menu that GTA opened")
+        time.sleep(2)
+        picture(folder, "15b_back_in_game")
     check(chat(ui, "back again") == "back again", "chat works after coming back")
     wait("the chat line", lambda: "back again" in server_text(server_log), 20)
     check("back again" in server_text(server_log), "still connected after coming back")
@@ -554,6 +593,7 @@ def main():
     if not check("Success" in result, f"the APK installs as {abi}", result[-300:]):
         return 1
     adb("logcat", "-c")
+    subprocess.Popen(["adb", "logcat", "-v", "time"], stdout=SYSTEM_LOG.open("wb"), stderr=subprocess.DEVNULL)
     if "--cutout" in options:
         say("cutout: " + shell("cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.tall").strip()
             + shell("dumpsys display | grep -m1 -o 'DisplayCutout{insets=Rect([^)]*)'").strip())
@@ -594,13 +634,16 @@ def report():
                 continue
             shown.append(line[:420])
         print(f"---- {name}: {len(lines)} lines", flush=True)
-        print("\n".join(shown if len(shown) < 700 else shown[:380] + ["..."] + shown[-320:]), flush=True)
-    logcat = adb("logcat", "-d", "-v", "time", timeout=120).splitlines()
+        if len(shown) >= 700:  # tengah yang panjang: yang berkaitan dengan UI, menu dan prestasi sahaja
+            middle = [l for l in shown[380:-320] if re.search(r"mcui|GTA (menu|picture)|status:|chat sent|dialog|screen|audio|keyboard|background|foreground|FAIL|error", l)]
+            shown = shown[:380] + ["..."] + middle[:400] + ["..."] + shown[-320:]
+        print("\n".join(shown), flush=True)
+    logcat = SYSTEM_LOG.read_text(errors="replace").splitlines() if SYSTEM_LOG.exists() else []
     wanted = re.compile(r"AndroidRuntime\(|FATAL|F/libc|F/DEBUG|ActivityTaskManager.*malaycity|ActivityManager.*malaycity|linker|SDL|berberis|ndk_translation", re.I)
-    lines = [l for l in logcat if wanted.search(l)]
+    lines = [l for l in logcat if (wanted.search(l) and not re.search(r" [DI]/AndroidRuntime\(", l)) or re.search(r"ANR in|not responding|timed out", l)]
     print(f"---- logcat: {len(lines)} of {len(logcat)} lines", flush=True)
     print("\n".join(l[:300] for l in lines[-200:]), flush=True)
-    if not logcat:
+    if "device" not in adb("get-state"):
         emulator = pathlib.Path("emulator.log")
         text = emulator.read_text(errors="replace").splitlines() if emulator.exists() else []
         print("---- the emulator is gone, emulator.log:\n" + "\n".join(l[:200] for l in text if "androidboot" not in l)[-6000:], flush=True)

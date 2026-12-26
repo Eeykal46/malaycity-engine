@@ -46,7 +46,7 @@ def chrome():
 async def main(out):
     tmp = tempfile.mkdtemp(prefix="mc_check_chat_")
     shutil.copytree(ROOT / "mc" / "ui" / "mcui", os.path.join(tmp, "mcui"))
-    shutil.copytree(ROOT / "platform" / "ios" / "launcher" / "assets" / "launcher", os.path.join(tmp, "launcher"))
+    shutil.copytree(ROOT / "mc" / "ui" / "launcher", os.path.join(tmp, "launcher"))
     demo = (ROOT / "tools" / "demo" / "demo_chat.html").as_uri()
     mcui = pathlib.Path(tmp, "mcui", "index.html").as_uri()
     async with async_playwright() as p:
@@ -106,6 +106,18 @@ async def main(out):
         await ui.evaluate("document.getElementById('cbIn').value='hello everyone';document.getElementById('cbCnt').textContent='14/128'")
         await ui.wait_for_timeout(300)
         await ui.screenshot(path=os.path.join(tmp, "uik.png"), omit_background=True)
+        # bar chat ditutup dengan tiga cara tanpa baris chat baru: ketikan pada baris terakhir mesti masih buka chat (27 Dis 2026)
+        reopens = []
+        for name, close in (("send", "document.getElementById('cbSend').click()"), ("Back", "MC.back()"),
+                            ("touch outside", "document.getElementById('cbDim').click()")):
+            await ui.evaluate("MC.recv('chat'); MC.recv('kbh', 0.5);")
+            await ui.wait_for_timeout(200)
+            await ui.evaluate(close + "; MC.recv('kbh', 0)")
+            await ui.wait_for_timeout(300)
+            reopens.append((name, await ui.evaluate("""() => {const g=document.createRange();
+                g.selectNodeContents(document.getElementById('ch').lastElementChild);const r=g.getBoundingClientRect(),
+                x=(r.left+10)/innerWidth,y=(r.top+r.height/2)/innerHeight;
+                return JSON.parse(window.__hots||'[]').some(a=>x>=a[0]&&x<=a[0]+a[2]&&y>=a[1]&&y<=a[1]+a[3])}""")))
         await browser.close()
 
     demo_img = Image.open(os.path.join(tmp, "demo.png")).convert("RGB")
@@ -125,6 +137,9 @@ async def main(out):
     print(f"chat zone {zone}: mean diff {mean:.3f}, pixels > 48: {big:.3f}%")
     print("hot rects (fraction of screen):", hots)
     ok = mean < 1.0 and big < 0.5
+    for name, reached in reopens:
+        print(f"a touch on the chat log after closing the bar ({name}): {'OK' if reached else 'FAIL'}")
+        ok = ok and reached
     sheet = Image.new("RGB", (W * SCALE, 215 * SCALE * 3), (12, 12, 16))
     for i, name in enumerate(shots[:3]):
         picture = Image.open(os.path.join(tmp, "bg.png")).convert("RGBA")

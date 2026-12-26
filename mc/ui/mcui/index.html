@@ -1182,12 +1182,14 @@ var S={conn:false,count:0,sb:false,mn:false,oe:false,so:false,vc:false,me:-1,pla
 function anyModal(){return S.sb||S.vc||S.dl||S.cb||S.he||S.gs||S.mp}
 var lastModal=null;
 // S11c: mod pilih TextDraw = native modal juga (WebView ambil semua sentuhan, lapisan #tds) tanpa body.mdl (panel kekunci kekal)
-function syncModal(){var m=anyModal();document.body.classList.toggle('mdl',!!m);var n=!!(m||S.tds);if(n!==lastModal){lastModal=n;try{NAT&&NAT.setModal(n)}catch(e){}}updHot();island()}
+function syncModal(){var m=anyModal();document.body.classList.toggle('mdl',!!m);var n=!!(m||S.tds);if(n!==lastModal){lastModal=n;try{NAT&&NAT.setModal(n)}catch(e){}send('panel',n?1:0)}updHot();island()}
 /* S4: beberapa kawasan panas (pulau / butang pilih kelas + teks log chat). Native lama tanpa setHots: kawasan pertama. */
+var hotSent=null,hotRaf=0;
 function hot(list){
   var W=innerWidth,H=innerHeight,a=[];
   for(var k=0;k<list.length;k++){var r=list[k];if(r&&r.width>0&&r.height>0)a.push([r.left/W,r.top/H,r.width/W,r.height/H])}
-  if(NAT.setHots)NAT.setHots(JSON.stringify(a));
+  var t=JSON.stringify(a);if(t===hotSent)return;hotSent=t;
+  if(NAT.setHots)NAT.setHots(t);
   else if(a.length)NAT.setHot(a[0][0],a[0][1],a[0][2],a[0][3]);else NAT.setHot(0,0,0,0);
 }
 /* kotak teks baris chat yang nampak (Range ikut teks, bukan lebar zon penuh) + 6px: ketik = buka bar chat */
@@ -1206,7 +1208,10 @@ function chHot(){
   if(S.oe||S.so){r=Math.min(r,innerWidth*.34);if(r<l+20)return null}
   return {left:l-6,top:t-6,width:r-l+12,height:b-t+12};
 }
-function updHot(){
+/* kira sekarang, dan sekali lagi pada bingkai seterusnya: banyak pemanggil masih mengubah susun atur selepas ni (27 Dis 2026: lepas bar chat
+   ditutup, kawasan log chat tertinggal di tempat log masa menaip, jadi ketikan pada log tak buka chat sampai ada baris baru) */
+function updHot(){hotNow();cancelAnimationFrame(hotRaf);hotRaf=requestAnimationFrame(hotNow)}
+function hotNow(){
   try{
     if(!NAT)return;
     var i=$('isl'),list=[];
@@ -1920,7 +1925,7 @@ function closeChat(silent){
   $('cb').classList.add('hide');document.body.classList.remove('cb');
   try{$('cbIn').blur()}catch(e){}
   if(!silent)send('chat_close');
-  syncModal();chLayout();
+  chLayout();syncModal();
 }
 function cnt(){$('cbCnt').textContent=$('cbIn').value.length+'/128'}
 function chatSend(){
@@ -1928,7 +1933,7 @@ function chatSend(){
   if(!t.trim()){closeChat();return}
   if(HIST[0]!==t){HIST.unshift(t);if(HIST.length>30)HIST.length=30;lsSet('mc_hist',HIST)}
   S.cb=false;$('cb').classList.add('hide');document.body.classList.remove('cb');try{$('cbIn').blur()}catch(e){}
-  send('chat_send',t);syncModal();chLayout();
+  send('chat_send',t);chLayout();syncModal();
 }
 /* UIA11b: emoji Unicode keyboard dibuang serta-merta (hanya emoji MALAYCITY [e:XX]; dulu jadi '?' dlm chat).
    Pasangan pengganti tanpa bendera u (WebView lama). Sama senarai mc_emo_is_unicode_emoji (C). */

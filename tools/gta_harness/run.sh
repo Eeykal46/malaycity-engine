@@ -73,6 +73,7 @@ if grep -v "^RWMBR_" "$OUT/not_built.txt"; then echo "a unit outside the rendere
 
 # start_check: enjin lukisan sebenar pun (OpenGL ES ikut header Khronos, fungsinya "return 0"). Ujian lain kekal tanpa lukisan
 EXTRA_OBJECTS=() TEST_FLAGS=
+[ "$TEST" != keyboard_check ] || TEST_FLAGS=-Ideps/SDL2/include
 if [ "$TEST" = start_check ]; then
   mkdir -p "$OUT/gl"
   TEST_FLAGS=-Itools/gta_harness/gles

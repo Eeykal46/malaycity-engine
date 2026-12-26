@@ -69,6 +69,9 @@ jobs:
       - name: button_check (parachute, shop, "press to stop" and drinking buttons - seen on screen and nobody steals their touch)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" button_check
 
+      - name: keyboard_check (Bluetooth keyboards and PC emulators - still camera, touch buttons come back, typing stays in the chat)
+        run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" keyboard_check
+
       - name: radar_check (player dots on the radar and the map - server colour, size, hidden colours, no pulsing rings)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" radar_check
 

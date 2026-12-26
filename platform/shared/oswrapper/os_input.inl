@@ -39,6 +39,8 @@ static OSKeyboardKey KeyFromScancode(SDL_Scancode code)
     }
 }
 
+static bool KeyHeld[KK_MAX];  // tekan yang sudah dihantar ke game
+
 static void SendKey(const SDL_KeyboardEvent &key)
 {
     if (key.repeat)
@@ -47,8 +49,58 @@ static void SendKey(const SDL_KeyboardEvent &key)
     info.key = KeyFromScancode(key.keysym.scancode);
     if (info.key == KK_MAX)
         return;
+    const bool down = key.state == SDL_PRESSED;
+    // panel mcui terbuka (chat, dialog, ...): huruf yang ditaip bukan arahan game. Lepas tanpa tekan pun tak dihantar: GTA kira lepas
+    // sebagai "butang ditekan"
+    if (down ? mc_samp_panel_open() != 0 : !KeyHeld[info.key])
+        return;
+    KeyHeld[info.key] = down;
+    static bool logged;
+    if (!logged && info.key != KK_ESCAPE)
+    {
+        logged = true;
+        mc_log("keyboard: a key other than Back was pressed, the game uses keyboard controls until the screen is touched");
+    }
     info.keyChar = key.keysym.sym < 128 ? key.keysym.sym : 0;
-    LIB_InputEvent(key.state == SDL_PRESSED ? OSET_KeyboardDown : OSET_KeyboardUp, &info);
+    LIB_InputEvent(down ? OSET_KeyboardDown : OSET_KeyboardUp, &info);
+}
+
+// Panel terbuka semasa kekunci sedang ditekan: lepasnya pergi ke panel (Android: view lain yang dapat fokus), jadi game nampak ia ditekan
+// selama-lamanya. SDL sendiri yang melepaskannya, supaya tekan seterusnya tak dikira ulangan.
+static void ReleaseKeys()
+{
+    if (!mc_samp_panel_open())
+        return;
+    for (bool held : KeyHeld)
+    {
+        if (held)
+        {
+            SDL_ResetKeyboard();
+            return;
+        }
+    }
+}
+
+// Satu huruf pada papan kekunci (Bluetooth, emulator PC) menukar GTA ke mod papan kekunci + tetikus: CPad::UpdatePads mengira pandangan
+// dari jarak penunjuk 0 ke tengah skrin, sebab di PC tetikus sentiasa dipulangkan ke tengah. Telefon tiada tetikus, jadi kamera berpusing
+// tanpa henti. Bacaan pertama selepas "kunci" (= UpdatePads) dapat tepat di tengah; jari tetap menggerakkan kamera (WIDGET_LOOK).
+static bool LookAsked;
+
+void OS_PointerLock(bool lock)
+{
+    LookAsked = lock;
+}
+
+int LIB_PointerGetCoordinates(int device, int *x, int *y, float *force)
+{
+    const int found = PointerCoordinates(device, x, y, force);
+    if (LookAsked && device == 0)
+    {
+        LookAsked = false;
+        *x = RsGlobal.screenWidth / 2;
+        *y = RsGlobal.screenHeight / 2;
+    }
+    return found;
 }
 
 void OS_KeyboardRequest(int show)

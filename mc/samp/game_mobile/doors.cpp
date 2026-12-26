@@ -105,6 +105,7 @@ void check_menu()
         return;
     MenuBefore = menu;
     mc_ui_show(!menu);
+    mcsamp::gta_menu(menu != 0);
     if (MenuLogCount < 20)
     {
         MenuLogCount++;
