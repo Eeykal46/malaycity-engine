@@ -1,13 +1,16 @@
-# mc/ui: UI dalam game (semua platform)
+# mc/ui: UI HTML (semua platform)
+
+`launcher/`: launcher tema CYBER (skrin pertama app; `platform/ios/launcher/README.md` ada senarai jambatan `MCNative`).
+`mcui/`: UI dalam game, di bawah ni. Satu salinan sahaja untuk iOS, Android dan PC.
 
 `mcui/index.html`: UI HTML dalam game dari app Android MALAYCITY lama (`MALAYCITY_FULL/mobile/app/src/main/assets/mcui`,
-disalin 9 Dis 2026, md5 `087954140055142586b9bbb555684049`, **tidak diubah**). Chat, dialog, senarai pemain, kill feed,
+disalin 9 Dis 2026, kemudian ditambah untuk client ni). Chat, dialog, senarai pemain, kill feed,
 menu ESC, peta, tetapan, Edit HUD, suara, kad menyambung. Dibuka dalam WebView lutsinar atas game bila SA-MP ON:
 
 | Platform | Lapisan | Status |
 |---|---|---|
 | iOS | `platform/ios/platform/MCUiOverlay.swift` (WKWebView) | S0: siap (kad menyambung) |
-| Android 32/64 | WebView (macam `McUi.java` app lama) | belum (F5) |
+| Android 32/64 | `platform/android/.../game/UiOverlay.java` (WebView) | siap ditulis (F5, 27 Dis) |
 | PC | WebView2 | belum (F6) |
 
 Dalam bundle/APK, `mcui/` duduk sebelah `launcher/` (`assets/mcui`, `assets/launcher`): mcui guna fon
@@ -15,8 +18,10 @@ Dalam bundle/APK, `mcui/` duduk sebelah `launcher/` (`assets/mcui`, `assets/laun
 
 Jambatan (sama semua platform):
 - JS -> native: `window.mcNative.send(ev, json)`, `setModal(bool)`, `setHot(x, y, w, h)` (pecahan skrin: kawasan yang
-  ambil sentuhan), `showIme()`. `send` sampai ke `mc_ui_receive()` (`mc/samp/include/mc_samp.h`), diproses thread game.
+  ambil sentuhan), `setHots(json)`, `showIme()`. `send` sampai ke `mc_ui_receive()` (`mc/samp/include/mc_samp.h`), diproses thread game.
 - native -> JS: `MC.recv(ev, data)` lewat `mc_ui_send(ev, json)` (disediakan platform).
+- Android sahaja: `edges` {l, r, t, b} (takuk, pecahan skrin), `kbh` (tinggi papan kekunci), dan `MC.back()` untuk butang Back
+  (`true` = panel ditutup, `false` = tiada panel, tekan jadi ESC game).
 - mcui hantar `ready` bila siap dimuat; SA-MP balas dengan keadaan sekarang (`conn`, dan `cst` kalau belum bersambung).
 - Notis = pulau atas tengah (`#isl`) gaya launcher (salinan `#island.cb` launcher), **semua English**; notis lain, chat
   lain (arahan user 10 Dis 2026). Status sambungan: `cst` `{k: spin|ok|warn|err, t: teks, s: nama server}` (`ok` =
@@ -26,7 +31,7 @@ Jambatan (sama semua platform):
   `<` `SPAWN` `>` tengah bawah (`#spw`, kawasan sentuh `setHot` = baris butang). Butang → `sp_prev`, `sp_spawn`,
   `sp_next`. Spawn ditolak: `note_srv` `err` "Spawn denied". Semak rupa: `tools/demo/check_spawn.py`.
 
-Fon: `f/tektur900y.ttf` (Tektur Black, Y dibetulkan, lesen OFL: `platform/ios/launcher/assets/launcher/media/fonts/
+Fon: `f/tektur900y.ttf` (Tektur Black, Y dibetulkan, lesen OFL: `mc/ui/launcher/media/fonts/
 OFL_Tektur.txt`). `gtaweap3.ttf` (fon ikon senjata SA-MP, untuk kill feed) **tak masuk repo**: fail game/SA-MP.
 Kill feed S9c: teras (`mc/samp/core/kill_feed.cpp`) baca fon dari folder data (`SAMP/fonts/gtaweap3.ttf`, atau
 `gtaweap3.ttf` di akar folder data, atau `mcui/f/gtaweap3.ttf` kalau build sendiri bundle fail tu), hantar base64

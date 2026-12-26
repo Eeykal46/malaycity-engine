@@ -366,7 +366,7 @@ async def main(out):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="demo_dialog_"))
     shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "platform/ios/launcher/assets/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
     path = shutil.which("google-chrome") or shutil.which("chromium")
     base = base_html()
     title = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 34)

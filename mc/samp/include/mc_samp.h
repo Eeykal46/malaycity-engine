@@ -1,7 +1,7 @@
 // C/C++, mc/samp/include/mc_samp.h, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
 // Antara muka client SA-MP (mc/samp) untuk lapisan platform. Pintu GTA (mc/doors/*.patch) guna mc/doors/mc_doors.h.
 // Fungsi "disediakan platform" ditulis sekali untuk setiap platform (iOS: platform/ios/platform/mc_ios_system.c,
-// SDL_ios.cpp, MCUiOverlay.swift).
+// SDL_ios.cpp, MCUiOverlay.swift; Android: platform/android/cpp/mc_android_system.c, mc_android_jni.cpp, SDL_android.cpp).
 #pragma once
 
 #include <stddef.h>

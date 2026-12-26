@@ -46,7 +46,7 @@ async def main(out):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="check_menu_"))
     shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "platform/ios/launcher/assets/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
     base = (work / "mcui/index.html").read_text(encoding="utf-8")
     real = work / "mcui/check.html"
     real.write_text(base.replace("<head>", "<head>\n" + NATIVE, 1), encoding="utf-8")

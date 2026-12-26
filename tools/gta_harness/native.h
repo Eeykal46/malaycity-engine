@@ -1,5 +1,5 @@
 // C++, tools/gta_harness/native.h, Linux x86_64. Dimasukkan sebelum setiap unit GTA (header pra-kompil).
-// Header sistem dulu (perlu makro x86_64 sebenar), kemudian keadaan yang sama dengan build iOS: mc_ios_compat.h + cabang
+// Header sistem dulu (perlu makro x86_64 sebenar), kemudian keadaan yang sama dengan build iOS: mc_game_compat.h + cabang
 // 64-bit source GTA (arch64define.h dan Pools.h tanya __aarch64__ untuk saiz penunjuk 8 bait).
 #pragma once
 #include <algorithm>
@@ -35,6 +35,6 @@
 #include <wchar.h>
 #include <x86intrin.h>
 
-#include "mc_ios_compat.h"
+#include "mc_game_compat.h"
 
 #define __aarch64__ 1

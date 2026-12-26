@@ -76,7 +76,7 @@ async def main(path):
     messages += list(hostile_messages(messages))
     work = pathlib.Path(tempfile.mkdtemp(prefix="check_ui_"))
     shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "platform/ios/launcher/assets/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
     page_file = work / "mcui/fuzz.html"
     html = (work / "mcui/index.html").read_text(encoding="utf-8")
     page_file.write_text(html.replace("<head>", "<head>" + STUB, 1), encoding="utf-8")

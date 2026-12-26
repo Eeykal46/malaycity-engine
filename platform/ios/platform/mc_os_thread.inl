@@ -1,0 +1,126 @@
+// C++, platform/ios/platform/mc_os_thread.inl, iOS arm64. Sebahagian daripada unity build OS wrapper (platform/shared/oswrapper/
+// os_wrapper.inl).
+// ANDThread.cpp di iOS. Darwin tiada gettid, tiada syscall sched_{get,set}affinity (iOS tak benarkan thread dipin ke
+// CPU), pthread_setname_np Darwin cuma boleh namakan thread sendiri, dan semafor POSIX tanpa nama tak disokong.
+// Header sistem dimuat dulu, kemudian nama-nama tu dialih ke fungsi di bawah untuk ANDThread.cpp sahaja (#undef
+// selepas).
+#include <errno.h>
+#include <pthread.h>
+#include <semaphore.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+
+static inline pid_t mc_ios_gettid()
+{
+    return (pid_t)pthread_mach_thread_np(pthread_self());
+}
+
+// Cuma dua panggilan affinity AND_CurrentThreadAffinityMask sampai sini. Gagal dengan ENOSYS: getaffinity biar
+// curMask asal (3), setaffinity jadi no-op, dan iOS sendiri atur thread ke CPU.
+static inline long mc_ios_syscall(long, ...)
+{
+    errno = ENOSYS;
+    return -1;
+}
+
+// Namakan thread hanya bila ia thread semasa (had Darwin) dan nama bukan NULL. Panggilan OS_ThreadLaunch dari thread
+// induk di-skip; ANDRunThread namakan dirinya sendiri bila handle dah ditulis (nama untuk debug sahaja).
+static inline int mc_ios_pthread_setname_np(pthread_t thread, const char *name)
+{
+    if (name && pthread_equal(thread, pthread_self()))
+        return pthread_setname_np(name);
+    return 0;
+}
+
+// Semafor: di Darwin sem_init pulang -1 (ENOSYS), dan sem_wait/sem_post pada semafor tu gagal tanpa menunggu. Tanpa
+// ganti, RenderQueue::Flush/Finish langsung tak tunggu thread GL. Diganti semafor mutex + cond, dengan nilai (untuk
+// sem_getvalue) dan EAGAIN untuk sem_trywait, macam bionic.
+struct mc_ios_sem
+{
+    pthread_mutex_t mutex;
+    pthread_cond_t cond;
+    unsigned int count;
+};
+
+static int mc_ios_sem_init(mc_ios_sem *sem, int pshared, unsigned int value)
+{
+    pthread_mutex_init(&sem->mutex, NULL);
+    pthread_cond_init(&sem->cond, NULL);
+    sem->count = value;
+    return 0;
+}
+
+static int mc_ios_sem_destroy(mc_ios_sem *sem)
+{
+    pthread_cond_destroy(&sem->cond);
+    pthread_mutex_destroy(&sem->mutex);
+    return 0;
+}
+
+static int mc_ios_sem_post(mc_ios_sem *sem)
+{
+    pthread_mutex_lock(&sem->mutex);
+    sem->count++;
+    pthread_cond_signal(&sem->cond);
+    pthread_mutex_unlock(&sem->mutex);
+    return 0;
+}
+
+static int mc_ios_sem_wait(mc_ios_sem *sem)
+{
+    pthread_mutex_lock(&sem->mutex);
+    while (sem->count == 0)
+        pthread_cond_wait(&sem->cond, &sem->mutex);
+    sem->count--;
+    pthread_mutex_unlock(&sem->mutex);
+    return 0;
+}
+
+static int mc_ios_sem_trywait(mc_ios_sem *sem)
+{
+    int ret = 0;
+    pthread_mutex_lock(&sem->mutex);
+    if (sem->count)
+        sem->count--;
+    else
+    {
+        errno = EAGAIN;
+        ret = -1;
+    }
+    pthread_mutex_unlock(&sem->mutex);
+    return ret;
+}
+
+static int mc_ios_sem_getvalue(mc_ios_sem *sem, int *value)
+{
+    pthread_mutex_lock(&sem->mutex);
+    *value = (int)sem->count;
+    pthread_mutex_unlock(&sem->mutex);
+    return 0;
+}
+
+#define gettid mc_ios_gettid
+#define syscall mc_ios_syscall
+#define pthread_setname_np mc_ios_pthread_setname_np
+#define __NR_sched_getaffinity 0 // tak dibaca: mc_ios_syscall abaikan nombor syscall
+#define __NR_sched_setaffinity 0
+#define sem_t mc_ios_sem
+#define sem_init mc_ios_sem_init
+#define sem_destroy mc_ios_sem_destroy
+#define sem_post mc_ios_sem_post
+#define sem_wait mc_ios_sem_wait
+#define sem_trywait mc_ios_sem_trywait
+#define sem_getvalue mc_ios_sem_getvalue
+#include "OSWrapper/OS_AND/ANDThread.cpp"
+#undef gettid
+#undef syscall
+#undef pthread_setname_np
+#undef __NR_sched_getaffinity
+#undef __NR_sched_setaffinity
+#undef sem_t
+#undef sem_init
+#undef sem_destroy
+#undef sem_post
+#undef sem_wait
+#undef sem_trywait
+#undef sem_getvalue

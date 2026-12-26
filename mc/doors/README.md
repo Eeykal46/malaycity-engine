@@ -3,7 +3,7 @@
 Pintu = fail `.patch` kecil untuk satu fail source GTA, dinamakan ikut laluannya dalam
 `game/gtasa-android-matching/src/` (contoh `Code/Core/Game.cpp.patch`, sama dengan lajur `source` dalam
 `config/units-arm64.csv`). Masa build, patch ditampal ke **SALINAN** fail tu dalam folder build
-(`platform/ios/units.py`), dan salinan dapat `-include mc/doors/mc_doors.h` (fungsi yang pintu panggil). `game/` asal
+(`platform/shared/cmake/units.py`), dan salinan dapat `-include mc/doors/mc_doors.h` (fungsi yang pintu panggil). `game/` asal
 tak berubah. Patch yang gagal tampal hentikan build (tak senyap).
 
 Peraturan (arahan user 8 Dis 2026, `docs/PELAN_FASA.md` bahagian "Peraturan SA-MP"):
@@ -18,7 +18,7 @@ Semak sebelum push (Linux, tanpa SDK iOS): tampal semua patch ke salinan, kemudi
 salinan:
 
 ```
-python3 -B platform/ios/units.py game/gtasa-android-matching /tmp/u mc/doors > /tmp/u/units.cmake
+python3 -B platform/shared/cmake/units.py game/gtasa-android-matching /tmp/u mc/doors > /tmp/u/units.cmake
 tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```

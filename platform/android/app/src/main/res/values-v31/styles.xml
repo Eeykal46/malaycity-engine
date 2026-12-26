@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: skrin pembukaan sistem (ikon app) ikut warna launcher -->
+    <style name="AppTheme" parent="BaseTheme">
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowSplashScreenBackground">@color/background</item>
+    </style>
+</resources>

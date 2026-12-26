@@ -1,0 +1,58 @@
+// C++, platform/shared/oswrapper/os_wrapper.inl, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
+// Asal: port/linux/platform/OSWrapperLinux.cpp + SDL.cpp (Almamu, GPL-3). Unity build OS wrapper GTA: fail asal game (main loop,
+// fail, thread, masa, sentuhan, lapisan LIB_) + lapisan SDL2 kita yang ganti nv_event, nv_util, nv_apk_file, nv_thread,
+// war_gamepad, war_media dan papan kekunci Android. Pengganti Code/Android/OSWrapperInt.cpp.
+//
+// Fail ni di-#include sekali dalam unit OS wrapper setiap platform, diikuti lapisan platform sendiri:
+//   iOS      platform/ios/platform/OSWrapperIOS.cpp     -> SDL_ios.cpp
+//   Android  platform/android/cpp/OSWrapperAndroid.cpp  -> SDL_android.cpp
+// Jadi input, fail, kitar hayat, log status, semakan gambar dan urutan mula enjin ialah kod yang SAMA di semua platform; yang
+// memang lain ditulis oleh platform sebagai fungsi Mc* di bawah.
+#include "OSWrapper/OS_AND/ANDDebug.cpp"
+#include "os_files.inl"  // ANDFile.cpp + log setiap fail + NvAPK*
+#include "OSWrapper/OS_AND/ANDGamepad.cpp"
+#include "OSWrapper/OS_AND/ANDLanguage.cpp"
+#include "OSWrapper/OS_AND/ANDMain.cpp"
+#include "OSWrapper/OS_AND/ANDMovie.cpp"
+#include "OSWrapper/OS_AND/ANDPointing.cpp"
+#include "OSWrapper/OS_AND/ANDSystem.cpp"
+#include "mc_os_thread.inl"  // folder platform: ANDThread.cpp (iOS: dengan ganti semafor + gettid Darwin)
+#include "OSWrapper/OS_AND/ANDTiming.cpp"
+#include "OSWrapper/OS_BASE/LIB/LIBZipFile.cpp"
+#include "OSWrapper/OS_BASE/LIB/LIBInput.cpp"
+#include "OSWrapper/OS_BASE/LIB/LIBStringUtils.cpp"
+#include "OSWrapper/OS_AND/BUILD/jnilibs/nv_file/nv_file.cpp"
+
+#include <SDL.h>
+#include <EGL/egl.h>
+#include <GLES2/gl2.h>
+#include <sys/stat.h>
+
+#include "OSWrapper/OS_AND/BUILD/jnilibs/nv_thread/nv_thread.h"
+#include "mc_audio.h"
+#include "mc_cache.h"
+#include "mc_launcher.h"
+#include "mc_samp.h"
+
+// --- ditulis oleh platform (SDL_ios.cpp, SDL_android.cpp) ---
+
+// Kadar skrin tertinggi (Hz).
+static int McScreenHz();
+// Tetingkap + konteks GL baru wujud (konteks masih terikat pada thread ni). iOS: framebuffer paparan UIKit; semua: pasang mcui.
+static void McWindowReady();
+// Ikat konteks GL kepada thread ni (SDL_GL_MakeCurrent; Android: tunggu tetingkap kalau Android dah ambil balik).
+static void McMakeCurrent();
+// Hantar frame ke skrin (SDL_GL_SwapWindow).
+static void McPresent();
+// App ditinggalkan (thread GL dah diparkir) / app balik ke depan.
+static void McAppLeft();
+static void McAppBack();
+// Maklumat Build Android yang game tanya: 0 pengeluar, 1 produk, 2 model (untuk kenal Amazon / NVIDIA sahaja).
+static const char *McBuildInfo(int index);
+
+#include "os_video.inl"
+#include "os_input.inl"
+#include "os_events.inl"
+#include "os_thread.inl"
+#include "os_device.inl"
+#include "os_run.inl"

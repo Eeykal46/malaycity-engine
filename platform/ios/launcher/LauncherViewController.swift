@@ -13,7 +13,7 @@
 //  JS masuk Documents/log.txt.
 //
 //  Tema CYBER (index.html Android UJI83+, 8 Dis 2026 malam): tetapan yang
-//  belum berfungsi di iOS disorok oleh skrip MCSettingsIOS (HTML tak diubah).
+//  belum berfungsi disorok oleh platform/shared/launcher/hide_settings.js (HTML tak diubah).
 //
 //  Jambatan window.MCNative dipasang di sini melalui MCBridge, SEBELUM
 //  index.html dimuatkan (wajib - lihat komen di viewDidLoad).
@@ -71,52 +71,23 @@ private final class MCLogJS: NSObject, WKScriptMessageHandler {
     }
 }
 
-/// Sorok tetapan + butang yang belum berfungsi di iOS (arahan user 8 Dis 2026: butang yang tak berfungsi jangan
-/// letak). index.html kekal sama dengan Android: skrip ni (hujung dokumen, selepas `var TABS`) tapis senarai TABS dan
-/// sorok butang bunyi bila tiada media/music.mp3.
-private enum MCSettingsIOS {
-    static func script(hasMusic: Bool) -> WKUserScript {
-        var remove_files = Array(MCConfig.settingsNotYetAvailable).sorted()
-        if !hasMusic { remove_files.append("music") }
-        let list = MCBridge.jsonString(remove_files) ?? "[]"
-        let hideSound = hasMusic ? "false" : "true"
-        let js = """
-        (function(){
-          var hidden = \(list);
-          try {
-            if (typeof TABS !== "undefined" && TABS && TABS.map) {
-              TABS = TABS.map(function(t){
-                var b = Object.assign({}, t);
-                b.opts = (t.opts || []).filter(function(o){ return !(o.k && hidden.indexOf(o.k) >= 0); });
-                return b;
-              }).filter(function(t){ return t.opts.length > 0; });
-            }
-          } catch(e) { console.log("[MC-IOS] filter TABS: " + e); }
-          if (\(hideSound)) {
-            var st = document.createElement("style");
-            st.textContent = "#bSnd{display:none!important}";
-            (document.head || document.documentElement).appendChild(st);
-          }
-          console.log("[MC-IOS] settings hidden (not working on iOS yet): " + hidden.join(", "));
-        })();
-        """
-        return WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
-    }
-}
-
-/// Skrip launcher yang dikongsi semua platform (platform/shared/launcher -> MalayCity.app/assets/shared): suis SA-MP
-/// (samp_settings.js). Dipasang selepas MCSettingsIOS, hujung dokumen; index.html Android tak diubah.
+/// Skrip launcher yang dikongsi semua platform (platform/shared/launcher -> MalayCity.app/assets/shared), dipasang di hujung
+/// dokumen; index.html tak diubah. Susunan: hide_settings.js (sorok tetapan + butang yang belum berfungsi, arahan user 8 Dis 2026:
+/// butang yang tak berfungsi jangan letak), kemudian samp_settings.js (tab SA-MP).
 private enum MCSharedScripts {
-    static func scripts() -> [WKUserScript] {
-        let name = ["samp_settings"]
-        return name.compactMap { n in
-            guard let url = Bundle.main.url(forResource: n, withExtension: "js", subdirectory: "assets/shared"),
-                  let js = try? String(contentsOf: url, encoding: .utf8) else {
-                mcLog("[MC-IOS] shared script \(n).js missing from the bundle")
-                return nil
-            }
-            return WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+    static func scripts(hasMusic: Bool) -> [WKUserScript] {
+        let hidden = MCBridge.jsonString(Array(MCConfig.settingsNotYetAvailable).sorted()) ?? "[]"
+        return [script("hide_settings", then: "mcHideSettings(\(hidden), \(!hasMusic));"), script("samp_settings")]
+            .compactMap { $0 }
+    }
+
+    private static func script(_ name: String, then call: String = "") -> WKUserScript? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "js", subdirectory: "assets/shared"),
+              let js = try? String(contentsOf: url, encoding: .utf8) else {
+            mcLog("[MC-IOS] shared script \(name).js missing from the bundle")
+            return nil
         }
+        return WKUserScript(source: js + "\n" + call, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
     }
 }
 
@@ -226,8 +197,7 @@ final class LauncherViewController: UIViewController {
         ucc.removeScriptMessageHandler(forName: MCBridge.handlerName)
         ucc.add(bridge, name: MCBridge.handlerName)
         ucc.addUserScript(bridge.userScript())
-        ucc.addUserScript(MCSettingsIOS.script(hasMusic: hasMusic))
-        MCSharedScripts.scripts().forEach { ucc.addUserScript($0) }
+        MCSharedScripts.scripts(hasMusic: hasMusic).forEach { ucc.addUserScript($0) }
     }
 
     /// media/music.mp3 dalam bundle? (media/BACA.txt: "letak fail sendiri"). Tiada = tetapan muzik + butang bunyi
@@ -337,8 +307,8 @@ final class LauncherViewController: UIViewController {
         assets/launcher: \(launcherTop.isEmpty ? "(missing)" : launcherTop.joined(separator: ", "))
 
         Check:
-          1. platform/ios/launcher/assets/launcher/index.html exists in the repo
-          2. platform/ios/CMakeLists.txt bundle launcher/assets (MACOSX_PACKAGE_LOCATION)
+          1. mc/ui/launcher/index.html exists in the repo
+          2. platform/ios/CMakeLists.txt bundles mc/ui/launcher (MACOSX_PACKAGE_LOCATION)
           3. CI: step "Package MalayCity.ipa" checks assets/launcher/index.html
         """
         let label = UITextView()

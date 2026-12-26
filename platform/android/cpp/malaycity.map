@@ -1,0 +1,9 @@
+/* platform/android/cpp/malaycity.map: simbol yang libmalaycity.so eksport. Java (JNI) dan SDL_main (dlsym oleh SDL_android.c) sahaja. */
+{
+  global:
+    JNI_OnLoad;
+    Java_*;
+    SDL_main;
+  local:
+    *;
+};

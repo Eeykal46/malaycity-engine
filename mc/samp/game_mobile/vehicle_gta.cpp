@@ -34,6 +34,7 @@
 #include "Code/Task/TaskTypes.h"
 #include "Code/Vehicles/Automobile.h"
 #include "Code/Vehicles/Boat.h"
+#include "Code/Vehicles/Heli.h"    // kolam kenderaan: slot = CHeli pada 32-bit, CPlane pada 64-bit (Pools.h)
 #include "Code/Vehicles/Planes.h"
 #include "Code/Vehicles/Vehicle.h"
 #include "Code/Vehicles/WaterLevel.h"

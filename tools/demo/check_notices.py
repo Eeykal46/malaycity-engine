@@ -65,7 +65,7 @@ async def main(out):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="check_notices_"))
     shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "platform/ios/launcher/assets/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
     path = shutil.which("google-chrome") or shutil.which("chromium")
     strips = []
     async with async_playwright() as p:
@@ -81,7 +81,7 @@ async def main(out):
         (work / "mcui/index.html").write_text(html, encoding="utf-8")
         url = (work / "mcui/index.html").as_uri()
 
-        h = await page(browser, (REPO / "platform/ios/launcher/assets/launcher/index.html").as_uri() + "#main")
+        h = await page(browser, (REPO / "mc/ui/launcher/index.html").as_uri() + "#main")
         await h.wait_for_timeout(2500)
         await h.evaluate("() => { island('spin', 'Connecting to server…'); }")
         await h.wait_for_timeout(600)

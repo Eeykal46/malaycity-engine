@@ -1,51 +1,67 @@
 // C, platform/ios/platform/mc_ios_system.c, iOS arm64.
-// Folder rumah, model peranti, fail log dan pengendali crash. Pemain uji tanpa Mac: log dalam Documents boleh dibuka
-// dan dikongsi terus dari app Files. Pengesan crash (16 Dis 2026): setiap crash juga ditambah ke Documents/crash.txt
-// (tak dipadam bila app dibuka semula) dengan nama fungsi (jadual simbol binari, dladdr) + konteks SA-MP
-// (mc_samp_crash_report: fasa, rangkaian, peringkat bingkai, RPC / paket terakhir, log terakhir).
+// Bahagian iOS untuk log + pengesan crash (platform/shared/system/mc_log.c, fungsi mc_sys_* dalam mc_system.h), folder rumah, model
+// peranti dan memori. Log duduk dalam Documents: boleh dibuka dan dikongsi terus dari app Files.
 #include "mc_ios_system.h"
-#include "mc_audio.h"
 #include "mc_samp.h"
+#include "mc_system.h"
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <dispatch/dispatch.h>
 #include <dlfcn.h>
 #include <execinfo.h>
-#include <fcntl.h>
 #include <mach-o/dyld.h>
 #include <mach/mach.h>
 #include <os/proc.h>
 #include <pthread.h>
-#include <stdarg.h>
-#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <sys/sysctl.h>
 #include <sys/ucontext.h>
 #include <sys/utsname.h>
-#include <time.h>
 #include <unistd.h>
 
-static int LogFd = STDERR_FILENO;
-static char CrashPath[1024];   // Documents/crash.txt (dibuka masa crash, O_APPEND)
-static char BuildText[32] = "?";   // CFBundleVersion = nombor run CI iOS
-static char StartText[64] = "?";
-static pthread_mutex_t LogLock = PTHREAD_MUTEX_INITIALIZER;
-static struct timespec LogStart;
-static unsigned long long LogBytes;
-#define MC_LOG_MAX_BYTES (64ULL * 1024 * 1024)
-
-static double SecondsSinceStart(void)
+const char *mc_sys_name(void)
 {
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    return (double)(now.tv_sec - LogStart.tv_sec) + (now.tv_nsec - LogStart.tv_nsec) / 1e9;
+    return "iOS";
 }
 
-static void ThreadName(char *out, size_t size)
+const char *mc_sys_os_version(void)
+{
+    static char version[32];
+    size_t size = sizeof(version);
+    if (!version[0] && sysctlbyname("kern.osproductversion", version, &size, NULL, 0) != 0)
+        strcpy(version, "?");
+    return version;
+}
+
+// CFBundleVersion = nombor run CI iOS
+const char *mc_sys_build(void)
+{
+    static char text[32];
+    if (!text[0])
+    {
+        CFStringRef build = (CFStringRef)CFBundleGetValueForInfoDictionaryKey(CFBundleGetMainBundle(), CFSTR("CFBundleVersion"));
+        if (!build || CFGetTypeID(build) != CFStringGetTypeID() ||
+            !CFStringGetCString(build, text, sizeof(text), kCFStringEncodingUTF8))
+            strcpy(text, "?");
+    }
+    return text;
+}
+
+const char *mc_sys_model(void)
+{
+    static char model[64];
+    if (!model[0])
+    {
+        struct utsname name;
+        snprintf(model, sizeof(model), "%s", uname(&name) == 0 ? name.machine : "unknown");
+    }
+    return model;
+}
+
+void mc_sys_thread_name(char *out, size_t size)
 {
     if (pthread_main_np())
     {
@@ -60,77 +76,85 @@ static void ThreadName(char *out, size_t size)
     }
 }
 
-static void LogLine(const char *tag, const char *fmt, va_list args)
+void mc_sys_log_line(const char *line)
 {
-    char line[2048];
-    char thread[32];
-    ThreadName(thread, sizeof(thread));
-    int n = snprintf(line, sizeof(line), "[%9.3f %-12.12s] %s%s", SecondsSinceStart(), thread, tag ? tag : "",
-                     tag ? ": " : "");
-    if (n < 0 || n >= (int)sizeof(line))
-        return;
-    int m = vsnprintf(line + n, sizeof(line) - n, fmt, args);
-    if (m < 0)
-        return;
-    size_t len = (size_t)n + (size_t)m;
-    if (len > sizeof(line) - 2)
-        len = sizeof(line) - 2;
-    while (len && line[len - 1] == '\n')
-        len--;
-    line[len++] = '\n';
-    pthread_mutex_lock(&LogLock);
-    if (LogBytes < MC_LOG_MAX_BYTES)
+    (void)line;
+}
+
+void mc_sys_log_header(FILE *out)
+{
+    // alamat muat binari: untuk tukar alamat dalam backtrace kepada nama fungsi (atos/llvm-symbolizer)
+    fprintf(out, "binary %s loaded at %p (slide %#lx)\n", _dyld_get_image_name(0), (void *)_dyld_get_image_header(0),
+            (unsigned long)_dyld_get_image_vmaddr_slide(0));
+    fprintf(out, "app memory %u MB, free before the iOS limit %u MB\n", mc_sys_memory_mb(), mc_sys_memory_free_mb());
+}
+
+unsigned int mc_sys_memory_mb(void)
+{
+    task_vm_info_data_t info;
+    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+    if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count) != KERN_SUCCESS)
+        return 0;
+    return (unsigned int)(info.phys_footprint / (1024 * 1024));
+}
+
+unsigned int mc_sys_memory_free_mb(void)
+{
+    return (unsigned int)(os_proc_available_memory() / (1024 * 1024));
+}
+
+int mc_sys_backtrace(void *context, void **frames, int max)
+{
+    (void)context;
+    return backtrace(frames, max);
+}
+
+// backtrace_symbols_fd = dladdr atas jadual simbol binari (binari dalam IPA tak dibuang simbol), "MalayCity + N" = ofset dalam app
+void mc_sys_write_frames(int fd, void *const *frames, int count)
+{
+    backtrace_symbols_fd(frames, count, fd);
+}
+
+void mc_sys_crash_registers(int fd, void *context)
+{
+#if defined(__arm64__)
+    char line[320];
+    ucontext_t *uc = (ucontext_t *)context;
+    if (uc && uc->uc_mcontext)
     {
-        LogBytes += len;
-        if (LogBytes >= MC_LOG_MAX_BYTES)
-        {
-            static const char full_msg[] = "*** log full (64 MB), further lines are not written\n";
-            write(LogFd, full_msg, sizeof(full_msg) - 1);
-        }
-        else
-            write(LogFd, line, len);
+#if defined(__darwin_arm_thread_state64_get_pc)
+        uintptr_t pc = (uintptr_t)__darwin_arm_thread_state64_get_pc(uc->uc_mcontext->__ss);
+        uintptr_t lr = (uintptr_t)__darwin_arm_thread_state64_get_lr(uc->uc_mcontext->__ss);
+        uintptr_t sp = (uintptr_t)__darwin_arm_thread_state64_get_sp(uc->uc_mcontext->__ss);
+#else
+        uintptr_t pc = (uintptr_t)uc->uc_mcontext->__ss.__pc;
+        uintptr_t lr = (uintptr_t)uc->uc_mcontext->__ss.__lr;
+        uintptr_t sp = (uintptr_t)uc->uc_mcontext->__ss.__sp;
+#endif
+        snprintf(line, sizeof(line), "pc %#lx  lr %#lx  sp %#lx  (binary slide %#lx)\n", (unsigned long)pc,
+                 (unsigned long)lr, (unsigned long)sp, (unsigned long)_dyld_get_image_vmaddr_slide(0));
+        mc_write_fd(fd, line);
     }
-    pthread_mutex_unlock(&LogLock);
+#else
+    (void)fd;
+    (void)context;
+#endif
 }
 
-void mc_ios_log(const char *fmt, ...)
+bool mc_sys_symbols_exact(const void *sample, char *name, size_t size)
 {
-    va_list args;
-    va_start(args, fmt);
-    LogLine(NULL, fmt, args);
-    va_end(args);
-}
-
-void mc_ios_log_android(int prio, const char *tag, const char *fmt, ...)
-{
-    va_list args;
-    va_start(args, fmt);
-    LogLine(tag, fmt, args);
-    va_end(args);
-}
-
-void mc_ios_log_text(const char *text)
-{
-    mc_ios_log("%s", text ? text : "");
-}
-
-// Bunyi (platform/shared/openal): log OpenAL Soft + backend SDL
-void mc_audio_log(const char *text)
-{
-    mc_ios_log("%s", text ? text : "");
-}
-
-// SA-MP (mc/samp): baris log "[SAMP] ..."
-void mc_samp_platform_log(const char *line)
-{
-    mc_ios_log("%s", line ? line : "");
+    Dl_info di;
+    memset(&di, 0, sizeof(di));
+    const bool found = dladdr(sample, &di) && di.dli_sname;
+    snprintf(name, size, "%s", found ? di.dli_sname : "none");
+    return found && di.dli_saddr == sample;
 }
 
 // SA-MP (mc/samp) /q /quit: tutup app macam butang keluar launcher (MCBridge exitApp). _exit: thread game, render dan
 // audio masih jalan, jadi tiada pemusnah statik; log sudah ditulis terus (write) dan server sudah diberitahu.
 void mc_samp_platform_quit(void)
 {
-    mc_ios_log("[SAMP] /quit: closing the app");
+    mc_log("[SAMP] /quit: closing the app");
     _exit(0);
 }
 
@@ -160,20 +184,6 @@ void *mc_samp_platform_load_asset(const char *path, size_t *size)
     if (buf && size)
         *size = (size_t)len;
     return buf;
-}
-
-unsigned int mc_ios_memory_mb(void)
-{
-    task_vm_info_data_t info;
-    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
-    if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count) != KERN_SUCCESS)
-        return 0;
-    return (unsigned int)(info.phys_footprint / (1024 * 1024));
-}
-
-unsigned int mc_ios_memory_free_mb(void)
-{
-    return (unsigned int)(os_proc_available_memory() / (1024 * 1024));
 }
 
 int mc_ios_home_folder(char *buf, size_t size)
@@ -206,188 +216,4 @@ int mc_ios_folder_app(char *buf, size_t size)
 void mc_ios_on_main_thread(void (*call)(void *), void *argument)
 {
     dispatch_async_f(dispatch_get_main_queue(), argument, call);
-}
-
-const char *mc_ios_model(void)
-{
-    static char model[64];
-    if (!model[0])
-    {
-        struct utsname name;
-        snprintf(model, sizeof(model), "%s", uname(&name) == 0 ? name.machine : "unknown");
-    }
-    return model;
-}
-
-static void write_fd(int fd, const char *text)
-{
-    size_t len = strlen(text);
-    while (len)
-    {
-        ssize_t n = write(fd, text, len);
-        if (n <= 0)
-            return;
-        text += n;
-        len -= (size_t)n;
-    }
-}
-
-static const char *signal_name(int sig)
-{
-    switch (sig)
-    {
-    case SIGSEGV: return "SIGSEGV";
-    case SIGBUS: return "SIGBUS";
-    case SIGILL: return "SIGILL";
-    case SIGFPE: return "SIGFPE";
-    case SIGABRT: return "SIGABRT";
-    case SIGTRAP: return "SIGTRAP";
-    default: return "?";
-    }
-}
-
-// Satu laporan crash ke fd (log.txt atau crash.txt). Fungsi: backtrace_symbols_fd = dladdr atas jadual simbol binari
-// (binari dalam IPA tak dibuang simbol: nama C++ bercampur, c++filt untuk baca), "MalayCity + N" = ofset dalam app.
-static void crash_write(int fd, int sig, siginfo_t *info, void *context, void **frames, int count)
-{
-    char line[320];
-    snprintf(line, sizeof(line), "\n*** CRASH %s (%d), address %p, thread %p, %.1f s after the app started (%s), build %s, %s\n",
-             signal_name(sig), sig, info ? info->si_addr : NULL, (void *)pthread_self(), SecondsSinceStart(), StartText,
-             BuildText, mc_ios_model());
-    write_fd(fd, line);
-#if defined(__arm64__)
-    ucontext_t *uc = (ucontext_t *)context;
-    if (uc && uc->uc_mcontext)
-    {
-#if defined(__darwin_arm_thread_state64_get_pc)
-        uintptr_t pc = (uintptr_t)__darwin_arm_thread_state64_get_pc(uc->uc_mcontext->__ss);
-        uintptr_t lr = (uintptr_t)__darwin_arm_thread_state64_get_lr(uc->uc_mcontext->__ss);
-        uintptr_t sp = (uintptr_t)__darwin_arm_thread_state64_get_sp(uc->uc_mcontext->__ss);
-#else
-        uintptr_t pc = (uintptr_t)uc->uc_mcontext->__ss.__pc;
-        uintptr_t lr = (uintptr_t)uc->uc_mcontext->__ss.__lr;
-        uintptr_t sp = (uintptr_t)uc->uc_mcontext->__ss.__sp;
-#endif
-        snprintf(line, sizeof(line), "pc %#lx  lr %#lx  sp %#lx  (binary slide %#lx)\n", (unsigned long)pc,
-                 (unsigned long)lr, (unsigned long)sp, (unsigned long)_dyld_get_image_vmaddr_slide(0));
-        write_fd(fd, line);
-    }
-#else
-    (void)context;
-#endif
-    write_fd(fd, "functions, newest first (MalayCity = this app):\n");
-    backtrace_symbols_fd(frames, count, fd);
-    mc_samp_crash_report(fd);
-    write_fd(fd, "*** end of crash\n");
-}
-
-// SA_RESETHAND: isyarat kedua ikut tindakan asal, jadi app tetap mati macam biasa (iOS masih tulis laporan crashnya)
-static void crash_handler(int sig, siginfo_t *info, void *context)
-{
-    void *frames[64];
-    const int count = backtrace(frames, 64);
-    crash_write(LogFd, sig, info, context, frames, count);
-    const int fd = CrashPath[0] ? open(CrashPath, O_WRONLY | O_CREAT | O_APPEND, 0644) : -1;
-    if (fd >= 0)
-    {
-        crash_write(fd, sig, info, context, frames, count);
-        close(fd);
-    }
-    if (sig == SIGABRT || sig == SIGTRAP)
-        raise(sig);
-}
-
-void mc_ios_catch_crash_thread(void)
-{
-    stack_t ss;
-    ss.ss_size = SIGSTKSZ;
-    ss.ss_sp = malloc(ss.ss_size);
-    ss.ss_flags = 0;
-    if (ss.ss_sp && sigaltstack(&ss, NULL) != 0)
-        free(ss.ss_sp);
-}
-
-// log run lepas: nombor 1 = log_previous.txt (run sebelum ni), 2 = log_previous_2.txt, ...
-static void old_log_path(char *out, size_t size, const char *folder, int number)
-{
-    if (number <= 1)
-        snprintf(out, size, "%s/log_previous.txt", folder);
-    else
-        snprintf(out, size, "%s/log_previous_%d.txt", folder, number);
-}
-
-void mc_ios_log_start(const char *folder)
-{
-    clock_gettime(CLOCK_MONOTONIC, &LogStart);
-    char path[1024], from[1024], to[1024];
-    snprintf(path, sizeof(path), "%s/log.txt", folder);
-    for (int i = MC_OLD_LOGS; i > 1; i--)  // yang paling lama ditindih
-    {
-        old_log_path(from, sizeof(from), folder, i - 1);
-        old_log_path(to, sizeof(to), folder, i);
-        rename(from, to);
-    }
-    old_log_path(to, sizeof(to), folder, 1);
-    rename(path, to);
-    if (freopen(path, "w", stderr))
-    {
-        setvbuf(stderr, NULL, _IONBF, 0);
-        dup2(fileno(stderr), STDOUT_FILENO);
-        setvbuf(stdout, NULL, _IOLBF, 0);
-        LogFd = fileno(stderr);
-    }
-
-    char time_text[64];
-    time_t now = time(NULL);
-    strftime(time_text, sizeof(time_text), "%Y-%m-%d %H:%M:%S %z", localtime(&now));
-    char version[32] = "?";
-    size_t size = sizeof(version);
-    if (sysctlbyname("kern.osproductversion", version, &size, NULL, 0) != 0)
-        strcpy(version, "?");
-    snprintf(StartText, sizeof(StartText), "%s", time_text);
-    CFStringRef build = (CFStringRef)CFBundleGetValueForInfoDictionaryKey(CFBundleGetMainBundle(), CFSTR("CFBundleVersion"));
-    if (!build || CFGetTypeID(build) != CFStringGetTypeID() ||
-        !CFStringGetCString(build, BuildText, sizeof(BuildText), kCFStringEncodingUTF8))
-        strcpy(BuildText, "?");
-    fprintf(stderr, "MALAYCITY iOS | %s | %s | iOS %s | build %s\n", time_text, mc_ios_model(), version, BuildText);
-    fprintf(stderr, "older logs in the same folder: log_previous.txt (last run), log_previous_2.txt ... log_previous_%d.txt\n",
-            MC_OLD_LOGS);
-    // alamat muat binari: untuk tukar alamat dalam backtrace kepada nama fungsi (atos/llvm-symbolizer)
-    fprintf(stderr, "binary %s loaded at %p (slide %#lx)\n", _dyld_get_image_name(0), (void *)_dyld_get_image_header(0),
-            (unsigned long)_dyld_get_image_vmaddr_slide(0));
-    fprintf(stderr, "app memory %u MB, free before the iOS limit %u MB\n", mc_ios_memory_mb(), mc_ios_memory_free_mb());
-
-    // pengesan crash: Documents/crash.txt sebelah log.txt, kekal antara run (> 512 KB = disimpan sebagai crash_old.txt)
-    struct stat st;
-    snprintf(CrashPath, sizeof(CrashPath), "%s/crash.txt", folder);
-    if (stat(CrashPath, &st) == 0)
-    {
-        if (st.st_size > 512 * 1024)
-        {
-            snprintf(to, sizeof(to), "%s/crash_old.txt", folder);
-            rename(CrashPath, to);
-            fprintf(stderr, "crash.txt was %lld bytes: moved to crash_old.txt\n", (long long)st.st_size);
-        }
-        else
-            fprintf(stderr, "crash.txt: %lld bytes from earlier crashes (send it together with log_previous.txt)\n",
-                    (long long)st.st_size);
-    }
-    // nama fungsi dalam laporan: tepat kalau dladdr jumpa fungsi static (jadual simbol penuh dalam binari)
-    Dl_info di;
-    memset(&di, 0, sizeof(di));
-    if (dladdr((const void *)crash_handler, &di) && di.dli_sname && di.dli_saddr == (void *)crash_handler)
-        fprintf(stderr, "crash reports: function names exact (symbol table in the binary, test %s)\n", di.dli_sname);
-    else
-        fprintf(stderr, "crash reports: function names NOT exact (nearest exported symbol %s): send the build number\n",
-                di.dli_sname ? di.dli_sname : "none");
-
-    struct sigaction action;
-    memset(&action, 0, sizeof(action));
-    action.sa_sigaction = crash_handler;
-    action.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_RESETHAND;
-    sigemptyset(&action.sa_mask);
-    const int signals[] = {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT, SIGTRAP};
-    for (unsigned int i = 0; i < sizeof(signals) / sizeof(signals[0]); i++)
-        sigaction(signals[i], &action, NULL);
-    mc_ios_catch_crash_thread();
 }

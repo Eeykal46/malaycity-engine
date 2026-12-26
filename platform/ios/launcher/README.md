@@ -2,14 +2,14 @@
 
 Launcher iOS (WKWebView + `index.html` + jambatan `window.MCNative`). Swift dari `Eeykal46/MALAYCITY_FULL` folder `ios/`,
 `index.html` + `media/` tema **CYBER** dari `mobile/app/src/main/assets/launcher` (commit `ef822ea`, 8 Dis 2026; repo itu
-dibaca sahaja). Kod, HTML dan gambar launcher ialah milik projek MALAYCITY sendiri; fon SIL OFL (`media/fonts/OFL_*.txt`).
+dibaca sahaja). HTML dikongsi dengan Android: `mc/ui/launcher`. Kod, HTML dan gambar launcher ialah milik projek MALAYCITY sendiri; fon SIL OFL (`media/fonts/OFL_*.txt`).
 
 ## Aliran
 1. App buka → SDL panggil `SDL_main` (`platform/SDL_ios.cpp`) → `mc_launcher_run()` (`MCLauncher.swift`).
 2. Launcher dipapar dalam `UIWindow` sendiri, penuh skrin landskap. Run loop utama dijalankan di situ (bersarang, cara
    SDL_PumpEvents) sampai pemain tekan **PLAY**.
 3. PLAY: nama ditulis ke `Documents/SAMP/settings.ini` (nama sahaja). Folder data, nama, host, port, kata laluan dan versi
-   server disimpan dalam memori (`platform/mc_ios_launcher.c`), macam Intent extras `SAMP.EXTRA_*` di Android.
+   server disimpan dalam memori (`platform/shared/launcher/mc_launcher.c`), macam Intent extras `SAMP.EXTRA_*` di Android.
 4. Tetingkap launcher ditutup, WKWebView dilepas, enjin GTA mula. Kalau data masih tak lengkap, mesej keluar dan
    launcher dibuka semula.
 
@@ -29,8 +29,8 @@ Native → HTML (`MCL.on`): `state` (+ `lowRam`), `checking`, `check` (+ `dev`),
 `nospace`, `query`, `settings`, `playError`, `content` (launcher.json), `bg` (video latar terus dari link https, kosong =
 gambar), `pause` / `resume` (app ke latar belakang). Tiada `back` (tiada butang Back di iPhone).
 
-## Tetapan yang disorok di iOS (arahan user: butang yang tak berfungsi jangan letak)
-Skrip `MCSettingsIOS` (dalam `LauncherViewController.swift`) tapis `TABS` selepas HTML dimuat; `index.html` tak diubah.
+## Tetapan yang disorok (arahan user: butang yang tak berfungsi jangan letak)
+Skrip kongsi `platform/shared/launcher/hide_settings.js` tapis `TABS` selepas HTML dimuat; `index.html` tak diubah.
 - `firstPerson`, `voice`: dibaca client SA-MP. Buang dari `MCConfig.settingsNotYetAvailable` bila `mc/samp` iOS sokong.
 - `music` + butang bunyi: disorok selagi `media/music.mp3` tiada (fail tu memang tiada dalam projek).
 Ditambah oleh skrip kongsi `platform/shared/launcher/samp_settings.js` (S20): tab **SA-MP** di depan (Server Address, SA-MP Client, FPS Limit). Alamat
@@ -47,7 +47,7 @@ Developer Mode (keluar bila ID peranti ada dalam manifest `devDevices`).
 | `Bridge/MCDownloader.swift` | `ios/Sources/Bridge/` | `manifest.php` + sandaran `.json`, mod pembangun, indeks dalam folder peribadi, `launcher.json` |
 | `Bridge/MCConfig.swift`, `MCManifest.swift` | `ios/Sources/Bridge/` | URL baru, PVR sahaja, senarai tetapan disorok; `devDevices` |
 | `Bridge/MCQuery`, `MCSettings`, `MCIni`, `MCMd5` | `ios/Sources/Bridge/` | `NSLog` → `mcLog` sahaja |
-| `assets/launcher/` | `mobile/app/src/main/assets/launcher/` | tiada (tema CYBER, sama dengan Android) |
+| `mc/ui/launcher/` | `mobile/app/src/main/assets/launcher/` | tepi takuk + butang Back; satu salinan untuk semua platform |
 | `mc_launcher_swift.h` | baru | fungsi C yang Swift panggil (`swiftc -import-objc-header`) |
 
 Belum dibawa dari Android: fail dikunci (`lock`, UJI70) + buang fail tambahan (UJI71) sebelum main, cache video latar
@@ -55,9 +55,9 @@ Belum dibawa dari Android: fail dikunci (`lock`, UJI70) + buang fail tambahan (U
 
 ## Build
 `platform/ios/CMakeLists.txt`: `swiftc` dipanggil terus, semua fail Swift jadi satu `MCLauncher.o` (whole module,
-Swift 5, iOS 15), dipaut oleh clang++ bersama objek GTA. Fail `assets/` masuk `MalayCity.app/assets/` (susunan sama
+Swift 5, iOS 15), dipaut oleh clang++ bersama objek GTA. Fail `mc/ui/` masuk `MalayCity.app/assets/` (susunan sama
 dengan APK Android). CI semak `assets/launcher/index.html` dan simbol `mc_launcher_run` dalam app.
 
 ## Demo gambar
-`tools/demo/demo_launcher.py <folder assets/launcher> <hasil> [--video]`: gambar setiap skrin pada saiz iPhone 13 Pro
+`tools/demo/demo_launcher.py mc/ui/launcher <hasil> [--video]`: gambar setiap skrin pada saiz iPhone 13 Pro
 landskap (mod demo HTML sendiri).

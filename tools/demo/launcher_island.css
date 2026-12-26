@@ -1,5 +1,5 @@
 /* CSS, tools/demo/launcher_island.css, demo sahaja. Pulau notis gaya LAUNCHER (salinan tepat dari
-   platform/ios/launcher/assets/launcher/index.html: .cb kotak sudut potong, #island, .dot, .dot.warn, .spin, .err)
+   mc/ui/launcher/index.html: .cb kotak sudut potong, #island, .dot, .dot.warn, .spin, .err)
    untuk demo notis dalam game. Nama kelas diberi awalan lp- supaya tak bertembung dengan CSS mcui. Fon McMono =
    Share Tech Mono (sama fon "Mono" launcher). Animasi ping (.dot) dan putar (.spin) dibekukan untuk gambar; kod
    sebenar guna animasi launcher. */

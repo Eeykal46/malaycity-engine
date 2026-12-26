@@ -137,6 +137,9 @@ Pelan penuh + perbandingan app lama dan kuzia15/SAMP-Mobile: **`docs/SAMP_FASA.m
 - [ ] `libmalaycity.so` (armv7 + arm64) dari source yang sama, dalam rangka APK baru (package lain supaya tak bertembung dengan app lama masa uji).
 - [ ] Uji sama tepat dengan `libGTASA.so` asal (single player), kemudian launcher + SA-MP asas yang sama.
 
+- 27 Dis 2026: ditulis. Satu APK dua ABI, launcher + SA-MP + UI sama dengan iOS, kod kongsi `platform/shared` (`platform/README.md`, `platform/android/README.md`).
+  Bukan rangka APK Rockstar: SDL2 + kod Java sendiri. Petak di atas ditanda bila user dah uji di telefon.
+
 ## F6: PC (Windows)
 - [ ] Lapisan Windows: SDL2 + ANGLE (GLES → D3D11) + OpenAL Soft, keyboard/mouse/pad (dah ada dalam source mobile).
 - [ ] `malaycity.exe` 32-bit dulu (64-bit x86 belum compile dalam source ni).

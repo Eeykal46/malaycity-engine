@@ -42,7 +42,8 @@
 #include "Code/RwStuff/handy.h"
 #include "Code/RwStuff/setup.h"
 #include "Code/Vehicles/Boat.h"
-#include "Code/Vehicles/Planes.h"  // CPool<CVehicle, CPlane>: saiz storan kolam kenderaan
+#include "Code/Vehicles/Heli.h"    // kolam kenderaan: slot = CHeli pada 32-bit, CPlane pada 64-bit (Pools.h)
+#include "Code/Vehicles/Planes.h"
 #include "Code/Vehicles/Vehicle.h"
 #include "RWMBR/SDK/driver/mbr/baintogl.h"
 #include "RWMBR/SDK/rq/RQRenderTarget.h"

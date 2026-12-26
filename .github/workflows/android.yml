@@ -1,0 +1,259 @@
+# GitHub Actions: build Android.
+# Bina libmalaycity.so untuk telefon 64-bit (arm64-v8a) dan 32-bit (armeabi-v7a) dalam job sendiri, kemudian SATU APK untuk
+# kedua-duanya. Artifact: MALAYCITY-android.apk (terus boleh dipasang di telefon, bukan zip), MALAYCITY-android-symbols (baca alamat
+# crash: tools/ci/android_symbolize.py), android-compile-log-<abi>.
+name: Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "platform/android/**"
+      - "platform/shared/**"
+      - "mc/**"
+      - "game/**"
+      - "deps/**"
+      - ".gitmodules"
+      - "tools/ci/**"
+      - "tools/android_check/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "platform/android/**"
+      - "platform/shared/**"
+      - "mc/**"
+      - "game/**"
+      - "deps/**"
+      - ".gitmodules"
+      - "tools/ci/**"
+      - "tools/android_check/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NDK_VERSION: 27.3.13750724
+  BUILD_TOOLS: 35.0.1
+
+jobs:
+  native:
+    name: libmalaycity.so (${{ matrix.abi }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a]
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPRESS: "1"
+      CCACHE_MAXSIZE: 1500M
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      # objek yang dah dicompile disimpan antara run: unit GTA yang tak berubah tak dicompile semula
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: ccache-android-${{ matrix.abi }}-${{ github.sha }}
+          restore-keys: ccache-android-${{ matrix.abi }}-
+
+      - name: Tools and NDK
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build ccache >/dev/null
+          NDK=$ANDROID_HOME/ndk/$NDK_VERSION
+          if [ ! -d "$NDK" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" >/dev/null
+          fi
+          grep Pkg.Revision "$NDK/source.properties"
+          echo "NDK=$NDK" >> "$GITHUB_ENV"
+          echo "BIN=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_ENV"
+          cmake --version | head -1; ninja --version; ccache --version | head -1
+          ccache -z
+
+      - name: Configure (CMake, Ninja, API 21)
+        run: >
+          cmake -S platform/android/cpp -B build/android -G Ninja
+          -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake"
+          -DANDROID_ABI=${{ matrix.abi }} -DANDROID_PLATFORM=21 -DANDROID_STL=c++_static
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          -DMC_BUILD=${{ github.run_number }}
+
+      - name: Compile + link (continue on errors)
+        id: compile
+        run: |
+          set +e
+          ninja -C build/android -k 0 malaycity 2>&1 | tee build/android/compile.log
+          echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Error summary
+        if: always() && steps.compile.outcome == 'success'
+        run: |
+          python3 tools/ci/error_summary.py build/android/compile.log "$GITHUB_WORKSPACE" build/android/errors.md build/android/errors.tsv
+          cat build/android/errors.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Collect the library
+        if: steps.compile.outputs.rc == '0'
+        run: |
+          mkdir -p out/lib/${{ matrix.abi }} out/symbols
+          cp build/android/libmalaycity.so out/lib/${{ matrix.abi }}/
+          cp -R build/android/symbols/${{ matrix.abi }} out/symbols/
+          "$BIN/llvm-size" -A out/lib/${{ matrix.abi }}/libmalaycity.so | grep -E "^\.(text|rodata|data|bss|init_array) |Total"
+          # telefon Android 5.0: fungsi dari libc / GLES yang lebih baru daripada API 21 = app tak boleh dibuka langsung
+          "$BIN/llvm-readelf" -d out/lib/${{ matrix.abi }}/libmalaycity.so | grep -E "NEEDED|SONAME|RUNPATH"
+
+      - name: Upload the library
+        if: steps.compile.outputs.rc == '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-lib-${{ matrix.abi }}
+          path: out/lib
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Upload the symbols
+        if: steps.compile.outputs.rc == '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MALAYCITY-android-symbols-${{ matrix.abi }}
+          path: out/symbols
+          retention-days: 30
+
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-compile-log-${{ matrix.abi }}
+          path: |
+            build/android/compile.log
+            build/android/errors.md
+            build/android/errors.tsv
+          if-no-files-found: ignore
+
+      - name: ccache stats
+        if: always()
+        run: ccache -s || true
+
+      # disimpan walaupun build gagal, supaya run seterusnya (yang baiki ralat) laju
+      - name: Save ccache
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ccache-android-${{ matrix.abi }}-${{ github.sha }}
+
+      - name: Result
+        run: test "${{ steps.compile.outputs.rc }}" = "0"
+
+  launcher:
+    name: Launcher classes (download, settings, server query)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: tools/android_check/run.sh "$RUNNER_TEMP/launcher"
+
+  apk:
+    name: MALAYCITY-android.apk (32-bit + 64-bit)
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      # Fail APK GTA: sama dengan iOS (ios.yml), dari repo AWAM kuzia15/samp-mobile, dikunci pada satu commit. Tak pernah masuk repo
+      # ni (hak cipta Rockstar).
+      - name: Fetch GTA APK files (kuzia15/samp-mobile, public)
+        uses: actions/checkout@v4
+        with:
+          repository: kuzia15/samp-mobile
+          ref: c67c8bdfbc95840ec2d016c456a1a978bdef8fbf
+          path: ext/samp-mobile
+          fetch-depth: 1
+          lfs: false
+          persist-credentials: false
+          sparse-checkout: |
+            app/src/main/assets
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: android-lib-*
+          path: libs
+          merge-multiple: true
+
+      # Kunci peribadi (pilihan, untuk pemain ramai): secret MC_KEYSTORE_B64 (fail .jks dalam base64), MC_KEYSTORE_PASSWORD,
+      # MC_KEY_ALIAS, MC_KEY_PASSWORD. Tiada = kunci ujian awam platform/android/test.keystore
+      - name: Private signing key (optional)
+        env:
+          KEYSTORE: ${{ secrets.MC_KEYSTORE_B64 }}
+          PASSWORD: ${{ secrets.MC_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.MC_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MC_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then echo "no private key in the repository secrets: public test key"; exit 0; fi
+          base64 -d <<<"$KEYSTORE" > "$RUNNER_TEMP/app.jks"
+          {
+            echo "MC_KEYSTORE=$RUNNER_TEMP/app.jks"
+            echo "MC_KEYSTORE_PASSWORD=$PASSWORD"
+            echo "MC_KEY_ALIAS=$ALIAS"
+            echo "MC_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build the APK + lint
+        working-directory: platform/android
+        run: |
+          for package in "platforms;android-35" "build-tools;$BUILD_TOOLS"; do
+            [ -d "$ANDROID_HOME/${package//;//}" ] || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "$package" >/dev/null
+          done
+          ./gradlew --no-daemon --stacktrace :app:assembleRelease :app:lintRelease \
+            -Pmc.build=${{ github.run_number }} -Pmc.nativeLibs="$GITHUB_WORKSPACE/libs" \
+            -Pmc.apkAssets="$GITHUB_WORKSPACE/ext/samp-mobile/app/src/main/assets"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/MALAYCITY-android.apk"
+
+      - name: Check the APK
+        run: |
+          set +e
+          python3 -B tools/ci/check_apk.py MALAYCITY-android.apk "$ANDROID_HOME/build-tools/$BUILD_TOOLS" nm 2>&1 | tee check.txt
+          rc=${PIPESTATUS[0]}
+          { echo "## MALAYCITY-android.apk"; echo '```'; cat check.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+      # satu fail terus (bukan zip): telefon muat turun .apk dan boleh terus pasang
+      - name: Upload MALAYCITY-android.apk
+        uses: actions/upload-artifact@v7
+        with:
+          path: MALAYCITY-android.apk
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload the lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-lint
+          path: platform/android/app/build/reports/lint-results-release.html
+          if-no-files-found: ignore

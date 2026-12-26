@@ -12,6 +12,7 @@
 #include "Code/Core/Pools.h"
 #include "Code/Core/Timer.h"
 #include "Code/Peds/copped.h"
+#include "Code/Vehicles/Heli.h"    // kolam kenderaan: slot = CHeli pada 32-bit, CPlane pada 64-bit (Pools.h)
 #include "Code/Vehicles/Planes.h"
 
 #include <cmath>

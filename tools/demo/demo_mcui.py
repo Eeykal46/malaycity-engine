@@ -77,7 +77,7 @@ async def main(out, samp_font):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="demo_mcui_"))
     shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "platform/ios/launcher/assets/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
     if samp_font and (pathlib.Path(samp_font) / "gtaweap3.ttf").exists():
         shutil.copy(pathlib.Path(samp_font) / "gtaweap3.ttf", work / "mcui/f/gtaweap3.ttf")
 

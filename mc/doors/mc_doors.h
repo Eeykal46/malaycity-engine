@@ -1,6 +1,6 @@
 // C/C++, mc/doors/mc_doors.h, semua platform.
 // Fungsi yang pintu GTA panggil. Header ni di-force-include (-include) ke SALINAN fail GTA yang bertampal sahaja
-// (platform/ios/units.py), jadi setiap pintu kekal satu baris tanpa #include tambahan. Definisi:
+// (platform/shared/cmake/units.py), jadi setiap pintu kekal satu baris tanpa #include tambahan. Definisi:
 // mc/samp/game_mobile/doors.cpp. Senarai pintu: mc/doors/README.md.
 // Bila SA-MP OFF (suis launcher), setiap fungsi tak buat apa-apa dan pulang 0: game jalan macam GTA asal.
 #pragma once

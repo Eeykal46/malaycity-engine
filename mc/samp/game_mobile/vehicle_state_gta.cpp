@@ -20,6 +20,7 @@
 #include "Code/Vehicles/Automobile.h"
 #include "Code/Vehicles/Bike.h"
 #include "Code/Vehicles/DamageMgr.h"
+#include "Code/Vehicles/Heli.h"    // kolam kenderaan: slot = CHeli pada 32-bit, CPlane pada 64-bit (Pools.h)
 #include "Code/Vehicles/Planes.h"
 #include "Code/Vehicles/Vehicle.h"
 

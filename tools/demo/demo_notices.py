@@ -60,7 +60,7 @@ async def main(out):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="demo_notices_"))
     shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "platform/ios/launcher/assets/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
     shutil.copy(REPO / "tools/demo/launcher_island.css", work / "mcui/launcher_island.css")
     path = shutil.which("google-chrome") or shutil.which("chromium")
     strips = []
@@ -77,7 +77,7 @@ async def main(out):
         url = (work / "mcui/index.html").as_uri()
 
         # rujukan: pulau launcher sebenar (mod demo pelayar, tanpa MCNative)
-        h = await page(browser, (REPO / "platform/ios/launcher/assets/launcher/index.html").as_uri() + "#main")
+        h = await page(browser, (REPO / "mc/ui/launcher/index.html").as_uri() + "#main")
         await h.wait_for_timeout(2500)
         await h.evaluate("() => { island('spin', 'Connecting to server…'); }")
         await h.wait_for_timeout(600)

@@ -225,7 +225,7 @@ async def main(args):
     os.makedirs(args.out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="layout_check_"))
     shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "platform/ios/launcher/assets/launcher/media", work / "launcher/media")
+    shutil.copytree(REPO / "mc/ui/launcher/media", work / "launcher/media")
     html = (work / "mcui/index.html").read_text(encoding="utf-8")
     page_file = work / "mcui/check.html"
     page_file.write_text(html.replace("<head>", "<head>\n" + NATIVE, 1).replace("</head>", FREEZE + "</head>", 1), encoding="utf-8")
@@ -235,7 +235,7 @@ async def main(args):
     todo = [s for s in screens.PHONES + screens.LARGE if not args.screen or args.screen.lower() in s[0].lower()]
     shots = {n: {} for n, _ in wanted}
     # launcher: kad + mesej tanpa animasi masuk; tetingkap launcher PC bukan skrin penuh, jadi 4K / 21:9 tak perlu
-    l_page = REPO / "platform/ios/launcher/assets/launcher/index.html"
+    l_page = REPO / "mc/ui/launcher/index.html"
     launcher_file = work / "launcher/check.html"
     launcher_file.write_text(l_page.read_text(encoding="utf-8").replace("</head>", FREEZE + "</head>", 1), encoding="utf-8")
     l_shared = (REPO / "platform/shared/launcher/samp_settings.js").read_text(encoding="utf-8")

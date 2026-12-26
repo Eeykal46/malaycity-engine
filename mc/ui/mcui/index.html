@@ -393,7 +393,7 @@ body.kpk #kf{top:calc(max(9px,var(--et)) + 84px + min(var(--chh),105.8px))}
 #cb .chip.del{background:var(--red);border-color:var(--red);color:#000}
 
 /* 15. pulau gaya LAUNCHER (user pilih 10 Dis 2026, demo tools/demo/demo_notices.py): salinan #island.cb launcher
-   (platform/ios/launcher/assets/launcher/index.html): kotak sudut potong 9px, bingkai merah 75% 1px, isi hitam, tinggi
+   (mc/ui/launcher/index.html): kotak sudut potong 9px, bingkai merah 75% 1px, isi hitam, tinggi
    32px, ikon .spin / .dot (ping) / .dot.w (cincin), .err bingkai + teks merah jambu. Semua notis English, huruf besar
    mono (Share Tech Mono). Notis lain, chat lain: notis hanya dalam pulau ni, bukan dalam chat. */
 #isl{--c:9px;--bd:rgba(255,46,77,.75);height:32px;top:max(9px,var(--et));max-width:62vw;padding:0 16px 0 13px;gap:9px;
@@ -2589,12 +2589,14 @@ $('pmQuitYes').addEventListener('click',function(){pmQuit(false);pmIsl('Closingâ
 
 /* ================= C++ -> JS ================= */
 window.MC={
-back:function(){   // butang Kembali Android
-  if(!$('pmQuit').classList.contains('hide')){pmQuit(false);return}
+back:function(){   // butang Kembali Android: true = panel ditutup di sini, false = tiada panel, tekan milik game (menu jeda GTA)
+  if(!$('pmQuit').classList.contains('hide')){pmQuit(false);return true}
   if(S.he){send('hud_cancel');send('ghud_cancel');closeHud()}else if(S.cb)closeChat();else if(S.dl)dlgResp(0);
   else if(S.mp)closeMap();else if(S.gs)closeGs();
   else if(S.vc)closeVc();else if(S.sb)closeSb();else if(S.mn)send('menu_exit',MN.id);
-  else if(S.oe)send('oe_btn',0);else if(S.so)send('so_cancel');
+  else if(S.oe)send('oe_btn',0);else if(S.so)send('so_cancel');else if(S.tds)send('td_cancel');
+  else return false;
+  return true;
 },
 recv:function(ev,d){
   switch(ev){

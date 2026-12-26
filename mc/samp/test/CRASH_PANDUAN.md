@@ -27,7 +27,7 @@ Log permulaan (`log.txt`) ada baris `crash reports: function names exact` (nama 
 
 ## Bila crash, hantar
 
-1. Buka app Files > MalayCity.
+1. Buka folder data: iPhone = app Files > On My iPhone > MalayCity. Android = app Files (atau "Fail Saya") > menu tepi > MALAYCITY.
 2. Hantar `crash.txt` + `log_previous.txt` (kalau app dah dibuka semula) atau `log.txt` (kalau belum).
 3. Tulis apa kau buat sebelum crash (contoh "taip /s8c langkah 6, pandu Sultan").
 
@@ -35,8 +35,9 @@ Log permulaan (`log.txt`) ada baris `crash reports: function names exact` (nama 
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Jejak SA-MP (`mc/samp/core/crash_trace.cpp`: RPC / paket / peringkat bingkai / log) | siap | kod sama (belum build) | kod sama (belum build) |
-| Pengendali crash + `crash.txt` (`platform/ios/platform/mc_ios_system.c`) | siap | belum (platform Android belum ada) | belum (Windows: SEH, F6) |
+| Jejak SA-MP (`mc/samp/core/crash_trace.cpp`: RPC / paket / peringkat bingkai / log) | siap | siap (kod sama) | kod sama (belum build) |
+| Pengendali crash + `crash.txt` (`platform/shared/system/mc_log.c`) | siap | siap (kod sama; jejak fungsi `platform/android/cpp/mc_android_crash.c`) | belum (Windows: SEH, F6) |
+| Crash Java (launcher, WebView) dalam `crash.txt` | tiada Java | siap (`Engine.catchJavaCrashes`) | tiada Java |
 
 CI (`samp_test`): laporan dijana sekali 2 s lepas tersambung, semakan `crash report: ... RPC 139 InitGame`.
 CI 54871be: PAWN + SA-MP test lulus (laporan dalam log Test_D); build iOS run 49826277653 dibatal GitHub sebelum

@@ -3,17 +3,15 @@
 Lapisan iOS (F1) + launcher (F2). Rancangan: `docs/PELAN_FASA.md`, `RANCANGAN_F1.md`, `launcher/README.md`.
 
 ## Isi sekarang
-- `CMakeLists.txt`: unit GTA (`gtasa_game`, `gtasa_thirdparty`), SDL2 (`deps/SDL2`), lapisan iOS (`oswrapper_ios`, `system_ios`) sebagai pustaka OBJECT, launcher Swift (`swiftc` → `MCLauncher.o`), dipaut jadi `MalayCity.app`. Pilihan `-DMC_APK_ASSETS=<folder>`: bundle fail APK GTA (ikut `assetfile.txt`).
+Hanya yang khusus iPhone / iPad. Enjin, fail, bunyi, sentuhan, log dan UI HTML dikongsi: `platform/shared`, `mc/` (peta: `platform/README.md`).
+- `CMakeLists.txt`: `platform/shared/cmake/engine.cmake` + lapisan iOS (`oswrapper_ios`, `system_ios`) + launcher Swift (`swiftc` → `MCLauncher.o`), dipaut jadi `MalayCity.app`. Pilihan `-DMC_APK_ASSETS=<folder>`: bundle fail APK GTA (ikut `assetfile.txt`).
 - `app/Info.plist.in`: Info.plist app.
-- `units.py`: senarai unit dari `game/.../config/units-arm64.csv`, patch `mc/doors/*.patch` ditampal ke salinan.
 - `include/`: header jenis Android palsu (dari port Linux Almamu) + shim `GLES2/` (ke OpenGLES.framework Apple) + `EGL/egl.h` minimum.
-- `launcher/`: launcher (WKWebView + `index.html` + jambatan `MCNative`) dari `MALAYCITY_FULL/ios`. Dibuka dulu; MAIN mula enjin.
-- `platform/OSWrapperIOS.cpp`: unity build OS wrapper POSIX GTA + `ANDPointing.cpp` asal + `SDL_ios.cpp`.
-- `platform/SDL_ios.cpp`: `main` (launcher dulu, kemudian enjin), tetingkap GLES2, sentuhan, gamepad, kitar hayat, fail.
-- `platform/mc_ios_file.cpp`: indeks fail (APK dalam app + data launcher), tanpa kira huruf besar/kecil.
-- `platform/mc_ios_launcher.c`: hasil MAIN (folder data, nama, server) dalam memori.
-- `platform/Stubs.cpp`: servis Android yang tiada di iOS. `platform/mc_ios_system.c`: folder rumah/app, log + crash. `platform/mc_ios_symbols.cpp`: label asm CStats untuk Mach-O.
-- Bunyi: `openal_sdl` = OpenAL Soft 1.15.1 game + backend SDL (`platform/shared/openal`, sama dengan Android; bukan OpenAL.framework). `platform/MCAudioSession.swift`: sesi audio iOS (Playback + campur, macam saluran media Android) + log laluan bunyi. Baris `status:` dalam log ada `bunyi: main, N campur, puncak X%`.
+- `launcher/`: launcher Swift (WKWebView + jambatan `MCNative`) atas HTML `mc/ui/launcher`. Dibuka dulu; PLAY mula enjin.
+- `platform/OSWrapperIOS.cpp`: unity build `platform/shared/oswrapper` + `SDL_ios.cpp`.
+- `platform/SDL_ios.cpp`: `main` (launcher dulu, kemudian enjin), dan fungsi kecil iOS yang `oswrapper` minta (kadar skrin, konteks GL, latar belakang).
+- `platform/MCUiOverlay.swift`: UI dalam game (mcui) atas paparan GL. `platform/MCAudioSession.swift`: sesi audio iOS (Playback + campur, macam saluran media Android) + log laluan bunyi.
+- `platform/mc_ios_system.c`: folder rumah/app, maklumat telefon, jejak crash. `platform/mc_ios_symbols.cpp`: label asm CStats untuk Mach-O.
 
 ## Fail di iPhone
 - `MalayCity.app/assets/launcher/`: launcher HTML. `MalayCity.app/assets/`: fail APK GTA (CI ambil dari repo awam `kuzia15/samp-mobile` GTA-2.10, ikut `assetfile.txt`).

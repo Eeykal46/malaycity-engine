@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- kod SDL2 (deps/SDL2) tak diubah: hanya kod kita disemak -->
+    <issue id="all">
+        <ignore path="**/org/libsdl/app/**" />
+    </issue>
+</lint>

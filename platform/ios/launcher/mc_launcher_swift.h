@@ -1,11 +1,11 @@
 // C, platform/ios/launcher/mc_launcher_swift.h, iOS arm64.
 // Fungsi C yang launcher Swift panggil (swiftc -import-objc-header, platform/ios/CMakeLists.txt). Definisi:
-// mc_ios_log_text dalam platform/mc_ios_system.c, mc_launcher_save + mc_launcher_save_address dalam platform/mc_ios_launcher.c,
+// mc_log_text dalam platform/shared/system/mc_log.c, mc_launcher_save + mc_launcher_save_address dalam platform/shared/launcher/mc_launcher.c,
 // mc_ui_receive dalam mc/samp/core/samp_core.cpp, mc_samp_config_* dalam mc/samp/core/client_settings.cpp.
 #pragma once
 
 // Satu baris teks ke Documents/log.txt.
-void mc_ios_log_text(const char *text);
+void mc_log_text(const char *text);
 
 // MAIN ditekan: folder data launcher, nama pemain dan server dari manifest, suis SA-MP (1 ON, 0 OFF). Disimpan dalam
 // memori sahaja.

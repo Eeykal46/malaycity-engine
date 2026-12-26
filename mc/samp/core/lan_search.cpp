@@ -16,12 +16,18 @@
 
 #ifndef _WIN32
 #include <arpa/inet.h>
-#include <ifaddrs.h>
 #include <net/if.h>
 #include <netinet/in.h>
 #include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
+// getifaddrs baru ada sejak Android 7 (API 24): untuk Android 5 dan 6 senarai antara muka dibaca dengan ioctl
+#if defined(__ANDROID__) && __ANDROID_API__ < 24
+#define MC_INTERFACES_IOCTL
+#include <sys/ioctl.h>
+#else
+#include <ifaddrs.h>
+#endif
 #endif
 
 namespace
@@ -62,9 +68,41 @@ bool interfaces_counted(const char *name)
     return true;
 }
 
+void add_subnet(std::vector<Subnet> &v, const char *name, unsigned int flags, uint32_t ip, uint32_t mask)
+{
+    if (!(flags & IFF_UP) || (flags & IFF_LOOPBACK) || !interfaces_counted(name))
+        return;
+    if (mask == 0xFFFFFFFFu || (ip & 0xFFFF0000u) == 0xA9FE0000u)  // /32, atau 169.254 (tiada DHCP)
+        return;
+    if (mask < 0xFFFFFC00u)  // subnet lebih besar dari /22: imbas /24 sekeliling IP sendiri sahaja
+        mask = 0xFFFFFF00u;
+    v.push_back({name, ip, mask});
+}
+
 std::vector<Subnet> subnet_list()
 {
     std::vector<Subnet> v;
+#ifdef MC_INTERFACES_IOCTL
+    const int s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s < 0)
+        return v;
+    ifreq list[32];
+    ifconf conf;
+    memset(&conf, 0, sizeof(conf));
+    conf.ifc_len = sizeof(list);
+    conf.ifc_req = list;
+    if (ioctl(s, SIOCGIFCONF, &conf) == 0)
+        for (int i = 0; i < conf.ifc_len / (int)sizeof(ifreq); i++)
+        {
+            ifreq flags = list[i], mask = list[i];
+            if (list[i].ifr_addr.sa_family != AF_INET || ioctl(s, SIOCGIFFLAGS, &flags) != 0 || ioctl(s, SIOCGIFNETMASK, &mask) != 0)
+                continue;
+            add_subnet(v, list[i].ifr_name, (unsigned short)flags.ifr_flags,
+                       ntohl(((sockaddr_in *)&list[i].ifr_addr)->sin_addr.s_addr),
+                       ntohl(((sockaddr_in *)&mask.ifr_netmask)->sin_addr.s_addr));
+        }
+    close(s);
+#else
     ifaddrs *ifaces = nullptr;
     if (getifaddrs(&ifaces) != 0)
         return v;
@@ -72,19 +110,11 @@ std::vector<Subnet> subnet_list()
     {
         if (!i->ifa_addr || !i->ifa_netmask || i->ifa_addr->sa_family != AF_INET)
             continue;
-        if (!(i->ifa_flags & IFF_UP) || (i->ifa_flags & IFF_LOOPBACK) || !interfaces_counted(i->ifa_name))
-            continue;
-        Subnet s;
-        s.name = i->ifa_name;
-        s.ip = ntohl(((sockaddr_in *)i->ifa_addr)->sin_addr.s_addr);
-        s.mask = ntohl(((sockaddr_in *)i->ifa_netmask)->sin_addr.s_addr);
-        if (s.mask == 0xFFFFFFFFu || (s.ip & 0xFFFF0000u) == 0xA9FE0000u)  // /32, atau 169.254 (tiada DHCP)
-            continue;
-        if (s.mask < 0xFFFFFC00u)  // subnet lebih besar dari /22: imbas /24 sekeliling IP sendiri sahaja
-            s.mask = 0xFFFFFF00u;
-        v.push_back(s);
+        add_subnet(v, i->ifa_name, i->ifa_flags, ntohl(((sockaddr_in *)i->ifa_addr)->sin_addr.s_addr),
+                   ntohl(((sockaddr_in *)i->ifa_netmask)->sin_addr.s_addr));
     }
     freeifaddrs(ifaces);
+#endif
     return v;
 }
 

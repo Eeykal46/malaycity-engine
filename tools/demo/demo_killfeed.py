@@ -175,7 +175,7 @@ async def main(out, weapon_font):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="demo_killfeed_"))
     shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "platform/ios/launcher/assets/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
     font_b64 = base64.b64encode(pathlib.Path(weapon_font).read_bytes()).decode("ascii")
     path = shutil.which("google-chrome") or shutil.which("chromium")
     base = (work / "mcui/index.html").read_text(encoding="utf-8")

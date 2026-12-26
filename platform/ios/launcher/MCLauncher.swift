@@ -4,14 +4,14 @@
 //
 // Launcher dipapar dalam UIWindow sendiri, dan run loop utama dijalankan di sini secara bersarang (cara yang sama
 // SDL_PumpEvents jalankan UIKit dari dalam SDL_main) sampai pemain tekan MAIN. Lepas tu nama + server disimpan dalam
-// memori untuk enjin (mc_launcher_save, platform/mc_ios_launcher.c), tetingkap launcher ditutup, WKWebView dilepas,
+// memori untuk enjin (mc_launcher_save, platform/shared/launcher/mc_launcher.c), tetingkap launcher ditutup, WKWebView dilepas,
 // dan fungsi ni pulang supaya enjin GTA mula.
 
 import UIKit
 
-/// Satu baris ke Documents/log.txt (mc_ios_log, platform/mc_ios_system.c), sama fail dengan log enjin.
+/// Satu baris ke Documents/log.txt (mc_log, platform/shared/system/mc_log.c), sama fail dengan log enjin.
 func mcLog(_ text: String) {
-    mc_ios_log_text(text)
+    mc_log_text(text)
 }
 
 private final class MCLauncherSession {

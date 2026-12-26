@@ -3,9 +3,9 @@
 - **Source GTA SA (mobile 2.10):** [Almamu/gtasa-android-matching](https://github.com/Almamu/gtasa-android-matching) dan semua penyumbangnya. GPL-3.0. Commit yang disalin ada dalam `game/UPSTREAM.txt`.
 - **Lapisan platform** dalam `platform/` bermula dari `port/linux` dalam repo yang sama (GPL-3.0), diubah untuk iOS/Android/Windows.
 - **Pustaka pihak ketiga** (dalam `game/.../thirdparty/`): zlib 1.1.3, libjpeg 6b, libpng 1.6.34, mpg123 1.13.3, OpenAL Soft 1.15.1, pembantu NVIDIA Tegra. Lesen masing-masing kekal.
-- **SDL2** 2.32.10 (`deps/SDL2`, submodule [libsdl-org/SDL](https://github.com/libsdl-org/SDL)): zlib licence.
-- **Launcher iOS** (`platform/ios/launcher`): kod + `index.html` tema CYBER + gambar dari projek MALAYCITY sendiri (`MALAYCITY_FULL`). Fon dalam `assets/launcher/media/fonts/`: Tektur, Share Tech Mono (Carrois Type Design), Inter: SIL Open Font License 1.1 (fail `OFL_*.txt` di situ).
-- **Bunyi iOS (9 Dis 2026):** OpenAL Soft 1.15.1 dari `game/.../thirdparty` (LGPL-2, salinan yang sama dengan Android, tak diubah) dicompile untuk iOS dengan backend SDL kita (`platform/shared/openal`, GPL-3).
+- **SDL2** 2.32.10 (`deps/SDL2`, submodule [libsdl-org/SDL](https://github.com/libsdl-org/SDL)): zlib licence. Android: kod Java SDL2 (`deps/SDL2/android-project`) masuk APK, tak diubah.
+- **Launcher** (`mc/ui/launcher`, `platform/ios/launcher`, `platform/android/.../launcher`): kod + `index.html` tema CYBER + gambar dari projek MALAYCITY sendiri (`MALAYCITY_FULL`). Fon dalam `mc/ui/launcher/media/fonts/`: Tektur, Share Tech Mono (Carrois Type Design), Inter: SIL Open Font License 1.1 (fail `OFL_*.txt` di situ).
+- **Bunyi (9 Dis 2026):** OpenAL Soft 1.15.1 dari `game/.../thirdparty` (LGPL-2, tak diubah) dicompile untuk iOS dan Android dengan backend SDL kita (`platform/shared/openal`, GPL-3).
 - **RakNet 2.x** (Jenkins Software / Kevin Jenkins, lesen pilihan GPL v2 "or later") edisi **RakSAMP** (P3ti: `SAMP/` jabat
   tangan, kunci auth, penyulitan SA-MP 0.3.7), disalin dari client Android MALAYCITY ke `mc/samp/vendor/raknet`.
   Perubahan kecil disenaraikan dalam `mc/samp/vendor/README.md`.
@@ -22,4 +22,4 @@
 - **Bakal ditambah:** ANGLE (BSD).
 - **SA-MP:** protokol dan client asal milik pasukan SA-MP. Kod client dalam `mc/samp/` disalin dari client Android MALAYCITY.
 
-Grand Theft Auto: San Andreas © Rockstar Games / Take-Two Interactive. Repo ni **tidak** mengandungi data game (APK, OBB, model, tekstur, audio). Fail APK GTA dalam `.ipa` diambil masa build oleh CI dari repo awam [kuzia15/samp-mobile](https://github.com/kuzia15/samp-mobile) (cawangan GTA-2.10, commit dikunci dalam `.github/workflows/ios.yml`); data lain dimuat turun oleh launcher dari `malaycity.com`.
+Grand Theft Auto: San Andreas © Rockstar Games / Take-Two Interactive. Repo ni **tidak** mengandungi data game (APK, OBB, model, tekstur, audio). Fail APK GTA dalam `.ipa` dan `.apk` diambil masa build oleh CI dari repo awam [kuzia15/samp-mobile](https://github.com/kuzia15/samp-mobile) (cawangan GTA-2.10, commit dikunci dalam `.github/workflows/ios.yml` dan `android.yml`); data lain dimuat turun oleh launcher dari `malaycity.com`.

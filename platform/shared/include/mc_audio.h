@@ -1,6 +1,6 @@
 // C/C++, platform/shared/include/mc_audio.h. Antara muka bunyi game (OpenAL Soft 1.15.1 game + backend SDL:
 // platform/shared/openal) dengan lapisan platform. Fungsi "disediakan platform" ditulis sekali untuk setiap platform
-// (iOS: platform/ios/platform/mc_ios_system.c dan MCAudioSession.swift).
+// (iOS: MCAudioSession.swift, Android: mc_android_jni.cpp + GameActivity.java).
 #pragma once
 
 #include <stddef.h>

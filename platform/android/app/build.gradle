@@ -1,0 +1,142 @@
+// Gradle, platform/android/app/build.gradle: MALAYCITY.apk (Android 5.0+, armeabi-v7a + arm64-v8a dalam satu APK).
+// C++ dibina oleh ../cpp/CMakeLists.txt, Java di src/main/java + SDL2 (deps/SDL2, tak diubah). Fail dalam APK, susunan sama dengan
+// MalayCity.app iOS: assets/launcher + assets/mcui (mc/ui), assets/shared (platform/shared/launcher), dan fail APK GTA.
+//
+//   ./gradlew :app:assembleRelease -Pmc.apkAssets=<folder assets APK GTA>
+//
+// Pilihan (-P atau gradle.properties):
+//   mc.apkAssets   folder fail APK GTA (ada assetfile.txt). Hak cipta Rockstar: tak pernah masuk repo ni. Kosong = APK tanpa fail GTA.
+//   mc.build       nombor build (run CI); versionCode = 1000 + nombor ni
+//   mc.abis        contoh "arm64-v8a" untuk build cepat satu jenis telefon
+//   mc.nativeLibs  folder <abi>/libmalaycity.so yang dah siap (CI bina setiap ABI dalam job sendiri); kosong = bina di sini
+plugins {
+    id 'com.android.application'
+}
+
+def repo = rootProject.file('../..')
+def option(String name, String fallback) {
+    return providers.gradleProperty("mc.$name").getOrElse(fallback).trim()
+}
+
+def abis = option('abis', 'armeabi-v7a,arm64-v8a').split(',').collect { it.trim() }
+def buildNumber = option('build', '0').toInteger()
+def nativeLibs = option('nativeLibs', '')
+def apkAssets = option('apkAssets', '')
+def gameAssetsFolder = layout.buildDirectory.dir('generated/gameAssets')
+
+// Yang masuk APK HANYA fail yang tersenarai dalam assetfile.txt (123 fail GTA) + assetfile.txt sendiri
+def gameFiles = []
+if (apkAssets) {
+    def list = file("$apkAssets/assetfile.txt")
+    if (!list.exists()) throw new GradleException("mc.apkAssets: no assetfile.txt in $apkAssets")
+    gameFiles = (['assetfile.txt'] + list.readLines()*.trim()).unique().findAll { it && !(it ==~ /\d+/) && !it.contains('..') }
+    def missing = gameFiles.findAll { !file("$apkAssets/$it").isFile() }
+    logger.lifecycle("GTA APK files: ${gameFiles.size() - missing.size()}, missing: ${missing.size()} ${missing.take(5)}")
+    gameFiles -= missing
+} else {
+    logger.lifecycle('GTA APK files: none (mc.apkAssets is empty), the game will not start')
+}
+
+def gameAssets = tasks.register('gameAssets', Sync) {
+    description = 'Collects the files that go into the assets folder of the APK'
+    into gameAssetsFolder
+    from("$repo/mc/ui") {
+        include 'launcher/**', 'mcui/**'
+    }
+    from("$repo/platform/shared/launcher") {
+        include '*.js'
+        into 'shared'
+    }
+    if (gameFiles) {
+        from(apkAssets) {
+            include gameFiles
+        }
+    }
+}
+
+android {
+    namespace = 'com.eeykal46.malaycity'
+    compileSdk = 35
+    buildToolsVersion = '35.0.1'
+    ndkVersion = '27.3.13750724'
+
+    defaultConfig {
+        applicationId = 'com.eeykal46.malaycity'
+        minSdk = 21
+        targetSdk = 34
+        // manifest hosting ada nombor versi app Android LAMA (com.malaycity.mobile): mula dari 1000 supaya launcher tak minta
+        // "Update Required" kerana nombor app lama
+        versionCode = 1000 + buildNumber
+        versionName = '0.1.0'
+        ndk {
+            abiFilters.addAll(abis)
+        }
+        if (!nativeLibs) {
+            externalNativeBuild {
+                cmake {
+                    targets 'malaycity'
+                    arguments "-DMC_BUILD=$buildNumber", '-DCMAKE_BUILD_TYPE=RelWithDebInfo', '-DANDROID_STL=c++_static'
+                }
+            }
+        }
+    }
+    if (!nativeLibs) {
+        externalNativeBuild {
+            cmake {
+                path = file('../cpp/CMakeLists.txt')
+                version = '3.22.1+'
+            }
+        }
+    }
+
+    sourceSets.main {
+        java.srcDir "$repo/deps/SDL2/android-project/app/src/main/java"
+        assets.srcDir gameAssetsFolder
+        if (nativeLibs) jniLibs.srcDir nativeLibs
+    }
+
+    // Kunci: Android hanya terima APK baru atas app yang ada kalau kuncinya sama. test.keystore ialah kunci UJIAN yang awam (ada
+    // dalam repo ni), supaya setiap build ujian boleh ditindih tanpa buang app dan data. Untuk pemain ramai, tetapkan kunci peribadi
+    // lewat MC_KEYSTORE* (README.md).
+    signingConfigs {
+        app {
+            def own = System.getenv('MC_KEYSTORE')
+            storeFile = own ? file(own) : rootProject.file('test.keystore')
+            storePassword = own ? System.getenv('MC_KEYSTORE_PASSWORD') : 'malaycity-test'
+            keyAlias = own ? System.getenv('MC_KEY_ALIAS') : 'test'
+            keyPassword = own ? (System.getenv('MC_KEY_PASSWORD') ?: System.getenv('MC_KEYSTORE_PASSWORD')) : 'malaycity-test'
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig = signingConfigs.app
+        }
+        release {
+            minifyEnabled = false
+            signingConfig = signingConfigs.app
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    androidResources {
+        noCompress 'img', 'scm'  // dibaca rawak oleh game: terus dari APK, tak dinyahmampat ke memori dulu
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true  // .so dimampat dalam APK (muat turun kecil) dan disalin masa pasang
+            keepDebugSymbols += '**/*.so'  // .symtab kekal: crash.txt tulis nama fungsi (maklumat debug dah dibuang CMakeLists.txt)
+        }
+    }
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = false  // dijalankan sendiri: ./gradlew :app:lintRelease
+        lintConfig = file('lint.xml')
+    }
+}
+
+tasks.named('preBuild') {
+    dependsOn gameAssets
+}

@@ -1,8 +1,19 @@
 # platform/shared
 
-Kod platform yang **dikongsi** iOS, PC dan Android, supaya semua platform dapat fungsi yang sama (peraturan user 9 Dis
-2026: `docs/PELAN_FASA.md` bahagian "Peraturan semua platform"). Lapisan khusus platform (`platform/ios`, nanti
-`platform/windows`, `platform/android`) cuma sediakan bahagian kecil yang memang lain (log, sesi audio iOS).
+Kod platform yang **dikongsi** iOS, Android dan PC, supaya semua platform dapat fungsi yang sama (peraturan user 9 Dis 2026:
+`docs/PELAN_FASA.md` bahagian "Peraturan semua platform"). Folder khusus platform (`platform/ios`, `platform/android`, `platform/pc`)
+cuma sediakan bahagian kecil yang memang lain. Peta penuh: `platform/README.md`.
+
+| Folder | Isi |
+|---|---|
+| `cmake/` | `engine.cmake`: unit GTA (pintu `mc/doors` ditampal oleh `units.py`), SDL2, bunyi, SA-MP, RakNet, Vorbis, TLS dengan flag yang sama. `platform/<nama>/CMakeLists.txt` include fail ni |
+| `oswrapper/` | lapisan OS game atas SDL2: tetingkap + gambar (`os_video`), sentuhan + gamepad + papan kekunci (`os_input`, `os_events`), fail (`os_files`), thread (`os_thread`), mula enjin (`os_run`). Setiap platform tulis beberapa fungsi kecil sahaja (`McScreenHz`, `McPresent`, ...: senarai di kepala `os_wrapper.inl`) |
+| `files/` | `mc_files.cpp`: indeks fail data (huruf besar / kecil tak dikira), fail dalam APK |
+| `system/` | `mc_log.c`: `log.txt`, 5 log lama, `crash.txt` + pengendali crash. Platform sediakan `mc_sys_*` (`include/mc_system.h`) |
+| `launcher/` | `mc_launcher.c`: hasil PLAY dalam memori; `hide_settings.js`, `samp_settings.js`: skrip atas HTML launcher |
+| `cache/` | cache muat GTA ikut suis SA-MP |
+| `openal/` | bunyi game |
+| `include/` | header C semua di atas |
 
 ## `openal/`: bunyi game
 OpenAL Soft 1.15.1 **game** (`game/gtasa-android-matching/thirdparty/openal-soft-1.15.1`, salinan yang sama dalam
@@ -22,7 +33,7 @@ tetapan War Drum (`alConfigMob.c`), jeda/sambung. Beza: keluaran sahaja (SDL gan
 |---|---|---|
 | iOS | SDL CoreAudio + `platform/ios/platform/MCAudioSession.swift` (Playback + campur) | ditulis 9 Dis, uji Linux lulus, tunggu uji iPhone |
 | PC | SDL (WASAPI/DirectSound) | F6 |
-| Android 32 + 64 | backend OpenSL asal (`OpenALSoftInt.c` asal) | F5 |
+| Android 32 + 64 | SDL (AAudio, atau OpenSL ES di telefon lama), backend yang sama dengan iOS | F5 |
 
 Uji tanpa telefon (Linux, SDL dibina dengan pemacu `disk`): buka peranti dengan parameter game (`ALC_FREQUENCY` 22050),
 main nada 440 Hz, fail keluaran SDL disemak: 44100 Hz stereo, nada 440 Hz keluar, jeda/sambung dan HRTF berfungsi.
@@ -42,13 +53,16 @@ IDE SA-MP, jadi cache mod OFF salah untuk ON (uji iPhone 9 Dis 16:11: ~1550 DFF 
 
 | Platform | Keadaan |
 |---|---|
-| iOS | `SDL_ios.cpp` main() + `OSWrapperIOS.cpp` OS_FileOpen; uji Linux lulus (9 Dis), tunggu uji iPhone |
-| PC, Android 32 + 64 | F5/F6: panggil dua fungsi yang sama dari lapisan fail platform |
+| iOS, Android 32 + 64 | `oswrapper/os_run.inl` (`PrepareData`) + `os_files.inl` (`OS_FileOpen`) |
+| PC | F6: `oswrapper` yang sama |
 
-## `launcher/`: tab SA-MP launcher
+## `launcher/`: skrip atas HTML launcher
 
-`samp_settings.js` dipasang selepas `index.html` launcher dimuat (HTML tak diubah). Tab **SA-MP** di depan tetapan: Server Address, SA-MP Client,
-FPS Limit. Keluar hanya bila native kata enjin ada SA-MP. Native perlu:
+`mc/ui/launcher/index.html` sama untuk semua platform. Native pasang dua skrip ni selepas halaman dimuat, ikut susunan:
+
+1. `hide_settings.js`: `mcHideSettings(["firstPerson", "voice"], noMusic)` sorok tetapan dan butang yang belum berfungsi.
+2. `samp_settings.js`: tab **SA-MP** di depan tetapan: Server Address, SA-MP Client, FPS Limit. Keluar hanya bila native kata enjin ada
+   SA-MP. Native perlu:
 
 | `getSettings()` | Maksud | `setSetting(kunci, nilai)` |
 |---|---|---|
@@ -58,5 +72,6 @@ FPS Limit. Keluar hanya bila native kata enjin ada SA-MP. Native perlu:
 | `sampFps` | `mc_samp_config_get(<data>/SAMP/sa-mp.cfg, "fpslimit", 60)` | `mc_samp_config_set` |
 | `screenHz` | kadar skrin tertinggi (90 / 120 = butang FPS tambahan) | |
 
-`query` (kiraan pemain) guna `sampAddress` kalau ada. iOS: `platform/ios/launcher/Bridge/MCBridge.swift`. Android F5, PC F6: skrip yang sama. Semakan rupa +
+`query` (kiraan pemain) guna `sampAddress` kalau ada. iOS: `platform/ios/launcher/Bridge/MCBridge.swift`. Android:
+`LauncherActivity.java`. PC F6: skrip yang sama. Semakan rupa +
 tingkah laku: `tools/demo/check_launcher.py`.

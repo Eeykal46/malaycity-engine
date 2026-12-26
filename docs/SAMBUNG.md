@@ -5,6 +5,14 @@
 **SA-MP asli S0 sampai S20: kod semua siap, CI lulus. Ujian telefon SEDANG JALAN, pusingan 5.** Semua dah di-push, tiada kerja separuh jalan. Fail ni
 besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 2 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
 
+**SEKARANG (27 Dis 2026): F5 Android, 32-bit + 64-bit, 100% macam iOS.** User 27 Dis 04:38: "ok sekarang ni ios dah ok , sambung buat project ios ke android
+32 bit dan 64 bit aku nak macam ios 100% semua , nanti aku nak test kat android dan ios kalau aku jumpa bug aku nak kau fix android dan ios". Jadi **setiap bug yang dia
+jumpa dibaiki di Android DAN iOS sekali**. Dan 04:40: "susun bagi kemas ios dan android fan pc jangan campur tapu fungsi sama" = `platform/ios`, `platform/android`,
+`platform/pc` berasingan, yang sama dalam `platform/shared` + `mc/` (peta + padanan fail: **`platform/README.md`**).
+- 6 fasa yang dijanjikan kepadanya: 1 enjin 32 + 64-bit, 2 launcher + muat turun, 3 game hidup (gambar, sentuhan, bunyi, keluar masuk app), 4 SA-MP + UI (chat, dialog,
+  papan kekunci, takuk), 5 log + crash + APK + uji emulator, 6 dia uji di telefon.
+- Siap ditulis: 1-5 (`platform/android`, workflow `android.yml`, ujian `tools/android_check`). iOS guna kod kongsi yang sama sejak batch ni.
+
 **Kerja seterusnya, ikut susunan**
 1. **Tunggu keputusan app baru dari user** (iPhone 13 Pro, ESign, server `play.uifserver.net:7776`): jadual "Keputusan setakat ni" dalam
    **`mc/samp/test/UJIAN_AKHIR.md`**. Build 162: **gambar keluar, 60 FPS, tiada crash dalam tiga kali main** (log dia: `picture: 15 of 15 points lit`).
@@ -386,7 +394,7 @@ akhir dikesan dengan `crash.txt` (`mc/samp/test/CRASH_PANDUAN.md`). User mungkin
 ni satu-satunya ingatan, jadi setiap batch mesti dicatat di sini + push.
 **S14d + semakan semula S0-S14 siap 23 Dis pagi, CI 8c87988 lulus** (`docs/AUDIT_S0_S14.md`,
 `mc/samp/test/S14D_SEMAKAN_PANDUAN.md`). Cara semak semula tanpa telefon: `tools/compile_check/check_a64.sh` untuk setiap
-jambatan, `platform/ios/units.py` + `check_a64.sh` untuk setiap fail bertampal, empat program "Offline checks" (`samp_test.yml`),
+jambatan, `platform/shared/cmake/units.py` + `check_a64.sh` untuk setiap fail bertampal, empat program "Offline checks" (`samp_test.yml`),
 `tools/fuzz_check/build.sh` (libFuzzer), dan ujian CI dengan pengesan memori: jalankan `samp_test.yml` dengan input
 `sanitize=address` atau `thread` (+ `phase=s13` / `s14` untuk satu fasa sahaja).
 **S15 zon geng + label 3D + sempadan dunia siap 23 Dis pagi, CI b662f9e lulus** (PAWN 51215253330 amx 17614345076, SA-MP test

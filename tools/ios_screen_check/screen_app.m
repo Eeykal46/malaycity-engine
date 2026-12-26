@@ -317,7 +317,7 @@ static WKWebView *web_view_in(UIView *view)
 @end
 
 // ---- fungsi enjin yang Swift launcher + mcui panggil
-void mc_ios_log_text(const char *text)
+void mc_log_text(const char *text)
 {
     say(@"app: %s", text);
 }
