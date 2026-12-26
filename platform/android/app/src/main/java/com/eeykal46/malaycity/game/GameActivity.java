@@ -7,6 +7,7 @@ package com.eeykal46.malaycity.game;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Build;
@@ -28,6 +29,8 @@ import com.eeykal46.malaycity.launcher.LauncherActivity;
 
 import org.libsdl.app.SDLActivity;
 import org.libsdl.app.SDLSurface;
+
+import java.util.Collections;
 
 public final class GameActivity extends SDLActivity {
     private UiOverlay ui;
@@ -78,6 +81,9 @@ public final class GameActivity extends SDLActivity {
         // telefon dipusing ke sisi satu lagi, atau tetingkap berubah saiz: takuk bertukar sisi
         decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (Build.VERSION.SDK_INT >= 28) takeInsets(v, v.getRootWindowInsets());
+            // jari di kayu bedik / kamera selalu bermula di tepi skrin: jangan jadi gerak isyarat Back Android 10+
+            if (Build.VERSION.SDK_INT >= 29)
+                v.setSystemGestureExclusionRects(Collections.singletonList(new Rect(0, 0, v.getWidth(), v.getHeight())));
         });
         decor.post(() -> Screen.hideBars(getWindow()));  // selepas mesej setWindowStyle SDLActivity.onCreate
         Engine.log("game activity opened");

@@ -47,6 +47,8 @@ static void McPresent();
 // App ditinggalkan (thread GL dah diparkir) / app balik ke depan.
 static void McAppLeft();
 static void McAppBack();
+// Telefon dah buang konteks GL semasa app ditinggalkan (SDL cipta yang baru, kosong): semua tekstur game hilang.
+static void McGraphicsLost();
 // Maklumat Build Android yang game tanya: 0 pengeluar, 1 produk, 2 model (untuk kenal Amazon / NVIDIA sahaja).
 static const char *McBuildInfo(int index);
 

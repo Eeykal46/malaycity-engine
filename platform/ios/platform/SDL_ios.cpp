@@ -74,6 +74,10 @@ static void McAppLeft()
     mc_ios_background_time(mc_samp_active() != 0);  // sambungan server terus dijawab ~30 s
 }
 
+static void McGraphicsLost()  // iOS tak pernah buang konteks EAGL
+{
+}
+
 static void McAppBack()
 {
     mc_ios_background_time(false);

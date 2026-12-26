@@ -350,9 +350,11 @@ def play(folder, page, options, server_log):
     spawned = wait("the spawn", lambda: ui.js("document.getElementById('spw').classList.contains('hide')"), 60)
     check(spawned, "SPAWN works (touch goes to the interface)")
     time.sleep(12)
-    picture(folder, "08_spawned")
+    image = picture(folder, "08_spawned")
+    if not check(image, "the game still runs after the spawn"):
+        return
     say(str(log_line("status:", 30)))
-    size = Image.open(folder / "08_spawned.png").size
+    size = image.size
 
     in_game(folder, ui, size, server_log)
     leave_and_return(folder, ui, server_log)
@@ -565,7 +567,10 @@ def report():
     print("\n".join(l[:300] for l in lines[-200:]), flush=True)
     if not logcat:
         emulator = pathlib.Path("emulator.log")
-        print("---- the emulator is gone, emulator.log:\n" + "\n".join(emulator.read_text(errors="replace").splitlines()[-60:]) if emulator.exists() else "", flush=True)
+        text = emulator.read_text(errors="replace").splitlines() if emulator.exists() else []
+        print("---- the emulator is gone, emulator.log:\n" + "\n".join(l[:200] for l in text if "androidboot" not in l)[-6000:], flush=True)
+        kernel = subprocess.run("sudo dmesg | tail -25; free -m; pgrep -fa qemu-system | cut -c1-200", shell=True, capture_output=True, text=True).stdout
+        print("---- kernel:\n" + kernel, flush=True)
 
 
 if __name__ == "__main__":

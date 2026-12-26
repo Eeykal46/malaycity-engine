@@ -20,7 +20,7 @@ hw.lcd.density=$dpi
 hw.ramSize=4096
 hw.cpu.ncore=$(nproc)
 hw.gpu.enabled=yes
-hw.gpu.mode=swiftshader_indirect
+hw.gpu.mode=swangle_indirect
 hw.keyboard=no
 hw.mainKeys=no
 disk.dataPartition.size=8G
@@ -30,7 +30,7 @@ while IFS='=' read -r key value; do
   echo "$key=$value" >> "$home/mc.avd/config.ini"
 done <<< "$settings"
 nohup "$sdk/emulator/emulator" -avd mc -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none \
-  -gpu swiftshader_indirect -netdelay none -netspeed full > emulator.log 2>&1 &
+  -gpu swangle_indirect -netdelay none -netspeed full > emulator.log 2>&1 &
 adb=$sdk/platform-tools/adb
 booted() { [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
 timeout 240 "$adb" wait-for-device || true

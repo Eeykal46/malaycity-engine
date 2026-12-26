@@ -42,6 +42,13 @@ static void McWindowReady()
         mc_android_ui_install();
 }
 
+// Enjin GTA tak boleh muat semula tekstur ke konteks baru: mula semula dari launcher, dengan mesej (tak pulang)
+static void McGraphicsLost()
+{
+    mc_log("GL context lost: the game starts again from the launcher");
+    mc_android_restart("The phone closed the game's graphics while it was in the background. Press PLAY to continue.");
+}
+
 // Konteks GL mesti benar-benar terikat bila fungsi ni pulang. App ditinggalkan semasa game masih memuat: tiada surface, dan SDL
 // "berjaya" tanpa mengikat apa-apa - tekstur yang dimuat masa tu hilang. Jadi tunggu sampai tetingkap balik.
 static void McMakeCurrent()
@@ -62,10 +69,7 @@ static void McMakeCurrent()
         else if (!surfaceSince)
             surfaceSince = SDL_GetTicks();
         else if (SDL_GetTicks() - surfaceSince > 5000)
-        {
-            mc_log("GL context lost: the game starts again from the launcher");
-            mc_android_restart("The phone closed the game's graphics while it was in the background. Press PLAY to continue.");
-        }
+            McGraphicsLost();
         SDL_Delay(20);
     }
     if (waited)

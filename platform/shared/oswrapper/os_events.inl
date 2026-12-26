@@ -135,6 +135,9 @@ static bool TranslateEvent(const SDL_Event &event, NVEvent *ev)
             return true;
         }
         return false;
+    case SDL_RENDER_DEVICE_RESET:
+        McGraphicsLost();
+        return false;
     case SDL_KEYDOWN:
     case SDL_KEYUP:
         SendKey(event.key);
