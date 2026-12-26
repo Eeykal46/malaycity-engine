@@ -54,6 +54,16 @@ server + gambar skrin. Untuk asingkan punca: benda yang sama pada server ujian k
 
 Nombor app seterusnya dan jawapan user: tambah baris di sini.
 
+## Pusingan 5: apa yang patut dicuba dalam build 174
+
+Semua yang dalam pusingan 4 ada juga dalam build ni; payung terjun (pusingan 4 #1) belum dijawab.
+
+| # | Buat | Patut nampak |
+|---|---|---|
+| 1 | Tembak seseorang yang sedang buka pintu kereta (dari dia berhenti di pintu sampai duduk) | Kena: darah / animasi kena, `bullet sync sent ... hit player` dalam log. Dulu peluru tembus |
+| 2 | Tembak seseorang yang berdiri atas kereta atau bot yang bergerak | Kena. Dulu tembus |
+| 3 | Server open.mp yang ada ghost mode (kalau jumpa): jalan ke arah pemain hantu | Tembus dia; dia tetap nampak membidik dan menembak |
+
 ## Pusingan 4: apa yang patut dicuba dalam build 173
 
 Satu langkah setiap mesej, ikut susunan. Yang di bawah (pusingan 3) masih berguna selepas ni.

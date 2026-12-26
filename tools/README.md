@@ -75,6 +75,8 @@ Skrip build, semak data, salin upstream.
   nampak (animasi server, minuman) mesti nampak, dan tak boleh mencuri sentuhan butang lain (payung terjun, kedai). Jari dan skrin: `touch.h`.
   `parachute_check.cpp`: skrip payung terjun telefon yang sebenar dari jatuh sampai mendarat. Perlu data game, jadi tempatan sahaja (tanpa fail tu: "skipped"):
   `MC_SCRIPTS=<scriptv1.img> tools/gta_harness/run.sh /tmp/gtah parachute_check`.
+  `ghost_check.cpp` (26 Dis 2026): siapa boleh ditembusi dan siapa boleh ditembak. Pemain hantu (ghost mode open.mp), `DisableRemoteVehicleCollisions`, dan
+  tembakan + tumbukan GTA **sebenar** ke pemain yang berdiri, menumpang, dan naik kereta / motosikal (tembakan setiap 0.16 saat sampai dia duduk).
   `weapons.h` = jadual senjata buatan. `BUILD_ONLY=1` = bina sahaja.
   **`PHONE_MATH=1` (folder build lain): matematik telefon.** `-O2`, darab-campur bercantum dan `-ffinite-math-only` untuk kod GTA macam build iOS: pembundaran dan
   cara "bukan nombor" merebak sama macam di telefon, `-O0` sorokkan. `MC_TRAP=1 monkey_check <benih>` senaraikan setiap kiraan GTA yang hasilnya bukan

@@ -2987,3 +2987,23 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - DIJUMPA: TogglePlayerGhostMode (open.mp). Bukan mesej baru, jadi semakan nombor RPC dulu tak nampak: server tukar aksi khas 207 jadi 3 dan client PC matikan kolisi ped tu.
   Kita tak buat. Dicatat K9 dalam KAJIAN_LUAR.md, ditawarkan kepada user.
 - Pelajaran: "semua mesej ada pengendali" tak sama dengan "semua fungsi jalan". Fungsi open.mp boleh guna sifat client lama tanpa mesej sendiri.
+
+=== 26 Dec 2026 12:25 MYT | eeeykal46 (sambung) | ghost mode open.mp + peluru tembus orang yang naik kereta / menumpang ===
+- User 11:16 (tepat): "ya ghost mode pastu kalau ada jumpa bug lain fix".
+- Ghost mode: server open.mp menulis aksi khas 3 (masuk kenderaan) dalam setiap 207 pemain tu, tiada RPC. Tembus orang + kenderaan (pintu #169 CPed, #170 CTrailer; #29-#32
+  guna fungsi yang sama), penumbuk (pintu #172). Lebih baik dari PC: kolisi dia sendiri kekal hidup, jadi dia berdiri di tanah dan atas bumbung kereta yang diam.
+- Aksi 3 tu memutuskan lima benda lain di sini: dia tak nampak membidik / menembak / menumbuk (weapons.cpp "tangan bebas"), kekal duduk bila dikeluarkan dari kenderaan
+  (vehicles.cpp), batal naik (ped mengejar pintu 13 m), terus berlari lepas turun. Semua dibaiki. Dibuktikan dengan server open.mp 1.6.7 sebenar: client build 173 gagal 2
+  semakan fasa s9l, client baru lulus semua.
+- BUG LAIN 1: peluru kita tembus orang yang sedang naik kereta, dari dia berdiri di pintu sampai duduk (25 daripada 32 tembakan dalam ujian). GTA matikan kolisi dia masa tu
+  (CTaskComplexEnterCar::PreparePedForVehicleEnter). SA-MP PC hidupkan kolisi semua orang atas kaki semasa peluru dikira (ApplyCollisionChecking). Pintu #171.
+- BUG LAIN 2: sama untuk orang yang menumpang kenderaan / objek bergerak (kod kita sendiri mematikan kolisi, S8c).
+- BUG LAIN 3: orang yang mati semasa menumpang tergantung di udara (tiada kolisi = tiada graviti). remote_die menghidupkannya semula.
+- Betul, tiada kerja: 48 fungsi server yang mc_test tak panggil, dijalankan atas server open.mp sebenar dalam ruang kerja; DisableRemoteVehicleCollisions atas fizik sebenar.
+- Ujian: ghost_check (baru), enter_check, vehicle_sync_check, fasa s9l (/s9l, /ghost). Semua bangku lulus: matematik biasa + telefon, 60 permainan rawak, 590 semakan luar talian.
+- 172 pintu, 83 fail. CI c071afa: iOS 51894213695 (build 174, IPA 17890938500, dSYM 17891780320, unit gagal 0), GTA code 51894213730, SA-MP test 51894213774, PAWN 51894213682.
+- Baru: server open.mp sebenar jalan dalam ruang kerja (cara: SAMBUNG.md "Uji tanpa telefon"). Pemasangan pustaka i386 mengubah masa header sistem, jadi .pch lama mesti dibuang.
+- Pelajaran 1: petak lantai ujian: ped yang berdiri TEPAT di tepi dua kotak tak kena lantai (kaki 0.45 m terbenam). Letak di tengah petak.
+- Pelajaran 2: semakan CI yang lulus dengan kod lama tak berguna ("order" jumpa baris yang datang kemudian). Jalankan ujian baru atas client lama dulu.
+- Platform: teras + jambatan sama untuk iOS dan Android 32 / 64 (F5 belum dibina). PC (F6): teras sama, jambatan belum ada.
+- Seterusnya: dia cuba build 174 (UJIAN_AKHIR.md "Pusingan 5", kemudian payung terjun "Pusingan 4"). Masih menunggu: pilihan mc_test, K1-K4, video bengkel motor.

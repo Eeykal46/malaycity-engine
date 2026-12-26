@@ -530,6 +530,8 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | — | Payung terjun pemain lain (objek 3131 + animasi objek ikut animasi PARACHUTE dia, dibuang bila senjata bukan 46 / naik kenderaan), muncung Hydra (u32 dalam 200, hantar + pakai), nitro pemain lain (KEY_FIRE dipegang = nitro GTA) + butang nitro telefon = KEY_FIRE (S9i, C4 separuh 1) | sistem | siap (CI e0a80c7) | belum | belum | belum |
 | — | Hidraulik pemain lain (hon KEY_CROUCH = naik / turun, KEY_ANALOG_* = roda; `HydraulicControl` GTA lewat cabang kereta misi) + butang hidraulik sendiri = KEY_ANALOG_* (S9j, C4 separuh 2) | sistem | siap (CI ed20d46) | belum | belum | belum |
 | — | Tetapan server: EnableZoneNames (nama kawasan 1 s lepas spawn), DisableInteriorEnterExits (CEntryExit::flags = 0), bonus stunt (global $709 skrip SA-MP); AllowInteriorWeapons tiada kesan dalam SA-MP 0.3.7 (S9k, B1-B4) | sistem | siap (CI 883c1c5) | belum | belum | belum |
+| — | Ghost mode open.mp `TogglePlayerGhostMode` (aksi khas 3 dalam 207; S9l, pintu #169, #170, #172) | sistem | siap (CI c071afa) | belum | belum | belum |
+| — | Peluru kena pemain tanpa kolisi: sedang naik kenderaan, menumpang (S9l, pintu #171) | sistem | siap (CI c071afa) | belum | belum | belum |
 | — | Carjack: pemain lain rampas kereta yang kita pandu = kita keluar 1 m atas + "Car jacked!" (S9k, A7) | sistem | siap (CI 883c1c5) | belum | belum | belum |
 | — | Peluru kena objek (jenis 3 / 4; tertinggal, dibuat dalam S19: `SAMP_TERTINGGAL.md` G6) | sistem | siap (CI 13cbd0c) | belum | belum | belum |
 

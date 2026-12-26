@@ -1,26 +1,26 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (25 Dis 2026 22:58)
+## BACA DULU: sambung dari akaun / chat lain (26 Dis 2026 12:20)
 
-**SA-MP asli S0 sampai S20: kod semua siap, CI lulus. Ujian telefon SEDANG JALAN, pusingan 4.** Semua dah di-push, tiada kerja separuh jalan. Fail ni
+**SA-MP asli S0 sampai S20: kod semua siap, CI lulus. Ujian telefon SEDANG JALAN, pusingan 5.** Semua dah di-push, tiada kerja separuh jalan. Fail ni
 besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 2 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
 
 **Kerja seterusnya, ikut susunan**
 1. **Tunggu keputusan app baru dari user** (iPhone 13 Pro, ESign, server `play.uifserver.net:7776`): jadual "Keputusan setakat ni" dalam
    **`mc/samp/test/UJIAN_AKHIR.md`**. Build 162: **gambar keluar, 60 FPS, tiada crash dalam tiga kali main** (log dia: `picture: 15 of 15 points lit`).
    24 Dis 04:27 dia minta 4 benda (warna radar, pepijat dalam log, kenderaan macam gambar Thunder SAMP, semak semula S0-S20): semua siap.
-   Pautan app terbaru: **build 173**, run iOS 51802326796, artifact 17855457996 (commit `8ae3987`): 171 + payung terjun, bulatan peta, butang yang terlindung.
+   Pautan app terbaru: **build 174**, run iOS 51894213695, artifact 17890938500 (commit `c071afa`): 173 + ghost mode open.mp, peluru kena orang yang sedang naik
+   kereta dan yang menumpang. Build 173 (payung terjun, bulatan peta, butang terlindung) belum dia jawab.
    25 Dis 21:21 dia main **build 171** 12 minit: 60 FPS, tiada crash, sync elok. Dua aduan dia (payung tak terbuka, bulatan di peta) dan apa lagi yang dijumpa:
    `docs/SAMP_TERTINGGAL.md` J28-J32. Dalam log barunya baca `sync, last 10 s` (sekarang masa menu dibuka tak dikira) dan `is broken`.
-   - Apa yang dia patut cuba: jadual "Pusingan 4" dalam `UJIAN_AKHIR.md`, mula dengan payung terjun. Satu langkah setiap mesej.
-   - Crash: `crash.txt` (`CRASH_PANDUAN.md`), dSYM run yang sama (build 173: 17856005051; build 171: 17826137016).
+   - Apa yang dia patut cuba: jadual "Pusingan 5", kemudian "Pusingan 4" (payung terjun) dalam `UJIAN_AKHIR.md`. Satu langkah setiap mesej.
+   - Crash: `crash.txt` (`CRASH_PANDUAN.md`), dSYM run yang sama (build 174: 17891780320; 173: 17856005051; 171: 17826137016).
    - Tawaran yang belum dia jawab (25 Dis 21:25, "macam mana aku nak test semua fuction ..."): lengkapkan `mc_test.pwn` (48 fungsi yang skrip belum panggil + satu arahan
      `/test` yang jalankan semua ikut susunan, dia tekan OK / Tak OK), atau mula guna skrip yang ada (`/s4` sampai `/s20`). Tunggu dia pilih.
 2. **`docs/KAJIAN_BUG.md`** (24 Dis 11:35): crash dan bug yang pemain laporkan di luar, setiap satu diuji atas kod GTA sebenar. 9 crash / game tersekat dibaiki.
    Tinggal bahagian E (perlu telefon) dan D (beza kecil 60 FPS).
 3. **`docs/KAJIAN_LUAR.md`** (24 Dis 09:20): apa yang client SA-MP lain ada dan kita belum, disemak dalam kod. Cadangan: K1-K4 dulu (kata laluan server, IPv6, numpad,
-   sorok chat; bahagian UI = gambar demo dulu). Tunggu dia pilih. **26 Dis: K9 ghost mode** (`TogglePlayerGhostMode`, satu-satunya fungsi open.mp 0.3.7 yang belum ada;
-   kecil, tiada UI): ditawarkan, tunggu jawapan.
+   sorok chat; bahagian UI = gambar demo dulu). Tunggu dia pilih. **K9 ghost mode siap 26 Dis** (`S9_PANDUAN.md` S9l).
 4. Lepas tu: **M1-M5** (sistem MALAYCITY, `docs/SAMP_FASA.md`), F5 Android, F6 PC. Tanya dia mana dulu.
 
 **Peraturan baru user 23 Dis 23:35 (dalam `CLAUDE.md`):** iOS mesti jalan di semua iPhone, Android di semua telefon Android, PC di semua PC;
@@ -46,11 +46,16 @@ masalah sebelum push. Apa yang lapisan Android / PC mesti buat: `docs/PELAN_FASA
 **Uji tanpa telefon**
 - Tempatan di Linux: client ujian = `tools/net_test/build.sh`, ujian luar talian = `tools/net_test/offline_checks.sh` (~90 saat; CI guna skrip
   yang sama). CPU telefon: job CI `arm64` (mesin ARM sebenar) + `armv7` (emulator), `phase=arm` = dua job tu sahaja; di Linux biasa pun boleh, cara
-  dalam `offline_checks.sh`. Kod GTA sebenar = `tools/gta_harness/run.sh <folder> <ujian>` (15 ujian: camera, sound, actor, entity, touch, radar, vehicle, remote,
+  dalam `offline_checks.sh`. Kod GTA sebenar = `tools/gta_harness/run.sh <folder> <ujian>` (16 ujian: camera, sound, actor, entity, touch, radar, vehicle, remote, ghost,
   enter, surf, crash, monkey, sync, button, parachute `_check`; `PHONE_MATH=1` + folder lain = matematik telefon; monkey = permainan rawak, cari crash yang tiada siapa terfikir; ped, kenderaan dan fizik GTA sebenar tanpa fail data); fuzz = `tools/fuzz_check/build.sh <folder>`;
   jambatan arm64 = `tools/compile_check/check_a64.sh <fail>`; UI = `tools/layout_check` (semua saiz skrin) + `tools/demo/check_*.py`. Butiran
   `tools/README.md`.
-- Server open.mp + bot = CI sahaja: `gh api -X POST repos/Eeykal46/malaycity-engine/actions/workflows/samp_test.yml/dispatches -f ref=main
+- **Server open.mp sebenar jalan juga di ruang kerja Claude** (sejak 26 Dis; ~2 minit satu fasa, tak perlu tunggu CI): `dpkg --add-architecture i386`,
+  `apt-get install libc6:i386 libstdc++6:i386 libgcc-s1:i386 libatomic1:i386`, muat turun dengan `curl -L` `pawnc-3.10.10-linux.tar.gz` dan
+  `https://github.com/openmultiplayer/open.mp/releases/download/v1.6.7.3218/open.mp-linux-x86.tar.gz` (API repo tu disekat, pautan terus tidak), klon `samp-stdlib` +
+  `pawn-stdlib`, compile + `config.json` ikut dua langkah dalam `samp_test.yml`. Dalam folder yang ada `Server/` dan `build` (pautan ke `build/` repo):
+  `<repo>/tools/net_test/phase_test.sh s9l`. Pemasangan i386 mengubah header sistem: buang `*.pch` dalam folder `gta_harness` sekali lepas tu.
+- Server open.mp + bot di CI: `gh api -X POST repos/Eeykal46/malaycity-engine/actions/workflows/samp_test.yml/dispatches -f ref=main
   -f 'inputs[phase]=s20'` (~4 minit; beberapa fasa sekali: `s9g s9h`; `connect` = S1 + S2). Tambah `-f 'inputs[sanitize]=address'` atau
   `thread`. `phase=fuzz` = job fuzz sahaja (~6 minit). Tanpa phase = ujian penuh (**~12 minit** sejak S20: lima kumpulan serentak, dulu ~42
   minit). `ios.yml`, `gta_code.yml`, `pawn.yml` cara sama tanpa `inputs`.
@@ -84,8 +89,10 @@ masalah sebelum push. Apa yang lapisan Android / PC mesti buat: `docs/PELAN_FASA
 
 ## Keadaan sekarang
 
-**Fasa sekarang:** F4 SA-MP, **uji telefon** di server awam, pusingan 4. 25 Dis malam: uji telefon build 171 (payung terjun, bulatan peta, butang terlindung, J28-J32),
-pintu #168: **168 pintu, 83 fail**. CI `8ae3987`: iOS 51802326796 (**build 173**, IPA 17855457996, dSYM 17856005051, "Failed units: 0"), GTA code 51800925125, SA-MP test
+**Fasa sekarang:** F4 SA-MP, **uji telefon** di server awam, pusingan 5. 26 Dis tengah hari: ghost mode open.mp + peluru kena pemain tanpa kolisi (J33-J37),
+pintu #169 sampai #172: **172 pintu, 83 fail**. CI `c071afa`: iOS 51894213695 (**build 174**, IPA 17890938500, dSYM 17891780320, "Failed units: 0"), GTA code 51894213730,
+SA-MP test 51894213774, PAWN 51894213682. Kod sama untuk Android 32 / 64-bit (F5); PC (F6): teras sama, jambatan belum ada. 25 Dis malam: uji telefon build 171 (payung terjun, bulatan peta, butang terlindung, J28-J32),
+pintu #168 (168 pintu, 83 fail). CI `8ae3987`: iOS 51802326796 (**build 173**, IPA 17855457996, dSYM 17856005051, "Failed units: 0"), GTA code 51800925125, SA-MP test
 51800925116, Layout 51800925144. Kod sama untuk Android 32 / 64-bit (F5); PC (F6) tiada butang sentuh, jadi J28, J29 dan J31 tak kena di sana, J30 kena (pintu sama).
 25 Dis pagi: sync kenderaan + pemain disemak dari hujung ke hujung, 10 perkara dibaiki
 (J18-J27), tiada pintu baru (167 pintu, 83 fail). CI `29f650c`: iOS 51727244710 (**build 171**, IPA 17825203786, dSYM 17826137016, "Failed units: 0"), GTA code
@@ -911,3 +918,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 25 Dis 2026 | chat lain (sambung) | 10:56 user (files.txt + 5 log): "ni log , cuba check balik pasal kenderaan sync pastu pemain dan yang lain sekali sync" → **sync disemak dari hujung ke hujung, 10 perkara dibaiki** (commit `29f650c`, `SAMP_TERTINGGAL.md` J18-J27, `KAJIAN_BUG.md` R12-R14). Log dia masih build 162. Alat baru: `sync_check` (memandu di sini, paket, rangkaian teruk, dimainkan semula sebagai pemain lain), `vehicle_sync_check`, `PHONE_MATH=1` (matematik telefon), `MC_TRAP=1`, bahagian tenang dalam `monkey_check`, baris log `sync, last 10 s`. Build 171 diberi. Punca `nan` NRG-500 belum tahu, penjaga + log menunggu. |
 | 25 Dis 2026 | chat lain (sambung) | 21:25 user "macam mana aku nak test semua fuction yang samp original system punya fasa 0 sampai sekarang" → dijawab (server ujian sendiri + `mc_test`, tawaran lengkapkan skrip belum dijawab). 21:41 user (2 log + 2 rakaman build 171): "aku test tadi , ada bug parachute tak boleh buka / pastu mark pemain click2 macam dalam video aku rasa samp ori tak ada cuba check pastu check bug lain sama" → **payung terjun, bulatan peta, butang terlindung dibaiki** (commit `8ae3987`, pintu #168, `SAMP_TERTINGGAL.md` J28-J32, `KAJIAN_BUG.md` R15). Ujian baru: `button_check` (CI), `parachute_check` (skrip payung telefon sebenar, tempatan). `layout_check` sekarang kenal butang kedai + kasino. Build 173 diberi (run 172 tak dapat Mac arm64, jadi dibina di Mac Intel). |
 | 26 Dis 2026 | chat lain (sambung) | 10:59 user "aku nak tanya di semua fungsi dari opemp dan samp biasa dah masukkan semua ka dalam client kita? atau ada lagi" → disemak lawan kod open.mp 24 Dis + pustaka 8 Dis (soalan sahaja, tiada kod): SA-MP 0.3.7 lengkap; open.mp tinggal ghost mode (K9, baru dijumpa) dan model kustom 0.3.DL (K7). `docs/KAJIAN_LUAR.md`. |
+| 26 Dis 2026 | chat lain (sambung) | 11:16 user "ya ghost mode pastu kalau ada jumpa bug lain fix" → **ghost mode open.mp siap** (tembus orang, kenderaan, penumbuk; pemain hantu tetap nampak menembak, naik dan turun kenderaan) dan tiga bug lain dibaiki: **peluru tembus orang yang sedang naik kereta**, peluru tembus orang yang menumpang, mayat penumpang tergantung di udara. Commit `c071afa`, pintu #169-#172, `SAMP_TERTINGGAL.md` J33-J37, `KAJIAN_BUG.md` R16-R17, `S9_PANDUAN.md` S9l. Ujian baru `ghost_check`, fasa `s9l`; server open.mp sebenar kini jalan di ruang kerja. Build 174 diberi. |

@@ -203,7 +203,20 @@ Disemak dan **bukan** pepijat: kamera senget lepas terhempas (kamera mati GTA), 
 streamed` masa masuk (server muat pustaka animasi awal), kenderaan "melompat" masa peta dibuka. Dua lompatan masa main betul (kenderaan 36 pemain 43, 1044 / 1045) ikut peraturan
 PC; log tu tak cukup untuk tahu paket siapa yang tersekat, log baru cukup.
 
-Yang masih tinggal dari SA-MP asli: **`docs/KAJIAN_LUAR.md` A (K1-K9, kajian 24 Dis 08:53; K9 ghost mode 26 Dis)**: kata laluan server awam, rangkaian IPv6 sahaja, numpad, sorok chat, huruf bukan
+**Ghost mode + peluru, 26 Dis 11:16** (user: "ya ghost mode pastu kalau ada jumpa bug lain fix"). Commit `c071afa`, belum disahkan di telefon.
+
+| # | Item | Sebelum | Sekarang |
+|---|---|---|---|
+| J33 | Ghost mode open.mp (`TogglePlayerGhostMode`, K9) | pemain hantu keras macam biasa | orang, kenderaan dan penumbuk menembusinya; dia tetap berdiri di tanah dan atas bumbung kereta yang diam (`ghost_check`) |
+| J34 | Pemain hantu di skrin kita | tak nampak membidik, menembak, menumbuk; kekal duduk bila server keluarkan dia dari kenderaan; ped dia mengejar pintu bila dia batal naik (13 m) | macam pemain biasa (fasa `s9l` dengan server open.mp 1.6.7, `enter_check`, `vehicle_sync_check`) |
+| J35 | **Peluru kita ke pemain yang sedang naik kenderaan** (semua server) | tembus dari dia berdiri di pintu sampai duduk: 25 daripada 32 tembakan. GTA mematikan kolisi dia masa tu; SA-MP PC menghidupkannya semula semasa peluru dikira | semua kena (pintu #171) |
+| J36 | **Peluru kita ke pemain yang menumpang** kenderaan / objek bergerak (semua server) | tembus: kod kita mematikan kolisi dia | kena (pistol, drive-by, sniper) |
+| J37 | Pemain mati semasa menumpang | mayat tergantung di udara, kenderaan terus pergi | mayat atas kenderaan / tanah |
+
+Disemak dan **betul**: 48 fungsi server yang `mc_test.pwn` tak panggil, dijalankan atas server open.mp sebenar (RPC sampai + kesan betul dalam log);
+`DisableRemoteVehicleCollisions` atas fizik kereta GTA sebenar.
+
+Yang masih tinggal dari SA-MP asli: **`docs/KAJIAN_LUAR.md` A (K1-K8, kajian 24 Dis 08:53; K9 ghost mode siap 26 Dis)**: kata laluan server awam, rangkaian IPv6 sahaja, numpad, sorok chat, huruf bukan
 Barat, pengawal Bluetooth, 0.3.DL, pautan `samp://`. Juga C5 pelayar senarai server dalam app (pilihan, tanya user), dan data yang user perlu letak (`SCRIPT.osw`, `gtaweap3.ttf`).
 
 ## K. Kajian bug luar + permainan rawak (24 Dis 2026)
