@@ -12,8 +12,8 @@ yes | "$manager/sdkmanager" --licenses > /dev/null 2>&1 || true
 echo no | "$manager/avdmanager" create avd --force -n mc -k "$image" > /dev/null
 home=${ANDROID_AVD_HOME:-$HOME/.android/avd}
 [ -d "$home/mc.avd" ] || home=$(dirname "$(find "$HOME" -maxdepth 5 -type d -name mc.avd | head -1)")
-cat >> "$home/mc.avd/config.ini" <<C
-hw.lcd.width=${size%x*}
+# satu nilai setiap kunci: emulator baca yang pertama
+settings="hw.lcd.width=${size%x*}
 hw.lcd.height=${size#*x}
 hw.lcd.density=$dpi
 hw.ramSize=4096
@@ -23,14 +23,18 @@ hw.gpu.mode=swiftshader_indirect
 hw.keyboard=no
 hw.mainKeys=no
 disk.dataPartition.size=8G
-vm.heapSize=512
-C
+vm.heapSize=512"
+while IFS='=' read -r key value; do
+  sed -i "/^${key//./\\.} *=/d" "$home/mc.avd/config.ini"
+  echo "$key=$value" >> "$home/mc.avd/config.ini"
+done <<< "$settings"
 nohup "$sdk/emulator/emulator" -avd mc -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none \
   -gpu swiftshader_indirect -netdelay none -netspeed full > emulator.log 2>&1 &
 adb=$sdk/platform-tools/adb
-timeout 120 "$adb" wait-for-device
-for _ in $(seq 180); do [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
-[ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { tail -40 emulator.log; exit 1; }
+booted() { [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
+timeout 240 "$adb" wait-for-device || true
+for _ in $(seq 180); do booted && break; pgrep -f "avd mc" > /dev/null || break; sleep 2; done
+booted || { echo "the emulator did not start:"; tail -60 emulator.log; ls -la /dev/kvm; cat "$home/mc.avd/config.ini"; exit 1; }
 "$adb" root > /dev/null || true
 sleep 3
 "$adb" wait-for-device
