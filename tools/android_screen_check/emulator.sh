@@ -9,9 +9,10 @@ sdk=${ANDROID_HOME:?}
 manager=$sdk/cmdline-tools/latest/bin
 yes | "$manager/sdkmanager" --licenses > /dev/null 2>&1 || true
 "$manager/sdkmanager" --install "$image" emulator platform-tools > /dev/null
+export ANDROID_AVD_HOME=$HOME/.android/avd  # avdmanager dan emulator mesti setuju tempatnya
+home=$ANDROID_AVD_HOME
+mkdir -p "$home"
 echo no | "$manager/avdmanager" create avd --force -n mc -k "$image" > /dev/null
-home=${ANDROID_AVD_HOME:-$HOME/.android/avd}
-[ -d "$home/mc.avd" ] || home=$(dirname "$(find "$HOME" -maxdepth 5 -type d -name mc.avd | head -1)")
 # satu nilai setiap kunci: emulator baca yang pertama
 settings="hw.lcd.width=${size%x*}
 hw.lcd.height=${size#*x}
