@@ -190,6 +190,21 @@ def launcher(folder, options):
     return page
 
 
+def data_sizes():
+    """Jumlah muat turun setiap jenis tekstur. Hanya angka dicetak: manifest ada alamat dan kata laluan server."""
+    try:
+        files = json.load(urllib.request.urlopen("https://malaycity.com/mobile/manifest.php", timeout=30))["files"]
+    except Exception as e:
+        say(f"manifest not read: {type(e).__name__}")
+        return
+    sums = {}
+    for f in files:
+        kind = next((t for t in ("dxt", "etc", "pvr") if f".{t}." in f["path"].lower()), "other")
+        sums[kind] = sums.get(kind, 0) + f["size"] / 1048576
+    always = sum(f["size"] for f in files if ".pvr." in f["path"].lower() and re.match(r"texdb/(menu|player|playerhi)/", f["path"].lower())) / 1048576
+    say("game data: " + ", ".join(f"{k} {v:.0f} MB" for k, v in sorted(sums.items())) + f", PVR every phone needs {always:.0f} MB, all {sum(sums.values()):.0f} MB")
+
+
 def download(folder, page):
     say("download screen: " + str(page.js("$('dlStat').textContent")))
     time.sleep(8)
@@ -372,6 +387,7 @@ def main():
     if not check("Success" in result, f"the APK installs as {abi}", result[-300:]):
         return 1
     adb("logcat", "-c")
+    data_sizes()
     try:
         page = launcher(folder, options)
         if page:
@@ -382,7 +398,7 @@ def main():
                     time.sleep(6)
                     picture(folder, "02_download")
                     say("download: " + str(page.js("$('dlStat').textContent")))
-                    page.js("goMain()")
+                    page.js("S.dlActive=false;goMain()")  # skrin utama tanpa menunggu 2.6 GB
         if page:
             launcher_screens(folder, page)
             if "--data" in options:
@@ -402,10 +418,13 @@ def report():
             print(f"---- {name}: {len(lines)} lines", flush=True)
             print("\n".join(lines if len(lines) < 500 else lines[:260] + ["..."] + lines[-240:]), flush=True)
     logcat = adb("logcat", "-d", "-v", "time", timeout=120).splitlines()
-    wanted = re.compile(r"AndroidRuntime|FATAL|F/libc|F/DEBUG|ActivityTaskManager.*malaycity|ActivityManager.*malaycity|linker|SDL|berberis|ndk_translation", re.I)
+    wanted = re.compile(r"AndroidRuntime\(|FATAL|F/libc|F/DEBUG|ActivityTaskManager.*malaycity|ActivityManager.*malaycity|linker|SDL|berberis|ndk_translation", re.I)
     lines = [l for l in logcat if wanted.search(l)]
     print(f"---- logcat: {len(lines)} of {len(logcat)} lines", flush=True)
     print("\n".join(l[:300] for l in lines[-200:]), flush=True)
+    if not logcat:
+        emulator = pathlib.Path("emulator.log")
+        print("---- the emulator is gone, emulator.log:\n" + "\n".join(emulator.read_text(errors="replace").splitlines()[-60:]) if emulator.exists() else "", flush=True)
 
 
 if __name__ == "__main__":
