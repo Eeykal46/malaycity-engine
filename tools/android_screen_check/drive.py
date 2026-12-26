@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Python 3, tools/android_screen_check/drive.py: main app Android sebenar dalam emulator, langkah demi langkah macam pemain.
 
-    python3 tools/android_screen_check/drive.py <MALAYCITY.apk> <abi> <folder gambar> [--data] [--old-webview] [--server <server.log>]
+    python3 tools/android_screen_check/drive.py <MALAYCITY.apk> <abi> <folder gambar> [--data] [--server <server.log>] [--cutout] [--old-webview]
 
 Tanpa --data: pasang app, buka launcher, semak halaman + tetapan + papan kekunci + butang Back. Dengan --data: launcher muat turun
 semua fail (2.6 GB dari hosting, jadi jangan selalu), kemudian PLAY ke server ujian di mesin ni (10.0.2.2:7777), pilih kelas, jalan,
@@ -25,6 +25,8 @@ from PIL import Image
 APP = "com.eeykal46.malaycity"
 FILES = f"/sdcard/Android/data/{APP}/files"
 OPEN = f"monkey -p {APP} -c android.intent.category.LAUNCHER 1"  # macam tekan ikon app
+SPAWN_SPOT = ("(()=>{const b=[...document.querySelectorAll('#spw *')].find(e=>/^\\s*SPAWN\\s*$/i.test(e.textContent)&&e.children.length===0);if(!b)return null;"
+              "const r=b.getBoundingClientRect(),k=devicePixelRatio*visualViewport.scale;return[(r.left+r.width/2)*k,(r.top+r.height/2)*k]})()")
 START = time.time()
 failed = []
 
@@ -135,6 +137,51 @@ def touch(page, selector, what):
     return True
 
 
+class Fingers:
+    """Beberapa jari serentak: acara ditulis terus ke peranti sentuh emulator (perlu root). input tap / swipe satu jari sahaja."""
+
+    def __init__(self, size):
+        self.w, self.h = size
+        listing = shell("getevent -pl")
+        found = re.search(r"add device \d+: (\S+)\n\s+name:\s+\"virtio_input_multi_touch_1\"(.*?)(?=add device|\Z)", listing, re.S) \
+            or re.search(r"add device \d+: (\S+)\n\s+name:\s+\"[^\"]*\"((?:(?!add device).)*?ABS_MT_POSITION_X.*?)(?=add device|\Z)", listing, re.S)
+        self.device = found.group(1) if found else None
+        top = re.search(r"ABS_MT_POSITION_X.*?max (\d+)", found.group(2)) if found else None
+        self.max = int(top.group(1)) if top else 32767
+        turned = re.search(r"mCurrentRotation=ROTATION_(\d+)|mRotation=(?:ROTATION_)?(\d)", shell("dumpsys window displays"))
+        self.rotation = {"90": 1, "270": 3, "1": 1, "3": 3}.get(next((g for g in turned.groups() if g), "1") if turned else "1", 1)
+        say(f"touch device {self.device}, max {self.max}, rotation {self.rotation}")
+
+    def raw(self, x, y):
+        fx, fy = x / self.w, y / self.h
+        rx, ry = (1 - fy, fx) if self.rotation == 1 else (fy, 1 - fx)
+        return round(rx * self.max), round(ry * self.max)
+
+    def send(self, *steps):
+        """steps: ("down", jari, x, y), ("move", jari, x, y), ("up", jari), ("wait", saat)."""
+        lines, held = [], 0
+        for step in steps:
+            if step[0] == "wait":
+                lines.append(f"sleep {step[1]}")
+                continue
+            lines.append(f"sendevent {self.device} 3 47 {step[1]}")
+            if step[0] == "up":
+                lines.append(f"sendevent {self.device} 3 57 4294967295")
+                held -= 1
+                if held == 0:
+                    lines.append(f"sendevent {self.device} 1 330 0")
+            else:
+                if step[0] == "down":
+                    lines.append(f"sendevent {self.device} 3 57 {100 + step[1]}")
+                    held += 1
+                    if held == 1:
+                        lines.append(f"sendevent {self.device} 1 330 1")
+                x, y = self.raw(step[2], step[3])
+                lines += [f"sendevent {self.device} 3 53 {x}", f"sendevent {self.device} 3 54 {y}", f"sendevent {self.device} 3 58 1024"]
+            lines.append(f"sendevent {self.device} 0 0 0")
+        return shell("; ".join(lines), timeout=120)
+
+
 def picture(folder, name, width=720):
     raw = adb("exec-out", "screencap", "-p", binary=True, timeout=90)
     try:
@@ -183,6 +230,9 @@ def launcher(folder, options):
     say("page: " + str(page.js("JSON.stringify({w:innerWidth,h:innerHeight,ratio:devicePixelRatio,pad:getComputedStyle(document.documentElement)"
                                ".getPropertyValue('--pad'),padr:getComputedStyle(document.documentElement).getPropertyValue('--padr'),agent:"
                                "navigator.userAgent.match(/Chrome.[0-9.]+/)[0],version:$('ver').textContent})")))
+    if "--cutout" in options:
+        pads = page.js("[getComputedStyle(document.documentElement).getPropertyValue('--pad'),getComputedStyle(document.documentElement).getPropertyValue('--padr')].join()")
+        check(any(float(p.replace("px", "") or 0) > 18.5 for p in str(pads).split(",")), "the launcher keeps out of the cutout", str(pads))
     fonts = page.js("document.fonts.ready.then(()=>[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family).join(','))")
     check("Tektur" in (fonts or "") and "Mono" in (fonts or ""), "launcher fonts load", str(fonts))
     screen = wait("the first screen after the intro", lambda: page.js("['sMain','sDl'].includes(S.screen)&&S.screen"), 90)
@@ -291,8 +341,10 @@ def play(folder, page, options, server_log):
     check(ready, "class selection is shown")
     say("in-game page: " + str(ui.js("JSON.stringify({w:innerWidth,h:innerHeight,ratio:devicePixelRatio,scale:visualViewport.scale,el:getComputedStyle(document."
                                      "documentElement).getPropertyValue('--el'),er:getComputedStyle(document.documentElement).getPropertyValue('--er')})")))
-    spawn = ui.js("(()=>{const b=[...document.querySelectorAll('#spw *')].find(e=>/^\\s*SPAWN\\s*$/i.test(e.textContent)&&e.children.length===0);"
-                  "if(!b)return null;const r=b.getBoundingClientRect(),k=devicePixelRatio*visualViewport.scale;return[(r.left+r.width/2)*k,(r.top+r.height/2)*k]})()")
+    if "--cutout" in options:
+        edge = ui.js("[getComputedStyle(document.documentElement).getPropertyValue('--el'),getComputedStyle(document.documentElement).getPropertyValue('--er')].join()")
+        check(any(float(p.replace("px", "") or 0) > 1 for p in str(edge).split(",")), "the in-game interface keeps out of the cutout", str(edge))
+    spawn = ui.js(SPAWN_SPOT)
     if check(spawn, "SPAWN button found"):
         tap(*spawn)
     spawned = wait("the spawn", lambda: ui.js("document.getElementById('spw').classList.contains('hide')"), 60)
@@ -302,13 +354,58 @@ def play(folder, page, options, server_log):
     say(str(log_line("status:", 30)))
     size = Image.open(folder / "08_spawned.png").size
 
-    # jari kiri tolak kayu bedik, dan pada masa yang sama jari kanan buka chat
     in_game(folder, ui, size, server_log)
     leave_and_return(folder, ui, server_log)
+    killed_and_played_again(folder, options)
     say("typing /q")
     chat(ui, "/q")
     check(wait("the app to close", lambda: not alive(), 30), "/q closes the app")
     check("no such file" in shell(f"ls {FILES}/crash.txt").lower(), "no crash report was written")
+    crash_report()
+
+
+def in_game_again(ui):
+    """Tunggu pilih kelas, SPAWN, tunggu dalam dunia."""
+    wait("the class selection", lambda: ui.js("!document.getElementById('spw').classList.contains('hide')"), 900, 5)
+    time.sleep(3)
+    spot = ui.js(SPAWN_SPOT)
+    if spot:
+        tap(*spot)
+    done = wait("the spawn", lambda: ui.js("document.getElementById('spw').classList.contains('hide')"), 60)
+    time.sleep(10)
+    return done
+
+
+def killed_and_played_again(folder, options):
+    """Android tutup app yang ditinggalkan (memori). Buka semula: launcher, bukan game yang rosak; PLAY mesti jalan lagi."""
+    shell("input keyevent HOME")
+    time.sleep(4)
+    shell(f"kill -9 $(pidof {APP})")
+    time.sleep(3)
+    shell(OPEN)
+    wait("the launcher", lambda: "LauncherActivity" in top_activity(), 30)
+    page = Page("launcher/index.html")
+    main = wait("the main screen", lambda: page.js("S.screen==='sMain'"), 120, 2)
+    picture(folder, "16_after_kill")
+    if not check(main, "after Android closed the game in the background, the launcher opens", top_activity()):
+        return
+    touch(page, "#btnPlay", "PLAY after the kill")
+    opened = wait("the game activity", lambda: "GameActivity" in top_activity(), 90, 2)
+    page.close()
+    check(opened and log_line("first frame displayed", 300), "PLAY works again")
+    check(in_game_again(Page("mcui/index.html")), "joined and spawned again")
+    picture(folder, "17_played_again")
+
+
+def crash_report():
+    """Crash C++ sebenar (isyarat dari luar): crash.txt mesti ada nama fungsi."""
+    shell(f"am start -W -n {APP}/.launcher.LauncherActivity --ez any_webview true")
+    time.sleep(12)
+    shell(f"kill -SEGV $(pidof {APP})")
+    time.sleep(8)
+    text = log_text("crash.txt")
+    check("CRASH SIGSEGV" in text, "a native crash writes crash.txt", text[:200])
+    say("crash.txt: " + " | ".join(text.splitlines()[:14])[:1500])
 
 
 def chat(ui, text):
@@ -321,6 +418,15 @@ def chat(ui, text):
     shell("input keyevent ENTER")
     time.sleep(1)
     return typed
+
+
+def position(ui):
+    """Kedudukan pemain seperti server nampak (/pos jawab satu baris chat)."""
+    chat(ui, "/pos")
+    time.sleep(2.5)
+    line = ui.js("[...document.querySelectorAll('#ch .l')].map(e=>e.textContent).reverse().find(t=>t.includes('position:'))||''") or ""
+    found = re.findall(r"-?\d+\.\d+", line.split("position:")[-1])
+    return tuple(map(float, found[:3])) if len(found) >= 3 else None
 
 
 def server_text(server_log):
@@ -347,10 +453,41 @@ def in_game(folder, ui, size, server_log):
         time.sleep(1)
         shell("input keyevent BACK")
         check(wait("the chat bar to close", lambda: ui.js("document.getElementById('cb').classList.contains('hide')"), 10), "Back closes the chat")
-    # jalan ke depan dengan kayu bedik kiri
-    shell(f"input swipe {round(w * .14)} {round(h * .72)} {round(w * .14)} {round(h * .45)} 6000", timeout=90)
+    # jalan ke depan dengan kayu bedik kiri; pada masa yang sama jari kedua buka chat (setiap jari milik tempat ia mula menyentuh)
+    before = position(ui)
+    fingers = Fingers(size)
+    stick = (w * .14, h * .72)
+    if fingers.device and spot:
+        fingers.send(("down", 0, *stick), ("move", 0, stick[0], stick[1] - h * .12), ("move", 0, stick[0], stick[1] - h * .24), ("wait", 4),
+                     ("down", 1, *spot), ("wait", 0.15), ("up", 1), ("wait", 3), ("up", 0))
+        check(ui.js("!document.getElementById('cb').classList.contains('hide')"), "a second finger opens the chat while the first one walks")
+        picture(folder, "11_two_fingers")
+        shell("input keyevent BACK")
+        time.sleep(1)
+        ui.js("MC.back()")
+    after = position(ui)
+    moved = sum((a - b) ** 2 for a, b in zip(after, before)) ** .5 if before and after else 0
+    check(moved > 1.5, "the left stick walks", f"{before} -> {after}")
+    say(f"walked {moved:.1f} m")
+    # dialog + textdraw dari server
+    chat(ui, "/s10")
+    shown = wait("a dialog", lambda: ui.js("!document.getElementById('dl').classList.contains('hide')"), 30)
     time.sleep(1)
-    picture(folder, "11_walked")
+    picture(folder, "11b_dialog")
+    if check(shown, "a server dialog opens"):
+        ok = ui.js("(()=>{const r=document.getElementById('dlB1').getBoundingClientRect(),k=devicePixelRatio*visualViewport.scale;return[(r.left+r.width/2)*k,(r.top+r.height/2)*k]})()")
+        title = ui.js("document.getElementById('dlTag').textContent")
+        tap(*ok)
+        check(wait("the answer", lambda: ui.js("document.getElementById('dlTag').textContent") != title
+                   or ui.js("document.getElementById('dl').classList.contains('hide')"), 20), "a touch on OK answers the dialog")
+    for _ in range(8):  # baki dialog urutan /s10
+        time.sleep(2)
+        if ui.js("!document.getElementById('dl').classList.contains('hide')"):
+            shell("input keyevent BACK")
+    chat(ui, "/s11a")
+    time.sleep(9)
+    picture(folder, "11c_textdraw")
+    time.sleep(20)
     # Back tanpa panel = menu jeda GTA; Back sekali lagi = balik ke game
     shell("input keyevent BACK")
     time.sleep(6)
@@ -387,6 +524,10 @@ def main():
     if not check("Success" in result, f"the APK installs as {abi}", result[-300:]):
         return 1
     adb("logcat", "-c")
+    if "--cutout" in options:
+        say("cutout: " + shell("cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.tall").strip()
+            + shell("dumpsys display | grep -m1 -o 'DisplayCutout{insets=Rect([^)]*)'").strip())
+        time.sleep(3)
     data_sizes()
     try:
         page = launcher(folder, options)

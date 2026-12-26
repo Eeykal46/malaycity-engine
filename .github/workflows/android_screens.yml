@@ -23,6 +23,10 @@ on:
       dpi:
         description: "Screen density"
         default: "240"
+      cutout:
+        description: "Emulate a camera cutout"
+        type: boolean
+        default: false
       data:
         description: "Download the game data (2.6 GB from the hosting) and play"
         type: boolean
@@ -72,11 +76,13 @@ jobs:
           ABI: ${{ inputs.abi }}
           API: ${{ inputs.api }}
           DATA: ${{ inputs.data }}
+          CUTOUT: ${{ inputs.cutout }}
         run: |
           python3 -m venv "$RUNNER_TEMP/py" && "$RUNNER_TEMP/py/bin/pip" install --quiet websocket-client pillow
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           options=()
           if [ "$DATA" = true ]; then options+=(--data --server "$RUNNER_TEMP/server/server.log"); fi
+          if [ "$CUTOUT" = true ]; then options+=(--cutout); fi
           if [ "$API" -lt 31 ]; then options+=(--old-webview); fi
           "$RUNNER_TEMP/py/bin/python" tools/android_screen_check/drive.py app.apk "$ABI" "$RUNNER_TEMP/pictures" "${options[@]}"
 
