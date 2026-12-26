@@ -15,6 +15,8 @@ PAWN bila ada server.
 
 ## SAMBUNG DI SINI
 
+- **Android 32-bit + 64-bit (F5, 27 Dis 2026)**: lajur Android ditukar `belum` -> `siap` untuk setiap baris yang iOS dah `siap`: kod `mc/samp` yang sama, kini
+  dibina dan dimainkan dalam emulator setiap ABI (`tools/android_screen_check`). `diuji` hanya bila user uji di telefon Android.
 - **16 Dis 2026 semakan liputan**: semua 154 RPC + 12 paket dalam open.mp `Shared/NetCode` (166 id) ada baris dalam
   senarai ni, kecuali 181 RequestDFF / 182 RequestTXD / 184 FinishDownload (+ 179 / 183 / 185, muat turun model kustom
   0.3.DL): "Tak berkenaan" sebab server MALAYCITY 0.3.7. Kalau server pakai open.mp + model kustom, tambah fasa 0.3.DL.
@@ -269,48 +271,48 @@ PAWN bila ada server.
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| — | Kod `mc/samp/core` + `mc/samp/game_mobile` dalam build | asas | diuji | belum | belum | belum |
-| — | Suis SA-MP ON/OFF dalam tetapan launcher (lalai ON) | asas | diuji | belum | belum | belum |
-| — | Fail `SAMP/`: main.scm, script.img, gta.dat, peds.ide, vehicles.ide, handling.cfg, weapon.dat; fail lain dari folder data dulu (macam client lama) | asas | diuji | belum | belum | belum |
-| — | Arkib `texdb/SAMP.IMG` + `SAMPCOL.IMG`, pangkalan tekstur `samp` | asas | diuji | belum | belum | belum |
-| — | Pintu setiap frame (`CGame::Process`) | asas | diuji | belum | belum | belum |
-| — | Pintu lukis 2D (`Render2dStuff`) + teks status SA-MP | asas | diuji | belum | belum | belum |
-| — | Pintu terus mula game dari menu utama | asas | diuji | belum | belum | belum |
-| — | Pintu halang Start Game (menu jeda) | asas | diuji | belum | belum | belum |
-| — | Pintu halang simpanan jeda (`SaveGameForPause`) | asas | diuji | belum | belum | belum |
-| — | Matikan single player: 14 fungsi ikut `patches.cpp` app lama | asas | diuji (10/14; 4 kesan roda bila ada kenderaan) | belum | belum | belum |
-| — | Had stor model GTA (pintu data `mc_model_limits.h`): ped 1000, atomik 20000, kenderaan 600; data `SAMP/` lebih had asal | asas | diuji | belum | belum | belum |
-| — | Pool ColModel 10150 → 50000 bila SA-MP ON (pintu #23 `mc_samp_enlarge_pool`): kolisi objek SA-MP `SAMPCOL.IMG` (crash 0x0 uji 9 Dis 23:15) | asas | diuji | belum | belum | belum |
-| — | Peta terbuka penuh (`CTheZones`) | asas | diuji | belum | belum | belum |
-| — | Crash yang pemain SA-MP / GTA laporkan di luar + permainan rawak (pintu #157 sampai #167, nod sektor 100000, `docs/KAJIAN_BUG.md`) | asas | siap | belum | belum | belum |
-| — | `ScriptCommand` lewat `CRunningScript` (tanpa alamat) | asas | diuji | belum | belum | belum |
-| — | Log `[SAMP]` dalam log.txt | asas | diuji | belum | belum | belum |
-| — | WebView lutsinar mcui (WKWebView) + jambatan `mcNative` / `MC.recv` | asas | diuji | belum | belum | belum |
-| — | CI compile skrip PAWN jadi `.amx` | asas | siap | belum | belum | belum |
-| — | Sorok lapisan mcui bila menu GTA (jeda, peta, tetapan) terbuka (`mc_ui_show`) | asas | diuji (log) | belum | belum | belum |
-| — | Cache muat GTA ikut mod: SA-MP ON guna `mc_cache/samp_minfo.bin` + `samp_cinfo.bin`, cop data buang cache lapuk (`platform/shared/cache`) | asas | diuji | belum | belum | belum |
+| — | Kod `mc/samp/core` + `mc/samp/game_mobile` dalam build | asas | diuji | siap | siap | belum |
+| — | Suis SA-MP ON/OFF dalam tetapan launcher (lalai ON) | asas | diuji | siap | siap | belum |
+| — | Fail `SAMP/`: main.scm, script.img, gta.dat, peds.ide, vehicles.ide, handling.cfg, weapon.dat; fail lain dari folder data dulu (macam client lama) | asas | diuji | siap | siap | belum |
+| — | Arkib `texdb/SAMP.IMG` + `SAMPCOL.IMG`, pangkalan tekstur `samp` | asas | diuji | siap | siap | belum |
+| — | Pintu setiap frame (`CGame::Process`) | asas | diuji | siap | siap | belum |
+| — | Pintu lukis 2D (`Render2dStuff`) + teks status SA-MP | asas | diuji | siap | siap | belum |
+| — | Pintu terus mula game dari menu utama | asas | diuji | siap | siap | belum |
+| — | Pintu halang Start Game (menu jeda) | asas | diuji | siap | siap | belum |
+| — | Pintu halang simpanan jeda (`SaveGameForPause`) | asas | diuji | siap | siap | belum |
+| — | Matikan single player: 14 fungsi ikut `patches.cpp` app lama | asas | diuji (10/14; 4 kesan roda bila ada kenderaan) | siap | siap | belum |
+| — | Had stor model GTA (pintu data `mc_model_limits.h`): ped 1000, atomik 20000, kenderaan 600; data `SAMP/` lebih had asal | asas | diuji | siap | siap | belum |
+| — | Pool ColModel 10150 → 50000 bila SA-MP ON (pintu #23 `mc_samp_enlarge_pool`): kolisi objek SA-MP `SAMPCOL.IMG` (crash 0x0 uji 9 Dis 23:15) | asas | diuji | siap | siap | belum |
+| — | Peta terbuka penuh (`CTheZones`) | asas | diuji | siap | siap | belum |
+| — | Crash yang pemain SA-MP / GTA laporkan di luar + permainan rawak (pintu #157 sampai #167, nod sektor 100000, `docs/KAJIAN_BUG.md`) | asas | siap | siap | siap | belum |
+| — | `ScriptCommand` lewat `CRunningScript` (tanpa alamat) | asas | diuji | siap | siap | belum |
+| — | Log `[SAMP]` dalam log.txt | asas | diuji | siap | siap | belum |
+| — | WebView lutsinar mcui (WKWebView) + jambatan `mcNative` / `MC.recv` | asas | diuji | siap | siap | belum |
+| — | CI compile skrip PAWN jadi `.amx` | asas | siap | siap | siap | belum |
+| — | Sorok lapisan mcui bila menu GTA (jeda, peta, tetapan) terbuka (`mc_ui_show`) | asas | diuji (log) | siap | siap | belum |
+| — | Cache muat GTA ikut mod: SA-MP ON guna `mc_cache/samp_minfo.bin` + `samp_cinfo.bin`, cop data buang cache lapuk (`platform/shared/cache`) | asas | diuji | siap | siap | belum |
 
 ## S1 Sambung (12, + 5 asas)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 139 | PlayerInit | RPC server → client | siap | belum | belum | belum |
-| 130 | ConnectionRejected (SA-MP) | RPC server → client | siap | belum | belum | belum |
-| 137 | PlayerJoin | RPC server → client | siap | belum | belum | belum |
-| 138 | PlayerQuit | RPC server → client | siap | belum | belum | belum |
-| 40 | PlayerClose | RPC server → client | siap | belum | belum | belum |
-| 60 | SendGameTimeUpdate | RPC server → client | siap | belum | belum | belum |
-| 94 | SetPlayerWorldTime | RPC server → client | siap | belum | belum | belum |
-| 103 | ClientCheck | RPC server → client | siap | belum | belum | belum |
-| 155 | SendPlayerScoresAndPings | RPC server → client | siap | belum | belum | belum |
-| 25 | ClientJoin (sambung) | RPC client → server | siap | belum | belum | belum |
-| 103 | OnClientCheckResponse | RPC client → server | siap | belum | belum | belum |
-| 155 | minta skor & ping | RPC client → server | siap | belum | belum | belum |
-| — | RakNet edisi RakSAMP (`mc/samp/vendor/raknet`) + kunci auth 0.3.7 (diuji 5 pasangan jadual server) | asas | siap | belum | belum | belum |
-| — | Cari server dalam WiFi yang sama (query SA-MP unicast, `lan_search.cpp`) ganti medan host:port | asas | siap | belum | belum | belum |
-| — | Sambung semula bila sambungan putus (app kembali dari latar belakang) + kad mcui / pulau / papan skor | asas | siap | belum | belum | belum |
-| — | Status sambungan dalam pulau (`cst`: searching / no WiFi / allow local network / server offline / connecting / joining / connected) ganti kad tengah | asas | siap (lulus CI notis) | belum | belum | belum |
-| — | Pulau notis gaya launcher (kotak sudut potong, bingkai merah, spin/dot) + semua notis English (user pilih 10 Dis) | asas | siap | belum | belum | belum |
+| 139 | PlayerInit | RPC server → client | siap | siap | siap | belum |
+| 130 | ConnectionRejected (SA-MP) | RPC server → client | siap | siap | siap | belum |
+| 137 | PlayerJoin | RPC server → client | siap | siap | siap | belum |
+| 138 | PlayerQuit | RPC server → client | siap | siap | siap | belum |
+| 40 | PlayerClose | RPC server → client | siap | siap | siap | belum |
+| 60 | SendGameTimeUpdate | RPC server → client | siap | siap | siap | belum |
+| 94 | SetPlayerWorldTime | RPC server → client | siap | siap | siap | belum |
+| 103 | ClientCheck | RPC server → client | siap | siap | siap | belum |
+| 155 | SendPlayerScoresAndPings | RPC server → client | siap | siap | siap | belum |
+| 25 | ClientJoin (sambung) | RPC client → server | siap | siap | siap | belum |
+| 103 | OnClientCheckResponse | RPC client → server | siap | siap | siap | belum |
+| 155 | minta skor & ping | RPC client → server | siap | siap | siap | belum |
+| — | RakNet edisi RakSAMP (`mc/samp/vendor/raknet`) + kunci auth 0.3.7 (diuji 5 pasangan jadual server) | asas | siap | siap | siap | belum |
+| — | Cari server dalam WiFi yang sama (query SA-MP unicast, `lan_search.cpp`) ganti medan host:port | asas | siap | siap | siap | belum |
+| — | Sambung semula bila sambungan putus (app kembali dari latar belakang) + kad mcui / pulau / papan skor | asas | siap | siap | siap | belum |
+| — | Status sambungan dalam pulau (`cst`: searching / no WiFi / allow local network / server offline / connecting / joining / connected) ganti kad tengah | asas | siap (lulus CI notis) | siap | siap | belum |
+| — | Pulau notis gaya launcher (kotak sudut potong, bingkai merah, spin/dot) + semua notis English (user pilih 10 Dis) | asas | siap | siap | siap | belum |
 
 ## S2 Spawn + pemain sendiri (25)
 
@@ -320,31 +322,31 @@ server). Uji iPhone: `mc/samp/test/S2_PANDUAN.md`. Pintu data `CWorld::Players` 
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 128 | PlayerRequestClass / PlayerRequestClassResponse | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 129 | PlayerRequestSpawnResponse / ImmediatelySpawnPlayer (SpawnPlayer) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 68 | SetSpawnInfo | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 74 | ForcePlayerClassSelection (berkesan lepas mati) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 12 | SetPlayerPosition (kolisi tujuan dimuat dulu; dalam kenderaan = keluar serta-merta S6a) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 13 | SetPlayerPositionFindZ (kolisi dimuat dulu; tanah tak jumpa = z server) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 19 | SetPlayerFacingAngle | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 153 | SetPlayerSkin (pemain sendiri; pemain lain S3, lulus CI 13 Dis) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 156 | SetPlayerInterior | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 15 | TogglePlayerControllable | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 14 | SetPlayerHealth | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 66 | SetPlayerArmour | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 157 | SetPlayerCameraPosition (dari S16) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 158 | SetPlayerCameraLookAt (dari S16) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 162 | SetPlayerCameraBehindPlayer (dari S16) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 128 | OnPlayerRequestClass | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 129 | OnPlayerRequestSpawn | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 52 | OnPlayerSpawn (RequestSpawn/Spawn) | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 118 | OnPlayerInteriorChange | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 53 | OnPlayerDeath asas: sebab lemas/jatuh/lain, pembunuh tiada (dari S9; pembunuh S9) | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| — | Skrin muat bila tak tersambung (kamera atas LS, ped disimpan, HUD + butang kawalan sorok) | asas | siap (lulus CI) | belum | belum | belum |
-| — | Skrin pilih kelas mcui A2 gaya launcher (pulau kelas + skin, butang < SPAWN >, notis Spawn denied) | asas | siap (lulus CI) | belum | belum | belum |
-| — | Spawn semula lepas mati (titik hidup semula = tempat spawn) / pilih kelas semula | asas | siap (lulus CI) | belum | belum | belum |
-| — | Senjata spawn (model dimuat dulu, senjata pertama dipegang) | asas | siap (lulus CI) | belum | belum | belum |
-| — | UsePlayerPedAnims (InitGame jalan CJ) masa tukar skin | asas | siap (lulus CI) | belum | belum | belum |
+| 128 | PlayerRequestClass / PlayerRequestClassResponse | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 129 | PlayerRequestSpawnResponse / ImmediatelySpawnPlayer (SpawnPlayer) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 68 | SetSpawnInfo | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 74 | ForcePlayerClassSelection (berkesan lepas mati) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 12 | SetPlayerPosition (kolisi tujuan dimuat dulu; dalam kenderaan = keluar serta-merta S6a) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 13 | SetPlayerPositionFindZ (kolisi dimuat dulu; tanah tak jumpa = z server) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 19 | SetPlayerFacingAngle | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 153 | SetPlayerSkin (pemain sendiri; pemain lain S3, lulus CI 13 Dis) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 156 | SetPlayerInterior | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 15 | TogglePlayerControllable | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 14 | SetPlayerHealth | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 66 | SetPlayerArmour | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 157 | SetPlayerCameraPosition (dari S16) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 158 | SetPlayerCameraLookAt (dari S16) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 162 | SetPlayerCameraBehindPlayer (dari S16) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 128 | OnPlayerRequestClass | RPC client → server | siap (lulus CI) | siap | siap | belum |
+| 129 | OnPlayerRequestSpawn | RPC client → server | siap (lulus CI) | siap | siap | belum |
+| 52 | OnPlayerSpawn (RequestSpawn/Spawn) | RPC client → server | siap (lulus CI) | siap | siap | belum |
+| 118 | OnPlayerInteriorChange | RPC client → server | siap (lulus CI) | siap | siap | belum |
+| 53 | OnPlayerDeath asas: sebab lemas/jatuh/lain, pembunuh tiada (dari S9; pembunuh S9) | RPC client → server | siap (lulus CI) | siap | siap | belum |
+| — | Skrin muat bila tak tersambung (kamera atas LS, ped disimpan, HUD + butang kawalan sorok) | asas | siap (lulus CI) | siap | siap | belum |
+| — | Skrin pilih kelas mcui A2 gaya launcher (pulau kelas + skin, butang < SPAWN >, notis Spawn denied) | asas | siap (lulus CI) | siap | siap | belum |
+| — | Spawn semula lepas mati (titik hidup semula = tempat spawn) / pilih kelas semula | asas | siap (lulus CI) | siap | siap | belum |
+| — | Senjata spawn (model dimuat dulu, senjata pertama dipegang) | asas | siap (lulus CI) | siap | siap | belum |
+| — | UsePlayerPedAnims (InitGame jalan CJ) masa tukar skin | asas | siap (lulus CI) | siap | siap | belum |
 
 ## S3 Jalan kaki + pemain lain (13)
 
@@ -354,19 +356,19 @@ iOS build lulus. Uji iPhone: `mc/samp/test/S3_PANDUAN.md`.
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 32 | PlayerStreamIn (ped pemain lain dicipta: skin, kedudukan, sudut, warna, pasukan) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 163 | PlayerStreamOut | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 11 | SetPlayerName | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 72 | SetPlayerColor (warna blip; alfa 0 = blip disorok) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 80 | ShowPlayerNameTagForPlayer (disimpan; nametag dilukis bila gaya dipilih) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 69 | SetPlayerTeam | RPC server → client | siap (lulus CI) | belum | belum | belum |
+| 32 | PlayerStreamIn (ped pemain lain dicipta: skin, kedudukan, sudut, warna, pasukan) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 163 | PlayerStreamOut | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 11 | SetPlayerName | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 72 | SetPlayerColor (warna blip; alfa 0 = blip disorok) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 80 | ShowPlayerNameTagForPlayer (disimpan; nametag dilukis bila gaya dipilih) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 69 | SetPlayerTeam | RPC server → client | siap (lulus CI) | siap | siap | belum |
 | 48 | SetPlayerVirtualWorld (server 0.3.7 tak hantar, RPC 0.3.DL; kesan = StreamOut/In, lulus CI) | RPC server → client | tak berkenaan (0.3.7) | tak berkenaan | tak berkenaan | tak berkenaan |
-| 207 | On-foot (hantar 68 bait kadar client lama; terima: ped jalan/lari/pecut ikut laju, teleport > 4 m) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
-| 205 | Stats (wang, mabuk) | paket sync, hantar | siap (lulus CI) | belum | belum | belum |
-| 208 | Markers (blip pemain luar strim) | paket sync, terima | siap (CI: diterima) | belum | belum | belum |
-| — | Ped pemain lain: ped skrip CCivilianPed (MISSION_CHAR, kalis cedera; reaksi AI bila dilanggar belum diuji), jalan CJ bila UsePlayerPedAnims | asas | siap (semak arm64 + build iOS) | belum | belum | belum |
-| — | Blip radar pemain (ikut ped dalam strim, koordinat luar strim), warna + saiz SA-MP (24 Dis, CI 66cdfdd) | asas | siap (build iOS) | belum | belum | belum |
-| — | Nametag gaya B atas kepala: "Nama (id)" warna pemain bergaris hitam, bar perisai + nyawa; jarak + garis pandang InitGame (fon Liberation Sans Bold + stb_truetype, `nametags.cpp` + `nametags_gta.cpp`) | asas | siap (semak lawan demo + build iOS) | belum | belum | belum |
+| 207 | On-foot (hantar 68 bait kadar client lama; terima: ped jalan/lari/pecut ikut laju, teleport > 4 m) | paket sync, hantar + terima | siap (lulus CI) | siap | siap | belum |
+| 205 | Stats (wang, mabuk) | paket sync, hantar | siap (lulus CI) | siap | siap | belum |
+| 208 | Markers (blip pemain luar strim) | paket sync, terima | siap (CI: diterima) | siap | siap | belum |
+| — | Ped pemain lain: ped skrip CCivilianPed (MISSION_CHAR, kalis cedera; reaksi AI bila dilanggar belum diuji), jalan CJ bila UsePlayerPedAnims | asas | siap (semak arm64 + build iOS) | siap | siap | belum |
+| — | Blip radar pemain (ikut ped dalam strim, koordinat luar strim), warna + saiz SA-MP (24 Dis, CI 66cdfdd) | asas | siap (build iOS) | siap | siap | belum |
+| — | Nametag gaya B atas kepala: "Nama (id)" warna pemain bergaris hitam, bar perisai + nyawa; jarak + garis pandang InitGame (fon Liberation Sans Bold + stb_truetype, `nametags.cpp` + `nametags_gta.cpp`) | asas | siap (semak lawan demo + build iOS) | siap | siap | belum |
 
 ## S4 Chat (13)
 
@@ -377,19 +379,19 @@ sahaja, open.mp `PlayerRequestCommandMessage`), dibuang; paket 201 /rcon + UI di
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 93 | SendClientMessage (warna + `{RRGGBB}`, maks 255 huruf, cp1252) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 101 | PlayerChatMessage ("Nama: teks", nama warna pemain; warna 0 = palet lalai SA-MP ikut id) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 59 | SetPlayerChatBubble (atas nametag, jarak + masa server, < 145 huruf; ASCII sahaja buat masa ini) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 101 | OnPlayerText (chat, maks 128) | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 50 | OnPlayerCommandText (arahan, maks 128) | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 201 | /rcon (paket ID_RCON_COMMAND, isi tak dilog) | paket client → server | siap (lulus CI) | belum | belum | belum |
-| — | /quit (/q): keluar server + tutup app | arahan client | siap (lulus CI) | belum | belum | belum |
-| — | /save /savepos (savedpositions.txt dalam SAMP/, format PC) | arahan client | siap (lulus CI) | belum | belum | belum |
-| — | /rs (rawpositions.txt / rawvehicles.txt) | arahan client | siap (lulus CI) | belum | belum | belum |
-| — | /interior ("Current Interior: N") | arahan client | siap (lulus CI) | belum | belum | belum |
-| — | Log chat gaya A mcui (9 baris, simpan 100, ketik = buka bar, skrol semasa menaip) | asas | siap (semak lawan demo) | belum | belum | belum |
-| — | Bar chat mcui (sedia ada) dihubung: hantar, sejarah, cip arahan | asas | siap (lulus CI) | belum | belum | belum |
-| — | Papan kekunci telefon (tinggi ke mcui, bar atas papan kekunci, WebView tak skrol) | asas | siap (lulus CI) | belum | belum | belum |
+| 93 | SendClientMessage (warna + `{RRGGBB}`, maks 255 huruf, cp1252) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 101 | PlayerChatMessage ("Nama: teks", nama warna pemain; warna 0 = palet lalai SA-MP ikut id) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 59 | SetPlayerChatBubble (atas nametag, jarak + masa server, < 145 huruf; ASCII sahaja buat masa ini) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 101 | OnPlayerText (chat, maks 128) | RPC client → server | siap (lulus CI) | siap | siap | belum |
+| 50 | OnPlayerCommandText (arahan, maks 128) | RPC client → server | siap (lulus CI) | siap | siap | belum |
+| 201 | /rcon (paket ID_RCON_COMMAND, isi tak dilog) | paket client → server | siap (lulus CI) | siap | siap | belum |
+| — | /quit (/q): keluar server + tutup app | arahan client | siap (lulus CI) | siap | siap | belum |
+| — | /save /savepos (savedpositions.txt dalam SAMP/, format PC) | arahan client | siap (lulus CI) | siap | siap | belum |
+| — | /rs (rawpositions.txt / rawvehicles.txt) | arahan client | siap (lulus CI) | siap | siap | belum |
+| — | /interior ("Current Interior: N") | arahan client | siap (lulus CI) | siap | siap | belum |
+| — | Log chat gaya A mcui (9 baris, simpan 100, ketik = buka bar, skrol semasa menaip) | asas | siap (semak lawan demo) | siap | siap | belum |
+| — | Bar chat mcui (sedia ada) dihubung: hantar, sejarah, cip arahan | asas | siap (lulus CI) | siap | siap | belum |
+| — | Papan kekunci telefon (tinggi ke mcui, bar atas papan kekunci, WebView tak skrol) | asas | siap (lulus CI) | siap | siap | belum |
 
 ## S5 Sync pemain penuh (23)
 
@@ -402,29 +404,29 @@ S5a (keadaan pemain) kod siap 13 Dis 2026: teras `mc/samp/core/player_state.cpp`
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 88 | SetPlayerSpecialAction (jetpack, angkat tangan, telefon, tari 1-4, bir / rokok / wain / sprunk, kencing, gari, angkat barang; DUCK / masuk / keluar kenderaan / duduk = lapor sahaja macam R5) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 86 | ApplyPlayerAnimation (pemain sendiri + pemain lain forcesync; pustaka dimuat dulu, had 5 s) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 87 | ClearPlayerTasks (ClearAnimations; pemain sendiri macam CPed::Teleport, dalam kenderaan = keluar serta-merta S6a) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 89 | SetPlayerFightingStyle (pemain sendiri + pemain lain + StreamIn; 4 5 6 7 15 16) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 34 | SetPlayerSkillLevel (pemain sendiri = stat GTA 69-79; pemain lain disimpan + StreamIn) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 90 | SetPlayerVelocity (ped diangkat dari tanah dulu, macam SA-MP PC) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 35 | SetPlayerDrunkLevel (turun 1 setiap frame, kesan > 2000, paket 205; kenderaan berayun = S6) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 146 | SetPlayerGravity + graviti InitGame (pintu #25 + #26) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 133 | SetPlayerWantedLevel (paparan HUD sahaja, pintu #24) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 18 | GivePlayerMoney | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 20 | ResetPlayerMoney | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 22 | GivePlayerWeapon (model dimuat, senjata terus di tangan; dari S9) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 21 | ResetPlayerWeapons (dari S9) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 67 | SetPlayerArmedWeapon (senjata yang ada sahaja, GTA tukar sendiri macam SA-MP PC; dari S9) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 145 | SetPlayerAmmo (senjata yang ada sahaja, macam client lama; dari S9) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 203 | Aim (hantar: kamera aktif, pitch, zum, aspek, keadaan senjata, kadar R5; terima: titik bidik pemain lain) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
-| 204 | Weapons update (13 slot yang berubah + sasaran kunci, 100 ms) | paket sync, hantar | siap (lulus CI) | belum | belum | belum |
-| — | Skil senjata pemain lain (data StreamIn + RPC 34 disimpan S5a; POOR / STD / PRO pada ped, PRO = berkembar) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Senjata pemain lain: di tangan ikut sync 207, bidik (KEY_HANDBRAKE / mod kamera 203) + strafe, tembak (KEY_FIRE) = animasi + kilat + asap + bunyi + kelongsong tanpa peluru (peluru S9); kekunci bidik + tembak pemain sendiri dalam 207 | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Special action penuh: tari ikut kayu bedik (8 arah + pecut), F hentikan, butang tumbuk = teguk / sedut (mabuk +1250), objek di tangan, kesan air kencing, gari tangan ke belakang + had lari / lompat / tumbuk, angkat barang | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Special action dilapor dalam sync on-foot 207 (susunan client R5) + pemain lain ikut sync (mula / henti, jetpack dilukis, cuba semula 500 ms) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Animasi dalam sync 207 (ID jadual 1811 animasi + bendera R5, animasi asli GTA bit 15) + animasi pemain lain ikut sync (ApplyAnimation forcesync tak dimula semula) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Panel kekunci SA-MP gaya C13 app lama: ALT (KEY_WALK), F, 2, Y / N / H (kekunci tambahan bait senjata), TAB senarai pemain; tip F + tumbuk; ESC (S11) kemudian; G = panel kerusi S6c (bukan butang panel kekunci) | sistem | siap (lulus CI) | belum | belum | belum |
+| 88 | SetPlayerSpecialAction (jetpack, angkat tangan, telefon, tari 1-4, bir / rokok / wain / sprunk, kencing, gari, angkat barang; DUCK / masuk / keluar kenderaan / duduk = lapor sahaja macam R5) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 86 | ApplyPlayerAnimation (pemain sendiri + pemain lain forcesync; pustaka dimuat dulu, had 5 s) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 87 | ClearPlayerTasks (ClearAnimations; pemain sendiri macam CPed::Teleport, dalam kenderaan = keluar serta-merta S6a) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 89 | SetPlayerFightingStyle (pemain sendiri + pemain lain + StreamIn; 4 5 6 7 15 16) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 34 | SetPlayerSkillLevel (pemain sendiri = stat GTA 69-79; pemain lain disimpan + StreamIn) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 90 | SetPlayerVelocity (ped diangkat dari tanah dulu, macam SA-MP PC) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 35 | SetPlayerDrunkLevel (turun 1 setiap frame, kesan > 2000, paket 205; kenderaan berayun = S6) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 146 | SetPlayerGravity + graviti InitGame (pintu #25 + #26) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 133 | SetPlayerWantedLevel (paparan HUD sahaja, pintu #24) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 18 | GivePlayerMoney | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 20 | ResetPlayerMoney | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 22 | GivePlayerWeapon (model dimuat, senjata terus di tangan; dari S9) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 21 | ResetPlayerWeapons (dari S9) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 67 | SetPlayerArmedWeapon (senjata yang ada sahaja, GTA tukar sendiri macam SA-MP PC; dari S9) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 145 | SetPlayerAmmo (senjata yang ada sahaja, macam client lama; dari S9) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 203 | Aim (hantar: kamera aktif, pitch, zum, aspek, keadaan senjata, kadar R5; terima: titik bidik pemain lain) | paket sync, hantar + terima | siap (lulus CI) | siap | siap | belum |
+| 204 | Weapons update (13 slot yang berubah + sasaran kunci, 100 ms) | paket sync, hantar | siap (lulus CI) | siap | siap | belum |
+| — | Skil senjata pemain lain (data StreamIn + RPC 34 disimpan S5a; POOR / STD / PRO pada ped, PRO = berkembar) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Senjata pemain lain: di tangan ikut sync 207, bidik (KEY_HANDBRAKE / mod kamera 203) + strafe, tembak (KEY_FIRE) = animasi + kilat + asap + bunyi + kelongsong tanpa peluru (peluru S9); kekunci bidik + tembak pemain sendiri dalam 207 | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Special action penuh: tari ikut kayu bedik (8 arah + pecut), F hentikan, butang tumbuk = teguk / sedut (mabuk +1250), objek di tangan, kesan air kencing, gari tangan ke belakang + had lari / lompat / tumbuk, angkat barang | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Special action dilapor dalam sync on-foot 207 (susunan client R5) + pemain lain ikut sync (mula / henti, jetpack dilukis, cuba semula 500 ms) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Animasi dalam sync 207 (ID jadual 1811 animasi + bendera R5, animasi asli GTA bit 15) + animasi pemain lain ikut sync (ApplyAnimation forcesync tak dimula semula) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Panel kekunci SA-MP gaya C13 app lama: ALT (KEY_WALK), F, 2, Y / N / H (kekunci tambahan bait senjata), TAB senarai pemain; tip F + tumbuk; ESC (S11) kemudian; G = panel kerusi S6c (bukan butang panel kekunci) | sistem | siap (lulus CI) | siap | siap | belum |
 
 ## S6 Kenderaan 1 (17)
 
@@ -437,23 +439,23 @@ kod siap 14 Dis 2026: teras `vehicles.cpp` (terima 200 / 211, RPC 26 / 154, kelu
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 164 | StreamInVehicle (model, kedudukan, sudut, warna, nyawa, interior; kerosakan dipakai S7a; warna 0-255 + warna badan, komponen, paintjob, siren = S8a; keretapi = S8e: lokomotif 537 / 538 + trem 449 di landasan terdekat, 3 gerabak id + 1..3 dicipta client) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 165 | StreamOutVehicle (pemain dalam kenderaan dikeluarkan dulu) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 26 | EnterVehicle (pemain lain mula naik: task GTA lari ke pintu, buka, duduk; pemandu / penumpang pintu terdekat) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 154 | ExitVehicle (pemain lain mula keluar: TASK_LEAVE_ANY_CAR dengan animasi) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 70 | PutPlayerInVehicle (terus duduk, kerusi ikut client lama: treler tiada pemandu, kerusi berpenghuni diabaikan) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 71 | RemovePlayerFromVehicle (keluar dengan animasi, tiada RPC 154 macam SA-MP PC) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 159 | SetVehiclePosition | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 160 | SetVehicleZAngle | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 91 | SetVehicleVelocity + SetVehicleAngularVelocity (kenderaan pemain sendiri) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 147 | SetVehicleHealth | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 26 | OnPlayerEnterVehicle (task naik GTA bermula) | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 154 | OnPlayerExitVehicle (task keluar GTA bermula, bukan sebab RemovePlayerFromVehicle) | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 200 | In-car (pemandu): hantar (63 bait, kadar + 500 ms macam client lama) + terima S6b (ped duduk pemandu, kenderaan ikut sync R5: laju + tolakan / lompat bila jauh, putaran licin, pedal + stereng dari kekunci, nyawa, hon, siren, condong; heli / kapal terbang / bot ikut ramalan; treler = S7b) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
-| 211 | Passenger (penumpang): hantar (24 bait, saluran 1) + terima S6b (kerusi sync, kerusi mesti wujud + kosong, pindah kerusi = keluar dulu; drive-by + gari = S8) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
-| — | Animasi masuk/keluar kenderaan pemain lain (RPC 26 / 154; sync ditunggu 3 s / 2.5 s supaya animasi habis) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Pemain lain keluar terus bila sync 207 sampai semasa dalam kenderaan (kecuali aksi khas 3 / 4) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Butang G (S6c, gaya 3b1 pilihan user): titik pintu kenderaan terdekat 8-15 m + panel kerusi < 8 m (nama GXT, kerusi penumpang kosong, Driver seat / Passenger seat ikon user), ketik = naik dengan animasi (task R5 3 s) + RPC 26 penumpang / pemandu, "Entering..." semasa naik (juga butang kereta GTA) | sistem | siap (lulus CI) | belum | belum | belum |
+| 164 | StreamInVehicle (model, kedudukan, sudut, warna, nyawa, interior; kerosakan dipakai S7a; warna 0-255 + warna badan, komponen, paintjob, siren = S8a; keretapi = S8e: lokomotif 537 / 538 + trem 449 di landasan terdekat, 3 gerabak id + 1..3 dicipta client) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 165 | StreamOutVehicle (pemain dalam kenderaan dikeluarkan dulu) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 26 | EnterVehicle (pemain lain mula naik: task GTA lari ke pintu, buka, duduk; pemandu / penumpang pintu terdekat) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 154 | ExitVehicle (pemain lain mula keluar: TASK_LEAVE_ANY_CAR dengan animasi) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 70 | PutPlayerInVehicle (terus duduk, kerusi ikut client lama: treler tiada pemandu, kerusi berpenghuni diabaikan) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 71 | RemovePlayerFromVehicle (keluar dengan animasi, tiada RPC 154 macam SA-MP PC) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 159 | SetVehiclePosition | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 160 | SetVehicleZAngle | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 91 | SetVehicleVelocity + SetVehicleAngularVelocity (kenderaan pemain sendiri) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 147 | SetVehicleHealth | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 26 | OnPlayerEnterVehicle (task naik GTA bermula) | RPC client → server | siap (lulus CI) | siap | siap | belum |
+| 154 | OnPlayerExitVehicle (task keluar GTA bermula, bukan sebab RemovePlayerFromVehicle) | RPC client → server | siap (lulus CI) | siap | siap | belum |
+| 200 | In-car (pemandu): hantar (63 bait, kadar + 500 ms macam client lama) + terima S6b (ped duduk pemandu, kenderaan ikut sync R5: laju + tolakan / lompat bila jauh, putaran licin, pedal + stereng dari kekunci, nyawa, hon, siren, condong; heli / kapal terbang / bot ikut ramalan; treler = S7b) | paket sync, hantar + terima | siap (lulus CI) | siap | siap | belum |
+| 211 | Passenger (penumpang): hantar (24 bait, saluran 1) + terima S6b (kerusi sync, kerusi mesti wujud + kosong, pindah kerusi = keluar dulu; drive-by + gari = S8) | paket sync, hantar + terima | siap (lulus CI) | siap | siap | belum |
+| — | Animasi masuk/keluar kenderaan pemain lain (RPC 26 / 154; sync ditunggu 3 s / 2.5 s supaya animasi habis) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Pemain lain keluar terus bila sync 207 sampai semasa dalam kenderaan (kecuali aksi khas 3 / 4) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Butang G (S6c, gaya 3b1 pilihan user): titik pintu kenderaan terdekat 8-15 m + panel kerusi < 8 m (nama GXT, kerusi penumpang kosong, Driver seat / Passenger seat ikon user), ketik = naik dengan animasi (task R5 3 s) + RPC 26 penumpang / pemandu, "Entering..." semasa naik (juga butang kereta GTA) | sistem | siap (lulus CI) | siap | siap | belum |
 
 ## S7 Kenderaan 2 (13)
 
@@ -464,19 +466,19 @@ jambatan `mc/samp/game_mobile/vehicle_sync_gta.cpp`, pintu #29-#32 (`mc/doors/RE
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 148 | AttachTrailer (SetTowLink, treler lompat ke penyambung; treler sama dengan kenderaan diabaikan macam fixes.inc) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 149 | DetachTrailer (BreakTowLink) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 106 | SetVehicleDamageStatus (panel, pintu, lampu: kereta biasa; tayar: kereta + motosikal; kurang rosak = Fix dulu; juga kerosakan StreamIn 164) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 24 | SetVehicleParams (+ 161 versi lama objektif + kunci): enjin + lampu setiap frame macam R5 (mod biasa: enjin hidup bila ada pemandu; ManualVehicleEngineAndLights: ikut server sahaja), kunci, objektif (blip + anak panah warna 1006), siren; 255 = tak diubah | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 123 | SetVehiclePlate (tanpa kod warna, huruf besar, 8 aksara) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 65 | LinkVehicleToInterior | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 167 | DisableRemoteVehicleCollisions (kenderaan sama-sama berpemandu tembus; pintu #29-#32 dalam ProcessEntityCollision) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 106 | OnVehicleDamageStatusUpdate (pemandu sahaja, bila kerosakan berubah; status server = garis dasar) | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 136 | OnVehicleDeath (musnah / tenggelam dalam 200 m, sekali; bangkai dibuang 15 s; kenderaan bukan dipandu kita kebal macam R5) | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 209 | Unoccupied (hantar: kenderaan kosong bergerak dalam 90 m, kita paling dekat atau penumpang pertama, 100 ms, maks 3 sebingkai, paksi ortonormal; terima: ikut + lompat > 6 / 3 m, langkau 100 ms selepas sync pemain lain) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
-| 210 | Trailer (hantar selepas sync 200 bila tarik treler; terima: treler mesti sama dengan sync 200 pemain tu, sambung + ikut) + id treler dalam sync 200 (hantar 0 bila tiada; terima: sambung / lepas) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
-| — | SetVehicleParamsEx: pintu, tingkap, bonet, but (OPEN_CAR_DOOR_A_BIT, tingkap = kaca pintu disorok) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Alarm kenderaan (20 s, macam client lama) | sistem | siap (lulus CI) | belum | belum | belum |
+| 148 | AttachTrailer (SetTowLink, treler lompat ke penyambung; treler sama dengan kenderaan diabaikan macam fixes.inc) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 149 | DetachTrailer (BreakTowLink) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 106 | SetVehicleDamageStatus (panel, pintu, lampu: kereta biasa; tayar: kereta + motosikal; kurang rosak = Fix dulu; juga kerosakan StreamIn 164) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 24 | SetVehicleParams (+ 161 versi lama objektif + kunci): enjin + lampu setiap frame macam R5 (mod biasa: enjin hidup bila ada pemandu; ManualVehicleEngineAndLights: ikut server sahaja), kunci, objektif (blip + anak panah warna 1006), siren; 255 = tak diubah | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 123 | SetVehiclePlate (tanpa kod warna, huruf besar, 8 aksara) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 65 | LinkVehicleToInterior | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 167 | DisableRemoteVehicleCollisions (kenderaan sama-sama berpemandu tembus; pintu #29-#32 dalam ProcessEntityCollision) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 106 | OnVehicleDamageStatusUpdate (pemandu sahaja, bila kerosakan berubah; status server = garis dasar) | RPC client → server | siap (lulus CI) | siap | siap | belum |
+| 136 | OnVehicleDeath (musnah / tenggelam dalam 200 m, sekali; bangkai dibuang 15 s; kenderaan bukan dipandu kita kebal macam R5) | RPC client → server | siap (lulus CI) | siap | siap | belum |
+| 209 | Unoccupied (hantar: kenderaan kosong bergerak dalam 90 m, kita paling dekat atau penumpang pertama, 100 ms, maks 3 sebingkai, paksi ortonormal; terima: ikut + lompat > 6 / 3 m, langkau 100 ms selepas sync pemain lain) | paket sync, hantar + terima | siap (lulus CI) | siap | siap | belum |
+| 210 | Trailer (hantar selepas sync 200 bila tarik treler; terima: treler mesti sama dengan sync 200 pemain tu, sambung + ikut) + id treler dalam sync 200 (hantar 0 bila tiada; terima: sambung / lepas) | paket sync, hantar + terima | siap (lulus CI) | siap | siap | belum |
+| — | SetVehicleParamsEx: pintu, tingkap, bonet, but (OPEN_CAR_DOOR_A_BIT, tingkap = kaca pintu disorok) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Alarm kenderaan (20 s, macam client lama) | sistem | siap (lulus CI) | siap | siap | belum |
 
 ## S8 Kenderaan 3 (11)
 
@@ -488,17 +490,17 @@ jambatan baru). S8c (surfing kenderaan, 1 item) kod siap 16 Dis malam (teras `su
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 57 | RemoveVehicleComponent (S8a: komponen dibuang; open.mp juga hantar bila skrip tolak dalam OnVehicleMod) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 96 | OnVehicleMod / Paintjob / Respray / OnEnterExitModShop (S8a: event skrip carmod1 09C6 jenis 1-4, RELIABLE_ORDERED macam client lama) + terima dari server (paintjob, komponen, warna, masuk / keluar bengkel pemandu = penumpang ikut interior) | RPC dua arah | siap (lulus CI) | belum | belum | belum |
-| — | Surfing kenderaan (S8c: hantar = kenderaan berpemandu / gerabak 569 570 di bawah ped dalam 30 m, id + offset ruang kenderaan dalam sync 207, kunci ped bila kayu bedik dilepas, henti bila lompat / naik / mati / SetPlayerPos / dibuang; terima = ped di matriks kenderaan x offset setiap frame, kolisi ped mati, offset >= 100 m diabaikan) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
-| — | Keretapi (S8e, client R5: lokomotif 538 / 537 = keretapi misi GTA jenis 5 / 3 di landasan terdekat + 3 gerabak id + 1..3 dicipta client, trem 449 jenis 9; pandu = laju landasan dalam sync 200, kamera belakang keretapi, keluar = lompat 2.5 m tanpa RPC 154; pemain lain pandu = laju landasan sync + letak semula > 10 m; gerabak 570 dari panel G = duduk terus; tiada sync 209 untuk keretapi) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Komponen + paintjob kenderaan (S8a: StreamIn 14 slot + paintjob, kereta sahaja, komponen tak sah diabaikan; warna 0-255 + warna badan, warna server dikekalkan setiap frame; pintu #35 warna 128-255) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Event bengkel mod GTA → server (0x09C6; S8a pintu #33: 4 parameter dibaca walau jenis lain, kasino / payung terjun tak rosak) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Hanya pemandu mula bengkel (0x09D3; S8a pintu #34) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | addsiren (S8a: StreamIn siren, pintu #36 UsesSiren + masa dicipta) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Drive-by penumpang (hantar: H panel + SMG, bit 6, aim 203 100 ms; papar: task drive-by AI ke titik aim 203 + kesan tembakan, S8d) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Penumpang bergari (hantar: sync 211 bit 7 bila gari, S8b) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Penumpang bergari (papar pemain lain: 211 bit 7 → pose gari pintu #27 dalam kenderaan, S8b) | sistem | siap (lulus CI) | belum | belum | belum |
+| 57 | RemoveVehicleComponent (S8a: komponen dibuang; open.mp juga hantar bila skrip tolak dalam OnVehicleMod) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 96 | OnVehicleMod / Paintjob / Respray / OnEnterExitModShop (S8a: event skrip carmod1 09C6 jenis 1-4, RELIABLE_ORDERED macam client lama) + terima dari server (paintjob, komponen, warna, masuk / keluar bengkel pemandu = penumpang ikut interior) | RPC dua arah | siap (lulus CI) | siap | siap | belum |
+| — | Surfing kenderaan (S8c: hantar = kenderaan berpemandu / gerabak 569 570 di bawah ped dalam 30 m, id + offset ruang kenderaan dalam sync 207, kunci ped bila kayu bedik dilepas, henti bila lompat / naik / mati / SetPlayerPos / dibuang; terima = ped di matriks kenderaan x offset setiap frame, kolisi ped mati, offset >= 100 m diabaikan) | paket sync, hantar + terima | siap (lulus CI) | siap | siap | belum |
+| — | Keretapi (S8e, client R5: lokomotif 538 / 537 = keretapi misi GTA jenis 5 / 3 di landasan terdekat + 3 gerabak id + 1..3 dicipta client, trem 449 jenis 9; pandu = laju landasan dalam sync 200, kamera belakang keretapi, keluar = lompat 2.5 m tanpa RPC 154; pemain lain pandu = laju landasan sync + letak semula > 10 m; gerabak 570 dari panel G = duduk terus; tiada sync 209 untuk keretapi) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Komponen + paintjob kenderaan (S8a: StreamIn 14 slot + paintjob, kereta sahaja, komponen tak sah diabaikan; warna 0-255 + warna badan, warna server dikekalkan setiap frame; pintu #35 warna 128-255) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Event bengkel mod GTA → server (0x09C6; S8a pintu #33: 4 parameter dibaca walau jenis lain, kasino / payung terjun tak rosak) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Hanya pemandu mula bengkel (0x09D3; S8a pintu #34) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | addsiren (S8a: StreamIn siren, pintu #36 UsesSiren + masa dicipta) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Drive-by penumpang (hantar: H panel + SMG, bit 6, aim 203 100 ms; papar: task drive-by AI ke titik aim 203 + kesan tembakan, S8d) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Penumpang bergari (hantar: sync 211 bit 7 bila gari, S8b) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Penumpang bergari (papar pemain lain: 211 bit 7 → pose gari pintu #27 dalam kenderaan, S8b) | sistem | siap (lulus CI) | siap | siap | belum |
 
 ## S9 Senjata + mati (21)
 
@@ -511,120 +513,120 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 166 | PlayerDeath (pemain lain mati: TASK_DIE, keluar kenderaan dulu, mayat sampai strim semula; S9a) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 55 | SendDeathMessage + SendDeathMessageToPlayer (kill feed gaya A: 3 baris, hilang 6 s, baris kau merah, tiada notis pulau; mangsa tak bersambung = baris kosong; S9c) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| — | Fon ikon senjata `gtaweap3.ttf` dari folder data (`SAMP/fonts/` atau akar, base64 ke mcui; tiada fon = nama senjata pendek; S9c) | sistem | siap (lulus CI) | belum | belum | belum |
-| 79 | CreateExplosion (jenis 0..13, goncang kamera nilai R5; S9a) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 104 | EnableStuntBonusForPlayer (dicatat, tiada kesan mobile = client lama; S9a) | RPC server → client | siap (lulus CI) | belum | belum | belum |
-| 115 | OnPlayerGiveDamage / OnPlayerTakeDamage (pintu #38 `ComputeDamageResponse`: semua rosak GTA, x 0.33, bahagian badan 3..9; S9b) | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 53 | OnPlayerDeath penuh: pembunuh + senjata pemain lain (asas sudah S2; pembunuh S9a, peluru pemain lain S9b) | RPC client → server | siap (lulus CI) | belum | belum | belum |
-| 206 | Bullet (hantar: pintu #37 `DoBulletImpact` + #39 sniper teropong; terima: S9b jejak + kesan hentaman, S9e ped penembak tembak peluru GTA sebenar lalu titik kena dia, pintu #40) | paket sync, hantar + terima | siap (lulus CI) | belum | belum | belum |
-| — | TakeDamage (kita mangsa: peluru pemain lain = peluru GTA sejak S9e, tumbukan / letupan / jatuh / lemas terus dari GTA, semua lalu pintu #38; S9b) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Friendly fire (pasukan sama dari RPC 69 diri sendiri: tiada rosak dua hala; EnableVehicleFriendlyFire untuk kenderaan kita; S9b) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Tumbuk / senjata jarak dekat pemain lain kena kita (KEY_FIRE baru = CTaskSimpleFight pada ped dia, rosak lalu pintu #38; S9d, `SAMP_TERTINGGAL.md` A1) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Drive-by pemandu (SMG keluar tingkap: hantar KEY_LOOK_LEFT / RIGHT + FIRE dalam 200, papar animasi + peluru GTA sebenar; S9d, A2) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Tembakan semula peluru pemain lain macam PC (pintu #40 `FireInstantHit`, peluru GTA sebenar) + server lag compensation mati = tembakan S5c / S8d jadi peluru GTA (S9e, A3 + A4) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Projektil pemain lain: roket (+ pencari haba kunci 1.5 s), bom tangan, gas, molotov, satchel + detonator (satchel dia sahaja, pintu #41), flamethrower, spray, pemadam api; dibuat setiap game ikut KEY_FIRE + bidik dia (S9f, A5, `projectile_gta.cpp`) | sistem | siap (lulus CI) | belum | belum | belum |
-| — | Senjata kenderaan udara pemain lain: Hunter (senapang + roket), Seasparrow / RC Baron / Rustler (senapang), Hydra (flare, peluru berpandu, kunci pencari haba); hantar kekunci pad PC sendiri dari masa tembakan GTA (S9g, A6 separuh 1) | sistem | siap (CI 355e86b) | belum | belum | belum |
-| — | Turret pemain lain: Rhino (meriam), pancutan air bomba / SWAT, arah turret ikut aim 203 mod 18; aim sendiri setiap kitaran sync 200 bila pandu kenderaan turret (S9h, A6 separuh 2) | sistem | siap (CI d784283) | belum | belum | belum |
-| — | Payung terjun pemain lain (objek 3131 + animasi objek ikut animasi PARACHUTE dia, dibuang bila senjata bukan 46 / naik kenderaan), muncung Hydra (u32 dalam 200, hantar + pakai), nitro pemain lain (KEY_FIRE dipegang = nitro GTA) + butang nitro telefon = KEY_FIRE (S9i, C4 separuh 1) | sistem | siap (CI e0a80c7) | belum | belum | belum |
-| — | Hidraulik pemain lain (hon KEY_CROUCH = naik / turun, KEY_ANALOG_* = roda; `HydraulicControl` GTA lewat cabang kereta misi) + butang hidraulik sendiri = KEY_ANALOG_* (S9j, C4 separuh 2) | sistem | siap (CI ed20d46) | belum | belum | belum |
-| — | Tetapan server: EnableZoneNames (nama kawasan 1 s lepas spawn), DisableInteriorEnterExits (CEntryExit::flags = 0), bonus stunt (global $709 skrip SA-MP); AllowInteriorWeapons tiada kesan dalam SA-MP 0.3.7 (S9k, B1-B4) | sistem | siap (CI 883c1c5) | belum | belum | belum |
-| — | Ghost mode open.mp `TogglePlayerGhostMode` (aksi khas 3 dalam 207; S9l, pintu #169, #170, #172) | sistem | siap (CI c071afa) | belum | belum | belum |
-| — | Peluru kena pemain tanpa kolisi: sedang naik kenderaan, menumpang (S9l, pintu #171) | sistem | siap (CI c071afa) | belum | belum | belum |
-| — | Carjack: pemain lain rampas kereta yang kita pandu = kita keluar 1 m atas + "Car jacked!" (S9k, A7) | sistem | siap (CI 883c1c5) | belum | belum | belum |
-| — | Peluru kena objek (jenis 3 / 4; tertinggal, dibuat dalam S19: `SAMP_TERTINGGAL.md` G6) | sistem | siap (CI 13cbd0c) | belum | belum | belum |
+| 166 | PlayerDeath (pemain lain mati: TASK_DIE, keluar kenderaan dulu, mayat sampai strim semula; S9a) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 55 | SendDeathMessage + SendDeathMessageToPlayer (kill feed gaya A: 3 baris, hilang 6 s, baris kau merah, tiada notis pulau; mangsa tak bersambung = baris kosong; S9c) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| — | Fon ikon senjata `gtaweap3.ttf` dari folder data (`SAMP/fonts/` atau akar, base64 ke mcui; tiada fon = nama senjata pendek; S9c) | sistem | siap (lulus CI) | siap | siap | belum |
+| 79 | CreateExplosion (jenis 0..13, goncang kamera nilai R5; S9a) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 104 | EnableStuntBonusForPlayer (dicatat, tiada kesan mobile = client lama; S9a) | RPC server → client | siap (lulus CI) | siap | siap | belum |
+| 115 | OnPlayerGiveDamage / OnPlayerTakeDamage (pintu #38 `ComputeDamageResponse`: semua rosak GTA, x 0.33, bahagian badan 3..9; S9b) | RPC client → server | siap (lulus CI) | siap | siap | belum |
+| 53 | OnPlayerDeath penuh: pembunuh + senjata pemain lain (asas sudah S2; pembunuh S9a, peluru pemain lain S9b) | RPC client → server | siap (lulus CI) | siap | siap | belum |
+| 206 | Bullet (hantar: pintu #37 `DoBulletImpact` + #39 sniper teropong; terima: S9b jejak + kesan hentaman, S9e ped penembak tembak peluru GTA sebenar lalu titik kena dia, pintu #40) | paket sync, hantar + terima | siap (lulus CI) | siap | siap | belum |
+| — | TakeDamage (kita mangsa: peluru pemain lain = peluru GTA sejak S9e, tumbukan / letupan / jatuh / lemas terus dari GTA, semua lalu pintu #38; S9b) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Friendly fire (pasukan sama dari RPC 69 diri sendiri: tiada rosak dua hala; EnableVehicleFriendlyFire untuk kenderaan kita; S9b) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Tumbuk / senjata jarak dekat pemain lain kena kita (KEY_FIRE baru = CTaskSimpleFight pada ped dia, rosak lalu pintu #38; S9d, `SAMP_TERTINGGAL.md` A1) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Drive-by pemandu (SMG keluar tingkap: hantar KEY_LOOK_LEFT / RIGHT + FIRE dalam 200, papar animasi + peluru GTA sebenar; S9d, A2) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Tembakan semula peluru pemain lain macam PC (pintu #40 `FireInstantHit`, peluru GTA sebenar) + server lag compensation mati = tembakan S5c / S8d jadi peluru GTA (S9e, A3 + A4) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Projektil pemain lain: roket (+ pencari haba kunci 1.5 s), bom tangan, gas, molotov, satchel + detonator (satchel dia sahaja, pintu #41), flamethrower, spray, pemadam api; dibuat setiap game ikut KEY_FIRE + bidik dia (S9f, A5, `projectile_gta.cpp`) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Senjata kenderaan udara pemain lain: Hunter (senapang + roket), Seasparrow / RC Baron / Rustler (senapang), Hydra (flare, peluru berpandu, kunci pencari haba); hantar kekunci pad PC sendiri dari masa tembakan GTA (S9g, A6 separuh 1) | sistem | siap (CI 355e86b) | siap | siap | belum |
+| — | Turret pemain lain: Rhino (meriam), pancutan air bomba / SWAT, arah turret ikut aim 203 mod 18; aim sendiri setiap kitaran sync 200 bila pandu kenderaan turret (S9h, A6 separuh 2) | sistem | siap (CI d784283) | siap | siap | belum |
+| — | Payung terjun pemain lain (objek 3131 + animasi objek ikut animasi PARACHUTE dia, dibuang bila senjata bukan 46 / naik kenderaan), muncung Hydra (u32 dalam 200, hantar + pakai), nitro pemain lain (KEY_FIRE dipegang = nitro GTA) + butang nitro telefon = KEY_FIRE (S9i, C4 separuh 1) | sistem | siap (CI e0a80c7) | siap | siap | belum |
+| — | Hidraulik pemain lain (hon KEY_CROUCH = naik / turun, KEY_ANALOG_* = roda; `HydraulicControl` GTA lewat cabang kereta misi) + butang hidraulik sendiri = KEY_ANALOG_* (S9j, C4 separuh 2) | sistem | siap (CI ed20d46) | siap | siap | belum |
+| — | Tetapan server: EnableZoneNames (nama kawasan 1 s lepas spawn), DisableInteriorEnterExits (CEntryExit::flags = 0), bonus stunt (global $709 skrip SA-MP); AllowInteriorWeapons tiada kesan dalam SA-MP 0.3.7 (S9k, B1-B4) | sistem | siap (CI 883c1c5) | siap | siap | belum |
+| — | Ghost mode open.mp `TogglePlayerGhostMode` (aksi khas 3 dalam 207; S9l, pintu #169, #170, #172) | sistem | siap (CI c071afa) | siap | siap | belum |
+| — | Peluru kena pemain tanpa kolisi: sedang naik kenderaan, menumpang (S9l, pintu #171) | sistem | siap (CI c071afa) | siap | siap | belum |
+| — | Carjack: pemain lain rampas kereta yang kita pandu = kita keluar 1 m atas + "Car jacked!" (S9k, A7) | sistem | siap (CI 883c1c5) | siap | siap | belum |
+| — | Peluru kena objek (jenis 3 / 4; tertinggal, dibuat dalam S19: `SAMP_TERTINGGAL.md` G6) | sistem | siap (CI 13cbd0c) | siap | siap | belum |
 
 ## S10 Dialog + senarai pemain (4)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 61 | ShowDialog | RPC server → client | siap (CI 11c71b8) | belum | belum | belum |
-| 62 | OnDialogResponse | RPC client → server | siap (CI 11c71b8) | belum | belum | belum |
-| 23 | OnPlayerClickPlayer | RPC client → server | siap (CI 11c71b8) | belum | belum | belum |
-| — | Senarai pemain macam R5 (tanpa NPC, pemain sendiri dulu, bilangan tanpa NPC), UI gaya B, pulau tanpa bilangan pemain (S10) | UI | siap (CI 11c71b8) | belum | belum | belum |
+| 61 | ShowDialog | RPC server → client | siap (CI 11c71b8) | siap | siap | belum |
+| 62 | OnDialogResponse | RPC client → server | siap (CI 11c71b8) | siap | siap | belum |
+| 23 | OnPlayerClickPlayer | RPC client → server | siap (CI 11c71b8) | siap | siap | belum |
+| — | Senarai pemain macam R5 (tanpa NPC, pemain sendiri dulu, bilangan tanpa NPC), UI gaya B, pulau tanpa bilangan pemain (S10) | UI | siap (CI 11c71b8) | siap | siap | belum |
 
 ## S11 TextDraw + teks skrin (13)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 134 | PlayerShowTextDraw | RPC server → client | siap (CI 60091cc) | belum | belum | belum |
-| 135 | PlayerHideTextDraw | RPC server → client | siap (CI 60091cc) | belum | belum | belum |
-| 105 | PlayerTextDrawSetString | RPC server → client | siap (CI 60091cc) | belum | belum | belum |
-| 83 | PlayerBeginTextDrawSelect | RPC server → client | siap (CI f36e234) | belum | belum | belum |
-| 73 | SendGameText | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
-| 111 | ToggleWidescreen | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
-| 30 | TogglePlayerClock | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
-| 29 | SetPlayerTime | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
-| 152 | SetPlayerWeather | RPC server → client | siap (CI 5ed44d8) | belum | belum | belum |
-| 83 | OnPlayerClickTextDraw / PlayerTextDraw | RPC client → server | siap (CI f36e234) | belum | belum | belum |
-| — | Jam HUD tersorok bila tersambung sampai TogglePlayerClock 1 (R5 EnableClock; pintu #42), cuaca InitGame terus, GameText dibersih macam client lama (`~k~` jadi label, tilde ganjil, ruang hujung) (S11a) | sistem | siap (CI 5ed44d8) | belum | belum | belum |
-| — | Mod pilih TextDraw gaya C2 (pilihan user): tiada notis, ESC dalam panel kekunci selepas TAB masa mod pilih sahaja, panel nampak walaupun belum spawn, lapisan sentuh telus, kotak boleh pilih + hover macam R5, HUD + kawalan GTA disorok (S11c) | UI | siap (CI f36e234) | belum | belum | belum |
-| — | Model preview fon 5 (TextDrawSetPreviewModel / Rot / VehCol: model ped / kenderaan / objek dilukis ke tekstur RGBA 256 x 256 macam R5, latar alfa 0 telus, pemetaan R5 570 → 538 dll., tukar teks = gambar kekal; 18631 tanda soal = S12) (S11d) | sistem | siap (CI 51ac8d2) | belum | belum | belum |
+| 134 | PlayerShowTextDraw | RPC server → client | siap (CI 60091cc) | siap | siap | belum |
+| 135 | PlayerHideTextDraw | RPC server → client | siap (CI 60091cc) | siap | siap | belum |
+| 105 | PlayerTextDrawSetString | RPC server → client | siap (CI 60091cc) | siap | siap | belum |
+| 83 | PlayerBeginTextDrawSelect | RPC server → client | siap (CI f36e234) | siap | siap | belum |
+| 73 | SendGameText | RPC server → client | siap (CI 5ed44d8) | siap | siap | belum |
+| 111 | ToggleWidescreen | RPC server → client | siap (CI 5ed44d8) | siap | siap | belum |
+| 30 | TogglePlayerClock | RPC server → client | siap (CI 5ed44d8) | siap | siap | belum |
+| 29 | SetPlayerTime | RPC server → client | siap (CI 5ed44d8) | siap | siap | belum |
+| 152 | SetPlayerWeather | RPC server → client | siap (CI 5ed44d8) | siap | siap | belum |
+| 83 | OnPlayerClickTextDraw / PlayerTextDraw | RPC client → server | siap (CI f36e234) | siap | siap | belum |
+| — | Jam HUD tersorok bila tersambung sampai TogglePlayerClock 1 (R5 EnableClock; pintu #42), cuaca InitGame terus, GameText dibersih macam client lama (`~k~` jadi label, tilde ganjil, ruang hujung) (S11a) | sistem | siap (CI 5ed44d8) | siap | siap | belum |
+| — | Mod pilih TextDraw gaya C2 (pilihan user): tiada notis, ESC dalam panel kekunci selepas TAB masa mod pilih sahaja, panel nampak walaupun belum spawn, lapisan sentuh telus, kotak boleh pilih + hover macam R5, HUD + kawalan GTA disorok (S11c) | UI | siap (CI f36e234) | siap | siap | belum |
+| — | Model preview fon 5 (TextDrawSetPreviewModel / Rot / VehCol: model ped / kenderaan / objek dilukis ke tekstur RGBA 256 x 256 macam R5, latar alfa 0 telus, pemetaan R5 570 → 538 dll., tukar teks = gambar kekal; 18631 tanda soal = S12) (S11d) | sistem | siap (CI 51ac8d2) | siap | siap | belum |
 
 ## S12 Objek 1 (15)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 44 | CreateObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
-| 45 | SetObjectPosition | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
-| 46 | SetObjectRotation | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
-| 47 | DestroyObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
-| 99 | MoveObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
-| 122 | StopObject | RPC server → client | siap (CI dfad9de) | belum | belum | belum |
-| 84 | SetPlayerObjectMaterial | RPC server → client | siap: bahan tekstur + warna (CI 458754f) + teks bahan (CI 001dd04), juga dalam CreateObject | belum | belum | belum |
-| 43 | RemoveBuildingForPlayer | RPC server → client | siap (CI 37d406c) | belum | belum | belum |
-| 75 | AttachObjectToPlayer | RPC server → client | siap (CI 9dbd55e) | belum | belum | belum |
-| 113 | SetPlayerAttachedObject | RPC server → client | siap (CI f4bd2a7; warna bahan sejak S12d CI 458754f) | belum | belum | belum |
-| — | Surfing objek (id + MAX_VEHICLES) | paket sync, hantar + terima | siap (CI 9dbd55e) | belum | belum | belum |
-| — | CreateObject dilekat ke kenderaan / objek (AttachObjectToVehicle / AttachObjectToObject: server cipta semula objek) | sistem | siap (CI 9dbd55e) | belum | belum | belum |
-| — | Objek 0.3.7 (SAMP.ide, samp.img, SAMPCOL.img): data dimuat sejak S0, CreateObject guna model 18631-19999 (S12a) | sistem | siap (CI dfad9de) | belum | belum | belum |
-| — | Had game macam R5 ApplyGameLimitPatches: objek 3000, matriks 6000 (pintu #43), nod sektor, bangunan, dummy, kenderaan 710, ped 240, task, event (S12a, pintu #23) | sistem | siap (CI dfad9de) | belum | belum | belum |
-| — | CreateObject: jarak lukis + tanpa kolisi kamera (NoCameraCol, juga RPC 169) | sistem | siap (CI 37d406c) | belum | belum | belum |
+| 44 | CreateObject | RPC server → client | siap (CI dfad9de) | siap | siap | belum |
+| 45 | SetObjectPosition | RPC server → client | siap (CI dfad9de) | siap | siap | belum |
+| 46 | SetObjectRotation | RPC server → client | siap (CI dfad9de) | siap | siap | belum |
+| 47 | DestroyObject | RPC server → client | siap (CI dfad9de) | siap | siap | belum |
+| 99 | MoveObject | RPC server → client | siap (CI dfad9de) | siap | siap | belum |
+| 122 | StopObject | RPC server → client | siap (CI dfad9de) | siap | siap | belum |
+| 84 | SetPlayerObjectMaterial | RPC server → client | siap: bahan tekstur + warna (CI 458754f) + teks bahan (CI 001dd04), juga dalam CreateObject | siap | siap | belum |
+| 43 | RemoveBuildingForPlayer | RPC server → client | siap (CI 37d406c) | siap | siap | belum |
+| 75 | AttachObjectToPlayer | RPC server → client | siap (CI 9dbd55e) | siap | siap | belum |
+| 113 | SetPlayerAttachedObject | RPC server → client | siap (CI f4bd2a7; warna bahan sejak S12d CI 458754f) | siap | siap | belum |
+| — | Surfing objek (id + MAX_VEHICLES) | paket sync, hantar + terima | siap (CI 9dbd55e) | siap | siap | belum |
+| — | CreateObject dilekat ke kenderaan / objek (AttachObjectToVehicle / AttachObjectToObject: server cipta semula objek) | sistem | siap (CI 9dbd55e) | siap | siap | belum |
+| — | Objek 0.3.7 (SAMP.ide, samp.img, SAMPCOL.img): data dimuat sejak S0, CreateObject guna model 18631-19999 (S12a) | sistem | siap (CI dfad9de) | siap | siap | belum |
+| — | Had game macam R5 ApplyGameLimitPatches: objek 3000, matriks 6000 (pintu #43), nod sektor, bangunan, dummy, kenderaan 710, ped 240, task, event (S12a, pintu #23) | sistem | siap (CI dfad9de) | siap | siap | belum |
+| — | CreateObject: jarak lukis + tanpa kolisi kamera (NoCameraCol, juga RPC 169) | sistem | siap (CI 37d406c) | siap | siap | belum |
 
 ## S13 Objek 2 (edit) (8)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 27 | PlayerBeginObjectSelect | RPC server → client | siap (CI 506f63c) | belum | belum | belum |
-| 117 | PlayerBeginObjectEdit | RPC server → client | siap (CI 506f63c) | belum | belum | belum |
-| 116 | PlayerBeginAttachedObjectEdit | RPC server → client | siap (CI 506f63c) | belum | belum | belum |
-| 28 | PlayerCancelObjectEdit | RPC server → client | siap (CI 506f63c) | belum | belum | belum |
-| 27 | OnPlayerSelectObject | RPC client → server | siap (CI 506f63c) | belum | belum | belum |
-| 117 | OnPlayerEditObject | RPC client → server | siap (CI 506f63c) | belum | belum | belum |
-| 116 | OnPlayerEditAttachedObject | RPC client → server | siap (CI 506f63c) | belum | belum | belum |
-| — | Editor gaya A (pilihan user): pemegang X / Y / Z pada objek dilukis GTA, bar bawah CANCEL / MOVE / ROTATE / SCALE / SAVE + nilai mcui, seret tempat kosong = kamera, butang tindakan GTA disorok; mod pilih: ketik objek, 4 bucu merah, ESC dalam panel kekunci (pintu #49) | UI | siap (CI 506f63c) | belum | belum | belum |
+| 27 | PlayerBeginObjectSelect | RPC server → client | siap (CI 506f63c) | siap | siap | belum |
+| 117 | PlayerBeginObjectEdit | RPC server → client | siap (CI 506f63c) | siap | siap | belum |
+| 116 | PlayerBeginAttachedObjectEdit | RPC server → client | siap (CI 506f63c) | siap | siap | belum |
+| 28 | PlayerCancelObjectEdit | RPC server → client | siap (CI 506f63c) | siap | siap | belum |
+| 27 | OnPlayerSelectObject | RPC client → server | siap (CI 506f63c) | siap | siap | belum |
+| 117 | OnPlayerEditObject | RPC client → server | siap (CI 506f63c) | siap | siap | belum |
+| 116 | OnPlayerEditAttachedObject | RPC client → server | siap (CI 506f63c) | siap | siap | belum |
+| — | Editor gaya A (pilihan user): pemegang X / Y / Z pada objek dilukis GTA, bar bawah CANCEL / MOVE / ROTATE / SCALE / SAVE + nilai mcui, seret tempat kosong = kamera, butang tindakan GTA disorok; mod pilih: ketik objek, 4 bucu merah, ESC dalam panel kekunci (pintu #49) | UI | siap (CI 506f63c) | siap | siap | belum |
 
 ## S14 Pickup + checkpoint + peta (14)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 95 | PlayerCreatePickup | RPC server → client | siap (CI 5912654) | belum | belum | belum |
-| 63 | PlayerDestroyPickup | RPC server → client | siap (CI 5912654) | belum | belum | belum |
-| 107 | SetCheckpoint | RPC server → client | siap (CI 5912654) | belum | belum | belum |
-| 37 | DisableCheckpoint | RPC server → client | siap (CI 5912654) | belum | belum | belum |
-| 38 | SetRaceCheckpoint | RPC server → client | siap (CI 5912654) | belum | belum | belum |
-| 39 | DisableRaceCheckpoint | RPC server → client | siap (CI 5912654) | belum | belum | belum |
-| 56 | SetPlayerMapIcon | RPC server → client | siap (CI 5912654) | belum | belum | belum |
-| 144 | RemovePlayerMapIcon | RPC server → client | siap (CI 5912654) | belum | belum | belum |
-| 131 | OnPlayerPickUpPickup | RPC client → server | siap (CI 5912654) | belum | belum | belum |
-| 119 | OnPlayerClickMap | RPC client → server | siap (CI 5912654) | belum | belum | belum |
-| — | Pickup GTA sendiri dimatikan bila SA-MP ON: duit / senjata rawak rumah berperabot, buang pickup server masa keluar rumah (pintu #52, #53), senjata pemain lain yang mati | kelakuan | siap (CI 5912654) | belum | belum | belum |
-| — | S14d sisa GTA seorang pemain dimatikan: trafik, kereta parkir, orang, kapal terbang, hadiah kereta, kotak bantuan, "Wasted", lapar, animasi bosan, tembakan jauh, cheat (pintu #54-#68) | kelakuan | siap (CI 8c87988) | belum | belum | belum |
-| — | Semakan semula S0-S14 lawan SA-MP PC 0.3.7 + R5 + client lama + open.mp (`docs/AUDIT_S0_S14.md`, pintu #69-#137) | kelakuan | siap (CI 8c87988) | belum | belum | belum |
-| — | Titik radar kenderaan kosong (200 m) + pemain, warna SA-MP | kelakuan | siap (CI 8c87988) | belum | belum | belum |
+| 95 | PlayerCreatePickup | RPC server → client | siap (CI 5912654) | siap | siap | belum |
+| 63 | PlayerDestroyPickup | RPC server → client | siap (CI 5912654) | siap | siap | belum |
+| 107 | SetCheckpoint | RPC server → client | siap (CI 5912654) | siap | siap | belum |
+| 37 | DisableCheckpoint | RPC server → client | siap (CI 5912654) | siap | siap | belum |
+| 38 | SetRaceCheckpoint | RPC server → client | siap (CI 5912654) | siap | siap | belum |
+| 39 | DisableRaceCheckpoint | RPC server → client | siap (CI 5912654) | siap | siap | belum |
+| 56 | SetPlayerMapIcon | RPC server → client | siap (CI 5912654) | siap | siap | belum |
+| 144 | RemovePlayerMapIcon | RPC server → client | siap (CI 5912654) | siap | siap | belum |
+| 131 | OnPlayerPickUpPickup | RPC client → server | siap (CI 5912654) | siap | siap | belum |
+| 119 | OnPlayerClickMap | RPC client → server | siap (CI 5912654) | siap | siap | belum |
+| — | Pickup GTA sendiri dimatikan bila SA-MP ON: duit / senjata rawak rumah berperabot, buang pickup server masa keluar rumah (pintu #52, #53), senjata pemain lain yang mati | kelakuan | siap (CI 5912654) | siap | siap | belum |
+| — | S14d sisa GTA seorang pemain dimatikan: trafik, kereta parkir, orang, kapal terbang, hadiah kereta, kotak bantuan, "Wasted", lapar, animasi bosan, tembakan jauh, cheat (pintu #54-#68) | kelakuan | siap (CI 8c87988) | siap | siap | belum |
+| — | Semakan semula S0-S14 lawan SA-MP PC 0.3.7 + R5 + client lama + open.mp (`docs/AUDIT_S0_S14.md`, pintu #69-#137) | kelakuan | siap (CI 8c87988) | siap | siap | belum |
+| — | Titik radar kenderaan kosong (200 m) + pemain, warna SA-MP | kelakuan | siap (CI 8c87988) | siap | siap | belum |
 
 ## S15 Gang zone + label 3D (7)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 108 | ShowGangZone | RPC server → client | siap (CI b662f9e) | belum | belum | belum |
-| 120 | HideGangZone | RPC server → client | siap (CI b662f9e) | belum | belum | belum |
-| 121 | FlashGangZone | RPC server → client | siap (CI b662f9e) | belum | belum | belum |
-| 85 | StopFlashGangZone | RPC server → client | siap (CI b662f9e) | belum | belum | belum |
-| 36 | PlayerShowTextLabel | RPC server → client | siap (CI b662f9e) | belum | belum | belum |
-| 58 | PlayerHideTextLabel | RPC server → client | siap (CI b662f9e) | belum | belum | belum |
-| 17 | SetWorldBounds | RPC server → client | siap (CI b662f9e) | belum | belum | belum |
+| 108 | ShowGangZone | RPC server → client | siap (CI b662f9e) | siap | siap | belum |
+| 120 | HideGangZone | RPC server → client | siap (CI b662f9e) | siap | siap | belum |
+| 121 | FlashGangZone | RPC server → client | siap (CI b662f9e) | siap | siap | belum |
+| 85 | StopFlashGangZone | RPC server → client | siap (CI b662f9e) | siap | siap | belum |
+| 36 | PlayerShowTextLabel | RPC server → client | siap (CI b662f9e) | siap | siap | belum |
+| 58 | PlayerHideTextLabel | RPC server → client | siap (CI b662f9e) | siap | siap | belum |
+| 17 | SetWorldBounds | RPC server → client | siap (CI b662f9e) | siap | siap | belum |
 
 ## S16 Kamera + spectate (8)
 
@@ -632,88 +634,88 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 82 | InterpolateCamera | RPC server → client | siap (CI f3ec07b) | belum | belum | belum |
-| 81 | AttachCameraToObject | RPC server → client | siap (CI f3ec07b) | belum | belum | belum |
-| 124 | TogglePlayerSpectating | RPC server → client | siap (CI f3ec07b) | belum | belum | belum |
-| 126 | PlayerSpectatePlayer | RPC server → client | siap (CI f3ec07b) | belum | belum | belum |
-| 127 | PlayerSpectateVehicle | RPC server → client | siap (CI f3ec07b) | belum | belum | belum |
-| 170 | SetPlayerCameraTargeting | RPC server → client | siap (CI f3ec07b) | belum | belum | belum |
-| 168 | OnPlayerCameraTarget (GetPlayerCameraTarget*) | RPC client → server | siap (CI f3ec07b) | belum | belum | belum |
-| 212 | Spectator | paket sync, hantar | siap (CI f3ec07b) | belum | belum | belum |
+| 82 | InterpolateCamera | RPC server → client | siap (CI f3ec07b) | siap | siap | belum |
+| 81 | AttachCameraToObject | RPC server → client | siap (CI f3ec07b) | siap | siap | belum |
+| 124 | TogglePlayerSpectating | RPC server → client | siap (CI f3ec07b) | siap | siap | belum |
+| 126 | PlayerSpectatePlayer | RPC server → client | siap (CI f3ec07b) | siap | siap | belum |
+| 127 | PlayerSpectateVehicle | RPC server → client | siap (CI f3ec07b) | siap | siap | belum |
+| 170 | SetPlayerCameraTargeting | RPC server → client | siap (CI f3ec07b) | siap | siap | belum |
+| 168 | OnPlayerCameraTarget (GetPlayerCameraTarget*) | RPC client → server | siap (CI f3ec07b) | siap | siap | belum |
+| 212 | Spectator | paket sync, hantar | siap (CI f3ec07b) | siap | siap | belum |
 
 ## S17 Bunyi + lain (8)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 16 | PlayerPlaySound | RPC server → client | siap (CI 3707056; ID 2000 ke atas perlu `audio/SFX/SCRIPT.osw`) | belum | belum | belum |
-| 41 | PlayAudioStreamForPlayer | RPC server → client | siap (CI 3707056) | belum | belum | belum |
-| 42 | StopAudioStreamForPlayer | RPC server → client | siap (CI 3707056) | belum | belum | belum |
-| 112 | PlayCrimeReport | RPC server → client | siap (CI 3707056; perlu `audio/SFX/SCRIPT.osw`) | belum | belum | belum |
-| 33 | SetPlayerShopName | RPC server → client | siap (CI 3707056) | belum | belum | belum |
-| 96 | SCMEvent | RPC server → client | siap (S8a, disemak semula S17) | belum | belum | belum |
-| — | Nama kedai (m_pEnex + LoadShop) | sistem | siap (CI 3707056) | belum | belum | belum |
-| — | Crime report (scanner polis) | sistem | siap (CI 3707056; perlu `audio/SFX/SCRIPT.osw`) | belum | belum | belum |
+| 16 | PlayerPlaySound | RPC server → client | siap (CI 3707056; ID 2000 ke atas perlu `audio/SFX/SCRIPT.osw`) | siap | siap | belum |
+| 41 | PlayAudioStreamForPlayer | RPC server → client | siap (CI 3707056) | siap | siap | belum |
+| 42 | StopAudioStreamForPlayer | RPC server → client | siap (CI 3707056) | siap | siap | belum |
+| 112 | PlayCrimeReport | RPC server → client | siap (CI 3707056; perlu `audio/SFX/SCRIPT.osw`) | siap | siap | belum |
+| 33 | SetPlayerShopName | RPC server → client | siap (CI 3707056) | siap | siap | belum |
+| 96 | SCMEvent | RPC server → client | siap (S8a, disemak semula S17) | siap | siap | belum |
+| — | Nama kedai (m_pEnex + LoadShop) | sistem | siap (CI 3707056) | siap | siap | belum |
+| — | Crime report (scanner polis) | sistem | siap (CI 3707056; perlu `audio/SFX/SCRIPT.osw`) | siap | siap | belum |
 
 ## S18 Menu GTA + actor (13)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 76 | PlayerInitMenu | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
-| 77 | PlayerShowMenu | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
-| 78 | PlayerHideMenu | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
-| 171 | ShowActorForPlayer | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
-| 172 | HideActorForPlayer | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
-| 173 | ApplyActorAnimationForPlayer | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
-| 174 | ClearActorAnimationsForPlayer | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
-| 175 | SetActorFacingAngleForPlayer | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
-| 176 | SetActorPosForPlayer | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
-| 178 | SetActorHealthForPlayer | RPC server → client | siap (CI 88a4f9b) | belum | belum | belum |
-| 132 | OnPlayerSelectedMenuRow | RPC client → server | siap (CI 88a4f9b) | belum | belum | belum |
-| 140 | OnPlayerExitedMenu | RPC client → server | siap (CI 88a4f9b) | belum | belum | belum |
-| 177 | OnPlayerGiveDamageActor | RPC client → server | siap (CI 88a4f9b) | belum | belum | belum |
+| 76 | PlayerInitMenu | RPC server → client | siap (CI 88a4f9b) | siap | siap | belum |
+| 77 | PlayerShowMenu | RPC server → client | siap (CI 88a4f9b) | siap | siap | belum |
+| 78 | PlayerHideMenu | RPC server → client | siap (CI 88a4f9b) | siap | siap | belum |
+| 171 | ShowActorForPlayer | RPC server → client | siap (CI 88a4f9b) | siap | siap | belum |
+| 172 | HideActorForPlayer | RPC server → client | siap (CI 88a4f9b) | siap | siap | belum |
+| 173 | ApplyActorAnimationForPlayer | RPC server → client | siap (CI 88a4f9b) | siap | siap | belum |
+| 174 | ClearActorAnimationsForPlayer | RPC server → client | siap (CI 88a4f9b) | siap | siap | belum |
+| 175 | SetActorFacingAngleForPlayer | RPC server → client | siap (CI 88a4f9b) | siap | siap | belum |
+| 176 | SetActorPosForPlayer | RPC server → client | siap (CI 88a4f9b) | siap | siap | belum |
+| 178 | SetActorHealthForPlayer | RPC server → client | siap (CI 88a4f9b) | siap | siap | belum |
+| 132 | OnPlayerSelectedMenuRow | RPC client → server | siap (CI 88a4f9b) | siap | siap | belum |
+| 140 | OnPlayerExitedMenu | RPC client → server | siap (CI 88a4f9b) | siap | siap | belum |
+| 177 | OnPlayerGiveDamageActor | RPC client → server | siap (CI 88a4f9b) | siap | siap | belum |
 
 ## S19 Arahan client (15)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 201 | RCON command (siap dalam S4: `/rcon`, paket ID_RCON_COMMAND) | paket sync, hantar | siap (S4, lulus CI) | belum | belum | belum |
-| — | RPC berganda dalam satu frame | sistem | siap (CI 13cbd0c) | belum | belum | belum |
-| — | /timestamp | arahan client | siap (CI 13cbd0c) | belum | belum | belum |
-| — | /dl | arahan client | siap (CI 13cbd0c) | belum | belum | belum |
-| — | /nametagstatus | arahan client | siap (CI 13cbd0c) | belum | belum | belum |
-| — | /mem | arahan client | siap (CI 13cbd0c) | belum | belum | belum |
-| — | /audiomsg | arahan client | siap (CI 13cbd0c) | belum | belum | belum |
-| — | /fontsize | arahan client | siap (CI 13cbd0c) | belum | belum | belum |
-| — | /ctd | arahan client | siap (CI 13cbd0c) | belum | belum | belum |
-| — | /rcon (dengan RCON 201; siap dalam S4) | arahan client | siap (S4, lulus CI) | belum | belum | belum |
-| — | Ikon AFK (jeda) atas nametag pemain yang berhenti hantar sync (sistem untuk /nametagstatus; `SAMP_TERTINGGAL.md` C1) | sistem | siap (CI 13cbd0c) | belum | belum | belum |
-| — | Fail chatlog.txt (log chat SA-MP; C3) | sistem | siap (CI 13cbd0c) | belum | belum | belum |
-| — | /hudscalefix | arahan client | siap (CI 13cbd0c) | belum | belum | belum |
-| — | /testdw (8 baris contoh kill feed; ada dalam SA-MP PC) | arahan client | siap (CI 13cbd0c) | belum | belum | belum |
-| 41 | PlayAudioStreamForPlayer lewat `https://` (user guna `http` dan `https`; `SAMP_TERTINGGAL.md` G5 + H) | sistem | siap (CI 13cbd0c) | belum | belum | belum |
+| 201 | RCON command (siap dalam S4: `/rcon`, paket ID_RCON_COMMAND) | paket sync, hantar | siap (S4, lulus CI) | siap | siap | belum |
+| — | RPC berganda dalam satu frame | sistem | siap (CI 13cbd0c) | siap | siap | belum |
+| — | /timestamp | arahan client | siap (CI 13cbd0c) | siap | siap | belum |
+| — | /dl | arahan client | siap (CI 13cbd0c) | siap | siap | belum |
+| — | /nametagstatus | arahan client | siap (CI 13cbd0c) | siap | siap | belum |
+| — | /mem | arahan client | siap (CI 13cbd0c) | siap | siap | belum |
+| — | /audiomsg | arahan client | siap (CI 13cbd0c) | siap | siap | belum |
+| — | /fontsize | arahan client | siap (CI 13cbd0c) | siap | siap | belum |
+| — | /ctd | arahan client | siap (CI 13cbd0c) | siap | siap | belum |
+| — | /rcon (dengan RCON 201; siap dalam S4) | arahan client | siap (S4, lulus CI) | siap | siap | belum |
+| — | Ikon AFK (jeda) atas nametag pemain yang berhenti hantar sync (sistem untuk /nametagstatus; `SAMP_TERTINGGAL.md` C1) | sistem | siap (CI 13cbd0c) | siap | siap | belum |
+| — | Fail chatlog.txt (log chat SA-MP; C3) | sistem | siap (CI 13cbd0c) | siap | siap | belum |
+| — | /hudscalefix | arahan client | siap (CI 13cbd0c) | siap | siap | belum |
+| — | /testdw (8 baris contoh kill feed; ada dalam SA-MP PC) | arahan client | siap (CI 13cbd0c) | siap | siap | belum |
+| 41 | PlayAudioStreamForPlayer lewat `https://` (user guna `http` dan `https`; `SAMP_TERTINGGAL.md` G5 + H) | sistem | siap (CI 13cbd0c) | siap | siap | belum |
 
 ## S20 Tetapan sa-mp.cfg (19)
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| — | /fpslimit 20-120 (juga dalam tab SA-MP launcher; ganti had 30 FPS GTA mobile, pintu #146) | arahan client | siap (CI 479c082) | belum | belum | belum |
-| — | /pagesize 5-20 | arahan client | siap (CI 479c082) | belum | belum | belum |
-| — | Kekunci F4: pilih kelas lepas mati seterusnya = arahan `/f4` (`SAMP_TERTINGGAL.md` G1) | sistem | siap (CI 479c082) | belum | belum | belum |
-| — | Alamat server awam dalam launcher (tab SA-MP: `IP:port`, kosong = cari dalam WiFi) | sistem | siap (CI b598e7c) | belum | belum | belum |
-| — | /headmove (kepala menoleh ikut kamera, kita + pemain lain; semakan 22 Dis) | arahan client | siap (CI 8c87988) | belum | belum | belum |
-| — | Kepala pemain lain ikut arah kamera dia (head move; `SAMP_TERTINGGAL.md` C2; siap masa semakan 22 Dis) | sistem | siap (CI 8c87988) | belum | belum | belum |
-| — | pagesize | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
-| — | fpslimit | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
-| — | disableheadmove | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
-| — | timestamp | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
+| — | /fpslimit 20-120 (juga dalam tab SA-MP launcher; ganti had 30 FPS GTA mobile, pintu #146) | arahan client | siap (CI 479c082) | siap | siap | belum |
+| — | /pagesize 5-20 | arahan client | siap (CI 479c082) | siap | siap | belum |
+| — | Kekunci F4: pilih kelas lepas mati seterusnya = arahan `/f4` (`SAMP_TERTINGGAL.md` G1) | sistem | siap (CI 479c082) | siap | siap | belum |
+| — | Alamat server awam dalam launcher (tab SA-MP: `IP:port`, kosong = cari dalam WiFi) | sistem | siap (CI b598e7c) | siap | siap | belum |
+| — | /headmove (kepala menoleh ikut kamera, kita + pemain lain; semakan 22 Dis) | arahan client | siap (CI 8c87988) | siap | siap | belum |
+| — | Kepala pemain lain ikut arah kamera dia (head move; `SAMP_TERTINGGAL.md` C2; siap masa semakan 22 Dis) | sistem | siap (CI 8c87988) | siap | siap | belum |
+| — | pagesize | sa-mp.cfg | siap (CI 479c082) | siap | siap | belum |
+| — | fpslimit | sa-mp.cfg | siap (CI 479c082) | siap | siap | belum |
+| — | disableheadmove | sa-mp.cfg | siap (CI 479c082) | siap | siap | belum |
+| — | timestamp | sa-mp.cfg | siap (CI 479c082) | siap | siap | belum |
 | — | ime | sa-mp.cfg | tak berkenaan (dikekalkan dalam fail) | tak berkenaan | tak berkenaan | belum |
-| — | audiomsgoff | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
+| — | audiomsgoff | sa-mp.cfg | siap (CI 479c082) | siap | siap | belum |
 | — | multicore | sa-mp.cfg | tak berkenaan (dikekalkan dalam fail) | tak berkenaan | tak berkenaan | belum |
 | — | directmode | sa-mp.cfg | tak berkenaan (dikekalkan dalam fail) | tak berkenaan | tak berkenaan | belum |
 | — | audioproxyoff | sa-mp.cfg | tak berkenaan (dikekalkan dalam fail) | tak berkenaan | tak berkenaan | belum |
-| — | nonametagstatus | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
-| — | fontface | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
-| — | fontweight | sa-mp.cfg | siap (CI 479c082) | belum | belum | belum |
+| — | nonametagstatus | sa-mp.cfg | siap (CI 479c082) | siap | siap | belum |
+| — | fontface | sa-mp.cfg | siap (CI 479c082) | siap | siap | belum |
+| — | fontweight | sa-mp.cfg | siap (CI 479c082) | siap | siap | belum |
 | — | nohudscale | sa-mp.cfg | tak berkenaan (dikekalkan dalam fail) | tak berkenaan | tak berkenaan | belum |
 
 ## M1 CEF + log masuk server MALAYCITY (2)

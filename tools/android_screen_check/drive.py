@@ -25,8 +25,8 @@ from PIL import Image
 APP = "com.eeykal46.malaycity"
 FILES = f"/sdcard/Android/data/{APP}/files"
 OPEN = f"monkey -p {APP} -c android.intent.category.LAUNCHER 1"  # macam tekan ikon app
-SPAWN_SPOT = ("(()=>{const b=[...document.querySelectorAll('#spw *')].find(e=>/^\\s*SPAWN\\s*$/i.test(e.textContent)&&e.children.length===0);if(!b)return null;"
-              "const r=b.getBoundingClientRect(),k=devicePixelRatio*visualViewport.scale;return[(r.left+r.width/2)*k,(r.top+r.height/2)*k]})()")
+MIDDLE = "(r=>r.width>0?[(r.left+r.width/2)*devicePixelRatio*visualViewport.scale,(r.top+r.height/2)*devicePixelRatio*visualViewport.scale]:null)"
+SPAWN_SPOT = MIDDLE + "((document.getElementById('spGo')||document.getElementById('spw')).getBoundingClientRect())"
 START = time.time()
 failed = []
 
@@ -310,9 +310,8 @@ def launcher_screens(folder, page):
     time.sleep(3)
     picture(folder, "05_keyboard")
     shell("input keyevent KEYCODE_MOVE_END " + " ".join(["67"] * 24))
-    shell("input text Emu_Test")
-    time.sleep(1)
-    check(page.js("$('nick').value") == "Emu_Test", "typing a name works", str(page.js("$('nick').value")))
+    name = type_text(lambda: page.js("$('nick').value"), "Emu_Test")
+    check(name == "Emu_Test", "typing a name works", str(name))
     shell("input keyevent BACK")
     time.sleep(1)
 
@@ -357,6 +356,7 @@ def play(folder, page, options, server_log):
     size = image.size
 
     in_game(folder, ui, size, server_log)
+    turned_over(folder, ui, options)
     leave_and_return(folder, ui, server_log)
     killed_and_played_again(folder, options)
     say("typing /q")
@@ -384,7 +384,8 @@ def killed_and_played_again(folder, options):
     time.sleep(4)
     shell(f"kill -9 $(pidof {APP})")
     time.sleep(3)
-    shell(OPEN)
+    say(f"recent apps keep it: {APP in shell('dumpsys activity recents')}")
+    shell(f"am start -n {APP}/.launcher.LauncherActivity --ez any_webview true" if "--old-webview" in options else OPEN)
     wait("the launcher", lambda: "LauncherActivity" in top_activity(), 30)
     page = Page("launcher/index.html")
     main = wait("the main screen", lambda: page.js("S.screen==='sMain'"), 120, 2)
@@ -410,15 +411,20 @@ def crash_report():
     say("crash.txt: " + " | ".join(text.splitlines()[:14])[:1500])
 
 
+def type_text(read, text, seconds=25):
+    """Papan kekunci: tunggu semua huruf sampai ke kotak (emulator perlahan)."""
+    shell("input text " + "'" + text.replace(" ", "%s") + "'")
+    wait(f"the text {text!r}", lambda: read() == text, seconds, 0.5)
+    return read()
+
+
 def chat(ui, text):
     ui.js("MC.recv('chat')")
     wait("the chat bar", lambda: ui.js("!document.getElementById('cb').classList.contains('hide')"), 10)
-    time.sleep(1.5)
-    shell("input text " + "'" + text.replace(" ", "%s") + "'")
-    time.sleep(1)
-    typed = ui.js("document.getElementById('cbIn').value")
+    time.sleep(2)
+    typed = type_text(lambda: ui.js("document.getElementById('cbIn').value"), text)
     shell("input keyevent ENTER")
-    time.sleep(1)
+    wait("the chat bar to close", lambda: ui.js("document.getElementById('cb').classList.contains('hide')"), 10, 0.5)
     return typed
 
 
@@ -477,7 +483,7 @@ def in_game(folder, ui, size, server_log):
     time.sleep(1)
     picture(folder, "11b_dialog")
     if check(shown, "a server dialog opens"):
-        ok = ui.js("(()=>{const r=document.getElementById('dlB1').getBoundingClientRect(),k=devicePixelRatio*visualViewport.scale;return[(r.left+r.width/2)*k,(r.top+r.height/2)*k]})()")
+        ok = ui.js(MIDDLE + "(document.getElementById('dlB1').getBoundingClientRect())")
         title = ui.js("document.getElementById('dlTag').textContent")
         tap(*ok)
         check(wait("the answer", lambda: ui.js("document.getElementById('dlTag').textContent") != title
@@ -497,6 +503,28 @@ def in_game(folder, ui, size, server_log):
     shell("input keyevent BACK")
     time.sleep(5)
     picture(folder, "13_after_menu")
+
+
+def rotation():
+    found = re.search(r"mCurrentRotation=ROTATION_(\d+)", shell("dumpsys window displays"))
+    return found.group(1) if found else "?"
+
+
+def turned_over(folder, ui, options):
+    """Telefon dipusing 180 darjah: gambar ikut, takuk bertukar sisi, game terus jalan."""
+    edges = "[getComputedStyle(document.documentElement).getPropertyValue('--el'),getComputedStyle(document.documentElement).getPropertyValue('--er')].join(' ')"
+    before, side = rotation(), ui.js(edges)
+    adb("emu", "rotate")
+    time.sleep(1)
+    adb("emu", "rotate")
+    wait("the other side", lambda: rotation() != before, 20)
+    time.sleep(6)
+    picture(folder, "13b_turned_over")
+    after = ui.js(edges)
+    say(f"rotation {before} -> {rotation()}, covered edges {side} -> {after}")
+    check(alive() and "GameActivity" in top_activity(), "the game goes on when the phone is turned over")
+    if "--cutout" in options and rotation() != before:
+        check(side != after, "the interface follows the cutout to the other side", f"{side} -> {after}")
 
 
 def leave_and_return(folder, ui, server_log):
@@ -555,11 +583,18 @@ def main():
 
 def report():
     """Log app + Android selepas ujian: cukup untuk faham kenapa sesuatu gagal tanpa ulang."""
-    for name in ("log.txt", "log_previous.txt", "crash.txt"):
+    for name in ("log.txt", "log_previous.txt", "log_previous_2.txt", "log_previous_3.txt", "crash.txt"):
         lines = log_text(name).splitlines()
-        if lines and "No such file" not in lines[0]:
-            print(f"---- {name}: {len(lines)} lines", flush=True)
-            print("\n".join(lines if len(lines) < 500 else lines[:260] + ["..."] + lines[-240:]), flush=True)
+        if not lines or "No such file" in lines[0]:
+            continue
+        shown, seen = [], 0
+        for line in lines:
+            seen += "] status: " in line
+            if ("] status: " in line and seen % 6 != 1) or "download: " in line and "mc-progress" in line or "file read DATA\\MAPS" in line:
+                continue
+            shown.append(line[:420])
+        print(f"---- {name}: {len(lines)} lines", flush=True)
+        print("\n".join(shown if len(shown) < 700 else shown[:380] + ["..."] + shown[-320:]), flush=True)
     logcat = adb("logcat", "-d", "-v", "time", timeout=120).splitlines()
     wanted = re.compile(r"AndroidRuntime\(|FATAL|F/libc|F/DEBUG|ActivityTaskManager.*malaycity|ActivityManager.*malaycity|linker|SDL|berberis|ndk_translation", re.I)
     lines = [l for l in logcat if wanted.search(l)]

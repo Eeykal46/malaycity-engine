@@ -33,7 +33,7 @@ tetapan War Drum (`alConfigMob.c`), jeda/sambung. Beza: keluaran sahaja (SDL gan
 |---|---|---|
 | iOS | SDL CoreAudio + `platform/ios/platform/MCAudioSession.swift` (Playback + campur) | ditulis 9 Dis, uji Linux lulus, tunggu uji iPhone |
 | PC | SDL (WASAPI/DirectSound) | F6 |
-| Android 32 + 64 | SDL (AAudio, atau OpenSL ES di telefon lama), backend yang sama dengan iOS | F5 |
+| Android 32 + 64 | SDL (OpenSL ES, macam GTA asal), backend yang sama dengan iOS | F5, jalan dalam emulator 27 Dis |
 
 Uji tanpa telefon (Linux, SDL dibina dengan pemacu `disk`): buka peranti dengan parameter game (`ALC_FREQUENCY` 22050),
 main nada 440 Hz, fail keluaran SDL disemak: 44100 Hz stereo, nada 440 Hz keluar, jeda/sambung dan HRTF berfungsi.

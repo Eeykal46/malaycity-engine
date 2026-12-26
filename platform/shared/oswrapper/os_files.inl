@@ -111,7 +111,7 @@ OSFileError OS_FileOpen(OSFileDataArea area, OSFile *intoFile, const char *filen
     char key[700];
     snprintf(key, sizeof(key), "%s|%s|%s", mode, err == OSFE_NoError ? where : "MISSING", filename ? filename : "");
     if (mc_files_first_time(key))
-        mc_log("file %s%s %s%s%s -> %s", mode, area == OSFDA_User ? " (user)" : "", filename ? filename : "(null)",
+        mc_log("file %s%s %s%s%s%s -> %s", mode, area == OSFDA_User ? " (user)" : "", filename ? filename : "(null)",
                    redirect_cache ? " (cache SA-MP: " : "", redirect_cache ? cache : "", redirect_cache ? ")" : "", where);
     return err;
 }
