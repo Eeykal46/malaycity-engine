@@ -43,6 +43,10 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
 "$adb" shell settings put secure immersive_mode_confirmations confirmed
 "$adb" shell settings put secure show_ime_with_hard_keyboard 1
 "$adb" shell svc power stayon true
+# Google Play services kemas kini diri lepas but dan Android tutup setiap app yang guna fonnya masa tu ("provider in dying proc")
+"$adb" shell pm disable com.google.android.gms > /dev/null || true
+"$adb" shell pm disable com.google.android.googlequicksearchbox > /dev/null || true
+sleep 20
 "$adb" shell input keyevent KEYCODE_WAKEUP
 "$adb" shell wm dismiss-keyguard || true
 echo "Android $("$adb" shell getprop ro.build.version.release), ABIs $("$adb" shell getprop ro.product.cpu.abilist), WebView $("$adb" shell dumpsys package com.google.android.webview | grep -m1 versionName | xargs)"

@@ -228,8 +228,10 @@ void mc_log_start(const char *folder)
     if (freopen(path, "w", stderr))
     {
         setvbuf(stderr, NULL, _IONBF, 0);
+#ifndef __ANDROID__  // sesetengah pemacu GPU Android tulis berpuluh baris ke stdout setiap shader
         dup2(fileno(stderr), STDOUT_FILENO);
         setvbuf(stdout, NULL, _IOLBF, 0);
+#endif
         LogFd = fileno(stderr);
     }
 
