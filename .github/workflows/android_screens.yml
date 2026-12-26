@@ -1,0 +1,94 @@
+# GitHub Actions: APK Android sebenar dalam emulator (tools/android_screen_check), macam pemain: launcher, muat turun, PLAY, masuk server
+# open.mp di mesin yang sama, pilih kelas, jalan, chat, Back, keluar masuk app, /q. Emulator Android 11 jalankan app 32-bit dan 64-bit
+# (terjemahan ARM), Android 14 64-bit sahaja. Dipanggil tangan sahaja: dengan "data" app muat turun semua fail game (1.4 GB) dari hosting.
+#   gh workflow run android_screens.yml -f run=<ID run Android> -f api=34 -f abi=arm64-v8a -f data=true
+name: Android screens
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "ID of the Android workflow run whose APK is tested"
+        required: true
+      api:
+        description: "Android API level: 34 = Android 14 (64-bit app), 30 = Android 11 (32-bit and 64-bit app)"
+        default: "34"
+      abi:
+        description: "Which app: arm64-v8a or armeabi-v7a"
+        type: choice
+        options: [arm64-v8a, armeabi-v7a]
+      size:
+        description: "Screen, portrait pixels"
+        default: 540x1170
+      dpi:
+        description: "Screen density"
+        default: "240"
+      data:
+        description: "Download the game data (1.4 GB from the hosting) and play"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  emulator:
+    name: ${{ inputs.abi }} on API ${{ inputs.api }}${{ inputs.data && ', full game' || '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: APK of run ${{ inputs.run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" --jq '.artifacts[] | select(.name=="MALAYCITY-android.apk") | .id')
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > app.apk
+          file app.apk; unzip -l app.apk | tail -1
+
+      - name: KVM and disk space
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift
+          df -h / | tail -1; nproc; free -m | sed -n 2p
+
+      - name: Test server (open.mp)
+        if: inputs.data
+        run: tools/android_screen_check/server.sh "$RUNNER_TEMP/server"
+
+      - name: Emulator
+        env:
+          API: ${{ inputs.api }}
+          SIZE: ${{ inputs.size }}
+          DPI: ${{ inputs.dpi }}
+        run: tools/android_screen_check/emulator.sh "$API" "$SIZE" "$DPI"
+
+      - name: Drive the app
+        env:
+          ABI: ${{ inputs.abi }}
+          API: ${{ inputs.api }}
+          DATA: ${{ inputs.data }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/py" && "$RUNNER_TEMP/py/bin/pip" install --quiet websocket-client pillow
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          options=()
+          if [ "$DATA" = true ]; then options+=(--data --server "$RUNNER_TEMP/server/server.log"); fi
+          if [ "$API" -lt 31 ]; then options+=(--old-webview); fi
+          "$RUNNER_TEMP/py/bin/python" tools/android_screen_check/drive.py app.apk "$ABI" "$RUNNER_TEMP/pictures" "${options[@]}"
+
+      - name: Server log
+        if: always() && inputs.data
+        run: tail -n 120 "$RUNNER_TEMP/server/server.log"
+
+      - name: Pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-screens-${{ inputs.abi }}-api${{ inputs.api }}
+          path: ${{ runner.temp }}/pictures
+          retention-days: 14
+          if-no-files-found: ignore

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# bash, tools/android_screen_check/server.sh: server open.mp sebenar + gamemode ujian mc_test, untuk emulator Android di mesin yang sama
+# (dari dalam emulator alamatnya 10.0.2.2:7777).
+#   tools/android_screen_check/server.sh <folder kerja baru>      (Ubuntu, perlu sudo untuk pustaka 32-bit)
+# Selepas ni: <folder>/Server/omp-server jalan di latar, log <folder>/server.log.
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/../.." && pwd)
+mkdir -p "$1" && cd "$1"
+sudo dpkg --add-architecture i386
+sudo apt-get update -qq
+sudo apt-get install -y -qq libc6:i386 libstdc++6:i386 libgcc-s1:i386 libatomic1:i386 > /dev/null
+curl -fsSL -o pawnc.tar.gz https://github.com/pawn-lang/compiler/releases/download/v3.10.10/pawnc-3.10.10-linux.tar.gz
+tar xzf pawnc.tar.gz
+git clone -q --depth 1 https://github.com/pawn-lang/samp-stdlib.git
+git clone -q --depth 1 https://github.com/pawn-lang/pawn-stdlib.git
+curl -fsSL -o omp.tar.gz https://github.com/openmultiplayer/open.mp/releases/download/v1.6.7.3218/open.mp-linux-x86.tar.gz
+tar xzf omp.tar.gz
+LD_LIBRARY_PATH=$(dirname "$(find "$PWD" -type f -name libpawnc.so | head -1)") \
+  "$(find "$PWD" -type f -name pawncc | head -1)" "$repo/mc/samp/test/mc_test.pwn" -isamp-stdlib -ipawn-stdlib \
+  -oServer/gamemodes/mc_test.amx -d3 '-;+' '-(+' MC_OPENMP=1 | tail -2
+python3 - <<'P'
+import json, os
+p = "Server/config.json"
+c = json.load(open(p)) if os.path.exists(p) else {}
+c.setdefault("pawn", {}).update({"main_scripts": ["mc_test 1"], "side_scripts": []})
+c.setdefault("rcon", {}).update({"password": "mcrcon4", "enable": True})
+c.setdefault("game", {}).update({"lag_compensation_mode": 1, "use_zone_names": True})
+c["announce"] = False
+json.dump(c, open(p, "w"), indent=4)
+P
+cd Server
+mkfifo console
+(exec 3<>console; nohup ./omp-server < console > ../server.log 2>&1 &)
+cd ..
+for _ in $(seq 60); do grep -q "Legacy Network started" server.log && break; sleep 0.5; done
+grep "Legacy Network started" server.log || { cat server.log; exit 1; }

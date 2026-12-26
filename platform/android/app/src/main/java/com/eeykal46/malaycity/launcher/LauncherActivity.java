@@ -121,7 +121,8 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
         }
         int version = webViewVersion(web.getSettings().getUserAgentString());
         Engine.log("launcher: WebView " + version);
-        if (version > 0 && version < WEBVIEW_MIN) {
+        // tambahan "any_webview" = ujian emulator (tools/android_screen_check): imej Android 11 ada WebView lama
+        if (version > 0 && version < WEBVIEW_MIN && !getIntent().getBooleanExtra("any_webview", false)) {
             message("Android System WebView is too old (" + version + ", needs " + WEBVIEW_MIN + " or newer).\n\nThe game menu and chat "
                     + "need the new version. Update it in the Play Store, then open MALAYCITY again.", "Open Play Store",
                     () -> openUrl(WEBVIEW_STORE));

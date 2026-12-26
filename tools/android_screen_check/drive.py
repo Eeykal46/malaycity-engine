@@ -1,0 +1,412 @@
+#!/usr/bin/env python3
+"""Python 3, tools/android_screen_check/drive.py: main app Android sebenar dalam emulator, langkah demi langkah macam pemain.
+
+    python3 tools/android_screen_check/drive.py <MALAYCITY.apk> <abi> <folder gambar> [--data] [--old-webview] [--server <server.log>]
+
+Tanpa --data: pasang app, buka launcher, semak halaman + tetapan + papan kekunci + butang Back. Dengan --data: launcher muat turun
+semua fail (1.4 GB dari hosting, jadi jangan selalu), kemudian PLAY ke server ujian di mesin ni (10.0.2.2:7777), pilih kelas, jalan,
+chat, dua jari serentak, Back, keluar masuk app, kunci skrin, /q.
+Halaman HTML dibaca lewat Chrome DevTools (WebView dalam imej google_apis sentiasa boleh disemak); jari = sentuhan Android sebenar.
+Setiap langkah: baris PASS / FAIL, dan gambar kecil dalam log (PICTURE nama base64), sebab artifact tak selalu boleh dimuat turun.
+"""
+import base64
+import io
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+
+import websocket
+from PIL import Image
+
+APP = "com.eeykal46.malaycity"
+FILES = f"/sdcard/Android/data/{APP}/files"
+OPEN = f"monkey -p {APP} -c android.intent.category.LAUNCHER 1"  # macam tekan ikon app
+START = time.time()
+failed = []
+
+
+def say(text):
+    print(f"[{time.time() - START:6.0f}s] {text}", flush=True)
+
+
+def check(ok, text, detail=""):
+    say(("PASS " if ok else "FAIL ") + text + (f": {detail}" if detail and not ok else ""))
+    if not ok:
+        failed.append(text)
+    return ok
+
+
+def adb(*args, binary=False, timeout=60):
+    try:
+        out = subprocess.run(["adb", *args], capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return b"" if binary else ""
+    return out.stdout if binary else (out.stdout + out.stderr).decode("utf-8", "replace").replace("\r", "")
+
+
+def shell(command, **more):
+    return adb("shell", command, **more)
+
+
+def wait(what, condition, seconds, every=1.0, quiet=False):
+    end = time.time() + seconds
+    while True:
+        value = condition()
+        if value:
+            return value
+        if time.time() > end:
+            if not quiet:
+                say(f"waited {seconds:.0f} s for {what}")
+            return None
+        time.sleep(every)
+
+
+class Page:
+    """Satu halaman WebView dalam app (Chrome DevTools Protocol)."""
+
+    def __init__(self, part):
+        self.part, self.ws, self.number = part, None, 0
+
+    def connect(self):
+        if self.ws:
+            return True
+        pid = shell(f"pidof {APP}").split()
+        if not pid:
+            return False
+        adb("forward", "tcp:9222", f"localabstract:webview_devtools_remote_{pid[0]}")
+        try:
+            pages = json.load(urllib.request.urlopen("http://127.0.0.1:9222/json", timeout=5))
+            page = next(p for p in pages if self.part in p.get("url", ""))
+            self.ws = websocket.create_connection(page["webSocketDebuggerUrl"], timeout=20, suppress_origin=True)
+            return True
+        except Exception:
+            self.ws = None
+            return False
+
+    def js(self, code, default=None):
+        for _ in range(2):
+            if not self.connect():
+                time.sleep(1)
+                continue
+            try:
+                self.number += 1
+                self.ws.send(json.dumps({"id": self.number, "method": "Runtime.evaluate",
+                                         "params": {"expression": code, "returnByValue": True, "awaitPromise": True}}))
+                while True:
+                    m = json.loads(self.ws.recv())
+                    if m.get("id") == self.number:
+                        r = m.get("result", {})
+                        if "exceptionDetails" in r:
+                            say("JS error: " + json.dumps(r["exceptionDetails"])[:300])
+                            return default
+                        return r.get("result", {}).get("value", default)
+            except Exception:
+                self.close()
+        return default
+
+    def close(self):
+        if self.ws:
+            try:
+                self.ws.close()
+            except Exception:
+                pass
+        self.ws = None
+
+    def spot(self, selector):
+        """Tengah elemen dalam piksel skrin, None = tak nampak."""
+        return self.js("(()=>{const e=document.querySelector(%s);if(!e)return null;const r=e.getBoundingClientRect(),k=screenScale();"
+                       "return r.width>0&&r.height>0?[(r.left+r.width/2)*k,(r.top+r.height/2)*k]:null;"
+                       "function screenScale(){return devicePixelRatio*(visualViewport?visualViewport.scale:1)}})()" % json.dumps(selector))
+
+
+def tap(x, y):
+    shell(f"input tap {round(x)} {round(y)}")
+
+
+def touch(page, selector, what):
+    spot = page.spot(selector)
+    if not spot:
+        return check(False, f"{what} is on the screen", selector)
+    tap(*spot)
+    return True
+
+
+def picture(folder, name, width=720):
+    raw = adb("exec-out", "screencap", "-p", binary=True, timeout=90)
+    try:
+        image = Image.open(io.BytesIO(raw)).convert("RGB")
+    except Exception:
+        say(f"no screenshot for {name}")
+        return None
+    image.save(folder / f"{name}.png")
+    small = image.resize((width, round(image.height * width / image.width)), Image.LANCZOS)
+    out = io.BytesIO()
+    small.save(out, "JPEG", quality=60)
+    print(f"PICTURE {name} {base64.b64encode(out.getvalue()).decode()}", flush=True)
+    return image
+
+
+def log_text(name="log.txt"):
+    return shell(f"cat {FILES}/{name} 2>/dev/null", timeout=90)
+
+
+def log_line(pattern, seconds, what=None):
+    def look():
+        found = re.findall(r"^.*(?:%s).*$" % pattern, log_text(), re.M)
+        return found[-1] if found else None
+    line = wait(what or pattern, look, seconds, 3)
+    return line
+
+
+def alive():
+    return bool(shell(f"pidof {APP}").strip())
+
+
+def top_activity():
+    found = re.search(r"(?:topResumedActivity|mResumedActivity|ResumedActivity)[=:].*?(\S+/\S+)", shell("dumpsys activity activities"))
+    return found.group(1) if found else "?"
+
+
+def launcher(folder, options):
+    extra = "--ez any_webview true" if "--old-webview" in options else ""
+    say(shell(f"am start -W -n {APP}/.launcher.LauncherActivity {extra}").strip().replace("\n", " | "))
+    page = Page("launcher/index.html")
+    ready = wait("the launcher page", lambda: page.js("typeof S==='object'&&!!S.screen"), 90)
+    time.sleep(1)
+    picture(folder, "01_splash")
+    if not check(ready, "the launcher opens (HTML page with its script)"):
+        return None
+    say("page: " + str(page.js("JSON.stringify({w:innerWidth,h:innerHeight,ratio:devicePixelRatio,pad:getComputedStyle(document.documentElement)"
+                               ".getPropertyValue('--pad'),padr:getComputedStyle(document.documentElement).getPropertyValue('--padr'),agent:"
+                               "navigator.userAgent.match(/Chrome.[0-9.]+/)[0],version:$('ver').textContent})")))
+    fonts = page.js("document.fonts.ready.then(()=>[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family).join(','))")
+    check("Tektur" in (fonts or "") and "Mono" in (fonts or ""), "launcher fonts load", str(fonts))
+    screen = wait("the first screen after the intro", lambda: page.js("['sMain','sDl'].includes(S.screen)&&S.screen"), 90)
+    check(screen, "the intro ends (update check answered)", str(page.js("S.screen+' '+$('isTxt').textContent+' '+$('boot').textContent")))
+    return page
+
+
+def download(folder, page):
+    say("download screen: " + str(page.js("$('dlStat').textContent")))
+    time.sleep(8)
+    picture(folder, "02_download")
+    # tukar app sekejap semasa muat turun: mesti terus jalan
+    before = page.js("$('dlStat').textContent")
+    shell("input keyevent HOME")
+    time.sleep(20)
+    shell(OPEN)
+    time.sleep(3)
+    after = page.js("$('dlStat').textContent")
+    say(f"download before and after 20 s away: {before} -> {after}")
+    last = 0
+    end = time.time() + 5400
+    while time.time() < end:
+        state = page.js("JSON.stringify({s:S.screen,active:S.dlActive,stat:$('dlStat').textContent,island:$('isTxt').textContent,hint:$('dlHint').textContent})")
+        state = json.loads(state) if state else {}
+        if time.time() - last > 60:
+            last = time.time()
+            say("download: " + str(state.get("stat")))
+        if state.get("s") == "sMain":
+            break
+        if state.get("s") == "sDl" and state.get("active") is False and "ready" not in str(state.get("island")):
+            say("download stopped: " + json.dumps(state))
+            break
+        time.sleep(5)
+    return check(page.js("S.screen") == "sMain", "every game file is downloaded and checked", str(page.js("$('isTxt').textContent+' '+$('dlHint').textContent")))
+
+
+def launcher_screens(folder, page):
+    time.sleep(3)
+    picture(folder, "03_main")
+    say("main screen: players " + str(page.js("$('srvMini').textContent")) + ", island " + str(page.js("$('isTxt').textContent")))
+    touch(page, "#bSet", "the settings button")
+    wait("settings", lambda: page.js("S.screen==='sSet'"), 10)
+    check(page.js("S.screen") == "sSet", "a touch opens the settings")
+    time.sleep(1.5)
+    picture(folder, "04_settings")
+    tabs = page.js("TABS.map(t=>t.opts.map(o=>o.k).join('+')).join(' | ')")
+    check("sampAddress" in str(tabs) and "voice" not in str(tabs) and "firstPerson" not in str(tabs), "SA-MP tab added, unfinished settings hidden", str(tabs))
+    settings = page.js("JSON.stringify(JSON.parse(MCNative.getSettings()))")
+    say("settings: " + str(settings))
+    # Back: tetapan -> utama
+    shell("input keyevent BACK")
+    check(wait("home", lambda: page.js("S.screen==='sMain'"), 10), "Back returns from the settings")
+    shell("input keyevent BACK")
+    time.sleep(1)
+    check(page.js("$('modal').classList.contains('on')") and alive(), "Back on the main screen asks before closing")
+    shell("input keyevent BACK")
+    time.sleep(1)
+    # nama: papan kekunci tak boleh tutup kotak yang sedang ditaip
+    touch(page, "#nick", "the name box")
+    time.sleep(3)
+    picture(folder, "05_keyboard")
+    shell("input keyevent KEYCODE_MOVE_END " + " ".join(["67"] * 24))
+    shell("input text Emu_Test")
+    time.sleep(1)
+    check(page.js("$('nick').value") == "Emu_Test", "typing a name works", str(page.js("$('nick').value")))
+    shell("input keyevent BACK")
+    time.sleep(1)
+
+
+def play(folder, page, options, server_log):
+    page.js("MCNative.setSetting('sampAddress','10.0.2.2:7777');MCNative.setSetting('sampFps','60');S.settings.sampAddress='10.0.2.2:7777';call('query')")
+    wait("the server status", lambda: "/" in str(page.js("$('srvMini').textContent")), 15)
+    say("typed server: " + str(page.js("$('srvMini').textContent")))
+    touch(page, "#btnPlay", "PLAY")
+    opened = wait("the game activity", lambda: "GameActivity" in top_activity(), 90, 2)
+    page.close()
+    if not check(opened, "PLAY opens the game", top_activity() + " " + str(log_line("game data incomplete|no assetfile", 1))):
+        picture(folder, "06_play_failed")
+        return
+    check(log_line("NVEventAppMain start", 60), "the engine starts")
+    check(log_line("first frame displayed", 300), "the first frame is displayed")
+    ui = Page("mcui/index.html")
+    check(log_line("mcui: index.html loaded", 120), "the in-game interface loads")
+    picture(folder, "06_loading")
+    joined = log_line(r"network: .* -> connected", 900, "the server")
+    check(joined, "joins the open.mp server")
+    say(str(joined))
+    ready = wait("the class selection", lambda: ui.js("!document.getElementById('spw').classList.contains('hide')"), 900, 5)
+    time.sleep(5)
+    picture(folder, "07_class")
+    check(ready, "class selection is shown")
+    say("in-game page: " + str(ui.js("JSON.stringify({w:innerWidth,h:innerHeight,ratio:devicePixelRatio,scale:visualViewport.scale,el:getComputedStyle(document."
+                                     "documentElement).getPropertyValue('--el'),er:getComputedStyle(document.documentElement).getPropertyValue('--er')})")))
+    spawn = ui.js("(()=>{const b=[...document.querySelectorAll('#spw *')].find(e=>/^\\s*SPAWN\\s*$/i.test(e.textContent)&&e.children.length===0);"
+                  "if(!b)return null;const r=b.getBoundingClientRect(),k=devicePixelRatio*visualViewport.scale;return[(r.left+r.width/2)*k,(r.top+r.height/2)*k]})()")
+    if check(spawn, "SPAWN button found"):
+        tap(*spawn)
+    spawned = wait("the spawn", lambda: ui.js("document.getElementById('spw').classList.contains('hide')"), 60)
+    check(spawned, "SPAWN works (touch goes to the interface)")
+    time.sleep(12)
+    picture(folder, "08_spawned")
+    say(str(log_line("status:", 30)))
+    size = Image.open(folder / "08_spawned.png").size
+
+    # jari kiri tolak kayu bedik, dan pada masa yang sama jari kanan buka chat
+    in_game(folder, ui, size, server_log)
+    leave_and_return(folder, ui, server_log)
+    say("typing /q")
+    chat(ui, "/q")
+    check(wait("the app to close", lambda: not alive(), 30), "/q closes the app")
+    check("no such file" in shell(f"ls {FILES}/crash.txt").lower(), "no crash report was written")
+
+
+def chat(ui, text):
+    ui.js("MC.recv('chat')")
+    wait("the chat bar", lambda: ui.js("!document.getElementById('cb').classList.contains('hide')"), 10)
+    time.sleep(1.5)
+    shell("input text " + "'" + text.replace(" ", "%s") + "'")
+    time.sleep(1)
+    typed = ui.js("document.getElementById('cbIn').value")
+    shell("input keyevent ENTER")
+    time.sleep(1)
+    return typed
+
+
+def server_text(server_log):
+    return pathlib.Path(server_log).read_text(errors="replace") if server_log else ""
+
+
+def in_game(folder, ui, size, server_log):
+    w, h = size
+    typed = chat(ui, "hello from Android")
+    check(typed == "hello from Android", "typing in the chat bar", str(typed))
+    check(wait("the chat line on the server", lambda: "hello from Android" in server_text(server_log), 20), "the server gets the chat line")
+    time.sleep(3)
+    picture(folder, "09_chat")
+    # sentuh log chat (kawasan panas) = buka chat; sentuh tempat lain = game
+    spot = ui.js("(()=>{const l=document.querySelector('#ch .l:last-child');if(!l)return null;const g=document.createRange();g.selectNodeContents(l);"
+                 "const r=g.getBoundingClientRect(),k=devicePixelRatio*visualViewport.scale;return[(r.left+20)*k,(r.top+r.height/2)*k]})()")
+    if check(spot, "chat lines are shown"):
+        tap(*spot)
+        check(wait("the chat bar", lambda: ui.js("!document.getElementById('cb').classList.contains('hide')"), 10), "a touch on the chat opens it")
+        time.sleep(3)
+        picture(folder, "10_chat_keyboard")
+        say("keyboard: " + str(log_line("mcui: keyboard", 5)))
+        shell("input keyevent BACK")
+        time.sleep(1)
+        shell("input keyevent BACK")
+        check(wait("the chat bar to close", lambda: ui.js("document.getElementById('cb').classList.contains('hide')"), 10), "Back closes the chat")
+    # jalan ke depan dengan kayu bedik kiri
+    shell(f"input swipe {round(w * .14)} {round(h * .72)} {round(w * .14)} {round(h * .45)} 6000", timeout=90)
+    time.sleep(1)
+    picture(folder, "11_walked")
+    # Back tanpa panel = menu jeda GTA; Back sekali lagi = balik ke game
+    shell("input keyevent BACK")
+    time.sleep(6)
+    picture(folder, "12_pause_menu")
+    shell("input keyevent BACK")
+    time.sleep(5)
+    picture(folder, "13_after_menu")
+
+
+def leave_and_return(folder, ui, server_log):
+    before = server_text(server_log)
+    for name, leave, come_back in (("14_home", "input keyevent HOME", OPEN),
+                                   ("15_locked", "input keyevent POWER", "input keyevent WAKEUP; wm dismiss-keyguard")):
+        shell(leave)
+        time.sleep(25)
+        shell(come_back)
+        time.sleep(12)
+        picture(folder, name)
+        check(alive() and "GameActivity" in top_activity(), f"the game is back after {name}", top_activity())
+        say(str(log_line("status:", 30)))
+    after = server_text(server_log)[len(before):]
+    check("[part]" not in after, "the server kept the player", after[-300:])
+    check(chat(ui, "back again") == "back again", "chat works after coming back")
+    wait("the chat line", lambda: "back again" in server_text(server_log), 20)
+    check("back again" in server_text(server_log), "still connected after coming back")
+
+
+def main():
+    apk, abi, folder = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
+    options = sys.argv[4:]
+    server_log = options[options.index("--server") + 1] if "--server" in options else None
+    folder.mkdir(parents=True, exist_ok=True)
+    result = adb("install", "-r", "--abi", abi, apk, timeout=600)
+    if not check("Success" in result, f"the APK installs as {abi}", result[-300:]):
+        return 1
+    adb("logcat", "-c")
+    try:
+        page = launcher(folder, options)
+        if page:
+            if page.js("S.screen") == "sDl":
+                if "--data" in options:
+                    page = page if download(folder, page) else None
+                else:
+                    time.sleep(6)
+                    picture(folder, "02_download")
+                    say("download: " + str(page.js("$('dlStat').textContent")))
+                    page.js("goMain()")
+        if page:
+            launcher_screens(folder, page)
+            if "--data" in options:
+                play(folder, page, options, server_log)
+        check("MALAYCITY" in shell("content query --uri content://com.eeykal46.malaycity.files/root"), "the data folder shows in the Files app")
+    finally:
+        report()
+    say(f"{len(failed)} checks failed" + (": " + "; ".join(failed) if failed else ""))
+    return 1 if failed else 0
+
+
+def report():
+    """Log app + Android selepas ujian: cukup untuk faham kenapa sesuatu gagal tanpa ulang."""
+    for name in ("log.txt", "log_previous.txt", "crash.txt"):
+        lines = log_text(name).splitlines()
+        if lines and "No such file" not in lines[0]:
+            print(f"---- {name}: {len(lines)} lines", flush=True)
+            print("\n".join(lines if len(lines) < 500 else lines[:260] + ["..."] + lines[-240:]), flush=True)
+    logcat = adb("logcat", "-d", "-v", "time", timeout=120).splitlines()
+    wanted = re.compile(r"AndroidRuntime|FATAL|F/libc|F/DEBUG|ActivityTaskManager.*malaycity|ActivityManager.*malaycity|linker|SDL|berberis|ndk_translation", re.I)
+    lines = [l for l in logcat if wanted.search(l)]
+    print(f"---- logcat: {len(lines)} of {len(logcat)} lines", flush=True)
+    print("\n".join(l[:300] for l in lines[-200:]), flush=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
