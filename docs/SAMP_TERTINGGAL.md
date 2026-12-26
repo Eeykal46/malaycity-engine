@@ -203,7 +203,7 @@ Disemak dan **bukan** pepijat: kamera senget lepas terhempas (kamera mati GTA), 
 streamed` masa masuk (server muat pustaka animasi awal), kenderaan "melompat" masa peta dibuka. Dua lompatan masa main betul (kenderaan 36 pemain 43, 1044 / 1045) ikut peraturan
 PC; log tu tak cukup untuk tahu paket siapa yang tersekat, log baru cukup.
 
-Yang masih tinggal dari SA-MP asli: **`docs/KAJIAN_LUAR.md` A (K1-K8, kajian 24 Dis 08:53)**: kata laluan server awam, rangkaian IPv6 sahaja, numpad, sorok chat, huruf bukan
+Yang masih tinggal dari SA-MP asli: **`docs/KAJIAN_LUAR.md` A (K1-K9, kajian 24 Dis 08:53; K9 ghost mode 26 Dis)**: kata laluan server awam, rangkaian IPv6 sahaja, numpad, sorok chat, huruf bukan
 Barat, pengawal Bluetooth, 0.3.DL, pautan `samp://`. Juga C5 pelayar senarai server dalam app (pilihan, tanya user), dan data yang user perlu letak (`SCRIPT.osw`, `gtaweap3.ttf`).
 
 ## K. Kajian bug luar + permainan rawak (24 Dis 2026)

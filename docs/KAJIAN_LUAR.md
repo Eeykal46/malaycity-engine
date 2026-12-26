@@ -16,6 +16,7 @@ tunggu user pilih. Bila siap: tukar lajur "Kita sekarang", tambah baris dalam `S
 | K6 | **Pengawal Bluetooth** | Kod dari port Linux (`SDL_ios.cpp` `WarGamepad_*`), **tak pernah diuji**. Hon, nitro, tembak dari kereta dan Y N H 2 ALT dibaca dari butang sentuh sahaja, jadi tak sampai ke server. Papan kekunci luar (iPad): T, TAB, Y, N, H pun tak disambung | Baca `CPad` juga; petakan D-pad / butang bebas ke Y N H 2. PC (F6) perlukan perkara yang sama | sederhana |
 | K7 | **Model kustom 0.3.DL** (179, 181-185 + medan tambahan dalam 32, 44, 68, 128, 153, 171) | Tiada. Sambung sebagai 0.3.7: server open.mp terima, server 0.3.DL sahaja akan tolak | Jabat tangan 0.3.DL, muat turun http + cache ikut CRC, IMG tambahan, tekstur DXT dinyahmampat untuk telefon. Contoh: isu #1 `Kallzzxa/SA-MP-Mobile-Launcher` | besar |
 | K8 | Pautan `samp://` buka app | Alamat `samp://` diterima bila ditaip, tapi app tak daftar skema tu dalam Info.plist | `CFBundleURLTypes` + isi alamat | kecil |
+| K9 | **Ghost mode** `TogglePlayerGhostMode` (open.mp sahaja; dijumpa 26 Dis) | Tiada: pemain lain kekal keras. Server cuma tukar aksi khas dalam paket 207 dia jadi 3 (ENTER_VEHICLE, open.mp `player_pool.hpp`); client SA-MP matikan kolisi ped pemain lain bila aksi dia 3 **atau** dia sedang menumpang kenderaan / objek, dan hidupkan semula masa tembakan kita dikira (rujukan `SAMP-Mobile` `remoteplayer.cpp` Process, `ApplyCollisionChecking`). Kita baca aksi 3 untuk naik kenderaan sahaja (`remote_gta.cpp`) | Langkau kolisi ped lawan ped lewat `mc_samp_no_collision` (peluru tetap kena), untuk aksi 3 dan yang menumpang. Ujian: bangku GTA + bot | kecil |
 
 ## B. Client mobile lain ada, kita belum
 
@@ -50,6 +51,9 @@ ReSA: iPhone masih beta tertutup (iOS 15.1 ke atas), Android + PC sudah ada.
 
 - Ujian penuh kita guna open.mp **1.6.7.3218** (24 Dis), versi yang paling kerap dalam bahagian senarai server yang dibaca.
 - Semua 12 paket sync + setiap RPC untuk client 0.3.7 dalam `Shared/NetCode` ada pengendali: 158 daripada 166; baki = 0 (kosong), 54 (bot server), 179 + 181-185 (0.3.DL).
+- **26 Dis, disemak semula** (user: "di semua fungsi dari opemp dan samp biasa dah masukkan semua ka") lawan open.mp `fd3baca` (24 Dis) + `omp-stdlib` `716125e` (8 Dis,
+  941 fungsi, 91 callback): 146 daripada 154 nombor RPC + semua 12 paket ada. Tiada mesej baru. Setiap fungsi yang open.mp sahaja ada disemak dalam kod servernya: semua guna
+  mesej biasa, kecuali ghost mode (K9). Callback: semua mesej client ke server dihantar kecuali muat turun model (0.3.DL).
 - Arahan client rasmi (open.mp docs): semua ada. `/vw` tiada: arahan tu hanya bermakna untuk 0.3.DL (RPC 48).
 
 ## Sumber

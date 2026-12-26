@@ -2979,3 +2979,11 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - CI 8ae3987: iOS 51802326796 (build 173, IPA 17855457996, dSYM 17856005051, unit gagal 0), GTA code 51800925125, SA-MP test 51800925116, Layout 51800925144.
 - Platform: teras + jambatan sama untuk iOS dan Android (32 / 64-bit), Android (F5) belum dibina. PC (F6) tiada butang sentuh; bulatan peta kena juga di sana (pintu sama).
 - Seterusnya: dia cuba payung terjun dengan build baru (UJIAN_AKHIR.md "Pusingan 4", satu langkah setiap mesej). Masih menunggu: pilihan mc_test, K1-K4 (KAJIAN_LUAR.md).
+
+=== 26 Dec 2026 11:05 MYT | eeeykal46 (sambung) | soalan: semua fungsi open.mp + SA-MP dah masuk? ===
+- User 10:59 (tepat): "aku nak tanya di semua fungsi dari opemp dan samp biasa dah masukkan semua ka dalam client kita? atau ada lagi". Soalan sahaja: tiada kod diubah.
+- Cara semak: klon baca sahaja open.mp fd3baca (24 Dis) + omp-stdlib 716125e (8 Dis) + samp-stdlib. Nombor RPC dalam Shared/NetCode dibanding dengan
+  RegisterAsRemoteProcedureCall + send_rpc kita. 154 nombor, kita 146. Baki: 0 (kosong), 54 (bot server), 179 + 181-185 (model kustom 0.3.DL). 12 paket: semua.
+- DIJUMPA: TogglePlayerGhostMode (open.mp). Bukan mesej baru, jadi semakan nombor RPC dulu tak nampak: server tukar aksi khas 207 jadi 3 dan client PC matikan kolisi ped tu.
+  Kita tak buat. Dicatat K9 dalam KAJIAN_LUAR.md, ditawarkan kepada user.
+- Pelajaran: "semua mesej ada pengendali" tak sama dengan "semua fungsi jalan". Fungsi open.mp boleh guna sifat client lama tanpa mesej sendiri.
