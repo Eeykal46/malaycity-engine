@@ -126,8 +126,22 @@ class Page:
                        "function screenScale(){return devicePixelRatio*(visualViewport?visualViewport.scale:1)}})()" % json.dumps(selector))
 
 
+FINGERS = None  # Fingers untuk arah skrin sekarang (dibuat bila app dah melintang)
+
+
 def tap(x, y):
-    shell(f"input tap {round(x)} {round(y)}")
+    """Ketikan jari 80 ms. `input tap` menunggu app habis mengurus setiap acara, jadi dalam emulator yang perlahan ia menjadi tekan lama."""
+    if FINGERS and FINGERS.device:
+        FINGERS.send(("down", 0, x, y), ("wait", .08), ("up", 0))
+    else:
+        shell(f"input tap {round(x)} {round(y)}")
+
+
+def screen_size():
+    """Saiz skrin melintang (piksel)."""
+    found = re.findall(r"(\d+)x(\d+)", shell("wm size"))
+    a, b = (int(v) for v in found[-1]) if found else (1170, 540)
+    return max(a, b), min(a, b)
 
 
 def touch(page, selector, what):
@@ -242,6 +256,8 @@ def launcher(folder, options):
     picture(folder, "01_splash")
     if not check(ready, "the launcher opens (HTML page with its script)"):
         return None
+    global FINGERS
+    FINGERS = Fingers(screen_size())
     say("page: " + str(page.js("JSON.stringify({w:innerWidth,h:innerHeight,ratio:devicePixelRatio,pad:getComputedStyle(document.documentElement)"
                                ".getPropertyValue('--pad'),padr:getComputedStyle(document.documentElement).getPropertyValue('--padr'),agent:"
                                "navigator.userAgent.match(/Chrome.[0-9.]+/)[0],version:$('ver').textContent})")))
@@ -456,6 +472,12 @@ def position(ui):
     return tuple(map(float, found[:3])) if len(found) >= 3 else None
 
 
+def redraws():
+    """Berapa kali Android melukis tetingkap app (lapisan UI; gambar game sendiri di SurfaceView, tak dikira)."""
+    found = re.search(r"Total frames rendered: (\d+)", shell(f"dumpsys gfxinfo {APP}"))
+    return int(found.group(1)) if found else 0
+
+
 def server_text(server_log):
     return pathlib.Path(server_log).read_text(errors="replace") if server_log else ""
 
@@ -486,7 +508,7 @@ def in_game(folder, ui, size, server_log):
         check(wait("the chat bar to close", lambda: ui.js("document.getElementById('cb').classList.contains('hide')"), 10), "Back closes the chat")
     # jalan ke depan dengan kayu bedik kiri; pada masa yang sama jari kedua buka chat (setiap jari milik tempat ia mula menyentuh)
     before = position(ui)
-    fingers = Fingers(size)
+    fingers = FINGERS
     stick = (w * .14, h * .72)
     if fingers.device and spot:
         fingers.send(("down", 0, *stick), ("move", 0, stick[0], stick[1] - h * .12), ("move", 0, stick[0], stick[1] - h * .24), ("wait", 4),
@@ -500,6 +522,14 @@ def in_game(folder, ui, size, server_log):
     moved = sum((a - b) ** 2 for a, b in zip(after, before)) ** .5 if before and after else 0
     check(moved > 1.5, "the left stick walks", f"{before} -> {after}")
     say(f"walked {moved:.1f} m")
+    wait("the keyboard to close", lambda: (re.findall(r"mcui: keyboard (\d+)%", log_text()) or ["0"])[-1] == "0", 20)
+    time.sleep(12)  # kekunci di kiri log berdenyut tiga kali bila ia muncul semula
+    # main biasa, tiada apa berubah pada UI: Android tak patut melukis semula lapisan UI (seluruh skrin) di atas game
+    drawn = redraws()
+    time.sleep(10)
+    drawn = redraws() - drawn
+    check(drawn < 60, "the interface is not redrawn while nothing on it changes", f"{drawn} times in 10 s")
+    say(f"interface redrawn {drawn} times in 10 s of play; " + str(log_line("status:", 5)))
     # satu huruf pada papan kekunci Bluetooth / PC: kamera tak boleh berpusing sendiri, dan satu sentuhan pulangkan butang sentuh
     still = picture(folder, "11a_before_key")
     shell("input keyevent KEYCODE_K")
@@ -523,9 +553,13 @@ def in_game(folder, ui, size, server_log):
     end = time.time() + 120
     while "S10] step 9" not in server_text(server_log) and time.time() < end:  # baki dialog urutan /s10
         time.sleep(2)
-        if ui.js("!document.getElementById('dl').classList.contains('hide')"):
+        # "S10 Hide" ditutup oleh server sendiri: Back yang sampai lambat akan membuka menu jeda
+        if ui.js("!document.getElementById('dl').classList.contains('hide')&&!document.getElementById('dl').textContent.includes('S10 Hide')"):
             shell("input keyevent BACK")
-    time.sleep(2)
+    time.sleep(3)
+    if menu_open():
+        shell("input keyevent BACK")
+        time.sleep(5)
     chat(ui, "/s11a")
     time.sleep(9)
     picture(folder, "11c_textdraw")
@@ -557,6 +591,8 @@ def turned_over(folder, ui, options):
     after = ui.js(edges)
     say(f"rotation {before} -> {rotation()}, covered edges {side} -> {after}")
     check(alive() and "GameActivity" in top_activity(), "the game goes on when the phone is turned over")
+    global FINGERS
+    FINGERS = Fingers(screen_size())
     if "--cutout" in options and rotation() != before:
         check(side != after, "the interface follows the cutout to the other side", f"{side} -> {after}")
 

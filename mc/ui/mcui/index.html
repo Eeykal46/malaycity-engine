@@ -522,7 +522,9 @@ body:not(.kpo) #kp{top:min(var(--kpy),calc(55.13vh - 3.75vw - 39px))}
   background:linear-gradient(180deg,rgb(56,56,62) 0%,rgb(56,56,62) 32%,rgb(17,17,20) 66%,rgb(17,17,20) 100%);
   box-shadow:0 2.5px 0 rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1.5px 0 rgba(0,0,0,.6)}
 .k13 .led{position:absolute;left:16%;right:16%;top:6.5%;height:2.3px;border-radius:2px;background:var(--red);
-  box-shadow:0 0 5px rgba(255,46,77,.9),0 0 2px rgba(255,46,77,.7);animation:k13led 2.4s ease-in-out infinite}
+  box-shadow:0 0 5px rgba(255,46,77,.9),0 0 2px rgba(255,46,77,.7);animation:k13led 2.4s ease-in-out 3}
+/* 3 denyut sahaja bila kekunci muncul, bukan selama-lamanya: kekunci ni nampak sepanjang permainan, dan satu animasi yang tak berhenti
+   memaksa Android melukis semula seluruh lapisan UI 60-120 kali sesaat di atas game (FPS, bateri, panas) */
 @keyframes k13led{0%,100%{opacity:.72}50%{opacity:1}}
 .k13 .sc{position:absolute;bottom:3.4px;width:2.4px;height:2.4px;border-radius:50%;background:rgba(128,128,136,.9)}
 .k13 .sc.l{left:3.4px}.k13 .sc.r{right:3.4px}
@@ -537,7 +539,7 @@ body:not(.kpo) #kp{top:min(var(--kpy),calc(55.13vh - 3.75vw - 39px))}
 .k13.dn .sc{bottom:1.8px}
 .k13.dn .t{color:var(--red);text-shadow:.6px 0 0 var(--red);padding-top:5px}
 .k13.dn svg{stroke:var(--red);margin-top:-6px}
-.k13.hl .led{animation-duration:.9s}   /* F bila special action aktif: LED denyut laju */
+.k13.hl .led{animation-duration:.9s;animation-iteration-count:infinite}   /* F bila special action aktif: LED denyut laju */
 #kpTip{position:absolute;left:0;top:44px;padding:4px 8px;background:rgba(0,0,0,.82);font:400 8.5px McMono,monospace;
   letter-spacing:.13em;color:#F5F5F7;display:flex;align-items:center;gap:6px;white-space:nowrap;pointer-events:none;
   clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);box-shadow:inset 0 0 0 1px rgba(255,46,77,.55)}

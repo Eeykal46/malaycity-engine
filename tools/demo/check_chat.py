@@ -118,6 +118,11 @@ async def main(out):
                 g.selectNodeContents(document.getElementById('ch').lastElementChild);const r=g.getBoundingClientRect(),
                 x=(r.left+10)/innerWidth,y=(r.top+r.height/2)/innerHeight;
                 return JSON.parse(window.__hots||'[]').some(a=>x>=a[0]&&x<=a[0]+a[2]&&y>=a[1]&&y<=a[1]+a[3])}""")))
+        # permainan biasa (bar chat tutup, log + kekunci nampak): tiada animasi yang tak berhenti, sebab setiap satu memaksa Android melukis
+        # semula seluruh lapisan UI di atas game pada setiap bingkai skrin (27 Dis 2026)
+        await ui.evaluate("MC.recv('sa', null)")  # special action = LED kekunci F memang berdenyut
+        endless = await ui.evaluate("""() => document.getAnimations().filter(a => a.effect.getTiming().iterations === Infinity &&
+            a.effect.target.getClientRects().length).map(a => (a.animationName || '?') + ' on ' + (a.effect.target.id || a.effect.target.className))""")
         await browser.close()
 
     demo_img = Image.open(os.path.join(tmp, "demo.png")).convert("RGB")
@@ -137,6 +142,8 @@ async def main(out):
     print(f"chat zone {zone}: mean diff {mean:.3f}, pixels > 48: {big:.3f}%")
     print("hot rects (fraction of screen):", hots)
     ok = mean < 1.0 and big < 0.5
+    print(f"nothing on the game screen moves forever: {'OK' if not endless else 'FAIL ' + ', '.join(endless)}")
+    ok = ok and not endless
     for name, reached in reopens:
         print(f"a touch on the chat log after closing the bar ({name}): {'OK' if reached else 'FAIL'}")
         ok = ok and reached
