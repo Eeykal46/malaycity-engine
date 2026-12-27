@@ -69,6 +69,12 @@ print(m[-1]["identifier"] if m else "")' "$name")
     xcrun simctl terminate "$id" $APP 2> /dev/null || true
     sed 's/state play shown/state play was shown/' "$data/log.txt" > "$data/log.txt.$mode" && mv "$data/log.txt.$mode" "$data/log.txt"
   done
+  # skrin muat MALAYCITY (kanvas + clip-path) dalam WebView iPhone sebenar
+  xcrun simctl launch "$id" $APP -state loading > /dev/null
+  for _ in $(seq 1 60); do grep -q "state loading shown" "$data/log.txt" 2> /dev/null && break; sleep 1; done
+  sleep 6
+  xcrun simctl io "$id" screenshot --type=png "$OUT/$key/pictures/${key}_loading.png" > /dev/null 2>&1
+  xcrun simctl terminate "$id" $APP 2> /dev/null || true
   grep -v "index.html loaded\|transparent WebView" "$data/log.txt" | sed 's/^/  /' || true
   xcrun simctl shutdown "$id"
   xcrun simctl delete "$id"
