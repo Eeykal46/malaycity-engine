@@ -44,6 +44,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Kadang-kadang satu mesin GitHub tak dapat sampai ke hosting (27 Dis 13:14, mesin lain elok): berhenti awal, panggil semula
+      - name: The hosting answers this machine
+        if: inputs.data
+        run: |
+          for try in 1 2 3; do
+            curl -sS -o /dev/null --max-time 20 https://malaycity.com/mobile/launcher.json && exit 0
+            sleep 10
+          done
+          echo "::error::malaycity.com does not answer this machine. Start the run again: GitHub gives another machine."
+          exit 1
+
       - name: APK of run ${{ inputs.run }}
         env:
           GH_TOKEN: ${{ github.token }}

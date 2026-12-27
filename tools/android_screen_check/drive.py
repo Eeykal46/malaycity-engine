@@ -691,7 +691,7 @@ def in_game(folder, ui, size, server_log):
     # Back tanpa panel = menu jeda GTA; Back sekali lagi = balik ke game
     shell("input keyevent BACK")
     time.sleep(6)
-    picture(folder, "12_pause_menu")
+    picture(folder, "12_pause_menu", 1170)  # saiz penuh: peta GTA untuk demo menu jeda
     shell("input keyevent BACK")
     time.sleep(5)
     picture(folder, "13_after_menu")
