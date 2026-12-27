@@ -4,7 +4,7 @@
          zipFiles[lookup.PackFile] = ZIP_FileCreate(fileName);
  
      ZIPFile *streamZip = zipFiles[lookup.PackFile];
-+    if (!streamZip && mc_samp_on()) return NULL;
++    if (!streamZip) return NULL;
  
      int indexInPack = 0;
      for (unsigned int i = 0; i < m_numTracks; i++)

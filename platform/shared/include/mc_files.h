@@ -50,6 +50,10 @@ void mc_files_report(const char *list);
 // Laluan untuk log: relatif kepada data_folder ("texdb/...", "save/..."), atau "assets/..." untuk fail dalam app.
 const char *mc_files_relative(const char *path);
 
+// 1 = kedua-dua fail cutscene cerita (anim/cuts.img = gambar, audio/streams/cutscene.osw = suara) ada dalam data. Untuk pintu
+// CutsceneMgr_overlay.cpp (diisytihar juga dalam mc/doors/mc_doors.h). 0 = tiada gambar: cutscene dilangkau; tiada suara: main senyap.
+int mc_cutscene_files(void);
+
 // 1 kali pertama kunci ni dilihat (log sekali sahaja untuk setiap fail), kemudian 0.
 int mc_files_first_time(const char *key);
 

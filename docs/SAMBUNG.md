@@ -1,9 +1,9 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (27 Dis 2026 11:30)
+## BACA DULU: sambung dari akaun / chat lain (27 Dis 2026 12:45)
 
 **App ada dua sekarang: iOS dan Android (32-bit + 64-bit), dari source yang sama. Dua-dua siap, CI lulus, tunggu dia uji di telefon.** Semua dah di-push, tiada
-kerja separuh jalan. Fail ni besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 2 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
+kerja separuh jalan kecuali loading screen (tunggu dia pilih demo). Fail ni besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 2 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
 
 **SEKARANG: dia uji Android dan iOS sendiri. Setiap bug yang dia jumpa dibaiki di Android DAN iOS sekali, dalam batch yang sama.** Kata dia (27 Dis 04:38): "ok sekarang ni ios
 dah ok , sambung buat project ios ke android 32 bit dan 64 bit aku nak macam ios 100% semua , nanti aku nak test kat android dan ios kalau aku jumpa bug aku nak kau fix
@@ -19,13 +19,19 @@ android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur 
   (semua PVRTC petak, jadi GPU Apple boleh). Kesan di iPhone: memori jauh kurang, tapi tekstur peta PVR 2bpp boleh nampak **lembut sikit** berbanding dulu. Kalau dia kata kabur:
   bukan bug kod; pilihan = set `.dxt.` yang dibuka CPU (macam dulu, makan memori), atau set `.etc.` dengan konteks ES 3 (GPU Apple baca ETC2 terus; belum dicuba).
 - **Setiap telefon ambil tekstur GPU dia sahaja** (keputusan dia 27 Dis 11:12, "ikut cpu tak berat telefon"): Android 2.05 GB, iPhone 1.95 GB; peraturan dalam `platform/android/README.md`
-  "Tekstur". **Soalan yang belum dia jawab:** skip suara orang (`audio/SFX/SPC_*`, 592 MB) + cutscene (`anim/cuts.img`, `CUTSCENE.osw`, 313 MB) juga? Jadi ~1.2 GB. Selamat: tiada
-  fail = senyap (`AEMP3BankLoader`), iPhone dia main tanpa fail tu sampai 25 Dis. Kalau dia kata ya: tambah dalam `GameFile.neverOpened` + `MCManifest.neverOpened` (dan `tidy`).
+  "Tekstur". Suara orang (`audio/SFX/SPC_*`) dan cutscene (`anim/cuts.img`, `CUTSCENE.osw`) **kekal di hosting dan dimuat turun**: "aku tak mahu padam" (11:48). Jangan tanya lagi.
+- **Loading screen baru (27 Dis 11:50-12:11): tunggu dia pilih.** Kata dia: "aku nak ganti tak mahu guna yang rockstar", "yang mana kau nak buat ui bagi demo dulu, aku pilih baru
+  kau buat", "aku nak loading screen 1 gambar saja". Empat demo dah dihantar 12:11: 1 motor 135LC (lampu menyuluh nama), 2 highway + papan LED (cadangan aku), 3 peta GPS, 4 cip M.
+  Lepas dia pilih: satu gambar + peratus sebenar, sama di Android, iPhone dan PC, butang X. Lapisan mcui di atas skrin muat GTA, peratus dari `CLoadingScreen::NewChunkLoaded`
+  (pintu baru). **Lepas tu, satu-satu, demo dulu:** menu jeda + peta, HUD, radio. Yang boleh dibuang dari app: 91 fail (Social Club, `images/`, `xml/`, `json/`, `Fonts/`) yang
+  tak pernah dibuka kod kita. Fon GTA dalam game jangan tukar (TextDraw server guna fon tu). 100% tanpa Rockstar tak boleh (peta, kereta, skin, senjata, animasi, bunyi, enjin).
 - **Emulator** (`tools/android_screen_check`, workflow "Android screens", tangan sahaja; setiap kali muat turun penuh 2 GB dari hosting dia, jadi jangan selalu): 64-bit di Android 14
   dan 32-bit di Android 11 main dari muat turun sampai `/q`. Yang emulator tak boleh sahkan: FPS, rupa tekstur dan bunyi GPU / telefon sebenar.
 - **Lima bug kod kongsi dijumpai tanpa telefon, dibaiki untuk iOS juga** (`docs/KAJIAN_BUG.md` R18-R22): crash rawak sejurus lepas PLAY pada telefon 64-bit (pintu #173, RenderWare asal),
   papan kekunci Bluetooth / emulator PC buat kamera berpusing (pintu #174), ketik log chat tak buka chat selepas bar ditutup, lapisan UI dilukis semula tanpa henti (FPS Android),
   folder `SAMP` / `samp` (fon tak dijumpai pada pasang baru di iPhone).
+- **Main offline (SA-MP dimatikan):** 11:41 dia tanya "kalau test gta offline nanti crash tak?". Dengan data dia yang penuh fail cutscene ada; tanpa fail tu kod asal crash,
+  sekarang dilangkau (R23, pintu #175-#177). **Dijanjikan 11:49:** cuba New Game offline dalam emulator dan bagitahu dia hasilnya (bahagian `offline` dalam `drive.py`).
 
 **Kerja seterusnya, ikut susunan**
 1. **Tunggu keputusan dari user**, Android (`ANDROID_PANDUAN.md`) dan iPhone 13 Pro (ESign, server `play.uifserver.net:7776`): jadual "Keputusan setakat ni" dalam
@@ -940,3 +946,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 26 Dis 2026 | chat lain (sambung) | 11:16 user "ya ghost mode pastu kalau ada jumpa bug lain fix" → **ghost mode open.mp siap** (tembus orang, kenderaan, penumbuk; pemain hantu tetap nampak menembak, naik dan turun kenderaan) dan tiga bug lain dibaiki: **peluru tembus orang yang sedang naik kereta**, peluru tembus orang yang menumpang, mayat penumpang tergantung di udara. Commit `c071afa`, pintu #169-#172, `SAMP_TERTINGGAL.md` J33-J37, `KAJIAN_BUG.md` R16-R17, `S9_PANDUAN.md` S9l. Ujian baru `ghost_check`, fasa `s9l`; server open.mp sebenar kini jalan di ruang kerja. Build 174 diberi. |
 | 27 Dis 2026 | chat lain (sambung) | 04:38 user "sambung buat project ios ke android 32 bit dan 64 bit aku nak macam ios 100% semua ... kalau aku jumpa bug aku nak kau fix android dan ios", 04:40 "susun bagi kemas ios dan android fan pc jangan campur tapu fungsi sama" → **F5: app Android 32 + 64-bit siap** dari source yang sama (`platform/android`, kod kongsi dalam `platform/shared`), CI, emulator Android 11 + 14 yang main macam pemain (muat turun, server open.mp, chat dua jari, dialog, Home, kunci, crash). Empat bug kod kongsi dijumpai dan dibaiki untuk iOS juga (`KAJIAN_BUG.md` R18-R21, pintu #173 + #174). Build Android 1-9, iOS 178-182. |
 | 27 Dis 2026 | chat lain (sambung) | 10:34 user "aku ada update data baru kat hosting kau check balik json ... kau check balik yang ikut file game ikut gpu ... dia pakai pvr untuk semua gpu? dan check yang lain sama pastu sambung project kita" → workflow "Hosting check" (senarai lawan fail, tekstur setiap jenis GPU, `.img`, bunyi): data betul. `player` + `menu` = satu set untuk semua GPU, yang lain ikut GPU, `playerhi` tak pernah dibuka. Dia padam `fonts/` + `playerhi/` dan masukkan 4 fon ke `samp/fonts/`. Bug R22 (huruf besar / kecil folder) dibaiki. 11:12 "aku nak ios ikut cpu download data dan android pun sama ikut cpu tak berat telefon" → **setiap telefon ambil tekstur GPU dia sahaja** (Android 2.05 GB, iPhone 1.95 GB), yang lebih dibuang dari telefon. Ujian baru: `files_check`, `ios_launcher_check`. Build 11 (Android) + 184 (iOS) diberi 11:25. |
+| 27 Dis 2026 | chat lain (sambung) | 11:41 user "kalau test gta offline nanti crash tak?", 11:48 "aku tak mahu padam" (suara + cutscene kekal), 11:50 "aku nak tanya pasal loading screen aku nak ganti tak mahu guna yang rockstar game punya boleh ka semua data dalam app kita tak ada barang rockstar ...", 11:54 "yang mana kau nak buat ui bagi demo dulu, aku pilih baru kau buat", 11:55 "aku nak loading screen 1 gambar saja" → **4 demo loading screen dihantar** (motor, highway, peta, cip), tunggu pilihan. Fail cutscene yang tiada tak lagi crash (R23, pintu #175-#177). Emulator 32-bit penuh: SPAWN, chat, papan kekunci, Home, kunci semua lulus; 4 gagal = pemandu ujian (jari bergerak dalam satu bingkai, arah skrin lama), dibaiki. |

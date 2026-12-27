@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (174 pintu, 85 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026)
+## Senarai pintu (177 pintu, 87 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026)
 
 Asas SA-MP:
 
@@ -362,7 +362,7 @@ S17 bunyi (semua lewat `game_mobile/sound_gta.cpp`):
 |---|---|---|---|---|
 | 141 | `Code/Audio/AEWeatherAudioEntity.cpp` | `CAEWeatherAudioEntity::UpdateParameters` (baris pertama, tempat hook SA-MP PC) | `MC_SAMP_WEATHER_SOUND();` | PlayerPlaySound 1: kawasan GTA dianggap interior sampai fungsi pulang, jadi angin + bunyi bandar pudar |
 | 142 | `Code/Audio/AEPoliceScannerAudioEntity.cpp` | `CAEPoliceScannerAudioEntity::AddAudioEvent` (sebelum `PlayPoliceScannerDialogue`) | `mc_samp_crime_suspect(LastSeenSlots, ...);` | PlayCrimeReportForPlayer: radio polis sebut kenderaan suspek dari server, bukan kenderaan pemain sendiri. Laporan GTA sendiri tak berubah |
-| 143 | `Code/Audio/AEMP3TrackLoader.cpp` | `CAEMP3TrackLoader::GetDataStream` (lepas pek dibuka) | `if (!streamZip && mc_samp_on()) return NULL;` | Server minta lagu dari pek yang tiada dalam telefon: GTA baca penunjuk kosong = crash |
+| 143 | `Code/Audio/AEMP3TrackLoader.cpp` | `CAEMP3TrackLoader::GetDataStream` (lepas pek dibuka) | `if (!streamZip) return NULL;` | Server minta lagu dari pek yang tiada dalam telefon: GTA baca penunjuk kosong = crash. Hidup sentiasa (27 Dis): GTA offline tanpa satu fail bunyi pun tak crash |
 | 144 | `Code/Audio/AEAmbienceTrackManager.cpp` | `CAEAmbienceTrackManager::Service` (`AMBIENCE_WAITING_TO_STOP`) | `if (TrackPlayTime == STREAM_STATUS_NO_TRACK && mc_samp_on()) m_nAmbienceStatus = AMBIENCE_STOPPED;` | Lepas lagu yang gagal dimuat, pengurus lagu tersekat menunggu berhenti: tiada lagu / radio lagi sampai app ditutup |
 
 S18 aktor (menu server tiada pintu; rosak aktor lewat pintu #38, aktor kebal dipulihkan ke tempatnya lewat pintu #46):
@@ -449,6 +449,14 @@ Telefon 64-bit, 27 Dis 2026 (F5, emulator Android 14):
 |---|---|---|---|---|
 | 173 | `RWMBR/SDK/src/pipe/p2/p2define.cpp` | `ReallocAndFixupSuperBlock` | `typedef ptrdiff_t RwInt32;` | Paip lukisan dipindah dengan `realloc`, dan alamat di dalamnya digerakkan dengan beza yang disimpan dalam 32 bit. Kalau memori baru lebih 2 GB dari yang lama (nasib, setiap kali app dibuka): GTA crash sejurus lepas PLAY. Kod asal GTA mobile 64-bit, jadi iPhone pun boleh kena. Jenis dalam blok tu sahaja dibesarkan; bukan pintu SA-MP (hidup sentiasa) |
 | 174 | `Code/FrontEnd/HID.cpp` | `CHID::CheckForInputChange`, baris pertama | `if (... HID_INPUT_TYPE_KEYBOARD ... LIB_PointerGetButton(0, 0) == OSPS_ButtonPressed && OS_PointerGetType(0) == OSPD_TouchScreen) { ... }` | Satu huruf pada papan kekunci Bluetooth (atau emulator Android di PC) menukar GTA ke mod papan kekunci dan menyorok semua butang sentuh; asalnya hanya jari KEDUA memulangkannya. Sekarang satu sentuhan cukup. PC (tetikus) tak kena. Hidup sentiasa |
+
+GTA offline tanpa fail cutscene, 27 Dis 2026 (hidup sentiasa, bukan SA-MP; data ringan atau fail yang hilang):
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 175 | `Code/Core/Directory.cpp` | `CDirectory::ReadDirFile`, lepas fail dibuka | `if (!fid) return;` | `anim/cuts.img` tiada: GTA baca dari fail kosong = crash pada cutscene pertama cerita |
+| 176 | `Code/Animation/CutsceneMgr_overlay.cpp` | `CCutsceneMgr::LoadCutsceneData_preload`, sebelum suara diminta | `if (!mc_cutscene_files()) TrackID = -1;` | Gambar atau suara cutscene tiada: GTA tunggu suara tu tanpa henti. Log sekali: fail mana yang tiada |
+| 177 | fail sama | `CCutsceneMgr::LoadCutsceneData_postload` | `if (pStream)` | Tutup fail yang tak pernah terbuka = crash. Cutscene tanpa gambar tamat serta-merta dan misi diteruskan |
 
 Tak diikut dari client lama (dengan sebab):
 - `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal

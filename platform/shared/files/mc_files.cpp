@@ -324,6 +324,21 @@ extern "C" const char *mc_files_data(const char *relative)
     return Find(DataIndex, relative);
 }
 
+// Pintu CutsceneMgr_overlay.cpp (mc/doors/mc_doors.h)
+extern "C" int mc_cutscene_files(void)
+{
+    const char *const files[][2] = {{"anim/cuts.img", "skipped"}, {"audio/streams/cutscene.osw", "silent"}};
+    for (const auto &[file, without] : files)
+    {
+        if (mc_files_data(file))
+            continue;
+        if (mc_files_first_time(file))
+            mc_log("story cutscenes are %s: %s is not in the game data", without, file);
+        return 0;
+    }
+    return 1;
+}
+
 extern "C" FILE *mc_files_open(const char *path)
 {
     if (!path)

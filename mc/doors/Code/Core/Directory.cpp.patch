@@ -1,0 +1,10 @@
+--- a/src/Code/Core/Directory.cpp
++++ b/src/Code/Core/Directory.cpp
+@@ -46,6 +46,7 @@
+ void CDirectory::ReadDirFile(const char *pFilename)
+ {
+     u_native fid = CFileMgr::OpenFile(pFilename, "rb");
++    if (!fid) return;
+     DirectoryInfo info;
+     char tag[5] = "";
+     int32 numEntries;

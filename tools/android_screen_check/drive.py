@@ -169,12 +169,16 @@ class Fingers:
         self.device = found.group(1) if found else None
         top = re.search(r"ABS_MT_POSITION_X.*?max (\d+)", found.group(2)) if found else None
         self.max = int(top.group(1)) if top else 32767
-        turned = re.search(r"mCurrentRotation=ROTATION_(\d+)|mRotation=(?:ROTATION_)?(\d)", shell("dumpsys window displays"))
-        self.rotation = {"90": 1, "270": 3, "1": 1, "3": 3}.get(next((g for g in turned.groups() if g), "1") if turned else "1", 1)
+        self.turn()
         # struct input_event: masa (2 long, diabaikan kernel) + jenis + kod + nilai; long ikut shell (32 atau 64-bit)
         self.time = 16 if shell("od -An -tx1 -j4 -N1 /system/bin/sh").strip() == "02" else 8
         say(f"touch device {self.device}, max {self.max}, rotation {self.rotation}, {self.time + 8}-byte events, "
             + shell("type print; type sleep").strip().replace("\n", ", "))
+
+    def turn(self):
+        """Arah skrin sekarang. Launcher dan game berpusing sendiri, peranti sentuh tidak: arah lama = ketikan jatuh di sebelah bertentangan."""
+        turned = re.search(r"mCurrentRotation=ROTATION_(\d+)|mRotation=(?:ROTATION_)?(\d)", shell("dumpsys window displays"))
+        self.rotation = {"90": 1, "270": 3, "1": 1, "3": 3}.get(next((g for g in turned.groups() if g), "1") if turned else "1", 1)
 
     def raw(self, x, y):
         fx, fy = x / self.w, y / self.h
@@ -188,6 +192,7 @@ class Fingers:
 
     def send(self, *steps):
         """steps: ("down", jari, x, y), ("move", jari, x, y), ("up", jari), ("wait", saat). Pulang masa (saat) setiap langkah selain wait."""
+        self.turn()
         lines, held = [f"exec 3>{self.device}"], 0
         for step in steps:
             if step[0] == "wait":
@@ -407,8 +412,13 @@ def play(folder, page, options, server_log):
     say("typing /q")
     chat(ui, "/q")
     check(wait("the app to close", lambda: not alive(), 30), "/q closes the app")
+    offline(folder, options)
     check("no such file" in shell(f"ls {FILES}/crash.txt").lower(), "no crash report was written")
     crash_report()
+
+
+def open_launcher(options):
+    shell(f"am start -n {APP}/.launcher.LauncherActivity --ez any_webview true" if "--old-webview" in options else OPEN)
 
 
 def in_game_again(ui):
@@ -430,7 +440,7 @@ def killed_and_played_again(folder, options):
     shell(f"kill -9 $(pidof {APP})")
     time.sleep(3)
     say(f"recent apps keep it: {APP in shell('dumpsys activity recents')}")
-    shell(f"am start -n {APP}/.launcher.LauncherActivity --ez any_webview true" if "--old-webview" in options else OPEN)
+    open_launcher(options)
     wait("the launcher", lambda: "LauncherActivity" in top_activity(), 30)
     page = Page("launcher/index.html")
     main = wait("the main screen", lambda: page.js("S.screen==='sMain'"), 120, 2)
@@ -443,6 +453,68 @@ def killed_and_played_again(folder, options):
     check(opened and log_line("first frame displayed", 300), "PLAY works again")
     check(in_game_again(Page("mcui/index.html")), "joined and spawned again")
     picture(folder, "17_played_again")
+
+
+STORY_CUTSCENES = ("anim/cuts.img", "audio/STREAMS/CUTSCENE.osw")
+
+
+def offline(folder, options):
+    """GTA asal tanpa server (SA-MP dimatikan dalam tetapan): menu utama GTA, Start Game, cutscene pembuka, main. Kali kedua fail cutscene
+    disorok dari data: GTA mesti langkau cutscene tu dan terus ke misi, bukan crash."""
+    w, h = screen_size()
+    for number, hidden in ((20, False), (21, True)):
+        what = "without the cutscene files" if hidden else "without a server"
+        shell(f"am force-stop {APP}")
+        open_launcher(options)
+        page = Page("launcher/index.html")
+        if not check(wait("the main screen", lambda: page.js("S.screen==='sMain'"), 120, 2), f"the launcher opens, GTA {what}"):
+            break
+        page.js("MCNative.setSetting('samp','false')")
+        if hidden:
+            for file in STORY_CUTSCENES:
+                say(shell(f"mv {FILES}/{file} {FILES}/{file}.away && ls {FILES}/{file}.away").strip())
+        touch(page, "#btnPlay", "PLAY")
+        wait("the game activity", lambda: "GameActivity" in top_activity(), 90, 2)
+        page.close()
+        check(log_line("first frame displayed", 300), f"GTA starts {what}")
+        time.sleep(25)
+        picture(folder, f"{number}a_menu")
+        # menu utama GTA: Start Game di tengah (telefon baru tiada simpanan)
+        asked = None
+        for press in range(4):
+            if press < 3:
+                tap(w * .5, h * .88)
+            else:
+                shell("input keyevent ENTER")
+            asked = log_line(r"CUTS\.IMG", 150, "the first story cutscene")
+            picture(folder, f"{number}b_started_{press}")
+            if asked or not alive():
+                break
+        say(f"story cutscene file: {asked}")
+        check(asked and alive(), f"a new game starts {what}")
+        if hidden:
+            check(log_line("story cutscenes are skipped", 60), "the missing cutscenes are skipped")
+        for second in range(3):
+            time.sleep(12)
+            picture(folder, f"{number}c_cutscene_{second}")
+        for skip in range(8):  # butang langkau GTA di penjuru kanan atas
+            tap(w * .955, h * .076)
+            time.sleep(10)
+            if skip % 3 == 2:
+                picture(folder, f"{number}d_skipped_{skip}")
+        time.sleep(20)
+        picture(folder, f"{number}e_playing")
+        say(str(log_line("status:", 40)))
+        check(alive() and "GameActivity" in top_activity(), f"GTA still runs {what}", top_activity())
+    for file in STORY_CUTSCENES:
+        shell(f"mv {FILES}/{file}.away {FILES}/{file} 2>/dev/null")
+    shell(f"am force-stop {APP}")
+    open_launcher(options)
+    page = Page("launcher/index.html")
+    if wait("the main screen", lambda: page.js("S.screen==='sMain'"), 120, 2):
+        page.js("MCNative.setSetting('samp','true')")
+    page.close()
+    shell(f"am force-stop {APP}")
 
 
 def crash_report():
@@ -533,7 +605,9 @@ def in_game(folder, ui, size, server_log):
     fingers = FINGERS
     stick = (w * .14, h * .72)
     if fingers.device and spot:
-        fingers.send(("down", 0, *stick), ("move", 0, stick[0], stick[1] - h * .12), ("move", 0, stick[0], stick[1] - h * .24), ("wait", 4),
+        # GTA ambil tempat jari pada bingkai pertama sebagai tengah kayu bedik: jari bergerak perlahan macam jari orang, bukan dalam satu bingkai
+        slide = [step for n in range(1, 5) for step in (("wait", .3), ("move", 0, stick[0], stick[1] - h * .06 * n))]
+        fingers.send(("down", 0, *stick), *slide, ("wait", 4),
                      ("down", 1, *spot), ("wait", 0.15), ("up", 1), ("wait", 3), ("up", 0))
         check(ui.js("!document.getElementById('cb').classList.contains('hide')"), "a second finger opens the chat while the first one walks")
         picture(folder, "11_two_fingers")
@@ -613,8 +687,6 @@ def turned_over(folder, ui, options):
     after = ui.js(edges)
     say(f"rotation {before} -> {rotation()}, covered edges {side} -> {after}")
     check(alive() and "GameActivity" in top_activity(), "the game goes on when the phone is turned over")
-    global FINGERS
-    FINGERS = Fingers(screen_size())
     if "--cutout" in options and rotation() != before:
         check(side != after, "the interface follows the cutout to the other side", f"{side} -> {after}")
 

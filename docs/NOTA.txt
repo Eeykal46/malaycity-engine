@@ -3030,7 +3030,7 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Tekstur: mobile txd gta3 gta_int cutscene samp = ikut GPU (PVR dulu, kemudian DXT / ATC, kemudian ETC). player + menu = set .pvr. di semua telefon, isinya DXT / RGBA4444 / RGB565.
   playerhi = baju CJ HD, UseHiDetailPlayer() sentiasa false. .unc. .360. dan menu.dxt / menu.etc tak pernah dibuka.
 - Data lama: gta3.pvr.dat = salinan DXT, gta_int.pvr.dat = salinan ETC (saiz tepat sama). GPU Apple tak baca ETC1: tekstur dalam bangunan dulu mungkin tak keluar (GL error 0x500
-  dalam log 25 Dis). Sekarang PVRTC betul: 13 890 tekstur dalam 5 set, SEMUA petak (GPU Apple menolak PVRTC tak petak).
+  dalam log 25 Dis). Sekarang PVRTC betul: 14 119 tekstur dalam 5 set, SEMUA petak (GPU Apple menolak PVRTC tak petak).
 - BUG R22: SAMP/ di hosting jadi samp/. iPhone bezakan huruf: fon tak dijumpai pada pasang baru, dan salinan lama menang atas yang baru. mc_files.cpp: apa-apa ejaan, yang terbaru
   menang. arial_bold.ttf = Arial tebal. Ujian files_check (kod lama gagal 3).
 - Setiap telefon ambil tekstur GPU dia sahaja: GameFile / MCManifest.wanted + neverOpened, Downloader / MCDownloader.tidy (buang yang tak diperlukan, texdb/ sahaja, ikut nama,
@@ -3041,3 +3041,16 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Platform: iOS + Android 32 / 64 sama. PC (F6): belum ada launcher; peraturan tekstur sama nanti (GPU PC = DXT).
 - Seterusnya: keputusan ujian dia (ANDROID_PANDUAN.md langkah 1).
 
+=== 27 Dec 2026 12:45 MYT | eeeykal46 (sambung) | loading screen baru (demo), GTA offline tanpa fail cutscene, emulator 32-bit ===
+- User 11:41 (tepat): "kalau test gta offline nanti crash tak?". 11:48 "aku tak mahu padam" (suara SPC_* + cutscene kekal di hosting: soalan 1.2 GB tutup). 11:50 "aku nak tanya pasal
+  loading screen aku nak ganti tak mahu guna yang rockstar game punya boleh ka semua data dalam app kita tak ada barang rockstar apa yang perlu kita padam dan apa yang perlu kita
+  ganti dan ui?". 11:54 "yang mana kau nak buat ui bagi demo dulu, aku pilih baru kau buat". 11:55 "aku nak loading screen 1 gambar saja".
+- Dijawab: loading screen, menu jeda, HUD, logo dan radio boleh diganti; peta, kereta, skin, senjata, animasi, bunyi dan enjin milik Rockstar dan server SA-MP perlukannya, jadi 100%
+  tak boleh. 91 fail dalam app (Social Club, images, xml, json, Fonts) tak pernah dibuka: boleh dibuang. Fon GTA dalam game kekal (TextDraw server).
+- 4 demo dihantar 12:11 (gambar baru, tiada barang Rockstar): 1 motor 135LC menyuluh nama, 2 highway + papan LED, 3 peta GPS, 4 cip M. Tunggu dia pilih, baru tulis kod.
+- BUG R23: SA-MP OFF + tiada anim/cuts.img atau CUTSCENE.osw = crash / tersangkut pada cutscene pertama (kod asal GTA). Pintu #175 #176 #177, #143 hidup sentiasa. 177 pintu, 87 fail.
+- Emulator 32-bit penuh build 11 (run 52050040896): SPAWN, chat, papan kekunci, dialog, pusing telefon, Home, kunci lulus. 4 gagal, semua salah pemandu ujian: (1) kayu bedik: jari turun
+  dan bergerak dalam satu bingkai (7 FPS), dan GTA ambil tempat jari pada bingkai pertama sebagai tengah (SetTouchAnchor), jadi tiada gerakan; (2) selepas telefon dipusing, arah
+  skrin lama dipakai dan ketikan PLAY jatuh di sebelah bertentangan; (3)(4) ikut (2). drive.py: jari bergerak ikut masa, arah dibaca setiap kali.
+- drive.py kini main offline juga: menu GTA, Start Game, cutscene, langkau, dan sekali lagi dengan fail cutscene disorok.
+- Platform: iOS + Android 32 / 64 sama (pintu dan mc_files.cpp dikongsi). PC (F6) ikut bila lapisan PC siap.

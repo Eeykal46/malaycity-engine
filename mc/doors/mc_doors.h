@@ -327,6 +327,10 @@ extern int mc_samp_draw_distance_objects;
 void *mc_samp_draw_distance_begin(void *entity, float *saved);
 void mc_samp_draw_distance_end(void *model, float saved);
 
+// CCutsceneMgr::LoadCutsceneData_preload, GTA offline: 1 = fail cutscene cerita (gambar + suara) ada dalam data. 0 = jangan minta suara
+// (kod asal tunggu tanpa henti atau crash). Bukan SA-MP: hidup sentiasa. Definisi: platform/shared/files/mc_files.cpp.
+int mc_cutscene_files(void);
+
 #ifdef __cplusplus
 }
 

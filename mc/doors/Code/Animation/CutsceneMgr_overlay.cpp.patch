@@ -1,0 +1,18 @@
+--- a/src/Code/Animation/CutsceneMgr_overlay.cpp
++++ b/src/Code/Animation/CutsceneMgr_overlay.cpp
+@@ -183,6 +183,7 @@
+     {
+         Int16 TrackID = FindCutsceneAudioTrackId(ms_cutsceneName);
+ 
++        if (!mc_cutscene_files()) TrackID = -1;
+         if (TrackID != -1)
+             AudioEngine.PreloadCutsceneTrack(TrackID, true);
+     }
+@@ -645,6 +646,7 @@
+         ms_animLoaded = false;
+     }
+ 
++    if (pStream)
+     RwStreamClose(pStream, NULL);
+ 
+     fid = CFileMgr::OpenFile("ANIM\\CUTS.IMG", "rb");
