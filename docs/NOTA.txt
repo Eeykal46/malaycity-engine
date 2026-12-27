@@ -3106,3 +3106,5 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   kata "isn't responding" di tempat yang sama (dialog /s10, ~10 minit selepas mula, emulator 5 FPS): Wait ditekan, game terus jalan. Jejak yang dicetak milik proses sistem, bukan app
   (dibaiki dalam drive.py); kalau dia lapor benda sama di telefon sebenar, jalankan semula dan baca jejak tu.
 - Build 16 (beza dengan 15: jadual anggaran muatan pertama sahaja): pasang + launcher dalam emulator lulus (run 52071207324). Pautan 16 + 189 diberi 14:54, langkah 1 = tengok loading.
+- User 15:13 (tepat): "memang 4 jam lebih ka?" (gambar pemasa app 4h 39m, tajuk kerja lama "Mengumpul bug+fix projek luar"). Dijawab: pemasa kira sejak mesej dia 10:34, loading screen ~2 jam
+  (kod 16 minit, selebihnya ujian penuh). Senarai kerja lama dikemas. Demo menu jeda + peta dihantar 14:57, tunggu dia pilih 1 atau 2.

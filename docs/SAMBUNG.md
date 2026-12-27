@@ -28,6 +28,8 @@ android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur 
     baris `loading screen: ... s for mark N of 141, <nama langkah>` dan `game loaded in X s (expected Y s)`. Kalau dia kata tersangkut: baca baris tu, betulkan `guess()`.
   - **Muatan patut lebih laju di telefon:** log iPhone 13 Pro dia (build 162) 4.5 saat, ~28 ms setiap tanda = menunggu gambar muat GTA. Gambar tu tak dilukis lagi, dan shader disusun
     serentak dengan fail dimuat. Belum diukur di telefon: `game loaded in` dalam log dia akan beritahu.
+  - **Baca dulu sesi seterusnya:** semakan iPhone 13 mini + SE dalam simulator (run 52070472399, Mac Intel perlahan). Kali pertama (Mac sibuk) iPhone 13 mini ada 5 masalah dalam
+    keadaan `play`: `#kpOpen` di x 7 dan kill feed atas butang GTA, macam jarak takuk belum sampai. Peranti lain 0 masalah. Kalau berulang = bug layout sebenar, baiki di mcui.
   - Diuji: emulator 64-bit dan 32-bit penuh (build 15, 0 gagal, termasuk Home di tengah muatan), simulator iPhone 17 Pro (gambar cip penuh), ujian jam palsu telefon laju / lambat.
 - **Lepas ni, satu-satu, demo gambar dulu dan dia pilih** (11:54): **menu jeda + peta = demo dihantar 27 Dis ~15:00, tunggu dia pilih** (reka bentuk "B2" yang dia dah pilih dalam client lama:
   halaman `#mp` + `#gs` dalam mcui dah ada, yang belum = bahagian game: event `map_open` / `map_view` / `map_st` / `gs`; 1 = peta warna asal GTA, 2 = peta gelap; alat `tools/demo/demo_pause.py`),
