@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- HTML, tools/demo/loading/demo.html, dirender oleh ../demo_loading.py. Empat gaya loading screen: ?v=1 motor, 2 highway, 3 peta, 4 cip. Gambar sahaja, bukan kod app. -->
+<html><head><meta charset="utf-8"><style>
+@font-face{font-family:Tektur;src:url(launcher/media/fonts/tektur-latin-900-normal.woff2);font-weight:900}
+@font-face{font-family:Mono;src:url(launcher/media/fonts/share-tech-mono-latin-400-normal.woff2)}
+@font-face{font-family:Inter;src:url(launcher/media/fonts/inter-latin-600-normal.woff2);font-weight:600}
+*{box-sizing:border-box;margin:0;padding:0}:root{--red:#FF2E4D}
+body{width:844px;height:390px;overflow:hidden;background:#000;color:#fff;font-family:Inter;position:relative}
+.d{position:absolute;inset:0;display:none;overflow:hidden}.full{position:absolute;inset:0;width:100%;height:100%}
+.tk{font-family:Tektur;font-weight:900;line-height:1;text-transform:uppercase}.mono{font-family:Mono;letter-spacing:.14em;text-transform:uppercase}
+.cb{--c:9px;--bd:rgba(255,255,255,.26);--fill:rgba(8,5,8,.80);position:absolute;isolation:isolate;--cut:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c));clip-path:var(--cut)}
+.cb::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--bd);clip-path:polygon(evenodd,var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c),var(--c) 0,calc(var(--c) + .41px) 1px,1px calc(var(--c) + .41px),1px calc(100% - 1px),calc(100% - var(--c) - .41px) calc(100% - 1px),calc(100% - 1px) calc(100% - var(--c) - .41px),calc(100% - 1px) 1px,calc(var(--c) + .41px) 1px,var(--c) 0)}
+.cb::after{content:"";position:absolute;inset:0;z-index:-2;background:var(--fill)}
+.x{right:47px;top:14px;width:36px;height:36px;display:flex;align-items:center;justify-content:center}.x svg{width:15px;height:15px;stroke:#fff;stroke-width:2.2;stroke-linecap:round;fill:none}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red)}
+.isl{left:50%;top:13px;transform:translateX(-50%);height:34px;padding:0 17px 0 14px;display:flex;align-items:center;gap:10px;font-size:13px;--bd:rgba(255,46,77,.85);--fill:#000;white-space:nowrap}
+.isl b{font-weight:400;color:#ff8a9a}
+/* 1 motor */
+#d1 .bike{position:absolute;left:-52px;top:33px;width:608px;-webkit-mask-image:linear-gradient(90deg,transparent 6.2%,#000 11%,#000 82%,transparent 93.6%),linear-gradient(180deg,#000 88%,transparent 99.6%);-webkit-mask-composite:source-in;mix-blend-mode:screen}
+#d1 .floor{position:absolute;left:0;right:0;bottom:0;height:92px;background:radial-gradient(60% 90% at 74% 18%,rgba(255,225,228,.13),transparent 70%),linear-gradient(180deg,#0b080a,#040304)}
+#d1 .name{position:absolute;left:481px;top:31px;width:362px;padding:40px}
+#d1 .name div{font-size:83px;letter-spacing:.005em;white-space:nowrap;position:relative}
+#d1 .ln2{display:flex;align-items:center;margin-top:5px;font-size:83px}
+#d1 .pl{display:inline-block;padding:.075em .15em .03em;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}
+#d1 .off{color:#1b1317;-webkit-text-stroke:1px rgba(255,255,255,.13)}#d1 .off .pl{background:#26141a;color:#0a0608;-webkit-text-stroke:0}
+#d1 .on{-webkit-mask-image:linear-gradient(90deg,#000 0,#000 57%,transparent 66%)}#d1 .on .t{background:linear-gradient(95deg,#fff 10%,#ffe3e6 60%,#ff9dab);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,220,224,.45))}
+#d1 .on .pl{background:linear-gradient(95deg,#ff5a72,#FF2E4D 45%,#e01937);color:#0a0305}#d1 .on .pw{filter:drop-shadow(0 0 16px rgba(255,46,77,.65))}
+#d1 .row{position:absolute;left:523px;width:271px;top:264px;display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:rgba(255,255,255,.78)}
+#d1 .row b{font:900 27px Tektur;letter-spacing:0;color:#fff}#d1 .row b small{font-size:17px;color:var(--red);margin-left:3px}
+/* 2 highway */
+#d2 .led{position:absolute;left:calc(844px*.5 - 164px);top:66.5px;width:328px;height:128px;mix-blend-mode:screen}
+.tip{left:50%;bottom:20px;transform:translateX(-50%);height:32px;display:flex;align-items:center;gap:10px;padding:0 18px 0 14px;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.92);white-space:nowrap}
+.tip i{font:400 12px Mono;letter-spacing:.14em;color:#ff6a80}
+/* 3 map */
+#d3 .lab{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
+#d3 .lab .cb{position:relative;height:23px;padding:0 10px;display:flex;align-items:center;gap:6px;font-size:10.5px;--c:6px;white-space:nowrap}
+#d3 .lab s{width:1px;height:13px;background:rgba(255,255,255,.55)}#d3 .lab u{width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid var(--red);box-shadow:0 0 9px var(--red);margin-bottom:-4px}
+#d3 .lab.wait{color:rgba(255,255,255,.62)}#d3 .lab.wait u{background:#17121a;border-color:rgba(255,255,255,.55);box-shadow:none}
+#d3 .lab svg{width:10px;height:10px;stroke:#ff6a80;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#d3 .now{position:absolute;width:20px;height:20px;transform:translate(-50%,-50%);border-radius:50%;background:#fff;border:5px solid var(--red);box-shadow:0 0 0 6px rgba(255,46,77,.28),0 0 24px var(--red)}
+#d3 .pin{position:absolute;transform:translate(-50%,-100%)}
+#d3 .big{position:absolute;right:47px;bottom:30px;text-align:right}#d3 .big b{display:block;font:900 74px/0.9 Tektur;letter-spacing:-.01em}#d3 .big b small{font-size:38px;color:var(--red);margin-left:3px}#d3 .big span{font-size:14px;color:rgba(255,255,255,.86)}
+#d1 .st{display:inline-flex;gap:9px;margin:-8px 0 0 13px}#d1 .st i{width:11px;height:62px;background:#26141a;transform:skewX(-11deg)}#d1 .on .st i{background:var(--red)}
+.wm{display:inline-flex;align-items:center;gap:.22em;font-family:Tektur;font-weight:900;line-height:1;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
+.wm .plate{display:inline-block;background:var(--red);color:#000;padding:.08em .32em .04em;clip-path:polygon(9% 0,100% 0,91% 100%,0 100%)}
+.wm .stripe{display:inline-block;width:1em;height:.8em;clip-path:polygon(18% 0,100% 0,82% 100%,0 100%);background:repeating-linear-gradient(-60deg,var(--red) 0 2px,transparent 2px 5px)}
+.brand{position:absolute;left:47px;top:14px;display:flex;align-items:center;gap:8px;font-size:18px}.brand img{width:34px;height:34px}
+/* 4 chip */
+#d4 .logo{position:absolute;left:422px;top:164px;width:116px;transform:translate(-50%,-50%);filter:drop-shadow(0 0 18px rgba(255,46,77,.6))}
+#d4 .wm{position:absolute;left:50%;top:329px;transform:translateX(-50%);font-size:25px}
+</style></head><body>
+<div class="d" id="d1"><div class="floor"></div><img class="full" src="a/wall.png"><img class="bike" src="bike.jpg"><img class="full" src="a/beam.png" style="mix-blend-mode:screen">
+ <div class="name off tk"><div>Malay</div><div class="ln2"><span class="pl">City</span><span class="st"><i></i><i></i><i></i></span></div></div><div class="name on tk"><div class="t">Malay</div><div class="ln2 pw"><span class="pl">City</span><span class="st"><i></i><i></i><i></i></span></div></div>
+ <div class="row mono"><span>Loading map</span><b>64<small>%</small></b></div></div>
+<div class="d" id="d2"><img class="full" src="road.png"><div class="full" style="background:linear-gradient(0deg,rgba(3,1,3,.62),transparent 26%)"></div><img class="led" src="a/led.png">
+ <div class="tip cb"><i>TIP</i>Tap the chat to write a message</div></div>
+<div class="d" id="d3"><img class="full" src="map.png"><div class="full" style="background:radial-gradient(70% 90% at 97% 106%,rgba(4,2,5,.92),transparent 66%),linear-gradient(180deg,rgba(4,2,5,.72),transparent 24%)"></div><div id="labs"></div>
+ <div class="brand"><img src="launcher/media/logo.png"><div class="wm">Malay <span class="plate">City</span><span class="stripe"></span></div></div>
+ <div class="big"><b>64<small>%</small></b><span class="mono">Loading vehicles</span></div></div>
+<div class="d" id="d4"><div class="full" id="bd"></div><div class="isl cb mono"><span class="dot"></span>Loading map <b>64%</b></div><img class="logo" src="launcher/media/logo.png"><div class="wm">Malay <span class="plate">City</span><span class="stripe"></span></div></div>
+<div class="x cb"><svg viewBox="0 0 16 16"><path d="M2.5 2.5l11 11M13.5 2.5l-11 11"/></svg></div>
+<script>
+var q=new URLSearchParams(location.search),v=q.get('v');document.getElementById('d'+v).style.display='block';
+var P=JSON.parse(q.get('p')||'{}'),L=document.getElementById('labs'),ok='<svg viewBox="0 0 12 12"><path d="M2 6.5l3 3 5-7"/></svg>';
+function lab(k,t,c){var a=P[k];if(!a)return;L.innerHTML+='<div class="lab '+(c||'')+'" style="left:'+a[0]*844+'px;top:'+a[1]*390+'px"><div class="cb mono">'+(c?'':ok)+t+'</div><s></s><u></u></div>'}
+if(v=='4'){document.querySelector('.x').style.setProperty('--fill','#0b0609');document.getElementById('bd').innerHTML=window.BOARD}
+if(v=='3'){lab('p0','Game data');lab('p2','Map');lab('p4','Skins');var n=P.now;L.innerHTML+='<div class="now" style="left:'+n[0]*844+'px;top:'+n[1]*390+'px"></div>';lab('p5','Server','wait');
+ var g=P.p6;L.innerHTML+='<div class="pin" style="left:'+g[0]*844+'px;top:'+(g[1]*390+5)+'px"><svg width="54" height="68" viewBox="0 0 54 68"><ellipse cx="27" cy="64" rx="9" ry="3" fill="#000" opacity=".5"/><path d="M27 65C20 54 3 44 3 26a24 24 0 0 1 48 0c0 18-17 28-24 39z" fill="#0a0608" stroke="#FF2E4D" stroke-width="2.5"/><image href="launcher/media/logo.png" x="12" y="11" width="30" height="30"/></svg></div>'}
+</script></body></html>

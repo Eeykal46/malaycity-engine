@@ -3041,7 +3041,7 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Platform: iOS + Android 32 / 64 sama. PC (F6): belum ada launcher; peraturan tekstur sama nanti (GPU PC = DXT).
 - Seterusnya: keputusan ujian dia (ANDROID_PANDUAN.md langkah 1).
 
-=== 27 Dec 2026 12:45 MYT | eeeykal46 (sambung) | loading screen baru (demo), GTA offline tanpa fail cutscene, emulator 32-bit ===
+=== 27 Dec 2026 12:15 MYT | eeeykal46 (sambung) | loading screen baru (demo), GTA offline tanpa fail cutscene, emulator 32-bit ===
 - User 11:41 (tepat): "kalau test gta offline nanti crash tak?". 11:48 "aku tak mahu padam" (suara SPC_* + cutscene kekal di hosting: soalan 1.2 GB tutup). 11:50 "aku nak tanya pasal
   loading screen aku nak ganti tak mahu guna yang rockstar game punya boleh ka semua data dalam app kita tak ada barang rockstar apa yang perlu kita padam dan apa yang perlu kita
   ganti dan ui?". 11:54 "yang mana kau nak buat ui bagi demo dulu, aku pilih baru kau buat". 11:55 "aku nak loading screen 1 gambar saja".

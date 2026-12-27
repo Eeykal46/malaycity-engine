@@ -1,6 +1,6 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (27 Dis 2026 12:45)
+## BACA DULU: sambung dari akaun / chat lain (27 Dis 2026 12:15)
 
 **App ada dua sekarang: iOS dan Android (32-bit + 64-bit), dari source yang sama. Dua-dua siap, CI lulus, tunggu dia uji di telefon.** Semua dah di-push, tiada
 kerja separuh jalan kecuali loading screen (tunggu dia pilih demo). Fail ni besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 2 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
@@ -21,7 +21,7 @@ android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur 
 - **Setiap telefon ambil tekstur GPU dia sahaja** (keputusan dia 27 Dis 11:12, "ikut cpu tak berat telefon"): Android 2.05 GB, iPhone 1.95 GB; peraturan dalam `platform/android/README.md`
   "Tekstur". Suara orang (`audio/SFX/SPC_*`) dan cutscene (`anim/cuts.img`, `CUTSCENE.osw`) **kekal di hosting dan dimuat turun**: "aku tak mahu padam" (11:48). Jangan tanya lagi.
 - **Loading screen baru (27 Dis 11:50-12:11): tunggu dia pilih.** Kata dia: "aku nak ganti tak mahu guna yang rockstar", "yang mana kau nak buat ui bagi demo dulu, aku pilih baru
-  kau buat", "aku nak loading screen 1 gambar saja". Empat demo dah dihantar 12:11: 1 motor 135LC (lampu menyuluh nama), 2 highway + papan LED (cadangan aku), 3 peta GPS, 4 cip M.
+  kau buat", "aku nak loading screen 1 gambar saja". Empat demo dah dihantar 12:11 (gambar: `tools/demo/loading/preview.jpg`, sumber: `tools/demo/demo_loading.py`): 1 motor 135LC (lampu menyuluh nama), 2 highway + papan LED (cadangan aku), 3 peta GPS, 4 cip M.
   Lepas dia pilih: satu gambar + peratus sebenar, sama di Android, iPhone dan PC, butang X. Lapisan mcui di atas skrin muat GTA, peratus dari `CLoadingScreen::NewChunkLoaded`
   (pintu baru). **Lepas tu, satu-satu, demo dulu:** menu jeda + peta, HUD, radio. Yang boleh dibuang dari app: 91 fail (Social Club, `images/`, `xml/`, `json/`, `Fonts/`) yang
   tak pernah dibuka kod kita. Fon GTA dalam game jangan tukar (TextDraw server guna fon tu). 100% tanpa Rockstar tak boleh (peta, kereta, skin, senjata, animasi, bunyi, enjin).
