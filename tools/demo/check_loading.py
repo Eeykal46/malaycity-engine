@@ -90,6 +90,29 @@ def online(browser, folder):
     s.page.close()
 
 
+def steps(browser, folder):
+    """Langkah panjang GTA: cahaya bergerak sepanjang langkah tu, perlahan bila lambat, dan tak melepasi tanda seterusnya."""
+    s = Screen(browser, folder)
+    s.send("ld", {"p": .2, "to": .8, "in": 8, "samp": 1})
+    seen = s.run(8)
+    share = lambda look: (look["p"] - .03) / .87
+    check(abs(share(seen[119]) - .455) < .02, "half way through a long step the light is half way", str(share(seen[119])))
+    moves = [b["shown"] - a["shown"] for a, b in zip(seen[30:], seen[31:])]
+    check(min(moves) > 0 and max(moves) < .01, "it moves all the time, without a jump", f"{min(moves)} {max(moves)}")
+    late = s.run(60, .1)
+    check(.7 < share(late[-1]) < .8 and late[-1]["p"] > late[300]["p"] > late[0]["p"], "a late step slows it down, it never passes the next mark", str(share(late[-1])))
+    s.send("ld", {"p": .8, "to": .82, "in": .3, "samp": 1})
+    s.send("ld", {"p": .95, "to": 1, "in": 1.5, "samp": 1})
+    look = s.run(1.6)[-1]
+    check(.9 < share(look) <= 1 and look["shown"] > .84, "the next marks carry it on", str(look))
+    # setiap wayar yang menyala mesti ada dalam gambar, juga yang pertama (kanvas dilukis semula penuh)
+    lit = s.js("(()=>{const c=document.querySelectorAll('#ld canvas')[1],g=c.getContext('2d'),w=c.width,h=c.height,n=(x,y,a,b)=>{const d=g.getImageData(x*w,y*h,a*w,b*h).data;"
+               "let k=0;for(let i=3;i<d.length;i+=4)k+=d[i]>150;return k/(d.length/4)};return[n(.55,0,.3,.2),n(.75,.1,.2,.8),n(.4,.8,.2,.19),n(.05,.5,.2,.4)]})()")
+    check(min(lit) > .02, "the wires that were lit first are still lit at the end, on every side", str(lit))
+    check(not s.errors, "no script error in a long step", str(s.errors))
+    s.page.close()
+
+
 def problems(browser, folder):
     for name, event, data in (("a connection problem", "cst", {"k": "warn", "t": "Server not responding"}), ("a refused connection", "cst", {"k": "err", "t": "Wrong server password"})):
         s = Screen(browser, folder)
@@ -179,6 +202,7 @@ def main():
         path = next((x for x in map(shutil.which, ("google-chrome", "chromium", "chromium-browser")) if x), None)
         browser = p.chromium.launch(**({"executable_path": path} if path else {}))
         online(browser, tmp)
+        steps(browser, tmp)
         problems(browser, tmp)
         offline(browser, tmp)
         sizes(browser, tmp, out)

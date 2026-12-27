@@ -20,7 +20,7 @@
  
  void CLoadingScreen::DisplayPCScreen()
  {
-+    if (mc_loading_progress(m_PercentLoaded)) return;
++    if (mc_loading_progress(m_PercentLoaded, m_LoadingGxtMsg2)) return;
      if (RwCameraBeginUpdate(Scene.camera))
      {
          DefinedState2d();

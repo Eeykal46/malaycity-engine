@@ -30,7 +30,7 @@ for c in spectate_check actor_check client_check resume_check; do
 done
 $CXX -std=gnu++17 -O1 -Wall -Wno-format-truncation -Imc/samp/include -Iplatform/shared/include -o offline/files_check \
   tools/files_check/files_check.cpp platform/shared/files/mc_files.cpp -lpthread
-$CXX -std=gnu++17 -O1 -Wall -Imc/samp/include -Iplatform/shared/include -o offline/loading_check \
+$CXX -std=gnu++17 -O1 -Wall -DMC_LOADING_CLOCK=test_clock -Imc/samp/include -Iplatform/shared/include -o offline/loading_check \
   tools/loading_check/loading_check.cpp platform/shared/loading/mc_loading.cpp -lpthread
 $RUN ./offline/objedit_check test
 failed=0

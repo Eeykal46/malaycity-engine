@@ -12,7 +12,7 @@ cuma sediakan bahagian kecil yang memang lain. Peta penuh: `platform/README.md`.
 | `system/` | `mc_log.c`: `log.txt`, 5 log lama, `crash.txt` + pengendali crash. Platform sediakan `mc_sys_*` (`include/mc_system.h`) |
 | `launcher/` | `mc_launcher.c`: hasil PLAY dalam memori; `hide_settings.js`, `samp_settings.js`: skrip atas HTML launcher |
 | `cache/` | cache muat GTA ikut suis SA-MP |
-| `loading/` | `mc_loading.cpp`: peratus muat GTA → skrin muat "cip M" (`mc/ui/mcui/loading.js`), SA-MP ON dan OFF |
+| `loading/` | `mc_loading.cpp`: muatan GTA → skrin muat "cip M" (`mc/ui/mcui/loading.js`), SA-MP ON dan OFF. Telefon ingat masa setiap tanda GTA (`mc_cache/loading_samp.txt`, `loading_gta.txt`), jadi cahaya ikut masa sebenar, bukan bilangan tanda |
 | `openal/` | bunyi game |
 | `include/` | header C semua di atas |
 | `app_files_unused.txt` | folder fail APK GTA yang tak dibungkus dalam app (Social Club, gambar intro Rockstar, fon app asal): kod game tak pernah membukanya |

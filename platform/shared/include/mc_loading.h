@@ -10,9 +10,9 @@ extern "C" {
 // Enjin mula (os_run.inl): skrin muat keluar sebelum GTA ada apa-apa untuk ditunjuk.
 void mc_loading_begin(void);
 
-// CLoadingScreen::DisplayPCScreen: peratus GTA 0-100. Pulang 1 = GTA tak perlu lukis frame ni (skrin kita menutupnya; setiap frame yang
-// ditunggu melambatkan muatan). Sekali-sekala 0, supaya penimbal skrin terus bertukar.
-int mc_loading_progress(float percent);
+// CLoadingScreen::DisplayPCScreen: peratus GTA 0-100 dan nama langkah yang bermula (teks GTA, untuk log). Pulang 1 = GTA tak perlu lukis
+// frame ni (skrin kita menutupnya; setiap frame yang ditunggu melambatkan muatan). Sekali-sekala 0, supaya penimbal skrin terus bertukar.
+int mc_loading_progress(float percent, const unsigned short *step);
 
 // 1 = skrin muat kita yang dipapar: GTA lukis hitam sahaja, tanpa gambar dan bar Rockstar.
 int mc_loading_own(void);
@@ -22,6 +22,9 @@ void mc_loading_end(void);
 
 // Menu utama GTA terbuka (SA-MP OFF): bukan memuat lagi.
 void mc_loading_menu(void);
+
+// Pemain tinggalkan app: masa muatan yang sedang berjalan tak boleh dijadikan contoh. Mana-mana thread.
+void mc_loading_left(void);
 
 #ifdef __cplusplus
 }

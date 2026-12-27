@@ -56,12 +56,31 @@ def shell(command, **more):
     return adb("shell", command, **more)
 
 
+def keep_waiting():
+    """Emulator yang tercekik: Android papar "isn't responding", dan ketikan pemandu ujian yang seterusnya boleh menekan "Close app". Tekan
+    Wait, dan tulis apa thread utama app sedang buat (kod kita yang menahannya, atau mesin sahaja yang lambat)."""
+    if f"Application Not Responding: {APP}" not in shell("dumpsys window windows"):
+        return
+    screen = shell("uiautomator dump /data/local/tmp/anr.xml >/dev/null 2>&1; cat /data/local/tmp/anr.xml", timeout=60)
+    button = re.search(r'text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen)
+    if button:
+        x1, y1, x2, y2 = map(int, button.groups())
+        shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+    say(f"Android says the app is not responding, Wait {'pressed' if button else 'NOT found'}")
+    trace = shell("cat /data/anr/$(ls -t /data/anr | head -1)", timeout=60)
+    main_thread = trace.find('"main" prio')
+    print("---- the app's main thread then\n" + trace[main_thread:main_thread + 2500].split("\n\n")[0], flush=True)
+
+
 def wait(what, condition, seconds, every=1.0, quiet=False):
-    end = time.time() + seconds
+    end, look = time.time() + seconds, time.time() + 8
     while True:
         value = condition()
         if value:
             return value
+        if time.time() > look:
+            look = time.time() + 12
+            keep_waiting()
         if time.time() > end:
             if not quiet:
                 say(f"waited {seconds:.0f} s for {what}")
@@ -366,6 +385,16 @@ def launcher_screens(folder, page):
     time.sleep(1)
 
 
+def still_lit(image):
+    """Hampir siap: wayar atas kanan, kanan dan bawah mesti menyala. (WebView 113 pernah hilangkan wayar yang dilukis awal.)"""
+    w, h = image.size
+    out = []
+    for x1, y1, x2, y2 in ((.5, 0, .7, .28), (.72, .1, .99, .9), (.35, .74, .65, 1)):
+        part = image.crop((int(x1 * w), int(y1 * h), int(x2 * w), int(y2 * h))).resize((160, 80)).tobytes()
+        out.append(round(sum(part[i] > 130 and part[i] > 1.7 * part[i + 1] for i in range(0, len(part), 3)) / 12800, 3))
+    return out
+
+
 def loading_screen(folder, ui, name, begin, seconds):
     """Skrin muat "cip M" (mc/ui/mcui/loading.js) sampai ia tutup sendiri: keluar dalam `begin` saat, peratus naik, tiga gambar di tengah jalan.
     Pulang senarai (saat, peratus), kosong = tak pernah keluar."""
@@ -375,14 +404,19 @@ def loading_screen(folder, ui, name, begin, seconds):
         if look.get("state") in ("run", "end"):
             seen.append((round(time.time() - start, 1), look["p"]))
             if shots < 3 and look["shown"] > (.08, .45, .8)[shots]:
-                picture(folder, f"{name}_{shots}")
+                image = picture(folder, f"{name}_{shots}")
                 shots += 1
+                if shots == 3 and image and look["state"] == "run":
+                    lit = still_lit(image)
+                    check(min(lit) > .04, f"every lit wire stays lit ({name})", str(lit))
         elif seen and look.get("state"):
             break
         elif time.time() - start > begin:
             break
         time.sleep(.3)
-    say(f"loading screen {name}: " + (" ".join(f"{t:.0f}s={p:.0%}" for t, p in seen[::max(1, len(seen) // 14)]) if seen else "never seen"))
+    say(f"loading screen {name}: " + (" ".join(f"{t:.0f}s={p:.0%}" for t, p in seen[::max(1, len(seen) // 18)]) if seen else "never seen"))
+    pause = max((b[0] - a[0] for a, b in zip(seen, seen[1:]) if b[1] - a[1] < .001), default=0)
+    say(f"longest time without any movement: about {pause:.1f} s")
     return seen
 
 

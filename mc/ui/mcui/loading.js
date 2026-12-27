@@ -7,7 +7,9 @@
 // kemudian lapisan pudar dan game nampak. Semua ukuran dikira dari saiz skrin (u = tinggi / 390): telefon, tablet dan PC sama rupa.
 //
 // Peratus datang dari GTA (platform/shared/loading/mc_loading.cpp, event "ld" dalam index.html):
-//   McLoading.set({p: 0..1, samp: 0|1})  keluar kalau belum, peratus naik (tak pernah turun dalam satu muatan)
+//   McLoading.set({p: 0..1, to: 0..1, in: saat, samp: 0|1})
+//                                        keluar kalau belum. p = sekarang; cahaya terus bergerak ke arah `to`, dijangka sampai dalam `in`
+//                                        saat, dan tak melepasinya sebelum tanda GTA yang seterusnya. Tak pernah turun dalam satu muatan
 //   McLoading.set({wait: 1})             GTA siap, SA-MP sedang menyambung: tunggu net(), paling lama WAIT saat
 //   McLoading.set({off: 1})              siap
 //   McLoading.net(ok)                    dari index.html: bersambung, atau ada notis masalah yang pemain mesti nampak
@@ -33,7 +35,7 @@ var CSS = '#ld{position:fixed;top:0;right:0;bottom:0;left:0;z-index:99;overflow:
 var state = 'off';       // off, run (menutup skrin), end (100 %, cahaya terakhir), fade (game dah nampak)
 var el = null, wrap, amb, logo, lit, level, A, B, C, a, b, c, spark;
 var W = 0, H = 0, u = 1, k = 1, cx = 0, cy = 0, S = 0, tracks = [], frameRing = [];
-var P = 0, shown = 0, samp = false, waitFrom = null, heard = 0, endFrom = 0, surgeFrom = null, last = 0, painted = 0, filmTime = null;
+var P = 0, shown = 0, samp = false, waitFrom = null, heard = 0, step = null, endFrom = 0, surgeFrom = null, last = 0, painted = 0, filmTime = null;
 
 function clock() { return filmTime === null ? performance.now() / 1000 : filmTime; }
 function changed() { try { if (api.onchange) api.onchange(); } catch (e) {} }
@@ -127,9 +129,11 @@ function glow(g, q) {          // cahaya tanpa blur (blur mahal di telefon lama)
   g.strokeStyle = PINK; g.globalAlpha = .6; g.lineWidth = .75 * u; g.stroke(); g.globalAlpha = 1;
 }
 function dot(size, alpha, p) { c.globalAlpha = Math.max(0, Math.min(1, alpha)); c.drawImage(spark, p[0] - size / 2, p[1] - size / 2, size, size); c.globalAlpha = 1; }
-function stamp(w) {            // wayar siap: sekali sahaja, ke kanvas yang tak dipadam
-  if (w.part) component(b, w, true);
-  glow(b, w.q); b.fillStyle = '#ff93a2'; pinRect(b, w);
+// Wayar yang dah siap, dalam kanvas sendiri. Bila satu bertambah, semuanya dilukis semula dari kosong: WebView 113 dalam emulator hanya
+// mengemas kini kawasan yang disentuh, dan wayar yang dilukis sebelum itu hilang dari skrin.
+function relight() {
+  b.clearRect(0, 0, W, H);
+  tracks.forEach(function (w) { if (w.hit === null) return; if (w.part) component(b, w, true); glow(b, w.q); b.fillStyle = '#ff93a2'; pinRect(b, w); });
 }
 function fit() {
   var v = window.visualViewport, before = tracks;
@@ -141,11 +145,11 @@ function fit() {
   tracks = build();
   before.forEach(function (o, i) { var w = tracks[i]; w.start = o.start; w.hit = o.hit; w.run = o.run; });   // telefon dipusing / tetingkap diubah
   board(wrap.querySelector('.ldChip canvas'));
-  tracks.forEach(function (w) { if (w.hit !== null) stamp(w); });
+  relight();
   var s = S - 7 * u, cut = 12.5 * u; frameRing = [[cx, cy - s], [cx + s, cy - s], [cx + s, cy + s - cut], [cx + s - cut, cy + s], [cx - s, cy + s], [cx - s, cy - s + cut], [cx - s + cut, cy - s], [cx, cy - s]];
 }
 function draw(now, dt) {
-  var ending = state !== 'run', i, w, f, d, q;
+  var ending = state !== 'run', i, w, f, d, q, more = false;
   shown += (P - shown) * Math.min(1, dt * (ending ? 14 : 5)); if (P >= 1 && shown > .99) shown = 1;
   c.clearRect(0, 0, W, H); c.globalCompositeOperation = 'lighter';
   for (i = 0; i < tracks.length; i++) {
@@ -154,11 +158,12 @@ function draw(now, dt) {
     if (f < 1 && w.hit === null) {
       d = w.len * (1 - Math.pow(1 - f, 1.7)); q = point(w.q, d); if (w.part) component(c, w, true); glow(c, part(w.q, d)); dot(34 * u, 1, q); dot(17 * u, 1, q);
     } else {
-      if (w.hit === null) { w.hit = now; stamp(w); }
+      if (w.hit === null) { w.hit = now; more = true; }
       f = (now - w.hit) / .42; if (f < 1) dot((16 + 26 * f) * u, (1 - f) * .95, w.q[w.q.length - 1]);
       d = ((now - w.hit) / w.gap + w.off * .4) % 1; if (d < .62) dot(11 * u, .95 * Math.min(1, d * 9, (.62 - d) * 9), point(w.q, w.len * d / .62));
     }
   }
+  if (more) relight();
   if (shown > .002) { var l = length(frameRing); glow(c, part(frameRing, l * shown)); if (shown < 1) dot(20 * u, 1, point(frameRing, l * shown)); }
   c.globalCompositeOperation = 'source-over';
   var top = (.03 + .935 * (1 - shown)) * 100;
@@ -181,9 +186,15 @@ function surge(now) {          // 100 %: cahaya keluar dari cip ikut setiap waya
 }
 
 /* ---------- jam ---------- */
+function bar(part) { return .03 + (samp ? .87 : .95) * Math.max(0, Math.min(1, part)); }
+function between_marks(now) {  // di mana muatan sepatutnya sekarang: lurus, dan makin perlahan kalau tanda seterusnya lambat
+  var x = (now - step.at) / step.takes, f = x < 1 ? .85 * x : 1 - .15 / (1 + 5.7 * (x - 1));
+  return step.from + (step.to - step.from) * f;
+}
 function frame(now) {
   var dt = Math.max(0, Math.min(.1, now - last)), i, n = 0; last = now;
   if (state === 'run') {
+    if (step && waitFrom === null) P = Math.max(P, bar(between_marks(now)));
     if (waitFrom !== null) { P = Math.max(P, Math.min(.985, .9 + (now - waitFrom) * .014)); if (now - waitFrom > WAIT) finish(); }
     if (now - heard > SILENT) finish();
   }
@@ -213,7 +224,7 @@ function open() {
   spark = document.createElement('canvas'); spark.width = spark.height = 64;
   var g = spark.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   r.addColorStop(0, '#fff'); r.addColorStop(.14, 'rgba(255,240,242,.95)'); r.addColorStop(.34, 'rgba(255,120,140,.42)'); r.addColorStop(1, 'rgba(255,46,77,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-  P = 0; shown = 0; waitFrom = null; surgeFrom = null; tracks = []; state = 'run'; heard = last = clock();
+  P = 0; shown = 0; step = null; waitFrom = null; surgeFrom = null; tracks = []; state = 'run'; heard = last = clock();
   fit(); draw(last, 0); addEventListener('resize', fit); requestAnimationFrame(loop); changed();
 }
 function finish() { if (state !== 'run') return; state = 'end'; P = 1; endFrom = clock(); }
@@ -232,7 +243,9 @@ var api = window.McLoading = {
     if (d.wait) { if (state === 'run') { heard = waitFrom = clock(); } return; }
     if (state !== 'run') open();
     samp = !!d.samp; heard = clock(); waitFrom = null;
-    P = Math.max(P, .03 + (samp ? .87 : .95) * Math.max(0, Math.min(1, +d.p || 0)));
+    var from = +d.p || 0, takes = +d['in'] || 0;
+    step = takes > 0 && +d.to > from ? { from: from, to: +d.to, takes: takes, at: heard } : null;
+    P = Math.max(P, bar(from));
   },
   net: function () { if (state === 'run' && waitFrom !== null) finish(); },
   on: function () { return state === 'run' || state === 'end'; },

@@ -462,7 +462,7 @@ Skrin muat MALAYCITY, 27 Dis 2026 (pilihan user; hidup sentiasa, SA-MP ON dan OF
 
 | # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
 |---|---|---|---|---|
-| 178 | `Code/FrontEnd/loadingscreen.cpp` | `CLoadingScreen::DisplayPCScreen`, baris pertama | `if (mc_loading_progress(m_PercentLoaded)) return;` | Peratus GTA ke skrin muat kita. GTA tak perlu lukis dan tunggu skrin untuk setiap peratus (client lama pun mematikannya: muatan lebih cepat); setiap 0.4 saat ia lukis satu bingkai hitam supaya barisan arahan grafik tak menimbun |
+| 178 | `Code/FrontEnd/loadingscreen.cpp` | `CLoadingScreen::DisplayPCScreen`, baris pertama | `if (mc_loading_progress(m_PercentLoaded, m_LoadingGxtMsg2)) return;` | Tanda GTA + nama langkah ke skrin muat kita. GTA tak melukis sepanjang muatan: `InitialiseGame` mula dengan `ProcessShaderCache` (~150 shader disusun di thread grafik), dan setiap bingkai menunggu semuanya siap. Tanpa bingkai, fail dimuat serentak dengan shader. Tanda terakhir melukis satu (menunggu grafik); muatan lebih 10 saat: satu bingkai sesaat |
 | 179 | fail sama | `CLoadingScreen::RenderSplash`, lepas latar hitam | `if (mc_loading_own()) return;` | Gambar muat Rockstar tak dilukis |
 | 180 | fail sama | `CLoadingScreen::RenderLoadingBar`, baris pertama | `if (mc_loading_own()) return;` | Bar putih GTA tak dilukis |
 | 181 | fail sama | `CLoadingScreen::Shutdown`, baris pertama | `mc_loading_end();` | Dunia siap dimuat: SA-MP ON tunggu server menjawab, OFF terus ke game |

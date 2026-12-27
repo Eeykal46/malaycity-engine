@@ -333,7 +333,7 @@ int mc_cutscene_files(void);
 
 // CLoadingScreen: skrin muat MALAYCITY ganti gambar muat GTA. Bukan SA-MP: hidup sentiasa. Definisi: platform/shared/loading/mc_loading.cpp
 // (platform/shared/include/mc_loading.h). progress 1 = GTA tak perlu lukis; own 1 = GTA lukis hitam sahaja; end = dunia siap dimuat.
-int mc_loading_progress(float percent);
+int mc_loading_progress(float percent, const unsigned short *step);
 int mc_loading_own(void);
 void mc_loading_end(void);
 

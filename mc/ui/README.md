@@ -22,7 +22,8 @@ Jambatan (sama semua platform):
 - native -> JS: `MC.recv(ev, data)` lewat `mc_ui_send(ev, json)` (disediakan platform).
 - Android sahaja: `edges` {l, r, t, b} (takuk, pecahan skrin), `kbh` (tinggi papan kekunci), dan `MC.back()` untuk butang Back
   (`true` = panel ditutup, `false` = tiada panel, tekan jadi ESC game).
-- Skrin muat (`mcui/loading.js`, "cip M", pilihan user 27 Dis 2026: tiada tulisan, tiada butang): `ld` `{p: 0..1, samp: 0|1}` = peratus muat GTA,
+- Skrin muat (`mcui/loading.js`, "cip M", pilihan user 27 Dis 2026: tiada tulisan, tiada butang): `ld` `{p: 0..1, to: 0..1, in: saat,
+  samp: 0|1}` = bahagian masa muatan yang dah lalu, tanda besar GTA yang seterusnya dan jangkaan saat sampai ke situ (cahaya terus bergerak di antaranya),
   `{wait: 1}` = siap, tunggu server (paling lama 6 saat; `conn` 1 atau `cst` warn/err menutupnya), `{off: 1}` = siap. Dihantar oleh
   `platform/shared/loading/mc_loading.cpp`. Selagi ia terbuka, sentuhan dan Back tak sampai ke game. Semak: `tools/demo/check_loading.py`,
   rakam video: `tools/demo/film_loading.py`.
