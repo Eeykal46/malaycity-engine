@@ -3054,3 +3054,10 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   skrin lama dipakai dan ketikan PLAY jatuh di sebelah bertentangan; (3)(4) ikut (2). drive.py: jari bergerak ikut masa, arah dibaca setiap kali.
 - drive.py kini main offline juga: menu GTA, Start Game, cutscene, langkau, dan sekali lagi dengan fail cutscene disorok.
 - Platform: iOS + Android 32 / 64 sama (pintu dan mc_files.cpp dikongsi). PC (F6) ikut bila lapisan PC siap.
+
+=== 27 Dec 2026 12:40 MYT | eeeykal46 (sambung) | loading screen: dia pilih cip M, demo bergerak ===
+- User 12:31 (tepat): "aku nak 4, tapi aku nak kau ubah sikit loading notification tu buang ganti guna effect jadi loading pastu text logo malay city tu buang pastu aku nak button close
+  tu buang cuba bagi demo". (Butang X dibuang atas permintaan dia, untuk skrin ni sahaja; UI lain tetap ada butang keluar.)
+- Demo: tools/demo/loading/chip.html. 13 kaki x 4 sisi = 52 wayar, arus masuk dari tepi skrin ke cip ikut arah jam, bingkai cip = bar keliling, logo M menyala dari bawah ke atas,
+  denyut kecil terus bergerak bila peratus diam, 100% = cahaya keluar ikut wayar lepas tu masuk game. Dikira dari saiz skrin: dilihat pada 844x390, 667x375, 1024x768 dan 1280x540.
+- Video 8.9 saat dirakam dengan melangkah jam halaman (film_loading.py, 23 saat). Tunggu "ok" dia sebelum kod app.
