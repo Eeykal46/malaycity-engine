@@ -5,7 +5,7 @@
 
 `mcui/index.html`: UI HTML dalam game dari app Android MALAYCITY lama (`MALAYCITY_FULL/mobile/app/src/main/assets/mcui`,
 disalin 9 Dis 2026, kemudian ditambah untuk client ni). Chat, dialog, senarai pemain, kill feed,
-menu ESC, peta, tetapan, Edit HUD, suara, kad menyambung. Dibuka dalam WebView lutsinar atas game bila SA-MP ON:
+menu ESC, peta, tetapan, Edit HUD, suara, kad menyambung. Dibuka dalam WebView lutsinar atas game (SA-MP OFF: untuk skrin muat sahaja):
 
 | Platform | Lapisan | Status |
 |---|---|---|
@@ -22,6 +22,10 @@ Jambatan (sama semua platform):
 - native -> JS: `MC.recv(ev, data)` lewat `mc_ui_send(ev, json)` (disediakan platform).
 - Android sahaja: `edges` {l, r, t, b} (takuk, pecahan skrin), `kbh` (tinggi papan kekunci), dan `MC.back()` untuk butang Back
   (`true` = panel ditutup, `false` = tiada panel, tekan jadi ESC game).
+- Skrin muat (`mcui/loading.js`, "cip M", pilihan user 27 Dis 2026: tiada tulisan, tiada butang): `ld` `{p: 0..1, samp: 0|1}` = peratus muat GTA,
+  `{wait: 1}` = siap, tunggu server (paling lama 6 saat; `conn` 1 atau `cst` warn/err menutupnya), `{off: 1}` = siap. Dihantar oleh
+  `platform/shared/loading/mc_loading.cpp`. Selagi ia terbuka, sentuhan dan Back tak sampai ke game. Semak: `tools/demo/check_loading.py`,
+  rakam video: `tools/demo/film_loading.py`.
 - mcui hantar `ready` bila siap dimuat; SA-MP balas dengan keadaan sekarang (`conn`, dan `cst` kalau belum bersambung).
 - Notis = pulau atas tengah (`#isl`) gaya launcher (salinan `#island.cb` launcher), **semua English**; notis lain, chat
   lain (arahan user 10 Dis 2026). Status sambungan: `cst` `{k: spin|ok|warn|err, t: teks, s: nama server}` (`ok` =

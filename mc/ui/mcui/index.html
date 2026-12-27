@@ -1132,6 +1132,7 @@ body.pm .pill:active,body.pm .round:active{transform:none}
   </div>
 </div>
 
+<script src="loading.js"></script>
 <script>
 (function(){
 'use strict';
@@ -1181,7 +1182,8 @@ function clean(s){return String(s||'').replace(/\{[0-9a-fA-F]{6}\}/g,'').replace
 var S={conn:false,count:0,sb:false,mn:false,oe:false,so:false,vc:false,me:-1,players:[],srv:'',vcData:null,tab:0,tds:false};
 
 /* ---------- modal & kawasan panas ---------- */
-function anyModal(){return S.sb||S.vc||S.dl||S.cb||S.he||S.gs||S.mp}
+function loading(){return !!window.McLoading&&McLoading.on()}   // skrin muat (loading.js) menutup skrin: sentuhan dan Back ditahan
+function anyModal(){return S.sb||S.vc||S.dl||S.cb||S.he||S.gs||S.mp||loading()}
 var lastModal=null;
 // S11c: mod pilih TextDraw = native modal juga (WebView ambil semua sentuhan, lapisan #tds) tanpa body.mdl (panel kekunci kekal)
 function syncModal(){var m=anyModal();document.body.classList.toggle('mdl',!!m);var n=!!(m||S.tds);if(n!==lastModal){lastModal=n;try{NAT&&NAT.setModal(n)}catch(e){}send('panel',n?1:0)}updHot();island()}
@@ -2597,6 +2599,7 @@ $('pmQuitYes').addEventListener('click',function(){pmQuit(false);pmIsl('Closingâ
 /* ================= C++ -> JS ================= */
 window.MC={
 back:function(){   // butang Kembali Android: true = panel ditutup di sini, false = tiada panel, tekan milik game (menu jeda GTA)
+  if(loading())return true;   // masih memuat: menu jeda GTA belum ada
   if(!$('pmQuit').classList.contains('hide')){pmQuit(false);return true}
   if(S.he){send('hud_cancel');send('ghud_cancel');closeHud()}else if(S.cb)closeChat();else if(S.dl)dlgResp(0);
   else if(S.mp)closeMap();else if(S.gs)closeGs();
@@ -2607,10 +2610,12 @@ back:function(){   // butang Kembali Android: true = panel ditutup di sini, fals
 },
 recv:function(ev,d){
   switch(ev){
-    case 'conn':edges();S.conn=!!d;S.ready=true;if(S.conn){S.ever=true;S.cst=null}cnCard();if(!S.conn){closeSb();closeVc();hideMenu();oeSet(0);soSet(0);tdsSet(0);closeDlg();closeChat(true);closeHud();S.spk=[];if(S.spw)spwShow(null)}else S.netDown=false;island();break;
+    case 'ld':if(window.McLoading)McLoading.set(d);break;   // skrin muat: peratus GTA (platform/shared/loading/mc_loading.cpp)
+    case 'conn':edges();S.conn=!!d;if(d&&window.McLoading)McLoading.net(true);S.ready=true;if(S.conn){S.ever=true;S.cst=null}cnCard();if(!S.conn){closeSb();closeVc();hideMenu();oeSet(0);soSet(0);tdsSet(0);closeDlg();closeChat(true);closeHud();S.spk=[];if(S.spw)spwShow(null)}else S.netDown=false;island();break;
     case 'cnh':$('cnH').textContent=String(d||'');break;   // UIA9: host:port kad menyambung (kad tak dipapar lagi)
     // status sambungan {k:spin|ok|warn|err, t:teks English, s:nama server} (10 Dis 2026); ok = notis "Connected"
-    case 'cst':if(d&&d.t){if(d.k==='ok'){S.cst=null;pushNote({html:cstBody(d),ms:3200,cls:''})}else S.cst=d}else S.cst=null;island();break;
+    case 'cst':if(d&&(d.k==='warn'||d.k==='err')&&window.McLoading)McLoading.net(false);   // skrin muat beri laluan kepada notis masalah sambungan
+      if(d&&d.t){if(d.k==='ok'){S.cst=null;pushNote({html:cstBody(d),ms:3200,cls:''})}else S.cst=d}else S.cst=null;island();break;
     case 'net':if(+d===0||+d===2){S.netDown=true;S.netKind=+d;island()}else{S.netDown=false;pushNote({html:'<span class="dot"></span><span>Reconnected</span>',ms:3200,cls:''})}break;
     case 'dlg':showDlg(d);break;
     case 'glitch':setGlitch(d);break;   /* 4 Dis: Glitch Effect global (mc_ui.cpp EmitHudCfg / MC_Ui_EmitGlitch) */
@@ -2658,6 +2663,7 @@ recv:function(ev,d){
     case 'reset':gClose(true);$('kf').innerHTML='';if(S.spw)spwShow(null);hideMenu();oeSet(0);soSet(0);tdsSet(0);closeSb();closeDlg();closeChat(true);NOTES=[];nextNote();break;
   }
 }};
+if(window.McLoading)McLoading.onchange=syncModal;
 send('ready');
 })();
 </script>

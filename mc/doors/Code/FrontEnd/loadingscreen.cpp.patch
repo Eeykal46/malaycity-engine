@@ -1,0 +1,34 @@
+--- a/src/Code/FrontEnd/loadingscreen.cpp
++++ b/src/Code/FrontEnd/loadingscreen.cpp
+@@ -63,6 +63,7 @@
+ 
+ void CLoadingScreen::Shutdown(bool bForce)
+ {
++    mc_loading_end();
+     m_bActive = false;
+ 
+     for (int32 i = 0; i < 2; i++)
+@@ -127,6 +128,7 @@
+ 
+     CRGBA ScreenColorBlack(0, 0, 0, 255);
+     CSprite2d::DrawRect(ScreenRect, ScreenColorBlack);
++    if (mc_loading_own()) return;
+ 
+     // The loading screens are 4:3. On a screen from 4:3 to 17:9 the picture fills the width and is cropped
+     // vertically, each screen at its own height (cropPercent: 0 keeps its top edge, 1 its bottom, 0.5 its middle);
+@@ -256,6 +258,7 @@
+ 
+ void CLoadingScreen::DisplayPCScreen()
+ {
++    if (mc_loading_progress(m_PercentLoaded)) return;
+     if (RwCameraBeginUpdate(Scene.camera))
+     {
+         DefinedState2d();
+@@ -275,6 +278,7 @@
+ 
+ void CLoadingScreen::RenderLoadingBar()
+ {
++    if (mc_loading_own()) return;
+     CRGBA BarColor;
+ 
+     BarColor.red = HudColour.GetRGBA(HUD_COLOUR_WHITE).red;

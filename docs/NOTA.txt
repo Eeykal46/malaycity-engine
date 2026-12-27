@@ -3062,7 +3062,7 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   denyut kecil terus bergerak bila peratus diam, 100% = cahaya keluar ikut wayar lepas tu masuk game. Dikira dari saiz skrin: dilihat pada 844x390, 667x375, 1024x768 dan 1280x540.
 - Video 8.9 saat dirakam dengan melangkah jam halaman (film_loading.py, 23 saat). Tunggu "ok" dia sebelum kod app.
 
-=== 27 Dec 2026 12:55 MYT | eeeykal46 (sambung) | GTA offline diuji, 91 fail Rockstar dibuang dari app ===
+=== 27 Dec 2026 12:47 MYT | eeeykal46 (sambung) | GTA offline diuji, 91 fail Rockstar dibuang dari app ===
 - Emulator Android 14 64-bit, build 12 (run 52056264342): SEMUA semakan lulus (0 gagal), online dan offline. Offline: menu GTA -> Start Game -> cutscene pembuka (sari kata, langkau) ->
   main di lorong dengan basikal, 3161 bingkai. Sekali lagi dengan anim/cuts.img + CUTSCENE.osw disorok: log "story cutscenes are skipped: anim/cuts.img is not in the game data" dan main
   terus. Kayu bedik 13.2 m (jari bergerak ikut masa), PLAY kali kedua jalan (arah skrin dibaca setiap kali): 4 gagal dalam run 32-bit memang salah pemandu ujian.
@@ -3070,3 +3070,15 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - 91 fail dalam senarai APK GTA tak masuk app lagi: Social Club (61), images (12, termasuk RockstarIntro.png), Fonts (11), xml (7). Tiada satu pun nama fail tu dalam kod GTA atau kod kita,
   dan log main penuh tak pernah membukanya. Senarai folder: platform/shared/app_files_unused.txt, dibaca oleh Gradle, CMake iOS dan check_apk.py. APK tempatan: 31 fail GTA, bukan 122.
 - Platform: Android dan iOS sama. PC (F6) guna senarai yang sama nanti.
+
+=== 27 Dec 2026 13:10 MYT | eeeykal46 (sambung) | skrin muat MALAYCITY "cip M" masuk app ===
+- User 12:48 (tepat): "dah ok loading screen" (selepas demo bergerak).
+- mc/ui/mcui/loading.js: 52 wayar (13 kaki x 4 sisi) menyala ikut arah jam dari tepi skrin ke cip, bingkai cip = bar, logo M dari bawah ke atas, denyut kecil bila peratus diam, 100% =
+  cahaya keluar ikut wayar lepas tu pudar ke game (~1.2 saat). Dikira dari saiz skrin; kanvas had 1.6 juta piksel setiap satu (paling banyak 19 MB) dan dilepaskan bila siap.
+- platform/shared/loading/mc_loading.cpp: peratus GTA (CLoadingScreen, 140 langkah) -> event "ld". SA-MP ON: 0-90% GTA, selebihnya tunggu server (conn / notis masalah / maks 6 saat).
+- Pintu #178 #179 #180 #181 dalam loadingscreen.cpp. GTA tak lagi melukis setiap peratus (satu bingkai hitam setiap 0.4 saat sahaja): muatan tak menunggu skrin. 181 pintu, 88 fail.
+- Lapisan mcui kini dipasang juga bila SA-MP OFF (SDL_ios.cpp, SDL_android.cpp): perlu untuk skrin muat; selain tu halaman kosong dan semua sentuhan ke game.
+- Pepijat dijumpai masa buat: kelas .chip / .m mcui mengubah lapisan ni (nama kelas kini ld*), dan topeng gambar CSS ditolak dari file:// (garis aras kini guna clip-path bentuk M).
+- Ujian: check_loading.py (37 semakan dalam mcui sebenar, jam dikawal), loading_check (14 semakan C++), layout_check 31 skrin 0 masalah (17 keadaan game + 8 launcher), check chat menu
+  spawn notices dialog lulus, dua-dua ABI Android dibina. drive.py kini memerhati skrin muat online dan offline.
+- Platform: iOS + Android 32 / 64 sama. PC (F6): halaman sama, lapisan PC belum ada.

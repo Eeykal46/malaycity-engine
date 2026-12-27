@@ -44,7 +44,7 @@ CONTROLS = [("dialog button", "#dl .gabtn"), ("dialog input", "#dl .dinp"), ("sp
             ("seat button", "#gpn .gtab"), ("menu button", "#mn .gabtn"), ("player search", "#sbSearch"), ("close player list", "#sb .gahd .gasq"),
             ("chat bar button", "#cb .gasq"), ("chat input", "#cb .cbin"), ("editor button", "#oeB .b .f")]
 PANELS = [("dialog", "#dl .panel"), ("player list", "#sb .panel"), ("server menu", "#mn .panel"), ("seat panel", "#gpn"), ("notice", "#isl"),
-          ("kill row", "#kf .kfp"), ("chat log", "#ch"), ("chat bar", "#cb .cbar"), ("editor bar", "#oeB"), ("editor value", "#oeV")]
+          ("loading chip", "#ld .ldChip"), ("kill row", "#kf .kfp"), ("chat log", "#ch"), ("chat bar", "#cb .cbar"), ("editor bar", "#oeB"), ("editor value", "#oeV")]
 # pasangan yang tak boleh bertindih bila dua-dua nampak
 APART = [("#isl", "#ch .l"), ("#isl", "#kf .kfp"), ("#isl", "#kp .k13"), ("#ch .l", "#kp .k13"), ("#ch .l", "#kf .kfp"), ("#ch .l", "#spw .spb"),
          ("#kf .kfp", "#gpn"), ("#kf .kfp", "#mn .panel"), ("#gpn", "#ch .l"), ("#gpn", "#kp .k13"), ("#mn .panel", "#ch .l"),

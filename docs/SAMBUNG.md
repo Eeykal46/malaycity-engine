@@ -1,9 +1,9 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (27 Dis 2026 12:55)
+## BACA DULU: sambung dari akaun / chat lain (27 Dis 2026 13:10)
 
 **App ada dua sekarang: iOS dan Android (32-bit + 64-bit), dari source yang sama. Dua-dua siap, CI lulus, tunggu dia uji di telefon.** Semua dah di-push, tiada
-kerja separuh jalan kecuali loading screen (tunggu dia pilih demo). Fail ni besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 2 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
+kerja separuh jalan. Fail ni besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 2 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
 
 **SEKARANG: dia uji Android dan iOS sendiri. Setiap bug yang dia jumpa dibaiki di Android DAN iOS sekali, dalam batch yang sama.** Kata dia (27 Dis 04:38): "ok sekarang ni ios
 dah ok , sambung buat project ios ke android 32 bit dan 64 bit aku nak macam ios 100% semua , nanti aku nak test kat android dan ios kalau aku jumpa bug aku nak kau fix
@@ -20,14 +20,12 @@ android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur 
   bukan bug kod; pilihan = set `.dxt.` yang dibuka CPU (macam dulu, makan memori), atau set `.etc.` dengan konteks ES 3 (GPU Apple baca ETC2 terus; belum dicuba).
 - **Setiap telefon ambil tekstur GPU dia sahaja** (keputusan dia 27 Dis 11:12, "ikut cpu tak berat telefon"): Android 2.05 GB, iPhone 1.95 GB; peraturan dalam `platform/android/README.md`
   "Tekstur". Suara orang (`audio/SFX/SPC_*`) dan cutscene (`anim/cuts.img`, `CUTSCENE.osw`) **kekal di hosting dan dimuat turun**: "aku tak mahu padam" (11:48). Jangan tanya lagi.
-- **Loading screen baru: dia pilih nombor 4 (cip M), 12:31:** "aku nak 4, tapi aku nak kau ubah sikit loading notification tu buang ganti guna effect jadi loading pastu text logo malay
-  city tu buang pastu aku nak button close tu buang cuba bagi demo". Demo bergerak dihantar 12:39 (`tools/demo/loading/chip.html`, video `tools/demo/film_loading.py`): arus masuk ikut
-  52 wayar, bingkai cip = bar, logo M menyala dari bawah; tiada tulisan, tiada butang. **Tunggu "ok" dia, baru masuk app** (kod effect tu dah sedia dipakai: canvas 2D, ikut saiz skrin).
-  Sebelum tu, kata dia: "aku nak ganti tak mahu guna yang rockstar", "yang mana kau nak buat ui bagi demo dulu, aku pilih baru
-  kau buat", "aku nak loading screen 1 gambar saja". Empat demo dah dihantar 12:11 (gambar: `tools/demo/loading/preview.jpg`, sumber: `tools/demo/demo_loading.py`): 1 motor 135LC (lampu menyuluh nama), 2 highway + papan LED (cadangan aku), 3 peta GPS, 4 cip M.
-  Lepas dia kata ok: peratus sebenar, sama di Android, iPhone dan PC. Lapisan mcui di atas skrin muat GTA, peratus dari `CLoadingScreen::NewChunkLoaded`
-  (pintu baru). **Lepas tu, satu-satu, demo dulu:** menu jeda + peta, HUD, radio. 91 fail Rockstar yang tak pernah dibuka (Social Club, `images/`, `xml/`, `json/`, `Fonts/`)
-  **dah dibuang** dari app Android dan iOS (`platform/shared/app_files_unused.txt`). Fon GTA dalam game jangan tukar (TextDraw server guna fon tu). 100% tanpa Rockstar tak boleh (peta, kereta, skin, senjata, animasi, bunyi, enjin).
+- **Loading screen baru = "cip M", SIAP dalam kod (27 Dis):** dia pilih nombor 4 daripada empat demo (12:31 "aku nak 4 ... loading notification tu buang ganti guna effect jadi loading
+  pastu text logo malay city tu buang pastu aku nak button close tu buang"), tengok demo bergerak, 12:48 "dah ok loading screen". Satu gambar sahaja, tiada tulisan, tiada butang (butang X
+  dibuang atas permintaan dia untuk skrin ni sahaja). `mc/ui/mcui/loading.js` + `platform/shared/loading/mc_loading.cpp` + pintu #178-#181, **SA-MP ON dan OFF, Android dan iOS sama**.
+  SA-MP ON: kekal sampai server menjawab (maks 6 saat selepas GTA siap). Lapisan UI kini dipasang juga bila SA-MP OFF. Gambar muat GTA + bar putih tak dilukis lagi.
+- **Lepas ni, satu-satu, demo gambar dulu dan dia pilih** (11:54): menu jeda + peta, HUD, radio. 91 fail Rockstar yang tak pernah dibuka dah dibuang dari app
+  (`platform/shared/app_files_unused.txt`). Fon GTA dalam game jangan tukar (TextDraw server guna fon tu). 100% tanpa Rockstar tak boleh (peta, kereta, skin, senjata, animasi, bunyi, enjin).
 - **Emulator** (`tools/android_screen_check`, workflow "Android screens", tangan sahaja; setiap kali muat turun penuh 2 GB dari hosting dia, jadi jangan selalu): 64-bit di Android 14
   dan 32-bit di Android 11 main dari muat turun sampai `/q`. Yang emulator tak boleh sahkan: FPS, rupa tekstur dan bunyi GPU / telefon sebenar.
 - **Lima bug kod kongsi dijumpai tanpa telefon, dibaiki untuk iOS juga** (`docs/KAJIAN_BUG.md` R18-R22): crash rawak sejurus lepas PLAY pada telefon 64-bit (pintu #173, RenderWare asal),

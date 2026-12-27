@@ -48,9 +48,8 @@ static void McWindowReady()
     {
         ViewFramebuffer = info.info.uikit.framebuffer;
         ViewColorbuffer = info.info.uikit.colorbuffer;
-        // SA-MP ON: WebView lutsinar mcui atas paparan GL (MCUiOverlay.swift); sentuhan lalu ke game kecuali kawasan UI
-        if (mc_samp_active())
-            mc_ui_install((void *)info.info.uikit.window);
+        // WebView lutsinar mcui atas paparan GL (MCUiOverlay.swift); sentuhan lalu ke game kecuali kawasan UI. SA-MP OFF: skrin muat sahaja
+        mc_ui_install((void *)info.info.uikit.window);
     }
     GLint fb = 0, rb = 0;
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fb);

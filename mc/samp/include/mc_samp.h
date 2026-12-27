@@ -94,7 +94,7 @@ int mc_samp_platform_set_fps(int limit, int *paced);
 float mc_samp_platform_side_inset(void);
 
 // SA-MP -> UI mcui: MC.recv(ev, data). json = nilai JSON sah ("false", "\"teks\"", "{\"a\":1}"). Boleh dipanggil dari
-// thread game; platform hantar ke thread UI. Tiada lapisan UI (SA-MP OFF): tiada apa-apa.
+// thread game; platform hantar ke thread UI, dan simpan dulu apa yang datang sebelum halaman siap dimuat.
 void mc_ui_send(const char *ev, const char *json);
 
 // Tunjuk (1) atau sorok (0) seluruh lapisan UI mcui, contohnya masa menu GTA (jeda, peta, tetapan) terbuka. Boleh

@@ -366,6 +366,26 @@ def launcher_screens(folder, page):
     time.sleep(1)
 
 
+def loading_screen(folder, ui, name, begin, seconds):
+    """Skrin muat "cip M" (mc/ui/mcui/loading.js) sampai ia tutup sendiri: keluar dalam `begin` saat, peratus naik, tiga gambar di tengah jalan.
+    Pulang senarai (saat, peratus), kosong = tak pernah keluar."""
+    seen, start, shots = [], time.time(), 0
+    while time.time() - start < seconds:
+        look = json.loads(ui.js("JSON.stringify(window.McLoading?McLoading.look():{})") or "{}")
+        if look.get("state") in ("run", "end"):
+            seen.append((round(time.time() - start, 1), look["p"]))
+            if shots < 3 and look["shown"] > (.08, .45, .8)[shots]:
+                picture(folder, f"{name}_{shots}")
+                shots += 1
+        elif seen and look.get("state"):
+            break
+        elif time.time() - start > begin:
+            break
+        time.sleep(.3)
+    say(f"loading screen {name}: " + (" ".join(f"{t:.0f}s={p:.0%}" for t, p in seen[::max(1, len(seen) // 14)]) if seen else "never seen"))
+    return seen
+
+
 def play(folder, page, options, server_log):
     page.js("MCNative.setSetting('sampAddress','10.0.2.2:7777');MCNative.setSetting('sampFps','60');S.settings.sampAddress='10.0.2.2:7777';call('query')")
     wait("the server status", lambda: "/" in str(page.js("$('srvMini').textContent")), 15)
@@ -377,10 +397,13 @@ def play(folder, page, options, server_log):
         picture(folder, "06_play_failed")
         return
     check(log_line("NVEventAppMain start", 60), "the engine starts")
-    check(log_line("first frame displayed", 300), "the first frame is displayed")
     ui = Page("mcui/index.html")
     check(log_line("mcui: index.html loaded", 120), "the in-game interface loads")
-    picture(folder, "06_loading")
+    seen = loading_screen(folder, ui, "06_loading", 60, 900)
+    check(len(seen) > 2, "our loading screen covers the start")
+    check(all(b >= a for (_, a), (_, b) in zip(seen, seen[1:])), "its percentage only goes up", str(seen))
+    say("loading screen in the log: " + " | ".join(re.findall(r"loading screen: (.*)", log_text())))
+    check(log_line("first frame displayed", 300), "the first frame is displayed")
     joined = log_line(r"network: .* -> connected", 900, "the server")
     check(joined, "joins the open.mp server")
     say(str(joined))
@@ -476,20 +499,25 @@ def offline(folder, options):
         touch(page, "#btnPlay", "PLAY")
         wait("the game activity", lambda: "GameActivity" in top_activity(), 90, 2)
         page.close()
+        ui = Page("mcui/index.html")
+        check(log_line("mcui: index.html loaded", 120), f"the interface layer is there {what}")
         check(log_line("first frame displayed", 300), f"GTA starts {what}")
         time.sleep(25)
         picture(folder, f"{number}a_menu")
+        check(ui.js("McLoading.look().state") == "off", f"nothing covers GTA's main menu {what}")
         # menu utama GTA: Start Game di tengah (telefon baru tiada simpanan)
-        asked = None
         for press in range(4):
             if press < 3:
                 tap(w * .5, h * .88)
             else:
                 shell("input keyevent ENTER")
-            asked = log_line(r"CUTS\.IMG", 150, "the first story cutscene")
-            picture(folder, f"{number}b_started_{press}")
-            if asked or not alive():
+            seen = loading_screen(folder, ui, f"{number}b_loading", 15, 400)
+            if seen or not alive():
                 break
+        check(seen, f"our loading screen covers the start {what}")
+        asked = log_line(r"CUTS\.IMG", 150, "the first story cutscene")
+        picture(folder, f"{number}b_started")
+        ui.close()
         say(f"story cutscene file: {asked}")
         check(asked and alive(), f"a new game starts {what}")
         if hidden:

@@ -37,9 +37,8 @@ static void McWindowReady()
     SDL_GL_GetAttribute(SDL_GL_DEPTH_SIZE, &depth);
     SDL_GL_GetAttribute(SDL_GL_STENCIL_SIZE, &stencil);
     mc_log("SDL GL window: depth %d, stencil %d, swap interval %d, screen up to %d Hz", depth, stencil, interval, McScreenHz());
-    // SA-MP ON: WebView lutsinar mcui atas paparan GL (UiOverlay.java); sentuhan lalu ke game kecuali kawasan UI
-    if (mc_samp_active())
-        mc_android_ui_install();
+    // WebView lutsinar mcui atas paparan GL (UiOverlay.java); sentuhan lalu ke game kecuali kawasan UI. SA-MP OFF: skrin muat sahaja
+    mc_android_ui_install();
 }
 
 // Enjin GTA tak boleh muat semula tekstur ke konteks baru: mula semula dari launcher, dengan mesej (tak pulang)

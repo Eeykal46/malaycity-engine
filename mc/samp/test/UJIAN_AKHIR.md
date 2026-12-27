@@ -21,7 +21,7 @@ tendang kita: tukar server lain, itu bukan pepijat.
 | # | Buat | Patut nampak |
 |---|---|---|
 | 1 | Launcher > gear > **SA-MP** > Server Address: taip `IP:port`, Done (23 Dis: `play.uifserver.net:7776`) | `SERVER SAVED`; skrin utama tunjuk bilangan pemain server tu |
-| 2 | PLAY | pulau `Connecting to server…` → `Joining the game…` → `Connected`, chat server keluar |
+| 2 | PLAY | skrin muat cip M (wayar menyala satu-satu, logo M penuh dari bawah) → terus ke game bila bersambung, `Connected`, chat server keluar. Server lambat (lebih 6 saat) atau ada masalah: skrin muat tutup dan pulau tunjuk `Connecting to server…` atau sebabnya |
 | 3 | Pilih kelas / isi dialog daftar | huruf jelas, butang OK jalan, papan kekunci tak tutup kotak |
 | 4 | Jalan, lompat, chat | 60 FPS, pemain lain jalan licin, nama + nyawa di atas kepala |
 | 5 | Naik kereta sebagai pemandu, kemudian penumpang (butang G) | pintu, enjin, pemain lain nampak kita |

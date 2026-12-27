@@ -90,6 +90,7 @@ static int RunEngine(char *argv[])
     LoadAssetNames();
     mc_log("assets listed (assetfile.txt): %u", AssetNames.n());
 
+    mc_loading_begin();
     mc_log("NVEventAppMain start");
     NVEventAppMain(1, argv);
 

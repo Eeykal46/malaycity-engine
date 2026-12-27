@@ -68,6 +68,7 @@ NOTE = [["note_srv", json.dumps({"k": "info", "t": "Now playing: The Very Long O
 
 # nama -> (acara, skrip selepas acara atau "")
 STATES = {
+    "loading": ([["ld", {"p": 0.62, "samp": 1}]], ""),
     "connecting": ([["cst", {"k": "spin", "t": "Connecting to server\u2026"}]], ""),
     "login": (CONNECTED + chat(3) + [["dlg", LOGIN]], ""),
     "class_selection": (CONNECTED + chat() + [["spawn", {"v": 1, "c": 107, "n": 311, "s": 299}]], ""),

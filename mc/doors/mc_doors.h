@@ -331,6 +331,12 @@ void mc_samp_draw_distance_end(void *model, float saved);
 // (kod asal tunggu tanpa henti atau crash). Bukan SA-MP: hidup sentiasa. Definisi: platform/shared/files/mc_files.cpp.
 int mc_cutscene_files(void);
 
+// CLoadingScreen: skrin muat MALAYCITY ganti gambar muat GTA. Bukan SA-MP: hidup sentiasa. Definisi: platform/shared/loading/mc_loading.cpp
+// (platform/shared/include/mc_loading.h). progress 1 = GTA tak perlu lukis; own 1 = GTA lukis hitam sahaja; end = dunia siap dimuat.
+int mc_loading_progress(float percent);
+int mc_loading_own(void);
+void mc_loading_end(void);
+
 #ifdef __cplusplus
 }
 

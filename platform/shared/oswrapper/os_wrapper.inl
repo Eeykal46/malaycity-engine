@@ -36,6 +36,7 @@
 #include "mc_audio.h"
 #include "mc_cache.h"
 #include "mc_launcher.h"
+#include "mc_loading.h"
 #include "mc_samp.h"
 
 #include "Code/skeleton/skeleton.h"

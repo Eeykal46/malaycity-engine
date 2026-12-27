@@ -7,7 +7,7 @@
 # S16 dan aktor + menu server S18 serta apa yang dibalas (atas game + sambungan palsu ujian fuzz), ikon AFK + arahan client +
 # chatlog S19, app ditinggalkan di latar + alamat ditolak server (resume_check), audio stream S17 + S19c (radio + server
 # rosak dalam ujian tu sendiri, server TLS OpenSSL dengan sijil betul dan salah, ~90 s masa sebenar), dan carian fail data
-# (files_check: huruf besar / kecil folder di hosting, fail kembar). Keluar 1 kalau ada yang gagal.
+# (files_check: huruf besar / kecil folder di hosting, fail kembar), dan peratus skrin muat (loading_check). Keluar 1 kalau ada yang gagal.
 #
 #   tools/net_test/offline_checks.sh
 #
@@ -30,9 +30,11 @@ for c in spectate_check actor_check client_check resume_check; do
 done
 $CXX -std=gnu++17 -O1 -Wall -Wno-format-truncation -Imc/samp/include -Iplatform/shared/include -o offline/files_check \
   tools/files_check/files_check.cpp platform/shared/files/mc_files.cpp -lpthread
+$CXX -std=gnu++17 -O1 -Wall -Imc/samp/include -Iplatform/shared/include -o offline/loading_check \
+  tools/loading_check/loading_check.cpp platform/shared/loading/mc_loading.cpp -lpthread
 $RUN ./offline/objedit_check test
 failed=0
-for c in files_check rpc_check marker_check audit_check vehicle_sync_check label_check spectate_check actor_check client_check resume_check "stream_check tools/stream_check/data"; do
+for c in files_check loading_check rpc_check marker_check audit_check vehicle_sync_check label_check spectate_check actor_check client_check resume_check "stream_check tools/stream_check/data"; do
   if $RUN ./offline/$c > offline/log.txt 2>&1; then
     grep "^PASS\|checks failed" offline/log.txt
   else

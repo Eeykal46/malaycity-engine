@@ -24,7 +24,7 @@ semak dan buat padanannya di folder platform lain dalam batch yang sama.
 | Jambatan `MCNative` | `ios/launcher/Bridge/MCBridge.swift` | `LauncherActivity.Bridge` |
 | Muat turun data | `Bridge/MCDownloader.swift`, `MCManifest.swift` | `launcher/Downloader.java`, `GameFile.java` |
 | Tetapan, status server | `MCSettings`, `MCIni`, `MCQuery`, `MCConfig` | `SettingsFile`, `IniFile`, `ServerQuery`, `LauncherConfig` |
-| UI dalam game (mcui) | `ios/platform/MCUiOverlay.swift` | `game/UiOverlay.java`, `TouchRouter.java`, `KeyboardHeight.java` |
+| UI dalam game (mcui) + skrin muat (`shared/loading`, `mc/ui/mcui/loading.js`) | `ios/platform/MCUiOverlay.swift` | `game/UiOverlay.java`, `TouchRouter.java`, `KeyboardHeight.java` |
 | Tetingkap game, `main` | `ios/platform/SDL_ios.cpp` | `game/GameActivity.java`, `cpp/SDL_android.cpp` |
 | Bunyi (sesi telefon) | `ios/platform/MCAudioSession.swift` | `GameActivity.logAudio` (Android urus sendiri) |
 | Log + crash, maklumat telefon | `ios/platform/mc_ios_system.c` | `cpp/mc_android_system.c`, `mc_android_crash.c` |

@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote mc/doors -include mc/doors/mc_doors.h
 ```
 
-## Senarai pintu (177 pintu, 87 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026)
+## Senarai pintu (181 pintu, 88 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026)
 
 Asas SA-MP:
 
@@ -458,9 +458,18 @@ GTA offline tanpa fail cutscene, 27 Dis 2026 (hidup sentiasa, bukan SA-MP; data 
 | 176 | `Code/Animation/CutsceneMgr_overlay.cpp` | `CCutsceneMgr::LoadCutsceneData_preload`, sebelum suara diminta | `if (!mc_cutscene_files()) TrackID = -1;` | Gambar atau suara cutscene tiada: GTA tunggu suara tu tanpa henti. Log sekali: fail mana yang tiada |
 | 177 | fail sama | `CCutsceneMgr::LoadCutsceneData_postload` | `if (pStream)` | Tutup fail yang tak pernah terbuka = crash. Cutscene tanpa gambar tamat serta-merta dan misi diteruskan |
 
+Skrin muat MALAYCITY, 27 Dis 2026 (pilihan user; hidup sentiasa, SA-MP ON dan OFF; logik dalam `platform/shared/loading/mc_loading.cpp`, rupa dalam `mc/ui/mcui/loading.js`):
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 178 | `Code/FrontEnd/loadingscreen.cpp` | `CLoadingScreen::DisplayPCScreen`, baris pertama | `if (mc_loading_progress(m_PercentLoaded)) return;` | Peratus GTA ke skrin muat kita. GTA tak perlu lukis dan tunggu skrin untuk setiap peratus (client lama pun mematikannya: muatan lebih cepat); setiap 0.4 saat ia lukis satu bingkai hitam supaya barisan arahan grafik tak menimbun |
+| 179 | fail sama | `CLoadingScreen::RenderSplash`, lepas latar hitam | `if (mc_loading_own()) return;` | Gambar muat Rockstar tak dilukis |
+| 180 | fail sama | `CLoadingScreen::RenderLoadingBar`, baris pertama | `if (mc_loading_own()) return;` | Bar putih GTA tak dilukis |
+| 181 | fail sama | `CLoadingScreen::Shutdown`, baris pertama | `mc_loading_end();` | Dunia siap dimuat: SA-MP ON tunggu server menjawab, OFF terus ke game |
+
+Pintu #3 (`mc_samp_start_direct`) juga memberitahu skrin muat bila menu utama GTA terbuka (SA-MP OFF).
+
 Tak diikut dari client lama (dengan sebab):
-- `CLoadingScreen::DisplayPCScreen` (RET): app lama tunjuk skrin muat Java sendiri; kita tiada, jadi skrin muat GTA kekal
-  (kalau dimatikan, skrin hitam masa muat).
 - Langkau pangkalan tekstur `cutscene`: tukar baris GTA, bukan tambah. Kekal dimuat (memori lebih sikit, tiada kesan).
 - RET lain dalam `ApplyGlobalPatches` + `hooks.cpp` app lama (ped/kereta rawak, kereta kecemasan, kapal terbang, cheat,
   cutscene, `CPopulation::Initialise` + `CPlayerInfo::LoadPlayerSkin` arm64 "wtf crash x64"): bukan punca crash dalam

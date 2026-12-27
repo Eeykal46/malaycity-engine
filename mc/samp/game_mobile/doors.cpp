@@ -3,6 +3,7 @@
 // fungsi dan pembolehubah GTA ikut nama dari source. Tiada hook, tiada alamat memori.
 #include "mc_doors.h"
 
+#include "mc_loading.h"
 #include "mc_samp.h"
 #include "remote_gta.h"
 #include "script.h"
@@ -272,6 +273,8 @@ extern "C" void mc_samp_draw_2d(void)
 
 extern "C" int mc_samp_start_direct(int pause_screen)
 {
+    if (!mc_samp_active())
+        mc_loading_menu();  // GTA asal: menu utama dah terbuka, bukan memuat lagi
     if (!mc_samp_active() || pause_screen || StartRequested)
         return 0;
     StartRequested = true;
