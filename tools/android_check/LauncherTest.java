@@ -368,6 +368,51 @@ public final class LauncherTest {
         d.check(1);
         check(rec.run(d, false).equals("done") && !new File(data, "texdb/gta3/gta3.pvr.dat").exists()
                 && new File(data, "texdb/gta3/gta3.etc.dat").exists() && new File(data, "texdb/menu/menu.pvr.dat").exists(), "textures of one GPU type");
+
+        // set yang game tak pernah buka: tak dimuat turun di mana-mana telefon
+        String[] never = {"texdb/samp/samp.unc.dat", "texdb/txd/txd.360.toc", "texdb/menu/menu.etc.dat", "texdb/playerhi/playerhi.pvr.dat"};
+        for (int i = 0; i < never.length; i++) files.put(never[i], random(20 + i, 5000 + i));
+        publish(null);
+        r = d.check(1);
+        check(r.getString("status").equals("ok"), "files the game never opens are not asked for: " + r);
+        // telefon yang dah ada semua jenis dari versi lama: yang tak diperlukan dibuang, yang lain kekal
+        final File old = new File(work, "old"), oldPriv = new File(work, "private3");
+        old.mkdirs();
+        oldPriv.mkdirs();
+        d = new Downloader(old, oldPriv, "", rec);
+        d.check(1);
+        check(rec.run(d, false).equals("done") && new File(old, "texdb/gta3/gta3.pvr.dat").exists() && new File(old, "texdb/gta3/gta3.etc.dat").exists(),
+                "every GPU type when the type is not known");
+        JSONObject verified = new JSONObject(TextFiles.read(new File(oldPriv, LauncherConfig.INDEX_FILE)));
+        for (String path : never) {  // versi lama ambil ni juga
+            new File(old, path).getParentFile().mkdirs();
+            Files.write(old.toPath().resolve(path), files.get(path));
+            verified.put(path, "x:1");
+        }
+        verified.put("texdb/old/old.dxt.dat", "x:1").put("audio/old.osw", "x:1").put("../outside.pvr.dat", "x:1");
+        TextFiles.write(new File(oldPriv, LauncherConfig.INDEX_FILE), verified.toString());
+        for (String path : new String[] {"texdb/old/old.dxt.dat", "audio/old.osw", "texdb/mine.dxt.png", "texdb/gta3/gta3.pvr.dat.mcpart", "../outside.pvr.dat"}) {
+            new File(old, path).getParentFile().mkdirs();
+            Files.write(old.toPath().resolve(path), new byte[7]);
+        }
+        d = new Downloader(old, oldPriv, "etc", rec);
+        d.setDev("AB:CD:12:34:56:78", true);
+        check(d.check(1).getBoolean("dev") && new File(old, "texdb/gta3/gta3.pvr.dat").exists(), "developer mode removes nothing");
+        d.setDev("", false);
+        requests.clear();
+        r = d.check(1);
+        check(r.getString("status").equals("ok") && count("files/") == 0, "nothing to download after the spare types are gone: " + r);
+        boolean gone = !new File(old, "texdb/gta3/gta3.pvr.dat").exists() && !new File(old, "texdb/gta3/gta3.pvr.dat.mcpart").exists()
+                && !new File(old, "texdb/old/old.dxt.dat").exists();
+        for (String path : never) gone &= !new File(old, path).exists();
+        check(gone, "textures this phone does not use are removed");
+        check(new File(old, "texdb/gta3/gta3.etc.dat").exists() && new File(old, "texdb/menu/menu.pvr.dat").exists() && new File(old, "SAMP/main.scm").exists()
+                && new File(old, "audio/old.osw").exists() && new File(old, "texdb/mine.dxt.png").exists() && new File(work, "outside.pvr.dat").exists(),
+                "everything else stays, also files the hosting no longer has");
+        d = new Downloader(old, oldPriv, "", rec);
+        check(d.check(1).getInt("count") == 1, "another GPU type (new phone, new driver) downloads only that type");
+        for (String path : never) files.remove(path);
+        publish(null);
         check(Downloader.fetchContent(priv).getString("title").equals("x") && Downloader.cachedContent(priv) != null, "launcher.json and its copy");
         for (String line : Engine.LOG) check(!line.contains("10.1.2.3") && !line.contains("secret"), "address or password in the log: " + line);
         http.stop(0);

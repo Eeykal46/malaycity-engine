@@ -4,7 +4,8 @@
 //  - fail yang dah disahkan dicatat dalam indeks peribadi (path -> md5:saiz), jadi semakan seterusnya tak perlu hash semula
 //  - muat turun bersambung (HTTP Range) ke <fail>.mcpart, saiz + MD5 disahkan, baru ditukar nama
 //  - mod pembangun (suis + ID peranti dalam manifest "devDevices"): hanya fail yang TIADA dimuat turun, fail diubah dikekalkan
-// Belum (sama dengan iOS): fail dikunci ("lock") + buang fail tambahan.
+//  - tekstur yang telefon ni tak perlukan (GPU lain, tak pernah dibuka game) tak dimuat turun, dan yang dah ada dibuang (tidy)
+// Belum (sama dengan iOS): fail dikunci ("lock").
 package com.eeykal46.malaycity.launcher;
 
 import android.os.StatFs;
@@ -27,9 +28,11 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -125,6 +128,39 @@ final class Downloader {
         long total = 0;
         for (GameFile f : list) total += f.size;
         return total;
+    }
+
+    /**
+     * Buang tekstur yang telefon ni tak perlukan dan launcher dah muat turun dulu (semua jenis GPU, set yang game tak buka): ikut nama fail
+     * sahaja, dari senarai hosting dan indeks. Fail lain tak pernah disentuh, walaupun dah tiada di hosting.
+     */
+    private void tidy(JSONObject m) {
+        Set<String> spare = new HashSet<>();
+        JSONArray list = m.optJSONArray("files");
+        for (int i = 0; list != null && i < list.length(); i++) {
+            JSONObject f = list.optJSONObject(i);
+            if (f != null && !GameFile.wanted(f.optString("path", ""), f.optString("gpu", ""), gpu)) spare.add(f.optString("path", ""));
+        }
+        synchronized (index) {
+            for (String path : index.keySet()) if (!GameFile.wanted(path, "", gpu)) spare.add(path);
+        }
+        int count = 0;
+        long bytes = 0;
+        for (String path : spare) {
+            if (!GameFile.safePath(path) || !path.toLowerCase(Locale.ROOT).startsWith("texdb/")) continue;
+            for (File file : new File[] {new File(root, path), new File(root, path + LauncherConfig.PART_EXT)}) {
+                long size = file.length();
+                if (!file.isFile() || !file.delete()) continue;
+                count++;
+                bytes += size;
+            }
+        }
+        boolean changed;
+        synchronized (index) {
+            changed = index.keySet().removeAll(spare);
+        }
+        if (changed) saveIndex();
+        if (count > 0) Engine.log(String.format(Locale.ROOT, "removed %d texture files this phone does not use, %.1f MB", count, bytes / 1048576.0));
     }
 
     // ---- mod pembangun
@@ -230,6 +266,7 @@ final class Downloader {
         devActive = devWanted && devAllowed();
         if (devActive) Engine.log("DEVELOPER MODE ACTIVE - local files are not restored");
         r.put("dev", devActive);
+        if (online && !devActive && !running.get()) tidy(m);
         JSONObject server = m.optJSONObject("server");
         if (server != null) r.put("server", new JSONObject().put("name", server.optString("name", "MALAYCITY")));  // alamat tak didedahkan
         if (m.optJSONArray("news") != null) r.put("news", m.getJSONArray("news"));

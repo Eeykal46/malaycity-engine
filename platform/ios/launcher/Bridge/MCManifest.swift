@@ -42,6 +42,8 @@ struct MCManifest {
     let news: [[String: Any]]
     let links: [String: Any]
     let files: [MCFileEntry]
+    /// Laluan dalam senarai yang telefon ni tak perlukan (tekstur GPU lain, tekstur yang game tak pernah buka).
+    let spare: [String]
     /// UJI77: ID peranti yang dibenarkan mod pembangun (manifest "devDevices").
     let devDevices: [String]
 
@@ -76,6 +78,25 @@ struct MCManifest {
         if l.contains(".etc.") { return "etc" }
         if l.contains(".pvr.") { return "pvr" }
         return ""
+    }
+
+    /// Tekstur yang game tak pernah buka di mana-mana telefon: set PC / konsol (.unc. .360. .ps3.), pakaian CJ HD (playerhi:
+    /// UseHiDetailPlayer() sentiasa false), dan menu / player jenis lain (game paksa set .pvr., Init_overlay.cpp).
+    /// Sama dengan GameFile.neverOpened (Android).
+    static func neverOpened(_ path: String) -> Bool {
+        let p = path.lowercased()
+        guard p.hasPrefix("texdb/") else { return false }
+        if p.contains(".unc.") || p.contains(".360.") || p.contains(".ps3.") || p.hasPrefix("texdb/playerhi/") { return true }
+        return (p.hasPrefix("texdb/menu/") || p.hasPrefix("texdb/player/")) && (p.contains(".dxt.") || p.contains(".etc."))
+    }
+
+    /// Fail ni diperlukan telefon dengan GPU jenis tu ("" = semua jenis)? Sama dengan GameFile.wanted (Android).
+    static func wanted(path: String, declared: String, gpuType: String) -> Bool {
+        if neverOpened(path) { return false }
+        let type = gpuOf(path: path, declared: declared)
+        if type.isEmpty || gpuType.isEmpty || type == gpuType { return true }
+        let p = path.lowercased()
+        return type == "pvr" && (p.hasPrefix("texdb/menu/") || p.hasPrefix("texdb/player/"))
     }
 
     // MARK: - Hurai
@@ -121,6 +142,7 @@ struct MCManifest {
         }
 
         var entries: [MCFileEntry] = []
+        var spare: [String] = []
         entries.reserveCapacity(rawFiles.count)
         for f in rawFiles {
             guard let path = f["path"] as? String else { continue }
@@ -131,9 +153,12 @@ struct MCManifest {
             let size = sizeNum.int64Value
             let md5 = (f["md5"] as? String ?? "").lowercased()
             let keep = f["keep"] as? Bool ?? false
-            let gpu = gpuOf(path: path, declared: f["gpu"] as? String ?? "")
-            // Tapis ikut GPU hanya bila kedua-dua diketahui.
-            if !gpu.isEmpty && !gpuType.isEmpty && gpu != gpuType { continue }
+            let declared = f["gpu"] as? String ?? ""
+            if !wanted(path: path, declared: declared, gpuType: gpuType) {
+                spare.append(path)
+                continue
+            }
+            let gpu = gpuOf(path: path, declared: declared)
             let enc = encodePath(path)
             guard let url = URL(string: enc, relativeTo: base)?.absoluteURL else { continue }
             entries.append(MCFileEntry(path: path, size: size, md5: md5,
@@ -143,6 +168,6 @@ struct MCManifest {
         let devDevices = (root["devDevices"] as? [Any] ?? []).map { String(describing: $0) }
 
         return MCManifest(server: server, app: app, news: news, links: links, files: entries,
-                          devDevices: devDevices)
+                          spare: spare, devDevices: devDevices)
     }
 }

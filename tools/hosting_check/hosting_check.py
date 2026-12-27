@@ -25,7 +25,7 @@ ROOT = "https://malaycity.com/mobile/"
 HERE = pathlib.Path(__file__).resolve().parent
 # Init_overlay.cpp (CGame::InitialiseRenderWare) + doors.cpp (samp): DF_Default = ikut GPU, DF_PVR = PVR di semua telefon
 BY_GPU = ("mobile", "txd", "gta3", "gta_int", "cutscene", "samp")
-PVR_ONLY = ("player", "playerhi", "menu")
+PVR_ONLY = ("player", "menu")
 KINDS = ("dxt", "etc", "pvr")
 # format GL dalam kepala setiap tekstur (TextureListing.format, 16 bit)
 PLAIN = {0x1401, 0x1907, 0x1908, 0x8363, 0x8033, 0x8034, 0x1909, 0x190A, 0x1906}
@@ -35,7 +35,7 @@ NAMES = {**PVRTC, **DXT, 0x8D64: "ETC1", 0x1401: "RGBA8888", 0x8363: "RGB565", 0
 FORMATS = {"dxt": set(DXT) | PLAIN, "etc": {0x8D64} | PLAIN, "pvr": set(PVRTC) | PLAIN}
 # Pakaian CJ: fail asal bernama .pvr. tapi isinya DXT. CClothesBuilder campur tekstur di CPU, dan RQES2Texture.cpp tukar DXT kepada
 # format yang GPU ada, jadi fail yang sama jalan di semua telefon.
-CLOTHES = ("player", "playerhi")
+CLOTHES = ("player", "playerhi")  # playerhi = pakaian HD: UseHiDetailPlayer() sentiasa false, tak pernah dibuka; user padam dari hosting 27 Dis
 
 problems, notes = [], []
 
@@ -155,7 +155,7 @@ def check_textures(files):
     names = sorted({p.split("/")[1] for p in files if p.startswith("texdb/") and p.count("/") == 2})
     print("folders in the hosting: " + ", ".join(names))
     for name in BY_GPU + PVR_ONLY + tuple(n for n in names if n not in BY_GPU + PVR_ONLY):
-        kinds = PVR_ONLY and (("pvr",) if name in PVR_ONLY else KINDS)
+        kinds = ("pvr",) if name in PVR_ONLY + CLOTHES else KINDS
         text = files.get(f"texdb/{name}/{name}.txt")
         if name not in names:
             problem(f"texdb/{name}: the folder is not there")

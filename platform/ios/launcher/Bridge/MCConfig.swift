@@ -37,8 +37,7 @@ enum MCConfig {
     /// "Files Folder"). Nama app = CFBundleDisplayName.
     static let dataFolderDisplay = "Files > On My iPhone > MALAYCITY"
 
-    /// Android: McConfig.ALL_GPU_TEXTURES = true (keputusan 20 Okt 2026),
-    /// muat turun SEMUA varian tekstur (.dxt./.etc./.pvr.).
+    /// Setiap telefon ambil tekstur GPU dia sahaja (keputusan user 27 Dis 2026; Android: LauncherConfig.ALL_TEXTURES = false).
     ///
     /// iOS (malaycity-engine, 8 Dis 2026): enjin GTA dah ada dan SENTIASA
     /// guna PVR. RQES2Misc.cpp pilih PVR bila GL_IMG_texture_compression_pvrtc

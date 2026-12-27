@@ -1,6 +1,6 @@
 // Java, platform/android/app/src/main/java/com/eeykal46/malaycity/launcher/GpuType.java, Android 5.0+ (API 21).
 // Jenis tekstur GPU telefon (konteks EGL luar skrin), dengan pilihan yang sama macam game (batexdb_runtime.cpp): PVR, kemudian DXT
-// (GPU ATC pun: ditukar dari DXT), kemudian ETC. Hanya bila LauncherConfig.ALL_TEXTURES dimatikan. "" = tak diketahui: semua fail.
+// (GPU ATC pun: ditukar dari DXT), kemudian ETC. Konteks ES 2 yang sama dengan game (os_video.inl). "" = tak diketahui.
 package com.eeykal46.malaycity.launcher;
 
 import android.opengl.EGL14;
@@ -30,11 +30,13 @@ final class GpuType {
                     new int[] {EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE}, 0);
             if (!EGL14.eglMakeCurrent(display, surface, surface, context)) return "";
             String ext = GLES20.glGetString(GLES20.GL_EXTENSIONS);
-            if (ext == null) return "";
+            if (ext == null || ext.isEmpty()) return "";
             if (ext.contains("GL_IMG_texture_compression_pvrtc")) return "pvr";
             if (ext.contains("GL_EXT_texture_compression_dxt1") || ext.contains("GL_EXT_texture_compression_s3tc")
                     || ext.contains("GL_AMD_compressed_ATC_texture")) return "dxt";
             return "etc";
+        } catch (IllegalArgumentException e) {  // pemacu lama boleh menolak konfigurasi
+            return "";
         } finally {
             // tiada eglTerminate: paparan lalai dikongsi dengan WebView
             EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);

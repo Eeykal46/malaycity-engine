@@ -110,8 +110,7 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
         prefs = getSharedPreferences("launcher", MODE_PRIVATE);
         settings = new SettingsFile(data);
         screenHz = Screen.maxHz(this);
-        Engine.log("launcher: version " + versionName + " (" + versionCode + "), data " + data + ", textures "
-                + (LauncherConfig.ALL_TEXTURES ? "all" : "of this phone") + ", screen up to " + screenHz + " Hz");
+        Engine.log("launcher: version " + versionName + " (" + versionCode + "), data " + data + ", screen up to " + screenHz + " Hz");
 
         try {
             web = new WebView(this);
@@ -132,10 +131,20 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
         }
         work.execute(() -> {
             Https.prepare(this);
-            downloader = new Downloader(data, getFilesDir(), LauncherConfig.ALL_TEXTURES ? "" : GpuType.detect(), this);
+            downloader = new Downloader(data, getFilesDir(), textureType(), this);
             downloader.setDev(deviceId(), prefs.getBoolean("devMode", false));
         });
         openPage();
+    }
+
+    /** Jenis tekstur untuk GPU telefon ni: "pvr", "dxt" atau "etc". "" = semua jenis. */
+    private String textureType() {
+        if (LauncherConfig.ALL_TEXTURES) return "";
+        String type = GpuType.detect(), last = prefs.getString("textureType", "");
+        if (type.isEmpty()) type = last;  // konteks GL gagal kali ni: jenis yang lepas, jangan muat turun jenis lain
+        else if (!type.equals(last)) prefs.edit().putString("textureType", type).apply();
+        Engine.log("launcher: textures for this phone: " + (type.isEmpty() ? "all (GPU type unknown)" : type));
+        return type;
     }
 
     static int webViewVersion(String agent) {

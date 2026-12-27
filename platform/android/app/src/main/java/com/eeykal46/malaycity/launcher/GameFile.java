@@ -50,14 +50,27 @@ final class GameFile {
     }
 
     /**
-     * Fail ni diperlukan telefon dengan GPU jenis tu ("" = tak ditapis)? Fail tekstur ada ".dxt." / ".etc." / ".pvr." dalam nama.
-     * "menu" dan "player" sentiasa PVR: game paksa format tu di semua GPU (Init_overlay.cpp, MobileMenu.cpp).
+     * Tekstur yang game tak pernah buka di mana-mana telefon: set PC / konsol (.unc. .360. .ps3.), pakaian CJ HD (playerhi:
+     * UseHiDetailPlayer() sentiasa false), dan menu / player jenis lain (game paksa set .pvr., Init_overlay.cpp). Sama dengan
+     * MCManifest.neverOpened (iOS).
+     */
+    static boolean neverOpened(String path) {
+        String p = path.toLowerCase(Locale.ROOT);
+        if (!p.startsWith("texdb/")) return false;
+        if (p.contains(".unc.") || p.contains(".360.") || p.contains(".ps3.") || p.startsWith("texdb/playerhi/")) return true;
+        return (p.startsWith("texdb/menu/") || p.startsWith("texdb/player/")) && (p.contains(".dxt.") || p.contains(".etc."));
+    }
+
+    /**
+     * Fail ni diperlukan telefon dengan GPU jenis tu ("" = tak diketahui: semua jenis)? Fail tekstur ada ".dxt." / ".etc." / ".pvr." dalam
+     * nama. "menu" dan "player" sentiasa set .pvr.: game paksa set tu di semua GPU (Init_overlay.cpp, MobileMenu.cpp).
      */
     static boolean wanted(String path, String declared, String gpu) {
+        if (neverOpened(path)) return false;
         String p = path.toLowerCase(Locale.ROOT);
         String type = declared.isEmpty() ? p.contains(".dxt.") ? "dxt" : p.contains(".etc.") ? "etc" : p.contains(".pvr.") ? "pvr" : ""
                 : declared.toLowerCase(Locale.ROOT);
         if (type.isEmpty() || gpu.isEmpty() || type.equals(gpu)) return true;
-        return type.equals("pvr") && (p.startsWith("texdb/menu/") || p.startsWith("texdb/player/") || p.startsWith("texdb/playerhi/"));
+        return type.equals("pvr") && (p.startsWith("texdb/menu/") || p.startsWith("texdb/player/"));
     }
 }

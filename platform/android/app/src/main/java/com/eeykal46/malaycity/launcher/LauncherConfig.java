@@ -15,10 +15,10 @@ final class LauncherConfig {
     static final String CONTENT_URL = "https://malaycity.com/mobile/launcher.json";
 
     /**
-     * Android: muat turun SEMUA jenis tekstur (.dxt. / .etc. / .pvr.), tak ikut telefon (keputusan user 20 Okt 2026). false =
-     * hanya jenis GPU telefon + pangkalan PVR yang game paksa di semua GPU (2.6 GB jadi ~2.1 GB), macam iOS yang ambil PVR sahaja.
+     * false = tekstur jenis GPU telefon ni sahaja + set yang game paksa di semua GPU (keputusan user 27 Dis 2026: data ringan ikut telefon;
+     * menggantikan "semua jenis" 20 Okt). 2.5 GB jadi 2.0 GB, macam iOS yang ambil PVR sahaja. true = semua jenis.
      */
-    static final boolean ALL_TEXTURES = true;
+    static final boolean ALL_TEXTURES = false;
 
     /** Fail dimuat turun serentak, dan cubaan setiap fail. */
     static final int PARALLEL = 3;

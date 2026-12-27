@@ -21,7 +21,9 @@
 //     -> hanya fail yang TIADA dimuat turun, fail diubah dikekalkan
 //   - indeks dalam folder PERIBADI (UJI71), indeks lama di folder data
 //     dibaca sekali dan dipadam
-//  Belum: fail dikunci (lock, UJI70) + buang fail tambahan (UJI71).
+//  27 Dis 2026: tekstur yang telefon ni tak perlukan (GPU lain, tak pernah dibuka game) tak dimuat turun, dan yang dah ada dibuang
+//  (tidy), sama dengan Downloader.java.
+//  Belum: fail dikunci (lock, UJI70).
 //
 
 import Foundation
@@ -158,6 +160,45 @@ final class MCDownloader {
             return list.filter { !FileManager.default.fileExists(atPath: fileURL($0).path) }
         }
         return list.filter { !isOk($0) }
+    }
+
+    /// Jenis tekstur untuk tapisan ("" = semua jenis).
+    private var filterType: String { MCConfig.allGPUTextures ? "" : gpuType }
+
+    /// Buang tekstur yang telefon ni tak perlukan dan launcher dah muat turun dulu (jenis GPU lain, set yang game tak buka): ikut nama fail
+    /// sahaja, dari senarai hosting dan indeks. Fail lain tak pernah disentuh, walaupun dah tiada di hosting. Downloader.tidy (Android).
+    private func tidy(_ m: MCManifest) {
+        var spare = Set(m.spare)
+        indexLock.lock()
+        for path in index.keys where !MCManifest.wanted(path: path, declared: "", gpuType: filterType) { spare.insert(path) }
+        indexLock.unlock()
+
+        var count = 0
+        var bytes: Int64 = 0
+        for path in spare where MCManifest.isSafe(path: path) && path.lowercased().hasPrefix("texdb/") {
+            for name in [path, path + MCConfig.partExt] {
+                let url = root.appendingPathComponent(name)
+                guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+                      let type = attrs[.type] as? FileAttributeType, type == .typeRegular else { continue }
+                do {
+                    try FileManager.default.removeItem(at: url)
+                    count += 1
+                    bytes += (attrs[.size] as? NSNumber)?.int64Value ?? 0
+                } catch {
+                    mcLog("[MC-IOS] \(name) not removed: \(error.localizedDescription)")
+                }
+            }
+        }
+
+        indexLock.lock()
+        let before = index.count
+        for path in spare { index[path] = nil }
+        let changed = index.count != before
+        indexLock.unlock()
+        if changed { saveIndex() }
+        if count > 0 {
+            mcLog(String(format: "[MC-IOS] removed %ld texture files this phone does not use, %.1f MB", count, Double(bytes) / 1048576))
+        }
     }
 
     // ==================================================================
@@ -332,8 +373,7 @@ final class MCDownloader {
         // 2. Hurai.
         let m: MCManifest
         do {
-            m = try MCManifest.parse(text, gpuType: MCConfig.allGPUTextures ? "" : gpuType,
-                                     manifestURL: sourceURL)
+            m = try MCManifest.parse(text, gpuType: filterType, manifestURL: sourceURL)
         } catch {
             r["status"] = "error"
             r["message"] = "Manifest corrupt: \(error.localizedDescription)"
@@ -344,6 +384,10 @@ final class MCDownloader {
         entries = m.files
         applyDev()
         r["dev"] = isDevActive
+        runningLock.lock()
+        let downloading = running
+        runningLock.unlock()
+        if online && !isDevActive && !downloading { tidy(m) }
 
         // 3. Data awam untuk HTML. host/port TIDAK didedahkan
         //    (McDownloader.copyPublic: hanya nama).
