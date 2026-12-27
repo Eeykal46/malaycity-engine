@@ -14,6 +14,7 @@ import io
 import json
 import pathlib
 import re
+import struct
 import subprocess
 import sys
 import time
@@ -132,7 +133,9 @@ FINGERS = None  # Fingers untuk arah skrin sekarang (dibuat bila app dah melinta
 def tap(x, y):
     """Ketikan jari 80 ms. `input tap` menunggu app habis mengurus setiap acara, jadi dalam emulator yang perlahan ia menjadi tekan lama."""
     if FINGERS and FINGERS.device:
-        FINGERS.send(("down", 0, x, y), ("wait", .08), ("up", 0))
+        times = FINGERS.send(("down", 0, x, y), ("wait", .08), ("up", 0))
+        if len(times) != 2 or times[1] - times[0] > .4:
+            say(f"this touch was not a tap (emulator held up, not the app): {times}")
     else:
         shell(f"input tap {round(x)} {round(y)}")
 
@@ -153,7 +156,10 @@ def touch(page, selector, what):
 
 
 class Fingers:
-    """Beberapa jari serentak: acara ditulis terus ke peranti sentuh emulator (perlu root). input tap / swipe satu jari sahaja."""
+    """Beberapa jari serentak: acara ditulis terus ke peranti sentuh emulator (perlu root). input tap / swipe satu jari sahaja.
+
+    Setiap langkah = satu tulisan `print` shell itu sendiri, bukan `sendevent` (satu proses baru setiap nilai): dalam emulator 32-bit yang
+    perlahan 11 proses untuk satu ketikan boleh ambil lebih setengah saat, dan WebView kira tu tekan lama (tiada click)."""
 
     def __init__(self, size):
         self.w, self.h = size
@@ -165,36 +171,44 @@ class Fingers:
         self.max = int(top.group(1)) if top else 32767
         turned = re.search(r"mCurrentRotation=ROTATION_(\d+)|mRotation=(?:ROTATION_)?(\d)", shell("dumpsys window displays"))
         self.rotation = {"90": 1, "270": 3, "1": 1, "3": 3}.get(next((g for g in turned.groups() if g), "1") if turned else "1", 1)
-        say(f"touch device {self.device}, max {self.max}, rotation {self.rotation}")
+        # struct input_event: masa (2 long, diabaikan kernel) + jenis + kod + nilai; long ikut shell (32 atau 64-bit)
+        self.time = 16 if shell("od -An -tx1 -j4 -N1 /system/bin/sh").strip() == "02" else 8
+        say(f"touch device {self.device}, max {self.max}, rotation {self.rotation}, {self.time + 8}-byte events, "
+            + shell("type print; type sleep").strip().replace("\n", ", "))
 
     def raw(self, x, y):
         fx, fy = x / self.w, y / self.h
         rx, ry = (1 - fy, fx) if self.rotation == 1 else (fy, 1 - fx)
         return round(rx * self.max), round(ry * self.max)
 
+    def write(self, events):
+        """Arahan shell yang menulis acara (jenis, kod, nilai) + SYN_REPORT sekali gus, kemudian cetak masanya."""
+        data = b"".join(bytes(self.time) + struct.pack("<HHI", *e) for e in [*events, (0, 0, 0)])
+        return "print -n '" + "".join(f"\\0{b:03o}" for b in data) + "' >&3\nprint $EPOCHREALTIME"
+
     def send(self, *steps):
-        """steps: ("down", jari, x, y), ("move", jari, x, y), ("up", jari), ("wait", saat)."""
-        lines, held = [], 0
+        """steps: ("down", jari, x, y), ("move", jari, x, y), ("up", jari), ("wait", saat). Pulang masa (saat) setiap langkah selain wait."""
+        lines, held = [f"exec 3>{self.device}"], 0
         for step in steps:
             if step[0] == "wait":
                 lines.append(f"sleep {step[1]}")
                 continue
-            lines.append(f"sendevent {self.device} 3 47 {step[1]}")
+            events = [(3, 47, step[1])]
             if step[0] == "up":
-                lines.append(f"sendevent {self.device} 3 57 4294967295")
+                events.append((3, 57, 0xFFFFFFFF))
                 held -= 1
                 if held == 0:
-                    lines.append(f"sendevent {self.device} 1 330 0")
+                    events.append((1, 330, 0))
             else:
                 if step[0] == "down":
-                    lines.append(f"sendevent {self.device} 3 57 {100 + step[1]}")
+                    events.append((3, 57, 100 + step[1]))
                     held += 1
                     if held == 1:
-                        lines.append(f"sendevent {self.device} 1 330 1")
+                        events.append((1, 330, 1))
                 x, y = self.raw(step[2], step[3])
-                lines += [f"sendevent {self.device} 3 53 {x}", f"sendevent {self.device} 3 54 {y}", f"sendevent {self.device} 3 58 1024"]
-            lines.append(f"sendevent {self.device} 0 0 0")
-        return shell("; ".join(lines), timeout=120)
+                events += [(3, 53, x), (3, 54, y), (3, 58, 1024)]
+            lines.append(self.write(events))
+        return [float(t) for t in re.findall(r"^\d+\.\d+$", shell("\n".join([*lines, "exec 3>&-"]), timeout=120), re.M)]
 
 
 def picture(folder, name, width=720):
@@ -443,13 +457,21 @@ def crash_report():
 
 
 def type_text(read, text, seconds=25):
-    """Papan kekunci: tunggu semua huruf sampai ke kotak. Papan kekunci emulator yang baru dibuka kadang-kadang menelan huruf: cuba dua kali."""
-    for attempt in (1, 2):
-        shell("input text " + "'" + text.replace(" ", "%s") + "'")
-        if wait(f"the text {text!r}", lambda: read() == text, seconds, 0.5) or attempt == 2:
+    """Papan kekunci: tunggu semua huruf sampai ke kotak. Dalam emulator yang perlahan `input text` kehilangan huruf: cubaan kedua satu huruf
+    pada satu masa, huruf seterusnya hanya bila yang sebelumnya nampak."""
+    shell("input text " + "'" + text.replace(" ", "%s") + "'")
+    if wait(f"the text {text!r}", lambda: read() == text, seconds, 0.5):
+        return text
+    say(f"only {read()!r} arrived, typing it again letter by letter")
+    shell("input keyevent KEYCODE_MOVE_END " + " ".join(["67"] * (len(read() or "") + 2)))
+    wait("the empty box", lambda: not read(), seconds, 0.5)
+    for n, letter in enumerate(text, 1):
+        for _ in range(3):
+            shell("input text " + "'" + letter.replace(" ", "%s") + "'")
+            if wait("one letter", lambda: read() == text[:n], seconds, 0.3, quiet=True) or read() != text[:n - 1]:
+                break
+        if read() != text[:n]:
             break
-        say(f"only {read()!r} arrived, typing it again")
-        shell("input keyevent KEYCODE_MOVE_END " + " ".join(["67"] * (len(read() or "") + 2)))
     return read()
 
 
