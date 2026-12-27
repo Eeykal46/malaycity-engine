@@ -1,23 +1,37 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (26 Dis 2026 12:20)
+## BACA DULU: sambung dari akaun / chat lain (27 Dis 2026 11:30)
 
-**SA-MP asli S0 sampai S20: kod semua siap, CI lulus. Ujian telefon SEDANG JALAN, pusingan 5.** Semua dah di-push, tiada kerja separuh jalan. Fail ni
-besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 2 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
+**App ada dua sekarang: iOS dan Android (32-bit + 64-bit), dari source yang sama. Dua-dua siap, CI lulus, tunggu dia uji di telefon.** Semua dah di-push, tiada
+kerja separuh jalan. Fail ni besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 2 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
 
-**SEKARANG (27 Dis 2026): F5 Android, 32-bit + 64-bit, 100% macam iOS.** User 27 Dis 04:38: "ok sekarang ni ios dah ok , sambung buat project ios ke android
-32 bit dan 64 bit aku nak macam ios 100% semua , nanti aku nak test kat android dan ios kalau aku jumpa bug aku nak kau fix android dan ios". Jadi **setiap bug yang dia
-jumpa dibaiki di Android DAN iOS sekali**. Dan 04:40: "susun bagi kemas ios dan android fan pc jangan campur tapu fungsi sama" = `platform/ios`, `platform/android`,
-`platform/pc` berasingan, yang sama dalam `platform/shared` + `mc/` (peta + padanan fail: **`platform/README.md`**).
-- 6 fasa yang dijanjikan kepadanya: 1 enjin 32 + 64-bit, 2 launcher + muat turun, 3 game hidup (gambar, sentuhan, bunyi, keluar masuk app), 4 SA-MP + UI (chat, dialog,
-  papan kekunci, takuk), 5 log + crash + APK + uji emulator, 6 dia uji di telefon.
-- Siap ditulis: 1-5 (`platform/android`, workflow `android.yml`, ujian `tools/android_check`). iOS guna kod kongsi yang sama sejak batch ni.
+**SEKARANG: dia uji Android dan iOS sendiri. Setiap bug yang dia jumpa dibaiki di Android DAN iOS sekali, dalam batch yang sama.** Kata dia (27 Dis 04:38): "ok sekarang ni ios
+dah ok , sambung buat project ios ke android 32 bit dan 64 bit aku nak macam ios 100% semua , nanti aku nak test kat android dan ios kalau aku jumpa bug aku nak kau fix
+android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur tapu fungsi sama" = `platform/ios`, `platform/android`, `platform/pc` berasingan, yang sama dalam
+`platform/shared` + `mc/` (peta + padanan fail: **`platform/README.md`**).
+- **Pautan (dia dah terima 11:25):** Android `MALAYCITY-android.apk` = run 52049720286, artifact 17952470161 (**build 11**, terus fail .apk, bukan zip); iOS = run 52049720292,
+  artifact 17952545123 (**build 184**), dSYM 17952325927. Dua-dua commit `ab882d0`. Simbol crash Android: `MALAYCITY-android-symbols-<abi>` run yang sama
+  (`tools/ci/android_symbolize.py`). APK baru dipasang di atas yang lama, data kekal.
+- **Panduan uji Android:** `mc/samp/test/ANDROID_PANDUAN.md` (10 langkah, satu langkah setiap mesej; dia di langkah 1). SA-MP: `UJIAN_AKHIR.md`, sama untuk dua-dua telefon.
+- 6 fasa yang dijanjikan: 1 enjin 32 + 64-bit, 2 launcher + muat turun, 3 game hidup, 4 SA-MP + UI, 5 log + crash + APK + emulator = **siap**. 6 = dia uji di telefon.
+- **Data baru di hosting (dia upload 27 Dis 05:17, fail asal dari OBB):** disemak penuh dengan workflow "Hosting check": 356 fail, 0 masalah. Folder `fonts/` dan `texdb/playerhi/`
+  dia dah padam (tak dipakai), 4 fon dah masuk `samp/fonts/`. Data lama `gta3.pvr.dat` sebenarnya DXT dan `gta_int.pvr.dat` ETC yang ditukar nama; sekarang PVR betul
+  (semua PVRTC petak, jadi GPU Apple boleh). Kesan di iPhone: memori jauh kurang, tapi tekstur peta PVR 2bpp boleh nampak **lembut sikit** berbanding dulu. Kalau dia kata kabur:
+  bukan bug kod; pilihan = set `.dxt.` yang dibuka CPU (macam dulu, makan memori), atau set `.etc.` dengan konteks ES 3 (GPU Apple baca ETC2 terus; belum dicuba).
+- **Setiap telefon ambil tekstur GPU dia sahaja** (keputusan dia 27 Dis 11:12, "ikut cpu tak berat telefon"): Android 2.05 GB, iPhone 1.95 GB; peraturan dalam `platform/android/README.md`
+  "Tekstur". **Soalan yang belum dia jawab:** skip suara orang (`audio/SFX/SPC_*`, 592 MB) + cutscene (`anim/cuts.img`, `CUTSCENE.osw`, 313 MB) juga? Jadi ~1.2 GB. Selamat: tiada
+  fail = senyap (`AEMP3BankLoader`), iPhone dia main tanpa fail tu sampai 25 Dis. Kalau dia kata ya: tambah dalam `GameFile.neverOpened` + `MCManifest.neverOpened` (dan `tidy`).
+- **Emulator** (`tools/android_screen_check`, workflow "Android screens", tangan sahaja; setiap kali muat turun penuh 2 GB dari hosting dia, jadi jangan selalu): 64-bit di Android 14
+  dan 32-bit di Android 11 main dari muat turun sampai `/q`. Yang emulator tak boleh sahkan: FPS, rupa tekstur dan bunyi GPU / telefon sebenar.
+- **Lima bug kod kongsi dijumpai tanpa telefon, dibaiki untuk iOS juga** (`docs/KAJIAN_BUG.md` R18-R22): crash rawak sejurus lepas PLAY pada telefon 64-bit (pintu #173, RenderWare asal),
+  papan kekunci Bluetooth / emulator PC buat kamera berpusing (pintu #174), ketik log chat tak buka chat selepas bar ditutup, lapisan UI dilukis semula tanpa henti (FPS Android),
+  folder `SAMP` / `samp` (fon tak dijumpai pada pasang baru di iPhone).
 
 **Kerja seterusnya, ikut susunan**
-1. **Tunggu keputusan app baru dari user** (iPhone 13 Pro, ESign, server `play.uifserver.net:7776`): jadual "Keputusan setakat ni" dalam
+1. **Tunggu keputusan dari user**, Android (`ANDROID_PANDUAN.md`) dan iPhone 13 Pro (ESign, server `play.uifserver.net:7776`): jadual "Keputusan setakat ni" dalam
    **`mc/samp/test/UJIAN_AKHIR.md`**. Build 162: **gambar keluar, 60 FPS, tiada crash dalam tiga kali main** (log dia: `picture: 15 of 15 points lit`).
    24 Dis 04:27 dia minta 4 benda (warna radar, pepijat dalam log, kenderaan macam gambar Thunder SAMP, semak semula S0-S20): semua siap.
-   Pautan app terbaru: **build 174**, run iOS 51894213695, artifact 17890938500 (commit `c071afa`): 173 + ghost mode open.mp, peluru kena orang yang sedang naik
+   Pautan app iOS sebelum ni: build 174, run iOS 51894213695, artifact 17890938500 (commit `c071afa`): 173 + ghost mode open.mp, peluru kena orang yang sedang naik
    kereta dan yang menumpang. Build 173 (payung terjun, bulatan peta, butang terlindung) belum dia jawab.
    25 Dis 21:21 dia main **build 171** 12 minit: 60 FPS, tiada crash, sync elok. Dua aduan dia (payung tak terbuka, bulatan di peta) dan apa lagi yang dijumpa:
    `docs/SAMP_TERTINGGAL.md` J28-J32. Dalam log barunya baca `sync, last 10 s` (sekarang masa menu dibuka tak dikira) dan `is broken`.
@@ -29,7 +43,7 @@ jumpa dibaiki di Android DAN iOS sekali**. Dan 04:40: "susun bagi kemas ios dan 
    Tinggal bahagian E (perlu telefon) dan D (beza kecil 60 FPS).
 3. **`docs/KAJIAN_LUAR.md`** (24 Dis 09:20): apa yang client SA-MP lain ada dan kita belum, disemak dalam kod. Cadangan: K1-K4 dulu (kata laluan server, IPv6, numpad,
    sorok chat; bahagian UI = gambar demo dulu). Tunggu dia pilih. **K9 ghost mode siap 26 Dis** (`S9_PANDUAN.md` S9l).
-4. Lepas tu: **M1-M5** (sistem MALAYCITY, `docs/SAMP_FASA.md`), F5 Android, F6 PC. Tanya dia mana dulu.
+4. Lepas tu: **M1-M5** (sistem MALAYCITY, `docs/SAMP_FASA.md`), F6 PC. Tanya dia mana dulu.
 
 **Peraturan baru user 23 Dis 23:35 (dalam `CLAUDE.md`):** iOS mesti jalan di semua iPhone, Android di semua telefon Android, PC di semua PC;
 **layout semua UI ikut skrin masing-masing**. UI berubah = `python3 -I tools/layout_check/layout_check.py <folder>` (31 saiz, ~4 minit) mesti 0
@@ -54,8 +68,8 @@ masalah sebelum push. Apa yang lapisan Android / PC mesti buat: `docs/PELAN_FASA
 **Uji tanpa telefon**
 - Tempatan di Linux: client ujian = `tools/net_test/build.sh`, ujian luar talian = `tools/net_test/offline_checks.sh` (~90 saat; CI guna skrip
   yang sama). CPU telefon: job CI `arm64` (mesin ARM sebenar) + `armv7` (emulator), `phase=arm` = dua job tu sahaja; di Linux biasa pun boleh, cara
-  dalam `offline_checks.sh`. Kod GTA sebenar = `tools/gta_harness/run.sh <folder> <ujian>` (16 ujian: camera, sound, actor, entity, touch, radar, vehicle, remote, ghost,
-  enter, surf, crash, monkey, sync, button, parachute `_check`; `PHONE_MATH=1` + folder lain = matematik telefon; monkey = permainan rawak, cari crash yang tiada siapa terfikir; ped, kenderaan dan fizik GTA sebenar tanpa fail data); fuzz = `tools/fuzz_check/build.sh <folder>`;
+  dalam `offline_checks.sh`. Kod GTA sebenar = `tools/gta_harness/run.sh <folder> <ujian>` (18 ujian: camera, start, sound, actor, entity, touch, button, keyboard, radar, vehicle,
+  remote, ghost, enter, surf, crash, monkey, sync, parachute `_check`; `PHONE_MATH=1` + folder lain = matematik telefon; monkey = permainan rawak, cari crash yang tiada siapa terfikir; ped, kenderaan dan fizik GTA sebenar tanpa fail data); fuzz = `tools/fuzz_check/build.sh <folder>`;
   jambatan arm64 = `tools/compile_check/check_a64.sh <fail>`; UI = `tools/layout_check` (semua saiz skrin) + `tools/demo/check_*.py`. Butiran
   `tools/README.md`.
 - **Server open.mp sebenar jalan juga di ruang kerja Claude** (sejak 26 Dis; ~2 minit satu fasa, tak perlu tunggu CI): `dpkg --add-architecture i386`,
@@ -90,14 +104,15 @@ masalah sebelum push. Apa yang lapisan Android / PC mesti buat: `docs/PELAN_FASA
   folder repo kemas.
 
 **Tunggu user / perlu izin user**
-- Fail `audio/SFX/SCRIPT.osw` + `SCRIPT.osw.idx` (data GTA SA mobile 2.10) dalam hosting + manifest launcher: bunyi 2000 ke atas + radio polis.
-- Fon `gtaweap3.ttf` dalam hosting `mobile/files/SAMP/fonts/`: ikon senjata kill feed.
+- Empat fon Windows dalam hosting `mobile/files/samp/fonts/`: `arial.ttf`, `impact.ttf`, `webdings.ttf`, `wingding.ttf` (tulisan + ikon pada objek; diminta 27 Dis,
+  salinannya masih dalam iPhone dia: Files > MALAYCITY > SAMP > fonts). `gtaweap3.ttf`, `arial_bold.ttf` dan `audio/SFX/SCRIPT.osw` **dah ada** sejak 27 Dis.
 - Ujian lawan server SA-MP asal 0.3.7-R2 dalam ruang kerja: **dihalang mod auto, jangan buat dengan cara lain**. Perlu izin jelas dari user
   ("sambung" bukan izin). Sekarang semua ujian guna open.mp.
 
 ## Keadaan sekarang
 
-**Fasa sekarang:** F4 SA-MP, **uji telefon** di server awam, pusingan 5. 26 Dis tengah hari: ghost mode open.mp + peluru kena pemain tanpa kolisi (J33-J37),
+**Fasa sekarang:** F5 Android siap ditulis + F4 SA-MP, **uji telefon** kedua-duanya. 27 Dis: Android 32 + 64-bit, kod platform disusun semula, pintu #173 + #174: **174 pintu, 85 fail**.
+CI `ba1847b`: Android 52042747661 (**build 9**), iOS 52042747748 (**build 182**, "Failed units: 0"), SA-MP test 52042747658, Layout 52042747773, GTA code 52028816515 (`c32d293`). 26 Dis tengah hari: ghost mode open.mp + peluru kena pemain tanpa kolisi (J33-J37),
 pintu #169 sampai #172: **172 pintu, 83 fail**. CI `c071afa`: iOS 51894213695 (**build 174**, IPA 17890938500, dSYM 17891780320, "Failed units: 0"), GTA code 51894213730,
 SA-MP test 51894213774, PAWN 51894213682. Kod sama untuk Android 32 / 64-bit (F5); PC (F6): teras sama, jambatan belum ada. 25 Dis malam: uji telefon build 171 (payung terjun, bulatan peta, butang terlindung, J28-J32),
 pintu #168 (168 pintu, 83 fail). CI `8ae3987`: iOS 51802326796 (**build 173**, IPA 17855457996, dSYM 17856005051, "Failed units: 0"), GTA code 51800925125, SA-MP test
@@ -120,8 +135,7 @@ S19 arahan client, ikon AFK, chatlog, lagu https, peluru kena objek: siap 23 Dis
 pilihan user dalam `nametags.cpp`; pustaka `mc/samp/vendor/mbedtls`; tiada pintu baru). **S19 habis.**
 S18 aktor + menu server: siap 23 Dis petang, CI 88a4f9b lulus (`mc/samp/test/S18_PANDUAN.md`, `/s18`; teras `actors.cpp`, `menus.cpp`; jambatan
 `actor_gta.cpp`; mcui `#mn` gaya B pilihan user; pintu #145).
-**Perlu dari user (bila-bila):** fail `audio/SFX/SCRIPT.osw` + `SCRIPT.osw.idx` (data GTA SA mobile 2.10) dalam hosting + manifest launcher,
-kalau tak PlayerPlaySound 2000 ke atas dan radio polis senyap. Pautan lagu: `http` dan `https`
+`audio/SFX/SCRIPT.osw` + `.idx` (PlayerPlaySound 2000 ke atas, radio polis) ada dalam hosting sejak 27 Dis. Pautan lagu: `http` dan `https`
 dua-dua jalan sejak S19; hosting https mesti ada sijil sah + rantai penuh (`fullchain.pem`).
 S17 bunyi + lain: siap 23 Dis petang, CI 3707056 lulus (`mc/samp/test/S17_PANDUAN.md`, `/s17`; teras `sounds.cpp`, `audio_stream.cpp`,
 `http_stream.cpp`, `audio_decoder.cpp`; jambatan `sound_gta.cpp`, `audio_out.cpp`; pustaka `dr_mp3`, `libogg` + `libvorbis`; pintu #141
@@ -828,10 +842,7 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
   lepas tu langkah satu-satu.
 - Uji S1 hingga S8e sekali dengan server laptop (log telefon + konsol server + gambar / rakaman),
   `mc/samp/test/S3_PANDUAN.md` + `S4_PANDUAN.md` + `S5_PANDUAN.md` + `S6_PANDUAN.md` + `S7_PANDUAN.md` + `S8_PANDUAN.md`.
-- **Fon kill feed (S9c)**: user upload `gtaweap3.ttf` (folder SA-MP PC, atau APK lama `assets/mcui/f/`) ke hosting
-  `mobile/files/SAMP/fonts/gtaweap3.ttf` sebelum uji akhir (tanpa fail ni kill feed tunjuk nama senjata, bukan ikon).
-- **Bunyi skrip (S17)**: user tambah `audio/SFX/SCRIPT.osw` + `SCRIPT.osw.idx` (data GTA SA mobile 2.10) ke hosting + manifest launcher sebelum
-  uji akhir (tanpa fail ni PlayerPlaySound 2000 ke atas dan radio polis senyap).
+- Fon kill feed (S9c) `gtaweap3.ttf` dan bunyi skrip (S17) `audio/SFX/SCRIPT.osw` + `.idx`: ada dalam hosting sejak 27 Dis (disemak dengan `tools/hosting_check`).
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
 | Tarikh | Akaun/chat | Apa dibuat |
@@ -927,3 +938,5 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 25 Dis 2026 | chat lain (sambung) | 21:25 user "macam mana aku nak test semua fuction yang samp original system punya fasa 0 sampai sekarang" → dijawab (server ujian sendiri + `mc_test`, tawaran lengkapkan skrip belum dijawab). 21:41 user (2 log + 2 rakaman build 171): "aku test tadi , ada bug parachute tak boleh buka / pastu mark pemain click2 macam dalam video aku rasa samp ori tak ada cuba check pastu check bug lain sama" → **payung terjun, bulatan peta, butang terlindung dibaiki** (commit `8ae3987`, pintu #168, `SAMP_TERTINGGAL.md` J28-J32, `KAJIAN_BUG.md` R15). Ujian baru: `button_check` (CI), `parachute_check` (skrip payung telefon sebenar, tempatan). `layout_check` sekarang kenal butang kedai + kasino. Build 173 diberi (run 172 tak dapat Mac arm64, jadi dibina di Mac Intel). |
 | 26 Dis 2026 | chat lain (sambung) | 10:59 user "aku nak tanya di semua fungsi dari opemp dan samp biasa dah masukkan semua ka dalam client kita? atau ada lagi" → disemak lawan kod open.mp 24 Dis + pustaka 8 Dis (soalan sahaja, tiada kod): SA-MP 0.3.7 lengkap; open.mp tinggal ghost mode (K9, baru dijumpa) dan model kustom 0.3.DL (K7). `docs/KAJIAN_LUAR.md`. |
 | 26 Dis 2026 | chat lain (sambung) | 11:16 user "ya ghost mode pastu kalau ada jumpa bug lain fix" → **ghost mode open.mp siap** (tembus orang, kenderaan, penumbuk; pemain hantu tetap nampak menembak, naik dan turun kenderaan) dan tiga bug lain dibaiki: **peluru tembus orang yang sedang naik kereta**, peluru tembus orang yang menumpang, mayat penumpang tergantung di udara. Commit `c071afa`, pintu #169-#172, `SAMP_TERTINGGAL.md` J33-J37, `KAJIAN_BUG.md` R16-R17, `S9_PANDUAN.md` S9l. Ujian baru `ghost_check`, fasa `s9l`; server open.mp sebenar kini jalan di ruang kerja. Build 174 diberi. |
+| 27 Dis 2026 | chat lain (sambung) | 04:38 user "sambung buat project ios ke android 32 bit dan 64 bit aku nak macam ios 100% semua ... kalau aku jumpa bug aku nak kau fix android dan ios", 04:40 "susun bagi kemas ios dan android fan pc jangan campur tapu fungsi sama" → **F5: app Android 32 + 64-bit siap** dari source yang sama (`platform/android`, kod kongsi dalam `platform/shared`), CI, emulator Android 11 + 14 yang main macam pemain (muat turun, server open.mp, chat dua jari, dialog, Home, kunci, crash). Empat bug kod kongsi dijumpai dan dibaiki untuk iOS juga (`KAJIAN_BUG.md` R18-R21, pintu #173 + #174). Build Android 1-9, iOS 178-182. |
+| 27 Dis 2026 | chat lain (sambung) | 10:34 user "aku ada update data baru kat hosting kau check balik json ... kau check balik yang ikut file game ikut gpu ... dia pakai pvr untuk semua gpu? dan check yang lain sama pastu sambung project kita" → workflow "Hosting check" (senarai lawan fail, tekstur setiap jenis GPU, `.img`, bunyi): data betul. `player` + `menu` = satu set untuk semua GPU, yang lain ikut GPU, `playerhi` tak pernah dibuka. Dia padam `fonts/` + `playerhi/` dan masukkan 4 fon ke `samp/fonts/`. Bug R22 (huruf besar / kecil folder) dibaiki. 11:12 "aku nak ios ikut cpu download data dan android pun sama ikut cpu tak berat telefon" → **setiap telefon ambil tekstur GPU dia sahaja** (Android 2.05 GB, iPhone 1.95 GB), yang lebih dibuang dari telefon. Ujian baru: `files_check`, `ios_launcher_check`. Build 11 (Android) + 184 (iOS) diberi 11:25. |

@@ -17,7 +17,7 @@ dibaca sahaja). HTML dikongsi dengan Android: `mc/ui/launcher`. Kod, HTML dan ga
 | HTML → native | iOS |
 |---|---|
 | `ready`, `check` | semak manifest (`manifest.php`, kalau gagal `manifest.json`) + muat `launcher.json` (salinan dulu, kemudian hosting) |
-| `download`, `verifyAll` | muat turun / semak & baiki (tekstur PVR sahaja) |
+| `download`, `verifyAll` | muat turun / semak & baiki (tekstur PVR sahaja; peraturan: `platform/android/README.md` "Tekstur") |
 | `query` | status server (UDP) |
 | `setNick`, `setSetting`, `getSettings` (segerak, dari cache) | `settings.ini`; `devMode` = suis mod pembangun; `samp`, `sampAddress` = UserDefaults; `sampFps` = kunci `fpslimit` dalam `SAMP/sa-mp.cfg`; `screenHz` (baca sahaja) |
 | `copyText` | salin ke papan klip (ID peranti) |

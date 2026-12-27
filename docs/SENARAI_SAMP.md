@@ -35,7 +35,7 @@ PAWN bila ada server.
   S9d / S9e / S9f lepas S9c (kini S9d-S9g: S9d asal dipecah dua). Baris baru ditambah dalam S9, S19, S20 di bawah.
 - **S9c kill feed (17 Dis tengah hari) siap, CI 5850b98 lulus** (`S9_PANDUAN.md` bahagian S9c, `/s9c`): user pilih **gaya A
   tanpa notifikasi pulau atas**; RPC 55 (+ ToPlayer, baris kosong), fon `gtaweap3.ttf` dari data
-  (`SAMP/fonts/gtaweap3.ttf`, user perlu letak dalam hosting). Seterusnya **S9d** (`docs/SAMP_TERTINGGAL.md`).
+  (`samp/fonts/gtaweap3.ttf`, ada dalam hosting sejak 27 Dis). Seterusnya **S9d** (`docs/SAMP_TERTINGGAL.md`).
 - **S9d tumbukan + drive-by pemandu pemain lain (17 Dis petang) siap, CI 1464d3b lulus** (`S9_PANDUAN.md` bahagian S9d,
   `/s9d`; tiada pintu baru): A1 + A2 dari `SAMP_TERTINGGAL.md`. S9d asal (A1-A4) dipecah dua (kerja separuh-separuh):
   seterusnya **S9e** = A3 tembakan semula macam PC + A4 lagcomp mati, kemudian S9f (A5, A6, C4), S9g (B1-B4, A7).
@@ -647,14 +647,14 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 16 | PlayerPlaySound | RPC server → client | siap (CI 3707056; ID 2000 ke atas perlu `audio/SFX/SCRIPT.osw`) | siap | siap | belum |
+| 16 | PlayerPlaySound | RPC server → client | siap (CI 3707056; ID 2000 ke atas `audio/SFX/SCRIPT.osw` ada dalam hosting sejak 27 Dis) | siap | siap | belum |
 | 41 | PlayAudioStreamForPlayer | RPC server → client | siap (CI 3707056) | siap | siap | belum |
 | 42 | StopAudioStreamForPlayer | RPC server → client | siap (CI 3707056) | siap | siap | belum |
-| 112 | PlayCrimeReport | RPC server → client | siap (CI 3707056; perlu `audio/SFX/SCRIPT.osw`) | siap | siap | belum |
+| 112 | PlayCrimeReport | RPC server → client | siap (CI 3707056; `audio/SFX/SCRIPT.osw` ada dalam hosting sejak 27 Dis) | siap | siap | belum |
 | 33 | SetPlayerShopName | RPC server → client | siap (CI 3707056) | siap | siap | belum |
 | 96 | SCMEvent | RPC server → client | siap (S8a, disemak semula S17) | siap | siap | belum |
 | — | Nama kedai (m_pEnex + LoadShop) | sistem | siap (CI 3707056) | siap | siap | belum |
-| — | Crime report (scanner polis) | sistem | siap (CI 3707056; perlu `audio/SFX/SCRIPT.osw`) | siap | siap | belum |
+| — | Crime report (scanner polis) | sistem | siap (CI 3707056; `audio/SFX/SCRIPT.osw` ada dalam hosting sejak 27 Dis) | siap | siap | belum |
 
 ## S18 Menu GTA + actor (13)
 

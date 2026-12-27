@@ -28,9 +28,15 @@ lengkap?) → `GameActivity` → thread SDL → `SDL_main` → enjin GTA. Satu p
 - Buang app = data pun terbuang.
 
 ## Tekstur
-`LauncherConfig.ALL_TEXTURES = true`: semua jenis dimuat turun, **2.6 GB** (keputusan user 20 Okt 2026). Dikira 27 Dis 2026 dari manifest:
-fail lain 1849 MB, DXT 272, ETC 289, PVR 215. `false` = jenis GPU telefon tu sahaja + PVR yang game wajibkan (43 MB): ~2.1-2.2 GB, macam
-iOS (PVR sahaja, 2.0 GB). Game sendiri pilih ikut GPU masa mula.
+**Setiap telefon ambil tekstur GPU dia sahaja** (keputusan user 27 Dis 2026: "ikut cpu tak berat telefon", menggantikan "semua jenis" 20 Okt):
+2594 MB di hosting, telefon ambil 1992 MB (PVR), 2085 MB (DXT, GPU ATC pun) atau 2099 MB (ETC). iPhone = PVR. Peraturan yang sama di kedua-dua
+platform (`GameFile.wanted` / `MCManifest.wanted`):
+- set `mobile txd gta3 gta_int cutscene samp`: jenis GPU telefon (`GpuType`, pilihan yang sama dengan `batexdb_runtime.cpp`). GPU tak dapat dibaca =
+  jenis yang lepas, atau semua jenis kalau belum pernah.
+- `menu` dan `player`: set `.pvr.` di semua telefon (game paksa; isinya RGBA4444 / RGB565 dan DXT, bukan PVRTC, jadi semua GPU boleh).
+- tak pernah diambil: `.unc.`, `.360.`, `playerhi` (baju HD, `UseHiDetailPlayer()` = false), `menu` / `player` jenis lain. Game tak pernah membukanya.
+- fail tekstur yang tak diperlukan dan dah ada dalam telefon dibuang masa semakan (`Downloader.tidy`): `texdb/` sahaja, ikut nama; mod pembangun tidak.
+Ujian: `tools/android_check` (JVM) dan `tools/ios_launcher_check` (launcher Swift sebenar di Mac CI). Data di hosting: `tools/hosting_check`.
 
 ## Build
 CI: `.github/workflows/android.yml` (dua ABI serentak, kemudian APK). Artifact `MALAYCITY-android.apk` terus boleh dipasang.
@@ -48,7 +54,7 @@ Uji di PC tanpa telefon: `tools/android_check/run.sh` (muat turun, tetapan, stat
 
 ## Tandatangan
 Android cuma terima APK baru atas app lama kalau kuncinya sama. `test.keystore` sengaja ada dalam repo supaya semua build ujian (CI, PC,
-akaun lain) boleh ditindih tanpa buang app dan 2.6 GB data. Sebab ia awam, sesiapa boleh tandatangan dengan kunci tu: **sebelum app
+akaun lain) boleh ditindih tanpa buang app dan 2 GB data. Sebab ia awam, sesiapa boleh tandatangan dengan kunci tu: **sebelum app
 diberi kepada pemain ramai**, buat kunci peribadi dan letak dalam GitHub Secrets repo: `MC_KEYSTORE_B64` (fail `.jks` dalam base64),
 `MC_KEYSTORE_PASSWORD`, `MC_KEY_ALIAS`, `MC_KEY_PASSWORD`. CI guna kunci tu sendiri bila ada. Simpan salinannya: hilang kunci = tak boleh
 kemas kini app lagi.

@@ -93,12 +93,14 @@ Skrip build, semak data, salin upstream.
   tablet, PC) dengan takuk + bar rumah, dan butang GTA sendiri (`gta_buttons.py`: jalan kaki, kereta, kedai + kasino): tiada yang terkeluar, bertindih, terpotong atau terlalu
   kecil untuk jari. ~4 minit; `--state` / `--screen` / `--page` untuk sebahagian. **Jalankan setiap kali UI berubah**; UI baru = tambah
   keadaan dalam `states.py`. CI: workflow "Layout" (gambar dalam artifact).
+- `ios_launcher_check/run.sh <folder>` (macOS, dalam CI workflow "iOS"): fail launcher iOS sebenar lawan hosting palsu: apa yang iPhone minta, apa yang
+  dibuang dari telefon yang dah ada data lama.
 - `android_check/run.sh <folder>`: kelas launcher Android dalam JVM biasa (muat turun lawan server HTTP yang sengaja rosak: putus, tiada Range,
   416, bait salah, 404; tetapan; status server). `android_check/old_phone.sh <abi> <libmalaycity.so> <folder>`: fail sistem **Android 5.0** ARM
   sebenar dengan qemu-user: pustaka app mesti boleh dimuat, dan enam cara crash mesti tinggalkan `crash.txt` dengan nama fungsi betul.
   Kedua-duanya dalam CI workflow "Android".
 - `android_screen_check/` (workflow **"Android screens"**, tangan sahaja): APK sebenar dimainkan dalam emulator macam pemain: launcher, muat turun
-  penuh (2.6 GB dari hosting), PLAY, server open.mp sebenar, pilih kelas, jalan + chat dua jari, dialog, Back, telefon dipusing, Home, kunci
+  penuh (2 GB dari hosting), PLAY, server open.mp sebenar, pilih kelas, jalan + chat dua jari, dialog, Back, telefon dipusing, Home, kunci
   skrin, app ditutup Android, crash. Android 14 = 64-bit, Android 11 = 32-bit atau 64-bit (emulator menterjemah ARM). Gambar dalam log job
   (`PICTURE nama base64`).
 - `ci/check_apk.py <apk> <build-tools> [llvm-nm]`: isi APK siap. `ci/android_symbolize.py <crash.txt> ...`: crash.txt jadi nama C++ + fail:baris.
@@ -114,6 +116,11 @@ Skrip build, semak data, salin upstream.
   jawapan server radio + fail lagu rosak ke audio stream S17. `check_ui.py`: setiap
   mesej yang teras hantar masa ujian, dan teks HTML dalam setiap medannya, ke mcui sebenar (Chrome): tiada ralat
   JavaScript, tiada teks server jadi HTML. CI: job `fuzz` dalam SA-MP test.
+- `files_check/`: carian fail data (`platform/shared/files/mc_files.cpp`): huruf besar / kecil folder di hosting, fail kembar, fail baru. Dalam
+  `net_test/offline_checks.sh`.
+- `hosting_check/` (workflow **"Hosting check"**, tangan sahaja, selepas data di hosting ditukar): senarai JSON lawan fail sebenar, texdb setiap jenis GPU, `.img`,
+  bunyi, dan fail yang game perlukan (`needed.txt`). `inputs[shapes]=true` baca semua tekstur PVR (~190 MB): GPU Apple hanya terima PVRTC petak. Alamat dan
+  kata laluan server dalam JSON tak pernah dicetak.
 - `material_text_check/`: teks bahan objek S12e (`mc/samp/core/material_text.cpp`) dilukis tanpa GTA ke fail RGBA,
   `sheet.py` jadikan PNG atas papan dam (piksel telus nampak) untuk disemak dengan mata.
 - `vendor/update_mbedtls.sh`, `vendor/update_roots.py`: salin semula Mbed TLS dan senarai akar sijil Mozilla (lagu https). Jalankan

@@ -4,7 +4,7 @@
     python3 tools/android_screen_check/drive.py <MALAYCITY.apk> <abi> <folder gambar> [--data] [--server <server.log>] [--cutout] [--old-webview]
 
 Tanpa --data: pasang app, buka launcher, semak halaman + tetapan + papan kekunci + butang Back. Dengan --data: launcher muat turun
-semua fail (2.6 GB dari hosting, jadi jangan selalu), kemudian PLAY ke server ujian di mesin ni (10.0.2.2:7777), pilih kelas, jalan,
+semua fail (2 GB dari hosting, jadi jangan selalu), kemudian PLAY ke server ujian di mesin ni (10.0.2.2:7777), pilih kelas, jalan,
 chat, dua jari serentak, Back, keluar masuk app, kunci skrin, /q.
 Halaman HTML dibaca lewat Chrome DevTools (WebView dalam imej google_apis sentiasa boleh disemak); jari = sentuhan Android sebenar.
 Setiap langkah: baris PASS / FAIL, dan gambar kecil dalam log (PICTURE nama base64), sebab artifact tak selalu boleh dimuat turun.
@@ -667,7 +667,7 @@ def main():
                     time.sleep(6)
                     picture(folder, "02_download")
                     say("download: " + str(page.js("$('dlStat').textContent")))
-                    page.js("S.dlActive=false;goMain()")  # skrin utama tanpa menunggu 2.6 GB
+                    page.js("S.dlActive=false;goMain()")  # skrin utama tanpa menunggu 2 GB
         if page:
             launcher_screens(folder, page)
             if "--data" in options:

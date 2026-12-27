@@ -9,13 +9,13 @@ dengan iOS: senarai apa nak dicuba dalam server ada di `UJIAN_AKHIR.md` (pusinga
 1. Di telefon Android, buka pautan APK (GitHub, perlu log masuk akaun GitHub), muat turun `MALAYCITY-android.apk`.
 2. Buka fail tu. Android tanya: benarkan pasang dari pelayar ni → **Settings** → hidupkan → balik → **Install**. Play Protect mungkin tanya:
    **More details** → **Install anyway** (app belum ada dalam Play Store).
-3. APK seterusnya terus ditindih atas yang lama. Jangan buang app dulu: buang app = data 2.6 GB kena muat turun semula.
+3. APK seterusnya terus ditindih atas yang lama. Jangan buang app dulu: buang app = data 2 GB kena muat turun semula.
 
 ## Langkah
 
 | # | Buat | Patut nampak |
 |---|---|---|
-| 1 | Buka app guna WiFi | skrin MALAY CITY yang sama dengan iPhone, muat turun 2.6 GB (sekali sahaja) |
+| 1 | Buka app guna WiFi | skrin MALAY CITY yang sama dengan iPhone, muat turun ~2.0 GB (sekali sahaja, tekstur GPU telefon tu sahaja) |
 | 2 | Tengah muat turun: tekan Home 20 saat, buka semula | muat turun tak bermula semula dari 0 |
 | 3 | Isi nama | papan kekunci tak tutup kotak nama |
 | 4 | Gear → SA-MP → taip alamat server → PLAY | gambar GTA, kemudian `Connected` dan chat server keluar |

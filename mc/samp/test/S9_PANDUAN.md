@@ -142,8 +142,8 @@ Kod: `mc/samp/core/kill_feed.cpp` (teras, tiada kod GTA, tiada pintu baru) + `mc
 ### Perlu dari kau (sekali): fon dalam hosting
 
 1. Ambil `gtaweap3.ttf`: folder SA-MP PC (sebelah `gta_sa.exe`) atau APK lama MALAYCITY (`assets/mcui/f/gtaweap3.ttf`).
-2. Upload ke hosting mobile: `mobile/files/SAMP/fonts/gtaweap3.ttf` (folder `fonts` buat baru kalau tiada).
-   `manifest.php` masukkan fail tu sendiri, launcher muat turun ke telefon (`SAMP/fonts/gtaweap3.ttf`).
+2. Upload ke hosting mobile: `mobile/files/samp/fonts/gtaweap3.ttf` (**dah ada** sejak 27 Dis; `samp` atau `SAMP` sama sahaja).
+   `manifest.php` masukkan fail tu sendiri, launcher muat turun ke telefon.
 3. Buka `https://malaycity.com/mobile/manifest.php?lapor` (kalau guna mod lapor): pastikan tiada ralat.
 
 ### Uji (`/s9c`, lepas S9b)

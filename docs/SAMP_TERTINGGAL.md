@@ -217,7 +217,7 @@ Disemak dan **betul**: 48 fungsi server yang `mc_test.pwn` tak panggil, dijalank
 `DisableRemoteVehicleCollisions` atas fizik kereta GTA sebenar.
 
 Yang masih tinggal dari SA-MP asli: **`docs/KAJIAN_LUAR.md` A (K1-K8, kajian 24 Dis 08:53; K9 ghost mode siap 26 Dis)**: kata laluan server awam, rangkaian IPv6 sahaja, numpad, sorok chat, huruf bukan
-Barat, pengawal Bluetooth, 0.3.DL, pautan `samp://`. Juga C5 pelayar senarai server dalam app (pilihan, tanya user), dan data yang user perlu letak (`SCRIPT.osw`, `gtaweap3.ttf`).
+Barat, pengawal Bluetooth, 0.3.DL, pautan `samp://`. Juga C5 pelayar senarai server dalam app (pilihan, tanya user), dan data yang user perlu letak (`SCRIPT.osw`, `gtaweap3.ttf`: dah ada 27 Dis).
 
 ## K. Kajian bug luar + permainan rawak (24 Dis 2026)
 

@@ -3007,3 +3007,37 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Pelajaran 2: semakan CI yang lulus dengan kod lama tak berguna ("order" jumpa baris yang datang kemudian). Jalankan ujian baru atas client lama dulu.
 - Platform: teras + jambatan sama untuk iOS dan Android 32 / 64 (F5 belum dibina). PC (F6): teras sama, jambatan belum ada.
 - Seterusnya: dia cuba build 174 (UJIAN_AKHIR.md "Pusingan 5", kemudian payung terjun "Pusingan 4"). Masih menunggu: pilihan mc_test, K1-K4, video bengkel motor.
+
+=== 27 Dec 2026 10:15 MYT | eeeykal46 (sambung) | F5: app Android 32-bit + 64-bit dari source yang sama ===
+- User 04:38 (tepat): "ok sekarang ni ios dah ok , sambung buat project ios ke android 32 bit dan 64 bit aku nak macam ios 100% semua , nanti aku nak test kat android dan ios
+  kalau aku jumpa bug aku nak kau fix android dan ios". 04:40: "nanti dalam source kat github susun bagi kemas ios dan android fan pc jangan campur tapu fungsi sama".
+- Susunan: platform/ios, platform/android, platform/pc berasingan; kod yang sama sekali sahaja dalam platform/shared (oswrapper, files, cache, launcher, system, audio) + mc/.
+- Android: satu APK dua ABI, minSdk 21, NDK 27.3, com.eeykal46.malaycity, SDL 2.32.10, WebView untuk launcher + mcui (WebView 88 ke atas, lama = mesej kemas kini).
+- Emulator (tools/android_screen_check): APK sebenar dimainkan macam pemain, server open.mp sebenar. 64-bit Android 14, 32-bit Android 11.
+- BUG KONGSI yang emulator jumpa (iOS pun kena): crash rawak selepas PLAY di telefon 64-bit (RenderWare simpan beza alamat dalam 32 bit, pintu #173); papan kekunci buat
+  kamera berpusing (pintu #174); ketik log chat; LED kekunci chat yang memaksa Android melukis semula seluruh lapisan UI. KAJIAN_BUG.md R18-R21.
+- 174 pintu, 85 fail. Commit 26e7d07 ... ba1847b.
+- Pelajaran: `sendevent` = satu proses setiap nilai; dalam emulator perlahan satu ketikan jadi tekan lama dan WebView tak hantar click. Ujian SPAWN + PLAY kali kedua build 9
+  gagal sebab tu. Sekarang acara ditulis dengan `print` shell sendiri (81 ms tepat).
+
+=== 27 Dec 2026 11:30 MYT | eeeykal46 (sambung) | data baru di hosting + setiap telefon ambil tekstur GPU dia sahaja ===
+- User 10:34 (tepat): "aku ada update data baru kat hosting kau check balik json yang kat hosting , / data tu ori dari obb aku extra keluar semua jadi file pastu aku upload , pastu
+  kau check balik yang ikut file game ikut gpu pastu file tu semua original dari gta san pastu ada yang file datang memang ada pvr saja kau check balik atau dia pakai pvr
+  untuk semua gpu? dan check yang lain sama pastu sambung project kita yang stop tadi". 10:46 "fonts aku padam x pakai, aku guna yang dalam folder samp". 10:51 "semua file
+  dalam hosting aku dah betul ka ? atau ada yang kurang? pastu fonts tu kau boleh bagi ka". 10:59 "dah, pastu playerhi tak guna ka? boleh padam ka?". 11:12 "aku nak ios ikut
+  cpu download data dan android pun sama ikut cpu tak berat telefon data tu kalau ikut cpu".
+- JSON = manifest.php (imbas folder sendiri), jadi ia ikut setiap perubahan. Alamat + kata laluan server ada di dalamnya: tools/hosting_check tak pernah mencetaknya.
+- Tekstur: mobile txd gta3 gta_int cutscene samp = ikut GPU (PVR dulu, kemudian DXT / ATC, kemudian ETC). player + menu = set .pvr. di semua telefon, isinya DXT / RGBA4444 / RGB565.
+  playerhi = baju CJ HD, UseHiDetailPlayer() sentiasa false. .unc. .360. dan menu.dxt / menu.etc tak pernah dibuka.
+- Data lama: gta3.pvr.dat = salinan DXT, gta_int.pvr.dat = salinan ETC (saiz tepat sama). GPU Apple tak baca ETC1: tekstur dalam bangunan dulu mungkin tak keluar (GL error 0x500
+  dalam log 25 Dis). Sekarang PVRTC betul: 13 890 tekstur dalam 5 set, SEMUA petak (GPU Apple menolak PVRTC tak petak).
+- BUG R22: SAMP/ di hosting jadi samp/. iPhone bezakan huruf: fon tak dijumpai pada pasang baru, dan salinan lama menang atas yang baru. mc_files.cpp: apa-apa ejaan, yang terbaru
+  menang. arial_bold.ttf = Arial tebal. Ujian files_check (kod lama gagal 3).
+- Setiap telefon ambil tekstur GPU dia sahaja: GameFile / MCManifest.wanted + neverOpened, Downloader / MCDownloader.tidy (buang yang tak diperlukan, texdb/ sahaja, ikut nama,
+  bukan ikut "tiada di hosting": kalau dia sedang tukar data, salinan pemain tak boleh hilang). Android 302 fail 2099 MB (ETC) / 2085 (DXT) / 1992 (PVR), iPhone 1992 MB.
+- Ujian: LauncherTest 175 semakan (JVM), ios_launcher_check 12 semakan (launcher Swift sebenar di Mac CI), emulator Android 14 ringan 0 gagal, SA-MP test penuh lulus (951dd68).
+- CI ab882d0: Android 52049720286 (build 11, APK 17952470161), iOS 52049720292 (build 184, IPA 17952545123, dSYM 17952325927, unit gagal 0).
+- Ditanya, belum dijawab: skip suara orang (SPC_*, 592 MB) + cutscene (313 MB) -> ~1.2 GB.
+- Platform: iOS + Android 32 / 64 sama. PC (F6): belum ada launcher; peraturan tekstur sama nanti (GPU PC = DXT).
+- Seterusnya: keputusan ujian dia (ANDROID_PANDUAN.md langkah 1).
+

@@ -7,8 +7,8 @@ belum pernah jalan di telefon lawan server. Beri user **satu langkah setiap mese
 
 1. User minta IPA dulu. Beri IPA dari run iOS terakhir (artifact `MalayCity-ipa`), pasang guna ESign macam biasa.
 2. (Kalau dah lebih sebulan dari 23 Dis 2026) kemas kini akar sijil + Mbed TLS dulu: `docs/SAMP_TERTINGGAL.md` bahagian H.
-3. Belum wajib: `audio/SFX/SCRIPT.osw` + `SCRIPT.osw.idx` (bunyi misi, radio polis) dan fon `SAMP/fonts/gtaweap3.ttf` (ikon kill feed) dalam
-   hosting. Tanpa tu bunyi berkenaan senyap dan kill feed tunjuk nama senjata.
+3. Data di hosting lengkap sejak 27 Dis (bunyi misi + radio polis `SCRIPT.osw`, ikon kill feed `samp/fonts/gtaweap3.ttf`). Data ditukar lagi = jalankan workflow
+   "Hosting check" dulu. Tak wajib: `arial.ttf`, `impact.ttf`, `webdings.ttf`, `wingding.ttf` dalam `samp/fonts/` (tulisan + ikon pada objek).
 
 ## Pilih server
 

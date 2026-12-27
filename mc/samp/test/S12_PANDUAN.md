@@ -273,8 +273,8 @@ semula; game palsu log `texture kept, colour 0x00000000` = kosong).
 - Disahkan dari nota SA-MP PC (semakan 22 Dis): tinggi huruf = saiz fon penuh, jajar kiri / kanan bermula di atas, tengah =
   tengah-tengah; latar 0 = lut sinar, warna lain = penuh; model bahan 0 = tak nampak, -1 = tekstur asal kekal. Kalau
   masih nampak lain daripada PC di tempat sama, hantar dua gambar.
-- Rupa sama macam PC: letak fon Windows dalam hosting `mobile/files/SAMP/fonts/` (sama tempat `gtaweap3.ttf` kill feed),
-  nama fail huruf kecil. Tanpa fon tu Liberation dipakai (bentuk huruf lain sikit, lebar sama untuk Arial / Times /
+- Rupa sama macam PC: letak fon Windows dalam hosting `mobile/files/samp/fonts/` (sama tempat `gtaweap3.ttf` kill feed),
+  nama fail macam dalam `C:\Windows\Fonts` (Arial tebal: `arialbd.ttf` atau `arial_bold.ttf`). Tanpa fon tu Liberation dipakai (bentuk huruf lain sikit, lebar sama untuk Arial / Times /
   Courier).
 
 ### Uji (`/s12e`, lepas S12d)
