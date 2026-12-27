@@ -6,8 +6,8 @@
 # (pemotongan radar), label 3D (lekatan, LOS, susun atur teks) + peraturan sempadan S15, setiap turutan RPC kamera / spectate
 # S16 dan aktor + menu server S18 serta apa yang dibalas (atas game + sambungan palsu ujian fuzz), ikon AFK + arahan client +
 # chatlog S19, app ditinggalkan di latar + alamat ditolak server (resume_check), audio stream S17 + S19c (radio + server
-# rosak dalam ujian tu sendiri, server TLS OpenSSL dengan sijil betul dan salah, ~90 s masa sebenar). Keluar 1 kalau ada
-# yang gagal.
+# rosak dalam ujian tu sendiri, server TLS OpenSSL dengan sijil betul dan salah, ~90 s masa sebenar), dan carian fail data
+# (files_check: huruf besar / kecil folder di hosting, fail kembar). Keluar 1 kalau ada yang gagal.
 #
 #   tools/net_test/offline_checks.sh
 #
@@ -28,9 +28,11 @@ done
 for c in spectate_check actor_check client_check resume_check; do
   $CXX -std=gnu++17 -O1 -funsigned-char -Wno-psabi -w $INC -o offline/$c tools/$c/$c.cpp $(echo "$CORE" | grep -v RakNetworkFactory) -lpthread
 done
+$CXX -std=gnu++17 -O1 -Wall -Wno-format-truncation -Imc/samp/include -Iplatform/shared/include -o offline/files_check \
+  tools/files_check/files_check.cpp platform/shared/files/mc_files.cpp -lpthread
 $RUN ./offline/objedit_check test
 failed=0
-for c in rpc_check marker_check audit_check vehicle_sync_check label_check spectate_check actor_check client_check resume_check "stream_check tools/stream_check/data"; do
+for c in files_check rpc_check marker_check audit_check vehicle_sync_check label_check spectate_check actor_check client_check resume_check "stream_check tools/stream_check/data"; do
   if $RUN ./offline/$c > offline/log.txt 2>&1; then
     grep "^PASS\|checks failed" offline/log.txt
   else

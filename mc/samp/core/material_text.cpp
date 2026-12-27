@@ -242,7 +242,14 @@ Choice choose_font(const std::string &face_in, bool bold)
     if (known)
     {
         if (bold && known->bold)
+        {
             c.font = load_font(true, std::string("SAMP/fonts/") + known->bold);
+            if (!c.font)  // ejaan dalam data SA-MP mobile: arial_bold.ttf
+            {
+                const std::string regular = known->regular;
+                c.font = load_font(true, "SAMP/fonts/" + regular.substr(0, regular.find('.')) + "_bold.ttf");
+            }
+        }
         if (!c.font)
             c.font = load_font(true, std::string("SAMP/fonts/") + known->regular);
         if (!c.font && known->family == Weapon)

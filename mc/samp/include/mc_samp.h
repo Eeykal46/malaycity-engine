@@ -76,7 +76,8 @@ void mc_samp_platform_log(const char *line);
 void *mc_samp_platform_load_asset(const char *path, size_t *size);
 
 // S4: laluan penuh fail dalam folder data user (iOS Documents/, Android files/, PC folder game), contoh
-// "SAMP/savedpositions.txt" (arahan /save). Folder induk dicipta kalau tiada. 0 kalau gagal.
+// "SAMP/savedpositions.txt" (arahan /save). Fail yang dah ada dijumpai tanpa kira huruf besar / kecil; fail baru: folder induk
+// dicipta kalau tiada. 0 kalau gagal.
 int mc_samp_platform_data_path(const char *relative, char *out, size_t size);
 
 // S4 /q /quit: tutup app (dipanggil selepas putus dari server). iOS: exit macam butang keluar launcher.

@@ -9,7 +9,7 @@
 // heks + '}'). Beza dengan client lama (yang lukis semua teks dengan satu fon UI tanpa tebal): fon ikut nama + tebal,
 // dan setiap baris dijajar sendiri (DrawText D3DX PC: DT_CENTER / DT_RIGHT setiap baris).
 // Fon: fail fon Windows dalam folder data SAMP/fonts/ dulu (nama fail macam C:\Windows\Fonts, huruf kecil: arial.ttf,
-// arialbd.ttf, webdings.ttf, gtaweap3.ttf ...: rupa sama macam PC), kalau tiada fon Liberation dalam app (ukuran sama:
+// arialbd.ttf atau arial_bold.ttf, webdings.ttf, gtaweap3.ttf ...: rupa sama macam PC), kalau tiada fon Liberation dalam app (ukuran sama:
 // Sans = Arial, Serif = Times New Roman, Mono = Courier New). Fon simbol (Webdings, Wingdings) tanpa fail = latar
 // sahaja (glyph tak dilukis).
 #pragma once

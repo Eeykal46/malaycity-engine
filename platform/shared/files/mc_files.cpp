@@ -30,6 +30,7 @@ struct FileInfo
     std::string path;  // penuh
     std::string source;  // "apk" atau "data"
     long long size;
+    long long changed;  // masa fail ditukar (saat), 0 untuk fail dalam pakej APK
 };
 
 typedef std::unordered_map<std::string, FileInfo> Index;
@@ -89,6 +90,7 @@ struct Entry
     std::string name;
     bool folder;
     long long size;
+    long long changed;
     bool operator<(const Entry &other) const { return name < other.name; }
 };
 
@@ -103,12 +105,13 @@ std::vector<Entry> ListDir(const std::string &folder)
     {
         if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, ".."))
             continue;
-        Entry e = {entry->d_name, false, 0};
+        Entry e = {entry->d_name, false, 0, 0};
         struct stat info;
         if (stat((folder + e.name).c_str(), &info) == 0)
         {
             e.folder = S_ISDIR(info.st_mode);
             e.size = info.st_size;
+            e.changed = (long long)info.st_mtime;
         }
         entries.push_back(e);
     }
@@ -117,20 +120,24 @@ std::vector<Entry> ListDir(const std::string &folder)
     return entries;
 }
 
+// Dua fail yang namanya beza huruf sahaja: yang TERBARU dipakai, yang kalah dicatat. Berlaku di iPhone bila huruf folder di hosting
+// ditukar ("SAMP/" jadi "samp/"): launcher muat turun yang baru di sebelah yang lama.
 void Add(Index &index, const std::string &key, const FileInfo &file)
 {
     std::pair<Index::iterator, bool> added = index.emplace(key, file);
     if (added.second)
         return;
+    FileInfo &used = added.first->second;
+    FileInfo ignored = file;
+    if (file.changed > used.changed)
+        std::swap(used, ignored);
     SameNameCount++;
     if (SameName.size() < 200)
-        SameName.push_back(added.first->first + " | used " + added.first->second.path + " (" +
-                           std::to_string(added.first->second.size) + " B) | ignored " + file.path + " (" +
-                           std::to_string(file.size) + " B)");
+        SameName.push_back(key + " | used " + used.path + " (" + std::to_string(used.size) + " B) | ignored " +
+                           ignored.path + " (" + std::to_string(ignored.size) + " B)");
 }
 
-// Masukkan setiap fail bawah folder (relatif = laluan dalam indeks). Kunci yang dah ada tak ditindih: yang diimbas dulu
-// menang (susunan nama tetap), dan yang kalah dicatat.
+// Masukkan setiap fail bawah folder (relatif = laluan dalam indeks).
 void Scan(const std::string &folder, const std::string &relative, Index &index, Summary &summary, int depth = 0)
 {
     if (depth > 16)
@@ -144,7 +151,7 @@ void Scan(const std::string &folder, const std::string &relative, Index &index, 
         }
         summary.files++;
         summary.bytes += e.size;
-        FileInfo file = {folder + e.name, summary.source, e.size};
+        FileInfo file = {folder + e.name, summary.source, e.size, e.changed};
         Add(index, Lowercase(relative + e.name), file);
     }
 }
@@ -189,7 +196,7 @@ void AddPackageFiles(Summary &summary)
         }
         summary.files++;
         summary.bytes += bytes;
-        FileInfo file = {MC_FILES_PACKAGE + name, "apk", bytes};
+        FileInfo file = {MC_FILES_PACKAGE + name, "apk", bytes, 0};
         Add(AssetIndex, Lowercase(name), file);
     }
 }
@@ -266,7 +273,7 @@ extern "C" void mc_files_index(const char *apk_folder, const char *data_folder)
         }
         data.files++;
         data.bytes += e.size;
-        FileInfo file = {FolderData + e.name, "data", e.size};
+        FileInfo file = {FolderData + e.name, "data", e.size, e.changed};
         Add(DataIndex, Lowercase(e.name), file);
     }
     Places.push_back(data);
@@ -327,14 +334,18 @@ extern "C" FILE *mc_files_open(const char *path)
     return fopen(path, "rb");
 }
 
-// SA-MP (mc/samp, S4 /save /rs): fail dalam folder data launcher, folder induk dicipta
+// SA-MP (mc/samp: /save, tetapan, chatlog, fon): fail dalam folder data launcher. Yang dah ada dipakai walaupun huruf besar / kecilnya
+// lain (kod minta "SAMP/fonts/...", hosting boleh ada "samp/fonts/..."). Fail baru: folder induk dicipta.
 extern "C" int mc_samp_platform_data_path(const char *relative, char *out, size_t size)
 {
     if (!relative || !out || !size || FolderData.empty() || strstr(relative, ".."))
         return 0;
-    const int n = snprintf(out, size, "%s%s", FolderData.c_str(), relative);
+    const char *known = mc_files_data(relative);
+    const int n = known ? snprintf(out, size, "%s", known) : snprintf(out, size, "%s%s", FolderData.c_str(), relative);
     if (n <= 0 || (size_t)n >= size)
         return 0;
+    if (known)
+        return 1;
     for (char *c = out + FolderData.size(); *c; ++c)
     {
         if (*c != '/')

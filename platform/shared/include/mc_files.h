@@ -4,7 +4,7 @@
 //     Android assets/ dalam APK (dibaca terus dari APK, tak disalin keluar)
 //   - data lain (texdb, models, anim, audio, data, SAMP ...) ialah fail lepas yang launcher muat turun ikut manifest: iOS
 //     Documents/, Android files/. Tiada OBB.
-// Dicari tanpa kira huruf besar/kecil, macam FindFileName (APK) dan ZIPFile::Find (OBB) asal.
+// Dicari tanpa kira huruf besar/kecil, macam FindFileName (APK) dan ZIPFile::Find (OBB) asal. Dua fail beza huruf sahaja: yang terbaru.
 #pragma once
 
 #include <stdio.h>
