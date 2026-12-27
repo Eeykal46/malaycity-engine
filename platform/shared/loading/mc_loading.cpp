@@ -34,6 +34,7 @@ namespace
 // siap terus nampak. Muatan yang sangat lama: satu frame sesaat selepas FIRST_FRAME, penimbal skrin terus bertukar.
 const double FIRST_FRAME = 10, FRAME_SECONDS = 1;
 const double STEP_SECONDS = .15;  // tanda yang lebih rapat daripada ni dikira satu langkah
+const double SEND_SECONDS = .05;  // telefon laju: 140 tanda dalam sesaat, halaman tak perlu setiap satu
 const double LONG_STEP = 1;       // langkah yang ditulis ke log
 const int MARKS = 140;            // CLoadingScreen::m_nChunksToLoad
 // tempat dalam jadual masa: 0 = skrin keluar, 1 = GTA mula mengira (0%), 1 + n = tanda ke-n
@@ -53,6 +54,7 @@ int Slot;       // tempat terakhir yang dicapai
 int Tens;       // peratus GTA dalam log, setiap 10
 Times Known, Now;
 double Started, Reached, Drawn, Speed;
+double SentAt;
 float SentFrom;
 int SentNext;
 char Step[48];
@@ -63,12 +65,13 @@ const char *file_name()
     return mc_samp_active() ? "mc_cache/loading_samp.txt" : "mc_cache/loading_gta.txt";
 }
 
-// Muatan pertama: anggaran dari emulator (27 Dis 2026); ganti bila log telefon ada
+// Muatan pertama di telefon ni: anggaran (tempat, saat). Satu langkah panjang, "Setup vehicle info data": tekstur pertama menunggu shader
+// siap disusun. Yang lain laju: log iPhone 13 Pro (24-25 Dis 2026) 4.5 saat, hampir semuanya menunggu gambar muat GTA sendiri, yang
+// sekarang tak dilukis. GTA asal: dari Start Game, satu tempat lebih awal, dan cerita baru makan masa di hujung ("Start script").
 void guess(Times &times, bool samp)
 {
-    // SA-MP: dari PLAY. GTA asal: dari Start Game, dan cerita baru dimuat lebih lama di hujung
-    static const float Samp[][2] = {{0, 0}, {1, 1.2f}, {27, 1.7f}, {64, 2.2f}, {71, 4.5f}, {99, 6}, {127, 7.2f}, {141, 8.6f}};
-    static const float Story[][2] = {{0, 0}, {1, 0}, {27, .5f}, {64, 1}, {71, 3.3f}, {99, 4.8f}, {127, 6}, {141, 9.5f}};
+    static const float Samp[][2] = {{0, 0}, {1, .5f}, {64, 1.3f}, {65, 3}, {71, 3.5f}, {99, 4}, {127, 4.5f}, {139, 5}, {141, 5.6f}};
+    static const float Story[][2] = {{0, 0}, {1, 0}, {63, .7f}, {64, 2.4f}, {70, 2.9f}, {98, 3.4f}, {126, 3.9f}, {139, 4.4f}, {140, 6.6f}, {141, 6.8f}};
     const float(*points)[2] = samp ? Samp : Story;
     int p = 0;
     for (int i = 0; i < SLOTS; i++)
@@ -78,7 +81,7 @@ void guess(Times &times, bool samp)
         const float *a = points[p], *b = points[p + 1];
         times.at[i] = a[1] + (b[1] - a[1]) * (i - a[0]) / (b[0] - a[0]);
     }
-    times.total = samp ? 10 : 11;
+    times.total = samp ? 6 : 7.2f;
     times.from_file = false;
 }
 
@@ -124,8 +127,12 @@ void send(bool always)
         next++;
     const float here = Known.at[Slot], there = next < SLOTS ? Known.at[next] : Known.total;
     const float from = here / Known.total;
-    if (!always && next == SentNext && from - SentFrom < .004f)
+    const double now = MC_LOADING_CLOCK();
+    const bool same = next == SentNext && from - SentFrom < .004f;
+    const bool soon = now - SentAt < SEND_SECONDS && there - here < 2 * STEP_SECONDS;  // langkah panjang yang bermula mesti sampai
+    if (!always && (same || soon))
         return;
+    SentAt = now;
     SentFrom = from;
     SentNext = next;
     char json[96];
