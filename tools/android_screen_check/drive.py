@@ -68,6 +68,7 @@ def keep_waiting():
         shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
     say(f"Android says the app is not responding, Wait {'pressed' if button else 'NOT found'}")
     trace = shell("cat /data/anr/$(ls -t /data/anr | head -1)", timeout=60)
+    trace = trace[max(0, trace.find(f"Cmd line: {APP}")):]  # fail tu ada jejak proses sistem juga
     main_thread = trace.find('"main" prio')
     print("---- the app's main thread then\n" + trace[main_thread:main_thread + 2500].split("\n\n")[0], flush=True)
 

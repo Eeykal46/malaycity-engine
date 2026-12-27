@@ -9,7 +9,7 @@ kerja separuh jalan. Fail ni besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uj
 dah ok , sambung buat project ios ke android 32 bit dan 64 bit aku nak macam ios 100% semua , nanti aku nak test kat android dan ios kalau aku jumpa bug aku nak kau fix
 android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur tapu fungsi sama" = `platform/ios`, `platform/android`, `platform/pc` berasingan, yang sama dalam
 `platform/shared` + `mc/` (peta + padanan fail: **`platform/README.md`**).
-- **Pautan terbaru (commit `c6bcf1a`, loading screen cip M):** Android `MALAYCITY-android.apk` = run 52070895804, artifact 17960398520 (**build 16**, terus fail .apk, bukan zip);
+- **Pautan terbaru, diberi 14:54 (commit `c6bcf1a`, loading screen cip M; langkah 1 = PLAY, tengok loading sampai masuk game):** Android `MALAYCITY-android.apk` = run 52070895804, artifact 17960398520 (**build 16**, terus fail .apk, bukan zip);
   iOS = run 52070895846, artifact 17960626228 (**build 189**), dSYM 17960980017. Simbol crash Android: `MALAYCITY-android-symbols-<abi>` run yang sama
   (`tools/ci/android_symbolize.py`). APK baru dipasang di atas yang lama, data kekal. Sebelum ni: build 11 (52049720286) + 184 (52049720292), 11:25.
 - **Panduan uji Android:** `mc/samp/test/ANDROID_PANDUAN.md` (10 langkah, satu langkah setiap mesej; dia di langkah 1). SA-MP: `UJIAN_AKHIR.md`, sama untuk dua-dua telefon.
@@ -28,7 +28,7 @@ android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur 
     baris `loading screen: ... s for mark N of 141, <nama langkah>` dan `game loaded in X s (expected Y s)`. Kalau dia kata tersangkut: baca baris tu, betulkan `guess()`.
   - **Muatan patut lebih laju di telefon:** log iPhone 13 Pro dia (build 162) 4.5 saat, ~28 ms setiap tanda = menunggu gambar muat GTA. Gambar tu tak dilukis lagi, dan shader disusun
     serentak dengan fail dimuat. Belum diukur di telefon: `game loaded in` dalam log dia akan beritahu.
-  - Diuji: emulator 64-bit penuh (build 15, 0 gagal, termasuk Home di tengah muatan), simulator iPhone 17 Pro (gambar cip penuh), ujian jam palsu telefon laju / lambat.
+  - Diuji: emulator 64-bit dan 32-bit penuh (build 15, 0 gagal, termasuk Home di tengah muatan), simulator iPhone 17 Pro (gambar cip penuh), ujian jam palsu telefon laju / lambat.
 - **Lepas ni, satu-satu, demo gambar dulu dan dia pilih** (11:54): **menu jeda + peta = demo dihantar 27 Dis ~15:00, tunggu dia pilih** (reka bentuk "B2" yang dia dah pilih dalam client lama:
   halaman `#mp` + `#gs` dalam mcui dah ada, yang belum = bahagian game: event `map_open` / `map_view` / `map_st` / `gs`; 1 = peta warna asal GTA, 2 = peta gelap; alat `tools/demo/demo_pause.py`),
   kemudian HUD (dia dah pilih "Glitch Kromatik" 3 Dis dalam client lama), radio. 91 fail Rockstar yang tak pernah dibuka dah dibuang dari app

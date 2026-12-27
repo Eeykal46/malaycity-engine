@@ -3102,3 +3102,7 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Simulator iPhone 17 Pro: skrin muat betul (gambar dalam log, ios_screens.yml kini ambil gambarnya). Pemeriksaan 8 peranti lebih sejam di Mac yang sibuk: had 90 minit.
 - Demo menu jeda + peta: reka bentuk B2 client lama di atas peta GTA sebenar, dua warna peta. tools/demo/demo_pause.py (gambar peta tak masuk repo).
 - Platform: iOS + Android 32 / 64 sama (mc_loading.cpp, loading.js, pintu #178). PC (F6): halaman sama, lapisan PC belum ada.
+- Emulator 32-bit penuh Android 11 (build 15, run 52068210336): 0 gagal. Kayu bedik 12.9 m, PLAY kali kedua, Home di tengah muatan, /q, offline dengan dan tanpa fail cutscene. Dua kali Android
+  kata "isn't responding" di tempat yang sama (dialog /s10, ~10 minit selepas mula, emulator 5 FPS): Wait ditekan, game terus jalan. Jejak yang dicetak milik proses sistem, bukan app
+  (dibaiki dalam drive.py); kalau dia lapor benda sama di telefon sebenar, jalankan semula dan baca jejak tu.
+- Build 16 (beza dengan 15: jadual anggaran muatan pertama sahaja): pasang + launcher dalam emulator lulus (run 52071207324). Pautan 16 + 189 diberi 14:54, langkah 1 = tengok loading.
