@@ -14,6 +14,7 @@ cuma sediakan bahagian kecil yang memang lain. Peta penuh: `platform/README.md`.
 | `cache/` | cache muat GTA ikut suis SA-MP |
 | `openal/` | bunyi game |
 | `include/` | header C semua di atas |
+| `app_files_unused.txt` | folder fail APK GTA yang tak dibungkus dalam app (Social Club, gambar intro Rockstar, fon app asal): kod game tak pernah membukanya |
 
 ## `openal/`: bunyi game
 OpenAL Soft 1.15.1 **game** (`game/gtasa-android-matching/thirdparty/openal-soft-1.15.1`, salinan yang sama dalam

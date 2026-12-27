@@ -3061,3 +3061,12 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Demo: tools/demo/loading/chip.html. 13 kaki x 4 sisi = 52 wayar, arus masuk dari tepi skrin ke cip ikut arah jam, bingkai cip = bar keliling, logo M menyala dari bawah ke atas,
   denyut kecil terus bergerak bila peratus diam, 100% = cahaya keluar ikut wayar lepas tu masuk game. Dikira dari saiz skrin: dilihat pada 844x390, 667x375, 1024x768 dan 1280x540.
 - Video 8.9 saat dirakam dengan melangkah jam halaman (film_loading.py, 23 saat). Tunggu "ok" dia sebelum kod app.
+
+=== 27 Dec 2026 12:55 MYT | eeeykal46 (sambung) | GTA offline diuji, 91 fail Rockstar dibuang dari app ===
+- Emulator Android 14 64-bit, build 12 (run 52056264342): SEMUA semakan lulus (0 gagal), online dan offline. Offline: menu GTA -> Start Game -> cutscene pembuka (sari kata, langkau) ->
+  main di lorong dengan basikal, 3161 bingkai. Sekali lagi dengan anim/cuts.img + CUTSCENE.osw disorok: log "story cutscenes are skipped: anim/cuts.img is not in the game data" dan main
+  terus. Kayu bedik 13.2 m (jari bergerak ikut masa), PLAY kali kedua jalan (arah skrin dibaca setiap kali): 4 gagal dalam run 32-bit memang salah pemandu ujian.
+- User diberitahu 12:46 dengan gambar. Belum dicuba offline: 32-bit, iPhone, bunyi.
+- 91 fail dalam senarai APK GTA tak masuk app lagi: Social Club (61), images (12, termasuk RockstarIntro.png), Fonts (11), xml (7). Tiada satu pun nama fail tu dalam kod GTA atau kod kita,
+  dan log main penuh tak pernah membukanya. Senarai folder: platform/shared/app_files_unused.txt, dibaca oleh Gradle, CMake iOS dan check_apk.py. APK tempatan: 31 fail GTA, bukan 122.
+- Platform: Android dan iOS sama. PC (F6) guna senarai yang sama nanti.

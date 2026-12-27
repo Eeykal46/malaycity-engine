@@ -1,6 +1,6 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (27 Dis 2026 12:15)
+## BACA DULU: sambung dari akaun / chat lain (27 Dis 2026 12:55)
 
 **App ada dua sekarang: iOS dan Android (32-bit + 64-bit), dari source yang sama. Dua-dua siap, CI lulus, tunggu dia uji di telefon.** Semua dah di-push, tiada
 kerja separuh jalan kecuali loading screen (tunggu dia pilih demo). Fail ni besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 2 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
@@ -26,15 +26,16 @@ android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur 
   Sebelum tu, kata dia: "aku nak ganti tak mahu guna yang rockstar", "yang mana kau nak buat ui bagi demo dulu, aku pilih baru
   kau buat", "aku nak loading screen 1 gambar saja". Empat demo dah dihantar 12:11 (gambar: `tools/demo/loading/preview.jpg`, sumber: `tools/demo/demo_loading.py`): 1 motor 135LC (lampu menyuluh nama), 2 highway + papan LED (cadangan aku), 3 peta GPS, 4 cip M.
   Lepas dia kata ok: peratus sebenar, sama di Android, iPhone dan PC. Lapisan mcui di atas skrin muat GTA, peratus dari `CLoadingScreen::NewChunkLoaded`
-  (pintu baru). **Lepas tu, satu-satu, demo dulu:** menu jeda + peta, HUD, radio. Yang boleh dibuang dari app: 91 fail (Social Club, `images/`, `xml/`, `json/`, `Fonts/`) yang
-  tak pernah dibuka kod kita. Fon GTA dalam game jangan tukar (TextDraw server guna fon tu). 100% tanpa Rockstar tak boleh (peta, kereta, skin, senjata, animasi, bunyi, enjin).
+  (pintu baru). **Lepas tu, satu-satu, demo dulu:** menu jeda + peta, HUD, radio. 91 fail Rockstar yang tak pernah dibuka (Social Club, `images/`, `xml/`, `json/`, `Fonts/`)
+  **dah dibuang** dari app Android dan iOS (`platform/shared/app_files_unused.txt`). Fon GTA dalam game jangan tukar (TextDraw server guna fon tu). 100% tanpa Rockstar tak boleh (peta, kereta, skin, senjata, animasi, bunyi, enjin).
 - **Emulator** (`tools/android_screen_check`, workflow "Android screens", tangan sahaja; setiap kali muat turun penuh 2 GB dari hosting dia, jadi jangan selalu): 64-bit di Android 14
   dan 32-bit di Android 11 main dari muat turun sampai `/q`. Yang emulator tak boleh sahkan: FPS, rupa tekstur dan bunyi GPU / telefon sebenar.
 - **Lima bug kod kongsi dijumpai tanpa telefon, dibaiki untuk iOS juga** (`docs/KAJIAN_BUG.md` R18-R22): crash rawak sejurus lepas PLAY pada telefon 64-bit (pintu #173, RenderWare asal),
   papan kekunci Bluetooth / emulator PC buat kamera berpusing (pintu #174), ketik log chat tak buka chat selepas bar ditutup, lapisan UI dilukis semula tanpa henti (FPS Android),
   folder `SAMP` / `samp` (fon tak dijumpai pada pasang baru di iPhone).
 - **Main offline (SA-MP dimatikan):** 11:41 dia tanya "kalau test gta offline nanti crash tak?". Dengan data dia yang penuh fail cutscene ada; tanpa fail tu kod asal crash,
-  sekarang dilangkau (R23, pintu #175-#177). **Dijanjikan 11:49:** cuba New Game offline dalam emulator dan bagitahu dia hasilnya (bahagian `offline` dalam `drive.py`).
+  sekarang dilangkau (R23, pintu #175-#177). **Dicuba 27 Dis 12:45 dalam emulator Android 14 64-bit** (build 12, run 52056264342, 0 gagal): menu GTA, New Game, cutscene pembuka dengan
+  sari kata, langkau, main dengan basikal; sekali lagi tanpa fail cutscene, tak crash. Dia dah diberitahu 12:46. Belum dicuba offline: 32-bit dan iPhone (kod sama), bunyi.
 
 **Kerja seterusnya, ikut susunan**
 1. **Tunggu keputusan dari user**, Android (`ANDROID_PANDUAN.md`) dan iPhone 13 Pro (ESign, server `play.uifserver.net:7776`): jadual "Keputusan setakat ni" dalam

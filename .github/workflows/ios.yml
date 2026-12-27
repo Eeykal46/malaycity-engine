@@ -59,7 +59,7 @@ jobs:
         with:
           submodules: true
 
-      # Fail APK GTA (Fonts, Text, Textures, data, audio, scache*, ...): keputusan user 8 Dis 2026, diambil masa build
+      # Fail APK GTA (Text, Textures, data, audio, scache*): keputusan user 8 Dis 2026, diambil masa build
       # dari repo AWAM kuzia15/samp-mobile (cawangan GTA-2.10), dikunci pada satu commit. Tak pernah masuk repo ni
       # (hak cipta Rockstar). 123 fail dalam assetfile.txt sama md5 dengan MALAYCITY_FULL mobile/app/src/main/assets.
       - name: Fetch GTA APK files (kuzia15/samp-mobile, public)

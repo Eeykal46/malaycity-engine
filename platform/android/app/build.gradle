@@ -24,12 +24,14 @@ def nativeLibs = option('nativeLibs', '')
 def apkAssets = option('apkAssets', '')
 def gameAssetsFolder = layout.buildDirectory.dir('generated/gameAssets')
 
-// Yang masuk APK HANYA fail yang tersenarai dalam assetfile.txt (123 fail GTA) + assetfile.txt sendiri
+// Yang masuk APK HANYA fail yang tersenarai dalam assetfile.txt + assetfile.txt sendiri, tanpa folder yang game tak pernah buka
+def unusedFolders = file("$repo/platform/shared/app_files_unused.txt").readLines()*.trim().findAll { it && !it.startsWith('#') }
+def isUnused = { String path -> unusedFolders.any { path.trim().startsWith(it) } }
 def gameFiles = []
 if (apkAssets) {
     def list = file("$apkAssets/assetfile.txt")
     if (!list.exists()) throw new GradleException("mc.apkAssets: no assetfile.txt in $apkAssets")
-    gameFiles = (['assetfile.txt'] + list.readLines()*.trim()).unique().findAll { it && !(it ==~ /\d+/) && !it.contains('..') }
+    gameFiles = (['assetfile.txt'] + list.readLines()*.trim()).unique().findAll { it && !(it ==~ /\d+/) && !it.contains('..') && !isUnused(it) }
     def missing = gameFiles.findAll { !file("$apkAssets/$it").isFile() }
     logger.lifecycle("GTA APK files: ${gameFiles.size() - missing.size()}, missing: ${missing.size()} ${missing.take(5)}")
     gameFiles -= missing
@@ -49,7 +51,11 @@ def gameAssets = tasks.register('gameAssets', Sync) {
     }
     if (gameFiles) {
         from(apkAssets) {
-            include gameFiles
+            include gameFiles - 'assetfile.txt'
+        }
+        from(apkAssets) {  // senarai yang game baca: hanya fail yang memang ada dalam APK
+            include 'assetfile.txt'
+            filter { String line -> isUnused(line) ? null : line }
         }
     }
 }

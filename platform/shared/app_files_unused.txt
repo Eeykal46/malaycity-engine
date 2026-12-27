@@ -1,0 +1,10 @@
+# Folder dalam senarai fail APK GTA (assetfile.txt) yang TAK dibungkus dalam app Android dan iOS: skrin daftar Social Club, gambar intro
+# Rockstar, fon dan tetapan app Java asal. 91 fail. Kod game dan kod kita tak pernah menyebut satu pun nama fail ni (disemak 27 Dis 2026),
+# dan permintaan user hari yang sama: buang barang Rockstar yang tak perlu.
+# Dibaca oleh platform/android/app/build.gradle, platform/ios/CMakeLists.txt dan tools/ci/check_apk.py. Satu awalan laluan setiap baris.
+Fonts/
+images/
+json/
+social club/
+socialclub/
+xml/

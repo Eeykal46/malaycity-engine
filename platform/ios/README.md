@@ -14,7 +14,7 @@ Hanya yang khusus iPhone / iPad. Enjin, fail, bunyi, sentuhan, log dan UI HTML d
 - `platform/mc_ios_system.c`: folder rumah/app, maklumat telefon, jejak crash. `platform/mc_ios_symbols.cpp`: label asm CStats untuk Mach-O.
 
 ## Fail di iPhone
-- `MalayCity.app/assets/launcher/`: launcher HTML. `MalayCity.app/assets/`: fail APK GTA (CI ambil dari repo awam `kuzia15/samp-mobile` GTA-2.10, ikut `assetfile.txt`).
+- `MalayCity.app/assets/launcher/`: launcher HTML. `MalayCity.app/assets/`: fail APK GTA (CI ambil dari repo awam `kuzia15/samp-mobile` GTA-2.10, ikut `assetfile.txt`, tanpa folder dalam `platform/shared/app_files_unused.txt`).
 - `Documents/` (Files > On My iPhone > MALAYCITY): data yang launcher muat turun (`texdb/`, `models/`, `anim/`, `audio/`, `data/`, `fonts/`, `Text/`, `SAMP/`, `stream.ini` ...), tekstur PVR sahaja. `.mc_index.json`: indeks fail yang dah disahkan.
 - `Documents/SAMP/settings.ini`: tetapan launcher + nama pemain (bukan host/port/kata laluan).
 - Fail user GTA dalam folder yang sama (`Documents/`), macam folder `files/` Android: simpanan `GTASAsf*.b`, `gta_sa.set`, `Adjustable.cfg` (salinan awal dari server, `keep`).

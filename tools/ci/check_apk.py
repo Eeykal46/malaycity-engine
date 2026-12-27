@@ -4,7 +4,7 @@
     python3 tools/ci/check_apk.py <MALAYCITY.apk> <folder build-tools SDK> [llvm-nm] [--no-gta]
 
 Setiap ABI ada libmalaycity.so yang betul (JNI lengkap, nama fungsi untuk crash.txt, muka surat 16 KB), HTML + skrip launcher + UI
-game ada, 123 fail APK GTA lengkap ikut assetfile.txt, tandatangan sah, dan kebenaran telefon tak lebih dari yang patut.
+game ada, fail APK GTA lengkap ikut assetfile.txt tanpa folder yang tak dipakai (platform/shared/app_files_unused.txt), tandatangan sah, dan kebenaran telefon tak lebih dari yang patut.
 """
 import pathlib
 import re
@@ -85,7 +85,10 @@ def main():
         listed = [l.strip() for l in z.read("assets/assetfile.txt").decode("latin-1").splitlines()] if "assetfile.txt" in assets else []
         listed = sorted({l for l in listed if l and not l.isdigit()})
         lost = [l for l in listed if l not in assets and l not in NEVER_THERE]
-        need(len(listed) >= 100 and not lost, f"GTA APK files: {len(listed)} listed, missing {lost[:5]}")
+        need(len(listed) >= 25 and not lost, f"GTA APK files: {len(listed)} listed, missing {lost[:5]}")
+        unused = [l.strip() for l in (ROOT / "platform/shared/app_files_unused.txt").read_text().splitlines() if l.strip() and not l.startswith("#")]
+        kept = [n for n in [*assets, *listed] if n.startswith(tuple(unused))]
+        need(not kept, f"files the game never opens are in the APK: {kept[:5]}")
         packed = [n for n in assets if n.lower().endswith((".img", ".scm")) and assets[n].compress_type != zipfile.ZIP_STORED]
         need(not packed, f"must not be compressed: {packed}")
         print(f"assets: {len(assets)} files, GTA APK files {sum(l in assets for l in listed)} of {len(listed)}")
