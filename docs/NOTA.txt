@@ -3071,7 +3071,7 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   dan log main penuh tak pernah membukanya. Senarai folder: platform/shared/app_files_unused.txt, dibaca oleh Gradle, CMake iOS dan check_apk.py. APK tempatan: 31 fail GTA, bukan 122.
 - Platform: Android dan iOS sama. PC (F6) guna senarai yang sama nanti.
 
-=== 27 Dec 2026 13:10 MYT | eeeykal46 (sambung) | skrin muat MALAYCITY "cip M" masuk app ===
+=== 27 Dec 2026 13:04 MYT | eeeykal46 (sambung) | skrin muat MALAYCITY "cip M" masuk app ===
 - User 12:48 (tepat): "dah ok loading screen" (selepas demo bergerak).
 - mc/ui/mcui/loading.js: 52 wayar (13 kaki x 4 sisi) menyala ikut arah jam dari tepi skrin ke cip, bingkai cip = bar, logo M dari bawah ke atas, denyut kecil bila peratus diam, 100% =
   cahaya keluar ikut wayar lepas tu pudar ke game (~1.2 saat). Dikira dari saiz skrin; kanvas had 1.6 juta piksel setiap satu (paling banyak 19 MB) dan dilepaskan bila siap.
@@ -3082,3 +3082,23 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Ujian: check_loading.py (37 semakan dalam mcui sebenar, jam dikawal), loading_check (14 semakan C++), layout_check 31 skrin 0 masalah (17 keadaan game + 8 launcher), check chat menu
   spawn notices dialog lulus, dua-dua ABI Android dibina. drive.py kini memerhati skrin muat online dan offline.
 - Platform: iOS + Android 32 / 64 sama. PC (F6): halaman sama, lapisan PC belum ada.
+
+=== 27 Dec 2026 14:52 MYT | eeeykal46 (sambung) | skrin muat: ikut masa sebenar, muatan tak menunggu shader; demo menu jeda ===
+- User 13:16 (tepat): "sambil kau buat script aku nak kau tulis ayat, untuk terima kasih dah 30k pastu aku tak sempat nak sambut 20k dah cepat sangat sampai 30k / pastu buat ayat macam ni
+  jangan tanya kat tiktok tako dia cakap tu ada yang tak kena pastu kalau ada share link jangan download pastu buat ayat macam ni app kat playstore jangan download nanti akan update app
+  baru pastu kau cerita sikit tetang game engine kita tengah buat lagi buat ayat mintak maaf , buat ayat bagi kemas aku tak mahu ayat macam ai aku nak ayat macam manusia". Dihantar 13:24.
+- Emulator 64-bit penuh (build 14, run 52063284881): 0 gagal, tapi gambar dan log tunjuk tiga perkara:
+  1. Tersangkut pada 18% selama 22 daripada 27 saat. Punca: InitialiseGame mula dengan ProcessShaderCache (~150 shader, thread grafik), dan bingkai GTA pertama menunggu semuanya siap.
+     Sekarang GTA tak melukis sepanjang muatan (tanda terakhir sahaja): fail dimuat serentak dengan shader.
+  2. Peratus GTA = bilangan tanda, bukan masa. Telefon kini ingat masa setiap tanda (mc_cache/loading_samp.txt / loading_gta.txt), halaman diberi p + to + in dan bergerak di antaranya.
+  3. Main offline (muatan kedua dalam halaman yang sama): wayar yang menyala awal hilang dari skrin dalam WebView 113 (kawasan yang tak disentuh tak dikemas kini). Semua wayar kini
+     dilukis semula bila satu bertambah. drive.py menyemaknya dalam gambar (still_lit).
+- Log iPhone 13 Pro dia sendiri (24-25 Dis, build 162 / 171): PLAY -> dunia SA-MP 4.5 saat, 5.9 selepas pasang build baru. 56 IDE + 53 IPL masing-masing ~28 ms = dua bingkai skrin:
+  hampir semuanya menunggu gambar muat GTA. Tanpa gambar tu patut jauh lebih laju; ukuran sebenar tunggu log dia (baris "game loaded in").
+- Emulator 64-bit penuh (build 15, run 52068007589): 0 gagal. Home 20 saat di tengah muatan: sambung sampai siap. Muatan kedua: bergerak setiap saat, henti paling lama ~0.6 saat.
+- Emulator 32-bit penuh (build 14, run 52063395970): mesin GitHub tercekik (4.7 FPS), Android kata "isn't responding" dan pemandu ujian menekan Close app; 7 gagal ikut situ. Bukan crash.
+  drive.py kini tekan Wait dan cetak apa thread utama sedang buat. Offline 32-bit (dengan dan tanpa fail cutscene): lulus.
+- Hosting menolak sesetengah mesin GitHub (region AWS us-east-1 / us-west-2; Azure elok): workflow berhenti dalam seminit, panggil semula. "Hosting check" dari Azure: 356 fail, 0 masalah.
+- Simulator iPhone 17 Pro: skrin muat betul (gambar dalam log, ios_screens.yml kini ambil gambarnya). Pemeriksaan 8 peranti lebih sejam di Mac yang sibuk: had 90 minit.
+- Demo menu jeda + peta: reka bentuk B2 client lama di atas peta GTA sebenar, dua warna peta. tools/demo/demo_pause.py (gambar peta tak masuk repo).
+- Platform: iOS + Android 32 / 64 sama (mc_loading.cpp, loading.js, pintu #178). PC (F6): halaman sama, lapisan PC belum ada.

@@ -18,7 +18,7 @@ dengan iOS: senarai apa nak dicuba dalam server ada di `UJIAN_AKHIR.md` (pusinga
 | 1 | Buka app guna WiFi | skrin MALAY CITY yang sama dengan iPhone, muat turun ~2.0 GB (sekali sahaja, tekstur GPU telefon tu sahaja) |
 | 2 | Tengah muat turun: tekan Home 20 saat, buka semula | muat turun tak bermula semula dari 0 |
 | 3 | Isi nama | papan kekunci tak tutup kotak nama |
-| 4 | Gear → SA-MP → taip alamat server → PLAY | skrin muat cip M (wayar merah menyala satu-satu, logo M penuh dari bawah), kemudian terus ke game, `Connected` dan chat server keluar. Tiada gambar atau bar Rockstar |
+| 4 | Gear → SA-MP → taip alamat server → PLAY | skrin muat cip M (wayar merah menyala satu-satu, logo M penuh dari bawah, tak pernah tersangkut lama), kemudian terus ke game, `Connected` dan chat server keluar. Tiada gambar atau bar Rockstar |
 | 5 | Pilih kelas, SPAWN, jalan, pusing kamera | gambar penuh skrin, tiada butang di bawah kamera / takuk |
 | 6 | Jalan sambil tekan butang lain (dua jari) | kedua-duanya jalan serentak |
 | 7 | Sentuh chat, taip ayat, hantar | bar chat nampak masa papan kekunci terbuka |
