@@ -1,0 +1,21 @@
+# GitHub Actions: semak data game di hosting (tools/hosting_check): senarai manifest.php lawan fail sebenar, tekstur setiap jenis GPU, .img, bunyi,
+# dan fail yang game buka. Tiada muat turun besar (kepala fail dan fail indeks sahaja). Alamat dan kata laluan server tak pernah dicetak.
+# Tangan sahaja, selepas data di hosting ditukar:
+#   gh api -X POST repos/Eeykal46/malaycity-engine/actions/workflows/hosting_check.yml/dispatches -f ref=main
+name: Hosting check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: game data on the hosting
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the list, the textures, the archives and the sounds
+        run: python3 -I tools/hosting_check/hosting_check.py --list
