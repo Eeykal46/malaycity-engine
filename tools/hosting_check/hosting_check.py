@@ -5,8 +5,10 @@
 #   - texdb: fail setiap jenis GPU lengkap, .toc sepadan dengan .dat, dan contoh tekstur betul-betul jenis yang namanya kata
 #   - .img (VER2) dan .osw + .idx: setiap entri di dalam failnya
 #   - fail yang game buka (needed.txt) ada dalam senarai
+#   - --shapes: muat turun setiap .pvr.dat (~190 MB) dan baca SEMUA kepala tekstur: jenis, saiz, petak atau tidak (GPU Apple hanya terima
+#     PVRTC petak; yang lain kena dibuka oleh app)
 # Manifest ada alamat dan kata laluan server: bahagian tu dibuang sebaik sahaja dibaca, tak pernah dicetak.
-#   python3 -I tools/hosting_check/hosting_check.py [--list]
+#   python3 -I tools/hosting_check/hosting_check.py [--list] [--shapes]
 import concurrent.futures
 import json
 import pathlib
@@ -26,8 +28,14 @@ BY_GPU = ("mobile", "txd", "gta3", "gta_int", "cutscene", "samp")
 PVR_ONLY = ("player", "playerhi", "menu")
 KINDS = ("dxt", "etc", "pvr")
 # format GL dalam kepala setiap tekstur (TextureListing.format, 16 bit)
-PLAIN = {0x1907, 0x1908, 0x8363, 0x8033, 0x8034, 0x1909, 0x190A, 0x1906}
-FORMATS = {"dxt": {0x83F0, 0x83F1, 0x83F2, 0x83F3} | PLAIN, "etc": {0x8D64} | PLAIN, "pvr": {0x8C00, 0x8C01, 0x8C02, 0x8C03} | PLAIN}
+PLAIN = {0x1401, 0x1907, 0x1908, 0x8363, 0x8033, 0x8034, 0x1909, 0x190A, 0x1906}
+PVRTC = {0x8C00: "PVR 4bpp RGB", 0x8C01: "PVR 2bpp RGB", 0x8C02: "PVR 4bpp RGBA", 0x8C03: "PVR 2bpp RGBA"}
+DXT = {0x83F0: "DXT1", 0x83F1: "DXT1A", 0x83F2: "DXT3", 0x83F3: "DXT5"}
+NAMES = {**PVRTC, **DXT, 0x8D64: "ETC1", 0x1401: "RGBA8888", 0x8363: "RGB565", 0x8033: "RGBA4444", 0x8034: "RGBA5551", 0x1909: "L8", 0x190A: "LA88"}
+FORMATS = {"dxt": set(DXT) | PLAIN, "etc": {0x8D64} | PLAIN, "pvr": set(PVRTC) | PLAIN}
+# Pakaian CJ: fail asal bernama .pvr. tapi isinya DXT. CClothesBuilder campur tekstur di CPU, dan RQES2Texture.cpp tukar DXT kepada
+# format yang GPU ada, jadi fail yang sama jalan di semua telefon.
+CLOTHES = ("player", "playerhi")
 
 problems, notes = [], []
 
@@ -102,15 +110,44 @@ def check_texture_set(files, name, kind, textures):
     real = [o for o in offsets if o != 0xFFFFFFFF]
     if any(o + 8 > size for o in real):
         return problem(f"{base}.toc points outside its .dat")
-    wrong = {}
+    seen = {}
     for offset in random.Random(1).sample(real, min(12, len(real))):
         _, _, head = get(url_of(parts["dat"]["path"]), offset, 8)
         fmt = struct.unpack("<4H", head[:8])[1] if len(head) >= 8 else 0
-        if fmt not in FORMATS[kind]:
-            wrong[hex(fmt)] = wrong.get(hex(fmt), 0) + 1
+        seen[fmt] = seen.get(fmt, 0) + 1
+    allowed = FORMATS["dxt"] if name in CLOTHES else FORMATS[kind]
+    wrong = {NAMES.get(f, hex(f)): n for f, n in seen.items() if f not in allowed}
     if wrong:
         problem(f"{base}.dat holds textures of another type: {wrong}")
-    return len(offsets), len(real), parts
+    if "--shapes" in sys.argv and kind == "pvr":
+        check_shapes(base, parts["dat"], offsets, textures)
+    return len(offsets), len(real), parts, "+".join(sorted(NAMES.get(f, hex(f)) for f in seen))
+
+
+def check_shapes(base, dat, offsets, textures):
+    """Semua kepala tekstur satu .pvr.dat: jenis, saiz, dan yang PVRTC tapi tak petak."""
+    data = get(url_of(dat["path"]))[2]
+    if len(data) != dat["size"]:
+        return problem(f"{base}.dat: {len(data)} of {dat['size']} bytes came")
+    kinds, shapes, odd = {}, {}, []
+    for i, offset in enumerate(offsets):
+        if offset == 0xFFFFFFFF:
+            continue
+        _, fmt, width, height = struct.unpack_from("<4H", data, offset)
+        mips, height = height >> 15, height & 0x7FFF
+        label = NAMES.get(fmt, hex(fmt))
+        row = kinds.setdefault(label, [0, 0, 0])
+        row[0] += 1
+        row[1] += width != height
+        row[2] += bool(width & (width - 1) or height & (height - 1))
+        if fmt in PVRTC and width != height:
+            shapes[(width, height)] = shapes.get((width, height), 0) + 1
+            name = textures[i].split('"')[1] if i < len(textures) and '"' in textures[i] else str(i)
+            odd.append(f"{name} {width}x{height}{' mips' if mips else ''}")
+    print(f"  {base}: " + ", ".join(f"{k} {n} ({q} not square, {z} not a power of two)" for k, (n, q, z) in sorted(kinds.items(), key=lambda x: -x[1][0])))
+    if odd:
+        print(f"    PVRTC but not square: {len(odd)}: " + ", ".join(f"{w}x{h} {n}" for (w, h), n in sorted(shapes.items(), key=lambda x: -x[1])))
+        print("    for example " + ", ".join(random.Random(2).sample(odd, min(24, len(odd)))), flush=True)
 
 
 def check_textures(files):
@@ -131,11 +168,11 @@ def check_textures(files):
         for kind in kinds:
             found = check_texture_set(files, name, kind, entries)
             if found:
-                count, real, parts = found
-                row.append(f"{kind} {megabytes(parts.values()):.1f} MB ({real} textures, {count} index entries)")
+                count, real, parts, types = found
+                row.append(f"{kind} {megabytes(parts.values()):.1f} MB ({real} textures, {count} index entries, {types})")
         extra = [p for p in files if p.startswith(f"texdb/{name}/") and p != f"texdb/{name}/{name}.txt"
                  and not any(p == f"texdb/{name}/{name}.{k}.{e}" for k in kinds for e in ("dat", "tmb", "toc"))]
-        use = "PVR on every phone" if name in PVR_ONLY else "by GPU" if name in BY_GPU else "NOT OPENED BY THE GAME"
+        use = "one set, every phone" if name in PVR_ONLY else "by GPU" if name in BY_GPU else "NOT OPENED BY THE GAME"
         print(f"{name:10} {use:22} list {len(entries)} names | " + " | ".join(row) + (f" | extra files: {', '.join(extra)}" if extra else ""), flush=True)
 
 

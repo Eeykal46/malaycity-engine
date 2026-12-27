@@ -1,6 +1,6 @@
-# Fail data yang GTA SA mobile + client SA-MP buka (files.txt app di iPhone 13 Pro user, 25 Dis 2026), tanpa fail yang app sendiri tulis.
-# Tekstur setiap jenis GPU disemak berasingan dalam hosting_check.py. Huruf besar / kecil tak dikira.
-Adjustable.cfg
+# Fail data yang GTA SA mobile + client SA-MP perlukan di hosting (files.txt + log app di iPhone 13 Pro user 25 Dis 2026, disemak dengan log
+# emulator Android 27 Dis 2026). Lebihan data lama yang game tak pernah buka dah dibuang. main.scm, script.img, gta.dat dan .ide datang dari
+# samp/. Tekstur setiap jenis GPU disemak berasingan dalam hosting_check.py. Huruf besar / kecil tak dikira.
 anim/anim.img
 anim/cuts.img
 anim/ped.ifp
@@ -209,15 +209,11 @@ data/pedstats.dat
 data/plants.dat
 data/popcycle.dat
 data/procobj.dat
-data/script/mainV1.scm
-data/script/scriptv1.img
 data/shopping.dat
-data/ShopUVs.dat
 data/statdisp.dat
 data/surface.dat
 data/surfaud.dat
 data/surfinfo.dat
-data/timecyc.aaa
 data/timecyc.dat
 data/TouchDefaultPhone3x2.cfg
 data/TouchDefaultPhoneWidescreen.cfg
@@ -250,43 +246,18 @@ models/coll/peds.col
 models/coll/vehicles.col
 models/coll/weapons.col
 models/effects.fxp
-SAMP/fonts/arial.ttf
-SAMP/fonts/arial.ttf1
-SAMP/fonts/arial.ttf2
 SAMP/fonts/arial_bold.ttf
-SAMP/fonts/georgia.ttf
 SAMP/fonts/gtaweap3.ttf
-SAMP/fonts/impact.ttf
-SAMP/fonts/palatino_linotype.ttf
-SAMP/fonts/quartz_ms.ttf
-SAMP/fonts/sampaux3.ttf
-SAMP/fonts/segoe_print.ttf
-SAMP/fonts/segoe_script.ttf
-SAMP/fonts/tahoma.ttf
-SAMP/fonts/thai.ttf
-SAMP/fonts/thai.ttf1
-SAMP/fonts/thai.ttf2
-SAMP/fonts/webdings.ttf
-SAMP/fonts/wingding.ttf
 SAMP/gta.dat
 SAMP/handling.cfg
 SAMP/main.scm
 SAMP/peds.ide
 SAMP/SAMP.ide
 SAMP/script.img
-SAMP/Text/american.gxt
-SAMP/Text/french.gxt
-SAMP/Text/german.gxt
-SAMP/Text/italian.gxt
-SAMP/Text/japanese.gxt
-SAMP/Text/russian.gxt
-SAMP/Text/spanish.gxt
-SAMP/timecyc.aaa
 SAMP/TIMECYC.DAT
 SAMP/tracks2.dat
 SAMP/tracks4.dat
 SAMP/vehicles.ide
-SAMP/water12.dat
 SAMP/WEAPON.dat
 stream.ini
 texdb/gta3.img
