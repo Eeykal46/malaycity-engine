@@ -473,8 +473,20 @@ def killed_and_played_again(folder, options):
     touch(page, "#btnPlay", "PLAY after the kill")
     opened = wait("the game activity", lambda: "GameActivity" in top_activity(), 90, 2)
     page.close()
+    check(log_line("mcui: index.html loaded", 120), "the interface loads again")
+    ui = Page("mcui/index.html")
+    # pemain tinggalkan app semasa skrin muat (balas mesej), kemudian balik: muatan mesti sambung sampai habis
+    if check(wait("a third of the loading", lambda: (ui.js("McLoading.look().p") or 0) > .33, 300, .3), "the second start loads"):
+        shell("input keyevent HOME")
+        time.sleep(20)
+        shell(OPEN)
+        time.sleep(4)
+        picture(folder, "16b_loading_left")
+        say("loading screen after 20 s away: " + str(ui.js("JSON.stringify(McLoading.look())")))
+        check(alive() and "GameActivity" in top_activity(), "leaving the app in the middle of the loading", top_activity())
     check(opened and log_line("first frame displayed", 300), "PLAY works again")
-    check(in_game_again(Page("mcui/index.html")), "joined and spawned again")
+    check(in_game_again(ui), "joined and spawned again")
+    say("loading screen in the log: " + " | ".join(re.findall(r"loading screen: (.*)", log_text())))
     picture(folder, "17_played_again")
 
 
@@ -691,10 +703,17 @@ def in_game(folder, ui, size, server_log):
     # Back tanpa panel = menu jeda GTA; Back sekali lagi = balik ke game
     shell("input keyevent BACK")
     time.sleep(6)
-    picture(folder, "12_pause_menu", 1170)  # saiz penuh: peta GTA untuk demo menu jeda
-    shell("input keyevent BACK")
+    picture(folder, "12_pause_menu")
+    tap(w * .3, h * .45)  # "TAP MAP TO VIEW": peta penuh
+    time.sleep(5)
+    picture(folder, "12b_map", 1170)
+    for _ in range(3):
+        shell("input keyevent BACK")
+        if wait("the pause menu to close", lambda: not menu_open(), 6, 1, quiet=True):
+            break
     time.sleep(5)
     picture(folder, "13_after_menu")
+    check(not menu_open(), "Back closes the map and the pause menu")
 
 
 def rotation():
