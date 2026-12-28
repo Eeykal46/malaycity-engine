@@ -71,6 +71,10 @@ Permintaan user 28 Dis 11:44: "cuba kau kaji source dulu tengok source mana lagi
 - Mula dengan plugin 3.1 yang ada: app baru sambung terus. Lepas tu tukar ke `plugins/sampvoice` Plus (buang yang lama), `server.cfg`: `sampvoice.port 7778` dan `sampvoice.legacy_color_format 1`
   (warna skrip lama 0xAARRGGBB). Buka UDP 7778 di firewall / panel hosting.
 
+- **Hosting (user 28 Dis 12:32: "nanti aku nak sewa hosting samp pastikan support tak?")**, mesti ada: satu **port UDP tambahan** pada IP yang sama, nombor sama di luar dan dalam (client guna IP game + port yang
+  server beritahu); boleh upload plugin + ubah `server.cfg`; anti-DDoS lepaskan port tu; Linux glibc 2.30+ (Ubuntu 20.04 / Debian 11 ke atas) dengan `.so`, atau Windows dengan `.dll`. VPS / VDS paling pasti.
+  Disemak 28 Dis: TridentSky (port voice siap, tapi Amerika), noctis.id (VDS root di Singapura, voice tak disebut). Kalau kekal plugin 3.1: `BrandSilva/sampvoice` = 3.1 dengan port tetap (`sv_port`, Linux R2).
+
 ## Susunan kerja (M4, bila dia kata mula)
 1. **M4a** Pustaka dalam `deps/` (submodul dikunci macam SDL2): SampVoice Plus, opus (BSD), rnnoise (BSD). Rangkaian + main suara orang lain: `BassApi` atas OpenAL Soft, jarak + kiri kanan. Uji dengan bot,
    server CI. Client ujian baru dalam `tools/net_test`.

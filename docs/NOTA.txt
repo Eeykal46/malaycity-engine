@@ -3124,3 +3124,6 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - User 12:17 (tepat): "jalankan ujian server SampVoice Plus dan Voice Bridge dengan client ujian".
 - Dua-dua lulus atas open.mp, skrip SampVoice 3.1 asal tak diubah, termasuk tekan butang lepas gmx dan port UDP client bertukar. Beza: Voice Bridge tak asingkan interior.
 - Client ujian belum masuk repo (tunggu dia kata mula). Tiada kod game ditulis.
+
+=== 28 Dec 2026 12:33 MYT | eeeykal46 (sambung) | soalan hosting untuk voice ===
+- User 12:32 (tepat): "aku nak tanya nanti aku nak sewa hosting samp pastikan support tak?". Soalan sahaja. Jawapan: perlu port UDP tambahan + boleh upload plugin; syarat penuh dalam docs/KAJIAN_VOICE.md "Di server dia".
