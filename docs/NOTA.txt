@@ -3131,3 +3131,13 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - 12:41 user (12:38, tepat): "aku nak tanya kalau server hosting tu tak support voice kita boleh ke buat plugin bagi support tak perlu tanya dia?". Diuji: voice ikut port game sahaja jalan (cara tunnel Voice Bridge). Perlu
   upload plugin sendiri. Dicadang jadi M4e; tunggu dia kata mula. Butiran: docs/KAJIAN_VOICE.md "Di server dia".
 - 12:43 user (12:43, tepat): "tak pa kita ikut macam samp voice buat , kalau kita custom buat sendiri nanti takut lag atau tak bunyi cadagan kau?". Keputusan: cara SampVoice biasa, tunnel dibuang dari rancangan.
+
+=== 28 Dec 2026 15:20 MYT | eeeykal46 (sambung) | voice chat M4a + M4b siap ===
+- User 12:46 (tepat): "mula" (voice chat, cara SampVoice biasa).
+- M4a (dengar) commit d2b6a29, M4b (mikrofon + butang TALK) commit 7fe8c3b, 5dbdc2e. Butiran: docs/KAJIAN_VOICE.md, mc/samp/test/M4_PANDUAN.md. Pautan M4a sahaja (Android 17, iOS 191) dihantar ~14:15.
+- Ikon mikrofon lama dibaca dari texdb/samp hosting dia (voicepassive, voiceactive, voicemuted) dengan alat baru tools/hosting_check/texture_view.py, dilukis semula sebagai SVG.
+- iPhone: mikrofon tak guna SDL. Simulator iOS 26.5 di Mac GitHub (ada peranti bunyi maya): bunyi game 100% masa sesi bertukar, jeda paling lama 0.21 saat, sampel pertama 0.23-0.39 saat selepas ditekan.
+- Emulator Android 14 64-bit penuh, build 19, run 52243061036: 0 gagal. Soalan kebenaran dijawab, TALK ditahan sambil jari kedua berjalan, dikunci, mikrofon ditutup sendiri.
+- Mikrofon ditutup bila app ditinggalkan: thread bunyi tutup sendiri 1.5 saat selepas thread game berhenti minta.
+- Barisan Mac GitHub (macos-latest) kadang penuh lebih sejam: guna inputs[runner]=macos-26-intel.
+- Platform: iOS + Android 32 / 64 sama. PC (F6): perlu mc_microphone_present / permission / ask, dan butang TALK disorok (PC guna kekunci).

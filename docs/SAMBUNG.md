@@ -1,6 +1,6 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (27 Dis 2026 15:00)
+## BACA DULU: sambung dari akaun / chat lain (28 Dis 2026 15:30)
 
 **App ada dua sekarang: iOS dan Android (32-bit + 64-bit), dari source yang sama. Dua-dua siap, CI lulus, tunggu dia uji di telefon.** Semua dah di-push, tiada
 kerja separuh jalan. Fail ni besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 2 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
@@ -9,7 +9,9 @@ kerja separuh jalan. Fail ni besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uj
 dah ok , sambung buat project ios ke android 32 bit dan 64 bit aku nak macam ios 100% semua , nanti aku nak test kat android dan ios kalau aku jumpa bug aku nak kau fix
 android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur tapu fungsi sama" = `platform/ios`, `platform/android`, `platform/pc` berasingan, yang sama dalam
 `platform/shared` + `mc/` (peta + padanan fail: **`platform/README.md`**).
-- **Pautan terbaru, diberi 14:54 (commit `c6bcf1a`, loading screen cip M; langkah 1 = PLAY, tengok loading sampai masuk game):** Android `MALAYCITY-android.apk` = run 52070895804, artifact 17960398520 (**build 16**, terus fail .apk, bukan zip);
+- **Pautan terbaru, 28 Dis (commit `5dbdc2e`, voice chat M4a + M4b, dan loading screen cip M):** Android = run 52242502764, artifact 18029490493 (**build 19**); iOS = run 52242502803, artifact
+  18028332340 (**build 194**), dSYM 18027109502. Langkah uji: `mc/samp/test/M4_PANDUAN.md` "Uji dengan dua telefon".
+- Sebelum ni, 27 Dis 14:54 (commit `c6bcf1a`, loading screen cip M; langkah 1 = PLAY, tengok loading sampai masuk game): Android `MALAYCITY-android.apk` = run 52070895804, artifact 17960398520 (**build 16**, terus fail .apk, bukan zip);
   iOS = run 52070895846, artifact 17960626228 (**build 189**), dSYM 17960980017. Simbol crash Android: `MALAYCITY-android-symbols-<abi>` run yang sama
   (`tools/ci/android_symbolize.py`). APK baru dipasang di atas yang lama, data kekal. Sebelum ni: build 11 (52049720286) + 184 (52049720292), 11:25.
 - **Panduan uji Android:** `mc/samp/test/ANDROID_PANDUAN.md` (10 langkah, satu langkah setiap mesej; dia di langkah 1). SA-MP: `UJIAN_AKHIR.md`, sama untuk dua-dua telefon.
@@ -30,11 +32,12 @@ android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur 
     serentak dengan fail dimuat. Belum diukur di telefon: `game loaded in` dalam log dia akan beritahu.
   - Semakan iPhone kecil dalam simulator: iPhone SE (run 52070472399) dan iPhone 13 mini (run 52218623995), 25 keadaan setiap satu, **0 masalah**, loading penuh satu skrin.
   - Diuji: emulator 64-bit dan 32-bit penuh (build 15, 0 gagal, termasuk Home di tengah muatan), simulator iPhone 17 Pro (gambar cip penuh), ujian jam palsu telefon laju / lambat.
-- **Voice chat (M4) dibawa ke depan, tunggu dia kata mula.** 28 Dis 11:38 "aku nak tambah system samp voice boleh ka", 11:44 "cuba kau kaji source dulu tengok source mana lagi bagus samp
-  voice kau check betul2". Kajian siap: **`docs/KAJIAN_VOICE.md`**. Cadangan: **SampVoice Plus** (teras client + plugin server), BASS ditukar ke OpenAL + SDL, serasi protokol 3.1. Server dia = 0.3.7-R2 dengan
-  SampVoice 3.1 (dari log lama dia; jangan tanya lagi). Kod voice app lama jangan disalin (kadar 44.1 kHz salah). Butang TALK = rupa lama, "jangan ubah" (4 Dis).
-  12:17 dia minta server Plus + Voice Bridge diuji: **dua-dua lulus** (jadual dalam kajian); Plus kekal pilihan. Belum diuji atas samp-server 0.3.7-R2 sebenar.
-  **12:43 dia putuskan: ikut cara SampVoice biasa** ("kalau kita custom buat sendiri nanti takut lag atau tak bunyi"): port voice sendiri, protokol 3.1, plugin server rasmi tanpa ubah, tiada tunnel port game.
+- **Voice chat (M4): 28 Dis 12:46 dia kata "mula". M4a (dengar) + M4b (mikrofon + butang TALK) SIAP untuk Android 32 + 64-bit dan iPhone, tunggu dia uji dengan dua telefon.** Panduan, jadual "tak bunyi" dan apa yang
+  diuji: `mc/samp/test/M4_PANDUAN.md`; cara dibina: `docs/KAJIAN_VOICE.md`. Keputusan dia 12:43: ikut cara SampVoice biasa (port voice sendiri, protokol 3.1, plugin server rasmi tanpa ubah, tiada tunnel).
+  Server dia = 0.3.7-R2 dengan SampVoice 3.1. Butang TALK = rupa + tempat app lama, "jangan ubah" (4 Dis).
+  Diuji: dua plugin sebenar + dua client, emulator Android 14 penuh (run 52243061036, 0 gagal), sesi audio iPhone dalam simulator. **Belum:** telefon sebenar, samp-server 0.3.7-R2, suara manusia.
+  Di telefon rendah (skrin <= 400 titik) kill feed jadi 2 baris bila butang TALK nampak, dan panel kerusi G duduk di kiri butang tu.
+  **Lepas dia uji: M4c** (tab Voice, sekat pemain, ikon atas kepala, radio perlahan bila orang bercakap), kemudian M4d (kesan). Idea belum ditanya: tukar saluran di telefon (server dengan lebih satu kekunci, contoh Z).
 - **Lepas ni, satu-satu, demo gambar dulu dan dia pilih** (11:54): **menu jeda + peta = demo dihantar 27 Dis ~15:00, tunggu dia pilih** (reka bentuk "B2" yang dia dah pilih dalam client lama:
   halaman `#mp` + `#gs` dalam mcui dah ada, yang belum = bahagian game: event `map_open` / `map_view` / `map_st` / `gs`; 1 = peta warna asal GTA, 2 = peta gelap; alat `tools/demo/demo_pause.py`),
   kemudian HUD (dia dah pilih "Glitch Kromatik" 3 Dis dalam client lama), radio. 91 fail Rockstar yang tak pernah dibuka dah dibuang dari app
@@ -965,3 +968,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 27 Dis 2026 | chat lain (sambung) | 12:31 user "aku nak 4, tapi aku nak kau ubah sikit loading notification tu buang ganti guna effect jadi loading ...", 12:48 "dah ok loading screen" → **loading screen "cip M" masuk app Android dan iOS** (pintu #178-#181), kemudian diperbaiki selepas dilihat dalam emulator: cahaya ikut masa sebenar, GTA tak menunggu shader, wayar awal tak hilang (WebView 113). 13:16 user minta ayat Discord 30k ahli (terima kasih, jangan tanya TikTok Tako, jangan download link orang, app Play Store tunggu yang baru, cerita engine, mintak maaf, "aku tak mahu ayat macam ai") → dihantar 13:24. Build 16 (Android) + 189 (iOS) dan demo menu jeda + peta. |
 | 28 Dis 2026 | eeeykal46 (sambung) | 11:38 user "aku nak tambah system samp voice boleh ka", 11:44 "cuba kau kaji source dulu tengok source mana lagi bagus samp voice kau check betul2" → **kajian sahaja, tiada kod**: `docs/KAJIAN_VOICE.md` (9 source dibanding, versi open.mp diuji hidup dengan dua client, teras client SampVoice Plus dibina untuk Android 32 + 64-bit). Cadangan SampVoice Plus. Tunggu dia kata mula. iPhone 13 mini dalam simulator: 0 masalah. |
 | 28 Dis 2026 | eeeykal46 (sambung) | 12:17 user "jalankan ujian server SampVoice Plus dan Voice Bridge dengan client ujian" → dijalankan di mesin kerja (open.mp + plugin rilis + dua client): dekat, jauh, dunia, interior, global, mute, serentak, `gmx`, port bertukar, protokol 11 + 12. Dua-dua lulus; Voice Bridge masih dengar interior lain. `docs/KAJIAN_VOICE.md`. Tunggu "mula voice". |
+| 28 Dis 2026 | eeeykal46 (sambung) | 12:46 user "mula" → **voice chat M4a (dengar pemain lain) + M4b (mikrofon + butang TALK)**, Android 32 + 64-bit dan iPhone sekali. Teras SampVoice Plus disalin tanpa ubah, bunyi + mikrofon ditulis sendiri. CI hijau, emulator Android 14 penuh 0 gagal (TALK ditekan jari sebenar sambil berjalan), sesi audio iPhone dalam simulator lulus. Build Android 19, iOS 194 (commit `5dbdc2e`). Seterusnya: dia uji dengan dua telefon, kemudian M4c. |
