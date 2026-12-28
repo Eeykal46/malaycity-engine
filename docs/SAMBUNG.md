@@ -294,6 +294,8 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
   user pilih **"Uji S1-S8a dulu"** (S8b lepas uji / lepas reset kuota). Langkah 1 laptop (amx S8a) dah diberi.
 
 ## Fungsi ikut platform (peraturan 9 Dis: semua mesti sama)
+**Status Android dalam jadual ni ditulis sebelum F5 ("belum build") dan tak dikemas kini lagi.** Yang betul: `docs/SENARAI_SAMP.md`. Disemak 28 Dis 15:25: S0-S20 = 299 baris, 293 siap + 6 tak
+berkenaan, sama tepat di iOS, Android 32 dan Android 64. Beza cuma ujian: Android belum dicuba user di telefon sebenar (emulator sahaja).
 | Fungsi | iOS | Android 32/64 (F5) | PC (F6) |
 |---|---|---|---|
 | Launcher CYBER + muat turun + Check & Repair | diuji | app lama sahaja | belum |

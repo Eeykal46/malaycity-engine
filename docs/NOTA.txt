@@ -3141,3 +3141,5 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Mikrofon ditutup bila app ditinggalkan: thread bunyi tutup sendiri 1.5 saat selepas thread game berhenti minta.
 - Barisan Mac GitHub (macos-latest) kadang penuh lebih sejam: guna inputs[runner]=macos-26-intel.
 - Platform: iOS + Android 32 / 64 sama. PC (F6): perlu mc_microphone_present / permission / ask, dan butang TALK disorok (PC guna kekunci).
+- 15:25 user (tepat): "aku nak tanya android semua fungsi samp sama ka dengan ios ? atau ada lagi fasa ?". Soalan sahaja. Dikira dari SENARAI_SAMP.md: S0-S20 293 siap + 6 tak berkenaan daripada 299, sama di iOS /
+  Android 32 / 64. Tinggal M1, M2, M3, separuh M4, M5, kemudian F6 PC, F10-F12. Android tunggu dia uji di telefon.
