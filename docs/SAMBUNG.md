@@ -28,9 +28,14 @@ android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur 
     baris `loading screen: ... s for mark N of 141, <nama langkah>` dan `game loaded in X s (expected Y s)`. Kalau dia kata tersangkut: baca baris tu, betulkan `guess()`.
   - **Muatan patut lebih laju di telefon:** log iPhone 13 Pro dia (build 162) 4.5 saat, ~28 ms setiap tanda = menunggu gambar muat GTA. Gambar tu tak dilukis lagi, dan shader disusun
     serentak dengan fail dimuat. Belum diukur di telefon: `game loaded in` dalam log dia akan beritahu.
-  - **Baca dulu sesi seterusnya:** semakan iPhone 13 mini + SE dalam simulator (run 52070472399, Mac Intel perlahan). Kali pertama (Mac sibuk) iPhone 13 mini ada 5 masalah dalam
-    keadaan `play`: `#kpOpen` di x 7 dan kill feed atas butang GTA, macam jarak takuk belum sampai. Peranti lain 0 masalah. Kalau berulang = bug layout sebenar, baiki di mcui.
+  - Semakan iPhone kecil dalam simulator (run 52070472399, Mac Intel, 57 minit hanya untuk but): iPhone SE 25 keadaan 0 masalah; iPhone 13 mini tak boleh dipercayai (jarak takuk
+    belum sampai ke halaman). Dijalankan semula untuk 13 mini sahaja: run 52218623995, baca keputusannya.
   - Diuji: emulator 64-bit dan 32-bit penuh (build 15, 0 gagal, termasuk Home di tengah muatan), simulator iPhone 17 Pro (gambar cip penuh), ujian jam palsu telefon laju / lambat.
+- **28 Dis 11:38 user: "aku nak tambah system samp voice boleh ka"** (soalan) = M4 dibawa ke depan. Dijawab: boleh, Android + iOS sekali, protokol **SampVoice 3.1** (kVersion 11, tandatangan
+  0xDeadBeef selepas RPC 25, paket kawalan RakNet 222, suara UDP + opus 48 kHz) = sama dengan `voice_new` client lama dan plugin server: samp-server 0.3.7-R2 = CyberMor `v3.1`,
+  open.mp = AmyrAhmady `v3.1.5-omp` / `v3.2.0-omp` (`sampvoice.port` dalam config). CyberMor v4.x = protokol lain, jangan. Dua-dua MIT. BASS diganti: main = OpenAL Soft 3D,
+  rakam = SDL / OpenAL capture, opus (BSD) pustaka baru. UI dah ada dalam mcui (tab Voice, pulau penutur, TALK dalam Edit HUD); butang TALK = rupa lama, "jangan ubah" (4 Dis).
+  Nota: RPC 237-239 dalam pelan M4 = suara ped (SetPlayerVoice), bukan voice chat. **Tunggu dia jawab: server 0.3.7 atau open.mp, dan suruh mula.**
 - **Lepas ni, satu-satu, demo gambar dulu dan dia pilih** (11:54): **menu jeda + peta = demo dihantar 27 Dis ~15:00, tunggu dia pilih** (reka bentuk "B2" yang dia dah pilih dalam client lama:
   halaman `#mp` + `#gs` dalam mcui dah ada, yang belum = bahagian game: event `map_open` / `map_view` / `map_st` / `gs`; 1 = peta warna asal GTA, 2 = peta gelap; alat `tools/demo/demo_pause.py`),
   kemudian HUD (dia dah pilih "Glitch Kromatik" 3 Dis dalam client lama), radio. 91 fail Rockstar yang tak pernah dibuka dah dibuang dari app
