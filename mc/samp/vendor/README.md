@@ -64,3 +64,16 @@
 - Akar sijil: `mc/ui/mcui/ca/cacert.pem` (senarai Mozilla dari pakej PyPI `certifi`, MPL-2.0), dibuat oleh
   `tools/vendor/update_roots.py`.
 - **Kemas kini** bila ada pembaikan keselamatan (tag 4.1.x baru) dan sebelum setiap keluaran app: dua skrip tu, kemudian CI "SA-MP test".
+
+## `sampvoice/`, `opus/`, `rnnoise/`: voice chat (M4)
+
+- Asal (commit penuh dalam `UPSTREAM.txt` setiap folder): [SampVoice Plus](https://github.com/Walter-Correa/SampVoice-Plus) 1.8.1 `43f35c8` (teras client
+  `client/core` + SDK mudah alih `client/mobile` + `common`; MPL-2.0 tanpa "Incompatible With Secondary Licenses", jadi boleh dengan GPL-3),
+  [opus](https://github.com/xiph/opus) 1.5.2 (BSD), [rnnoise](https://github.com/xiph/rnnoise) `6cbfd53` (BSD, commit yang SampVoice Plus guna).
+- Disalin oleh skrip, kod **tak diubah**: `tools/vendor/update_voice.sh <folder kerja kosong>`. Opus: kod C sahaja (tiada DNN, tiada assembler), pengekod
+  + penyahkod satu aliran. Versi baru = tukar commit dalam skrip, jalankan, kemudian CI "SA-MP test" (kumpulan M4 voice) + build Android + iOS.
+- Fail kita: `sampvoice/compat/bass.h` (jenis + nombor yang kod SampVoice sebut; bukan fail BASS), `sampvoice/compat/rnnoise_restart.c` (SampVoice Plus
+  bocor 0.7 KB setiap kali pembuang bising dimulakan semula; dibaiki dari luar, dijumpai oleh `tools/voice_check/voice_packets.cpp`) dan `opus/config.h`. Fungsi bunyi ditulis dalam
+  `mc/samp/core/voice_sound.cpp` dan diberi lewat `get_bass_proc`, jadi tiada pustaka BASS langsung.
+- Bina: sasaran `mc_voice` (C++20, dengan exception + RTTI), `mc_opus`, `mc_rnnoise` dalam `platform/shared/cmake/engine.cmake`. Kod kita panggil C API
+  `svplus_mobile.h` sahaja (`mc/samp/core/voice.cpp`). Nama `compute_rnn` ditukar dengan `-D` (nama sama ada dalam opus), macam CMake asal mereka.

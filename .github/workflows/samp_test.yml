@@ -2,9 +2,10 @@
 # tools/net_test/samp_test.cpp (mc/samp/core + RakNet vendor + game palsu fake_game.cpp, tanpa GTA). Server
 # MALAYCITY sebenar guna samp-server 0.3.7; open.mp cakap protokol yang sama untuk client 0.3.7, dan laman SA-MP tiada
 # lagi pakej server.
-# Ujian penuh = lima kumpulan serentak (~12 min; dulu satu sesi ~40 min): S1 + S2 (connect_test.sh), kemudian setiap kumpulan
-# satu sesi server dengan bot Test_D + MC_Walker (phase_test.sh). Apa yang setiap fasa uji: komen di atas fail
-# tools/net_test/phase/<fasa>.client. Fasa baru: tambah fail tu dan nama fasa dalam senarai "session" di bawah.
+# Ujian penuh = enam kumpulan serentak (~12 min; dulu satu sesi ~40 min): S1 + S2 (connect_test.sh), M4 voice chat (voice_test.sh:
+# plugin SampVoice sebenar, dua client bercakap dan mendengar), kemudian setiap kumpulan satu sesi server dengan bot Test_D +
+# MC_Walker (phase_test.sh). Apa yang setiap fasa uji: komen di atas fail tools/net_test/phase/<fasa>.client. Fasa baru: tambah fail
+# tu dan nama fasa dalam senarai "session" di bawah.
 name: SA-MP test
 
 on:
@@ -20,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       phase:
-        description: "Only these phases, e.g. s13 or: s9g s9h (connect = S1 + S2; fuzz / arm = only that job; empty = full test)"
+        description: "Only these phases, e.g. s13 or: s9g s9h (connect = S1 + S2; voice = M4; fuzz / arm = only that job; empty = full test)"
         required: false
         default: ""
       sanitize:
@@ -73,6 +74,7 @@ jobs:
         include: >-
           ${{ fromJSON(inputs.phase && format('[{{"name":"{0}","phases":"{0}"}}]', inputs.phase) || '[
           {"name":"S1-S2","phases":"connect"},
+          {"name":"M4 voice","phases":"voice"},
           {"name":"S3-S6","phases":"s3 s4 s5 s5b s5c s6 s6b s6c"},
           {"name":"S7-S9f","phases":"s7 s7b s8 s8b s8c s8d s8e s9a s9b s9c s9d s9e s9f"},
           {"name":"S9g-S12","phases":"s9g s9h s9i s9j s9k s9l s10 s11a s11b s11c s11d s12a s12b s12c s12d s12e s12f"},
@@ -106,6 +108,22 @@ jobs:
           # PAWN) tanpa takrif ni supaya server SA-MP 0.3.7 tetap muat gamemode
           "$PAWNCC" mc/samp/test/mc_test.pwn -ipawn-tools/samp-stdlib -ipawn-tools/pawn-stdlib -obuild/mc_test.amx -d3 '-;+' '-(+' MC_OPENMP=1
           test -f build/mc_test.amx
+
+      # M4: plugin server SampVoice rasmi yang tak diubah: SampVoice Plus dan keluarga 3.x (protokol yang server MALAYCITY guna);
+      # skrip dikompil dengan include asal 3.1
+      - name: SampVoice server plugins + mc_voice.pwn
+        if: ${{ matrix.phases == 'voice' }}
+        run: |
+          get() { curl -fsSL -o "$1.zip" "$2" && echo "$3  $1.zip" | sha256sum -c - && mkdir "$1" && unzip -q "$1.zip" -d "$1"; }
+          get plus https://github.com/Walter-Correa/SampVoice-Plus/releases/download/v1.8.1/SampVoice-Plus-Server-Linux.zip \
+            e79df7d032c3ceafe2308043ebc45ba3595d3c54f860fbe62853fc7c64afe576
+          get old3x https://github.com/AmyrAhmady/sampvoice/releases/download/v3.2.0-omp/sampvoice-linux.zip \
+            c67e1a035d4a37c1bf628b4ce837c8b765a73d469175fe3cfd4cd4209192a323
+          git clone -q --depth 1 --branch v3.1 https://github.com/CyberMor/sampvoice.git sampvoice31
+          PAWNCC=$(find pawn-tools -type f -name pawncc | head -1)
+          export LD_LIBRARY_PATH=$(dirname "$(find "$PWD/pawn-tools" -type f -name 'libpawnc.so' | head -1)")
+          "$PAWNCC" mc/samp/test/mc_voice.pwn -isampvoice31/server -ipawn-tools/samp-stdlib -ipawn-tools/pawn-stdlib -obuild/mc_voice.amx '-;+' '-(+'
+          test -f build/mc_voice.amx
 
       - name: open.mp server Linux x86 (latest release)
         run: |
@@ -147,7 +165,15 @@ jobs:
         env:
           PHASES: ${{ matrix.phases }}
         run: |
-          if [ "$PHASES" = connect ]; then tools/net_test/connect_test.sh; else tools/net_test/phase_test.sh $PHASES; fi
+          case "$PHASES" in
+            connect) tools/net_test/connect_test.sh ;;
+            voice)
+              failed=0
+              tools/net_test/voice_test.sh plus plus/components/sampvoice.so build/mc_voice.amx Server || failed=1
+              tools/net_test/voice_test.sh old3x old3x/sampvoice.so build/mc_voice.amx Server 3 || failed=1
+              exit $failed ;;
+            *) tools/net_test/phase_test.sh $PHASES ;;
+          esac
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -207,6 +233,12 @@ jobs:
           ./fuzz/stream_fuzz seeds_stream/* 2>&1 | tail -4
           ./fuzz/stream_fuzz -fork="$(nproc)" -max_len=65536 -timeout=20 -rss_limit_mb=1500 -max_total_time=60 \
             -artifact_prefix=problems/ corpus_stream seeds_stream 2>&1 | tail -20 | cut -c1-300
+
+      # M4: server voice jahat, teras SampVoice Plus sebenar (paket kawalan 222 + datagram suara rosak), kemudian suara sah mesti kedengaran
+      - name: Broken voice packets for 1 minute
+        run: |
+          set -o pipefail
+          CC=clang CXX=clang++ tools/voice_check/packets.sh fuzz_voice 60 2>&1 | tail -40 | cut -c1-300
 
       # mcui sebenar dalam Chrome: setiap mesej yang teras hantar tadi, dan teks HTML dalam setiap medan teksnya
       - name: Real UI page with every message of the test

@@ -139,7 +139,7 @@ set_target_properties(mc_raknet PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED
 file(GLOB MC_SAMP_SOURCES CONFIGURE_DEPENDS ${MC_SAMP}/core/*.cpp ${MC_SAMP}/game_mobile/*.cpp)
 add_library(mc_samp OBJECT ${MC_SAMP_SOURCES})
 target_include_directories(mc_samp PRIVATE ${GAME_INCLUDES} ${MC_SAMP}/include ${DOORS} ${SHARED}/include
-  ${MC_SAMP}/vendor/raknet ${MC_SAMP}/vendor/compat)
+  ${MC_SAMP}/vendor/raknet ${MC_SAMP}/vendor/compat ${MC_SAMP}/vendor/sampvoice/include ${MC_SAMP}/vendor/sampvoice/compat)
 target_compile_definitions(mc_samp PRIVATE ${GAME_DEFINES})
 target_compile_options(mc_samp PRIVATE ${GAME_FLAGS})
 
@@ -157,6 +157,33 @@ target_include_directories(mc_tls PRIVATE ${MC_SAMP}/vendor/mbedtls/include ${MC
 target_compile_options(mc_tls PRIVATE -w)
 set_target_properties(mc_tls PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
 
+# Voice chat (M4, tools/vendor/update_voice.sh): teras SampVoice Plus tak diubah (C++20, perlukan exception; core/voice.cpp panggil C
+# API dia), kodek opus dan pembuang bising mikrofon rnnoise. Nama compute_rnn ditukar macam CMake SampVoice Plus.
+set(MC_VENDOR ${MC_SAMP}/vendor)
+file(GLOB MC_VOICE_SOURCES CONFIGURE_DEPENDS ${MC_VENDOR}/sampvoice/src/*.cpp)
+add_library(mc_voice OBJECT ${MC_VOICE_SOURCES})
+target_include_directories(mc_voice PRIVATE ${MC_VENDOR}/sampvoice/include ${MC_VENDOR}/sampvoice/compat ${MC_VENDOR}/sampvoice/src
+  ${MC_VENDOR}/opus/include ${MC_VENDOR}/rnnoise/include)
+target_compile_options(mc_voice PRIVATE -w)
+target_compile_definitions(mc_voice PRIVATE rnnoise_init=mc_rnnoise_restart)  # sampvoice/compat/rnnoise_restart.c
+set_target_properties(mc_voice PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+file(GLOB_RECURSE MC_OPUS_SOURCES CONFIGURE_DEPENDS ${MC_VENDOR}/opus/*.c)
+add_library(mc_opus OBJECT ${MC_OPUS_SOURCES})
+target_include_directories(mc_opus PRIVATE ${MC_VENDOR}/opus ${MC_VENDOR}/opus/include ${MC_VENDOR}/opus/celt ${MC_VENDOR}/opus/silk
+  ${MC_VENDOR}/opus/silk/float)
+target_compile_definitions(mc_opus PRIVATE HAVE_CONFIG_H)
+target_compile_options(mc_opus PRIVATE -w)
+file(GLOB MC_RNNOISE_SOURCES CONFIGURE_DEPENDS ${MC_VENDOR}/rnnoise/src/*.c)
+list(FILTER MC_RNNOISE_SOURCES EXCLUDE REGEX "/denoise\\.c$")  # dimasukkan oleh rnnoise_restart.c
+add_library(mc_rnnoise OBJECT ${MC_RNNOISE_SOURCES} ${MC_VENDOR}/sampvoice/compat/rnnoise_restart.c)
+target_include_directories(mc_rnnoise PRIVATE ${MC_VENDOR}/rnnoise/include ${MC_VENDOR}/rnnoise/src)
+target_compile_definitions(mc_rnnoise PRIVATE compute_rnn=svplus_rnnoise_compute_rnn _USE_MATH_DEFINES)
+target_compile_options(mc_rnnoise PRIVATE -w)
+foreach(t mc_opus mc_rnnoise)
+  set_target_properties(${t} PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+endforeach()
+
 set(MC_ENGINE_OBJECTS
   $<TARGET_OBJECTS:gtasa_game> $<TARGET_OBJECTS:gtasa_thirdparty> $<TARGET_OBJECTS:openal_sdl> $<TARGET_OBJECTS:mc_shared>
-  $<TARGET_OBJECTS:mc_samp> $<TARGET_OBJECTS:mc_raknet> $<TARGET_OBJECTS:mc_vorbis> $<TARGET_OBJECTS:mc_tls>)
+  $<TARGET_OBJECTS:mc_samp> $<TARGET_OBJECTS:mc_raknet> $<TARGET_OBJECTS:mc_vorbis> $<TARGET_OBJECTS:mc_tls>
+  $<TARGET_OBJECTS:mc_voice> $<TARGET_OBJECTS:mc_opus> $<TARGET_OBJECTS:mc_rnnoise>)

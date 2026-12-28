@@ -3576,6 +3576,14 @@ bool remote_head(uint16_t id, float pos[3])
     return true;
 }
 
+bool voice_player(uint16_t id, float pos[3])  // M4
+{
+    if (!remote_head(id, pos))
+        return false;
+    pos[2] -= 0.7f;
+    return true;
+}
+
 bool vehicle_point(uint16_t id, const float offset[3], float pos[3])
 {
     if (id >= 2000 || !Vehicles[id].exists)

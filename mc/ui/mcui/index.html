@@ -171,6 +171,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;heigh
 #isl .wv i:nth-child(5){height:12px;animation-delay:-.45s}
 @keyframes wv{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
 #isl .ch{height:17px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.12);font-size:10px;display:flex;align-items:center;flex:none}
+#isl .ch.cut{display:block;flex:0 1 auto;min-width:34px;line-height:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #isl .av{width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#FF8AD8,#FF2E4D);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;flex:none}
 #isl .rp{height:18px;padding:0 9px;border-radius:999px;background:var(--red);font-size:10.5px;font-weight:800;display:flex;align-items:center;flex:none}
 #isl .sub{color:var(--grey);font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:0;margin:0;letter-spacing:0;font-size:inherit}
@@ -2024,8 +2025,9 @@ function islandBody(){
   if(S.netDown)return S.netKind===2?'<span class="spin"></span><span>Server restarting…</span>':'<span class="spin"></span><span>Reconnecting…</span>';
   if(S.mic.st===2){var s=Math.max(0,Math.floor((Date.now()-S.mic.t0)/1000));return '<span class="dot"></span>'+wave('r')+'<span>Mic Locked</span><span class="sub">· '+Math.floor(s/60)+':'+('0'+s%60).slice(-2)+'</span>'}
   if(S.spk.length){
-    var p=S.spk[0],tag=p[2]?'<span class="ch" style="'+(p[3]?'color:#'+p[3]:'')+'">'+esc(p[2])+'</span>':'';
-    return wave(p[3]?'b':'')+'<span>'+esc(p[1])+'</span><span class="sub" style="font-size:10.5px">ID '+p[0]+'</span>'+tag+(S.spk.length>1?'<span class="ch">+'+(S.spk.length-1)+'</span>':'');
+    // nama saluran ikut skrip server (boleh panjang): ia sahaja yang dipotong, ID dan "+2" kekal nampak
+    var p=S.spk[0],tag=p[2]?'<span class="ch cut" style="'+(p[3]?'color:#'+p[3]:'')+'">'+esc(p[2])+'</span>':'';
+    return wave(p[3]?'b':'')+'<span>'+esc(p[1])+'</span><span class="sub" style="font-size:10.5px;flex:none">ID '+p[0]+'</span>'+tag+(S.spk.length>1?'<span class="ch">+'+(S.spk.length-1)+'</span>':'');
   }
   return null;
 }

@@ -34,6 +34,7 @@ static SDL_atomic_t sdl_peak;          /* sampel paling kuat sejak status lepas,
 static SDL_atomic_t sdl_paused;          /* game jeda (PauseOpenSLES 1) */
 static SDL_atomic_t sdl_first_mix;
 static volatile SDL_AudioDeviceID sdl_active_id;
+static void *sdl_mixer;                /* mc_audio_mixer: suara pemain SA-MP */
 
 static void audio_log(const char *fmt, ...) PRINTF_STYLE(1, 2);
 static void audio_log(const char *fmt, ...)
@@ -71,7 +72,11 @@ static void SDLCALL sdl_callback(void *userdata, Uint8 *stream, int len)
     const Sint16 *samples = (const Sint16*)stream;
     int i, n = len / (int)sizeof(Sint16), peak = 0;
 
+    mc_audio_mixer mixer = (mc_audio_mixer)SDL_AtomicGetPtr(&sdl_mixer);
+
     aluMixData(device, stream, len / data->frameSize);
+    if(mixer)
+        mixer((short*)stream, len / (int)data->frameSize, (int)device->Frequency);
 
     for(i = 0;i < n;i++)
     {
@@ -270,6 +275,11 @@ void mc_audio_setup(void)
     else
         audio_log("audio: SDL audio ready, driver %s",
                   SDL_GetCurrentAudioDriver() ? SDL_GetCurrentAudioDriver() : "?");
+}
+
+void mc_audio_set_mixer(mc_audio_mixer mix)
+{
+    SDL_AtomicSetPtr(&sdl_mixer, (void*)mix);
 }
 
 void mc_audio_status(char *buf, size_t size)

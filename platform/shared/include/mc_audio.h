@@ -17,6 +17,11 @@ void mc_audio_setup(void);
 // puncak bermula semula selepas setiap panggilan.
 void mc_audio_status(char *buf, size_t size);
 
+// Bunyi tambahan atas bunyi game (voice chat SA-MP): dipanggil thread bunyi selepas OpenAL siap campur, sebelum penimbal ke SDL.
+// stereo = penimbal 16-bit yang sama (tambah, jangan ganti), rate = kadar peranti OpenAL (44100). NULL = tiada.
+typedef void (*mc_audio_mixer)(short *stereo, int frames, int rate);
+void mc_audio_set_mixer(mc_audio_mixer mix);
+
 // helpers.c OpenAL Soft (patch War Drum) salin log ke __android_log_print; config.h alih ke sini.
 void mc_audio_android_log(int prio, const char *tag, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
 

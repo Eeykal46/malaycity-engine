@@ -66,6 +66,10 @@ SEATS = [["gp", {"id": 25, "n": "Police Maverick", "s": 3, "f": 2, "d": 1, "t": 
 NOTE = [["note_srv", json.dumps({"k": "info", "t": "Now playing: The Very Long Orchestra Name - A Song Title That Never Ends (Extended Live Mix)",
                                  "s": "Radio Suara Malaysia FM", "ms": 600000})]]
 
+# M4: siapa sedang bercakap (voice chat); nama pemain paling panjang, nama saluran yang skrip server boleh beri
+VOICE = [["spk", [[1003, "WWWW_Ahmad_Zaki_Harimau1", "Police radio channel 12 (San Fierro)", "3355FF"], [7, "Siti", "Near", "FF0000"],
+                  [9, "Budi", "Near", "FF0000"]]]]
+
 # nama -> (acara, skrip selepas acara atau "")
 STATES = {
     "loading": ([["ld", {"p": 0.62, "samp": 1}]], ""),
@@ -78,6 +82,7 @@ STATES = {
     "input": (CONNECTED + [["dlg", NAME]], ""),
     "play": (PLAY, ""),
     "play_notice": (PLAY + NOTE, ""),
+    "voice": (PLAY + VOICE, ""),
     "keys_open": (PLAY + [["sa", {"f": "PUT PHONE AWAY", "use": "SMOKE"}], ["tds", 1]], ""),
     "vehicle_seats": (PLAY + SEATS, ""),
     "server_menu": (PLAY + [["menu", MENU]], ""),

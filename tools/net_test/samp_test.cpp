@@ -48,6 +48,8 @@
 //        1.5 s: paket 204), menurow:<baris> / menuexit (jawab menu server terakhir macam mcui)
 //        S19: type:<teks> (taip dalam bar chat, '_' = ruang), pause:<saat> (tiada frame: macam menu jeda, pemain lain nampak
 //        ikon AFK), hitobj:<model> (tembakan kita kena objek server pertama dengan model tu: 206 jenis 3)
+//        M4: talk:<kekunci>:<saat> (tahan kekunci voice, contoh talk:66:4 = B), voicedevice:0 / :1 (peranti bunyi berhenti / jalan)
+//   mic:<nada> (M4): telefon ni ada mikrofon, bunyinya nada tu (Hz); tiada mic: = dengar sahaja
 //   cfg:<kunci=nilai> (S20): baris SAMP/sa-mp.cfg yang sudah ada sebelum app dibuka (tiada cfg: = fail belum wujud)
 //   semakan S3: line:<a>|<b>|... (satu baris log mengandungi semua bahagian) | count:<n>:<teks> (n baris log)
 //   semakan S9c: none:<a>|<b>|... (TIADA baris log yang mengandungi semua bahagian, contoh mesej untuk pemain lain)
@@ -75,6 +77,7 @@
 #include "../../mc/samp/core/world_bounds.h"
 #include "../../mc/samp/core/object_edit.h"
 #include "../../mc/samp/core/pickups.h"
+#include "../../mc/samp/core/voice.h"
 
 #include <algorithm>
 #include <chrono>
@@ -107,6 +110,8 @@ void fake_driver_driveby(bool left);        // fake_game.cpp (S9d: pencetus "dri
 void fake_vehicle_action(const char *action);  // fake_game.cpp (S6a: enter / exit / drive, S7a: crash, S7b: push, S8a: modshop)
 void fake_menu(bool open);                  // fake_sound.cpp (S17: pencetus "menu:1" / "menu:0")
 void fake_radio_volume(float volume);       // fake_sound.cpp (S17: pencetus "radio:<peratus>")
+void fake_microphone(double tone);          // fake_sound.cpp (M4: arg "mic:<nada>")
+void fake_voice_device(bool on);            // fake_sound.cpp (M4: pencetus "voicedevice:0" / "voicedevice:1")
 // S4: folder data = /tmp/mc_samp_test/<nama bot>/ (fail /save /rs; S9c fon SAMP/fonts/gtaweap3.ttf palsu dari CI)
 std::string DataFolder;
 
@@ -474,8 +479,41 @@ void debug_labels(const std::vector<mcsamp::LabelSpot> &spots)
     }
 }
 
+// M4: kekunci voice yang sedang ditahan
+struct HeldKey
+{
+    int key;
+    double until;
+};
+std::vector<HeldKey> HeldKeys;
+
+void hold_voice_key(const std::string &spec)
+{
+    int key = 0;
+    double length = 0.0;
+    if (sscanf(spec.c_str(), "%d:%lf", &key, &length) != 2)
+        return;
+    char line[64];
+    snprintf(line, sizeof(line), "BOT talks at %.3f",
+             std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count());
+    record(line);
+    mcsamp::voice_key((uint8_t)key, true);
+    HeldKeys.push_back({key, seconds() + length});
+}
+
+void release_voice_keys()
+{
+    for (size_t i = HeldKeys.size(); i-- > 0;)
+        if (seconds() >= HeldKeys[i].until)
+        {
+            mcsamp::voice_key((uint8_t)HeldKeys[i].key, false);
+            HeldKeys.erase(HeldKeys.begin() + (std::ptrdiff_t)i);
+        }
+}
+
 void run_triggers()
 {
+    release_voice_keys();
     for (Trigger &t : Triggers)
     {
         if (t.fired)
@@ -564,6 +602,10 @@ void run_triggers()
             record("BOT waypoint on the pause map at " + t.action.substr(9));
             mcsamp::map_clicked(x, y);
         }
+        else if (t.action.compare(0, 5, "talk:") == 0)
+            hold_voice_key(t.action.substr(5));
+        else if (t.action.compare(0, 12, "voicedevice:") == 0)
+            fake_voice_device(t.action[12] == '1');
         else if (t.action == "menu:1" || t.action == "menu:0")
             fake_menu(t.action == "menu:1");
         else if (t.action.compare(0, 5, "type:") == 0)
@@ -931,6 +973,9 @@ int main(int argc, char **argv)
                 fprintf(f, "%s\r\n", argv[i] + 4);
                 fclose(f);
             }
+    for (int i = 5; i < argc; i++)
+        if (!strncmp(argv[i], "mic:", 4))
+            fake_microphone(atof(argv[i] + 4));
     mc_samp_setup(1, argv[3]);
     if (!strcmp(argv[1], "lan"))
         mc_samp_server_lan(atoi(argv[2]), "0.3.7");
@@ -999,7 +1044,7 @@ int main(int argc, char **argv)
     {
         if (!strcmp(argv[i], "bot") || !strcmp(argv[i], "bot_spawn") || !strcmp(argv[i], "walk") ||
             !strncmp(argv[i], "say:", 4) || !strncmp(argv[i], "cmd:", 4) || !strncmp(argv[i], "wait:", 5) ||
-            !strncmp(argv[i], "on:", 3) || !strncmp(argv[i], "cfg:", 4))
+            !strncmp(argv[i], "on:", 3) || !strncmp(argv[i], "cfg:", 4) || !strncmp(argv[i], "mic:", 4))
             continue;
         const bool ok = check(argv[i]);
         printf("CHECK %-24s %s\n", argv[i], ok ? "PASS" : "FAIL");

@@ -16,6 +16,7 @@
 #include "object_edit.h"
 #include "seat_panel.h"
 #include "textdraws.h"
+#include "voice.h"
 
 #include <atomic>
 #include <cstdarg>
@@ -275,6 +276,7 @@ void process_ui()
             object_edit_resend_ui();  // S13: bar editor objek + mod pilih objek
             menus_resend_ui();        // S18b: menu server yang sedang dipapar
             client_settings_send_ui();  // S19b + S20: rupa log chat
+            voice_resend_ui();          // M4: siapa sedang bercakap
         }
         else if (m.ev == "sb_open" || m.ev == "sb_close")
             scoreboard(m.ev == "sb_open");  // senarai pemain + skor/ping (RPC 155) bila papan skor terbuka

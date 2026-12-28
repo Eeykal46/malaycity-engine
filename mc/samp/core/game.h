@@ -820,6 +820,16 @@ void audio_out_play();
 void audio_out_volume(float gain);
 void audio_out_close();     // senyap terus, sumber + penimbal dibuang
 
+// ---- M4 voice chat (teras voice.cpp + voice_sound.cpp; jambatan voice_gta.cpp)
+typedef void (*SoundMixer)(int16_t *stereo, int frames, int rate);
+void voice_output(SoundMixer mix);  // thread bunyi panggil mix selepas bunyi game dicampur, sebelum dihantar ke peranti
+bool voice_player(uint16_t id, float pos[3]);  // ped pemain lain (tengah badan, juga dalam kenderaan), false = luar strim
+// Mikrofon, 48000 Hz mono 16-bit. Semua dari satu thread (thread bunyi teras voice), bukan thread game.
+bool microphone_present();  // ada mikrofon dan pemain benarkan. false = dengar sahaja
+bool microphone_start();
+int microphone_read(int16_t *samples, int most);  // berapa sampel dibaca, 0 = belum ada, -1 = peranti terputus
+void microphone_stop();
+
 // ---- S18a aktor server (teras actors.cpp; jambatan actor_gta.cpp): ped GTA biasa tanpa akal, macam SA-MP PC
 struct ActorInfo
 {

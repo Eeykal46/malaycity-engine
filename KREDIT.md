@@ -19,6 +19,11 @@
 - **Lagu `https://` (23 Dis 2026):** **Mbed TLS** 4.1.2 + TF-PSA-Crypto (The Mbed TLS Contributors, Apache-2.0 atau GPL-2.0-or-later,
   `LICENSE` disertakan, kod tak diubah) dalam `mc/samp/vendor/mbedtls/`; senarai akar sijil **Mozilla** (MPL-2.0, dari pakej
   Python `certifi`) dalam `mc/ui/mcui/ca/cacert.pem`.
+- **Voice chat SA-MP (28 Dis 2026):** teras client **SampVoice Plus** 1.8.1 ([Walter-Correa](https://github.com/Walter-Correa/SampVoice-Plus),
+  MPL-2.0, `LICENSE` disertakan, kod tak diubah, header lesen kekal) dalam `mc/samp/vendor/sampvoice/`; protokol dan plugin asal **SampVoice**
+  oleh [CyberMor](https://github.com/CyberMor/sampvoice) (MIT). Kodek **opus** 1.5.2 (Xiph.Org, Skype, Octasic dan lain-lain, BSD) dalam
+  `mc/samp/vendor/opus/`, pembuang bising **RNNoise** (Jean-Marc Valin, Mozilla, Xiph.Org, BSD) dalam `mc/samp/vendor/rnnoise/`. BASS
+  (Un4seen, berlesen) tak dipakai: bunyi suara dicampur oleh kod sendiri (`mc/samp/core/voice_sound.cpp`).
 - **Bakal ditambah:** ANGLE (BSD).
 - **SA-MP:** protokol dan client asal milik pasukan SA-MP. Kod client dalam `mc/samp/` disalin dari client Android MALAYCITY.
 

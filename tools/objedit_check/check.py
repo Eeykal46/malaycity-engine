@@ -19,7 +19,8 @@ from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 W, H, SCALE = 844, 390, 3
-INCLUDES = ["-Imc/samp/include", "-Imc/samp/core", "-Imc/samp/vendor/raknet", "-Imc/samp/vendor/compat"]
+INCLUDES = ["-Imc/samp/include", "-Imc/samp/core", "-Imc/samp/vendor/raknet", "-Imc/samp/vendor/compat",
+            "-Imc/samp/vendor/sampvoice/include", "-Imc/samp/vendor/sampvoice/compat"]
 
 # keadaan demo: mod kod, paksi aktif, jejari model (kotak 1.2 m, topi 0.24 m)
 STATES = [(0, 0, 1.04), (1, 2, 1.04), (2, 2, 0.24)]
@@ -32,7 +33,8 @@ def build(out, objects):
     binary = os.path.join(out, "objedit_check")
     build_dir = os.path.join(out, "o")
     os.makedirs(build_dir, exist_ok=True)
-    sources = [ROOT / "tools/objedit_check/objedit_check.cpp", ROOT / "tools/net_test/fake_game.cpp"]
+    sources = [ROOT / "tools/objedit_check/objedit_check.cpp", ROOT / "tools/net_test/fake_game.cpp",
+               ROOT / "tools/fuzz_check/voice_off.cpp"]
     sources += sorted((ROOT / "mc/samp/core").glob("*.cpp"))
     links = []
     if objects:

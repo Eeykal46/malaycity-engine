@@ -2,15 +2,23 @@
 // Bunyi olok-olok S17 untuk ujian tanpa GTA (game.h bahagian S17a + S17b): setiap arahan dilog "FAKE ...". Keluaran audio
 // stream = giliran penimbal yang dimainkan ikut jam sebenar (macam OpenAL); nada, kuat dan panjang bunyi diukur dari
 // sampel, jadi ujian boleh semak lagu yang betul sampai ("FAKE audio heard 5.0 s: tone 440 Hz").
+// M4 voice chat: peranti bunyi palsu (44100 Hz, 2048 sampel sekali, macam telefon) tarik campuran suara ikut jam sebenar; setiap kali
+// suara berhenti dilog berapa lama, nada apa, dari mana dan berapa kali terputus ("FAKE voice heard 3.0 s: 440 Hz 99%, from the left").
+// Mikrofon palsu (arg samp_test "mic:<nada>") = nada tu, ikut jam sebenar dari saat mikrofon dihidupkan.
 #include "mc_samp.h"
 
 #include "../../mc/samp/core/game.h"
 
+#include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <string>
+#include <thread>
+#include <vector>
 
 namespace
 {
@@ -77,12 +85,183 @@ void advance()
         A.sum = 0.0;
     }
 }
+
+// ---- M4: peranti bunyi yang mendengar voice chat
+constexpr int VoiceRate = 44100, VoiceFrames = 2048, VoiceStep = 441;  // diukur setiap 10 ms
+constexpr double VoiceTones[] = {440.0, 660.0, 880.0};                 // nada bot ujian
+constexpr double Silence = 60.0;                                      // RMS di bawah ni = senyap
+constexpr int EndSteps = 60;                                          // 0.6 s senyap = cakap dah habis
+
+struct Listener
+{
+    std::vector<double> mono;  // sampel sepanjang satu cakap (kiri + kanan)
+    std::vector<double> left, right;  // tenaga setiap 10 ms
+    int quiet = 0, gaps = 0, longest = 0;
+
+    // kuat kiri + kanan (peratus) sepanjang satu bahagian cakap; pulang -1 kiri, 0 tengah, 1 kanan
+    int side(size_t from, size_t to, int *percent = nullptr) const
+    {
+        double l = 0.0, r = 0.0;
+        for (size_t i = from; i < to; ++i)
+        {
+            l += left[i];
+            r += right[i];
+        }
+        l = std::sqrt(l / (double)((to - from) * VoiceStep));
+        r = std::sqrt(r / (double)((to - from) * VoiceStep));
+        if (percent)
+        {
+            percent[0] = (int)std::lround(l / 327.67);
+            percent[1] = (int)std::lround(r / 327.67);
+        }
+        const double balance = (r - l) / (r + l + 1e-9);
+        return balance < -0.1 ? -1 : balance > 0.1 ? 1 : 0;
+    }
+
+    void end()
+    {
+        const size_t n = mono.size() - (size_t)quiet * VoiceStep;
+        double total = 1e-9;
+        for (size_t i = 0; i < n; ++i)
+            total += mono[i] * mono[i];
+        std::string tones;
+        for (double hz : VoiceTones)
+        {
+            // tenaga nada, diukur setiap 100 ms supaya fasa yang melompat (paket hilang) tak menghapuskan kiraan
+            double energy = 0.0;
+            for (size_t at = 0; at + 4410 <= n; at += 4410)
+            {
+                double re = 0.0, im = 0.0;
+                for (size_t i = 0; i < 4410; ++i)
+                {
+                    const double a = 2.0 * M_PI * hz * (double)i / VoiceRate;
+                    re += mono[at + i] * std::cos(a);
+                    im += mono[at + i] * std::sin(a);
+                }
+                energy += 2.0 * (re * re + im * im) / 4410.0;
+            }
+            if (energy > 0.03 * total)
+            {
+                char t[40];
+                snprintf(t, sizeof(t), " %d Hz %d%%,", (int)hz, (int)std::lround(100.0 * energy / total));
+                tones += t;
+            }
+        }
+        const size_t used = left.size() - (size_t)quiet;
+        static const char *const Sides[] = {"from the left", "in the middle", "from the right"};
+        int percent[2];
+        const int all = side(0, used, percent), first = side(0, used / 4 + 1), last = side(used - used / 4 - 1, used);
+        mc_samp_log("FAKE voice heard %.1f s:%s %s, level %d%% left %d%% right, %d gaps (longest %d ms)", (double)used * 0.01,
+                    tones.empty() ? " NO TEST TONE," : tones.c_str(), first < 0 && last > 0 ? "moving from left to right" : Sides[all + 1], percent[0],
+                    percent[1], gaps, longest * 10);
+        *this = Listener();
+    }
+
+    void step(const int16_t *s)
+    {
+        double l = 0.0, r = 0.0;
+        for (int i = 0; i < VoiceStep; ++i)
+        {
+            l += (double)s[i * 2] * s[i * 2];
+            r += (double)s[i * 2 + 1] * s[i * 2 + 1];
+        }
+        const bool sound = std::sqrt(std::max(l, r) / VoiceStep) > Silence;
+        if (left.empty())
+        {
+            if (!sound)
+                return;
+            // jam mesin: beza dengan "BOT talks at" client lain = lewat dari mulut ke telinga (+ penimbal peranti, ~46 ms)
+            mc_samp_log("FAKE voice starts at %.3f", seconds());
+        }
+        left.push_back(l);
+        right.push_back(r);
+        for (int i = 0; i < VoiceStep; ++i)
+            mono.push_back((s[i * 2] + s[i * 2 + 1]) / 2.0);
+        if (!sound)
+        {
+            if (++quiet == EndSteps)
+                end();
+            return;
+        }
+        if (quiet)
+        {
+            ++gaps;
+            longest = std::max(longest, quiet);
+        }
+        quiet = 0;
+    }
+};
+std::atomic<double> MicrophoneTone{0.0};  // 0 = telefon tiada mikrofon
+struct
+{
+    double started = -1.0;  // -1 = mati
+    int64_t given = 0;
+} Microphone;
+
+std::atomic<mcsamp::game::SoundMixer> Mixer{nullptr};
+std::atomic<bool> VoiceDeviceOff{false};
+
+void voice_device()
+{
+    Listener listener;  // milik thread ni, yang tak pernah tamat
+    std::vector<int16_t> samples;
+    int16_t buffer[VoiceFrames * 2];
+    auto due = std::chrono::steady_clock::now();
+    for (;;)
+    {
+        due += std::chrono::nanoseconds(1000000000LL * VoiceFrames / VoiceRate);
+        std::this_thread::sleep_until(due);
+        if (VoiceDeviceOff)
+            continue;
+        std::memset(buffer, 0, sizeof(buffer));
+        Mixer.load()(buffer, VoiceFrames, VoiceRate);
+        samples.insert(samples.end(), buffer, buffer + VoiceFrames * 2);
+        size_t at = 0;
+        for (; at + VoiceStep * 2 <= samples.size(); at += VoiceStep * 2)
+            listener.step(&samples[at]);
+        samples.erase(samples.begin(), samples.begin() + (std::ptrdiff_t)at);
+    }
+}
 }  // namespace
 
 namespace mcsamp
 {
 namespace game
 {
+void voice_output(SoundMixer mix)
+{
+    if (!Mixer.exchange(mix))
+        std::thread(voice_device).detach();
+}
+
+bool microphone_present()
+{
+    return MicrophoneTone > 0.0;
+}
+
+bool microphone_start()
+{
+    Microphone.started = seconds();
+    Microphone.given = 0;
+    mc_samp_log("FAKE microphone on");
+    return true;
+}
+
+int microphone_read(int16_t *samples, int most)
+{
+    const int64_t due = (int64_t)((seconds() - Microphone.started) * 48000.0) - Microphone.given;
+    const int n = (int)std::min<int64_t>(due, most);
+    for (int i = 0; i < n; ++i)
+        samples[i] = (int16_t)std::lround(12000.0 * std::sin(2.0 * M_PI * MicrophoneTone * (double)(Microphone.given + i) / 48000.0));
+    Microphone.given += n;
+    return n;
+}
+
+void microphone_stop()
+{
+    mc_samp_log("FAKE microphone off after %.1f s", seconds() - Microphone.started);
+}
+
 void sound_at(int32_t id, float x, float y, float z)
 {
     mc_samp_log("FAKE sound %d at (%.1f, %.1f, %.1f)", (int)id, x, y, z);
@@ -251,6 +430,17 @@ void fake_radio_volume(float volume)
 {
     Radio = volume;
     mc_samp_log("FAKE radio volume %.2f", (double)volume);
+}
+
+void fake_microphone(double tone)
+{
+    MicrophoneTone = tone;
+}
+
+void fake_voice_device(bool on)  // M4: peranti bunyi telefon berhenti (app di latar)
+{
+    VoiceDeviceOff = !on;
+    mc_samp_log("FAKE sound device %s", on ? "running" : "stopped");
 }
 
 double fake_audio_heard()

@@ -29,6 +29,7 @@ jobs:
           tar xzf pawnc.tar.gz
           git clone -q --depth 1 https://github.com/pawn-lang/samp-stdlib.git samp-stdlib
           git clone -q --depth 1 https://github.com/pawn-lang/pawn-stdlib.git pawn-stdlib
+          git clone -q --depth 1 --branch v3.1 https://github.com/CyberMor/sampvoice.git sampvoice31  # mc_voice.pwn (M4)
           PAWNCC=$(find "$PWD" -type f -name pawncc | head -1)
           LIBPAWNC=$(find "$PWD" -type f -name 'libpawnc.so' | head -1)
           test -n "$PAWNCC" && test -n "$LIBPAWNC"
@@ -36,6 +37,7 @@ jobs:
           echo "LD_LIBRARY_PATH=$(dirname "$LIBPAWNC")" >> "$GITHUB_ENV"
           echo "INC_SAMP=$PWD/samp-stdlib" >> "$GITHUB_ENV"
           echo "INC_PAWN=$PWD/pawn-stdlib" >> "$GITHUB_ENV"
+          echo "INC_VOICE=$PWD/sampvoice31/server" >> "$GITHUB_ENV"
 
       - name: Compile mc/samp/test/*.pwn
         run: |
@@ -46,7 +48,7 @@ jobs:
             name=$(basename "${f%.pwn}")
             echo "== $f"
             # -d3 maklumat debug (crashdetect), -;+ titik koma wajib, -(+ kurungan wajib
-            if ! "$PAWNCC" "$f" -i"$INC_SAMP" -i"$INC_PAWN" -o"amx/$name.amx" -d3 '-;+' '-(+' 2>&1 | tee "amx/$name.log"; then
+            if ! "$PAWNCC" "$f" -i"$INC_SAMP" -i"$INC_PAWN" -i"$INC_VOICE" -o"amx/$name.amx" -d3 '-;+' '-(+' 2>&1 | tee "amx/$name.log"; then
               status=1
             fi
             test -f "amx/$name.amx" || status=1

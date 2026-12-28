@@ -45,6 +45,7 @@
 #include "samp_core.h"
 #include "sync_report.h"
 #include "text.h"
+#include "voice.h"
 #include "world_bounds.h"
 
 #include "BitStream.h"
@@ -300,7 +301,10 @@ void set_state(State new_state, const char *reason)
     if (connected_now)
         BanRetries = 0;
     if (!joined())
+    {
         probe_end();
+        voice_disconnected();  // M4: aliran suara dibuang; server hantar semula selepas sambung
+    }
     if (was_connected == connected_now)
         return;
     // pulau mcui: putus (0) / server mula semula (2) / disambung semula (1), hanya selepas pernah bersambung
@@ -428,6 +432,12 @@ void on_connected_packet(Packet *p)
     bsj.Write(AuthBs, auth_length);
     bsj.Write(version_length);
     bsj.Write(Server.version.c_str(), version_length);
+    {
+        in_addr address;
+        std::lock_guard<std::mutex> k(IpLock);
+        if (inet_pton(AF_INET, IpServer.c_str(), &address) == 1)
+            voice_join(bsj, address.s_addr, (uint16_t)Server.port);  // M4: tanda SampVoice (server tanpa plugin abaikan)
+    }
     Client->RPC(&RPC_ClientJoin, &bsj, HIGH_PRIORITY, RELIABLE, 0, false, UNASSIGNED_NETWORK_ID, nullptr);
     mc_samp_log("RakNet connected (slot %u): ClientJoin sent (netgame %d, client \"%s\", name \"%s\")",
                 (unsigned)slot, (int)NetgameVersion, Server.version.c_str(), MyName);
@@ -554,7 +564,7 @@ void receive_packets()
     {
         const uint8_t id = packet_id(p);
         // pengesan crash: paket sync server -> client = [u8 id][u16 id pemain]... (bukan 205 stats / 208 penanda)
-        const bool sync = id >= 200 && id != 205 && id != 208 && p->length >= 3 && p->data[0] == id;
+        const bool sync = id >= 200 && id <= 212 && id != 205 && id != 208 && p->length >= 3 && p->data[0] == id;
         trace_packet(id, sync ? (uint16_t)(p->data[1] | (p->data[2] << 8)) : (uint16_t)0xFFFF);
         if (sync)
             sync_report_received(id, now_ms());
@@ -608,6 +618,9 @@ void receive_packets()
             mc_samp_log("RakNet: failed to start encryption");
             break;
         case ID_RECEIVED_STATIC_DATA:  // RakNet sendiri: data statik server (SA-MP tak guna)
+            break;
+        case VoicePacket:
+            voice_packet(p->data, p->length);
             break;
         default:
             if (remote_players_packet(p))  // S3: on-foot 207, blip 208
@@ -1046,6 +1059,8 @@ void network_process()
     trace_stage("network: receive (RPC / packet handlers)");
     receive_packets();
     probe_process(now);
+    trace_stage("voice chat (M4)");
+    voice_process(now);
     trace_stage("network: after receive");
     if (Current == State::LanSearch)
     {

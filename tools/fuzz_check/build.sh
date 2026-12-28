@@ -15,7 +15,8 @@ MODE=${2:-fuzz}
 [ -n "$OUT" ] || { echo "usage: build.sh <build folder> [replay]"; exit 2; }
 mkdir -p "$OUT/obj"
 FLAGS="-std=gnu++17 -O1 -g -fno-omit-frame-pointer -funsigned-char -DNDEBUG -Imc/samp/include -Imc/samp/core
-  -isystem mc/samp/vendor/raknet -isystem mc/samp/vendor/compat"
+  -isystem mc/samp/vendor/raknet -isystem mc/samp/vendor/compat -isystem mc/samp/vendor/sampvoice/include
+  -isystem mc/samp/vendor/sampvoice/compat"
 UB="-fsanitize=undefined,float-cast-overflow -fno-sanitize-recover=all -fno-sanitize=vptr"
 if [ "$MODE" = replay ]; then
   CC=gcc
@@ -33,7 +34,7 @@ export CXX FLAGS UB ASAN OUT
 # RakNet: BitStream + pembahagian memori dengan AddressSanitizer sahaja (kod luar, UB lama dia bukan urusan kita)
 ls mc/samp/vendor/raknet/*.cpp mc/samp/vendor/raknet/SAMP/*.cpp | grep -v "/RakNetworkFactory.cpp" |
   xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS $ASAN -w -c "{}" -o "$OUT/obj/rk_$(basename "{}" .cpp).o"'
-ls mc/samp/core/*.cpp tools/net_test/fake_*.cpp tools/fuzz_check/fuzz_check.cpp |
+ls mc/samp/core/*.cpp tools/net_test/fake_*.cpp tools/fuzz_check/fuzz_check.cpp tools/fuzz_check/voice_off.cpp |
   xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS $ASAN $UB -w -c "{}" -o "$OUT/obj/mc_$(basename "{}" .cpp).o"'
 # Ogg Vorbis: tanpa semakan CRC halaman, supaya data rosak sampai ke penyahkod. shift-base tak disemak: floor1.c (kod Xiph,
 # tak diubah) geser nombor negatif ke kiri bila data rosak. C kata tak tertakrif, tapi clang + gcc buat x 2 biasa, dan

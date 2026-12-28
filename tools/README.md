@@ -87,6 +87,9 @@ Skrip build, semak data, salin upstream.
   **`PHONE_MATH=1` (folder build lain): matematik telefon.** `-O2`, darab-campur bercantum dan `-ffinite-math-only` untuk kod GTA macam build iOS: pembundaran dan
   cara "bukan nombor" merebak sama macam di telefon, `-O0` sorokkan. `MC_TRAP=1 monkey_check <benih>` senaraikan setiap kiraan GTA yang hasilnya bukan
   nombor (yang dibuat awal oleh compiler dan dibuang pun keluar, jadi semak nilainya dulu).
+- `voice_check/voice_check.cpp`: pencampur suara voice chat M4 (`mc/samp/core/voice_sound.cpp`): nada, kuat, kiri / kanan, kelajuan, tiada bunyi "tik", thread. Dijalankan oleh `offline_checks.sh`.
+  `voice_check/packets.sh <folder> <saat>` = server voice jahat atas teras SampVoice Plus sebenar (paket 222 + datagram suara rosak, AddressSanitizer; `SANITIZE=thread` = pengesan thread). CI kerja "fuzz".
+- `net_test/voice_test.sh`: voice chat hujung ke hujung, plugin SampVoice sebenar + dua client (satu bercakap ke mikrofon palsu, satu mendengar lewat peranti bunyi palsu yang mengukur). CI kumpulan "M4 voice".
 - `resume_check/`: app ditinggalkan dan dibuka semula (jam dilompat): semak server, tahan RPC, sambung semula. Dijalankan oleh `offline_checks.sh`.
 - `layout_check/layout_check.py <folder> [--sheets]`: **layout ikut skrin masing-masing** (arahan user 23 Dis 2026). mcui sebenar (16
   keadaan, `states.py`) + launcher sebenar (8 skrin) dalam Chrome pada 31 saiz (`screens.py`: iPhone SE sampai Pro Max, Android, iPad,

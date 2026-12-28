@@ -26,7 +26,7 @@ libGTASA Android, dibaca terus, tak diubah) + backend keluaran SDL2 kita.
 | `openal_sdl.c` | Unity build macam `Code/Android/OpenALSoftInt.c` asal: sumber dan susunan sama, tanpa backend Android (OpenSL, AudioTrack). |
 | `alc_sdl.c` | Backend SDL (dimasukkan dalam `openal_sdl.c`). Format sama dengan OpenSL Android: 44100 Hz, stereo, 16-bit, 2 x 2048 sampel. `PauseOpenSLES` (game jeda bila app ke latar belakang) jeda peranti SDL. |
 | `config.h` | `config.h` OpenAL Soft untuk platform SDL (asal: config Android): backend SDL dalam slot `core`, saiz `long` ikut sasaran. |
-| `../include/mc_audio.h` | Antara muka dengan platform: `mc_audio_setup`, `mc_audio_status` (baris status log), dan yang platform sediakan: `mc_audio_log`, `mc_audio_device_opened`. |
+| `../include/mc_audio.h` | Antara muka dengan platform: `mc_audio_setup`, `mc_audio_status` (baris status log), dan yang platform sediakan: `mc_audio_log`, `mc_audio_device_opened`. `mc_audio_set_mixer`: bunyi tambahan atas campuran game (suara voice chat, `mc/samp/core/voice_sound.cpp`). |
 
 Sama dengan Android: pencampur, kesan, HRTF ("Positional sound" dalam tetapan Audio game, `alcDeviceEnableHrtfMOB`),
 tetapan War Drum (`alConfigMob.c`), jeda/sambung. Beza: keluaran sahaja (SDL ganti OpenSL ES).

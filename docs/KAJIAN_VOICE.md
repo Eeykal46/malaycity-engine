@@ -1,7 +1,7 @@
 # Kajian voice chat: source mana paling bagus (28 Dis 2026)
 
-Permintaan user 28 Dis 11:44: "cuba kau kaji source dulu tengok source mana lagi bagus samp voice kau check betul2". Kajian sahaja, tiada kod game. Semua source di bawah dibaca di luar repo;
-**belum ada yang disalin**. Tunggu dia kata mula.
+Permintaan user 28 Dis 11:44: "cuba kau kaji source dulu tengok source mana lagi bagus samp voice kau check betul2".
+**28 Dis 12:46 dia kata "mula". M4a (dengar orang lain) siap: Android 32 + 64-bit dan iPhone**, panduan uji + apa yang diuji: `mc/samp/test/M4_PANDUAN.md`. Cara ia dibina: bahagian "Apa yang dibina (M4a)" di bawah.
 
 ## Keputusan user (28 Dis 12:43)
 
@@ -90,9 +90,18 @@ Tiada tunnel lewat port game (M4e dibuang). Hosting mesti bagi satu port UDP tam
   - Had: client SampVoice biasa (app lama, PC) tak boleh guna; suara kongsi laluan game dan tick server, jadi port sendiri tetap lebih baik untuk ramai pemain. Belum diuji atas 0.3.7-R2.
   - **Tak dibuat** (keputusan user 12:43). SampVoice Plus tiada tunnel; kalau satu hari nanti perlu, catatan ni cukup untuk mula.
 
-## Susunan kerja (M4, bila dia kata mula)
-1. **M4a** Pustaka dalam `deps/` (submodul dikunci macam SDL2): SampVoice Plus, opus (BSD), rnnoise (BSD). Rangkaian + main suara orang lain: `BassApi` atas OpenAL Soft, jarak + kiri kanan. Uji dengan bot,
-   server CI. Client ujian baru dalam `tools/net_test`.
+## Apa yang dibina (M4a, 28 Dis)
+- Teras SampVoice Plus, opus dan rnnoise disalin tanpa ubah ke `mc/samp/vendor/` oleh `tools/vendor/update_voice.sh` (bukan submodul: projek seorang, boleh hilang). Kita panggil **C API** dia sahaja (`svplus_mobile.h`).
+- BASS: SDK tu minta fungsi bunyi ikut nama; kita beri fungsi sendiri (`mc/samp/core/voice_sound.cpp`), jadi tiada BASS dan tiada OpenAL untuk suara. Suara dicampur terus atas bunyi game dalam panggilan bunyi SDL
+  (`mc_audio_set_mixer`, `platform/shared/openal/alc_sdl.c`): sama di semua platform, tiada kelewatan tambahan. Kelewatan dari kekunci ke bunyi ~0.23 saat = 100 ms satu bingkai + 100 ms penimbal awal + peranti.
+- `mc/samp/core/voice.cpp`: 16 bait di hujung ClientJoin, paket 222, `svp_frame` setiap frame (juga masa memuat dan dalam menu), nama pemain, pulau `spk`, log tanpa alamat server.
+- Laluan mikrofon teras dah ada (dua client ujian bercakap sesama sendiri), telefon jawab "tiada mikrofon" sampai M4b. Mikrofon dibuka hanya bila kekunci ditekan (tutup 10 saat selepas senyap).
+- **Warna saluran:** plugin 3.1 hantar warna skrip terus, client PC baca 0xAABBGGRR; Plus hantar 0xAARRGGBB. App ikut jenis server, jadi warna sama dengan PC.
+- **Pepijat orang lain yang dijumpai:** (1) plugin 3.1: `SvStreamParameterSet` / `Slide` diterima tapi tak pernah dihantar ke client (`Stream.cpp`: hanya `ResetParameter` memanggil `ApplyForPlayer`), Plus betul;
+  (2) SampVoice Plus: `rnnoise_init` atas keadaan yang ada = bocor 0.7 KB setiap kali, dibaiki dari luar (`compat/rnnoise_restart.c`); (3) Plus: satu bendera biasa (`serverMicroSynced_`) dibaca dua thread, tak berbahaya.
+
+## Susunan kerja (M4)
+1. **M4a** SIAP (di atas).
 2. **M4b** Mikrofon: rakam dengan SDL2 (sama di iPhone, Android, PC; backend OpenAL kita tiada rakaman). Kebenaran `RECORD_AUDIO` + `NSMicrophoneUsageDescription`, diminta bila voice dihidupkan sahaja.
    Butang TALK: **rupa app lama, jangan ubah**; tahan = cakap, ketik dua kali = kunci.
 3. **M4c** Sambung tab Voice (Sound, Microphone, Blacklist), pulau penutur, ikon atas kepala, radio kereta diperlahankan. Buang `voice` dari `mcHideSettings`.
