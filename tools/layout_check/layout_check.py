@@ -42,18 +42,20 @@ FREEZE = ("<style>*,*::before,*::after{animation-duration:.01s!important;animati
 # yang ditekan jari: (nama, pemilih)
 CONTROLS = [("dialog button", "#dl .gabtn"), ("dialog input", "#dl .dinp"), ("spawn button", "#spw .spb"), ("key", "#kp .k13"),
             ("seat button", "#gpn .gtab"), ("menu button", "#mn .gabtn"), ("player search", "#sbSearch"), ("close player list", "#sb .gahd .gasq"),
-            ("chat bar button", "#cb .gasq"), ("chat input", "#cb .cbin"), ("editor button", "#oeB .b .f")]
+            ("chat bar button", "#cb .gasq"), ("chat input", "#cb .cbin"), ("editor button", "#oeB .b .f"), ("TALK button", "#tk")]
 PANELS = [("dialog", "#dl .panel"), ("player list", "#sb .panel"), ("server menu", "#mn .panel"), ("seat panel", "#gpn"), ("notice", "#isl"),
           ("loading chip", "#ld .ldChip"), ("kill row", "#kf .kfp"), ("chat log", "#ch"), ("chat bar", "#cb .cbar"), ("editor bar", "#oeB"), ("editor value", "#oeV")]
 # pasangan yang tak boleh bertindih bila dua-dua nampak
 APART = [("#isl", "#ch .l"), ("#isl", "#kf .kfp"), ("#isl", "#kp .k13"), ("#ch .l", "#kp .k13"), ("#ch .l", "#kf .kfp"), ("#ch .l", "#spw .spb"),
          ("#kf .kfp", "#gpn"), ("#kf .kfp", "#mn .panel"), ("#gpn", "#ch .l"), ("#gpn", "#kp .k13"), ("#mn .panel", "#ch .l"),
          ("#mn .panel", "#isl"), ("#cb .cbar", "#ch .l"), ("#oeB", "#ch .l"), ("#oeB", "#kp .k13"), ("#sb .panel", "#isl"), ("#oeV", "#oeB"),
-         ("#spw .spb", "#kp .k13"), ("#kf .kfp", "#kp .k13"), ("#kf .kfp", "#kpTip"), ("#gpn", "#kpTip")]
-# /pagesize 20 + tulisan paling besar: pilihan pemain sendiri, log chat boleh lalu di atas baris kill feed (z-index lebih tinggi)
-ALLOWED = {"chat_20_lines": [("#ch .l", "#kf .kfp")]}
+         ("#spw .spb", "#kp .k13"), ("#kf .kfp", "#kp .k13"), ("#kf .kfp", "#kpTip"), ("#gpn", "#kpTip"), ("#tk", "#isl"), ("#tk", "#ch .l"),
+         ("#tk", "#kf .kfp"), ("#tk", "#gpn"), ("#tk", "#kp .k13"), ("#tk", "#mn .panel"), ("#tk", "#oeB"), ("#tk", "#oeV"), ("#tk", "#spw .spb")]
+# /pagesize 20 + tulisan paling besar: pilihan pemain sendiri, log chat boleh lalu di atas baris kill feed (z-index lebih tinggi) dan
+# di bawah butang TALK, dan kill feed yang ditolaknya ke bawah sampai ke butang tu di telefon paling kecil
+ALLOWED = {"chat_20_lines": [("#ch .l", "#kf .kfp"), ("#tk", "#ch .l"), ("#tk", "#kf .kfp")]}
 # keadaan yang butang GTA kelihatan: jalan kaki, (tanpa panel kerusi) dalam kereta, kedai + kasino. PC tiada butang sentuh.
-WITH_GTA = {"play": ("foot", "car", "shop"), "play_notice": ("foot", "car", "shop"), "keys_open": ("foot", "car", "shop"),
+WITH_GTA = {"play": ("foot", "car", "shop"), "play_notice": ("foot", "car", "shop"), "voice": ("foot", "car", "shop"), "keys_open": ("foot", "car", "shop"),
             "vehicle_seats": ("foot",), "chat_20_lines": ("foot", "car", "shop"), "server_menu": ("foot",)}
 # deretan kekunci terbuka lalu di atas butang tembak kiri GTA (dan mesin air / keluar kasino di tempat yang sama) beberapa piksel di
 # telefon rendah: sementara, pemain sendiri yang buka

@@ -5,6 +5,7 @@
 // Dua pemain: yang taip /voicetest = pendengar (telefon), pemain lain yang ada mikrofon = yang bercakap (PC dengan SampVoice). Setiap 8
 // saat satu langkah: chat beritahu siapa tekan apa dan apa yang patut didengar. Kekunci: B = suara dekat (40 m), Z = semua orang.
 // Log konsol "[VOICE] ..." = apa server nampak. CI: tools/net_test/voice_test.sh, dua bot yang ikut langkah sama.
+// Dikompil dengan MC_SIDE_SCRIPT=1 = filterscript di sebelah gamemode lain (emulator Android: tools/android_screen_check/server.sh).
 #include <a_samp>
 #pragma warning disable 239
 #include <sampvoice>
@@ -21,7 +22,9 @@ new SV_DLSTREAM:Near[MAX_PLAYERS] = {SV_NULL, ...};
 new SV_STREAM:Test = SV_NULL;  // aliran langkah sekarang (kenderaan, objek, tempat) ganti suara dekat
 new Listener = INVALID_PLAYER_ID, Talker = INVALID_PLAYER_ID, Step, StepTimer, Car = INVALID_VEHICLE_ID, Box = INVALID_OBJECT_ID, Float:Slide;
 
+#if !defined MC_SIDE_SCRIPT
 main() {}
+#endif
 
 forward NextStep();
 forward MovePoint();
@@ -163,16 +166,14 @@ public MovePoint()
     SvUpdatePositionForLPStream(Test, SPOT_X - Slide, SPOT_Y, SPOT_Z);
 }
 
-public OnGameModeInit()
+Begin()
 {
-    SetGameModeText("MALAYCITY voice test");
-    AddPlayerClass(0, SPOT_X, SPOT_Y, SPOT_Z, 0.0, 0, 0, 0, 0, 0, 0);
     Everyone = SvCreateGStream(0xFF3355FF, "Everyone");
     printf("[VOICE] ready, stream for everyone %s", Everyone ? "made" : "NOT made: is the SampVoice plugin loaded?");
     return 1;
 }
 
-public OnGameModeExit()
+End()
 {
     DropTest();
     for (new i = 0; i < MAX_PLAYERS; i++)
@@ -180,6 +181,19 @@ public OnGameModeExit()
     if (Everyone) SvDeleteStream(Everyone);
     return 1;
 }
+
+#if defined MC_SIDE_SCRIPT
+public OnFilterScriptInit() return Begin();
+public OnFilterScriptExit() return End();
+#else
+public OnGameModeInit()
+{
+    SetGameModeText("MALAYCITY voice test");
+    AddPlayerClass(0, SPOT_X, SPOT_Y, SPOT_Z, 0.0, 0, 0, 0, 0, 0, 0);
+    return Begin();
+}
+public OnGameModeExit() return End();
+#endif
 
 public OnPlayerConnect(playerid)
 {
@@ -194,7 +208,7 @@ public OnPlayerConnect(playerid)
     {
         SvAddKey(playerid, KEY_NEAR);
         SvAddKey(playerid, KEY_ALL);
-        SendClientMessage(playerid, -1, "[VOICE] hold B = players near you, hold Z = everyone");
+        SendClientMessage(playerid, -1, "[VOICE] hold B (phone: TALK) = players near you, hold Z = everyone");
     }
     else SendClientMessage(playerid, -1, "[VOICE] you can listen. /voicetest starts the test (a second player talks)");
     return 1;

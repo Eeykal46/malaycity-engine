@@ -17,6 +17,7 @@ import re
 import struct
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 
@@ -464,6 +465,7 @@ def play(folder, page, options, server_log):
     size = image.size
 
     in_game(folder, ui, size, server_log)
+    voice_chat(folder, ui, size, server_log)
     turned_over(folder, ui, options)
     leave_and_return(folder, ui, server_log)
     killed_and_played_again(folder, options)
@@ -749,6 +751,69 @@ def in_game(folder, ui, size, server_log):
     time.sleep(5)
     picture(folder, "13_after_menu")
     check(not menu_open(), "Back closes the map and the pause menu")
+
+
+def system_button(names):
+    """Tengah butang tetingkap Android (bukan app kita): resource-id atau teks yang padan, None = tiada."""
+    shell("uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1", timeout=90)
+    found = re.search(r'<node[^>]*?(?:text|resource-id)="[^"]*(?:%s)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % names, shell("cat /data/local/tmp/ui.xml"))
+    if not found:
+        return None
+    a, b, c, d = map(int, found.groups())
+    return (a + c) / 2, (b + d) / 2
+
+
+def voice_chat(folder, ui, size, server_log):
+    """M4 butang TALK dengan jari sebenar: tekan pertama = soalan Android, kemudian ditahan sambil jari kedua berjalan, kemudian dikunci
+    dengan ketik dua kali. Mikrofon emulator senyap, jadi yang disemak: peranti terbuka, suara dihantar, server nampak kekunci B."""
+    w, h = size
+    if not check(wait("the TALK button", lambda: ui.spot("#tk"), 20), "TALK is shown on a server with voice chat"):
+        return
+    talk = ui.spot("#tk")
+    picture(folder, "18a_talk")
+    tap(*talk)
+    asked = wait("Android's question", lambda: "GrantPermissions" in top_activity(), 20)
+    time.sleep(2)
+    picture(folder, "18b_question")
+    if not check(asked, "the first touch on TALK asks for the microphone", top_activity()):
+        return
+    allow = system_button("permission_allow_foreground_only_button|permission_allow_button")
+    if not check(allow, "Android's question has a button to allow it"):
+        return
+    tap(*allow)
+    check(log_line("microphone: the player allowed it", 20), "the answer reaches the game")
+    check(wait("the game", lambda: "GameActivity" in top_activity(), 15), "the game is back after the question")
+    time.sleep(2)
+    picture(folder, "18c_allowed")
+    before, stick = position(ui), (w * .14, h * .72)
+    slide = [step for n in range(1, 5) for step in (("wait", .3), ("move", 1, stick[0], stick[1] - h * .06 * n))]
+    hands = threading.Thread(target=FINGERS.send, args=(("down", 0, *talk), ("wait", 1), ("down", 1, *stick), *slide, ("wait", 5), ("up", 1),
+                                                        ("wait", .5), ("up", 0)))
+    hands.start()
+    held = wait("TALK to light up", lambda: "on" in str(ui.js("document.getElementById('tk').className")).split(), 5, .2)
+    time.sleep(2)
+    picture(folder, "18d_talking")
+    hands.join()
+    after = position(ui)
+    moved = sum((a - b) ** 2 for a, b in zip(after, before)) ** .5 if before and after else 0
+    check(held, "TALK lights up while it is held")
+    check(moved > 1.5, "the other hand walks meanwhile", f"{before} -> {after}")
+    check(log_line("microphone: open", 5), "the phone's microphone opens", str(log_line("microphone", 1)))
+    check(log_line("microphone: first sound", 5), "its sound arrives", str(log_line("microphone", 1)))
+    sent = log_line("Microphone transmission stopped", 15)
+    frames = re.search(r"frames=(\d+)", str(sent))
+    check(frames and int(frames.group(1)) >= 20, "the voice is sent to the server", str(sent))
+    check("holds key 0x42" in server_text(server_log), "the server sees the voice key B")
+    check(wait("TALK to go out", lambda: "on" not in str(ui.js("document.getElementById('tk').className")).split(), 5, .2), "TALK goes out when it is let go")
+    FINGERS.send(("down", 0, *talk), ("wait", .06), ("up", 0), ("wait", .1), ("down", 0, *talk), ("wait", .06), ("up", 0))
+    locked = wait("the lock", lambda: "Locked" in str(ui.js("document.getElementById('isl').textContent")), 6, .3)
+    time.sleep(1)
+    picture(folder, "18e_locked")
+    check(locked, "a double tap locks TALK", str(ui.js("document.getElementById('isl').textContent")))
+    tap(*talk)
+    check(wait("the lock to open", lambda: "lk" not in str(ui.js("document.getElementById('tk').className")).split(), 6, .3), "one more tap unlocks it")
+    check(log_line(r"microphone: closed, [\d.]+ s recorded", 25), "the microphone closes when nobody talks", str(log_line("microphone", 1)))
+    say(str(log_line("status:", 5)))
 
 
 def rotation():

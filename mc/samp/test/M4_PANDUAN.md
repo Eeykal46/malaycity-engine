@@ -6,19 +6,45 @@ yang rasmi (3.1 atau SampVoice Plus), tanpa ubah apa-apa. Server tanpa plugin tu
 | Bahagian | Keadaan |
 |---|---|
 | **M4a: dengar orang lain** | siap untuk Android 32 + 64-bit dan iPhone, diuji dengan bot; **tunggu uji telefon** |
-| M4b: mikrofon + butang TALK | belum. Telefon sekarang dengar sahaja (server nampak "microphone no") |
+| **M4b: mikrofon + butang TALK** | siap untuk Android 32 + 64-bit dan iPhone, diuji dengan bot; **tunggu uji telefon** |
 | M4c: tetapan voice, sekat pemain, ikon atas kepala, radio perlahan bila orang bercakap | belum |
 | M4d: kesan suara (echo, radio, robot ...) | belum: suara tetap kedengaran, tanpa kesan |
 
 Bila ada orang bercakap, pulau atas skrin tunjuk gelombang + nama + ID + nama saluran (contoh `AHMAD_ZAKI ID 7 NEAR`).
 
-## Uji di telefon (perlu seorang yang bercakap dari PC)
+## Butang TALK
+
+Bulat hitam gelang oren dengan ikon mikrofon, di kanan skrin (tempat dan rupa app lama). Nampak hanya di server yang ada voice chat **dan** daftar kekunci
+bercakap (`SvAddKey`). Ia tekan kekunci **B** (0x42), atau kekunci pertama yang server daftar kalau B tiada.
+
+| Buat | Jadi |
+|---|---|
+| tekan kali pertama | telefon tanya kebenaran mikrofon. Benarkan, kemudian pulau atas tulis `Microphone ready` |
+| **tahan** | bercakap (ikon oren + gelombang). Jari boleh tergelincir keluar butang. Lepas = berhenti |
+| **ketik dua kali cepat** | kunci: bercakap tanpa tahan (cahaya merah, pulau `Mic Locked 0:12`). Ketik sekali lagi = buka. Paling lama 10 minit |
+| ikon bertanda pangkah | server bisukan kau, atau telefon tak benarkan mikrofon (buka dalam Settings telefon) |
+
+Buka menu GTA, putus sambungan atau keluar ke Home = mikrofon dilepaskan sendiri. Mikrofon telefon ditutup 10 saat selepas berhenti bercakap.
+
+## Uji dengan dua telefon
 
 1. **Server ujian**: letak `mc_voice.amx` (artifact "amx" workflow PAWN) dalam `gamemodes/`. `server.cfg`: `gamemode0 mc_voice 1` dan
    `plugins sampvoice` (Windows) atau `plugins sampvoice.so` (Linux). Hidupkan. Konsol mesti tulis `[VOICE] ready, stream for everyone made`.
-2. **PC**: GTA SA + SA-MP 0.3.7 + SampVoice (pemasang client yang sama dengan plugin server). Masuk server. Chat: `microphone yes`.
-3. **Telefon**: buka app, isi alamat server, PLAY, masuk. Chat: `SampVoice yes, microphone no`.
-4. Di telefon taip **`/voicetest`**. Setiap 8 saat satu langkah; chat beritahu orang PC bila nak tekan **B** (atau **Z**) dan bercakap:
+2. Dua telefon buka app, isi alamat server, PLAY, masuk, SPAWN. Chat: `SampVoice yes, microphone yes`.
+3. Telefon A: tekan TALK sekali, tekan **Allow** (iPhone: **OK** / **Allow**). Pulau: `Microphone ready`.
+4. Telefon A: **tahan TALK** dan bercakap. Telefon B patut dengar, dan nama A naik di pulau B. Jauhkan dua telefon tu (atau guna fon telinga), kalau tak bunyi
+   berpusing-pusing (echo) sebab mikrofon A dengar pembesar suara B.
+5. Tukar: B yang bercakap.
+6. Telefon A: tahan TALK sambil berjalan dengan jari lain. Kemudian ketik dua kali (kunci), bercakap, ketik sekali (buka).
+7. iPhone: dengar bunyi game masa TALK mula ditekan dan 10 saat selepas dilepas: patut tak terputus lama, dan fon telinga Bluetooth kekal bunyi penuh.
+
+## Uji 12 langkah (seorang bercakap dari PC atau telefon lain)
+
+1. Server ujian macam di atas.
+2. **Yang bercakap**: PC (GTA SA + SA-MP 0.3.7 + SampVoice, pemasang client yang sama dengan plugin server) atau telefon kedua. Chat: `microphone yes`.
+3. **Yang mendengar**: telefon.
+4. Telefon yang mendengar taip **`/voicetest`**. Setiap 8 saat satu langkah; chat beritahu orang yang satu lagi bila nak tekan **B** (telefon: TALK) atau **Z** (PC
+   sahaja) dan bercakap:
 
 | Langkah | Telefon patut dengar |
 |---|---|
@@ -54,6 +80,19 @@ Baris mula `[SAMP] voice:`. Cari baris **terakhir** yang ada, ia beritahu di man
 | `stalls=` / `plc=` besar | internet tersekat-sekat (paket lewat / hilang) |
 | `12.3 s of voices played in the last 30 s, peak 40%` | bunyi memang keluar ke pembesar suara telefon |
 
+Orang lain tak dengar **kau**: cari baris ni mengikut urutan, yang pertama tiada = tempat masalah.
+
+| Baris | Maksud |
+|---|---|
+| `SampVoice mark added to ClientJoin (..., microphone yes)` | server tahu telefon ada mikrofon |
+| `Control[AddKey] vk=0x42` | skrip server daftar kekunci bercakap (tiada = tiada butang TALK) |
+| `microphone: the player allowed it` | kebenaran telefon |
+| `Activation key 0x42 down -> sent` | butang TALK sampai ke server |
+| `microphone: open, ...` lalu `microphone: first sound 180 ms after it was asked for` | mikrofon telefon hidup |
+| `Local speaker streams: [Near (pos)]` | skrip server sambungkan kau ke saluran (tiada = masalah skrip) |
+| `Microphone transmission stopped (frames=35, pre=[peak=-8.7dB ...])` | 35 bingkai (3.5 saat) dihantar. `peak` bawah -45 dB = hampir senyap |
+| `microphone: closed, 12.4 s recorded, loudest 34%` | `only silence came` = app lain sedang guna mikrofon |
+
 Alamat server dan kunci voice tak ditulis dalam log.
 
 ## Yang diuji tanpa telefon
@@ -61,11 +100,17 @@ Alamat server dan kunci voice tak ditulis dalam log.
 - **Dua client sebenar + plugin sebenar** (`tools/net_test/voice_test.sh`, CI "SA-MP test" kumpulan "M4 voice"): satu bercakap ke mikrofon palsu (nada 440 Hz), satu
   mendengar; nada, kiri / kanan, kuat, putus-putus dan masa lewat diukur untuk 12 langkah di atas. Plugin SampVoice Plus 1.8.1 dan keluarga 3.x (3.2.0-omp).
   Dari tekan kekunci sampai bunyi keluar: ~0.23 saat (rangkaian tempatan).
+- **Butang TALK** dalam ujian yang sama: soalan kebenaran telefon, ditahan, dikunci dengan ketik dua kali, tanda pangkah bila server bisukan. Dalam emulator Android
+  (`tools/android_screen_check`): jari sebenar pada TALK sambil jari kedua berjalan, soalan Android dijawab, mikrofon dibuka, server nampak kekunci B.
+- **Mikrofon** (`tools/voice_check/microphone_check.cpp`): peranti lambat dibuka, gagal, senyap, ditekan-lepas 300 kali. iPhone: sesi audio sebenar dalam
+  simulator (`tools/ios_microphone_check`).
 - **Pencampur bunyi** (`tools/voice_check/voice_check.cpp`): ketepatan nada, kiri / kanan, kelajuan, tiada bunyi "tik" bila suara mula / putus, tak pecah
   atas bunyi game yang kuat, 32 orang serentak = ~1% satu teras.
 - **Server jahat** (`tools/voice_check/packets.sh`, CI kerja fuzz): ratusan ribu paket voice rosak dengan pengesan memori; tiada crash, suara sah masih kedengaran.
-- Pengesan thread + memori atas client penuh; app ditinggalkan 3 dan 14 saat semasa orang bercakap; pulau di 31 saiz skrin.
+- Pengesan thread + memori atas client penuh; app ditinggalkan 3 dan 14 saat semasa orang bercakap; pulau + butang TALK di 31 saiz skrin (tak bertindih dengan butang GTA,
+  chat, kill feed atau panel kerusi).
 - **Belum**: telefon sebenar, samp-server 0.3.7-R2 sebenar (diuji atas open.mp), suara manusia, data 4G yang tersekat-sekat.
 
-Kod: `mc/samp/core/voice.cpp` (sambungan, kedudukan, senarai penutur), `voice_sound.cpp` (bunyi, ganti BASS), jambatan `game_mobile/voice_gta.cpp`, pustaka
+Kod: `mc/samp/core/voice.cpp` (sambungan, kedudukan, senarai penutur, TALK), `talk_button.h`, `voice_sound.cpp` (bunyi, ganti BASS), jambatan
+`game_mobile/voice_gta.cpp`, mikrofon `platform/shared/microphone` + `platform/ios/platform/MCMicrophone.swift`, butang `#tk` dalam `mc/ui/mcui/index.html`, pustaka
 `mc/samp/vendor/{sampvoice,opus,rnnoise}`. Kajian + pelan: `docs/KAJIAN_VOICE.md`.

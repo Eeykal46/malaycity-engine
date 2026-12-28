@@ -14,6 +14,7 @@ cuma sediakan bahagian kecil yang memang lain. Peta penuh: `platform/README.md`.
 | `cache/` | cache muat GTA ikut suis SA-MP |
 | `loading/` | `mc_loading.cpp`: muatan GTA → skrin muat "cip M" (`mc/ui/mcui/loading.js`), SA-MP ON dan OFF. Telefon ingat masa setiap tanda GTA (`mc_cache/loading_samp.txt`, `loading_gta.txt`), jadi cahaya ikut masa sebenar, bukan bilangan tanda |
 | `openal/` | bunyi game |
+| `microphone/` | mikrofon voice chat (48000 Hz mono): `mc_microphone.cpp` = thread buka / tutup + simpanan sampel, semua platform; `mc_microphone_sdl.c` = peranti Android + PC lewat SDL2 (iPhone: `platform/ios/platform/MCMicrophone.swift`) |
 | `include/` | header C semua di atas |
 | `app_files_unused.txt` | folder fail APK GTA yang tak dibungkus dalam app (Social Club, gambar intro Rockstar, fon app asal): kod game tak pernah membukanya |
 

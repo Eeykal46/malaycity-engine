@@ -222,7 +222,18 @@ void voice_device()
         samples.erase(samples.begin(), samples.begin() + (std::ptrdiff_t)at);
     }
 }
+struct
+{
+    bool wanted, yes;
+    double asked;
+} Asking;
 }  // namespace
+
+void fake_microphone_question(bool yes)
+{
+    Asking.wanted = true;
+    Asking.yes = yes;
+}
 
 namespace mcsamp
 {
@@ -237,6 +248,23 @@ void voice_output(SoundMixer mix)
 bool microphone_present()
 {
     return MicrophoneTone > 0.0;
+}
+
+// "micask:yes" / "micask:no": pemain belum ditanya, dan jawab soalan telefon selepas 0.7 s
+MicrophonePermission microphone_permission()
+{
+    if (!Asking.wanted)
+        return MicrophonePermission::Allowed;
+    if (Asking.asked == 0.0 || seconds() - Asking.asked < 0.7)
+        return MicrophonePermission::NotAsked;
+    return Asking.yes ? MicrophonePermission::Allowed : MicrophonePermission::Denied;
+}
+
+void microphone_ask()
+{
+    mc_samp_log("FAKE phone asks for the microphone");
+    if (Asking.asked == 0.0)
+        Asking.asked = seconds();
 }
 
 bool microphone_start()

@@ -4,9 +4,11 @@
 // dimulakan dua kali dalam satu proses (keadaan statik).
 package com.eeykal46.malaycity.game;
 
+import android.Manifest;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Rect;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
@@ -33,12 +35,15 @@ import org.libsdl.app.SDLSurface;
 import java.util.Collections;
 
 public final class GameActivity extends SDLActivity {
+    private static final int MICROPHONE_REQUEST = 4604;
+
     private UiOverlay ui;
     private TouchRouter touch;
     private float[] edges = {0, 0, 0, 0};
     private int fps = 60;
     private boolean backInGame;  // Back dihantar ke game, tunggu lepas
     private boolean enginePrepared;
+    private volatile boolean microphoneRefused;  // jawapan pemain dalam run ni
 
     @Override
     protected String[] getLibraries() {
@@ -166,6 +171,26 @@ public final class GameActivity extends SDLActivity {
                 out.append(out.length() > 0 ? ", " : "").append(d.getType()).append(' ').append(d.getProductName());
         Engine.log("audio: media volume " + now + " of " + max + (now == 0 ? " (press the volume up button)" : "") + ", outputs "
                 + (out.length() > 0 ? out : "?") + ", other app playing: " + (audio.isMusicActive() ? "yes" : "no"));
+    }
+
+    /** Dari thread game (Engine.microphonePermission). */
+    public int microphonePermission() {
+        if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+            return 3;
+        return microphoneRefused ? 2 : 1;
+    }
+
+    /** Soalan Android. Selepas ditolak dua kali Android sendiri jawab "tidak" tanpa bertanya. */
+    public void askMicrophone() {
+        if (Build.VERSION.SDK_INT >= 23) requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, MICROPHONE_REQUEST);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request != MICROPHONE_REQUEST || results.length == 0) return;  // kosong = soalan ditutup tanpa jawapan
+        microphoneRefused = results[0] != PackageManager.PERMISSION_GRANTED;
+        Engine.log("microphone: the player " + (microphoneRefused ? "refused" : "allowed") + " it");
     }
 
     /** /quit: app hilang dari senarai terbaru, kemudian proses tamat (onDestroy). */

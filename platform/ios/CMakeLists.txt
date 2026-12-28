@@ -58,7 +58,7 @@ configure_file(app/Info.plist.in ${CMAKE_BINARY_DIR}/Info.plist @ONLY)
 # keserasian statik (libswiftCompatibility*.a) dari toolchain.
 file(GLOB MC_LAUNCHER_SWIFT CONFIGURE_DEPENDS
      ${CMAKE_CURRENT_SOURCE_DIR}/launcher/*.swift ${CMAKE_CURRENT_SOURCE_DIR}/launcher/Bridge/*.swift
-     ${CMAKE_CURRENT_SOURCE_DIR}/platform/*.swift)  # platform: sesi audio iOS, lapisan UI mcui (WKWebView)
+     ${CMAKE_CURRENT_SOURCE_DIR}/platform/*.swift)  # platform: sesi audio + mikrofon iOS, lapisan UI mcui (WKWebView)
 execute_process(COMMAND xcrun --sdk iphoneos --show-sdk-path OUTPUT_VARIABLE MC_SDK_PATH
                 OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 execute_process(COMMAND xcrun --sdk iphoneos --find swiftc OUTPUT_VARIABLE MC_SWIFTC
@@ -77,7 +77,7 @@ add_custom_command(OUTPUT ${MC_LAUNCHER_OBJ}
           -swift-version 5 -O -g -whole-module-optimization -parse-as-library -module-name MalayCityLauncher
           -import-objc-header ${CMAKE_CURRENT_SOURCE_DIR}/launcher/mc_launcher_swift.h
           -emit-object -o ${MC_LAUNCHER_OBJ} ${MC_LAUNCHER_SWIFT}
-  DEPENDS ${MC_LAUNCHER_SWIFT} ${CMAKE_CURRENT_SOURCE_DIR}/launcher/mc_launcher_swift.h
+  DEPENDS ${MC_LAUNCHER_SWIFT} ${CMAKE_CURRENT_SOURCE_DIR}/launcher/mc_launcher_swift.h ${SHARED}/include/mc_microphone.h
   COMMENT "Swift: launcher (${CMAKE_OSX_DEPLOYMENT_TARGET}, whole module)"
   VERBATIM)
 set_source_files_properties(${MC_LAUNCHER_OBJ} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)

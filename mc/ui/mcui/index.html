@@ -557,6 +557,28 @@ body.so.spw:not(.mdl):not(.cb):not(.kb):not(.kbj) #kp:not(.hide){display:flex}  
 #tds{position:fixed;inset:0;z-index:1;touch-action:none}
 body.tds:not(.cb) #ch{pointer-events:none}   /* ketik teks chat dikesan dalam #tds (kawasan chHot, sama macam biasa) */
 
+/* M4b butang TALK (mikrofon voice chat). Rupa butang app Android lama kekal (user 4 Dis 2026: "jangan ubah"): bulat gelap, gelang oren,
+   mikrofon putih; bercakap = mikrofon oren + gelombang; dibisukan = pangkah merah; dikunci = cahaya merah berdenyut. SVG ikut ukuran ikon
+   lama (texdb/samp: voicepassive, voiceactive, voicemuted). Tempat lama: kotak x 74-82.6 %, y 56-73 % skrin (uisettings.cpp), kawasan
+   kosong antara butang GTA, masuk --gx bersama butang tu di telefon bertakuk. Denyut 5 kali sesaat (steps): lihat nota k13led.
+   body.tkv = butang nampak: di telefon rendah kill feed 2 baris (kfTrim); panel kekunci terbuka = kill feed di kiri butang ni; panel kerusi
+   juga di kirinya (gPlace). */
+#tk{--tkd:min(8.6vw,16.67vh);position:fixed;left:calc(77.8vw - var(--gx));top:64.58vh;width:var(--tkd);height:var(--tkd);
+  transform:translate(-50%,-50%);z-index:21;touch-action:none;border-radius:50%}
+#tk.hide,body.mdl #tk,body.cb #tk,body.kb #tk,body.kbj #tk{display:none}
+#tk svg{position:absolute;inset:0;width:100%;height:100%;fill:none}
+#tk .di{fill:rgba(35,31,38,.91);stroke:#F78600;stroke-width:3}
+#tk .p{stroke:#fff}
+#tk .a{stroke:#F78600;display:none}
+#tk .wa{stroke-width:5;stroke-linecap:round}
+#tk .no{stroke:#FF2020;stroke-width:2.6;display:none}
+#tk.on .a{display:inline}#tk.on .p{display:none}
+#tk.x .no{display:inline}
+#tk i{position:absolute;inset:1px;border-radius:50%;display:none}
+#tk.lk i{display:block;animation:tklock .6s steps(3) infinite alternate}
+@keyframes tklock{from{box-shadow:0 0 0 calc(var(--tkd)*.08) rgba(255,46,77,.3)}to{box-shadow:0 0 0 calc(var(--tkd)*.14) rgba(255,46,77,.5)}}
+body.tkv.kpk #kf{right:calc(27.5vw + var(--gx));top:calc(max(9px,var(--et)) + 106px + min(var(--chh),105.8px))}   /* bawah #kpTip */
+
 /* S6c butang G: panel kerusi gaya 3b1 (pilihan user 14 Dis 2026, demo tools/demo/demo_g_live.html): tab gaya launcher
    (.cb launcher: sudut potong, bingkai 1px ::before, isi ::after), ikon user i/wheel.png (pemandu) + i/seat.png
    (penumpang): PNG hitam lutsinar, warna lewat filter, tukar ikon = ganti fail. Titik pintu merah + 2 cincin sonar,
@@ -953,6 +975,11 @@ body.pm .pill:active,body.pm .round:active{transform:none}
   </div>
   <div id="kpTip" class="hide"></div>
 </div>
+<!-- M4b butang TALK: C++ voice.cpp "tk" / "mic", sentuhan balik "talk" -->
+<div id="tk" class="hide"><i></i><svg viewBox="0 0 246 246"><circle class="di" cx="123" cy="123" r="121.5"/>
+  <g class="p"><rect x="106.5" y="59.5" width="33" height="78.5" rx="16.5" stroke-width="3"/><path d="M97.5 122.5a25.5 25.5 0 0 0 51 0" stroke-width="6"/><path d="M123 148v33" stroke-width="5.5"/><path d="M113 183.2h20" stroke-width="5.5"/></g>
+  <g class="a"><rect x="103.5" y="62.5" width="37.5" height="90" rx="18.75" stroke-width="2.8"/><path d="M92.5 133a30.5 29.5 0 0 0 61 0" stroke-width="7"/><path d="M123 162v39" stroke-width="6.5"/><path d="M111.5 204h23" stroke-width="7"/><path class="wa" d="M114 57.4a11 11 0 0 1 18 0M105 47a22.8 22.8 0 0 1 36 0M96.8 37a36.4 36.4 0 0 1 52.4 0"/></g>
+  <path class="no" d="M88.5 102.5l70 84M158.5 102.5l-70 84"/></svg></div>
 <!-- S6c butang G: titik pintu + wayar + panel kerusi (C++ seat_panel.cpp "gp" / "gq") -->
 <div id="gx" class="hide">
   <svg id="gw"><path id="gwp"/><rect id="gwe" x="-2" y="-2" width="4" height="4" fill="#FF2E4D"/><circle id="gwd" r="2.3" fill="#fff"/></svg>
@@ -1187,7 +1214,7 @@ function loading(){return !!window.McLoading&&McLoading.on()}   // skrin muat (l
 function anyModal(){return S.sb||S.vc||S.dl||S.cb||S.he||S.gs||S.mp||loading()}
 var lastModal=null;
 // S11c: mod pilih TextDraw = native modal juga (WebView ambil semua sentuhan, lapisan #tds) tanpa body.mdl (panel kekunci kekal)
-function syncModal(){var m=anyModal();document.body.classList.toggle('mdl',!!m);var n=!!(m||S.tds);if(n!==lastModal){lastModal=n;try{NAT&&NAT.setModal(n)}catch(e){}send('panel',n?1:0)}updHot();island()}
+function syncModal(){var m=anyModal();document.body.classList.toggle('mdl',!!m);var n=!!(m||S.tds);if(n!==lastModal){lastModal=n;try{NAT&&NAT.setModal(n)}catch(e){}send('panel',n?1:0)}if(m)tkUp();updHot();island()}
 /* S4: beberapa kawasan panas (pulau / butang pilih kelas + teks log chat). Native lama tanpa setHots: kawasan pertama. */
 var hotSent=null,hotRaf=0;
 function hot(list){
@@ -1220,6 +1247,7 @@ function hotNow(){
   try{
     if(!NAT)return;
     var i=$('isl'),list=[];
+    var tk=$('tk');if(getComputedStyle(tk).display!=='none')list.push(tk.getBoundingClientRect());   // M4b butang TALK
     // skrin pilih kelas (S2): kawasan sentuh = baris butang < SPAWN > (pulau info sahaja) + log chat, lain ke game
     if(S.spw&&!anyModal()){
       list.push($('spw').getBoundingClientRect());list.push(chHot());
@@ -1334,6 +1362,8 @@ function gPlace(){
   if(G.has){x=G.cx-6-pw;y=G.cy-156;if(x<x0)x=G.cx+28}
   else{x=x1;y=H*.45}
   x=Math.max(x0,Math.min(x1,x));y=Math.max(y0,Math.min(y1,y));
+  var tk=$('tk').getBoundingClientRect();   // butang TALK (M4b): panel di kirinya
+  if(tk.width&&y+ph>tk.top-4&&y<tk.bottom+4)x=Math.max(W*.4,Math.min(x,tk.left-6-pw));
   el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px';
   G.px=Math.round(x);G.py=Math.round(y);G.pw=pw;G.ph=ph;G.noDot=!G.has;
 }
@@ -1550,6 +1580,11 @@ function loadWeapFont(b64){
   new FontFace('McWeap',u.buffer).load().then(function(f){document.fonts.add(f);S.wf=true;send('wfont_ok',u.length)},
     function(e){send('wfont_err',String(e&&(e.message||e.name)||e))});
 }
+// maks 3 baris (#kf max-height); butang TALK nampak di telefon rendah: 2, baris ketiga duduk di atas butang tu
+function kfTrim(){
+  var kf=$('kf'),most=innerHeight<=400&&document.body.classList.contains('tkv')?2:3;
+  while(kf.children.length>most)kf.removeChild(kf.firstChild);
+}
 function addKill(d){
   var kf=$('kf'),el=document.createElement('div');
   if(d.e)el.className='kfp kfe';   /* S9c: baris kosong SA-MP (mangsa tak bersambung): tak nampak, tolak baris lama keluar */
@@ -1557,8 +1592,7 @@ function addKill(d){
     el.className='kfp'+(d.me?' me':'')+(d.k?'':' nok');
     el.innerHTML=(d.k?'<span style="color:#'+d.kc+'">'+esc(d.k)+'</span>':'')+wGlyph(+d.r)+'<span style="color:#'+d.vc+'">'+esc(d.v)+'</span>&nbsp;';
   }
-  kf.appendChild(el);
-  while(kf.children.length>3)kf.removeChild(kf.firstChild);   // maks 3 baris (#kf max-height)
+  kf.appendChild(el);kfTrim();
   setTimeout(function(){el.classList.add('out');setTimeout(function(){el.parentNode&&el.parentNode.removeChild(el)},520)},6000);
   /* 17 Dis (user): tiada notifikasi pulau atas untuk bunuh / mati; baris 'me' merah dalam kill feed sudah jadi tanda */
 }
@@ -2056,6 +2090,24 @@ function island(){
   i.innerHTML=b;
   updHot();
 }
+/* ---------- M4b BUTANG TALK: native "tk" {v,x} + "mic" {st}; jari -> talk 1 / 0 (tahan, kunci dan had masa: talk_button.h) ---------- */
+S.tk={v:0,x:0};
+var tkId=null;   // jari pada butang
+function tkRender(){
+  var c=$('tk').classList;
+  var see=!!(S.tk.v&&S.conn);
+  c.toggle('hide',!see);document.body.classList.toggle('tkv',see);kfTrim();
+  c.toggle('x',!!S.tk.x);
+  c.toggle('on',!S.tk.x&&(S.mic.st>0||tkId!==null));c.toggle('lk',S.mic.st===2);
+  updHot();
+}
+function tkUp(e){if(tkId===null||(e&&e.pointerId!==tkId))return;tkId=null;send('talk',0);tkRender()}
+$('tk').addEventListener('pointerdown',function(e){
+  e.preventDefault();if(tkId!==null)return;
+  tkId=e.pointerId;try{this.setPointerCapture(tkId)}catch(x){}   // jari tergelincir keluar butang: masih bercakap sampai diangkat
+  send('talk',1);tkRender();
+});
+['pointerup','pointercancel','lostpointercapture'].forEach(function(t){$('tk').addEventListener(t,tkUp)});
 /* ---------- S2. SKRIN PILIH KELAS: native "spawn" {v,c,n,s}; butang -> sp_prev / sp_spawn / sp_next ---------- */
 S.spw=null;
 function spwSvg(w,h,red,content){   // butang gaya A demo_spawn.html: selari serong, chevron ikon (bukan teks)
@@ -2613,7 +2665,7 @@ back:function(){   // butang Kembali Android: true = panel ditutup di sini, fals
 recv:function(ev,d){
   switch(ev){
     case 'ld':if(window.McLoading)McLoading.set(d);break;   // skrin muat: peratus GTA (platform/shared/loading/mc_loading.cpp)
-    case 'conn':edges();S.conn=!!d;if(d&&window.McLoading)McLoading.net(true);S.ready=true;if(S.conn){S.ever=true;S.cst=null}cnCard();if(!S.conn){closeSb();closeVc();hideMenu();oeSet(0);soSet(0);tdsSet(0);closeDlg();closeChat(true);closeHud();S.spk=[];if(S.spw)spwShow(null)}else S.netDown=false;island();break;
+    case 'conn':edges();S.conn=!!d;if(d&&window.McLoading)McLoading.net(true);S.ready=true;if(S.conn){S.ever=true;S.cst=null}cnCard();if(!S.conn){closeSb();closeVc();hideMenu();oeSet(0);soSet(0);tdsSet(0);closeDlg();closeChat(true);closeHud();S.spk=[];if(S.spw)spwShow(null)}else S.netDown=false;tkRender();island();break;
     case 'cnh':$('cnH').textContent=String(d||'');break;   // UIA9: host:port kad menyambung (kad tak dipapar lagi)
     // status sambungan {k:spin|ok|warn|err, t:teks English, s:nama server} (10 Dis 2026); ok = notis "Connected"
     case 'cst':if(d&&(d.k==='warn'||d.k==='err')&&window.McLoading)McLoading.net(false);   // skrin muat beri laluan kepada notis masalah sambungan
@@ -2627,7 +2679,8 @@ recv:function(ev,d){
     case 'chat_opts':chatOpts(d);break;   // S19b: /timestamp + /fontsize
     case 'chat_pre':if(S.cb){var ci=$('cbIn');ci.value=String(d||'').slice(0,128);cnt()}break;
     case 'spk':S.spk=Array.isArray(d)?d:[];island();break;
-    case 'mic':S.mic={st:+d.st||0,t0:Date.now()-(+d.t||0)*1000};island();break;
+    case 'mic':S.mic={st:+d.st||0,t0:Date.now()-(+d.t||0)*1000};tkRender();island();break;
+    case 'tk':S.tk={v:+d.v||0,x:+d.x||0};tkRender();break;   // M4b butang TALK
     case 'note':
       if(d.k==='money')noteFromSrv({k:'money',v:d.v,t:d.v<0?'Money out':'Money in',ms:3000});
       else if(d.k==='wanted'){if(d.v>d.p)pushNote({html:'<span class="dot"></span><span>Wanted by police</span>'+stars(d.v),ms:3600,cls:''});else if(d.v===0)flash('No longer wanted',true,false)}

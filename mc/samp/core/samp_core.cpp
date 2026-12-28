@@ -276,7 +276,7 @@ void process_ui()
             object_edit_resend_ui();  // S13: bar editor objek + mod pilih objek
             menus_resend_ui();        // S18b: menu server yang sedang dipapar
             client_settings_send_ui();  // S19b + S20: rupa log chat
-            voice_resend_ui();          // M4: siapa sedang bercakap
+            voice_resend_ui();          // M4: siapa sedang bercakap, butang TALK
         }
         else if (m.ev == "sb_open" || m.ev == "sb_close")
             scoreboard(m.ev == "sb_open");  // senarai pemain + skor/ping (RPC 155) bila papan skor terbuka
@@ -296,6 +296,8 @@ void process_ui()
             continue;  // keadaan bar chat (UI sahaja)
         else if (m.ev == "key")
             key_press(first_json_string(m.args).c_str());  // S5b: panel kekunci (ALT F H Y N 2)
+        else if (m.ev == "talk")
+            voice_talk(m.args.find('1') != std::string::npos);  // M4b: jari pada butang TALK [1] / diangkat [0]
         else if (m.ev == "kp_open" || m.ev == "kp_close")
             continue;  // panel kekunci dibuka / ditutup (UI sahaja)
         else if (m.ev == "gseat")

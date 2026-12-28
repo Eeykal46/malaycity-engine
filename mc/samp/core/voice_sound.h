@@ -17,7 +17,8 @@ void *voice_sound_function(const char *name);
 void voice_sound_mix(int16_t *stereo, int frames, int rate);
 
 // Mikrofon telefon hidup hanya bila diminta (butang TALK ditekan, server minta rakam), jadi lampu mikrofon tak menyala sepanjang masa.
-// Teras nampak mikrofon yang sentiasa terbuka; selagi tak diminta tiada sampel.
+// Teras nampak mikrofon yang sentiasa terbuka; selagi tak diminta tiada sampel. true mesti diulang sekurang-kurangnya sekali sesaat: bila
+// app ditinggalkan thread game berhenti, dan mikrofon ditutup sendiri.
 void voice_sound_microphone(bool on);
 
 struct VoiceSoundStatus

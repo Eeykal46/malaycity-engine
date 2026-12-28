@@ -824,11 +824,20 @@ void audio_out_close();     // senyap terus, sumber + penimbal dibuang
 typedef void (*SoundMixer)(int16_t *stereo, int frames, int rate);
 void voice_output(SoundMixer mix);  // thread bunyi panggil mix selepas bunyi game dicampur, sebelum dihantar ke peranti
 bool voice_player(uint16_t id, float pos[3]);  // ped pemain lain (tengah badan, juga dalam kenderaan), false = luar strim
-// Mikrofon, 48000 Hz mono 16-bit. Semua dari satu thread (thread bunyi teras voice), bukan thread game.
-bool microphone_present();  // ada mikrofon dan pemain benarkan. false = dengar sahaja
+// Mikrofon, 48000 Hz mono 16-bit. Empat fungsi ni dari satu thread (thread bunyi teras voice), bukan thread game, dan tak tersekat.
+bool microphone_present();  // telefon ada mikrofon. false = dengar sahaja
 bool microphone_start();
-int microphone_read(int16_t *samples, int most);  // berapa sampel dibaca, 0 = belum ada, -1 = peranti terputus
+int microphone_read(int16_t *samples, int most);  // berapa sampel dibaca, 0 = belum ada, -1 = tak dapat dibuka / terputus
 void microphone_stop();
+// Kebenaran telefon (thread game). Pemain ditanya kali pertama butang TALK ditekan.
+enum class MicrophonePermission
+{
+    NotAsked,
+    Denied,
+    Allowed
+};
+MicrophonePermission microphone_permission();
+void microphone_ask();  // jawapannya nampak dalam microphone_permission
 
 // ---- S18a aktor server (teras actors.cpp; jambatan actor_gta.cpp): ped GTA biasa tanpa akal, macam SA-MP PC
 struct ActorInfo

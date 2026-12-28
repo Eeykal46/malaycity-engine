@@ -1,0 +1,37 @@
+# Mikrofon voice chat iPhone (M4b) dalam simulator: sesi audio bertukar semasa bunyi game jalan, dibuka dan ditutup tiga kali macam butang
+# TALK (tools/ios_microphone_check). Mac GitHub biasanya tiada mikrofon: masa tu cuma sesi audio dan bunyi game yang dinilai.
+name: iOS microphone
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "platform/ios/platform/MCMicrophone.swift"
+      - "platform/ios/platform/MCAudioSession.swift"
+      - "platform/shared/microphone/mc_microphone.cpp"
+      - "tools/ios_microphone_check/**"
+      - ".github/workflows/ios_microphone.yml"
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "Mac that runs the simulator"
+        type: choice
+        default: macos-latest
+        options: [macos-latest, macos-26-intel]
+
+concurrency:
+  group: ios-microphone-${{ github.ref }}-${{ inputs.runner || 'macos-latest' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Microphone on an iPhone simulator
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the check app and talk three times
+        run: tools/ios_microphone_check/run.sh "$RUNNER_TEMP/microphone"

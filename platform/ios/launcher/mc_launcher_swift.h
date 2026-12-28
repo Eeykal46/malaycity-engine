@@ -1,8 +1,11 @@
 // C, platform/ios/launcher/mc_launcher_swift.h, iOS arm64.
 // Fungsi C yang launcher Swift panggil (swiftc -import-objc-header, platform/ios/CMakeLists.txt). Definisi:
 // mc_log_text dalam platform/shared/system/mc_log.c, mc_launcher_save + mc_launcher_save_address dalam platform/shared/launcher/mc_launcher.c,
-// mc_ui_receive dalam mc/samp/core/samp_core.cpp, mc_samp_config_* dalam mc/samp/core/client_settings.cpp.
+// mc_ui_receive dalam mc/samp/core/samp_core.cpp, mc_samp_config_* dalam mc/samp/core/client_settings.cpp. Mikrofon (MCMicrophone.swift):
+// mc_microphone_samples dalam platform/shared/microphone/mc_microphone.cpp.
 #pragma once
+
+#include "../../shared/include/mc_microphone.h"
 
 // Satu baris teks ke Documents/log.txt.
 void mc_log_text(const char *text);

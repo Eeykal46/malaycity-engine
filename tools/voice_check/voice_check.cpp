@@ -2,7 +2,9 @@
 // Ujian pencampur suara voice chat M4 (mc/samp/core/voice_sound.cpp) dengan cara teras SampVoice Plus memakainya: nada dan kuat yang
 // keluar, kiri / kanan, kelajuan, keadaan aliran bila data habis, tiada bunyi "tik" bila suara mula / putus / dibuang, tak melimpah
 // di atas bunyi game yang kuat, banyak thread serentak, dan masa CPU untuk 32 orang bercakap. Sampel diukur, bukan didengar.
-// Mikrofon palsu: hidup hanya bila diminta, sampel sampai tanpa berubah, peranti yang terputus dibuka semula.
+// Mikrofon palsu: hidup hanya bila diminta, sampel sampai tanpa berubah, peranti yang terputus dibuka semula. Butang TALK
+// (talk_button.h): tahan, ketik dua kali, had masa.
+#include "talk_button.h"
 #include "voice_sound.h"
 
 #include "game.h"
@@ -356,8 +358,12 @@ void speed()
     hear(4410);
 }
 
+bool Talking;  // thread game minta mikrofon berulang-ulang selagi ada kekunci ditekan
+
 std::vector<int16_t> recorded(HRECORD h, size_t most = 48000)
 {
+    if (Talking)
+        voice_sound_microphone(true);
     std::vector<int16_t> s(most);
     const DWORD ready = B.ChannelGetData(h, nullptr, BASS_DATA_AVAILABLE);
     const DWORD bytes = B.ChannelGetData(h, s.data(), (DWORD)(most * 2));
@@ -389,7 +395,7 @@ void recording()
     check(h && B.ChannelGetData(h, nullptr, BASS_DATA_AVAILABLE) == 0 && !Phone.starts && !voice_sound_status().microphone,
           "the microphone stays off until somebody talks");
 
-    voice_sound_microphone(true);
+    Talking = true;
     std::vector<int16_t> s = recorded(h);
     check(Phone.starts == 1 && voice_sound_status().microphone && s.size() == 480 && in_order(s, 0), "talking opens it, every sample arrives once");
     Phone.speak(5000);  // lebih daripada satu bacaan
@@ -415,19 +421,81 @@ void recording()
     s = recorded(h);
     check(Phone.starts == 2 && s.size() == 480, "it is opened again a second later");
 
+    Talking = false;
     voice_sound_microphone(false);
     Phone.speak(480);
     check(recorded(h).empty() && Phone.stops == 2 && !voice_sound_status().microphone, "it closes when nobody talks");
     std::this_thread::sleep_for(std::chrono::milliseconds(1050));
-    Phone.refuses = true;
-    voice_sound_microphone(true);
+    Phone.refuses = Talking = true;
     check(recorded(h).empty() && Phone.starts == 3 && Phone.stops == 2 && !voice_sound_status().microphone, "a phone that refuses is asked again later");
     std::this_thread::sleep_for(std::chrono::milliseconds(1050));
     Phone.refuses = false;
     recorded(h);
     check(voice_sound_status().microphone && B.ChannelStop(h) && Phone.stops == 3 && !voice_sound_status().microphone, "leaving the server closes it");
+    Talking = false;
     voice_sound_microphone(false);
     check(B.RecordFree() && Phone.stops == 3, "it is closed only once");
+
+    const HRECORD again = B.RecordStart(Source, 1, 0, nullptr, nullptr);
+    std::this_thread::sleep_for(std::chrono::milliseconds(1050));
+    voice_sound_microphone(true);  // kemudian app ditinggalkan: thread game berhenti
+    recorded(again);
+    const bool open = voice_sound_status().microphone;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    recorded(again);
+    const bool still = voice_sound_status().microphone;
+    std::this_thread::sleep_for(std::chrono::milliseconds(700));
+    recorded(again);
+    check(open && still && !voice_sound_status().microphone && Phone.stops == 4, "left for the home screen while talking: it closes by itself");
+    voice_sound_microphone(false);
+    B.RecordFree();
+}
+
+void talk_button()
+{
+    const uint32_t start = 0xFFFFF000u;  // jam 32-bit berpusing balik ke 0 semasa ujian
+    uint32_t now = start;
+    TalkButton b;
+    check(!b.talking() && !b.locked(), "TALK: silent at the start");
+    b.down(now);
+    check(b.talking() && !b.locked(), "TALK: talks as soon as it is pressed");
+    b.tick(now += 5000);
+    check(b.talking(), "TALK: talks for as long as it is held");
+    b.up(now);
+    check(!b.talking(), "TALK: stops when the finger is lifted");
+    b.down(now += 100);
+    check(b.talking() && !b.locked(), "TALK: a press after a long hold is not a double tap");
+    b.up(now += 150);
+    b.down(now += 200);
+    check(b.talking() && b.locked() && b.locked_for(now + 3000) == 3000, "TALK: a double tap locks it");
+    b.up(now += 100);
+    b.tick(now += 60000);
+    check(b.talking() && b.locked(), "TALK: locked, it talks without a finger");
+    b.down(now += 100);
+    check(!b.talking() && !b.locked(), "TALK: one more tap unlocks it");
+    b.up(now += 50);
+    b.down(now += 100);
+    check(b.talking() && !b.locked(), "TALK: the tap that unlocks does not count as the first of a double tap");
+    b.up(now += 100);
+    b.down(now += TalkButton::SecondTap + 1);
+    check(!b.locked(), "TALK: two slow taps do not lock");
+    b.tick(now += TalkButton::HoldLimit + 1);
+    check(!b.talking(), "TALK: a lost finger lets go after 90 seconds");
+    b.up(now);
+    b.down(now += 1000);
+    b.up(now += 100);
+    b.down(now += 100);
+    b.up(now += 100);
+    b.tick(now += TalkButton::LockLimit - 200);
+    check(b.locked(), "TALK: a lock holds for 10 minutes");
+    b.tick(now += 300);
+    check(!b.talking() && !b.locked(), "TALK: and then ends by itself");
+    b.down(now += 1000);
+    b.release();
+    check(!b.talking(), "TALK: the pause menu or a lost connection lets go");
+    b.up(now += 100);
+    b.down(now += 100);
+    check(b.talking() && !b.locked(), "TALK: lifting the finger after that is not a tap");
 }
 }  // namespace
 
@@ -478,6 +546,7 @@ int main()
     threads();
     speed();
     recording();
+    talk_button();
     printf("%s: %d checks passed, %d checks failed\n", Failed ? "FAIL" : "PASS voice_check", Passed, Failed);
     return Failed ? 1 : 0;
 }

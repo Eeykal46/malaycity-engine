@@ -7,17 +7,18 @@
 // (rendahkan bunyi app lain selagi game hidup), jadi lepas peranti dibuka pilihan ditukar ke mixWithOthers sahaja.
 // Laluan bunyi (speaker, fon kepala, Bluetooth), volum dan gangguan (panggilan, Siri) masuk log. Jeda/sambung bila
 // panggilan masuk diurus SDL (AudioQueue), jeda bila app ke latar belakang diurus game (PauseOpenSLES).
+// Semasa mikrofon voice chat terbuka (MCMicrophone.swift) kategorinya Play and Record, kemudian balik ke sini.
 import AVFoundation
 
 private var audioObservers: [NSObjectProtocol] = []
 
-private func audioOutput(_ session: AVAudioSession) -> String {
+func mcAudioOutput(_ session: AVAudioSession) -> String {
     let all = session.currentRoute.outputs.map { "\($0.portType.rawValue) (\($0.portName))" }
     return all.isEmpty ? "none" : all.joined(separator: ", ")
 }
 
-@_cdecl("mc_audio_device_opened")
-public func mcAudioDeviceOpened() {
+/// Bunyi game sahaja: dipanggil bila peranti bunyi dibuka dan bila mikrofon ditutup.
+func mcAudioPlaybackSession() {
     let session = AVAudioSession.sharedInstance()
     do {
         try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
@@ -25,9 +26,15 @@ public func mcAudioDeviceOpened() {
     } catch {
         mcLog("[MC-IOS] audio: failed to set the audio session: \(error.localizedDescription)")
     }
+}
+
+@_cdecl("mc_audio_device_opened")
+public func mcAudioDeviceOpened() {
+    let session = AVAudioSession.sharedInstance()
+    mcAudioPlaybackSession()
     let volume = Int((session.outputVolume * 100).rounded())
     mcLog("[MC-IOS] audio: session \(session.category.rawValue) options \(session.categoryOptions.rawValue), "
-          + "\(Int(session.sampleRate)) Hz, output \(audioOutput(session)), phone volume \(volume)%, "
+          + "\(Int(session.sampleRate)) Hz, output \(mcAudioOutput(session)), phone volume \(volume)%, "
           + "other app playing: \(session.isOtherAudioPlaying ? "yes" : "no")")
     if volume == 0 {
         mcLog("[MC-IOS] audio: phone volume 0% (press the volume up button)")
@@ -38,7 +45,7 @@ public func mcAudioDeviceOpened() {
     audioObservers.append(center.addObserver(forName: AVAudioSession.routeChangeNotification, object: session,
                                             queue: nil) { n in
         let reason = (n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt) ?? 0
-        mcLog("[MC-IOS] audio: route changed (reason \(reason)): \(audioOutput(AVAudioSession.sharedInstance()))")
+        mcLog("[MC-IOS] audio: route changed (reason \(reason)): \(mcAudioOutput(AVAudioSession.sharedInstance()))")
     })
     audioObservers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: session,
                                             queue: nil) { n in

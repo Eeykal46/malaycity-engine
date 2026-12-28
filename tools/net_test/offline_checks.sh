@@ -8,7 +8,8 @@
 # chatlog S19, app ditinggalkan di latar + alamat ditolak server (resume_check), audio stream S17 + S19c (radio + server
 # rosak dalam ujian tu sendiri, server TLS OpenSSL dengan sijil betul dan salah, ~90 s masa sebenar), dan carian fail data
 # (files_check: huruf besar / kecil folder di hosting, fail kembar), peratus skrin muat (loading_check) dan pencampur suara voice chat
-# M4 (voice_check: nada, kuat, kiri / kanan, tiada bunyi "tik", thread). Keluar 1 kalau ada yang gagal.
+# M4 (voice_check: nada, kuat, kiri / kanan, tiada bunyi "tik", thread, butang TALK) dan mikrofon (microphone_check: peranti lambat, gagal,
+# senyap). Keluar 1 kalau ada yang gagal.
 #
 #   tools/net_test/offline_checks.sh
 #
@@ -35,9 +36,11 @@ $CXX -std=gnu++17 -O1 -Wall -DMC_LOADING_CLOCK=test_clock -Imc/samp/include -Ipl
   tools/loading_check/loading_check.cpp platform/shared/loading/mc_loading.cpp -lpthread
 $CXX -std=gnu++17 -O1 -Wall $INC -Imc/samp/vendor/sampvoice/include -Imc/samp/vendor/sampvoice/compat -o offline/voice_check \
   tools/voice_check/voice_check.cpp build/mc_voice_sound.o -lpthread
+$CXX -std=gnu++17 -O1 -Wall -Iplatform/shared/include -o offline/microphone_check \
+  tools/voice_check/microphone_check.cpp platform/shared/microphone/mc_microphone.cpp -lpthread
 $RUN ./offline/objedit_check test
 failed=0
-for c in files_check loading_check voice_check rpc_check marker_check audit_check vehicle_sync_check label_check spectate_check actor_check client_check resume_check "stream_check tools/stream_check/data"; do
+for c in files_check loading_check voice_check microphone_check rpc_check marker_check audit_check vehicle_sync_check label_check spectate_check actor_check client_check resume_check "stream_check tools/stream_check/data"; do
   if $RUN ./offline/$c > offline/log.txt 2>&1; then
     grep "^PASS\|checks failed" offline/log.txt
   else

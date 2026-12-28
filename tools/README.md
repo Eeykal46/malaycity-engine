@@ -87,7 +87,8 @@ Skrip build, semak data, salin upstream.
   **`PHONE_MATH=1` (folder build lain): matematik telefon.** `-O2`, darab-campur bercantum dan `-ffinite-math-only` untuk kod GTA macam build iOS: pembundaran dan
   cara "bukan nombor" merebak sama macam di telefon, `-O0` sorokkan. `MC_TRAP=1 monkey_check <benih>` senaraikan setiap kiraan GTA yang hasilnya bukan
   nombor (yang dibuat awal oleh compiler dan dibuang pun keluar, jadi semak nilainya dulu).
-- `voice_check/voice_check.cpp`: pencampur suara voice chat M4 (`mc/samp/core/voice_sound.cpp`): nada, kuat, kiri / kanan, kelajuan, tiada bunyi "tik", thread. Dijalankan oleh `offline_checks.sh`.
+- `voice_check/voice_check.cpp`: pencampur suara voice chat M4 (`mc/samp/core/voice_sound.cpp`): nada, kuat, kiri / kanan, kelajuan, tiada bunyi "tik", thread, laluan rakaman,
+  dan perangai butang TALK (`talk_button.h`). `microphone_check.cpp`: `platform/shared/microphone` dengan peranti palsu (lambat, gagal, senyap). Dijalankan oleh `offline_checks.sh`.
   `voice_check/packets.sh <folder> <saat>` = server voice jahat atas teras SampVoice Plus sebenar (paket 222 + datagram suara rosak, AddressSanitizer; `SANITIZE=thread` = pengesan thread). CI kerja "fuzz".
 - `net_test/voice_test.sh`: voice chat hujung ke hujung, plugin SampVoice sebenar + dua client (satu bercakap ke mikrofon palsu, satu mendengar lewat peranti bunyi palsu yang mengukur). CI kumpulan "M4 voice".
 - `resume_check/`: app ditinggalkan dan dibuka semula (jam dilompat): semak server, tahan RPC, sambung semula. Dijalankan oleh `offline_checks.sh`.
@@ -107,6 +108,8 @@ Skrip build, semak data, salin upstream.
   skrin, app ditutup Android, crash. Android 14 = 64-bit, Android 11 = 32-bit atau 64-bit (emulator menterjemah ARM). Gambar dalam log job
   (`PICTURE nama base64`).
 - `ci/check_apk.py <apk> <build-tools> [llvm-nm]`: isi APK siap. `ci/android_symbolize.py <crash.txt> ...`: crash.txt jadi nama C++ + fail:baris.
+- `ios_microphone_check/run.sh <folder>` (Mac sahaja, workflow **"iOS microphone"**): mikrofon voice chat sebenar app dalam simulator iPhone sambil bunyi "game" jalan,
+  dibuka dan ditutup tiga kali; sesi audio, sampel dan jeda bunyi diukur.
 - `ios_screen_check/run.sh <folder> ["nama peranti" ...]` (Mac sahaja): keadaan yang sama dalam simulator iPhone + iPad, dengan lapisan
   mcui sebenar (`MCUiOverlay.swift`) dan WebKit iOS sebenar, dinilai dengan peraturan yang sama; gambar "game" mesti nampak di bawah
   UI. CI: workflow "iOS screens" (tangan, atau bila alat ni berubah).

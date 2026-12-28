@@ -3,7 +3,7 @@
 // Protokol, kodek, jarak dan arah = SampVoice Plus tak diubah (mc/samp/vendor/sampvoice, C API svplus_mobile.h); di sini cuma
 // sambungan ke client kita: 16 bait di hujung ClientJoin, paket 222, kedudukan pemain, siapa sedang bercakap (pulau mcui). Suara datang
 // lewat UDP sendiri (port server voice), bunyi lewat voice_sound.cpp. Kajian + pelan: docs/KAJIAN_VOICE.md.
-// M4a: dengar pemain lain. Mikrofon + butang TALK telefon: M4b. Thread game sahaja.
+// M4a: dengar pemain lain. M4b: mikrofon + butang TALK mcui (#tk). Thread game sahaja.
 #pragma once
 
 #include <cstddef>
@@ -25,5 +25,7 @@ void voice_packet(const uint8_t *data, size_t size);  // paket 222 penuh, bait p
 void voice_process(uint32_t now);  // setiap frame, bersambung atau tidak
 // Kekunci bercakap yang server daftar (SvAddKey, contoh 0x42 = B): down = sedang ditekan. Mikrofon hidup selama ada kekunci ditekan.
 void voice_key(uint8_t key, bool down);
+// Jari pada butang TALK (talk_button.h): tekan kekunci B, atau kekunci pertama yang server daftar kalau B tiada.
+void voice_talk(bool down);
 void voice_resend_ui();            // mcui baru sedia
 }  // namespace mcsamp

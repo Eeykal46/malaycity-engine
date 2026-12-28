@@ -31,6 +31,7 @@ constexpr float TailSeconds = 0.002f;                           // suara yang pu
 constexpr DWORD Microphone = 0x40000000;                        // "pegangan" rakaman mikrofon
 constexpr size_t MicrophoneLimit = 48000 / 2;                   // sampel menunggu teras, paling banyak 0.5 s
 constexpr auto MicrophoneRetry = std::chrono::seconds(1);
+constexpr auto MicrophoneAlive = std::chrono::milliseconds(1500);  // tiada permintaan baru selama ni = app di latar belakang
 
 thread_local int LastError = BASS_OK;
 
@@ -255,9 +256,11 @@ bool mix_chunk(float *sum, int frames, int rate)  // false = tiada bunyi langsun
 struct Recorder
 {
     std::atomic<bool> wanted{false}, running{false};
+    std::atomic<std::chrono::steady_clock::rep> asked{0};  // permintaan terakhir
     bool selected = false;  // teras sudah RecordStart
     std::vector<int16_t> waiting;
     std::chrono::steady_clock::time_point retry{};
+    int failures = 0;       // berturut-turut
 };
 Recorder &Mic = *new Recorder;
 
@@ -268,14 +271,22 @@ void microphone_end()
     Mic.waiting.clear();
 }
 
+void microphone_failed(const char *what)  // telefon yang tak dapat rakam (panggilan masuk): log tiga kali, kemudian sekali setiap 30 saat
+{
+    if (Mic.failures++ < 3 || Mic.failures % 30 == 0)
+        mc_samp_log("voice warning: the microphone %s, trying again (%d)", what, Mic.failures);
+    microphone_end();
+}
+
 void microphone_update()
 {
-    if (!Mic.wanted)
+    using Clock = std::chrono::steady_clock;
+    const Clock::time_point now = Clock::now();
+    if (!Mic.wanted || now - Clock::time_point(Clock::duration(Mic.asked.load())) > MicrophoneAlive)
     {
         microphone_end();
         return;
     }
-    const auto now = std::chrono::steady_clock::now();
     if (!Mic.running)
     {
         if (now < Mic.retry)
@@ -283,7 +294,7 @@ void microphone_update()
         Mic.retry = now + MicrophoneRetry;
         if (!game::microphone_start())
         {
-            mc_samp_log("voice warning: the microphone did not start, trying again");
+            microphone_failed("did not start");
             return;
         }
         Mic.running = true;
@@ -293,10 +304,10 @@ void microphone_update()
     {
         if (n < 0)
         {
-            mc_samp_log("voice warning: the microphone stopped, starting it again");
-            microphone_end();
+            microphone_failed("stopped");
             return;
         }
+        Mic.failures = 0;
         if (Mic.waiting.size() + (size_t)n > MicrophoneLimit)
             Mic.waiting.clear();  // teras tersekat lama: suara lama tak berguna
         Mic.waiting.insert(Mic.waiting.end(), part, part + n);
@@ -665,6 +676,8 @@ void voice_sound_mix(int16_t *stereo, int frames, int rate)
 
 void voice_sound_microphone(bool on)
 {
+    if (on)
+        Mic.asked = std::chrono::steady_clock::now().time_since_epoch().count();
     Mic.wanted = on;
 }
 

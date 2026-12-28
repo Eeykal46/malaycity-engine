@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # bash, tools/android_screen_check/server.sh: server open.mp sebenar + gamemode ujian mc_test, untuk emulator Android di mesin yang sama
-# (dari dalam emulator alamatnya 10.0.2.2:7777).
+# (dari dalam emulator alamatnya 10.0.2.2:7777). Voice chat (M4): plugin SampVoice Plus + mc_voice.pwn sebagai skrip sampingan.
 #   tools/android_screen_check/server.sh <folder kerja baru>      (Ubuntu, perlu sudo untuk pustaka 32-bit)
 # Selepas ni: <folder>/Server/omp-server jalan di latar, log <folder>/server.log.
 set -euo pipefail
@@ -15,14 +15,22 @@ git clone -q --depth 1 https://github.com/pawn-lang/samp-stdlib.git
 git clone -q --depth 1 https://github.com/pawn-lang/pawn-stdlib.git
 curl -fsSL -o omp.tar.gz https://github.com/openmultiplayer/open.mp/releases/download/v1.6.7.3218/open.mp-linux-x86.tar.gz
 tar xzf omp.tar.gz
-LD_LIBRARY_PATH=$(dirname "$(find "$PWD" -type f -name libpawnc.so | head -1)") \
-  "$(find "$PWD" -type f -name pawncc | head -1)" "$repo/mc/samp/test/mc_test.pwn" -isamp-stdlib -ipawn-stdlib \
-  -oServer/gamemodes/mc_test.amx -d3 '-;+' '-(+' MC_OPENMP=1 | tail -2
+curl -fsSL -o voice.zip https://github.com/Walter-Correa/SampVoice-Plus/releases/download/v1.8.1/SampVoice-Plus-Server-Linux.zip
+echo "e79df7d032c3ceafe2308043ebc45ba3595d3c54f860fbe62853fc7c64afe576  voice.zip" | sha256sum -c -
+mkdir voice && unzip -q voice.zip -d voice && cp voice/components/sampvoice.so Server/components/
+git clone -q --depth 1 --branch v3.1 https://github.com/CyberMor/sampvoice.git sampvoice31
+export LD_LIBRARY_PATH=$(dirname "$(find "$PWD" -type f -name libpawnc.so | head -1)")
+pawncc=$(find "$PWD" -type f -name pawncc | head -1)
+"$pawncc" "$repo/mc/samp/test/mc_test.pwn" -isamp-stdlib -ipawn-stdlib -oServer/gamemodes/mc_test.amx -d3 '-;+' '-(+' MC_OPENMP=1 | tail -2
+mkdir -p Server/filterscripts
+"$pawncc" "$repo/mc/samp/test/mc_voice.pwn" -isampvoice31/server -isamp-stdlib -ipawn-stdlib -oServer/filterscripts/mc_voice.amx \
+  '-;+' '-(+' MC_SIDE_SCRIPT=1 | tail -2
+unset LD_LIBRARY_PATH
 python3 - <<'P'
 import json, os
 p = "Server/config.json"
 c = json.load(open(p)) if os.path.exists(p) else {}
-c.setdefault("pawn", {}).update({"main_scripts": ["mc_test 1"], "side_scripts": []})
+c.setdefault("pawn", {}).update({"main_scripts": ["mc_test 1"], "side_scripts": ["filterscripts/mc_voice"]})
 c.setdefault("rcon", {}).update({"password": "mcrcon4", "enable": True})
 c.setdefault("game", {}).update({"lag_compensation_mode": 1, "use_zone_names": True})
 c["announce"] = False
@@ -34,3 +42,4 @@ mkfifo console
 cd ..
 for _ in $(seq 60); do grep -q "Legacy Network started" server.log && break; sleep 0.5; done
 grep "Legacy Network started" server.log || { cat server.log; exit 1; }
+grep "\[VOICE\] ready" server.log || { cat server.log; exit 1; }

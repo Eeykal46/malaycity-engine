@@ -4,6 +4,8 @@
 # voice app yang sama (mc/samp/core/voice.cpp + voice_sound.cpp + teras SampVoice Plus). Voice_T bercakap ke mikrofon palsu (nada
 # 440 Hz), Voice_L mendengar lewat peranti bunyi palsu yang mengukur nada, arah, kuat dan putus-putus. 12 langkah /voicetest: tengah,
 # kiri, kanan, jauh, 100 m, saluran semua orang, kereta, objek, tempat yang bergerak, dibisukan, 40%, dunia lain.
+# Butang TALK (M4b): tekan pertama = telefon tanya kebenaran mikrofon, langkah 1 = ditahan, langkah 2 = dikunci dengan ketik dua kali;
+# langkah lain tekan kekunci terus.
 #
 #   tools/net_test/voice_test.sh <nama> <plugin sampvoice.so komponen open.mp> <mc_voice.amx> <folder Server> [3]
 #
@@ -31,11 +33,12 @@ SERVER_PID=$!
 for i in $(seq 60); do grep -q "Legacy Network started" "${LOG}_server.log" && break; sleep 0.5; done
 grep -q "\[VOICE\] ready, stream for everyone made" "${LOG}_server.log" || { cat "${LOG}_server.log"; echo "the voice plugin did not start"; exit 1; }
 
-TALK=()
-for step in 1 2 3 4 5 7 8 9 10 11 12; do TALK+=("on:[VOICE]_step_$step:=talk:66:5@1"); done
-TALK+=("on:[VOICE]_step_6:=talk:90:5@1")
-./build/samp_test 127.0.0.1 7777 Voice_T 124 bot_spawn connected mic:440 "${TALK[@]}" \
+TALK=("on:voice:_ready,=button:0.4@0.3" "on:[VOICE]_step_1:=button:5@1" "on:[VOICE]_step_2:=button:lock:5@1" "on:[VOICE]_step_6:=talk:90:5@1")
+for step in 3 4 5 7 8 9 10 11 12; do TALK+=("on:[VOICE]_step_$step:=talk:66:5@1"); done
+./build/samp_test 127.0.0.1 7777 Voice_T 124 bot_spawn connected mic:440 micask:yes "${TALK[@]}" \
   "line:voice: SampVoice mark added to ClientJoin (protocol 11, microphone yes)" "line:voice: ready," "exact:11:Microphone transmission started" \
+  "exact:1:FAKE phone asks for the microphone" 'exact:1:UI note_srv|Microphone ready' 'line:UI tk {"v":1,"x":0}' 'line:UI tk {"v":1,"x":1}' \
+  'exact:2:UI mic {"st":1' 'exact:1:UI mic {"st":2' 'order:UI mic {"st":1|UI mic {"st":2' \
   "none:voice ERROR" "none:FAKE voice heard" > "${LOG}_talk.log" 2>&1 &
 TALKER=$!
 sleep 1.5
@@ -50,7 +53,7 @@ rl=0
   "between:step 6:|in the middle, level 2|step 7:" "between:step 7:|from the left, level|step 8:" "between:step 8:|from the right, level|step 9:" \
   "between:step 9:|moving from left to right|step 10:" "between:step 11:|in the middle, $QUIET|step 12:" \
   'line:UI spk [[|"Voice_T","Near","FF0000"]]' 'line:UI spk [[|"Voice_T","Everyone",' 'line:UI spk [[|"Voice_T","Car radio",' \
-  "line:UI spk []" "none:voice ERROR" "none:Speaker started|Voice_L" > "${LOG}_listen.log" 2>&1 || rl=$?
+  "line:UI spk []" 'none:UI tk {"v":1' "none:voice ERROR" "none:Speaker started|Voice_L" > "${LOG}_listen.log" 2>&1 || rl=$?
 rt=0; wait $TALKER || rt=$?
 alive=0; kill -0 $SERVER_PID 2>/dev/null && alive=1
 kill $SERVER_PID 2>/dev/null

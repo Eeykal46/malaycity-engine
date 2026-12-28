@@ -116,9 +116,9 @@ set_property(SOURCE ${SHARED}/openal/openal_sdl.c APPEND PROPERTY OBJECT_DEPENDS
              ${SHARED}/openal/alc_sdl.c ${SHARED}/openal/config.h ${SHARED}/include/mc_audio.h)
 
 # Kod platform dikongsi tanpa header GTA (C++17): cache muat GTA (MODELS\MINFO.BIN, CINFO.BIN) ikut suis SA-MP + cop data, indeks
-# fail data (huruf besar/kecil tak dikira), hasil launcher (PLAY), log + fail log lama + laporan crash, skrin muat.
+# fail data (huruf besar/kecil tak dikira), hasil launcher (PLAY), log + fail log lama + laporan crash, skrin muat, mikrofon.
 add_library(mc_shared OBJECT ${SHARED}/cache/mc_cache.cpp ${SHARED}/files/mc_files.cpp ${SHARED}/launcher/mc_launcher.c
-            ${SHARED}/loading/mc_loading.cpp ${SHARED}/system/mc_log.c)
+            ${SHARED}/loading/mc_loading.cpp ${SHARED}/microphone/mc_microphone.cpp ${SHARED}/system/mc_log.c)
 target_include_directories(mc_shared PRIVATE ${SHARED}/include ${MC_SAMP}/include)
 set_target_properties(mc_shared PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
 

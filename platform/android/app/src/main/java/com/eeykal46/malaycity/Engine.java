@@ -5,6 +5,7 @@
 package com.eeykal46.malaycity;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.content.res.AssetManager;
 import android.util.Log;
 
@@ -35,7 +36,8 @@ public final class Engine {
             Log.e(TAG, "libmalaycity.so: " + loadError);
             return false;
         }
-        nativeStart(context.getApplicationContext().getAssets(), utf8(dataFolder(context).getPath()));
+        nativeStart(context.getApplicationContext().getAssets(), utf8(dataFolder(context).getPath()),
+                context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_MICROPHONE));
         catchJavaCrashes();
         started = true;
         return true;
@@ -155,6 +157,17 @@ public final class Engine {
         if (activity != null) activity.runOnUiThread(activity::logAudio);
     }
 
+    /** Kebenaran mikrofon: 1 = belum ditanya, 2 = tak dibenarkan, 3 = dibenarkan (MC_MICROPHONE_* dalam mc_microphone.h). */
+    static int microphonePermission() {
+        GameActivity activity = game;
+        return activity != null ? activity.microphonePermission() : 1;
+    }
+
+    static void microphoneAsk() {
+        GameActivity activity = game;
+        if (activity != null) activity.runOnUiThread(activity::askMicrophone);
+    }
+
     static void quit() {
         GameActivity activity = game;
         if (activity != null) activity.runOnUiThread(activity::quit);
@@ -176,7 +189,7 @@ public final class Engine {
         return new String(bytes, StandardCharsets.UTF_8);
     }
 
-    private static native void nativeStart(AssetManager assets, byte[] folder);
+    private static native void nativeStart(AssetManager assets, byte[] folder, boolean microphone);
     private static native void nativeLog(byte[] line);
     private static native void nativeCrash(byte[] text);
     private static native int nativeConfigGet(byte[] path, byte[] key, int missing);

@@ -5,6 +5,7 @@
 #include "mc_audio.h"
 #include "mc_files.h"
 #include "mc_launcher.h"
+#include "mc_microphone.h"
 #include "mc_samp.h"
 #include "mc_system.h"
 
@@ -19,7 +20,8 @@
 namespace
 {
 jclass Engine;  // rujukan global
-jmethodID UiInstall, UiSend, UiShow, SetFps, AudioOpened, Quit, Restart;
+jmethodID UiInstall, UiSend, UiShow, SetFps, AudioOpened, MicrophonePermission, MicrophoneAsk, Quit, Restart;
+bool HasMicrophone;
 std::atomic<int> MaxHz{60};
 std::atomic<float> SideInset{0.0f};
 
@@ -123,6 +125,28 @@ extern "C" void mc_audio_device_opened(void)
     CallVoid(AudioOpened, "audioOpened");
 }
 
+extern "C" int mc_microphone_present(void)
+{
+    return HasMicrophone;
+}
+
+extern "C" int mc_microphone_permission(void)
+{
+    if (!HasMicrophone)
+        return MC_MICROPHONE_NONE;
+    JNIEnv *env = Env();
+    if (!env)
+        return MC_MICROPHONE_NOT_ASKED;
+    const jint answer = env->CallStaticIntMethod(Engine, MicrophonePermission);
+    CheckException(env, "microphonePermission");
+    return answer >= MC_MICROPHONE_NOT_ASKED && answer <= MC_MICROPHONE_ALLOWED ? answer : MC_MICROPHONE_NOT_ASKED;
+}
+
+extern "C" void mc_microphone_ask(void)
+{
+    CallVoid(MicrophoneAsk, "microphoneAsk");
+}
+
 extern "C" void mc_android_quit(void)
 {
     CallVoid(Quit, "quit");
@@ -150,7 +174,7 @@ extern "C" void mc_android_restart(const char *message)
 #define MC_JNI(result, name) extern "C" JNIEXPORT result JNICALL Java_com_eeykal46_malaycity_Engine_##name
 
 // Sekali, sebelum apa-apa lagi: fail dalam APK, log.txt, pengesan crash
-MC_JNI(void, nativeStart)(JNIEnv *env, jclass cls, jobject assets, jbyteArray folder)
+MC_JNI(void, nativeStart)(JNIEnv *env, jclass cls, jobject assets, jbyteArray folder, jboolean microphone)
 {
     if (Engine)
         return;
@@ -159,11 +183,14 @@ MC_JNI(void, nativeStart)(JNIEnv *env, jclass cls, jobject assets, jbyteArray fo
     UiShow = env->GetStaticMethodID(cls, "uiShow", "(I)V");
     SetFps = env->GetStaticMethodID(cls, "setFps", "(I)V");
     AudioOpened = env->GetStaticMethodID(cls, "audioOpened", "()V");
+    MicrophonePermission = env->GetStaticMethodID(cls, "microphonePermission", "()I");
+    MicrophoneAsk = env->GetStaticMethodID(cls, "microphoneAsk", "()V");
     Quit = env->GetStaticMethodID(cls, "quit", "()V");
     Restart = env->GetStaticMethodID(cls, "restart", "([B)V");
     if (env->ExceptionCheck())
         return;  // kaedah hilang dari Engine.java: ralat Java keluar terus
     Engine = (jclass)env->NewGlobalRef(cls);
+    HasMicrophone = microphone;
     mc_android_set_assets(AAssetManager_fromJava(env, env->NewGlobalRef(assets)));
     static const mc_files_package package = {mc_android_asset_size, mc_android_asset_open};
     mc_files_set_package(&package);

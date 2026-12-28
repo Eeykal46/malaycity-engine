@@ -5,6 +5,7 @@
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
+#include "talk_button.h"
 #include "text.h"
 #include "voice_sound.h"
 
@@ -27,6 +28,8 @@ constexpr uint32_t MaxSpeakers = 8;         // dalam pulau mcui (client Android 
 constexpr uint32_t NoVoiceWait = 10000;     // bersambung selama ni tanpa maklumat server voice = server tiada plugin
 constexpr uint32_t ReportInterval = 30000;
 constexpr uint32_t MicrophoneHold = 10000;  // mikrofon ditutup selepas senyap selama ni (membukanya semula ambil masa)
+constexpr uint32_t FrameGap = 1000;         // app di latar belakang atau game tersekat: teras lepaskan semua kekunci, kita pun
+constexpr uint8_t DefaultTalkKey = 0x42;    // B: kekunci bercakap biasa skrip SampVoice, dan satu-satunya dalam client Android lama
 constexpr int LogBurst = 80;                // log teras: sebanyak ni sekali gus, kemudian satu setiap LogRefillMs
 constexpr int64_t LogRefillMs = 1000;
 
@@ -38,6 +41,13 @@ uint32_t JoinTime, LastInterval, LastReport, ReportedMs;
 uint32_t KeysDown[8];  // satu bit setiap kekunci
 uint32_t TalkTime;
 bool MicrophoneOn;
+bool AskedForRecording;  // server minta rakam terus (SvStartRecord): pemain ditanya sekali sahaja
+TalkButton Talk;
+uint8_t TalkKey;         // kekunci yang butang TALK sedang tekan, 0 = tiada
+bool TalkAsked;          // butang TALK sudah buka soalan kebenaran mikrofon
+uint32_t LastFrame;
+int MicSent;
+std::string TalkSent;
 char Names[MaxPlayers][MaxPlayerName + 1];
 std::string SpeakersSent = "[]";
 
@@ -280,9 +290,92 @@ bool key_down()
     return false;
 }
 
+// Notis pulau (note_srv mcui: rentetan JSON dalam JSON)
+void note(const char *kind, const char *title, const char *more)
+{
+    const std::string j = std::string("{\"k\":\"") + kind + "\",\"t\":" + json_utf8(title) + ",\"s\":" + json_utf8(more) + ",\"ms\":4500}";
+    mc_ui_send("note_srv", json_utf8(j.c_str(), 1000).c_str());
+}
+
+uint8_t talk_key()  // 0 = server tak daftar kekunci bercakap
+{
+    uint8_t keys[32];
+    uint32_t count = 0;
+    if (svp_get_keys(Session, keys, sizeof(keys), &count, nullptr) != SVP_OK)
+        return 0;
+    count = std::min<uint32_t>(count, sizeof(keys));
+    if (std::find(keys, keys + count, DefaultTalkKey) != keys + count)
+        return DefaultTalkKey;
+    return count ? keys[0] : 0;
+}
+
+void send_microphone()  // pulau mcui: 0 = diam, 1 = bercakap, 2 = dikunci selama t saat
+{
+    const int now = Talk.locked() ? 2 : Talk.talking() ? 1 : 0;
+    if (now == MicSent)
+        return;
+    MicSent = now;
+    char j[48];
+    snprintf(j, sizeof(j), "{\"st\":%d,\"t\":%u}", now, (unsigned)Talk.locked_for((uint32_t)clock_ms()) / 1000);
+    mc_ui_send("mic", j);
+}
+
+void talk_process(uint32_t now)
+{
+    if (now - LastFrame > FrameGap)
+        MicrophoneOn = false;  // dan mikrofon tak dibuka semula sendiri bila pemain balik
+    if (now - LastFrame > FrameGap || !Joined || game::menu_open())
+        Talk.release();
+    LastFrame = now;
+    Talk.tick((uint32_t)clock_ms());
+    if (Talk.talking() != (TalkKey != 0))
+    {
+        const uint8_t key = TalkKey ? TalkKey : talk_key();
+        if (key)
+            voice_key(key, !TalkKey);
+        else
+            Talk.release();
+        TalkKey = TalkKey ? 0 : key;
+    }
+    send_microphone();
+}
+
+// mcui "tk": butang TALK nampak (v), bertanda pangkah (x) kalau server bisukan kita atau telefon tak benarkan mikrofon
+void send_talk(const svp_status_t &s)
+{
+    const bool visible = Joined && s.voice_ready && game::microphone_present() && talk_key();
+    bool crossed = false;
+    if (visible)
+    {
+        const game::MicrophonePermission permission = game::microphone_permission();
+        crossed = s.server_muted || permission == game::MicrophonePermission::Denied;
+        if (TalkAsked && permission == game::MicrophonePermission::Allowed)
+        {
+            TalkAsked = false;
+            note("ok", "Microphone ready", "hold to talk, tap twice to lock");
+        }
+    }
+    char j[32];
+    snprintf(j, sizeof(j), "{\"v\":%d,\"x\":%d}", visible, crossed);
+    if (TalkSent == j)
+        return;
+    TalkSent = j;
+    mc_ui_send("tk", j);
+}
+
 void microphone(uint32_t now, bool transmitting)
 {
-    if (transmitting || key_down())
+    using Permission = game::MicrophonePermission;
+    const bool talking = transmitting || key_down();
+    const Permission permission = talking ? game::microphone_permission() : Permission::Allowed;
+    if (permission != Permission::Allowed)
+    {
+        if (permission == Permission::NotAsked && !AskedForRecording)
+            game::microphone_ask();
+        AskedForRecording = true;
+        MicrophoneOn = false;
+    }
+    else if (talking)
     {
         TalkTime = now;
         MicrophoneOn = true;
@@ -359,6 +452,28 @@ void voice_key(uint8_t key, bool down)
         voice_sound_microphone(true);  // terus, tanpa tunggu selang seterusnya
 }
 
+void voice_talk(bool down)
+{
+    if (!down)
+    {
+        Talk.up((uint32_t)clock_ms());
+        return;
+    }
+    if (!Joined || !talk_key())
+        return;
+    const game::MicrophonePermission permission = game::microphone_permission();
+    if (permission == game::MicrophonePermission::Allowed)
+    {
+        Talk.down((uint32_t)clock_ms());
+        return;
+    }
+    // Android tanya sekali lagi kalau pemain tolak sekali sahaja; selepas tu, dan di iPhone, hanya dalam tetapan telefon
+    game::microphone_ask();
+    if (permission == game::MicrophonePermission::Denied)
+        note("warn", "Microphone blocked", "allow it in the phone settings");
+    TalkAsked = true;
+}
+
 void voice_packet(const uint8_t *data, size_t size)
 {
     if (!Joined)
@@ -375,6 +490,7 @@ void voice_process(uint32_t now)
     const bool due = now - LastInterval >= Interval;
     if (due)
         send_names();
+    talk_process(now);
     svp_frame(Session);
     if (!due)
         return;
@@ -384,6 +500,7 @@ void voice_process(uint32_t now)
     s.struct_size = sizeof(s);
     if (svp_get_status(Session, &s) != SVP_OK)
         return;
+    send_talk(s);
     microphone(now, s.transmitting != 0);
     if (Joined)
         report(now, s);
@@ -393,5 +510,12 @@ void voice_resend_ui()
 {
     if (SpeakersSent != "[]")
         mc_ui_send("spk", SpeakersSent.c_str());
+    if (!TalkSent.empty())
+        mc_ui_send("tk", TalkSent.c_str());
+    if (MicSent)
+    {
+        MicSent = 0;
+        send_microphone();
+    }
 }
 }  // namespace mcsamp

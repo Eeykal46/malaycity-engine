@@ -15,5 +15,6 @@ svp_result_t svp_clear_player(svp_session_t *, uint16_t) { return SVP_ERR_STATE;
 svp_result_t svp_set_key_state(svp_session_t *, uint8_t, uint8_t) { return SVP_ERR_STATE; }
 svp_result_t svp_get_status(svp_session_t *, svp_status_t *) { return SVP_ERR_STATE; }
 svp_result_t svp_get_speakers(svp_session_t *, svp_speaker_info_t *, uint32_t, uint32_t *) { return SVP_ERR_STATE; }
+svp_result_t svp_get_keys(svp_session_t *, uint8_t *, uint32_t, uint32_t *, uint64_t *) { return SVP_ERR_STATE; }
 uint32_t svp_get_version(void) { return 0; }
 }

@@ -61,7 +61,8 @@ MENU = {"id": 5, "t": "~r~Ammu~w~Nation ~y~San Fierro", "two": 1, "on": 1, "h": 
 PLAYERS = {"srv": "UIF - United Islands Freeroam", "me": 54, "p": [[54, "Haikal_tmp8", "FF0000", 0, 201, 0]] + [
     [i, NAMES[i % len(NAMES)] + (f"_{i}" if i >= len(NAMES) else ""), ("33CCFF", "FF9900", "66FF66", "D858D0")[i % 4], i * 137 % 100000,
      30 + i * 7 % 400, 0] for i in range(140) if i != 54]}
-PLAY = CONNECTED + chat() + [["kp", 1]] + KILLS
+TALK = [["tk", {"v": 1, "x": 0}]]  # M4b butang TALK: server dengan voice chat
+PLAY = CONNECTED + chat() + [["kp", 1]] + KILLS + TALK
 SEATS = [["gp", {"id": 25, "n": "Police Maverick", "s": 3, "f": 2, "d": 1, "t": 1, "near": 1, "e": 0, "ep": 0}], ["gq", [0.52, 0.5]]]
 NOTE = [["note_srv", json.dumps({"k": "info", "t": "Now playing: The Very Long Orchestra Name - A Song Title That Never Ends (Extended Live Mix)",
                                  "s": "Radio Suara Malaysia FM", "ms": 600000})]]
@@ -75,21 +76,23 @@ STATES = {
     "loading": ([["ld", {"p": 0.62, "samp": 1}]], ""),
     "connecting": ([["cst", {"k": "spin", "t": "Connecting to server\u2026"}]], ""),
     "login": (CONNECTED + chat(3) + [["dlg", LOGIN]], ""),
-    "class_selection": (CONNECTED + chat() + [["spawn", {"v": 1, "c": 107, "n": 311, "s": 299}]], ""),
+    "class_selection": (CONNECTED + chat() + [["spawn", {"v": 1, "c": 107, "n": 311, "s": 299}]] + TALK, ""),
     "place_list": (CONNECTED + chat(3) + [["dlg", TELEPORT]], ""),
     "shop_list": (CONNECTED + [["dlg", SHOP]], ""),
     "long_message": (CONNECTED + [["dlg", RULES]], ""),
     "input": (CONNECTED + [["dlg", NAME]], ""),
     "play": (PLAY, ""),
     "play_notice": (PLAY + NOTE, ""),
-    "voice": (PLAY + VOICE, ""),
+    "voice": (PLAY + VOICE + [["mic", {"st": 1, "t": 0}]], ""),
+    "voice_locked": (PLAY + [["mic", {"st": 2, "t": 599}]], ""),
+    "voice_muted": (PLAY + [["tk", {"v": 1, "x": 1}]], ""),
     "keys_open": (PLAY + [["sa", {"f": "PUT PHONE AWAY", "use": "SMOKE"}], ["tds", 1]], ""),
     "vehicle_seats": (PLAY + SEATS, ""),
     "server_menu": (PLAY + [["menu", MENU]], ""),
     "players": (PLAY + [["sb_show", 1], ["players", PLAYERS]], ""),
     "typing": (PLAY + [["chat", 0], ["kbh", 0.52]], ""),
     "object_editor": (PLAY + [["oe", {"m": 1, "a": 1}], ["oev", "ROTATE Z|-179.9\u00b0"]], ""),
-    "chat_20_lines": (CONNECTED + chat() + chat() + [["chat_opts", {"ts": 1, "fs": 5, "ps": 20, "fw": 700, "ff": ""}], ["kp", 1]] + KILLS, ""),
+    "chat_20_lines": (CONNECTED + chat() + chat() + [["chat_opts", {"ts": 1, "fs": 5, "ps": 20, "fw": 700, "ff": ""}], ["kp", 1]] + KILLS + TALK, ""),
 }
 
 if __name__ == "__main__":

@@ -745,7 +745,7 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
 | paket 222 + UDP | M4a: dengar pemain lain (SampVoice 3.1 + Plus; semua orang, pemain, kenderaan, objek, tempat; `M4_PANDUAN.md`) | MALAYCITY | siap | siap | siap | belum |
-| paket 222 (17, 18) | M4b: mikrofon + butang TALK (rupa app lama) | MALAYCITY | belum | belum | belum | belum |
+| paket 222 (17, 18) | M4b: mikrofon + butang TALK (rupa app lama; tahan / ketik dua kali = kunci) | MALAYCITY | siap | siap | siap | belum |
 | — | M4c: tetapan voice, sekat pemain, ikon atas kepala, radio diperlahankan | MALAYCITY | belum | belum | belum | belum |
 | paket 222 (21, 22) | M4d: kesan suara skrip server (`SvEffect*`) + kesan SampVoice Plus | MALAYCITY | belum | belum | belum | belum |
 
