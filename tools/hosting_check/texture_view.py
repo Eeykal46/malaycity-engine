@@ -112,20 +112,20 @@ def show(db, pattern):
     print(f"{db}: {len(lines)} names, {len(wanted)} match")
     for i, l in wanted:
         print(f"  {i} {l.strip()}")
-    kind = toc = None
-    for kind in ("unc", "dxt", "etc"):
+    sets = []
+    for kind in ("unc", "dxt", "etc"):  # set yang tak lengkap (nama baru di hujung senarai) diganti set seterusnya
         try:
             toc = get(f"{db}/{db}.{kind}.toc")
-            break
+            sets.append((kind, struct.unpack_from(f"<{len(toc) // 4 - 1}I", toc, 4)))
         except OSError:
             continue
-    if not toc:
+    if not sets:
         sys.exit("no index file that can be read")
-    offsets = struct.unpack_from(f"<{len(toc) // 4 - 1}I", toc, 4)
     drawn = 0
     for i, l in wanted:
         name = l.split('"')[1]
-        if drawn >= MOST or i >= len(offsets) or offsets[i] == 0xFFFFFFFF:
+        kind, offsets = next(((k, o) for k, o in sets if i < len(o) and o[i] != 0xFFFFFFFF), (None, None))
+        if drawn >= MOST or not kind:
             continue
         _, fmt, width, height, size, token = struct.unpack("<4HII", get(f"{db}/{db}.{kind}.dat", offsets[i], 16))
         height &= 0x7FFF
