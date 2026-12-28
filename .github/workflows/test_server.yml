@@ -1,0 +1,44 @@
+# Server ujian satu klik untuk Windows (tools/test_server): bina zip di Linux, kemudian buka START.bat di Windows sebenar dan semak server
+# menjawab pertanyaan SA-MP + voice hidup. Zip: artifact "MALAYCITY_test_server".
+name: Test server
+
+on:
+  push:
+    paths:
+      - "tools/test_server/**"
+      - "mc/samp/test/*.pwn"
+      - "mc/samp/test/npc/**"
+      - ".github/workflows/test_server.yml"
+  workflow_dispatch:
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the zip
+        run: |
+          sudo dpkg --add-architecture i386 && sudo apt-get update -qq
+          sudo apt-get install -y -qq libc6:i386 libstdc++6:i386 > /dev/null
+          tools/test_server/make_zip.sh "$PWD/zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MALAYCITY_test_server
+          path: zip/MALAYCITY_test_server.zip
+          retention-days: 30
+
+  windows:
+    needs: zip
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: MALAYCITY_test_server
+      - name: Extract like a user and open START.bat
+        shell: pwsh
+        run: |
+          Expand-Archive MALAYCITY_test_server.zip "extracted (1) & test"
+          python -I tools/test_server/windows_check.py "extracted (1) & test/MALAYCITY_test_server"

@@ -1,0 +1,34 @@
+MALAYCITY - SERVER UJIAN SATU KLIK (Windows)
+
+1. Klik KANAN fail zip > Extract All > Extract. Jangan buka terus dari dalam zip.
+2. Klik dua kali START.bat.
+   - "Windows protected your PC": More info > Run anyway.
+   - Kali pertama Windows minta kebenaran: tekan YES (supaya telefon boleh masuk).
+3. Tingkap hitam tunjuk PHONE ADDRESS, contoh 192.168.1.5:7777. Alamat tu kekal di tajuk tingkap.
+4. Telefon (WiFi yang SAMA dengan PC): app > gear > SA-MP > Server Address > taip alamat tu > PLAY > SPAWN.
+5. Tutup tingkap = server berhenti.
+
+UJI VOICE (dua telefon, nama lain-lain)
+- Telefon A: tekan TALK sekali, benarkan mikrofon. Lepas tu TAHAN TALK dan bercakap. Telefon B patut dengar.
+- Ketik TALK dua kali = kunci. Ketik sekali = buka.
+- Jauhkan dua telefon atau guna fon telinga, kalau tak bunyi berpusing (echo).
+- Ujian penuh 12 langkah: telefon yang MENDENGAR taip /voicetest dan ikut mesej dalam chat.
+
+UJI YANG LAIN
+- Taip /menu dalam chat, pilih satu ujian, tekan START. Mesej dalam chat cakap apa patut nampak.
+- Tunggu satu ujian habis ("done") sebelum mula yang lain.
+- /home = balik ke Grove Street.
+- Bot MC_Walker jalan depan rumah CJ. Ada ujian yang perlu pemain kedua sebenar: taip /bot (bot keluar), kemudian telefon
+  kedua masuk dengan nama MC_Walker.
+
+TAK BOLEH MASUK?
+- Telefon guna data, bukan WiFi? WiFi "Guest"? Tukar ke WiFi biasa yang sama dengan PC.
+- PC guna VPN? Matikan dulu.
+- Hantar log.txt telefon dan Server\log.txt.
+
+Password RCON: mcrcon4 (/rcon login mcrcon4). Server ni untuk WiFi rumah saja, jangan buka ke internet.
+Buang kebenaran firewall (Command Prompt, Run as administrator):
+  netsh advfirewall firewall delete rule name="MALAYCITY test server"
+
+KREDIT: open.mp (MPL-2.0) github.com/openmultiplayer/open.mp , SampVoice Plus (lesen dalam folder licenses)
+github.com/Walter-Correa/SampVoice-Plus , SampVoice asal oleh CyberMor (MIT). Skrip ujian: github.com/Eeykal46/malaycity-engine

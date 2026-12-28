@@ -188,6 +188,8 @@
 // S20: tetapan sa-mp.cfg + kekunci F4. Taip /s20 (~40 s): 20 baris chat, kau taip /pagesize 15, /fontsize 1, /timestamp (log
 // chat berubah terus, kekal walaupun app ditutup); taip /f4 (pulau "Returning to class selection after next death"); server
 // bunuh kau = skrin pilih kelas dibuka, pilih dan SPAWN; server bunuh sekali lagi tanpa /f4 = hidup semula terus.
+// Server satu klik (tools/test_server): mc_server.pwn di sebelah menghidupkan SVar "mc_menu" = urutan S2 / S3 tak mula sendiri masa spawn, taip
+// /s2 atau /s3 (atau pilih dalam /menu). MC_PUBLIC_RADIO = MC_OPENMP dengan radio internet awam.
 // Semua fasa: OnPlayerConnect padam PVar ujian (gmx samp-server 0.3.7 kekalkan PVar).
 #include <a_samp>
 
@@ -258,7 +260,7 @@ public OnGameModeInit()
     {
         printf("[TEST S3] walker %s already connected (id %d)", WALKER_NAME, WalkerId);
     }
-    else if (GetConsoleVarAsInt("maxnpc") > 0)
+    else if (GetConsoleVarAsInt("maxnpc") > 0 && !GetSVarInt("mc_menu"))
     {
         ConnectNPC(WALKER_NAME, WALKER_SCRIPT);
         printf("[TEST S3] ConnectNPC %s (npcmodes/%s.amx + npcmodes/recordings/%s.rec)", WALKER_NAME, WALKER_SCRIPT,
@@ -415,6 +417,10 @@ public OnPlayerSpawn(playerid)
     if (S20Spawn(playerid))
     {
         return 1;  // kelas baru dari /f4 tak mulakan urutan S2 / S3
+    }
+    if (step == 0 && GetSVarInt("mc_menu"))
+    {
+        return 1;  // mc_server.pwn: pemain pilih ujian dalam /menu, tiada urutan yang mula sendiri
     }
     if (step == 0 && class_id == 0)
     {
@@ -611,6 +617,24 @@ public OnPlayerInteriorChange(playerid, newinteriorid, oldinteriorid)
 // ---- S3 Jalan kaki + pemain lain ----
 
 forward TestS3Step(playerid);
+
+// arahan rakaman untuk bot: mesej (NPC samp-npc, npc/mc_walk.pwn) + skrip sampingan mc_server.pwn (NPC asli open.mp tiada skrip sendiri)
+stock TellWalker(walker, const order[])
+{
+    SendClientMessage(walker, -1, order);
+    CallRemoteFunction("OnWalkerOrder", "s", order);
+}
+
+// NPC asli open.mp tak naik / turun dengan native pemain: mc_server.pwn buat sendiri dan pulangkan 1
+stock SeatWalker(walker, vehicleid, seatid)
+{
+    if (!CallRemoteFunction("OnWalkerSeat", "iii", walker, vehicleid, seatid)) PutPlayerInVehicle(walker, vehicleid, seatid);
+}
+
+stock UnseatWalker(walker)
+{
+    if (!CallRemoteFunction("OnWalkerSeat", "iii", walker, 0, -1)) RemovePlayerFromVehicle(walker);
+}
 
 stock FindWalker()
 {
@@ -1090,7 +1114,7 @@ public TestS5bStep(playerid)
         {
             if (npc)
             {
-                SendClientMessage(w, -1, S5B_NPC_SHOW);
+                TellWalker(w, S5B_NPC_SHOW);
                 S5bSay(playerid, "[TEST S5B] step 16: watch MC_Walker: phone at his ear");
             }
             else if (walker)
@@ -1418,7 +1442,7 @@ public TestS5cStep(playerid)
             S5cReport(playerid, step, 5);
             if (npc)
             {
-                SendClientMessage(w, -1, S5C_NPC_AIM);
+                TellWalker(w, S5C_NPC_AIM);
                 S5bSay(playerid, "[TEST S5C] step 6: watch MC_Walker: M4 in his hand");
             }
             else if (walker)
@@ -1754,7 +1778,7 @@ public TestS6bStep(playerid)
         }
         case 2:
         {
-            PutPlayerInVehicle(w, S6Car2, 0);
+            SeatWalker(w, S6Car2, 0);
             if (npc)
             {
                 S5bSay(playerid, "[TEST S6B] step 2: MC_Walker sits in the Sultan as the driver, drives west, stops, then reverses back");
@@ -1791,14 +1815,14 @@ public TestS6bStep(playerid)
             }
             else
             {
-                PutPlayerInVehicle(w, S6Car2, 1);
+                SeatWalker(w, S6Car2, 1);
                 S5bSay(playerid, "[TEST S6B] step 4: PutPlayerInVehicle seat 1: MC_Walker moves to the front passenger seat");
             }
         }
         case 5:
         {
             S6bReport(step, w, "");
-            RemovePlayerFromVehicle(w);
+            UnseatWalker(w);
             S5bSay(playerid, "[TEST S6B] step 5: RemovePlayerFromVehicle: MC_Walker pops out beside the Sultan and walks again");
         }
         case 6:
@@ -2323,7 +2347,7 @@ public TestS7bStep(playerid)
         }
         case 9:
         {
-            PutPlayerInVehicle(w, S6Car2, 0);
+            SeatWalker(w, S6Car2, 0);
             if (!IsPlayerNPC(w))
             {
                 SendClientMessage(w, COLOR_TEST, "[TEST S7B] walker: drive now (west, through the truck)");
@@ -2336,7 +2360,7 @@ public TestS7bStep(playerid)
             DisableRemoteVehicleCollisions(playerid, 0);
             if (walker && GetPlayerVehicleID(w) == S6Car2)
             {
-                RemovePlayerFromVehicle(w);
+                UnseatWalker(w);
             }
             RemovePlayerFromVehicle(playerid);
             S5bSay(playerid, "[TEST S7B] step 10: DisableRemoteVehicleCollisions 0: cars collide again, everyone gets out");
@@ -2490,7 +2514,7 @@ public TestS8Step(playerid)
             {
                 // kerusi belakang (2): kerusi depan bebas untuk kau tukar pemandu <-> penumpang di langkah 7-8 (kerusi
                 // berpenghuni diabaikan client, dan keluar pemain lain sampai lewat sync)
-                PutPlayerInVehicle(w, S8Car, 2);
+                SeatWalker(w, S8Car, 2);
             }
             else if (walker)
             {
@@ -2516,7 +2540,7 @@ public TestS8Step(playerid)
             PutPlayerInVehicle(playerid, S8Car, 0);
             if (walker && !IsPlayerNPC(w) && GetPlayerVehicleID(w) != S8Car)
             {
-                PutPlayerInVehicle(w, S8Car, 2);
+                SeatWalker(w, S8Car, 2);
             }
             SetPVarInt(playerid, "s8wait", 0);
             S5bSay(playerid, "[TEST S8] step 8: you drive: the mod shop opens by itself. Buy something, try a color, exit");
@@ -2543,7 +2567,7 @@ public TestS8Step(playerid)
         {
             if (walker && GetPlayerVehicleID(w) == S8Car)
             {
-                RemovePlayerFromVehicle(w);
+                UnseatWalker(w);
             }
             RemovePlayerFromVehicle(playerid);
             DestroyVehicle(S8Car);
@@ -2718,7 +2742,7 @@ public TestS8cStep(playerid)
             }
             if (IsPlayerInAnyVehicle(w))
             {
-                RemovePlayerFromVehicle(w);
+                UnseatWalker(w);
             }
             if (!npc)
             {
@@ -2738,7 +2762,7 @@ public TestS8cStep(playerid)
         }
         case 2:
         {
-            PutPlayerInVehicle(w, S6Car2, 0);
+            SeatWalker(w, S6Car2, 0);
             if (npc)
             {
                 S5bSay(playerid, "[TEST S8C] step 2: MC_Walker drives the Sultan (west, brake, reverse back): you ride on the roof");
@@ -2775,7 +2799,7 @@ public TestS8cStep(playerid)
                    S6Car2, S8cSurfed, S8C_A_POLLS, S8cMoved);
             print(message);
             SendClientMessage(playerid, COLOR_TEST, message);
-            RemovePlayerFromVehicle(w);
+            UnseatWalker(w);
             S5bSay(playerid, "[TEST S8C] step 4: MC_Walker gets out. Next you drive the Sultan");
             delay = 2500;
         }
@@ -2790,7 +2814,7 @@ public TestS8cStep(playerid)
             GetVehiclePos(S6Car2, x, y, z);
             if (npc)
             {
-                SendClientMessage(w, -1, "MC_S8C_SURF");  // NPC MC_Walker tukar ke rakaman mc_surf (npc/mc_walk.pwn)
+                TellWalker(w, "MC_S8C_SURF");  // NPC MC_Walker tukar ke rakaman mc_surf (npc/mc_walk.pwn)
                 S5bSay(playerid, "[TEST S8C] step 6: MC_Walker rides on the roof (NPC recording). Drive slowly west ~30 m and back: he stays on the roof");
             }
             else
@@ -2988,7 +3012,7 @@ public TestS8eStep(playerid)
                 // bot CI MC_Walker dekat keretapi: strim keretapi + kau, pandu keretapi di langkah 6
                 if (IsPlayerInAnyVehicle(w))
                 {
-                    RemovePlayerFromVehicle(w);
+                    UnseatWalker(w);
                 }
                 SetPlayerVirtualWorld(w, 0);
                 SetPlayerInterior(w, 0);
@@ -3039,7 +3063,7 @@ public TestS8eStep(playerid)
             GetVehiclePos(S8eTrain, S8eStartX, S8eStartY, z);
             if (walker && !npc)
             {
-                PutPlayerInVehicle(w, S8eTrain, 0);
+                SeatWalker(w, S8eTrain, 0);
                 SendClientMessage(w, COLOR_TEST, "[TEST S8E] walker: drive the train now");
                 S5bSay(playerid, "[TEST S8E] step 6: you ride in carriage 1 while MC_Walker drives the train");
             }
@@ -3063,7 +3087,7 @@ public TestS8eStep(playerid)
             RemovePlayerFromVehicle(playerid);
             if (walker && !npc && IsPlayerInAnyVehicle(w))
             {
-                RemovePlayerFromVehicle(w);
+                UnseatWalker(w);
             }
             S5bSay(playerid, "[TEST S8E] step 8: RemovePlayerFromVehicle: you jump out of the carriage");
         }
@@ -3447,7 +3471,7 @@ public TestS9iStep(playerid)
         {
             if (npc)
             {
-                SendClientMessage(walker, -1, "MC_S9I_PARA");
+                TellWalker(walker, "MC_S9I_PARA");
                 S5bSay(playerid, "[TEST S9I] step 2: MC_Walker (NPC, 17 s) comes down 40 m with a parachute: it opens over him, turns left, he lands, it disappears");
                 SetPVarInt(playerid, "s9i", 6);  // NPC: tiada Hydra / nitro (perlu rakaman pemandu), terus tamat
                 SetTimerEx("TestS9iStep", 18000, false, "i", playerid);
@@ -3484,7 +3508,7 @@ public TestS9iStep(playerid)
             {
                 ResetPlayerWeapons(walker);
                 car = S9iVehicle(playerid, 520);
-                PutPlayerInVehicle(walker, car, 0);
+                SeatWalker(walker, car, 0);
                 SendClientMessage(walker, COLOR_TEST, "[TEST S9I] walker: turn the Hydra nozzles down and back now");
             }
             S5bSay(playerid, "[TEST S9I] step 4: MC_Walker sits in a Hydra on the road: the engine nozzles turn down (hover) and back");
@@ -3496,7 +3520,7 @@ public TestS9iStep(playerid)
             {
                 car = S9iVehicle(playerid, 560);
                 AddVehicleComponent(car, 1010);  // nitro 10x
-                PutPlayerInVehicle(walker, car, 0);
+                SeatWalker(walker, car, 0);
                 SendClientMessage(walker, COLOR_TEST, "[TEST S9I] walker: nitro now");
             }
             S5bSay(playerid, "[TEST S9I] step 5: MC_Walker sits in a Sultan with nitro and fires it: nitro flames from the exhaust");
@@ -3506,7 +3530,7 @@ public TestS9iStep(playerid)
         {
             if (bot && IsPlayerInAnyVehicle(walker))
             {
-                RemovePlayerFromVehicle(walker);
+                UnseatWalker(walker);
             }
             delay = 2000;
         }
@@ -3601,13 +3625,13 @@ public TestS9jStep(playerid)
             {
                 // kerusi pemandu seterusnya = rakaman mc_low; dihantar satu langkah sebelum PutPlayerInVehicle supaya
                 // mesej pasti sampai dulu
-                SendClientMessage(walker, -1, "MC_S9J_LOW");
+                TellWalker(walker, "MC_S9J_LOW");
             }
             if (bot)
             {
                 if (IsPlayerInAnyVehicle(walker))
                 {
-                    RemovePlayerFromVehicle(walker);
+                    UnseatWalker(walker);
                 }
                 SetPlayerPos(walker, S9J_X + 4.0, S9J_WALKER_Y, S9J_Z);
                 ResetPlayerWeapons(walker);
@@ -3619,7 +3643,7 @@ public TestS9jStep(playerid)
             car = S9jCar(playerid, "s9jcar", S9J_X, S9J_WALKER_Y);
             if (npc)
             {
-                PutPlayerInVehicle(walker, car, 0);  // OnNPCEnterVehicle: rakaman pemandu mc_low (mesej langkah 1)
+                SeatWalker(walker, car, 0);  // OnNPCEnterVehicle: rakaman pemandu mc_low (mesej langkah 1)
                 S5bSay(playerid, "[TEST S9J] step 2: MC_Walker (NPC, 14 s) in a Savanna with hydraulics: horn = car up, front / left / back right wheels jump, horn = car down");
                 SetPVarInt(playerid, "s9j", 6);  // NPC: satu rakaman untuk langkah 2-5
                 SetTimerEx("TestS9jStep", 15000, false, "i", playerid);
@@ -3627,7 +3651,7 @@ public TestS9jStep(playerid)
             }
             if (walker != INVALID_PLAYER_ID)
             {
-                PutPlayerInVehicle(walker, car, 0);
+                SeatWalker(walker, car, 0);
                 SendClientMessage(walker, COLOR_TEST, "[TEST S9J] walker: hydraulics up now");
             }
             S5bSay(playerid, "[TEST S9J] step 2: MC_Walker sits in a Savanna with hydraulics and presses the horn: the car rises (hydraulics sound)");
@@ -3661,7 +3685,7 @@ public TestS9jStep(playerid)
         {
             if (walker != INVALID_PLAYER_ID && IsPlayerInAnyVehicle(walker))
             {
-                RemovePlayerFromVehicle(walker);
+                UnseatWalker(walker);
             }
             car = S9jCar(playerid, "s9jcar2", S9J_CAR2_X, S9J_WALKER_Y);
             PutPlayerInVehicle(playerid, car, 0);
@@ -3758,7 +3782,7 @@ public TestS9kStep(playerid)
             SetPVarInt(playerid, "s9kcar", 0);
             if (bot && IsPlayerInAnyVehicle(walker))
             {
-                RemovePlayerFromVehicle(walker);
+                UnseatWalker(walker);
             }
             S5bSay(playerid, "[TEST S9K] step 1: no yellow marker at CJ's door (DisableInteriorEnterExits); zone names follow the server");
         }
@@ -3787,7 +3811,7 @@ public TestS9kStep(playerid)
             v = GetPVarInt(playerid, "s9kcar");
             if (walker != INVALID_PLAYER_ID && v)
             {
-                PutPlayerInVehicle(walker, v, 0);  // NPC: OnNPCEnterVehicle = rakaman pemandu mc_drive
+                SeatWalker(walker, v, 0);  // NPC: OnNPCEnterVehicle = rakaman pemandu mc_drive
             }
             S5bSay(playerid, "[TEST S9K] step 5: MC_Walker takes the driver seat of your Sultan: you are thrown out (Car jacked!)");
             delay = 4000;
@@ -3800,7 +3824,7 @@ public TestS9kStep(playerid)
                    GetPlayerState(playerid), walker != INVALID_PLAYER_ID ? GetPlayerState(walker) : -1);
             if (walker != INVALID_PLAYER_ID && IsPlayerInAnyVehicle(walker))
             {
-                RemovePlayerFromVehicle(walker);
+                UnseatWalker(walker);
             }
             S5bSay(playerid, "[TEST S9K] step 6: MC_Walker gets out");
         }
@@ -3877,7 +3901,7 @@ public TestS9lStep(playerid)
             }
             if (IsPlayerInAnyVehicle(walker))
             {
-                RemovePlayerFromVehicle(walker);
+                UnseatWalker(walker);
             }
             SetPlayerPos(playerid, S9K_BIKE_X, S9K_ROAD_Y - 6.0, S9K_Z + 0.1);
             SetPlayerPos(walker, S9K_BIKE_X, S9K_ROAD_Y - 2.0, S9K_Z + 0.1);
@@ -3906,13 +3930,13 @@ public TestS9lStep(playerid)
         {
             v = CreateVehicle(560, S9K_BIKE_X, S9K_ROAD_Y, S9K_Z, 270.0, -1, -1, -1);
             SetPVarInt(playerid, "s9lcar", v);
-            PutPlayerInVehicle(walker, v, 0);
+            SeatWalker(walker, v, 0);
             S9lTell(playerid, walker, "[TEST S9L] step 4: MC_Walker sits in the Sultan");
             delay = 5000;
         }
         case 5:
         {
-            RemovePlayerFromVehicle(walker);
+            UnseatWalker(walker);
             S9lTell(playerid, walker, "[TEST S9L] step 5: the server takes him out: he stands beside the Sultan, not in it");
         }
         case 6:
@@ -6124,7 +6148,7 @@ public TestS16Step(playerid, step)
         {
             if (bot)
             {
-                PutPlayerInVehicle(w, S16Car, 0);
+                SeatWalker(w, S16Car, 0);
             }
             PlayerSpectateVehicle(playerid, S16Car);
             S5bSay(playerid, "[TEST S16] step 10: the camera is behind the Sultan");
@@ -6220,7 +6244,7 @@ public TestS16Step(playerid, step)
 
 #define S17_PUBLIC_1 "http://ice1.somafm.com/groovesalad-128-mp3"
 #define S17_PUBLIC_2 "http://stream.radioparadise.com/mp3-128"
-#if defined MC_OPENMP
+#if defined MC_OPENMP && !defined MC_PUBLIC_RADIO
     #define S17_RADIO "http://127.0.0.1:8017/radio"
     #define S17_SONG "http://127.0.0.1:8017/song.mp3"
     #define S17_LIST "http://127.0.0.1:8017/list.pls"
@@ -6745,7 +6769,7 @@ public TestS18Step(playerid, step)
 
 #define S19_PUBLIC_1 "https://ice1.somafm.com/groovesalad-128-mp3"
 #define S19_PUBLIC_2 "https://stream.radioparadise.com/mp3-128"
-#if defined MC_OPENMP
+#if defined MC_OPENMP && !defined MC_PUBLIC_RADIO
     #define S19_RADIO "https://127.0.0.1:8018/radio"
     #define S19_EXPIRED "https://127.0.0.1:8019/expired.mp3"
 #else
@@ -7238,7 +7262,7 @@ public TestS9fStep(playerid)
         {
             if (npc)
             {
-                SendClientMessage(walker, -1, "MC_S9F_ARMS");
+                TellWalker(walker, "MC_S9F_ARMS");
                 S5bSay(playerid, "[TEST S9F] step 2: MC_Walker (NPC, 25 s): rocket, grenade, molotov, flamethrower, satchel + detonator");
                 SetPVarInt(playerid, "s9f", 8);  // NPC: satu rakaman untuk langkah 2-7
                 SetTimerEx("TestS9fStep", 26000, false, "i", playerid);
@@ -7383,7 +7407,7 @@ public TestS9eStep(playerid)
         {
             if (npc)
             {
-                SendClientMessage(walker, -1, S5C_NPC_AIM);
+                TellWalker(walker, S5C_NPC_AIM);
                 S5bSay(playerid, "[TEST S9E] step 2: MC_Walker (NPC) aims and fires at you: GTA bullets only with lagcompmode 0");
                 delay = 12000;
             }
@@ -7725,6 +7749,22 @@ public TestS9bStep(playerid)
 
 public OnPlayerCommandText(playerid, cmdtext[])
 {
+    if (!strcmp(cmdtext, "/s2", true) || !strcmp(cmdtext, "/s3", true))  // urutan yang biasanya mula masa spawn
+    {
+        new key[8], step;
+        key = cmdtext[2] == '2' ? "step" : "s3";
+        step = GetPVarInt(playerid, key);
+        if (step > 0 && step < 99)
+        {
+            SendClientMessage(playerid, COLOR_TEST, "[TEST] already running, wait for done");
+            return 1;
+        }
+        SetPVarInt(playerid, key, 1);
+        SetTimerEx(cmdtext[2] == '2' ? "TestS2Step" : "TestS3Step", 1000, false, "i", playerid);
+        SendClientMessage(playerid, COLOR_OK, cmdtext[2] == '2' ? "[TEST S2] /s2 received: the own player test starts" : "[TEST S3] /s3 received: the other player test starts");
+        printf("[TEST %s] sequence started by %s (id %d)", cmdtext[2] == '2' ? "S2" : "S3", cmdtext, playerid);
+        return 1;
+    }
     if (!strcmp(cmdtext, "/s4", true))
     {
         new step = GetPVarInt(playerid, "s4");
