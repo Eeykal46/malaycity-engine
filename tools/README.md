@@ -123,7 +123,8 @@ Skrip build, semak data, salin upstream.
   `net_test/offline_checks.sh`.
 - `hosting_check/` (workflow **"Hosting check"**, tangan sahaja, selepas data di hosting ditukar): senarai JSON lawan fail sebenar, texdb setiap jenis GPU, `.img`,
   bunyi, dan fail yang game perlukan (`needed.txt`). `inputs[shapes]=true` baca semua tekstur PVR (~190 MB): GPU Apple hanya terima PVRTC petak. Alamat dan
-  kata laluan server dalam JSON tak pernah dicetak.
+  kata laluan server dalam JSON tak pernah dicetak. `inputs[textures]=samp voice|mic` (`texture_view.py`): tunjuk rupa beberapa tekstur kecil sahaja,
+  gambar dicetak dalam log.
 - `material_text_check/`: teks bahan objek S12e (`mc/samp/core/material_text.cpp`) dilukis tanpa GTA ke fail RGBA,
   `sheet.py` jadikan PNG atas papan dam (piksel telus nampak) untuk disemak dengan mata.
 - `vendor/update_mbedtls.sh`, `vendor/update_roots.py`: salin semula Mbed TLS dan senarai akar sijil Mozilla (lagu https). Jalankan

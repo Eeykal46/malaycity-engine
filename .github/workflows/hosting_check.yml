@@ -3,6 +3,8 @@
 # Tangan sahaja, selepas data di hosting ditukar:
 #   gh api -X POST repos/Eeykal46/malaycity-engine/actions/workflows/hosting_check.yml/dispatches -f ref=main
 #   + -f 'inputs[shapes]=true' selepas texdb ditukar: baca semua tekstur PVR (muat turun ~190 MB)
+#   + -f 'inputs[textures]=samp voice|mic' tunjuk rupa beberapa tekstur kecil sahaja (texdb + corak nama), tanpa semakan lain:
+#     gambar dicetak dalam log, buka dengan tools/hosting_check/texture_view.py --save <folder> < log
 name: Hosting check
 
 on:
@@ -12,6 +14,9 @@ on:
         description: Read every PVR texture (downloads about 190 MB)
         type: boolean
         default: false
+      textures:
+        description: "Only show some textures: database and name pattern, for example: samp voice|mic"
+        default: ""
 
 permissions:
   contents: read
@@ -23,5 +28,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Show textures
+        if: inputs.textures != ''
+        env:
+          TEXTURES: ${{ inputs.textures }}
+        run: python3 -I tools/hosting_check/texture_view.py "${TEXTURES%% *}" "${TEXTURES#* }"
       - name: Check the list, the textures, the archives and the sounds
+        if: inputs.textures == ''
         run: python3 -I tools/hosting_check/hosting_check.py --list ${{ inputs.shapes && '--shapes' || '' }}
