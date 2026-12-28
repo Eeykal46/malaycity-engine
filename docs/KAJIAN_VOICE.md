@@ -8,7 +8,7 @@ Permintaan user 28 Dis 11:44: "cuba kau kaji source dulu tengok source mana lagi
 **SampVoice Plus** (Walter-Correa), untuk teras client DAN plugin server, dengan bahagian bunyi ditukar dari BASS ke OpenAL + SDL. Sebab:
 - Satu-satunya yang ada teras client bukan Windows (`client/core`, C++20, tiada panggilan Windows, SA-MP atau UI; empat antara muka dalam `Platform.hpp`).
 - Cakap protokol 11 (SampVoice 3.x: plugin server dia sekarang, app lama, client PC) dan 12 (Plus). Plugin server boleh ditukar bila-bila tanpa ubah app.
-- Plugin server: samp-server 0.3.7-R2 / R3 / 0.3.DL dan open.mp, skrip lama `Sv*` jalan tanpa kompil semula (dibaca dalam kod, belum dijalankan).
+- Plugin server: samp-server 0.3.7-R2 / R3 / 0.3.DL dan open.mp. Skrip lama `Sv*` jalan tanpa ubah: diuji atas open.mp, belum atas 0.3.7-R2.
 - Risiko: baru (1.0.0 = 24 Nov 2026, 1.8.1 = 16 Dis 2026), seorang pembuat, iPhone tak pernah dicuba. Jadi: kunci pada satu commit, dan laluan protokol 11 mesti sentiasa jalan.
 
 ## Perbandingan
@@ -18,8 +18,8 @@ Permintaan user 28 Dis 11:44: "cuba kau kaji source dulu tengok source mana lagi
 | [CyberMor 3.1](https://github.com/CyberMor/sampvoice) | v3.1 `60a511a`, 2020 | MIT | 11 | 0.3.7-R2 | Windows | Yang server dia guna. Jalan, tapi ada masalah A |
 | CyberMor 4.2 | `fda4c36`, 2024 | MIT | 4 (`0xDEADC0DE`) | 0.3.7-R2 + program voice berasingan | Windows | Tidak: app lama tak boleh sambung |
 | [AmyrAhmady](https://github.com/AmyrAhmady/sampvoice) | v3.2.0-omp `dfd51d2`, Jul 2026 | MIT | 11 | open.mp sahaja | Windows | Bagus kalau dia pindah ke open.mp. **Diuji hidup** (di bawah) |
-| [SampVoice Plus](https://github.com/Walter-Correa/SampVoice-Plus) | 1.8.1 `43f35c8`, Dis 2026 | MPL-2.0 | 11 + 12 | 0.3.7-R2 / R3 / DL + open.mp | Windows + SDK Android | **Pilihan** |
-| [Voice Bridge](https://github.com/devbluen/omp-Voice-Bridge) | 1.3.4 `43a9cec`, Nov 2026 | MIT | 11 + sendiri | 0.3.7-R2 / DL + open.mp | Windows | Plugin server nampak elok (ada ujian), client tak boleh untuk telefon |
+| [SampVoice Plus](https://github.com/Walter-Correa/SampVoice-Plus) | 1.8.1 `43f35c8`, Dis 2026 | MPL-2.0 | 11 + 12 | 0.3.7-R2 / R3 / DL + open.mp | Windows + SDK Android | **Pilihan**, lulus ujian hidup |
+| [Voice Bridge](https://github.com/devbluen/omp-Voice-Bridge) | 1.3.4 `43a9cec`, Nov 2026 | MIT | 11 + sendiri | 0.3.7-R2 / DL + open.mp | Windows | Plugin server lulus ujian hidup, client tak boleh untuk telefon |
 | [omp-voice](https://github.com/staark-dev/omp-voice) | `52a55f6`, Jun 2026 | MIT | sendiri, disulitkan | 0.3.7 R5 + open.mp + relay | Windows | Tidak: tak serasi dengan apa-apa |
 | Kazzuy (4.x untuk open.mp), SakaZuki113 (3.1 untuk DL + R5), drylian, U4PLUS (server Android) | Okt-Nov 2026 | MIT | 4 / 11 | - | Windows | Fork, tiada kelebihan untuk kita |
 | App lama MALAYCITY `voice_new` | Dis 2026 | dari 3.1 | 11 | - | Android | Jangan salin: masalah B |
@@ -45,8 +45,19 @@ Permintaan user 28 Dis 11:44: "cuba kau kaji source dulu tengok source mana lagi
 - **Teras client Plus dibina** (13 fail: `common`, `client/core`, `client/mobile`): Linux gcc + clang, Android arm64-v8a, armeabi-v7a (NDK 27, API 21): 0 ralat, 0 amaran. Tiada simbol BASS:
   semua lewat jadual 26 fungsi (`BassApi.hpp`). Satu panggilan khas Linux (`recvmmsg`) ada pengganti. iPhone: perlu CI Mac.
 - **Plugin server Plus dan Voice Bridge:** tiada DNS, http, `system` / `exec` dalam kod; `.so` rilis Plus tak import `connect`, `getaddrinfo`, `system`.
-- **Belum dibuat: server Plus dan Voice Bridge dijalankan dengan client ujian.** Arahan tu (tiga server serentak) dihalang semakan keselamatan automatik ("Undermining Oversight"). Jangan cuba cara lain;
-  hanya bila user minta sendiri dalam mesej yang sebut ujian tu.
+- **Server SampVoice Plus 1.8.1 dan Voice Bridge 1.3.4 diuji hidup** (12:18-12:24, atas permintaan user 12:17; cubaan pertama dihalang semakan keselamatan automatik). open.mp terbaru + plugin rilis rasmi, dua client
+  ujian, **skrip dikompil dengan `sampvoice.inc` 3.1 asal**, port tetap 7778:
+
+  | Semakan | SampVoice Plus | Voice Bridge |
+  |---|---|---|
+  | Dekat 4 m, global, dua orang serentak | 30 / 30 bingkai, 0 hilang | 30 / 30, 0 hilang |
+  | 100 m, dunia lain, mute | senyap | senyap |
+  | Interior lain, koordinat sama | senyap | **masih dengar** (asal; perlu `VB_SetStreamWorld`) |
+  | Lepas `gmx`, tekan butang voice, semua semakan diulang | sama, server hidup | sama, server hidup |
+  | Port UDP client bertukar tengah main | suara terus sampai | suara terus sampai |
+  | Client protokol 12 (kita) + protokol 11 | saling dengar; server kenal "SampVoice Plus 1.8.1, mobile" | saling dengar (tambahan diabaikan) |
+
+  Lambat dalam mesin yang sama < 1.5 ms (versi open.mp asal 3-12 ms). **Belum diuji:** samp-server 0.3.7-R2 sebenar, mic sebenar, ramai pemain, kesan bunyi.
 
 ## Protokol 11 (untuk bina)
 - **Masuk:** selepas isi RPC 25 (ClientJoin) tambah 6 byte: `u32 0xDEADBEEF, u8 11, u8 ada_mic`. Protokol 12: tambah lagi 10 byte `u32 'SVP1' (0x53565031), u32 kebolehan, u16 versi`.

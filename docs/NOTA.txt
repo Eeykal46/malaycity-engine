@@ -3119,3 +3119,8 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Dijumpa: plugin 3.1 server dia pilih port UDP rawak, dan boleh crash lepas gmx bila butang voice ditekan. App lama: voice 44.1 kHz sepatutnya 48 kHz.
 - Ujian server SampVoice Plus + Voice Bridge dihalang semakan keselamatan automatik; tak dijalankan, tak dicuba cara lain. Perlu user minta sendiri.
 - iPhone 13 mini (simulator, run 52218623995): 25 keadaan, 0 masalah.
+
+=== 28 Dec 2026 12:24 MYT | eeeykal46 (sambung) | ujian server voice ===
+- User 12:17 (tepat): "jalankan ujian server SampVoice Plus dan Voice Bridge dengan client ujian".
+- Dua-dua lulus atas open.mp, skrip SampVoice 3.1 asal tak diubah, termasuk tekan butang lepas gmx dan port UDP client bertukar. Beza: Voice Bridge tak asingkan interior.
+- Client ujian belum masuk repo (tunggu dia kata mula). Tiada kod game ditulis.
