@@ -3127,3 +3127,4 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 
 === 28 Dec 2026 12:33 MYT | eeeykal46 (sambung) | soalan hosting untuk voice ===
 - User 12:32 (tepat): "aku nak tanya nanti aku nak sewa hosting samp pastikan support tak?". Soalan sahaja. Jawapan: perlu port UDP tambahan + boleh upload plugin; syarat penuh dalam docs/KAJIAN_VOICE.md "Di server dia".
+- 12:34 user (tepat): "dulu aku pernah sewa hosting dia bagi plugin dia sendiri". Dijawab: 3.x serasi, 4.x tidak; lebih baik guna plugin kita atas port yang hosting beri (docs/KAJIAN_VOICE.md).

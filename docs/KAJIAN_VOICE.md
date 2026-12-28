@@ -75,6 +75,9 @@ Permintaan user 28 Dis 11:44: "cuba kau kaji source dulu tengok source mana lagi
   server beritahu); boleh upload plugin + ubah `server.cfg`; anti-DDoS lepaskan port tu; Linux glibc 2.30+ (Ubuntu 20.04 / Debian 11 ke atas) dengan `.so`, atau Windows dengan `.dll`. VPS / VDS paling pasti.
   Disemak 28 Dis: TridentSky (port voice siap, tapi Amerika), noctis.id (VDS root di Singapura, voice tak disebut). Kalau kekal plugin 3.1: `BrandSilva/sampvoice` = 3.1 dengan port tetap (`sv_port`, Linux R2).
 
+- **Hosting yang bagi plugin voice sendiri** (user 12:34: "dulu aku pernah sewa hosting dia bagi plugin dia sendiri"): kemungkinan besar 3.1 yang diubah supaya port tetap. Berasaskan 3.x = app kita serasi (log server ada
+  `[sv:dbg:network:bind] : voice server running on port N`); berasaskan 4.x = tidak. Paling baik: minta nombor port voice tu dan letak plugin Plus kita dengan `sampvoice.port` yang sama.
+
 ## Susunan kerja (M4, bila dia kata mula)
 1. **M4a** Pustaka dalam `deps/` (submodul dikunci macam SDL2): SampVoice Plus, opus (BSD), rnnoise (BSD). Rangkaian + main suara orang lain: `BassApi` atas OpenAL Soft, jarak + kiri kanan. Uji dengan bot,
    server CI. Client ujian baru dalam `tools/net_test`.
