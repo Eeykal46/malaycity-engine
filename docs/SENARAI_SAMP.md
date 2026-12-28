@@ -744,7 +744,7 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
-| 237-239 | Voice chat (SampVoice atas OpenAL + opus) | MALAYCITY | belum | belum | belum | belum |
+| paket 222 + UDP | Voice chat (SampVoice atas OpenAL + opus, `KAJIAN_VOICE.md`) | MALAYCITY | belum | belum | belum | belum |
 
 ## M5 UI MALAYCITY penuh + lain (3)
 

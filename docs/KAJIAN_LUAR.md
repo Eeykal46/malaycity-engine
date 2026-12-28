@@ -23,7 +23,7 @@ tunggu user pilih. Bila siap: tukar lajur "Kita sekarang", tambah baris dalam `S
 | # | Item | Siapa ada | Dalam pelan kita |
 |---|---|---|---|
 | L1 | Senarai server: pemain, ping, mod, kegemaran, tapis | ReSA (dulu Alyn), launcher open.mp (F9 dalam game) | C5. Sumber: `https://api.open.mp/servers` (JSON: `ip hn pc pm gm la pa vn omp pr`) + pertanyaan UDP yang launcher dah ada |
-| L2 | Voice chat (SampVoice) | ReSA, beberapa launcher Android | M4 |
+| L2 | Voice chat (SampVoice) | ReSA, beberapa launcher Android | M4, dikaji 28 Dis: `KAJIAN_VOICE.md` |
 | L3 | Halaman web dalam game (CEF) | ReSA; `samp-cef` (QUIC, port + 2) dan `omp-cef` (KCP) ada port Android guna WebView | M1 ialah protokol MALAYCITY sendiri (RPC 240-248). Dua protokol awam tu boleh ditambah kemudian atas WKWebView yang sama |
 | L4 | Susun dan besarkan semua butang + HUD, pilih crosshair | ReSA | Butang GTA: menu GTA sendiri (`AdjustableHUD.cpp`). UI kita (chat, panel, kill feed): M5 |
 | L5 | Pek mod, skrip Lua, 35 bahasa | ReSA | Tiada |

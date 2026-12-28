@@ -3112,3 +3112,10 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 === 28 Dec 2026 11:45 MYT | eeeykal46 (sambung) | soalan voice chat ===
 - User 11:38 (tepat): "aku nak tambah system samp voice boleh ka". Soalan, tiada kod ditulis. Dikaji: voice_new client lama, CyberMor/sampvoice (v3.1, v4.x), AmyrAhmady/sampvoice (open.mp),
   dua-dua MIT, dibaca sahaja. Jawapan dan rancangan: SAMBUNG.md "BACA DULU".
+
+=== 28 Dec 2026 12:00 MYT | eeeykal46 (sambung) | kajian source voice chat ===
+- User 11:44 (tepat): "cuba kau kaji source dulu tengok source mana lagi bagus samp voice kau check betul2".
+- Hasil: docs/KAJIAN_VOICE.md. Pilihan SampVoice Plus (Walter-Correa, MPL-2.0). Tiada kod game ditulis, tiada source disalin.
+- Dijumpa: plugin 3.1 server dia pilih port UDP rawak, dan boleh crash lepas gmx bila butang voice ditekan. App lama: voice 44.1 kHz sepatutnya 48 kHz.
+- Ujian server SampVoice Plus + Voice Bridge dihalang semakan keselamatan automatik; tak dijalankan, tak dicuba cara lain. Perlu user minta sendiri.
+- iPhone 13 mini (simulator, run 52218623995): 25 keadaan, 0 masalah.

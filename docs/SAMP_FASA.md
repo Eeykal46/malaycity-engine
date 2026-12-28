@@ -293,7 +293,7 @@ dua kali.
 - **M1 CEF + log masuk server MALAYCITY:** RPC 240-248 (WKWebView ikut id browser), McClientCheck.
 - **M2 Nametag + animasi:** ikon nametag (227-231), IFP ganti/pulih/muat (232-234), anim group (235-236).
 - **M3 Baju + kustom:** baju + tattoo (249-254), kenderaan/senjata kustom (220, 222, 223).
-- **M4 Voice chat:** 237-239, SampVoice atas OpenAL + opus, mikrofon.
+- **M4 Voice chat:** paket 222 + UDP sendiri, SampVoice atas OpenAL + opus, mikrofon (`KAJIAN_VOICE.md`; 237-239 = suara ped `SetPlayerVoice`, benda lain).
 - **M5 UI MALAYCITY penuh + lain:** menu ESC, peta, Tetapan Game, Edit HUD, gaya radar, cinema, emoji, first person,
   had/LOD/modloader.
 
