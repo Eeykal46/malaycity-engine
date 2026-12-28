@@ -28,7 +28,7 @@ Buka menu GTA, putus sambungan atau keluar ke Home = mikrofon dilepaskan sendiri
 
 ## Uji dengan dua telefon
 
-1. **Server ujian**: letak `mc_voice.amx` (artifact "amx" workflow PAWN) dalam `gamemodes/`. `server.cfg`: `gamemode0 mc_voice 1` dan
+1. **Paling mudah (Windows)**: `MALAYCITY_test_server.zip` (`tools/test_server`), extract, buka `START.bat`. Atau **server ujian** sendiri: letak `mc_voice.amx` (artifact "amx" workflow PAWN) dalam `gamemodes/`. `server.cfg`: `gamemode0 mc_voice 1` dan
    `plugins sampvoice` (Windows) atau `plugins sampvoice.so` (Linux). Hidupkan. Konsol mesti tulis `[VOICE] ready, stream for everyone made`.
 2. Dua telefon buka app, isi alamat server, PLAY, masuk, SPAWN. Chat: `SampVoice yes, microphone yes`.
 3. Telefon A: tekan TALK sekali, tekan **Allow** (iPhone: **OK** / **Allow**). Pulau: `Microphone ready`.

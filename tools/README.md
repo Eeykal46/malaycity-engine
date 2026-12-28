@@ -132,3 +132,5 @@ Skrip build, semak data, salin upstream.
   `sheet.py` jadikan PNG atas papan dam (piksel telus nampak) untuk disemak dengan mata.
 - `vendor/update_mbedtls.sh`, `vendor/update_roots.py`: salin semula Mbed TLS dan senarai akar sijil Mozilla (lagu https). Jalankan
   sebelum setiap keluaran app; cara dalam `mc/samp/vendor/README.md`.
+- `test_server/`: server ujian Windows satu klik. `make_zip.sh <folder baru>` bina zip (open.mp + SampVoice Plus rasmi + skrip ujian), `START.bat` + `BACA_DULU.txt`
+  masuk dalam zip, `windows_check.py` = ujian CI di Windows ("Test server").

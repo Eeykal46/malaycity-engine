@@ -3143,3 +3143,6 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Platform: iOS + Android 32 / 64 sama. PC (F6): perlu mc_microphone_present / permission / ask, dan butang TALK disorok (PC guna kekunci).
 - 15:25 user (tepat): "aku nak tanya android semua fungsi samp sama ka dengan ios ? atau ada lagi fasa ?". Soalan sahaja. Dikira dari SENARAI_SAMP.md: S0-S20 293 siap + 6 tak berkenaan daripada 299, sama di iOS /
   Android 32 / 64. Tinggal M1, M2, M3, separuh M4, M5, kemudian F6 PC, F10-F12. Android tunggu dia uji di telefon.
+- 19:38 user (tepat): "boleh tak bagi file zip kat aku satu click terus boleh buka server test voice dan yang lain". Siap: MALAYCITY_test_server.zip (4.8 MB) dihantar dalam chat, juga artifact workflow "Test server".
+  Pakej open.mp Windows tiada omp-npc.exe = ConnectNPC tak jalan, jadi bot guna NPC_Create; PutPlayerInVehicle tak menaikkan NPC asli (perlu NPC_PutInVehicle), rakaman tak bawa id surf (perlu NPC_SetSurfingVehicle).
+  Firewall: START.bat tambah satu peraturan (program ni sahaja, UDP, LocalSubnet) kali pertama. Wine di workspace ni rosak: uji Windows guna CI.
