@@ -3130,3 +3130,4 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - 12:34 user (tepat): "dulu aku pernah sewa hosting dia bagi plugin dia sendiri". Dijawab: 3.x serasi, 4.x tidak; lebih baik guna plugin kita atas port yang hosting beri (docs/KAJIAN_VOICE.md).
 - 12:41 user (12:38, tepat): "aku nak tanya kalau server hosting tu tak support voice kita boleh ke buat plugin bagi support tak perlu tanya dia?". Diuji: voice ikut port game sahaja jalan (cara tunnel Voice Bridge). Perlu
   upload plugin sendiri. Dicadang jadi M4e; tunggu dia kata mula. Butiran: docs/KAJIAN_VOICE.md "Di server dia".
+- 12:43 user (12:43, tepat): "tak pa kita ikut macam samp voice buat , kalau kita custom buat sendiri nanti takut lag atau tak bunyi cadagan kau?". Keputusan: cara SampVoice biasa, tunnel dibuang dari rancangan.

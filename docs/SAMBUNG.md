@@ -34,6 +34,7 @@ android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur 
   voice kau check betul2". Kajian siap: **`docs/KAJIAN_VOICE.md`**. Cadangan: **SampVoice Plus** (teras client + plugin server), BASS ditukar ke OpenAL + SDL, serasi protokol 3.1. Server dia = 0.3.7-R2 dengan
   SampVoice 3.1 (dari log lama dia; jangan tanya lagi). Kod voice app lama jangan disalin (kadar 44.1 kHz salah). Butang TALK = rupa lama, "jangan ubah" (4 Dis).
   12:17 dia minta server Plus + Voice Bridge diuji: **dua-dua lulus** (jadual dalam kajian); Plus kekal pilihan. Belum diuji atas samp-server 0.3.7-R2 sebenar.
+  **12:43 dia putuskan: ikut cara SampVoice biasa** ("kalau kita custom buat sendiri nanti takut lag atau tak bunyi"): port voice sendiri, protokol 3.1, plugin server rasmi tanpa ubah, tiada tunnel port game.
 - **Lepas ni, satu-satu, demo gambar dulu dan dia pilih** (11:54): **menu jeda + peta = demo dihantar 27 Dis ~15:00, tunggu dia pilih** (reka bentuk "B2" yang dia dah pilih dalam client lama:
   halaman `#mp` + `#gs` dalam mcui dah ada, yang belum = bahagian game: event `map_open` / `map_view` / `map_st` / `gs`; 1 = peta warna asal GTA, 2 = peta gelap; alat `tools/demo/demo_pause.py`),
   kemudian HUD (dia dah pilih "Glitch Kromatik" 3 Dis dalam client lama), radio. 91 fail Rockstar yang tak pernah dibuka dah dibuang dari app

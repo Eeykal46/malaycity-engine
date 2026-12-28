@@ -3,6 +3,11 @@
 Permintaan user 28 Dis 11:44: "cuba kau kaji source dulu tengok source mana lagi bagus samp voice kau check betul2". Kajian sahaja, tiada kod game. Semua source di bawah dibaca di luar repo;
 **belum ada yang disalin**. Tunggu dia kata mula.
 
+## Keputusan user (28 Dis 12:43)
+
+"tak pa kita ikut macam samp voice buat , kalau kita custom buat sendiri nanti takut lag atau tak bunyi" = **cara SampVoice biasa**: port UDP voice sendiri, protokol 3.1 dalam app, plugin server rilis rasmi **tanpa diubah**.
+Tiada tunnel lewat port game (M4e dibuang). Hosting mesti bagi satu port UDP tambahan. Ciri tambahan Plus (protokol 12) kemudian, lepas 3.1 jalan di telefon.
+
 ## Pilihan
 
 **SampVoice Plus** (Walter-Correa), untuk teras client DAN plugin server, dengan bahagian bunyi ditukar dari BASS ke OpenAL + SDL. Sebab:
@@ -83,7 +88,7 @@ Permintaan user 28 Dis 11:44: "cuba kau kaji source dulu tengok source mana lagi
   game connection (tunnel)". Paket 222: masuk + `u32 'VBG1', u8 1, u8 mic, u16 versi, u32 0`; status `0x181 {2,1,0,0}`; hantar `0x182 u32 nombor + opus` (UNRELIABLE); terima `0x107` = paket suara biasa; `0x10F` = sampul berurutan.
   - Syarat: hosting bagi upload plugin sendiri. Tak bagi langsung = tukar hosting / VPS, jangan cari jalan belakang.
   - Had: client SampVoice biasa (app lama, PC) tak boleh guna; suara kongsi laluan game dan tick server, jadi port sendiri tetap lebih baik untuk ramai pemain. Belum diuji atas 0.3.7-R2.
-  - SampVoice Plus **belum ada** tunnel: tambah sendiri dalam plugin server + app (opcode sendiri dalam paket 222, server lama abaikan). Automatik: cuba port voice, tiada jawapan ~4 saat = tukar ke port game.
+  - **Tak dibuat** (keputusan user 12:43). SampVoice Plus tiada tunnel; kalau satu hari nanti perlu, catatan ni cukup untuk mula.
 
 ## Susunan kerja (M4, bila dia kata mula)
 1. **M4a** Pustaka dalam `deps/` (submodul dikunci macam SDL2): SampVoice Plus, opus (BSD), rnnoise (BSD). Rangkaian + main suara orang lain: `BassApi` atas OpenAL Soft, jarak + kiri kanan. Uji dengan bot,
@@ -92,5 +97,4 @@ Permintaan user 28 Dis 11:44: "cuba kau kaji source dulu tengok source mana lagi
    Butang TALK: **rupa app lama, jangan ubah**; tahan = cakap, ketik dua kali = kunci.
 3. **M4c** Sambung tab Voice (Sound, Microphone, Blacklist), pulau penutur, ikon atas kepala, radio kereta diperlahankan. Buang `voice` dari `mcHideSettings`.
 4. **M4d** Kesan (telefon, radio, gema) dan ciri protokol 12.
-5. **M4e** Laluan port game (tunnel) dalam plugin server kita + app, bina plugin Windows + Linux dalam CI.
 - Setiap langkah: iOS, Android 32 + 64-bit sekali, skrip PAWN + panduan. MPL-2.0: fail asal kekal dengan kepala lesennya, kredit dalam `KREDIT.md`.
