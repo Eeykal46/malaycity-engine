@@ -2,10 +2,14 @@
 // Ujian pencampur suara voice chat M4 (mc/samp/core/voice_sound.cpp) dengan cara teras SampVoice Plus memakainya: nada dan kuat yang
 // keluar, kiri / kanan, kelajuan, keadaan aliran bila data habis, tiada bunyi "tik" bila suara mula / putus / dibuang, tak melimpah
 // di atas bunyi game yang kuat, banyak thread serentak, dan masa CPU untuk 32 orang bercakap. Sampel diukur, bukan didengar.
+// Mikrofon palsu: hidup hanya bila diminta, sampel sampai tanpa berubah, peranti yang terputus dibuka semula.
 #include "voice_sound.h"
+
+#include "game.h"
 
 #include "svplus/client/BassApi.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -21,6 +25,20 @@ namespace
 {
 constexpr int Rate = 44100, Source = 48000;
 int Failed, Passed;
+
+struct FakeMicrophone
+{
+    bool present, refuses, lost, on;
+    int starts, stops;
+    int16_t next;                 // sampel = nombor berturutan, jadi yang hilang atau berulang nampak
+    std::vector<int16_t> waiting;
+
+    void speak(int samples)
+    {
+        for (int i = 0; i < samples; ++i)
+            waiting.push_back(next++);
+    }
+} Phone;
 
 void check(bool ok, const char *what)
 {
@@ -337,9 +355,117 @@ void speed()
         B.StreamFree(h);
     hear(4410);
 }
+
+std::vector<int16_t> recorded(HRECORD h, size_t most = 48000)
+{
+    std::vector<int16_t> s(most);
+    const DWORD ready = B.ChannelGetData(h, nullptr, BASS_DATA_AVAILABLE);
+    const DWORD bytes = B.ChannelGetData(h, s.data(), (DWORD)(most * 2));
+    check(bytes == std::min<DWORD>(ready, (DWORD)(most * 2)), "the microphone gives as much as it says it has");
+    s.resize(bytes / 2);
+    return s;
+}
+
+bool in_order(const std::vector<int16_t> &s, int16_t first)
+{
+    for (size_t i = 0; i < s.size(); ++i)
+        if (s[i] != (int16_t)(first + (int)i))
+            return false;
+    return true;
+}
+
+void recording()
+{
+    BASS_DEVICEINFO info{};
+    check(!B.RecordGetDeviceInfo(0, &info) && !B.RecordInit(-1) && !B.RecordStart(Source, 1, 0, nullptr, nullptr),
+          "no microphone or not allowed: nothing to record from");
+    Phone.present = true;
+    check(B.RecordGetDeviceInfo(0, &info) && info.name && (info.flags & BASS_DEVICE_ENABLED) && !B.RecordGetDeviceInfo(1, &info),
+          "one microphone when the phone has one");
+    check(B.RecordInit(-1) && !B.RecordStart(44100, 1, 0, nullptr, nullptr) && !B.RecordStart(Source, 2, 0, nullptr, nullptr),
+          "only 48 kHz mono is recorded");
+    const HRECORD h = B.RecordStart(Source, 1, 0, nullptr, nullptr);
+    Phone.speak(480);
+    check(h && B.ChannelGetData(h, nullptr, BASS_DATA_AVAILABLE) == 0 && !Phone.starts && !voice_sound_status().microphone,
+          "the microphone stays off until somebody talks");
+
+    voice_sound_microphone(true);
+    std::vector<int16_t> s = recorded(h);
+    check(Phone.starts == 1 && voice_sound_status().microphone && s.size() == 480 && in_order(s, 0), "talking opens it, every sample arrives once");
+    Phone.speak(5000);  // lebih daripada satu bacaan
+    s = recorded(h, 1920);
+    const std::vector<int16_t> rest = recorded(h);
+    check(s.size() == 1920 && in_order(s, 480) && rest.size() == 3080 && in_order(rest, 2400), "a long wait is read in pieces, in order");
+    Phone.speak(20000);
+    B.ChannelGetData(h, nullptr, BASS_DATA_AVAILABLE);
+    Phone.speak(20000);
+    s = recorded(h);
+    check(!s.empty() && s.size() <= 24000 && s.back() == (int16_t)(Phone.next - 1), "a stuck reader gets the newest sound, not a growing queue");
+
+    Phone.lost = true;
+    recorded(h);
+    check(Phone.stops == 1 && !voice_sound_status().microphone, "a microphone that disappears is closed");
+    Phone.lost = false;
+    Phone.speak(480);
+    recorded(h);
+    check(Phone.starts == 1, "it is not opened again at once");
+    std::this_thread::sleep_for(std::chrono::milliseconds(1050));
+    Phone.waiting.clear();
+    Phone.speak(480);
+    s = recorded(h);
+    check(Phone.starts == 2 && s.size() == 480, "it is opened again a second later");
+
+    voice_sound_microphone(false);
+    Phone.speak(480);
+    check(recorded(h).empty() && Phone.stops == 2 && !voice_sound_status().microphone, "it closes when nobody talks");
+    std::this_thread::sleep_for(std::chrono::milliseconds(1050));
+    Phone.refuses = true;
+    voice_sound_microphone(true);
+    check(recorded(h).empty() && Phone.starts == 3 && Phone.stops == 2 && !voice_sound_status().microphone, "a phone that refuses is asked again later");
+    std::this_thread::sleep_for(std::chrono::milliseconds(1050));
+    Phone.refuses = false;
+    recorded(h);
+    check(voice_sound_status().microphone && B.ChannelStop(h) && Phone.stops == 3 && !voice_sound_status().microphone, "leaving the server closes it");
+    voice_sound_microphone(false);
+    check(B.RecordFree() && Phone.stops == 3, "it is closed only once");
+}
 }  // namespace
 
-extern "C" void mc_samp_platform_log(const char *) {}
+extern "C" void mc_samp_log(const char *, ...) {}
+
+namespace mcsamp
+{
+namespace game
+{
+bool microphone_present()
+{
+    return Phone.present;
+}
+
+bool microphone_start()
+{
+    ++Phone.starts;
+    Phone.on = !Phone.refuses;
+    return Phone.on;
+}
+
+int microphone_read(int16_t *samples, int most)
+{
+    if (Phone.lost || !Phone.on)
+        return -1;
+    const int n = std::min(most, (int)Phone.waiting.size());
+    std::copy_n(Phone.waiting.begin(), n, samples);
+    Phone.waiting.erase(Phone.waiting.begin(), Phone.waiting.begin() + n);
+    return n;
+}
+
+void microphone_stop()
+{
+    ++Phone.stops;
+    Phone.on = false;
+}
+}  // namespace game
+}  // namespace mcsamp
 
 int main()
 {
@@ -351,6 +477,7 @@ int main()
     loud();
     threads();
     speed();
+    recording();
     printf("%s: %d checks passed, %d checks failed\n", Failed ? "FAIL" : "PASS voice_check", Passed, Failed);
     return Failed ? 1 : 0;
 }
