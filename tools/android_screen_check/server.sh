@@ -25,12 +25,13 @@ pawncc=$(find "$PWD" -type f -name pawncc | head -1)
 mkdir -p Server/filterscripts
 "$pawncc" "$repo/source/samp/test/mc_voice.pwn" -isampvoice31/server -isamp-stdlib -ipawn-stdlib -oServer/filterscripts/mc_voice.amx \
   '-;+' '-(+' MC_SIDE_SCRIPT=1 | tail -2
+"$pawncc" "$repo/source/samp/test/mc_keys.pwn" -isamp-stdlib -ipawn-stdlib -oServer/filterscripts/mc_keys.amx '-;+' '-(+' | tail -2
 unset LD_LIBRARY_PATH
 python3 - <<'P'
 import json, os
 p = "Server/config.json"
 c = json.load(open(p)) if os.path.exists(p) else {}
-c.setdefault("pawn", {}).update({"main_scripts": ["mc_test 1"], "side_scripts": ["filterscripts/mc_voice"]})
+c.setdefault("pawn", {}).update({"main_scripts": ["mc_test 1"], "side_scripts": ["filterscripts/mc_voice", "filterscripts/mc_keys"]})
 c.setdefault("rcon", {}).update({"password": "mcrcon4", "enable": True})
 c.setdefault("game", {}).update({"lag_compensation_mode": 1, "use_zone_names": True})
 c["announce"] = False

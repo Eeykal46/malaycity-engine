@@ -3193,3 +3193,16 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - ANGLE_DEFAULT_PLATFORM=d3d9 tak dilayan oleh libGLESv2.dll Electron 42.11.18 (kekal Direct3D 11).
 - Kod GTA dibaca: GetEnterTargeting / GetExitTargeting (togol pada papan kekunci, tahan pada pengawal), ProcessWheelie (ketik gas dua kali), DoDefaultMappings, KeyboardMappingSelection (menu tukar kekunci GTA
   memang ada), Planes.cpp + Heli.cpp (tetikus + anak panah).
+[31 Dec 2026 01:05] FASA PC P2: KAWALAN MACAM GTA SA PC (user 21:36, tepat: "sambung"; 23:00, tepat: "sambung balik")
+- source/controls baru (PC sahaja) + 121 baris pintu yang hilang masa kompil di telefon + source/samp/game_mobile/pad_keys_gta.cpp (semua platform). Commit 29a72b7, 37fe876, fbef472, 9ec6aaf.
+- Jumpaan yang memudahkan: source mudah alih masih ada CControllerConfigManager PC Rockstar yang mengisi CPad::NewState; hanya fungsi CPad::Get... yang tak membacanya. Jadi 74 fungsi dijawab dari NewState,
+  tiada enjin input baru ditulis. Rujukan tingkah laku: sa_modern (dibaca), bit kekunci server: ref/sa-mp saco playerped.cpp GetKeys.
+- Pepijat GTA mudah alih dengan papan kekunci: SPACE tiada terjemahan (lari dan brek tangan mati), garis miring dan garis miring terbalik bertukar, F11 / F12 mengunci GTA dalam mod sentuhan.
+- Di Windows sebenar (mesin GitHub, 20-40 FPS tanpa GPU): 45 kekunci satu-satu lawan open.mp 1.6.7, jalan 1.5 / lari 5.6 / pecut 8.1 m/s, bidik, teropong, kereta, motor, siren, forklift, helikopter, kapal
+  terbang, jetpack, payung terjun, tembak dari tingkap. Run 52789057494 (1 GB, 2 langkah ujian salah tulis: kapal terbang ditarik terlalu lama, jawapan server kosong sekali), 52792906173 (2 GB, 0 gagal).
+- Skin 0 (CJ) halimunan di semua platform: hanya nampak bila gambar ujian PC ditengok, sebab semua ujian lama guna skin lain. Model 0 = tulang + satu segi tiga; main.scm SA-MP membina CJ dengan 087B x4 + 070D,
+  dan client Android lama (R5 pun) meletak RET pada CClothes::Init + RebuildPlayer. Untuk baju M3 nanti: arkib TEXDB\PLAYER.IMG + CLOTHES.DAT kini dimuat dalam SA-MP. GTA ada 8 tempat arkib sahaja
+  (GTA3, GTA_INT, SAMP, SAMPCOL, baris IMG dalam SAMP/gta.dat, PLAYER): kira dulu sebelum menambah arkib IMG baru (cj_gta.cpp mencatat bila penuh).
+- open.mp: arahan RCON lewat rangkaian sampai kepada OnRconCommand tanpa penamat (sampah di hujung). drive.py menghantar \0 sendiri.
+- Ujian lama tak rosak: 12 ujian harness telefon, 118 semakan s5b s6c s8d dengan server, offline_checks.
+- Mesin Mac GitHub (arm64) penuh malam ni: dua run iOS dibatalkan sebelum mula, run ketiga (52797468031) dapat mesin dan lulus.
