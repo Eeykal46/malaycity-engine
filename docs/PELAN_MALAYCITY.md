@@ -34,3 +34,10 @@ Dicadang (dia belum bantah, belum kata ok satu-satu):
 - Yang perlu ditukar: senarai skin dalam client, `MC_SKIN_M` / `MC_SKIN_F` dalam `mc_baju.pwn`, dua baris ped. Nama item baju kekal.
 - **Tunggu dari user:** `MC_BAJU_PENUH_v5.zip` (model + tekstur; tiada dalam mana-mana repo). Lelaki dah diuji di Android lama; perempuan v5 belum.
 - Belum buat dari dulu: uji pemain kedua, simpan dalam database, UI cipta watak, PC.
+
+## 4. UI dari skrip FiveM untuk CEF (M1), soalan user 30 Dis 12:42 (idea, belum diputuskan)
+"boleh ke guna source code contoh daru script fivem sebab aku tengok ui dia semua lawa". Jawapan: boleh untuk bahagian UI (HTML / CSS / JS), logik Lua ditulis semula dalam PAWN.
+- Jambatan kecil: `SendNUIMessage` -> `window` event `message`; `fetch("https://<resource>/<callback>")` + `GetParentResourceName()` -> `cef.emit`. Dengan tu UI FiveM jalan hampir tanpa ubah.
+- Perlu diubah: saiz skrin telefon (`tools/layout_check`), sentuh ganti tetikus + ESC, butang keluar, tiada kuning, gaya Pulau Dinamik, blur berat untuk telefon rendah.
+- Lesen: sumber terbuka sahaja (contoh qb-* GPL-3.0, ox_lib LGPL-3.0), kekalkan kredit. Skrip berbayar / escrow / bocor: jangan.
+- Dicadang: cuba satu UI dulu. Tunggu dia pilih yang mana.
