@@ -181,6 +181,13 @@ android guna 1 source kalau pc guna source sama android dan ios boleh ke bagus a
 ## F9: UI MALAYCITY penuh (`docs/SAMP_FASA.md` M5)
 - HTML mcui yang sama untuk 3 platform: menu ESC, peta, Tetapan Game, Edit HUD, gaya radar, cinema, emoji, first person, had/LOD/modloader.
 
+## Masa depan: grafik HD + model DFF berat (soalan user 30 Dis 19:19, belum diputuskan)
+"aku nak tanya lagi satu untuk masa depan nak tambah graphics lawa hd atau lain2 boleh ke? pastu support high dff ke macam pc?"
+- Grafik: boleh. Shader dibina dalam source (`RWMBR/SDK/rq/es2/RQES2ShaderBuilder.cpp`) dan `CPostEffects` ada, jadi kesan baru lewat pintu, tiada hook. Susunan dicadang: tekstur HD (pek pilihan) -> bayang, cahaya malam, pantulan
+  kereta -> bloom / warna / FXAA -> air. Tahap Low / Medium / High ikut peranti; telefon lemah kekal rupa sekarang. Tetapan baru = UI, tanya dia dulu.
+- DFF berat: fail DFF format sama dengan PC. Had format (PC pun sama): 65,535 bucu setiap geometri (indeks 16-bit), pecah kepada beberapa bahagian. Memori model dah dinaikkan 50 MB -> 128-512 MB ikut RAM (pintu #73).
+  Tekstur mesti ditukar ke pangkalan tekstur mudah alih. Telefon lemah: LOD atau versi ringan. Belum diukur dengan model berat sebenar.
+
 ## F10: Keselamatan & prestasi
 - Semakan anti-cheat di server (source client terbuka).
 - Laporan crash dengan nama fungsi, auto-LOD ikut telefon, memori.
