@@ -12,8 +12,6 @@ extern "C" {
 // Fungsi single player yang client SA-MP lama matikan (patches.cpp ApplyPatches_level0, RET ikut simbol).
 enum McSampSp
 {
-    MC_SP_CLOTHES_INIT,       // CClothes::Init
-    MC_SP_CLOTHES_REBUILD,    // CClothes::RebuildPlayer
     MC_SP_PEDGROUP_TASKS,     // CPedGroupDefaultTaskAllocatorRandom::AllocateDefaultTasks
     MC_SP_GLASS_INIT,         // CGlass::Init
     MC_SP_GARAGES_RESTART,    // CGarages::Init_AfterRestart
@@ -68,6 +66,10 @@ void mc_samp_load_texdb(void);
 
 // CStreaming::InitImageList, hujung: tambah TEXDB\SAMP.IMG dan TEXDB\SAMPCOL.IMG.
 void mc_samp_add_img(void);
+
+// CClothes::Init, CClothes::RebuildPlayer: skin 0 (CJ) dibina sekali dari fail baju (cj_gta.cpp). 0 = langkau; SA-MP OFF: 1
+int mc_samp_cj_init(void);
+int mc_samp_cj_build(void *player, int archive);
 
 // Audit S0-S14 (22 Dis 2026):
 int mc_samp_on(void);  // SA-MP ON: 1 (syarat ringkas dalam baris pintu)

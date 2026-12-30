@@ -468,11 +468,10 @@ class Server:
     def where(self):
         """Tempat, laju dan keadaan pemain di server; {} = tiada jawapan."""
         at = len(self.log())
-        if not self.order("where", "] Pc_Test at "):
+        if not self.order("where", "] Pc_Test at ", 5) and not self.order("where", "] Pc_Test at ", 5):
             return {}
-        line = re.search(r"Pc_Test at (\S+) (\S+) (\S+) angle (\S+) speed (\S+) state (\d+) vehicle (\d+) seat (\S+) health (\S+) weapon (\d+) ammo (\d+)",
-                         self.log()[at:])
-        names = "x y z angle speed state vehicle seat health weapon ammo".split()
+        names = "x y z angle speed state vehicle seat health weapon ammo action".split()
+        line = re.search(r"Pc_Test at (\S+) (\S+) " + " ".join((r"(\S+)" if n == "z" else n + r" (\S+)") for n in names[2:]), self.log()[at:])
         return dict(zip(names, (float(v) for v in line.groups()))) if line else {}
 
 
@@ -525,6 +524,9 @@ def controls(game, server):
     game.focus()
     before = game.picture("40_on_foot")
     say(str(server.where()))
+    body = before.crop([round(v) for v in (before.width * .42, before.height * .4, before.width * .58, before.height * .98)]).resize((64, 64)) if before else None
+    jeans = sum(b > r + 8 for r, g, b in body.getdata()) / 4096 if body else 0
+    check(jeans > 0.02, "skin 0 is CJ: his blue jeans are in the picture", f"{jeans:.3f} of the middle")
 
     say("-------- keys on foot")
     for name, keys, expected in (
@@ -690,15 +692,52 @@ def controls(game, server):
     a = server.where()
     key("w", True)
     wait(lambda: server.where().get("speed", 0) > 28, 25, 1)
-    key("down", True)
-    time.sleep(4)
-    key("down", False)
     press("2", 0.3)
-    time.sleep(1.5)
+    for _ in range(5):  # tarik sikit-sikit macam pemain; ditarik terus = pusingan penuh dan jatuh
+        press("down", 0.35)
+        time.sleep(0.5)
     b = server.where()
     game.picture("56_aeroplane")
     key("w", False)
-    check(a and b and b["z"] > a["z"] + 4, "aeroplane: W and arrow down take off (%.0f m)" % (b.get("z", 0) - a.get("z", 0)), f"{a} {b}")
+    check(a and b and b["z"] > a["z"] + 6, "aeroplane: W and arrow down take off (%.0f m)" % (b.get("z", 0) - a.get("z", 0)), f"{a} {b}")
+
+    say("-------- jetpack, parachute, shooting out of the window")
+    server.order("field", "on the field")
+    server.order("jetpack", "a jetpack")
+    time.sleep(3)
+    a = server.where()
+    key("space", True)
+    time.sleep(3)
+    b = server.where()
+    game.picture("60_jetpack")
+    key("space", False)
+    key("lshift", True)
+    down = wait(lambda: server.where().get("z", 99) < a.get("z", 0) + 0.5, 25, 1)
+    key("lshift", False)
+    check(a and b and b["z"] > a["z"] + 3 and down, "jetpack: SPACE rises (%.0f m), SHIFT comes down" % (b.get("z", 0) - a.get("z", 0)), f"{a} {b}")
+    time.sleep(1)
+    press("f", 0.3)
+    time.sleep(1.5)
+    check(b.get("action") == 2 and server.where().get("action") == 0, "F takes the jetpack off")
+    server.order("fall", "in the air")
+    time.sleep(6)
+    a = server.where()
+    press("mouse left", 0.3)
+    time.sleep(5)
+    b = server.where()
+    game.picture("61_parachute")
+    check(a and b and a["speed"] > 20 and b["speed"] < a["speed"] * 0.6, "parachute: the left button opens it (%.0f, then %.0f m/s)" % (a.get("speed", 0), b.get("speed", 0)), f"{a} {b}")
+    server.order("ride 411", "is here")
+    time.sleep(5)
+    a = server.where()
+    press("h", 0.3)
+    time.sleep(2)
+    key("mouse left", True)
+    time.sleep(2)
+    game.picture("62_drive_by")
+    key("mouse left", False)
+    b = server.where()
+    check(a and b and a["seat"] == 1 and b["ammo"] < a["ammo"], "passenger: H and the left button shoot out of the window (%.0f of %.0f)" % (b.get("ammo", 0), a.get("ammo", 0)), f"{a} {b}")
     server.order("field", "on the field")
     time.sleep(3)
 

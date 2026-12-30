@@ -42,8 +42,6 @@ Matikan single player (client lama `patches.cpp` `ApplyPatches_level0`, RET ikut
 
 | # | Fail GTA (patch) | Fungsi | Enum |
 |---|---|---|---|
-| 8 | `Code/Clothes/clothes.cpp` | `CClothes::Init` | `MC_SP_CLOTHES_INIT` |
-| 9 | `Code/Clothes/clothes.cpp` | `CClothes::RebuildPlayer` | `MC_SP_CLOTHES_REBUILD` |
 | 10 | `Code/Peds/PedGroup.cpp` | `CPedGroupDefaultTaskAllocatorRandom::AllocateDefaultTasks` | `MC_SP_PEDGROUP_TASKS` |
 | 11 | `Code/Renderer/glass.cpp` | `CGlass::Init` | `MC_SP_GLASS_INIT` |
 | 12 | `Code/Control/garages.cpp` | `CGarages::Init_AfterRestart` | `MC_SP_GARAGES_RESTART` |
@@ -56,6 +54,13 @@ Matikan single player (client lama `patches.cpp` `ApplyPatches_level0`, RET ikut
 | 19 | `Code/Core/SurfaceTable.cpp` | `SurfaceInfos_c::CreatesWheelSpray` | `MC_SP_WHEEL_SPRAY` |
 | 20 | `Code/Effects/fx.cpp` | `Fx_c::AddWheelDust` | `MC_SP_FX_WHEEL_DUST` |
 | 21 | `Code/Effects/fx.cpp` | `Fx_c::AddWheelSpray` | `MC_SP_FX_WHEEL_SPRAY` |
+
+Skin 0 (CJ), dulu #8 dan #9 "dimatikan" macam client lama; diubah 31 Dis 2026 sebab CJ halimunan (logik `game_mobile/cj_gta.cpp`):
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 8 | `Code/Clothes/clothes.cpp` | `CClothes::Init` | `if (!mc_samp_cj_init()) return;` | Arkib + peraturan baju dimuat bila failnya ada |
+| 9 | fail sama | `CClothes::RebuildPlayer` | `if (!mc_samp_cj_build(pPlayer, ms_clothesImageId)) return;` | CJ dibina sekali masa game mula (`main.scm` SA-MP), tak pernah dibina semula: sama dengan SA-MP PC |
 
 Setiap fungsi single player yang dimatikan masuk log sekali: `[SAMP] single player dimatikan: CGangs::Initialise`.
 

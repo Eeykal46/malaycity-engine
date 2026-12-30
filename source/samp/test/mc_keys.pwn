@@ -5,6 +5,9 @@
 //   /keys gun 24     satu senjata (nombor senjata SA-MP), 500 peluru
 //   /keys car 411    kenderaan di sebelah kiri: naik sendiri (F / ENTER pemandu, G penumpang)
 //   /keys drive 522  terus di tempat duduk pemandu
+//   /keys ride 411   terus di tempat duduk penumpang dengan Micro Uzi (H = mula menembak dari tingkap)
+//   /keys jetpack    SPACE naik, SHIFT turun, F di tanah = buka
+//   /keys fall       700 m di atas padang dengan payung terjun (klik kiri = buka)
 //   /keys where      tempat, laju, nyawa, senjata, kenderaan
 //   /keys remove     buang kenderaan ujian
 // Tanpa chat (tools/pc/drive.py di Windows CI): RCON "keys <nama pemain> <arahan sama>"; "start" = spawn dari pilih kelas.
@@ -108,7 +111,7 @@ stock Field(playerid)
     SetPlayerTime(playerid, 12, 0);
 }
 
-stock Vehicle(playerid, model, bool:inside)
+stock Vehicle(playerid, model, seat)  // -1 = di sebelah pemain
 {
     if (model < 400 || model > 611)
     {
@@ -116,7 +119,7 @@ stock Vehicle(playerid, model, bool:inside)
         return;
     }
     new Float:x = FIELD_X, Float:y = FIELD_Y, Float:z = FIELD_Z;
-    if (!inside)
+    if (seat < 0)
     {
         GetPlayerPos(playerid, x, y, z);
         y -= 3.0;  // di sebelah kiri pemain yang menghadap barat: pintu pemandu menghadap jauh, dia pusing sendiri
@@ -125,7 +128,7 @@ stock Vehicle(playerid, model, bool:inside)
     Test[playerid] = CreateVehicle(model, x, y, z + 0.6, FIELD_A, 3, 1, -1);
     SetVehicleVirtualWorld(Test[playerid], GetPlayerVirtualWorld(playerid));
     SetVehicleParamsEx(Test[playerid], 1, 0, 0, 0, 0, 0, 0);  // mc_test: enjin manual
-    if (inside) PutPlayerInVehicle(playerid, Test[playerid], 0);
+    if (seat >= 0) PutPlayerInVehicle(playerid, Test[playerid], seat);
     new text[64];
     format(text, sizeof text, "vehicle %d model %d is here", Test[playerid], model);
     Tell(playerid, text);
@@ -146,9 +149,10 @@ stock Where(playerid)
         GetPlayerVelocity(playerid, vx, vy, vz);
     }
     GetPlayerHealth(playerid, health);
-    format(text, sizeof text, "at %.2f %.2f %.2f angle %.0f speed %.1f state %d vehicle %d seat %d health %.0f weapon %d ammo %d", x, y, z, a,
+    format(text, sizeof text, "at %.2f %.2f %.2f angle %.0f speed %.1f state %d vehicle %d seat %d health %.0f weapon %d ammo %d action %d", x, y, z, a,
            floatsqroot(vx * vx + vy * vy + vz * vz) * 50.0, GetPlayerState(playerid), vehicle ? GetVehicleModel(vehicle) : 0,
-           GetPlayerVehicleSeat(playerid), health, GetPlayerWeapon(playerid), GetPlayerAmmo(playerid));
+           GetPlayerVehicleSeat(playerid), health, GetPlayerWeapon(playerid), GetPlayerAmmo(playerid), GetPlayerSpecialAction(playerid));
+    if (!text[0]) printf("[KEYS] empty line: pos %x %x %x angle %x speed %x %x %x health %x", x, y, z, a, vx, vy, vz, health);
     Tell(playerid, text);
 }
 
@@ -160,7 +164,7 @@ stock bool:Order(playerid, const order[])
     {
         On[playerid] = !On[playerid];
         Tell(playerid, On[playerid] ? ("the key test is on: press any key. /keys again = off") : ("the key test is off"));
-        if (On[playerid]) SendClientMessage(playerid, COLOR_HELP, "/keys field, gun 24, car 411, drive 522, drive 497, where, remove");
+        if (On[playerid]) SendClientMessage(playerid, COLOR_HELP, "/keys field, gun 24, car 411, drive 522, drive 497, ride 411, jetpack, fall, where, remove");
     }
     else if (!strcmp(order, "start"))
     {
@@ -182,8 +186,26 @@ stock bool:Order(playerid, const order[])
         SetPlayerArmedWeapon(playerid, number);
         Tell(playerid, "a weapon");
     }
-    else if (!strcmp(order, "car", false, 3)) Vehicle(playerid, number, false);
-    else if (!strcmp(order, "drive", false, 5)) Vehicle(playerid, number, true);
+    else if (!strcmp(order, "car", false, 3)) Vehicle(playerid, number, -1);
+    else if (!strcmp(order, "drive", false, 5)) Vehicle(playerid, number, 0);
+    else if (!strcmp(order, "ride", false, 4))
+    {
+        ResetPlayerWeapons(playerid);
+        GivePlayerWeapon(playerid, WEAPON_UZI, 500);
+        Vehicle(playerid, number, 1);
+    }
+    else if (!strcmp(order, "jetpack"))
+    {
+        SetPlayerSpecialAction(playerid, SPECIAL_ACTION_USEJETPACK);
+        Tell(playerid, "a jetpack");
+    }
+    else if (!strcmp(order, "fall"))
+    {
+        ResetPlayerWeapons(playerid);
+        GivePlayerWeapon(playerid, WEAPON_PARACHUTE, 1);
+        SetPlayerPos(playerid, FIELD_X, FIELD_Y, FIELD_Z + 700.0);
+        Tell(playerid, "in the air with a parachute");
+    }
     else if (!strcmp(order, "where")) Where(playerid);
     else if (!strcmp(order, "remove")) Remove(playerid);
     else return false;
@@ -194,7 +216,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (strcmp(cmdtext, "/keys", true, 5) || (cmdtext[5] && cmdtext[5] != ' ')) return 0;
     new const word = cmdtext[5] ? 6 : 5;  // selepas ruang, atau hujung teks
-    if (!Order(playerid, cmdtext[word])) SendClientMessage(playerid, COLOR_HELP, "/keys [field | gun 24 | car 411 | drive 522 | where | remove]");
+    if (!Order(playerid, cmdtext[word])) SendClientMessage(playerid, COLOR_HELP, "/keys [field | gun 24 | car 411 | drive 522 | ride 411 | jetpack | fall | where | remove]");
     return 1;
 }
 

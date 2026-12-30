@@ -55,8 +55,6 @@
 namespace
 {
 const char *const SpNames[MC_SP_COUNT] = {
-    "CClothes::Init",
-    "CClothes::RebuildPlayer",
     "CPedGroupDefaultTaskAllocatorRandom::AllocateDefaultTasks",
     "CGlass::Init",
     "CGarages::Init_AfterRestart",
