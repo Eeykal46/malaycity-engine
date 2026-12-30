@@ -20,8 +20,15 @@ CASES = [
     ("inside a system DLL", ["copies_from_nothing", "main"], "access violation"),
     ("assert", ["fails_an_assert", "main"], "SIGABRT"),
     ("stack overflow in a thread", ["never_ends"], "stack overflow"),
-    ("refused by the C library", None, None),
+    # bukan crash: dicatat, dan program terus
+    ("refused by the C library", None, ["a call was refused", "refused_by_the_c_library", "still running"]),
+    ("integer division by zero", None, ["results: 0 70 | 0 70 | 0 70 | 0 | 0 70", "results: 0 72 | 0 72 | 0 72 | 0 | 0 72",
+                                        "integer division by zero", "divides_by_zero", "still running"]),
+    ("a frozen game", None, ["*** FROZEN: no new picture for 1", "thread main (", "stuck_here", "thread Waiting (", "waits_for_a_signal",
+                             "*** end of the frozen report", "*** not frozen any more", "still running"]),
 ]
+# Wine tak bezakan "nombor paling kecil / -1" daripada bahagi dengan sifar
+WINDOWS_ONLY = {"integer division by zero": ["smallest number: 1 0"]}
 
 
 def build(mingw, out):
@@ -49,8 +56,9 @@ def run(exe, work, prefix):
         if "crash reports: function names exact" not in log:
             problems.append("function names are not exact")
         if functions is None:
-            if report or code != 0 or "a call was refused" not in log or "still running" not in log or "refused_by_the_c_library" not in log:
-                problems.append("a refused call must be logged, and the program goes on")
+            if report or code != 0:
+                problems.append("this is not a crash: the program must go on")
+            problems += [f"not in the log: {w}" for w in word + ([] if prefix else WINDOWS_ONLY.get(name, [])) if w not in log]
         else:
             if code == 0:
                 problems.append("the program ended with code 0")

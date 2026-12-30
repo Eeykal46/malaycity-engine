@@ -1,0 +1,88 @@
+# GitHub Actions: malaycity.exe sebenar di Windows dengan data game penuh (tools/pc/drive.py), macam pemain: muat turun, menu utama, cerita
+# baru, langkau cutscene, jalan dalam dunia, menu jeda, tutup; server open.mp di mesin yang sama; seluruh skrin. Dipanggil tangan sahaja:
+# setiap run memuat turun data game (2.1 GB, atau ~0.8 GB tanpa fail yang disebut dalam "skip") dari hosting.
+#   gh workflow run pc_screens.yml -f run=<ID run PC> -f skip=SPC_,cuts.img,audio/streams
+name: PC screens
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "ID of the PC workflow run whose app is tested"
+        required: true
+      skip:
+        description: "Leave out big files with these words in their path (comma separated). Empty = everything, like a player"
+        default: ""
+      parts:
+        description: "offline, samp, screen"
+        default: "offline,samp,screen"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  windows:
+    name: Full game on Windows
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Kadang-kadang satu mesin GitHub tak dapat sampai ke hosting: berhenti awal, panggil semula
+      - name: The hosting answers this machine
+        shell: bash
+        run: |
+          for try in 1 2 3; do
+            curl -sS -o /dev/null --max-time 20 https://malaycity.com/mobile/launcher.json && exit 0
+            sleep 10
+          done
+          echo "::error::malaycity.com does not answer this machine. Start the run again: GitHub gives another machine."
+          exit 1
+
+      - name: App and symbols of run ${{ inputs.run }}
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+          pattern: MALAYCITY-pc*
+          path: app
+
+      - name: Test server (open.mp for Windows, from the last Test server run)
+        shell: bash
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test_server.yml/runs?per_page=1&status=success" --jq '.workflow_runs[0].id')
+          gh run download "$run" -n MALAYCITY_test_server -D server_zip
+          7z x -y -oserver server_zip/MALAYCITY_test_server.zip > /dev/null
+          ls server/MALAYCITY_test_server/Server
+
+      - name: Play
+        env:
+          SKIP: ${{ inputs.skip }}
+          PARTS: ${{ inputs.parts }}
+        shell: bash
+        run: |
+          python -m pip install --quiet --disable-pip-version-check pillow
+          python -I tools/pc/drive.py app/MALAYCITY-pc/MALAYCITY pictures --skip "$SKIP" --parts "$PARTS" --server server/MALAYCITY_test_server
+
+      # setiap alamat dalam laporan crash, game beku dan bahagi dengan sifar: fungsi + fail:baris
+      - name: Addresses in the logs
+        if: always()
+        shell: bash
+        run: |
+          for f in pictures/crash_*.txt pictures/log_*.txt; do
+            [ -f "$f" ] && grep -q "malaycity.exe + 0x" "$f" || continue
+            echo "======== $f"
+            python tools/ci/pc_symbolize.py "$f" app/MALAYCITY-pc-symbols/malaycity.exe "/c/Program Files/LLVM/bin/llvm-symbolizer.exe" --frames
+          done
+
+      - name: Pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pc-screens
+          path: pictures
+          retention-days: 14
+          if-no-files-found: ignore

@@ -47,6 +47,7 @@
 #include "RWMBR/SDK/src/texdb/batexdb.h"
 
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -135,6 +136,35 @@ void log_screen_state()
                 (int)TheCamera.Cams[TheCamera.ActiveCam].Mode, c.x, c.y, c.z);
 }
 
+// Tempat pemain dalam log setiap 5 saat selagi dia bergerak, SA-MP ON dan OFF: laporan bug dan crash terus ada tempat kejadiannya
+std::chrono::steady_clock::time_point WhereDue;
+CVector WhereBefore;
+int WhereVehicle = -1;
+
+void log_where()
+{
+    const auto now = std::chrono::steady_clock::now();
+    if (now < WhereDue)
+        return;
+    WhereDue = now + std::chrono::seconds(5);
+    const CPlayerPed *ped = FindPlayerPed(-1);
+    if (!ped)
+        return;
+    const CVehicle *vehicle = ped->m_nPedFlags.bInVehicle ? ped->m_pMyVehicle : NULL;
+    const CVector &at = ped->GetPosition();
+    const int model = vehicle ? vehicle->GetModelIndex() : 0;
+    if (model == WhereVehicle && fabsf(at.x - WhereBefore.x) + fabsf(at.y - WhereBefore.y) + fabsf(at.z - WhereBefore.z) < 1.0f)
+        return;
+    WhereBefore = at;
+    WhereVehicle = model;
+    if (vehicle)
+        mc_samp_log("you are at %.1f %.1f %.1f, interior %d, health %.0f, in vehicle model %d (health %.0f)", at.x, at.y, at.z,
+                    (int)CGame::currArea, ped->m_nHealth, model, vehicle->m_nHealth);
+    else
+        mc_samp_log("you are at %.1f %.1f %.1f, interior %d, health %.0f, on foot", at.x, at.y, at.z, (int)CGame::currArea,
+                    ped->m_nHealth);
+}
+
 // S0: uji ScriptCommand sekali bila pemain wujud. Opcode 00A0 (get_char_coordinates) atas ped pemain, banding
 // dengan kedudukan terus dari GTA.
 void test_script()
@@ -167,6 +197,8 @@ void apply_server_world()
 
 extern "C" void mc_samp_every_frame(void)
 {
+    log_screen_state();
+    log_where();
     if (!mc_samp_active())
         return;
 
@@ -186,7 +218,6 @@ extern "C" void mc_samp_every_frame(void)
     mcsamp::trace_frame();
     mcsamp::trace_stage("SA-MP frame: menu + UI");
     check_menu();
-    log_screen_state();
     mcsamp::process_ui();
     mcsamp::network_process();
     mcsamp::local_player_process();  // S2: skrin muat, pilih kelas, spawn, mati asas (player_gta.cpp buat kerja GTA)

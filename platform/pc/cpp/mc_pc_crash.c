@@ -2,6 +2,8 @@
 // system/mc_log.c), sama dengan telefon: log.txt dan crash.txt dengan nama fungsi dan konteks SA-MP.
 //   - crash biasa (alamat rosak, arahan salah, tindanan penuh): SetUnhandledExceptionFilter
 //   - abort(), assert, exception C++ yang tiada siapa tangkap: isyarat SIGABRT UCRT (abort Windows tak lalu penapis di atas)
+//   - integer dibahagi dengan sifar: bukan crash di telefon, jadi bukan crash di sini (division_like_arm)
+//   - game beku (tiada frame baru): bukan crash, tapi log.txt dapat jejak setiap thread (watch_frames)
 // Jejak fungsi ikut rantai EBP (seluruh app dibina dengan -fno-omit-frame-pointer), nama dari jadual simbol COFF malaycity.exe sendiri
 // (CMake buang maklumat debug sahaja). Laporan ditulis oleh thread yang menunggu sejak app dibuka, dengan tindanannya sendiri: thread yang
 // crash mungkin kehabisan tindanan. Tiada malloc, fail dibaca dengan ReadFile.
@@ -12,6 +14,7 @@
 
 #include <psapi.h>
 #include <signal.h>
+#include <tlhelp32.h>
 #include <stdint.h>
 #include <stdlib.h>
 
@@ -279,6 +282,178 @@ bool mc_sys_symbols_exact(const void *sample, char *name, size_t size)
     return strings && one.found && one.start == one.want;
 }
 
+// ---- bahagi integer dengan sifar
+
+// Panjang arahan DIV atau IDIV di p, dan bait pendaftarnya (1, 2 atau 4). 0 = arahan lain
+static int division_at(const unsigned char *p, int *bytes)
+{
+    int n = 0;
+    *bytes = 4;
+    if (p[n] == 0x66)
+    {
+        *bytes = 2;
+        n++;
+    }
+    if (p[n] == 0xF6)
+        *bytes = 1;
+    else if (p[n] != 0xF7)
+        return 0;
+    const int modrm = p[n + 1], mod = modrm >> 6, rm = modrm & 7;
+    if ((modrm >> 3 & 7) < 6)  // /6 DIV, /7 IDIV
+        return 0;
+    n += 2;
+    int base = rm;
+    if (mod != 3 && rm == 4)
+        base = p[n++] & 7;
+    if (mod == 1)
+        n += 1;
+    else if (mod == 2 || (mod == 0 && base == 5))
+        n += 4;
+    return n;
+}
+
+// Cip telefon (ARM) tak crash bila integer dibahagi dengan sifar: hasil 0, baki = nombor asal. Cip PC beri exception. Kod mudah alih GTA
+// hanya pernah jalan di ARM, jadi hasil yang sama diberi di sini dan game terus. Setiap tempat dicatat sekali dalam log.
+static LONG CALLBACK division_like_arm(EXCEPTION_POINTERS *info)
+{
+    const DWORD code = info->ExceptionRecord->ExceptionCode;
+    CONTEXT *c = info->ContextRecord;
+    int bytes;
+    if ((code != EXCEPTION_INT_DIVIDE_BY_ZERO && code != EXCEPTION_INT_OVERFLOW) || !ours(c->Eip) || !readable(c->Eip, 8))
+        return EXCEPTION_CONTINUE_SEARCH;
+    const uintptr_t at = c->Eip;
+    const int size = division_at((const unsigned char *)at, &bytes);
+    if (!size)
+        return EXCEPTION_CONTINUE_SEARCH;
+    // nombor paling kecil / -1 (EXCEPTION_INT_OVERFLOW): ARM beri nombor yang sama, baki 0
+    const DWORD number = c->Eax, result = code == EXCEPTION_INT_OVERFLOW ? number : 0, rest = code == EXCEPTION_INT_OVERFLOW ? 0 : number;
+    if (bytes == 4)
+    {
+        c->Eax = result;
+        c->Edx = rest;
+    }
+    else if (bytes == 2)
+    {
+        c->Eax = (c->Eax & 0xFFFF0000u) | (result & 0xFFFF);
+        c->Edx = (c->Edx & 0xFFFF0000u) | (rest & 0xFFFF);
+    }
+    else
+        c->Eax = (c->Eax & 0xFFFF0000u) | (rest & 0xFF) << 8 | (result & 0xFF);
+    c->Eip += (DWORD)size;
+
+    static volatile LONG seen[16];
+    for (int i = 0; i < 16; i++)
+    {
+        const LONG before = InterlockedCompareExchange(&seen[i], (LONG)at, 0);
+        if (before == (LONG)at)
+            break;
+        if (before)
+            continue;
+        void *frames[4];
+        CONTEXT where = *c;
+        where.Eip = (DWORD)at;
+        mc_log("integer division by zero (the game continues with 0, like on phones), at:");
+        mc_sys_write_frames(-1, frames, mc_sys_backtrace(&where, frames, 4));
+        break;
+    }
+    return EXCEPTION_CONTINUE_EXECUTION;
+}
+
+// ---- game beku
+
+#define FROZEN_SECONDS 15         // tiada frame baru selama ni
+#define FROZEN_START_SECONDS 180  // sebelum frame pertama: PC lama membina cache muat GTA dan shader
+#define FROZEN_REPORTS 4
+
+typedef struct
+{
+    DWORD id;
+    int count;
+    void *frames[24];
+    char name[48];
+} stopped_thread;
+
+static volatile LONG Frames;
+static DWORD MainThread;
+
+void mc_pc_frame(void)
+{
+    InterlockedIncrement(&Frames);
+}
+
+// Setiap thread dihentikan sekejap dan tindanannya dibaca (VirtualQuery sahaja: tiada kunci yang thread tu mungkin pegang), kemudian ditulis
+// bila semuanya dah jalan semula. Thread yang tiada kod kita (Windows, pemacu GPU) tak ditulis.
+static void log_every_thread(void)
+{
+    static stopped_thread list[32];
+    int n = 0;
+    const HANDLE all = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+    if (all == INVALID_HANDLE_VALUE)
+        return;
+    THREADENTRY32 t;
+    t.dwSize = sizeof(t);
+    for (BOOL more = Thread32First(all, &t); more && n < 32; more = Thread32Next(all, &t))
+    {
+        if (t.th32OwnerProcessID != GetCurrentProcessId() || t.th32ThreadID == GetCurrentThreadId())
+            continue;
+        const HANDLE thread = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_LIMITED_INFORMATION, FALSE, t.th32ThreadID);
+        if (!thread)
+            continue;
+        stopped_thread *s = &list[n];
+        s->id = t.th32ThreadID;
+        s->count = 0;
+        CONTEXT context;
+        context.ContextFlags = CONTEXT_CONTROL | CONTEXT_INTEGER;
+        if (SuspendThread(thread) != (DWORD)-1)
+        {
+            if (GetThreadContext(thread, &context))
+                s->count = mc_sys_backtrace(&context, s->frames, 24);
+            ResumeThread(thread);
+        }
+        mc_pc_thread_name(thread, s->name, sizeof(s->name));
+        CloseHandle(thread);
+        for (int i = 0; i < s->count; i++)
+            if (ours((uintptr_t)s->frames[i]))
+            {
+                n++;
+                break;
+            }
+    }
+    CloseHandle(all);
+    for (int i = 0; i < n; i++)
+    {
+        mc_log("thread %s (%lu):", list[i].id == MainThread ? "main" : list[i].name[0] ? list[i].name : "?", list[i].id);
+        mc_sys_write_frames(-1, list[i].frames, list[i].count);
+    }
+}
+
+// Dipanggil setiap saat oleh thread laporan
+static void watch_frames(void)
+{
+    static LONG shown;
+    static ULONGLONG since;
+    static int reports;
+    static bool frozen;
+    const LONG now = Frames;
+    const ULONGLONG time = GetTickCount64();
+    if (!since || now != shown || IsDebuggerPresent())
+    {
+        if (frozen && now != shown)
+            mc_log("*** not frozen any more, after %.0f s", (double)(time - since) / 1000.0);
+        frozen = false;
+        shown = now;
+        since = time;
+        return;
+    }
+    if (frozen || reports >= FROZEN_REPORTS || time - since < (now ? FROZEN_SECONDS : FROZEN_START_SECONDS) * 1000ULL)
+        return;
+    frozen = true;
+    reports++;
+    mc_log("*** FROZEN: no new picture for %.0f s (%ld shown so far). What every thread is doing:", (double)(time - since) / 1000.0, now);
+    log_every_thread();
+    mc_log("*** end of the frozen report");
+}
+
 // ---- pengendali
 
 static const char *exception_name(DWORD code)
@@ -308,13 +483,14 @@ static DWORD Reporter;
 
 const char *mc_pc_crashed_thread(void)
 {
-    return Reporter && GetCurrentThreadId() == Reporter ? Crash.thread : NULL;
+    return Reporter && GetCurrentThreadId() == Reporter ? Crash.thread[0] ? Crash.thread : "watch" : NULL;
 }
 
 static DWORD WINAPI reporter(LPVOID unused)
 {
     (void)unused;
-    WaitForSingleObject(CrashStart, INFINITE);
+    while (WaitForSingleObject(CrashStart, 1000) == WAIT_TIMEOUT)
+        watch_frames();
     mc_log_crash(Crash.kind, Crash.address, Crash.context, mc_sys_backtrace);
     SetEvent(CrashDone);
     Sleep(INFINITE);
@@ -369,9 +545,11 @@ void mc_catch_crash_thread(void)
 
 void mc_crash_install(void)
 {
+    MainThread = GetCurrentThreadId();
     CrashStart = CreateEventW(NULL, FALSE, FALSE, NULL);
     CrashDone = CreateEventW(NULL, FALSE, FALSE, NULL);
     CloseHandle(CreateThread(NULL, 256 * 1024, reporter, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, &Reporter));
+    AddVectoredExceptionHandler(1, division_like_arm);
     SetUnhandledExceptionFilter(crash_filter);
     signal(SIGABRT, abort_handler);
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);

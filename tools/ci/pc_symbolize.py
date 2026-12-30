@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Python 3, tools/ci/pc_symbolize.py: crash.txt / log.txt PC -> nama fungsi C++ yang boleh dibaca + fail dan nombor baris.
 
-    python3 tools/ci/pc_symbolize.py <crash.txt> [<malaycity.exe penuh> <llvm-symbolizer>]
+    python3 tools/ci/pc_symbolize.py <crash.txt atau log.txt> [<malaycity.exe penuh> <llvm-symbolizer>] [--frames]
 
-crash.txt dah ada nama fungsi (C++ bercampur); tanpa exe penuh skrip ni cuma kemaskan nama tu (c++filt). Dengan artifact MALAYCITY-pc-symbols
-run yang sama (nombor build dalam baris "*** CRASH") setiap alamat dapat fail:baris juga. Padanan android_symbolize.py.
+Laporan dah ada nama fungsi (C++ bercampur); tanpa exe penuh skrip ni cuma kemaskan nama tu (c++filt). Dengan artifact MALAYCITY-pc-symbols
+run yang sama (nombor build dalam baris "*** CRASH") setiap alamat dapat fail:baris juga. Faham laporan crash, game beku (*** FROZEN) dan
+baris lain dalam log. --frames = cetak baris yang ada alamat sahaja, dengan tajuk laporannya. Padanan android_symbolize.py.
 """
 import pathlib
 import re
@@ -12,7 +13,8 @@ import struct
 import subprocess
 import sys
 
-FRAME = re.compile(r"^(#\d+) malaycity\.exe \+ (0x[0-9a-f]+)(?:  (\S+)(?: \+ (\d+))?)?")
+FRAME = re.compile(r"^(.*?)(#\d+) malaycity\.exe \+ (0x[0-9a-f]+)(?:  (\S+)(?: \+ (\d+))?)?")
+TITLE = re.compile(r"\*\*\*|thread .*:$|, at:$|, from:$")
 
 
 def image_base(exe):
@@ -22,24 +24,36 @@ def image_base(exe):
     return struct.unpack_from("<I", head, pe + 24 + 28)[0]
 
 
+def places(exe, tool, frames):
+    """(nombor, ofset) -> "fungsi  fail:baris <- fungsi  fail:baris" (fungsi inline dulu), satu panggilan llvm-symbolizer untuk semua."""
+    base = image_base(exe)
+    asked = sorted(set(frames))
+    # alamat pulang: arahan sebelum tu yang memanggil
+    text = "".join(f"{hex(base + int(at, 16) - (0 if number == '#00' else 1))}\n" for number, at in asked)
+    out = subprocess.run([tool, f"--obj={exe}", "--demangle"], input=text, capture_output=True, text=True, check=True).stdout
+    found = {}
+    for one, block in zip(asked, out.replace("\r", "").strip().split("\n\n")):
+        lines = block.splitlines()
+        found[one] = " <- ".join(f"{f}  {re.sub(r'^.*/(?=(Code|RWMBR|source|platform|thirdparty|OSWrapper)/)', '', w.replace(chr(92), '/'))}"
+                                 for f, w in zip(lines[::2], lines[1::2]))
+    return found
+
+
 def main():
-    text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace").splitlines()
-    exe, tool = (sys.argv[2], sys.argv[3]) if len(sys.argv) > 3 else (None, None)
-    base = image_base(exe) if exe else 0
-    for line in text:
-        frame = FRAME.match(line)
+    args = [a for a in sys.argv[1:] if a != "--frames"]
+    text = pathlib.Path(args[0]).read_text(encoding="utf-8", errors="replace").splitlines()
+    found = [FRAME.match(line) for line in text]
+    where = places(args[1], args[2], [(m.group(2), m.group(3)) for m in found if m]) if len(args) > 2 and any(found) else {}
+    for line, frame in zip(text, found):
         if not frame:
-            print(line)
+            if "--frames" not in sys.argv or TITLE.search(line):
+                print(line)
             continue
-        number, address, name, _ = frame.groups()
-        if name:
-            name = subprocess.run(["c++filt", name], capture_output=True, text=True).stdout.strip() or name
-        where = ""
-        if exe:
-            at = base + int(address, 16) - (0 if number == "#00" else 1)  # alamat pulang: arahan sebelum tu yang memanggil
-            out = subprocess.run([tool, f"--obj={exe}", hex(at)], capture_output=True, text=True).stdout
-            where = " <- ".join(l.strip() for l in out.splitlines()[1::2] if l.strip())
-        print(f"{number} {name or address}  {where}".rstrip())
+        before, number, address, name, _ = frame.groups()
+        known = where.get((number, address))
+        if not known and name:
+            known = subprocess.run(["c++filt", name], capture_output=True, text=True).stdout.strip() or name
+        print(f"{before}{number} {known or address}")
     return 0
 
 

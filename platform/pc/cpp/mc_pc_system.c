@@ -2,6 +2,7 @@
 // Bahagian PC untuk log (platform/shared/system/mc_log.c, fungsi mc_sys_* dalam mc_system.h): nama PC, versi Windows, memori, GPU; folder
 // app; fail dalam assets/; dan fungsi POSIX dalam include/mc_pc_posix.h yang Windows buat lain.
 #include "mc_pc.h"
+#include "mc_pc_random.h"
 #include "mc_samp.h"
 #include "mc_system.h"
 
@@ -98,6 +99,25 @@ int mc_pc_usleep(unsigned int us)
     else
         Sleep(us < 1000 ? 1 : us / 1000);
     return 0;
+}
+
+// rand() 31 bit untuk game (mc_pc_random.h): lrand48 POSIX, satu keadaan untuk semua thread
+static volatile LONGLONG RandomState = 0x1234ABCD330ELL;
+
+void mc_pc_srand(unsigned int seed)
+{
+    InterlockedExchange64(&RandomState, (LONGLONG)seed << 16 | 0x330E);
+}
+
+int mc_pc_rand(void)
+{
+    LONGLONG before, after;
+    do
+    {
+        before = RandomState;  // boleh terbaca separuh di 32-bit: tukar di bawah gagal, dan dibaca semula
+        after = (LONGLONG)(((ULONGLONG)before * 0x5DEECE66DULL + 0xB) & 0xFFFFFFFFFFFFULL);
+    } while (InterlockedCompareExchange64(&RandomState, after, before) != before);
+    return (int)(after >> 17);
 }
 
 // ---- mula dan tamat
@@ -264,6 +284,48 @@ const char *mc_sys_model(void)
     return text;
 }
 
+typedef HRESULT(WINAPI * get_description)(HANDLE, PWSTR *);
+typedef HRESULT(WINAPI * set_description)(HANDLE, PCWSTR);
+
+// Windows 10 1607 ke atas
+static void *thread_function(const char *name)
+{
+    return (void *)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), name);
+}
+
+void mc_pc_name_thread(void *thread, const char *name)
+{
+    static set_description set;
+    static int looked;
+    if (!looked)
+    {
+        set = (set_description)thread_function("SetThreadDescription");
+        looked = 1;
+    }
+    wchar_t wide[64];
+    if (set && thread && name && MultiByteToWideChar(CP_UTF8, 0, name, -1, wide, 64))
+        set((HANDLE)thread, wide);
+}
+
+void mc_pc_thread_name(void *thread, char *out, size_t size)
+{
+    static get_description description;
+    static int looked;
+    if (!looked)
+    {
+        description = (get_description)thread_function("GetThreadDescription");
+        looked = 1;
+    }
+    PWSTR wide = NULL;
+    out[0] = 0;
+    if (description && SUCCEEDED(description((HANDLE)thread, &wide)) && wide)
+    {
+        WideCharToMultiByte(CP_UTF8, 0, wide, -1, out, (int)size, NULL, NULL);
+        out[size - 1] = 0;
+        LocalFree(wide);
+    }
+}
+
 void mc_sys_thread_name(char *out, size_t size)
 {
     const char *crashed = mc_pc_crashed_thread();
@@ -280,22 +342,7 @@ void mc_sys_thread_name(char *out, size_t size)
     // thread game (pthread, nama dari OS_ThreadLaunch) dulu, kemudian nama yang Windows simpan (thread SDL)
     if (pthread_getname_np(pthread_self(), out, size) == 0 && out[0])
         return;
-    typedef HRESULT(WINAPI * get_description)(HANDLE, PWSTR *);
-    static get_description description;
-    static int looked;
-    if (!looked)
-    {
-        description = (get_description)(void *)GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetThreadDescription");
-        looked = 1;
-    }
-    PWSTR wide = NULL;
-    out[0] = 0;
-    if (description && SUCCEEDED(description(GetCurrentThread(), &wide)) && wide)
-    {
-        WideCharToMultiByte(CP_UTF8, 0, wide, -1, out, (int)size, NULL, NULL);
-        out[size - 1] = 0;
-        LocalFree(wide);
-    }
+    mc_pc_thread_name(GetCurrentThread(), out, size);
     if (!out[0])
         snprintf(out, size, "t%lu", GetCurrentThreadId());
 }

@@ -19,11 +19,16 @@ const char *mc_pc_assets_folder(void);
 void mc_pc_exit(int code) __attribute__((noreturn));
 // Nama GPU dan versi pemacu untuk kepala log.
 void mc_pc_log_gpu(void);
+// Nama thread untuk Windows (Task Manager, penyahpepijat, laporan game beku). thread = HANDLE.
+void mc_pc_name_thread(void *thread, const char *name);
+void mc_pc_thread_name(void *thread, char *out, size_t size);  // kosong = tiada nama
 
 // --- mc_pc_crash.c ---
 
-// Nama thread yang crash, bila ditanya oleh thread yang sedang menulis laporannya. NULL = tiada crash.
+// Nama untuk baris log thread laporan: thread yang crash, atau "watch" (menunggu, menjaga frame). NULL = bukan thread laporan.
 const char *mc_pc_crashed_thread(void);
+// Satu frame sampai ke skrin. Tiada frame lama = game beku: log dapat apa yang setiap thread sedang buat.
+void mc_pc_frame(void);
 
 // --- SDL_pc.cpp ---
 

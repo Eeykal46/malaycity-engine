@@ -26,8 +26,8 @@ add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:-fno-omit-frame-pointer>)
 # Header NDK yang Windows tiada (jni.h, android/log.h: sama dengan iOS), EGL + OpenGL ES 2 Khronos dari SDL2
 set(MC_PLATFORM_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/include ${MC_REPO}/platform/shared/ndk ${MC_REPO}/deps/SDL2/src/video/khronos)
 # SSE2: semua PC sejak 2004, dan matematik float yang tepat macam ARM (bukan x87 80-bit). Medan bit ikut susunan GCC/ARM, bukan Microsoft:
-# struktur game yang dibaca dari fail mesti sama dengan Android.
-set(MC_PLATFORM_FLAGS -msse2 -mfpmath=sse -mno-ms-bitfields)
+# struktur game yang dibaca dari fail mesti sama dengan Android. mc_pc_random.h: rand() 31 bit macam telefon.
+set(MC_PLATFORM_FLAGS -msse2 -mfpmath=sse -mno-ms-bitfields "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/mc_pc_random.h")
 # KHRONOS_STATIC: fungsi gl* dan egl* tanpa __declspec(dllimport), supaya eglGetProcAddress kita (SDL_pc.cpp) boleh menggantikan yang asal
 set(MC_PLATFORM_DEFINES EGL_NO_PLATFORM_SPECIFIC_TYPES KHRONOS_STATIC)
 set(MC_PLATFORM_OWN_FLAGS "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/mc_pc_posix.h")
@@ -45,8 +45,8 @@ target_include_directories(oswrapper_pc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/cpp 
 file(GLOB MC_PC_LAUNCHER CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/launcher/*.cpp)
 add_library(system_pc OBJECT cpp/mc_pc_system.c cpp/mc_pc_crash.c cpp/mc_pc_ui.cpp ${SHARED}/microphone/mc_microphone_sdl.c
             ${MC_PC_LAUNCHER})
-target_include_directories(system_pc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/cpp ${CMAKE_CURRENT_SOURCE_DIR}/launcher ${SHARED}/include
-  ${MC_SAMP}/include)
+target_include_directories(system_pc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/launcher ${SHARED}/include ${MC_SAMP}/include)
 target_compile_definitions(system_pc PRIVATE MC_BUILD="${MC_BUILD}" MC_VERSION="${MC_VERSION}")
 target_compile_options(system_pc PRIVATE ${MC_PLATFORM_OWN_FLAGS})
 target_link_libraries(system_pc PRIVATE SDL2::SDL2-static)

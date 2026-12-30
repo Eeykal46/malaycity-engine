@@ -88,6 +88,50 @@ STEP refused_by_the_c_library(int n)  // bukan crash: dicatat, dan program terus
     return n + zero;
 }
 
+// Bukan crash di telefon (ARM), jadi bukan crash di sini: hasil 0, baki = nombor asal
+STEP divides_by_zero(int n)
+{
+    volatile int by = zero, number = n;
+    volatile short by_short = (short)zero, short_number = (short)n;
+    volatile unsigned char by_byte = (unsigned char)zero, byte_number = (unsigned char)n;
+    volatile long long by_long = zero, long_number = n;
+    int memory[4] = {n, zero, zero, zero};
+    volatile int where = 2;
+    unsigned char quotient, rest;
+    __asm__ volatile("movzbl %2, %%eax\n divb %3\n movb %%al, %0\n movb %%ah, %1" : "=m"(quotient), "=m"(rest) : "m"(byte_number), "m"(by_byte)
+                     : "eax");
+    const int low = -2147483647 - 1;
+    volatile int lowest = low, minus = -1;
+    mc_log("results: %d %d | %d %d | %u %u | %d | %d %d", number / by, number % by, short_number / by_short, short_number % by_short, quotient,
+           rest, (int)(long_number / by_long), memory[0] / memory[where], memory[0] % memory[where + zero]);
+    mc_log("smallest number: %d %d", lowest / minus == low, lowest % minus);
+    return zero;
+}
+
+// Game beku: thread utama tersekat, thread lain menunggu. Log mesti ada jejak kedua-duanya, dan app tak ditutup
+static volatile LONG Go;
+STEP stuck_here(int seconds)
+{
+    const ULONGLONG end = GetTickCount64() + (ULONGLONG)seconds * 1000;
+    volatile unsigned work = 0;
+    while (GetTickCount64() < end)
+        work++;
+    return zero;
+}
+
+STEP waits_for_a_signal(HANDLE never)
+{
+    while (!Go)
+        WaitForSingleObject(never, 500);
+    return zero;
+}
+
+static void *waiting_thread(void *p)
+{
+    waits_for_a_signal(p);
+    return 0;
+}
+
 int main(int count, char **arg)
 {
     if (count < 3)
@@ -114,6 +158,22 @@ int main(int count, char **arg)
         break;
     case 9:
         refused_by_the_c_library(1);
+        mc_log("still running");
+        break;
+    case 10:
+        for (int i = 0; i < 3; i++)
+            divides_by_zero(70 + i);
+        mc_log("still running");
+        break;
+    case 11:
+        pthread_create(&thread, 0, waiting_thread, CreateEventW(NULL, FALSE, FALSE, NULL));
+        mc_pc_name_thread(pthread_gethandle(thread), "Waiting");
+        mc_pc_frame();
+        stuck_here(18);
+        mc_pc_frame();
+        Sleep(2500);
+        Go = 1;
+        pthread_join(thread, 0);
         mc_log("still running");
         break;
     }

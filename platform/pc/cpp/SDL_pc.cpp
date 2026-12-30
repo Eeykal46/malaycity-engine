@@ -59,6 +59,7 @@ static void McMakeCurrent()
 static void McPresent()
 {
     SDL_GL_SwapWindow(Window);
+    mc_pc_frame();
 }
 
 static void McAppLeft()
