@@ -24,3 +24,11 @@
              float fScopeSizeMult = pPlayerPed->GetWeaponRadiusOnScreen();
  
              if (fScopeSizeMult == 0.2f)
+@@ -1501,6 +1504,7 @@
+     if (CWidgetButtonSkipCutscene *pWidgetButtonSkipCutscene =
+             (CWidgetButtonSkipCutscene *)CTouchInterface::GetWidget(CTouchInterface::WIDGET_SKIP_CUTSCENE))
+     {
++        if (!mc_keyboard_pad())  // PC: SPACE or ENTER skips it
+         pWidgetButtonSkipCutscene->RenderExplicitly();
+     }
+ 

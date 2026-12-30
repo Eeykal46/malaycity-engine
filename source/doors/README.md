@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote source/doors -include source/doors/mc_doors.h
 ```
 
-## Senarai pintu (182 pintu + 119 baris kawalan PC, 95 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026, skrin muat 27 Dis 2026, kawalan PC 31 Dis 2026)
+## Senarai pintu (182 pintu + 121 baris kawalan PC, 96 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026, skrin muat 27 Dis 2026, kawalan PC 31 Dis 2026)
 
 Asas SA-MP:
 
@@ -481,7 +481,7 @@ Gamepad dalam SA-MP, 31 Dis 2026 (semua platform):
 | 182 | `Code/Core/Pad.cpp` | `CPad::GetDisplayVitalStats` | `if (mc_samp_on() && CHID::GetInputType() == HID_INPUT_TYPE_JOYPAD) return 0;` | Anak panah kiri gamepad = N (KEY_NO) macam pad SA-MP PC, bukan statistik CJ |
 
 Kawalan PC, 31 Dis 2026 (fasa P2; **PC sahaja, bukan SA-MP**). Setiap baris bermula `if (mc_keyboard_pad())`: di telefon makro tu `0`, jadi baris hilang masa kompil dan kod telefon tak berubah.
-Logik dan sebab penuh: `source/controls/README.md`. 119 baris dalam 15 fail, dikumpul ikut fail:
+Logik dan sebab penuh: `source/controls/README.md`. 121 baris dalam 17 fail, dikumpul ikut fail:
 
 | Fail GTA (patch) | Fungsi | Baris | Sebab |
 |---|---|---|---|
@@ -492,6 +492,7 @@ Logik dan sebab penuh: `source/controls/README.md`. 119 baris dalam 15 fail, dik
 | `Code/FrontEnd/HIDKeyboardPC.cpp` | `DoDefaultMappings` | 1 | Jadual kekunci PC untuk menu, cutscene, skrip |
 | `Code/FrontEnd/MobileSettings.cpp` | `IsFreeAimMode`, `IsLockOnMode` | 2 | Tetikus = bidikan bebas |
 | `Code/FrontEnd/TouchInterface.cpp` | `DrawAll`, `IsTouched`, `IsReleased`, `IsPinchZooming` | 4 | Butang yang tak dilukis tak boleh ditekan; dalam SA-MP tiada kotak petunjuk kekunci |
+| `Code/FrontEnd/hud.cpp`, `Code/Renderer/credits_overlay.cpp` | `CHud::DrawAfterFade`, `CCredits::RenderCredits` | 2: `if (!mc_keyboard_pad())` | Butang sentuh langkau cutscene dilukis terus oleh GTA: tiada di PC (SPACE / ENTER) |
 | `Code/Task/TaskPlayer.cpp` | `ProcessPlayerWeapon`, `PlayerControlZeldaWeapon`, `PlayerControlZelda` | 7 | Tahan = bidik, tembak dari pinggang, tahan = baling jauh, berjalan sambil meneropong, tak memanjat sendiri |
 | `Code/Task/TaskJumpFall.cpp` | `CTaskSimpleJetPack::ProcessControlInput` | 2 | Jetpack: naik, turun, F menanggalkan |
 | `Code/Task/TaskSecondary.cpp` | `CTaskSimpleDuck::CanPedDuck` | 1 | Tak tunduk semasa berlari |

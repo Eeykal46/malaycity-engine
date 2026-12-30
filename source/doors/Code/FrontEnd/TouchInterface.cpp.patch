@@ -20,7 +20,7 @@
                  bReplaces = CHID::Replaces(m_pWidgets[ndx]->GetHIDMapping());
                  CHID::SetInstanceIndex(0);
              }
-+            if (mc_keyboard_pad() && bReplaces && m_pWidgets[ndx]->IsButton() && (mc_samp_on() || ndx == WIDGET_SKIP_CUTSCENE)) continue;  // PC: only GTA's own story keeps its buttons with key hints
++            if (mc_keyboard_pad() && bReplaces && m_pWidgets[ndx]->IsButton() && mc_samp_on()) continue;  // SA-MP on PC: no buttons with key hints
              if (!bReplaces || (m_pWidgets[ndx]->m_nFlags & WIDGET_FLAG_RENDER_WHEN_IMPLEMENT_HID))
              {
                  bool bDrawLate = (m_pWidgets[ndx]->m_nFlags & WIDGET_FLAG_DRAW_AFTER_FADE) != 0;

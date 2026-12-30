@@ -1,0 +1,10 @@
+--- a/src/Code/Renderer/credits_overlay.cpp
++++ b/src/Code/Renderer/credits_overlay.cpp
+@@ -785,6 +785,7 @@
+     if (CWidgetButtonSkipCutscene *pWidgetButtonSkipCutscene =
+             (CWidgetButtonSkipCutscene *)CTouchInterface::GetWidget(CTouchInterface::WIDGET_SKIP_CUTSCENE))
+     {
++        if (!mc_keyboard_pad())
+         pWidgetButtonSkipCutscene->RenderExplicitly();
+     }
+     // done once the last line has scrolled off the top
