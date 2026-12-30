@@ -187,6 +187,9 @@ android guna 1 source kalau pc guna source sama android dan ios boleh ke bagus a
   kereta -> bloom / warna / FXAA -> air. Tahap Low / Medium / High ikut peranti; telefon lemah kekal rupa sekarang. Tetapan baru = UI, tanya dia dulu.
 - DFF berat: fail DFF format sama dengan PC. Had format (PC pun sama): 65,535 bucu setiap geometri (indeks 16-bit), pecah kepada beberapa bahagian. Memori model dah dinaikkan 50 MB -> 128-512 MB ikut RAM (pintu #73).
   Tekstur mesti ditukar ke pangkalan tekstur mudah alih. Telefon lemah: LOD atau versi ringan. Belum diukur dengan model berat sebenar.
+- Memori model ikut RAM (soalan user 19:22: "128-512 MB kan sekarang semua ni fon dah ram besar boleh ke ikut ram terus tu macam pc?"): sekarang pun ikut RAM (`mc_samp_streaming_limits` dalam
+  `engine_limits_gta.cpp`) tapi berhenti di 512 MB untuk 5 GB ke atas. Dicadang untuk 64-bit: 4 GB 384, 6 GB 768, 8 GB 1024, 12 GB ke atas 1536 MB; 32-bit (Android v7a, PC 32-bit) had 512 MB sebab ruang alamat;
+  iPhone semak juga `os_proc_available_memory`; turunkan sendiri bila sistem beri amaran memori. Nombor belum diuji. Tunggu "ok" dia.
 
 ## F10: Keselamatan & prestasi
 - Semakan anti-cheat di server (source client terbuka).
