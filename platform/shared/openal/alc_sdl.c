@@ -135,6 +135,21 @@ static void sdl_close_playback(ALCdevice *device)
     audio_log("audio: OpenAL device closed");
 }
 
+/* Peranti keluaran lalai. PC tanpa pembesar suara atau fon kepala: pemacu "dummy" SDL, yang habiskan bunyi ikut masa sebenar tanpa
+ * mengeluarkannya, jadi game terus jalan (senyap) dan bukan menunggu bunyi yang tak pernah habis dimainkan. */
+static SDL_AudioDeviceID sdl_open_device(const SDL_AudioSpec *want, SDL_AudioSpec *have)
+{
+    SDL_AudioDeviceID id = SDL_OpenAudioDevice(NULL, 0, want, have, 0);
+    if(id)
+        return id;
+    audio_log("audio: no sound output (%s), the game goes on without sound", SDL_GetError());
+    SDL_QuitSubSystem(SDL_INIT_AUDIO);
+    SDL_SetHint(SDL_HINT_AUDIODRIVER, "dummy");
+    if(SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
+        return 0;
+    return SDL_OpenAudioDevice(NULL, 0, want, have, 0);
+}
+
 static ALCboolean sdl_reset_playback(ALCdevice *device)
 {
     sdl_data *data = device->ExtraData;
@@ -166,7 +181,7 @@ static ALCboolean sdl_reset_playback(ALCdevice *device)
     want.callback = sdl_callback;
     want.userdata = device;
     /* tiada perubahan dibenarkan: SDL tukar kadar/saluran sendiri, OpenAL kekal 44100 Hz stereo macam Android */
-    data->id = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
+    data->id = sdl_open_device(&want, &have);
     if(!data->id)
     {
         ERR("SDL_OpenAudioDevice: %s\n", SDL_GetError());
@@ -262,7 +277,7 @@ void alc_ca_probe(enum DevProbe type)
 void mc_audio_setup(void)
 {
     /* al_print tulis ke LogFile (stderr) DAN __android_log_print: satu salinan cukup, dalam log app (dengan masa) */
-#ifdef _WIN32
+#ifdef MC_OPENAL_WINDOWS
     _putenv("ALSOFT_LOGFILE=NUL");
     _putenv("ALSOFT_LOGLEVEL=3");
 #else

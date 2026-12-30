@@ -27,7 +27,7 @@ exec clang++ --target=aarch64-linux-gnu -nostdinc++ \
   -isystem /usr/include/x86_64-linux-gnu -isystem /usr/include \
   -std=gnu++14 -fsyntax-only -funsigned-char -fno-strict-aliasing -fno-rtti -fno-exceptions -w \
   -include "$REPO/platform/shared/include/mc_game_compat.h" -DPNG_ARM_NEON_OPT=0 -DGLES_SILENCE_DEPRECATION \
-  -I"$REPO/platform/ios/include" -I"$R/src" -I"$R/src/OSWrapper" -I"$R/src/OSWrapper/OS_AND/BUILD/jnilibs" \
+  -I"$REPO/platform/ios/include" -I"$REPO/platform/shared/ndk" -I"$R/src" -I"$R/src/OSWrapper" -I"$R/src/OSWrapper/OS_AND/BUILD/jnilibs" \
   -I"$R/thirdparty/nvidia-tegra" -I"$R/thirdparty" -I"$R/thirdparty/jpeg-6b" -I"$R/thirdparty/zlib-1.1.3" \
   -I"$R/thirdparty/libpng-1.6.34" -I"$R/thirdparty/mpg123-1.13.3/Mobile" \
   -I"$REPO/source/samp/include" -I"$REPO/source/doors" -I"$REPO/platform/shared/include" "$@"

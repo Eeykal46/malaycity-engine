@@ -147,6 +147,14 @@ static bool TranslateEvent(const SDL_Event &event, NVEvent *ev)
     case SDL_FINGERMOTION:
     case SDL_FINGERUP:
         return TouchEvent(event.type, event.tfinger, ev);
+#ifdef MC_MOUSE
+    case SDL_MOUSEMOTION:
+    case SDL_MOUSEBUTTONDOWN:
+    case SDL_MOUSEBUTTONUP:
+    case SDL_MOUSEWHEEL:
+        MouseEvent(event);
+        return false;
+#endif
     case SDL_CONTROLLERDEVICEADDED:
     case SDL_CONTROLLERDEVICEREMOVED:
         OpenControllers();
@@ -173,6 +181,9 @@ int32_t NVEventGetNextEvent(NVEvent *ev, int waitMSecs)
 
     ApplyWakeLock();
     ReleaseKeys();
+#ifdef MC_MOUSE
+    UpdateInputMode();
+#endif
     Uint32 start = SDL_GetTicks();
     for (;;)
     {

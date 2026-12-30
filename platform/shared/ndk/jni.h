@@ -1,4 +1,5 @@
-// Types only: the game's headers name them (Core/Haptics.h through immersion/CUHL.h). Nothing on Linux calls into Java.
+// C/C++, platform/shared/ndk/jni.h, iOS dan PC (Android guna header NDK sebenar). Asal: port/linux/include/jni.h (Almamu, GPL-3).
+// Types only: the game's headers name them (Core/Haptics.h through immersion/CUHL.h). Nothing here calls into Java.
 #pragma once
 
 #include <stdint.h>

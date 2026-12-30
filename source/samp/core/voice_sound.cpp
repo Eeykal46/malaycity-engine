@@ -199,9 +199,9 @@ void mix_voice(Voice &v, float *sum, int frames, int rate, float decay)
         v.pan.advance(seconds);
         v.speed.advance(seconds);
         const int got = resample(v, mono, n, v.speed.value / (float)rate);
-        const float pan = std::max(-1.0f, std::min(1.0f, v.pan.value)), near = 1.0f - std::exp(-seconds / GainSeconds);
-        const float left = (v.volume.value * std::min(1.0f, 1.0f - pan) - v.left) * near / (float)n;
-        const float right = (v.volume.value * std::min(1.0f, 1.0f + pan) - v.right) * near / (float)n;
+        const float pan = std::max(-1.0f, std::min(1.0f, v.pan.value)), step = 1.0f - std::exp(-seconds / GainSeconds);
+        const float left = (v.volume.value * std::min(1.0f, 1.0f - pan) - v.left) * step / (float)n;
+        const float right = (v.volume.value * std::min(1.0f, 1.0f + pan) - v.right) * step / (float)n;
         float *out = sum + start * 2;
         for (int i = 0; i < got; ++i, out += 2)
         {

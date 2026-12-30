@@ -18,8 +18,8 @@ if(NOT CMAKE_OSX_ARCHITECTURES STREQUAL "arm64")
   message(FATAL_ERROR "arm64 target only (the 64-bit paths of the GTA source follow __aarch64__)")
 endif()
 
-# Header yang iOS tiada (jni.h, android/log.h, EGL, GLES2 atas OpenGLES Apple)
-set(MC_PLATFORM_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/include)
+# Header yang iOS tiada: jni.h, android/log.h (platform/shared/ndk, sama dengan PC), EGL + GLES2 atas OpenGLES Apple (include/)
+set(MC_PLATFORM_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/../shared/ndk)
 set(MC_PLATFORM_DEFINES GLES_SILENCE_DEPRECATION)
 set(SDL_HIDAPI OFF CACHE BOOL "" FORCE)  # gamepad lewat GameController.framework; HIDAPI iOS guna Bluetooth (perlu izin)
 include(${CMAKE_CURRENT_SOURCE_DIR}/../shared/cmake/engine.cmake)
@@ -42,7 +42,7 @@ foreach(src IN LISTS THIRDPARTY_SOURCES)
 endforeach()
 
 set_property(SOURCE ${GAME}/src/RWMBR/SDK/tool/png/rtpng.cpp APPEND PROPERTY COMPILE_OPTIONS
-             -include ${CMAKE_CURRENT_SOURCE_DIR}/include/rtpng_compat.h)
+             -include ${SHARED}/ndk/rtpng_compat.h)
 
 # MalayCity.app
 set(MC_VERSION "0.1.0" CACHE STRING "App version (CFBundleShortVersionString)")

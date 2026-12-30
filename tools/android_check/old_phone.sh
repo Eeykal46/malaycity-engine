@@ -31,7 +31,8 @@ fi
 
 echo '{ global: run_case; local: *; };' > "$out/crash.map"
 "$bin/$target-clang" -O2 -g -funwind-tables -fPIC -shared -std=gnu11 -Wall -I"$repo/platform/shared/include" -I"$repo/source/samp/include" \
-  "$here/old_phone/crash_cases.c" "$repo/platform/shared/system/mc_log.c" "$repo/platform/android/cpp/mc_android_crash.c" \
+  "$here/old_phone/crash_cases.c" "$repo/platform/shared/system/mc_log.c" "$repo/platform/shared/system/mc_crash_posix.c" \
+  "$repo/platform/android/cpp/mc_android_crash.c" \
   -o "$out/libmalaycity.so" -Wl,--version-script="$out/crash.map" -Wl,-Bsymbolic -ldl -llog
 "$bin/llvm-strip" --strip-debug "$out/libmalaycity.so"
 failed=0

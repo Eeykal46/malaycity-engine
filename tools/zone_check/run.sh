@@ -10,7 +10,7 @@ OUT=$1
 mkdir -p "$OUT"
 G=game/gtasa-android-matching
 GTA="-std=gnu++14 -O2 -g -funsigned-char -fno-strict-aliasing -fno-rtti -fno-exceptions -w -fsanitize=address
-  -include platform/shared/include/mc_game_compat.h -DPNG_ARM_NEON_OPT=0 -DGLES_SILENCE_DEPRECATION -Iplatform/ios/include
+  -include platform/shared/include/mc_game_compat.h -DPNG_ARM_NEON_OPT=0 -DGLES_SILENCE_DEPRECATION -Iplatform/ios/include -Iplatform/shared/ndk
   -I$G/src -I$G/src/OSWrapper -I$G/src/OSWrapper/OS_AND/BUILD/jnilibs -I$G/thirdparty/nvidia-tegra -I$G/thirdparty
   -I$G/thirdparty/jpeg-6b -I$G/thirdparty/zlib-1.1.3 -I$G/thirdparty/libpng-1.6.34
   -I$G/thirdparty/mpg123-1.13.3/Mobile -Isource/samp/include -Isource/doors -Iplatform/shared/include"

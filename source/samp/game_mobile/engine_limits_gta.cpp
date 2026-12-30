@@ -1,4 +1,4 @@
-// C++, source/samp/game_mobile/engine_limits_gta.cpp, semua platform mobile (source GTA 2.10: iOS, Android armeabi-v7a + arm64-v8a)
+// C++, source/samp/game_mobile/engine_limits_gta.cpp, semua platform (source GTA 2.10: iOS, Android armeabi-v7a + arm64-v8a, PC)
 // Had enjin GTA mudah alih yang terlalu kecil untuk server SA-MP (audit S0-S14, 22 Dis 2026). SA-MP PC (samp.dll R5) dan
 // client Android lama besarkan had yang sama dengan tampalan memori; kita guna pintu (source/doors/mc_doors.h). SA-MP OFF:
 // semua nilai GTA asal.

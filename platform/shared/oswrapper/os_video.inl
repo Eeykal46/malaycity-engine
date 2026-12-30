@@ -20,7 +20,7 @@ static SDL_atomic_t ThreadsWithContext;
 static thread_local bool HasContext;
 
 // Tetingkap + konteks. Kedalaman 24 + stensil 8 dulu (semua iPhone, hampir semua Android); GPU lama yang tiada: 16 + 8, kemudian 16.
-static bool CreateWindowAndContext(int w, int h)
+static bool CreateWindowAndContext(int w, int h, Uint32 flags)
 {
     static const int depths[][2] = {{24, 8}, {16, 8}, {16, 0}};
     for (unsigned int i = 0; i < SDL_arraysize(depths); i++)
@@ -28,8 +28,7 @@ static bool CreateWindowAndContext(int w, int h)
         SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, depths[i][0]);
         SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, depths[i][1]);
         Window = SDL_CreateWindow("MALAYCITY", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, w, h,
-                                  SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_BORDERLESS |
-                                      SDL_WINDOW_ALLOW_HIGHDPI);
+                                  SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI | flags);
         if (Window && (Context = SDL_GL_CreateContext(Window)))
             return true;
         mc_log("GLES2 window/context failed (depth %d, stencil %d): %s", depths[i][0], depths[i][1], SDL_GetError());
@@ -59,7 +58,8 @@ bool NVEventEGLInit()
         w = SDL_max(mode.w, mode.h);  // landskap
         h = SDL_min(mode.w, mode.h);
     }
-    if (!CreateWindowAndContext(w, h))
+    const Uint32 flags = McWindowFlags(&w, &h);
+    if (!CreateWindowAndContext(w, h, flags))
     {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "MALAYCITY", "Couldn't start OpenGL ES 2.", NULL);
         exit(1);

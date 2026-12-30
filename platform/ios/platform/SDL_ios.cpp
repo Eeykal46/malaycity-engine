@@ -24,6 +24,11 @@ static int McScreenHz()
     return SDL_GetDesktopDisplayMode(0, &mode) == 0 && mode.refresh_rate > 0 ? mode.refresh_rate : 60;
 }
 
+static Uint32 McWindowFlags(int *, int *)
+{
+    return SDL_WINDOW_FULLSCREEN | SDL_WINDOW_BORDERLESS;
+}
+
 // Present biasa SDL sahaja (presentRenderbuffer:). Build 154 cuba presentRenderbuffer:afterMinimumDuration: supaya 60 FPS atas skrin
 // 120 Hz sekata: dalam rakaman user (23 Dis 2026) gambar GTA hilang (hitam) mulai frame pertama yang guna panggilan tu, sedangkan
 // skrin muat dengan present biasa nampak. Jangan guna balik tanpa ujian telefon.

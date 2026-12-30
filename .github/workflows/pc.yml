@@ -1,0 +1,175 @@
+# GitHub Actions: build PC (Windows 32-bit, untuk Windows 10 / 11 32-bit dan 64-bit).
+# Bina malaycity.exe di Linux dengan llvm-mingw (alat sama dengan ruang kerja: tools/pc/get_deps.py), susun folder MALAYCITY, kemudian
+# uji di Windows sebenar: setiap cara crash, muat turun data lawan server palsu, dan tetingkap + ANGLE + bunyi.
+# Artifact: MALAYCITY-pc (folder app, tanpa data game), MALAYCITY-pc-symbols (baca alamat crash: tools/ci/pc_symbolize.py).
+name: PC
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "platform/pc/**"
+      - "platform/shared/**"
+      - "source/**"
+      - "game/**"
+      - "deps/**"
+      - ".gitmodules"
+      - "tools/ci/**"
+      - "tools/pc/**"
+      - ".github/workflows/pc.yml"
+  pull_request:
+    paths:
+      - "platform/pc/**"
+      - "platform/shared/**"
+      - "source/**"
+      - "game/**"
+      - "deps/**"
+      - ".gitmodules"
+      - "tools/ci/**"
+      - "tools/pc/**"
+      - ".github/workflows/pc.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: pc-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: malaycity.exe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPRESS: "1"
+      CCACHE_MAXSIZE: 1500M
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      # Fail APK GTA: sama dengan Android dan iOS, dari repo AWAM kuzia15/samp-mobile, dikunci pada satu commit. Tak pernah masuk repo ni
+      # (hak cipta Rockstar).
+      - name: Fetch GTA APK files (kuzia15/samp-mobile, public)
+        uses: actions/checkout@v4
+        with:
+          repository: kuzia15/samp-mobile
+          ref: c67c8bdfbc95840ec2d016c456a1a978bdef8fbf
+          path: ext/samp-mobile
+          fetch-depth: 1
+          lfs: false
+          persist-credentials: false
+          sparse-checkout: |
+            app/src/main/assets
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: ccache-pc-${{ github.sha }}
+          restore-keys: ccache-pc-
+
+      - name: Restore the compiler and ANGLE
+        uses: actions/cache@v4
+        with:
+          path: deps_pc
+          key: deps-pc-${{ hashFiles('tools/pc/get_deps.py') }}
+
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build ccache > /dev/null
+          python3 -I tools/pc/get_deps.py deps_pc
+          deps_pc/llvm-mingw/bin/i686-w64-mingw32-clang --version | head -2
+          ccache -z
+
+      - name: Configure (CMake, Ninja)
+        run: >
+          cmake -S platform/pc -B build/pc -G Ninja
+          -DCMAKE_TOOLCHAIN_FILE="$PWD/platform/pc/cmake/windows-x86.cmake" -DMC_LLVM_MINGW="$PWD/deps_pc/llvm-mingw"
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          -DMC_BUILD=${{ github.run_number }}
+
+      - name: Compile + link (continue on errors)
+        id: compile
+        run: |
+          set +e
+          ninja -C build/pc -k 0 malaycity 2>&1 | tee build/pc/compile.log
+          echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Error summary
+        if: always() && steps.compile.outcome == 'success'
+        run: |
+          python3 tools/ci/error_summary.py build/pc/compile.log "$GITHUB_WORKSPACE" build/pc/errors.md build/pc/errors.tsv
+          cat build/pc/errors.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: ccache stats
+        if: always()
+        run: ccache -s || true
+
+      # disimpan walaupun build gagal, supaya run seterusnya (yang baiki ralat) laju
+      - name: Save ccache
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ccache-pc-${{ github.sha }}
+
+      - name: Result
+        run: test "${{ steps.compile.outputs.rc }}" = "0"
+
+      - name: Folder MALAYCITY and the crash test program
+        run: |
+          python3 -I platform/pc/package.py build/pc deps_pc/angle ext/samp-mobile/app/src/main/assets out/MALAYCITY
+          mkdir -p crash && python3 -I tools/pc/crash_check.py build deps_pc/llvm-mingw crash/malaycity.exe
+          deps_pc/llvm-mingw/bin/llvm-size -A out/MALAYCITY/malaycity.exe | grep -E "^\.(text|rdata|data|bss|rsrc) |Total"
+
+      - name: Upload MALAYCITY-pc
+        uses: actions/upload-artifact@v4
+        with:
+          name: MALAYCITY-pc
+          path: out
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload the symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: MALAYCITY-pc-symbols
+          path: build/pc/symbols
+          retention-days: 30
+
+      - name: Upload the crash test program
+        uses: actions/upload-artifact@v4
+        with:
+          name: pc-crash-test
+          path: crash
+          retention-days: 3
+
+  windows:
+    name: On Windows (crash reports, download, window)
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: MALAYCITY-pc
+          path: app
+      - uses: actions/download-artifact@v4
+        with:
+          name: pc-crash-test
+          path: crash
+      - name: Every kind of crash leaves a report
+        run: python -I tools/pc/crash_check.py run crash/malaycity.exe work_crash
+      - name: Download from a fake hosting server
+        if: always()
+        run: python -I tools/pc/download_check.py app/MALAYCITY/malaycity.exe work_download
+      - name: Window, Direct3D and sound (without game data)
+        if: always()
+        run: python -I tools/pc/window_check.py app/MALAYCITY

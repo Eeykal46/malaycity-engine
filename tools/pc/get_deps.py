@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Python 3, tools/pc/get_deps.py (pustaka standard sahaja): alat untuk membina malaycity.exe, versi dikunci dengan SHA-256.
+
+    python3 tools/pc/get_deps.py <folder> [llvm-mingw] [angle]        (tanpa nama = kedua-duanya)
+
+  <folder>/llvm-mingw   pengkompil Windows 32-bit: LLVM 18.1.8 (sama dengan clang 18 dalam NDK Android), mingw-w64, UCRT, libc++
+                        https://github.com/mstorsjo/llvm-mingw (Apache-2.0 WITH LLVM-exception)
+  <folder>/angle        libEGL.dll + libGLESv2.dll 32-bit: OpenGL ES atas Direct3D 11 / 9 (Google ANGLE, BSD-3-Clause), diambil dari
+                        Electron 42.11.18 (siri terakhir dengan Windows 32-bit). Hanya fail tu dibaca dari zip 129 MB: ~8 MB dimuat turun
+"""
+import hashlib
+import io
+import pathlib
+import platform
+import re
+import shutil
+import sys
+import tarfile
+import urllib.request
+import zipfile
+
+MINGW = "https://github.com/mstorsjo/llvm-mingw/releases/download/20240619/llvm-mingw-20240619-ucrt-"
+HOSTS = {
+    "Linux": ("ubuntu-20.04-x86_64.tar.xz", "27d33157cc252c29ad6f777a96a0d94176fea1b534ff09b5071485def143b90e"),
+}
+ELECTRON = "https://github.com/electron/electron/releases/download/v42.11.18/electron-v42.11.18-win32-ia32.zip"
+ANGLE = {
+    "libEGL.dll": "88707b44ea188d46f059fdc3dbd6972a3b94f145994a38a04253dbe11abb7b4d",
+    "libGLESv2.dll": "95aaeb10b3b621dae1b20b3b8e6a0dd8b0ae5275258bf1e6c774630e25e47b77",
+}
+LICENSES = ("LICENSES.chromium.html", "5d545ce8065079f38a82472ab93bd62fcdf73cd319f0771ef51c45c7e243f1d4")
+
+
+def ask(url, headers=None):
+    request = urllib.request.Request(url, headers={"User-Agent": "malaycity-build", **(headers or {})})
+    return urllib.request.urlopen(request, timeout=120)
+
+
+def check(name, data, expected):
+    actual = hashlib.sha256(data).hexdigest()
+    if actual != expected:
+        sys.exit(f"{name}: SHA-256 {actual}, expected {expected}")
+    print(f"{name}: {len(data)} bytes, SHA-256 good", flush=True)
+
+
+class RemoteFile(io.RawIOBase):
+    """Fail di web yang dibaca sebahagian-sebahagian (HTTP Range), untuk zipfile."""
+
+    def __init__(self, url):
+        self.url, self.at = url, 0
+        with ask(url, {"Range": "bytes=0-0"}) as answer:
+            self.size = int(answer.headers["Content-Range"].split("/")[1])
+
+    def seekable(self):
+        return True
+
+    def readable(self):
+        return True
+
+    def seek(self, offset, whence=0):
+        self.at = offset + (0 if whence == 0 else self.at if whence == 1 else self.size)
+        return self.at
+
+    def tell(self):
+        return self.at
+
+    def readinto(self, buffer):
+        count = min(len(buffer), self.size - self.at)
+        if count <= 0:
+            return 0
+        with ask(self.url, {"Range": f"bytes={self.at}-{self.at + count - 1}"}) as answer:
+            data = answer.read()
+        buffer[:len(data)] = data
+        self.at += len(data)
+        return len(data)
+
+
+def llvm_mingw(folder):
+    out = folder / "llvm-mingw"
+    if (out / "bin").is_dir():
+        print("llvm-mingw: already here")
+        return
+    if platform.system() not in HOSTS:
+        sys.exit("llvm-mingw: only the Linux build is pinned here; on Windows unpack llvm-mingw-20240619-ucrt-x86_64.zip yourself")
+    name, expected = HOSTS[platform.system()]
+    with ask(MINGW + name) as answer:
+        data = answer.read()
+    check(name, data, expected)
+    part = folder / "llvm-mingw.part"
+    shutil.rmtree(part, ignore_errors=True)
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:xz") as tar:
+        tar.extractall(part, filter="data") if sys.version_info >= (3, 12) else tar.extractall(part)
+    next(part.iterdir()).rename(out)
+    part.rmdir()
+
+
+def angle(folder):
+    out = folder / "angle"
+    if all((out / name).is_file() and hashlib.sha256((out / name).read_bytes()).hexdigest() == sha for name, sha in ANGLE.items()) \
+            and (out / "ANGLE_LICENSE.txt").is_file():
+        print("ANGLE: already here")
+        return
+    out.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(io.BufferedReader(RemoteFile(ELECTRON), 1 << 20)) as electron:
+        for name, expected in ANGLE.items():
+            data = electron.read(name)
+            check(name, data, expected)
+            (out / name).write_bytes(data)
+        page = electron.read(LICENSES[0])
+    check(LICENSES[0], page, LICENSES[1])
+    text = page.decode("utf-8")
+    start = text.index("// Copyright 2018 The ANGLE Project Authors.")
+    text = re.sub(r"<[^>]+>", "", text[start:text.index("</pre>", start)]).replace("&quot;", '"').replace("&amp;", "&")
+    text = re.sub(r"^// ?", "", text, flags=re.M).strip()
+    (out / "ANGLE_LICENSE.txt").write_text(
+        "libEGL.dll and libGLESv2.dll are ANGLE (https://angleproject.org), from Electron 42.11.18 for 32-bit Windows.\n\n" + text + "\n",
+        encoding="utf-8")
+
+
+def main():
+    folder = pathlib.Path(sys.argv[1]).resolve()
+    folder.mkdir(parents=True, exist_ok=True)
+    wanted = sys.argv[2:] or ["llvm-mingw", "angle"]
+    if "llvm-mingw" in wanted:
+        llvm_mingw(folder)
+    if "angle" in wanted:
+        angle(folder)
+
+
+if __name__ == "__main__":
+    main()

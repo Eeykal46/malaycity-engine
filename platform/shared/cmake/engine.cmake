@@ -7,6 +7,7 @@
 #   MC_PLATFORM_INCLUDES     folder header yang platform sediakan untuk unit GTA (iOS: jni.h, android/log.h, EGL, GLES2)
 #   MC_PLATFORM_FLAGS        flag tambahan untuk semua unit GTA + lapisan OS wrapper
 #   MC_PLATFORM_DEFINES      makro tambahan untuk semua unit GTA + lapisan OS wrapper
+#   MC_PLATFORM_OWN_FLAGS    flag tambahan untuk kod kita + RakNet sahaja (PC: fungsi POSIX yang Windows tiada)
 #   SDL_*                    pilihan SDL2 platform (contoh SDL_HIDAPI)
 # Fail ni beri:
 #   GAME_INCLUDES GAME_FLAGS GAME_DEFINES, GAME DOORS SHARED MC_SAMP MC_UI OALSOFT
@@ -92,7 +93,7 @@ add_subdirectory(${REPO}/deps/SDL2 ${CMAKE_BINARY_DIR}/SDL2)
 # OS wrapper GTA + lapisan SDL platform: unity build, unit platform asal (build release, NDEBUG)
 function(mc_wrapper_target t)
   target_include_directories(${t} PRIVATE ${GAME_INCLUDES} ${SHARED}/include ${MC_SAMP}/include)
-  target_compile_options(${t} PRIVATE ${GAME_FLAGS} -ffinite-math-only)
+  target_compile_options(${t} PRIVATE ${GAME_FLAGS} ${MC_PLATFORM_OWN_FLAGS} -ffinite-math-only)
   target_compile_definitions(${t} PRIVATE ${GAME_DEFINES} NDEBUG)
   target_link_libraries(${t} PRIVATE SDL2::SDL2-static)
 endfunction()
@@ -119,7 +120,11 @@ set_property(SOURCE ${SHARED}/openal/openal_sdl.c APPEND PROPERTY OBJECT_DEPENDS
 # fail data (huruf besar/kecil tak dikira), hasil launcher (PLAY), log + fail log lama + laporan crash, skrin muat, mikrofon.
 add_library(mc_shared OBJECT ${SHARED}/cache/mc_cache.cpp ${SHARED}/files/mc_files.cpp ${SHARED}/launcher/mc_launcher.c
             ${SHARED}/loading/mc_loading.cpp ${SHARED}/microphone/mc_microphone.cpp ${SHARED}/system/mc_log.c)
+if(NOT WIN32)
+  target_sources(mc_shared PRIVATE ${SHARED}/system/mc_crash_posix.c)  # PC: platform/pc/cpp/mc_pc_crash.c
+endif()
 target_include_directories(mc_shared PRIVATE ${SHARED}/include ${MC_SAMP}/include)
+target_compile_options(mc_shared PRIVATE ${MC_PLATFORM_OWN_FLAGS})
 set_target_properties(mc_shared PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
 
 # Client SA-MP (source/samp): teras tanpa kod GTA (core) + jambatan yang panggil GTA ikut nama (game_mobile). Tiada hook: GTA panggil
@@ -127,9 +132,12 @@ set_target_properties(mc_shared PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED
 # RakNet edisi RakSAMP (source/samp/vendor/raknet, dari client Android lama; GPL v2 "or later"): jabat tangan + penyulitan
 # SA-MP 0.3.7. Folder compat/ ganti main.h lama + malloc.h (Darwin). char tak bertanda macam Android ARM (client lama).
 file(GLOB MC_RAKNET_SOURCES CONFIGURE_DEPENDS ${MC_SAMP}/vendor/raknet/*.cpp ${MC_SAMP}/vendor/raknet/SAMP/*.cpp)
+if(WIN32)
+  list(FILTER MC_RAKNET_SOURCES EXCLUDE REGEX "/LinuxStrings\\.cpp$")  # _stricmp dan _strnicmp: pustaka C Windows sudah ada
+endif()
 add_library(mc_raknet OBJECT ${MC_RAKNET_SOURCES})
 target_include_directories(mc_raknet PRIVATE ${MC_SAMP}/vendor/compat ${MC_SAMP}/vendor/raknet)
-target_compile_options(mc_raknet PRIVATE -funsigned-char -w)
+target_compile_options(mc_raknet PRIVATE -funsigned-char -w ${MC_PLATFORM_OWN_FLAGS})
 # RakNet ada ~216 assert() standard. Build kita tiada NDEBUG (-O2 -g ikut game asal), jadi semuanya aktif: assert gagal
 # = abort app (contoh baca 0 bait dari paket server). Build release client Android lama (CMake Release/RelWithDebInfo)
 # takrif NDEBUG, jadi di sana assert mati. Ikut client lama, untuk RakNet sahaja. RakAssert dah kosong tanpa _DEBUG.
@@ -141,7 +149,7 @@ add_library(mc_samp OBJECT ${MC_SAMP_SOURCES})
 target_include_directories(mc_samp PRIVATE ${GAME_INCLUDES} ${MC_SAMP}/include ${DOORS} ${SHARED}/include
   ${MC_SAMP}/vendor/raknet ${MC_SAMP}/vendor/compat ${MC_SAMP}/vendor/sampvoice/include ${MC_SAMP}/vendor/sampvoice/compat)
 target_compile_definitions(mc_samp PRIVATE ${GAME_DEFINES})
-target_compile_options(mc_samp PRIVATE ${GAME_FLAGS})
+target_compile_options(mc_samp PRIVATE ${GAME_FLAGS} ${MC_PLATFORM_OWN_FLAGS})
 
 # Penyahkod Ogg Vorbis PlayAudioStream (S17b, source/samp/vendor/xiph: libogg + libvorbis Xiph tak diubah, satu unit C).
 # MP3 = dr_mp3 (header dalam source/samp/core/audio_decoder.cpp).

@@ -1,5 +1,5 @@
 /* C, platform/shared/openal/openal_sdl.c. OpenAL Soft 1.15.1 GAME (sama dengan yang dalam libGTASA Android) untuk
- * platform yang keluarkan bunyi lewat SDL2: iOS sekarang, PC kemudian.
+ * platform yang keluarkan bunyi lewat SDL2: iOS, Android dan PC.
  *
  * Unity build macam Code/Android/OpenALSoftInt.c asal (game/.../thirdparty/openal-soft-1.15.1/OpenALSoftInt.c):
  * sumber yang sama, susunan yang sama, dibaca terus dari game/ (tak diubah, tiada salinan). Beza:
@@ -9,6 +9,44 @@
  *  - __FILE__ asal (mesej assert) tak ditiru.
  * Pencampur, kesan, HRTF (alcDeviceEnableHrtfMOB: tetapan "Positional sound" game) dan tetapan War Drum
  * (alConfigMob.c, decompile dalam game/src) sama tepat dengan Android. */
+
+/* Windows: laluan POSIX OpenAL Soft (thread, kunci dan simpanan thread lewat winpthreads), sama tepat dengan telefon. Laluan Windows
+ * dia ialah untuk soft_oal.dll: mula lewat DllMain (tak pernah dipanggil dalam exe kita), fungsi global sendiri bernama
+ * pthread_key_create, pthread_getspecific, ... (bertembung dengan thread GTA), dan baca %APPDATA%\alsoft.ini milik game lain. Header sistem
+ * + SDL dibaca dulu dengan _WIN32, kemudian sumber OpenAL Soft tanpanya. */
+#ifdef _WIN32
+#include <assert.h>
+#include <ctype.h>
+#include <errno.h>
+#include <fenv.h>
+#include <float.h>
+#include <limits.h>
+#include <malloc.h>
+#include <math.h>
+#include <pthread.h>
+#include <sched.h>
+#include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <sys/stat.h>
+#include <sys/time.h>
+#include <sys/types.h>
+#include <time.h>
+#include <unistd.h>
+#include <SDL.h>
+#define MC_OPENAL_WINDOWS
+#undef _WIN32
+/* fungsi pembantu OpenAL Soft dengan nama fungsi Windows: nama sendiri supaya tiada siapa keliru masa memaut */
+#define InitializeCriticalSection mc_al_lock_create
+#define DeleteCriticalSection mc_al_lock_delete
+#define EnterCriticalSection mc_al_lock
+#define LeaveCriticalSection mc_al_unlock
+#define timeGetTime mc_al_time
+#define Sleep mc_al_sleep
+#endif
 
 /* the library build: the extensions' prototypes (upstream's CMakeLists.txt adds the same) */
 #define AL_ALEXT_PROTOTYPES

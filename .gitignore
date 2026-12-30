@@ -24,3 +24,5 @@ gamedata/
 .ccache/
 # fail luar yang CI ambil masa build (fail APK GTA)
 ext/
+# alat build PC yang dimuat turun (tools/pc/get_deps.py)
+deps_pc/

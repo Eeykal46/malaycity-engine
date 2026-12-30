@@ -81,6 +81,7 @@ static void ReleaseKeys()
     }
 }
 
+#ifndef MC_MOUSE
 // Satu huruf pada papan kekunci (Bluetooth, emulator PC) menukar GTA ke mod papan kekunci + tetikus: CPad::UpdatePads mengira pandangan
 // dari jarak penunjuk 0 ke tengah skrin, sebab di PC tetikus sentiasa dipulangkan ke tengah. Telefon tiada tetikus, jadi kamera berpusing
 // tanpa henti. Bacaan pertama selepas "kunci" (= UpdatePads) dapat tepat di tengah; jari tetap menggerakkan kamera (WIDGET_LOOK).
@@ -102,6 +103,7 @@ int LIB_PointerGetCoordinates(int device, int *x, int *y, float *force)
     }
     return found;
 }
+#endif
 
 void OS_KeyboardRequest(int show)
 {

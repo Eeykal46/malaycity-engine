@@ -38,7 +38,7 @@ if [ -n "$PHONE_MATH" ]; then
   GAME_OPT="-ffinite-math-only" GAME_PCH=native_game.h
 fi
 export FLAGS="-std=gnu++14 $OPT -funsigned-char -fno-strict-aliasing -fno-rtti -fno-exceptions -w -DPNG_ARM_NEON_OPT=0
-  -DGLES_SILENCE_DEPRECATION -Iplatform/ios/include -I$G/src -I$G/src/OSWrapper -I$G/src/OSWrapper/OS_AND/BUILD/jnilibs
+  -DGLES_SILENCE_DEPRECATION -Iplatform/ios/include -Iplatform/shared/ndk -I$G/src -I$G/src/OSWrapper -I$G/src/OSWrapper/OS_AND/BUILD/jnilibs
   -I$G/thirdparty/nvidia-tegra -I$G/thirdparty -I$G/thirdparty/jpeg-6b -I$G/thirdparty/zlib-1.1.3
   -I$G/thirdparty/libpng-1.6.34 -I$G/thirdparty/mpg123-1.13.3/Mobile -Isource/samp/include -Isource/doors -Iplatform/shared/include"
 if [ ! "$OUT/native.h.pch" -nt $HERE/native.h ]; then

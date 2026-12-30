@@ -1,0 +1,32 @@
+// Resource Windows malaycity.exe (platform/pc/CMakeLists.txt isi versi): ikon, manifest, maklumat versi.
+#include <windows.h>
+
+1 ICON "@MC_PC_APP@/malaycity.ico"
+1 RT_MANIFEST "@MC_PC_APP@/malaycity.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 0,1,0,@MC_BUILD@
+PRODUCTVERSION 0,1,0,@MC_BUILD@
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "MALAYCITY"
+            VALUE "FileDescription", "MALAYCITY"
+            VALUE "FileVersion", "@MC_VERSION@ build @MC_BUILD@"
+            VALUE "InternalName", "malaycity"
+            VALUE "OriginalFilename", "malaycity.exe"
+            VALUE "ProductName", "MALAYCITY"
+            VALUE "ProductVersion", "@MC_VERSION@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

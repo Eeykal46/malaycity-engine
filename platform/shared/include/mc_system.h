@@ -3,6 +3,7 @@
 // (platform/shared/system/mc_log.c); bahagian kedua ("disediakan platform") ditulis oleh setiap platform:
 //   iOS      platform/ios/platform/mc_ios_system.c
 //   Android  platform/android/cpp/mc_android_system.c
+//   PC       platform/pc/cpp/mc_pc_system.c, mc_pc_crash.c
 #pragma once
 
 #include <stdbool.h>
@@ -33,7 +34,15 @@ void mc_log_text(const char *text);
 // konteks SA-MP yang sama macam crash lain.
 void mc_log_crash_text(const char *text);
 
-// Tindanan isyarat ganti untuk thread semasa, supaya crash sebab stack penuh pun sempat ditulis ke log.
+// Satu laporan crash ke log.txt dan crash.txt, dipanggil oleh pengendali crash. kind = jenis ("SIGSEGV (11)", "access violation
+// (0xC0000005)"), context = daftar CPU platform. trace isi alamat pulang (paling baru dulu): dipanggil selepas bahagian pertama
+// laporan (tempat + daftar CPU) selamat ditulis, sebab ia baca tindanan yang mungkin rosak.
+void mc_log_crash(const char *kind, const void *address, void *context, int (*trace)(void *context, void **frames, int max));
+
+// Pasang pengendali crash (mc_log_start). iOS + Android: system/mc_crash_posix.c, PC: platform/pc/cpp/mc_pc_crash.c.
+void mc_crash_install(void);
+
+// Tindanan ganti untuk thread semasa, supaya crash sebab stack penuh pun sempat ditulis ke log (sama dua fail di atas).
 void mc_catch_crash_thread(void);
 
 // Tulis teks ke fd dengan write sahaja (selamat dalam pengendali crash).

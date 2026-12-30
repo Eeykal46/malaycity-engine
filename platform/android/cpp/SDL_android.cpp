@@ -13,6 +13,11 @@ static int McScreenHz()
     return mc_android_screen_hz();
 }
 
+static Uint32 McWindowFlags(int *, int *)
+{
+    return SDL_WINDOW_FULLSCREEN | SDL_WINDOW_BORDERLESS;
+}
+
 // *paced = 1: skrin sendiri menahan frame pada had tu (had sama atau lebih dari kadar skrin). Selain tu jadual FrameClock yang
 // menahan, sementara GameActivity minta mod skrin paling rendah yang cukup (skrin 120 Hz + had 60 = 60 Hz: bateri, suhu).
 extern "C" int mc_samp_platform_set_fps(int limit, int *paced)

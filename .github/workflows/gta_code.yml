@@ -21,6 +21,7 @@ on:
       - "platform/shared/cmake/units.py"
       - "platform/shared/include/**"
       - "platform/ios/include/**"
+      - "platform/shared/ndk/**"
       - "game/**"
       - "tools/gta_harness/**"
       - "tools/audio_out_check/**"
