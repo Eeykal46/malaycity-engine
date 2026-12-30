@@ -51,5 +51,8 @@ pelan dia 26 Nov (guna plugin asal kalau boleh).
 - **Masalah plugin asal** (`server-core/src/server.rs`): sambungan CEF dipadan dengan pemain ikut IP sahaja (`allowed: HashMap<IpAddr, i32>`, yang terakhir masuk menang). Dua pemain satu IP (WiFi sama, data
   telefon satu IP awam) yang masuk serentak boleh tertukar UI, dan bila satu keluar, IP tu dibuang untuk yang seorang lagi.
 - Pembaikan dicadang: medan protobuf pilihan `player_id` dalam `RequestJoin`, server semak IP pemain tu = IP sambungan. Client asal tetap boleh masuk, dan client kita tetap boleh masuk plugin asal.
-- Beza di telefon: browser atas objek (tekstur) perlu kerja lain; dev tools tiada guna.
+- Browser / video atas objek (tekstur): **dah pernah jalan di Android lama** (user "dah jadi", 6 Ogos 2026, sistem Cinema; dia ingatkan 30 Dis 13:14). Rujukan `MALAYCITY_FULL/mobile`: `mc_cinema.cpp`
+  (tukar tekstur bahan masa objek dilukis), `CinemaPlayer.java` (video: MediaPlayer -> GL -> piksel, 512x256), `WebViewManager.java` (HTML: `WebView.draw()` setiap 150 ms bila tiada video, sebab `draw()` tak dapat
+  menangkap `<video>`). Versi yang dipindah ke client 2.10 (20 Okt) tak pernah dicatat diuji. Enjin baru: `material_gta.cpp` + pintu #45 dah boleh letak gambar RGBA atas satu objek, tiada hook perlu.
+  iPhone belum pernah ada: perlu cara sendiri (video AVPlayer, HTML dari WKWebView). Dev tools tiada guna di telefon.
 - Hosting: perlu port UDP server + 2 terbuka. Rujukan lain: aurora-mp/omp-cef (MIT, aktif Dis 2026), nama fungsi lain, client Windows sahaja.
