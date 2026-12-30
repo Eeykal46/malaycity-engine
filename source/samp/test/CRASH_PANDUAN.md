@@ -35,9 +35,13 @@ Log permulaan (`log.txt`) ada baris `crash reports: function names exact` (nama 
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Jejak SA-MP (`source/samp/core/crash_trace.cpp`: RPC / paket / peringkat bingkai / log) | siap | siap (kod sama) | kod sama (belum build) |
-| Pengendali crash + `crash.txt` (`platform/shared/system/mc_log.c`) | siap | siap (kod sama; jejak fungsi `platform/android/cpp/mc_android_crash.c`) | belum (Windows: SEH, F6) |
+| Jejak SA-MP (`source/samp/core/crash_trace.cpp`: RPC / paket / peringkat bingkai / log) | siap | siap (kod sama) | siap (kod sama) |
+| Pengendali crash + `crash.txt` (`platform/shared/system/mc_log.c`) | siap | siap (kod sama; jejak fungsi `platform/android/cpp/mc_android_crash.c`) | siap (`platform/pc/cpp/mc_pc_crash.c`; folder `data` sebelah `malaycity.exe`) |
 | Crash Java (launcher, WebView) dalam `crash.txt` | tiada Java | siap (`Engine.catchJavaCrashes`) | tiada Java |
+| Game beku 15 saat: apa setiap thread sedang buat, dalam `log.txt` (`*** FROZEN`) | belum | belum | siap |
+
+PC: `python3 tools/ci/pc_symbolize.py <crash.txt atau log.txt> <malaycity.exe dari artifact MALAYCITY-pc-symbols> <llvm-symbolizer> --frames` = fungsi + fail:baris.
+Setiap platform (30 Dis 2026): baris `[SAMP] you are at x y z, interior n, health h, on foot / in vehicle model m` setiap 5 saat bila bergerak.
 
 CI (`samp_test`): laporan dijana sekali 2 s lepas tersambung, semakan `crash report: ... RPC 139 InitGame`.
 CI 54871be: PAWN + SA-MP test lulus (laporan dalam log Test_D); build iOS run 49826277653 dibatal GitHub sebelum

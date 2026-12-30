@@ -29,8 +29,9 @@ MALAYCITY/
 Kalau folder tu tak boleh ditulis (Program Files): `%LOCALAPPDATA%\MALAYCITY\data`.
 
 **Sekarang (P1, belum ada launcher):** `download.bat` (sekali, 2 GB, boleh ditutup dan disambung), kemudian `malaycity.exe`. Tetapan dalam
-`malaycity.ini`: `name`, `samp` (1 / 0 = GTA tanpa server), `address` (host:port), `window` (contoh `1280x720`, kosong = seluruh skrin), `data`.
-Pilihan baris arahan: kepala `launcher/pc_main.cpp`. Alamat kosong = cari server ujian dalam rangkaian yang sama, macam telefon.
+`malaycity.ini`: `name`, `samp` (0 = GTA tanpa server, 1 = SA-MP; asal 0 sampai P3 / P4 beri UI untuk spawn), `address` (host:port), `window`
+(contoh `1280x720`, kosong = seluruh skrin), `data`. Pilihan baris arahan: kepala `launcher/pc_main.cpp`. SA-MP dengan alamat kosong = cari server ujian
+di PC yang sama, kemudian dalam rangkaiannya.
 
 Kekunci sekarang = susun atur PC dalam game mudah alih: W A S D, SPACE lompat / langkau cutscene, SHIFT kiri lari, TAB naik kereta, tetikus kamera +
 tembak, Q bidik, ESC menu. Susun atur GTA PC (F naik kereta, dan lain-lain) = P2.
@@ -60,6 +61,7 @@ python3 platform/pc/package.py build/pc deps_pc/angle <folder assets APK GTA> ou
 |---|---|
 | `tools/pc/crash_check.py` | 12 cara crash / beku / nilai ditolak, laporan mesti ada nama fungsi yang betul |
 | `tools/pc/download_check.py` | muat turun lawan server HTTP palsu yang sengaja rosak; alamat dan kata laluan server tak ditulis di mana-mana |
+| `tools/pc/lan_check.py` | server ujian di PC yang sama dijumpai |
 | `tools/pc/window_check.py` | exe sebenar tanpa data: tetingkap, ANGLE, bunyi, thread |
 | `tools/pc/drive.py`, workflow **"PC screens"** (tangan sahaja: muat turun data dari hosting) | main sebenar di Windows: menu, cerita baru, langkau cutscene, jalan, menu jeda, server open.mp, seluruh skrin |
 | `tools/ci/pc_symbolize.py` | `crash.txt` / `log.txt` → fungsi + fail:baris |
@@ -69,6 +71,6 @@ Dengan Wine di Linux: `unset TMPDIR` dulu (Wine 9 Ubuntu crash kalau `TMPDIR` di
 
 ## Belum ada
 - P2 kekunci macam GTA PC. P3 launcher + semua UI dalam game (loading masih gelap, tiada butang pilih kelas, chat, dialog). P4 cara PC untuk SA-MP
-  (T, TAB, F-key, tetikus dalam dialog, voice B, ALT+TAB); tutup tetingkap belum beritahu server; `lan_search` belum untuk Windows. P5 saiz
-  tetingkap boleh ubah, peranti grafik hilang, pemasang.
+  (T, TAB, F-key, tetikus dalam dialog, voice B, ALT+TAB); tutup tetingkap belum beritahu server. P5 saiz tetingkap boleh ubah, peranti grafik
+  hilang, fon kepala dipasang selepas game dibuka tanpa peranti bunyi (kekal senyap sampai dibuka semula), pemasang.
 - Laporan game beku hanya di PC; Android dan iPhone belum.

@@ -271,7 +271,8 @@ extern "C" int mc_pc_launcher(int argc, char **argv)
             mc_log("the name \"%s\" is not valid (3 to 20 letters, digits or _[]().$@=): using Player", name.c_str());
         name = "Player";
     }
-    const bool samp = !Opt.offline && ini.get("launcher", "samp", "1") != "0";
+    // P1 dan P2: SA-MP mati kecuali diminta. Tiada UI lagi, jadi pemain tak boleh pilih kelas dan spawn. P3 / P4 tukar asalnya kepada hidup
+    const bool samp = !Opt.offline && (!Opt.server.empty() || ini.get("launcher", "samp", "0") != "0");
     int w = 0, h = 0;
     const std::string window = setting(Opt.window, "window", "");
     if (!window.empty() && (sscanf(window.c_str(), "%dx%d", &w, &h) != 2 || w < 0 || h < 0 || w > 16384 || h > 16384))
@@ -282,7 +283,7 @@ extern "C" int mc_pc_launcher(int argc, char **argv)
     mc_pc_window_size(w, h);
 
     if (text.empty())  // kali pertama: fail untuk pemain ubah
-        mcpc::write_text(ini_path, "[launcher]\nname=" + name + "\nsamp=1\naddress=\nwindow=\n");
+        mcpc::write_text(ini_path, "[launcher]\nname=" + name + "\nsamp=0\naddress=\nwindow=\n");
 
     // alamat server MALAYCITY sebenar (manifest) belum disambung: address kosong = cari server ujian dalam rangkaian yang sama
     mc_launcher_save(data.c_str(), name.c_str(), "", 0, "", "0.3.7", samp);

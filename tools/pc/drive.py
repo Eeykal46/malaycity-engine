@@ -411,6 +411,13 @@ def screen(data):
         game.picture("30_whole_screen")
         a = game.area()
         check(a and a[2] - a[0] == user32.GetSystemMetrics(0) and a[3] - a[1] == user32.GetSystemMetrics(1), "the window covers the whole screen", str(a))
+        user32.ShowWindow(game.window, 6)  # minimum, macam pemain pergi ke tetingkap lain
+        time.sleep(8)
+        user32.ShowWindow(game.window, 9)
+        game.focus()
+        time.sleep(3)
+        back = game.picture("31_back_from_another_window")
+        check(back and bright(back) > 8 and game.alive(), "the picture is back after another window was used")
         game.close("whole screen")
     game.stop()
     game.report("whole screen")
