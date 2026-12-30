@@ -41,3 +41,15 @@ Dicadang (dia belum bantah, belum kata ok satu-satu):
 - Perlu diubah: saiz skrin telefon (`tools/layout_check`), sentuh ganti tetikus + ESC, butang keluar, tiada kuning, gaya Pulau Dinamik, blur berat untuk telefon rendah.
 - Lesen: sumber terbuka sahaja (contoh qb-* GPL-3.0, ox_lib LGPL-3.0), kekalkan kredit. Skrip berbayar / escrow / bocor: jangan.
 - Dicadang: cuba satu UI dulu. Tunggu dia pilih yang mana.
+
+## 5. Plugin CEF (M1): samp-cef asal atau buat sendiri? (soalan user 30 Dis 13:06, tunggu "ok")
+Kata user: "aku nak buat system cef original dari source dia maksud dia fungsi semua sama dalam script pwn ... kalau guna plugin dia boleh ka atau lagi bagus buat plugin sediri".
+Dicadang: **source plugin asal (ZOTTCE/samp-cef, GPL-3, commit f14fe4f 14 Jul 2026) + satu pembaikan kecil**, bukan dari kosong. Nama fungsi `cef.inc` kekal (16 native, 2 callback). Sama arah dengan
+pelan dia 26 Nov (guna plugin asal kalau boleh).
+- Fakta source: QUIC (quinn) atas UDP port server + 2 (7779), protobuf `proto/packets.proto`; plugin SA-MP 0.3.7 dan komponen open.mp (`cef.port_offset`). Client asal Windows x86 sahaja: Android / iOS / PC kita
+  tulis sendiri (QUIC + protobuf + WebView, `cef.on` / `cef.emit` sama).
+- **Masalah plugin asal** (`server-core/src/server.rs`): sambungan CEF dipadan dengan pemain ikut IP sahaja (`allowed: HashMap<IpAddr, i32>`, yang terakhir masuk menang). Dua pemain satu IP (WiFi sama, data
+  telefon satu IP awam) yang masuk serentak boleh tertukar UI, dan bila satu keluar, IP tu dibuang untuk yang seorang lagi.
+- Pembaikan dicadang: medan protobuf pilihan `player_id` dalam `RequestJoin`, server semak IP pemain tu = IP sambungan. Client asal tetap boleh masuk, dan client kita tetap boleh masuk plugin asal.
+- Beza di telefon: browser atas objek (tekstur) perlu kerja lain; dev tools tiada guna.
+- Hosting: perlu port UDP server + 2 terbuka. Rujukan lain: aurora-mp/omp-cef (MIT, aktif Dis 2026), nama fungsi lain, client Windows sahaja.
