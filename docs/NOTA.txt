@@ -3173,3 +3173,15 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - 19:14 (tepat): "aku nak tanya pasal android dan ios boleh ke guna source yang pc punya?". Dijawab: boleh dari segi teknik (sa_modern ada arm64, pelukis GL ES 2 dari RWMBR, Metal), tapi tiada kawalan sentuh + tiada app Android / iOS, data PC DXT (GPU telefon kebanyakannya
   tak baca terus = RAM lebih), dan 88 pintu + ujian S0-S20 kena ulang. Cadangan: telefon kekal source mobile 2.10, PC guna sa_modern, SA-MP + UI dikongsi.
 - 19:17: dia pilih satu source untuk semua platform (ayat tepat + butiran dalam PELAN_FASA.md F6). Jumpa port/linux dalam source mobile: dah jalan di komputer dengan keyboard + tetikus.
+- 19:19 (soalan grafik HD + DFF berat) dan 19:22 (memori ikut RAM): PELAN_FASA.md "Masa depan". 19:25 (tepat): "kerja ni nanti aku tanya dulu, pastu aku nak tanya untuk project pc nak guna model apa bagus dan set  effort apa bagus?"
+  = memori ikut RAM ditangguh, jangan buat sampai dia sebut. 19:27 (tepat): "kalau aku guna opus 5.6 max semua boleh ka? untuk project pc".
+[30 Dec 2026 21:10] FASA PC P1 (user 19:29, tepat: "ok mula fasa pc")
+- platform/pc baru + tools/pc + workflow pc.yml dan pc_screens.yml. Commit d35fb3b, 6e20ca9, 65cff61, 3ea0d93. Satu source: tiada fail GTA atau SA-MP disalin; yang khusus Windows ~3,600 baris + ujian ~1,300.
+- Pengkompil llvm-mingw 20240619 (clang 18, sama siri dengan NDK), bukan MSVC: medan bit, asm label dan ABI C++ source ni ikut GCC / Itanium. ANGLE 32-bit dari Electron 42.11.18 (siri terakhir dengan win32-ia32).
+- Semua isytihar fungsi antara 839 unit dibanding di peringkat LLVM IR untuk 32-bit: tiada beza yang merosakkan (rq texImage sahaja, dah dijambat).
+- Float ke integer di luar julat: 8 / 16-bit sama dengan arm64; u32 dari nombor negatif = 0 di ARM, berpusing di x86. 141 tempat dibaca: tiada yang penting, GTA PC 2005 pun x86. Tidak diubah.
+  Beza yang nampak kalau dicari: SinTabel sudut negatif (PC betul, telefon 0), susunan batu / pokok kecil ProcObjects. Benih rawak mula osw.cpp:371 tetap di semua build 32-bit (Android v7a pun).
+- Tiga kali main penuh di Windows GitHub: run 52751221137 (tanpa audio/streams: GTA menunggu selamanya di StopAmbienceTrack sebab AMBIENCE.osw tiada; laporan game beku yang baru ditulis terus tunjuk tempatnya),
+  52753167694 (tanpa suara + radio + cutscene: lulus), 52754494657 (semua fail, 2085 MB, 84 saat: lulus). Jumlah muat turun dari hosting ~3.8 GB.
+- Pembetulan nota 28 Dis "Wine di workspace ni rosak": Wine jalan bila TMPDIR tak ditetapkan.
+- Semakan bunyi lewat kad bunyi maya (VB-CABLE dalam mesin GitHub) dihalang semakan keselamatan automatik; tak dibuat, tak dicuba cara lain. Pencampur bunyi game mengeluarkan bunyi (peak 5-26% dalam log), kad sebenar = PC dia.

@@ -132,5 +132,10 @@ Skrip build, semak data, salin upstream.
   `sheet.py` jadikan PNG atas papan dam (piksel telus nampak) untuk disemak dengan mata.
 - `vendor/update_mbedtls.sh`, `vendor/update_roots.py`: salin semula Mbed TLS dan senarai akar sijil Mozilla (lagu https). Jalankan
   sebelum setiap keluaran app; cara dalam `source/samp/vendor/README.md`.
+- `pc/`: app Windows (F6). `get_deps.py` = pengkompil llvm-mingw + ANGLE (versi dan SHA-256 dikunci), `make_gl_def.py` = senarai fungsi GL untuk pustaka import. Ujian, di Windows atau dengan Wine:
+  `crash_check.py` + `crash_cases.c` (12 cara crash, beku, bahagi dengan sifar), `download_check.py` (hosting palsu yang rosak), `lan_check.py` + `lan_check.cpp` (server di PC yang sama),
+  `window_check.py` (tetingkap + ANGLE + bunyi tanpa data). `drive.py` (workflow **"PC screens"**, tangan sahaja: muat turun data dari hosting) main game sebenar dengan papan kekunci dan tetikus.
+  `ci/pc_symbolize.py` = alamat dalam `crash.txt` / `log.txt` jadi fungsi + fail:baris.
+  **Wine di ruang kerja Claude jalan** (dulu disangka rosak): `unset TMPDIR` dulu, sebab Wine 9 Ubuntu crash `free(): invalid pointer` kalau `TMPDIR` ditetapkan.
 - `test_server/`: server ujian Windows satu klik. `make_zip.sh <folder baru>` bina zip (open.mp + SampVoice Plus rasmi + skrip ujian), `START.bat` + `BACA_DULU.txt`
   masuk dalam zip, `windows_check.py` = ujian CI di Windows ("Test server").

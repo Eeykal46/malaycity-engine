@@ -15,6 +15,8 @@ PAWN bila ada server.
 
 ## SAMBUNG DI SINI
 
+- **PC (F6 P1, 30 Dis 2026)**: kod `source/samp` yang sama kini dibina dan jalan di Windows (masuk server open.mp, pilih kelas). Lajur PC kekal `belum` sampai P3 (UI) dan P4 (kekunci, tetikus,
+  dialog) siap, sebab pemain belum boleh spawn di PC.
 - **Android 32-bit + 64-bit (F5, 27 Dis 2026)**: lajur Android ditukar `belum` -> `siap` untuk setiap baris yang iOS dah `siap`: kod `source/samp` yang sama, kini
   dibina dan dimainkan dalam emulator setiap ABI (`tools/android_screen_check`). `diuji` hanya bila user uji di telefon Android.
 - **16 Dis 2026 semakan liputan**: semua 154 RPC + 12 paket dalam open.mp `Shared/NetCode` (166 id) ada baris dalam

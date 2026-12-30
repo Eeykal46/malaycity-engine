@@ -146,12 +146,18 @@ Pelan penuh + perbandingan app lama dan kuzia15/SAMP-Mobile: **`docs/SAMP_FASA.m
 - [ ] Launcher HTML yang sama dalam WebView2, SA-MP asas yang sama.
 
 **Pecahan dicadang 30 Dis 2026 (soalan user 18:30, tunggu dia pilih bila mula):**
-- [ ] P1 `malaycity.exe` buka game: bina untuk Windows, tetingkap SDL2 + ANGLE, bunyi, data, sampai jalan di peta
+- [ ] P1 `malaycity.exe` buka game: bina untuk Windows, tetingkap SDL2 + ANGLE, bunyi, data, sampai jalan di peta. **Kod siap 30 Dis 21:04**, diuji di Windows 11 (mesin GitHub)
+  dengan data penuh, 0 gagal; tanda bila dia dah uji di PC dia (`source/samp/test/PC_PANDUAN.md`). Isi: `platform/pc/README.md`
 - [ ] P2 papan kekunci + tetikus macam GTA PC (kamera, senjata, kenderaan, menu); butang sentuh hilang
 - [ ] P3 launcher + UI dalam game (WebView2): muat turun data, tetapan, log masuk server
 - [ ] P4 SA-MP cara PC: T, TAB, F-key, dialog + TextDraw dengan tetikus, voice tekan B, ALT-TAB
 - [ ] P5 semua PC: resolusi, tetingkap / skrin penuh, PC lemah, pemasang + kemas kini, laporan crash
 CEF di PC = C6 (`docs/PELAN_MALAYCITY.md`).
+
+**Nota untuk P2 (dari kerja P1):** susun atur sekarang = `CHIDKeyboardPC::DoDefaultMappings` game mudah alih (TAB naik kereta, klik kanan tukar senjata, Q bidik). Game sendiri baca
+`KeyboardMappings.cfg` dari folder data (`LoadMappingsFromDisk`), jadi susun atur GTA PC mungkin cukup dengan fail tu, tanpa pintu. Butang sentuh yang masih keluar: `>>` langkau cutscene dan
+beberapa butang konteks: ikut `game/gtasa-android-matching/port/linux/patches` (HIDKeyboard `InternalReplaces`, hud, credits_overlay) sebagai pintu yang hidup di PC sahaja.
+**P5:** GPU kuat pada komputer riba dua GPU (`NvOptimusEnablement`, `AmdPowerXpressRequestHighPerformance`), had FPS PC (sekarang 90), saiz tetingkap boleh ubah, peranti grafik hilang.
 Ujian 30 Dis: seluruh enjin (GTA + SA-MP) dibina untuk x86 32-bit dengan clang NDK: hanya 1 fail gagal, `mc_android_crash.c` (khas Android). Belum diuji: Windows sendiri (fungsi POSIX, ANGLE), belum dipaut, belum dijalankan.
 Kod dikongsi ~50,000 baris; khas iPhone ~4,000, khas Android ~4,300. Grafik + data = versi telefon; mod PC (ASI, CLEO, SAMPFUNCS) tak jalan.
 
@@ -190,6 +196,10 @@ android guna 1 source kalau pc guna source sama android dan ios boleh ke bagus a
 - Memori model ikut RAM (soalan user 19:22: "128-512 MB kan sekarang semua ni fon dah ram besar boleh ke ikut ram terus tu macam pc?"): sekarang pun ikut RAM (`mc_samp_streaming_limits` dalam
   `engine_limits_gta.cpp`) tapi berhenti di 512 MB untuk 5 GB ke atas. Dicadang untuk 64-bit: 4 GB 384, 6 GB 768, 8 GB 1024, 12 GB ke atas 1536 MB; 32-bit (Android v7a, PC 32-bit) had 512 MB sebab ruang alamat;
   iPhone semak juga `os_proc_available_memory`; turunkan sendiri bila sistem beri amaran memori. Nombor belum diuji. Tunggu "ok" dia.
+
+- **Dijumpai 30 Dis masa buat PC:** telefon melukis dunia **960 piksel lebar** sahaja kemudian dibesarkan (iPhone 13 Pro ada 2532), jarak pandang 55%, sebab game anggap cip kita "Android tak dikenali"
+  (`MobileSettings::Initialize`). GTA iOS asal beri cip A7 ke atas resolusi penuh + jarak 100%. PC dah dapat set tertinggi (`MC_BEST_PICTURE`). Di telefon: gambar lebih tajam terus, tapi GPU
+  kerja lebih = panas / FPS. Boleh dicuba sekarang tanpa kod: menu GTA > Display > Resolution. Tukar lalai untuk telefon baru = tanya dia dulu.
 
 ## F10: Keselamatan & prestasi
 - Semakan anti-cheat di server (source client terbuka).

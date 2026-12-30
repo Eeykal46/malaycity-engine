@@ -1,6 +1,16 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (28 Dis 2026 15:30)
+## BACA DULU: sambung dari akaun / chat lain (30 Dis 2026 21:10)
+
+**PC (F6): dia kata "ok mula fasa pc" 30 Dis 19:29. P1 SIAP malam tu: `malaycity.exe` buka GTA di Windows 11 sebenar dari source yang sama, dengan data penuh, sampai jalan di
+peta dan masuk server open.mp.** Seterusnya **P2** (kekunci + tetikus macam GTA PC) bila dia kata sambung; atau "mula C1" (CEF); atau dia uji P1 di PC dia dulu.
+- Baca: `platform/pc/README.md` (susunan, cara bina, apa yang belum ada), `source/samp/test/PC_PANDUAN.md` (langkah uji untuk dia), `docs/PELAN_FASA.md` F6 (P1 sampai P5 + nota P2).
+- App yang diuji: run PC 52754270424, artifact `MALAYCITY-pc` 18240739632 (16 MB, tanpa data), simbol `MALAYCITY-pc-symbols` 18241553063. Belum diberi kepada dia: beri pautan bila dia minta.
+- Diuji di mesin Windows GitHub (tiada GPU, dilukis CPU): run "PC screens" 52754494657, 0 gagal. **Tak dapat diuji tanpa PC dia:** kad bunyi sebenar, GPU sebenar (FPS), Windows 10.
+- Ujian bunyi dengan kad bunyi maya di mesin GitHub **dihalang semakan keselamatan automatik** (pasang pemacu pihak ketiga VB-CABLE). Jangan dicuba cara lain; hanya kalau dia minta sendiri.
+- Kod kongsi yang turut berubah (Android + iOS dibina semula, CI lulus): log ada tempat pemain (`you are at ...`), carian server LAN tunggu 1.5 saat selepas soalan terakhir.
+
+## Telefon (28 Dis 2026 15:30)
 
 **App ada dua sekarang: iOS dan Android (32-bit + 64-bit), dari source yang sama. Dua-dua siap, CI lulus, tunggu dia uji di telefon.** Semua dah di-push, tiada
 kerja separuh jalan. Fail ni besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uji telefon 2 ..." di bawah "Langkah seterusnya". Selebihnya rujukan.
@@ -367,6 +377,16 @@ berkenaan, sama tepat di iOS, Android 32 dan Android 64. Beza cuma ujian: Androi
 | Fungsi khas kenderaan macam PC: rampa Packer / Andromada, garpu, asap + roda kekunci 2, lampu suluh, Vortex, senapang Predator, lompat BMX (`remote_driver_gta.cpp`, `engine_gta.cpp`, `bmx_gta.cpp`, `rotation.h`; pintu #151-#155) | siap (CI 66cdfdd), tunggu user | belum build (kod + pintu sama) | belum (F6; kekunci 2 + numpad papan kekunci) |
 | Pemain lain tepat di tempatnya: jalan kaki, berenang, naik / turun kenderaan, berdiri atas kereta + objek (`remote_gta.cpp`, `surfing.cpp`, `surf_gta.cpp`; pintu #156) | siap (CI 66cdfdd), tunggu user | belum build (kod + pintu sama) | belum (F6) |
 | M1-M5 sistem MALAYCITY (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
+
+**PC sejak 30 Dis (P1):** "belum build" dalam jadual ni tak betul lagi. Semua kod teras, jambatan dan pintu SA-MP dibina dan jalan di Windows (masuk server open.mp, pilih kelas, voice
+SampVoice Plus bermula). Yang belum: apa-apa yang perlukan mcui (P3), papan kekunci dan tetikus (P2, P4).
+| Fungsi baru 30 Dis | iOS | Android 32 / 64 | PC |
+|---|---|---|---|
+| Log: tempat pemain setiap 5 saat bila bergerak, SA-MP ON dan OFF | siap | siap | siap |
+| Log: keadaan gambar GTA (fade, menu, kamera) dengan SA-MP OFF juga | siap | siap | siap |
+| Log: game beku 15 saat = jejak setiap thread | belum | belum | siap |
+| Cari server ujian: PC yang sama dulu, kemudian rangkaian | tak berkenaan | tak berkenaan | siap |
+| Tetapan gambar asal tertinggi (resolusi penuh) | tidak: 960 piksel lebar, tunggu keputusan dia (`docs/PELAN_FASA.md` "Masa depan") | sama | siap |
 
 ## Dah siap
 - F1 enjin asas: CI compile 709/709 + SDL2 + lapisan iOS, `MalayCity.ipa`, dipasang ESign di iPhone 13 Pro iOS 27.2.1.
@@ -975,3 +995,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 28 Dis 2026 | eeeykal46 (sambung) | 12:46 user "mula" → **voice chat M4a (dengar pemain lain) + M4b (mikrofon + butang TALK)**, Android 32 + 64-bit dan iPhone sekali. Teras SampVoice Plus disalin tanpa ubah, bunyi + mikrofon ditulis sendiri. CI hijau, emulator Android 14 penuh 0 gagal (TALK ditekan jari sebenar sambil berjalan), sesi audio iPhone dalam simulator lulus. Build Android 19, iOS 194 (commit `5dbdc2e`). Seterusnya: dia uji dengan dua telefon, kemudian M4c. |
 | 28 Dis 2026 | chat lain (sambung) | 19:38 user minta zip satu klik untuk server ujian voice dan yang lain → **`tools/test_server`** (`make_zip.sh`, `START.bat`, `BACA_DULU.txt`): open.mp + SampVoice Plus + `mc_test` + `mc_voice` + `mc_server.pwn` baru (`/menu` 51 pilihan, bot MC_Walker NPC asli open.mp). `mc_test`: `/s2` `/s3`, `SeatWalker` / `TellWalker`. CI "Test server" membuka `START.bat` di Windows sebenar: lulus. Zip dah diberi; tunggu dia uji dua telefon |
 | 30 Dis 2026 | chat lain (sambung) | Soalan sahaja: sistem baju lama, ID ped baru ganti 145/146, folder MALAYCITY berasingan, suis setiap sistem. Disimpan dalam `docs/PELAN_MALAYCITY.md` atas permintaan dia; **voice (M4) dulu** |
+| 30 Dis 2026 | chat lain (sambung) | 19:29 user "ok mula fasa pc" → **F6 P1 siap**: `platform/pc` (SDL2 + ANGLE, tetikus, muat turun data, log + crash + game beku), dibina dengan llvm-mingw, CI "PC" (bina di Linux, uji di Windows) + "PC screens" (main penuh dengan data hosting: menu, cerita baru, jalan, menu jeda, server open.mp, seluruh skrin: 0 gagal, run 52754494657). Beza Windows / x86 yang dijumpai dan dibaiki: `rand()` 15 bit, bahagi integer dengan sifar, WASAPI menunggu 8 saat tanpa pembesar suara, Winsock sebelum cari nama server. Tunggu dia: uji di PC dia (`PC_PANDUAN.md`), "sambung" = P2, atau "mula C1" |
