@@ -34,9 +34,9 @@ BASE_REV = "1e0f3ff"  # index.html gaya A lama (sebelum kod S10)
 
 
 def base_html():
-    # index.html sebelum S10 dari git; tiada git: fail semasa (selepas S10 = gaya B, konsep A tak lagi gaya lama)
+    # index.html sebelum S10 dari git (folder masih bernama mc/ masa tu); tiada git: fail semasa (selepas S10 = gaya B, konsep A tak lagi gaya lama)
     try:
-        return subprocess.check_output(["git", "-C", str(REPO), "show", BASE_REV + ":source/ui/mcui/index.html"],
+        return subprocess.check_output(["git", "-C", str(REPO), "show", BASE_REV + ":mc/ui/mcui/index.html"],
                                        stderr=subprocess.DEVNULL).decode("utf-8")
     except (OSError, subprocess.CalledProcessError):
         return (REPO / "source/ui/mcui/index.html").read_text(encoding="utf-8")
