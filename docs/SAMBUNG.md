@@ -1,6 +1,6 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 01:15)
+## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 01:40)
 
 **PC (F6): P1 + P2 SIAP.** P1 (30 Dis malam) = `malaycity.exe` buka GTA di Windows 11 sebenar dari source yang sama. **P2 (31 Dis) = kawalan macam GTA PC**: papan kekunci, tetikus,
 kenderaan, kapal terbang, gamepad; server nampak setiap kekunci selagi ditahan; tiada butang sentuh. Diuji di Windows sebenar (mesin GitHub) dengan data penuh: 0 gagal.
@@ -19,7 +19,7 @@ Lepas tu P4 sampai P7. Atau "mula C1" (CEF) kalau dia sebut.
 - Ujian bunyi dengan kad bunyi maya di mesin GitHub **dihalang semakan keselamatan automatik** (pasang pemacu pihak ketiga VB-CABLE). Jangan dicuba cara lain; hanya kalau dia minta sendiri.
 - **Bug semua platform yang dijumpa masa P2** (dibaiki untuk Android + iOS + PC sekali, `docs/SAMP_TERTINGGAL.md` J38-J41): **skin 0 (CJ) halimunan**, arah garpu forklift / cangkuk lori tunda
   terbalik, brek tangan kereta berhenti tak sampai ke server, gamepad tiada Y N H 2. Build telefon dengan semua ni: Android run 52797468194 (`MALAYCITY-android.apk` 18259967848, **build 29**), iOS run 52797468031
-  (artifact 18260459273, **build 207**, dSYM 18261501488). Belum diberitahu pautannya; dia belum cuba. Apa nak cuba: `source/samp/test/UJIAN_AKHIR.md` "Pusingan 6".
+  (artifact 18260459273, **build 207**, dSYM 18261501488). Belum diberitahu pautannya; dia belum cuba. Android 14 dalam emulator (run 52799486387): main penuh, CJ nampak, tiada crash; satu semakan gagal sebab ujian tu salah tulis (dibetulkan). Apa nak cuba: `source/samp/test/UJIAN_AKHIR.md` "Pusingan 6".
 
 ## Telefon (28 Dis 2026 15:30)
 

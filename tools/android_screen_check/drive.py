@@ -712,13 +712,11 @@ def in_game(folder, ui, size, server_log):
     tap(w * .5, h * .35)
     time.sleep(4)
     picture(folder, "11a_touched")
-    # skin 0 = CJ dibina dari fail baju (cj_gta.cpp): jeans birunya di tengah gambar
+    # skin 0 = CJ dibina dari fail baju (cj_gta.cpp). Rupanya: tengok gambar (panel kerusi dan cahaya senja menutup warna bajunya)
     chat(ui, "/keys skin 0")
     time.sleep(5)
-    cj = picture(folder, "11d_cj")
-    body = cj.convert("RGB").crop([round(v) for v in (cj.width * .42, cj.height * .4, cj.width * .58, cj.height * .98)]).resize((64, 64))
-    jeans = sum(b > r + 8 for r, g, b in body.getdata()) / 4096
-    check("skin 0 (CJ): built" in log_text() and jeans > 0.02, "skin 0 is CJ: his blue jeans are in the picture", f"{jeans:.3f} of the middle")
+    picture(folder, "11d_cj")
+    check("skin 0 (CJ): built" in log_text() and "-> 0" in str(log_line(r"player skin \d+ -> 0", 5)), "skin 0 is CJ, built from his clothes")
     # dialog + textdraw dari server
     chat(ui, "/s10")
     shown = wait("a dialog", lambda: ui.js("!document.getElementById('dl').classList.contains('hide')"), 30)

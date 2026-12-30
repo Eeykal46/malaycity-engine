@@ -3204,5 +3204,6 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   dan client Android lama (R5 pun) meletak RET pada CClothes::Init + RebuildPlayer. Untuk baju M3 nanti: arkib TEXDB\PLAYER.IMG + CLOTHES.DAT kini dimuat dalam SA-MP. GTA ada 8 tempat arkib sahaja
   (GTA3, GTA_INT, SAMP, SAMPCOL, baris IMG dalam SAMP/gta.dat, PLAYER): kira dulu sebelum menambah arkib IMG baru (cj_gta.cpp mencatat bila penuh).
 - open.mp: arahan RCON lewat rangkaian sampai kepada OnRconCommand tanpa penamat (sampah di hujung). drive.py menghantar \0 sendiri.
+- Android 14 (emulator, build 29, run 52799486387, 2 GB): main penuh tanpa crash, `/keys skin 0` = CJ dengan vest dan jeans. Muat turun data dari hosting malam ni: 5 GB lebih (1 + 2 + 2).
 - Ujian lama tak rosak: 12 ujian harness telefon, 118 semakan s5b s6c s8d dengan server, offline_checks.
 - Mesin Mac GitHub (arm64) penuh malam ni: dua run iOS dibatalkan sebelum mula, run ketiga (52797468031) dapat mesin dan lulus.
