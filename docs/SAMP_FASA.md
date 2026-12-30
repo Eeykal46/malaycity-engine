@@ -290,6 +290,7 @@ dua kali.
   pemain lain dibaiki (pintu #151-#156, `docs/SAMP_TERTINGGAL.md` J). Pusingan 3 = build 169, tunggu jawapan user.
 
 ### MALAYCITY (lepas semua SA-MP asli siap)
+Folder berasingan `mc/malaycity/<sistem>` + suis setiap sistem: `docs/PELAN_MALAYCITY.md` (disimpan, tunggu voice siap).
 - **M1 CEF + log masuk server MALAYCITY:** RPC 240-248 (WKWebView ikut id browser), McClientCheck.
 - **M2 Nametag + animasi:** ikon nametag (227-231), IFP ganti/pulih/muat (232-234), anim group (235-236).
 - **M3 Baju + kustom:** baju + tattoo (249-254), kenderaan/senjata kustom (220, 222, 223).

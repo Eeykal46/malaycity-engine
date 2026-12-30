@@ -3154,3 +3154,5 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - 12:13 (tepat): "cadagan aku untuk system yang samp original  kita jangan campur dengan system malaycity, kita buat folder lain macam source gta samp mc contoh atau kau ada cadagan lain? sebab aku takut bercampur nanti
   bug susah cari pastu kalau project tak jadi boleh kita buang satu project saja mudahkan kerja". Dicadang: `mc/malaycity/<sistem>/`, satu suis setiap sistem, SA-MP tak pernah panggil MALAYCITY, CI bina + uji dengan semua
   sistem MALAYCITY OFF, data dalam folder hosting sendiri. Voice (sekarang `mc/samp/core/voice*`) dipindah selepas ujian dua telefon. TUNGGU "ok" dia.
+- 12:19 "suis tu aku masih tak faham" (dijelaskan), 12:20 "suis tu kau nak letak kat mana" (dicadang: launcher > gear > tab MALAYCITY). 12:22 (tepat): "tapi kau simpan memori ni dulu nanti kita sambung sebab sekarang
+  ni voice tak setel lagi". Disimpan: docs/PELAN_MALAYCITY.md. Seterusnya = voice M4 (ujian dua telefon dia, kemudian M4c, M4d).
