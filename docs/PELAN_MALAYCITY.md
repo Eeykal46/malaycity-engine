@@ -98,16 +98,24 @@ Syarat "universal" (sasaran, belum dibuat):
 Kata user: "kalau nak bua system cef kena ada berapa fasa , pastu pasal voice kau simpan nanti kita test sebab test tak habis lagi , pastu kau ingat tau pasal folder system malaycity di folder mana , pastu aku nak
 plugin eeykal46 tukar ke malaycity nanti atau kau ada cadagan lagi kemas?"
 - **Voice (M4): disimpan.** Ujian dua telefon belum habis, dia akan uji kemudian. M4c + M4d ditangguh sampai ujian tu.
-- **Nama plugin: `malaycity`** (ganti eeykal46), keputusan dia. Cadangan nama fail `malaycity_server` (.dll / .so, folder `components/` open.mp), sebab client PC lama dah bernama `malaycity.dll`.
-- **Tempat: `mc/malaycity/`.** Cadangan susunan (tunggu "ok"): semua bahagian satu sistem duduk sekali, jadi buang sistem = padam satu folder:
+- **Nama plugin: `malaycity.dll`** (Linux `malaycity.so`), ganti eeykal46. Keputusan dia 18:19, bukan `malaycity_server`. App PC baru tak boleh guna nama fail dll yang sama.
+- **Folder server asing dari client** (dia 18:19, tepat: "mc/malaycity/ aku tak mahu macam ni plugin server jagan kacau degan folder client , aku nak guna malaycity.dll cuba bagi demo folder").
+  Demo yang diberi (tunggu "ok"):
 ```
-mc/malaycity/
-   plugin/     asas plugin server (komponen open.mp), memuat modul setiap sistem
-   cef/        app/  server/  pawn/ (cef.inc)  test/
-   clothes/    app/  server/  pawn/            test/
-   nametag/ vehicles/ voice/ cinema/ ...       (sama)
+malaycity-engine/
+   game/                 GTA asal
+   mc/                   CLIENT sahaja
+      samp/              SA-MP asal
+      malaycity/         sistem kita dalam app: cef/ clothes/ nametag/ vehicles/ voice/
+   server/               SERVER sahaja, tiada kod app
+      plugin/            source malaycity.dll: core/ cef/ clothes/ nametag/ vehicles/
+      include/           cef.inc, malaycity.inc
+      test/              skrip .pwn ujian
+      web/               page HTML ujian
+   platform/  docs/  tools/
 ```
-  Include: `cef.inc` (nama asal, untuk skrip orang luar) + `malaycity.inc` (semua sistem). Nama fungsi lama (`AddPedClothes` ...) kekal, `eeykal46.inc` jadi satu baris yang memanggil `malaycity.inc`.
+  Buang satu sistem = padam dua folder bernama sama (`mc/malaycity/<x>` + `server/plugin/<x>`). Tiada `#include` antara `server/` dan `mc/`: nombor RPC + susunan mesej ada dalam fail masing-masing, CI banding supaya sama.
+  Nama fungsi lama (`AddPedClothes` ...) kekal, `eeykal46.inc` jadi satu baris yang memanggil `malaycity.inc`.
   Suis server: `config.json` `"malaycity": {"cef": true, "clothes": false}`; suis app: tab MALAYCITY dalam launcher.
 
 | Fasa | Isi | Siap bila |
