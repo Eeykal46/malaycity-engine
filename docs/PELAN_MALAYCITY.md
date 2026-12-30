@@ -78,3 +78,6 @@ suara ped, IFP, nametag + ikon; Cinema = fungsi PAWN dalam `eeykal46.inc`). CEF 
   0.3.7-R2 ikut keperluan. Kelebihan: tiada port tambahan, pemain dikenal tepat (tiada masalah IP sama), app tak perlu QUIC (risiko terbesar C1 hilang), kod terima Android lama (`mc_cef.cpp`) boleh dirujuk.
 - Kekurangan: client PC samp-cef asal tak boleh masuk; PC kita (F6) guna cara yang sama, atau samp-cef dipasang di sebelah macam dulu.
 - Batch C1-C5 kekal, C1 = komponen open.mp + satu page di Android + iPhone.
+- 30 Dis 13:29 (tepat): "aku nak tanya lagi satu kalau kita tak guna inc cef dan plugin dia dan dll dia tapi kita tiru balik macam original kita buat kita punya sdiri tapi guna yang dua semua boleh ka". Dijawab boleh:
+  include, plugin dan bahagian app semua ditulis sendiri, nama + kelakuan fungsi sama. **Pembetulan:** plugin samp-cef asal tak boleh dipasang serentak dengan plugin kita bila nama native sama (bertembung).
+  PC (F6): enjin pelayar tetap milik orang (WebView2 atau Chromium), bukan `cef-client.dll`. `cef_toggle_dev_tools` + `cef_always_listen_keys` di telefon: diterima, tiada kesan.
