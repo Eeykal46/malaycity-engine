@@ -67,3 +67,14 @@ pelan dia 26 Nov (guna plugin asal kalau boleh).
 - Batch: C1 sambung ke plugin sebenar + satu page + `cef.on` / `cef.emit` (Android + iPhone); C2 semua fungsi `cef.inc`, banyak browser, sambung semula, dua pemain satu IP; C3 page simpanan, laju, semua saiz skrin;
   C4 UI pertama (demo gambar dulu); C5 UI atas objek + Cinema. Setiap batch masuk zip server ujian.
 - Risiko terbesar = C1 (QUIC di telefon). Kalau gagal: event lewat sambungan SA-MP macam plugin lama, nama fungsi PAWN tetap sama.
+
+## 7. Plugin eeykal46 disemak semula (30 Dis 13:22) — CADANGAN BAHAGIAN 5 + 6 BERUBAH, tunggu "ok" dia
+Dia ingatkan: "aku pernah buat plugin sendiri tak silap nama eeykal46 plugin cef dan cinema dan clothes dan yang lain". Betul: `MALAYCITY_FULL/plugin/cefsrc` (`main.cpp` 1464 baris, 41 native: 9 CEF, clothes, gaya jalan,
+suara ped, IFP, nametag + ikon; Cinema = fungsi PAWN dalam `eeykal46.inc`). CEF dia untuk Android sahaja, lewat sambungan SA-MP (RPC 240-248); PC guna samp-cef 1.4.1 di sebelah, dibalut dalam include.
+- **Diuji 30 Dis** (dibina di Linux, server open.mp 1.6.7.3218 + client ujian): plugin dimuat, native pulangkan 1, tetapi **tiada apa sampai ke pemain**. Sebab: open.mp beri `rakserver` = nullptr
+  (`Server/Components/Pawn/Plugin/Plugin.cpp`), plugin guna vtable RakServer 0.3.7-R2. Jadi ia hanya jalan di samp-server 0.3.7-R2.
+- Plugin sendiri tetap perlu untuk baju / nametag / IFP, dan hosting nanti open.mp (ID ped baru): eeykal46 mesti dikemas kini juga.
+- **Cadangan baru: satu plugin sendiri (eeykal46 baru) dengan nama fungsi CEF sama macam `cef.inc` asal** (16 native + 2 callback), dihantar lewat sambungan SA-MP. Komponen open.mp (API rasmi, tiada vtable); samp-server
+  0.3.7-R2 ikut keperluan. Kelebihan: tiada port tambahan, pemain dikenal tepat (tiada masalah IP sama), app tak perlu QUIC (risiko terbesar C1 hilang), kod terima Android lama (`mc_cef.cpp`) boleh dirujuk.
+- Kekurangan: client PC samp-cef asal tak boleh masuk; PC kita (F6) guna cara yang sama, atau samp-cef dipasang di sebelah macam dulu.
+- Batch C1-C5 kekal, C1 = komponen open.mp + satu page di Android + iPhone.
