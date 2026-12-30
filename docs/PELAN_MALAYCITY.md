@@ -1,7 +1,7 @@
 # Pelan sistem MALAYCITY (folder + suis + baju)
 
 **Status 30 Dis 2026 12:22: DISIMPAN, BELUM MULA.** Kata user: "tapi kau simpan memori ni dulu nanti kita sambung sebab sekarang ni voice tak setel lagi".
-Voice (M4) dulu. Jangan tulis kod di bawah ni sampai dia kata sambung.
+Kemas kini 18:13: ujian voice ditangguh; CEF C1 (bahagian 9) boleh mula bila dia kata mula. Jangan tulis kod sebelum tu. Bahagian 5 + 6 sudah diganti oleh 7-9.
 
 ## 1. Folder berasingan (keputusan user 30 Dis 12:13)
 "system yang samp original kita jangan campur dengan system malaycity, kita buat folder lain ... aku takut bercampur nanti bug susah cari pastu kalau project tak
@@ -93,3 +93,29 @@ Syarat "universal" (sasaran, belum dibuat):
 - Penyesuai pilihan: FiveM (`SendNUIMessage` / `fetch`), nama fungsi omp-cef (`CEF_CreateBrowser` ...) kalau perlu.
 - Bukan CEF, tetap kena ubah: MySQL, pembolehubah gamemode, plugin lain (streamer, sscanf), URL hosting.
 - Ujian terima C2: dua contoh asal dalam repo samp-cef (`examples/pwd-prompt`, `examples/cef150-smoke`) dikompil dan jalan tanpa ubah.
+
+## 9. Fasa CEF, tempat folder, nama plugin (user 30 Dis 18:13)
+Kata user: "kalau nak bua system cef kena ada berapa fasa , pastu pasal voice kau simpan nanti kita test sebab test tak habis lagi , pastu kau ingat tau pasal folder system malaycity di folder mana , pastu aku nak
+plugin eeykal46 tukar ke malaycity nanti atau kau ada cadagan lagi kemas?"
+- **Voice (M4): disimpan.** Ujian dua telefon belum habis, dia akan uji kemudian. M4c + M4d ditangguh sampai ujian tu.
+- **Nama plugin: `malaycity`** (ganti eeykal46), keputusan dia. Cadangan nama fail `malaycity_server` (.dll / .so, folder `components/` open.mp), sebab client PC lama dah bernama `malaycity.dll`.
+- **Tempat: `mc/malaycity/`.** Cadangan susunan (tunggu "ok"): semua bahagian satu sistem duduk sekali, jadi buang sistem = padam satu folder:
+```
+mc/malaycity/
+   plugin/     asas plugin server (komponen open.mp), memuat modul setiap sistem
+   cef/        app/  server/  pawn/ (cef.inc)  test/
+   clothes/    app/  server/  pawn/            test/
+   nametag/ vehicles/ voice/ cinema/ ...       (sama)
+```
+  Include: `cef.inc` (nama asal, untuk skrip orang luar) + `malaycity.inc` (semua sistem). Nama fungsi lama (`AddPedClothes` ...) kekal, `eeykal46.inc` jadi satu baris yang memanggil `malaycity.inc`.
+  Suis server: `config.json` `"malaycity": {"cef": true, "clothes": false}`; suis app: tab MALAYCITY dalam launcher.
+
+| Fasa | Isi | Siap bila |
+|---|---|---|
+| C1 | folder + suis, plugin `malaycity` untuk open.mp, satu page di Android + iPhone, `cef.on` / `cef.emit` dua hala | page dari server keluar di telefon, butang dia sampai ke PAWN |
+| C2 | semua 16 fungsi + 2 callback, event dalaman, banyak page, sambung semula | contoh asal samp-cef jalan tanpa ubah |
+| C3 | page disimpan dalam telefon, page saiz PC muat, butang keluar, papan kekunci, semua skrin | `layout_check` 0 masalah, ujian telefon lemah |
+| C4 | UI pertama (gambar demo dulu) + penyesuai FiveM | satu UI FiveM sumber terbuka jalan |
+| C5 | page + video atas objek (Cinema) | Android + iPhone |
+| C6 | PC | sekali dengan F6 |
+Tab suis perlu gambar demo dulu (bahagian 2). Belum mula: tunggu dia kata mula.

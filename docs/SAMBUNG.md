@@ -38,7 +38,8 @@ android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur 
   Diuji: dua plugin sebenar + dua client, emulator Android 14 penuh (run 52243061036, 0 gagal), sesi audio iPhone dalam simulator. **Belum:** telefon sebenar, samp-server 0.3.7-R2, suara manusia.
   Di telefon rendah (skrin <= 400 titik) kill feed jadi 2 baris bila butang TALK nampak, dan panel kerusi G duduk di kiri butang tu.
   **Lepas dia uji: M4c** (tab Voice, sekat pemain, ikon atas kepala, radio perlahan bila orang bercakap), kemudian M4d (kesan). Idea belum ditanya: tukar saluran di telefon (server dengan lebih satu kekunci, contoh Z).
-- **Disimpan untuk nanti (30 Dis 12:22, dia kata voice dulu): `docs/PELAN_MALAYCITY.md`** = folder `mc/malaycity/<sistem>`, suis setiap sistem, CEF M1 (plugin samp-cef asal + pembaikan), UI FiveM, baju M3 dengan ID ped baru. Belum ada kod.
+- **30 Dis 18:13: ujian voice dua telefon ditangguh oleh dia ("simpan nanti kita test"). Seterusnya CEF fasa C1 bila dia kata mula** (`docs/PELAN_MALAYCITY.md` bahagian 7-9: plugin sendiri `malaycity`, folder `mc/malaycity/`).
+- **Pelan sistem MALAYCITY: `docs/PELAN_MALAYCITY.md`** = folder `mc/malaycity/<sistem>`, suis setiap sistem, CEF M1 (plugin sendiri, fungsi sama macam samp-cef), UI FiveM, baju M3 dengan ID ped baru. Belum ada kod.
 - **Lepas ni, satu-satu, demo gambar dulu dan dia pilih** (11:54): **menu jeda + peta = demo dihantar 27 Dis ~15:00, tunggu dia pilih** (reka bentuk "B2" yang dia dah pilih dalam client lama:
   halaman `#mp` + `#gs` dalam mcui dah ada, yang belum = bahagian game: event `map_open` / `map_view` / `map_st` / `gs`; 1 = peta warna asal GTA, 2 = peta gelap; alat `tools/demo/demo_pause.py`),
   kemudian HUD (dia dah pilih "Glitch Kromatik" 3 Dis dalam client lama), radio. 91 fail Rockstar yang tak pernah dibuka dah dibuang dari app
