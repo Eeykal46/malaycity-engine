@@ -3167,3 +3167,5 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - 18:25 (tepat): "mc tu cuba tukar ke source pastu pastikan kalau nak buat ui atau nak tambah button pastikan tanya aku dulu macam biasa". Folder `mc/` -> `source/` (990 fail, rujukan dalam 389 fail; catatan lama dalam fail ni kekal sebut `mc/`). Peraturan UI / butang ditulis dalam CLAUDE.md.
 - 18:30 (tepat): "aku nak tanya sebelum kita buat project cef,  android dan ios dah ada client , pc pulak susah ke nak buat berapa fasa kalau nak buat untuk pc?"
 - Jawapan 18:30: PC 5 fasa (P1-P5) + CEF C6; pecahan dalam PELAN_FASA.md F6. Enjin dibina untuk x86 32-bit: 1 fail khas Android sahaja gagal.
+- Selepas tukar nama folder: CI Layout gagal dua kali. (1) `tools/demo/demo_dialog.py` membaca halaman lama dari sejarah git (`mc/ui/...`), dibetulkan. (2) Bug sebenar: baris ketiga kill feed duduk atas butang TALK bila saiz skrin
+  berubah lepas TALK keluar (kfTrim dikira sekali); sekarang CSS @media, semua platform. iOS: mesin Mac GitHub penuh, dibina di macos-26-intel.

@@ -561,7 +561,7 @@ body.tds:not(.cb) #ch{pointer-events:none}   /* ketik teks chat dikesan dalam #t
    mikrofon putih; bercakap = mikrofon oren + gelombang; dibisukan = pangkah merah; dikunci = cahaya merah berdenyut. SVG ikut ukuran ikon
    lama (texdb/samp: voicepassive, voiceactive, voicemuted). Tempat lama: kotak x 74-82.6 %, y 56-73 % skrin (uisettings.cpp), kawasan
    kosong antara butang GTA, masuk --gx bersama butang tu di telefon bertakuk. Denyut 5 kali sesaat (steps): lihat nota k13led.
-   body.tkv = butang nampak: di telefon rendah kill feed 2 baris (kfTrim); panel kekunci terbuka = kill feed di kiri butang ni; panel kerusi
+   body.tkv = butang nampak: di telefon rendah kill feed 2 baris (@media); panel kekunci terbuka = kill feed di kiri butang ni; panel kerusi
    juga di kirinya (gPlace). */
 #tk{--tkd:min(8.6vw,16.67vh);position:fixed;left:calc(77.8vw - var(--gx));top:64.58vh;width:var(--tkd);height:var(--tkd);
   transform:translate(-50%,-50%);z-index:21;touch-action:none;border-radius:50%}
@@ -577,6 +577,7 @@ body.tds:not(.cb) #ch{pointer-events:none}   /* ketik teks chat dikesan dalam #t
 #tk i{position:absolute;inset:1px;border-radius:50%;display:none}
 #tk.lk i{display:block;animation:tklock .6s steps(3) infinite alternate}
 @keyframes tklock{from{box-shadow:0 0 0 calc(var(--tkd)*.08) rgba(255,46,77,.3)}to{box-shadow:0 0 0 calc(var(--tkd)*.14) rgba(255,46,77,.5)}}
+@media (max-height:400px){body.tkv #kf .kfp:nth-last-child(n+3){display:none}}   /* baris ketiga duduk di atas butang TALK */
 body.tkv.kpk #kf{right:calc(27.5vw + var(--gx));top:calc(max(9px,var(--et)) + 106px + min(var(--chh),105.8px))}   /* bawah #kpTip */
 
 /* S6c butang G: panel kerusi gaya 3b1 (pilihan user 14 Dis 2026, demo tools/demo/demo_g_live.html): tab gaya launcher
@@ -1580,11 +1581,6 @@ function loadWeapFont(b64){
   new FontFace('McWeap',u.buffer).load().then(function(f){document.fonts.add(f);S.wf=true;send('wfont_ok',u.length)},
     function(e){send('wfont_err',String(e&&(e.message||e.name)||e))});
 }
-// maks 3 baris (#kf max-height); butang TALK nampak di telefon rendah: 2, baris ketiga duduk di atas butang tu
-function kfTrim(){
-  var kf=$('kf'),most=innerHeight<=400&&document.body.classList.contains('tkv')?2:3;
-  while(kf.children.length>most)kf.removeChild(kf.firstChild);
-}
 function addKill(d){
   var kf=$('kf'),el=document.createElement('div');
   if(d.e)el.className='kfp kfe';   /* S9c: baris kosong SA-MP (mangsa tak bersambung): tak nampak, tolak baris lama keluar */
@@ -1592,7 +1588,7 @@ function addKill(d){
     el.className='kfp'+(d.me?' me':'')+(d.k?'':' nok');
     el.innerHTML=(d.k?'<span style="color:#'+d.kc+'">'+esc(d.k)+'</span>':'')+wGlyph(+d.r)+'<span style="color:#'+d.vc+'">'+esc(d.v)+'</span>&nbsp;';
   }
-  kf.appendChild(el);kfTrim();
+  kf.appendChild(el);while(kf.children.length>3)kf.removeChild(kf.firstChild);   // maks 3 baris; 2 di telefon rendah dengan butang TALK (CSS body.tkv)
   setTimeout(function(){el.classList.add('out');setTimeout(function(){el.parentNode&&el.parentNode.removeChild(el)},520)},6000);
   /* 17 Dis (user): tiada notifikasi pulau atas untuk bunuh / mati; baris 'me' merah dalam kill feed sudah jadi tanda */
 }
@@ -2096,7 +2092,7 @@ var tkId=null;   // jari pada butang
 function tkRender(){
   var c=$('tk').classList;
   var see=!!(S.tk.v&&S.conn);
-  c.toggle('hide',!see);document.body.classList.toggle('tkv',see);kfTrim();
+  c.toggle('hide',!see);document.body.classList.toggle('tkv',see);
   c.toggle('x',!!S.tk.x);
   c.toggle('on',!S.tk.x&&(S.mic.st>0||tkId!==null));c.toggle('lk',S.mic.st===2);
   updHot();
