@@ -1,0 +1,10 @@
+--- a/src/Code/Task/TaskSecondary.cpp
++++ b/src/Code/Task/TaskSecondary.cpp
+@@ -1487,6 +1487,7 @@
+ 
+ bool CTaskSimpleDuck::CanPedDuck(CPed *pPed)
+ {
++    if (mc_keyboard_pad() && pPed->IsPlayer() && pPed->GetMoveState() >= PEDMOVE_RUN) return false;
+     CWeaponInfo *pWeaponInfo = CWeaponInfo::GetWeaponInfo(pPed->GetWeapon()->GetWeaponType(), pPed->GetWeaponSkill());
+ 
+     if (CHID::GetInputType() == HID_INPUT_TYPE_TOUCH)

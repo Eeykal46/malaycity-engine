@@ -1,10 +1,51 @@
 --- a/src/Code/Vehicles/Planes.cpp
 +++ b/src/Code/Vehicles/Planes.cpp
-@@ -365,6 +365,7 @@
+@@ -202,6 +202,7 @@
+ 
+ void CPlane::ProcessControl()
+ {
++    MC_PC_FLIGHT_KEYS();
+     if (GetStatus() == STATUS_PLAYER && (GetModelIndex() == MODEL_CROPDUST || GetModelIndex() == MODEL_STUNT))
+     {
+         int32 playerId = 0;
+@@ -265,6 +266,7 @@
+ 
+ void CPlane::ProcessControlInputs(uint8 CtrlNum)
+ {
++    MC_PC_FLIGHT_KEYS();
+     float fSpeed = DotProduct(m_vecMoveSpeed, GetMatrix().GetForward());
+     float fRollControl = CPad::GetPad(CtrlNum)->GetSteeringLeftRight() / 128.0f;
+     float fPitchControl = CPad::GetPad(CtrlNum)->GetSteeringUpDown() / 128.0f;
+@@ -299,6 +301,7 @@
+         }
+     }
+ 
++    if (mc_keyboard_pad()) { mc_pc_plane(this, CPad::GetPad(CtrlNum)); fRollControl = m_fRollControl; fPitchControl = m_fPitchControl; }
+     m_fRollControl += (fRollControl - m_fRollControl) * (CTimer::GetTimeStep() * 0.069f);
+     m_fPitchControl += (fPitchControl - m_fPitchControl) * (CTimer::GetTimeStep() * 0.069f);
+ 
+@@ -306,6 +309,7 @@
+     m_fPitchControl = MIN(MAX(m_fPitchControl, -1.0f), 1.0f);
+ 
+     float fYawControl = CPad::GetPad(CtrlNum)->GetSteeringLeftRight() / 128.0f;
++    if (mc_keyboard_pad()) fYawControl = mc_pc_plane_yaw(this, CPad::GetPad(CtrlNum));
+     if (GetModelIndex() == MODEL_VORTEX)
+     {
+         m_fYawControl = m_fYawControl + (CTimer::GetTimeStep() * 0.02f) * (fYawControl - m_fYawControl);
+@@ -365,6 +369,8 @@
              bToggleLandingGear = true;
      }
  
 +    bToggleLandingGear = mc_samp_landing_gear(this, bToggleLandingGear) != 0;
++    if (mc_keyboard_pad()) bToggleLandingGear = false;  // key 2 only
      if ((CHID::IsReleased(HID_MAPPING_TOGGLE_LANDING_GEAR) == true || bToggleLandingGear) &&
          m_aWheelRatios[0] == 1.0f && m_aWheelRatios[1] == 1.0f && m_aWheelRatios[2] == 1.0f &&
          m_aWheelRatios[3] == 1.0f && pFlyingHandling->fGearUpResMult < 1.0f && GetModelIndex() != MODEL_RCBARON)
+@@ -398,6 +404,7 @@
+     }
+ 
+     static int nKeyboardSuspensionDirection = 1;
++    if (mc_keyboard_pad()) mc_pc_nozzle(this, CPad::GetPad(CtrlNum));
+ 
+     if (GetModelIndex() == MODEL_HYDRA)
+     {

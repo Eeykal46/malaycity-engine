@@ -849,6 +849,11 @@ void local_stick(int16_t &lr, int16_t &ud, bool &sprint)
     CPad *pad = CPad::GetPad(0);
     lr = pad->GetPedWalkLeftRight();
     ud = pad->GetPedWalkUpDown();
+    if (mc_keyboard_pad())
+    {
+        sprint = pad->NewState.ButtonCross != 0;
+        return;
+    }
     // butang pecut (tanpa paksa nampak: GTA tunjuk ikut keadaan)
     sprint = CTouchInterface::IsTouched(CTouchInterface::WIDGET_BUTTON_SPRINT, NULL, 0) ||
              CTouchInterface::IsTouched(CTouchInterface::WIDGET_SPRINT, NULL, 0);
@@ -856,6 +861,9 @@ void local_stick(int16_t &lr, int16_t &ud, bool &sprint)
 
 bool local_attack_pressed()
 {
+    const CPad *pad = CPad::GetPad(0);
+    if (mc_keyboard_pad())
+        return pad->NewState.ButtonCircle && !pad->OldState.ButtonCircle;
     // butang tumbuk: kekal nampak (GTA sorok bila ped pegang objek), satu ketikan = dilepas
     keep_attack_button();
     return CTouchInterface::IsReleased(CTouchInterface::WIDGET_ATTACK, NULL, 0);

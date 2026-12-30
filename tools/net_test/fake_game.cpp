@@ -93,6 +93,7 @@ struct FakeSpecial
 FakeSpecial Specials[1005];
 double StickUntil;   // samp_test "on:...=stick": kayu bedik ke depan (gerak tari)
 bool AttackPress;    // samp_test "on:...=attack": butang tumbuk sekali (minum)
+mcsamp::game::KeyEdges PadPress;  // samp_test "press:<f|g|h>": kekunci papan kekunci PC / gamepad yang baru ditekan
 double SwingUntil;   // S9d: samp_test "swing": KEY_FIRE 0.4 s dengan senjata jarak dekat di tangan
 double HoldUntil;    // S9f: samp_test "hold:<s>": KEY_FIRE ditahan tanpa bidik (baling, detonator, sembur)
 uint16_t FootKeys;   // samp_test "footkeys:<kekunci>:<saat>": kekunci tambahan dalam sync 207 sendiri (144 = bidik + gaya
@@ -1432,6 +1433,12 @@ void local_stick(int16_t &lr, int16_t &ud, bool &sprint)
     lr = 0;
     ud = seconds() < StickUntil ? -128 : 0;
     sprint = false;
+}
+
+void key_edges(KeyEdges &p)
+{
+    p = PadPress;
+    PadPress = KeyEdges();
 }
 
 bool local_attack_pressed()
@@ -3859,6 +3866,18 @@ void fake_stick_up(double duration)
 void fake_attack()
 {
     AttackPress = true;
+}
+
+void fake_press(char key)
+{
+    if (key == 'f')
+    {
+        PadPress.stop = true;
+        FootKeys = 16;  // KEY_SECONDARY_ATTACK dalam sync selagi ditekan
+        FootKeysUntil = seconds() + 0.2;
+    }
+    PadPress.passenger |= key == 'g';
+    PadPress.drive_by |= key == 'h';
 }
 
 // Pencetus samp_test "footkeys:<kekunci>:<saat>"

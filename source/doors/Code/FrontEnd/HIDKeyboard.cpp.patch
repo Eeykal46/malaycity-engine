@@ -1,0 +1,10 @@
+--- a/src/Code/FrontEnd/HIDKeyboard.cpp
++++ b/src/Code/FrontEnd/HIDKeyboard.cpp
+@@ -223,6 +223,7 @@
+ 
+ bool CHIDKeyboard::InternalReplaces(HIDMapping Mapping)
+ {
++    if (mc_keyboard_pad()) return InternalImplements(Mapping);  // no touch button for anything the keyboard does
+     if (CCheat::m_bShowMappings)
+         return false;
+ 

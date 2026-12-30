@@ -56,6 +56,26 @@ bool special_local_restricted();  // special_gta.cpp: pemain sendiri bergari / a
 // memang yang tu, bukan animasi skrip GTA (payung terjun, kedai)
 void local_animation_started(const char *name, const char *lib);
 bool local_animation_ours();
+// pad_keys_gta.cpp: kekunci SA-MP terus dari pad, macam client PC
+struct PadKeys
+{
+    uint16_t lr = 0, ud = 0, keys = 0;
+    uint8_t extra = 0;  // 1 Y, 2 N, 3 H: dua bit atas bait senjata
+};
+bool keyboard_keys(CPed *ped, PadKeys &k);           // papan kekunci PC: semua kekunci. false = telefon / gamepad
+void gamepad_keys(uint16_t &keys, uint8_t &weapon);  // gamepad: 2, Y, N, H ditambah
+template <class Sync>
+bool keyboard_sync(CPed *ped, Sync &d)  // OnFoot, InCar, Passenger
+{
+    PadKeys k;
+    if (!keyboard_keys(ped, k))
+        return false;
+    d.lr = k.lr;
+    d.ud = k.ud;
+    d.keys = k.keys;
+    d.weapon |= (uint8_t)(k.extra << 6);
+    return true;
+}
 // touch_buttons_gta.cpp: butang GTA kekal di skrin frame ni walau GTA menyoroknya. Diminta sebelum CTouchInterface::Clear, jadi
 // jangan guna IsTouched / IsReleased dengan bingkai > 0 di situ (butang yang tak nampak akan mencuri sentuhan)
 void keep_attack_button();

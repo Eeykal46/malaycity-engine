@@ -1,14 +1,7 @@
 // C++, platform/pc/cpp/mc_pc_game.cpp, Windows (PC). Yang lapisan PC perlukan daripada kelas GTA sendiri.
 #include "Code/Core/Stats.h"
-#include "Code/FrontEnd/HID.h"
 
 #include <GLES2/gl2.h>
-
-// Game masih dalam mod sentuhan? (os_mouse.inl tukar ke papan kekunci PC)
-bool mc_pc_input_is_touch()
-{
-    return CHID::GetInputType() == HID_INPUT_TYPE_TOUCH;
-}
 
 // Telemetry.cpp (game) panggil dua fungsi CStats lewat label asm dengan nama simbol ELF ("_ZN6CStats..."). Di Windows 32-bit, macam di
 // iOS, nama C++ dapat satu garis bawah lagi, jadi label tu tak jumpa definisinya masa link. Sama dengan mc_ios_symbols.cpp.

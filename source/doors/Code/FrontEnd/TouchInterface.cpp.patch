@@ -16,3 +16,35 @@
          if (IsTouchDown(ndxTouch) && !m_bTouchDown[ndxTouch])
          {
              CWidget *pTouchedWidget = NULL;
+@@ -1339,6 +1341,7 @@
+                 bReplaces = CHID::Replaces(m_pWidgets[ndx]->GetHIDMapping());
+                 CHID::SetInstanceIndex(0);
+             }
++            if (mc_keyboard_pad() && bReplaces && m_pWidgets[ndx]->IsButton() && mc_samp_on()) continue;  // SA-MP on PC: no buttons with key hints
+             if (!bReplaces || (m_pWidgets[ndx]->m_nFlags & WIDGET_FLAG_RENDER_WHEN_IMPLEMENT_HID))
+             {
+                 bool bDrawLate = (m_pWidgets[ndx]->m_nFlags & WIDGET_FLAG_DRAW_AFTER_FADE) != 0;
+@@ -1369,6 +1372,7 @@
+ 
+ bool CTouchInterface::IsTouched(CTouchInterface::WidgetIDs WidgetID, CVector2D *pVecOut, int nFrameCount)
+ {
++    if (mc_keyboard_pad() && mc_pc_no_widget(WidgetID, nFrameCount)) return false;
+     if (m_pWidgets[WidgetID])
+     {
+         if (CPad::GetPad(0)->DisablePlayerControls == 0 ||
+@@ -1389,6 +1393,7 @@
+ 
+ bool CTouchInterface::IsReleased(CTouchInterface::WidgetIDs WidgetID, CVector2D *pVecOut, int nFrameCount)
+ {
++    if (mc_keyboard_pad() && mc_pc_no_widget(WidgetID, nFrameCount)) return false;
+     if (m_pWidgets[WidgetID])
+     {
+         if (CPad::GetPad(0)->DisablePlayerControls == 0 ||
+@@ -1409,6 +1414,7 @@
+ 
+ bool CTouchInterface::IsPinchZooming(CTouchInterface::WidgetIDs WidgetID, CVector2D *pVecOut, int nFrameCount)
+ {
++    if (mc_keyboard_pad() && mc_pc_no_widget(WidgetID, nFrameCount)) return false;
+     if (m_pWidgets[WidgetID])
+     {
+         if (CPad::GetPad(0)->DisablePlayerControls == 0 ||

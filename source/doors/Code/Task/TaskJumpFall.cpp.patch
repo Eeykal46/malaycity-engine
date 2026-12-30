@@ -24,3 +24,19 @@
      if (m_bIsFinished)
      {
          if ((pPed->IsPlayer() || m_bForceEdgeSearch) && CGame::currArea == AREA_MAIN_MAP)
+@@ -3018,6 +3021,7 @@
+ void CTaskSimpleJetPack::ProcessControlInput(CPlayerPed *pPlayerPed)
+ {
+     CPad *pPad = pPlayerPed->GetPadFromPlayer();
++    if (mc_keyboard_pad() && pPlayerPed->GetIsStanding() && pPlayerPed->GetMoveState() < PEDMOVE_WALK && pPad->GetExitVehicle()) return DropJetPack(pPlayerPed);
+     CWeaponInfo *pWeaponInfo =
+         CWeaponInfo::GetWeaponInfo(pPlayerPed->GetWeapon()->GetWeaponType(), pPlayerPed->GetWeaponSkill());
+ 
+@@ -3138,6 +3142,7 @@
+         m_nThrustStop = 0;
+     }
+ 
++    if (mc_keyboard_pad()) return mc_pc_jetpack(pPlayerPed, moveBlendRatio, &m_nThrustFwd, m_nThrustStop);
+     if (pPad->GetAccelerate())
+         m_nThrustFwd = 1;
+ 

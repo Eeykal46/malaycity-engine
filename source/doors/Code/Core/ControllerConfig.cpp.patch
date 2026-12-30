@@ -1,0 +1,10 @@
+--- a/src/Code/Core/ControllerConfig.cpp
++++ b/src/Code/Core/ControllerConfig.cpp
+@@ -1533,6 +1533,7 @@
+     int ActionNumber;
+     RwInt32 KeyFromArrayMouse = 0;
+     bool ProcessMouseDown = false;
++    if (mc_keyboard_pad()) ProcessMouseDown = !gMobileMenu.IsActive();
+ 
+     for (ActionNumber = 0; ActionNumber < NUM_OF_CONTROLLER_ACTIONS; ActionNumber++)
+     {

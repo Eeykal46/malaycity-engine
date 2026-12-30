@@ -8,7 +8,23 @@
          if (m_nPhysicalFlags.bIsInWater)
              bDoSearchLight = bFireSearchLightGun = false;
  
-@@ -525,6 +526,7 @@
+@@ -413,6 +414,7 @@
+ 
+ void CHeli::ProcessControlInputs(uint8 CtrlNum)
+ {
++    MC_PC_FLIGHT_KEYS();
+     CPad *pPad = CPad::GetPad(CtrlNum);
+ 
+     if (CHID::GetInputType() == HID_INPUT_TYPE_KEYBOARD)
+@@ -436,6 +438,7 @@
+ 
+     m_fRollControl = -pPad->GetSteeringLeftRight() / 128.0f;
+     m_fPitchControl = pPad->GetSteeringUpDown() / 128.0f;
++    if (mc_keyboard_pad()) mc_pc_heli(this, pPad);
+ 
+     if (CHID::GetInputType() == HID_INPUT_TYPE_KEYBOARD)
+     {
+@@ -525,6 +528,7 @@
  
  void CHeli::ProcessFlyingCarStuff()
  {
@@ -16,7 +32,7 @@
      bool bDoRotorWooop = false;
  
      if (GetStatus() == STATUS_PLAYER || GetStatus() == STATUS_PHYSICS || GetStatus() == STATUS_PLAYER_REMOTE)
-@@ -816,6 +818,7 @@
+@@ -816,6 +820,7 @@
  
  void CHeli::InitHelis()
  {

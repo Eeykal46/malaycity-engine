@@ -698,6 +698,7 @@ void local_player_process()
     trace_stage("player state (S5)");
     player_state_process();    // S5: mabuk setiap frame, animasi menunggu pustaka
     trace_stage("special actions (S5b)");
+    keys_process();            // papan kekunci PC / gamepad: F, G, H
     special_action_process();  // S5b: tari, minum, butang F, had gari / angkat barang
     trace_stage("vehicle state (S7a)");
     vehicle_state_process(now_ms());  // S7a: kebal, mati, enjin / lampu, objektif, kerosakan pemandu (R5 setiap frame)

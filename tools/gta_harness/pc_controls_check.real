@@ -1,0 +1,7 @@
+CAnimManager::BlendAnimation(
+CPed::RestartNonPartialAnims(
+RpAnimBlendClumpRemoveAllAssociations(
+CColStore::HasCollisionLoaded(
+CPlayerPed::SetRealMoveAnim(
+CPedIK::PointGunInDirection(
+CPed::ClearWeapons(

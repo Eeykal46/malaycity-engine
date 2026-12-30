@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote source/doors -include source/doors/mc_doors.h
 ```
 
-## Senarai pintu (181 pintu, 88 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026)
+## Senarai pintu (182 pintu + 119 baris kawalan PC, 95 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026, skrin muat 27 Dis 2026, kawalan PC 31 Dis 2026)
 
 Asas SA-MP:
 
@@ -468,6 +468,33 @@ Skrin muat MALAYCITY, 27 Dis 2026 (pilihan user; hidup sentiasa, SA-MP ON dan OF
 | 181 | fail sama | `CLoadingScreen::Shutdown`, baris pertama | `mc_loading_end();` | Dunia siap dimuat: SA-MP ON tunggu server menjawab, OFF terus ke game |
 
 Pintu #3 (`mc_samp_start_direct`) juga memberitahu skrin muat bila menu utama GTA terbuka (SA-MP OFF).
+
+Gamepad dalam SA-MP, 31 Dis 2026 (semua platform):
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 182 | `Code/Core/Pad.cpp` | `CPad::GetDisplayVitalStats` | `if (mc_samp_on() && CHID::GetInputType() == HID_INPUT_TYPE_JOYPAD) return 0;` | Anak panah kiri gamepad = N (KEY_NO) macam pad SA-MP PC, bukan statistik CJ |
+
+Kawalan PC, 31 Dis 2026 (fasa P2; **PC sahaja, bukan SA-MP**). Setiap baris bermula `if (mc_keyboard_pad())`: di telefon makro tu `0`, jadi baris hilang masa kompil dan kod telefon tak berubah.
+Logik dan sebab penuh: `source/controls/README.md`. 119 baris dalam 15 fail, dikumpul ikut fail:
+
+| Fail GTA (patch) | Fungsi | Baris | Sebab |
+|---|---|---|---|
+| `Code/Core/Pad.cpp` | 74 fungsi `CPad::Get... / ...JustDown / ...JustUp`, `UpdatePads`, `UpdateMouse`, `GetMouseSetUp` | 77: `return McPcPad::<nama sama>(this ...)`, gerakan + roda tetikus frame ni | Jawapan GTA SA PC dari `NewState` (kekunci + tetikus), bukan skrin sentuh |
+| `Code/Core/Camera.cpp` | `Process_AimWeapon`, `Process_FollowPed_SA`, `Process_FollowCar_SA`, `Process_M16_1stPerson`, `Process_Rocket`, `CamControl` | 11 | Tetikus terus memusing kamera; V; bidikan dilepas |
+| `Code/Core/ControllerConfig.cpp` | `AffectPadFromMouse` | 1 | Tetikus kiri menembak walau GTA mudah alih tak minta |
+| `Code/FrontEnd/HIDKeyboard.cpp` | `InternalReplaces` | 1 | Tiada butang sentuh untuk apa yang papan kekunci buat |
+| `Code/FrontEnd/HIDKeyboardPC.cpp` | `DoDefaultMappings` | 1 | Jadual kekunci PC untuk menu, cutscene, skrip |
+| `Code/FrontEnd/MobileSettings.cpp` | `IsFreeAimMode`, `IsLockOnMode` | 2 | Tetikus = bidikan bebas |
+| `Code/FrontEnd/TouchInterface.cpp` | `DrawAll`, `IsTouched`, `IsReleased`, `IsPinchZooming` | 4 | Butang yang tak dilukis tak boleh ditekan; dalam SA-MP tiada kotak petunjuk kekunci |
+| `Code/Task/TaskPlayer.cpp` | `ProcessPlayerWeapon`, `PlayerControlZeldaWeapon`, `PlayerControlZelda` | 7 | Tahan = bidik, tembak dari pinggang, tahan = baling jauh, berjalan sambil meneropong, tak memanjat sendiri |
+| `Code/Task/TaskJumpFall.cpp` | `CTaskSimpleJetPack::ProcessControlInput` | 2 | Jetpack: naik, turun, F menanggalkan |
+| `Code/Task/TaskSecondary.cpp` | `CTaskSimpleDuck::CanPedDuck` | 1 | Tak tunduk semasa berlari |
+| `Code/Vehicles/Vehicle.cpp` | `GetPlaneWeaponFiringStatus`, `ProcessSirenAndHorn` | 2 | Kunci sasaran; ketuk H = siren |
+| `Code/Vehicles/Planes.cpp` | `ProcessControl`, `ProcessControlInputs` | 6 | Kayu, ekor, roda pendaratan, asap, muncung Hydra |
+| `Code/Vehicles/Heli.cpp` | `ProcessControlInputs` | 2 | Condong dengan kekunci atau tetikus |
+| `Code/Vehicles/Bmx.cpp` | `ProcessAI` | 1 | Ketuk W = kayuh laju |
+| `Code/win/osw_input.cpp` | `RsKeyToOSWKey` | 1 | SPACE, garis miring, NUM LOCK yang GTA mudah alih tersalah petakan |
 
 Tak diikut dari client lama (dengan sebab):
 - Langkau pangkalan tekstur `cutscene`: tukar baris GTA, bukan tambah. Kekal dimuat (memori lebih sikit, tiada kesan).

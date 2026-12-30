@@ -254,6 +254,26 @@ void seat_panel_tap(const char *args)
     LastState.clear();  // mcui batalkan "Entering..." awal: keadaan sebenar dihantar semula frame seterusnya
 }
 
+void seat_panel_nearest_passenger()
+{
+    uint16_t best = NoVehicle;
+    float best_d = PanelRange;
+    for (int i = 1; i < MaxVehicles; ++i)
+    {
+        const float d = vehicle_streamed((uint16_t)i) ? game::vehicle_enter_distance((uint16_t)i) : -1.0f;
+        if (d >= 0.0f && d < best_d)
+        {
+            best = (uint16_t)i;
+            best_d = d;
+        }
+    }
+    if (best == NoVehicle)
+        return;
+    char args[16];
+    snprintf(args, sizeof(args), "[%u,1]", (unsigned)best);
+    seat_panel_tap(args);
+}
+
 void seat_panel_resend_ui()
 {
     LastState.clear();

@@ -53,6 +53,15 @@ int16_t arrow(float axis, float length)
 void read_buttons(CPad *pad)
 {
     typedef CTouchInterface T;
+    mcsamp::game::PadKeys k;
+    if (mcsamp::game::keyboard_keys(FindPlayerPed(-1), k))
+    {
+        Input = mcsamp::game::SpectatorInput();
+        Input.lr = (int16_t)k.lr;
+        Input.ud = (int16_t)k.ud;
+        Input.keys = k.keys;
+        return;
+    }
     const float x = (float)pad->GetPedWalkLeftRight(), y = (float)pad->GetPedWalkUpDown();
     const float length = std::sqrt(x * x + y * y);
     Input = mcsamp::game::SpectatorInput();
@@ -72,6 +81,8 @@ void read_buttons(CPad *pad)
         Input.keys |= KeySprint;
     if (T::IsDoubleTapped(sprint, false, 1))
         Input.keys |= KeyJump;
+    uint8_t extra = 0;  // 212 tiada tempat untuk Y / N / H
+    mcsamp::game::gamepad_keys(Input.keys, extra);
 }
 
 void park(CPlayerPed *p)

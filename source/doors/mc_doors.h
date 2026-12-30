@@ -337,8 +337,18 @@ int mc_loading_progress(float percent, const unsigned short *step);
 int mc_loading_own(void);
 void mc_loading_end(void);
 
+// 1 = pemain guna papan kekunci + tetikus PC (bukan gamepad): kawalan macam GTA SA PC, source/controls. Bukan SA-MP: hidup sentiasa.
+// Telefon: 0 semasa kompil, jadi setiap pintu "if (mc_keyboard_pad()) ..." hilang.
+#ifdef MC_PC_CONTROLS
+int mc_keyboard_pad(void);
+#else
+#define mc_keyboard_pad() 0
+#endif
+
 #ifdef __cplusplus
 }
+
+#include "../controls/pc_controls.h"
 
 struct McSampWeatherSound
 {

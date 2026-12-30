@@ -1,6 +1,46 @@
 --- a/src/Code/Task/TaskPlayer.cpp
 +++ b/src/Code/Task/TaskPlayer.cpp
-@@ -743,6 +743,7 @@
+@@ -185,6 +185,7 @@
+     CWeaponInfo *pWeaponInfo =
+         CWeaponInfo::GetWeaponInfo(pPlayerPed->GetWeapon()->GetWeaponType(), pPlayerPed->GetWeaponSkill());
+     eWeaponType WeaponType = pPlayerPed->GetWeapon()->GetWeaponType();
++    if (mc_keyboard_pad()) WeaponType = (eWeaponType)mc_pc_first_person_weapon(WeaponType);
+ 
+     CPed *pTargetPed = NULL;
+     if (pPlayerPed->GetWeaponLockOnTarget() && pPlayerPed->GetWeaponLockOnTarget()->GetIsTypePed())
+@@ -288,6 +289,7 @@
+                             CAnimManager::BlendAnimation((RpClump *)pPlayerPed->m_pRwObject,
+                                                          pWeaponInfo->GetStealthAnimGroup(), ANIM_STEALTH_READY, 8.0f);
+                 }
++                else if (mc_keyboard_pad()) pStealthReadyAnim = CAnimManager::BlendAnimation((RpClump *)pPlayerPed->m_pRwObject, pWeaponInfo->GetStealthAnimGroup(), ANIM_STEALTH_READY, 8.0f);  // standing too
+             }
+             else
+             {
+@@ -448,6 +450,7 @@
+ 
+             if (!pPad->GetTarget(false) && pPlayerPed->GetWeapon()->GetWeaponType() == WEAPONTYPE_EXTINGUISHER)
+                 pPlayerPed->GetPlayerData()->m_fLookPitch = -CWeapon::ms_fExtinguisherAimAngle;
++            else if (mc_keyboard_pad() && !pPad->GetTarget(false)) pPlayerPed->GetPlayerData()->m_fLookPitch = 0.0f;  // fired from the hip: level
+             break;
+         }
+         case FIRETYPE_PROJECTILE:
+@@ -477,6 +480,7 @@
+                          CTaskTypes::TASK_SIMPLE_THROW)
+                 pPlayerPed->GetPedIntelligence()->GetTaskSecondaryAttack()->MakeAbortable(pPlayerPed,
+                                                                                           ABORT_PRIORITY_URGENT, NULL);
++            else if (mc_keyboard_pad() && pPlayerPed->GetPedIntelligence()->GetTaskThrow()) pPlayerPed->GetPedIntelligence()->GetTaskThrow()->ControlThrow(pPad->WeaponJustDown(pPlayerPed, true, true), NULL, NULL);  // held: a longer throw
+             else if (pPlayerPed->GetPedIntelligence()->GetTaskThrow())
+                 ((CTaskSimpleThrowProjectile *)pPlayerPed->GetPedIntelligence()->GetTaskSecondaryAttack())
+                     ->ControlThrow(!pPad->WeaponJustDown(pPlayerPed, true, true), NULL, NULL);
+@@ -530,6 +534,7 @@
+ 
+     if (!pPlayerPed->GetWeaponLockOnTarget() && CHID::IsPressed(HID_MAPPING_ENTER_AND_EXIT_TARGETING, NULL) == true)
+         pPlayerPed->HandleMeleeTargeting();
++    if (mc_keyboard_pad()) WeaponType = (eWeaponType)mc_pc_aim_step(pPlayerPed, WeaponType);
+ 
+     if ((!pPlayerPed->m_pFire ||
+          (!pWeaponInfo->IsWeaponFlagSet(WEAPONINFO_FIRSTPERSON) && WeaponType != WEAPONTYPE_COUNTRYRIFLE)) &&
+@@ -743,6 +748,7 @@
  
  void CTaskSimplePlayerOnFoot::PlayIdleAnimations(CPlayerPed *pPlayerPed)
  {
@@ -8,7 +48,23 @@
      CAnimBlendAssociation *pAnim;
      CPad *pPad = pPlayerPed->GetPadFromPlayer();
  
-@@ -1488,6 +1489,7 @@
+@@ -988,6 +994,7 @@
+     {
+         if (TheCamera.Using1stPersonWeaponMode())
+             vec2dStickVector = CVector2D(0.0f, 0.0f);
++        if (mc_keyboard_pad() && TheCamera.Using1stPersonWeaponMode()) vec2dStickVector = CVector2D(pPad->GetPedWalkLeftRight(), pPad->GetPedWalkUpDown());  // walk while looking through the scope
+     }
+     else
+         vec2dStickVector = CVector2D(pPad->GetPedWalkLeftRight(), pPad->GetPedWalkUpDown());
+@@ -1242,6 +1249,7 @@
+     if (pTaskPrimary && pTaskPrimary->GetTaskType() == CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE)
+         bUsingPhone = true;
+ 
++    if (mc_keyboard_pad()) bUsingPhone = true;  // no climbing by itself while sprinting
+     if (CGame::currArea == AREA_MAIN_MAP && pPad->GetSprint(0) == true && !bUsingPhone &&
+         MobileSettings::Get(MS_AutoClimb))
+     {
+@@ -1488,6 +1496,7 @@
          }
      }
  

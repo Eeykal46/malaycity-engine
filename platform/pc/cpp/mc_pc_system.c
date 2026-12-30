@@ -161,9 +161,44 @@ void mc_pc_start(void)
     DisableProcessWindowsGhosting();  // GTA memuat dalam thread tetingkap: tanpa ni Windows tulis "Not Responding" selepas 5 saat
 }
 
+// Tetingkap "Sticky Keys" muncul bila SHIFT (lompat) ditekan lima kali. Hanya pintasannya dimatikan, dan hanya kalau pemain tak guna ciri
+// tu; tak disimpan dalam Windows, jadi kalau program mati mengejut pun ia pulih bila log masuk semula.
+void mc_pc_shortcuts(int game_in_front)
+{
+    static STICKYKEYS sticky;
+    static TOGGLEKEYS toggle;
+    static FILTERKEYS filter;
+    static int off;
+    if (off == !!game_in_front)
+        return;
+    off = !!game_in_front;
+    if (off)
+    {
+        sticky.cbSize = sizeof(sticky);
+        toggle.cbSize = sizeof(toggle);
+        filter.cbSize = sizeof(filter);
+        SystemParametersInfoW(SPI_GETSTICKYKEYS, sizeof(sticky), &sticky, 0);
+        SystemParametersInfoW(SPI_GETTOGGLEKEYS, sizeof(toggle), &toggle, 0);
+        SystemParametersInfoW(SPI_GETFILTERKEYS, sizeof(filter), &filter, 0);
+    }
+    STICKYKEYS s = sticky;
+    TOGGLEKEYS t = toggle;
+    FILTERKEYS f = filter;
+    if (off && !(s.dwFlags & SKF_STICKYKEYSON))
+        s.dwFlags &= ~(DWORD)(SKF_HOTKEYACTIVE | SKF_CONFIRMHOTKEY);
+    if (off && !(t.dwFlags & TKF_TOGGLEKEYSON))
+        t.dwFlags &= ~(DWORD)(TKF_HOTKEYACTIVE | TKF_CONFIRMHOTKEY);
+    if (off && !(f.dwFlags & FKF_FILTERKEYSON))
+        f.dwFlags &= ~(DWORD)(FKF_HOTKEYACTIVE | FKF_CONFIRMHOTKEY);
+    SystemParametersInfoW(SPI_SETSTICKYKEYS, sizeof(s), &s, 0);
+    SystemParametersInfoW(SPI_SETTOGGLEKEYS, sizeof(t), &t, 0);
+    SystemParametersInfoW(SPI_SETFILTERKEYS, sizeof(f), &f, 0);
+}
+
 void mc_pc_exit(int code)
 {
     fflush(NULL);
+    mc_pc_shortcuts(0);
     timeEndPeriod(1);
     TerminateProcess(GetCurrentProcess(), (UINT)code);
     for (;;)

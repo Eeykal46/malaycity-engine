@@ -7,6 +7,7 @@
 
 #include "game.h"
 #include "mc_samp.h"
+#include "seat_panel.h"
 #include "special_action.h"
 
 #include <chrono>
@@ -34,8 +35,9 @@ struct Key
     bool down = false;
     unsigned presses = 0;  // S8d: kiraan tekanan (H penumpang = drive-by), tak dikosongkan
 };
+constexpr uint8_t KeyH = 3;
 Key Keys[] = {
-    {"alt", 1024, 0}, {"f", 16, 0}, {"2", 512, 0}, {"y", 0, 1}, {"n", 0, 2}, {"h", 0, 3},
+    {"alt", 1024, 0}, {"f", 16, 0}, {"2", 512, 0}, {"y", 0, 1}, {"n", 0, 2}, {"h", 0, KeyH},
 };
 
 uint32_t now_ms()
@@ -64,6 +66,20 @@ void key_press(const char *name)
     mc_samp_log("key panel: unknown key \"%s\", ignored", name);
 }
 
+void keys_process()
+{
+    game::KeyEdges p;
+    game::key_edges(p);
+    if (p.stop)
+        special_ui_key(SpecialKey::Stop);
+    if (p.passenger)
+        seat_panel_nearest_passenger();
+    if (p.drive_by)
+        for (Key &k : Keys)
+            if (k.extra == KeyH)
+                ++k.presses;
+}
+
 void keys_fill_onfoot(OnFoot &d)
 {
     keys_fill(d.keys, d.weapon);
@@ -71,7 +87,7 @@ void keys_fill_onfoot(OnFoot &d)
     if (d.ducking != Ducking)
     {
         Ducking = d.ducking;
-        if (!d.entering)  // naik kenderaan batalkan cangkung sendiri: bukan kekunci cangkung
+        if (!d.entering && !d.keyboard)  // naik kenderaan batalkan cangkung sendiri: bukan kekunci cangkung
         {
             CrouchDown = true;
             CrouchUntil = now + CrouchMs;
@@ -105,7 +121,8 @@ void keys_fill(uint16_t &keys, uint8_t &weapon)
         if (k.extra)
             extra = k.extra;  // satu sahaja muat (2 bit); H > N > Y macam client lama
     }
-    weapon = (uint8_t)((weapon & 0x3F) | (extra << 6));
+    if (extra)  // tiada: Y / N / H papan kekunci PC atau gamepad kekal
+        weapon = (uint8_t)((weapon & 0x3F) | (extra << 6));
 }
 
 unsigned key_presses(const char *name)

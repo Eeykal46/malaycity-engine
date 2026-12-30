@@ -16,6 +16,9 @@ cd "$(dirname "$0")/../.."
 OUT=$1
 TEST=${2:-camera_check}
 [ -n "$OUT" ] || { echo "usage: run.sh <build folder> [test]"; exit 2; }
+# pc_*: papan kekunci + tetikus PC (source/controls), folder build sendiri di sebelah
+PC=
+case $TEST in pc_*) OUT=${OUT%/}_pc PC="-DMC_PC_CONTROLS -Ideps/SDL2/include";; esac
 HERE=tools/gta_harness
 G=game/gtasa-android-matching
 JOBS=$(nproc)
@@ -40,7 +43,7 @@ fi
 export FLAGS="-std=gnu++14 $OPT -funsigned-char -fno-strict-aliasing -fno-rtti -fno-exceptions -w -DPNG_ARM_NEON_OPT=0
   -DGLES_SILENCE_DEPRECATION -Iplatform/ios/include -Iplatform/shared/ndk -I$G/src -I$G/src/OSWrapper -I$G/src/OSWrapper/OS_AND/BUILD/jnilibs
   -I$G/thirdparty/nvidia-tegra -I$G/thirdparty -I$G/thirdparty/jpeg-6b -I$G/thirdparty/zlib-1.1.3
-  -I$G/thirdparty/libpng-1.6.34 -I$G/thirdparty/mpg123-1.13.3/Mobile -Isource/samp/include -Isource/doors -Iplatform/shared/include"
+  -I$G/thirdparty/libpng-1.6.34 -I$G/thirdparty/mpg123-1.13.3/Mobile -Isource/samp/include -Isource/doors -Iplatform/shared/include $PC"
 if [ ! "$OUT/native.h.pch" -nt $HERE/native.h ]; then
   cp $HERE/native.h "$OUT/native.h"
   clang++ -x c++-header $FLAGS "$OUT/native.h" -o "$OUT/native.h.pch"
@@ -85,6 +88,14 @@ if [ "$TEST" = start_check ]; then
   done
 fi
 
+if [ -n "$PC" ]; then
+  mkdir -p "$OUT/controls"
+  for f in source/controls/*.cpp; do
+    o="$OUT/controls/$(basename "$f" .cpp).o"
+    compile_ours "$f" "$o"
+    EXTRA_OBJECTS+=("$o")
+  done
+fi
 ls source/samp/game_mobile/*.cpp | xargs -P "$JOBS" -I{} bash -c 'compile_ours "$1" "$OUT/bridge/$(basename "$1" .cpp).o"' _ {}
 compile_ours $HERE/stand_ins.cpp "$OUT/stand_ins.o"
 FLAGS="$FLAGS $TEST_FLAGS" compile_ours "$HERE/$TEST.cpp" "$OUT/$TEST.o"

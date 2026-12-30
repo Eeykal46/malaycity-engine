@@ -1,0 +1,15 @@
+--- a/src/Code/FrontEnd/MobileSettings.cpp
++++ b/src/Code/FrontEnd/MobileSettings.cpp
+@@ -284,10 +284,12 @@
+ 
+ bool MobileSettings::IsFreeAimMode()
+ {
++    if (mc_keyboard_pad()) return true;
+     return Get(MS_Targeting) == TM_FREE_AIM && !CGameLogic::IsCoopGameGoingOn();
+ }
+ 
+ bool MobileSettings::IsLockOnMode()
+ {
++    if (mc_keyboard_pad()) return false;
+     return Get(MS_Targeting) == TM_LOCK_ON || CGameLogic::IsCoopGameGoingOn();
+ }

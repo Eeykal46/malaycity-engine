@@ -1,0 +1,10 @@
+--- a/src/Code/Vehicles/Bmx.cpp
++++ b/src/Code/Vehicles/Bmx.cpp
+@@ -240,6 +240,7 @@
+             bool bSprint = false;
+             if (pPlayerPed->GetPadFromPlayer()->GetAccelerate() && m_fSteerAngle == 0.0f)
+                 bSprint = true;
++            if (mc_keyboard_pad()) bSprint = false;  // tap W to sprint
+ 
+             CAnimBlendAssociation *pAnimSprint =
+                 RpAnimBlendClumpGetAssociation((RpClump *)pDriver->m_pRwObject, ANIM_BIKE_SPRINT);

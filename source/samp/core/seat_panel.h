@@ -16,6 +16,7 @@ namespace mcsamp
 void seat_panel_process(uint32_t now);    // setiap frame bila pemain spawn + hidup (local_player_process)
 void seat_panel_hide();                  // tak spawn / mati / putus: panel + titik disorok
 void seat_panel_tap(const char *args);   // mcui "gseat" [id kenderaan, 1 penumpang / 0 pemandu]
+void seat_panel_nearest_passenger();     // kekunci G papan kekunci PC / gamepad: kenderaan terdekat < 8 m, tanpa panel
 void seat_panel_resend_ui();             // mcui "ready" (WebView dimuat semula): keadaan dihantar semula
 void seat_panel_disconnected();
 }  // namespace mcsamp

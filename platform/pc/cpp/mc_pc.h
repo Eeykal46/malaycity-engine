@@ -17,6 +17,8 @@ const char *mc_pc_app_folder(void);
 const char *mc_pc_assets_folder(void);
 // Tamatkan proses terus. Thread lukisan, bunyi dan rangkaian masih jalan, jadi tiada pemusnah statik (macam _exit di telefon).
 void mc_pc_exit(int code) __attribute__((noreturn));
+// Pintasan Windows yang menutup game (SHIFT lima kali, NUM LOCK / SHIFT kanan ditahan): mati selagi tetingkap game di depan, 0 = pulih.
+void mc_pc_shortcuts(int game_in_front);
 // Nama GPU dan versi pemacu untuk kepala log.
 void mc_pc_log_gpu(void);
 // Nama thread untuk Windows (Task Manager, penyahpepijat, laporan game beku). thread = HANDLE.

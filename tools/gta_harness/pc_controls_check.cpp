@@ -1,0 +1,1305 @@
+// C++, tools/gta_harness/pc_controls_check.cpp, Linux x86_64 (dibina oleh run.sh dengan MC_PC_CONTROLS).
+// Kawalan PC dari hujung ke hujung atas kod GTA SEBENAR: kekunci dan tetikus SDL -> platform/shared/oswrapper/os_input.inl +
+// platform/pc/cpp/os_mouse.inl -> LIBInput -> CControllerConfigManager -> CPad + pintu (source/controls) -> ped, kamera dan kenderaan
+// GTA, dan kekunci dalam sync SA-MP (bit sama dengan SA-MP PC). Satu frame ikut turutan CGame::Process.
+// Keluar 1 kalau ada yang gagal.
+#define protected public
+#define private public
+#include "tools/gta_harness/vehicles.h"
+#include "tools/gta_harness/weapons.h"
+
+#include "source/samp/core/network.h"
+
+#include "mc_doors.h"
+#include "mc_samp.h"
+
+#include "Code/Control/gamelogic.h"
+#include "Code/Core/controllerconfig.h"
+#include "Code/Core/Pad.h"
+#include "Code/Effects/fxSystem.h"
+#include "Code/FrontEnd/HID.h"
+#include "Code/FrontEnd/MobileSettings.h"
+#include "Code/FrontEnd/Widget.h"
+#include "Code/Objects/ObjectData.h"
+#include "Code/Pipes/CustomBuildingRenderer.h"
+#include "Code/Renderer/sprite2d.h"
+#include "Code/Task/TaskAttack.h"
+#include "Code/Task/TaskCar.h"
+#define class struct  // m_pJetPackClump tiada label akses
+#include "Code/Task/TaskJumpFall.h"
+#undef class
+#include "Code/Vehicles/WaterLevel.h"
+#include "Code/Weapons/Weapon.h"
+#include "Code/skeleton/skeleton.h"
+#include "OSWrapper/OS_AND/BUILD/jnilibs/nv_event/nv_event.h"
+
+#include <SDL.h>
+
+#include <chrono>
+#include <cmath>
+
+// ---- pembungkus PC: susunan yang sama dengan os_wrapper.inl
+#define MC_MOUSE
+int windowSize[2] = {1920, 1080};
+static SDL_atomic_t TouchEvents;
+static SDL_Window *Window = (SDL_Window *)&windowSize;
+extern "C" void mc_log(const char *, ...)
+{
+}
+double OS_TimeAccurate()
+{
+    return CTimer::m_snTimeInMilliseconds / 1000.0;
+}
+unsigned int OS_ScreenGetWidth()
+{
+    return windowSize[0];
+}
+unsigned int OS_ScreenGetHeight()
+{
+    return windowSize[1];
+}
+#include "OSWrapper/OS_AND/ANDGamepad.cpp"
+#include "OSWrapper/OS_BASE/LIB/LIBInput.cpp"
+#include "platform/shared/oswrapper/os_input.inl"
+
+#include "platform/pc/cpp/mc_pc.h"
+#include "platform/pc/cpp/os_mouse.inl"
+
+static bool Focus = true, Captured, Shortcuts = true;
+extern "C" int SDL_AtomicAdd(SDL_atomic_t *a, int v)
+{
+    const int before = a->value;
+    a->value += v;
+    return before;
+}
+extern "C" SDL_bool SDL_GetRelativeMouseMode(void)
+{
+    return Captured ? SDL_TRUE : SDL_FALSE;
+}
+extern "C" int SDL_SetRelativeMouseMode(SDL_bool on)
+{
+    Captured = on != SDL_FALSE;
+    return 0;
+}
+extern "C" Uint32 SDL_GetWindowFlags(SDL_Window *)
+{
+    return Focus ? SDL_WINDOW_INPUT_FOCUS : 0;
+}
+extern "C" void mc_pc_shortcuts(int game_in_front)
+{
+    Shortcuts = !game_in_front;
+}
+void OS_ApplicationEvent(OSEventType, void *)
+{
+}
+// ---- gamepad palsu
+static bool PadButton[SDL_CONTROLLER_BUTTON_MAX];
+static float PadAxis[SDL_CONTROLLER_AXIS_MAX];
+extern "C" Uint8 SDL_GameControllerGetButton(SDL_GameController *, SDL_GameControllerButton button)
+{
+    return PadButton[button];
+}
+extern "C" Sint16 SDL_GameControllerGetAxis(SDL_GameController *, SDL_GameControllerAxis axis)
+{
+    return (Sint16)(PadAxis[axis] * 32767.0f);
+}
+void CSprite2d::SetTexture(char *)  // tiada gambar di sini
+{
+    mpTexture = NULL;
+}
+void CSprite2d::SetTexture(char *, char *)
+{
+    mpTexture = NULL;
+}
+
+// ---- teras SA-MP
+namespace std
+{
+namespace chrono
+{
+inline namespace _V2
+{
+steady_clock::time_point steady_clock::now() noexcept  // jam jambatan = jam game
+{
+    return time_point(duration((int64_t)CTimer::m_snTimeInMilliseconds * 1000000));
+}
+}  // namespace _V2
+}  // namespace chrono
+}  // namespace std
+static mcsamp::ServerSettings Server;
+namespace mcsamp
+{
+const ServerSettings &settings()
+{
+    return Server;
+}
+const Player &player(int)
+{
+    static Player p;
+    return p;
+}
+namespace game
+{
+void head_look_local(uint32)  // ped ujian tiada tulang
+{
+}
+void head_look_remote(uint16_t, CPed *, uint32)
+{
+}
+}  // namespace game
+}  // namespace mcsamp
+extern "C" int mc_samp_active(void)
+{
+    return 1;
+}
+static bool Panel;  // panel mcui (chat) terbuka
+extern "C" int mc_samp_panel_open(void)
+{
+    return Panel;
+}
+
+// ---- tiada bunyi, kesan, tekstur, laut
+void CAudioEngine::ReportCollision(CEntity *, CEntity *, UInt8, UInt8, CVector &, CVector *, float, float, Bool8, Bool8)
+{
+}
+void CAudioEngine::ReportWeaponEvent(int32, eWeaponType, CPhysical *)
+{
+}
+void CAudioEngine::ReportFrontendAudioEvent(tAudioEvent, float, float)
+{
+}
+void FxSystem_c::AddParticle(RwV3d *, RwV3d *, float, FxPrtMult_c *, float, float, float, bool8)
+{
+}
+void FxSystem_c::AddParticle(RwMatrix *, RwV3d *, float, FxPrtMult_c *, float, float, float, bool8)
+{
+}
+void CAnimManager::AddAnimBlockRef(int32)
+{
+}
+void CAnimManager::RemoveAnimBlockRef(int32)
+{
+}
+void CBaseModelInfo::AddTexDictionaryRef()
+{
+}
+void CBaseModelInfo::RemoveRef()  // jetpack: klump ujian tak kenal modelnya
+{
+}
+RpAtomic *CVehicle::CreateUpgradeAtomic(CBaseModelInfo *, const UpgradePosnDesc *, RwFrame *, bool)
+{
+    return NULL;
+}
+RwBool CCustomBuildingRenderer::IsCBPCPipelineAttached(RpAtomic *)
+{
+    return FALSE;
+}
+bool CWaterLevel::GetWaterLevelNoWaves(float, float, float, float *, float *, float *)
+{
+    return false;
+}
+void CCamera::ImproveNearClip(CVehicle *, CPed *, CVector *, CVector *)  // baca rangka ped
+{
+}
+bool CPedIK::PointGunInDirection(float, float, bool, float)  // tiada tulang: lengan sentiasa sampai ke sasaran
+{
+    return true;
+}
+void CTaskSimpleCarDrive::ProcessBopping(CPed *, bool8)  // kepala ikut irama radio
+{
+}
+static AnimBlendFrameData Bones[MAX_PED_NODES];
+RpHAnimHierarchy *GetAnimHierarchyFromSkinClump(RpClump *)
+{
+    static RwMatrix bone;
+    static RpHAnimHierarchy skeleton;
+    bone.right.x = bone.up.y = bone.at.z = 1.0f;
+    bone.pos = Own->GetPosition();
+    skeleton.pMatrixArray = &bone;
+    return &skeleton;
+}
+RwInt32 RpHAnimIDGetIndex(RpHAnimHierarchy *, RwInt32)
+{
+    return 0;
+}
+RwMatrix *RpHAnimHierarchyGetMatrixArray(RpHAnimHierarchy *h)
+{
+    return h->pMatrixArray;
+}
+
+// ---- papan kekunci dan tetikus palsu: SDL ingat kekunci yang ditekan
+static bool Down[SDL_NUM_SCANCODES];
+static void key(SDL_Scancode code, bool down)
+{
+    if (Down[code] == down)
+        return;
+    Down[code] = down;
+    SDL_KeyboardEvent e = {};
+    e.state = down ? SDL_PRESSED : SDL_RELEASED;
+    e.keysym.scancode = code;
+    e.keysym.sym = 'a';
+    SendKey(e);
+}
+extern "C" void SDL_ResetKeyboard(void)
+{
+    for (int i = 0; i < SDL_NUM_SCANCODES; i++)
+        if (Down[i])
+            key((SDL_Scancode)i, false);
+}
+static void mouse_button(int which, bool down)
+{
+    SDL_Event e = {};
+    e.type = down ? SDL_MOUSEBUTTONDOWN : SDL_MOUSEBUTTONUP;
+    e.button.button = (Uint8)which;
+    MouseEvent(e);
+}
+static void mouse_move(int x, int y)
+{
+    SDL_Event e = {};
+    e.type = SDL_MOUSEMOTION;
+    e.motion.xrel = x;
+    e.motion.yrel = y;
+    MouseEvent(e);
+}
+static void mouse_wheel(int up)
+{
+    SDL_Event e = {};
+    e.type = SDL_MOUSEWHEEL;
+    e.wheel.y = up;
+    MouseEvent(e);
+}
+
+static CPlayerPed *me()
+{
+    return (CPlayerPed *)Own;
+}
+static CPedIntelligence *mind()
+{
+    return Own->GetPedIntelligence();
+}
+
+// ---- satu frame: CGame::Process
+static const int FrameMs = 16;
+static mcsamp::OnFoot Foot;    // sync terakhir
+static game::InCar Driving;
+static game::Passenger Riding;
+static game::KeyEdges Pressed;  // dikumpul sampai dibaca
+static uint16_t Keys;
+static uint8_t Extra;           // 1 Y, 2 N, 3 H
+static void frame()
+{
+    ReleaseKeys();
+    UpdateInputMode();
+    AND_GamepadUpdate();
+    LIB_InputUpdate(1);
+    CTimer::m_snPreviousTimeInMilliseconds = CTimer::m_snTimeInMilliseconds;
+    CTimer::m_snTimeInMilliseconds += FrameMs;
+    CTimer::ms_fTimeStep = 50.0f * FrameMs / 1000.0f;
+    CTimer::m_FrameCounter++;
+    // mc_samp_every_frame
+    uint8_t weapon = 0;
+    Keys = 0;
+    if (game::local_onfoot(Foot))
+        Keys = Foot.keys, weapon = Foot.weapon;
+    else if (game::local_incar(Driving))
+        Keys = Driving.keys, weapon = Driving.weapon;
+    else if (game::local_passenger(Riding))
+        Keys = Riding.keys, weapon = Riding.weapon;
+    Extra = weapon >> 6;
+    game::KeyEdges now;
+    game::key_edges(now);
+    Pressed.stop |= now.stop;
+    Pressed.passenger |= now.passenger;
+    Pressed.drive_by |= now.drive_by;
+
+    CPad::UpdatePads();
+    CTouchInterface::Clear();
+    CHID::Update();
+    for (int i = 0; i < MAX_PED_NODES; ++i)
+        Own->m_aPedFrames[i] = &Bones[i];
+    feet(Own, FrameMs);
+    CWeapon::UpdateWeapons();
+    CWorld::Process();
+    TheCamera.Process();
+    CWorld::ProcessPedsAfterPreRender();  // masa melukis: task senjata menembak di sini
+    CTouchInterface::Update();
+    CHID::CheckForInputChange();
+}
+static void frames(int n)
+{
+    while (n-- > 0)
+        frame();
+}
+static void seconds(float s)
+{
+    frames((int)(s * 1000.0f / FrameMs));
+}
+static void tap(SDL_Scancode code, int hold = 4)
+{
+    key(code, true), frames(hold), key(code, false), frames(2);
+}
+static const char *key_text()
+{
+    static char s[64];
+    snprintf(s, sizeof(s), "keys %u extra %u", Keys, Extra);
+    return s;
+}
+
+// ---- alat baca
+static CCam &cam()
+{
+    return TheCamera.Cams[TheCamera.ActiveCam];
+}
+static float yaw()
+{
+    return std::atan2(cam().Front.y, cam().Front.x);
+}
+static float turned(float from)  // kiri positif
+{
+    return std::remainder(yaw() - from, 6.2831853f);
+}
+static CVector2D forward()
+{
+    CVector2D f(cam().Front.x, cam().Front.y);
+    f.Normalise();
+    return f;
+}
+static float went(const CVector &from, const CVector2D &way)
+{
+    const CVector d = Own->GetPosition() - from;
+    return d.x * way.x + d.y * way.y;
+}
+static int FirstButton = -1;
+static int touch_buttons()  // butang skrin yang akan dilukis (CTouchInterface::DrawAll)
+{
+    int n = 0;
+    for (int i = 0; i < CTouchInterface::NUM_WIDGETS; ++i)
+    {
+        CWidget *w = CTouchInterface::GetWidget((CTouchInterface::WidgetIDs)i);
+        if (!w || w->m_Color.alpha == 0 || i == CTouchInterface::WIDGET_RADAR || i == CTouchInterface::WIDGET_PLAYER_INFO)
+            continue;
+        const bool replaced = CHID::Replaces(w->GetHIDMapping());
+        if (replaced && (!(w->m_nFlags & WIDGET_FLAG_RENDER_WHEN_IMPLEMENT_HID) || (mc_keyboard_pad() && w->IsButton())))
+            continue;
+        if (n++ == 0)
+            FirstButton = i;
+    }
+    return n;
+}
+static bool hud(CTouchInterface::WidgetIDs id)
+{
+    CWidget *w = CTouchInterface::GetWidget(id);
+    return w && !(CHID::Replaces(w->GetHIDMapping()) && !(w->m_nFlags & WIDGET_FLAG_RENDER_WHEN_IMPLEMENT_HID));
+}
+
+static void walking()
+{
+    printf("---- on foot\n");
+    frames(3);
+    check(CHID::GetInputType() == HID_INPUT_TYPE_KEYBOARD, "PC starts with keyboard controls, no key needed");
+    check(Captured, "the mouse belongs to the game");
+    check(!Shortcuts, "the Windows Shift popup is off while the game is in front");
+    seconds(1.0f);
+    check(touch_buttons() == 0, "no touch button is drawn (%d)", touch_buttons());
+    check(hud(CTouchInterface::WIDGET_RADAR) && hud(CTouchInterface::WIDGET_PLAYER_INFO), "radar and health stay on screen");
+
+    CVector from = Own->GetPosition();
+    CVector2D way = forward();
+    key(SDL_SCANCODE_W, true);
+    seconds(1.5f);
+    check(went(from, way) > 3.0f && Own->GetMoveState() == PEDMOVE_RUN, "W runs forward (%.1f m, state %d)", went(from, way), Own->GetMoveState());
+    check(Foot.ud == (uint16_t)-128 && Foot.lr == 0 && Keys == 0, "W for the server: up, no key (%d %d, %s)", (int16_t)Foot.lr, (int16_t)Foot.ud, key_text());
+    key(SDL_SCANCODE_LALT, true);
+    seconds(1.0f);
+    check(std::fabs(Own->m_vecMoveSpeed.Magnitude() * 50.0f - 1.4f) < 0.1f && Keys == 1024, "ALT walks, KEY_WALK as long as it is held (%.1f m/s, %s)",
+          Own->m_vecMoveSpeed.Magnitude() * 50.0f, key_text());
+    key(SDL_SCANCODE_LALT, false);
+    key(SDL_SCANCODE_SPACE, true);
+    seconds(1.0f);
+    check(Own->GetMoveState() == PEDMOVE_SPRINT && Keys == 8, "SPACE sprints while it is held (state %d, %s)", Own->GetMoveState(), key_text());
+    key(SDL_SCANCODE_SPACE, false);
+    seconds(0.5f);
+    check(Own->GetMoveState() == PEDMOVE_RUN && Keys == 0, "SPACE let go: running again (state %d, %s)", Own->GetMoveState(), key_text());
+    key(SDL_SCANCODE_LSHIFT, true), frames(3);
+    check(mind()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_JUMP) != NULL && Keys == 32, "left SHIFT jumps (%s)", key_text());
+    key(SDL_SCANCODE_LSHIFT, false);
+    key(SDL_SCANCODE_W, false);
+    seconds(4.0f);  // melompat dan mendarat
+    check(Own->GetMoveState() == PEDMOVE_STILL, "W let go: stands still (state %d)", Own->GetMoveState());
+    from = Own->GetPosition(), way = forward();
+    key(SDL_SCANCODE_S, true);
+    seconds(1.5f);
+    check(went(from, way) < -3.0f, "S comes towards the camera (%.1f m)", went(from, way));
+    key(SDL_SCANCODE_S, false);
+    seconds(1.0f);
+    from = Own->GetPosition(), way = CVector2D(forward().y, -forward().x);
+    key(SDL_SCANCODE_RIGHT, true);
+    seconds(1.0f);
+    check(went(from, way) > 1.5f && Foot.lr == 128, "the right arrow is D (%.1f m, %d)", went(from, way), (int16_t)Foot.lr);
+    key(SDL_SCANCODE_RIGHT, false);
+    seconds(1.0f);
+
+    tap(SDL_SCANCODE_C);
+    seconds(0.5f);
+    check(Own->m_nPedFlags.bIsDucking, "C crouches");
+    tap(SDL_SCANCODE_C);
+    seconds(0.7f);
+    check(!Own->m_nPedFlags.bIsDucking, "C again stands up");
+    key(SDL_SCANCODE_C, true), seconds(1.0f);
+    check(Keys == 2, "KEY_CROUCH as long as C is held (%s)", key_text());
+    key(SDL_SCANCODE_C, false), seconds(0.5f);
+    check(Keys == 0, "and not after it, although he still crouches (%s)", key_text());
+    key(SDL_SCANCODE_SPACE, true), key(SDL_SCANCODE_W, true), seconds(0.7f);
+    check(!Own->m_nPedFlags.bIsDucking, "running stands up from a crouch");
+    key(SDL_SCANCODE_SPACE, false), key(SDL_SCANCODE_W, false), seconds(1.0f);
+}
+
+static float pitch()
+{
+    return std::asin(cam().Front.z);
+}
+
+static void looking()
+{
+    printf("---- the mouse turns the camera\n");
+    seconds(0.5f);
+    const float rate = 0.0025f * 2.5f * cam().FOV / 80.0f;  // GTA SA PC: 0.0025 setiap unit, kamera berjalan kaki 2.5 kali
+    float from = yaw();
+    mouse_move(100, 0), frame();
+    check(std::fabs(turned(from) + 100.0f * rate) < 0.01f, "100 to the right turns it %.1f degrees in the same frame, like PC (%.1f)", 100.0f * rate * 57.3f,
+          -turned(from) * 57.3f);
+    from = yaw();
+    seconds(1.0f);
+    check(std::fabs(turned(from)) < 0.002f, "and it stays where the hand left it (%.2f degrees)", turned(from) * 57.3f);
+    mouse_move(-100, 0), frame();
+    check(std::fabs(turned(from) - 100.0f * rate) < 0.01f, "back to the left");
+    float height = pitch();
+    mouse_move(0, 20), frame();
+    check(std::fabs(pitch() - height + 20.0f * rate) < 0.01f, "20 towards the hand looks down (%.1f degrees)", (pitch() - height) * 57.3f);
+    mouse_move(0, -20), frame();
+    check(std::fabs(pitch() - height) < 0.01f, "and up again");
+    from = yaw();
+    for (int i = 0; i < 10; ++i)
+        mouse_move(7, 0), frame();
+    check(std::fabs(turned(from) + 70.0f * rate) < 0.01f, "ten small moves are as far as one of the same length");
+
+    from = yaw();
+    key(SDL_SCANCODE_D, true), seconds(2.0f), key(SDL_SCANCODE_D, false);
+    check(std::fabs(turned(from)) < 0.01f, "walking sideways does not turn it (%.1f degrees)", turned(from) * 57.3f);
+    seconds(1.0f);
+
+    // server membekukan pemain (TogglePlayerControllable 0): macam PC, kamera pun tak bergerak, tapi kekunci tetap sampai ke server
+    from = yaw();
+    game::set_controllable(false);
+    frames(2);
+    check(Captured, "frozen by the server: the mouse pointer stays away");
+    CVector at = Own->GetPosition();
+    key(SDL_SCANCODE_W, true), mouse_button(SDL_BUTTON_LEFT, true), mouse_move(300, 0), seconds(1.0f);
+    check(std::fabs(turned(from)) < 0.002f && dist(at, Own->GetPosition()) < 0.05f, "frozen: no walking, no turning (%.1f degrees)", turned(from) * 57.3f);
+    check(Keys == 4 && Foot.ud == (uint16_t)-128, "but the server still sees the keys, like PC (%s, up %d)", key_text(), (int16_t)Foot.ud);
+    key(SDL_SCANCODE_W, false), mouse_button(SDL_BUTTON_LEFT, false);
+    game::set_controllable(true);
+    seconds(0.5f);
+    check(std::fabs(turned(from)) < 0.002f, "free again: the camera does not jump (%.1f degrees)", turned(from) * 57.3f);
+
+    // ALT + TAB
+    Focus = false;
+    mouse_button(SDL_BUTTON_RIGHT, true), frames(2);
+    check(!Captured && Shortcuts, "another window in front: the pointer and the Shift popup are back");
+    check(!CPad::GetPad(0)->NewState.RightShoulder1, "a held mouse button is let go");
+    Focus = true;
+    mouse_move(500, 0), frames(3);
+    check(Captured && std::fabs(turned(from)) < 0.002f, "back in the game: no jump");
+
+    // chat terbuka
+    key(SDL_SCANCODE_W, true), frames(3);
+    Panel = true;
+    frames(3);
+    check(!Captured && Foot.ud == 0, "the chat opens: the pointer is free, W is let go");
+    mouse_move(500, 0), mouse_button(SDL_BUTTON_LEFT, true), frames(3), mouse_button(SDL_BUTTON_LEFT, false);
+    Panel = false;
+    Down[SDL_SCANCODE_W] = false;
+    frames(3);
+    check(Captured && std::fabs(turned(from)) < 0.002f && Keys == 0, "the chat closes: nothing of it reached the game");
+
+    const int zoom = TheCamera.m_nPedZoom;
+    int seen = 0;
+    for (int i = 0; i < 3; ++i)
+    {
+        tap(SDL_SCANCODE_V);
+        seen |= 1 << TheCamera.m_nPedZoom;
+    }
+    check(TheCamera.m_nPedZoom == zoom && seen == (1 << ZOOM_ONE | 1 << ZOOM_TWO | 1 << ZOOM_THREE), "V goes through the three distances and back (%x)", seen);
+
+    float behind = yaw();
+    mouse_button(SDL_BUTTON_MIDDLE, true), seconds(0.5f);
+    check(std::fabs(std::fabs(turned(behind)) - 3.14159f) < 0.3f, "the middle button looks back (%.0f degrees)", turned(behind) * 57.3f);
+    mouse_button(SDL_BUTTON_MIDDLE, false), seconds(0.5f);
+    check(std::fabs(turned(behind)) < 0.05f, "and forward again");
+}
+
+static void give(uint8_t weapon, int ammo)
+{
+    game::clear_weapons();
+    game::give_weapon(weapon, ammo);
+    game::armed_weapon(weapon);
+    seconds(0.5f);
+}
+static int ammo()
+{
+    return Own->GetWeapon()->m_nAmmoTotal;
+}
+static bool aims()
+{
+    return TheCamera.IsTargetingActive(me());
+}
+
+static void aiming()
+{
+    printf("---- aiming and shooting\n");
+    give(24, 100);
+    check(!aims() && ammo() == 100, "a Desert Eagle in the hand, not aimed");
+    mouse_button(SDL_BUTTON_RIGHT, true), seconds(0.7f);
+    check(aims() && cam().Mode == CCam::MODE_AIMWEAPON && mind()->GetTaskUseGun() && Keys == 128, "the right button aims as long as it is held (mode %d, %s)",
+          cam().Mode, key_text());
+    float from = yaw();
+    const float rate = 0.0025f * 2.5f * cam().FOV / 80.0f;
+    mouse_move(-60, 0), frame();
+    check(std::fabs(turned(from) - 60.0f * rate) < 0.01f, "the mouse aims with the same speed (%.1f of %.1f degrees)", turned(from) * 57.3f, 60.0f * rate * 57.3f);
+    mouse_move(60, 0), seconds(0.5f);
+    mouse_button(SDL_BUTTON_LEFT, true), seconds(1.0f);
+    const int left = ammo();
+    check(left < 100 && Keys == (128 | 4), "the left button fires (%d bullets left, %s)", left, key_text());
+    mouse_button(SDL_BUTTON_LEFT, false), seconds(1.5f);
+    const int stopped = ammo();
+    seconds(1.0f);
+    check(ammo() == stopped && aims() && Keys == 128, "let go: no more shots, still aiming (%d, %s)", ammo(), key_text());
+    mouse_button(SDL_BUTTON_RIGHT, false), seconds(0.7f);
+    give(22, 100);  // pistol: boleh bergerak dan tunduk sambil membidik
+    mouse_button(SDL_BUTTON_RIGHT, true), seconds(0.7f);
+    CVector at = Own->GetPosition();
+    CVector2D way = forward();
+    key(SDL_SCANCODE_W, true), seconds(1.0f), key(SDL_SCANCODE_W, false);
+    check(went(at, way) > 0.3f && aims(), "W steps forward while aiming (%.1f m)", went(at, way));
+    seconds(0.5f);
+    tap(SDL_SCANCODE_C), seconds(0.7f);
+    check(Own->m_nPedFlags.bIsDucking && aims(), "C crouches while aiming");
+    tap(SDL_SCANCODE_C), seconds(0.7f);
+    check(!Own->m_nPedFlags.bIsDucking && aims(), "and stands up");
+    mouse_button(SDL_BUTTON_RIGHT, false), seconds(0.7f);
+    check(!aims() && cam().Mode == CCam::MODE_FOLLOWPED && !mind()->GetTaskUseGun() && Keys == 0, "let go: the gun goes down, the normal camera is back (mode %d, %s)",
+          cam().Mode, key_text());
+    const int hip = ammo();
+    mouse_button(SDL_BUTTON_LEFT, true), seconds(0.7f), mouse_button(SDL_BUTTON_LEFT, false), seconds(1.5f);
+    check(ammo() < hip && !aims(), "the left button alone fires from the hip (%d of %d)", ammo(), hip);
+    key(SDL_SCANCODE_LCTRL, true), seconds(0.7f);
+    const uint16_t control = Keys;
+    key(SDL_SCANCODE_LCTRL, false), seconds(1.5f);
+    check(control == 4, "left CTRL is the left button (keys %u)", control);
+
+    printf("---- scope\n");
+    give(34, 20);
+    mouse_button(SDL_BUTTON_RIGHT, true), seconds(0.7f);
+    check(cam().Mode == CCam::MODE_SNIPER && Keys == 128, "sniper: the right button looks through the scope (mode %d, %s)", cam().Mode, key_text());
+    const float wide = cam().FOV;
+    for (int i = 0; i < 6; ++i)
+        mouse_wheel(1), frames(3);
+    const float near = cam().FOV;
+    check(near < wide - 1.0f, "the wheel zooms in (%.1f to %.1f)", wide, near);
+    for (int i = 0; i < 12; ++i)
+        mouse_wheel(-1), frames(3);
+    check(cam().FOV > near + 1.0f, "and out (%.1f)", cam().FOV);
+    from = yaw();
+    const float scope = 0.0025f * 3.0f * cam().FOV / 80.0f;
+    mouse_move(30, 0), frame();
+    check(std::fabs(turned(from) + 30.0f * scope) < 0.01f, "the scope follows the hand (%.2f of %.2f degrees)", -turned(from) * 57.3f, 30.0f * scope * 57.3f);
+    mouse_button(SDL_BUTTON_RIGHT, false), seconds(0.7f);
+    check(cam().Mode == CCam::MODE_FOLLOWPED && !aims(), "let go: out of the scope (mode %d)", cam().Mode);
+
+    printf("---- heavy weapons\n");
+    CWeaponInfo::GetWeaponInfo(WEAPONTYPE_MINIGUN, WEAPONSKILL_STD)->m_nFlags |= WEAPONINFO_ONLYFREEAIM | WEAPONINFO_MOVEFIRE;  // macam data/weapon.dat
+    give(38, 500);
+    mouse_button(SDL_BUTTON_RIGHT, true), seconds(0.7f);
+    check(aims() && cam().Mode == CCam::MODE_AIMWEAPON, "minigun: aimed over the shoulder, not from the eyes (mode %d)", cam().Mode);
+    mouse_button(SDL_BUTTON_RIGHT, false), seconds(0.7f);
+    give(35, 10);
+    mouse_button(SDL_BUTTON_RIGHT, true), seconds(0.7f);
+    check(cam().Mode == CCam::MODE_ROCKETLAUNCHER, "rocket launcher: from the eyes (mode %d)", cam().Mode);
+    mouse_button(SDL_BUTTON_RIGHT, false), seconds(0.7f);
+    check(cam().Mode == CCam::MODE_FOLLOWPED, "let go: normal camera (mode %d)", cam().Mode);
+
+    printf("---- changing weapons\n");
+    game::clear_weapons();
+    game::give_weapon(24, 50);
+    game::give_weapon(31, 100);
+    game::armed_weapon(24);
+    seconds(0.5f);
+    const int pistol = Own->m_nCurrentWeapon;
+    tap(SDL_SCANCODE_E), seconds(0.3f);
+    check(Own->GetWeapon()->m_eWeaponType == WEAPONTYPE_M4, "E: the next weapon (%d)", Own->GetWeapon()->m_eWeaponType);
+    tap(SDL_SCANCODE_Q), seconds(0.3f);
+    check(Own->m_nCurrentWeapon == pistol, "Q: back (%d)", Own->GetWeapon()->m_eWeaponType);
+    mouse_wheel(-1), seconds(0.3f);
+    const int down = Own->GetWeapon()->m_eWeaponType;
+    mouse_wheel(1), seconds(0.3f);
+    check(down != WEAPONTYPE_DESERT_EAGLE && Own->GetWeapon()->m_eWeaponType == WEAPONTYPE_DESERT_EAGLE, "the wheel changes them too (%d, %d)", down,
+          Own->GetWeapon()->m_eWeaponType);
+    game::clear_weapons();
+    seconds(0.3f);
+}
+
+static void server_keys()
+{
+    printf("---- keys only the server uses\n");
+    const struct
+    {
+        SDL_Scancode code;
+        uint16_t keys;
+        uint8_t extra;
+        const char *name;
+    } all[] = {
+        {SDL_SCANCODE_Y, 0, 1, "Y: KEY_YES"},           {SDL_SCANCODE_N, 0, 2, "N: KEY_NO"},
+        {SDL_SCANCODE_H, 0, 3, "H: KEY_CTRL_BACK"},     {SDL_SCANCODE_TAB, 1, 0, "TAB: KEY_ACTION"},
+        {SDL_SCANCODE_F, 16, 0, "F: KEY_SECONDARY_ATTACK"}, {SDL_SCANCODE_RETURN, 16, 0, "ENTER: KEY_SECONDARY_ATTACK"},
+        {SDL_SCANCODE_KP_4, 8192, 0, "numpad 4: KEY_ANALOG_LEFT"}, {SDL_SCANCODE_KP_6, 16384, 0, "numpad 6: KEY_ANALOG_RIGHT"},
+    };
+    for (const auto &k : all)
+    {
+        key(k.code, true), seconds(1.0f);
+        const uint16_t keys = Keys;
+        const uint8_t extra = Extra;
+        key(k.code, false), frames(3);
+        check(keys == k.keys && extra == k.extra && Keys == 0 && Extra == 0, "%s for the whole second, gone after it (%u %u)", k.name, keys, extra);
+    }
+    Pressed = game::KeyEdges();
+    tap(SDL_SCANCODE_F);
+    check(Pressed.stop && !Pressed.passenger && !Pressed.drive_by, "F ends a dance, a call, a drink");
+    Pressed = game::KeyEdges();
+    tap(SDL_SCANCODE_G);
+    check(!Pressed.stop && Pressed.passenger && !Pressed.drive_by, "G gets in as a passenger");
+    Pressed = game::KeyEdges();
+    tap(SDL_SCANCODE_H);
+    check(!Pressed.stop && !Pressed.passenger && !Pressed.drive_by, "H on foot starts no drive-by");
+    key(SDL_SCANCODE_F11, true), frames(3), key(SDL_SCANCODE_F11, false), key(SDL_SCANCODE_F12, true), frames(3), key(SDL_SCANCODE_F12, false), frames(3);
+    check(CHID::GetInputType() == HID_INPUT_TYPE_KEYBOARD && CHID::bAllowKeyboardInstance, "F11 and F12 do not switch Rockstar's touch mode on");
+}
+
+// ---- kenderaan
+static CVehicle *Car;
+static uint16_t NextId = 1;
+static void kinds()
+{
+    handling(MODEL_INFERNUS, VEHICLE_TYPE_CAR, VT_INFERNUS, 1400.0f, 2725.0f);
+    handling(MODEL_COPCARLA, VEHICLE_TYPE_CAR, VT_POLICE_LS, 1600.0f, 4500.0f);
+    handling(MODEL_FORKLIFT, VEHICLE_TYPE_CAR, VT_FORKLIFT, 1000.0f, 1500.0f);
+    handling(MODEL_TOWTRUCK, VEHICLE_TYPE_CAR, VT_TOWTRUCK, 3500.0f, 12000.0f);
+    handling(MODEL_DOZER, VEHICLE_TYPE_CAR, VT_DOZER, 10000.0f, 35000.0f);
+    handling(MODEL_RHINO, VEHICLE_TYPE_CAR, VT_RHINO, 25000.0f, 250000.0f);
+    handling(MODEL_POLMAV, VEHICLE_TYPE_HELI, VT_POLICEMAV, 4500.0f, 26343.0f)->mFlags = MF_IS_HELI;
+    handling(MODEL_STUNT, VEHICLE_TYPE_PLANE, VT_STUNT, 5000.0f, 24000.0f);
+    handling(MODEL_RUSTLER, VEHICLE_TYPE_PLANE, VT_RUSTLER, 5000.0f, 24000.0f);
+    handling(MODEL_HYDRA, VEHICLE_TYPE_PLANE, VT_HYDRA, 9000.0f, 48000.0f);
+    handling(MODEL_HUNTER, VEHICLE_TYPE_HELI, VT_HUNTER, 10000.0f, 150000.0f)->mFlags = MF_IS_HELI;  // Hydra baca titik tolakan modelnya
+    for (const auto &two : {std::make_pair(MODEL_NRG500, false), std::make_pair(MODEL_BMX, true)})
+    {
+        const bool bmx = two.second;
+        const tVehicleType id = bmx ? VT_BMX : VT_NRG500;
+        handling(two.first, bmx ? VEHICLE_TYPE_BMX : VEHICLE_TYPE_BIKE, id, bmx ? 100.0f : 400.0f, bmx ? 39.0f : 200.0f);
+        tBikeHandlingData *b = mod_HandlingManager.GetBikePointer(id);
+        memset((void *)b, 0, sizeof(*b));
+        b->nVehicleID = id;
+        b->fLeanFwdCOMMult = 0.3f, b->fLeanFwdForceMult = 0.1f, b->fLeanBakCOMMult = 0.3f, b->fLeanBakForceMult = 0.1f;
+        b->fMaxBankAngle = 50.0f, b->fFullAnimAngle = 40.0f, b->fDesLeanReturnFrac = 0.95f, b->fSpeedSteerFrac = 0.6f;
+        b->fSlippySpeedSteerMult = 0.5f, b->fNoRiderCOMz = 0.1f, b->fWheelieBalancePoint = 30.0f, b->fStoppieBalancePoint = -35.0f;
+        b->fWheelieSteerMult = -0.01f, b->fRearBalanceMult = 0.7f, b->fFrontBalanceMult = 0.6f;
+        mod_HandlingManager.ConvertBikeDataToGameUnits(b);
+    }
+    seats({MODEL_INFERNUS, MODEL_COPCARLA, MODEL_FORKLIFT, MODEL_TOWTRUCK, MODEL_DOZER, MODEL_RHINO, MODEL_POLMAV, MODEL_STUNT, MODEL_RUSTLER, MODEL_HYDRA, MODEL_NRG500,
+           MODEL_BMX});
+}
+
+static void board(int model, float z = 21.0f, int seat = 0)
+{
+    const uint16_t id = NextId++;
+    Car = spawn(id, model, 1004.3f, 1003.7f, z);
+    Car->m_nVehicleFlags.bEngineOn = true;
+    if (!game::put_in_vehicle(id, (uint8_t)seat))
+        check(false, "model %d: could not sit in seat %d", model, seat);
+    seconds(z > 30.0f ? 0.1f : 1.0f);
+}
+static void leave()
+{
+    const int buttons = mc_keyboard_pad() ? touch_buttons() : 0;
+    check(buttons == 0, "model %d: no touch button on the screen (%d, first %d)", Car->GetModelIndex(), buttons, FirstButton);
+    game::vehicle_destroy(game::vehicle_id_of(Car));
+    Car = NULL;
+    Own->SetPosition(CVector(1044.3f, 1043.7f, 21.0f));
+    seconds(0.5f);
+}
+static float speed()
+{
+    return DotProduct(Car->m_vecMoveSpeed, Car->GetMatrix().GetForward()) * 50.0f;
+}
+
+// pemandu lain: paket 200 dengan kekunci tu, seperti dari server
+static uint16_t InCarKeys;
+static void remote_frame(CVehicle *v, uint16_t id)
+{
+    game::InCar d;
+    const CVector &at = v->GetPosition();
+    game::quat_from_matrix(v->GetMatrix(), d.qw, d.qx, d.qy, d.qz);
+    d.x = at.x, d.y = at.y, d.z = at.z;
+    d.keys = InCarKeys;
+    d.car_health = 1000.0f;
+    d.health = 100;
+    game::remote_incar(1, id, d);
+    game::remote_process();
+    frame();
+}
+
+static void driving()
+{
+    printf("---- a car\n");
+    board(MODEL_INFERNUS);
+    check(Car->GetStatus() == STATUS_PLAYER && touch_buttons() == 0, "at the wheel, no touch button (%d)", touch_buttons());
+    key(SDL_SCANCODE_W, true), seconds(1.5f);
+    check(speed() > 3.0f && Keys == 8 && Driving.lr == 0, "W accelerates, KEY_SPRINT (%.1f m/s, %s)", speed(), key_text());
+    key(SDL_SCANCODE_A, true), seconds(0.5f);
+    check(Driving.lr == (uint16_t)-128 && Car->GetSteerAngle() > 0.02f, "A steers left (%.2f, %d)", Car->GetSteerAngle(), (int16_t)Driving.lr);
+    key(SDL_SCANCODE_A, false), key(SDL_SCANCODE_RIGHT, true), seconds(0.5f);
+    check(Driving.lr == 128 && Car->GetSteerAngle() < -0.02f, "the right arrow steers right (%.2f, %d)", Car->GetSteerAngle(), (int16_t)Driving.lr);
+    key(SDL_SCANCODE_RIGHT, false), key(SDL_SCANCODE_W, false);
+    key(SDL_SCANCODE_SPACE, true), frames(5);
+    check(Car->m_nVehicleFlags.bIsHandbrakeOn && Keys == 128, "SPACE is the handbrake (%s)", key_text());
+    key(SDL_SCANCODE_SPACE, false);
+    key(SDL_SCANCODE_S, true), seconds(5.0f);
+    check(speed() < -1.0f && Keys == 32, "S brakes, then reverses, KEY_JUMP (%.1f m/s, %s)", speed(), key_text());
+    key(SDL_SCANCODE_S, false), seconds(3.0f);
+    key(SDL_SCANCODE_H, true), frames(5);
+    check(Car->m_cHorn && Keys == 2, "H sounds the horn (%s)", key_text());
+    key(SDL_SCANCODE_H, false), frames(5);
+    check(!Car->m_cHorn && Keys == 0, "H let go: quiet");
+
+    key(SDL_SCANCODE_Q, true), seconds(0.5f);
+    check(cam().LookingLeft && Keys == 256, "Q looks left, KEY_LOOK_LEFT (%s)", key_text());
+    key(SDL_SCANCODE_Q, false), key(SDL_SCANCODE_E, true), seconds(0.5f);
+    check(cam().LookingRight && Keys == 64, "E looks right, KEY_LOOK_RIGHT (%s)", key_text());
+    key(SDL_SCANCODE_Q, true), seconds(0.5f);
+    check(cam().LookingBehind && Keys == (64 | 256), "both look back (%s)", key_text());
+    key(SDL_SCANCODE_Q, false), key(SDL_SCANCODE_E, false), seconds(0.5f);
+    check(!cam().LookingLeft && !cam().LookingRight && !cam().LookingBehind && Keys == 0, "and forward again");
+
+    const struct
+    {
+        SDL_Scancode code;
+        uint16_t keys;
+        uint8_t extra;
+        const char *name;
+    } all[] = {
+        {SDL_SCANCODE_LCTRL, 1, 0, "left CTRL: KEY_ACTION"}, {SDL_SCANCODE_LALT, 4, 0, "left ALT: KEY_FIRE"},
+        {SDL_SCANCODE_2, 512, 0, "2: KEY_SUBMISSION"},       {SDL_SCANCODE_KP_8, 2048, 0, "numpad 8: KEY_ANALOG_UP"},
+        {SDL_SCANCODE_KP_2, 4096, 0, "numpad 2: KEY_ANALOG_DOWN"}, {SDL_SCANCODE_KP_4, 8192, 0, "numpad 4: KEY_ANALOG_LEFT"},
+        {SDL_SCANCODE_KP_6, 16384, 0, "numpad 6: KEY_ANALOG_RIGHT"}, {SDL_SCANCODE_Y, 0, 1, "Y: KEY_YES"}, {SDL_SCANCODE_N, 0, 2, "N: KEY_NO"},
+        {SDL_SCANCODE_CAPSLOCK, 2, 0, "CAPS LOCK: horn"},
+    };
+    for (const auto &k : all)
+    {
+        key(k.code, true), seconds(0.5f);
+        const uint16_t keys = Keys;
+        const uint8_t extra = Extra;
+        key(k.code, false), frames(3);
+        check(keys == k.keys && extra == k.extra && Keys == 0 && Extra == 0, "%s as long as it is held (%u %u)", k.name, keys, extra);
+    }
+    mouse_button(SDL_BUTTON_LEFT, true), seconds(0.5f);
+    check(Keys == 4, "left button: KEY_FIRE (%s)", key_text());
+    mouse_button(SDL_BUTTON_LEFT, false), seconds(0.5f);
+    Pressed = game::KeyEdges();
+    tap(SDL_SCANCODE_G);
+    check(!Pressed.passenger, "G inside a car does nothing");
+
+    float from = yaw();
+    const float rate = 0.0025f * 2.0f * 0.8f * cam().FOV / 80.0f;  // CARCAM_SET fStickMult 0.8, PC sama
+    mouse_move(100, 0), frame();
+    check(std::fabs(turned(from) + 100.0f * rate) < 0.02f, "the mouse looks around (%.1f of %.1f degrees)", -turned(from) * 57.3f, 100.0f * rate * 57.3f);
+    from = yaw();
+    seconds(0.8f);
+    check(std::fabs(turned(from)) < 0.03f, "it stays for a moment (%.1f degrees)", turned(from) * 57.3f);
+
+    const int zoom = TheCamera.m_nCarZoom;
+    std::string seen;
+    for (int i = 0; i < 5; ++i)
+    {
+        tap(SDL_SCANCODE_V);
+        seen += std::to_string(TheCamera.m_nCarZoom) + " ";
+    }
+    check(TheCamera.m_nCarZoom == zoom && seen == "1 0 5 3 2 ", "V: far, near, inside, cinematic, and round again (%d: %s)", zoom, seen.c_str());
+    while (TheCamera.m_nCarZoom != zoom)
+        tap(SDL_SCANCODE_V);
+    mouse_wheel(1), frame();
+    int up = McPcPad::NextStationJustUp(CPad::GetPad(0));
+    frame(), up += 2 * McPcPad::NextStationJustUp(CPad::GetPad(0));
+    frame(), up += 4 * McPcPad::NextStationJustUp(CPad::GetPad(0));
+    check(up == 2 || up == 1, "one step of the wheel is one radio station (%d)", up);
+    leave();
+
+    board(MODEL_INFERNUS);
+    tap(SDL_SCANCODE_F), seconds(0.3f);
+    check(mind()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR) != NULL, "F gets out");
+    seconds(4.0f);
+    check(!Own->m_nPedFlags.bInVehicle, "he stands beside it");
+    Own->SetPosition(Car->GetPosition() + CVector(-2.2f, 0.5f, 0.0f));
+    seconds(0.5f);
+    tap(SDL_SCANCODE_RETURN), seconds(0.2f);
+    check(mind()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER) != NULL, "ENTER gets in again");
+    seconds(5.0f);
+    check(Own->m_nPedFlags.bInVehicle && Car->pDriver == Own, "at the wheel");
+    leave();
+}
+
+static void siren()
+{
+    printf("---- police car\n");
+    board(MODEL_COPCARLA);
+    check(!Car->m_nVehicleFlags.bSirenOrAlarm, "the siren is off");
+    tap(SDL_SCANCODE_H, 6), seconds(0.3f);
+    check(Car->m_nVehicleFlags.bSirenOrAlarm && Driving.siren == 1, "a short H switches it on, also for the server (%d)", Driving.siren);
+    key(SDL_SCANCODE_H, true), seconds(0.5f);
+    const bool horn = Car->m_cHorn != 0;
+    key(SDL_SCANCODE_H, false), seconds(0.3f);
+    check(horn && Car->m_nVehicleFlags.bSirenOrAlarm, "H held is the horn, the siren stays on");
+    tap(SDL_SCANCODE_H, 6), seconds(0.3f);
+    check(!Car->m_nVehicleFlags.bSirenOrAlarm && Driving.siren == 0, "a short H again: off");
+    leave();
+}
+
+static void bikes()
+{
+    printf("---- motorbike and bicycle\n");
+    board(MODEL_NRG500);
+    key(SDL_SCANCODE_W, true), seconds(2.0f);
+    check(speed() > 2.0f && Keys == 8, "NRG-500: W accelerates (%.1f m/s, %s)", speed(), key_text());
+    CPad *pad = CPad::GetPad(0);
+    key(SDL_SCANCODE_DOWN, true), seconds(0.3f);
+    check(Driving.ud == 128 && pad->GetSteeringUpDown() == 128, "arrow down leans back (%d)", (int16_t)Driving.ud);
+    key(SDL_SCANCODE_DOWN, false), key(SDL_SCANCODE_UP, true), seconds(0.5f);
+    check(Driving.ud == (uint16_t)-128 && pad->GetSteeringUpDown() == -128, "arrow up leans forward (%d)", (int16_t)Driving.ud);
+    key(SDL_SCANCODE_UP, false), key(SDL_SCANCODE_W, false);
+    leave();
+
+    board(MODEL_BMX);
+    key(SDL_SCANCODE_W, true), seconds(2.0f);
+    check(speed() > 1.0f && Keys == 8, "BMX: W pedals (%.1f m/s, %s)", speed(), key_text());
+    key(SDL_SCANCODE_LCTRL, true), seconds(0.5f);
+    const uint16_t hop = Keys;
+    key(SDL_SCANCODE_LCTRL, false);
+    float highest = 0.0f;
+    for (int i = 0; i < 40; ++i)
+        frame(), highest = std::fmax(highest, Car->m_vecMoveSpeed.z);
+    check(hop == (8 | 1) && highest > 0.02f, "left CTRL held and let go jumps, KEY_ACTION (keys %u, %.3f)", hop, highest);
+    key(SDL_SCANCODE_W, false);
+    leave();
+}
+
+static void special()
+{
+    printf("---- moving parts\n");
+    const struct
+    {
+        int model;
+        const char *name;
+        SDL_Scancode out, in;
+        uint16_t out_key;
+    } parts[] = {
+        {MODEL_FORKLIFT, "forklift: numpad 8 raises the fork", SDL_SCANCODE_KP_8, SDL_SCANCODE_KP_2, 2048},
+        {MODEL_TOWTRUCK, "tow truck: numpad 8 lowers the hook", SDL_SCANCODE_KP_8, SDL_SCANCODE_KP_2, 2048},
+        {MODEL_DOZER, "dozer: numpad 2 raises the blade", SDL_SCANCODE_KP_2, SDL_SCANCODE_KP_8, 4096},
+    };
+    for (const auto &p : parts)
+    {
+        board(p.model);
+        const int rest = ((CAutomobile *)Car)->m_nSuspensionHydraulics;
+        key(p.out, true), seconds(1.0f);
+        const int out = ((CAutomobile *)Car)->m_nSuspensionHydraulics;
+        const uint16_t keys = Keys;
+        key(p.out, false), seconds(0.5f);
+        const int held = ((CAutomobile *)Car)->m_nSuspensionHydraulics;
+        key(p.in, true), seconds(6.0f), key(p.in, false);
+        check(out > rest + 100 && keys == p.out_key && held == out && ((CAutomobile *)Car)->m_nSuspensionHydraulics == 0, "%s, it stays there, the other key brings it back (%d %d %d %d, keys %u)",
+              p.name, rest, out, held, (int)((CAutomobile *)Car)->m_nSuspensionHydraulics, keys);
+        // pemain lain dengan kekunci yang sama: bahagian yang sama bergerak ke arah yang sama
+        leave();
+        CAutomobile *his = (CAutomobile *)spawn(NextId++, p.model, 1004.3f, 1003.7f, 21.0f);
+        CPed *ped = driver(1, (uint16_t)(NextId - 1), 1004.3f, 1003.7f, 21.0f);
+        InCarKeys = p.out_key;
+        for (int i = 0; i < 60; ++i)
+            remote_frame(his, (uint16_t)(NextId - 1));
+        check(ped && his->m_nSuspensionHydraulics > 100, "another player's: the same key moves it the same way (%d)", (int)his->m_nSuspensionHydraulics);
+        InCarKeys = 0;
+        game::remote_destroy(1);
+        game::vehicle_destroy((uint16_t)(NextId - 1));
+        seconds(0.5f);
+    }
+}
+
+static void hydraulics()
+{
+    printf("---- hydraulics\n");
+    board(MODEL_INFERNUS);
+    CAutomobile *car = (CAutomobile *)Car;
+    car->hFlagsLocal |= HF_HYDRAULICS_INSTALLED;
+    seconds(0.5f);
+    const int low = car->m_nSuspensionHydraulics;
+    tap(SDL_SCANCODE_H), seconds(1.0f);
+    const float flat = car->m_fLineLength[0] - car->m_fLineLength[1];
+    check(low < 500 && car->m_nSuspensionHydraulics >= 500, "H lifts the car (%d, %d)", low, (int)car->m_nSuspensionHydraulics);
+    key(SDL_SCANCODE_KP_8, true), seconds(0.5f);
+    const float front = car->m_fLineLength[0] - car->m_fLineLength[1];  // roda depan kiri, belakang kiri
+    const uint16_t keys = Keys;
+    key(SDL_SCANCODE_KP_8, false), seconds(0.5f), key(SDL_SCANCODE_KP_2, true), seconds(0.5f);
+    const float back = car->m_fLineLength[0] - car->m_fLineLength[1];
+    key(SDL_SCANCODE_KP_2, false), key(SDL_SCANCODE_KP_4, true), seconds(0.5f);
+    const float side = car->m_fLineLength[0] - car->m_fLineLength[2];  // kiri, kanan
+    key(SDL_SCANCODE_KP_4, false), seconds(0.5f);
+    check(std::fabs(flat) < 0.01f && front * back < -0.0001f && std::fabs(side) > 0.01f && keys == 2048,
+          "numpad 8, 2 and 4 tilt it to three different sides (%.2f, %.2f, %.2f, keys %u)", front, back, side, keys);
+    tap(SDL_SCANCODE_H), seconds(2.0f);
+    check(car->m_nSuspensionHydraulics < 500, "H again: down (%d)", (int)car->m_nSuspensionHydraulics);
+    leave();
+}
+
+static void flying()
+{
+    printf("---- helicopter\n");
+    board(MODEL_POLMAV, 120.0f);
+    CHeli *heli = (CHeli *)Car;
+    heli->m_fEngineSpeed = 0.22f;
+    key(SDL_SCANCODE_W, true), seconds(1.0f);
+    check(heli->m_fThrottleControl > 0.9f && Keys == 8, "W climbs (%.2f, %s)", heli->m_fThrottleControl, key_text());
+    key(SDL_SCANCODE_W, false), key(SDL_SCANCODE_S, true), seconds(0.3f);
+    check(heli->m_fThrottleControl < -0.9f && Keys == 32, "S descends (%.2f, %s)", heli->m_fThrottleControl, key_text());
+    key(SDL_SCANCODE_S, false), key(SDL_SCANCODE_UP, true), seconds(0.3f);
+    const float nose = heli->m_fPitchControl;
+    key(SDL_SCANCODE_UP, false), key(SDL_SCANCODE_LEFT, true), seconds(0.3f);
+    const float left = heli->m_fRollControl;
+    check(Driving.lr == (uint16_t)-128, "arrow left for the server (%d)", (int16_t)Driving.lr);
+    key(SDL_SCANCODE_LEFT, false), seconds(0.3f);
+    check(nose == -1.0f && left == 1.0f && heli->m_fRollControl == 0.0f, "the arrows tilt it (%.2f, %.2f, %.2f)", nose, left, heli->m_fRollControl);
+    key(SDL_SCANCODE_E, true), seconds(0.5f);
+    const float right = heli->m_fYawControl;
+    key(SDL_SCANCODE_E, false), key(SDL_SCANCODE_Q, true), seconds(0.5f);
+    check(right > 0.5f && heli->m_fYawControl < -0.5f, "Q and E turn it (%.2f, %.2f)", heli->m_fYawControl, right);
+    key(SDL_SCANCODE_Q, false), seconds(0.5f);
+    float from = yaw();
+    for (int i = 0; i < 20; ++i)
+        mouse_move(10, 0), frame();
+    const float mouse_roll = heli->m_fRollControl;
+    check(mouse_roll < -0.2f, "the mouse tilts it to the right (%.2f)", mouse_roll);
+    seconds(1.0f);
+    check(std::fabs(heli->m_fRollControl) < std::fabs(mouse_roll), "and it comes back by itself (%.2f)", heli->m_fRollControl);
+    leave();
+
+    printf("---- aeroplanes\n");
+    board(MODEL_RUSTLER, 120.0f);
+    CPlane *plane = (CPlane *)Car;
+    key(SDL_SCANCODE_W, true), seconds(1.0f);
+    check(plane->m_fThrottleControl > 0.9f, "W accelerates (%.2f)", plane->m_fThrottleControl);
+    key(SDL_SCANCODE_DOWN, true), seconds(0.5f);
+    const float climb = plane->m_fPitchControl;
+    key(SDL_SCANCODE_DOWN, false), key(SDL_SCANCODE_LEFT, true), seconds(0.5f);
+    const float roll = plane->m_fRollControl;
+    key(SDL_SCANCODE_LEFT, false);
+    check(climb > 0.8f && roll < -0.8f, "the arrows are the stick (%.2f, %.2f)", climb, roll);
+    key(SDL_SCANCODE_Q, true), seconds(0.5f);
+    check(plane->m_fYawControl < -0.8f && Keys == (8 | 256), "Q is the left rudder (%.2f, %s)", plane->m_fYawControl, key_text());
+    key(SDL_SCANCODE_Q, false);
+    seconds(3.0f);
+    check(plane->m_fLGearAngle == 0.0f, "the wheels stay down by themselves (%.2f)", plane->m_fLGearAngle);
+    tap(SDL_SCANCODE_2), seconds(2.0f);
+    check(plane->m_fLGearAngle == 1.0f && Driving.landing_gear == 1, "2 raises them, also for the server (%.2f)", plane->m_fLGearAngle);
+    tap(SDL_SCANCODE_2), seconds(2.0f);
+    check(plane->m_fLGearAngle == 0.0f && Driving.landing_gear == 0, "2 again lowers them (%.2f)", plane->m_fLGearAngle);
+    key(SDL_SCANCODE_W, false);
+    leave();
+
+    board(MODEL_STUNT, 120.0f);
+    plane = (CPlane *)Car;
+    tap(SDL_SCANCODE_2), seconds(0.3f);
+    check(plane->m_fxActive, "Stuntplane: 2 switches the smoke on");
+    tap(SDL_SCANCODE_2), seconds(0.3f);
+    check(!plane->m_fxActive, "and off");
+    leave();
+
+    board(MODEL_HYDRA, 120.0f);
+    plane = (CPlane *)Car;
+    const int nozzle = plane->m_nSuspensionHydraulics;
+    key(SDL_SCANCODE_KP_8, true), seconds(1.0f), key(SDL_SCANCODE_KP_8, false);
+    const int up = plane->m_nSuspensionHydraulics;
+    key(SDL_SCANCODE_KP_2, true), seconds(1.0f), key(SDL_SCANCODE_KP_2, false);
+    check(up != nozzle || plane->m_nSuspensionHydraulics != up, "Hydra: numpad 8 and 2 turn the jets (%d %d %d)", nozzle, up, (int)plane->m_nSuspensionHydraulics);
+    leave();
+}
+
+static void riding()
+{
+    printf("---- passenger\n");
+    board(MODEL_INFERNUS, 21.0f, 1);
+    check(Own->m_nPedFlags.bInVehicle && Car->pDriver != Own, "in the passenger seat");
+    game::give_weapon(28, 100);
+    game::armed_weapon(28);
+    Pressed = game::KeyEdges();
+    key(SDL_SCANCODE_H, true), seconds(0.3f);
+    check(Pressed.drive_by && !Car->m_cHorn && Keys == 2, "H asks for the drive-by, no horn (%s)", key_text());
+    key(SDL_SCANCODE_H, false), frames(3);
+    check(game::local_driveby_start(), "the drive-by starts");
+    seconds(1.0f);
+    key(SDL_SCANCODE_A, true), mouse_button(SDL_BUTTON_LEFT, true), seconds(1.0f);
+    check(ammo() < 100 && Keys == 4 && Riding.lr == (uint16_t)-128, "the left button fires out of the window, the server sees the keys (%d, %s, %d)", ammo(), key_text(),
+          (int16_t)Riding.lr);
+    mouse_button(SDL_BUTTON_LEFT, false), key(SDL_SCANCODE_A, false), seconds(0.5f);
+    game::local_driveby_stop();
+    game::clear_weapons();
+    seconds(0.5f);
+    leave();
+}
+
+static int fight_command(int n)  // arahan terakhir task lawan selepas n frame, -1 = tiada
+{
+    frames(n);
+    const CTaskSimpleFight *fight = mind()->GetTaskFighting();
+    return fight ? fight->m_nLastCommand : -1;
+}
+static void fists()
+{
+    printf("---- fists\n");
+    game::clear_weapons();
+    seconds(0.5f);
+    mouse_button(SDL_BUTTON_LEFT, true);
+    int command = fight_command(5);
+    check(command == MCOMMAND_ATTACK_1 && Keys == 4, "the left button punches (command %d, %s)", command, key_text());
+    mouse_button(SDL_BUTTON_LEFT, false), seconds(4.0f);
+    mouse_button(SDL_BUTTON_RIGHT, true), seconds(0.7f);
+    check(!aims() && Keys == 128, "the right button: nobody near to aim at, only the key is sent, like PC (mode %d, %s)", cam().Mode, key_text());
+    key(SDL_SCANCODE_F, true);
+    command = fight_command(5);
+    check(command == MCOMMAND_ATTACK_2 && Keys == (128 | 16), "F with it: the second attack (command %d, %s)", command, key_text());
+    key(SDL_SCANCODE_F, false), seconds(3.0f);
+    key(SDL_SCANCODE_LSHIFT, true);
+    command = fight_command(60);
+    check(command == MCOMMAND_BLOCK && Keys == (128 | 32), "SHIFT with it: blocks (command %d, %s)", command, key_text());
+    key(SDL_SCANCODE_LSHIFT, false), mouse_button(SDL_BUTTON_RIGHT, false), seconds(3.0f);
+    check(!aims() && !mind()->GetTaskFighting(), "let go: the fists go down");
+}
+
+static void jetpack()
+{
+    printf("---- jetpack\n");
+    game::special_start(game::LocalPed, 2);
+    seconds(0.1f);
+    if (CTaskSimpleJetPack *t = mind()->GetTaskJetPack())  // model ujian tiada bentuk
+        t->m_pJetPackClump = new_clump();
+    seconds(1.0f);
+    check(mind()->GetTaskJetPack() != NULL, "SetPlayerSpecialAction: a jetpack");
+    const float ground = Own->GetPosition().z;
+    key(SDL_SCANCODE_SPACE, true), seconds(1.5f);
+    const float high = Own->GetPosition().z;
+    check(high > ground + 1.0f && Keys == 8, "SPACE rises (%.1f m, %s)", high - ground, key_text());
+    key(SDL_SCANCODE_SPACE, false);
+    key(SDL_SCANCODE_F, true), frames(3);
+    check(Keys == 0, "F is not sent with a jetpack, like PC (%s)", key_text());
+    key(SDL_SCANCODE_F, false);
+    key(SDL_SCANCODE_LSHIFT, true), seconds(6.0f);
+    check(Own->GetPosition().z < ground + 0.3f, "SHIFT comes down (%.1f m)", Own->GetPosition().z - ground);
+    key(SDL_SCANCODE_LSHIFT, false), seconds(1.0f);
+    tap(SDL_SCANCODE_F), seconds(1.0f);
+    check(!mind()->GetTaskJetPack(), "F on the ground takes it off");
+    game::special_stop(game::LocalPed, 2);
+    seconds(1.0f);
+}
+
+// PLAYER_PARACHUTE versi telefon membaca butang skrin 0A52 / 0A53 (CTouchInterface), setiap frame
+static void parachute()
+{
+    typedef CTouchInterface T;
+    printf("---- parachute (GTA's own script reads its touch button)\n");
+    int opened = 0;
+    auto script = [&](int n) {
+        while (n-- > 0)
+        {
+            frame();
+            opened += T::IsReleased(T::WIDGET_PARACHUTE, NULL, 2);
+        }
+    };
+    script(20);
+    check(opened == 0 && touch_buttons() == 0, "falling: no button on the screen, nothing opens by itself (%d, %d)", opened, touch_buttons());
+    mouse_button(SDL_BUTTON_LEFT, true), script(5), mouse_button(SDL_BUTTON_LEFT, false), script(5);
+    check(opened == 1, "the left button opens it once (%d)", opened);
+}
+
+static void watching()
+{
+    printf("---- spectating\n");
+    game::SpectatorInput in;
+    auto watch = [&](int n) {
+        while (n-- > 0)
+        {
+            game::spectate_frame(true);
+            game::spectator_input(in);
+            frame();  // pintu mc_samp_camera_process dalam TheCamera.Process
+            game::spectate_after_process();
+        }
+    };
+    watch(30);
+    const float from = yaw();
+    mouse_move(80, 0), watch(1);
+    check(std::fabs(turned(from)) > 0.1f, "the mouse turns the spectator's camera (%.1f degrees)", turned(from) * 57.3f);
+    key(SDL_SCANCODE_W, true), key(SDL_SCANCODE_D, true), key(SDL_SCANCODE_SPACE, true), watch(10);
+    check(in.ud == -128 && in.lr == 128 && in.keys == 8, "W, D and SPACE for the server (%d %d %u)", in.ud, in.lr, in.keys);
+    key(SDL_SCANCODE_W, false), key(SDL_SCANCODE_D, false), key(SDL_SCANCODE_SPACE, false);
+    mouse_button(SDL_BUTTON_LEFT, true), watch(10);
+    check(in.keys == 4 && in.ud == 0, "the left button is KEY_FIRE (%u)", in.keys);
+    mouse_button(SDL_BUTTON_LEFT, false), watch(3);
+    game::spectate_end();
+    seconds(0.5f);
+}
+
+static void pad_button(SDL_GameControllerButton b, bool down)
+{
+    PadButton[b] = down;
+}
+static void gamepad()
+{
+    printf("---- gamepad\n");
+    Own->SetPosition(CVector(1044.3f, 1043.7f, 21.0f));
+    Controllers[0] = (SDL_GameController *)&PadButton;
+    seconds(0.5f);
+    check(CHID::GetInputType() == HID_INPUT_TYPE_KEYBOARD, "plugged in, not used yet: still the keyboard");
+    pad_button(SDL_CONTROLLER_BUTTON_A, true), frames(3);
+    check(CHID::GetInputType() == HID_INPUT_TYPE_JOYPAD, "its first button switches to the gamepad");
+    pad_button(SDL_CONTROLLER_BUTTON_A, false), seconds(1.0f);
+    check(touch_buttons() == 0 && Captured, "no touch button, no mouse pointer (%d)", touch_buttons());
+    const CVector from = Own->GetPosition();
+    PadAxis[SDL_CONTROLLER_AXIS_LEFTY] = -1.0f, seconds(1.5f);
+    check(dist(from, Own->GetPosition()) > 3.0f && (int16_t)Foot.ud < -100, "the left stick runs (%.1f m, %d)", dist(from, Own->GetPosition()), (int16_t)Foot.ud);
+    pad_button(SDL_CONTROLLER_BUTTON_A, true), seconds(1.0f);
+    check(Own->GetMoveState() == PEDMOVE_SPRINT && Keys == 8, "A sprints (%s)", key_text());
+    pad_button(SDL_CONTROLLER_BUTTON_A, false), PadAxis[SDL_CONTROLLER_AXIS_LEFTY] = 0.0f, seconds(1.0f);
+    const struct
+    {
+        SDL_GameControllerButton button;
+        uint16_t keys;
+        uint8_t extra;
+        const char *name;
+    } all[] = {
+        {SDL_CONTROLLER_BUTTON_DPAD_RIGHT, 0, 1, "arrow right: KEY_YES"},     {SDL_CONTROLLER_BUTTON_DPAD_LEFT, 0, 2, "arrow left: KEY_NO"},
+        {SDL_CONTROLLER_BUTTON_DPAD_DOWN, 0, 3, "arrow down: KEY_CTRL_BACK"}, {SDL_CONTROLLER_BUTTON_RIGHTSTICK, 512, 0, "R3: KEY_SUBMISSION"},
+        {SDL_CONTROLLER_BUTTON_Y, 16, 0, "Y: KEY_SECONDARY_ATTACK"},
+    };
+    for (const auto &k : all)
+    {
+        pad_button(k.button, true), seconds(0.5f);
+        const uint16_t keys = Keys;
+        const uint8_t extra = Extra;
+        pad_button(k.button, false), frames(5);
+        check(keys == k.keys && extra == k.extra && Keys == 0 && Extra == 0, "%s as long as it is held (%u %u)", k.name, keys, extra);
+    }
+    Pressed = game::KeyEdges();
+    pad_button(SDL_CONTROLLER_BUTTON_Y, true), frames(5), pad_button(SDL_CONTROLLER_BUTTON_Y, false), frames(5);
+    check(Pressed.stop && !Pressed.passenger, "Y ends a dance, a call, a drink");
+    Pressed = game::KeyEdges();
+    pad_button(SDL_CONTROLLER_BUTTON_DPAD_UP, true), frames(5), pad_button(SDL_CONTROLLER_BUTTON_DPAD_UP, false), frames(5);
+    check(!Pressed.stop && Pressed.passenger, "arrow up gets in as a passenger");
+
+    board(MODEL_INFERNUS);
+    const struct
+    {
+        int button, axis;
+        uint16_t keys;
+        const char *name;
+    } drive[] = {
+        {SDL_CONTROLLER_BUTTON_A, -1, 8, "A accelerates"},          {SDL_CONTROLLER_BUTTON_X, -1, 32, "X brakes"},
+        {SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, -1, 128 | 32 | 8, "R1 is the handbrake (standing: the wheels spin)"}, {SDL_CONTROLLER_BUTTON_LEFTSTICK, -1, 2, "L3 is the horn"},
+        {SDL_CONTROLLER_BUTTON_B, -1, 4, "B fires"},                {-1, SDL_CONTROLLER_AXIS_TRIGGERLEFT, 256, "L2 looks left"},
+        {-1, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, 64, "R2 looks right"}, {SDL_CONTROLLER_BUTTON_RIGHTSTICK, -1, 512, "R3 is KEY_SUBMISSION"},
+    };
+    for (const auto &d : drive)
+    {
+        if (d.axis >= 0)
+            PadAxis[d.axis] = 1.0f;
+        else
+            PadButton[d.button] = true;
+        seconds(0.5f);
+        const uint16_t keys = Keys;
+        if (d.axis >= 0)
+            PadAxis[d.axis] = 0.0f;
+        else
+            PadButton[d.button] = false;
+        seconds(0.3f);
+        check(keys == d.keys && Keys == 0, "%s as long as it is held (%u, then %u)", d.name, keys, Keys);
+    }
+    leave();
+    tap(SDL_SCANCODE_W);
+    check(CHID::GetInputType() == HID_INPUT_TYPE_KEYBOARD, "a key on the keyboard: the keyboard again");
+    pad_button(SDL_CONTROLLER_BUTTON_B, true), frames(3), pad_button(SDL_CONTROLLER_BUTTON_B, false), frames(3);
+    check(CHID::GetInputType() == HID_INPUT_TYPE_JOYPAD, "a button on the gamepad: the gamepad again");
+    Controllers[0] = NULL, frames(5);
+    check(CHID::GetInputType() == HID_INPUT_TYPE_KEYBOARD, "unplugged: the keyboard");
+}
+
+int main()
+{
+    setvbuf(stdout, NULL, _IONBF, 0);
+    LogShown = getenv("MC_LOG") != NULL;
+    RsGlobal.screenWidth = windowSize[0], RsGlobal.screenHeight = windowSize[1];
+    // osw.cpp main
+    ControlsManager.MakeControllerActionsBlank();
+    ControlsManager.InitDefaultControlConfiguration();
+    ControlsManager.InitDefaultControlConfigMouse(MousePointerStateHelper.GetMouseSetUp(), false);
+    ControlsManager.InitDefaultControlConfigJoyPad(32);
+    MobileSettings::Initialize();
+    CTouchInterface::m_nMaxTouches = 2;
+    CTouchInterface::CreateAll();
+
+    // animasi ujian semuanya 1 saat; yang ni sependek dalam data, kalau tidak dia mula berlari dan berhenti lambat
+    for (int id : {ANIM_STD_STARTWALK, ANIM_STD_RUNSTOP1, ANIM_STD_RUNSTOP2})
+        AnimSeconds[std::to_string(ANIM_STD_PED) + ":" + std::to_string(id)] = 0.3f;
+    start_game();
+    start_vehicles();
+    start_weapons();
+    CObjectData::ms_aObjectInfo[0].m_fMass = 99999.0f;
+    for (int i = 0; i < 20; ++i)
+        for (int j = 0; j < 20; ++j)
+            make_floor(860.0f + 20.0f * i, 860.0f + 20.0f * j, 20.0f);
+    for (int item : {330, 342, 343, 344, 345, 354, 370, 1484, 1485, 1486, 1543, 1544, 1546, 1665, 1950, 2912, 3027, 3044, 3131})  // jetpack, payung, botol, ...
+        if (!CModelInfo::GetModelInfo(item))
+        {
+            CModelInfo::AddAtomicModel(item)->SetColModel(&CModelInfo::GetModelInfo(WeaponModel)->GetColModel(), false);
+            CStreaming::ms_aInfoForModel[item].SetStatus(STRINFO_LOADED);
+        }
+    CPlayerPed::SetupPlayerPed(0);
+    Own = CWorld::Players[0].pPed;
+    me()->SetInitialState(false);  // CREATE_PLAYER
+    Own->GetPedIntelligence()->AddTaskDefault(new CTaskSimplePlayerOnFoot(), false);
+    Own->SetPosition(CVector(1044.3f, 1043.7f, 21.0f));  // bukan di sempadan dua petak: garis kaki GTA tak kena apa-apa
+    Own->m_nHealth = 100.0f;
+    CGameLogic::GameState = CGameLogic::GAMESTATE_PLAYING;
+    TheCamera.SetCameraDirectlyBehindForFollowPed_CamOnAString();
+    walking();
+    looking();
+    aiming();
+    server_keys();
+    fists();
+    jetpack();
+    parachute();
+    watching();
+    kinds();
+    driving();
+    siren();
+    bikes();
+    special();
+    hydraulics();
+    flying();
+    riding();
+    gamepad();
+    printf("pc_controls_check: %d failed\n", Failed);
+    return Failed != 0;
+}

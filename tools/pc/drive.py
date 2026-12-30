@@ -5,7 +5,8 @@
 
 Muat turun data dengan malaycity.exe --download, kemudian tekan papan kekunci dan tetikus sebenar (SendInput) dalam tetingkap game:
   offline  GTA tanpa server: menu utama, Start Game, langkau cutscene, jalan, lompat, pandang dengan tetikus, menu jeda, tutup
-  samp     masuk server open.mp di mesin yang sama (perlu --server)
+  samp     masuk server open.mp di mesin yang sama (perlu --server), kemudian semua kekunci kawalan PC (fasa P2): apa yang server nampak
+           (source/samp/test/mc_keys.pwn, arahan lewat RCON) dan apa yang pemain, kenderaan dan kamera buat
   screen   seluruh skrin (tanpa --window)
 --skip = nama fail besar yang tak dimuat turun (ujian awal; GTA tahan bila fail suara dan cutscene tiada). Setiap langkah: baris PASS / FAIL,
 gambar kecil dalam log (PICTURE nama base64), dan log game di hujung, sebab artifact tak selalu boleh dimuat turun.
@@ -19,6 +20,8 @@ import io
 import json
 import pathlib
 import re
+import socket
+import struct
 import subprocess
 import sys
 import threading
@@ -75,8 +78,11 @@ class Input(ctypes.Structure):
     _fields_ = [("type", win.DWORD), ("any", Any)]
 
 
-KEYS = {"esc": 0x01, "1": 0x02, "2": 0x03, "tab": 0x0F, "q": 0x10, "w": 0x11, "e": 0x12, "r": 0x13, "enter": 0x1C, "a": 0x1E, "s": 0x1F,
-        "d": 0x20, "f": 0x21, "lshift": 0x2A, "c": 0x2E, "v": 0x2F, "space": 0x39}
+KEYS = {"esc": 0x01, "1": 0x02, "2": 0x03, "tab": 0x0F, "q": 0x10, "w": 0x11, "e": 0x12, "r": 0x13, "y": 0x15, "enter": 0x1C, "lctrl": 0x1D,
+        "a": 0x1E, "s": 0x1F, "d": 0x20, "f": 0x21, "g": 0x22, "h": 0x23, "lshift": 0x2A, "c": 0x2E, "v": 0x2F, "n": 0x31, "lalt": 0x38,
+        "space": 0x39, "capslock": 0x3A, "num8": 0x48, "num4": 0x4B, "num6": 0x4D, "num2": 0x50,
+        "up": 0x148, "left": 0x14B, "right": 0x14D, "down": 0x150}  # 0x100 = kekunci lanjutan (anak panah, bukan papan angka)
+BUTTONS = {"mouse left": (2, 4), "mouse right": (8, 16), "mouse middle": (32, 64)}
 
 
 def send(i):
@@ -85,7 +91,9 @@ def send(i):
 
 
 def key(name, down):
-    send(Input(type=1, key=KeyInput(0, KEYS[name], 8 | (0 if down else 2), 0, 0)))
+    if name in BUTTONS:
+        return mouse_button(BUTTONS[name][0 if down else 1])
+    send(Input(type=1, key=KeyInput(0, KEYS[name] & 0xFF, 8 | (0 if down else 2) | (KEYS[name] >> 8), 0, 0)))
 
 
 def press(name, seconds=0.12):
@@ -105,6 +113,12 @@ def hold(names, seconds):
 
 def mouse_button(flags):
     send(Input(type=0, mouse=MouseInput(0, 0, 0, flags, 0, 0)))
+
+
+def wheel(steps):
+    for _ in range(abs(steps)):
+        send(Input(type=0, mouse=MouseInput(0, 0, (120 if steps > 0 else -120) & 0xFFFFFFFF, 0x800, 0, 0)))
+        time.sleep(0.25)
 
 
 def look(dx, dy, steps=20):
@@ -328,9 +342,9 @@ def walk(game, prefix):
     time.sleep(1.5)
     after = game.picture(f"{prefix}_look_after")
     check(changed(before, after) > 8, "the mouse turns the camera", f"{changed(before, after):.1f}")
-    for number, (keys, seconds) in enumerate(((["w", "lshift"], 8), (["w", "d"], 5), (["w", "lshift"], 8))):
+    for number, (keys, seconds) in enumerate(((["w", "space"], 8), (["w", "d"], 5), (["w", "space"], 8))):
         hold(keys, seconds)
-        press("space")
+        press("lshift")
         time.sleep(1)
         look(400 if number % 2 else -500, 30)
         game.picture(f"{prefix}_run_{number}")
@@ -423,14 +437,48 @@ def screen(data):
     game.report("whole screen")
 
 
-def samp(data):
-    folder = pathlib.Path(option("--server")).resolve() / "Server"
-    out = open(PICTURES / "server.log", "wb")
-    server = subprocess.Popen([str(folder / "omp-server.exe")], cwd=folder, stdin=subprocess.DEVNULL, stdout=out, stderr=out)
+class Server:
+    """open.mp dari zip server ujian (tools/test_server). Lognya = apa yang pemain lain dan skrip server nampak."""
+    def __init__(self):
+        folder = pathlib.Path(option("--server")).resolve() / "Server"
+        self.file = PICTURES / "server.log"
+        out = open(self.file, "wb")
+        self.process = subprocess.Popen([str(folder / "omp-server.exe")], cwd=folder, stdin=subprocess.DEVNULL, stdout=out, stderr=out)
 
-    def server_log():
-        return (PICTURES / "server.log").read_text(encoding="cp1252", errors="replace")
-    if not check(wait(lambda: "Legacy Network started" in server_log(), 40), "the open.mp server starts", server_log()[-800:]):
+    def log(self):
+        return self.file.read_text(encoding="cp1252", errors="replace")
+
+    def says(self, text, seconds, after=0):
+        return wait(lambda: text in self.log()[after:], seconds)
+
+    def rcon(self, command):
+        password, body = b"mcrcon4", command.encode()
+        if command.startswith("keys"):
+            body += b"\0"  # open.mp beri teks RCON kepada OnRconCommand tanpa penamat
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.sendto(b"SAMP" + bytes([127, 0, 0, 1]) + struct.pack("<H", 7777) + b"x" + struct.pack("<H", len(password)) + password +
+                     struct.pack("<H", len(body)) + body, ("127.0.0.1", 7777))
+
+    def order(self, words, answer, seconds=12):
+        """Arahan mc_keys.pwn untuk pemain ujian; tunggu jawapannya dalam log."""
+        at = len(self.log())
+        self.rcon("keys Pc_Test " + words)
+        return self.says(answer, seconds, at)
+
+    def where(self):
+        """Tempat, laju dan keadaan pemain di server; {} = tiada jawapan."""
+        at = len(self.log())
+        if not self.order("where", "] Pc_Test at "):
+            return {}
+        line = re.search(r"Pc_Test at (\S+) (\S+) (\S+) angle (\S+) speed (\S+) state (\d+) vehicle (\d+) seat (\S+) health (\S+) weapon (\d+) ammo (\d+)",
+                         self.log()[at:])
+        names = "x y z angle speed state vehicle seat health weapon ammo".split()
+        return dict(zip(names, (float(v) for v in line.groups()))) if line else {}
+
+
+def samp(data):
+    server = Server()
+    if not check(server.says("Legacy Network started", 40), "the open.mp server starts", server.log()[-800:]):
         return
     game = Game("--server", "127.0.0.1:7777", "--window", "960x540", "--name", "Pc_Test", data=data)
     joined = game.line(r"network: .* -> connected", 420)
@@ -439,17 +487,220 @@ def samp(data):
         game.focus()
         time.sleep(15)
         game.picture("20_class_selection")
-        check(wait(lambda: "OnPlayerRequestClass" in server_log(), 20), "the server asks for a class")
-        time.sleep(20)
-        game.picture("21_class_selection_later")
+        check(server.says("OnPlayerRequestClass", 20), "the server asks for a class")
         say(game.status())
+        controls(game, server)
         check(game.alive(), "the game keeps running on the server")
+        say(game.status())
         game.close("on a server")
     game.stop()
     game.report("on a server")
     print("======== server")
-    print("\n".join(server_log().splitlines()[-60:]), flush=True)
-    server.kill()
+    print("\n".join(server.log().splitlines()[-400:]), flush=True)
+    server.process.kill()
+
+
+def sees(server, name, keys, expected, seconds=1.3):
+    """Tahan kekunci: server mesti nampak kekunci SA-MP tu sahaja, selama ia ditahan, dan ia hilang bila dilepas."""
+    at = len(server.log())
+    for k in keys:
+        key(k, True)
+    time.sleep(seconds)
+    for k in reversed(keys):
+        key(k, False)
+    time.sleep(0.7)
+    new = server.log()[at:]
+    down = sorted(set(re.findall(r"Pc_Test down (\w+)", new)))
+    held = {k: int(ms) for k, ms in re.findall(r"Pc_Test up (\w+) after (\d+) ms", new)}
+    good = down == sorted(expected) and sorted(held) == down and all(ms > seconds * 600 for ms in held.values())
+    check(good, f"the server sees {name}: {' + '.join(expected)} as long as it is held", f"down {down}, held {held}")
+
+
+def controls(game, server):
+    """Fasa P2: papan kekunci dan tetikus macam GTA SA PC."""
+    if not check(server.order("start", "spawned on the field", 30), "the server spawns the player on the airfield"):
+        return
+    server.order("field", "on the field")
+    time.sleep(12)  # peta dimuat
+    game.focus()
+    before = game.picture("40_on_foot")
+    say(str(server.where()))
+
+    say("-------- keys on foot")
+    for name, keys, expected in (
+            ("W", ["w"], ["UP"]), ("A", ["a"], ["LEFT"]), ("S", ["s"], ["DOWN"]), ("D", ["d"], ["RIGHT"]),
+            ("arrow up", ["up"], ["UP"]), ("arrow left", ["left"], ["LEFT"]), ("arrow down", ["down"], ["DOWN"]), ("arrow right", ["right"], ["RIGHT"]),
+            ("left ALT", ["lalt"], ["WALK"]), ("SPACE", ["space"], ["SPRINT"]), ("left SHIFT", ["lshift"], ["JUMP"]), ("F", ["f"], ["SECONDARY_ATTACK"]),
+            ("ENTER", ["enter"], ["SECONDARY_ATTACK"]), ("TAB", ["tab"], ["ACTION"]), ("C", ["c"], ["CROUCH"]), ("C again", ["c"], ["CROUCH"]),
+            ("Y", ["y"], ["YES"]), ("N", ["n"], ["NO"]), ("H", ["h"], ["CTRL_BACK"]), ("numpad 4", ["num4"], ["ANALOG_LEFT"]),
+            ("numpad 6", ["num6"], ["ANALOG_RIGHT"]), ("the left mouse button", ["mouse left"], ["FIRE"]),
+            ("the right mouse button", ["mouse right"], ["HANDBRAKE"]), ("the middle mouse button", ["mouse middle"], ["SUBMISSION"]),
+            ("W + left ALT", ["w", "lalt"], ["UP", "WALK"]), ("W + SPACE", ["w", "space"], ["SPRINT", "UP"])):
+        sees(server, name, keys, expected)
+
+    say("-------- walking, running, sprinting")
+    speeds = []
+    for keys in (["w", "lalt"], ["w"], ["w", "space"]):
+        server.order("field", "on the field")
+        time.sleep(3)
+        for k in keys:
+            key(k, True)
+        time.sleep(2)
+        a, begin = server.where(), time.time()
+        time.sleep(3)
+        b, end = server.where(), time.time()
+        for k in keys:
+            key(k, False)
+        speeds.append(((a["x"] - b["x"]) ** 2 + (a["y"] - b["y"]) ** 2) ** 0.5 / (end - begin) if a and b else 0)
+        time.sleep(1)
+    check(0.3 < speeds[0] < speeds[1] * 0.7 and speeds[1] < speeds[2] * 0.95, "left ALT walks, W runs, SPACE sprints (%.1f, %.1f, %.1f m/s)" % tuple(speeds))
+    for _ in range(7):
+        press("lshift", 0.06)
+    time.sleep(1.5)
+    check(user32.GetForegroundWindow() == game.window, "SHIFT seven times: Windows opens no Sticky Keys window")
+
+    say("-------- aiming")
+    server.order("field", "on the field")
+    server.order("gun 24", "a weapon")
+    time.sleep(3)
+    before = game.picture("41_gun")
+    key("mouse right", True)
+    time.sleep(2)
+    aimed = game.picture("41_gun_aimed")
+    check(changed(before, aimed) > 4, "the right button aims: the camera moves behind the shoulder", f"{changed(before, aimed):.1f}")
+    look(150, 0)
+    time.sleep(0.5)
+    turned = game.picture("41_gun_turned")
+    check(changed(aimed, turned) > 4, "the mouse turns the aim", f"{changed(aimed, turned):.1f}")
+    loaded = server.where().get("ammo", 0)
+    sees(server, "the left button while aiming", ["mouse left"], ["FIRE"], 2)
+    left = server.where().get("ammo", loaded)
+    check(left < loaded, "the left button fires (%d of %d bullets left)" % (left, loaded))
+    key("mouse right", False)
+    time.sleep(2)
+    after = game.picture("41_gun_down")
+    check(changed(turned, after) > 4, "let go: the gun goes down", f"{changed(turned, after):.1f}")
+    server.order("gun 34", "a weapon")
+    time.sleep(2)
+    key("mouse right", True)
+    time.sleep(2)
+    scope = game.picture("42_scope")
+    wheel(5)
+    time.sleep(1)
+    near = game.picture("42_scope_near")
+    key("mouse right", False)
+    time.sleep(2)
+    after = game.picture("42_scope_closed")
+    check(changed(scope, near) > 3 and changed(near, after) > 10, "sniper: the scope opens, the wheel zooms, let go closes it",
+          f"{changed(scope, near):.1f}, {changed(near, after):.1f}")
+
+    say("-------- a car")
+    server.order("field", "on the field")
+    server.order("car 411", "is here")
+    time.sleep(5)
+    at = len(server.log())
+    press("f", 0.25)
+    if not check(server.says("Pc_Test state 2 ", 25, at), "F gets in as the driver"):
+        server.order("drive 411", "is here")
+    time.sleep(4)
+    game.picture("50_car")
+    for name, keys, expected in (
+            ("S", ["s"], ["JUMP"]), ("SPACE", ["space"], ["HANDBRAKE"]), ("A", ["a"], ["LEFT"]), ("arrow right", ["right"], ["RIGHT"]), ("H", ["h"], ["CROUCH"]),
+            ("CAPS LOCK", ["capslock"], ["CROUCH"]), ("Q", ["q"], ["LOOK_LEFT"]), ("E", ["e"], ["LOOK_RIGHT"]), ("left CTRL", ["lctrl"], ["ACTION"]),
+            ("left ALT", ["lalt"], ["FIRE"]), ("the left mouse button", ["mouse left"], ["FIRE"]), ("2", ["2"], ["SUBMISSION"]),
+            ("numpad 8", ["num8"], ["ANALOG_UP"]), ("numpad 2", ["num2"], ["ANALOG_DOWN"]), ("numpad 4", ["num4"], ["ANALOG_LEFT"]),
+            ("numpad 6", ["num6"], ["ANALOG_RIGHT"]), ("Y", ["y"], ["YES"]), ("N", ["n"], ["NO"]), ("W", ["w"], ["SPRINT"])):
+        sees(server, name + " in a car", keys, expected)
+    server.order("drive 411", "is here")
+    time.sleep(4)
+    a = server.where()
+    key("w", True)
+    time.sleep(5)
+    b = server.where()
+    game.picture("50_car_fast")
+    key("w", False)
+    key("s", True)
+    time.sleep(6)
+    c = server.where()
+    key("s", False)
+    check(a and b and c and b["speed"] > 8 and a["x"] - b["x"] > 5, "W drives forward (%.0f m/s)" % b.get("speed", 0), f"{a} {b}")
+    check(c and c["speed"] < b.get("speed", 0), "S brakes (%.0f m/s)" % c.get("speed", 0))
+    look(-700, 60)
+    time.sleep(0.4)
+    game.picture("50_car_look")
+    pictures = []
+    for number in range(5):
+        press("v", 0.25)
+        time.sleep(1.5)
+        pictures.append(game.picture(f"51_camera_{number}", 320))
+    check(all(changed(x, y) > 3 for x, y in zip(pictures, pictures[1:])), "V changes the camera every time", str([round(changed(x, y)) for x, y in zip(pictures, pictures[1:])]))
+    at = len(server.log())
+    press("enter", 0.25)
+    check(server.says("Pc_Test state 1 ", 20, at), "ENTER gets out")
+    time.sleep(3)
+    server.order("field", "on the field")
+    server.order("car 411", "is here")
+    time.sleep(4)
+    at = len(server.log())
+    press("g", 0.25)
+    check(server.says("Pc_Test state 3 ", 25, at), "G gets in as a passenger")
+    time.sleep(3)
+    game.picture("52_passenger")
+
+    say("-------- other vehicles")
+    server.order("drive 522", "is here")
+    time.sleep(4)
+    key("w", True)
+    time.sleep(2)
+    key("down", True)
+    time.sleep(1.5)
+    game.picture("53_motorbike")
+    check(server.where().get("speed", 0) > 4, "NRG-500: W drives, arrow down leans back")
+    key("down", False)
+    key("w", False)
+    server.order("drive 596", "is here")
+    time.sleep(4)
+    at = len(server.log())
+    press("h", 0.15)
+    on = server.says("Pc_Test siren on", 5, at)
+    press("h", 0.15)
+    check(on and server.says("Pc_Test siren off", 5, at), "police car: H switches the siren on and off")
+    server.order("drive 530", "is here")
+    time.sleep(4)
+    before = game.picture("54_forklift")
+    sees(server, "numpad 8 in a forklift", ["num8"], ["ANALOG_UP"], 4)
+    after = game.picture("54_forklift_up")
+    check(changed(before, after) > 0.3, "the fork goes up", f"{changed(before, after):.2f}")
+    server.order("drive 497", "is here")
+    time.sleep(4)
+    a = server.where()
+    key("w", True)
+    wait(lambda: server.where().get("z", 0) > a.get("z", 0) + 15, 45, 2)
+    b = server.where()
+    key("up", True)
+    time.sleep(4)
+    c = server.where()
+    game.picture("55_helicopter")
+    key("up", False)
+    key("w", False)
+    check(a and b and b["z"] > a["z"] + 5, "helicopter: W climbs (%.0f m)" % (b.get("z", 0) - a.get("z", 0)))
+    check(b and c and ((b["x"] - c["x"]) ** 2 + (b["y"] - c["y"]) ** 2) ** 0.5 > 3, "arrow up flies forward", f"{b} {c}")
+    server.order("drive 513", "is here")
+    time.sleep(4)
+    a = server.where()
+    key("w", True)
+    wait(lambda: server.where().get("speed", 0) > 28, 25, 1)
+    key("down", True)
+    time.sleep(4)
+    key("down", False)
+    press("2", 0.3)
+    time.sleep(1.5)
+    b = server.where()
+    game.picture("56_aeroplane")
+    key("w", False)
+    check(a and b and b["z"] > a["z"] + 4, "aeroplane: W and arrow down take off (%.0f m)" % (b.get("z", 0) - a.get("z", 0)), f"{a} {b}")
+    server.order("field", "on the field")
+    time.sleep(3)
 
 
 def main():

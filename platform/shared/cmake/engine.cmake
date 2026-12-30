@@ -8,6 +8,7 @@
 #   MC_PLATFORM_FLAGS        flag tambahan untuk semua unit GTA + lapisan OS wrapper
 #   MC_PLATFORM_DEFINES      makro tambahan untuk semua unit GTA + lapisan OS wrapper
 #   MC_PLATFORM_OWN_FLAGS    flag tambahan untuk kod kita + RakNet sahaja (PC: fungsi POSIX yang Windows tiada)
+#   MC_PC_CONTROLS           ON = papan kekunci + tetikus macam GTA SA PC (source/controls). Telefon: tiada
 #   SDL_*                    pilihan SDL2 platform (contoh SDL_HIDAPI)
 # Fail ni beri:
 #   GAME_INCLUDES GAME_FLAGS GAME_DEFINES, GAME DOORS SHARED MC_SAMP MC_UI OALSOFT
@@ -20,6 +21,7 @@ set(DOORS ${REPO}/source/doors)
 set(SHARED ${REPO}/platform/shared)  # kod platform yang dikongsi (bunyi, cache muat, OS wrapper, indeks fail)
 set(MC_SAMP ${REPO}/source/samp)  # client SA-MP
 set(MC_UI ${REPO}/source/ui)  # UI HTML: launcher + mcui
+set(MC_CONTROLS ${REPO}/source/controls)  # kawalan PC
 if(NOT EXISTS ${GAME}/config/units-arm64.csv)
   message(FATAL_ERROR "GTA source missing at ${GAME}: run git submodule update --init")
 endif()
@@ -60,7 +62,7 @@ set(GAME_FLAGS
   $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>
   $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>
   ${MC_PLATFORM_FLAGS})
-set(GAME_DEFINES PNG_ARM_NEON_OPT=0 ${MC_PLATFORM_DEFINES})
+set(GAME_DEFINES PNG_ARM_NEON_OPT=0 ${MC_PLATFORM_DEFINES} $<$<BOOL:${MC_PC_CONTROLS}>:MC_PC_CONTROLS>)
 
 # Semua bahagian ialah pustaka OBJECT dan dipaut terus ke app (macam port Linux, dan macam libGTASA.so yang paut setiap
 # objek): tiada arkib statik, jadi pemula statik setiap unit ikut serta walaupun tiada siapa rujuk unitnya.
@@ -151,6 +153,15 @@ target_include_directories(mc_samp PRIVATE ${GAME_INCLUDES} ${MC_SAMP}/include $
 target_compile_definitions(mc_samp PRIVATE ${GAME_DEFINES})
 target_compile_options(mc_samp PRIVATE ${GAME_FLAGS} ${MC_PLATFORM_OWN_FLAGS})
 
+# Kawalan PC (source/controls): dipanggil oleh pintu CPad, kamera, senjata dan kenderaan. Header GTA dipakai, flag sama dengan game
+if(MC_PC_CONTROLS)
+  file(GLOB MC_CONTROLS_SOURCES CONFIGURE_DEPENDS ${MC_CONTROLS}/*.cpp)
+  add_library(mc_controls OBJECT ${MC_CONTROLS_SOURCES})
+  target_include_directories(mc_controls PRIVATE ${GAME_INCLUDES} ${DOORS})
+  target_compile_definitions(mc_controls PRIVATE ${GAME_DEFINES})
+  target_compile_options(mc_controls PRIVATE ${GAME_FLAGS})
+endif()
+
 # Penyahkod Ogg Vorbis PlayAudioStream (S17b, source/samp/vendor/xiph: libogg + libvorbis Xiph tak diubah, satu unit C).
 # MP3 = dr_mp3 (header dalam source/samp/core/audio_decoder.cpp).
 add_library(mc_vorbis OBJECT ${MC_SAMP}/vendor/xiph/mc_vorbis.c)
@@ -195,3 +206,6 @@ set(MC_ENGINE_OBJECTS
   $<TARGET_OBJECTS:gtasa_game> $<TARGET_OBJECTS:gtasa_thirdparty> $<TARGET_OBJECTS:openal_sdl> $<TARGET_OBJECTS:mc_shared>
   $<TARGET_OBJECTS:mc_samp> $<TARGET_OBJECTS:mc_raknet> $<TARGET_OBJECTS:mc_vorbis> $<TARGET_OBJECTS:mc_tls>
   $<TARGET_OBJECTS:mc_voice> $<TARGET_OBJECTS:mc_opus> $<TARGET_OBJECTS:mc_rnnoise>)
+if(MC_PC_CONTROLS)
+  list(APPEND MC_ENGINE_OBJECTS $<TARGET_OBJECTS:mc_controls>)
+endif()

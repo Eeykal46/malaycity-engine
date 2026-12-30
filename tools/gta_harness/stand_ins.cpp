@@ -109,6 +109,7 @@ RwReal _rwInvSqrt(const RwReal n)
     return 1.0f / std::sqrt(n);
 }
 
+#ifndef MC_PC_CONTROLS  // ujian PC: butang dan pintu GTA sebenar
 // Peraturan GTA dikekalkan: pad dimatikan = tiada sentuhan. Butang sebenar (touch.h, CreateAll) = sama dengan kod GTA
 bool CTouchInterface::IsTouched(CTouchInterface::WidgetIDs id, CVector2D *out, int frames)
 {
@@ -134,6 +135,7 @@ bool CTouchInterface::IsTouched(CTouchInterface::WidgetIDs id, CVector2D *out, i
     return (id == WIDGET_VC_SHOOT && (TouchButtons & TouchShoot)) || (id == WIDGET_ENTER_TARGETING && (TouchButtons & TouchAim)) ||
            (id == WIDGET_SPRINT && (TouchButtons & TouchSprint));
 }
+#endif
 
 extern "C" void mc_samp_log(const char *format, ...)
 {

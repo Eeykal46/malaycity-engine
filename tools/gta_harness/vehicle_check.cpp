@@ -239,6 +239,39 @@ static void own_parts()
     check(v->m_nSuspensionHydraulics == 0 && !(Keys & 2048), "button again: slow");
     leave(12);
 
+    // PC: garpu naik dan cangkuk turun dengan KEY_ANALOG_UP, terbalik dari jentolak dan rampa
+    const struct
+    {
+        int model;
+        const char *name;
+    } lifts[] = {{MODEL_FORKLIFT, "forklift, the fork goes up"}, {MODEL_TOWTRUCK, "tow truck, the hook goes down"}};
+    for (const auto &l : lifts)
+    {
+        CTouchInterface::m_pWidgets[CTouchInterface::WIDGET_AUTO_HYDRAULICS] = new PartWidget();
+        v = (CAutomobile *)spawn(14, l.model, 200.0f, 140.0f, 60.0f);
+        check(v && board(14), "I drive the %s", l.name);
+        own_frames(5);
+        PartButton = true;
+        own_frames(20);
+        const int out = v->m_nSuspensionHydraulics;
+        const uint16_t going_out = Keys;
+        PartButton = true;
+        own_frames(3);
+        check(out > 100 && (going_out & 6144) == 2048 && (Keys & 6144) == 4096 && v->m_nSuspensionHydraulics < out,
+              "button: %s (%d), KEY_ANALOG_UP is sent; button again: back, KEY_ANALOG_DOWN (%u, %u)", l.name, out, going_out, Keys);
+        leave(14);
+
+        v = (CAutomobile *)spawn(15, l.model, 200.0f, 140.0f, 60.0f);
+        driver(1, 15, 200.0f, 140.0f, 60.0f);
+        drive(1, 15, 2048, 30);
+        const int his = v->m_nSuspensionHydraulics;
+        drive(1, 15, 4096, 200);
+        check(his > 100 && v->m_nSuspensionHydraulics == 0, "another player's %s with KEY_ANALOG_UP (%d), back with KEY_ANALOG_DOWN (%d)", l.name, his,
+              (int)v->m_nSuspensionHydraulics);
+        game::remote_destroy(1);
+        game::vehicle_destroy(15);
+    }
+
     v = (CAutomobile *)spawn(13, MODEL_CEMENT, 200.0f, 120.0f, 60.0f);
     driver(1, 13, 200.0f, 120.0f, 60.0f);
     drive(1, 13, 2048, 60);
@@ -247,6 +280,32 @@ static void own_parts()
     check(v->m_nSuspensionHydraulics == 0, "released: slow again");
     game::remote_destroy(1);
     game::vehicle_destroy(13);
+}
+
+// Butang brek tangan pada kereta yang berhenti: GTA mudah alih pecut + brek serentak tanpa brek tangan, server nampak kekuncinya
+struct HeldWidget : PartWidget
+{
+    bool IsTouched(CVector2D *) override
+    {
+        return true;
+    }
+};
+static void handbrake()
+{
+    printf("---- handbrake button\n");
+    CVehicle *v = spawn(16, MODEL_INFERNUS, 200.0f, 160.0f, 60.0f);
+    check(v && board(16), "I sit in a car that stands still");
+    own_frames(3);
+    const uint16_t before = Keys;
+    CWidget *&button = CTouchInterface::m_pWidgets[CTouchInterface::WIDGET_HANDBRAKE];
+    button = new HeldWidget();
+    v->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.0f);
+    own_frames(1);
+    check(!(before & 128) && (Keys & 128), "the button is held: KEY_HANDBRAKE (keys %u, before %u)", Keys, before);
+    button = NULL;
+    own_frames(3);
+    check(!(Keys & 128), "let go: the key is gone (%u)", Keys);
+    leave(16);
 }
 
 static void smoke_and_gear()
@@ -763,6 +822,8 @@ int main()
     start_vehicles();
     CTimer::ms_fTimeStep = 50.0f / 60.0f;
     handling(MODEL_PACKER, VEHICLE_TYPE_CAR, VT_PACKER, 8000.0f, 48273.0f);
+    handling(MODEL_FORKLIFT, VEHICLE_TYPE_CAR, VT_FORKLIFT, 1000.0f, 1500.0f);
+    handling(MODEL_TOWTRUCK, VEHICLE_TYPE_CAR, VT_TOWTRUCK, 3500.0f, 12000.0f);
     handling(MODEL_ANDROM, VEHICLE_TYPE_PLANE, VT_ANDROM, 40000.0f, 500000.0f);
     handling(MODEL_CEMENT, VEHICLE_TYPE_CAR, VT_CEMENT, 5500.0f, 33187.0f);
     handling(MODEL_STUNT, VEHICLE_TYPE_PLANE, VT_STUNT, 5000.0f, 24000.0f);
@@ -781,6 +842,7 @@ int main()
     {
         moving_parts();
         own_parts();
+        handbrake();
         smoke_and_gear();
         helicopter();
         printf("---- other players' aircraft shot down\n");

@@ -31,6 +31,7 @@ set(MC_PLATFORM_FLAGS -msse2 -mfpmath=sse -mno-ms-bitfields "SHELL:-include ${CM
 # KHRONOS_STATIC: fungsi gl* dan egl* tanpa __declspec(dllimport), supaya eglGetProcAddress kita (SDL_pc.cpp) boleh menggantikan yang asal
 set(MC_PLATFORM_DEFINES EGL_NO_PLATFORM_SPECIFIC_TYPES KHRONOS_STATIC)
 set(MC_PLATFORM_OWN_FLAGS "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/mc_pc_posix.h")
+set(MC_PC_CONTROLS ON)  # papan kekunci + tetikus macam GTA SA PC
 include(${CMAKE_CURRENT_SOURCE_DIR}/../shared/cmake/engine.cmake)
 
 # rtpng.cpp: penunjuk longjmp (jmp_buf = int[] di Windows dan Darwin, long[] di Android)

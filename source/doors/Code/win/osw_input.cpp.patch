@@ -1,0 +1,10 @@
+--- a/src/Code/win/osw_input.cpp
++++ b/src/Code/win/osw_input.cpp
+@@ -3,6 +3,7 @@
+ 
+ OSKeyboardKey RsKeyToOSWKey(RsKeyCodes code)
+ {
++    if (mc_pc_key(code) >= 0) return (OSKeyboardKey)mc_pc_key(code);
+     switch (code)
+     {
+     case 'A':

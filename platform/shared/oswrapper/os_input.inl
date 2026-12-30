@@ -12,6 +12,10 @@ static SDL_GameController *Controllers[4];
 
 static OSKeyboardKey KeyFromScancode(SDL_Scancode code)
 {
+#ifdef MC_PC_CONTROLS
+    if (code == SDL_SCANCODE_F11 || code == SDL_SCANCODE_F12)
+        return KK_MAX;  // suis ujian Rockstar (CHID::CheckForInputChange): GTA terkunci dalam mod sentuhan
+#endif
     if (code >= SDL_SCANCODE_F1 && code <= SDL_SCANCODE_F12)
         return (OSKeyboardKey)(KK_F1 + (code - SDL_SCANCODE_F1));
     if (code >= SDL_SCANCODE_1 && code <= SDL_SCANCODE_9)
@@ -32,7 +36,12 @@ static OSKeyboardKey KeyFromScancode(SDL_Scancode code)
     KEY(LEFT, ARROWLEFT); KEY(RIGHT, ARROWRIGHT); KEY(KP_DIVIDE, NPDIVIDE); KEY(KP_MULTIPLY, NPMULTIPLY);
     KEY(KP_MINUS, NPMINUS); KEY(KP_7, NP7); KEY(KP_8, NP8); KEY(KP_9, NP9); KEY(KP_PLUS, PLUS); KEY(KP_4, NP4);
     KEY(KP_5, NP5); KEY(KP_6, NP6); KEY(KP_1, NP1); KEY(KP_2, NP2); KEY(KP_3, NP3); KEY(KP_0, NP0);
-    KEY(KP_PERIOD, NPPERIOD); KEY(KP_ENTER, ENTER); KEY(AC_BACK, ESCAPE);
+    KEY(KP_PERIOD, NPPERIOD); KEY(AC_BACK, ESCAPE);
+#ifdef MC_PC_CONTROLS
+    KEY(KP_ENTER, AT);  // kekunci sendiri: senjata seterusnya, bukan naik kenderaan (source/controls/pc_keys.cpp)
+#else
+    KEY(KP_ENTER, ENTER);
+#endif
 #undef KEY
     default:
         return KK_MAX;

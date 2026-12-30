@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # bash, tools/test_server/make_zip.sh, Linux: bina MALAYCITY_test_server.zip untuk Windows (START.bat satu klik): open.mp + SampVoice Plus rasmi
-# (sha256 disemak) + mc_test + mc_voice + mc_server (/menu, bot MC_Walker).
+# (sha256 disemak) + mc_test + mc_voice + mc_keys + mc_server (/menu, bot MC_Walker).
 #   tools/test_server/make_zip.sh <folder kerja baru>     -> <folder>/MALAYCITY_test_server.zip
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -34,6 +34,7 @@ compile() {  # <skrip> <folder> [takrif ...]
 compile mc_test gamemodes -d3 MC_OPENMP=1 MC_PUBLIC_RADIO=1
 compile mc_voice filterscripts MC_SIDE_SCRIPT=1
 compile mc_server filterscripts
+compile mc_keys filterscripts
 for r in walk show aim drive surf arms para low; do
   python3 "$repo/source/samp/test/npc/make_rec.py" "$S/npcmodes/recordings/mc_$r.rec" $r
 done
@@ -44,7 +45,7 @@ c = json.load(open(sys.argv[1]))
 c.update(name="MALAYCITY TEST", announce=False, max_players=20, max_bots=5, website="malaycity.com")
 c["artwork"]["enable"] = False
 c["game"].update(lag_compensation_mode=1, use_zone_names=True)
-c["pawn"].update(main_scripts=["mc_test 1"], side_scripts=["filterscripts/mc_server", "filterscripts/mc_voice"])
+c["pawn"].update(main_scripts=["mc_test 1"], side_scripts=["filterscripts/mc_server", "filterscripts/mc_voice", "filterscripts/mc_keys"])
 c["rcon"].update(enable=True, password="mcrcon4")
 c["sampvoice"] = {"port": 7778}  # UDP, tetap (lalai: nombor lain setiap kali)
 json.dump(c, open(sys.argv[2], "w"), indent=4)

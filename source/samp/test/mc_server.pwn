@@ -1,4 +1,4 @@
-// PAWN, source/samp/test/mc_server.pwn, skrip sampingan (filterscript) open.mp 1.5+ di sebelah mc_test + mc_voice: server ujian satu klik
+// PAWN, source/samp/test/mc_server.pwn, skrip sampingan (filterscript) open.mp 1.5+ di sebelah mc_test + mc_voice + mc_keys: server ujian satu klik
 // (tools/test_server). Pengkompil pawn-lang 3.10.10, include samp-stdlib.
 //   /menu  senarai semua ujian: ketik satu = arahan ujian tu dihantar bagi pihak pemain
 //   MC_Walker  NPC asli open.mp (NPC_Create): pakej Windows tiada omp-npc.exe, jadi ConnectNPC tak jalan. Rakaman + mod yang sama dengan
@@ -35,6 +35,7 @@ new Walker = NOBODY, Mode, ModeTick, Seat = -1, bool:LowNext;
 new const Tests[][][] = {
     {"/voicetest", "Voice chat, 12 steps (2 phones)"},
     {"/voicestop", "Voice chat: stop the test"},
+    {"/keys", "Keys: shows every key the server sees"},
     {"/home", "Back to Grove Street"},
     {"/bot", "Bot MC_Walker on / off"},
     {"/s2", "S2 Own player: position, skin, health, camera"},

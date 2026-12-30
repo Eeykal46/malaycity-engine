@@ -14,6 +14,9 @@ struct OnFoot;
 // Butang panel ditekan (mcui event "key", nama "alt" "f" "h" "y" "n" "2"). Kekunci dihantar sebagai ditekan selama
 // 150 ms (denyut), cukup untuk sekurang-kurangnya satu paket sync: kekunci berubah = sync dihantar terus.
 void key_press(const char *name);
+// Setiap frame bila tersambung: F, G, H papan kekunci PC / gamepad buat kerja yang sama dengan butang skrin (kekunci sync
+// sendiri datang terus dari pad: pad_keys_gta.cpp)
+void keys_process();
 // Sync on-foot pemain sendiri: kekunci panel yang masih ditekan ditambah ke kekunci + kekunci tambahan (YES / NO /
 // CTRL_BACK, 2 bit atas bait senjata, macam client lama GetAdditionalKeys).
 // KEY_CROUCH 200 ms setiap kali cangkung bertukar.

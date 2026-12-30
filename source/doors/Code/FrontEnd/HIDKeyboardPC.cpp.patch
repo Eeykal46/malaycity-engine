@@ -1,0 +1,10 @@
+--- a/src/Code/FrontEnd/HIDKeyboardPC.cpp
++++ b/src/Code/FrontEnd/HIDKeyboardPC.cpp
+@@ -11,6 +11,7 @@
+ void CHIDKeyboardPC::DoDefaultMappings()
+ {
+     m_Mappings.Clear();
++    if (const McPcKey *k = mc_pc_keys()) { for (; k->mapping >= 0; ++k) AddMapping((OSKeyboardKey)k->key, (HIDMapping)k->mapping, k->negative != 0, (MouseButtons)k->button); return; }
+ 
+     AddMapping(KK_LEFTSHIFT, HID_MAPPING_SPRINT, false, (MouseButtons)-1);
+     AddMapping(KK_W, HID_MAPPING_ACCELERATE, false, (MouseButtons)-1);

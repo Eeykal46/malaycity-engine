@@ -1,6 +1,78 @@
 --- a/src/Code/Core/Pad.cpp
 +++ b/src/Code/Core/Pad.cpp
-@@ -1087,6 +1087,7 @@
+@@ -312,6 +312,7 @@
+ CMouseControllerState CMousePointerStateHelper::GetMouseSetUp()
+ {
+     CMouseControllerState MouseStuffSupported;
++    mc_pc_mouse_buttons(&MouseStuffSupported);
+     return MouseStuffSupported;
+ }
+ 
+@@ -338,6 +339,7 @@
+     PCTempMouseControllerState.m_bMiddleButton = IsPointerDown(0, 2);
+     PCTempMouseControllerState.m_bMsFirstXButton = false;
+     PCTempMouseControllerState.m_bMsSecondXButton = false;
++    if (mc_keyboard_pad()) mc_pc_mouse_wheel(&PCTempMouseControllerState);
+     PCTempMouseControllerState.m_fWheelMoved = 0.0f;
+ 
+     OldMouseControllerState = NewMouseControllerState;
+@@ -533,6 +535,7 @@
+         vecMouseDelta = CVector2D(0.0f, 0.0f);
+         bLastLock = false;
+     }
++    if (mc_keyboard_pad()) mc_pc_mouse_moved(&vecMouseDelta.x, &vecMouseDelta.y);
+ 
+     // the DWARF's constant local (line 944): nothing in this build tests it
+     bool OkToUpdatePad = true;
+@@ -562,6 +565,7 @@
+ 
+ void CPad::ProcessWheelie(float fSpeed)
+ {
++    if (mc_keyboard_pad()) return;  // the arrow keys lean the bike
+     if ((fSpeed > 15.0f && CTouchInterface::IsDoubleTapped(CTouchInterface::WIDGET_ACCELERATE, false, 1)) ||
+         CTouchInterface::IsDoubleTapped(CTouchInterface::WIDGET_DRIVE_HYBRID, false, 1) == true)
+     {
+@@ -601,6 +605,7 @@
+ 
+ void CPad::ProcessStoppie()
+ {
++    if (mc_keyboard_pad()) return;
+     if (CTouchInterface::IsDoubleTapped(CTouchInterface::WIDGET_BRAKE, false, 1) == true)
+     {
+         bStoppie = true;
+@@ -857,6 +862,7 @@
+ // 0: not fired; 1: a drive-by button, or the car shoot button for the vehicle's gun; 2: an aircraft's gun (bAir)
+ Int16 CPad::GetCarGunFired(bool bCanShootFwd, bool bAir)
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetCarGunFired(this);
+     if (DisablePlayerControls)
+         return 0;
+     if (!bRhythm)
+@@ -941,6 +947,7 @@
+ 
+ int16 CPad::GetSteeringLeftRight()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetSteeringLeftRight(this);
+     if (DisablePlayerControls)
+         return 0;
+ 
+@@ -1017,6 +1024,7 @@
+ 
+ int16 CPad::GetSteeringUpDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetSteeringUpDown(this);
+     if (DisablePlayerControls)
+         return 0;
+ 
+@@ -1059,6 +1067,7 @@
+ 
+ int16 CPad::GetCarGunUpDown(bool bCheckHydraulics, CAutomobile *pAutomobile, float fLimit, bool bPoop)
+ {
++    if (mc_keyboard_pad() && !bRhythm) return McPcPad::GetCarGunUpDown(this, pAutomobile);
+     if (bRhythm)
+     {
+         if (CHID::MappingIsAnalog(HID_MAPPING_RHYTHM_UP) == true)
+@@ -1087,6 +1096,7 @@
              // the vehicles whose special part the hydraulics button moves: the dumper, packer, dozer, tow truck,
              // forklift and tractor
              uint32 nModelIndex = pAutomobile->GetModelIndex();
@@ -8,19 +80,554 @@
              switch (nModelIndex)
              {
              case MODEL_DUMPER:
-@@ -1541,6 +1542,7 @@
+@@ -1159,6 +1169,7 @@
+ 
+ int16 CPad::GetCarGunLeftRight(bool bCheckHydraulics, bool bPoop)
+ {
++    if (mc_keyboard_pad() && !bRhythm) return McPcPad::GetCarGunLeftRight(this);
+     if (bRhythm)
+     {
+         if (CHID::MappingIsAnalog(HID_MAPPING_RHYTHM_LEFT) == true)
+@@ -1238,6 +1249,7 @@
+ 
+ int16 CPad::GetPedWalkLeftRight()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetPedWalkLeftRight(this);
+     if (DisablePlayerControls || bUsingDebugPlayerFreeze)
+         return 0;
+ 
+@@ -1260,6 +1272,7 @@
+ 
+ int16 CPad::GetPedWalkUpDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetPedWalkUpDown(this);
+     if (DisablePlayerControls || bUsingDebugPlayerFreeze)
+         return 0;
+ 
+@@ -1282,6 +1295,7 @@
+ 
+ bool CPad::GetLookLeft(bool bCheckWidget)
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetLookLeft(this);
+     if (DisablePlayerControls || CTimer::m_UserPause || CTimer::m_CodePause)
+         return false;
+ 
+@@ -1307,6 +1321,7 @@
+ 
+ bool CPad::GetLookRight(bool bCheckWidget)
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetLookRight(this);
+     if (DisablePlayerControls || CTimer::m_UserPause || CTimer::m_CodePause)
+         return false;
+ 
+@@ -1332,6 +1347,7 @@
+ 
+ bool CPad::GetTurretLeft()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetLookLeft(this);
+     if (DisablePlayerControls)
+         return false;
+     return CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_TURRET_LEFT, NULL, 1);
+@@ -1339,6 +1355,7 @@
+ 
+ bool CPad::GetTurretRight()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetLookRight(this);
+     if (DisablePlayerControls)
+         return false;
+     return CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_TURRET_RIGHT, NULL, 1);
+@@ -1346,6 +1363,7 @@
+ 
+ bool CPad::GetJetpackHover()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetLookBehindForCar(this);  // Q and E together
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -1370,6 +1388,7 @@
+ 
+ bool CPad::GetLookBehindForCar()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetLookBehindForCar(this);
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -1381,6 +1400,7 @@
+ 
+ bool CPad::GetLookBehindForPed()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetLookBehindForPed(this);
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -1408,6 +1428,7 @@
+ 
+ bool CPad::GetHorn(bool bEnableTouch)
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetHorn(this);
+     if (DisablePlayerControls || bRhythm)
+         return false;
+ 
+@@ -1419,6 +1440,7 @@
+ 
+ bool CPad::HornJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::HornJustDown(this);
+     if (DisablePlayerControls || bRhythm)
+         return false;
+ 
+@@ -1430,6 +1452,7 @@
+ 
+ bool CPad::GetHydraulicJump()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetHydraulicJump(this);
+     if (DisablePlayerControls)
+         return false;
+     return CTouchInterface::IsReleased(CTouchInterface::WIDGET_HYDRAULICS, NULL, 1);
+@@ -1437,6 +1460,7 @@
+ 
+ int16 CPad::GetNitroFired()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetCarGunFired(this);
+     if (DisablePlayerControls || bRhythm)
+         return 0;
+     return CTouchInterface::IsTouched(CTouchInterface::WIDGET_NITRO, NULL, 1);
+@@ -1444,6 +1468,7 @@
+ 
+ int16 CPad::CarGunJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::CarGunJustDown(this);
+     if (DisablePlayerControls)
+         return 0;
+     return CTouchInterface::IsTouched(CTouchInterface::WIDGET_CAR_SHOOT, NULL, 1);
+@@ -1451,6 +1476,7 @@
+ 
+ bool CPad::FlareJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::CarGunJustDown(this) == 1;
+     if (DisablePlayerControls)
+         return false;
+     return CHID::IsPressed(HID_MAPPING_FLIGHT_PRIMARY_ATTACK, NULL);
+@@ -1458,6 +1484,7 @@
+ 
+ int16 CPad::CraneReleaseJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::CarGunJustDown(this);
+     if (DisablePlayerControls)
+         return 0;
+     return CTouchInterface::IsReleased(CTouchInterface::WIDGET_DROP_CRANE, NULL, 2);
+@@ -1465,6 +1492,7 @@
+ 
+ bool CPad::UseBomb()
+ {
++    if (mc_keyboard_pad()) return McPcPad::CarGunJustDown(this) != 0;
+     if (DisablePlayerControls)
+         return false;
+     return CTouchInterface::IsReleased(CTouchInterface::WIDGET_VEHICLE_BOMB, NULL, 1);
+@@ -1472,6 +1500,7 @@
+ 
+ bool CPad::UseRocket()
+ {
++    if (mc_keyboard_pad()) return McPcPad::UseRocket(this);
+     if (DisablePlayerControls)
+         return false;
+     return CTouchInterface::IsReleased(CTouchInterface::WIDGET_ROCKET, NULL, 1);
+@@ -1484,6 +1513,7 @@
+ // speed test second it comes out and(!bool, and(speed, type)). The line table only has the first && (2808:64).
+ int16 CPad::GetHandBrake()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetHandBrake(this);
+     if (DisablePlayerControls)
+         return 0;
+ 
+@@ -1541,6 +1571,8 @@
  
  int16 CPad::GetBrake()
  {
 +    if (mc_samp_engine_off()) return mc_samp_engine_pad(1, GetBrake());  // brake
++    if (mc_keyboard_pad()) return McPcPad::GetBrake(this);
      if (DisablePlayerControls || bTrainPassenger)
          return 0;
  
-@@ -1870,6 +1872,7 @@
+@@ -1565,6 +1597,7 @@
+ 
+ bool CPad::GetExitVehicle()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetExitVehicle(this);
+     if (DisablePlayerControls || bDisablePlayerEnterCar)
+         return false;
+ 
+@@ -1580,6 +1613,7 @@
+ 
+ bool CPad::ExitVehicleJustDown(bool bCheckTouch, CVehicle *pVehicle, bool bEntering, const CVector &vecVehicle)
+ {
++    if (mc_keyboard_pad()) return McPcPad::ExitVehicleJustDown(this, bCheckTouch, pVehicle);
+     if (DisablePlayerControls || bDisablePlayerEnterCar || bRhythm || bDoorsLocked)
+         return false;
+ 
+@@ -1611,6 +1645,7 @@
+ 
+ bool CPad::DropItemJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::DropItemJustDown(this);
+     if (DisablePlayerControls || bDisablePlayerEnterCar)
+         return false;
+     return CTouchInterface::IsReleased(CTouchInterface::WIDGET_DROP_ITEM, NULL, 1);
+@@ -1629,6 +1664,7 @@
+ 
+ Int32 CPad::GetWeapon(CPed *pPed, bool bShoulderPossible)
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetWeapon(this, bShoulderPossible ? pPed : NULL);
+     if (DisablePlayerControls || bDisablePlayerFireWeapon || PlayerIsEnteringCar())
+         return 0;
+ 
+@@ -1740,6 +1776,7 @@
+ 
+ bool CPad::WeaponJustDown(CPed *pPed, bool bShoulderPossible, bool bEnableTouch)
+ {
++    if (mc_keyboard_pad()) return McPcPad::WeaponJustDown(this, bShoulderPossible ? pPed : NULL);
+     if (DisablePlayerControls || bDisablePlayerFireWeapon || PlayerIsEnteringCar())
+         return false;
+ 
+@@ -1774,6 +1811,7 @@
+ 
+ Int8 CPad::GetMeleeAttack()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetMeleeAttack(this);
+     if (DisablePlayerControls)
+         return 0;
+     return CTouchInterface::IsTouched(CTouchInterface::WIDGET_ATTACK, NULL, 1);
+@@ -1784,6 +1822,7 @@
+ // 0: none; 1: the attack button; 2: a double tap on it (touch) or the alternative attack (joypad)
+ Int8 CPad::MeleeAttackJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::MeleeAttackJustDown(this);
+     if (DisablePlayerControls)
+         return 0;
+ 
+@@ -1824,6 +1863,7 @@
+ 
+ bool CPad::CycleWeaponLeftJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::CycleWeaponLeftJustDown(this);
+     if (DisablePlayerControls || bDisablePlayerCycleWeapon || CTimer::m_UserPause || CTimer::m_CodePause)
+         return false;
+ 
+@@ -1842,6 +1882,7 @@
+ 
+ bool CPad::CycleWeaponRightJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::CycleWeaponRightJustDown(this);
+     if (DisablePlayerControls || bDisablePlayerCycleWeapon || CTimer::m_UserPause || CTimer::m_CodePause)
+         return false;
+ 
+@@ -1860,6 +1901,7 @@
+ 
+ bool CPad::GetBlock()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetBlock(this);
+     if (CHID::GetInputType() == HID_INPUT_TYPE_JOYPAD &&
+         CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_TARGETING, NULL, 1) == true &&
+         CHID::IsPressed(HID_MAPPING_BLOCK, NULL))
+@@ -1870,6 +1912,8 @@
  
  int16 CPad::GetAccelerate()
  {
 +    if (mc_samp_engine_off()) return mc_samp_engine_pad(0, GetAccelerate());  // accelerate
++    if (mc_keyboard_pad()) return McPcPad::GetAccelerate(this);
      if (DisablePlayerControls || bTrainPassenger)
          return 0;
+ 
+@@ -1902,6 +1946,7 @@
+ 
+ bool CPad::GetAccelerateJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetAccelerateJustDown(this);
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -1913,11 +1958,13 @@
+ 
+ bool CPad::CycleCameraModeDownJustDown()
+ {
++    if (mc_keyboard_pad()) return false;  // V goes through the zoom levels one way
+     return CTouchInterface::IsReleased(CTouchInterface::WIDGET_CAM_TOGGLE, NULL, 1);
+ }
+ 
+ bool CPad::NextStationJustUp()
+ {
++    if (mc_keyboard_pad()) return McPcPad::NextStationJustUp(this);
+     if (DisablePlayerControls)
+         return false;
+     return CTouchInterface::IsSwipedRight(CTouchInterface::WIDGET_SWIPE_RADIO, 1);
+@@ -1925,6 +1972,7 @@
+ 
+ bool CPad::LastStationJustUp()
+ {
++    if (mc_keyboard_pad()) return McPcPad::LastStationJustUp(this);
+     if (DisablePlayerControls)
+         return false;
+     return CTouchInterface::IsSwipedLeft(CTouchInterface::WIDGET_SWIPE_RADIO, 1);
+@@ -1951,6 +1999,7 @@
+ 
+ int CPad::GetEnterTargeting()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetEnterTargeting(this);
+     if (DisablePlayerControls)
+         return 0;
+ 
+@@ -2020,6 +2069,7 @@
+ 
+ bool CPad::GetTarget(bool bCheckWidget)
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetTarget(this);
+     if (DisablePlayerControls || !bCheckWidget)
+         return false;
+ 
+@@ -2043,6 +2093,7 @@
+ 
+ bool CPad::GetExitTargeting()
+ {
++    if (mc_keyboard_pad()) return false;  // CCamera::Process: mc_pc_release_aim
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -2125,6 +2176,7 @@
+ 
+ bool CPad::ShiftTargetLeftJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::ShiftTargetLeftJustDown(this);
+     CPlayerPed *pPlayer = FindPlayerPed(-1);
+ 
+     if (!DisablePlayerControls && pPlayer)
+@@ -2150,6 +2202,7 @@
+ 
+ bool CPad::ShiftTargetRightJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::ShiftTargetRightJustDown(this);
+     CPlayerPed *pPlayer = FindPlayerPed(-1);
+ 
+     if (!DisablePlayerControls && pPlayer)
+@@ -2175,6 +2228,7 @@
+ 
+ bool CPad::GetDuck()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetDuck(this);
+     if (DisablePlayerControls || bDisablePlayerDuck)
+         return false;
+ 
+@@ -2199,6 +2253,7 @@
+ 
+ bool CPad::DuckJustDown(CPed *pPed)
+ {
++    if (mc_keyboard_pad()) return McPcPad::DuckJustDown(this);
+     if (DisablePlayerControls || bDisablePlayerDuck || !pPed)
+         return false;
+ 
+@@ -2226,6 +2281,7 @@
+ 
+ bool CPad::GetAutoClimb()
+ {
++    if (mc_keyboard_pad()) return false;
+     if (!MobileSettings::Get(MS_AutoClimb))
+         return false;
+ 
+@@ -2255,6 +2311,7 @@
+ 
+ bool CPad::GetAbortClimb()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetAbortClimb(this);
+     if (GetLeftStickY() > 64)
+         return true;
+ 
+@@ -2264,6 +2321,7 @@
+ 
+ bool CPad::GetBunnyHop()
+ {
++    if (mc_keyboard_pad()) return false;
+     if (DisablePlayerControls || bDisablePlayerJump)
+         return false;
+ 
+@@ -2278,6 +2336,7 @@
+ 
+ bool CPad::GetBunnyHopDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetBunnyHopDown(this);
+     if (DisablePlayerControls || bDisablePlayerJump)
+         return false;
+ 
+@@ -2286,6 +2345,7 @@
+ 
+ bool CPad::GetJump()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetJump(this);
+     if (DisablePlayerControls || bDisablePlayerJump)
+         return false;
+ 
+@@ -2299,6 +2359,7 @@
+ 
+ bool CPad::JumpJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::JumpJustDown(this);
+     if (DisablePlayerControls || bDisablePlayerJump || CRopes::IsPlayerControllingACrane())
+         return false;
+ 
+@@ -2312,6 +2373,7 @@
+ 
+ bool CPad::DiveJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::DiveJustDown(this);
+     if (CTouchInterface::GetWidget(CTouchInterface::WIDGET_BUTTON_DIVE))
+     {
+         if (CTouchInterface::IsReleased(CTouchInterface::WIDGET_BUTTON_DIVE, NULL, 1))
+@@ -2328,6 +2390,7 @@
+ 
+ bool CPad::SwimJumpJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::JumpJustDown(this);
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -2349,6 +2412,7 @@
+ 
+ bool CPad::GetSprint(int nSprintType)
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetSprint(this);
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -2381,6 +2445,7 @@
+ 
+ bool CPad::SprintJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::SprintJustDown(this);
+     if (DisablePlayerControls || FindPlayerVehicle(-1, false) ||
+         (FindPlayerPed(-1) && FindPlayerPed(-1)->GetPedIntelligence()->GetTaskSwim()) ||
+         CRopes::IsPlayerControllingACrane())
+@@ -2395,6 +2460,7 @@
+ 
+ int16 CPad::GetDisplayScreenRecord()
+ {
++    if (mc_keyboard_pad()) return 0;
+     if (DisablePlayerControls)
+         return 0;
+ 
+@@ -2406,12 +2472,14 @@
+ 
+ int16 CPad::GetDisplayVitalStats(CPed *pPed)
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetDisplayVitalStats(this, pPed);
+     if (DisablePlayerControls)
+         return 0;
+ 
+     if (bDisablePlayerDisplayVitalStats || CTimer::m_UserPause || CTimer::m_CodePause)
+         return 0;
+ 
++    if (mc_samp_on() && CHID::GetInputType() == HID_INPUT_TYPE_JOYPAD) return 0;  // left arrow = N
+     if (CHID::Use360ClassicVitalStatsHack())
+         return 0;
+ 
+@@ -2426,6 +2494,7 @@
+ 
+ bool CPad::CollectPickupJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::CollectPickupJustDown(this);
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -2438,6 +2507,7 @@
+ 
+ bool CPad::GetForceCameraBehindPlayer()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetForceCameraBehindPlayer(this);
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -2484,6 +2554,7 @@
+ 
+ bool CPad::SniperZoomIn()
+ {
++    if (mc_keyboard_pad()) return McPcPad::SniperZoomIn(this);
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -2495,6 +2566,7 @@
+ 
+ bool CPad::SniperZoomOut()
+ {
++    if (mc_keyboard_pad()) return McPcPad::SniperZoomOut(this);
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -2506,6 +2578,7 @@
+ 
+ Int16 CPad::CinemaCamera()
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetCarGunLeftRight(this);
+     return CTouchInterface::IsReleased(CTouchInterface::WIDGET_CAM_TOGGLE, NULL, 1) ? 128 : 0;
+ }
+ 
+@@ -2560,6 +2633,7 @@
+ 
+ float CPad::AimWeaponLeftRight(CPed *pPed, bool *pbTouchInputX)
+ {
++    if (mc_keyboard_pad()) return McPcPad::AimWeaponLeftRight(this);
+     if (DisablePlayerControls)
+         return 0.0f;
+ 
+@@ -2667,6 +2741,7 @@
+ 
+ Int16 CPad::AimWeaponUpDown(CPed *pPed, bool *pbTouchInputY)
+ {
++    if (mc_keyboard_pad()) return McPcPad::AimWeaponUpDown(this);
+     if (DisablePlayerControls)
+         return 0;
+ 
+@@ -2735,6 +2810,7 @@
+ 
+ bool CPad::ConversationYesJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::ConversationYesJustDown(this);
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -2751,6 +2827,7 @@
+ 
+ bool CPad::ConversationNoJustDown()
+ {
++    if (mc_keyboard_pad()) return McPcPad::ConversationNoJustDown(this);
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -2767,6 +2844,7 @@
+ 
+ bool CPad::GetGroupControlForward(bool bCheckWidget, bool bCheckAlt)
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetGroupControlForward(this, bCheckWidget);
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -2791,6 +2869,7 @@
+ 
+ bool CPad::GetGroupControlBack(bool bCheckWidget, bool bCheckAlt)
+ {
++    if (mc_keyboard_pad()) return McPcPad::GetGroupControlBack(this, bCheckWidget);
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -2810,6 +2889,7 @@
+ 
+ bool CPad::GroupControlForwardJustDown(bool bCheckWidget)
+ {
++    if (mc_keyboard_pad()) return McPcPad::GroupControlForwardJustDown(this, bCheckWidget);
+     if (DisablePlayerControls)
+         return false;
+ 
+@@ -2822,6 +2902,7 @@
+ 
+ bool CPad::GroupControlBackJustDown(bool bCheckWidget)
+ {
++    if (mc_keyboard_pad()) return McPcPad::GroupControlBackJustDown(this, bCheckWidget);
+     if (DisablePlayerControls)
+         return false;
  

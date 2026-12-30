@@ -8,7 +8,7 @@ bool lockPointer;
 bool resetPointer;
 
 static int MouseX, MouseY;
-static bool PointerLocked;         // game sedang guna tetikus untuk kamera
+static bool PointerLocked;         // kursor disorok, gerakan tetikus = pandangan
 static int LookMoveX, LookMoveY;   // gerakan tetikus sejak CPad bertanya kali terakhir
 static Uint32 MouseHeld;           // butang (SDL_BUTTON) yang tekannya sudah dihantar ke game
 
@@ -87,16 +87,22 @@ static void MouseEvent(const SDL_Event &event)
     }
 }
 
-// CPad::UpdatePads panggil ni setiap frame, sejurus sebelum ia mengira jarak penunjuk ke tengah skrin sebagai gerakan tetikus: bila
-// dikunci, beritahu apa yang bergerak sejak panggilan lepas, dikira dari tengah.
+// source/controls/pc_keys.cpp
+bool mc_pc_input_is_touch(void);
+bool mc_pc_hides_pointer(void);
+
+// CPad::UpdatePads, setiap frame: lock = game guna tetikus untuk kamera
 void OS_PointerLock(bool lock)
 {
-    PointerLocked = lock;
-    if (!lock)
-        return;
-    const int x = LookMoveX, y = LookMoveY;
+    PointerLocked = lock || mc_pc_hides_pointer();
+}
+
+// Pintu CPad::UpdatePads: gerakan tetikus sampai saat ni. Cara asal (kedudukan penunjuk ditolak tengah skrin) lewat satu frame
+void mc_pc_mouse_moved(float *x, float *y)
+{
+    *x = (float)LookMoveX;
+    *y = (float)LookMoveY;
     LookMoveX = LookMoveY = 0;
-    SendMouseMove(OS_ScreenGetWidth() / 2 + x, OS_ScreenGetHeight() / 2 + y);
 }
 
 int OS_PointerGetNumber()
@@ -117,8 +123,6 @@ void AND_TouchEvent(int, int, int, int)  // skrin sentuh PC: SDL tukar jari jadi
 {
 }
 
-bool mc_pc_input_is_touch();  // mc_pc_game.cpp
-
 // Sekali setiap gelung acara. Tiada skrin sentuh: selagi game dalam mod sentuhan (masa mula, atau gamepad dicabut), tekan satu kekunci
 // yang tiada kerja, dan CHID::CheckForInputChange terima itu sebagai papan kekunci PC sedang dipakai. Kursor disorok dan dikunci dalam
 // tetingkap bila game guna tetikus untuk kamera.
@@ -136,6 +140,7 @@ static void UpdateInputMode()
 
     static bool look;
     const bool focus = Window && (SDL_GetWindowFlags(Window) & SDL_WINDOW_INPUT_FOCUS);
+    mc_pc_shortcuts(focus);
     const bool wanted = PointerLocked && focus && !mc_samp_panel_open();
     if (wanted != look)
     {

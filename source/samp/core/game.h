@@ -35,8 +35,9 @@ struct OnFoot
     float sx = 0.0f, sy = 0.0f, sz = 0.0f;
     uint16_t surf_id = 0;
     uint32_t animation = 0;
-    // pemain sendiri sahaja, tak masuk paket: sedang cangkung / sedang naik kenderaan (keys.cpp: KEY_CROUCH)
-    bool ducking = false, entering = false;
+    // pemain sendiri sahaja, tak masuk paket: sedang cangkung / sedang naik kenderaan (keys.cpp: KEY_CROUCH), kekunci
+    // terus dari papan kekunci PC (KEY_CROUCH = kekunci C sebenar)
+    bool ducking = false, entering = false, keyboard = false;
 };
 
 // S3: pemain lain masuk strim (RPC 32 PlayerStreamIn)
@@ -184,6 +185,14 @@ void animation_stop(int32_t who);            // hentikan task animasi bernama sa
 void local_stick(int16_t &lr, int16_t &ud, bool &sprint);
 // Butang tumbuk GTA baru ditekan (KEY_FIRE SA-MP PC): minum / hisap bila pegang botol / rokok.
 bool local_attack_pressed();
+// Papan kekunci PC dan gamepad: butang yang baru ditekan, kerja yang sama dengan butang skrin mcui. Sekali setiap frame
+struct KeyEdges
+{
+    bool stop = false;       // F / ENTER: henti aksi khas
+    bool passenger = false;  // G berjalan kaki: naik kenderaan terdekat sebagai penumpang
+    bool drive_by = false;   // H / CAPS LOCK dalam kenderaan: penumpang mula / henti menembak
+};
+void key_edges(KeyEdges &p);
 // Animasi pemain sendiri untuk sync 207 (u16 ID + u16 bendera, diisi teras dari jadual anim_names).
 struct NetAnim
 {

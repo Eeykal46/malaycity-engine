@@ -3,13 +3,13 @@
 # kekunci F / ALT / Y, butang tumbuk = minum, kayu bedik = gerak tari) + MC_Walker buat special action (Test_D nampak
 # lewat sync 207) + animasi ikut sync (jadual ID). Server semak GetPlayerSpecialAction / GetPlayerAnimationIndex /
 # OnPlayerKeyStateChange. /s5b, urutan ~117 s (langkah 16-24 = MC_Walker); bot balas mesej langkah (on:...): F semasa
-# angkat tangan / tari / sprunk, kayu bedik semasa tari, tumbuk semasa bir, ALT + Y.
+# angkat tangan / tari (panel) / sprunk (press: papan kekunci PC), kayu bedik semasa tari, tumbuk semasa bir, ALT + Y.
 %wait 122
 on:[TEST_S5B]_step_3:=key:f@2
 on:[TEST_S5B]_step_6:=stick@1.5
 on:[TEST_S5B]_step_7:=key:f@1
 on:[TEST_S5B]_step_8:=attack@1.5
-on:[TEST_S5B]_step_11:=key:f@2
+on:[TEST_S5B]_step_11:=press:f@2
 on:[TEST_S5B]_step_15:=key:alt@1
 on:[TEST_S5B]_step_16:=key:y@1
 log:command sent: /s5b

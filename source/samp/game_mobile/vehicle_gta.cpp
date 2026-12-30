@@ -20,6 +20,7 @@
 #include "Code/Core/Pools.h"
 #include "Code/Core/World.h"
 #include "Code/Event/Events.h"
+#include "Code/FrontEnd/HID.h"
 #include "Code/FrontEnd/TouchInterface.h"
 #include "Code/ModelInfo/ModelInfo.h"
 #include "Code/Peds/PedIntelligence.h"
@@ -524,6 +525,54 @@ bool local_vehicle(LocalVehicle &s)
     return true;
 }
 
+// Butang tembak kiri / kanan di skrin = pandang + tembak. Gamepad: butang yang sama (L2 / R2) memandang sahaja
+static bool shoots_sideways()
+{
+    return CHID::GetInputType() == HID_INPUT_TYPE_TOUCH && (CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_LEFT, NULL, 0) ||
+                                                            CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_RIGHT, NULL, 0));
+}
+
+// Telefon dan gamepad: kekunci pemandu dikira dari butang GTA dan apa yang kenderaan sedang buat
+static void touch_keys(CVehicle *v, CPad *pad, InCar &d)
+{
+    // Kekunci dari pad GTA (semua mod kawalan telefon: butang, condong, hibrid), bukan pedal: GTA tukar pedal ikut arah
+    // gerak (kereta mengundur + pecut = pedal brek) dan helikopter / kapal terbang tak guna pedal gas langsung.
+    if (pad->GetAccelerate() > PedalPressed)
+        d.keys |= KeyAccelerate;
+    if (pad->GetBrake() > PedalPressed)
+        d.keys |= KeyBrake;
+    // GTA tarik brek tangan sendiri masa butang keluar ditekan: itu bukan kekunci pemain. Butang brek tangan pada kereta yang berhenti:
+    // GTA mudah alih pecut + brek serentak (tayar berpusing) tanpa brek tangan, tapi server mesti nampak kekuncinya
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_HANDBRAKE, NULL, 0) ||
+        (v->m_nVehicleFlags.bIsHandbrakeOn && !CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_CAR, NULL, 0)))
+        d.keys |= KeyHandbrake;
+    // butang dibaca tanpa paksa nampak (bingkai 0)
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_HORN, NULL, 0))
+        d.keys |= KeyHorn;
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_CAR_SHOOT, NULL, 0) || shoots_sideways())
+        d.keys |= KeyFire;
+    // S9i: butang nitro telefon (CPad::GetNitroFired) = KEY_FIRE macam pad PC (GTA PC: nitro = butang tembak)
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_NITRO, NULL, 0))
+        d.keys |= KeyFire;
+    // S9d: drive-by pemandu = pandang kiri / kanan + FIRE macam pad PC (client R5 CPed::GetKeys dalam kenderaan:
+    // LeftShoulder2 = KEY_LOOK_LEFT, RightShoulder2 = KEY_LOOK_RIGHT). Telefon: butang tembak kiri / kanan GTA = pandang
+    // + tembak serentak; kamera GTA yang memandang ke sisi (CVehicle::DoDriveByShootings) pun dikira.
+    const CCam &cam = TheCamera.Cams[TheCamera.ActiveCam];
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_LEFT, NULL, 0) || cam.LookingLeft)
+        d.keys |= KeyLookLeft;
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_RIGHT, NULL, 0) || cam.LookingRight)
+        d.keys |= KeyLookRight;
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_CAR, NULL, 0))
+        d.keys |= KeyEnterExit;
+    d.keys |= vehicle_weapon_local_keys(v);  // S9g: senjata kenderaan udara (masa tembakan GTA -> kekunci pad PC)
+    d.keys |= turret_local_keys(v);          // S9h: meriam Rhino / pancutan air bomba + SWAT (KEY_FIRE)
+    d.keys |= hydraulics_local_keys(v);      // S9j: butang hidraulik = KEY_ANALOG_* (numpad PC)
+    d.keys |= moving_part_local_keys(v);     // garpu forklift, bilah jentolak ... = KEY_ANALOG_UP / DOWN
+    d.keys |= engine_local_keys(v);          // enjin mati: butang sebenar tetap dihantar; suis asap Stuntplane
+    d.keys |= bmx_local_keys(v);             // lompat basikal = KEY_ACTION
+    gamepad_keys(d.keys, d.weapon);
+}
+
 // client lama SendInCarFullSyncData: kuaternion matriks kenderaan, kedudukan, laju, nyawa, siren, gear, condong
 bool local_incar(InCar &d)
 {
@@ -547,41 +596,8 @@ bool local_incar(InCar &d)
     CPad *pad = CPad::GetPad(0);
     d.lr = (uint16_t)pad->GetSteeringLeftRight();
     d.ud = (uint16_t)pad->GetSteeringUpDown();
-    // Kekunci dari pad GTA (semua mod kawalan telefon: butang, condong, hibrid), bukan pedal: GTA tukar pedal ikut arah
-    // gerak (kereta mengundur + pecut = pedal brek) dan helikopter / kapal terbang tak guna pedal gas langsung.
-    if (pad->GetAccelerate() > PedalPressed)
-        d.keys |= KeyAccelerate;
-    if (pad->GetBrake() > PedalPressed)
-        d.keys |= KeyBrake;
-    // GTA tarik brek tangan sendiri masa butang keluar ditekan: itu bukan kekunci pemain
-    if (v->m_nVehicleFlags.bIsHandbrakeOn && !CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_CAR, NULL, 0))
-        d.keys |= KeyHandbrake;
-    // butang dibaca tanpa paksa nampak (bingkai 0)
-    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_HORN, NULL, 0))
-        d.keys |= KeyHorn;
-    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_CAR_SHOOT, NULL, 0) ||
-        CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_LEFT, NULL, 0) ||
-        CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_RIGHT, NULL, 0))
-        d.keys |= KeyFire;
-    // S9i: butang nitro telefon (CPad::GetNitroFired) = KEY_FIRE macam pad PC (GTA PC: nitro = butang tembak)
-    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_NITRO, NULL, 0))
-        d.keys |= KeyFire;
-    // S9d: drive-by pemandu = pandang kiri / kanan + FIRE macam pad PC (client R5 CPed::GetKeys dalam kenderaan:
-    // LeftShoulder2 = KEY_LOOK_LEFT, RightShoulder2 = KEY_LOOK_RIGHT). Telefon: butang tembak kiri / kanan GTA = pandang
-    // + tembak serentak; kamera GTA yang memandang ke sisi (CVehicle::DoDriveByShootings) pun dikira.
-    const CCam &cam = TheCamera.Cams[TheCamera.ActiveCam];
-    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_LEFT, NULL, 0) || cam.LookingLeft)
-        d.keys |= KeyLookLeft;
-    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_RIGHT, NULL, 0) || cam.LookingRight)
-        d.keys |= KeyLookRight;
-    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_CAR, NULL, 0))
-        d.keys |= KeyEnterExit;
-    d.keys |= vehicle_weapon_local_keys(v);  // S9g: senjata kenderaan udara (masa tembakan GTA -> kekunci pad PC)
-    d.keys |= turret_local_keys(v);          // S9h: meriam Rhino / pancutan air bomba + SWAT (KEY_FIRE)
-    d.keys |= hydraulics_local_keys(v);      // S9j: butang hidraulik = KEY_ANALOG_* (numpad PC)
-    d.keys |= moving_part_local_keys(v);     // garpu forklift, bilah jentolak ... = KEY_ANALOG_UP / DOWN
-    d.keys |= engine_local_keys(v);          // enjin mati: butang sebenar tetap dihantar; suis asap Stuntplane
-    d.keys |= bmx_local_keys(v);             // lompat basikal = KEY_ACTION
+    if (!keyboard_sync(p, d))
+        touch_keys(v, pad, d);
     d.siren = v->m_nVehicleFlags.bSirenOrAlarm ? 1 : 0;
     if (v->GetVehicleType() == VEHICLE_TYPE_PLANE)
         d.landing_gear = ((CPlane *)v)->m_fLGearAngle != 0.0f ? 1 : 0;  // R5: 1 = roda naik
@@ -619,13 +635,14 @@ bool local_passenger(Passenger &d)
     d.health = byte_of(p->m_nHealth);
     d.armour = byte_of(p->m_nArmour);
     d.weapon = (uint8_t)(p->GetWeapon()->m_eWeaponType & 0x3F);
+    if (keyboard_sync(p, d))
+        return true;
     if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_CAR, NULL, 0))
         d.keys |= KeyEnterExit;
     // S8d: tembak drive-by (butang tembak / tembak kenderaan kiri-kanan GTA), dibaca tanpa paksa nampak (bingkai 0)
-    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ATTACK, NULL, 0) ||
-        CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_LEFT, NULL, 0) ||
-        CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_RIGHT, NULL, 0))
+    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ATTACK, NULL, 0) || shoots_sideways())
         d.keys |= KeyFire;
+    gamepad_keys(d.keys, d.weapon);
     return true;
 }
 

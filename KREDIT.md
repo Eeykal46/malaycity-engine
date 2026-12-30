@@ -28,6 +28,8 @@
   yang tak diubah dari keluaran Electron 42.11.18 (OpenJS Foundation, MIT), diambil masa build (`tools/pc/get_deps.py`), lesen `ANGLE_LICENSE.txt` di sebelah
   `malaycity.exe`. Dibina dengan **llvm-mingw** (Martin Storsjö): pustaka jalan LLVM libc++ / compiler-rt (Apache-2.0 dengan pengecualian LLVM) dan **mingw-w64** +
   winpthreads (ZPL 2.1 / MIT) dipaut ke dalam exe.
+- **Kawalan PC (31 Dis 2026):** tingkah laku papan kekunci, tetikus, kamera dan kenderaan GTA SA PC dibaca dari
+  [Almamu/sa_modern](https://github.com/Almamu/sa_modern) (Almamu dan penyumbangnya, GPL-3.0); `source/controls` ditulis atas source mobile, GPL-3.0.
 - **SA-MP:** protokol dan client asal milik pasukan SA-MP. Kod client dalam `source/samp/` disalin dari client Android MALAYCITY.
 
 Grand Theft Auto: San Andreas © Rockstar Games / Take-Two Interactive. Repo ni **tidak** mengandungi data game (APK, OBB, model, tekstur, audio). Fail APK GTA dalam `.ipa` dan `.apk` diambil masa build oleh CI dari repo awam [kuzia15/samp-mobile](https://github.com/kuzia15/samp-mobile) (cawangan GTA-2.10, commit dikunci dalam `.github/workflows/ios.yml` dan `android.yml`); data lain dimuat turun oleh launcher dari `malaycity.com`.

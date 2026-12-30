@@ -657,30 +657,9 @@ void matrix_from_quat(float w, float x, float y, float z, CVector &right, CVecto
     fwd.z = 2.0f * (y * z - x * w);
 }
 
-// client lama CLocalPlayer::SendOnFootFullSyncData (CQuaternion::SetFromMatrix, GetKeys, GetCurrentWeapon)
-bool local_onfoot(OnFoot &d)
+// Telefon dan gamepad: kekunci dikira dari butang GTA dan apa yang ped sedang buat
+static void touch_keys(CPlayerPed *p, CPedIntelligence *in, OnFoot &d)
 {
-    CPlayerPed *p = FindPlayerPed(-1);
-    if (!p || p->m_nPedFlags.bInVehicle || p->m_nHealth <= 0.0f)
-        return false;
-    d = OnFoot();
-    const CMatrix &m = p->GetMatrix();
-    const CVector &pos = p->GetPosition();
-    d.x = pos.x;
-    d.y = pos.y;
-    d.z = pos.z;
-    quat_from_matrix(m, d.qw, d.qx, d.qy, d.qz);
-    d.vx = p->m_vecMoveSpeed.x;
-    d.vy = p->m_vecMoveSpeed.y;
-    d.vz = p->m_vecMoveSpeed.z;
-    const float h = p->m_nHealth, a = p->m_nArmour;
-    d.health = h >= 255.0f ? 255 : (uint8_t)h;
-    d.armour = a <= 0.0f ? 0 : a >= 255.0f ? 255 : (uint8_t)a;
-    d.weapon = (uint8_t)(p->GetWeapon()->m_eWeaponType & 0x3F);
-    CPad *pad = CPad::GetPad(0);
-    d.lr = (uint16_t)pad->GetPedWalkLeftRight();
-    d.ud = (uint16_t)pad->GetPedWalkUpDown();
-    CPedIntelligence *in = p->GetPedIntelligence();
     // Butang ditekan = kekunci, walau GTA tak guna (PC baca pad terus: tenaga habis, sedang animasi). Semasa animasi
     // server (ApplyAnimation) GTA sorok butang lari + tumbuk; server biasa minta "SPACE / klik untuk berhenti", jadi
     // butang tu kekal di skrin selagi animasi main.
@@ -719,6 +698,36 @@ bool local_onfoot(OnFoot &d)
         CTouchInterface::IsTouched(CTouchInterface::WIDGET_PARACHUTE, NULL, 0) || (gun && gun->GetIsFiring()) ||
         p->GetWeapon()->m_eState == WEAPONSTATE_FIRING)
         d.keys |= KeyFire;
+    gamepad_keys(d.keys, d.weapon);
+}
+
+// client lama CLocalPlayer::SendOnFootFullSyncData (CQuaternion::SetFromMatrix, GetKeys, GetCurrentWeapon)
+bool local_onfoot(OnFoot &d)
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    if (!p || p->m_nPedFlags.bInVehicle || p->m_nHealth <= 0.0f)
+        return false;
+    d = OnFoot();
+    const CMatrix &m = p->GetMatrix();
+    const CVector &pos = p->GetPosition();
+    d.x = pos.x;
+    d.y = pos.y;
+    d.z = pos.z;
+    quat_from_matrix(m, d.qw, d.qx, d.qy, d.qz);
+    d.vx = p->m_vecMoveSpeed.x;
+    d.vy = p->m_vecMoveSpeed.y;
+    d.vz = p->m_vecMoveSpeed.z;
+    const float h = p->m_nHealth, a = p->m_nArmour;
+    d.health = h >= 255.0f ? 255 : (uint8_t)h;
+    d.armour = a <= 0.0f ? 0 : a >= 255.0f ? 255 : (uint8_t)a;
+    d.weapon = (uint8_t)(p->GetWeapon()->m_eWeaponType & 0x3F);
+    CPad *pad = CPad::GetPad(0);
+    d.lr = (uint16_t)pad->GetPedWalkLeftRight();
+    d.ud = (uint16_t)pad->GetPedWalkUpDown();
+    CPedIntelligence *in = p->GetPedIntelligence();
+    d.keyboard = keyboard_sync(p, d);
+    if (!d.keyboard)
+        touch_keys(p, in, d);
     d.ducking = p->m_nPedFlags.bIsDucking;
     d.entering = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER) ||
                  in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER);

@@ -76,12 +76,21 @@ bool moving_part_model(int32 model)
     }
 }
 
-// Kayu kanan pad PC = KEY_ANALOG_DOWN +128, KEY_ANALOG_UP -128. Kadar sama dengan CAutomobile::UpdateMovingCollision /
-// TowTruckControl; lori tunda tak sambung kereta di sini (treler ikut sync dia). true = bergerak
+// Garpu forklift dan cangkuk lori tunda / traktor: PC bergerak ke hujung (garpu naik, cangkuk turun) dengan KEY_ANALOG_UP, yang lain
+// (dozer, dumper, Packer, Andromada) dengan KEY_ANALOG_DOWN
+bool up_extends(int32 model)
+{
+    return model == MODEL_FORKLIFT || model == MODEL_TOWTRUCK || model == MODEL_TRACTOR;
+}
+
+// Kadar sama dengan CAutomobile::UpdateMovingCollision / TowTruckControl (positif = ke hujung); lori tunda tak sambung kereta di
+// sini (treler ikut sync dia). true = bergerak
 bool move_part(CAutomobile *a, uint16_t keys)
 {
     const int32 model = a->GetModelIndex();
-    const float stick = (keys & KeyAnalogDown) ? StickMax : (keys & KeyAnalogUp) ? -StickMax : 0.0f;
+    float stick = (keys & KeyAnalogDown) ? StickMax : (keys & KeyAnalogUp) ? -StickMax : 0.0f;
+    if (up_extends(model))
+        stick = -stick;
     const float step = CTimer::GetTimeStep();
     const int32 now = a->m_nSuspensionHydraulics, limit = DEFAULT_COLLISION_EXTENDLIMIT;
     int32 next = now;
@@ -270,7 +279,7 @@ uint16_t moving_part_local_keys(CVehicle *v)
     }
     const int32 value = a->m_nSuspensionHydraulics;
     const int32 moved = Last == v ? value - LastValue : 0;
-    Keys = moved > 0 ? KeyAnalogDown : moved < 0 ? KeyAnalogUp : 0;
+    Keys = moved == 0 ? 0 : (moved > 0) == up_extends(model) ? KeyAnalogUp : KeyAnalogDown;
     Last = v;
     LastValue = value;
     LastFrame = frame;

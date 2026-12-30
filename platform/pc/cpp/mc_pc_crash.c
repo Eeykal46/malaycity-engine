@@ -523,6 +523,7 @@ static LONG WINAPI crash_filter(EXCEPTION_POINTERS *info)
     }
     snprintf(kind, sizeof(kind), "%s (0x%08lX)%s", exception_name(r->ExceptionCode), r->ExceptionCode, how);
     write_report(kind, address, info->ContextRecord);
+    mc_pc_shortcuts(0);
     TerminateProcess(GetCurrentProcess(), r->ExceptionCode);
     return EXCEPTION_EXECUTE_HANDLER;
 }
@@ -533,6 +534,7 @@ static void abort_handler(int sig)
     CONTEXT context;
     RtlCaptureContext(&context);
     write_report("abort (SIGABRT)", NULL, &context);
+    mc_pc_shortcuts(0);
     TerminateProcess(GetCurrentProcess(), 3);
 }
 

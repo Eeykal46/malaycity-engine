@@ -10,6 +10,7 @@ diubah, kod SA-MP tak dicampur dengan fail GTA).
   - `samp/game_mobile/`: jambatan ke GTA. Panggil fungsi GTA terus ikut nama (contoh `CPed::SetPosition`), tanpa
     alamat. `ScriptCommand` lewat `CRunningScript`.
   - `samp/test/`: panduan uji setiap fasa + skrip PAWN gamemode ujian.
+- `controls/`: kawalan PC, papan kekunci + tetikus macam GTA SA PC (`controls/README.md`). Dibina untuk PC sahaja, bukan SA-MP.
 - `ui/mcui/`: UI HTML dalam game dari app Android lama (WebView lutsinar; `ui/README.md`). `ui/launcher/`: HTML launcher. Satu salinan
   untuk iOS, Android dan PC.
 - `doors/`: fail `.patch` kecil, satu untuk setiap tempat GTA perlu panggil kita (frame, ped update, HUD, input). Satu
