@@ -56,3 +56,14 @@ pelan dia 26 Nov (guna plugin asal kalau boleh).
   menangkap `<video>`). Versi yang dipindah ke client 2.10 (20 Okt) tak pernah dicatat diuji. Enjin baru: `material_gta.cpp` + pintu #45 dah boleh letak gambar RGBA atas satu objek, tiada hook perlu.
   iPhone belum pernah ada: perlu cara sendiri (video AVPlayer, HTML dari WKWebView). Dev tools tiada guna di telefon.
 - Hosting: perlu port UDP server + 2 terbuka. Rujukan lain: aurora-mp/omp-cef (MIT, aktif Dis 2026), nama fungsi lain, client Windows sahaja.
+
+## 6. Cara buat CEF yang dicadang (30 Dis 13:17, dia kata "ok simpan memory" untuk bahagian 4 + 5; bahagian ni cadangan aku, tunggu "ok")
+**Susunan: voice -> CEF (M1) -> baju (M3)**, sebab almari baju guna CEF.
+- `mc/malaycity/cef/`: teras C++ kongsi (sambungan QUIC, protobuf, senarai browser, event). Lapisan platform nipis: WebView Android, WKWebView iPhone, PC masa F6.
+- Page disimpan dalam telefon: PAWN tetap beri URL biasa (`https://malaycity.com/cef/...`), app buka salinan yang launcher muat turun. Cepat, tak bergantung pada talian. Client PC asal tetap guna URL sama.
+- Jimat telefon: WebView dibuat bila perlu sahaja, page tersembunyi dihentikan, had bilangan serentak. Ukur dulu: satu WebView banyak page (iframe) lawan satu WebView setiap page.
+- Keselamatan: jambatan `cef` hanya untuk domain kita. Event dari page boleh dipalsukan: skrip PAWN mesti semak semua (duit, item, jarak).
+- Penyesuai FiveM (`SendNUIMessage` / `fetch`) satu fail JS, dimasukkan oleh page yang perlu sahaja.
+- Batch: C1 sambung ke plugin sebenar + satu page + `cef.on` / `cef.emit` (Android + iPhone); C2 semua fungsi `cef.inc`, banyak browser, sambung semula, dua pemain satu IP; C3 page simpanan, laju, semua saiz skrin;
+  C4 UI pertama (demo gambar dulu); C5 UI atas objek + Cinema. Setiap batch masuk zip server ujian.
+- Risiko terbesar = C1 (QUIC di telefon). Kalau gagal: event lewat sambungan SA-MP macam plugin lama, nama fungsi PAWN tetap sama.
