@@ -139,7 +139,11 @@ static void sdl_close_playback(ALCdevice *device)
  * mengeluarkannya, jadi game terus jalan (senyap) dan bukan menunggu bunyi yang tak pernah habis dimainkan. */
 static SDL_AudioDeviceID sdl_open_device(const SDL_AudioSpec *want, SDL_AudioSpec *have)
 {
-    SDL_AudioDeviceID id = SDL_OpenAudioDevice(NULL, 0, want, have, 0);
+    SDL_AudioDeviceID id = 0;
+    if(SDL_GetNumAudioDevices(0) == 0)  /* jangan tunggu: WASAPI cuba 8 saat dulu */
+        SDL_SetError("this device has no sound output now");
+    else
+        id = SDL_OpenAudioDevice(NULL, 0, want, have, 0);
     if(id)
         return id;
     audio_log("audio: no sound output (%s), the game goes on without sound", SDL_GetError());

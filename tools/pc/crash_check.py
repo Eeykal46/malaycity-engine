@@ -28,7 +28,7 @@ CASES = [
                              "*** end of the frozen report", "*** not frozen any more", "still running"]),
 ]
 # Wine tak bezakan "nombor paling kecil / -1" daripada bahagi dengan sifar
-WINDOWS_ONLY = {"integer division by zero": ["smallest number: 1 0"]}
+WINDOWS_ONLY = {"integer division by zero": ["smallest number: -2147483648 0"]}
 
 
 def build(mingw, out):
@@ -38,7 +38,7 @@ def build(mingw, out):
     sources = [REPO / p for p in ("tools/pc/crash_cases.c", "platform/shared/system/mc_log.c", "platform/pc/cpp/mc_pc_crash.c",
                                   "platform/pc/cpp/mc_pc_system.c")]
     subprocess.run([f"{mingw}/bin/i686-w64-mingw32-clang", "-std=gnu11", "-O2", "-g", "-fno-omit-frame-pointer", "-Wall", *include, *posix,
-                    *define, *map(str, sources), "-o", out, "-static", "-lwinpthread", "-lpsapi", "-lwinmm", "-ladvapi32", "-luser32"], check=True)
+                    *define, *map(str, sources), "-o", out, "-static", "-lwinpthread", "-lpsapi", "-lwinmm", "-ladvapi32", "-luser32", "-lws2_32"], check=True)
     subprocess.run([f"{mingw}/bin/llvm-objcopy", "--strip-debug", out], check=True)
 
 

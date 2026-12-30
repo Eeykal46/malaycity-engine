@@ -80,7 +80,7 @@ static int RunEngine(char *argv[])
     SDL_version linked;
     SDL_GetVersion(&linked);
     mc_log("SDL %d.%d.%d, RAM %d MB, %d cores, %s", linked.major, linked.minor, linked.patch, SDL_GetSystemRAM(),
-           SDL_GetCPUCount(), SDL_IsTablet() ? "tablet" : "phone");
+           SDL_GetCPUCount(), McDeviceKind());
 
     // bunyi: subsistem SDL di thread utama, log OpenAL ke log app; peranti dibuka bila game buat konteks OpenAL
     mc_audio_setup();

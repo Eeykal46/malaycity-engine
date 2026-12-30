@@ -46,6 +46,12 @@
 #define LeaveCriticalSection mc_al_unlock
 #define timeGetTime mc_al_time
 #define Sleep mc_al_sleep
+/* fail log OpenAL Soft dibuka dengan mod "wat", yang pustaka C Windows tolak */
+static FILE *mc_al_fopen(const char *path, const char *mode)
+{
+    return fopen(path, strcmp(mode, "wat") ? mode : "w");
+}
+#define fopen mc_al_fopen
 #endif
 
 /* the library build: the extensions' prototypes (upstream's CMakeLists.txt adds the same) */

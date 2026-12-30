@@ -122,10 +122,11 @@ jobs:
       - name: Result
         run: test "${{ steps.compile.outputs.rc }}" = "0"
 
-      - name: Folder MALAYCITY and the crash test program
+      - name: Folder MALAYCITY and the test programs
         run: |
           python3 -I platform/pc/package.py build/pc deps_pc/angle ext/samp-mobile/app/src/main/assets out/MALAYCITY
           mkdir -p crash && python3 -I tools/pc/crash_check.py build deps_pc/llvm-mingw crash/malaycity.exe
+          python3 -I tools/pc/lan_check.py build deps_pc/llvm-mingw crash/lan_check.exe
           deps_pc/llvm-mingw/bin/llvm-size -A out/MALAYCITY/malaycity.exe | grep -E "^\.(text|rdata|data|bss|rsrc) |Total"
 
       - name: Upload MALAYCITY-pc
@@ -143,7 +144,7 @@ jobs:
           path: build/pc/symbols
           retention-days: 30
 
-      - name: Upload the crash test program
+      - name: Upload the test programs
         uses: actions/upload-artifact@v4
         with:
           name: pc-crash-test
@@ -151,7 +152,7 @@ jobs:
           retention-days: 3
 
   windows:
-    name: On Windows (crash reports, download, window)
+    name: On Windows (crash reports, download, server search, window)
     needs: build
     runs-on: windows-latest
     timeout-minutes: 30
@@ -170,6 +171,9 @@ jobs:
       - name: Download from a fake hosting server
         if: always()
         run: python -I tools/pc/download_check.py app/MALAYCITY/malaycity.exe work_download
+      - name: The test server on the same PC is found
+        if: always()
+        run: python -I tools/pc/lan_check.py run crash/lan_check.exe
       - name: Window, Direct3D and sound (without game data)
         if: always()
         run: python -I tools/pc/window_check.py app/MALAYCITY

@@ -14,7 +14,12 @@
 #include <thread>
 #include <vector>
 
-#ifndef _WIN32
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+
+#include <iphlpapi.h>
+#else
 #include <arpa/inet.h>
 #include <net/if.h>
 #include <netinet/in.h>
@@ -49,13 +54,98 @@ void set_status(const std::string &s, const std::string &brief, mcsamp::LanState
     State = state;
 }
 
-#ifndef _WIN32
 struct Subnet
 {
     std::string name;
     uint32_t ip;    // susunan hos
     uint32_t mask;  // susunan hos
 };
+
+void add_subnet(std::vector<Subnet> &v, const char *name, uint32_t ip, uint32_t mask)
+{
+    if (mask == 0xFFFFFFFFu || (ip & 0xFFFF0000u) == 0xA9FE0000u)  // /32, atau 169.254 (tiada DHCP)
+        return;
+    if (mask < 0xFFFFFC00u)  // subnet lebih besar dari /22: imbas /24 sekeliling IP sendiri sahaja
+        mask = 0xFFFFFF00u;
+    v.push_back({name, ip, mask});
+}
+
+#ifdef _WIN32
+typedef SOCKET Socket;
+
+Socket open_socket()
+{
+    WSADATA data;
+    WSAStartup(MAKEWORD(2, 2), &data);  // panggilan berganda dibenarkan
+    const Socket s = socket(AF_INET, SOCK_DGRAM, 0);
+    BOOL off = FALSE;
+    DWORD size;
+    if (s != INVALID_SOCKET)  // alamat tanpa server menjawab "port unreachable": jangan jadikan ralat recvfrom
+        WSAIoctl(s, _WSAIOW(IOC_VENDOR, 12) /* SIO_UDP_CONNRESET */, &off, sizeof(off), NULL, 0, &size, NULL, NULL);
+    return s;
+}
+
+void close_socket(Socket s)
+{
+    closesocket(s);
+}
+
+bool answer_waiting(Socket s, int ms)
+{
+    WSAPOLLFD p = {s, POLLRDNORM, 0};
+    return WSAPoll(&p, 1, ms) > 0;
+}
+
+// Kad rangkaian yang bersambung: WiFi dan kabel sahaja (VPN jenis terowong diabaikan)
+std::vector<Subnet> subnet_list()
+{
+    std::vector<Subnet> v;
+    ULONG size = 32 * 1024;
+    std::vector<char> room(size);
+    const ULONG flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
+    ULONG result = GetAdaptersAddresses(AF_INET, flags, NULL, (IP_ADAPTER_ADDRESSES *)room.data(), &size);
+    if (result == ERROR_BUFFER_OVERFLOW)
+    {
+        room.resize(size);
+        result = GetAdaptersAddresses(AF_INET, flags, NULL, (IP_ADAPTER_ADDRESSES *)room.data(), &size);
+    }
+    if (result != ERROR_SUCCESS)
+        return v;
+    for (const IP_ADAPTER_ADDRESSES *a = (IP_ADAPTER_ADDRESSES *)room.data(); a; a = a->Next)
+    {
+        if (a->OperStatus != IfOperStatusUp || (a->IfType != IF_TYPE_ETHERNET_CSMACD && a->IfType != IF_TYPE_IEEE80211))
+            continue;
+        char name[64] = "";
+        WideCharToMultiByte(CP_UTF8, 0, a->FriendlyName, -1, name, sizeof(name) - 1, NULL, NULL);
+        for (const IP_ADAPTER_UNICAST_ADDRESS *u = a->FirstUnicastAddress; u; u = u->Next)
+            if (u->Address.lpSockaddr->sa_family == AF_INET && u->OnLinkPrefixLength > 0 && u->OnLinkPrefixLength <= 32)
+                add_subnet(v, name, ntohl(((sockaddr_in *)u->Address.lpSockaddr)->sin_addr.s_addr),
+                           0xFFFFFFFFu << (32 - u->OnLinkPrefixLength));
+    }
+    return v;
+}
+#else
+typedef int Socket;
+const Socket INVALID_SOCKET = -1;
+
+Socket open_socket()
+{
+    return socket(AF_INET, SOCK_DGRAM, 0);
+}
+
+void close_socket(Socket s)
+{
+    close(s);
+}
+
+bool answer_waiting(Socket s, int ms)
+{
+    pollfd p;
+    p.fd = s;
+    p.events = POLLIN;
+    p.revents = 0;
+    return poll(&p, 1, ms) > 0;
+}
 
 // Antara muka selular, VPN dan dalaman diabaikan: hanya WiFi / Ethernet / hotspot.
 bool interfaces_counted(const char *name)
@@ -68,15 +158,10 @@ bool interfaces_counted(const char *name)
     return true;
 }
 
-void add_subnet(std::vector<Subnet> &v, const char *name, unsigned int flags, uint32_t ip, uint32_t mask)
+void add_interface(std::vector<Subnet> &v, const char *name, unsigned int flags, uint32_t ip, uint32_t mask)
 {
-    if (!(flags & IFF_UP) || (flags & IFF_LOOPBACK) || !interfaces_counted(name))
-        return;
-    if (mask == 0xFFFFFFFFu || (ip & 0xFFFF0000u) == 0xA9FE0000u)  // /32, atau 169.254 (tiada DHCP)
-        return;
-    if (mask < 0xFFFFFC00u)  // subnet lebih besar dari /22: imbas /24 sekeliling IP sendiri sahaja
-        mask = 0xFFFFFF00u;
-    v.push_back({name, ip, mask});
+    if ((flags & IFF_UP) && !(flags & IFF_LOOPBACK) && interfaces_counted(name))
+        add_subnet(v, name, ip, mask);
 }
 
 std::vector<Subnet> subnet_list()
@@ -97,9 +182,9 @@ std::vector<Subnet> subnet_list()
             ifreq flags = list[i], mask = list[i];
             if (list[i].ifr_addr.sa_family != AF_INET || ioctl(s, SIOCGIFFLAGS, &flags) != 0 || ioctl(s, SIOCGIFNETMASK, &mask) != 0)
                 continue;
-            add_subnet(v, list[i].ifr_name, (unsigned short)flags.ifr_flags,
-                       ntohl(((sockaddr_in *)&list[i].ifr_addr)->sin_addr.s_addr),
-                       ntohl(((sockaddr_in *)&mask.ifr_netmask)->sin_addr.s_addr));
+            add_interface(v, list[i].ifr_name, (unsigned short)flags.ifr_flags,
+                          ntohl(((sockaddr_in *)&list[i].ifr_addr)->sin_addr.s_addr),
+                          ntohl(((sockaddr_in *)&mask.ifr_netmask)->sin_addr.s_addr));
         }
     close(s);
 #else
@@ -110,13 +195,14 @@ std::vector<Subnet> subnet_list()
     {
         if (!i->ifa_addr || !i->ifa_netmask || i->ifa_addr->sa_family != AF_INET)
             continue;
-        add_subnet(v, i->ifa_name, i->ifa_flags, ntohl(((sockaddr_in *)i->ifa_addr)->sin_addr.s_addr),
-                   ntohl(((sockaddr_in *)i->ifa_netmask)->sin_addr.s_addr));
+        add_interface(v, i->ifa_name, i->ifa_flags, ntohl(((sockaddr_in *)i->ifa_addr)->sin_addr.s_addr),
+                      ntohl(((sockaddr_in *)i->ifa_netmask)->sin_addr.s_addr));
     }
     freeifaddrs(ifaces);
 #endif
     return v;
 }
+#endif
 
 std::string ip_text(uint32_t ip)
 {
@@ -168,10 +254,29 @@ bool read_info(const uint8_t *b, int n, mcsamp::LanServer &s)
     return text(s.name, sizeof(s.name)) && text(s.gamemode, sizeof(s.gamemode));
 }
 
+bool ask(Socket sock, uint32_t address, int port)
+{
+    uint8_t q[11];
+    memcpy(q, "SAMP", 4);
+    q[4] = (uint8_t)(address >> 24);
+    q[5] = (uint8_t)(address >> 16);
+    q[6] = (uint8_t)(address >> 8);
+    q[7] = (uint8_t)address;
+    q[8] = (uint8_t)(port & 0xFF);
+    q[9] = (uint8_t)((port >> 8) & 0xFF);
+    q[10] = 'i';
+    sockaddr_in a;
+    memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_port = htons((uint16_t)port);
+    a.sin_addr.s_addr = htonl(address);
+    return sendto(sock, (const char *)q, sizeof(q), 0, (sockaddr *)&a, sizeof(a)) == (int)sizeof(q);
+}
+
 void scan(int port)
 {
-    const int sock = socket(AF_INET, SOCK_DGRAM, 0);
-    if (sock < 0)
+    const Socket sock = open_socket();
+    if (sock == INVALID_SOCKET)
     {
         set_status("UDP socket failed", "UDP socket failed", mcsamp::LanState::Failed);
         mc_samp_log("WiFi server search: UDP socket failed");
@@ -179,10 +284,14 @@ void scan(int port)
     }
     for (unsigned attempts = 1;; attempts++)
     {
-        const auto start_time = std::chrono::steady_clock::now();
         const std::vector<Subnet> subnet = subnet_list();
         unsigned address = 0, sent = 0;
         std::string interfaces;
+#ifdef _WIN32
+        address = 1;  // server ujian selalunya dibuka di PC yang sama
+        sent = ask(sock, INADDR_LOOPBACK, port);
+        interfaces = "this PC";
+#endif
         for (const Subnet &s : subnet)
         {
             const uint32_t net_addr = s.ip & s.mask, broadcast = net_addr | ~s.mask;
@@ -191,22 +300,7 @@ void scan(int port)
                 if (h == s.ip)
                     continue;
                 address++;
-                uint8_t q[11];
-                memcpy(q, "SAMP", 4);
-                q[4] = (uint8_t)(h >> 24);
-                q[5] = (uint8_t)(h >> 16);
-                q[6] = (uint8_t)(h >> 8);
-                q[7] = (uint8_t)h;
-                q[8] = (uint8_t)(port & 0xFF);
-                q[9] = (uint8_t)((port >> 8) & 0xFF);
-                q[10] = 'i';
-                sockaddr_in a;
-                memset(&a, 0, sizeof(a));
-                a.sin_family = AF_INET;
-                a.sin_port = htons((uint16_t)port);
-                a.sin_addr.s_addr = htonl(h);
-                if (sendto(sock, q, sizeof(q), 0, (sockaddr *)&a, sizeof(a)) == (ssize_t)sizeof(q))
-                    sent++;
+                sent += ask(sock, h, port);
             }
             interfaces += (interfaces.empty() ? "" : ", ") + s.name + " " + ip_text(s.ip) + "/" + std::to_string(bit_mask(s.mask));
         }
@@ -223,22 +317,19 @@ void scan(int port)
             mc_samp_log("WiFi server search: %s%s", st,
                         address && !sent ? " (all sends failed: Local Network permission not granted?)" : "");
 
-        // tunggu jawapan sampai 1.5 s
+        // tunggu jawapan sampai 1.5 s selepas soalan terakhir (menghantar pun boleh lama: 1000 alamat, peranti perlahan)
+        const auto start_time = std::chrono::steady_clock::now();
         while (std::chrono::steady_clock::now() - start_time < std::chrono::milliseconds(1500))
         {
             const int remaining = (int)std::chrono::duration_cast<std::chrono::milliseconds>(
                                  std::chrono::milliseconds(1500) - (std::chrono::steady_clock::now() - start_time))
                                  .count();
-            pollfd p;
-            p.fd = sock;
-            p.events = POLLIN;
-            p.revents = 0;
-            if (poll(&p, 1, remaining > 0 ? remaining : 0) <= 0)
+            if (!answer_waiting(sock, remaining > 0 ? remaining : 0))
                 break;
             uint8_t b[2048];
             sockaddr_in from_addr;
             socklen_t length = sizeof(from_addr);
-            const int n = (int)recvfrom(sock, b, sizeof(b), 0, (sockaddr *)&from_addr, &length);
+            const int n = (int)recvfrom(sock, (char *)b, sizeof(b), 0, (sockaddr *)&from_addr, &length);
             mcsamp::LanServer s;
             if (n <= 0 || !read_info(b, n, s))
                 continue;
@@ -252,34 +343,25 @@ void scan(int port)
             }
             // log terus dari thread: network_process (yang log "jumpa server WiFi") cuma jalan bila game dah mula
             mc_samp_log("WiFi server search: reply from %s:%d (attempt %u)", s.ip, (int)s.port, attempts);
-            close(sock);
+            close_socket(sock);
             return;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(1500));
     }
 }
-#endif
 }  // namespace
 
 namespace mcsamp
 {
-bool lan_search_start(int port)
+void lan_search_start(int port)
 {
-#ifdef _WIN32
-    // PC (F6): Winsock + GetAdaptersAddresses belum ditulis
-    (void)port;
-    set_status("WiFi search not available on this platform yet", "WiFi search not available on this platform yet", mcsamp::LanState::Failed);
-    return false;
-#else
     {
         std::lock_guard<std::mutex> k(Lock);
         if (Started)
-            return true;
+            return;
         Started = true;
     }
     std::thread(scan, port).detach();
-    return true;
-#endif
 }
 
 bool lan_search_result(LanServer &result)

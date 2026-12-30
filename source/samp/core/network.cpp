@@ -194,7 +194,6 @@ bool resolved_ip(const std::string &host, std::string &ip)
 
 void start_dns()
 {
-    // PC (F6): WSAStartup mesti dipanggil dulu (RakNet buat masa Connect); di sini getaddrinfo boleh jalan dulu.
     std::thread([host = Server.host] {
         for (int attempts = 0; attempts < 200; attempts++)
         {
@@ -1032,14 +1031,7 @@ void server_lan(int port, const char *version)
 {
     if (!create_client(port, "", version))
         return;
-    if (!lan_search_start(port))
-    {
-        char st[200];
-        lan_search_status(st, sizeof(st));
-        mc_samp_log("network: WiFi server search unavailable: %s", st);
-        notice("err", "Server search failed");
-        return;
-    }
+    lan_search_start(port);
     mc_samp_log("network: searching for SA-MP server on the same WiFi (port %d), client %s, name \"%s\"", port,
                 Server.version.c_str(), MyName);
     Current = State::LanSearch;

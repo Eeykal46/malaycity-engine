@@ -100,11 +100,10 @@ STEP divides_by_zero(int n)
     unsigned char quotient, rest;
     __asm__ volatile("movzbl %2, %%eax\n divb %3\n movb %%al, %0\n movb %%ah, %1" : "=m"(quotient), "=m"(rest) : "m"(byte_number), "m"(by_byte)
                      : "eax");
-    const int low = -2147483647 - 1;
-    volatile int lowest = low, minus = -1;
+    volatile int lowest = -2147483647 - 1, minus = -1;
     mc_log("results: %d %d | %d %d | %u %u | %d | %d %d", number / by, number % by, short_number / by_short, short_number % by_short, quotient,
            rest, (int)(long_number / by_long), memory[0] / memory[where], memory[0] % memory[where + zero]);
-    mc_log("smallest number: %d %d", lowest / minus == low, lowest % minus);
+    mc_log("smallest number: %d %d", lowest / minus, lowest % minus);
     return zero;
 }
 

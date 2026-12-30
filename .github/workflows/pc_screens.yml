@@ -1,7 +1,8 @@
 # GitHub Actions: malaycity.exe sebenar di Windows dengan data game penuh (tools/pc/drive.py), macam pemain: muat turun, menu utama, cerita
 # baru, langkau cutscene, jalan dalam dunia, menu jeda, tutup; server open.mp di mesin yang sama; seluruh skrin. Dipanggil tangan sahaja:
-# setiap run memuat turun data game (2.1 GB, atau ~0.8 GB tanpa fail yang disebut dalam "skip") dari hosting.
-#   gh workflow run pc_screens.yml -f run=<ID run PC> -f skip=SPC_,cuts.img,audio/streams
+# setiap run memuat turun data game (2.1 GB) dari hosting. Untuk mencuba separuh jalan, tinggalkan fail besar yang GTA tahan bila tiada (~1 GB):
+# suara orang, cutscene, stesen radio. AMBIENCE dan BEATS mesti ada: tanpa fail tu GTA menunggu selamanya masa cerita mula.
+#   gh workflow run pc_screens.yml -f run=<ID run PC> -f skip=SPC_,cuts.img,streams/c,streams/d,streams/h,streams/m,streams/n,streams/r,streams/t
 name: PC screens
 
 on:

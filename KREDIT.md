@@ -24,7 +24,10 @@
   oleh [CyberMor](https://github.com/CyberMor/sampvoice) (MIT). Kodek **opus** 1.5.2 (Xiph.Org, Skype, Octasic dan lain-lain, BSD) dalam
   `source/samp/vendor/opus/`, pembuang bising **RNNoise** (Jean-Marc Valin, Mozilla, Xiph.Org, BSD) dalam `source/samp/vendor/rnnoise/`. BASS
   (Un4seen, berlesen) tak dipakai: bunyi suara dicampur oleh kod sendiri (`source/samp/core/voice_sound.cpp`).
-- **Bakal ditambah:** ANGLE (BSD).
+- **PC Windows (30 Dis 2026):** **ANGLE** (The ANGLE Project Authors / Google, BSD 3 fasal; OpenGL ES atas Direct3D): `libEGL.dll` + `libGLESv2.dll` 32-bit
+  yang tak diubah dari keluaran Electron 42.11.18 (OpenJS Foundation, MIT), diambil masa build (`tools/pc/get_deps.py`), lesen `ANGLE_LICENSE.txt` di sebelah
+  `malaycity.exe`. Dibina dengan **llvm-mingw** (Martin Storsjö): pustaka jalan LLVM libc++ / compiler-rt (Apache-2.0 dengan pengecualian LLVM) dan **mingw-w64** +
+  winpthreads (ZPL 2.1 / MIT) dipaut ke dalam exe.
 - **SA-MP:** protokol dan client asal milik pasukan SA-MP. Kod client dalam `source/samp/` disalin dari client Android MALAYCITY.
 
 Grand Theft Auto: San Andreas © Rockstar Games / Take-Two Interactive. Repo ni **tidak** mengandungi data game (APK, OBB, model, tekstur, audio). Fail APK GTA dalam `.ipa` dan `.apk` diambil masa build oleh CI dari repo awam [kuzia15/samp-mobile](https://github.com/kuzia15/samp-mobile) (cawangan GTA-2.10, commit dikunci dalam `.github/workflows/ios.yml` dan `android.yml`); data lain dimuat turun oleh launcher dari `malaycity.com`.

@@ -6,6 +6,7 @@
 #include "mc_samp.h"
 #include "mc_system.h"
 
+#include <winsock2.h>
 #include <windows.h>
 
 #include <cpuid.h>
@@ -152,6 +153,9 @@ void mc_pc_start(void)
     QueryPerformanceFrequency(&ClockRate);
     QueryPerformanceCounter(&ClockStart);
     ClockStartUs = (int64_t)((((uint64_t)now.dwHighDateTime << 32 | now.dwLowDateTime) - 116444736000000000ULL) / 10);
+
+    WSADATA sockets;  // kod kongsi cari nama server (getaddrinfo) sebelum RakNet membuka soketnya
+    WSAStartup(MAKEWORD(2, 2), &sockets);
 
     timeBeginPeriod(1);
     DisableProcessWindowsGhosting();  // GTA memuat dalam thread tetingkap: tanpa ni Windows tulis "Not Responding" selepas 5 saat

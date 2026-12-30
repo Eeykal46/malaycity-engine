@@ -9,7 +9,8 @@ cuma sediakan bahagian kecil yang memang lain. Peta penuh: `platform/README.md`.
 | `cmake/` | `engine.cmake`: unit GTA (pintu `source/doors` ditampal oleh `units.py`), SDL2, bunyi, SA-MP, RakNet, Vorbis, TLS dengan flag yang sama. `platform/<nama>/CMakeLists.txt` include fail ni |
 | `oswrapper/` | lapisan OS game atas SDL2: tetingkap + gambar (`os_video`), sentuhan + gamepad + papan kekunci (`os_input`, `os_events`), fail (`os_files`), thread (`os_thread`), mula enjin (`os_run`). Setiap platform tulis beberapa fungsi kecil sahaja (`McScreenHz`, `McPresent`, ...: senarai di kepala `os_wrapper.inl`) |
 | `files/` | `mc_files.cpp`: indeks fail data (huruf besar / kecil tak dikira), fail dalam APK |
-| `system/` | `mc_log.c`: `log.txt`, 5 log lama, `crash.txt` + pengendali crash. Platform sediakan `mc_sys_*` (`include/mc_system.h`) |
+| `system/` | `mc_log.c`: `log.txt`, 5 log lama, `crash.txt`. `mc_crash_posix.c`: menangkap crash di iOS + Android (PC: `platform/pc/cpp/mc_pc_crash.c`). Platform sediakan `mc_sys_*` (`include/mc_system.h`) |
+| `ndk/` | header NDK Android yang unit GTA minta (`jni.h`, `android/log.h`, `android/asset_manager.h`) untuk platform yang tiada: iOS dan PC |
 | `launcher/` | `mc_launcher.c`: hasil PLAY dalam memori; `hide_settings.js`, `samp_settings.js`: skrip atas HTML launcher |
 | `cache/` | cache muat GTA ikut suis SA-MP |
 | `loading/` | `mc_loading.cpp`: muatan GTA → skrin muat "cip M" (`source/ui/mcui/loading.js`), SA-MP ON dan OFF. Telefon ingat masa setiap tanda GTA (`mc_cache/loading_samp.txt`, `loading_gta.txt`), jadi cahaya ikut masa sebenar, bukan bilangan tanda |
@@ -35,7 +36,7 @@ tetapan War Drum (`alConfigMob.c`), jeda/sambung. Beza: keluaran sahaja (SDL gan
 | Platform | Keluaran | Keadaan |
 |---|---|---|
 | iOS | SDL CoreAudio + `platform/ios/platform/MCAudioSession.swift` (Playback + campur) | ditulis 9 Dis, uji Linux lulus, tunggu uji iPhone |
-| PC | SDL (WASAPI/DirectSound) | F6 |
+| PC | SDL (WASAPI, DirectSound; PC tanpa peranti bunyi: senyap, game terus) | F6 P1 |
 | Android 32 + 64 | SDL (OpenSL ES, macam GTA asal), backend yang sama dengan iOS | F5, jalan dalam emulator 27 Dis |
 
 Uji tanpa telefon (Linux, SDL dibina dengan pemacu `disk`): buka peranti dengan parameter game (`ALC_FREQUENCY` 22050),
@@ -57,7 +58,7 @@ IDE SA-MP, jadi cache mod OFF salah untuk ON (uji iPhone 9 Dis 16:11: ~1550 DFF 
 | Platform | Keadaan |
 |---|---|
 | iOS, Android 32 + 64 | `oswrapper/os_run.inl` (`PrepareData`) + `os_files.inl` (`OS_FileOpen`) |
-| PC | F6: `oswrapper` yang sama |
+| PC | sama (`oswrapper` yang sama) |
 
 ## `launcher/`: skrip atas HTML launcher
 

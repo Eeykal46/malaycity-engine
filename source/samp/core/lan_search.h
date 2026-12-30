@@ -19,15 +19,15 @@ struct LanServer
     bool password = false;
 };
 
-// Mula cari (sekali): imbas setiap 3 s sampai jumpa satu server. Pulang false kalau platform tiada sokongan.
-bool lan_search_start(int port);
+// Mula cari (sekali): imbas setiap 3 s sampai jumpa satu server. PC: PC yang sama dulu, kemudian rangkaiannya.
+void lan_search_start(int port);
 
 // true bila server dijumpai (sekali sahaja; panggilan seterusnya pulang false).
 bool lan_search_result(LanServer &result);
 
 // Keadaan imbasan terkini untuk notis mcui (teks English di network.cpp): Cari = sedang cari, NoWifi = tiada
 // rangkaian setempat (WiFi/hotspot), NoPermission = semua query gagal dihantar (izin Rangkaian Setempat belum diberi),
-// Gagal = soket UDP gagal / platform belum ada cari WiFi.
+// Failed = soket UDP gagal.
 enum class LanState
 {
     Searching,
