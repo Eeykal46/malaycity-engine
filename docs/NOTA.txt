@@ -3146,3 +3146,11 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - 19:38 user (tepat): "boleh tak bagi file zip kat aku satu click terus boleh buka server test voice dan yang lain". Siap: MALAYCITY_test_server.zip (4.8 MB) dihantar dalam chat, juga artifact workflow "Test server".
   Pakej open.mp Windows tiada omp-npc.exe = ConnectNPC tak jalan, jadi bot guna NPC_Create; PutPlayerInVehicle tak menaikkan NPC asli (perlu NPC_PutInVehicle), rakaman tak bawa id surf (perlu NPC_SetSurfingVehicle).
   Firewall: START.bat tambah satu peraturan (program ni sahaja, UDP, LocalSubnet) kali pertama. Wine di workspace ni rosak: uji Windows guna CI.
+[30 Dec 2026 12:15] SOALAN USER: SISTEM BAJU (M3) + SUSUN FOLDER (tiada kod diubah)
+- 12:01 "kau masih ingat tak lagi pasal ped clothes yang tu system bukan dari samp kita buat sendiri": rujukan = MALAYCITY_FULL (private) `mc_clothes.cpp`, `gamemode/filterscripts/mc_baju.pwn`, NOTA_PROJEK 17-18 Okt.
+  Item terakhir MC_BAJU_PENUH_v5.zip (tiada dalam mana-mana repo): diminta dari dia. Perempuan v5 tak pernah diuji dalam game.
+- 12:04 "kalau kita tak guna 145/146 kita buat id baru boleh ka": boleh. Client: `is_ped_skin` = ID < 20000 + jenis ped; stor ped 1000 (~311 dipakai). open.mp `Player::setSkin` tiada had; samp-server 0.3.7: luar 0-311 jadi CJ.
+  ID kosong belum dipilih (semak semua .ide hosting dulu).
+- 12:13 (tepat): "cadagan aku untuk system yang samp original  kita jangan campur dengan system malaycity, kita buat folder lain macam source gta samp mc contoh atau kau ada cadagan lain? sebab aku takut bercampur nanti
+  bug susah cari pastu kalau project tak jadi boleh kita buang satu project saja mudahkan kerja". Dicadang: `mc/malaycity/<sistem>/`, satu suis setiap sistem, SA-MP tak pernah panggil MALAYCITY, CI bina + uji dengan semua
+  sistem MALAYCITY OFF, data dalam folder hosting sendiri. Voice (sekarang `mc/samp/core/voice*`) dipindah selepas ujian dua telefon. TUNGGU "ok" dia.
