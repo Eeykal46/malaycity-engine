@@ -81,3 +81,15 @@ suara ped, IFP, nametag + ikon; Cinema = fungsi PAWN dalam `eeykal46.inc`). CEF 
 - 30 Dis 13:29 (tepat): "aku nak tanya lagi satu kalau kita tak guna inc cef dan plugin dia dan dll dia tapi kita tiru balik macam original kita buat kita punya sdiri tapi guna yang dua semua boleh ka". Dijawab boleh:
   include, plugin dan bahagian app semua ditulis sendiri, nama + kelakuan fungsi sama. **Pembetulan:** plugin samp-cef asal tak boleh dipasang serentak dengan plugin kita bila nama native sama (bertembung).
   PC (F6): enjin pelayar tetap milik orang (WebView2 atau Chromium), bukan `cef-client.dll`. `cef_toggle_dev_tools` + `cef_always_listen_keys` di telefon: diterima, tiada kesan.
+
+## 8. KEPUTUSAN CEF (user 30 Dis 18:05: "ok") + skrip CEF orang lain mesti boleh masuk
+Kata user: "ok, tapi aku nak tanya lagi contoh lah aku ambik script dari luar yang orang share cef boleh masuk terus ka atau kita kena modify supaya boleh masuk server kita , aku nak semua sama macam universal".
+**Diputuskan:** include, plugin (eeykal46 baru, komponen open.mp) dan bahagian app kita sendiri, nama + kelakuan fungsi sama macam samp-cef asal (bahagian 7).
+Syarat "universal" (sasaran, belum dibuat):
+- Fail bernama `cef.inc` (`#include <cef>`), semua 16 native + 2 callback + `CEFSTR` / `CEFINT` / `CEFFLOAT` + pemalar sama. Hujah event ke PAWN = satu string dipisah ruang, sama macam asal.
+- JS: `cef.on`, `cef.off`, `cef.emit`, `cef.hide`, `cef.set_focus`. Event dalaman client asal juga: `game:hud:setComponentVisible`, `game:data:pollPlayerStats` -> `game:data:playerStats` (dipakai HUD / speedometer orang).
+- Page tanpa saiz telefon: app papar pada kanvas maya saiz PC dan kecilkan ikut skrin, jadi muat tanpa ubah HTML.
+- Butang keluar kecil + papan kekunci telefon untuk page yang hanya harap ESC / keyboard.
+- Penyesuai pilihan: FiveM (`SendNUIMessage` / `fetch`), nama fungsi omp-cef (`CEF_CreateBrowser` ...) kalau perlu.
+- Bukan CEF, tetap kena ubah: MySQL, pembolehubah gamemode, plugin lain (streamer, sscanf), URL hosting.
+- Ujian terima C2: dua contoh asal dalam repo samp-cef (`examples/pwd-prompt`, `examples/cef150-smoke`) dikompil dan jalan tanpa ubah.
