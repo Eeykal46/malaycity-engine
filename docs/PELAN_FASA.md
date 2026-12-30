@@ -145,13 +145,15 @@ Pelan penuh + perbandingan app lama dan kuzia15/SAMP-Mobile: **`docs/SAMP_FASA.m
 - [ ] `malaycity.exe` 32-bit dulu. 64-bit: dicuba 30 Dis, 3 daripada 1,098 fail sahaja kena dibetulkan (`docs/KAJIAN_PC.md` bahagian 4), masuk P6.
 - [ ] Launcher HTML yang sama dalam WebView2, SA-MP asas yang sama.
 
-**Pecahan v2, 30 Dis 2026 21:30: 7 fasa (dulu 5). CADANGAN, tunggu dia kata "ok" / "sambung".** Kajian, senarai semak lawan SA-MP PC asal, dan sebab setiap satu: **`docs/KAJIAN_PC.md`**.
+**Pecahan v2, 30 Dis 2026 21:30: 7 fasa (dulu 5). Dipersetujui 21:36 ("sambung").** Kajian, senarai semak lawan SA-MP PC asal, dan sebab setiap satu: **`docs/KAJIAN_PC.md`**.
 Soalan dia 21:10, tepat: "aku nak test semua fasa dah siap baru aku test, nak kena lagi ka fasa atau dah cukup fasa tu? cuba kaji lebih dalam lagi".
 **Keputusan dia:** PC diuji sekali sahaja, lepas semua fasa PC siap (macam S0-S20). "sambung" = terus fasa seterusnya, jangan tawar ujian atau pautan PC di tengah jalan; setiap
 fasa dibuktikan di Windows sebenar dalam CI ("PC screens").
 - [ ] P1 `malaycity.exe` buka game: bina untuk Windows, tetingkap SDL2 + ANGLE, bunyi, data, sampai jalan di peta. **Kod siap 30 Dis 21:04**, diuji di Windows 11 (mesin GitHub)
   dengan data penuh, 0 gagal; tanda bila dia dah uji di PC dia (`source/samp/test/PC_PANDUAN.md`). Isi: `platform/pc/README.md`
-- [ ] P2 kawalan macam GTA PC: (a) jalan kaki + senjata (tahan klik kanan bidik, ALT jalan), (b) kenderaan, motor, kapal terbang, (c) pengawal; butang sentuh hilang
+- [ ] P2 kawalan macam GTA PC: (a) jalan kaki + senjata (tahan klik kanan bidik, ALT jalan), (b) kenderaan, motor, kapal terbang, (c) pengawal; butang sentuh hilang.
+  **Kod siap 31 Dis 00:48**, di Windows 11 (mesin GitHub) 0 gagal: setiap kekunci sampai ke server selagi ditahan, bidik, teropong, kereta, motor, helikopter, kapal terbang, jetpack,
+  payung terjun, tembak dari tingkap. Isi + senarai kekunci: `source/controls/README.md`. Pengawal diuji dengan pengawal palsu sahaja (mesin GitHub tiada pengawal)
 - [ ] P3 launcher + semua UI dalam game (WebView2): muat turun data, tetapan, status server, loading, pilih kelas, chat, dialog. Langkah pertama: buktikan halaman lut atas game di CI.
   Mula P3 = satu set gambar demo untuk semua UI PC (launcher, radar + HUD + chat + TAB, tetapan grafik + kekunci), dia pilih sekali
 - [ ] P4 SA-MP cara PC: T, TAB, F1-F10, dialog + TextDraw + edit objek dengan tetikus, kekunci ditahan, voice tekan B, ALT-TAB, tutup tetingkap beritahu server
@@ -160,7 +162,7 @@ fasa dibuktikan di Windows sebenar dalam CI ("PC screens").
 - [ ] P7 ujian akhir (**baru**): S0-S20 dengan skrip PAWN + dua client + main lama di Windows CI, lajur PC `SENARAI_SAMP.md` (312 item) diisi, kemudian satu panduan; **dia uji sekali**
 CEF di PC = C6 (`docs/PELAN_MALAYCITY.md`).
 
-**Nota untuk P2 (dari kerja P1):** susun atur sekarang = `CHIDKeyboardPC::DoDefaultMappings` game mudah alih (TAB naik kereta, klik kanan tukar senjata, Q bidik). Game sendiri baca
+**Nota untuk P2 (dari kerja P1; dah dibuat 31 Dis, disimpan sebagai rujukan):** susun atur sekarang = `CHIDKeyboardPC::DoDefaultMappings` game mudah alih (TAB naik kereta, klik kanan tukar senjata, Q bidik). Game sendiri baca
 `KeyboardMappings.cfg` dari folder data (`LoadMappingsFromDisk`), jadi nama kekunci boleh ditukar lewat fail tu. **Tak cukup untuk rasa PC (kajian 21:10):** bidik ialah togol, ALT jalan dan condong motor tiada, jadi perlu
 pintu kecil juga. Butang sentuh yang masih keluar: `>>` langkau cutscene dan
 beberapa butang konteks: ikut `game/gtasa-android-matching/port/linux/patches` (HIDKeyboard `InternalReplaces`, hud, credits_overlay) sebagai pintu yang hidup di PC sahaja.

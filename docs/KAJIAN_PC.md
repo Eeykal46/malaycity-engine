@@ -3,7 +3,7 @@
 Soalan dia, tepat: "aku nak test semua fasa dah siap baru aku test, nak kena lagi ka fasa atau dah cukup fasa tu? cuba kaji lebih dalam lagi".
 
 **Jawapan: belum cukup. 5 fasa jadi 7.** Senarai lama (P1-P5) tiada tempat untuk dua benda besar: **rupa PC** (radar, HUD, saiz chat, tetapan grafik) dan
-**ujian akhir** (312 item SA-MP dalam `SENARAI_SAMP.md` lajur PC masih `belum`). **CADANGAN: tunggu dia kata "ok" / "sambung".**
+**ujian akhir** (312 item SA-MP dalam `SENARAI_SAMP.md` lajur PC masih `belum`). **Dipersetujui 21:36 ("sambung").**
 
 **Keputusan dia (ayat yang sama):** PC diuji oleh dia **sekali sahaja, lepas semua fasa siap** (macam S0-S20 di telefon). Jangan tawar pautan atau ujian PC di tengah
 jalan. "sambung" = terus fasa PC seterusnya. Setiap fasa dibuktikan di Windows sebenar dalam CI (`tools/pc/drive.py`, workflow "PC screens").
@@ -13,7 +13,7 @@ jalan. "sambung" = terus fasa PC seterusnya. Setiap fasa dibuktikan di Windows s
 | Fasa | Isi | Keadaan |
 |---|---|---|
 | P1 | `malaycity.exe` buka GTA | kod siap 30 Dis, 0 gagal di Windows 11 (CI) |
-| P2 | **Kawalan macam GTA PC**: (a) jalan kaki + senjata, (b) kenderaan + kapal terbang, (c) pengawal Xbox / PS; butang sentuh hilang | |
+| P2 | **Kawalan macam GTA PC**: (a) jalan kaki + senjata, (b) kenderaan + kapal terbang, (c) pengawal Xbox / PS; butang sentuh hilang | kod siap 31 Dis, 0 gagal di Windows 11 (CI) |
 | P3 | **Launcher + semua UI dalam game** (WebView2): muat turun, tetapan, status server, loading, pilih kelas, chat, dialog, notifikasi | |
 | P4 | **SA-MP cara PC**: T, TAB, F1-F10, tetikus dalam dialog / TextDraw / edit objek, kekunci ditahan, voice B, ALT+TAB | |
 | P5 | **Rupa PC + tetapan (baru)**: radar kiri bawah, HUD, saiz chat, resolusi, tetingkap, FPS, kelicinan tepi, tukar kekunci | |
@@ -32,16 +32,16 @@ Rujukan tingkah laku asal: `sa-engine/samp-rs` (`ui-rendering.md`, `ui-chat-audi
 
 | Item | PC asal | Kita sekarang | Fasa |
 |---|---|---|---|
-| Bidik | tahan klik kanan, klik kiri tembak | tekan Q sekali masuk, sekali lagi keluar (`GetEnterTargeting` baca `IsReleased`); klik kanan = tukar senjata | P2a |
-| Lari / lompat / naik kereta | SPACE / SHIFT / F atau Enter | SHIFT / SPACE / TAB | P2a |
-| Jalan perlahan | ALT | tiada | P2a |
-| Butang + teks sentuh di skrin | tiada | sebahagian masih keluar (langkau cutscene, butang konteks) | P2a |
-| Motor angkat tayar, condong badan | anak panah / numpad | ketik gas dua kali sahaja (`ProcessWheelie`) | P2b |
-| Drive-by, Q / E pandang, H hon, 2 nitro / misi | kekunci | butang sentuh; sebahagian tiada kekunci | P2b |
-| Kapal terbang, helikopter | papan kekunci + tetikus | ada (`Planes.cpp`, `Heli.cpp` baca tetikus + anak panah) | semak P2b |
-| Hidraulik, turret, forklift | numpad | 27 daripada 109 tindakan tiada kekunci | P2b |
-| Kekunci dihantar ke server | selagi ditekan | ALT, F, 2, Y, N, H = denyut 150 ms dari butang telefon (`core/keys.cpp`) | P2, P4 |
-| Pengawal | ada | dibuka oleh lapisan kongsi, tak pernah diuji (K6) | P2c |
+| Bidik | tahan klik kanan, klik kiri tembak | sama (P2) | siap |
+| Lari / lompat / naik kereta | SPACE / SHIFT / F atau Enter | sama (P2) | siap |
+| Jalan perlahan | ALT | sama (P2) | siap |
+| Butang + teks sentuh di skrin | tiada | tiada (P2). Cerita GTA tanpa server: petunjuk kekunci GTA sendiri kekal | siap |
+| Motor angkat tayar, condong badan | anak panah / numpad | anak panah (P2) | siap |
+| Drive-by, Q / E pandang, H hon, 2 nitro / misi | kekunci | sama (P2) | siap |
+| Kapal terbang, helikopter | papan kekunci + tetikus | sama (P2); suis "terbang dengan tetikus" = P5 | siap |
+| Hidraulik, turret, forklift | numpad | sama (P2) | siap |
+| Kekunci dihantar ke server | selagi ditekan | sama di PC dan gamepad (P2, `pad_keys_gta.cpp`); telefon kekal denyut 150 ms dari butang | siap |
+| Pengawal | ada | susunan GTA mudah alih + Y N H G 2 pada anak panah dan R3 (P2); diuji dengan pengawal palsu sahaja | siap |
 | Launcher, tetapan, status server | `samp.exe` | baris arahan + `malaycity.ini` | P3 |
 | Loading, pilih kelas, chat, dialog, TAB, menu, notifikasi | ada | tiada paparan (`mc_pc_ui.cpp` mencatat sahaja) | P3 |
 | T, `, F6 buka chat; ESC tutup (tak buka menu jeda) | ada | tiada | P4 |

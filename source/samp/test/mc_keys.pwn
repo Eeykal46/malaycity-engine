@@ -8,6 +8,7 @@
 //   /keys ride 411   terus di tempat duduk penumpang dengan Micro Uzi (H = mula menembak dari tingkap)
 //   /keys jetpack    SPACE naik, SHIFT turun, F di tanah = buka
 //   /keys fall       700 m di atas padang dengan payung terjun (klik kiri = buka)
+//   /keys skin 0     tukar skin (0 = CJ)
 //   /keys where      tempat, laju, nyawa, senjata, kenderaan
 //   /keys remove     buang kenderaan ujian
 // Tanpa chat (tools/pc/drive.py di Windows CI): RCON "keys <nama pemain> <arahan sama>"; "start" = spawn dari pilih kelas.
@@ -164,7 +165,7 @@ stock bool:Order(playerid, const order[])
     {
         On[playerid] = !On[playerid];
         Tell(playerid, On[playerid] ? ("the key test is on: press any key. /keys again = off") : ("the key test is off"));
-        if (On[playerid]) SendClientMessage(playerid, COLOR_HELP, "/keys field, gun 24, car 411, drive 522, drive 497, ride 411, jetpack, fall, where, remove");
+        if (On[playerid]) SendClientMessage(playerid, COLOR_HELP, "/keys field, gun 24, car 411, drive 522, drive 497, ride 411, jetpack, fall, skin 0, where, remove");
     }
     else if (!strcmp(order, "start"))
     {
@@ -206,6 +207,11 @@ stock bool:Order(playerid, const order[])
         SetPlayerPos(playerid, FIELD_X, FIELD_Y, FIELD_Z + 700.0);
         Tell(playerid, "in the air with a parachute");
     }
+    else if (!strcmp(order, "skin", false, 4))
+    {
+        SetPlayerSkin(playerid, number);
+        Tell(playerid, "a skin");
+    }
     else if (!strcmp(order, "where")) Where(playerid);
     else if (!strcmp(order, "remove")) Remove(playerid);
     else return false;
@@ -216,7 +222,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (strcmp(cmdtext, "/keys", true, 5) || (cmdtext[5] && cmdtext[5] != ' ')) return 0;
     new const word = cmdtext[5] ? 6 : 5;  // selepas ruang, atau hujung teks
-    if (!Order(playerid, cmdtext[word])) SendClientMessage(playerid, COLOR_HELP, "/keys [field | gun 24 | car 411 | drive 522 | ride 411 | jetpack | fall | where | remove]");
+    if (!Order(playerid, cmdtext[word])) SendClientMessage(playerid, COLOR_HELP, "/keys [field | gun 24 | car 411 | drive 522 | ride 411 | jetpack | fall | skin 0 | where | remove]");
     return 1;
 }
 

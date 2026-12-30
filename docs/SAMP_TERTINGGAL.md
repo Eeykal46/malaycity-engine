@@ -213,6 +213,15 @@ PC; log tu tak cukup untuk tahu paket siapa yang tersekat, log baru cukup.
 | J36 | **Peluru kita ke pemain yang menumpang** kenderaan / objek bergerak (semua server) | tembus: kod kita mematikan kolisi dia | kena (pistol, drive-by, sniper) |
 | J37 | Pemain mati semasa menumpang | mayat tergantung di udara, kenderaan terus pergi | mayat atas kenderaan / tanah |
 
+**Dijumpa masa buat kawalan PC (P2), 31 Dis 2026**, dibaiki untuk semua platform. Belum disahkan di telefon.
+
+| # | Item | Sebelum | Sekarang |
+|---|---|---|---|
+| J38 | **Skin 0 (CJ)** | halimunan: hanya senjata di udara dan satu segi tiga hijau. Model 0 GTA cuma tulang; rupa CJ dibina dari fail baju, dan client Android lama mematikan binaan tu | CJ dengan vest, jeans dan kasut macam SA-MP PC, untuk pemain sendiri, pemain lain dan aktor (`cj_gta.cpp`; gambar dari Windows sebenar) |
+| J39 | Garpu forklift, cangkuk lori tunda / traktor | arah terbalik: KEY_ANALOG_UP pemain lain menurunkan garpu, dan butang kita dihantar terbalik | arah sama dengan SA-MP PC (`vehicle_check`) |
+| J40 | Butang brek tangan pada kereta yang berhenti | server tak nampak KEY_HANDBRAKE | dihantar selagi ditekan |
+| J41 | Gamepad (K6) | Y, N, H, 2 dan naik sebagai penumpang tiada; L2 / R2 (toleh) dihantar sebagai menembak | anak panah kanan = Y, kiri = N, bawah = H, atas = G, R3 = 2; L2 / R2 = toleh sahaja. Diuji dengan gamepad palsu (`pc_controls_check`) |
+
 Disemak dan **betul**: 48 fungsi server yang `mc_test.pwn` tak panggil, dijalankan atas server open.mp sebenar (RPC sampai + kesan betul dalam log);
 `DisableRemoteVehicleCollisions` atas fizik kereta GTA sebenar.
 

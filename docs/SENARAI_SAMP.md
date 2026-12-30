@@ -15,6 +15,8 @@ PAWN bila ada server.
 
 ## SAMBUNG DI SINI
 
+- **PC (F6 P2, 31 Dis 2026)**: kekunci dan tetikus macam SA-MP PC, disemak lawan server open.mp di Windows sebenar (`mc_keys.pwn`): semua kekunci `GetPlayerKeys` dan
+  `OnPlayerKeyStateChange` selagi ditahan, naik / turun kenderaan, senjata, jetpack, payung terjun, tembak dari tingkap. Lajur PC masih `belum` sampai UI (P3) dan P4 siap.
 - **PC (F6 P1, 30 Dis 2026)**: kod `source/samp` yang sama kini dibina dan jalan di Windows (masuk server open.mp, pilih kelas). Lajur PC kekal `belum` sampai P3 (UI) dan P4 (kekunci, tetikus,
   dialog) siap, sebab pemain belum boleh spawn di PC.
 - **Android 32-bit + 64-bit (F5, 27 Dis 2026)**: lajur Android ditukar `belum` -> `siap` untuk setiap baris yang iOS dah `siap`: kod `source/samp` yang sama, kini
@@ -349,6 +351,7 @@ server). Uji iPhone: `source/samp/test/S2_PANDUAN.md`. Pintu data `CWorld::Playe
 | — | Spawn semula lepas mati (titik hidup semula = tempat spawn) / pilih kelas semula | asas | siap (lulus CI) | siap | siap | belum |
 | — | Senjata spawn (model dimuat dulu, senjata pertama dipegang) | asas | siap (lulus CI) | siap | siap | belum |
 | — | UsePlayerPedAnims (InitGame jalan CJ) masa tukar skin | asas | siap (lulus CI) | siap | siap | belum |
+| — | Skin 0 = CJ dengan baju asal SA-MP (dibina sekali masa game mula, `cj_gta.cpp`; J38) | asas | siap (31 Dis) | siap | siap | belum |
 
 ## S3 Jalan kaki + pemain lain (13)
 
@@ -429,6 +432,7 @@ S5a (keadaan pemain) kod siap 13 Dis 2026: teras `source/samp/core/player_state.
 | — | Special action dilapor dalam sync on-foot 207 (susunan client R5) + pemain lain ikut sync (mula / henti, jetpack dilukis, cuba semula 500 ms) | sistem | siap (lulus CI) | siap | siap | belum |
 | — | Animasi dalam sync 207 (ID jadual 1811 animasi + bendera R5, animasi asli GTA bit 15) + animasi pemain lain ikut sync (ApplyAnimation forcesync tak dimula semula) | sistem | siap (lulus CI) | siap | siap | belum |
 | — | Panel kekunci SA-MP gaya C13 app lama: ALT (KEY_WALK), F, 2, Y / N / H (kekunci tambahan bait senjata), TAB senarai pemain; tip F + tumbuk; ESC (S11) kemudian; G = panel kerusi S6c (bukan butang panel kekunci) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Gamepad: Y / N / H (kekunci tambahan), 2, G penumpang dari anak panah + R3, F = Y gamepad (`pad_keys_gta.cpp`; J41, sebahagian K6) | sistem | siap (31 Dis) | siap | siap | belum |
 
 ## S6 Kenderaan 1 (17)
 
@@ -772,6 +776,6 @@ CameraPos (157), LookAt (158), Behind (162) dibawa naik ke S2 (10 Dis).
 | — | /vw (arahan server (gamemode), bukan client) | arahan client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 | — | /logurls, /togobjlight, /cmpstat (arahan pembangun PC tanpa kesan dalam 0.3.7; dihantar ke server macam arahan biasa) | arahan client | tak berkenaan | tak berkenaan | tak berkenaan | tak berkenaan |
 
-Jumlah: 316 baris (24 Dis: +1 crash yang dilaporkan di luar; 23 Dis malam: +1 kekunci F4, +1 alamat server; 23 Dis: 313, dikira semula dengan skrip, +1 lagu `https`, +1 `/testdw`, +1 arahan pembangun PC; 17 Dis: 294, kiraan lama 271 tak dikemas kini sejak S5; semakan SA-MP ori +10 baris, 2 baris S19 RCON ditanda siap S4; 9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod, +3 asas S1, +1 pool ColModel;
+Jumlah: 318 baris (31 Dis: +1 skin 0 CJ, +1 gamepad; 24 Dis: +1 crash yang dilaporkan di luar; 23 Dis malam: +1 kekunci F4, +1 alamat server; 23 Dis: 313, dikira semula dengan skrip, +1 lagu `https`, +1 `/testdw`, +1 arahan pembangun PC; 17 Dis: 294, kiraan lama 271 tak dikemas kini sejak S5; semakan SA-MP ori +10 baris, 2 baris S19 RCON ditanda siap S4; 9 Dis: +1 had stor model, +2 sorok mcui dalam menu + cache ikut mod, +3 asas S1, +1 pool ColModel;
 10 Dis: +2 notis pulau gaya launcher + status sambungan; S2: 3 kamera dari S16 dipindah, +1 mati asas, +5 asas).
 
