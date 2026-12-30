@@ -5,9 +5,9 @@ folder platform cuma ada benda yang memang lain di telefon / PC tu.
 
 | Folder | Isi | Siapa guna |
 |---|---|---|
-| `mc/samp/` | client SA-MP | semua |
-| `mc/doors/` | pintu satu baris dalam GTA | semua |
-| `mc/ui/launcher/`, `mc/ui/mcui/` | HTML launcher + UI dalam game | semua |
+| `source/samp/` | client SA-MP | semua |
+| `source/doors/` | pintu satu baris dalam GTA | semua |
+| `source/ui/launcher/`, `source/ui/mcui/` | HTML launcher + UI dalam game | semua |
 | `platform/shared/` | enjin (CMake), fail, bunyi, sentuhan, gambar, log + crash, cache, skrip launcher | semua |
 | **`platform/ios/`** | app iPhone / iPad: Swift, Info.plist, header Apple | iOS sahaja |
 | **`platform/android/`** | app Android 32-bit + 64-bit: Java, manifest, Gradle, JNI | Android sahaja |
@@ -24,7 +24,7 @@ semak dan buat padanannya di folder platform lain dalam batch yang sama.
 | Jambatan `MCNative` | `ios/launcher/Bridge/MCBridge.swift` | `LauncherActivity.Bridge` |
 | Muat turun data | `Bridge/MCDownloader.swift`, `MCManifest.swift` | `launcher/Downloader.java`, `GameFile.java` |
 | Tetapan, status server | `MCSettings`, `MCIni`, `MCQuery`, `MCConfig` | `SettingsFile`, `IniFile`, `ServerQuery`, `LauncherConfig` |
-| UI dalam game (mcui) + skrin muat (`shared/loading`, `mc/ui/mcui/loading.js`) | `ios/platform/MCUiOverlay.swift` | `game/UiOverlay.java`, `TouchRouter.java`, `KeyboardHeight.java` |
+| UI dalam game (mcui) + skrin muat (`shared/loading`, `source/ui/mcui/loading.js`) | `ios/platform/MCUiOverlay.swift` | `game/UiOverlay.java`, `TouchRouter.java`, `KeyboardHeight.java` |
 | Tetingkap game, `main` | `ios/platform/SDL_ios.cpp` | `game/GameActivity.java`, `cpp/SDL_android.cpp` |
 | Bunyi (sesi telefon) | `ios/platform/MCAudioSession.swift` | `GameActivity.logAudio` (Android urus sendiri) |
 | Log + crash, maklumat telefon | `ios/platform/mc_ios_system.c` | `cpp/mc_android_system.c`, `mc_android_crash.c` |

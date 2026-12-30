@@ -3,9 +3,9 @@
 //   0 / 1 = data terus ke penyahkod (0 sekali gus, 1 dalam kepingan ikut bait kedua)
 //   2     = jawapan HTTP mentah: baki input ialah bait dari server (dibahagi "\xFF\xFE\xFD" untuk setiap sambungan:
 //           redirect, senarai main, Range), kemudian kenal jenis + nyahkod macam thread audio stream
-#include "../../mc/samp/core/audio_decoder.h"
-#include "../../mc/samp/core/http_stream.h"
-#include "../../mc/samp/core/text.h"
+#include "../../source/samp/core/audio_decoder.h"
+#include "../../source/samp/core/http_stream.h"
+#include "../../source/samp/core/text.h"
 
 #include "mc_samp.h"
 

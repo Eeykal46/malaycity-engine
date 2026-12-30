@@ -67,7 +67,7 @@ def main():
             if p.get("bub"):
                 f.write(f"bubble {p['x'] * SCALE} {top} FFFFFFFF {p['bub']}\n")
     code_raw = os.path.join(out, "bubble_code.rgba")
-    subprocess.run([tool, str(ROOT / "mc" / "ui"), raw, str(bg.width), str(bg.height), tags, code_raw], check=True)
+    subprocess.run([tool, str(ROOT / "source" / "ui"), raw, str(bg.width), str(bg.height), tags, code_raw], check=True)
     code = Image.frombytes("RGBA", bg.size, open(code_raw, "rb").read()).convert("RGB")
     code.save(os.path.join(out, "bubble_code.png"))
     demo = Image.open(os.path.join(out, "bubble_demo.png")).convert("RGB")

@@ -7,7 +7,7 @@
 // Mikrofon palsu (arg samp_test "mic:<nada>") = nada tu, ikut jam sebenar dari saat mikrofon dihidupkan.
 #include "mc_samp.h"
 
-#include "../../mc/samp/core/game.h"
+#include "../../source/samp/core/game.h"
 
 #include <atomic>
 #include <chrono>

@@ -1,6 +1,6 @@
 // C/C++, platform/shared/include/mc_loading.h, semua platform.
-// Skrin muat MALAYCITY ("cip M", mc/ui/mcui/loading.js) ganti gambar muat GTA, SA-MP ON dan OFF. GTA kira peratusnya macam biasa; pintu
-// dalam CLoadingScreen (mc/doors/Code/FrontEnd/loadingscreen.cpp.patch) menghantarnya ke sini, dan dari sini ke lapisan UI (event "ld").
+// Skrin muat MALAYCITY ("cip M", source/ui/mcui/loading.js) ganti gambar muat GTA, SA-MP ON dan OFF. GTA kira peratusnya macam biasa; pintu
+// dalam CLoadingScreen (source/doors/Code/FrontEnd/loadingscreen.cpp.patch) menghantarnya ke sini, dan dari sini ke lapisan UI (event "ld").
 #pragma once
 
 #ifdef __cplusplus

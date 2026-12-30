@@ -150,7 +150,7 @@ bool mc_sys_symbols_exact(const void *sample, char *name, size_t size)
     return found && di.dli_saddr == sample;
 }
 
-// SA-MP (mc/samp) /q /quit: tutup app macam butang keluar launcher (MCBridge exitApp). _exit: thread game, render dan
+// SA-MP (source/samp) /q /quit: tutup app macam butang keluar launcher (MCBridge exitApp). _exit: thread game, render dan
 // audio masih jalan, jadi tiada pemusnah statik; log sudah ditulis terus (write) dan server sudah diberitahu.
 void mc_samp_platform_quit(void)
 {
@@ -158,7 +158,7 @@ void mc_samp_platform_quit(void)
     _exit(0);
 }
 
-// SA-MP (mc/samp): fail dalam MalayCity.app/assets/ (contoh fon nametag mcui/f/LiberationSans-Bold.ttf)
+// SA-MP (source/samp): fail dalam MalayCity.app/assets/ (contoh fon nametag mcui/f/LiberationSans-Bold.ttf)
 void *mc_samp_platform_load_asset(const char *path, size_t *size)
 {
     char full[1024];

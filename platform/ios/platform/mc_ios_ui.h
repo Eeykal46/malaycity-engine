@@ -1,6 +1,6 @@
 // C/C++, platform/ios/platform/mc_ios_ui.h, iOS arm64.
-// Lapisan UI mcui iOS (MCUiOverlay.swift): WKWebView lutsinar atas paparan GL SDL, untuk HTML mc/ui/mcui (sama dengan
-// WebView Android app lama). mc_ui_send (mc/samp/include/mc_samp.h) juga ditulis dalam MCUiOverlay.swift.
+// Lapisan UI mcui iOS (MCUiOverlay.swift): WKWebView lutsinar atas paparan GL SDL, untuk HTML source/ui/mcui (sama dengan
+// WebView Android app lama). mc_ui_send (source/samp/include/mc_samp.h) juga ditulis dalam MCUiOverlay.swift.
 #pragma once
 
 #ifdef __cplusplus

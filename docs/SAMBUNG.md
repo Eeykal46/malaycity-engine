@@ -8,13 +8,13 @@ kerja separuh jalan. Fail ni besar: baca `CLAUDE.md`, bahagian ni, perenggan "Uj
 **SEKARANG: dia uji Android dan iOS sendiri. Setiap bug yang dia jumpa dibaiki di Android DAN iOS sekali, dalam batch yang sama.** Kata dia (27 Dis 04:38): "ok sekarang ni ios
 dah ok , sambung buat project ios ke android 32 bit dan 64 bit aku nak macam ios 100% semua , nanti aku nak test kat android dan ios kalau aku jumpa bug aku nak kau fix
 android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur tapu fungsi sama" = `platform/ios`, `platform/android`, `platform/pc` berasingan, yang sama dalam
-`platform/shared` + `mc/` (peta + padanan fail: **`platform/README.md`**).
+`platform/shared` + `source/` (peta + padanan fail: **`platform/README.md`**).
 - **Pautan terbaru, 28 Dis (commit `5dbdc2e`, voice chat M4a + M4b, dan loading screen cip M):** Android = run 52242502764, artifact 18029490493 (**build 19**); iOS = run 52242502803, artifact
-  18028332340 (**build 194**), dSYM 18027109502. Langkah uji: `mc/samp/test/M4_PANDUAN.md` "Uji dengan dua telefon".
+  18028332340 (**build 194**), dSYM 18027109502. Langkah uji: `source/samp/test/M4_PANDUAN.md` "Uji dengan dua telefon".
 - Sebelum ni, 27 Dis 14:54 (commit `c6bcf1a`, loading screen cip M; langkah 1 = PLAY, tengok loading sampai masuk game): Android `MALAYCITY-android.apk` = run 52070895804, artifact 17960398520 (**build 16**, terus fail .apk, bukan zip);
   iOS = run 52070895846, artifact 17960626228 (**build 189**), dSYM 17960980017. Simbol crash Android: `MALAYCITY-android-symbols-<abi>` run yang sama
   (`tools/ci/android_symbolize.py`). APK baru dipasang di atas yang lama, data kekal. Sebelum ni: build 11 (52049720286) + 184 (52049720292), 11:25.
-- **Panduan uji Android:** `mc/samp/test/ANDROID_PANDUAN.md` (10 langkah, satu langkah setiap mesej; dia di langkah 1). SA-MP: `UJIAN_AKHIR.md`, sama untuk dua-dua telefon.
+- **Panduan uji Android:** `source/samp/test/ANDROID_PANDUAN.md` (10 langkah, satu langkah setiap mesej; dia di langkah 1). SA-MP: `UJIAN_AKHIR.md`, sama untuk dua-dua telefon.
 - 6 fasa yang dijanjikan: 1 enjin 32 + 64-bit, 2 launcher + muat turun, 3 game hidup, 4 SA-MP + UI, 5 log + crash + APK + emulator = **siap**. 6 = dia uji di telefon.
 - **Data baru di hosting (dia upload 27 Dis 05:17, fail asal dari OBB):** disemak penuh dengan workflow "Hosting check": 356 fail, 0 masalah. Folder `fonts/` dan `texdb/playerhi/`
   dia dah padam (tak dipakai), 4 fon dah masuk `samp/fonts/`. Data lama `gta3.pvr.dat` sebenarnya DXT dan `gta_int.pvr.dat` ETC yang ditukar nama; sekarang PVR betul
@@ -24,7 +24,7 @@ android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur 
   "Tekstur". Suara orang (`audio/SFX/SPC_*`) dan cutscene (`anim/cuts.img`, `CUTSCENE.osw`) **kekal di hosting dan dimuat turun**: "aku tak mahu padam" (11:48). Jangan tanya lagi.
 - **Loading screen baru = "cip M", SIAP (27 Dis):** dia pilih nombor 4 daripada empat demo (12:31 "aku nak 4 ... loading notification tu buang ganti guna effect jadi loading
   pastu text logo malay city tu buang pastu aku nak button close tu buang"), tengok demo bergerak, 12:48 "dah ok loading screen". Satu gambar sahaja, tiada tulisan, tiada butang (butang X
-  dibuang atas permintaan dia untuk skrin ni sahaja). `mc/ui/mcui/loading.js` + `platform/shared/loading/mc_loading.cpp` + pintu #178-#181, **SA-MP ON dan OFF, Android dan iOS sama**.
+  dibuang atas permintaan dia untuk skrin ni sahaja). `source/ui/mcui/loading.js` + `platform/shared/loading/mc_loading.cpp` + pintu #178-#181, **SA-MP ON dan OFF, Android dan iOS sama**.
   SA-MP ON: kekal sampai server menjawab (maks 6 saat selepas GTA siap). Lapisan UI kini dipasang juga bila SA-MP OFF. Gambar muat GTA + bar putih tak dilukis lagi.
   - **Cahaya ikut masa, bukan bilangan tanda GTA:** telefon ingat masa setiap tanda (`mc_cache/loading_samp.txt`, `loading_gta.txt`); muatan pertama guna anggaran. Dalam `log.txt`:
     baris `loading screen: ... s for mark N of 141, <nama langkah>` dan `game loaded in X s (expected Y s)`. Kalau dia kata tersangkut: baca baris tu, betulkan `guess()`.
@@ -33,13 +33,13 @@ android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur 
   - Semakan iPhone kecil dalam simulator: iPhone SE (run 52070472399) dan iPhone 13 mini (run 52218623995), 25 keadaan setiap satu, **0 masalah**, loading penuh satu skrin.
   - Diuji: emulator 64-bit dan 32-bit penuh (build 15, 0 gagal, termasuk Home di tengah muatan), simulator iPhone 17 Pro (gambar cip penuh), ujian jam palsu telefon laju / lambat.
 - **Voice chat (M4): 28 Dis 12:46 dia kata "mula". M4a (dengar) + M4b (mikrofon + butang TALK) SIAP untuk Android 32 + 64-bit dan iPhone, tunggu dia uji dengan dua telefon.** Panduan, jadual "tak bunyi" dan apa yang
-  diuji: `mc/samp/test/M4_PANDUAN.md`; cara dibina: `docs/KAJIAN_VOICE.md`. Keputusan dia 12:43: ikut cara SampVoice biasa (port voice sendiri, protokol 3.1, plugin server rasmi tanpa ubah, tiada tunnel).
+  diuji: `source/samp/test/M4_PANDUAN.md`; cara dibina: `docs/KAJIAN_VOICE.md`. Keputusan dia 12:43: ikut cara SampVoice biasa (port voice sendiri, protokol 3.1, plugin server rasmi tanpa ubah, tiada tunnel).
   Server dia = 0.3.7-R2 dengan SampVoice 3.1. Butang TALK = rupa + tempat app lama, "jangan ubah" (4 Dis).
   Diuji: dua plugin sebenar + dua client, emulator Android 14 penuh (run 52243061036, 0 gagal), sesi audio iPhone dalam simulator. **Belum:** telefon sebenar, samp-server 0.3.7-R2, suara manusia.
   Di telefon rendah (skrin <= 400 titik) kill feed jadi 2 baris bila butang TALK nampak, dan panel kerusi G duduk di kiri butang tu.
   **Lepas dia uji: M4c** (tab Voice, sekat pemain, ikon atas kepala, radio perlahan bila orang bercakap), kemudian M4d (kesan). Idea belum ditanya: tukar saluran di telefon (server dengan lebih satu kekunci, contoh Z).
-- **30 Dis 18:13: ujian voice dua telefon ditangguh oleh dia ("simpan nanti kita test"). Seterusnya CEF fasa C1 bila dia kata mula** (`docs/PELAN_MALAYCITY.md` bahagian 7-9: plugin sendiri `malaycity`, folder `mc/malaycity/`).
-- **Pelan sistem MALAYCITY: `docs/PELAN_MALAYCITY.md`** = folder `mc/malaycity/<sistem>`, suis setiap sistem, CEF M1 (plugin sendiri, fungsi sama macam samp-cef), UI FiveM, baju M3 dengan ID ped baru. Belum ada kod.
+- **30 Dis 18:13: ujian voice dua telefon ditangguh oleh dia ("simpan nanti kita test"). Seterusnya CEF fasa C1 bila dia kata mula** (`docs/PELAN_MALAYCITY.md` bahagian 7-9: plugin sendiri `malaycity`, folder `source/malaycity/`).
+- **Pelan sistem MALAYCITY: `docs/PELAN_MALAYCITY.md`** = folder `source/malaycity/<sistem>`, suis setiap sistem, CEF M1 (plugin sendiri, fungsi sama macam samp-cef), UI FiveM, baju M3 dengan ID ped baru. Belum ada kod.
 - **Lepas ni, satu-satu, demo gambar dulu dan dia pilih** (11:54): **menu jeda + peta = demo dihantar 27 Dis ~15:00, tunggu dia pilih** (reka bentuk "B2" yang dia dah pilih dalam client lama:
   halaman `#mp` + `#gs` dalam mcui dah ada, yang belum = bahagian game: event `map_open` / `map_view` / `map_st` / `gs`; 1 = peta warna asal GTA, 2 = peta gelap; alat `tools/demo/demo_pause.py`),
   kemudian HUD (dia dah pilih "Glitch Kromatik" 3 Dis dalam client lama), radio. 91 fail Rockstar yang tak pernah dibuka dah dibuang dari app
@@ -55,7 +55,7 @@ android dan ios". 04:40: "susun bagi kemas ios dan android fan pc jangan campur 
 
 **Kerja seterusnya, ikut susunan**
 1. **Tunggu keputusan dari user**, Android (`ANDROID_PANDUAN.md`) dan iPhone 13 Pro (ESign, server `play.uifserver.net:7776`): jadual "Keputusan setakat ni" dalam
-   **`mc/samp/test/UJIAN_AKHIR.md`**. Build 162: **gambar keluar, 60 FPS, tiada crash dalam tiga kali main** (log dia: `picture: 15 of 15 points lit`).
+   **`source/samp/test/UJIAN_AKHIR.md`**. Build 162: **gambar keluar, 60 FPS, tiada crash dalam tiga kali main** (log dia: `picture: 15 of 15 points lit`).
    24 Dis 04:27 dia minta 4 benda (warna radar, pepijat dalam log, kenderaan macam gambar Thunder SAMP, semak semula S0-S20): semua siap.
    Pautan app iOS sebelum ni: build 174, run iOS 51894213695, artifact 17890938500 (commit `c071afa`): 173 + ghost mode open.mp, peluru kena orang yang sedang naik
    kereta dan yang menumpang. Build 173 (payung terjun, bulatan peta, butang terlindung) belum dia jawab.
@@ -154,29 +154,29 @@ pemain lain tepat di tempatnya (jalan, naik / turun kenderaan, berdiri atas kere
 sentuh GTA disemak pada 31 saiz skrin dan dibaiki (pintu #149 + #150: 150 pintu, 80 fail). CI: iOS 51411997185 (`e4f971c`), GTA code 51387026514 (`2c9046b`),
 SA-MP test 51411981351, Layout 51411981203, iOS screens 51412001040 (iPhone 17 Pro Max + iPad mini) + 51399444715 (SE 3).
 **S20 tetapan `sa-mp.cfg`, had FPS, `/f4`, tab SA-MP launcher: siap 23 Dis malam, CI 479c082 lulus**
-(`mc/samp/test/S20_PANDUAN.md`, `/s20`; teras `config_file.cpp`, `frame_limit.cpp`, `client_settings.cpp`; launcher `samp_settings.js`; pintu
+(`source/samp/test/S20_PANDUAN.md`, `/s20`; teras `config_file.cpp`, `frame_limit.cpp`, `client_settings.cpp`; launcher `samp_settings.js`; pintu
 #146-#148: 148 pintu, 80 fail). **SA-MP asli S0-S20 habis.** Seterusnya **uji telefon sekali** di server awam (`UJIAN_AKHIR.md`).
 S19 arahan client, ikon AFK, chatlog, lagu https, peluru kena objek: siap 23 Dis malam, CI 13cbd0c lulus
-(`mc/samp/test/S19_PANDUAN.md`, `/s19`; teras `client_commands.cpp`, `client_settings.cpp`, `chat_log.cpp`, `debug_text.cpp`; ikon gaya B
-pilihan user dalam `nametags.cpp`; pustaka `mc/samp/vendor/mbedtls`; tiada pintu baru). **S19 habis.**
-S18 aktor + menu server: siap 23 Dis petang, CI 88a4f9b lulus (`mc/samp/test/S18_PANDUAN.md`, `/s18`; teras `actors.cpp`, `menus.cpp`; jambatan
+(`source/samp/test/S19_PANDUAN.md`, `/s19`; teras `client_commands.cpp`, `client_settings.cpp`, `chat_log.cpp`, `debug_text.cpp`; ikon gaya B
+pilihan user dalam `nametags.cpp`; pustaka `source/samp/vendor/mbedtls`; tiada pintu baru). **S19 habis.**
+S18 aktor + menu server: siap 23 Dis petang, CI 88a4f9b lulus (`source/samp/test/S18_PANDUAN.md`, `/s18`; teras `actors.cpp`, `menus.cpp`; jambatan
 `actor_gta.cpp`; mcui `#mn` gaya B pilihan user; pintu #145).
 `audio/SFX/SCRIPT.osw` + `.idx` (PlayerPlaySound 2000 ke atas, radio polis) ada dalam hosting sejak 27 Dis. Pautan lagu: `http` dan `https`
 dua-dua jalan sejak S19; hosting https mesti ada sijil sah + rantai penuh (`fullchain.pem`).
-S17 bunyi + lain: siap 23 Dis petang, CI 3707056 lulus (`mc/samp/test/S17_PANDUAN.md`, `/s17`; teras `sounds.cpp`, `audio_stream.cpp`,
+S17 bunyi + lain: siap 23 Dis petang, CI 3707056 lulus (`source/samp/test/S17_PANDUAN.md`, `/s17`; teras `sounds.cpp`, `audio_stream.cpp`,
 `http_stream.cpp`, `audio_decoder.cpp`; jambatan `sound_gta.cpp`, `audio_out.cpp`; pustaka `dr_mp3`, `libogg` + `libvorbis`; pintu #141
-sampai #144). S16 kamera + spectate: siap 23 Dis pagi, CI f3ec07b lulus (`mc/samp/test/S16_PANDUAN.md`, `/s16`; teras `camera.cpp`, `spectate.cpp`,
+sampai #144). S16 kamera + spectate: siap 23 Dis pagi, CI f3ec07b lulus (`source/samp/test/S16_PANDUAN.md`, `/s16`; teras `camera.cpp`, `spectate.cpp`,
 `camera_target.cpp`; jambatan `camera_gta.cpp`, `spectate_gta.cpp`; pintu #139 + #140). S15 zon geng + label 3D + sempadan dunia: siap 23 Dis pagi, CI b662f9e lulus
-(`mc/samp/test/S15_PANDUAN.md`, `/s15`; teras `gang_zones.cpp`, `labels.cpp`, `world_bounds.cpp`; jambatan `gang_zone_gta.cpp`,
+(`source/samp/test/S15_PANDUAN.md`, `/s15`; teras `gang_zones.cpp`, `labels.cpp`, `world_bounds.cpp`; jambatan `gang_zone_gta.cpp`,
 `world_bounds_gta.cpp`, label dalam `nametags_gta.cpp`; pintu #138). **S15 habis.**
 S14d dunia SA-MP bersih + semakan semula S0 sampai S14: siap 23 Dis pagi, CI 8c87988 lulus
 (permintaan user 22 Dis 19:02: "check semua balik dari season awal sampai sekarang ... fix semua, s15 nanti semua dh siap
 dulu s14"). 15 fungsi GTA seorang pemain dimatikan (pintu #54-#68), lebih 100 masalah dibaiki (pintu #69-#137): senarai
-penuh `docs/AUDIT_S0_S14.md`, apa nak tengok di telefon `mc/samp/test/S14D_SEMAKAN_PANDUAN.md`. Jambatan baru:
+penuh `docs/AUDIT_S0_S14.md`, apa nak tengok di telefon `source/samp/test/S14D_SEMAKAN_PANDUAN.md`. Jambatan baru:
 `engine_limits_gta.cpp`, `frame_rate_gta.cpp`, `engine_gta.cpp`, `ground_gta.cpp`, `head_look_gta.cpp`, `weather_gta.cpp`,
 `remote_driver_gta.cpp`, `remote_body_gta.cpp` (pemain lain ikut peraturan GTA "pemain"); ujian baru `tools/audit_check`
 (luar talian) + `tools/fuzz_check` (job CI `fuzz`). **S14 habis.** S14 pickup + checkpoint + peta siap 22 Dis petang
-(CI 5912654 / d557bbf, `mc/samp/test/S14_PANDUAN.md`). S13 edit objek siap 22 Dis petang (CI
+(CI 5912654 / d557bbf, `source/samp/test/S14_PANDUAN.md`). S13 edit objek siap 22 Dis petang (CI
 506f63c, UI gaya A pilihan user). S12f RemoveBuilding + jarak lukis + kamera tembus siap 19 Dis
 pagi (CI 37d406c), S12 habis. S12e teks bahan objek siap 18 Dis
 malam (CI 001dd04). S12d bahan objek tekstur + warna siap 18 Dis malam (CI 458754f). S12c objek pada tulang pemain siap 18 Dis malam (CI f4bd2a7). S12b objek dilekat + surfing objek siap 18 Dis malam (CI 9dbd55e). S12a objek server siap 18 Dis petang (CI
@@ -197,29 +197,29 @@ hingga S8b sekali.** User 15 Dis 13:38 "nanti aku test, langkah seterusnya, ikut
 Rabu 18:59) → S8b dikecilkan ke gari penumpang (2 item, teras sahaja); S8c (keretapi, surfing, drive-by) kemudian.
 S8a mod kenderaan + bengkel mod: kod siap 15 Dis pagi, CI 2270a21 lulus. User 15 Dis 08:22 "sambung" (lepas S7b, belum uji) → S8 Kenderaan 3 dibahagi 2 batch: S8a (komponen +
 paintjob + warna 0-255 + addsiren, RPC 57, RPC 96 dua arah, bengkel mod 09C6 + 09D3) dulu, S8b (keretapi, surfing,
-drive-by, penumpang bergari) kemudian. Teras `mc/samp/core/vehicle_mods.cpp` + `vehicle_components.cpp` (jadual komponen
-sah open.mp SDK), jambatan `mc/samp/game_mobile/vehicle_mods_gta.cpp`, pintu #33-#36, PAWN `/s8`, panduan
-`mc/samp/test/S8_PANDUAN.md`.
+drive-by, penumpang bergari) kemudian. Teras `source/samp/core/vehicle_mods.cpp` + `vehicle_components.cpp` (jadual komponen
+sah open.mp SDK), jambatan `source/samp/game_mobile/vehicle_mods_gta.cpp`, pintu #33-#36, PAWN `/s8`, panduan
+`source/samp/test/S8_PANDUAN.md`.
 S7b sync kenderaan tambahan: kod siap 14 Dis malam, CI lulus (S7 Kenderaan 2 lengkap: S7a + S7b). User 23:03 "nanti aku test, langkah seterusnya" (lepas S7a) → S7b dibina: sync 209
 kenderaan kosong (hantar + terima), treler RPC 148 / 149 + treler dalam sync 200 + sync 210, RPC 167 + pintu #29-#32
-`mc_samp_no_collision` (4 `ProcessEntityCollision`). Teras `mc/samp/core/vehicle_sync.cpp`, jambatan
-`mc/samp/game_mobile/vehicle_sync_gta.cpp`, PAWN `/s7b`, panduan `S7_PANDUAN.md` bahagian S7b.
+`mc_samp_no_collision` (4 `ProcessEntityCollision`). Teras `source/samp/core/vehicle_sync.cpp`, jambatan
+`source/samp/game_mobile/vehicle_sync_gta.cpp`, PAWN `/s7b`, panduan `S7_PANDUAN.md` bahagian S7b.
 S7a keadaan kenderaan: kod siap 14 Dis malam, CI 92ed7ec lulus
-(`mc/samp/test/S7_PANDUAN.md` + `S6_PANDUAN.md` + `S5_PANDUAN.md`). User 17:58 "ok, nanti aku test, langkah seterusnya"
+(`source/samp/test/S7_PANDUAN.md` + `S6_PANDUAN.md` + `S5_PANDUAN.md`). User 17:58 "ok, nanti aku test, langkah seterusnya"
 (lepas S6c) → S7 Kenderaan 2 dibahagi 2 batch; 21:42 "sambung" → S7a dibina: RPC 24 (+ 161) params (enjin, lampu,
 penggera, kunci, bonet, but, objektif, siren, pintu, tingkap), kerosakan 106 dua arah + StreamIn 164, kebal R5, RPC 136
-mati / tenggelam + bangkai 15 s, plat 123, interior 65. Teras `mc/samp/core/vehicle_state.cpp`, jambatan
-`mc/samp/game_mobile/vehicle_state_gta.cpp`, PAWN `/s7`. S7b (209, 210, 148, 149, 167) belum.
+mati / tenggelam + bangkai 15 s, plat 123, interior 65. Teras `source/samp/core/vehicle_state.cpp`, jambatan
+`source/samp/game_mobile/vehicle_state_gta.cpp`, PAWN `/s7`. S7b (209, 210, 148, 149, 167) belum.
 S6c butang G (panel kerusi 3b1) kod siap 14 Dis 17:30, CI 62c749c lulus. User 16:50 OK demo animasi 3b1 ("ok, nanti aku test,
 langkah seterusnya") → dibina: titik pintu kenderaan server terdekat 8-15 m, panel kerusi < 8 m (nama GXT, kerusi
 kosong, Driver seat ikon stereng + Passenger seat ikon kerusi user), ketik = task naik GTA client R5 3 s + RPC 26
-(laluan S6a), "Entering..." semasa naik. Teras `mc/samp/core/seat_panel.cpp`, jambatan `mc/samp/game_mobile/seat_gta.cpp`,
-mcui `#gx` + `mc/ui/mcui/i/`, PAWN `/s6c`. S6b pemain lain dalam kenderaan kod siap 14 Dis petang, CI e18d1bc lulus.
+(laluan S6a), "Entering..." semasa naik. Teras `source/samp/core/seat_panel.cpp`, jambatan `source/samp/game_mobile/seat_gta.cpp`,
+mcui `#gx` + `source/ui/mcui/i/`, PAWN `/s6c`. S6b pemain lain dalam kenderaan kod siap 14 Dis petang, CI e18d1bc lulus.
 S6a kenderaan + pemain sendiri kod siap 14 Dis tengah hari, CI 12231ca lulus. S5c aim + senjata kod siap 14 Dis pagi,
 CI ba202f0 lulus. S5b special action + panel kekunci kod siap 13 Dis malam, CI c84f16b lulus. S5a keadaan pemain kod
 siap 13 Dis malam, CI 46258ee lulus. S4 Chat kod siap 13 Dis malam (log chat gaya A), CI a6d583a lulus
-(`mc/samp/test/S4_PANDUAN.md` + `S3_PANDUAN.md`, NPC `MC_Walker` di laptop). S3 Jalan kaki + pemain lain kod siap 13
-Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuji sekali: `mc/samp/test/S2_PANDUAN.md`),
+(`source/samp/test/S4_PANDUAN.md` + `S3_PANDUAN.md`, NPC `MC_Walker` di laptop). S3 Jalan kaki + pemain lain kod siap 13
+Dis, nametag gaya B siap 13:10, CI lulus. S2 Spawn kod siap 10 Dis (S1 + S2 diuji sekali: `source/samp/test/S2_PANDUAN.md`),
 S1 kod siap 9 Dis; kedua-dua lulus CI, iPhone belum sampai server. S0 lulus 9 Dis 16:11. Senarai item SA-MP + status:
 `docs/SENARAI_SAMP.md`.
 Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
@@ -230,7 +230,7 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 - Launcher = launcher iOS `MALAYCITY_FULL/ios` (repo tu **baca sahaja**). MAIN mula enjin GTA kita.
 - Data = yang launcher muat turun (fail lepas). Tiada OBB, tiada assets.zip, user tak salin fail sendiri. Fail APK GTA
   dibundle dalam app, **tak masuk repo public**.
-- SA-MP: **TIADA HOOK**; `mc/samp/core`, `mc/samp/game_mobile`, `mc/doors` (+ `mc/doors/README.md`). Separuh-separuh,
+- SA-MP: **TIADA HOOK**; `source/samp/core`, `source/samp/game_mobile`, `source/doors` (+ `source/doors/README.md`). Separuh-separuh,
   setiap batch panduan uji + PAWN.
 - **Ajar user SATU langkah setiap kali.**
 - 8 Dis 21:49: user pilih **tema CYBER** (lepas demo gambar). "Butang di setting pastikan berfungsi, kalau tak berfungsi
@@ -256,8 +256,8 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
   A/B/C/D + arahan client + sa-mp.cfg masuk tepat satu fasa, disemak skrip), M1-M5 MALAYCITY kemudian.
 - 9 Dis 11:45: **"teruskan, pastikan siap fasa ajar cara guna untuk test, pastu bagi tahu apa yang sudah tambah fasa
   tu bagi tahu information"** (= setuju draf v2; soalan server ujian belum dijawab, tak perlu untuk S0). 13:51:
-  "sambung". → `docs/SENARAI_SAMP.md` + **S0** siap: kod `mc/samp`, 21 pintu, suis SA-MP launcher, UI mcui,
-  ScriptCommand, CI PAWN. Panduan uji `mc/samp/test/S0_PANDUAN.md`.
+  "sambung". → `docs/SENARAI_SAMP.md` + **S0** siap: kod `source/samp`, 21 pintu, suis SA-MP launcher, UI mcui,
+  ScriptCommand, CI PAWN. Panduan uji `source/samp/test/S0_PANDUAN.md`.
 
 - 10 Dis 14:15: **"sebelum test aku nak kau tukar semua dalam project kita dalam bahasa english aku tak mahu ada
   bahasa melayu contoh yang .cpp dan .h ... kalau yang ni ok untuk bahasa melayu contoh //maklumat"** + pilihan:
@@ -284,7 +284,7 @@ Pelan: `docs/SAMP_FASA.md` (v2, disetuju).
 - 14 Dis 13:12-16:50 butang G: pusingan 2 (bulat G / FiveM 3a-3d), 13:25 "g_3b tapi aku nak theme macam launcher kita",
   16:42 pilih **3b1** + 2 ikon dia (stereng = pemandu, kerusi = penumpang) + "aku nak ui ni semua hidup" → demo
   animasi `tools/demo/demo_g_live.html`; 16:50 **"ok, nanti aku test, langkah seterusnya"** → S6c dibina (panel kerusi
-  hidup dalam mcui, ikon user `mc/ui/mcui/i/`, PAWN `/s6c`).
+  hidup dalam mcui, ikon user `source/ui/mcui/i/`, PAWN `/s6c`).
 - 14 Dis 17:58: **"ok, nanti aku test, langkah  seterusnya"** (lepas S6c) → S7 Kenderaan 2 dibahagi 2 batch: S7a
   keadaan kenderaan (8 item, tiada UI baru) dulu, S7b treler + tanpa pemandu + 167 kemudian. 21:42 **"sambung"** → S7a
   dibina (PAWN `/s7`). 23:03 **"nanti aku test, langkah  seterusnya"** (lepas S7a) → S7b dibina (PAWN `/s7b`, pintu
@@ -306,8 +306,8 @@ berkenaan, sama tepat di iOS, Android 32 dan Android 64. Beza cuma ujian: Androi
 | Tulis fail tanpa kira huruf (MINFO.BIN) | diuji (tulis OK) | storan asal | belum |
 | Cache muat GTA ikut suis SA-MP + cop data (`platform/shared/cache`) | siap (uji Linux lulus), tunggu uji | belum (F5, kod sama) | belum (F6, kod sama) |
 | Suis SA-MP ON/OFF (tetapan launcher, skrip kongsi `platform/shared/launcher/samp_settings.js`) | diuji | belum (F5, skrip sama) | belum (F6, skrip sama) |
-| SA-MP S0 asas: `mc/samp` + 22 pintu (+ had stor model) + fail `SAMP/` + ScriptCommand | diuji (9 Dis 16:11) | belum build (kod sama) | belum build (kod sama) |
-| UI mcui dalam game (`mc/ui/mcui`, WebView lutsinar) | diuji; sorok dalam menu GTA siap, tunggu uji |
+| SA-MP S0 asas: `source/samp` + 22 pintu (+ had stor model) + fail `SAMP/` + ScriptCommand | diuji (9 Dis 16:11) | belum build (kod sama) | belum build (kod sama) |
+| UI mcui dalam game (`source/ui/mcui`, WebView lutsinar) | diuji; sorok dalam menu GTA siap, tunggu uji |
 | SA-MP S1 sambung: RakNet vendor + `network.cpp` (12 item) + cari server WiFi (`lan_search.cpp`) | siap (uji Linux: RakNet, kunci auth 5/5, cari LAN, tiada server), tunggu uji | belum (WebView) | belum (WebView2) |
 | SA-MP S2 pilih kelas + spawn + mati asas + RPC pemain sendiri + kamera (`local_player.cpp`, `player_gta.cpp`, mcui `#spw`) | siap (CI: build iOS + SA-MP test bot lalui semua langkah), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | Notis dalam game gaya pulau launcher, semua English (`cst`, `#isl`) | siap (CI notis), tunggu uji | belum (WebView) | belum (WebView2) |
@@ -318,19 +318,19 @@ berkenaan, sama tepat di iOS, Android 32 dan Android 64. Beza cuma ujian: Androi
 | Gelembung chat atas nametag (`bubble_layout`, `nametags_gta.cpp`) | siap (semak lawan demo, build iOS), tunggu uji | belum build (kod sama) | belum (jambatan GTA PC F6) |
 | `/save` `/rs` folder data `SAMP/` + `/q` tutup app (`mc_samp_platform_data_path`, `mc_samp_platform_quit`) | siap (CI client ujian + build iOS), tunggu uji | belum (lapisan Android) | belum (lapisan PC) |
 | SA-MP S5a keadaan pemain (`player_state.cpp` + `state_gta.cpp`: wang, wanted, mabuk, graviti, laju, skil, gaya lawan, animasi) | siap (CI: bot Test_D /s5 lulus, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
-| Pintu #24 bintang wanted HUD, #25 + #26 graviti (`mc/doors`) | siap (build iOS, unit gagal 0), tunggu uji | belum build (patch sama) | belum (F6) |
+| Pintu #24 bintang wanted HUD, #25 + #26 graviti (`source/doors`) | siap (build iOS, unit gagal 0), tunggu uji | belum build (patch sama) | belum (F6) |
 | SA-MP S5b special action (`special_action.cpp` + `anim_names.cpp` + `special_gta.cpp`: RPC 88, lapor sync 207, pemain lain + animasi ikut sync) | siap (CI: Test_D /s5b + MC_Walker lulus, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | Panel kekunci C13 (`keys.cpp` + mcui `#kp`: ALT F 2 Y N H TAB) | siap (CI kekunci sampai server, render Playwright, build iOS), tunggu uji | belum (WebView) | belum (WebView2) |
-| Pintu #27 tulang gari + #28 jetpack pemain lain (`mc/doors/Code/Peds/Ped.cpp.patch`) | siap (build iOS, unit gagal 0), tunggu uji | belum build (patch sama) | belum (F6) |
+| Pintu #27 tulang gari + #28 jetpack pemain lain (`source/doors/Code/Peds/Ped.cpp.patch`) | siap (build iOS, unit gagal 0), tunggu uji | belum build (patch sama) | belum (F6) |
 | SA-MP S5c aim + senjata (`weapons.cpp` + `player_gta.cpp` + `weapon_gta.cpp`: RPC 22/21/67/145, paket 203 + 204, kekunci bidik + tembak 207, pemain lain pegang + bidik + tembak visual) | siap (CI: Test_D /s5c + MC_Walker bidik / tembak lulus, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | SA-MP S6a kenderaan + pemain sendiri (`vehicles.cpp` + `vehicle_gta.cpp`: RPC 164/165/159/160/147/91/70/71, RPC 26/154 hantar, paket 200 + 211 hantar; keluar serta-merta bila SetPlayerPos / SpawnPlayer / ClearAnimations dalam kenderaan) | siap (CI: Test_D /s6 + MC_Walker lulus, server 59/59, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | SA-MP S6b pemain lain dalam kenderaan (`vehicles.cpp` terima 200 / 211 + RPC 26 / 154 + keluar bila 207, `remote_vehicle_gta.cpp`: ped duduk / keluar, task naik / keluar GTA, kenderaan ikut sync R5 dengan status main semula + pedal dari kekunci) | siap (CI e18d1bc: Test_D /s6b + MC_Walker lulus, server 67/67, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
-| SA-MP S6c butang G panel kerusi 3b1 (`seat_panel.cpp` + `seat_gta.cpp` + mcui `#gx`, ikon `mc/ui/mcui/i/`: titik pintu 8-15 m, panel < 8 m, ketik = task naik R5 + RPC 26 penumpang / pemandu) | siap (CI 62c749c: Test_D /s6c + MC_Walker lulus, server 73/73, build iOS; mcui Chromium), tunggu uji | belum (kod + mcui sama, WebView) | belum (kod sama; PC kekunci G + jambatan F6) |
+| SA-MP S6c butang G panel kerusi 3b1 (`seat_panel.cpp` + `seat_gta.cpp` + mcui `#gx`, ikon `source/ui/mcui/i/`: titik pintu 8-15 m, panel < 8 m, ketik = task naik R5 + RPC 26 penumpang / pemandu) | siap (CI 62c749c: Test_D /s6c + MC_Walker lulus, server 73/73, build iOS; mcui Chromium), tunggu uji | belum (kod + mcui sama, WebView) | belum (kod sama; PC kekunci G + jambatan F6) |
 | SA-MP S7a keadaan kenderaan (`vehicle_state.cpp` + `vehicle_state_gta.cpp`: RPC 24/161/106/123/65 terima, 106/136 hantar, kerosakan StreamIn, kebal R5, enjin / lampu setiap frame, objektif, bangkai 15 s) | siap (CI 92ed7ec: Test_D /s7 + MC_Walker + server lulus, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | SA-MP S7b sync kenderaan tambahan (`vehicle_sync.cpp` + `vehicle_sync_gta.cpp`: sync 209 hantar + terima, RPC 148 / 149 / 167, treler dalam sync 200 + sync 210 hantar + terima; pintu #29-#32 `mc_samp_no_collision`) | siap (CI lulus: SA-MP test 4f7654c Test_D /s7b + MC_Walker + server, iOS 1ea31b2), tunggu uji | belum build (kod + patch sama) | belum build (kod sama; jambatan GTA PC F6) |
-| Pintu #29-#32 `ProcessEntityCollision` (Automobile / Bike / MonsterTruck / Physical, `mc/doors`) | siap (iOS 1ea31b2 dibina dengan 4 fail bertampal), tunggu uji | belum build (patch sama) | belum (F6) |
+| Pintu #29-#32 `ProcessEntityCollision` (Automobile / Bike / MonsterTruck / Physical, `source/doors`) | siap (iOS 1ea31b2 dibina dengan 4 fail bertampal), tunggu uji | belum build (patch sama) | belum (F6) |
 | SA-MP S8a mod kenderaan + bengkel mod (`vehicle_mods.cpp` + `vehicle_components.cpp` + `vehicle_mods_gta.cpp`: StreamIn warna 0-255 + komponen + paintjob + siren, RPC 96 dua arah, RPC 57, warna server dikekalkan, event bengkel carmod1 09C6 + 09D3) | siap (CI 2270a21 lulus: Test_D /s8 + MC_Walker + server 107/107, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
-| Pintu #33-#36 (`script13.cpp` 09C6 + 09D3, `VehicleModelInfo.cpp` warna 128-255, `Vehicle.cpp` UsesSiren, `mc/doors`) | siap (iOS 2270a21 dibina dengan 3 fail bertampal), tunggu uji | belum build (patch sama) | belum (F6) |
+| Pintu #33-#36 (`script13.cpp` 09C6 + 09D3, `VehicleModelInfo.cpp` warna 128-255, `Vehicle.cpp` UsesSiren, `source/doors`) | siap (iOS 2270a21 dibina dengan 3 fail bertampal), tunggu uji | belum build (patch sama) | belum (F6) |
 | SA-MP S9b peluru + rosak (`combat.cpp` + `combat_gta.cpp`: paket 206 hantar + terima, RPC 115 Give / TakeDamage, friendly fire RPC 69, kenderaan kita kena peluru; pintu #37 `DoBulletImpact`, #38 `ComputeDamageResponse`, #39 `CBulletInfo::Update`) | siap (CI bae5098: server 130/130, iOS dibina dengan 3 fail bertampal), tunggu uji akhir | belum build (kod + patch sama) | belum (F6) |
 | SA-MP S9c kill feed (`kill_feed.cpp`: RPC 55 + ToPlayer, baris kosong; fon `gtaweap3.ttf` dari folder data base64 ke mcui; mcui `addKill` gaya A tanpa notis pulau, tiada fon = nama senjata) | siap (CI 5850b98: server 131/131, build iOS), tunggu uji akhir + fon dalam hosting | belum (kod + mcui sama, WebView) | belum (kod sama; WebView2 F6) |
 | SA-MP S9d tumbukan pemain lain + drive-by pemandu (`weapons.cpp`: KEY_FIRE baru = serangan, sync 200 LOOK + FIRE; `weapon_gta.cpp`: CTaskSimpleFight dikawal setiap frame, animasi + peluru GTA drive-by pemandu; `vehicle_gta.cpp`: hantar LOOK_LEFT / RIGHT) | siap (CI 1464d3b: server 140/140, iOS dibina), tunggu uji akhir | belum build (kod sama) | belum (jambatan GTA PC F6) |
@@ -342,22 +342,22 @@ berkenaan, sama tepat di iOS, Android 32 dan Android 64. Beza cuma ujian: Androi
 | SA-MP S9j hidraulik pemain lain (`vehicle_weapons.cpp`: hon KEY_CROUCH baru = naik / turun, KEY_ANALOG_* = roda, kereta berhidraulik sahaja (`vehicle_hydraulics`); `hydraulics_gta.cpp`: `HydraulicControl` GTA setiap frame lewat cabang STATUS_PHYSICS kereta misi (aScriptControl = matematik kayu cabang pad, hon = pembilang JACKED / ACTIVE), status dipulihkan; tiada hon kereta berhidraulik; butang hidraulik sendiri = KEY_ANALOG_* dalam 200) | siap (CI ed20d46: server 180/180, iOS dibina), tunggu uji akhir | belum build (kod sama) | belum (F6) |
 | SA-MP S9k tetapan server + carjack (`local_player.cpp`: nama kawasan setiap frame, sorok masa sambung / mati / pilih kelas, 1 s lepas spawn ikut InitGame; `network.cpp` + `combat.cpp`: InitGame / RPC 104 bonus stunt = global $709 skrip SA-MP, InitGame DisableInteriorEnterExits; `server_settings_gta.cpp`: CHud::bScriptDontDisplayAreaName, CEntryExit::flags = 0, CTheScripts::ScriptSpace $709 disemak; `vehicles.cpp` + `vehicle_gta.cpp`: dia atas kaki → pemandu kereta kita = kita keluar 1 m atas tanpa RPC 154 + notis pulau "Car jacked!"; B2 AllowInteriorWeapons tiada kesan dalam SA-MP 0.3.7) | siap (CI 883c1c5: server 183/183, iOS dibina 0 ralat), tunggu uji akhir | belum build (kod sama) | belum (F6) |
 | SA-MP S10 dialog + senarai pemain (`dialogs.cpp`: RPC 61 6 gaya + sorok, RPC 62 jawapan macam client SA-MP, RPC 23 ketik pemain; `network.cpp`: senarai tanpa NPC macam R5; mcui `#dl` + `#sb` gaya B, pulau tanpa bilangan pemain) | siap (CI 11c71b8), tunggu uji akhir | belum build (kod + mcui sama) | belum (UI PC F6) |
-| SA-MP S11a GameText, masa, jam HUD, cuaca, skrin lebar (`world.cpp`, `gta_text.cpp`, `world_gta.cpp`, pintu #42; butiran `mc/samp/test/S11_PANDUAN.md`) | siap (CI 5ed44d8), tunggu uji akhir | belum build (kod sama) | belum (F6) |
+| SA-MP S11a GameText, masa, jam HUD, cuaca, skrin lebar (`world.cpp`, `gta_text.cpp`, `world_gta.cpp`, pintu #42; butiran `source/samp/test/S11_PANDUAN.md`) | siap (CI 5ed44d8), tunggu uji akhir | belum build (kod sama) | belum (F6) |
 | SA-MP S11b TextDraw (`textdraws.cpp`: RPC 134 / 135 / 105 format open.mp NetCode, 2304 slot pemain id + 2048, teks 800+ kosong macam R5, fon 0-3 dibersih macam client lama, susun atur tulen `textdraw_layout` 640 x 448; `textdraw_gta.cpp`: CFont macam R5 (skala lebar + tinggi berasingan), kotak, garis / bayang, sprite fon 4 dari pangkalan tekstur mudah alih, papan skor dibuka = tersorok, pintu 2D #2) | siap (CI 60091cc), tunggu uji akhir | belum build (kod sama) | belum (F6) |
 | SA-MP S11c pilih + klik TextDraw (`textdraws.cpp`: RPC 83 dua arah macam R5, kotak boleh pilih R5, hover, ESC + CancelSelectTextDraw = 65535; `player_gta.cpp` HUD + kawalan GTA disorok lewat bit `DisablePlayerControls` sendiri; `textdraw_gta.cpp` warna hover; mcui gaya C2: lapisan `#tds` + ESC dalam panel kekunci) | siap (CI f36e234), tunggu uji akhir | belum build (kod + mcui sama; WebView perlu setModal) | belum (F6) |
 | SA-MP S11d model preview fon 5 (`textdraws.cpp`: pemetaan R5 `textdraw_preview_plan`, tukar teks fon 5 = gambar kekal; `model_preview_gta.cpp`: babak R5 CModelPreview, ped / kenderaan GTA sementara + RenderOneNonRoad, objek CreateInstance, sasaran GL RGBA8888 berkongsi penimbal kedalaman; `textdraw_gta.cpp`: pintu #1 4 setiap frame, had 100, cuba lagi ~2 s, sprite v terbalik) | siap (CI 51ac8d2), tunggu uji akhir | belum build (kod + GLES sama) | belum (F6: PC D3D / GL lain) |
-| SA-MP S12a-S12c objek server, dilekat, surfing objek, objek tulang (`objects.cpp`, `player_objects.cpp`, `surfing.cpp`; `object_gta.cpp`, `player_object_gta.cpp`, `surf_gta.cpp`; pintu #23 + #43 + #44; butiran `mc/samp/test/S12_PANDUAN.md`) | siap (CI dfad9de / 9dbd55e / f4bd2a7), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
+| SA-MP S12a-S12c objek server, dilekat, surfing objek, objek tulang (`objects.cpp`, `player_objects.cpp`, `surfing.cpp`; `object_gta.cpp`, `player_object_gta.cpp`, `surf_gta.cpp`; pintu #23 + #43 + #44; butiran `source/samp/test/S12_PANDUAN.md`) | siap (CI dfad9de / 9dbd55e / f4bd2a7), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
 | SA-MP S12d bahan objek tekstur + warna (`objects.cpp`: CreateObject + RPC 84 jenis 1; `material_gta.cpp`: tukar bahan sebelum CObject dilukis, pulih lepas; `object_gta.cpp`: tekstur dari pangkalan tekstur mudah alih; warna objek tulang; pintu #45) | siap (CI 458754f), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6: TXD PC lain) |
-| SA-MP S12e teks bahan objek (`material_text.cpp`: gambar RGBA stb_truetype, fon data SAMP/fonts / Liberation; `objects.cpp` 2 sebingkai; `material_gta.cpp` tekstur 8888 dikongsi; fon dalam `mc/ui/mcui/f`) | siap (CI 001dd04), tunggu uji akhir | belum build (kod + fon sama) | belum (F6) |
+| SA-MP S12e teks bahan objek (`material_text.cpp`: gambar RGBA stb_truetype, fon data SAMP/fonts / Liberation; `objects.cpp` 2 sebingkai; `material_gta.cpp` tekstur 8888 dikongsi; fon dalam `source/ui/mcui/f`) | siap (CI 001dd04), tunggu uji akhir | belum build (kod + fon sama) | belum (F6) |
 | SA-MP S12f RemoveBuilding + jarak lukis + kamera tembus (`buildings.cpp`, `objects.cpp`; `building_gta.cpp`, `object_gta.cpp`; pintu #46-#48) | siap (CI 37d406c), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
 | SA-MP S13 edit objek (`object_edit.cpp`: RPC 27 / 117 / 116 / 28, jari, gema server; `gizmo.cpp`: pemegang X / Y / Z + kurungan; `object_edit_gta.cpp`: unjuran kamera, garis kolisi, lukisan pas 2D, butang tindakan GTA disorok; pintu #49; mcui `#oe` bar gaya A + ESC mod pilih) | siap (CI 506f63c), tunggu uji akhir | belum build (kod + pintu + mcui sama) | belum (F6) |
 | SA-MP S14 pickup + checkpoint + peta (`pickups.cpp`: RPC 95 / 63 / 131; `map_markers.cpp`: 107 / 37 / 38 / 39 / 56 / 144 / 119; `pickup_gta.cpp` + `map_marker_gta.cpp`: CPickups, silinder, checkpoint lumba, blip radar GTA; pintu #50-#53) | siap (CI 5912654), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
 | SA-MP S14d + semakan semula S0-S14 (`docs/AUDIT_S0_S14.md`; pintu #54-#137; `engine_limits_gta.cpp`, `frame_rate_gta.cpp`, `engine_gta.cpp`, `ground_gta.cpp`, `head_look_gta.cpp`, `weather_gta.cpp`, `remote_driver_gta.cpp`, `remote_body_gta.cpp`) | siap (CI 8c87988), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
 | SA-MP S15 zon geng + label 3D + sempadan dunia (`gang_zones.cpp`: 108 / 120 / 121 / 85, pemotongan radar; `labels.cpp`: 36 / 58, titik + jarak + LOS; `world_bounds.cpp`: 17; `gang_zone_gta.cpp`, `nametags_gta.cpp`, `world_bounds_gta.cpp`; garis hitam teks dalam atlas fon; pintu #138) | siap (CI b662f9e), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
 | SA-MP S16 kamera + spectate (`camera.cpp`: 82 / 81; `spectate.cpp`: 124 / 126 / 127 + 212 + 203; `camera_target.cpp`: 170 / 168; `camera_gta.cpp`, `spectate_gta.cpp`; pintu #139 + #140) | siap (CI f3ec07b), tunggu uji akhir | belum build (kod + pintu sama) | belum (F6) |
-| SA-MP S17 bunyi + lain (`sounds.cpp`: 16 / 112; `player_state.cpp`: 33; `audio_stream.cpp` + `http_stream.cpp` + `audio_decoder.cpp`: 41 / 42; `sound_gta.cpp`, `audio_out.cpp`; `mc/samp/vendor/dr_mp3`, `xiph`; pintu #141-#144) | siap (CI 3707056), tunggu uji akhir | belum build (kod + pintu sama; tambah satu fail C `vendor/xiph/mc_vorbis.c`) | belum (F6; soket Windows ditulis) |
+| SA-MP S17 bunyi + lain (`sounds.cpp`: 16 / 112; `player_state.cpp`: 33; `audio_stream.cpp` + `http_stream.cpp` + `audio_decoder.cpp`: 41 / 42; `sound_gta.cpp`, `audio_out.cpp`; `source/samp/vendor/dr_mp3`, `xiph`; pintu #141-#144) | siap (CI 3707056), tunggu uji akhir | belum build (kod + pintu sama; tambah satu fail C `vendor/xiph/mc_vorbis.c`) | belum (F6; soket Windows ditulis) |
 | SA-MP S18 aktor + menu server (`actors.cpp`: 171 / 172 / 173 / 174 / 175 / 176 / 178 / 177; `menus.cpp`: 76 / 77 / 78 / 132 / 140; `actor_gta.cpp`; mcui `#mn` gaya B; pintu #145, guna semula #38 + #46) | siap (CI 88a4f9b), tunggu uji akhir | belum build (kod + pintu + mcui sama) | belum (F6; menu perlu papan kekunci anak panah / Space / Enter) |
-| SA-MP S19 arahan client + ikon AFK + chatlog + lagu https + peluru objek (`client_commands.cpp`, `client_settings.cpp`, `chat_log.cpp`, `debug_text.cpp`, `remote_players.cpp` bila AFK, `nametags.cpp` + `font.cpp` ikon, `http_stream.cpp` TLS; `combat_gta.cpp` jenis 3; `mc/samp/vendor/mbedtls`, `mc/ui/mcui/ca/cacert.pem`; mcui `chat_opts`) | siap (CI 13cbd0c), tunggu uji akhir | belum build (kod sama, tambah sasaran `mc_tls`; WebView `setMinimumFontSize(1)`) | belum (F6) |
+| SA-MP S19 arahan client + ikon AFK + chatlog + lagu https + peluru objek (`client_commands.cpp`, `client_settings.cpp`, `chat_log.cpp`, `debug_text.cpp`, `remote_players.cpp` bila AFK, `nametags.cpp` + `font.cpp` ikon, `http_stream.cpp` TLS; `combat_gta.cpp` jenis 3; `source/samp/vendor/mbedtls`, `source/ui/mcui/ca/cacert.pem`; mcui `chat_opts`) | siap (CI 13cbd0c), tunggu uji akhir | belum build (kod sama, tambah sasaran `mc_tls`; WebView `setMinimumFontSize(1)`) | belum (F6) |
 | SA-MP S20 tetapan `sa-mp.cfg`, had FPS, `/f4` (`config_file.cpp`, `client_settings.cpp`, `frame_limit.cpp`, `local_player.cpp`; pintu #146-#148; `mc_samp_platform_set_fps` dalam `SDL_ios.cpp`) | siap (CI 479c082), tunggu uji akhir | belum build (kod + pintu sama, perlu `mc_samp_platform_set_fps`) | belum (F6) |
 | Tab SA-MP launcher: alamat server, suis, had FPS (`platform/shared/launcher/samp_settings.js`, `MCBridge.swift`) | siap (CI b598e7c), tunggu uji akhir | belum (F5, skrip sama) | belum (F6, skrip sama) |
 | Model + objek tulang selamat (`model_gta.cpp`, `player_object_gta.cpp`, pintu #44 / #46 / #79 / #149): crash + skrin gelap uji telefon 1 | siap (CI), tunggu user | belum build (kod + pintu sama) | belum (F6) |
@@ -432,22 +432,22 @@ berkenaan, sama tepat di iOS, Android 32 dan Android 64. Beza cuma ujian: Androi
 S9 ... S20), uji telefon sekali bila semua siap, di server SA-MP awam yang besar (sistem SA-MP asal, BUKAN server
 MALAYCITY, jadi M1-M5 tak perlu untuk ujian tu).** Jadi: bila user kata "sambung" / "langkah seterusnya" = fasa
 seterusnya terus (jangan tawar uji telefon). Setiap batch tetap lulus CI (open.mp + bot) sebelum push. Crash masa uji
-akhir dikesan dengan `crash.txt` (`mc/samp/test/CRASH_PANDUAN.md`). User mungkin sambung dari akaun / chat lain: repo
+akhir dikesan dengan `crash.txt` (`source/samp/test/CRASH_PANDUAN.md`). User mungkin sambung dari akaun / chat lain: repo
 ni satu-satunya ingatan, jadi setiap batch mesti dicatat di sini + push.
 **S14d + semakan semula S0-S14 siap 23 Dis pagi, CI 8c87988 lulus** (`docs/AUDIT_S0_S14.md`,
-`mc/samp/test/S14D_SEMAKAN_PANDUAN.md`). Cara semak semula tanpa telefon: `tools/compile_check/check_a64.sh` untuk setiap
+`source/samp/test/S14D_SEMAKAN_PANDUAN.md`). Cara semak semula tanpa telefon: `tools/compile_check/check_a64.sh` untuk setiap
 jambatan, `platform/shared/cmake/units.py` + `check_a64.sh` untuk setiap fail bertampal, empat program "Offline checks" (`samp_test.yml`),
 `tools/fuzz_check/build.sh` (libFuzzer), dan ujian CI dengan pengesan memori: jalankan `samp_test.yml` dengan input
 `sanitize=address` atau `thread` (+ `phase=s13` / `s14` untuk satu fasa sahaja).
 **S15 zon geng + label 3D + sempadan dunia siap 23 Dis pagi, CI b662f9e lulus** (PAWN 51215253330 amx 17614345076, SA-MP test
 51215253314, s15 address 51216052518 + thread 51216067558, iOS 51209226333 pada b84c5e6 (kod app sama) IPA 17610608191 dSYM 17611810658;
-`mc/samp/test/S15_PANDUAN.md`).
+`source/samp/test/S15_PANDUAN.md`).
 Zon: `clip_to_radar` (Sutherland-Hodgman) ganti `CRadar::ClipRadarPoly`, 64 zon satu panggilan lukis, pudar ikut radar. Label:
 `labels_visible()` pilih + susun jauh dulu, `label_layout` dalam `nametags.cpp`, garis hitam 6 arah siap dalam atlas fon
 (`Font::outline`, 2 segi empat setiap aksara, dulu 7), kerning diingat. Sempadan: ped berdiri di luar = `CTaskComplexJump` (PC tekan
 butang lompat), 0.5 saat tak dapat lompat = diangkat terus; tiada tolakan masa jeda / dibekukan.
 **S16 kamera + spectate siap 23 Dis pagi, CI f3ec07b lulus** (PAWN 51237909193 amx 17623665488, SA-MP test 51237909201, s16 dua bot 51237907425,
-address 51238642085 + thread 51238645181, iOS 51237909209 IPA 17623302677 dSYM 17621724895, GTA code 51237909264; `mc/samp/test/S16_PANDUAN.md`).
+address 51238642085 + thread 51238645181, iOS 51237909209 IPA 17623302677 dSYM 17621724895, GTA code 51237909264; `source/samp/test/S16_PANDUAN.md`).
 **Alat baru `tools/gta_harness/run.sh <folder> [ujian]`**: kod GTA sebenar + jambatan sebenar jalan di Linux tanpa telefon dan tanpa
 data (90 saat kali pertama, 12 saat lepas tu; workflow CI "GTA code"). `camera_check.cpp` 60 semakan kamera S16. Guna untuk jambatan
 fasa lain yang tak perlukan model / animasi: tulis satu fail ujian baru dalam folder tu.
@@ -459,7 +459,7 @@ jalan kaki GTA terima ped pemain lain. Lain dari PC (sengaja): 158 dalam frame s
 kosong = kamera bebas; 212 dihantar terus bila kekunci berubah; kayu bedik 212 = -128 / 0 / 128.
 open.mp: DestroyVehicle kenderaan yang ditonton = server sendiri hantar 124 (0).
 **S17 bunyi + lain siap 23 Dis petang, CI 3707056 lulus** (PAWN 51262433848 amx 17632053365, SA-MP test 51265311954, s17 51265309953, address 51265313825 +
-thread 51265316651, iOS 51265311638 IPA 17635624740 dSYM 17636272706, GTA code 51265311650, radio internet sebenar 51265319449; `mc/samp/test/S17_PANDUAN.md`).
+thread 51265316651, iOS 51265311638 IPA 17635624740 dSYM 17636272706, GTA code 51265311650, radio internet sebenar 51265319449; `source/samp/test/S17_PANDUAN.md`).
 Cara jalan audio stream: satu thread latar setiap stream (paling banyak 4, `shared_ptr<Session>`; henti = tanda sahaja, thread game tak
 pernah tunggu) → `HttpStream` → `AudioDecoder` → ketul PCM 100 ms (5 s) → `audio_out_write` (48 penimbal OpenAL). Mula selepas 1 s bunyi,
 isi semula 2 s kalau kering. Lain dari PC (sengaja): tajuk = pulau notifikasi, tiada baris chat; radio kenderaan hidup semula bila
@@ -470,7 +470,7 @@ menu S18) dengan **bait sampah selepas penamat**: baca sampai penamat sahaja.
 **Alat baru:** `tools/gta_harness/sound_check.cpp` (kod bunyi GTA sebenar), `tools/audio_out_check` (OpenAL Soft game campur ke memori),
 `tools/stream_check` (server radio dalam ujian), `tools/net_test/radio_server.py` + baris `%radio` dalam fail fasa, phase `s17radio`.
 **S18 aktor + menu server siap 23 Dis petang, CI 88a4f9b lulus** (PAWN 51287771286 amx 17641734090, SA-MP test 51296745003 (job `fuzz` 51301495789), s18 51296789041, address 51296761525 +
-thread 51296775029, GTA code 51296792718; iOS 51287771267 IPA 17643598925 dSYM 17642864266 dari f5b067b, kod telefon sama; `mc/samp/test/S18_PANDUAN.md`).
+thread 51296775029, GTA code 51296792718; iOS 51287771267 IPA 17643598925 dSYM 17642864266 dari f5b067b, kod telefon sama; `source/samp/test/S18_PANDUAN.md`).
 Cara jalan aktor: ped GTA jenis 5 (MISSION_CHAR, task lalai berdiri, `DECISION_MAKER_PED_EMPTY`, `bNoCriticalHits`); kebal ditulis **sebelum**
 nyawa (kalau tak aktor kebal dengan nyawa 0 tak mati); nyawa 0 = event rosak kepala, jatuh mati dengan kepala; rosak kita lewat pintu #38 =
 RPC 177 mentah, dibatalkan dalam GTA; aktor kebal diletak balik di XY server di hujung `CGame::Process` (pintu #46). Kolam ped penuh = menunggu,
@@ -485,7 +485,7 @@ animasi server berulang tak boleh dipotong (PC sama).
 **Alat baru:** `tools/actor_check` (luar talian), `tools/gta_harness/actor_check.cpp` (ped GTA sebenar dalam `CWorld::Process`; fail
 `<ujian>.real` = fungsi yang ujian tu guna yang sebenar), `tools/demo/check_menu.py`. `gta_harness/run.sh` jalan dengan `MALLOC_PERTURB_=165`.
 **S19 siap 23 Dis malam, CI 13cbd0c lulus** (PAWN 51326233183 amx 17658373614, SA-MP test 51327058033 (commit 38ad1c1: kod sama, fail CI sahaja berubah), s19 51326080641, s19radio 51326094054, address 51326107833 + thread 51326120593,
-GTA code 51326229412, iOS 51326058638 IPA 17660114286 dSYM 17662016889; `mc/samp/test/S19_PANDUAN.md`).
+GTA code 51326229412, iOS 51326058638 IPA 17660114286 dSYM 17662016889; `source/samp/test/S19_PANDUAN.md`).
 Ikon AFK: dua bentuk (jubin, bingkai + palang) dibina dalam atlas fon nametag (`Font::Shape`), jadi tiada tekstur baru; masa dikira dari StreamIn atau
 sync terakhir (207 / 200 / 211). Arahan: jadual dalam `client_commands.cpp`; tetapan dalam **satu struct** `client_settings()` yang S20 simpan ke
 fail. `/dl` + `/ctd` = label 3D biasa (`debug_texts()` disambung ke `labels_visible()`), silang paksi = `debug_lines()`. mcui: `chat_opts {"ts","fs"}`,
@@ -499,7 +499,7 @@ disalin juga: skrip vendor kini kompil untuk x86-64, arm64 dan armv7. Dalam ujia
 sebab tu langkah akhir `/s19` = radio https yang terus main; fasa selepas ni jangan henti stream tu.
 **S20 siap 23 Dis malam, CI 479c082 lulus** (SA-MP test penuh 51348007896, s20 address 51348005510 + thread 51348009589, PAWN 51345324178 amx 17668280522, GTA code
 51343774720, iOS 51345323637 IPA 17666564837 dSYM 17669140188; satu sesi panjang S3-S20 dengan pengesan memori 51352285905: 1417 semakan, 0 gagal;
-`mc/samp/test/S20_PANDUAN.md`).
+`source/samp/test/S20_PANDUAN.md`).
 UI: aku hantar 4 gambar (A / B / C + tab launcher); user balas gambar **4** ("ni") = tab SA-MP launcher sahaja, tiada panel dalam game. Jadi kekunci
 F4 (G1) = arahan `/f4`, tetapan lain = arahan chat.
 Dijumpa: **GTA mobile kunci diri pada 30 FPS** (`DoGameState`, 20 dengan "Frame Limiter"); app iOS kita 30 FPS dalam SA-MP sejak mula, client lama
@@ -550,14 +550,14 @@ kepada kenderaan yang dipadam tak dikosongkan; `_rwSqrt` perlu diganti (jadual R
 Jebak: run CI yang dibatalkan oleh push baru jangan di-rerun (dia batalkan yang baru, kumpulan `concurrency` sama).
 Rujukan S20 (dah siap): `docs/SENARAI_SAMP.md` bahagian S20. Fakta PC: fail `SAMP/sa-mp.cfg` dalam folder user, baris `kunci=nilai`,
 ditulis bila arahan ditukar. Kunci + balasan: nota `ghosty2004/sa-engine` `samp-rs/docs/phase3/trace-notes.md` 1850-1892; source
-`dashr9230/sa-mp` `saco/config.cpp` + `cmdprocs.cpp` 50-200. Tempat: tambah baca / tulis pada `mc/samp/core/client_settings.cpp`
+`dashr9230/sa-mp` `saco/config.cpp` + `cmdprocs.cpp` 50-200. Tempat: tambah baca / tulis pada `source/samp/core/client_settings.cpp`
 (`mc_samp_platform_data_path("SAMP/sa-mp.cfg", ...)`; medan sekarang: timestamp, font_size, nametag_status = `nonametagstatus` terbalik,
 audio_messages = `audiomsgoff` terbalik, head_move = `disableheadmove` terbalik). `/pagesize 10-20` = bilangan baris log chat (`CH_LINES` dalam mcui,
 sekarang 9; balasan salah `pagesize [10-20] (lines)`), `/fpslimit 20-90` (balasan `-> Frame Limiter: N`; iOS sekarang ikut skrin). Kunci yang tiada
 makna di telefon (ime, multicore, directmode, audioproxyoff, fontface, fontweight, nohudscale): baca + kekalkan dalam fail, tanda "tak berkenaan".
 **S14 pickup + checkpoint + peta siap 22 Dis petang, CI 5912654 lulus** (PAWN 51025448756 amx 17533615287, SA-MP test
 51031802977 pada d557bbf, uji satu fasa s14 51024582420, iOS 51025448615 IPA 17533666356 dSYM 17532319123;
-`mc/samp/test/S14_PANDUAN.md`, `/s14`): pickup = pickup GTA
+`source/samp/test/S14_PANDUAN.md`, `/s14`): pickup = pickup GTA
 sebenar macam SA-MP PC (`CPickups::GenerateNewOne`; GTA beri senjata / nyawa / armor, jenis 2 / 3 / 14 ikut GTA), id 0-4095 dalam
 620 slot GTA, 131 dari pintu #50 terus + setiap 2.1 s selagi berdiri (PC: 15 kiraan x 7 frame); silinder checkpoint
 `CTheScripts::HighlightImportantArea` setiap frame (bukan masa jeda), checkpoint lumba `AddScriptCheckpoint`, petak merah
@@ -567,7 +567,7 @@ rawak dan buang pickup server masa keluar (pintu #52, #53), senjata pemain lain 
 (`bDoesntDropWeaponsWhenDead`), model tanpa kolisi crash (sekarang tanda soal). Perlu disahkan di telefon: pickup berpusing
 + bunyi, butang tukar senjata atas pickup senjata, silinder + gelang lumba, ikon dalam peta jeda, tempat klik peta.
 **S13 edit objek siap 22 Dis petang, CI 506f63c lulus** (PAWN 51008369279, SA-MP test 51008369308, iOS 51008369400 IPA
-17526415653 dSYM 17525771861; `mc/samp/test/S13_PANDUAN.md`, `/s13`): UI gaya A pilihan user. Teras `object_edit.cpp`
+17526415653 dSYM 17525771861; `source/samp/test/S13_PANDUAN.md`, `/s13`): UI gaya A pilihan user. Teras `object_edit.cpp`
 (keadaan, RPC 27 / 117 / 116 / 28, jari, gema kedudukan sendiri dari server diabai) + `gizmo.cpp` (pemegang, kurungan,
 atlas alfa, matematik paksi); jambatan `object_edit_gta.cpp` (CSprite::CalcScreenCoors, garis kolisi CWorld, lukisan RwIm2D
 dalam pas 2D, widget tindakan dimatikan setiap frame); pintu #49 satu baris dalam CTouchInterface::Clear (jari pada
@@ -578,7 +578,7 @@ Dijumpa semasa semak S13 (dari S9c), **dibetulkan 22 Dis petang** (user "betulka
 d312f0b): kill feed mcui, baris ketiga (paling baru) terpotong 6 px (`#kf` max-height 19vh = 74 px -> 80 px, 3 baris penuh;
 `tools/demo/check_killfeed.py` kini semak 390 + 360 px).
 **S12f RemoveBuilding + jarak lukis + kamera tembus siap 19 Dis pagi, CI 37d406c lulus kali pertama** (PAWN 50433897299
-amx 17287273597, SA-MP test 50433897338, iOS 50433897398 IPA 17286694555 dSYM 17287572148; `mc/samp/test/S12_PANDUAN.md`
+amx 17287273597, SA-MP test 50433897338, iOS 50433897398 IPA 17286694555 dSYM 17287572148; `source/samp/test/S12_PANDUAN.md`
 bahagian S12f, `/s12f`): teras baru `buildings.cpp` (RPC 43 macam client lama: jejari / kedudukan salah abai, entri
 sama sekali, had 1000; kekal bila gmx macam SA-MP, dipulihkan bila putus sebab app boleh masuk server lain) +
 `objects.cpp` (jarak lukis CreateObject, kamera tembus: bait CreateObject + RPC 169), jambatan baru `building_gta.cpp`
@@ -590,39 +590,39 @@ CGame::Process, #47 `Renderer.cpp` CRenderer::SetupEntityVisibility + #48 `Visib
 CVisibilityPlugins::RenderEntity (satu baris `MC_SAMP_DRAW_DISTANCE`: struktur jaga skop dalam `mc_doors.h`, jarak
 model ditukar + dipulihkan di semua `return`); 48 pintu, 34 fail. **S12 habis.**
 **S12e teks bahan objek siap 18 Dis malam, CI 001dd04 lulus kali pertama** (PAWN 50313005773 amx 17234290964, SA-MP
-test 50313005599, iOS 50313005615 IPA 17234192512 dSYM 17234911501; `mc/samp/test/S12_PANDUAN.md` bahagian S12e,
+test 50313005599, iOS 50313005615 IPA 17234192512 dSYM 17234911501; `source/samp/test/S12_PANDUAN.md` bahagian S12e,
 `/s12e`): teras baru `material_text.cpp` (lukis RGBA dengan stb_truetype macam client lama: jadual saiz bahan, saiz fon x
 0.75, kiri = atas kiri, tengah = tengah-tengah, kanan = atas kanan, kod warna {RRGGBB} ketat R5, baris baru, tab,
 cp1252; fon ikut nama: fail fon Windows dalam data `SAMP/fonts/` dulu (cmap simbol ditampal untuk stb), lain Liberation
 Sans / Serif / Mono dalam app (lebar huruf sama Arial / Times New Roman / Courier New), fon simbol tiada = latar sahaja),
 `objects.cpp` (teks menunggu, 2 sebingkai, kunci teks sama), jambatan `material_gta.cpp` (gambar jadi tekstur 8888,
 satu tekstur dikongsi setiap teks sama, dibuang bila pengguna terakhir lepas) + `object_gta.cpp`, fon baru dalam
-`mc/ui/mcui/f` (LiberationSans-Regular, LiberationSerif-Regular / Bold, LiberationMono-Regular / Bold, OFL), alat
+`source/ui/mcui/f` (LiberationSans-Regular, LiberationSerif-Regular / Bold, LiberationMono-Regular / Bold, OFL), alat
 `tools/material_text_check`. **Pilihan untuk rupa sama macam PC**: user boleh letak fail fon Windows (huruf kecil,
 contoh `arial.ttf`, `arialbd.ttf`, `webdings.ttf`) dalam hosting `mobile/files/SAMP/fonts/` (fon Windows milik Microsoft,
 ikut lesen; tanpa fail Liberation dipakai). Perlu banding masa uji akhir: saiz teks (x 0.75 client lama) + jajar kiri /
 kanan di atas, lawan gambar PC kalau ada.
 **S12d bahan objek tekstur + warna siap 18 Dis malam, CI 458754f lulus** (CI e58331f gagal 4 semakan: open.mp hantar bahan
 objek global sebagai CreateObject semula, bukan RPC 84; kod betul, semakan dibaiki; PAWN 50300172356 amx 17227019722,
-SA-MP test 50300172428, iOS 50300172325 IPA 17228432229 dSYM 17226969420; `mc/samp/test/S12_PANDUAN.md` bahagian S12d,
+SA-MP test 50300172428, iOS 50300172325 IPA 17228432229 dSYM 17226969420; `source/samp/test/S12_PANDUAN.md` bahagian S12d,
 `/s12d`): teras `objects.cpp` (bahan jenis 1 + 2 dibaca dalam CreateObject + RPC 84, disimpan id x 16 + indeks, dipasang
 bila objek dicipta / dicipta semula, dibuang bila objek dibuang / gmx), jambatan baru `material_gta.cpp` (daftar bahan
 setiap objek; sebelum CObject dilukis tekstur + warna bahan ke-i setiap atomik ditukar + MODULATE warna, lepas dilukis
 dipulihkan), `object_gta.cpp` (tekstur dicari ikut txd + nama dalam pangkalan tekstur mudah alih, tiada = tekstur asal
 + log), `player_object_gta.cpp` (warna objek tulang S12c pada bahan 0 + 1), pintu baru #45 Object.cpp (CObject::Render).
 **S12c objek pada tulang pemain siap 18 Dis malam, CI f4bd2a7 lulus kali pertama** (PAWN 50286356653 amx 17222500995,
-SA-MP test 50286356754, iOS 50286356576 IPA 17222910835 dSYM 17222605971; `mc/samp/test/S12_PANDUAN.md` bahagian S12c,
+SA-MP test 50286356754, iOS 50286356576 IPA 17222910835 dSYM 17222605971; `source/samp/test/S12_PANDUAN.md` bahagian S12c,
 `/s12c`): teras `player_objects.cpp` (10 slot, tulang SA-MP 1-18 → tag GTA, luar = abai + objek lama kekal, tanda soal
 18631, NaN = 0 / 0 / 1, dibuang bila keluar strim / keluar / gmx), jambatan `player_object_gta.cpp` (CREATE_OBJECT tanpa
 kolisi, matriks tulang RpHAnim + offset + RwMatrixRotate PRECONCAT + skala paksi), pintu baru #44 World.cpp hujung
 CWorld::ProcessPedsAfterPreRender. **S12b objek dilekat + surfing objek siap 18 Dis malam, CI 9dbd55e lulus**
 (PAWN 50280232572 amx 17219178060, SA-MP test 50280232714, iOS 50280232579 IPA 17220010437 dSYM 17220130276;
-`mc/samp/test/S12_PANDUAN.md` bahagian S12b, `/s12b`): teras `objects.cpp` (dilekat dari CreateObject, kenderaan dulu
+`source/samp/test/S12_PANDUAN.md` bahagian S12b, `/s12b`): teras `objects.cpp` (dilekat dari CreateObject, kenderaan dulu
 macam R5; AttachObjectToPlayer 75; lekat setiap frame bila sasaran ada; object_surfable = bergerak / dilekat ke kenderaan
 / ke objek bergerak), `surfing.cpp` (id surf 2000 + objek, henti bila objek berhenti / dibuang), jambatan `object_gta.cpp`
 (ATTACH_OBJECT_TO_CAR / _OBJECT / _CHAR = CPhysical::AttachEntityToEntity; cari objek untuk surfing), `surf_gta.cpp`
 (garis turun kini kena objek juga), `remote_gta.cpp` (pemain lain diletak di matriks objek x offset). **S12a objek server siap 18 Dis petang, CI dfad9de lulus kali pertama** (PAWN 50269362679 amx
-17212874362, SA-MP test 50269362580, iOS 50269362983 IPA 17214356653 dSYM 17215010076; `mc/samp/test/S12_PANDUAN.md`,
+17212874362, SA-MP test 50269362580, iOS 50269362983 IPA 17214356653 dSYM 17215010076; `source/samp/test/S12_PANDUAN.md`,
 `/s12a`): teras `objects.cpp` (id 0-1999; tiada maklumat model atau model ped / kenderaan = tanda soal 18631; gerak
 garis lurus ikut masa sejak mula, putaran slerp kuaternion ikut pecahan jarak, MoveObject henti dulu + kedudukan
 semasa server macam client lama, SetObjectPosition / Rotation semasa bergerak = diteruskan dari tempat baru, cipta gagal
@@ -631,7 +631,7 @@ ClearSpace, MISSION_OBJECT, model distream GTA, matriks + laju x 0.02 setiap fra
 had game macam R5 (pintu #23: objek 3000, PtrNode 100000 / 8000, EntryInfoNode 5000, bangunan 20000, dummy 4000,
 kenderaan 710, ped + kecerdasan 240, task 1524, event 456; pintu baru #43 Init_overlay.cpp: matriks 900 → 6000).
 **S11d model preview fon 5 siap 18 Dis petang, CI 51ac8d2 lulus kali pertama** (PAWN 50259362190 amx 17209277349, SA-MP
-test 50259361877, iOS 50259361819 IPA 17209573106 dSYM 17210311682; `mc/samp/test/S11_PANDUAN.md` bahagian S11d, `/s11d`; tiada UI baru):
+test 50259361877, iOS 50259361819 IPA 17209573106 dSYM 17210311682; `source/samp/test/S11_PANDUAN.md` bahagian S11d, `/s11d`; tiada UI baru):
 teras `textdraw_preview_plan` = pemetaan R5 Native0B30A0 (ped bila maklumat model ped, 400-611 kenderaan, 321-373 /
 615+ objek, lain tiada gambar; gerabak 570 → enjin 538, 569 → 537; objek tiada maklumat atau 1373 / 3118 / 3552 / 3553 →
 18631, yang belum ada sampai S12 = tiada gambar dulu; id negatif = model kustom 0.3.DL = tiada), diuji unit 20 kes; tukar
@@ -648,7 +648,7 @@ dicuba lagi setiap ~2 s macam R5 (R5: setiap frame selagi slot -1; app lama: sek
 Platform: iOS siap (CI, dikompil), Android / PC belum (kod sama untuk Android; PC F6). Perlu disahkan masa uji akhir:
 arah gambar (v terbalik), latar telus, kecerahan, tiada tersangkut / crash bila menu banyak gambar.
 **S11c pilih + klik TextDraw siap 18 Dis, CI f36e234 lulus kali pertama** (PAWN 50238492696 amx 17200078443, SA-MP test
-50238492769, iOS 50238492772 IPA 17200368669 dSYM 17201280307; `mc/samp/test/S11_PANDUAN.md` bahagian S11c, `/s11c`): user pilih **C2**
+50238492769, iOS 50238492772 IPA 17200368669 dSYM 17201280307; `source/samp/test/S11_PANDUAN.md` bahagian S11c, `/s11c`): user pilih **C2**
 (13:39 "aku nak macam ni tapi notification tak payah naik yang atas tu, pastu click button tu baru muncul esc"; 13:48
 tanya "tak payah muncul apa2 button?" → dijawab kekal C2 sebab UI server tanpa butang exit bergantung pada ESC; 13:51
 "ya c2"): tiada notis, ESC = kekunci dalam panel kekunci selepas TAB masa mod pilih sahaja (cincin merah + LED laju),
@@ -663,12 +663,12 @@ frame, ketik teks chat = bar chat), ESC dalam `#kpRow`. Tiada pintu baru (pintu 
 Semak: `tools/demo/check_tdselect.py` (mcui sebenar = demo C2 piksel sama, 21 semakan tingkah laku lulus), ujian unit
 kotak R5 8 kes, pawncc 0 amaran (dengan + tanpa MC_OPENMP), arm64 jambatan. Platform: iOS siap (CI), Android / PC
 belum (kod teras + jambatan sama; WebView Android perlu `setModal`). **S11b TextDraw papar / sorok / tukar teks siap 18 Dis**
-(`mc/samp/test/S11_PANDUAN.md` bahagian S11b; fon 0-3 CFont macam R5, kotak, sprite fon 4 dari pangkalan tekstur
+(`source/samp/test/S11_PANDUAN.md` bahagian S11b; fon 0-3 CFont macam R5, kotak, sprite fon 4 dari pangkalan tekstur
 mudah alih (txd, samp, mobile, ...), textdraw tersorok bila senarai pemain dibuka; susun atur tulen `textdraw_layout`
-diuji CI pada skrin 1280 x 720; lukisan + tekstur sebenar disahkan masa uji akhir). **S11a GameText, masa, jam HUD, cuaca, skrin lebar siap 18 Dis pagi** (`mc/samp/test/S11_PANDUAN.md`; jam HUD kini
+diuji CI pada skrin 1280 x 720; lukisan + tekstur sebenar disahkan masa uji akhir). **S11a GameText, masa, jam HUD, cuaca, skrin lebar siap 18 Dis pagi** (`source/samp/test/S11_PANDUAN.md`; jam HUD kini
 tersorok bila tersambung sampai server `TogglePlayerClock(playerid, 1)`, macam SA-MP; GameText `~k~~NAMA~` jadi label
 macam client lama; skrin lebar native open.mp sahaja, amx laptop 0.3.7 langkau langkah tu). **S10 dialog + senarai pemain siap 17 Dis malam**
-(`mc/samp/test/S10_PANDUAN.md`; gaya B "bingkai launcher" pilihan user 23:10 dari demo A-E `tools/demo/demo_dialog.py`;
+(`source/samp/test/S10_PANDUAN.md`; gaya B "bingkai launcher" pilihan user 23:10 dari demo A-E `tools/demo/demo_dialog.py`;
 23:22 user buang butang tetapan game / susun HUD / suara dari senarai pemain; 23:23 user: pulau notifikasi TAK tunjuk
 bilangan pemain (pulau = notifikasi sahaja, senarai dibuka dengan butang TAB, cip `N ONLINE`); senarai tanpa NPC macam
 R5; RPC 61 / 62 / 23 dalam teras baru `dialogs.cpp`). **S9k tetapan server + carjack siap 17 Dis malam**
@@ -691,14 +691,14 @@ semula macam PC, lag compensation mati = tembakan pemain lain jadi peluru GTA). 
 17 Dis petang** (`S9_PANDUAN.md` bahagian S9d; S9d asal A1-A4 dipecah dua ikut peraturan kerja separuh-separuh).
 **S9c kill feed siap 17 Dis tengah hari** (gaya A tanpa notifikasi pulau, `S9_PANDUAN.md` bahagian S9c; user perlu
 upload `gtaweap3.ttf` ke hosting `mobile/files/SAMP/fonts/gtaweap3.ttf` sebelum uji akhir). S9b peluru + rosak +
-friendly fire siap 17 Dis pagi (CI bae5098), S9a mati + letupan siap 17 Dis pagi (`mc/samp/test/S9_PANDUAN.md`). S8 habis: S8d drive-by penumpang (16 Dis malam) + **S8e
+friendly fire siap 17 Dis pagi (CI bae5098), S9a mati + letupan siap 17 Dis pagi (`source/samp/test/S9_PANDUAN.md`). S8 habis: S8d drive-by penumpang (16 Dis malam) + **S8e
 keretapi (17 Dis pagi)** siap.
 0. **(Ditangguh ke uji akhir, keputusan user 16 Dis) Uji iPhone S1 hingga S8e sekali: 18 langkah** (user 15 Dis 09:51 pilih uji dulu sebelum S8b; senarai disemak
    semula 15 Dis atas permintaan user: 3 pembetulan skrip + 1 semakan baru, butiran dalam log). Server: laptop Windows
    user, **samp-server 0.3.7-R2**, `gamemode0 mc_test 1`, port 7777, laptop + iPhone satu rangkaian (9 Dis: hotspot
    iPhone 172.20.10.x). NPC MC_Walker id 0, telefon id 1 (senarai pemain TAB `1 ONLINE`: NPC tak dipapar macam SA-MP PC,
    S10). **Satu langkah setiap mesej** (tunggu
-   "siap"); butiran setiap langkah dalam panduan `mc/samp/test/S2_PANDUAN.md` hingga `S8_PANDUAN.md`:
+   "siap"); butiran setiap langkah dalam panduan `source/samp/test/S2_PANDUAN.md` hingga `S8_PANDUAN.md`:
    1. **Laptop: amx** (run PAWN 50433897299, 37d406c): https://github.com/Eeykal46/malaycity-engine/actions/runs/50433897299/artifacts/17287273597 , salin `mc_test.amx` ke `gamemodes`
       (ganti), folder `npcmodes` ke folder server (ganti semua: `mc_walk.amx` + `recordings/mc_walk.rec` + `mc_show.rec` +
       `mc_aim.rec` + `mc_drive.rec` + `mc_surf.rec` + `mc_arms.rec` + `mc_para.rec` + `mc_low.rec`). amx sebelum 16 Dis malam tiada `/s8c` + `mc_surf.rec`, sebelum 17 Dis
@@ -869,7 +869,7 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 - (Ditangguh ke uji akhir) "Siap" untuk langkah 2 (amx + `npcmodes` + IPA kini baru untuk S8e: ulang langkah 1 + 3),
   lepas tu langkah satu-satu.
 - Uji S1 hingga S8e sekali dengan server laptop (log telefon + konsol server + gambar / rakaman),
-  `mc/samp/test/S3_PANDUAN.md` + `S4_PANDUAN.md` + `S5_PANDUAN.md` + `S6_PANDUAN.md` + `S7_PANDUAN.md` + `S8_PANDUAN.md`.
+  `source/samp/test/S3_PANDUAN.md` + `S4_PANDUAN.md` + `S5_PANDUAN.md` + `S6_PANDUAN.md` + `S7_PANDUAN.md` + `S8_PANDUAN.md`.
 - Fon kill feed (S9c) `gtaweap3.ttf` dan bunyi skrip (S17) `audio/SFX/SCRIPT.osw` + `.idx`: ada dalam hosting sejak 27 Dis (disemak dengan `tools/hosting_check`).
 
 ## Log sesi (tambah satu baris setiap sesi, terbaru di bawah)
@@ -892,15 +892,15 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 9 Dis 2026 | chat lain | Uji iPhone build 22: bunyi jalan ikut log (puncak 20-68%, jeda bila latar belakang), MINFO.BIN ditulis. Jawab soalan asingkan bug SA-MP vs GTA asal → PELAN_FASA "Cara asingkan bug" + suis SA-MP ON/OFF (F4). |
 | 9 Dis 2026 | chat lain | Kajian SA-MP: app lama vs kuzia15/SAMP-Mobile GTA-2.10 (keturunan sama, hook 544 vs 379, RPC 153 vs 122), pelan fasa `docs/SAMP_FASA.md` (S0-S12, M1-M5). Tiada kod. Tunggu user setuju + pilih server ujian. |
 | 9 Dis 2026 | chat lain | User mahu SA-MP asli dulu: `docs/SAMP_FASA.md` draf v2 (S0-S20 SA-MP asli ikut senarai open.mp, setiap item satu fasa; M1-M5 MALAYCITY kemudian). Tiada kod. Tunggu setuju + server ujian. |
-| 9 Dis 2026 | chat lain | User setuju ("teruskan"). `docs/SENARAI_SAMP.md` (256 baris ikut fasa). **S0 siap:** `mc/samp` (teras + game_mobile), 21 pintu (`mc/pintu`, -include mc_pintu.h), suis SA-MP launcher (skrip kongsi), fail `SAMP/` + data dulu, ScriptCommand lewat CRunningScript, UI mcui WKWebView, CI PAWN (`pawn.yml`), semak sintaks aarch64 di Linux (`tools/uji_compile/semak_a64.sh`). CI iOS run 48241369522 lulus (ipa 11 MB, simbol pintu + mcui dalam bundle; run 48241091404 gagal: sifat SOURCE CMake tak faham `SHELL:`), CI PAWN lulus tanpa amaran (`mc_uji.amx`). Tunggu uji user. |
+| 9 Dis 2026 | chat lain | User setuju ("teruskan"). `docs/SENARAI_SAMP.md` (256 baris ikut fasa). **S0 siap:** `source/samp` (teras + game_mobile), 21 pintu (`mc/pintu`, -include mc_pintu.h), suis SA-MP launcher (skrip kongsi), fail `SAMP/` + data dulu, ScriptCommand lewat CRunningScript, UI mcui WKWebView, CI PAWN (`pawn.yml`), semak sintaks aarch64 di Linux (`tools/uji_compile/semak_a64.sh`). CI iOS run 48241369522 lulus (ipa 11 MB, simbol pintu + mcui dalam bundle; run 48241091404 gagal: sifat SOURCE CMake tak faham `SHELL:`), CI PAWN lulus tanpa amaran (`mc_uji.amx`). Tunggu uji user. |
 | 9 Dis 2026 | chat lain | Uji 1 S0: SA-MP ON crash SIGSEGV 0x38 `CFileLoader::LoadPedObject` (stor model ped 278 penuh, `SAMP/peds.ide` ~311 ped). Pintu data #22 `ModelInfo.cpp` → `mc/pintu/mc_had_model.h` (ped 1000, atomik 20000, kenderaan 600, damage/senjata/clump 300, tobj 500), `units.py` -iquote mc/pintu, semak aarch64 + static_assert lulus. RET populasi/cheat/cutscene app lama dikaji, tak diikut (sebab dalam `mc/pintu/README.md`). CI iOS run 48247154566 lulus (unit gagal 0, ipa 10.9 MB). Tunggu uji 2. |
 | 9 Dis 2026 | chat lain | **S0 diuji iPhone, lulus** (16:11 ON, 16:13 OFF; user: "semua dah ok, cuma ui tu saja bertindih masuk dalam map"). Ditick: PELAN_FASA, SENARAI_SAMP (16 baris diuji, Start Game belum dicuba, SP 10/14). Log ON jumpa ~1000 `Too many objects without modelinfo structures`: ON baca cache MINFO/CINFO mod OFF → `platform/kongsi/cache/mc_cache.cpp` (cache ON dalam `mc_cache/`, cop data setiap mod; uji Linux lulus). Kad mcui disorok bila menu GTA terbuka (`mc_ui_tunjuk`). Soalan server ujian S1 ditanya. |
-| 9 Dis 2026 | chat lain | **S1 kod siap**: RakNet 2.x edisi RakSAMP disalin ke `mc/samp/vendor/raknet` (+ `serasi/` main.h/malloc.h, `arch_ulong` uint32; `gen_auth_key` 5/5 pasangan jadual server), `mc/samp/core/rangkaian.cpp` (ClientJoin 4057 + gpci client lama, InitGame, Rejected, Join/Quit, gmx, TimerUpdate, WorldTime, ClientCheck, skor & ping, sambung semula), `cari_lan.cpp` (server WiFi, user guna laptop 18:50), `teks.cpp`, pintu: jam ditahan + cuaca InitGame + teks status. iOS: `mc_samp_server_lan(7777)`, NSLocalNetworkUsageDescription. `mc_uji.pwn` S1, `S1_PANDUAN.md`, client Linux `tools/uji_rangkaian/uji_s1.cpp`. CI iOS 48286511055 lulus (unit gagal 0/1162, ipa artifact 16274965819), PAWN 48286511125 lulus (amx artifact 16274241502). |
+| 9 Dis 2026 | chat lain | **S1 kod siap**: RakNet 2.x edisi RakSAMP disalin ke `source/samp/vendor/raknet` (+ `serasi/` main.h/malloc.h, `arch_ulong` uint32; `gen_auth_key` 5/5 pasangan jadual server), `source/samp/core/rangkaian.cpp` (ClientJoin 4057 + gpci client lama, InitGame, Rejected, Join/Quit, gmx, TimerUpdate, WorldTime, ClientCheck, skor & ping, sambung semula), `cari_lan.cpp` (server WiFi, user guna laptop 18:50), `teks.cpp`, pintu: jam ditahan + cuaca InitGame + teks status. iOS: `mc_samp_server_lan(7777)`, NSLocalNetworkUsageDescription. `mc_uji.pwn` S1, `S1_PANDUAN.md`, client Linux `tools/uji_rangkaian/uji_s1.cpp`. CI iOS 48286511055 lulus (unit gagal 0/1162, ipa artifact 16274965819), PAWN 48286511125 lulus (amx artifact 16274241502). |
 | 9 Dis 2026 | chat lain | Server ujian S1: user tanya open.mp/samp (19:04) → samp-server 0.3.7 (sama server sebenar); user tiada samp-server (19:14), sa-mp.mp tiada pakej server → **open.mp** dari GitHub (v1.6.7.3218, `open.mp-win-x86.zip`). `S1_PANDUAN.md` langkah 1–4 dibetulkan (rcon `changeme` halang server mula, SmartScreen, firewall `Allow access`). Langkah 1 siap 22:48 (open.mp jalan di laptop Windows, port 7777), langkah 2 (amx) diberi; 22:57 user pilih samp-server 0.3.7-R2 (jalan 22:58 dengan `mc_uji`), langkah iPhone diberi. RakNet `-DNDEBUG` (assert mati, ikut build release client lama). Uji 1 crash muat kolisi (pool ColModel penuh) → pintu #23 pool ColModel 50000 bila SA-MP ON. 10 Dis: uji 2 tiada crash (muat + cache + menu OK, tiada WiFi); CI `Uji SA-MP` (open.mp Linux + uji_s1) LULUS 10/10; demo skrin pilih kelas S2 (A/B) dihantar; user pilih A + minta notis di atas macam Android + demo semua UI → 8 gambar dihantar (notis 1/2, spawn A1/A2, UI sedia ada); 10:58 user minta notis macam launcher → demo pulau gaya launcher (3 gambar); 11:03 diterima (semua English, notis lain chat lain) → notis pulau gaya launcher + status sambungan `cst` dibina. |
 | 10 Dis 2026 | chat lain (sambung) | S1: crash pool ColModel dibaiki (pintu #23, diuji 08:52 tanpa server), CI `Uji SA-MP` (open.mp Linux + client tanpa GTA) lulus, notis dalam game gaya pulau launcher + semua English. **S2 Spawn kod siap 14:10**: `pemain_saya.cpp` (RPC 128/129/52/68/74/53 asas/118, 12/13/19/153/156/15/14/66, kamera 157/158/162 dari S16) + `game.h` → `pemain_gta.cpp` (GTA ikut nama, tiada hook) + mcui skrin pilih kelas A2 gaya launcher; PAWN langkah 1-14; CI iOS 48484267691 + Uji SA-MP 48484267715 (bot Uji_C, semua semakan client + server) LULUS. Tunggu uji iPhone. |
-| 10 Dis 2026 | chat lain (sambung) | 14:15 user minta semua kod English sebelum uji (komen + dokumen boleh Melayu; pilih: fail/folder tukar, log English, dokumen Melayu). 70 fail/folder dinamakan semula (mc/pintu→mc/doors, mc/samp/uji→mc/samp/test, platform/kongsi→platform/shared, mc_uji→mc_test, rangkaian→network, pemain_saya→local_player, ...), ~630 nama kod + ~700 rentetan (log, UI mcui + launcher, PAWN, CI, alat) ke English, protokol semakan CI ikut nama baru. Semak tempatan lulus (C++ teras, arm64 game_mobile + 18 unit bertampal, client ujian dibina + jalan, JS, Python, YAML). Peraturan "Kod semua English" dalam CLAUDE.md. CI a8db493 lulus: PAWN 48490665702, SA-MP test 48490665701 (Test_A/B/C 0 gagal, server 5/5), iOS 48490665163 (IPA 16375380156). |
+| 10 Dis 2026 | chat lain (sambung) | 14:15 user minta semua kod English sebelum uji (komen + dokumen boleh Melayu; pilih: fail/folder tukar, log English, dokumen Melayu). 70 fail/folder dinamakan semula (mc/pintu→source/doors, source/samp/uji→source/samp/test, platform/kongsi→platform/shared, mc_uji→mc_test, rangkaian→network, pemain_saya→local_player, ...), ~630 nama kod + ~700 rentetan (log, UI mcui + launcher, PAWN, CI, alat) ke English, protokol semakan CI ikut nama baru. Semak tempatan lulus (C++ teras, arm64 game_mobile + 18 unit bertampal, client ujian dibina + jalan, JS, Python, YAML). Peraturan "Kod semua English" dalam CLAUDE.md. CI a8db493 lulus: PAWN 48490665702, SA-MP test 48490665701 (Test_A/B/C 0 gagal, server 5/5), iOS 48490665163 (IPA 16375380156). |
 | 13 Dis 2026 | chat lain (sambung) | 11:22 user: "nanti aku test, langkah seterusnya" → **S3 Jalan kaki + pemain lain kod siap**: teras `remote_players.cpp` (RPC 32/163/11/72/80/69 + 48 log sahaja, paket 207/208) + hantar 207 (68 bait, kadar client lama) + 205 dalam `local_player.cpp`; jambatan `remote_gta.cpp` (ped skrip CCivilianPed MISSION_CHAR kalis cedera, `CTaskSimpleGoToPoint` jalan/lari/pecut ikut laju, pindah > 4 m, blip radar; quaternion SA-MP), tiada hook/pintu baru. PAWN S3 (CLASS 01 = urutan 12 langkah), NPC `MC_Walker` (`npc/mc_walk.pwn` + rakaman `make_rec.py`, `pawn.yml` → amx/npcmodes), CI bot MC_Walker + Test_D (semakan `line:`/`count:`). Demo nametag A/B/C dihantar (tunggu pilihan). CI 128cc10: semua lulus kecuali log RPC 48 (server 0.3.7 tak hantar, 0.3.DL sahaja) → semakan dibuang. **CI 994a281 lulus**: PAWN 49064672798 (amx 16655297685), SA-MP test 49064672830 (Test_A/B/C, MC_Walker, Test_D 0 gagal; server 11/11), iOS 49064672770 (IPA 16655696090, unit gagal 0). |
-| 13 Dis 2026 | chat lain (sambung) | 12:15 user pilih **nametag B** + tanya uji S1 + S2 + S3 sekali → jawapan boleh (NPC dari awal, S2 polis → gmx → CLASS 01 = S3), langkah 1 laptop diberi. **Nametag gaya B siap**: teras `font.cpp` (stb_truetype v1.19, atlas ASCII saiz piksel tepat, kerning) + fon Liberation Sans Bold (OFL, asal) dalam `mc/ui/mcui/f` lewat `mc_samp_platform_load_asset` baru (iOS + client ujian), `nametags.cpp` (CSS demo x tinggi skrin/390; kotak nama 11 px garis dasar 8 px diukur dalam Chrome pada 7 skala), `nametag_of` dalam `remote_players.cpp`; `game_mobile/nametags_gta.cpp` dalam pintu 2D sedia ada (tekstur RW 8888 macam plat nombor, CSprite2d, tulang 8 + z 0.25 + jarak x 0.0475, jarak + garis pandang InitGame). `tools/nametag_check` (kod teras atas latar demo `&tags=0`): 4 tag lulus lawan demo Chrome, gambar banding dihantar. CI c4a3c74 lulus: iOS 49067211430 (IPA 16656730593, unit gagal 0, fon dalam bundle), SA-MP test 49067211434 (semua 0 gagal). |
+| 13 Dis 2026 | chat lain (sambung) | 12:15 user pilih **nametag B** + tanya uji S1 + S2 + S3 sekali → jawapan boleh (NPC dari awal, S2 polis → gmx → CLASS 01 = S3), langkah 1 laptop diberi. **Nametag gaya B siap**: teras `font.cpp` (stb_truetype v1.19, atlas ASCII saiz piksel tepat, kerning) + fon Liberation Sans Bold (OFL, asal) dalam `source/ui/mcui/f` lewat `mc_samp_platform_load_asset` baru (iOS + client ujian), `nametags.cpp` (CSS demo x tinggi skrin/390; kotak nama 11 px garis dasar 8 px diukur dalam Chrome pada 7 skala), `nametag_of` dalam `remote_players.cpp`; `game_mobile/nametags_gta.cpp` dalam pintu 2D sedia ada (tekstur RW 8888 macam plat nombor, CSprite2d, tulang 8 + z 0.25 + jarak x 0.0475, jarak + garis pandang InitGame). `tools/nametag_check` (kod teras atas latar demo `&tags=0`): 4 tag lulus lawan demo Chrome, gambar banding dihantar. CI c4a3c74 lulus: iOS 49067211430 (IPA 16656730593, unit gagal 0, fon dalam bundle), SA-MP test 49067211434 (semua 0 gagal). |
 | 13 Dis 2026 | chat lain (sambung) | 20:20 user "nanti aku test, langkah seterusnya" → demo log chat A/B/C; 20:33 "aku nak A" → **S4 Chat kod siap**: teras `chat.cpp` (93, 101 dua arah, 50, 59, paket 201 /rcon, /q /quit /save /savepos /rs /interior, cp1252 ⇄ UTF-8, palet warna lalai SA-MP), mcui log chat gaya A `#ch` (sama demo: `check_chat.py` PASS) + bar chat dihubung + kawasan sentuh berbilang (`setHots`), iOS papan kekunci (`kbh`) + WebView tak skrol, gelembung chat `bubble_layout` (`check_bubble.py` PASS), `/save` ke `SAMP/` + `/q` tutup app. PAWN S4 (`/s4` 6 langkah), CI Test_D taip lewat bar chat + rcon CI. Panduan `S4_PANDUAN.md`. **CI a6d583a lulus**: PAWN 49111701564 (amx 16674864497, tiada amaran), SA-MP test 49111701599 (Test_A/B/C, MC_Walker, Test_D 0 gagal: chat dua arah, 3 warna, kod warna, 140 huruf, cp1252, chat + gelembung dari MC_Walker, /interior, /save + /rs fail betul, Unknown command, /rcon login success 1, /q; server 16/16), iOS 49111701516 (IPA 16675795019, unit gagal 0/1173, Swift tiada amaran). |
 | 13 Dis 2026 | chat lain (sambung) | 20:59 user "nanti aku test, langkah seterusnya" → S5 dibahagi 3 batch; **S5a keadaan pemain kod siap**: teras `player_state.cpp` (RPC 18/20 wang, 133 wanted, 35 mabuk turun 1 setiap frame + kesan > 2000 + paket 205 nilai SA-MP, 146 + InitGame graviti, 90 laju, 34 skil + StreamIn 11 skil, 89 gaya lawan + StreamIn, 86/87 animasi pemain sendiri + pemain lain, pustaka diminta dulu had 5 s), jambatan `state_gta.cpp` (badan opcode 0109, 052C, 07FE, 04ED/04EE, 0812 dipanggil terus), task jalan pemain lain tunggu animasi, pintu #24 `DrawWanted` + #25/#26 graviti (`mc_gravity.h`). PAWN `/s5` 14 langkah, CI Test_D `/s5` + 30 semakan, panduan `S5_PANDUAN.md`. `MC_SAMP_PHASE` S5 (S4 IPA tunjuk "S3", terlepas). CI d0c4ad2: satu semakan gagal (kesan mabuk pertama 199: tahap turun dulu) → 46258ee ikut urutan client lama. **CI lulus**: PAWN 49114458155 (amx 16676596486, tiada amaran), SA-MP test 49115090782 (semua bot 0 gagal, server 20/20), iOS 49115090806 (IPA 16676229367, unit gagal 0/1175, pintu #24-#26 dibina). |
 | 13 Dis 2026 | eeeykal46 | Malam, user "nanti aku test, langkah seterusnya" → demo 4 konsep S5b, user pilih gaya 4 panel kekunci + tema app lama ("kau tengok app lama aku guna yang tu" = butang C13 Armor Plate), demo C13 → "ok". **S5b special action kod siap**: teras `special_action.cpp` (RPC 88 ikut client lama + R5: jetpack, angkat tangan, telefon, tari 4 gaya + gerak kayu bedik, bir / rokok / wain / sprunk + butang tumbuk = teguk (mabuk +1250), kencing + kesan air, gari, angkat barang; F hentikan; lapor sync 207 susunan R5 + animasi u32 jadual 1811 `anim_names.cpp`; pemain lain ikut sync, forcesync tak dimula semula), `keys.cpp` (ALT F 2 + Y N H bait senjata), jambatan `special_gta.cpp`, pintu #27 tulang gari + #28 jetpack pemain lain (`Ped.cpp`), mcui panel `#kp` C13. PAWN `/s5b` 24 langkah + NPC `mc_show.rec`, samp_test pencetus `on:`, CI Test_D 53 semakan S5b + server 17. **Pertama kali CI SA-MP dijalan penuh dalam sesi** (pawncc + open.mp linux-x86 + i386): 2 log silap dibaiki sebelum push, 3 pepijat dijumpa (henti-dulu aksi pemain lain, kiraan jetpack, forcesync dimula semula). **CI c84f16b lulus**: PAWN 49122247375 (amx 16678878714), SA-MP test 49122247351 (semua bot 0 gagal, server 37/37), iOS 49122247325 (IPA 16679821805, unit gagal 0/1179). |
@@ -919,7 +919,7 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 15 Dis 2026 | chat lain (sambung) | 13:38 user "nanti aku test, langkah seterusnya, ikut bajet" (had mingguan 92%) → **S8b dikecilkan: penumpang bergari** (hantar: sync 211 bit 7 bila gari, log bila bit berubah; papar: bit 7 pemain lain → pose gari pintu #27 pada ped dalam kenderaan, gari sahaja disentuh), teras `special_action.cpp` + `vehicles.cpp`, tiada pintu / jambatan / UI baru. PAWN `/s8b` (kereta polis 596 di tempat Savanna S8, penumpang kerusi 1, CUFFED, NONE, keluar), CI Test_D 680 s + MC_Walker 690 s, semakan Test_D 3 + MC_Walker 2 + server 2. Semak tempatan: clang teras lulus. CI a64dd47: MC_Walker gagal 2 (bot tertinggal di Loco Low Co lepas /s8, luar strim) → 0123112 bawa MC_Walker balik di langkah 1. **CI 0123112 lulus**: PAWN 49476305188 (amx 16848652717), SA-MP test 49476305211 (semua bot 0 gagal, server 109/109, MC_Walker "passenger Test_D (id 1) cuffed (sync 211 bit 7)" + "no longer cuffed"), iOS 49476305191 (IPA 16849552385). S8c (keretapi, surfing, drive-by) seterusnya. |
 | 16 Dis 2026 | eeeykal46 | 21:37 user "langkah seterusnya", pilih "Uji: langkah 2" (langkah 1 laptop dah buat). Beri langkah 2 (server); konsol `phase S8b` sahkan amx terbaru (`phase S8a` = amx pagi 15 Dis, ganti). Langkah 0.2 dibetulkan `phase S8a` -> `S8b`. Tunggu "siap" langkah 2. |
 | 16 Dis 2026 | eeeykal46 | 21:41 user "nanti aku test, langkah seterusnya" → **S8c surfing kenderaan kod siap** (1 item, S8 baki dipecah: S8d drive-by penumpang, S8e keretapi): teras baru `surfing.cpp` (client lama ProcessSurfing / UpdateSurfing + R5 ProcessSurfing / ApplySurfingPhysics: kenderaan berpemandu / gerabak 569 570 di bawah ped dalam 30 m, offset ruang kenderaan dalam sync 207, kunci ped bila kayu bedik dilepas, henti bila lompat / naik / mati / SetPlayerPos / dibuang), log pemain lain dalam `remote_players.cpp`, jambatan baru `surf_gta.cpp` (garis turun, Invert x pos, kunci) + `remote_gta.cpp` surf_remote (ped di matriks x offset, kolisi mati). Tiada pintu / UI baru. PAWN `/s8c` 8 langkah (A kau atas bumbung + MC_Walker pandu, B kau pandu + MC_Walker atas bumbung), NPC `mc_surf.rec` + mesej `MC_S8C_SURF`, CI Test_D 755 s + MC_Walker 765 s. ci/run.sh tempatan STEP PASS 0 gagal (22/22 s + 30/30 s menumpang, 14.9 m). **CI ff252ed lulus**: PAWN 49817286972 (amx 17008102743), SA-MP test 49817286853, iOS 49817287049 (IPA 17010161599). Langkah 0.1 / 0.3 link ditukar ke S8c. |
-| 16 Dis 2026 | eeeykal46 | 22:27-22:52 user: buat semua fasa ikut susunan dulu, uji telefon sekali bila semua siap (server besar), minta "fungsi kat mana crash" + tanya senarai fasa cukup. **Pengesan crash siap**: teras `crash_trace.cpp` (48 RPC / paket terakhir dengan nama, peringkat bingkai "running:", 12 baris log), RakNet `HandleRPCPacket` panggil `mc_samp_trace_rpc`, iOS `mc_ios_system.c` tulis setiap crash ke `Documents/crash.txt` (kekal, > 512 KB = crash_old.txt) + log.txt: isyarat, build, pc/lr, fungsi (dladdr atas jadual simbol), konteks SA-MP; log mula tulis `crash reports: function names exact` / `NOT exact`; CI iOS semak simbol tempatan > 1000 + `mc_samp_crash_report`; samp_test jana laporan 2 s lepas sambung (semakan `crash report: ... RPC 139 InitGame`). Panduan `mc/samp/test/CRASH_PANDUAN.md`. **CI 54871be: PAWN + SA-MP test lulus; iOS run 49826277653 + 49830210768 (c67e021) dibatal GitHub selepas 15 min tanpa satu langkah (runner macOS tak datang), jadi `platform/ios/platform/mc_ios_system.c` (kod Darwin, tak boleh disemak di Linux) BELUM dikompil: sahkan build iOS lulus pada push seterusnya (S8d), kalau gagal baiki dulu.** **Disahkan 17 Dis: iOS 49838634564 (a9ad755) kompil `mc_ios_system.c`, unit gagal 0/1198, simbol tempatan 5053.** Semakan senarai: 166 id RPC + paket open.mp (Shared/NetCode) semua ada baris dalam SENARAI_SAMP kecuali 181 / 182 / 184 muat turun model 0.3.DL (tak berkenaan, server 0.3.7). |
+| 16 Dis 2026 | eeeykal46 | 22:27-22:52 user: buat semua fasa ikut susunan dulu, uji telefon sekali bila semua siap (server besar), minta "fungsi kat mana crash" + tanya senarai fasa cukup. **Pengesan crash siap**: teras `crash_trace.cpp` (48 RPC / paket terakhir dengan nama, peringkat bingkai "running:", 12 baris log), RakNet `HandleRPCPacket` panggil `mc_samp_trace_rpc`, iOS `mc_ios_system.c` tulis setiap crash ke `Documents/crash.txt` (kekal, > 512 KB = crash_old.txt) + log.txt: isyarat, build, pc/lr, fungsi (dladdr atas jadual simbol), konteks SA-MP; log mula tulis `crash reports: function names exact` / `NOT exact`; CI iOS semak simbol tempatan > 1000 + `mc_samp_crash_report`; samp_test jana laporan 2 s lepas sambung (semakan `crash report: ... RPC 139 InitGame`). Panduan `source/samp/test/CRASH_PANDUAN.md`. **CI 54871be: PAWN + SA-MP test lulus; iOS run 49826277653 + 49830210768 (c67e021) dibatal GitHub selepas 15 min tanpa satu langkah (runner macOS tak datang), jadi `platform/ios/platform/mc_ios_system.c` (kod Darwin, tak boleh disemak di Linux) BELUM dikompil: sahkan build iOS lulus pada push seterusnya (S8d), kalau gagal baiki dulu.** **Disahkan 17 Dis: iOS 49838634564 (a9ad755) kompil `mc_ios_system.c`, unit gagal 0/1198, simbol tempatan 5053.** Semakan senarai: 166 id RPC + paket open.mp (Shared/NetCode) semua ada baris dalam SENARAI_SAMP kecuali 181 / 182 / 184 muat turun model 0.3.DL (tak berkenaan, server 0.3.7). |
 | 16 Dis 2026 | chat lain (sambung) | 23:33 user "sambung" (keputusan 16 Dis: fasa seterusnya terus) → **S8d drive-by penumpang kod siap**: kau (H panel + Micro Uzi / MP5 / Tec-9 sebagai penumpang = CTaskSimpleGangDriveBy macam TASK_DRIVE_BY client lama lewat CEventScriptCommand; H lagi / tangan kosong / bergari = henti; bit 6 sync 211 ikut task; aim 203 100 ms; butang tembak / tembak kenderaan = KEY_FIRE 211) + pemain lain (bit 6 bukan bergari → task drive-by AI ke titik aim 203 setiap bingkai lewat akses m_vecCoords, cuba semula 1 s; kesan tembakan tanpa peluru ikut FIRE 211 + kadar senjata). Teras `vehicles.cpp` + `weapons.cpp` + `keys.cpp` (kiraan tekanan), jambatan `vehicle_gta.cpp` + `weapon_gta.cpp` + `remote_gta.cpp`. Tiada pintu / UI baru. PAWN `/s8d` (Greenwood 492, penumpang 1, Uzi 28), CI pencetus key:h / fire / key:h, semakan Test_D 6 + MC_Walker 3 + server 3. Semak tempatan: clang teras, arm64 jambatan, game palsu lulus. CI 16f010f gagal (rentetan fasa "S"S8d" salah tulis) → a9ad755 dibetulkan. **CI a9ad755 lulus**: PAWN 49838634439 (amx 17020380019), SA-MP test 49838634207 (semua bot 0 gagal, server 115/115: langkah 3 penumpang Uzi, langkah 4 FIRE 1; MC_Walker "passenger Test_D (id 1) drive-by on (sync 211 bit 6, weapon 28)" + "FAKE remote_driveby id 1 on + fire (aim point)" + "drive-by off"), iOS 49838634564 (IPA 17019218637). |
 | 17 Dis 2026 | eeeykal46 (sambung) | 06:32 user "sambung" (chat lain siap S8d malam tadi) → **S8e keretapi kod siap, S8 habis**: ikut client R5 (Android lama terlepas gerabak, keretapi pemain lain beku). Lokomotif 538 / 537 + trem 449 = CREATE_MISSION_TRAIN jenis 5 / 3 / 9 di landasan terdekat (pemandu AI dibuang); server strim lokomotif sahaja, **client cipta 3 gerabak id + 1..3** (macam SA-MP 0.3.7, open.mp "carriages are created/destroyed by client"), lokomotif dibuang = gerabak sekali (penumpang semua bahagian dikeluarkan dulu). Pandu: laju landasan dalam sync 200 + pecut / brek dari pad; kamera belakang keretapi (GTA asal kamera sinematik); keluar = lompat 2.5 m tanpa RPC 154; gerabak 570 dari panel G = duduk terus + RPC 26; pemain lain pandu = R5 UpdateTrain (laju landasan dikekal, > 10 m = SetNewTrainPosition); tiada sync 209 keretapi. Pembetulan S6b: kerusi penumpang pilihan GTA (bas, kerusi 4+) diterima, tiada pindah setiap paket. Tiada pintu / UI baru. PAWN `/s8e` 8 langkah (Unity Station), CI Test_D 836 s + MC_Walker 846 s. ci/run.sh tempatan STEP PASS dua kali (server 120/120, 0 gagal; kali kedua selepas pembetulan kerusi). Panduan `S8_PANDUAN.md` bahagian S8e. **CI GitHub 5482b91 lulus**: PAWN 49933506451 (amx 17062180001), SA-MP test 49933506412, iOS 49933506534 (IPA 17062100929). |
 | 17 Dis 2026 | chat lain (sambung) | 08:12 user "sambung" (S8e dah siap sesi lain) → S9 dibahagi 3 batch; **S9a mati + letupan + stunt kod siap**: RPC 53 dengan pembunuh (client lama FindDeathReasonAndResponsiblePlayer penuh: ped pemain lain / pemandu kenderaan server; jambatan `death_cause`), RPC 166 pemain lain mati (TASK_DIE 1470 kerana 0x321 client lama = EXPLODE_CHAR_HEAD akan pecahkan kepala CCivilianPed; keluar kenderaan dulu; mayat sampai strim semula), RPC 79 CreateExplosion (AddExplosion, goncang kamera = 32 bit bawah double R5), RPC 104 log sahaja (client lama kosong). Teras baru `combat.cpp`, jambatan baru `combat_gta.cpp`. PAWN `/s9a`, pencetus bot `shotby`, CI Test_D 7 + MC_Walker 2 + server 2 semakan. Semak tempatan: clang teras, arm64 jambatan, game palsu lulus. **CI f93011c lulus kali pertama**: PAWN 49940445453 (amx 17065066100), SA-MP test 49940445408 (semua bot 0 gagal, server 122/122: "[TEST S9A] OnPlayerDeath: Test_D killed by MC_Walker, reason 24"; MC_Walker "WorldPlayerDeath: Test_D (id 1) died, death animation"; letupan jenis 12 goncang 0.000), iOS 49940445434 (IPA 17063738497). |

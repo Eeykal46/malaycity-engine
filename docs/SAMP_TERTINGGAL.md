@@ -3,8 +3,8 @@
 User minta (17 Dis 11:13): semak semua fasa dari awal lawan SA-MP ori, simpan senarai untuk sambung. Fail ni senarai
 kerja tu. Bila satu item siap: tukar status di sini + baris dalam `docs/SENARAI_SAMP.md`, catat dalam `SAMBUNG.md`.
 
-Disemak: `docs/SENARAI_SAMP.md` (semua 154 RPC + 12 paket ada baris), panduan `mc/samp/test/S0-S9_PANDUAN.md`, kod
-`mc/samp/core` + `mc/samp/game_mobile`, client lama (`MALAYCITY_FULL`, baca sahaja), sumber GTA.
+Disemak: `docs/SENARAI_SAMP.md` (semua 154 RPC + 12 paket ada baris), panduan `source/samp/test/S0-S9_PANDUAN.md`, kod
+`source/samp/core` + `source/samp/game_mobile`, client lama (`MALAYCITY_FULL`, baca sahaja), sumber GTA.
 
 ## Ringkasan
 
@@ -50,7 +50,7 @@ instagib (tak berfungsi dalam 0.3.7).
 
 ## D. Belum disahkan di telefon (masa uji akhir)
 
-Semakan semula S0–S14 (22 Dis) ada panduan sendiri: `mc/samp/test/S14D_SEMAKAN_PANDUAN.md` (apa nak tengok di telefon).
+Semakan semula S0–S14 (22 Dis) ada panduan sendiri: `source/samp/test/S14D_SEMAKAN_PANDUAN.md` (apa nak tengok di telefon).
 
 - S0: 4 daripada 14 fungsi single player yang dimatikan (kesan roda kenderaan).
 - S3: reaksi AI ped pemain lain bila dilanggar.
@@ -69,7 +69,7 @@ Langkah uji penuh: `docs/SAMBUNG.md` langkah 0.
 
 ## F. Dunia single player GTA dalam mod SA-MP (dijumpa 22 Dis masa S14): SIAP dalam S14d (22 Dis)
 
-Semua F1–F9 siap dengan pintu #54–#68 (`mc/doors/README.md`); F10 kekal macam PC. Kolum "Kesan sekarang" = sebelum S14d.
+Semua F1–F9 siap dengan pintu #54–#68 (`source/doors/README.md`); F10 kekal macam PC. Kolum "Kesan sekarang" = sebelum S14d.
 
 S0 matikan 14 fungsi sahaja (`ApplyPatches_level0` client lama). Baki RET client lama (`game/patches.cpp`
 `ApplyGlobalPatches`) dan tampalan SA-MP PC (senarai penuh 384 baris: repo awam ghosty2004/sa-engine,
@@ -141,7 +141,7 @@ Siap dalam S14: pickup rawak rumah berperabot (`Interior_c::AddPickups`) + buang
 
 ## J. Uji telefon 2 + 3 dan semakan semula S0-S20 atas kod GTA sebenar (24 - 25 Dis 2026)
 
-Semua siap (CI `66cdfdd`), tunggu user cuba (`mc/samp/test/UJIAN_AKHIR.md` "Pusingan 3"). Angka = beza ped / kenderaan di skrin kita dengan tempat dia yang
+Semua siap (CI `66cdfdd`), tunggu user cuba (`source/samp/test/UJIAN_AKHIR.md` "Pusingan 3"). Angka = beza ped / kenderaan di skrin kita dengan tempat dia yang
 sebenar, diukur oleh `tools/gta_harness/*_check` (kod GTA sebenar, 60 FPS, paket setiap 32-48 ms).
 
 | # | Item | Sebelum | Sekarang |
@@ -227,12 +227,12 @@ dan D (beza kecil 60 FPS, bukan crash).
 
 ## H. Lagu `https://` (G5): SIAP dalam S19c (23 Dis 2026)
 
-**Cara jalan.** `mc/samp/core/http_stream.cpp`: `HttpUrl::tls`, port 443, redirect http ke https dan sebaliknya. Lepas TCP bersambung,
-`TlsSource` buat jabat tangan (SNI, sijil disemak) dan hantar / baca lewat `mc/samp/vendor/mbedtls/mc_tls.c`. Semua dalam thread audio stream,
+**Cara jalan.** `source/samp/core/http_stream.cpp`: `HttpUrl::tls`, port 443, redirect http ke https dan sebaliknya. Lepas TCP bersambung,
+`TlsSource` buat jabat tangan (SNI, sijil disemak) dan hantar / baca lewat `source/samp/vendor/mbedtls/mc_tls.c`. Semua dalam thread audio stream,
 soket tak menyekat, tanda henti disemak setiap 100 ms. Mbed TLS dibina tanpa kunci thread, jadi `TlsLock` (satu panggilan pada satu masa).
 
 **Pustaka.** Mbed TLS **v4.1.2** (cabang 4.1 dijaga sampai Mac 2029), client TLS 1.2 + 1.3 sahaja, 340 KB kod. Kod tak diubah; disalin oleh
-`tools/vendor/update_mbedtls.sh`. Akar sijil: 113 akar Mozilla dalam `mc/ui/mcui/ca/cacert.pem` (172 KB), dibuat oleh `tools/vendor/update_roots.py`.
+`tools/vendor/update_mbedtls.sh`. Akar sijil: 113 akar Mozilla dalam `source/ui/mcui/ca/cacert.pem` (172 KB), dibuat oleh `tools/vendor/update_roots.py`.
 
 **Sijil.** Nama host, tarikh dan pihak yang keluarkan mesti betul, dan server mesti hantar rantai penuh (`fullchain.pem`). Kalau tidak: senyap,
 sebab dalam log, radio GTA hidup semula. Tiada pilihan "abaikan sijil".

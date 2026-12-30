@@ -1,6 +1,6 @@
 #!/bin/bash
 # Bash, tools/vendor/update_voice.sh, Linux x86-64 (git, gcc, clang).
-# Salin pustaka voice chat (M4) dari repo rasminya ke mc/samp/vendor, dikunci pada satu commit setiap satu, tanpa ubah kod:
+# Salin pustaka voice chat (M4) dari repo rasminya ke source/samp/vendor, dikunci pada satu commit setiap satu, tanpa ubah kod:
 #   sampvoice/  SampVoice Plus: teras client + SDK mudah alih (MPL-2.0). compat/bass.h = fail kita, tak disentuh skrip ni
 #   opus/       kodek suara (BSD), kod C sahaja: pengekod + penyahkod satu aliran, tanpa DNN, tanpa assembler
 #   rnnoise/    buang bising mikrofon (BSD)
@@ -15,7 +15,7 @@ PLUS=43f35c8; PLUS_VERSION=1.8.1
 OPUS=ddbe48383984d56acd9e1ab6a090c54ca6b735a6     # v1.5.2
 RNNOISE=6cbfd53eb348a8d394e0757b4025c6ded34eb2b6  # commit yang SampVoice Plus guna
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
-V=$REPO/mc/samp/vendor
+V=$REPO/source/samp/vendor
 mkdir -p "$1"; cd "$1"; WORK=$PWD
 [ -d plus ] || git clone -q https://github.com/Walter-Correa/SampVoice-Plus plus
 git -C plus -c advice.detachedHead=false checkout -q "$PLUS"

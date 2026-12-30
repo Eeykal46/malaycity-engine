@@ -1,7 +1,7 @@
 #!/bin/bash
 # Bash, tools/net_test/voice_test.sh, Linux (CI .github/workflows/samp_test.yml, lepas langkah bina + server open.mp).
-# Ujian voice chat M4 dengan plugin SampVoice SEBENAR (tak diubah) atas open.mp + mc/samp/test/mc_voice.pwn: dua client ujian = kod
-# voice app yang sama (mc/samp/core/voice.cpp + voice_sound.cpp + teras SampVoice Plus). Voice_T bercakap ke mikrofon palsu (nada
+# Ujian voice chat M4 dengan plugin SampVoice SEBENAR (tak diubah) atas open.mp + source/samp/test/mc_voice.pwn: dua client ujian = kod
+# voice app yang sama (source/samp/core/voice.cpp + voice_sound.cpp + teras SampVoice Plus). Voice_T bercakap ke mikrofon palsu (nada
 # 440 Hz), Voice_L mendengar lewat peranti bunyi palsu yang mengukur nada, arah, kuat dan putus-putus. 12 langkah /voicetest: tengah,
 # kiri, kanan, jauh, 100 m, saluran semua orang, kereta, objek, tempat yang bergerak, dibisukan, 40%, dunia lain.
 # Butang TALK (M4b): tekan pertama = telefon tanya kebenaran mikrofon, langkah 1 = ditahan, langkah 2 = dikunci dengan ketik dua kali;

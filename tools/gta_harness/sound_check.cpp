@@ -7,8 +7,8 @@
 #define private public
 #include "tools/gta_harness/harness.h"
 
-#include "mc/samp/core/game.h"
-#include "mc/samp/core/sounds.h"
+#include "source/samp/core/game.h"
+#include "source/samp/core/sounds.h"
 
 #include "mc_doors.h"
 #include "mc_samp.h"

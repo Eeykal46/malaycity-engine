@@ -1,5 +1,5 @@
 # Python 3 (Pillow, numpy, OpenCV, Playwright + Chrome), tools/demo/demo_pause.py, Linux.
-# Gambar demo menu jeda + peta: halaman Map dan Settings yang sudah ada dalam mc/ui/mcui (reka bentuk "B2" client lama), di atas peta GTA.
+# Gambar demo menu jeda + peta: halaman Map dan Settings yang sudah ada dalam source/ui/mcui (reka bentuk "B2" client lama), di atas peta GTA.
 # Peta = tangkapan skrin emulator (12b_map dari tools/android_screen_check), TIDAK disimpan dalam repo (data game).
 #   python3 tools/demo/demo_pause.py <12b_map.jpg> <folder output>    -> 1_map.png (warna asal GTA), 2_map.png (gelap), settings.png
 # Warna gelap = apa yang satu shader kecil boleh buat atas petak peta GTA: jalan cerah, bangunan gelap, laut biru gelap, taman hijau gelap.
@@ -61,7 +61,7 @@ def main():
     route = [[(a - x) / w, (b - y) / h] for a, b in ROUTE]
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="mc_demo_pause_"))
     for part in ("mcui", "launcher"):
-        shutil.copytree(ROOT / "mc/ui" / part, tmp / part)
+        shutil.copytree(ROOT / "source/ui" / part, tmp / part)
     with sync_playwright() as p:
         path = next((c for c in map(shutil.which, ("google-chrome", "chromium", "chromium-browser")) if c), None)
         browser = p.chromium.launch(**({"executable_path": path} if path else {}))

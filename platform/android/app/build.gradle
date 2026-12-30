@@ -1,6 +1,6 @@
 // Gradle, platform/android/app/build.gradle: MALAYCITY.apk (Android 5.0+, armeabi-v7a + arm64-v8a dalam satu APK).
 // C++ dibina oleh ../cpp/CMakeLists.txt, Java di src/main/java + SDL2 (deps/SDL2, tak diubah). Fail dalam APK, susunan sama dengan
-// MalayCity.app iOS: assets/launcher + assets/mcui (mc/ui), assets/shared (platform/shared/launcher), dan fail APK GTA.
+// MalayCity.app iOS: assets/launcher + assets/mcui (source/ui), assets/shared (platform/shared/launcher), dan fail APK GTA.
 //
 //   ./gradlew :app:assembleRelease -Pmc.apkAssets=<folder assets APK GTA>
 //
@@ -42,7 +42,7 @@ if (apkAssets) {
 def gameAssets = tasks.register('gameAssets', Sync) {
     description = 'Collects the files that go into the assets folder of the APK'
     into gameAssetsFolder
-    from("$repo/mc/ui") {
+    from("$repo/source/ui") {
         include 'launcher/**', 'mcui/**'
     }
     from("$repo/platform/shared/launcher") {

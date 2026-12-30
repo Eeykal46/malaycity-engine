@@ -2,10 +2,10 @@
 # Bash, tools/compile_check/check_a64.sh, Linux x86_64 (clang 14+).
 # Semak sintaks satu fail C++ untuk aarch64 (LP64, macam iOS arm64) tanpa SDK iOS atau NDK: clang --target=aarch64
 # dengan header hos x86_64 (glibc + libstdc++), __WORDSIZE dipaksa 64. Flag ABI sama dengan build iOS (char tak
-# bertanda, tanpa RTTI/exception, mc_game_compat.h). Untuk semak kod mc/samp/game_mobile dan salinan GTA bertampal
-# (mc/doors) sebelum push; build sebenar tetap CI (iOS SDK).
+# bertanda, tanpa RTTI/exception, mc_game_compat.h). Untuk semak kod source/samp/game_mobile dan salinan GTA bertampal
+# (source/doors) sebelum push; build sebenar tetap CI (iOS SDK).
 #
-#   tools/compile_check/check_a64.sh <fail.cpp> [flag lain, contoh -iquote <folder asal> -include mc/doors/mc_doors.h]
+#   tools/compile_check/check_a64.sh <fail.cpp> [flag lain, contoh -iquote <folder asal> -include source/doors/mc_doors.h]
 set -e
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 R=$REPO/game/gtasa-android-matching
@@ -30,4 +30,4 @@ exec clang++ --target=aarch64-linux-gnu -nostdinc++ \
   -I"$REPO/platform/ios/include" -I"$R/src" -I"$R/src/OSWrapper" -I"$R/src/OSWrapper/OS_AND/BUILD/jnilibs" \
   -I"$R/thirdparty/nvidia-tegra" -I"$R/thirdparty" -I"$R/thirdparty/jpeg-6b" -I"$R/thirdparty/zlib-1.1.3" \
   -I"$R/thirdparty/libpng-1.6.34" -I"$R/thirdparty/mpg123-1.13.3/Mobile" \
-  -I"$REPO/mc/samp/include" -I"$REPO/mc/doors" -I"$REPO/platform/shared/include" "$@"
+  -I"$REPO/source/samp/include" -I"$REPO/source/doors" -I"$REPO/platform/shared/include" "$@"

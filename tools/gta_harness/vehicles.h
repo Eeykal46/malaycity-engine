@@ -6,8 +6,8 @@
 #pragma once
 #include "tools/gta_harness/people.h"
 
-#include "mc/samp/core/game.h"
-#include "mc/samp/game_mobile/remote_gta.h"
+#include "source/samp/core/game.h"
+#include "source/samp/game_mobile/remote_gta.h"
 
 #include "Code/Audio/AEVehicleAudioEntity.h"
 #include "Code/Core/ModelIds.h"

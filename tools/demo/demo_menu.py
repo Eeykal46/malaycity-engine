@@ -27,7 +27,7 @@ STYLES = {
 
 async def main(out):
     os.makedirs(out, exist_ok=True)
-    font = str(HERE.parents[1] / "mc/ui/mcui/f/tektur900y.ttf")
+    font = str(HERE.parents[1] / "source/ui/mcui/f/tektur900y.ttf")
     title, small = ImageFont.truetype(font, 34), ImageFont.truetype(font, 22)
     path = shutil.which("google-chrome") or shutil.which("chromium")
     async with async_playwright() as p:

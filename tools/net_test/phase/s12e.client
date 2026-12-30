@@ -1,5 +1,5 @@
 # Fasa S12E (teks bahan), bot Test_D: satu argumen samp_test setiap baris (cara baca: tools/net_test/phase_test.sh).
-# teks bahan dilukis teras (material_text.cpp, fon Liberation dalam mc/ui/mcui/f): Arial biasa / tebal, Courier New =
+# teks bahan dilukis teras (material_text.cpp, fon Liberation dalam source/ui/mcui/f): Arial biasa / tebal, Courier New =
 # Mono, Times New Roman = Serif, Webdings tiada = latar sahaja, bahan biasa ganti teks, dua objek pemain teks sama =
 # satu tekstur dikongsi, 512x512 saiz 200, aksen cp1252 + kod warna + tab + fon tak dikenali. Kedudukan dakwat (kiri
 # atas / tengah / kanan atas) dari teras. Gambar teks (TGA) disimpan game palsu dalam material_images/ (artifak

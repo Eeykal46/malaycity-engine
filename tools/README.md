@@ -21,7 +21,7 @@ Skrip build, semak data, salin upstream.
   kumpulan serentak, ~12 minit. `fake_sound.cpp` = bunyi palsu S17.
   `build.sh` = bina `samp_test` (ke `build/`), `offline_checks.sh` = semua ujian tanpa server (~90 saat). CI + mesin sendiri guna skrip yang sama;
   job `arm64` + `armv7` jalankan dua-dua untuk CPU telefon (mesin ARM sebenar / emulator).
-- `objedit_check/check.py`: matematik paksi editor objek S13 (matriks GTA) + gizmo sebenar (`mc/samp/core/gizmo.cpp`)
+- `objedit_check/check.py`: matematik paksi editor objek S13 (matriks GTA) + gizmo sebenar (`source/samp/core/gizmo.cpp`)
   dilukis atas dunia demo gaya A, jarak setiap pemegang dari demo. `objedit_check/rpc_check.cpp`: editor dipacu RPC buatan
   sendiri + jari palsu tanpa server (kes tepi). `demo/check_objedit.py`: bar + nilai mcui `#oe` lawan demo + tingkah laku
   butang.
@@ -49,8 +49,8 @@ Skrip build, semak data, salin upstream.
   `stream_check/tls_server.py` = pintu https (OpenSSL) di depan server tu, dengan sijil betul, luput, salah nama, tak dikenali ...
 - `audio_out_check/run.sh <folder>`: keluaran audio stream (`game_mobile/audio_out.cpp`) atas OpenAL Soft game **sebenar** yang
   campur bunyi ke memori: nada, kuat, kiri / kanan, sambungan penimbal, giliran penuh / kering, HRTF. CI: "GTA code".
-- `gta_harness/run.sh <folder> [ujian]`: kod GTA **sebenar** (semua unit source, pintu `mc/doors` ditampal) + jambatan sebenar
-  `mc/samp/game_mobile` dijalankan di Linux tanpa telefon dan tanpa fail data. Ped, kereta, dinding dibina oleh ujian. Kali
+- `gta_harness/run.sh <folder> [ujian]`: kod GTA **sebenar** (semua unit source, pintu `source/doors` ditampal) + jambatan sebenar
+  `source/samp/game_mobile` dijalankan di Linux tanpa telefon dan tanpa fail data. Ped, kereta, dinding dibina oleh ujian. Kali
   pertama ~90 saat, lepas tu ~20 saat. `camera_check.cpp`: kamera + spectate S16 (ikut pemain berlari, tetap, sisi, kereta,
   dinding, kamera terbang, butang, sasaran kamera). `sound_check.cpp`: bunyi skrip, lagu GTA, radio kenderaan semasa audio
   stream, ayat radio polis, angin, nama kedai (S17). `actor_check.cpp`: aktor S18 dalam `CWorld::Process` sebenar (berdiri,
@@ -87,7 +87,7 @@ Skrip build, semak data, salin upstream.
   **`PHONE_MATH=1` (folder build lain): matematik telefon.** `-O2`, darab-campur bercantum dan `-ffinite-math-only` untuk kod GTA macam build iOS: pembundaran dan
   cara "bukan nombor" merebak sama macam di telefon, `-O0` sorokkan. `MC_TRAP=1 monkey_check <benih>` senaraikan setiap kiraan GTA yang hasilnya bukan
   nombor (yang dibuat awal oleh compiler dan dibuang pun keluar, jadi semak nilainya dulu).
-- `voice_check/voice_check.cpp`: pencampur suara voice chat M4 (`mc/samp/core/voice_sound.cpp`): nada, kuat, kiri / kanan, kelajuan, tiada bunyi "tik", thread, laluan rakaman,
+- `voice_check/voice_check.cpp`: pencampur suara voice chat M4 (`source/samp/core/voice_sound.cpp`): nada, kuat, kiri / kanan, kelajuan, tiada bunyi "tik", thread, laluan rakaman,
   dan perangai butang TALK (`talk_button.h`). `microphone_check.cpp`: `platform/shared/microphone` dengan peranti palsu (lambat, gagal, senyap). Dijalankan oleh `offline_checks.sh`.
   `voice_check/packets.sh <folder> <saat>` = server voice jahat atas teras SampVoice Plus sebenar (paket 222 + datagram suara rosak, AddressSanitizer; `SANITIZE=thread` = pengesan thread). CI kerja "fuzz".
 - `net_test/voice_test.sh`: voice chat hujung ke hujung, plugin SampVoice sebenar + dua client (satu bercakap ke mikrofon palsu, satu mendengar lewat peranti bunyi palsu yang mengukur). CI kumpulan "M4 voice".
@@ -116,7 +116,7 @@ Skrip build, semak data, salin upstream.
 - `zone_check/run.sh <folder>`: jambatan GTA **sebenar** `gang_zone_gta.cpp` dijalankan di Linux dengan beberapa fungsi GTA
   ditulis semula, hasil lukisan radar + peta dibanding piksel demi piksel dengan rujukan (perlu submodule GTA; tak dalam CI).
   Contoh cara uji jambatan kecil tanpa telefon.
-- `fuzz_check/`: ujian fuzz teras SA-MP (`mc/samp/core`) dengan AddressSanitizer + UndefinedBehaviorSanitizer: RPC, paket
+- `fuzz_check/`: ujian fuzz teras SA-MP (`source/samp/core`) dengan AddressSanitizer + UndefinedBehaviorSanitizer: RPC, paket
   sync, mesej mcui, sentuhan + frame rawak, setiap JSON ke mcui mesti sah. `build.sh <folder>` bina, `seeds.py <folder>` =
   satu paket sah setiap jenis. `raknet_fuzz.cpp`: datagram + paket RPC rawak ke RakNet vendor. `stream_fuzz.cpp` + `stream_seeds.py`:
   jawapan server radio + fail lagu rosak ke audio stream S17. `check_ui.py`: setiap
@@ -128,9 +128,9 @@ Skrip build, semak data, salin upstream.
   bunyi, dan fail yang game perlukan (`needed.txt`). `inputs[shapes]=true` baca semua tekstur PVR (~190 MB): GPU Apple hanya terima PVRTC petak. Alamat dan
   kata laluan server dalam JSON tak pernah dicetak. `inputs[textures]=samp voice|mic` (`texture_view.py`): tunjuk rupa beberapa tekstur kecil sahaja,
   gambar dicetak dalam log.
-- `material_text_check/`: teks bahan objek S12e (`mc/samp/core/material_text.cpp`) dilukis tanpa GTA ke fail RGBA,
+- `material_text_check/`: teks bahan objek S12e (`source/samp/core/material_text.cpp`) dilukis tanpa GTA ke fail RGBA,
   `sheet.py` jadikan PNG atas papan dam (piksel telus nampak) untuk disemak dengan mata.
 - `vendor/update_mbedtls.sh`, `vendor/update_roots.py`: salin semula Mbed TLS dan senarai akar sijil Mozilla (lagu https). Jalankan
-  sebelum setiap keluaran app; cara dalam `mc/samp/vendor/README.md`.
+  sebelum setiap keluaran app; cara dalam `source/samp/vendor/README.md`.
 - `test_server/`: server ujian Windows satu klik. `make_zip.sh <folder baru>` bina zip (open.mp + SampVoice Plus rasmi + skrip ujian), `START.bat` + `BACA_DULU.txt`
   masuk dalam zip, `windows_check.py` = ujian CI di Windows ("Test server").

@@ -97,7 +97,7 @@ void mc_audio_log(const char *text)
     mc_log("%s", text ? text : "");
 }
 
-// SA-MP (mc/samp): baris log "[SAMP] ..."
+// SA-MP (source/samp): baris log "[SAMP] ..."
 void mc_samp_platform_log(const char *line)
 {
     mc_log("%s", line ? line : "");

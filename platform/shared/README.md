@@ -6,13 +6,13 @@ cuma sediakan bahagian kecil yang memang lain. Peta penuh: `platform/README.md`.
 
 | Folder | Isi |
 |---|---|
-| `cmake/` | `engine.cmake`: unit GTA (pintu `mc/doors` ditampal oleh `units.py`), SDL2, bunyi, SA-MP, RakNet, Vorbis, TLS dengan flag yang sama. `platform/<nama>/CMakeLists.txt` include fail ni |
+| `cmake/` | `engine.cmake`: unit GTA (pintu `source/doors` ditampal oleh `units.py`), SDL2, bunyi, SA-MP, RakNet, Vorbis, TLS dengan flag yang sama. `platform/<nama>/CMakeLists.txt` include fail ni |
 | `oswrapper/` | lapisan OS game atas SDL2: tetingkap + gambar (`os_video`), sentuhan + gamepad + papan kekunci (`os_input`, `os_events`), fail (`os_files`), thread (`os_thread`), mula enjin (`os_run`). Setiap platform tulis beberapa fungsi kecil sahaja (`McScreenHz`, `McPresent`, ...: senarai di kepala `os_wrapper.inl`) |
 | `files/` | `mc_files.cpp`: indeks fail data (huruf besar / kecil tak dikira), fail dalam APK |
 | `system/` | `mc_log.c`: `log.txt`, 5 log lama, `crash.txt` + pengendali crash. Platform sediakan `mc_sys_*` (`include/mc_system.h`) |
 | `launcher/` | `mc_launcher.c`: hasil PLAY dalam memori; `hide_settings.js`, `samp_settings.js`: skrip atas HTML launcher |
 | `cache/` | cache muat GTA ikut suis SA-MP |
-| `loading/` | `mc_loading.cpp`: muatan GTA → skrin muat "cip M" (`mc/ui/mcui/loading.js`), SA-MP ON dan OFF. Telefon ingat masa setiap tanda GTA (`mc_cache/loading_samp.txt`, `loading_gta.txt`), jadi cahaya ikut masa sebenar, bukan bilangan tanda |
+| `loading/` | `mc_loading.cpp`: muatan GTA → skrin muat "cip M" (`source/ui/mcui/loading.js`), SA-MP ON dan OFF. Telefon ingat masa setiap tanda GTA (`mc_cache/loading_samp.txt`, `loading_gta.txt`), jadi cahaya ikut masa sebenar, bukan bilangan tanda |
 | `openal/` | bunyi game |
 | `microphone/` | mikrofon voice chat (48000 Hz mono): `mc_microphone.cpp` = thread buka / tutup + simpanan sampel, semua platform; `mc_microphone_sdl.c` = peranti Android + PC lewat SDL2 (iPhone: `platform/ios/platform/MCMicrophone.swift`) |
 | `include/` | header C semua di atas |
@@ -27,7 +27,7 @@ libGTASA Android, dibaca terus, tak diubah) + backend keluaran SDL2 kita.
 | `openal_sdl.c` | Unity build macam `Code/Android/OpenALSoftInt.c` asal: sumber dan susunan sama, tanpa backend Android (OpenSL, AudioTrack). |
 | `alc_sdl.c` | Backend SDL (dimasukkan dalam `openal_sdl.c`). Format sama dengan OpenSL Android: 44100 Hz, stereo, 16-bit, 2 x 2048 sampel. `PauseOpenSLES` (game jeda bila app ke latar belakang) jeda peranti SDL. |
 | `config.h` | `config.h` OpenAL Soft untuk platform SDL (asal: config Android): backend SDL dalam slot `core`, saiz `long` ikut sasaran. |
-| `../include/mc_audio.h` | Antara muka dengan platform: `mc_audio_setup`, `mc_audio_status` (baris status log), dan yang platform sediakan: `mc_audio_log`, `mc_audio_device_opened`. `mc_audio_set_mixer`: bunyi tambahan atas campuran game (suara voice chat, `mc/samp/core/voice_sound.cpp`). |
+| `../include/mc_audio.h` | Antara muka dengan platform: `mc_audio_setup`, `mc_audio_status` (baris status log), dan yang platform sediakan: `mc_audio_log`, `mc_audio_device_opened`. `mc_audio_set_mixer`: bunyi tambahan atas campuran game (suara voice chat, `source/samp/core/voice_sound.cpp`). |
 
 Sama dengan Android: pencampur, kesan, HRTF ("Positional sound" dalam tetapan Audio game, `alcDeviceEnableHrtfMOB`),
 tetapan War Drum (`alConfigMob.c`), jeda/sambung. Beza: keluaran sahaja (SDL ganti OpenSL ES).
@@ -61,7 +61,7 @@ IDE SA-MP, jadi cache mod OFF salah untuk ON (uji iPhone 9 Dis 16:11: ~1550 DFF 
 
 ## `launcher/`: skrip atas HTML launcher
 
-`mc/ui/launcher/index.html` sama untuk semua platform. Native pasang dua skrip ni selepas halaman dimuat, ikut susunan:
+`source/ui/launcher/index.html` sama untuk semua platform. Native pasang dua skrip ni selepas halaman dimuat, ikut susunan:
 
 1. `hide_settings.js`: `mcHideSettings(["firstPerson", "voice"], noMusic)` sorok tetapan dan butang yang belum berfungsi.
 2. `samp_settings.js`: tab **SA-MP** di depan tetapan: Server Address, SA-MP Client, FPS Limit. Keluar hanya bila native kata enjin ada

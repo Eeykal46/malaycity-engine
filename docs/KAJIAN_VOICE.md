@@ -1,7 +1,7 @@
 # Kajian voice chat: source mana paling bagus (28 Dis 2026)
 
 Permintaan user 28 Dis 11:44: "cuba kau kaji source dulu tengok source mana lagi bagus samp voice kau check betul2".
-**28 Dis 12:46 dia kata "mula". M4a (dengar orang lain) dan M4b (mikrofon + TALK) siap: Android 32 + 64-bit dan iPhone**, panduan uji + apa yang diuji: `mc/samp/test/M4_PANDUAN.md`. Cara ia dibina: bahagian "Apa yang dibina" di bawah.
+**28 Dis 12:46 dia kata "mula". M4a (dengar orang lain) dan M4b (mikrofon + TALK) siap: Android 32 + 64-bit dan iPhone**, panduan uji + apa yang diuji: `source/samp/test/M4_PANDUAN.md`. Cara ia dibina: bahagian "Apa yang dibina" di bawah.
 
 ## Keputusan user (28 Dis 12:43)
 
@@ -45,7 +45,7 @@ Tiada tunnel lewat port game (M4e dibuang). Hosting mesti bagi satu port UDP tam
 ## Apa yang disemak
 - **Server dia:** `v0.3.7-R2` dengan plugin SampVoice 3.1 (log server ujian Windows yang dia tampal dalam chat lama, sebelum 6 Ogos 2026; ayat log sama tepat dengan kod v3.1, v4 lain). Tak perlu tanya lagi.
 - **Paket sama byte demi byte** antara 3.1 server, 3.1 client, versi open.mp, Plus (0-22) dan app lama.
-- **Diuji hidup:** open.mp + sampvoice v3.2.0-omp, dua client ujian (teras `mc/samp` + protokol 11), nada 440 / 660 Hz dalam opus, rangkaian loopback terasing. Dekat 4 m: 60 bingkai sampai,
+- **Diuji hidup:** open.mp + sampvoice v3.2.0-omp, dua client ujian (teras `source/samp` + protokol 11), nada 440 / 660 Hz dalam opus, rangkaian loopback terasing. Dekat 4 m: 60 bingkai sampai,
   nada 99%, lambat 3 ms. 100 m, dunia lain, interior lain, mute: senyap. Global dan dua orang serentak: sampai. `gmx`: server hidup, voice disambung semula (cakap lepas `gmx` belum dicuba).
 - **Teras client Plus dibina** (13 fail: `common`, `client/core`, `client/mobile`): Linux gcc + clang, Android arm64-v8a, armeabi-v7a (NDK 27, API 21): 0 ralat, 0 amaran. Tiada simbol BASS:
   semua lewat jadual 26 fungsi (`BassApi.hpp`). Satu panggilan khas Linux (`recvmmsg`) ada pengganti. iPhone: perlu CI Mac.
@@ -91,10 +91,10 @@ Tiada tunnel lewat port game (M4e dibuang). Hosting mesti bagi satu port UDP tam
   - **Tak dibuat** (keputusan user 12:43). SampVoice Plus tiada tunnel; kalau satu hari nanti perlu, catatan ni cukup untuk mula.
 
 ## Apa yang dibina (M4a, 28 Dis)
-- Teras SampVoice Plus, opus dan rnnoise disalin tanpa ubah ke `mc/samp/vendor/` oleh `tools/vendor/update_voice.sh` (bukan submodul: projek seorang, boleh hilang). Kita panggil **C API** dia sahaja (`svplus_mobile.h`).
-- BASS: SDK tu minta fungsi bunyi ikut nama; kita beri fungsi sendiri (`mc/samp/core/voice_sound.cpp`), jadi tiada BASS dan tiada OpenAL untuk suara. Suara dicampur terus atas bunyi game dalam panggilan bunyi SDL
+- Teras SampVoice Plus, opus dan rnnoise disalin tanpa ubah ke `source/samp/vendor/` oleh `tools/vendor/update_voice.sh` (bukan submodul: projek seorang, boleh hilang). Kita panggil **C API** dia sahaja (`svplus_mobile.h`).
+- BASS: SDK tu minta fungsi bunyi ikut nama; kita beri fungsi sendiri (`source/samp/core/voice_sound.cpp`), jadi tiada BASS dan tiada OpenAL untuk suara. Suara dicampur terus atas bunyi game dalam panggilan bunyi SDL
   (`mc_audio_set_mixer`, `platform/shared/openal/alc_sdl.c`): sama di semua platform, tiada kelewatan tambahan. Kelewatan dari kekunci ke bunyi ~0.23 saat = 100 ms satu bingkai + 100 ms penimbal awal + peranti.
-- `mc/samp/core/voice.cpp`: 16 bait di hujung ClientJoin, paket 222, `svp_frame` setiap frame (juga masa memuat dan dalam menu), nama pemain, pulau `spk`, log tanpa alamat server.
+- `source/samp/core/voice.cpp`: 16 bait di hujung ClientJoin, paket 222, `svp_frame` setiap frame (juga masa memuat dan dalam menu), nama pemain, pulau `spk`, log tanpa alamat server.
 - Teras nampak mikrofon yang sentiasa terbuka; mikrofon telefon sebenar dibuka hanya bila kekunci ditekan (tutup 10 saat selepas senyap).
 - **Warna saluran:** plugin 3.1 hantar warna skrip terus, client PC baca 0xAABBGGRR; Plus hantar 0xAARRGGBB. App ikut jenis server, jadi warna sama dengan PC.
 - **Pepijat orang lain yang dijumpai:** (1) plugin 3.1: `SvStreamParameterSet` / `Slide` diterima tapi tak pernah dihantar ke client (`Stream.cpp`: hanya `ResetParameter` memanggil `ApplyForPlayer`), Plus betul;

@@ -1,5 +1,5 @@
 # Python 3, tools/demo/check_chat.py, Linux (Playwright + Chrome, Pillow, numpy).
-# Semak log chat S4 gaya A dalam mcui SEBENAR (mc/ui/mcui/index.html, event "cmsg" macam mc/samp/core/chat.cpp hantar)
+# Semak log chat S4 gaya A dalam mcui SEBENAR (source/ui/mcui/index.html, event "cmsg" macam source/samp/core/chat.cpp hantar)
 # lawan demo yang user pilih (tools/demo/demo_chat.html ?v=A). mcui dirender lutsinar dan ditindih atas demo &chat=0,
 # kemudian zon chat dibanding piksel demi piksel. Juga keadaan menaip: bar chat dibuka + papan kekunci 50%, dan tetapan
 # S19b + S20 (event "chat_opts"): cap masa /timestamp, saiz tulisan /fontsize, bilangan baris /pagesize, fontface + fontweight.
@@ -45,8 +45,8 @@ def chrome():
 
 async def main(out):
     tmp = tempfile.mkdtemp(prefix="mc_check_chat_")
-    shutil.copytree(ROOT / "mc" / "ui" / "mcui", os.path.join(tmp, "mcui"))
-    shutil.copytree(ROOT / "mc" / "ui" / "launcher", os.path.join(tmp, "launcher"))
+    shutil.copytree(ROOT / "source" / "ui" / "mcui", os.path.join(tmp, "mcui"))
+    shutil.copytree(ROOT / "source" / "ui" / "launcher", os.path.join(tmp, "launcher"))
     demo = (ROOT / "tools" / "demo" / "demo_chat.html").as_uri()
     mcui = pathlib.Path(tmp, "mcui", "index.html").as_uri()
     async with async_playwright() as p:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Python, platform/android/icons.py: ikon app Android daripada logo launcher (mc/ui/launcher/media/logo.png).
+"""Python, platform/android/icons.py: ikon app Android daripada logo launcher (source/ui/launcher/media/logo.png).
 
     python3 platform/android/icons.py        (perlu Pillow; jalankan semula hanya bila logo bertukar)
 
@@ -15,7 +15,7 @@ RES = HERE / "app/src/main/res"
 BACKGROUND = (2, 10, 22, 255)  # icon_background dalam values/styles.xml
 SCALE = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 
-logo = Image.open(HERE.parents[1] / "mc/ui/launcher/media/logo.png").convert("RGBA")
+logo = Image.open(HERE.parents[1] / "source/ui/launcher/media/logo.png").convert("RGBA")
 logo = logo.crop(logo.getbbox())
 
 

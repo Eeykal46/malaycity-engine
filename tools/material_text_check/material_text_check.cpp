@@ -1,10 +1,10 @@
 // C++17, tools/material_text_check/material_text_check.cpp, Linux (mesin pembangun / CI).
-// S12e: lukis teks bahan objek dengan kod teras yang sama (mc/samp/core/material_text.cpp, stb_truetype, fon
-// Liberation dalam mc/ui/mcui/f + fon data pilihan) tanpa GTA dan GPU. sheet.py tukar hasil jadi PNG atas papan dam
+// S12e: lukis teks bahan objek dengan kod teras yang sama (source/samp/core/material_text.cpp, stb_truetype, fon
+// Liberation dalam source/ui/mcui/f + fon data pilihan) tanpa GTA dan GPU. sheet.py tukar hasil jadi PNG atas papan dam
 // (piksel telus nampak) untuk disemak dengan mata.
 //
-//   g++ -std=gnu++17 -O2 -funsigned-char -Imc/samp/include -Imc/samp/core tools/material_text_check/material_text_check.cpp
-//       mc/samp/core/material_text.cpp mc/samp/core/text.cpp mc/samp/core/stb_truetype_impl.cpp -o /tmp/mtc
+//   g++ -std=gnu++17 -O2 -funsigned-char -Isource/samp/include -Isource/samp/core tools/material_text_check/material_text_check.cpp
+//       source/samp/core/material_text.cpp source/samp/core/text.cpp source/samp/core/stb_truetype_impl.cpp -o /tmp/mtc
 //   mtc <ui folder> <data folder> <specs.txt> <folder hasil>
 //   specs.txt: satu baris setiap teks "nama|saiz|fon|saiz fon|tebal|ARGB fon|ARGB latar|jajar|teks" (\n = baris baru,
 //              \t = tab, heks tanpa 0x). Hasil: <nama>.rgba (lebar, tinggi u32 + RGBA) + satu baris log setiap teks.

@@ -59,7 +59,7 @@ static const char *PrepareData(const char *asset_folder)
 // Enjin GTA sampai app ditutup. Dipanggil dari SDL_main (thread utama game) selepas PrepareData pulang NULL.
 static int RunEngine(char *argv[])
 {
-    // SA-MP (mc/samp): suis launcher. ON = terus masuk dunia SA-MP, OFF = GTA asal tanpa SA-MP (asingkan bug)
+    // SA-MP (source/samp): suis launcher. ON = terus masuk dunia SA-MP, OFF = GTA asal tanpa SA-MP (asingkan bug)
     mc_samp_setup(mc_launcher_samp(), mc_launcher_name());
     // S20: alamat server awam dari launcher (tab SA-MP), versi client biasa 0.3.7. Kosong = S1 (uji): cari server SA-MP dalam WiFi
     // yang sama (server ujian di laptop user, port 7777). Server MALAYCITY sebenar (host manifest) belum disambung sampai user setuju.

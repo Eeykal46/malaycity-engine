@@ -1,5 +1,5 @@
 # Python 3, tools/demo/check_loading.py, Linux (Playwright + Chrome).
-# Skrin muat "cip M" dalam mcui SEBENAR (mc/ui/mcui/index.html + loading.js), dengan event "ld" yang sama bentuk dengan
+# Skrin muat "cip M" dalam mcui SEBENAR (source/ui/mcui/index.html + loading.js), dengan event "ld" yang sama bentuk dengan
 # platform/shared/loading/mc_loading.cpp. Jam halaman dikawal (McLoading.film), jadi masa yang diuji tepat dan ujian cepat.
 #   python3 -I tools/demo/check_loading.py <folder output>     -> loading_<lebar>.jpg; keluar 1 kalau ada yang gagal
 import json
@@ -197,7 +197,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="mc_check_loading_"))
     for part in ("mcui", "launcher"):
-        shutil.copytree(ROOT / "mc/ui" / part, tmp / part)
+        shutil.copytree(ROOT / "source/ui" / part, tmp / part)
     with sync_playwright() as p:
         path = next((x for x in map(shutil.which, ("google-chrome", "chromium", "chromium-browser")) if x), None)
         browser = p.chromium.launch(**({"executable_path": path} if path else {}))

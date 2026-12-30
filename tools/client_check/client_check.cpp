@@ -3,18 +3,18 @@
 // /ctd, isi fail log. S20 sa-mp.cfg (baca, tulis, fail PC, fail rosak), had FPS (jadual frame), kekunci F4. Game + sambungan +
 // jam palsu dari ujian fuzz.
 //
-//   g++ -std=gnu++17 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat
+//   g++ -std=gnu++17 -w -Isource/samp/include -Isource/samp/core -Isource/samp/vendor/raknet -Isource/samp/vendor/compat
 //       -o client_check tools/client_check/client_check.cpp
 //       <semua .o samp_test kecuali samp_test.o dan RakNetworkFactory.o> -lpthread
 //
 // Keluar 1 kalau ada yang gagal.
 #include "../fuzz_check/scenario.h"
 
-#include "../../mc/samp/core/client_settings.h"
-#include "../../mc/samp/core/config_file.h"
-#include "../../mc/samp/core/debug_text.h"
-#include "../../mc/samp/core/frame_limit.h"
-#include "../../mc/samp/core/game.h"
+#include "../../source/samp/core/client_settings.h"
+#include "../../source/samp/core/config_file.h"
+#include "../../source/samp/core/debug_text.h"
+#include "../../source/samp/core/frame_limit.h"
+#include "../../source/samp/core/game.h"
 
 namespace
 {

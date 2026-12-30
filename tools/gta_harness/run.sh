@@ -1,7 +1,7 @@
 #!/bin/bash
 # Bash, tools/gta_harness/run.sh, Linux x86_64 (clang 14+, python3, binutils).
 # Jalankan kod GTA SEBENAR di mesin pembangun / CI tanpa telefon dan tanpa fail data game: semua unit source GTA dengan pintu
-# mc/doors ditampal + jambatan sebenar mc/samp/game_mobile, dikompil untuk x86_64 (LP64 macam iOS arm64), dipaut dengan satu
+# source/doors ditampal + jambatan sebenar source/samp/game_mobile, dikompil untuk x86_64 (LP64 macam iOS arm64), dipaut dengan satu
 # fail ujian. Teras SA-MP, bunyi dan lukisan tiada (fungsi mereka pulangkan 0); ped, kenderaan, bangunan dan objek dibina oleh
 # ujian dengan kotak kolisi buatan sendiri.
 #
@@ -24,7 +24,7 @@ OUT=$(cd "$OUT" && pwd)
 
 # salinan bertampal hanya diganti kalau isinya berubah
 rm -rf "$OUT/units" && mkdir -p "$OUT/units"
-python3 -B platform/shared/cmake/units.py $G "$OUT/units" mc/doors > "$OUT/units.cmake"
+python3 -B platform/shared/cmake/units.py $G "$OUT/units" source/doors > "$OUT/units.cmake"
 (cd "$OUT/units/patched" && find . -type f -name "*.cpp") | while read -r f; do
   cmp -s "$OUT/units/patched/$f" "$OUT/patched_same/$f" || { mkdir -p "$OUT/patched_same/$(dirname "$f")"; cp "$OUT/units/patched/$f" "$OUT/patched_same/$f"; }
 done
@@ -40,7 +40,7 @@ fi
 export FLAGS="-std=gnu++14 $OPT -funsigned-char -fno-strict-aliasing -fno-rtti -fno-exceptions -w -DPNG_ARM_NEON_OPT=0
   -DGLES_SILENCE_DEPRECATION -Iplatform/ios/include -I$G/src -I$G/src/OSWrapper -I$G/src/OSWrapper/OS_AND/BUILD/jnilibs
   -I$G/thirdparty/nvidia-tegra -I$G/thirdparty -I$G/thirdparty/jpeg-6b -I$G/thirdparty/zlib-1.1.3
-  -I$G/thirdparty/libpng-1.6.34 -I$G/thirdparty/mpg123-1.13.3/Mobile -Imc/samp/include -Imc/doors -Iplatform/shared/include"
+  -I$G/thirdparty/libpng-1.6.34 -I$G/thirdparty/mpg123-1.13.3/Mobile -Isource/samp/include -Isource/doors -Iplatform/shared/include"
 if [ ! "$OUT/native.h.pch" -nt $HERE/native.h ]; then
   cp $HERE/native.h "$OUT/native.h"
   clang++ -x c++-header $FLAGS "$OUT/native.h" -o "$OUT/native.h.pch"
@@ -56,10 +56,10 @@ compile_game() {
   case $f in "$OUT"/units/patched/*)
     src=${f#"$OUT"/units/patched/}
     f=$OUT/patched_same/$src
-    extra="-iquote $G/src/$(dirname "$src") -iquote mc/doors -include mc/doors/mc_doors.h";;
+    extra="-iquote $G/src/$(dirname "$src") -iquote source/doors -include source/doors/mc_doors.h";;
   esac
   n=$(echo "${1#"$OUT"/units/patched/}" | sed 's#.*gtasa-android-matching/src/##; s#/#_#g')
-  [ "$OUT/game/$n.o" -nt "$f" ] && [ "$OUT/game/$n.o" -nt mc/doors/mc_doors.h -o -z "$extra" ] && return
+  [ "$OUT/game/$n.o" -nt "$f" ] && [ "$OUT/game/$n.o" -nt source/doors/mc_doors.h -o -z "$extra" ] && return
   clang++ -x c++ -include "$OUT/$GAME_PCH" $FLAGS $GAME_OPT $extra -c "$f" -o "$OUT/game/$n.o" > "$OUT/log/$n.log" 2>&1 || echo "$n"
 }
 compile_ours() {
@@ -85,7 +85,7 @@ if [ "$TEST" = start_check ]; then
   done
 fi
 
-ls mc/samp/game_mobile/*.cpp | xargs -P "$JOBS" -I{} bash -c 'compile_ours "$1" "$OUT/bridge/$(basename "$1" .cpp).o"' _ {}
+ls source/samp/game_mobile/*.cpp | xargs -P "$JOBS" -I{} bash -c 'compile_ours "$1" "$OUT/bridge/$(basename "$1" .cpp).o"' _ {}
 compile_ours $HERE/stand_ins.cpp "$OUT/stand_ins.o"
 FLAGS="$FLAGS $TEST_FLAGS" compile_ours "$HERE/$TEST.cpp" "$OUT/$TEST.o"
 

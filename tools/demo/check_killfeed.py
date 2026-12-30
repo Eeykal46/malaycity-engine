@@ -1,5 +1,5 @@
 # Python 3, tools/demo/check_killfeed.py, Linux/macOS (Playwright + Chrome, Pillow).
-# Semak kill feed mcui SEBENAR (mc/ui/mcui/index.html #kf, gaya A yang user pilih 4 Dis 2026 untuk app lama dan 17 Dis
+# Semak kill feed mcui SEBENAR (source/ui/mcui/index.html #kf, gaya A yang user pilih 4 Dis 2026 untuk app lama dan 17 Dis
 # untuk S9c, tanpa notifikasi pulau atas: baris serong gelap, garis merah serong kanan, ikon senjata fon SA-MP
 # gtaweap3.ttf, nama warna pemain). Dipacu macam kod native S9c: MC.recv('wfont', base64 fon) kemudian
 # MC.recv('kill', {k, kc, v, vc, r, me}) (RPC 55 SendDeathMessage). Saiz iPhone 13 Pro landskap.
@@ -81,8 +81,8 @@ async def rows_visible(browser, url, height):
 async def main(out, weapon_font):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="check_killfeed_"))
-    shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "source/ui/mcui", work / "mcui")
+    shutil.copytree(REPO / "source/ui/launcher/media/fonts", work / "launcher/media/fonts")
     path = shutil.which("google-chrome") or shutil.which("chromium")
     shots = []
     async with async_playwright() as p:
@@ -121,7 +121,7 @@ async def main(out, weapon_font):
     lh = 70
     image = Image.new("RGB", (W * SCALE, (H * SCALE + lh) * len(shots)), (5, 7, 12))
     draw = ImageDraw.Draw(image)
-    font = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 30)
+    font = ImageFont.truetype(str(REPO / "source/ui/mcui/f/tektur900y.ttf"), 30)
     for i, (label, t) in enumerate(shots):
         y = i * (H * SCALE + lh)
         draw.text((24, y + lh // 2), label.upper(), font=font, anchor="lm", fill=(255, 255, 255))

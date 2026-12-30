@@ -1,6 +1,6 @@
 # Python 3, tools/demo/demo_mcui.py, Linux/macOS (Playwright + Chrome, Pillow).
 # Gambar demo UI dalam game (mcui) di saiz iPhone 13 Pro landskap (844x390 CSS px @3x = 2532x1170) guna
-# mc/ui/mcui/index.html SEBENAR (fail sama dengan app Android), dipacu lewat MC.recv macam kod native. Cadangan baru
+# source/ui/mcui/index.html SEBENAR (fail sama dengan app Android), dipacu lewat MC.recv macam kod native. Cadangan baru
 # (notis sambungan di atas) dilukis dengan CSS mcui sendiri. Untuk user pilih dulu sebelum kod ditulis (CLAUDE.md).
 #
 #   python3 -I tools/demo/demo_mcui.py <folder hasil> [folder ada gtaweap3.ttf]
@@ -76,8 +76,8 @@ async def recv(h, events):
 async def main(out, samp_font):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="demo_mcui_"))
-    shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "source/ui/mcui", work / "mcui")
+    shutil.copytree(REPO / "source/ui/launcher/media/fonts", work / "launcher/media/fonts")
     if samp_font and (pathlib.Path(samp_font) / "gtaweap3.ttf").exists():
         shutil.copy(pathlib.Path(samp_font) / "gtaweap3.ttf", work / "mcui/f/gtaweap3.ttf")
 
@@ -152,7 +152,7 @@ async def main(out, samp_font):
     image = Image.new("RGB", (lw + jw, jh * len(strips)), (5, 7, 12))
     draw = ImageDraw.Draw(image)
     try:
-        font = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 44)
+        font = ImageFont.truetype(str(REPO / "source/ui/mcui/f/tektur900y.ttf"), 44)
     except OSError:
         font = ImageFont.load_default()
     for i, (name, present, t) in enumerate(strips):

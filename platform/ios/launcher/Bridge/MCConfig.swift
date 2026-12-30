@@ -29,7 +29,7 @@ enum MCConfig {
     /// Tetapan launcher Android yang BELUM berfungsi di iOS: disorok dari
     /// panel tetapan (arahan user 8 Dis: butang yang tak berfungsi jangan
     /// letak). firstPerson + voice dibaca oleh client SA-MP (settings.ini);
-    /// buang dari senarai ni bila client SA-MP iOS (mc/samp) sokong.
+    /// buang dari senarai ni bila client SA-MP iOS (source/samp) sokong.
     /// "music" disorok sendiri bila media/music.mp3 tiada dalam bundle.
     static let settingsNotYetAvailable: Set<String> = ["firstPerson", "voice"]
 

@@ -6,8 +6,8 @@ on:
   push:
     paths:
       - "tools/test_server/**"
-      - "mc/samp/test/*.pwn"
-      - "mc/samp/test/npc/**"
+      - "source/samp/test/*.pwn"
+      - "source/samp/test/npc/**"
       - ".github/workflows/test_server.yml"
   workflow_dispatch:
 

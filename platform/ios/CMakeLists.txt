@@ -82,7 +82,7 @@ add_custom_command(OUTPUT ${MC_LAUNCHER_OBJ}
   VERBATIM)
 set_source_files_properties(${MC_LAUNCHER_OBJ} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
 
-# Fail dalam bundle, susunan sama dengan APK Android: MalayCity.app/assets/launcher + assets/mcui (HTML mc/ui: mcui guna fon
+# Fail dalam bundle, susunan sama dengan APK Android: MalayCity.app/assets/launcher + assets/mcui (HTML source/ui: mcui guna fon
 # ../launcher/media), assets/shared (skrip launcher yang dikongsi semua platform), dan fail APK GTA (pilihan, MC_APK_ASSETS: hak cipta
 # Rockstar, tak pernah masuk repo ni).
 set(MC_BUNDLE_FILES "")

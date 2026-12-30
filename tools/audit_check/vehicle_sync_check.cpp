@@ -6,11 +6,11 @@
 // Dibina sama dengan audit_check.cpp. Keluar 1 kalau ada yang gagal.
 #include "../net_test/offline_rpc.h"
 
-#include "../../mc/samp/core/game.h"
-#include "../../mc/samp/core/numbers.h"
-#include "../../mc/samp/core/remote_players.h"
-#include "../../mc/samp/core/sync_report.h"
-#include "../../mc/samp/core/vehicles.h"
+#include "../../source/samp/core/game.h"
+#include "../../source/samp/core/numbers.h"
+#include "../../source/samp/core/remote_players.h"
+#include "../../source/samp/core/sync_report.h"
+#include "../../source/samp/core/vehicles.h"
 
 #include "PacketEnumerations.h"
 

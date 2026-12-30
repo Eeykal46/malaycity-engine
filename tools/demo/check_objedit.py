@@ -1,5 +1,5 @@
 # Python 3, tools/demo/check_objedit.py, Linux/macOS (Playwright + Chrome, Pillow).
-# Semak UI editor objek mcui SEBENAR (mc/ui/mcui/index.html, S13 gaya A pilihan user 22 Dis 2026) lawan demo
+# Semak UI editor objek mcui SEBENAR (source/ui/mcui/index.html, S13 gaya A pilihan user 22 Dis 2026) lawan demo
 # (tools/demo/demo_objedit.html ?v=A). Pemegang X / Y / Z + kurungan dilukis GTA, disemak tools/objedit_check/check.py.
 #   1. rupa: bar bawah + pil nilai 3 keadaan demo (alih X, putar Z, skala Z) dipacu MC.recv macam native, atas dunia demo
 #      yang sama; purata beza piksel dalam kawasan bar + pil;
@@ -171,11 +171,11 @@ async def behaviour(browser, url):
 async def main(out):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="check_objedit_"))
-    shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "source/ui/mcui", work / "mcui")
+    shutil.copytree(REPO / "source/ui/launcher/media/fonts", work / "launcher/media/fonts")
     path = shutil.which("google-chrome") or shutil.which("chromium")
-    base = (REPO / "mc/ui/mcui/index.html").read_text(encoding="utf-8")
-    small = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 22)
+    base = (REPO / "source/ui/mcui/index.html").read_text(encoding="utf-8")
+    small = ImageFont.truetype(str(REPO / "source/ui/mcui/f/tektur900y.ttf"), 22)
     rows = []
     async with async_playwright() as p:
         browser = await (p.chromium.launch(executable_path=path, headless=True) if path else

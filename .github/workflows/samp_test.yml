@@ -1,5 +1,5 @@
-# Uji protokol SA-MP tanpa telefon: server open.mp Linux (x86) + skrip mc/samp/test/mc_test.pwn, client ujian
-# tools/net_test/samp_test.cpp (mc/samp/core + RakNet vendor + game palsu fake_game.cpp, tanpa GTA). Server
+# Uji protokol SA-MP tanpa telefon: server open.mp Linux (x86) + skrip source/samp/test/mc_test.pwn, client ujian
+# tools/net_test/samp_test.cpp (source/samp/core + RakNet vendor + game palsu fake_game.cpp, tanpa GTA). Server
 # MALAYCITY sebenar guna samp-server 0.3.7; open.mp cakap protokol yang sama untuk client 0.3.7, dan laman SA-MP tiada
 # lagi pakej server.
 # Ujian penuh = enam kumpulan serentak (~12 min; dulu satu sesi ~40 min): S1 + S2 (connect_test.sh), M4 voice chat (voice_test.sh:
@@ -11,10 +11,10 @@ name: SA-MP test
 on:
   push:
     paths:
-      - "mc/samp/core/**"
-      - "mc/samp/include/**"
-      - "mc/samp/vendor/**"
-      - "mc/samp/test/**"
+      - "source/samp/core/**"
+      - "source/samp/include/**"
+      - "source/samp/vendor/**"
+      - "source/samp/test/**"
       - "tools/net_test/**"
       - "tools/*_check/**"
       - ".github/workflows/samp_test.yml"
@@ -106,7 +106,7 @@ jobs:
           cd ..
           # MC_OPENMP=1: native open.mp sahaja (TogglePlayerWidescreen, S11a) dikompil untuk server CI; amx laptop (workflow
           # PAWN) tanpa takrif ni supaya server SA-MP 0.3.7 tetap muat gamemode
-          "$PAWNCC" mc/samp/test/mc_test.pwn -ipawn-tools/samp-stdlib -ipawn-tools/pawn-stdlib -obuild/mc_test.amx -d3 '-;+' '-(+' MC_OPENMP=1
+          "$PAWNCC" source/samp/test/mc_test.pwn -ipawn-tools/samp-stdlib -ipawn-tools/pawn-stdlib -obuild/mc_test.amx -d3 '-;+' '-(+' MC_OPENMP=1
           test -f build/mc_test.amx
 
       # M4: plugin server SampVoice rasmi yang tak diubah: SampVoice Plus dan keluarga 3.x (protokol yang server MALAYCITY guna);
@@ -122,7 +122,7 @@ jobs:
           git clone -q --depth 1 --branch v3.1 https://github.com/CyberMor/sampvoice.git sampvoice31
           PAWNCC=$(find pawn-tools -type f -name pawncc | head -1)
           export LD_LIBRARY_PATH=$(dirname "$(find "$PWD/pawn-tools" -type f -name 'libpawnc.so' | head -1)")
-          "$PAWNCC" mc/samp/test/mc_voice.pwn -isampvoice31/server -ipawn-tools/samp-stdlib -ipawn-tools/pawn-stdlib -obuild/mc_voice.amx '-;+' '-(+'
+          "$PAWNCC" source/samp/test/mc_voice.pwn -isampvoice31/server -ipawn-tools/samp-stdlib -ipawn-tools/pawn-stdlib -obuild/mc_voice.amx '-;+' '-(+'
           test -f build/mc_voice.amx
 
       - name: open.mp server Linux x86 (latest release)

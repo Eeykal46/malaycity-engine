@@ -3,21 +3,21 @@
 // chat, gelembung chat, nametag bot server (NPC), bahan model 0 (telus), teks bahan, HUD masa mabuk, kekunci cangkung,
 // nombor pelik dari skrip server.
 //
-//   g++ -std=gnu++17 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat
+//   g++ -std=gnu++17 -w -Isource/samp/include -Isource/samp/core -Isource/samp/vendor/raknet -Isource/samp/vendor/compat
 //       -o audit_check tools/audit_check/audit_check.cpp <semua .o samp_test kecuali samp_test.o> -lpthread
 //
 // Keluar 1 kalau ada yang gagal.
 #include "../net_test/offline_rpc.h"
 
-#include "../../mc/samp/core/chat.h"
-#include "../../mc/samp/core/client_settings.h"
-#include "../../mc/samp/core/keys.h"
-#include "../../mc/samp/core/gta_text.h"
-#include "../../mc/samp/core/material_text.h"
-#include "../../mc/samp/core/nametags.h"
-#include "../../mc/samp/core/numbers.h"
-#include "../../mc/samp/core/player_state.h"
-#include "../../mc/samp/core/remote_players.h"
+#include "../../source/samp/core/chat.h"
+#include "../../source/samp/core/client_settings.h"
+#include "../../source/samp/core/keys.h"
+#include "../../source/samp/core/gta_text.h"
+#include "../../source/samp/core/material_text.h"
+#include "../../source/samp/core/nametags.h"
+#include "../../source/samp/core/numbers.h"
+#include "../../source/samp/core/player_state.h"
+#include "../../source/samp/core/remote_players.h"
 
 #include <set>
 

@@ -1,5 +1,5 @@
 // C++17, tools/voice_check/voice_check.cpp, Linux (tools/net_test/offline_checks.sh, selepas build.sh).
-// Ujian pencampur suara voice chat M4 (mc/samp/core/voice_sound.cpp) dengan cara teras SampVoice Plus memakainya: nada dan kuat yang
+// Ujian pencampur suara voice chat M4 (source/samp/core/voice_sound.cpp) dengan cara teras SampVoice Plus memakainya: nada dan kuat yang
 // keluar, kiri / kanan, kelajuan, keadaan aliran bila data habis, tiada bunyi "tik" bila suara mula / putus / dibuang, tak melimpah
 // di atas bunyi game yang kuat, banyak thread serentak, dan masa CPU untuk 32 orang bercakap. Sampel diukur, bukan didengar.
 // Mikrofon palsu: hidup hanya bila diminta, sampel sampai tanpa berubah, peranti yang terputus dibuka semula. Butang TALK

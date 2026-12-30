@@ -7,7 +7,7 @@
 #include "samp_test.cpp"
 #undef main
 
-#include "../../mc/samp/core/network_internal.h"
+#include "../../source/samp/core/network_internal.h"
 
 #include <initializer_list>
 #include <map>

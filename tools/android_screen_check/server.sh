@@ -21,9 +21,9 @@ mkdir voice && unzip -q voice.zip -d voice && cp voice/components/sampvoice.so S
 git clone -q --depth 1 --branch v3.1 https://github.com/CyberMor/sampvoice.git sampvoice31
 export LD_LIBRARY_PATH=$(dirname "$(find "$PWD" -type f -name libpawnc.so | head -1)")
 pawncc=$(find "$PWD" -type f -name pawncc | head -1)
-"$pawncc" "$repo/mc/samp/test/mc_test.pwn" -isamp-stdlib -ipawn-stdlib -oServer/gamemodes/mc_test.amx -d3 '-;+' '-(+' MC_OPENMP=1 | tail -2
+"$pawncc" "$repo/source/samp/test/mc_test.pwn" -isamp-stdlib -ipawn-stdlib -oServer/gamemodes/mc_test.amx -d3 '-;+' '-(+' MC_OPENMP=1 | tail -2
 mkdir -p Server/filterscripts
-"$pawncc" "$repo/mc/samp/test/mc_voice.pwn" -isampvoice31/server -isamp-stdlib -ipawn-stdlib -oServer/filterscripts/mc_voice.amx \
+"$pawncc" "$repo/source/samp/test/mc_voice.pwn" -isampvoice31/server -isamp-stdlib -ipawn-stdlib -oServer/filterscripts/mc_voice.amx \
   '-;+' '-(+' MC_SIDE_SCRIPT=1 | tail -2
 unset LD_LIBRARY_PATH
 python3 - <<'P'

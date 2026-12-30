@@ -4,9 +4,9 @@
 // "actor:hit:<id>" = tembakan kita kena dia (206 + RPC 177), "actor:aim:<id>" = sasaran kunci 1.5 s (paket 204).
 #include "mc_samp.h"
 
-#include "../../mc/samp/core/actors.h"
-#include "../../mc/samp/core/combat.h"
-#include "../../mc/samp/core/game.h"
+#include "../../source/samp/core/actors.h"
+#include "../../source/samp/core/combat.h"
+#include "../../source/samp/core/game.h"
 
 #include <chrono>
 #include <cmath>

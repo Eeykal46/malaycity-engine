@@ -8,7 +8,7 @@
 #define private public
 #include "tools/gta_harness/vehicles.h"
 
-#include "mc/samp/core/network.h"
+#include "source/samp/core/network.h"
 
 #include "mc_doors.h"
 #include "mc_samp.h"

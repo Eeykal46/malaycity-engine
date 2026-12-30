@@ -261,12 +261,12 @@ async def shot(browser, url, steps, path):
 async def main(out, keys):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="demo_tdselect_"))
-    shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "source/ui/mcui", work / "mcui")
+    shutil.copytree(REPO / "source/ui/launcher/media/fonts", work / "launcher/media/fonts")
     path = shutil.which("google-chrome") or shutil.which("chromium")
-    base = (REPO / "mc/ui/mcui/index.html").read_text(encoding="utf-8")
-    title = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 34)
-    small = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 22)
+    base = (REPO / "source/ui/mcui/index.html").read_text(encoding="utf-8")
+    title = ImageFont.truetype(str(REPO / "source/ui/mcui/f/tektur900y.ttf"), 34)
+    small = ImageFont.truetype(str(REPO / "source/ui/mcui/f/tektur900y.ttf"), 22)
     finals = []
     async with async_playwright() as p:
         browser = await (p.chromium.launch(executable_path=path, headless=True) if path else

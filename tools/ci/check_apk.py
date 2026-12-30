@@ -78,9 +78,9 @@ def main():
     for f in NEEDED:
         need(f in assets, f"assets/{f} missing")
     for folder in ("launcher", "mcui"):
-        source = {str(p.relative_to(ROOT / "mc/ui")) for p in (ROOT / "mc/ui" / folder).rglob("*") if p.is_file()}
+        source = {str(p.relative_to(ROOT / "source/ui")) for p in (ROOT / "source/ui" / folder).rglob("*") if p.is_file()}
         lost = source - set(assets)
-        need(not lost, f"files of mc/ui/{folder} not in the APK: {sorted(lost)[:5]}")
+        need(not lost, f"files of source/ui/{folder} not in the APK: {sorted(lost)[:5]}")
     if "--no-gta" not in sys.argv:
         need("assetfile.txt" in assets, "GTA APK files missing (no assets/assetfile.txt)")
         listed = [l.strip() for l in z.read("assets/assetfile.txt").decode("latin-1").splitlines()] if "assetfile.txt" in assets else []

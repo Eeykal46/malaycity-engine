@@ -1,8 +1,8 @@
-// C++17, tools/audio_out_check/audio_out_check.cpp, Linux (CI gta_code.yml). S17b: mc/samp/game_mobile/audio_out.cpp
+// C++17, tools/audio_out_check/audio_out_check.cpp, Linux (CI gta_code.yml). S17b: source/samp/game_mobile/audio_out.cpp
 // sebenar atas OpenAL Soft sebenar game (openal_memory.c: campur ke memori), dengan pendengar yang sama macam GTA
 // (AEAudioHardwarePC.cpp InitOpenALListener: gain 0.5, tiada jarak). Nada yang keluar diukur: frekuensi, kuat, kiri /
 // kanan, sambungan antara penimbal, giliran penuh / kering, HRTF, tutup. run.sh bina + jalankan.
-#include "../../mc/samp/core/game.h"
+#include "../../source/samp/core/game.h"
 
 #include <cmath>
 #include <cstdarg>

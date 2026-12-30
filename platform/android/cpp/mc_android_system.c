@@ -145,7 +145,7 @@ void mc_sys_log_header(FILE *out)
             meminfo_kb("MemTotal:") / 1024, mc_sys_memory_free_mb(), mc_sys_memory_mb(), sysconf(_SC_PAGESIZE));
 }
 
-// SA-MP (mc/samp) /q /quit: tutup app macam butang keluar launcher
+// SA-MP (source/samp) /q /quit: tutup app macam butang keluar launcher
 void mc_samp_platform_quit(void)
 {
     mc_log("[SAMP] /quit: closing the app");
@@ -206,7 +206,7 @@ FILE *mc_android_asset_open(const char *path)
     return file;
 }
 
-// SA-MP (mc/samp): fail assets/ dalam APK (contoh fon nametag mcui/f/LiberationSans-Bold.ttf)
+// SA-MP (source/samp): fail assets/ dalam APK (contoh fon nametag mcui/f/LiberationSans-Bold.ttf)
 void *mc_samp_platform_load_asset(const char *path, size_t *size)
 {
     AAsset *asset = Assets && path ? AAssetManager_open(Assets, path, AASSET_MODE_BUFFER) : NULL;

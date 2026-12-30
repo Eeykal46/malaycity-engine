@@ -1,18 +1,18 @@
 // C++17, tools/net_test/fake_game.cpp, Linux (CI / mesin pembangun).
-// Game palsu untuk ujian CI tanpa GTA: tulis mc/samp/core/game.h dengan ped olok-olok. Setiap arahan dilog
+// Game palsu untuk ujian CI tanpa GTA: tulis source/samp/core/game.h dengan ped olok-olok. Setiap arahan dilog
 // "PALSU ..." supaya samp_test boleh semak RPC server sampai ke "game". Aliran mati GTA ditiru: bunuh() -> 3 s
 // "animasi mati / wasted" -> hidup semula dengan health 100 (macam CGameLogic RestorePlayerStuffDuringResurrection).
 #include "mc_samp.h"
 
-#include "../../mc/samp/core/camera_target.h"
-#include "../../mc/samp/core/combat.h"
-#include "../../mc/samp/core/game.h"
-#include "../../mc/samp/core/network.h"
-#include "../../mc/samp/core/objects.h"
-#include "../../mc/samp/core/pickups.h"
-#include "../../mc/samp/core/textdraws.h"
-#include "../../mc/samp/core/player_objects.h"
-#include "../../mc/samp/core/vehicle_mods.h"
+#include "../../source/samp/core/camera_target.h"
+#include "../../source/samp/core/combat.h"
+#include "../../source/samp/core/game.h"
+#include "../../source/samp/core/network.h"
+#include "../../source/samp/core/objects.h"
+#include "../../source/samp/core/pickups.h"
+#include "../../source/samp/core/textdraws.h"
+#include "../../source/samp/core/player_objects.h"
+#include "../../source/samp/core/vehicle_mods.h"
 
 #include <algorithm>
 #include <chrono>

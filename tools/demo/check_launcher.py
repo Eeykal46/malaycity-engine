@@ -13,7 +13,7 @@ import sys
 from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-PAGE = (ROOT / "mc/ui/launcher/index.html").as_uri()
+PAGE = (ROOT / "source/ui/launcher/index.html").as_uri()
 SCRIPT = (ROOT / "platform/shared/launcher/samp_settings.js").read_text(encoding="utf-8")
 SETTINGS = {"dataDir": "Files > On My iPhone > MALAYCITY", "version": "0.1.0 (14)", "deviceId": "3fa9c01b27de", "devMode": False,
             "devAllowed": False, "samp": True, "sampAllowed": True, "sampAddress": "", "sampFps": 60, "screenHz": 120}

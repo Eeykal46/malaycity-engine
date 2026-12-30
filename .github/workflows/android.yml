@@ -10,7 +10,7 @@ on:
     paths:
       - "platform/android/**"
       - "platform/shared/**"
-      - "mc/**"
+      - "source/**"
       - "game/**"
       - "deps/**"
       - ".gitmodules"
@@ -21,7 +21,7 @@ on:
     paths:
       - "platform/android/**"
       - "platform/shared/**"
-      - "mc/**"
+      - "source/**"
       - "game/**"
       - "deps/**"
       - ".gitmodules"

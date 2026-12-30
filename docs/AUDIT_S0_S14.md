@@ -3,7 +3,7 @@
 Semua kod SA-MP dari S0 dibaca semula dan dibanding dengan: SA-MP PC 0.3.7 (nota bongkar `ghosty2004/sa-engine`, 384 tampalan
 GTA), source R5 (`dashr9230`), client Android MALAYCITY lama (81 ujian telefon), open.mp, dan source GTA 2.10 sendiri.
 Kolum **Baiki** = apa yang dibuat. Semua belum diuji di telefon (ujian sekali bila semua fasa siap). Apa nak tengok di
-telefon: `mc/samp/test/S14D_SEMAKAN_PANDUAN.md`. Pintu: `mc/doors/README.md` #54 sampai #137.
+telefon: `source/samp/test/S14D_SEMAKAN_PANDUAN.md`. Pintu: `source/doors/README.md` #54 sampai #137.
 
 ## 1. Besar (nampak jelas masa main)
 

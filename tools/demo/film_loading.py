@@ -1,5 +1,5 @@
 # Python 3, tools/demo/film_loading.py, Linux (Playwright + Chrome, ffmpeg).
-# Rakam skrin muat "cip M" yang SEBENAR (mc/ui/mcui/loading.js dalam index.html): jam halaman dilangkah satu bingkai demi satu, jadi video
+# Rakam skrin muat "cip M" yang SEBENAR (source/ui/mcui/loading.js dalam index.html): jam halaman dilangkah satu bingkai demi satu, jadi video
 # sama setiap kali. Peratus ikut PLAN (muatan yang tak sekata, macam sebenar).
 #   python3 -I tools/demo/film_loading.py <folder output>     -> DEMO_loading_cip.mp4 (1688x780, 30 fps) + DEMO_loading_cip.jpg
 import json
@@ -46,7 +46,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="mc_film_loading_"))
     for part in ("mcui", "launcher"):
-        shutil.copytree(ROOT / "mc/ui" / part, tmp / part)
+        shutil.copytree(ROOT / "source/ui" / part, tmp / part)
     video = tmp / "film.mp4"
     encoder = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(FPS), "-i", "-", "-c:v", "libx264",
                                 "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(video)], stdin=subprocess.PIPE)

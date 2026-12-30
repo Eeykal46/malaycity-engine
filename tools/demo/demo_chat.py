@@ -1,6 +1,6 @@
 # Python 3, tools/demo/demo_chat.py, Linux (Playwright + Chrome, Pillow).
 # Render demo chat S4 (demo_chat.html) gaya A/B/C, setiap satu dua keadaan: main (atas) dan menaip (bawah). Keadaan
-# menaip = demo &k=1 (papan kekunci tempat letak) + bar chat mcui SEBENAR (mc/ui/mcui/index.html, gaya A Okt 2026)
+# menaip = demo &k=1 (papan kekunci tempat letak) + bar chat mcui SEBENAR (source/ui/mcui/index.html, gaya A Okt 2026)
 # dibuka dengan MC.recv('chat') + MC.recv('kbh', 0.5), dirender lutsinar dan ditindih. Susun atur folder macam bundle
 # app (assets/mcui + assets/launcher) supaya fon McMono ../launcher/... dijumpai.
 #
@@ -30,8 +30,8 @@ def chrome():
 
 async def main(out):
     tmp = tempfile.mkdtemp(prefix="mc_demo_chat_")
-    shutil.copytree(ROOT / "mc" / "ui" / "mcui", os.path.join(tmp, "mcui"))
-    shutil.copytree(ROOT / "mc" / "ui" / "launcher", os.path.join(tmp, "launcher"))
+    shutil.copytree(ROOT / "source" / "ui" / "mcui", os.path.join(tmp, "mcui"))
+    shutil.copytree(ROOT / "source" / "ui" / "launcher", os.path.join(tmp, "launcher"))
     demo = (ROOT / "tools" / "demo" / "demo_chat.html").as_uri()
     mcui = pathlib.Path(tmp, "mcui", "index.html").as_uri()
     async with async_playwright() as p:

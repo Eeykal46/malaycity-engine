@@ -8,10 +8,10 @@
 #include "tools/gta_harness/vehicles.h"
 #include "tools/gta_harness/weapons.h"
 
-#include "mc/samp/core/combat.h"
-#include "mc/samp/core/game.h"
-#include "mc/samp/core/network.h"
-#include "mc/samp/game_mobile/remote_gta.h"
+#include "source/samp/core/combat.h"
+#include "source/samp/core/game.h"
+#include "source/samp/core/network.h"
+#include "source/samp/game_mobile/remote_gta.h"
 
 #include "mc_doors.h"
 #include "mc_samp.h"

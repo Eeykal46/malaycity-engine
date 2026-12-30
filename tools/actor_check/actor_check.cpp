@@ -2,15 +2,15 @@
 // S18 aktor (RPC 171 - 176, 178; jawapan 177, sasaran dalam 204 + 168) + menu server (76 - 78; jawapan 132, 140): setiap
 // turutan yang server boleh hantar, paket rosak, kolam ped GTA penuh, dan JSON tepat yang sampai ke mcui.
 //
-//   g++ -std=gnu++17 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat
+//   g++ -std=gnu++17 -w -Isource/samp/include -Isource/samp/core -Isource/samp/vendor/raknet -Isource/samp/vendor/compat
 //       -o actor_check tools/actor_check/actor_check.cpp
 //       <semua .o samp_test kecuali samp_test.o dan RakNetworkFactory.o> -lpthread
 //
 // Keluar 1 kalau ada yang gagal.
 #include "../fuzz_check/scenario.h"
 
-#include "../../mc/samp/core/actors.h"
-#include "../../mc/samp/core/menus.h"
+#include "../../source/samp/core/actors.h"
+#include "../../source/samp/core/menus.h"
 
 #include <limits>
 

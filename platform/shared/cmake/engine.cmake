@@ -1,5 +1,5 @@
 # CMake, platform/shared/cmake/engine.cmake, semua platform (iOS arm64, Android armeabi-v7a + arm64-v8a, PC).
-# Bahagian enjin yang SAMA di setiap platform: unit GTA (pintu mc/doors ditampal), SDL2, bunyi, client SA-MP, RakNet, Vorbis, TLS dan
+# Bahagian enjin yang SAMA di setiap platform: unit GTA (pintu source/doors ditampal), SDL2, bunyi, client SA-MP, RakNet, Vorbis, TLS dan
 # cache muat, dengan flag yang sama. platform/<nama>/CMakeLists.txt tetapkan sasaran, include() fail ni, kemudian tambah lapisan
 # platform sendiri dan paut semua objek jadi app. Jadi satu perubahan di sini kena semua platform.
 #
@@ -15,10 +15,10 @@
 
 get_filename_component(REPO ${CMAKE_CURRENT_LIST_DIR}/../../.. ABSOLUTE)
 set(GAME ${REPO}/game/gtasa-android-matching)
-set(DOORS ${REPO}/mc/doors)
+set(DOORS ${REPO}/source/doors)
 set(SHARED ${REPO}/platform/shared)  # kod platform yang dikongsi (bunyi, cache muat, OS wrapper, indeks fail)
-set(MC_SAMP ${REPO}/mc/samp)  # client SA-MP
-set(MC_UI ${REPO}/mc/ui)  # UI HTML: launcher + mcui
+set(MC_SAMP ${REPO}/source/samp)  # client SA-MP
+set(MC_UI ${REPO}/source/ui)  # UI HTML: launcher + mcui
 if(NOT EXISTS ${GAME}/config/units-arm64.csv)
   message(FATAL_ERROR "GTA source missing at ${GAME}: run git submodule update --init")
 endif()
@@ -33,7 +33,7 @@ endforeach()
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_EXTENSIONS ON) # -std=gnu++14, macam tools/cc.sh asal
 
-# Senarai unit dari config upstream; patch mc/doors ditampal ke salinan dalam folder build.
+# Senarai unit dari config upstream; patch source/doors ditampal ke salinan dalam folder build.
 file(GLOB_RECURSE DOOR_PATCHES CONFIGURE_DEPENDS ${DOORS}/*.patch)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 execute_process(COMMAND ${Python3_EXECUTABLE} -B ${SHARED}/cmake/units.py ${GAME} ${CMAKE_BINARY_DIR} ${DOORS}
@@ -122,9 +122,9 @@ add_library(mc_shared OBJECT ${SHARED}/cache/mc_cache.cpp ${SHARED}/files/mc_fil
 target_include_directories(mc_shared PRIVATE ${SHARED}/include ${MC_SAMP}/include)
 set_target_properties(mc_shared PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
 
-# Client SA-MP (mc/samp): teras tanpa kod GTA (core) + jambatan yang panggil GTA ikut nama (game_mobile). Tiada hook: GTA panggil
-# kita lewat pintu satu baris (mc/doors, ditampal ke salinan, units.py). Header GTA dipakai, jadi flag ABI sama dengan game.
-# RakNet edisi RakSAMP (mc/samp/vendor/raknet, dari client Android lama; GPL v2 "or later"): jabat tangan + penyulitan
+# Client SA-MP (source/samp): teras tanpa kod GTA (core) + jambatan yang panggil GTA ikut nama (game_mobile). Tiada hook: GTA panggil
+# kita lewat pintu satu baris (source/doors, ditampal ke salinan, units.py). Header GTA dipakai, jadi flag ABI sama dengan game.
+# RakNet edisi RakSAMP (source/samp/vendor/raknet, dari client Android lama; GPL v2 "or later"): jabat tangan + penyulitan
 # SA-MP 0.3.7. Folder compat/ ganti main.h lama + malloc.h (Darwin). char tak bertanda macam Android ARM (client lama).
 file(GLOB MC_RAKNET_SOURCES CONFIGURE_DEPENDS ${MC_SAMP}/vendor/raknet/*.cpp ${MC_SAMP}/vendor/raknet/SAMP/*.cpp)
 add_library(mc_raknet OBJECT ${MC_RAKNET_SOURCES})
@@ -143,14 +143,14 @@ target_include_directories(mc_samp PRIVATE ${GAME_INCLUDES} ${MC_SAMP}/include $
 target_compile_definitions(mc_samp PRIVATE ${GAME_DEFINES})
 target_compile_options(mc_samp PRIVATE ${GAME_FLAGS})
 
-# Penyahkod Ogg Vorbis PlayAudioStream (S17b, mc/samp/vendor/xiph: libogg + libvorbis Xiph tak diubah, satu unit C).
-# MP3 = dr_mp3 (header dalam mc/samp/core/audio_decoder.cpp).
+# Penyahkod Ogg Vorbis PlayAudioStream (S17b, source/samp/vendor/xiph: libogg + libvorbis Xiph tak diubah, satu unit C).
+# MP3 = dr_mp3 (header dalam source/samp/core/audio_decoder.cpp).
 add_library(mc_vorbis OBJECT ${MC_SAMP}/vendor/xiph/mc_vorbis.c)
 target_include_directories(mc_vorbis PRIVATE ${MC_SAMP}/vendor/xiph/include)
 target_compile_options(mc_vorbis PRIVATE -w)
 set_target_properties(mc_vorbis PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
 
-# TLS untuk lagu https:// (S19c, mc/samp/vendor/mbedtls: Mbed TLS tak diubah + mc_tls.c kita). Akar sijil: assets/mcui/ca
+# TLS untuk lagu https:// (S19c, source/samp/vendor/mbedtls: Mbed TLS tak diubah + mc_tls.c kita). Akar sijil: assets/mcui/ca
 file(GLOB MC_TLS_SOURCES CONFIGURE_DEPENDS ${MC_SAMP}/vendor/mbedtls/src/*.c)
 add_library(mc_tls OBJECT ${MC_SAMP}/vendor/mbedtls/mc_tls.c ${MC_TLS_SOURCES})
 target_include_directories(mc_tls PRIVATE ${MC_SAMP}/vendor/mbedtls/include ${MC_SAMP}/vendor/mbedtls/src)

@@ -15,23 +15,23 @@
 // (MC_SCENARIO: tiada main; jam, log, paket dan RPC yang dihantar boleh dibaca).
 #include "mc_samp.h"
 
-#include "../../mc/samp/core/audio_stream.h"
-#include "../../mc/samp/core/camera.h"
-#include "../../mc/samp/core/chat.h"
-#include "../../mc/samp/core/gang_zones.h"
-#include "../../mc/samp/core/labels.h"
-#include "../../mc/samp/core/local_player.h"
-#include "../../mc/samp/core/map_markers.h"
-#include "../../mc/samp/core/nametags.h"
-#include "../../mc/samp/core/network.h"
-#include "../../mc/samp/core/network_internal.h"
-#include "../../mc/samp/core/object_edit.h"
-#include "../../mc/samp/core/objects.h"
-#include "../../mc/samp/core/pickups.h"
-#include "../../mc/samp/core/remote_players.h"
-#include "../../mc/samp/core/samp_core.h"
-#include "../../mc/samp/core/textdraws.h"
-#include "../../mc/samp/core/world_bounds.h"
+#include "../../source/samp/core/audio_stream.h"
+#include "../../source/samp/core/camera.h"
+#include "../../source/samp/core/chat.h"
+#include "../../source/samp/core/gang_zones.h"
+#include "../../source/samp/core/labels.h"
+#include "../../source/samp/core/local_player.h"
+#include "../../source/samp/core/map_markers.h"
+#include "../../source/samp/core/nametags.h"
+#include "../../source/samp/core/network.h"
+#include "../../source/samp/core/network_internal.h"
+#include "../../source/samp/core/object_edit.h"
+#include "../../source/samp/core/objects.h"
+#include "../../source/samp/core/pickups.h"
+#include "../../source/samp/core/remote_players.h"
+#include "../../source/samp/core/samp_core.h"
+#include "../../source/samp/core/textdraws.h"
+#include "../../source/samp/core/world_bounds.h"
 
 #include "RakNetworkFactory.h"
 #include "StringCompressor.h"
@@ -311,7 +311,7 @@ extern "C" int mc_samp_platform_set_fps(int limit, int *paced)
 
 extern "C" void *mc_samp_platform_load_asset(const char *path, size_t *size)
 {
-    const std::string full = std::string("mc/ui/") + (path ? path : "");
+    const std::string full = std::string("source/ui/") + (path ? path : "");
     FILE *f = fopen(full.c_str(), "rb");
     if (!f)
         return nullptr;

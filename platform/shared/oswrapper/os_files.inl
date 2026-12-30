@@ -175,7 +175,7 @@ NvAPKFile *NvAPKOpen(const char *path)
     if (!name[0])
         return NULL;
     const char *full = NULL;
-    // SA-MP ON (mc/samp): fail yang SA-MP ganti dari SAMP/ (main.scm, script.img, gta.dat, ...), kemudian fail data
+    // SA-MP ON (source/samp): fail yang SA-MP ganti dari SAMP/ (main.scm, script.img, gta.dat, ...), kemudian fail data
     // launcher dulu sebelum APK, macam client Android lama (NvFOpen dialih ke folder files/ sahaja)
     char samp[256];
     if (mc_samp_redirect_file(name, samp, sizeof(samp)))

@@ -58,7 +58,7 @@ async def render(out):
 def side(demo, code, near, path):
     scene = (0, 0, demo.width, int(270 * SCALE) - 10)  # atas kotak ZOOM demo (demo sahaja)
     sw, sh = scene[2] // 2, scene[3] // 2
-    ttf = str(ROOT / "mc" / "ui" / "mcui" / "f" / "LiberationSans-Bold.ttf")
+    ttf = str(ROOT / "source" / "ui" / "mcui" / "f" / "LiberationSans-Bold.ttf")
     big, small = ImageFont.truetype(ttf, 30), ImageFont.truetype(ttf, 24)
     box = (int(near[0] * SCALE) - 22 - 24 * SCALE, int(near[1] * SCALE) - 20, int(near[2] * SCALE) + 22, int(near[3] * SCALE) + 18)
     zw, zh = (box[2] - box[0]) * 2, (box[3] - box[1]) * 2
@@ -96,7 +96,7 @@ def main():
             color = int(p["c"].lstrip("#"), 16) << 8 | 0xFF
             f.write(f"{'idle ' if icon else ''}{ax} {ay} {p['hp']} {p['ar']} {color:08X} {p['name']} ({p['id']})\n")
     code_raw = os.path.join(out, "code_B.rgba")
-    subprocess.run([tool, str(ROOT / "mc" / "ui"), bg_raw, str(bg.width), str(bg.height), tags, code_raw], check=True)
+    subprocess.run([tool, str(ROOT / "source" / "ui"), bg_raw, str(bg.width), str(bg.height), tags, code_raw], check=True)
     code = Image.frombytes("RGBA", bg.size, open(code_raw, "rb").read())
     code.save(os.path.join(out, "code_B.png"))
     demo = Image.open(os.path.join(out, "demo_B.png")).convert("RGBA")

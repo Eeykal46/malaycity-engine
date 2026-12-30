@@ -307,8 +307,8 @@ final class LauncherViewController: UIViewController {
         assets/launcher: \(launcherTop.isEmpty ? "(missing)" : launcherTop.joined(separator: ", "))
 
         Check:
-          1. mc/ui/launcher/index.html exists in the repo
-          2. platform/ios/CMakeLists.txt bundles mc/ui/launcher (MACOSX_PACKAGE_LOCATION)
+          1. source/ui/launcher/index.html exists in the repo
+          2. platform/ios/CMakeLists.txt bundles source/ui/launcher (MACOSX_PACKAGE_LOCATION)
           3. CI: step "Package MalayCity.ipa" checks assets/launcher/index.html
         """
         let label = UITextView()

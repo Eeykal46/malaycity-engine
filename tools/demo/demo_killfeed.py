@@ -1,5 +1,5 @@
 # Python 3, tools/demo/demo_killfeed.py, Linux/macOS (Playwright + Chrome, Pillow).
-# Demo kill feed S9c: gaya A lama (mc/ui/mcui/index.html #kf, pilihan user 4 Dis 2026 untuk app lama) + 4 konsep baru
+# Demo kill feed S9c: gaya A lama (source/ui/mcui/index.html #kf, pilihan user 4 Dis 2026 untuk app lama) + 4 konsep baru
 # B-E (user 17 Dis: "cuba buat yang baru pastu bagi demo sama yang lama sama", ikon "guna font gtaweap3.ttf").
 # Setiap konsep = CSS (+ teks fungsi addKill diganti) dalam salinan index.html SEBENAR, dipacu MC.recv('kill', ...) macam kod
 # native, jadi pulau notis + zon kill feed sama untuk semua. Demo sahaja: kod sebenar ditulis lepas user pilih.
@@ -174,13 +174,13 @@ async def shot(browser, url, events, path, font_b64):
 async def main(out, weapon_font):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="demo_killfeed_"))
-    shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "source/ui/mcui", work / "mcui")
+    shutil.copytree(REPO / "source/ui/launcher/media/fonts", work / "launcher/media/fonts")
     font_b64 = base64.b64encode(pathlib.Path(weapon_font).read_bytes()).decode("ascii")
     path = shutil.which("google-chrome") or shutil.which("chromium")
     base = (work / "mcui/index.html").read_text(encoding="utf-8")
-    title = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 34)
-    small = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 24)
+    title = ImageFont.truetype(str(REPO / "source/ui/mcui/f/tektur900y.ttf"), 34)
+    small = ImageFont.truetype(str(REPO / "source/ui/mcui/f/tektur900y.ttf"), 24)
     async with async_playwright() as p:
         browser = await (p.chromium.launch(executable_path=path, headless=True) if path else
                          p.chromium.launch(headless=True))

@@ -1,6 +1,6 @@
 // Objective-C, tools/ios_screen_check/screen_app.m, iPhone / iPad simulator (arm64, iOS 15+).
 // App kecil untuk simulator: susunan paparan yang sama dengan MalayCity.app tanpa enjin GTA dan tanpa data game. Paparan GL
-// (CAEAGLLayer, sifat sama dengan SDL2) dilukis dan dipapar dari thread sendiri, mcui SEBENAR (MCUiOverlay.swift + mc/ui/mcui) di
+// (CAEAGLLayer, sifat sama dengan SDL2) dilukis dan dipapar dari thread sendiri, mcui SEBENAR (MCUiOverlay.swift + source/ui/mcui) di
 // atasnya, atau halaman launcher sebenar. Jadi susun atur, takuk, bar rumah dan lutsinar disemak pada WebKit iOS sebenar di
 // semua saiz iPhone (skrin hitam 23 Dis 2026 + arahan user: layout ikut skrin masing-masing).
 //

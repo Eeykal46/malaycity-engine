@@ -7,14 +7,14 @@ on:
   push:
     branches: [main]
     paths:
-      - "mc/ui/**"
+      - "source/ui/**"
       - "platform/shared/launcher/**"
       - "tools/layout_check/**"
       - "tools/demo/**"
       - ".github/workflows/layout.yml"
   pull_request:
     paths:
-      - "mc/ui/**"
+      - "source/ui/**"
       - "platform/shared/launcher/**"
       - "tools/layout_check/**"
       - "tools/demo/**"

@@ -1,16 +1,16 @@
-# Compile skrip PAWN ujian (mc/samp/test/*.pwn) jadi .amx untuk server SA-MP 0.3.7 / open.mp.
+# Compile skrip PAWN ujian (source/samp/test/*.pwn) jadi .amx untuk server SA-MP 0.3.7 / open.mp.
 # Pengkompil pawn-lang/compiler 3.10.10 (Linux) + include pawn-lang/samp-stdlib dan pawn-stdlib. Hasil: artifact "amx".
-# S3: skrip NPC mc/samp/test/npc/*.pwn + rakaman .rec (make_rec.py) dalam folder amx/npcmodes (salin ke folder server).
+# S3: skrip NPC source/samp/test/npc/*.pwn + rakaman .rec (make_rec.py) dalam folder amx/npcmodes (salin ke folder server).
 name: PAWN
 
 on:
   push:
     paths:
-      - "mc/samp/test/**"
+      - "source/samp/test/**"
       - ".github/workflows/pawn.yml"
   pull_request:
     paths:
-      - "mc/samp/test/**"
+      - "source/samp/test/**"
       - ".github/workflows/pawn.yml"
   workflow_dispatch:
 
@@ -39,12 +39,12 @@ jobs:
           echo "INC_PAWN=$PWD/pawn-stdlib" >> "$GITHUB_ENV"
           echo "INC_VOICE=$PWD/sampvoice31/server" >> "$GITHUB_ENV"
 
-      - name: Compile mc/samp/test/*.pwn
+      - name: Compile source/samp/test/*.pwn
         run: |
           set -o pipefail
           mkdir -p amx
           status=0
-          for f in mc/samp/test/*.pwn; do
+          for f in source/samp/test/*.pwn; do
             name=$(basename "${f%.pwn}")
             echo "== $f"
             # -d3 maklumat debug (crashdetect), -;+ titik koma wajib, -(+ kurungan wajib
@@ -57,12 +57,12 @@ jobs:
           ls -la amx
           exit $status
 
-      - name: S3 + S5b + S5c + S6b + S8c + S9f + S9i + S9j NPC (mc/samp/test/npc/*.pwn -> amx/npcmodes, recordings mc_walk.rec + mc_show.rec + mc_aim.rec + mc_drive.rec + mc_surf.rec + mc_arms.rec + mc_para.rec + mc_low.rec)
+      - name: S3 + S5b + S5c + S6b + S8c + S9f + S9i + S9j NPC (source/samp/test/npc/*.pwn -> amx/npcmodes, recordings mc_walk.rec + mc_show.rec + mc_aim.rec + mc_drive.rec + mc_surf.rec + mc_arms.rec + mc_para.rec + mc_low.rec)
         run: |
           set -o pipefail
           mkdir -p amx/npcmodes/recordings
           status=0
-          for f in mc/samp/test/npc/*.pwn; do
+          for f in source/samp/test/npc/*.pwn; do
             name=$(basename "${f%.pwn}")
             echo "== $f"
             if ! "$PAWNCC" "$f" -i"$INC_SAMP" -i"$INC_PAWN" -o"amx/npcmodes/$name.amx" -d3 '-;+' '-(+' 2>&1 | tee "amx/$name.npc.log"; then
@@ -71,14 +71,14 @@ jobs:
             test -f "amx/npcmodes/$name.amx" || status=1
             if grep -q "warning" "amx/$name.npc.log"; then echo "::warning file=$f::$name.pwn has warnings (amx/$name.npc.log)"; fi
           done
-          python3 mc/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_walk.rec || status=1
-          python3 mc/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_show.rec show || status=1
-          python3 mc/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_aim.rec aim || status=1
-          python3 mc/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_drive.rec drive || status=1
-          python3 mc/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_surf.rec surf || status=1
-          python3 mc/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_arms.rec arms || status=1
-          python3 mc/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_para.rec para || status=1
-          python3 mc/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_low.rec low || status=1
+          python3 source/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_walk.rec || status=1
+          python3 source/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_show.rec show || status=1
+          python3 source/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_aim.rec aim || status=1
+          python3 source/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_drive.rec drive || status=1
+          python3 source/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_surf.rec surf || status=1
+          python3 source/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_arms.rec arms || status=1
+          python3 source/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_para.rec para || status=1
+          python3 source/samp/test/npc/make_rec.py amx/npcmodes/recordings/mc_low.rec low || status=1
           ls -laR amx
           exit $status
 

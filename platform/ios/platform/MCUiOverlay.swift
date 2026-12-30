@@ -1,11 +1,11 @@
 // Swift, platform/ios/platform/MCUiOverlay.swift, iOS arm64.
 // Lapisan UI dalam game (SA-MP ON): WKWebView lutsinar atas paparan GL SDL yang muat HTML mcui
-// (MalayCity.app/assets/mcui/index.html, dari mc/ui/mcui, sama dengan WebView app Android lama).
+// (MalayCity.app/assets/mcui/index.html, dari source/ui/mcui, sama dengan WebView app Android lama).
 //
 // Jambatan sama dengan Android (McUi.java):
 //   JS -> native: window.mcNative.send(ev, json) / setModal(bool) / setHot(x, y, w, h) / setHots(json) / showIme()
-//   native -> JS: MC.recv(ev, data)   (mc_ui_send dari mc/samp, thread apa pun)
-//   mc_ui_show(0/1): sorok seluruh lapisan bila menu GTA terbuka (mc/samp/game_mobile/doors.cpp)
+//   native -> JS: MC.recv(ev, data)   (mc_ui_send dari source/samp, thread apa pun)
+//   mc_ui_show(0/1): sorok seluruh lapisan bila menu GTA terbuka (source/samp/game_mobile/doors.cpp)
 // Sentuhan: WebView ambil sentuhan HANYA dalam kawasan panas (setHot / setHots, pecahan skrin, contoh pulau + teks log
 // chat S4) atau bila modal terbuka (setModal). Tempat lain hitTest pulang nil, jadi sentuhan terus ke paparan SDL
 // (kawalan game). S4: tinggi papan kekunci iOS ke mcui (MC.recv "kbh", pecahan skrin) supaya bar chat duduk atas

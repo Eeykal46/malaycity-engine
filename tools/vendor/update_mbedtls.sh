@@ -1,6 +1,6 @@
 #!/bin/bash
 # Bash, tools/vendor/update_mbedtls.sh, Linux x86-64 (git, python3 + jinja2 + jsonschema, gcc, clang + llvm).
-# Salin Mbed TLS (https audio stream, S19c) dari repo rasminya ke mc/samp/vendor/mbedtls: tag LTS 4.1.x dengan submodule,
+# Salin Mbed TLS (https audio stream, S19c) dari repo rasminya ke source/samp/vendor/mbedtls: tag LTS 4.1.x dengan submodule,
 # fail jana sendiri, kemudian hanya fail .c yang ada isi dengan tetapan kita (mc_tls_config.h + mc_crypto_config.h) dan
 # header yang fail tu perlu di iOS, Android 32 / 64, Linux dan Windows. Folder diratakan: include/ (semua header awam) +
 # src/ (kod + header dalaman), jadi setiap sistem bina cuma perlu dua -I. Kod Mbed TLS tak diubah.
@@ -12,7 +12,7 @@ set -euo pipefail
 [ $# -eq 2 ] || { sed -n 2,11p "$0"; exit 2; }
 TAG=$1; WORK=$2
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
-OUT=$REPO/mc/samp/vendor/mbedtls
+OUT=$REPO/source/samp/vendor/mbedtls
 mkdir -p "$WORK"; cd "$WORK"
 git -c advice.detachedHead=false clone -q --depth 1 --branch "$TAG" https://github.com/Mbed-TLS/mbedtls mbedtls
 cd mbedtls

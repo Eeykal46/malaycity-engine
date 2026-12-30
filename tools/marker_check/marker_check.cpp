@@ -2,7 +2,7 @@
 // Pickup, checkpoint dan ikon peta S14 dipacu dengan RPC yang dibuat di sini, untuk kes yang urutan /s14 tak sentuh:
 // lebih 620 pickup, radar GTA penuh, id / jenis / kedudukan salah, paket pendek, id dicipta semula, putus sambungan.
 //
-//   g++ -std=gnu++17 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat
+//   g++ -std=gnu++17 -w -Isource/samp/include -Isource/samp/core -Isource/samp/vendor/raknet -Isource/samp/vendor/compat
 //       -o marker_check tools/marker_check/marker_check.cpp <semua .o samp_test kecuali samp_test.o> -lpthread
 //
 // Keluar 1 kalau ada yang gagal.

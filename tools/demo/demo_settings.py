@@ -37,7 +37,7 @@ CHAT = [
 PLAYERS = {"srv": "Los Santos Roleplay", "me": 0, "p": [
     [0, "Haikal", "FF2E4D", 77, 32, 0], [1, "Ali_Bakar", "3EE6FF", 15, 58, 0], [2, "Siti_Nur", "4ADE80", 42, 41, 0],
     [3, "Ah_Chong", "FFFFFF", 8, 96, 0], [7, "Kumar_R", "FF8AD8", 120, 63, 0]]}
-GEAR = re.search(r'id="bSet"[^>]*>(<svg.*?</svg>)', (ROOT / "mc/ui/launcher/index.html").read_text(encoding="utf-8")).group(1)
+GEAR = re.search(r'id="bSet"[^>]*>(<svg.*?</svg>)', (ROOT / "source/ui/launcher/index.html").read_text(encoding="utf-8")).group(1)
 CSS = """
 #set,#set *,#set *:before,#set *:after,.cc{
   --cut:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k));
@@ -130,10 +130,10 @@ def serve(folder):
 async def main(out):
     os.makedirs(out, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix="mc_demo_settings_")
-    shutil.copytree(ROOT / "mc/ui/mcui", os.path.join(tmp, "mcui"))
-    shutil.copytree(ROOT / "mc/ui/launcher", os.path.join(tmp, "launcher"))
+    shutil.copytree(ROOT / "source/ui/mcui", os.path.join(tmp, "mcui"))
+    shutil.copytree(ROOT / "source/ui/launcher", os.path.join(tmp, "launcher"))
     url = serve(tmp)
-    tek = str(ROOT / "mc/ui/mcui/f/tektur900y.ttf")
+    tek = str(ROOT / "source/ui/mcui/f/tektur900y.ttf")
     title, small = ImageFont.truetype(tek, 34), ImageFont.truetype(tek, 22)
     path = shutil.which("google-chrome") or shutil.which("chromium")
     async with async_playwright() as p:

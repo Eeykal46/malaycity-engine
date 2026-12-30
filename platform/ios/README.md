@@ -3,11 +3,11 @@
 Lapisan iOS (F1) + launcher (F2). Rancangan: `docs/PELAN_FASA.md`, `RANCANGAN_F1.md`, `launcher/README.md`.
 
 ## Isi sekarang
-Hanya yang khusus iPhone / iPad. Enjin, fail, bunyi, sentuhan, log dan UI HTML dikongsi: `platform/shared`, `mc/` (peta: `platform/README.md`).
+Hanya yang khusus iPhone / iPad. Enjin, fail, bunyi, sentuhan, log dan UI HTML dikongsi: `platform/shared`, `source/` (peta: `platform/README.md`).
 - `CMakeLists.txt`: `platform/shared/cmake/engine.cmake` + lapisan iOS (`oswrapper_ios`, `system_ios`) + launcher Swift (`swiftc` → `MCLauncher.o`), dipaut jadi `MalayCity.app`. Pilihan `-DMC_APK_ASSETS=<folder>`: bundle fail APK GTA (ikut `assetfile.txt`).
 - `app/Info.plist.in`: Info.plist app.
 - `include/`: header jenis Android palsu (dari port Linux Almamu) + shim `GLES2/` (ke OpenGLES.framework Apple) + `EGL/egl.h` minimum.
-- `launcher/`: launcher Swift (WKWebView + jambatan `MCNative`) atas HTML `mc/ui/launcher`. Dibuka dulu; PLAY mula enjin.
+- `launcher/`: launcher Swift (WKWebView + jambatan `MCNative`) atas HTML `source/ui/launcher`. Dibuka dulu; PLAY mula enjin.
 - `platform/OSWrapperIOS.cpp`: unity build `platform/shared/oswrapper` + `SDL_ios.cpp`.
 - `platform/SDL_ios.cpp`: `main` (launcher dulu, kemudian enjin), dan fungsi kecil iOS yang `oswrapper` minta (kadar skrin, konteks GL, latar belakang).
 - `platform/MCUiOverlay.swift`: UI dalam game (mcui) atas paparan GL. `platform/MCAudioSession.swift`: sesi audio iOS (Playback + campur, macam saluran media Android) + log laluan bunyi.

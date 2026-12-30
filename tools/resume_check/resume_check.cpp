@@ -3,7 +3,7 @@
 // kelas hilang semasa menunggu server (ping 200 ms); kenderaan tenggelam dilapor sekali sahaja. Game + sambungan + jam palsu
 // dari ujian fuzz; server palsu boleh berhenti menjawab.
 //
-//   g++ -std=gnu++17 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat
+//   g++ -std=gnu++17 -w -Isource/samp/include -Isource/samp/core -Isource/samp/vendor/raknet -Isource/samp/vendor/compat
 //       -o resume_check tools/resume_check/resume_check.cpp
 //       <semua .o samp_test kecuali samp_test.o dan RakNetworkFactory.o> -lpthread
 //

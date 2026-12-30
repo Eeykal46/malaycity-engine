@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 W, H = 2532, 1170
-FT = str(pathlib.Path(__file__).resolve().parents[3] / 'mc/ui/mcui/f/tektur900y.ttf')
+FT = str(pathlib.Path(__file__).resolve().parents[3] / 'source/ui/mcui/f/tektur900y.ttf')
 
 
 def beam():

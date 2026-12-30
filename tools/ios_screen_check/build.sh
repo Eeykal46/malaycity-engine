@@ -19,8 +19,8 @@ xcrun --sdk iphonesimulator clang -target $TARGET -isysroot "$SDK" -fobjc-arc -O
   -DGLES_SILENCE_DEPRECATION -c tools/ios_screen_check/screen_app.m -o "$OUT/screen_app.o"
 xcrun --sdk iphonesimulator swiftc -sdk "$SDK" -target $TARGET "$OUT/ui.o" "$OUT/screen_app.o" -o "$APP/ScreenCheck" \
   -framework UIKit -framework WebKit -framework OpenGLES -framework QuartzCore
-cp -R mc/ui/launcher "$APP/assets/launcher"
-cp -R mc/ui/mcui "$APP/assets/mcui"
+cp -R source/ui/launcher "$APP/assets/launcher"
+cp -R source/ui/mcui "$APP/assets/mcui"
 mkdir -p "$APP/assets/shared" && cp platform/shared/launcher/*.js "$APP/assets/shared/"
 cp "$JOB" "$APP/job.json"
 # Info.plist sama dengan app sebenar (orientasi, skrin penuh, keluarga peranti), nama dan platform simulator

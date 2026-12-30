@@ -398,7 +398,7 @@ def still_lit(image):
 
 
 def loading_screen(folder, ui, name, begin, seconds):
-    """Skrin muat "cip M" (mc/ui/mcui/loading.js) sampai ia tutup sendiri: keluar dalam `begin` saat, peratus naik, tiga gambar di tengah jalan.
+    """Skrin muat "cip M" (source/ui/mcui/loading.js) sampai ia tutup sendiri: keluar dalam `begin` saat, peratus naik, tiga gambar di tengah jalan.
     Pulang senarai (saat, peratus), kosong = tak pernah keluar."""
     seen, start, shots = [], time.time(), 0
     while time.time() - start < seconds:

@@ -7,9 +7,9 @@ Asal: game/gtasa-android-matching/port/linux/units.py (Almamu, GPL-3), diubah:
 - guna units-arm64.csv untuk semua platform, 32-bit pun (set source sama dengan units.csv; susunan pemula statik jadi sama di mana-mana)
 - dua senarai: GAME_SOURCES (game + RenderWare, dapat -ffinite-math-only macam cc.sh asal) dan
   THIRDPARTY_SOURCES (zlib, libjpeg, libpng, mpg123, dengan flag per-pustaka dari thirdparty.csv)
-- patch dari mc/doors/<source>.patch ditampal ke SALINAN dalam folder build. game/ tak disentuh.
-  Patch yang gagal tampal hentikan configure (tak senyap). Salinan bertampal dapat -include mc/doors/mc_doors.h
-  (fungsi yang pintu panggil), jadi setiap pintu kekal satu baris tanpa #include. mc/doors juga masuk -iquote
+- patch dari source/doors/<source>.patch ditampal ke SALINAN dalam folder build. game/ tak disentuh.
+  Patch yang gagal tampal hentikan configure (tak senyap). Salinan bertampal dapat -include source/doors/mc_doors.h
+  (fungsi yang pintu panggil), jadi setiap pintu kekal satu baris tanpa #include. source/doors juga masuk -iquote
   untuk pintu data (satu baris #include, contoh mc_model_limits.h dalam ModelInfo.cpp).
 """
 import csv
@@ -91,7 +91,7 @@ for unit in units:
         continue
     path, folder = apply_patch(unit["source"], path)
     if folder:
-        # folder asal dulu (include GTA sama), kemudian mc/doors (pintu data, contoh mc_model_limits.h)
+        # folder asal dulu (include GTA sama), kemudian source/doors (pintu data, contoh mc_model_limits.h)
         opts = f"-iquote {q(folder)} -iquote {q(doors)}"
         if os.path.exists(doors_h):
             # sifat SOURCE tak faham "SHELL:" (run CI 48241091404): dua item biasa, macam -include rtpng_compat.h

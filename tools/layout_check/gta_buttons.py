@@ -2,7 +2,7 @@
 # Di mana GTA SA mudah alih lukis butang sentuhnya sendiri, untuk semakan layout (butang GTA dilukis oleh game, bukan halaman mcui).
 # Kedudukan lalai GTA dalam skrin maya 640 x 448: pusat x, pusat y, saiz (nama ikut data/TouchDefault*.cfg tanpa awalan). GTA pilih
 # salah satu daripada empat susun atur ikut peranti (telefon / tablet) dan nisbah skrin (CTouchInterface::LoadDefaultConfigFile).
-# Kiraan petak = CWidget::Update dan mc/samp/core/touch_layout.h (butang tepi keluar dari takuk).
+# Kiraan petak = CWidget::Update dan source/samp/core/touch_layout.h (butang tepi keluar dari takuk).
 SMALL, MEDIUM, LARGE, LARGER = 17, 24, 29, 32
 
 ON_FOOT = {
@@ -45,7 +45,7 @@ SHOP = {
                    "GAMBLING_CONTINUE": (605, 410, MEDIUM), "MINIGAME_CANCEL": (610, 305, SMALL), "BLACK_JACK_DOUBLE": (550, 410, MEDIUM)},
 }
 SETS = {"foot": ON_FOOT, "car": IN_CAR, "shop": SHOP}
-EDGE_ROOM, SHIFT_LIMIT = 10.0, 60.0  # mc/samp/core/touch_layout.h
+EDGE_ROOM, SHIFT_LIMIT = 10.0, 60.0  # source/samp/core/touch_layout.h
 BELOW_KEYS_OPENER = {"MISSION_START": 247, "GAMBLING_QUIT": 247}  # sama
 
 

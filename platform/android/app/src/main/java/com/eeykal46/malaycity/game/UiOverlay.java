@@ -1,8 +1,8 @@
 // Java, platform/android/app/src/main/java/com/eeykal46/malaycity/game/UiOverlay.java, Android 5.0+ (API 21).
-// Lapisan UI dalam game (SA-MP ON): WebView lutsinar atas surface SDL yang muat HTML mcui (assets/mcui = mc/ui/mcui, sama dengan iOS).
+// Lapisan UI dalam game (SA-MP ON): WebView lutsinar atas surface SDL yang muat HTML mcui (assets/mcui = source/ui/mcui, sama dengan iOS).
 // Padanan MCUiOverlay.swift; asal: McUi.java app Android MALAYCITY lama.
 //   JS -> native: window.mcNative.send(ev, json) / setModal(bool) / setHot(x, y, w, h) / setHots(json) / showIme()
-//   native -> JS: MC.recv(ev, data)   (mc_ui_send dari mc/samp)
+//   native -> JS: MC.recv(ev, data)   (mc_ui_send dari source/samp)
 // Sentuhan: mcui ambil jari HANYA dalam kawasan panas (setHot / setHots, pecahan skrin) atau bila panel terbuka (setModal); TouchRouter
 // tanya takes(). Semua medan diubah dalam thread UI sahaja.
 package com.eeykal46.malaycity.game;

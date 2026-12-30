@@ -1,5 +1,5 @@
 // C++17, platform/shared/loading/mc_loading.cpp, semua platform.
-// Muatan GTA -> skrin muat MALAYCITY dalam lapisan UI (mc/ui/mcui/loading.js, event "ld"). Dipanggil thread game sahaja, kecuali
+// Muatan GTA -> skrin muat MALAYCITY dalam lapisan UI (source/ui/mcui/loading.js, event "ld"). Dipanggil thread game sahaja, kecuali
 // mc_loading_begin (thread utama, sebelum thread game wujud) dan mc_loading_left.
 //
 // GTA ada 140 tanda sepanjang muatan, tapi jarak masanya tak sama: 45 tanda pertama lalu dalam 0.4 saat, satu langkah lain makan

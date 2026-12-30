@@ -3,15 +3,15 @@
 // id / nombor / paket salah, zon terbalik, pemotongan zon pada radar yang berpusing, label dilekat, jarak, garis pandang,
 // kod warna, turutan lukis, peraturan tolakan sempadan.
 //
-//   g++ -std=gnu++17 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat
+//   g++ -std=gnu++17 -w -Isource/samp/include -Isource/samp/core -Isource/samp/vendor/raknet -Isource/samp/vendor/compat
 //       -o label_check tools/label_check/label_check.cpp <semua .o samp_test kecuali samp_test.o> -lpthread
 //
 // Keluar 1 kalau ada yang gagal.
 #include "../net_test/offline_rpc.h"
 
-#include "../../mc/samp/core/gang_zones.h"
-#include "../../mc/samp/core/gta_text.h"
-#include "../../mc/samp/core/nametags.h"
+#include "../../source/samp/core/gang_zones.h"
+#include "../../source/samp/core/gta_text.h"
+#include "../../source/samp/core/nametags.h"
 
 #include "StringCompressor.h"
 

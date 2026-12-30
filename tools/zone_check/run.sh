@@ -13,12 +13,12 @@ GTA="-std=gnu++14 -O2 -g -funsigned-char -fno-strict-aliasing -fno-rtti -fno-exc
   -include platform/shared/include/mc_game_compat.h -DPNG_ARM_NEON_OPT=0 -DGLES_SILENCE_DEPRECATION -Iplatform/ios/include
   -I$G/src -I$G/src/OSWrapper -I$G/src/OSWrapper/OS_AND/BUILD/jnilibs -I$G/thirdparty/nvidia-tegra -I$G/thirdparty
   -I$G/thirdparty/jpeg-6b -I$G/thirdparty/zlib-1.1.3 -I$G/thirdparty/libpng-1.6.34
-  -I$G/thirdparty/mpg123-1.13.3/Mobile -Imc/samp/include -Imc/doors -Iplatform/shared/include"
-CORE="-std=gnu++14 -O2 -g -funsigned-char -w -fsanitize=address -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet
-  -Imc/samp/vendor/compat"
+  -I$G/thirdparty/mpg123-1.13.3/Mobile -Isource/samp/include -Isource/doors -Iplatform/shared/include"
+CORE="-std=gnu++14 -O2 -g -funsigned-char -w -fsanitize=address -Isource/samp/include -Isource/samp/core -Isource/samp/vendor/raknet
+  -Isource/samp/vendor/compat"
 clang++ $GTA -c tools/zone_check/zone_check.cpp -o "$OUT/zone_check.o"
-clang++ $GTA -c mc/samp/game_mobile/gang_zone_gta.cpp -o "$OUT/gang_zone_gta.o"
-for f in mc/samp/core/gang_zones.cpp mc/samp/vendor/raknet/BitStream.cpp mc/samp/vendor/raknet/SAMP/SAMPRPC.cpp; do
+clang++ $GTA -c source/samp/game_mobile/gang_zone_gta.cpp -o "$OUT/gang_zone_gta.o"
+for f in source/samp/core/gang_zones.cpp source/samp/vendor/raknet/BitStream.cpp source/samp/vendor/raknet/SAMP/SAMPRPC.cpp; do
   clang++ $CORE -c $f -o "$OUT/$(basename $f .cpp).o"
 done
 clang++ -fsanitize=address -o "$OUT/zone_check" "$OUT"/*.o -lpthread

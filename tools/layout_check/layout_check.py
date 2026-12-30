@@ -1,5 +1,5 @@
 # Python 3, tools/layout_check/layout_check.py, Linux/macOS/CI (Playwright + Chrome, Pillow).
-# Layout ikut skrin masing-masing (arahan user 23 Dis 2026): mcui SEBENAR (mc/ui/mcui/index.html) dengan setiap keadaan dalam
+# Layout ikut skrin masing-masing (arahan user 23 Dis 2026): mcui SEBENAR (source/ui/mcui/index.html) dengan setiap keadaan dalam
 # states.py, dan launcher SEBENAR (platform/ios/launcher) dengan setiap skrinnya, dibuka pada setiap saiz dalam screens.py dan diukur:
 # butang di dalam kawasan selamat (takuk, bar rumah) dan cukup besar untuk jari, panel tak terkeluar skrin, tiada yang bertindih,
 # teks butang tak terpotong. Butang sentuh GTA sendiri (gta_buttons.py) juga dikira: tak di belakang takuk, tak ditutup UI kita.
@@ -226,18 +226,18 @@ def judge_measured(folder):
 async def main(args):
     os.makedirs(args.out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="layout_check_"))
-    shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "mc/ui/launcher/media", work / "launcher/media")
+    shutil.copytree(REPO / "source/ui/mcui", work / "mcui")
+    shutil.copytree(REPO / "source/ui/launcher/media", work / "launcher/media")
     html = (work / "mcui/index.html").read_text(encoding="utf-8")
     page_file = work / "mcui/check.html"
     page_file.write_text(html.replace("<head>", "<head>\n" + NATIVE, 1).replace("</head>", FREEZE + "</head>", 1), encoding="utf-8")
     path = shutil.which("google-chrome") or shutil.which("chromium")
-    font = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/LiberationSans-Bold.ttf"), 15)
+    font = ImageFont.truetype(str(REPO / "source/ui/mcui/f/LiberationSans-Bold.ttf"), 15)
     wanted = [(n, v) for n, v in states.STATES.items() if not args.state or args.state == n]
     todo = [s for s in screens.PHONES + screens.LARGE if not args.screen or args.screen.lower() in s[0].lower()]
     shots = {n: {} for n, _ in wanted}
     # launcher: kad + mesej tanpa animasi masuk; tetingkap launcher PC bukan skrin penuh, jadi 4K / 21:9 tak perlu
-    l_page = REPO / "mc/ui/launcher/index.html"
+    l_page = REPO / "source/ui/launcher/index.html"
     launcher_file = work / "launcher/check.html"
     launcher_file.write_text(l_page.read_text(encoding="utf-8").replace("</head>", FREEZE + "</head>", 1), encoding="utf-8")
     l_shared = (REPO / "platform/shared/launcher/samp_settings.js").read_text(encoding="utf-8")

@@ -1,5 +1,5 @@
 # Python 3, tools/demo/check_spawn.py, Linux/macOS (Playwright + Chrome, Pillow).
-# Semak skrin pilih kelas mcui SEBENAR (S2, mc/ui/mcui/index.html) lawan demo yang user pilih (A2 gaya launcher,
+# Semak skrin pilih kelas mcui SEBENAR (S2, source/ui/mcui/index.html) lawan demo yang user pilih (A2 gaya launcher,
 # tools/demo/demo_spawn.html ?v=A3). Setiap keadaan dipacu dengan MC.recv macam kod native (conn, players, spawn,
 # note_srv). Saiz iPhone 13 Pro landskap @2x.
 #
@@ -41,8 +41,8 @@ async def page(browser, url):
 async def main(out):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="check_spawn_"))
-    shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "source/ui/mcui", work / "mcui")
+    shutil.copytree(REPO / "source/ui/launcher/media/fonts", work / "launcher/media/fonts")
     path = shutil.which("google-chrome") or shutil.which("chromium")
     image = []
     async with async_playwright() as p:
@@ -78,7 +78,7 @@ async def main(out):
     gw, gh, lh = W * SCALE, H * SCALE, 70
     canvas = Image.new("RGB", (gw * 2, (gh + lh) * 3), (5, 7, 12))
     draw = ImageDraw.Draw(canvas)
-    font = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 38)
+    font = ImageFont.truetype(str(REPO / "source/ui/mcui/f/tektur900y.ttf"), 38)
     for i, (label, t, reference) in enumerate(image):
         x, y = (i % 2) * gw, (i // 2) * (gh + lh)
         draw.text((x + 24, y + lh // 2), label.upper(), font=font, anchor="lm",

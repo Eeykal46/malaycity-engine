@@ -9,11 +9,11 @@
 #define private public
 #include "tools/gta_harness/vehicles.h"
 
-#include "mc/samp/core/game.h"
-#include "mc/samp/core/keys.h"
-#include "mc/samp/core/network.h"
-#include "mc/samp/core/rotation.h"
-#include "mc/samp/game_mobile/remote_gta.h"
+#include "source/samp/core/game.h"
+#include "source/samp/core/keys.h"
+#include "source/samp/core/network.h"
+#include "source/samp/core/rotation.h"
+#include "source/samp/game_mobile/remote_gta.h"
 
 #include "mc_doors.h"
 #include "mc_samp.h"

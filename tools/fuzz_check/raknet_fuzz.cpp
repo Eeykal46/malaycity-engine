@@ -1,5 +1,5 @@
 // C++, tools/fuzz_check/raknet_fuzz.cpp, Linux (tanpa GTA, tanpa server).
-// Ujian fuzz RakNet vendor (mc/samp/vendor/raknet) dengan AddressSanitizer: datagram UDP rawak ke ReliabilityLayer (ack,
+// Ujian fuzz RakNet vendor (source/samp/vendor/raknet) dengan AddressSanitizer: datagram UDP rawak ke ReliabilityLayer (ack,
 // susunan, paket yang dipecah) dan paket RPC rawak ke RakPeer. 22 Dis 2026: jumpa dan dibaiki gelung tak tamat (julat ack
 // 0..65535), tulis luar penimbal (paket pecah yang bukan gandaan 8 bit) dan limpahan panjang data RPC.
 //

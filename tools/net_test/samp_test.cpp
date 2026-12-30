@@ -1,6 +1,6 @@
 // C++17, tools/net_test/samp_test.cpp, Linux (CI / mesin pembangun).
-// Client ujian SA-MP tanpa GTA: mc/samp/core (network.cpp, local_player.cpp, samp_core.cpp, text.cpp, lan_search.cpp)
-// + RakNet vendor + game palsu (fake_game.cpp), sambung ke server sebenar (open.mp + mc/samp/test/mc_test.amx) untuk uji
+// Client ujian SA-MP tanpa GTA: source/samp/core (network.cpp, local_player.cpp, samp_core.cpp, text.cpp, lan_search.cpp)
+// + RakNet vendor + game palsu (fake_game.cpp), sambung ke server sebenar (open.mp + source/samp/test/mc_test.amx) untuk uji
 // protokol fasa S1, S2 dan S3 tanpa telefon.
 //
 //   samp_test <host|lan> <port> <name> <seconds> [checks ...] [bot | bot_spawn] [walk]   (lan = cari server WiFi)
@@ -67,19 +67,19 @@
 // Keluar 0 bila semua semakan jumpa dalam log; 1 kalau ada yang tiada.
 #include "mc_samp.h"
 
-#include "../../mc/samp/core/local_player.h"
-#include "../../mc/samp/core/network.h"
-#include "../../mc/samp/core/samp_core.h"
-#include "../../mc/samp/core/camera.h"
-#include "../../mc/samp/core/textdraws.h"
-#include "../../mc/samp/core/objects.h"
-#include "../../mc/samp/core/game.h"
-#include "../../mc/samp/core/labels.h"
-#include "../../mc/samp/core/map_markers.h"
-#include "../../mc/samp/core/world_bounds.h"
-#include "../../mc/samp/core/object_edit.h"
-#include "../../mc/samp/core/pickups.h"
-#include "../../mc/samp/core/voice.h"
+#include "../../source/samp/core/local_player.h"
+#include "../../source/samp/core/network.h"
+#include "../../source/samp/core/samp_core.h"
+#include "../../source/samp/core/camera.h"
+#include "../../source/samp/core/textdraws.h"
+#include "../../source/samp/core/objects.h"
+#include "../../source/samp/core/game.h"
+#include "../../source/samp/core/labels.h"
+#include "../../source/samp/core/map_markers.h"
+#include "../../source/samp/core/world_bounds.h"
+#include "../../source/samp/core/object_edit.h"
+#include "../../source/samp/core/pickups.h"
+#include "../../source/samp/core/voice.h"
 
 #include <algorithm>
 #include <chrono>
@@ -941,10 +941,10 @@ extern "C" int mc_samp_platform_set_fps(int limit, int *paced)
     return 60;
 }
 
-// fail bundle app = mc/ui/<path> dalam repo (CI jalan dari akar repo); client ujian tak lukis nametag
+// fail bundle app = source/ui/<path> dalam repo (CI jalan dari akar repo); client ujian tak lukis nametag
 extern "C" void *mc_samp_platform_load_asset(const char *path, size_t *size)
 {
-    std::string full = std::string("mc/ui/") + (path ? path : "");
+    std::string full = std::string("source/ui/") + (path ? path : "");
     const char *roots = getenv("MC_TEST_ROOTS");  // S19c: akar sijil server ujian (tools/stream_check/tls_server.py)
     if (roots && path && !strcmp(path, "mcui/ca/cacert.pem"))
         full = roots;
@@ -967,7 +967,7 @@ extern "C" void *mc_samp_platform_load_asset(const char *path, size_t *size)
     return buf;
 }
 
-// Pengesan crash (mc/samp/core/crash_trace.cpp): laporan yang pengendali crash platform tulis, dijana sekali 2 s lepas
+// Pengesan crash (source/samp/core/crash_trace.cpp): laporan yang pengendali crash platform tulis, dijana sekali 2 s lepas
 // tersambung (RPC InitGame / ServerJoin masih dalam 48 terakhir) dan dirakam "crash report: ..." untuk semakan CI.
 void crash_report_selftest()
 {

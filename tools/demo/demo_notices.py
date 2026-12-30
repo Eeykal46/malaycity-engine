@@ -1,7 +1,7 @@
 # Python 3, tools/demo/demo_notices.py, Linux/macOS (Playwright + Chrome, Pillow).
 # Demo notis dalam game gaya PULAU LAUNCHER (permintaan user 10 Dis 10:58: "notification macam kat launcher game"):
 # CSS sama dengan launcher (tools/demo/launcher_island.css, salinan .cb/#island/.dot/.spin), dilukis atas mcui sebenar
-# (mc/ui/mcui/index.html) di saiz iPhone 13 Pro landskap 844x390 @3x. Baris pertama jalur = pulau launcher SEBENAR
+# (source/ui/mcui/index.html) di saiz iPhone 13 Pro landskap 844x390 @3x. Baris pertama jalur = pulau launcher SEBENAR
 # (fungsi island() launcher dipanggil) sebagai rujukan.
 #
 #   python3 -I tools/demo/demo_notices.py <folder hasil>
@@ -59,8 +59,8 @@ async def page(browser, url):
 async def main(out):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="demo_notices_"))
-    shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "source/ui/mcui", work / "mcui")
+    shutil.copytree(REPO / "source/ui/launcher/media/fonts", work / "launcher/media/fonts")
     shutil.copy(REPO / "tools/demo/launcher_island.css", work / "mcui/launcher_island.css")
     path = shutil.which("google-chrome") or shutil.which("chromium")
     strips = []
@@ -77,7 +77,7 @@ async def main(out):
         url = (work / "mcui/index.html").as_uri()
 
         # rujukan: pulau launcher sebenar (mod demo pelayar, tanpa MCNative)
-        h = await page(browser, (REPO / "mc/ui/launcher/index.html").as_uri() + "#main")
+        h = await page(browser, (REPO / "source/ui/launcher/index.html").as_uri() + "#main")
         await h.wait_for_timeout(2500)
         await h.evaluate("() => { island('spin', 'Connecting to server…'); }")
         await h.wait_for_timeout(600)
@@ -106,7 +106,7 @@ async def main(out):
     lw, jw, jh = 900, CLIP["width"] * SCALE, CLIP["height"] * SCALE
     image = Image.new("RGB", (lw + jw, jh * len(strips)), (5, 7, 12))
     draw = ImageDraw.Draw(image)
-    font = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 44)
+    font = ImageFont.truetype(str(REPO / "source/ui/mcui/f/tektur900y.ttf"), 44)
     color = {"reference": (255, 46, 77), "new": (255, 255, 255), "existing": (142, 142, 147)}
     for i, (label, kind, t) in enumerate(strips):
         y = i * jh

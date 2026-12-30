@@ -1,4 +1,4 @@
-# Kod GTA sebenar (submodule, pintu mc/doors ditampal) + jambatan sebenar mc/samp/game_mobile dijalankan di Linux tanpa telefon
+# Kod GTA sebenar (submodule, pintu source/doors ditampal) + jambatan sebenar source/samp/game_mobile dijalankan di Linux tanpa telefon
 # dan tanpa fail data game (tools/gta_harness/run.sh): kamera + spectate S16, bunyi + radio + radio polis S17, aktor S18
 # (fizik, rosak, mati, lantai yang lambat muncul), warna + saiz titik pemain di radar, kenderaan berfungsi khas pemain lain
 # (rampa, asap, roda pendaratan, lampu suluh, bot, putaran pesawat, treler), dan berapa jauh pemain lain (jalan kaki, berenang,
@@ -11,13 +11,13 @@ name: GTA code
 on:
   push:
     paths:
-      - "mc/doors/**"
-      - "mc/samp/game_mobile/**"
-      - "mc/samp/core/game.h"
-      - "mc/samp/core/rotation.h"
-      - "mc/samp/core/sync_report.h"
-      - "mc/samp/core/touch_layout.h"
-      - "mc/samp/include/**"
+      - "source/doors/**"
+      - "source/samp/game_mobile/**"
+      - "source/samp/core/game.h"
+      - "source/samp/core/rotation.h"
+      - "source/samp/core/sync_report.h"
+      - "source/samp/core/touch_layout.h"
+      - "source/samp/include/**"
       - "platform/shared/cmake/units.py"
       - "platform/shared/include/**"
       - "platform/ios/include/**"

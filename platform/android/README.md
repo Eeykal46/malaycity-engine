@@ -1,7 +1,7 @@
 # platform/android
 
 App Android MALAYCITY (F5): **satu APK** untuk telefon 32-bit (`armeabi-v7a`) dan 64-bit (`arm64-v8a`), Android 5.0 ke atas. Kod game,
-SA-MP, UI, bunyi, fail dan log sama dengan iOS (`mc/` + `platform/shared`); di sini hanya yang khusus Android. Padanan fail iOS:
+SA-MP, UI, bunyi, fail dan log sama dengan iOS (`source/` + `platform/shared`); di sini hanya yang khusus Android. Padanan fail iOS:
 `platform/README.md`.
 
 | Folder / fail | Isi |

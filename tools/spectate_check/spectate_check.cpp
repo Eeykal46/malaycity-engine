@@ -2,15 +2,15 @@
 // S16 kamera + spectate: setiap turutan RPC yang server boleh hantar, frame demi frame dengan jam palsu, dan apa yang
 // client balas (paket 212 / 203 / 207 / 200, RPC 52 / 53 / 128 / 154 / 168). Game + sambungan palsu dari ujian fuzz.
 //
-//   g++ -std=gnu++17 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat
+//   g++ -std=gnu++17 -w -Isource/samp/include -Isource/samp/core -Isource/samp/vendor/raknet -Isource/samp/vendor/compat
 //       -o spectate_check tools/spectate_check/spectate_check.cpp
 //       <semua .o samp_test kecuali samp_test.o dan RakNetworkFactory.o> -lpthread
 //
 // Keluar 1 kalau ada yang gagal.
 #include "../fuzz_check/scenario.h"
 
-#include "../../mc/samp/core/camera_target.h"
-#include "../../mc/samp/core/spectate.h"
+#include "../../source/samp/core/camera_target.h"
+#include "../../source/samp/core/spectate.h"
 
 namespace
 {

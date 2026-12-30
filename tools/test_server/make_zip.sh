@@ -26,7 +26,7 @@ cp voice/THIRD-PARTY-NOTICES.txt $top/licenses/SampVoice-Plus-THIRD-PARTY-NOTICE
 
 pawncc=$(find "$PWD/pawn" -type f -name pawncc)
 compile() {  # <skrip> <folder> [takrif ...]
-  local src=$repo/mc/samp/test/$1.pwn out=$S/$2/$1.amx; shift 2
+  local src=$repo/source/samp/test/$1.pwn out=$S/$2/$1.amx; shift 2
   LD_LIBRARY_PATH=$(dirname "$(find "$PWD/pawn" -name libpawnc.so)") "$pawncc" "$src" -isampvoice31/server -isamp-stdlib -ipawn-stdlib \
     "-o$out" '-;+' '-(+' "$@"
   test -f "$out" && cp "$src" "$(dirname "$out")/"
@@ -35,7 +35,7 @@ compile mc_test gamemodes -d3 MC_OPENMP=1 MC_PUBLIC_RADIO=1
 compile mc_voice filterscripts MC_SIDE_SCRIPT=1
 compile mc_server filterscripts
 for r in walk show aim drive surf arms para low; do
-  python3 "$repo/mc/samp/test/npc/make_rec.py" "$S/npcmodes/recordings/mc_$r.rec" $r
+  python3 "$repo/source/samp/test/npc/make_rec.py" "$S/npcmodes/recordings/mc_$r.rec" $r
 done
 
 python3 - omp/Server/config.json $S/config.json <<'P'

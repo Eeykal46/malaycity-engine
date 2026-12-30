@@ -1,5 +1,5 @@
 // Java, platform/android/app/src/main/java/com/eeykal46/malaycity/launcher/LauncherActivity.java, Android 5.0+ (API 21).
-// Skrin pertama app: launcher MALAYCITY (HTML assets/launcher/index.html = mc/ui/launcher, sama dengan iOS) dalam WebView, dengan
+// Skrin pertama app: launcher MALAYCITY (HTML assets/launcher/index.html = source/ui/launcher, sama dengan iOS) dalam WebView, dengan
 // jambatan window.MCNative. Semak manifest -> muat turun data -> nama + tetapan -> PLAY -> GameActivity dalam proses yang sama.
 // Padanan LauncherViewController.swift + MCBridge.swift; asal: LauncherActivity.java app Android MALAYCITY lama.
 package com.eeykal46.malaycity.launcher;

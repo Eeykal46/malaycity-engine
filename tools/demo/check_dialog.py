@@ -1,5 +1,5 @@
 # Python 3, tools/demo/check_dialog.py, Linux/macOS (Playwright + Chrome, Pillow).
-# Semak dialog SA-MP + senarai pemain mcui SEBENAR (mc/ui/mcui/index.html #dl + #sb, gaya B "bingkai launcher" yang
+# Semak dialog SA-MP + senarai pemain mcui SEBENAR (source/ui/mcui/index.html #dl + #sb, gaya B "bingkai launcher" yang
 # user pilih 17 Dis 2026) lawan demo B (tools/demo/demo_dialog.py, dialog_B.png). Keadaan sama dengan demo (kata laluan,
 # jadual kedai, kotak mesej, senarai pemain), dipacu MC.recv macam kod native S10. Garis mengalir dibekukan di tengah
 # untuk kedua-dua supaya boleh banding piksel.
@@ -36,15 +36,15 @@ DEMO_FIX = ("<style>#sbGame,#sbHud,#sbVoice{display:none!important}"
 async def main(out):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="check_dialog_"))
-    shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "source/ui/mcui", work / "mcui")
+    shutil.copytree(REPO / "source/ui/launcher/media/fonts", work / "launcher/media/fonts")
     path = shutil.which("google-chrome") or shutil.which("chromium")
     base = (work / "mcui/index.html").read_text(encoding="utf-8")
     pages = {
         "demo": demo.concept_page(demo.base_html(), "B", demo.CSS_B).replace("</head>", DEMO_FIX, 1),  # demo B (lama)
         "real": demo.concept_page(base, "A", None),                    # index.html sebenar tanpa ubah
     }
-    small = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 22)
+    small = ImageFont.truetype(str(REPO / "source/ui/mcui/f/tektur900y.ttf"), 22)
     W, H, SCALE = demo.W, demo.H, demo.SCALE
     async with async_playwright() as p:
         browser = await (p.chromium.launch(executable_path=path, headless=True) if path else

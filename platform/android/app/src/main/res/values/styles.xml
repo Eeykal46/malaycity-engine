@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- sama dengan warna latar launcher (mc/ui/launcher): tiada kilat putih masa app dibuka -->
+    <!-- sama dengan warna latar launcher (source/ui/launcher): tiada kilat putih masa app dibuka -->
     <color name="background">#0B0508</color>
     <color name="icon_background">#020A16</color>
     <color name="accent">#FF2E4D</color>

@@ -12,7 +12,7 @@
   "use strict";
   var open = null;  // kotak alamat yang sedang dipapar
 
-  /* Sama dengan mc_samp_server_address (mc/samp/core/network.cpp): "host", "host:port", "samp://host:port".
+  /* Sama dengan mc_samp_server_address (source/samp/core/network.cpp): "host", "host:port", "samp://host:port".
    * Pulang alamat kemas, "" = kosong, null = bukan alamat. */
   function cleanAddress(text) {
     var t = String(text == null ? "" : text).replace(/\s+/g, "").replace(/^samp:\/\//i, "").replace(/\/+$/, "");

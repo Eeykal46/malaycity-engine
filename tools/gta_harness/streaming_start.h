@@ -1,7 +1,7 @@
 // C++, tools/gta_harness/streaming_start.h, Linux x86_64. Senarai strim model kosong, sama dengan permulaan CStreaming::Init2
 // (fungsi asal juga membaca arkib game, yang tiada di sini). Fail yang guna: #define private public dahulu.
 #pragma once
-#include "mc/samp/game_mobile/private_member.h"
+#include "source/samp/game_mobile/private_member.h"
 
 #include "Code/Peds/population.h"
 #include "Code/Renderer/Streaming.h"

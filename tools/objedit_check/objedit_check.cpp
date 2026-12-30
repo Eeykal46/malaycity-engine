@@ -1,5 +1,5 @@
 // C++17, tools/objedit_check/objedit_check.cpp, Linux (mesin pembangun / CI).
-// S13 editor objek: matematik + lukisan gizmo gaya A dengan kod teras yang sama (mc/samp/core/gizmo.cpp +
+// S13 editor objek: matematik + lukisan gizmo gaya A dengan kod teras yang sama (source/samp/core/gizmo.cpp +
 // object_edit.cpp attached_axes / world_axes + objects.cpp putaran), tanpa GTA dan GPU.
 //
 //   objedit_check test                      semakan matematik (keluar 1 kalau ada yang salah)
@@ -26,7 +26,7 @@ using namespace mcsamp;
 
 namespace
 {
-std::string UiFolder = "mc/ui";
+std::string UiFolder = "source/ui";
 int Failed;
 
 void expect(bool ok, const char *what)

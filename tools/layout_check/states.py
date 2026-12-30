@@ -1,5 +1,5 @@
 # Python 3, tools/layout_check/states.py. Keadaan UI yang disemak di semua saiz skrin: acara MC.recv yang sama bentuk dengan teras C++
-# (mc/samp/core), dengan isi paling penuh yang server boleh hantar. Dipakai layout_check.py (Chrome) dan simulator iPhone
+# (source/samp/core), dengan isi paling penuh yang server boleh hantar. Dipakai layout_check.py (Chrome) dan simulator iPhone
 # (tools/ios_screen_check, lewat states.json).
 #
 #   python3 -I tools/layout_check/states.py <fail states.json>

@@ -1,5 +1,5 @@
 # Python 3, tools/demo/check_notices.py, Linux/macOS (Playwright + Chrome, Pillow).
-# Semak notis pulau mcui SEBENAR (mc/ui/mcui/index.html selepas tukar ke gaya launcher + English, 10 Dis 2026):
+# Semak notis pulau mcui SEBENAR (source/ui/mcui/index.html selepas tukar ke gaya launcher + English, 10 Dis 2026):
 # setiap keadaan dipacu dengan MC.recv macam kod native (cst, conn, net, players, kill, note_srv, sb_show), dipotong
 # jalur atas tengah dan disusun dengan baris rujukan pulau launcher sebenar. Saiz iPhone 13 Pro landskap @3x.
 #
@@ -64,8 +64,8 @@ async def page(browser, url):
 async def main(out):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="check_notices_"))
-    shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "source/ui/mcui", work / "mcui")
+    shutil.copytree(REPO / "source/ui/launcher/media/fonts", work / "launcher/media/fonts")
     path = shutil.which("google-chrome") or shutil.which("chromium")
     strips = []
     async with async_playwright() as p:
@@ -81,7 +81,7 @@ async def main(out):
         (work / "mcui/index.html").write_text(html, encoding="utf-8")
         url = (work / "mcui/index.html").as_uri()
 
-        h = await page(browser, (REPO / "mc/ui/launcher/index.html").as_uri() + "#main")
+        h = await page(browser, (REPO / "source/ui/launcher/index.html").as_uri() + "#main")
         await h.wait_for_timeout(2500)
         await h.evaluate("() => { island('spin', 'Connecting to server…'); }")
         await h.wait_for_timeout(600)
@@ -106,7 +106,7 @@ async def main(out):
     lw, jw, jh = 900, CLIP["width"] * SCALE, CLIP["height"] * SCALE
     image = Image.new("RGB", (lw + jw, jh * len(strips)), (5, 7, 12))
     draw = ImageDraw.Draw(image)
-    font = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 44)
+    font = ImageFont.truetype(str(REPO / "source/ui/mcui/f/tektur900y.ttf"), 44)
     for i, (label, kind, t) in enumerate(strips):
         y = i * jh
         image.paste(Image.open(t), (lw, y))

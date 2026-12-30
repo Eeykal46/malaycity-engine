@@ -20,7 +20,7 @@ set -eo pipefail
 CXX=${CXX:-g++}
 cd "$(dirname "$0")/../.."
 mkdir -p offline
-INC="-Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat"
+INC="-Isource/samp/include -Isource/samp/core -Isource/samp/vendor/raknet -Isource/samp/vendor/compat"
 CORE=$(ls build/*.o | grep -v mc_samp_test.o)
 for c in objedit_check/objedit_check objedit_check/rpc_check marker_check/marker_check audit_check/audit_check audit_check/vehicle_sync_check \
     label_check/label_check stream_check/stream_check; do
@@ -30,11 +30,11 @@ done
 for c in spectate_check actor_check client_check resume_check; do
   $CXX -std=gnu++17 -O1 -funsigned-char -Wno-psabi -w $INC -o offline/$c tools/$c/$c.cpp $(echo "$CORE" | grep -v RakNetworkFactory) -lpthread
 done
-$CXX -std=gnu++17 -O1 -Wall -Wno-format-truncation -Imc/samp/include -Iplatform/shared/include -o offline/files_check \
+$CXX -std=gnu++17 -O1 -Wall -Wno-format-truncation -Isource/samp/include -Iplatform/shared/include -o offline/files_check \
   tools/files_check/files_check.cpp platform/shared/files/mc_files.cpp -lpthread
-$CXX -std=gnu++17 -O1 -Wall -DMC_LOADING_CLOCK=test_clock -Imc/samp/include -Iplatform/shared/include -o offline/loading_check \
+$CXX -std=gnu++17 -O1 -Wall -DMC_LOADING_CLOCK=test_clock -Isource/samp/include -Iplatform/shared/include -o offline/loading_check \
   tools/loading_check/loading_check.cpp platform/shared/loading/mc_loading.cpp -lpthread
-$CXX -std=gnu++17 -O1 -Wall $INC -Imc/samp/vendor/sampvoice/include -Imc/samp/vendor/sampvoice/compat -o offline/voice_check \
+$CXX -std=gnu++17 -O1 -Wall $INC -Isource/samp/vendor/sampvoice/include -Isource/samp/vendor/sampvoice/compat -o offline/voice_check \
   tools/voice_check/voice_check.cpp build/mc_voice_sound.o -lpthread
 $CXX -std=gnu++17 -O1 -Wall -Iplatform/shared/include -o offline/microphone_check \
   tools/voice_check/microphone_check.cpp platform/shared/microphone/mc_microphone.cpp -lpthread

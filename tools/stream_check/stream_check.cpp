@@ -5,18 +5,18 @@
 // S19c https: pintu TLS tools/stream_check/tls_server.py (OpenSSL) di depan server yang sama, dengan sijil betul dan sijil
 // yang mesti ditolak.
 //
-//   g++ -std=gnu++17 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat
+//   g++ -std=gnu++17 -w -Isource/samp/include -Isource/samp/core -Isource/samp/vendor/raknet -Isource/samp/vendor/compat
 //       -o stream_check tools/stream_check/stream_check.cpp <semua .o samp_test kecuali samp_test.o> libmc_tls.a -lpthread
 //   ./stream_check tools/stream_check/data          keluar 1 kalau ada yang gagal (~50 s, masa sebenar)
 #include "../net_test/offline_rpc.h"
 
-#include "../../mc/samp/core/audio_decoder.h"
-#include "../../mc/samp/core/audio_stream.h"
-#include "../../mc/samp/core/http_stream.h"
-#include "../../mc/samp/core/player_state.h"
-#include "../../mc/samp/core/sounds.h"
-#include "../../mc/samp/core/text.h"
-#include "../../mc/samp/vendor/mbedtls/mc_tls.h"
+#include "../../source/samp/core/audio_decoder.h"
+#include "../../source/samp/core/audio_stream.h"
+#include "../../source/samp/core/http_stream.h"
+#include "../../source/samp/core/player_state.h"
+#include "../../source/samp/core/sounds.h"
+#include "../../source/samp/core/text.h"
+#include "../../source/samp/vendor/mbedtls/mc_tls.h"
 
 #include <arpa/inet.h>
 #include <atomic>
@@ -930,7 +930,7 @@ std::string big_file(size_t n)
 void https_checks()
 {
     // senarai akar sebenar app: setiap sijil mesti difahami dengan tetapan Mbed TLS kita
-    std::ifstream f("mc/ui/mcui/ca/cacert.pem", std::ios::binary);
+    std::ifstream f("source/ui/mcui/ca/cacert.pem", std::ios::binary);
     const std::string mozilla((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
     int listed = 0;
     for (size_t at = 0; (at = mozilla.find("-----BEGIN CERTIFICATE-----", at)) != std::string::npos; ++at)

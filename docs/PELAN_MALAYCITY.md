@@ -9,17 +9,17 @@ jadi boleh kita buang satu project saja".
 
 ```
 game/            GTA asal (tak disentuh)
-mc/samp/         SA-MP asal sahaja
-mc/malaycity/    sistem kita, satu folder setiap sistem: clothes/ nametag/ vehicles/ voice/ ...
+source/samp/         SA-MP asal sahaja
+source/malaycity/    sistem kita, satu folder setiap sistem: clothes/ nametag/ vehicles/ voice/ ...
 ```
 
 Dicadang (dia belum bantah, belum kata ok satu-satu):
-- Sehala: `mc/malaycity` boleh guna `mc/samp`; `mc/samp` tak pernah sebut `mc/malaycity`. Sambungan lewat satu antara muka kecil (daftar RPC, sambung / putus,
+- Sehala: `source/malaycity` boleh guna `source/samp`; `source/samp` tak pernah sebut `source/malaycity`. Sambungan lewat satu antara muka kecil (daftar RPC, sambung / putus,
   setiap bingkai, ped dicipta / tukar skin, mesej UI).
 - Setiap folder ada kod, pintu GTA (`.patch`), ujian dan panduan sendiri. Log bertanda nama sendiri, contoh `[CLOTHES]`.
 - CI: bina + uji SA-MP dengan semua sistem MALAYCITY OFF, dan sekali lagi ON. Buang satu sistem = padam folder dia.
 - Data sistem kita (model baju, senarai ped baru) dalam folder hosting sendiri, bukan `SAMP/peds.ide`.
-- Voice sekarang dalam `mc/samp/core/voice*` + `game_mobile/voice_gta.cpp`: pindah ke `mc/malaycity/voice` **selepas** ujian dua telefon lulus, bukan sebelum.
+- Voice sekarang dalam `source/samp/core/voice*` + `game_mobile/voice_gta.cpp`: pindah ke `source/malaycity/voice` **selepas** ujian dua telefon lulus, bukan sebelum.
 
 ## 2. Suis setiap sistem
 - Tempat dicadang: launcher > gear > tab baru **MALAYCITY** di sebelah tab SA-MP (`platform/shared/launcher/`), satu baris ON / OFF setiap sistem. Berkuat kuasa masa game
@@ -59,7 +59,7 @@ pelan dia 26 Nov (guna plugin asal kalau boleh).
 
 ## 6. Cara buat CEF yang dicadang (30 Dis 13:17, dia kata "ok simpan memory" untuk bahagian 4 + 5; bahagian ni cadangan aku, tunggu "ok")
 **Susunan: voice -> CEF (M1) -> baju (M3)**, sebab almari baju guna CEF.
-- `mc/malaycity/cef/`: teras C++ kongsi (sambungan QUIC, protobuf, senarai browser, event). Lapisan platform nipis: WebView Android, WKWebView iPhone, PC masa F6.
+- `source/malaycity/cef/`: teras C++ kongsi (sambungan QUIC, protobuf, senarai browser, event). Lapisan platform nipis: WebView Android, WKWebView iPhone, PC masa F6.
 - Page disimpan dalam telefon: PAWN tetap beri URL biasa (`https://malaycity.com/cef/...`), app buka salinan yang launcher muat turun. Cepat, tak bergantung pada talian. Client PC asal tetap guna URL sama.
 - Jimat telefon: WebView dibuat bila perlu sahaja, page tersembunyi dihentikan, had bilangan serentak. Ukur dulu: satu WebView banyak page (iframe) lawan satu WebView setiap page.
 - Keselamatan: jambatan `cef` hanya untuk domain kita. Event dari page boleh dipalsukan: skrip PAWN mesti semak semua (duit, item, jarak).
@@ -104,7 +104,7 @@ plugin eeykal46 tukar ke malaycity nanti atau kau ada cadagan lagi kemas?"
 ```
 malaycity-engine/
    game/                 GTA asal
-   mc/                   CLIENT sahaja
+   source/               CLIENT sahaja (nama lama mc/, ditukar 30 Dis 18:25)
       samp/              SA-MP asal
       malaycity/         sistem kita dalam app: cef/ clothes/ nametag/ vehicles/ voice/
    server/               SERVER sahaja, tiada kod app
@@ -114,7 +114,7 @@ malaycity-engine/
       web/               page HTML ujian
    platform/  docs/  tools/
 ```
-  Buang satu sistem = padam dua folder bernama sama (`mc/malaycity/<x>` + `server/plugin/<x>`). Tiada `#include` antara `server/` dan `mc/`: nombor RPC + susunan mesej ada dalam fail masing-masing, CI banding supaya sama.
+  Buang satu sistem = padam dua folder bernama sama (`source/malaycity/<x>` + `server/plugin/<x>`). Tiada `#include` antara `server/` dan `source/`: nombor RPC + susunan mesej ada dalam fail masing-masing, CI banding supaya sama.
   Nama fungsi lama (`AddPedClothes` ...) kekal, `eeykal46.inc` jadi satu baris yang memanggil `malaycity.inc`.
   Suis server: `config.json` `"malaycity": {"cef": true, "clothes": false}`; suis app: tab MALAYCITY dalam launcher.
 

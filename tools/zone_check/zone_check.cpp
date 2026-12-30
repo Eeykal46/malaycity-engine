@@ -1,5 +1,5 @@
 // C++14, tools/zone_check/zone_check.cpp, Linux x86_64 (clang, header source GTA; bina + jalan: run.sh).
-// Jambatan zon geng SEBENAR (mc/samp/game_mobile/gang_zone_gta.cpp, pintu #138) dijalankan di mesin pembangun: beberapa
+// Jambatan zon geng SEBENAR (source/samp/game_mobile/gang_zone_gta.cpp, pintu #138) dijalankan di mesin pembangun: beberapa
 // fungsi GTA yang dia panggil (ruang radar, titik skrin, SetVertices, lukisan segi tiga) ditulis semula di sini macam
 // source GTA, segi tiga diisi dalam gambar, lepas tu setiap piksel dibanding dengan rujukan (piksel -> kedudukan dunia ->
 // zon yang mengandunginya, ikut turutan id). Cara ni boleh ditiru untuk jambatan lain yang kecil.
@@ -30,7 +30,7 @@
 #undef private
 #undef protected
 
-#include "../../mc/samp/core/gang_zones.h"
+#include "../../source/samp/core/gang_zones.h"
 
 // ---- ganti GTA + platform
 RsGlobalType RsGlobal;

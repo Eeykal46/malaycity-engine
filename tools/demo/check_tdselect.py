@@ -1,5 +1,5 @@
 # Python 3, tools/demo/check_tdselect.py, Linux/macOS (Playwright + Chrome, Pillow).
-# Semak mod pilih TextDraw mcui SEBENAR (mc/ui/mcui/index.html, S11c gaya C2 yang user setuju 18 Dis 2026) lawan demo
+# Semak mod pilih TextDraw mcui SEBENAR (source/ui/mcui/index.html, S11c gaya C2 yang user setuju 18 Dis 2026) lawan demo
 # C2 (tools/demo/demo_tdselect.py, tdselect_C2.png):
 #   1. rupa: 5 keadaan demo C2 dipacu MC.recv macam native ("conn", "kp", "tds"), kekunci ESC dari index.html sendiri
 #      (demo suntik ESC + CSS); purata beza piksel setiap keadaan;
@@ -171,11 +171,11 @@ async def shot(browser, url, steps, path):
 async def main(out):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="check_tdselect_"))
-    shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "source/ui/mcui", work / "mcui")
+    shutil.copytree(REPO / "source/ui/launcher/media/fonts", work / "launcher/media/fonts")
     path = shutil.which("google-chrome") or shutil.which("chromium")
-    base = (REPO / "mc/ui/mcui/index.html").read_text(encoding="utf-8")
-    small = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 22)
+    base = (REPO / "source/ui/mcui/index.html").read_text(encoding="utf-8")
+    small = ImageFont.truetype(str(REPO / "source/ui/mcui/f/tektur900y.ttf"), 22)
     rows = []
     async with async_playwright() as p:
         browser = await (p.chromium.launch(executable_path=path, headless=True) if path else

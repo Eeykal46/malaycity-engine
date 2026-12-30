@@ -27,7 +27,7 @@ def scene(kind, out):
 
 
 def label(picture, number, name):
-    font = ImageFont.truetype(str(ROOT / "mc/ui/mcui/f/tektur900y.ttf"), 62)
+    font = ImageFont.truetype(str(ROOT / "source/ui/mcui/f/tektur900y.ttf"), 62)
     sheet = Image.new("RGB", (picture.width, picture.height + 110), (16, 12, 15))
     sheet.paste(picture, (0, 110))
     d = ImageDraw.Draw(sheet)
@@ -41,7 +41,7 @@ def main():
     out = pathlib.Path(sys.argv[1]).resolve()
     out.mkdir(parents=True, exist_ok=True)
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="mc_demo_loading_"))
-    shutil.copytree(ROOT / "mc/ui/launcher", tmp / "launcher")
+    shutil.copytree(ROOT / "source/ui/launcher", tmp / "launcher")
     for name in ("demo.html", "bike.jpg"):
         shutil.copy(HERE / name, tmp / name)
     route = ROUTE

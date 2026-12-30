@@ -3,13 +3,13 @@
 // TextDraw + EditAttachedObject serentak (sentuhan lewat lapisan mcui #tds), mod yang saling menutup macam SA-MP PC
 // (respons 0 / 65535 dihantar), objek / slot dibuang masa diseret, paket pendek, gema lawan kedudukan server yang sebenar. Guna game palsu + fungsi platform samp_test.cpp.
 //
-//   g++ -std=gnu++17 -w -Imc/samp/include -Imc/samp/core -Imc/samp/vendor/raknet -Imc/samp/vendor/compat
+//   g++ -std=gnu++17 -w -Isource/samp/include -Isource/samp/core -Isource/samp/vendor/raknet -Isource/samp/vendor/compat
 //       -o rpc_check tools/objedit_check/rpc_check.cpp <semua .o samp_test kecuali samp_test.o> -lpthread
 //
 // Keluar 1 kalau ada yang gagal.
 #include "../net_test/offline_rpc.h"
 
-#include "../../mc/samp/core/player_objects.h"
+#include "../../source/samp/core/player_objects.h"
 
 namespace
 {

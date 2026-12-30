@@ -1,5 +1,5 @@
 # Python 3, tools/demo/demo_dialog.py, Linux/macOS (Playwright + Chrome, Pillow).
-# Demo S10 dialog SA-MP + senarai pemain: gaya A lama (mc/ui/mcui/index.html #dl + #sb, pilihan user 4 Dis 2026 untuk
+# Demo S10 dialog SA-MP + senarai pemain: gaya A lama (source/ui/mcui/index.html #dl + #sb, pilihan user 4 Dis 2026 untuk
 # app lama) + 4 konsep baru B-E (peraturan CLAUDE.md: tunjuk demo gambar dulu, user pilih, baru tulis kod).
 # Setiap konsep = CSS (+ fungsi renderSb diganti) dalam salinan index.html SEBENAR, dipacu MC.recv('dlg' / 'players' /
 # 'sb_show') macam kod native nanti, jadi isi dialog sama untuk semua. Demo sahaja: kod sebenar ditulis lepas user pilih.
@@ -36,10 +36,10 @@ BASE_REV = "1e0f3ff"  # index.html gaya A lama (sebelum kod S10)
 def base_html():
     # index.html sebelum S10 dari git; tiada git: fail semasa (selepas S10 = gaya B, konsep A tak lagi gaya lama)
     try:
-        return subprocess.check_output(["git", "-C", str(REPO), "show", BASE_REV + ":mc/ui/mcui/index.html"],
+        return subprocess.check_output(["git", "-C", str(REPO), "show", BASE_REV + ":source/ui/mcui/index.html"],
                                        stderr=subprocess.DEVNULL).decode("utf-8")
     except (OSError, subprocess.CalledProcessError):
-        return (REPO / "mc/ui/mcui/index.html").read_text(encoding="utf-8")
+        return (REPO / "source/ui/mcui/index.html").read_text(encoding="utf-8")
 
 PLAYERS = {"srv": "MALAYCITY TEST S10", "me": 0, "p": [
     [0, "Haikal_Rahman", "FF2E4D", 77, 32, 0], [1, "Ali_Bakar", "3EE6FF", 15, 58, 0],
@@ -365,12 +365,12 @@ async def shot(browser, url, events, script, path):
 async def main(out):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="demo_dialog_"))
-    shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "source/ui/mcui", work / "mcui")
+    shutil.copytree(REPO / "source/ui/launcher/media/fonts", work / "launcher/media/fonts")
     path = shutil.which("google-chrome") or shutil.which("chromium")
     base = base_html()
-    title = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 34)
-    small = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 22)
+    title = ImageFont.truetype(str(REPO / "source/ui/mcui/f/tektur900y.ttf"), 34)
+    small = ImageFont.truetype(str(REPO / "source/ui/mcui/f/tektur900y.ttf"), 22)
     async with async_playwright() as p:
         browser = await (p.chromium.launch(executable_path=path, headless=True) if path else
                          p.chromium.launch(headless=True))

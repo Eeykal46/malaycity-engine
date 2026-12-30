@@ -1,5 +1,5 @@
 # Python 3, tools/demo/check_menu.py, Linux/macOS (Playwright + Chrome, Pillow).
-# Semak menu server SA-MP mcui SEBENAR (mc/ui/mcui/index.html #mn, S18) lawan demo gaya B yang user pilih 23 Dis 2026
+# Semak menu server SA-MP mcui SEBENAR (source/ui/mcui/index.html #mn, S18) lawan demo gaya B yang user pilih 23 Dis 2026
 # (demo_menu.html ?v=B, 2 keadaan), kemudian tingkah laku: ketik, SELECT, EXIT, kawasan sentuh, tatal, warna GTA, panel
 # lain di atas menu, log chat, telefon kecil + tablet.
 #
@@ -45,13 +45,13 @@ def check(name, ok, detail=""):
 async def main(out):
     os.makedirs(out, exist_ok=True)
     work = pathlib.Path(tempfile.mkdtemp(prefix="check_menu_"))
-    shutil.copytree(REPO / "mc/ui/mcui", work / "mcui")
-    shutil.copytree(REPO / "mc/ui/launcher/media/fonts", work / "launcher/media/fonts")
+    shutil.copytree(REPO / "source/ui/mcui", work / "mcui")
+    shutil.copytree(REPO / "source/ui/launcher/media/fonts", work / "launcher/media/fonts")
     base = (work / "mcui/index.html").read_text(encoding="utf-8")
     real = work / "mcui/check.html"
     real.write_text(base.replace("<head>", "<head>\n" + NATIVE, 1), encoding="utf-8")
     path = shutil.which("google-chrome") or shutil.which("chromium")
-    small = ImageFont.truetype(str(REPO / "mc/ui/mcui/f/tektur900y.ttf"), 22)
+    small = ImageFont.truetype(str(REPO / "source/ui/mcui/f/tektur900y.ttf"), 22)
     shots = {}
     async with async_playwright() as p:
         browser = await (p.chromium.launch(executable_path=path, headless=True) if path else p.chromium.launch(headless=True))

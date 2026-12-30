@@ -1,5 +1,5 @@
 // C/C++, platform/shared/include/mc_launcher.h, semua platform (iOS, Android armeabi-v7a + arm64-v8a, PC).
-// Launcher (HTML mc/ui/launcher; iOS: platform/ios/launcher, Android: java/.../launcher) dibuka sebelum enjin GTA. Hasil PLAY
+// Launcher (HTML source/ui/launcher; iOS: platform/ios/launcher, Android: java/.../launcher) dibuka sebelum enjin GTA. Hasil PLAY
 // disimpan dalam memori sahaja (platform/shared/launcher/mc_launcher.c): host, port dan kata laluan tak ditulis ke fail (cuma nama
 // masuk SAMP/settings.ini, oleh launcher).
 #pragma once

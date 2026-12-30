@@ -19,8 +19,8 @@ from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 W, H, SCALE = 844, 390, 3
-INCLUDES = ["-Imc/samp/include", "-Imc/samp/core", "-Imc/samp/vendor/raknet", "-Imc/samp/vendor/compat",
-            "-Imc/samp/vendor/sampvoice/include", "-Imc/samp/vendor/sampvoice/compat"]
+INCLUDES = ["-Isource/samp/include", "-Isource/samp/core", "-Isource/samp/vendor/raknet", "-Isource/samp/vendor/compat",
+            "-Isource/samp/vendor/sampvoice/include", "-Isource/samp/vendor/sampvoice/compat"]
 
 # keadaan demo: mod kod, paksi aktif, jejari model (kotak 1.2 m, topi 0.24 m)
 STATES = [(0, 0, 1.04), (1, 2, 1.04), (2, 2, 0.24)]
@@ -35,13 +35,13 @@ def build(out, objects):
     os.makedirs(build_dir, exist_ok=True)
     sources = [ROOT / "tools/objedit_check/objedit_check.cpp", ROOT / "tools/net_test/fake_game.cpp",
                ROOT / "tools/fuzz_check/voice_off.cpp"]
-    sources += sorted((ROOT / "mc/samp/core").glob("*.cpp"))
+    sources += sorted((ROOT / "source/samp/core").glob("*.cpp"))
     links = []
     if objects:
         links = [str(p) for p in pathlib.Path(objects).glob("rk_*.o")]
     if not links:
-        sources += sorted((ROOT / "mc/samp/vendor/raknet").glob("*.cpp"))
-        sources += sorted((ROOT / "mc/samp/vendor/raknet/SAMP").glob("*.cpp"))
+        sources += sorted((ROOT / "source/samp/vendor/raknet").glob("*.cpp"))
+        sources += sorted((ROOT / "source/samp/vendor/raknet/SAMP").glob("*.cpp"))
     jobs = []
     for s in sources:
         o = os.path.join(build_dir, s.stem + ".o")
@@ -64,7 +64,7 @@ def draw(binary, out, background, mode, active, radius, points, step, rect=None)
     raw_in, raw_out = os.path.join(out, "in.rgb"), os.path.join(out, "out.rgb")
     background.save(os.path.join(out, "background.png"))
     pathlib.Path(raw_in).write_bytes(background.tobytes())
-    args = [binary, "draw", str(ROOT / "mc/ui"), str(background.width), str(background.height), raw_in, raw_out,
+    args = [binary, "draw", str(ROOT / "source/ui"), str(background.width), str(background.height), raw_in, raw_out,
             str(mode), str(active), str(radius), str(step)]
     args += [f"{v * SCALE:.4f}" for p in points for v in p]
     args += ["-"] if rect is None else [f"{v * SCALE:.4f}" for v in rect]

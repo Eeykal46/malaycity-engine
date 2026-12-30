@@ -102,7 +102,7 @@ final class MCBridge: NSObject {
         return (s.host, s.port)
     }
 
-    /// Had FPS disimpan dalam SAMP/sa-mp.cfg (kunci fpslimit, mc/samp/core/client_settings.cpp), fail yang sama dengan
+    /// Had FPS disimpan dalam SAMP/sa-mp.cfg (kunci fpslimit, source/samp/core/client_settings.cpp), fail yang sama dengan
     /// arahan /fpslimit dalam game.
     private static let defaultFps: Int32 = 60
     private static func sampConfigPath() -> String {

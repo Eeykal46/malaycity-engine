@@ -7,11 +7,11 @@
 #define private public
 #include "tools/gta_harness/vehicles.h"
 
-#include "mc/samp/core/game.h"
-#include "mc/samp/core/network.h"
-#include "mc/samp/core/objects.h"
-#include "mc/samp/core/surfing.cpp"
-#include "mc/samp/game_mobile/remote_gta.h"
+#include "source/samp/core/game.h"
+#include "source/samp/core/network.h"
+#include "source/samp/core/objects.h"
+#include "source/samp/core/surfing.cpp"
+#include "source/samp/game_mobile/remote_gta.h"
 
 #include "mc_doors.h"
 #include "mc_samp.h"

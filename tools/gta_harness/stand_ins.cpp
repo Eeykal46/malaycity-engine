@@ -2,7 +2,7 @@
 // yang perlukan enjin lukisan, log SA-MP dan skrin sentuh (nilai dari ujian: harness.h).
 #include "tools/gta_harness/harness.h"
 
-#include "mc/samp/core/sync_report.h"
+#include "source/samp/core/sync_report.h"
 
 #include "Code/Core/Camera.h"
 #include "Code/Core/Pad.h"

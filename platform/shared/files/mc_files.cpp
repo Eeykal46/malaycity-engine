@@ -324,7 +324,7 @@ extern "C" const char *mc_files_data(const char *relative)
     return Find(DataIndex, relative);
 }
 
-// Pintu CutsceneMgr_overlay.cpp (mc/doors/mc_doors.h)
+// Pintu CutsceneMgr_overlay.cpp (source/doors/mc_doors.h)
 extern "C" int mc_cutscene_files(void)
 {
     const char *const files[][2] = {{"anim/cuts.img", "skipped"}, {"audio/streams/cutscene.osw", "silent"}};
@@ -349,7 +349,7 @@ extern "C" FILE *mc_files_open(const char *path)
     return fopen(path, "rb");
 }
 
-// SA-MP (mc/samp: /save, tetapan, chatlog, fon): fail dalam folder data launcher. Yang dah ada dipakai walaupun huruf besar / kecilnya
+// SA-MP (source/samp: /save, tetapan, chatlog, fon): fail dalam folder data launcher. Yang dah ada dipakai walaupun huruf besar / kecilnya
 // lain (kod minta "SAMP/fonts/...", hosting boleh ada "samp/fonts/..."). Fail baru: folder induk dicipta.
 extern "C" int mc_samp_platform_data_path(const char *relative, char *out, size_t size)
 {
