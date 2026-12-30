@@ -155,7 +155,13 @@ CEF di PC = C6 (`docs/PELAN_MALAYCITY.md`).
 Ujian 30 Dis: seluruh enjin (GTA + SA-MP) dibina untuk x86 32-bit dengan clang NDK: hanya 1 fail gagal, `mc_android_crash.c` (khas Android). Belum diuji: Windows sendiri (fungsi POSIX, ANGLE), belum dipaut, belum dijalankan.
 Kod dikongsi ~50,000 baris; khas iPhone ~4,000, khas Android ~4,300. Grafik + data = versi telefon; mod PC (ASI, CLEO, SAMPFUNCS) tak jalan.
 
-**Source untuk PC, disemak 30 Dis 19:11 (soalan user: data sama? guna source PC Almamu atau yang lain?). CADANGAN BERUBAH, tunggu dia pilih:**
+**KEPUTUSAN 30 Dis 19:17: SATU SOURCE untuk semua (pilihan B di bawah), sama macam keputusan dia 8 Dis.** Tepat: "masalahnya kalau kita guna source code pc nanti susah nak fix sebab dia pun masih tengah fix , pastu ios dan
+android guna 1 source kalau pc guna source sama android dan ios boleh ke bagus atau tak? aku nak fix mudah sebab 1 source support semua platform".
+- Lebih mudah dari yang disangka: source mobile dah ada port komputer `game/gtasa-android-matching/port/linux` (i386, SDL2, GLES2, keyboard + tetikus susun atur PC `CHIDKeyboardPC`, butang sentuh disorok sendiri). P1 / P2 ikut situ,
+  diganti lapisan Windows. Had dia: 32-bit sahaja, filem (movie) stub.
+- Data PC = set `.dxt.` hosting yang sama dengan Android. `sa_modern` hanya rujukan bila cari cara baiki bug (GPL-3, kredit), bukan source kita.
+
+**Perbandingan masa tu (rujukan):**
 - **A (dicadang): `Almamu/sa_modern`** (GPL-3, commit 539d65b 30 Dis 2026) = GTA SA PC 1.0 dari source, bina exe Windows x86 / x64 (D3D9 / 11 / 12, OpenGL, Vulkan), keyboard + tetikus + pad PC sedia ada. Submodule
   kedua dalam `game/`. **Data PC 1.0 asal** (`gta3.img`, TXD), asing dari data telefon.
   Padanan dengan kod kita: 317 / 368 fungsi GTA dan 500 / 506 medan yang `source/samp/game_mobile` guna ada dengan nama sama (yang tiada: hampir semua widget sentuh); 135 / 146 header; 75 / 88 fail yang ada pintu.
