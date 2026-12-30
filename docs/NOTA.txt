@@ -3169,3 +3169,4 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Jawapan 18:30: PC 5 fasa (P1-P5) + CEF C6; pecahan dalam PELAN_FASA.md F6. Enjin dibina untuk x86 32-bit: 1 fail khas Android sahaja gagal.
 - Selepas tukar nama folder: CI Layout gagal dua kali. (1) `tools/demo/demo_dialog.py` membaca halaman lama dari sejarah git (`mc/ui/...`), dibetulkan. (2) Bug sebenar: baris ketiga kill feed duduk atas butang TALK bila saiz skrin
   berubah lepas TALK keluar (kfTrim dikira sekali); sekarang CSS @media, semua platform. iOS: mesin Mac GitHub penuh, dibina di macos-26-intel.
+- 19:11 (tepat): "pastu aku nak tanya data guna data sama android dan ios ka? pastu aku nak tanya lagi guna source code pc https://github.com/Almamu  atau ada source code lebih bagus dari almamu? atau ikut step kita kita ni". Jumpa Almamu/sa_modern (PC 1.0 penuh). Cadangan PC bertukar ke situ; PELAN_FASA.md F6.

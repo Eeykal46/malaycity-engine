@@ -155,6 +155,16 @@ CEF di PC = C6 (`docs/PELAN_MALAYCITY.md`).
 Ujian 30 Dis: seluruh enjin (GTA + SA-MP) dibina untuk x86 32-bit dengan clang NDK: hanya 1 fail gagal, `mc_android_crash.c` (khas Android). Belum diuji: Windows sendiri (fungsi POSIX, ANGLE), belum dipaut, belum dijalankan.
 Kod dikongsi ~50,000 baris; khas iPhone ~4,000, khas Android ~4,300. Grafik + data = versi telefon; mod PC (ASI, CLEO, SAMPFUNCS) tak jalan.
 
+**Source untuk PC, disemak 30 Dis 19:11 (soalan user: data sama? guna source PC Almamu atau yang lain?). CADANGAN BERUBAH, tunggu dia pilih:**
+- **A (dicadang): `Almamu/sa_modern`** (GPL-3, commit 539d65b 30 Dis 2026) = GTA SA PC 1.0 dari source, bina exe Windows x86 / x64 (D3D9 / 11 / 12, OpenGL, Vulkan), keyboard + tetikus + pad PC sedia ada. Submodule
+  kedua dalam `game/`. **Data PC 1.0 asal** (`gta3.img`, TXD), asing dari data telefon.
+  Padanan dengan kod kita: 317 / 368 fungsi GTA dan 500 / 506 medan yang `source/samp/game_mobile` guna ada dengan nama sama (yang tiada: hampir semua widget sentuh); 135 / 146 header; 75 / 88 fail yang ada pintu.
+  `source/samp/core` (~27,500 baris) tak sentuh GTA langsung. Kerja: pintu ditulis semula untuk source tu, grafik `RQ` / GL diganti RenderWare biasa.
+  Had yang mereka tulis: jelajah bebas dah dimain, misi belum disemak penuh (kita tak guna misi). **Belum dibina atau dijalankan oleh kita.**
+- B: source telefon 2.10 yang sama + ANGLE. Data = set `.dxt.` Android, rupa telefon. Satu source sahaja, tapi tetingkap, keyboard, menu PC semua kena dibuat.
+- gta-reversed: bukan exe sendiri, masih DLL yang disuntik ke `gta_sa.exe` asal. Tak sesuai (tiada hook).
+- `gtasa-windows-matching`: untuk padanan byte sahaja, bukan untuk main.
+
 ## F7: SA-MP penuh, ikut `docs/SAMP_FASA.md` S6-S20, separuh demi separuh
 - S6-S8 kenderaan, S9 senjata + mati, S10 dialog + senarai pemain, S11 textdraw, S12-S13 objek, S14 pickup + checkpoint + peta, S15 gang zone + label 3D, S16 kamera + spectate, S17 bunyi + audio stream, S18 menu + actor, S19 arahan client, S20 tetapan `sa-mp.cfg`. **Kod S6-S20 siap 23 Dis 2026, tunggu ujian telefon (`source/samp/test/UJIAN_AKHIR.md`).**
 - Setiap batch: skrip PAWN uji + panduan uji.
