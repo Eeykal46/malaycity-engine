@@ -3185,3 +3185,11 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
   52753167694 (tanpa suara + radio + cutscene: lulus), 52754494657 (semua fail, 2085 MB, 84 saat: lulus). Jumlah muat turun dari hosting ~3.8 GB.
 - Pembetulan nota 28 Dis "Wine di workspace ni rosak": Wine jalan bila TMPDIR tak ditetapkan.
 - Semakan bunyi lewat kad bunyi maya (VB-CABLE dalam mesin GitHub) dihalang semakan keselamatan automatik; tak dibuat, tak dicuba cara lain. Pencampur bunyi game mengeluarkan bunyi (peak 5-26% dalam log), kad sebenar = PC dia.
+[30 Dec 2026 21:35] SOALAN USER: CUKUP KE FASA PC (21:10, tepat: "aku nak test semua fasa dah siap baru aku test, nak kena lagi ka fasa atau dah cukup fasa tu? cuba kaji lebih dalam lagi")
+- Keputusan dalam ayat tu: PC diuji sekali sahaja di hujung, lepas semua fasa PC siap. Ditulis dalam CLAUDE.md dan SAMBUNG.md.
+- Jawapan: belum cukup, 5 jadi 7 (P5 rupa PC + tetapan, P7 ujian akhir; P5 lama = P6). docs/KAJIAN_PC.md. Cadangan, tunggu "ok".
+- Cubaan 64-bit Windows (x86_64, semakan sahaja, tak dipaut): 1,098 unit, 3 fail gagal betul (AEStreamingChannel.cpp, rtpng_compat.h, mc_pc_crash.c). Cara cuba: header paksa yang takrif __aarch64__ selepas
+  header sistem, supaya u_native dan fakta penunjuk 64-bit dalam source ni hidup; dua susunan header dibanding, yang gagal di dua-dua = betul-betul gagal.
+- ANGLE_DEFAULT_PLATFORM=d3d9 tak dilayan oleh libGLESv2.dll Electron 42.11.18 (kekal Direct3D 11).
+- Kod GTA dibaca: GetEnterTargeting / GetExitTargeting (togol pada papan kekunci, tahan pada pengawal), ProcessWheelie (ketik gas dua kali), DoDefaultMappings, KeyboardMappingSelection (menu tukar kekunci GTA
+  memang ada), Planes.cpp + Heli.cpp (tetikus + anak panah).

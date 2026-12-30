@@ -1,0 +1,99 @@
+# Kajian PC: cukup ke fasa? (30 Dis 2026 21:10)
+
+Soalan dia, tepat: "aku nak test semua fasa dah siap baru aku test, nak kena lagi ka fasa atau dah cukup fasa tu? cuba kaji lebih dalam lagi".
+
+**Jawapan: belum cukup. 5 fasa jadi 7.** Senarai lama (P1-P5) tiada tempat untuk dua benda besar: **rupa PC** (radar, HUD, saiz chat, tetapan grafik) dan
+**ujian akhir** (312 item SA-MP dalam `SENARAI_SAMP.md` lajur PC masih `belum`). **CADANGAN: tunggu dia kata "ok" / "sambung".**
+
+**Keputusan dia (ayat yang sama):** PC diuji oleh dia **sekali sahaja, lepas semua fasa siap** (macam S0-S20 di telefon). Jangan tawar pautan atau ujian PC di tengah
+jalan. "sambung" = terus fasa PC seterusnya. Setiap fasa dibuktikan di Windows sebenar dalam CI (`tools/pc/drive.py`, workflow "PC screens").
+
+## 1. Senarai fasa (v2)
+
+| Fasa | Isi | Keadaan |
+|---|---|---|
+| P1 | `malaycity.exe` buka GTA | kod siap 30 Dis, 0 gagal di Windows 11 (CI) |
+| P2 | **Kawalan macam GTA PC**: (a) jalan kaki + senjata, (b) kenderaan + kapal terbang, (c) pengawal Xbox / PS; butang sentuh hilang | |
+| P3 | **Launcher + semua UI dalam game** (WebView2): muat turun, tetapan, status server, loading, pilih kelas, chat, dialog, notifikasi | |
+| P4 | **SA-MP cara PC**: T, TAB, F1-F10, tetikus dalam dialog / TextDraw / edit objek, kekunci ditahan, voice B, ALT+TAB | |
+| P5 | **Rupa PC + tetapan (baru)**: radar kiri bawah, HUD, saiz chat, resolusi, tetingkap, FPS, kelicinan tepi, tukar kekunci | |
+| P6 | **Semua PC** (dulu P5): 32 + 64-bit, PC lemah, pemasang, kemas kini sendiri, laporan crash | |
+| P7 | **Ujian akhir (baru)**: semua S0-S20 dijalankan di Windows + main lama + dua client; kemudian satu panduan untuk dia, dia uji sekali | |
+
+Bukan sebahagian: CEF (C1-C6), baju (M3), voice MALAYCITY (M4c, M4d). Sama macam telefon: SA-MP asli dulu. Lepas P3, C6 (CEF di PC) jadi ringan sebab enjin halaman yang sama.
+
+**Pilihan dia yang perlu, dikumpul supaya tak tersangkut banyak kali:**
+- Mula P3: satu set gambar demo sekali jalan: launcher di skrin PC, radar + HUD + chat + TAB cara PC, halaman tetapan grafik + kekunci. Dia pilih, lepas tu terus sampai P6.
+- P6: beli sijil tandatangan atau tak (bahagian 4), pemasang atau zip.
+
+## 2. Senarai semak: client SA-MP 0.3.7 PC asal lawan app kita
+
+Rujukan tingkah laku asal: `sa-engine/samp-rs` (`ui-rendering.md`, `ui-chat-audio.md`) + source open.mp. "Ada" = sama untuk semua platform dan sudah dibina di PC.
+
+| Item | PC asal | Kita sekarang | Fasa |
+|---|---|---|---|
+| Bidik | tahan klik kanan, klik kiri tembak | tekan Q sekali masuk, sekali lagi keluar (`GetEnterTargeting` baca `IsReleased`); klik kanan = tukar senjata | P2a |
+| Lari / lompat / naik kereta | SPACE / SHIFT / F atau Enter | SHIFT / SPACE / TAB | P2a |
+| Jalan perlahan | ALT | tiada | P2a |
+| Butang + teks sentuh di skrin | tiada | sebahagian masih keluar (langkau cutscene, butang konteks) | P2a |
+| Motor angkat tayar, condong badan | anak panah / numpad | ketik gas dua kali sahaja (`ProcessWheelie`) | P2b |
+| Drive-by, Q / E pandang, H hon, 2 nitro / misi | kekunci | butang sentuh; sebahagian tiada kekunci | P2b |
+| Kapal terbang, helikopter | papan kekunci + tetikus | ada (`Planes.cpp`, `Heli.cpp` baca tetikus + anak panah) | semak P2b |
+| Hidraulik, turret, forklift | numpad | 27 daripada 109 tindakan tiada kekunci | P2b |
+| Kekunci dihantar ke server | selagi ditekan | ALT, F, 2, Y, N, H = denyut 150 ms dari butang telefon (`core/keys.cpp`) | P2, P4 |
+| Pengawal | ada | dibuka oleh lapisan kongsi, tak pernah diuji (K6) | P2c |
+| Launcher, tetapan, status server | `samp.exe` | baris arahan + `malaycity.ini` | P3 |
+| Loading, pilih kelas, chat, dialog, TAB, menu, notifikasi | ada | tiada paparan (`mc_pc_ui.cpp` mencatat sahaja) | P3 |
+| T, `, F6 buka chat; ESC tutup (tak buka menu jeda) | ada | tiada | P4 |
+| Sejarah chat atas / bawah, PageUp / PageDown, CTRL+C / V | ada | tiada | P4 |
+| TAB senarai pemain, klik dua kali = `OnPlayerClickPlayer` | ada | sentuh sahaja | P4 |
+| F1 bantuan, F4 pilih kelas, F5 statistik, F7 sorok chat, F8 gambar, F9 kill feed, F10 sorok HUD | ada | `/f4` sahaja | P4 |
+| Pilih kelas: kiri / kanan + SHIFT; G penumpang; klik kanan di peta | ada | butang sentuh | P4 |
+| Edit objek dengan tetikus, SPACE pusing kamera | ada | sentuh | P4 |
+| Kunci tetikus ikut keadaan (chat, dialog = papan kekunci dipotong; TAB = tetikus sahaja) | ada | tiada | P4 |
+| Hilang fokus: tutup chat + TAB, lepaskan semua kekunci | ada | belum | P4 |
+| Tutup tetingkap beritahu server | ada | belum | P4 |
+| Voice: tahan B / Z, pilih mikrofon | SampVoice PC | butang TALK | P4 |
+| Pautan `samp://`, sambung lewat baris arahan | ada | baris arahan sahaja | P6 |
+| Radar kiri bawah | ada | kiri atas (rupa telefon) = bertindih dengan chat PC, dan TextDraw server dibuat untuk radar kiri bawah | P5 |
+| Saiz chat, `/pagesize`, `/fontsize` | ikut skrin PC | zum halaman = tinggi tetingkap / 480: teks telefon akan nampak besar di 1080p | P5 |
+| Resolusi, tetingkap, ALT+ENTER | ada | `window=` dalam ini | P5 |
+| Had FPS | 20-90 | 20-90; skrin 120 / 144 Hz perlu lebih, dengan semakan fizik GTA pada FPS tinggi (`KAJIAN_BUG.md` D) | P5 |
+| Tepi licin (AA), jarak pandang, skrin lebar | ada | jarak + kualiti paling tinggi; AA belum | P5 |
+| Tukar kekunci | menu GTA | **sudah ada dalam menu GTA source ni** (`KeyboardMappingSelection`, `MobileMenu.cpp`); kekunci SA-MP belum | P5 |
+| Pemasang, kemas kini exe, baiki fail | manual | data sahaja (`download.bat`) | P6 |
+| Peranti bunyi ditukar masa main, peranti grafik hilang | ada | belum | P6 |
+
+## 3. Risiko terbesar: UI di atas game (P3), jadi dibuktikan dulu
+
+Dua cara dengan WebView2:
+1. Halaman sebagai lapisan depan tetingkap. Mudah, tapi pelayar melukis dalam proses lain: rakaman jenis "Game Capture" (OBS) dan gambar F8 dijangka tak dapat UI. Pembangun lain melaporkan
+   masalah rakaman dan overlay dengan game WebView2 (forum OBS #183764, isu OBS #13359, blog Construct "Trying to show the Steam overlay").
+2. Halaman dibaca jadi tekstur dan **dilukis dalam gambar game sendiri** (`CreateCoreWebView2CompositionController` + `Windows.Graphics.Capture`, contoh lengkap: gist pabloko
+   `5b5bfb71ac52d20dfad714c666a0c428`). Rakaman, F8 dan skrin penuh dapat semuanya, dan cara yang sama boleh jadi TV dalam game (CEF C4). Yang dilaporkan sukar: fokus papan kekunci selepas klik
+   tetikus dihantar (WebView2Feedback #547), kadar gambar ikut vsync, saiz berubah kena bina semula.
+
+Cadangan: cara 2, cara 1 sebagai sandaran. Langkah pertama P3 = contoh kecil di Windows CI (halaman lut atas game bergerak, klik tembus, menaip) sebelum apa-apa dibina di atasnya.
+
+## 4. Fakta yang disemak 30 Dis
+
+- **64-bit Windows rupanya dekat.** Seluruh source (1,098 fail) dicuba dengan pengkompil x86_64: **3 fail sahaja** kena dibetulkan: `AEStreamingChannel.cpp` (6 tempat, `unsigned long` 32-bit di
+  Windows), `longjmp` dalam `rtpng_compat.h`, dan `mc_pc_crash.c` (nama daftar CPU 32-bit). Penunjuk 64-bit memang dah jalan di Android arm64 dan iPhone. **Belum dipaut, belum dijalankan.** Sebab nak: 32-bit
+  ada had memori 4 GB (exe kita dah guna had tu), jadi DFF berat / grafik HD / memori model ikut RAM perlukan 64-bit. Jadi P6 = dua exe, launcher pilih sendiri, macam APK 32 + 64-bit.
+- **GPU lama:** ANGLE kita guna Direct3D 11, kad grafik DirectX 10 ke atas. `ANGLE_DEFAULT_PLATFORM=d3d9` tak dilayan oleh binaan Electron ni; kalau perlu Direct3D 9, exe mesti minta sendiri. P6:
+  uji tahap 10 di CI.
+- **WebView2:** sebahagian Windows 11; Microsoft dah pasang di kebanyakan Windows 10, sebilangan kecil tiada, jadi pemasang kita mesti pasang bila tiada (Microsoft Learn: "Distribute your app and the WebView2 Runtime").
+  Windows 7 / 8.1 tak disokong.
+- **Amaran "Windows protected your PC":** exe tanpa tandatangan kena amaran. Azure Artifact Signing (USD 9.99 sebulan) **tak dibuka untuk Malaysia**; sijil OV biasa USD 150-300 setahun, dan amaran masih
+  keluar di awal sampai exe tu dikenali. SignPath Foundation percuma untuk projek source terbuka yang layak (belum tentu untuk projek ni). (Microsoft Learn: "Code signing options".) Keputusan dia di P6.
+- **Windows 10:** GitHub tiada mesin Windows 10; paling hampir `windows-2022`. "PC screens" dijalankan di situ juga masa P6.
+- Client PC dengan source terbuka mudah diubah orang (cheat). Perlindungan sebenar = semakan di server (`server/`), bukan fasa app.
+
+## 5. P7: siapa uji apa
+
+Aku (CI, Windows 11 + `windows-2022`): S0-S20 dengan skrip PAWN yang sama macam telefon (`mc_test.pwn`, ditaip lewat chat), dua client serentak di server ujian (sync, voice, `OnPlayerClickPlayer`), main lama
+(memori, game beku), semua saiz tetingkap (`layout_check` + saiz PC), pasang / kemas kini / buang. Kod SA-MP dikongsi, jadi pepijat yang dijumpa dibaiki untuk Android dan iPhone sekali.
+
+Dia (PC sebenar, sekali): bunyi, FPS dengan GPU sebenar, Windows 10 kalau ada, rasa tetikus, voice dengan mikrofon, server awam. Panduan satu fail, langkah demi langkah.
+
+Idea, belum ditanya: buka dua client di satu PC (senang dia uji sync seorang diri).

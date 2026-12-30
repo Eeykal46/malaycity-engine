@@ -13,6 +13,9 @@ S9 ... S20), setiap batch lulus CI. Uji telefon SEKALI bila semua siap, di serve
 asal, bukan server MALAYCITY: M1-M5 tak perlu untuk ujian tu). User kata "sambung" / "langkah seterusnya" = terus fasa
 seterusnya, jangan tawar uji telefon. Crash masa ujian akhir: `crash.txt` (`source/samp/test/CRASH_PANDUAN.md`).
 
+**Keputusan user 30 Dis 2026 21:10 (PC):** "aku nak test semua fasa dah siap baru aku test". PC diuji oleh dia SEKALI, lepas semua fasa PC siap (P1-P7, `docs/PELAN_FASA.md` F6). "sambung" =
+terus fasa PC seterusnya, jangan tawar ujian atau pautan PC di tengah jalan; setiap fasa dibuktikan di Windows sebenar dalam CI (`tools/pc/drive.py`).
+
 ## Tamat setiap sesi (WAJIB)
 - Kemas kini `docs/SAMBUNG.md`: tukar "Langkah seterusnya", tambah satu baris log.
 - Tambah catatan dalam `docs/NOTA.txt`. Tambah sahaja, jangan padam. Masa: `TZ=Asia/Kuala_Lumpur date`.

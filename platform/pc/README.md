@@ -70,7 +70,9 @@ Dengan Wine di Linux: `unset TMPDIR` dulu (Wine 9 Ubuntu crash kalau `TMPDIR` di
 (`libgl1-mesa-dri:i386`).
 
 ## Belum ada
+Senarai penuh lawan SA-MP PC asal: `docs/KAJIAN_PC.md`.
 - P2 kekunci macam GTA PC. P3 launcher + semua UI dalam game (loading masih gelap, tiada butang pilih kelas, chat, dialog). P4 cara PC untuk SA-MP
-  (T, TAB, F-key, tetikus dalam dialog, voice B, ALT+TAB); tutup tetingkap belum beritahu server. P5 saiz tetingkap boleh ubah, peranti grafik
-  hilang, fon kepala dipasang selepas game dibuka tanpa peranti bunyi (kekal senyap sampai dibuka semula), pemasang.
+  (T, TAB, F-key, tetikus dalam dialog, voice B, ALT+TAB); tutup tetingkap belum beritahu server. P5 radar + HUD cara PC, saiz tetingkap boleh ubah,
+  tetapan grafik. P6 64-bit, peranti grafik hilang, fon kepala dipasang selepas game dibuka tanpa peranti bunyi (kekal senyap sampai dibuka
+  semula), pemasang. P7 semua fungsi SA-MP diuji di Windows.
 - Laporan game beku hanya di PC; Android dan iPhone belum.
