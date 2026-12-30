@@ -145,6 +145,16 @@ Pelan penuh + perbandingan app lama dan kuzia15/SAMP-Mobile: **`docs/SAMP_FASA.m
 - [ ] `malaycity.exe` 32-bit dulu (64-bit x86 belum compile dalam source ni).
 - [ ] Launcher HTML yang sama dalam WebView2, SA-MP asas yang sama.
 
+**Pecahan dicadang 30 Dis 2026 (soalan user 18:30, tunggu dia pilih bila mula):**
+- [ ] P1 `malaycity.exe` buka game: bina untuk Windows, tetingkap SDL2 + ANGLE, bunyi, data, sampai jalan di peta
+- [ ] P2 papan kekunci + tetikus macam GTA PC (kamera, senjata, kenderaan, menu); butang sentuh hilang
+- [ ] P3 launcher + UI dalam game (WebView2): muat turun data, tetapan, log masuk server
+- [ ] P4 SA-MP cara PC: T, TAB, F-key, dialog + TextDraw dengan tetikus, voice tekan B, ALT-TAB
+- [ ] P5 semua PC: resolusi, tetingkap / skrin penuh, PC lemah, pemasang + kemas kini, laporan crash
+CEF di PC = C6 (`docs/PELAN_MALAYCITY.md`).
+Ujian 30 Dis: seluruh enjin (GTA + SA-MP) dibina untuk x86 32-bit dengan clang NDK: hanya 1 fail gagal, `mc_android_crash.c` (khas Android). Belum diuji: Windows sendiri (fungsi POSIX, ANGLE), belum dipaut, belum dijalankan.
+Kod dikongsi ~50,000 baris; khas iPhone ~4,000, khas Android ~4,300. Grafik + data = versi telefon; mod PC (ASI, CLEO, SAMPFUNCS) tak jalan.
+
 ## F7: SA-MP penuh, ikut `docs/SAMP_FASA.md` S6-S20, separuh demi separuh
 - S6-S8 kenderaan, S9 senjata + mati, S10 dialog + senarai pemain, S11 textdraw, S12-S13 objek, S14 pickup + checkpoint + peta, S15 gang zone + label 3D, S16 kamera + spectate, S17 bunyi + audio stream, S18 menu + actor, S19 arahan client, S20 tetapan `sa-mp.cfg`. **Kod S6-S20 siap 23 Dis 2026, tunggu ujian telefon (`source/samp/test/UJIAN_AKHIR.md`).**
 - Setiap batch: skrip PAWN uji + panduan uji.
