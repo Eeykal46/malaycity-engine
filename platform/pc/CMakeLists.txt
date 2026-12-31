@@ -51,7 +51,7 @@ target_include_directories(oswrapper_pc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/cpp 
 
 # Bahagian Windows untuk log + crash, maklumat PC, fail dalam assets/, UI, mikrofon, launcher (dipisah dari header GTA)
 file(GLOB MC_PC_LAUNCHER CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/launcher/*.cpp)
-add_library(system_pc OBJECT cpp/mc_pc_system.c cpp/mc_pc_crash.c cpp/mc_pc_ui.cpp cpp/mc_pc_picture.cpp cpp/mc_pc_microphone.cpp cpp/key_bindings.cpp
+add_library(system_pc OBJECT cpp/mc_pc_system.c cpp/mc_pc_fonts.c cpp/mc_pc_crash.c cpp/mc_pc_ui.cpp cpp/mc_pc_picture.cpp cpp/mc_pc_microphone.cpp cpp/key_bindings.cpp
             ${MC_PC_LAUNCHER})
 target_include_directories(system_pc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/launcher ${CMAKE_CURRENT_SOURCE_DIR}/webview ${SHARED}/include ${MC_SAMP}/include ${MC_CONTROLS})
@@ -147,3 +147,4 @@ add_custom_command(TARGET malaycity POST_BUILD
   VERBATIM)
 
 add_subdirectory(setup)  # MALAYCITY_Setup.exe
+add_subdirectory(${MC_REPO}/tools/pc/samp_bot samp_bot)  # pemain kedua untuk ujian

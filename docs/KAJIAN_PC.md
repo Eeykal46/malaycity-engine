@@ -25,7 +25,7 @@ Bukan sebahagian: CEF (C1-C6), baju (M3), voice MALAYCITY (M4c, M4d). Sama macam
 **Pilihan dia yang perlu, dikumpul supaya tak tersangkut banyak kali:**
 - Mula P3: satu set gambar demo sekali jalan. **Dah dipilih 31 Dis:** susun atur 1 KLASIK SA-MP + launcher PC dengan tab GRAPHICS + CONTROLS (09:15), radar A = atas kiri macam Android,
   chat di sebelah kanannya (09:50 "A"). Gambar: `tools/demo/demo_pc.py`. Terus sampai P6.
-- P6: rupa pemasang = **1 SATU KAD** (1 Jan 00:33, "aku nak yang ni"). Sijil: dia tanya yang free / murah, jawapan dalam bahagian 4; belum putus.
+- P6: rupa pemasang = **1 SATU KAD** (1 Jan 00:33, "aku nak yang ni"). Sijil: **tak beli dulu** (cadangan bahagian 4, dia setuju 1 Jan 01:16 "sambung").
 
 ## 2. Senarai semak: client SA-MP 0.3.7 PC asal lawan app kita
 

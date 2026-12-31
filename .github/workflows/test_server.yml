@@ -27,6 +27,13 @@ jobs:
           name: MALAYCITY_test_server
           path: zip/MALAYCITY_test_server.zip
           retention-days: 30
+      # untuk pc_screens.yml (tools/pc/final.py)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase_scripts
+          path: zip/phase_scripts
+          retention-days: 30
+          if-no-files-found: error
 
   windows:
     needs: zip

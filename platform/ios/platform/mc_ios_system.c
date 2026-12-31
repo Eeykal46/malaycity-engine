@@ -186,6 +186,13 @@ void *mc_samp_platform_load_asset(const char *path, size_t *size)
     return buf;
 }
 
+// Teks pada objek: tiada fon Windows di telefon, SA-MP guna fon app (source/samp/core/material_text.cpp)
+void *mc_samp_platform_system_font(const char *face, int bold, size_t *size, int *start, char *chosen, size_t chosen_size)
+{
+    (void)face, (void)bold, (void)size, (void)start, (void)chosen, (void)chosen_size;
+    return NULL;
+}
+
 int mc_ios_home_folder(char *buf, size_t size)
 {
     CFURLRef url = CFCopyHomeDirectoryURL();

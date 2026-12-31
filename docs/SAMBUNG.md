@@ -9,7 +9,7 @@ job "The installer on Windows", 0 gagal): sama dengan reka bentuk pada setiap sk
 betul-betul (50 saat), Microsoft Defender tak jumpa apa-apa. Dua keputusan aku yang dah diberitahu kepadanya: `samp://` diambil hanya kalau belum ada program lain memegangnya; membuang app tiada tetingkap sendiri (Windows yang bertanya),
 gambar F8 dan simpanan GTA kekal.
 
-**Belum putus: sijil tandatangan.** Dia tanya "ada ka sijil free atau ada yang murah" (00:33). Jawapan + cadangan (jangan beli dulu): `docs/KAJIAN_PC.md` bahagian 4.
+**Sijil tandatangan: TAK BELI DULU** (soalan dia 00:33 "ada ka sijil free atau ada yang murah"; cadangan aku dipersetujui 1 Jan 01:16 "sambung"). Sebab + harga: `docs/KAJIAN_PC.md` bahagian 4. Tanya lagi hanya kalau pemain mengadu.
 
 **Hosting (dia yang muat naik, bila P7 siap untuk dia uji):** artifact `MALAYCITY-pc-hosting` → folder nombor ke `pc_app/` sebelah `mobile/`, `version.json` yang akhir, dan `MALAYCITY_Setup.exe` untuk butang Download laman web. Tanpa `pc_app/`
 pemasang menjawab "malaycity.com did not answer".

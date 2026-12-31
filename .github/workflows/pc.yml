@@ -105,7 +105,7 @@ jobs:
         id: compile
         run: |
           set +e
-          ninja -C build/pc -k 0 malaycity ${{ matrix.cpu == 'x86' && 'setup setup_proof' || '' }} 2>&1 | tee build/pc/compile.log
+          ninja -C build/pc -k 0 malaycity samp_bot ${{ matrix.cpu == 'x86' && 'setup setup_proof' || '' }} 2>&1 | tee build/pc/compile.log
           echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
 
       - name: Error summary
@@ -135,6 +135,7 @@ jobs:
           python3 -I platform/pc/package.py build/pc deps_pc ext/samp-mobile/app/src/main/assets out/MALAYCITY
           mkdir -p crash && python3 -I tools/pc/crash_check.py build deps_pc/llvm-mingw ${{ matrix.cpu }} crash/malaycity.exe
           python3 -I tools/pc/lan_check.py build deps_pc/llvm-mingw ${{ matrix.cpu }} crash/lan_check.exe
+          cp build/pc/samp_bot/samp_bot.exe crash/
           deps_pc/llvm-mingw/bin/${{ matrix.cpu == 'x64' && 'x86_64' || 'i686' }}-w64-mingw32-clang -O1 -Wall -shared -o crash/d3d11.dll \
             tools/pc/gpu_check/d3d11.c tools/pc/gpu_check/d3d11.def -lgdi32 -luser32 -ldxguid
           deps_pc/llvm-mingw/bin/llvm-size -A out/MALAYCITY/malaycity.exe | grep -E "^\.(text|rdata|data|bss|rsrc) |Total"

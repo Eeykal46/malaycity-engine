@@ -908,6 +908,42 @@ static void aiming()
     seconds(0.3f);
 }
 
+// Paket 204 (GetPlayerTargetPlayer, GetPlayerTargetActor): tetikus tak mengunci, jadi orang di bawah penyasar
+static void targets()
+{
+    printf("---- the person under the crosshair\n");
+    give(24, 100);
+    CVector from, to;
+    TheCamera.Find3rdPersonCamTargetVector(8.0f, Own->GetPosition(), from, to);
+    mouse_button(SDL_BUTTON_RIGHT, true), seconds(0.7f);
+    check(aims() && game::local_target() == -1 && game::local_target_actor() == -1, "nobody there");
+    TheCamera.Find3rdPersonCamTargetVector(8.0f, Own->GetPosition(), from, to);
+    mcsamp::RemoteInfo r;
+    r.id = 3;
+    r.skin = 7;
+    r.x = to.x, r.y = to.y, r.z = to.z;
+    r.color = 0xFFFFFFFF;
+    game::remote_create(r);
+    frames(2);
+    check(game::local_target() == 3 && game::local_target_actor() == -1 && !Own->GetWeaponLockOnTarget(), "a player (%d), without a lock", game::local_target());
+    game::remote_destroy(3);
+    frames(2);
+    check(game::local_target() == -1, "he is gone (%d)", game::local_target());
+    mcsamp::game::ActorInfo a;
+    a.id = 9;
+    a.skin = 211;
+    a.pos[0] = to.x, a.pos[1] = to.y, a.pos[2] = to.z;
+    a.health = 100.0f;
+    game::actor_create(a);
+    frames(2);
+    check(game::local_target_actor() == 9 && game::local_target() == -1, "an actor (%d)", game::local_target_actor());
+    mouse_button(SDL_BUTTON_RIGHT, false), seconds(0.3f);
+    check(game::local_target_actor() == -1, "the gun goes down: nobody (%d)", game::local_target_actor());
+    game::actor_destroy(9);
+    game::clear_weapons();
+    seconds(0.5f);
+}
+
 static void server_keys()
 {
     printf("---- keys only the server uses\n");
@@ -1695,6 +1731,14 @@ static void changed_keys()
     check(menu && LIB_KeyboardState(KK_E) != OSPS_ButtonDown && LIB_KeyboardState(KK_W) != OSPS_ButtonDown, "GTA's own menu keeps the usual keys, and what is pressed there is let go");
     frames(5);
 
+    // "Press ~k~~PED_FIREWEAPON~" dari server
+    const auto shown = [](const char *control) { return std::string(game::control_key(control) ? game::control_key(control) : "-"); };
+    const std::string fire = shown("PED_FIREWEAPON"), up = shown("GO_FORWARD"), yes = shown("CONVERSATION_YES"), none = shown("VEHICLE_RADIO_TRACK_SKIP");
+    use_keys(usual_keys());
+    check(fire == "L CTRL" && up == "E" && yes == "Y" && none == "-" && shown("PED_FIREWEAPON") == "MOUSE L" && shown("VEHICLE_ENTER_EXIT") == "F",
+          "keys in the texts of a server: the player's own (%s, %s, %s; usual %s)", fire.c_str(), up.c_str(), yes.c_str(), shown("PED_FIREWEAPON").c_str());
+    use_keys(keys);
+
     keys["left"] = "KeyE";
     check(!valid_keys(keys), "two on one key are refused");
     use_keys(keys);
@@ -2253,6 +2297,7 @@ int main()
     start_vehicles();
     start_weapons();
     CObjectData::ms_aObjectInfo[0].m_fMass = 99999.0f;
+    CDraw::ms_fAspectRatio = 16.0f / 9.0f;  // CDraw::CalculateAspectRatio, sebelum gambar pertama
     for (int i = 0; i < 20; ++i)
         for (int j = 0; j < 20; ++j)
             make_floor(860.0f + 20.0f * i, 860.0f + 20.0f * j, 20.0f);
@@ -2276,6 +2321,7 @@ int main()
     pause_map();
     looking();
     aiming();
+    targets();
     server_keys();
     fists();
     jetpack();

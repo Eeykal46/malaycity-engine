@@ -1441,6 +1441,11 @@ void local_stick(int16_t &lr, int16_t &ud, bool &sprint)
     sprint = false;
 }
 
+const char *control_key(const char *)  // telefon
+{
+    return nullptr;
+}
+
 void key_edges(KeyEdges &p)
 {
     p = PadPress;

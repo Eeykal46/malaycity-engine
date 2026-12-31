@@ -20,8 +20,9 @@
 //   /keys td         dua TextDraw untuk diklik; ESC = berhenti memilih
 //   /keys object     kotak di depan: klik memilihnya, seret pemegang mengalihnya (SPACE ditahan = pusing kamera), simpan atau ESC = batal
 // Tanpa chat (tools/pc/drive.py di Windows CI): fail scriptfiles/mc_keys.txt, satu baris "<nama pemain> <arahan sama>", dipadam selepas dibaca.
-// Juga "start" = spawn dari pilih kelas, "lines 12" = baris chat. Bukan RCON: open.mp menjalankan OnRconCommand dalam thread rangkaiannya,
-// serentak dengan pemasa skrip ni, dan memori skrip rosak (31 Dis 2026).
+// Juga "start" = spawn dari pilih kelas, "lines 12" = baris chat, "eye" = kamera dan sasaran yang server nampak, "say ..." =
+// mesej kepada pemain tu sahaja, "manual" = mc_test tak memulakan ujian sendiri selepas spawn, "restart" = gmx. Bukan RCON: open.mp menjalankan
+// OnRconCommand dalam thread rangkaiannya, serentak dengan pemasa skrip ni, dan memori skrip rosak (31 Dis 2026).
 // Semua baris log server bermula "[KEYS] <nama pemain>".
 #include <a_samp>
 
@@ -240,6 +241,16 @@ stock Where(playerid)
     Tell(playerid, text);
 }
 
+stock Eye(playerid)
+{
+    new Float:x, Float:y, Float:z, Float:fx, Float:fy, Float:fz, text[144];
+    GetPlayerCameraPos(playerid, x, y, z);
+    GetPlayerCameraFrontVector(playerid, fx, fy, fz);
+    format(text, sizeof text, "eye %.3f %.3f %.3f front %.5f %.5f %.5f mode %d player %d actor %d", x, y, z, fx, fy, fz, GetPlayerCameraMode(playerid),
+           GetPlayerTargetPlayer(playerid), GetPlayerTargetActor(playerid));
+    printf("[KEYS] %s %s", NameOf(playerid), text);
+}
+
 stock bool:Order(playerid, const order[])
 {
     new number = 0, space = strfind(order, " ");
@@ -331,6 +342,18 @@ stock bool:Order(playerid, const order[])
         Tell(playerid, "lines sent");
     }
     else if (!strcmp(order, "where")) Where(playerid);
+    else if (!strcmp(order, "eye")) Eye(playerid);
+    else if (!strcmp(order, "say ", false, 4)) Tell(playerid, order[4]);
+    else if (!strcmp(order, "manual"))
+    {
+        SetSVarInt("mc_menu", 1);
+        Tell(playerid, "every test waits for its command");
+    }
+    else if (!strcmp(order, "restart"))
+    {
+        Tell(playerid, "the server restarts");
+        SendRconCommand("gmx");
+    }
     else if (!strcmp(order, "remove")) Remove(playerid);
     else return false;
     return true;

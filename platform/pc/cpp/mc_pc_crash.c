@@ -560,14 +560,14 @@ static void log_every_thread(void)
     }
 }
 
-// Dipanggil setiap saat oleh thread laporan
-static void watch_step(void)
+// Dipanggil setiap saat oleh thread laporan. slept = PC baru bangun dari tidur (laptop ditutup): masa tu bukan masa game tersekat
+static void watch_step(bool slept)
 {
     static LONG number;
     static ULONGLONG since;
     static int reports;
     const char *what = Step;
-    if (!what || number != StepNumber || IsDebuggerPresent())
+    if (!what || number != StepNumber || slept || IsDebuggerPresent())
     {
         number = StepNumber;
         since = GetTickCount64();
@@ -583,7 +583,7 @@ static void watch_step(void)
     mc_log("*** end of the slow report");
 }
 
-static void watch_frames(void)
+static void watch_frames(bool slept)
 {
     static LONG shown;
     static ULONGLONG since;
@@ -591,7 +591,7 @@ static void watch_frames(void)
     static bool frozen;
     const LONG now = Frames;
     const ULONGLONG time = GetTickCount64();
-    if (!since || now != shown || IsDebuggerPresent())
+    if (!since || now != shown || slept || IsDebuggerPresent())
     {
         if (frozen && now != shown)
             mc_log("*** not frozen any more, after %.0f s", (double)(time - since) / 1000.0);
@@ -644,10 +644,13 @@ const char *mc_pc_crashed_thread(void)
 static DWORD WINAPI reporter(LPVOID unused)
 {
     (void)unused;
+    ULONGLONG before = GetTickCount64();
     while (WaitForSingleObject(CrashStart, 1000) == WAIT_TIMEOUT)
     {
-        watch_step();
-        watch_frames();
+        const bool slept = GetTickCount64() - before > 5000;
+        watch_step(slept);
+        watch_frames(slept);
+        before = GetTickCount64();
     }
     mc_log_crash(Crash.kind, Crash.address, Crash.context, mc_sys_backtrace);
     SetEvent(CrashDone);

@@ -118,6 +118,14 @@ int mc_pc_car_zoom(int zoom, bool no_first_person);
 int mc_pc_ped_zoom(int zoom);
 void mc_pc_release_aim(void);
 
+// Kekunci pemain sekarang untuk satu kawalan GTA ("PED_FIREWEAPON" = "MOUSE L"); NULL = gamepad, atau kawalan yang tiada kekunci. Telefon:
+// NULL semasa kompil
+#ifdef MC_PC_CONTROLS
+const char *mc_pc_control_name(const char *control);
+#else
+#define mc_pc_control_name(control) ((const char *)0)
+#endif
+
 // Senjata dan jetpack (TaskPlayer.cpp, TaskJumpFall.cpp). weapon = eWeaponType
 int mc_pc_first_person_weapon(int weapon);
 int mc_pc_aim_step(CPlayerPed *ped, int weapon);

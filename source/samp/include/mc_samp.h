@@ -92,6 +92,11 @@ void mc_samp_platform_log(const char *line);
 // saiz, atau NULL kalau tiada. Boleh dipanggil dari thread game.
 void *mc_samp_platform_load_asset(const char *path, size_t *size);
 
+// Fon untuk teks pada objek (SetObjectMaterialText "Webdings", "Impact" ...): seluruh fail fon yang sistem pilih untuk nama tu, penimbal malloc
+// (pemanggil free). *start = tempat fon dalam fail (koleksi .ttc), chosen = nama fon yang dipilih (lain dari face = face tak dipasang).
+// PC: pemilih fon Windows, sama dengan yang SA-MP PC guna. Telefon: NULL (tiada fon Windows).
+void *mc_samp_platform_system_font(const char *face, int bold, size_t *size, int *start, char *chosen, size_t chosen_size);
+
 // S4: laluan penuh fail dalam folder data user (iOS Documents/, Android files/, PC folder game), contoh
 // "SAMP/savedpositions.txt" (arahan /save). Fail yang dah ada dijumpai tanpa kira huruf besar / kecil; fail baru: folder induk
 // dicipta kalau tiada. 0 kalau gagal.

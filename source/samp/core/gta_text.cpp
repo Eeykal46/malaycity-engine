@@ -3,13 +3,15 @@
 // MC_FixTildes, MC_ReplaceKeyTokens) + R5 CGame::DisplayGameText (aksara kawalan -> ruang).
 #include "gta_text.h"
 
+#include "game.h"
+
 #include <cstring>
 
 namespace mcsamp
 {
 namespace
 {
-// Label butang untuk token kawalan SA-MP (client lama, 22 Okt): PC tukar token jadi nama kekunci, telefon tiada.
+// Label butang untuk token kawalan SA-MP (client lama, 22 Okt). PC: nama kekunci pemain (game::control_key).
 // Kurungan biasa: fon GTA lukis '[' jadi '&' dan ']' jadi bintang (gambar uji client lama 23 Okt).
 struct KeyLabel
 {
@@ -67,7 +69,7 @@ const KeyLabel KeyLabels[] = {
     {"PED_1RST_PERSON_LOOK_RIGHT", "LOOK RIGHT"},
 };
 
-// "~k~~NAMA~" -> "(LABEL)"; nama tak dikenali -> "(NAMA DENGAN RUANG)" (24 aksara pertama), macam client lama
+// "~k~~NAMA~" -> "MOUSE L" (papan kekunci PC) atau "(LABEL)"; nama tak dikenali -> "(NAMA DENGAN RUANG)" (24 aksara pertama), macam client lama
 std::string replace_key_tokens(const std::string &s)
 {
     if (s.find("~k~~") == std::string::npos)
@@ -83,6 +85,12 @@ std::string replace_key_tokens(const std::string &s)
             if (end != std::string::npos && end > name)
             {
                 const std::string control = s.substr(name, end - name);
+                i = end + 1;
+                if (const char *key = game::control_key(control.c_str()))
+                {
+                    out += key;
+                    continue;
+                }
                 const char *label = nullptr;
                 for (const KeyLabel &k : KeyLabels)
                     if (control == k.control)
@@ -97,7 +105,6 @@ std::string replace_key_tokens(const std::string &s)
                     for (size_t k = 0; k < control.size() && k < 24; k++)
                         out += control[k] == '_' ? ' ' : control[k];
                 out += ')';
-                i = end + 1;
                 continue;
             }
         }

@@ -63,7 +63,9 @@
 //               | file:<nama>:<a>|<b>|... (satu baris dalam fail SAMP/<nama> bot mengandungi semua bahagian)
 //   bot: tekan butang skrin pilih kelas macam pemain. Kali pertama: > > SPAWN (kelas 3, server tolak) < SPAWN;
 //        kali seterusnya: SPAWN. Selang 1.5 s. bot_spawn: terus SPAWN kelas 0 (S3). walk: game palsu hantar sync
-//        on-foot berjalan dalam bulatan 3 m (S3, pemain lain nampak bot bergerak).
+//        on-foot berjalan dalam bulatan 3 m (S3, pemain lain nampak bot bergerak); tindakan walk:0 = berdiri di tempat server letak, walk:1 = jalan.
+//   stdin: setiap baris yang masuk = satu tindakan macam selepas "=" dalam on:, terus dibuat; "quit" atau paip ditutup = tamat, dan
+//        semakan dikira (tools/pc/phases.py mengarah pemain kedua begini).
 // Keluar 0 bila semua semakan jumpa dalam log; 1 kalau ada yang tiada.
 #include "mc_samp.h"
 
@@ -87,6 +89,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
+#include <iostream>
 #include <mutex>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -542,10 +546,156 @@ void release_voice_keys()
         }
 }
 
+void run_action(const std::string &action)
+{
+    if (action == "quit")
+        Quit = true;
+    else if (action == "walk:0" || action == "walk:1")
+        fake_walk(action == "walk:1");
+    else if (!action.compare(0, 3, "ui:"))  // butang halaman mcui tanpa argumen, contoh ui:sp_next (pilih kelas)
+        mc_ui_receive(action.c_str() + 3, "[]");
+    else if (!action.compare(0, 4, "key:"))
+        mc_ui_receive("key", ("[\"" + action.substr(4) + "\"]").c_str());
+    else if (action == "attack")
+        fake_attack();
+    else if (action.compare(0, 6, "press:") == 0)
+        fake_press(action[6]);
+    else if (action.compare(0, 7, "hotkey:") == 0)
+        mc_samp_key(action.substr(7, action.rfind(':') - 7).c_str(), action.back() == '1');
+    else if (action == "stick")
+        fake_stick_up(2.0);
+    else if (action == "shotby")
+        fake_shot_by();
+    else if (action == "hit" || action == "miss" || action == "hurt" || action == "hitcar" ||
+             action.compare(0, 7, "hitobj:") == 0)
+        fake_combat(action.c_str());
+    else if (action == "swing")
+        fake_swing();
+    else if (action.compare(0, 6, "actor:") == 0)
+        fake_actor_action(action.c_str() + 6);
+    else if (action.compare(0, 8, "menurow:") == 0 || action == "menuexit")
+        answer_menu(action);
+    else if (action.compare(0, 9, "footkeys:") == 0)
+        fake_footkeys(action.c_str() + 9);
+    else if (action.compare(0, 5, "hold:") == 0)
+        fake_hold(std::atof(action.c_str() + 5));
+    else if (action.compare(0, 8, "carkeys:") == 0)
+        fake_carkeys(action.c_str() + 8);
+    else if (action.compare(0, 7, "turret:") == 0)
+        fake_turret(action.c_str() + 7);
+    else if (action.compare(0, 5, "anim:") == 0)
+        fake_anim(action.c_str() + 5);
+    else if (action == "driveby:left" || action == "driveby:right")
+        fake_driver_driveby(action == "driveby:left");
+    else if (action == "aim")
+        fake_aim(4.0, false);
+    else if (action == "fire")
+        fake_aim(3.0, true);
+    else if (action == "enter" || action == "exit" || action == "drive" || action == "crash" ||
+             action == "push" || action == "modshop")
+        fake_vehicle_action(action.c_str());
+    else if (action == "tap:passenger")
+        tap_seat();
+    else if (action.compare(0, 4, "dlg:") == 0)
+        answer_dialog(action.substr(4));
+    else if (action.compare(0, 6, "click:") == 0)
+        click_player(action.substr(6));
+    else if (action.compare(0, 6, "tdtap:") == 0)
+    {
+        td_touch(0, action.substr(6));
+        td_touch(2, action.substr(6));
+    }
+    else if (action.compare(0, 7, "tddown:") == 0)
+        td_touch(0, action.substr(7));
+    else if (action.compare(0, 7, "tdmove:") == 0)
+        td_touch(1, action.substr(7));
+    else if (action.compare(0, 5, "tdup:") == 0)
+        td_touch(2, action.substr(5));
+    else if (action == "esc")
+    {
+        record("BOT td_cancel (ESC key in the key panel)");
+        mc_ui_receive("td_cancel", "[]");
+    }
+    else if (action.compare(0, 5, "pick:") == 0)
+        tap_object(action.substr(5));
+    else if (action == "soesc")
+    {
+        record("BOT so_cancel (ESC key in the key panel)");
+        mc_ui_receive("so_cancel", "[]");
+    }
+    else if (action.compare(0, 5, "drag:") == 0)
+        drag_handle(action.substr(5));
+    else if (action.compare(0, 9, "mapclick:") == 0)
+    {
+        float x = 0.0f, y = 0.0f;
+        sscanf(action.c_str() + 9, "%f:%f", &x, &y);
+        record("BOT waypoint on the pause map at " + action.substr(9));
+        mcsamp::map_clicked(x, y);
+    }
+    else if (action.compare(0, 5, "talk:") == 0)
+        hold_voice_key(action.substr(5));
+    else if (action.compare(0, 7, "button:") == 0)
+        touch_talk_button(action.substr(7));
+    else if (action.compare(0, 12, "voicedevice:") == 0)
+        fake_voice_device(action[12] == '1');
+    else if (action == "menu:1" || action == "menu:0")
+        fake_menu(action == "menu:1");
+    else if (action.compare(0, 5, "type:") == 0)
+        type_chat(action.substr(5));
+    else if (action.compare(0, 6, "pause:") == 0)
+        PausedUntil = seconds() + std::atof(action.c_str() + 6);
+    else if (action.compare(0, 6, "radio:") == 0)
+        fake_radio_volume((float)std::atof(action.c_str() + 6) / 100.0f);
+    else if (action.compare(0, 3, "oe:") == 0)
+    {
+        static const char *const Buttons[] = {"cancel", "move", "rotate", "scale", "save"};
+        for (int i = 0; i < 5; i++)
+            if (action.substr(3) == Buttons[i])
+            {
+                record("BOT oe_btn [" + std::to_string(i) + "] (" + Buttons[i] + ")");
+                mc_ui_receive("oe_btn", ("[" + std::to_string(i) + "]").c_str());
+            }
+    }
+}
+
+// "stdin": setiap baris yang masuk = satu tindakan, sekarang juga (tools/pc/phases.py mengarah pemain kedua). Paip ditutup = keluar
+std::mutex OrderLock;
+std::deque<std::string> Orders;
+void read_orders()
+{
+    for (std::string line; std::getline(std::cin, line);)
+    {
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' '))
+            line.pop_back();
+        std::lock_guard<std::mutex> k(OrderLock);
+        Orders.push_back(line);
+    }
+    std::lock_guard<std::mutex> k(OrderLock);
+    Orders.push_back("quit");
+}
+
+void run_orders()
+{
+    for (;;)
+    {
+        std::string action;
+        {
+            std::lock_guard<std::mutex> k(OrderLock);
+            if (Orders.empty())
+                return;
+            action = Orders.front();
+            Orders.pop_front();
+        }
+        record("BOT order: " + action);
+        run_action(action);
+    }
+}
+
 void run_triggers()
 {
     release_voice_keys();
     move_talk_finger();
+    run_orders();
     for (Trigger &t : Triggers)
     {
         if (t.fired)
@@ -560,108 +710,7 @@ void run_triggers()
             continue;
         t.fired = true;
         record("BOT trigger \"" + t.needle + "\": " + t.action);
-        if (!t.action.compare(0, 4, "key:"))
-            mc_ui_receive("key", ("[\"" + t.action.substr(4) + "\"]").c_str());
-        else if (t.action == "attack")
-            fake_attack();
-        else if (t.action.compare(0, 6, "press:") == 0)
-            fake_press(t.action[6]);
-        else if (t.action.compare(0, 7, "hotkey:") == 0)
-            mc_samp_key(t.action.substr(7, t.action.rfind(':') - 7).c_str(), t.action.back() == '1');
-        else if (t.action == "stick")
-            fake_stick_up(2.0);
-        else if (t.action == "shotby")
-            fake_shot_by();
-        else if (t.action == "hit" || t.action == "miss" || t.action == "hurt" || t.action == "hitcar" ||
-                 t.action.compare(0, 7, "hitobj:") == 0)
-            fake_combat(t.action.c_str());
-        else if (t.action == "swing")
-            fake_swing();
-        else if (t.action.compare(0, 6, "actor:") == 0)
-            fake_actor_action(t.action.c_str() + 6);
-        else if (t.action.compare(0, 8, "menurow:") == 0 || t.action == "menuexit")
-            answer_menu(t.action);
-        else if (t.action.compare(0, 9, "footkeys:") == 0)
-            fake_footkeys(t.action.c_str() + 9);
-        else if (t.action.compare(0, 5, "hold:") == 0)
-            fake_hold(std::atof(t.action.c_str() + 5));
-        else if (t.action.compare(0, 8, "carkeys:") == 0)
-            fake_carkeys(t.action.c_str() + 8);
-        else if (t.action.compare(0, 7, "turret:") == 0)
-            fake_turret(t.action.c_str() + 7);
-        else if (t.action.compare(0, 5, "anim:") == 0)
-            fake_anim(t.action.c_str() + 5);
-        else if (t.action == "driveby:left" || t.action == "driveby:right")
-            fake_driver_driveby(t.action == "driveby:left");
-        else if (t.action == "aim")
-            fake_aim(4.0, false);
-        else if (t.action == "fire")
-            fake_aim(3.0, true);
-        else if (t.action == "enter" || t.action == "exit" || t.action == "drive" || t.action == "crash" ||
-                 t.action == "push" || t.action == "modshop")
-            fake_vehicle_action(t.action.c_str());
-        else if (t.action == "tap:passenger")
-            tap_seat();
-        else if (t.action.compare(0, 4, "dlg:") == 0)
-            answer_dialog(t.action.substr(4));
-        else if (t.action.compare(0, 6, "click:") == 0)
-            click_player(t.action.substr(6));
-        else if (t.action.compare(0, 6, "tdtap:") == 0)
-        {
-            td_touch(0, t.action.substr(6));
-            td_touch(2, t.action.substr(6));
-        }
-        else if (t.action.compare(0, 7, "tddown:") == 0)
-            td_touch(0, t.action.substr(7));
-        else if (t.action.compare(0, 7, "tdmove:") == 0)
-            td_touch(1, t.action.substr(7));
-        else if (t.action.compare(0, 5, "tdup:") == 0)
-            td_touch(2, t.action.substr(5));
-        else if (t.action == "esc")
-        {
-            record("BOT td_cancel (ESC key in the key panel)");
-            mc_ui_receive("td_cancel", "[]");
-        }
-        else if (t.action.compare(0, 5, "pick:") == 0)
-            tap_object(t.action.substr(5));
-        else if (t.action == "soesc")
-        {
-            record("BOT so_cancel (ESC key in the key panel)");
-            mc_ui_receive("so_cancel", "[]");
-        }
-        else if (t.action.compare(0, 5, "drag:") == 0)
-            drag_handle(t.action.substr(5));
-        else if (t.action.compare(0, 9, "mapclick:") == 0)
-        {
-            float x = 0.0f, y = 0.0f;
-            sscanf(t.action.c_str() + 9, "%f:%f", &x, &y);
-            record("BOT waypoint on the pause map at " + t.action.substr(9));
-            mcsamp::map_clicked(x, y);
-        }
-        else if (t.action.compare(0, 5, "talk:") == 0)
-            hold_voice_key(t.action.substr(5));
-        else if (t.action.compare(0, 7, "button:") == 0)
-            touch_talk_button(t.action.substr(7));
-        else if (t.action.compare(0, 12, "voicedevice:") == 0)
-            fake_voice_device(t.action[12] == '1');
-        else if (t.action == "menu:1" || t.action == "menu:0")
-            fake_menu(t.action == "menu:1");
-        else if (t.action.compare(0, 5, "type:") == 0)
-            type_chat(t.action.substr(5));
-        else if (t.action.compare(0, 6, "pause:") == 0)
-            PausedUntil = seconds() + std::atof(t.action.c_str() + 6);
-        else if (t.action.compare(0, 6, "radio:") == 0)
-            fake_radio_volume((float)std::atof(t.action.c_str() + 6) / 100.0f);
-        else if (t.action.compare(0, 3, "oe:") == 0)
-        {
-            static const char *const Buttons[] = {"cancel", "move", "rotate", "scale", "save"};
-            for (int i = 0; i < 5; i++)
-                if (t.action.substr(3) == Buttons[i])
-                {
-                    record("BOT oe_btn [" + std::to_string(i) + "] (" + Buttons[i] + ")");
-                    mc_ui_receive("oe_btn", ("[" + std::to_string(i) + "]").c_str());
-                }
-        }
+        run_action(t.action);
     }
 }
 
@@ -938,6 +987,13 @@ extern "C" int mc_samp_platform_set_fps(int limit, int *paced)
     return 60;
 }
 
+#ifndef _WIN32  // samp_bot.exe: fon Windows sebenar
+extern "C" void *mc_samp_platform_system_font(const char *, int, size_t *, int *, char *, size_t)  // telefon
+{
+    return nullptr;
+}
+#endif
+
 // fail bundle app = source/ui/<path> dalam repo (CI jalan dari akar repo); client ujian tak lukis nametag
 extern "C" void *mc_samp_platform_load_asset(const char *path, size_t *size)
 {
@@ -1023,7 +1079,7 @@ int main(int argc, char **argv)
         mc_samp_server(argv[1], atoi(argv[2]), "", "0.3.7");
     mc_ui_receive("ready", "[]");  // macam mcui baru dimuat
 
-    bool board_opened = false, use_bot = false;
+    bool board_opened = false, use_bot = false, directed = false;
     for (int i = 5; i < argc; i++)
     {
         use_bot = use_bot || !strcmp(argv[i], "bot") || !strcmp(argv[i], "bot_spawn");
@@ -1034,6 +1090,11 @@ int main(int argc, char **argv)
             ChatPlan.push_back(std::string("\t") + (argv[i] + 5));
         if (!strcmp(argv[i], "walk"))
             fake_walk(true);
+        if (!strcmp(argv[i], "stdin"))
+        {
+            directed = true;
+            std::thread(read_orders).detach();
+        }
         if (!strncmp(argv[i], "on:", 3))
             add_trigger(argv[i] + 3);
     }
@@ -1082,7 +1143,7 @@ int main(int argc, char **argv)
     int failed = 0;
     for (int i = 5; i < argc; i++)
     {
-        if (!strcmp(argv[i], "bot") || !strcmp(argv[i], "bot_spawn") || !strcmp(argv[i], "walk") ||
+        if (!strcmp(argv[i], "bot") || !strcmp(argv[i], "bot_spawn") || !strcmp(argv[i], "walk") || !strcmp(argv[i], "stdin") ||
             !strncmp(argv[i], "say:", 4) || !strncmp(argv[i], "cmd:", 4) || !strncmp(argv[i], "wait:", 5) ||
             !strncmp(argv[i], "on:", 3) || !strncmp(argv[i], "cfg:", 4) || !strncmp(argv[i], "mic:", 4) ||
             !strncmp(argv[i], "micask:", 7))
@@ -1092,5 +1153,8 @@ int main(int argc, char **argv)
         failed += ok ? 0 : 1;
     }
     printf("%s: %d checks failed\n", argv[3], failed);
+    fflush(stdout);
+    if (directed)
+        std::_Exit(failed ? 1 : 0);  // thread read_orders masih menunggu di stdin: exit() biasa menunggu dia selama-lamanya
     return failed ? 1 : 0;
 }

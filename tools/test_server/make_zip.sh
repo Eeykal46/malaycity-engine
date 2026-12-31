@@ -2,6 +2,7 @@
 # bash, tools/test_server/make_zip.sh, Linux: bina MALAYCITY_test_server.zip untuk Windows (START.bat satu klik): open.mp + SampVoice Plus rasmi
 # (sha256 disemak) + mc_test + mc_voice + mc_keys + mc_server (/menu, bot MC_Walker).
 #   tools/test_server/make_zip.sh <folder kerja baru>     -> <folder>/MALAYCITY_test_server.zip
+# dan <folder>/phase_scripts/ (mc_test + mc_keys untuk ujian S1-S20 dalam game sebenar, tools/pc/final.py: radio di mesin yang sama, bukan internet)
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 mkdir "$1" && cd "$1"
@@ -35,6 +36,9 @@ compile mc_test gamemodes -d3 MC_OPENMP=1 MC_PUBLIC_RADIO=1
 compile mc_voice filterscripts MC_SIDE_SCRIPT=1
 compile mc_server filterscripts
 compile mc_keys filterscripts
+mkdir phase_scripts
+compile mc_test ../../phase_scripts -d3 MC_OPENMP=1
+cp $S/filterscripts/mc_keys.amx phase_scripts/
 for r in walk show aim drive surf arms para low; do
   python3 "$repo/source/samp/test/npc/make_rec.py" "$S/npcmodes/recordings/mc_$r.rec" $r
 done

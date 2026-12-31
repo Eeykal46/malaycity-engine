@@ -39,11 +39,12 @@ struct LoadedFont
 {
     bool tried = false, ok = false;
     bool symbol = false;  // cmap simbol Microsoft (3, 0) sahaja: aksara di U+F000 + bait (macam GDI)
+    bool exact = true;    // false = fon lain yang Windows guna bila nama yang diminta tak dipasang
     std::vector<uint8_t> data;
     stbtt_fontinfo info;
     std::string name;  // untuk log
 };
-std::map<std::string, std::unique_ptr<LoadedFont>> Fonts;  // "asset:<laluan>" / "data:<laluan>"
+std::map<std::string, std::unique_ptr<LoadedFont>> Fonts;  // "asset:<laluan>" / "data:<laluan>" / "windows:<nama>|<b atau r>"
 
 enum Family
 {
@@ -183,24 +184,21 @@ void *read_data(const char *relative, size_t *size)
     return buf;
 }
 
-// Muat sekali (berjaya atau tidak, tak dicuba lagi dalam sesi). data_folder = folder data user, lain = aset app.
-LoadedFont *load_font(bool data_folder, const std::string &relative)
+// Setiap fon dimuat sekali (berjaya atau tidak, tak dicuba lagi dalam sesi)
+LoadedFont &font_slot(const std::string &key)
 {
-    std::unique_ptr<LoadedFont> &slot = Fonts[(data_folder ? "data:" : "asset:") + relative];
+    std::unique_ptr<LoadedFont> &slot = Fonts[key];
     if (!slot)
         slot.reset(new LoadedFont());
-    LoadedFont &f = *slot;
-    if (f.tried)
-        return f.ok ? &f : nullptr;
-    f.tried = true;
-    size_t size = 0;
-    void *bytes = data_folder ? read_data(relative.c_str(), &size) : mc_samp_platform_load_asset(relative.c_str(), &size);
-    if (!bytes)
-        return nullptr;  // tiada fail: biasa untuk fon data (tak dilog di sini)
+    return *slot;
+}
+
+// bytes = seluruh fail (penimbal malloc, diambil alih), start = tempat fon ni di dalamnya
+LoadedFont *read_font(LoadedFont &f, void *bytes, size_t size, int start)
+{
     f.data.assign((const uint8_t *)bytes, (const uint8_t *)bytes + size);
     free(bytes);
-    f.name = (data_folder ? "data " : "") + relative;
-    const int offset = f.data.size() >= 12 ? stbtt_GetFontOffsetForIndex(f.data.data(), 0) : -1;
+    const int offset = start >= 0 && f.data.size() >= (size_t)start + 12 ? start : -1;
     if (offset < 0)
     {
         mc_samp_log("material text: %s is not a TrueType font (%u bytes), ignored", f.name.c_str(), (unsigned)size);
@@ -223,13 +221,46 @@ LoadedFont *load_font(bool data_folder, const std::string &relative)
     return &f;
 }
 
+// data_folder = folder data user, lain = aset app
+LoadedFont *load_font(bool data_folder, const std::string &relative)
+{
+    LoadedFont &f = font_slot((data_folder ? "data:" : "asset:") + relative);
+    if (f.tried)
+        return f.ok ? &f : nullptr;
+    f.tried = true;
+    size_t size = 0;
+    void *bytes = data_folder ? read_data(relative.c_str(), &size) : mc_samp_platform_load_asset(relative.c_str(), &size);
+    if (!bytes)
+        return nullptr;  // tiada fail: biasa untuk fon data (tak dilog di sini)
+    f.name = (data_folder ? "data " : "") + relative;
+    return read_font(f, bytes, size, size >= 12 ? stbtt_GetFontOffsetForIndex((const uint8_t *)bytes, 0) : -1);
+}
+
+// PC: fon yang Windows pilih untuk nama ni, sama dengan SA-MP PC. Telefon: tiada
+LoadedFont *load_windows_font(const std::string &face, bool bold)
+{
+    LoadedFont &f = font_slot("windows:" + face + (bold ? "|b" : "|r"));
+    if (f.tried)
+        return f.ok ? &f : nullptr;
+    f.tried = true;
+    size_t size = 0;
+    int start = 0;
+    char chosen[64] = "";
+    void *bytes = mc_samp_platform_system_font(face.c_str(), bold, &size, &start, chosen, sizeof(chosen));
+    if (!bytes)
+        return nullptr;
+    f.name = std::string("Windows ") + chosen;
+    f.exact = lower_trim(chosen) == face;
+    return read_font(f, bytes, size, start);
+}
+
 struct Choice
 {
     LoadedFont *font = nullptr;  // null = tiada glyph (fon simbol tiada di telefon / fon app hilang)
     bool symbol_missing = false;
 };
 
-// Pilih fon: fail Windows dalam folder data SAMP/fonts/ dulu (macam PC), lepas tu Liberation dalam app.
+// Pilih fon: fon Windows (PC), lepas tu fail Windows dalam folder data SAMP/fonts/, lepas tu Liberation dalam app.
 Choice choose_font(const std::string &face_in, bool bold)
 {
     const std::string face = lower_trim(face_in);
@@ -237,9 +268,14 @@ Choice choose_font(const std::string &face_in, bool bold)
     for (const WindowsFont &w : WindowsFonts)
         if (face == w.face)
             known = &w;
+    // Liberation dibuat dengan lebar huruf yang sama
+    const bool same = face == "arial" || face == "times new roman" || face == "times" || face == "courier new" || face == "courier";
     Choice c;
     std::string why;
-    if (known)
+    LoadedFont *installed = load_windows_font(face, bold);
+    if (installed && installed->exact)
+        c.font = installed;
+    else if (known)
     {
         if (bold && known->bold)
         {
@@ -263,12 +299,17 @@ Choice choose_font(const std::string &face_in, bool bold)
     else if (!face.empty() && face.size() < 48)
         c.font = load_font(true, "SAMP/fonts/" + face + ".ttf");  // fon lain: nama fon huruf kecil + .ttf
     if (c.font)
-        why = "file in the data folder";
+        why = c.font == installed ? "installed in Windows" : "file in the data folder";
     else if (known && (known->family == Symbol || known->family == Weapon))
     {
         c.symbol_missing = true;
         why = std::string("symbol font, put ") + (known->family == Weapon ? "gtaweap3.ttf" : known->regular) +
               " in SAMP/fonts/ of the data folder to draw it; only the background is drawn";
+    }
+    else if (installed && !same)
+    {
+        c.font = installed;
+        why = "not installed, what Windows uses instead";
     }
     else
     {
@@ -279,8 +320,6 @@ Choice choose_font(const std::string &face_in, bool bold)
             c.font = load_font(false, Liberation[Sans][use_bold ? 1 : 0]);
         if (!c.font)
             c.font = load_font(false, Liberation[Sans][1]);  // fon nametag S3, sentiasa ada
-        const bool same = known && (face == "arial" || face == "times new roman" || face == "times" ||
-                                    face == "courier new" || face == "courier");
         why = !c.font ? "no font file in the app"
               : same  ? "same letter widths as the Windows font"
               : known ? (known->heavy ? "nearest Liberation font, bold for a heavy font" : "nearest Liberation font")

@@ -87,6 +87,11 @@ extern "C" void *mc_samp_platform_load_asset(const char *path, size_t *size)
     return buf;
 }
 
+extern "C" void *mc_samp_platform_system_font(const char *, int, size_t *, int *, char *, size_t)  // telefon
+{
+    return nullptr;
+}
+
 extern "C" int mc_samp_platform_data_path(const char *relative, char *out, size_t size)
 {
     return snprintf(out, size, "%s/%s", DataFolder.c_str(), relative) < (int)size;

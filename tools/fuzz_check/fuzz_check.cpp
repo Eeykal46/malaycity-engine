@@ -309,6 +309,11 @@ extern "C" int mc_samp_platform_set_fps(int limit, int *paced)
     return 60;
 }
 
+extern "C" void *mc_samp_platform_system_font(const char *, int, size_t *, int *, char *, size_t)  // telefon
+{
+    return nullptr;
+}
+
 extern "C" void *mc_samp_platform_load_asset(const char *path, size_t *size)
 {
     const std::string full = std::string("source/ui/") + (path ? path : "");

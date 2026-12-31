@@ -20,8 +20,15 @@ on:
         description: "Leave out big files with these words in their path (comma separated). Empty = everything, like a player"
         default: ""
       parts:
-        description: "offline, ui, samp, pcway, options, screen, scenes, gpu"
+        description: "offline, ui, samp, pcway, options, screen, scenes, gpu; the final test: phases, connect, two, voice, tour"
         default: "offline,ui,samp,screen"
+      installed:
+        description: "Install the app with MALAYCITY_Setup.exe from the hosting folder of that run, like a player (x64 only)"
+        type: boolean
+        default: false
+      phases:
+        description: "Only these SA-MP tests in the part phases (s3 s4 ...). Empty = all, about 50 minutes"
+        default: ""
 
 permissions:
   contents: read
@@ -31,7 +38,7 @@ jobs:
   windows:
     name: Full game on Windows, ${{ inputs.cpu }}
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 200
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -60,6 +67,15 @@ jobs:
           pattern: MALAYCITY-pc-${{ inputs.cpu }}*
           path: app
 
+      - name: The hosting folder and the installer of the same run
+        if: inputs.installed
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+          name: MALAYCITY-pc-hosting
+          path: hosting
+
       - name: Test programs of the same run (kept for 3 days)
         uses: actions/download-artifact@v4
         with:
@@ -73,6 +89,7 @@ jobs:
         run: |
           run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test_server.yml/runs?per_page=1&status=success" --jq '.workflow_runs[0].id')
           gh run download "$run" -n MALAYCITY_test_server -D server_zip
+          gh run download "$run" -n phase_scripts -D phase_scripts
           7z x -y -oserver server_zip/MALAYCITY_test_server.zip > /dev/null
           ls server/MALAYCITY_test_server/Server
 
@@ -80,10 +97,13 @@ jobs:
         env:
           SKIP: ${{ inputs.skip }}
           PARTS: ${{ inputs.parts }}
+          PHASES: ${{ inputs.phases }}
+          HOSTING: ${{ inputs.installed && 'hosting' || '' }}
         shell: bash
         run: |
           python -m pip install --quiet --disable-pip-version-check pillow
-          python -I tools/pc/drive.py app/MALAYCITY-pc-${{ inputs.cpu }}/MALAYCITY pictures --skip "$SKIP" --parts "$PARTS" --server server/MALAYCITY_test_server --gpu tests/d3d11.dll
+          python -I tools/pc/drive.py app/MALAYCITY-pc-${{ inputs.cpu }}/MALAYCITY pictures --skip "$SKIP" --parts "$PARTS" --phases "$PHASES" \
+            --hosting "$HOSTING" --server server/MALAYCITY_test_server --scripts phase_scripts --bot tests/samp_bot.exe --gpu tests/d3d11.dll
 
       # setiap alamat dalam laporan crash, game beku dan bahagi dengan sifar: fungsi + fail:baris
       - name: Addresses in the logs

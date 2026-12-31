@@ -194,6 +194,8 @@ struct KeyEdges
     bool drive_by = false;   // H / CAPS LOCK dalam kenderaan: penumpang mula / henti menembak
 };
 void key_edges(KeyEdges &p);
+// "~k~~PED_FIREWEAPON~" dalam teks server: nama kekunci pemain, macam SA-MP PC. NULL = telefon, gamepad, atau kawalan tanpa kekunci
+const char *control_key(const char *control);
 // Menu server (S18b) dengan papan kekunci PC dan gamepad, macam menu skrip GTA PC: sekali setiap frame selagi menu nampak. Kekunci
 // yang sudah ditekan sebelum menu keluar tak dikira.
 struct MenuKeys

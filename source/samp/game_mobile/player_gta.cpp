@@ -667,12 +667,17 @@ bool local_weapons(WeaponSlots &w)
     return true;
 }
 
-// telefon: sasaran kunci (lock-on). Client R5 PC: sasaran tetikus orang ketiga, tiada di telefon.
+// Skrin sentuh dan gamepad: sasaran kunci (lock-on). Papan kekunci dan tetikus tak mengunci: orang di bawah penyasar, medan yang sama client
+// R5 PC baca (CPlayerPed + 0x79C). GTA mengiranya semasa membidik sahaja dan mengingatnya 1 saat.
 static const CPed *target_ped()
 {
     CPlayerPed *p = ped();
-    CEntity *t = p ? p->GetWeaponLockOnTarget() : NULL;
-    return t && t->GetIsTypePed() ? (const CPed *)t : NULL;
+    if (!p)
+        return NULL;
+    CEntity *t = p->GetWeaponLockOnTarget();
+    if (!t)
+        return p->m_pMouseLockOnRecruitPed;
+    return t->GetIsTypePed() ? (const CPed *)t : NULL;
 }
 
 int32_t local_target()

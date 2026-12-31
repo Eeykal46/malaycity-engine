@@ -354,6 +354,11 @@ extern "C" int mc_samp_platform_set_fps(int, int *paced)
     return 0;
 }
 
+extern "C" void *mc_samp_platform_system_font(const char *, int, size_t *, int *, char *, size_t)  // telefon
+{
+    return nullptr;
+}
+
 extern "C" void *mc_samp_platform_load_asset(const char *path, size_t *size)
 {
     std::vector<uint8_t> data;

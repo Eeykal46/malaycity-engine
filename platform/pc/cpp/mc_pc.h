@@ -53,6 +53,7 @@ int mc_pc_key_meaning_vk(int vk);        // sama, kod kekunci maya Windows (voic
 int mc_pc_key_vk(int input);             // kod kekunci maya Windows, 0 = tetikus
 int mc_pc_key_windows(int input);        // kod imbasan Windows (0x100 = kekunci lanjutan), 0 = tetikus
 const char *mc_pc_key_label(int input);  // "W", "MOUSE 4", ...
+const char *mc_pc_control_key(const char *control);  // kekunci pemain untuk kawalan GTA ("PED_FIREWEAPON"), NULL = tiada (source/controls/pc_keys.cpp)
 
 // --- mc_pc_ui.cpp ---
 

@@ -2,7 +2,7 @@
 """Python 3 + Pillow, tools/pc/drive.py, Windows (CI: pc_screens.yml): main malaycity.exe sebenar dengan data game, macam pemain.
 
     python -I tools/pc/drive.py <folder MALAYCITY> <folder gambar> [--skip SPC_,cuts.img] [--parts offline,ui,samp,pcway,options,screen,gpu] [--server <folder MALAYCITY_test_server>]
-                              [--gpu <d3d11.dll ujian>]
+                              [--gpu <d3d11.dll ujian>] [--scripts <mc_test.amx, mc_keys.amx>] [--bot <samp_bot.exe>] [--phases "s6 s9b"] [--hosting <folder>]
 
 Muat turun data dengan malaycity.exe --download, kemudian tekan papan kekunci dan tetikus sebenar (SendInput) dalam tetingkap game:
   offline  GTA tanpa server: menu utama, Start Game, langkau cutscene, jalan, lompat, pandang dengan tetikus, menu jeda, tutup
@@ -13,6 +13,14 @@ Muat turun data dengan malaycity.exe --download, kemudian tekan papan kekunci da
            tetingkap ditarik, saiz paling kecil, monitor lebar
   screen   seluruh skrin (tanpa --window)
   scenes   gambar 1920 x 1080 tanpa UI di beberapa tempat (perlu --server): latar untuk demo UI, bukan ujian
+Ujian akhir (fasa P7, tools/pc/final.py; perlu --server, --scripts dan --bot):
+  phases   /s3 sampai /s20 dengan kekunci dan tetikus sebenar, semakan yang sama dengan client ujian telefon (tools/pc/phases.py)
+  connect  masuk, pilih kelas, urutan /s2, server mula semula (gmx), PC tidur
+  two      dua malaycity.exe serentak: nampak satu sama lain, satu kereta, tembak, chat
+  voice    dua malaycity.exe lagi, voice chat lewat SampVoice sebenar: A bercakap (nada 440 Hz), B mendengar (arah, jauh, saluran, dibisukan)
+  tour     keliling San Andreas: memori, gambar beku, tekstur
+--hosting = folder yang dimuat naik ke hosting (artifact MALAYCITY-pc-hosting): app dipasang dengan MALAYCITY_Setup.exe dari situ macam pemain, dan yang
+dipasang itulah yang diuji, bukan <folder MALAYCITY>.
 --skip = nama fail besar yang tak dimuat turun (ujian awal; GTA tahan bila fail suara dan cutscene tiada). Setiap langkah: baris PASS / FAIL,
 gambar kecil dalam log (PICTURE nama base64), dan log game di hujung, sebab artifact tak selalu boleh dimuat turun.
 Data game tak pernah masuk cache atau artifact GitHub (hak cipta Rockstar). Alamat dan kata laluan server dalam manifest tak pernah dicetak.
@@ -34,7 +42,7 @@ import time
 import types
 import urllib.request
 
-from PIL import Image, ImageChops, ImageGrab
+from PIL import Image, ImageChops, ImageDraw, ImageGrab
 
 APP, PICTURES = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve()
 MANIFEST = "https://malaycity.com/mobile/manifest.php"
@@ -155,15 +163,35 @@ def look(dx, dy, steps=20):
 
 # ---- game
 
+class Growing:
+    """Fail log yang sedang ditulis program lain. Hanya bahagian baru dibaca setiap kali: log satu ujian penuh beberapa MB."""
+
+    def __init__(self, path, encoding):
+        self.path, self.encoding, self.text, self.at = path, encoding, "", 0
+
+    def read(self):
+        try:
+            with open(self.path, "rb") as f:
+                f.seek(self.at)
+                new = f.read()
+        except OSError:
+            return self.text
+        whole = new.rfind(b"\n") + 1  # baris terakhir mungkin belum habis ditulis: dibaca semula nanti
+        self.text += new[:whole].decode(self.encoding, "replace").replace("\r\n", "\n")
+        self.at += whole
+        return self.text + new[whole:].decode(self.encoding, "replace")
+
+
 class Game:
     kind = "SDL_app"  # jenis tetingkap (nama kelas Windows)
 
-    def __init__(self, *options, data):
+    def __init__(self, *options, data, env=None):
         self.data, self.window = data, None
         (data / "log.txt").unlink(missing_ok=True)  # log run lepas dah dicetak; tanpa ni barisnya terbaca sebagai run ni
+        self.lines = Growing(data / "log.txt", "utf-8")
         say("starting: malaycity.exe " + " ".join(options))
         self.process = subprocess.Popen([str(APP / "malaycity.exe"), "--no-dialogs", *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                        cwd=APP)
+                                        cwd=APP, env={**os.environ, **(env or {})})
         self.output = b""
         threading.Thread(target=self.read_output, daemon=True).start()
 
@@ -175,6 +203,8 @@ class Game:
         return self.process.poll() is None
 
     def log(self, name="log.txt"):
+        if name == "log.txt":
+            return self.lines.read()
         try:
             return (self.data / name).read_text(encoding="utf-8", errors="replace")
         except OSError:
@@ -233,13 +263,13 @@ class Game:
             say("the game window could not get the keyboard focus")
         return good
 
-    def point(self, x, y):
+    def point(self, x, y, pause=0.2):
         """Penunjuk ke satu piksel tetingkap, dengan gerakan sebenar."""
         a = self.area()
         user32.SetCursorPos(a[0] + round(x), a[1] + round(y))
         look(1, 0, 1)
         look(-1, 0, 1)
-        time.sleep(0.2)
+        time.sleep(pause)
 
     def click_at(self, x, y):
         self.point(x, y)
@@ -271,20 +301,21 @@ class Game:
         time.sleep(0.12)
         mouse_button(4)
 
-    def picture(self, name, width=640):
+    def grab(self):
         a = self.area()
-        if not a:
+        try:
+            return ImageGrab.grab(a, all_screens=True).convert("RGB") if a else None
+        except OSError as e:
+            say(f"no picture: {e}")
+            return None
+
+    def picture(self, name, width=640):
+        image = self.grab()
+        if not image:
             say(f"no window for the picture {name}")
             return None
-        try:
-            image = ImageGrab.grab(a, all_screens=True).convert("RGB")
-        except OSError as e:
-            say(f"picture {name} failed: {e}")
-            return None
         image.save(PICTURES / f"{name}.png")
-        out = io.BytesIO()
-        image.resize((width, round(image.height * width / image.width)), Image.LANCZOS).save(out, "JPEG", quality=60)
-        print(f"PICTURE {name} {base64.b64encode(out.getvalue()).decode()}", flush=True)
+        show(name, image.resize((width, round(image.height * width / image.width)), Image.LANCZOS), 60)
         return image
 
     def place(self):
@@ -373,6 +404,28 @@ class Launcher(Game):
         return wait(self.find_window, 30, 0.2)
 
 
+def show(name, image, quality):
+    """Gambar ke dalam log: artifact tak selalu boleh dimuat turun."""
+    out = io.BytesIO()
+    image.save(out, "JPEG", quality=quality)
+    print(f"PICTURE {name} {base64.b64encode(out.getvalue()).decode()}", flush=True)
+
+
+def sheet(name, pictures, width=320, columns=4):
+    """Satu lembaran: [(teks, gambar)] kecil bersebelahan."""
+    if not pictures:
+        return
+    small = [(text, i.resize((width, round(i.height * width / i.width)), Image.LANCZOS)) for text, i in pictures]
+    high = max(i.height for _, i in small) + 14
+    out = Image.new("RGB", (width * min(columns, len(small)), high * -(-len(small) // columns)), "black")
+    draw = ImageDraw.Draw(out)
+    for n, (text, i) in enumerate(small):
+        x, y = n % columns * width, n // columns * high
+        draw.text((x + 4, y + 1), text, fill="white")
+        out.paste(i, (x, y + 14))
+    show("sheet_" + name, out, 55)
+
+
 def changed(before, after):
     """Purata beza dua gambar (0-255): kamera diam < 10, pemain berjalan atau kamera berpusing jauh lebih."""
     if not before or not after:
@@ -384,6 +437,20 @@ def changed(before, after):
 def bright(image):
     small = image.convert("L").resize((64, 36), Image.BILINEAR).tobytes()
     return sum(small) / len(small)
+
+
+# ---- pemasang
+
+def install(folder):
+    """MALAYCITY_Setup.exe dengan pc_app yang sama dengan yang akan duduk di hosting. Pulang folder app yang dipasang."""
+    from fake_hosting import Hosting
+    hosting = Hosting(folder)
+    done = subprocess.run([str(folder / "MALAYCITY_Setup.exe"), "--silent", "--versions", f"{hosting.url}/pc_app/version.json"], timeout=900)
+    log = pathlib.Path(os.environ["TEMP"]) / "MALAYCITY_Setup.log"
+    print(log.read_text(encoding="utf-8", errors="replace") if log.is_file() else "no log of the installer", flush=True)
+    home = pathlib.Path(os.environ["LOCALAPPDATA"]) / "Programs" / "MALAYCITY"
+    check(done.returncode == 0 and (home / "malaycity.exe").is_file(), "MALAYCITY_Setup.exe installs the app", f"exit code {done.returncode}")
+    return home
 
 
 # ---- data
@@ -561,36 +628,38 @@ def screen(data):
 
 
 class Server:
-    """open.mp dari zip server ujian (tools/test_server). Lognya = apa yang pemain lain dan skrip server nampak."""
-    def __init__(self):
-        folder = pathlib.Path(option("--server")).resolve() / "Server"
-        self.file = PICTURES / "server.log"
+    """open.mp dari zip server ujian (tools/test_server). Lognya = apa yang pemain lain dan skrip server nampak. player = siapa yang diarah."""
+    def __init__(self, folder=None, player="Pc_Test"):
+        folder = folder or pathlib.Path(option("--server")).resolve() / "Server"
+        self.file, self.player = PICTURES / "server.log", player
         self.orders = folder / "scriptfiles" / "mc_keys.txt"
+        self.orders.unlink(missing_ok=True)
         out = open(self.file, "wb")
         self.process = subprocess.Popen([str(folder / "omp-server.exe")], cwd=folder, stdin=subprocess.DEVNULL, stdout=out, stderr=out)
+        self.lines = Growing(self.file, "cp1252")
 
     def log(self):
-        return self.file.read_text(encoding="cp1252", errors="replace")
+        return self.lines.read()
 
     def says(self, text, seconds, after=0):
-        return wait(lambda: text in self.log()[after:], seconds)
+        return wait(lambda: text in self.log()[after:], seconds, 0.1)
 
-    def order(self, words, answer, seconds=12):
-        """Arahan mc_keys.pwn untuk pemain ujian (satu fail, skrip memadamnya selepas dibaca); tunggu jawapannya dalam log."""
+    def order(self, words, answer, seconds=12, name=None):
+        """Arahan mc_keys.pwn untuk seorang pemain (satu fail, skrip memadamnya selepas dibaca); tunggu jawapannya dalam log."""
         at = len(self.log())
         wait(lambda: not self.orders.exists(), 5, 0.05)
         whole = self.orders.with_suffix(".new")
-        whole.write_text("Pc_Test " + words, encoding="cp1252")
+        whole.write_text(f"{name or self.player} {words}", encoding="cp1252")
         whole.replace(self.orders)
         return self.says(answer, seconds, at)
 
-    def where(self):
+    def where(self, name=None):
         """Tempat, laju dan keadaan pemain di server; {} = tiada jawapan."""
-        at = len(self.log())
-        if not self.order("where", "] Pc_Test at ", 5) and not self.order("where", "] Pc_Test at ", 5):
+        at, name = len(self.log()), name or self.player
+        if not self.order("where", f"] {name} at ", 5, name) and not self.order("where", f"] {name} at ", 5, name):
             return {}
         names = "x y z angle speed state vehicle seat health weapon ammo action".split()
-        line = re.search(r"Pc_Test at (\S+) (\S+) " + " ".join((r"(\S+)" if n == "z" else n + r" (\S+)") for n in names[2:]), self.log()[at:])
+        line = re.search(re.escape(name) + r" at (\S+) (\S+) " + " ".join((r"(\S+)" if n == "z" else n + r" (\S+)") for n in names[2:]), self.log()[at:])
         return dict(zip(names, (float(v) for v in line.groups()))) if line else {}
 
 
@@ -1637,16 +1706,26 @@ def controls(game, server):
 
 
 def main():
+    global APP
     ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # log game: chat dan nama bukan ASCII
     PICTURES.mkdir(parents=True, exist_ok=True)
-    data = APP / "data"
     say(f"screen {user32.GetSystemMetrics(0)}x{user32.GetSystemMetrics(1)}")
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    sys.dont_write_bytecode = True
+    if option("--hosting"):
+        APP = install(pathlib.Path(option("--hosting")).resolve())
+    data = APP / "data"
+    import final
+    here = sys.modules[__name__]
+    parts = {"offline": offline, "ui": ui, "samp": samp, "screen": screen, "scenes": scenes, "pcway": pc_way, "options": options, "gpu": gpu}
+    parts.update({name: (lambda data, run=run: run(here, data)) for name, run in final.PARTS.items()})
     if download(data):
         for part in option("--parts", "offline,ui,samp,screen").split(","):
             say(f"---------------- {part}")
             (APP / "malaycity.ini").unlink(missing_ok=True)
             try:
-                {"offline": offline, "ui": ui, "samp": samp, "screen": screen, "scenes": scenes, "pcway": pc_way, "options": options, "gpu": gpu}[part](data)
+                parts[part](data)
             except Exception as e:  # bahagian seterusnya tetap diuji: data 2 GB dah dimuat turun
                 import traceback
                 traceback.print_exc()

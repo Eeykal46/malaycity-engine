@@ -7,6 +7,7 @@
 #include <SDL_scancode.h>
 
 #include <algorithm>
+#include <cstring>
 #include <set>
 #include <vector>
 
@@ -84,6 +85,53 @@ struct Action
 const Action Actions[] = {{"forward", "KeyW"}, {"backward", "KeyS"}, {"left", "KeyA"},      {"right", "KeyD"}, {"sprint", "Space"},
                           {"jump", "ShiftLeft"}, {"crouch", "KeyC"}, {"aim", "Mouse2"},     {"fire", "Mouse0"}, {"enter", "KeyF"},
                           {"passenger", "KeyG"}, {"lookback", "Mouse1"}, {"chat", "KeyT"}, {"list", "Tab"},   {"voice", "KeyB"}};
+
+// Kawalan GTA dalam teks server ("Press ~k~~PED_FIREWEAPON~"): kekunci asalnya. SA-MP PC menulis nama kekunci pemain
+const Action Controls[] = {
+    {"PED_FIREWEAPON", "Mouse0"},
+    {"PED_FIREWEAPON_ALT", "ControlLeft"},
+    {"PED_LOCK_TARGET", "Mouse2"},
+    {"PED_CYCLE_WEAPON_LEFT", "KeyQ"},
+    {"PED_CYCLE_WEAPON_RIGHT", "KeyE"},
+    {"PED_JUMPING", "ShiftLeft"},
+    {"PED_SPRINT", "Space"},
+    {"PED_DUCK", "KeyC"},
+    {"PED_ANSWER_PHONE", "Tab"},
+    {"PED_LOOKBEHIND", "Mouse1"},
+    {"SNEAK_ABOUT", "AltLeft"},
+    {"GO_FORWARD", "KeyW"},
+    {"GO_BACK", "KeyS"},
+    {"GO_LEFT", "KeyA"},
+    {"GO_RIGHT", "KeyD"},
+    {"CONVERSATION_YES", "KeyY"},
+    {"CONVERSATION_NO", "KeyN"},
+    {"GROUP_CONTROL_FWD", "KeyG"},
+    {"GROUP_CONTROL_BWD", "KeyH"},
+    {"CAMERA_CHANGE_VIEW_ALL_SITUATIONS", "KeyV"},
+    {"VEHICLE_ENTER_EXIT", "KeyF"},
+    {"VEHICLE_FIREWEAPON", "Mouse0"},
+    {"VEHICLE_FIREWEAPON_ALT", "ControlLeft"},
+    {"VEHICLE_ACCELERATE", "KeyW"},
+    {"VEHICLE_BRAKE", "KeyS"},
+    {"VEHICLE_HANDBRAKE", "Space"},
+    {"VEHICLE_HORN", "KeyH"},
+    {"VEHICLE_STEERLEFT", "KeyA"},
+    {"VEHICLE_STEERRIGHT", "KeyD"},
+    {"VEHICLE_STEERUP", "ArrowUp"},
+    {"VEHICLE_STEERDOWN", "ArrowDown"},
+    {"VEHICLE_LOOKLEFT", "KeyQ"},
+    {"VEHICLE_LOOKRIGHT", "KeyE"},
+    {"VEHICLE_LOOKBEHIND", "Mouse1"},
+    {"VEHICLE_MOUSELOOK", "Mouse2"},
+    {"VEHICLE_RADIO_STATION_UP", "Digit4"},
+    {"VEHICLE_RADIO_STATION_DOWN", "KeyR"},
+    {"VEHICLE_TURRETLEFT", "Numpad4"},
+    {"VEHICLE_TURRETRIGHT", "Numpad6"},
+    {"VEHICLE_TURRETUP", "Numpad8"},
+    {"VEHICLE_TURRETDOWN", "Numpad2"},
+    {"TOGGLE_SUBMISSIONS", "Digit2"},
+    {"VEHICLE_SUBMISSIONS", "Digit2"},
+};
 
 int find_code(const std::string &code)
 {
@@ -234,4 +282,12 @@ extern "C" const char *mc_pc_key_label(int input)
 {
     const int i = find_id(input);
     return i < 0 ? "" : Inputs[i].name;
+}
+
+extern "C" const char *mc_pc_control_key(const char *control)
+{
+    for (const Action &c : Controls)
+        if (!std::strcmp(control, c.name))
+            return Inputs[source(find_code(c.usual))].name;
+    return nullptr;
 }

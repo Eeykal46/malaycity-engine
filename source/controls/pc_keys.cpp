@@ -10,6 +10,8 @@
 #include "Code/skeleton/skeleton.h"
 #include "OSWrapper/OS_BASE/LIB/LIBInput.h"
 
+extern "C" const char *mc_pc_control_key(const char *control);  // platform/pc/cpp/key_bindings.cpp
+
 namespace
 {
 constexpr int NoKey = KK_MAX, NoButton = -1, Negative = 1;
@@ -135,6 +137,11 @@ bool mc_pc_hides_pointer(void)
 const McPcKey *mc_pc_keys(void)
 {
     return Keys;
+}
+
+const char *mc_pc_control_name(const char *control)
+{
+    return CHID::GetInputType() == HID_INPUT_TYPE_JOYPAD ? NULL : mc_pc_control_key(control);
 }
 
 // GTA mudah alih terlupa SPACE (lari, brek tangan), menukar \ dengan /, dan menjadikan NUM LOCK, SCROLL LOCK dan PAUSE bahagi papan angka.

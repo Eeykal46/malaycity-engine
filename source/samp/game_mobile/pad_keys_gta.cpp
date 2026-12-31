@@ -140,6 +140,12 @@ bool keyboard_keys(CPed *ped, PadKeys &k)
     return true;
 }
 
+const char *control_key(const char *control)
+{
+    (void)control;
+    return mc_pc_control_name(control);
+}
+
 void gamepad_keys(uint16_t &keys, uint8_t &weapon)
 {
     if (CHID::GetInputType() != HID_INPUT_TYPE_JOYPAD)
