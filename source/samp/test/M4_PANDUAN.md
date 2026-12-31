@@ -108,7 +108,7 @@ Alamat server dan kunci voice tak ditulis dalam log.
   atas bunyi game yang kuat, 32 orang serentak = ~1% satu teras.
 - **Server jahat** (`tools/voice_check/packets.sh`, CI kerja fuzz): ratusan ribu paket voice rosak dengan pengesan memori; tiada crash, suara sah masih kedengaran.
 - Pengesan thread + memori atas client penuh; app ditinggalkan 3 dan 14 saat semasa orang bercakap; pulau + butang TALK di 31 saiz skrin (tak bertindih dengan butang GTA,
-  chat, kill feed atau panel kerusi).
+  chat, kill feed atau butang kerusi penumpang).
 - **Belum**: telefon sebenar, samp-server 0.3.7-R2 sebenar (diuji atas open.mp), suara manusia, data 4G yang tersekat-sekat.
 
 Kod: `source/samp/core/voice.cpp` (sambungan, kedudukan, senarai penutur, TALK), `talk_button.h`, `voice_sound.cpp` (bunyi, ganti BASS), jambatan

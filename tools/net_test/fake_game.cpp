@@ -202,7 +202,7 @@ FakeVehicle Vehicles[2000];
 uint16_t InVehicle = 0xFFFF;  // kenderaan yang pemain duduk (0xFFFF = berjalan kaki)
 uint8_t Seat;
 uint16_t EnterTarget = 0xFFFF;
-bool EnterPassenger;  // S6c: task naik sebagai penumpang (panel kerusi butang G)
+bool EnterPassenger;  // S6c: task naik sebagai penumpang
 double EnterAt, ExitAt, DriveUntil, LastDriveTime;
 // S7b pencetus "push": kenderaan kosong ditolak (macam dilanggar / ditolak ped) 2 m/s selama 2 s
 uint16_t PushId = 0xFFFF;
@@ -542,9 +542,9 @@ bool remote_bullet(uint16_t shooter, const Bullet &b, bool allow_me, bool allow_
 }
 
 // S9e: mod lag compensation dari InitGame (jambatan sebenar: 0 = tembakan pemain lain jadi peluru GTA dari bidikan dia)
-void lag_compensation(uint8_t mode)
+void lag_compensation(int32_t mode)
 {
-    mc_samp_log("FAKE lag compensation %u (%s)", (unsigned)mode,
+    mc_samp_log("FAKE lag compensation %d (%s)", (int)mode,
                 mode ? "bullets of other players from packet 206" : "other players' shots fire their own GTA bullets");
 }
 
@@ -1488,7 +1488,10 @@ void give_weapon(int32_t type, int32_t ammo)
     if (slot < 0)
         return;
     FakeSlot &s = Slots[slot];
-    s.ammo = s.type == type ? s.ammo + (uint32_t)ammo : (uint32_t)ammo;  // GTA CPed::GiveWeapon: sama = tambah
+    if (s.type != type)
+        s.ammo = ammo < 0 ? 99999u : (uint32_t)ammo;
+    else  // GTA CPed::GiveWeapon: sama = tambah (negatif = tolak)
+        s.ammo = (int64_t)s.ammo + ammo > 0 ? (uint32_t)((int64_t)s.ammo + ammo) : 0u;
     s.type = (uint8_t)type;
     Armed = (uint8_t)type;
     mc_samp_log("FAKE give_weapon %d ammo %d (slot %d now %u)", (int)type, (int)ammo, slot, (unsigned)s.ammo);
@@ -2006,6 +2009,12 @@ bool local_driveby()
     if (InVehicle == 0xFFFF || Seat == 0)
         FakeDriveBy = false;
     return FakeDriveBy;
+}
+
+bool local_driveby_armed()
+{
+    const int slot = slot_of(Armed);
+    return ((Armed >= 22 && Armed <= 34) || Armed == 38) && slot >= 0 && Slots[slot].type == Armed && Slots[slot].ammo > 0;
 }
 
 bool local_driveby_start()
@@ -2842,23 +2851,7 @@ void textdraw_select_frame(bool selecting)
                           : "FAKE textdraw select mode off: HUD + GTA controls back");
 }
 
-// ---- S6c butang G: panel kerusi palsu. Titik pintu ikut kedudukan kenderaan sahaja (kamera palsu tetap), jadi "gq"
-// dihantar bila kenderaan bergerak, bukan setiap langkah pemain.
-const char *fake_vehicle_name(int32_t model)
-{
-    switch (model)
-    {
-    case 411:
-        return "Infernus";
-    case 560:
-        return "Sultan";
-    case 522:
-        return "NRG-500";
-    default:
-        return "Vehicle";
-    }
-}
-
+// ---- S6c butang penumpang palsu: kiri butang kereta GTA, macam telefon 2532 x 1170
 float vehicle_enter_distance(uint16_t id)
 {
     if (id >= 2000 || !Vehicles[id].exists || Vehicles[id].health <= 0.0f)
@@ -2867,42 +2860,39 @@ float vehicle_enter_distance(uint16_t id)
     return std::sqrt((v.x - P.x) * (v.x - P.x) + (v.y - P.y) * (v.y - P.y) + (v.z - P.z) * (v.z - P.z));
 }
 
-bool vehicle_seat_panel(uint16_t id, SeatPanel &p)
+bool vehicle_passenger_seats(uint16_t id, uint8_t &seats, uint8_t &free_seats)
 {
     if (vehicle_enter_distance(id) < 0.0f)
         return false;
-    const FakeVehicle &v = Vehicles[id];
-    p = SeatPanel();
-    snprintf(p.name, sizeof(p.name), "%s", fake_vehicle_name(v.model));
-    p.seats = max_passengers(v.model);
-    for (uint8_t seat = 1; seat <= p.seats; ++seat)
+    seats = max_passengers(Vehicles[id].model);
+    free_seats = 0;
+    for (uint8_t seat = 1; seat <= seats; ++seat)
     {
         bool taken = InVehicle == id && Seat == seat;
         for (const FakeRemote &r : Remotes)
             if (r.present && r.vehicle == id && r.seat == seat)
                 taken = true;
-        if (!taken)
-            p.free_seats++;
+        free_seats += !taken;
     }
-    p.driver_seat = true;
-    p.driver_taken = InVehicle == id && Seat == 0;
-    for (const FakeRemote &r : Remotes)
-        if (r.present && r.vehicle == id && r.seat == 0)
-            p.driver_taken = true;
-    p.on_screen = true;
-    p.sx = 0.62f + (v.x - 2500.0f) / 200.0f;
-    p.sy = 0.62f + (v.y + 1670.0f) / 200.0f;
     return true;
 }
 
-bool local_enter_vehicle(uint16_t id, bool passenger)
+bool passenger_button_place(float place[3])
+{
+    place[0] = 0.8250f;
+    place[1] = 0.5491f;
+    place[2] = 0.0319f;
+    return true;
+}
+
+bool local_enter_as_passenger(uint16_t id)
 {
     if (vehicle_enter_distance(id) < 0.0f || InVehicle != 0xFFFF || EnterTarget != 0xFFFF)
         return false;
     EnterTarget = id;
-    EnterPassenger = passenger;
+    EnterPassenger = true;
     EnterAt = seconds() + 1.5;
-    mc_samp_log("FAKE local_enter_vehicle id %u as %s (task 1.5 s)", (unsigned)id, passenger ? "passenger" : "driver");
+    mc_samp_log("FAKE local_enter_as_passenger id %u (task 1.5 s)", (unsigned)id);
     return true;
 }
 

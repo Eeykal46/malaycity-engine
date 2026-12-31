@@ -16,7 +16,7 @@
 #include "chat.h"
 #include "chat_log.h"
 #include "player_state.h"
-#include "seat_panel.h"
+#include "passenger_button.h"
 #include "vehicle_mods.h"
 #include "vehicle_state.h"
 #include "vehicle_sync.h"
@@ -344,7 +344,7 @@ void set_state(State new_state, const char *reason)
         weapons_reset();              // S5c
         special_action_disconnected();  // S5b: special action pemain sendiri dihentikan
         keys_reset();                   // S5b: panel kekunci
-        seat_panel_disconnected();      // S6c: panel kerusi butang G
+        passenger_button_disconnected();  // S6c: butang penumpang
         combat_reset();                 // S9b: pasukan + kiraan peluru
         world_reset();                  // S11a: skrin lebar dimatikan, jam HUD GTA semula
         textdraws_reset();              // S11b: semua textdraw dibuang (R5 pool baru bila putus / gmx)
@@ -700,7 +700,7 @@ void rpc_init_game(RPCParameters *r)
                 (int)t.spawns_available, t.show_nametags, t.nametag_distance, t.nametag_los, (int)t.player_markers, t.zone_names,
                 t.cj_walk, t.stunt_bonus, t.disable_interior_enter_exits, t.manual_engine_lights, (int)t.onfoot_rate,
                 (int)t.incar_rate, (int)t.weapon_rate, (int)t.send_multiplier, (int)t.lag_compensation, t.lan_mode);
-    game::lag_compensation((uint8_t)t.lag_compensation);  // S9e: 0 = tembakan pemain lain jadi peluru GTA sendiri
+    game::lag_compensation(t.lag_compensation);  // S9e: 0 = tembakan pemain lain jadi peluru GTA sendiri
     // S9k B4 + B3 (R5 InitGame): bonus stunt skrip SA-MP ikut server; penanda masuk / keluar bangunan GTA dimatikan
     const bool stunt = game::stunt_bonus(t.stunt_bonus);
     mc_samp_log("InitGame stunt bonus %s: %s", t.stunt_bonus ? "on" : "off",

@@ -2,7 +2,7 @@
 // arm64-v8a)
 // Kenderaan atau ped yang kedudukan, laju atau arahnya bukan nombor lagi (log telefon 24 Dis 2026: NRG-500 pemain lain "nan m
 // away"). GTA tak pernah pulihkan sendiri: setiap kiraan dengan nombor rosak jadi rosak juga, benda tu hilang dari skrin, dan
-// banding jarak dengannya sentiasa palsu (panel kerusi pilih dia sebagai yang terdekat). Keadaan elok disimpan setiap frame;
+// banding jarak dengannya sentiasa palsu (butang penumpang pilih dia sebagai yang terdekat). Keadaan elok disimpan setiap frame;
 // yang rosak kembali ke situ dengan laju 0, dan kedua-dua keadaan ditulis dalam log supaya puncanya boleh dicari.
 #include "remote_gta.h"
 

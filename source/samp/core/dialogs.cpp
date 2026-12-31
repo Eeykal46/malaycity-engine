@@ -198,6 +198,14 @@ void rpc_show_dialog(RPCParameters *r)
     read_str8(bs, button2);
     if (!stringCompressor->DecodeString(info, (int)sizeof(info), &bs))
         info[0] = 0;
+    if (!title[0] || !info[0])
+    {
+        // SA-MP PC (samp.dll 0.3.7-R5, 0x1000fc4b): tajuk atau teks kosong = RPC diabaikan, dialog yang terbuka kekal, termasuk
+        // untuk id -1 (open.mp menutup dialog dengan " ")
+        if (log_ok())
+            mc_samp_log("ShowDialog id %d ignored: empty %s, like SA-MP", (int)id, title[0] ? "text" : "title");
+        return;
+    }
     if (id < 0)
     {
         // ShowPlayerDialog(playerid, -1, ...) / HidePlayerDialog: tutup dialog (client lama, open.mp)

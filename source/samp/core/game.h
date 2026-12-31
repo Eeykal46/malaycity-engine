@@ -53,9 +53,9 @@ struct RemoteInfo
 };
 
 // S9b: peluru (paket 206 BULLET_SYNC 0.3.7, 40 bait selepas ID). Jenis kena 0 tiada / 1 pemain / 2 kenderaan / 3 objek /
-// 4 objek pemain, id 0xFFFF bila tiada. Asal = laras (titik mula jejak peluru), kena = titik kena dunia. Offset ikut
-// client lama SendBulletSync (lagcomp hidup): titik kena - kedudukan entiti (paksi dunia) untuk pemain + kenderaan;
-// jenis 0 = titik kena dunia, atau 0 kalau peluru tak kena apa-apa (OnPlayerWeaponShot SA-MP).
+// 4 objek pemain, id 0xFFFF bila tiada. Asal = mula garis peluru (sinar kamera bila membidik), kena = titik kena dunia.
+// Offset pemain + kenderaan + objek: lag compensation 1 = titik kena dalam paksi entiti tu (pusingannya dikira), 2 = titik
+// kena - kedudukan entiti (paksi dunia); jenis 0 = titik kena dunia, atau 0 kalau peluru tak kena apa-apa.
 struct Bullet
 {
     uint8_t type = 0;
@@ -207,7 +207,8 @@ bool local_animation(NetAnim &a);         // false = ped tiada / tiada animasi
 uint32_t anim_key(const char *name);       // kunci nama animasi GTA (CKeyGen::GetUppercaseKey) untuk jadual ID
 
 // ---- S5c aim + senjata. Nombor senjata SA-MP 0..46 = eWeaponType GTA. RPC 21 ResetPlayerWeapons = clear_weapons().
-void give_weapon(int32_t type, int32_t ammo);  // RPC 22: model dimuat, senjata ditambah + dipegang
+// RPC 22: model dimuat, senjata ditambah + dipegang. Peluru negatif: ditolak daripada senjata yang dah ada (paling kurang 0)
+void give_weapon(int32_t type, int32_t ammo);
 void armed_weapon(int32_t type);               // RPC 67: pegang senjata yang sudah ada (0 = tangan kosong)
 void weapon_ammo(int32_t type, int32_t ammo);  // RPC 145: jumlah peluru senjata tu (CPed::SetAmmo)
 // Aim pemain sendiri untuk paket 203 (client lama SendAimSyncData: kamera aktif, m_fLookPitch, FOV, aspek).
@@ -330,32 +331,25 @@ void remote_passenger(uint16_t id, const Passenger &d);  // sync 211: nyawa + pe
 // S8d drive-by penumpang (client lama 22 Okt: TASK_DRIVE_BY lewat GivePedScriptedTask, task TASK_SIMPLE_GANG_DRIVEBY,
 // henti = MakeAbortable segera)
 bool local_driveby();        // pemain sendiri dalam drive-by (task aktif)
+bool local_driveby_armed();  // senjata di tangan boleh drive-by: peluru terus (task GTA menolak yang lain) dan masih ada peluru
 bool local_driveby_start();  // penumpang: mula drive-by (sasaran ikut kamera + butang tembak GTA)
 void local_driveby_stop();
 // pemain lain: drive-by (sync 211 bit 6) ke titik aim 203 (has_point), kesan tembakan bila firing (kekunci FIRE 211)
 void remote_driveby(uint16_t id, bool want, bool has_point, float x, float y, float z, bool firing);
 
-// ---- S6c butang G (pilihan user 3b1, 14 Dis 2026): panel kerusi kenderaan server terdekat. Logik (kenderaan mana,
-// bila tunjuk, ketik) dalam teras seat_panel.cpp; jambatan baca GTA + beri task naik sahaja.
+// ---- S6c naik sebagai penumpang (kekunci G SA-MP PC; butang sentuh pilihan user nombor 2, 31 Dis 2026). Logik (kenderaan mana,
+// bila butang nampak) dalam teras passenger_button.cpp; jambatan baca GTA + beri task naik sahaja.
 // Jarak ped sendiri ke kenderaan yang boleh dinaiki sekarang (m). < 0 = kenderaan / ped tiada, atau tak boleh dinaiki:
 // meletup, terbalik (kecuali motosikal), kawasan dalaman lain, kenderaan kawalan jauh (RC), tiada kerusi langsung.
 float vehicle_enter_distance(uint16_t id);
-struct SeatPanel
-{
-    char name[24] = {};          // nama kenderaan GXT (contoh "Sultan"), ASCII
-    uint8_t seats = 0;           // kerusi penumpang (GTA m_nMaxPassengers)
-    uint8_t free_seats = 0;      // kerusi penumpang kosong
-    bool driver_seat = false;    // ada tempat pemandu (CanBeDriven: treler / RC tiada)
-    bool driver_taken = false;   // ada pemandu (ketik Driver = rampas, macam F SA-MP)
-    bool on_screen = false;      // titik pintu depan kamera
-    float sx = 0.0f, sy = 0.0f;  // titik pintu (sisi kenderaan dekat pemain, aras kerusi), pecahan skrin 0..1
-};
-bool vehicle_seat_panel(uint16_t id, SeatPanel &p);  // false = macam vehicle_enter_distance < 0
-// Ketik baris panel (client R5 CPlayerPed::EnterVehicle): task naik dengan animasi, lari ke pintu. Penumpang =
-// TASK_ENTER_CAR_AS_PASSENGER 3000 ms kerusi mana-mana, pemandu = TASK_ENTER_CAR_AS_DRIVER 3000 ms (masa tamat = duduk
-// terus macam SA-MP); payung terjun = tangan kosong. RPC 26 dihantar teras bila task bermula (vehicles_local_process).
-// false = tak boleh (kenderaan / ped tiada, ped dalam kenderaan, kerusi jenis tu tiada).
-bool local_enter_vehicle(uint16_t id, bool passenger);
+bool vehicle_passenger_seats(uint16_t id, uint8_t &seats, uint8_t &free_seats);  // false = macam vehicle_enter_distance < 0
+// Tempat butang penumpang: [0] x / lebar skrin, [1] y / tinggi skrin, [2] jejari / lebar skrin. Sebelah butang kereta GTA dan sama
+// besar, ikut ke mana pun butang tu dialih. false = tiada butang sentuh sekarang (PC, papan kekunci, gamepad).
+bool passenger_button_place(float place[3]);
+// Client R5 CPlayerPed::EnterVehicle penumpang: TASK_ENTER_CAR_AS_PASSENGER 3000 ms kerusi mana-mana, lari ke pintu (masa tamat =
+// duduk terus macam SA-MP); payung terjun = tangan kosong. RPC 26 dihantar teras bila task bermula (vehicles_local_process).
+// false = tak boleh (kenderaan / ped tiada, ped dalam kenderaan, tiada kerusi penumpang).
+bool local_enter_as_passenger(uint16_t id);
 
 // ---- S7a keadaan kenderaan dari server (RPC 24 / 161 / 106 / 123 / 65), kerosakan, kebal, mati. Logik (bila, mod
 // enjin manual, hantar RPC 106 / 136) dalam teras vehicle_state.cpp; jambatan ubah kenderaan GTA sahaja.
@@ -495,9 +489,9 @@ bool local_train_exit();
 bool remote_die(uint16_t id);  // RPC 166: ped pemain lain mati (TASK_DIE); false = tiada ped (luar strim)
 // RPC 79: CExplosion::AddExplosion (skrip ADD_EXPLOSION_VARIABLE_SHAKE), goncang kamera ikut client lama
 void explosion(float x, float y, float z, uint32_t type, float camera_shake);
-// ---- S9b peluru + rosak. Tembakan + rosak pemain sendiri lalu pintu GTA (source/doors #37 CWeapon::DoBulletImpact, #38
-// CPedDamageResponseCalculator::ComputeDamageResponse, #39 CBulletInfo::Update) terus ke teras combat.h; di sini
-// peluru pemain lain sahaja.
+// ---- S9b peluru + rosak. Tembakan + rosak pemain sendiri lalu pintu GTA (source/doors #37 CWeapon::ProcessLineOfSight + #40
+// CWeapon::FireInstantHit, #38 CPedDamageResponseCalculator::ComputeDamageResponse, #39 CBulletInfo::Update) terus ke teras
+// combat.h; di sini peluru pemain lain sahaja.
 // S9e (docs/SAMP_TERTINGGAL.md A3): 206 dari server dimain semula macam client SA-MP PC: ped penembak tembak peluru GTA
 // sebenar (CWeapon::FireInstantHit), garis dipaksa lalu titik kena dia (pintu #40, macam hook lagcomp SA-MP: hujung =
 // titik x 2 - asal; 206 tanpa entiti tak boleh kena kita / kenderaan kita). GTA buat jejak, darah, kaca, tayar, rosak
@@ -505,9 +499,10 @@ void explosion(float x, float y, float z, uint32_t type, float camera_shake);
 // situ). allow_me = kita sudah spawn; allow_vehicle = bukan EnableVehicleFriendlyFire + pasukan sama. false = penembak
 // tiada ped (luar strim).
 bool remote_bullet(uint16_t shooter, const Bullet &b, bool allow_me, bool allow_vehicle);
-// S9e (A4): mod lag compensation server dari InitGame. 0 = server tak hantar 206: tembakan pemain lain (ikut animasi +
-// kekunci, S5c / S8d) jadi peluru GTA dari titik bidik dia, mangsa kira kena (macam SA-MP PC).
-void lag_compensation(uint8_t mode);
+// S9e (A4): mod lag compensation server dari InitGame. 1 dan 2 = peluru lewat 206 (1: titik kena ikut paksi yang kena, 2: paksi
+// dunia). Lain = mati: tiada 206 dihantar atau diterima, tembakan pemain lain (ikut animasi + kekunci, S5c / S8d) jadi peluru
+// GTA dari titik bidik dia, mangsa kira kena (macam SA-MP PC).
+void lag_compensation(int32_t mode);
 // ---- S9d senjata pemain lain 1 (docs/SAMP_TERTINGGAL.md A1 + A2). Client SA-MP PC: ped pemain lain ialah CPlayerPed
 // dengan pad sendiri, jadi GTA buat tumbukan + drive-by dia. Ped pemain lain kita ped skrip: task GTA diberi terus.
 // Tumbukan / senjata jarak dekat (0..15): satu serangan (KEY_FIRE baru ditekan dalam sync 207; style = gaya khas

@@ -4,7 +4,11 @@
 #
 #   python3 -I tools/layout_check/states.py <fail states.json>
 import json
+import pathlib
 import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import gta_buttons  # noqa: E402
 
 NAMES = ["Haikal_Zulkifli", "[MCRP]Farid_Aiman.77", "megalove", "Dr_Psycho", "Kajii", "Ali_Bakar", "Nurul_Izzah_Kamal", "xX_Shadow_Xx",
          "whistlindiesel", "Ayman_Abeda", "MANGello", "fwrobby"]
@@ -63,7 +67,16 @@ PLAYERS = {"srv": "UIF - United Islands Freeroam", "me": 54, "p": [[54, "Haikal_
      30 + i * 7 % 400, 0] for i in range(140) if i != 54]}
 TALK = [["tk", {"v": 1, "x": 0}]]  # M4b butang TALK: server dengan voice chat
 PLAY = CONNECTED + chat() + [["kp", 1]] + KILLS + TALK
-SEATS = [["gp", {"id": 25, "n": "Police Maverick", "s": 3, "f": 2, "d": 1, "t": 1, "near": 1, "e": 0, "ep": 0}], ["gq", [0.52, 0.5]]]
+# S6c butang penumpang: tempat yang C++ hantar (seat_gta.cpp passenger_button_place) = kiri butang kereta GTA pada susun atur skrin ni
+NEAR_VEHICLE = """(() => {
+  const w = innerWidth, h = innerHeight, a = w / h, u = w / 640, tablet = Math.min(w, h) * (window.visualViewport ? visualViewport.scale : 1) >= 600;
+  const [x, y, size] = %s[(tablet ? 'tablet' : 'phone') + (a >= 1.5 ? '' : tablet ? '_4x3' : '_3x2')];
+  const e = document.body.appendChild(document.createElement('div'));
+  e.style.cssText = 'position:fixed;width:var(--gx);height:1px';
+  const moved = e.getBoundingClientRect().width, r = size * (a > 1.9 ? 0.85 : 1) * u;
+  e.remove();
+  MC.recv('pb', [(x * u - moved - Math.max(53 * u, 2 * r + 4 * u)) / w, y / 448, r / w]);
+})()""" % json.dumps({k: v["ENTER_CAR"] for k, v in gta_buttons.ON_FOOT.items()})
 NOTE = [["note_srv", json.dumps({"k": "info", "t": "Now playing: The Very Long Orchestra Name - A Song Title That Never Ends (Extended Live Mix)",
                                  "s": "Radio Suara Malaysia FM", "ms": 600000})]]
 
@@ -87,7 +100,7 @@ STATES = {
     "voice_locked": (PLAY + [["mic", {"st": 2, "t": 599}]], ""),
     "voice_muted": (PLAY + [["tk", {"v": 1, "x": 1}]], ""),
     "keys_open": (PLAY + [["sa", {"f": "PUT PHONE AWAY", "use": "SMOKE"}], ["tds", 1]], ""),
-    "vehicle_seats": (PLAY + SEATS, ""),
+    "near_vehicle": (PLAY, NEAR_VEHICLE),
     "server_menu": (PLAY + [["menu", MENU]], ""),
     "players": (PLAY + [["sb_show", 1], ["players", PLAYERS]], ""),
     "typing": (PLAY + [["chat", 0], ["kbh", 0.52]], ""),

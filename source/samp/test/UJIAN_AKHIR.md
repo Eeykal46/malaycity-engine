@@ -24,7 +24,7 @@ tendang kita: tukar server lain, itu bukan pepijat.
 | 2 | PLAY | skrin muat cip M (wayar menyala satu-satu, logo M penuh dari bawah) → terus ke game bila bersambung, `Connected`, chat server keluar. Server lambat (lebih 6 saat) atau ada masalah: skrin muat tutup dan pulau tunjuk `Connecting to server…` atau sebabnya |
 | 3 | Pilih kelas / isi dialog daftar | huruf jelas, butang OK jalan, papan kekunci tak tutup kotak |
 | 4 | Jalan, lompat, chat | 60 FPS, pemain lain jalan licin, nama + nyawa di atas kepala |
-| 5 | Naik kereta sebagai pemandu, kemudian penumpang (butang G) | pintu, enjin, pemain lain nampak kita |
+| 5 | Naik kereta sebagai pemandu, kemudian penumpang (butang ikon kerusi, PC: G) | pintu, enjin, pemain lain nampak kita |
 | 6 | Tembak, kena tembak, mati | nyawa turun betul, kill feed, spawn semula |
 | 7 | Rayau 10 minit | pickup, checkpoint, ikon peta, zon geng, teks 3D, bangunan tambahan server, muzik login |
 | 8 | Tekan Home 30 saat, buka semula | sambung semula sendiri |

@@ -62,10 +62,10 @@ bawah (S7a langkah 3-5, S7b langkah 6-8).
 
    | Langkah | Telefon patut nampak | Kau buat |
    |---|---|---|
-   | 1 | **Buffalo hitam** 6 m di depan kau (panel kerusi butang G terbuka: biasa) | - |
+   | 1 | **Buffalo hitam** 6 m di depan kau (butang kerusi penumpang nampak: biasa) | - |
    | 2 | **bunyi enjin hidup**, **lampu depan menyala**, **bonet + but terbuka**, **anak panah** atas kereta + **blip** di radar | - |
    | 3 | **2 pintu depan terbuka**, **2 tingkap depan turun** (kaca hilang) | - |
-   | 4 | pintu + tingkap tutup, enjin + lampu mati, bonet + but tutup, anak panah + blip hilang, **penggera berbunyi** (hon + lampu berkelip), pintu **berkunci** | (pilihan) ketik **Driver seat** pada panel: kau cuba buka pintu, tak boleh |
+   | 4 | pintu + tingkap tutup, enjin + lampu mati, bonet + but tutup, anak panah + blip hilang, **penggera berbunyi** (hon + lampu berkelip), pintu **berkunci** | (pilihan) tekan butang kereta GTA (PC: F): kau cuba buka pintu, tak boleh |
    | 5 | penggera berhenti. **Kerosakan**: bampar depan + belakang tercabut, **bonet tercabut**, cermin depan retak, but + pintu pemandu kemek, 2 lampu depan pecah, **2 tayar depan pancit** | - |
    | 6 | Buffalo **hilang** (dunia maya 10) | - |
    | 7 | Buffalo **muncul semula dengan kerosakan sama**, masih berkunci | - |

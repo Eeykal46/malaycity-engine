@@ -51,7 +51,7 @@ html.pc #mn .panel{--mny:max(calc(var(--hud) + 16px),calc(var(--chy) + var(--chh
 html.pc #mnRows .r{height:28px}
 
 /* butang untuk jari: PC ada kekunci */
-html.pc #kp,html.pc #tk,html.pc #gx{display:none!important}
+html.pc #kp,html.pc #tk,html.pc #pb{display:none!important}
 
 /* tetikus */
 html.pc .gabtn,html.pc .gasq,html.pc #spw .spb,html.pc #sbList .row,html.pc #dlList tr[data-i],html.pc #mnRows .r,html.pc #oeB .b{cursor:pointer}

@@ -8,11 +8,35 @@
      CEventGunShot eventGunShot(pEntity, vecShotOrigin, vecShotVector,
                                 m_eWeaponType == WEAPONTYPE_PISTOL_SILENCED || m_eWeaponType == WEAPONTYPE_TEARGAS);
      GetEventGlobalGroup()->Add(eventGunShot, false);
-@@ -1125,6 +1126,7 @@
- void CWeapon::DoBulletImpact(CEntity *pEntity, CEntity *pHitEntity, CVector *pShotOrigin, CVector *pShotTarget,
-                              CColPoint *pColPoint, int nIncrementalHit)
- {
-+    mc_samp_bullet(pEntity, pHitEntity, pShotOrigin, pShotTarget, pColPoint, nIncrementalHit, m_eWeaponType);
-     CVector Temp;
-     CWeaponInfo *pWeaponInfo = CWeaponInfo::GetWeaponInfo(m_eWeaponType, WEAPONSKILL_STD);
-     if (pEntity && pEntity->GetIsTypePed())
+@@ -1774,7 +1775,8 @@
+     vecShotVelocity.Normalise();
+     vecShotVelocity *= 16.0f;
+ 
+-    CBulletInfo::AddBullet(pEntity, m_eWeaponType, vecShotOrigin, vecShotVelocity);
++    CBulletInfo::AddBullet(pEntity, m_eWeaponType, vecShotOrigin, vecShotVelocity * mc_samp_sniper_speed(pEntity));
++    if (mc_samp_sniper_speed(pEntity) > 1.0f) CBulletInfo::Update();
+ 
+     if (pEntity->GetPedType() == PEDTYPE_PLAYER1 || pEntity->GetPedType() == PEDTYPE_PLAYER2)
+     {
+@@ -1783,7 +1785,7 @@
+                                   FindPlayerPed(-1)->GetPosition().x, FindPlayerPed(-1)->GetPosition().y,
+                                   FindPlayerPed(-1)->GetPosition().z);
+ 
+-        CamShakeNoPos(&TheCamera, 0.2f);
++        if (!mc_samp_on()) CamShakeNoPos(&TheCamera, 0.2f);
+     }
+ 
+     if (pEntity->GetIsTypePed())
+@@ -3044,9 +3046,11 @@
+     CBirds::HandleGunShot(&vecShotOrigin, &vecShotVector);
+     CShadows::GunShotSetsOilOnFire(&vecShotOrigin, &vecShotVector);
+ 
+-    return CWorld::ProcessLineOfSight(vecShotOrigin, vecShotVector, colPoint, pHitEntity, bCheckBuildings,
++    const bool bHit = CWorld::ProcessLineOfSight(vecShotOrigin, vecShotVector, colPoint, pHitEntity, bCheckBuildings,
+                                       bCheckVehicles, bCheckPeds, bCheckObjects, bCheckDummies, false,
+                                       bIgnoreSomeObjectsForCamera, true);
++    mc_samp_shot_tested(pOwner, &vecShotOrigin, &vecShotVector, &colPoint, bHit ? pHitEntity : NULL, WeaponType);
++    return bHit;
+ }
+ 
+ CEntity *CWeapon::FindNearestTargetEntityWithScreenCoors(float ScreenX, float ScreenY, float fRange, CVector vecSource,

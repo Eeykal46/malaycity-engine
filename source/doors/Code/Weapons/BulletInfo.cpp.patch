@@ -8,11 +8,11 @@
  
  static CBulletInfo gaBulletInfo[MAX_BULLETS];
  char *pTempStrings[7] = {"Head", "Chest", "MidSection", "UArmL", "UArmR", "LegL", "LegR"};
-@@ -119,6 +120,7 @@
+@@ -117,6 +118,7 @@
+                                           true, false, false, true);
+         if (bHit)
          {
++            mc_samp_sniper_bullet(pBullet->m_pEntBulletOwner, pHitEntity, &vecStartCoord, &colPoint, pBullet->m_eBulletType);
              CWeapon::CheckForShootingVehicleOccupant(&pHitEntity, &colPoint, pBullet->m_eBulletType, vecStartCoord,
                                                       vecEndCoord);
-+            mc_samp_sniper_bullet(pBullet->m_pEntBulletOwner, pHitEntity, &colPoint, pBullet->m_eBulletType);
  
-             if (pHitEntity->GetIsTypePed())
-             {

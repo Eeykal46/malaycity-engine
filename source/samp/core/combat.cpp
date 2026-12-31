@@ -3,7 +3,7 @@
 // Rujukan: client lama net/scriptrpc.cpp ScrCreateExplosion (22 Okt: jenis 0..13 sahaja, NaN diabaikan; 19 Nov: R5
 // hantar jejari sebagai double ke deskriptor "fffii" = goncang kamera dapat 32 bit bawah double, nilai biasa = 0) dan
 // ScrEnableStuntBonus (CGame::EnableStuntBonus kosong di mobile). S9b: client lama net/localplayer.cpp
-// SendBulletSyncData (UNRELIABLE_SEQUENCED, senjata 0 bila pemain yang kena < 1 m), SendGiveDamageEvent /
+// SendBulletSyncData (UNRELIABLE_SEQUENCED), SendGiveDamageEvent /
 // SendTakeDamageEvent (rosak x 0.33, RELIABLE_ORDERED), game/hooks.cpp MC_SameTeam (pasukan sama = tiada rosak, NO_TEAM
 // 255 = tiada pasukan), net/remoteplayer.cpp StoreBulletSyncData (offset > 300 diabaikan). Format: open.mp NetCode
 // (PlayerBulletSync 206: u8 jenis, u16 id, vec3 asal, vec3 kena, vec3 offset, u8 senjata; server -> client didahului

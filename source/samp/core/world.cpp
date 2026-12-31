@@ -57,8 +57,7 @@ void rpc_world_time(RPCParameters *r)
     READ_RPC(r);
     uint8_t hour = 0;
     bs.Read(hour);
-    WorldHour = (uint8_t)(hour % 24);
-    WorldMinute = 0;
+    WorldHour = (uint8_t)(hour % 24);  // jam sahaja: minit kekal (SA-MP PC)
     if (log_ok(TimeLogs, "WorldTime / SetPlayerTime"))
         mc_samp_log("WorldTime: world hour %u", (unsigned)hour);
 }
@@ -128,10 +127,10 @@ void rpc_game_text(RPCParameters *r)
     bs.Read(style);
     bs.Read(time);
     bs.Read(length);
-    if (length < 0 || length > MaxGameText)
+    if (length < 1 || length > MaxGameText)
     {
         if (log_ok(TextLogs, "GameText"))
-            mc_samp_log("GameText ignored: text %d chars (more than %d, like SA-MP)", (int)length, MaxGameText);
+            mc_samp_log("GameText ignored: text %d chars (SA-MP shows 1 to %d)", (int)length, MaxGameText);
         return;
     }
     char text[MaxGameText + 1] = {};

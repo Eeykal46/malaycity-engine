@@ -85,6 +85,8 @@ Skrip build, semak data, salin upstream.
   `MC_SCRIPTS=<scriptv1.img> tools/gta_harness/run.sh /tmp/gtah parachute_check`.
   `ghost_check.cpp` (26 Dis 2026): siapa boleh ditembusi dan siapa boleh ditembak. Pemain hantu (ghost mode open.mp), `DisableRemoteVehicleCollisions`, dan
   tembakan + tumbukan GTA **sebenar** ke pemain yang berdiri, menumpang, dan naik kereta / motosikal (tembakan setiap 0.16 saat sampai dia duduk).
+  `shot_check.cpp` (31 Dis 2026): apa yang server diberitahu tentang setiap tembakan, dibanding dengan `samp.dll` R5 (`docs/KAJIAN_R5.md`): titik kena ikut lag compensation,
+  tembakan rapat, penunggang motosikal, orang dalam kereta, sniper, senapang patah, drive-by dengan semua senjata, peluru negatif.
   `weapons.h` = jadual senjata buatan. `BUILD_ONLY=1` = bina sahaja.
   **`PHONE_MATH=1` (folder build lain): matematik telefon.** `-O2`, darab-campur bercantum dan `-ffinite-math-only` untuk kod GTA macam build iOS: pembundaran dan
   cara "bukan nombor" merebak sama macam di telefon, `-O0` sorokkan. `MC_TRAP=1 monkey_check <benih>` senaraikan setiap kiraan GTA yang hasilnya bukan
@@ -130,6 +132,8 @@ Skrip build, semak data, salin upstream.
   bunyi, dan fail yang game perlukan (`needed.txt`). `inputs[shapes]=true` baca semua tekstur PVR (~190 MB): GPU Apple hanya terima PVRTC petak. Alamat dan
   kata laluan server dalam JSON tak pernah dicetak. `inputs[textures]=samp voice|mic` (`texture_view.py`): tunjuk rupa beberapa tekstur kecil sahaja,
   gambar dicetak dalam log.
+- `pc_rules_check/pc_rules_check.cpp`: peraturan kecil SA-MP PC R5 dalam teras (dialog kosong, siren + penggera, `SetWorldTime`, spawn semula, kadar bidikan, peluru negatif, drive-by). Dalam
+  `net_test/offline_checks.sh`.
 - `material_text_check/`: teks bahan objek S12e (`source/samp/core/material_text.cpp`) dilukis tanpa GTA ke fail RGBA,
   `sheet.py` jadikan PNG atas papan dam (piksel telus nampak) untuk disemak dengan mata.
 - `vendor/update_mbedtls.sh`, `vendor/update_roots.py`: salin semula Mbed TLS dan senarai akar sijil Mozilla (lagu https). Jalankan
@@ -139,6 +143,8 @@ Skrip build, semak data, salin upstream.
   `window_check.py` (tetingkap + ANGLE + bunyi tanpa data). `drive.py` (workflow **"PC screens"**, tangan sahaja: muat turun data dari hosting) main game sebenar dengan papan kekunci dan tetikus;
   bahagian `samp` tekan setiap kekunci kawalan dan semak apa yang server open.mp nampak (`source/samp/test/mc_keys.pwn`, arahan lewat RCON); bahagian `scenes` = gambar 1920 x 1080 dengan
   dan tanpa HUD, latar untuk demo. `ui_check.py` + `ui_proof/` (workflow **"PC UI layer"**): lapisan UI WebView2 tanpa game. `webview2_check.py`: fail WebView2 = fail asal Microsoft.
+- `demo/demo_g2.html` (31 Dis 2026): demo butang penumpang, 4 pilihan atas gambar skrin dia (dia pilih 2). `demo/check_passenger.py`: butang `#pb` mcui sebenar lawan demo tu + tekan,
+  gerak, sorok bila panel lain terbuka.
 - `demo/demo_pc.html` + `demo_pc.py`: demo P3 susun atur UI PC (4 pilihan) dan launcher mod PC dengan tab GRAPHICS + CONTROLS, atas gambar game sebenar dari `scenes`.
   `ci/pc_symbolize.py` = alamat dalam `crash.txt` / `log.txt` jadi fungsi + fail:baris.
   **Wine di ruang kerja Claude jalan** (dulu disangka rosak): `unset TMPDIR` dulu, sebab Wine 9 Ubuntu crash `free(): invalid pointer` kalau `TMPDIR` ditetapkan.

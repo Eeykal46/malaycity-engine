@@ -47,6 +47,7 @@ steady_clock::time_point steady_clock::now() noexcept
 }  // namespace std
 
 static std::vector<mcsamp::Bullet> Bullets;  // paket 206 yang akan dihantar
+static int Hurt = -1;                        // pemain dalam RPC 115 terakhir (pemandu tak menghantar 206, macam SA-MP PC)
 static mcsamp::ServerSettings Server;
 namespace mcsamp
 {
@@ -63,8 +64,9 @@ void combat_local_bullet(const Bullet &b)
 {
     Bullets.push_back(b);
 }
-bool combat_local_damage(bool, uint16_t, float, uint32_t, uint32_t)
+bool combat_local_damage(bool taking, uint16_t other, float, uint32_t, uint32_t)
 {
+    Hurt = taking ? -1 : other;
     return true;
 }
 namespace game
@@ -300,11 +302,11 @@ static bool cars_touch(bool other_driven, bool server_disables)
     return touched;
 }
 
-// ---- tembakan kita: CWeapon GTA dari awal sampai pintu #37 / #39 -> paket 206
+// ---- tembakan kita: CWeapon GTA dari awal sampai pintu #37 + #40 / #39 -> paket 206 (pemandu: pintu #38 -> RPC 115)
 enum class Gun
 {
     Pistol,
-    Car,     // drive-by
+    Car,     // drive-by pemandu
     Sniper,  // peluru yang terbang
 };
 static int hit_by(Gun gun, const CPed *target)
@@ -312,6 +314,7 @@ static int hit_by(Gun gun, const CPed *target)
     CVector at = target->GetPosition(), from = at + CVector(0.0f, -8.0f, 0.4f);
     const CVector through = at + (at - from);
     Bullets.clear();
+    Hurt = -1;
     Own->SetPosition(from + CVector(0.0f, -1.0f, 0.0f));
     Own->m_pPlayerData->m_fAttackButtonCounter = 0.0f;  // tiada sentakan dari tembakan sebelumnya
     CWorld::ResetLineTestOptions();
@@ -334,6 +337,8 @@ static int hit_by(Gun gun, const CPed *target)
             CBulletInfo::Update();
     }
     CWorld::ResetLineTestOptions();
+    if (gun == Gun::Car)
+        return Bullets.empty() ? Hurt : -2;
     return Bullets.empty() || Bullets.back().type != 1 ? -1 : (int)Bullets.back().id;
 }
 
@@ -368,7 +373,7 @@ static void shots(const char *who, const CPed *p)
     for (Gun g : {Gun::Pistol, Gun::Car, Gun::Sniper})
     {
         const int id = hit_by(g, p);
-        check(id == 1, "%s: my %s bullet hits him (player in packet 206: %d)", who, names[(int)g], id);
+        check(id == 1, "%s: my %s bullet hits him (player in %s: %d)", who, names[(int)g], g == Gun::Car ? "RPC 115" : "packet 206", id);
         frame();
     }
 }

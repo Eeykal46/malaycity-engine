@@ -55,7 +55,7 @@ void vehicles_remote_reset(uint16_t id);       // StreamOut / keluar server / pu
 
 // ---- S8e keretapi
 // Pemain sendiri mula naik: RPC 26 ke server; bahagian keretapi = kamera belakang keretapi (client R5
-// CLocalPlayer::EnterVehicle). Dipanggil bila task naik bermula, dan panel kerusi bila gerabak 570 diduduki terus.
+// CLocalPlayer::EnterVehicle). Dipanggil bila task naik bermula, dan G / butang penumpang bila gerabak 570 diduduki terus.
 void vehicles_local_enter_notify(uint16_t id, bool passenger);
 // Bahagian keretapi dalam strim: lokomotif 537 / 538, gerabak 569 / 570 (id lokomotif + 1..3, dicipta client macam
 // SA-MP 0.3.7), trem 449

@@ -57,7 +57,7 @@ telefon: `source/samp/test/S14D_SEMAKAN_PANDUAN.md`. Pintu: `source/doors/README
 | Mabuk: memandu tiada kesan, HUD kekal masa mabuk teruk | Stereng goyang bila tahap > 2000; HUD + radar hilang bila > 5000 |
 | Server mula semula (`gmx`) / sambung semula: duit lama kekal | Duit + armor 0 dulu macam PC (kalau tak, HUD tunjuk jumlah berganda) |
 | Pilih kelas bermula walau dialog log masuk terbuka | Tunggu dialog dijawab |
-| Server yang guna dialog log masuk + `SetSpawnInfo` + `SpawnPlayer` (tanpa pilih kelas): lepas mati kali pertama keluar skrin pilih kelas | Terus spawn semula (PC: cukup ada maklumat spawn) |
+| Server yang guna dialog log masuk + `SetSpawnInfo` + `SpawnPlayer` (tanpa pilih kelas): lepas mati kali pertama keluar skrin pilih kelas | ~~Terus spawn semula (PC: cukup ada maklumat spawn)~~ **Salah, dibetulkan 31 Dis**: kod mesin samp.dll R5 (0x10007d8b) spawn semula hanya kalau server pernah menjawab RequestClass "boleh". Tanpa jawapan tu PC memang ke pilih kelas dulu, dan skrip server yang spawn |
 | Pernah lemas sekali = semua kematian lepas tu dilapor "lemas" (`OnPlayerDeath` sebab 53) | Punca mati dikosongkan setiap spawn |
 | Cangkung tak dihantar sebagai kekunci: `KEY_CROUCH` tak sampai ke skrip server, pemain PC tak nampak kita cangkung | Denyut 200 ms setiap kali cangkung bertukar (client lama 22 Okt) |
 | Kekunci lari (`KEY_SPRINT`) cuma dihantar bila betul-betul memecut; semasa animasi butang lari + tumbuk hilang, jadi "tekan SPACE untuk berhenti" tak boleh | Butang ditekan = kekunci; kedua-dua butang kekal di skrin selagi animasi server main |

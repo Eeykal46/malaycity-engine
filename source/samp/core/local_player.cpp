@@ -23,7 +23,7 @@
 #include "vehicles.h"
 #include "weapons.h"
 #include "remote_players.h"
-#include "seat_panel.h"
+#include "passenger_button.h"
 #include "special_action.h"
 #include "spectate.h"
 #include "surfing.h"
@@ -303,7 +303,7 @@ void on_death(uint32_t now)
     }
     mc_samp_log("death #%u: RPC 53 sent (reason %u, %s), %s", DeathCount, (unsigned)reason, who,
                 WantsAnotherClass ? "after respawn: class selection (ForceClassSelection)"
-                              : (HasInfo ? "after respawn: spawn again" : "after respawn: class selection"));
+                              : (ClearedToSpawn ? "after respawn: spawn again" : "after respawn: class selection"));
 }
 
 // ---------------------------------------------------------------- RPC server -> client
@@ -680,7 +680,7 @@ void local_player_process()
     zone_names_update(zones && game::ped_exists() && !game::ped_dead());  // S9k B1
     if (state() != State::Connected)
     {
-        seat_panel_hide();  // S6c
+        passenger_button_hide();  // S6c
         // client lama ProcessLoadingScreen: setiap frame selagi belum / tak tersambung (cari server, menyambung,
         // gmx, putus)
         if (!LoadingScreenReady)
@@ -707,7 +707,7 @@ void local_player_process()
     trace_stage("local player: spawn / death / sync");
     if (!game::ped_exists())
     {
-        seat_panel_hide();  // S6c
+        passenger_button_hide();  // S6c
         return;
     }
     const uint32_t now = now_ms();
@@ -716,7 +716,7 @@ void local_player_process()
     {
         if (game::ped_dead())
         {
-            seat_panel_hide();  // S6c
+            passenger_button_hide();  // S6c
             on_death(now);
             return;
         }
@@ -725,7 +725,7 @@ void local_player_process()
         {
             // S16b: hanya 212 + 203 (tiada sync jalan kaki / kenderaan), sasaran kamera dan wang / mabuk (PC)
             trace_stage("spectating (S16b)");
-            seat_panel_hide();
+            passenger_button_hide();
             spectate_process(now, true);
             camera_target_process(now);  // S16c
             send_stats(now);
@@ -741,15 +741,15 @@ void local_player_process()
             surf_local_reset("in a vehicle");  // S8c
         trace_stage("unoccupied vehicle sync (S7b)");
         vehicle_sync_process(now);         // S7b: sync 209 kenderaan kosong yang bergerak dekat kita
-        trace_stage("seat panel G (S6c)");
-        seat_panel_process(now);           // S6c butang G: lepas S6a (keadaan naik / duduk terkini)
+        trace_stage("passenger seat button (S6c)");
+        passenger_button_process();        // S6c: lepas S6a (keadaan naik / duduk terkini)
         send_stats(now);
         trace_stage("weapons aim + update (S5c)");
         weapons_send(now);  // S5c: aim 203 + senjata 204 (pemandu: aim 500 ms sekali, S6a)
         camera_target_process(now);  // S16c
         return;
     }
-    seat_panel_hide();  // S6c: mati / pilih kelas
+    passenger_button_hide();  // S6c: mati / pilih kelas
 
     if (spectating())
     {
@@ -775,12 +775,12 @@ void local_player_process()
                 mc_samp_log("GTA death flow did not start within %u ms: health restored directly", DeathFlowLimit);
                 game::health(100.0f);
             }
-            if (HasInfo && !WantsAnotherClass)
+            if (ClearedToSpawn && !WantsAnotherClass)
                 return;  // client lama: Spawn hanya bila health > 0
         }
-        // PC: cukup ada maklumat spawn (jawapan RequestClass ATAU SetSpawnInfo). Server RP: dialog log masuk, lepas tu
-        // SetSpawnInfo + SpawnPlayer tanpa pilih kelas = lepas mati spawn semula, bukan skrin pilih kelas
-        if (HasInfo && !WantsAnotherClass)
+        // SA-MP PC (samp.dll 0.3.7-R5, 0x10007d8b): spawn semula hanya kalau server pernah menjawab RequestClass "boleh". Server RP yang
+        // terus SetSpawnInfo + SpawnPlayer tanpa jawapan tu: lepas mati pilih kelas dulu (OnPlayerRequestClass), dan skripnya spawn lagi
+        if (ClearedToSpawn && !WantsAnotherClass)
         {
             mc_samp_log("respawn: spawn again");
             spawn();

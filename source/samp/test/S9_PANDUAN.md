@@ -57,11 +57,14 @@ MC_Walker `WorldPlayerDeath: Test_D ... died` + `FAKE remote_die`; letupan + stu
 ## S9b: peluru + rosak + friendly fire (17 Dis 2026)
 
 Client lama (macam SA-MP PC) pasang hook pada `CWeapon::FireInstantHit` / `ProcessLineOfSight` /
-`ComputeDamageResponse`. Kita tiada hook: 3 pintu satu baris (`source/doors/README.md` #37-#39), kod dalam
+`ComputeDamageResponse`. Kita tiada hook: 3 pintu satu baris (`source/doors/README.md` #37-#40), kod dalam
 `source/samp/core/combat.cpp` + `source/samp/game_mobile/combat_gta.cpp`.
 - **Tembakan kau** (paket 206): setiap das peluru (pistol, SMG, senapang, senapang patah, minigun, sniper teropong,
-  drive-by penumpang) dihantar ke server: kena pemain (jenis 1), kenderaan (2; pemain dalam kenderaan = kenderaan dia,
-  macam SA-MP), dinding / tiada apa-apa (0). Senapang patah: satu paket setiap das. Pemandu tak hantar (SA-MP sama).
+  drive-by penumpang) dihantar ke server: kena pemain (jenis 1, termasuk badan penunggang motosikal), kenderaan (2, termasuk orang
+  dalam kereta), objek server (3), dinding / tiada apa-apa (0). Senapang patah: satu paket setiap das. Pemandu tak hantar (SA-MP sama).
+  **31 Dis 2026 (banding dengan samp.dll R5, `docs/KAJIAN_R5.md`)**: fX fY fZ ikut paksi badan / kenderaan yang kena bila lag
+  compensation server 1 (beza dunia bila 2, tiada 206 bila mati); tembakan rapat bawah 1 m tetap dikira; sniper kena serta-merta
+  tanpa gegaran kamera.
   Server panggil `OnPlayerWeaponShot`. Log `bullet sync sent (packet 206) #N: weapon W, hit ...`.
 - **Rosak** (RPC 115): semua rosak ped yang GTA kira (peluru, tumbukan, pisau, letupan, api, langgar, jatuh, lemas):
   - kau cederakan pemain lain = `GiveDamage` (`OnPlayerGiveDamage`); nyawa ped dia di skrin kau **tak** berubah (nyawa dia

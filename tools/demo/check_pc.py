@@ -59,7 +59,7 @@ async def game(browser, out):
     check("the page says it is ready, once", len(await p.sent("ready")) == 1)
     await p.recv(states.PLAY)
     await p.sent()
-    hidden = await p.js("['#kp', '#tk', '#gx'].every(s => getComputedStyle(document.querySelector(s)).display === 'none')")
+    hidden = await p.js("['#kp', '#tk', '#pb'].every(s => getComputedStyle(document.querySelector(s)).display === 'none')")
     check("the buttons for fingers are not there", hidden)
     check("ten chat lines", await p.js("Math.round(document.getElementById('ch').clientHeight / 16.2)") == 10)
 

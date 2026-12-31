@@ -748,7 +748,7 @@ static void server_event()
         break;
     case 51:
         note("lag compensation");
-        game::lag_compensation((uint8_t)any(2));
+        game::lag_compensation(any(3));
         break;
     }
 }
@@ -775,7 +775,13 @@ static void own_event()
     case 2:
     case 3:
         note("me goes to vehicle %u (%s)", car, v ? "exists" : "none");
-        game::local_enter_vehicle(car, chance(40));
+        if (chance(40))
+            game::local_enter_as_passenger(car);
+        else if (v && me && !me->m_nPedFlags.bInVehicle && v->CanBeDriven())  // butang kereta GTA (CPlayerInfo::Process)
+        {
+            CEventScriptCommand e(CTaskManager::TASK_PRIORITY_PRIMARY, new CTaskComplexEnterCarAsDriver(v), false);
+            me->GetPedIntelligence()->AddEvent(e, false);
+        }
         break;
     case 4:
     {

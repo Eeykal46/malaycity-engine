@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 ABIS = {"arm64-v8a": 64, "armeabi-v7a": 32}
 PERMISSIONS = {"android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.VIBRATE",
                "android.permission.RECORD_AUDIO"}  # butang TALK voice chat
-NEEDED = ["launcher/index.html", "launcher/media/logo.png", "mcui/index.html", "mcui/i/wheel.png", "mcui/i/seat.png",
+NEEDED = ["launcher/index.html", "launcher/media/logo.png", "mcui/index.html", "mcui/i/seat.png",
           "mcui/ca/cacert.pem", "mcui/f/LiberationSans-Bold.ttf", "shared/hide_settings.js", "shared/samp_settings.js"]
 NEVER_THERE = {"Textures/fonts/JapaneseFont.png"}  # tersenarai, tapi memang tiada dalam APK GTA asal (iOS pun sama)
 problems = []

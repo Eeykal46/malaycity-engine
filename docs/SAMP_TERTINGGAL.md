@@ -223,6 +223,19 @@ PC; log tu tak cukup untuk tahu paket siapa yang tersekat, log baru cukup.
 | J41 | Gamepad (K6) | Y, N, H, 2 dan naik sebagai penumpang tiada; L2 / R2 (toleh) dihantar sebagai menembak | anak panah kanan = Y, kiri = N, bawah = H, atas = G, R3 = 2; L2 / R2 = toleh sahaja. Diuji dengan gamepad palsu (`pc_controls_check`) |
 | J42 | Badan kereta (**PC sahaja**) | separuh hitam, lebih teruk bila dekat atau membelakangi matahari, di semua PC. GTA tulis `max(pow(dot(...), 10.0), 0.0)`; pengkompil shader Microsoft membuang `max`, nombor negatif jadi nilai rosak (NaN) | merah penuh macam di telefon (pintu #183). Kilat orang pun di belah yang betul. Dijumpa dalam gambar 1920 x 1080, disahkan dengan `d3dcompiler_47.dll` sebenar dan gambar sebelum / selepas (run 52871744749 / 52873932721) |
 | J43 | Senarai pemain: ketik nama (`OnPlayerClickPlayer`) | kadang-kadang tak jadi apa-apa: senarai datang dari game setiap saat dan setiap baris dibina semula, jadi ketikan yang bertembung dengannya hilang (lebih kurang 1 dalam 10 ketikan) | baris kekal, hanya skor dan ping ditukar; kalau seorang keluar masa jari di bawah, nama yang ditekan juga yang dikira. Dijumpa masa buat UI PC (P3), disahkan dalam Chrome (`tools/demo/check_pc.py`) |
+| J44 | **Tempat peluru kena** (paket 206, `OnPlayerWeaponShot` fX fY fZ) | beza kedudukan dalam paksi dunia. SA-MP PC guna paksi badan / kenderaan yang kena, jadi bila kereta dah berpusing di skrin orang lain, peluru jatuh di tempat salah atau tak kena langsung | paksi sasaran bila server guna lag compensation 1 (lalai open.mp + samp-server), beza dunia bila 2; hantar dan terima. Diuji atas GTA sebenar (`shot_check`): kereta dipusing 4 arah, peluru tetap kena bahagian sama |
+| J45 | Tembak orang bawah 1 meter | dihantar sebagai senjata 0, server buang: tak kira | senjata sebenar, macam PC |
+| J46 | Orang atas motosikal kena di badan / orang dalam kereta | dua-dua dilapor sebagai kena kenderaan | penunggang = kena pemain; dalam kereta = kena kereta, macam PC |
+| J47 | Kena melebihi jarak senjata, asal peluru | tak dilapor; asal = muncung senjata | dilapor (rosak tidak), asal = garis kamera, macam PC |
+| J48 | **Sniper** | peluru perlahan (setengah saat untuk 200 m) + kamera bergegar: sasaran berlari terlepas | kena serta-merta, tiada gegaran, macam PC (pintu #184, #185) |
+| J49 | Server yang mematikan lag compensation | paket 206 tetap dihantar, kadar sync bidikan terbalik | tiada 206, bidikan ikut kadar senjata server |
+| J50 | **Drive-by penumpang** | Micro Uzi, MP5, Tec-9 sahaja | semua senjata yang GTA boleh tembak (Desert Eagle, senapang patah, M4 ...), berhenti sendiri bila peluru habis |
+| J51 | `GivePlayerWeapon` dengan peluru negatif (cara skrip menolak peluru) | jadi 99999 peluru | ditolak, paling kurang 0 |
+| J52 | Dialog dengan tajuk atau teks kosong | dipapar, dan `ShowPlayerDialog(-1, "")` menutup dialog log masuk | diabaikan, dialog yang terbuka kekal, macam PC |
+| J53 | `SetVehicleParamsEx` penggera 0 / 1 | siren tak berubah | siren ikut penggera, macam PC |
+| J54 | Mati di server yang tak pernah jawab pilihan kelas | terus spawn semula | pilih kelas dulu (skrip server yang spawn), macam PC |
+| J55 | `SetWorldTime`, `GameText` kosong | minit jadi 00; teks di skrin terpadam | minit kekal; diabaikan |
+| J56 | **Naik sebagai penumpang** (iPhone, Android) | panel "Driver seat / Passenger seat" yang tiada dalam SA-MP | satu butang bulat ikon kerusi sebelah butang kereta GTA (pilihan user nombor 2, 31 Dis); PC kekunci G. Pemandu = butang kereta GTA / F |
 
 Disemak dan **betul**: 48 fungsi server yang `mc_test.pwn` tak panggil, dijalankan atas server open.mp sebenar (RPC sampai + kesan betul dalam log);
 `DisableRemoteVehicleCollisions` atas fizik kereta GTA sebenar.

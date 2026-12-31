@@ -33,7 +33,7 @@ void local_player_resend_ui();
 // Teks ringkas ASCII untuk garis debug ("pilih kelas 2/3", "spawn", "mati"), "" kalau tiada.
 const char *local_player_status();
 
-// S5b: pemain sudah spawn, hidup dan mengawal badan sendiri (client lama m_bIsActive): panel kerusi, rosak, sempadan
+// S5b: pemain sudah spawn, hidup dan mengawal badan sendiri (client lama m_bIsActive): butang penumpang, rosak, sempadan
 // dunia. S16b: false semasa menonton (TogglePlayerSpectating).
 bool local_player_spawned();
 bool local_player_ever_spawned();  // pernah spawn sejak app dibuka (pintu CCamera::Fade)

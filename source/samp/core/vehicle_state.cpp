@@ -100,7 +100,10 @@ void rpc_params(RPCParameters *r)
     if (!created)
         return;  // enjin / lampu / objektif disimpan, dipakai bila dicipta (keretapi S8)
     if (p[2] <= 1)
+    {
+        game::vehicle_siren(id, p[2] == 1);  // SA-MP PC: penggera 0 / 1 turut menukar siren (siren sendiri p[7] menang)
         game::vehicle_alarm(id, p[2] == 1);
+    }
     if (p[3] <= 1)
         game::vehicle_lock(id, p[3] == 1);
     if (p[4] <= 1)

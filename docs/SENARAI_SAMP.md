@@ -246,7 +246,8 @@ PAWN bila ada server.
   peranti kedua). **S6c butang G kod siap 14 Dis 17:30, CI 62c749c lulus, tunggu uji** (`S6_PANDUAN.md` bahagian S6c, `/s6c`): user pilih
   demo 3b1 hidup (14 Dis 16:50, `tools/demo/demo_g_live.html`): titik pintu kenderaan terdekat 8-15 m, panel kerusi
   < 8 m (nama GXT, kerusi kosong, Driver seat + Passenger seat dengan ikon user), ketik = task naik GTA client R5
-  (3 s), RPC 26 dari laluan S6a. Teras baru `seat_panel.cpp`, jambatan baru `seat_gta.cpp`, mcui `#gx`; tiada pintu.
+  (3 s), RPC 26 dari laluan S6a. **31 Dis: panel dibuang**, penumpang = satu butang ikon kerusi sebelah butang kereta GTA (PC: G),
+  pemandu = butang kereta GTA (PC: F / ENTER). Teras `passenger_button.cpp`, jambatan `seat_gta.cpp`, mcui `#pb`; tiada pintu.
 - **S7 Kenderaan 2: dibahagi 2 batch** (14 Dis 17:58, user "langkah seterusnya"; 21:42 "sambung"). **S7a keadaan
   kenderaan kod siap 14 Dis (malam), CI 92ed7ec lulus, tunggu uji** (`source/samp/test/S7_PANDUAN.md`, `/s7`): RPC 24 SetVehicleParams (+ 161
   versi lama) = enjin, lampu, penggera 20 s, kunci, bonet, but, objektif (blip + anak panah warna SA-MP 1006), siren, 4
@@ -440,8 +441,8 @@ S6a (kenderaan + pemain sendiri) kod siap 14 Dis 2026: teras `source/samp/core/v
 `source/samp/game_mobile/vehicle_gta.cpp` (+ `player_gta.cpp` / `state_gta.cpp`: keluar serta-merta bila SetPlayerPos /
 SpawnPlayer / ClearAnimations dalam kenderaan). Uji: `source/samp/test/S6_PANDUAN.md`. S6b (pemain lain dalam kenderaan)
 kod siap 14 Dis 2026: teras `vehicles.cpp` (terima 200 / 211, RPC 26 / 154, keluar bila 207), jambatan
-`source/samp/game_mobile/remote_vehicle_gta.cpp`. S6c butang G (panel kerusi 3b1) kod siap 14 Dis 2026: teras
-`source/samp/core/seat_panel.cpp`, jambatan `source/samp/game_mobile/seat_gta.cpp`, mcui `#gx` + ikon `source/ui/mcui/i/`.
+`source/samp/game_mobile/remote_vehicle_gta.cpp`. S6c naik sebagai penumpang (butang ikon kerusi, PC: G; panel lama dibuang 31 Dis 2026): teras
+`source/samp/core/passenger_button.cpp`, jambatan `source/samp/game_mobile/seat_gta.cpp`, mcui `#pb` + ikon `source/ui/mcui/i/seat.png`.
 
 | ID | Item | Jenis | iOS | Android 32 | Android 64 | PC |
 |---|---|---|---|---|---|---|
@@ -504,7 +505,7 @@ jambatan baru). S8c (surfing kenderaan, 1 item) kod siap 16 Dis malam (teras `su
 | — | Event bengkel mod GTA → server (0x09C6; S8a pintu #33: 4 parameter dibaca walau jenis lain, kasino / payung terjun tak rosak) | sistem | siap (lulus CI) | siap | siap | belum |
 | — | Hanya pemandu mula bengkel (0x09D3; S8a pintu #34) | sistem | siap (lulus CI) | siap | siap | belum |
 | — | addsiren (S8a: StreamIn siren, pintu #36 UsesSiren + masa dicipta) | sistem | siap (lulus CI) | siap | siap | belum |
-| — | Drive-by penumpang (hantar: H panel + SMG, bit 6, aim 203 100 ms; papar: task drive-by AI ke titik aim 203 + kesan tembakan, S8d) | sistem | siap (lulus CI) | siap | siap | belum |
+| — | Drive-by penumpang (hantar: H panel + sebarang senapang / pistol, bit 6, aim 203 100 ms; papar: task drive-by AI ke titik aim 203 + kesan tembakan, S8d) | sistem | siap (lulus CI) | siap | siap | belum |
 | — | Penumpang bergari (hantar: sync 211 bit 7 bila gari, S8b) | sistem | siap (lulus CI) | siap | siap | belum |
 | — | Penumpang bergari (papar pemain lain: 211 bit 7 → pose gari pintu #27 dalam kenderaan, S8b) | sistem | siap (lulus CI) | siap | siap | belum |
 
@@ -526,7 +527,7 @@ S9 dibahagi 3 batch (17 Dis): **S9a** mati + letupan + stunt (kod siap 17 Dis pa
 | 104 | EnableStuntBonusForPlayer (dicatat, tiada kesan mobile = client lama; S9a) | RPC server → client | siap (lulus CI) | siap | siap | belum |
 | 115 | OnPlayerGiveDamage / OnPlayerTakeDamage (pintu #38 `ComputeDamageResponse`: semua rosak GTA, x 0.33, bahagian badan 3..9; S9b) | RPC client → server | siap (lulus CI) | siap | siap | belum |
 | 53 | OnPlayerDeath penuh: pembunuh + senjata pemain lain (asas sudah S2; pembunuh S9a, peluru pemain lain S9b) | RPC client → server | siap (lulus CI) | siap | siap | belum |
-| 206 | Bullet (hantar: pintu #37 `DoBulletImpact` + #39 sniper teropong; terima: S9b jejak + kesan hentaman, S9e ped penembak tembak peluru GTA sebenar lalu titik kena dia, pintu #40) | paket sync, hantar + terima | siap (lulus CI) | siap | siap | belum |
+| 206 | Bullet (hantar: garis tembakan GTA lewat pintu #37 + #40, sniper teropong #39; titik kena ikut lag compensation server macam R5; terima: S9b jejak + kesan hentaman, S9e ped penembak tembak peluru GTA sebenar lalu titik kena dia, pintu #40) | paket sync, hantar + terima | siap (lulus CI) | siap | siap | belum |
 | — | TakeDamage (kita mangsa: peluru pemain lain = peluru GTA sejak S9e, tumbukan / letupan / jatuh / lemas terus dari GTA, semua lalu pintu #38; S9b) | sistem | siap (lulus CI) | siap | siap | belum |
 | — | Friendly fire (pasukan sama dari RPC 69 diri sendiri: tiada rosak dua hala; EnableVehicleFriendlyFire untuk kenderaan kita; S9b) | sistem | siap (lulus CI) | siap | siap | belum |
 | — | Tumbuk / senjata jarak dekat pemain lain kena kita (KEY_FIRE baru = CTaskSimpleFight pada ped dia, rosak lalu pintu #38; S9d, `SAMP_TERTINGGAL.md` A1) | sistem | siap (lulus CI) | siap | siap | belum |

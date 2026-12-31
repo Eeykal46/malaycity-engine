@@ -861,8 +861,9 @@ void send_incar(uint32_t now, uint16_t id)
 // [u8 perisai][u16 lr][u16 ud][u16 kekunci][vec3] (client lama PASSENGER_SYNC_DATA, 24 bait)
 bool LastCuffedBit = false;  // S8b: log bila bit 7 berubah
 
-// S8d drive-by penumpang pemain sendiri (client lama 22 Okt, fixes.inc FIX_DriveBy): H panel = mula / henti, SMG sahaja
-// (Micro Uzi 28, MP5 29, Tec-9 32), tangan kosong / bergari = henti; bit 6 sync 211 ikut task GTA sebenar
+// S8d drive-by penumpang pemain sendiri: H = mula / henti. SA-MP PC (samp.dll 0.3.7-R5 CPed::EnablePassengerDrivebyMode): semua
+// senjata yang task GTA boleh tembak (pistol, senapang patah, SMG, senapang, minigun), payung terjun di tangan = tangan kosong, dan
+// berhenti sendiri bila tangan kosong atau peluru habis. Bergari = tiada. Bit 6 sync 211 ikut task GTA sebenar
 unsigned DriveByPresses = 0;
 bool DriveByOn = false;
 bool LastDriveByBit = false;
@@ -870,11 +871,11 @@ bool LastDriveByBit = false;
 bool driveby_update(uint8_t weapon, bool pressed)
 {
     bool on = game::local_driveby();
-    const bool cuffed = special_local_cuffed();
-    if (on && (weapon == 0 || cuffed))
+    const bool cuffed = special_local_cuffed(), armed = weapon != 0 && game::local_driveby_armed();
+    if (on && (!armed || cuffed))
     {
         game::local_driveby_stop();
-        mc_samp_log("drive-by off (%s)", cuffed ? "cuffed" : "no weapon");
+        mc_samp_log("drive-by off (%s)", cuffed ? "cuffed" : "no weapon or no ammo");
         on = false;
     }
     else if (on && pressed)
@@ -887,8 +888,10 @@ bool driveby_update(uint8_t weapon, bool pressed)
     {
         if (cuffed)
             mc_samp_log("H: no drive-by while cuffed");
-        else if (weapon != 28 && weapon != 29 && weapon != 32)
-            mc_samp_log("H: drive-by needs a Micro Uzi, MP5 or Tec-9 (weapon %u)", (unsigned)weapon);
+        else if (weapon == 46)
+            game::armed_weapon(0);
+        else if (!armed)
+            mc_samp_log("H: drive-by needs a gun with ammo (weapon %u)", (unsigned)weapon);
         else if (game::local_driveby_start())
             mc_samp_log("drive-by on (H, weapon %u)", (unsigned)weapon);
         else

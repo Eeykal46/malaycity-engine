@@ -578,7 +578,7 @@ void frame(unsigned ms)
 
 const char *const UiEvents[] = {
     "ready",    "sb_open",  "sb_close", "sb_click", "dlg_resp", "sp_prev",  "sp_next",   "sp_spawn", "chat_send",
-    "chat_open", "chat_close", "chat_bar", "key",   "kp_open",  "kp_close", "gseat",     "td_touch", "td_cancel",
+    "chat_open", "chat_close", "chat_bar", "key",   "kp_open",  "kp_close", "pseat",     "td_touch", "td_cancel",
     "oe_btn",   "so_cancel", "wfont_ok", "wfont_err", "unknown", "menu_row", "menu_exit",
 };
 

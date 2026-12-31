@@ -200,23 +200,28 @@ int mc_samp_vehicle_colour(int index, void *rgba);
 // S8a CVehicle::UsesSiren, baris pertama: 1 = kenderaan server addsiren (siren macam kenderaan polis).
 int mc_samp_vehicle_siren(const void *vehicle);
 
-// S9b CWeapon::DoBulletImpact, baris pertama: tembakan pemain sendiri (penembak, entiti kena atau NULL, asal laras, titik
-// hujung, titik kena, nIncrementalHit, jenis senjata) -> paket 206 (game_mobile/combat_gta.cpp). SA-MP OFF: tiada ubah.
-void mc_samp_bullet(void *shooter, void *hit, void *origin, void *target, void *colpoint, int incremental, int weapon);
+// S9b CWeapon::ProcessLineOfSight, lepas garis peluru diuji: penembak, mula + hujung garis, titik kena, entiti kena (NULL =
+// tiada), jenis senjata. Garis utama tembakan pemain sendiri disimpan untuk paket 206 (game_mobile/combat_gta.cpp): SA-MP PC
+// melaporkan hasil garis ni, sebelum GTA menukar kereta jadi orang di dalamnya dan sebelum jarak senjata. SA-MP OFF: tiada ubah.
+void mc_samp_shot_tested(const void *shooter, const void *start, const void *end, const void *colpoint, void *hit, int weapon);
+
+// CWeapon::FireSniper: berapa kali ganda laju peluru sniper. SA-MP PC (lag compensation hidup) 50 dan peluru diuji terus,
+// jadi sniper kena serta-merta; GTA asal 400 m sesaat. SA-MP OFF / bukan pemain sendiri: 1.
+float mc_samp_sniper_speed(const void *shooter);
 
 // S9b CPedDamageResponseCalculator::ComputeDamageResponse, lepas respons dimulakan (belum kira nyawa): mangsa,
 // penyerang, rosak mentah, senjata, bahagian ped -> RPC 115 Give / TakeDamage + friendly fire. 1 = return (tiada rosak:
 // pasukan sama, atau ped pemain lain yang nyawanya milik client dia).
 int mc_samp_damage(void *victim, const void *inflictor, float raw, int weapon, int piece);
 
-// S9b CBulletInfo::Update, peluru kena sesuatu (lepas CheckForShootingVehicleOccupant): peluru sniper teropong pemain
-// sendiri (pemilik, entiti kena, titik kena, jenis senjata) -> paket 206.
-void mc_samp_sniper_bullet(void *owner, void *hit, void *colpoint, int weapon);
+// S9b CBulletInfo::Update, peluru kena sesuatu (sebelum CheckForShootingVehicleOccupant): peluru sniper teropong pemain
+// sendiri (pemilik, entiti kena, mula garis, titik kena, jenis senjata) -> paket 206.
+void mc_samp_sniper_bullet(void *owner, void *hit, const void *start, void *colpoint, int weapon);
 
 // S9e CWeapon::FireInstantHit, lepas garis tembakan utama (sebelum event tembakan + pelet): penembak, asal garis,
-// hujung garis (CVector, boleh ditukar), titik kena, entiti kena (CEntity *, boleh ditukar). Hanya untuk peluru pemain
-// lain yang dimain semula (206 / lag compensation mati): garis dibuat semula macam hook lagcomp SA-MP PC. Tembakan lain
-// dan SA-MP OFF: tiada ubah.
+// hujung garis (CVector, boleh ditukar), titik kena, entiti kena (CEntity *, boleh ditukar). Tembakan pemain sendiri: paket 206
+// dihantar di sini (satu setiap tembakan, senapang patah pun; tiada yang ditukar). Peluru pemain lain yang dimain semula
+// (206 / lag compensation mati): garis dibuat semula macam hook lagcomp SA-MP PC. SA-MP OFF: tiada ubah.
 void mc_samp_shot_line(void *shooter, void *origin, void *end, void *colpoint, void *hit);
 
 // S9f CWorld::UseDetonator, sebelum CProjectileInfo::RemoveDetonatorProjectiles (pengguna detonator). GTA letupkan SEMUA

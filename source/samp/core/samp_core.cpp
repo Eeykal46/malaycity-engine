@@ -14,7 +14,7 @@
 #include "menus.h"
 #include "network.h"
 #include "object_edit.h"
-#include "seat_panel.h"
+#include "passenger_button.h"
 #include "textdraws.h"
 #include "voice.h"
 
@@ -269,7 +269,7 @@ void process_ui()
             mc_samp_log("mcui ready (transparent WebView), sending state: %s", state_name(state()));
             send_ui_state();
             special_resend_ui();     // S5b: panel kekunci + petunjuk F
-            seat_panel_resend_ui();  // S6c: panel kerusi butang G
+            passenger_button_resend_ui();  // S6c: butang penumpang
             kill_feed_resend_ui();   // S9c: fon ikon senjata gtaweap3.ttf dari data
             dialogs_resend_ui();     // S10: dialog yang masih menunggu jawapan
             textdraws_resend_ui();   // S11c: mod pilih TextDraw (ESC panel kekunci + lapisan sentuh)
@@ -300,8 +300,8 @@ void process_ui()
             voice_talk(m.args.find('1') != std::string::npos);  // M4b: jari pada butang TALK [1] / diangkat [0]
         else if (m.ev == "kp_open" || m.ev == "kp_close")
             continue;  // panel kekunci dibuka / ditutup (UI sahaja)
-        else if (m.ev == "gseat")
-            seat_panel_tap(m.args.c_str());  // S6c: ketik baris panel kerusi [id kenderaan, 1 penumpang / 0 pemandu]
+        else if (m.ev == "pseat")
+            passenger_button_pressed();  // S6c: butang penumpang ditekan (= kekunci G)
         else if (m.ev == "td_touch")
             textdraws_ui_touch(m.args.c_str());  // S11c: sentuhan lapisan #tds [fasa, x, y] = hover / klik TextDraw
         else if (m.ev == "td_cancel")

@@ -16,7 +16,7 @@
 //        S5c: aim (bidik 4 s: mod kamera 53, KEY_HANDBRAKE, kunci sasaran pemain lain pertama), fire (bidik + tembak 3 s:
 //        KEY_FIRE, peluru senjata di tangan turun 1 setiap 0.25 s)
 //        S6a: enter (naik kenderaan terdekat sebagai pemandu, task 1.5 s), exit (keluar, task 1 s), drive (pandu 3 s)
-//        S6c: tap:passenger / tap:driver (ketik baris panel kerusi butang G: kenderaan dari "UI gp" terakhir)
+//        S6c: tap:passenger (tekan butang penumpang, kalau "UI pb" terakhir menunjukkannya)
 //        S7a: crash (kenderaan yang dipandu rosak macam langgar dinding: teras hantar RPC 106)
 //        S7b: push (kenderaan kosong terdekat / yang kita duduk sebagai penumpang ditolak 2 m/s selama 2 s: sync 209)
 //        S9d: swing (butang tumbuk 0.4 s: KEY_FIRE 207, kena pemain lain dekat = GiveDamage), driveby:left /
@@ -260,30 +260,22 @@ void add_trigger(const char *arg)
     Triggers.push_back(t);
 }
 
-// S6c: ketik baris panel kerusi macam pemain: id kenderaan dari keadaan panel terakhir yang teras hantar ke mcui
-void tap_seat(bool passenger)
+// S6c: tekan butang penumpang macam pemain (hanya kalau teras sedang menunjukkannya)
+void tap_seat()
 {
-    long id = -1;
+    bool shown = false;
     {
         std::lock_guard<std::mutex> k(Lock);
         for (size_t i = Log.size(); i-- > 0;)
-        {
-            if (Log[i].compare(0, 6, "UI gp ") != 0)
-                continue;
-            const size_t at = Log[i].find("\"id\":");
-            if (at != std::string::npos)
-                id = strtol(Log[i].c_str() + at + 5, nullptr, 10);
-            break;  // panel terakhir null = tiada panel
-        }
+            if (Log[i].compare(0, 6, "UI pb ") == 0)
+            {
+                shown = Log[i][6] == '[';
+                break;
+            }
     }
-    if (id <= 0)
-    {
-        record("BOT tap: no seat panel shown");
-        return;
-    }
-    const std::string args = "[" + std::to_string(id) + "," + (passenger ? "1" : "0") + "]";
-    record("BOT gseat " + args);
-    mc_ui_receive("gseat", args.c_str());
+    record(shown ? "BOT passenger seat button pressed" : "BOT tap: no passenger seat button on the screen");
+    if (shown)
+        mc_ui_receive("pseat", "");
 }
 
 // S10: jawab dialog terakhir yang teras hantar ke mcui ("UI dlg {"id":N,...}"), macam mcui dlgResp
@@ -606,8 +598,8 @@ void run_triggers()
         else if (t.action == "enter" || t.action == "exit" || t.action == "drive" || t.action == "crash" ||
                  t.action == "push" || t.action == "modshop")
             fake_vehicle_action(t.action.c_str());
-        else if (t.action == "tap:passenger" || t.action == "tap:driver")
-            tap_seat(t.action == "tap:passenger");
+        else if (t.action == "tap:passenger")
+            tap_seat();
         else if (t.action.compare(0, 4, "dlg:") == 0)
             answer_dialog(t.action.substr(4));
         else if (t.action.compare(0, 6, "click:") == 0)

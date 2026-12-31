@@ -271,9 +271,9 @@ langkah 4 + 8 (10-22 / 10-30 s menumpang, bergerak 10 m ke atas) + done.
 ## S8d: drive-by penumpang (16 Dis 2026)
 
 Ikut client lama (22 Okt, fixes.inc FIX_DriveBy) + R5:
-- **Kau**: penumpang dengan **Micro Uzi, MP5 atau Tec-9**, tekan **H** (panel kekunci) = drive-by (task GTA
-  `TASK_DRIVE_BY`): bidik keluar tingkap dengan kamera, butang tembak = tembak. **H lagi** = duduk semula. Tangan kosong
-  atau bergari = drive-by tamat. Sync penumpang 211 bit 6 hidup, aim 203 setiap 100 ms. Log `drive-by on (H, weapon 28)`,
+- **Kau**: penumpang dengan **sebarang senapang atau pistol yang ada peluru** (31 Dis: macam SA-MP PC; dulu Micro Uzi, MP5 dan Tec-9
+  sahaja), tekan **H** (panel kekunci) = drive-by (task GTA `TASK_DRIVE_BY`): bidik keluar tingkap dengan kamera, butang tembak =
+  tembak. **H lagi** = duduk semula. Tangan kosong, peluru habis atau bergari = drive-by tamat. Sync penumpang 211 bit 6 hidup, aim 203 setiap 100 ms. Log `drive-by on (H, weapon 28)`,
   `passenger sync: drive-by bit on (packet 211 bit 6)`, `drive-by off (H)`.
 - **Pemain lain**: penumpang dengan bit 6 = pose drive-by (task drive-by AI) ke arah aim 203 dia, kesan tembakan
   (kilat, bunyi, kelongsong, tanpa peluru: S9) bila kekunci FIRE dalam 211. Log `passenger NAMA (id N) drive-by on (sync
@@ -298,7 +298,7 @@ Ikut client lama (22 Okt, fixes.inc FIX_DriveBy) + R5:
 3. Log telefon: `drive-by on (H, weapon 28)`, `passenger sync: drive-by bit on (packet 211 bit 6)`, `drive-by off (H)`.
 4. **Pemain lain drive-by** perlu peranti kedua; CI uji dengan bot (MC_Walker nampak Test_D drive-by + tembak).
 
-Kalau pelik: H tak buat apa-apa: log `H: drive-by needs ...` (senjata bukan SMG) / `not possible from this seat`
+Kalau pelik: H tak buat apa-apa: log `H: drive-by needs ...` (bukan senapang / pistol, atau peluru habis) / `not possible from this seat`
 (tingkap tak boleh) / tiada log = H tak sampai (hantar log). Badan keluar tapi tak boleh tembak: hantar rakaman.
 
 ### CI
@@ -327,7 +327,7 @@ Ikut client R5 (SA-MP 0.3.7 PC: `CVehicle` cabang keretapi, `CVehiclePool::Proce
   keretapi terbabas (perangai GTA, sama macam SA-MP).
 - **Keluar**: butang keluar = **lompat 2.5 m** di sebelah keretapi (tiada animasi), **tiada `OnPlayerExitVehicle`**
   (macam SA-MP: server nampak dari sync atas kaki). Kamera kembali ke belakang kau.
-- **Gerabak Brown Streak** (570) dari panel kerusi (butang G): Passenger = **duduk terus** (macam SA-MP, tiada jalan ke
+- **Gerabak Brown Streak** (570) dengan butang kerusi (PC: G) = **duduk terus** (macam SA-MP, tiada jalan ke
   pintu).
 - **Pemain lain pandu**: keretapi ikut laju landasan sync dia; jauh lebih 10 m = diletak semula atas landasan.
 - Tiada pintu / UI baru. Surfing atas gerabak (S8c) kini dapat id gerabak.

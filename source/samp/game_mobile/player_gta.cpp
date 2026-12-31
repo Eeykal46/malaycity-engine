@@ -43,6 +43,7 @@
 #include "Code/Vehicles/train.h"
 #include "Code/Weapons/WeaponInfo.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace
@@ -167,7 +168,12 @@ void give_ped_weapon(CPlayerPed *p, int32 type, int32 ammo)
         mc_samp_log("weapon %d: model could not be loaded, skipped", (int)type);
         return;
     }
-    const int32 slot = p->GiveWeapon((eWeaponType)type, (UInt32)(ammo > 0 ? ammo : 0), false);
+    int32 slot = p->GetWeaponSlot((eWeaponType)type);
+    const bool held = slot >= 0 && slot < PED_NUM_WEAPON_SLOTS && p->m_WeaponSlots[slot].m_eWeaponType == (eWeaponType)type;
+    if (ammo < 0 && held)
+        p->SetAmmo((eWeaponType)type, (UInt32)std::max(0, (int)p->m_WeaponSlots[slot].m_nAmmoTotal + (int)ammo));
+    else  // GTA PC: peluru negatif pada senjata baru = tak habis (dibaca sebagai nombor tanpa tanda yang besar)
+        slot = p->GiveWeapon((eWeaponType)type, ammo < 0 ? 99999u : (UInt32)ammo, false);
     p->SetCurrentWeapon((eWeaponType)type);
     if (p->GetPlayerData())
         p->GetPlayerData()->m_nChosenWeapon = (int8)slot;

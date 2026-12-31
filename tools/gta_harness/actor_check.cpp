@@ -6,6 +6,7 @@
 #define protected public  // ped dan model dibina dengan tangan
 #define private public
 #include "tools/gta_harness/people.h"
+#include "tools/gta_harness/weapons.h"
 
 #include "source/samp/core/combat.h"
 #include "source/samp/core/game.h"
@@ -214,24 +215,22 @@ static void damage()
     check(strong->GetIsStanding() && strong->IsAlive(), "he still stands normally");
 }
 
-// tembakan kita: garis GTA sebenar jumpa sasaran, CWeapon::DoBulletImpact (pintu #37) -> paket 206
+// tembakan kita: CWeapon::FireInstantHit GTA sebenar (pintu #37 + #40) -> paket 206
 static const mcsamp::Bullet &shoot(const CVector &from, const CVector &to)
 {
-    CColPoint point;
-    CEntity *hit = NULL;
-    CVector origin = from, end = to;
+    CVector start = from, end = to;
     Bullets.clear();
-    if (!CWorld::ProcessLineOfSight(origin, end, point, hit, true, true, true, true, true, false, false, true))
-        hit = NULL;
     CWeapon weapon(WEAPONTYPE_DESERT_EAGLE, 50);
-    weapon.DoBulletImpact(Own, hit, &origin, &end, &point, 0);
+    weapon.FireInstantHit(Own, &start, &start, NULL, &end, NULL, true, false);
+    CWorld::ResetLineTestOptions();
     static const mcsamp::Bullet none;
     return Bullets.empty() ? none : Bullets.back();
 }
 
 static void bullets()
 {
-    printf("---- my bullets (door #37)\n");
+    printf("---- my bullets (doors #37 and #40)\n");
+    start_weapons();
     const mcsamp::game::ObjectPose pose = {{100.0f, 100.0f, 60.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {}};
     const bool made = game::object_create(12, 3001, pose) && game::object_entity(12);
     const mcsamp::Bullet object = shoot(CVector(101.0f, 98.0f, 65.0f), CVector(101.0f, 98.0f, 40.0f));
@@ -243,7 +242,7 @@ static void bullets()
     game::object_create(0, 3001, pose);
     check(shoot(CVector(101.0f, 98.0f, 65.0f), CVector(101.0f, 98.0f, 40.0f)).type == 0 && Bullets.size() == 1, "object 0 does not exist for SA-MP: the world");
     game::object_destroy(0);
-    const mcsamp::Bullet floor = shoot(CVector(101.0f, 98.0f, 65.0f), CVector(101.0f, 98.0f, 10.0f));
+    const mcsamp::Bullet floor = shoot(CVector(101.0f, 98.0f, 45.0f), CVector(101.0f, 98.0f, 10.0f));
     check(floor.type == 0 && floor.id == 0xFFFF && std::fabs(floor.offset[2] - 20.0f) < 0.01f, "the map: type %d, offset = the point (z %.2f)", (int)floor.type,
           floor.offset[2]);
     const CVector man = Remote->GetPosition();

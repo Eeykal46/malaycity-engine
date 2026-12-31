@@ -116,7 +116,7 @@ async def behaviour(browser, url):
     check("SCALE sends oe_btn [3]", c == [["send", "oe_btn", [3]]], json.dumps(c))
     # panel kerusi G tersorok semasa edit
     await recv(h, ("gp", {"id": 3, "n": "Infernus", "s": 2, "f": 1, "d": 1, "t": 0, "near": 1, "e": 0, "ep": 0}))
-    check("seat panel G hidden while editing", not await visible(h, "#gx"))
+    check("passenger seat button hidden while editing", not await visible(h, "#pb"))
     # dialog, bar chat, skrin pilih kelas: bar tersorok, kembali lepas ditutup
     await recv(h, ("dlg", {"id": 7, "st": 0, "t": "Info", "m": "Hello", "b1": "OK", "b2": ""}))
     check("dialog hides the bar", not await visible(h, "#oeB"))

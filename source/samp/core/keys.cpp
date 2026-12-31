@@ -7,7 +7,7 @@
 
 #include "game.h"
 #include "mc_samp.h"
-#include "seat_panel.h"
+#include "passenger_button.h"
 #include "special_action.h"
 
 #include <chrono>
@@ -73,7 +73,7 @@ void keys_process()
     if (p.stop)
         special_ui_key(SpecialKey::Stop);
     if (p.passenger)
-        seat_panel_nearest_passenger();
+        passenger_key_pressed();
     if (p.drive_by)
         for (Key &k : Keys)
             if (k.extra == KeyH)

@@ -115,10 +115,11 @@ const char *name_of(uint16_t id)
 
 // ---------------------------------------------------------------- RPC server -> client (semua dilog: jarang)
 
-void rpc_give_weapon(RPCParameters *r)  // 22: u32 senjata, u32 peluru
+void rpc_give_weapon(RPCParameters *r)  // 22: u32 senjata, i32 peluru (negatif = tolak daripada senjata yang dah dipegang)
 {
     READ_RPC(r);
-    uint32_t weapon = 0, ammo = 0;
+    uint32_t weapon = 0;
+    int32_t ammo = 0;
     if (!bs.Read(weapon) || !bs.Read(ammo))
         return;
     if (weapon == 0 || weapon > 46 || (weapon >= 19 && weapon <= 21))
@@ -128,8 +129,8 @@ void rpc_give_weapon(RPCParameters *r)  // 22: u32 senjata, u32 peluru
     }
     if (ammo > 99999)
         ammo = 99999;  // had GTA CPed::GiveWeapon
-    game::give_weapon((int32_t)weapon, (int32_t)ammo);
-    mc_samp_log("GivePlayerWeapon %u ammo %u", (unsigned)weapon, (unsigned)ammo);
+    game::give_weapon((int32_t)weapon, ammo);
+    mc_samp_log("GivePlayerWeapon %u ammo %d", (unsigned)weapon, (int)ammo);
 }
 
 void rpc_reset_weapons(RPCParameters *r)  // 21: tiada data
@@ -317,13 +318,14 @@ void register_weapon_rpcs(RakClientInterface *k)
 
 void weapons_send(uint32_t now)
 {
-    // client R5 (CLocalPlayer::Process atas kaki): bidik / tembak = 100 ms (lagcomp mati: kadar senjata server),
+    // client R5 (CLocalPlayer::Process atas kaki): bidik / tembak = 100 ms (lag compensation mati, iaitu bukan 1 atau 2 dalam
+    // InitGame: kadar senjata server, sebab mangsa kira kena dari bidikan ni),
     // lain 1000 ms; pemandu kenderaan 500 ms (client lama DRIVER CONDITIONS)
     const bool busy = game::local_aiming() || vehicles_local_driveby();  // S8d: drive-by = 100 ms (R5 SendPassengerData)
     const ServerSettings &t = settings();
     const uint32_t idle = vehicles_local_driver() ? 500u : 1000u;
     const uint32_t rate =
-        !busy ? idle : t.lag_compensation == 2 ? (uint32_t)(t.weapon_rate > 0 ? t.weapon_rate : 30) : 100u;
+        !busy ? idle : t.lag_compensation == 1 || t.lag_compensation == 2 ? 100u : (uint32_t)(t.weapon_rate > 0 ? t.weapon_rate : 30);
     if (!AimSent || now - LastAimTime > rate)
     {
         LastAimTime = now;

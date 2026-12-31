@@ -3,7 +3,7 @@
 // dia. Di telefon bertakuk, pulau dinamik atau kamera lubang, sebahagian butang tu duduk di belakang benda tu: jari tak sampai.
 // Butang di tepi kiri dan kanan masuk ke dalam sejauh bahagian yang tertutup, semuanya sama jauh (jarak antara butang kekal).
 // Radar dan jam / duit kekal: takuk di tengah tepi skrin, benda tu di atasnya. Kawasan sentuh besar (kayu bedik, kamera) kekal
-// sampai ke tepi skrin. mcui (kill feed, panel kerusi) guna kiraan yang sama: --gx dalam source/ui/mcui/index.html.
+// sampai ke tepi skrin. mcui (kill feed, butang TALK) guna kiraan yang sama: --gx dalam source/ui/mcui/index.html.
 #pragma once
 
 #include <cstring>

@@ -155,9 +155,9 @@ dua kali.
   GTA: tak meletup / terbalik, bukan RC, kawasan dalaman sama): titik pintu merah 8-15 m, panel kerusi < 8 m (jarak G
   client lama) dengan nama GXT, kerusi penumpang kosong, Driver seat + Passenger seat. Ketik = task naik client R5
   `CPlayerPed::EnterVehicle` (TASK_ENTER_CAR_AS_PASSENGER kerusi mana-mana / AS_DRIVER, 3 s lalu duduk terus) lewat
-  `CEventScriptCommand`; RPC 26 dihantar laluan S6a bila task bermula. "Entering..." semasa naik. Teras baru
-  `seat_panel.cpp`, jambatan baru `seat_gta.cpp`, mcui `#gx` (mesej "gp" / "gq" / "gseat"); tiada pintu. PC nanti:
-  kekunci G (F6).
+  `CEventScriptCommand`; RPC 26 dihantar laluan S6a bila task bermula. **31 Dis 2026: panel dibuang** (user: "macam original samp"):
+  pemandu = butang kereta GTA (PC F / ENTER), penumpang = satu butang bulat gaya GTA dengan ikon kerusi di kirinya (pilihan nombor 2,
+  `tools/demo/demo_g2.html`; PC kekunci G). Teras `passenger_button.cpp`, jambatan `seat_gta.cpp`, mcui `#pb` (mesej "pb" / "pseat").
 - **S7 Kenderaan 2 (13):** tak berpemandu (209), trailer (210, 148, 149), DamageStatus (106 dua arah), OnVehicleDeath
   (136), VehicleParams (24) + pintu/tingkap/bonet/but + alarm, Plate (123), LinkToInterior (65), DisableRemoteVehicle
   Collisions (167). **Dibahagi 2 batch** (14 Dis). **S7a keadaan kenderaan kod siap 14 Dis (malam), CI 92ed7ec lulus** (ikut client R5 /

@@ -17,6 +17,7 @@
 #include "mc_samp.h"
 
 #include "Code/Control/script.h"
+#include "Code/FrontEnd/HIDJoystickXbox360.h"
 #include "Code/Task/TaskAnims.h"
 #include "Code/Weapons/Weapon.h"
 
@@ -292,6 +293,50 @@ static void drink()
     check(alpha(T::WIDGET_ATTACK) == 0, "no bottle: no button");
 }
 
+// Butang penumpang (mcui #pb) duduk sebelah butang kereta GTA: seat_gta.cpp passenger_button_place, unit GTA 640 x 448
+static bool seat_at(float x, float y, float size)
+{
+    float p[3] = {};
+    const bool shown = game::passenger_button_place(p);
+    const float seen[3] = {p[0] * 640.0f, p[1] * 448.0f, p[2] * 640.0f};
+    const bool right = shown && fabsf(seen[0] - x) < 0.1f && fabsf(seen[1] - y) < 0.1f && fabsf(seen[2] - size) < 0.1f;
+    if (!right)
+        printf("     %s at %.1f, %.1f, size %.1f\n", shown ? "shown" : "hidden", seen[0], seen[1], seen[2]);
+    return right;
+}
+static void passenger()
+{
+    const float up = 53.0f * Width / 640.0f * 448.0f / Height;  // 53 unit lebar = berapa unit tinggi
+    CWidget *car = T::GetWidget(T::WIDGET_ENTER_CAR);
+    car->SetOriginAndScale(607.0f, 246.0f, 20.4f, 20.4f);
+    T::m_WidgetPosition[T::WIDGET_POSITION_SWAP_WEAPONS] = WidgetPosition(554.0f, 246.0f, 20.4f, 20.4f);  // dibaca GTA setiap frame
+    frames(3);
+    check(seat_at(554.0f, 246.0f, 20.4f), "the passenger seat button: left of GTA's car button, same size");
+    for (int i = 0; i < 3; ++i)
+    {
+        T::IsReleased(T::WIDGET_SWAP_WEAPONS, NULL, 2);
+        frame();
+    }
+    T::IsReleased(T::WIDGET_SWAP_WEAPONS, NULL, 2);
+    check(seat_at(607.0f, 246.0f - up, 20.4f), "standing on a weapon pickup, GTA shows its swap button there: ours goes above the car button");
+    frames(40);
+    check(seat_at(554.0f, 246.0f, 20.4f), "off the pickup: back to the left");
+    car->SetOriginAndScale(600.0f, 251.0f, 29.0f, 29.0f);  // telefon 3:2: butang besar
+    frames(3);
+    check(seat_at(538.0f, 251.0f, 29.0f), "big buttons (3:2 phones): further away, they do not touch");
+    car->SetOriginAndScale(25.0f, 200.0f, 20.4f, 20.4f);
+    frames(3);
+    check(seat_at(25.0f, 200.0f - up, 20.4f), "the player moved the car button to the left edge: above it");
+    car->SetOriginAndScale(25.0f, 40.0f, 20.4f, 20.4f);
+    frames(3);
+    check(seat_at(78.0f, 40.0f, 20.4f), "into the corner: right of it");
+    float p[3];
+    CHID::m_pInstance[0] = new CHIDJoystickXbox360("");
+    const bool gamepad = game::passenger_button_place(p);
+    CHID::m_pInstance[0] = NULL;
+    check(!gamepad && game::passenger_button_place(p), "a gamepad is in use: no button; touch again: it is back");
+}
+
 int main()
 {
     LogShown = getenv("MC_LOG") != NULL;
@@ -302,6 +347,7 @@ int main()
     server_animation();
     script_animation();
     drink();
+    passenger();
     printf("%d failed\n", Failed);
     return Failed != 0;
 }

@@ -13,6 +13,7 @@ import argparse
 import asyncio
 import io
 import json
+import math
 import os
 import pathlib
 import shutil
@@ -40,27 +41,29 @@ FREEZE = ("<style>*,*::before,*::after{animation-duration:.01s!important;animati
           "transition:none!important}</style>\n")
 # yang ditekan jari: (nama, pemilih)
 CONTROLS = [("dialog button", "#dl .gabtn"), ("dialog input", "#dl .dinp"), ("spawn button", "#spw .spb"), ("key", "#kp .k13"),
-            ("seat button", "#gpn .gtab"), ("menu button", "#mn .gabtn"), ("player search", "#sbSearch"), ("close player list", "#sb .gahd .gasq"),
+            ("passenger seat button", "#pb"), ("menu button", "#mn .gabtn"), ("player search", "#sbSearch"), ("close player list", "#sb .gahd .gasq"),
             ("chat bar button", "#cb .gasq"), ("chat input", "#cb .cbin"), ("editor button", "#oeB .b .f"), ("TALK button", "#tk")]
-PANELS = [("dialog", "#dl .panel"), ("player list", "#sb .panel"), ("server menu", "#mn .panel"), ("seat panel", "#gpn"), ("notice", "#isl"),
+ROUND = ("passenger seat button", "TALK button")
+PANELS = [("dialog", "#dl .panel"), ("player list", "#sb .panel"), ("server menu", "#mn .panel"), ("notice", "#isl"),
           ("loading chip", "#ld .ldChip"), ("kill row", "#kf .kfp"), ("chat log", "#ch"), ("chat bar", "#cb .cbar"), ("editor bar", "#oeB"), ("editor value", "#oeV")]
 # pasangan yang tak boleh bertindih bila dua-dua nampak
 APART = [("#isl", "#ch .l"), ("#isl", "#kf .kfp"), ("#isl", "#kp .k13"), ("#ch .l", "#kp .k13"), ("#ch .l", "#kf .kfp"), ("#ch .l", "#spw .spb"),
-         ("#kf .kfp", "#gpn"), ("#kf .kfp", "#mn .panel"), ("#gpn", "#ch .l"), ("#gpn", "#kp .k13"), ("#mn .panel", "#ch .l"),
+         ("#kf .kfp", "#pb"), ("#kf .kfp", "#mn .panel"), ("#pb", "#ch .l"), ("#pb", "#kp .k13"), ("#pb", "#isl"), ("#pb", "#mn .panel"), ("#mn .panel", "#ch .l"),
          ("#mn .panel", "#isl"), ("#cb .cbar", "#ch .l"), ("#cb .cbar", "#kf .kfp"), ("#oeB", "#ch .l"), ("#oeB", "#kp .k13"), ("#sb .panel", "#isl"), ("#oeV", "#oeB"),
-         ("#spw .spb", "#kp .k13"), ("#kf .kfp", "#kp .k13"), ("#kf .kfp", "#kpTip"), ("#gpn", "#kpTip"), ("#tk", "#isl"), ("#tk", "#ch .l"),
-         ("#tk", "#kf .kfp"), ("#tk", "#gpn"), ("#tk", "#kp .k13"), ("#tk", "#mn .panel"), ("#tk", "#oeB"), ("#tk", "#oeV"), ("#tk", "#spw .spb")]
+         ("#spw .spb", "#kp .k13"), ("#kf .kfp", "#kp .k13"), ("#kf .kfp", "#kpTip"), ("#pb", "#kpTip"), ("#tk", "#isl"), ("#tk", "#ch .l"),
+         ("#tk", "#kf .kfp"), ("#tk", "#pb"), ("#tk", "#kp .k13"), ("#tk", "#mn .panel"), ("#tk", "#oeB"), ("#tk", "#oeV"), ("#tk", "#spw .spb")]
 # /pagesize 20 + tulisan paling besar: pilihan pemain sendiri, log chat boleh lalu di atas baris kill feed (z-index lebih tinggi) dan
 # di bawah butang TALK, dan kill feed yang ditolaknya ke bawah sampai ke butang tu di telefon paling kecil
 ALLOWED = {"chat_20_lines": [("#ch .l", "#kf .kfp"), ("#tk", "#ch .l"), ("#tk", "#kf .kfp")]}
-# keadaan yang butang GTA kelihatan: jalan kaki, (tanpa panel kerusi) dalam kereta, kedai + kasino. PC tiada butang sentuh.
+# keadaan yang butang GTA kelihatan: jalan kaki, dalam kereta, kedai + kasino. PC tiada butang sentuh.
 WITH_GTA = {"play": ("foot", "car", "shop"), "play_notice": ("foot", "car", "shop"), "voice": ("foot", "car", "shop"), "keys_open": ("foot", "car", "shop"),
-            "vehicle_seats": ("foot",), "chat_20_lines": ("foot", "car", "shop"), "server_menu": ("foot",)}
+            "near_vehicle": ("foot",), "chat_20_lines": ("foot", "car", "shop"), "server_menu": ("foot",)}
 WITH_PC_HUD = ("play", "play_notice", "voice", "voice_locked", "typing", "server_menu", "object_editor", "chat_20_lines", "connecting")
 # deretan kekunci terbuka lalu di atas butang tembak kiri GTA (dan mesin air / keluar kasino di tempat yang sama) beberapa piksel di
 # telefon rendah: sementara, pemain sendiri yang buka
 # /pagesize 20 + fon paling besar: tulisan sahaja lalu di atas butang stereng (ketikan di situ tetap milik GTA, chHot dalam mcui)
-ALLOWED_GTA = {"keys_open": ["VC_SHOOT_ALT", "MISSION_START", "GAMBLING_QUIT"], "chat_20_lines": ["SHOOT_RIGHT", "STEER_RIGHT"]}
+# butang penumpang duduk di tempat butang tukar senjata GTA: C++ (passenger_button_place) alih ke atas bila GTA tunjuk butang tu
+ALLOWED_GTA = {"near_vehicle": ["SWAP_WEAPONS"], "keys_open": ["VC_SHOOT_ALT", "MISSION_START", "GAMBLING_QUIT"], "chat_20_lines": ["SHOOT_RIGHT", "STEER_RIGHT"]}
 # launcher
 L_CONTROLS = [("top button", "#nav .nb"), ("name box", "#nickPill"), ("PLAY", "#btnPlay"), ("news card", "#cards .card"),
               ("news arrow", ".arrows .nb"), ("social button", "#social .nb"), ("tab", "#tabs .tab"), ("switch", "#setBody .sw"),
@@ -182,6 +185,9 @@ def judge_gta(where, boxes, m, w, left, right, state):
         report(x0 >= left - 1 and x1 <= w - right + 1, f"{where}: GTA button {name} behind the edge of the screen ({x0:.0f} - {x1:.0f} of {w})")
         for e in m["controls"] + m["panels"]:
             ow, oh = min(x1, e["r"] * k) - max(x0, e["l"] * k), min(y1, e["b"] * k) - max(y0, e["t"] * k)
+            if e["name"].startswith(ROUND):  # dua bulatan; butang GTA sendiri pun bersentuh 2 piksel di skrin 21:9
+                apart = math.hypot((x0 + x1 - (e["l"] + e["r"]) * k) / 2, (y0 + y1 - (e["t"] + e["b"]) * k) / 2)
+                ow = oh = (x1 - x0 + (e["r"] - e["l"]) * k) / 2 - apart - 2
             report(ow <= 1 or oh <= 1 or name in ALLOWED_GTA.get(state, []), f"{where}: {e['name']} covers GTA button {name} by {ow:.0f}x{oh:.0f}")
 
 

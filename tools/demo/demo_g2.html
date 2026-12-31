@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!-- Demo butang G pusingan kedua (user 31 Dis 2026: panel "Driver seat / Passenger seat" dibuang, "macam original samp": pemandu =
+     butang kereta GTA, penumpang = G). Latar = gambar skrin dia sendiri tanpa panel (tak masuk repo: ?bg=<fail>).
+     ?c=1 cincin GTA + huruf G    ?c=2 cincin GTA + ikon kerusi    ?c=3 kekunci G sebelah kekunci cip    ?c=4 kaca hitam + G merah
+     Saiz iPhone 844x390, skala 3. Tiada kuning. -->
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:McMono;src:url("../../source/ui/launcher/media/fonts/share-tech-mono-latin-400-normal.woff2")}
+@font-face{font-family:LTek;src:url("../../source/ui/launcher/media/fonts/tektur-latin-900-normal.woff2");font-weight:900}
+@font-face{font-family:McSans;src:url("../../source/ui/mcui/f/LiberationSans-Bold.ttf");font-weight:700}
+:root{--red:#FF2E4D}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:844px;height:390px;overflow:hidden;background:#000}
+#bg{position:absolute;inset:0;width:844px;height:390px}
+.at{position:absolute;transform:translate(-50%,-50%)}
+/* cincin butang GTA: jejari luar 81 px, tebal 10 px pada 2532 px lebar */
+.gta svg{display:block;width:54px;height:54px;overflow:visible}
+.gta text{font:700 33px McSans;fill:#fff;stroke:#000;stroke-width:1.6px;paint-order:stroke;stroke-linejoin:round;text-anchor:middle}
+/* kaca hitam gaya Pulau Dinamik */
+.glass{width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 50% 22%,rgba(60,60,66,.92),rgba(10,10,12,.92) 62%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 1px rgba(255,255,255,.35),0 0 0 1.5px var(--red),0 3px 12px rgba(0,0,0,.45);
+  display:flex;align-items:center;justify-content:center;font:900 25px LTek;color:var(--red)}
+.k13{position:absolute;width:38px;height:36px}
+.k13 .pl{position:absolute;inset:0;border-radius:4.3px;
+  background:linear-gradient(180deg,rgb(56,56,62) 0%,rgb(56,56,62) 32%,rgb(17,17,20) 66%,rgb(17,17,20) 100%);
+  box-shadow:0 2.5px 0 rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1.5px 0 rgba(0,0,0,.6)}
+.k13 .led{position:absolute;left:16%;right:16%;top:6.5%;height:2.3px;border-radius:2px;background:var(--red);
+  box-shadow:0 0 5px rgba(255,46,77,.9),0 0 2px rgba(255,46,77,.7)}
+.k13 .sc{position:absolute;bottom:3.4px;width:2.4px;height:2.4px;border-radius:50%;background:rgba(128,128,136,.9)}
+.k13 .sc.l{left:3.4px}.k13 .sc.r{right:3.4px}
+.k13 .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:2px;
+  font:400 17px McMono,monospace;color:rgb(232,232,234);text-shadow:.6px 0 0 rgb(232,232,234)}
+</style></head><body><img id="bg" alt=""><div id="ui"></div>
+<script>
+const q = new URLSearchParams(location.search), c = q.get('c') || '1';
+document.getElementById('bg').src = q.get('bg') || '';
+const u = 844 / 640, left = {x: 528 * u, y: 246 * 390 / 448}, above = {x: 581 * u, y: 177 * 390 / 448};   // tempat butang GTA (unit 640 x 448)
+const ring = inner => `<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="25.35" fill="none" stroke="#000" stroke-width="3.3"/>${inner}</svg>`;
+const put = (cls, p, html) => `<div class="at ${cls}" style="left:${p.x}px;top:${p.y}px">${html}</div>`;
+const out = {
+  1: () => put('gta', left, ring('<text x="27" y="38.8">G</text>')),
+  2: () => put('gta', left, ring('<image href="icons/seat.png" x="12.5" y="12" width="29" height="29" style="filter:brightness(0) invert(1) drop-shadow(0 0 .5px #000) drop-shadow(0 0 .5px #000) drop-shadow(0 0 .5px #000) drop-shadow(0 0 .5px #000)"/>')),
+  3: () => '<div class="k13" style="left:91px;top:148px"><div class="pl"></div><div class="led"></div><div class="sc l"></div><div class="sc r"></div><span class="t">G</span></div>',
+  4: () => put('glass', above, 'G'),
+};
+document.getElementById('ui').innerHTML = (out[c] || (() => ''))();
+</script></body></html>

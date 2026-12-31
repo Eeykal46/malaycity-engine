@@ -1,0 +1,4 @@
+CAnimManager::BlendAnimation(
+CPed::RestartNonPartialAnims(
+RpAnimBlendClumpRemoveAllAssociations(
+CColStore::HasCollisionLoaded(

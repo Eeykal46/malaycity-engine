@@ -41,6 +41,7 @@
 #include "Code/Vehicles/WaterLevel.h"
 #include "Code/Vehicles/train.h"
 #include "Code/Weapons/Weapon.h"
+#include "Code/Weapons/WeaponInfo.h"
 
 #include <cmath>
 #include <cstring>
@@ -653,6 +654,16 @@ bool local_driveby()
     CPlayerPed *p = FindPlayerPed(-1);
     return p && p->m_nPedFlags.bInVehicle &&
            p->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY) != NULL;
+}
+
+bool local_driveby_armed()
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    if (!p)
+        return false;
+    const CWeapon *w = p->GetWeapon();
+    CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(w->m_eWeaponType, p->GetWeaponSkill());
+    return wi && wi->GetWeaponFireType() == FIRETYPE_INSTANT_HIT && w->m_nAmmoTotal > 0;
 }
 
 bool local_driveby_start()

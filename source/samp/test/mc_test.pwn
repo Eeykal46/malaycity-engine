@@ -37,10 +37,9 @@
 // RemovePlayerFromVehicle (atas kaki semula), naik sendiri (RPC 26 = animasi naik) dan keluar sendiri (RPC 154 =
 // animasi keluar). NPC: rakaman pemandu mc_drive (npc/mc_walk.pwn OnNPCEnterVehicle); NPC tiada sync penumpang dan tak
 // boleh tekan butang kereta, jadi langkah penumpang + naik / keluar sendiri perlu client kedua bernama MC_Walker.
-// S6c: butang G (panel kerusi). Taip /s6c = urutan S6C: Sultan diletak di hujung timur jalan MC_Walker, kau 11 m dari
-// situ (titik pintu merah sahaja), lepas tu di sisinya (panel kerusi muncul): ketik Passenger seat = naik sebagai
-// penumpang (OnPlayerEnterVehicle passenger 1, keadaan penumpang), RemovePlayerFromVehicle, ketik Driver seat = naik
-// sebagai pemandu. Tiada NPC diperlukan.
+// S6c: naik sebagai penumpang. Taip /s6c = urutan S6C: Sultan diletak di hujung timur jalan MC_Walker, kau 11 m dari situ (terlalu
+// jauh), lepas tu di sisinya: butang kerusi (PC: kekunci G) = naik sebagai penumpang (OnPlayerEnterVehicle passenger 1, keadaan
+// penumpang), RemovePlayerFromVehicle, butang kereta GTA (PC: F / ENTER) = naik sebagai pemandu. Tiada NPC diperlukan.
 // S7a: keadaan kenderaan. Taip /s7 = urutan S7: Buffalo hitam dicipta 6 m di utara kau, SetVehicleParamsEx (enjin,
 // lampu, bonet, but, anak panah objektif), pintu + tingkap, penggera + kunci, UpdateVehicleDamageStatus (kerosakan
 // nampak), dunia maya 10 -> 0 (StreamIn semula dengan kerosakan), nombor plat + SetVehicleToRespawn,
@@ -1865,10 +1864,10 @@ public TestS6bStep(playerid)
     return 1;
 }
 
-// ---- S6c butang G: panel kerusi ----
+// ---- S6c naik sebagai penumpang (butang kerusi / kekunci G) ----
 
-// Sultan di hujung timur jalan MC_Walker (macam S6B), muka ke barat. Langkah 1: kau 11 m ke timur (titik pintu sahaja,
-// 8-15 m), langkah 2: kau 2.5 m di sisi selatan (panel kerusi, < 8 m). Kenderaan lain > 10 m dari situ.
+// Sultan di hujung timur jalan MC_Walker (macam S6B), muka ke barat. Langkah 1: kau 11 m ke timur (lebih 8 m: tiada butang),
+// langkah 2: kau 2.5 m di sisi selatan. Kenderaan lain > 10 m dari situ.
 #define S6C_CAR_X 2507.5
 #define S6C_CAR_Y -1674.0
 #define S6C_CAR_Z 13.4
@@ -1912,14 +1911,14 @@ public TestS6cStep(playerid)
             SetCameraBehindPlayer(playerid);
             S6Entered[playerid] = 0;
             S6Exited[playerid] = 0;
-            S5bSay(playerid, "[TEST S6C] step 1: the white Sultan is 11 m west of you: a red door marker pulses on it, no panel yet");
+            S5bSay(playerid, "[TEST S6C] step 1: the white Sultan is 11 m west of you: too far, no passenger seat button yet");
         }
         case 2:
         {
             SetPlayerPos(playerid, S6C_CAR_X, S6C_CAR_Y - 2.5, S6C_CAR_Z);
             SetPlayerFacingAngle(playerid, 0.0);
             SetCameraBehindPlayer(playerid);
-            S5bSay(playerid, "[TEST S6C] step 2: you stand beside the Sultan: the seat panel opens. Tap Passenger seat");
+            S5bSay(playerid, "[TEST S6C] step 2: you stand beside the Sultan: press the seat button left of the car button (PC: G)");
             delay = 10000;
         }
         case 3:
@@ -1927,13 +1926,13 @@ public TestS6cStep(playerid)
             format(extra, sizeof extra, ", OnPlayerEnterVehicle %d", S6Entered[playerid]);
             S6cReport(playerid, step, extra);
             RemovePlayerFromVehicle(playerid);
-            S5bSay(playerid, "[TEST S6C] step 3: RemovePlayerFromVehicle: you get out, the panel opens again");
+            S5bSay(playerid, "[TEST S6C] step 3: RemovePlayerFromVehicle: you get out, the seat button is back");
             S6Entered[playerid] = 0;
         }
         case 4:
         {
             S6cReport(playerid, step, "");
-            S5bSay(playerid, "[TEST S6C] step 4: tap Driver seat on the same panel");
+            S5bSay(playerid, "[TEST S6C] step 4: press the car button of GTA (PC: F or ENTER): you are the driver");
             delay = 10000;
         }
         case 5:
@@ -7862,7 +7861,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
         }
         SetPVarInt(playerid, "s6c", 1);
         SetTimerEx("TestS6cStep", 1000, false, "i", playerid);
-        SendClientMessage(playerid, COLOR_OK, "[TEST S6C] /s6c received: the G seat panel test starts");
+        SendClientMessage(playerid, COLOR_OK, "[TEST S6C] /s6c received: the passenger seat test starts");
         printf("[TEST S6C] sequence started by /s6c (id %d)", playerid);
         return 1;
     }
