@@ -47,7 +47,7 @@ file(GLOB MC_PC_LAUNCHER CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/launcher/
 add_library(system_pc OBJECT cpp/mc_pc_system.c cpp/mc_pc_crash.c cpp/mc_pc_ui.cpp ${SHARED}/microphone/mc_microphone_sdl.c
             ${MC_PC_LAUNCHER})
 target_include_directories(system_pc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/launcher ${SHARED}/include ${MC_SAMP}/include)
+  ${CMAKE_CURRENT_SOURCE_DIR}/launcher ${CMAKE_CURRENT_SOURCE_DIR}/webview ${SHARED}/include ${MC_SAMP}/include)
 target_compile_definitions(system_pc PRIVATE MC_BUILD="${MC_BUILD}" MC_VERSION="${MC_VERSION}")
 target_compile_options(system_pc PRIVATE ${MC_PLATFORM_OWN_FLAGS})
 target_link_libraries(system_pc PRIVATE SDL2::SDL2-static)
@@ -95,11 +95,12 @@ set(MC_PC_APP ${CMAKE_CURRENT_SOURCE_DIR}/app)
 configure_file(app/malaycity.rc.in ${CMAKE_BINARY_DIR}/malaycity.rc @ONLY)
 set_property(SOURCE ${CMAKE_BINARY_DIR}/malaycity.rc PROPERTY OBJECT_DEPENDS "${MC_PC_APP}/malaycity.ico;${MC_PC_APP}/malaycity.manifest")
 
-add_executable(malaycity WIN32 ${MC_ENGINE_OBJECTS} $<TARGET_OBJECTS:oswrapper_pc> $<TARGET_OBJECTS:system_pc> ${CMAKE_BINARY_DIR}/malaycity.rc)
+add_executable(malaycity WIN32 ${MC_ENGINE_OBJECTS} $<TARGET_OBJECTS:oswrapper_pc> $<TARGET_OBJECTS:system_pc> $<TARGET_OBJECTS:webview_pc>
+               ${CMAKE_BINARY_DIR}/malaycity.rc)
 add_dependencies(malaycity angle_import)
 set_target_properties(malaycity PROPERTIES LINKER_LANGUAGE CXX)
-target_link_libraries(malaycity PRIVATE SDL2::SDL2main SDL2::SDL2-static ${MC_ANGLE_LIBS}
-                      winpthread winhttp bcrypt ws2_32 iphlpapi psapi winmm shell32 ole32 advapi32 user32)
+target_link_libraries(malaycity PRIVATE SDL2::SDL2main SDL2::SDL2-static ${MC_ANGLE_LIBS} ${MC_WEBVIEW_LIBS}
+                      winpthread winhttp bcrypt ws2_32 iphlpapi psapi winmm shell32 ole32 advapi32 user32 gdi32 dwmapi uuid)
 # Pustaka C++ dan thread dipaut ke dalam exe: tiada DLL pengkompil perlu dihantar. 4 GB ruang alamat pada Windows 64-bit (asal 2 GB), dan
 # tindanan thread utama 8 MB macam Android (asal Windows 1 MB).
 target_link_options(malaycity PRIVATE -static -Wl,--large-address-aware -Wl,--stack,8388608 -Wl,--gc-sections)

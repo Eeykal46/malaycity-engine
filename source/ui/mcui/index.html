@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>MALAYCITY UI</title>
+<script>/* PC (WebView2): susun atur + papan kekunci sendiri, pc.css + pc.js. ?pc=1 = ujian dalam pelayar */
+if((window.chrome&&window.chrome.webview)||/[?&]pc=1/.test(location.search))document.documentElement.className='pc'</script>
 <!--
   MALAYCITY UI tempatan (gaya Pulau Dinamik, lakaran dipilih 21 Okt 2026):
     1A Senarai pemain (tekan pulau), 2A Kill feed pil kaca, 3 Menu server SA-MP (S18 gaya B, kiri),
@@ -492,10 +494,10 @@ body.cb #isl,body.cb #kf{visibility:hidden}
    panel kekunci #kp keluar dari skrin; #kp sentiasa di bawah log. */
 @font-face{font-family:McSans;src:url(f/LiberationSans-Bold.ttf);font-weight:700}
 @font-face{font-family:McSans;src:url(f/LiberationSans-Regular.ttf);font-weight:400}
-:root{--chl:9;--chk:1;--chw:700;--chf:McSans;--chp:calc(10.58px*var(--chk));--chh:min(calc(var(--chp)*var(--chl)),calc(100vh - max(9px,var(--et)) - 89px - var(--eb)))}
+:root{--chl:9;--chs:10px;--chb:10.58px;--chk:1;--chw:700;--chf:McSans;--chp:calc(var(--chb)*var(--chk));--chh:min(calc(var(--chp)*var(--chl)),calc(100vh - max(9px,var(--et)) - 89px - var(--eb)))}
 #ch{position:fixed;left:15.6%;width:58.6%;top:calc(max(9px,var(--et)) + 37px);height:var(--chh);z-index:20;
   overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
-#ch .l{font:var(--chw) calc(10px*var(--chk)) var(--chf),McSans,Arial,sans-serif;line-height:calc(10.58px*var(--chk));color:#fff;white-space:normal;overflow-wrap:anywhere;flex:none;
+#ch .l{font:var(--chw) calc(var(--chs)*var(--chk)) var(--chf),McSans,Arial,sans-serif;line-height:calc(var(--chb)*var(--chk));color:#fff;white-space:normal;overflow-wrap:anywhere;flex:none;
   text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,1px 1px #000,-1px -1px #000,1px -1px #000,-1px 1px #000}
 #ch .l i{display:none;font-style:normal}
 #ch.ts .l i{display:inline}
@@ -951,6 +953,7 @@ body.pm .pill:active,body.pm .round:active{transform:none}
 #cn .pb i{position:absolute;top:0;bottom:0;width:30%;background:var(--red);box-shadow:0 0 10px var(--red);animation:cnSlide 1.4s linear infinite}
 @keyframes cnSlide{from{left:-30%}to{left:100%}}
 </style>
+<script>if(document.documentElement.className==='pc')document.write('<link rel="stylesheet" href="pc.css">')</script>
 </head>
 <body class="gl2">
 <!-- S11c: lapisan sentuh mod pilih TextDraw (telus, bawah semua UI) -->
@@ -1172,7 +1175,7 @@ function send(ev){var a=Array.prototype.slice.call(arguments,1);try{NAT&&NAT.sen
 /* ---------- saiz skrin (arahan user 23 Dis 2026: layout ikut skrin masing-masing) ----------
    Semua ukuran direka untuk halaman setinggi 360-480 px (telefon). Skrin lebih pendek (iPhone SE lama, Android 480x800) atau lebih
    tinggi (iPad, tablet, telefon lipat) dapat halaman maya dalam julat tu lewat <meta viewport>: semua benda mengecil / membesar sama
-   kadar, macam HUD GTA. WebView PC abaikan meta ni: lapisan PC sendiri zum halaman (tinggi tetingkap / 480), hasilnya sama.
+   kadar, macam HUD GTA. PC ada susun atur sendiri untuk halaman setinggi 760 (pc.css), dan lapisan PC yang zum halaman ke tinggi tu.
    Semakan semua saiz: tools/layout_check. */
 var FITNOW='';
 function fitScreen(){
@@ -1863,7 +1866,8 @@ $('dlBody').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.
 
 /* ---------- 16. LOG CHAT (S4 gaya A) ---------- */
 /* native "cmsg" {n?: nama, nc?: warna nama, c: warna teks, t: teks dengan kod {RRGGBB} SA-MP} (source/samp/core/chat.cpp) */
-var CH_MAX=100,CH_LINE=10.58,CH_LINES=9,CH_K=1,CH_P=10.58;
+var PC=document.documentElement.className==='pc';
+var CH_MAX=100,CH_LINE=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chb'))||10.58,CH_LINES=PC?10:9,CH_K=1,CH_P=CH_LINE;
 function chHex(v,d){return /^[0-9A-Fa-f]{6}$/.test(v||'')?'#'+v:d}
 function chText(t){
   var h='',parts=String(t==null?'':t).split(/(\{[0-9A-Fa-f]{6}\})/),c=null;
@@ -1888,7 +1892,7 @@ function chatMsg(d){
 /* menaip: log di atas bar (bar atas papan kekunci) atau di bawah bar (bar di atas skrin), tinggi ikut ruang, maks 9 baris */
 function chLayout(){
   var ch=$('ch');if(!ch)return;
-  if(!S.cb){ch.style.top='';ch.style.height='';return}
+  if(!S.cb||PC){ch.style.top='';ch.style.height='';return}   // PC: kotak taip di bawah log, log tak bergerak
   var b=document.querySelector('#cb .cbar');if(!b)return;
   var q=b.getBoundingClientRect(),line=CH_P,top,room;
   if(b.classList.contains('kbon')){top=3;room=q.top-3-4}else{top=q.bottom+5;room=innerHeight-top-8}
@@ -1902,7 +1906,8 @@ function chPitch(){
   ch.appendChild(e);h=e.getBoundingClientRect().height;ch.removeChild(e);
   CH_P=h>want*.8&&h<want*1.2?h:want;
   root.setProperty('--chp',CH_P+'px');
-  root.setProperty('--chl',Math.max(1,Math.min(CH_LINES,Math.floor((innerHeight-Math.max(9,EDGE.v[2])-89-EDGE.v[3])/CH_P+.01))));
+  var used=PC?120:Math.max(9,EDGE.v[2])+89+EDGE.v[3];   // PC: atas log, kotak taip dan ruang di bawahnya
+  root.setProperty('--chl',Math.max(1,Math.min(CH_LINES,Math.floor((innerHeight-used)/CH_P+.01))));
 }
 /* native "chat_opts" {ts: 0|1, fs: -3..5, ps: 5..20, fw: 400|700, ff: ""} (source/samp/core/client_settings.cpp): fon SA-MP PC
    16 px + 2 px setiap langkah */
@@ -1931,7 +1936,7 @@ function renderChips(){
    supaya bar terus di tempat betul, tiada lompat atas->bawah). Tiada papan kekunci 1.5 s -> bar ke atas. */
 var KB={h:0,last:lsGet('mc_kbf',0)||0,exp:false,t:0,top:1};
 function kbApply(){
-  var b=document.querySelector('#cb .cbar');if(!b)return;
+  var b=document.querySelector('#cb .cbar');if(!b||PC)return;   // PC: tempat kotak taip tetap (pc.css)
   var h=Math.min(.75,KB.h>0?KB.h:(S.cb&&KB.exp?KB.last:0))*innerHeight;
   if(h>0){b.classList.add('kbon');b.style.bottom=Math.round(h)+'px'}else{b.classList.remove('kbon');b.style.bottom=''}
   var top=h>0?0:1;if(top!==KB.top){KB.top=top;send('chat_bar',top)}   /* 23 Okt: log chat GTA turun hanya bila bar di atas */
@@ -2714,9 +2719,12 @@ recv:function(ev,d){
     case 'reset':gClose(true);$('kf').innerHTML='';if(S.spw)spwShow(null);hideMenu();oeSet(0);soSet(0);tdsSet(0);closeSb();closeDlg();closeChat(true);NOTES=[];nextNote();break;
   }
 }};
+// untuk pc.js
+MC.page={S:S,anyModal:anyModal,clean:clean,openChat:openChat,openSb:openSb,closeSb:closeSb,hist:hist,dlgResp:dlgResp,dialog:function(){return DL}};
 if(window.McLoading)McLoading.onchange=syncModal;
-send('ready');
+if(!PC)send('ready');   // PC: pc.js selepas ni membungkus MC.recv dahulu
 })();
 </script>
+<script>if(document.documentElement.className==='pc')document.write('<script src="pc.js"><\/script>')</script>
 </body>
 </html>

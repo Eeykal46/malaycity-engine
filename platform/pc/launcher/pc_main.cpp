@@ -1,39 +1,54 @@
-// C++17, platform/pc/launcher/pc_main.cpp, Windows (PC). Dari malaycity.exe dibuka sampai hasil PLAY (mc_launcher.h).
-// Fasa P1: tiada launcher HTML lagi (P3, WebView2). Nama, suis SA-MP dan alamat server dibaca dari malaycity.ini sebelah exe, dan data
-// game dimuat turun dengan "malaycity.exe --download" (download.bat). P3 guna Downloader dan IniFile yang sama di belakang halaman HTML.
+// C++17, platform/pc/launcher/pc_main.cpp, Windows (PC). Dari malaycity.exe dibuka sampai hasil PLAY (mc_launcher.h): tetingkap launcher
+// (launcher.cpp), atau terus ke game bila baris arahan menyebut servernya.
 //
 // Pilihan baris arahan (menang atas malaycity.ini):
-//   --download [--verify]      muat turun data yang kurang, kemudian keluar. --verify = semak semula semua fail
+//   --offline | --server <host:port>   terus ke game, tanpa launcher (GTA tanpa SA-MP, atau server tu)
+//   --name <nama>  --window <lebar>x<tinggi> (0x0 = seluruh skrin)
 //   --data <folder>            folder data game, simpanan dan log (asal: folder "data" sebelah exe)
-//   --name <nama>  --server <host:port>  --offline (GTA tanpa SA-MP)  --window <lebar>x<tinggi> (0x0 = seluruh skrin)
-//   --manifest <alamat>        senarai fail lain (ujian)
+//   --download [--verify]      muat turun data yang kurang dalam konsol, kemudian keluar. --verify = semak semula semua fail
+//   --manifest <alamat>        senarai fail lain (ujian); launcher.json dicari di folder yang sama
 //   --no-dialogs               mesej ke konsol sahaja (ujian automatik)
 #include "downloader.h"
 #include "ini_file.h"
+#include "launcher.h"
+#include "launcher_settings.h"
 #include "mc_launcher.h"
 #include "mc_pc.h"
 #include "mc_system.h"
 
 #include <windows.h>
 
+#include <shellapi.h>
+
 #include <cstdarg>
+#include <memory>
 #include <string>
 
 namespace
 {
 using mcpc::Downloader;
-using mcpc::IniFile;
+using mcpc::Launcher;
+using mcpc::Settings;
+using mcpc::WindowSize;
 
 // manifest.php (automatik, imbas folder files/ hosting) dulu, manifest.json lama kalau gagal: sama dengan LauncherConfig.java
 const char *const ManifestUrl = "https://malaycity.com/mobile/manifest.php";
 const char *const ManifestFallback = "https://malaycity.com/mobile/manifest.json";
+const char *const WebViewUrl = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";  // Microsoft: WebView2 Evergreen Bootstrapper
+const char *const ClientVersion = "0.3.7";
 
 struct Options
 {
     bool download = false, verify = false, offline = false, no_dialogs = false;
     std::string data, name, server, window, manifest;
+
+    std::string manifest_url() const { return manifest.empty() ? ManifestUrl : manifest; }
+    std::string fallback_url() const { return manifest.empty() ? ManifestFallback : ""; }
 };
 Options Opt;
+std::string Data;  // dengan '/' di hujung
+std::unique_ptr<Settings> Saved;
+std::unique_ptr<Launcher> Window;
 
 HANDLE Console = INVALID_HANDLE_VALUE;
 bool ConsoleIsScreen;
@@ -66,16 +81,6 @@ void say(const char *format, ...)
     WriteFile(Console, text, (DWORD)strlen(text), &written, nullptr);
 }
 
-bool valid_name(const std::string &name)  // sama dengan NICK_RE index.html
-{
-    if (name.size() < 3 || name.size() > 20)
-        return false;
-    for (const char c : name)
-        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || strchr("_[]().$@=", c)))
-            return false;
-    return true;
-}
-
 bool can_write(const std::string &folder)
 {
     mcpc::make_folders(folder);
@@ -98,21 +103,19 @@ std::string with_slashes(std::string path)
     return path;
 }
 
-// Folder data: yang diminta, "data" sebelah exe, atau (exe dalam Program Files, tak boleh ditulis) %LOCALAPPDATA%\MALAYCITY\data
+// Sebelah exe, atau (exe dalam Program Files, tak boleh ditulis) dalam %LOCALAPPDATA%\MALAYCITY
+std::string own_folder()
+{
+    return can_write(mc_pc_app_folder()) ? mc_pc_app_folder() : mc_pc_local_folder();
+}
+
 std::string data_folder(const std::string &asked)
 {
-    if (!asked.empty())
-    {
-        char full[1024];
-        const DWORD n = GetFullPathNameA(asked.c_str(), sizeof(full), full, nullptr);
-        return with_slashes(n && n < sizeof(full) ? full : asked);
-    }
-    const std::string beside = std::string(mc_pc_app_folder()) + "data/";
-    if (can_write(beside))
-        return beside;
-    char local[512];
-    const DWORD n = GetEnvironmentVariableA("LOCALAPPDATA", local, sizeof(local));
-    return n && n < sizeof(local) ? with_slashes(local) + "MALAYCITY/data/" : beside;
+    if (asked.empty())
+        return own_folder() + "data/";
+    char full[1024];
+    const DWORD n = GetFullPathNameA(asked.c_str(), sizeof(full), full, nullptr);
+    return with_slashes(n && n < sizeof(full) ? full : asked);
 }
 
 // Dua malaycity.exe atas folder data yang sama akan menindih log dan simpanan masing-masing
@@ -169,14 +172,14 @@ bool parse(int argc, char **argv)
     return true;
 }
 
-int download(const std::string &data)
+int download()
 {
-    say("MALAYCITY: checking the game data in %s\n", data.c_str());
-    Downloader d(data, Opt.manifest.empty() ? ManifestUrl : Opt.manifest, Opt.manifest.empty() ? ManifestFallback : "");
-    std::string message;
-    if (!d.check(message))
+    say("MALAYCITY: checking the game data in %s\n", Data.c_str());
+    Downloader d(Data, Opt.manifest_url(), Opt.fallback_url());
+    const mcpc::CheckResult found = d.check();
+    if (found.status != mcpc::CheckResult::Complete && found.status != mcpc::CheckResult::Need)
     {
-        say("The file list could not be read: %s.\n", message.c_str());
+        say("The file list could not be read: %s.\n", found.reason.c_str());
         return 3;
     }
     int64_t needed, available;
@@ -214,6 +217,69 @@ int download(const std::string &data)
     say("The game data is complete.\n");
     return 0;
 }
+
+void no_webview()
+{
+    const char *const text = "MALAYCITY needs Microsoft Edge WebView2, and it is missing on this PC.\n\nOpen the download page of Microsoft now?";
+    mc_log("message: %s", text);
+    if (Opt.no_dialogs)
+        mc_pc_message(text);
+    else if (MessageBoxA(nullptr, text, "MALAYCITY", MB_YESNO | MB_ICONINFORMATION | MB_SETFOREGROUND) == IDYES)
+        ShellExecuteA(nullptr, "open", WebViewUrl, nullptr, nullptr, SW_SHOWNORMAL);
+}
+
+// Program yang sama dengan folder data baru: log, kunci "satu sahaja" dan senarai fail semuanya milik satu folder
+void start_again()
+{
+    char exe[1024];
+    GetModuleFileNameA(nullptr, exe, sizeof(exe));
+    std::string line = std::string("\"") + exe + "\"";
+    if (!Opt.manifest.empty())
+        line += " --manifest \"" + Opt.manifest + "\"";
+    if (Opt.no_dialogs)
+        line += " --no-dialogs";
+    STARTUPINFOA start;
+    PROCESS_INFORMATION made;
+    memset(&start, 0, sizeof(start));
+    start.cb = sizeof(start);
+    if (CreateProcessA(nullptr, &line[0], nullptr, nullptr, FALSE, 0, nullptr, nullptr, &start, &made))
+    {
+        CloseHandle(made.hThread);
+        CloseHandle(made.hProcess);
+    }
+    else
+        mc_log("the program could not be started again, Windows error %lu", GetLastError());
+}
+
+// Hasil PLAY ke enjin. Alamat dan kata laluan server dari manifest kekal dalam memori, macam di telefon
+void hand_over(const std::string &name, const std::string &address, bool samp, const mcpc::GameServer &server, const WindowSize &window)
+{
+    mc_pc_window_size(window.width, window.height);
+    mc_launcher_save(Data.c_str(), name.c_str(), server.host.c_str(), server.port, server.password.c_str(),
+                     server.version.empty() ? ClientVersion : server.version.c_str(), samp);
+    mc_launcher_save_address(address.c_str());
+}
+
+// Sampai pemain tekan PLAY. -1 = teruskan ke game, selain tu kod keluar
+int wait_for_play()
+{
+    const Launcher::End end = Window->run();
+    if (end == Launcher::End::Play)
+    {
+        WindowSize size = Saved->full_screen ? WindowSize() : Saved->window;
+        WindowSize::parse(Opt.window, size);
+        hand_over(Saved->name, Saved->address, Saved->samp, Window->server(), size);
+        mc_log("PLAY: name %s, SA-MP %s, %s", Saved->name.c_str(), Saved->samp ? "ON" : "OFF", size.width ? size.text().c_str() : "full screen");
+        return -1;
+    }
+    Window.reset();
+    if (end == Launcher::End::NoPage)
+        mc_pc_message("The launcher could not be opened: Microsoft Edge WebView2 did not start.\n\nRestart the PC and try again. "
+                      "If it stays like this, send log.txt in the game folder.");
+    if (end == Launcher::End::OtherFolder)
+        start_again();
+    return end == Launcher::End::NoPage ? 1 : 0;
+}
 }  // namespace
 
 extern "C" void mc_pc_message(const char *text)
@@ -233,60 +299,77 @@ extern "C" int mc_pc_launcher(int argc, char **argv)
 {
     if (!parse(argc, argv))
         return 1;
+    Saved.reset(new Settings(own_folder() + "malaycity.ini"));
+    if (!Opt.name.empty())
+        Saved->name = Opt.name;
 
-    const std::string ini_path = std::string(mc_pc_app_folder()) + "malaycity.ini";
-    std::string text;
-    mcpc::read_text(ini_path, text);
-    IniFile ini = IniFile::parse(text);
-    const auto setting = [&](const std::string &option, const char *key, const char *missing) {
-        return !option.empty() ? option : ini.get("launcher", key, missing);
-    };
-
-    const std::string data = data_folder(setting(Opt.data, "data", ""));
-    if (!can_write(data))
+    Data = data_folder(!Opt.data.empty() ? Opt.data : Saved->data);
+    if (!can_write(Data) && Opt.data.empty() && !Saved->data.empty())  // cakera luar dicabut: balik ke folder asal
+        Data = data_folder("");
+    if (!can_write(Data))
     {
-        mc_pc_message(("The data folder cannot be written: " + data).c_str());
+        mc_pc_message(("The data folder cannot be written: " + Data).c_str());
         return 1;
     }
-    if (!only_one(data))
+    if (!only_one(Data))
     {
         if (Opt.download)
             open_console();
         mc_pc_message("MALAYCITY is already running.");
         return 1;
     }
-    mc_log_start(data.substr(0, data.size() - 1).c_str());
+    mc_log_start(Data.substr(0, Data.size() - 1).c_str());
     mc_pc_log_gpu();
 
     if (Opt.download)
     {
         open_console();
-        return download(data);
+        return download();
     }
-
-    std::string name = setting(Opt.name, "name", "");
-    if (!valid_name(name))
+    if (Opt.offline || !Opt.server.empty())
     {
-        if (!name.empty())
-            mc_log("the name \"%s\" is not valid (3 to 20 letters, digits or _[]().$@=): using Player", name.c_str());
-        name = "Player";
+        WindowSize size = Saved->full_screen ? WindowSize() : Saved->window;
+        if (!Opt.window.empty() && !WindowSize::parse(Opt.window, size))
+            mc_log("window size \"%s\" is not <width>x<height>", Opt.window.c_str());
+        std::string name = Saved->name;
+        if (!Settings::valid_name(name))
+        {
+            if (!name.empty())
+                mc_log("the name \"%s\" is not valid (3 to 20 letters, digits or _[]().$@=): using Player", name.c_str());
+            name = "Player";
+        }
+        hand_over(name, Opt.server, !Opt.offline, mcpc::GameServer(), size);
+        return -1;
     }
-    // P1 dan P2: SA-MP mati kecuali diminta. Tiada UI lagi, jadi pemain tak boleh pilih kelas dan spawn. P3 / P4 tukar asalnya kepada hidup
-    const bool samp = !Opt.offline && (!Opt.server.empty() || ini.get("launcher", "samp", "0") != "0");
-    int w = 0, h = 0;
-    const std::string window = setting(Opt.window, "window", "");
-    if (!window.empty() && (sscanf(window.c_str(), "%dx%d", &w, &h) != 2 || w < 0 || h < 0 || w > 16384 || h > 16384))
+
+    const std::string version = mcpc::WebLayer::runtime_version();
+    mc_log("launcher: WebView2 %s", version.empty() ? "is not installed" : version.c_str());
+    if (version.empty())
+        return no_webview(), 1;
+    if (Saved->first_time())
+        Saved->save();  // fail yang pemain boleh ubah sendiri
+    Window.reset(new Launcher(*Saved, Data, Opt.manifest_url(), Opt.fallback_url()));
+    if (!Window->open())
     {
-        mc_log("window size \"%s\" is not <width>x<height>: full screen", window.c_str());
-        w = h = 0;
+        Window.reset();
+        mc_pc_message("The launcher window could not be opened. Send log.txt in the game folder.");
+        return 1;
     }
-    mc_pc_window_size(w, h);
+    return wait_for_play();
+}
 
-    if (text.empty())  // kali pertama: fail untuk pemain ubah
-        mcpc::write_text(ini_path, "[launcher]\nname=" + name + "\nsamp=0\naddress=\nwindow=\n");
+extern "C" int mc_pc_launcher_again(const char *why)
+{
+    if (!Window)
+    {
+        mc_pc_message(why);
+        return 2;
+    }
+    Window->refused(why);
+    return wait_for_play();
+}
 
-    // alamat server MALAYCITY sebenar (manifest) belum disambung: address kosong = cari server ujian dalam rangkaian yang sama
-    mc_launcher_save(data.c_str(), name.c_str(), "", 0, "", "0.3.7", samp);
-    mc_launcher_save_address(setting(Opt.server, "address", "").c_str());
-    return -1;
+extern "C" void mc_pc_launcher_close(void)
+{
+    Window.reset();
 }

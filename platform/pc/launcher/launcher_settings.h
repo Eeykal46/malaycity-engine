@@ -1,0 +1,42 @@
+// C++17, platform/pc/launcher/launcher_settings.h, Windows (PC). malaycity.ini: apa yang pemain pilih dalam launcher. Had FPS tiada di sini: ia
+// duduk dalam <data>/SAMP/sa-mp.cfg, fail yang sama dengan arahan /fpslimit dalam game.
+#pragma once
+
+#include "ini_file.h"
+
+#include <string>
+
+namespace mcpc
+{
+struct WindowSize
+{
+    int width = 0, height = 0;
+
+    static bool parse(const std::string &text, WindowSize &out);  // "1280x720"
+    std::string text() const { return std::to_string(width) + "x" + std::to_string(height); }
+};
+
+class Settings
+{
+public:
+    explicit Settings(const std::string &path);
+    bool save();  // kunci lain dalam fail dikekalkan
+    bool first_time() const { return first_time_; }
+
+    static bool valid_name(const std::string &name);  // sama dengan NICK_RE index.html
+
+    std::string name;
+    std::string address;           // "host:port"; kosong = cari server ujian dalam rangkaian yang sama
+    std::string data;              // folder data game; kosong = folder asal
+    std::string device;            // hanya kalau Windows tiada MachineGuid
+    bool samp = true;              // mati = GTA asal tanpa SA-MP
+    bool full_screen = true;
+    bool developer = false;
+    WindowSize window{1280, 720};  // bila bukan seluruh skrin
+
+private:
+    std::string path_;
+    IniFile ini_;
+    bool first_time_;
+};
+}  // namespace mcpc

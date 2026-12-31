@@ -49,6 +49,17 @@ EDGE_ROOM, SHIFT_LIMIT = 10.0, 60.0  # source/samp/core/touch_layout.h
 BELOW_KEYS_OPENER = {"MISSION_START": 247, "GAMBLING_QUIT": 247}  # sama
 
 
+# PC (tiada butang sentuh): radar dan HUD, pusat x, pusat y, separuh lebar, separuh tinggi, dari TouchDefaultPhoneWidescreen.cfg / Phone3x2.cfg
+PC_HUD = {"radar": (50, 70, 45, 45), "weapon and money": (555, 70, 75, 45)}
+PC_HUD_3x2 = {"radar": (50, 60, 45, 45), "weapon and money": (555, 62, 75, 45)}
+
+
+def pc_boxes(width, height):
+    k = width / 640
+    return [(name, x * k - w * k, y * height / 448 - h * k, x * k + w * k, y * height / 448 + h * k)
+            for name, (x, y, w, h) in (PC_HUD if width / height >= 1.5 else PC_HUD_3x2).items()]
+
+
 def shift(width, left, right):
     """Sejauh mana butang tepi masuk ke dalam (unit GTA)."""
     return max(0.0, min(SHIFT_LIMIT, max(left, right) / width * 640 - EDGE_ROOM))

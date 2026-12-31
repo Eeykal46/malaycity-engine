@@ -46,7 +46,8 @@ const char *const HostUrl = "https://malaycity.app/";
 const wchar_t *const Bridge =
     L"(function(){if(!window.chrome||!chrome.webview)return;var p=function(k,v){chrome.webview.postMessage(k+'\\n'+v)};"
     L"window.mcNative={send:function(e,j){p('s',e+'\\n'+(j==null?'[]':j))},setModal:function(b){p('m',b?1:0)},"
-    L"setHot:function(x,y,w,h){p('h',w>0&&h>0?JSON.stringify([[x,y,w,h]]):'[]')},setHots:function(t){p('h',t)},showIme:function(){p('k',1)}};"
+    L"setHot:function(x,y,w,h){p('h',w>0&&h>0?JSON.stringify([[x,y,w,h]]):'[]')},setHots:function(t){p('h',t)},showIme:function(){p('k',1)},"
+    L"setPointer:function(b){p('p',b?1:0)}};"
     L"window.addEventListener('error',function(e){p('e',e.message+' ('+e.filename+':'+e.lineno+')')})})();";
 
 std::wstring wide(const std::string &text)
@@ -221,7 +222,7 @@ Function loader_function(const char *name)
 struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
 {
     Setup setup;
-    bool loaded = false, shown = false, modal = false, top = false, focused = false, wants_keyboard = false, stopped = false;
+    bool loaded = false, shown = false, modal = false, top = false, focused = false, wants_keyboard = false, hidden = false, stopped = false;
     int restarts = 0;
     std::vector<Area> hot;
     std::vector<std::string> waiting;
@@ -365,37 +366,52 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
         made->get_BrowserVersionString(&version);
         log("page layer: WebView2 %s", take(version).c_str());
         const std::weak_ptr<Parts> weak = weak_from_this();
-        if (!good(environment->CreateCoreWebView2CompositionController(
+        const HRESULT result =
+            setup.whole_window
+                ? environment->CreateCoreWebView2Controller(
+                      setup.window, On<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler, HRESULT, ICoreWebView2Controller *>(
+                                        IID_ICoreWebView2CreateCoreWebView2ControllerCompletedHandler,
+                                        [weak](HRESULT failed, ICoreWebView2Controller *controller_made) {
+                                            const auto self = weak.lock();
+                                            if (self && !self->stopped)
+                                                self->page_made(failed, controller_made);
+                                        }))
+                : environment->CreateCoreWebView2CompositionController(
                       setup.window,
                       On<ICoreWebView2CreateCoreWebView2CompositionControllerCompletedHandler, HRESULT, ICoreWebView2CompositionController *>(
                           IID_ICoreWebView2CreateCoreWebView2CompositionControllerCompletedHandler,
-                          [weak](HRESULT failed, ICoreWebView2CompositionController *controller_made) {
+                          [weak](HRESULT failed, ICoreWebView2CompositionController *composition_made) {
                               const auto self = weak.lock();
-                              if (self && !self->stopped)
-                                  self->page_made(failed, controller_made);
-                          })),
-                  "the page"))
+                              if (!self || self->stopped)
+                                  return;
+                              Com<ICoreWebView2Controller> controller_made;
+                              self->composition.keep(composition_made);
+                              self->composition.as(IID_ICoreWebView2Controller, controller_made);
+                              self->page_made(failed, controller_made.get());
+                          }));
+        if (!good(result, "the page"))
             give_up();
     }
 
-    void page_made(HRESULT error, ICoreWebView2CompositionController *made)
+    void page_made(HRESULT error, ICoreWebView2Controller *made)
     {
         if (!good(error, "the page") || !made)
             return give_up();
-        composition.keep(made);
-        if (!good(composition.as(IID_ICoreWebView2Controller, controller), "the page controller") ||
-            !good(composition->put_RootVisualTarget(page.get()), "the page on its visual") ||
+        controller.keep(made);
+        if ((composition && !good(composition->put_RootVisualTarget(page.get()), "the page on its visual")) ||
             !good(controller->get_CoreWebView2(view.put()), "the page itself"))
             return give_up();
         Com<ICoreWebView2Controller2> colour;
-        if (SUCCEEDED(controller.as(IID_ICoreWebView2Controller2, colour)))
-            good(colour->put_DefaultBackgroundColor(COREWEBVIEW2_COLOR{0, 0, 0, 0}), "the transparent page");
+        if (SUCCEEDED(controller.as(IID_ICoreWebView2Controller2, colour)))  // launcher: warna latarnya sendiri, bukan kelipan putih
+            good(colour->put_DefaultBackgroundColor(composition ? COREWEBVIEW2_COLOR{0, 0, 0, 0} : COREWEBVIEW2_COLOR{255, 11, 5, 8}),
+                 "the page colour");
         place();
         set_rules();
         listen();
         const std::weak_ptr<Parts> weak = weak_from_this();
         good(view->AddScriptToExecuteOnDocumentCreated(
-                 Bridge, On<ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler, HRESULT, LPCWSTR>(
+                 (Bridge + wide(setup.script)).c_str(),
+                 On<ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler, HRESULT, LPCWSTR>(
                              IID_ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler,
                              [weak](HRESULT, LPCWSTR) {
                                  const auto self = weak.lock();
@@ -418,7 +434,7 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
             sizes->put_RasterizationScale(setup.scale);
         }
         controller->put_Bounds(RECT{0, 0, setup.width, setup.height});
-        controller->put_IsVisible(TRUE);
+        controller->put_IsVisible(!hidden);
     }
 
     void set_rules()  // halaman UI, bukan pelayar: tiada menu klik kanan, pintasan, zum, simpan kata laluan atau SmartScreen
@@ -449,6 +465,12 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
         Com<ICoreWebView2Settings8> reputation;
         if (SUCCEEDED(all.as(IID_ICoreWebView2Settings8, reputation)))
             reputation->put_IsReputationCheckingRequired(FALSE);
+        Com<ICoreWebView2Settings9> regions;
+        if (setup.whole_window && SUCCEEDED(all.as(IID_ICoreWebView2Settings9, regions)))
+            regions->put_IsNonClientRegionSupportEnabled(TRUE);  // CSS app-region: bar atas halaman menyeret tetingkap
+        Com<ICoreWebView2Controller4> drops;
+        if (SUCCEEDED(controller.as(IID_ICoreWebView2Controller4, drops)))
+            drops->put_AllowExternalDrop(FALSE);
         Com<ICoreWebView2_3> files;
         if (good(view.as(IID_ICoreWebView2_3, files), "the page folder"))
             good(files->SetVirtualHostNameToFolderMapping(Host, folder_path(setup.pages).c_str(), COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW),
@@ -484,6 +506,17 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
                                               self.arrived(good != FALSE, (int)why);
                                           })),
                                       &token);
+        // fail kita sahaja; pautan luar dibuka dalam pelayar oleh yang memakai lapisan ni
+        view->add_NavigationStarting(On<ICoreWebView2NavigationStartingEventHandler, ICoreWebView2 *, ICoreWebView2NavigationStartingEventArgs *>(
+                                         IID_ICoreWebView2NavigationStartingEventHandler,
+                                         with([](Parts &self, ICoreWebView2NavigationStartingEventArgs *args) {
+                                             LPWSTR address = nullptr;
+                                             if (FAILED(args->get_Uri(&address)) || take(address).rfind(HostUrl, 0) == 0)
+                                                 return;
+                                             self.log("page layer: the page tried to leave, refused");
+                                             args->put_Cancel(TRUE);
+                                         })),
+                                     &token);
         view->add_NewWindowRequested(On<ICoreWebView2NewWindowRequestedEventHandler, ICoreWebView2 *, ICoreWebView2NewWindowRequestedEventArgs *>(
                                          IID_ICoreWebView2NewWindowRequestedEventHandler,
                                          with([](Parts &, ICoreWebView2NewWindowRequestedEventArgs *args) { args->put_Handled(TRUE); })),
@@ -496,14 +529,15 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
                                         self.process_ended(kind);
                                     })),
                                 &token);
-        composition->add_CursorChanged(On<ICoreWebView2CursorChangedEventHandler, ICoreWebView2CompositionController *, IUnknown *>(
-                                           IID_ICoreWebView2CursorChangedEventHandler, with([](Parts &self, IUnknown *) { self.show_cursor(); })),
-                                       &token);
+        if (composition)
+            composition->add_CursorChanged(On<ICoreWebView2CursorChangedEventHandler, ICoreWebView2CompositionController *, IUnknown *>(
+                                               IID_ICoreWebView2CursorChangedEventHandler, with([](Parts &self, IUnknown *) { self.show_cursor(); })),
+                                           &token);
         const auto focus = [&](bool now) {
             return On<ICoreWebView2FocusChangedEventHandler, ICoreWebView2Controller *, IUnknown *>(
                 IID_ICoreWebView2FocusChangedEventHandler, with([now](Parts &self, IUnknown *) {
                     self.focused = now;
-                    if (now && !self.wants_keyboard)
+                    if (now && !self.wants_keyboard && self.composition)
                         SetFocus(self.setup.window);
                 }));
         };
@@ -538,6 +572,8 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
     {
         loaded = modal = wants_keyboard = false;
         hot.clear();
+        if (setup.pointer)
+            setup.pointer(false);
     }
 
     void arrived(bool good_page, int why)
@@ -593,6 +629,10 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
         case 'k':
             give_keyboard(true);
             break;
+        case 'p':
+            if (setup.pointer)
+                setup.pointer(body == "1");
+            break;
         case 'e':
             log("page error: %.500s", body.c_str());
             break;
@@ -633,8 +673,11 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
 
     void show_cursor()
     {
+        UINT32 id = 0;
         HCURSOR cursor = nullptr;
-        if (SUCCEEDED(composition->get_Cursor(&cursor)) && cursor)
+        if (setup.cursor && SUCCEEDED(composition->get_SystemCursorId(&id)))
+            setup.cursor(id);
+        else if (SUCCEEDED(composition->get_Cursor(&cursor)) && cursor)
             SetCursor(cursor);
     }
 
@@ -715,7 +758,7 @@ std::string WebLayer::runtime_version()
 bool WebLayer::start(const Setup &setup)
 {
     p_->setup = setup;
-    if (!p_->make_visuals() || !p_->make_browser())
+    if ((!setup.whole_window && !p_->make_visuals()) || !p_->make_browser())
         return false;
     p_->show_on_top();
     return true;
@@ -757,6 +800,26 @@ void WebLayer::send(const char *event, const char *json)
     p_->run("window.MC&&MC.recv(" + quoted(event) + "," + (json && *json ? json : "null") + ")");
 }
 
+void WebLayer::ask(const std::string &javascript, std::function<void(bool yes)> answer)
+{
+    if (p_->loaded && p_->view &&
+        SUCCEEDED(p_->view->ExecuteScript(wide(javascript).c_str(),
+                                          On<ICoreWebView2ExecuteScriptCompletedHandler, HRESULT, LPCWSTR>(
+                                              IID_ICoreWebView2ExecuteScriptCompletedHandler,
+                                              [answer](HRESULT, LPCWSTR json) { answer(json && !wcscmp(json, L"true")); }))))
+        return;
+    answer(false);
+}
+
+void WebLayer::visible(bool on)
+{
+    p_->hidden = !on;
+    if (p_->root)
+        p_->root->put_IsVisible(on);
+    if (p_->controller)
+        p_->controller->put_IsVisible(on);
+}
+
 void WebLayer::on_top(bool on)
 {
     p_->top = on;
@@ -765,7 +828,7 @@ void WebLayer::on_top(bool on)
 
 bool WebLayer::takes(int x, int y) const
 {
-    if (!p_->loaded || p_->setup.width <= 0 || p_->setup.height <= 0)
+    if (!p_->loaded || p_->hidden || p_->setup.width <= 0 || p_->setup.height <= 0)
         return false;
     if (p_->modal)
         return true;

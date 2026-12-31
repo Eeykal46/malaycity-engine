@@ -1,0 +1,62 @@
+/* CSS, source/ui/mcui/pc.css, PC sahaja (dimuat oleh index.html bila html.pc).
+   Susun atur PC pilihan user 31 Dis 2026: "1 KLASIK SA-MP" dengan radar atas kiri macam Android (tools/demo/demo_pc.py, PC_1_radar.jpg A). Chat di
+   sebelah radar, kotak taip di bawahnya, senarai pemain (TAB) kotak tengah, kill feed di bawah HUD. Rupa (warna, fon, sudut potong) sama dengan
+   telefon; di sini tempat dan saiznya sahaja.
+   Ukuran untuk halaman setinggi 760 piksel: lapisan PC zum halaman ikut tinggi tetingkap (platform/pc/cpp/mc_pc_ui.cpp page_scale). */
+/* GTA letak radar dan HUD ikut skrin 640 x 448 (data/TouchDefaultPhoneWidescreen.cfg: pusat 50,70 dan 555,70, separuh saiz 45 x lebar skrin / 640):
+   radar tamat di 14.85 % lebar, HUD mula di 75 % lebar, dan --hud = bawah kedua-duanya */
+html.pc{--chs:13.4px;--chb:16.2px;--chh:calc(var(--chp)*var(--chl));--chx:calc(14.85vw + 23px);--chy:51px;--cbh:32px;--hud:calc(15.63vh + 7.04vw)}
+
+/* log chat: antara radar dan HUD, di bawah notis; baris penuh sahaja, tak bergerak masa menaip */
+html.pc #ch,html.pc body.mno:not(.mdl):not(.cb) #ch{left:var(--chx);top:var(--chy);width:calc(75vw - var(--chx) - 12px)}
+html.pc body.mno.mnn:not(.mdl):not(.cb) #ch{display:flex}
+
+/* kotak taip: "SAY", teks, bilangan huruf */
+html.pc #cb .dim{background:none}
+html.pc #cb .cbar{left:calc(var(--chx) - 4px);right:auto;top:calc(var(--chy) + var(--chh) + 8px);bottom:auto;width:min(535px,calc(75vw - var(--chx) - 8px));padding:0;border:0;background:none}
+html.pc #cbSlash,html.pc #cbUp,html.pc #cbDn,html.pc #cbSend,html.pc #cbChips,html.pc #cb .cbin .ico{display:none}
+html.pc #cb .cbin.gain{--k:7px;height:var(--cbh);padding:0 11px;gap:9px;background:rgba(6,4,8,.9)!important;
+  clip-path:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k))}
+html.pc #cb .cbin.gain::before{background:rgba(255,46,77,.9);clip-path:polygon(evenodd,var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,
+  0 var(--k),var(--k) 0,calc(var(--k) + .41px) 1px,1px calc(var(--k) + .41px),1px calc(100% - 1px),calc(100% - var(--k) - .41px) calc(100% - 1px),
+  calc(100% - 1px) calc(100% - var(--k) - .41px),calc(100% - 1px) 1px,calc(var(--k) + .41px) 1px,var(--k) 0)}
+html.pc #cb .cbin.gain::after{content:"SAY";order:-1;flex:none;font:900 12px McTek,Impact,sans-serif;letter-spacing:.06em;color:var(--red)}
+html.pc #cb .cbin.gain input{font:700 13.4px McSans,Arial,sans-serif}
+html.pc #cb #cbWarn{margin-left:0}
+html.pc body.cb #isl,html.pc body.cb #kf{visibility:visible}
+html.pc body.cb #ch::-webkit-scrollbar{width:0}
+
+/* senarai pemain */
+html.pc #sb .dim{background:rgba(5,2,4,.42)}
+html.pc #sb .panel{top:70px;bottom:auto;height:min(619px,calc(100vh - 100px));width:min(746px,82vw)}
+html.pc #sb .gahd{height:50px;padding:0 17px}
+html.pc #sb .gat{font-size:17.5px;text-transform:none}
+html.pc #sb #sbSearch{width:190px}
+html.pc #sb .row{grid-template-columns:49px 1fr 84px 84px;height:24px;padding:0 10px;font-size:12px}
+html.pc #sb .row.h{height:20px;font-size:10px}
+html.pc #sbList{gap:2.8px;padding-bottom:9px}
+html.pc #sbList .row:hover{background:rgba(255,255,255,.11)}
+html.pc #sbList::-webkit-scrollbar{width:5px}
+
+/* notis di tengah atas: antara radar dan HUD */
+html.pc #isl{max-width:calc(50vw - 16px)}
+
+/* kill feed di bawah senjata dan duit GTA; skrin 4:3 dan 5:4: di bawah chat dan kotak taip juga, barisnya sampai ke situ */
+html.pc #kf,html.pc body.kpk #kf{right:28px;top:max(calc(var(--hud) + 18px),calc(var(--chy) + min(var(--chh),162px) + 8px));max-height:150px;gap:5px}
+@media (max-aspect-ratio:3/2){html.pc body.cb #kf{top:max(calc(var(--hud) + 18px),calc(var(--chy) + min(var(--chh),162px) + var(--cbh) + 16px))}}
+
+/* menu server: tepi kiri, di bawah radar, chat dan kotak taip */
+html.pc #mn .panel{--mny:max(calc(var(--hud) + 16px),calc(var(--chy) + var(--chh) + var(--cbh) + 20px));left:29px;top:var(--mny);
+  max-height:min(400px,calc(100vh - var(--mny) - 16px))}
+html.pc #mnRows .r{height:28px}
+
+/* butang untuk jari: PC ada kekunci */
+html.pc #kp,html.pc #tk,html.pc #gx{display:none!important}
+
+/* tetikus */
+html.pc .gabtn,html.pc .gasq,html.pc #spw .spb,html.pc #sbList .row,html.pc #dlList tr[data-i],html.pc #mnRows .r,html.pc #oeB .b{cursor:pointer}
+html.pc .gabtn:hover{filter:brightness(1.18)}
+html.pc .gasq:hover{background:rgba(255,46,77,.45)}
+html.pc #dl .dlist tr:not(.on):hover td{background:rgba(255,255,255,.09)}
+html.pc #mnRows .r:not(.on):not(.off):not(.gap):hover{background:rgba(255,255,255,.1)}
+html.pc #spw .spb:hover{filter:brightness(1.15)}

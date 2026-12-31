@@ -4,7 +4,9 @@
 //  - fail yang dah disahkan dicatat dalam indeks (.mc_index.json: laluan -> md5:saiz), jadi semakan seterusnya tak perlu hash semula
 //  - muat turun bersambung (HTTP Range) ke <fail>.mcpart, saiz + MD5 disahkan, baru ditukar nama
 //  - tekstur: PC baca set DXT (ANGLE / Direct3D), jadi set ETC dan PVR tak dimuat turun; "menu" dan "player" sentiasa set .pvr.
-// Manifest juga ada alamat dan kata laluan server: tak pernah ditulis ke fail atau log.
+//  - tiada internet: senarai fail yang lepas (.mc_manifest.json) dipakai, jadi game yang lengkap tetap boleh dibuka
+//  - mod pembangun (suis + ID peranti dalam manifest "devDevices"): hanya fail yang TIADA dimuat turun, fail yang diubah dikekalkan
+// Manifest juga ada alamat dan kata laluan server: hanya dalam memori, tak pernah ditulis ke fail atau log.
 #pragma once
 
 #include <atomic>
@@ -33,6 +35,25 @@ struct GameFile
     static bool wanted(const std::string &path, const std::string &declared, const std::string &gpu);
 };
 
+struct GameServer  // dari manifest
+{
+    std::string name, host, password, version;
+    int port = 0;
+};
+
+struct CheckResult
+{
+    enum Status
+    {
+        Complete,
+        Need,     // ada fail yang kurang atau lama
+        Offline,  // hosting tak dapat dihubungi
+        Error     // hosting menjawab, tapi bukan dengan senarai fail
+    } status = Error;
+    std::string reason;    // Offline dan Error
+    bool can_play = false;  // Offline dan Error: semua fail dalam senarai yang lepas ada
+};
+
 struct Progress
 {
     int64_t done = 0, total = 0;
@@ -47,8 +68,15 @@ public:
     // root = folder data dengan '/' di hujung
     Downloader(std::string root, std::string manifest_url, std::string fallback_url);
 
-    // Baca manifest dan bandingkan dengan folder data. false = tiada manifest (message)
-    bool check(std::string &message);
+    // Mod pembangun, berkuat kuasa pada check() seterusnya. id = 12 hex dari launcher
+    void developer(const std::string &id, bool wanted);
+    bool developer_allowed() const { return dev_allowed_; }
+    bool developer_active() const { return dev_active_; }
+
+    // Baca manifest dan bandingkan dengan folder data
+    CheckResult check();
+    GameServer server() const;                                  // mana-mana thread
+    bool has_files_from_before() const { return updating_; }  // kemas kini, bukan pemasangan baru
     size_t missing_files() const { return need_.size(); }
     int64_t missing_bytes() const;
     size_t all_files() const { return files_.size(); }
@@ -67,6 +95,8 @@ private:
     void load_index();
     void save_index();
     void tidy(const Json &manifest);
+    bool read_manifest(const Json &manifest, const std::string &base, std::string &error);
+    void save_manifest(const std::string &base) const;
     bool fetch(const GameFile &f, Shared &s, std::string &error);
     bool fetch_once(const GameFile &f, Shared &s, int64_t &counted, std::string &error);
 
@@ -74,6 +104,12 @@ private:
     std::vector<GameFile> files_, need_;
     std::map<std::string, std::string> index_;
     std::mutex index_lock_, save_lock_;
+    mutable std::mutex server_lock_;
+    GameServer server_;
+    std::string dev_id_;
+    std::vector<std::string> dev_devices_;
+    bool dev_wanted_ = false;
+    std::atomic<bool> dev_allowed_{false}, dev_active_{false}, updating_{false};
     std::atomic<bool> cancelled_{false};
 };
 }  // namespace mcpc

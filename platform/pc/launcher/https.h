@@ -22,5 +22,5 @@ struct HttpRequest
 // true = badan penuh diterima. error: sebab, untuk log dan pemain
 bool http_get(const HttpRequest &request, std::string &error);
 // Fail teks kecil; kod selain 200 = gagal ("HTTP 404")
-bool http_text(const std::string &url, std::string &text, std::string &error);
+bool http_text(const std::string &url, std::string &text, std::string &error, int connect_ms = 15000, int read_ms = 30000);
 }  // namespace mcpc

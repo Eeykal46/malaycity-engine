@@ -15,6 +15,9 @@ void mc_pc_start(void);
 // Folder malaycity.exe dan <folder tu>/assets, dengan '/' di hujung.
 const char *mc_pc_app_folder(void);
 const char *mc_pc_assets_folder(void);
+// %LOCALAPPDATA%/MALAYCITY/ : tempat menulis bila folder exe tak boleh ditulis. Folder WebView2 (simpanan halaman) di dalamnya.
+const char *mc_pc_local_folder(void);
+const char *mc_pc_browser_folder(void);
 // Tamatkan proses terus. Thread lukisan, bunyi dan rangkaian masih jalan, jadi tiada pemusnah statik (macam _exit di telefon).
 void mc_pc_exit(int code) __attribute__((noreturn));
 // Pintasan Windows yang menutup game (SHIFT lima kali, NUM LOCK / SHIFT kanan ditahan): mati selagi tetingkap game di depan, 0 = pulih.
@@ -37,11 +40,32 @@ void mc_pc_frame(void);
 // Tetingkap game: 0 x 0 = seluruh skrin tanpa bingkai. Sebelum enjin mula.
 void mc_pc_window_size(int w, int h);
 
+// --- mc_pc_ui.cpp ---
+
+// Lapisan UI dalam game. Semuanya dari thread tetingkap, kecuali mc_pc_ui_draw.
+// Selepas tetingkap game wujud, sebelum GTA memuat: pulang bila halaman siap, atau PC ni tak boleh. window = HWND.
+void mc_pc_ui_open(void *window, int width, int height);
+void mc_pc_ui_size(int width, int height);
+void mc_pc_ui_focus(void);  // tetingkap game kembali di depan
+void mc_pc_ui_frame(void);  // setiap pusingan gelung acara
+union SDL_Event;
+int mc_pc_ui_mouse(const union SDL_Event *event);  // 1 = acara tetikus ni milik halaman
+int mc_pc_ui_pointer(void);                        // 1 = halaman perlukan penunjuk walaupun tiada panel terbuka
+int mc_pc_ui_key(int scancode, int down);          // 1 = kekunci ni milik halaman (T, ESC)
+int mc_pc_ui_escape(void);                         // 1 sekali = ESC tadi tak dipakai halaman: milik GTA
+// Thread lukisan, sejurus sebelum frame dihantar.
+void mc_pc_ui_draw(int width, int height);
+
 // --- launcher/pc_main.cpp ---
 
-// Dari baris arahan dan malaycity.ini ke hasil PLAY (mc_launcher_save). -1 = teruskan ke game, selain tu kod keluar program.
+// Launcher sampai pemain tekan PLAY, atau terus dari baris arahan, ke hasil PLAY (mc_launcher_save). -1 = teruskan ke game, selain tu kod
+// keluar program.
 int mc_pc_launcher(int argc, char **argv);
-// Mesej untuk pemain bila data tak lengkap.
+// Game tak boleh mula (data tak lengkap): balik ke launcher, atau mesej kalau tiada launcher. Pulangan sama.
+int mc_pc_launcher_again(const char *why);
+// Halaman game dah ada: tetingkap launcher, yang masih terbuka sejak PLAY, ditutup.
+void mc_pc_launcher_close(void);
+// Mesej untuk pemain dalam kotak Windows.
 void mc_pc_message(const char *text);
 
 #ifdef __cplusplus

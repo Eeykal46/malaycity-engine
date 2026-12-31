@@ -18,33 +18,20 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import ctypes  # noqa: E402
 
 import drive  # noqa: E402  (baca argv[1] dan argv[2] yang sama)
-from drive import APP, PICTURES, check, key, look, press, say, user32, wait, wheel  # noqa: E402, F401
+from drive import APP, PICTURES, check, key, press, say, typing, wait, wheel  # noqa: E402
 from PIL import Image, ImageGrab  # noqa: E402
 
 UI = pathlib.Path(sys.argv[3]).resolve()
 WORLD, RED, GREEN = (40, 120, 200), (255, 46, 77), (0, 200, 120)
-LETTERS = {c: s for row, first in (("1234567890", 0x02), ("qwertyuiop", 0x10), ("asdfghjkl", 0x1E), ("zxcvbnm", 0x2C)) for s, c in enumerate(row, first)}
-LETTERS[" "] = 0x39
 
 
 def near(a, b, most=3):
     return a is not None and all(abs(x - y) <= most for x, y in zip(a, b))
 
 
-def typing(text):
-    for c in text:
-        big = c.isupper()
-        if big:
-            key("lshift", True)
-        for up in (0, 2):
-            drive.send(drive.Input(type=1, key=drive.KeyInput(0, LETTERS[c.lower()], 8 | up, 0, 0)))
-            time.sleep(0.03)
-        if big:
-            key("lshift", False)
-
-
 class Proof(drive.Game):
     """ui_proof.exe: arahan lewat stdin, jawapan lewat stdout."""
+    kind = None
 
     def __init__(self, pages, first, size=(960, 540), browser=None, **environment):
         self.window, self.lines, self.size = None, [], size
@@ -87,20 +74,6 @@ class Proof(drive.Game):
 
     def screen(self):
         return ImageGrab.grab(self.area(), all_screens=True).convert("RGB")
-
-    def point(self, x, y):
-        a = self.area()
-        user32.SetCursorPos(a[0] + x, a[1] + y)
-        look(1, 0, 1)
-        look(-1, 0, 1)
-        time.sleep(0.2)
-
-    def click_at(self, x, y):
-        self.point(x, y)
-        drive.mouse_button(2)
-        time.sleep(0.08)
-        drive.mouse_button(4)
-        time.sleep(0.25)
 
     def shot(self, name):
         file = PICTURES / f"{name}.bmp"
@@ -257,9 +230,7 @@ def page_layer():
     p.answer(r"PANEL 1", 3, at)
     time.sleep(0.4)
     key("lalt", True)
-    drive.send(drive.Input(type=1, key=drive.KeyInput(0, 0x3E, 8, 0, 0)))
-    time.sleep(0.05)
-    drive.send(drive.Input(type=1, key=drive.KeyInput(0, 0x3E, 10, 0, 0)))
+    press("f4", 0.05)
     key("lalt", False)
     check(p.answer(r"WINDOW CLOSED", 4, at), "ALT+F4 closes the game while the page has the keyboard")
     check(p.end() == 0, "the program ends by itself", str(p.process.poll()))

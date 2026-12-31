@@ -243,6 +243,29 @@ const char *mc_pc_assets_folder(void)
     return folder;
 }
 
+const char *mc_pc_local_folder(void)
+{
+    static char folder[1100];
+    if (!folder[0])
+    {
+        char local[1024];
+        const DWORD n = GetEnvironmentVariableA("LOCALAPPDATA", local, sizeof(local));
+        snprintf(folder, sizeof(folder), "%s/MALAYCITY/", n && n < sizeof(local) ? local : mc_pc_app_folder());
+        for (char *c = folder; *c; c++)
+            if (*c == '\\')
+                *c = '/';
+    }
+    return folder;
+}
+
+const char *mc_pc_browser_folder(void)
+{
+    static char folder[1200];
+    if (!folder[0])
+        snprintf(folder, sizeof(folder), "%sbrowser", mc_pc_local_folder());
+    return folder;
+}
+
 // SA-MP (source/samp): fail dalam assets/ sebelah exe (contoh fon nametag mcui/f/LiberationSans-Bold.ttf)
 void *mc_samp_platform_load_asset(const char *path, size_t *size)
 {

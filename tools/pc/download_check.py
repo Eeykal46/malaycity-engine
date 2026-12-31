@@ -17,6 +17,7 @@ import re
 import subprocess
 import sys
 import threading
+import time
 import urllib.parse
 
 EXE, WORK = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve()
@@ -38,6 +39,7 @@ class Hosting:
     def __init__(self):
         self.files, self.keep, self.behave, self.requests = {}, set(), {}, []
         self.extra = []  # baris manifest tambahan (laluan jahat, ...)
+        self.pages = {}  # fail lain di hosting (launcher.json, ...)
         self.fallback = False
         hosting = self
 
@@ -55,6 +57,8 @@ class Hosting:
                     if hosting.fallback:
                         return self.answer(500, b"broken")
                     return self.answer(200, hosting.manifest())
+                if path in hosting.pages:
+                    return self.answer(200, hosting.pages[path])
                 name = path[len("files/"):]
                 data = hosting.files.get(name)
                 how = hosting.behave.get(name, "")
@@ -70,6 +74,14 @@ class Hosting:
                     self.wfile.write(data[:len(data) // 2])
                     self.wfile.flush()
                     self.connection.close()
+                    return
+                if how == "slow":  # ~2 MB sesaat, supaya skrin muat turun sempat dilihat
+                    self.send_response(200)
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    for start in range(0, len(data), 200_000):
+                        self.wfile.write(data[start:start + 200_000])
+                        time.sleep(0.1)
                     return
                 if spec and how != "no range":
                     start = int(re.match(r"bytes=(\d+)-", spec).group(1))

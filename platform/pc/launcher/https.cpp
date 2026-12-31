@@ -127,12 +127,14 @@ bool http_get(const HttpRequest &r, std::string &error)
     return true;
 }
 
-bool http_text(const std::string &url, std::string &text, std::string &error)
+bool http_text(const std::string &url, std::string &text, std::string &error, int connect_ms, int read_ms)
 {
     text.clear();
     std::string refused;
     HttpRequest r;
     r.url = url;
+    r.connect_ms = connect_ms;
+    r.read_ms = read_ms;
     r.head = [&](int code, const std::string &) {
         if (code != 200)
             refused = "HTTP " + std::to_string(code);

@@ -52,6 +52,8 @@ static void SendMouseButton(int button, bool down)
 
 static void MouseEvent(const SDL_Event &event)
 {
+    if (mc_pc_ui_mouse(&event))
+        return;
     // panel mcui terbuka (chat, dialog, ...): tetikus milik panel. Lepas tetap dihantar, kalau tidak game nampak butang ditekan selamanya
     const bool panel = mc_samp_panel_open() != 0;
     switch (event.type)
@@ -126,22 +128,42 @@ void AND_TouchEvent(int, int, int, int)  // skrin sentuh PC: SDL tukar jari jadi
 // Sekali setiap gelung acara. Tiada skrin sentuh: selagi game dalam mod sentuhan (masa mula, atau gamepad dicabut), tekan satu kekunci
 // yang tiada kerja, dan CHID::CheckForInputChange terima itu sebagai papan kekunci PC sedang dipakai. Kursor disorok dan dikunci dalam
 // tetingkap bila game guna tetikus untuk kamera.
+static void SendKeyState(OSKeyboardKey key, bool down)
+{
+    OS_KeyboardEventInfo info;
+    info.key = key;
+    info.keyChar = 0;
+    LIB_InputEvent(down ? OSET_KeyboardDown : OSET_KeyboardUp, &info);
+}
+
 static void UpdateInputMode()
 {
+    mc_pc_ui_frame();
+
     static bool down;
     if (down || mc_pc_input_is_touch())
     {
         down = !down;
-        OS_KeyboardEventInfo info;
-        info.key = KK_PAUSE;
-        info.keyChar = 0;
-        LIB_InputEvent(down ? OSET_KeyboardDown : OSET_KeyboardUp, &info);
+        SendKeyState(KK_PAUSE, down);
+    }
+
+    // ESC ditanya kepada halaman UI dulu (mc_pc_ui_key); yang tak dipakainya sampai ke GTA di sini, ditekan selama satu ketukan
+    static Uint32 escape;
+    if (escape && SDL_TICKS_PASSED(SDL_GetTicks(), escape))
+    {
+        escape = 0;
+        SendKeyState(KK_ESCAPE, false);
+    }
+    if (mc_pc_ui_escape() && !escape)
+    {
+        escape = SDL_GetTicks() + 80;
+        SendKeyState(KK_ESCAPE, true);
     }
 
     static bool look;
     const bool focus = Window && (SDL_GetWindowFlags(Window) & SDL_WINDOW_INPUT_FOCUS);
     mc_pc_shortcuts(focus);
-    const bool wanted = PointerLocked && focus && !mc_samp_panel_open();
+    const bool wanted = PointerLocked && focus && !mc_samp_panel_open() && !mc_pc_ui_pointer();
     if (wanted != look)
     {
         look = wanted;

@@ -58,12 +58,45 @@ unsigned int OS_ScreenGetHeight()
 {
     return windowSize[1];
 }
+#include "platform/pc/cpp/mc_pc.h"
+
 #include "OSWrapper/OS_AND/ANDGamepad.cpp"
 #include "OSWrapper/OS_BASE/LIB/LIBInput.cpp"
 #include "platform/shared/oswrapper/os_input.inl"
-
-#include "platform/pc/cpp/mc_pc.h"
 #include "platform/pc/cpp/os_mouse.inl"
+
+// ---- lapisan UI palsu (mc_pc_ui.cpp): apa yang halaman terima, dan apa yang ia mahu
+static bool PageUsesEscape, PageUnderMouse, PagePointer, EscapeLeft;
+static int PageGot;  // T, TAB dan ESC
+extern "C" int mc_pc_ui_key(int code, int down)
+{
+    if (mc_samp_panel_open() || (code != SDL_SCANCODE_T && code != SDL_SCANCODE_TAB && code != SDL_SCANCODE_ESCAPE))
+        return 0;
+    PageGot += down;
+    EscapeLeft = EscapeLeft || (down && code == SDL_SCANCODE_ESCAPE && !PageUsesEscape);
+    return code != SDL_SCANCODE_TAB;
+}
+extern "C" int mc_pc_ui_escape(void)
+{
+    const bool left = EscapeLeft;
+    EscapeLeft = false;
+    return left;
+}
+extern "C" int mc_pc_ui_mouse(const SDL_Event *)
+{
+    return PageUnderMouse && !SDL_GetRelativeMouseMode();
+}
+extern "C" int mc_pc_ui_pointer(void)
+{
+    return PagePointer;
+}
+extern "C" void mc_pc_ui_frame(void)
+{
+}
+extern "C" Uint32 SDL_GetTicks(void)
+{
+    return CTimer::m_snTimeInMilliseconds;
+}
 
 static bool Focus = true, Captured, Shortcuts = true;
 extern "C" int SDL_AtomicAdd(SDL_atomic_t *a, int v)
@@ -452,6 +485,53 @@ static void walking()
     key(SDL_SCANCODE_SPACE, true), key(SDL_SCANCODE_W, true), seconds(0.7f);
     check(!Own->m_nPedFlags.bIsDucking, "running stands up from a crouch");
     key(SDL_SCANCODE_SPACE, false), key(SDL_SCANCODE_W, false), seconds(1.0f);
+}
+
+// Halaman UI dahulu, kemudian game: T, TAB, ESC dan penunjuk tetikus
+static void page()
+{
+    printf("---- the page of the interface\n");
+    PageGot = 0;
+    bool typed = false;
+    key(SDL_SCANCODE_T, true);
+    for (int i = 0; i < 10; ++i)
+        frame(), typed = typed || LIB_KeyboardState(KK_T) == OSPS_ButtonDown;
+    key(SDL_SCANCODE_T, false), frames(3);
+    check(PageGot == 1 && !typed, "T is for the page only (%d)", PageGot);
+    key(SDL_SCANCODE_TAB, true), frames(4);
+    check(PageGot == 2 && Keys == 1, "TAB is for the page, and still KEY_ACTION for the server (%d, %s)", PageGot, key_text());
+    key(SDL_SCANCODE_TAB, false), frames(3);
+    for (const bool used : {true, false})
+    {
+        PageUsesEscape = used;
+        int menu = 0;  // CPad: ESC dilepas = menu jeda
+        key(SDL_SCANCODE_ESCAPE, true);
+        for (int i = 0; i < 20; ++i)
+        {
+            if (i == 2)
+                key(SDL_SCANCODE_ESCAPE, false);
+            frame();
+            menu += LIB_KeyboardState(KK_ESCAPE) == OSPS_ButtonReleased;
+        }
+        if (used)
+            check(menu == 0, "ESC that closes a panel of the page does not open the pause menu (%d)", menu);
+        else
+            check(menu == 1, "ESC with nothing open reaches the game once (%d)", menu);
+    }
+    PagePointer = PageUnderMouse = true;
+    frames(2);
+    check(!Captured, "class selection, menu: the mouse pointer is free");
+    mouse_button(SDL_BUTTON_LEFT, true), frames(3);
+    check(Keys == 0, "a click on the page is no shot (%s)", key_text());
+    mouse_button(SDL_BUTTON_LEFT, false), frames(2);
+    PageUnderMouse = false;
+    mouse_button(SDL_BUTTON_LEFT, true), frames(3);
+    check(Keys == 4, "a click beside it is (%s)", key_text());
+    mouse_button(SDL_BUTTON_LEFT, false), frames(3);
+    PagePointer = false;
+    frames(2);
+    check(Captured, "and afterwards the mouse turns the camera again");
+    seconds(1.0f);
 }
 
 static float pitch()
@@ -1284,6 +1364,7 @@ int main()
     CGameLogic::GameState = CGameLogic::GAMESTATE_PLAYING;
     TheCamera.SetCameraDirectlyBehindForFollowPed_CamOnAString();
     walking();
+    page();
     looking();
     aiming();
     server_keys();

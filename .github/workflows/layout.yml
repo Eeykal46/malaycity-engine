@@ -9,6 +9,7 @@ on:
     paths:
       - "source/ui/**"
       - "platform/shared/launcher/**"
+      - "platform/pc/launcher/page.js"
       - "tools/layout_check/**"
       - "tools/demo/**"
       - ".github/workflows/layout.yml"
@@ -16,6 +17,7 @@ on:
     paths:
       - "source/ui/**"
       - "platform/shared/launcher/**"
+      - "platform/pc/launcher/page.js"
       - "tools/layout_check/**"
       - "tools/demo/**"
       - ".github/workflows/layout.yml"
@@ -55,7 +57,7 @@ jobs:
         if: always()
         run: |
           status=0
-          for page in chat dialog killfeed launcher loading menu notices objedit spawn tdselect; do
+          for page in chat dialog killfeed launcher loading menu notices objedit pc spawn tdselect; do
             echo "== $page"
             "$RUNNER_TEMP/web/bin/python" "tools/demo/check_$page.py" "layout/$page" || { status=1; echo "::error::tools/demo/check_$page.py failed"; }
           done

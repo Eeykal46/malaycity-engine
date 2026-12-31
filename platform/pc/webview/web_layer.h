@@ -1,9 +1,13 @@
 // C++17, platform/pc/webview/web_layer.h, Windows 10 1903 ke atas (PC).
-// Satu halaman web lutsinar (Microsoft Edge WebView2) untuk UI game. Halaman tiada tetingkap sendiri: ia dilukis ke dalam "visual" Windows, dan
-// dari situ ada dua jalan ke skrin yang boleh ditukar bila-bila masa:
+// Satu halaman web (Microsoft Edge WebView2).
+//
+// UI dalam game: halaman lutsinar tanpa tetingkap sendiri. Ia dilukis ke dalam "visual" Windows, dan dari situ ada dua jalan ke skrin yang boleh
+// ditukar bila-bila masa:
 //   dalam gambar  WebPicture (web_picture.h) ambil gambar halaman dan game melukisnya sendiri sebelum frame dihantar. Rakaman OBS dan gambar
 //                 F8 nampak UI. Perlu game yang sedang melukis
 //   atas tetingkap  Windows sendiri menindan halaman atas tetingkap: terus bergerak walaupun game sibuk memuat dan tak melukis apa-apa
+// Launcher (Setup::whole_window): halaman biasa yang memenuhi tetingkap; tetikus dan papan kekunci terus ke Edge.
+//
 // Semua fungsi: thread tetingkap (yang mengepam mesej Windows), kecuali yang ditanda lain.
 #pragma once
 
@@ -29,13 +33,17 @@ public:
     struct Setup
     {
         HWND window = nullptr;
+        bool whole_window = false;    // launcher: bukan lapisan lutsinar
         int width = 0, height = 0;    // kawasan gambar tetingkap, piksel
         double scale = 1;             // piksel skrin bagi setiap piksel CSS
         std::string browser_files;    // folder tulis milik WebView2
         std::string pages;            // folder yang dihidang sebagai https://malaycity.app/
         std::string first;            // halaman pertama dalam folder tu
+        std::string script;           // JS yang jalan sebelum setiap halaman, selepas window.mcNative wujud
         std::function<void(const std::string &event, const std::string &json)> receive;  // window.mcNative.send
         std::function<void(bool)> modal;                                                 // window.mcNative.setModal
+        std::function<void(bool)> pointer;                                               // window.mcNative.setPointer: penunjuk tetikus diperlukan
+        std::function<void(unsigned)> cursor;                                            // rupa penunjuk atas halaman, nombor IDC_*
         std::function<void(bool ok)> ready;                                              // halaman siap dimuat, atau WebView2 tak boleh dipakai
         std::function<void(const char *)> log;
     };
@@ -56,6 +64,8 @@ public:
     void open(const std::string &page);
     void script(const std::string &javascript);
     void send(const char *event, const char *json);  // MC.recv(event, json); disimpan sampai halaman siap dimuat
+    void ask(const std::string &javascript, std::function<void(bool yes)> answer);  // jawapan datang kemudian; tiada halaman = false terus
+    void visible(bool on);
     void on_top(bool on);                            // true = Windows menindan halaman atas tetingkap
 
     // Milik halaman? Panel terbuka (setModal), atau titik dalam kawasan panas (setHot / setHots)

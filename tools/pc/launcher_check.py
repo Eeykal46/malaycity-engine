@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""Python 3 + Pillow, tools/pc/launcher_check.py, Windows (CI: pc.yml): launcher malaycity.exe yang sebenar, macam pemain kali pertama.
+
+    python -I tools/pc/launcher_check.py <folder MALAYCITY> <folder gambar>
+
+Hosting dan server SA-MP palsu di mesin ni; tetikus dan papan kekunci sebenar (SendInput, tools/pc/drive.py). Tak perlu data game: PLAY dibawa
+sampai tetingkap game dan halaman UI dalamnya terbuka. Halaman yang sama dalam Chrome: tools/demo/check_pc.py.
+"""
+import configparser
+import ctypes
+import json
+import os
+import pathlib
+import re
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import download_check  # noqa: E402  (baca argv yang sama; hosting palsu)
+import drive  # noqa: E402
+from drive import APP, PICTURES, check, key, press, say, typing, user32, wait  # noqa: E402
+
+INI = APP / "malaycity.ini"
+LOCAL = pathlib.Path(os.environ["LOCALAPPDATA"]) / "MALAYCITY"
+# tempat pada halaman 1280 x 720 (source/ui/launcher, diukur dalam Chrome)
+PLAY, NAME, SETTINGS, MINIMIZE, CLOSE, BAR = drive.Launcher.PLAY, (1077, 561), (1150, 29), (1196, 29), (1242, 29), (420, 27)
+TAB_SAMP, TAB_GRAPHICS, BACK, ADDRESS = (113, 85), (113, 128), (113, 689), (1129, 96)
+IN_WINDOW, FPS_30, CLOSE_APP = (1211, 96), (1151, 203), (785, 393)
+CONTENT = {"hero": {"label": "TEST HOSTING", "title": "YOUR CITY.", "title2": "YOUR STORY.", "text": "This text comes from the fake hosting server."},
+           "social": [{"name": "discord", "url": "https://example.com"}], "update": [{"title": "News one", "title2": "", "text": "From launcher.json", "date": "31 DEC"}],
+           "tips": [{"title": "TIP", "title2": "ONE", "text": "A tip from launcher.json."}]}
+
+
+class SampServer:
+    """Jawab pertanyaan 'i' SA-MP."""
+
+    def __init__(self):
+        self.asked, self.socket = 0, socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.socket.bind(("127.0.0.1", 0))
+        self.port = self.socket.getsockname()[1]
+        threading.Thread(target=self.answer, daemon=True).start()
+
+    def answer(self):
+        name = "Server ujian Mal\u00e1y".encode("cp1252")
+        while True:
+            packet, who = self.socket.recvfrom(100)
+            if packet[:4] == b"SAMP" and packet[10:11] == b"i":
+                self.asked += 1
+                self.socket.sendto(packet[:11] + b"\0" + struct.pack("<HHI", 12, 100, len(name)) + name + struct.pack("<I", 0) * 2, who)
+
+
+class Launcher(drive.Launcher):
+    def show_log(self, what):
+        print(f"======== log.txt ({what})")
+        for line in self.log().splitlines():
+            if "GL extensions" not in line:
+                print("| " + line[:300])
+        print("========", flush=True)
+
+
+def ini(name):
+    c = configparser.ConfigParser()
+    c.read_string(INI.read_text(encoding="utf-8") if INI.exists() else "[launcher]\n")
+    return c.get("launcher", name, fallback=None)
+
+
+def picture(launcher, name):
+    launcher.picture(name, 900)
+
+
+def ended(launcher, seconds=15):
+    wait(lambda: not launcher.alive(), seconds, 0.2)
+    code = launcher.process.poll()
+    launcher.stop()
+    return code
+
+
+def first_time(hosting, server, data):
+    began = time.time()
+    launcher = Launcher("--manifest", hosting.url, "--data", str(data), data=data)
+    if not check(wait(lambda: launcher.find_window(), 15, 0.1), "the launcher window opens"):
+        launcher.stop()
+        return launcher.show_log("first start")
+    say(f"window after {time.time() - began:.1f} s")
+    launcher.picture("1_window_at_once", 900)
+    check(wait(lambda: "launcher/index.html is open" in launcher.log(), 60, 0.2), "its page opens")
+    say(f"page after {time.time() - began:.1f} s")
+    launcher.focus()
+    time.sleep(3)
+    picture(launcher, "1_splash")
+    found = wait(lambda: re.search(r"download started: .*", launcher.log()), 40, 0.2)
+    check(found, "a new PC starts to download by itself")
+    time.sleep(3.5)
+    picture(launcher, "2_download")
+    check(launcher.line("download finished", 60) and not list(data.rglob("*.mcpart")), "the download finishes")
+    check(all(download_check.same(data, n, c) for n, c in hosting.files.items()), "every file is right")
+    if not check(launcher.home(30), "then the first page with PLAY"):
+        picture(launcher, "3_not_home")
+    time.sleep(2)
+    picture(launcher, "3_home")
+    area = launcher.area()
+    say(f"window {area[2] - area[0]} x {area[3] - area[1]} at {area[:2]}")
+    check(abs((area[2] - area[0]) * 9 - (area[3] - area[1]) * 16) < 40, "the window is 16:9")
+
+    say("-------- the window itself")
+    launcher.point(*launcher.spot(BAR))
+    drive.mouse_button(2)
+    time.sleep(0.2)
+    drive.look(-120, 60, 12)
+    drive.mouse_button(4)
+    time.sleep(0.8)
+    moved = launcher.area()
+    check(moved[0] < area[0] - 60 and moved[1] > area[1] + 25, "the bar at the top moves the window", f"{area[:2]} -> {moved[:2]}")
+    launcher.press_at(MINIMIZE)
+    check(wait(lambda: user32.IsIconic(launcher.window), 5, 0.1), "the minimize button")
+    user32.ShowWindow(launcher.window, 9)
+    launcher.focus()
+    check(launcher.home(10), "and back again")
+
+    say("-------- settings")
+    launcher.press_at(SETTINGS)
+    time.sleep(1.2)
+    launcher.press_at(TAB_SAMP)
+    launcher.press_at(ADDRESS)
+    key("lctrl", True)
+    press("a")
+    key("lctrl", False)
+    typing(f"127.0.0.1:{server.port}")
+    press("enter")
+    check(wait(lambda: ini("address") == f"127.0.0.1:{server.port}", 5, 0.2), "a typed server address is saved", str(ini("address")))
+    picture(launcher, "4_settings_samp")
+    launcher.press_at(TAB_GRAPHICS)
+    time.sleep(0.6)
+    check(ini("fullscreen") == "1", "full screen until the player chooses otherwise", str(ini("fullscreen")))
+    launcher.press_at(IN_WINDOW)
+    check(wait(lambda: ini("fullscreen") == "0", 5, 0.2), "Display Mode: Window", str(ini("fullscreen")))
+    time.sleep(0.5)
+    launcher.press_at(FPS_30)
+    config = data / "SAMP/sa-mp.cfg"
+    check(wait(lambda: config.exists() and re.search(r"fpslimit=30\b", config.read_text()), 5, 0.2), "FPS Limit 30 goes to sa-mp.cfg")
+    picture(launcher, "5_settings_graphics")
+    asked = server.asked
+    launcher.press_at(BACK)
+    check(launcher.home(10), "BACK to the first page")
+    check(wait(lambda: server.asked > asked, 10, 0.2), "it asks that server for its players")
+    time.sleep(1.5)
+    launcher.press_at(NAME)
+    key("lctrl", True)
+    press("a")
+    key("lctrl", False)
+    typing("Haikal_Pc")
+    press("enter")
+    check(wait(lambda: ini("name") == "Haikal_Pc", 5, 0.2), "the typed name is saved", str(ini("name")))
+    picture(launcher, "6_name_and_players")
+
+    say("-------- PLAY")
+    hosting.files["texdb/menu/menu.pvr.dat"] = download_check.blob(1000)  # tanda "data ada" untuk enjin; hosting baru dikemas kini
+    launcher.press_at(PLAY)
+    check(launcher.line("the game did not start", 20), "PLAY without complete game data")
+    check(launcher.line("download finished", 40, launcher.log().find("the game did not start")), "the launcher stays, and fetches what is missing")
+    check(launcher.home(30) and launcher.alive(), "back on the first page")
+    time.sleep(1)
+    picture(launcher, "7_after_the_update")
+    check(not (data / "crash.txt").exists(), "no crash in the launcher")
+    launcher.press_at(PLAY)
+    page = launcher.line("UI: the page is ready|UI: still no page|UI: Microsoft Edge", 60)
+    say(str(page))
+    check(page and "ready" in page, "PLAY opens the game, with its page")
+    check(launcher.becomes_game(), "the game window is there")
+    launcher.picture("8_game_window", 900)
+    log = launcher.log()
+    check(re.search(r"PLAY: name Haikal_Pc, SA-MP ON, 1280x720", log), "with the chosen name, window and SA-MP", str(re.findall(r"PLAY: .*", log)))
+    launcher.kind, launcher.window = "MALAYCITY launcher", None
+    check(not launcher.find_window(), "and the launcher window is gone")
+    launcher.stop()
+    check("page error" not in log and "is not known" not in log, "no errors in the page", str(re.findall(r".*page error.*|.*is not known.*", log)[:5]))
+    launcher.show_log("first start")  # hujungnya crash: GTA tak tahan data yang tiada (models/coll/peds.col)
+
+
+def without_internet(hosting, data):
+    hosting.server.shutdown()
+    hosting.server.server_close()
+    launcher = Launcher("--manifest", hosting.url, "--data", str(data), data=data)
+    check(launcher.home(60), "no internet, complete files: PLAY is there")
+    check("list from last time" in launcher.log(), "from the file list of last time")
+    launcher.focus()
+    time.sleep(1.5)
+    picture(launcher, "9_without_internet")
+    launcher.press_at(CLOSE)
+    time.sleep(1)
+    picture(launcher, "9_close_question")
+    launcher.press_at(CLOSE_APP)
+    code = ended(launcher)
+    check(code == 0, "X, then Close App ends the program", f"exit code {code}")
+    launcher.show_log("without internet")
+
+    launcher = Launcher("--manifest", hosting.url, "--data", str(data), data=data)
+    launcher.home(60)
+    launcher.focus()
+    key("lalt", True)
+    press("f4", 0.05)
+    key("lalt", False)
+    code = ended(launcher)
+    check(code == 0, "ALT+F4 ends it too", f"exit code {code}")
+
+
+def without_webview(hosting, data):
+    os.environ["WEBVIEW2_BROWSER_EXECUTABLE_FOLDER"] = "C:\\there\\is\\nothing\\here"
+    launcher = Launcher("--manifest", hosting.url, "--data", str(data), data=data)
+    code = ended(launcher, 30)
+    del os.environ["WEBVIEW2_BROWSER_EXECUTABLE_FOLDER"]
+    text = launcher.output.decode("utf-8", "replace")
+    check(code == 1 and "WebView2" in text, "a PC without WebView2: a clear message", f"exit code {code}: {text[-300:]}")
+
+
+def secrets(data):
+    found = []
+    for folder in (data, LOCAL, APP):
+        for f in folder.rglob("*"):
+            try:
+                text = f.read_bytes() if f.is_file() else b""
+            except OSError:
+                continue
+            if download_check.SECRET_PASSWORD.encode() in text or download_check.SECRET_HOST.encode() in text:
+                found.append(str(f))
+    check(not found, "the address and password of the manifest's server are written nowhere", str(found))
+
+
+def main():
+    PICTURES.mkdir(parents=True, exist_ok=True)
+    ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+    drive.big_screen()
+    INI.unlink(missing_ok=True)
+    hosting, server = download_check.Hosting(), SampServer()
+    hosting.files = {"models/big.img": download_check.blob(9_000_000), "data/ped.dat": download_check.blob(1234),
+                     "texdb/gta3/gta3.dxt.dat": download_check.blob(200_000)}
+    hosting.behave = {"models/big.img": "slow"}
+    hosting.pages = {"launcher.json": json.dumps(CONTENT).encode()}
+    data = pathlib.Path(tempfile.mkdtemp(prefix="mc_launcher_")) / "game data"
+    data.mkdir()
+    for part in (lambda: first_time(hosting, server, data), lambda: without_internet(hosting, data), lambda: without_webview(hosting, data), lambda: secrets(data)):
+        try:
+            part()
+        except Exception as e:  # noqa: BLE001  bahagian seterusnya tetap diuji
+            import traceback
+            traceback.print_exc()
+            check(False, "the test itself", str(e))
+        subprocess.run(["taskkill", "/f", "/im", "malaycity.exe"], capture_output=True)
+    INI.unlink(missing_ok=True)
+    print(f"\n{len(drive.failed)} failed" + "".join(f"\n  {f}" for f in drive.failed))
+    return 1 if drive.failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

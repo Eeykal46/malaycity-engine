@@ -46,7 +46,7 @@ def run(data, *options, seconds=40, until=None):
 work = pathlib.Path(tempfile.mkdtemp(prefix="malaycity_"))
 empty = work / "empty"
 empty.mkdir()
-code, out, log = run(empty)
+code, out, log = run(empty, "--offline")
 check("without game data: a clear message", code == 2 and "game data is not complete" in out and "CRASH" not in log, f"code {code}, {out[-300:]}")
 
 marked = work / "marked"
@@ -60,7 +60,9 @@ check("OpenGL ES runs on Direct3D (ANGLE)", bool(found))
 check("DXT textures can be read by this GPU", "GL texture format of the game: dxt" in log)
 check("SDL audio starts", "SDL audio ready" in log)
 check("the game's own threads start", "new thread: CdStream" in log and "new thread: RenderQueue" in log)
-check("the player's ini file is there", "name=Player" in (APP / "malaycity.ini").read_text(encoding="utf-8"))
+if not PREFIX:  # Wine tiada WebView2
+    check("the page of the interface is open before the game loads", "UI: the page is ready" in log, str(re.findall(r".*(?:UI:|page layer).*", log)))
+    check("no errors in the page", "page error" not in log)
 shutil.rmtree(work, ignore_errors=True)
 print(f"{failed} failed")
 sys.exit(1 if failed else 0)

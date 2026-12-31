@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Python 3 + Pillow, tools/pc/drive.py, Windows (CI: pc_screens.yml): main malaycity.exe sebenar dengan data game, macam pemain.
 
-    python -I tools/pc/drive.py <folder MALAYCITY> <folder gambar> [--skip SPC_,cuts.img] [--parts offline,samp,screen] [--server <folder MALAYCITY_test_server>]
+    python -I tools/pc/drive.py <folder MALAYCITY> <folder gambar> [--skip SPC_,cuts.img] [--parts offline,ui,samp,screen] [--server <folder MALAYCITY_test_server>]
 
 Muat turun data dengan malaycity.exe --download, kemudian tekan papan kekunci dan tetikus sebenar (SendInput) dalam tetingkap game:
   offline  GTA tanpa server: menu utama, Start Game, langkau cutscene, jalan, lompat, pandang dengan tetikus, menu jeda, tutup
+  ui       dari launcher: PLAY, skrin muat, pilih kelas, chat, senarai pemain, dialog dan menu jeda (fasa P3, perlu --server)
   samp     masuk server open.mp di mesin yang sama (perlu --server), kemudian semua kekunci kawalan PC (fasa P2): apa yang server nampak
            (source/samp/test/mc_keys.pwn, arahan lewat RCON) dan apa yang pemain, kenderaan dan kamera buat
   screen   seluruh skrin (tanpa --window)
@@ -29,7 +30,7 @@ import threading
 import time
 import urllib.request
 
-from PIL import Image, ImageGrab
+from PIL import Image, ImageChops, ImageGrab
 
 APP, PICTURES = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve()
 MANIFEST = "https://malaycity.com/mobile/manifest.php"
@@ -79,7 +80,7 @@ class Input(ctypes.Structure):
     _fields_ = [("type", win.DWORD), ("any", Any)]
 
 
-KEYS = {"esc": 0x01, "1": 0x02, "2": 0x03, "tab": 0x0F, "q": 0x10, "w": 0x11, "e": 0x12, "r": 0x13, "y": 0x15, "enter": 0x1C, "lctrl": 0x1D,
+KEYS = {"esc": 0x01, "1": 0x02, "2": 0x03, "backspace": 0x0E, "tab": 0x0F, "q": 0x10, "t": 0x14, "f4": 0x3E, "pageup": 0x149, "w": 0x11, "e": 0x12, "r": 0x13, "y": 0x15, "enter": 0x1C, "lctrl": 0x1D,
         "a": 0x1E, "s": 0x1F, "d": 0x20, "f": 0x21, "g": 0x22, "h": 0x23, "lshift": 0x2A, "c": 0x2E, "v": 0x2F, "n": 0x31, "lalt": 0x38,
         "space": 0x39, "capslock": 0x3A, "num8": 0x48, "num4": 0x4B, "num6": 0x4D, "num2": 0x50,
         "up": 0x148, "left": 0x14B, "right": 0x14D, "down": 0x150}  # 0x100 = kekunci lanjutan (anak panah, bukan papan angka)
@@ -95,6 +96,24 @@ def key(name, down):
     if name in BUTTONS:
         return mouse_button(BUTTONS[name][0 if down else 1])
     send(Input(type=1, key=KeyInput(0, KEYS[name] & 0xFF, 8 | (0 if down else 2) | (KEYS[name] >> 8), 0, 0)))
+
+
+LETTERS = {c: s for row, first in (("1234567890-", 0x02), ("qwertyuiop", 0x10), ("asdfghjkl;", 0x1E), ("zxcvbnm,./", 0x2C)) for s, c in enumerate(row, first)}
+LETTERS[" "] = 0x39
+SHIFTED = {"_": "-", ":": ";", "?": "/", "!": "1"}
+
+
+def typing(text):
+    """Taip macam orang, papan kekunci US."""
+    for c in text:
+        plain = SHIFTED.get(c, c.lower())
+        if plain != c:
+            key("lshift", True)
+        for up in (0, 2):
+            send(Input(type=1, key=KeyInput(0, LETTERS[plain], 8 | up, 0, 0)))
+            time.sleep(0.03)
+        if plain != c:
+            key("lshift", False)
 
 
 def press(name, seconds=0.12):
@@ -132,6 +151,8 @@ def look(dx, dy, steps=20):
 # ---- game
 
 class Game:
+    kind = "SDL_app"  # jenis tetingkap (nama kelas Windows)
+
     def __init__(self, *options, data):
         self.data, self.window = data, None
         (data / "log.txt").unlink(missing_ok=True)  # log run lepas dah dicetak; tanpa ni barisnya terbaca sebagai run ni
@@ -170,7 +191,10 @@ class Game:
             pid = win.DWORD()
             user32.GetWindowThreadProcessId(handle, ctypes.byref(pid))
             if pid.value == self.process.pid and user32.IsWindowVisible(handle):
-                found.append(handle)
+                kind = ctypes.create_unicode_buffer(80)
+                user32.GetClassNameW(handle, kind, 80)
+                if self.kind in (None, kind.value):
+                    found.append(handle)
             return True
         user32.EnumWindows(each, 0)
         self.window = found[0] if found else None
@@ -196,6 +220,21 @@ class Game:
         if not good:
             say("the game window could not get the keyboard focus")
         return good
+
+    def point(self, x, y):
+        """Penunjuk ke satu piksel tetingkap, dengan gerakan sebenar."""
+        a = self.area()
+        user32.SetCursorPos(a[0] + round(x), a[1] + round(y))
+        look(1, 0, 1)
+        look(-1, 0, 1)
+        time.sleep(0.2)
+
+    def click_at(self, x, y):
+        self.point(x, y)
+        mouse_button(2)
+        time.sleep(0.08)
+        mouse_button(4)
+        time.sleep(0.25)
 
     def click(self, x, y):
         """Klik pada bahagian tetingkap (0-1)."""
@@ -269,6 +308,39 @@ class Game:
         check("*** FROZEN" not in self.log(), f"the picture never froze ({what})")
 
 
+class Launcher(Game):
+    """Tetingkap launcher (platform/pc/launcher). Tempat = piksel halaman 1280 x 720."""
+    kind = "MALAYCITY launcher"
+    PLAY = (1072, 634)
+
+    def spot(self, place):
+        a = self.area()
+        k = (a[2] - a[0]) / 1280
+        return place[0] * k, place[1] * k
+
+    def press_at(self, place):
+        self.click_at(*self.spot(place))
+
+    def red(self, x0, y0, x1, y1):
+        """Bahagian merah MALAYCITY dalam satu petak halaman."""
+        a = self.area()
+        if not a:
+            return 0
+        image = ImageGrab.grab(a, all_screens=True).convert("RGB")
+        k = image.width / 1280
+        pixels = list(image.crop([round(v * k) for v in (x0, y0, x1, y1)]).getdata())
+        return sum(r > 190 and g < 110 and b < 140 for r, g, b in pixels) / len(pixels)
+
+    def home(self, seconds):
+        """Skrin utama: butang PLAY merah di tempatnya, dan ikon rumah merah."""
+        return wait(lambda: self.alive() and self.red(930, 640, 1000, 660) > 0.6 and self.red(1042, 14, 1074, 44) > 0.4, seconds, 0.5)
+
+    def becomes_game(self):
+        """Selepas PLAY: proses yang sama, tetingkap lain."""
+        self.kind, self.window = Game.kind, None
+        return wait(self.find_window, 30, 0.2)
+
+
 def changed(before, after):
     """Purata beza dua gambar (0-255): kamera diam < 10, pemain berjalan atau kamera berpusing jauh lebih."""
     if not before or not after:
@@ -295,10 +367,11 @@ def list_without(skip):
 
     class List(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
+            text = body if self.path.startswith("/manifest.json") else b"{}"  # launcher.json: tiada berita
             self.send_response(200)
-            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Length", str(len(text)))
             self.end_headers()
-            self.wfile.write(body)
+            self.wfile.write(text)
 
         def log_message(self, *_):
             pass
@@ -307,9 +380,12 @@ def list_without(skip):
     return f"http://127.0.0.1:{server.server_port}/manifest.json"
 
 
+LIST = []  # pilihan --manifest untuk senarai yang dikurangkan
+
+
 def download(data):
     skip = [s for s in option("--skip").split(",") if s]
-    options = ["--manifest", list_without(skip)] if skip else []
+    options = LIST[:] = ["--manifest", list_without(skip)] if skip else []
     begin = time.time()
     out = subprocess.run([str(APP / "malaycity.exe"), "--no-dialogs", "--download", *options], capture_output=True, timeout=3600, cwd=APP)
     text = out.stdout.decode("utf-8", "replace")
@@ -497,6 +573,140 @@ def samp(data):
     game.report("on a server")
     print("======== server")
     print("\n".join(server.log().splitlines()[-400:]), flush=True)
+    server.process.kill()
+
+
+def ui(data):
+    """Fasa P3: macam pemain, dari launcher sampai menu jeda. Tempat butang = pecahan tetingkap 16:9, diukur dalam Chrome."""
+    server = Server()
+    if not check(server.says("Legacy Network started", 40), "the open.mp server starts", server.log()[-800:]):
+        return
+    (APP / "malaycity.ini").write_text("[launcher]\nname=Pc_Test\nsamp=1\naddress=127.0.0.1:7777\nfullscreen=0\nwindow=1280x720\n", encoding="utf-8")
+    game = Launcher(*LIST, data=data)
+    if not check(game.home(90), "the launcher checks the files and shows PLAY"):
+        game.picture("70_launcher")
+        game.stop()
+        return game.report("interface")
+    game.focus()
+    time.sleep(2)
+    game.picture("70_launcher", 900)
+    began = time.time()
+    game.press_at(Launcher.PLAY)
+    if not check(game.becomes_game(), "PLAY opens the game window"):
+        game.stop()
+        return game.report("interface")
+
+    say("-------- loading")
+    frames, moves = [], 0
+    while time.time() - began < 300 and "first frame displayed" not in game.log() and game.alive():
+        a = game.area()
+        frames.append(ImageGrab.grab(a, all_screens=True).convert("RGB") if a else None)
+        if len(frames) > 1 and frames[-1] and frames[-2] and frames[-1].size == frames[-2].size:
+            moves += ImageChops.difference(frames[-1], frames[-2]).getbbox() is not None
+        if len(frames) in (3, 8, 16, 28):
+            game.picture(f"71_loading_{len(frames)}", 480)
+        time.sleep(0.7)
+    say(f"GTA loaded in {time.time() - began:.0f} s, {len(frames)} pictures of the loading screen, {moves} times something had moved")
+    check(len(frames) > 3 and moves >= (len(frames) - 1) * 0.8, "the loading screen keeps moving while GTA loads", f"{moves} of {len(frames) - 1}")
+    joined = game.line(r"network: .* -> connected", 120)
+    check(joined and "connected" in joined, "and joins the server typed in the launcher", str(joined))
+
+    say("-------- class selection")
+    check(server.says("OnPlayerRequestClass id 0 class 0", 60), "the server asks for a class")
+    check(game.line("UI: the page is in the game picture", 60), "the page is drawn inside the game picture")
+    time.sleep(6)
+    game.focus()
+    game.picture("72_class_selection", 900)
+    for place, number in (((.5933, .9447), 1), ((.5933, .9447), 2), ((.4067, .9447), 1)):
+        at = len(server.log())
+        game.click(*place)
+        check(server.says(f"OnPlayerRequestClass id 0 class {number}", 10, at), f"a click on the arrow: class {number + 1}")
+        time.sleep(1.5)
+    at = len(server.log())
+    game.click(.5, .9447)
+    check(server.says("OnPlayerSpawn id 0 #1 (class 1)", 20, at), "a click on SPAWN")
+    time.sleep(8)
+    game.picture("73_in_the_world", 900)
+    say(game.status())
+
+    say("-------- chat")
+    at = len(server.log())
+    press("t")
+    time.sleep(0.8)
+    typing("hello from the PC")
+    game.picture("74_typing", 900)
+    press("enter")
+    check(server.says("OnPlayerText id 0: hello from the PC", 8, at), "T, type, ENTER: the server gets the text", server.log()[at:][-300:])
+    time.sleep(0.5)
+    server.rcon("keys Pc_Test")  # tulis kekunci yang server nampak
+    time.sleep(1)
+    sees(server, "W after chatting", ["w"], ["UP"])
+    at, begun = len(server.log()), len(game.log())
+    press("t")
+    time.sleep(0.6)
+    typing("not sent")
+    press("esc")
+    time.sleep(1)
+    check("not sent" not in server.log()[at:], "ESC closes the box, nothing is sent")
+    check("menu open" not in game.log()[begun:], "and does not open the pause menu")
+
+    say("-------- player list")
+    press("tab")
+    time.sleep(1.5)
+    listed = game.picture("75_player_list", 900)
+    press("tab")
+    time.sleep(1)
+    after = game.picture("75_player_list_closed")
+    check(changed(listed, after) > 3, "TAB opens and closes the player list", f"{changed(listed, after):.1f}")
+
+    say("-------- dialogs")
+    at, begun = len(server.log()), len(game.log())
+    press("t")
+    time.sleep(0.6)
+    typing("/s10")
+    press("enter")
+    check(server.says("sequence started by /s10", 8, at), "a typed command")
+
+    def answer(number, action, expected, what):
+        begin = len(server.log())
+        check(game.line(rf"ShowDialog: id {1000 + number},", 20, begun), f"dialog {number} arrives")
+        time.sleep(0.9)
+        if number in (1, 2, 3, 5):
+            game.picture(f"76_dialog_{number}", 900 if number in (2, 5) else 480)
+        action()
+        check(server.says(f"dialog {1000 + number}, {expected}", 8, begin), what, "\n".join(re.findall(r".*OnDialogResponse.*", server.log()[begin:])))
+
+    def row_and_button():
+        game.click(.5, .5171)
+        time.sleep(0.5)
+        game.click(.6554, .6362)
+
+    answer(1, lambda: press("enter"), "response 1, listitem -1", "message box: ENTER")
+    answer(2, lambda: (typing("hello MALAYCITY"), press("enter")), 'response 1, listitem -1, inputtext "hello MALAYCITY"', "input: type and ENTER")
+    answer(3, lambda: (press("down"), press("enter")), 'response 1, listitem 1, inputtext "Item B"', "list: arrow down and ENTER")
+    answer(4, lambda: (typing("secret12"), press("esc")), 'response 0, listitem -1, inputtext "secret12"', "password: ESC is the right button")
+    answer(5, row_and_button, 'response 1, listitem 1, inputtext "Sawnoff"', "table: the mouse chooses a row and presses Buy")
+    answer(6, lambda: (press("down"), press("enter")), 'response 1, listitem 1, inputtext "Sultan"', "table with headings")
+    check(server.says("step 8", 20, at) or server.says("step 9", 5, at), "the server closes a dialog itself")
+    time.sleep(3)
+    at = len(server.log())
+    press("tab")
+    time.sleep(1.5)
+    game.click(.5, .2079)
+    check(server.says("OnPlayerClickPlayer: Pc_Test", 8, at), "a click on a name in the player list")
+    time.sleep(0.5)
+    press("esc")
+    time.sleep(1)
+    game.picture("77_chat_full", 900)
+    pause_menu(game)
+    say(game.status())
+    log = game.log()
+    check("page error" not in log, "no errors in the page", str(re.findall(r".*page error.*", log)[:5]))
+    check(game.alive(), "the game keeps running")
+    game.close("interface")
+    game.report("interface")
+    print("======== server")
+    print("\n".join(server.log().splitlines()[-250:]), flush=True)
     server.process.kill()
 
 
@@ -831,10 +1041,10 @@ def main():
     data = APP / "data"
     say(f"screen {user32.GetSystemMetrics(0)}x{user32.GetSystemMetrics(1)}")
     if download(data):
-        for part in option("--parts", "offline,samp,screen").split(","):
+        for part in option("--parts", "offline,ui,samp,screen").split(","):
             say(f"---------------- {part}")
             try:
-                {"offline": offline, "samp": samp, "screen": screen, "scenes": scenes}[part](data)
+                {"offline": offline, "ui": ui, "samp": samp, "screen": screen, "scenes": scenes}[part](data)
             except Exception as e:  # bahagian seterusnya tetap diuji: data 2 GB dah dimuat turun
                 import traceback
                 traceback.print_exc()

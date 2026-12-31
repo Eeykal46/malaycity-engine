@@ -10,6 +10,7 @@ on:
       - "tools/pc/ui_proof/**"
       - "tools/pc/ui_check.py"
       - "tools/pc/webview2_check.py"
+      - "tools/pc/webview2_install.ps1"
       - ".github/workflows/pc_ui.yml"
   workflow_dispatch:
 
@@ -66,19 +67,9 @@ jobs:
         with:
           name: pc-ui-proof
           path: proof
-      # sama dengan yang pemasang akan buat (P6): Windows Server tak semestinya ada runtime ni
       - name: WebView2 runtime
         shell: pwsh
-        run: |
-          $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
-          $version = (Get-ItemProperty $key -ErrorAction SilentlyContinue).pv
-          "installed already: $version"
-          if (-not $version) {
-            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile setup.exe
-            Get-AuthenticodeSignature setup.exe | Format-List Status, SignerCertificate
-            Start-Process -Wait ./setup.exe -ArgumentList '/silent', '/install'
-            "now: $((Get-ItemProperty $key).pv)"
-          }
+        run: tools/pc/webview2_install.ps1
       - name: Type, click, resize, freeze, kill
         shell: bash
         run: |

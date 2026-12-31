@@ -4,8 +4,8 @@
     python3 platform/pc/package.py <folder build> <folder ANGLE> <folder assets APK GTA, "" = tiada> <folder keluar>
 
     MALAYCITY/
-      malaycity.exe, libEGL.dll, libGLESv2.dll (ANGLE), ANGLE_LICENSE.txt, KREDIT.md, LICENSE, download.bat
-      assets/     launcher + mcui (source/ui), shared (platform/shared/launcher), fail APK GTA: susunan sama dengan APK Android dan iOS
+      malaycity.exe, libEGL.dll, libGLESv2.dll (ANGLE), WebView2Loader.dll, lesen, KREDIT.md, download.bat
+      assets/     launcher + mcui (source/ui), shared (platform/shared/launcher + page.js PC), fail APK GTA: susunan sama dengan APK Android dan iOS
       data/       dicipta masa pertama dibuka: data game, simpanan, log.txt, crash.txt
 
 Fail APK GTA (hak cipta Rockstar) tak pernah masuk repo; yang disalin HANYA fail dalam assetfile.txt, tanpa folder yang game tak pernah
@@ -62,11 +62,13 @@ def main():
     copy(build / "malaycity.exe", out / "malaycity.exe")
     for name in ("libEGL.dll", "libGLESv2.dll", "ANGLE_LICENSE.txt"):
         copy(angle / name, out / name)
+    copy(angle.parent / "webview2/WebView2Loader.dll", out / "WebView2Loader.dll")
     for name in ("KREDIT.md", "LICENSE"):
         copy(REPO / name, out / name)
-    copy(HERE / "app/download.bat", out / "download.bat")
+    for name in ("download.bat", "WEBVIEW2_LICENSE.txt"):
+        copy(HERE / "app" / name, out / name)
     count = tree(REPO / "source/ui/launcher", out / "assets/launcher") + tree(REPO / "source/ui/mcui", out / "assets/mcui")
-    count += tree(REPO / "platform/shared/launcher", out / "assets/shared", "*.js")
+    count += tree(REPO / "platform/shared/launcher", out / "assets/shared", "*.js") + tree(HERE / "launcher", out / "assets/shared", "*.js")
     print(f"launcher + game UI: {count} files")
     if assets:
         gta_files(assets, out / "assets")

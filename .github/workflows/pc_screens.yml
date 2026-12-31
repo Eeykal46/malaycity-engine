@@ -15,8 +15,8 @@ on:
         description: "Leave out big files with these words in their path (comma separated). Empty = everything, like a player"
         default: ""
       parts:
-        description: "offline, samp, screen"
-        default: "offline,samp,screen"
+        description: "offline, ui, samp, screen, scenes"
+        default: "offline,ui,samp,screen"
 
 permissions:
   contents: read
@@ -42,6 +42,10 @@ jobs:
           done
           echo "::error::malaycity.com does not answer this machine. Start the run again: GitHub gives another machine."
           exit 1
+
+      - name: WebView2 runtime
+        shell: pwsh
+        run: tools/pc/webview2_install.ps1
 
       - name: App and symbols of run ${{ inputs.run }}
         uses: actions/download-artifact@v4

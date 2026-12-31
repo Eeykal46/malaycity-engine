@@ -54,6 +54,10 @@ static void SendKey(const SDL_KeyboardEvent &key)
 {
     if (key.repeat)
         return;
+#ifdef MC_PC_CONTROLS
+    if (mc_pc_ui_key(key.keysym.scancode, key.state == SDL_PRESSED))
+        return;
+#endif
     OS_KeyboardEventInfo info;
     info.key = KeyFromScancode(key.keysym.scancode);
     if (info.key == KK_MAX)

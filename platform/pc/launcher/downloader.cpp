@@ -21,6 +21,7 @@ namespace
 constexpr int Parallel = 3, Retries = 4;
 constexpr int64_t SpaceMargin = 64ll * 1024 * 1024;  // ruang lebihan wajib selepas muat turun
 const char *const IndexFile = ".mc_index.json";
+const char *const ManifestFile = ".mc_manifest.json";
 const char *const PartExt = ".mcpart";
 const char *const Gpu = "dxt";
 
@@ -238,7 +239,7 @@ std::vector<GameFile> Downloader::missing()
 {
     std::vector<GameFile> out;
     for (const GameFile &f : files_)
-        if (!good(f))
+        if (dev_active_ ? file_size(full(f.path)) < 0 : !good(f))
             out.push_back(f);
     return out;
 }
@@ -284,34 +285,28 @@ void Downloader::tidy(const Json &manifest)
         mc_log("download: removed %d texture files a PC does not use, %.1f MB", count, bytes / 1048576.0);
 }
 
+// ---- mod pembangun
+
+static std::string clean_id(const std::string &id)
+{
+    std::string out;
+    for (const char c : lower(id))
+        if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))
+            out += c;
+    return out;
+}
+
+void Downloader::developer(const std::string &id, bool wanted)
+{
+    dev_id_ = clean_id(id);
+    dev_wanted_ = wanted;
+}
+
 // ---- manifest
 
-bool Downloader::check(std::string &message)
+bool Downloader::read_manifest(const Json &m, const std::string &base, std::string &error)
 {
-    std::string text, error, source;
-    Json m;
-    message.clear();
-    for (const std::string &url : {url_, fallback_})
-    {
-        if (url.empty())
-            continue;
-        if (http_text(url, text, error) && Json::parse(text, m) && m["files"].type() == Json::Array)
-        {
-            source = url;
-            break;
-        }
-        if (error.empty())
-            error = "the file list is not valid";
-        mc_log("download: %s failed: %s", url.substr(url.rfind('/') + 1).c_str(), error.c_str());
-        if (message.empty())
-            message = error;
-    }
-    if (source.empty())
-        return false;
-    message.clear();
-
-    const std::string base = resolve(source, m["baseUrl"].text("files/"));
-    files_.clear();
+    std::vector<GameFile> files;
     for (const Json &f : m["files"].items())
     {
         GameFile g;
@@ -328,16 +323,99 @@ bool Downloader::check(std::string &message)
         g.keep = f["keep"].flag();
         g.url = base + encode(g.path);
         if (g.size < 0)
-            return message = "the file list is damaged", false;
-        files_.push_back(g);
+            return error = "the file list is damaged", false;
+        files.push_back(g);
     }
-    if (files_.empty())
-        return message = "the file list is empty", false;
-    tidy(m);
-    need_ = missing();
-    mc_log("download: %u files for a PC, %u missing (%.1f MB)", (unsigned)files_.size(), (unsigned)need_.size(),
-           (double)missing_bytes() / 1048576.0);
+    if (files.empty())
+        return error = "the file list is empty", false;
+    files_ = std::move(files);
+    dev_devices_.clear();
+    for (const Json &id : m["devDevices"].items())
+        dev_devices_.push_back(clean_id(id.text()));
+    dev_allowed_ = dev_id_.size() >= 8 && std::find(dev_devices_.begin(), dev_devices_.end(), dev_id_) != dev_devices_.end();
+    dev_active_ = dev_wanted_ && dev_allowed_;
+    if (dev_active_)
+        mc_log("download: DEVELOPER MODE - changed files are kept");
     return true;
+}
+
+// Untuk dibuka tanpa internet: fail PC sahaja, tanpa bahagian server
+void Downloader::save_manifest(const std::string &base) const
+{
+    std::string text = "{\"baseUrl\":" + Json::quote(base) + ",\n\"devDevices\":[";
+    for (size_t i = 0; i < dev_devices_.size(); ++i)
+        text += (i ? "," : "") + Json::quote(dev_devices_[i]);
+    text += "],\n\"files\":[";
+    for (const GameFile &f : files_)
+        text += (&f == files_.data() ? "\n" : ",\n") + ("{\"path\":" + Json::quote(f.path)) + ",\"size\":" + std::to_string(f.size) +
+                ",\"md5\":" + Json::quote(f.md5) + (f.keep ? ",\"keep\":true}" : "}");
+    if (!write_text(root_ + ManifestFile, text + "\n]}\n"))
+        mc_log("download: saving the file list failed");
+}
+
+GameServer Downloader::server() const
+{
+    const std::lock_guard<std::mutex> k(server_lock_);
+    return server_;
+}
+
+CheckResult Downloader::check()
+{
+    CheckResult r;
+    std::string text, source;
+    Json m;
+    for (const std::string &url : {url_, fallback_})
+    {
+        if (url.empty())
+            continue;
+        std::string error;
+        const bool answered = http_text(url, text, error);
+        if (answered && Json::parse(text, m) && m["files"].type() == Json::Array)
+        {
+            source = url;
+            break;
+        }
+        const bool refused = !answered && starts(error, "HTTP ");
+        if (answered)
+            error = "the answer is not the file list";
+        mc_log("download: %s failed: %s", url.substr(url.rfind('/') + 1).c_str(), error.c_str());
+        if (r.reason.empty())
+        {
+            r.reason = error;
+            r.status = refused ? CheckResult::Error : CheckResult::Offline;
+        }
+    }
+
+    std::string base, error;
+    if (!source.empty())
+    {
+        base = resolve(source, m["baseUrl"].text("files/"));
+        if (!read_manifest(m, base, r.reason))
+            return r.status = CheckResult::Error, r;
+        const Json &s = m["server"];
+        {
+            const std::lock_guard<std::mutex> k(server_lock_);
+            server_ = {s["name"].text("MALAYCITY"), s["host"].text(), s["password"].text(), s["version"].text(), (int)s["port"].number(7777)};
+        }
+        save_manifest(base);
+        if (!dev_active_)
+            tidy(m);
+    }
+    else if (!read_text(root_ + ManifestFile, text) || !Json::parse(text, m) || !read_manifest(m, m["baseUrl"].text(), error))
+        return r;
+
+    need_ = missing();
+    {
+        const std::lock_guard<std::mutex> k(index_lock_);
+        updating_ = !index_.empty();
+    }
+    mc_log("download: %u files for a PC, %u missing (%.1f MB)%s", (unsigned)files_.size(), (unsigned)need_.size(),
+           (double)missing_bytes() / 1048576.0, source.empty() ? ", list from last time" : "");
+    if (source.empty())
+        r.can_play = need_.empty();
+    else
+        r.status = need_.empty() ? CheckResult::Complete : CheckResult::Need;
+    return r;
 }
 
 bool Downloader::enough_space(int64_t &needed, int64_t &available) const

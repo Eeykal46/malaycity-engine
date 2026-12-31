@@ -19,7 +19,11 @@ constexpr int MinPage = 5, MaxPage = 20;  // PC 10..20; lalai telefon 9 baris
 struct ClientSettings
 {
     int fps_limit = 60;          // fpslimit (lalai PC 48)
-    int page_size = 9;           // pagesize: baris log chat yang nampak
+#ifdef _WIN32
+    int page_size = 10;          // pagesize: baris log chat yang nampak (lalai PC)
+#else
+    int page_size = 9;
+#endif
     bool timestamp = false;      // timestamp: [HH:MM:SS] di depan setiap baris log chat
     int font_size = 0;           // fontsize -3..5: saiz tulisan log chat
     bool nametag_status = true;  // nonametagstatus (terbalik): ikon AFK di sebelah nametag

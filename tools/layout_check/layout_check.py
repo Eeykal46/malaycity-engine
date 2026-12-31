@@ -34,7 +34,6 @@ import gta_buttons  # noqa: E402
 import screens  # noqa: E402
 import states  # noqa: E402
 
-PAGE_HEIGHT = 480  # PC: zum halaman yang lapisan PC mesti pasang supaya halaman nampak setinggi ni (macam telefon)
 NATIVE = ("<script>window.mcNative={send:function(){},setModal:function(){},setHot:function(){},setHots:function(j){window.__hots=JSON.parse(j)},"
           "showIme:function(){}}</script>\n")
 FREEZE = ("<style>*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;"
@@ -48,7 +47,7 @@ PANELS = [("dialog", "#dl .panel"), ("player list", "#sb .panel"), ("server menu
 # pasangan yang tak boleh bertindih bila dua-dua nampak
 APART = [("#isl", "#ch .l"), ("#isl", "#kf .kfp"), ("#isl", "#kp .k13"), ("#ch .l", "#kp .k13"), ("#ch .l", "#kf .kfp"), ("#ch .l", "#spw .spb"),
          ("#kf .kfp", "#gpn"), ("#kf .kfp", "#mn .panel"), ("#gpn", "#ch .l"), ("#gpn", "#kp .k13"), ("#mn .panel", "#ch .l"),
-         ("#mn .panel", "#isl"), ("#cb .cbar", "#ch .l"), ("#oeB", "#ch .l"), ("#oeB", "#kp .k13"), ("#sb .panel", "#isl"), ("#oeV", "#oeB"),
+         ("#mn .panel", "#isl"), ("#cb .cbar", "#ch .l"), ("#cb .cbar", "#kf .kfp"), ("#oeB", "#ch .l"), ("#oeB", "#kp .k13"), ("#sb .panel", "#isl"), ("#oeV", "#oeB"),
          ("#spw .spb", "#kp .k13"), ("#kf .kfp", "#kp .k13"), ("#kf .kfp", "#kpTip"), ("#gpn", "#kpTip"), ("#tk", "#isl"), ("#tk", "#ch .l"),
          ("#tk", "#kf .kfp"), ("#tk", "#gpn"), ("#tk", "#kp .k13"), ("#tk", "#mn .panel"), ("#tk", "#oeB"), ("#tk", "#oeV"), ("#tk", "#spw .spb")]
 # /pagesize 20 + tulisan paling besar: pilihan pemain sendiri, log chat boleh lalu di atas baris kill feed (z-index lebih tinggi) dan
@@ -57,6 +56,7 @@ ALLOWED = {"chat_20_lines": [("#ch .l", "#kf .kfp"), ("#tk", "#ch .l"), ("#tk", 
 # keadaan yang butang GTA kelihatan: jalan kaki, (tanpa panel kerusi) dalam kereta, kedai + kasino. PC tiada butang sentuh.
 WITH_GTA = {"play": ("foot", "car", "shop"), "play_notice": ("foot", "car", "shop"), "voice": ("foot", "car", "shop"), "keys_open": ("foot", "car", "shop"),
             "vehicle_seats": ("foot",), "chat_20_lines": ("foot", "car", "shop"), "server_menu": ("foot",)}
+WITH_PC_HUD = ("play", "play_notice", "voice", "voice_locked", "typing", "server_menu", "object_editor", "chat_20_lines", "connecting")
 # deretan kekunci terbuka lalu di atas butang tembak kiri GTA (dan mesin air / keluar kasino di tempat yang sama) beberapa piksel di
 # telefon rendah: sementara, pemain sendiri yang buka
 # /pagesize 20 + fon paling besar: tulisan sahaja lalu di atas butang stereng (ketikan di situ tetap milik GTA, chHot dalam mcui)
@@ -87,6 +87,29 @@ LAUNCHER = {  # keadaan -> skrip (halaman dah siap di skrin utama)
     "download_error": "H.dlerror({message: 'Download failed', detail: 'The connection was lost after 4 tries (texdb/gta3/gta3.pvr.dat).'})",
     "message": "show('sMain'); goMain(); modal(%s)" % ", ".join(json.dumps(x) for x in L_LONG),
 }
+LAUNCHER_PC = {"settings_graphics": "openSettings(); S.settings.display = 'Window'; renderTab('gfx')"}  # selain yang di atas
+L_CONTENT = {"hero": {"label": "NEW UPDATE_01 \u00b7 CITY NIGHTS", "title": "YOUR CITY.", "title2": "YOUR STORY.",
+                      "text": "Jobs, businesses, gangs and police, all played by real players."},
+             "social": [{"name": n, "url": "#"} for n in ("discord", "tiktok", "website")],
+             **{k: [{"title": "Vehicle sync", "title2": "smoother", "text": "Other players' helis, boats and bikes now move smoothly.",
+                     "date": "15 NOV", "image": f"media/news{i}.jpg"}] for i, k in enumerate(("update", "event", "rules"), 1)},
+             "tips": [{"title": "READ THE", "title2": "RULES", "text": "Read the server rules on Discord before you start roleplaying."}]}
+
+
+def pc_launcher_script():
+    """Skrip yang launcher PC pasang sebelum halaman (platform/pc/launcher/launcher.cpp page_script), dengan jambatan kosong."""
+    shared, folder = REPO / "platform/shared/launcher", "C:\\Users\\Haikal Zulkifli\\Desktop\\Games\\MALAYCITY\\data"
+    settings = {"samp": True, "sampAllowed": True, "sampAddress": "play.uifserver.net:7776", "sampFps": 60, "fpsMost": 90, "screenHz": 144,
+                "display": "Full Screen", "resolution": "1600x900", "resolutions": ["1280x720", "1600x900", "1920x1080", "2560x1440"],
+                "installPath": folder, "dataDir": folder, "version": "0.1.0 (120)", "deviceId": "3fa9c01b27de", "devMode": False, "devAllowed": True}
+    return ("window.MCPC=%s;window.mcNative={send:()=>{}};\n%s\ndocument.addEventListener('DOMContentLoaded',()=>{mcPcTabs();\n%s\n"
+            "mcHideSettings([],true);\n%s\n});" % (json.dumps(settings), (REPO / "platform/pc/launcher/page.js").read_text(encoding="utf-8"),
+                                                   (shared / "hide_settings.js").read_text(encoding="utf-8"),
+                                                   (shared / "samp_settings.js").read_text(encoding="utf-8")))
+
+
+PC_START = """(content) => { MCL.on('state', {version: '0.1.0', abi: 'Windows', nick: 'Haikal_Zulkifli', settings: JSON.parse(MCNative.getSettings())});
+  MCL.on('content', content); MCL.on('check', {status: 'ok', server: {name: 'TEST'}}); }"""
 MEASURE = """([controls, panels, apart]) => {
   const shown = e => { const s = getComputedStyle(e), r = e.getBoundingClientRect();
     if (s.visibility === 'hidden' || s.display === 'none' || r.width < 1 || r.height < 1) return false;
@@ -108,9 +131,9 @@ MEASURE = """([controls, panels, apart]) => {
     const p = cut(x), q = cut(y), w = Math.min(p.r, q.r) - Math.max(p.l, q.l), h = Math.min(p.b, q.b) - Math.max(p.t, q.t);
     if (w > 1 && h > 1) { hits.push([a, b, Math.round(w), Math.round(h)]); break; } }
   const scale = window.visualViewport ? visualViewport.scale : 1;
-  // satu baris log chat = 10.58 px x saiz fon pilihan pemain (iPhone landskap besarkan teks sendiri kalau text-size-adjust tak dimatikan)
-  const lines = all('#ch .l').map(e => e.getBoundingClientRect().height);
-  const line = lines.length ? [Math.min(...lines), 10.58 * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chk')) || 1)] : null;
+  // satu baris log chat = --chb (telefon 10.58 px) x saiz fon pilihan pemain (iPhone landskap besarkan teks sendiri kalau text-size-adjust tak dimatikan)
+  const lines = all('#ch .l').map(e => e.getBoundingClientRect().height), css = n => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n));
+  const line = lines.length ? [Math.min(...lines), css('--chb') * (css('--chk') || 1)] : null;
   // log chat = baris penuh sahaja (tiada baris terpotong separuh di atas)
   const log = all('#ch')[0], half = line && log ? Math.abs(log.getBoundingClientRect().height / line[0] - Math.round(log.getBoundingClientRect().height / line[0])) * line[0] : 0;
   return {w: innerWidth, h: innerHeight, scale, line, half, controls: pick(controls), panels: pick(panels), hits}; }"""
@@ -147,7 +170,7 @@ def judge(where, m, safe, state="", smallest=27):
 
 def gta_boxes(name, w, h, left, right, state):
     if name.startswith("PC"):
-        return []
+        return gta_buttons.pc_boxes(w, h) if state in WITH_PC_HUD else []
     tablet = "iPad" in name or "tablet" in name or "fold" in name
     return [b for buttons in WITH_GTA.get(state, ()) for b in gta_buttons.boxes(w, h, tablet, left, right, buttons)]
 
@@ -156,7 +179,7 @@ def judge_gta(where, boxes, m, w, left, right, state):
     """Butang GTA: di dalam skrin yang nampak, dan tak ditutup oleh UI kita (petak UI dalam piksel halaman)."""
     k = w / m["w"]
     for name, x0, y0, x1, y1 in boxes:
-        report(x0 >= left - 1 and x1 <= w - right + 1, f"{where}: GTA button {name} behind the edge of the phone ({x0:.0f} - {x1:.0f} of {w})")
+        report(x0 >= left - 1 and x1 <= w - right + 1, f"{where}: GTA button {name} behind the edge of the screen ({x0:.0f} - {x1:.0f} of {w})")
         for e in m["controls"] + m["panels"]:
             ow, oh = min(x1, e["r"] * k) - max(x0, e["l"] * k), min(y1, e["b"] * k) - max(y0, e["t"] * k)
             report(ow <= 1 or oh <= 1 or name in ALLOWED_GTA.get(state, []), f"{where}: {e['name']} covers GTA button {name} by {ow:.0f}x{oh:.0f}")
@@ -236,13 +259,15 @@ async def main(args):
     wanted = [(n, v) for n, v in states.STATES.items() if not args.state or args.state == n]
     todo = [s for s in screens.PHONES + screens.LARGE if not args.screen or args.screen.lower() in s[0].lower()]
     shots = {n: {} for n, _ in wanted}
-    # launcher: kad + mesej tanpa animasi masuk; tetingkap launcher PC bukan skrin penuh, jadi 4K / 21:9 tak perlu
+    # launcher: kad + mesej tanpa animasi masuk
     l_page = REPO / "source/ui/launcher/index.html"
     launcher_file = work / "launcher/check.html"
     launcher_file.write_text(l_page.read_text(encoding="utf-8").replace("</head>", FREEZE + "</head>", 1), encoding="utf-8")
     l_shared = (REPO / "platform/shared/launcher/samp_settings.js").read_text(encoding="utf-8")
-    l_wanted = [(n, v) for n, v in LAUNCHER.items() if not args.state or args.state == n]
-    l_todo = [s for s in todo if s[1] <= 1920]
+    l_wanted = [(n, v) for n, v in {**LAUNCHER, **LAUNCHER_PC}.items() if not args.state or args.state == n]
+    l_todo = [s for s in todo if not s[0].startswith("PC")]
+    if len(l_todo) < len(todo):
+        l_todo.append(("PC launcher", *screens.PC_LAUNCHER, 0, 0, 0, 0))
     l_shots = {n: {} for n, _ in l_wanted}
     async with async_playwright() as p:
         browser = await (p.chromium.launch(executable_path=path, headless=True) if path else p.chromium.launch(headless=True))
@@ -250,7 +275,7 @@ async def main(args):
 
         async def one_screen(name, w, h, left, right, top, bottom):
             pc = name.startswith("PC")
-            zoom = h / PAGE_HEIGHT if pc else 1.0
+            zoom = screens.pc_zoom(w, h) if pc else 1.0
             view = {"width": round(w / zoom), "height": round(h / zoom)}
             async with gate:
                 context = await browser.new_context(viewport=view, device_scale_factor=1.5 if args.sheets else 1, is_mobile=not pc,
@@ -262,7 +287,7 @@ async def main(args):
                     cdp = await context.new_cdp_session(page)
                     await cdp.send("Emulation.setSafeAreaInsetsOverride",
                                    {"insets": {"left": left, "right": right, "top": top, "bottom": bottom}})
-                    await page.goto(page_file.as_uri())
+                    await page.goto(page_file.as_uri() + ("?pc=1" if pc else ""))
                     if args.sheets:
                         await page.add_style_tag(content="html{background:linear-gradient(#6fa3d8 0 52%,#4f8a4a 52%)!important}")
                     await page.evaluate("(l) => { for (const [e, d] of l) MC.recv(e, d); }", events)
@@ -272,7 +297,7 @@ async def main(args):
                     await page.wait_for_timeout(260)
                     m = await page.evaluate(MEASURE, [CONTROLS, PANELS, APART])
                     s = m["scale"]
-                    judge(f"{name} {w}x{h} {state}", m, (left / s, right / s, top / s, bottom / s), state)
+                    judge(f"{name} {w}x{h} {state}", m, (left / s, right / s, top / s, bottom / s), state, 20 if pc else 27)
                     gta = gta_boxes(name, w, h, left, right, state)
                     judge_gta(f"{name} {w}x{h} {state}", gta, m, w, left, right, state)
                     report(not errors, f"{name} {state}: script errors {errors}")
@@ -293,12 +318,20 @@ async def main(args):
                 cdp = await context.new_cdp_session(page)
                 await cdp.send("Emulation.setSafeAreaInsetsOverride",
                                {"insets": {"left": left, "right": right, "top": top, "bottom": bottom}})
-                await page.goto(launcher_file.as_uri() + "#main")
+                if pc:
+                    await page.add_init_script(pc_launcher_script())
+                    await page.goto(launcher_file.as_uri() + "?pc=1")
+                    await page.evaluate(PC_START, L_CONTENT)
+                else:
+                    await page.goto(launcher_file.as_uri() + "#main")
                 await page.wait_for_function("S.screen === 'sMain'", timeout=30000)
                 await page.wait_for_timeout(900)
-                await page.evaluate(L_FILTER)
-                await page.add_script_tag(content=l_shared)
+                if not pc:
+                    await page.evaluate(L_FILTER)
+                    await page.add_script_tag(content=l_shared)
                 for state, script in l_wanted:
+                    if state in LAUNCHER_PC and not pc:
+                        continue
                     await page.evaluate("() => { document.getElementById('modal').classList.remove('on'); %s; }" % script)
                     await page.evaluate("document.fonts.ready")
                     await page.wait_for_timeout(700)
@@ -317,7 +350,7 @@ async def main(args):
     if args.sheets:
         sheets = [(f"game_{n}", f, todo) for n, f in shots.items() if f] + [(f"launcher_{n}", f, l_todo) for n, f in l_shots.items() if f]
         for state, found, order in sheets:
-            images = [found[k[:3]] for k in order]
+            images = [found[k[:3]] for k in order if k[:3] in found]
             cell, cols = 620, 3
             rows = [images[i:i + cols] for i in range(0, len(images), cols)]
             heights = [max(round(im.height * cell / im.width) for _, im in r) + 26 for r in rows]
