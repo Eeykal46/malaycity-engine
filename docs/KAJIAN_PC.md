@@ -14,7 +14,7 @@ jalan. "sambung" = terus fasa PC seterusnya. Setiap fasa dibuktikan di Windows s
 |---|---|---|
 | P1 | `malaycity.exe` buka GTA | kod siap 30 Dis, 0 gagal di Windows 11 (CI) |
 | P2 | **Kawalan macam GTA PC**: (a) jalan kaki + senjata, (b) kenderaan + kapal terbang, (c) pengawal Xbox / PS; butang sentuh hilang | kod siap 31 Dis, 0 gagal di Windows 11 (CI) |
-| P3 | **Launcher + semua UI dalam game** (WebView2): muat turun, tetapan, status server, loading, pilih kelas, chat, dialog, notifikasi | kod siap 31 Dis, GAGAL_P3 di Windows 11 (CI) |
+| P3 | **Launcher + semua UI dalam game** (WebView2): muat turun, tetapan, status server, loading, pilih kelas, chat, dialog, notifikasi | kod siap 31 Dis, semua semakan UI lulus di Windows 11 (CI) |
 | P4 | **SA-MP cara PC**: T, TAB, F1-F10, tetikus dalam dialog / TextDraw / edit objek, kekunci ditahan, voice B, ALT+TAB | |
 | P5 | **Rupa PC + tetapan (baru)**: HUD, resolusi, tetingkap, FPS, kelicinan tepi, tukar kekunci. Radar **kekal atas kiri** (dia pilih A, 31 Dis 09:50) | |
 | P6 | **Semua PC** (dulu P5): 32 + 64-bit, PC lemah, pemasang, kemas kini sendiri, laporan crash | |
@@ -94,7 +94,19 @@ Windows 10, WebView2 131) dan 2025 (inti Windows 11, WebView2 158): run "PC UI l
 | PC tanpa WebView2 | jawapan jelas, game terus melukis. Pemasang (P6) mesti memasangnya |
 | Halaman telefon (`source/ui/mcui`) | dibuka tanpa diubah, `ready` sampai, klik SPAWN sampai |
 
-Belum dicuba: GPU sebenar, PC dengan dua GPU, skrin 120 / 144 Hz, HDR, papan kekunci IME.
+**Dalam game sebenar, 31 Dis 2026** (dari launcher sampai `/q`, Windows 11, data penuh, server open.mp; run "PC screens" 52895282761 dan 52892224622):
+
+| Perkara | Hasil |
+|---|---|
+| Launcher | tetingkap keluar dalam 0.2 saat, halaman 0.7 - 1.6 saat; muat turun, tetapan, seret, tanpa internet, tanpa WebView2 semuanya betul dengan tetikus dan papan kekunci sebenar |
+| PLAY sampai halaman dalam game siap | 0.1 - 0.4 saat. Kali pertama selepas Windows dibuka: 7 - 15 saat (Windows memuat ~250 MB Edge), tapi masa tu launcher yang menanggungnya, bukan game |
+| Skrin loading | bergerak setiap kali disemak walaupun GTA menyekat thread tetingkap 4 saat |
+| Menaip sejurus selepas T | kotak chat ada dalam proses lain, jadi ia lewat beberapa frame. **Dijumpa:** huruf pertama sampai kepada game ("/s10" = pemain naik kereta; "n" = KEY_NO kepada server). Sekarang huruf, ENTER, BACKSPACE dan ESC dalam masa tu disimpan dan diberi kepada kotak. Diuji pada 100 dan 8 frame sesaat (`tools/pc/ui_proof/keys_proof`) |
+| W ditahan semasa ENTER | terus berjalan. ENTER / ESC / TAB yang masih ditekan bila panel tertutup tak jadi kekunci game |
+| FPS | sama dengan dan tanpa UI (26 - 33 di mesin tanpa GPU). Panel terbuka: tepinya bergerak 60 kali sesaat, 30 jadi 12 di mesin tanpa GPU; dengan GPU sebenar belum diukur (P6, PC lemah). Tepi berhenti bila Windows / telefon ditetapkan "kurang gerakan" |
+| Seluruh skrin 1920 x 1080, pergi tetingkap lain, balik | betul |
+
+Belum dicuba: GPU sebenar, PC dengan dua GPU, skrin 120 / 144 Hz, HDR, papan kekunci IME, skala Windows 125% / 150%.
 
 ## 4. Fakta yang disemak 30 Dis
 

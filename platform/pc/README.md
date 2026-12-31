@@ -79,6 +79,7 @@ python3 platform/pc/package.py build/pc deps_pc/angle <folder assets APK GTA> ou
 | `tools/pc/download_check.py` | muat turun lawan server HTTP palsu yang sengaja rosak; alamat dan kata laluan server tak ditulis di mana-mana |
 | `tools/pc/lan_check.py` | server ujian di PC yang sama dijumpai |
 | `tools/pc/ui_check.py` + `ui_proof/`, workflow **"PC UI layer"** | `webview/` tanpa game: warna, klik, menaip, saiz, game sibuk, proses Edge mati, ALT+F4, tiada WebView2, laju |
+| `tools/pc/ui_check.py` bahagian `game_keys` + `ui_proof/keys_proof.cpp` | `cpp/mc_pc_ui.cpp` sebenar dengan game palsu, pada 100 dan 8 frame sesaat: siapa dapat huruf bila chat dibuka dan ditutup |
 | `tools/pc/window_check.py` | exe sebenar tanpa data: tetingkap, ANGLE, bunyi, thread, halaman UI terbuka sebelum GTA memuat |
 | `tools/pc/launcher_check.py` | launcher sebenar dengan tetikus dan papan kekunci, hosting + server SA-MP palsu: muat turun, tetapan, seret, PLAY, tanpa internet, tanpa WebView2 |
 | `tools/demo/check_pc.py` | halaman PC (launcher + dalam game) dalam Chrome: setiap kekunci dan butang |

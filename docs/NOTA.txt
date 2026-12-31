@@ -3227,3 +3227,20 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Radar app Android lama (3D condong, R3: condong 58 darjah, L 2.2, K0 0.40, pemain 66% tinggi) ada dalam MALAYCITY_FULL mobile/.../malaycity/mc_game.cpp baris 1147-1390 + 1766-2030; contoh rupa =
   dua gambar skrin telefon dia 18 Nov. Bukan yang diminta kali ni (dia cakap kedudukan), simpan untuk "gaya radar" (M5).
 - Kod P3 mula: sambung lapisan UI ke malaycity.exe, launcher PC.
+
+=== 31 Dis 2026 12:00 MYT | Eeykal46 (sambung) | FASA PC P3, BAHAGIAN 2: LAUNCHER + SEMUA UI DALAM GAME, SIAP ===
+- User 09:50 (tepat): "A" = radar atas kiri macam Android, chat di sebelah kanannya. Tiada soalan lain; terus siapkan P3.
+- Commit 5f64f71 (kod P3), de61660, 19a6cef, e249ba1, 2287817, f71436b (ujian), 254caa6. Build: PC 18, Android 38, iOS 217.
+- Yang hanya nampak di Windows sebenar (tak kelihatan dalam Chrome atau Linux):
+  1. WebView2 kali pertama selepas Windows dibuka perlu 7 - 15 saat (semakan pertama gagal sebab had 15 saat). Bukan bug: launcher yang menunggunya. log.txt kini tulis "*** SLOW" + jejak setiap thread kalau
+     membuka tetingkap atau halaman lebih 4 saat. Sekali tetingkap game ambil 22 saat (run 52884161435); tak berulang dalam 3 run selepas tu, punca tak diketahui. Kalau dia lapor "lama buka", cari baris tu.
+  2. Huruf sejurus selepas T sampai kepada game: "/s10" = S + ENTER = pemain naik kereta. Run pertama lulus sebab mesin laju, run kedua gagal: jangan anggap "lulus sekali" = betul bila ujian ada sleep.
+     Penyelesaian dalam mc_pc_ui.cpp (Early, Closing, Walking); keys_proof.exe = fail yang sama dengan game palsu, jadi boleh diuji setiap push tanpa data game.
+  3. TAB: panel penuh memutuskan KEY_ACTION selepas 130 ms dan semua kekunci lain. SA-MP PC asal hanya mengunci tetikus. Sekarang sama; kotak carian ambil papan kekunci bila diklik.
+  4. Klik pada nama pemain hilang bila senarai dikemas kini antara tekan dan lepas. Telefon pun sama (J43).
+  5. Tetingkap 1280 x 720 pada skrin 1024 x 768 terkeluar dari skrin: dikecilkan ikut kawasan di atas bar tugas.
+  6. Siren polis pada 10 FPS: ketukan 120 ms dikira 228 ms. Ambang kini campur masa satu frame.
+- Ujian SA-MP S9J (bot hidraulik) gagal sekali (run 52884161410): paket kekunci 0.3 saat hilang. Tekan 0.8 saat sekarang; kod game tak diubah.
+- Tepi panel yang bergerak (bflow) = halaman dilukis 60 kali sesaat selagi panel terbuka. Di mesin tanpa GPU: 30 jadi 12 FPS. Ukur dengan GPU lemah masa P6.
+- iOS run 52894666412 dibatalkan GitHub (tiada mesin Mac selama 15 minit), run seterusnya dapat mesin.
+- Muat turun data dari hosting untuk ujian hari ni: 1.8 GB (demo pagi) + 2.7 GB (tiga run "PC screens" P3).

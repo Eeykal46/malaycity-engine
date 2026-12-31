@@ -222,6 +222,7 @@ PC; log tu tak cukup untuk tahu paket siapa yang tersekat, log baru cukup.
 | J40 | Butang brek tangan pada kereta yang berhenti | server tak nampak KEY_HANDBRAKE | dihantar selagi ditekan |
 | J41 | Gamepad (K6) | Y, N, H, 2 dan naik sebagai penumpang tiada; L2 / R2 (toleh) dihantar sebagai menembak | anak panah kanan = Y, kiri = N, bawah = H, atas = G, R3 = 2; L2 / R2 = toleh sahaja. Diuji dengan gamepad palsu (`pc_controls_check`) |
 | J42 | Badan kereta (**PC sahaja**) | separuh hitam, lebih teruk bila dekat atau membelakangi matahari, di semua PC. GTA tulis `max(pow(dot(...), 10.0), 0.0)`; pengkompil shader Microsoft membuang `max`, nombor negatif jadi nilai rosak (NaN) | merah penuh macam di telefon (pintu #183). Kilat orang pun di belah yang betul. Dijumpa dalam gambar 1920 x 1080, disahkan dengan `d3dcompiler_47.dll` sebenar dan gambar sebelum / selepas (run 52871744749 / 52873932721) |
+| J43 | Senarai pemain: ketik nama (`OnPlayerClickPlayer`) | kadang-kadang tak jadi apa-apa: senarai datang dari game setiap saat dan setiap baris dibina semula, jadi ketikan yang bertembung dengannya hilang (lebih kurang 1 dalam 10 ketikan) | baris kekal, hanya skor dan ping ditukar; kalau seorang keluar masa jari di bawah, nama yang ditekan juga yang dikira. Dijumpa masa buat UI PC (P3), disahkan dalam Chrome (`tools/demo/check_pc.py`) |
 
 Disemak dan **betul**: 48 fungsi server yang `mc_test.pwn` tak panggil, dijalankan atas server open.mp sebenar (RPC sampai + kesan betul dalam log);
 `DisableRemoteVehicleCollisions` atas fizik kereta GTA sebenar.

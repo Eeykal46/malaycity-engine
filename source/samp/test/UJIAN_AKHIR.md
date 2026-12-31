@@ -61,6 +61,7 @@ Nombor app seterusnya dan jawapan user: tambah baris di sini.
 | 1 | Server ujian satu klik: spawn, taip `/keys skin 0` | CJ dengan vest putih, jeans dan kasut. Dulu badannya halimunan |
 | 2 | Forklift (530) atau lori tunda (525): tekan butang garpu, minta kawan tengok | Garpu naik di dua-dua telefon |
 | 3 | Gamepad Bluetooth kalau ada: anak panah kanan / kiri / bawah / atas, R3 | Y, N, H, naik sebagai penumpang, 2. Cara mudah: `/keys` dalam server ujian satu klik, chat tulis nama kekunci |
+| 4 | Taip `/s10` dalam server ujian, atau server yang buka profil bila nama diketik: buka senarai pemain, ketik nama sepuluh kali (buka semula setiap kali) | Setiap ketikan jadi. Dulu kadang-kadang tak jadi apa-apa |
 
 ## Pusingan 5: apa yang patut dicuba dalam build 174
 

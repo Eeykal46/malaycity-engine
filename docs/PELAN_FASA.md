@@ -154,11 +154,12 @@ fasa dibuktikan di Windows sebenar dalam CI ("PC screens").
 - [ ] P2 kawalan macam GTA PC: (a) jalan kaki + senjata (tahan klik kanan bidik, ALT jalan), (b) kenderaan, motor, kapal terbang, (c) pengawal; butang sentuh hilang.
   **Kod siap 31 Dis 00:48**, di Windows 11 (mesin GitHub) 0 gagal: setiap kekunci sampai ke server selagi ditahan, bidik, teropong, kereta, motor, helikopter, kapal terbang, jetpack,
   payung terjun, tembak dari tingkap. Isi + senarai kekunci: `source/controls/README.md`. Pengawal diuji dengan pengawal palsu sahaja (mesin GitHub tiada pengawal)
-- [ ] P3 launcher + semua UI dalam game (WebView2): muat turun data, tetapan, status server, loading, pilih kelas, chat, dialog. Langkah pertama: buktikan halaman lut atas game di CI
-  (**siap 31 Dis 08:36**, `docs/KAJIAN_PC.md` bahagian 3). Demo gambar dihantar 31 Dis ~09:05, tunggu dia pilih.
-  Mula P3 = satu set gambar demo untuk semua UI PC (launcher, radar + HUD + chat + TAB, tetapan grafik + kekunci), dia pilih sekali
-- [ ] P4 SA-MP cara PC: T, TAB, F1-F10, dialog + TextDraw + edit objek dengan tetikus, kekunci ditahan, voice tekan B, ALT-TAB, tutup tetingkap beritahu server
-- [ ] P5 rupa PC + tetapan (**baru**): radar kiri bawah, HUD, saiz chat, resolusi, tetingkap / skrin penuh, FPS lebih 90 (dengan semakan fizik), kelicinan tepi, tukar kekunci
+- [ ] P3 launcher + semua UI dalam game (WebView2): muat turun data, tetapan, status server, loading, pilih kelas, chat, senarai pemain, dialog, notifikasi.
+  **Kod siap 31 Dis 11:55**, semua semakan UI lulus di Windows 11 (mesin GitHub), dari launcher sampai `/q` dengan data dan server sebenar. Dia pilih susun atur 1 KLASIK SA-MP + launcher dengan tab GRAPHICS + CONTROLS
+  (09:15) dan radar atas kiri macam Android (09:50 "A"). Isi: `platform/pc/README.md` bahagian "Launcher dan UI", hasil: `docs/KAJIAN_PC.md` bahagian 3, panduan uji: `source/samp/test/PC_PANDUAN.md`
+- [ ] P4 SA-MP cara PC: `` ` `` / F6 chat, F1-F10, pilih kelas dengan anak panah + SHIFT, menu server + TextDraw + edit objek dengan tetikus dan kekunci, voice tekan B, ALT-TAB, tutup tetingkap beritahu
+  server (T, TAB dan dialog dah siap dalam P3)
+- [ ] P5 rupa PC + tetapan (**baru**): HUD, tetingkap boleh ditarik + ALT-ENTER, FPS lebih 90 (dengan semakan fizik), kelicinan tepi, tukar kekunci (tab CONTROLS), suis tetikus. Radar kekal atas kiri (pilihan dia)
 - [ ] P6 semua PC (dulu P5): 32 + 64-bit, PC lemah, pemasang + kemas kini exe, WebView2 dipasang bila tiada, laporan crash, peranti bunyi / grafik bertukar, dua GPU
 - [ ] P7 ujian akhir (**baru**): S0-S20 dengan skrip PAWN + dua client + main lama di Windows CI, lajur PC `SENARAI_SAMP.md` (312 item) diisi, kemudian satu panduan; **dia uji sekali**
 CEF di PC = C6 (`docs/PELAN_MALAYCITY.md`).
