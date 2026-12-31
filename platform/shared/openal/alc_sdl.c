@@ -150,7 +150,7 @@ static int SDLCALL sdl_silent(void *userdata)
             SDL_Delay((Uint32)(next - now) + 1);
             continue;
         }
-        next = now - next > 500.0 ? now : next + step;  /* PC baru bangun dari tidur: jangan kejar masa yang hilang */
+        next = now - next > 2 * step ? now : next + step;  /* tersekat (PC baru bangun dari tidur): jangan kejar, macam peranti sebenar */
         if(!SDL_AtomicGet(&sdl_paused))
             sdl_callback(device, room, bytes);
     }
