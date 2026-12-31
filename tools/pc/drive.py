@@ -281,10 +281,12 @@ class Game:
         """Butang X: proses mesti tamat sendiri dengan kod 0."""
         if self.alive() and self.window:
             user32.PostMessageW(self.window, 0x10, 0, 0)
-        code = wait(lambda: self.process.poll() if not self.alive() else None, 15)
-        if not self.alive():
-            code = self.process.returncode
-        check(code == 0, f"closing the window ends the game ({what})", f"exit code {code}")
+        self.ended(f"closing the window ends the game ({what})")
+
+    def ended(self, what):
+        wait(lambda: not self.alive(), 15, 0.2)
+        code = None if self.alive() else self.process.returncode
+        check(code == 0, what, f"exit code {code}")
         self.stop()
 
     def stop(self):
@@ -632,6 +634,7 @@ def ui(data):
     check(joined and "connected" in joined, "and joins the server typed in the launcher", str(joined))
 
     say("-------- class selection")
+    check(user32.GetForegroundWindow() == game.window, "the game window is the active one without a click")
     check(server.says("OnPlayerRequestClass id 0 class 0", 60), "the server asks for a class")
     check(game.line("UI: the page is in the game picture", 60), "the page is drawn inside the game picture")
     time.sleep(6)
@@ -681,11 +684,10 @@ def ui(data):
 
     say("-------- dialogs")
     at, begun = len(server.log()), len(game.log())
-    press("t")
-    time.sleep(0.6)
+    press("t")  # tanpa menunggu: huruf sebelum kotak terbuka pun milik chat (tools/pc/ui_check.py game_keys)
     typing("/s10")
     press("enter")
-    check(server.says("sequence started by /s10", 8, at), "a typed command")
+    check(server.says("sequence started by /s10", 8, at), "a command typed at once after T")
 
     def answer(number, action, expected, what):
         begin = len(server.log())
@@ -723,7 +725,12 @@ def ui(data):
     log = game.log()
     check("page error" not in log, "no errors in the page", str(re.findall(r".*page error.*", log)[:5]))
     check(game.alive(), "the game keeps running")
-    game.close("interface")
+    at = len(server.log())
+    press("t")
+    typing("/q")
+    press("enter")
+    game.ended("/q closes the game")
+    check(server.says("left, reason 1", 5, at), "and the server knows it at once")
     game.report("interface")
     print("======== server")
     print("\n".join(server.log().splitlines()[-250:]), flush=True)
