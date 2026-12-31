@@ -16,7 +16,7 @@ import pathlib
 import shutil
 import sys
 
-NOT_THE_APP = ("data", "update.tmp", "browser", "malaycity.ini")
+NOT_THE_APP = ("data", "update.tmp", "browser", "malaycity.ini", "app_files.txt", "uninstall.exe")
 
 
 def main():

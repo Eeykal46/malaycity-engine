@@ -7,7 +7,6 @@
 sedang dipakai program lain, senarai jahat. Folder hosting dibuat oleh platform/pc/hosting.py. Butang Update dalam launcher: launcher_check.py.
 """
 import hashlib
-import http.server
 import json
 import os
 import pathlib
@@ -15,10 +14,10 @@ import re
 import shutil
 import subprocess
 import sys
-import threading
-import urllib.parse
 
-REPO = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from fake_hosting import Hosting, make_hosting  # noqa: E402
+
 SOURCE, WORK = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve()
 PREFIX = sys.argv[3:]
 failed = 0
@@ -30,49 +29,9 @@ def check(name, good, detail=""):
     failed += not good
 
 
-class Hosting:
-    """Folder biasa lewat HTTP. cut: laluan yang sambungannya putus di tengah, sekali sahaja."""
-
-    def __init__(self, root):
-        self.root, self.cut, self.asked = root, set(), []
-        hosting = self
-
-        class Handler(http.server.BaseHTTPRequestHandler):
-            def log_message(self, *args):
-                pass
-
-            def do_GET(self):
-                path = urllib.parse.unquote(self.path).lstrip("/")
-                hosting.asked.append(path)
-                file = hosting.root / path
-                if not file.is_file():
-                    return self.send_error(404)
-                data = file.read_bytes()
-                start = int((re.match(r"bytes=(\d+)-", self.headers.get("Range") or "") or [0, 0])[1])
-                self.send_response(206 if start else 200)
-                self.send_header("Content-Length", str(len(data) - start))
-                if start:
-                    self.send_header("Content-Range", f"bytes {start}-{len(data) - 1}/{len(data)}")
-                self.end_headers()
-                if path in hosting.cut:
-                    hosting.cut.discard(path)
-                    self.wfile.write(data[start:start + (len(data) - start) // 2])
-                    self.wfile.flush()
-                    return self.connection.close()
-                self.wfile.write(data[start:])
-
-        class Server(http.server.ThreadingHTTPServer):
-            def handle_error(self, *args):
-                pass
-
-        self.server = Server(("127.0.0.1", 0), Handler)
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        self.manifest = f"http://127.0.0.1:{self.server.server_port}/mobile/manifest.php"
-
-
 def tree(folder):
     return {f.relative_to(folder).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(folder.rglob("*"))
-            if f.is_file() and f.relative_to(folder).parts[0] not in ("data", "malaycity.ini")}
+            if f.is_file() and f.relative_to(folder).parts[0] not in ("data", "malaycity.ini", "app_files.txt")}
 
 
 def update(app, hosting, *options):
@@ -88,14 +47,6 @@ def update(app, hosting, *options):
         if "update:" in line or "download:" in line:
             print("      | " + line.split("] ", 1)[-1][:200])
     return done.returncode, text
-
-
-def make_hosting(version, build, folder, minimum=0):
-    """pc_app sebenar daripada folder app 'version' (kedua-dua CPU sama: ujian ni ada satu exe)."""
-    if folder.exists():
-        shutil.rmtree(folder)
-    subprocess.run([sys.executable, "-I", str(REPO / "platform/pc/hosting.py"), str(build), str(version), str(version), str(folder), str(minimum)],
-                   check=True, stdout=subprocess.DEVNULL)
 
 
 def main():
@@ -118,15 +69,15 @@ def main():
 
     code, text = update(app, h)
     check("a hosting without app updates: nothing happens", code == 3 and tree(app) == before, text)
-    make_hosting(new, 1, root / "pc_app")
+    make_hosting(new, new, 1, root / "pc_app")
     mine = int(re.search(r"build (\d+) is the newest", update(app, h)[1])[1])
     if not mine:
         sys.exit("FAIL build 0 is never updated: configure with -DMC_BUILD=<number>")
-    make_hosting(new, mine, root / "pc_app")
+    make_hosting(new, new, mine, root / "pc_app")
     code, text = update(app, h)
     check("the same build: up to date", code == 0 and "newest" in text and tree(app) == before, text)
 
-    make_hosting(new, mine + 1, root / "pc_app")
+    make_hosting(new, new, mine + 1, root / "pc_app")
     listing = json.loads((root / "pc_app/version.json").read_text())
     exe = next(f"pc_app/{mine + 1}/{cpu}/malaycity.exe" for cpu in ("x64", "x86"))
     h.cut = {f"pc_app/{mine + 1}/{cpu}/malaycity.exe" for cpu in ("x64", "x86")}
@@ -148,6 +99,8 @@ def main():
         check("only the files that changed were downloaded", asked == changed, str(asked ^ changed))
     now = tree(app)
     check("every file is the new one", all(now.get(p) == s for p, s in after.items()), str([p for p, s in after.items() if now.get(p) != s]))
+    listed = (app / "app_files.txt").read_text(encoding="utf-8").splitlines()
+    check("app_files.txt names every file of the app", sorted(listed) == sorted(after), str(set(listed) ^ set(after))[:300])
     code, text = update(app, h)
     check("the new program starts and has nothing to do", code == 0 and "newest" in text, text)
     check("the old files are gone", tree(app) == after, str(set(tree(app)) ^ set(after)))
@@ -156,7 +109,7 @@ def main():
     broken = root / f"pc_app/{mine + 2}"
     with open(new / "malaycity.exe", "ab") as f:
         f.write(b"and one more")
-    make_hosting(new, mine + 2, root / "pc_app")
+    make_hosting(new, new, mine + 2, root / "pc_app")
     for cpu in ("x64", "x86"):
         f = broken / cpu / "malaycity.exe"
         f.write_bytes(bytes(b ^ 1 for b in f.read_bytes()[:4096]) + f.read_bytes()[4096:])

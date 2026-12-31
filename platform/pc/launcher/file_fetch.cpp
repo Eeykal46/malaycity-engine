@@ -94,6 +94,24 @@ std::string web_path(const std::string &path)
     return out;
 }
 
+bool safe_path(const std::string &p)
+{
+    if (p.empty() || p[0] == '/' || p.find_first_of("\\:*?\"<>|") != std::string::npos || p.find('\0') != std::string::npos)
+        return false;
+    for (size_t start = 0; start <= p.size();)
+    {
+        size_t end = p.find('/', start);
+        if (end == std::string::npos)
+            end = p.size();
+        const std::string part = p.substr(start, end - start);
+        // Windows buang titik dan ruang di hujung nama, jadi ".. " pun naik satu folder
+        if (part.empty() || part.back() == '.' || part.back() == ' ')
+            return false;
+        start = end + 1;
+    }
+    return p.rfind(".mc_", 0) != 0 && (p.size() < strlen(PartExt) || p.compare(p.size() - strlen(PartExt), std::string::npos, PartExt) != 0);
+}
+
 std::string file_hash(const std::string &path, Hash::Kind kind)
 {
     FILE *f = fopen(path.c_str(), "rb");

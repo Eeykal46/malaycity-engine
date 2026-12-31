@@ -145,3 +145,5 @@ add_custom_command(TARGET malaycity POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:malaycity> ${CMAKE_BINARY_DIR}/symbols/malaycity.exe
   COMMAND ${MC_LLVM_MINGW}/bin/llvm-objcopy --strip-debug $<TARGET_FILE:malaycity>
   VERBATIM)
+
+add_subdirectory(setup)  # MALAYCITY_Setup.exe

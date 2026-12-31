@@ -1,0 +1,43 @@
+// Resource Windows MALAYCITY_Setup.exe (platform/pc/setup/CMakeLists.txt isi laluan): ikon, manifest, versi, gambar dan fon halaman.
+// Tiada nombor build di sini: fail pemasang sengaja tak bertukar selagi kodnya tak bertukar (SmartScreen mengenali fail, bukan nama).
+#include <windows.h>
+
+#include "resource.h"
+
+1 ICON "@MC_PC_APP@/malaycity.ico"
+1 RT_MANIFEST "@CMAKE_CURRENT_BINARY_DIR@/setup.manifest"
+
+IDR_CITY RCDATA "@MC_LAUNCHER_MEDIA@/bg.jpg"
+IDR_LOGO RCDATA "@MC_LAUNCHER_MEDIA@/logo.png"
+IDR_TITLE RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/media/title.ttf"
+IDR_TEXT RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/media/text.ttf"
+IDR_STRONG RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/media/strong.ttf"
+IDR_BUTTON RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/media/button.ttf"
+IDR_PATH RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/media/path.ttf"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "MALAYCITY"
+            VALUE "FileDescription", "MALAYCITY Setup"
+            VALUE "FileVersion", "1.0"
+            VALUE "InternalName", "MALAYCITY_Setup"
+            VALUE "OriginalFilename", "MALAYCITY_Setup.exe"
+            VALUE "ProductName", "MALAYCITY"
+            VALUE "ProductVersion", "1.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

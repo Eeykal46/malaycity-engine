@@ -1,7 +1,6 @@
 // C++17, platform/pc/launcher/app_update.cpp, Windows (PC). Lihat app_update.h.
 #include "app_update.h"
 
-#include "downloader.h"
 #include "file_fetch.h"
 #include "https.h"
 #include "ini_file.h"
@@ -48,7 +47,8 @@ std::string aside(const std::string &file)  // nama yang belum dipakai
     return name;
 }
 
-void remove_empty_folders(const std::string &folder)  // dengan '/' di hujung; yang masih berisi kekal
+// Dengan '/' di hujung. files = false: folder yang masih berisi kekal
+void remove_folders(const std::string &folder, bool files)
 {
     WIN32_FIND_DATAA f;
     const HANDLE h = FindFirstFileA((folder + "*").c_str(), &f);
@@ -57,8 +57,13 @@ void remove_empty_folders(const std::string &folder)  // dengan '/' di hujung; y
     do
     {
         const std::string name = f.cFileName;
-        if ((f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && name != "." && name != "..")
-            remove_empty_folders(folder + name + "/");
+        if (!(f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+        {
+            if (files)
+                DeleteFileA((folder + name).c_str());
+        }
+        else if (name != "." && name != ".." && !(f.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
+            remove_folders(folder + name + "/", files);
     } while (FindNextFileA(h, &f));
     FindClose(h);
     RemoveDirectoryA(folder.c_str());
@@ -74,8 +79,10 @@ std::string AppUpdate::address(const std::string &manifest)
     return folder + "/pc_app/version.json";
 }
 
-AppUpdate::AppUpdate(std::string app, std::string version_url, int build)
-    : app_(std::move(app)), room_(app_ + Room), url_(std::move(version_url)), build_(build)
+const char *const AppUpdate::FileList = "app_files.txt";
+
+AppUpdate::AppUpdate(std::string app, std::string version_url, int build, std::string cpu)
+    : app_(std::move(app)), room_(app_ + Room), url_(std::move(version_url)), cpu_(cpu.empty() ? Cpu : std::move(cpu)), build_(build)
 {
 }
 
@@ -90,6 +97,7 @@ int64_t AppUpdate::bytes() const
 AppUpdate::State AppUpdate::check()
 {
     changed_.clear();
+    list_.clear();
     newest_ = 0;
     if (!build_)
         return State::Current;
@@ -100,7 +108,7 @@ AppUpdate::State AppUpdate::check()
         mc_log("app update: no version list (%s)", error.c_str());
         return State::Unknown;
     }
-    if (!Json::parse(text, v) || !v["build"].number() || v[Cpu].items().empty())
+    if (!Json::parse(text, v) || !v["build"].number() || v[cpu_.c_str()].items().empty())
     {
         mc_log("app update: the version list is not valid");
         return State::Unknown;
@@ -111,24 +119,25 @@ AppUpdate::State AppUpdate::check()
         mc_log("app update: build %d is the newest (hosting: %d)", build_, newest_);
         return State::Current;
     }
-    const std::string base = url_.substr(0, url_.rfind('/') + 1) + web_path(v["folder"].text()) + "/" + Cpu + "/";
-    for (const Json &f : v[Cpu].items())
+    const std::string base = url_.substr(0, url_.rfind('/') + 1) + web_path(v["folder"].text()) + "/" + cpu_ + "/";
+    for (const Json &f : v[cpu_.c_str()].items())
     {
         const File one = {f["path"].text(), base + web_path(f["path"].text()), f["sha256"].text(), f["size"].number(-1)};
-        if (!GameFile::safe_path(one.path) || one.sha256.size() != 64 || one.size < 0 || one.path.rfind(Room, 0) == 0)
+        if (!safe_path(one.path) || one.sha256.size() != 64 || one.size < 0 || one.path.rfind(Room, 0) == 0)
         {
             mc_log("app update: a wrong line in the version list: %s", one.path.c_str());
             changed_.clear();
             return State::Unknown;
         }
+        list_ += one.path + "\n";
         if (file_size(app_ + one.path) != one.size || file_hash(app_ + one.path, Hash::Sha256) != one.sha256)
             changed_.push_back(one);
     }
     // exe yang akhir: selagi ia belum bertukar, program lama masih boleh dibuka dan mengemas kini sekali lagi
     std::stable_partition(changed_.begin(), changed_.end(), [](const File &f) { return f.path != "malaycity.exe"; });
     const bool required = build_ < v["minimum"].number();
-    mc_log("app update: build %d here, %d on the hosting%s: %u files, %.1f MB", build_, newest_, required ? " (required)" : "", (unsigned)changed_.size(),
-           (double)bytes() / 1048576.0);
+    mc_log("app update: build %d here, %d on the hosting%s: %u files for %s, %.1f MB", build_, newest_, required ? " (required)" : "",
+           (unsigned)changed_.size(), cpu_.c_str(), (double)bytes() / 1048576.0);
     return changed_.empty() ? State::Current : required ? State::Required : State::Available;
 }
 
@@ -151,6 +160,8 @@ bool AppUpdate::run(std::string &error)
         one.hash = f.sha256;
         one.kind = Hash::Sha256;
         one.size = f.size;
+        one.moved = [&](int64_t n) { moved(f.path, n); };
+        one.stop = stop;
         std::string why;
         if (!one.run(why))
         {
@@ -160,6 +171,8 @@ bool AppUpdate::run(std::string &error)
     }
     if (!exchange(error))
         return false;
+    if (!write_text(app_ + FileList, list_))
+        mc_log("app update: %s cannot be written", FileList);
     mc_log("app update: build %d is in place, starting it", newest_);
     return true;
 }
@@ -224,7 +237,12 @@ void AppUpdate::clean(const std::string &app)
         return;
     }
     DeleteFileA(list.c_str());
-    remove_empty_folders(room);
+    remove_folders(room, false);
     mc_log("app update: the old files are gone");
+}
+
+void AppUpdate::forget(const std::string &app)
+{
+    remove_folders(app + Room, true);
 }
 }  // namespace mcpc

@@ -66,24 +66,6 @@ double seconds()
 
 // ---- peraturan fail (GameFile.java, MCManifest.swift)
 
-bool GameFile::safe_path(const std::string &p)
-{
-    if (p.empty() || p[0] == '/' || p.find_first_of("\\:*?\"<>|") != std::string::npos || p.find('\0') != std::string::npos)
-        return false;
-    for (size_t start = 0; start <= p.size();)
-    {
-        size_t end = p.find('/', start);
-        if (end == std::string::npos)
-            end = p.size();
-        const std::string part = p.substr(start, end - start);
-        // Windows buang titik dan ruang di hujung nama, jadi ".. " pun naik satu folder
-        if (part.empty() || part.back() == '.' || part.back() == ' ')
-            return false;
-        start = end + 1;
-    }
-    return !ends(p, PartExt) && !starts(p, ".mc_");
-}
-
 bool GameFile::never_opened(const std::string &path)
 {
     const std::string p = lower(path);
@@ -189,7 +171,7 @@ void Downloader::tidy(const Json &manifest)
     bool changed = false;
     for (const std::string &path : spare)
     {
-        if (!GameFile::safe_path(path) || !starts(lower(path), "texdb/"))
+        if (!safe_path(path) || !starts(lower(path), "texdb/"))
             continue;
         changed = index_.erase(path) || changed;
         for (const std::string &name : {full(path), full(path) + PartExt})
@@ -233,7 +215,7 @@ bool Downloader::read_manifest(const Json &m, const std::string &base, std::stri
     {
         GameFile g;
         g.path = f["path"].text();
-        if (!GameFile::safe_path(g.path))
+        if (!safe_path(g.path))
         {
             mc_log("download: path refused: %s", g.path.c_str());
             continue;

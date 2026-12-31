@@ -28,8 +28,6 @@ struct GameFile
     bool keep = false;  // fail tetapan pemain (contoh settings.ini): cukup wujud, jangan timpa
 
     std::string key() const { return md5 + ":" + std::to_string(size); }
-    // Manifest datang dari rangkaian: tolak laluan yang boleh keluar dari folder data
-    static bool safe_path(const std::string &path);
     // Tekstur yang game tak pernah buka, dan set GPU lain. gpu = "dxt" di PC
     static bool never_opened(const std::string &path);
     static bool wanted(const std::string &path, const std::string &declared, const std::string &gpu);

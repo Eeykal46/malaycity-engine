@@ -2,7 +2,8 @@
 # Bina malaycity.exe di Linux dengan llvm-mingw (alat sama dengan ruang kerja: tools/pc/get_deps.py), susun folder MALAYCITY, kemudian
 # uji di Windows sebenar: setiap cara crash, muat turun data lawan server palsu, tetingkap + ANGLE + bunyi, dan launcher.
 # Artifact: MALAYCITY-pc-<x64|x86> (folder app, tanpa data game), MALAYCITY-pc-<x64|x86>-symbols (baca alamat crash:
-# tools/ci/pc_symbolize.py), MALAYCITY-pc-hosting (folder pc_app: kemas kini app untuk pemain, platform/pc/hosting.py).
+# tools/ci/pc_symbolize.py), MALAYCITY-pc-hosting (untuk dimuat naik ke hosting: folder pc_app, platform/pc/hosting.py, dan
+# MALAYCITY_Setup.exe, pemasang yang diberi kepada pemain, platform/pc/setup).
 name: PC
 
 on:
@@ -104,7 +105,7 @@ jobs:
         id: compile
         run: |
           set +e
-          ninja -C build/pc -k 0 malaycity 2>&1 | tee build/pc/compile.log
+          ninja -C build/pc -k 0 malaycity ${{ matrix.cpu == 'x86' && 'setup setup_proof' || '' }} 2>&1 | tee build/pc/compile.log
           echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
 
       - name: Error summary
@@ -138,6 +139,24 @@ jobs:
             tools/pc/gpu_check/d3d11.c tools/pc/gpu_check/d3d11.def -lgdi32 -luser32 -ldxguid
           deps_pc/llvm-mingw/bin/llvm-size -A out/MALAYCITY/malaycity.exe | grep -E "^\.(text|rdata|data|bss|rsrc) |Total"
 
+      # Satu fail 32-bit untuk semua PC (platform/pc/setup)
+      - name: MALAYCITY_Setup.exe and its test programs
+        if: matrix.cpu == 'x86'
+        run: |
+          mkdir -p setup && cp build/pc/setup/MALAYCITY_Setup.exe setup/
+          cp build/pc/setup/setup_proof.exe crash/
+          deps_pc/llvm-mingw/bin/i686-w64-mingw32-clang -O1 -Wall -Wextra -static -s -mwindows -o crash/setup_program.exe tools/pc/setup_check/program.c
+          ls -l setup crash && sha256sum setup/MALAYCITY_Setup.exe
+
+      - name: Upload MALAYCITY-setup
+        if: matrix.cpu == 'x86'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MALAYCITY-setup
+          path: setup
+          retention-days: 30
+          if-no-files-found: error
+
       - name: Upload MALAYCITY-pc
         uses: actions/upload-artifact@v4
         with:
@@ -161,7 +180,7 @@ jobs:
           retention-days: 3
 
   hosting:
-    name: Folder pc_app for the hosting
+    name: Folder pc_app and MALAYCITY_Setup.exe for the hosting
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -171,6 +190,10 @@ jobs:
         with:
           pattern: MALAYCITY-pc-x*[46]
           path: apps
+      - uses: actions/download-artifact@v4
+        with:
+          name: MALAYCITY-setup
+          path: out
       - run: python3 -I platform/pc/hosting.py ${{ github.run_number }} apps/MALAYCITY-pc-x64/MALAYCITY apps/MALAYCITY-pc-x86/MALAYCITY out/pc_app
       - uses: actions/upload-artifact@v4
         with:
@@ -178,6 +201,53 @@ jobs:
           path: out
           retention-days: 30
           if-no-files-found: error
+
+  # Mesin ni sengaja tak dipasang WebView2 dulu: pemasang kita yang memasangnya
+  setup:
+    name: The installer on Windows
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "{MALAYCITY-pc-x64,MALAYCITY-pc-x86,MALAYCITY-setup,pc-crash-test-x86}"
+          path: all
+      - name: Its look at every Windows scale, against the chosen design
+        shell: bash
+        run: |
+          python -m pip install --quiet --disable-pip-version-check pillow
+          mkdir proof && all/pc-crash-test-x86/setup_proof.exe proof
+          python -I tools/pc/setup_look.py proof look --print
+      - name: Install, repair, uninstall; then with a real mouse and keyboard
+        if: always()
+        shell: bash
+        run: >
+          python -I tools/pc/setup_check.py all/MALAYCITY-setup/MALAYCITY_Setup.exe all/MALAYCITY-pc-x64/MALAYCITY all/MALAYCITY-pc-x86/MALAYCITY work_setup
+          --window all/pc-crash-test-x86/setup_program.exe setup_pictures
+      # Fail tanpa tandatangan yang memuat turun fail lain: Defender kadang-kadang tersilap. Lebih baik kita yang tahu dahulu
+      - name: Microsoft Defender
+        if: always()
+        shell: pwsh
+        run: |
+          $scan = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          if (-not (Test-Path $scan)) { "::warning::no Microsoft Defender on this machine"; exit 0 }
+          Get-MpComputerStatus -ErrorAction SilentlyContinue | Format-List AMRunningMode, AntivirusSignatureLastUpdated, AntivirusEnabled
+          foreach ($file in "all/MALAYCITY-setup", "all/MALAYCITY-pc-x64/MALAYCITY", "all/MALAYCITY-pc-x86/MALAYCITY") {
+            & $scan -Scan -ScanType 3 -File (Resolve-Path $file).Path -DisableRemediation
+            if ($LASTEXITCODE -eq 2) { "::error::Microsoft Defender found something in $file"; $bad = 1 }
+          }
+          exit [int]$bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pc-setup-pictures
+          path: |
+            setup_pictures
+            proof
+          retention-days: 14
+          if-no-files-found: ignore
 
   windows:
     name: On Windows, ${{ matrix.cpu }} (crash reports, download, server search, launcher, window)

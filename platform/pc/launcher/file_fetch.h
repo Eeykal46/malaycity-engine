@@ -36,6 +36,7 @@ extern const char *const PartExt;  // muat turun yang belum habis: <fail>.mcpart
 
 int64_t file_size(const std::string &path);           // -1 = bukan fail biasa
 std::string web_path(const std::string &path);        // laluan jadi sebahagian URL
+bool safe_path(const std::string &path);              // senarai datang dari rangkaian: tolak laluan yang boleh keluar dari foldernya
 std::string file_hash(const std::string &path, Hash::Kind kind);  // kosong = tak dapat dibaca
 
 struct FileFetch

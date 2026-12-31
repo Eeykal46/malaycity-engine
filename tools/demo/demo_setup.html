@@ -1,0 +1,28 @@
+<!doctype html><meta charset=utf-8><title>x</title>
+<!-- Reka bentuk pemasang PC "1 SATU KAD" yang dipilih dia 1 Jan 2027 00:33 (dari 4 gambar). ?n=start|installing|ready, 900 x 506.
+     Yang sebenar: platform/pc/setup/setup_page.cpp; dibandingkan dengan fail ni oleh tools/pc/setup_look.py -->
+<style>
+@font-face{font-family:Tek;src:url(../../source/ui/launcher/media/fonts/tektur-latin-900-normal.woff2);font-weight:900}
+@font-face{font-family:Int;src:url(../../source/ui/launcher/media/fonts/inter-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:Int;src:url(../../source/ui/launcher/media/fonts/inter-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:Int;src:url(../../source/ui/launcher/media/fonts/inter-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:Mono;src:url(../../source/ui/launcher/media/fonts/share-tech-mono-latin-400-normal.woff2)}
+*{box-sizing:border-box;margin:0}body{width:900px;background:#000;font-family:Int;color:#fff}
+.win{position:relative;background:#08050a;overflow:hidden;width:900px;height:506px;border:1px solid rgba(255,46,77,.55)}
+.x{position:absolute;right:14px;top:12px;width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.22);font:600 17px Int;color:#ddd;background:rgba(0,0,0,.4);z-index:5}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 24px;font:700 17px Int;letter-spacing:.03em;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.05);clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+.btn.hot{background:#ff2e4d;border:0}.big{height:74px;font:900 34px Tek;letter-spacing:.09em}
+.wm{display:flex;align-items:center;gap:12px;font:900 30px Tek}.wm img{height:44px}.wm em{font-style:normal;background:#ff2e4d;color:#000;padding:2px 14px 0;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%)}
+.bar{height:22px;background:rgba(255,255,255,.10);position:relative;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}.bar u{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#a30f2a,#ff2e4d);box-shadow:0 0 20px #ff2e4d}
+.path{border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.45);height:46px;display:flex;align-items:center;padding:0 14px;font:400 16px Mono;color:#d9d9de;flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+.mut{color:#a2a0a8;font:400 16px Int}.ck{display:flex;align-items:center;gap:10px;font:600 16px Int}.ck s{width:22px;height:22px;display:grid;place-items:center;text-decoration:none;font:700 15px Int;background:#ff2e4d}
+</style><body></body>
+<script>
+const card=in_=>`<div class=win><img src=../../source/ui/launcher/media/bg.jpg style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55"><div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,5,10,.92) 30%,rgba(8,5,10,.45))"></div><div class=x>✕</div><div style="position:absolute;left:40px;top:30px"><div class=wm><img src=../../source/ui/launcher/media/logo.png>MALAY <em>CITY</em></div></div>${in_}</div>`;
+const pages={
+ start:card(`<div style="position:absolute;left:40px;top:128px;font:900 62px/1 Tek">INSTALL.<br><span style="color:#ff2e4d">THEN PLAY.</span></div><div style="position:absolute;left:40px;right:40px;bottom:36px"><div style="display:flex;gap:12px;margin-bottom:16px"><div class=path>C:\\Users\\Haikal\\AppData\\Local\\Programs\\MALAYCITY</div><div class=btn>Change</div></div><div style="display:flex;align-items:center;gap:26px"><div class=ck><s>✓</s>Desktop shortcut</div><div class=mut style="flex:1">45 MB now, 2 GB of game files later</div><div class="btn hot big" style="width:280px">INSTALL</div></div></div>`),
+ installing:card(`<div style="position:absolute;left:40px;top:150px;font:900 56px/1 Tek">INSTALLING...</div><div style="position:absolute;left:40px;right:40px;bottom:60px"><div style="display:flex;justify-content:space-between;margin-bottom:14px"><span class=mut style="font-size:21px">malaycity.exe</span><span style="font:900 30px Tek">64%</span></div><div class=bar><u style="width:64%"></u></div></div>`),
+ ready:card(`<div style="position:absolute;left:40px;top:150px;font:900 56px/1 Tek">READY.</div><div style="position:absolute;left:40px;top:222px;font-size:21px" class=mut>MALAYCITY is on your desktop.</div><div style="position:absolute;right:40px;bottom:36px" class="btn hot big">&nbsp;PLAY&nbsp;</div>`)};
+document.body.innerHTML=pages[new URLSearchParams(location.search).get('n')||'start'];
+document.fonts.ready.then(()=>Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>i.onload=i.onerror=r)))).then(()=>document.title='ready');
+</script>
