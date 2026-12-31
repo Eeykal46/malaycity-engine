@@ -96,6 +96,9 @@ void mc_pc_launcher_close(void);
 void mc_pc_window_changed(int w, int h, int full_screen);
 // Mesej untuk pemain dalam kotak Windows.
 void mc_pc_message(const char *text);
+// Program ni sekali lagi dengan baris arahan yang sama, dan yang ni tamat terus. Mana-mana thread.
+#define MC_PC_AGAIN_GRAPHICS 1  // peranti grafik hilang: launcher memberitahu pemain
+void mc_pc_start_again(int why) __attribute__((noreturn));
 
 #ifdef __cplusplus
 }

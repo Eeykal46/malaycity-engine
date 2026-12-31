@@ -81,6 +81,7 @@ static int SDLCALL AppEvents(void *userdata, SDL_Event *event)
         McAppBack();
         SDL_AtomicSet(&InBackground, 0);
         QueueEvent(NV_EVENT_RESUME);
+        mc_audio_outputs_changed(0);
         mc_log("app back in foreground");
         break;
     case SDL_APP_LOWMEMORY:

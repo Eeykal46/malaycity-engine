@@ -169,11 +169,21 @@ static void McMakeCurrent()
         mc_log("GL context could not be bound: %s", SDL_GetError());
 }
 
+static void McGraphicsLost();
+
 static void McPresent()
 {
     mc_pc_ui_draw(windowSize[0], windowSize[1]);
     mc_pc_picture_frame(windowSize[0], windowSize[1]);
-    SDL_GL_SwapWindow(Window);
+    if (!eglSwapBuffers(eglGetCurrentDisplay(), eglGetCurrentSurface(EGL_DRAW)))  // SDL_GL_SwapWindow tak memberitahu bila gagal
+    {
+        const EGLint error = eglGetError();
+        if (error == EGL_CONTEXT_LOST)
+            McGraphicsLost();
+        static int logged;
+        if (logged++ < 5)
+            mc_log("the picture could not be shown, EGL error %#x", error);
+    }
     mc_pc_frame();
 }
 
@@ -185,9 +195,13 @@ static void McAppBack()
 {
 }
 
+// Pemacu GPU dimulakan semula oleh Windows (tersekat, dikemas kini) atau GPU ditukar: semua tekstur GTA hilang dan enjin tak boleh memuatnya ke
+// konteks baru. Sama dengan telefon: program dibuka semula, launcher memberitahu sebabnya. Tak pulang
 static void McGraphicsLost()
 {
-    mc_log("the graphics device was lost (driver restarted?)");
+    mc_log("the graphics device was lost (driver restarted or updated): the program starts again");
+    mc_samp_leave();
+    mc_pc_start_again(MC_PC_AGAIN_GRAPHICS);
 }
 
 static const char *McBuildInfo(int index)
@@ -225,6 +239,8 @@ static int SDLCALL WindowEvents(void *, SDL_Event *event)
         mc_samp_leave();
         mc_pc_exit(0);
     }
+    if ((event->type == SDL_AUDIODEVICEADDED || event->type == SDL_AUDIODEVICEREMOVED) && !event->adevice.iscapture)
+        mc_audio_outputs_changed(event->type == SDL_AUDIODEVICEREMOVED ? event->adevice.which : 0);
     if (event->type != SDL_WINDOWEVENT)
         return 1;
     if (event->window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
@@ -237,6 +253,13 @@ static int SDLCALL WindowEvents(void *, SDL_Event *event)
     else if (event->window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
         mc_pc_ui_focus();
     return 1;
+}
+
+// Komputer riba dua GPU: pemacu NVIDIA dan AMD membaca nama ni dalam exe, dan memberinya GPU yang kuat
+extern "C"
+{
+    __declspec(dllexport) DWORD NvOptimusEnablement = 1;
+    __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
 }
 
 // main (SDL_main: SDL2main tukar baris arahan Windows jadi UTF-8 dahulu)

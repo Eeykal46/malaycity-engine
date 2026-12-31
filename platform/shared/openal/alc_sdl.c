@@ -1,5 +1,5 @@
-/* C, platform/shared/openal/alc_sdl.c. Backend keluaran OpenAL Soft 1.15.1 game atas bunyi SDL2 (iOS sekarang, PC
- * kemudian). BUKAN dicompile sendiri: dimasukkan di hujung unity build openal_sdl.c, sebab ALc.c (patch War Drum)
+/* C, platform/shared/openal/alc_sdl.c. Backend keluaran OpenAL Soft 1.15.1 game atas bunyi SDL2 (iOS, Android, PC).
+ * BUKAN dicompile sendiri: dimasukkan di hujung unity build openal_sdl.c, sebab ALc.c (patch War Drum)
  * isytihar alc_opensl_pause_player sebagai static.
  *
  * Ganti backend OpenSL Android (Alc/backends/opensl.c) dengan perangai yang SAMA:
@@ -8,6 +8,8 @@
  *    perkakasan (iPhone biasanya 48000 Hz).
  *  - PauseOpenSLES (game jeda/sambung bila app ke latar belakang/depan: osw.cpp OSET_Pause/OSET_Resume) masuk ke
  *    alc_opensl_pause_player: jeda/sambung peranti SDL.
+ * Tanpa pembesar suara (PC): thread sendiri menghabiskan bunyi ikut masa sebenar, jadi game terus jalan (senyap) dan bukan
+ * menunggu bunyi yang tak pernah habis dimainkan. Sebaik satu dicucuk, bunyi sambung di situ (mc_audio_outputs_changed).
  * Slot "core" (HAVE_COREAUDIO, config.h) senarai backend ALc.c dipinjam: alc_ca_init, alc_ca_deinit, alc_ca_probe. */
 #include <stdarg.h>
 #include <stdio.h>
@@ -22,8 +24,12 @@
 
 typedef struct
 {
-    SDL_AudioDeviceID id;
+    SDL_AudioDeviceID id;       /* 0 = tiada pembesar suara: thread silent */
     ALuint frameSize;
+    SDL_AudioSpec want;
+    SDL_bool playing;           /* OpenAL dah minta main (start_playback) */
+    SDL_Thread *silent;
+    SDL_atomic_t end_silent;
 } sdl_data;
 
 static const ALCchar sdl_device[] = "SDL";
@@ -35,6 +41,10 @@ static SDL_atomic_t sdl_paused;          /* game jeda (PauseOpenSLES 1) */
 static SDL_atomic_t sdl_first_mix;
 static volatile SDL_AudioDeviceID sdl_active_id;
 static void *sdl_mixer;                /* mc_audio_mixer: suara pemain SA-MP */
+static SDL_mutex *sdl_lock;            /* yang di bawah: thread game dan thread yang menyambung semula */
+static ALCdevice *sdl_playing_device;
+static unsigned sdl_format;            /* bertambah setiap kali OpenAL menetapkan formatnya */
+static SDL_atomic_t sdl_reconnecting;
 
 static void audio_log(const char *fmt, ...) PRINTF_STYLE(1, 2);
 static void audio_log(const char *fmt, ...)
@@ -109,7 +119,9 @@ static ALCenum sdl_open_playback(ALCdevice *device, const ALCchar *deviceName)
     }
 
     data = calloc(1, sizeof(*data));
-    if(!data)
+    if(!sdl_lock)
+        sdl_lock = SDL_CreateMutex();
+    if(!data || !sdl_lock)
         return ALC_OUT_OF_MEMORY;
 
     device->DeviceName = strdup(deviceName);
@@ -119,46 +131,110 @@ static ALCenum sdl_open_playback(ALCdevice *device, const ALCchar *deviceName)
     return ALC_NO_ERROR;
 }
 
+/* ---- di bawah sdl_lock */
+
+static int SDLCALL sdl_silent(void *userdata)
+{
+    ALCdevice *device = userdata;
+    sdl_data *data = device->ExtraData;
+    const int bytes = (int)(device->UpdateSize * data->frameSize);
+    const double step = device->UpdateSize * 1000.0 / device->Frequency;
+    double next = (double)SDL_GetTicks64();
+    Uint8 *room = malloc(bytes);
+
+    while(room && !SDL_AtomicGet(&data->end_silent))
+    {
+        const double now = (double)SDL_GetTicks64();
+        if(next > now)
+        {
+            SDL_Delay((Uint32)(next - now) + 1);
+            continue;
+        }
+        next = now - next > 500.0 ? now : next + step;  /* PC baru bangun dari tidur: jangan kejar masa yang hilang */
+        if(!SDL_AtomicGet(&sdl_paused))
+            sdl_callback(device, room, bytes);
+    }
+    free(room);
+    return 0;
+}
+
+static void sdl_end_silent(sdl_data *data)
+{
+    if(!data->silent)
+        return;
+    SDL_AtomicSet(&data->end_silent, 1);
+    SDL_WaitThread(data->silent, NULL);
+    data->silent = NULL;
+}
+
+/* Bunyi mula atau sambung mengalir: ke peranti, atau ke thread senyap */
+static void sdl_flow(ALCdevice *device)
+{
+    sdl_data *data = device->ExtraData;
+
+    if(!data->playing)
+        return;
+    if(data->id)
+        SDL_PauseAudioDevice(data->id, SDL_AtomicGet(&sdl_paused));
+    else if(!data->silent)
+    {
+        SDL_AtomicSet(&data->end_silent, 0);
+        data->silent = SDL_CreateThread(sdl_silent, "Silent sound", device);
+    }
+}
+
+static void sdl_disconnect(sdl_data *data)
+{
+    sdl_end_silent(data);
+    if(!data->id)
+        return;
+    if(sdl_active_id == data->id)
+        sdl_active_id = 0;
+    SDL_CloseAudioDevice(data->id);
+    data->id = 0;
+}
+
+/* ---- */
+
+/* Peranti keluaran lalai, belum berbunyi. 0 = PC tanpa pembesar suara atau fon kepala. Boleh ambil masa beberapa saat */
+static SDL_AudioDeviceID sdl_open_output(const SDL_AudioSpec *want)
+{
+    SDL_AudioSpec have;
+    SDL_AudioDeviceID id = 0;
+
+    if(SDL_GetNumAudioDevices(0) == 0)  /* jangan tunggu: WASAPI cuba 8 saat dulu */
+        SDL_SetError("this device has no sound output now");
+    else
+        id = SDL_OpenAudioDevice(NULL, 0, want, &have, 0);
+    if(id)
+        audio_log("audio: sound output open, %d Hz, %d channels, %d samples", have.freq, have.channels, have.samples);
+    else
+        audio_log("audio: no sound output (%s), the game goes on without sound", SDL_GetError());
+    return id;
+}
+
 static void sdl_close_playback(ALCdevice *device)
 {
     sdl_data *data = device->ExtraData;
 
-    if(data->id)
-    {
-        if(sdl_active_id == data->id)
-            sdl_active_id = 0;
-        SDL_CloseAudioDevice(data->id);
-    }
-    data->id = 0;
-    free(data);
+    SDL_LockMutex(sdl_lock);
+    if(sdl_playing_device == device)
+        sdl_playing_device = NULL;
+    sdl_format++;
+    sdl_disconnect(data);
     device->ExtraData = NULL;
+    SDL_UnlockMutex(sdl_lock);
+    free(data);
     audio_log("audio: OpenAL device closed");
-}
-
-/* Peranti keluaran lalai. PC tanpa pembesar suara atau fon kepala: pemacu "dummy" SDL, yang habiskan bunyi ikut masa sebenar tanpa
- * mengeluarkannya, jadi game terus jalan (senyap) dan bukan menunggu bunyi yang tak pernah habis dimainkan. */
-static SDL_AudioDeviceID sdl_open_device(const SDL_AudioSpec *want, SDL_AudioSpec *have)
-{
-    SDL_AudioDeviceID id = 0;
-    if(SDL_GetNumAudioDevices(0) == 0)  /* jangan tunggu: WASAPI cuba 8 saat dulu */
-        SDL_SetError("this device has no sound output now");
-    else
-        id = SDL_OpenAudioDevice(NULL, 0, want, have, 0);
-    if(id)
-        return id;
-    audio_log("audio: no sound output (%s), the game goes on without sound", SDL_GetError());
-    SDL_QuitSubSystem(SDL_INIT_AUDIO);
-    SDL_SetHint(SDL_HINT_AUDIODRIVER, "dummy");
-    if(SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
-        return 0;
-    return SDL_OpenAudioDevice(NULL, 0, want, have, 0);
 }
 
 static ALCboolean sdl_reset_playback(ALCdevice *device)
 {
     sdl_data *data = device->ExtraData;
-    SDL_AudioSpec want, have;
     ALuint originalFreq = device->Frequency;
+
+    SDL_LockMutex(sdl_lock);
+    sdl_disconnect(data);
 
     /* opensl_reset_playback (Android), sama tepat */
     device->UpdateSize = (ALuint64)device->UpdateSize * 44100 / device->Frequency;
@@ -169,36 +245,22 @@ static ALCboolean sdl_reset_playback(ALCdevice *device)
     device->FmtType = DevFmtShort;
     SetDefaultWFXChannelOrder(device);
 
-    if(data->id)
-    {
-        if(sdl_active_id == data->id)
-            sdl_active_id = 0;
-        SDL_CloseAudioDevice(data->id);
-        data->id = 0;
-    }
-
-    SDL_zero(want);
-    want.freq = device->Frequency;
-    want.format = AUDIO_S16SYS;
-    want.channels = ChannelsFromDevFmt(device->FmtChans);
-    want.samples = device->UpdateSize;
-    want.callback = sdl_callback;
-    want.userdata = device;
-    /* tiada perubahan dibenarkan: SDL tukar kadar/saluran sendiri, OpenAL kekal 44100 Hz stereo macam Android */
-    data->id = sdl_open_device(&want, &have);
-    if(!data->id)
-    {
-        ERR("SDL_OpenAudioDevice: %s\n", SDL_GetError());
-        audio_log("audio: SDL_OpenAudioDevice failed: %s", SDL_GetError());
-        return ALC_FALSE;
-    }
+    SDL_zero(data->want);
+    data->want.freq = device->Frequency;
+    data->want.format = AUDIO_S16SYS;
+    data->want.channels = ChannelsFromDevFmt(device->FmtChans);
+    data->want.samples = device->UpdateSize;
+    data->want.callback = sdl_callback;
+    data->want.userdata = device;
     data->frameSize = FrameSizeFromDevFmt(device->FmtChans, device->FmtType);
-    sdl_active_id = data->id;
-
-    audio_log("audio: OpenAL format %u Hz (game asked %u), %s %s, %u x %u samples (same as OpenSL Android); "
-              "SDL %d Hz, %d channels, %d samples", device->Frequency, originalFreq,
-              DevFmtChannelsString(device->FmtChans), DevFmtTypeString(device->FmtType), device->NumUpdates,
-              device->UpdateSize, have.freq, have.channels, have.samples);
+    audio_log("audio: OpenAL format %u Hz (game asked %u), %s %s, %u x %u samples (same as OpenSL Android)", device->Frequency,
+              originalFreq, DevFmtChannelsString(device->FmtChans), DevFmtTypeString(device->FmtType), device->NumUpdates,
+              device->UpdateSize);
+    /* tiada perubahan dibenarkan: SDL tukar kadar/saluran sendiri, OpenAL kekal 44100 Hz stereo macam Android */
+    sdl_active_id = data->id = sdl_open_output(&data->want);
+    sdl_playing_device = device;
+    sdl_format++;
+    SDL_UnlockMutex(sdl_lock);
     mc_audio_device_opened();
     return ALC_TRUE;
 }
@@ -207,9 +269,10 @@ static ALCboolean sdl_start_playback(ALCdevice *device)
 {
     sdl_data *data = device->ExtraData;
 
-    if(!data->id)
-        return ALC_FALSE;
-    SDL_PauseAudioDevice(data->id, 0);
+    SDL_LockMutex(sdl_lock);
+    data->playing = SDL_TRUE;
+    sdl_flow(device);
+    SDL_UnlockMutex(sdl_lock);
     audio_log("audio: playing");
     return ALC_TRUE;
 }
@@ -218,9 +281,13 @@ static void sdl_stop_playback(ALCdevice *device)
 {
     sdl_data *data = device->ExtraData;
 
+    SDL_LockMutex(sdl_lock);
+    data->playing = SDL_FALSE;
     /* SDL kunci peranti: bila fungsi ni pulang, panggilan campur yang sedang jalan dah tamat */
     if(data->id)
         SDL_PauseAudioDevice(data->id, 1);
+    sdl_end_silent(data);
+    SDL_UnlockMutex(sdl_lock);
     audio_log("audio: stopped");
 }
 
@@ -229,10 +296,12 @@ static ALCboolean alc_opensl_pause_player(ALCdevice *Device, ALCboolean state)
 {
     sdl_data *data = Device ? Device->ExtraData : NULL;
 
-    if(!data || !data->id)
+    if(!data)
         return ALC_FALSE;
+    SDL_LockMutex(sdl_lock);
     SDL_AtomicSet(&sdl_paused, state == AL_TRUE);
-    SDL_PauseAudioDevice(data->id, state == AL_TRUE);
+    sdl_flow(Device);
+    SDL_UnlockMutex(sdl_lock);
     audio_log("audio: %s", state == AL_TRUE ? "paused (game paused)" : "resumed (game resumed)");
     return ALC_TRUE;
 }
@@ -296,6 +365,62 @@ void mc_audio_setup(void)
                   SDL_GetCurrentAudioDriver() ? SDL_GetCurrentAudioDriver() : "?");
 }
 
+static int SDLCALL sdl_reconnect(void *lost)
+{
+    ALCdevice *device;
+    sdl_data *data;
+    SDL_AudioSpec want;
+    SDL_AudioDeviceID id;
+    unsigned format;
+
+    SDL_AtomicSet(&sdl_reconnecting, 0);  /* yang dicucuk selepas ini: sekali lagi */
+    SDL_LockMutex(sdl_lock);
+    device = sdl_playing_device;
+    data = device ? device->ExtraData : NULL;
+    if(data && data->id && data->id == (SDL_AudioDeviceID)(uintptr_t)lost)
+    {
+        audio_log("audio: the sound output is gone");
+        sdl_disconnect(data);
+        sdl_flow(device);
+    }
+    if(!data || data->id || SDL_GetNumAudioDevices(0) == 0)  /* yang hidup dibiarkan: SDL sendiri mengikut peranti lalai yang baru */
+    {
+        SDL_UnlockMutex(sdl_lock);
+        return 0;
+    }
+    want = data->want;
+    format = sdl_format;
+    SDL_UnlockMutex(sdl_lock);
+
+    id = sdl_open_output(&want);  /* tanpa kunci: thread senyap dan game jalan terus */
+    if(!id)
+        return 0;
+    SDL_LockMutex(sdl_lock);
+    if(format == sdl_format && !data->id)
+    {
+        sdl_end_silent(data);
+        sdl_active_id = data->id = id;
+        sdl_flow(device);
+        id = 0;
+    }
+    SDL_UnlockMutex(sdl_lock);
+    if(id)
+        SDL_CloseAudioDevice(id);
+    return 0;
+}
+
+void mc_audio_outputs_changed(unsigned int lost)
+{
+    SDL_Thread *thread;
+    if(!sdl_lock || (!lost && !SDL_AtomicCAS(&sdl_reconnecting, 0, 1)))
+        return;
+    thread = SDL_CreateThread(sdl_reconnect, "Sound output", (void*)(uintptr_t)lost);
+    if(thread)
+        SDL_DetachThread(thread);
+    else
+        SDL_AtomicSet(&sdl_reconnecting, 0);
+}
+
 void mc_audio_set_mixer(mc_audio_mixer mix)
 {
     SDL_AtomicSetPtr(&sdl_mixer, (void*)mix);
@@ -308,7 +433,7 @@ void mc_audio_status(char *buf, size_t size)
     int peak = SDL_AtomicSet(&sdl_peak, 0);
 
     if(!id)
-        snprintf(buf, size, "not opened yet");
+        snprintf(buf, size, sdl_playing_device ? "no sound output, %d mixes" : "not opened yet", mix);
     else if(SDL_AtomicGet(&sdl_paused))
         snprintf(buf, size, "paused");
     else

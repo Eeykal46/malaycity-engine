@@ -316,7 +316,19 @@ def player_list():
         check(p.answer(r"FROM PAGE sb_close", 2, at), f"{leave} closes the list")
         time.sleep(0.4)
         game_has_keys("the keys are the game's again")
+    p.ask("speed 4", r"SPEED .*", 12)
     open_list()
+    for what, style in (("as on the phones", "animation-timing-function:linear}X::after{backdrop-filter:blur(12px)}"),
+                        ("30 steps a second", "animation-timing-function:steps(150)}X::after{backdrop-filter:blur(12px)}"),
+                        ("30 steps, no blur", "animation-timing-function:steps(150)}X::after{backdrop-filter:none}"),
+                        ("still, no blur", "animation:none}X::after{backdrop-filter:none}")):
+        css = ("X::before{" + style).replace("X", "html.pc body #sb .panel")
+        p.order("script (document.getElementById('try')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'try'})))"
+                f".textContent='{css}'")
+        time.sleep(0.5)
+        found = p.ask("speed 4", r"SPEED (.*)", 12)
+        say(f"player list open, edges {what}: {found.group(1) if found else '?'}")
+    p.order("script document.getElementById('try').remove()")
     p.shot("5_player_list")
     at = len(p.lines)
     p.click_at(800, 900 * .2432)

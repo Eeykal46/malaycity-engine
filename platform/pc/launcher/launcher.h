@@ -76,6 +76,8 @@ public:
     End run();  // sampai sesuatu dalam End berlaku; boleh dipanggil lagi selepas Play
     // Game tak boleh mula: beritahu pemain dan semak fail semula, kemudian run() lagi
     void refused(const std::string &why);
+    // Kotak mesej launcher, sebaik halaman dibuka
+    void tell(const char *title, const char *text);
     GameServer server() const { return files_.server(); }
 
 private:
@@ -110,7 +112,7 @@ private:
     HICON logo_ = nullptr;
     double scale_ = 1;
     End end_ = End::None;
-    std::string content_;
+    std::string content_, message_;
     bool loading_content_ = false, asking_server_ = false;
     std::atomic<bool> busy_{false};
     const std::shared_ptr<Outbox> outbox_ = std::make_shared<Outbox>();

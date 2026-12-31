@@ -27,6 +27,7 @@
 #include <cmath>
 #include <memory>
 #include <string>
+#include <utility>
 
 namespace
 {
@@ -43,8 +44,8 @@ const char *const ClientVersion = "0.3.7";
 
 struct Options
 {
-    bool download = false, verify = false, offline = false, no_dialogs = false;
-    std::string data, name, server, window, manifest;
+    bool download = false, verify = false, offline = false, no_dialogs = false, graphics_lost = false;
+    std::string data, name, server, window, manifest, after;
 
     std::string manifest_url() const { return manifest.empty() ? ManifestUrl : manifest; }
     std::string fallback_url() const { return manifest.empty() ? ManifestFallback : ""; }
@@ -54,6 +55,7 @@ std::string Data;  // dengan '/' di hujung
 std::unique_ptr<Settings> Saved;
 McPcOptions Options;
 std::unique_ptr<Launcher> Window;
+ULONGLONG Started;
 
 HANDLE Console = INVALID_HANDLE_VALUE;
 bool ConsoleIsScreen;
@@ -123,6 +125,16 @@ std::string data_folder(const std::string &asked)
     return with_slashes(n && n < sizeof(full) ? full : asked);
 }
 
+// --after: program yang membuka yang ni masih memegang log, simpanan dan kunci "satu sahaja" sampai ia betul-betul tamat
+void wait_for_end(const std::string &process)
+{
+    const HANDLE old = OpenProcess(SYNCHRONIZE, FALSE, strtoul(process.c_str(), nullptr, 10));
+    if (!old)
+        return;
+    WaitForSingleObject(old, 20000);
+    CloseHandle(old);
+}
+
 // Dua malaycity.exe atas folder data yang sama akan menindih log dan simpanan masing-masing
 bool only_one(const std::string &data)
 {
@@ -144,7 +156,7 @@ bool parse(int argc, char **argv)
             if (i + 1 >= argc)
                 return false;
             out = argv[++i];
-            return true;
+            return out.find('"') == std::string::npos;  // baris arahan ditulis semula oleh start_again
         };
         bool good = true;
         if (a == "--download")
@@ -165,6 +177,10 @@ bool parse(int argc, char **argv)
             good = value(Opt.window);
         else if (a == "--manifest")
             good = value(Opt.manifest);
+        else if (a == "--after")
+            good = value(Opt.after);
+        else if (a == "--graphics-lost")
+            Opt.graphics_lost = true;
         else
             good = false;
         if (!good)
@@ -233,14 +249,24 @@ void no_webview()
         ShellExecuteA(nullptr, "open", WebViewUrl, nullptr, nullptr, SW_SHOWNORMAL);
 }
 
-// Program yang sama dengan folder data baru: log, kunci "satu sahaja" dan senarai fail semuanya milik satu folder
-void start_again()
+bool direct()  // tanpa launcher
+{
+    return Opt.offline || !Opt.server.empty();
+}
+
+// Program yang sama sekali lagi. data = folder data yang diminta baris arahan; kosong = yang dalam malaycity.ini
+void start_again(const std::string &data, const char *more)
 {
     char exe[1024];
     GetModuleFileNameA(nullptr, exe, sizeof(exe));
-    std::string line = std::string("\"") + exe + "\"";
-    if (!Opt.manifest.empty())
-        line += " --manifest \"" + Opt.manifest + "\"";
+    std::string line = std::string("\"") + exe + "\" --after " + std::to_string(GetCurrentProcessId()) + more;
+    const std::pair<const char *, std::string> values[] = {{"--manifest", Opt.manifest}, {"--data", data}, {"--server", Opt.server},
+                                                           {"--window", Opt.window}, {"--name", direct() ? Opt.name : ""}};  // launcher: dah disimpan
+    for (const auto &[option, value] : values)
+        if (!value.empty())
+            line += std::string(" ") + option + " \"" + value + "\"";
+    if (Opt.offline)
+        line += " --offline";
     if (Opt.no_dialogs)
         line += " --no-dialogs";
     STARTUPINFOA start;
@@ -312,7 +338,7 @@ int wait_for_play()
         mc_pc_message("The launcher could not be opened: Microsoft Edge WebView2 did not start.\n\nRestart the PC and try again. "
                       "If it stays like this, send log.txt in the game folder.");
     if (end == Launcher::End::OtherFolder)
-        start_again();
+        start_again("", "");
     return end == Launcher::End::NoPage ? 1 : 0;
 }
 }  // namespace
@@ -328,6 +354,16 @@ extern "C" void mc_pc_message(const char *text)
         return;
     }
     MessageBoxA(nullptr, text, "MALAYCITY", MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
+}
+
+extern "C" void mc_pc_start_again(int why)
+{
+    // tanpa launcher tiada sesiapa menekan PLAY: jangan berulang tanpa henti di PC yang GPU-nya sentiasa hilang
+    if (direct() && Opt.graphics_lost && GetTickCount64() - Started < 60000)
+        mc_pc_message("Windows restarted the graphics driver of this PC two times. Restart the PC, or update the graphics driver.");
+    else
+        start_again(Opt.data, why == MC_PC_AGAIN_GRAPHICS ? " --graphics-lost" : "");
+    mc_pc_exit(1);
 }
 
 extern "C" const McPcOptions *mc_pc_options(void)
@@ -357,8 +393,11 @@ extern "C" void mc_pc_window_changed(int w, int h, int full_screen)
 
 extern "C" int mc_pc_launcher(int argc, char **argv)
 {
+    Started = GetTickCount64();
     if (!parse(argc, argv))
         return 1;
+    if (!Opt.after.empty())
+        wait_for_end(Opt.after);
     Saved.reset(new Settings(own_folder() + "malaycity.ini"));
     if (!Opt.name.empty())
         Saved->name = Opt.name;
@@ -387,7 +426,7 @@ extern "C" int mc_pc_launcher(int argc, char **argv)
         open_console();
         return download();
     }
-    if (Opt.offline || !Opt.server.empty())
+    if (direct())
     {
         WindowSize size = Saved->full_screen ? WindowSize() : Saved->window;
         if (!Opt.window.empty() && !WindowSize::parse(Opt.window, size))
@@ -410,6 +449,8 @@ extern "C" int mc_pc_launcher(int argc, char **argv)
     if (Saved->first_time())
         Saved->save();  // fail yang pemain boleh ubah sendiri
     Window.reset(new Launcher(*Saved, Data, Opt.manifest_url(), Opt.fallback_url()));
+    if (Opt.graphics_lost)
+        Window->tell("Game Closed", "Windows restarted the graphics driver of this PC, and the game had to close. Press PLAY to continue.");
     if (!Window->open())
     {
         Window.reset();

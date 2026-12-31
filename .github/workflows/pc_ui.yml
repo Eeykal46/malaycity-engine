@@ -1,5 +1,6 @@
 # GitHub Actions: lapisan UI PC (platform/pc/webview) di Windows sebenar, tanpa game dan tanpa data. ui_proof.exe dibina di Linux dengan alat yang
-# sama dengan malaycity.exe, kemudian tools/pc/ui_check.py menaip, mengklik dan mengukur. Dua Windows: yang baru dan yang lama (inti Windows 10).
+# sama dengan malaycity.exe, kemudian tools/pc/ui_check.py menaip, mengklik dan mengukur. Dua Windows: yang baru dan yang lama (inti Windows 10),
+# setiap satu dengan program 64-bit dan 32-bit. Sekali lagi sebagai kad grafik lama (Direct3D 10.0, tools/pc/gpu_check).
 name: PC UI layer
 
 on:
@@ -14,6 +15,10 @@ on:
       - "source/ui/mcui/**"
       - "tools/pc/ui_proof/**"
       - "tools/pc/ui_check.py"
+      - "tools/pc/gpu_check/**"
+      - "tools/pc/get_deps.py"
+      - "platform/pc/cmake/**"
+      - "platform/pc/CMakeLists.txt"
       - "tools/pc/webview2_check.py"
       - "tools/pc/webview2_install.ps1"
       - ".github/workflows/pc_ui.yml"
@@ -28,9 +33,12 @@ permissions:
 
 jobs:
   build:
-    name: ui_proof.exe
+    name: ui_proof.exe ${{ matrix.cpu }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      matrix:
+        cpu: [x64, x86]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,38 +52,56 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build > /dev/null
           python3 -I tools/pc/get_deps.py deps_pc
-          cmake -S platform/pc -B build/pc -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/platform/pc/cmake/windows-x86.cmake" -DMC_LLVM_MINGW="$PWD/deps_pc/llvm-mingw" > cmake.log || { tail -40 cmake.log; exit 1; }
+          cmake -S platform/pc -B build/pc -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/platform/pc/cmake/windows-${{ matrix.cpu }}.cmake" -DMC_LLVM_MINGW="$PWD/deps_pc/llvm-mingw" > cmake.log || { tail -40 cmake.log; exit 1; }
           ninja -C build/pc ui_proof keys_proof edges_proof
-          mkdir -p out/webview2
-          cp build/pc/ui_proof.exe build/pc/keys_proof.exe build/pc/edges_proof.exe deps_pc/angle/*.dll deps_pc/webview2/WebView2Loader.dll out/
+          mkdir -p out
+          cp build/pc/ui_proof.exe build/pc/keys_proof.exe build/pc/edges_proof.exe deps_pc/angle/${{ matrix.cpu }}/*.dll \
+            deps_pc/webview2/${{ matrix.cpu }}/WebView2Loader.dll out/
           cp -r tools/pc/ui_proof/page out/page
-          cp deps_pc/webview2/* out/webview2/
-          ls -l out
+          cp -r deps_pc/webview2 out/webview2
+          # d3d11.dll ujian: hanya dalam folder gpu, sampai ujian kad lama menyalinnya
+          prefix=deps_pc/llvm-mingw/bin/${{ matrix.cpu == 'x64' && 'x86_64' || 'i686' }}-w64-mingw32-clang
+          mkdir out/gpu && cp deps_pc/angle/${{ matrix.cpu }}/*.dll out/gpu/
+          $prefix -O1 -Wall -shared -o out/gpu/d3d11.dll tools/pc/gpu_check/d3d11.c tools/pc/gpu_check/d3d11.def -lgdi32 -luser32 -ldxguid
+          $prefix -O1 -Wall -Wno-deprecated-non-prototype -o out/gpu/lost_check.exe tools/pc/gpu_check/lost_check.c
+          ls -l out out/gpu
       - uses: actions/upload-artifact@v4
         with:
-          name: pc-ui-proof
+          name: pc-ui-proof-${{ matrix.cpu }}
           path: out
           retention-days: 14
 
   windows:
-    name: ${{ matrix.os }}
+    name: ${{ matrix.os }}, ${{ matrix.cpu }}${{ matrix.level && ', an old graphics card' }}
     needs: build
     strategy:
       fail-fast: false
       matrix:
         os: [windows-2025, windows-2022]
+        cpu: [x64, x86]
+        level: [""]
+        include:
+          - {os: windows-2025, cpu: x64, level: "10.0"}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
+    env:
+      MC_TEST_LEVEL: ${{ matrix.level }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: pc-ui-proof
+          name: pc-ui-proof-${{ matrix.cpu }}
           path: proof
       - name: WebView2 runtime
         shell: pwsh
         run: tools/pc/webview2_install.ps1
+      - name: A graphics driver that restarts
+        shell: bash
+        run: |
+          proof/gpu/lost_check.exe
+          if [ -n "$MC_TEST_LEVEL" ]; then cp proof/gpu/d3d11.dll proof/; fi
       - name: Anti-Aliasing off, 2x and 4x in Direct3D
+        if: always()
         shell: bash
         run: |
           failed=0
@@ -93,7 +119,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pc-ui-pictures-${{ matrix.os }}
+          name: pc-ui-pictures-${{ matrix.os }}-${{ matrix.cpu }}${{ matrix.level }}
           path: pictures
           retention-days: 14
           if-no-files-found: ignore

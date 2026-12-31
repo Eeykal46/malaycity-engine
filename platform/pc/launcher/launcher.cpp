@@ -476,6 +476,11 @@ void Launcher::refused(const std::string &why)
     work_.add([this] { check(); });
 }
 
+void Launcher::tell(const char *title, const char *text)
+{
+    message_ = "modal(" + Json::quote(title) + "," + Json::quote(text) + ")";
+}
+
 // ---- halaman <- program
 
 void Launcher::emit(const char *event, const std::string &json)
@@ -548,6 +553,9 @@ void Launcher::call(const std::string &function, const std::string &json)
     if (function == "ready")
     {
         emit("state", state_json());
+        if (!message_.empty())
+            page_.script(message_);
+        message_.clear();
         work_.add([this] { check(); });
         load_content();
     }

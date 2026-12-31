@@ -17,6 +17,11 @@ void mc_audio_setup(void);
 // puncak bermula semula selepas setiap panggilan.
 void mc_audio_status(char *buf, size_t size);
 
+// Mungkin ada pembesar suara atau fon kepala sekarang (lost = 0), atau peranti SDL yang sedang dipakai hilang (lost = nombornya). Mana-mana
+// thread, pulang terus. PC: SDL_AUDIODEVICEADDED / REMOVED. Telefon: app kembali ke depan (dibuka semasa panggilan telefon). Bertukar antara
+// peranti yang ada: SDL sendiri mengikut yang lalai.
+void mc_audio_outputs_changed(unsigned int lost);
+
 // Bunyi tambahan atas bunyi game (voice chat SA-MP): dipanggil thread bunyi selepas OpenAL siap campur, sebelum penimbal ke SDL.
 // stereo = penimbal 16-bit yang sama (tambah, jangan ganti), rate = kadar peranti OpenAL (44100). NULL = tiada.
 typedef void (*mc_audio_mixer)(short *stereo, int frames, int rate);

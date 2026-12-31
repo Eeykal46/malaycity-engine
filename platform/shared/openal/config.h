@@ -1,5 +1,5 @@
-/* C, platform/shared/openal/config.h. config.h OpenAL Soft 1.15.1 untuk platform yang keluarkan bunyi lewat SDL2 (iOS
- * sekarang, PC kemudian). Asal: game/gtasa-android-matching/thirdparty/openal-soft-1.15.1/config.h (pilihan build
+/* C, platform/shared/openal/config.h. config.h OpenAL Soft 1.15.1 untuk platform yang keluarkan bunyi lewat SDL2 (iOS,
+ * Android, PC). Asal: game/gtasa-android-matching/thirdparty/openal-soft-1.15.1/config.h (pilihan build
  * Android asal, dipulihkan dari kod asal). Folder ni didahulukan dalam senarai include, jadi setiap
  * #include "config.h" dalam sumber OpenAL Soft dapat fail ni, bukan yang Android.
  *
@@ -31,7 +31,7 @@
 #define HAVE_STRTOF
 
 /* Define to the size of a long int type */
-#if defined(__LP64__) || defined(_WIN64)
+#if defined(__LP64__)
 #define SIZEOF_LONG 8
 #else
 #define SIZEOF_LONG 4
