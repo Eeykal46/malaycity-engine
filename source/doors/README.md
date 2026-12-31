@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote source/doors -include source/doors/mc_doors.h
 ```
 
-## Senarai pintu (182 pintu + 121 baris kawalan PC, 96 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026, skrin muat 27 Dis 2026, kawalan PC 31 Dis 2026)
+## Senarai pintu (183 pintu + 121 baris kawalan PC, 97 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026, skrin muat 27 Dis 2026, kawalan PC + kilat kereta 31 Dis 2026)
 
 Asas SA-MP:
 
@@ -479,6 +479,12 @@ Gamepad dalam SA-MP, 31 Dis 2026 (semua platform):
 | # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 182 | `Code/Core/Pad.cpp` | `CPad::GetDisplayVitalStats` | `if (mc_samp_on() && CHID::GetInputType() == HID_INPUT_TYPE_JOYPAD) return 0;` | Anak panah kiri gamepad = N (KEY_NO) macam pad SA-MP PC, bukan statistik CJ |
+
+Lukisan, 31 Dis 2026 (semua platform):
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 183 | `RWMBR/SDK/rq/es2/RQES2ShaderBuilder.cpp` | `BuildVertexSource`, sebelum kilat kenderaan dan sebelum kilat orang (2 tempat) | `VTX("reflVector *= step(0.0, dot(reflVector, DirLightDirection));");` | GTA tulis `max(pow(dot(...), 10.0), 0.0)`. Pengkompil shader Direct3D anggap `pow` tak pernah negatif dan membuang `max`: titik yang membelakangi matahari jadi nilai rosak (NaN), dan segi tiganya hitam di semua PC. Pada orang (kuasa 4) kilat keluar di belah yang salah. Di telefon hasilnya sama seperti dulu |
 
 Kawalan PC, 31 Dis 2026 (fasa P2; **PC sahaja, bukan SA-MP**). Setiap baris bermula `if (mc_keyboard_pad())`: di telefon makro tu `0`, jadi baris hilang masa kompil dan kod telefon tak berubah.
 Logik dan sebab penuh: `source/controls/README.md`. 121 baris dalam 17 fail, dikumpul ikut fail:

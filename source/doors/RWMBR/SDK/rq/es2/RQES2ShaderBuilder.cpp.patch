@@ -1,0 +1,18 @@
+--- a/src/RWMBR/SDK/rq/es2/RQES2ShaderBuilder.cpp
++++ b/src/RWMBR/SDK/rq/es2/RQES2ShaderBuilder.cpp
+@@ -403,6 +403,7 @@
+             if (flags & (SHADERFLAG_ENVMAP | SHADERFLAG_REFLECTION))
+             {
+                 float specPow = RQHasCap(RQC_IsMali) ? 9.0f : 10.0f;
++                VTX("reflVector *= step(0.0, dot(reflVector, DirLightDirection));");  // Direct3D: pow() of a negative number is not 0
+                 VTX("float specAmt = max(pow(dot(reflVector, DirLightDirection), %.1f), 0.0) * EnvMapCoefficient * 2.0;",
+                     specPow);
+                 VTX("Out_Spec = specAmt * DirLightDiffuseColor;");
+@@ -412,6 +413,7 @@
+                 VTX("vec3 reflVector = normalize(WorldPos.xyz - CameraPosition.xyz);");
+                 VTX("reflVector = reflVector - 2.0 * dot(reflVector, WorldNormal) * WorldNormal;");
+                 float specPow = RQHasCap(RQC_IsMali) ? 5.0f : 4.0f;
++                VTX("reflVector *= step(0.0, dot(reflVector, DirLightDirection));");  // Direct3D: pow() of a negative number is not 0
+                 VTX("float specAmt = max(pow(dot(reflVector, DirLightDirection), %.1f), 0.0) * 0.125;", specPow);
+                 VTX("Out_Spec = specAmt * DirLightDiffuseColor;");
+             }
