@@ -172,7 +172,7 @@ def without_window(hosting, root):
         (chosen / name).parent.mkdir(parents=True, exist_ok=True)
         (chosen / name).write_text("game")
     (chosen / ".mc_index.json").write_text(json.dumps(index))
-    (app_folder / "malaycity.ini").write_text(f"[launcher]\ndata={windows(chosen)}\n")
+    (app_folder / "malaycity.ini").write_text(f"[launcher]\ndata={windows(chosen)}\n", encoding="utf-8")
     remove(app_folder)
     check(left(games) == ["other game.txt"] and not app_folder.exists(), "MALAYCITY is gone, the other game is not", str(left(games)))
     check(left(chosen) == ["SAMP/screens/sa-mp-001.png", "my mod.txt"] and (WORK / "outside.txt").is_file(), "of the chosen data folder only the game files are gone", str(left(chosen)))
