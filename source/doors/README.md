@@ -499,6 +499,7 @@ Lukisan, 31 Dis 2026 (semua platform):
 | 190 | `Code/Renderer/glass.cpp` | `CFallingGlassPane::Update` | `const CVector Spin = this->Spin * mc_samp_fps();` | Serpihan kaca berpusing ikut frame |
 | 191 | `Code/Objects/BreakObject.cpp` | `BreakObject_c::Update` | `m_groups[j].m_timer += mc_samp_extra_frame();` dan `m_age -= mc_samp_extra_frame();` | Umur serpihan barang pecah dikira dalam frame |
 | 192 | `Code/Renderer/weather.cpp` | `CWeather::AddSandStormParticles`, `CWeather::AddRain` (2 tempat) | `if (mc_samp_extra_frame()) return;`, `break;`, `if (!mc_samp_extra_frame())` | Titik hujan, kabus dan ribut pasir ditambah setiap frame: 4 kali lebat pada 120 FPS, dan lebih berat |
+| 193 | `Code/Vehicles/Bike.cpp`, `Code/Vehicles/Automobile.cpp` | `ProcessControl`, dalam syarat "laju bawah 0.005 = berhenti" | `!mc_samp_extra_frame() &&` | Minyak dilepas: GTA menghentikan kenderaan yang hampir diam setiap frame. Graviti satu frame pada 90 dan 120 FPS kurang daripada 0.005, jadi motor yang diletak di udara terapung selama-lamanya |
 
 Kawalan PC, 31 Dis 2026 (fasa P2; **PC sahaja, bukan SA-MP**). Setiap baris bermula `if (mc_keyboard_pad())`: di telefon makro tu `0`, jadi baris hilang masa kompil dan kod telefon tak berubah.
 Logik dan sebab penuh: `source/controls/README.md`, `source/graphics/README.md`. 133 baris dalam 22 fail, dikumpul ikut fail:

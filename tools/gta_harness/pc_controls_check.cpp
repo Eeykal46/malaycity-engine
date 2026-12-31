@@ -1971,6 +1971,26 @@ static void measure_boat()
     leave();
     Sea = false;
 }
+// 2 m di atas jalan mesti jatuh: SetVehiclePos dengan pemandu, dan CreateVehicle yang kosong. (SetVehiclePos pada kenderaan kosong yang dah berhenti
+// memang kekal di udara, macam SA-MP: open.mp/docs/scripting/functions/SetVehiclePos.)
+static void measure_fall(int model, const char *name)
+{
+    char text[100];
+    board(model, 21.0f, 0, 1004.3f, 900.0f);
+    seconds(1.0f);
+    const uint16_t id = game::vehicle_id_of(Car);
+    game::vehicle_position(id, 1004.3f, 880.0f, 23.0f);
+    seconds(1.5f);
+    snprintf(text, sizeof(text), "%s put 2 m above the road with its driver, m fallen", name);
+    measure(text, 23.0f - Car->GetPosition().z);
+    leave();
+    CVehicle *v = spawn(NextId++, model, 1034.3f, 1003.7f, 23.0f);
+    seconds(1.5f);
+    snprintf(text, sizeof(text), "%s created 2 m above the road, nobody in it, m fallen", name);
+    measure(text, 23.0f - v->GetPosition().z);
+    game::vehicle_destroy(game::vehicle_id_of(v));
+    seconds(0.3f);
+}
 static void measure_fire()
 {
     board(MODEL_INFERNUS);
@@ -2046,6 +2066,9 @@ static void frame_rates()
         measure_car(MODEL_BMX, "bicycle");
         measure_aircraft();
         measure_boat();
+        measure_fall(MODEL_INFERNUS, "car");
+        measure_fall(MODEL_NRG500, "motorbike");
+        measure_fall(MODEL_BMX, "bicycle");
         measure_fire();
         measure_small();
         all.push_back(Measured);

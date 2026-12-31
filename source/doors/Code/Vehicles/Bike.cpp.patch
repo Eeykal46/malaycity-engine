@@ -1,6 +1,14 @@
 --- a/src/Code/Vehicles/Bike.cpp
 +++ b/src/Code/Vehicles/Bike.cpp
-@@ -2396,6 +2396,7 @@
+@@ -1757,6 +1757,7 @@
+         m_vecTurnFriction = CVector(0.0f, 0.0f, 0.0f);
+     }
+     else if (!bSkipPhysics && (GetGasPedal() == 0.0f || GetStatus() == STATUS_WRECKED) &&
++             !mc_samp_extra_frame() &&
+              CMaths::Abs(m_vecMoveSpeed.x) < 0.005f && CMaths::Abs(m_vecMoveSpeed.y) < 0.005f &&
+              CMaths::Abs(m_vecMoveSpeed.z) < 0.005f &&
+              !(GetDamageImpulseMagnitude() > 0.0f && GetDamageEntity() == FindPlayerPed(-1)))
+@@ -2396,6 +2397,7 @@
  
  int32 CBike::ProcessEntityCollision(CEntity *pEntity, CColPoint *aColPoints)
  {
@@ -8,7 +16,7 @@
      if (GetStatus() != STATUS_SIMPLE)
          m_nVehicleFlags.bVehicleColProcessed = true;
  
-@@ -3141,6 +3142,7 @@
+@@ -3141,6 +3143,7 @@
                                tBikeHandlingData *pBikeHandData, int16 nFlags)
  {
      bool bIsPlayer = pPed->IsPlayer();

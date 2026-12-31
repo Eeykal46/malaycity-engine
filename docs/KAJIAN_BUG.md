@@ -71,12 +71,13 @@ fail tu tak masuk repo); CI guna angka ujian. Setiap nilai mesti dalam lingkunga
 
 **Memang sama:** jalan, lari, lompat, jatuh dari 20 m (masa, laju, nyawa), Deagle, Uzi, M4, shotgun, kereta, motor dan basikal (0 - 12 saat, luncur, brek, selekoh), masa kereta terbakar sampai meletup.
 
-**Dibaiki** (pintu #186 - #192, semua platform):
+**Dibaiki** (pintu #186 - #193, semua platform):
 
 | Perkara | Dulu 30 / 60 / 90 / 120 | Sekarang |
 |---|---|---|
 | Helikopter, saat dari enjin hidup sampai naik | 4.33 / 1.88 / 1.06 / 0.64 | 1.83 / 1.88 / 1.89 / 1.90 |
 | Helikopter, darjah pusing dalam 2 s | 148 / 158 / 161 / 164 | 148 / 149 / 148 / 149 |
+| Motor dan basikal diletak 2 m di atas jalan (`SetVehiclePos` dengan pemandu, `CreateVehicle`), m jatuh | 2.3 / 2.3 / **0 / 0** (terapung) | 2.3 di semua |
 | Bot (Speeder), m/s selepas 20 s | 83 / 84 / 40 / 51 | 83 / 78 / 78 / 78 |
 | Bot, darjah pusing dalam 2 s | 122 / 128 / 140 / 163 | 122 / 114 / 109 / 107 |
 | Enjin rosak, nyawa hilang dalam 3 s | 2 setiap frame (dari kod: 180 pada 30 FPS, 360 pada 60) | 180 di semua |
@@ -88,6 +89,7 @@ Angka bot datang dari badan kotak ujian, bukan model sebenar: yang dibandingkan 
 - **Minigun: 90 / 120 / 135 / 144 peluru dalam 6 s.** Satu gelung tembakannya 1/30 s, dan GTA membundarkannya ke frame penuh. SA-MP PC pun ikut FPS, malah lebih (catatan `sa_modern`: 60 sesaat pada 60 FPS, lebih kurang 70 pada 140).
 - Kapal terbang: 0.8 m beza ketinggian antara 60 dan 120 FPS selepas 6 s (sayap dikira selepas graviti satu frame ditambah).
 - Brek bot: pedal bergerak 0.1 setiap frame, dan GTA melepaskan pedal bawah 0.05. Kalau langkahnya dikecilkan, pada 90 dan 120 FPS bot tak boleh brek langsung. Bezanya 6% selepas 3 s.
+- Kenderaan **kosong** yang dah berhenti, kemudian dipindah ke udara dengan `SetVehiclePos`, kekal di udara pada semua FPS. SA-MP PC pun begitu ("Known Bug" dalam dokumen `SetVehiclePos` open.mp).
 - Habuk dan lumpur dari tayar: 3 zarah setiap frame, jadi lebih tebal pada FPS tinggi. Rupa sahaja.
 
 ## E. Belum pasti
