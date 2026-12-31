@@ -83,9 +83,15 @@ $('tds').addEventListener('pointermove', hover);
 $('tds').addEventListener('pointerup', hover);
 $('tds').addEventListener('pointerleave', function (e) { if (S.tds && !(e.buttons & 1)) P.send('td_touch', 3, 0, 0); });
 
+var listed = false;
 MC.changed = function () {   // panel dibuka atau ditutup
+  var list = !!S.sb;
   needPointer();
-  if (!S.sb) takeKeys(false);
+  if (!list) takeKeys(false);
+  if (list === listed) return;
+  listed = list;
+  look.toggle('list', list);   // senarai pemain menutup chat, kill feed dan HUD GTA, macam SA-MP PC
+  P.send('hotkey', 'list', list ? 1 : 0);
 };
 
 /* ---------- selepas setiap event dari game ---------- */

@@ -825,6 +825,14 @@ def pc_way(data):
     after = game.picture("94_f10_let_go")
     for what, part in (("radar", radar), ("chat", chat)):
         check(difference(clean, after, part) > 4, f"F10 held: no {what}", f"{difference(clean, after, part):.1f}")
+    press("tab")
+    time.sleep(1)
+    game.picture("94_player_list", 900)
+    press("tab")
+    time.sleep(1)
+    again = game.picture("94_list_closed")
+    check(difference(after, again, radar) < 8 and difference(after, again, chat) < 8, "TAB twice: the player list is gone, radar and chat are back",
+          f"{difference(after, again, radar):.1f} {difference(after, again, chat):.1f}")
     check(logged("f9", "F9: kill feed off") and logged("f9", "F9: kill feed on"), "F9 switches the kill feed")
     check(logged("f4", "F4: class selection after the next death"), "F4")
     screens = data / "SAMP" / "screens"

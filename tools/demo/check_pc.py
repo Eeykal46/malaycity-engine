@@ -207,13 +207,16 @@ async def game(browser, out):
     await p.recv([["players", states.PLAYERS]])
     check("TAB opens the player list with the server's name", await p.js("document.querySelector('#sb .gat').textContent") == states.PLAYERS["srv"])
     sent = [s[0] for s in await p.sent()]
-    check("and asks the game for the players", sent.count("sb_open") == 1 and "sb_close" not in sent, sent)
+    check("and asks the game for the players, and to hide radar and money", sent.count("sb_open") == 1 and "sb_close" not in sent and "hotkey" in sent, sent)
     owners = "[__modal, __keys, __pointer, JSON.stringify(__hots)]"
     now = await p.js(owners)
     check("the mouse belongs to the list, the keyboard to the game: the player can walk on", now == [0, 0, 1, "[[0,0,1,1]]"], now)
+    chat = "[getComputedStyle(document.getElementById('ch')).visibility, getComputedStyle(document.getElementById('kf')).visibility]"
+    check("chat and kill feed are out of the way, like SA-MP PC", await p.js(chat) == ["hidden", "hidden"])
     await p.js("MC.key('players')")
-    sent = [s[0] for s in await p.sent()]
-    check("TAB again closes it", sent.count("sb_close") == 1 and "sb_open" not in sent, sent)
+    sent = await p.sent()
+    check("TAB again closes it", [s[0] for s in sent].count("sb_close") == 1 and not [s for s in sent if s[0] == "sb_open"], sent)
+    check("they are back, and so is the display of the game", await p.js(chat) == ["visible", "visible"] and ["hotkey", ["list", 0]] in sent, sent)
     now = await p.js(owners)
     check("and the mouse turns the camera again", now[:3] == [0, 0, 0] and now[3] != "[[0,0,1,1]]", now)
     for leave in ("Tab", "Escape"):

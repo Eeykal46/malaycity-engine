@@ -25,7 +25,7 @@ enum Chat  // susunan F7 R5: biasa, tanpa garis tepi, tersembunyi (HUD GTA pun h
     ChatNormal
 };
 int ChatMode = ChatNormal;
-bool KillFeed = true, Clean;
+bool KillFeed = true, Clean, PlayerList;
 
 struct ClassKey
 {
@@ -49,7 +49,7 @@ void send_number(const char *event, int value)
 
 void show()
 {
-    game::hud_off(ChatMode == ChatHidden || Clean);
+    game::hud_off(ChatMode == ChatHidden || Clean || PlayerList);
 }
 
 void next_chat_mode()
@@ -94,6 +94,11 @@ bool hotkey(const char *name, bool down)
         return class_key(Spawn, down);
     if (!strcmp(name, "f10"))
         clean_screen(down);
+    else if (!strcmp(name, "list"))
+    {
+        PlayerList = down;
+        show();
+    }
     else if (!down)
         return false;
     else if (!strcmp(name, "f4"))
@@ -135,6 +140,8 @@ void hotkeys_process()
 
 void hotkeys_resend_ui()
 {
+    if (PlayerList)  // halaman baru: senarainya tertutup
+        hotkey("list", false);
     if (ChatMode != ChatNormal)
         send_number("chat_mode", ChatMode);
     if (!KillFeed)

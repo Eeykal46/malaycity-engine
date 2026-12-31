@@ -162,6 +162,17 @@ void f_keys()
     mc_ui_receive("hotkey", "[\"f7\",0]");
     frame(16);
     check("its release does nothing", logged("UI chat_mode") == 1);
+    clear();
+    mc_ui_receive("hotkey", "[\"list\",1]");
+    frame(16);
+    check("the player list is open: the HUD is hidden", logged("FAKE hud_off 1") == 1);
+    mc_ui_receive("hotkey", "[\"list\",0]");
+    frame(16);
+    check("closed: it is back", logged("FAKE hud_off 0") == 1);
+    mc_ui_receive("hotkey", "[\"list\",1]");
+    mc_ui_receive("ready", "[]");
+    frame(16);
+    check("the page was loaded again with the list open: back too", logged("FAKE hud_off 0") == 2);
     mc_samp_key("f9", 1);
     mc_samp_key("f9", 0);
     check("F9: kill feed off", logged("UI kf_on 0") == 1);

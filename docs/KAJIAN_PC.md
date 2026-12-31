@@ -48,7 +48,7 @@ Rujukan tingkah laku asal: `sa-engine/samp-rs` (`ui-rendering.md`, `ui-chat-audi
 | T buka chat; ESC tutup (tak buka menu jeda) | ada | sama (P3) | siap |
 | ` dan F6 buka chat, F6 tutup; teks yang belum dihantar kekal dalam kotak | ada | sama (P4) | siap |
 | Sejarah chat atas / bawah, PageUp / PageDown (kotak tertutup pun), CTRL+C / V | ada | sama (P3, P4) | siap |
-| TAB senarai pemain: tetikus milik senarai, pemain masih boleh berjalan; klik nama = `OnPlayerClickPlayer` | ada (klik dua kali) | sama, klik dua kali (P4); telefon: ketik sekali | siap |
+| TAB senarai pemain: tetikus milik senarai, pemain masih boleh berjalan; klik nama = `OnPlayerClickPlayer` | ada (klik dua kali) | sama, klik dua kali; chat, kill feed dan HUD hilang di belakangnya (P4). Telefon: ketik sekali | siap |
 | F4 pilih kelas, F7 mod chat, F8 gambar, F9 kill feed, F10 sorok semua | ada | sama (P4, `source/samp/core/hotkeys.cpp`, `platform/pc/cpp/mc_pc_picture.cpp`) | siap |
 | F1 bantuan, F5 statistik (ditahan) | ada | **tunggu dia pilih demo** | P4 |
 | Pilih kelas: kiri / kanan + SHIFT; G penumpang | ada | sama (P4; G siap P2) | siap |

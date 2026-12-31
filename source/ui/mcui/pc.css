@@ -74,3 +74,4 @@ html.pc body.chn #ch,html.pc body.chn #ch *{text-shadow:none!important}
 html.pc body.ch0 #ch{display:none!important}
 html.pc body.kf0 #kf{display:none!important}
 html.pc body.clean{opacity:0}
+html.pc body.list #ch,html.pc body.list #kf{visibility:hidden}
