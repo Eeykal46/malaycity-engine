@@ -125,7 +125,7 @@ public final class Microphone {
             record = new AudioRecord(MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
                     Math.max(least, rate * 2 / 5));  // 200 ms: telefon perlahan
             if (record.getState() == AudioRecord.STATE_INITIALIZED) {
-                if (device != null) record.setPreferredDevice(device);
+                if (device != null && Build.VERSION.SDK_INT >= 23) record.setPreferredDevice(device);
                 record.startRecording();
                 if (record.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) return record;
             }
