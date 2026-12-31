@@ -236,6 +236,8 @@ PC; log tu tak cukup untuk tahu paket siapa yang tersekat, log baru cukup.
 | J54 | Mati di server yang tak pernah jawab pilihan kelas | terus spawn semula | pilih kelas dulu (skrip server yang spawn), macam PC |
 | J55 | `SetWorldTime`, `GameText` kosong | minit jadi 00; teks di skrin terpadam | minit kekal; diabaikan |
 | J56 | **Naik sebagai penumpang** (iPhone, Android) | panel "Driver seat / Passenger seat" yang tiada dalam SA-MP | satu butang bulat ikon kerusi sebelah butang kereta GTA (pilihan user nombor 2, 31 Dis); PC kekunci G. Pemandu = butang kereta GTA / F |
+| J57 | **Dialog: tab dan ruang berganda** (semua platform) | tab = jarak tetap, ruang berganda jadi satu: lajur yang skrip susun dengan `\t` atau ruang lari | tab = titik henti setiap 8 huruf dan ruang kekal, macam PC |
+| J58 | Menu server (`ShowMenuForPlayer`) dengan gamepad | sentuhan sahaja | anak panah / kayu kiri, A = pilih, Y = keluar, dengan bunyi menu GTA; PC: W S / anak panah, SPACE, F / ENTER |
 
 Disemak dan **betul**: 48 fungsi server yang `mc_test.pwn` tak panggil, dijalankan atas server open.mp sebenar (RPC sampai + kesan betul dalam log);
 `DisableRemoteVehicleCollisions` atas fizik kereta GTA sebenar.

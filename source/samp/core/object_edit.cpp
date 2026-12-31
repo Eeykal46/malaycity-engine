@@ -82,9 +82,18 @@ struct Drag
 struct Finger
 {
     bool down = false, taken = false, tap = false;
+    bool mouse = false;  // tetikus: klik ikut tempat ia dilepaskan, berapa lama pun
     float x = 0.0f, y = 0.0f, start_x = 0.0f, start_y = 0.0f;
     uint32_t since = 0;
 } Fingers[EditFingers];
+constexpr int MouseFinger = EditFingers - 1;  // slot yang sama dengan lapisan pilih TextDraw: satu tetikus
+struct
+{
+    bool there;
+    float x, y;
+} Mouse;
+int HoverAxis = -1;
+bool Hovering;  // Picked ikut penunjuk tetikus
 
 bool Selecting;
 uint16_t Picked = NoObject;
@@ -93,6 +102,7 @@ uint32_t PickedUntil;  // 0 = selagi jari di atasnya
 GizmoAtlas Atlas;
 GizmoLayout Layout;
 uint32_t LayoutAt;
+bool HandlesLogged;  // sekali setiap kali editor dibuka
 
 // kemas kini yang kita hantar, untuk kenal gema server (RPC 45 / 46)
 struct Sent
@@ -304,6 +314,7 @@ void open_editor(Target t)
     Dirty = false;
     LastSend = 0;
     Layout.valid = false;
+    HandlesLogged = false;
     send_ui();
 }
 
@@ -432,6 +443,13 @@ void update_layout(float screen_h)
         ok[i] = screen_point(centre, axis[i], AxisStep, tip[i]);
     Layout = gizmo_layout(middle, tip, ok, AxisStep, radius, screen_h);
     LayoutAt = now_ms();
+    if (HandlesLogged || !Layout.valid)
+        return;
+    HandlesLogged = true;
+    if (log_ok(EditLogs, "EditObject"))
+        mc_samp_log("object editor: centre (%.0f, %.0f), handles X (%.0f, %.0f) Y (%.0f, %.0f) Z (%.0f, %.0f) on the screen", (double)middle[0],
+                    (double)middle[1], (double)Layout.handle[0][0], (double)Layout.handle[0][1], (double)Layout.handle[1][0],
+                    (double)Layout.handle[1][1], (double)Layout.handle[2][0], (double)Layout.handle[2][1]);
 }
 
 // Kotak objek di skrin (kiri, atas, kanan, bawah), dihad pada skrin. false = tak nampak.
@@ -661,6 +679,11 @@ void finger_move(int index, Finger &f, uint32_t now)
     }
     if (!f.tap)
         return;
+    if (f.mouse)
+    {
+        Picked = object_at(f.x, f.y);
+        return;
+    }
     float sw = 0.0f, sh = 0.0f;
     game::screen_size(sw, sh);
     const float slop = TapSlop * sh / GizmoDemoHeight;
@@ -670,6 +693,29 @@ void finger_move(int index, Finger &f, uint32_t now)
         if (PickedUntil == 0)
             Picked = NoObject;
     }
+}
+
+// Tetikus tanpa butang ditekan: apa di bawah penunjuk
+void mouse_over()
+{
+    HoverAxis = -1;
+    if (Fingers[MouseFinger].down)
+        return;
+    if (Mouse.there && Editing != Target::None && Held.finger < 0 && Layout.valid)
+        HoverAxis = gizmo_handle_at(Layout, Mouse.x, Mouse.y);
+    const uint16_t before = Picked;
+    if (Mouse.there && Selecting)
+    {
+        Picked = object_at(Mouse.x, Mouse.y);
+        if (Picked != before && Picked != NoObject && log_ok(SelectLogs, "SelectObject"))
+            mc_samp_log("SelectObject: object %u under the pointer", (unsigned)Picked);
+    }
+    else if (Hovering)
+        Picked = NoObject;
+    else
+        return;
+    Hovering = Mouse.there && Selecting;
+    PickedUntil = 0;
 }
 
 void finger_up(int index, Finger &f, uint32_t now)
@@ -750,6 +796,7 @@ void object_edit_process()
         send_object(ResponseUpdate);
     if (Picked != NoObject && PickedUntil != 0 && (int32_t)(now - PickedUntil) >= 0)
         Picked = NoObject;
+    mouse_over();
     game::object_edit_controls(object_editing() || Selecting);
 }
 
@@ -826,6 +873,19 @@ bool object_edit_touch(int finger, bool down, float x, float y)
     return f.taken;
 }
 
+void object_edit_pointer(float x, float y, bool held)
+{
+    Mouse = {x >= 0.0f, x, y};
+    Finger &f = Fingers[MouseFinger];
+    if (!Mouse.there)
+        f.tap = false;  // SPACE ditekan di tengah klik: bukan pilihan
+    if (!held && !f.down)
+        return;
+    const bool pressed = !f.down;
+    object_edit_touch(MouseFinger, held, x, y);
+    f.mouse = held && (f.mouse || pressed);
+}
+
 bool object_edit_draw(GizmoDraw &out)
 {
     if (Editing == Target::None && Picked == NoObject)
@@ -836,7 +896,7 @@ bool object_edit_draw(GizmoDraw &out)
         return false;
     const size_t before = out.size();
     update_layout(sh);
-    gizmo_draw(Atlas, Layout, Mode, Held.axis, out);
+    gizmo_draw(Atlas, Layout, Mode, Held.axis >= 0 ? Held.axis : HoverAxis, out);
     float rect[4];
     if (Selecting && Picked != NoObject && screen_rect(Picked, sw, sh, rect))
         gizmo_brackets(Atlas, rect, out);

@@ -259,6 +259,11 @@ def ui(event, args):
     return pack("BBH", 3, event, len(args)) + args
 
 
+def pc(choice, x=1266.0, y=585.0):
+    """Kekunci + tetikus PC (pc_input dalam fuzz_check.cpp)."""
+    return pack("BBH2f", 4, 0x40 | choice, 8, x, y)
+
+
 OBJECT = pack("Hi", 7, 19341) + POS + ZERO + pack("fBHH", 200.0, 0, 0xFFFF, 0xFFFF) + b"\x01" + b"\x01" + MATERIAL
 WORLD = (rpc(44, OBJECT) + rpc(164, vehicle(3, 411)) + rpc(164, vehicle(6, 435)) + rpc(95, RPCS[95]) +
          rpc(134, RPCS[134]) + rpc(61, RPCS[61]) + rpc(108, RPCS[108]) + rpc(36, RPCS[36]) + rpc(171, RPCS[171]) +
@@ -306,6 +311,17 @@ def main(folder):
                       ui(24, b"[5]") + frame() + rpc(76, menu(6, 1)) + rpc(77, b"\x06") + rpc(77, b"\x05") + frame() + rpc(76, menu(5, 1)) +
                       rpc(78, b"\x06") + frame() + rpc(76, menu(7, 2, 0, [b"R" * 32] * 13)) + rpc(77, b"\x07") + ui(23, b"[7,0]") + ui(0, b"[]") +
                       frame() + ui(24, b"[7]") + frame())
+    # kekunci PC: F4 (kelas), F7, F9, F10, anak panah + SHIFT semasa pilih kelas, kekunci voice, X; halaman hantar yang sama
+    keys = b"".join(pc(k | 8) + frame() + pc(k) + frame() for k in range(8))
+    files["pc_keys"] = WORLD + keys + ui(26, b"[66,1]") + ui(26, b"[66,0]") + pc(0x20 | 8) + frame() + pc(0x20) + pc(0x30) + pc(0x32) + frame(80)
+    files["pc_keys_page"] = WORLD + b"".join(ui(25, b'["%s",%d]' % (k, d)) + frame() for k in (b"f4", b"f7", b"f9", b"f10", b"?") for d in (1, 0))
+    files["pc_leave"] = pc(0x31) + frame(80) + keys
+    files["pc_menu"] = (WORLD + rpc(77, b"\x05") + frame() + ui(27, b"[5,0]") + ui(27, b"[5,99]") + ui(27, b"[9,1]") + frame(20) +
+                        rpc(76, menu(7, 2, 0, [b"R" * 32] * 13)) + rpc(77, b"\x07") + ui(27, b"[7,2]") + frame(20))
+    files["pc_pointer"] = (WORLD + rpc(27, RPCS[27]) + b"".join(pc(0x10 | d, x, y) + frame() for x, y, d in (
+        (845.0, 429.0, 0), (845.0, 429.0, 8), (845.0, 429.0, 0), (300.0, 600.0, 8), (300.0, 600.0, 0), (-1.0, -1.0, 0))) +
+        rpc(117, RPCS[117]) + b"".join(pc(0x10 | d, x, y) + frame() for x, y, d in (
+            (994.0, 429.0, 0), (994.0, 429.0, 8), (1100.0, 430.0, 8), (float("nan"), 1e30, 8), (-1.0, -1.0, 0))) + frame(20))
     # sudut yang bukan-bukan dari server: pemain sendiri, kenderaan, aktor, pemain lain
     files["angles"] = WORLD + b"".join(
         rpc(19, pack("f", turn)) + rpc(160, pack("Hf", 3, turn)) + rpc(175, pack("Hf", 5, turn)) + frame(3) +

@@ -55,10 +55,11 @@ Butiran sebelum / selepas: `docs/SAMP_TERTINGGAL.md` J44 - J55.
 |---|---|
 | T, t, \` | buka chat (bukan masa dialog atau menu jeda terbuka) |
 | F6 (lepas) | buka / tutup chat |
+| Chat ditutup tanpa dihantar | teks yang ditaip **kekal** dalam kotak sampai kali seterusnya |
 | ESC | tutup yang teratas: chat, senarai pemain, dialog (butang kanan), editor objek, pilih objek, pilih TextDraw. Menu jeda tak keluar masa salah satu terbuka |
 | ENTER | dialog: butang kiri |
 | TAB (lepas) | buka / tutup senarai pemain (bukan masa menu server TextDraw terbuka) |
-| PAGE UP / PAGE DOWN (lepas) | tatal chat, walaupun kotak taip tertutup |
+| PAGE UP / PAGE DOWN (lepas) | tatal chat, walaupun kotak taip tertutup; log kekal di situ sampai ditatal ke bawah atau ayat dihantar |
 | Roda tetikus | tatal chat semasa kotak taip terbuka |
 | Anak panah atas / bawah | teks lama dalam kotak taip |
 | Klik luar kotak | tutup chat / senarai pemain |
@@ -68,10 +69,12 @@ Butiran sebelum / selepas: `docs/SAMP_TERTINGGAL.md` J44 - J55.
 | F7 (lepas) | tukar mod chat: biasa, tanpa garis tepi, tersembunyi. Tersembunyi = **HUD GTA hilang juga** |
 | F8 (lepas) | gambar `screens\sa-mp-000.png` ... 999, baris chat "Screenshot Taken - sa-mp-000.png" |
 | F9 (lepas) | kill feed hidup / mati |
-| F10 (tahan) | HUD hilang, statistik rangkaian server |
+| F10 (tahan) | HUD hilang. Statistik server yang sepatutnya keluar di situ **kosong dalam 0.3.7-R5**: fungsinya ada tapi tak melukis apa-apa |
 | ALT + ENTER | tetingkap / skrin penuh |
 | Pilih kelas | 2 saat pertama diabaikan; SHIFT = spawn (bukan semasa menaip); anak panah kiri / kanan, 250 ms sekali (bunyi 1053 / 1052) |
-| Menu server | anak panah GTA; kekunci pecut (RPC 132) = pilih, kekunci naik kenderaan (RPC 140) = keluar |
+| Menu server | anak panah GTA (diulang setiap 0.15 saat); kekunci pecut (SPACE, dalam kereta W; RPC 132) = pilih, kekunci naik kenderaan (F / ENTER; RPC 140) = keluar |
+| Pilih objek / editor objek | klik dikira bila butang tetikus **dilepaskan**; SPACE ditahan = pusing kamera; penunjuk di atas pemegang atau objek menandakannya |
+| Tab dan ruang dalam dialog | tab = titik henti setiap 8 huruf dari awal baris, ruang berganda kekal (skrip menyusun lajur begitu) |
 | Peta menu jeda | klik kanan pada penanda = RPC 119 (`OnPlayerClickMap`) |
 | Klik dua kali nama dalam senarai | RPC 23, senarai ditutup |
 | Tetingkap hilang fokus | chat dan senarai pemain ditutup |

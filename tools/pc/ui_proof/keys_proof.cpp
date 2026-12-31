@@ -110,6 +110,32 @@ extern "C" int mc_samp_active(void)
     return 1;
 }
 
+extern "C" int mc_samp_key(const char *name, int down)
+{
+    say("SA-MP KEY %s %s", name, down ? "down" : "up");
+    return 0;
+}
+
+extern "C" void mc_samp_voice_key(int code, int down)
+{
+    if (code == 'B' || code == 'Z')
+        say("VOICE KEY %c %s", code, down ? "down" : "up");
+}
+
+extern "C" void mc_samp_note(const char *text, const char *more)
+{
+    say("NOTE %s | %s", text, more ? more : "");
+}
+
+extern "C" int mc_samp_platform_data_path(const char *relative, char *out, size_t size)
+{
+    std::string path = Browser + "/" + relative;
+    for (size_t i = Browser.size() + 1; i < path.size(); ++i)
+        if (path[i] == '/')
+            CreateDirectoryA(path.substr(0, i).c_str(), nullptr);
+    return snprintf(out, size, "%s", path.c_str()) < (int)size;
+}
+
 extern "C" int mc_samp_panel_open(void)
 {
     return PanelOpen;
@@ -196,6 +222,7 @@ int main(int argc, char **argv)
         glClearColor(.2f, .35f, .3f, 1);
         glClear(GL_COLOR_BUFFER_BIT);
         mc_pc_ui_draw(width, height);
+        mc_pc_picture_frame(width, height);
         SDL_GL_SwapWindow(Window);
         SDL_Delay((Uint32)frame);
     }

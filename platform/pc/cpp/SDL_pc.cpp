@@ -87,6 +87,7 @@ static void McMakeCurrent()
 static void McPresent()
 {
     mc_pc_ui_draw(windowSize[0], windowSize[1]);
+    mc_pc_picture_frame(windowSize[0], windowSize[1]);
     SDL_GL_SwapWindow(Window);
     mc_pc_frame();
 }
@@ -134,6 +135,7 @@ static int SDLCALL WindowEvents(void *, SDL_Event *event)
     if (event->type == SDL_QUIT)  // butang X, ALT+F4: macam /q. Thread lukisan masih hidup, jadi jangan musnahkan tetingkap dengan SDL_Quit
     {
         mc_log("the window was closed: exit");
+        mc_samp_leave();
         mc_pc_exit(0);
     }
     if (event->type != SDL_WINDOWEVENT)

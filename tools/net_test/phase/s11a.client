@@ -18,7 +18,7 @@ line:GameText: style 3, 2000 ms: "Press (FIRE) to shoot" (cleaned like the old c
 line:FAKE game_text style 3, 2000 ms: Press (FIRE) to shoot
 line:GameText: style 4, 2000 ms: "odd tilde ~r~red  end" (cleaned like the old client)
 line:GameText: style 5, 2000 ms: "trailing spaces" (cleaned like the old client)
-line:GameText ignored: text 201 chars (more than 200, like SA-MP)
+line:GameText ignored: text 201 chars (SA-MP shows 1 to 200)
 line:GameText ignored: style 9 (GTA has styles 0-7)
 line:SetPlayerTime: 22:30 (held, clock off)
 line:FAKE world_time 22:30

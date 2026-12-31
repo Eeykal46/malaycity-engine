@@ -19,7 +19,7 @@ import states  # noqa: E402
 
 NATIVE = """window.__sent = []; window.__modal = 0; window.__pointer = 0; window.__keys = 0; window.__hots = [];
 window.mcNative = {send: (e, j) => __sent.push([e, JSON.parse(j || '[]')]), setModal: b => { __modal = b ? 1 : 0 }, setHot() {}, setHots: t => { __hots = JSON.parse(t) },
-  showIme() {}, takeKeys: on => { __keys = on }, setPointer: b => { __pointer = b ? 1 : 0 }};"""
+  showIme() {}, takeKeys: on => { __keys = on }, setPointer: n => { __pointer = +n || 0 }};"""
 failed = 0
 
 
@@ -95,10 +95,83 @@ async def game(browser, out):
     check("ESC closes the chat box without sending", "chat_close" in sent and "chat_send" not in sent, sent)
     await closed("after ESC")
     check("ESC with nothing open belongs to the game", await p.js("MC.back()") is False)
+    box = "[document.getElementById('cbIn').value, MC.page.S.cb, __modal]"
+    await p.js("MC.key('chat', 'f6')")
+    now = await p.js(box)
+    check("F6 opens the box, and what was not sent is still in it", now == ["/me waves", True, 1], now)
+    await p.press("F6")
+    check("F6 closes it", await p.js("!MC.page.S.cb && !__modal"))
+    await p.js("MC.key('chat', '`')")
+    await p.js("MC.type('\\b\\bXY')")
+    now = await p.js(box)
+    check("letters typed at once continue that text", now[0] == "/me wavXY", now)
+    await p.js("MC.away()")
+    check("ALT+TAB closes it", await p.js("!MC.page.S.cb && !__modal"))
+    await p.js("MC.key('chat', 't')")
+    await p.page.keyboard.press("Control+A")
+    await p.press("Backspace", "Enter")
+    await p.sent()
+    await p.js("MC.key('chat', 't')")
+    check("deleted text does not come back", (await p.js(box))[0] == "")
+    for name, wanted in (("F4", "f4"), ("F7", "f7"), ("F9", "f9"), ("F10", "f10")):
+        await p.press(name)
+        sent = await p.sent("hotkey")
+        check(f"{name} in the chat box goes to the game", sent == [["hotkey", [wanted, 1]]] + ([["hotkey", ["f10", 0]]] if name == "F10" else []), sent)
+    await p.press("F8")
+    check("F8 in the chat box takes a picture", len(await p.sent("picture")) == 1)
+    await p.press("b")
+    check("B is a letter while typing, not a voice key", not await p.sent("vkey") and (await p.js(box))[0] == "b")
+    await p.press("Backspace", "Escape")
+
+    # log chat tanpa kotak taip
+    await p.recv(states.chat() + states.chat())
+    top = "document.getElementById('ch').scrollTop"
+    end = await p.js(top)
+    await p.js("MC.key('older')")
+    await p.page.wait_for_timeout(60)
+    up = await p.js(top)
+    check("PAGE UP reads older lines without the box", 0 <= up < end and await p.js("document.getElementById('ch').classList.contains('up')"), (up, end))
+    await p.recv(states.chat(1))
+    check("a new line does not throw the reader back", await p.js(top) == up)
+    for _ in range(4):
+        await p.js("MC.key('newer')")
+    await p.page.wait_for_timeout(60)
+    check("PAGE DOWN back to the newest", await p.js("(c => c.scrollTop + c.clientHeight >= c.scrollHeight - 2 && !c.classList.contains('up'))(document.getElementById('ch'))"))
+    await p.recv(states.chat(1))
+    check("and it follows the new lines again", await p.js("(c => c.scrollTop + c.clientHeight >= c.scrollHeight - 2)(document.getElementById('ch'))"))
+    rows = await p.js("(c => { const b = c.getBoundingClientRect(), l = c.lastElementChild.getBoundingClientRect(); return [Math.round(b.bottom - l.bottom), c.clientHeight, c.scrollHeight > c.clientHeight] })(document.getElementById('ch'))")
+    check("the newest line sits on the last row", rows[0] == 0, rows)
+
+    # F7, F9, F10
+    shown = "['#ch', '#kf'].map(s => getComputedStyle(document.querySelector(s)).display !== 'none')"
+    outline = "getComputedStyle(document.querySelector('#ch .l')).textShadow !== 'none'"
+    now = [await p.js(shown), await p.js(outline)]
+    await p.recv([["chat_mode", 1]])
+    now.append([await p.js(shown), await p.js(outline)])
+    await p.recv([["chat_mode", 0]])
+    now.append(await p.js(shown))
+    await p.recv([["chat_mode", 2], ["kf_on", 0]])
+    now.append([await p.js(shown), await p.js(outline)])
+    await p.recv([["kf_on", 1], ["clean", 1]])
+    now.append([await p.js(shown), await p.js("getComputedStyle(document.body).opacity")])
+    await p.recv([["clean", 0]])
+    now.append(await p.js("getComputedStyle(document.body).opacity"))
+    wanted = [[True, True], True, [[True, True], False], [False, True], [[True, False], True], [[True, True], "0"], "1"]
+    check("F7: normal, no outline, hidden; F9: kill feed; F10: everything", now == wanted, now)
+
+    # voice
+    await p.recv([["mic", {"st": 1, "t": 0}]])
+    check("the island says that the microphone is on", "Talking" in await p.js("document.getElementById('isl').textContent"))
+    await p.recv([["mic", {"st": 0, "t": 0}]])
+    check("and stops", await p.js("document.getElementById('isl').classList.contains('hide')"))
 
     # huruf yang ditaip sebelum kotak sempat memegang papan kekunci (mc_pc_ui.cpp menyimpannya)
+    async def empty_box():
+        await p.page.keyboard.press("Control+A")
+        await p.press("Backspace", "Escape")
+
     async def early(text, in_the_box=""):
-        opened = await p.js("MC.key('chat')")
+        opened = await p.js("MC.key('chat', 't')")
         await p.page.wait_for_timeout(100)
         await p.page.keyboard.type(in_the_box)
         await p.page.evaluate("t => MC.type(t)", text)
@@ -107,7 +180,7 @@ async def game(browser, out):
     check("T says that the box is open", await early("he", "llo") is True)
     value = await p.js("[document.getElementById('cbIn').value, document.getElementById('cbIn').selectionStart, document.getElementById('cbCnt').textContent]")
     check("early letters come before the ones typed in the box", value == ["hello", 5, "5/128"], value)
-    await p.press("Escape")
+    await empty_box()
     await p.sent()
     await early('/pm 3 "quo\\te" helo\blo\n')
     sent = await p.sent("chat_send")
@@ -116,12 +189,14 @@ async def game(browser, out):
     await early("oops\x1b")
     sent = [s[0] for s in await p.sent()]
     check("early ESC closes the box without sending", "chat_close" in sent and "chat_send" not in sent and not await p.js("MC.page.S.cb"), sent)
-    await p.js("MC.key('chat')")
+    await p.js("MC.key('chat', 't')")
+    await empty_box()
+    await p.js("MC.key('chat', 't')")
     repeats = "[1, 2, 3].map(() => !document.getElementById('cbIn').dispatchEvent(new KeyboardEvent('keydown', {key: 't', repeat: true, bubbles: true, cancelable: true})))"
     check("T still held: its repeats are no letters", await p.js(repeats) == [True] * 3)
     await p.page.keyboard.type("a")
     check("until another key is pressed", await p.js(repeats) == [False] * 3)
-    await p.press("Escape")
+    await empty_box()
     await p.recv([["dlg", states.RULES]])
     check("a dialog is open: T says no", await p.js("MC.key('chat')") is False)
     await p.press("Enter")
@@ -153,16 +228,21 @@ async def game(browser, out):
     await p.js("MC.key('players')")
     await p.page.click("#sbSearch")
     await p.page.click("#sbList .row")
+    marked = await p.js("[...document.querySelectorAll('#sbList .row.mark')].map(r => +r.dataset.id)")
+    check("one click marks a name", not await p.sent("sb_click") and marked == [states.PLAYERS["p"][0][0]] and await p.js("MC.page.S.sb"), marked)
+    await p.page.wait_for_timeout(600)
+    await p.page.dblclick("#sbList .row")
     sent = await p.sent("sb_click")
-    check("a click on a name", sent == [["sb_click", [states.PLAYERS["p"][0][0]]]], sent)
+    check("two clicks choose it", sent == [["sb_click", [states.PLAYERS["p"][0][0]]]], sent)
     await p.page.wait_for_timeout(200)
     await p.js("MC.key('players')")
     spot = await p.js("(r => [r.x + 200, r.y + r.height / 2])(document.querySelectorAll('#sbList .row')[2].getBoundingClientRect())")
     await p.page.mouse.move(*spot)
-    await p.page.mouse.down()
+    await p.page.mouse.click(*spot)
+    await p.page.mouse.down(click_count=2)
     fewer = {**states.PLAYERS, "p": [[*r[:4], r[4] + 9, *r[5:]] for r in states.PLAYERS["p"][1:]]}  # orang pertama keluar, semua ping bertukar
     await p.recv([["players", fewer]])
-    await p.page.mouse.up()
+    await p.page.mouse.up(click_count=2)
     sent = await p.sent("sb_click")
     check("the list changes while the button is down: still the name that was pressed", sent == [["sb_click", [states.PLAYERS["p"][2][0]]]], sent)
     rows = await p.js("[...document.querySelectorAll('#sbList .row')].map(r => [...r.children].map(c => c.textContent).join('|'))")
@@ -209,12 +289,52 @@ async def game(browser, out):
     await p.press("Escape")
 
     # penunjuk tetikus
-    for name, on, off in (("class selection", ["spawn", {"v": 1, "c": 1, "n": 3, "s": 0}], ["spawn", {"v": 0}]), ("a server menu", ["menu", states.MENU], ["menu_hide", None]),
-                          ("the object editor", ["oe", {"m": 1, "a": 1}], ["oe", 0])):
+    for name, on, off, why in (("class selection", ["spawn", {"v": 1, "c": 1, "n": 3, "s": 0}], ["spawn", {"v": 0}], 1),
+                               ("a server menu", ["menu", states.MENU], ["menu_hide", None], 2), ("the object editor", ["oe", {"m": 1, "a": 1}], ["oe", 0], 3),
+                               ("choosing an object", ["so", 1], ["so", 0], 3)):
         await p.recv([on])
         shown = await p.js("__pointer")
         await p.recv([off])
-        check(f"{name}: the mouse pointer is there, and gone afterwards", shown == 1 and await p.js("__pointer") == 0)
+        check(f"{name}: the mouse pointer is there, and gone afterwards", shown == why and await p.js("__pointer") == 0, shown)
+
+    # menu server: baris yang dipilih papan kekunci datang dari game
+    await p.recv([["menu", states.MENU], ["menu_sel", 2]])
+    mark = "[...document.querySelectorAll('#mnRows .r')].findIndex(r => r.classList.contains('on'))"
+    check("a menu row chosen with the arrows is marked", await p.js(mark) == 2)
+    await p.page.wait_for_timeout(350)
+    await p.sent()
+    await p.page.click("#mnRows .r >> nth=1")
+    sent = [s for s in await p.sent() if s[0].startswith("menu")]
+    check("a click marks another one and tells the game", await p.js(mark) == 1 and sent == [["menu_at", [states.MENU["id"], 1]]], sent)
+    await p.recv([["menu_hide", 1]])
+
+    # pilih TextDraw dengan tetikus
+    await p.recv([["tds", 1]])
+    await p.page.mouse.move(700, 500)
+    await p.page.wait_for_timeout(60)
+    sent = [s[1] for s in await p.sent("td_touch")]
+    check("TextDraw selection: the pointer marks without a click", sent and sent[-1][0] == 1 and abs(sent[-1][1] - 700 / 1351) < .002 and await p.js("__modal"), sent)
+    await p.page.mouse.down()
+    await p.page.mouse.up()
+    await p.page.wait_for_timeout(60)
+    sent = [s[1][0] for s in await p.sent("td_touch")]
+    check("a click, and it is still marked afterwards", sent == [0, 2, 1], sent)
+    await p.press("b")
+    sent = await p.sent("vkey")
+    check("voice keys work there", sent == [["vkey", [66, 1]], ["vkey", [66, 0]]], sent)
+    await p.press("t")
+    await p.page.keyboard.type("hi")
+    check("T opens the chat, without its own letter", await p.js(box) == ["hi", True, 1])
+    await p.press("Enter")
+    check("and the selection goes on", await p.js("MC.page.S.tds && !MC.page.S.cb && __modal === 1"))
+    await p.press("Tab")
+    check("TAB opens the list", await p.js("MC.page.S.sb"))
+    await p.press("Tab")
+    await p.sent()
+    await p.press("Escape")
+    check("ESC leaves the selection", len(await p.sent("td_cancel")) == 1)
+    await p.recv([["tds", 0]])
+    await closed("after the TextDraw selection")
     await p.recv([["spawn", {"v": 1, "c": 1, "n": 3, "s": 0}]])
     await p.sent()
     await p.page.click("#spw .spb >> nth=1")

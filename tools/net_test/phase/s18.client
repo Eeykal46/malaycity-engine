@@ -38,7 +38,8 @@ line:camera target: object|actor|, RPC 168 sent
 # S18b: kedai (baris 6 mati), 12 baris + EXIT, menu baca sahaja yang server tutup
 on:[TEST_S18]_step_8:=menurow:5@1
 on:[TEST_S18]_step_8:=menurow:2@2
-on:[TEST_S18]_step_9:=menuexit@2
+on:[TEST_S18]_step_9:=press:d@1
+on:[TEST_S18]_step_9:=press:x@2
 on:[TEST_S18]_step_10:=menurow:0@1
 line:InitMenu: menu|"Vehicle Shop", 2 columns, 6 rows
 line:UI menu {"id":|"t":"Vehicle Shop","two":1,"on":1,"h":["Vehicle","Price"],"r":[["Infernus","$95,000",1]
@@ -47,7 +48,8 @@ line:menu|row 5 ignored: it cannot be picked
 line:menu|: row 2 "Sultan" picked, RPC 132 sent
 line:InitMenu: menu|"Teleport", 1 column, 12 rows
 line:UI menu {"id":|"t":"Teleport","two":0,"on":1|["Blueberry","",1]]}
-line:menu|: exit, RPC 140 sent
+line:UI menu_sel 1
+line:menu|: exit with the keyboard or gamepad, RPC 140 sent
 line:InitMenu: menu|"Notice", 1 column, 2 rows, nothing can be picked
 line:UI menu {"id":|"t":"Notice","two":0,"on":0
 line:menu|row 0 ignored: it cannot be picked

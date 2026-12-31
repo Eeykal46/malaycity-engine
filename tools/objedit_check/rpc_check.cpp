@@ -135,6 +135,56 @@ mcsamp::ObjectState state(uint16_t id)
     mcsamp::object_state(id, s);
     return s;
 }
+// PC: tetikus dengan penunjuk (mc_samp_pointer). Penunjuk menandakan, butang dilepaskan memilih
+bool marked()  // kurungan dilukis
+{
+    mcsamp::GizmoDraw draw;
+    mcsamp::object_edit_process();
+    return mcsamp::object_edit_draw(draw);
+}
+
+void mouse()
+{
+    using namespace mcsamp;
+    create_object(20, {1.0f, 4.0f, 0.0f});
+    create_object(21, {-2.0f, 6.0f, 1.0f});
+    frame();
+    float a[2] = {}, b[2] = {};
+    game::world_to_screen(state(20).pos, a[0], a[1]);
+    game::world_to_screen(state(21).pos, b[0], b[1]);
+    select_object();
+    check("mouse: nothing marked before it moves", !marked());
+    object_edit_pointer(a[0], a[1], false);
+    check("the object under the pointer is marked", marked());
+    object_edit_pointer(-1, -1, false);
+    check("SPACE held (camera): no mark", !marked());
+    object_edit_pointer(a[0], a[1], true);
+    marked();
+    object_edit_pointer(b[0], b[1], true);
+    const size_t before = count_log("tapped at ("), second = count_log("object 21 (model 1337) tapped");
+    object_edit_pointer(b[0], b[1], false);
+    check("a click counts where the button is released, like SA-MP PC", count_log("tapped at (") == before + 1 && count_log("object 21 (model 1337) tapped") == second + 1);
+    object_edit_pointer(b[0], b[1], true);
+    object_edit_pointer(-1, -1, false);
+    check("SPACE pressed in the middle of a click: not a choice", count_log("tapped at (") == before + 1);
+    object_edit_pointer(a[0], a[1], false);
+
+    edit_object(20, false);
+    GizmoLayout l = frame();
+    const float *h = l.handle[0], start = state(20).pos[0];
+    object_edit_pointer(h[0], h[1], false);
+    object_edit_process();
+    check("the editor is open: the pointer alone moves nothing", state(20).pos[0] == start && object_editing());
+    object_edit_pointer(h[0], h[1], true);
+    for (int i = 1; i <= 5; i++)
+        object_edit_pointer(h[0] + l.dir[0][0] * i * 12.0f, h[1] + l.dir[0][1] * i * 12.0f, true);
+    const float moved = state(20).pos[0];
+    object_edit_pointer(h[0] + l.dir[0][0] * 60.0f, h[1] + l.dir[0][1] * 60.0f, false);
+    object_edit_pointer(h[0] + l.dir[0][0] * 90.0f, h[1] + l.dir[0][1] * 90.0f, false);
+    check("a handle is dragged while the button is down, and stays after it", moved > start && state(20).pos[0] == moved);
+    object_edit_reset();
+    object_edit_pointer(-1, -1, false);
+}
 }  // namespace
 
 int main()
@@ -268,6 +318,7 @@ int main()
     check("a position the server chose itself is applied", state(7).pos[0] == 1.0f);
     object_edit_reset();
     check("reset closes everything", !object_editing() && !object_selecting());
+    mouse();
 
     printf("%d checks failed\n", Failed);
     return Failed != 0;

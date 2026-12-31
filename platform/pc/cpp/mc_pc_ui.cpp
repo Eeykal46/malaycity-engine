@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <bitset>
 #include <cstdio>
 #include <memory>
 #include <mutex>
@@ -36,11 +37,22 @@ enum class PageState
     Open
 };
 
+// Sebab halaman perlukan penunjuk walaupun tiada panel yang memegang papan kekunci (mcNative.setPointer, source/ui/mcui/pc.js)
+enum Pointer
+{
+    PointerNone,
+    PointerAlways,
+    PointerMenu,   // menu server: hanya bila server membekukan pemain, selain tu tetikus masih kamera macam SA-MP PC
+    PointerEditor  // pilih + edit objek: SPACE ditahan = pusing kamera
+};
+
 std::atomic<DWORD> WindowThread{0};
 std::unique_ptr<WebLayer> Page;
 PageState State = PageState::None;
-bool OnTop, WantsPointer, PageHasMouse, EscapeForGame;
-Uint32 HeldOnPage;  // butang tetikus yang ditekan atas halaman: lepasnya milik halaman juga
+int WantsPointer;
+bool OnTop, PageHasMouse, EscapeForGame;
+Uint32 HeldOnPage;            // butang tetikus yang ditekan atas halaman: lepasnya milik halaman juga
+std::bitset<256> VoiceKeys;   // kekunci yang voice chat tahu sedang ditekan
 
 HWND GameWindow;
 
@@ -124,9 +136,36 @@ bool finger_on(const Key &key)
     return vk && (GetAsyncKeyState((int)vk) & 0x8000);
 }
 
+void release_voice()
+{
+    for (int code = 0; code < (int)VoiceKeys.size(); ++code)
+        if (VoiceKeys[(size_t)code])
+            mc_samp_voice_key(code, 0);
+    VoiceKeys.reset();
+}
+
+// Voice chat: skrip server menamakan kekuncinya dengan kod kekunci maya Windows (SvAddKey), jadi ia dibaca dari mesej Windows sendiri
+void SDLCALL windows_message(void *, void *window, unsigned int message, Uint64 code, Sint64 more)
+{
+    if (window != GameWindow || code >= VoiceKeys.size())
+        return;
+    if (message == WM_KEYUP || message == WM_SYSKEYUP)
+    {
+        if (VoiceKeys[(size_t)code])
+            mc_samp_voice_key((int)code, 0);
+        VoiceKeys.reset((size_t)code);
+    }
+    else if (message == WM_KEYDOWN && !(more & 1 << 30) && Shown && !Early.on && !mc_samp_panel_open())
+    {
+        VoiceKeys.set((size_t)code);
+        mc_samp_voice_key((int)code, 1);
+    }
+}
+
 void page_has_keyboard()
 {
     SDL_ResetKeyboard();  // lepasnya pergi ke halaman, jadi SDL (dan game) mesti dilepaskan di sini
+    release_voice();
     if (!Early.on)
         return;
     Early.on = false;
@@ -146,16 +185,44 @@ void game_has_keyboard()
             PostMessageW(GameWindow, WM_KEYDOWN, virtual_key(key), (LPARAM)(1 | (key.code & 0xFF) << 16 | (key.code & 0x100) << 16));
 }
 
-void open_chat()
+void open_chat(int scancode)
 {
-    Early.on = Early.own_letter = true;
+    Early.on = true;
+    Early.own_letter = scancode != SDL_SCANCODE_F6;
     Early.since = GetTickCount();
     Early.asked = 0;
     Early.text.clear();
-    Page->ask("!!(window.MC&&MC.key('chat'))", [](bool opened) {
+    const char *const key = scancode == SDL_SCANCODE_F6 ? "f6" : scancode == SDL_SCANCODE_GRAVE ? "`" : "t";
+    Page->ask(std::string("!!(window.MC&&MC.key('chat','") + key + "'))", [](bool opened) {
         if (!opened)
             Early.on = false;
     });
+}
+
+// ALT+TAB, macam SA-MP PC: chat dan senarai pemain ditutup (teks yang ditaip kekal), dialog menunggu
+void window_left()
+{
+    release_voice();
+    Early.on = false;
+    if (State == PageState::Open)
+        Page->script("window.MC&&MC.away()");
+}
+
+// Kekunci yang dibaca SA-MP sendiri (source/samp/core/hotkeys.cpp)
+const char *samp_key(int scancode)
+{
+    switch (scancode)
+    {
+    case SDL_SCANCODE_F4: return SDL_GetModState() & KMOD_ALT ? nullptr : "f4";
+    case SDL_SCANCODE_F7: return "f7";
+    case SDL_SCANCODE_F9: return "f9";
+    case SDL_SCANCODE_F10: return "f10";
+    case SDL_SCANCODE_LEFT: return "left";
+    case SDL_SCANCODE_RIGHT: return "right";
+    case SDL_SCANCODE_LSHIFT:
+    case SDL_SCANCODE_RSHIFT: return "shift";
+    default: return nullptr;
+    }
 }
 
 void early_key(int scancode)
@@ -312,6 +379,7 @@ void mc_pc_ui_open(void *window, int width, int height)
 {
     WindowThread = GetCurrentThreadId();
     GameWindow = (HWND)window;
+    SDL_SetWindowsMessageHook(windows_message, nullptr);
     const std::string version = WebLayer::runtime_version();
     if (version.empty())
     {
@@ -326,8 +394,10 @@ void mc_pc_ui_open(void *window, int width, int height)
     setup.browser_files = mc_pc_browser_folder();
     setup.pages = mc_pc_assets_folder();
     setup.first = "mcui/index.html";
-    setup.receive = [](const std::string &event, const std::string &json) { mc_ui_receive(event.c_str(), json.c_str()); };
-    setup.pointer = [](bool on) { WantsPointer = on; };
+    setup.receive = [](const std::string &event, const std::string &json) {
+        event == "picture" ? mc_pc_picture_ask() : mc_ui_receive(event.c_str(), json.c_str());
+    };
+    setup.pointer = [](int why) { WantsPointer = why; };
     setup.modal = [](bool on) { Early.asked = on ? GetTickCount() : 0; };
     setup.keyboard = [](bool page) { page ? page_has_keyboard() : game_has_keyboard(); };
     setup.cursor = page_cursor;
@@ -373,7 +443,11 @@ void mc_pc_ui_focus(void)  // kembali dari tetingkap lain: Windows beri papan ke
 
 void mc_pc_ui_frame(void)
 {
-    static bool visible = true;
+    static bool visible = true, front = true;
+    const bool was_front = front;
+    front = GetForegroundWindow() == GameWindow;  // tetingkap dalam milik halaman tak pernah di depan sendiri
+    if (was_front && !front)
+        window_left();
     if (State == PageState::None)
         return;
     if (visible != Shown)
@@ -392,9 +466,17 @@ void mc_pc_ui_frame(void)
         c.held = c.held && finger_on(c.key);
 }
 
-int mc_pc_ui_pointer(void)
+int mc_pc_ui_pointer(int game_looks)
 {
-    return WantsPointer && Shown;
+    if (!Shown)
+        return 0;
+    switch (WantsPointer)
+    {
+    case PointerNone: return 0;
+    case PointerMenu: return !game_looks;
+    case PointerEditor: return !SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_SPACE];
+    default: return 1;
+    }
 }
 
 int mc_pc_ui_mouse(const SDL_Event *event)
@@ -404,7 +486,8 @@ int mc_pc_ui_mouse(const SDL_Event *event)
     switch (event->type)
     {
     case SDL_MOUSEMOTION:
-        if (!HeldOnPage && !Page->takes(event->motion.x, event->motion.y))
+        // butang yang ditekan di luar halaman (menyeret objek) memegang tetikus sampai dilepaskan
+        if (!HeldOnPage && (SDL_GetMouseState(nullptr, nullptr) || !Page->takes(event->motion.x, event->motion.y)))
         {
             mouse_left_page();
             return 0;
@@ -434,29 +517,48 @@ int mc_pc_ui_key(int scancode, int down)
     for (const auto &c : Closing)
         if (c.held && c.key.scancode == scancode)
             return 1;
-    if (State != PageState::Open || !Shown || !mc_samp_active())
+    if (scancode == SDL_SCANCODE_F8)
+    {
+        if (down)
+            mc_pc_picture_ask();
+        return 1;
+    }
+    const char *const samp = samp_key(scancode);
+    if (!down)  // lepas sampai kepada semua: tekannya mungkin sebelum panel atau menu terbuka
+    {
+        if (samp)
+            mc_samp_key(samp, 0);
+        return 0;
+    }
+    if (!Shown || !mc_samp_active())
         return 0;
     if (Early.on)
     {
-        if (down)
-            early_key(scancode);
-        return down;
+        early_key(scancode);
+        return 1;
     }
     if (mc_samp_panel_open())
+        return 0;
+    if (samp)
+        return mc_samp_key(samp, 1);
+    if (State != PageState::Open)
         return 0;
     switch (scancode)
     {
     case SDL_SCANCODE_ESCAPE:
-        if (down)
-            Page->ask("!!(window.MC&&MC.back())", [](bool used) { EscapeForGame = !used; });
+        Page->ask("!!(window.MC&&MC.back())", [](bool used) { EscapeForGame = !used; });
         return 1;
     case SDL_SCANCODE_T:
-        if (down)
-            open_chat();
+    case SDL_SCANCODE_GRAVE:
+    case SDL_SCANCODE_F6:
+        open_chat(scancode);
         return 1;
     case SDL_SCANCODE_TAB:  // kekunci SA-MP juga (KEY_ACTION): game tetap menerimanya
-        if (down)
-            Page->script("window.MC&&MC.key('players')");
+        Page->script("window.MC&&MC.key('players')");
+        return 0;
+    case SDL_SCANCODE_PAGEUP:  // zum teropong GTA juga
+    case SDL_SCANCODE_PAGEDOWN:
+        Page->script(scancode == SDL_SCANCODE_PAGEUP ? "window.MC&&MC.key('older')" : "window.MC&&MC.key('newer')");
         return 0;
     default:
         return 0;

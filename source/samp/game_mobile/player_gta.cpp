@@ -75,13 +75,13 @@ bool is_dying(CPlayerPed *p)
 // client lama CGame::DisplayHUD (dua bait = CTheScripts::bDisplayHud + CHud::bScriptDontDisplayRadar, sama dengan
 // opcode DISPLAY_HUD + DISPLAY_RADAR). S11c: HudWanted = keadaan yang aliran SA-MP mahu (skrin muat / pilih kelas
 // sorok, spawn tunjuk); mod pilih TextDraw sorok sementara di atasnya, jadi spawn semasa mod pilih tak tunjuk HUD dan
-// HUD kembali ikut HudWanted bila mod pilih tamat. DrunkHud: tahap mabuk > 5000 (sama, sementara).
+// HUD kembali ikut HudWanted bila mod pilih tamat. DrunkHud: tahap mabuk > 5000, HudOff: F7 / F10 (sama, sementara).
 bool HudWanted = true;
-bool SelectMode, DrunkHud;
+bool SelectMode, DrunkHud, HudOff;
 
 void apply_hud()
 {
-    const bool show = HudWanted && !SelectMode && !DrunkHud;
+    const bool show = HudWanted && !SelectMode && !DrunkHud && !HudOff;
     CTheScripts::bDisplayHud = show;
     CHud::bScriptDontDisplayRadar = !show;
 }
@@ -464,6 +464,12 @@ void local_hud(bool show)
 void drunk_hud(bool hidden)
 {
     DrunkHud = hidden;
+    apply_hud();
+}
+
+void hud_off(bool off)
+{
+    HudOff = off;
     apply_hud();
 }
 

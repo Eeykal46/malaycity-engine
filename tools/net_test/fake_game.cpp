@@ -93,6 +93,7 @@ struct FakeSpecial
 FakeSpecial Specials[1005];
 double StickUntil;   // samp_test "on:...=stick": kayu bedik ke depan (gerak tari)
 bool AttackPress;    // samp_test "on:...=attack": butang tumbuk sekali (minum)
+mcsamp::game::MenuKeys MenuPress;  // samp_test "press:<u|d|p|x>": atas, bawah, pilih, keluar menu server
 mcsamp::game::KeyEdges PadPress;  // samp_test "press:<f|g|h>": kekunci papan kekunci PC / gamepad yang baru ditekan
 double SwingUntil;   // S9d: samp_test "swing": KEY_FIRE 0.4 s dengan senjata jarak dekat di tangan
 double HoldUntil;    // S9f: samp_test "hold:<s>": KEY_FIRE ditahan tanpa bidik (baling, detonator, sembur)
@@ -1172,6 +1173,11 @@ void drunk_hud(bool hidden)
     mc_samp_log("FAKE drunk_hud: GTA HUD + radar %s", hidden ? "hidden" : "back");
 }
 
+void hud_off(bool off)
+{
+    mc_samp_log("FAKE hud_off %d", off);
+}
+
 void gravity(float g)
 {
     fake_numbers("gravity", {}, {g});
@@ -1439,6 +1445,19 @@ void key_edges(KeyEdges &p)
 {
     p = PadPress;
     PadPress = KeyEdges();
+    MenuPress = MenuKeys();  // tiada menu frame ni
+}
+
+void menu_keys(MenuKeys &k)
+{
+    k = MenuPress;
+    MenuPress = MenuKeys();
+}
+
+void menu_sound(MenuSound s)
+{
+    static const char *const names[] = {"move", "pick", "exit"};
+    mc_samp_log("FAKE menu_sound %s", names[(int)s]);
 }
 
 bool local_attack_pressed()
@@ -3868,6 +3887,9 @@ void fake_press(char key)
     }
     PadPress.passenger |= key == 'g';
     PadPress.drive_by |= key == 'h';
+    MenuPress.move += (key == 'd') - (key == 'u');
+    MenuPress.pick |= key == 'p';
+    MenuPress.exit |= key == 'x';
 }
 
 // Pencetus samp_test "footkeys:<kekunci>:<saat>"

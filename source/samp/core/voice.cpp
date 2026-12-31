@@ -5,6 +5,7 @@
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
+#include "samp_core.h"
 #include "talk_button.h"
 #include "text.h"
 #include "voice_sound.h"
@@ -290,11 +291,19 @@ bool key_down()
     return false;
 }
 
-// Notis pulau (note_srv mcui: rentetan JSON dalam JSON)
 void note(const char *kind, const char *title, const char *more)
 {
-    const std::string j = std::string("{\"k\":\"") + kind + "\",\"t\":" + json_utf8(title) + ",\"s\":" + json_utf8(more) + ",\"ms\":4500}";
-    mc_ui_send("note_srv", json_utf8(j.c_str(), 1000).c_str());
+    ui_note(kind, title, more, 4500);
+}
+
+bool registered(uint8_t key)  // server daftar kekunci ni (SvAddKey)
+{
+    uint8_t keys[32];
+    uint32_t count = 0;
+    if (!Session || svp_get_keys(Session, keys, sizeof(keys), &count, nullptr) != SVP_OK)
+        return false;
+    const uint8_t *const end = keys + std::min<uint32_t>(count, sizeof(keys));
+    return std::find((const uint8_t *)keys, end, key) != end;
 }
 
 uint8_t talk_key()  // 0 = server tak daftar kekunci bercakap
@@ -311,7 +320,7 @@ uint8_t talk_key()  // 0 = server tak daftar kekunci bercakap
 
 void send_microphone()  // pulau mcui: 0 = diam, 1 = bercakap, 2 = dikunci selama t saat
 {
-    const int now = Talk.locked() ? 2 : Talk.talking() ? 1 : 0;
+    const int now = Talk.locked() ? 2 : Talk.talking() || (Joined && key_down()) ? 1 : 0;
     if (now == MicSent)
         return;
     MicSent = now;
@@ -450,6 +459,18 @@ void voice_key(uint8_t key, bool down)
     svp_set_key_state(Session, key, down);
     if (down && Joined)
         voice_sound_microphone(true);  // terus, tanpa tunggu selang seterusnya
+}
+
+void voice_keyboard_key(uint8_t key, bool down)
+{
+    const bool held = KeysDown[key / 32] >> key % 32 & 1;
+    if (down == held || (down && (!Joined || !registered(key))))
+        return;
+    voice_key(key, down);
+    svp_status_t s;
+    s.struct_size = sizeof(s);
+    if (down && svp_get_status(Session, &s) == SVP_OK && s.server_muted)
+        note("warn", "Microphone off", "the server muted you");
 }
 
 void voice_talk(bool down)

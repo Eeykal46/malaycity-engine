@@ -7,6 +7,7 @@
 #include "chat.h"
 #include "client_settings.h"
 #include "dialogs.h"
+#include "hotkeys.h"
 #include "keys.h"
 #include "kill_feed.h"
 #include "special_action.h"
@@ -15,6 +16,7 @@
 #include "network.h"
 #include "object_edit.h"
 #include "passenger_button.h"
+#include "text.h"
 #include "textdraws.h"
 #include "voice.h"
 
@@ -235,6 +237,18 @@ extern "C" int mc_samp_panel_open(void)
     return PanelOpen && !MenuOpen;
 }
 
+extern "C" void mc_samp_leave(void)
+{
+    if (mc_samp_active())
+        mcsamp::quit_server();
+}
+
+extern "C" void mc_samp_note(const char *text, const char *more)
+{
+    if (mc_samp_active())
+        mcsamp::ui_note("ok", text, more ? more : "", 4000);
+}
+
 namespace mcsamp
 {
 void gta_menu(bool open)
@@ -247,6 +261,14 @@ const char *player_name()
     return PlayerName;
 }
 
+void ui_note(const char *kind, const char *title, const char *more, int ms)
+{
+    // note_srv mcui: rentetan JSON dalam JSON
+    const std::string j = std::string("{\"k\":\"") + kind + "\",\"t\":" + json_utf8(title) + ",\"s\":" + json_utf8(more) +
+                          ",\"ms\":" + std::to_string(ms) + "}";
+    mc_ui_send("note_srv", json_utf8(j.c_str(), 1000).c_str());
+}
+
 void send_ui_state()
 {
     // kad "Menyambung ke server..." (host:port + status) atau pulau bilangan pemain bila tersambung (network.cpp)
@@ -255,6 +277,8 @@ void send_ui_state()
 
 void process_ui()
 {
+    hotkeys_process();
+    menus_process();
     std::deque<UiMessage> line;
     {
         std::lock_guard<std::mutex> key(UiLock);
@@ -277,6 +301,7 @@ void process_ui()
             menus_resend_ui();        // S18b: menu server yang sedang dipapar
             client_settings_send_ui();  // S19b + S20: rupa log chat
             voice_resend_ui();          // M4: siapa sedang bercakap, butang TALK
+            hotkeys_resend_ui();        // P4: mod chat, kill feed
         }
         else if (m.ev == "sb_open" || m.ev == "sb_close")
             scoreboard(m.ev == "sb_open");  // senarai pemain + skor/ping (RPC 155) bila papan skor terbuka
@@ -296,6 +321,14 @@ void process_ui()
             continue;  // keadaan bar chat (UI sahaja)
         else if (m.ev == "key")
             key_press(first_json_string(m.args).c_str());  // S5b: panel kekunci (ALT F H Y N 2)
+        else if (m.ev == "hotkey")
+            hotkey_ui(m.args.c_str(), first_json_string(m.args));  // P4 PC: kekunci F semasa panel memegang papan kekunci
+        else if (m.ev == "vkey")
+        {
+            int code = 0, down = 0;
+            if (sscanf(m.args.c_str(), "[%d,%d", &code, &down) == 2)
+                mc_samp_voice_key(code, down);  // P4 PC: kekunci voice semasa panel memegang papan kekunci
+        }
         else if (m.ev == "talk")
             voice_talk(m.args.find('1') != std::string::npos);  // M4b: jari pada butang TALK [1] / diangkat [0]
         else if (m.ev == "kp_open" || m.ev == "kp_close")
@@ -310,6 +343,8 @@ void process_ui()
             object_edit_ui_button(m.args.c_str());  // S13: bar editor objek [0 batal, 1 alih, 2 putar, 3 skala, 4 simpan]
         else if (m.ev == "so_cancel")
             object_select_ui_cancel();  // S13: kekunci ESC panel kekunci = keluar mod pilih objek (tiada RPC)
+        else if (m.ev == "menu_at")
+            menu_ui_at(m.args.c_str());  // S18b: baris ditanda dengan jari / tetikus
         else if (m.ev == "menu_row")
             menu_ui_select(m.args.c_str());  // S18b: baris menu server dipilih = RPC 132
         else if (m.ev == "menu_exit")

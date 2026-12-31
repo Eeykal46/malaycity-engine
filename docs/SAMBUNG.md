@@ -1,8 +1,8 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 12:00)
+## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 15:00)
 
-**PC (F6): P1 + P2 + P3 SIAP. Seterusnya P4** bila dia kata "sambung" (atau "mula C1" = CEF kalau dia sebut).
+**PC (F6): P1 + P2 + P3 SIAP. P4: kod siap kecuali F1, F5, F11 = tunggu dia pilih demo.** (atau "mula C1" = CEF kalau dia sebut).
 - P1 (30 Dis malam) = `malaycity.exe` buka GTA di Windows 11 sebenar dari source yang sama. P2 (31 Dis) = kawalan macam GTA PC, server nampak setiap kekunci selagi ditahan.
 - **P3 (31 Dis 08:06 "sambung" sampai 11:55) = launcher + semua UI dalam game:** `malaycity.exe` buka launcher (halaman yang sama dengan telefon), muat turun sendiri, tetapan, bilangan pemain, PLAY; dalam game
   skrin loading, pilih kelas, chat, senarai pemain, dialog, notifikasi. Dia pilih susun atur 1 KLASIK SA-MP + tab GRAPHICS + CONTROLS (09:15), radar A = atas kiri macam Android, chat di kanannya (09:50 "A").
@@ -10,9 +10,15 @@
 - **Keputusan dia 30 Dis 21:10: PC diuji SEKALI sahaja, lepas SEMUA fasa PC siap** ("aku nak test semua fasa dah siap baru aku test"). Jadi "sambung" = terus fasa PC seterusnya; jangan tawar ujian atau
   pautan PC di tengah jalan. Setiap fasa dibuktikan di Windows sebenar dalam CI. 7 fasa dipersetujui 21:36 ("sambung").
 
-**P4 = SA-MP cara PC (mula di sini):** senarai semak `docs/KAJIAN_PC.md` bahagian 2, baris bertanda P4. (a) `` ` `` / F6 buka chat, F1 bantuan, F4, F5, F7 sorok chat, F8 gambar, F9 kill feed, F10 sorok HUD; (b) pilih kelas
-dengan anak panah + SHIFT, menu server dengan anak panah / SPACE / ENTER, pilih TextDraw + edit objek dengan tetikus; (c) voice tahan B / Z + pilih mikrofon; (d) hilang fokus (ALT+TAB) = lepaskan semua kekunci,
-tutup tetingkap = beritahu server. **Kalau perlu UI atau butang baru: tanya dia dulu.** Kekunci dibaca di dua tempat: game memegang = `mc_pc_ui_key` (`platform/pc/cpp/mc_pc_ui.cpp`), panel terbuka = `source/ui/mcui/pc.js`.
+**P4 = SA-MP cara PC (31 Dis 13:00 "sambung"):**
+- Siap: `` ` `` / F6 chat (teks yang belum dihantar kekal), F4, F7, F8 gambar, F9, F10, PAGE UP / DOWN dengan kotak tertutup, pilih kelas dengan anak panah + SHIFT, menu server dengan papan kekunci (gamepad juga di semua
+  platform), TextDraw + pilih / edit objek dengan tetikus (SPACE = kamera), voice tahan kekunci yang skrip daftar, ALT+TAB melepaskan semua, X memberitahu server. Kod: `source/samp/core/hotkeys.cpp`,
+  `platform/pc/cpp/mc_pc_ui.cpp` + `mc_pc_picture.cpp` (game memegang papan kekunci), `source/ui/mcui/pc.js` (panel terbuka). Senarai kekunci: `source/controls/README.md`.
+- **Tunggu dia pilih (demo `DEMO_PC_F1_F5_F11.jpg` dihantar 31 Dis ~14:20, `python3 tools/demo/demo_pc_keys.py <folder> <data anims.img>`):** F1 = senarai kekunci dalam kotak dialog yang sedia ada; F5 (ditahan) = statistik gaya 1 (teks sahaja macam
+  SA-MP asal) atau gaya 2 (kotak MALAYCITY); F11 = pilih mikrofon (senarai peranti, Volume, Level, TEST, CLOSE). Jangan bina sebelum dia jawab. Lepas jawab: baris statistik dari teras setiap saat; mikrofon:
+  `platform/shared/microphone/mc_microphone_sdl.c` sekarang buka peranti lalai sahaja.
+- **Lepas tu terus P5.** Sebelum P4 (31 Dis 13:00 - 14:08, `75bf913`) semua beza dengan samp.dll 0.3.7-R5 asal dibaiki untuk iPhone + Android + PC, dan **panel tempat duduk dibuang**: penumpang = satu butang ikon kerusi (pilihan dia
+  nombor 2), PC = G. Kajian: `docs/KAJIAN_R5.md`. Source orang lain itu bacaan sahaja, jangan salin kodnya.
 
 - Baca: `docs/KAJIAN_PC.md`, `docs/PELAN_FASA.md` F6, `source/controls/README.md` (kawalan PC), `platform/pc/README.md` (susunan, cara bina, senarai ujian), `source/samp/test/PC_PANDUAN.md` (langkah P1 - P3;
   panduan akhir ditulis masa P7).
@@ -241,7 +247,7 @@ mati / tenggelam + bangkai 15 s, plat 123, interior 65. Teras `source/samp/core/
 S6c butang G (panel kerusi 3b1) kod siap 14 Dis 17:30, CI 62c749c lulus. User 16:50 OK demo animasi 3b1 ("ok, nanti aku test,
 langkah seterusnya") → dibina: titik pintu kenderaan server terdekat 8-15 m, panel kerusi < 8 m (nama GXT, kerusi
 kosong, Driver seat ikon stereng + Passenger seat ikon kerusi user), ketik = task naik GTA client R5 3 s + RPC 26
-(laluan S6a), "Entering..." semasa naik. Teras `source/samp/core/seat_panel.cpp`, jambatan `source/samp/game_mobile/seat_gta.cpp`,
+(laluan S6a), "Entering..." semasa naik (31 Dis: panel dibuang, satu butang penumpang). Teras `source/samp/core/passenger_button.cpp`, jambatan `source/samp/game_mobile/seat_gta.cpp`,
 mcui `#gx` + `source/ui/mcui/i/`, PAWN `/s6c`. S6b pemain lain dalam kenderaan kod siap 14 Dis petang, CI e18d1bc lulus.
 S6a kenderaan + pemain sendiri kod siap 14 Dis tengah hari, CI 12231ca lulus. S5c aim + senjata kod siap 14 Dis pagi,
 CI ba202f0 lulus. S5b special action + panel kekunci kod siap 13 Dis malam, CI c84f16b lulus. S5a keadaan pemain kod
@@ -353,7 +359,7 @@ berkenaan, sama tepat di iOS, Android 32 dan Android 64. Beza cuma ujian: Androi
 | SA-MP S5c aim + senjata (`weapons.cpp` + `player_gta.cpp` + `weapon_gta.cpp`: RPC 22/21/67/145, paket 203 + 204, kekunci bidik + tembak 207, pemain lain pegang + bidik + tembak visual) | siap (CI: Test_D /s5c + MC_Walker bidik / tembak lulus, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | SA-MP S6a kenderaan + pemain sendiri (`vehicles.cpp` + `vehicle_gta.cpp`: RPC 164/165/159/160/147/91/70/71, RPC 26/154 hantar, paket 200 + 211 hantar; keluar serta-merta bila SetPlayerPos / SpawnPlayer / ClearAnimations dalam kenderaan) | siap (CI: Test_D /s6 + MC_Walker lulus, server 59/59, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | SA-MP S6b pemain lain dalam kenderaan (`vehicles.cpp` terima 200 / 211 + RPC 26 / 154 + keluar bila 207, `remote_vehicle_gta.cpp`: ped duduk / keluar, task naik / keluar GTA, kenderaan ikut sync R5 dengan status main semula + pedal dari kekunci) | siap (CI e18d1bc: Test_D /s6b + MC_Walker lulus, server 67/67, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
-| SA-MP S6c butang G panel kerusi 3b1 (`seat_panel.cpp` + `seat_gta.cpp` + mcui `#gx`, ikon `source/ui/mcui/i/`: titik pintu 8-15 m, panel < 8 m, ketik = task naik R5 + RPC 26 penumpang / pemandu) | siap (CI 62c749c: Test_D /s6c + MC_Walker lulus, server 73/73, build iOS; mcui Chromium), tunggu uji | belum (kod + mcui sama, WebView) | belum (kod sama; PC kekunci G + jambatan F6) |
+| SA-MP S6c butang G panel kerusi 3b1 (sejak 31 Dis satu butang penumpang: `passenger_button.cpp` + `seat_gta.cpp` + mcui `#pb`; ikon `source/ui/mcui/i/`: titik pintu 8-15 m, panel < 8 m, ketik = task naik R5 + RPC 26 penumpang / pemandu) | siap (CI 62c749c: Test_D /s6c + MC_Walker lulus, server 73/73, build iOS; mcui Chromium), tunggu uji | belum (kod + mcui sama, WebView) | belum (kod sama; PC kekunci G + jambatan F6) |
 | SA-MP S7a keadaan kenderaan (`vehicle_state.cpp` + `vehicle_state_gta.cpp`: RPC 24/161/106/123/65 terima, 106/136 hantar, kerosakan StreamIn, kebal R5, enjin / lampu setiap frame, objektif, bangkai 15 s) | siap (CI 92ed7ec: Test_D /s7 + MC_Walker + server lulus, build iOS), tunggu uji | belum build (kod sama) | belum build (kod sama; jambatan GTA PC F6) |
 | SA-MP S7b sync kenderaan tambahan (`vehicle_sync.cpp` + `vehicle_sync_gta.cpp`: sync 209 hantar + terima, RPC 148 / 149 / 167, treler dalam sync 200 + sync 210 hantar + terima; pintu #29-#32 `mc_samp_no_collision`) | siap (CI lulus: SA-MP test 4f7654c Test_D /s7b + MC_Walker + server, iOS 1ea31b2), tunggu uji | belum build (kod + patch sama) | belum build (kod sama; jambatan GTA PC F6) |
 | Pintu #29-#32 `ProcessEntityCollision` (Automobile / Bike / MonsterTruck / Physical, `source/doors`) | siap (iOS 1ea31b2 dibina dengan 4 fail bertampal), tunggu uji | belum build (patch sama) | belum (F6) |
@@ -397,7 +403,7 @@ berkenaan, sama tepat di iOS, Android 32 dan Android 64. Beza cuma ujian: Androi
 | M1-M5 sistem MALAYCITY (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 **PC sejak 30 Dis (P1):** "belum build" dalam jadual ni tak betul lagi. Semua kod teras, jambatan dan pintu SA-MP dibina dan jalan di Windows (masuk server open.mp, pilih kelas, voice
-SampVoice Plus bermula). 31 Dis: kekunci + tetikus kawalan (P2), launcher + semua UI (P3). Yang belum: F1-F10, menu server / TextDraw / edit objek dengan tetikus dan kekunci, voice dengan kekunci B (P4).
+SampVoice Plus bermula). 31 Dis: kekunci + tetikus kawalan (P2), launcher + semua UI (P3). kekunci SA-MP, menu server / TextDraw / edit objek dengan tetikus dan kekunci, voice dengan kekunci (P4). Yang belum: F1, F5, F11 (tunggu dia pilih).
 | Fungsi baru 30 Dis | iOS | Android 32 / 64 | PC |
 |---|---|---|---|
 | Log: tempat pemain setiap 5 saat bila bergerak, SA-MP ON dan OFF | siap | siap | siap |
@@ -405,6 +411,11 @@ SampVoice Plus bermula). 31 Dis: kekunci + tetikus kawalan (P2), launcher + semu
 | Log: game beku 15 saat = jejak setiap thread | belum | belum | siap |
 | Cari server ujian: PC yang sama dulu, kemudian rangkaian | tak berkenaan | tak berkenaan | siap |
 | Launcher, muat turun, tetapan, loading, chat, senarai pemain, dialog, pilih kelas, notifikasi (P3, 31 Dis) | siap | siap | siap (halaman yang sama, `pc.css` + `pc.js`) |
+| Naik penumpang: satu butang ikon kerusi, panel dibuang (31 Dis, pilihan dia) | siap | siap | kekunci G |
+| Peluru, dialog, siren, spawn, jarak: sama dengan samp.dll 0.3.7-R5 (`docs/KAJIAN_R5.md`, J44-J57) | siap | siap | siap |
+| Dialog: tab dan ruang berganda macam PC (J57) | siap | siap | siap |
+| Menu server dengan gamepad (J58) | siap | siap | siap (papan kekunci juga) |
+| Kekunci F4, F7 - F10, gambar skrin, kekunci voice, pilih kelas dengan anak panah (P4) | tak berkenaan (`/f4`, butang) | tak berkenaan | siap; F1, F5, F11 belum |
 | Ketikan pada nama dalam senarai pemain tak hilang bila senarai dikemas kini (J43) | siap | siap | siap |
 | Tepi panel tak bergerak bila telefon / Windows ditetapkan "kurang gerakan" | siap | siap | siap |
 | Tetapan gambar asal tertinggi (resolusi penuh) | tidak: 960 piksel lebar, tunggu keputusan dia (`docs/PELAN_FASA.md` "Masa depan") | sama | siap |
@@ -1020,3 +1031,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 30 Dis 2026 | chat lain (sambung) | 21:10 user tanya cukup ke fasa PC, "aku nak test semua fasa dah siap baru aku test" → kajian sahaja, tiada kod: **`docs/KAJIAN_PC.md`**. 5 fasa jadi 7 (P5 rupa PC, P7 ujian akhir), PC diuji sekali di hujung. Dijumpa: bidik versi telefon ialah togol (bukan tahan klik kanan), 64-bit Windows cuma 3 daripada 1,098 fail kena dibetulkan, UI WebView2 patut dilukis dalam gambar game supaya rakaman dapat UI. Tunggu "ok" / "sambung" = P2 |
 | 31 Dis 2026 | chat lain (sambung) | 21:36 "sambung", 23:00 "sambung balik" → **F6 P2 siap: kawalan PC** (`source/controls`, 121 baris pintu yang hilang di telefon, `pad_keys_gta.cpp`), macam GTA SA PC: tahan klik kanan bidik, ALT / SPACE / SHIFT, F / G, V, numpad, terbang dengan kekunci atau tetikus, gamepad. Ujian baru: `pc_controls_check` (kod GTA sebenar, SDL palsu) + `mc_keys.pwn` + `drive.py` bahagian `samp` (setiap kekunci di Windows sebenar lawan open.mp), 0 gagal. Gambar ujian tu yang tunjuk **CJ (skin 0) halimunan di semua platform**: dibaiki (`cj_gta.cpp`). J38-J41. Seterusnya P3 (demo gambar UI PC dulu) |
 | 31 Dis 2026 | chat lain (sambung) | 08:06 "sambung", 09:15 pilih susun atur 1 + launcher, 09:50 "A" (radar atas kiri) → **F6 P3 siap: launcher + semua UI dalam game di PC** (`platform/pc/webview`, `platform/pc/launcher`, `platform/pc/cpp/mc_pc_ui.cpp`, `source/ui/mcui/pc.css` + `pc.js`). Dibuktikan di Windows 11 sebenar dari launcher sampai `/q`. Dijumpa dan dibaiki semasa ujian: huruf sejurus selepas T sampai ke game, TAB memutuskan KEY_ACTION, klik pada nama pemain hilang (J43, semua platform), tetingkap lebih besar daripada skrin. Workflow baru "PC UI layer". Seterusnya P4 |
+| 31 Dis 2026 | chat lain (sambung) | 12:09 user minta banding dengan source samp R3 / R4 / R5 orang lain, 13:00 "sambung", 13:29 "aku nak 2" → semua beza dengan samp.dll 0.3.7-R5 dibaiki untuk iPhone + Android + PC (`docs/KAJIAN_R5.md`, J44-J56, `75bf913`); panel tempat duduk dibuang, penumpang = satu butang ikon kerusi (PC: G). Kemudian **F6 P4: kekunci SA-MP di PC** (`hotkeys.cpp`, `mc_pc_picture.cpp`, `pc.js`, menu server + TextDraw + edit objek dengan tetikus dan kekunci, voice, ALT+TAB, X). J57 (tab dalam dialog), J58 (menu server dengan gamepad) untuk semua platform. F1, F5, F11 tunggu dia pilih demo |

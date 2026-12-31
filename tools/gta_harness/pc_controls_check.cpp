@@ -66,7 +66,8 @@ unsigned int OS_ScreenGetHeight()
 #include "platform/pc/cpp/os_mouse.inl"
 
 // ---- lapisan UI palsu (mc_pc_ui.cpp): apa yang halaman terima, dan apa yang ia mahu
-static bool PageUsesEscape, PageUnderMouse, PagePointer, EscapeLeft;
+static bool PageUsesEscape, PageUnderMouse, EscapeLeft, SpaceHeld;
+static int PagePointer;  // sebab yang sama dengan mc_pc_ui.cpp: 1 sentiasa, 2 menu server, 3 editor objek
 static int PageGot;  // T, TAB dan ESC
 extern "C" int mc_pc_ui_key(int code, int down)
 {
@@ -86,9 +87,19 @@ extern "C" int mc_pc_ui_mouse(const SDL_Event *)
 {
     return PageUnderMouse && !SDL_GetRelativeMouseMode();
 }
-extern "C" int mc_pc_ui_pointer(void)
+extern "C" int mc_pc_ui_pointer(int game_looks)
 {
-    return PagePointer;
+    return PagePointer == 2 ? !game_looks : PagePointer == 3 ? !SpaceHeld : PagePointer;
+}
+static struct
+{
+    float x;
+    int held, pressed;
+} EditorMouse;  // editor objek: mc_samp_pointer terakhir, dan berapa kali butang ditekan
+extern "C" void mc_samp_pointer(float x, float, int held)
+{
+    EditorMouse.pressed += held && !EditorMouse.held;
+    EditorMouse.x = x, EditorMouse.held = held;
 }
 extern "C" void mc_pc_ui_frame(void)
 {
@@ -267,6 +278,7 @@ static void key(SDL_Scancode code, bool down)
     if (Down[code] == down)
         return;
     Down[code] = down;
+    SpaceHeld = Down[SDL_SCANCODE_SPACE];
     SDL_KeyboardEvent e = {};
     e.state = down ? SDL_PRESSED : SDL_RELEASED;
     e.keysym.scancode = code;
@@ -317,6 +329,11 @@ static mcsamp::OnFoot Foot;    // sync terakhir
 static game::InCar Driving;
 static game::Passenger Riding;
 static game::KeyEdges Pressed;  // dikumpul sampai dibaca
+static bool MenuOpen;           // menu server nampak
+static struct
+{
+    int up, down, pick, exit;
+} Menu;
 static uint16_t Keys;
 static uint8_t Extra;           // 1 Y, 2 N, 3 H
 static void frame()
@@ -344,6 +361,12 @@ static void frame()
     Pressed.stop |= now.stop;
     Pressed.passenger |= now.passenger;
     Pressed.drive_by |= now.drive_by;
+    if (MenuOpen)
+    {
+        game::MenuKeys k;
+        game::menu_keys(k);
+        Menu.up += k.move < 0, Menu.down += k.move > 0, Menu.pick += k.pick, Menu.exit += k.exit;
+    }
 
     CPad::UpdatePads();
     CTouchInterface::Clear();
@@ -518,20 +541,86 @@ static void page()
         else
             check(menu == 1, "ESC with nothing open reaches the game once (%d)", menu);
     }
-    PagePointer = PageUnderMouse = true;
+    PagePointer = 1, PageUnderMouse = true;
     frames(2);
-    check(!Captured, "class selection, menu: the mouse pointer is free");
+    check(!Captured, "class selection, player list: the mouse pointer is free");
     mouse_button(SDL_BUTTON_LEFT, true), frames(3);
     check(Keys == 0, "a click on the page is no shot (%s)", key_text());
     mouse_button(SDL_BUTTON_LEFT, false), frames(2);
     PageUnderMouse = false;
+    EditorMouse = {};
     mouse_button(SDL_BUTTON_LEFT, true), frames(3);
-    check(Keys == 4, "a click beside it is (%s)", key_text());
+    check(Keys == 0 && EditorMouse.held == 1, "beside it neither: the pointer is no gun (%s)", key_text());
     mouse_button(SDL_BUTTON_LEFT, false), frames(3);
-    PagePointer = false;
+    check(EditorMouse.pressed == 1 && !EditorMouse.held, "the object editor sees it instead (%d)", EditorMouse.pressed);
+    PagePointer = 0;
     frames(2);
-    check(Captured, "and afterwards the mouse turns the camera again");
-    seconds(1.0f);
+    check(Captured && EditorMouse.x < 0, "and afterwards the mouse turns the camera again");
+    mouse_button(SDL_BUTTON_LEFT, true), frames(3);
+    check(Keys == 4, "and shoots (%s)", key_text());
+    PagePointer = 1, frames(2);
+    mouse_button(SDL_BUTTON_LEFT, false), frames(3);
+    check(Keys == 0, "a button held while a panel opens is released (%s)", key_text());
+    PagePointer = 0;
+    seconds(3.0f);  // tumbukan tadi: dia berdiri dalam gaya bertumbuk dahulu
+
+    // editor objek: pemain masih berjalan, SPACE ditahan = pandang keliling
+    PagePointer = 3, frames(3);
+    check(!Captured, "object editor: the pointer is free");
+    const CVector from = Own->GetPosition();
+    key(SDL_SCANCODE_W, true), seconds(1.0f), key(SDL_SCANCODE_W, false);
+    check(dist(from, Own->GetPosition()) > 1.0f, "the player can walk meanwhile (%.1f m)", dist(from, Own->GetPosition()));
+    seconds(0.5f);
+    const float before = yaw();
+    key(SDL_SCANCODE_SPACE, true), frames(3);
+    const bool caught = Captured;
+    for (int i = 0; i < 10; ++i)
+        mouse_move(-20, 0), frame();
+    key(SDL_SCANCODE_SPACE, false), frames(3);
+    check(caught && std::fabs(turned(before)) > 0.05f && !Captured, "SPACE held: the mouse turns the camera, then the pointer is back (%.2f)", turned(before));
+    PagePointer = 0;
+    seconds(0.5f);
+}
+
+// Menu server: baris, pilih, keluar dari pad (game::menu_keys), dan bila tetikus jadi penunjuk
+static void menu(const char *where, SDL_Scancode pick, SDL_Scancode up, SDL_Scancode down)
+{
+    MenuOpen = false, frames(3);
+    Menu = {};
+    key(pick, true), frames(2);
+    MenuOpen = true, seconds(0.5f);
+    check(!Menu.pick, "%s: a key held since before the menu picks nothing", where);
+    key(pick, false), frames(3);
+    tap(up), tap(down), tap(down);
+    check(Menu.up == 1 && Menu.down == 2, "%s: one tap, one row (%d up, %d down)", where, Menu.up, Menu.down);
+    Menu = {};
+    key(down, true), seconds(1.0f), key(down, false), frames(3);
+    check(Menu.down >= 6 && Menu.down <= 7, "%s: held, it moves on every 0.15 s (%d in a second)", where, Menu.down);
+    tap(pick), tap(SDL_SCANCODE_F);
+    check(Menu.pick == 1 && Menu.exit == 1, "%s: pick, exit (%d %d)", where, Menu.pick, Menu.exit);
+    tap(SDL_SCANCODE_RETURN);
+    check(Menu.exit == 2, "%s: ENTER leaves too", where);
+    MenuOpen = false;
+}
+
+static void server_menu()
+{
+    printf("---- server menu\n");
+    menu("on foot", SDL_SCANCODE_SPACE, SDL_SCANCODE_UP, SDL_SCANCODE_DOWN);
+    menu("on foot, W and S", SDL_SCANCODE_SPACE, SDL_SCANCODE_W, SDL_SCANCODE_S);
+    PagePointer = 2, frames(3);
+    check(Captured, "a player who can move keeps the mouse for the camera");
+    mouse_button(SDL_BUTTON_LEFT, true), frames(3);
+    check(Keys == 4, "and can shoot (%s)", key_text());
+    mouse_button(SDL_BUTTON_LEFT, false), frames(3);
+    game::set_controllable(false), frames(3);
+    check(!Captured, "frozen by the server: the pointer is free for the menu");
+    mouse_button(SDL_BUTTON_LEFT, true), frames(3);
+    check(Keys == 0, "a click is no shot (%s)", key_text());
+    mouse_button(SDL_BUTTON_LEFT, false), frames(3);
+    menu("frozen", SDL_SCANCODE_SPACE, SDL_SCANCODE_UP, SDL_SCANCODE_DOWN);
+    game::set_controllable(true), frames(3);
+    PagePointer = 0, seconds(0.5f);
 }
 
 static float pitch()
@@ -1289,6 +1378,13 @@ static void gamepad()
     pad_button(SDL_CONTROLLER_BUTTON_DPAD_UP, true), frames(5), pad_button(SDL_CONTROLLER_BUTTON_DPAD_UP, false), frames(5);
     check(!Pressed.stop && Pressed.passenger, "arrow up gets in as a passenger");
 
+    MenuOpen = true, frames(3), Menu = {};
+    for (const auto b : {SDL_CONTROLLER_BUTTON_DPAD_UP, SDL_CONTROLLER_BUTTON_DPAD_DOWN, SDL_CONTROLLER_BUTTON_A, SDL_CONTROLLER_BUTTON_Y})
+        pad_button(b, true), frames(5), pad_button(b, false), frames(5);
+    PadAxis[SDL_CONTROLLER_AXIS_LEFTY] = 1.0f, frames(5), PadAxis[SDL_CONTROLLER_AXIS_LEFTY] = 0.0f, frames(5);
+    check(Menu.up == 1 && Menu.down == 2 && Menu.pick == 1 && Menu.exit == 1, "server menu: arrows or stick, A, Y (%d %d %d %d)", Menu.up, Menu.down, Menu.pick, Menu.exit);
+    MenuOpen = false;
+
     board(MODEL_INFERNUS);
     const struct
     {
@@ -1365,6 +1461,7 @@ int main()
     TheCamera.SetCameraDirectlyBehindForFollowPed_CamOnAString();
     walking();
     page();
+    server_menu();
     looking();
     aiming();
     server_keys();

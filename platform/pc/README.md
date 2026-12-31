@@ -13,6 +13,7 @@ yang sama dengan Android (298 fail, 2.04 GB).
 | `cpp/mc_pc_crash.c` | crash (`crash.txt` dengan nama fungsi), game beku (`*** FROZEN` dalam `log.txt`), bahagi dengan sifar macam ARM |
 | `cpp/mc_pc_game.cpp` | jambatan kecil ke kelas GTA yang nama simbolnya lain di Windows |
 | `cpp/mc_pc_ui.cpp` | UI dalam game (P3): event SA-MP ke halaman mcui, tetikus dan papan kekunci antara game dan halaman, atas tetingkap semasa GTA memuat dan dalam gambar game selepasnya |
+| `cpp/mc_pc_picture.cpp` | F8: frame yang dilukis (dengan UI) disimpan sebagai PNG dalam `data/SAMP/screens` |
 | `webview/` | halaman web (WebView2). `web_layer` = halaman, tetikus, papan kekunci, jambatan `mcNative`; `web_picture` = gambarnya dilukis dalam frame game; `winrt_abi.h` = antara muka Windows yang tiada dalam header mingw |
 | `launcher/` | tetingkap launcher (`launcher.cpp`, `page.js`), `malaycity.ini` (`launcher_settings`), muat turun data (HTTPS WinHTTP, MD5, sambung semula, peraturan tekstur sama dengan Android), bilangan pemain server (`server_query`), baris arahan (`pc_main.cpp`) |
 | `include/mc_pc_posix.h` | fungsi POSIX yang Windows tiada atau buat lain; dipaksa masuk ke kod kita sahaja, bukan unit GTA |
@@ -40,10 +41,14 @@ kemudian nama + PLAY. Tetingkap launcher kekal sampai halaman game siap, dan bal
 - Baris arahan masih ada: `--offline` atau `--server host:port` terus ke game; `download.bat` = muat turun dalam konsol. Senarai penuh: kepala `launcher/pc_main.cpp`.
 
 Dalam game (`cpp/mc_pc_ui.cpp`): halaman `source/ui/mcui` + `pc.css` + `pc.js`, dizum supaya tingginya 760 piksel CSS pada semua resolusi (tetingkap kecil: tak kurang daripada 0.9).
-- **Papan kekunci:** game yang pegang. T buka chat, TAB buka dan tutup senarai pemain, ESC ditanya kepada halaman dulu dan hanya sampai ke menu jeda GTA kalau tiada panel terbuka. Panel terbuka
+- **Kekunci SA-MP (P4):** F4, F7, F9, F10, anak panah + SHIFT dalam pilih kelas = `mc_samp_key`; F8 = gambar; setiap kekunci lain = `mc_samp_voice_key` dengan kod kekunci maya Windows, sebab skrip
+  server menamakan kekunci voice begitu (`SvAddKey`). Panel terbuka: `pc.js` hantar yang sama (`hotkey`, `vkey`, `picture`). Senarai: `source/controls/README.md`.
+- **Tetingkap lain di depan** (`window_left`): semua kekunci dilepaskan (voice juga), chat dan senarai pemain ditutup, dialog menunggu. X dan ALT+F4: server diberitahu dulu (`mc_samp_leave`).
+- **Papan kekunci:** game yang pegang. T, `` ` `` dan F6 buka chat, TAB buka dan tutup senarai pemain, ESC ditanya kepada halaman dulu dan hanya sampai ke menu jeda GTA kalau tiada panel terbuka. Panel terbuka
   (chat, dialog, ...) = halaman yang pegang, dan kekuncinya dibaca dalam `pc.js`. **Senarai pemain lain:** ia ambil tetikus sahaja, jadi pemain masih boleh berjalan dan server nampak TAB (KEY_ACTION) selagi
   ditahan, macam SA-MP PC; kotak cariannya baru memegang papan kekunci bila diklik (`mcNative.takeKeys`).
-- **Tetikus:** milik halaman bila panel terbuka atau penunjuk atas butangnya; penunjuk dilepaskan juga untuk pilih kelas, senarai pemain, menu server dan edit objek (`mcNative.setPointer`). Selain tu = kamera.
+- **Tetikus:** milik halaman bila panel terbuka atau penunjuk atas butangnya; penunjuk dilepaskan juga untuk pilih kelas, senarai pemain, pilih / edit objek (SPACE ditahan = kamera), dan menu server
+  bila pemain dibekukan (`mcNative.setPointer` 1, 3, 2). Penunjuk di luar halaman tak pernah menembak: ia pergi ke editor objek (`mc_samp_pointer`). Selain tu = kamera.
 - **Semasa memuat** GTA menyekat thread tetingkap, jadi Windows sendiri menindan halaman atas tetingkap dan skrin muat terus bergerak; selepas 20 pusingan lancar halaman masuk ke dalam gambar game.
 - Tiada WebView2 di PC tu: launcher beri mesej + laman muat turun Microsoft (pemasang P6 akan memasangnya sendiri).
 - Kali pertama selepas PC dibuka, Windows perlu 7 - 15 saat untuk memuat WebView2 (diukur di mesin GitHub); launcher dah tunjuk tetingkap + logo sejak awal, dan halaman dalam game selepas tu siap dalam ~0.2 saat.
@@ -83,7 +88,7 @@ python3 platform/pc/package.py build/pc deps_pc/angle <folder assets APK GTA> ou
 | `tools/pc/window_check.py` | exe sebenar tanpa data: tetingkap, ANGLE, bunyi, thread, halaman UI terbuka sebelum GTA memuat |
 | `tools/pc/launcher_check.py` | launcher sebenar dengan tetikus dan papan kekunci, hosting + server SA-MP palsu: muat turun, tetapan, seret, PLAY, tanpa internet, tanpa WebView2 |
 | `tools/demo/check_pc.py` | halaman PC (launcher + dalam game) dalam Chrome: setiap kekunci dan butang |
-| `tools/pc/drive.py`, workflow **"PC screens"** (tangan sahaja: muat turun data dari hosting) | main sebenar di Windows: menu, cerita baru, langkau cutscene, jalan, menu jeda; dari launcher ke server open.mp dengan setiap UI (`ui`); semua kekunci kawalan (`samp`); seluruh skrin |
+| `tools/pc/drive.py`, workflow **"PC screens"** (tangan sahaja: muat turun data dari hosting) | main sebenar di Windows: menu, cerita baru, langkau cutscene, jalan, menu jeda; dari launcher ke server open.mp dengan setiap UI (`ui`); semua kekunci kawalan (`samp`); kekunci SA-MP, menu server, TextDraw, edit objek, ALT+TAB, X (`pcway`); seluruh skrin |
 | `tools/ci/pc_symbolize.py` | `crash.txt` / `log.txt` → fungsi + fail:baris |
 
 Dengan Wine di Linux: `unset TMPDIR` dulu (Wine 9 Ubuntu crash kalau `TMPDIR` ditetapkan), pasang `wine32:i386`, `xvfb`, dan Mesa 32-bit

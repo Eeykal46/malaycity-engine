@@ -102,8 +102,8 @@ async def main(out):
         first = await sel(page)
         await tap_row(page, 2)
         shots["real1"] = await picture(page)
-        check("first active row is highlighted, a tap moves the highlight and sends nothing",
-              first == 0 and await sel(page) == 2 and await sent(page) == [])
+        check("first active row is highlighted, a tap moves the highlight and only tells the game where it is",
+              first == 0 and await sel(page) == 2 and await sent(page) == [["menu_at", 5, 2]])
         await tap_row(page, 5)
         check("a row that the server switched off cannot be highlighted or picked", await sel(page) == 2 and await sent(page) == [])
         await tap_row(page, 2)
@@ -136,7 +136,7 @@ async def main(out):
         await tap_row(page, 1)
         pick = await page.evaluate("getComputedStyle(mnPick).display")
         await page.locator("#mnExit").tap()
-        got = await sent(page)
+        got = [s for s in await sent(page) if s[0] != "menu_at"]  # ketikan ujian sebelum ni
         check("menu for display only: no highlight, no SELECT, EXIT works", pick == "none" and await sel(page) == -1 and got == [["menu_exit", 5]], [pick, got])
         shots["display"] = await picture(page)
         await recv(page, "menu", COLOURS)

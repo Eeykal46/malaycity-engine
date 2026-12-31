@@ -15,7 +15,7 @@ on:
         description: "Leave out big files with these words in their path (comma separated). Empty = everything, like a player"
         default: ""
       parts:
-        description: "offline, ui, samp, screen, scenes"
+        description: "offline, ui, samp, pcway, screen, scenes"
         default: "offline,ui,samp,screen"
 
 permissions:

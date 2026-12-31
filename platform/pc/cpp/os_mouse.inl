@@ -8,6 +8,7 @@ bool lockPointer;
 bool resetPointer;
 
 static int MouseX, MouseY;
+static bool GameLooks;             // GTA sendiri mahu tetikus untuk kamera (pemain boleh bergerak)
 static bool PointerLocked;         // kursor disorok, gerakan tetikus = pandangan
 static int LookMoveX, LookMoveY;   // gerakan tetikus sejak CPad bertanya kali terakhir
 static Uint32 MouseHeld;           // butang (SDL_BUTTON) yang tekannya sudah dihantar ke game
@@ -53,9 +54,28 @@ static void SendMouseButton(int button, bool down)
 static void MouseEvent(const SDL_Event &event)
 {
     if (mc_pc_ui_mouse(&event))
+    {
+        if (event.type == SDL_MOUSEMOTION)
+            mc_samp_pointer(-1, -1, 0);
         return;
+    }
+    // Penunjuk nampak di luar halaman: ia memilih dan menyeret objek (editor objek), bukan menembak
+    const bool pointer = !SDL_GetRelativeMouseMode() && mc_pc_ui_pointer(GameLooks);
+    static bool dragging;
+    if (event.type == SDL_MOUSEBUTTONUP && event.button.button == SDL_BUTTON_LEFT)
+    {
+        if (dragging)
+            mc_samp_pointer(event.button.x, event.button.y, 0);
+        dragging = false;
+    }
+    else if (pointer && (event.type == SDL_MOUSEMOTION || (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT)))
+    {
+        dragging = dragging || event.type == SDL_MOUSEBUTTONDOWN;
+        event.type == SDL_MOUSEMOTION ? mc_samp_pointer(event.motion.x, event.motion.y, dragging)
+                                      : mc_samp_pointer(event.button.x, event.button.y, 1);
+    }
     // panel mcui terbuka (chat, dialog, ...): tetikus milik panel. Lepas tetap dihantar, kalau tidak game nampak butang ditekan selamanya
-    const bool panel = mc_samp_panel_open() != 0;
+    const bool panel = pointer || mc_samp_panel_open();
     switch (event.type)
     {
     case SDL_MOUSEMOTION:
@@ -96,6 +116,7 @@ bool mc_pc_hides_pointer(void);
 // CPad::UpdatePads, setiap frame: lock = game guna tetikus untuk kamera
 void OS_PointerLock(bool lock)
 {
+    GameLooks = lock;
     PointerLocked = lock || mc_pc_hides_pointer();
 }
 
@@ -163,12 +184,14 @@ static void UpdateInputMode()
     static bool look;
     const bool focus = Window && (SDL_GetWindowFlags(Window) & SDL_WINDOW_INPUT_FOCUS);
     mc_pc_shortcuts(focus);
-    const bool wanted = PointerLocked && focus && !mc_samp_panel_open() && !mc_pc_ui_pointer();
+    const bool wanted = PointerLocked && focus && !mc_samp_panel_open() && !mc_pc_ui_pointer(GameLooks);
     if (wanted != look)
     {
         look = wanted;
         SDL_SetRelativeMouseMode(look ? SDL_TRUE : SDL_FALSE);
         LookMoveX = LookMoveY = 0;
+        if (look)
+            mc_samp_pointer(-1, -1, 0);
     }
     if (!focus && MouseHeld)  // ALT+TAB sambil menembak: lepasnya pergi ke tetingkap lain
     {

@@ -14,6 +14,11 @@
 //   /keys skin 0     tukar skin (0 = CJ)
 //   /keys where      tempat, laju, nyawa, senjata, kenderaan
 //   /keys remove     buang kenderaan ujian
+// Fasa PC P4 (papan kekunci + tetikus dalam UI server):
+//   /keys menu       menu server, pemain masih boleh berjalan: anak panah, SPACE = pilih, F / ENTER = keluar. /keys menu 1 = pemain dibekukan,
+//                    penunjuk tetikus keluar
+//   /keys td         dua TextDraw untuk diklik; ESC = berhenti memilih
+//   /keys object     kotak di depan: klik memilihnya, seret pemegang mengalihnya (SPACE ditahan = pusing kamera), simpan atau ESC = batal
 // Tanpa chat (tools/pc/drive.py di Windows CI): RCON "keys <nama pemain> <arahan sama>"; "start" = spawn dari pilih kelas.
 // Semua baris log server bermula "[KEYS] <nama pemain>".
 #include <a_samp>
@@ -25,6 +30,7 @@
 #define FIELD_Z 16.6
 #define FIELD_A 90.0  // ke barat, sepanjang landasan
 #define PAD_CHECK_MS 50
+#define BOX_MODEL 1271
 
 forward KeysPad();
 
@@ -43,6 +49,11 @@ static const KeyCar[][] = {
     "numpad 4", "numpad 6", "Y", "N", "H"
 };
 static const PadNames[4][] = {"UP", "DOWN", "LEFT", "RIGHT"};
+
+static const Colours[][] = {"Red", "Green", "Blue (not for sale)", "White"};
+static const ColourValues[] = {0xFF2E4DFF, 0x33AA33FF, 0x3366FFFF, 0xFFFFFFFF};
+static Menu:Shop = Menu:INVALID_MENU, bool:Frozen[MAX_PLAYERS];
+static PlayerText:Words[MAX_PLAYERS][2] = {{PlayerText:INVALID_TEXT_DRAW, ...}, ...}, Box[MAX_PLAYERS] = {INVALID_OBJECT_ID, ...};
 
 static bool:On[MAX_PLAYERS], Since[MAX_PLAYERS][sizeof KeyBits], PadSince[MAX_PLAYERS][4], Test[MAX_PLAYERS] = {INVALID_VEHICLE_ID, ...};
 
@@ -143,6 +154,66 @@ stock Vehicle(playerid, model, seat, bool:here = false)  // seat -1 = di sebelah
     Tell(playerid, text);
 }
 
+stock ShowShop(playerid, bool:freeze)
+{
+    Frozen[playerid] = freeze;
+    if (freeze) TogglePlayerControllable(playerid, false);
+    ShowMenuForPlayer(Shop, playerid);
+    Tell(playerid, freeze ? ("a menu, you are frozen: click a row, or use the arrows, SPACE and F") : ("a menu: arrows, SPACE = pick, F or ENTER = leave"));
+}
+
+stock ShopClosed(playerid)
+{
+    if (Frozen[playerid]) TogglePlayerControllable(playerid, true);
+    Frozen[playerid] = false;
+}
+
+stock ShowWords(playerid)
+{
+    HideWords(playerid);
+    for (new i = 0; i < 2; i++)
+    {
+        new const PlayerText:t = CreatePlayerTextDraw(playerid, 220.0 + 110.0 * float(i), 200.0, i ? ("~w~  TWO") : ("~w~  ONE"));
+        PlayerTextDrawFont(playerid, t, 2);
+        PlayerTextDrawLetterSize(playerid, t, 0.5, 2.2);
+        PlayerTextDrawTextSize(playerid, t, 310.0 + 110.0 * float(i), 20.0);
+        PlayerTextDrawUseBox(playerid, t, true);
+        PlayerTextDrawBoxColor(playerid, t, 0x000000AA);
+        PlayerTextDrawSetSelectable(playerid, t, true);
+        PlayerTextDrawShow(playerid, t);
+        Words[playerid][i] = t;
+    }
+    SelectTextDraw(playerid, 0xFF2E4DFF);
+    Tell(playerid, "click ONE or TWO, ESC = stop");
+}
+
+stock HideWords(playerid)
+{
+    for (new i = 0; i < 2; i++)
+    {
+        if (Words[playerid][i] != PlayerText:INVALID_TEXT_DRAW) PlayerTextDrawDestroy(playerid, Words[playerid][i]);
+        Words[playerid][i] = PlayerText:INVALID_TEXT_DRAW;
+    }
+}
+
+stock ShowBox(playerid)
+{
+    new Float:x, Float:y, Float:z, Float:a;
+    HideBox(playerid);
+    GetPlayerPos(playerid, x, y, z);
+    GetPlayerFacingAngle(playerid, a);
+    Box[playerid] = CreatePlayerObject(playerid, BOX_MODEL, x + 5.0 * floatsin(-a, degrees), y + 5.0 * floatcos(-a, degrees), z - 0.6, 0.0, 0.0, 0.0);
+    SetCameraBehindPlayer(playerid);
+    SelectObject(playerid);
+    Tell(playerid, "click the box");
+}
+
+stock HideBox(playerid)
+{
+    if (Box[playerid] != INVALID_OBJECT_ID) DestroyPlayerObject(playerid, Box[playerid]);
+    Box[playerid] = INVALID_OBJECT_ID;
+}
+
 stock Where(playerid)
 {
     new Float:x, Float:y, Float:z, Float:a, Float:vx, Float:vy, Float:vz, Float:health, text[144], vehicle = GetPlayerVehicleID(playerid);
@@ -173,7 +244,7 @@ stock bool:Order(playerid, const order[])
     {
         On[playerid] = !On[playerid];
         Tell(playerid, On[playerid] ? ("the key test is on: press any key. /keys again = off") : ("the key test is off"));
-        if (On[playerid]) SendClientMessage(playerid, COLOR_HELP, "/keys field, gun 24, car 411, drive 522, drive 497, ride 411, jetpack, fall, skin 0, where, remove");
+        if (On[playerid]) SendClientMessage(playerid, COLOR_HELP, "/keys field, gun 24, car 411, drive 522, drive 497, ride 411, jetpack, fall, skin 0, menu, td, object, where, remove");
     }
     else if (!strcmp(order, "start"))
     {
@@ -247,6 +318,9 @@ stock bool:Order(playerid, const order[])
         SetPlayerSkin(playerid, number);
         Tell(playerid, "a skin");
     }
+    else if (!strcmp(order, "menu", false, 4)) ShowShop(playerid, number != 0);
+    else if (!strcmp(order, "td")) ShowWords(playerid);
+    else if (!strcmp(order, "object")) ShowBox(playerid);
     else if (!strcmp(order, "where")) Where(playerid);
     else if (!strcmp(order, "remove")) Remove(playerid);
     else return false;
@@ -257,7 +331,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (strcmp(cmdtext, "/keys", true, 5) || (cmdtext[5] && cmdtext[5] != ' ')) return 0;
     new const word = cmdtext[5] ? 6 : 5;  // selepas ruang, atau hujung teks
-    if (!Order(playerid, cmdtext[word])) SendClientMessage(playerid, COLOR_HELP, "/keys [field | gun 24 | car 411 | drive 522 | ride 411 | jetpack | fall | skin 0 | where | remove]");
+    if (!Order(playerid, cmdtext[word])) SendClientMessage(playerid, COLOR_HELP, "/keys [field | gun 24 | car 411 | drive 522 | ride 411 | jetpack | fall | skin 0 | menu | td | object | where | remove]");
     return 1;
 }
 
@@ -312,9 +386,71 @@ public OnVehicleSirenStateChange(playerid, vehicleid, newstate)
     return 1;
 }
 
+public OnPlayerSelectedMenuRow(playerid, row)
+{
+    if (GetPlayerMenu(playerid) != Shop) return 1;
+    new text[64];
+    ShopClosed(playerid);
+    if (row >= 0 && row < sizeof Colours) SetPlayerColor(playerid, ColourValues[row]);
+    format(text, sizeof text, "menu row %d", row);
+    Tell(playerid, text);
+    return 1;
+}
+
+public OnPlayerExitedMenu(playerid)
+{
+    if (GetPlayerMenu(playerid) != Shop) return 1;
+    ShopClosed(playerid);
+    Tell(playerid, "left the menu");
+    return 1;
+}
+
+public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
+{
+    for (new i = 0; i < 2; i++)
+        if (playertextid == Words[playerid][i]) Tell(playerid, i ? ("clicked TWO") : ("clicked ONE"));
+    return 0;
+}
+
+public OnPlayerClickTextDraw(playerid, Text:clickedid)
+{
+    if (clickedid != Text:INVALID_TEXT_DRAW || Words[playerid][0] == PlayerText:INVALID_TEXT_DRAW) return 0;
+    HideWords(playerid);
+    Tell(playerid, "stopped choosing");
+    return 1;
+}
+
+public OnPlayerSelectObject(playerid, type, objectid, modelid, Float:fX, Float:fY, Float:fZ)
+{
+    if (type != SELECT_OBJECT_PLAYER_OBJECT || objectid != Box[playerid]) return 1;
+    Tell(playerid, "chose the box: drag a handle");
+    EditPlayerObject(playerid, objectid);
+    return 1;
+}
+
+public OnPlayerEditObject(playerid, playerobject, objectid, response, Float:fX, Float:fY, Float:fZ, Float:fRotX, Float:fRotY, Float:fRotZ)
+{
+    if (!playerobject || objectid != Box[playerid]) return 1;
+    new text[96], Float:x, Float:y, Float:z;
+    GetPlayerObjectPos(playerid, objectid, x, y, z);
+    if (response == EDIT_RESPONSE_UPDATE)
+    {
+        printf("[KEYS] %s the box moved %.2f m", NameOf(playerid), floatsqroot((fX - x) * (fX - x) + (fY - y) * (fY - y) + (fZ - z) * (fZ - z)));
+        return 1;
+    }
+    format(text, sizeof text, "%s: the box is %.2f m from where it was", response == EDIT_RESPONSE_FINAL ? ("saved") : ("cancelled"),
+           floatsqroot((fX - x) * (fX - x) + (fY - y) * (fY - y) + (fZ - z) * (fZ - z)));
+    Tell(playerid, text);
+    HideBox(playerid);
+    return 1;
+}
+
 public OnPlayerDisconnect(playerid, reason)
 {
     Remove(playerid);
+    HideWords(playerid);
+    HideBox(playerid);
+    Frozen[playerid] = false;
     On[playerid] = false;
     for (new i = 0; i < sizeof KeyBits; i++) Since[playerid][i] = 0;
     for (new i = 0; i < 4; i++) PadSince[playerid][i] = 0;
@@ -323,6 +459,9 @@ public OnPlayerDisconnect(playerid, reason)
 
 public OnFilterScriptInit()
 {
+    Shop = CreateMenu("Colours", 1, 30.0, 160.0, 160.0);
+    for (new i = 0; i < sizeof Colours; i++) AddMenuItem(Shop, 0, Colours[i]);
+    DisableMenuRow(Shop, 2);
     SetTimer("KeysPad", PAD_CHECK_MS, true);
     print("[KEYS] ready: /keys");
     return 1;
@@ -330,6 +469,13 @@ public OnFilterScriptInit()
 
 public OnFilterScriptExit()
 {
-    for (new p = 0; p < MAX_PLAYERS; p++) Remove(p);
+    for (new p = 0; p < MAX_PLAYERS; p++)
+    {
+        Remove(p);
+        if (!IsPlayerConnected(p)) continue;
+        HideWords(p);
+        HideBox(p);
+    }
+    DestroyMenu(Shop);
     return 1;
 }

@@ -189,15 +189,16 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;heigh
   padding:12px 14px;display:flex;flex-direction:column;gap:6px}
 #dl.top .panel{top:6px;transform:translateX(-50%);margin-top:0;max-height:47vh}
 #dlT{font-size:18px;padding:2px 4px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
-.dtext{font-size:12.5px;line-height:1.55;color:#E6E6EE;overflow-y:auto;padding:0 4px;white-space:normal;word-break:break-word}
+/* SA-MP PC: tab = titik henti setiap 8 huruf (DT_EXPANDTABS) dari awal baris, dan ruang berganda kekal: skrip menyusun lajur dan tengah begitu */
+.dtext,.dlist td,.dlist th{tab-size:16;tab-size:4.3em}
+.dtext{font-size:12.5px;line-height:1.55;color:#E6E6EE;overflow-y:auto;padding:0 4px;white-space:pre-wrap;word-break:break-word}
 .dtext::-webkit-scrollbar,.dlist::-webkit-scrollbar{width:0}
-.tb{display:inline-block;width:2.2em}
 .dinp{height:40px;background:rgba(255,255,255,.05);flex:none}
 .dinp input{flex:1;font-size:13.5px}
 .dlist{overflow-y:auto;min-height:0}
 .dlist table{width:100%;border-collapse:separate;border-spacing:0 2px;table-layout:auto}
-.dlist th{color:var(--grey);font-size:10px;font-weight:700;letter-spacing:.06em;text-align:left;padding:2px 12px;white-space:nowrap}
-.dlist td{height:32px;padding:0 12px;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36vw;
+.dlist th{color:var(--grey);font-size:10px;font-weight:700;letter-spacing:.06em;text-align:left;padding:2px 12px;white-space:pre}
+.dlist td{height:32px;padding:0 12px;font-size:12.5px;font-weight:600;white-space:pre;overflow:hidden;text-overflow:ellipsis;max-width:36vw;
   border-top:1px solid transparent;border-bottom:1px solid transparent}
 .dlist td:first-child{border-radius:999px 0 0 999px;border-left:1px solid transparent}
 .dlist td:last-child{border-radius:0 999px 999px 0;border-right:1px solid transparent}
@@ -1428,6 +1429,10 @@ function menuSel(i){
   MN.sel=i;
   var all=$('mnRows').children;for(var k=0;k<all.length;k++)all[k].classList.toggle('on',k===i);
 }
+function menuKey(i){   // C++ "menu_sel": baris yang dipilih papan kekunci atau gamepad
+  if(!S.mn||i===MN.sel)return;
+  menuSel(i);var r=$('mnRows').children[i];if(r)r.scrollIntoView({block:'nearest'});
+}
 function menuFit(){   // bar tatal + tempat log chat ikut saiz panel
   if(!S.mn)return;
   var b=$('mnRows'),t=$('mnSbT'),p=$('mnP').getBoundingClientRect();
@@ -1448,7 +1453,7 @@ $('mnRows').addEventListener('click',function(e){
   var r=e.target.closest('.r');if(!r||Date.now()-MN.t0<300)return;   // ketik dua kali menu lama jangan kena menu baru
   var i=+r.getAttribute('data-i');
   if(!MN.pick[i])return;
-  if(MN.sel===i)send('menu_row',MN.id,i);else menuSel(i);
+  if(MN.sel===i)send('menu_row',MN.id,i);else{menuSel(i);send('menu_at',MN.id,i)}
 });
 $('mnPick').addEventListener('click',function(){if(MN.sel>=0&&Date.now()-MN.t0>=300)send('menu_row',MN.id,MN.sel)});
 $('mnExit').addEventListener('click',function(){if(Date.now()-MN.t0>=300)send('menu_exit',MN.id)});
@@ -1573,10 +1578,10 @@ document.addEventListener('click',function(e){var c=e.target.getAttribute&&e.tar
 /* =============== MALAYCITY 21 Okt: idea 1-7 =============== */
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-// teks SA-MP -> HTML: {RRGGBB} jadi warna, \n baris baru, \t jarak
+// teks SA-MP -> HTML: {RRGGBB} jadi warna, \n baris baru (\t: lihat .dtext)
 function colorize(s){
   s=String(s==null?'':s);var out='',col=null,re=/\{([0-9a-fA-F]{6})\}/g,last=0,m;
-  function seg(t){if(!t)return;t=esc(t).replace(/\t/g,'<span class="tb"></span>').replace(/\n/g,'<br>');out+=col?'<span style="color:#'+col+'">'+t+'</span>':t}
+  function seg(t){if(!t)return;t=esc(t).replace(/\n/g,'<br>');out+=col?'<span style="color:#'+col+'">'+t+'</span>':t}
   while((m=re.exec(s))){seg(s.slice(last,m.index));col=m[1];last=re.lastIndex}
   seg(s.slice(last));return out;
 }
@@ -1673,9 +1678,10 @@ function chatMsg(d){
   el.innerHTML='<i>['+two(t.getHours())+':'+two(t.getMinutes())+':'+two(t.getSeconds())+'] </i>'+(d.n!=null?'<span style="color:'+chHex(d.nc,'#FFFFFF')+'">'+esc(d.n)+'</span>: ':'')+chText(d.t);
   ch.appendChild(el);
   while(ch.children.length>CH_MAX)ch.removeChild(ch.firstChild);
-  if(!S.cb||atEnd)ch.scrollTop=ch.scrollHeight;
+  if(atEnd||!(S.cb||PC))ch.scrollTop=ch.scrollHeight;   // PC: PAGE UP boleh meninggalkan log di baris lama, macam SA-MP PC
   updHot();
 }
+function chEnd(){var ch=$('ch');ch.scrollTop=ch.scrollHeight}
 /* menaip: log di atas bar (bar atas papan kekunci) atau di bawah bar (bar di atas skrin), tinggi ikut ruang, maks 9 baris */
 function chLayout(){
   var ch=$('ch');if(!ch)return;
@@ -1714,6 +1720,7 @@ if(window.ResizeObserver)new ResizeObserver(function(){if(S.cb)chLayout()}).obse
 /* ---------- 5. BAR CHAT ---------- */
 var CHIPS_DEF=['/me','/do','/pm','/s','/report','/help'];
 var HIST=lsGet('mc_hist',[]),hIdx=-1,draft='';
+var unsent='';   // PC: teks kekal bila kotak ditutup tanpa dihantar (ESC, F6, ALT+TAB), macam SA-MP PC
 function chips(){return lsGet('mc_chips',CHIPS_DEF)}
 function renderChips(){
   var c=chips(),h='';for(var i=0;i<c.length;i++)h+='<div class="chip" data-c="'+esc(c[i])+'">'+esc(c[i])+'</div>';
@@ -1740,15 +1747,16 @@ function openChat(pre,local){
   if(S.dl){if(!local)send('chat_close');return}
   S.cb=true;hIdx=-1;draft='';
   KB.top=-1;KB.exp=KB.last>0;clearTimeout(KB.t);KB.t=setTimeout(function(){KB.exp=false;kbApply()},1500);kbApply();
-  var i=$('cbIn');i.value=pre||'';cnt();renderChips();
+  var i=$('cbIn');i.value=pre||unsent;cnt();renderChips();
   $('cb').classList.remove('hide');document.body.classList.add('cb');
   try{i.focus()}catch(e){}   /* S4 iOS: WKWebView buka papan kekunci hanya bila focus() dalam pengendali ketik (bukan setTimeout) */
   if(local)send('chat_open');
-  syncModal();chLayout();var ch=$('ch');if(ch)ch.scrollTop=ch.scrollHeight;
+  syncModal();chLayout();if(!PC)chEnd();
   setTimeout(function(){try{i.focus();i.setSelectionRange(i.value.length,i.value.length)}catch(e){}ime()},60);
 }
 function closeChat(silent){
   if(!S.cb)return;S.cb=false;
+  if(PC)unsent=$('cbIn').value;
   $('cb').classList.add('hide');document.body.classList.remove('cb');
   try{$('cbIn').blur()}catch(e){}
   if(!silent)send('chat_close');
@@ -1757,7 +1765,9 @@ function closeChat(silent){
 function cnt(){$('cbCnt').textContent=$('cbIn').value.length+'/128'}
 function chatSend(){
   var t=$('cbIn').value.replace(/\s+$/,'');
+  chEnd();
   if(!t.trim()){closeChat();return}
+  unsent='';
   if(HIST[0]!==t){HIST.unshift(t);if(HIST.length>30)HIST.length=30;lsSet('mc_hist',HIST)}
   S.cb=false;$('cb').classList.add('hide');document.body.classList.remove('cb');try{$('cbIn').blur()}catch(e){}
   send('chat_send',t);chLayout();syncModal();
@@ -1845,6 +1855,7 @@ function islandBody(){
   if(S.vc)return '<span class="dot"></span><span>Voice Settings</span>'+(S.vcData&&S.vcData.bl.length?'<span class="sub">· '+S.vcData.bl.length+' blocked</span>':'');
   /* UIA9: label English (item 15 demo: RECONNECTING), penerangan English; sama PC mc_island_net */
   if(S.netDown)return S.netKind===2?'<span class="spin"></span><span>Server restarting…</span>':'<span class="spin"></span><span>Reconnecting…</span>';
+  if(PC&&S.mic.st===1)return '<span class="dot"></span>'+wave('r')+'<span>Talking</span>';   // kekunci voice ditahan (telefon: butang TALK sendiri)
   if(S.mic.st===2){var s=Math.max(0,Math.floor((Date.now()-S.mic.t0)/1000));return '<span class="dot"></span>'+wave('r')+'<span>Mic Locked</span><span class="sub">· '+Math.floor(s/60)+':'+('0'+s%60).slice(-2)+'</span>'}
   if(S.spk.length){
     // nama saluran ikut skrip server (boleh panjang): ia sahaja yang dipotong, ID dan "+2" kekal nampak
@@ -2486,6 +2497,7 @@ recv:function(ev,d){
     case 'kill':addKill(d);break;   // S9c: RPC 55 SendDeathMessage (kill_feed.cpp)
     case 'wfont':loadWeapFont(d);break;   // S9c: fon ikon senjata gtaweap3.ttf dari data
     case 'menu':showMenu(d);break;
+    case 'menu_sel':menuKey(+d);break;
     case 'menu_hide':hideMenu();break;
     case 'oe':oeSet(d);break;    // S13 editor objek {m, a} / 0
     case 'oev':oeVal(d);break;   // S13 nilai semasa pemegang diseret
@@ -2506,7 +2518,7 @@ recv:function(ev,d){
   }
 }};
 // untuk pc.js
-MC.page={S:S,anyModal:anyModal,listOnly:listOnly,clean:clean,openChat:openChat,openSb:openSb,closeSb:closeSb,hist:hist,chatSend:chatSend,dlgResp:dlgResp,dialog:function(){return DL}};
+MC.page={S:S,send:send,anyModal:anyModal,listOnly:listOnly,clean:clean,openChat:openChat,closeChat:closeChat,openSb:openSb,closeSb:closeSb,hist:hist,chatSend:chatSend,dlgResp:dlgResp,dialog:function(){return DL}};
 if(window.McLoading)McLoading.onchange=syncModal;
 if(!PC)send('ready');   // PC: pc.js selepas ni membungkus MC.recv dahulu
 })();

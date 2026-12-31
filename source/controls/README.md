@@ -43,12 +43,33 @@ Kekunci dan tetikus Windows masuk lewat `platform/shared/oswrapper/os_input.inl`
 | V | jarak kamera | jarak kamera, dalam kereta, sinematik |
 | Y, N, H, TAB, F, 2 ... | sampai ke server selagi ditekan (`GetPlayerKeys`, `OnPlayerKeyStateChange`) | sama |
 
-Gamepad (semua platform): susunan butang GTA mudah alih kekal. Tambahan untuk SA-MP: anak panah kanan = Y, kiri = N, bawah = H, atas = G, R3 = 2, L3 dalam kereta = hon.
+## Kekunci SA-MP (P4)
+
+Bukan kawalan GTA: dibaca oleh `platform/pc/cpp/mc_pc_ui.cpp` (game memegang papan kekunci) atau `source/ui/mcui/pc.js` (panel terbuka); kerjanya dalam `source/samp/core/hotkeys.cpp`.
+Tingkah laku asal: `docs/KAJIAN_R5.md` "Kekunci dan skrin PC yang tepat".
+
+| Kekunci | Kerja |
+|---|---|
+| T, \`, F6 | buka chat (F6 tutup juga; teks yang belum dihantar kekal) |
+| TAB | senarai pemain; klik dua kali pada nama = `OnPlayerClickPlayer` |
+| PAGE UP / PAGE DOWN | tatal chat, kotak tertutup pun |
+| F4 | pilih kelas selepas mati |
+| F7 | chat biasa, tanpa garis tepi, tersembunyi (dengan HUD GTA) |
+| F8 | gambar skrin `data/SAMP/screens/sa-mp-000.png` ... 999 |
+| F9 | kill feed hidup / mati |
+| F10 (tahan) | sorok semua UI dan HUD |
+| Kekunci yang skrip daftar dengan `SvAddKey` (contoh B, Z) | bercakap selagi ditahan |
+| Pilih kelas | anak panah kiri / kanan, SHIFT = spawn |
+| Menu server | W / S atau anak panah, SPACE = pilih (dalam kereta W), F / ENTER = keluar. Tetikus bila pemain dibekukan |
+| Pilih / edit objek | tetikus; SPACE ditahan = pusing kamera; ESC = batal |
+| Pilih TextDraw | tetikus; ESC = berhenti memilih |
+
+Gamepad (semua platform): susunan butang GTA mudah alih kekal. Tambahan untuk SA-MP: anak panah kanan = Y, kiri = N, bawah = H, atas = G, R3 = 2, L3 dalam kereta = hon. Menu server: anak panah atau kayu kiri, A = pilih, Y = keluar.
 
 ## Yang sengaja berbeza dari source mudah alih atau dari cerita GTA
 
 - Pemain yang server bekukan (`TogglePlayerControllable 0`): kamera pun diam macam SA-MP PC, tapi kekuncinya masih sampai ke server.
-- TAB dalam SA-MP tak tunjuk statistik CJ (P4: senarai pemain).
+- TAB dalam SA-MP tak tunjuk statistik CJ (senarai pemain SA-MP yang keluar).
 - F11 / F12 = suis ujian Rockstar yang mengunci GTA dalam mod sentuhan: dibuang.
 - ENTER papan angka = kekunci sendiri (senjata seterusnya), bukan naik kenderaan.
 - Tiada butang sentuh, dan dalam SA-MP tiada kotak petunjuk kekunci GTA.
@@ -56,11 +77,12 @@ Gamepad (semua platform): susunan butang GTA mudah alih kekal. Tambahan untuk SA
 
 ## Belum (fasa lain)
 
-P4: T, TAB, F1-F10, tetikus dalam dialog / TextDraw / edit objek, pilih kelas dengan anak panah + SHIFT, voice B. P5: tukar kekunci, kelajuan tetikus, suis "terbang dengan tetikus" dan
+P4: F1 (senarai kekunci), F5 (statistik), F11 (pilih mikrofon) = tunggu dia pilih rupa (`tools/demo/demo_pc_keys.py`). P5: tukar kekunci, kelajuan tetikus, suis "terbang dengan tetikus" dan
 "stereng dengan tetikus", radar + HUD cara PC.
 
 ## Uji
 
 - `tools/gta_harness/run.sh <folder> pc_controls_check`: kekunci dan tetikus palsu SDL, kod GTA sebenar, ped + kamera + kenderaan + kekunci sync. Di CI: workflow "GTA code".
-- `tools/pc/drive.py` bahagian `samp`: papan kekunci dan tetikus sebenar Windows, server open.mp dengan `source/samp/test/mc_keys.pwn`. Workflow "PC screens".
+- `tools/pc/drive.py` bahagian `samp` (kawalan) dan `pcway` (kekunci SA-MP): papan kekunci dan tetikus sebenar Windows, server open.mp dengan `source/samp/test/mc_keys.pwn`. Workflow "PC screens".
+- `tools/hotkeys_check`: kekunci SA-MP dalam teras, tanpa GTA (`tools/net_test/offline_checks.sh`).
 - Dengan tangan: `/keys` dalam server ujian satu klik, tekan kekunci, chat tulis nama kekunci dan berapa lama ditahan.

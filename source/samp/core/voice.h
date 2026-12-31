@@ -25,6 +25,7 @@ void voice_packet(const uint8_t *data, size_t size);  // paket 222 penuh, bait p
 void voice_process(uint32_t now);  // setiap frame, bersambung atau tidak
 // Kekunci bercakap yang server daftar (SvAddKey, contoh 0x42 = B): down = sedang ditekan. Mikrofon hidup selama ada kekunci ditekan.
 void voice_key(uint8_t key, bool down);
+void voice_keyboard_key(uint8_t key, bool down);  // papan kekunci PC: yang server tak daftar diabaikan
 // Jari pada butang TALK (talk_button.h): tekan kekunci B, atau kekunci pertama yang server daftar kalau B tiada.
 void voice_talk(bool down);
 void voice_resend_ui();            // mcui baru sedia

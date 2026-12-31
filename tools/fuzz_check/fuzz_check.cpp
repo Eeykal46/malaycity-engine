@@ -579,8 +579,27 @@ void frame(unsigned ms)
 const char *const UiEvents[] = {
     "ready",    "sb_open",  "sb_close", "sb_click", "dlg_resp", "sp_prev",  "sp_next",   "sp_spawn", "chat_send",
     "chat_open", "chat_close", "chat_bar", "key",   "kp_open",  "kp_close", "pseat",     "td_touch", "td_cancel",
-    "oe_btn",   "so_cancel", "wfont_ok", "wfont_err", "unknown", "menu_row", "menu_exit",
+    "oe_btn",   "so_cancel", "wfont_ok", "wfont_err", "unknown", "menu_row", "menu_exit", "hotkey",    "vkey",
+    "menu_at",
 };
+
+// Papan kekunci + tetikus PC (mc_samp.h)
+void pc_input(unsigned choice, float x, float y)
+{
+    static const char *const names[] = {"f4", "f7", "f9", "f10", "left", "right", "shift", "unknown"};
+    const int down = choice >> 3 & 1;
+    switch (choice >> 4 & 3)
+    {
+    case 0: mc_samp_key(names[choice & 7], down); break;
+    case 1: mc_samp_pointer(x, y, down); break;
+    case 2: mc_samp_voice_key(0x42 + (int)(choice & 7), down); break;
+    default:
+        if (choice & 1)
+            mc_samp_leave();
+        else
+            mc_samp_note("Screenshot saved", choice & 2 ? "sa-mp-000.png" : nullptr);
+    }
+}
 
 void player_action(unsigned choice)
 {
@@ -750,7 +769,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         {
             float xy[2] = {1266.0f, 585.0f};
             memcpy(xy, data, n < sizeof(xy) ? n : sizeof(xy));
-            mcsamp::object_edit_touch(choice & 3, (choice & 4) != 0, xy[0], xy[1]);
+            if (choice & 0x40)
+                pc_input(choice, xy[0], xy[1]);
+            else
+                mcsamp::object_edit_touch(choice & 3, (choice & 4) != 0, xy[0], xy[1]);
             break;
         }
         }

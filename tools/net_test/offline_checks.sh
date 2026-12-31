@@ -5,7 +5,8 @@
 # server memindah / memusingnya + nombor gila (vehicle_sync_check), zon geng
 # (pemotongan radar), label 3D (lekatan, LOS, susun atur teks) + peraturan sempadan S15, setiap turutan RPC kamera / spectate
 # S16 dan aktor + menu server S18 serta apa yang dibalas (atas game + sambungan palsu ujian fuzz), ikon AFK + arahan client +
-# chatlog S19, app ditinggalkan di latar + alamat ditolak server (resume_check), peraturan kecil samp.dll R5 (pc_rules_check), audio stream S17 + S19c (radio + server
+# chatlog S19, app ditinggalkan di latar + alamat ditolak server (resume_check), peraturan kecil samp.dll R5 (pc_rules_check), kekunci F +
+# anak panah + menu + voice PC (hotkeys_check), audio stream S17 + S19c (radio + server
 # rosak dalam ujian tu sendiri, server TLS OpenSSL dengan sijil betul dan salah, ~90 s masa sebenar), dan carian fail data
 # (files_check: huruf besar / kecil folder di hosting, fail kembar), peratus skrin muat (loading_check) dan pencampur suara voice chat
 # M4 (voice_check: nada, kuat, kiri / kanan, tiada bunyi "tik", thread, butang TALK) dan mikrofon (microphone_check: peranti lambat, gagal,
@@ -27,7 +28,7 @@ for c in objedit_check/objedit_check objedit_check/rpc_check marker_check/marker
   $CXX -std=gnu++17 -O1 -funsigned-char -Wno-psabi -w $INC -o "offline/$(basename "$c")" "tools/$c.cpp" $CORE -lpthread
 done
 # sambungan RakNet diganti yang palsu (fuzz_check.cpp): tanpa kilang RakNet sebenar
-for c in spectate_check actor_check client_check resume_check pc_rules_check; do
+for c in spectate_check actor_check client_check resume_check pc_rules_check hotkeys_check; do
   $CXX -std=gnu++17 -O1 -funsigned-char -Wno-psabi -w $INC -o offline/$c tools/$c/$c.cpp $(echo "$CORE" | grep -v RakNetworkFactory) -lpthread
 done
 $CXX -std=gnu++17 -O1 -Wall -Wno-format-truncation -Isource/samp/include -Iplatform/shared/include -o offline/files_check \
@@ -40,7 +41,7 @@ $CXX -std=gnu++17 -O1 -Wall -Iplatform/shared/include -o offline/microphone_chec
   tools/voice_check/microphone_check.cpp platform/shared/microphone/mc_microphone.cpp -lpthread
 $RUN ./offline/objedit_check test
 failed=0
-for c in files_check loading_check voice_check microphone_check rpc_check marker_check audit_check vehicle_sync_check label_check spectate_check actor_check client_check resume_check pc_rules_check "stream_check tools/stream_check/data"; do
+for c in files_check loading_check voice_check microphone_check rpc_check marker_check audit_check vehicle_sync_check label_check spectate_check actor_check client_check resume_check pc_rules_check hotkeys_check "stream_check tools/stream_check/data"; do
   if $RUN ./offline/$c > offline/log.txt 2>&1; then
     grep "^PASS\|checks failed" offline/log.txt
   else

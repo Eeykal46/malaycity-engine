@@ -9,6 +9,8 @@
 
 #include "mc_doors.h"
 
+#include "Code/Audio/AudioEngine.h"
+#include "Code/Audio/PC/GameAudioEvents.h"
 #include "Code/Core/Pad.h"
 #include "Code/Core/Timer.h"
 #include "Code/FrontEnd/HID.h"
@@ -16,6 +18,7 @@
 #include "Code/Peds/PlayerPed.h"
 
 bool OS_GamepadButton(unsigned int pad, unsigned int button);  // OSWrapper, tiada dalam fail .h
+float OS_GamepadAxis(unsigned int pad, unsigned int axis);
 
 namespace
 {
@@ -53,6 +56,35 @@ unsigned keyboard_buttons()
     const CControllerState &s = CPad::GetPad(0)->NewState;
     return (s.DPadRight ? Yes : 0) | (s.DPadLeft ? No : 0) | (s.DPadDown ? Back : 0) | (s.ShockButtonR ? Submission : 0) |
            (s.ButtonTriangle ? Enter : 0) | (s.DPadUp ? Ride : 0) | (s.ShockButtonL ? Horn : 0);
+}
+
+enum MenuButton : unsigned
+{
+    Up = 1,
+    Down = 2,
+    Pick = 4,
+    Leave = 8,
+};
+constexpr uint32 MenuRepeat = 150;  // ms, CMenuSystem::InputStandardMenu
+
+unsigned menu_buttons()
+{
+    float vertical = 0.0f;
+    bool pick = false, leave = false;
+    if (mc_keyboard_pad())
+    {
+        const CControllerState &s = CPad::GetPad(0)->NewState;
+        vertical = s.LeftStickY / 128.0f;
+        pick = s.ButtonCross != 0;
+        leave = s.ButtonTriangle != 0;
+    }
+    else if (CHID::GetInputType() == HID_INPUT_TYPE_JOYPAD)
+    {
+        vertical = OS_GamepadButton(0, OSX360_DPADUP) ? -1.0f : OS_GamepadButton(0, OSX360_DPADDOWN) ? 1.0f : OS_GamepadAxis(0, OSX360_AXIS_Y1);
+        pick = OS_GamepadButton(0, OSX360_A);
+        leave = OS_GamepadButton(0, OSX360_Y);
+    }
+    return (vertical < -0.5f ? Up : 0) | (vertical > 0.5f ? Down : 0) | (pick ? Pick : 0) | (leave ? Leave : 0);
 }
 
 uint8_t extra_key(unsigned down)  // satu sahaja muat, Y > N > H macam SA-MP PC
@@ -137,6 +169,38 @@ void key_edges(KeyEdges &p)
     p.stop = (fresh & Enter) != 0;
     p.passenger = (fresh & Ride) && !riding;
     p.drive_by = (fresh & Horn) && riding;
+}
+
+void menu_keys(MenuKeys &k)
+{
+    static unsigned Before, Moved;
+    static uint32 Frame, MoveTime;
+    k = MenuKeys();
+    const uint32 frame = CTimer::m_FrameCounter, time = CTimer::m_snTimeInMilliseconds;
+    const unsigned now = menu_buttons();
+    const bool first = frame - Frame > 1;
+    const unsigned fresh = first ? 0 : now & ~Before;
+    Before = now;
+    Frame = frame;
+    if (first)
+        Moved = 0;
+    const unsigned way = now & (Up | Down);
+    if (way != Up && way != Down)
+        Moved = 0;
+    else if ((fresh & way) || (Moved == way && time - MoveTime > MenuRepeat))
+    {
+        Moved = way;
+        MoveTime = time;
+        k.move = way == Up ? -1 : 1;
+    }
+    k.pick = (fresh & Pick) != 0;
+    k.exit = (fresh & Leave) != 0;
+}
+
+void menu_sound(MenuSound s)
+{
+    const tAudioEvent events[] = {AUDIO_EVENT_FRONTEND_HIGHLIGHT, AUDIO_EVENT_FRONTEND_SELECT, AUDIO_EVENT_FRONTEND_BACK};
+    AudioEngine.ReportFrontendAudioEvent(events[(int)s], 0.0f, 1.0f);
 }
 }  // namespace game
 }  // namespace mcsamp

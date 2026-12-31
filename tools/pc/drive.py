@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Python 3 + Pillow, tools/pc/drive.py, Windows (CI: pc_screens.yml): main malaycity.exe sebenar dengan data game, macam pemain.
 
-    python -I tools/pc/drive.py <folder MALAYCITY> <folder gambar> [--skip SPC_,cuts.img] [--parts offline,ui,samp,screen] [--server <folder MALAYCITY_test_server>]
+    python -I tools/pc/drive.py <folder MALAYCITY> <folder gambar> [--skip SPC_,cuts.img] [--parts offline,ui,samp,pcway,screen] [--server <folder MALAYCITY_test_server>]
 
 Muat turun data dengan malaycity.exe --download, kemudian tekan papan kekunci dan tetikus sebenar (SendInput) dalam tetingkap game:
   offline  GTA tanpa server: menu utama, Start Game, langkau cutscene, jalan, lompat, pandang dengan tetikus, menu jeda, tutup
@@ -82,6 +82,7 @@ class Input(ctypes.Structure):
 
 KEYS = {"esc": 0x01, "1": 0x02, "2": 0x03, "backspace": 0x0E, "tab": 0x0F, "q": 0x10, "t": 0x14, "f4": 0x3E, "pageup": 0x149, "w": 0x11, "e": 0x12, "r": 0x13, "y": 0x15, "enter": 0x1C, "lctrl": 0x1D,
         "a": 0x1E, "s": 0x1F, "d": 0x20, "f": 0x21, "g": 0x22, "h": 0x23, "lshift": 0x2A, "c": 0x2E, "v": 0x2F, "n": 0x31, "lalt": 0x38,
+        "`": 0x29, "z": 0x2C, "b": 0x30, "f1": 0x3B, "f5": 0x3F, "f6": 0x40, "f7": 0x41, "f8": 0x42, "f9": 0x43, "f10": 0x44, "f11": 0x57, "pagedown": 0x151,
         "space": 0x39, "capslock": 0x3A, "num8": 0x48, "num4": 0x4B, "num6": 0x4D, "num2": 0x50,
         "up": 0x148, "left": 0x14B, "right": 0x14D, "down": 0x150}  # 0x100 = kekunci lanjutan (anak panah, bukan papan angka)
 BUTTONS = {"mouse left": (2, 4), "mouse right": (8, 16), "mouse middle": (32, 64)}
@@ -234,6 +235,13 @@ class Game:
         mouse_button(2)
         time.sleep(0.08)
         mouse_button(4)
+        time.sleep(0.25)
+
+    def double_click_at(self, x, y):
+        self.point(x, y)
+        for button in (2, 4, 2, 4):
+            mouse_button(button)
+            time.sleep(0.05)
         time.sleep(0.25)
 
     def point_at(self, x, y):
@@ -716,8 +724,9 @@ def ui(data):
     time.sleep(1.5)
     game.point_at(.5, .2079)
     game.picture("75_player_list_name")
-    game.click(.5, .2079)
-    check(server.says("OnPlayerClickPlayer: Pc_Test", 8, at), "a click on a name in the player list")
+    area = game.area()
+    game.double_click_at((area[2] - area[0]) * .5, (area[3] - area[1]) * .2079)
+    check(server.says("OnPlayerClickPlayer: Pc_Test", 8, at), "a double click on a name in the player list")
     time.sleep(1)
     game.picture("77_chat_full", 900)
     pause_menu(game)
@@ -734,6 +743,248 @@ def ui(data):
     game.report("interface")
     print("======== server")
     print("\n".join(server.log().splitlines()[-250:]), flush=True)
+    server.process.kill()
+
+
+class CursorInfo(ctypes.Structure):
+    _fields_ = [("size", win.DWORD), ("flags", win.DWORD), ("cursor", win.HANDLE), ("at", win.POINT)]
+
+
+def pointer_shown():
+    info = CursorInfo(size=ctypes.sizeof(CursorInfo))
+    return bool(user32.GetCursorInfo(ctypes.byref(info)) and info.flags & 1)
+
+
+def difference(a, b, part):
+    """Beza purata (0 - 255) satu petak (pecahan gambar) antara dua gambar."""
+    if not a or not b or a.size != b.size:
+        return 0
+    box = [round(v * (a.width, a.height)[i % 2]) for i, v in enumerate(part)]
+    data = ImageChops.difference(a.crop(box), b.crop(box)).convert("L").tobytes()
+    return sum(data) / max(1, len(data))
+
+
+def pc_way(data):
+    """Fasa P4: SA-MP macam di PC. Kekunci pilih kelas, F4 - F10, menu server, TextDraw, editor objek, ALT+TAB, butang X."""
+    big_screen()
+    server = Server()
+    if not check(server.says("Legacy Network started", 40), "the open.mp server starts", server.log()[-800:]):
+        return
+    game = Game("--server", "127.0.0.1:7777", "--window", "1280x720", "--name", "Pc_Test", data=data)
+    joined = game.line(r"network: .* -> connected", 420)
+    if not check(joined and "connected" in joined, "joins an open.mp server", str(joined)):
+        game.stop()
+        game.report("the PC way")
+        return server.process.kill()
+    check(server.says("OnPlayerRequestClass id 0 class 0", 60), "the server asks for a class")
+    game.line("UI: the page is in the game picture", 60)
+    time.sleep(6)
+    game.focus()
+
+    say("-------- class selection with the keyboard")
+    for name, number in (("right", 1), ("right", 2), ("left", 1)):
+        at = len(server.log())
+        press(name)
+        check(server.says(f"OnPlayerRequestClass id 0 class {number}", 10, at), f"arrow {name}: class {number + 1}")
+        time.sleep(1)
+    at = len(server.log())
+    press("lshift")
+    check(server.says("OnPlayerSpawn id 0 #1 (class 1)", 20, at), "SHIFT spawns")
+    time.sleep(6)
+    server.order("", "the key test is on")
+    server.order("field", "on the field")
+    time.sleep(10)
+    game.focus()
+
+    def logged(name, text, keys=1):
+        begin = len(game.log())
+        for _ in range(keys):
+            press(name)
+        return game.line(re.escape(text), 5, begin)
+
+    say("-------- F keys")
+    server.order("sky 1 12", "another sky")
+    time.sleep(2)
+    normal = game.picture("90_normal", 900)
+    radar, chat = (0.02, 0.05, 0.13, 0.28), (0.17, 0.08, 0.6, 0.27)
+    check(logged("f7", "F7: chat without outline"), "F7: chat without outline")
+    check(logged("f7", "F7: chat and GTA HUD hidden"), "F7 again: hidden")
+    time.sleep(1)
+    hidden = game.picture("91_f7_hidden", 900)
+    check(difference(normal, hidden, radar) > 8, "the radar is gone too, like SA-MP PC", f"{difference(normal, hidden, radar):.1f}")
+    check(logged("f7", "F7: chat normal"), "F7 once more: normal")
+    time.sleep(1)
+    back = game.picture("92_f7_normal")
+    check(difference(normal, back, radar) < difference(normal, hidden, radar) / 2, "the radar is back", f"{difference(normal, back, radar):.1f}")
+    key("f10", True)
+    time.sleep(1)
+    clean = game.picture("93_f10_held", 900)
+    key("f10", False)
+    time.sleep(1)
+    after = game.picture("94_f10_let_go")
+    for what, part in (("radar", radar), ("chat", chat)):
+        check(difference(clean, after, part) > 4, f"F10 held: no {what}", f"{difference(clean, after, part):.1f}")
+    check(logged("f9", "F9: kill feed off") and logged("f9", "F9: kill feed on"), "F9 switches the kill feed")
+    check(logged("f4", "F4: class selection after the next death"), "F4")
+    screens = data / "SAMP" / "screens"
+    had = set(screens.glob("*.png"))
+    press("f8")
+    new = wait(lambda: set(screens.glob("*.png")) - had, 8)
+    time.sleep(1)
+    if check(new, "F8 writes a file"):
+        image = Image.open(new.pop()).convert("RGB")
+        shown = game.picture("95_after_f8", 900)
+        check(shown and image.size == shown.size and difference(image, shown, (0, 0, 1, 1)) < 25, "it is the picture on the screen", f"{image.size}")
+    begin = len(game.log())
+    press("t")
+    typing("scroll")
+    press("f6")
+    for _ in range(12):
+        server.rcon("say line for the chat")
+        time.sleep(0.1)
+    time.sleep(1)
+    newest = game.picture("96_chat")
+    press("pageup")
+    time.sleep(0.8)
+    older = game.picture("97_page_up", 900)
+    check(difference(newest, older, chat) > 1, "PAGE UP scrolls the chat", f"{difference(newest, older, chat):.1f}")
+    for _ in range(4):
+        press("pagedown")
+    check("menu open" not in game.log()[begin:], "none of this opens the pause menu")
+
+    say("-------- server menu")
+    server.order("menu", "a menu: arrows")
+    time.sleep(1)
+    check(not pointer_shown(), "a player who can walk keeps the mouse for the camera")
+    at = len(server.log())
+    press("down")
+    press("down")
+    game.picture("98_menu", 900)
+    press("space")
+    check(server.says("menu row 3", 6, at), "arrow down twice skips the row that is off, SPACE picks", server.log()[at:][-300:])
+    server.order("menu", "a menu: arrows")
+    time.sleep(1)
+    sees(server, "W with a menu open", ["w"], ["UP"])
+    at = len(server.log())
+    press("f")
+    check(server.says("left the menu", 6, at), "F leaves it")
+    server.order("menu 1", "a menu, you are frozen")
+    time.sleep(1.5)
+    check(pointer_shown(), "frozen by the server: the mouse pointer comes out")
+    at = len(server.log())
+    game.click(.1421, .4698)
+    time.sleep(0.5)
+    game.picture("99_menu_mouse", 900)
+    game.click(.1421, .4698)
+    check(server.says("menu row 1", 6, at), "a click marks a row, a second one picks it")
+    time.sleep(1)
+    sees(server, "W after the menu", ["w"], ["UP"])
+
+    say("-------- TextDraws")
+    server.order("td", "click ONE or TWO")
+    time.sleep(1.5)
+    game.point_at(265 / 640, 212 / 448)
+    time.sleep(0.8)
+    game.picture("100_textdraw_hover", 900)
+    for x, word in ((265, "ONE"), (375, "TWO")):
+        at = len(server.log())
+        game.click(x / 640, 212 / 448)
+        check(server.says(f"clicked {word}", 6, at), f"a click on the TextDraw {word}")
+    at = len(server.log())
+    press("t")
+    time.sleep(0.6)
+    typing("while choosing")
+    press("enter")
+    check(server.says("OnPlayerText id 0: while choosing", 8, at), "T still opens the chat")
+    time.sleep(0.6)
+    press("esc")
+    check(server.says("stopped choosing", 6, at), "ESC stops it")
+    time.sleep(1)
+    sees(server, "W after the TextDraws", ["w"], ["UP"])
+
+    say("-------- objects")
+    server.order("field", "on the field")
+    time.sleep(2)
+    begin = len(game.log())
+    server.order("object", "click the box")
+    time.sleep(1.5)
+    check(pointer_shown(), "choosing an object: the pointer")
+    a, found = game.area(), None
+    for y in (.5, .55, .6, .65, .45, .7):
+        for x in (.62, .58, .66, .7, .54, .74, .5, .78):
+            if not found:
+                game.point((a[2] - a[0]) * x, (a[3] - a[1]) * y)
+                found = "under the pointer" in game.log()[begin:] and (x, y)
+    game.picture("101_object", 900)
+    at = len(server.log())
+    if check(found, "the box is marked under the pointer", str(found)):
+        mouse_button(2)
+        time.sleep(0.08)
+        mouse_button(4)
+        check(server.says("chose the box", 6, at), "a click chooses it")
+    line = game.line(r"object editor: centre", 10, begin)
+    spots = [tuple(float(v) for v in p) for p in re.findall(r"\((-?\d+), (-?\d+)\)", line or "")]
+    if check(len(spots) == 4, "the editor opens", str(line)):
+        time.sleep(1)
+        game.picture("102_editor", 900)
+        centre, handle = spots[0], max(spots[1:3], key=lambda p: abs(p[0] - spots[0][0]) + abs(p[1] - spots[0][1]))
+        at = len(server.log())
+        game.point(*handle)
+        mouse_button(2)
+        time.sleep(0.2)
+        way = (handle[0] - centre[0], handle[1] - centre[1])
+        length = max(1.0, (way[0] ** 2 + way[1] ** 2) ** 0.5)
+        for i in range(1, 9):
+            user32.SetCursorPos(round(a[0] + handle[0] + way[0] / length * 10 * i), round(a[1] + handle[1] + way[1] / length * 10 * i))
+            time.sleep(0.06)
+        mouse_button(4)
+        check(server.says("the box moved", 6, at), "a handle dragged with the mouse moves it")
+        game.picture("103_dragged", 900)
+        key("space", True)
+        time.sleep(0.6)
+        held = pointer_shown()
+        look(120, 0)
+        key("space", False)
+        time.sleep(0.6)
+        check(not held and pointer_shown(), "SPACE held: the mouse is the camera again", f"{held} {pointer_shown()}")
+        game.picture("104_other_side", 900)
+        at = len(server.log())
+        press("esc")
+        check(server.says("cancelled: the box is", 6, at), "ESC cancels")
+    time.sleep(1)
+    sees(server, "W after the editor", ["w"], ["UP"])
+
+    say("-------- ALT+TAB")
+    other = subprocess.Popen(["notepad.exe"])
+    time.sleep(3)
+    game.focus()
+    at = len(server.log())
+    key("w", True)
+    server.says("down UP", 4, at)
+    key("lalt", True)
+    press("tab", 0.05)
+    key("lalt", False)
+    check(wait(lambda: user32.GetForegroundWindow() not in (0, game.window), 5), "another window is in front")
+    check(server.says("up UP after", 4, at), "W is let go for the server")
+    key("w", False)
+    at = len(server.log())
+    typing("wasd")
+    time.sleep(1)
+    check("down" not in server.log()[at:], "what is typed there does not reach the game", server.log()[at:][-300:])
+    check(game.alive() and game.focus(), "back to the game")
+    time.sleep(1)
+    sees(server, "W after ALT+TAB", ["w"], ["UP"])
+    other.kill()
+
+    say(game.status())
+    log = game.log()
+    check("page error" not in log, "no errors in the page", str(re.findall(r".*page error.*", log)[:5]))
+    at = len(server.log())
+    game.close("the PC way")
+    check(server.says("left, reason 1", 5, at), "and the server knows it at once", server.log()[at:][-300:])
+    game.report("the PC way")
+    print("======== server")
+    print("\n".join(server.log().splitlines()[-300:]), flush=True)
     server.process.kill()
 
 
@@ -1075,7 +1326,7 @@ def main():
             say(f"---------------- {part}")
             (APP / "malaycity.ini").unlink(missing_ok=True)
             try:
-                {"offline": offline, "ui": ui, "samp": samp, "screen": screen, "scenes": scenes}[part](data)
+                {"offline": offline, "ui": ui, "samp": samp, "screen": screen, "scenes": scenes, "pcway": pc_way}[part](data)
             except Exception as e:  # bahagian seterusnya tetap diuji: data 2 GB dah dimuat turun
                 import traceback
                 traceback.print_exc()

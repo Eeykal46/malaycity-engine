@@ -12,7 +12,7 @@
 //               | log:<teks> (mana-mana baris log)
 //   S4: say:<teks> / cmd:/<arahan> = hantar lewat bar chat selepas spawn ('_' = ruang), wait:<saat> = rehat dulu
 //   S5b: on:<teks>=<buat>[@saat] = bila baris log mengandungi teks ('_' = ruang), buat sekali selepas saat (lalai 1):
-//        key:<nama> (butang panel kekunci mcui, contoh key:f), press:<f|g|h> (papan kekunci PC / gamepad), attack (butang tumbuk GTA), stick (kayu bedik ke depan 2 s)
+//        key:<nama> (butang panel kekunci mcui, contoh key:f), press:<f|g|h> (papan kekunci PC / gamepad), press:<u|d|p|x> (menu server dengan papan kekunci: atas, bawah, pilih, keluar), hotkey:<nama>:<1|0> (kekunci F PC), attack (butang tumbuk GTA), stick (kayu bedik ke depan 2 s)
 //        S5c: aim (bidik 4 s: mod kamera 53, KEY_HANDBRAKE, kunci sasaran pemain lain pertama), fire (bidik + tembak 3 s:
 //        KEY_FIRE, peluru senjata di tangan turun 1 setiap 0.25 s)
 //        S6a: enter (naik kenderaan terdekat sebagai pemandu, task 1.5 s), exit (keluar, task 1 s), drive (pandu 3 s)
@@ -566,6 +566,8 @@ void run_triggers()
             fake_attack();
         else if (t.action.compare(0, 6, "press:") == 0)
             fake_press(t.action[6]);
+        else if (t.action.compare(0, 7, "hotkey:") == 0)
+            mc_samp_key(t.action.substr(7, t.action.rfind(':') - 7).c_str(), t.action.back() == '1');
         else if (t.action == "stick")
             fake_stick_up(2.0);
         else if (t.action == "shotby")

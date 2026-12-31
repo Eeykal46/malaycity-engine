@@ -27,6 +27,11 @@ enum class SpawnButton
 };
 void local_player_button(SpawnButton b);
 
+bool local_player_class_screen();  // skrin pilih kelas terbuka
+// Kekunci papan kekunci (hotkeys.cpp) dibaca sekarang: SA-MP PC abaikan 2 saat pertama, dan bila dialog terbuka
+bool local_player_class_keys();
+bool local_player_class_answered();  // server sudah menjawab kelas yang ditunjukkan
+
 // mcui "ready" (WebView dimuat semula): hantar semula keadaan skrin pilih kelas.
 void local_player_resend_ui();
 

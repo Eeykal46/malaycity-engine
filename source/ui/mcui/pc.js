@@ -1,33 +1,42 @@
 // JavaScript, source/ui/mcui/pc.js, PC sahaja (dimuat selepas skrip index.html bila html.pc). WebView2: platform/pc/cpp/mc_pc_ui.cpp.
 // Papan kekunci dan penunjuk tetikus untuk halaman mcui yang sama dengan telefon.
-//   MC.key('chat' | 'players')   T / TAB ditekan semasa game memegang papan kekunci; true = kotak chat terbuka
+//   MC.key('chat', kekunci)      T, ` atau F6 ditekan semasa game memegang papan kekunci; true = kotak chat terbuka
+//   MC.key('players' | 'older' | 'newer')   TAB, PAGE UP, PAGE DOWN
 //   MC.type(teks)                huruf yang ditaip sebelum kotak chat sempat memegang papan kekunci
-//   mcNative.setPointer(1 | 0)   halaman perlukan penunjuk walaupun tiada panel terbuka (dalam game, tetikus = kamera)
+//   MC.away()                    tetingkap lain di depan (ALT+TAB)
+//   mcNative.setPointer(sebab)   halaman perlukan penunjuk walaupun tiada panel terbuka (dalam game, tetikus = kamera): lihat needPointer
 //   mcNative.takeKeys(1 | 0)     kotak carian senarai pemain memegang papan kekunci
+//   send('hotkey', nama, 1 | 0), send('vkey', kod, 1 | 0), send('picture')   kekunci F, voice chat dan F8 yang ditekan semasa halaman
+//                                memegang papan kekunci (selain tu mc_pc_ui.cpp sendiri yang membacanya)
 // Panel yang terbuka (setModal) memegang papan kekunci, jadi kekuncinya dibaca di sini. Senarai pemain sahaja yang tidak: pemain masih berjalan.
 (function () {
 'use strict';
 var P = MC.page, S = P.S, $ = function (id) { return document.getElementById(id); };
 
 var opener = '';   // kekunci yang membuka chat: selagi ditahan, ulangannya bukan huruf
-MC.key = function (what) {
+var kept = '';     // teks yang sudah ada dalam kotak semasa ia dibuka
+function openKey(k) { opener = k.toLowerCase(); P.openChat('', true); kept = $('cbIn').value; }
+MC.key = function (what, key) {
+  if (what === 'older' || what === 'newer') { scrollLog(what === 'older' ? -1 : 1); return false; }
   var list = P.listOnly();
   if (list) P.closeSb();
   if (P.anyModal()) return false;
-  if (what === 'chat') { opener = 't'; P.openChat('', true); }
+  if (what === 'chat') openKey(key || '');
   else if (what === 'players' && S.conn && !list) P.openSb();
   return !!S.cb;
 };
+MC.away = function () { P.closeChat(); P.closeSb(); };
 
 /* \n = ENTER, \b = BACKSPACE, \x1b = ESC. Yang sempat ditaip dalam kotak sendiri datang selepasnya. */
 MC.type = function (early) {
   if (!S.cb) return;
-  var box = $('cbIn'), text = [], end = '';
+  var box = $('cbIn'), text = Array.from(kept), end = '';
+  var after = box.value.indexOf(kept) === 0 ? box.value.slice(kept.length) : box.value;
   Array.from(early).some(function (c) {
     if (c === '\n' || c === '\x1b') { end = c; return true; }
     if (c === '\b') text.pop(); else text.push(c);
   });
-  box.value = (text.join('') + (end ? '' : box.value)).slice(0, box.maxLength);
+  box.value = (text.join('') + (end ? '' : after)).slice(0, box.maxLength);
   box.setSelectionRange(box.value.length, box.value.length);
   box.dispatchEvent(new Event('input'));
   if (end === '\n') P.chatSend();
@@ -35,9 +44,11 @@ MC.type = function (early) {
 };
 
 /* ---------- penunjuk ---------- */
-var pointer = false;
+// 1 = sentiasa. 2 = menu server: bila server membekukan pemain sahaja, selain tu tetikus masih kamera dan menu guna papan kekunci. 3 = pilih /
+// edit objek: SPACE ditahan = pusing kamera.
+var pointer = 0;
 function needPointer() {
-  var now = !!(S.spw || S.mn || S.oe || S.so || S.sb);
+  var now = S.spw || S.sb ? 1 : S.oe || S.so ? 3 : S.mn ? 2 : 0;
   if (now === pointer) return;
   pointer = now;
   try { window.mcNative.setPointer(now); } catch (e) {}
@@ -51,21 +62,48 @@ function takeKeys(on) {
   try { window.mcNative.takeKeys(on ? 1 : 0); } catch (e) {}
 }
 $('sb').addEventListener('pointerdown', function (e) { takeKeys(!!e.target.closest('#sbSearch')); });
+
+/* ---------- senarai pemain: klik menandakan nama, klik dua kali memilihnya (OnPlayerClickPlayer) ---------- */
+$('sbList').addEventListener('click', function (e) {
+  if (e.detail > 1) return;
+  e.stopPropagation();
+  var row = e.target.closest('.row');
+  document.querySelectorAll('#sbList .row.mark').forEach(function (r) { r.classList.remove('mark'); });
+  if (row) row.classList.add('mark');
+}, true);
+
+/* ---------- pilih TextDraw: penunjuk di atasnya menandakannya, tanpa ditekan ---------- */
+var over = 0, at = [0, 0];
+function hover(e) {
+  if (e.buttons & 1) return;   // sedang ditekan: index.html yang menghantarnya
+  at = [e.clientX / innerWidth, e.clientY / innerHeight];
+  if (!over) over = requestAnimationFrame(function () { over = 0; if (S.tds) P.send('td_touch', 1, at[0], at[1]); });
+}
+$('tds').addEventListener('pointermove', hover);
+$('tds').addEventListener('pointerup', hover);
+$('tds').addEventListener('pointerleave', function (e) { if (S.tds && !(e.buttons & 1)) P.send('td_touch', 3, 0, 0); });
+
 MC.changed = function () {   // panel dibuka atau ditutup
   needPointer();
   if (!S.sb) takeKeys(false);
 };
 
 /* ---------- selepas setiap event dari game ---------- */
-var recv = MC.recv;
+var recv = MC.recv, look = document.body.classList;
 MC.recv = function (ev, d) {
   recv(ev, d);
+  if (ev === 'chat_mode') { look.toggle('chn', d === 1); look.toggle('ch0', d === 0); }   // F7: 1 tanpa garis tepi, 0 tersembunyi
+  else if (ev === 'kf_on') look.toggle('kf0', !d);     // F9
+  else if (ev === 'clean') look.toggle('clean', !!d);  // F10 ditahan
   needPointer();
   if (ev === 'players') document.querySelector('#sb .gat').textContent = P.clean(S.srv) || 'Players';
 };
 
 /* ---------- papan kekunci dalam panel ---------- */
 function scrollLog(pages) { var ch = $('ch'); ch.scrollTop += pages * ch.clientHeight; }
+$('ch').addEventListener('scroll', function () {
+  this.classList.toggle('up', this.scrollTop + this.clientHeight < this.scrollHeight - 2);
+});
 
 function listKey(key) {   // dialog senarai
   var d = P.dialog(), last = d.rows.length - 1, page = 8;
@@ -79,10 +117,29 @@ function listKey(key) {   // dialog senarai
   return true;
 }
 
+var FKEYS = {F4: 'f4', F7: 'f7', F9: 'f9', F10: 'f10'};
+
+/* Voice chat: skrip server menamakan kekuncinya dengan kod Windows (= keyCode). Bukan semasa menaip. */
+var talking = {};
+function talk(code, on) {
+  if (on) talking[code] = true; else delete talking[code];
+  P.send('vkey', code, on ? 1 : 0);
+}
+addEventListener('keyup', function (e) {
+  if (e.key === 'F10') P.send('hotkey', 'f10', 0);
+  if (talking[e.keyCode]) talk(e.keyCode, false);
+}, true);
+addEventListener('blur', function () { Object.keys(talking).forEach(function (code) { talk(+code, false); }); });
+
 addEventListener('keydown', function (e) {
-  var k = e.key, used = true;
+  var k = e.key, used = true, focus = document.activeElement;
   if (!e.repeat) opener = '';
+  if (!e.repeat && !(focus && focus.tagName === 'INPUT')) talk(e.keyCode, true);
   if (e.repeat && k.toLowerCase() === opener) used = true;
+  else if (k === 'F4' && e.altKey) used = false;   // Windows menutup game
+  else if (FKEYS[k]) { if (!e.repeat) P.send('hotkey', FKEYS[k], 1); }
+  else if (k === 'F8') { if (!e.repeat) P.send('picture'); }
+  else if (k === 'F6') { if (!e.repeat) { if (S.cb) P.closeChat(); else openKey(k); } }
   else if (k === 'Escape') { if (!e.repeat) MC.back(); }
   else if (S.cb) {
     if (k === 'ArrowUp' || k === 'ArrowDown') P.hist(k === 'ArrowUp' ? 1 : -1);
@@ -93,6 +150,9 @@ addEventListener('keydown', function (e) {
     else if (k === 'Enter' && !e.repeat) P.dlgResp(1);
     else used = false;
   } else if (S.sb && k === 'Tab') { if (!e.repeat) P.closeSb(); }
+  else if (S.tds && !P.anyModal() && (k === 't' || k === 'T' || k === '`')) openKey(k);   // pilih TextDraw: chat dan senarai masih boleh dibuka
+  else if (S.tds && !P.anyModal() && k === 'Tab') P.openSb();
+  else if (S.tds && !P.anyModal() && (k === 'PageUp' || k === 'PageDown')) scrollLog(k === 'PageUp' ? -1 : 1);
   else used = false;
   if (used) { e.preventDefault(); e.stopPropagation(); }
 }, true);

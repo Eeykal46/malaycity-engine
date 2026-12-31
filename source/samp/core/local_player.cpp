@@ -70,6 +70,8 @@ int KeptSteps;             // anak panah yang diketik semasa menunggu (+1 seteru
 bool KeptSpawn;            // SPAWN diketik semasa menunggu
 bool WaitingSpawnReply;      // m_bWaitingForSpawnRequestReply
 bool ScreenOpen;            // m_bSpawnDialogShowed: skrin pilih kelas mcui terbuka
+uint32_t ClassTime;         // pilih kelas bermula
+constexpr uint32_t ClassKeyWait = 2000;  // ms: kekunci yang masih ditekan sejak bermain bukan pilihan
 bool Active;            // m_bIsActive: dah spawn dan hidup
 bool Wasted;             // m_bIsWasted
 bool WantsAnotherClass;    // m_bWantsAnotherClass (ForceClassSelection)
@@ -228,6 +230,7 @@ void kept_taps()
 void class_selection()
 {
     ClearedToSpawn = false;
+    ClassTime = now_ms();
     forget_taps();
     game::class_selection();
 }
@@ -872,6 +875,21 @@ void local_player_button(SpawnButton b)
     // PC tunggu jawapan sebelum minta lagi (ketik dua kali = OnPlayerRequestSpawn sekali)
     else if (!WaitingSpawnReply || now_ms() - SpawnAskTime >= SpawnAskLimit)
         request_spawn();
+}
+
+bool local_player_class_screen()
+{
+    return state() == State::Connected && ScreenOpen;
+}
+
+bool local_player_class_keys()
+{
+    return local_player_class_screen() && !dialog_is_open() && now_ms() - ClassTime >= ClassKeyWait;
+}
+
+bool local_player_class_answered()
+{
+    return ClearedToSpawn;
 }
 
 void local_player_resend_ui()

@@ -44,11 +44,12 @@ target_include_directories(oswrapper_pc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/cpp 
 
 # Bahagian Windows untuk log + crash, maklumat PC, fail dalam assets/, UI, launcher (dipisah dari header GTA); mikrofon lewat SDL2
 file(GLOB MC_PC_LAUNCHER CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/launcher/*.cpp)
-add_library(system_pc OBJECT cpp/mc_pc_system.c cpp/mc_pc_crash.c cpp/mc_pc_ui.cpp ${SHARED}/microphone/mc_microphone_sdl.c
+add_library(system_pc OBJECT cpp/mc_pc_system.c cpp/mc_pc_crash.c cpp/mc_pc_ui.cpp cpp/mc_pc_picture.cpp ${SHARED}/microphone/mc_microphone_sdl.c
             ${MC_PC_LAUNCHER})
 target_include_directories(system_pc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/launcher ${CMAKE_CURRENT_SOURCE_DIR}/webview ${SHARED}/include ${MC_SAMP}/include)
-target_compile_definitions(system_pc PRIVATE MC_BUILD="${MC_BUILD}" MC_VERSION="${MC_VERSION}")
+target_include_directories(system_pc SYSTEM PRIVATE ${MC_REPO}/deps/SDL2/src/video/khronos)
+target_compile_definitions(system_pc PRIVATE MC_BUILD="${MC_BUILD}" MC_VERSION="${MC_VERSION}" ${MC_PLATFORM_DEFINES})
 target_compile_options(system_pc PRIVATE ${MC_PLATFORM_OWN_FLAGS})
 target_link_libraries(system_pc PRIVATE SDL2::SDL2-static)
 set_target_properties(system_pc PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS ON C_STANDARD 11)
@@ -91,7 +92,7 @@ set_target_properties(ui_proof PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED 
 target_link_libraries(ui_proof PRIVATE SDL2::SDL2main SDL2::SDL2-static ${MC_ANGLE_LIBS} ${MC_WEBVIEW_LIBS} ole32 user32)
 target_link_options(ui_proof PRIVATE -static)
 # Lapisan yang sama dengan bahagian papan kekuncinya dalam game (cpp/mc_pc_ui.cpp), game palsu
-add_executable(keys_proof EXCLUDE_FROM_ALL ${MC_REPO}/tools/pc/ui_proof/keys_proof.cpp cpp/mc_pc_ui.cpp $<TARGET_OBJECTS:webview_pc>)
+add_executable(keys_proof EXCLUDE_FROM_ALL ${MC_REPO}/tools/pc/ui_proof/keys_proof.cpp cpp/mc_pc_ui.cpp cpp/mc_pc_picture.cpp $<TARGET_OBJECTS:webview_pc>)
 add_dependencies(keys_proof angle_import)
 target_include_directories(keys_proof PRIVATE webview cpp ${MC_REPO}/platform/shared/include ${MC_REPO}/source/samp/include)
 target_include_directories(keys_proof SYSTEM PRIVATE ${MC_REPO}/deps/SDL2/src/video/khronos)

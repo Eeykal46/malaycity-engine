@@ -12,6 +12,8 @@ constexpr int MenuRows = 12;   // MAX_ITEMS
 void register_menu_rpcs(RakClientInterface *k);
 void menus_reset();      // putus / gmx
 void menus_resend_ui();  // mcui dimuat semula
+void menus_process();    // setiap frame: papan kekunci PC dan gamepad menggerakkan baris, memilih, keluar
+void menu_ui_at(const char *args);      // mcui "menu_at" [id menu, baris]: baris ditanda dengan jari / tetikus
 void menu_ui_select(const char *args);  // mcui "menu_row" [id menu, baris]
 void menu_ui_exit(const char *args);    // mcui "menu_exit" [id menu]
 }  // namespace mcsamp

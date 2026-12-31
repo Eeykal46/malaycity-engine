@@ -47,7 +47,7 @@ const wchar_t *const Bridge =
     L"(function(){if(!window.chrome||!chrome.webview)return;var p=function(k,v){chrome.webview.postMessage(k+'\\n'+v)};"
     L"window.mcNative={send:function(e,j){p('s',e+'\\n'+(j==null?'[]':j))},setModal:function(b){p('m',b?1:0)},"
     L"setHot:function(x,y,w,h){p('h',w>0&&h>0?JSON.stringify([[x,y,w,h]]):'[]')},setHots:function(t){p('h',t)},"
-    L"showIme:function(){p('k',1)},takeKeys:function(on){p('k',on)},setPointer:function(b){p('p',b?1:0)}};"
+    L"showIme:function(){p('k',1)},takeKeys:function(on){p('k',on)},setPointer:function(n){p('p',+n||0)}};"
     L"window.addEventListener('error',function(e){p('e',e.message+' ('+e.filename+':'+e.lineno+')')})})();";
 
 std::wstring wide(const std::string &text)
@@ -576,7 +576,7 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
         loaded = modal = wants_keyboard = false;
         hot.clear();
         if (setup.pointer)
-            setup.pointer(false);
+            setup.pointer(0);
     }
 
     void arrived(bool good_page, int why)
@@ -634,7 +634,7 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
             break;
         case 'p':
             if (setup.pointer)
-                setup.pointer(body == "1");
+                setup.pointer(atoi(body.c_str()));
             break;
         case 'e':
             log("page error: %.500s", body.c_str());

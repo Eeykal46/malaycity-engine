@@ -15,7 +15,7 @@ jalan. "sambung" = terus fasa PC seterusnya. Setiap fasa dibuktikan di Windows s
 | P1 | `malaycity.exe` buka GTA | kod siap 30 Dis, 0 gagal di Windows 11 (CI) |
 | P2 | **Kawalan macam GTA PC**: (a) jalan kaki + senjata, (b) kenderaan + kapal terbang, (c) pengawal Xbox / PS; butang sentuh hilang | kod siap 31 Dis, 0 gagal di Windows 11 (CI) |
 | P3 | **Launcher + semua UI dalam game** (WebView2): muat turun, tetapan, status server, loading, pilih kelas, chat, dialog, notifikasi | kod siap 31 Dis, semua semakan UI lulus di Windows 11 (CI) |
-| P4 | **SA-MP cara PC**: T, TAB, F1-F10, tetikus dalam dialog / TextDraw / edit objek, kekunci ditahan, voice B, ALT+TAB | |
+| P4 | **SA-MP cara PC**: T, TAB, F1-F10, tetikus dalam dialog / TextDraw / edit objek, kekunci ditahan, voice B, ALT+TAB | kod siap 31 Dis kecuali tiga kotak baru: F1 (senarai kekunci), F5 (statistik), F11 (pilih mikrofon) = tunggu dia pilih demo (`tools/demo/demo_pc_keys.py`) |
 | P5 | **Rupa PC + tetapan (baru)**: HUD, resolusi, tetingkap, FPS, kelicinan tepi, tukar kekunci. Radar **kekal atas kiri** (dia pilih A, 31 Dis 09:50) | |
 | P6 | **Semua PC** (dulu P5): 32 + 64-bit, PC lemah, pemasang, kemas kini sendiri, laporan crash | |
 | P7 | **Ujian akhir (baru)**: semua S0-S20 dijalankan di Windows + main lama + dua client; kemudian satu panduan untuk dia, dia uji sekali | |
@@ -46,16 +46,20 @@ Rujukan tingkah laku asal: `sa-engine/samp-rs` (`ui-rendering.md`, `ui-chat-audi
 | Launcher, tetapan, status server | `samp.exe` | launcher sendiri, halaman yang sama dengan telefon (P3) | siap |
 | Loading, pilih kelas, chat, dialog, TAB, menu, notifikasi | ada | halaman yang sama dengan telefon, susun atur PC (P3) | siap |
 | T buka chat; ESC tutup (tak buka menu jeda) | ada | sama (P3) | siap |
-| ` dan F6 buka chat | ada | tiada | P4 |
-| Sejarah chat atas / bawah, PageUp / PageDown, CTRL+C / V | ada | sama (P3) | siap |
-| TAB senarai pemain: tetikus milik senarai, pemain masih boleh berjalan; klik nama = `OnPlayerClickPlayer` | ada (klik dua kali) | sama, klik sekali (P3) | siap |
-| F1 bantuan, F4 pilih kelas, F5 statistik, F7 sorok chat, F8 gambar, F9 kill feed, F10 sorok HUD | ada | `/f4` sahaja | P4 |
-| Pilih kelas: kiri / kanan + SHIFT; G penumpang; klik kanan di peta | ada | butang sentuh | P4 |
-| Edit objek dengan tetikus, SPACE pusing kamera | ada | sentuh | P4 |
-| Kunci tetikus ikut keadaan (chat, dialog = papan kekunci dipotong; TAB = tetikus sahaja) | ada | sama untuk chat, dialog, TAB, pilih kelas (P3); TextDraw + edit objek belum disemak | P4 |
-| Hilang fokus: tutup chat + TAB, lepaskan semua kekunci | ada | belum | P4 |
-| Tutup tetingkap beritahu server | ada | belum | P4 |
-| Voice: tahan B / Z, pilih mikrofon | SampVoice PC | butang TALK | P4 |
+| ` dan F6 buka chat, F6 tutup; teks yang belum dihantar kekal dalam kotak | ada | sama (P4) | siap |
+| Sejarah chat atas / bawah, PageUp / PageDown (kotak tertutup pun), CTRL+C / V | ada | sama (P3, P4) | siap |
+| TAB senarai pemain: tetikus milik senarai, pemain masih boleh berjalan; klik nama = `OnPlayerClickPlayer` | ada (klik dua kali) | sama, klik dua kali (P4); telefon: ketik sekali | siap |
+| F4 pilih kelas, F7 mod chat, F8 gambar, F9 kill feed, F10 sorok semua | ada | sama (P4, `source/samp/core/hotkeys.cpp`, `platform/pc/cpp/mc_pc_picture.cpp`) | siap |
+| F1 bantuan, F5 statistik (ditahan) | ada | **tunggu dia pilih demo** | P4 |
+| Pilih kelas: kiri / kanan + SHIFT; G penumpang | ada | sama (P4; G siap P2) | siap |
+| Klik kanan di peta menu jeda = `OnPlayerClickMap` | ada | peta GTA mudah alih: penanda diletak, RPC 119 dihantar; belum dicuba di Windows | P4 / P7 |
+| Menu server dengan anak panah / SPACE / ENTER | ada | sama, gamepad juga di semua platform (P4). Tetikus: bila server membekukan pemain; selain tu tetikus kekal kamera | siap |
+| Edit objek dengan tetikus, SPACE pusing kamera | ada | sama (P4) | siap |
+| Kunci tetikus ikut keadaan (chat, dialog = papan kekunci dipotong; TAB = tetikus sahaja) | ada | sama untuk semua, termasuk TextDraw, pilih objek dan editor (P3, P4) | siap |
+| Hilang fokus: tutup chat + TAB, lepaskan semua kekunci | ada | sama (P4) | siap |
+| Tutup tetingkap beritahu server | ada | sama: X dan ALT+F4 = "left the server" terus (P4) | siap |
+| Voice: tahan B / Z (kekunci apa pun yang skrip daftar) | SampVoice PC | sama (P4) | siap |
+| Voice: pilih mikrofon (F11) | SampVoice PC | **tunggu dia pilih demo**; sekarang mikrofon lalai Windows | P4 |
 | Pautan `samp://`, sambung lewat baris arahan | ada | baris arahan sahaja | P6 |
 | Radar | kiri bawah | kiri atas macam telefon, **pilihan dia** (31 Dis 09:50); chat di sebelah kanannya | siap |
 | Saiz chat, `/pagesize`, `/fontsize` | ikut skrin PC | 10 baris; halaman setinggi 760 titik pada setiap resolusi, jadi teks sama besar pada 720p sampai 4K (P3) | siap |

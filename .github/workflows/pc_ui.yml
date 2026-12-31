@@ -8,6 +8,7 @@ on:
     paths:
       - "platform/pc/webview/**"
       - "platform/pc/cpp/mc_pc_ui.cpp"
+      - "platform/pc/cpp/mc_pc_picture.cpp"
       - "source/ui/mcui/**"
       - "tools/pc/ui_proof/**"
       - "tools/pc/ui_check.py"

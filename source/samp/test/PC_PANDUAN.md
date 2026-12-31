@@ -1,6 +1,6 @@
-# Panduan uji PC, fasa P1 - P3 (31 Dis 2026)
+# Panduan uji PC, fasa P1 - P4 (31 Dis 2026)
 
-**Dia uji PC sekali sahaja, lepas P7** (keputusan 30 Dis 21:10). Fail ni bahan untuk panduan akhir tu, dan rujukan apa yang dah siap. Belum: `docs/KAJIAN_PC.md` (P4 - P6).
+**Dia uji PC sekali sahaja, lepas P7** (keputusan 30 Dis 21:10). Fail ni bahan untuk panduan akhir tu, dan rujukan apa yang dah siap. Belum: `docs/KAJIAN_PC.md` (P5, P6).
 
 Perlu: Windows 10 atau 11 (32-bit atau 64-bit), ruang kosong 3 GB.
 
@@ -16,12 +16,26 @@ Perlu: Windows 10 atau 11 (32-bit atau 64-bit), ruang kosong 3 GB.
 6. Skrin loading: cip M bergerak tanpa tersangkut sampai server menjawab.
 7. Pilih kelas: klik `<` `>` dan **SPAWN** dengan tetikus.
 8. **T** = chat. Taip, **ENTER** = hantar, **ESC** = batal, anak panah atas = ayat lepas, **PAGE UP / DOWN** = baris lama, **CTRL + V** = tampal.
-9. **TAB** = senarai pemain. Tahan W semasa ia terbuka: kau masih berjalan. Roda tetikus menatal. Klik nama sekali. TAB atau ESC = tutup. Klik kotak carian, taip nama.
+9. **TAB** = senarai pemain. Tahan W semasa ia terbuka: kau masih berjalan. Roda tetikus menatal. Klik dua kali pada nama. TAB atau ESC = tutup. Klik kotak carian, taip nama.
 10. Taip `/s10`: enam jenis dialog satu per satu. **ENTER** = butang kiri, **ESC** = butang kanan, anak panah atau klik = pilih baris.
 11. **ESC** tanpa apa-apa terbuka = menu jeda GTA, ESC lagi = balik.
 12. ALT + TAB keluar masuk. Tutup: **ALT + F4**.
 
 Tanpa server: gear > SA-MP > SA-MP Client **OFF**, kemudian PLAY = cerita GTA biasa. Langkau cutscene = **SPACE**.
+
+## Kekunci SA-MP (P4), satu-satu
+Server ujian satu klik; skrip `mc_keys.pwn` dah dimuat di situ.
+1. Pilih kelas: tunggu 2 saat, anak panah **kiri / kanan** tukar skin, **SHIFT** = spawn.
+2. **T**, `` ` `` atau **F6** buka chat. Taip separuh ayat, tekan ESC, buka semula: ayat tu masih ada.
+3. **PAGE UP** tanpa buka chat: baris lama, bar merah keluar di tepi. **PAGE DOWN** sampai habis: bar hilang.
+4. **F7** tiga kali: chat tanpa garis tepi, chat dan HUD hilang, balik biasa. **F9** = kill feed hilang / keluar. Tahan **F10** = semua hilang selagi ditahan.
+5. **F8**: notis "Screenshot saved". Fail: `MALAYCITY\data\SAMP\screens\sa-mp-000.png`.
+6. **F4** (notis keluar), kemudian taip `/s9a` (server bunuh kau): skrin pilih kelas keluar, bukan spawn terus.
+7. `/keys menu`: **W / S** atau anak panah gerakkan baris, **SPACE** pilih, **F** atau **ENTER** keluar; tetikus masih memusing kamera. `/keys menu 1`: pemain beku, klik baris dengan tetikus.
+8. `/keys td`: klik tulisan yang kau nak, **ESC** = berhenti memilih.
+9. `/keys object`: klik kotak di depan, seret garis merah / hijau / biru, tahan **SPACE** untuk pusing kamera, tekan simpan atau **ESC**.
+10. Voice: tahan **B** (atau kekunci lain yang server daftar) dan bercakap: pulau tulis "Talking".
+11. **ALT + TAB** sambil menekan W: pemain berhenti, chat yang terbuka ditutup. Tekan **X** di tetingkap: chat server tulis kau "left the server" terus.
 
 ## Betul kalau
 - Radar atas kiri macam telefon, chat di sebelah kanannya, HUD atas kanan; tak bertindih pada mana-mana saiz.
@@ -30,7 +44,7 @@ Tanpa server: gear > SA-MP > SA-MP Client **OFF**, kemudian PLAY = cerita GTA bi
 - Bila chat atau dialog terbuka, huruf yang ditaip tak menggerakkan pemain. Bila ditutup, W A S D terus hidup.
 
 ## Belum ada (bukan bug)
-- F1 - F10, `` ` `` / F6 untuk chat, pilih kelas dengan anak panah + SHIFT, voice (B), ALT + ENTER, tetingkap ditarik besar kecil, tukar kekunci, AA.
+- F1 (senarai kekunci), F5 (statistik), F11 (pilih mikrofon), ALT + ENTER, tetingkap ditarik besar kecil, tukar kekunci, AA.
 
 ## Uji kekunci (P2), dibuat sekali dalam ujian akhir P7
 Perlu server ujian satu klik (`tools/test_server`). Skrip PAWN: `source/samp/test/mc_keys.pwn`, dah dimuat dalam server tu.

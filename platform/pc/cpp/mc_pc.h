@@ -52,12 +52,17 @@ void mc_pc_ui_focus(void);  // tetingkap game kembali di depan
 void mc_pc_ui_frame(void);  // setiap pusingan gelung acara
 union SDL_Event;
 int mc_pc_ui_mouse(const union SDL_Event *event);  // 1 = acara tetikus ni milik halaman
-int mc_pc_ui_pointer(void);                        // 1 = halaman perlukan penunjuk walaupun tiada panel terbuka
-int mc_pc_ui_key(int scancode, int down);          // 1 = kekunci ni milik halaman (T, ESC, huruf sejurus selepas T)
+int mc_pc_ui_pointer(int game_looks);              // 1 = halaman perlukan penunjuk walaupun tiada panel; game_looks = GTA mahu tetikus untuk kamera
+int mc_pc_ui_key(int scancode, int down);          // 1 = bukan untuk GTA (chat, ESC, F8, pilih kelas, huruf sejurus selepas T)
 void mc_pc_ui_text(const char *utf8);              // aksara yang ditaip pada tetingkap game
 int mc_pc_ui_escape(void);                         // 1 sekali = ESC tadi tak dipakai halaman: milik GTA
 // Thread lukisan, sejurus sebelum frame dihantar.
 void mc_pc_ui_draw(int width, int height);
+
+// --- mc_pc_picture.cpp ---
+
+void mc_pc_picture_ask(void);  // F8: simpan frame seterusnya
+void mc_pc_picture_frame(int width, int height);  // thread lukisan, sejurus sebelum setiap frame dihantar
 
 // --- launcher/pc_main.cpp ---
 

@@ -60,3 +60,17 @@ html.pc .gasq:hover{background:rgba(255,46,77,.45)}
 html.pc #dl .dlist tr:not(.on):hover td{background:rgba(255,255,255,.09)}
 html.pc #mnRows .r:not(.on):not(.off):not(.gap):hover{background:rgba(255,255,255,.1)}
 html.pc #spw .spb:hover{filter:brightness(1.15)}
+/* PAGE UP / DOWN menatal log walaupun kotak taip tertutup; bar tatal nampak selagi log bukan di baris terbaru, macam SA-MP PC */
+html.pc #ch{justify-content:flex-start;padding-right:5px;box-sizing:border-box}
+html.pc #ch::before{content:"";margin-top:auto;flex:none}
+html.pc #ch.up,html.pc body.cb #ch.up{overflow-y:scroll;padding-right:0;scrollbar-width:auto}
+html.pc #ch.up::-webkit-scrollbar,html.pc body.cb #ch.up::-webkit-scrollbar{width:5px}
+html.pc #ch.up::-webkit-scrollbar-thumb{background:var(--red)}
+html.pc #ch.up::-webkit-scrollbar-track{background:rgba(6,4,8,.45)}
+html.pc #sbList .row.mark{background:rgba(255,46,77,.2);box-shadow:inset 3px 0 0 var(--red)}
+
+/* F7 (macam SA-MP PC: biasa, tanpa garis tepi, tersembunyi), F9, F10 ditahan */
+html.pc body.chn #ch,html.pc body.chn #ch *{text-shadow:none!important}
+html.pc body.ch0 #ch{display:none!important}
+html.pc body.kf0 #kf{display:none!important}
+html.pc body.clean{opacity:0}

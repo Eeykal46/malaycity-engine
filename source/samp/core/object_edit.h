@@ -28,6 +28,9 @@ void object_edit_leave();           // RPC 83: editor tamat dengan respons 0 dih
 // sentuhan sampai jari diangkat). Jari yang sudah ditekan sebelum editor dibuka kekal milik GTA.
 constexpr int EditFingers = 4;  // 0..2 jari GTA, 3 = lapisan mcui #tds (EditAttachedObject semasa mod pilih TextDraw)
 bool object_edit_touch(int finger, bool down, float x, float y);
+// Tetikus PC (mc_samp_pointer): penunjuk di atas pemegang atau objek menandakannya, klik memilih objek bila butang dilepaskan (macam SA-MP
+// PC), seret pemegang = sama dengan jari. x < 0 = penunjuk tiada di situ (atas halaman, atau SPACE ditahan untuk memusing kamera).
+void object_edit_pointer(float x, float y, bool held);
 // Mod pilih TextDraw (S11c) ambil semua sentuhan skrin: sentuhan yang tak kena textdraw dihantar ke sini.
 bool object_edit_wants_touch();
 

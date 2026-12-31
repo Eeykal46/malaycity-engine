@@ -320,7 +320,9 @@ def player_list():
     p.shot("5_player_list")
     at = len(p.lines)
     p.click_at(800, 900 * .2432)
-    check(p.answer(r"FROM PAGE sb_click \[7\]", 3, at), "a click on a name")
+    check(not p.answer(r"FROM PAGE sb_click", 1, at), "one click on a name only marks it")
+    p.double_click_at(800, 900 * .2432)
+    check(p.answer(r"FROM PAGE sb_click \[7\]", 3, at), "a double click chooses it")
     time.sleep(0.5)
     game_has_keys("after the click the keys are the game's")
     check(not [l for l in p.lines if "page error" in l], "no script errors in the page")
@@ -332,8 +334,8 @@ class GameKeys(Proof):
 
     def __init__(self, frame):
         self.window, self.lines, self.size = None, [], (1280, 720)
-        browser = tempfile.mkdtemp(prefix="mc_ui_").replace("\\", "/")
-        self.process = subprocess.Popen([str(APP / "keys_proof.exe"), str(UI).replace("\\", "/"), browser, str(frame)],
+        self.files = tempfile.mkdtemp(prefix="mc_ui_").replace("\\", "/")
+        self.process = subprocess.Popen([str(APP / "keys_proof.exe"), str(UI).replace("\\", "/"), self.files, str(frame)],
                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=APP)
         threading.Thread(target=self.read, daemon=True).start()
 
@@ -423,6 +425,144 @@ def game_keys():
         p.end()
 
 
+def another_window():
+    """Tetingkap lain di belakang game, untuk ALT+TAB."""
+    program = subprocess.Popen(["notepad.exe"])
+    time.sleep(3)
+    return program
+
+
+def alt_tab(p):
+    key("lalt", True)
+    time.sleep(0.1)
+    tap("tab")
+    time.sleep(0.1)
+    key("lalt", False)
+    return wait(lambda: drive.user32.GetForegroundWindow() not in (0, p.window), 5, 0.1)
+
+
+def samp_keys():
+    """Kekunci SA-MP PC (fasa P4): cara lain membuka chat, teks yang kekal, voice chat, gambar F8, ALT+TAB, ALT+F4."""
+    other = another_window()
+    for frame, pc in ((8, "a fast PC"), (110, "8 frames a second")):
+        p = GameKeys(frame)
+        if not check(p.answer(r"UI: the page is ready", 60), f"{pc}: the game's page opens"):
+            p.end()
+            continue
+        p.focus()
+        p.order("send conn 1")
+        p.order('send cmsg {"t": "Welcome to the test server", "c": "FFFFFF"}')
+        time.sleep(4)
+
+        at = len(p.lines)
+        tap("`")
+        typing("one")
+        tap("enter")
+        got = p.chat(at)
+        check(got == '["one"]', f"{pc}: the key left of 1 opens the chat, and is no letter in it", str(got))
+        time.sleep(0.6)
+        at = len(p.lines)
+        tap("f6")
+        typing("two")
+        time.sleep(1)
+        tap("f6")
+        check(p.answer(r"FROM PAGE chat_close", 4, at), f"{pc}: F6 opens it and closes it")
+        time.sleep(0.8)
+        tap("t")
+        typing(" three")
+        tap("enter")
+        got = p.chat(at)
+        check(got == '["two three"]', f"{pc}: what was typed is still there when it opens again", str(got))
+        time.sleep(0.6)
+        check(not p.game(at), f"{pc}: the game sees none of these keys", str(p.game(at)))
+
+        # voice
+        at = len(p.lines)
+        key("b", True)
+        check(p.answer(r"VOICE KEY B down", 2, at), f"{pc}: B held: the microphone is on")
+        key("b", False)
+        check(p.answer(r"VOICE KEY B up", 2, at), f"{pc}: B let go: off")
+        at = len(p.lines)
+        key("b", True)
+        p.answer(r"VOICE KEY B down", 2, at)
+        tap("t")
+        check(p.answer(r"VOICE KEY B up", 4, at), f"{pc}: the chat opens while B is held: off")
+        key("b", False)
+        time.sleep(0.8)
+        at = len(p.lines)
+        typing("bz")
+        tap("enter")
+        got = p.chat(at)
+        check(got == '["bz"]' and not p.answer(r"VOICE KEY . down", 0.3, at), f"{pc}: B and Z are letters while typing", str(got))
+        time.sleep(0.6)
+
+        # F7 sampai kepada game dari dua tempat
+        at = len(p.lines)
+        tap("f7")
+        check(p.answer(r"SA-MP KEY f7 down", 2, at), f"{pc}: F7 while playing")
+        tap("t")
+        time.sleep(1)
+        at = len(p.lines)
+        tap("f7")
+        check(p.answer(r'FROM PAGE hotkey \["f7",1\]', 2, at), f"{pc}: F7 while typing")
+
+        # gambar F8, dengan kotak chat terbuka
+        for n, where in enumerate(("while typing", "while playing")):
+            at = len(p.lines)
+            tap("f8")
+            saved = p.answer(r"NOTE Screenshot saved \| (\S+)", 6, at)
+            file = pathlib.Path(p.files) / (saved.group(1) if saved else "none")
+            if check(saved and file.is_file() and file.name == f"sa-mp-{n:03}.png", f"{pc}: F8 {where} saves a picture", saved.group(0) if saved else "no answer"):
+                image = Image.open(file).convert("RGB")
+                check(image.size == p.size and near(image.getpixel((640, 700)), (51, 89, 77)), "as large as the window, the right way round, the right colours",
+                      f"{image.size} {image.getpixel((640, 700))}")
+                bright = sum(min(image.getpixel((x, y))) > 200 for x in range(205, 600) for y in range(40, 215))
+                check(bright > 60, "with the chat in it", f"{bright} white pixels")
+            if n == 0:
+                tap("esc")
+                time.sleep(0.8)
+
+        # tetingkap lain di depan
+        at = len(p.lines)
+        tap("t")
+        time.sleep(1)
+        typing("later")
+        if check(alt_tab(p), f"{pc}: ALT+TAB"):
+            check(p.answer(r"FROM PAGE chat_close", 4, at), f"{pc}: it closes the chat box")
+            at = len(p.lines)
+            typing("zzz")
+            time.sleep(0.5)
+            check(not p.game(at), f"{pc}: keys for the other window are not the game's", str(p.game(at)))
+            p.focus()
+            time.sleep(0.5)
+            at = len(p.lines)
+            press("w")
+            check(p.answer(r"GAME KEY W down", 2, at) and p.answer(r"GAME KEY W up", 2, at), f"{pc}: back in the game he walks at once")
+            at = len(p.lines)
+            tap("t")
+            time.sleep(1)
+            tap("enter")
+            got = p.chat(at)
+            check(got == '["later"]', f"{pc}: and the text waited", str(got))
+            time.sleep(0.6)
+            at = len(p.lines)
+            key("b", True)
+            p.answer(r"VOICE KEY B down", 2, at)
+            alt_tab(p)
+            check(p.answer(r"VOICE KEY B up", 4, at), f"{pc}: ALT+TAB while talking switches the microphone off")
+            key("b", False)
+            p.focus()
+            time.sleep(0.5)
+        at = len(p.lines)
+        key("lalt", True)
+        press("f4", 0.05)
+        key("lalt", False)
+        check(p.answer(r"END", 4, at) and not p.answer(r"KEY f4", 0.1, at), f"{pc}: ALT+F4 closes the game, and is no F4")
+        check(not [l for l in p.lines if "page error" in l], f"{pc}: no script errors in the page")
+        p.end()
+    other.kill()
+
+
 def no_browser():
     p = Proof(APP / "page", "index.html", WEBVIEW2_BROWSER_EXECUTABLE_FOLDER="C:\\there\\is\\nothing\\here")
     check(p.answer(r"NO PAGE|START FAILED", 20), "a PC without WebView2: a clear answer")
@@ -435,7 +575,7 @@ def main():
     PICTURES.mkdir(parents=True, exist_ok=True)
     ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
     drive.big_screen()
-    for part in (opening, page_layer, real_page, player_list, game_keys, no_browser):
+    for part in (opening, page_layer, real_page, player_list, game_keys, samp_keys, no_browser):
         say(f"---------------- {part.__name__}")
         try:
             part()
