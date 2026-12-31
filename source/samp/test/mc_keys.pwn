@@ -8,6 +8,8 @@
 //   /keys ride 411   terus di tempat duduk penumpang dengan Micro Uzi (H = mula menembak dari tingkap)
 //   /keys jetpack    SPACE naik, SHIFT turun, F di tanah = buka
 //   /keys fall       700 m di atas padang dengan payung terjun (klik kiri = buka)
+//   /keys here 562   kenderaan di tempat pemain berdiri, terus memandu
+//   /keys go 1481 -1737 13.5 0   pergi ke tempat lain (x y z arah), /keys sky 1 12 = cuaca, jam
 //   /keys skin 0     tukar skin (0 = CJ)
 //   /keys where      tempat, laju, nyawa, senjata, kenderaan
 //   /keys remove     buang kenderaan ujian
@@ -112,21 +114,26 @@ stock Field(playerid)
     SetPlayerTime(playerid, 12, 0);
 }
 
-stock Vehicle(playerid, model, seat)  // -1 = di sebelah pemain
+stock Vehicle(playerid, model, seat, bool:here = false)  // seat -1 = di sebelah pemain; here = di tempat dia berdiri, bukan di padang
 {
     if (model < 400 || model > 611)
     {
         Tell(playerid, "vehicle models are 400 to 611");
         return;
     }
-    new Float:x = FIELD_X, Float:y = FIELD_Y, Float:z = FIELD_Z;
-    if (seat < 0)
+    new Float:x = FIELD_X, Float:y = FIELD_Y, Float:z = FIELD_Z, Float:a = FIELD_A;
+    if (here)
+    {
+        GetPlayerPos(playerid, x, y, z);
+        GetPlayerFacingAngle(playerid, a);
+    }
+    else if (seat < 0)
     {
         GetPlayerPos(playerid, x, y, z);
         y -= 3.0;  // di sebelah kiri pemain yang menghadap barat: pintu pemandu menghadap jauh, dia pusing sendiri
     }
     Remove(playerid);
-    Test[playerid] = CreateVehicle(model, x, y, z + 0.6, FIELD_A, 3, 1, -1);
+    Test[playerid] = CreateVehicle(model, x, y, z + 0.6, a, 3, 1, -1);
     SetVehicleVirtualWorld(Test[playerid], GetPlayerVirtualWorld(playerid));
     SetVehicleParamsEx(Test[playerid], 1, 0, 0, 0, 0, 0, 0);  // mc_test: enjin manual
     if (seat >= 0) PutPlayerInVehicle(playerid, Test[playerid], seat);
@@ -206,6 +213,27 @@ stock bool:Order(playerid, const order[])
         GivePlayerWeapon(playerid, WEAPON_PARACHUTE, 1);
         SetPlayerPos(playerid, FIELD_X, FIELD_Y, FIELD_Z + 700.0);
         Tell(playerid, "in the air with a parachute");
+    }
+    else if (!strcmp(order, "here", false, 4)) Vehicle(playerid, number, 0, true);
+    else if (!strcmp(order, "go ", false, 3))
+    {
+        new Float:to[4], at = 3;
+        for (new i = 0; i < 4 && at; i++)
+        {
+            to[i] = floatstr(order[at]);
+            at = strfind(order, " ", false, at) + 1;
+        }
+        Remove(playerid);
+        SetPlayerPos(playerid, to[0], to[1], to[2]);
+        SetPlayerFacingAngle(playerid, to[3]);
+        SetCameraBehindPlayer(playerid);
+        Tell(playerid, "moved");
+    }
+    else if (!strcmp(order, "sky ", false, 4))
+    {
+        SetPlayerWeather(playerid, number);
+        SetPlayerTime(playerid, strval(order[strfind(order, " ", false, 4) + 1]), 0);
+        Tell(playerid, "another sky");
     }
     else if (!strcmp(order, "skin", false, 4))
     {

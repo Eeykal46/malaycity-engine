@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- tools/pc/ui_proof/page/index.html: halaman ujian untuk ui_proof.exe, bukan UI game. Tempat setiap kotak dibaca oleh tools/pc/ui_check.py. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>UI proof</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font: 16px "Segoe UI", sans-serif; color: #fff; }
+  body > * { position: absolute; box-sizing: border-box; }
+  #half { left: 40px; top: 40px; width: 100px; height: 60px; background: rgba(0, 0, 0, .5); }
+  #solid { left: 160px; top: 40px; width: 100px; height: 60px; background: #ff2e4d; }
+  #flip { left: 280px; top: 40px; width: 60px; height: 60px; background: #000; }
+  #button { left: 40px; top: 130px; width: 160px; height: 48px; border: 0; border-radius: 24px; background: #ff2e4d; color: #fff; font: inherit; cursor: pointer; }
+  #button:hover { background: #fff; color: #000; }
+  #text { left: 40px; top: 200px; width: 320px; height: 44px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .3); border-radius: 22px; background: rgba(0, 0, 0, .6); color: #fff; font: inherit; outline: 0; }
+  #list { left: 40px; top: 270px; width: 160px; height: 80px; overflow-y: scroll; background: rgba(0, 0, 0, .6); }
+  #list div { height: 400px; }
+  #corner { right: 20px; bottom: 20px; width: 80px; height: 40px; background: #00c878; }
+  #track { left: 40px; bottom: 40px; width: 240px; height: 24px; background: #000; }
+  #mover { width: 24px; height: 24px; background: #fff; animation: go 1.5s linear infinite alternate; }
+  @keyframes go { to { transform: translateX(216px); } }
+</style>
+<div id="half"></div>
+<div id="solid"></div>
+<div id="flip"></div>
+<button id="button">CLICKED 0</button>
+<input id="text" autocomplete="off" spellcheck="false">
+<div id="list"><div>scroll</div></div>
+<div id="corner"></div>
+<div id="track"><div id="mover"></div></div>
+<script>
+  const $ = id => document.getElementById(id), native = window.mcNative;
+  const tell = (event, ...values) => native && native.send(event, JSON.stringify(values));
+  function flip(on) { $('flip').style.background = on ? '#fff' : '#000'; }
+  function areas() {
+    const list = ['button', 'text', 'list'].map(id => $(id).getBoundingClientRect())
+      .map(r => [r.left / innerWidth, r.top / innerHeight, r.width / innerWidth, r.height / innerHeight]);
+    native && native.setHots(JSON.stringify(list));
+  }
+  let clicks = 0;
+  $('button').onclick = () => { $('button').textContent = 'CLICKED ' + ++clicks; tell('click', clicks); };
+  $('text').onfocus = () => native && native.setModal(true);
+  $('text').onkeydown = e => {
+    if (e.key !== 'Enter' && e.key !== 'Escape') return;
+    tell('typed', $('text').value, e.key);
+    $('text').value = '';
+    $('text').blur();
+    native && native.setModal(false);
+  };
+  $('list').onscroll = () => tell('scroll', $('list').scrollTop);
+  onresize = () => { areas(); tell('page_size', innerWidth, innerHeight, devicePixelRatio); };
+  areas();
+  tell('page_size', innerWidth, innerHeight, devicePixelRatio);
+</script>
+</html>

@@ -1,0 +1,76 @@
+// C++17, platform/pc/webview/web_layer.h, Windows 10 1903 ke atas (PC).
+// Satu halaman web lutsinar (Microsoft Edge WebView2) untuk UI game. Halaman tiada tetingkap sendiri: ia dilukis ke dalam "visual" Windows, dan
+// dari situ ada dua jalan ke skrin yang boleh ditukar bila-bila masa:
+//   dalam gambar  WebPicture (web_picture.h) ambil gambar halaman dan game melukisnya sendiri sebelum frame dihantar. Rakaman OBS dan gambar
+//                 F8 nampak UI. Perlu game yang sedang melukis
+//   atas tetingkap  Windows sendiri menindan halaman atas tetingkap: terus bergerak walaupun game sibuk memuat dan tak melukis apa-apa
+// Semua fungsi: thread tetingkap (yang mengepam mesej Windows), kecuali yang ditanda lain.
+#pragma once
+
+#include <windows.h>
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+struct IInspectable;
+
+namespace mcpc
+{
+struct Area  // pecahan tetingkap, 0 - 1
+{
+    float x, y, w, h;
+};
+
+class WebLayer
+{
+public:
+    struct Setup
+    {
+        HWND window = nullptr;
+        int width = 0, height = 0;    // kawasan gambar tetingkap, piksel
+        double scale = 1;             // piksel skrin bagi setiap piksel CSS
+        std::string browser_files;    // folder tulis milik WebView2
+        std::string pages;            // folder yang dihidang sebagai https://malaycity.app/
+        std::string first;            // halaman pertama dalam folder tu
+        std::function<void(const std::string &event, const std::string &json)> receive;  // window.mcNative.send
+        std::function<void(bool)> modal;                                                 // window.mcNative.setModal
+        std::function<void(bool ok)> ready;                                              // halaman siap dimuat, atau WebView2 tak boleh dipakai
+        std::function<void(const char *)> log;
+    };
+
+    WebLayer();
+    ~WebLayer();
+    WebLayer(const WebLayer &) = delete;
+    WebLayer &operator=(const WebLayer &) = delete;
+
+    // Versi WebView2 di PC ni, kosong = belum dipasang
+    static std::string runtime_version();
+
+    // Mula membuka halaman; Setup::ready dipanggil kemudian. false = tak boleh mula langsung
+    bool start(const Setup &setup);
+    void stop();
+
+    void resize(int width, int height, double scale);
+    void open(const std::string &page);
+    void script(const std::string &javascript);
+    void send(const char *event, const char *json);  // MC.recv(event, json); disimpan sampai halaman siap dimuat
+    void on_top(bool on);                            // true = Windows menindan halaman atas tetingkap
+
+    // Milik halaman? Panel terbuka (setModal), atau titik dalam kawasan panas (setHot / setHots)
+    bool takes(int x, int y) const;
+    // Tetikus ke halaman. message = WM_MOUSEMOVE, WM_LBUTTONDOWN, ..., keys = MK_*, data = roda atau butang X
+    void mouse(UINT message, unsigned keys, unsigned data, int x, int y);
+    // Papan kekunci ke halaman (kotak teks) atau balik ke tetingkap game
+    void keyboard(bool page);
+    bool has_keyboard() const;
+
+    // --- untuk WebPicture (thread lukisan) ---
+    IInspectable *capture_item() const;  // Windows.Graphics.Capture.GraphicsCaptureItem, null = belum ada
+
+private:
+    struct Parts;
+    std::shared_ptr<Parts> p_;
+};
+}  // namespace mcpc

@@ -8,6 +8,7 @@ Muat turun data dengan malaycity.exe --download, kemudian tekan papan kekunci da
   samp     masuk server open.mp di mesin yang sama (perlu --server), kemudian semua kekunci kawalan PC (fasa P2): apa yang server nampak
            (source/samp/test/mc_keys.pwn, arahan lewat RCON) dan apa yang pemain, kenderaan dan kamera buat
   screen   seluruh skrin (tanpa --window)
+  scenes   gambar 1920 x 1080 tanpa UI di beberapa tempat (perlu --server): latar untuk demo UI, bukan ujian
 --skip = nama fail besar yang tak dimuat turun (ujian awal; GTA tahan bila fail suara dan cutscene tiada). Setiap langkah: baris PASS / FAIL,
 gambar kecil dalam log (PICTURE nama base64), dan log game di hujung, sebab artifact tak selalu boleh dimuat turun.
 Data game tak pernah masuk cache atau artifact GitHub (hak cipta Rockstar). Alamat dan kata laluan server dalam manifest tak pernah dicetak.
@@ -499,6 +500,63 @@ def samp(data):
     server.process.kill()
 
 
+def scenes(data):
+    """Gambar besar dalam log: PICTURE_PART nama bahagian/jumlah base64."""
+    print(subprocess.run(["powershell", "-NoProfile", "-Command", "Set-DisplayResolution -Width 1920 -Height 1080 -Force; Start-Sleep 3; Get-DisplayResolution"],
+                         capture_output=True, text=True).stdout.strip())
+    say(f"screen {user32.GetSystemMetrics(0)}x{user32.GetSystemMetrics(1)}")
+    server = Server()
+    server.says("Legacy Network started", 40)
+    game = Game("--server", "127.0.0.1:7777", "--name", "Pc_Test", data=data)
+
+    def big(name):
+        a = game.area()
+        image = ImageGrab.grab(a, all_screens=True).convert("RGB")
+        out = io.BytesIO()
+        image.save(out, "JPEG", quality=90)
+        text = base64.b64encode(out.getvalue()).decode()
+        parts = [text[i:i + 60000] for i in range(0, len(text), 60000)]
+        say(f"{name}: {image.width}x{image.height}, {len(out.getvalue()) // 1024} KB; {game.status()}")
+        for i, p in enumerate(parts):
+            print(f"PICTURE_PART {name} {i + 1}/{len(parts)} {p}", flush=True)
+
+    joined = game.line(r"network: .* -> connected", 420)
+    if check(joined and "connected" in joined, "joins an open.mp server"):
+        time.sleep(15)
+        game.focus()
+        big("class")
+        check(server.order("start", "spawned on the field", 40), "spawned")
+        server.rcon("keys Pc_Test")
+        for name, sky, place, model, keys in (
+                ("los_santos_day", "1 12", "1481.0 -1737.5 13.6 0", 0, []),
+                ("los_santos_aim", "1 12", "1481.0 -1737.5 13.6 0", -31, ["mouse right"]),
+                ("strip_night", "1 22", "2068.0 1400.0 10.9 0", 0, []),
+                ("strip_night_drive", "1 22", "2068.0 1330.0 10.9 0", 562, ["w"]),
+                ("grove_evening", "1 19", "2495.3 -1687.3 13.6 0", 0, []),
+                ("san_fierro_drive", "1 10", "-2681.0 1250.0 55.6 0", 411, ["w"])):
+            server.order("sky " + sky, "another sky")
+            server.order("go " + place, "moved")
+            time.sleep(16)
+            server.order("go " + place, "moved")  # tanah dah dimuat
+            if model > 0:
+                server.order(f"here {model}", "is here")
+            elif model < 0:
+                server.order(f"gun {-model}", "a weapon")
+            time.sleep(8)
+            game.focus()
+            for k in keys:
+                key(k, True)
+            time.sleep(4 if keys else 1)
+            big(name)
+            for k in keys:
+                key(k, False)
+            if model < 0:
+                server.order("gun 1", "a weapon")
+        game.close("scenes")
+    game.stop()
+    server.process.kill()
+
+
 def sees(server, name, keys, expected, seconds=1.3):
     """Tahan kekunci: server mesti nampak kekunci SA-MP tu sahaja, selama ia ditahan, dan ia hilang bila dilepas."""
     at = len(server.log())
@@ -751,7 +809,7 @@ def main():
         for part in option("--parts", "offline,samp,screen").split(","):
             say(f"---------------- {part}")
             try:
-                {"offline": offline, "samp": samp, "screen": screen}[part](data)
+                {"offline": offline, "samp": samp, "screen": screen, "scenes": scenes}[part](data)
             except Exception as e:  # bahagian seterusnya tetap diuji: data 2 GB dah dimuat turun
                 import traceback
                 traceback.print_exc()

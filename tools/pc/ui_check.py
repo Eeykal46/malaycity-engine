@@ -1,0 +1,321 @@
+#!/usr/bin/env python3
+"""Python 3 + Pillow, tools/pc/ui_check.py, Windows (CI: pc_ui.yml): bukti lapisan UI PC (platform/pc/webview) dengan ui_proof.exe.
+
+    python -I tools/pc/ui_check.py <folder ui_proof.exe> <folder gambar> <folder source/ui>
+
+Papan kekunci dan tetikus sebenar (SendInput, dari tools/pc/drive.py). Setiap langkah: baris PASS / FAIL. Tak perlu data game.
+"""
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import ctypes  # noqa: E402
+
+import drive  # noqa: E402  (baca argv[1] dan argv[2] yang sama)
+from drive import APP, PICTURES, check, key, look, press, say, user32, wait, wheel  # noqa: E402, F401
+from PIL import Image, ImageGrab  # noqa: E402
+
+UI = pathlib.Path(sys.argv[3]).resolve()
+WORLD, RED, GREEN = (40, 120, 200), (255, 46, 77), (0, 200, 120)
+LETTERS = {c: s for row, first in (("1234567890", 0x02), ("qwertyuiop", 0x10), ("asdfghjkl", 0x1E), ("zxcvbnm", 0x2C)) for s, c in enumerate(row, first)}
+LETTERS[" "] = 0x39
+
+
+def near(a, b, most=3):
+    return a is not None and all(abs(x - y) <= most for x, y in zip(a, b))
+
+
+def typing(text):
+    for c in text:
+        big = c.isupper()
+        if big:
+            key("lshift", True)
+        for up in (0, 2):
+            drive.send(drive.Input(type=1, key=drive.KeyInput(0, LETTERS[c.lower()], 8 | up, 0, 0)))
+            time.sleep(0.03)
+        if big:
+            key("lshift", False)
+
+
+class Proof(drive.Game):
+    """ui_proof.exe: arahan lewat stdin, jawapan lewat stdout."""
+
+    def __init__(self, pages, first, size=(960, 540), browser=None, **environment):
+        self.window, self.lines, self.size = None, [], size
+        self.files = browser or tempfile.mkdtemp(prefix="mc_ui_")
+        self.process = subprocess.Popen([str(APP / "ui_proof.exe"), str(pages).replace("\\", "/"), first, self.files.replace("\\", "/"), *map(str, size)],
+                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=APP,
+                                        env={**os.environ, **environment})
+        threading.Thread(target=self.read, daemon=True).start()
+
+    def read(self):
+        for line in self.process.stdout:
+            text = line.decode("utf-8", "replace").rstrip()
+            self.lines.append(text)
+            print("  | " + text[:300], flush=True)
+
+    def order(self, text):
+        try:
+            self.process.stdin.write((text + "\n").encode())
+            self.process.stdin.flush()
+        except OSError:
+            say(f"the program did not take the order {text!r}")
+
+    def answer(self, pattern, seconds=8, after=0):
+        def find():
+            for line in self.lines[after:]:
+                found = re.search(pattern, line)
+                if found:
+                    return found
+            return None
+        return wait(find, seconds, 0.05)
+
+    def ask(self, order, pattern, seconds=8):
+        at = len(self.lines)
+        self.order(order)
+        return self.answer(pattern, seconds, at)
+
+    def pixel(self, x, y):
+        found = self.ask(f"pixel {x} {y}", r"PIXEL \d+ \d+ = (\d+) (\d+) (\d+)")
+        return tuple(int(v) for v in found.groups()) if found else None
+
+    def screen(self):
+        return ImageGrab.grab(self.area(), all_screens=True).convert("RGB")
+
+    def point(self, x, y):
+        a = self.area()
+        user32.SetCursorPos(a[0] + x, a[1] + y)
+        look(1, 0, 1)
+        look(-1, 0, 1)
+        time.sleep(0.2)
+
+    def click_at(self, x, y):
+        self.point(x, y)
+        drive.mouse_button(2)
+        time.sleep(0.08)
+        drive.mouse_button(4)
+        time.sleep(0.25)
+
+    def shot(self, name):
+        file = PICTURES / f"{name}.bmp"
+        if not self.ask(f"shot {str(file).replace(chr(92), '/')}", r"SHOT .* written"):
+            return None
+        image = Image.open(file).convert("RGB")
+        image.save(PICTURES / f"{name}.png")
+        file.unlink()
+        out = drive.io.BytesIO()
+        image.save(out, "JPEG", quality=70)
+        print(f"PICTURE {name} {drive.base64.b64encode(out.getvalue()).decode()}", flush=True)
+        return image
+
+    def end(self):
+        self.order("quit")
+        code = wait(self.process.poll, 15, 0.1)
+        if self.process.poll() is None:
+            self.process.kill()
+        return self.process.poll() if code is None else code
+
+
+def edge(kind):
+    """ID proses WebView2 ui_proof: "renderer" (halaman) atau "browser" (induk semuanya)."""
+    text = subprocess.run(["powershell", "-NoProfile", "-Command",
+                           "Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe'\" | % { \"$($_.ProcessId)|$($_.CommandLine)\" }"],
+                          capture_output=True, text=True).stdout
+    rows = [r.split("|", 1) for r in text.splitlines() if "|" in r and "mc_ui_" in r]
+    return [int(p) for p, line in rows if (f"--type={kind}" in line if kind != "browser" else "--type=" not in line)]
+
+
+def big_screen():
+    print(subprocess.run(["powershell", "-NoProfile", "-Command", "Set-DisplayResolution -Width 1920 -Height 1080 -Force"], capture_output=True,
+                         text=True).stdout.strip())
+    time.sleep(2)
+    say(f"screen {user32.GetSystemMetrics(0)}x{user32.GetSystemMetrics(1)}, Windows {sys.getwindowsversion().build}")
+
+
+def colours(p, w, h, what):
+    """Gambar game yang dibaca balik dari GPU, dan apa yang benar-benar ada di skrin."""
+    places = {"an empty place shows the game": ((12, 12), WORLD), "a half black box": ((90, 70), (20, 60, 100)), "the red box": ((210, 70), RED),
+              "the box in the corner": ((w - 60, h - 40), GREEN)}
+    screen = p.screen()
+    for name, (at, wanted) in places.items():
+        there = p.pixel(*at)
+        check(near(there, wanted), f"{name} ({what})", f"{there}, expected {wanted}")
+        check(near(screen.getpixel(at), wanted, 4), f"{name} on the screen too ({what})", f"{screen.getpixel(at)}, expected {wanted}")
+
+
+def page_layer():
+    p = Proof(APP / "page", "index.html")
+    if not check(p.answer(r"READY", 60), "the page opens"):
+        return p.end()
+    check(p.answer(r"PAGE IN THE PICTURE", 20), "the page is drawn inside the game picture")
+    p.focus()
+    time.sleep(1)
+    colours(p, 960, 540, "first size")
+    p.shot("1_first")
+
+    # klik
+    at = len(p.lines)
+    p.click_at(400, 400)
+    check(p.answer(r"GAME MOUSE down 1 at 400 400", 3, at), "a click beside the page goes to the game")
+    check(not p.answer(r"PAGE MOUSE|FROM PAGE click", 0.5, at), "and the page does not see it")
+    p.point(60, 154)
+    check(wait(lambda: near(p.pixel(60, 154), (255, 255, 255)), 3), "the button lights up under the pointer", str(p.pixel(60, 154)))
+    p.point(400, 400)
+    check(wait(lambda: near(p.pixel(60, 154), RED), 3), "and goes back when the pointer leaves", str(p.pixel(60, 154)))
+    at = len(p.lines)
+    for n in range(3):
+        p.click_at(120, 154)
+    check(p.answer(r"FROM PAGE click \[3\]", 3, at), "three clicks on the button reach the page")
+    check(not p.answer(r"GAME MOUSE", 0.3, at), "and the game does not see them")
+    at = len(p.lines)
+    press("w")
+    check(p.answer(r"GAME KEY W", 2, at), "after clicking a page button the keyboard still belongs to the game")
+    at = len(p.lines)
+    p.point(100, 300)
+    wheel(-2)
+    check(p.answer(r"FROM PAGE scroll \[[1-9]", 3, at), "the mouse wheel scrolls a list of the page")
+
+    # menaip
+    for n, text in enumerate(("Hello 123", "second line")):
+        at = len(p.lines)
+        p.click_at(200, 222)
+        check(p.answer(r"PANEL 1", 3, at), f"a click on the text box gives it the keyboard ({n + 1})")
+        time.sleep(0.4)
+        typing(text)
+        if n == 0:
+            time.sleep(0.3)
+            p.shot("2_typing")
+        press("enter")
+        found = p.answer(r"FROM PAGE typed (\[.*\])", 3, at)
+        check(found and f'"{text}"' in found.group(1), f"the text arrives as typed ({n + 1})", found.group(1) if found else "nothing arrived")
+        check(not p.answer(r"GAME KEY", 0.2, at), f"no letter leaks into the game ({n + 1})")
+        check(not p.answer(r"GAME FOCUS lost", 0.1, at), f"the game window stays the active window ({n + 1})")
+        time.sleep(0.3)
+        at = len(p.lines)
+        press("w")
+        check(p.answer(r"GAME KEY W", 2, at), f"after ENTER the keyboard is the game's again ({n + 1})")
+
+    # saiz
+    for w, h in ((800, 600), (1000, 640)):
+        at = len(p.lines)
+        p.order(f"size {w} {h}")
+        check(p.answer(rf"FROM PAGE page_size \[{w},{h},1\]", 5, at), f"the page follows the window to {w} x {h}")
+        time.sleep(1.5)
+        colours(p, w, h, f"{w} x {h}")
+    p.shot("3_resized")
+
+    # laju
+    p.ask("speed 6", r"SPEED .*", 12)
+    p.ask("latency 20 310 70", r"LATENCY .*", 30)
+    p.ask("show 0", r"show 0")
+    p.ask("speed 6", r"SPEED .*", 12)
+    p.ask("show 1", r"show 1")
+
+    # game sibuk memuat: Windows yang menindan halaman
+    p.ask("show 0", r"show 0")
+    time.sleep(0.5)
+    check(near(p.screen().getpixel((210, 70)), WORLD, 4), "the page can be left out of the picture")
+    p.ask("top 1", r"top 1")
+    time.sleep(1)
+    check(near(p.screen().getpixel((210, 70)), RED, 4), "Windows itself can lay the page over the window", str(p.screen().getpixel((210, 70))))
+    check(near(p.screen().getpixel((90, 70)), (20, 60, 100), 4), "also with the half black box", str(p.screen().getpixel((90, 70))))
+    p.ask("freeze 4000", r"FROZEN")
+    seen = set()
+    for _ in range(12):
+        image = p.screen()
+        row = [image.getpixel((x, image.height - 52))[0] > 128 for x in range(40, 280)]
+        seen.add(row.index(True) if True in row else -1)
+        time.sleep(0.2)
+    say(f"the moving box while the game stands still: {sorted(seen)}")
+    check(len(seen) >= 5, "the page keeps moving while the game is busy", str(sorted(seen)))
+    found = p.answer(r"THAWED, (\d+) game frames", 8)
+    check(found and int(found.group(1)) <= 1, "the game really stood still", found.group(0) if found else "no answer")
+    p.ask("top 0", r"top 0")
+    p.ask("show 1", r"show 1")
+    time.sleep(1)
+    check(near(p.pixel(210, 70), RED), "and back into the picture", str(p.pixel(210, 70)))
+    check(near(p.screen().getpixel((90, 70)), (20, 60, 100), 4), "drawn once, not twice", str(p.screen().getpixel((90, 70))))
+
+    memory = subprocess.run(["powershell", "-NoProfile", "-Command",
+                             "(Get-Process msedgewebview2 | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB"], capture_output=True, text=True).stdout
+    say(f"memory of all WebView2 processes: {memory.strip()} MB in {len(edge('browser')) + len(edge('renderer'))}+ processes")
+
+    # proses Edge mati
+    for kind in ("renderer", "browser"):
+        found = edge(kind)
+        at = len(p.lines)
+        for pid in found:
+            subprocess.run(["taskkill", "/f", "/pid", str(pid)], capture_output=True)
+        back = p.answer(r"READY", 40, at)
+        check(found and back, f"when the {kind} process of Edge dies the page comes back", f"processes {found}")
+        time.sleep(2)
+        check(near(p.pixel(210, 70), RED), f"and is in the picture again ({kind})", str(p.pixel(210, 70)))
+
+    at = len(p.lines)
+    p.focus()
+    p.click_at(200, 222)
+    p.answer(r"PANEL 1", 3, at)
+    time.sleep(0.4)
+    key("lalt", True)
+    drive.send(drive.Input(type=1, key=drive.KeyInput(0, 0x3E, 8, 0, 0)))
+    time.sleep(0.05)
+    drive.send(drive.Input(type=1, key=drive.KeyInput(0, 0x3E, 10, 0, 0)))
+    key("lalt", False)
+    check(p.answer(r"WINDOW CLOSED", 4, at), "ALT+F4 closes the game while the page has the keyboard")
+    check(p.end() == 0, "the program ends by itself", str(p.process.poll()))
+
+
+def real_page():
+    """Halaman UI telefon yang sebenar (source/ui/mcui), tanpa diubah."""
+    p = Proof(UI, "mcui/index.html", (1280, 720))
+    if check(p.answer(r"READY", 60), "the in-game page of the phones opens on Windows"):
+        check(p.answer(r"FROM PAGE ready", 10), "it talks to the app through the same bridge")
+        p.focus()
+        p.order("scale 1.5")
+        p.order('send conn 1')
+        p.order('send cmsg {"t": "Welcome to the test server", "c": "FFFFFF"}')
+        p.order('send cst {"k": "ok", "t": "Connected", "s": "Test server"}')
+        p.order('send spawn {"v": 1, "c": 2, "n": 3, "s": 280}')
+        time.sleep(3)
+        p.shot("4_phone_page")
+        at = len(p.lines)
+        p.click_at(640, 675)
+        found = p.answer(r"FROM PAGE sp_\w+", 3, at)
+        check(found, "a click on its SPAWN button arrives", "nothing arrived")
+        check(not [l for l in p.lines if "page error" in l], "no script errors in the page")
+    p.end()
+
+
+def no_browser():
+    p = Proof(APP / "page", "index.html", WEBVIEW2_BROWSER_EXECUTABLE_FOLDER="C:\\there\\is\\nothing\\here")
+    check(p.answer(r"NO PAGE|START FAILED", 20), "a PC without WebView2: a clear answer")
+    at = len(p.lines)
+    check(p.ask("speed 2", r"SPEED [1-9]", 6), "and the game keeps drawing", str(p.lines[at:]))
+    check(p.end() == 0, "and ends normally")
+
+
+def main():
+    PICTURES.mkdir(parents=True, exist_ok=True)
+    ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+    big_screen()
+    for part in (page_layer, real_page, no_browser):
+        say(f"---------------- {part.__name__}")
+        try:
+            part()
+        except Exception as e:  # noqa: BLE001  bahagian seterusnya tetap diuji
+            import traceback
+            traceback.print_exc()
+            check(False, f"the test {part.__name__} itself", str(e))
+        subprocess.run(["taskkill", "/f", "/im", "ui_proof.exe"], capture_output=True)
+    print(f"\n{len(drive.failed)} failed" + "".join(f"\n  {f}" for f in drive.failed))
+    return 1 if drive.failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

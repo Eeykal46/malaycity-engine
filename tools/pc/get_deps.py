@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Python 3, tools/pc/get_deps.py (pustaka standard sahaja): alat untuk membina malaycity.exe, versi dikunci dengan SHA-256.
 
-    python3 tools/pc/get_deps.py <folder> [llvm-mingw] [angle]        (tanpa nama = kedua-duanya)
+    python3 tools/pc/get_deps.py <folder> [llvm-mingw] [angle] [webview2]        (tanpa nama = semua)
 
   <folder>/llvm-mingw   pengkompil Windows 32-bit: LLVM 18.1.8 (sama dengan clang 18 dalam NDK Android), mingw-w64, UCRT, libc++
                         https://github.com/mstorsjo/llvm-mingw (Apache-2.0 WITH LLVM-exception)
   <folder>/angle        libEGL.dll + libGLESv2.dll 32-bit: OpenGL ES atas Direct3D 11 / 9 (Google ANGLE, BSD-3-Clause), diambil dari
                         Electron 42.11.18 (siri terakhir dengan Windows 32-bit). Hanya fail tu dibaca dari zip 129 MB: ~8 MB dimuat turun
+  <folder>/webview2     WebView2.h dan WebView2Loader.dll 32-bit (SDK Microsoft WebView2 1.0.3800.47, BSD-3-Clause): UI game. Diambil dari dua
+                        repo GitHub yang menyimpan fail asal, sebab nuget.org tak selalu boleh dicapai; tools/pc/webview2_check.py banding dengan
+                        pakej NuGet Microsoft dan tandatangannya (CI: pc_ui.yml)
 """
 import hashlib
 import io
@@ -27,6 +30,13 @@ ELECTRON = "https://github.com/electron/electron/releases/download/v42.11.18/ele
 ANGLE = {
     "libEGL.dll": "88707b44ea188d46f059fdc3dbd6972a3b94f145994a38a04253dbe11abb7b4d",
     "libGLESv2.dll": "95aaeb10b3b621dae1b20b3b8e6a0dd8b0ae5275258bf1e6c774630e25e47b77",
+}
+RAW = "https://raw.githubusercontent.com/"
+WEBVIEW2 = {
+    "WebView2.h": (RAW + "webui-dev/webui/8a55352c2d7b6c0be9a149af417373714a390cb8/src/webview/WebView2.h",
+                   "f9d3a5554501906f160cd44dc055ab72cd32546d41bd8de9cc1bd49ce2e8517c"),
+    "WebView2Loader.dll": (RAW + "wravery/webview2-rs/edc2caf886175ccaebe86078c9cfe1ae2a187328/crates/bindings/x86/WebView2Loader.dll",
+                           "161dc6673084a31f64670ace8e61cb0e1b55af815b6c7c8217a0cdd8503454e2"),
 }
 LICENSES = ("LICENSES.chromium.html", "5d545ce8065079f38a82472ab93bd62fcdf73cd319f0771ef51c45c7e243f1d4")
 
@@ -117,14 +127,31 @@ def angle(folder):
         encoding="utf-8")
 
 
+def webview2(folder):
+    out = folder / "webview2"
+    out.mkdir(parents=True, exist_ok=True)
+    for name, (url, expected) in WEBVIEW2.items():
+        if (out / name).is_file() and hashlib.sha256((out / name).read_bytes()).hexdigest() == expected:
+            print(f"{name}: already here")
+            continue
+        with ask(url) as answer:
+            data = answer.read()
+        check(name, data, expected)
+        (out / name).write_bytes(data)
+    # nama yang WebView2.h minta; mingw-w64 menulisnya dengan huruf kecil
+    (out / "EventToken.h").write_text("#include <eventtoken.h>\n", encoding="ascii")
+
+
 def main():
     folder = pathlib.Path(sys.argv[1]).resolve()
     folder.mkdir(parents=True, exist_ok=True)
-    wanted = sys.argv[2:] or ["llvm-mingw", "angle"]
+    wanted = sys.argv[2:] or ["llvm-mingw", "angle", "webview2"]
     if "llvm-mingw" in wanted:
         llvm_mingw(folder)
     if "angle" in wanted:
         angle(folder)
+    if "webview2" in wanted:
+        webview2(folder)
 
 
 if __name__ == "__main__":
