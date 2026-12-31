@@ -3,6 +3,7 @@
 //
 // Pilihan baris arahan (menang atas malaycity.ini):
 //   --offline | --server <host:port>   terus ke game, tanpa launcher (GTA tanpa SA-MP, atau server tu)
+//   samp://host:port           pautan server: launcher dibuka, PLAY masuk ke server tu (sekali ni sahaja)
 //   --name <nama>  --window <lebar>x<tinggi> (0x0 = seluruh skrin)
 //   --data <folder>            folder data game, simpanan dan log (asal: folder "data" sebelah exe)
 //   --download [--verify]      muat turun data yang kurang dalam konsol, kemudian keluar. --verify = semak semula semua fail
@@ -25,6 +26,7 @@
 #include <shellapi.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdarg>
 #include <cmath>
 #include <memory>
@@ -48,7 +50,7 @@ const char *const ClientVersion = "0.3.7";
 struct Options
 {
     bool download = false, verify = false, update = false, offline = false, no_dialogs = false, graphics_lost = false;
-    std::string data, name, server, window, manifest, after;
+    std::string data, name, server, link, window, manifest, after;
 
     std::string manifest_url() const { return manifest.empty() ? ManifestUrl : manifest; }
     std::string fallback_url() const { return manifest.empty() ? ManifestFallback : ""; }
@@ -150,6 +152,17 @@ bool only_one(const std::string &data)
     return GetLastError() != ERROR_ALREADY_EXISTS;
 }
 
+// samp://host[:port][/...] -> host:port, "" = bukan pautan server
+std::string link_address(const std::string &link)
+{
+    const size_t start = strlen("samp://"), end = std::min(link.find_first_of("/?#", start), link.size());
+    const size_t colon = std::min(link.find(':', start), end);
+    const std::string host = link.substr(start, colon - start), port = colon < end ? link.substr(colon + 1, end - colon - 1) : "7777";
+    const bool good = !host.empty() && host.size() < 200 && !port.empty() && port.size() < 6 && port.find_first_not_of("0123456789") == std::string::npos &&
+                      std::all_of(host.begin(), host.end(), [](unsigned char c) { return isalnum(c) || c == '.' || c == '-'; });
+    return good && atoi(port.c_str()) > 0 && atoi(port.c_str()) < 65536 ? host + ":" + port : "";
+}
+
 bool parse(int argc, char **argv)
 {
     for (int i = 1; i < argc; ++i)
@@ -178,6 +191,12 @@ bool parse(int argc, char **argv)
             good = value(Opt.name);
         else if (a == "--server")
             good = value(Opt.server);
+        else if (_strnicmp(a.c_str(), "samp://", 7) == 0)
+        {
+            Opt.link = link_address(a);
+            if (Opt.link.empty())
+                return mc_pc_message("This samp:// link is not a server address."), false;
+        }
         else if (a == "--window")
             good = value(Opt.window);
         else if (a == "--manifest")
@@ -295,6 +314,8 @@ void start_again(const std::string &data, const char *more)
     for (const auto &[option, value] : values)
         if (!value.empty())
             line += std::string(" ") + option + " \"" + value + "\"";
+    if (!Opt.link.empty())
+        line += " samp://" + Opt.link;
     if (Opt.offline)
         line += " --offline";
     if (Opt.no_dialogs)
@@ -359,8 +380,8 @@ int wait_for_play()
     {
         WindowSize size = Saved->full_screen ? WindowSize() : Saved->window;
         WindowSize::parse(Opt.window, size);
-        hand_over(Saved->name, Saved->address, Saved->samp, Window->server(), size);
-        mc_log("PLAY: name %s, SA-MP %s, %s", Saved->name.c_str(), Saved->samp ? "ON" : "OFF", size.width ? size.text().c_str() : "full screen");
+        hand_over(Saved->name, Window->address(), Window->samp(), Window->server(), size);
+        mc_log("PLAY: name %s, SA-MP %s%s, %s", Saved->name.c_str(), Window->samp() ? "ON" : "OFF", Opt.link.empty() ? "" : ", opened by a samp:// link", size.width ? size.text().c_str() : "full screen");
         return -1;
     }
     Window.reset();
@@ -482,6 +503,8 @@ extern "C" int mc_pc_launcher(int argc, char **argv)
     if (Saved->first_time())
         Saved->save();  // fail yang pemain boleh ubah sendiri
     Window.reset(new Launcher(*Saved, Data, Opt.manifest_url(), Opt.fallback_url()));
+    if (!Opt.link.empty())
+        Window->join(Opt.link);
     if (Opt.graphics_lost)
         Window->tell("Game Closed", "Windows restarted the graphics driver of this PC, and the game had to close. Press PLAY to continue.");
     if (!Window->open())

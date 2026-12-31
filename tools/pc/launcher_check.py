@@ -319,6 +319,25 @@ def after_a_driver_restart(hosting, data):
     launcher.stop()
 
 
+def server_link(hosting, data):
+    """malaycity.exe samp://host:port, macam bila pautan server dalam pelayar ditekan."""
+    other = SampServer()
+    saved = ini("address")
+    launcher = Launcher("--manifest", hosting.url, "--data", str(data), f"samp://127.0.0.1:{other.port}/", data=data)
+    check(launcher.home(60), "a samp:// link opens the launcher")
+    check(wait(lambda: other.asked > 0, 15, 0.2), "with the players of that server")
+    launcher.focus()
+    time.sleep(1)
+    launcher.press_at(PLAY)
+    check(launcher.line("PLAY: name .*, SA-MP ON, opened by a samp:// link", 20), "PLAY goes there")
+    launcher.stop()
+    check(ini("address") == saved, "his own server address is not changed", f'{saved} {ini("address")}')
+    for link in ("samp://", "samp://bad host:7777", "samp://127.0.0.1:99999", "samp://127.0.0.1:77x"):
+        launcher = Launcher("--data", str(data), link, data=data)
+        code = ended(launcher, 20)
+        check(code == 1 and b"not a server address" in launcher.output, f"{link!r}: a clear message", f"exit code {code}: {launcher.output[-200:]}")
+
+
 def without_internet(hosting, data):
     hosting.server.shutdown()
     hosting.server.server_close()
@@ -381,7 +400,7 @@ def main():
     data = pathlib.Path(tempfile.mkdtemp(prefix="mc_launcher_")) / "game data"
     data.mkdir()
     for part in (lambda: first_time(hosting, server, data), lambda: voice_tab(hosting, data), lambda: app_update(hosting, data),
-                 lambda: after_a_driver_restart(hosting, data), lambda: without_internet(hosting, data), lambda: without_webview(hosting, data), lambda: secrets(data)):
+                 lambda: after_a_driver_restart(hosting, data), lambda: server_link(hosting, data), lambda: without_internet(hosting, data), lambda: without_webview(hosting, data), lambda: secrets(data)):
         try:
             part()
         except Exception as e:  # noqa: BLE001  bahagian seterusnya tetap diuji

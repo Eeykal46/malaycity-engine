@@ -516,7 +516,7 @@ std::string Launcher::settings_json() const
     const std::string folder = Json::quote(shown_path(data_));
     const DEVMODEW screen = desktop();
     const auto saved = [file = game_config()](const char *key, int missing) { return mc_samp_config_get(file.c_str(), key, missing); };
-    return "{\"samp\":" + std::string(yes(settings_.samp)) + ",\"sampAllowed\":true,\"sampAddress\":" + Json::quote(settings_.address) +
+    return "{\"samp\":" + std::string(yes(samp())) + ",\"sampAllowed\":true,\"sampAddress\":" + Json::quote(address()) +
            ",\"sampFps\":" + std::to_string(saved("fpslimit", DefaultFps)) + ",\"voice\":" + yes(saved("voicechat", 1) != 0) +
            ",\"voicesVolume\":" + std::to_string(saved("voicevolume", 100)) + ",\"micVolume\":" + std::to_string(saved("micvolume", 100)) +
            ",\"microphone\":" + Json::quote(settings_.microphone) +
@@ -628,6 +628,8 @@ void Launcher::set(const std::string &key, const std::string &value)
         mc_log("settings: %s %d%s", s.config, number, mc_samp_config_set(game_config().c_str(), s.config, number) ? "" : " NOT saved");
         return refresh_settings();
     }
+    if (key == "samp" || key == "sampAddress")
+        link_.clear();
     if (key == "samp")
         settings_.samp = value == "true";
     else if (key == "sampAddress")
@@ -887,7 +889,7 @@ void Launcher::query()  // bilangan pemain server yang PLAY akan masuk: alamat y
         return;
     std::string host;
     int port = 0;
-    if (!settings_.samp || !split_address(settings_.address, host, port))
+    if (!samp() || !split_address(address(), host, port))
     {
         const GameServer server = files_.server();
         host = server.host;

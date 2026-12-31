@@ -80,6 +80,10 @@ public:
     void refused(const std::string &why);
     // Kotak mesej launcher, sebaik halaman dibuka
     void tell(const char *title, const char *text);
+    // Pautan samp://: server untuk PLAY kali ni sahaja, sampai pemain menukar alamat dalam tetapan. Tak disimpan
+    void join(const std::string &address) { link_ = address; }
+    const std::string &address() const { return link_.empty() ? settings_.address : link_; }
+    bool samp() const { return settings_.samp || !link_.empty(); }
     GameServer server() const { return files_.server(); }
 
 private:
@@ -115,7 +119,7 @@ private:
     HICON logo_ = nullptr;
     double scale_ = 1;
     End end_ = End::None;
-    std::string content_, message_;
+    std::string content_, message_, link_;
     bool loading_content_ = false, asking_server_ = false;
     std::atomic<bool> busy_{false}, updating_{false};
     const std::shared_ptr<Outbox> outbox_ = std::make_shared<Outbox>();
