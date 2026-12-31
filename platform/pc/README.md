@@ -81,6 +81,7 @@ Kod game mudah alih hanya pernah jalan di telefon. Yang Windows / x86 buat lain,
   di Windows: pintu #202. Crash: Windows 64-bit mencari pengendali lewat tindanan, jadi crash dalam kod kita ditulis sebelum pencarian tu (`first_look`).
 - **Pemacu GPU dimulakan semula** (tersekat, dikemas kini): tekstur GTA hilang dan tak boleh dimuat semula. Server diberitahu, program dibuka semula, launcher menerangkannya (`McGraphicsLost`, sama dengan Android).
 - **Komputer riba dua GPU:** exe meminta yang kuat (`NvOptimusEnablement`, `AmdPowerXpressRequestHighPerformance`).
+- **Tiada pemacu GPU** (Windows melukis dengan CPU): tepi panel dalam game berhenti bergerak dan tiada kabur (`NoGpu`, `html.still` dalam `source/ui/mcui/pc.css`).
 - **Pembesar suara / fon kepala dicucuk kemudian:** bunyi keluar sendiri (`platform/shared/openal/alc_sdl.c`); tanpa apa-apa peranti game berjalan dalam senyap.
 
 ## Build
@@ -108,7 +109,7 @@ python3 platform/pc/package.py build/pc deps_pc <folder assets APK GTA> out/MALA
 | `tools/pc/window_check.py` | exe sebenar tanpa data: tetingkap, ANGLE, bunyi, thread, halaman UI terbuka sebelum GTA memuat |
 | `tools/pc/launcher_check.py` | launcher sebenar dengan tetikus dan papan kekunci, hosting + server SA-MP palsu: muat turun, tetapan, tukar kekunci, tab Voice (bunyi dari fail, `SDL_AUDIODRIVER=disk`), butang Update, seret, PLAY, tanpa internet, tanpa WebView2 |
 | `tools/demo/check_pc.py` | halaman PC (launcher + dalam game) dalam Chrome: setiap kekunci dan butang |
-| `tools/pc/drive.py`, workflow **"PC screens"** (tangan sahaja: muat turun data dari hosting) | main sebenar di Windows: menu, cerita baru, langkau cutscene, jalan, menu jeda; dari launcher ke server open.mp dengan setiap UI (`ui`); semua kekunci kawalan (`samp`); kekunci SA-MP, menu server, TextDraw, edit objek, ALT+TAB, X (`pcway`); seluruh skrin |
+| `tools/pc/drive.py`, workflow **"PC screens"** (tangan sahaja: muat turun data dari hosting; `cpu` = x64 / x86) | main sebenar di Windows: menu, cerita baru, langkau cutscene, jalan, menu jeda; dari launcher ke server open.mp dengan setiap UI (`ui`); semua kekunci kawalan (`samp`); kekunci SA-MP, menu server, TextDraw, edit objek, ALT+TAB, X (`pcway`); tetapan dan tetingkap (`options`); pemacu grafik dimulakan semula (`gpu`); seluruh skrin |
 | `tools/ci/pc_symbolize.py` | `crash.txt` / `log.txt` → fungsi + fail:baris |
 
 Dengan Wine di Linux: `unset TMPDIR` dulu (Wine 9 Ubuntu crash kalau `TMPDIR` ditetapkan), pasang `wine32:i386`, `xvfb`, dan Mesa 32-bit
@@ -116,6 +117,5 @@ Dengan Wine di Linux: `unset TMPDIR` dulu (Wine 9 Ubuntu crash kalau `TMPDIR` di
 
 ## Belum ada
 Senarai penuh lawan SA-MP PC asal: `docs/KAJIAN_PC.md`.
-- P6 64-bit, peranti grafik hilang, fon kepala dipasang selepas game dibuka tanpa peranti
-  bunyi (kekal senyap sampai dibuka semula), pemasang + WebView2 dipasang sendiri. P7 semua fungsi SA-MP diuji di Windows.
+- P6 pemasang (rupa belum dipilih) yang memasang WebView2 sendiri dan mendaftarkan `samp://`. P7 semua fungsi SA-MP diuji di Windows.
 - Laporan game beku hanya di PC; Android dan iPhone belum.

@@ -23,6 +23,7 @@ import ctypes.wintypes as win
 import http.server
 import io
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -691,6 +692,11 @@ def ui(data):
     time.sleep(1)
     check("not sent" not in server.log()[at:], "ESC closes the box, nothing is sent")
     check("menu open" not in game.log()[begun:], "and does not open the pause menu")
+    press("t")
+    time.sleep(0.6)
+    typing(" yet")
+    press("enter")
+    check(server.says("OnPlayerText id 0: not sent yet", 8, at), "T again: the text is still there", server.log()[at:][-300:])
 
     say("-------- player list")
     press("tab")
@@ -793,7 +799,9 @@ def pc_way(data):
     server = Server()
     if not check(server.says("Legacy Network started", 40), "the open.mp server starts", server.log()[-800:]):
         return
+    os.environ["SDL_AUDIODRIVER"] = "dummy"  # mesin GitHub tiada mikrofon, dan server hanya mendaftarkan kekunci bercakap kepada yang ada: mikrofon senyap SDL sendiri
     game = Game("--server", "127.0.0.1:7777", "--window", "1280x720", "--name", "Pc_Test", data=data)
+    del os.environ["SDL_AUDIODRIVER"]
     joined = game.line(r"network: .* -> connected", 420)
     if not check(joined and "connected" in joined, "joins an open.mp server", str(joined)):
         game.stop()

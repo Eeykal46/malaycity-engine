@@ -3297,3 +3297,15 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Windows Server menarik garis luar tetingkap sahaja (SPI_SETDRAGFULLWINDOWS mati).
 - Muat turun data dari hosting malam ni: 0.9 GB (satu run).
 - Build: PC 31, Android 51, iOS 230. Belum diberi kepada dia.
+
+[1 Jan 2027 00:25] TAB VOICE DI TELEFON + FASA PC P6 TANPA PEMASANG (user 31 Dis 20:48, tepat: "sambung, tab Voice android dan ios sama nak macam pc"; 23:23, tepat: "sambung balik")
+- Tab Voice launcher di Android + iPhone: lima baris yang sama dengan PC. Mikrofon Bluetooth tak disenaraikan di telefon (profil panggilan menukar semua bunyi). Android tanya izin mikrofon; ditolak = kotak "Microphone Blocked".
+- P6: 64-bit + 32-bit dari source yang sama (pintu #201 #202, units.py), laporan crash 64-bit, peranti bunyi datang / pergi, pemacu grafik dimulakan semula, Direct3D 10, dua GPU, PC tanpa GPU, app mengemas kini dirinya, pautan samp://.
+- Kemas kini app: hosting `pc_app/version.json` + `pc_app/<nombor>/`. Artifact `MALAYCITY-pc-hosting` dah siap susunannya. Muat naik folder dulu, version.json yang akhir.
+- Bug yang telefon pun ada, dijumpa masa buat 64-bit: R24 bahasa Russia dalam menu GTA (iPhone + PC, struktur libpng salah saiz), R25 dibuka tanpa peranti bunyi = senyap sampai ditutup.
+- Game penuh 64-bit di Windows 11 (run 52995313502): 233 lulus, 20 gagal. Dua punca, dua-dua silap ujian: teks chat yang ditinggal dengan ESC kekal (ciri P4) lalu bersambung dengan arahan seterusnya; mesin GitHub tiada mikrofon, jadi server tak daftar B / Z.
+- Pengajaran: satu semakan gagal dalam rangkaian boleh menjatuhkan 15 lagi. Cari yang PERTAMA gagal dan baca log server dulu.
+- Ditanya, belum dijawab: rupa pemasang 1 - 4 (demo dihantar 23:53), sijil tandatangan kod USD 150 - 300 setahun.
+- Tahun Baru: 23:26 user nak ayat + gambar untuk #announcement Discord 30K. Dia tolak ayat yang ada "cecah", ayat engine yang panjang, dan ayat biasa; nak gaya studio game yang pendek. 18 gambar demo dihantar (bukan dalam repo). Belum pilih nombor.
+- Muat turun data dari hosting: 0.9 GB (satu run).
+- Build: PC 35, Android 56, iOS 233 (commit 30b5cc8). Belum diberi kepada dia.

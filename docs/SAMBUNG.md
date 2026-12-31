@@ -1,8 +1,24 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 21:00)
+## BACA DULU: sambung dari akaun / chat lain (1 Jan 2027 00:30)
 
-**PC (F6): P1 + P2 + P3 + P4 + P5 SIAP (kod + diuji di Windows CI; dia belum uji). Seterusnya P6** (atau "mula C1" = CEF kalau dia sebut).
+**PC (F6): P1 - P5 SIAP, P6 siap kecuali pemasang (kod + diuji di Windows CI; dia belum uji). Tunggu dua jawapan dia (bawah), kemudian pemasang, kemudian P7** (atau "mula C1" = CEF kalau dia sebut).
+
+**DITANYA 31 Dis 23:53, BELUM DIJAWAB (P6):**
+1. **Rupa pemasang: 1 SATU KAD, 2 LITAR, 3 DUA PANEL, 4 WINDOWS BIASA** (empat gambar `PEMASANG_*.jpg` dihantar; cadangan aku 1). Jangan tulis kod pemasang sebelum dia pilih.
+2. **Sijil tandatangan kod, USD 150 - 300 setahun: beli atau tidak?** Tanpanya Windows menunjukkan "Windows protected your PC" (More info > Run anyway); dengannya pun amaran masih keluar di awal. Cadangan aku: tak payah dulu.
+Lepas dia jawab, pemasang = satu `MALAYCITY_Setup.exe` kecil: 32-bit, tanpa admin, `%LOCALAPPDATA%\Programs\MALAYCITY`, memuat turun saiz yang betul dari `pc_app/` (guna semula `AppUpdate` + `FileFetch`), memasang WebView2 bila tiada,
+shortcut, buang (Settings > Apps), pautan `samp://` kalau ditanda. Program dah faham `malaycity.exe samp://host:port`.
+
+**P6 siap (31 Dis malam, `0574b03` sampai `30b5cc8`):** 64-bit + 32-bit, fon kepala dicucuk kemudian, pemacu grafik dimulakan semula, kad grafik DirectX 10, dua GPU, PC tanpa GPU, **app mengemas kini dirinya sendiri**, pautan `samp://`.
+Jadual + bukti: `docs/KAJIAN_PC.md` "P6 dalam source". Dua bug yang telefon pun ada, dibaiki sekali: bahasa Russia dalam menu GTA (iPhone + PC, R24), dibuka tanpa peranti bunyi = senyap terus (semua, R25).
+- **Game penuh 64-bit di Windows 11 sebenar** (31 Dis 23:59, run 52995313502, `cpu=x64`, build 35, bahagian `offline,ui,samp,pcway,options,screen,gpu`): **233 lulus, 20 gagal, dua punca, dua-dua silap ujian** (dibetulkan, belum diulang):
+  (1) `ui`: teks yang ditinggalkan dengan ESC memang kekal dalam kotak chat (ciri P4), ujian lama menyambung "/s10" di belakangnya, jadi 16 semakan selepas tu ikut gagal; (2) `pcway`: mesin tu tiada mikrofon, jadi server betul tak mendaftarkan B / Z (4).
+  **Ulang `ui,pcway` bersama run penuh P7, jangan run khas** (0.9 GB dari hosting dia). Pemacu grafik dimulakan semula semasa bermain: balik dalam server selepas 4 saat. Senarai pemain terbuka tak memperlahankan game lagi (15 lawan 14 FPS; dulu 30 jadi 12).
+- **Cara keluarkan versi PC** (belum pernah dibuat; dia yang muat naik): artifact `MALAYCITY-pc-hosting` → folder nombornya ke `pc_app/` di sebelah `mobile/`, kemudian `version.json` yang akhir. `platform/pc/README.md` "Kemas kini app sendiri".
+
+**Tab Voice di Android + iPhone siap (31 Dis 20:48 "sama nak macam pc"):** lima baris yang sama dengan PC: suis, senarai mikrofon, Microphone Volume, TEST, Voices Volume. Dibuktikan dalam emulator Android 14 (64-bit) dan Android 11 (32-bit, 480x800);
+iPhone: dibina sahaja. Mikrofon Bluetooth sengaja tak disenaraikan di telefon: membukanya menukar semua bunyi game jadi kualiti panggilan.
 - P1 (30 Dis malam) = `malaycity.exe` buka GTA di Windows 11 sebenar dari source yang sama. P2 (31 Dis) = kawalan macam GTA PC, server nampak setiap kekunci selagi ditahan.
 - **P3 (31 Dis 08:06 "sambung" sampai 11:55) = launcher + semua UI dalam game:** `malaycity.exe` buka launcher (halaman yang sama dengan telefon), muat turun sendiri, tetapan, bilangan pemain, PLAY; dalam game
   skrin loading, pilih kelas, chat, senarai pemain, dialog, notifikasi. Dia pilih susun atur 1 KLASIK SA-MP + tab GRAPHICS + CONTROLS (09:15), radar A = atas kiri macam Android, chat di kanannya (09:50 "A").
@@ -20,8 +36,7 @@
     Ping ditanya sekali sesaat di PC sahaja (halaman PC hantar "hotkey graph 1"), supaya grafnya sudah penuh sebaik F5 ditekan.
   - **Launcher > Settings > Voice:** suis Voice Chat, senarai mikrofon (dikemas kini bila dicucuk / dicabut), Microphone Volume 0 - 200 %, TEST (rakam 4 saat, main balik), Voices Volume. Kod: `platform/shared/launcher/voice_settings.js` + `setting_rows.js`
     (slider dan baris sendiri, dipakai P5 juga), `platform/pc/launcher/microphone_test.cpp`. Simpan: `sa-mp.cfg` `voicechat` / `voicevolume` / `micvolume`, `malaycity.ini` `microphone`.
-  - **Telefon: tab yang sama tanpa senarai mikrofon = belum dijawab** (ditanya 31 Dis 17:22, dia jawab dua yang lain sahaja). Jangan bina dulu. Kalau "ya": teras dah siap; tinggal `TABS` "v" = `mcVoiceTab()` + kunci `voice`, `micVolume`, `voicesVolume` dalam
-    `MCBridge.swift` dan `LauncherActivity.java` (tulis ke `sa-mp.cfg` macam `sampFps`).
+  - Telefon: tab yang sama, siap (atas).
 - **Dibuktikan di Windows 11 sebenar** (run 52926951974 bahagian `pcway`, 55 lulus; sebelum tu 52923145001 bahagian `samp`: semua kekunci kawalan, siren polis pun). Enam yang gagal dalam run akhir tu: tiga dari satu bug betul (ketukan anak
   panah hilang bila satu frame lambat, dibaiki `535b769`, diuji dalam `hotkeys_check`), tiga salah ujian. Belum diulang dengan game penuh: ulang `pcway` **sekali**, bersama F1 dan F5.
 - Sebelum P4 (31 Dis 13:00 - 14:08, `75bf913`) semua beza dengan samp.dll 0.3.7-R5 asal dibaiki untuk iPhone + Android + PC, dan **panel tempat duduk dibuang**: penumpang = satu butang ikon kerusi (pilihan dia
@@ -34,15 +49,12 @@
   Yang teruk: motor terapung di udara pada 90 dan 120, bot separuh laju, helikopter naik 3 kali cepat, kereta terbalik / tenggelam / gas lebih cepat membunuh. Jadual sebelum + selepas, dan yang sengaja dibiar (minigun +20%, brek bot, habuk):
   `docs/KAJIAN_BUG.md` D. **Jangan naikkan had atas 120:** jam GTA membuang pecahan ms (14% lambat pada 144).
 - **Game penuh di Windows** (run 52963082911, bahagian `pcway,options`, build 28 `c44732e`): 92 lulus, 4 gagal, semuanya silap ujian dan dah dibetulkan. Dua (penunjuk tetikus) dah disahkan semula dalam "PC UI layer".
-  **Dua lagi belum diulang:** stereng ke kiri, dan game ikut semasa tetingkap ditarik (Windows Server lukis garis luar sahaja). Ulang `options` bersama run penuh P6, jangan run khas (0.9 GB dari hosting dia).
-
-**Seterusnya P6** (`docs/PELAN_FASA.md`): 64-bit, PC lemah, pemasang + WebView2, kemas kini exe sendiri, peranti bunyi / grafik bertukar, dua GPU. Tanya dia dulu: sijil tandatangan kod (USD 150 - 300 setahun) nak beli atau tidak, dan sebarang UI
-pemasang (demo gambar dulu).
+  Dua lagi (stereng ke kiri, game ikut semasa tetingkap ditarik) lulus dalam run P6 di atas.
 
 - Baca: `docs/KAJIAN_PC.md`, `docs/PELAN_FASA.md` F6, `source/controls/README.md` (kawalan PC), `platform/pc/README.md` (susunan, cara bina, senarai ujian), `source/samp/test/PC_PANDUAN.md` (langkah P1 - P3;
   panduan akhir ditulis masa P7).
-- App: commit `40c251b`: run PC 52965240621 (build 31), artifact `MALAYCITY-pc` 18329848583 (17 MB, tanpa data), simbol 18330570624. Belum diberi kepada dia: beri pautan hanya bila dia minta.
-- **Build telefon terbaru (31 Dis 20:55, tambah pembetulan 90 / 120 FPS):** Android run 52965240639 (**build 51**, `MALAYCITY-android.apk` 18330461055), iOS run 52965240650 (**build 230**, `MalayCity-ipa` 18329617318, dSYM 18330735402).
+- App terbaru: commit `30b5cc8` (31 Dis 23:53): PC run 52994393713 (**build 35**): `MALAYCITY-pc-x64` 18342107837, `MALAYCITY-pc-x86` 18342401762, `MALAYCITY-pc-hosting` 18341183012. Belum diberi kepada dia.
+- Telefon, commit yang sama (tab Voice + semua di atas): Android run 52994393754 (**build 56**, `MALAYCITY-android.apk` 18342147852), iOS run 52994393783 (**build 233**, `MalayCity-ipa` 18341153678, dSYM 18341009139).
   Pautan hanya bila dia minta. Apa nak cuba: `source/samp/test/UJIAN_AKHIR.md` "Pusingan 6".
 - **Ujian PC yang murah dahulu, yang mahal di hujung:** Chrome (`tools/demo/check_pc.py`, `tools/layout_check`) dan Linux (`tools/gta_harness` `pc_controls_check`) di sini; "PC UI layer" (halaman + papan kekunci di Windows
   sebenar, tanpa data game) dan "PC" (launcher, muat turun palsu) jalan sendiri setiap push; "PC screens" (game penuh, tangan) muat turun 0.9 GB dari hosting dia setiap kali: sekali bila semuanya dah hijau.
@@ -1058,3 +1070,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 31 Dis 2026 | chat lain (sambung) | 12:09 user minta banding dengan source samp R3 / R4 / R5 orang lain, 13:00 "sambung", 13:29 "aku nak 2" → semua beza dengan samp.dll 0.3.7-R5 dibaiki untuk iPhone + Android + PC (`docs/KAJIAN_R5.md`, J44-J56, `75bf913`); panel tempat duduk dibuang, penumpang = satu butang ikon kerusi (PC: G). Kemudian **F6 P4: kekunci SA-MP di PC** (`hotkeys.cpp`, `mc_pc_picture.cpp`, `pc.js`, menu server + TextDraw + edit objek dengan tetikus dan kekunci, voice, ALT+TAB, X). J57 (tab dalam dialog), J58 (menu server dengan gamepad), J59 (radar + wang kekal semasa pemain dibekukan) untuk semua platform. Dibuktikan di Windows sebenar dengan server open.mp + SampVoice. F1, F5, F11 tunggu dia pilih demo |
 | 31 Dis 2026 | chat lain (sambung) | 16:28 user "f1 ok , f11 buat lain aku nak letak di setting luar kat launcher , f5 cuba bagi demo lain sytle lain" → **F1 siap**; demo F5 gaya 3 - 6 dan tab Voice launcher A / B dihantar 16:40; belakang dua tu siap (`net_stats.cpp`, `sa-mp.cfg` voice, `microphone_test.cpp`). Seterusnya: rupa yang dia pilih, `pcway` sekali di Windows, kemudian P5. |
 | 31 Dis 2026 | chat lain (sambung) | 18:20 user pilih F5 "graf hidup tu aku nak duk kiri" + tab Voice susunan A → **P4 habis, kemudian F6 P5 siap**: tab Controls (15 kekunci boleh ditukar), stereng / terbang dengan tetikus, Anti-Aliasing, saiz gambar, tetingkap ditarik + ALT+ENTER, 21:9, FPS 120. Fizik diukur pada 30 / 60 / 90 / 120: 15 pintu baru (#186 - #200) untuk semua platform. Game penuh di Windows: 92 lulus. Soalan yang masih tunggu dia: tab Voice di telefon (tanpa senarai mikrofon) ya / tidak. Seterusnya P6 |
+| 1 Jan 2027 | chat lain (sambung) | 31 Dis 20:48 user "sambung, tab Voice android dan ios sama nak macam pc", 23:23 "sambung balik" → **tab Voice di telefon siap** (emulator Android 14 + 11), **P6 siap kecuali pemasang**: `malaycity.exe` 64-bit + 32-bit, bunyi dicucuk kemudian, pemacu grafik dimulakan semula, kad grafik lama, dua GPU, app mengemas kini dirinya (`pc_app/`), pautan `samp://`. Game penuh 64-bit di Windows 11: 233 lulus, 20 gagal = silap ujian. 4 demo pemasang dihantar 23:53. Juga 23:26 - 23:44: gambar + ayat Tahun Baru 2027 untuk Discord (18 gambar). Seterusnya: dia pilih rupa pemasang + sijil, kemudian P7. |

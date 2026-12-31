@@ -49,6 +49,8 @@ Skrip build, semak data, salin upstream.
   `stream_check/tls_server.py` = pintu https (OpenSSL) di depan server tu, dengan sijil betul, luput, salah nama, tak dikenali ...
 - `audio_out_check/run.sh <folder>`: keluaran audio stream (`game_mobile/audio_out.cpp`) atas OpenAL Soft game **sebenar** yang
   campur bunyi ke memori: nada, kuat, kiri / kanan, sambungan penimbal, giliran penuh / kering, HRTF. CI: "GTA code".
+  `sound_device_check.cpp` (skrip yang sama): `alc_sdl.c` dengan SDL palsu: tiada peranti, dicucuk kemudian, dicabut, masa bunyi tetap betul.
+- `png_check/run.sh <folder>`: pembaca gambar PNG GTA (`rtpng.cpp`, pintu #201) lawan libpng sebenar; gambar yang sama dengan menu bahasa Russia.
 - `gta_harness/run.sh <folder> [ujian]`: kod GTA **sebenar** (semua unit source, pintu `source/doors` ditampal) + jambatan sebenar
   `source/samp/game_mobile` dijalankan di Linux tanpa telefon dan tanpa fail data. Ped, kereta, dinding dibina oleh ujian. Kali
   pertama ~90 saat, lepas tu ~20 saat. `camera_check.cpp`: kamera + spectate S16 (ikut pemain berlari, tetap, sisi, kereta,
@@ -145,8 +147,9 @@ Skrip build, semak data, salin upstream.
   `crash_check.py` + `crash_cases.c` (12 cara crash, beku, bahagi dengan sifar), `download_check.py` (hosting palsu yang rosak), `lan_check.py` + `lan_check.cpp` (server di PC yang sama),
   `window_check.py` (tetingkap + ANGLE + bunyi tanpa data). `drive.py` (workflow **"PC screens"**, tangan sahaja: muat turun data dari hosting) main game sebenar dengan papan kekunci dan tetikus;
   bahagian `samp` tekan setiap kekunci kawalan dan semak apa yang server open.mp nampak (`source/samp/test/mc_keys.pwn`, arahan lewat fail `scriptfiles/mc_keys.txt`); bahagian `pcway` = kekunci SA-MP (F4 - F10, menu server,
-  TextDraw, edit objek, ALT+TAB, X); bahagian `scenes` = gambar 1920 x 1080 dengan
-  dan tanpa HUD, latar untuk demo. `ui_check.py` + `ui_proof/` (workflow **"PC UI layer"**): lapisan UI WebView2 tanpa game. `webview2_check.py`: fail WebView2 = fail asal Microsoft.
+  TextDraw, edit objek, ALT+TAB, X); bahagian `options` = tetapan P5; bahagian `gpu` = pemacu
+  grafik dimulakan semula semasa bermain; bahagian `scenes` = gambar 1920 x 1080 dengan
+  dan tanpa HUD, latar untuk demo. `update_check.py` = app mengemas kini dirinya dari hosting palsu. `gpu_check/` = `d3d11.dll` ujian (kad grafik lama, pemacu dimulakan semula) + `lost_check.c`. `ui_check.py` + `ui_proof/` (workflow **"PC UI layer"**): lapisan UI WebView2 tanpa game. `webview2_check.py`: fail WebView2 = fail asal Microsoft.
 - `demo/demo_g2.html` (31 Dis 2026): demo butang penumpang, 4 pilihan atas gambar skrin dia (dia pilih 2). `demo/check_passenger.py`: butang `#pb` mcui sebenar lawan demo tu + tekan,
   gerak, sorok bila panel lain terbuka.
 - `demo/demo_pc.html` + `demo_pc.py`: demo P3 susun atur UI PC (4 pilihan) dan launcher mod PC dengan tab GRAPHICS + CONTROLS, atas gambar game sebenar dari `scenes`.

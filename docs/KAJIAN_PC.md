@@ -16,8 +16,8 @@ jalan. "sambung" = terus fasa PC seterusnya. Setiap fasa dibuktikan di Windows s
 | P2 | **Kawalan macam GTA PC**: (a) jalan kaki + senjata, (b) kenderaan + kapal terbang, (c) pengawal Xbox / PS; butang sentuh hilang | kod siap 31 Dis, 0 gagal di Windows 11 (CI) |
 | P3 | **Launcher + semua UI dalam game** (WebView2): muat turun, tetapan, status server, loading, pilih kelas, chat, dialog, notifikasi | kod siap 31 Dis, semua semakan UI lulus di Windows 11 (CI) |
 | P4 | **SA-MP cara PC**: T, TAB, F1-F10, tetikus dalam dialog / TextDraw / edit objek, kekunci ditahan, voice B, ALT+TAB | kod siap 31 Dis, F1, F5 dan tab Voice launcher pun |
-| P5 | **Rupa PC + tetapan (baru)**: HUD, resolusi, tetingkap, FPS, kelicinan tepi, tukar kekunci. Radar **kekal atas kiri** (dia pilih A, 31 Dis 09:50) | |
-| P6 | **Semua PC** (dulu P5): 32 + 64-bit, PC lemah, pemasang, kemas kini sendiri, laporan crash | |
+| P5 | **Rupa PC + tetapan (baru)**: HUD, resolusi, tetingkap, FPS, kelicinan tepi, tukar kekunci. Radar **kekal atas kiri** (dia pilih A, 31 Dis 09:50) | kod siap 31 Dis |
+| P6 | **Semua PC** (dulu P5): 32 + 64-bit, PC lemah, pemasang, kemas kini sendiri, laporan crash | kod siap 31 Dis **kecuali pemasang** (4 demo dihantar, tunggu dia pilih) |
 | P7 | **Ujian akhir (baru)**: semua S0-S20 dijalankan di Windows + main lama + dua client; kemudian satu panduan untuk dia, dia uji sekali | |
 
 Bukan sebahagian: CEF (C1-C6), baju (M3), voice MALAYCITY (M4c, M4d). Sama macam telefon: SA-MP asli dulu. Lepas P3, C6 (CEF di PC) jadi ringan sebab enjin halaman yang sama.
@@ -25,7 +25,7 @@ Bukan sebahagian: CEF (C1-C6), baju (M3), voice MALAYCITY (M4c, M4d). Sama macam
 **Pilihan dia yang perlu, dikumpul supaya tak tersangkut banyak kali:**
 - Mula P3: satu set gambar demo sekali jalan. **Dah dipilih 31 Dis:** susun atur 1 KLASIK SA-MP + launcher PC dengan tab GRAPHICS + CONTROLS (09:15), radar A = atas kiri macam Android,
   chat di sebelah kanannya (09:50 "A"). Gambar: `tools/demo/demo_pc.py`. Terus sampai P6.
-- P6: beli sijil tandatangan atau tak (bahagian 4), pemasang atau zip.
+- P6: beli sijil tandatangan atau tak (bahagian 4), rupa pemasang 1 - 4. **Ditanya 31 Dis 23:53, belum dijawab.**
 
 ## 2. Senarai semak: client SA-MP 0.3.7 PC asal lawan app kita
 
@@ -92,6 +92,25 @@ Nota asal sebelum dibina:
   baru yang mengukur jalan, lompat, kereta, motor, heli, renang pada 30 / 60 / 90 / 120, dan `KAJIAN_BUG.md` D (enjin terbakar habis 2 kali cepat pada 60 FPS, semua platform).
 - **Tukar kekunci:** jadual dalam `source/controls/pc_pad.cpp` + `pc_keys.cpp`, kekunci SA-MP dalam `mc_pc_ui.cpp` (`samp_key`) dan `pc.js` (`FKEYS`).
 
+## P6 dalam source (31 Dis 2026)
+
+| Perkara | Apa jadi pada pemain | Tempat | Dibuktikan |
+|---|---|---|---|
+| 64-bit + 32-bit | dua folder app dari source yang sama; pemasang / kemas kini mengambil yang betul | `platform/pc/cmake/windows-{x64,x86}.cmake`, `units.py`, pintu #201 #202 | semua ujian "PC" + "PC UI layer" pada dua-dua saiz; game penuh 64-bit: "PC screens" `cpu=x64` |
+| Fon kepala / pembesar suara dicucuk kemudian, dicabut | bunyi keluar sendiri di peranti baru; tanpa peranti game terus jalan dalam senyap. Dulu: senyap sampai app ditutup (R25, **telefon pun**) | `platform/shared/openal/alc_sdl.c` | `tools/audio_out_check/sound_device_check.cpp` (juga dengan ThreadSanitizer); kad bunyi sebenar: PC dia |
+| Pemacu grafik dimulakan semula (tersekat, dikemas kini) | server diberitahu, program dibuka semula: launcher "Game Closed ... Press PLAY to continue." | `SDL_pc.cpp` `McGraphicsLost`, `pc_main.cpp` `--graphics-lost` | `tools/pc/gpu_check` (d3d11.dll ujian) + `launcher_check.py` + `drive.py` bahagian `gpu` |
+| Kad grafik lama (DirectX 10) | sama, tanpa perbezaan rupa | ANGLE | "PC UI layer" "an old graphics card" (`MC_TEST_LEVEL=10.0`) |
+| PC tanpa pemacu grafik (Windows melukis dengan CPU) | tepi panel dalam game tak bergerak dan tiada kabur, supaya CPU untuk game | `mc_pc_ui.cpp` `NoGpu`, `pc.css` `html.still` | ukuran di bawah |
+| Komputer riba dua GPU | yang kuat dipakai | dua nama yang dieksport `SDL_pc.cpp` | jadual eksport exe; kesannya: PC dia |
+| Kemas kini app sendiri | kotak "New Version" launcher, hanya fail berbeza dimuat turun, exe ditukar semasa jalan, gagal = kembali macam asal | `launcher/app_update.cpp`, `file_fetch.cpp`, `hosting.py` | `update_check.py`, `launcher_check.py` `app_update` di Windows sebenar |
+| Pautan `samp://host:port` | launcher dibuka, PLAY masuk ke server tu, alamat yang disimpan tak berubah | `pc_main.cpp` `link_address`, `Launcher::join` | `launcher_check.py` `server_link`. Didaftar kepada Windows oleh pemasang |
+| Pemasang + WebView2 | **belum**: tunggu dia pilih rupa | rancangan: satu `MALAYCITY_Setup.exe` kecil (32-bit, tanpa admin, `%LOCALAPPDATA%\Programs\MALAYCITY`) yang memuat turun saiz yang betul dari `pc_app/` yang sama, jadi pemasang tak perlu dimuat naik semula setiap versi | |
+
+Panel terbuka di mesin tanpa GPU ("PC UI layer", halaman sahaja): tepi bergerak = 25 - 35 gambar halaman sesaat, 0.7 ms CPU setiap frame; diam = 0 gambar, 0.2 ms. Dalam game sebenar: 15 FPS dengan
+senarai pemain terbuka, 14 tanpanya (P3: 30 jadi 12).
+
+**Game penuh 64-bit** ("PC screens" 52995313502, Windows 11): 233 lulus, 20 gagal, semuanya silap ujian; butiran dalam `docs/SAMBUNG.md`.
+
 ## 3. Risiko terbesar: UI di atas game (P3), jadi dibuktikan dulu
 
 Dua cara dengan WebView2:
@@ -136,10 +155,10 @@ Belum dicuba: GPU sebenar, PC dengan dua GPU, skrin 120 / 144 Hz, HDR, papan kek
 ## 4. Fakta yang disemak 30 Dis
 
 - **64-bit Windows rupanya dekat.** Seluruh source (1,098 fail) dicuba dengan pengkompil x86_64: **3 fail sahaja** kena dibetulkan: `AEStreamingChannel.cpp` (6 tempat, `unsigned long` 32-bit di
-  Windows), `longjmp` dalam `rtpng_compat.h`, dan `mc_pc_crash.c` (nama daftar CPU 32-bit). Penunjuk 64-bit memang dah jalan di Android arm64 dan iPhone. **Belum dipaut, belum dijalankan.** Sebab nak: 32-bit
+  Windows), `longjmp` dalam `rtpng_compat.h`, dan `mc_pc_crash.c` (nama daftar CPU 32-bit). Penunjuk 64-bit memang dah jalan di Android arm64 dan iPhone. **31 Dis: siap dan jalan (P6 di atas).** Sebab nak: 32-bit
   ada had memori 4 GB (exe kita dah guna had tu), jadi DFF berat / grafik HD / memori model ikut RAM perlukan 64-bit. Jadi P6 = dua exe, launcher pilih sendiri, macam APK 32 + 64-bit.
-- **GPU lama:** ANGLE kita guna Direct3D 11, kad grafik DirectX 10 ke atas. `ANGLE_DEFAULT_PLATFORM=d3d9` tak dilayan oleh binaan Electron ni; kalau perlu Direct3D 9, exe mesti minta sendiri. P6:
-  uji tahap 10 di CI.
+- **GPU lama:** ANGLE kita guna Direct3D 11, kad grafik DirectX 10 ke atas. `ANGLE_DEFAULT_PLATFORM=d3d9` tak dilayan oleh binaan Electron ni; kalau perlu Direct3D 9, exe mesti minta sendiri. Tahap 10
+  diuji di CI (P6).
 - **WebView2:** sebahagian Windows 11; Microsoft dah pasang di kebanyakan Windows 10, sebilangan kecil tiada, jadi pemasang kita mesti pasang bila tiada (Microsoft Learn: "Distribute your app and the WebView2 Runtime").
   Windows 7 / 8.1 tak disokong.
 - **Amaran "Windows protected your PC":** exe tanpa tandatangan kena amaran. Azure Artifact Signing (USD 9.99 sebulan) **tak dibuka untuk Malaysia**; sijil OV biasa USD 150-300 setahun, dan amaran masih

@@ -62,10 +62,12 @@ Nombor app seterusnya dan jawapan user: tambah baris di sini.
 | 2 | Forklift (530) atau lori tunda (525): tekan butang garpu, minta kawan tengok | Garpu naik di dua-dua telefon |
 | 3 | Gamepad Bluetooth kalau ada: anak panah kanan / kiri / bawah / atas, R3 | Y, N, H, naik sebagai penumpang, 2. Cara mudah: `/keys` dalam server ujian satu klik, chat tulis nama kekunci |
 | 4 | Taip `/s10` dalam server ujian, atau server yang buka profil bila nama diketik: buka senarai pemain, ketik nama sepuluh kali (buka semula setiap kali) | Setiap ketikan jadi. Dulu kadang-kadang tak jadi apa-apa |
-
 | 5 | Berdiri dekat kereta | Satu butang bulat ikon kerusi di kiri butang kereta GTA = naik sebagai penumpang. Tiada lagi panel "Driver seat / Passenger seat" |
 | 6 | Server yang bekukan pemain (contoh lepas teleport, menu kedai): `/keys menu 1` dalam server ujian satu klik | Radar dan duit kekal. Dulu hilang |
 | 7 | Dialog yang skripnya susun lajur (contoh senarai harga) | Lajur lurus macam di PC |
+| 8 | Launcher > Settings > Voice: pilih mikrofon, tekan TEST, cakap 4 saat | Dengar balik suara sendiri. Mikrofon Bluetooth memang tiada dalam senarai: membukanya menukar semua bunyi game jadi kualiti panggilan |
+| 9 | FPS Limit 90 atau 120 (telefon yang boleh): naik motor laju, lepas minyak di atas bukit; kemudian helikopter dan bot | Motor turun macam biasa (dulu terapung), helikopter naik dan bot laju sama macam pada 30 FPS |
+| 10 | Buka app semasa bercakap telefon, masuk game, tamatkan panggilan | Bunyi game keluar sendiri. Dulu senyap sampai app ditutup |
 
 ## Pusingan 5: apa yang patut dicuba dalam build 174
 
