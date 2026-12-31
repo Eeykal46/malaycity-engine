@@ -3281,3 +3281,19 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - F5 atau F10 yang ditahan semasa chat terbuka, kemudian ALT+TAB: dulu F10 kekal "ditahan" sampai ditekan semula. Sekarang dilepaskan.
 - Bunyi untuk ujian launcher di mesin GitHub: SDL_AUDIODRIVER=disk (fail masuk, fail keluar), ciri ujian dalam SDL sendiri. Tiada pemacu dipasang.
 
+
+=== 31 Dis 2026 21:00 MYT | Eeykal46 (sambung) | F6 P5 SIAP: TETAPAN + GRAFIK PC, DAN 120 FPS UNTUK SEMUA PLATFORM ===
+- User (dari gambar 31 Dis 09:15) dah terima semua UI P5, jadi tiada soalan baru. Butang "reset keys" TIADA dalam reka bentuk tu: tanya dulu kalau nak tambah.
+- Tukar kekunci = satu pilih atur pada kekunci yang masuk. Dua tindakan bertukar tempat, tak pernah berkongsi; malaycity.ini yang ditulis tangan dengan kekunci berganda ditolak semuanya (ujian aku sendiri kena: fire=Mouse1 tanpa lookback).
+- FPS: aku pernah tulis "120 selamat" selepas membuang ukuran yang gagal dari ujian. Salah. Selepas ukuran tu dimasukkan semula: rotor, bot dan redaman pesawat terus jumpa, kemudian motor terapung, jatuh sampai mati, dan enam peraturan yang mengambil nyawa atau kenderaan. Pengajaran: ukuran yang gagal disiasat, bukan dibuang.
+- Silap ukuran yang patut diingat:
+  1. "0, 0, 0, 0" dikira lulus sebab sama. Sekarang nilai sifar = gagal.
+  2. Minigun ujian ada bendera flamethrower yang salah (weapon.dat: 238, tiada 0x400).
+  3. CVehicle::SetPosition pada motor yang berdiri melambungnya (titik tayar lama). Game guna Teleport: selamat, diuji.
+  4. CExplosion::Update sudah dipanggil oleh CWeapon::UpdateWeapons: ujian yang memanggilnya lagi nampak masa separuh.
+- Motor terapung pada 90 / 120 FPS: GTA menghentikan kenderaan bawah 0.005 setiap frame bila minyak dilepas; graviti satu frame di situ 0.0033 - 0.0044.
+- SetVehiclePos pada kenderaan KOSONG ke udara: kekal di udara, sama macam SA-MP PC (dokumen open.mp "Known Bug"). Jangan "dibaiki".
+- SDL menyorok tetikus dengan penunjuk kosong yang ada pemegang: GetCursorInfo sahaja tak cukup, bandingkan dengan penunjuk Windows (IDC_*).
+- Windows Server menarik garis luar tetingkap sahaja (SPI_SETDRAGFULLWINDOWS mati).
+- Muat turun data dari hosting malam ni: 0.9 GB (satu run).
+- Build: PC 31, Android 51, iOS 230. Belum diberi kepada dia.

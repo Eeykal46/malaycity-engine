@@ -1,8 +1,8 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 17:00)
+## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 21:00)
 
-**PC (F6): P1 + P2 + P3 + P4 SIAP. Sekarang P5** (atau "mula C1" = CEF kalau dia sebut).
+**PC (F6): P1 + P2 + P3 + P4 + P5 SIAP (kod + diuji di Windows CI; dia belum uji). Seterusnya P6** (atau "mula C1" = CEF kalau dia sebut).
 - P1 (30 Dis malam) = `malaycity.exe` buka GTA di Windows 11 sebenar dari source yang sama. P2 (31 Dis) = kawalan macam GTA PC, server nampak setiap kekunci selagi ditahan.
 - **P3 (31 Dis 08:06 "sambung" sampai 11:55) = launcher + semua UI dalam game:** `malaycity.exe` buka launcher (halaman yang sama dengan telefon), muat turun sendiri, tetapan, bilangan pemain, PLAY; dalam game
   skrin loading, pilih kelas, chat, senarai pemain, dialog, notifikasi. Dia pilih susun atur 1 KLASIK SA-MP + tab GRAPHICS + CONTROLS (09:15), radar A = atas kiri macam Android, chat di kanannya (09:50 "A").
@@ -24,14 +24,25 @@
     `MCBridge.swift` dan `LauncherActivity.java` (tulis ke `sa-mp.cfg` macam `sampFps`).
 - **Dibuktikan di Windows 11 sebenar** (run 52926951974 bahagian `pcway`, 55 lulus; sebelum tu 52923145001 bahagian `samp`: semua kekunci kawalan, siren polis pun). Enam yang gagal dalam run akhir tu: tiga dari satu bug betul (ketukan anak
   panah hilang bila satu frame lambat, dibaiki `535b769`, diuji dalam `hotkeys_check`), tiga salah ujian. Belum diulang dengan game penuh: ulang `pcway` **sekali**, bersama F1 dan F5.
-- **Lepas tu terus P5.** Semua UI P5 dah dalam gambar yang dia terima 31 Dis 09:15 (tab GRAPHICS: FPS Limit 120, Anti-Aliasing, Draw Distance; tab CONTROLS: Mouse Sensitivity, Fly With Mouse, Steer With Mouse, 15 kekunci), jadi tak perlu
-  tanya lagi. Nota teknikal: `docs/KAJIAN_PC.md` bahagian "Mula P5". Sebelum P4 (31 Dis 13:00 - 14:08, `75bf913`) semua beza dengan samp.dll 0.3.7-R5 asal dibaiki untuk iPhone + Android + PC, dan **panel tempat duduk dibuang**: penumpang = satu butang ikon kerusi (pilihan dia
+- Sebelum P4 (31 Dis 13:00 - 14:08, `75bf913`) semua beza dengan samp.dll 0.3.7-R5 asal dibaiki untuk iPhone + Android + PC, dan **panel tempat duduk dibuang**: penumpang = satu butang ikon kerusi (pilihan dia
   nombor 2), PC = G. Kajian: `docs/KAJIAN_R5.md`. Source orang lain itu bacaan sahaja, jangan salin kodnya.
+
+**P5 = tetapan + grafik PC (31 Dis, `e30e457` sampai `40c251b`):**
+- Launcher: tab Graphics (Display Mode, Resolution, FPS Limit sampai 120, Anti-Aliasing 2x / 4x, Draw Distance) dan tab Controls (Mouse Sensitivity, Fly / Steer With Mouse, 15 kekunci yang boleh ditukar). Tetingkap boleh ditarik
+  (paling kecil 800x450), ALT+ENTER, saiz disimpan, radar dan HUD muat pada 21:9 dan 32:9. Jadual kod: `docs/KAJIAN_PC.md` "P5 dalam source". Panduan: `PC_PANDUAN.md` "Tetapan dan tetingkap (P5)".
+- **FPS tinggi, SEMUA platform (telefon dah boleh 120 sebelum ni):** fizik diukur pada 30 / 60 / 90 / 120 dengan kod GTA sebenar (`pc_controls_check` `frame_rates`; `GTA_DATA=<folder>` = angka `handling.cfg` sebenar). Pintu #186 - #200.
+  Yang teruk: motor terapung di udara pada 90 dan 120, bot separuh laju, helikopter naik 3 kali cepat, kereta terbalik / tenggelam / gas lebih cepat membunuh. Jadual sebelum + selepas, dan yang sengaja dibiar (minigun +20%, brek bot, habuk):
+  `docs/KAJIAN_BUG.md` D. **Jangan naikkan had atas 120:** jam GTA membuang pecahan ms (14% lambat pada 144).
+- **Game penuh di Windows** (run 52963082911, bahagian `pcway,options`, build 28 `c44732e`): 92 lulus, 4 gagal, semuanya silap ujian dan dah dibetulkan. Dua (penunjuk tetikus) dah disahkan semula dalam "PC UI layer".
+  **Dua lagi belum diulang:** stereng ke kiri, dan game ikut semasa tetingkap ditarik (Windows Server lukis garis luar sahaja). Ulang `options` bersama run penuh P6, jangan run khas (0.9 GB dari hosting dia).
+
+**Seterusnya P6** (`docs/PELAN_FASA.md`): 64-bit, PC lemah, pemasang + WebView2, kemas kini exe sendiri, peranti bunyi / grafik bertukar, dua GPU. Tanya dia dulu: sijil tandatangan kod (USD 150 - 300 setahun) nak beli atau tidak, dan sebarang UI
+pemasang (demo gambar dulu).
 
 - Baca: `docs/KAJIAN_PC.md`, `docs/PELAN_FASA.md` F6, `source/controls/README.md` (kawalan PC), `platform/pc/README.md` (susunan, cara bina, senarai ujian), `source/samp/test/PC_PANDUAN.md` (langkah P1 - P3;
   panduan akhir ditulis masa P7).
-- App: commit `f22cfd4` (semua CI hijau): run PC 52936555179 (build 26), artifact `MALAYCITY-pc` 18317717040 (17 MB, tanpa data), simbol 18316614034. Belum diberi kepada dia: beri pautan hanya bila dia minta.
-- **Build telefon terbaru (31 Dis 17:20, butang penumpang + semua beza R5 + J57-J59):** Android run 52936555215 (**build 46**, `MALAYCITY-android.apk` 18318605400), iOS run 52936555288 (**build 225**, artifact 18317843431, dSYM 18317858387).
+- App: commit `40c251b`: run PC 52965240621 (build 31), artifact `MALAYCITY-pc` 18329848583 (17 MB, tanpa data), simbol 18330570624. Belum diberi kepada dia: beri pautan hanya bila dia minta.
+- **Build telefon terbaru (31 Dis 20:55, tambah pembetulan 90 / 120 FPS):** Android run 52965240639 (**build 51**, `MALAYCITY-android.apk` 18330461055), iOS run 52965240650 (**build 230**, `MalayCity-ipa` 18329617318, dSYM 18330735402).
   Pautan hanya bila dia minta. Apa nak cuba: `source/samp/test/UJIAN_AKHIR.md` "Pusingan 6".
 - **Ujian PC yang murah dahulu, yang mahal di hujung:** Chrome (`tools/demo/check_pc.py`, `tools/layout_check`) dan Linux (`tools/gta_harness` `pc_controls_check`) di sini; "PC UI layer" (halaman + papan kekunci di Windows
   sebenar, tanpa data game) dan "PC" (launcher, muat turun palsu) jalan sendiri setiap push; "PC screens" (game penuh, tangan) muat turun 0.9 GB dari hosting dia setiap kali: sekali bila semuanya dah hijau.
@@ -1046,3 +1057,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 31 Dis 2026 | chat lain (sambung) | 08:06 "sambung", 09:15 pilih susun atur 1 + launcher, 09:50 "A" (radar atas kiri) → **F6 P3 siap: launcher + semua UI dalam game di PC** (`platform/pc/webview`, `platform/pc/launcher`, `platform/pc/cpp/mc_pc_ui.cpp`, `source/ui/mcui/pc.css` + `pc.js`). Dibuktikan di Windows 11 sebenar dari launcher sampai `/q`. Dijumpa dan dibaiki semasa ujian: huruf sejurus selepas T sampai ke game, TAB memutuskan KEY_ACTION, klik pada nama pemain hilang (J43, semua platform), tetingkap lebih besar daripada skrin. Workflow baru "PC UI layer". Seterusnya P4 |
 | 31 Dis 2026 | chat lain (sambung) | 12:09 user minta banding dengan source samp R3 / R4 / R5 orang lain, 13:00 "sambung", 13:29 "aku nak 2" → semua beza dengan samp.dll 0.3.7-R5 dibaiki untuk iPhone + Android + PC (`docs/KAJIAN_R5.md`, J44-J56, `75bf913`); panel tempat duduk dibuang, penumpang = satu butang ikon kerusi (PC: G). Kemudian **F6 P4: kekunci SA-MP di PC** (`hotkeys.cpp`, `mc_pc_picture.cpp`, `pc.js`, menu server + TextDraw + edit objek dengan tetikus dan kekunci, voice, ALT+TAB, X). J57 (tab dalam dialog), J58 (menu server dengan gamepad), J59 (radar + wang kekal semasa pemain dibekukan) untuk semua platform. Dibuktikan di Windows sebenar dengan server open.mp + SampVoice. F1, F5, F11 tunggu dia pilih demo |
 | 31 Dis 2026 | chat lain (sambung) | 16:28 user "f1 ok , f11 buat lain aku nak letak di setting luar kat launcher , f5 cuba bagi demo lain sytle lain" → **F1 siap**; demo F5 gaya 3 - 6 dan tab Voice launcher A / B dihantar 16:40; belakang dua tu siap (`net_stats.cpp`, `sa-mp.cfg` voice, `microphone_test.cpp`). Seterusnya: rupa yang dia pilih, `pcway` sekali di Windows, kemudian P5. |
+| 31 Dis 2026 | chat lain (sambung) | 18:20 user pilih F5 "graf hidup tu aku nak duk kiri" + tab Voice susunan A → **P4 habis, kemudian F6 P5 siap**: tab Controls (15 kekunci boleh ditukar), stereng / terbang dengan tetikus, Anti-Aliasing, saiz gambar, tetingkap ditarik + ALT+ENTER, 21:9, FPS 120. Fizik diukur pada 30 / 60 / 90 / 120: 15 pintu baru (#186 - #200) untuk semua platform. Game penuh di Windows: 92 lulus. Soalan yang masih tunggu dia: tab Voice di telefon (tanpa senarai mikrofon) ya / tidak. Seterusnya P6 |

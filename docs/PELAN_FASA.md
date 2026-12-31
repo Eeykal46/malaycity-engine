@@ -160,7 +160,8 @@ fasa dibuktikan di Windows sebenar dalam CI ("PC screens").
 - [ ] P4 SA-MP cara PC: `` ` `` / F6 chat, F1-F10, pilih kelas dengan anak panah + SHIFT, menu server + TextDraw + edit objek dengan tetikus dan kekunci, voice tekan B, ALT-TAB, tutup tetingkap beritahu
   server (T, TAB dan dialog dah siap dalam P3). **Kod siap 31 Dis**, dengan F1, F5 (graf, gaya 5 di kiri) dan tab Voice launcher (ganti F11, susunan A).
   Isi: `source/controls/README.md` "Kekunci SA-MP", `platform/pc/README.md` "Dalam game"
-- [ ] P5 rupa PC + tetapan (**baru**): HUD, tetingkap boleh ditarik + ALT-ENTER, FPS lebih 90 (dengan semakan fizik), kelicinan tepi, tukar kekunci (tab CONTROLS), suis tetikus. Radar kekal atas kiri (pilihan dia)
+- [ ] P5 rupa PC + tetapan (**baru**): HUD, tetingkap boleh ditarik + ALT-ENTER, FPS lebih 90 (dengan semakan fizik), kelicinan tepi, tukar kekunci (tab CONTROLS), suis tetikus. Radar kekal atas kiri (pilihan dia).
+  **Kod siap 31 Dis**, diuji dalam game penuh di Windows CI (run 52963082911). Isi: `docs/KAJIAN_PC.md` "P5 dalam source", panduan: `source/samp/test/PC_PANDUAN.md`
 - [ ] P6 semua PC (dulu P5): 32 + 64-bit, PC lemah, pemasang + kemas kini exe, WebView2 dipasang bila tiada, laporan crash, peranti bunyi / grafik bertukar, dua GPU
 - [ ] P7 ujian akhir (**baru**): S0-S20 dengan skrip PAWN + dua client + main lama di Windows CI, lajur PC `SENARAI_SAMP.md` (312 item) diisi, kemudian satu panduan; **dia uji sekali**
 CEF di PC = C6 (`docs/PELAN_MALAYCITY.md`).
