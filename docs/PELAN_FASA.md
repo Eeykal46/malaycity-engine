@@ -163,7 +163,7 @@ fasa dibuktikan di Windows sebenar dalam CI ("PC screens").
 - [ ] P5 rupa PC + tetapan (**baru**): HUD, tetingkap boleh ditarik + ALT-ENTER, FPS lebih 90 (dengan semakan fizik), kelicinan tepi, tukar kekunci (tab CONTROLS), suis tetikus. Radar kekal atas kiri (pilihan dia).
   **Kod siap 31 Dis**, diuji dalam game penuh di Windows CI (run 52963082911). Isi: `docs/KAJIAN_PC.md` "P5 dalam source", panduan: `source/samp/test/PC_PANDUAN.md`
 - [ ] P6 semua PC (dulu P5): 32 + 64-bit, PC lemah, pemasang + kemas kini exe, WebView2 dipasang bila tiada, laporan crash, peranti bunyi / grafik bertukar, dua GPU.
-  **31 Dis: semua kod siap kecuali pemasang** (4 demo rupa dihantar 23:53; WebView2 dan `samp://` didaftar oleh pemasang tu). Isi: `docs/KAJIAN_PC.md` "P6 dalam source"
+  **Kod siap 1 Jan 2027**, dengan pemasang `MALAYCITY_Setup.exe` (dia pilih rupa 1 SATU KAD, 00:33). Isi: `docs/KAJIAN_PC.md` "P6 dalam source", `platform/pc/README.md` "Pemasang"
 - [ ] P7 ujian akhir (**baru**): S0-S20 dengan skrip PAWN + dua client + main lama di Windows CI, lajur PC `SENARAI_SAMP.md` (312 item) diisi, kemudian satu panduan; **dia uji sekali**
 CEF di PC = C6 (`docs/PELAN_MALAYCITY.md`).
 

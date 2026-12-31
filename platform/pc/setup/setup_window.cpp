@@ -22,7 +22,8 @@ namespace
 {
 constexpr UINT RunJob = WM_APP + 1;
 constexpr UINT_PTR ProgressTimer = 1;
-constexpr DWORD CornerPreference = 33;  // DWMWA_WINDOW_CORNER_PREFERENCE, Windows 11
+// Windows 11: bucu bulat, dan garis luar yang Windows lukis di atas piksel paling tepi kad. Dijadikan bucu siku dan warna garis kad sendiri
+constexpr DWORD CornerPreference = 33, BorderColor = 34;  // DWMWA_WINDOW_CORNER_PREFERENCE, DWMWA_BORDER_COLOR
 constexpr double SmallestPart = .46;    // tinggi kad pada skrin besar tanpa skala Windows
 
 UINT dpi_of(HWND window)  // GetDpiForWindow: Windows 10 1607
@@ -77,8 +78,9 @@ bool SetupWindow::open()
     }
     const MARGINS shadow = {0, 0, 0, 1};
     DwmExtendFrameIntoClientArea(window_, &shadow);
-    const DWORD square = 1;  // DWMWCP_DONOTROUND
+    const DWORD square = 1, border = RGB(144, 28, 47);  // DWMWCP_DONOTROUND; Red 55% atas Night (setup_page.cpp)
     DwmSetWindowAttribute(window_, CornerPreference, &square, sizeof(square));
+    DwmSetWindowAttribute(window_, BorderColor, &border, sizeof(border));
     look_at_folder();
     place(true);
     ShowWindow(window_, SW_SHOWNORMAL);
@@ -199,8 +201,10 @@ LRESULT SetupWindow::handle(UINT message, WPARAM w, LPARAM l)
         std::string what;
         installer_.progress(what, part);
         view_.doing = wide(what);
+        const int before = (int)(view_.part * 100);
         view_.part += (std::max(part, view_.part) - view_.part) * .35;  // bergerak licin; tak pernah berundur
-        SetWindowTextW(window_, (L"MALAYCITY Setup - " + std::to_wstring((int)(view_.part * 100)) + L"%").c_str());
+        if (const int now = (int)(view_.part * 100); now != before)
+            SetWindowTextW(window_, (L"MALAYCITY Setup - " + std::to_wstring(now) + L"%").c_str());
         redraw();
         return 0;
     }

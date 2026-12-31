@@ -149,7 +149,8 @@ Skrip build, semak data, salin upstream.
   bahagian `samp` tekan setiap kekunci kawalan dan semak apa yang server open.mp nampak (`source/samp/test/mc_keys.pwn`, arahan lewat fail `scriptfiles/mc_keys.txt`); bahagian `pcway` = kekunci SA-MP (F4 - F10, menu server,
   TextDraw, edit objek, ALT+TAB, X); bahagian `options` = tetapan P5; bahagian `gpu` = pemacu
   grafik dimulakan semula semasa bermain; bahagian `scenes` = gambar 1920 x 1080 dengan
-  dan tanpa HUD, latar untuk demo. `update_check.py` = app mengemas kini dirinya dari hosting palsu. `gpu_check/` = `d3d11.dll` ujian (kad grafik lama, pemacu dimulakan semula) + `lost_check.c`. `ui_check.py` + `ui_proof/` (workflow **"PC UI layer"**): lapisan UI WebView2 tanpa game. `webview2_check.py`: fail WebView2 = fail asal Microsoft.
+  dan tanpa HUD, latar untuk demo. `update_check.py` = app mengemas kini dirinya dari hosting palsu (`fake_hosting.py`). `setup_check.py` + `setup_check/program.c` = pemasang;
+  `setup_proof/` + `setup_look.py` = rupanya pada setiap skala Windows lawan `demo/demo_setup.html`. `gpu_check/` = `d3d11.dll` ujian (kad grafik lama, pemacu dimulakan semula) + `lost_check.c`. `ui_check.py` + `ui_proof/` (workflow **"PC UI layer"**): lapisan UI WebView2 tanpa game. `webview2_check.py`: fail WebView2 = fail asal Microsoft.
 - `demo/demo_g2.html` (31 Dis 2026): demo butang penumpang, 4 pilihan atas gambar skrin dia (dia pilih 2). `demo/check_passenger.py`: butang `#pb` mcui sebenar lawan demo tu + tekan,
   gerak, sorok bila panel lain terbuka.
 - `demo/demo_pc.html` + `demo_pc.py`: demo P3 susun atur UI PC (4 pilihan) dan launcher mod PC dengan tab GRAPHICS + CONTROLS, atas gambar game sebenar dari `scenes`.

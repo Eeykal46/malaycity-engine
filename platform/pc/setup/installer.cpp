@@ -206,6 +206,7 @@ Installer::End Installer::run(const std::string &folder, bool desktop, std::stri
     const std::string own = own_file(), copy = folder + Uninstaller;
     if (!CopyFileA(own.c_str(), copy.c_str(), FALSE) && _stricmp(slashes(own).c_str(), slashes(copy).c_str()))
         mc_log("setup: %s was not copied, Windows error %lu", Uninstaller, GetLastError());
+    DeleteFileA((copy + ":Zone.Identifier").c_str());  // tanda "dari internet" pelayar ikut disalin: Windows akan memberi amaran sekali lagi semasa membuang
     make_link(menu_link(), folder);
     if (desktop)
         make_link(desktop_link(), folder);

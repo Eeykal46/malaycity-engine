@@ -5,6 +5,7 @@
 - **Pustaka pihak ketiga** (dalam `game/.../thirdparty/`): zlib 1.1.3, libjpeg 6b, libpng 1.6.34, mpg123 1.13.3, OpenAL Soft 1.15.1, pembantu NVIDIA Tegra. Lesen masing-masing kekal.
 - **SDL2** 2.32.10 (`deps/SDL2`, submodule [libsdl-org/SDL](https://github.com/libsdl-org/SDL)): zlib licence. Android: kod Java SDL2 (`deps/SDL2/android-project`) masuk APK, tak diubah.
 - **Launcher** (`source/ui/launcher`, `platform/ios/launcher`, `platform/android/.../launcher`): kod + `index.html` tema CYBER + gambar dari projek MALAYCITY sendiri (`MALAYCITY_FULL`). Fon dalam `source/ui/launcher/media/fonts/`: Tektur, Share Tech Mono (Carrois Type Design), Inter: SIL Open Font License 1.1 (fail `OFL_*.txt` di situ).
+  Pemasang PC (`platform/pc/setup/media`): fon yang sama, dikecilkan ke huruf Latin dan dinamakan semula "MALAYCITY ..." seperti yang lesen tu minta (`setup/fonts.py`).
 - **Bunyi (9 Dis 2026):** OpenAL Soft 1.15.1 dari `game/.../thirdparty` (LGPL-2, tak diubah) dicompile untuk iOS dan Android dengan backend SDL kita (`platform/shared/openal`, GPL-3).
 - **RakNet 2.x** (Jenkins Software / Kevin Jenkins, lesen pilihan GPL v2 "or later") edisi **RakSAMP** (P3ti: `SAMP/` jabat
   tangan, kunci auth, penyulitan SA-MP 0.3.7), disalin dari client Android MALAYCITY ke `source/samp/vendor/raknet`.

@@ -220,6 +220,16 @@ jobs:
           python -m pip install --quiet --disable-pip-version-check pillow
           mkdir proof && all/pc-crash-test-x86/setup_proof.exe proof
           python -I tools/pc/setup_look.py proof look --print
+      # Imej mesin GitHub ada WebView2. Dibuang dahulu, supaya pemasang kita yang benar-benar memasangnya
+      - name: A PC without WebView2
+        if: always()
+        shell: pwsh
+        run: |
+          $there = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\Installer\setup.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($there) { Start-Process -Wait $there.FullName -ArgumentList '--uninstall', '--msedgewebview', '--system-level', '--force-uninstall' }
+          $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $left = (Get-ItemProperty $key -ErrorAction SilentlyContinue).pv
+          if ($left) { "::warning::WebView2 $left could not be removed: installing it is not tested" } else { "WebView2 is gone" }
       - name: Install, repair, uninstall; then with a real mouse and keyboard
         if: always()
         shell: bash

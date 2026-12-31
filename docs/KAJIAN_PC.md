@@ -17,7 +17,7 @@ jalan. "sambung" = terus fasa PC seterusnya. Setiap fasa dibuktikan di Windows s
 | P3 | **Launcher + semua UI dalam game** (WebView2): muat turun, tetapan, status server, loading, pilih kelas, chat, dialog, notifikasi | kod siap 31 Dis, semua semakan UI lulus di Windows 11 (CI) |
 | P4 | **SA-MP cara PC**: T, TAB, F1-F10, tetikus dalam dialog / TextDraw / edit objek, kekunci ditahan, voice B, ALT+TAB | kod siap 31 Dis, F1, F5 dan tab Voice launcher pun |
 | P5 | **Rupa PC + tetapan (baru)**: HUD, resolusi, tetingkap, FPS, kelicinan tepi, tukar kekunci. Radar **kekal atas kiri** (dia pilih A, 31 Dis 09:50) | kod siap 31 Dis |
-| P6 | **Semua PC** (dulu P5): 32 + 64-bit, PC lemah, pemasang, kemas kini sendiri, laporan crash | kod siap 31 Dis **kecuali pemasang** (4 demo dihantar, tunggu dia pilih) |
+| P6 | **Semua PC** (dulu P5): 32 + 64-bit, PC lemah, pemasang, kemas kini sendiri, laporan crash | kod siap 1 Jan 2027 (pemasang: rupa 1 SATU KAD) |
 | P7 | **Ujian akhir (baru)**: semua S0-S20 dijalankan di Windows + main lama + dua client; kemudian satu panduan untuk dia, dia uji sekali | |
 
 Bukan sebahagian: CEF (C1-C6), baju (M3), voice MALAYCITY (M4c, M4d). Sama macam telefon: SA-MP asli dulu. Lepas P3, C6 (CEF di PC) jadi ringan sebab enjin halaman yang sama.
@@ -25,7 +25,7 @@ Bukan sebahagian: CEF (C1-C6), baju (M3), voice MALAYCITY (M4c, M4d). Sama macam
 **Pilihan dia yang perlu, dikumpul supaya tak tersangkut banyak kali:**
 - Mula P3: satu set gambar demo sekali jalan. **Dah dipilih 31 Dis:** susun atur 1 KLASIK SA-MP + launcher PC dengan tab GRAPHICS + CONTROLS (09:15), radar A = atas kiri macam Android,
   chat di sebelah kanannya (09:50 "A"). Gambar: `tools/demo/demo_pc.py`. Terus sampai P6.
-- P6: beli sijil tandatangan atau tak (bahagian 4), rupa pemasang 1 - 4. **Ditanya 31 Dis 23:53, belum dijawab.**
+- P6: rupa pemasang = **1 SATU KAD** (1 Jan 00:33, "aku nak yang ni"). Sijil: dia tanya yang free / murah, jawapan dalam bahagian 4; belum putus.
 
 ## 2. Senarai semak: client SA-MP 0.3.7 PC asal lawan app kita
 
@@ -104,7 +104,7 @@ Nota asal sebelum dibina:
 | Komputer riba dua GPU | yang kuat dipakai | dua nama yang dieksport `SDL_pc.cpp` | jadual eksport exe; kesannya: PC dia |
 | Kemas kini app sendiri | kotak "New Version" launcher, hanya fail berbeza dimuat turun, exe ditukar semasa jalan, gagal = kembali macam asal | `launcher/app_update.cpp`, `file_fetch.cpp`, `hosting.py` | `update_check.py`, `launcher_check.py` `app_update` di Windows sebenar |
 | Pautan `samp://host:port` | launcher dibuka, PLAY masuk ke server tu, alamat yang disimpan tak berubah | `pc_main.cpp` `link_address`, `Launcher::join` | `launcher_check.py` `server_link`. Didaftar kepada Windows oleh pemasang |
-| Pemasang + WebView2 | **belum**: tunggu dia pilih rupa | rancangan: satu `MALAYCITY_Setup.exe` kecil (32-bit, tanpa admin, `%LOCALAPPDATA%\Programs\MALAYCITY`) yang memuat turun saiz yang betul dari `pc_app/` yang sama, jadi pemasang tak perlu dimuat naik semula setiap versi | |
+| Pemasang + WebView2 | satu `MALAYCITY_Setup.exe` kecil untuk semua PC, tanpa admin; mengambil app 64 / 32-bit yang terbaru dari `pc_app/`, memasang WebView2 bila tiada, buang lewat Settings > Apps | `platform/pc/setup` (README bahagian "Pemasang") | `setup_check.py`, `setup_look.py` di Windows sebenar |
 
 Panel terbuka di mesin tanpa GPU ("PC UI layer", halaman sahaja): tepi bergerak = 25 - 35 gambar halaman sesaat, 0.7 ms CPU setiap frame; diam = 0 gambar, 0.2 ms. Dalam game sebenar: 15 FPS dengan
 senarai pemain terbuka, 14 tanpanya (P3: 30 jadi 12).
@@ -161,8 +161,15 @@ Belum dicuba: GPU sebenar, PC dengan dua GPU, skrin 120 / 144 Hz, HDR, papan kek
   diuji di CI (P6).
 - **WebView2:** sebahagian Windows 11; Microsoft dah pasang di kebanyakan Windows 10, sebilangan kecil tiada, jadi pemasang kita mesti pasang bila tiada (Microsoft Learn: "Distribute your app and the WebView2 Runtime").
   Windows 7 / 8.1 tak disokong.
-- **Amaran "Windows protected your PC":** exe tanpa tandatangan kena amaran. Azure Artifact Signing (USD 9.99 sebulan) **tak dibuka untuk Malaysia**; sijil OV biasa USD 150-300 setahun, dan amaran masih
-  keluar di awal sampai exe tu dikenali. SignPath Foundation percuma untuk projek source terbuka yang layak (belum tentu untuk projek ni). (Microsoft Learn: "Code signing options".) Keputusan dia di P6.
+- **Amaran "Windows protected your PC":** exe tanpa tandatangan kena amaran SmartScreen. Dengan sijil apa pun (EV termasuk, sejak 2024) amaran masih keluar di awal sampai fail tu dikenali (Microsoft Learn: "Code
+  signing options"). Disemak semula 1 Jan 2027 selepas dia tanya "ada ka sijil free atau ada yang murah":
+  - **Percuma, SignPath Foundation:** lesen OSI, tiada kod proprietari langsung, mesti dah dikeluarkan, dibina di CI dari repo, diluluskan ikut budi bicara mereka; nama yang keluar "SignPath Foundation". App kita ada kod
+    GTA yang dibina semula dan fail APK GTA: dijangka ditolak. (signpath.org/terms)
+  - **Murah, Certum Open Source Code Signing in the Cloud:** dari EUR 49 setahun (~RM 220), individu, dengan pengenalan diri + bil utiliti atas nama sendiri. Projek mesti awam dan **bukan komersial** (dijual / dikomersialkan =
+    sijil dibatalkan), dan nama penuhnya keluar sebagai penerbit ("Open Source Developer, ...").
+  - Certum biasa EUR 209 setahun (cloud), individu atau syarikat, tanpa syarat projek. Azure Artifact Signing USD 9.99 sebulan: individu di AS + Kanada sahaja, **bukan Malaysia**. Microsoft Store menandatangani MSIX percuma, tapi
+    client GTA di kedai tu tak realistik.
+  - Cadangan: **jangan beli dulu.** Pemasang kita sengaja tak bertukar antara versi, jadi Windows boleh mengenali fail tu sendiri. Kalau Defender tersilap menandanya: hantar percuma ke microsoft.com/wdsi/filesubmission.
 - **Windows 10:** GitHub tiada mesin Windows 10; paling hampir `windows-2022`. "PC screens" dijalankan di situ juga masa P6.
 - Client PC dengan source terbuka mudah diubah orang (cheat). Perlindungan sebenar = semakan di server (`server/`), bukan fasa app.
 

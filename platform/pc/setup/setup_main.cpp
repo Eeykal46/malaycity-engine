@@ -76,6 +76,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
             first = strtoul(value.c_str(), nullptr, 10), ++i;
     }
     LocalFree(words);
+    // uninstall.exe dibuka dengan tangan: halaman Settings > Apps Windows, yang bertanya dahulu
+    wchar_t own[1024] = L"";
+    GetModuleFileNameW(nullptr, own, 1024);
+    if (const std::string name = narrow(own); count < 2 && name.size() > strlen(Uninstaller) && !_stricmp(name.c_str() + name.size() - strlen(Uninstaller), Uninstaller))
+        return (INT_PTR)ShellExecuteW(nullptr, L"open", L"ms-settings:appsfeatures", nullptr, nullptr, SW_SHOWNORMAL) > 32 ? 0 : 1;
     Log = fopen(temporary_file(uninstalling ? "MALAYCITY_Uninstall.log" : removing.empty() ? "MALAYCITY_Setup.log" : "MALAYCITY_Remove.log").c_str(), "w");
 
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);

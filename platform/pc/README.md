@@ -22,12 +22,27 @@ yang sama dengan Android (298 fail, 2.04 GB).
 | `include/mc_pc_random.h` | `rand()` 31 bit; dipaksa masuk ke unit GTA |
 | `angle/` | senarai fungsi `libGLESv2.dll` + `libEGL.dll` (`tools/pc/make_gl_def.py`) untuk pustaka import |
 | `app/`, `icons.py`, `package.py` | ikon, manifest (UTF-8, DPI), `download.bat`; susun folder MALAYCITY |
-| `hosting.py` | folder `pc_app` untuk hosting: kemas kini app sendiri |
+| `hosting.py` | folder `pc_app` untuk hosting: dibaca oleh pemasang dan oleh kemas kini app sendiri |
+| `setup/` | `MALAYCITY_Setup.exe`, pemasang yang diberi kepada pemain: rupa (`setup_page`), tetingkap (`setup_window`), pasang (`installer`, `webview2_runtime`), buang (`uninstaller`) |
 
-## Folder yang diberi kepada pemain
+## Pemasang (`setup/`)
+Pemain muat turun **satu fail kecil, `MALAYCITY_Setup.exe`** (~1 MB, 32-bit, sama untuk semua PC). Rupa: "1 SATU KAD" yang dipilih dia 1 Jan 2027 (`tools/demo/demo_setup.html`). Tanpa admin,
+untuk pengguna tu sahaja:
+1. app 64-bit atau 32-bit ikut PC dari `pc_app/` hosting (kod yang sama dengan kemas kini app), ke `%LOCALAPPDATA%\Programs\MALAYCITY` atau folder pilihan. Folder yang berisi benda lain
+   dapat folder `MALAYCITY` di dalamnya;
+2. shortcut desktop (boleh dimatikan) + menu Start, Settings > Apps, pautan `samp://` **kalau belum ada program lain memegangnya** (SA-MP asal, launcher open.mp dibiarkan);
+3. Microsoft WebView2 kalau tiada (pemasang kecil Microsoft, tandatangannya disemak).
+
+Dijalankan sekali lagi = dibaiki. Data game, simpanan dan tetapan tak disentuh. **Buang** lewat Settings > Apps: app + data game hilang; gambar F8, simpanan GTA, fail `/save`, dan fail yang
+bukan milik kita kekal (`app_files.txt` = senarai fail app). Tiada tetingkap sendiri semasa membuang: Windows yang bertanya.
+
+Pemasang tak ada nombor build dan source yang sama memberi fail yang sama bait demi bait, jadi ia **dimuat naik sekali sahaja**: setiap kali dibuka ia mengambil app yang terbaru. Ini juga cara
+SmartScreen mengenalinya tanpa sijil. Pilihan baris arahan (`--silent`, `--folder`): kepala `setup/setup_main.cpp`. Log: `%TEMP%\MALAYCITY_Setup.log`.
+
+## Folder app di PC pemain
 ```
 MALAYCITY/
-  malaycity.exe  libEGL.dll  libGLESv2.dll  WebView2Loader.dll  download.bat  malaycity.ini
+  malaycity.exe  libEGL.dll  libGLESv2.dll  WebView2Loader.dll  download.bat  malaycity.ini  uninstall.exe  app_files.txt
   assets/        fail APK GTA + UI, sama dengan dalam APK Android
   data/          dicipta sendiri: data game, simpanan, log.txt, crash.txt
 ```
@@ -55,7 +70,7 @@ Dalam game (`cpp/mc_pc_ui.cpp`): halaman `source/ui/mcui` + `pc.css` + `pc.js`, 
 - **Tetikus:** milik halaman bila panel terbuka atau penunjuk atas butangnya; penunjuk dilepaskan juga untuk pilih kelas, senarai pemain, pilih / edit objek (SPACE ditahan = kamera), dan menu server
   bila pemain dibekukan (`mcNative.setPointer` 1, 3, 2). Penunjuk di luar halaman tak pernah menembak: ia pergi ke editor objek (`mc_samp_pointer`). Selain tu = kamera.
 - **Semasa memuat** GTA menyekat thread tetingkap, jadi Windows sendiri menindan halaman atas tetingkap dan skrin muat terus bergerak; selepas 20 pusingan lancar halaman masuk ke dalam gambar game.
-- Tiada WebView2 di PC tu: launcher beri mesej + laman muat turun Microsoft (pemasang P6 akan memasangnya sendiri).
+- Tiada WebView2 di PC tu (pemasang biasanya dah memasangnya): launcher beri mesej + laman muat turun Microsoft.
 - Kali pertama selepas PC dibuka, Windows perlu 7 - 15 saat untuk memuat WebView2 (diukur di mesin GitHub); launcher dah tunjuk tetingkap + logo sejak awal, dan halaman dalam game selepas tu siap dalam ~0.2 saat.
   Membuka tetingkap atau halaman lebih 4 saat: `log.txt` dapat `*** SLOW: ...` dengan apa yang setiap thread sedang buat.
 
@@ -67,7 +82,8 @@ Launcher membaca `https://malaycity.com/pc_app/version.json` (sebelah folder `mo
 **Update** = hanya fail yang berbeza dimuat turun dan disahkan (SHA-256), ditukar sekali gus, program dibuka semula (`launcher/app_update.cpp`). `minimum` dalam `version.json` = build
 paling rendah yang masih boleh main ("Update Required"). Tiada `version.json` = tiada apa berlaku. Dalam konsol: `malaycity.exe --update`.
 
-Untuk mengeluarkan versi baru: artifact `MALAYCITY-pc-hosting` dari workflow PC → muat naik folder nombornya ke `pc_app/`, kemudian `version.json` **yang akhir**.
+Untuk mengeluarkan versi baru: artifact `MALAYCITY-pc-hosting` dari workflow PC → muat naik folder nombornya ke `pc_app/` (sebelah folder `mobile`), kemudian `version.json` **yang akhir**.
+Kali pertama sahaja: `MALAYCITY_Setup.exe` dalam artifact yang sama, untuk butang Download laman web.
 
 ## Beza Windows yang dah diselesaikan
 Kod game mudah alih hanya pernah jalan di telefon. Yang Windows / x86 buat lain, diberi hasil yang sama dengan telefon:
@@ -101,6 +117,8 @@ python3 platform/pc/package.py build/pc deps_pc <folder assets APK GTA> out/MALA
 | `tools/pc/crash_check.py` | 12 cara crash / beku / nilai ditolak, laporan mesti ada nama fungsi yang betul |
 | `tools/pc/download_check.py` | muat turun lawan server HTTP palsu yang sengaja rosak; alamat dan kata laluan server tak ditulis di mana-mana |
 | `tools/pc/update_check.py` | app mengemas kini dirinya dari hosting palsu: exe yang sedang jalan, putus, fail rosak, fail sedang dipakai, senarai jahat |
+| `tools/pc/setup_check.py` | pemasang sebenar: pasang, baiki, buang, folder pilihan, `samp://` milik program lain, hosting mati, fail rosak, putus di tengah; di Windows juga tetingkapnya dengan tetikus dan papan kekunci sebenar, dan WebView2 dipasang betul-betul |
+| `tools/pc/setup_proof/` + `setup_look.py` | rupa pemasang dilukis pada skala Windows 80% - 300%, lawan reka bentuk yang dipilih dalam Chrome |
 | `tools/pc/lan_check.py` | server ujian di PC yang sama dijumpai |
 | `tools/pc/ui_check.py` + `ui_proof/`, workflow **"PC UI layer"** | `webview/` tanpa game: warna, klik, menaip, saiz, game sibuk, proses Edge mati, ALT+F4, tiada WebView2, laju |
 | `tools/pc/ui_check.py` bahagian `game_keys` + `ui_proof/keys_proof.cpp` | `cpp/mc_pc_ui.cpp` sebenar dengan game palsu, pada 100 dan 8 frame sesaat: siapa dapat huruf bila chat dibuka dan ditutup |
@@ -117,5 +135,5 @@ Dengan Wine di Linux: `unset TMPDIR` dulu (Wine 9 Ubuntu crash kalau `TMPDIR` di
 
 ## Belum ada
 Senarai penuh lawan SA-MP PC asal: `docs/KAJIAN_PC.md`.
-- P6 pemasang (rupa belum dipilih) yang memasang WebView2 sendiri dan mendaftarkan `samp://`. P7 semua fungsi SA-MP diuji di Windows.
+- P7 semua fungsi SA-MP diuji di Windows.
 - Laporan game beku hanya di PC; Android dan iPhone belum.

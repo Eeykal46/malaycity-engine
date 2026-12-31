@@ -58,7 +58,7 @@ def main():
         for scale in SCALES:
             now = picture(PROOF / f"{state}_{scale}.png")
             check(f"{state} at {scale}%", now, big.resize(now.size, Image.LANCZOS), 2.5, 34)
-    work = pathlib.Path(sys.argv[2])
+    work = pathlib.Path(sys.argv[2]).resolve()  # Chrome di Windows menukar folder kerjanya sendiri
     work.mkdir()
     for state in STATES:
         for scale in (1, 2):

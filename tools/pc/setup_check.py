@@ -108,9 +108,13 @@ def without_window(hosting, root):
     whole = tree(app)
     make_hosting(X64, X86, 1, root / "pc_app")
     print("-------- a new PC")
+    if not WINE:
+        pathlib.Path(f"{SETUP}:Zone.Identifier").write_text("[ZoneTransfer]\nZoneId=3\n")  # macam dimuat turun dengan pelayar
     code, _ = setup(hosting)
     check(code == 0 and tree(HOME) == whole, f"the {'64' if app == X64 else '32'}-bit app is installed, every file right", f"exit {code}")
     check((HOME / "uninstall.exe").read_bytes() == SETUP.read_bytes(), "uninstall.exe is there")
+    if not WINE:
+        check(not pathlib.Path(f"{HOME / 'uninstall.exe'}:Zone.Identifier").exists(), "without the browser's mark, so Windows does not warn again")
     check(not (HOME / "update.tmp").exists(), "nothing unfinished stays")
     check(DESKTOP.is_file() and MENU.is_file(), "shortcuts on the desktop and in the Start menu", f"{DESKTOP} {MENU}")
     check(registry(UNINSTALL, "DisplayName") == "MALAYCITY" and registry(UNINSTALL, "UninstallString") == f'"{ENV["LOCALAPPDATA"]}\\Programs\\MALAYCITY\\uninstall.exe" --uninstall',
@@ -241,7 +245,9 @@ def with_window(hosting, root, program, pictures):
     check(wait(lambda: any(p.endswith("version.json") for p in hosting.asked), 10), "it asks the hosting how much there is to download")
     s.point(*s.spot(EMPTY))
     time.sleep(1)
-    s.picture("1_start", 900)
+    look = s.picture("1_start", 900)
+    edges = [look.getpixel(p) for p in ((look.width // 2, 0), (look.width // 2, look.height - 1), (0, look.height // 2), (look.width - 1, look.height // 2))]
+    check(all(abs(a - b) < 40 for e in edges for a, b in zip(e, (144, 28, 47))), "the thin red line goes all the way around", str(edges))
     s.point(*s.spot(CHANGE))
     time.sleep(0.4)
     s.picture("1_start_change", 900)
