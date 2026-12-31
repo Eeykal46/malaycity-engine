@@ -30,6 +30,8 @@
 #include "Code/Core/dma.h"
 #include "Code/Core/player.h"
 #include "Code/Event/Events.h"
+#include "Code/FrontEnd/TouchInterface.h"
+#include "Code/FrontEnd/Widget.h"
 #include "Code/FrontEnd/hud.h"
 #include "Code/ModelInfo/ModelInfo.h"
 #include "Code/ModelInfo/PedModelInfo.h"
@@ -97,6 +99,16 @@ void hud(bool show)
 // (butang sentuh pudar), tanpa sentuh bit skrip 0x20 TogglePlayerControllable server. Dipasang / dibuang setiap frame:
 // menu jeda GTA simpan + pulih nilai penuh (CachePlayerControls / RestorePlayerControls).
 constexpr UInt16 SelectControls = 0x8000;
+constexpr UInt16 ScriptControls = 0x20;
+
+// Pemain yang server bekukan (TogglePlayerControllable) masih nampak radar, wang dan nyawa dalam SA-MP PC; GTA mudah alih menyorok
+// setiap widget selagi kawalan mati, kecuali yang bertanda ni. Mengetik radar masih membuka menu jeda, macam ESC.
+void keep_hud(bool frozen)
+{
+    for (const CTouchInterface::WidgetIDs id : {CTouchInterface::WIDGET_RADAR, CTouchInterface::WIDGET_PLAYER_INFO})
+        if (CWidget *w = CTouchInterface::GetWidget(id))
+            w->SetFlags(frozen ? w->GetFlags() | WIDGET_FLAG_ENABLED_IN_CUTSCENE : w->GetFlags() & ~WIDGET_FLAG_ENABLED_IN_CUTSCENE);
+}
 
 bool is_ped_model(int32 model)
 {
@@ -445,6 +457,7 @@ void textdraw_select_frame(bool selecting)
         pad->DisablePlayerControls |= SelectControls;
     else if (pad->DisablePlayerControls & SelectControls)
         pad->DisablePlayerControls &= (UInt16)~SelectControls;
+    keep_hud((pad->DisablePlayerControls & ScriptControls) && !selecting);
     if (selecting == SelectMode)
         return;
     SelectMode = selecting;

@@ -7,7 +7,7 @@ Muat turun data dengan malaycity.exe --download, kemudian tekan papan kekunci da
   offline  GTA tanpa server: menu utama, Start Game, langkau cutscene, jalan, lompat, pandang dengan tetikus, menu jeda, tutup
   ui       dari launcher: PLAY, skrin muat, pilih kelas, chat, senarai pemain, dialog dan menu jeda (fasa P3, perlu --server)
   samp     masuk server open.mp di mesin yang sama (perlu --server), kemudian semua kekunci kawalan PC (fasa P2): apa yang server nampak
-           (source/samp/test/mc_keys.pwn, arahan lewat RCON) dan apa yang pemain, kenderaan dan kamera buat
+           (source/samp/test/mc_keys.pwn, arahan lewat fail) dan apa yang pemain, kenderaan dan kamera buat
   screen   seluruh skrin (tanpa --window)
   scenes   gambar 1920 x 1080 tanpa UI di beberapa tempat (perlu --server): latar untuk demo UI, bukan ujian
 --skip = nama fail besar yang tak dimuat turun (ujian awal; GTA tahan bila fail suara dan cutscene tiada). Setiap langkah: baris PASS / FAIL,
@@ -22,8 +22,6 @@ import io
 import json
 import pathlib
 import re
-import socket
-import struct
 import subprocess
 import sys
 import threading
@@ -555,6 +553,7 @@ class Server:
     def __init__(self):
         folder = pathlib.Path(option("--server")).resolve() / "Server"
         self.file = PICTURES / "server.log"
+        self.orders = folder / "scriptfiles" / "mc_keys.txt"
         out = open(self.file, "wb")
         self.process = subprocess.Popen([str(folder / "omp-server.exe")], cwd=folder, stdin=subprocess.DEVNULL, stdout=out, stderr=out)
 
@@ -564,18 +563,13 @@ class Server:
     def says(self, text, seconds, after=0):
         return wait(lambda: text in self.log()[after:], seconds)
 
-    def rcon(self, command):
-        password, body = b"mcrcon4", command.encode()
-        if command.startswith("keys"):
-            body += b"\0"  # open.mp beri teks RCON kepada OnRconCommand tanpa penamat
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.sendto(b"SAMP" + bytes([127, 0, 0, 1]) + struct.pack("<H", 7777) + b"x" + struct.pack("<H", len(password)) + password +
-                     struct.pack("<H", len(body)) + body, ("127.0.0.1", 7777))
-
     def order(self, words, answer, seconds=12):
-        """Arahan mc_keys.pwn untuk pemain ujian; tunggu jawapannya dalam log."""
+        """Arahan mc_keys.pwn untuk pemain ujian (satu fail, skrip memadamnya selepas dibaca); tunggu jawapannya dalam log."""
         at = len(self.log())
-        self.rcon("keys Pc_Test " + words)
+        wait(lambda: not self.orders.exists(), 5, 0.05)
+        whole = self.orders.with_suffix(".new")
+        whole.write_text("Pc_Test " + words, encoding="cp1252")
+        whole.replace(self.orders)
         return self.says(answer, seconds, at)
 
     def where(self):
@@ -759,7 +753,7 @@ class CursorInfo(ctypes.Structure):
 
 def pointer_shown():
     info = CursorInfo(size=ctypes.sizeof(CursorInfo))
-    return bool(user32.GetCursorInfo(ctypes.byref(info)) and info.flags & 1)
+    return bool(user32.GetCursorInfo(ctypes.byref(info)) and info.flags & 1 and info.cursor)  # SDL menyorok dengan penunjuk kosong
 
 
 def difference(a, b, part):
@@ -841,14 +835,16 @@ def pc_way(data):
     if check(new, "F8 writes a file"):
         image = Image.open(new.pop()).convert("RGB")
         shown = game.picture("95_after_f8", 900)
-        check(shown and image.size == shown.size and difference(image, shown, (0, 0, 1, 1)) < 25, "it is the picture on the screen", f"{image.size}")
+        same = difference(image, shown, (0, 0, 1, 1)) if shown and image.size == shown.size else 255
+        if not check(same < 25, "it is the picture on the screen", f"{image.size}, difference {same:.1f}"):
+            out = io.BytesIO()
+            image.resize((900, 506)).save(out, "JPEG", quality=60)
+            print(f"PICTURE 95_the_file {base64.b64encode(out.getvalue()).decode()}", flush=True)
     begin = len(game.log())
     press("t")
-    typing("scroll")
+    typing("scroll ")
     press("f6")
-    for _ in range(12):
-        server.rcon("say line for the chat")
-        time.sleep(0.1)
+    server.order("lines 12", "lines sent")
     time.sleep(1)
     newest = game.picture("96_chat")
     press("pageup")
@@ -878,6 +874,9 @@ def pc_way(data):
     server.order("menu 1", "a menu, you are frozen")
     time.sleep(1.5)
     check(pointer_shown(), "frozen by the server: the mouse pointer comes out")
+    frozen = game.picture("99_frozen", 900)
+    check(difference(normal, frozen, radar) < difference(normal, hidden, radar) / 2, "radar and money stay while frozen, like SA-MP PC",
+          f"{difference(normal, frozen, radar):.1f}")
     at = len(server.log())
     game.click(.1421, .4698)
     time.sleep(0.5)
@@ -902,7 +901,7 @@ def pc_way(data):
     time.sleep(0.6)
     typing("while choosing")
     press("enter")
-    check(server.says("OnPlayerText id 0: while choosing", 8, at), "T still opens the chat")
+    check(server.says("OnPlayerText id 0: scroll while choosing", 8, at), "T still opens the chat, with the text that F6 left in it", server.log()[at:][-300:])
     time.sleep(0.6)
     press("esc")
     check(server.says("stopped choosing", 6, at), "ESC stops it")
@@ -1061,7 +1060,7 @@ def scenes(data):
         game.focus()
         big("class")
         check(server.order("start", "spawned on the field", 40), "spawned")
-        server.rcon("keys Pc_Test")
+        server.order("", "the key test is on")
         for name, sky, place, model, keys in (
                 ("los_santos_day", "1 12", "1481.0 -1737.5 13.6 0", 0, []),
                 ("los_santos_aim", "1 12", "1481.0 -1737.5 13.6 0", -31, ["mouse right"]),
@@ -1214,6 +1213,7 @@ def controls(game, server):
             ("numpad 8", ["num8"], ["ANALOG_UP"]), ("numpad 2", ["num2"], ["ANALOG_DOWN"]), ("numpad 4", ["num4"], ["ANALOG_LEFT"]),
             ("numpad 6", ["num6"], ["ANALOG_RIGHT"]), ("Y", ["y"], ["YES"]), ("N", ["n"], ["NO"]), ("W", ["w"], ["SPRINT"])):
         sees(server, name + " in a car", keys, expected)
+    press("capslock")  # lampunya mati semula: huruf yang ditaip selepas ni kecil
     server.order("drive 411", "is here")
     time.sleep(4)
     a = server.where()

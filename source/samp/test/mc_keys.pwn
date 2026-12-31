@@ -19,7 +19,9 @@
 //                    penunjuk tetikus keluar
 //   /keys td         dua TextDraw untuk diklik; ESC = berhenti memilih
 //   /keys object     kotak di depan: klik memilihnya, seret pemegang mengalihnya (SPACE ditahan = pusing kamera), simpan atau ESC = batal
-// Tanpa chat (tools/pc/drive.py di Windows CI): RCON "keys <nama pemain> <arahan sama>"; "start" = spawn dari pilih kelas.
+// Tanpa chat (tools/pc/drive.py di Windows CI): fail scriptfiles/mc_keys.txt, satu baris "<nama pemain> <arahan sama>", dipadam selepas dibaca.
+// Juga "start" = spawn dari pilih kelas, "lines 12" = baris chat. Bukan RCON: open.mp menjalankan OnRconCommand dalam thread rangkaiannya,
+// serentak dengan pemasa skrip ni, dan memori skrip rosak (31 Dis 2026).
 // Semua baris log server bermula "[KEYS] <nama pemain>".
 #include <a_samp>
 
@@ -31,6 +33,7 @@
 #define FIELD_A 90.0  // ke barat, sepanjang landasan
 #define PAD_CHECK_MS 50
 #define BOX_MODEL 1271
+#define ORDER_FILE "mc_keys.txt"
 
 forward KeysPad();
 
@@ -98,6 +101,7 @@ public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 
 public KeysPad()  // kayu gerak / stereng: tiada callback
 {
+    FileOrder();
     for (new p = 0; p < MAX_PLAYERS; p++)
     {
         if (!On[p] || !IsPlayerConnected(p)) continue;
@@ -321,6 +325,11 @@ stock bool:Order(playerid, const order[])
     else if (!strcmp(order, "menu", false, 4)) ShowShop(playerid, number != 0);
     else if (!strcmp(order, "td")) ShowWords(playerid);
     else if (!strcmp(order, "object")) ShowBox(playerid);
+    else if (!strcmp(order, "lines ", false, 6))
+    {
+        for (new i = 0; i < number; i++) SendClientMessage(playerid, COLOR_HELP, "line for the chat");
+        Tell(playerid, "lines sent");
+    }
     else if (!strcmp(order, "where")) Where(playerid);
     else if (!strcmp(order, "remove")) Remove(playerid);
     else return false;
@@ -335,20 +344,24 @@ public OnPlayerCommandText(playerid, cmdtext[])
     return 1;
 }
 
-public OnRconCommand(cmd[])  // keys <nama> <arahan>
+stock FileOrder()
 {
-    if (strcmp(cmd, "keys ", true, 5)) return 0;
-    new space = strfind(cmd, " ", false, 5), name[MAX_PLAYER_NAME + 1];
-    if (space == -1) return 1;
-    strmid(name, cmd, 5, space);
+    if (!fexist(ORDER_FILE)) return;
+    new line[128], name[MAX_PLAYER_NAME + 1], File:file = fopen(ORDER_FILE, io_read);
+    if (!file) return;
+    fread(file, line);
+    fclose(file);
+    fremove(ORDER_FILE);
+    new const space = strfind(line, " ");
+    if (space == -1) return;
+    strmid(name, line, 0, space);
     for (new p = 0; p < MAX_PLAYERS; p++)
     {
         if (!IsPlayerConnected(p) || strcmp(NameOf(p), name)) continue;
-        if (!Order(p, cmd[space + 1])) printf("[KEYS] %s unknown order: %s", name, cmd[space + 1]);
-        return 1;
+        if (!Order(p, line[space + 1])) printf("[KEYS] %s unknown order: %s", name, line[space + 1]);
+        return;
     }
     printf("[KEYS] nobody is called %s", name);
-    return 1;
 }
 
 public OnPlayerSpawn(playerid)

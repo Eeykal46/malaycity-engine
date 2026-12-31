@@ -337,6 +337,57 @@ static void passenger()
     check(!gamepad && game::passenger_button_place(p), "a gamepad is in use: no button; touch again: it is back");
 }
 
+// Server membekukan pemain: radar dan wang kekal (SA-MP PC), butang lain hilang
+static void frozen()
+{
+    CPad *pad = CPad::GetPad(0);
+    CWidget *radar = T::GetWidget(T::WIDGET_RADAR), *money = T::GetWidget(T::WIDGET_PLAYER_INFO), *attack = T::GetWidget(T::WIDGET_ATTACK);
+    bool menu = false, stats = false;
+    const auto run = [&](int n, bool selecting) {
+        menu = stats = false;
+        while (n-- > 0)
+        {
+            game::textdraw_select_frame(selecting);
+            frame();
+            menu = pad->GetEscapeJustDown() || menu;  // GTA: setiap frame, dan ia juga yang menghidupkan radar
+            T::IsTouched(T::WIDGET_PLAYER_INFO, NULL, 1);  // Idle
+            T::IsTouched(T::WIDGET_ATTACK, NULL, 1);
+            stats = pad->GetDisplayVitalStats(Own) || pad->CycleWeaponLeftJustDown() || stats;
+        }
+    };
+    const auto shown = [&](bool r, bool m, bool a) {
+        const bool right = radar->GetEnabled() == r && money->GetEnabled() == m && attack->GetEnabled() == a;
+        if (!right)
+            printf("     radar %d money %d attack %d\n", radar->GetEnabled(), money->GetEnabled(), attack->GetEnabled());
+        return right;
+    };
+    run(5, false);
+    check(shown(true, true, true), "a player who can walk sees radar, money and buttons");
+    pad->DisablePlayerControls = 0x20;  // CPlayerInfo::MakePlayerSafe
+    run(5, false);
+    check(shown(true, true, false), "frozen by the server: radar and money stay, the buttons go");
+    Fingers[0].at = CVector2D(radar->m_RectScreen.GetCenter().x, radar->m_RectScreen.GetCenter().y);
+    Fingers[0].down = true, run(5, false);
+    Fingers[0].down = false, run(1, false);
+    check(menu, "a tap on the radar still opens the menu");
+    Fingers[0].at = CVector2D(money->m_RectScreen.GetCenter().x, money->m_RectScreen.GetCenter().y);
+    Fingers[0].down = true, run(90, false);
+    check(!stats, "a finger on the weapon icon does nothing");
+    Fingers[0].down = false, run(3, false);
+    run(5, true);
+    check(shown(false, false, false), "choosing a TextDraw while frozen: all of it goes, like SA-MP PC");
+    run(5, false);
+    check(shown(true, true, false), "after it: back");
+    pad->DisablePlayerControls = 0;
+    run(5, false);
+    check(shown(true, true, true) && !(radar->GetFlags() & WIDGET_FLAG_ENABLED_IN_CUTSCENE), "walking again");
+    pad->DisablePlayerControls = 0x80;
+    run(5, false);
+    check(shown(false, false, false), "GTA's own cutscene control still hides them");
+    pad->DisablePlayerControls = 0;
+    frames(5);
+}
+
 int main()
 {
     LogShown = getenv("MC_LOG") != NULL;
@@ -348,6 +399,7 @@ int main()
     script_animation();
     drink();
     passenger();
+    frozen();
     printf("%d failed\n", Failed);
     return Failed != 0;
 }

@@ -415,6 +415,7 @@ SampVoice Plus bermula). 31 Dis: kekunci + tetikus kawalan (P2), launcher + semu
 | Peluru, dialog, siren, spawn, jarak: sama dengan samp.dll 0.3.7-R5 (`docs/KAJIAN_R5.md`, J44-J57) | siap | siap | siap |
 | Dialog: tab dan ruang berganda macam PC (J57) | siap | siap | siap |
 | Menu server dengan gamepad (J58) | siap | siap | siap (papan kekunci juga) |
+| Radar dan wang kekal semasa pemain dibekukan (J59) | siap | siap | siap |
 | Kekunci F4, F7 - F10, gambar skrin, kekunci voice, pilih kelas dengan anak panah (P4) | tak berkenaan (`/f4`, butang) | tak berkenaan | siap; F1, F5, F11 belum |
 | Ketikan pada nama dalam senarai pemain tak hilang bila senarai dikemas kini (J43) | siap | siap | siap |
 | Tepi panel tak bergerak bila telefon / Windows ditetapkan "kurang gerakan" | siap | siap | siap |

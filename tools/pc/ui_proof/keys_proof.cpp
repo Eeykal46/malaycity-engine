@@ -180,6 +180,18 @@ int main(int argc, char **argv)
     SDL_VERSION(&info.version);
     SDL_GetWindowWMInfo(Window, &info);
     mc_pc_ui_open(info.info.win.window, width, height);
+    // gambar dalaman macam yang GTA ada: tak pernah patut masuk ke gambar F8
+    GLuint inner = 0, texture = 0;
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glGenFramebuffers(1, &inner);
+    glBindFramebuffer(GL_FRAMEBUFFER, inner);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
+    glClearColor(1, 0, 1, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
     std::thread([] {
         char text[2000];
         while (fgets(text, sizeof(text), stdin))
@@ -221,8 +233,11 @@ int main(int argc, char **argv)
         }
         glClearColor(.2f, .35f, .3f, 1);
         glClear(GL_COLOR_BUFFER_BIT);
+        // GTA meninggalkan gambar dalamannya terpilih semasa frame dihantar
+        glBindFramebuffer(GL_FRAMEBUFFER, inner);
         mc_pc_ui_draw(width, height);
         mc_pc_picture_frame(width, height);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
         SDL_GL_SwapWindow(Window);
         SDL_Delay((Uint32)frame);
     }

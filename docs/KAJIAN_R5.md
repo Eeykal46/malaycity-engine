@@ -79,5 +79,7 @@ Butiran sebelum / selepas: `docs/SAMP_TERTINGGAL.md` J44 - J55.
 | Klik dua kali nama dalam senarai | RPC 23, senarai ditutup |
 | Tetingkap hilang fokus | chat dan senarai pemain ditutup |
 
+HUD GTA (radar, wang, nyawa): hilang semasa pilih TextDraw, senarai pemain, F5, F10, chat tersembunyi (F7), sangat mabuk. **Kekal** semasa pemain dibekukan server.
+
 Kursor: chat, dialog, pilih kelas, pilih TextDraw = kamera dan kekunci dikunci. Senarai pemain, pilih objek, editor objek = kamera dikunci,
 kekunci jalan masih berfungsi.

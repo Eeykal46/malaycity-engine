@@ -63,6 +63,10 @@ Nombor app seterusnya dan jawapan user: tambah baris di sini.
 | 3 | Gamepad Bluetooth kalau ada: anak panah kanan / kiri / bawah / atas, R3 | Y, N, H, naik sebagai penumpang, 2. Cara mudah: `/keys` dalam server ujian satu klik, chat tulis nama kekunci |
 | 4 | Taip `/s10` dalam server ujian, atau server yang buka profil bila nama diketik: buka senarai pemain, ketik nama sepuluh kali (buka semula setiap kali) | Setiap ketikan jadi. Dulu kadang-kadang tak jadi apa-apa |
 
+| 5 | Berdiri dekat kereta | Satu butang bulat ikon kerusi di kiri butang kereta GTA = naik sebagai penumpang. Tiada lagi panel "Driver seat / Passenger seat" |
+| 6 | Server yang bekukan pemain (contoh lepas teleport, menu kedai): `/keys menu 1` dalam server ujian satu klik | Radar dan duit kekal. Dulu hilang |
+| 7 | Dialog yang skripnya susun lajur (contoh senarai harga) | Lajur lurus macam di PC |
+
 ## Pusingan 5: apa yang patut dicuba dalam build 174
 
 Semua yang dalam pusingan 4 ada juga dalam build ni; payung terjun (pusingan 4 #1) belum dijawab.

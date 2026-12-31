@@ -112,7 +112,11 @@ void mc_pc_picture_frame(int width, int height)
     if (!Asked.exchange(false) || Busy.exchange(true))
         return;
     std::vector<unsigned char> rgba((size_t)width * (size_t)height * 4);
+    GLint bound = 0;  // game mungkin sudah memilih gambar dalamannya untuk frame seterusnya
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &bound);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glPixelStorei(GL_PACK_ALIGNMENT, 4);
     glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+    glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)bound);
     std::thread(save, std::move(rgba), width, height).detach();
 }
