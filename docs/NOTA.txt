@@ -3207,3 +3207,14 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Android 14 (emulator, build 29, run 52799486387, 2 GB): main penuh tanpa crash, `/keys skin 0` = CJ dengan vest dan jeans. Muat turun data dari hosting malam ni: 5 GB lebih (1 + 2 + 2).
 - Ujian lama tak rosak: 12 ujian harness telefon, 118 semakan s5b s6c s8d dengan server, offline_checks.
 - Mesin Mac GitHub (arm64) penuh malam ni: dua run iOS dibatalkan sebelum mula, run ketiga (52797468031) dapat mesin dan lulus.
+[31 Dec 2026 09:05] FASA PC P3, BAHAGIAN 1: BUKTI UI ATAS GAME + DEMO GAMBAR (user 08:06, tepat: "sambung")
+- platform/pc/webview baru (WebLayer, WebPicture), tools/pc/ui_proof + ui_check.py + webview2_check.py, workflow pc_ui.yml. Commit e7bc610, 78a1fa2, 0c31289.
+- Laluan: WebView2 (composition controller) -> visual Windows.UI.Composition -> Windows.Graphics.Capture (CreateFromVisual) -> tekstur D3D11 kongsi -> ANGLE (eglCreatePbufferFromClientBuffer,
+  pemegang kongsi) -> satu segi empat sebelum swap. Peranti D3D11 berasingan, jadi thread dan keadaan ANGLE tak disentuh. Salinan GPU yang belum siap: gambar lama dilukis sekali lagi, tiada menunggu.
+- Run 52870911226: 2 kegagalan sebenar, dibaiki: item tangkapan kekal pada saiz masa ia dibuat; Edge mengambil fokus papan kekunci pada setiap klik. Run 52871725726: 0 gagal di Windows 2022 + 2025.
+- nuget.org dan gist.github.com tak boleh dicapai dari ruang kerja: header + loader WebView2 diambil dari dua repo GitHub yang dikunci SHA-256; CI banding dengan pakej NuGet Microsoft (sama) dan tandatangan (sah).
+- Bug kereta separuh hitam di PC: nampak bila gambar 1080p diambil untuk latar demo. Bukan tekstur kotor (vehiclegrunge256 di hosting putih, disemak dengan "Hosting check" textures). Punca: fxc membuang max() di luar
+  pow(). Cara sah: d3dcompiler_47.dll dari zip Electron dijalankan dalam Wine, baca hasil D3DDisassemble. Pintu #183, commit 0642cc5. Bug jenis ni tak kelihatan dalam ujian kod; tengok gambar besar setiap fasa PC.
+- mc_keys.pwn: /keys go x y z arah, sky cuaca jam, here model, hud 0|1. drive.py bahagian scenes (gambar besar dipecah: PICTURE_PART nama n/jumlah).
+- Demo: dalam client lama dia dah pilih rupa launcher (V2 + tema cyber) dan gaya UI dalam game (A "Glitch Kromatik"), jadi demo P3 hanya bertanya SUSUN ATUR PC dan dua tab baru, bukan gaya baru.
+- Muat turun dari hosting pagi ni: 1.8 GB (dua run scenes, 878 MB setiap satu).

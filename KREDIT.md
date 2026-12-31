@@ -28,6 +28,9 @@
   yang tak diubah dari keluaran Electron 42.11.18 (OpenJS Foundation, MIT), diambil masa build (`tools/pc/get_deps.py`), lesen `ANGLE_LICENSE.txt` di sebelah
   `malaycity.exe`. Dibina dengan **llvm-mingw** (Martin Storsjö): pustaka jalan LLVM libc++ / compiler-rt (Apache-2.0 dengan pengecualian LLVM) dan **mingw-w64** +
   winpthreads (ZPL 2.1 / MIT) dipaut ke dalam exe.
+- **UI PC (31 Dis 2026):** SDK **Microsoft Edge WebView2** 1.0.3800.47 (Microsoft Corporation, BSD 3 fasal): `WebView2Loader.dll` 32-bit yang tak diubah dan `WebView2.h`, diambil masa build
+  (`tools/pc/get_deps.py`; `tools/pc/webview2_check.py` menyemak tandatangan Microsoft). IID antara muka tangkapan Windows dalam `platform/pc/webview/winrt_abi.h`:
+  [microsoft/windows-rs](https://github.com/microsoft/windows-rs) (MIT / Apache-2.0).
 - **Kawalan PC (31 Dis 2026):** tingkah laku papan kekunci, tetikus, kamera dan kenderaan GTA SA PC dibaca dari
   [Almamu/sa_modern](https://github.com/Almamu/sa_modern) (Almamu dan penyumbangnya, GPL-3.0); `source/controls` ditulis atas source mobile, GPL-3.0.
 - **SA-MP:** protokol dan client asal milik pasukan SA-MP. Kod client dalam `source/samp/` disalin dari client Android MALAYCITY.

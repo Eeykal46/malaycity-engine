@@ -1,25 +1,33 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 01:40)
+## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 09:05)
 
 **PC (F6): P1 + P2 SIAP.** P1 (30 Dis malam) = `malaycity.exe` buka GTA di Windows 11 sebenar dari source yang sama. **P2 (31 Dis) = kawalan macam GTA PC**: papan kekunci, tetikus,
 kenderaan, kapal terbang, gamepad; server nampak setiap kekunci selagi ditahan; tiada butang sentuh. Diuji di Windows sebenar (mesin GitHub) dengan data penuh: 0 gagal.
 **Keputusan dia 21:10: PC diuji SEKALI sahaja, lepas SEMUA fasa PC siap** ("aku nak test semua fasa dah siap baru aku test"). Jadi "sambung" = terus fasa PC seterusnya; jangan
 tawar ujian atau pautan PC di tengah jalan. Setiap fasa dibuktikan di Windows sebenar dalam CI ("PC screens"). 7 fasa dipersetujui 21:36 ("sambung").
 
-**Langkah seterusnya = P3 (launcher + semua UI dalam game di PC, WebView2), dua bahagian mula-mula:**
-1. Contoh kecil di Windows CI: halaman lut atas gambar game yang bergerak, klik tembus, menaip (`docs/KAJIAN_PC.md` bahagian 3: cara 2 dulu, cara 1 sandaran). Tiada UI baru, boleh terus buat.
-2. **Satu set gambar demo** semua UI PC sekali jalan: launcher di skrin PC, radar + HUD + chat + TAB cara PC, halaman tetapan grafik + kekunci. **Dia pilih dulu, baru tulis kod.**
+**P3 (launcher + semua UI dalam game di PC, WebView2) sedang jalan (user 31 Dis 08:06 "sambung"):**
+1. **Bukti SIAP.** Halaman lut dilukis dalam gambar game sendiri di Windows sebenar (2022 dan 2025, run "PC UI layer" 52871725726, 0 gagal). Modul sebenar dah ditulis: `platform/pc/webview/`; hasil dan
+   nombor: `docs/KAJIAN_PC.md` bahagian 3. Belum disambung ke `malaycity.exe`.
+2. **Gambar demo DIHANTAR, tunggu dia pilih** (`tools/demo/demo_pc.py`; `PC_1..4.jpg` + `PC_launcher.jpg`): susun atur dalam game **1 KLASIK SA-MP** (chat atas kiri, TAB kotak tengah), **2 CHAT BAWAH**
+   (chat sebelah radar, TAB panel kanan), **3 PAPAN PENUH** (chat dalam kotak, TAB 100 pemain sekali), **4 BERSIH** (chat kecil pudar sendiri, taip bawah tengah, TAB turun dari atas). Boleh campur
+   ("chat 1, TAB 3"). Launcher PC = rupa yang dia dah pilih dulu (mod `?pc=1` dalam `source/ui/launcher`), tambah tab **GRAPHICS** dan **CONTROLS**: kena dia kata ok (tab / butang baru).
+   **Jangan tulis kod UI sebelum dia pilih.**
+3. Lepas dia pilih, ikut susunan: sambung `webview/` ke `malaycity.exe` (`mc_pc_ui.cpp`: `mc_ui_send` → `WebLayer::send`, `receive` → `mc_ui_receive`; `McPresent`: `WebPicture::draw` sebelum
+   swap; `os_mouse.inl`: `takes()` dulu, baru game; loading: `on_top(true)` selagi GTA memuat); launcher dalam tetingkap WebView2 (jambatan `MCNative` + `Downloader` + `IniFile`); susun atur PC dalam mcui
+   (kelas `body.pc`); `samp=1` asal; `package.py` salin `WebView2Loader.dll` + lesen. Bukti: "PC screens".
 Lepas tu P4 sampai P7. Atau "mula C1" (CEF) kalau dia sebut.
+- **Bug PC dijumpa dalam gambar 1080p, dah dibaiki (commit `0642cc5`):** badan kereta separuh hitam di semua PC (pintu #183, `docs/SAMP_TERTINGGAL.md` J42). Sebelum / selepas: run 52871744749 / 52873932721.
 - Baca: `docs/KAJIAN_PC.md` (senarai semak lawan SA-MP PC asal: apa yang siap, apa fasa mana), `docs/PELAN_FASA.md` F6, **`source/controls/README.md`** (kawalan PC: cara jalan, senarai
   kekunci, apa yang sengaja berbeza), `platform/pc/README.md` (susunan, cara bina), `source/samp/test/PC_PANDUAN.md` (langkah uji P1 + kekunci P2; panduan akhir ditulis masa P7).
-- App: run PC 52797468083, artifact `MALAYCITY-pc` 18259802931 (16 MB, tanpa data), simbol `MALAYCITY-pc-symbols` 18261410250. Belum diberi kepada dia: beri pautan hanya bila dia minta.
+- App: run PC 52873434714 (build 12), artifact `MALAYCITY-pc` 18292435719 (16 MB, tanpa data), simbol `MALAYCITY-pc-symbols` 18291962745. Belum diberi kepada dia: beri pautan hanya bila dia minta.
 - Diuji: run "PC screens" 52792906173 (semua fail, 2 GB, 0 gagal, 45 gambar dalam log), `tools/gta_harness` `pc_controls_check` (kod GTA sebenar di Linux). **Tak dapat diuji tanpa PC dia:** kad bunyi
-  sebenar, GPU sebenar (FPS), Windows 10, gamepad sebenar. Run seterusnya: tengok gambar `12_cutscene_*`, anak panah langkau di atas kanan patut hilang (dibuang selepas run tu).
+  sebenar, GPU sebenar (FPS), Windows 10, gamepad sebenar. Run penuh seterusnya: tengok gambar `12_cutscene_*`, anak panah langkau di atas kanan patut hilang (dibuang selepas run tu).
 - Ujian bunyi dengan kad bunyi maya di mesin GitHub **dihalang semakan keselamatan automatik** (pasang pemacu pihak ketiga VB-CABLE). Jangan dicuba cara lain; hanya kalau dia minta sendiri.
 - **Bug semua platform yang dijumpa masa P2** (dibaiki untuk Android + iOS + PC sekali, `docs/SAMP_TERTINGGAL.md` J38-J41): **skin 0 (CJ) halimunan**, arah garpu forklift / cangkuk lori tunda
-  terbalik, brek tangan kereta berhenti tak sampai ke server, gamepad tiada Y N H 2. Build telefon dengan semua ni: Android run 52797468194 (`MALAYCITY-android.apk` 18259967848, **build 29**), iOS run 52797468031
-  (artifact 18260459273, **build 207**, dSYM 18261501488). Belum diberitahu pautannya; dia belum cuba. Android 14 dalam emulator (run 52799486387): main penuh, CJ nampak, tiada crash; satu semakan gagal sebab ujian tu salah tulis (dibetulkan). Apa nak cuba: `source/samp/test/UJIAN_AKHIR.md` "Pusingan 6".
+  terbalik, brek tangan kereta berhenti tak sampai ke server, gamepad tiada Y N H 2. Build telefon dengan semua ni (31 Dis 08:50): Android run 52873434776 (`MALAYCITY-android.apk` 18292151108, **build 32**), iOS run 52873434668
+  (artifact 18291814418, **build 211**, dSYM 18291932351). Belum diberitahu pautannya; dia belum cuba. Android 14 dalam emulator (run 52799486387): main penuh, CJ nampak, tiada crash; satu semakan gagal sebab ujian tu salah tulis (dibetulkan). Apa nak cuba: `source/samp/test/UJIAN_AKHIR.md` "Pusingan 6".
 
 ## Telefon (28 Dis 2026 15:30)
 

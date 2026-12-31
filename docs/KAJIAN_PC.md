@@ -75,6 +75,24 @@ Dua cara dengan WebView2:
 
 Cadangan: cara 2, cara 1 sebagai sandaran. Langkah pertama P3 = contoh kecil di Windows CI (halaman lut atas game bergerak, klik tembus, menaip) sebelum apa-apa dibina di atasnya.
 
+**Hasil, 31 Dis 2026: cara 2 jalan, dan kedua-dua cara dipakai.** `platform/pc/webview` (`WebLayer` + `WebPicture`), diuji dengan `tools/pc/ui_proof` + `ui_check.py` di Windows Server 2022 (inti
+Windows 10, WebView2 131) dan 2025 (inti Windows 11, WebView2 158): run "PC UI layer" 52871725726, 0 gagal di dua-dua.
+
+| Yang dirisaukan | Hasil |
+|---|---|
+| Halaman lut dalam gambar game | warna tepat pada setiap titik yang disemak (kosong = game, separuh hitam, merah), dibaca balik dari GPU dan dari skrin. Jadi OBS "Game Capture" dan F8 patut nampak UI; OBS sendiri belum dicuba |
+| Klik | tempat kosong = game sahaja; butang = halaman sahaja; roda tetikus menatal senarai halaman |
+| Fokus papan kekunci (#547) | klik biasa pada butang halaman memang mencurinya. Diselesaikan: halaman hanya memegang papan kekunci bila panel terbuka (`setModal` / `showIme`), selain tu terus dipulangkan. Menaip dua kali, tiada huruf bocor ke game, ENTER = balik ke game |
+| Saiz tetingkap berubah | tangkapan Windows kekal pada saiz asal, jadi item + sesi baru dibuat setiap kali saiz bertukar |
+| Game sibuk memuat (thread tetingkap + lukisan berhenti 4 saat) | halaman terus bergerak: Windows menindannya atas tetingkap (cara 1, `on_top`). Untuk loading screen |
+| Laju | 0.2 - 0.6 ms CPU setiap frame di mesin tanpa GPU, FPS sama dengan dan tanpa UI (62 / 62). Dari skrip sampai nampak dalam gambar: purata 53 - 61 ms, paling lama 96 ms |
+| Proses Edge mati | halaman dibuka semula sendiri dalam 1 - 4 saat |
+| ALT+F4 semasa menaip | menutup game (kekunci tu sampai ke Edge, kita hantar ke tetingkap) |
+| PC tanpa WebView2 | jawapan jelas, game terus melukis. Pemasang (P6) mesti memasangnya |
+| Halaman telefon (`source/ui/mcui`) | dibuka tanpa diubah, `ready` sampai, klik SPAWN sampai |
+
+Belum dicuba: GPU sebenar, PC dengan dua GPU, skrin 120 / 144 Hz, HDR, papan kekunci IME.
+
 ## 4. Fakta yang disemak 30 Dis
 
 - **64-bit Windows rupanya dekat.** Seluruh source (1,098 fail) dicuba dengan pengkompil x86_64: **3 fail sahaja** kena dibetulkan: `AEStreamingChannel.cpp` (6 tempat, `unsigned long` 32-bit di

@@ -154,7 +154,8 @@ fasa dibuktikan di Windows sebenar dalam CI ("PC screens").
 - [ ] P2 kawalan macam GTA PC: (a) jalan kaki + senjata (tahan klik kanan bidik, ALT jalan), (b) kenderaan, motor, kapal terbang, (c) pengawal; butang sentuh hilang.
   **Kod siap 31 Dis 00:48**, di Windows 11 (mesin GitHub) 0 gagal: setiap kekunci sampai ke server selagi ditahan, bidik, teropong, kereta, motor, helikopter, kapal terbang, jetpack,
   payung terjun, tembak dari tingkap. Isi + senarai kekunci: `source/controls/README.md`. Pengawal diuji dengan pengawal palsu sahaja (mesin GitHub tiada pengawal)
-- [ ] P3 launcher + semua UI dalam game (WebView2): muat turun data, tetapan, status server, loading, pilih kelas, chat, dialog. Langkah pertama: buktikan halaman lut atas game di CI.
+- [ ] P3 launcher + semua UI dalam game (WebView2): muat turun data, tetapan, status server, loading, pilih kelas, chat, dialog. Langkah pertama: buktikan halaman lut atas game di CI
+  (**siap 31 Dis 08:36**, `docs/KAJIAN_PC.md` bahagian 3). Demo gambar dihantar 31 Dis ~09:05, tunggu dia pilih.
   Mula P3 = satu set gambar demo untuk semua UI PC (launcher, radar + HUD + chat + TAB, tetapan grafik + kekunci), dia pilih sekali
 - [ ] P4 SA-MP cara PC: T, TAB, F1-F10, dialog + TextDraw + edit objek dengan tetikus, kekunci ditahan, voice tekan B, ALT-TAB, tutup tetingkap beritahu server
 - [ ] P5 rupa PC + tetapan (**baru**): radar kiri bawah, HUD, saiz chat, resolusi, tetingkap / skrin penuh, FPS lebih 90 (dengan semakan fizik), kelicinan tepi, tukar kekunci

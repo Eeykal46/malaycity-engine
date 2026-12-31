@@ -12,7 +12,8 @@ yang sama dengan Android (298 fail, 2.04 GB).
 | `cpp/mc_pc_system.c` | masa, tidur tepat, rand 31 bit, nama PC / GPU / memori untuk log, fail dalam `assets/`, pintasan "Sticky Keys" mati selagi game di depan |
 | `cpp/mc_pc_crash.c` | crash (`crash.txt` dengan nama fungsi), game beku (`*** FROZEN` dalam `log.txt`), bahagi dengan sifar macam ARM |
 | `cpp/mc_pc_game.cpp` | jambatan kecil ke kelas GTA yang nama simbolnya lain di Windows |
-| `cpp/mc_pc_ui.cpp` | lapisan UI: **P1 kosong** (event dicatat sahaja), P3 = WebView2 |
+| `cpp/mc_pc_ui.cpp` | lapisan UI: **P1 kosong** (event dicatat sahaja), P3 = sambungan ke `webview/` |
+| `webview/` | halaman web lutsinar tanpa tetingkap sendiri (WebView2). `web_layer` = halaman, tetikus, papan kekunci, jambatan `mcNative`; `web_picture` = gambarnya dilukis dalam frame game; `winrt_abi.h` = antara muka Windows yang tiada dalam header mingw. **Belum disambung ke malaycity.exe** (P3) |
 | `launcher/` | baris arahan, `malaycity.ini`, muat turun data (HTTPS WinHTTP, MD5, sambung semula, peraturan tekstur sama dengan Android) |
 | `include/mc_pc_posix.h` | fungsi POSIX yang Windows tiada atau buat lain; dipaksa masuk ke kod kita sahaja, bukan unit GTA |
 | `include/mc_pc_random.h` | `rand()` 31 bit; dipaksa masuk ke unit GTA |
@@ -50,7 +51,7 @@ CI: `.github/workflows/pc.yml`, artifact `MALAYCITY-pc` (folder di atas tanpa da
 llvm-mingw sendiri):
 ```sh
 git submodule update --init
-python3 tools/pc/get_deps.py deps_pc                 # llvm-mingw 20240619 (clang 18, UCRT) + ANGLE, SHA-256 dikunci
+python3 tools/pc/get_deps.py deps_pc                 # llvm-mingw 20240619 (clang 18, UCRT) + ANGLE + WebView2, SHA-256 dikunci
 cmake -S platform/pc -B build/pc -G Ninja -DCMAKE_TOOLCHAIN_FILE=$PWD/platform/pc/cmake/windows-x86.cmake -DMC_LLVM_MINGW=$PWD/deps_pc/llvm-mingw
 ninja -C build/pc malaycity
 python3 platform/pc/package.py build/pc deps_pc/angle <folder assets APK GTA> out/MALAYCITY
@@ -62,6 +63,7 @@ python3 platform/pc/package.py build/pc deps_pc/angle <folder assets APK GTA> ou
 | `tools/pc/crash_check.py` | 12 cara crash / beku / nilai ditolak, laporan mesti ada nama fungsi yang betul |
 | `tools/pc/download_check.py` | muat turun lawan server HTTP palsu yang sengaja rosak; alamat dan kata laluan server tak ditulis di mana-mana |
 | `tools/pc/lan_check.py` | server ujian di PC yang sama dijumpai |
+| `tools/pc/ui_check.py` + `ui_proof/`, workflow **"PC UI layer"** | `webview/` tanpa game: warna, klik, menaip, saiz, game sibuk, proses Edge mati, ALT+F4, tiada WebView2, laju |
 | `tools/pc/window_check.py` | exe sebenar tanpa data: tetingkap, ANGLE, bunyi, thread |
 | `tools/pc/drive.py`, workflow **"PC screens"** (tangan sahaja: muat turun data dari hosting) | main sebenar di Windows: menu, cerita baru, langkau cutscene, jalan, menu jeda, server open.mp + semua kekunci kawalan, seluruh skrin |
 | `tools/ci/pc_symbolize.py` | `crash.txt` / `log.txt` → fungsi + fail:baris |

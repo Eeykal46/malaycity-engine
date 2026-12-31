@@ -137,7 +137,9 @@ Skrip build, semak data, salin upstream.
 - `pc/`: app Windows (F6). `get_deps.py` = pengkompil llvm-mingw + ANGLE (versi dan SHA-256 dikunci), `make_gl_def.py` = senarai fungsi GL untuk pustaka import. Ujian, di Windows atau dengan Wine:
   `crash_check.py` + `crash_cases.c` (12 cara crash, beku, bahagi dengan sifar), `download_check.py` (hosting palsu yang rosak), `lan_check.py` + `lan_check.cpp` (server di PC yang sama),
   `window_check.py` (tetingkap + ANGLE + bunyi tanpa data). `drive.py` (workflow **"PC screens"**, tangan sahaja: muat turun data dari hosting) main game sebenar dengan papan kekunci dan tetikus;
-  bahagian `samp` tekan setiap kekunci kawalan dan semak apa yang server open.mp nampak (`source/samp/test/mc_keys.pwn`, arahan lewat RCON).
+  bahagian `samp` tekan setiap kekunci kawalan dan semak apa yang server open.mp nampak (`source/samp/test/mc_keys.pwn`, arahan lewat RCON); bahagian `scenes` = gambar 1920 x 1080 dengan
+  dan tanpa HUD, latar untuk demo. `ui_check.py` + `ui_proof/` (workflow **"PC UI layer"**): lapisan UI WebView2 tanpa game. `webview2_check.py`: fail WebView2 = fail asal Microsoft.
+- `demo/demo_pc.html` + `demo_pc.py`: demo P3 susun atur UI PC (4 pilihan) dan launcher mod PC dengan tab GRAPHICS + CONTROLS, atas gambar game sebenar dari `scenes`.
   `ci/pc_symbolize.py` = alamat dalam `crash.txt` / `log.txt` jadi fungsi + fail:baris.
   **Wine di ruang kerja Claude jalan** (dulu disangka rosak): `unset TMPDIR` dulu, sebab Wine 9 Ubuntu crash `free(): invalid pointer` kalau `TMPDIR` ditetapkan.
 - `test_server/`: server ujian Windows satu klik. `make_zip.sh <folder baru>` bina zip (open.mp + SampVoice Plus rasmi + skrip ujian), `START.bat` + `BACA_DULU.txt`

@@ -11,7 +11,7 @@ menu ESC, peta, tetapan, Edit HUD, suara, kad menyambung. Dibuka dalam WebView l
 |---|---|---|
 | iOS | `platform/ios/platform/MCUiOverlay.swift` (WKWebView) | S0: siap (kad menyambung) |
 | Android 32/64 | `platform/android/.../game/UiOverlay.java` (WebView) | siap ditulis (F5, 27 Dis) |
-| PC | WebView2 | belum (F6) |
+| PC | `platform/pc/webview` (WebView2) | halaman ni dah dibuka dan diklik di Windows (P3, 31 Dis); belum disambung ke game |
 
 Dalam bundle/APK, `mcui/` duduk sebelah `launcher/` (`assets/mcui`, `assets/launcher`): mcui guna fon
 `../launcher/media/fonts/share-tech-mono-latin-400-normal.woff2` dan `../launcher/media/logo.png`.

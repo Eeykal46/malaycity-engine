@@ -1,0 +1,159 @@
+<!doctype html>
+<!-- tools/demo/demo_pc.html: demo susun atur UI dalam game di PC (fasa P3), 1920 x 1080. Bukan UI sebenar: gambar untuk user pilih.
+     ?v=1..4 = pilihan, ?s=play | tab. Gaya (sudut potong, merah, Tektur, Share Tech Mono) sama dengan source/ui/mcui. Latar = gambar sebenar dari
+     client PC (tools/pc/drive.py, bahagian scenes), HUD dan radar GTA dipotong dari gambar yang sama. Dibuka oleh demo_pc.py. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>PC layouts</title>
+<style>
+@font-face{font-family:Tek;src:url(../../source/ui/mcui/f/tektur900y.ttf);font-weight:900}
+@font-face{font-family:Mono;src:url(../../source/ui/launcher/media/fonts/share-tech-mono-latin-400-normal.woff2)}
+@font-face{font-family:Int;src:url(../../source/ui/launcher/media/fonts/inter-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:Chat;src:url(../../source/ui/mcui/f/LiberationSans-Bold.ttf);font-weight:700}
+:root{--red:#FF2E4D;--dim:rgba(255,255,255,.45)}
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#000;color:#fff;font:600 18px Int,sans-serif}
+body>*{position:absolute}
+#bg{inset:0;background-size:cover}
+#veil{inset:0;background:rgba(5,2,4,.42)}
+.hudbit{background-repeat:no-repeat}
+/* sudut potong + garis 1.5px yang bersambung */
+.cut{--k:14px;--bd:rgba(255,46,77,.62);--fill:rgba(8,6,10,.86);--w:1.5px;isolation:isolate;
+  clip-path:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k))}
+.cut::before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;background:var(--bd);
+  clip-path:polygon(evenodd,var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k),var(--k) 0,
+    calc(var(--k) + .62px) var(--w),var(--w) calc(var(--k) + .62px),var(--w) calc(100% - var(--w)),calc(100% - var(--k) - .62px) calc(100% - var(--w)),
+    calc(100% - var(--w)) calc(100% - var(--k) - .62px),calc(100% - var(--w)) var(--w),calc(var(--k) + .62px) var(--w),var(--k) 0)}
+.cut::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--fill);backdrop-filter:blur(14px)}
+/* notis (pulau) */
+#isl{--k:12px;--bd:rgba(255,46,77,.75);--fill:#000;top:18px;left:50%;transform:translateX(-50%);height:46px;padding:0 24px 0 20px;display:flex;align-items:center;gap:14px;
+  font:17px Mono;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px rgba(255,46,77,.25),0 0 14px var(--red);flex:none}
+/* chat: teks SA-MP asal */
+.chat{display:flex;flex-direction:column;justify-content:flex-end}
+.chat p{font:700 19px/23px Chat,Arial,sans-serif;text-shadow:1.4px 0 #000,-1.4px 0 #000,0 1.4px #000,0 -1.4px #000,1px 1px #000,-1px -1px #000,1px -1px #000,-1px 1px #000;white-space:nowrap}
+.type{--k:10px;--bd:rgba(255,46,77,.9);--fill:rgba(6,4,8,.9);height:46px;display:flex;align-items:center;gap:12px;padding:0 16px;font:700 19px Chat,Arial,sans-serif;white-space:nowrap}
+.type b{font:900 17px Tek;color:var(--red);letter-spacing:.06em}
+.type i{width:2.5px;height:24px;background:var(--red);margin-left:-8px}
+.type s{margin-left:auto;text-decoration:none;font:15px Mono;color:var(--dim)}
+/* suapan bunuh */
+.kills{display:flex;flex-direction:column;gap:7px}
+.kills.right{align-items:flex-end}
+.kills div{height:34px;display:flex;align-items:center;gap:12px;padding:0 20px;font:17px Mono;background:linear-gradient(90deg,rgba(10,4,8,.92) 70%,rgba(70,10,24,.92));
+  clip-path:polygon(11px 0,100% 0,calc(100% - 11px) 100%,0 100%);position:relative;white-space:nowrap}
+.kills div::after{content:"";position:absolute;inset:0;background:var(--red);clip-path:polygon(calc(100% - 3px) 0,100% 0,calc(100% - 11px) 100%,calc(100% - 14px) 100%)}
+.kills u{text-decoration:none;font-size:13px;letter-spacing:.06em;border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:2px 6px;color:rgba(255,255,255,.8)}
+/* senarai pemain */
+.head{display:flex;align-items:center;gap:16px;padding:0 24px;height:72px;background:linear-gradient(90deg,rgba(255,46,77,.85),rgba(255,46,77,.12) 60%,transparent) left bottom/100% 1.5px no-repeat}
+.head h1{font:900 25px Tek;letter-spacing:.05em;white-space:nowrap}
+.head h1::before{content:"";display:inline-block;width:14px;height:22px;margin-right:14px;vertical-align:-2px;background:var(--red);clip-path:polygon(35% 0,100% 0,65% 100%,0 100%)}
+.on{font:16px Mono;letter-spacing:.12em;background:rgba(255,46,77,.24);padding:6px 14px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);white-space:nowrap}
+.find{--k:9px;--bd:rgba(255,255,255,.24);--fill:rgba(0,0,0,.5);margin-left:auto;position:relative;width:270px;height:42px;display:flex;align-items:center;gap:10px;padding:0 14px;color:rgba(255,255,255,.5);font-size:16px}
+.x{--k:9px;--bd:rgba(255,255,255,.26);--fill:rgba(255,255,255,.06);position:relative;width:42px;height:42px;flex:none;display:flex;align-items:center;justify-content:center}
+svg{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cols{display:grid;padding:16px 20px 0}
+.col{display:flex;flex-direction:column;gap:4px;padding:0 4px}
+.r{display:grid;align-items:center;height:34px;padding:0 14px;background:rgba(255,255,255,.045);font-size:17px;white-space:nowrap;overflow:hidden}
+.r.h{background:none;height:26px;font:14px Mono;letter-spacing:.14em;color:var(--dim)}
+.r.me{background:rgba(255,46,77,.2);box-shadow:inset 3.5px 0 0 var(--red),inset 0 0 0 1.5px rgba(255,46,77,.9)}
+.r span:nth-child(1){color:rgba(255,255,255,.55)}
+.r span:nth-child(n+3){text-align:right}
+.r span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+.r em{display:inline-block;width:9px;height:9px;transform:rotate(45deg);margin-left:9px;vertical-align:1px}
+.hint{font:15px Mono;letter-spacing:.1em;color:rgba(255,255,255,.6);display:flex;gap:22px;justify-content:flex-end;padding:14px 26px 0}
+.hint kbd{font:15px Mono;color:#fff;border:1px solid rgba(255,255,255,.35);padding:2px 8px;margin-right:8px;background:rgba(255,255,255,.08)}
+</style>
+<body>
+<div id="bg"></div>
+<script>
+const Q = new URLSearchParams(location.search), V = +Q.get('v') || 1, TAB = Q.get('s') === 'tab';
+const BG = Q.get('bg'), HUD = Q.get('hud');
+document.getElementById('bg').style.backgroundImage = `url(${BG})`;
+const add = (html, css) => { const d = document.createElement('div'); d.innerHTML = html; const e = d.firstElementChild; if (css) e.style.cssText += css; document.body.append(e); return e; };
+const C = {b: '#3BC8FF', g: '#5BE37D', p: '#FF7AC6', v: '#B69CFF', w: '#FFFFFF', c: '#7FE7E0'};
+const CHAT = [
+  '<span style="color:#A9C4E4">Welcome to MALAY CITY RP. Type </span><span style="color:#fff">/help</span><span style="color:#A9C4E4"> to see every command.</span>',
+  `<span style="color:${C.g}">Farid_Aiman</span>: jom lepak dekat Pershing Square`,
+  `<span style="color:${C.p}">Nurul_Izzah</span>: siapa ada repair kit? kereta aku rosak`,
+  '<span style="color:#5BE37D">Kajii has joined the server.</span>',
+  `<span style="color:${C.b}">Haikal_Zulkifli</span>: aku ada, tunggu kejap`,
+  `<span style="color:${C.p}">Nurul_Izzah</span>: ok tq, aku dekat bank`,
+  '<span style="color:#FF8A9A">You need to wait 5 seconds before using this command again.</span>',
+  `<span style="color:${C.v}">Dr_Psycho</span>: race malam ni pukul 9 dekat LS airport`,
+  `<span style="color:${C.g}">Farid_Aiman</span>: on`,
+  `<span style="color:${C.b}">Haikal_Zulkifli</span>: aku bawa Elegy`];
+const chat = (n, css, fade) => add(`<div class="chat">${CHAT.slice(-n).map((l, i) => `<p style="opacity:${fade ? Math.min(1, .5 + i * .12) : 1}">${l}</p>`).join('')}</div>`, css);
+const type = (css) => add('<div class="type cut"><b>SAY</b><span>otw sekarang, 2 minit</span><i></i><s>22/128</s></div>', css);
+const kills = (cls, css) => add(`<div class="kills ${cls}">
+  <div><span style="color:${C.b}">Haikal_Zulkifli</span><u>M4</u><span>Dr_Psycho</span></div>
+  <div><span style="color:${C.p}">megalove</span><u>DEAGLE</u><span>Kajii</span></div>
+  <div><span style="color:${C.g}">Farid_Aiman</span><u>FALL</u><span>Ali_Bakar</span></div></div>`, css);
+const island = (text) => add(`<div id="isl" class="cut"><div class="dot"></div>${text}</div>`);
+// HUD GTA (senjata, duit, nyawa) dan radar: dipotong dari gambar sebenar
+add('<div class="hudbit"></div>', `right:0;top:0;width:430px;height:300px;background-image:url(${HUD});background-position:-1490px 0`);
+const radar = () => add('<div class="hudbit"></div>', `left:34px;top:786px;width:248px;height:265px;background-size:100%;background-image:url(${Q.get('radar')})`);
+
+const FIRST = 'Haikal Farid Nurul Amir Danish Aiman Syafiq Irfan Hakim Zul Adam Faiz Iman Rayyan Qistina Alya Mira Sofea Izzat Azlan Hafiz Luqman Naim Khai Wan'.split(' ');
+const LAST = 'Zulkifli Aiman Izzah Hakimi Rahman Ismail Roslan Kamal'.split(' ');
+const people = n => Array.from({length: n}, (_, i) => ({id: i, n: i === 7 ? 'Ali_Bakar' : FIRST[(i * 7) % 25] + '_' + LAST[(i * 3 + (i >> 3)) % 8], s: (i * 137) % 990 + 3, p: 18 + (i * 29) % 95,
+  c: Object.values(C)[(i * 5) % 6], me: i === 7}));
+const row = (p, g, score = true) => `<div class="r ${p.me ? 'me' : ''}" style="grid-template-columns:${g}"><span>${p.id}</span><span style="color:${p.c}">${p.n}</span>${score ? `<span>${p.s}</span>` : ''}<span>${p.p}<em style="background:${p.p < 90 ? '#30D158' : '#FF2E4D'}"></em></span></div>`;
+const titles = (g, score = true) => `<div class="r h" style="grid-template-columns:${g}"><span>ID</span><span>NAME</span>${score ? '<span>SCORE</span>' : ''}<span>PING</span></div>`;
+const FIND = '<div class="find cut"><svg width="19" height="19" viewBox="0 0 24 24" style="stroke:#FF2E4D"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search name / ID</div>';
+const X = '<div class="x cut"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>';
+const HINT = '<div class="hint"><span><kbd>WHEEL</kbd>SCROLL</span><span><kbd>TAB</kbd>CLOSE</span></div>';
+const veil = () => { const v = add('<div id="veil"></div>'); return v; };
+
+if (V === 1) {        // KLASIK SA-MP
+  radar();
+  if (!TAB) { chat(10, 'left:42px;top:30px;height:230px'); type('left:36px;top:272px;width:760px'); kills('right', 'right:40px;top:330px'); island('Connected · MALAY CITY RP'); }
+  else {
+    veil();
+    const P = people(20), g = '70px 1fr 120px 120px';
+    add(`<div class="cut" style="left:430px;top:100px;width:1060px;height:880px"><div class="head"><h1>MALAY CITY RP</h1><span class="on">128 ONLINE</span>${FIND}${X}</div>
+      <div class="cols"><div class="col">${titles(g)}${P.map(p => row(p, g)).join('')}</div></div></div>`);
+  }
+} else if (V === 2) { // CHAT BAWAH
+  radar();
+  if (!TAB) {
+    add('<div></div>', 'left:0;bottom:0;width:1180px;height:360px;background:radial-gradient(ellipse at 30% 100%,rgba(0,0,0,.72),transparent 70%)');
+    document.body.append(document.querySelectorAll('.hudbit')[1]);
+    chat(9, 'left:350px;top:776px;height:207px'); type('left:344px;top:998px;width:760px'); kills('', 'left:40px;top:34px'); island('Connected · MALAY CITY RP');
+  } else {
+    const P = people(22), g = '62px 1fr 92px 96px';
+    add('<div></div>', 'right:0;top:0;width:900px;height:1080px;background:linear-gradient(270deg,rgba(0,0,0,.6),transparent)');
+    add(`<div class="cut" style="--k:20px;right:28px;top:28px;width:660px;height:1024px"><div class="head"><h1>MALAY CITY RP</h1><span class="on">128 ONLINE</span><span style="flex:1"></span>${X}</div>
+      <div style="padding:14px 24px 0">${FIND.replace('find cut"', 'find cut" style="width:100%;margin:0"')}</div>
+      <div class="cols" style="padding-top:10px"><div class="col">${titles(g)}${P.map(p => row(p, g)).join('')}</div></div></div>`);
+    chat(9, 'left:350px;top:836px;height:207px');
+    document.body.append(document.querySelectorAll('.hudbit')[1]);
+  }
+} else if (V === 3) { // PAPAN PENUH
+  radar();
+  if (!TAB) {
+    add('<div class="cut" style="--k:16px;--fill:rgba(8,6,10,.62);left:30px;top:24px;width:800px;height:326px"></div>');
+    chat(10, 'left:54px;top:40px;height:230px'); type('--k:9px;left:46px;top:290px;width:768px'); kills('right', 'right:40px;top:330px'); island('Connected · MALAY CITY RP');
+    document.getElementById('isl').style.left = '1120px';
+  } else {
+    veil();
+    const P = people(100), g = '48px 1fr 62px 74px';
+    add(`<div class="cut" style="--k:22px;left:60px;top:54px;width:1800px;height:972px"><div class="head"><h1>MALAY CITY RP</h1><span class="on">128 ONLINE</span>${FIND}${X}</div>
+      <div class="cols" style="grid-template-columns:repeat(4,1fr);gap:0 14px">${[0, 1, 2, 3].map(k => `<div class="col" style="gap:3px">${titles(g).replace('SCORE', 'SCR')}${P.slice(k * 25, k * 25 + 25).map(p => row(p, g)).join('')}</div>`).join('')}</div></div>`);
+    document.head.insertAdjacentHTML('beforeend', '<style>.r{height:30px;font-size:16px;padding:0 10px}</style>');
+  }
+} else {              // BERSIH
+  radar();
+  if (!TAB) {
+    chat(6, 'left:42px;top:560px;height:138px', true);
+    add('<div class="type cut"><b>SAY</b><span>otw sekarang, 2 minit</span><i></i><s>22/128</s></div>', '--k:12px;left:50%;transform:translateX(-50%);bottom:40px;width:960px;height:54px');
+    kills('right', 'right:40px;bottom:44px'); island('Connected · MALAY CITY RP');
+  } else {
+    const P = people(32), g = '56px 1fr 90px 96px';
+    add('<div></div>', 'inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent 75%)');
+    add(`<div class="cut" style="--k:22px;--fill:rgba(4,2,5,.93);left:350px;top:18px;width:1220px;height:740px"><div class="head"><h1>MALAY CITY RP</h1><span class="on">128 ONLINE</span>${FIND}${X}</div>
+      <div class="cols" style="grid-template-columns:1fr 1fr;gap:0 18px">${[0, 1].map(k => `<div class="col">${titles(g)}${P.slice(k * 16, k * 16 + 16).map(p => row(p, g)).join('')}</div>`).join('')}</div></div>`);
+  }
+}
+</script>
+</body>
+</html>
