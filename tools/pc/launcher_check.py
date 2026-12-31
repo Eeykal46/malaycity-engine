@@ -171,16 +171,16 @@ def first_time(hosting, server, data):
     page = launcher.line("UI: the page is ready|UI: still no page|UI: Microsoft Edge", 60)
     say(str(page))
     check(page and "ready" in page, "PLAY opens the game, with its page")
-    check(launcher.becomes_game(), "the game window is there")
-    launcher.picture("8_game_window", 900)
+    time.sleep(1)
     log = launcher.log()
-    check(re.search(r"PLAY: name Haikal_Pc, SA-MP ON, 1280x720", log), "with the chosen name, window and SA-MP", str(re.findall(r"PLAY: .*", log)))
+    check(re.search(r"PLAY: name Haikal_Pc, SA-MP ON, 1280x720", log), "with the chosen name and SA-MP", str(re.findall(r"PLAY: .*", log)))
+    check(re.search(r"SDL GL window: .*, in a window", log) and "screen 1280x720 pixels" in log, "in a window of the chosen size", str(re.findall(r"(?:SDL GL window|screen ).*", log)))
     check("*** SLOW" not in log, "nothing took long on the way")
-    launcher.kind, launcher.window = "MALAYCITY launcher", None
+    launcher.window = None
     check(not launcher.find_window(), "and the launcher window is gone")
     launcher.stop()
     check("page error" not in log and "is not known" not in log, "no errors in the page", str(re.findall(r".*page error.*|.*is not known.*", log)[:5]))
-    launcher.show_log("first start")  # hujungnya crash: GTA tak tahan data yang tiada (models/coll/peds.col)
+    launcher.show_log("first start")  # hujungnya crash sebaik halaman siap: GTA tak tahan data yang tiada (models/coll/peds.col)
 
 
 def without_internet(hosting, data):

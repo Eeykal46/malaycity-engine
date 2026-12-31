@@ -122,9 +122,13 @@ def opening():
     for ways in ("", "wait", "swap", "top", "pads", "audio", "swap wait", "swap top wait", "pads audio swap top wait"):
         begin = time.time()
         p = Proof(UI, "mcui/index.html?pc=1", (800, 450), browser, like_game=ways)
-        ready = p.answer(r"READY", 40)
-        check(ready and time.time() - begin < 12, f"the page opens quickly ({ways or 'plain'}: {time.time() - begin:.1f} s)")
+        ready = p.answer(r"READY", 60)
+        taken = time.time() - begin
         p.end()
+        if not ways:  # WebView2 kali pertama di mesin yang baru dibuka: Windows baca + imbas ~250 MB; dalam game launcher dah lalui ni
+            check(ready, f"the page opens on a fresh machine ({taken:.1f} s)")
+        else:
+            check(ready and taken < 5, f"the page opens quickly ({ways}: {taken:.1f} s)")
 
 
 def page_layer():

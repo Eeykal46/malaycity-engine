@@ -634,10 +634,10 @@ nampak di PC (tiada `my hydraulics: analog keys` = butang hidraulik tak dibaca, 
 
 ### CI
 
-MC_Walker (bot) dalam Savanna + 1087 ikut mesej `walker: ...`: `carkeys:2:0.3` (hon), `carkeys:2048:1.5` (roda
-depan), `carkeys:8192:1.5` (roda kiri), `carkeys:2:0.3` (hon). Test_D nampak `hydraulics of MC_Walker ... up / down`
+MC_Walker (bot) dalam Savanna + 1087 ikut mesej `walker: ...`: `carkeys:2:0.8` (hon), `carkeys:2048:1.5` (roda
+depan), `carkeys:8192:1.5` (roda kiri), `carkeys:2:0.8` (hon). Test_D nampak `hydraulics of MC_Walker ... up / down`
 dua kali, `wheels front`, `wheels left` + game palsu `remote_hydraulics` (togol + kayu); lepas tu Test_D pandu Savanna
-sendiri (`carkeys:2:0.3`, `carkeys:4096:1.2`) dan MC_Walker nampak `up / down` + `wheels back`. Server baca
+sendiri (`carkeys:2:0.8`, `carkeys:4096:1.2`) dan MC_Walker nampak `up / down` + `wheels back`. Server baca
 KEY_CROUCH / KEY_ANALOG_* kedua-dua pemandu (tepat). Hidraulik GTA sebenar (`hydraulics_gta.cpp`) = jambatan iOS
 (dibina CI iOS), disahkan masa uji akhir.
 
