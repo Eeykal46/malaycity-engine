@@ -3272,3 +3272,4 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Yang tak bergantung pada pilihan tu dah dibina: nombor F5 dalam teras (net_stats.cpp), suis + volume voice dalam sa-mp.cfg (semua platform), senarai + ujian mikrofon dalam launcher PC.
 - Voice Chat OFF: server tetap nampak plugin SampVoice (server yang wajibkan plugin tak halau), tapi tak dengar sesiapa, tiada butang TALK, mikrofon tak dibuka. Diuji dengan open.mp + SampVoice Plus sebenar.
 - Paket hilang (F5) dikira ikut 10 saat yang lepas, bukan sejak masuk server macam RakNet: angka sejak masuk tak bergerak bila talian tiba-tiba teruk.
+- CI f22cfd4: semua hijau (PC, Android, iOS, SA-MP test 9 kumpulan, GTA code, Layout, PAWN, PC UI layer di Windows 2022 + 2025). Build: PC 26, Android 46, iOS 225. Belum diberi kepada dia.

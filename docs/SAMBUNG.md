@@ -14,7 +14,7 @@
 - Siap: `` ` `` / F6 chat (teks yang belum dihantar kekal), F4, F7, F8 gambar, F9, F10, PAGE UP / DOWN dengan kotak tertutup, pilih kelas dengan anak panah + SHIFT, menu server dengan papan kekunci (gamepad juga di semua
   platform), TextDraw + pilih / edit objek dengan tetikus (SPACE = kamera), klik kanan di peta menu jeda, voice tahan kekunci yang skrip daftar, ALT+TAB melepaskan semua, X memberitahu server. Kod: `source/samp/core/hotkeys.cpp`,
   `platform/pc/cpp/mc_pc_ui.cpp` + `mc_pc_picture.cpp` (game memegang papan kekunci), `source/ui/mcui/pc.js` (panel terbuka). Senarai kekunci: `source/controls/README.md`.
-- **F1 siap (31 Dis 17:00):** senarai kekunci dalam kotak dialog sedia ada ("SA-MP Keys"), halaman sahaja, server tak diberitahu. Baris kekunci bercakap keluar bila server mendaftarkannya. Kod `source/ui/mcui/pc.js` `help()`.
+- **F1 siap (31 Dis 17:00, lulus di Windows Server 2022 dan 2025, run 52936555167):** senarai kekunci dalam kotak dialog sedia ada ("SA-MP Keys"), halaman sahaja, server tak diberitahu. Baris kekunci bercakap keluar bila server mendaftarkannya. Kod `source/ui/mcui/pc.js` `help()`.
 - **Dua lagi tunggu dia pilih rupa. Demo dihantar 31 Dis ~16:40** (`python3 -B tools/demo/demo_pc_stats.py <folder gambar game> <folder keluar>`). Kata dia 16:28: "f1 ok , f11 buat lain aku nak letak di setting luar kat launcher ,
   f5 cuba bagi demo lain sytle lain".
   - **F5 (ditahan) = statistik:** gaya **3** jalur atas, **4** meter macam motor, **5** graf hidup, **6** papan tengah (1 dan 2 demo lama tak dipilih). Nombornya **dah siap** dalam teras: `source/samp/core/net_stats.cpp`, mcui "stats" dua kali sesaat
@@ -31,8 +31,8 @@
 
 - Baca: `docs/KAJIAN_PC.md`, `docs/PELAN_FASA.md` F6, `source/controls/README.md` (kawalan PC), `platform/pc/README.md` (susunan, cara bina, senarai ujian), `source/samp/test/PC_PANDUAN.md` (langkah P1 - P3;
   panduan akhir ditulis masa P7).
-- App: commit `535b769`: run PC 52927902548 (build 25), artifact `MALAYCITY-pc` 18315075204 (17 MB, tanpa data), simbol 18313473727. Belum diberi kepada dia: beri pautan hanya bila dia minta.
-- **Build telefon terbaru (31 Dis 16:15, butang penumpang + semua beza R5 + J57-J59):** Android run 52927902559 (**build 45**, `MALAYCITY-android.apk` 18314092631), iOS run 52927902647 (**build 224**, artifact 18314134969, dSYM 18315545034).
+- App: commit `f22cfd4` (semua CI hijau): run PC 52936555179 (build 26), artifact `MALAYCITY-pc` 18317717040 (17 MB, tanpa data), simbol 18316614034. Belum diberi kepada dia: beri pautan hanya bila dia minta.
+- **Build telefon terbaru (31 Dis 17:20, butang penumpang + semua beza R5 + J57-J59):** Android run 52936555215 (**build 46**, `MALAYCITY-android.apk` 18318605400), iOS run 52936555288 (**build 225**, artifact 18317843431, dSYM 18317858387).
   Pautan hanya bila dia minta. Apa nak cuba: `source/samp/test/UJIAN_AKHIR.md` "Pusingan 6".
 - **Ujian PC yang murah dahulu, yang mahal di hujung:** Chrome (`tools/demo/check_pc.py`, `tools/layout_check`) dan Linux (`tools/gta_harness` `pc_controls_check`) di sini; "PC UI layer" (halaman + papan kekunci di Windows
   sebenar, tanpa data game) dan "PC" (launcher, muat turun palsu) jalan sendiri setiap push; "PC screens" (game penuh, tangan) muat turun 0.9 GB dari hosting dia setiap kali: sekali bila semuanya dah hijau.
