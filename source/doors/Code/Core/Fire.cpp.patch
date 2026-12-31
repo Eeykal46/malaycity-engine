@@ -8,7 +8,15 @@
          TIDYREF(pNewFire->m_pEntityOnFire, &pNewFire->m_pEntityOnFire);
          pNewFire->m_pEntityOnFire = pBurningEntity;
          REGREF(pBurningEntity, &pNewFire->m_pEntityOnFire);
-@@ -555,6 +556,7 @@
+@@ -542,6 +543,7 @@
+         }
+     }
+ 
++    if (!mc_samp_extra_frame60())
+     if ((CGeneral::GetRandomNumber() & 31) == 0)
+     {
+         CVehiclePool &VehPool = CPools::GetVehiclePool();
+@@ -555,6 +557,7 @@
              {
                  if ((pVehicle->GetPosition() - m_vLocation).Magnitude() < 2.0f)
                  {
@@ -16,3 +24,19 @@
                      if (pVehicle->GetVehicleType() == VEHICLE_TYPE_BMX)
                      {
                          FindPlayerPed(-1)->DoStuffToGoOnFire();
+@@ -584,6 +587,7 @@
+         }
+     }
+ 
++    if (!mc_samp_extra_frame60())
+     if (m_nNumGenerationsAllowed > 0 && (CGeneral::GetRandomNumber() & 127) == 0)
+     {
+         int32 numFiresActive = 0;
+@@ -607,6 +611,7 @@
+         }
+     }
+ 
++    if (!mc_samp_extra_frame60())
+     if (m_Strength <= 2.0f && m_nNumGenerationsAllowed && (CGeneral::GetRandomNumber() & 15) == 0)
+     {
+         Int32 RandomFire = CGeneral::GetRandomNumberInRange(0, MAX_FIRES);

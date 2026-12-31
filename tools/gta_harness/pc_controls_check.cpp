@@ -7,11 +7,14 @@
 
 #define protected public
 #define private public
+#define HARNESS_REAL_EXPLOSIONS
 #include "tools/gta_harness/vehicles.h"
 #include "tools/gta_harness/real_data.h"
 
+#include "Code/Core/Fire.h"
 #include "Code/Objects/BreakObject.h"
 #include "Code/Renderer/glass.h"
+#include "Code/Weapons/ProjectileInfo.h"
 #include "source/doors/mc_doors.h"
 #include "tools/gta_harness/weapons.h"
 
@@ -270,6 +273,10 @@ RpAtomic *CVehicle::CreateUpgradeAtomic(CBaseModelInfo *, const UpgradePosnDesc 
 RwBool CCustomBuildingRenderer::IsCBPCPipelineAttached(RpAtomic *)
 {
     return FALSE;
+}
+bool8 SurfaceInfos_c::CanClimb(uint32)  // data/surfinfo.dat tiada
+{
+    return true;
 }
 static bool Sea;  // laut di x < 0, aras 0
 bool CWaterLevel::GetWaterLevelNoWaves(float x, float, float, float *level, float *big, float *small)
@@ -1785,11 +1792,12 @@ struct Value
     std::string first;  // nama
     float second;       // nilai
     float allowed;      // beza yang dibenarkan daripada 60 FPS
+    bool from60;        // 30 FPS tak dibanding: di situ GTA asal dibiarkan (lebih lembut kepada pemain)
 };
 static std::vector<Value> Measured;
-static void measure(const char *what, float value, float allowed = 0.08f)
+static void measure(const char *what, float value, float allowed = 0.08f, bool from60 = false)
 {
-    Measured.push_back(Value{what, value, allowed});
+    Measured.push_back(Value{what, value, allowed, from60});
 }
 static float flat_speed()
 {
@@ -1843,6 +1851,18 @@ static void measure_ped()
     measure("20 m fall, health left", Own->m_nHealth);
     Own->m_nHealth = 100.0f;
     seconds(4.0f);
+
+    // jatuh dari bangunan selepas ditembak di tepinya: GTA berhenti kalau dia "tersangkut" (laju kecil selama beberapa frame)
+    Own->Teleport(CVector(1044.3f, 1003.7f, 41.0f), false);
+    Own->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.0f);
+    CTaskSimpleInAir *fall = new CTaskSimpleInAir(false, true, false);
+    float over = 0.0f;
+    for (bool done = false; over < 5.0f && !done; over += FrameMs / 1000.0f)
+        done = fall->ProcessPed(Own), frame();
+    measure("falling to death from 20 m, m fallen when it is over", 41.0f - Own->GetPosition().z);
+    delete fall;
+    Own->m_nHealth = 100.0f;
+    seconds(4.0f);
 }
 static void measure_guns()
 {
@@ -1850,7 +1870,7 @@ static void measure_guns()
     {
         uint8_t id;
         const char *name;
-    } guns[] = {{24, "Deagle"}, {28, "Uzi"}, {31, "M4"}, {38, "Minigun"}, {25, "Shotgun"}};
+    } guns[] = {{24, "Deagle"}, {28, "Uzi"}, {31, "M4"}, {38, "Minigun"}, {25, "Shotgun"}};  // flamethrower perlukan fail FX; gelungnya sama dengan minigun
     for (const auto &g : guns)
     {
         give(g.id, 5000);
@@ -1994,10 +2014,9 @@ static void measure_fall(int model, const char *name)
 static void measure_fire()
 {
     board(MODEL_INFERNUS);
-    Explosions = 0;
     Car->m_nHealth = 200.0f;
     float t = 0.0f;
-    for (; t < 20.0f && !Explosions; t += FrameMs / 1000.0f)
+    for (; t < 20.0f && Car->GetStatus() != STATUS_WRECKED; t += FrameMs / 1000.0f)
         frame();
     measure("burning car, s until it explodes", t);
     Own->m_nHealth = 100.0f;
@@ -2048,6 +2067,129 @@ static void measure_small()  // kiraan setiap frame dalam GTA: enjin rosak, kaca
         frame(), drops += !mc_samp_extra_frame();
     measure("rain, times drops are added in 3 s", drops);
 }
+static void measure_harm()  // yang mengambil nyawa atau kenderaan pemain
+{
+    board(MODEL_INFERNUS);
+    seconds(0.5f);
+    CMatrix &m = (CMatrix &)Car->GetMatrix();
+    const CVector at = Car->GetPosition();
+    float t = 0.0f;
+    for (; t < 12.0f && Car->m_nHealth > 249.5f; t += FrameMs / 1000.0f)
+    {
+        m.SetRotateY(3.14159f);  // kotak ujian bergolek balik sendiri: tahan di atas bumbungnya
+        m.GetTranslate() = at + CVector(0.0f, 0.0f, 0.3f);
+        Car->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.0f), Car->m_vecTurnSpeed = CVector(0.0f, 0.0f, 0.0f);
+        frame();
+    }
+    measure("car on its roof, s until it burns", t, 0.3f, true);  // diperiksa setiap 32 frame: 1.5 s + 0 - 0.5 s
+    leave();
+    Own->m_nHealth = 100.0f;
+
+    board(MODEL_INFERNUS);
+    seconds(0.5f);
+    CMatrix &side = (CMatrix &)Car->GetMatrix();
+    const CVector here = Car->GetPosition();
+    side.SetRotateY(1.25f);
+    side.GetTranslate() = here + CVector(0.0f, 0.0f, 0.55f);
+    for (t = 0.0f; t < 6.0f && Car->GetMatrix().GetUp().z < 0.95f; t += FrameMs / 1000.0f)
+        frame();
+    measure("car on its side, s until it is on its wheels", t, 0.08f, true);
+    leave();
+
+    Sea = true;
+    Own->Teleport(CVector(-996.0f, -1000.0f, 0.5f), false);
+    frames(5);
+    CVehicle *v = spawn(NextId++, MODEL_INFERNUS, -1000.0f, -1000.0f, 0.5f);
+    for (t = 0.0f; t < 60.0f && v->GetPosition().z > -3.0f; t += FrameMs / 1000.0f)
+        frame(), Own->m_nHealth = 100.0f;
+    measure("car in the sea, s until it is 3 m under", t, 0.08f, true);
+    game::vehicle_destroy(game::vehicle_id_of(v));
+    Sea = false;
+    Own->Teleport(CVector(1044.3f, 1043.7f, 21.0f), false);
+    seconds(1.0f);
+
+    // gas pemedih mata: 10% setiap frame. Nyawa hilang dalam 15 s, purata 12 kaleng
+    float gas = 0.0f;
+    for (int n = 0; n < 12; ++n)
+    {
+        Own->Teleport(CVector(1044.3f, 1003.7f, 21.0f), false);
+        seconds(0.3f);
+        Own->m_nHealth = 100.0f;
+        CProjectileInfo::AddProjectile(Own, WEAPONTYPE_TEARGAS, Own->GetPosition() + CVector(0.0f, 1.5f, -0.5f), 0.0f, NULL, NULL);
+        seconds(15.0f);
+        gas += 100.0f - Own->m_nHealth;
+        CProjectileInfo::RemoveAllProjectiles();
+        seconds(0.5f);
+    }
+    Own->m_nHealth = 100.0f;
+    measure("tear gas, health lost in 15 s", gas / 12.0f, 0.25f, true);  // rawak
+
+    // api 1.5 m dari kereta kosong: 1 dalam 32 setiap frame. Masa sampai kereta terbakar, purata 40 kali
+    float caught = 0.0f;
+    for (int n = 0; n < 40; ++n)
+    {
+        CVehicle *near_fire = spawn(NextId++, MODEL_INFERNUS, 1034.3f, 1003.7f, 21.0f);
+        frames(3);
+        gFireManager.StartFire(near_fire->GetPosition() + CVector(1.5f, 0.0f, -0.4f), 0.8f, false, NULL, 20000, 0, true);
+        float s = 0.0f;
+        for (; s < 10.0f && !near_fire->m_pFire; s += FrameMs / 1000.0f)
+            frame(), gFireManager.Update();
+        caught += s;
+        gFireManager.ExtinguishPoint(near_fire->GetPosition(), 20.0f);
+        game::vehicle_destroy(game::vehicle_id_of(near_fire));
+        frames(3);
+    }
+    measure("a car beside a fire, s until it burns", caught / 40.0f, 0.35f, true);  // rawak
+
+    // molotov membakar selama 3 s: GTA mengira frame letupan dalam satu bait
+    CExplosion::AddExplosion(NULL, NULL, EXP_TYPE_MOLOTOV, CVector(1010.0f, 1010.0f, 20.5f), 0, false, 0.0f, true);
+    for (t = 0.0f; t < 8.0f && CExplosion::TestForExplosionInArea(EXP_TYPE_MOLOTOV, 1000.0f, 1020.0f, 1000.0f, 1020.0f, 10.0f, 30.0f); t += FrameMs / 1000.0f)
+        frame();  // CWorld::Process sudah memanggil CExplosion::Update
+    CExplosion::ClearAllExplosions();
+    gFireManager.ExtinguishPoint(CVector(1010.0f, 1010.0f, 20.5f), 50.0f);
+    Own->m_nHealth = 100.0f;
+    measure("a molotov burns, s", t);
+
+    // memanjat macam pemain: W ke dinding, SHIFT ditahan sampai berdiri di atas. Dinding 1.6 - 2.6 m, 5 jarak
+    float lost = 0.0f, worst = 0.0f, worst_wall = 0.0f;
+    int climbed = 0, up = 0;
+    for (float h = 1.6f; h < 2.65f; h += 0.1f)
+        for (float from = 1.0f; from < 2.05f; from += 0.25f)
+        {
+            CBuilding *wall = new CBuilding();
+            wall->SetModelIndexNoCreate(3001);
+            wall->SetPosition(CVector(1044.3f, 970.0f, 20.0f + h - 0.5f));  // kotak 20 x 20 x 1 m, tepinya di y = 960
+            CWorld::Add(wall);
+            Own->Teleport(CVector(1044.3f, 960.0f - from, 21.0f), false);
+            Own->SetHeading(0.0f), Own->m_fDesiredHeading = 0.0f;
+            seconds(0.4f);
+            Own->m_nHealth = 100.0f;
+            key(SDL_SCANCODE_W, true), seconds(0.2f), key(SDL_SCANCODE_LSHIFT, true);
+            bool climb = false;
+            for (float s = 0.0f; s < 4.5f; s += FrameMs / 1000.0f)
+            {
+                frame();
+                climb |= Own->GetPedIntelligence()->GetTaskClimb() != NULL;
+                if (climb && Own->GetPosition().z > 20.0f + h + 0.7f)
+                    key(SDL_SCANCODE_W, false);
+            }
+            key(SDL_SCANCODE_LSHIFT, false), key(SDL_SCANCODE_W, false);
+            seconds(0.5f);
+            climbed += climb;
+            up += climb && Own->GetPosition().z > 20.0f + h + 0.7f;
+            const float hurt = 100.0f - Own->m_nHealth;
+            lost += hurt;
+            if (hurt > worst)
+                worst = hurt, worst_wall = h;
+            Own->Teleport(CVector(1044.3f, 950.0f, 21.0f), false);
+            CWorld::Remove(wall);
+            delete wall;
+            seconds(0.3f);
+        }
+    Own->m_nHealth = 100.0f;
+    measure("walls climbed, of 55", up);
+    check(climbed == 55 && lost < 0.5f, "%.0f FPS: climbing costs no health (%d walls, %.1f lost, the worst %.1f at %.1f m)", 1000.0f / FrameMs, climbed, lost, worst, worst_wall);
+}
 static void frame_rates()
 {
     printf("---- the same things at 30, 60, 90 and 120 frames a second (%s)\n", RealData ? "real handling.cfg" : "handling numbers of the test");
@@ -2071,6 +2213,7 @@ static void frame_rates()
         measure_fall(MODEL_BMX, "bicycle");
         measure_fire();
         measure_small();
+        measure_harm();
         all.push_back(Measured);
     }
     FrameMs = 16.0f;
@@ -2082,7 +2225,8 @@ static void frame_rates()
         {
             // 30 FPS: setiap tembakan tunggu frame seterusnya (33 ms), jadi boleh kurang, tak boleh lebih
             const bool waits = &one == &all[0] && one[i].first.find("shots") != std::string::npos && one[i].second < usual;
-            same = same && (waits || std::fabs(one[i].second - usual) <= one[i].allowed * std::fabs(usual));
+            const bool skipped = &one == &all[0] && one[i].from60;
+            same = same && (waits || skipped || std::fabs(one[i].second - usual) <= one[i].allowed * std::fabs(usual));
         }
         check(same, "%s: %.2f, %.2f, %.2f, %.2f", all[0][i].first.c_str(), all[0][i].second, usual, all[2][i].second, all[3][i].second);
     }

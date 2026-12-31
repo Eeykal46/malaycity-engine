@@ -500,6 +500,18 @@ Lukisan, 31 Dis 2026 (semua platform):
 | 191 | `Code/Objects/BreakObject.cpp` | `BreakObject_c::Update` | `m_groups[j].m_timer += mc_samp_extra_frame();` dan `m_age -= mc_samp_extra_frame();` | Umur serpihan barang pecah dikira dalam frame |
 | 192 | `Code/Renderer/weather.cpp` | `CWeather::AddSandStormParticles`, `CWeather::AddRain` (2 tempat) | `if (mc_samp_extra_frame()) return;`, `break;`, `if (!mc_samp_extra_frame())` | Titik hujan, kabus dan ribut pasir ditambah setiap frame: 4 kali lebat pada 120 FPS, dan lebih berat |
 | 193 | `Code/Vehicles/Bike.cpp`, `Code/Vehicles/Automobile.cpp` | `ProcessControl`, dalam syarat "laju bawah 0.005 = berhenti" | `!mc_samp_extra_frame() &&` | Minyak dilepas: GTA menghentikan kenderaan yang hampir diam setiap frame. Graviti satu frame pada 90 dan 120 FPS kurang daripada 0.005, jadi motor yang diletak di udara terapung selama-lamanya |
+| 194 | `Code/Task/TaskJumpFall.cpp` (fail sama dengan pintu lain) | `CTaskSimpleInAir::ProcessPed`, jatuh sampai mati | `m_iNumStuckFrames -= mc_samp_extra_frame();` | GTA kira ped tersangkut selepas 10 frame yang perlahan: pada 90 dan 120 FPS jatuhan tamat di udara selepas 10 - 16 cm |
+
+Lebih laju daripada 60 FPS sahaja (60 dan ke bawah = GTA asal, hampir dengan SA-MP PC yang lalainya 50): peraturan yang mengambil nyawa atau kenderaan. 90 dan 120 FPS jadi sama macam 60.
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 195 | `Code/Core/player.cpp` | `CPlayerInfo::Process` | `if (mc_samp_upside_down_long(...))` | Kereta terbalik diperiksa setiap 32 frame: terbakar selepas 0.9 s pada 120 FPS |
+| 196 | `Code/Vehicles/Automobile.cpp`, `Code/Vehicles/boat.cpp` | `ProcessBuoyancy`, `CBoat::ProcessControl` | `if (!mc_samp_extra_frame60())` | Kereta (dan bangkai bot) dalam air hilang daya apung setiap frame: tenggelam 6 s, bukan 10 |
+| 197 | `Code/Vehicles/Automobile.cpp` | `CAutomobile::ProcessSuspension`, kereta terbaring di sisi | `fRollForce *= mc_samp_fps60();` | Tolakan balik ke atas roda setiap frame |
+| 198 | `Code/Weapons/ProjectileInfo.cpp` | `CProjectileInfo::Update`, gas pemedih mata | `if (!mc_samp_extra_frame60())` | 10% setiap frame: nyawa hilang dua kali cepat pada 120 |
+| 199 | `Code/Core/Fire.cpp` | `CFire::ProcessFire` (3 tempat) | `if (!mc_samp_extra_frame60())` | Api menyambar kereta (1 dalam 32) dan merebak (1 dalam 128) setiap frame |
+| 200 | `Code/Weapons/Explosion.cpp` | `CExplosion::Update` | `if (mc_samp_on() && pExplosion->m_cExplosionActive == 255) pExplosion->m_cExplosionActive = 254;` | Umur letupan dikira dalam satu bait frame: selepas 255 ia jadi 0 dan molotov padam selepas 2.1 s pada 120 FPS, bukan 3 |
 
 Kawalan PC, 31 Dis 2026 (fasa P2; **PC sahaja, bukan SA-MP**). Setiap baris bermula `if (mc_keyboard_pad())`: di telefon makro tu `0`, jadi baris hilang masa kompil dan kod telefon tak berubah.
 Logik dan sebab penuh: `source/controls/README.md`, `source/graphics/README.md`. 133 baris dalam 22 fail, dikumpul ikut fail:

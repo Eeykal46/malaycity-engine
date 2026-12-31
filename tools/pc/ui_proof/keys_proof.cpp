@@ -92,6 +92,13 @@ bool obey(const std::string &order)
         mc_ui_send("keys", mcpc::changed_keys_json().c_str());
         say("KEYS %s", mcpc::valid_keys(keys) ? mcpc::changed_keys_json().c_str() : "not valid");
     }
+    else if (what == "look")  // look 1: tetikus = kamera, macam os_mouse.inl semasa bermain; look 0: penunjuk
+    {
+        int on = 0;
+        in >> on;
+        SDL_SetRelativeMouseMode(on ? SDL_TRUE : SDL_FALSE);
+        say("LOOK %d", SDL_GetRelativeMouseMode());
+    }
     else
         say("UNKNOWN ORDER %s", order.c_str());
     return what != "quit";

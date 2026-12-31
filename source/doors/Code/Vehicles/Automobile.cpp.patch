@@ -24,7 +24,15 @@
      CVector CentreOfBuoyancy;
      CVector BuoyancyForce;
      bool bMessingAboutInWater = false;
-@@ -3053,6 +3056,7 @@
+@@ -2702,6 +2705,7 @@
+                 m_vecMoveSpeed.z = -0.1f;
+ 
+             if (m_fBuoyancyConstant > m_fMass * 0.008f * 100.0f / 125.0f)
++                if (!mc_samp_extra_frame60())
+                 m_fBuoyancyConstant -= m_fMass * 0.001f * 0.008f;
+ 
+             if (m_fBuoyancyConstant < m_fMass * 0.008f)
+@@ -3053,6 +3057,7 @@
      }
      else
      {
@@ -32,7 +40,7 @@
          switch (GetModelIndex())
          {
          case MODEL_RHINO:
-@@ -3589,6 +3593,7 @@
+@@ -3589,6 +3594,7 @@
          m_vecTurnFriction = CVector(0.0f, 0.0f, 0.0f);
      }
      else if (!bSkipPhysics && (GetGasPedal() == 0.0f || GetStatus() == STATUS_WRECKED) &&
@@ -40,7 +48,7 @@
               CMaths::Abs(m_vecMoveSpeed.x) < 0.005f && CMaths::Abs(m_vecMoveSpeed.y) < 0.005f &&
               CMaths::Abs(m_vecMoveSpeed.z) < 0.005f &&
               !(GetDamageImpulseMagnitude() > 0.0f && GetDamageEntity() == FindPlayerPed(-1)))
-@@ -4104,6 +4109,7 @@
+@@ -4104,6 +4110,7 @@
              while (i--)
              {
                  pPed = pool.GetSlot(i);
@@ -48,7 +56,7 @@
                  if (pPed && !pPed->IsPlayer())
                  {
                      // is the ped in front of the blades?
-@@ -5097,6 +5103,7 @@
+@@ -5097,6 +5104,7 @@
              CVector vecDoorOffset = Multiply3x3(GetMatrix(), posn);
              ChassisDoor.Process(this, m_vecOldMoveSpeed, m_vecOldTurnSpeed, vecDoorOffset);
              orien[ChassisDoor.m_nAxis] = ChassisDoor.RetDoorAngle();
@@ -56,7 +64,7 @@
  
              matrix.SetRotate(orien[0], orien[1], orien[2]);
  
-@@ -5437,6 +5444,7 @@
+@@ -5437,6 +5445,7 @@
  // The TEST_CAR_LINE_COL_* values are inferred (0.1/0.3/0.2 from the literal pool, DEPTH_MULT assumed 1.0)
  int32 CAutomobile::ProcessEntityCollision(CEntity *pEntity, CColPoint *aColPoints)
  {
@@ -64,7 +72,7 @@
      if (GetStatus() != STATUS_SIMPLE)
      {
          m_nVehicleFlags.bVehicleColProcessed = true;
-@@ -7472,6 +7480,7 @@
+@@ -7472,6 +7481,7 @@
  
  bool CAutomobile::BreakTowLink()
  {
@@ -72,7 +80,7 @@
      if (m_pTowingVehicle)
      {
          if (m_pTowingVehicle->m_pVehicleBeingTowed)
-@@ -7933,6 +7942,7 @@
+@@ -7933,6 +7943,7 @@
                  aWheelOffsets[i] = m_aWheelColPoints[i].GetPosition() - GetPosition();
              else
                  aWheelOffsets[i] = CVector(0.0f, 0.0f, 0.0f);
@@ -80,7 +88,15 @@
          }
  
          for (int32 i = 0; i < 4; i++)
-@@ -8094,6 +8104,7 @@
+@@ -8039,6 +8050,7 @@
+         fRollForce *= 2.0f;
+     }
+ 
++    fRollForce *= mc_samp_fps60();
+     // roll a car stuck on its side (only one side's wheels touching, nearly stopped) back onto its wheels
+     if (fForwardSpeed < fSpeedLimit && m_aWheelRatios[0] == BILLS_EXTENSION_LIMIT &&
+         m_aWheelRatios[1] == BILLS_EXTENSION_LIMIT &&
+@@ -8094,6 +8106,7 @@
          else if (bDriveWheels && nBrakesOn)
          {
              float fBurnoutRotForce = BURNOUT_STEER_MULT * m_fTurnMass * CMaths::Min(1.0f, 3000.0f / m_fTurnMass);

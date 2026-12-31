@@ -69,9 +69,10 @@ ped, kenderaan, objek dan senjata sahaja; tekstur, bunyi dan model sebenar hanya
 Diukur 31 Dis 2026 pada 30, 60, 90 dan 120 FPS dengan kod GTA sebenar: `tools/gta_harness/pc_controls_check.cpp` `frame_rates`. Di mesin sendiri guna `handling.cfg` sebenar (`GTA_DATA=<folder data>`,
 fail tu tak masuk repo); CI guna angka ujian. Setiap nilai mesti dalam lingkungan 8% daripada 60 FPS, dan tak boleh sifar.
 
-**Memang sama:** jalan, lari, lompat, jatuh dari 20 m (masa, laju, nyawa), Deagle, Uzi, M4, shotgun, kereta, motor dan basikal (0 - 12 saat, luncur, brek, selekoh), masa kereta terbakar sampai meletup.
+**Memang sama:** jalan, lari, lompat, jatuh dari 20 m (masa, laju, nyawa), Deagle, Uzi, M4, shotgun, kereta, motor dan basikal (0 - 12 saat, luncur, brek, selekoh), masa kereta terbakar sampai meletup, memanjat dinding 1.6 - 2.6 m (55 dinding
+setiap FPS, tiada nyawa hilang), laju berenang (dari kod: dah dibahagi masa frame).
 
-**Dibaiki** (pintu #186 - #193, semua platform):
+**Dibaiki** (pintu #186 - #200, semua platform):
 
 | Perkara | Dulu 30 / 60 / 90 / 120 | Sekarang |
 |---|---|---|
@@ -82,11 +83,20 @@ fail tu tak masuk repo); CI guna angka ujian. Setiap nilai mesti dalam lingkunga
 | Bot, darjah pusing dalam 2 s | 122 / 128 / 140 / 163 | 122 / 114 / 109 / 107 |
 | Enjin rosak, nyawa hilang dalam 3 s | 2 setiap frame (dari kod: 180 pada 30 FPS, 360 pada 60) | 180 di semua |
 | Kaca, serpihan, hujan, ribut pasir | ikut bilangan frame (dari kod) | macam 30 FPS |
+| Jatuh sampai mati dari 20 m, m sebelum GTA menamatkannya | 20 / 20 / 0.16 / 0.09 | 20 di semua |
+| Kereta terbalik, saat sampai terbakar | 3.6 / 2.1 / 1.2 / 0.9 | 3.6 / 2.1 / 2.0 / 1.7 (1.5 + 0 - 0.5) |
+| Kereta di laut, saat sampai 3 m di bawah | 19 / 10 / 7.3 / 6.0 | 19 / 10 / 9.6 / 9.7 |
+| Kereta terbaring di sisi, saat balik ke atas roda | 0.93 / 0.70 / 0.58 / 0.52 | 0.93 / 0.70 / 0.69 / 0.69 |
+| Gas pemedih mata, nyawa hilang dalam 15 s | 1.2 / 2.5 / 3.7 / 4.9 | 1.2 / 2.5 / 2.4 / 2.6 |
+| Kereta 1.5 m dari api, saat sampai terbakar (rawak, purata 40) | 0.99 / 0.62 / 0.46 / 0.28 | 0.99 / 0.62 / 0.55 / 0.70 |
+| Molotov membakar, saat | 3.0 / 3.1 / 2.8 / 2.1 | 3.0 / 3.1 / 3.0 / 3.1 |
+
+Enam baris terakhir: 60 FPS dan ke bawah sengaja dibiar macam GTA asal; yang dibaiki ialah 90 dan 120 supaya tak lebih teruk daripada 60.
 
 Angka bot datang dari badan kotak ujian, bukan model sebenar: yang dibandingkan ialah FPS, bukan laju bot dalam game.
 
 **Dibiarkan, dengan sebab:**
-- **Minigun: 90 / 120 / 135 / 144 peluru dalam 6 s.** Satu gelung tembakannya 1/30 s, dan GTA membundarkannya ke frame penuh. SA-MP PC pun ikut FPS, malah lebih (catatan `sa_modern`: 60 sesaat pada 60 FPS, lebih kurang 70 pada 140).
+- **Minigun (dan flamethrower, gelung yang sama): 90 / 120 / 135 / 144 peluru dalam 6 s.** Satu gelung tembakannya 1/30 s, dan GTA membundarkannya ke frame penuh. SA-MP PC pun ikut FPS, malah lebih (catatan `sa_modern`: 60 sesaat pada 60 FPS, lebih kurang 70 pada 140).
 - Kapal terbang: 0.8 m beza ketinggian antara 60 dan 120 FPS selepas 6 s (sayap dikira selepas graviti satu frame ditambah).
 - Brek bot: pedal bergerak 0.1 setiap frame, dan GTA melepaskan pedal bawah 0.05. Kalau langkahnya dikecilkan, pada 90 dan 120 FPS bot tak boleh brek langsung. Bezanya 6% selepas 3 s.
 - Kenderaan **kosong** yang dah berhenti, kemudian dipindah ke udara dengan `SetVehiclePos`, kekal di udara pada semua FPS. SA-MP PC pun begitu ("Known Bug" dalam dokumen `SetVehiclePos` open.mp).

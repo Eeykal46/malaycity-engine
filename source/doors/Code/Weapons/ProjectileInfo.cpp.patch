@@ -1,6 +1,14 @@
 --- a/src/Code/Weapons/ProjectileInfo.cpp
 +++ b/src/Code/Weapons/ProjectileInfo.cpp
-@@ -546,6 +546,7 @@
+@@ -501,6 +501,7 @@
+                 // the gas chokes peds once the canister has been out 2.5 s (it lasts 20 s, AddProjectile)
+                 if (CTimer::GetTimeInMilliseconds() > pProjInfo->m_fTimeExpires - TEARGAS_CHOKE_TIME_LEFT_MS)
+                 {
++                    if (!mc_samp_extra_frame60())
+                     if (CGeneral::GetRandomNumberInRange(0, 100) < 10)
+                         CWorld::SetPedsChoking(pProj->GetPosition().x, pProj->GetPosition().y, pProj->GetPosition().z,
+                                                6.0f, pProjInfo->m_pEntProjectileOwner);
+@@ -546,6 +547,7 @@
                  // player has no detonator left its time is cleared, so it's updated as a plain projectile again
                  if (pProjInfo->m_eProjectileType == WEAPONTYPE_REMOTE_SATCHEL_CHARGE)
                  {

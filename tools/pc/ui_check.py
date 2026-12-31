@@ -541,6 +541,12 @@ def samp_keys():
         tap("esc")
         time.sleep(0.8)
         check(alt_enter(), f"{pc}: ALT+ENTER while playing")
+        for on, what in ((1, "the mouse is the camera: no pointer"), (0, "and the pointer comes back")):
+            at = len(p.lines)
+            p.order(f"look {on}")
+            p.answer(f"LOOK {on}", 3, at)
+            time.sleep(0.4)
+            check(drive.pointer_shown() == (not on), f"{pc}: {what}")
         tap("t")
         time.sleep(1)
 

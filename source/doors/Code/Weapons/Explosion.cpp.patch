@@ -1,0 +1,10 @@
+--- a/src/Code/Weapons/Explosion.cpp
++++ b/src/Code/Weapons/Explosion.cpp
+@@ -730,6 +730,7 @@
+             break;
+         }
+ 
++        if (mc_samp_on() && pExplosion->m_cExplosionActive == 255) pExplosion->m_cExplosionActive = 254;
+         if (nTimeLeft > 0)
+             pExplosion->m_cExplosionActive++;
+         else

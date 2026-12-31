@@ -753,12 +753,17 @@ class CursorInfo(ctypes.Structure):
     _fields_ = [("size", win.DWORD), ("flags", win.DWORD), ("cursor", win.HANDLE), ("at", win.POINT)]
 
 
+POINTERS = (32512, 32513, 32514, 32515, 32642, 32643, 32644, 32645, 32646, 32648, 32649, 32650)  # IDC_ARROW sampai IDC_APPSTARTING
+user32.LoadCursorW.restype, user32.LoadCursorW.argtypes = win.HANDLE, [win.HINSTANCE, ctypes.c_void_p]
+
+
 def pointer_shown():
+    """Penunjuk yang nampak = penunjuk Windows. SDL menyorok dengan penunjuk kosong buatannya sendiri, yang ada pemegang juga."""
     look(1, 0, 1)  # Windows menukar rupa penunjuk bila tetikus bergerak sahaja
     look(-1, 0, 1)
     time.sleep(0.15)
     info = CursorInfo(size=ctypes.sizeof(CursorInfo))
-    return bool(user32.GetCursorInfo(ctypes.byref(info)) and info.flags & 1 and info.cursor)  # SDL menyorok dengan penunjuk kosong
+    return bool(user32.GetCursorInfo(ctypes.byref(info)) and info.flags & 1 and info.cursor in [user32.LoadCursorW(None, n) for n in POINTERS])
 
 
 def difference(a, b, part):
@@ -1084,6 +1089,7 @@ def size_of(game):
 
 def drag_corner(game, width, height, name=None):
     """Tarik bucu kanan bawah tetingkap dengan tetikus, macam pemain, sampai kawasan game width x height."""
+    user32.SystemParametersInfoW(0x25, 1, None, 0)  # SPI_SETDRAGFULLWINDOWS: Windows Server lukis garis luar sahaja, PC biasa tetingkap penuh
     r, now = win.RECT(), size_of(game)
     user32.GetWindowRect(game.window, ctypes.byref(r))
     x, y = r.right - 3, r.bottom - 3
@@ -1167,13 +1173,20 @@ def options(data):
     look(360, 0, 40)
     time.sleep(0.8)
     b = server.where()
-    look(-720, 0, 60)
-    time.sleep(0.8)
-    c = server.where()
     key("e", False)
-    say(f"straight {a}, mouse right {b}, mouse left {c}")
+    server.order("field", "on the field")  # mula semula: di kanan ada bangsal
+    server.order("drive 411", "is here")
+    time.sleep(4)
+    key("e", True)
+    time.sleep(2)
+    c = server.where()
+    look(-360, 0, 40)
+    time.sleep(0.8)
+    d = server.where()
+    key("e", False)
+    say(f"straight {a}, mouse right {b}; straight {c}, mouse left {d}")
     check(turn(a, b) < -8, "the mouse to the right turns the car right", f"{turn(a, b):.0f} degrees")
-    check(turn(b, c) > 8, "the mouse to the left turns it left", f"{turn(b, c):.0f} degrees")
+    check(turn(c, d) > 8, "the mouse to the left turns it left", f"{turn(c, d):.0f} degrees")
     server.order("field", "on the field")
     server.order("drive 411", "is here")
     time.sleep(3)

@@ -81,6 +81,13 @@ float mc_samp_fps(void);
 // 1 = frame ni tak memulakan satu perenggan 1/30 saat yang baru: perkara yang GTA kira ikut frame (umur serpihan, titik hujan) dilangkau, jadi
 // kiraannya 30 sesaat pada semua FPS. SA-MP OFF: 0.
 int mc_samp_extra_frame(void);
+// Yang sama untuk peraturan yang mengambil nyawa atau kenderaan (tenggelam, terbakar, gas): 60 FPS dan ke bawah = GTA asal (0 sentiasa);
+// lebih laju daripada 60 = 1 pada frame lebihan, jadi 90 dan 120 FPS sama macam 60.
+int mc_samp_extra_frame60(void);
+// Tolakan yang GTA beri setiap frame: masa frame / masa frame 60 FPS, paling banyak 1.
+float mc_samp_fps60(void);
+// CPlayerInfo::Process, kereta terbalik: 1 = dah cukup lama terbalik untuk terbakar (GTA mengira pemeriksaan setiap 32 frame). up = z atas kereta.
+int mc_samp_upside_down_long(float up);
 // Tambahan kepada laju rotor helikopter yang GTA naikkan setiap frame, supaya masa untuk terbang sama pada semua FPS (macam 60).
 float mc_samp_rotor_step(int model);
 // Rintangan pusingan pesawat dan helikopter: GTA kuasakan masa frame dua kali. resistance, turn dan speed = tiga paksi x, y, z.

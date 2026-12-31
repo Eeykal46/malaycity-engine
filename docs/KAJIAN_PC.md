@@ -81,7 +81,7 @@ Rujukan tingkah laku asal: `sa-engine/samp-rs` (`ui-rendering.md`, `ui-chat-audi
 | Stereng dan terbang dengan tetikus | `source/controls/pc_controls.cpp` |
 | Anti-Aliasing, saiz tetingkap, monitor lebar | `source/graphics` |
 | Tetingkap: tarik, ALT+ENTER, simpan | `platform/pc/cpp/SDL_pc.cpp` |
-| 120 FPS | pintu #186 - #193 untuk semua platform; ukuran: `docs/KAJIAN_BUG.md` D. 144 belum: jam GTA membuang pecahan ms (14% lambat), perlu simpan baki dahulu |
+| 120 FPS | pintu #186 - #200 untuk semua platform; ukuran: `docs/KAJIAN_BUG.md` D. 144 belum: jam GTA membuang pecahan ms (14% lambat), perlu simpan baki dahulu |
 
 Nota asal sebelum dibina:
 

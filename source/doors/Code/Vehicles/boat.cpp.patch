@@ -1,0 +1,10 @@
+--- a/src/Code/Vehicles/boat.cpp
++++ b/src/Code/Vehicles/boat.cpp
+@@ -526,6 +526,7 @@
+     if (m_nPhysicalFlags.bRenderScorched)
+     {
+         if (m_fBuoyancyConstant > m_fMass * 0.008f * 100.0f / 125.0f)
++            if (!mc_samp_extra_frame60())
+             m_fBuoyancyConstant += m_fMass * -0.001f * 0.008f;
+     }
+ 

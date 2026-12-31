@@ -58,6 +58,30 @@ extern "C" int mc_samp_extra_frame(void)
     return step(CTimer::GetTimeInMilliseconds()) == step(CTimer::GetPreviousTimeInMilliseconds());
 }
 
+extern "C" int mc_samp_extra_frame60(void)
+{
+    // jam GTA membuang pecahan: satu frame 60 FPS = 16 ms, jadi setiap frame memulakan 16 ms yang baru
+    return mc_samp_active() && CTimer::GetTimeInMilliseconds() / 16 == CTimer::GetPreviousTimeInMilliseconds() / 16;
+}
+
+extern "C" float mc_samp_fps60(void)
+{
+    return std::fmin(1.0f, 2.0f * mc_samp_fps());
+}
+
+// Pemeriksaan setiap 32 frame; terbalik penuh = 4 kali, separuh = 7 kali. Pada 60 FPS: 1.5 s dan 3 s selepas pemeriksaan pertama.
+extern "C" int mc_samp_upside_down_long(float up)
+{
+    if (!mc_samp_active())
+        return 1;
+    static uint32 Since, Last;
+    const uint32 now = CTimer::GetTimeInMilliseconds();
+    if (now - Last > 1500)  // pemeriksaan lepas bukan sebahagian daripada yang ni (30 FPS: 1.1 s antara dua pemeriksaan)
+        Since = now;
+    Last = now;
+    return now - Since >= (up < -0.5f ? 1500u : 3000u);
+}
+
 // GTA naikkan laju rotor 0.001 setiap frame dan helikopter terbang selepas 150 frame: 5 s pada 30 FPS, 2.5 pada 60, 1.25 pada 120.
 // Dikekalkan masa pada 60 FPS (SA-MP PC lalai 50 FPS = 3 s), bukan 5 s GTA 30 FPS.
 extern "C" float mc_samp_rotor_step(int model)
