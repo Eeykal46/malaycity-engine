@@ -26,6 +26,7 @@ Kekunci dan tetikus Windows masuk lewat `platform/shared/oswrapper/os_input.inl`
 Launcher > Settings > Controls: 15 kerja, klik kotaknya dan tekan kekunci atau butang tetikus baru; ESC = batal. Yang sudah dipakai bertukar tempat, jadi setiap kekunci sentiasa
 ada tepat satu kerja. Tiada jadual GTA atau SA-MP yang berubah: `platform/pc/cpp/key_bindings.cpp` menukar kekunci yang ditekan jadi kekunci asal sebaik ia sampai dari Windows
 (`PressInput`, `os_mouse.inl`). Menu GTA, ESC, kekunci F, dan anak panah pilih kelas sentiasa yang asal. F1 dalam game menunjukkan kekunci yang betul (event `keys`).
+Teks server pun (P7): `~k~~PED_FIREWEAPON~` jadi "MOUSE L" atau apa pun yang pemain pilih (jadual `Controls` dalam `key_bindings.cpp`, `mc_pc_control_name`); telefon dan gamepad: `(FIRE)`.
 
 **Steer With Mouse** (asal: mati), angka GTA SA PC: 0.0035 setiap langkah tetikus; roda kembali ke tengah sendiri selagi ia dekat tengah (kereta 0.7, bot 0.5, motor dan quad 0.35);
 motor dan quad condong dengan atas bawah; A D mengambil stereng balik; butang kanan ditahan = memandang keliling. **Fly With Mouse** (asal: hidup) sama untuk kapal terbang dan helikopter.

@@ -310,8 +310,8 @@ teks = teks tak dilukis lagi; dua objek teks sama = satu tekstur (`shared textur
 
 | Fungsi | iOS | Android 32/64 | PC |
 |---|---|---|---|
-| Teks bahan (`material_text.cpp`, `objects.cpp`, `material_gta.cpp`, `object_gta.cpp`, pintu #45) | siap (CI 001dd04), tunggu uji akhir | belum build (kod sama, pintu sama) | belum (F6: PC boleh guna D3D macam R5) |
-| Fon Liberation dalam app (`source/ui/mcui/f`) | ada dalam IPA | belum build | belum |
+| Teks bahan (`material_text.cpp`, `objects.cpp`, `material_gta.cpp`, `object_gta.cpp`, pintu #45) | siap (CI 001dd04), tunggu uji akhir | siap | siap, kod yang sama |
+| Fon | Liberation dalam app (`source/ui/mcui/f`) + fail dalam `SAMP/fonts/` | sama | **fon Windows** (Webdings, Impact, yang pemain pasang ...), dipilih oleh Windows macam SA-MP PC: `platform/pc/cpp/mc_pc_fonts.c`; Liberation bila tiada |
 
 ## S12f: RemoveBuildingForPlayer, jarak lukis, kamera tembus (19 Dis 2026)
 

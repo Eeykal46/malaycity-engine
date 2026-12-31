@@ -61,16 +61,20 @@ Rujukan tingkah laku asal: `sa-engine/samp-rs` (`ui-rendering.md`, `ui-chat-audi
 | Tutup tetingkap beritahu server | ada | sama: X dan ALT+F4 = "left the server" terus (P4) | siap |
 | Voice: tahan B / Z (kekunci apa pun yang skrip daftar) | SampVoice PC | sama (P4) | siap |
 | Voice: pilih mikrofon, volume, ujian mikrofon | SampVoice PC: F11 dalam game | dalam launcher, tab Voice (kehendak dia 31 Dis 16:28, susunan A 18:20) | siap |
-| Pautan `samp://`, sambung lewat baris arahan | ada | baris arahan sahaja | P6 |
+| Pautan `samp://`, sambung lewat baris arahan | ada | sama; pautan didaftar oleh pemasang kalau tiada program lain memegangnya (P6) | siap |
 | Radar | kiri bawah | kiri atas macam telefon, **pilihan dia** (31 Dis 09:50); chat di sebelah kanannya | siap |
 | Saiz chat, `/pagesize`, `/fontsize` | ikut skrin PC | 10 baris; halaman setinggi 760 titik pada setiap resolusi, jadi teks sama besar pada 720p sampai 4K (P3) | siap |
 | Resolusi, tetingkap | ada | tab GRAPHICS launcher (P3); saiz lebih besar daripada monitor dikecilkan sendiri | siap |
-| ALT+ENTER, tetingkap boleh ditarik | ada | belum | P5 |
-| Had FPS | 20-90 | 20-90; skrin 120 / 144 Hz perlu lebih, dengan semakan fizik GTA pada FPS tinggi (`KAJIAN_BUG.md` D) | P5 |
-| Tepi licin (AA), jarak pandang, skrin lebar | ada | jarak + kualiti paling tinggi; AA belum | P5 |
-| Tukar kekunci | menu GTA | **sudah ada dalam menu GTA source ni** (`KeyboardMappingSelection`, `MobileMenu.cpp`); kekunci SA-MP belum | P5 |
-| Pemasang, kemas kini exe, baiki fail | manual | data sahaja (`download.bat`) | P6 |
-| Peranti bunyi ditukar masa main, peranti grafik hilang | ada | belum | P6 |
+| ALT+ENTER, tetingkap boleh ditarik | ada | sama (P5) | siap |
+| Had FPS | 20-90 | 20-120, fizik GTA diukur pada setiap kelajuan (P5, `KAJIAN_BUG.md` D) | siap |
+| Tepi licin (AA), jarak pandang, skrin lebar | ada | sama: 2x / 4x, 21:9 dan 32:9 (P5) | siap |
+| Tukar kekunci | menu GTA | tab Controls launcher: 15 kekunci, SA-MP dan voice ikut (P5) | siap |
+| Pemasang, kemas kini exe, baiki fail | manual | sendiri (P6) | siap |
+| Peranti bunyi ditukar masa main, peranti grafik hilang | ada | sama (P6) | siap |
+| `GetPlayerTargetPlayer` / `GetPlayerTargetActor` dengan tetikus | orang di bawah penyasar | sama (P7; sebelum tu hanya sasaran kunci gamepad / telefon dilaporkan) | siap |
+| `~k~~PED_FIREWEAPON~` dalam teks server | nama kekunci pemain | sama, kekunci yang ditukar pun (P7); telefon dan gamepad: `(FIRE)` | siap |
+| Fon `SetObjectMaterialText` (Webdings, Impact ...) | fon Windows | sama (P7) | siap |
+| Senarai dalam dialog: klik = tanda, klik dua kali = butang kiri | ada | sama (P7; sebelum tu satu klik pada baris yang sudah ditanda terus memilihnya) | siap |
 
 ## P5 dalam source (31 Dis 2026)
 

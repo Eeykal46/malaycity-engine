@@ -14,6 +14,8 @@ Muat turun data dengan malaycity.exe --download, kemudian tekan papan kekunci da
   screen   seluruh skrin (tanpa --window)
   scenes   gambar 1920 x 1080 tanpa UI di beberapa tempat (perlu --server): latar untuk demo UI, bukan ujian
 Ujian akhir (fasa P7, tools/pc/final.py; perlu --server, --scripts dan --bot):
+  scaled   bahagian ui sekali lagi dengan skala Windows 150%
+  speed    FPS dan masa CPU setiap frame di tempat sibuk bila kad grafik tak dikira (perlu --gpu)
   phases   /s3 sampai /s20 dengan kekunci dan tetikus sebenar, semakan yang sama dengan client ujian telefon (tools/pc/phases.py)
   connect  masuk, pilih kelas, urutan /s2, server mula semula (gmx), PC tidur
   two      dua malaycity.exe serentak: nampak satu sama lain, satu kereta, tembak, chat

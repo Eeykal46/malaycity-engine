@@ -73,6 +73,11 @@ $('sbList').addEventListener('click', function (e) {
   if (row) row.classList.add('mark');
 }, true);
 
+/* ---------- senarai dalam dialog: klik menandakan baris, klik dua kali = butang kiri. Telefon: ketik baris yang ditanda sekali lagi ---------- */
+$('dlBody').addEventListener('click', function (e) {
+  if (e.detail < 2 && e.target.closest('tr.on')) e.stopPropagation();
+}, true);
+
 /* ---------- pilih TextDraw: penunjuk di atasnya menandakannya, tanpa ditekan ---------- */
 var over = 0, at = [0, 0];
 function hover(e) {

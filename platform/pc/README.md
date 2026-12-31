@@ -128,6 +128,7 @@ python3 platform/pc/package.py build/pc deps_pc <folder assets APK GTA> out/MALA
 | `tools/pc/launcher_check.py` | launcher sebenar dengan tetikus dan papan kekunci, hosting + server SA-MP palsu: muat turun, tetapan, tukar kekunci, tab Voice (bunyi dari fail, `SDL_AUDIODRIVER=disk`), butang Update, seret, PLAY, tanpa internet, tanpa WebView2 |
 | `tools/demo/check_pc.py` | halaman PC (launcher + dalam game) dalam Chrome: setiap kekunci dan butang |
 | `tools/pc/drive.py`, workflow **"PC screens"** (tangan sahaja: muat turun data dari hosting; `cpu` = x64 / x86) | main sebenar di Windows: menu, cerita baru, langkau cutscene, jalan, menu jeda; dari launcher ke server open.mp dengan setiap UI (`ui`); semua kekunci kawalan (`samp`); kekunci SA-MP, menu server, TextDraw, edit objek, ALT+TAB, X (`pcway`); tetapan dan tetingkap (`options`); pemacu grafik dimulakan semula (`gpu`); seluruh skrin |
+| `tools/pc/phases.py` + `final.py` + `samp_bot/`, workflow "PC screens" dengan `parts=phases,connect,two,voice,tour` | ujian akhir P7: semua ujian SA-MP S1 - S20 dalam game sebenar, dua `malaycity.exe` serentak, voice chat antara keduanya (nada masuk mikrofon, bunyi keluar diukur), PC tidur, keliling peta; `installed` = app yang dipasang oleh `MALAYCITY_Setup.exe` |
 | `tools/ci/pc_symbolize.py` | `crash.txt` / `log.txt` → fungsi + fail:baris |
 
 Dengan Wine di Linux: `unset TMPDIR` dulu (Wine 9 Ubuntu crash kalau `TMPDIR` ditetapkan), pasang `wine32:i386`, `xvfb`, dan Mesa 32-bit

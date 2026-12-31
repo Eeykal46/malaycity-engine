@@ -541,4 +541,97 @@ def tour(d, data):
     server.process.kill()
 
 
-PARTS = {"phases": phases, "connect": connect, "two": two, "voice": voice, "tour": tour}
+# ---- kerja CPU sahaja
+
+BUSY = """Grove Street|2495 -1687 13.5 0;Market|1129 -1489 15.8 0;Vinewood|1405 -816 47 180;SF downtown|-1985 884 45.2 90;LV Strip|2027 1343 10.8 270;Mount Chiliad|-2325 -1624 484 0"""
+
+
+class ThreadEntry(ctypes.Structure):
+    _fields_ = [("size", ctypes.c_uint32), ("usage", ctypes.c_uint32), ("id", ctypes.c_uint32), ("owner", ctypes.c_uint32), ("base", ctypes.c_int32),
+                ("delta", ctypes.c_int32), ("flags", ctypes.c_uint32)]
+
+
+def thread_seconds(process):
+    """{id: (nama, saat CPU)} untuk setiap thread satu proses."""
+    kernel = ctypes.WinDLL("kernel32")
+    kernel.CreateToolhelp32Snapshot.restype = kernel.OpenThread.restype = ctypes.c_void_p
+    kernel.LocalFree.argtypes = [ctypes.c_void_p]
+    all_threads, entry, out = ctypes.c_void_p(kernel.CreateToolhelp32Snapshot(4, 0)), ThreadEntry(size=ctypes.sizeof(ThreadEntry)), {}
+    more = kernel.Thread32First(all_threads, ctypes.byref(entry))
+    while more:
+        handle = ctypes.c_void_p(kernel.OpenThread(0x800, False, entry.id)) if entry.owner == process else None
+        if handle:
+            times, name = [ctypes.c_uint64() for _ in range(4)], ctypes.c_wchar_p()
+            kernel.GetThreadTimes(handle, *map(ctypes.byref, times))
+            kernel.GetThreadDescription(handle, ctypes.byref(name))
+            out[entry.id] = name.value or "?", (times[2].value + times[3].value) / 1e7
+            kernel.CloseHandle(handle)
+        more = kernel.Thread32Next(all_threads, ctypes.byref(entry))
+    kernel.CloseHandle(all_threads)
+    return out
+
+
+def speed(d, data):
+    """Mesin GitHub melukis dengan CPU, jadi FPS di situ tak bermakna. Di sini setiap lukisan dibuang (tools/pc/gpu_check/d3d11.c, MC_TEST_NO_DRAW): apa yang
+    tinggal ialah kerja game, GTA dan ANGLE setiap frame. Kalau itu pun lambat, kad grafik sekuat mana tak menolong."""
+    test = pathlib.Path(d.option("--gpu", "none"))
+    if not d.check(test.is_file(), "the test d3d11.dll is here", str(test)):
+        return
+    server = start_server(d, "Test_V")
+    (data / "SAMP").mkdir(exist_ok=True)
+    (data / "SAMP" / "sa-mp.cfg").write_bytes(b"fpslimit=120\r\n")
+    shutil.copyfile(test, d.APP / "d3d11.dll")
+    try:
+        game = d.Game("--server", "127.0.0.1:7777", "--window", "1280x720", "--name", "Test_V", data=data, env={"MC_TEST_NO_DRAW": "1"})
+        if join(d, game, server, "Test_V"):
+            state = re.compile(r"status: ([\d.]+) FPS, frame (\d+)")
+            slowest = 1000.0
+            for name, spot in (p.split("|") for p in BUSY.split(";")):
+                server.order("go " + spot, "moved")
+                time.sleep(8)
+                marks = []
+                for _ in range(2):  # sebaik satu baris status keluar, supaya frame dan masa CPU diukur pada saat yang sama
+                    seen = len(state.findall(game.log()))
+                    if not d.wait(lambda: len(state.findall(game.log())) > seen + 1, 20, 0.02):
+                        break
+                    marks.append((int(state.findall(game.log())[-1][1]), thread_seconds(game.process.pid)))
+                if not d.check(len(marks) == 2 and game.alive(), f"{name}: the game runs"):
+                    break
+                frames, before, after = max(1, marks[1][0] - marks[0][0]), marks[0][1], marks[1][1]
+                work = sorted(((after[t][1] - before[t][1]) * 1000 / frames, after[t][0]) for t in after if t in before)[::-1][:4]
+                rate = float(state.findall(game.log())[-1][0])
+                slowest = min(slowest, rate)
+                d.say(f"{name}: {rate:.0f} FPS; CPU for each frame: " + ", ".join(f"{who} {ms:.1f} ms" for ms, who in work))
+            d.check(slowest > 50, f"without the work of a graphics card every place reaches the speed of this screen (slowest {slowest:.0f} FPS)")
+            game.close("after the speed test")
+        game.stop()
+        game.report("speed")
+    finally:
+        server.process.kill()
+        time.sleep(1)
+        (d.APP / "d3d11.dll").unlink(missing_ok=True)
+
+
+# ---- skala Windows
+
+def windows_scale(d, steps):
+    """Settings > Display > Scale: 0 = yang disyorkan (100% di sini), 1 = 125%, 2 = 150%. Pulang peratusnya sekarang."""
+    d.user32.SystemParametersInfoW(0x9F, steps, None, 1)
+    time.sleep(4)
+    x, y = ctypes.c_uint(), ctypes.c_uint()
+    ctypes.WinDLL("shcore").GetDpiForMonitor(ctypes.c_void_p(d.user32.MonitorFromWindow(None, 1)), 0, ctypes.byref(x), ctypes.byref(y))
+    return round(x.value / 96 * 100)
+
+
+def scaled(d, data):
+    """Skala 150%, biasa di komputer riba: bahagian "ui" sekali lagi, dari launcher sampai setiap kotak dalam game. Setiap klik mesti kena tempatnya."""
+    d.big_screen()
+    now = windows_scale(d, 2)
+    d.check(now == 150, "Windows shows everything at 150%", f"{now}%")
+    try:
+        d.ui(data)
+    finally:
+        d.say(f"Windows scale back to {windows_scale(d, 0)}%")
+
+
+PARTS = {"speed": speed, "scaled": scaled, "phases": phases, "connect": connect, "two": two, "voice": voice, "tour": tour}
