@@ -766,7 +766,7 @@ def difference(a, b, part):
 
 
 def pc_way(data):
-    """Fasa P4: SA-MP macam di PC. Kekunci pilih kelas, F4 - F10, menu server, TextDraw, editor objek, ALT+TAB, butang X."""
+    """Fasa P4: SA-MP macam di PC. Kekunci pilih kelas, F4 - F10, menu server, TextDraw, voice, editor objek, peta, ALT+TAB, butang X."""
     big_screen()
     server = Server()
     if not check(server.says("Legacy Network started", 40), "the open.mp server starts", server.log()[-800:]):
@@ -915,6 +915,23 @@ def pc_way(data):
     check(server.says("stopped choosing", 6, at), "ESC stops it")
     time.sleep(1)
     sees(server, "W after the TextDraws", ["w"], ["UP"])
+
+    say("-------- voice chat")
+    game.focus()
+    begin = len(game.log())
+    for name, code in (("b", "0x42"), ("z", "0x5A")):
+        key(name, True)
+        check(game.line(f"Activation key {code} down -> sent", 5, begin), f"{name.upper()} held: the voice server knows it")
+        game.picture(f"100_talking_{name}")
+        key(name, False)
+        check(game.line(f"Activation key {code} up -> sent", 5, begin), f"{name.upper()} let go")
+    begin = len(game.log())
+    press("t")
+    time.sleep(0.6)
+    typing("bz")
+    press("esc")
+    time.sleep(1)
+    check("Activation key" not in game.log()[begin:], "in the chat box they are letters")
 
     say("-------- objects")
     server.order("field", "on the field")
