@@ -30,9 +30,11 @@ bool KillFeed = true, Clean, PlayerList;
 struct ClassKey
 {
     bool held;
-    bool used;  // ketukan ni sudah dikira
+    bool waiting;  // tekan yang belum dikira; kekal walaupun kekuncinya sudah dilepaskan dalam frame yang sama
+    SpawnButton button;
 };
-ClassKey Left, Right, Spawn;
+ClassKey Keys[] = {{false, false, SpawnButton::Spawn}, {false, false, SpawnButton::Prev}, {false, false, SpawnButton::Next}};
+ClassKey &Spawn = Keys[0], &Left = Keys[1], &Right = Keys[2];
 uint32_t StepTime;
 
 uint32_t now_ms()
@@ -78,8 +80,8 @@ void clean_screen(bool on)
 
 bool class_key(ClassKey &k, bool down)
 {
-    if (down != k.held)
-        k = ClassKey{down, false};
+    k.waiting = k.waiting || (down && !k.held);
+    k.held = down;
     return down && local_player_class_screen();
 }
 }  // namespace
@@ -118,24 +120,22 @@ void hotkey_ui(const char *args, const std::string &name)
 void hotkeys_process()
 {
     if (!local_player_class_keys())
-        return;
-    if (Spawn.held)
     {
-        if (!Spawn.used)
-            local_player_button(SpawnButton::Spawn);
-        Spawn.used = true;
+        for (ClassKey &k : Keys)
+            k.waiting = k.waiting && k.held;  // yang masih ditahan dikira bila masanya sampai
         return;
     }
-    if (Left.held == Right.held)
-        return;
-    // Ketukan dikira terus (jawapan server belum sampai: disimpan); yang ditahan menunggu jawapan setiap kelas
-    ClassKey &k = Left.held ? Left : Right;
     const uint32_t now = now_ms();
-    if (k.used && (now - StepTime <= StepEvery || !local_player_class_answered()))
-        return;
-    k.used = true;
-    StepTime = now;
-    local_player_button(Left.held ? SpawnButton::Prev : SpawnButton::Next);
+    for (ClassKey &k : Keys)
+    {
+        // Ketukan dikira terus (jawapan server belum sampai: disimpan); anak panah yang ditahan menunggu jawapan setiap kelas
+        const bool again = k.held && !Spawn.held && Left.held != Right.held && now - StepTime > StepEvery && local_player_class_answered();
+        if (!k.waiting && !again)
+            continue;
+        k.waiting = false;
+        StepTime = now;
+        local_player_button(k.button);
+    }
 }
 
 void hotkeys_resend_ui()

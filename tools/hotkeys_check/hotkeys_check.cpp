@@ -92,7 +92,16 @@ void class_selection()
     class_answer(true);
     frames(30);
     clear();
+    mc_samp_key("right", 1);
+    mc_samp_key("right", 0);
+    frames(2);
+    check("a tap that begins and ends inside one slow frame counts", sent(1128) == 1 && ask_class() == 1);
+    class_answer(true);
+    frames(30);
+    clear();
     show_dialog("rules");
+    mc_samp_key("right", 1);
+    mc_samp_key("right", 0);
     mc_samp_key("left", 1);
     mc_samp_key("shift", 1);
     frames(60);

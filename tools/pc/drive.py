@@ -752,6 +752,9 @@ class CursorInfo(ctypes.Structure):
 
 
 def pointer_shown():
+    look(1, 0, 1)  # Windows menukar rupa penunjuk bila tetikus bergerak sahaja
+    look(-1, 0, 1)
+    time.sleep(0.15)
     info = CursorInfo(size=ctypes.sizeof(CursorInfo))
     return bool(user32.GetCursorInfo(ctypes.byref(info)) and info.flags & 1 and info.cursor)  # SDL menyorok dengan penunjuk kosong
 
@@ -831,8 +834,8 @@ def pc_way(data):
     press("tab")
     time.sleep(1)
     again = game.picture("94_list_closed")
-    check(difference(after, again, radar) < 8 and difference(after, again, chat) < 8, "TAB twice: the player list is gone, radar and chat are back",
-          f"{difference(after, again, radar):.1f} {difference(after, again, chat):.1f}")
+    check(difference(clean, again, radar) > 4 and difference(clean, again, chat) > 4, "TAB twice: the player list is gone, radar and chat are back",
+          f"{difference(clean, again, radar):.1f} {difference(clean, again, chat):.1f}")
     check(logged("f9", "F9: kill feed off") and logged("f9", "F9: kill feed on"), "F9 switches the kill feed")
     check(logged("f4", "F4: class selection after the next death"), "F4")
     screens = data / "SAMP" / "screens"
