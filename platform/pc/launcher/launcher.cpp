@@ -27,6 +27,7 @@ const int PageWidth = 1280, PageHeight = 720;  // halaman launcher sentiasa saiz
 const COLORREF Background = RGB(11, 5, 8);
 const int DefaultFps = 60, MostFps = 120;  // had teras SA-MP di PC (client_settings.h)
 const char *const ContentFile = ".mc_launcher.json";
+const char *const UpdateUrl = "malaycity:update";  // butang Update halaman (openUrl)
 
 std::wstring wide(const std::string &text)
 {
@@ -291,7 +292,7 @@ void Outbox::run()
 
 Launcher::Launcher(Settings &settings, const std::string &data, const std::string &manifest, const std::string &fallback)
     : settings_(settings), data_(data), content_url_(manifest.substr(0, manifest.rfind('/') + 1) + "launcher.json"), device_(device_id(settings)),
-      files_(data, manifest, fallback)
+      files_(data, manifest, fallback), update_(mc_pc_app_folder(), AppUpdate::address(manifest), atoi(mc_sys_build()))
 {
     files_.developer(device_, settings_.developer);
 }
@@ -583,7 +584,12 @@ void Launcher::call(const std::string &function, const std::string &json)
     else if (function == "play")
         play(trimmed(args[0]));
     else if (function == "openUrl")
-        open_url(args[0]);
+    {
+        if (args[0] == UpdateUrl)
+            update_app();
+        else
+            open_url(args[0]);
+    }
     else if (function == "copyText")
         copy_text(window_, args[0]);
     else if (function == "pickFolder")
@@ -750,10 +756,26 @@ void Launcher::play(const std::string &name)
 {
     if (!Settings::valid_name(name))
         return emit("playError", message_json("Invalid name"));
+    if (updating_)
+        return emit("playError", message_json("Updating launcher"));
     settings_.name = name;
     settings_.save();
     mc_microphone_test_stop(1);
     work_.add([this] { outbox_->post([this] { end_ = End::Play; }); });  // selepas semakan yang mungkin masih jalan
+}
+
+void Launcher::update_app()
+{
+    if (updating_.exchange(true))
+        return;
+    emit("selfupd", "{\"state\":\"start\"}");
+    work_.add([this] {
+        std::string error;
+        if (update_.run(error))
+            return outbox_->post([this] { end_ = End::Updated; });
+        updating_ = false;
+        later("selfupd", "{\"state\":\"error\",\"message\":" + Json::quote(error) + "}");
+    });
 }
 
 // ---- fail game (thread Worker)
@@ -764,14 +786,19 @@ void Launcher::check()
     const CheckResult r = files_.check();
     outbox_->post([this] { refresh_settings(); });  // devAllowed datang dari manifest
 
-    std::string json = "{\"dev\":" + std::string(yes(files_.developer_active()));
+    const bool online = r.status == CheckResult::Complete || r.status == CheckResult::Need;
+    const AppUpdate::State app = online ? update_.check() : AppUpdate::State::Unknown;
+
+    std::string json = "{\"apkUrl\":" + Json::quote(UpdateUrl) + ",\"dev\":" + yes(files_.developer_active());
     const std::string server = files_.server().name;
     if (!server.empty())
         json += ",\"server\":{\"name\":" + Json::quote(server) + "}";
+    if (app == AppUpdate::State::Required)
+        return later("check", json + ",\"status\":\"app_required\"}");
     switch (r.status)
     {
     case CheckResult::Complete:
-        json += ",\"status\":\"ok\"";
+        json += app == AppUpdate::State::Available ? ",\"status\":\"app_update\"" : ",\"status\":\"ok\"";
         break;
     case CheckResult::Need:
         json += ",\"status\":\"need\",\"count\":" + std::to_string(files_.missing_files()) + ",\"bytes\":" + std::to_string(files_.missing_bytes()) +

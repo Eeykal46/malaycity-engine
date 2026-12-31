@@ -8,6 +8,7 @@ sampai tetingkap game dan halaman UI dalamnya terbuka. Halaman yang sama dalam C
 """
 import configparser
 import ctypes
+import hashlib
 import json
 import math
 import os
@@ -34,6 +35,7 @@ TAB_SAMP, TAB_GRAPHICS, TAB_CONTROLS, TAB_VOICE, BACK, ADDRESS = (113, 99), (113
 VOICE_SWITCH, SECOND_MICROPHONE, MICROPHONE_LOUD, TEST = (1221, 96), (995, 198), (1180, 257), (1198, 310)
 IN_WINDOW, FPS_30, SMOOTH_4X, FAR_HALF, CLOSE_APP = (1211, 96), (1189, 203), (1227, 256), (1066, 309), (785, 393)  # skrin mesin GitHub 64 Hz: FPS 30 dan 60 sahaja
 MOUSE_SPEED, STEER, KEY_FORWARD, KEY_FIRE, KEY_VOICE = (1127, 96), (1221, 203), (518, 257), (1206, 329), (1206, 401)
+UPDATE, OK = (795, 403), (809, 403)  # kotak mesej di tengah
 CONTENT = {"hero": {"label": "TEST HOSTING", "title": "YOUR CITY.", "title2": "YOUR STORY.", "text": "This text comes from the fake hosting server."},
            "social": [{"name": "discord", "url": "https://example.com"}], "update": [{"title": "News one", "title2": "", "text": "From launcher.json", "date": "31 DEC"}],
            "tips": [{"title": "TIP", "title2": "ONE", "text": "A tip from launcher.json."}]}
@@ -275,6 +277,48 @@ def voice_tab(hosting, data):
         del os.environ[name]
 
 
+def app_update(hosting, data):
+    """Butang Update: folder app yang diuji ni benar-benar dikemas kini, dan malaycity.exe yang baru membuka launcher semula."""
+    new = {f.relative_to(APP).as_posix(): f.read_bytes() for f in APP.rglob("*") if f.is_file() and f.relative_to(APP).parts[0] not in ("data", "malaycity.ini")}
+    new["malaycity.exe"] += b"the next build"
+    new["KREDIT.md"] += b"\nthe next build\n"
+    rows = [{"path": p, "size": len(d), "sha256": hashlib.sha256(d).hexdigest()} for p, d in new.items()]
+    hosting.pages["pc_app/version.json"] = json.dumps({"build": 1000000, "minimum": 0, "folder": "next", "x64": rows, "x86": rows}).encode()
+    hosting.pages.update({f"pc_app/next/{cpu}/{p}": d for p, d in new.items() for cpu in ("x64", "x86")})
+    launcher = Launcher("--manifest", hosting.url, "--data", str(data), data=data)
+    check(launcher.line(r"app update: build \d+ here, 1000000 on the hosting: 2 files", 60), "a new build of the app is seen", str(re.findall(r"app update: .*", launcher.log())))
+    launcher.focus()
+    check(wait(lambda: launcher.red(762, 390, 830, 416) > 0.5, 30, 0.3), "the launcher asks: New Version")
+    time.sleep(0.5)
+    picture(launcher, "9_new_version")
+    launcher.press_at(UPDATE)
+    time.sleep(0.2)
+    picture(launcher, "9_updating")
+    check(ended(launcher, 60) == 0, "Update: the old program ends by itself")
+    check(wait(lambda: "app update: the old files are gone" in launcher.log(), 30, 0.2), "the new one starts, and removes the old files")
+    check(wait(lambda: "launcher/index.html is open" in launcher.log(), 60, 0.2), "with its launcher")
+    check(all((APP / p).read_bytes() == d for p, d in new.items()) and not list(APP.rglob("*.old*")) and not (APP / "update.tmp").exists(), "every file of the app is the new one")
+    time.sleep(3)
+    check(wait(lambda: re.search(r"app update: build \d+ here, 1000000 on the hosting: 0 files", launcher.log()), 30, 0.2), "and there is nothing more to update")
+    launcher.show_log("after the update")
+    subprocess.run(["taskkill", "/f", "/im", "malaycity.exe"], capture_output=True)
+    del hosting.pages["pc_app/version.json"]
+
+
+def after_a_driver_restart(hosting, data):
+    """Program dibuka semula kerana peranti grafik hilang (SDL_pc.cpp McGraphicsLost): launcher menerangkannya."""
+    launcher = Launcher("--manifest", hosting.url, "--data", str(data), "--graphics-lost", data=data)
+    check(wait(lambda: "launcher/index.html is open" in launcher.log(), 60, 0.2), "opened again after the graphics driver restarted")
+    launcher.focus()
+    time.sleep(9)
+    check(launcher.red(930, 640, 1000, 660) < 0.3, "a message is over the page")
+    picture(launcher, "9_game_closed")
+    launcher.press_at(OK)
+    check(launcher.home(10), "OK: PLAY is there")
+    check("page error" not in launcher.log(), "no errors in the page")
+    launcher.stop()
+
+
 def without_internet(hosting, data):
     hosting.server.shutdown()
     hosting.server.server_close()
@@ -336,7 +380,8 @@ def main():
     hosting.pages = {"launcher.json": json.dumps(CONTENT).encode()}
     data = pathlib.Path(tempfile.mkdtemp(prefix="mc_launcher_")) / "game data"
     data.mkdir()
-    for part in (lambda: first_time(hosting, server, data), lambda: voice_tab(hosting, data), lambda: without_internet(hosting, data), lambda: without_webview(hosting, data), lambda: secrets(data)):
+    for part in (lambda: first_time(hosting, server, data), lambda: voice_tab(hosting, data), lambda: app_update(hosting, data),
+                 lambda: after_a_driver_restart(hosting, data), lambda: without_internet(hosting, data), lambda: without_webview(hosting, data), lambda: secrets(data)):
         try:
             part()
         except Exception as e:  # noqa: BLE001  bahagian seterusnya tetap diuji

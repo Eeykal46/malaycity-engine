@@ -43,8 +43,8 @@ struct FileFetch
     std::string url, target, hash;  // hash kosong = saiz sahaja disemak
     int64_t size = 0;
     Hash::Kind kind = Hash::Md5;
-    std::function<void(int64_t)> moved;        // bait yang bertambah; negatif = dikira semula
-    std::function<void(bool)> verifying;       // sedang mengesahkan, atau memuat turun
+    std::function<void(int64_t)> moved = [](int64_t) {};   // bait yang bertambah; negatif = dikira semula
+    std::function<void(bool)> verifying = [](bool) {};     // sedang mengesahkan, atau memuat turun
     const std::atomic<bool> *stop = nullptr;
 
     bool run(std::string &error) const;

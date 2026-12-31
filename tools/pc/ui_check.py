@@ -318,9 +318,10 @@ def player_list():
         game_has_keys("the keys are the game's again")
     p.ask("speed 4", r"SPEED .*", 12)
     open_list()
-    for what, style in (("as on the phones", "animation-timing-function:linear}X::after{backdrop-filter:blur(12px)}"),
-                        ("30 steps a second", "animation-timing-function:steps(150)}X::after{backdrop-filter:blur(12px)}"),
-                        ("30 steps, no blur", "animation-timing-function:steps(150)}X::after{backdrop-filter:none}"),
+    # mesin GitHub: animasi Windows dimatikan, jadi animasi disebut penuh di sini
+    for what, style in (("as on the phones", "animation:bflow 5s linear infinite}X::after{backdrop-filter:blur(12px)}"),
+                        ("30 steps a second", "animation:bflow 5s steps(150) infinite}X::after{backdrop-filter:blur(12px)}"),
+                        ("30 steps, no blur", "animation:bflow 5s steps(150) infinite}X::after{backdrop-filter:none}"),
                         ("still, no blur", "animation:none}X::after{backdrop-filter:none}")):
         css = ("X::before{" + style).replace("X", "html.pc body #sb .panel")
         p.order("script (document.getElementById('try')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'try'})))"

@@ -6,8 +6,10 @@
 //   --name <nama>  --window <lebar>x<tinggi> (0x0 = seluruh skrin)
 //   --data <folder>            folder data game, simpanan dan log (asal: folder "data" sebelah exe)
 //   --download [--verify]      muat turun data yang kurang dalam konsol, kemudian keluar. --verify = semak semula semua fail
+//   --update                   kemas kini app sendiri dalam konsol, kemudian keluar
 //   --manifest <alamat>        senarai fail lain (ujian); launcher.json dicari di folder yang sama
 //   --no-dialogs               mesej ke konsol sahaja (ujian automatik)
+#include "app_update.h"
 #include "downloader.h"
 #include "ini_file.h"
 #include "key_bindings.h"
@@ -31,6 +33,7 @@
 
 namespace
 {
+using mcpc::AppUpdate;
 using mcpc::Downloader;
 using mcpc::Launcher;
 using mcpc::Settings;
@@ -44,7 +47,7 @@ const char *const ClientVersion = "0.3.7";
 
 struct Options
 {
-    bool download = false, verify = false, offline = false, no_dialogs = false, graphics_lost = false;
+    bool download = false, verify = false, update = false, offline = false, no_dialogs = false, graphics_lost = false;
     std::string data, name, server, window, manifest, after;
 
     std::string manifest_url() const { return manifest.empty() ? ManifestUrl : manifest; }
@@ -163,6 +166,8 @@ bool parse(int argc, char **argv)
             Opt.download = true;
         else if (a == "--verify")
             Opt.download = Opt.verify = true;
+        else if (a == "--update")
+            Opt.update = true;
         else if (a == "--offline")
             Opt.offline = true;
         else if (a == "--no-dialogs")
@@ -236,6 +241,31 @@ int download()
         return 5;
     }
     say("The game data is complete.\n");
+    return 0;
+}
+
+int update()
+{
+    AppUpdate app(mc_pc_app_folder(), AppUpdate::address(Opt.manifest_url()), atoi(mc_sys_build()));
+    const AppUpdate::State state = app.check();
+    if (state == AppUpdate::State::Current)
+    {
+        say("MALAYCITY build %s is the newest.\n", mc_sys_build());
+        return 0;
+    }
+    if (state == AppUpdate::State::Unknown)
+    {
+        say("The update server does not answer.\n");
+        return 3;
+    }
+    say("Build %d: %u files, %.1f MB\n", app.newest(), (unsigned)app.files(), (double)app.bytes() / 1048576.0);
+    std::string error;
+    if (!app.run(error))
+    {
+        say("%s\n", error.c_str());
+        return 5;
+    }
+    say("MALAYCITY build %d is in place.\n", app.newest());
     return 0;
 }
 
@@ -339,6 +369,8 @@ int wait_for_play()
                       "If it stays like this, send log.txt in the game folder.");
     if (end == Launcher::End::OtherFolder)
         start_again("", "");
+    if (end == Launcher::End::Updated)
+        start_again(Opt.data, "");
     return end == Launcher::End::NoPage ? 1 : 0;
 }
 }  // namespace
@@ -413,18 +445,19 @@ extern "C" int mc_pc_launcher(int argc, char **argv)
     }
     if (!only_one(Data))
     {
-        if (Opt.download)
+        if (Opt.download || Opt.update)
             open_console();
         mc_pc_message("MALAYCITY is already running.");
         return 1;
     }
     mc_log_start(Data.substr(0, Data.size() - 1).c_str());
+    AppUpdate::clean(mc_pc_app_folder());
     mc_pc_log_gpu();
 
-    if (Opt.download)
+    if (Opt.download || Opt.update)
     {
         open_console();
-        return download();
+        return Opt.update ? update() : download();
     }
     if (direct())
     {

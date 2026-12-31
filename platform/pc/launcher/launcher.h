@@ -5,6 +5,7 @@
 // sendiri. Hasilnya balik ke thread tetingkap lewat Outbox.
 #pragma once
 
+#include "app_update.h"
 #include "downloader.h"
 #include "launcher_settings.h"
 #include "web_layer.h"
@@ -63,6 +64,7 @@ public:
         Play,         // nama dan tetapan dah disimpan; tetingkap masih terbuka
         Closed,
         OtherFolder,  // folder data ditukar: buka semula program dengan folder baru
+        Updated,      // app sendiri dah dikemas kini: buka semula program
         NoPage        // WebView2 ada tapi tak dapat membuka halaman
     };
 
@@ -104,6 +106,7 @@ private:
     void pick_folder();
     void list_microphones();
     void test_microphone(bool on);
+    void update_app();
     std::string game_config() const { return data_ + "SAMP/sa-mp.cfg"; }  // tetapan yang teras SA-MP baca sendiri (client_settings.h)
 
     Settings &settings_;
@@ -114,10 +117,11 @@ private:
     End end_ = End::None;
     std::string content_, message_;
     bool loading_content_ = false, asking_server_ = false;
-    std::atomic<bool> busy_{false};
+    std::atomic<bool> busy_{false}, updating_{false};
     const std::shared_ptr<Outbox> outbox_ = std::make_shared<Outbox>();
     WebLayer page_;
     Downloader files_;
+    AppUpdate update_;
     Worker sound_;  // menyenaraikan mikrofon
     Worker work_;   // dua Worker di hujung: tamat dahulu, sebelum apa yang dipakainya dimusnahkan
 };

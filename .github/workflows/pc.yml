@@ -2,7 +2,7 @@
 # Bina malaycity.exe di Linux dengan llvm-mingw (alat sama dengan ruang kerja: tools/pc/get_deps.py), susun folder MALAYCITY, kemudian
 # uji di Windows sebenar: setiap cara crash, muat turun data lawan server palsu, tetingkap + ANGLE + bunyi, dan launcher.
 # Artifact: MALAYCITY-pc-<x64|x86> (folder app, tanpa data game), MALAYCITY-pc-<x64|x86>-symbols (baca alamat crash:
-# tools/ci/pc_symbolize.py).
+# tools/ci/pc_symbolize.py), MALAYCITY-pc-hosting (folder pc_app: kemas kini app untuk pemain, platform/pc/hosting.py).
 name: PC
 
 on:
@@ -158,6 +158,25 @@ jobs:
           path: crash
           retention-days: 3
 
+  hosting:
+    name: Folder pc_app for the hosting
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: MALAYCITY-pc-x*[46]
+          path: apps
+      - run: python3 -I platform/pc/hosting.py ${{ github.run_number }} apps/MALAYCITY-pc-x64/MALAYCITY apps/MALAYCITY-pc-x86/MALAYCITY out/pc_app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MALAYCITY-pc-hosting
+          path: out
+          retention-days: 30
+          if-no-files-found: error
+
   windows:
     name: On Windows, ${{ matrix.cpu }} (crash reports, download, server search, launcher, window)
     needs: build
@@ -182,6 +201,9 @@ jobs:
       - name: Download from a fake hosting server
         if: always()
         run: python -I tools/pc/download_check.py app/MALAYCITY/malaycity.exe work_download
+      - name: The app updates itself from a fake hosting server
+        if: always()
+        run: python -I tools/pc/update_check.py app/MALAYCITY work_update
       - name: The test server on the same PC is found
         if: always()
         run: python -I tools/pc/lan_check.py run crash/lan_check.exe

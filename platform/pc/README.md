@@ -22,6 +22,7 @@ yang sama dengan Android (298 fail, 2.04 GB).
 | `include/mc_pc_random.h` | `rand()` 31 bit; dipaksa masuk ke unit GTA |
 | `angle/` | senarai fungsi `libGLESv2.dll` + `libEGL.dll` (`tools/pc/make_gl_def.py`) untuk pustaka import |
 | `app/`, `icons.py`, `package.py` | ikon, manifest (UTF-8, DPI), `download.bat`; susun folder MALAYCITY |
+| `hosting.py` | folder `pc_app` untuk hosting: kemas kini app sendiri |
 
 ## Folder yang diberi kepada pemain
 ```
@@ -61,6 +62,13 @@ Dalam game (`cpp/mc_pc_ui.cpp`): halaman `source/ui/mcui` + `pc.css` + `pc.js`, 
 Kekunci = lalai GTA SA PC (P2): W A S D, SPACE lari, SHIFT kiri lompat, F / ENTER naik kereta, G penumpang, tahan klik kanan bidik, klik kiri tembak, ESC menu.
 Senarai penuh: `source/controls/README.md`.
 
+## Kemas kini app sendiri
+Launcher membaca `https://malaycity.com/pc_app/version.json` (sebelah folder `mobile`) selepas senarai fail game. Build baru: kotak "New Version" (halaman launcher yang sama dengan telefon),
+**Update** = hanya fail yang berbeza dimuat turun dan disahkan (SHA-256), ditukar sekali gus, program dibuka semula (`launcher/app_update.cpp`). `minimum` dalam `version.json` = build
+paling rendah yang masih boleh main ("Update Required"). Tiada `version.json` = tiada apa berlaku. Dalam konsol: `malaycity.exe --update`.
+
+Untuk mengeluarkan versi baru: artifact `MALAYCITY-pc-hosting` dari workflow PC → muat naik folder nombornya ke `pc_app/`, kemudian `version.json` **yang akhir**.
+
 ## Beza Windows yang dah diselesaikan
 Kod game mudah alih hanya pernah jalan di telefon. Yang Windows / x86 buat lain, diberi hasil yang sama dengan telefon:
 - `rand()` Windows 0-32767; game bahagi dengan 2147483648, jadi semua nombor rawak jadi yang paling rendah → 31 bit.
@@ -91,13 +99,14 @@ python3 platform/pc/package.py build/pc deps_pc <folder assets APK GTA> out/MALA
 |---|---|
 | `tools/pc/crash_check.py` | 12 cara crash / beku / nilai ditolak, laporan mesti ada nama fungsi yang betul |
 | `tools/pc/download_check.py` | muat turun lawan server HTTP palsu yang sengaja rosak; alamat dan kata laluan server tak ditulis di mana-mana |
+| `tools/pc/update_check.py` | app mengemas kini dirinya dari hosting palsu: exe yang sedang jalan, putus, fail rosak, fail sedang dipakai, senarai jahat |
 | `tools/pc/lan_check.py` | server ujian di PC yang sama dijumpai |
 | `tools/pc/ui_check.py` + `ui_proof/`, workflow **"PC UI layer"** | `webview/` tanpa game: warna, klik, menaip, saiz, game sibuk, proses Edge mati, ALT+F4, tiada WebView2, laju |
 | `tools/pc/ui_check.py` bahagian `game_keys` + `ui_proof/keys_proof.cpp` | `cpp/mc_pc_ui.cpp` sebenar dengan game palsu, pada 100 dan 8 frame sesaat: siapa dapat huruf bila chat dibuka dan ditutup |
 | `tools/pc/ui_proof/edges_proof.cpp`, workflow "PC UI layer" | Anti-Aliasing (`source/graphics`) dalam Direct3D, piksel dibaca balik |
 | `tools/pc/gpu_check/`, workflow "PC UI layer" | `d3d11.dll` ujian: PC jadi macam ada kad grafik lama (`MC_TEST_LEVEL=10.0`), atau pemacunya dimulakan semula (`lost_check.c`) |
 | `tools/pc/window_check.py` | exe sebenar tanpa data: tetingkap, ANGLE, bunyi, thread, halaman UI terbuka sebelum GTA memuat |
-| `tools/pc/launcher_check.py` | launcher sebenar dengan tetikus dan papan kekunci, hosting + server SA-MP palsu: muat turun, tetapan, tukar kekunci, tab Voice (bunyi dari fail, `SDL_AUDIODRIVER=disk`), seret, PLAY, tanpa internet, tanpa WebView2 |
+| `tools/pc/launcher_check.py` | launcher sebenar dengan tetikus dan papan kekunci, hosting + server SA-MP palsu: muat turun, tetapan, tukar kekunci, tab Voice (bunyi dari fail, `SDL_AUDIODRIVER=disk`), butang Update, seret, PLAY, tanpa internet, tanpa WebView2 |
 | `tools/demo/check_pc.py` | halaman PC (launcher + dalam game) dalam Chrome: setiap kekunci dan butang |
 | `tools/pc/drive.py`, workflow **"PC screens"** (tangan sahaja: muat turun data dari hosting) | main sebenar di Windows: menu, cerita baru, langkau cutscene, jalan, menu jeda; dari launcher ke server open.mp dengan setiap UI (`ui`); semua kekunci kawalan (`samp`); kekunci SA-MP, menu server, TextDraw, edit objek, ALT+TAB, X (`pcway`); seluruh skrin |
 | `tools/ci/pc_symbolize.py` | `crash.txt` / `log.txt` → fungsi + fail:baris |
