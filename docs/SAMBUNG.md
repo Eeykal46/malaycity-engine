@@ -1,8 +1,8 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 16:20)
+## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 17:00)
 
-**PC (F6): P1 + P2 + P3 SIAP. P4: kod siap kecuali F1, F5, F11 = tunggu dia pilih demo.** (atau "mula C1" = CEF kalau dia sebut).
+**PC (F6): P1 + P2 + P3 SIAP. P4: siap kecuali rupa F5 dan tab Voice launcher (ganti F11) = tunggu dia pilih demo.** (atau "mula C1" = CEF kalau dia sebut).
 - P1 (30 Dis malam) = `malaycity.exe` buka GTA di Windows 11 sebenar dari source yang sama. P2 (31 Dis) = kawalan macam GTA PC, server nampak setiap kekunci selagi ditahan.
 - **P3 (31 Dis 08:06 "sambung" sampai 11:55) = launcher + semua UI dalam game:** `malaycity.exe` buka launcher (halaman yang sama dengan telefon), muat turun sendiri, tetapan, bilangan pemain, PLAY; dalam game
   skrin loading, pilih kelas, chat, senarai pemain, dialog, notifikasi. Dia pilih susun atur 1 KLASIK SA-MP + tab GRAPHICS + CONTROLS (09:15), radar A = atas kiri macam Android, chat di kanannya (09:50 "A").
@@ -14,11 +14,17 @@
 - Siap: `` ` `` / F6 chat (teks yang belum dihantar kekal), F4, F7, F8 gambar, F9, F10, PAGE UP / DOWN dengan kotak tertutup, pilih kelas dengan anak panah + SHIFT, menu server dengan papan kekunci (gamepad juga di semua
   platform), TextDraw + pilih / edit objek dengan tetikus (SPACE = kamera), klik kanan di peta menu jeda, voice tahan kekunci yang skrip daftar, ALT+TAB melepaskan semua, X memberitahu server. Kod: `source/samp/core/hotkeys.cpp`,
   `platform/pc/cpp/mc_pc_ui.cpp` + `mc_pc_picture.cpp` (game memegang papan kekunci), `source/ui/mcui/pc.js` (panel terbuka). Senarai kekunci: `source/controls/README.md`.
-- **Tunggu dia pilih (demo `DEMO_PC_F1_F5_F11.jpg` dihantar 31 Dis ~14:20, `python3 tools/demo/demo_pc_keys.py <folder> <data anims.img>`):** F1 = senarai kekunci dalam kotak dialog yang sedia ada; F5 (ditahan) = statistik gaya 1 (teks sahaja macam
-  SA-MP asal) atau gaya 2 (kotak MALAYCITY); F11 = pilih mikrofon (senarai peranti, Volume, Level, TEST, CLOSE). Jangan bina sebelum dia jawab. Lepas jawab: baris statistik dari teras setiap saat; mikrofon:
-  `platform/shared/microphone/mc_microphone_sdl.c` sekarang buka peranti lalai sahaja.
-- **Dibuktikan di Windows 11 sebenar** (run 52926951974 bahagian `pcway`, 55 lulus; sebelum tu 52923145001 bahagian `samp`: semua kekunci kawalan, siren polis pun). Empat yang gagal dalam run akhir tu salah ujian sendiri,
-  satu betul: ketukan anak panah hilang bila satu frame lambat (dibaiki `535b769`, diuji dalam `hotkeys_check`, belum diulang dengan game penuh: ulang `pcway` sekali bersama F1 / F5 / F11).
+- **F1 siap (31 Dis 17:00):** senarai kekunci dalam kotak dialog sedia ada ("SA-MP Keys"), halaman sahaja, server tak diberitahu. Baris kekunci bercakap keluar bila server mendaftarkannya. Kod `source/ui/mcui/pc.js` `help()`.
+- **Dua lagi tunggu dia pilih rupa. Demo dihantar 31 Dis ~16:40** (`python3 -B tools/demo/demo_pc_stats.py <folder gambar game> <folder keluar>`). Kata dia 16:28: "f1 ok , f11 buat lain aku nak letak di setting luar kat launcher ,
+  f5 cuba bagi demo lain sytle lain".
+  - **F5 (ditahan) = statistik:** gaya **3** jalur atas, **4** meter macam motor, **5** graf hidup, **6** papan tengah (1 dan 2 demo lama tak dipilih). Nombornya **dah siap** dalam teras: `source/samp/core/net_stats.cpp`, mcui "stats" dua kali sesaat
+    selagi `mc_samp_key("f5", 1)`, HUD hilang (diuji `hotkeys_check`). Yang tinggal: kotaknya dalam `pc.js` / `pc.css` (CSS dari demo), kekunci F5 dalam `samp_key()` `mc_pc_ui.cpp` + `FKEYS` `pc.js`, sorok chat, baris F5 dalam `help()`.
+  - **F11 tiada dalam game: tab Voice dalam Settings launcher**, susunan **A** (satu senarai) atau **B** (dua kad). Belakangnya **dah siap**: `sa-mp.cfg` `voicechat` / `voicevolume` / `micvolume` (`client_settings.h`, semua platform, diuji dengan server
+    voice sebenar: Voice_O), nama mikrofon dalam `malaycity.ini`, `MCNative.microphones()` -> `MCL.on('microphones', [nama])`, `MCNative.micTest(true | false)` -> `MCL.on('micTest', {state: listen | play | off | failed, level: 0..100})`
+    (`platform/pc/launcher/microphone_test.h`). Yang tinggal: tabnya dalam `page.js`, ujian klik dalam `launcher_check.py` (bunyi dari fail: `SDL_AUDIODRIVER=disk`, sebahagian SDL, tiada apa-apa dipasang).
+  - Telefon patut dapat tab yang sama tanpa senarai mikrofon (suis Voice Chat, dua volume): dicadangkan kepada dia, tunggu jawapan.
+- **Dibuktikan di Windows 11 sebenar** (run 52926951974 bahagian `pcway`, 55 lulus; sebelum tu 52923145001 bahagian `samp`: semua kekunci kawalan, siren polis pun). Enam yang gagal dalam run akhir tu: tiga dari satu bug betul (ketukan anak
+  panah hilang bila satu frame lambat, dibaiki `535b769`, diuji dalam `hotkeys_check`), tiga salah ujian. Belum diulang dengan game penuh: ulang `pcway` **sekali**, bersama F1 dan F5.
 - **Lepas tu terus P5.** Semua UI P5 dah dalam gambar yang dia terima 31 Dis 09:15 (tab GRAPHICS: FPS Limit 120, Anti-Aliasing, Draw Distance; tab CONTROLS: Mouse Sensitivity, Fly With Mouse, Steer With Mouse, 15 kekunci), jadi tak perlu
   tanya lagi. Nota teknikal: `docs/KAJIAN_PC.md` bahagian "Mula P5". Sebelum P4 (31 Dis 13:00 - 14:08, `75bf913`) semua beza dengan samp.dll 0.3.7-R5 asal dibaiki untuk iPhone + Android + PC, dan **panel tempat duduk dibuang**: penumpang = satu butang ikon kerusi (pilihan dia
   nombor 2), PC = G. Kajian: `docs/KAJIAN_R5.md`. Source orang lain itu bacaan sahaja, jangan salin kodnya.
@@ -409,7 +415,7 @@ berkenaan, sama tepat di iOS, Android 32 dan Android 64. Beza cuma ujian: Androi
 | M1-M5 sistem MALAYCITY (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 **PC sejak 30 Dis (P1):** "belum build" dalam jadual ni tak betul lagi. Semua kod teras, jambatan dan pintu SA-MP dibina dan jalan di Windows (masuk server open.mp, pilih kelas, voice
-SampVoice Plus bermula). 31 Dis: kekunci + tetikus kawalan (P2), launcher + semua UI (P3). kekunci SA-MP, menu server / TextDraw / edit objek dengan tetikus dan kekunci, voice dengan kekunci (P4). Yang belum: F1, F5, F11 (tunggu dia pilih).
+SampVoice Plus bermula). 31 Dis: kekunci + tetikus kawalan (P2), launcher + semua UI (P3). kekunci SA-MP, menu server / TextDraw / edit objek dengan tetikus dan kekunci, voice dengan kekunci, F1 (P4). Yang belum: F5 dan tab Voice launcher (tunggu dia pilih rupa).
 | Fungsi baru 30 Dis | iOS | Android 32 / 64 | PC |
 |---|---|---|---|
 | Log: tempat pemain setiap 5 saat bila bergerak, SA-MP ON dan OFF | siap | siap | siap |
@@ -422,7 +428,8 @@ SampVoice Plus bermula). 31 Dis: kekunci + tetikus kawalan (P2), launcher + semu
 | Dialog: tab dan ruang berganda macam PC (J57) | siap | siap | siap |
 | Menu server dengan gamepad (J58) | siap | siap | siap (papan kekunci juga) |
 | Radar dan wang kekal semasa pemain dibekukan (J59) | siap | siap | siap |
-| Kekunci F4, F7 - F10, gambar skrin, kekunci voice, pilih kelas dengan anak panah (P4) | tak berkenaan (`/f4`, butang) | tak berkenaan | siap; F1, F5, F11 belum |
+| Kekunci F4, F7 - F10, gambar skrin, kekunci voice, pilih kelas dengan anak panah (P4) | tak berkenaan (`/f4`, butang) | tak berkenaan | siap, F1 pun; F5 tunggu rupa |
+| Voice Chat ON / OFF, volume suara, volume mikrofon (`sa-mp.cfg`, `source/samp/core/client_settings.h`) | teras siap, tab launcher belum | teras siap, tab launcher belum | teras + jambatan launcher siap, tab tunggu rupa (A / B) |
 | Ketikan pada nama dalam senarai pemain tak hilang bila senarai dikemas kini (J43) | siap | siap | siap |
 | Tepi panel tak bergerak bila telefon / Windows ditetapkan "kurang gerakan" | siap | siap | siap |
 | Tetapan gambar asal tertinggi (resolusi penuh) | tidak: 960 piksel lebar, tunggu keputusan dia (`docs/PELAN_FASA.md` "Masa depan") | sama | siap |
@@ -1039,3 +1046,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 31 Dis 2026 | chat lain (sambung) | 21:36 "sambung", 23:00 "sambung balik" → **F6 P2 siap: kawalan PC** (`source/controls`, 121 baris pintu yang hilang di telefon, `pad_keys_gta.cpp`), macam GTA SA PC: tahan klik kanan bidik, ALT / SPACE / SHIFT, F / G, V, numpad, terbang dengan kekunci atau tetikus, gamepad. Ujian baru: `pc_controls_check` (kod GTA sebenar, SDL palsu) + `mc_keys.pwn` + `drive.py` bahagian `samp` (setiap kekunci di Windows sebenar lawan open.mp), 0 gagal. Gambar ujian tu yang tunjuk **CJ (skin 0) halimunan di semua platform**: dibaiki (`cj_gta.cpp`). J38-J41. Seterusnya P3 (demo gambar UI PC dulu) |
 | 31 Dis 2026 | chat lain (sambung) | 08:06 "sambung", 09:15 pilih susun atur 1 + launcher, 09:50 "A" (radar atas kiri) → **F6 P3 siap: launcher + semua UI dalam game di PC** (`platform/pc/webview`, `platform/pc/launcher`, `platform/pc/cpp/mc_pc_ui.cpp`, `source/ui/mcui/pc.css` + `pc.js`). Dibuktikan di Windows 11 sebenar dari launcher sampai `/q`. Dijumpa dan dibaiki semasa ujian: huruf sejurus selepas T sampai ke game, TAB memutuskan KEY_ACTION, klik pada nama pemain hilang (J43, semua platform), tetingkap lebih besar daripada skrin. Workflow baru "PC UI layer". Seterusnya P4 |
 | 31 Dis 2026 | chat lain (sambung) | 12:09 user minta banding dengan source samp R3 / R4 / R5 orang lain, 13:00 "sambung", 13:29 "aku nak 2" → semua beza dengan samp.dll 0.3.7-R5 dibaiki untuk iPhone + Android + PC (`docs/KAJIAN_R5.md`, J44-J56, `75bf913`); panel tempat duduk dibuang, penumpang = satu butang ikon kerusi (PC: G). Kemudian **F6 P4: kekunci SA-MP di PC** (`hotkeys.cpp`, `mc_pc_picture.cpp`, `pc.js`, menu server + TextDraw + edit objek dengan tetikus dan kekunci, voice, ALT+TAB, X). J57 (tab dalam dialog), J58 (menu server dengan gamepad), J59 (radar + wang kekal semasa pemain dibekukan) untuk semua platform. Dibuktikan di Windows sebenar dengan server open.mp + SampVoice. F1, F5, F11 tunggu dia pilih demo |
+| 31 Dis 2026 | chat lain (sambung) | 16:28 user "f1 ok , f11 buat lain aku nak letak di setting luar kat launcher , f5 cuba bagi demo lain sytle lain" → **F1 siap**; demo F5 gaya 3 - 6 dan tab Voice launcher A / B dihantar 16:40; belakang dua tu siap (`net_stats.cpp`, `sa-mp.cfg` voice, `microphone_test.cpp`). Seterusnya: rupa yang dia pilih, `pcway` sekali di Windows, kemudian P5. |

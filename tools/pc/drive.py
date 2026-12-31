@@ -828,6 +828,13 @@ def pc_way(data):
     after = game.picture("94_f10_let_go")
     for what, part in (("radar", radar), ("chat", chat)):
         check(difference(clean, after, part) > 4, f"F10 held: no {what}", f"{difference(clean, after, part):.1f}")
+    press("f1")
+    time.sleep(1)
+    keys = game.picture("94_f1", 900)
+    press("f1")
+    time.sleep(1)
+    middle = (0.3, 0.35, 0.7, 0.7)
+    check(difference(keys, game.picture("94_f1_closed"), middle) > 25, "F1 shows the list of keys, F1 again closes it")
     press("tab")
     time.sleep(1)
     game.picture("94_player_list", 900)

@@ -13,6 +13,7 @@
 #include "special_action.h"
 #include "local_player.h"
 #include "menus.h"
+#include "net_stats.h"
 #include "network.h"
 #include "object_edit.h"
 #include "passenger_button.h"
@@ -278,6 +279,7 @@ void send_ui_state()
 void process_ui()
 {
     hotkeys_process();
+    net_stats_process();
     menus_process();
     std::deque<UiMessage> line;
     {

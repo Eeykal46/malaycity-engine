@@ -795,6 +795,12 @@ struct VehicleInfo
 bool vehicle_info(uint16_t id, VehicleInfo &v);  // false = belum dicipta
 bool camera_body_pose(CameraBody kind, uint16_t id, ObjectPose &pose);  // matriks entiti; speed = 0
 uint32_t streaming_memory();  // had memori model GTA (bait), nilai /mem SA-MP PC
+struct MemoryUse  // MB, statistik F5 (net_stats.h)
+{
+    uint32_t models = 0, models_limit = 0;  // memori strim GTA yang dipakai, dan hadnya
+    uint32_t game = 0;                      // semua yang program ni pakai
+};
+MemoryUse memory_use();
 // ---- S15c SetPlayerWorldBounds (teras world_bounds.cpp; jambatan world_bounds_gta.cpp)
 struct BoundsBody
 {

@@ -36,7 +36,8 @@ Server ujian satu klik; skrip `mc_keys.pwn` dah dimuat di situ.
 9. `/keys object`: klik kotak di depan, seret garis merah / hijau / biru, tahan **SPACE** untuk pusing kamera, tekan simpan atau **ESC**.
 10. **ESC** > peta: klik kanan di mana-mana = penanda merah, klik kanan lagi = hilang. Server terima `OnPlayerClickMap`.
 11. Voice: tahan **B** (atau kekunci lain yang server daftar) dan bercakap: pulau tulis "Talking".
-12. **ALT + TAB** sambil menekan W: pemain berhenti, chat yang terbuka ditutup. Tekan **X** di tetingkap: chat server tulis kau "left the server" terus.
+12. **F1**: senarai semua kekunci. F1 sekali lagi, ENTER, ESC atau OK menutupnya.
+13. **ALT + TAB** sambil menekan W: pemain berhenti, chat yang terbuka ditutup. Tekan **X** di tetingkap: chat server tulis kau "left the server" terus.
 
 ## Betul kalau
 - Radar atas kiri macam telefon, chat di sebelah kanannya, HUD atas kanan; tak bertindih pada mana-mana saiz.
@@ -45,7 +46,7 @@ Server ujian satu klik; skrip `mc_keys.pwn` dah dimuat di situ.
 - Bila chat atau dialog terbuka, huruf yang ditaip tak menggerakkan pemain. Bila ditutup, W A S D terus hidup.
 
 ## Belum ada (bukan bug)
-- F1 (senarai kekunci), F5 (statistik), F11 (pilih mikrofon), ALT + ENTER, tetingkap ditarik besar kecil, tukar kekunci, AA.
+- F5 (statistik), pilih mikrofon (akan ada dalam launcher), ALT + ENTER, tetingkap ditarik besar kecil, tukar kekunci, AA.
 
 ## Uji kekunci (P2), dibuat sekali dalam ujian akhir P7
 Perlu server ujian satu klik (`tools/test_server`). Skrip PAWN: `source/samp/test/mc_keys.pwn`, dah dimuat dalam server tu.

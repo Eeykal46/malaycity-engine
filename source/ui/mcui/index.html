@@ -1600,13 +1600,13 @@ function gaTitle(el,t){   /* ada kod warna {RRGGBB} -> warna server (tiada glitc
 }
 function setGlitch(v){v=Math.max(0,Math.min(2,+v||0));document.body.classList.remove('gl0','gl1','gl2');document.body.classList.add('gl'+v)}
 /* ---------- 1. DIALOG ---------- */
-var DL=null;   // {id,st,t,m,b1,b2,rows,sel}
+var DL=null;   // {id,st,t,m,b1,b2,rows,sel}; tag = dialog halaman ni sendiri (F1 PC), server tak diberitahu
 function showDlg(d){
   if(S.cb)closeChat(true);
-  DL={id:d.id,st:d.st,rows:[],sel:0,hdr:null};
+  DL={id:d.id,st:d.st,rows:[],sel:0,hdr:null,tag:d.tag};
   var st=d.st,body='';
   gaTitle($('dlT'),d.t||'');
-  $('dlTag').textContent=(['MSGBOX','INPUT','LIST','PASSWORD','TABLIST','TABLIST'][st]||'DIALOG')+' \u00b7 ID '+d.id;
+  $('dlTag').textContent=d.tag||(['MSGBOX','INPUT','LIST','PASSWORD','TABLIST','TABLIST'][st]||'DIALOG')+' \u00b7 ID '+d.id;
   if(st===2||st===4||st===5){
     var lines=String(d.m||'').split('\n');
     if(lines.length&&lines[lines.length-1]==='')lines.pop();
@@ -1639,6 +1639,7 @@ function showDlg(d){
 function closeDlg(){if(!S.dl)return;S.dl=false;DL=null;$('dl').classList.add('hide');document.body.classList.remove('dlo');try{var i=$('dlIn');i&&i.blur()}catch(e){};dlTop();syncModal()}
 function dlgResp(btn){
   if(!DL)return;
+  if(DL.tag){closeDlg();return}
   var item=-1,txt='';
   if(DL.rows.length){item=DL.sel;txt=clean((DL.rows[item]||[''])[0])}
   else if($('dlIn'))txt=$('dlIn').value;
@@ -2518,7 +2519,7 @@ recv:function(ev,d){
   }
 }};
 // untuk pc.js
-MC.page={S:S,send:send,anyModal:anyModal,listOnly:listOnly,clean:clean,openChat:openChat,closeChat:closeChat,openSb:openSb,closeSb:closeSb,hist:hist,chatSend:chatSend,dlgResp:dlgResp,dialog:function(){return DL}};
+MC.page={S:S,send:send,anyModal:anyModal,listOnly:listOnly,clean:clean,openChat:openChat,closeChat:closeChat,openSb:openSb,closeSb:closeSb,hist:hist,chatSend:chatSend,showDlg:showDlg,dlgResp:dlgResp,dialog:function(){return DL}};
 if(window.McLoading)McLoading.onchange=syncModal;
 if(!PC)send('ready');   // PC: pc.js selepas ni membungkus MC.recv dahulu
 })();

@@ -13,6 +13,7 @@
 #include "launcher.h"
 #include "launcher_settings.h"
 #include "mc_launcher.h"
+#include "mc_microphone.h"
 #include "mc_pc.h"
 #include "mc_system.h"
 
@@ -302,6 +303,7 @@ extern "C" int mc_pc_launcher(int argc, char **argv)
     Saved.reset(new Settings(own_folder() + "malaycity.ini"));
     if (!Opt.name.empty())
         Saved->name = Opt.name;
+    mc_microphone_choose(Saved->microphone.c_str());
 
     Data = data_folder(!Opt.data.empty() ? Opt.data : Saved->data);
     if (!can_write(Data) && Opt.data.empty() && !Saved->data.empty())  // cakera luar dicabut: balik ke folder asal

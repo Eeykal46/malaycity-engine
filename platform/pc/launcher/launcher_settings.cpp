@@ -43,6 +43,7 @@ Settings::Settings(const std::string &path) : path_(path)
     address = ini_.get(Section, "address", "");
     data = ini_.get(Section, "data", "");
     device = ini_.get(Section, "device", "");
+    microphone = ini_.get(Section, "microphone", "");
     samp = ini_.get(Section, "samp", "1") != "0";
     developer = ini_.get(Section, "developer", "0") == "1";
     WindowSize size;
@@ -68,6 +69,7 @@ bool Settings::save()
     put("data", data, false);
     put("developer", developer ? "1" : "", false);
     put("device", device, false);
+    put("microphone", microphone, false);
     const bool good = write_text(path_, ini_.write());
     if (!good)
         mc_log("settings: malaycity.ini could not be saved");

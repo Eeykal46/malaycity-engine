@@ -15,8 +15,8 @@ var native = window.MCNative = {
     post('setSetting', [k, v]);
   }
 };
-['ready', 'check', 'download', 'verifyAll', 'query', 'exitApp', 'minimize'].forEach(function (fn) { native[fn] = function () { post(fn, []); }; });
-['setNick', 'play', 'openUrl', 'copyText', 'pickFolder'].forEach(function (fn) { native[fn] = function (v) { post(fn, [text(v)]); }; });
+['ready', 'check', 'download', 'verifyAll', 'query', 'exitApp', 'minimize', 'microphones'].forEach(function (fn) { native[fn] = function () { post(fn, []); }; });
+['setNick', 'play', 'openUrl', 'copyText', 'pickFolder', 'micTest'].forEach(function (fn) { native[fn] = function (v) { post(fn, [text(v)]); }; });
 window.__mcSetCache = function (settings) { cache = settings || {}; };
 
 // Dipanggil selepas skrip index.html, sebelum platform/shared/launcher/samp_settings.js (tab SA-MP). Tab pilihan user 31 Dis 2026

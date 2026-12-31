@@ -3264,3 +3264,11 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - SampVoice menulis "Talking" walaupun server bisukan pemain (kekunci papan kekunci): dibaiki, pulau hanya keluar bila server benarkan.
 - Muat turun data dari hosting untuk ujian petang ni: 1.8 GB (dua run "PC screens").
 - Build: PC 25, Android 45, iOS 224. Belum diberi kepada dia.
+
+=== 31 Dis 2026 17:00 MYT | Eeykal46 (sambung) | F1 SIAP, F5 GAYA BARU, F11 PINDAH KE LAUNCHER ===
+- User 16:28 (tepat): "f1 ok , f11 buat lain aku nak letak di setting luar kat launcher , f5 cuba bagi demo lain sytle lain".
+- F1 dibina macam demo pertama. Baris F5 dan F11 tiada dalam senarai (belum ada / tak dipakai); baris kekunci bercakap (contoh B) keluar hanya di server yang mendaftarkannya. Dialog server tak pernah diganti oleh F1.
+- Demo dihantar ~16:40: DEMO_PC_F5.jpg (3 jalur atas, 4 meter macam motor, 5 graf hidup, 6 papan tengah), DEMO_PC_launcher_voice.jpg (tab Voice, A satu senarai, B dua kad). Belum dijawab: jangan bina rupanya dulu.
+- Yang tak bergantung pada pilihan tu dah dibina: nombor F5 dalam teras (net_stats.cpp), suis + volume voice dalam sa-mp.cfg (semua platform), senarai + ujian mikrofon dalam launcher PC.
+- Voice Chat OFF: server tetap nampak plugin SampVoice (server yang wajibkan plugin tak halau), tapi tak dengar sesiapa, tiada butang TALK, mikrofon tak dibuka. Diuji dengan open.mp + SampVoice Plus sebenar.
+- Paket hilang (F5) dikira ikut 10 saat yang lepas, bukan sejak masuk server macam RakNet: angka sejak masuk tak bergerak bila talian tiba-tiba teruk.

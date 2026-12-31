@@ -150,6 +150,7 @@ Skrip build, semak data, salin upstream.
   gerak, sorok bila panel lain terbuka.
 - `demo/demo_pc.html` + `demo_pc.py`: demo P3 susun atur UI PC (4 pilihan) dan launcher mod PC dengan tab GRAPHICS + CONTROLS, atas gambar game sebenar dari `scenes`.
   `demo/demo_pc_keys.py` = demo P4: F1 senarai kekunci, F5 statistik (2 gaya), F11 pilih mikrofon, atas halaman mcui sebenar.
+  `demo/demo_pc_stats.py` = demo kedua (31 Dis petang): F5 gaya 3 - 6, dan tab Voice dalam Settings launcher (ganti F11), susunan A / B.
   `ci/pc_symbolize.py` = alamat dalam `crash.txt` / `log.txt` jadi fungsi + fail:baris.
   **Wine di ruang kerja Claude jalan** (dulu disangka rosak): `unset TMPDIR` dulu, sebab Wine 9 Ubuntu crash `free(): invalid pointer` kalau `TMPDIR` ditetapkan.
 - `test_server/`: server ujian Windows satu klik. `make_zip.sh <folder baru>` bina zip (open.mp + SampVoice Plus rasmi + skrip ujian), `START.bat` + `BACA_DULU.txt`

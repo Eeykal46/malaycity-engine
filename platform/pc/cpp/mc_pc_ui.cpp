@@ -553,6 +553,9 @@ int mc_pc_ui_key(int scancode, int down)
     case SDL_SCANCODE_F6:
         open_chat(scancode);
         return 1;
+    case SDL_SCANCODE_F1:
+        Page->script("window.MC&&MC.key('help')");
+        return 1;
     case SDL_SCANCODE_TAB:  // kekunci SA-MP juga (KEY_ACTION): game tetap menerimanya
         Page->script("window.MC&&MC.key('players')");
         return 0;

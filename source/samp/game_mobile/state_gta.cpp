@@ -9,6 +9,8 @@
 
 #include "mc_doors.h"
 #include "mc_samp.h"
+#include "mc_system.h"
+#include "private_member.h"
 
 #include "Code/Animation/AnimBlendAssociation.h"
 #include "Code/Animation/AnimManager.h"
@@ -35,6 +37,13 @@ static_assert(WEAPONTYPE_SNIPERRIFLE_SKILL == 79, "11 stat skil senjata berturut
 
 namespace
 {
+struct ModelMemory
+{
+    typedef int32 *type;
+    friend type member_of(ModelMemory);
+};
+template struct Grant<ModelMemory, &CStreaming::ms_memoryUsed>;
+
 constexpr float SkillDefault = 1000.0f;  // lalai SA-MP sebelum SetPlayerSkillLevel
 float WeaponSkills[11] = {SkillDefault, SkillDefault, SkillDefault, SkillDefault, SkillDefault, SkillDefault,
                           SkillDefault, SkillDefault, SkillDefault, SkillDefault, SkillDefault};
@@ -56,6 +65,15 @@ namespace game
 uint32_t streaming_memory()
 {
     return CStreaming::ms_memoryAvailable;
+}
+
+MemoryUse memory_use()
+{
+    MemoryUse m;
+    m.models = (uint32_t)*member_of(ModelMemory()) >> 20;
+    m.models_limit = CStreaming::ms_memoryAvailable >> 20;
+    m.game = mc_sys_memory_mb();
+    return m;
 }
 
 void give_money(int32_t amount)

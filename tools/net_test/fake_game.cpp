@@ -3746,6 +3746,15 @@ uint32_t streaming_memory()
     return 512u * 1024u * 1024u;
 }
 
+MemoryUse memory_use()
+{
+    MemoryUse m;
+    m.models = 214;
+    m.models_limit = 512;
+    m.game = 912;
+    return m;
+}
+
 // S19d "hitobj:<model>": peluru kita kena objek server pertama dengan model tu, 0.2 m atas pusatnya
 void fake_object_shot(int32_t model)
 {

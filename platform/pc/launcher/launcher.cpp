@@ -3,9 +3,11 @@
 
 #include "https.h"
 #include "json.h"
+#include "mc_microphone.h"
 #include "mc_pc.h"
 #include "mc_samp.h"
 #include "mc_system.h"
+#include "microphone_test.h"
 #include "server_query.h"
 
 #include <bcrypt.h>
@@ -274,6 +276,7 @@ Launcher::~Launcher()
 {
     outbox_->close();
     files_.cancel();
+    test_microphone(false);
     page_.stop();
     if (window_)
         DestroyWindow(window_);
@@ -481,8 +484,11 @@ std::string Launcher::settings_json() const
 {
     const std::string folder = Json::quote(shown_path(data_));
     const DEVMODEW screen = desktop();
+    const auto saved = [file = game_config()](const char *key, int missing) { return mc_samp_config_get(file.c_str(), key, missing); };
     return "{\"samp\":" + std::string(yes(settings_.samp)) + ",\"sampAllowed\":true,\"sampAddress\":" + Json::quote(settings_.address) +
-           ",\"sampFps\":" + std::to_string(mc_samp_config_get((data_ + "SAMP/sa-mp.cfg").c_str(), "fpslimit", DefaultFps)) +
+           ",\"sampFps\":" + std::to_string(saved("fpslimit", DefaultFps)) + ",\"voice\":" + yes(saved("voicechat", 1) != 0) +
+           ",\"voicesVolume\":" + std::to_string(saved("voicevolume", 100)) + ",\"micVolume\":" + std::to_string(saved("micvolume", 100)) +
+           ",\"microphone\":" + Json::quote(settings_.microphone) +
            ",\"fpsMost\":" + std::to_string(MostFps) + ",\"screenHz\":" + std::to_string(screen.dmDisplayFrequency > 1 ? screen.dmDisplayFrequency : 60) +
            ",\"display\":" + Json::quote(settings_.full_screen ? "Full Screen" : "Window") + ",\"resolution\":" + Json::quote(settings_.window.text()) +
            ",\"resolutions\":" + window_sizes(settings_.window) + ",\"installPath\":" + folder + ",\"dataDir\":" + folder + ",\"version\":" +
@@ -545,6 +551,10 @@ void Launcher::call(const std::string &function, const std::string &json)
         copy_text(window_, args[0]);
     else if (function == "pickFolder")
         pick_folder();
+    else if (function == "microphones")
+        list_microphones();
+    else if (function == "micTest")
+        test_microphone(args[0] == "true");
     else if (function == "minimize")
         ShowWindow(window_, SW_MINIMIZE);
     else if (function == "exitApp")
@@ -562,6 +572,19 @@ void Launcher::call(const std::string &function, const std::string &json)
 
 void Launcher::set(const std::string &key, const std::string &value)
 {
+    static const struct
+    {
+        const char *name, *config;
+    } InGameConfig[] = {{"sampFps", "fpslimit"}, {"voice", "voicechat"}, {"voicesVolume", "voicevolume"}, {"micVolume", "micvolume"}};
+    for (const auto &s : InGameConfig)
+    {
+        if (key != s.name)
+            continue;
+        make_folders(game_config());
+        const int number = value == "true" ? 1 : atoi(value.c_str());
+        mc_log("settings: %s %d%s", s.config, number, mc_samp_config_set(game_config().c_str(), s.config, number) ? "" : " NOT saved");
+        return refresh_settings();
+    }
     if (key == "samp")
         settings_.samp = value == "true";
     else if (key == "sampAddress")
@@ -570,12 +593,11 @@ void Launcher::set(const std::string &key, const std::string &value)
         settings_.full_screen = value != "Window";
     else if (key == "resolution")
         WindowSize::parse(value, settings_.window);
-    else if (key == "sampFps")
+    else if (key == "microphone")
     {
-        const std::string file = data_ + "SAMP/sa-mp.cfg";
-        make_folders(file);
-        mc_log("settings: FPS limit %s%s", value.c_str(), mc_samp_config_set(file.c_str(), "fpslimit", atoi(value.c_str())) ? "" : " NOT saved");
-        return refresh_settings();
+        settings_.microphone = value;
+        test_microphone(false);
+        sound_.add([value] { mc_microphone_choose(value.c_str()); });
     }
     else if (key == "devMode")
     {
@@ -638,12 +660,39 @@ void Launcher::pick_folder()
     end_ = End::OtherFolder;
 }
 
+void Launcher::list_microphones()
+{
+    sound_.add([this] {
+        std::string list;
+        for (const std::string &name : microphones())
+            list += (list.empty() ? "" : ",") + Json::quote(name);
+        later("microphones", "[" + list + "]");
+    });
+}
+
+void Launcher::test_microphone(bool on)
+{
+    if (test_stop_)
+        *test_stop_ = true;
+    test_stop_.reset();
+    if (!on)
+        return;
+    test_stop_ = std::make_shared<std::atomic<bool>>(false);
+    sound_.add([this, stop = test_stop_, volume = mc_samp_config_get(game_config().c_str(), "micvolume", 100)] {
+        const bool good = mcpc::test_microphone(volume, *stop, [this](bool playing, int level) {
+            later("micTest", "{\"state\":\"" + std::string(playing ? "play" : "listen") + "\",\"level\":" + std::to_string(level) + "}");
+        });
+        later("micTest", good ? "{\"state\":\"off\",\"level\":0}" : "{\"state\":\"failed\",\"level\":0}");
+    });
+}
+
 void Launcher::play(const std::string &name)
 {
     if (!Settings::valid_name(name))
         return emit("playError", message_json("Invalid name"));
     settings_.name = name;
     settings_.save();
+    test_microphone(false);
     work_.add([this] { outbox_->post([this] { end_ = End::Play; }); });  // selepas semakan yang mungkin masih jalan
 }
 

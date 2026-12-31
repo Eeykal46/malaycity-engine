@@ -506,6 +506,21 @@ def samp_keys():
         tap("f7")
         check(p.answer(r'FROM PAGE hotkey \["f7",1\]', 2, at), f"{pc}: F7 while typing")
 
+        tap("esc")
+        time.sleep(0.8)
+
+        # F1: halaman sahaja, dibuka dari game dan ditutup dari halaman
+        at = len(p.lines)
+        tap("f1")
+        check(p.answer(r"FROM PAGE panel \[1\]", 4, at), f"{pc}: F1 opens the list of keys")
+        time.sleep(0.4)
+        at = len(p.lines)
+        tap("f1")
+        check(p.answer(r"FROM PAGE panel \[0\]", 4, at) and not p.game(at), f"{pc}: F1 again closes it", str(p.game(at)))
+        time.sleep(0.6)
+        tap("t")
+        time.sleep(1)
+
         # gambar F8, dengan kotak chat terbuka
         for n, where in enumerate(("while typing", "while playing")):
             at = len(p.lines)

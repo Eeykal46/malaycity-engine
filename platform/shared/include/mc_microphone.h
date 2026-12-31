@@ -29,6 +29,8 @@ void mc_microphone_ask(void);        // soalan kebenaran telefon; jawapannya nam
 
 // Peranti: dipanggil thread mikrofon sahaja, boleh tersekat. Sampel dihantar ke mc_microphone_samples dari thread peranti.
 // Android + PC: microphone/mc_microphone_sdl.c. iOS: platform/ios/platform/MCMicrophone.swift.
+// mc_microphone_sdl.c sahaja: mikrofon yang pemain pilih (tab Voice launcher PC). Kosong, atau sudah dicabut = yang lalai dalam sistem.
+void mc_microphone_choose(const char *name);
 int mc_microphone_device_open(void);  // 1 = merakam
 void mc_microphone_device_close(void);
 void mc_microphone_samples(const short *samples, int count);

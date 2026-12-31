@@ -1045,6 +1045,31 @@ bool vehicle_created(uint16_t id)
     return valid_id(id) && Vehicles[id].created;
 }
 
+int vehicles_count(int &models)
+{
+    bool seen[212] = {};
+    int n = 0;
+    models = 0;
+    for (const Vehicle &v : Vehicles)
+    {
+        if (!v.created)
+            continue;
+        ++n;
+        const unsigned kind = (unsigned)v.model - 400;
+        if (kind < sizeof(seen) && !seen[kind])
+        {
+            seen[kind] = true;
+            ++models;
+        }
+    }
+    return n;
+}
+
+uint32_t vehicles_local_send_rate()
+{
+    return send_rate(settings().incar_rate);
+}
+
 uint16_t vehicles_local_driven()
 {
     return InVehicle && CurrentDriver && vehicle_created(CurrentId) ? CurrentId : NoVehicle;

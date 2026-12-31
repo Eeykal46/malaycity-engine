@@ -100,6 +100,9 @@ private:
     void play(const std::string &name);
     void set(const std::string &key, const std::string &value);
     void pick_folder();
+    void list_microphones();
+    void test_microphone(bool on);
+    std::string game_config() const { return data_ + "SAMP/sa-mp.cfg"; }  // tetapan yang teras SA-MP baca sendiri (client_settings.h)
 
     Settings &settings_;
     const std::string data_, content_url_, device_;
@@ -110,9 +113,11 @@ private:
     std::string content_;
     bool loading_content_ = false, asking_server_ = false;
     std::atomic<bool> busy_{false};
+    std::shared_ptr<std::atomic<bool>> test_stop_;  // ujian mikrofon yang terakhir; ditukar jadi true = berhenti
     const std::shared_ptr<Outbox> outbox_ = std::make_shared<Outbox>();
     WebLayer page_;
     Downloader files_;
-    Worker work_;  // terakhir: tamat dahulu, sebelum apa yang dipakainya dimusnahkan
+    Worker sound_;
+    Worker work_;  // dua Worker di hujung: tamat dahulu, sebelum apa yang dipakainya dimusnahkan
 };
 }  // namespace mcpc

@@ -365,8 +365,14 @@ void settings_file()
     cfg_write("fpslimit=900\r\npagesize=0\r\nfontsize=99\r\nfontface=\"a\";}body{x\"\r\ntimestamp=7\r\n");
     check("values outside the limits are not used", s.fps_limit == 60 && s.page_size == 9 && s.font_size == 0 && s.timestamp);
     check("a font name cannot leave its place in the page", s.font_face == "abodyx");
+    check("voice chat: on, both volumes 100 %, until the player chooses otherwise", s.voice_chat && s.voices_volume == 100 && s.microphone_volume == 100);
+    cfg_write("voicechat=0\r\nvoicevolume=101\r\nmicvolume=150\r\n");
+    check("voice settings are read, a value outside its limits is not", !s.voice_chat && s.voices_volume == 100 && s.microphone_volume == 150);
     cfg_write(std::string(200000, 'x') + "\r\npagesize=12\r\n" + std::string("\0\0=\0\r\n", 6));
     check("a broken file does not matter", s.page_size == 9 && s.fps_limit == 60);
+    check("launcher: the Voice tab", mc_samp_config_set(CfgPath, "voicechat", 0) == 1 && mc_samp_config_set(CfgPath, "voicevolume", 80) == 1 &&
+                                         mc_samp_config_set(CfgPath, "micvolume", 200) == 1 && mc_samp_config_set(CfgPath, "micvolume", 201) == 0 &&
+                                         mc_samp_config_get(CfgPath, "micvolume", 100) == 200 && mc_samp_config_get(CfgPath, "voicechat", 1) == 0);
     check("launcher: read and write by path", mc_samp_config_set(CfgPath, "fpslimit", 120) == 1 && mc_samp_config_get(CfgPath, "fpslimit", 5) == 120 &&
                                                   mc_samp_config_get(CfgPath, "nothing", 5) == 5 && mc_samp_config_get("/no/such/file", "fpslimit", 7) == 7 &&
                                                   mc_samp_config_set(CfgPath, "other", 1) == 0);

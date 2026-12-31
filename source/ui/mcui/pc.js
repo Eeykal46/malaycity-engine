@@ -1,7 +1,7 @@
 // JavaScript, source/ui/mcui/pc.js, PC sahaja (dimuat selepas skrip index.html bila html.pc). WebView2: platform/pc/cpp/mc_pc_ui.cpp.
 // Papan kekunci dan penunjuk tetikus untuk halaman mcui yang sama dengan telefon.
 //   MC.key('chat', kekunci)      T, ` atau F6 ditekan semasa game memegang papan kekunci; true = kotak chat terbuka
-//   MC.key('players' | 'older' | 'newer')   TAB, PAGE UP, PAGE DOWN
+//   MC.key('players' | 'older' | 'newer' | 'help')   TAB, PAGE UP, PAGE DOWN, F1
 //   MC.type(teks)                huruf yang ditaip sebelum kotak chat sempat memegang papan kekunci
 //   MC.away()                    tetingkap lain di depan (ALT+TAB)
 //   mcNative.setPointer(sebab)   halaman perlukan penunjuk walaupun tiada panel terbuka (dalam game, tetikus = kamera): lihat needPointer
@@ -18,6 +18,7 @@ var kept = '';     // teks yang sudah ada dalam kotak semasa ia dibuka
 function openKey(k) { opener = k.toLowerCase(); P.openChat('', true); kept = $('cbIn').value; }
 MC.key = function (what, key) {
   if (what === 'older' || what === 'newer') { scrollLog(what === 'older' ? -1 : 1); return false; }
+  if (what === 'help') { help(); return false; }
   var list = P.listOnly();
   if (list) P.closeSb();
   if (P.anyModal()) return false;
@@ -101,9 +102,36 @@ MC.recv = function (ev, d) {
   if (ev === 'chat_mode') { look.toggle('chn', d === 1); look.toggle('ch0', d === 0); }   // F7: 1 tanpa garis tepi, 0 tersembunyi
   else if (ev === 'kf_on') look.toggle('kf0', !d);     // F9
   else if (ev === 'clean') look.toggle('clean', !!d);  // F10 ditahan
+  else if (ev === 'tk') voiceKey = d.v ? d.k : 0;
   needPointer();
   if (ev === 'players') document.querySelector('#sb .gat').textContent = P.clean(S.srv) || 'Players';
 };
+
+/* ---------- F1: senarai kekunci dalam kotak dialog (pilihan user 31 Dis 2026) ---------- */
+var voiceKey = 0;   // kekunci bercakap yang skrip server daftar (kod Windows), 0 = server tiada voice chat
+function keyName(code) {
+  var names = {9: 'TAB', 16: 'SHIFT', 17: 'CTRL', 18: 'ALT', 20: 'CAPS LOCK', 32: 'SPACE'};
+  if (names[code]) return names[code];
+  if (code >= 48 && code <= 57 || code >= 65 && code <= 90) return String.fromCharCode(code);
+  if (code >= 96 && code <= 105) return 'NUM ' + (code - 96);
+  return code >= 112 && code <= 123 ? 'F' + (code - 111) : 'KEY ' + code;
+}
+function help() {
+  var open = P.dialog();
+  if (open) { if (open.tag) P.dlgResp(1); return; }   // F1 sekali lagi menutupnya; dialog server tak diganggu
+  if (P.listOnly()) P.closeSb();
+  if (P.anyModal() && !S.cb) return;
+  P.showDlg({tag: 'KEYBOARD', st: 0, t: 'SA-MP Keys', m: '', b1: 'OK', b2: ''});
+  var rows = [['T, `, F6', 'Chat'], ['TAB', 'Player list'], ['F1', 'This list'], ['F4', 'Choose another class after the next death'],
+    ['F7', 'Chat: normal, no outline, hidden'], ['F8', 'Save a picture'], ['F9', 'Kill feed on or off'], ['F10', 'Hide everything (hold)']];
+  if (voiceKey) rows.push([keyName(voiceKey), 'Talk (hold)']);
+  rows.push(['PAGE UP / DOWN', 'Older and newer chat lines'], ['G', 'Enter a vehicle as passenger'], ['Y, N, H, 2, ALT', "Keys for the server's own scripts"]);
+  var box = document.querySelector('#dlBody .dtext');
+  box.classList.add('keys');
+  rows.forEach(function (row) {
+    ['b', 'span'].forEach(function (tag, i) { box.appendChild(document.createElement(tag)).textContent = row[i]; });
+  });
+}
 
 /* ---------- papan kekunci dalam panel ---------- */
 function scrollLog(pages) { var ch = $('ch'); ch.scrollTop += pages * ch.clientHeight; }
@@ -145,6 +173,7 @@ addEventListener('keydown', function (e) {
   else if (k === 'F4' && e.altKey) used = false;   // Windows menutup game
   else if (FKEYS[k]) { if (!e.repeat) P.send('hotkey', FKEYS[k], 1); }
   else if (k === 'F8') { if (!e.repeat) P.send('picture'); }
+  else if (k === 'F1') { if (!e.repeat) help(); }
   else if (k === 'F6') { if (!e.repeat) { if (S.cb) P.closeChat(); else openKey(k); } }
   else if (k === 'Escape') { if (!e.repeat) MC.back(); }
   else if (S.cb) {

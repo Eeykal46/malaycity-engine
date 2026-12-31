@@ -1,5 +1,5 @@
-// C++17, platform/pc/launcher/launcher_settings.h, Windows (PC). malaycity.ini: apa yang pemain pilih dalam launcher. Had FPS tiada di sini: ia
-// duduk dalam <data>/SAMP/sa-mp.cfg, fail yang sama dengan arahan /fpslimit dalam game.
+// C++17, platform/pc/launcher/launcher_settings.h, Windows (PC). malaycity.ini: apa yang pemain pilih dalam launcher. Had FPS, suis voice
+// chat dan dua volumenya tiada di sini: teras SA-MP baca sendiri dari <data>/SAMP/sa-mp.cfg (source/samp/core/client_settings.h).
 #pragma once
 
 #include "ini_file.h"
@@ -29,6 +29,7 @@ public:
     std::string address;           // "host:port"; kosong = cari server ujian dalam rangkaian yang sama
     std::string data;              // folder data game; kosong = folder asal
     std::string device;            // hanya kalau Windows tiada MachineGuid
+    std::string microphone;        // nama peranti voice chat; kosong = yang lalai dalam Windows
     bool samp = true;              // mati = GTA asal tanpa SA-MP
     bool full_screen = true;
     bool developer = false;

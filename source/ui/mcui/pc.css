@@ -58,6 +58,8 @@ html.pc .gabtn,html.pc .gasq,html.pc #spw .spb,html.pc #sbList .row,html.pc #dlL
 html.pc .gabtn:hover{filter:brightness(1.18)}
 html.pc .gasq:hover{background:rgba(255,46,77,.45)}
 html.pc #dl .dlist tr:not(.on):hover td{background:rgba(255,255,255,.09)}
+html.pc .dtext.keys{display:grid;grid-template-columns:auto 1fr;gap:0 26px}
+html.pc .dtext.keys b{font-weight:400;color:var(--red)}
 html.pc #mnRows .r:not(.on):not(.off):not(.gap):hover{background:rgba(255,255,255,.1)}
 html.pc #spw .spb:hover{filter:brightness(1.15)}
 /* PAGE UP / DOWN menatal log walaupun kotak taip tertutup; bar tatal nampak selagi log bukan di baris terbaru, macam SA-MP PC */

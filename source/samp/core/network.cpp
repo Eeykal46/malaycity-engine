@@ -1134,6 +1134,27 @@ void network_close()
     disconnect(State::Disconnected, "closed by client", "connection closed", 300);
 }
 
+Traffic network_traffic()
+{
+    Traffic t;
+    const RakNetStatisticsStruct *s = joined() ? Client->GetStatistics() : nullptr;
+    if (!s)
+        return t;
+    t.since = (uint32_t)s->connectionStartTime;
+    t.received = s->bitsReceived;
+    t.sent = s->totalBitsSent;
+    t.resent = s->messagesTotalBitsResent;
+    const int ping = Client->GetLastPing();
+    t.ping = ping >= 0 && ping < 65535 ? ping : -1;  // 65535: RakNet belum mengukur
+    return t;
+}
+
+void network_ping()
+{
+    if (joined())
+        Client->PingServer();
+}
+
 State state()
 {
     return Current;

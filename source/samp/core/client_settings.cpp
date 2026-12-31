@@ -31,6 +31,9 @@ const Key Keys[] = {
     {"audiomsgoff", 0, 1, [](const ClientSettings &s) { return (int)!s.audio_messages; },
      [](ClientSettings &s, int v) { s.audio_messages = v == 0; }},
     {"disableheadmove", 0, 1, [](const ClientSettings &s) { return (int)!s.head_move; }, [](ClientSettings &s, int v) { s.head_move = v == 0; }},
+    {"voicechat", 0, 1, [](const ClientSettings &s) { return (int)s.voice_chat; }, [](ClientSettings &s, int v) { s.voice_chat = v != 0; }},
+    {"voicevolume", 0, 100, [](const ClientSettings &s) { return s.voices_volume; }, [](ClientSettings &s, int v) { s.voices_volume = v; }},
+    {"micvolume", 0, 200, [](const ClientSettings &s) { return s.microphone_volume; }, [](ClientSettings &s, int v) { s.microphone_volume = v; }},
 };
 
 const Key *key_of(const char *name)

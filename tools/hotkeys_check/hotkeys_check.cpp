@@ -1,6 +1,6 @@
 // C++, tools/hotkeys_check/hotkeys_check.cpp, Linux (tanpa GTA, tanpa server; CI samp_test.yml langkah "Offline checks").
-// Kekunci yang SA-MP PC baca sendiri (source/samp/core/hotkeys.cpp, docs/KAJIAN_R5.md): anak panah + SHIFT dalam pilih kelas, F4, F7, F9,
-// F10, menu server dengan papan kekunci, kekunci voice, dan app ditutup. Game + sambungan + jam palsu dari ujian fuzz. Keluar 1 kalau ada
+// Kekunci yang SA-MP PC baca sendiri (source/samp/core/hotkeys.cpp, docs/KAJIAN_R5.md): anak panah + SHIFT dalam pilih kelas, F4, F5
+// (statistik, net_stats.cpp), F7, F9, F10, menu server dengan papan kekunci, kekunci voice, dan app ditutup. Game + sambungan + jam palsu dari ujian fuzz. Keluar 1 kalau ada
 // yang gagal.
 #include "../fuzz_check/scenario.h"
 
@@ -190,6 +190,91 @@ void f_keys()
     mc_samp_key("f3", 1);
 }
 
+// ---- F5
+double stat(const char *name)  // dari mesej "stats" terakhir, -1000 = tiada
+{
+    const std::string key = std::string("\"") + name + "\":";
+    for (size_t i = Lines.size(); i-- > 0;)
+        if (Lines[i].find("UI stats {") != std::string::npos)
+        {
+            const size_t at = Lines[i].find(key);
+            return at == std::string::npos ? -1000 : atof(Lines[i].c_str() + at + key.size());
+        }
+    return -1000;
+}
+
+bool near_to(double value, double wanted, double off)
+{
+    return value > wanted - off && value < wanted + off;
+}
+
+void traffic(int n, unsigned received, unsigned sent, unsigned resent)  // bait setiap frame
+{
+    for (int i = 0; i < n; i++)
+    {
+        Stats.bitsReceived += received * 8;
+        Stats.totalBitsSent += sent * 8;
+        Stats.messagesTotalBitsResent += resent * 8;
+        frame(16);
+    }
+}
+
+void statistics()
+{
+    printf("---- F5: statistics\n");
+    start();
+    for (uint16_t id = 1; id <= 3; id++)
+    {
+        vehicle_in(id, 10.0f * id, 0.0f, 3.0f);
+        object_in(id, 1337, 0.0f, 10.0f * id, 3.0f);
+    }
+    remote_in(7, 5.0f, 5.0f, 3.0f);  // start() sudah letak seorang
+    Stats.connectionStartTime = 1000;
+    Stats.bitsReceived = 0xFFFFFF00u;  // 512 MB sudah diterima: kaunter 32-bit pusing balik di tengah ujian
+    traffic(130, 320, 96, 0);
+    check("nobody asked: nothing is sent to the page, the server is not pinged", !logged("UI stats") && !Pings);
+    clear();
+    mc_samp_key("f5", 1);
+    check("F5: the numbers are there at once", logged("UI stats {") == 1 && Pings == 1);
+    check("and the HUD of GTA is hidden", logged("FAKE hud_off 1") == 1);
+    check("62 frames a second", near_to(stat("fps"), 62.5, 1.1));
+    check("speed: 19.5 KB/s down, 5.9 up", near_to(stat("down"), 19.5, .2) && near_to(stat("up"), 5.9, .1));
+    check("nothing lost, ping not known yet", stat("loss") == 0 && stat("ping") == -1);
+    check("2 players, 3 vehicles of 1 model, 3 objects", stat("near") == 2 && stat("veh") == 3 && stat("vmod") == 1 && stat("obj") == 3);
+    check("on foot send rate with 2 players near", stat("car") == 0 && stat("rate") == mcsamp::local_player_send_rate());
+    check("lag compensation of the server", stat("lag") == mcsamp::settings().lag_compensation);
+    check("memory", stat("st") == 214 && stat("sm") == 512 && stat("mem") == 912);
+    LastPing = 38;
+    clear();
+    mc_samp_key("f5", 1);
+    traffic(96, 640, 96, 0);
+    check("held: every 0.5 s", logged("UI stats {") == 3);
+    check("the ping has been measured, the download doubled", stat("ping") == 38 && near_to(stat("down"), 39.0, .5));
+    traffic(320, 320, 96, 12);
+    check("5 s of trouble in the last 10 s: 6 % lost", near_to(stat("loss"), 6.25, 1.0));
+    traffic(672, 320, 96, 0);
+    check("10 s without: 0 %", stat("loss") == 0);
+    Stats = RakNetStatisticsStruct();
+    Stats.connectionStartTime = 90000;
+    traffic(35, 320, 96, 0);
+    check("a new connection counts from zero: no false peak", stat("down") >= 0 && stat("down") < 21 && stat("up") >= 0 && stat("up") < 7);
+    clear();
+    mc_samp_key("f5", 0);
+    check("released: gone, the HUD is back", logged("UI stats null") == 1 && logged("FAKE hud_off 0") == 1);
+    const unsigned pings = Pings;
+    traffic(130, 320, 96, 0);
+    check("and quiet", logged("UI stats") == 1 && Pings == pings);
+    clear();
+    mc_ui_receive("hotkey", "[\"f5\",1]");
+    frame(16);
+    check("the same from a panel of the page", logged("UI stats {") == 1);
+    disconnected();
+    traffic(70, 0, 0, 0);
+    check("connection lost: the frame rate stays, the rest is empty", near_to(stat("fps"), 62.5, 1.1) && stat("down") == 0 && stat("ping") == -1);
+    mc_ui_receive("hotkey", "[\"f5\",0]");
+    frame(16);
+}
+
 // ---- menu server
 void text32(RakNet::BitStream &bs, const char *text)
 {
@@ -322,6 +407,7 @@ int main()
     scenario_begin();
     class_selection();
     f_keys();
+    statistics();
     server_menus();
     voice();
     leaving();

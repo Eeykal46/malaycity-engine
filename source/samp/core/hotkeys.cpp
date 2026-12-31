@@ -4,6 +4,7 @@
 #include "game.h"
 #include "local_player.h"
 #include "mc_samp.h"
+#include "net_stats.h"
 #include "object_edit.h"
 #include "voice.h"
 
@@ -25,7 +26,7 @@ enum Chat  // susunan F7 R5: biasa, tanpa garis tepi, tersembunyi (HUD GTA pun h
     ChatNormal
 };
 int ChatMode = ChatNormal;
-bool KillFeed = true, Clean, PlayerList;
+bool KillFeed = true, Clean, PlayerList, Statistics;
 
 struct ClassKey
 {
@@ -51,7 +52,7 @@ void send_number(const char *event, int value)
 
 void show()
 {
-    game::hud_off(ChatMode == ChatHidden || Clean || PlayerList);
+    game::hud_off(ChatMode == ChatHidden || Clean || PlayerList || Statistics);
 }
 
 void next_chat_mode()
@@ -96,6 +97,12 @@ bool hotkey(const char *name, bool down)
         return class_key(Spawn, down);
     if (!strcmp(name, "f10"))
         clean_screen(down);
+    else if (!strcmp(name, "f5"))
+    {
+        Statistics = down;
+        net_stats_show(down);
+        show();
+    }
     else if (!strcmp(name, "list"))
     {
         PlayerList = down;

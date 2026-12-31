@@ -25,7 +25,9 @@ bool vehicles_local_process(uint32_t now);
 void vehicles_local_last_sync(uint32_t now);  // mati sebagai pemandu: satu sync 200 terakhir sebelum RPC 53 (PC)
 bool vehicles_local_driver();
 bool vehicles_local_driveby();  // S8d: drive-by penumpang pemain sendiri (aim 203 setiap 100 ms)  // pemain sendiri pemandu kenderaan server (untuk kadar aim 203)
+uint32_t vehicles_local_send_rate();  // ms antara dua sync pemandu 200
 bool vehicle_streamed(uint16_t id);
+int vehicles_count(int &models);  // yang ada dalam dunia sekarang, dan berapa jenis modelnya
 // RPC yang server ulang tanpa henti pada satu kenderaan (sudut, kerosakan, nyawa): 20 baris log pertama, kemudian setiap 50
 bool vehicle_log_ok(uint16_t id);
 // Kedudukan dalam paket 200 / 209 / 210 yang dihantar sebelum penghantarnya sendiri terima SetVehiclePos (159): paket tu

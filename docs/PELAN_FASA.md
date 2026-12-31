@@ -158,7 +158,7 @@ fasa dibuktikan di Windows sebenar dalam CI ("PC screens").
   **Kod siap 31 Dis 11:55**, semua semakan UI lulus di Windows 11 (mesin GitHub), dari launcher sampai `/q` dengan data dan server sebenar. Dia pilih susun atur 1 KLASIK SA-MP + launcher dengan tab GRAPHICS + CONTROLS
   (09:15) dan radar atas kiri macam Android (09:50 "A"). Isi: `platform/pc/README.md` bahagian "Launcher dan UI", hasil: `docs/KAJIAN_PC.md` bahagian 3, panduan uji: `source/samp/test/PC_PANDUAN.md`
 - [ ] P4 SA-MP cara PC: `` ` `` / F6 chat, F1-F10, pilih kelas dengan anak panah + SHIFT, menu server + TextDraw + edit objek dengan tetikus dan kekunci, voice tekan B, ALT-TAB, tutup tetingkap beritahu
-  server (T, TAB dan dialog dah siap dalam P3). **Kod siap 31 Dis kecuali F1 (senarai kekunci), F5 (statistik) dan F11 (pilih mikrofon)**: tiga-tiga kotak baru, demo dihantar 14:20, tunggu dia pilih.
+  server (T, TAB dan dialog dah siap dalam P3). **Kod siap 31 Dis, F1 pun, kecuali rupa F5 (statistik) dan tab Voice launcher (ganti F11)**: demo dihantar 16:40, tunggu dia pilih.
   Isi: `source/controls/README.md` "Kekunci SA-MP", `platform/pc/README.md` "Dalam game"
 - [ ] P5 rupa PC + tetapan (**baru**): HUD, tetingkap boleh ditarik + ALT-ENTER, FPS lebih 90 (dengan semakan fizik), kelicinan tepi, tukar kekunci (tab CONTROLS), suis tetikus. Radar kekal atas kiri (pilihan dia)
 - [ ] P6 semua PC (dulu P5): 32 + 64-bit, PC lemah, pemasang + kemas kini exe, WebView2 dipasang bila tiada, laporan crash, peranti bunyi / grafik bertukar, dua GPU

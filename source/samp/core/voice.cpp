@@ -1,6 +1,7 @@
 // C++, source/samp/core/voice.cpp, semua platform. Lihat voice.h.
 #include "voice.h"
 
+#include "client_settings.h"
 #include "game.h"
 #include "mc_samp.h"
 #include "network.h"
@@ -214,12 +215,13 @@ bool open()
     host.get_bass_proc = sound_function;
     host.decode_text = decode_text;
     host.log = log_line;
-    svp_config_t config = {};  // lalai plugin PC; tetapan pemain: M4c
+    const ClientSettings &player = client_settings();
+    svp_config_t config = {};  // selain tetapan pemain: lalai plugin PC
     config.struct_size = sizeof(config);
-    config.sound_enable = 1;
-    config.sound_volume = config.local_volume = config.global_volume = 100;
-    config.micro_enable = 1;
-    config.micro_gain = 100;
+    config.sound_enable = config.micro_enable = player.voice_chat;
+    config.sound_volume = player.voices_volume;
+    config.local_volume = config.global_volume = 100;
+    config.micro_gain = player.microphone_volume;
     config.micro_noise_suppress = 1;
     config.talk_mode = SVP_TALK_MODE_PUSH_TO_TALK;
     config.loud_guard = 1;
@@ -236,7 +238,8 @@ bool open()
         return false;
     }
     const unsigned version = svp_get_version();
-    mc_samp_log("voice: SampVoice Plus core %u.%u.%u started", version / 10000, version / 100 % 100, version % 100);
+    mc_samp_log("voice: SampVoice Plus core %u.%u.%u started, voices %d%%, microphone %d%%%s", version / 10000, version / 100 % 100, version % 100,
+                player.voices_volume, player.microphone_volume, player.voice_chat ? "" : ", turned OFF in the settings");
     return true;
 }
 
@@ -300,17 +303,17 @@ bool registered(uint8_t key)  // server daftar kekunci ni (SvAddKey)
 {
     uint8_t keys[32];
     uint32_t count = 0;
-    if (!Session || svp_get_keys(Session, keys, sizeof(keys), &count, nullptr) != SVP_OK)
+    if (!Session || !client_settings().voice_chat || svp_get_keys(Session, keys, sizeof(keys), &count, nullptr) != SVP_OK)
         return false;
     const uint8_t *const end = keys + std::min<uint32_t>(count, sizeof(keys));
     return std::find((const uint8_t *)keys, end, key) != end;
 }
 
-uint8_t talk_key()  // 0 = server tak daftar kekunci bercakap
+uint8_t talk_key()  // 0 = server tak daftar kekunci bercakap, atau pemain matikan voice chat
 {
     uint8_t keys[32];
     uint32_t count = 0;
-    if (svp_get_keys(Session, keys, sizeof(keys), &count, nullptr) != SVP_OK)
+    if (!client_settings().voice_chat || svp_get_keys(Session, keys, sizeof(keys), &count, nullptr) != SVP_OK)
         return 0;
     count = std::min<uint32_t>(count, sizeof(keys));
     if (std::find(keys, keys + count, DefaultTalkKey) != keys + count)
@@ -356,7 +359,8 @@ void talk_process(uint32_t now)
     send_microphone();
 }
 
-// mcui "tk": butang TALK nampak (v), bertanda pangkah (x) kalau server bisukan kita atau telefon tak benarkan mikrofon
+// mcui "tk": butang TALK nampak (v), bertanda pangkah (x) kalau server bisukan kita atau telefon tak benarkan mikrofon; k = kod Windows
+// kekunci bercakap (senarai kekunci F1 PC)
 void send_talk(const svp_status_t &s)
 {
     const bool visible = Joined && s.voice_ready && game::microphone_present() && talk_key();
@@ -371,8 +375,8 @@ void send_talk(const svp_status_t &s)
             note("ok", "Microphone ready", "hold to talk, tap twice to lock");
         }
     }
-    char j[32];
-    snprintf(j, sizeof(j), "{\"v\":%d,\"x\":%d}", visible, crossed);
+    char j[48];
+    snprintf(j, sizeof(j), "{\"v\":%d,\"x\":%d,\"k\":%d}", visible, crossed, visible ? talk_key() : 0);
     if (TalkSent == j)
         return;
     TalkSent = j;

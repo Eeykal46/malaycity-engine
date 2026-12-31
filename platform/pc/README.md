@@ -15,7 +15,7 @@ yang sama dengan Android (298 fail, 2.04 GB).
 | `cpp/mc_pc_ui.cpp` | UI dalam game (P3): event SA-MP ke halaman mcui, tetikus dan papan kekunci antara game dan halaman, atas tetingkap semasa GTA memuat dan dalam gambar game selepasnya |
 | `cpp/mc_pc_picture.cpp` | F8: frame yang dilukis (dengan UI) disimpan sebagai PNG dalam `data/SAMP/screens` |
 | `webview/` | halaman web (WebView2). `web_layer` = halaman, tetikus, papan kekunci, jambatan `mcNative`; `web_picture` = gambarnya dilukis dalam frame game; `winrt_abi.h` = antara muka Windows yang tiada dalam header mingw |
-| `launcher/` | tetingkap launcher (`launcher.cpp`, `page.js`), `malaycity.ini` (`launcher_settings`), muat turun data (HTTPS WinHTTP, MD5, sambung semula, peraturan tekstur sama dengan Android), bilangan pemain server (`server_query`), baris arahan (`pc_main.cpp`) |
+| `launcher/` | tetingkap launcher (`launcher.cpp`, `page.js`), `malaycity.ini` (`launcher_settings`), muat turun data (HTTPS WinHTTP, MD5, sambung semula, peraturan tekstur sama dengan Android), bilangan pemain server (`server_query`), mikrofon untuk tab Voice (`microphone_test`: senarai peranti, ujian lewat jalan yang sama dengan game), baris arahan (`pc_main.cpp`) |
 | `include/mc_pc_posix.h` | fungsi POSIX yang Windows tiada atau buat lain; dipaksa masuk ke kod kita sahaja, bukan unit GTA |
 | `include/mc_pc_random.h` | `rand()` 31 bit; dipaksa masuk ke unit GTA |
 | `angle/` | senarai fungsi `libGLESv2.dll` + `libEGL.dll` (`tools/pc/make_gl_def.py`) untuk pustaka import |

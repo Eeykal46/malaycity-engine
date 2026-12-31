@@ -84,6 +84,15 @@ void network_close();
 // pemain, contoh lampu isyarat.
 uint32_t server_clock();
 
+// Statistik F5 (net_stats.h): bit sejak bersambung. Kaunter 32-bit boleh pusing balik; since berubah bila sambungan baru
+struct Traffic
+{
+    uint32_t since = 0, received = 0, sent = 0, resent = 0;
+    int32_t ping = -1;  // ms, -1 = belum tahu
+};
+Traffic network_traffic();
+void network_ping();  // tanya server sekali: jawapannya nampak dalam network_traffic
+
 State state();
 const char *state_name(State k);
 const ServerSettings &settings();

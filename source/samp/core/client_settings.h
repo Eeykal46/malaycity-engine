@@ -1,6 +1,7 @@
 // C++, source/samp/core/client_settings.h, semua platform (tiada kod GTA)
 // Tetapan client SA-MP (S19b + S20). Disimpan dalam SAMP/sa-mp.cfg folder data dengan nama kunci + makna yang sama macam SA-MP
-// PC 0.3.7. Ditukar oleh arahan client (client_commands.cpp), dan fpslimit juga dalam tab SA-MP launcher.
+// PC 0.3.7. Ditukar oleh arahan client (client_commands.cpp), dan fpslimit juga dalam tab SA-MP launcher. Tiga kunci voice* + micvolume kita
+// sendiri: tab Voice launcher.
 // Kunci PC yang tiada kesan di telefon dikekalkan dalam fail sahaja: ime (papan kekunci telefon buat sendiri), multicore,
 // directmode, audioproxyoff, nohudscalefix, logurls.
 #pragma once
@@ -31,6 +32,9 @@ struct ClientSettings
     bool head_move = true;       // disableheadmove (terbalik): kepala pemain ikut arah kamera
     bool font_normal = false;    // fontweight=1: tulisan log chat biasa, bukan tebal
     std::string font_face;       // fontface="Courier New": fon log chat (kosong = asal)
+    bool voice_chat = true;      // voicechat: 0 = tak dengar sesiapa dan mikrofon mati; server tetap nampak plugin voice
+    int voices_volume = 100;     // voicevolume 0..100: suara pemain lain
+    int microphone_volume = 100; // micvolume 0..200: suara kita di telinga pemain lain
 };
 ClientSettings &client_settings();
 

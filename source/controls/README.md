@@ -50,6 +50,7 @@ Tingkah laku asal: `docs/KAJIAN_R5.md` "Kekunci dan skrin PC yang tepat".
 
 | Kekunci | Kerja |
 |---|---|
+| F1 | senarai kekunci; sekali lagi = tutup |
 | T, \`, F6 | buka chat (F6 tutup juga; teks yang belum dihantar kekal) |
 | TAB | senarai pemain; klik dua kali pada nama = `OnPlayerClickPlayer` |
 | PAGE UP / PAGE DOWN | tatal chat, kotak tertutup pun |
@@ -78,7 +79,7 @@ Gamepad (semua platform): susunan butang GTA mudah alih kekal. Tambahan untuk SA
 
 ## Belum (fasa lain)
 
-P4: F1 (senarai kekunci), F5 (statistik), F11 (pilih mikrofon) = tunggu dia pilih rupa (`tools/demo/demo_pc_keys.py`). P5: tukar kekunci, kelajuan tetikus, suis "terbang dengan tetikus" dan
+P4: F5 (statistik) = tunggu dia pilih rupa (`tools/demo/demo_pc_stats.py`). F11 tak dipakai: mikrofon dipilih dalam launcher. P5: tukar kekunci, kelajuan tetikus, suis "terbang dengan tetikus" dan
 "stereng dengan tetikus", radar + HUD cara PC.
 
 ## Uji
