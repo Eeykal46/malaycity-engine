@@ -6,6 +6,9 @@
 #define MC_FINGER_MAX 2
 
 static SDL_GameController *Controllers[4];
+#ifdef MC_PC_CONTROLS
+static void PressInput(int input, bool down);
+#endif
 
 // Keyboard: papan kekunci Bluetooth / USB sahaja (papan kekunci skrin: mcui). Butang Back Android = ESC, macam peta kunci asal
 // (ANDKeyboard.cpp: NV_KEYCODE_BACK -> KK_ESCAPE).
@@ -50,19 +53,12 @@ static OSKeyboardKey KeyFromScancode(SDL_Scancode code)
 
 static bool KeyHeld[KK_MAX];  // tekan yang sudah dihantar ke game
 
-static void SendKey(const SDL_KeyboardEvent &key)
+static void SendGameKey(SDL_Scancode code, SDL_Keycode letter, bool down)
 {
-    if (key.repeat)
-        return;
-#ifdef MC_PC_CONTROLS
-    if (mc_pc_ui_key(key.keysym.scancode, key.state == SDL_PRESSED))
-        return;
-#endif
     OS_KeyboardEventInfo info;
-    info.key = KeyFromScancode(key.keysym.scancode);
+    info.key = KeyFromScancode(code);
     if (info.key == KK_MAX)
         return;
-    const bool down = key.state == SDL_PRESSED;
     // panel mcui terbuka (chat, dialog, ...): huruf yang ditaip bukan arahan game. Lepas tanpa tekan pun tak dihantar: GTA kira lepas
     // sebagai "butang ditekan"
     if (down ? mc_samp_panel_open() != 0 : !KeyHeld[info.key])
@@ -74,8 +70,19 @@ static void SendKey(const SDL_KeyboardEvent &key)
         logged = true;
         mc_log("keyboard: a key other than Back was pressed, the game uses keyboard controls until the screen is touched");
     }
-    info.keyChar = key.keysym.sym < 128 ? key.keysym.sym : 0;
+    info.keyChar = letter < 128 ? letter : 0;
     LIB_InputEvent(down ? OSET_KeyboardDown : OSET_KeyboardUp, &info);
+}
+
+static void SendKey(const SDL_KeyboardEvent &key)
+{
+    if (key.repeat)
+        return;
+#ifdef MC_PC_CONTROLS
+    PressInput(key.keysym.scancode, key.state == SDL_PRESSED);  // os_mouse.inl: kekunci boleh ditukar pemain
+#else
+    SendGameKey(key.keysym.scancode, key.keysym.sym, key.state == SDL_PRESSED);
+#endif
 }
 
 // Panel terbuka semasa kekunci sedang ditekan: lepasnya pergi ke panel (Android: view lain yang dapat fokus), jadi game nampak ia ditekan

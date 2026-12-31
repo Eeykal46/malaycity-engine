@@ -10,18 +10,22 @@
 //   --no-dialogs               mesej ke konsol sahaja (ujian automatik)
 #include "downloader.h"
 #include "ini_file.h"
+#include "key_bindings.h"
 #include "launcher.h"
 #include "launcher_settings.h"
 #include "mc_launcher.h"
 #include "mc_microphone.h"
 #include "mc_pc.h"
 #include "mc_system.h"
+#include "pc_options.h"
 
 #include <windows.h>
 
 #include <shellapi.h>
 
+#include <algorithm>
 #include <cstdarg>
+#include <cmath>
 #include <memory>
 #include <string>
 
@@ -49,6 +53,7 @@ struct Options
 Options Opt;
 std::string Data;  // dengan '/' di hujung
 std::unique_ptr<Settings> Saved;
+McPcOptions Options;
 std::unique_ptr<Launcher> Window;
 
 HANDLE Console = INVALID_HANDLE_VALUE;
@@ -252,10 +257,39 @@ void start_again()
         mc_log("the program could not be started again, Windows error %lu", GetLastError());
 }
 
+// "Resolution" GTA: 0 = gambar dunia selebar 640 piksel, 100 = selebar skrin (Idle, Main.cpp)
+const int NarrowestPicture = 640;
+
+int picture_percent(const WindowSize &picture)
+{
+    const int most = GetSystemMetrics(SM_CXSCREEN) - NarrowestPicture;
+    return picture.width && most > 0 ? std::clamp((int)std::lround((picture.width - NarrowestPicture) * 100.0 / most), 0, 100) : 100;
+}
+
+WindowSize picture_size(int percent)
+{
+    const int screen = GetSystemMetrics(SM_CXSCREEN);
+    if (percent >= 100 || screen <= NarrowestPicture)
+        return WindowSize();
+    const int width = (NarrowestPicture + (screen - NarrowestPicture) * percent / 100 + 1) & ~1;
+    return {width, (width * GetSystemMetrics(SM_CYSCREEN) / screen + 1) & ~1};
+}
+
 // Hasil PLAY ke enjin. Alamat dan kata laluan server dari manifest kekal dalam memori, macam di telefon
 void hand_over(const std::string &name, const std::string &address, bool samp, const mcpc::GameServer &server, const WindowSize &window)
 {
     mc_pc_window_size(window.width, window.height);
+    mcpc::use_keys(Saved->keys);
+    if (Saved->keys != mcpc::usual_keys())
+        mc_log("controls: changed keys %s", mcpc::changed_keys_json().c_str());
+    Options.mouse = Saved->mouse;
+    Options.draw_distance = Saved->draw_distance;
+    Options.picture = window.width ? 100 : picture_percent(Saved->picture);
+    Options.antialiasing = Saved->antialiasing;
+    Options.fly_with_mouse = Saved->fly_with_mouse;
+    Options.steer_with_mouse = Saved->steer_with_mouse;
+    mc_log("game: mouse speed %d, draw distance %d %%, picture %d %%, smooth edges %dx, mouse flies %d, mouse steers %d", Options.mouse,
+           Options.draw_distance, Options.picture, Options.antialiasing, Options.fly_with_mouse, Options.steer_with_mouse);
     mc_launcher_save(Data.c_str(), name.c_str(), server.host.c_str(), server.port, server.password.c_str(),
                      server.version.empty() ? ClientVersion : server.version.c_str(), samp);
     mc_launcher_save_address(address.c_str());
@@ -294,6 +328,21 @@ extern "C" void mc_pc_message(const char *text)
         return;
     }
     MessageBoxA(nullptr, text, "MALAYCITY", MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
+}
+
+extern "C" const McPcOptions *mc_pc_options(void)
+{
+    return &Options;
+}
+
+extern "C" void mc_pc_options_changed(const McPcOptions *now)
+{
+    Saved->mouse = now->mouse;
+    Saved->draw_distance = now->draw_distance;
+    if (now->picture != Options.picture && Saved->full_screen)
+        Saved->picture = picture_size(now->picture);
+    Options = *now;
+    Saved->save();
 }
 
 extern "C" int mc_pc_launcher(int argc, char **argv)

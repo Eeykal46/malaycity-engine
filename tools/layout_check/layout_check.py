@@ -16,7 +16,9 @@ import json
 import math
 import os
 import pathlib
+import re
 import shutil
+import string
 import sys
 import tempfile
 
@@ -68,7 +70,7 @@ ALLOWED_GTA = {"near_vehicle": ["SWAP_WEAPONS"], "keys_open": ["VC_SHOOT_ALT", "
 # launcher
 L_CONTROLS = [("top button", "#nav .nb"), ("name box", "#nickPill"), ("PLAY", "#btnPlay"), ("news card", "#cards .card"),
               ("news arrow", ".arrows .nb"), ("social button", "#social .nb"), ("tab", "#tabs .tab"), ("switch", "#setBody .sw"),
-              ("setting button", "#setBody .btn"), ("slider", ".rng input"), ("device", ".devs button"), ("server address", ".sampaddr"), ("message button", "#modalBtns .btn"), ("retry", "#dlRetry"), ("news row", "#nl .ni"),
+              ("setting button", "#setBody .btn"), ("slider", ".rng input"), ("device", ".devs button"), ("key", ".keys button"), ("server address", ".sampaddr"), ("message button", "#modalBtns .btn"), ("retry", "#dlRetry"), ("news row", "#nl .ni"),
               ("news filter", "#chips .chip")]
 L_PANELS = [("player panel", ".screen.on .ppanel"), ("download bar", ".screen.on .dlbar"), ("tip", ".screen.on .tipbox"),
             ("news picture", ".screen.on .feat"), ("settings", ".screen.on #setBody"), ("message", "#modal.on .box"), ("notice", "#island"),
@@ -92,8 +94,11 @@ LAUNCHER = {  # keadaan -> skrip (halaman dah siap di skrin utama)
     "message": "show('sMain'); goMain(); modal(%s)" % ", ".join(json.dumps(x) for x in L_LONG),
 }
 LAUNCHER_PC = {  # selain yang di atas
-    "settings_graphics": "openSettings(); S.settings.display = 'Window'; renderTab('gfx')",
-    "settings_voice": "renderTab('v'); MCL.on('microphones', ['Headset (Logitech G435 Gaming Headset)', 'Microphone Array (Intel\u00ae Smart Sound Technology "
+    "settings_graphics": "openSettings(); renderTab('gfx')",
+    "settings_graphics_window": "openSettings(); S.settings.display = 'Window'; renderTab('gfx')",
+    "settings_controls": "openSettings(); Object.assign(S.settings.keys, {passenger: 'Backspace', chat: 'BracketLeft', jump: 'ControlRight'}); renderTab('k'); "
+                         "document.querySelectorAll('.keys button')[4].click()",
+    "settings_voice": "openSettings(); renderTab('v'); MCL.on('microphones', ['Headset (Logitech G435 Gaming Headset)', 'Microphone Array (Intel\u00ae Smart Sound Technology "
                       "for Digital Microphones)', 'Microphone (Realtek High Definition Audio)', 'Webcam C270', 'Line In (USB Audio Device)'])",
 }
 L_CONTENT = {"hero": {"label": "NEW UPDATE_01 \u00b7 CITY NIGHTS", "title": "YOUR CITY.", "title2": "YOUR STORY.",
@@ -104,11 +109,22 @@ L_CONTENT = {"hero": {"label": "NEW UPDATE_01 \u00b7 CITY NIGHTS", "title": "YOU
              "tips": [{"title": "READ THE", "title2": "RULES", "text": "Read the server rules on Discord before you start roleplaying."}]}
 
 
+def pc_keys():
+    """Kekunci asal setiap kerja, dan nama setiap kekunci, dari platform/pc/cpp/key_bindings.cpp."""
+    source = (REPO / "platform/pc/cpp/key_bindings.cpp").read_text(encoding="utf-8")
+    names = {f"Key{c}": c for c in string.ascii_uppercase}
+    names.update((f"{pad}{d}", f"{'NUM ' if pad == 'Numpad' else ''}{d}") for pad in ("Digit", "Numpad") for d in range(10))
+    names.update((code, json.loads(f'"{name}"')) for code, name in re.findall(r'^\s+\{"(\w+)", "([^"]+)", (?:SDL|MC)_', source, re.M))
+    return dict(re.findall(r'\{"(\w+)", "(\w+)"\}', source[source.index("Action Actions[]"):source.index("int find_code")])), names
+
+
 def pc_launcher_script():
     """Skrip yang launcher PC pasang sebelum halaman (platform/pc/launcher/launcher.cpp page_script), dengan jambatan kosong."""
     shared, folder = REPO / "platform/shared/launcher", "C:\\Users\\Haikal Zulkifli\\Desktop\\Games\\MALAYCITY\\data"
-    settings = {"samp": True, "sampAllowed": True, "sampAddress": "play.uifserver.net:7776", "sampFps": 60, "fpsMost": 90, "screenHz": 144,
+    settings = {"samp": True, "sampAllowed": True, "sampAddress": "play.uifserver.net:7776", "sampFps": 60, "fpsMost": 120, "screenHz": 144,
                 "display": "Full Screen", "resolution": "1600x900", "resolutions": ["1280x720", "1600x900", "1920x1080", "2560x1440"],
+                "picture": "3840x2160", "pictures": ["1280x720", "1600x900", "1920x1080", "2560x1440", "3840x2160"], "antialiasing": "Off",
+                "drawDistance": 100, "mouse": 40, "flyWithMouse": True, "steerWithMouse": False, "keys": pc_keys()[0], "keyNames": pc_keys()[1],
                 "voice": True, "micVolume": 100, "voicesVolume": 80, "microphone": "Headset (Logitech G435 Gaming Headset)",
                 "installPath": folder, "dataDir": folder, "version": "0.1.0 (120)", "deviceId": "3fa9c01b27de", "devMode": False, "devAllowed": True}
     rows, voice, hide, samp = ((shared / f"{n}_settings.js" if n != "rows" else shared / "setting_rows.js").read_text(encoding="utf-8")

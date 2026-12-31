@@ -124,16 +124,8 @@ DEVMODEW desktop()
     return mode;
 }
 
-// Saiz tetingkap game yang muat dalam skrin PC ni, dan yang sedang dipakai
-std::string window_sizes(const WindowSize &now)
+std::string sizes_json(std::vector<WindowSize> sizes, const WindowSize &now)  // dengan yang sedang dipakai
 {
-    const DEVMODEW screen = desktop();
-    std::vector<WindowSize> sizes;
-    for (const WindowSize s : {WindowSize{1024, 576}, WindowSize{1280, 720}, WindowSize{1600, 900}, WindowSize{1920, 1080}, WindowSize{2560, 1440}})
-        if (s.width < (int)screen.dmPelsWidth && s.height < (int)screen.dmPelsHeight)
-            sizes.push_back(s);
-    if (sizes.size() > 1 && sizes[0].width == 1024)
-        sizes.erase(sizes.begin());
     const auto same = [&](const WindowSize &s) { return s.width == now.width && s.height == now.height; };
     if (std::none_of(sizes.begin(), sizes.end(), same))
         sizes.push_back(now);
@@ -142,6 +134,39 @@ std::string window_sizes(const WindowSize &now)
     for (const WindowSize &s : sizes)
         out += (out.empty() ? "[" : ",") + Json::quote(s.text());
     return out + "]";
+}
+
+std::string window_sizes(const WindowSize &now)  // saiz tetingkap game yang muat dalam skrin PC ni
+{
+    const DEVMODEW screen = desktop();
+    std::vector<WindowSize> sizes;
+    for (const WindowSize s : {WindowSize{1024, 576}, WindowSize{1280, 720}, WindowSize{1600, 900}, WindowSize{1920, 1080}, WindowSize{2560, 1440}})
+        if (s.width < (int)screen.dmPelsWidth && s.height < (int)screen.dmPelsHeight)
+            sizes.push_back(s);
+    if (sizes.size() > 1 && sizes[0].width == 1024)
+        sizes.erase(sizes.begin());
+    return sizes_json(sizes, now);
+}
+
+WindowSize whole_screen()
+{
+    const DEVMODEW screen = desktop();
+    return {(int)screen.dmPelsWidth, (int)screen.dmPelsHeight};
+}
+
+std::string picture_sizes(const WindowSize &now)  // saiz gambar dunia bila seluruh skrin: bentuk yang sama dengan skrin
+{
+    const WindowSize screen = whole_screen();
+    std::vector<WindowSize> sizes = {screen};
+    for (const int height : {720, 900, 1080, 1440})
+        if (height < screen.height)
+            sizes.push_back({(screen.width * height / screen.height + 1) & ~1, height});
+    return sizes_json(sizes, now.width ? now : screen);
+}
+
+std::string smooth_edges(int samples)
+{
+    return samples ? std::to_string(samples) + "x" : "Off";
 }
 
 bool folder_has(const std::string &folder, const char *name)
@@ -492,7 +517,11 @@ std::string Launcher::settings_json() const
            ",\"microphone\":" + Json::quote(settings_.microphone) +
            ",\"fpsMost\":" + std::to_string(MostFps) + ",\"screenHz\":" + std::to_string(screen.dmDisplayFrequency > 1 ? screen.dmDisplayFrequency : 60) +
            ",\"display\":" + Json::quote(settings_.full_screen ? "Full Screen" : "Window") + ",\"resolution\":" + Json::quote(settings_.window.text()) +
-           ",\"resolutions\":" + window_sizes(settings_.window) + ",\"installPath\":" + folder + ",\"dataDir\":" + folder + ",\"version\":" +
+           ",\"resolutions\":" + window_sizes(settings_.window) + ",\"picture\":" +
+           Json::quote((settings_.picture.width ? settings_.picture : whole_screen()).text()) + ",\"pictures\":" + picture_sizes(settings_.picture) +
+           ",\"antialiasing\":" + Json::quote(smooth_edges(settings_.antialiasing)) + ",\"drawDistance\":" + std::to_string(settings_.draw_distance) +
+           ",\"mouse\":" + std::to_string(settings_.mouse) + ",\"flyWithMouse\":" + yes(settings_.fly_with_mouse) + ",\"steerWithMouse\":" +
+           yes(settings_.steer_with_mouse) + ",\"keys\":" + keys_json(settings_.keys) + ",\"keyNames\":" + key_names_json() + ",\"installPath\":" + folder + ",\"dataDir\":" + folder + ",\"version\":" +
            Json::quote(MC_VERSION " (" MC_BUILD ")") + ",\"deviceId\":" + Json::quote(device_) + ",\"devMode\":" + yes(settings_.developer) +
            ",\"devAllowed\":" + yes(files_.developer_allowed()) + ",\"devActive\":" + yes(files_.developer_active()) + "}";
 }
@@ -594,6 +623,32 @@ void Launcher::set(const std::string &key, const std::string &value)
         settings_.full_screen = value != "Window";
     else if (key == "resolution")
         WindowSize::parse(value, settings_.window);
+    else if (key == "picture")
+    {
+        if (WindowSize::parse(value, settings_.picture) && settings_.picture.width >= whole_screen().width)
+            settings_.picture = WindowSize();
+    }
+    else if (key == "antialiasing")
+        settings_.antialiasing = value == "4x" ? 4 : value == "2x" ? 2 : 0;
+    else if (key == "drawDistance")
+        settings_.draw_distance = std::clamp(atoi(value.c_str()), 0, 100);
+    else if (key == "mouse")
+        settings_.mouse = std::clamp(atoi(value.c_str()), 1, 100);
+    else if (key == "flyWithMouse")
+        settings_.fly_with_mouse = value == "true";
+    else if (key == "steerWithMouse")
+        settings_.steer_with_mouse = value == "true";
+    else if (key == "keys")
+    {
+        Json chosen;
+        Keys keys;
+        Json::parse(value, chosen);
+        for (const auto &k : usual_keys())
+            keys[k.first] = chosen[k.first.c_str()].text();
+        if (!valid_keys(keys))
+            return mc_log("settings: the page sent keys that are not valid: %s", value.c_str());
+        settings_.keys = keys;
+    }
     else if (key == "microphone")
     {
         settings_.microphone = value;

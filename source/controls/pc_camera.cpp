@@ -105,7 +105,7 @@ bool mc_pc_car_look(CCam *cam, CVehicle *vehicle, bool in_car, int looking, floa
     if (looking != LOOKING_FORWARD || !mouse_turns(pad))
         return false;
     const RwV2d moved = pad->GetAmountMouseMoved();
-    if ((moved.x != 0.0f || moved.y != 0.0f) && !mc_pc_mouse_flies(vehicle, pad))
+    if ((moved.x != 0.0f || moved.y != 0.0f) && !mc_pc_mouse_drives(vehicle, pad))
     {
         Hold = 50.0f;
         mc_pc_look_only(2.0f, 2.0f, cam->FOV, beta, alpha);

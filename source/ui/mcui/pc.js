@@ -15,7 +15,7 @@ var P = MC.page, S = P.S, $ = function (id) { return document.getElementById(id)
 
 var opener = '';   // kekunci yang membuka chat: selagi ditahan, ulangannya bukan huruf
 var kept = '';     // teks yang sudah ada dalam kotak semasa ia dibuka
-function openKey(k) { opener = k.toLowerCase(); P.openChat('', true); kept = $('cbIn').value; }
+function openKey(k) { opener = k === 'SPACE' ? ' ' : k.toLowerCase(); P.openChat('', true); kept = $('cbIn').value; }
 MC.key = function (what, key) {
   if (what === 'older' || what === 'newer') { scrollLog(what === 'older' ? -1 : 1); return false; }
   if (what === 'help') { help(); return false; }
@@ -103,6 +103,7 @@ MC.recv = function (ev, d) {
   else if (ev === 'kf_on') look.toggle('kf0', !d);     // F9
   else if (ev === 'clean') look.toggle('clean', !!d);  // F10 ditahan
   else if (ev === 'tk') voiceKey = d.v ? d.k : 0;
+  else if (ev === 'keys') changed = d;                 // kekunci yang pemain tukar dalam launcher
   else if (ev === 'stats') statistics(d);              // F5 ditahan
   needPointer();
   if (ev === 'players') document.querySelector('#sb .gat').textContent = P.clean(S.srv) || 'Players';
@@ -167,24 +168,29 @@ function statistics(d) {
 
 /* ---------- F1: senarai kekunci dalam kotak dialog (pilihan user 31 Dis 2026) ---------- */
 var voiceKey = 0;   // kekunci bercakap yang skrip server daftar (kod Windows), 0 = server tiada voice chat
+var changed = {};   // kod Windows kekunci asal -> [nama, kod Windows] yang ditekan sekarang; kod 0 = butang tetikus
 function keyName(code) {
-  var names = {9: 'TAB', 16: 'SHIFT', 17: 'CTRL', 18: 'ALT', 20: 'CAPS LOCK', 32: 'SPACE'};
+  var names = {9: 'TAB', 16: 'SHIFT', 17: 'CTRL', 18: 'ALT', 20: 'CAPS LOCK', 32: 'SPACE', 33: 'PAGE UP', 34: 'PAGE DN', 192: '`'};
+  if (changed[code]) return changed[code][0];
   if (names[code]) return names[code];
   if (code >= 48 && code <= 57 || code >= 65 && code <= 90) return String.fromCharCode(code);
   if (code >= 96 && code <= 105) return 'NUM ' + (code - 96);
   return code >= 112 && code <= 123 ? 'F' + (code - 111) : 'KEY ' + code;
 }
+function keyNames(codes) { return codes.map(keyName).join(', '); }
+function pressed(e, usual) { return e.keyCode === (changed[usual] ? changed[usual][1] : usual); }
 function help() {
   var open = P.dialog();
   if (open) { if (open.tag) P.dlgResp(1); return; }   // F1 sekali lagi menutupnya; dialog server tak diganggu
   if (P.listOnly()) P.closeSb();
   if (P.anyModal() && !S.cb) return;
   P.showDlg({tag: 'KEYBOARD', st: 0, t: 'SA-MP Keys', m: '', b1: 'OK', b2: ''});
-  var rows = [['T, `, F6', 'Chat'], ['TAB', 'Player list'], ['F1', 'This list'], ['F4', 'Choose another class after the next death'],
+  var rows = [[keyNames([84, 192, 117]), 'Chat'], [keyName(9), 'Player list'], ['F1', 'This list'], ['F4', 'Choose another class after the next death'],
     ['F5', 'Network graphs (hold)'],
     ['F7', 'Chat: normal, no outline, hidden'], ['F8', 'Save a picture'], ['F9', 'Kill feed on or off'], ['F10', 'Hide everything (hold)']];
   if (voiceKey) rows.push([keyName(voiceKey), 'Talk (hold)']);
-  rows.push(['PAGE UP / DOWN', 'Older and newer chat lines'], ['G', 'Enter a vehicle as passenger'], ['Y, N, H, 2, ALT', "Keys for the server's own scripts"]);
+  rows.push([changed[33] || changed[34] ? keyNames([33, 34]) : 'PAGE UP / DOWN', 'Older and newer chat lines'], [keyName(71), 'Enter a vehicle as passenger'],
+    [keyNames([89, 78, 72, 50, 18]), "Keys for the server's own scripts"]);
   var box = document.querySelector('#dlBody .dtext');
   box.classList.add('keys');
   rows.forEach(function (row) {
@@ -251,9 +257,9 @@ addEventListener('keydown', function (e) {
     if (P.dialog() && P.dialog().rows.length && listKey(k)) used = true;
     else if (k === 'Enter' && !e.repeat) P.dlgResp(1);
     else used = false;
-  } else if (S.sb && k === 'Tab') { if (!e.repeat) P.closeSb(); }
-  else if (S.tds && !P.anyModal() && (k === 't' || k === 'T' || k === '`')) openKey(k);   // pilih TextDraw: chat dan senarai masih boleh dibuka
-  else if (S.tds && !P.anyModal() && k === 'Tab') P.openSb();
+  } else if (S.sb && pressed(e, 9)) { if (!e.repeat) P.closeSb(); }
+  else if (S.tds && !P.anyModal() && (pressed(e, 84) || (changed[192] ? pressed(e, 192) : k === '`'))) openKey(k);   // pilih TextDraw: chat dan senarai masih boleh dibuka
+  else if (S.tds && !P.anyModal() && pressed(e, 9)) P.openSb();
   else if (S.tds && !P.anyModal() && (k === 'PageUp' || k === 'PageDown')) scrollLog(k === 'PageUp' ? -1 : 1);
   else used = false;
   if (used) { e.preventDefault(); e.stopPropagation(); }

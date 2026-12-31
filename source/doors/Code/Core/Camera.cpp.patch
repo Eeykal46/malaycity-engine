@@ -72,7 +72,15 @@
          }
  
          Beta += StickBetaOffset;
-@@ -7409,6 +7418,7 @@
+@@ -7152,6 +7161,7 @@
+ 
+ bool CCamera::GetCamDirectlyBehind()
+ {
++    if (mc_pc_camera_follows()) return m_bCamDirectlyBehind;
+     if (FindPlayerPed(-1))
+     {
+         if (CVehicle *pVeh = FindPlayerVehicle(-1, false))
+@@ -7409,6 +7419,7 @@
                      {
                          int nMaxZoom = ZOOM_FOUR;
                          static int nZoomDir = 1;
@@ -80,7 +88,7 @@
                          if ((CHID::GetInputType() == HID_INPUT_TYPE_JOYPAD ||
                               CHID::GetInputType() == HID_INPUT_TYPE_TOUCH) &&
                              GetCurrentCameraPad()->CycleCameraModeDownJustDown())
-@@ -7790,6 +7800,7 @@
+@@ -7790,6 +7801,7 @@
                      static float fInitialDistance = 0.0f;
                      static int nInitialZoom = m_nPedZoom;
                      static float fClicks;
@@ -88,7 +96,7 @@
                      if (CHID::GetInputType() == HID_INPUT_TYPE_KEYBOARD)
                      {
                          if (CHID::IsReleased(HID_MAPPING_CAMERA_CLOSER))
-@@ -8148,6 +8159,7 @@
+@@ -8148,6 +8160,7 @@
                      m_bGarageFixedCamPositionSet = false;
                  }
  
@@ -96,7 +104,7 @@
                  {
                      Int32 ndx;
                      for (ndx = 0; ndx < 2; ndx++)
-@@ -8988,6 +9000,7 @@
+@@ -8988,6 +9001,7 @@
  
  void CCamera::Fade(float FadeOutTime, Int16 OutOrIn)
  {
@@ -104,7 +112,7 @@
      m_bFading = true;
      m_iFadingDirection = OutOrIn;
      m_fTimeToFadeOut = FadeOutTime;
-@@ -9527,6 +9540,7 @@
+@@ -9527,6 +9541,7 @@
  
  void CCamera::Process()
  {
@@ -112,7 +120,7 @@
      ResetMadeInvisibleObjects();
  
      CVector Right;
-@@ -9833,6 +9847,7 @@
+@@ -9833,6 +9848,7 @@
          FinalUp.Normalise();
  
          DrunkRotation += 5.0f;

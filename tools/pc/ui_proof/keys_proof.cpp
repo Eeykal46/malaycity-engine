@@ -2,6 +2,7 @@
 // Lapisan UI game yang SEBENAR (platform/pc/cpp/mc_pc_ui.cpp) dengan game palsu yang hanya menulis kekunci yang sampai kepadanya. Dipandu oleh
 // tools/pc/ui_check.py (bahagian game_page): siapa dapat huruf bila chat dibuka, ditutup, dan bila game berjalan perlahan.
 //   keys_proof.exe <folder halaman> <folder tulis WebView2> <ms setiap frame> [lebar tinggi]
+#include "key_bindings.h"
 #include "mc_microphone.h"
 #include "mc_pc.h"
 #include "mc_samp.h"
@@ -51,12 +52,12 @@ void say(const char *format, ...)
     va_end(args);
 }
 
-// Peraturan yang sama dengan SendKey (platform/shared/oswrapper/os_input.inl)
+// Peraturan yang sama dengan PressInput dan SendKey (platform/pc/cpp/os_mouse.inl, platform/shared/oswrapper/os_input.inl)
 void key(const SDL_KeyboardEvent &e)
 {
-    const int code = e.keysym.scancode;
+    const int code = mc_pc_key_meaning(e.keysym.scancode);
     const bool down = e.state == SDL_PRESSED;
-    if (e.repeat || mc_pc_ui_key(code, down))
+    if (e.repeat || mc_pc_ui_key(e.keysym.scancode, code, down) || code >= SDL_NUM_SCANCODES)
         return;
     if (down ? PanelOpen : !Held[code])
         return;
@@ -81,6 +82,15 @@ bool obey(const std::string &order)
         in >> event;
         std::getline(in, json);
         mc_ui_send(event.c_str(), json.c_str());
+    }
+    else if (what == "keys")  // keys <kerja> <kekunci> ...: macam dipilih dalam launcher
+    {
+        mcpc::Keys keys = mcpc::usual_keys();
+        for (std::string action, code; in >> action >> code;)
+            keys[action] = code;
+        mcpc::use_keys(keys);
+        mc_ui_send("keys", mcpc::changed_keys_json().c_str());
+        say("KEYS %s", mcpc::valid_keys(keys) ? mcpc::changed_keys_json().c_str() : "not valid");
     }
     else
         say("UNKNOWN ORDER %s", order.c_str());

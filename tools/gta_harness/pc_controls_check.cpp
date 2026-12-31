@@ -3,11 +3,14 @@
 // platform/pc/cpp/os_mouse.inl -> LIBInput -> CControllerConfigManager -> CPad + pintu (source/controls) -> ped, kamera dan kenderaan
 // GTA, dan kekunci dalam sync SA-MP (bit sama dengan SA-MP PC). Satu frame ikut turutan CGame::Process.
 // Keluar 1 kalau ada yang gagal.
+#include "platform/pc/cpp/key_bindings.h"
+
 #define protected public
 #define private public
 #include "tools/gta_harness/vehicles.h"
 #include "tools/gta_harness/weapons.h"
 
+#include "source/controls/pc_options.h"
 #include "source/samp/core/network.h"
 
 #include "mc_doors.h"
@@ -40,6 +43,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <set>
 
 // ---- pembungkus PC: susunan yang sama dengan os_wrapper.inl
 #define MC_MOUSE
@@ -72,13 +76,24 @@ unsigned int OS_ScreenGetHeight()
 static bool PageUsesEscape, PageUnderMouse, EscapeLeft, SpaceHeld;
 static int PagePointer;  // sebab yang sama dengan mc_pc_ui.cpp: 1 sentiasa, 2 menu server, 3 editor objek
 static int PageGot;  // T, TAB dan ESC
-extern "C" int mc_pc_ui_key(int code, int down)
+extern "C" int mc_pc_ui_key(int, int meaning, int down)
 {
-    if (mc_samp_panel_open() || (code != SDL_SCANCODE_T && code != SDL_SCANCODE_TAB && code != SDL_SCANCODE_ESCAPE))
+    if (mc_samp_panel_open() || (meaning != SDL_SCANCODE_T && meaning != SDL_SCANCODE_TAB && meaning != SDL_SCANCODE_ESCAPE))
         return 0;
     PageGot += down;
-    EscapeLeft = EscapeLeft || (down && code == SDL_SCANCODE_ESCAPE && !PageUsesEscape);
-    return code != SDL_SCANCODE_TAB;
+    EscapeLeft = EscapeLeft || (down && meaning == SDL_SCANCODE_ESCAPE && !PageUsesEscape);
+    return meaning != SDL_SCANCODE_TAB;
+}
+static McPcOptions Chosen = {40, 100, 100, 0, 1, 0};  // launcher
+static int Kept;
+extern "C" const McPcOptions *mc_pc_options(void)
+{
+    return &Chosen;
+}
+extern "C" void mc_pc_options_changed(const McPcOptions *now)
+{
+    Chosen = *now;
+    Kept++;
 }
 extern "C" int mc_pc_ui_escape(void)
 {
@@ -1211,8 +1226,15 @@ static void flying()
         mouse_move(10, 0), frame();
     const float mouse_roll = heli->m_fRollControl;
     check(mouse_roll < -0.2f, "the mouse tilts it to the right (%.2f)", mouse_roll);
+    check(std::fabs(turned(from)) < 0.05f, "not the camera (%.1f degrees)", turned(from) * 57.3f);
     seconds(1.0f);
     check(std::fabs(heli->m_fRollControl) < std::fabs(mouse_roll), "and it comes back by itself (%.2f)", heli->m_fRollControl);
+    seconds(1.0f), from = yaw();
+    mouse_button(SDL_BUTTON_RIGHT, true), frames(2);
+    for (int i = 0; i < 20; ++i)
+        mouse_move(10, 0), frame();
+    check(turned(from) < -0.5f && std::fabs(heli->m_fRollControl) < 0.1f, "the right button held: the mouse looks around it (%.0f degrees, %.2f)", turned(from) * 57.3f, heli->m_fRollControl);
+    mouse_button(SDL_BUTTON_RIGHT, false);
     leave();
 
     printf("---- aeroplanes\n");
@@ -1230,6 +1252,16 @@ static void flying()
     check(plane->m_fYawControl < -0.8f && Keys == (8 | 256), "Q is the left rudder (%.2f, %s)", plane->m_fYawControl, key_text());
     key(SDL_SCANCODE_Q, false);
     seconds(3.0f);
+    const auto behind = [] {  // darjah antara kamera dan arah terbang
+        return std::remainder(yaw() - std::atan2(Car->m_vecMoveSpeed.y, Car->m_vecMoveSpeed.x), 6.2831853f) * 57.3f;
+    };
+    mouse_button(SDL_BUTTON_RIGHT, true), frames(2);
+    for (int i = 0; i < 20; ++i)
+        mouse_move(20, 0), frame();
+    const float aside = behind();
+    mouse_button(SDL_BUTTON_RIGHT, false), seconds(5.0f);
+    check(std::fabs(aside) > 60.0f && std::fabs(behind()) < 20.0f, "the right button held looks around it, let go: the camera comes back behind it (%.0f, then %.0f degrees, %.0f m/s)",
+          aside, behind(), Car->m_vecMoveSpeed.Magnitude2D() * 50.0f);
     check(plane->m_fLGearAngle == 0.0f, "the wheels stay down by themselves (%.2f)", plane->m_fLGearAngle);
     tap(SDL_SCANCODE_2), seconds(2.0f);
     check(plane->m_fLGearAngle == 1.0f && Driving.landing_gear == 1, "2 raises them, also for the server (%.2f)", plane->m_fLGearAngle);
@@ -1254,6 +1286,83 @@ static void flying()
     key(SDL_SCANCODE_KP_2, true), seconds(1.0f), key(SDL_SCANCODE_KP_2, false);
     check(up != nozzle || plane->m_nSuspensionHydraulics != up, "Hydra: numpad 8 and 2 turn the jets (%d %d %d)", nozzle, up, (int)plane->m_nSuspensionHydraulics);
     leave();
+}
+
+// Launcher > Settings > Controls: Steer With Mouse (dan Fly With Mouse dimatikan)
+static void mouse_steering()
+{
+    printf("---- steering with the mouse\n");
+    const auto push = [](int x, int y, int times) {
+        for (int i = 0; i < times; ++i)
+            mouse_move(x, y), frame();
+    };
+    board(MODEL_INFERNUS);
+    float from = yaw();
+    push(-20, 0, 10);
+    check(Car->fSteer == 0.0f && turned(from) > 0.3f, "switched off, as usual: the mouse turns the camera only (%.2f, %.0f degrees)", Car->fSteer, turned(from) * 57.3f);
+    leave();
+
+    mc_pc_steer_with_mouse = true;
+    board(MODEL_INFERNUS);
+    from = yaw();
+    push(-20, 0, 10);
+    const float turn = Car->fSteer;
+    check(turn > 0.55f && turn < 0.7f && Car->GetSteerAngle() > 0.02f, "to the left: the wheels turn left, 0.0035 for every step of the mouse (%.2f)", turn);
+    check(std::fabs(turned(from)) < 0.05f && Driving.lr == 0, "and the camera stays (%.1f degrees)", turned(from) * 57.3f);
+    seconds(2.0f);
+    check(std::fabs(Car->fSteer) < 0.15f * turn, "the hand rests: the wheels come back to the middle (%.2f)", Car->fSteer);
+    push(-40, 0, 20);
+    const float far_left = Car->fSteer;
+    seconds(1.0f);
+    check(far_left == 1.0f && Car->fSteer == 1.0f, "pushed all the way they stay there (%.2f, %.2f)", far_left, Car->fSteer);
+    key(SDL_SCANCODE_D, true), seconds(1.0f);
+    check(Car->fSteer < -0.9f, "D takes the wheel (%.2f)", Car->fSteer);
+    key(SDL_SCANCODE_D, false), seconds(1.0f);
+    check(std::fabs(Car->fSteer) < 0.02f, "D let go: straight on (%.2f)", Car->fSteer);
+    push(20, 0, 10);
+    check(Car->fSteer < -0.55f, "the mouse has it again, to the right (%.2f)", Car->fSteer);
+    from = yaw();
+    mouse_button(SDL_BUTTON_RIGHT, true);
+    push(-20, 0, 10);
+    check(std::fabs(turned(from)) > 0.2f && Car->fSteer < 0.0f, "the right button held: the mouse looks around (%.0f degrees, %.2f)", turned(from) * 57.3f, Car->fSteer);
+    seconds(2.0f);
+    check(std::fabs(Car->fSteer) < 0.05f, "and the wheels are straight (%.2f)", Car->fSteer);
+    mouse_button(SDL_BUTTON_RIGHT, false), seconds(0.5f);
+    push(-40, 0, 20);
+    leave();
+    board(MODEL_INFERNUS);
+    check(Car->fSteer == 0.0f, "another car starts straight (%.2f)", Car->fSteer);
+    leave();
+
+    board(MODEL_NRG500);
+    CRideAnimData &rider = ((CBike *)Car)->RideAnimData;
+    push(-15, 0, 10);
+    const float left = Car->fSteer;
+    push(0, 15, 10);
+    const float back = rider.m_fLeanFwd;
+    push(0, -30, 20);
+    check(left > 0.35f && back < -0.35f && rider.m_fLeanFwd > 0.35f, "motorbike: left, lean back, lean forward (%.2f, %.2f, %.2f)", left, back, rider.m_fLeanFwd);
+    key(SDL_SCANCODE_DOWN, true), seconds(1.0f), key(SDL_SCANCODE_DOWN, false);
+    check(rider.m_fLeanFwd < -0.9f, "arrow down leans back (%.2f)", rider.m_fLeanFwd);
+    leave();
+
+    board(MODEL_INFERNUS, 21.0f, 1);
+    from = yaw();
+    push(-20, 0, 10);
+    check(Car->fSteer == 0.0f && turned(from) > 0.3f, "a passenger looks around (%.0f degrees)", turned(from) * 57.3f);
+    leave();
+    mc_pc_steer_with_mouse = false;
+
+    mc_pc_fly_with_mouse = false;
+    board(MODEL_POLMAV, 120.0f);
+    ((CHeli *)Car)->m_fEngineSpeed = 0.22f;
+    key(SDL_SCANCODE_W, true), seconds(1.0f), key(SDL_SCANCODE_W, false);
+    from = yaw();
+    push(10, 0, 20);
+    check(((CHeli *)Car)->m_fRollControl == 0.0f && turned(from) < -0.3f, "helicopter, flying with the mouse switched off: the mouse looks around (%.2f, %.0f degrees)",
+          ((CHeli *)Car)->m_fRollControl, turned(from) * 57.3f);
+    leave();
+    mc_pc_fly_with_mouse = true;
 }
 
 static void riding()
@@ -1469,6 +1578,98 @@ static void gamepad()
     check(CHID::GetInputType() == HID_INPUT_TYPE_KEYBOARD, "unplugged: the keyboard");
 }
 
+// Launcher > Settings > Controls: kekunci yang pemain tukar (platform/pc/cpp/key_bindings.cpp)
+static void changed_keys()
+{
+    printf("---- changed keys\n");
+    using mcpc::changed_keys_json;
+    using mcpc::use_keys;
+    using mcpc::usual_keys;
+    using mcpc::valid_keys;
+    const auto all_different = [] {
+        std::set<int> seen;
+        for (int i = 0; i < MC_PC_MOUSE + 8; ++i)
+            if (!seen.insert(mc_pc_key_meaning(i)).second || mc_pc_key_source(mc_pc_key_meaning(i)) != i)
+                return false;
+        return true;
+    };
+    mcpc::Keys keys = usual_keys();
+    check(valid_keys(keys) && changed_keys_json() == "{}" && keys.size() == 15, "15 keys to choose, nothing changed at first");
+    keys["forward"] = "KeyE";
+    use_keys(keys);
+    check(changed_keys_json() == "{\"69\":[\"W\",87],\"87\":[\"E\",69]}", "E is W, so W is E (%s)", changed_keys_json().c_str());
+    keys["backward"] = "KeyW", keys["fire"] = "ControlLeft", keys["chat"] = "Mouse3", keys["voice"] = "Mouse0", keys["jump"] = "Space", keys["sprint"] = "ShiftLeft";
+    check(valid_keys(keys) && (use_keys(keys), all_different()), "whatever he changes, every key has exactly one function");
+    check(mc_pc_key_meaning(SDL_SCANCODE_E) == SDL_SCANCODE_W && mc_pc_key_meaning(SDL_SCANCODE_W) == SDL_SCANCODE_S && mc_pc_key_meaning(SDL_SCANCODE_S) == SDL_SCANCODE_E &&
+              mc_pc_key_meaning(MC_PC_MOUSE + SDL_BUTTON_X1) == SDL_SCANCODE_T && mc_pc_key_meaning(MC_PC_MOUSE + SDL_BUTTON_LEFT) == SDL_SCANCODE_B,
+          "three keys in a circle, mouse buttons too");
+    check(mc_pc_key_meaning_vk('S') == 'E' && mc_pc_key_meaning_vk('B') != 'B' && mc_pc_key_meaning_vk(0x77) == 0x77 && mc_pc_key_meaning(SDL_SCANCODE_ESCAPE) == SDL_SCANCODE_ESCAPE,
+          "the same for the codes of Windows; F8 and ESC never change");
+
+    Own->SetPosition(CVector(1044.3f, 1043.7f, 21.0f));
+    seconds(1.0f);
+    CVector at = Own->GetPosition();
+    CVector2D way = forward();
+    key(SDL_SCANCODE_E, true), seconds(1.0f);
+    check(went(at, way) > 1.5f && Foot.ud == (uint16_t)-128 && Keys == 0, "E runs forward, for the server too (%.1f m, %s)", went(at, way), key_text());
+    key(SDL_SCANCODE_LSHIFT, true), seconds(1.0f);
+    check(Own->GetMoveState() == PEDMOVE_SPRINT && Keys == 8, "left SHIFT sprints (%s)", key_text());
+    key(SDL_SCANCODE_LSHIFT, false), key(SDL_SCANCODE_E, false), seconds(1.0f);
+    at = Own->GetPosition(), way = forward();
+    key(SDL_SCANCODE_W, true), seconds(1.0f), key(SDL_SCANCODE_W, false);
+    check(went(at, way) < -1.5f, "W comes towards the camera (%.1f m)", went(at, way));
+    seconds(1.0f);
+    give(24, 20);
+    key(SDL_SCANCODE_LCTRL, true), seconds(0.5f), key(SDL_SCANCODE_LCTRL, false), seconds(0.5f);
+    const int left = ammo();
+    mouse_button(SDL_BUTTON_LEFT, true), seconds(0.5f), mouse_button(SDL_BUTTON_LEFT, false), seconds(0.5f);
+    check(left < 20 && ammo() == left, "left CTRL shoots, the left mouse button does not (%d, %d)", left, ammo());
+    game::clear_weapons(), seconds(0.5f);
+    PageGot = 0;
+    mouse_button(SDL_BUTTON_X1, true), frames(3), mouse_button(SDL_BUTTON_X1, false), frames(3);
+    check(PageGot == 1, "mouse button 4 opens the chat (%d)", PageGot);
+
+    gMobileMenu.pendingScreen = (MenuScreen *)&PageGot;  // menu jeda terbuka
+    key(SDL_SCANCODE_E, true);
+    LIB_InputUpdate(1);
+    const bool menu = LIB_KeyboardState(KK_E) == OSPS_ButtonPressed || LIB_KeyboardState(KK_E) == OSPS_ButtonDown;
+    gMobileMenu.pendingScreen = NULL;
+    key(SDL_SCANCODE_E, false);
+    LIB_InputUpdate(1);
+    check(menu && LIB_KeyboardState(KK_E) != OSPS_ButtonDown && LIB_KeyboardState(KK_W) != OSPS_ButtonDown, "GTA's own menu keeps the usual keys, and what is pressed there is let go");
+    frames(5);
+
+    keys["left"] = "KeyE";
+    check(!valid_keys(keys), "two on one key are refused");
+    use_keys(keys);
+    check(changed_keys_json() == "{}" && mc_pc_key_meaning(SDL_SCANCODE_E) == SDL_SCANCODE_E, "and the usual ones are used");
+    keys = usual_keys(), keys["left"] = "Escape";
+    const bool escape = valid_keys(keys);
+    keys = usual_keys(), keys.erase("voice");
+    check(!escape && !valid_keys(keys), "ESC, or a set that is not complete: refused");
+    seconds(0.5f);
+}
+
+// Tetapan launcher ke dalam tetapan GTA, dan balik (source/controls/pc_options.cpp)
+static void options()
+{
+    printf("---- settings of the launcher\n");
+    MobileSettings::Set(MS_MouseSensitivityX, 40), MobileSettings::Set(MS_MouseSensitivityY, 25);
+    mc_pc_use_options();
+    check(MobileSettings::Get(MS_MouseSensitivityY) == 25 && !mc_pc_steer_with_mouse && mc_pc_fly_with_mouse, "the same speed as in GTA: his own up-down speed stays");
+    mc_pc_keep_options();
+    check(!Kept, "saving GTA's settings without a change tells the launcher nothing");
+    MobileSettings::Set(MS_MouseSensitivityX, 70), MobileSettings::Set(MS_DrawDistance, 55);
+    mc_pc_keep_options(), mc_pc_keep_options();
+    check(Kept == 1 && Chosen.mouse == 70 && Chosen.draw_distance == 55 && Chosen.picture == 100 && Chosen.fly_with_mouse, "changed in GTA's menu: the launcher shows it too, once (%d, %d, %d)",
+          Kept, Chosen.mouse, Chosen.draw_distance);
+    MobileSettings::Set(MS_MouseSensitivityX, 0), mc_pc_keep_options();
+    MobileSettings::Set(MS_MouseSensitivityX, 40), MobileSettings::Set(MS_MouseSensitivityY, 40), mc_pc_keep_options();
+    check(Kept == 3 && Chosen.mouse == 40, "down to nothing and up again: both are kept (%d, %d)", Kept, Chosen.mouse);
+    mc_pc_use_options();
+    check(MobileSettings::Get(MS_MouseSensitivityX) == 40, "closing the menu later does not bring the old value back");
+}
+
 int main()
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -1525,7 +1726,10 @@ int main()
     special();
     hydraulics();
     flying();
+    mouse_steering();
     riding();
+    changed_keys();
+    options();
     gamepad();
     printf("pc_controls_check: %d failed\n", Failed);
     return Failed != 0;

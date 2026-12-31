@@ -1,7 +1,7 @@
 /* JS, platform/shared/launcher/setting_rows.js, launcher semua platform (iOS, Android, PC).
  * Dua jenis baris tetapan yang index.html tiada:
  *   {t: "range", k, n, d, min, max, step, unit, def}   slider; nilai disimpan (setSetting) bila dilepaskan
- *   {make: function (row) { ... }}                       isi sendiri: row = baris yang index.html sudah buat (nama + keterangan)
+ *   {make: function (row) { ... }}                       isi sendiri: row = baris yang index.html sudah buat; boleh bersama "t"
  * index.html tak diubah. Dipasang selepasnya, sebelum skrip lain yang membungkus renderTab (samp_settings.js). */
 (function () {
   "use strict";

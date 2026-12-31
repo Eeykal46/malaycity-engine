@@ -44,10 +44,10 @@ target_include_directories(oswrapper_pc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/cpp 
 
 # Bahagian Windows untuk log + crash, maklumat PC, fail dalam assets/, UI, launcher (dipisah dari header GTA); mikrofon lewat SDL2
 file(GLOB MC_PC_LAUNCHER CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/launcher/*.cpp)
-add_library(system_pc OBJECT cpp/mc_pc_system.c cpp/mc_pc_crash.c cpp/mc_pc_ui.cpp cpp/mc_pc_picture.cpp ${SHARED}/microphone/mc_microphone_sdl.c
+add_library(system_pc OBJECT cpp/mc_pc_system.c cpp/mc_pc_crash.c cpp/mc_pc_ui.cpp cpp/mc_pc_picture.cpp cpp/key_bindings.cpp ${SHARED}/microphone/mc_microphone_sdl.c
             ${MC_PC_LAUNCHER})
 target_include_directories(system_pc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/launcher ${CMAKE_CURRENT_SOURCE_DIR}/webview ${SHARED}/include ${MC_SAMP}/include)
+  ${CMAKE_CURRENT_SOURCE_DIR}/launcher ${CMAKE_CURRENT_SOURCE_DIR}/webview ${SHARED}/include ${MC_SAMP}/include ${MC_CONTROLS})
 target_include_directories(system_pc SYSTEM PRIVATE ${MC_REPO}/deps/SDL2/src/video/khronos)
 target_compile_definitions(system_pc PRIVATE MC_BUILD="${MC_BUILD}" MC_VERSION="${MC_VERSION}" ${MC_PLATFORM_DEFINES})
 target_compile_options(system_pc PRIVATE ${MC_PLATFORM_OWN_FLAGS})
@@ -92,7 +92,8 @@ set_target_properties(ui_proof PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED 
 target_link_libraries(ui_proof PRIVATE SDL2::SDL2main SDL2::SDL2-static ${MC_ANGLE_LIBS} ${MC_WEBVIEW_LIBS} ole32 user32)
 target_link_options(ui_proof PRIVATE -static)
 # Lapisan yang sama dengan bahagian papan kekuncinya dalam game (cpp/mc_pc_ui.cpp), game palsu
-add_executable(keys_proof EXCLUDE_FROM_ALL ${MC_REPO}/tools/pc/ui_proof/keys_proof.cpp cpp/mc_pc_ui.cpp cpp/mc_pc_picture.cpp $<TARGET_OBJECTS:webview_pc>)
+add_executable(keys_proof EXCLUDE_FROM_ALL ${MC_REPO}/tools/pc/ui_proof/keys_proof.cpp cpp/mc_pc_ui.cpp cpp/mc_pc_picture.cpp cpp/key_bindings.cpp
+               $<TARGET_OBJECTS:webview_pc>)
 add_dependencies(keys_proof angle_import)
 target_include_directories(keys_proof PRIVATE webview cpp ${MC_REPO}/platform/shared/include ${MC_REPO}/source/samp/include)
 target_include_directories(keys_proof SYSTEM PRIVATE ${MC_REPO}/deps/SDL2/src/video/khronos)
@@ -101,6 +102,14 @@ target_compile_options(keys_proof PRIVATE -msse2 -Wall -Wextra)
 set_target_properties(keys_proof PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS ON)
 target_link_libraries(keys_proof PRIVATE SDL2::SDL2main SDL2::SDL2-static ${MC_ANGLE_LIBS} ${MC_WEBVIEW_LIBS} ole32 user32)
 target_link_options(keys_proof PRIVATE -static)
+# Anti-Aliasing (source/graphics) dalam Direct3D sebenar, enjin palsu
+add_executable(edges_proof EXCLUDE_FROM_ALL ${MC_REPO}/tools/pc/ui_proof/edges_proof.cpp ${MC_GRAPHICS}/smooth_edges.cpp)
+add_dependencies(edges_proof angle_import)
+target_include_directories(edges_proof SYSTEM PRIVATE ${MC_REPO}/deps/SDL2/src/video/khronos)
+target_compile_definitions(edges_proof PRIVATE ${MC_PLATFORM_DEFINES} MC_PC_CONTROLS)
+target_compile_options(edges_proof PRIVATE -msse2 -Wall -Wextra)
+target_link_libraries(edges_proof PRIVATE ${MC_ANGLE_LIBS})
+target_link_options(edges_proof PRIVATE -static)
 
 set(MC_PC_APP ${CMAKE_CURRENT_SOURCE_DIR}/app)
 configure_file(app/malaycity.rc.in ${CMAKE_BINARY_DIR}/malaycity.rc @ONLY)

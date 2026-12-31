@@ -302,6 +302,9 @@ body.mdl #mn,body.cb #mn,body.kb #mn,body.kbj #mn{display:none}
   left:max(116px,13.7vw,calc(var(--el) + 69px));width:max-content;min-width:326px;
   max-width:min(440px,calc(86vw - 130px));max-height:calc(100vh - max(9px,var(--et)) - 43px);display:flex;flex-direction:column}
 body.spw #mn .panel{max-height:calc(100vh - 118px)}   /* skrin pilih kelas: < SPAWN > di bawah kekal nampak */
+html:not(.pc) body.tkv #mn .panel{   /* di kiri butang TALK, berapa lebar pun isinya */
+  --mnw:calc(77.8vw - var(--gx) - min(4.3vw,8.34vh) - max(116px,13.7vw,calc(var(--el) + 69px)) - 8px);
+  min-width:min(326px,var(--mnw));max-width:min(440px,var(--mnw))}
 #mn .gahd{height:42px;padding:0 16px}
 #mn .gat{flex:1}
 #dl .gat,#mn .gat{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

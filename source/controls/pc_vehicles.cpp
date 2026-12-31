@@ -1,6 +1,7 @@
 // C++, source/controls/pc_vehicles.cpp, PC (MC_PC_CONTROLS)
 // Kenderaan macam GTA SA PC: siren polis (ketuk H = hidup / mati, tahan = hon), kunci sasaran Hydra, kapal terbang dan helikopter dengan
-// papan kekunci atau tetikus (PC lalai: terbang dengan tetikus hidup), muncung jet Hydra (numpad 8 / 2), roda pendaratan dan asap (2).
+// papan kekunci atau tetikus, stereng dengan tetikus, muncung jet Hydra (numpad 8 / 2), roda pendaratan dan asap (2). Dua suis tetikus:
+// launcher > Settings > Controls (PC lalai: terbang hidup, stereng mati).
 #include "mc_doors.h"
 
 #include "Code/Core/Camera.h"
@@ -9,6 +10,7 @@
 #include "Code/Core/Timer.h"
 #include "Code/FrontEnd/HID.h"
 #include "Code/FrontEnd/MobileSettings.h"
+#include "Code/Peds/PlayerPed.h"
 #include "Code/Vehicles/Heli.h"
 #include "Code/Vehicles/Planes.h"
 #include "Code/Vehicles/Vehicle.h"
@@ -17,7 +19,7 @@
 
 extern float HARRIER_NOZZLE_ROTATERATE;  // Planes.cpp
 
-bool mc_pc_fly_with_mouse = true;
+bool mc_pc_fly_with_mouse = true, mc_pc_steer_with_mouse;
 
 namespace
 {
@@ -156,6 +158,60 @@ void mc_pc_heli(CHeli *heli, const CPad *pad)
     heli->m_fPitchControl = Flown.pitch;
 }
 
+// CVehicle::GetNewSteeringAmt (kereta, motor, bot), lepas GTA kira stereng dari kekunci: berapa lagi supaya ia jadi stereng tetikus. Tetikus
+// menolak stereng, dan stereng kembali ke tengah sendiri selagi ia dekat tengah; kekunci mengambilnya semula. Motor: atas bawah = condong
+float mc_pc_mouse_steering(CVehicle *vehicle, float steer)
+{
+    static struct
+    {
+        const CVehicle *vehicle;
+        uint32 frame;
+        bool mouse;
+        float turn, lean;
+    } Wheel;
+    if (vehicle->pDriver != FindPlayerPed(-1))
+        return 0.0f;
+    const CPad *pad = CPad::GetPad(0);
+    const int base = vehicle->GetBaseVehicleType();
+    CRideAnimData *const rider = vehicle->GetRideAnimData();  // motor, basikal dan quad
+    float *const lean = rider ? &rider->m_fLeanFwd : NULL;
+    if (Wheel.vehicle != vehicle || CTimer::m_FrameCounter - Wheel.frame > 2)
+        Wheel.mouse = false;
+    Wheel.vehicle = vehicle;
+    Wheel.frame = CTimer::m_FrameCounter;
+
+    const RwV2d moved = ((CPad *)pad)->GetAmountMouseMoved();
+    if (!mc_pc_steer_with_mouse || pad->DisablePlayerControls)
+        Wheel.mouse = false;
+    else if (moved.x != 0.0f || (lean && moved.y != 0.0f))
+        Wheel.mouse = true;
+    else if (pad->NewState.LeftStickX || (lean && pad->NewState.LeftStickY) || (Wheel.turn == 0.0f && Wheel.lean == 0.0f))
+        Wheel.mouse = false;
+    if (!Wheel.mouse)
+    {
+        Wheel.turn = steer;
+        Wheel.lean = lean ? *lean : 0.0f;
+        return 0.0f;
+    }
+
+    const bool looking = pad->NewState.m_bVehicleMouseLook;  // butang kanan ditahan: tetikus memandang keliling
+    const float limit = lean ? 0.35f : base == VEHICLE_TYPE_BOAT ? 0.5f : 0.7f;
+    const float back = std::pow(lean ? 0.98f : base == VEHICLE_TYPE_BOAT ? 0.985f : 0.975f, CTimer::GetTimeStep());
+    const auto push = [&](float &held, float by) {
+        if (!looking)
+            held = std::fmin(std::fmax(held - by * 0.0035f, -1.0f), 1.0f);
+        if (looking || std::fabs(held) < limit)
+            held *= back;
+    };
+    push(Wheel.turn, moved.x);
+    if (lean)
+    {
+        push(Wheel.lean, moved.y);
+        *lean = base == VEHICLE_TYPE_BIKE ? Wheel.lean : Wheel.lean / (1.0f - 0.2f * CTimer::GetTimeStep());  // quad: GTA melicinkannya selepas ini
+    }
+    return Wheel.turn - steer;
+}
+
 // Kekunci 2 baru ditekan: roda pendaratan, atau asap Stuntplane / Cropduster
 bool mc_pc_flight_button(int mapping)
 {
@@ -163,9 +219,11 @@ bool mc_pc_flight_button(int mapping)
     return mapping == HID_MAPPING_TOGGLE_LANDING_GEAR && !pad->DisablePlayerControls && pad->NewState.ShockButtonR && !pad->OldState.ShockButtonR;
 }
 
-// Kamera kereta: dalam kapal terbang dan helikopter tetikus mengawal penerbangan, kecuali butang kanan ditahan
-bool mc_pc_mouse_flies(const CVehicle *vehicle, const CPad *pad)
+// Kamera kereta: tetikus pemandu mengawal kenderaan, bukan kamera, kecuali butang kanan ditahan
+bool mc_pc_mouse_drives(const CVehicle *vehicle, const CPad *pad)
 {
+    if (pad->NewState.m_bVehicleMouseLook || vehicle->pDriver != FindPlayerPed(-1))
+        return false;
     const int type = ((CVehicle *)vehicle)->GetVehicleType();
-    return mc_pc_fly_with_mouse && !pad->NewState.m_bVehicleMouseLook && (type == VEHICLE_TYPE_PLANE || type == VEHICLE_TYPE_HELI);
+    return type == VEHICLE_TYPE_PLANE || type == VEHICLE_TYPE_HELI ? mc_pc_fly_with_mouse : mc_pc_steer_with_mouse && type != VEHICLE_TYPE_TRAIN;
 }

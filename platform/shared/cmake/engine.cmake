@@ -22,6 +22,7 @@ set(SHARED ${REPO}/platform/shared)  # kod platform yang dikongsi (bunyi, cache 
 set(MC_SAMP ${REPO}/source/samp)  # client SA-MP
 set(MC_UI ${REPO}/source/ui)  # UI HTML: launcher + mcui
 set(MC_CONTROLS ${REPO}/source/controls)  # kawalan PC
+set(MC_GRAPHICS ${REPO}/source/graphics)  # lukisan PC
 if(NOT EXISTS ${GAME}/config/units-arm64.csv)
   message(FATAL_ERROR "GTA source missing at ${GAME}: run git submodule update --init")
 endif()
@@ -153,9 +154,10 @@ target_include_directories(mc_samp PRIVATE ${GAME_INCLUDES} ${MC_SAMP}/include $
 target_compile_definitions(mc_samp PRIVATE ${GAME_DEFINES})
 target_compile_options(mc_samp PRIVATE ${GAME_FLAGS} ${MC_PLATFORM_OWN_FLAGS})
 
-# Kawalan PC (source/controls): dipanggil oleh pintu CPad, kamera, senjata dan kenderaan. Header GTA dipakai, flag sama dengan game
+# Kawalan PC (source/controls): dipanggil oleh pintu CPad, kamera, senjata dan kenderaan. Header GTA dipakai, flag sama dengan game.
+# Lukisan PC (source/graphics): dipanggil oleh pintu gambar dalaman GTA
 if(MC_PC_CONTROLS)
-  file(GLOB MC_CONTROLS_SOURCES CONFIGURE_DEPENDS ${MC_CONTROLS}/*.cpp)
+  file(GLOB MC_CONTROLS_SOURCES CONFIGURE_DEPENDS ${MC_CONTROLS}/*.cpp ${MC_GRAPHICS}/*.cpp)
   add_library(mc_controls OBJECT ${MC_CONTROLS_SOURCES})
   target_include_directories(mc_controls PRIVATE ${GAME_INCLUDES} ${DOORS})
   target_compile_definitions(mc_controls PRIVATE ${GAME_DEFINES})

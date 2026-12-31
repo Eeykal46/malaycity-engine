@@ -51,6 +51,40 @@ static void SendMouseButton(int button, bool down)
     LIB_InputEvent(OSET_PointerButton, &info);
 }
 
+// source/controls/pc_keys.cpp
+bool mc_pc_in_menu(void);
+bool mc_pc_input_is_touch(void);
+bool mc_pc_hides_pointer(void);
+
+// Satu kekunci (SDL_Scancode) atau butang tetikus (MC_PC_MOUSE + butang SDL) ditekan atau dilepaskan: jadi kekunci asal yang kerjanya pemain
+// pilih (key_bindings.h). Menu GTA sentiasa ikut kekunci asal. Lepas ikut tekannya, walaupun menu dibuka di antaranya
+static void PressInput(int input, bool down)
+{
+    static short meanings[SDL_NUM_SCANCODES + 8];  // yang sedang ditekan
+    short &held = meanings[input < MC_PC_MOUSE ? input : SDL_NUM_SCANCODES + SDL_min(input - MC_PC_MOUSE, 7)];
+    if (down)
+        held = (short)(mc_pc_in_menu() ? input : mc_pc_key_meaning(input));
+    const int meaning = held ? held : input;
+    if (!down)
+        held = 0;
+    if (mc_pc_ui_key(input, meaning, down))
+        return;
+    if (meaning < MC_PC_MOUSE)
+        SendGameKey((SDL_Scancode)meaning, SDL_GetKeyFromScancode((SDL_Scancode)meaning), down);
+    else if (!down || !mc_samp_panel_open())  // lepas sentiasa dihantar, kalau tidak game nampak butang ditekan selamanya
+        SendMouseButton(meaning - MC_PC_MOUSE, down);
+}
+
+static Uint32 ButtonsDown;  // butang tetikus sebenar yang tekannya sudah melalui PressInput
+
+static void PressButton(int button, bool down)
+{
+    if (!down && !(ButtonsDown & SDL_BUTTON(button)))
+        return;
+    ButtonsDown = down ? ButtonsDown | SDL_BUTTON(button) : ButtonsDown & ~SDL_BUTTON(button);
+    PressInput(MC_PC_MOUSE + button, down);
+}
+
 static void MouseEvent(const SDL_Event &event)
 {
     if (mc_pc_ui_mouse(&event))
@@ -74,7 +108,7 @@ static void MouseEvent(const SDL_Event &event)
         event.type == SDL_MOUSEMOTION ? mc_samp_pointer(event.motion.x, event.motion.y, dragging)
                                       : mc_samp_pointer(event.button.x, event.button.y, 1);
     }
-    // panel mcui terbuka (chat, dialog, ...): tetikus milik panel. Lepas tetap dihantar, kalau tidak game nampak butang ditekan selamanya
+    // panel mcui terbuka (chat, dialog, ...): tetikus milik panel
     const bool panel = pointer || mc_samp_panel_open();
     switch (event.type)
     {
@@ -91,10 +125,10 @@ static void MouseEvent(const SDL_Event &event)
         break;
     case SDL_MOUSEBUTTONDOWN:
         if (!panel)
-            SendMouseButton(event.button.button, true);
+            PressButton(event.button.button, true);
         break;
     case SDL_MOUSEBUTTONUP:
-        SendMouseButton(event.button.button, false);
+        PressButton(event.button.button, false);
         break;
     case SDL_MOUSEWHEEL:
         if (!panel)
@@ -108,10 +142,6 @@ static void MouseEvent(const SDL_Event &event)
         break;
     }
 }
-
-// source/controls/pc_keys.cpp
-bool mc_pc_input_is_touch(void);
-bool mc_pc_hides_pointer(void);
 
 // CPad::UpdatePads, setiap frame: lock = game guna tetikus untuk kamera
 void OS_PointerLock(bool lock)
@@ -193,10 +223,7 @@ static void UpdateInputMode()
         if (look)
             mc_samp_pointer(-1, -1, 0);
     }
-    if (!focus && MouseHeld)  // ALT+TAB sambil menembak: lepasnya pergi ke tetingkap lain
-    {
-        SendMouseButton(SDL_BUTTON_LEFT, false);
-        SendMouseButton(SDL_BUTTON_RIGHT, false);
-        SendMouseButton(SDL_BUTTON_MIDDLE, false);
-    }
+    if (!focus)  // ALT+TAB sambil menembak: lepasnya pergi ke tetingkap lain
+        for (int button = SDL_BUTTON_LEFT; ButtonsDown; ++button)
+            PressButton(button, false);
 }

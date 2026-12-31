@@ -42,6 +42,17 @@ void mc_pc_step(const char *what);
 // Tetingkap game: 0 x 0 = seluruh skrin tanpa bingkai. Sebelum enjin mula.
 void mc_pc_window_size(int w, int h);
 
+// --- key_bindings.cpp ---
+
+// Kekunci yang pemain tukar (key_bindings.h). input = SDL_Scancode, atau MC_PC_MOUSE + butang SDL (SDL_BUTTON_LEFT ...).
+#define MC_PC_MOUSE 1000
+int mc_pc_key_meaning(int input);        // yang ditekan -> kekunci asal yang kerjanya ia buat
+int mc_pc_key_source(int usual);         // songsangnya: apa yang perlu ditekan
+int mc_pc_key_meaning_vk(int vk);        // sama, kod kekunci maya Windows (voice chat); 0 = kerjanya sekarang butang tetikus
+int mc_pc_key_vk(int input);             // kod kekunci maya Windows, 0 = tetikus
+int mc_pc_key_windows(int input);        // kod imbasan Windows (0x100 = kekunci lanjutan), 0 = tetikus
+const char *mc_pc_key_label(int input);  // "W", "MOUSE 4", ...
+
 // --- mc_pc_ui.cpp ---
 
 // Lapisan UI dalam game. Semuanya dari thread tetingkap, kecuali mc_pc_ui_draw.
@@ -53,7 +64,8 @@ void mc_pc_ui_frame(void);  // setiap pusingan gelung acara
 union SDL_Event;
 int mc_pc_ui_mouse(const union SDL_Event *event);  // 1 = acara tetikus ni milik halaman
 int mc_pc_ui_pointer(int game_looks);              // 1 = halaman perlukan penunjuk walaupun tiada panel; game_looks = GTA mahu tetikus untuk kamera
-int mc_pc_ui_key(int scancode, int down);          // 1 = bukan untuk GTA (chat, ESC, F8, pilih kelas, huruf sejurus selepas T)
+// 1 = bukan untuk GTA (chat, ESC, F8, pilih kelas, huruf sejurus selepas T). input = yang ditekan, meaning = kerjanya (mc_pc_key_meaning)
+int mc_pc_ui_key(int input, int meaning, int down);
 void mc_pc_ui_text(const char *utf8);              // aksara yang ditaip pada tetingkap game
 int mc_pc_ui_escape(void);                         // 1 sekali = ESC tadi tak dipakai halaman: milik GTA
 // Thread lukisan, sejurus sebelum frame dihantar.

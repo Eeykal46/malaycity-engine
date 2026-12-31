@@ -9,6 +9,8 @@ on:
       - "platform/pc/webview/**"
       - "platform/pc/cpp/mc_pc_ui.cpp"
       - "platform/pc/cpp/mc_pc_picture.cpp"
+      - "platform/pc/cpp/key_bindings.cpp"
+      - "source/graphics/**"
       - "source/ui/mcui/**"
       - "tools/pc/ui_proof/**"
       - "tools/pc/ui_check.py"
@@ -43,9 +45,9 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build > /dev/null
           python3 -I tools/pc/get_deps.py deps_pc
           cmake -S platform/pc -B build/pc -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/platform/pc/cmake/windows-x86.cmake" -DMC_LLVM_MINGW="$PWD/deps_pc/llvm-mingw" > cmake.log || { tail -40 cmake.log; exit 1; }
-          ninja -C build/pc ui_proof keys_proof
+          ninja -C build/pc ui_proof keys_proof edges_proof
           mkdir -p out/webview2
-          cp build/pc/ui_proof.exe build/pc/keys_proof.exe deps_pc/angle/*.dll deps_pc/webview2/WebView2Loader.dll out/
+          cp build/pc/ui_proof.exe build/pc/keys_proof.exe build/pc/edges_proof.exe deps_pc/angle/*.dll deps_pc/webview2/WebView2Loader.dll out/
           cp -r tools/pc/ui_proof/page out/page
           cp deps_pc/webview2/* out/webview2/
           ls -l out
@@ -73,7 +75,14 @@ jobs:
       - name: WebView2 runtime
         shell: pwsh
         run: tools/pc/webview2_install.ps1
+      - name: Anti-Aliasing off, 2x and 4x in Direct3D
+        shell: bash
+        run: |
+          failed=0
+          for samples in 0 2 4; do proof/edges_proof.exe $samples || failed=1; done
+          exit $failed
       - name: Type, click, resize, freeze, kill
+        if: always()
         shell: bash
         run: |
           python -m pip install --quiet --disable-pip-version-check pillow

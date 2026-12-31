@@ -1,0 +1,26 @@
+--- a/src/RWMBR/SDK/rq/es2/RQES2Texture.cpp
++++ b/src/RWMBR/SDK/rq/es2/RQES2Texture.cpp
+@@ -666,6 +666,7 @@
+     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture->texID, 0);
+     GLenum result = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+     glClear(GL_COLOR_BUFFER_BIT);
++    mc_target_made(target->frameBuffer, target->GetSharedDepth() ? ((ES2RenderTarget *)target->GetSharedDepth())->frameBuffer : 0, target->depthBuffer, width, height, target->GetColorType() != TCT_RGB_565);
+     glBindFramebuffer(GL_FRAMEBUFFER, currentBuffer);
+ }
+ 
+@@ -684,6 +685,7 @@
+         glBindFramebuffer(GL_FRAMEBUFFER, target->frameBuffer);
+         glViewport(0, 0, target->GetWidth(), target->GetHeight());
+     }
++    mc_target_selected(target ? target->frameBuffer : 0);
+ }
+ 
+ void RQ_Command_rqTargetDelete(char *&qData)
+@@ -691,6 +693,7 @@
+     ES2RenderTarget *target = RQ_PopFromQueue<ES2RenderTarget *>(qData);
+     if (target->GetTexture())
+         delete target->GetTexture();
++    mc_target_gone(target->frameBuffer);
+     glDeleteFramebuffers(1, &target->frameBuffer);
+     glDeleteRenderbuffers(1, &target->colorBuffer);
+     glDeleteRenderbuffers(1, &target->depthBuffer);

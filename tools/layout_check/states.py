@@ -109,6 +109,7 @@ STATES = {
     "keys_open": (PLAY + [["sa", {"f": "PUT PHONE AWAY", "use": "SMOKE"}], ["tds", 1]], ""),
     "near_vehicle": (PLAY, NEAR_VEHICLE),
     "server_menu": (PLAY + [["menu", MENU]], ""),
+    "server_menu_wide": (PLAY + [["menu", {**MENU, "r": [[p + " and the shop next to it", a, on] for p, a, on in MENU["r"]]}]], ""),
     "players": (PLAY + [["sb_show", 1], ["players", PLAYERS]], ""),
     "typing": (PLAY + [["chat", 0], ["kbh", 0.52]], ""),
     "object_editor": (PLAY + [["oe", {"m": 1, "a": 1}], ["oev", "ROTATE Z|-179.9\u00b0"]], ""),

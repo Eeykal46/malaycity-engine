@@ -83,7 +83,7 @@ KEYS = {"esc": 0x01, "1": 0x02, "2": 0x03, "backspace": 0x0E, "tab": 0x0F, "q": 
         "`": 0x29, "z": 0x2C, "b": 0x30, "f1": 0x3B, "f5": 0x3F, "f6": 0x40, "f7": 0x41, "f8": 0x42, "f9": 0x43, "f10": 0x44, "f11": 0x57, "pagedown": 0x151,
         "space": 0x39, "capslock": 0x3A, "num8": 0x48, "num4": 0x4B, "num6": 0x4D, "num2": 0x50,
         "up": 0x148, "left": 0x14B, "right": 0x14D, "down": 0x150}  # 0x100 = kekunci lanjutan (anak panah, bukan papan angka)
-BUTTONS = {"mouse left": (2, 4), "mouse right": (8, 16), "mouse middle": (32, 64)}
+BUTTONS = {"mouse left": (2, 4), "mouse right": (8, 16), "mouse middle": (32, 64), "mouse side": (0x80, 0x100)}
 
 
 def send(i):
@@ -131,7 +131,7 @@ def hold(names, seconds):
 
 
 def mouse_button(flags):
-    send(Input(type=0, mouse=MouseInput(0, 0, 0, flags, 0, 0)))
+    send(Input(type=0, mouse=MouseInput(0, 0, 1 if flags & 0x180 else 0, flags, 0, 0)))  # butang sisi: yang pertama (MOUSE 4)
 
 
 def wheel(steps):

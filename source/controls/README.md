@@ -14,11 +14,21 @@ Rujukan setiap jawapan: `Almamu/sa_modern` (kod PC yang disusun semula, GPL-3); 
 | `pc_controls.h` | senarai semua fungsi; dimasukkan oleh `mc_doors.h` |
 | `pc_pad.cpp` | jawapan `CPad` + jadual butang setiap kekunci (di atas fail) |
 | `pc_camera.cpp` | tetikus terus memusing kamera (tiada kelicinan telefon), V, kamera kereta, lepas bidikan |
+| `pc_options.h`, `pc_options.cpp` | tetapan launcher (Settings > Graphics dan Controls) ke dalam GTA bila game mula, dan balik ke launcher bila pemain menukarnya dalam menu jeda GTA |
 | `pc_weapons.cpp` | tahan butang kanan = bidik, semua senjata pukul boleh membidik, jetpack |
-| `pc_vehicles.cpp` | siren, kunci sasaran Hydra, kapal terbang + helikopter (kekunci atau tetikus), muncung jet, roda pendaratan, asap |
+| `pc_vehicles.cpp` | siren, kunci sasaran Hydra, kapal terbang + helikopter (kekunci atau tetikus), stereng dengan tetikus, muncung jet, roda pendaratan, asap |
 | `pc_keys.cpp` | jadual kekunci untuk bahagian GTA yang tak lalu `CPad` (menu, cutscene, mini game, skrip), kekunci yang GTA mudah alih tersalah petakan, penunjuk tetikus |
 
 Kekunci dan tetikus Windows masuk lewat `platform/shared/oswrapper/os_input.inl` + `platform/pc/cpp/os_mouse.inl`. Kekunci yang dihantar ke server: `source/samp/game_mobile/pad_keys_gta.cpp`.
+
+## Kekunci yang ditukar pemain (P5)
+
+Launcher > Settings > Controls: 15 kerja, klik kotaknya dan tekan kekunci atau butang tetikus baru; ESC = batal. Yang sudah dipakai bertukar tempat, jadi setiap kekunci sentiasa
+ada tepat satu kerja. Tiada jadual GTA atau SA-MP yang berubah: `platform/pc/cpp/key_bindings.cpp` menukar kekunci yang ditekan jadi kekunci asal sebaik ia sampai dari Windows
+(`PressInput`, `os_mouse.inl`). Menu GTA, ESC, kekunci F, dan anak panah pilih kelas sentiasa yang asal. F1 dalam game menunjukkan kekunci yang betul (event `keys`).
+
+**Steer With Mouse** (asal: mati), angka GTA SA PC: 0.0035 setiap langkah tetikus; roda kembali ke tengah sendiri selagi ia dekat tengah (kereta 0.7, bot 0.5, motor dan quad 0.35);
+motor dan quad condong dengan atas bawah; A D mengambil stereng balik; butang kanan ditahan = memandang keliling. **Fly With Mouse** (asal: hidup) sama untuk kapal terbang dan helikopter.
 
 ## Kekunci (lalai GTA SA PC)
 
@@ -78,10 +88,10 @@ Gamepad (semua platform): susunan butang GTA mudah alih kekal. Tambahan untuk SA
 - Tiada butang sentuh, dan dalam SA-MP tiada kotak petunjuk kekunci GTA.
 - Tekan SHIFT lima kali tak buka tetingkap "Sticky Keys" Windows selagi game di depan (`mc_pc_shortcuts`); Windows dipulihkan bila game ditutup atau hilang fokus.
 
-## Belum (fasa lain)
+- Kamera kapal terbang dan helikopter mengejar dari belakang dan boleh dipusing dengan butang kanan, macam GTA SA PC; di telefon GTA menguncinya tepat di belakang.
+- Skrin tukar kekunci Rockstar dalam menu jeda disorok: launcher yang menukarnya.
 
-F11 tak dipakai: mikrofon dipilih dalam launcher. P5: tukar kekunci, kelajuan tetikus, suis "terbang dengan tetikus" dan
-"stereng dengan tetikus", radar + HUD cara PC.
+F11 tak dipakai: mikrofon dipilih dalam launcher.
 
 ## Uji
 

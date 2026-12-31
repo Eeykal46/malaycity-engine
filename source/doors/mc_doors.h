@@ -356,6 +356,7 @@ int mc_keyboard_pad(void);
 }
 
 #include "../controls/pc_controls.h"
+#include "../graphics/smooth_edges.h"
 
 struct McSampWeatherSound
 {

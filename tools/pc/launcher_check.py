@@ -30,9 +30,10 @@ INI = APP / "malaycity.ini"
 LOCAL = pathlib.Path(os.environ["LOCALAPPDATA"]) / "MALAYCITY"
 # tempat pada halaman 1280 x 720 (source/ui/launcher, diukur dalam Chrome)
 PLAY, NAME, SETTINGS, MINIMIZE, CLOSE, BAR = drive.Launcher.PLAY, (1077, 561), (1150, 29), (1196, 29), (1242, 29), (420, 27)
-TAB_SAMP, TAB_GRAPHICS, TAB_VOICE, BACK, ADDRESS = (113, 85), (113, 128), (113, 171), (113, 689), (1129, 96)
+TAB_SAMP, TAB_GRAPHICS, TAB_CONTROLS, TAB_VOICE, BACK, ADDRESS = (113, 99), (113, 142), (113, 185), (113, 228), (113, 689), (1129, 96)
 VOICE_SWITCH, SECOND_MICROPHONE, MICROPHONE_LOUD, TEST = (1221, 96), (995, 198), (1180, 257), (1198, 310)
-IN_WINDOW, FPS_30, CLOSE_APP = (1211, 96), (1189, 203), (785, 393)  # skrin mesin GitHub 64 Hz: FPS 30 dan 60 sahaja
+IN_WINDOW, FPS_30, SMOOTH_4X, FAR_HALF, CLOSE_APP = (1211, 96), (1189, 203), (1227, 256), (1066, 309), (785, 393)  # skrin mesin GitHub 64 Hz: FPS 30 dan 60 sahaja
+MOUSE_SPEED, STEER, KEY_FORWARD, KEY_FIRE, KEY_VOICE = (1127, 96), (1221, 203), (518, 257), (1206, 329), (1206, 401)
 CONTENT = {"hero": {"label": "TEST HOSTING", "title": "YOUR CITY.", "title2": "YOUR STORY.", "text": "This text comes from the fake hosting server."},
            "social": [{"name": "discord", "url": "https://example.com"}], "update": [{"title": "News one", "title2": "", "text": "From launcher.json", "date": "31 DEC"}],
            "tips": [{"title": "TIP", "title2": "ONE", "text": "A tip from launcher.json."}]}
@@ -65,10 +66,10 @@ class Launcher(drive.Launcher):
         print("========", flush=True)
 
 
-def ini(name):
+def ini(name, section="launcher"):
     c = configparser.ConfigParser()
     c.read_string(INI.read_text(encoding="utf-8") if INI.exists() else "[launcher]\n")
-    return c.get("launcher", name, fallback=None)
+    return c.get(section, name, fallback=None)
 
 
 def picture(launcher, name):
@@ -145,7 +146,37 @@ def first_time(hosting, server, data):
     launcher.press_at(FPS_30)
     config = data / "SAMP/sa-mp.cfg"
     check(wait(lambda: config.exists() and re.search(r"fpslimit=30\b", config.read_text()), 5, 0.2), "FPS Limit 30 goes to sa-mp.cfg")
+    launcher.press_at(SMOOTH_4X)
+    check(wait(lambda: ini("antialiasing") == "4", 5, 0.2), "Anti-Aliasing 4x", str(ini("antialiasing")))
+    launcher.press_at(FAR_HALF)
+    check(wait(lambda: ini("drawdistance") == "50", 5, 0.2), "Draw Distance in the middle", str(ini("drawdistance")))
     picture(launcher, "5_settings_graphics")
+
+    launcher.press_at(TAB_CONTROLS)
+    time.sleep(0.6)
+    launcher.press_at(MOUSE_SPEED)
+    check(wait(lambda: ini("mouse") and 72 <= int(ini("mouse")) <= 78, 5, 0.2), "Mouse Sensitivity three quarters", str(ini("mouse")))
+    launcher.press_at(STEER)
+    check(wait(lambda: ini("steerwithmouse") == "1", 5, 0.2), "Steer With Mouse", str(ini("steerwithmouse")))
+    launcher.press_at(KEY_FORWARD)
+    time.sleep(0.4)
+    picture(launcher, "5_settings_controls_waiting")
+    press("esc")
+    launcher.press_at(KEY_FORWARD)
+    press("e")
+    check(wait(lambda: ini("forward", "keys") == "KeyE", 5, 0.2), "ESC, a second click, E: Forward is E", str(ini("forward", "keys")))
+    launcher.press_at(KEY_FIRE)
+    press("mouse middle")
+    check(wait(lambda: (ini("fire", "keys"), ini("lookback", "keys")) == ("Mouse1", "Mouse0"), 5, 0.2), "Fire is the middle mouse button, Look Back took the left one",
+          f'{ini("fire", "keys")} {ini("lookback", "keys")}')
+    launcher.press_at(KEY_VOICE)
+    press("lalt")
+    check(wait(lambda: ini("voice", "keys") == "AltLeft", 5, 0.2), "ALT is a key like the others", str(ini("voice", "keys")))
+    launcher.press_at(KEY_VOICE)
+    press("mouse side")
+    check(wait(lambda: ini("voice", "keys") == "Mouse3", 5, 0.2), "the side button of the mouse too", str(ini("voice", "keys")))
+    time.sleep(0.4)
+    picture(launcher, "5_settings_controls")
     launcher.press_at(TAB_VOICE)
     time.sleep(2)
     launcher.press_at(TEST)
@@ -184,6 +215,11 @@ def first_time(hosting, server, data):
     check(re.search(r"PLAY: name Haikal_Pc, SA-MP ON, 1280x720", log), "with the chosen name and SA-MP", str(re.findall(r"PLAY: .*", log)))
     check(re.search(r"SDL GL window: .*, in a window", log) and "screen 1280x720 pixels" in log, "in a window of the chosen size", str(re.findall(r"(?:SDL GL window|screen ).*", log)))
     check("*** SLOW" not in log, "nothing took long on the way")
+    keys = re.search(r"controls: changed keys (.*)", log)
+    changed = json.loads(keys.group(1)) if keys else {}
+    check(changed.get("87") == ["E", 69] and changed.get("69") == ["W", 87] and changed.get("66") == ["MOUSE 4", 0], "with his keys", str(changed))
+    check(re.search(r"game: mouse speed 7\d, draw distance 50 %, picture 100 %, smooth edges 4x, mouse flies 1, mouse steers 1", log), "and his other settings",
+          str(re.findall(r"game: .*", log)))
     launcher.window = None
     check(not launcher.find_window(), "and the launcher window is gone")
     launcher.stop()

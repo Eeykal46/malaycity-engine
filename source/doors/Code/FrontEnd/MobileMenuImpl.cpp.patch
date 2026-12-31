@@ -1,0 +1,18 @@
+--- a/src/Code/FrontEnd/MobileMenuImpl.cpp
++++ b/src/Code/FrontEnd/MobileMenuImpl.cpp
+@@ -154,6 +154,7 @@
+ 
+ void Menu_SaveSettings()
+ {
++    mc_pc_keep_options();
+     u_native fid;
+ 
+     CFileMgr::SetDirMyDocuments();
+@@ -324,6 +325,7 @@
+ 
+     RestorePlayerControls();
+ 
++    mc_pc_use_options();
+     CRenderer::SetLodDistanceScale((float)MobileSettings::Get(MS_DrawDistance) * 0.875f * 0.01f + 0.875f);
+ }
+ 

@@ -489,12 +489,12 @@ Lukisan, 31 Dis 2026 (semua platform):
 | 185 | sama | `CWeapon::FireSniper`, `CamShakeNoPos` | `if (!mc_samp_on()) CamShakeNoPos(&TheCamera, 0.2f);` | SA-MP PC membuang gegaran kamera sniper. Tanpa server: gegaran GTA kekal |
 
 Kawalan PC, 31 Dis 2026 (fasa P2; **PC sahaja, bukan SA-MP**). Setiap baris bermula `if (mc_keyboard_pad())`: di telefon makro tu `0`, jadi baris hilang masa kompil dan kod telefon tak berubah.
-Logik dan sebab penuh: `source/controls/README.md`. 122 baris dalam 18 fail, dikumpul ikut fail:
+Logik dan sebab penuh: `source/controls/README.md`, `source/graphics/README.md`. 130 baris dalam 21 fail, dikumpul ikut fail:
 
 | Fail GTA (patch) | Fungsi | Baris | Sebab |
 |---|---|---|---|
 | `Code/Core/Pad.cpp` | 74 fungsi `CPad::Get... / ...JustDown / ...JustUp`, `UpdatePads`, `UpdateMouse`, `GetMouseSetUp` | 77: `return McPcPad::<nama sama>(this ...)`, gerakan + roda tetikus frame ni | Jawapan GTA SA PC dari `NewState` (kekunci + tetikus), bukan skrin sentuh |
-| `Code/Core/Camera.cpp` | `Process_AimWeapon`, `Process_FollowPed_SA`, `Process_FollowCar_SA`, `Process_M16_1stPerson`, `Process_Rocket`, `CamControl` | 11 | Tetikus terus memusing kamera; V; bidikan dilepas |
+| `Code/Core/Camera.cpp` | `Process_AimWeapon`, `Process_FollowPed_SA`, `Process_FollowCar_SA`, `Process_M16_1stPerson`, `Process_Rocket`, `CamControl`, `GetCamDirectlyBehind` | 12 | Tetikus terus memusing kamera; V; bidikan dilepas; kamera pesawat boleh dipusing |
 | `Code/Core/ControllerConfig.cpp` | `AffectPadFromMouse` | 1 | Tetikus kiri menembak walau GTA mudah alih tak minta |
 | `Code/FrontEnd/HIDKeyboard.cpp` | `InternalReplaces` | 1 | Tiada butang sentuh untuk apa yang papan kekunci buat |
 | `Code/FrontEnd/HIDKeyboardPC.cpp` | `DoDefaultMappings` | 1 | Jadual kekunci PC untuk menu, cutscene, skrip |
@@ -505,7 +505,10 @@ Logik dan sebab penuh: `source/controls/README.md`. 122 baris dalam 18 fail, dik
 | `Code/Task/TaskPlayer.cpp` | `ProcessPlayerWeapon`, `PlayerControlZeldaWeapon`, `PlayerControlZelda` | 7 | Tahan = bidik, tembak dari pinggang, tahan = baling jauh, berjalan sambil meneropong, tak memanjat sendiri |
 | `Code/Task/TaskJumpFall.cpp` | `CTaskSimpleJetPack::ProcessControlInput` | 2 | Jetpack: naik, turun, F menanggalkan |
 | `Code/Task/TaskSecondary.cpp` | `CTaskSimpleDuck::CanPedDuck` | 1 | Tak tunduk semasa berlari |
-| `Code/Vehicles/Vehicle.cpp` | `GetPlaneWeaponFiringStatus`, `ProcessSirenAndHorn` | 2 | Kunci sasaran; ketuk H = siren |
+| `Code/Vehicles/Vehicle.cpp` | `GetPlaneWeaponFiringStatus`, `ProcessSirenAndHorn`, `GetNewSteeringAmt` | 3 | Kunci sasaran; ketuk H = siren; stereng dengan tetikus |
+| `Code/FrontEnd/MobileMenuImpl.cpp` | `Menu_SwitchOffToGame`, `Menu_SaveSettings` | 2: `mc_pc_use_options();`, `mc_pc_keep_options();` | Tetapan launcher ke GTA dan balik |
+| `Code/FrontEnd/MobileMenu.cpp` (fail sama dengan pintu #3) | `ControlsScreen` | 1: `if (!mc_keyboard_pad())` | Tiada skrin kekunci Rockstar: launcher yang menukarnya |
+| `RWMBR/SDK/rq/es2/RQES2Texture.cpp` | `RQ_Command_rqTargetCreate`, `...Select`, `...Delete` | 3: `mc_target_made`, `mc_target_selected`, `mc_target_gone` | Anti-Aliasing (`source/graphics`) |
 | `Code/Vehicles/Planes.cpp` | `ProcessControl`, `ProcessControlInputs` | 6 | Kayu, ekor, roda pendaratan, asap, muncung Hydra |
 | `Code/Vehicles/Heli.cpp` | `ProcessControlInputs` | 2 | Condong dengan kekunci atau tetikus |
 | `Code/Vehicles/Bmx.cpp` | `ProcessAI` | 1 | Ketuk W = kayuh laju |

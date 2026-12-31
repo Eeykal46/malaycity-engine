@@ -89,13 +89,20 @@ struct McPcKey
 #ifdef MC_PC_CONTROLS
 bool mc_pc_input_is_touch(void);                             // os_mouse.inl: tiada kekunci lagi, GTA dalam mod sentuhan
 bool mc_pc_hides_pointer(void);                              // os_mouse.inl: penunjuk Windows disorok walau GTA melepaskannya
+bool mc_pc_in_menu(void);                                    // os_mouse.inl: menu utama atau jeda GTA terbuka
 const McPcKey *mc_pc_keys(void);                             // CHIDKeyboardPC::DoDefaultMappings: jadual kekunci PC
 int mc_pc_key(int code);                                     // RsKeyToOSWKey: KK_... yang betul, -1 = jawapan GTA
 void mc_pc_mouse_buttons(CMouseControllerState *supported);  // CMousePointerStateHelper::GetMouseSetUp: tetikus ada semua butang
+void mc_pc_use_options(void);                                // Menu_SwitchOffToGame: tetapan launcher ke dalam GTA (pc_options.cpp)
+void mc_pc_keep_options(void);                               // Menu_SaveSettings: dan balik ke launcher
+static inline bool mc_pc_camera_follows(void) { return true; }  // CCamera::GetCamDirectlyBehind: telefon mengunci kamera di belakang pesawat
 #else
+static inline bool mc_pc_camera_follows(void) { return false; }
 static inline const McPcKey *mc_pc_keys(void) { return 0; }
 static inline int mc_pc_key(int) { return -1; }
 static inline void mc_pc_mouse_buttons(CMouseControllerState *) {}
+static inline void mc_pc_use_options(void) {}
+static inline void mc_pc_keep_options(void) {}
 #endif
 void mc_pc_mouse_moved(float *x, float *y);            // CPad::UpdatePads: gerakan tetikus frame ni (platform/pc/cpp/os_mouse.inl)
 void mc_pc_mouse_wheel(CMouseControllerState *state);  // CPad::UpdateMouse: roda frame ni
@@ -116,15 +123,16 @@ int mc_pc_aim_step(CPlayerPed *ped, int weapon);
 void mc_pc_jetpack(CPlayerPed *ped, float move_blend, signed char *thrust, signed char stop);
 
 // Kenderaan (Vehicle.cpp, Planes.cpp, Heli.cpp)
-extern bool mc_pc_fly_with_mouse;  // PC lalai: hidup
+extern bool mc_pc_fly_with_mouse, mc_pc_steer_with_mouse;  // launcher > Settings > Controls
 void mc_pc_siren(CVehicle *vehicle);
+float mc_pc_mouse_steering(CVehicle *vehicle, float steer);
 void mc_pc_missile_lock(CPlane *plane);
 void mc_pc_plane(CPlane *plane, const CPad *pad);
 float mc_pc_plane_yaw(CPlane *plane, const CPad *pad);
 void mc_pc_nozzle(CPlane *plane, const CPad *pad);
 void mc_pc_heli(CHeli *heli, const CPad *pad);
 bool mc_pc_flight_button(int mapping);
-bool mc_pc_mouse_flies(const CVehicle *vehicle, const CPad *pad);
+bool mc_pc_mouse_drives(const CVehicle *vehicle, const CPad *pad);
 
 // Baris pertama fungsi kapal terbang / helikopter yang GTA mudah alih beri cabang papan kekunci sendiri: selepas baris ni, "CHID" dalam
 // fungsi tu ialah struktur ni. Dengan papan kekunci PC, jenis input bukan salah satu yang GTA kenal, jadi cabang tu dilangkau.

@@ -186,6 +186,25 @@ async def game(browser, out):
     await p.press("Enter")
     check("and answered as usual", len(await p.sent("dlg_resp")) == 1)
 
+    # kekunci yang ditukar dalam launcher: chat = Y, senarai = butang tetikus 4, penumpang = T, kekunci voice server (Z) = X
+    await p.recv([["keys", {"84": ["Y", 89], "89": ["MOUSE 4", 0], "9": ["MOUSE 5", 0], "71": ["T", 84], "90": ["X", 88], "88": ["Z", 90]}]])
+    await p.js("MC.key('help')")
+    rows = await p.js(listed)
+    check("changed keys: the list shows what to press", {"Y, `, F6 = Chat", "MOUSE 5 = Player list", "T = Enter a vehicle as passenger", "X = Talk (hold)",
+                                                         "MOUSE 4, N, H, 2, ALT = Keys for the server's own scripts"} <= set(rows), rows)
+    await p.press("F1")
+    await p.recv([["tds", 1]])
+    await p.press("t")
+    before = await p.js("MC.page.S.cb")
+    await p.press("y")
+    check("while choosing a TextDraw: Y opens the chat, T does not", not before and await p.js("MC.page.S.cb"))
+    await p.press("Escape")
+    await p.recv([["tds", 0], ["keys", {}]])
+    await p.js("MC.key('chat', 'SPACE')")
+    await p.page.evaluate("dispatchEvent(new KeyboardEvent('keydown', {key: ' ', code: 'Space', keyCode: 32, repeat: true, cancelable: true, bubbles: true}))")
+    check("SPACE as chat key: held down, it types nothing", await p.js("document.getElementById('cbIn').value") == "")
+    await p.press("Escape")
+
     # F5
     await p.recv([["stats", states.NETWORK]])
     place = await p.js("(b => [b.left, b.top, b.right, b.bottom])(document.getElementById('net').getBoundingClientRect())")
@@ -413,6 +432,69 @@ async def game(browser, out):
     await p.page.close()
 
 
+async def controls(p, out):
+    """Tab Controls: kotak kekunci. Yang dipaparkan dibandingkan dengan yang asal + yang diminta."""
+    keys = "Object.fromEntries([...document.querySelectorAll('.keys > div')].map(d => [d.firstChild.textContent, d.lastChild.textContent]))"
+    tab = lambda name: p.page.click(f"#tabs .tab:text-is('{name}')")  # noqa: E731
+    pick = lambda action: p.page.click(f".keys > div:has(button[aria-label='{action}']) button")  # noqa: E731
+    await tab("Controls")
+    usual = await p.js(keys)
+    check("Controls: 15 keys", usual == {"Forward": "W", "Backward": "S", "Left": "A", "Right": "D", "Sprint": "SPACE", "Jump": "L SHIFT", "Crouch": "C", "Aim": "MOUSE R",
+                                         "Fire": "MOUSE L", "Enter / Exit Car": "F", "Passenger": "G", "Look Back": "MOUSE M", "Chat": "T", "Player List": "TAB", "Voice": "B"}, usual)
+    await p.page.click("#setBody .opt:has-text('Steer With Mouse') .sw")
+    check("Steer With Mouse", await p.sent("setSetting") == [["setSetting", ["steerWithMouse", "true"]]])
+
+    async def now(name, *saved, **changed):
+        shown = await p.js(keys)
+        check(name, shown == {**usual, **{k.replace("_", " "): v for k, v in changed.items()}}, shown)
+        sent = [[s[1][0], *(json.loads(s[1][1])[k] for k in ("forward", "backward"))] for s in await p.sent("setSetting")]
+        check("  saved" if saved else "  nothing is saved", sent == ([["keys", *saved]] if saved else []), sent)
+
+    await pick("Forward")
+    await p.page.screenshot(path=str(out / "launcher_controls.png"))
+    await now("a click: the box waits", Forward="PRESS A KEY")
+    await p.press("e")
+    await now("E is Forward", "KeyE", "KeyS", Forward="E")
+    await pick("Backward")
+    await p.press("e")
+    await now("a key in use: the two change places", "KeyS", "KeyE", Forward="S", Backward="E")
+    await pick("Forward")
+    await p.press("Escape")
+    await now("ESC: nothing changes", Forward="S", Backward="E")
+    check("and the settings stay open", await p.js("S.screen") == "sSet")
+    await pick("Sprint")
+    await p.press("F5")
+    await now("F5 belongs to SA-MP: refused, it goes on waiting", Forward="S", Backward="E", Sprint="PRESS A KEY")
+    check("and says so", await p.js("document.getElementById('isTxt').textContent") == "This key cannot be used")
+    await p.press("Tab")
+    await now("TAB is a key like the others", "KeyS", "KeyE", Forward="S", Backward="E", Sprint="TAB", Player_List="SPACE")
+    await pick("Crouch")
+    await tab("Voice")  # butang kiri: kekunci, bukan klik
+    await p.page.wait_for_timeout(120)
+    changed = {"Forward": "S", "Backward": "E", "Sprint": "TAB", "Player List": "SPACE", "Crouch": "MOUSE L", "Fire": "C"}
+    await now("the left mouse button is Crouch", "KeyS", "KeyE", **changed)
+    check("and the tab under it did not open", await p.js("S.tab") == "k")
+    await pick("Voice")
+    await p.page.click("#setBody", button="right")
+    await p.page.wait_for_timeout(120)
+    await now("the right one is Voice", "KeyS", "KeyE", **changed, Voice="MOUSE R", Aim="B")
+    await pick("Passenger")
+    await p.js("['mousedown', 'mouseup'].forEach(n => document.body.dispatchEvent(new MouseEvent(n, {button: 3, bubbles: true, cancelable: true})))")
+    await p.page.wait_for_timeout(120)
+    changed.update({"Voice": "MOUSE R", "Aim": "B", "Passenger": "MOUSE 4"})
+    await now("button 4 is Passenger", "KeyS", "KeyE", **changed)
+    await pick("Passenger")
+    await p.js("dispatchEvent(new Event('blur'))")
+    await now("another window in front: it stops waiting", **changed)
+    await tab("Voice")
+    check("the next click is a click again", await p.js("S.tab") == "v")
+    await p.press("Escape")
+    check("ESC goes back when nothing waits", await p.js("S.screen") == "sMain")
+    await p.page.click("#bSet")
+    await tab("Controls")
+    await now("the keys are still there", **changed)
+
+
 async def launcher(browser, out):
     p = Page(await browser.new_page(viewport={"width": 1280, "height": 720}))
     await p.page.add_init_script(layout_check.pc_launcher_script().replace("window.mcNative={send:()=>{}};", NATIVE))
@@ -433,7 +515,7 @@ async def launcher(browser, out):
     check("the minimize button, which does not drag", ["minimize", []] in sent and ["drag", []] not in sent, sent)
     await p.page.click("#bSet")
     tabs = await p.js("[...document.querySelectorAll('#tabs .tab')].map(t => t.textContent)")
-    check("the tabs the user chose, as far as they work", tabs == ["SA-MP", "Graphics", "Voice", "Launcher", "Game Files"], tabs)
+    check("the tabs the user chose", tabs == ["SA-MP", "Graphics", "Controls", "Voice", "Launcher", "Game Files"], tabs)
     rows = "[...document.querySelectorAll('#setBody .opt .n')].map(n => n.textContent)"
     check("SA-MP: address and switch", await p.js(rows) == ["Server Address", "SA-MP Client"], await p.js(rows))
     await p.page.click(".sampaddr input")
@@ -443,15 +525,24 @@ async def launcher(browser, out):
     sent = await p.sent("setSetting")
     check("a new address is saved", sent == [["setSetting", ["sampAddress", "127.0.0.1:7777"]]], sent)
     await p.page.click("#tabs .tab >> nth=1")
-    check("Graphics, full screen: no window size to choose", await p.js(rows) == ["Display Mode", "FPS Limit"], await p.js(rows))
-    fps = await p.js("[...document.querySelectorAll('#setBody .opt:last-child .btn')].map(b => b.textContent)")
-    check("FPS 30, 60 and 90 on a 144 Hz monitor", fps == ["30", "60", "90"], fps)
+    check("Graphics", await p.js(rows) == ["Display Mode", "Resolution", "FPS Limit", "Anti-Aliasing", "Draw Distance"], await p.js(rows))
+    choices = "n => [...[...document.querySelectorAll('#setBody .opt')].find(o => o.querySelector('.n').textContent === n).querySelectorAll('.btn')].map(b => b.textContent)"
+    fps = await p.page.evaluate(choices, "FPS Limit")
+    check("FPS up to 120 on a 144 Hz monitor", fps == ["30", "60", "90", "120"], fps)
+    sizes = await p.page.evaluate(choices, "Resolution")
+    check("full screen: size of the picture, up to the monitor's", sizes[-1] == "3840x2160", sizes)
+    await p.page.click("text='1600x900'")
+    await p.page.click("text='4x'")
     await p.page.click("text='Window'")
-    check("in a window: the size", await p.js(rows) == ["Display Mode", "Resolution", "FPS Limit"], await p.js(rows))
+    sizes = await p.page.evaluate(choices, "Resolution")
+    check("in a window: size of the window", sizes[-1] == "2560x1440", sizes)
     await p.page.click("text='1280x720'")
-    await p.page.click("#setBody .opt:last-child .btn >> nth=0")
+    await p.page.click("text='30'")
+    await p.page.focus(".rng input")
+    await p.press("ArrowLeft")
     sent = await p.sent("setSetting")
-    check("each choice is saved", [s[1] for s in sent] == [["display", "Window"], ["resolution", "1280x720"], ["sampFps", "30"]], sent)
+    check("each choice is saved", [s[1] for s in sent] == [["picture", "1600x900"], ["antialiasing", "4x"], ["display", "Window"], ["resolution", "1280x720"], ["sampFps", "30"],
+                                                           ["drawDistance", "95"]], sent)
     await p.press("Escape")
     check("ESC goes back to the first page", await p.js("S.screen") == "sMain")
     await p.page.click("#bSet")
@@ -459,7 +550,8 @@ async def launcher(browser, out):
     check("and the choices are still there", await p.js("[S.settings.display, S.settings.resolution, S.settings.sampFps]") == ["Window", "1280x720", 30])
 
     await p.sent()
-    await p.page.click("#tabs .tab >> nth=2")
+    await controls(p, out)
+    await p.page.click("#tabs .tab >> nth=3")
     check("Voice", await p.js(rows) == ["Voice Chat", "Microphone", "Microphone Volume", "Microphone Test", "Voices Volume"], await p.js(rows))
     check("Windows is asked for its microphones", ["microphones", []] in await p.sent())
     devices = "[...document.querySelectorAll('.devs button')].map(b => (b.classList.contains('on') ? '*' : '') + b.textContent)"
@@ -502,10 +594,10 @@ async def launcher(browser, out):
     await p.page.click("#setBody .sw")
     check("Voice Chat off", ["setSetting", ["voice", "false"]] in await p.sent("setSetting"))
     check("the test goes on in the redrawn tab", await p.js(level) == ["SPEAK", 0] or await p.js(level) == ["SPEAK", 2], await p.js(level))
-    await p.page.click("#tabs .tab >> nth=3")
+    await p.page.click("#tabs .tab >> nth=4")
     await p.js("MCL.on('micTest', {state: 'listen', level: 10})")
     check("another tab: the test is stopped", ["micTest", ["false"]] in await p.sent("micTest"))
-    await p.page.click("#tabs .tab >> nth=4")
+    await p.page.click("#tabs .tab >> nth=5")
     await p.page.click("text='CHANGE'")
     check("Game Folder asks Windows for a folder", ["pickFolder", ["installPath"]] in await p.sent())
     await p.press("Escape")

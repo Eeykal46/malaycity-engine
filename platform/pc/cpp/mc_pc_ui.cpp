@@ -4,6 +4,7 @@
 // Dua thread: tetingkap (acara Windows, logik GTA, memuat; halaman miliknya) dan lukisan (OpenGL). Semasa memuat, GTA menyekat thread tetingkap
 // bersaat-saat tanpa menghantar frame, jadi Windows sendiri menindan halaman atas tetingkap dan skrin muat terus bergerak. Sebaik game berjalan
 // macam biasa, halaman masuk ke dalam gambar game (rakaman OBS dan gambar skrin game nampak UI).
+#include "key_bindings.h"
 #include "mc_microphone.h"
 #include "mc_pc.h"
 #include "mc_samp.h"
@@ -74,10 +75,9 @@ struct Key
     int scancode;  // SDL
     unsigned code;  // Windows; 0x100 = kekunci lanjutan
 };
-// Masih ditekan bila halaman memulangkan papan kekunci: pemain sudah mahu berjalan
-const Key Walking[] = {{SDL_SCANCODE_W, 0x11},     {SDL_SCANCODE_A, 0x1E},      {SDL_SCANCODE_S, 0x1F},     {SDL_SCANCODE_D, 0x20},
-                       {SDL_SCANCODE_SPACE, 0x39}, {SDL_SCANCODE_LSHIFT, 0x2A}, {SDL_SCANCODE_UP, 0x148},   {SDL_SCANCODE_LEFT, 0x14B},
-                       {SDL_SCANCODE_RIGHT, 0x14D}, {SDL_SCANCODE_DOWN, 0x150}};
+// Masih ditekan bila halaman memulangkan papan kekunci: pemain sudah mahu berjalan. Kekunci asal
+const int Walking[] = {SDL_SCANCODE_W,      SDL_SCANCODE_A,  SDL_SCANCODE_S,    SDL_SCANCODE_D,     SDL_SCANCODE_SPACE,
+                       SDL_SCANCODE_LSHIFT, SDL_SCANCODE_UP, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_DOWN};
 // Kekunci yang menghantar atau menutup sesuatu di halaman: ulangannya (Windows mengulang kekunci yang ditahan) bukan arahan game
 struct
 {
@@ -144,22 +144,23 @@ void release_voice()
     VoiceKeys.reset();
 }
 
+void voice_key(int code, bool down)
+{
+    if (code <= 0 || code >= (int)VoiceKeys.size() || down == VoiceKeys[(size_t)code] || (down && (!Shown || Early.on || mc_samp_panel_open())))
+        return;
+    VoiceKeys[(size_t)code] = down;
+    mc_samp_voice_key(code, down);
+}
+
 // Voice chat: skrip server menamakan kekuncinya dengan kod kekunci maya Windows (SvAddKey), jadi ia dibaca dari mesej Windows sendiri
 void SDLCALL windows_message(void *, void *window, unsigned int message, Uint64 code, Sint64 more)
 {
     if (window != GameWindow || code >= VoiceKeys.size())
         return;
     if (message == WM_KEYUP || message == WM_SYSKEYUP)
-    {
-        if (VoiceKeys[(size_t)code])
-            mc_samp_voice_key((int)code, 0);
-        VoiceKeys.reset((size_t)code);
-    }
-    else if (message == WM_KEYDOWN && !(more & 1 << 30) && Shown && !Early.on && !mc_samp_panel_open())
-    {
-        VoiceKeys.set((size_t)code);
-        mc_samp_voice_key((int)code, 1);
-    }
+        voice_key(mc_pc_key_meaning_vk((int)code), false);
+    else if (message == WM_KEYDOWN && !(more & 1 << 30))
+        voice_key(mc_pc_key_meaning_vk((int)code), true);
 }
 
 void page_has_keyboard()
@@ -180,20 +181,23 @@ void game_has_keyboard()
     for (auto &c : Closing)
         c.held = finger_on(c.key);
     const Uint8 *known = SDL_GetKeyboardState(nullptr);
-    for (const Key &key : Walking)  // lewat tetingkap, supaya SDL nampak lepasnya juga
-        if (!known[key.scancode] && finger_on(key))
+    for (const int usual : Walking)  // lewat tetingkap, supaya SDL nampak lepasnya juga
+    {
+        const Key key = {mc_pc_key_source(usual), (unsigned)mc_pc_key_windows(mc_pc_key_source(usual))};
+        if (key.code && !known[key.scancode] && finger_on(key))
             PostMessageW(GameWindow, WM_KEYDOWN, virtual_key(key), (LPARAM)(1 | (key.code & 0xFF) << 16 | (key.code & 0x100) << 16));
+    }
 }
 
-void open_chat(int scancode)
+void open_chat(int input, int meaning)
 {
     Early.on = true;
-    Early.own_letter = scancode != SDL_SCANCODE_F6;
+    Early.own_letter = meaning != SDL_SCANCODE_F6;
     Early.since = GetTickCount();
     Early.asked = 0;
     Early.text.clear();
-    const char *const key = scancode == SDL_SCANCODE_F6 ? "f6" : scancode == SDL_SCANCODE_GRAVE ? "`" : "t";
-    Page->ask(std::string("!!(window.MC&&MC.key('chat','") + key + "'))", [](bool opened) {
+    const char *const key = meaning == SDL_SCANCODE_F6 ? "f6" : mc_pc_key_label(input);  // huruf yang ditahan bukan sebahagian daripada ayat
+    Page->ask("!!(window.MC&&MC.key('chat'," + quoted(key) + "))", [](bool opened) {
         if (!opened)
             Early.on = false;
     });
@@ -270,6 +274,7 @@ void page_ready(bool good)
     }
     State = PageState::Open;
     Item = Page->capture_item();
+    Page->send("keys", mcpc::changed_keys_json().c_str());
     send_waiting();
 }
 
@@ -307,9 +312,21 @@ void mouse_left_page()
     page_cursor(0);
 }
 
+// Butang sisi tetikus dengan penunjuk nampak: halaman tak menerimanya, tapi ia boleh jadi kekunci chat, senarai pemain atau bercakap
+bool side_button(int button, bool down)
+{
+    const int meaning = mc_pc_key_meaning(MC_PC_MOUSE + button);
+    voice_key(mc_pc_key_vk(meaning), down);
+    if (down && Shown && mc_samp_active() && (meaning == SDL_SCANCODE_T || meaning == SDL_SCANCODE_TAB))
+        Page->script(meaning == SDL_SCANCODE_T ? "window.MC&&MC.key('chat','')" : "window.MC&&MC.key('players')");
+    return down;
+}
+
 bool mouse_button(const SDL_MouseButtonEvent &e)
 {
     const bool down = e.state == SDL_PRESSED;
+    if (e.button > SDL_BUTTON_RIGHT)
+        return side_button(e.button, down);
     if (down ? !Page->takes(e.x, e.y) : !(HeldOnPage & SDL_BUTTON(e.button)))
         return false;
     if (down)
@@ -396,7 +413,13 @@ void mc_pc_ui_open(void *window, int width, int height)
     setup.pages = mc_pc_assets_folder();
     setup.first = "mcui/index.html";
     setup.receive = [](const std::string &event, const std::string &json) {
-        event == "picture" ? mc_pc_picture_ask() : mc_ui_receive(event.c_str(), json.c_str());
+        int code, down;
+        if (event == "picture")
+            mc_pc_picture_ask();
+        else if (event == "vkey" && sscanf(json.c_str(), "[%d,%d]", &code, &down) == 2)  // kekunci yang ditekan semasa halaman memegang papan kekunci
+            mc_ui_receive("vkey", ("[" + std::to_string(mc_pc_key_meaning_vk(code)) + "," + std::to_string(down) + "]").c_str());
+        else
+            mc_ui_receive(event.c_str(), json.c_str());
     };
     setup.pointer = [](int why) { WantsPointer = why; };
     setup.modal = [](bool on) { Early.asked = on ? GetTickCount() : 0; };
@@ -513,18 +536,20 @@ int mc_pc_ui_mouse(const SDL_Event *event)
     }
 }
 
-int mc_pc_ui_key(int scancode, int down)
+int mc_pc_ui_key(int input, int meaning, int down)
 {
+    if (input >= MC_PC_MOUSE)
+        voice_key(mc_pc_key_vk(meaning), down != 0);
     for (const auto &c : Closing)
-        if (c.held && c.key.scancode == scancode)
+        if (c.held && c.key.scancode == input)
             return 1;
-    if (scancode == SDL_SCANCODE_F8)
+    if (input == SDL_SCANCODE_F8)
     {
         if (down)
             mc_pc_picture_ask();
         return 1;
     }
-    const char *const samp = samp_key(scancode);
+    const char *const samp = samp_key(input);
     if (!down)  // lepas sampai kepada semua: tekannya mungkin sebelum panel atau menu terbuka
     {
         if (samp)
@@ -535,7 +560,7 @@ int mc_pc_ui_key(int scancode, int down)
         return 0;
     if (Early.on)
     {
-        early_key(scancode);
+        early_key(input);
         return 1;
     }
     if (mc_samp_panel_open())
@@ -544,7 +569,7 @@ int mc_pc_ui_key(int scancode, int down)
         return mc_samp_key(samp, 1);
     if (State != PageState::Open)
         return 0;
-    switch (scancode)
+    switch (meaning)
     {
     case SDL_SCANCODE_ESCAPE:
         Page->ask("!!(window.MC&&MC.back())", [](bool used) { EscapeForGame = !used; });
@@ -552,7 +577,7 @@ int mc_pc_ui_key(int scancode, int down)
     case SDL_SCANCODE_T:
     case SDL_SCANCODE_GRAVE:
     case SDL_SCANCODE_F6:
-        open_chat(scancode);
+        open_chat(input, meaning);
         return 1;
     case SDL_SCANCODE_F1:
         Page->script("window.MC&&MC.key('help')");
@@ -562,7 +587,7 @@ int mc_pc_ui_key(int scancode, int down)
         return 0;
     case SDL_SCANCODE_PAGEUP:  // zum teropong GTA juga
     case SDL_SCANCODE_PAGEDOWN:
-        Page->script(scancode == SDL_SCANCODE_PAGEUP ? "window.MC&&MC.key('older')" : "window.MC&&MC.key('newer')");
+        Page->script(meaning == SDL_SCANCODE_PAGEUP ? "window.MC&&MC.key('older')" : "window.MC&&MC.key('newer')");
         return 0;
     default:
         return 0;

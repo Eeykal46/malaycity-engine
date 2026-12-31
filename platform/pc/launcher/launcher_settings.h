@@ -3,6 +3,7 @@
 #pragma once
 
 #include "ini_file.h"
+#include "key_bindings.h"
 
 #include <string>
 
@@ -34,6 +35,12 @@ public:
     bool full_screen = true;
     bool developer = false;
     WindowSize window{1280, 720};  // bila bukan seluruh skrin
+    WindowSize picture;            // seluruh skrin: saiz gambar dunia (HUD dan UI sentiasa tajam); 0 x 0 = resolusi skrin
+    int draw_distance = 100;       // 0..100
+    int antialiasing = 0;          // 0, 2, 4
+    int mouse = 40;                // kelajuan tetikus 1..100, skala dan lalai GTA
+    bool fly_with_mouse = true, steer_with_mouse = false;
+    Keys keys = usual_keys();
 
 private:
     std::string path_;

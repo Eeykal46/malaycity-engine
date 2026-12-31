@@ -118,6 +118,11 @@ bool mc_pc_input_is_touch(void)
     return CHID::GetInputType() == HID_INPUT_TYPE_TOUCH;
 }
 
+bool mc_pc_in_menu(void)
+{
+    return gMobileMenu.IsActive();
+}
+
 // Penunjuk Windows disorok walau GTA sendiri melepaskannya: dalam SA-MP pemain yang server bekukan masih bermain, dan gamepad tak guna
 // tetikus. Menu GTA memang perlukan penunjuk
 bool mc_pc_hides_pointer(void)

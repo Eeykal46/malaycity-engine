@@ -88,3 +88,11 @@
      if (nLightFlags & 16)
      {
          bUseFR = false;
+@@ -7199,6 +7210,7 @@
+ 
+ float CVehicle::GetNewSteeringAmt()
+ {
++    if (mc_keyboard_pad()) return mc_pc_mouse_steering(this, fSteer);
+     return 0.0f;
+ }
+ 

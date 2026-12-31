@@ -13,6 +13,7 @@ yang sama dengan Android (298 fail, 2.04 GB).
 | `cpp/mc_pc_crash.c` | crash (`crash.txt` dengan nama fungsi), game beku (`*** FROZEN` dalam `log.txt`), bahagi dengan sifar macam ARM |
 | `cpp/mc_pc_game.cpp` | jambatan kecil ke kelas GTA yang nama simbolnya lain di Windows |
 | `cpp/mc_pc_ui.cpp` | UI dalam game (P3): event SA-MP ke halaman mcui, tetikus dan papan kekunci antara game dan halaman, atas tetingkap semasa GTA memuat dan dalam gambar game selepasnya |
+| `cpp/key_bindings.cpp` | kekunci yang pemain tukar dalam launcher: yang ditekan → kekunci asal, sebelum GTA, SA-MP dan voice chat nampak |
 | `cpp/mc_pc_picture.cpp` | F8: frame yang dilukis (dengan UI) disimpan sebagai PNG dalam `data/SAMP/screens` |
 | `webview/` | halaman web (WebView2). `web_layer` = halaman, tetikus, papan kekunci, jambatan `mcNative`; `web_picture` = gambarnya dilukis dalam frame game; `winrt_abi.h` = antara muka Windows yang tiada dalam header mingw |
 | `launcher/` | tetingkap launcher (`launcher.cpp`, `page.js`), `malaycity.ini` (`launcher_settings`), muat turun data (HTTPS WinHTTP, MD5, sambung semula, peraturan tekstur sama dengan Android), bilangan pemain server (`server_query`), mikrofon untuk tab Voice (`microphone_test`: senarai peranti, ujian lewat jalan yang sama dengan game), baris arahan (`pc_main.cpp`) |
@@ -34,9 +35,11 @@ Kalau folder tu tak boleh ditulis (Program Files): `malaycity.ini` dan `data` du
 `malaycity.exe` buka tetingkap launcher: halaman yang sama dengan telefon (`source/ui/launcher`, mod PC), bar atasnya menyeret tetingkap. PC baru terus memuat turun (2 GB, boleh ditutup dan disambung),
 kemudian nama + PLAY. Tetingkap launcher kekal sampai halaman game siap, dan balik sendiri kalau data tak lengkap.
 - Jambatan `window.MCNative` = nama fungsi yang sama dengan Android / iOS (`launcher/page.js` di halaman, `Launcher::call` di C++) + `minimize`, `pickFolder`, `drag`. Thread lain hantar hasil lewat `Outbox`.
-- Tab: SA-MP, Graphics, Launcher, Game Files. Tab Controls dan baris grafik lain keluar bila fungsinya ada (P5).
+- Tab: SA-MP, Graphics, Controls, Voice, Launcher, Game Files.
 - `malaycity.ini`: `name`, `samp` (1 = SA-MP, asal; 0 = GTA tanpa server), `address` (host:port, kosong = cari server ujian di PC / rangkaian yang sama), `fullscreen`, `window` (`1280x720`), `data` (folder lain),
-  `developer`. Had FPS = `data/SAMP/sa-mp.cfg` macam SA-MP.
+  `developer`, `microphone`. Grafik: `picture` (seluruh skrin, saiz gambar dunia; kosong = skrin), `antialiasing` (0, 2, 4), `drawdistance` (0-100). Kawalan: `mouse` (1-100, asal 40), `flywithmouse`,
+  `steerwithmouse`, dan bahagian `[keys]` dengan yang ditukar sahaja (`forward = KeyE`, `fire = Mouse1`). Had FPS dan volume voice = `data/SAMP/sa-mp.cfg` macam SA-MP.
+- Tetapan yang GTA juga ada dalam menu jedanya (kelajuan tetikus, Draw Distance, Resolution): satu nilai, ditukar di mana-mana (`source/controls/pc_options.cpp`).
 - Tanpa internet: senarai fail yang lepas (`data/.mc_manifest.json`, tanpa bahagian server) dipakai, jadi game yang lengkap tetap boleh dibuka.
 - Baris arahan masih ada: `--offline` atau `--server host:port` terus ke game; `download.bat` = muat turun dalam konsol. Senarai penuh: kepala `launcher/pc_main.cpp`.
 
@@ -85,8 +88,9 @@ python3 platform/pc/package.py build/pc deps_pc/angle <folder assets APK GTA> ou
 | `tools/pc/lan_check.py` | server ujian di PC yang sama dijumpai |
 | `tools/pc/ui_check.py` + `ui_proof/`, workflow **"PC UI layer"** | `webview/` tanpa game: warna, klik, menaip, saiz, game sibuk, proses Edge mati, ALT+F4, tiada WebView2, laju |
 | `tools/pc/ui_check.py` bahagian `game_keys` + `ui_proof/keys_proof.cpp` | `cpp/mc_pc_ui.cpp` sebenar dengan game palsu, pada 100 dan 8 frame sesaat: siapa dapat huruf bila chat dibuka dan ditutup |
+| `tools/pc/ui_proof/edges_proof.cpp`, workflow "PC UI layer" | Anti-Aliasing (`source/graphics`) dalam Direct3D, piksel dibaca balik |
 | `tools/pc/window_check.py` | exe sebenar tanpa data: tetingkap, ANGLE, bunyi, thread, halaman UI terbuka sebelum GTA memuat |
-| `tools/pc/launcher_check.py` | launcher sebenar dengan tetikus dan papan kekunci, hosting + server SA-MP palsu: muat turun, tetapan, tab Voice (bunyi dari fail, `SDL_AUDIODRIVER=disk`), seret, PLAY, tanpa internet, tanpa WebView2 |
+| `tools/pc/launcher_check.py` | launcher sebenar dengan tetikus dan papan kekunci, hosting + server SA-MP palsu: muat turun, tetapan, tukar kekunci, tab Voice (bunyi dari fail, `SDL_AUDIODRIVER=disk`), seret, PLAY, tanpa internet, tanpa WebView2 |
 | `tools/demo/check_pc.py` | halaman PC (launcher + dalam game) dalam Chrome: setiap kekunci dan butang |
 | `tools/pc/drive.py`, workflow **"PC screens"** (tangan sahaja: muat turun data dari hosting) | main sebenar di Windows: menu, cerita baru, langkau cutscene, jalan, menu jeda; dari launcher ke server open.mp dengan setiap UI (`ui`); semua kekunci kawalan (`samp`); kekunci SA-MP, menu server, TextDraw, edit objek, ALT+TAB, X (`pcway`); seluruh skrin |
 | `tools/ci/pc_symbolize.py` | `crash.txt` / `log.txt` → fungsi + fail:baris |
@@ -96,7 +100,6 @@ Dengan Wine di Linux: `unset TMPDIR` dulu (Wine 9 Ubuntu crash kalau `TMPDIR` di
 
 ## Belum ada
 Senarai penuh lawan SA-MP PC asal: `docs/KAJIAN_PC.md`.
-- P4 cara PC untuk SA-MP yang lain (F1-F10, pilih kelas dengan anak panah + SHIFT, menu server dan TextDraw dengan papan kekunci, voice B, ALT+TAB); tutup tetingkap belum
-  beritahu server. P5 HUD cara PC, saiz tetingkap boleh ubah, tetapan grafik + kekunci. P6 64-bit, peranti grafik hilang, fon kepala dipasang selepas game dibuka tanpa peranti
+- P5: saiz tetingkap boleh ubah, ALT+ENTER, FPS 120. P6 64-bit, peranti grafik hilang, fon kepala dipasang selepas game dibuka tanpa peranti
   bunyi (kekal senyap sampai dibuka semula), pemasang + WebView2 dipasang sendiri. P7 semua fungsi SA-MP diuji di Windows.
 - Laporan game beku hanya di PC; Android dan iPhone belum.

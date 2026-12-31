@@ -587,6 +587,57 @@ def samp_keys():
     other.kill()
 
 
+def changed_keys():
+    """Kekunci yang dipilih dalam launcher (P5): chat = Y, senarai = T, voice = butang sisi tetikus."""
+    p = GameKeys(8)
+    if not check(p.answer(r"UI: the page is ready", 60), "changed keys: the game's page opens"):
+        return p.end()
+    p.focus()
+    p.order("send conn 1")
+    p.point(640, 360)
+    p.order("keys chat KeyY list KeyT voice Mouse3")
+    p.answer(r"KEYS ", 3)
+    time.sleep(4)
+    at = len(p.lines)
+    tap("y")
+    typing("yes sir")
+    tap("enter")
+    got = p.chat(at)
+    check(got == '["yes sir"]' and not p.game(at), "Y opens the chat, and is no letter in it", f"{got} {p.game(at)}")
+    time.sleep(0.6)
+    at = len(p.lines)
+    tap("t")
+    check(p.answer(r'FROM PAGE hotkey \["list",1\]', 4, at) and not p.answer(r"FROM PAGE panel \[1\]", 0.5, at), "T opens the player list, not the chat")
+    time.sleep(0.4)
+    at = len(p.lines)
+    key("mouse side", True)
+    check(p.answer(r"VOICE KEY B down", 2, at), "the side button of the mouse talks, with the list open")
+    key("mouse side", False)
+    check(p.answer(r"VOICE KEY B up", 2, at), "until it is let go")
+    at = len(p.lines)
+    tap("t")
+    check(p.answer(r'FROM PAGE hotkey \["list",0\]', 4, at), "T closes the list")
+    time.sleep(0.6)
+    at = len(p.lines)
+    tap("tab")
+    tap("b")
+    time.sleep(0.6)
+    check(not p.answer(r"VOICE KEY|hotkey", 0.3, at), "TAB and B do nothing of that any more", str(p.lines[at:]))
+    p.order("keys chat Mouse3")
+    p.answer(r"KEYS ", 3, at)
+    time.sleep(0.3)
+    at = len(p.lines)
+    tap("mouse side")
+    check(p.answer(r"FROM PAGE panel \[1\]", 4, at), "the chat on the side button")
+    time.sleep(1)
+    typing("side")
+    tap("enter")
+    got = p.chat(at)
+    check(got == '["side"]', "every letter is in it", str(got))
+    check(not [l for l in p.lines if "page error" in l], "no script errors in the page")
+    p.end()
+
+
 def no_browser():
     p = Proof(APP / "page", "index.html", WEBVIEW2_BROWSER_EXECUTABLE_FOLDER="C:\\there\\is\\nothing\\here")
     check(p.answer(r"NO PAGE|START FAILED", 20), "a PC without WebView2: a clear answer")
@@ -599,7 +650,7 @@ def main():
     PICTURES.mkdir(parents=True, exist_ok=True)
     ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
     drive.big_screen()
-    for part in (opening, page_layer, real_page, player_list, game_keys, samp_keys, no_browser):
+    for part in (opening, page_layer, real_page, player_list, game_keys, samp_keys, changed_keys, no_browser):
         say(f"---------------- {part.__name__}")
         try:
             part()
