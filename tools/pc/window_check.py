@@ -16,6 +16,7 @@ import tempfile
 import time
 
 APP, PREFIX = pathlib.Path(sys.argv[1]).resolve(), sys.argv[2:]
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 failed = 0
 
 

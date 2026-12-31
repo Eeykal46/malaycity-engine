@@ -388,6 +388,7 @@ def secrets(data):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     PICTURES.mkdir(parents=True, exist_ok=True)
     ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
     drive.big_screen()
@@ -397,7 +398,7 @@ def main():
                      "texdb/gta3/gta3.dxt.dat": download_check.blob(200_000)}
     hosting.behave = {"models/big.img": "slow"}
     hosting.pages = {"launcher.json": json.dumps(CONTENT).encode()}
-    data = pathlib.Path(tempfile.mkdtemp(prefix="mc_launcher_")) / "game data"
+    data = pathlib.Path(tempfile.mkdtemp(prefix="mc_launcher_")) / "game data é 数据"  # nama folder Windows dalam bahasa lain
     data.mkdir()
     for part in (lambda: first_time(hosting, server, data), lambda: voice_tab(hosting, data), lambda: app_update(hosting, data),
                  lambda: after_a_driver_restart(hosting, data), lambda: server_link(hosting, data), lambda: without_internet(hosting, data), lambda: without_webview(hosting, data), lambda: secrets(data)):

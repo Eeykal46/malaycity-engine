@@ -300,9 +300,12 @@ jobs:
         run: |
           python -m pip install --quiet --disable-pip-version-check pillow
           python -I tools/pc/launcher_check.py app/MALAYCITY launcher_pictures
-      - name: Window, Direct3D, sound and the game page (without game data)
+      - name: Window, Direct3D, sound and the game page (without game data), in a folder with letters outside English
         if: always()
-        run: python -I tools/pc/window_check.py app/MALAYCITY
+        shell: bash
+        run: |
+          mkdir "app/é 数据" && cp -r app/MALAYCITY "app/é 数据/"
+          python -I tools/pc/window_check.py "app/é 数据/MALAYCITY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

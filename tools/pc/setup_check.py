@@ -153,7 +153,7 @@ def without_window(hosting, root):
     shutil.rmtree(HOME, ignore_errors=True)
 
     print("-------- another folder, its own folder for the game data, samp:// of another program")
-    games, chosen = WORK / "My games & more", WORK / "game data"
+    games, chosen = WORK / "My games & more é 数据", WORK / "game data é 数据"
     games.mkdir()
     (games / "other game.txt").write_text("not MALAYCITY")
     other = r'"C:\Program Files\SA-MP\samp.exe" "%1"'

@@ -149,7 +149,7 @@ def main():
     h.extra = [{"path": p, "size": 3, "md5": "x"} for p in ("../evil.txt", "a/../../evil.txt", "C:/evil.txt", "/evil.txt", "a\\..\\evil.txt",
                                                             ".. /evil.txt", "x.mcpart", ".mc_index.json")]
     wanted = {n for n in h.files if not re.search(r"gta3\.(etc|pvr|unc)\.|menu\.dxt|playerhi", n)}
-    data = WORK / "game data"
+    data = WORK / "game data é 数据"  # nama folder Windows dalam bahasa lain
 
     code, text = run(h, data)
     check("a new download finishes", code == 0 and "complete" in text, f"code {code}: {text[-300:]}")

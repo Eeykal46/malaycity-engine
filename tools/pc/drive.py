@@ -157,9 +157,10 @@ def wheel(steps):
 
 
 def look(dx, dy, steps=20):
-    """Gerakan tetikus relatif, sedikit demi sedikit macam tangan."""
-    for _ in range(steps):
-        send(Input(type=0, mouse=MouseInput(round(dx / steps), round(dy / steps), 0, 1, 0, 0)))
+    """Gerakan tetikus relatif, sedikit demi sedikit macam tangan. Jumlahnya tepat, gerakan kecil pun."""
+    for i in range(steps):
+        x, y = (round(v * (i + 1) / steps) - round(v * i / steps) for v in (dx, dy))
+        send(Input(type=0, mouse=MouseInput(x, y, 0, 1, 0, 0)))
         time.sleep(0.02)
 
 
