@@ -299,9 +299,19 @@ def player_list():
         time.sleep(0.5)
         at = len(p.lines)
         typing("second")
-        p.order("script mcNative.send('found', JSON.stringify([document.getElementById('sbQ').value, document.querySelectorAll('#sbList .row').length]))")
+        report = "script mcNative.send('found', JSON.stringify([document.getElementById('sbQ').value, document.querySelectorAll('#sbList .row').length]))"
+        p.order(report)
         check(p.answer(r'FROM PAGE found \["second",1\]', 3, at), "its search box takes the typed letters")
-        check(not p.answer(r"GAME KEY", 0.3, at), "and none of them reaches the game")
+        for letter in "acv":  # salin semua, kemudian tampal di hujung
+            if letter == "v":
+                press("right")
+            key("lctrl", True)
+            press(letter)
+            key("lctrl", False)
+        time.sleep(0.4)
+        p.order(report)
+        check(p.answer(r'FROM PAGE found \["secondsecond",0\]', 3, at), "CTRL + A, C, V work in it")
+        check(not p.answer(r"GAME KEY", 0.3, at), "and nothing of that reaches the game")
         press(leave)
         check(p.answer(r"FROM PAGE sb_close", 2, at), f"{leave} closes the list")
         time.sleep(0.4)
@@ -317,6 +327,102 @@ def player_list():
     p.end()
 
 
+class GameKeys(Proof):
+    """keys_proof.exe: lapisan UI game yang sebenar (mc_pc_ui.cpp) dengan game palsu yang menulis kekunci yang sampai kepadanya."""
+
+    def __init__(self, frame):
+        self.window, self.lines, self.size = None, [], (1280, 720)
+        browser = tempfile.mkdtemp(prefix="mc_ui_").replace("\\", "/")
+        self.process = subprocess.Popen([str(APP / "keys_proof.exe"), str(UI).replace("\\", "/"), browser, str(frame)],
+                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=APP)
+        threading.Thread(target=self.read, daemon=True).start()
+
+    def game(self, after):
+        return [l.split("GAME ", 1)[1] for l in self.lines[after:] if " GAME " in l]
+
+    def chat(self, after, seconds=6):
+        found = self.answer(r"FROM PAGE chat_send (.*)", seconds, after)
+        return found.group(1) if found else None
+
+
+def tap(name):
+    key(name, True)
+    time.sleep(0.04)
+    key(name, False)
+
+
+def game_keys():
+    """Siapa dapat papan kekunci bila chat dibuka dan ditutup. T membuka kotak dalam proses lain, jadi pada PC perlahan ia lewat."""
+    for frame, pc in ((8, "a fast PC"), (110, "8 frames a second")):
+        p = GameKeys(frame)
+        if not check(p.answer(r"UI: the page is ready", 60), f"{pc}: the game's page opens"):
+            p.end()
+            continue
+        p.focus()
+        p.order("send conn 1")
+        time.sleep(4)
+
+        at = len(p.lines)
+        tap("t")
+        typing("Two words: fast")  # huruf pertama T juga, dengan SHIFT
+        tap("enter")
+        got = p.chat(at)
+        check(got == '["Two words: fast"]', f"{pc}: T and typing at once, every letter is in the chat", str(got))
+        time.sleep(0.6)
+        check(not p.game(at), f"{pc}: the game sees none of these keys", str(p.game(at)))
+
+        at = len(p.lines)
+        tap("t")
+        typing("helo")
+        tap("backspace")
+        typing("lo")
+        tap("enter")
+        got = p.chat(at)
+        check(got == '["hello"]', f"{pc}: BACKSPACE works from the first letter", str(got))
+        time.sleep(0.6)
+
+        at = len(p.lines)
+        key("w", True)
+        check(p.answer(r"GAME KEY W down", 2, at), f"{pc}: W is the game's")
+        tap("t")
+        check(p.answer(r"GAME KEY W up", 3, at), f"{pc}: the chat box opens while W is held: the player stops")
+        time.sleep(0.6)
+        typing("go")
+        at = len(p.lines)
+        tap("enter")
+        check(p.answer(r"GAME KEY W down", 3, at), f"{pc}: after ENTER he walks on, W is still held", str(p.game(at)))
+        key("w", False)
+        check(p.answer(r"GAME KEY W up", 2, at), f"{pc}: and stops when W is let go", str(p.game(at)))
+
+        at = len(p.lines)
+        tap("t")
+        time.sleep(1)
+        typing("held")
+        for _ in range(25):  # Windows mengulang kekunci yang ditahan
+            key("enter", True)
+            time.sleep(0.04)
+        key("enter", False)
+        time.sleep(0.6)
+        sent = [l for l in p.lines[at:] if "FROM PAGE chat_send" in l]
+        check(len(sent) == 1 and not p.game(at), f"{pc}: ENTER held for a second sends once and is no key of the game", f"{sent} {p.game(at)}")
+        at = len(p.lines)
+        tap("enter")
+        check(p.answer(r"GAME KEY Return up", 2, at), f"{pc}: the next ENTER is the game's")
+
+        at = len(p.lines)
+        tap("t")
+        typing("no")
+        tap("esc")
+        check(p.answer(r"FROM PAGE chat_close", 4, at), f"{pc}: ESC closes the box")
+        time.sleep(0.8)
+        check(not p.game(at), f"{pc}: that ESC does not open the pause menu", str(p.game(at)))
+        at = len(p.lines)
+        tap("esc")
+        check(p.answer(r"GAME ESCAPE", 3, at), f"{pc}: the next ESC does")
+        check(not [l for l in p.lines if "page error" in l], f"{pc}: no script errors in the page")
+        p.end()
+
+
 def no_browser():
     p = Proof(APP / "page", "index.html", WEBVIEW2_BROWSER_EXECUTABLE_FOLDER="C:\\there\\is\\nothing\\here")
     check(p.answer(r"NO PAGE|START FAILED", 20), "a PC without WebView2: a clear answer")
@@ -329,7 +435,7 @@ def main():
     PICTURES.mkdir(parents=True, exist_ok=True)
     ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
     drive.big_screen()
-    for part in (opening, page_layer, real_page, player_list, no_browser):
+    for part in (opening, page_layer, real_page, player_list, game_keys, no_browser):
         say(f"---------------- {part.__name__}")
         try:
             part()

@@ -148,6 +148,9 @@ static bool TranslateEvent(const SDL_Event &event, NVEvent *ev)
     case SDL_FINGERUP:
         return TouchEvent(event.type, event.tfinger, ev);
 #ifdef MC_MOUSE
+    case SDL_TEXTINPUT:
+        mc_pc_ui_text(event.text.text);
+        return false;
     case SDL_MOUSEMOTION:
     case SDL_MOUSEBUTTONDOWN:
     case SDL_MOUSEBUTTONUP:

@@ -2742,7 +2742,7 @@ recv:function(ev,d){
   }
 }};
 // untuk pc.js
-MC.page={S:S,anyModal:anyModal,listOnly:listOnly,clean:clean,openChat:openChat,openSb:openSb,closeSb:closeSb,hist:hist,dlgResp:dlgResp,dialog:function(){return DL}};
+MC.page={S:S,anyModal:anyModal,listOnly:listOnly,clean:clean,openChat:openChat,openSb:openSb,closeSb:closeSb,hist:hist,chatSend:chatSend,dlgResp:dlgResp,dialog:function(){return DL}};
 if(window.McLoading)McLoading.onchange=syncModal;
 if(!PC)send('ready');   // PC: pc.js selepas ni membungkus MC.recv dahulu
 })();

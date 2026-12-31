@@ -1,34 +1,39 @@
-# Panduan uji PC, fasa P1 (30 Dis 2026)
+# Panduan uji PC, fasa P1 - P3 (31 Dis 2026)
 
-P1 = `malaycity.exe` buka GTA di Windows dari source yang sama dengan Android dan iPhone, sampai boleh jalan di peta. **Tanpa server dulu**: launcher
-dan UI = P3, SA-MP cara PC = P4.
+**Dia uji PC sekali sahaja, lepas P7** (keputusan 30 Dis 21:10). Fail ni bahan untuk panduan akhir tu, dan rujukan apa yang dah siap. Belum: `docs/KAJIAN_PC.md` (P4 - P6).
 
 Perlu: Windows 10 atau 11 (32-bit atau 64-bit), ruang kosong 3 GB.
 
-## Langkah (satu-satu)
+## Launcher (P3), satu-satu
 1. Muat turun artifact `MALAYCITY-pc` (pautan dalam chat), extract. Letak folder `MALAYCITY` di Desktop atau `D:\`, **bukan** dalam Program Files.
-2. Buka `download.bat`. Tunggu sampai tulis `The game data is complete.` (~2 GB). Kalau tertutup atau internet putus: buka semula, dia sambung.
-   Windows tulis "Windows protected your PC"? Tekan **More info** > **Run anyway** (app kita belum ada tandatangan).
-3. Buka `malaycity.exe`. Skrin penuh, menu GTA keluar. Klik **Start Game** dengan tetikus.
-4. Cutscene: tekan **SPACE** sampai habis. (Sebelum tu skrin gelap sekejap = loading, belum ada gambar di PC.)
-5. Kekunci macam GTA PC: **W A S D** jalan, tetikus = kamera, **SPACE** lari, **SHIFT** lompat, **F** naik kereta, **tahan klik kanan** bidik, klik kiri tembak,
-   **V** tukar kamera, **ESC** menu. Senarai penuh: `source/controls/README.md`.
-6. Tutup: **ALT + F4**.
+2. Buka `malaycity.exe`. Tetingkap launcher keluar terus dengan logo M, kemudian halaman yang sama macam telefon. Dia mula muat turun sendiri (~2 GB). Boleh ditutup: buka semula, dia sambung.
+   Windows tulis "Windows protected your PC"? Tekan **More info** > **Run anyway** (app kita belum ada tandatangan). Tulis pasal WebView2? Tekan Yes, pasang dari laman Microsoft, buka semula.
+3. Seret bar atas: tetingkap ikut. Butang `-` = kecilkan, `X` = tanya dulu, ESC = balik.
+4. Gear > **SA-MP**: alamat server (contoh `127.0.0.1:7777`; kosong = server ujian dicari sendiri). Gear > **Graphics**: Full Screen / Window, Resolution, FPS Limit.
+5. Balik ke skrin utama: bilangan pemain server keluar di atas kotak nama. Tulis nama, tekan **PLAY**.
 
-Nak dalam tetingkap: buka `malaycity.ini` dengan Notepad, tulis `window=1280x720`, simpan, buka game semula.
+## Dalam game (P3)
+6. Skrin loading: cip M bergerak tanpa tersangkut sampai server menjawab.
+7. Pilih kelas: klik `<` `>` dan **SPAWN** dengan tetikus.
+8. **T** = chat. Taip, **ENTER** = hantar, **ESC** = batal, anak panah atas = ayat lepas, **PAGE UP / DOWN** = baris lama, **CTRL + V** = tampal.
+9. **TAB** = senarai pemain. Tahan W semasa ia terbuka: kau masih berjalan. Roda tetikus menatal. Klik nama sekali. TAB atau ESC = tutup. Klik kotak carian, taip nama.
+10. Taip `/s10`: enam jenis dialog satu per satu. **ENTER** = butang kiri, **ESC** = butang kanan, anak panah atau klik = pilih baris.
+11. **ESC** tanpa apa-apa terbuka = menu jeda GTA, ESC lagi = balik.
+12. ALT + TAB keluar masuk. Tutup: **ALT + F4**.
+
+Tanpa server: gear > SA-MP > SA-MP Client **OFF**, kemudian PLAY = cerita GTA biasa. Langkau cutscene = **SPACE**.
 
 ## Betul kalau
-- Gambar menu dan dunia keluar, tak hitam, warna macam di telefon.
-- Bunyi ada: menu, kereta, senjata, radio.
+- Radar atas kiri macam telefon, chat di sebelah kanannya, HUD atas kanan; tak bertindih pada mana-mana saiz.
+- Gambar menu dan dunia keluar, tak hitam, warna macam di telefon. Bunyi ada: menu, kereta, senjata, radio.
 - Jalan licin (nombor FPS dalam `data\log.txt`, baris `status:`).
-- ALT + TAB keluar masuk game tak rosak.
+- Bila chat atau dialog terbuka, huruf yang ditaip tak menggerakkan pemain. Bila ditutup, W A S D terus hidup.
 
 ## Belum ada (bukan bug)
-- Gambar loading, launcher, chat, dialog, butang spawn.
-- Tetingkap tak boleh ditarik besar kecil.
+- F1 - F10, `` ` `` / F6 untuk chat, pilih kelas dengan anak panah + SHIFT, voice (B), ALT + ENTER, tetingkap ditarik besar kecil, tukar kekunci, AA.
 
 ## Uji kekunci (P2), dibuat sekali dalam ujian akhir P7
-Perlu chat (P4) dan server ujian satu klik (`tools/test_server`). Skrip PAWN: `source/samp/test/mc_keys.pwn`, dah dimuat dalam server tu.
+Perlu server ujian satu klik (`tools/test_server`). Skrip PAWN: `source/samp/test/mc_keys.pwn`, dah dimuat dalam server tu.
 1. Taip `/keys`. Tekan apa-apa kekunci, tahan, lepas: chat tulis nama kekunci SA-MP, kekunci PC, dan berapa lama kau tahan. Masa tu mesti sama dengan tangan kau.
 2. `/keys field` = padang terbang, tangan kosong. Cuba W A S D, SPACE lari, SHIFT lompat, ALT jalan perlahan, C tunduk, klik tengah toleh belakang.
 3. `/keys gun 24`, tahan klik kanan: kamera ke bahu, klik kiri tembak, lepas = senjata turun. `/keys gun 34`: teropong, roda tetikus zum.

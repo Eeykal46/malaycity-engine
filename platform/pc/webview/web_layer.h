@@ -43,6 +43,7 @@ public:
         std::function<void(const std::string &event, const std::string &json)> receive;  // window.mcNative.send
         std::function<void(bool)> modal;                                                 // window.mcNative.setModal
         std::function<void(bool)> pointer;                                               // window.mcNative.setPointer: penunjuk tetikus diperlukan
+        std::function<void(bool page)> keyboard;                                         // papan kekunci sudah sampai ke halaman / balik ke tetingkap
         std::function<void(unsigned)> cursor;                                            // rupa penunjuk atas halaman, nombor IDC_*
         std::function<void(bool ok)> ready;                                              // halaman siap dimuat, atau WebView2 tak boleh dipakai
         std::function<void(const char *)> log;

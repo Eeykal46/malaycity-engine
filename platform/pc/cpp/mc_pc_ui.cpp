@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstdio>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -41,6 +42,37 @@ PageState State = PageState::None;
 bool OnTop, WantsPointer, PageHasMouse, EscapeForGame;
 Uint32 HeldOnPage;  // butang tetikus yang ditekan atas halaman: lepasnya milik halaman juga
 
+HWND GameWindow;
+
+// T membuka kotak chat dalam proses lain (Edge), jadi papan kekunci sampai ke situ beberapa frame kemudian. Huruf yang ditaip dalam masa tu milik
+// kotak chat: ia disimpan di sini dan dihantar bila kotak siap, dan game tak nampak apa-apa (dulu "/s10" sejurus selepas T = pemain naik kereta)
+struct
+{
+    bool on;
+    bool own_letter;   // aksara yang dibuat oleh T itu sendiri
+    DWORD since;
+    DWORD asked;       // bila halaman minta papan kekunci
+    std::string text;  // UTF-8; \n = ENTER, \b = BACKSPACE, \x1b = ESC
+} Early;
+const DWORD MostEarly = 3000;    // ms: halaman yang tak menjawab tak boleh menahan papan kekunci
+const size_t MostLetters = 512;
+
+struct Key
+{
+    int scancode;  // SDL
+    unsigned code;  // Windows; 0x100 = kekunci lanjutan
+};
+// Masih ditekan bila halaman memulangkan papan kekunci: pemain sudah mahu berjalan
+const Key Walking[] = {{SDL_SCANCODE_W, 0x11},     {SDL_SCANCODE_A, 0x1E},      {SDL_SCANCODE_S, 0x1F},     {SDL_SCANCODE_D, 0x20},
+                       {SDL_SCANCODE_SPACE, 0x39}, {SDL_SCANCODE_LSHIFT, 0x2A}, {SDL_SCANCODE_UP, 0x148},   {SDL_SCANCODE_LEFT, 0x14B},
+                       {SDL_SCANCODE_RIGHT, 0x14D}, {SDL_SCANCODE_DOWN, 0x150}};
+// Kekunci yang menghantar atau menutup sesuatu di halaman: ulangannya (Windows mengulang kekunci yang ditahan) bukan arahan game
+struct
+{
+    Key key;
+    bool held;
+} Closing[] = {{{SDL_SCANCODE_RETURN, 0x1C}, false}, {{SDL_SCANCODE_KP_ENTER, 0x11C}, false}, {{SDL_SCANCODE_ESCAPE, 0x01}, false}, {{SDL_SCANCODE_TAB, 0x0F}, false}};
+
 std::mutex Lock;
 std::vector<std::pair<std::string, std::string>> Waiting;  // event dari mana-mana thread
 bool Refused;                                              // halaman takkan ada: jangan simpan lagi
@@ -62,6 +94,82 @@ void log_line(const char *text)
 double page_scale(int width, int height)
 {
     return std::max(0.9, std::min(height / 760.0, width / 900.0));
+}
+
+std::string quoted(const std::string &text)  // rentetan JavaScript
+{
+    std::string out = "\"";
+    for (const char c : text)
+    {
+        if ((unsigned char)c >= 0x20 && c != '"' && c != '\\')
+        {
+            out += c;
+            continue;
+        }
+        char code[8];
+        snprintf(code, sizeof(code), "\\x%02x", (unsigned)(unsigned char)c);
+        out += code;
+    }
+    return out + '"';
+}
+
+unsigned virtual_key(const Key &key)
+{
+    return MapVirtualKeyW(key.code & 0x100 ? 0xE000 | (key.code & 0xFF) : key.code, MAPVK_VSC_TO_VK_EX);
+}
+
+bool finger_on(const Key &key)
+{
+    const unsigned vk = virtual_key(key);
+    return vk && (GetAsyncKeyState((int)vk) & 0x8000);
+}
+
+void page_has_keyboard()
+{
+    SDL_ResetKeyboard();  // lepasnya pergi ke halaman, jadi SDL (dan game) mesti dilepaskan di sini
+    if (!Early.on)
+        return;
+    Early.on = false;
+    if (!Early.text.empty())
+        Page->script("window.MC&&MC.type(" + quoted(Early.text) + ")");
+}
+
+void game_has_keyboard()
+{
+    if (GetForegroundWindow() != GameWindow)
+        return;
+    for (auto &c : Closing)
+        c.held = finger_on(c.key);
+    const Uint8 *known = SDL_GetKeyboardState(nullptr);
+    for (const Key &key : Walking)  // lewat tetingkap, supaya SDL nampak lepasnya juga
+        if (!known[key.scancode] && finger_on(key))
+            PostMessageW(GameWindow, WM_KEYDOWN, virtual_key(key), (LPARAM)(1 | (key.code & 0xFF) << 16 | (key.code & 0x100) << 16));
+}
+
+void open_chat()
+{
+    Early.on = Early.own_letter = true;
+    Early.since = GetTickCount();
+    Early.asked = 0;
+    Early.text.clear();
+    Page->ask("!!(window.MC&&MC.key('chat'))", [](bool opened) {
+        if (!opened)
+            Early.on = false;
+    });
+}
+
+void early_key(int scancode)
+{
+    Early.own_letter = false;
+    if (Early.text.size() >= MostLetters)
+        return;
+    switch (scancode)
+    {
+    case SDL_SCANCODE_RETURN:
+    case SDL_SCANCODE_KP_ENTER: Early.text += '\n'; break;
+    case SDL_SCANCODE_BACKSPACE: Early.text += '\b'; break;
+    case SDL_SCANCODE_ESCAPE: Early.text += '\x1b'; break;
+    }
 }
 
 void refuse()
@@ -203,6 +311,7 @@ extern "C" void mc_ui_show(int visible)
 void mc_pc_ui_open(void *window, int width, int height)
 {
     WindowThread = GetCurrentThreadId();
+    GameWindow = (HWND)window;
     const std::string version = WebLayer::runtime_version();
     if (version.empty())
     {
@@ -210,7 +319,7 @@ void mc_pc_ui_open(void *window, int width, int height)
         return refuse();
     }
     WebLayer::Setup setup;
-    setup.window = (HWND)window;
+    setup.window = GameWindow;
     setup.width = width;
     setup.height = height;
     setup.scale = page_scale(width, height);
@@ -219,6 +328,8 @@ void mc_pc_ui_open(void *window, int width, int height)
     setup.first = "mcui/index.html";
     setup.receive = [](const std::string &event, const std::string &json) { mc_ui_receive(event.c_str(), json.c_str()); };
     setup.pointer = [](bool on) { WantsPointer = on; };
+    setup.modal = [](bool on) { Early.asked = on ? GetTickCount() : 0; };
+    setup.keyboard = [](bool page) { page ? page_has_keyboard() : game_has_keyboard(); };
     setup.cursor = page_cursor;
     setup.ready = page_ready;
     setup.log = log_line;
@@ -272,6 +383,13 @@ void mc_pc_ui_frame(void)
     }
     send_waiting();
     choose_way();
+    const DWORD now = GetTickCount();
+    if (Early.on && Early.asked && now - Early.asked > 500)
+        page_has_keyboard();  // Edge tak memberitahu fokusnya sampai
+    else if (Early.on && now - Early.since > MostEarly)
+        Early.on = false;
+    for (auto &c : Closing)
+        c.held = c.held && finger_on(c.key);
 }
 
 int mc_pc_ui_pointer(void)
@@ -313,7 +431,18 @@ int mc_pc_ui_mouse(const SDL_Event *event)
 
 int mc_pc_ui_key(int scancode, int down)
 {
-    if (State != PageState::Open || !Shown || !mc_samp_active() || mc_samp_panel_open())
+    for (const auto &c : Closing)
+        if (c.held && c.key.scancode == scancode)
+            return 1;
+    if (State != PageState::Open || !Shown || !mc_samp_active())
+        return 0;
+    if (Early.on)
+    {
+        if (down)
+            early_key(scancode);
+        return down;
+    }
+    if (mc_samp_panel_open())
         return 0;
     switch (scancode)
     {
@@ -323,7 +452,7 @@ int mc_pc_ui_key(int scancode, int down)
         return 1;
     case SDL_SCANCODE_T:
         if (down)
-            Page->script("window.MC&&MC.key('chat')");
+            open_chat();
         return 1;
     case SDL_SCANCODE_TAB:  // kekunci SA-MP juga (KEY_ACTION): game tetap menerimanya
         if (down)
@@ -332,6 +461,12 @@ int mc_pc_ui_key(int scancode, int down)
     default:
         return 0;
     }
+}
+
+void mc_pc_ui_text(const char *utf8)
+{
+    if (Early.on && !Early.own_letter && Early.text.size() < MostLetters)
+        Early.text += utf8;
 }
 
 int mc_pc_ui_escape(void)

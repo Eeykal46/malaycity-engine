@@ -538,7 +538,9 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
             return On<ICoreWebView2FocusChangedEventHandler, ICoreWebView2Controller *, IUnknown *>(
                 IID_ICoreWebView2FocusChangedEventHandler, with([now](Parts &self, IUnknown *) {
                     self.focused = now;
-                    if (now && !self.wants_keyboard && self.composition)
+                    if (now && self.wants_keyboard)
+                        self.keyboard_is_at(true);
+                    else if (now && self.composition)
                         SetFocus(self.setup.window);
                 }));
         };
@@ -663,13 +665,28 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
         }
     }
 
+    void keyboard_is_at(bool page)
+    {
+        if (setup.keyboard)
+            setup.keyboard(page);
+    }
+
     void give_keyboard(bool to_page)
     {
+        const bool had = wants_keyboard;
         wants_keyboard = to_page;
         if (to_page && controller)
+        {
             good(controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC), "the keyboard for the page");
+            if (focused)  // selain tu GotFocus yang memberitahu
+                keyboard_is_at(true);
+        }
         else if (!to_page)
+        {
             SetFocus(setup.window);
+            if (had)
+                keyboard_is_at(false);
+        }
     }
 
     void show_cursor()

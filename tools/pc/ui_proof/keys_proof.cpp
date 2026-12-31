@@ -1,0 +1,204 @@
+// C++17, tools/pc/ui_proof/keys_proof.cpp, Windows (CI: pc_ui.yml). Bukan sebahagian daripada malaycity.exe.
+// Lapisan UI game yang SEBENAR (platform/pc/cpp/mc_pc_ui.cpp) dengan game palsu yang hanya menulis kekunci yang sampai kepadanya. Dipandu oleh
+// tools/pc/ui_check.py (bahagian game_page): siapa dapat huruf bila chat dibuka, ditutup, dan bila game berjalan perlahan.
+//   keys_proof.exe <folder halaman> <folder tulis WebView2> <ms setiap frame> [lebar tinggi]
+#include "mc_microphone.h"
+#include "mc_pc.h"
+#include "mc_samp.h"
+#include "mc_system.h"
+
+#include <EGL/egl.h>
+#include <GLES2/gl2.h>
+#include <SDL.h>
+#include <SDL_syswm.h>
+
+#include <chrono>
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <deque>
+#include <mutex>
+#include <sstream>
+#include <string>
+#include <thread>
+
+namespace
+{
+using Clock = std::chrono::steady_clock;
+const Clock::time_point Start = Clock::now();
+std::mutex Lock;
+std::deque<std::string> Orders;
+std::string Pages, Browser;
+bool PanelOpen, Held[SDL_NUM_SCANCODES];
+SDL_Window *Window;
+
+void line(const char *format, va_list args)
+{
+    const std::lock_guard<std::mutex> hold(Lock);
+    printf("%8.3f ", std::chrono::duration<double>(Clock::now() - Start).count());
+    vprintf(format, args);
+    putchar('\n');
+    fflush(stdout);
+}
+
+void say(const char *format, ...) __attribute__((format(printf, 1, 2)));
+void say(const char *format, ...)
+{
+    va_list args;
+    va_start(args, format);
+    line(format, args);
+    va_end(args);
+}
+
+// Peraturan yang sama dengan SendKey (platform/shared/oswrapper/os_input.inl)
+void key(const SDL_KeyboardEvent &e)
+{
+    const int code = e.keysym.scancode;
+    const bool down = e.state == SDL_PRESSED;
+    if (e.repeat || mc_pc_ui_key(code, down))
+        return;
+    if (down ? PanelOpen : !Held[code])
+        return;
+    Held[code] = down;
+    say("GAME KEY %s %s", SDL_GetScancodeName((SDL_Scancode)code), down ? "down" : "up");
+}
+
+void release_keys()
+{
+    for (const bool held : Held)
+        if (held && PanelOpen)
+            return SDL_ResetKeyboard();
+}
+
+bool obey(const std::string &order)
+{
+    std::istringstream in(order);
+    std::string what, event, json;
+    in >> what;
+    if (what == "send")
+    {
+        in >> event;
+        std::getline(in, json);
+        mc_ui_send(event.c_str(), json.c_str());
+    }
+    else
+        say("UNKNOWN ORDER %s", order.c_str());
+    return what != "quit";
+}
+}  // namespace
+
+// ---- apa yang mc_pc_ui.cpp perlukan daripada game
+
+extern "C" void mc_log(const char *format, ...)
+{
+    va_list args;
+    va_start(args, format);
+    line(format, args);
+    va_end(args);
+}
+
+extern "C" void mc_ui_receive(const char *event, const char *json)
+{
+    if (!strcmp(event, "panel"))
+        PanelOpen = strchr(json, '1') != nullptr;
+    say("FROM PAGE %s %.300s", event, json);
+}
+
+extern "C" int mc_samp_active(void)
+{
+    return 1;
+}
+
+extern "C" int mc_samp_panel_open(void)
+{
+    return PanelOpen;
+}
+
+const char *mc_pc_assets_folder(void)
+{
+    return Pages.c_str();
+}
+
+const char *mc_pc_browser_folder(void)
+{
+    return Browser.c_str();
+}
+
+void mc_pc_step(const char *)
+{
+}
+
+int main(int argc, char **argv)
+{
+    if (argc < 4)
+        return 2;
+    Pages = argv[1];
+    Browser = argv[2];
+    const int frame = atoi(argv[3]), width = argc > 5 ? atoi(argv[4]) : 1280, height = argc > 5 ? atoi(argv[5]) : 720;
+    SDL_SetHint(SDL_HINT_OPENGL_ES_DRIVER, "1");
+    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+        return 3;
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+    Window = SDL_CreateWindow("keys_proof", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, SDL_WINDOW_OPENGL);
+    const SDL_GLContext context = Window ? SDL_GL_CreateContext(Window) : nullptr;
+    if (!context)
+    {
+        say("SDL: %s", SDL_GetError());
+        return 3;
+    }
+    SDL_GL_SetSwapInterval(0);
+    SDL_SysWMinfo info;
+    SDL_VERSION(&info.version);
+    SDL_GetWindowWMInfo(Window, &info);
+    mc_pc_ui_open(info.info.win.window, width, height);
+    std::thread([] {
+        char text[2000];
+        while (fgets(text, sizeof(text), stdin))
+        {
+            text[strcspn(text, "\r\n")] = 0;
+            const std::lock_guard<std::mutex> hold(Lock);
+            Orders.push_back(text);
+        }
+        const std::lock_guard<std::mutex> hold(Lock);
+        Orders.push_back("quit");
+    }).detach();
+
+    for (bool running = true; running;)
+    {
+        std::deque<std::string> now;
+        {
+            const std::lock_guard<std::mutex> hold(Lock);
+            now.swap(Orders);
+        }
+        for (const std::string &order : now)
+            running = obey(order) && running;
+        release_keys();
+        mc_pc_ui_frame();
+        if (mc_pc_ui_escape())
+            say("GAME ESCAPE");
+        SDL_Event e;
+        while (SDL_PollEvent(&e))
+        {
+            if (e.type == SDL_QUIT)
+                running = false;
+            else if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP)
+                key(e.key);
+            else if (e.type == SDL_TEXTINPUT)
+                mc_pc_ui_text(e.text.text);
+            else if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
+                mc_pc_ui_focus();
+            else if (!mc_pc_ui_mouse(&e) && e.type == SDL_MOUSEBUTTONDOWN)
+                say("GAME MOUSE %d", e.button.button);
+        }
+        glClearColor(.2f, .35f, .3f, 1);
+        glClear(GL_COLOR_BUFFER_BIT);
+        mc_pc_ui_draw(width, height);
+        SDL_GL_SwapWindow(Window);
+        SDL_Delay((Uint32)frame);
+    }
+    say("END");
+    std::_Exit(0);  // proses Edge ditutup oleh Windows bersama proses ni
+}

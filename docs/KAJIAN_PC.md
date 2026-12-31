@@ -14,16 +14,17 @@ jalan. "sambung" = terus fasa PC seterusnya. Setiap fasa dibuktikan di Windows s
 |---|---|---|
 | P1 | `malaycity.exe` buka GTA | kod siap 30 Dis, 0 gagal di Windows 11 (CI) |
 | P2 | **Kawalan macam GTA PC**: (a) jalan kaki + senjata, (b) kenderaan + kapal terbang, (c) pengawal Xbox / PS; butang sentuh hilang | kod siap 31 Dis, 0 gagal di Windows 11 (CI) |
-| P3 | **Launcher + semua UI dalam game** (WebView2): muat turun, tetapan, status server, loading, pilih kelas, chat, dialog, notifikasi | |
+| P3 | **Launcher + semua UI dalam game** (WebView2): muat turun, tetapan, status server, loading, pilih kelas, chat, dialog, notifikasi | kod siap 31 Dis, GAGAL_P3 di Windows 11 (CI) |
 | P4 | **SA-MP cara PC**: T, TAB, F1-F10, tetikus dalam dialog / TextDraw / edit objek, kekunci ditahan, voice B, ALT+TAB | |
-| P5 | **Rupa PC + tetapan (baru)**: radar kiri bawah, HUD, saiz chat, resolusi, tetingkap, FPS, kelicinan tepi, tukar kekunci | |
+| P5 | **Rupa PC + tetapan (baru)**: HUD, resolusi, tetingkap, FPS, kelicinan tepi, tukar kekunci. Radar **kekal atas kiri** (dia pilih A, 31 Dis 09:50) | |
 | P6 | **Semua PC** (dulu P5): 32 + 64-bit, PC lemah, pemasang, kemas kini sendiri, laporan crash | |
 | P7 | **Ujian akhir (baru)**: semua S0-S20 dijalankan di Windows + main lama + dua client; kemudian satu panduan untuk dia, dia uji sekali | |
 
 Bukan sebahagian: CEF (C1-C6), baju (M3), voice MALAYCITY (M4c, M4d). Sama macam telefon: SA-MP asli dulu. Lepas P3, C6 (CEF di PC) jadi ringan sebab enjin halaman yang sama.
 
 **Pilihan dia yang perlu, dikumpul supaya tak tersangkut banyak kali:**
-- Mula P3: satu set gambar demo sekali jalan: launcher di skrin PC, radar + HUD + chat + TAB cara PC, halaman tetapan grafik + kekunci. Dia pilih, lepas tu terus sampai P6.
+- Mula P3: satu set gambar demo sekali jalan. **Dah dipilih 31 Dis:** susun atur 1 KLASIK SA-MP + launcher PC dengan tab GRAPHICS + CONTROLS (09:15), radar A = atas kiri macam Android,
+  chat di sebelah kanannya (09:50 "A"). Gambar: `tools/demo/demo_pc.py`. Terus sampai P6.
 - P6: beli sijil tandatangan atau tak (bahagian 4), pemasang atau zip.
 
 ## 2. Senarai semak: client SA-MP 0.3.7 PC asal lawan app kita
@@ -42,22 +43,24 @@ Rujukan tingkah laku asal: `sa-engine/samp-rs` (`ui-rendering.md`, `ui-chat-audi
 | Hidraulik, turret, forklift | numpad | sama (P2) | siap |
 | Kekunci dihantar ke server | selagi ditekan | sama di PC dan gamepad (P2, `pad_keys_gta.cpp`); telefon kekal denyut 150 ms dari butang | siap |
 | Pengawal | ada | susunan GTA mudah alih + Y N H G 2 pada anak panah dan R3 (P2); diuji dengan pengawal palsu sahaja | siap |
-| Launcher, tetapan, status server | `samp.exe` | baris arahan + `malaycity.ini` | P3 |
-| Loading, pilih kelas, chat, dialog, TAB, menu, notifikasi | ada | tiada paparan (`mc_pc_ui.cpp` mencatat sahaja) | P3 |
-| T, `, F6 buka chat; ESC tutup (tak buka menu jeda) | ada | tiada | P4 |
-| Sejarah chat atas / bawah, PageUp / PageDown, CTRL+C / V | ada | tiada | P4 |
-| TAB senarai pemain, klik dua kali = `OnPlayerClickPlayer` | ada | sentuh sahaja | P4 |
+| Launcher, tetapan, status server | `samp.exe` | launcher sendiri, halaman yang sama dengan telefon (P3) | siap |
+| Loading, pilih kelas, chat, dialog, TAB, menu, notifikasi | ada | halaman yang sama dengan telefon, susun atur PC (P3) | siap |
+| T buka chat; ESC tutup (tak buka menu jeda) | ada | sama (P3) | siap |
+| ` dan F6 buka chat | ada | tiada | P4 |
+| Sejarah chat atas / bawah, PageUp / PageDown, CTRL+C / V | ada | sama (P3) | siap |
+| TAB senarai pemain: tetikus milik senarai, pemain masih boleh berjalan; klik nama = `OnPlayerClickPlayer` | ada (klik dua kali) | sama, klik sekali (P3) | siap |
 | F1 bantuan, F4 pilih kelas, F5 statistik, F7 sorok chat, F8 gambar, F9 kill feed, F10 sorok HUD | ada | `/f4` sahaja | P4 |
 | Pilih kelas: kiri / kanan + SHIFT; G penumpang; klik kanan di peta | ada | butang sentuh | P4 |
 | Edit objek dengan tetikus, SPACE pusing kamera | ada | sentuh | P4 |
-| Kunci tetikus ikut keadaan (chat, dialog = papan kekunci dipotong; TAB = tetikus sahaja) | ada | tiada | P4 |
+| Kunci tetikus ikut keadaan (chat, dialog = papan kekunci dipotong; TAB = tetikus sahaja) | ada | sama untuk chat, dialog, TAB, pilih kelas (P3); TextDraw + edit objek belum disemak | P4 |
 | Hilang fokus: tutup chat + TAB, lepaskan semua kekunci | ada | belum | P4 |
 | Tutup tetingkap beritahu server | ada | belum | P4 |
 | Voice: tahan B / Z, pilih mikrofon | SampVoice PC | butang TALK | P4 |
 | Pautan `samp://`, sambung lewat baris arahan | ada | baris arahan sahaja | P6 |
-| Radar kiri bawah | ada | kiri atas (rupa telefon) = bertindih dengan chat PC, dan TextDraw server dibuat untuk radar kiri bawah | P5 |
-| Saiz chat, `/pagesize`, `/fontsize` | ikut skrin PC | zum halaman = tinggi tetingkap / 480: teks telefon akan nampak besar di 1080p | P5 |
-| Resolusi, tetingkap, ALT+ENTER | ada | `window=` dalam ini | P5 |
+| Radar | kiri bawah | kiri atas macam telefon, **pilihan dia** (31 Dis 09:50); chat di sebelah kanannya | siap |
+| Saiz chat, `/pagesize`, `/fontsize` | ikut skrin PC | 10 baris; halaman setinggi 760 titik pada setiap resolusi, jadi teks sama besar pada 720p sampai 4K (P3) | siap |
+| Resolusi, tetingkap | ada | tab GRAPHICS launcher (P3); saiz lebih besar daripada monitor dikecilkan sendiri | siap |
+| ALT+ENTER, tetingkap boleh ditarik | ada | belum | P5 |
 | Had FPS | 20-90 | 20-90; skrin 120 / 144 Hz perlu lebih, dengan semakan fizik GTA pada FPS tinggi (`KAJIAN_BUG.md` D) | P5 |
 | Tepi licin (AA), jarak pandang, skrin lebar | ada | jarak + kualiti paling tinggi; AA belum | P5 |
 | Tukar kekunci | menu GTA | **sudah ada dalam menu GTA source ni** (`KeyboardMappingSelection`, `MobileMenu.cpp`); kekunci SA-MP belum | P5 |

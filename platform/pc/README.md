@@ -40,11 +40,14 @@ kemudian nama + PLAY. Tetingkap launcher kekal sampai halaman game siap, dan bal
 - Baris arahan masih ada: `--offline` atau `--server host:port` terus ke game; `download.bat` = muat turun dalam konsol. Senarai penuh: kepala `launcher/pc_main.cpp`.
 
 Dalam game (`cpp/mc_pc_ui.cpp`): halaman `source/ui/mcui` + `pc.css` + `pc.js`, dizum supaya tingginya 760 piksel CSS pada semua resolusi (tetingkap kecil: tak kurang daripada 0.9).
-- **Papan kekunci:** game yang pegang. T buka chat, TAB senarai pemain (server tetap nampak KEY_ACTION), ESC ditanya kepada halaman dulu dan hanya sampai ke menu jeda GTA kalau tiada panel terbuka. Panel terbuka
-  (chat, dialog, ...) = halaman yang pegang, dan kekuncinya dibaca dalam `pc.js`.
-- **Tetikus:** milik halaman bila panel terbuka atau penunjuk atas butangnya; penunjuk dilepaskan juga untuk pilih kelas, menu server dan edit objek (`mcNative.setPointer`). Selain tu = kamera.
+- **Papan kekunci:** game yang pegang. T buka chat, TAB buka dan tutup senarai pemain, ESC ditanya kepada halaman dulu dan hanya sampai ke menu jeda GTA kalau tiada panel terbuka. Panel terbuka
+  (chat, dialog, ...) = halaman yang pegang, dan kekuncinya dibaca dalam `pc.js`. **Senarai pemain lain:** ia ambil tetikus sahaja, jadi pemain masih boleh berjalan dan server nampak TAB (KEY_ACTION) selagi
+  ditahan, macam SA-MP PC; kotak cariannya baru memegang papan kekunci bila diklik (`mcNative.takeKeys`).
+- **Tetikus:** milik halaman bila panel terbuka atau penunjuk atas butangnya; penunjuk dilepaskan juga untuk pilih kelas, senarai pemain, menu server dan edit objek (`mcNative.setPointer`). Selain tu = kamera.
 - **Semasa memuat** GTA menyekat thread tetingkap, jadi Windows sendiri menindan halaman atas tetingkap dan skrin muat terus bergerak; selepas 20 pusingan lancar halaman masuk ke dalam gambar game.
 - Tiada WebView2 di PC tu: launcher beri mesej + laman muat turun Microsoft (pemasang P6 akan memasangnya sendiri).
+- Kali pertama selepas PC dibuka, Windows perlu 7 - 15 saat untuk memuat WebView2 (diukur di mesin GitHub); launcher dah tunjuk tetingkap + logo sejak awal, dan halaman dalam game selepas tu siap dalam ~0.2 saat.
+  Membuka tetingkap atau halaman lebih 4 saat: `log.txt` dapat `*** SLOW: ...` dengan apa yang setiap thread sedang buat.
 
 Kekunci = lalai GTA SA PC (P2): W A S D, SPACE lari, SHIFT kiri lompat, F / ENTER naik kereta, G penumpang, tahan klik kanan bidik, klik kiri tembak, ESC menu.
 Senarai penuh: `source/controls/README.md`.

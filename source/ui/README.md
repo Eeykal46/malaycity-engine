@@ -23,7 +23,7 @@ Semak: `tools/demo/check_pc.py` (kekunci), `tools/layout_check` (semua bentuk sk
 Jambatan (sama semua platform):
 - JS -> native: `window.mcNative.send(ev, json)`, `setModal(bool)`, `setHot(x, y, w, h)` (pecahan skrin: kawasan yang
   ambil sentuhan), `setHots(json)`, `showIme()`. `send` sampai ke `mc_ui_receive()` (`source/samp/include/mc_samp.h`), diproses thread game.
-  PC sahaja: `setPointer(bool)` (penunjuk tetikus diperlukan walaupun tiada panel terbuka).
+  PC sahaja: `setPointer(bool)` (penunjuk tetikus diperlukan walaupun tiada panel terbuka), `takeKeys(bool)` (kotak carian senarai pemain memegang papan kekunci).
 - native -> JS: `MC.recv(ev, data)` lewat `mc_ui_send(ev, json)` (disediakan platform).
 - Android sahaja: `edges` {l, r, t, b} (takuk, pecahan skrin), `kbh` (tinggi papan kekunci), dan `MC.back()` untuk butang Back
   (`true` = panel ditutup, `false` = tiada panel, tekan jadi ESC game). PC: `MC.back()` untuk ESC, `MC.key('chat' | 'players')` untuk T dan TAB.

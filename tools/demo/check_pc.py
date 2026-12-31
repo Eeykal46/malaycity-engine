@@ -96,6 +96,37 @@ async def game(browser, out):
     await closed("after ESC")
     check("ESC with nothing open belongs to the game", await p.js("MC.back()") is False)
 
+    # huruf yang ditaip sebelum kotak sempat memegang papan kekunci (mc_pc_ui.cpp menyimpannya)
+    async def early(text, in_the_box=""):
+        opened = await p.js("MC.key('chat')")
+        await p.page.wait_for_timeout(100)
+        await p.page.keyboard.type(in_the_box)
+        await p.page.evaluate("t => MC.type(t)", text)
+        return opened
+
+    check("T says that the box is open", await early("he", "llo") is True)
+    value = await p.js("[document.getElementById('cbIn').value, document.getElementById('cbIn').selectionStart, document.getElementById('cbCnt').textContent]")
+    check("early letters come before the ones typed in the box", value == ["hello", 5, "5/128"], value)
+    await p.press("Escape")
+    await p.sent()
+    await early('/pm 3 "quo\\te" helo\blo\n')
+    sent = await p.sent("chat_send")
+    check("early ENTER sends, BACKSPACE deletes", sent == [["chat_send", ['/pm 3 "quo\\te" hello']]], sent)
+    await closed("after an early ENTER")
+    await early("oops\x1b")
+    sent = [s[0] for s in await p.sent()]
+    check("early ESC closes the box without sending", "chat_close" in sent and "chat_send" not in sent and not await p.js("MC.page.S.cb"), sent)
+    await p.js("MC.key('chat')")
+    repeats = "[1, 2, 3].map(() => !document.getElementById('cbIn').dispatchEvent(new KeyboardEvent('keydown', {key: 't', repeat: true, bubbles: true, cancelable: true})))"
+    check("T still held: its repeats are no letters", await p.js(repeats) == [True] * 3)
+    await p.page.keyboard.type("a")
+    check("until another key is pressed", await p.js(repeats) == [False] * 3)
+    await p.press("Escape")
+    await p.recv([["dlg", states.RULES]])
+    check("a dialog is open: T says no", await p.js("MC.key('chat')") is False)
+    await p.press("Enter")
+    await p.sent()
+
     # senarai pemain
     await p.js("MC.key('players')")
     await p.recv([["players", states.PLAYERS]])
