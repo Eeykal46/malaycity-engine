@@ -500,11 +500,31 @@ def samp(data):
     server.process.kill()
 
 
+class DisplayMode(ctypes.Structure):  # DEVMODEW, bahagian paparan
+    _fields_ = [("device", win.WCHAR * 32), ("version", win.WORD), ("driver", win.WORD), ("size", win.WORD), ("extra", win.WORD),
+                ("fields", win.DWORD), ("position", win.LONG * 2), ("orientation", win.DWORD), ("fixed", win.DWORD), ("color", win.SHORT),
+                ("duplex", win.SHORT), ("y_resolution", win.SHORT), ("tt", win.SHORT), ("collate", win.SHORT), ("form", win.WCHAR * 32),
+                ("log_pixels", win.WORD), ("bits", win.DWORD), ("width", win.DWORD), ("height", win.DWORD), ("flags", win.DWORD),
+                ("frequency", win.DWORD), ("more", win.DWORD * 8)]
+
+
+def big_screen(width=1920, height=1080):
+    """Mesin GitHub mula dengan 1024 x 768. Ambil mod paling besar yang muat dalam width x height."""
+    mode, best, n = DisplayMode(size=ctypes.sizeof(DisplayMode)), None, 0
+    while user32.EnumDisplaySettingsW(None, n, ctypes.byref(mode)):
+        n += 1
+        if mode.bits == 32 and mode.width <= width and mode.height <= height and (not best or mode.width * mode.height > best[0] * best[1]):
+            best = (mode.width, mode.height)
+    if best:
+        mode = DisplayMode(size=ctypes.sizeof(DisplayMode), fields=0x80000 | 0x100000, width=best[0], height=best[1])
+        say(f"display mode {best[0]}x{best[1]}: answer {user32.ChangeDisplaySettingsW(ctypes.byref(mode), 0)}")
+        time.sleep(3)
+    say(f"screen {user32.GetSystemMetrics(0)}x{user32.GetSystemMetrics(1)}, {n} modes, Windows {sys.getwindowsversion().build}")
+
+
 def scenes(data):
     """Gambar besar dalam log: PICTURE_PART nama bahagian/jumlah base64."""
-    print(subprocess.run(["powershell", "-NoProfile", "-Command", "Set-DisplayResolution -Width 1920 -Height 1080 -Force; Start-Sleep 3; Get-DisplayResolution"],
-                         capture_output=True, text=True).stdout.strip())
-    say(f"screen {user32.GetSystemMetrics(0)}x{user32.GetSystemMetrics(1)}")
+    big_screen()
     server = Server()
     server.says("Legacy Network started", 40)
     game = Game("--server", "127.0.0.1:7777", "--name", "Pc_Test", data=data)
@@ -513,7 +533,7 @@ def scenes(data):
         a = game.area()
         image = ImageGrab.grab(a, all_screens=True).convert("RGB")
         out = io.BytesIO()
-        image.save(out, "JPEG", quality=90)
+        image.save(out, "JPEG", quality=86)
         text = base64.b64encode(out.getvalue()).decode()
         parts = [text[i:i + 60000] for i in range(0, len(text), 60000)]
         say(f"{name}: {image.width}x{image.height}, {len(out.getvalue()) // 1024} KB; {game.status()}")
@@ -548,6 +568,11 @@ def scenes(data):
                 key(k, True)
             time.sleep(4 if keys else 1)
             big(name)
+            if model >= 0:  # sekali lagi tanpa HUD GTA
+                server.order("hud 0", "hud switched")
+                time.sleep(1)
+                big(name + "_clean")
+                server.order("hud 1", "hud switched")
             for k in keys:
                 key(k, False)
             if model < 0:

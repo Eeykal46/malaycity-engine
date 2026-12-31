@@ -66,9 +66,6 @@ jobs:
         with:
           name: pc-ui-proof
           path: proof
-      - name: The WebView2 files are Microsoft's
-        if: always()
-        run: python -I tools/pc/webview2_check.py proof/webview2
       # sama dengan yang pemasang akan buat (P6): Windows Server tak semestinya ada runtime ni
       - name: WebView2 runtime
         shell: pwsh
@@ -87,6 +84,9 @@ jobs:
         run: |
           python -m pip install --quiet --disable-pip-version-check pillow
           python -I tools/pc/ui_check.py proof pictures source/ui
+      - name: The WebView2 files are Microsoft's
+        if: always()
+        run: python -I tools/pc/webview2_check.py proof/webview2
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -8,6 +8,7 @@ Banding dengan pakej NuGet Microsoft.Web.WebView2 versi yang sama, dan semak tan
 import hashlib
 import io
 import pathlib
+import re
 import subprocess
 import sys
 import urllib.request
@@ -28,18 +29,24 @@ with urllib.request.urlopen(f"https://www.nuget.org/api/v2/package/Microsoft.Web
 loader = (FOLDER / "WebView2Loader.dll").read_bytes()
 names = [n for n in package.namelist() if n.endswith("x86/WebView2Loader.dll") and "native" in n]
 check(names and package.read(names[0]) == loader, f"WebView2Loader.dll is the one in the NuGet package {VERSION}")
-signature = subprocess.run(["powershell", "-NoProfile", "-Command",
-                            f"$s = Get-AuthenticodeSignature '{FOLDER / 'WebView2Loader.dll'}'; \"$($s.Status) $($s.SignerCertificate.Subject)\""],
-                           capture_output=True, text=True).stdout.strip()
-check(signature.startswith("Valid") and "Microsoft Corporation" in signature, f"signed by Microsoft: {signature}")
-# header: antara muka COM tak pernah berubah selepas dikeluarkan, jadi hanya semak semua yang kita guna ada dengan IID yang sama
-text = package.read("build/native/include/WebView2.h").decode("utf-8", "replace")
+command = f"$s = Get-AuthenticodeSignature '{FOLDER / 'WebView2Loader.dll'}'; $s.Status.ToString() + ' ' + $s.SignerCertificate.Subject"
+answer = subprocess.run(["pwsh", "-NoProfile", "-Command", command], capture_output=True, text=True)
+signature = (answer.stdout + answer.stderr).strip()
+check(signature.startswith("Valid") and "Microsoft Corporation" in signature, f"signed by Microsoft: {signature[:300]}")
+# header kita dari SDK yang lebih baru. Antara muka COM tak berubah selepas dikeluarkan: setiap satu yang web_layer.cpp guna mesti sama, dengan
+# IID dan susunan fungsi yang sama dalam pakej
+def interface(text, name):
+    ids = re.search(rf"const IID IID_{name} = (.*);", text)
+    body = re.search(rf"^    {name} : public (\w+)(.*?)^    \}};", text, re.S | re.M)
+    return (ids.group(1), body.group(1), re.findall(r"STDMETHODCALLTYPE (\w+)\((.*?)\) = 0", re.sub(r"/\*.*?\*/|\s+", " ", body.group(2)))) if ids and body else None
+
+
+official = package.read("build/native/include/WebView2.h").decode("utf-8", "replace")
 ours = (FOLDER / "WebView2.h").read_text(encoding="utf-8", errors="replace")
-ids = [line.strip() for line in ours.splitlines() if "const IID IID_ICoreWebView2" in line]
-official = {line.strip() for line in text.splitlines() if "const IID IID_ICoreWebView2" in line}
-strange = [i for i in ids if i not in official]
-print(f"interfaces: {len(ids)} here, {len(official)} in the package, {len(strange)} only here {strange[:3]}")
-check(len(ids) > 200 and len(strange) < 20, "WebView2.h has the interfaces of the package")
+layer = pathlib.Path(__file__).resolve().parents[2] / "platform/pc/webview/web_layer.cpp"
+used = sorted(set(re.findall(r"IID_(ICoreWebView2\w+)", layer.read_text(encoding="utf-8"))) | {"ICoreWebView2", "ICoreWebView2Environment", "ICoreWebView2Settings"})
+other = [n for n in used if interface(ours, n) is None or interface(ours, n) != interface(official, n)]
+check(len(used) > 20 and not other, f"the {len(used)} interfaces we use are the same in the package {other}")
 licence = [n for n in package.namelist() if n.upper() == "LICENSE.TXT"]
 print("licence:", hashlib.sha256(package.read(licence[0])).hexdigest(), "\n" + package.read(licence[0]).decode("utf-8", "replace"))
 sys.exit(1 if bad else 0)

@@ -10,6 +10,7 @@
 //   /keys fall       700 m di atas padang dengan payung terjun (klik kiri = buka)
 //   /keys here 562   kenderaan di tempat pemain berdiri, terus memandu
 //   /keys go 1481 -1737 13.5 0   pergi ke tempat lain (x y z arah), /keys sky 1 12 = cuaca, jam
+//   /keys hud 0      sorok HUD GTA (mod pilih TextDraw), 1 = tunjuk balik
 //   /keys skin 0     tukar skin (0 = CJ)
 //   /keys where      tempat, laju, nyawa, senjata, kenderaan
 //   /keys remove     buang kenderaan ujian
@@ -228,6 +229,12 @@ stock bool:Order(playerid, const order[])
         SetPlayerFacingAngle(playerid, to[3]);
         SetCameraBehindPlayer(playerid);
         Tell(playerid, "moved");
+    }
+    else if (!strcmp(order, "hud ", false, 4))
+    {
+        if (number) CancelSelectTextDraw(playerid);
+        else SelectTextDraw(playerid, 0xFF2E4DFF);
+        Tell(playerid, "hud switched");
     }
     else if (!strcmp(order, "sky ", false, 4))
     {

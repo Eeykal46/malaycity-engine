@@ -124,18 +124,11 @@ class Proof(drive.Game):
 
 def edge(kind):
     """ID proses WebView2 ui_proof: "renderer" (halaman) atau "browser" (induk semuanya)."""
-    text = subprocess.run(["powershell", "-NoProfile", "-Command",
+    text = subprocess.run(["pwsh", "-NoProfile", "-Command",
                            "Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe'\" | % { \"$($_.ProcessId)|$($_.CommandLine)\" }"],
                           capture_output=True, text=True).stdout
     rows = [r.split("|", 1) for r in text.splitlines() if "|" in r and "mc_ui_" in r]
     return [int(p) for p, line in rows if (f"--type={kind}" in line if kind != "browser" else "--type=" not in line)]
-
-
-def big_screen():
-    print(subprocess.run(["powershell", "-NoProfile", "-Command", "Set-DisplayResolution -Width 1920 -Height 1080 -Force"], capture_output=True,
-                         text=True).stdout.strip())
-    time.sleep(2)
-    say(f"screen {user32.GetSystemMetrics(0)}x{user32.GetSystemMetrics(1)}, Windows {sys.getwindowsversion().build}")
 
 
 def colours(p, w, h, what):
@@ -242,7 +235,7 @@ def page_layer():
     check(near(p.pixel(210, 70), RED), "and back into the picture", str(p.pixel(210, 70)))
     check(near(p.screen().getpixel((90, 70)), (20, 60, 100), 4), "drawn once, not twice", str(p.screen().getpixel((90, 70))))
 
-    memory = subprocess.run(["powershell", "-NoProfile", "-Command",
+    memory = subprocess.run(["pwsh", "-NoProfile", "-Command",
                              "(Get-Process msedgewebview2 | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB"], capture_output=True, text=True).stdout
     say(f"memory of all WebView2 processes: {memory.strip()} MB in {len(edge('browser')) + len(edge('renderer'))}+ processes")
 
@@ -303,7 +296,7 @@ def no_browser():
 def main():
     PICTURES.mkdir(parents=True, exist_ok=True)
     ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
-    big_screen()
+    drive.big_screen()
     for part in (page_layer, real_page, no_browser):
         say(f"---------------- {part.__name__}")
         try:
