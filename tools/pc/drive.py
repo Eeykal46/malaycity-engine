@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Python 3 + Pillow, tools/pc/drive.py, Windows (CI: pc_screens.yml): main malaycity.exe sebenar dengan data game, macam pemain.
 
-    python -I tools/pc/drive.py <folder MALAYCITY> <folder gambar> [--skip SPC_,cuts.img] [--parts offline,ui,samp,pcway,screen] [--server <folder MALAYCITY_test_server>]
+    python -I tools/pc/drive.py <folder MALAYCITY> <folder gambar> [--skip SPC_,cuts.img] [--parts offline,ui,samp,pcway,options,screen] [--server <folder MALAYCITY_test_server>]
 
 Muat turun data dengan malaycity.exe --download, kemudian tekan papan kekunci dan tetikus sebenar (SendInput) dalam tetingkap game:
   offline  GTA tanpa server: menu utama, Start Game, langkau cutscene, jalan, lompat, pandang dengan tetikus, menu jeda, tutup
   ui       dari launcher: PLAY, skrin muat, pilih kelas, chat, senarai pemain, dialog dan menu jeda (fasa P3, perlu --server)
   samp     masuk server open.mp di mesin yang sama (perlu --server), kemudian semua kekunci kawalan PC (fasa P2): apa yang server nampak
            (source/samp/test/mc_keys.pwn, arahan lewat fail) dan apa yang pemain, kenderaan dan kamera buat
+  options  tetapan launcher dalam game sebenar (fasa P5, perlu --server): kekunci ditukar, stereng tetikus, Anti-Aliasing, ALT+ENTER,
+           tetingkap ditarik, saiz paling kecil, monitor lebar
   screen   seluruh skrin (tanpa --window)
   scenes   gambar 1920 x 1080 tanpa UI di beberapa tempat (perlu --server): latar untuk demo UI, bukan ujian
 --skip = nama fail besar yang tak dimuat turun (ujian awal; GTA tahan bila fail suara dan cutscene tiada). Setiap langkah: baris PASS / FAIL,
@@ -78,7 +80,7 @@ class Input(ctypes.Structure):
     _fields_ = [("type", win.DWORD), ("any", Any)]
 
 
-KEYS = {"esc": 0x01, "1": 0x02, "2": 0x03, "backspace": 0x0E, "tab": 0x0F, "q": 0x10, "t": 0x14, "f4": 0x3E, "pageup": 0x149, "w": 0x11, "e": 0x12, "r": 0x13, "y": 0x15, "enter": 0x1C, "lctrl": 0x1D,
+KEYS = {"esc": 0x01, "1": 0x02, "2": 0x03, "backspace": 0x0E, "tab": 0x0F, "q": 0x10, "t": 0x14, "f4": 0x3E, "pageup": 0x149, "w": 0x11, "e": 0x12, "r": 0x13, "y": 0x15, "u": 0x16, "enter": 0x1C, "lctrl": 0x1D,
         "a": 0x1E, "s": 0x1F, "d": 0x20, "f": 0x21, "g": 0x22, "h": 0x23, "lshift": 0x2A, "c": 0x2E, "v": 0x2F, "n": 0x31, "lalt": 0x38,
         "`": 0x29, "z": 0x2C, "b": 0x30, "f1": 0x3B, "f5": 0x3F, "f6": 0x40, "f7": 0x41, "f8": 0x42, "f9": 0x43, "f10": 0x44, "f11": 0x57, "pagedown": 0x151,
         "space": 0x39, "capslock": 0x3A, "num8": 0x48, "num4": 0x4B, "num6": 0x4D, "num2": 0x50,
@@ -1067,6 +1069,177 @@ class DisplayMode(ctypes.Structure):  # DEVMODEW, bahagian paparan
                 ("frequency", win.DWORD), ("more", win.DWORD * 8)]
 
 
+def alt_enter():
+    key("lalt", True)
+    time.sleep(0.1)
+    press("enter")
+    key("lalt", False)
+    time.sleep(4)
+
+
+def size_of(game):
+    a = game.area()
+    return (a[2] - a[0], a[3] - a[1]) if a else (0, 0)
+
+
+def drag_corner(game, width, height, name=None):
+    """Tarik bucu kanan bawah tetingkap dengan tetikus, macam pemain, sampai kawasan game width x height."""
+    r, now = win.RECT(), size_of(game)
+    user32.GetWindowRect(game.window, ctypes.byref(r))
+    x, y = r.right - 3, r.bottom - 3
+    user32.SetCursorPos(x, y)
+    look(1, 0, 1)
+    look(-1, 0, 1)
+    time.sleep(0.4)
+    mouse_button(2)
+    time.sleep(0.3)
+    for n in range(1, 31):
+        user32.SetCursorPos(x + (width - now[0]) * n // 30, y + (height - now[1]) * n // 30)
+        time.sleep(0.05)
+    time.sleep(0.6)
+    if name:
+        game.picture(name)
+    mouse_button(4)
+    time.sleep(2.5)
+
+
+def options(data):
+    """Fasa P5: pilihan dalam launcher (malaycity.ini), dalam game sebenar di server."""
+    big_screen()
+    server = Server()
+    if not check(server.says("Legacy Network started", 40), "the open.mp server starts", server.log()[-800:]):
+        return
+    ini = APP / "malaycity.ini"
+    ini.write_text("[launcher]\nname=Pc_Test\nfullscreen=0\nwindow=1280x720\nantialiasing=4\nmouse=50\nsteerwithmouse=1\n"
+                   "[keys]\nforward=KeyE\nfire=Mouse1\nlookback=Mouse0\nchat=KeyU\n", encoding="utf-8")
+    game = Game("--server", "127.0.0.1:7777", "--name", "Pc_Test", data=data)
+    joined = game.line(r"network: .* -> connected", 420)
+    if not check(joined and "connected" in joined, "joins an open.mp server", str(joined)):
+        game.stop()
+        game.report("options")
+        return server.process.kill()
+    check(server.says("OnPlayerRequestClass id 0 class 0", 60), "the server asks for a class")
+    game.line("UI: the page is in the game picture", 60)
+    time.sleep(6)
+    game.focus()
+    say(str(game.line("game: mouse speed", 1)))
+    say(str(game.line("smooth edges: ", 1)))
+    check(size_of(game) == (1280, 720), "the window has the size in malaycity.ini", str(size_of(game)))
+    check(re.search(r"smooth edges: world 1280x720, 4 points", game.log()), "Anti-Aliasing 4x is used", "\n".join(re.findall(r"^.*smooth edges.*$", game.log(), re.M)[:6]))
+    at = len(server.log())
+    press("lshift")
+    check(server.says("OnPlayerSpawn id 0", 20, at), "SHIFT spawns")
+    time.sleep(6)
+    server.order("", "the key test is on")
+    server.order("field", "on the field")
+    time.sleep(10)
+    game.focus()
+    game.picture("100_smooth_edges", 1280)
+
+    say("-------- changed keys")
+    sees(server, "E, now Forward", ["e"], ["UP"])
+    sees(server, "W, now nothing on foot", ["w"], [])
+    server.order("gun 24", "a weapon")
+    time.sleep(2)
+    sees(server, "the middle button, now Fire", ["mouse middle"], ["FIRE"])
+    sees(server, "the left button, now Look Back", ["mouse left"], ["SUBMISSION"])
+    check("not valid" not in game.log(), "the keys in malaycity.ini are used")
+    at = len(server.log())
+    press("u")
+    time.sleep(0.8)
+    typing("the u key opens it")
+    press("enter")
+    check(server.says("OnPlayerText id 0: the u key opens it", 8, at), "U opens the chat, letters are letters inside it", server.log()[at:][-300:])
+    press("f1")
+    time.sleep(1)
+    game.picture("101_changed_keys", 900)
+    press("f1")
+    time.sleep(1)
+
+    say("-------- steering with the mouse")
+    server.order("field", "on the field")
+    server.order("drive 411", "is here")
+    time.sleep(4)
+    turn = lambda a, b: (b["angle"] - a["angle"] + 180) % 360 - 180 if a and b else 0  # noqa: E731  (+ = ke kiri)
+    key("e", True)
+    time.sleep(2)
+    a = server.where()
+    look(360, 0, 40)
+    time.sleep(0.8)
+    b = server.where()
+    look(-720, 0, 60)
+    time.sleep(0.8)
+    c = server.where()
+    key("e", False)
+    say(f"straight {a}, mouse right {b}, mouse left {c}")
+    check(turn(a, b) < -8, "the mouse to the right turns the car right", f"{turn(a, b):.0f} degrees")
+    check(turn(b, c) > 8, "the mouse to the left turns it left", f"{turn(b, c):.0f} degrees")
+    server.order("field", "on the field")
+    server.order("drive 411", "is here")
+    time.sleep(3)
+
+    say("-------- ALT+ENTER")
+    whole = (user32.GetSystemMetrics(0), user32.GetSystemMetrics(1))
+    begin = len(game.log())
+    alt_enter()
+    check(size_of(game) == whole, "ALT+ENTER: the whole screen", f"{size_of(game)} of {whole}")
+    check(game.line(f"window: {whole[0]}x{whole[1]}, full screen", 5, begin), "GTA draws for the whole screen")
+    where = server.where()
+    check(where.get("vehicle", 0) > 0 and where.get("state") == 2, "ENTER with ALT does not get out of the car", str(where))
+    game.picture("102_whole_screen", 1280)
+    sees(server, "E in a car on the whole screen", ["e"], ["SPRINT"])
+    begin = len(game.log())
+    alt_enter()
+    check(size_of(game) == (1280, 720), "ALT+ENTER again: the window has its old size", str(size_of(game)))
+    check(game.line("window: 1280x720", 5, begin), "GTA draws for the window")
+    game.picture("103_window_again", 640)
+
+    say("-------- a dragged window")
+    press("tab")  # senarai pemain: penunjuk tetikus muncul, macam pemain yang mahu menarik tetingkap
+    time.sleep(1)
+    begin = len(game.log())
+    drag_corner(game, 1000, 640, "104_while_dragging")
+    size, told = size_of(game), re.findall(r"window: (\d+)x(\d+)", game.log()[begin:])
+    check(abs(size[0] - 1000) < 25 and abs(size[1] - 640) < 25, "the corner follows the mouse", str(size))
+    check(len(told) > 3 and told[-1] == (str(size[0]), str(size[1])), "GTA follows while it is dragged and ends with the right size", f"{size} {told[-8:]}")
+    game.picture("105_dragged", 1000)
+    drag_corner(game, 400, 250)
+    check(size_of(game) == (800, 450), "a window cannot be made smaller than 800x450", str(size_of(game)))
+    press("tab")
+    time.sleep(1.5)
+    game.picture("106_smallest", 800)
+    pause_menu(game)
+
+    say("-------- a wide monitor (21:9)")
+    r, now = win.RECT(), size_of(game)
+    user32.GetWindowRect(game.window, ctypes.byref(r))
+    user32.SetWindowPos(game.window, None, 60, 60, r.right - r.left - now[0] + 1720, r.bottom - r.top - now[1] + 720, 4)
+    time.sleep(4)
+    game.focus()
+    check(size_of(game) == (1720, 720), "the window is 21:9", str(size_of(game)))
+    normal = game.picture("107_wide", 1720)
+    key("f10", True)
+    time.sleep(1)
+    clean = game.picture("107_wide_clean")
+    key("f10", False)
+    time.sleep(1)
+    if normal and clean:
+        edge = ImageChops.difference(normal.crop((0, 0, 400, 3)), clean.crop((0, 0, 400, 3))).convert("L").tobytes()
+        check(sum(edge) / len(edge) < 6, "the radar does not reach the top edge of the picture", f"{sum(edge) / len(edge):.1f}")
+        check(difference(normal, clean, (0.01, 0.04, 0.16, 0.36)) > 4, "and it is there", f"{difference(normal, clean, (0.01, 0.04, 0.16, 0.36)):.1f}")
+    sees(server, "E after all of it", ["e"], ["SPRINT"])
+    say(game.status())
+    game.close("options")
+    game.report("options")
+    text = ini.read_text(encoding="utf-8", errors="replace")
+    saved = {k: re.search(rf"^{k}\s*=\s*(\S+)", text, re.M) for k in ("window", "fullscreen", "forward", "fire", "lookback", "chat")}
+    check({k: v and v.group(1) for k, v in saved.items()} == {"window": "1720x720", "fullscreen": "0", "forward": "KeyE", "fire": "Mouse1", "lookback": "Mouse0", "chat": "KeyU"},
+          "malaycity.ini keeps the last size and the changed keys", text)
+    print("======== server")
+    print("\n".join(server.log().splitlines()[-200:]), flush=True)
+    server.process.kill()
+
+
 def big_screen(width=1920, height=1080):
     """Mesin GitHub mula dengan 1024 x 768. Ambil mod paling besar yang muat dalam width x height."""
     mode, best, n = DisplayMode(size=ctypes.sizeof(DisplayMode)), None, 0
@@ -1398,7 +1571,7 @@ def main():
             say(f"---------------- {part}")
             (APP / "malaycity.ini").unlink(missing_ok=True)
             try:
-                {"offline": offline, "ui": ui, "samp": samp, "screen": screen, "scenes": scenes, "pcway": pc_way}[part](data)
+                {"offline": offline, "ui": ui, "samp": samp, "screen": screen, "scenes": scenes, "pcway": pc_way, "options": options}[part](data)
             except Exception as e:  # bahagian seterusnya tetap diuji: data 2 GB dah dimuat turun
                 import traceback
                 traceback.print_exc()

@@ -72,7 +72,18 @@ Rujukan tingkah laku asal: `sa-engine/samp-rs` (`ui-rendering.md`, `ui-chat-audi
 | Pemasang, kemas kini exe, baiki fail | manual | data sahaja (`download.bat`) | P6 |
 | Peranti bunyi ditukar masa main, peranti grafik hilang | ada | belum | P6 |
 
-## Mula P5 (dibaca 31 Dis dari source, belum ada kod)
+## P5 dalam source (31 Dis 2026)
+
+| Perkara | Tempat |
+|---|---|
+| Tukar kekunci (tab Controls) | `platform/pc/cpp/key_bindings.cpp`: satu pilih atur pada kekunci yang masuk, jadi GTA, SA-MP, menu server dan voice semuanya ikut. Dua tindakan tak boleh berkongsi: ia bertukar tempat |
+| Tetapan launcher <-> menu jeda GTA | `source/controls/pc_options.cpp` |
+| Stereng dan terbang dengan tetikus | `source/controls/pc_controls.cpp` |
+| Anti-Aliasing, saiz tetingkap, monitor lebar | `source/graphics` |
+| Tetingkap: tarik, ALT+ENTER, simpan | `platform/pc/cpp/SDL_pc.cpp` |
+| 120 FPS | pintu #186 - #192 untuk semua platform; ukuran: `docs/KAJIAN_BUG.md` D. 144 belum: jam GTA membuang pecahan ms (14% lambat), perlu simpan baki dahulu |
+
+Nota asal sebelum dibina:
 
 - **Resolusi / tetingkap ditarik:** dunia dilukis dalam gambar dalaman (`emu_SetAltRenderTarget` dalam `Idle`, dibuat semula sendiri bila saiznya berubah), HUD terus ke tetingkap. Kamera pula ikut `rsCAMERASIZE` (`osw.cpp`), sekali di permulaan:
   hantar semula bila `windowSize` berubah, dan susun semula widget (`CTouchInterface::m_WidgetPosition` ikut nisbah skrin).

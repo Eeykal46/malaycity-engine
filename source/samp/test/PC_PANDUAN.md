@@ -1,6 +1,6 @@
-# Panduan uji PC, fasa P1 - P4 (31 Dis 2026)
+# Panduan uji PC, fasa P1 - P5 (31 Dis 2026)
 
-**Dia uji PC sekali sahaja, lepas P7** (keputusan 30 Dis 21:10). Fail ni bahan untuk panduan akhir tu, dan rujukan apa yang dah siap. Belum: `docs/KAJIAN_PC.md` (P5, P6).
+**Dia uji PC sekali sahaja, lepas P7** (keputusan 30 Dis 21:10). Fail ni bahan untuk panduan akhir tu, dan rujukan apa yang dah siap. Belum: `docs/KAJIAN_PC.md` (P6).
 
 Perlu: Windows 10 atau 11 (32-bit atau 64-bit), ruang kosong 3 GB.
 
@@ -41,14 +41,23 @@ Server ujian satu klik; skrip `mc_keys.pwn` dah dimuat di situ.
 13. Tahan **F5**: graf FPS, ping dan kelajuan internet di kiri, radar dan chat hilang. Lepas: semua balik.
 14. **ALT + TAB** sambil menekan W: pemain berhenti, chat yang terbuka ditutup. Tekan **X** di tetingkap: chat server tulis kau "left the server" terus.
 
+## Tetapan dan tetingkap (P5), satu-satu
+1. Launcher: gear > **Controls**. Tekan kotak **Forward**, tekan **E**: kotak tulis E. Tekan kotak **Fire**, klik butang tengah tetikus: Look Back jadi butang kiri (bertukar tempat). ESC = batal.
+2. **PLAY**. E = jalan ke depan, W tak buat apa-apa. Tekan **F1**: senarai tulis kekunci yang baru.
+3. Launcher semula: hidupkan **Steer With Mouse**, masuk game, naik kereta: tahan gas, gerakkan tetikus ke kanan = kereta ke kanan. Naik helikopter: **Fly With Mouse** ON = tetikus memandu,
+   klik kanan ditahan = pusing kamera.
+4. Gear > **Graphics** > **Anti-Aliasing**: Off, kemudian 4x. Tengok tepi bangunan dan tiang jauh: 4x lebih licin. Pagar dan daun memang tak berubah.
+5. **Draw Distance** dan **Mouse Sensitivity**: tukar dalam launcher, masuk game. Tukar pula dalam menu jeda GTA, keluar game: launcher ikut.
+6. Dalam game tekan **ALT + ENTER**: seluruh skrin. Sekali lagi: tetingkap saiz tadi. Dalam kereta pun kau tak turun.
+7. Tekan **TAB** (penunjuk tetikus keluar), tarik bucu tetingkap besar dan kecil: game ikut, radar bulat, chat tak bertindih. Paling kecil 800 x 450.
+8. Tutup game, buka semula: tetingkap sama saiz macam tadi.
+9. Monitor 120 Hz atau lebih: gear > Graphics > **FPS Limit 120**. Helikopter mesti ambil masa yang sama untuk naik (lebih kurang 2 saat) pada 60 dan 120, bot sama laju.
+
 ## Betul kalau
 - Radar atas kiri macam telefon, chat di sebelah kanannya, HUD atas kanan; tak bertindih pada mana-mana saiz.
 - Gambar menu dan dunia keluar, tak hitam, warna macam di telefon. Bunyi ada: menu, kereta, senjata, radio.
 - Jalan licin (nombor FPS dalam `data\log.txt`, baris `status:`).
 - Bila chat atau dialog terbuka, huruf yang ditaip tak menggerakkan pemain. Bila ditutup, W A S D terus hidup.
-
-## Belum ada (bukan bug)
-- ALT + ENTER, tetingkap ditarik besar kecil, tukar kekunci, AA.
 
 ## Uji kekunci (P2), dibuat sekali dalam ujian akhir P7
 Perlu server ujian satu klik (`tools/test_server`). Skrip PAWN: `source/samp/test/mc_keys.pwn`, dah dimuat dalam server tu.
