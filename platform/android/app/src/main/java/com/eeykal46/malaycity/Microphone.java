@@ -7,6 +7,7 @@
 package com.eeykal46.malaycity;
 
 import android.annotation.SuppressLint;
+import android.annotation.TargetApi;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
@@ -28,6 +29,7 @@ public final class Microphone {
     /** Android sebelum 10 hanya wajib ada 44100 dan 16000. */
     private static final int[] RATES = {RATE, 44100, 16000};
     private static final String OWN = "Built-in Microphone";
+    private static final boolean LISTED = Build.VERSION.SDK_INT >= 23;
 
     private static AudioManager audio;
     private static boolean present;
@@ -55,16 +57,43 @@ public final class Microphone {
 
     // ---- pilihan pemain
 
-    /** Yang telefon ada sekarang. Kosong = tiada mikrofon. */
-    public static List<String> names() {
-        List<String> names = new ArrayList<>();
-        if (Build.VERSION.SDK_INT >= 23) {
+    /** Android 6+ (LISTED) sahaja. Kelas sendiri: Android 5 tak pernah memuatnya. */
+    @TargetApi(23)
+    private static final class Devices {
+        static List<String> names() {
+            List<String> names = new ArrayList<>();
             for (AudioDeviceInfo device : audio.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
-                String name = name(device.getType(), String.valueOf(device.getProductName()));
+                String name = name(device);
                 if (name != null && !names.contains(name)) names.add(name);
             }
+            return names;
         }
-        if (names.isEmpty() && present) names.add(OWN);  // Android 5 tak beri senarai
+
+        static AudioDeviceInfo find(String wanted) {
+            for (AudioDeviceInfo device : audio.getDevices(AudioManager.GET_DEVICES_INPUTS))
+                if (wanted.equals(name(device))) return device;
+            return null;
+        }
+
+        static void use(AudioRecord record, String wanted) {
+            record.setPreferredDevice(find(wanted));
+        }
+
+        static String used(AudioRecord record) {
+            AudioDeviceInfo device = record.getRoutedDevice();
+            String name = device == null ? null : name(device);
+            return name == null ? "" : " (" + name + ")";
+        }
+
+        private static String name(AudioDeviceInfo device) {
+            return Microphone.name(device.getType(), String.valueOf(device.getProductName()));
+        }
+    }
+
+    /** Yang telefon ada sekarang. Kosong = tiada mikrofon. */
+    public static List<String> names() {
+        List<String> names = LISTED ? Devices.names() : new ArrayList<>();
+        if (names.isEmpty() && present) names.add(OWN);
         return names;
     }
 
@@ -90,34 +119,29 @@ public final class Microphone {
         }
     }
 
-    private static AudioDeviceInfo find(String wanted) {
-        if (Build.VERSION.SDK_INT >= 23 && !wanted.isEmpty())
-            for (AudioDeviceInfo device : audio.getDevices(AudioManager.GET_DEVICES_INPUTS))
-                if (wanted.equals(name(device.getType(), String.valueOf(device.getProductName())))) return device;
-        return null;
-    }
-
     // ---- merakam
 
     static boolean open() {
-        String wanted = chosen;
-        AudioDeviceInfo device = find(wanted);
-        if (device == null && !wanted.isEmpty() && Build.VERSION.SDK_INT >= 23)
+        String wanted = LISTED ? chosen : "";
+        if (!wanted.isEmpty() && Devices.find(wanted) == null) {
             Engine.log("microphone: \"" + wanted + "\" is not connected, using the default one");
+            wanted = "";
+        }
         for (int rate : RATES) {
-            AudioRecord record = record(rate, device);
+            AudioRecord record = record(rate, wanted);
             if (record == null) continue;
             reading = record;
             reader = new Thread(() -> read(record, rate), "Microphone");
             reader.start();
-            Engine.log("microphone: open, " + (device == null ? "default device" : wanted) + ", " + rate + " Hz" + route(record));
+            Engine.log("microphone: open, " + (wanted.isEmpty() ? "default device" : wanted) + ", " + rate + " Hz"
+                    + (LISTED ? Devices.used(record) : ""));
             return true;
         }
         return false;
     }
 
     @SuppressLint("MissingPermission")  // enjin dan launcher tanya pemain dulu
-    private static AudioRecord record(int rate, AudioDeviceInfo device) {
+    private static AudioRecord record(int rate, String wanted) {
         AudioRecord record = null;
         try {
             int least = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
@@ -125,7 +149,7 @@ public final class Microphone {
             record = new AudioRecord(MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
                     Math.max(least, rate * 2 / 5));  // 200 ms: telefon perlahan
             if (record.getState() == AudioRecord.STATE_INITIALIZED) {
-                if (device != null && Build.VERSION.SDK_INT >= 23) record.setPreferredDevice(device);
+                if (!wanted.isEmpty()) Devices.use(record, wanted);
                 record.startRecording();
                 if (record.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) return record;
             }
@@ -135,12 +159,6 @@ public final class Microphone {
         }
         if (record != null) record.release();
         return null;
-    }
-
-    private static String route(AudioRecord record) {
-        AudioDeviceInfo used = Build.VERSION.SDK_INT >= 23 ? record.getRoutedDevice() : null;
-        String name = used == null ? null : name(used.getType(), String.valueOf(used.getProductName()));
-        return name == null ? "" : " (" + name + ")";
     }
 
     private static void read(AudioRecord record, int rate) {
