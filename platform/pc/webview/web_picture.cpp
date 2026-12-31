@@ -126,7 +126,7 @@ GLuint compile(GLenum kind, const char *text)
 struct WebPicture::Parts
 {
     std::function<void(const char *)> say;
-    IInspectable *item = nullptr;  // milik WebLayer
+    IInspectable *item = nullptr;  // milik WebLayer, hidup selagi WebLayer hidup
     bool broken = false;
     PictureSize size = {0, 0};
     int latest = -1, copying = -1;  // slot yang sedia dilukis, slot yang GPU sedang isi
@@ -312,17 +312,32 @@ struct WebPicture::Parts
         return true;
     }
 
-    bool open(IInspectable *wanted, int width, int height)
+    // Item bertukar = tetingkap bertukar saiz. Tangkapan lama kekal pada saiz itemnya, jadi semuanya dibuat semula
+    bool open(IInspectable *wanted)
     {
+        close_capture();
         item = wanted;
-        size = {width, height};
-        return open_device() && open_drawing() && make_slots() && open_capture();
+        Com<CaptureItem> of_page;
+        if ((!device && !(open_device() && open_drawing())) || !good(item->QueryInterface(IID_CaptureItem, of_page.put_void()), "the page item") ||
+            !good(of_page->get_Size(&size), "the page size"))
+            return false;
+        return size.width > 0 && size.height > 0 && make_slots() && open_capture();
     }
 
-    static void finish(CaptureFrame *frame)  // tanpa Close Windows kehabisan penimbal dan berhenti menghantar gambar
+    void close_capture()
+    {
+        if (session)
+            finish(session.get());
+        if (pool)
+            finish(pool.get());
+        session.reset();
+        pool.reset();
+    }
+
+    static void finish(IInspectable *part)  // gambar yang tak ditutup: Windows kehabisan penimbal dan berhenti menghantar yang baru
     {
         Com<ABI::Windows::Foundation::IClosable> close;
-        if (SUCCEEDED(frame->QueryInterface(__uuidof(ABI::Windows::Foundation::IClosable), close.put_void())))
+        if (SUCCEEDED(part->QueryInterface(__uuidof(ABI::Windows::Foundation::IClosable), close.put_void())))
             close->Close();
     }
 
@@ -347,8 +362,6 @@ struct WebPicture::Parts
         }
         if (!newest)
             return;
-        PictureSize now = size;
-        newest->get_ContentSize(&now);
         Com<IInspectable> surface;
         Com<Direct3DDxgiInterfaceAccess> access;
         Com<ID3D11Texture2D> from;
@@ -367,12 +380,6 @@ struct WebPicture::Parts
             }
         }
         finish(newest.get());
-        if (now.width > 0 && now.height > 0 && (now.width != size.width || now.height != size.height))
-        {
-            size = now;  // tetingkap bertukar saiz
-            if (!make_slots() || !good(pool->Recreate(capture_device.get(), PixelFormatBGRA8, Buffers, size), "the new picture size"))
-                broken = true;
-        }
     }
 
     void paint(int width, int height) const
@@ -409,7 +416,7 @@ bool WebPicture::draw(IInspectable *item, int width, int height)
         return false;
     const double start = now_ms();
     KeepState keep;
-    if (!p_->pool && !p_->open(item, width, height))
+    if (item != p_->item && !p_->open(item))
     {
         p_->broken = true;
         return false;
@@ -433,17 +440,11 @@ void WebPicture::close()
 {
     if (!p_->device)
         return;
+    p_->close_capture();
     p_->drop_slots();
     glDeleteProgram(p_->program);
     glDeleteBuffers(1, &p_->corners);
-    for (IInspectable *part : {p_->session.get(), static_cast<IInspectable *>(p_->pool.get())})
-    {
-        Com<ABI::Windows::Foundation::IClosable> close;
-        if (part && SUCCEEDED(part->QueryInterface(__uuidof(ABI::Windows::Foundation::IClosable), close.put_void())))
-            close->Close();
-    }
-    p_->session.reset();
-    p_->pool.reset();
+    p_->item = nullptr;
     p_->capture_device.reset();
     p_->context.reset();
     p_->device.reset();

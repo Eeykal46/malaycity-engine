@@ -116,10 +116,11 @@ class Proof(drive.Game):
 
     def end(self):
         self.order("quit")
-        code = wait(self.process.poll, 15, 0.1)
+        wait(lambda: self.process.poll() is not None, 15, 0.1)
         if self.process.poll() is None:
             self.process.kill()
-        return self.process.poll() if code is None else code
+            return "still running"
+        return self.process.poll()
 
 
 def edge(kind):
@@ -266,11 +267,11 @@ def page_layer():
 
 def real_page():
     """Halaman UI telefon yang sebenar (source/ui/mcui), tanpa diubah."""
-    p = Proof(UI, "mcui/index.html", (1280, 720))
+    p = Proof(UI, "mcui/index.html", (1600, 900))
     if check(p.answer(r"READY", 60), "the in-game page of the phones opens on Windows"):
         check(p.answer(r"FROM PAGE ready", 10), "it talks to the app through the same bridge")
         p.focus()
-        p.order("scale 1.5")
+        p.order("scale 1.875")
         p.order('send conn 1')
         p.order('send cmsg {"t": "Welcome to the test server", "c": "FFFFFF"}')
         p.order('send cst {"k": "ok", "t": "Connected", "s": "Test server"}')
@@ -278,10 +279,11 @@ def real_page():
         time.sleep(3)
         p.shot("4_phone_page")
         at = len(p.lines)
-        p.click_at(640, 675)
+        p.click_at(800, 844)
         found = p.answer(r"FROM PAGE sp_\w+", 3, at)
         check(found, "a click on its SPAWN button arrives", "nothing arrived")
         check(not [l for l in p.lines if "page error" in l], "no script errors in the page")
+        p.ask("speed 5", r"SPEED .*", 12)
     p.end()
 
 

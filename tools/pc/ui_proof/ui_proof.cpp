@@ -31,6 +31,7 @@ const Clock::time_point Start = Clock::now();
 SDL_Window *Window;
 SDL_GLContext Context;
 HWND Handle;
+double Scale = 1;
 mcpc::WebLayer Page;
 std::mutex Say;
 
@@ -366,9 +367,8 @@ bool obey(const std::string &order)  // false = tamat
     }
     else if (what == "scale")
     {
-        double scale = 1;
-        in >> scale;
-        Page.resize(Draw.width, Draw.height, scale);
+        in >> Scale;
+        Page.resize(Draw.width, Draw.height, Scale);
     }
     else if (what == "script")
         Page.script(order.substr(7));
@@ -463,7 +463,8 @@ bool event(const SDL_Event &e)  // false = tamat
         {
             Draw.width = e.window.data1;
             Draw.height = e.window.data2;
-            Page.resize(e.window.data1, e.window.data2, 1);
+            Page.resize(e.window.data1, e.window.data2, Scale);
+            Draw.item = Page.capture_item();
             say("SIZE %d %d", e.window.data1, e.window.data2);
         }
         else if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST || e.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
@@ -567,14 +568,13 @@ int main(int argc, char **argv)
     setup.browser_files = argv[3];
     setup.log = [](const char *text) { say("LOG %s", text); };
     setup.receive = [](const std::string &event_name, const std::string &json) { say("FROM PAGE %s %.300s", event_name.c_str(), json.c_str()); };
-    setup.modal = [](bool on) {
-        say("PANEL %d", on);
-        Page.keyboard(on);
+    setup.modal = [](bool on) { say("PANEL %d", on); };
+    setup.ready = [](bool good) {
+        Draw.item = Page.capture_item();
+        say(good ? "READY" : "NO PAGE");
     };
-    setup.ready = [](bool good) { say(good ? "READY" : "NO PAGE"); };
     const bool started = Page.start(setup);
     say("START %s", started ? "good" : "FAILED");
-    Draw.item = Page.capture_item();
 
     std::thread painter(drawing);
     std::thread(read_orders).detach();

@@ -29,6 +29,15 @@ struct CaptureItemStatics : IInspectable
     virtual HRESULT STDMETHODCALLTYPE CreateFromVisual(IInspectable *visual, IInspectable **item) = 0;
 };
 
+const IID IID_CaptureItem = {0x79c3f95b, 0x31f7, 0x4ec2, {0xa4, 0x64, 0x63, 0x2e, 0xf5, 0xd3, 0x07, 0x60}};
+struct CaptureItem : IInspectable
+{
+    virtual HRESULT STDMETHODCALLTYPE get_DisplayName(HSTRING *name) = 0;
+    virtual HRESULT STDMETHODCALLTYPE get_Size(PictureSize *size) = 0;  // saiz masa item dibuat; tak ikut visual yang bertukar saiz
+    virtual HRESULT STDMETHODCALLTYPE add_Closed(IUnknown *handler, INT64 *token) = 0;
+    virtual HRESULT STDMETHODCALLTYPE remove_Closed(INT64 token) = 0;
+};
+
 const IID IID_CaptureFrame = {0xfa50c623, 0x38da, 0x4b32, {0xac, 0xf3, 0xfa, 0x97, 0x34, 0xad, 0x80, 0x0e}};
 struct CaptureFrame : IInspectable
 {

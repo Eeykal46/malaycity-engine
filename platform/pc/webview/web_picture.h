@@ -26,7 +26,8 @@ public:
     WebPicture(const WebPicture &) = delete;
     WebPicture &operator=(const WebPicture &) = delete;
 
-    // Sejurus sebelum frame dihantar ke skrin. item = WebLayer::capture_item(). false = belum ada gambar halaman, atau tak boleh di PC ni
+    // Sejurus sebelum frame dihantar ke skrin. item = WebLayer::capture_item(); yang baru = gambar pada saiz baru. false = belum ada gambar
+    // halaman, atau tak boleh di PC ni
     bool draw(IInspectable *item, int width, int height);
     bool failed() const;  // PC ni tak boleh: guna WebLayer::on_top
     void close();

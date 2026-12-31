@@ -221,7 +221,7 @@ Function loader_function(const char *name)
 struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
 {
     Setup setup;
-    bool loaded = false, modal = false, top = false, focused = false, stopped = false;
+    bool loaded = false, shown = false, modal = false, top = false, focused = false, wants_keyboard = false, stopped = false;
     int restarts = 0;
     std::vector<Area> hot;
     std::vector<std::string> waiting;
@@ -230,7 +230,7 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
     Com<wuc::ICompositor> compositor;
     Com<wuc::ICompositionTarget> target;
     Com<wuc::IVisual> root, page;
-    Com<IInspectable> item;
+    std::vector<std::unique_ptr<Com<IInspectable>>> items;  // yang terakhir dipakai; yang lama disimpan, thread lukisan mungkin masih memegangnya
     Com<ICoreWebView2Environment3> environment;
     Com<ICoreWebView2CompositionController> composition;
     Com<ICoreWebView2Controller> controller;
@@ -290,13 +290,18 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
             !good(children->InsertAtTop(page.get()), "the page visual"))
             return false;
         set_sizes();
-
-        Com<CaptureItemStatics> items;
-        good(RoGetActivationFactory(Name(L"Windows.Graphics.Capture.GraphicsCaptureItem"), IID_CaptureItemStatics, items.put_void()),
-             "the capture factory");
-        if (items)
-            good(items->CreateFromVisual(root.get(), item.put()), "the capture of the page");
+        make_item();
         return true;
+    }
+
+    void make_item()  // gambar halaman pada saiz sekarang
+    {
+        Com<CaptureItemStatics> maker;
+        std::unique_ptr<Com<IInspectable>> made(new Com<IInspectable>);
+        if (good(RoGetActivationFactory(Name(L"Windows.Graphics.Capture.GraphicsCaptureItem"), IID_CaptureItemStatics, maker.put_void()),
+                 "the capture factory") &&
+            good(maker->CreateFromVisual(root.get(), made->put()), "the capture of the page"))
+            items.push_back(std::move(made));
     }
 
     void set_sizes()
@@ -496,7 +501,11 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
                                        &token);
         const auto focus = [&](bool now) {
             return On<ICoreWebView2FocusChangedEventHandler, ICoreWebView2Controller *, IUnknown *>(
-                IID_ICoreWebView2FocusChangedEventHandler, with([now](Parts &self, IUnknown *) { self.focused = now; }));
+                IID_ICoreWebView2FocusChangedEventHandler, with([now](Parts &self, IUnknown *) {
+                    self.focused = now;
+                    if (now && !self.wants_keyboard)
+                        SetFocus(self.setup.window);
+                }));
         };
         controller->add_GotFocus(focus(true), &token);
         controller->add_LostFocus(focus(false), &token);
@@ -519,12 +528,16 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
 
     void go(const std::string &where)
     {
-        loaded = false;
-        modal = false;
-        hot.clear();
+        forget_page();
         setup.first = where;
         if (view)
             good(view->Navigate(wide(HostUrl + where).c_str()), "opening the page file");
+    }
+
+    void forget_page()
+    {
+        loaded = modal = wants_keyboard = false;
+        hot.clear();
     }
 
     void arrived(bool good_page, int why)
@@ -534,7 +547,7 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
             log("page layer: %s could not be opened, error %d", setup.first.c_str(), why);
             return give_up();
         }
-        loaded = true;
+        loaded = shown = true;
         restarts = 0;
         log("page layer: %s is open, %u scripts were waiting", setup.first.c_str(), (unsigned)waiting.size());
         std::vector<std::string> now;
@@ -570,6 +583,7 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
         }
         case 'm':
             modal = body == "1";
+            give_keyboard(modal);
             if (setup.modal)
                 setup.modal(modal);
             break;
@@ -610,6 +624,7 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
 
     void give_keyboard(bool to_page)
     {
+        wants_keyboard = to_page;
         if (to_page && controller)
             good(controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC), "the keyboard for the page");
         else if (!to_page)
@@ -629,9 +644,7 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
         log("page layer: an Edge process ended (%d)", (int)kind);
         if (kind != COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED && kind != COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED)
             return;  // proses GPU, bunyi: Edge mulakan semula sendiri
-        loaded = false;
-        modal = false;
-        hot.clear();
+        forget_page();
         if (setup.modal)
             setup.modal(false);
         if (++restarts > 5)
@@ -720,10 +733,13 @@ void WebLayer::stop()
 
 void WebLayer::resize(int width, int height, double scale)
 {
+    const bool other = width != p_->setup.width || height != p_->setup.height;
     p_->setup.width = width;
     p_->setup.height = height;
     p_->setup.scale = scale;
     p_->place();
+    if (other && p_->root)
+        p_->make_item();
 }
 
 void WebLayer::open(const std::string &page)
@@ -778,6 +794,6 @@ bool WebLayer::has_keyboard() const
 
 IInspectable *WebLayer::capture_item() const
 {
-    return p_->item.get();
+    return p_->shown && !p_->items.empty() ? p_->items.back()->get() : nullptr;
 }
 }  // namespace mcpc

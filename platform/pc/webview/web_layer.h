@@ -62,12 +62,14 @@ public:
     bool takes(int x, int y) const;
     // Tetikus ke halaman. message = WM_MOUSEMOVE, WM_LBUTTONDOWN, ..., keys = MK_*, data = roda atau butang X
     void mouse(UINT message, unsigned keys, unsigned data, int x, int y);
-    // Papan kekunci ke halaman (kotak teks) atau balik ke tetingkap game
+    // Papan kekunci ke halaman (kotak teks) atau balik ke tetingkap game. Halaman hanya memegangnya bila diberi di sini, lewat setModal(true)
+    // atau showIme(): klik biasa pada butang halaman tak mengambilnya daripada game
     void keyboard(bool page);
     bool has_keyboard() const;
 
-    // --- untuk WebPicture (thread lukisan) ---
-    IInspectable *capture_item() const;  // Windows.Graphics.Capture.GraphicsCaptureItem, null = belum ada
+    // Untuk WebPicture: Windows.Graphics.Capture.GraphicsCaptureItem, null = halaman belum siap dimuat atau tak boleh di PC ni. Bertukar bila
+    // saiz tetingkap bertukar. Penunjuknya sah sampai WebLayer dimusnahkan, jadi thread lukisan boleh memakainya terus
+    IInspectable *capture_item() const;
 
 private:
     struct Parts;
