@@ -11,12 +11,14 @@
 #include "web_layer.h"
 #include "web_picture.h"
 
+#include <GLES2/gl2.h>
 #include <SDL.h>
 
 #include <algorithm>
 #include <atomic>
 #include <bitset>
 #include <cstdio>
+#include <cstring>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -94,6 +96,7 @@ std::atomic<bool> Shown{true}, InPicture{false};
 // thread lukisan -> thread tetingkap
 std::atomic<unsigned> Painted{0};
 std::atomic<bool> NoPicture{false};
+std::atomic<bool> NoGpu{false};  // Windows melukis dengan CPU (tiada pemacu kad grafik)
 
 void log_line(const char *text)
 {
@@ -365,7 +368,9 @@ void choose_way()
         return;
     OnTop = top;
     Page->on_top(top);
-    mc_log("UI: the page is %s", top ? "on top of the window" : "in the game picture");
+    mc_log("UI: the page is %s%s", top ? "on top of the window" : "in the game picture", NoGpu ? ", without moving edges: this PC draws with its CPU" : "");
+    if (NoGpu)
+        Page->script("document.documentElement.classList.add('still')");
 }
 }  // namespace
 
@@ -624,7 +629,11 @@ void mc_pc_ui_draw(int width, int height)
         return;
     }
     if (!picture)
+    {
+        const char *const gpu = (const char *)glGetString(GL_RENDERER);
+        NoGpu = gpu && (strstr(gpu, "Basic Render") || strstr(gpu, "SwiftShader"));
         picture = new mcpc::WebPicture(log_line);
+    }
     if (picture->draw(Item, width, height))
         ++Painted;
     else if (picture->failed())

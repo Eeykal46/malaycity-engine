@@ -100,3 +100,7 @@ html.pc body.ch0 #ch{display:none!important}
 html.pc body.kf0 #kf{display:none!important}
 html.pc body.clean{opacity:0}
 html.pc body.list #ch,html.pc body.list #kf{visibility:hidden}
+
+/* PC tanpa pemacu kad grafik (mc_pc_ui.cpp): setiap gambar halaman dilukis oleh CPU, dan game yang membayarnya */
+html.still #dl .panel::before,html.still #sb .panel::before,html.still #mn .panel::before{animation:none}
+html.still #dl .panel::after,html.still #sb .panel::after,html.still #mn .panel::after{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(8,6,10,.94)}
