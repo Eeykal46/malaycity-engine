@@ -318,9 +318,16 @@ uint8_t talk_key()  // 0 = server tak daftar kekunci bercakap
     return count ? keys[0] : 0;
 }
 
+bool muted_by_server()
+{
+    svp_status_t s;
+    s.struct_size = sizeof(s);
+    return svp_get_status(Session, &s) == SVP_OK && s.server_muted;
+}
+
 void send_microphone()  // pulau mcui: 0 = diam, 1 = bercakap, 2 = dikunci selama t saat
 {
-    const int now = Talk.locked() ? 2 : Talk.talking() || (Joined && key_down()) ? 1 : 0;
+    const int now = Talk.locked() ? 2 : Talk.talking() || (Joined && key_down() && !muted_by_server()) ? 1 : 0;
     if (now == MicSent)
         return;
     MicSent = now;
@@ -467,9 +474,7 @@ void voice_keyboard_key(uint8_t key, bool down)
     if (down == held || (down && (!Joined || !registered(key))))
         return;
     voice_key(key, down);
-    svp_status_t s;
-    s.struct_size = sizeof(s);
-    if (down && svp_get_status(Session, &s) == SVP_OK && s.server_muted)
+    if (down && muted_by_server())
         note("warn", "Microphone off", "the server muted you");
 }
 

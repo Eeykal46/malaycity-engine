@@ -213,10 +213,17 @@ class Game:
     def focus(self):
         if not self.window and not self.find_window():
             return False
-        if user32.GetForegroundWindow() != self.window:
+        for _ in range(3):
+            if user32.GetForegroundWindow() == self.window:
+                return True
             user32.ShowWindow(self.window, 9)
             user32.SetForegroundWindow(self.window)
             time.sleep(0.5)
+            if user32.GetForegroundWindow() != self.window:  # Windows kadang-kadang tak beri program lain memilih: balik macam pemain
+                key("lalt", True)
+                press("tab", 0.05)
+                key("lalt", False)
+                time.sleep(0.5)
         good = user32.GetForegroundWindow() == self.window
         if not good:
             say("the game window could not get the keyboard focus")
