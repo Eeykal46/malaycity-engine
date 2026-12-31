@@ -164,14 +164,18 @@ def look(dx, dy, steps=20):
 # ---- game
 
 class Growing:
-    """Fail log yang sedang ditulis program lain. Hanya bahagian baru dibaca setiap kali: log satu ujian penuh beberapa MB."""
+    """Fail log yang sedang ditulis program lain. Hanya bahagian baru dibaca setiap kali: log satu ujian penuh beberapa MB. App yang membuka dirinya
+    semula (kemas kini) menulis fail baru dengan nama yang sama: baris pertamanya, masa ia dibuka, lain."""
 
     def __init__(self, path, encoding):
-        self.path, self.encoding, self.text, self.at = path, encoding, "", 0
+        self.path, self.encoding, self.text, self.at, self.first = path, encoding, "", 0, b""
 
     def read(self):
         try:
             with open(self.path, "rb") as f:
+                first = f.readline()
+                if first != self.first:
+                    self.text, self.at, self.first = "", 0, first
                 f.seek(self.at)
                 new = f.read()
         except OSError:
