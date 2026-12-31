@@ -33,10 +33,10 @@ class Proof(drive.Game):
     """ui_proof.exe: arahan lewat stdin, jawapan lewat stdout."""
     kind = None
 
-    def __init__(self, pages, first, size=(960, 540), browser=None, **environment):
+    def __init__(self, pages, first, size=(960, 540), browser=None, like_game="", **environment):
         self.window, self.lines, self.size = None, [], size
         self.files = browser or tempfile.mkdtemp(prefix="mc_ui_")
-        self.process = subprocess.Popen([str(APP / "ui_proof.exe"), str(pages).replace("\\", "/"), first, self.files.replace("\\", "/"), *map(str, size)],
+        self.process = subprocess.Popen([str(APP / "ui_proof.exe"), str(pages).replace("\\", "/"), first, self.files.replace("\\", "/"), *map(str, size), *like_game.split()],
                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=APP,
                                         env={**os.environ, **environment})
         threading.Thread(target=self.read, daemon=True).start()
@@ -114,6 +114,17 @@ def colours(p, w, h, what):
         there = p.pixel(*at)
         check(near(there, wanted), f"{name} ({what})", f"{there}, expected {wanted}")
         check(near(screen.getpixel(at), wanted, 4), f"{name} on the screen too ({what})", f"{screen.getpixel(at)}, expected {wanted}")
+
+
+def opening():
+    """Halaman dalam game dibuka macam malaycity.exe membukanya: sebelum GTA memuat, atas tetingkap."""
+    browser = tempfile.mkdtemp(prefix="mc_ui_")
+    for ways in ("", "wait", "swap", "top", "pads", "audio", "swap wait", "swap top wait", "pads audio swap top wait"):
+        begin = time.time()
+        p = Proof(UI, "mcui/index.html?pc=1", (800, 450), browser, like_game=ways)
+        ready = p.answer(r"READY", 40)
+        check(ready and time.time() - begin < 12, f"the page opens quickly ({ways or 'plain'}: {time.time() - begin:.1f} s)")
+        p.end()
 
 
 def page_layer():
@@ -270,7 +281,7 @@ def main():
     PICTURES.mkdir(parents=True, exist_ok=True)
     ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
     drive.big_screen()
-    for part in (page_layer, real_page, no_browser):
+    for part in (opening, page_layer, real_page, no_browser):
         say(f"---------------- {part.__name__}")
         try:
             part()

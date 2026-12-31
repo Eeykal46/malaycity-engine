@@ -34,6 +34,8 @@ void mc_pc_thread_name(void *thread, char *out, size_t size);  // kosong = tiada
 const char *mc_pc_crashed_thread(void);
 // Satu frame sampai ke skrin. Tiada frame lama = game beku: log dapat apa yang setiap thread sedang buat.
 void mc_pc_frame(void);
+// Langkah yang sepatutnya sekejap (membuka tetingkap, halaman) bermula, NULL = siap. Terlalu lama: log dapat laporan yang sama.
+void mc_pc_step(const char *what);
 
 // --- SDL_pc.cpp ---
 

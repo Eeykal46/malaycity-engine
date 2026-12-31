@@ -381,6 +381,18 @@ void mc_pc_frame(void)
     InterlockedIncrement(&Frames);
 }
 
+// Satu langkah masa program dibuka (tetingkap, halaman UI)
+#define SLOW_STEP_SECONDS 4
+#define SLOW_STEP_REPORTS 3
+static const char *volatile Step;
+static volatile LONG StepNumber;
+
+void mc_pc_step(const char *what)
+{
+    Step = what;
+    InterlockedIncrement(&StepNumber);
+}
+
 // Setiap thread dihentikan sekejap dan tindanannya dibaca (VirtualQuery sahaja: tiada kunci yang thread tu mungkin pegang), kemudian ditulis
 // bila semuanya dah jalan semula. Thread yang tiada kod kita (Windows, pemacu GPU) tak ditulis.
 static void log_every_thread(void)
@@ -428,6 +440,28 @@ static void log_every_thread(void)
 }
 
 // Dipanggil setiap saat oleh thread laporan
+static void watch_step(void)
+{
+    static LONG number;
+    static ULONGLONG since;
+    static int reports;
+    const char *what = Step;
+    if (!what || number != StepNumber || IsDebuggerPresent())
+    {
+        number = StepNumber;
+        since = GetTickCount64();
+        reports = 0;
+        return;
+    }
+    const ULONGLONG taken = GetTickCount64() - since;
+    if (reports >= SLOW_STEP_REPORTS || taken < (reports + 1) * SLOW_STEP_SECONDS * 1000ULL)
+        return;
+    reports++;
+    mc_log("*** SLOW: %s, %.0f s already. What every thread is doing:", what, (double)taken / 1000.0);
+    log_every_thread();
+    mc_log("*** end of the slow report");
+}
+
 static void watch_frames(void)
 {
     static LONG shown;
@@ -490,7 +524,10 @@ static DWORD WINAPI reporter(LPVOID unused)
 {
     (void)unused;
     while (WaitForSingleObject(CrashStart, 1000) == WAIT_TIMEOUT)
+    {
+        watch_step();
         watch_frames();
+    }
     mc_log_crash(Crash.kind, Crash.address, Crash.context, mc_sys_backtrace);
     SetEvent(CrashDone);
     Sleep(INFINITE);

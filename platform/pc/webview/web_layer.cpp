@@ -398,6 +398,7 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
         if (!good(error, "the page") || !made)
             return give_up();
         controller.keep(made);
+        log("page layer: the view is there");
         if ((composition && !good(composition->put_RootVisualTarget(page.get()), "the page on its visual")) ||
             !good(controller->get_CoreWebView2(view.put()), "the page itself"))
             return give_up();

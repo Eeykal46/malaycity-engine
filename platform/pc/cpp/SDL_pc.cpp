@@ -15,6 +15,7 @@ extern "C" void mc_pc_window_size(int w, int h)
 
 static Uint32 McWindowFlags(int *w, int *h)
 {
+    mc_pc_step("opening the game window");
     if (WantedW <= 0 || WantedH <= 0)
         return SDL_WINDOW_FULLSCREEN_DESKTOP;  // tanpa bingkai, resolusi desktop: ALT+TAB terus, tiada tukar mod skrin
     *w = WantedW;
@@ -59,7 +60,9 @@ static void McWindowReady()
     SDL_GL_GetDrawableSize(Window, &w, &h);
     if (SDL_GetWindowWMInfo(Window, &info))
         mc_pc_ui_open(info.info.win.window, w, h);
+    mc_pc_step("closing the launcher");
     mc_pc_launcher_close();
+    mc_pc_step(NULL);
 }
 
 static void McMakeCurrent()

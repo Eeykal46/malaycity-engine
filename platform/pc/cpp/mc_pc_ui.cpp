@@ -223,6 +223,7 @@ void mc_pc_ui_open(void *window, int width, int height)
     setup.ready = page_ready;
     setup.log = log_line;
 
+    mc_pc_step("opening the page of the interface");
     Page.reset(new WebLayer);
     Page->on_top(OnTop = true);
     State = PageState::Opening;
@@ -233,13 +234,16 @@ void mc_pc_ui_open(void *window, int width, int height)
     }
     // GTA menyekat thread ni sebaik fungsi ni pulang, dan halaman hanya siap bila mesej Windows diproses
     const DWORD start = GetTickCount();
+    DWORD longest = 0;
     while (State == PageState::Opening && GetTickCount() - start < WaitForPage)
     {
+        const DWORD now = GetTickCount();
         SDL_PumpEvents();
+        longest = std::max(longest, GetTickCount() - now);
         MsgWaitForMultipleObjects(0, nullptr, FALSE, 10, QS_ALLINPUT);
     }
-    mc_log("UI: %s after %lu ms, %.2f screen pixels per page pixel", State == PageState::Open ? "the page is ready" : "still no page",
-           GetTickCount() - start, setup.scale);
+    mc_log("UI: %s after %lu ms (longest message %lu ms), %.2f screen pixels per page pixel",
+           State == PageState::Open ? "the page is ready" : "still no page", GetTickCount() - start, longest, setup.scale);
 }
 
 void mc_pc_ui_size(int width, int height)

@@ -11,17 +11,22 @@ menu ESC, peta, tetapan, Edit HUD, suara, kad menyambung. Dibuka dalam WebView l
 |---|---|---|
 | iOS | `platform/ios/platform/MCUiOverlay.swift` (WKWebView) | S0: siap (kad menyambung) |
 | Android 32/64 | `platform/android/.../game/UiOverlay.java` (WebView) | siap ditulis (F5, 27 Dis) |
-| PC | `platform/pc/webview` (WebView2) | halaman ni dah dibuka dan diklik di Windows (P3, 31 Dis); belum disambung ke game |
+| PC | `platform/pc/cpp/mc_pc_ui.cpp` + `platform/pc/webview` (WebView2) | kod siap (P3, 31 Dis) |
 
 Dalam bundle/APK, `mcui/` duduk sebelah `launcher/` (`assets/mcui`, `assets/launcher`): mcui guna fon
 `../launcher/media/fonts/share-tech-mono-latin-400-normal.woff2` dan `../launcher/media/logo.png`.
 
+**PC** (`html.pc`: WebView2, atau `?pc=1` dalam pelayar) memuat dua fail lagi: `mcui/pc.css` = susun atur 1 "KLASIK SA-MP" dengan radar atas kiri (pilihan user 31 Dis 2026: chat di sebelah
+radar, kotak taip di bawahnya, TAB kotak tengah, kill feed di bawah HUD; tiada butang sentuh), dan `mcui/pc.js` = papan kekunci dan penunjuk tetikus. Halaman PC sentiasa setinggi ~760 piksel.
+Semak: `tools/demo/check_pc.py` (kekunci), `tools/layout_check` (semua bentuk skrin PC, termasuk radar dan HUD GTA).
+
 Jambatan (sama semua platform):
 - JS -> native: `window.mcNative.send(ev, json)`, `setModal(bool)`, `setHot(x, y, w, h)` (pecahan skrin: kawasan yang
   ambil sentuhan), `setHots(json)`, `showIme()`. `send` sampai ke `mc_ui_receive()` (`source/samp/include/mc_samp.h`), diproses thread game.
+  PC sahaja: `setPointer(bool)` (penunjuk tetikus diperlukan walaupun tiada panel terbuka).
 - native -> JS: `MC.recv(ev, data)` lewat `mc_ui_send(ev, json)` (disediakan platform).
 - Android sahaja: `edges` {l, r, t, b} (takuk, pecahan skrin), `kbh` (tinggi papan kekunci), dan `MC.back()` untuk butang Back
-  (`true` = panel ditutup, `false` = tiada panel, tekan jadi ESC game).
+  (`true` = panel ditutup, `false` = tiada panel, tekan jadi ESC game). PC: `MC.back()` untuk ESC, `MC.key('chat' | 'players')` untuk T dan TAB.
 - Skrin muat (`mcui/loading.js`, "cip M", pilihan user 27 Dis 2026: tiada tulisan, tiada butang): `ld` `{p: 0..1, to: 0..1, in: saat,
   samp: 0|1}` = bahagian masa muatan yang dah lalu, tanda besar GTA yang seterusnya dan jangkaan saat sampai ke situ (cahaya terus bergerak di antaranya),
   `{wait: 1}` = siap, tunggu server (paling lama 6 saat; `conn` 1 atau `cst` warn/err menutupnya), `{off: 1}` = siap. Dihantar oleh

@@ -30,7 +30,7 @@ LOCAL = pathlib.Path(os.environ["LOCALAPPDATA"]) / "MALAYCITY"
 # tempat pada halaman 1280 x 720 (source/ui/launcher, diukur dalam Chrome)
 PLAY, NAME, SETTINGS, MINIMIZE, CLOSE, BAR = drive.Launcher.PLAY, (1077, 561), (1150, 29), (1196, 29), (1242, 29), (420, 27)
 TAB_SAMP, TAB_GRAPHICS, BACK, ADDRESS = (113, 85), (113, 128), (113, 689), (1129, 96)
-IN_WINDOW, FPS_30, CLOSE_APP = (1211, 96), (1151, 203), (785, 393)
+IN_WINDOW, FPS_30, CLOSE_APP = (1211, 96), (1189, 203), (785, 393)  # skrin mesin GitHub 64 Hz: FPS 30 dan 60 sahaja
 CONTENT = {"hero": {"label": "TEST HOSTING", "title": "YOUR CITY.", "title2": "YOUR STORY.", "text": "This text comes from the fake hosting server."},
            "social": [{"name": "discord", "url": "https://example.com"}], "update": [{"title": "News one", "title2": "", "text": "From launcher.json", "date": "31 DEC"}],
            "tips": [{"title": "TIP", "title2": "ONE", "text": "A tip from launcher.json."}]}
@@ -175,6 +175,7 @@ def first_time(hosting, server, data):
     launcher.picture("8_game_window", 900)
     log = launcher.log()
     check(re.search(r"PLAY: name Haikal_Pc, SA-MP ON, 1280x720", log), "with the chosen name, window and SA-MP", str(re.findall(r"PLAY: .*", log)))
+    check("*** SLOW" not in log, "nothing took long on the way")
     launcher.kind, launcher.window = "MALAYCITY launcher", None
     check(not launcher.find_window(), "and the launcher window is gone")
     launcher.stop()

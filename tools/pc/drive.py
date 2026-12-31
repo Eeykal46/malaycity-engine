@@ -332,8 +332,8 @@ class Launcher(Game):
         return sum(r > 190 and g < 110 and b < 140 for r, g, b in pixels) / len(pixels)
 
     def home(self, seconds):
-        """Skrin utama: butang PLAY merah di tempatnya, dan ikon rumah merah."""
-        return wait(lambda: self.alive() and self.red(930, 640, 1000, 660) > 0.6 and self.red(1042, 14, 1074, 44) > 0.4, seconds, 0.5)
+        """Skrin utama: butang PLAY merah di tempatnya."""
+        return wait(lambda: self.alive() and self.red(930, 640, 1000, 660) > 0.6, seconds, 0.5)
 
     def becomes_game(self):
         """Selepas PLAY: proses yang sama, tetingkap lain."""

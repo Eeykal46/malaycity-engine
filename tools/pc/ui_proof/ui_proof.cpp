@@ -533,8 +533,16 @@ int main(int argc, char **argv)
     const std::string version = mcpc::WebLayer::runtime_version();
     say("WebView2 %s", version.empty() ? "is not installed" : version.c_str());
 
+    // cara game membuka halaman, satu-satu: pads audio = subsistem SDL; swap = satu gambar dari thread ni; top = halaman atas tetingkap dari
+    // awal; wait = tunggu macam mc_pc_ui_open, dan lukisan bermula selepas halaman siap
+    const auto like_game = [&](const char *what) {
+        for (int i = 6; i < argc; ++i)
+            if (!strcmp(argv[i], what))
+                return true;
+        return false;
+    };
     SDL_SetHint(SDL_HINT_OPENGL_ES_DRIVER, "1");
-    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+    if (SDL_Init(SDL_INIT_VIDEO | (like_game("pads") ? SDL_INIT_GAMECONTROLLER : 0) | (like_game("audio") ? SDL_INIT_AUDIO : 0)) != 0)
     {
         say("SDL: %s", SDL_GetError());
         return 3;
@@ -551,7 +559,15 @@ int main(int argc, char **argv)
         say("window: %s", SDL_GetError());
         return 3;
     }
-    SDL_GL_MakeCurrent(Window, nullptr);
+    if (like_game("swap"))
+    {
+        SDL_GL_SetSwapInterval(1);
+        glClearColor(0, 0, 0, 1);
+        glClear(GL_COLOR_BUFFER_BIT);
+        SDL_GL_SwapWindow(Window);
+    }
+    else
+        SDL_GL_MakeCurrent(Window, nullptr);
     SDL_SysWMinfo info;
     SDL_VERSION(&info.version);
     SDL_GetWindowWMInfo(Window, &info);
@@ -569,12 +585,25 @@ int main(int argc, char **argv)
     setup.log = [](const char *text) { say("LOG %s", text); };
     setup.receive = [](const std::string &event_name, const std::string &json) { say("FROM PAGE %s %.300s", event_name.c_str(), json.c_str()); };
     setup.modal = [](bool on) { say("PANEL %d", on); };
+    static bool arrived;
     setup.ready = [](bool good) {
         Draw.item = Page.capture_item();
+        arrived = true;
         say(good ? "READY" : "NO PAGE");
     };
+    if (like_game("top"))
+        Page.on_top(true);
     const bool started = Page.start(setup);
     say("START %s", started ? "good" : "FAILED");
+    for (const DWORD begin = GetTickCount(); like_game("wait") && !arrived && GetTickCount() - begin < 25000;)
+    {
+        const DWORD now = GetTickCount();
+        SDL_PumpEvents();
+        if (GetTickCount() - now > 200)
+            say("ONE MESSAGE TOOK %lu ms", GetTickCount() - now);
+        MsgWaitForMultipleObjects(0, nullptr, FALSE, 10, QS_ALLINPUT);
+    }
+    SDL_GL_MakeCurrent(Window, nullptr);
 
     std::thread painter(drawing);
     std::thread(read_orders).detach();

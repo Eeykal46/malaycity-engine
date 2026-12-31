@@ -58,7 +58,7 @@ sahaja: jangan ubah, jangan push.
      sebagai `edges` `{l,r,t,b}` (pecahan skrin) dan ke game lewat `mc_samp_platform_side_inset`; dibaca semula bila telefon dipusing.
      Halaman perlukan Android System WebView 88 ke atas (`max()`, `inset`, `aspect-ratio`): semak versi masa mula, minta kemas kini di
      Play Store kalau lebih lama.
-   - **PC (F6):** zum halaman WebView2 = tinggi tetingkap / 480; `mc_samp_platform_side_inset` = 0; dikira semula bila tetingkap
+   - **PC (F6):** zum halaman WebView2 = tinggi tetingkap / 760 (31 Dis; susun atur sendiri, `mcui/pc.css`); `mc_samp_platform_side_inset` = 0; dikira semula bila tetingkap
      diubah saiz.
 
 ## Cara asingkan bug: SA-MP, GTA asal, atau port kita (soalan user 9 Dis 2026)
