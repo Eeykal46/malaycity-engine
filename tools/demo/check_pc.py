@@ -17,9 +17,9 @@ sys.dont_write_bytecode = True
 import layout_check  # noqa: E402
 import states  # noqa: E402
 
-NATIVE = """window.__sent = []; window.__modal = 0; window.__pointer = 0;
-window.mcNative = {send: (e, j) => __sent.push([e, JSON.parse(j || '[]')]), setModal: b => { __modal = b ? 1 : 0 }, setHot() {}, setHots() {}, showIme() {},
-  setPointer: b => { __pointer = b ? 1 : 0 }};"""
+NATIVE = """window.__sent = []; window.__modal = 0; window.__pointer = 0; window.__keys = 0; window.__hots = [];
+window.mcNative = {send: (e, j) => __sent.push([e, JSON.parse(j || '[]')]), setModal: b => { __modal = b ? 1 : 0 }, setHot() {}, setHots: t => { __hots = JSON.parse(t) },
+  showIme() {}, takeKeys: on => { __keys = on }, setPointer: b => { __pointer = b ? 1 : 0 }};"""
 failed = 0
 
 
@@ -102,16 +102,53 @@ async def game(browser, out):
     check("TAB opens the player list with the server's name", await p.js("document.querySelector('#sb .gat').textContent") == states.PLAYERS["srv"])
     sent = [s[0] for s in await p.sent()]
     check("and asks the game for the players", sent.count("sb_open") == 1 and "sb_close" not in sent, sent)
-    await p.press("Tab")
+    owners = "[__modal, __keys, __pointer, JSON.stringify(__hots)]"
+    now = await p.js(owners)
+    check("the mouse belongs to the list, the keyboard to the game: the player can walk on", now == [0, 0, 1, "[[0,0,1,1]]"], now)
+    await p.js("MC.key('players')")
     sent = [s[0] for s in await p.sent()]
     check("TAB again closes it", sent.count("sb_close") == 1 and "sb_open" not in sent, sent)
-    await closed("after TAB")
+    now = await p.js(owners)
+    check("and the mouse turns the camera again", now[:3] == [0, 0, 0] and now[3] != "[[0,0,1,1]]", now)
+    for leave in ("Tab", "Escape"):
+        await p.js("MC.key('players')")
+        await p.page.click("#sbSearch")
+        check("a click on the search box: the keyboard is the page's", (await p.js(owners))[:3] == [0, 1, 1])
+        await p.page.keyboard.type("Kajii")
+        rows = await p.js("[...document.querySelectorAll('#sbList .row')].map(r => r.textContent)")
+        check("it takes letters", 0 < len(rows) < 40 and all("Kajii" in r for r in rows), rows[:4])
+        await p.press(leave)
+        check(f"{leave} closes the list and gives everything back", (await p.js(owners))[:3] == [0, 0, 0] and not await p.js("MC.page.S.sb"))
     await p.js("MC.key('players')")
     await p.page.click("#sbSearch")
-    await p.page.keyboard.type("Kajii")
-    check("the search box takes letters", await p.js("[...document.querySelectorAll('#sbList .row')].every(r => /Kajii/.test(r.textContent))"))
+    await p.page.click("#sbList .row")
+    sent = await p.sent("sb_click")
+    check("a click on a name", sent == [["sb_click", [states.PLAYERS["p"][0][0]]]], sent)
+    await p.page.wait_for_timeout(200)
+    await p.js("MC.key('players')")
+    spot = await p.js("(r => [r.x + 200, r.y + r.height / 2])(document.querySelectorAll('#sbList .row')[2].getBoundingClientRect())")
+    await p.page.mouse.move(*spot)
+    await p.page.mouse.down()
+    fewer = {**states.PLAYERS, "p": [[*r[:4], r[4] + 9, *r[5:]] for r in states.PLAYERS["p"][1:]]}  # orang pertama keluar, semua ping bertukar
+    await p.recv([["players", fewer]])
+    await p.page.mouse.up()
+    sent = await p.sent("sb_click")
+    check("the list changes while the button is down: still the name that was pressed", sent == [["sb_click", [states.PLAYERS["p"][2][0]]]], sent)
+    rows = await p.js("[...document.querySelectorAll('#sbList .row')].map(r => [...r.children].map(c => c.textContent).join('|'))")
+    wanted = [f"{r[0]}|{r[1]}|{r[3]}|{r[4]}" for r in fewer["p"]]
+    check("every row shows the new numbers", [r.replace(" BOT", "") for r in rows] == wanted, (rows[:3], wanted[:3]))
+    await p.page.wait_for_timeout(200)
+    await p.js("MC.key('players')")
+    await p.js("MC.key('chat')")
+    check("T with the list open: the chat box", await p.js("__modal && MC.page.S.cb && !MC.page.S.sb"))
     await p.press("Escape")
-    await closed("after ESC in the player list")
+    await p.js("MC.key('players')")
+    await p.page.click("#sbSearch")
+    await p.recv([["dlg", states.RULES]])
+    check("a dialog over the list has the keyboard", await p.js("__modal"))
+    await p.press("Enter")
+    await p.js("MC.back()")
+    await closed("after the list and the dialog")
 
     # dialog
     await p.sent()

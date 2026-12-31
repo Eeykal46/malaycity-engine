@@ -20,6 +20,19 @@ static Uint32 McWindowFlags(int *w, int *h)
         return SDL_WINDOW_FULLSCREEN_DESKTOP;  // tanpa bingkai, resolusi desktop: ALT+TAB terus, tiada tukar mod skrin
     *w = WantedW;
     *h = WantedH;
+    // Monitor lebih kecil daripada saiz yang disimpan (monitor lain, komputer riba): muat di atas bar tugas, nisbah sama
+    SDL_Rect room;
+    if (SDL_GetDisplayUsableBounds(0, &room) == 0)
+    {
+        const int frame = 2 * (GetSystemMetrics(SM_CXSIZEFRAME) + GetSystemMetrics(SM_CXPADDEDBORDER));
+        const double fits = SDL_min((double)(room.w - frame) / *w, (double)(room.h - frame - GetSystemMetrics(SM_CYCAPTION)) / *h);
+        if (fits > 0.0 && fits < 1.0)
+        {
+            *w = (int)(*w * fits) & ~1;
+            *h = (int)(*h * fits) & ~1;
+            mc_log("a window of %dx%d does not fit this screen (%dx%d without the taskbar): %dx%d", WantedW, WantedH, room.w, room.h, *w, *h);
+        }
+    }
     return 0;
 }
 

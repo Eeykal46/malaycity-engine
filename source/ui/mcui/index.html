@@ -240,6 +240,7 @@ body.gl2 .gat.gx{text-shadow:2px 0 rgba(255,46,77,.6),-2px 0 rgba(62,230,255,.45
     var(--k) 0,calc(var(--k) + .41px) 1px,1px calc(var(--k) + .41px),1px calc(100% - 1px),calc(100% - var(--k) - .41px) calc(100% - 1px),
     calc(100% - 1px) calc(100% - var(--k) - .41px),calc(100% - 1px) 1px,calc(var(--k) + .41px) 1px,var(--k) 0)}
 @keyframes bflow{from{background-position:130% 0}to{background-position:-30% 0}}
+@media (prefers-reduced-motion:reduce){#dl .panel::before,#sb .panel::before,#mn .panel::before{animation:none}}   /* tetapan telefon / Windows sendiri */
 #dl .panel::after,#sb .panel::after,#mn .panel::after{content:"";position:absolute;inset:0;z-index:-2;background:rgba(8,6,10,.86);
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 #dl .gahd,#sb .gahd,#mn .gahd{height:46px;padding:0 18px;gap:10px;border-bottom:0;
@@ -1216,9 +1217,11 @@ var S={conn:false,count:0,sb:false,mn:false,oe:false,so:false,vc:false,me:-1,pla
 /* ---------- modal & kawasan panas ---------- */
 function loading(){return !!window.McLoading&&McLoading.on()}   // skrin muat (loading.js) menutup skrin: sentuhan dan Back ditahan
 function anyModal(){return S.sb||S.vc||S.dl||S.cb||S.he||S.gs||S.mp||loading()}
+/* PC: senarai pemain (TAB) sahaja yang terbuka = halaman ambil tetikus, papan kekunci kekal milik game (pemain masih boleh berjalan, macam SA-MP PC) */
+function listOnly(){return PC&&S.sb&&!(S.vc||S.dl||S.cb||S.he||S.gs||S.mp||loading())}
 var lastModal=null;
 // S11c: mod pilih TextDraw = native modal juga (WebView ambil semua sentuhan, lapisan #tds) tanpa body.mdl (panel kekunci kekal)
-function syncModal(){var m=anyModal();document.body.classList.toggle('mdl',!!m);var n=!!(m||S.tds);if(n!==lastModal){lastModal=n;try{NAT&&NAT.setModal(n)}catch(e){}send('panel',n?1:0)}if(m)tkUp();updHot();island()}
+function syncModal(){var m=anyModal();document.body.classList.toggle('mdl',!!m);var n=!!(m&&!listOnly()||S.tds);if(n!==lastModal){lastModal=n;try{NAT&&NAT.setModal(n)}catch(e){}send('panel',n?1:0)}if(m)tkUp();updHot();island();if(window.MC&&MC.changed)MC.changed()}
 /* S4: beberapa kawasan panas (pulau / butang pilih kelas + teks log chat). Native lama tanpa setHots: kawasan pertama. */
 var hotSent=null,hotRaf=0;
 function hot(list){
@@ -1259,6 +1262,7 @@ function hotNow(){
       if(S.so)list.push($('kp').getBoundingClientRect());   // S13: ESC mod pilih objek
       hot(list);return;
     }
+    if(listOnly()){hot([{left:0,top:0,width:innerWidth,height:innerHeight}]);return}
     if(anyModal()||S.tds){hot([]);return}   // modal / mod pilih TextDraw: WebView ambil semua sentuhan (native setModal)
     // NOTA: offsetParent sentiasa null utk position:fixed -> guna getComputedStyle
     if(!(i.classList.contains('hide')||getComputedStyle(i).display==='none'))list.push(i.getBoundingClientRect());
@@ -1503,24 +1507,42 @@ $('isl').addEventListener('click',function(){
 
 /* ================= 1. SENARAI PEMAIN ================= */
 function pingCol(p){return p<80?'#30D158':(p<150?'#FF9F45':'#FF2E4D')}   /* 4 Dis: tiada kuning */
-function openSb(){if(S.sb)return;S.sb=true;$('sb').classList.remove('hide');$('sbQ').value='';send('sb_open');renderSb();syncModal()}
+function openSb(){if(S.sb)return;S.sb=true;$('sb').classList.remove('hide');$('sbQ').value='';$('sbList').textContent='';send('sb_open');renderSb();syncModal()}
 function closeSb(){if(!S.sb)return;S.sb=false;$('sb').classList.add('hide');try{$('sbQ').blur()}catch(e){}send('sb_close');syncModal()}
-function renderSb(){
-  var q=$('sbQ').value.trim().toLowerCase(),h='',n=0,sn=$('sbN');
-  sn.textContent=String(S.players.length);sn.classList.toggle('hide',!S.players.length);   /* S10 gaya B: cip "N ONLINE" */
-  for(var k=0;k<S.players.length;k++){
-    var p=S.players[k];
-    if(q&&String(p[0])!==q&&String(p[1]).toLowerCase().indexOf(q)<0)continue;
-    n++;
-    h+='<div class="row'+(p[0]===S.me?' me':'')+'" data-id="'+p[0]+'"><div class="muted">'+p[0]+'</div><div class="n" style="color:#'+p[2]+'">'+esc(p[1])+
-       (p[5]?' <span class="muted" style="font-size:10px">BOT</span>':'')+'</div><div class="r">'+p[3]+'</div><div class="ping">'+p[4]+'<i style="background:'+pingCol(p[4])+'"></i></div></div>';
+/* Senarai datang setiap saat. Baris setiap pemain kekal dan hanya nombornya ditukar: kalau baris diganti antara tekan dan lepas, klik / ketikan
+   tu hilang (dijumpai di PC 31 Dis 2026, telefon pun sama) */
+function sbRow(r,p){
+  var me=p[0]===S.me,who=[p[0],p[1],p[2],p[5]?1:0,me].join(' '),c;
+  if(r.who!==who){
+    r.who=who;r.className='row'+(me?' me':'');r.setAttribute('data-id',p[0]);
+    r.innerHTML='<div class="muted">'+p[0]+'</div><div class="n" style="color:#'+p[2]+'">'+esc(p[1])+
+       (p[5]?' <span class="muted" style="font-size:10px">BOT</span>':'')+'</div><div class="r">-</div><div class="ping">-<i></i></div>';
   }
-  if(!n)h='<div class="muted" style="text-align:center;padding:18px">'+(S.players.length?'No match':'Loading...')+'</div>';
-  $('sbList').innerHTML=h;
+  c=r.children;
+  if(c[2].firstChild.data!==String(p[3]))c[2].firstChild.data=p[3];
+  if(c[3].firstChild.data!==String(p[4])){c[3].firstChild.data=p[4];c[3].lastChild.style.background=pingCol(p[4])}
+}
+function renderSb(){
+  var q=$('sbQ').value.trim().toLowerCase(),list=$('sbList'),sn=$('sbN'),keep={},have={},r,next,id;
+  sn.textContent=String(S.players.length);sn.classList.toggle('hide',!S.players.length);   /* S10 gaya B: cip "N ONLINE" */
+  var show=S.players.filter(function(p){return !q||String(p[0])===q||String(p[1]).toLowerCase().indexOf(q)>=0});
+  show.forEach(function(p){keep[p[0]]=true});
+  for(r=list.firstChild;r;r=next){   // yang keluar dibuang dahulu, jadi baris lain tak perlu dialih
+    next=r.nextSibling;id=r.getAttribute('data-id');
+    if(keep[id])have[id]=r;else list.removeChild(r);
+  }
+  show.forEach(function(p,n){
+    var r=have[p[0]]||document.createElement('div');sbRow(r,p);
+    if(list.children[n]!==r)list.insertBefore(r,list.children[n]||null);
+  });
+  if(!show.length)list.innerHTML='<div class="muted" style="text-align:center;padding:18px">'+(S.players.length?'No match':'Loading...')+'</div>';
 }
 $('sbQ').addEventListener('input',renderSb);
+var sbDown=null;   // pemain yang ditekan: kalau seorang keluar sebelum jari diangkat, baris lain naik ke tempatnya
+$('sbList').addEventListener('pointerdown',function(e){var r=e.target.closest('.row');sbDown=r&&{row:r,x:e.clientX,y:e.clientY}});
 $('sbList').addEventListener('click',function(e){
-  var r=e.target.closest('.row');if(!r)return;
+  var d=sbDown,r=d&&Math.abs(e.clientX-d.x)<12&&Math.abs(e.clientY-d.y)<12?d.row:e.target.closest('.row');sbDown=null;
+  if(!r)return;
   var id=parseInt(r.getAttribute('data-id'),10);
   r.classList.add('sel');
   send('sb_click',id);   // OnPlayerClickPlayer (sumber: scoreboard)
@@ -2720,7 +2742,7 @@ recv:function(ev,d){
   }
 }};
 // untuk pc.js
-MC.page={S:S,anyModal:anyModal,clean:clean,openChat:openChat,openSb:openSb,closeSb:closeSb,hist:hist,dlgResp:dlgResp,dialog:function(){return DL}};
+MC.page={S:S,anyModal:anyModal,listOnly:listOnly,clean:clean,openChat:openChat,openSb:openSb,closeSb:closeSb,hist:hist,dlgResp:dlgResp,dialog:function(){return DL}};
 if(window.McLoading)McLoading.onchange=syncModal;
 if(!PC)send('ready');   // PC: pc.js selepas ni membungkus MC.recv dahulu
 })();

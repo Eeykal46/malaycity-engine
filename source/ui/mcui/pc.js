@@ -2,25 +2,41 @@
 // Papan kekunci dan penunjuk tetikus untuk halaman mcui yang sama dengan telefon.
 //   MC.key('chat' | 'players')   T / TAB ditekan semasa game memegang papan kekunci
 //   mcNative.setPointer(1 | 0)   halaman perlukan penunjuk walaupun tiada panel terbuka (dalam game, tetikus = kamera)
-// Panel yang terbuka (setModal) memegang papan kekunci, jadi kekuncinya dibaca di sini.
+//   mcNative.takeKeys(1 | 0)     kotak carian senarai pemain memegang papan kekunci
+// Panel yang terbuka (setModal) memegang papan kekunci, jadi kekuncinya dibaca di sini. Senarai pemain sahaja yang tidak: pemain masih berjalan.
 (function () {
 'use strict';
 var P = MC.page, S = P.S, $ = function (id) { return document.getElementById(id); };
 
 MC.key = function (what) {
+  var list = P.listOnly();
+  if (list) P.closeSb();
   if (P.anyModal()) return;
   if (what === 'chat') P.openChat('', true);
-  else if (what === 'players' && S.conn) P.openSb();
+  else if (what === 'players' && S.conn && !list) P.openSb();
 };
 
 /* ---------- penunjuk ---------- */
 var pointer = false;
 function needPointer() {
-  var now = !!(S.spw || S.mn || S.oe || S.so);
+  var now = !!(S.spw || S.mn || S.oe || S.so || S.sb);
   if (now === pointer) return;
   pointer = now;
   try { window.mcNative.setPointer(now); } catch (e) {}
 }
+
+/* ---------- kotak carian ---------- */
+var typing = false;
+function takeKeys(on) {
+  if (on === typing) return;
+  typing = on;
+  try { window.mcNative.takeKeys(on ? 1 : 0); } catch (e) {}
+}
+$('sb').addEventListener('pointerdown', function (e) { takeKeys(!!e.target.closest('#sbSearch')); });
+MC.changed = function () {   // panel dibuka atau ditutup
+  needPointer();
+  if (!S.sb) takeKeys(false);
+};
 
 /* ---------- selepas setiap event dari game ---------- */
 var recv = MC.recv;

@@ -46,8 +46,8 @@ const char *const HostUrl = "https://malaycity.app/";
 const wchar_t *const Bridge =
     L"(function(){if(!window.chrome||!chrome.webview)return;var p=function(k,v){chrome.webview.postMessage(k+'\\n'+v)};"
     L"window.mcNative={send:function(e,j){p('s',e+'\\n'+(j==null?'[]':j))},setModal:function(b){p('m',b?1:0)},"
-    L"setHot:function(x,y,w,h){p('h',w>0&&h>0?JSON.stringify([[x,y,w,h]]):'[]')},setHots:function(t){p('h',t)},showIme:function(){p('k',1)},"
-    L"setPointer:function(b){p('p',b?1:0)}};"
+    L"setHot:function(x,y,w,h){p('h',w>0&&h>0?JSON.stringify([[x,y,w,h]]):'[]')},setHots:function(t){p('h',t)},"
+    L"showIme:function(){p('k',1)},takeKeys:function(on){p('k',on)},setPointer:function(b){p('p',b?1:0)}};"
     L"window.addEventListener('error',function(e){p('e',e.message+' ('+e.filename+':'+e.lineno+')')})})();";
 
 std::wstring wide(const std::string &text)
@@ -628,7 +628,7 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
             read_areas(body);
             break;
         case 'k':
-            give_keyboard(true);
+            give_keyboard(modal || body != "0");
             break;
         case 'p':
             if (setup.pointer)

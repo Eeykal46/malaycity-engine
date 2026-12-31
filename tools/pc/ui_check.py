@@ -273,6 +273,50 @@ def real_page():
     p.end()
 
 
+def player_list():
+    """TAB di PC: senarai pemain mengambil tetikus sahaja. Papan kekunci milik game sampai kotak cariannya diklik."""
+    p = Proof(UI, "mcui/index.html?pc=1", (1600, 900))
+    if not check(p.answer(r"READY", 60), "the in-game page opens as it does on a PC"):
+        return p.end()
+    p.focus()
+    p.order("scale 1.1842")
+    p.order("send conn 1")
+    p.order('send players {"srv": "Test server", "me": 0, "p": [[0, "Pc_Test", "FFFFFF", 5, 20, 0], [7, "Second_Player", "33CCFF", 6, 30, 0]]}')
+
+    def open_list():
+        p.order("script MC.key('players')")
+        time.sleep(0.8)
+
+    def game_has_keys(what):
+        at = len(p.lines)
+        press("w")
+        check(p.answer(r"GAME KEY W", 2, at), what)
+
+    for leave in ("tab", "esc"):
+        open_list()
+        game_has_keys("player list open: the keys are still the game's")
+        p.click_at(1600 * .6636, 900 * .125)
+        time.sleep(0.5)
+        at = len(p.lines)
+        typing("second")
+        p.order("script mcNative.send('found', JSON.stringify([document.getElementById('sbQ').value, document.querySelectorAll('#sbList .row').length]))")
+        check(p.answer(r'FROM PAGE found \["second",1\]', 3, at), "its search box takes the typed letters")
+        check(not p.answer(r"GAME KEY", 0.3, at), "and none of them reaches the game")
+        press(leave)
+        check(p.answer(r"FROM PAGE sb_close", 2, at), f"{leave} closes the list")
+        time.sleep(0.4)
+        game_has_keys("the keys are the game's again")
+    open_list()
+    p.shot("5_player_list")
+    at = len(p.lines)
+    p.click_at(800, 900 * .2432)
+    check(p.answer(r"FROM PAGE sb_click \[7\]", 3, at), "a click on a name")
+    time.sleep(0.5)
+    game_has_keys("after the click the keys are the game's")
+    check(not [l for l in p.lines if "page error" in l], "no script errors in the page")
+    p.end()
+
+
 def no_browser():
     p = Proof(APP / "page", "index.html", WEBVIEW2_BROWSER_EXECUTABLE_FOLDER="C:\\there\\is\\nothing\\here")
     check(p.answer(r"NO PAGE|START FAILED", 20), "a PC without WebView2: a clear answer")
@@ -285,7 +329,7 @@ def main():
     PICTURES.mkdir(parents=True, exist_ok=True)
     ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
     drive.big_screen()
-    for part in (opening, page_layer, real_page, no_browser):
+    for part in (opening, page_layer, real_page, player_list, no_browser):
         say(f"---------------- {part.__name__}")
         try:
             part()

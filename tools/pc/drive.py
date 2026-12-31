@@ -236,6 +236,11 @@ class Game:
         mouse_button(4)
         time.sleep(0.25)
 
+    def point_at(self, x, y):
+        a = self.area()
+        if a:
+            self.point((a[2] - a[0]) * x, (a[3] - a[1]) * y)
+
     def click(self, x, y):
         """Klik pada bahagian tetingkap (0-1)."""
         a = self.area()
@@ -495,23 +500,37 @@ def pause_menu(game):
 
 
 def screen(data):
-    game = Game("--offline", "--name", "Pc_Test", data=data)
+    """Macam kebanyakan pemain: monitor 1080p, seluruh skrin, dalam server."""
+    big_screen()
+    server = Server()
+    server.says("Legacy Network started", 40)
+    game = Game("--server", "127.0.0.1:7777", "--name", "Pc_Test", data=data)
     started = game.line("first frame displayed", 300)
     if check(started and "first frame" in started, "GTA starts on the whole screen"):
-        time.sleep(15)
-        game.picture("30_whole_screen")
         a = game.area()
         check(a and a[2] - a[0] == user32.GetSystemMetrics(0) and a[3] - a[1] == user32.GetSystemMetrics(1), "the window covers the whole screen", str(a))
+        check(server.says("OnPlayerRequestClass id 0 class 0", 120), "class selection on the whole screen")
+        time.sleep(8)
+        game.picture("30_whole_screen", 960)
+        at = len(server.log())
+        game.click(.5, .9447)
+        check(server.says("OnPlayerSpawn id 0", 20, at), "a click on SPAWN on the whole screen")
+        time.sleep(10)
+        game.picture("30_whole_screen_world", 1280)
         user32.ShowWindow(game.window, 6)  # minimum, macam pemain pergi ke tetingkap lain
         time.sleep(8)
         user32.ShowWindow(game.window, 9)
         game.focus()
-        time.sleep(3)
-        back = game.picture("31_back_from_another_window")
+        time.sleep(4)
+        back = game.picture("31_back_from_another_window", 960)
         check(back and bright(back) > 8 and game.alive(), "the picture is back after another window was used")
+        server.order("", "the key test is on")
+        sees(server, "W after coming back", ["w"], ["UP"])
+        say(game.status())
         game.close("whole screen")
     game.stop()
     game.report("whole screen")
+    server.process.kill()
 
 
 class Server:
@@ -578,6 +597,7 @@ def samp(data):
 
 def ui(data):
     """Fasa P3: macam pemain, dari launcher sampai menu jeda. Tempat butang = pecahan tetingkap 16:9, diukur dalam Chrome."""
+    big_screen()
     server = Server()
     if not check(server.says("Legacy Network started", 40), "the open.mp server starts", server.log()[-800:]):
         return
@@ -598,7 +618,7 @@ def ui(data):
 
     say("-------- loading")
     frames, moves = [], 0
-    while time.time() - began < 300 and "first frame displayed" not in game.log() and game.alive():
+    while time.time() - began < 300 and "loading screen: game loaded in" not in game.log() and game.alive():
         a = game.area()
         frames.append(ImageGrab.grab(a, all_screens=True).convert("RGB") if a else None)
         if len(frames) > 1 and frames[-1] and frames[-2] and frames[-1].size == frames[-2].size:
@@ -638,8 +658,7 @@ def ui(data):
     press("enter")
     check(server.says("OnPlayerText id 0: hello from the PC", 8, at), "T, type, ENTER: the server gets the text", server.log()[at:][-300:])
     time.sleep(0.5)
-    server.rcon("keys Pc_Test")  # tulis kekunci yang server nampak
-    time.sleep(1)
+    check(server.order("", "the key test is on"), "the server writes the keys it sees")
     sees(server, "W after chatting", ["w"], ["UP"])
     at, begun = len(server.log()), len(game.log())
     press("t")
@@ -654,6 +673,7 @@ def ui(data):
     press("tab")
     time.sleep(1.5)
     listed = game.picture("75_player_list", 900)
+    sees(server, "W with the player list open", ["w"], ["UP"])
     press("tab")
     time.sleep(1)
     after = game.picture("75_player_list_closed")
@@ -692,10 +712,10 @@ def ui(data):
     at = len(server.log())
     press("tab")
     time.sleep(1.5)
+    game.point_at(.5, .2079)
+    game.picture("75_player_list_name")
     game.click(.5, .2079)
     check(server.says("OnPlayerClickPlayer: Pc_Test", 8, at), "a click on a name in the player list")
-    time.sleep(0.5)
-    press("esc")
     time.sleep(1)
     game.picture("77_chat_full", 900)
     pause_menu(game)
@@ -818,7 +838,7 @@ def controls(game, server):
     before = game.picture("40_on_foot")
     say(str(server.where()))
     body = before.crop([round(v) for v in (before.width * .42, before.height * .4, before.width * .58, before.height * .98)]).resize((64, 64)) if before else None
-    jeans = sum(b > r + 8 for r, g, b in body.getdata()) / 4096 if body else 0
+    jeans = sum(b > r + 8 for r, b in zip(body.tobytes()[0::3], body.tobytes()[2::3])) / 4096 if body else 0
     check(jeans > 0.02, "skin 0 is CJ: his blue jeans are in the picture", f"{jeans:.3f} of the middle")
 
     say("-------- keys on foot")
@@ -832,6 +852,9 @@ def controls(game, server):
             ("the right mouse button", ["mouse right"], ["HANDBRAKE"]), ("the middle mouse button", ["mouse middle"], ["SUBMISSION"]),
             ("W + left ALT", ["w", "lalt"], ["UP", "WALK"]), ("W + SPACE", ["w", "space"], ["SPRINT", "UP"])):
         sees(server, name, keys, expected)
+        if name == "TAB":  # ia membuka senarai pemain juga: tekan lagi untuk menutupnya, kalau tidak tetikus milik senarai
+            press("tab")
+            time.sleep(0.7)
 
     say("-------- walking, running, sprinting")
     speeds = []
@@ -1043,6 +1066,7 @@ def main():
     if download(data):
         for part in option("--parts", "offline,ui,samp,screen").split(","):
             say(f"---------------- {part}")
+            (APP / "malaycity.ini").unlink(missing_ok=True)
             try:
                 {"offline": offline, "ui": ui, "samp": samp, "screen": screen, "scenes": scenes}[part](data)
             except Exception as e:  # bahagian seterusnya tetap diuji: data 2 GB dah dimuat turun
