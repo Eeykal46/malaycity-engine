@@ -3309,3 +3309,14 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Tahun Baru: 23:26 user nak ayat + gambar untuk #announcement Discord 30K. Dia tolak ayat yang ada "cecah", ayat engine yang panjang, dan ayat biasa; nak gaya studio game yang pendek. 18 gambar demo dihantar (bukan dalam repo). Belum pilih nombor.
 - Muat turun data dari hosting: 0.9 GB (satu run).
 - Build: PC 35, Android 56, iOS 233 (commit 30b5cc8). Belum diberi kepada dia.
+
+[1 Jan 2027 01:20] PEMASANG PC SIAP, FASA PC P6 HABIS (user 00:33, dengan gambar "1 SATU KAD", tepat: "aku nak yang ni, pastu aku nak tanya ada ka sijil free atau ada yang murah")
+- MALAYCITY_Setup.exe: 1 MB, 32-bit, tanpa admin. Mengambil app 64 / 32-bit yang terbaru dari pc_app/ hosting. Fail pemasang tak bertukar antara versi: muat naik sekali.
+- Rupa dilukis sendiri (Direct2D + DirectWrite), sebab WebView2 mungkin belum ada. Beza dengan demo di Windows: bawah 1 daripada 255.
+- samp:// hanya kalau belum ada program lain memegangnya. Buang app: tanpa tetingkap sendiri; gambar F8, simpanan GTA dan fail /save kekal; hanya fail dalam app_files.txt dibuang, jadi folder lain dia selamat.
+- Folder yang dipilih dan ada isi lain dapat MALAYCITY di dalamnya. Sebab: dia sendiri ada folder MALAYCITY lain dalam PC.
+- Windows 11 melukis garis luarnya sendiri di atas piksel paling tepi tetingkap: DWMWA_BORDER_COLOR ditetapkan. Launcher pun kena (garis nipis lutsinar), belum diubah: rupa launcher dah dia terima.
+- Wine 9: kecerunan dengan alfa salah, CombineWithGeometry kosong, kerning tiada, HKCR tak bergabung dengan HKCU. Bukan bug kita; kod sekarang tak bergantung padanya kecuali kerning.
+- Mesin GitHub (windows-2022 dan 2025) dah ada WebView2: dibuang dahulu dalam ujian (setup.exe --uninstall --msedgewebview --system-level --force-uninstall).
+- Sijil: kajian dalam docs/KAJIAN_PC.md bahagian 4. Belum putus.
+- Build: PC 37. Belum diberi kepada dia.

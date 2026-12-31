@@ -1,14 +1,18 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (1 Jan 2027 00:30)
+## BACA DULU: sambung dari akaun / chat lain (1 Jan 2027 01:20)
 
-**PC (F6): P1 - P5 SIAP, P6 siap kecuali pemasang (kod + diuji di Windows CI; dia belum uji). Tunggu dua jawapan dia (bawah), kemudian pemasang, kemudian P7** (atau "mula C1" = CEF kalau dia sebut).
+**PC (F6): P1 - P6 SIAP (kod + diuji di Windows CI; dia belum uji). "sambung" = P7, ujian akhir** (`docs/KAJIAN_PC.md` bahagian 5), atau "mula C1" = CEF kalau dia sebut.
 
-**DITANYA 31 Dis 23:53, BELUM DIJAWAB (P6):**
-1. **Rupa pemasang: 1 SATU KAD, 2 LITAR, 3 DUA PANEL, 4 WINDOWS BIASA** (empat gambar `PEMASANG_*.jpg` dihantar; cadangan aku 1). Jangan tulis kod pemasang sebelum dia pilih.
-2. **Sijil tandatangan kod, USD 150 - 300 setahun: beli atau tidak?** Tanpanya Windows menunjukkan "Windows protected your PC" (More info > Run anyway); dengannya pun amaran masih keluar di awal. Cadangan aku: tak payah dulu.
-Lepas dia jawab, pemasang = satu `MALAYCITY_Setup.exe` kecil: 32-bit, tanpa admin, `%LOCALAPPDATA%\Programs\MALAYCITY`, memuat turun saiz yang betul dari `pc_app/` (guna semula `AppUpdate` + `FileFetch`), memasang WebView2 bila tiada,
-shortcut, buang (Settings > Apps), pautan `samp://` kalau ditanda. Program dah faham `malaycity.exe samp://host:port`.
+**Pemasang siap (dia pilih rupa 1 SATU KAD, 1 Jan 00:33 "aku nak yang ni"):** `MALAYCITY_Setup.exe`, 1 MB, satu fail untuk semua PC (`platform/pc/setup`, `platform/pc/README.md` "Pemasang"). Diuji di Windows sebenar (PC run 53005322093, build 37,
+job "The installer on Windows", 0 gagal): sama dengan reka bentuk pada setiap skala Windows, pasang / baiki / buang / folder pilihan / tanpa internet / putus, tetikus dan papan kekunci sebenar, WebView2 dibuang dahulu lalu dipasang
+betul-betul (50 saat), Microsoft Defender tak jumpa apa-apa. Dua keputusan aku yang dah diberitahu kepadanya: `samp://` diambil hanya kalau belum ada program lain memegangnya; membuang app tiada tetingkap sendiri (Windows yang bertanya),
+gambar F8 dan simpanan GTA kekal.
+
+**Belum putus: sijil tandatangan.** Dia tanya "ada ka sijil free atau ada yang murah" (00:33). Jawapan + cadangan (jangan beli dulu): `docs/KAJIAN_PC.md` bahagian 4.
+
+**Hosting (dia yang muat naik, bila P7 siap untuk dia uji):** artifact `MALAYCITY-pc-hosting` → folder nombor ke `pc_app/` sebelah `mobile/`, `version.json` yang akhir, dan `MALAYCITY_Setup.exe` untuk butang Download laman web. Tanpa `pc_app/`
+pemasang menjawab "malaycity.com did not answer".
 
 **P6 siap (31 Dis malam, `0574b03` sampai `30b5cc8`):** 64-bit + 32-bit, fon kepala dicucuk kemudian, pemacu grafik dimulakan semula, kad grafik DirectX 10, dua GPU, PC tanpa GPU, **app mengemas kini dirinya sendiri**, pautan `samp://`.
 Jadual + bukti: `docs/KAJIAN_PC.md` "P6 dalam source". Dua bug yang telefon pun ada, dibaiki sekali: bahasa Russia dalam menu GTA (iPhone + PC, R24), dibuka tanpa peranti bunyi = senyap terus (semua, R25).
@@ -53,8 +57,8 @@ iPhone: dibina sahaja. Mikrofon Bluetooth sengaja tak disenaraikan di telefon: m
 
 - Baca: `docs/KAJIAN_PC.md`, `docs/PELAN_FASA.md` F6, `source/controls/README.md` (kawalan PC), `platform/pc/README.md` (susunan, cara bina, senarai ujian), `source/samp/test/PC_PANDUAN.md` (langkah P1 - P3;
   panduan akhir ditulis masa P7).
-- App terbaru: commit `30b5cc8` (31 Dis 23:53): PC run 52994393713 (**build 35**): `MALAYCITY-pc-x64` 18342107837, `MALAYCITY-pc-x86` 18342401762, `MALAYCITY-pc-hosting` 18341183012. Belum diberi kepada dia.
-- Telefon, commit yang sama (tab Voice + semua di atas): Android run 52994393754 (**build 56**, `MALAYCITY-android.apk` 18342147852), iOS run 52994393783 (**build 233**, `MalayCity-ipa` 18341153678, dSYM 18341009139).
+- App PC terbaru: commit `f8d1916` (1 Jan 01:07): PC run 53005322093 (**build 37**): `MALAYCITY-pc-hosting` 18346273394 (dengan pemasang), `MALAYCITY-setup` 18346079100. Belum diberi kepada dia.
+- Telefon, commit `30b5cc8` (31 Dis 23:53; tab Voice + semua di atas): Android run 52994393754 (**build 56**, `MALAYCITY-android.apk` 18342147852), iOS run 52994393783 (**build 233**, `MalayCity-ipa` 18341153678, dSYM 18341009139).
   Pautan hanya bila dia minta. Apa nak cuba: `source/samp/test/UJIAN_AKHIR.md` "Pusingan 6".
 - **Ujian PC yang murah dahulu, yang mahal di hujung:** Chrome (`tools/demo/check_pc.py`, `tools/layout_check`) dan Linux (`tools/gta_harness` `pc_controls_check`) di sini; "PC UI layer" (halaman + papan kekunci di Windows
   sebenar, tanpa data game) dan "PC" (launcher, muat turun palsu) jalan sendiri setiap push; "PC screens" (game penuh, tangan) muat turun 0.9 GB dari hosting dia setiap kali: sekali bila semuanya dah hijau.
@@ -1071,3 +1075,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 31 Dis 2026 | chat lain (sambung) | 16:28 user "f1 ok , f11 buat lain aku nak letak di setting luar kat launcher , f5 cuba bagi demo lain sytle lain" → **F1 siap**; demo F5 gaya 3 - 6 dan tab Voice launcher A / B dihantar 16:40; belakang dua tu siap (`net_stats.cpp`, `sa-mp.cfg` voice, `microphone_test.cpp`). Seterusnya: rupa yang dia pilih, `pcway` sekali di Windows, kemudian P5. |
 | 31 Dis 2026 | chat lain (sambung) | 18:20 user pilih F5 "graf hidup tu aku nak duk kiri" + tab Voice susunan A → **P4 habis, kemudian F6 P5 siap**: tab Controls (15 kekunci boleh ditukar), stereng / terbang dengan tetikus, Anti-Aliasing, saiz gambar, tetingkap ditarik + ALT+ENTER, 21:9, FPS 120. Fizik diukur pada 30 / 60 / 90 / 120: 15 pintu baru (#186 - #200) untuk semua platform. Game penuh di Windows: 92 lulus. Soalan yang masih tunggu dia: tab Voice di telefon (tanpa senarai mikrofon) ya / tidak. Seterusnya P6 |
 | 1 Jan 2027 | chat lain (sambung) | 31 Dis 20:48 user "sambung, tab Voice android dan ios sama nak macam pc", 23:23 "sambung balik" → **tab Voice di telefon siap** (emulator Android 14 + 11), **P6 siap kecuali pemasang**: `malaycity.exe` 64-bit + 32-bit, bunyi dicucuk kemudian, pemacu grafik dimulakan semula, kad grafik lama, dua GPU, app mengemas kini dirinya (`pc_app/`), pautan `samp://`. Game penuh 64-bit di Windows 11: 233 lulus, 20 gagal = silap ujian. 4 demo pemasang dihantar 23:53. Juga 23:26 - 23:44: gambar + ayat Tahun Baru 2027 untuk Discord (18 gambar). Seterusnya: dia pilih rupa pemasang + sijil, kemudian P7. |
+| 1 Jan 2027 | chat lain (sambung) | 00:33 user pilih pemasang 1 SATU KAD + "ada ka sijil free atau ada yang murah" → **pemasang siap, F6 P6 habis** (`platform/pc/setup`, `setup_check.py`, `setup_look.py`; WebView2 dipasang sendiri, Defender bersih, 0 gagal di Windows). Sijil dikaji: SignPath percuma tapi dijangka ditolak, Certum Open Source dari EUR 49 dengan syarat; cadangan jangan beli dulu, dia belum putus. Seterusnya: P7. |
