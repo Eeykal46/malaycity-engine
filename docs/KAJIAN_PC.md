@@ -15,7 +15,7 @@ jalan. "sambung" = terus fasa PC seterusnya. Setiap fasa dibuktikan di Windows s
 | P1 | `malaycity.exe` buka GTA | kod siap 30 Dis, 0 gagal di Windows 11 (CI) |
 | P2 | **Kawalan macam GTA PC**: (a) jalan kaki + senjata, (b) kenderaan + kapal terbang, (c) pengawal Xbox / PS; butang sentuh hilang | kod siap 31 Dis, 0 gagal di Windows 11 (CI) |
 | P3 | **Launcher + semua UI dalam game** (WebView2): muat turun, tetapan, status server, loading, pilih kelas, chat, dialog, notifikasi | kod siap 31 Dis, semua semakan UI lulus di Windows 11 (CI) |
-| P4 | **SA-MP cara PC**: T, TAB, F1-F10, tetikus dalam dialog / TextDraw / edit objek, kekunci ditahan, voice B, ALT+TAB | kod siap 31 Dis kecuali rupa F5 (statistik) dan tab Voice launcher (ganti F11): tunggu dia pilih demo (`tools/demo/demo_pc_stats.py`) |
+| P4 | **SA-MP cara PC**: T, TAB, F1-F10, tetikus dalam dialog / TextDraw / edit objek, kekunci ditahan, voice B, ALT+TAB | kod siap 31 Dis, F1, F5 dan tab Voice launcher pun |
 | P5 | **Rupa PC + tetapan (baru)**: HUD, resolusi, tetingkap, FPS, kelicinan tepi, tukar kekunci. Radar **kekal atas kiri** (dia pilih A, 31 Dis 09:50) | |
 | P6 | **Semua PC** (dulu P5): 32 + 64-bit, PC lemah, pemasang, kemas kini sendiri, laporan crash | |
 | P7 | **Ujian akhir (baru)**: semua S0-S20 dijalankan di Windows + main lama + dua client; kemudian satu panduan untuk dia, dia uji sekali | |
@@ -51,7 +51,7 @@ Rujukan tingkah laku asal: `sa-engine/samp-rs` (`ui-rendering.md`, `ui-chat-audi
 | TAB senarai pemain: tetikus milik senarai, pemain masih boleh berjalan; klik nama = `OnPlayerClickPlayer` | ada (klik dua kali) | sama, klik dua kali; chat, kill feed dan HUD hilang di belakangnya (P4). Telefon: ketik sekali | siap |
 | F4 pilih kelas, F7 mod chat, F8 gambar, F9 kill feed, F10 sorok semua | ada | sama (P4, `source/samp/core/hotkeys.cpp`, `platform/pc/cpp/mc_pc_picture.cpp`) | siap |
 | F1 bantuan | ada | sama, kotak dialog kita (P4, dia terima 31 Dis 16:28) | siap |
-| F5 statistik (ditahan) | ada | nombornya siap (`net_stats.cpp`), **rupanya tunggu dia pilih: 3, 4, 5 atau 6** | P4 |
+| F5 statistik (ditahan) | ada, teks | graf 60 saat + angka, di kiri (pilihan dia 31 Dis 18:20) | siap |
 | Pilih kelas: kiri / kanan + SHIFT; G penumpang | ada | sama (P4; G siap P2) | siap |
 | Klik kanan di peta menu jeda = `OnPlayerClickMap` | ada | sama (P4); klik kiri tanpa menyeret pun boleh, seret = gerakkan peta | siap |
 | Menu server dengan anak panah / SPACE / ENTER | ada | sama, gamepad juga di semua platform (P4). Tetikus: bila server membekukan pemain; selain tu tetikus kekal kamera | siap |
@@ -60,7 +60,7 @@ Rujukan tingkah laku asal: `sa-engine/samp-rs` (`ui-rendering.md`, `ui-chat-audi
 | Hilang fokus: tutup chat + TAB, lepaskan semua kekunci | ada | sama (P4) | siap |
 | Tutup tetingkap beritahu server | ada | sama: X dan ALT+F4 = "left the server" terus (P4) | siap |
 | Voice: tahan B / Z (kekunci apa pun yang skrip daftar) | SampVoice PC | sama (P4) | siap |
-| Voice: pilih mikrofon, volume, ujian mikrofon | SampVoice PC: F11 dalam game | dalam launcher, tab Voice (kehendak dia 31 Dis 16:28); belakangnya siap, **susunan tunggu dia pilih: A atau B** | P4 |
+| Voice: pilih mikrofon, volume, ujian mikrofon | SampVoice PC: F11 dalam game | dalam launcher, tab Voice (kehendak dia 31 Dis 16:28, susunan A 18:20) | siap |
 | Pautan `samp://`, sambung lewat baris arahan | ada | baris arahan sahaja | P6 |
 | Radar | kiri bawah | kiri atas macam telefon, **pilihan dia** (31 Dis 09:50); chat di sebelah kanannya | siap |
 | Saiz chat, `/pagesize`, `/fontsize` | ikut skrin PC | 10 baris; halaman setinggi 760 titik pada setiap resolusi, jadi teks sama besar pada 720p sampai 4K (P3) | siap |

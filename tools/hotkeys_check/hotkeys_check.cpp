@@ -7,6 +7,8 @@
 #include "../../source/samp/core/dialogs.h"
 #include "../../source/samp/core/local_player.h"
 
+#include <algorithm>
+
 void fake_press(char key);  // fake_game.cpp
 
 namespace
@@ -208,6 +210,27 @@ bool near_to(double value, double wanted, double off)
     return value > wanted - off && value < wanted + off;
 }
 
+std::vector<double> graph(int which)  // 0 FPS, 1 ping, 2 turun, 3 naik; dari mesej terakhir
+{
+    std::vector<double> points;
+    for (size_t i = Lines.size(); i-- > 0;)
+    {
+        size_t at = Lines[i].find("\"h\":[[");
+        if (at == std::string::npos)
+            continue;
+        for (at += 5; which-- > 0;)
+            at = Lines[i].find('[', at + 1);
+        for (const char *p = Lines[i].c_str() + at; *p == '[' || *p == ',';)
+        {
+            char *end;
+            points.push_back(strtod(p + 1, &end));
+            p = end;
+        }
+        break;
+    }
+    return points;
+}
+
 void traffic(int n, unsigned received, unsigned sent, unsigned resent)  // bait setiap frame
 {
     for (int i = 0; i < n; i++)
@@ -235,7 +258,7 @@ void statistics()
     check("nobody asked: nothing is sent to the page, the server is not pinged", !logged("UI stats") && !Pings);
     clear();
     mc_samp_key("f5", 1);
-    check("F5: the numbers are there at once", logged("UI stats {") == 1 && Pings == 1);
+    check("F5: the numbers are there at once", logged("UI stats {") == 1);
     check("and the HUD of GTA is hidden", logged("FAKE hud_off 1") == 1);
     check("62 frames a second", near_to(stat("fps"), 62.5, 1.1));
     check("speed: 19.5 KB/s down, 5.9 up", near_to(stat("down"), 19.5, .2) && near_to(stat("up"), 5.9, .1));
@@ -244,11 +267,16 @@ void statistics()
     check("on foot send rate with 2 players near", stat("car") == 0 && stat("rate") == mcsamp::local_player_send_rate());
     check("lag compensation of the server", stat("lag") == mcsamp::settings().lag_compensation);
     check("memory", stat("st") == 214 && stat("sm") == 512 && stat("mem") == 912);
+    std::vector<double> down = graph(2);
+    check("the graph begins where the connection began", graph(0).size() >= 4 && down.size() == graph(0).size() && down.back() > 19 && down.back() < 20);
+    check("no ping before it is measured", graph(1).back() == -1 && !Pings);
     LastPing = 38;
     clear();
+    mc_ui_receive("hotkey", "[\"graph\",1]");
     mc_samp_key("f5", 1);
     traffic(96, 640, 96, 0);
     check("held: every 0.5 s", logged("UI stats {") == 3);
+    check("a page with the graph: the server is asked once a second", Pings == 1 || Pings == 2);
     check("the ping has been measured, the download doubled", stat("ping") == 38 && near_to(stat("down"), 39.0, .5));
     traffic(320, 320, 96, 12);
     check("5 s of trouble in the last 10 s: 6 % lost", near_to(stat("loss"), 6.25, 1.0));
@@ -261,17 +289,31 @@ void statistics()
     clear();
     mc_samp_key("f5", 0);
     check("released: gone, the HUD is back", logged("UI stats null") == 1 && logged("FAKE hud_off 0") == 1);
-    const unsigned pings = Pings;
-    traffic(130, 320, 96, 0);
-    check("and quiet", logged("UI stats") == 1 && Pings == pings);
+    Pings = 0;
+    traffic(3750 - 63, 320, 96, 0);
+    check("nothing is sent to the page any more", logged("UI stats") == 1);
+    check("but the ping is still measured for the graph", Pings >= 56 && Pings <= 60);
+    LastPing = 250;
+    traffic(32 * 3, 320, 96, 0);  // tersekat 1.5 saat
+    LastPing = 38;
+    for (int i = 0; i < 12; i++)
+        frame(100);  // 10 FPS selama 1.2 saat
+    clear();
+    mc_samp_key("f5", 1);
+    const std::vector<double> fps = graph(0), ping = graph(1);
+    check("pressed after 60 s: 120 points of each", fps.size() == 120 && ping.size() == 120 && graph(2).size() == 120 && graph(3).size() == 120);
+    check("the slow second is at its end", near_to(fps[119], 10, 1) && near_to(fps[100], 62.5, .6));
+    check("the ping peak shortly before", *std::max_element(ping.begin(), ping.end()) == 250 && ping[119] == 38 && ping[110] == 38);
+    mc_samp_key("f5", 0);
     clear();
     mc_ui_receive("hotkey", "[\"f5\",1]");
     frame(16);
     check("the same from a panel of the page", logged("UI stats {") == 1);
     disconnected();
-    traffic(70, 0, 0, 0);
+    traffic(130, 0, 0, 0);
     check("connection lost: the frame rate stays, the rest is empty", near_to(stat("fps"), 62.5, 1.1) && stat("down") == 0 && stat("ping") == -1);
     mc_ui_receive("hotkey", "[\"f5\",0]");
+    mc_ui_receive("hotkey", "[\"graph\",0]");
     frame(16);
 }
 

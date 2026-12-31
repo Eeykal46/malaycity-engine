@@ -3273,3 +3273,11 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Voice Chat OFF: server tetap nampak plugin SampVoice (server yang wajibkan plugin tak halau), tapi tak dengar sesiapa, tiada butang TALK, mikrofon tak dibuka. Diuji dengan open.mp + SampVoice Plus sebenar.
 - Paket hilang (F5) dikira ikut 10 saat yang lepas, bukan sejak masuk server macam RakNet: angka sejak masuk tak bergerak bila talian tiba-tiba teruk.
 - CI f22cfd4: semua hijau (PC, Android, iOS, SA-MP test 9 kumpulan, GTA code, Layout, PAWN, PC UI layer di Windows 2022 + 2025). Build: PC 26, Android 46, iOS 225. Belum diberi kepada dia.
+
+=== 31 Dis 2026 18:40 MYT | Eeykal46 (sambung) | F5 DAN TAB VOICE LAUNCHER: P4 HABIS ===
+- User 18:20: dua gambar, "A = SATU SENARAI" (tab Voice) dan "5 = GRAF HIDUP", dengan ayat (tepat): "graf hidup tu aku nak duk kiri". Soalan ketiga (tab Voice di telefon) tak dijawab: jangan bina di telefon dulu.
+- Graf duduk di kiri, 50 piksel dari atas (demo asal 22): pada 22 ia menutup hujung notis yang panjang (dijumpa layout_check pada semua saiz PC).
+- F5 dalam WebView2 biasanya = muat semula halaman. Halaman kita makan kekunci tu; diuji di Windows sebenar (ui_check: tiada "ready" kedua).
+- F5 atau F10 yang ditahan semasa chat terbuka, kemudian ALT+TAB: dulu F10 kekal "ditahan" sampai ditekan semula. Sekarang dilepaskan.
+- Bunyi untuk ujian launcher di mesin GitHub: SDL_AUDIODRIVER=disk (fail masuk, fail keluar), ciri ujian dalam SDL sendiri. Tiada pemacu dipasang.
+

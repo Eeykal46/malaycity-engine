@@ -4,7 +4,7 @@
 // yang server daftar.
 // Chat, senarai pemain, F1 dan PAGE UP / DOWN = halaman mcui sahaja (source/ui/mcui/pc.js). Dua jalan masuk: mc_samp_key bila game memegang
 // papan kekunci, mcui "hotkey" [nama, 1 / 0] bila panel (chat, dialog, ...) yang memegangnya. Halaman PC juga hantar "list" = senarai pemain
-// terbuka (HUD GTA hilang). Tiada kod GTA. Thread game sahaja.
+// terbuka (HUD GTA hilang) dan "graph" = ada graf F5. Tiada kod GTA. Thread game sahaja.
 #pragma once
 
 #include <string>

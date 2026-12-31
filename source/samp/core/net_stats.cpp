@@ -13,13 +13,14 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <string>
 
 namespace mcsamp
 {
 namespace
 {
 constexpr uint32_t Every = 500;    // ms antara dua bacaan
-constexpr unsigned Second = 2;     // bacaan: kelajuan dan FPS ikut sesaat yang lepas
+constexpr unsigned Second = 2;     // bacaan: angka kelajuan dan FPS ikut sesaat yang lepas
 constexpr unsigned LossOver = 20;  // bacaan: paket hilang ikut 10 s yang lepas, kalau tidak satu paket pun nampak macam separuh hilang
 
 struct Reading
@@ -31,7 +32,16 @@ Reading Readings[LossOver + 1];
 constexpr unsigned Kept = sizeof(Readings) / sizeof(*Readings);
 unsigned Count;
 uint32_t Frames;
-bool Shown;
+bool Shown, KeepPing;
+
+struct Point  // satu titik graf: antara dua bacaan
+{
+    double fps = 0, down = 0, up = 0;
+    int ping = -1;
+};
+Point Points[120];  // 60 saat
+constexpr unsigned Length = sizeof(Points) / sizeof(*Points);
+unsigned PointCount;
 
 const Reading &before(unsigned n)  // n bacaan sebelum yang terakhir, atau yang paling lama
 {
@@ -43,11 +53,39 @@ uint32_t bits(const Reading &from, uint32_t Traffic::*counter)  // sejak bacaan 
     return before(0).traffic.*counter - from.traffic.*counter;
 }
 
+Point since(const Reading &from)
+{
+    const Reading &now = before(0);
+    const double seconds = std::max<uint32_t>(now.time - from.time, 1) / 1000.0;
+    Point p;
+    p.fps = (now.frames - from.frames) / seconds;
+    p.down = bits(from, &Traffic::received) / 8192.0 / seconds;
+    p.up = bits(from, &Traffic::sent) / 8192.0 / seconds;
+    p.ping = now.traffic.ping;
+    return p;
+}
+
+std::string graphs()
+{
+    std::string line[4];
+    for (unsigned n = std::min(PointCount, Length), i = PointCount - n; i != PointCount; ++i)
+    {
+        const Point &p = Points[i % Length];
+        const double values[4] = {p.fps, (double)p.ping, p.down, p.up};
+        for (int k = 0; k < 4; ++k)
+        {
+            char text[24];
+            snprintf(text, sizeof(text), "%s%.*f", line[k].empty() ? "" : ",", k < 2 ? 0 : 1, values[k]);
+            line[k] += text;
+        }
+    }
+    return "[[" + line[0] + "],[" + line[1] + "],[" + line[2] + "],[" + line[3] + "]]";
+}
+
 void send()
 {
-    const Reading &now = before(0), &second = before(Second), &oldest = before(LossOver);
-    const double seconds = std::max<uint32_t>(now.time - second.time, 1) / 1000.0;
-    const auto kilobytes = [&](uint32_t Traffic::*counter) { return bits(second, counter) / 8192.0 / seconds; };
+    const Reading &oldest = before(LossOver);
+    const Point second = since(before(Second));
     const uint32_t sent = bits(oldest, &Traffic::sent);
     const double loss = sent ? std::min(100.0, 100.0 * bits(oldest, &Traffic::resent) / sent) : 0.0;
     int models = 0;
@@ -57,12 +95,12 @@ void send()
     char json[320];
     snprintf(json, sizeof(json),
              "{\"fps\":%d,\"ping\":%d,\"loss\":%.1f,\"down\":%.1f,\"up\":%.1f,\"near\":%d,\"veh\":%d,\"vmod\":%d,\"obj\":%u,\"lag\":%d,\"rate\":%u,"
-             "\"car\":%d,\"st\":%u,\"sm\":%u,\"mem\":%u}",
-             (int)((now.frames - second.frames) / seconds + 0.5), now.traffic.ping, loss, kilobytes(&Traffic::received), kilobytes(&Traffic::sent),
-             remote_streamed_count(), vehicles, models, (unsigned)objects_count(), (int)settings().lag_compensation,
-             (unsigned)(driving ? vehicles_local_send_rate() : local_player_send_rate()), driving, (unsigned)memory.models, (unsigned)memory.models_limit,
-             (unsigned)memory.game);
-    mc_ui_send("stats", json);
+             "\"car\":%d,\"st\":%u,\"sm\":%u,\"mem\":%u,\"h\":",
+             (int)(second.fps + 0.5), second.ping, loss, second.down, second.up, remote_streamed_count(), vehicles, models,
+             (unsigned)objects_count(), (int)settings().lag_compensation,
+             (unsigned)(driving ? vehicles_local_send_rate() : local_player_send_rate()), driving, (unsigned)memory.models,
+             (unsigned)memory.models_limit, (unsigned)memory.game);
+    mc_ui_send("stats", (json + graphs() + "}").c_str());
 }
 }  // namespace
 
@@ -74,10 +112,12 @@ void net_stats_show(bool on)
     if (!on)
         mc_ui_send("stats", "null");
     else if (Count)
-    {
-        network_ping();
         send();
-    }
+}
+
+void net_stats_keep_ping(bool on)
+{
+    KeepPing = on;
 }
 
 void net_stats_process()
@@ -94,9 +134,11 @@ void net_stats_process()
         for (Reading &old : Readings)  // sambungan lain: kaunter RakNet bermula dari kosong
             old.traffic = r.traffic;
     Readings[Count++ % Kept] = r;
-    if (!Shown)
-        return;
-    network_ping();
-    send();
+    if (Count > 1)
+        Points[PointCount++ % Length] = since(before(1));
+    if (KeepPing && Count % Second == 0)
+        network_ping();
+    if (Shown)
+        send();
 }
 }  // namespace mcsamp

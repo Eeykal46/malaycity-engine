@@ -2,7 +2,7 @@
 
 ## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 17:00)
 
-**PC (F6): P1 + P2 + P3 SIAP. P4: siap kecuali rupa F5 dan tab Voice launcher (ganti F11) = tunggu dia pilih demo.** (atau "mula C1" = CEF kalau dia sebut).
+**PC (F6): P1 + P2 + P3 + P4 SIAP. Sekarang P5** (atau "mula C1" = CEF kalau dia sebut).
 - P1 (30 Dis malam) = `malaycity.exe` buka GTA di Windows 11 sebenar dari source yang sama. P2 (31 Dis) = kawalan macam GTA PC, server nampak setiap kekunci selagi ditahan.
 - **P3 (31 Dis 08:06 "sambung" sampai 11:55) = launcher + semua UI dalam game:** `malaycity.exe` buka launcher (halaman yang sama dengan telefon), muat turun sendiri, tetapan, bilangan pemain, PLAY; dalam game
   skrin loading, pilih kelas, chat, senarai pemain, dialog, notifikasi. Dia pilih susun atur 1 KLASIK SA-MP + tab GRAPHICS + CONTROLS (09:15), radar A = atas kiri macam Android, chat di kanannya (09:50 "A").
@@ -15,14 +15,13 @@
   platform), TextDraw + pilih / edit objek dengan tetikus (SPACE = kamera), klik kanan di peta menu jeda, voice tahan kekunci yang skrip daftar, ALT+TAB melepaskan semua, X memberitahu server. Kod: `source/samp/core/hotkeys.cpp`,
   `platform/pc/cpp/mc_pc_ui.cpp` + `mc_pc_picture.cpp` (game memegang papan kekunci), `source/ui/mcui/pc.js` (panel terbuka). Senarai kekunci: `source/controls/README.md`.
 - **F1 siap (31 Dis 17:00, lulus di Windows Server 2022 dan 2025, run 52936555167):** senarai kekunci dalam kotak dialog sedia ada ("SA-MP Keys"), halaman sahaja, server tak diberitahu. Baris kekunci bercakap keluar bila server mendaftarkannya. Kod `source/ui/mcui/pc.js` `help()`.
-- **Dua lagi tunggu dia pilih rupa. Demo dihantar 31 Dis ~16:40** (`python3 -B tools/demo/demo_pc_stats.py <folder gambar game> <folder keluar>`). Kata dia 16:28: "f1 ok , f11 buat lain aku nak letak di setting luar kat launcher ,
-  f5 cuba bagi demo lain sytle lain".
-  - **F5 (ditahan) = statistik:** gaya **3** jalur atas, **4** meter macam motor, **5** graf hidup, **6** papan tengah (1 dan 2 demo lama tak dipilih). Nombornya **dah siap** dalam teras: `source/samp/core/net_stats.cpp`, mcui "stats" dua kali sesaat
-    selagi `mc_samp_key("f5", 1)`, HUD hilang (diuji `hotkeys_check`). Yang tinggal: kotaknya dalam `pc.js` / `pc.css` (CSS dari demo), kekunci F5 dalam `samp_key()` `mc_pc_ui.cpp` + `FKEYS` `pc.js`, sorok chat, baris F5 dalam `help()`.
-  - **F11 tiada dalam game: tab Voice dalam Settings launcher**, susunan **A** (satu senarai) atau **B** (dua kad). Belakangnya **dah siap**: `sa-mp.cfg` `voicechat` / `voicevolume` / `micvolume` (`client_settings.h`, semua platform, diuji dengan server
-    voice sebenar: Voice_O), nama mikrofon dalam `malaycity.ini`, `MCNative.microphones()` -> `MCL.on('microphones', [nama])`, `MCNative.micTest(true | false)` -> `MCL.on('micTest', {state: listen | play | off | failed, level: 0..100})`
-    (`platform/pc/launcher/microphone_test.h`). Yang tinggal: tabnya dalam `page.js`, ujian klik dalam `launcher_check.py` (bunyi dari fail: `SDL_AUDIODRIVER=disk`, sebahagian SDL, tiada apa-apa dipasang).
-  - Telefon patut dapat tab yang sama tanpa senarai mikrofon (suis Voice Chat, dua volume): dicadangkan kepada dia, tunggu jawapan.
+- **F5 + tab Voice siap (dia pilih 31 Dis 18:20: gambar "5 = GRAF HIDUP" + "graf hidup tu aku nak duk kiri", gambar "A = SATU SENARAI"):**
+  - **F5 ditahan = graf 60 saat** (FPS, ping, turun / naik) + 8 angka, kiri di tempat radar, di bawah notis; chat, kill feed dan HUD hilang selagi ditahan. Nombor: `source/samp/core/net_stats.cpp` (mcui "stats"), kotak: `pc.js` `statistics()`, `pc.css` `#net`.
+    Ping ditanya sekali sesaat di PC sahaja (halaman PC hantar "hotkey graph 1"), supaya grafnya sudah penuh sebaik F5 ditekan.
+  - **Launcher > Settings > Voice:** suis Voice Chat, senarai mikrofon (dikemas kini bila dicucuk / dicabut), Microphone Volume 0 - 200 %, TEST (rakam 4 saat, main balik), Voices Volume. Kod: `platform/shared/launcher/voice_settings.js` + `setting_rows.js`
+    (slider dan baris sendiri, dipakai P5 juga), `platform/pc/launcher/microphone_test.cpp`. Simpan: `sa-mp.cfg` `voicechat` / `voicevolume` / `micvolume`, `malaycity.ini` `microphone`.
+  - **Telefon: tab yang sama tanpa senarai mikrofon = belum dijawab** (ditanya 31 Dis 17:22, dia jawab dua yang lain sahaja). Jangan bina dulu. Kalau "ya": teras dah siap; tinggal `TABS` "v" = `mcVoiceTab()` + kunci `voice`, `micVolume`, `voicesVolume` dalam
+    `MCBridge.swift` dan `LauncherActivity.java` (tulis ke `sa-mp.cfg` macam `sampFps`).
 - **Dibuktikan di Windows 11 sebenar** (run 52926951974 bahagian `pcway`, 55 lulus; sebelum tu 52923145001 bahagian `samp`: semua kekunci kawalan, siren polis pun). Enam yang gagal dalam run akhir tu: tiga dari satu bug betul (ketukan anak
   panah hilang bila satu frame lambat, dibaiki `535b769`, diuji dalam `hotkeys_check`), tiga salah ujian. Belum diulang dengan game penuh: ulang `pcway` **sekali**, bersama F1 dan F5.
 - **Lepas tu terus P5.** Semua UI P5 dah dalam gambar yang dia terima 31 Dis 09:15 (tab GRAPHICS: FPS Limit 120, Anti-Aliasing, Draw Distance; tab CONTROLS: Mouse Sensitivity, Fly With Mouse, Steer With Mouse, 15 kekunci), jadi tak perlu
@@ -415,7 +414,7 @@ berkenaan, sama tepat di iOS, Android 32 dan Android 64. Beza cuma ujian: Androi
 | M1-M5 sistem MALAYCITY (`docs/SENARAI_SAMP.md`) | belum | belum | belum |
 
 **PC sejak 30 Dis (P1):** "belum build" dalam jadual ni tak betul lagi. Semua kod teras, jambatan dan pintu SA-MP dibina dan jalan di Windows (masuk server open.mp, pilih kelas, voice
-SampVoice Plus bermula). 31 Dis: kekunci + tetikus kawalan (P2), launcher + semua UI (P3). kekunci SA-MP, menu server / TextDraw / edit objek dengan tetikus dan kekunci, voice dengan kekunci, F1 (P4). Yang belum: F5 dan tab Voice launcher (tunggu dia pilih rupa).
+SampVoice Plus bermula). 31 Dis: kekunci + tetikus kawalan (P2), launcher + semua UI (P3). kekunci SA-MP, menu server / TextDraw / edit objek dengan tetikus dan kekunci, voice dengan kekunci, F1, F5, tab Voice launcher (P4).
 | Fungsi baru 30 Dis | iOS | Android 32 / 64 | PC |
 |---|---|---|---|
 | Log: tempat pemain setiap 5 saat bila bergerak, SA-MP ON dan OFF | siap | siap | siap |
@@ -428,8 +427,8 @@ SampVoice Plus bermula). 31 Dis: kekunci + tetikus kawalan (P2), launcher + semu
 | Dialog: tab dan ruang berganda macam PC (J57) | siap | siap | siap |
 | Menu server dengan gamepad (J58) | siap | siap | siap (papan kekunci juga) |
 | Radar dan wang kekal semasa pemain dibekukan (J59) | siap | siap | siap |
-| Kekunci F4, F7 - F10, gambar skrin, kekunci voice, pilih kelas dengan anak panah (P4) | tak berkenaan (`/f4`, butang) | tak berkenaan | siap, F1 pun; F5 tunggu rupa |
-| Voice Chat ON / OFF, volume suara, volume mikrofon (`sa-mp.cfg`, `source/samp/core/client_settings.h`) | teras siap, tab launcher belum | teras siap, tab launcher belum | teras + jambatan launcher siap, tab tunggu rupa (A / B) |
+| Kekunci F4, F7 - F10, gambar skrin, kekunci voice, pilih kelas dengan anak panah (P4) | tak berkenaan (`/f4`, butang) | tak berkenaan | siap, F1 dan F5 pun |
+| Voice Chat ON / OFF, volume suara, volume mikrofon (`sa-mp.cfg`, `source/samp/core/client_settings.h`) | teras siap, tab launcher belum | teras siap, tab launcher belum | siap (tab Voice) |
 | Ketikan pada nama dalam senarai pemain tak hilang bila senarai dikemas kini (J43) | siap | siap | siap |
 | Tepi panel tak bergerak bila telefon / Windows ditetapkan "kurang gerakan" | siap | siap | siap |
 | Tetapan gambar asal tertinggi (resolusi penuh) | tidak: 960 piksel lebar, tunggu keputusan dia (`docs/PELAN_FASA.md` "Masa depan") | sama | siap |

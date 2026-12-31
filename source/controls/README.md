@@ -55,6 +55,7 @@ Tingkah laku asal: `docs/KAJIAN_R5.md` "Kekunci dan skrin PC yang tepat".
 | TAB | senarai pemain; klik dua kali pada nama = `OnPlayerClickPlayer` |
 | PAGE UP / PAGE DOWN | tatal chat, kotak tertutup pun |
 | F4 | pilih kelas selepas mati |
+| F5 (tahan) | graf FPS, ping dan kelajuan 60 saat yang lepas, dengan angka lain; HUD dan chat hilang |
 | F7 | chat biasa, tanpa garis tepi, tersembunyi (dengan HUD GTA) |
 | F8 | gambar skrin `data/SAMP/screens/sa-mp-000.png` ... 999 |
 | F9 | kill feed hidup / mati |
@@ -79,7 +80,7 @@ Gamepad (semua platform): susunan butang GTA mudah alih kekal. Tambahan untuk SA
 
 ## Belum (fasa lain)
 
-P4: F5 (statistik) = tunggu dia pilih rupa (`tools/demo/demo_pc_stats.py`). F11 tak dipakai: mikrofon dipilih dalam launcher. P5: tukar kekunci, kelajuan tetikus, suis "terbang dengan tetikus" dan
+F11 tak dipakai: mikrofon dipilih dalam launcher. P5: tukar kekunci, kelajuan tetikus, suis "terbang dengan tetikus" dan
 "stereng dengan tetikus", radar + HUD cara PC.
 
 ## Uji

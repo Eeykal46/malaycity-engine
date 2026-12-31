@@ -472,12 +472,13 @@ void Launcher::refresh_settings()
 std::string Launcher::page_script() const
 {
     const std::string folder = std::string(mc_pc_assets_folder()) + "shared/";
-    std::string page, hide, samp;
-    if (!read_text(folder + "page.js", page) || !read_text(folder + "hide_settings.js", hide) || !read_text(folder + "samp_settings.js", samp))
+    std::string page, rows, voice, hide, samp;
+    if (!read_text(folder + "page.js", page) || !read_text(folder + "setting_rows.js", rows) || !read_text(folder + "voice_settings.js", voice) ||
+        !read_text(folder + "hide_settings.js", hide) || !read_text(folder + "samp_settings.js", samp))
         mc_log("launcher: a script is missing in %s", folder.c_str());
     const bool music = folder_has(mc_pc_assets_folder(), "launcher/media/music.mp3");
-    return "window.MCPC=" + settings_json() + ";\n" + page + "\ndocument.addEventListener('DOMContentLoaded',function(){\nmcPcTabs();\n" + hide +
-           "\nmcHideSettings([]," + yes(!music) + ");\n" + samp + "\n});\n";
+    return "window.MCPC=" + settings_json() + ";\n" + page + "\ndocument.addEventListener('DOMContentLoaded',function(){\n" + rows + voice +
+           "\nmcPcTabs();\n" + hide + "\nmcHideSettings([]," + yes(!music) + ");\n" + samp + "\n});\n";
 }
 
 std::string Launcher::settings_json() const

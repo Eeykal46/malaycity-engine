@@ -65,8 +65,8 @@ void mc_ui_receive(const char *ev, const char *args);
 // Bluetooth / PC masa tu milik panel, bukan game. Dari mana-mana thread.
 int mc_samp_panel_open(void);
 
-// Papan kekunci PC, semasa game memegangnya (panel terbuka: mcui sendiri hantar "hotkey"). name: "f4", "f7", "f9", "f10", "left",
-// "right", "shift". 1 = pilih kelas sedang memakainya, jangan beri kepada game. Thread game.
+// Papan kekunci PC, semasa game memegangnya (panel terbuka: mcui sendiri hantar "hotkey"). name: "f4", "f5", "f7", "f9", "f10",
+// "left", "right", "shift". 1 = pilih kelas sedang memakainya, jangan beri kepada game. Thread game.
 int mc_samp_key(const char *name, int down);
 // Setiap kekunci lain: code = kod kekunci maya Windows (0x42 = B), nombor yang skrip server beri kepada SvAddKey. Yang server tak
 // daftar diabaikan. Thread game.

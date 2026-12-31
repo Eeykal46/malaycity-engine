@@ -4,6 +4,7 @@
 #
 #   python3 -I tools/layout_check/states.py <fail states.json>
 import json
+import math
 import pathlib
 import sys
 
@@ -84,6 +85,12 @@ NOTE = [["note_srv", json.dumps({"k": "info", "t": "Now playing: The Very Long O
 VOICE = [["spk", [[1003, "WWWW_Ahmad_Zaki_Harimau1", "Police radio channel 12 (San Fierro)", "3355FF"], [7, "Siti", "Near", "FF0000"],
                   [9, "Budi", "Near", "FF0000"]]]]
 
+# F5 di PC (graf 60 saat: FPS, ping, turun, naik)
+NETWORK = {"fps": 60, "ping": 38, "loss": 0.0, "down": 18.4, "up": 6.1, "near": 14, "veh": 87, "vmod": 41, "obj": 612, "lag": 1, "rate": 30, "car": 0,
+           "st": 214, "sm": 512, "mem": 912,
+           "h": [[60 - (i % 17 == 5) * (8 + i % 11) for i in range(120)], [{42: 58, 43: 96, 44: 84, 45: 47}.get(i, 36 + i * 7 % 5) for i in range(120)],
+                 [round(15 + i * 13 % 7 + 5 * math.sin(i / 14), 1) for i in range(120)], [round(5 + i * 5 % 3 * .7, 1) for i in range(120)]]}
+
 # nama -> (acara, skrip selepas acara atau "")
 STATES = {
     "loading": ([["ld", {"p": 0.62, "samp": 1}]], ""),
@@ -106,6 +113,11 @@ STATES = {
     "typing": (PLAY + [["chat", 0], ["kbh", 0.52]], ""),
     "object_editor": (PLAY + [["oe", {"m": 1, "a": 1}], ["oev", "ROTATE Z|-179.9\u00b0"]], ""),
     "chat_20_lines": (CONNECTED + chat() + chat() + [["chat_opts", {"ts": 1, "fs": 5, "ps": 20, "fw": 700, "ff": ""}], ["kp", 1]] + KILLS + TALK, ""),
+}
+
+STATES_PC = {  # F1 dan F5: PC sahaja
+    "pc_keys": (PLAY, "MC.recv('tk', {v: 1, x: 0, k: 66}); MC.key('help')"),
+    "pc_graphs": (PLAY + NOTE + [["stats", NETWORK]], ""),
 }
 
 if __name__ == "__main__":

@@ -496,15 +496,23 @@ def samp_keys():
         check(got == '["bz"]' and not p.answer(r"VOICE KEY . down", 0.3, at), f"{pc}: B and Z are letters while typing", str(got))
         time.sleep(0.6)
 
-        # F7 sampai kepada game dari dua tempat
+        # F7 dan F5 sampai kepada game dari dua tempat
         at = len(p.lines)
         tap("f7")
         check(p.answer(r"SA-MP KEY f7 down", 2, at), f"{pc}: F7 while playing")
+        key("f5", True)
+        check(p.answer(r"SA-MP KEY f5 down", 2, at) and not p.answer(r"SA-MP KEY f5 up", 0.3, at), f"{pc}: F5 held while playing")
+        key("f5", False)
+        check(p.answer(r"SA-MP KEY f5 up", 2, at), f"{pc}: F5 let go")
         tap("t")
         time.sleep(1)
         at = len(p.lines)
         tap("f7")
         check(p.answer(r'FROM PAGE hotkey \["f7",1\]', 2, at), f"{pc}: F7 while typing")
+        key("f5", True)
+        check(p.answer(r'FROM PAGE hotkey \["f5",1\]', 2, at) and not p.answer(r'FROM PAGE hotkey \["f5",0\]', 0.3, at), f"{pc}: F5 held while typing")
+        key("f5", False)
+        check(p.answer(r'FROM PAGE hotkey \["f5",0\]', 2, at) and not p.answer(r"FROM PAGE ready", 1, at), f"{pc}: F5 let go, and the page was not loaded again")
 
         tap("esc")
         time.sleep(0.8)

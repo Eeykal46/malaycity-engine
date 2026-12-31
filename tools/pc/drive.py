@@ -828,6 +828,16 @@ def pc_way(data):
     after = game.picture("94_f10_let_go")
     for what, part in (("radar", radar), ("chat", chat)):
         check(difference(clean, after, part) > 4, f"F10 held: no {what}", f"{difference(clean, after, part):.1f}")
+    key("f5", True)
+    time.sleep(2.2)
+    graphs = game.picture("94_f5_held", 900)
+    key("f5", False)
+    time.sleep(1)
+    after = game.picture("94_f5_let_go")
+    box, lines = (0.03, 0.09, 0.26, 0.55), (0.3, 0.08, 0.6, 0.27)  # kotak graf; chat di sebelah kanannya
+    check(difference(graphs, after, box) > 15, "F5 held: the graphs on the left", f"{difference(graphs, after, box):.1f}")
+    check(difference(clean, graphs, lines) < difference(clean, after, lines) / 2, "no chat behind them, and it comes back",
+          f"{difference(clean, graphs, lines):.1f} {difference(clean, after, lines):.1f}")
     press("f1")
     time.sleep(1)
     keys = game.picture("94_f1", 900)

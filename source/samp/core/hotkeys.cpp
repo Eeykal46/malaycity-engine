@@ -103,6 +103,8 @@ bool hotkey(const char *name, bool down)
         net_stats_show(down);
         show();
     }
+    else if (!strcmp(name, "graph"))
+        net_stats_keep_ping(down);
     else if (!strcmp(name, "list"))
     {
         PlayerList = down;

@@ -214,6 +214,7 @@ const char *samp_key(int scancode)
     switch (scancode)
     {
     case SDL_SCANCODE_F4: return SDL_GetModState() & KMOD_ALT ? nullptr : "f4";
+    case SDL_SCANCODE_F5: return "f5";
     case SDL_SCANCODE_F7: return "f7";
     case SDL_SCANCODE_F9: return "f9";
     case SDL_SCANCODE_F10: return "f10";

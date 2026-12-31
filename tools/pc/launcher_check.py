@@ -9,6 +9,7 @@ sampai tetingkap game dan halaman UI dalamnya terbuka. Halaman yang sama dalam C
 import configparser
 import ctypes
 import json
+import math
 import os
 import pathlib
 import re
@@ -29,7 +30,8 @@ INI = APP / "malaycity.ini"
 LOCAL = pathlib.Path(os.environ["LOCALAPPDATA"]) / "MALAYCITY"
 # tempat pada halaman 1280 x 720 (source/ui/launcher, diukur dalam Chrome)
 PLAY, NAME, SETTINGS, MINIMIZE, CLOSE, BAR = drive.Launcher.PLAY, (1077, 561), (1150, 29), (1196, 29), (1242, 29), (420, 27)
-TAB_SAMP, TAB_GRAPHICS, BACK, ADDRESS = (113, 85), (113, 128), (113, 689), (1129, 96)
+TAB_SAMP, TAB_GRAPHICS, TAB_VOICE, BACK, ADDRESS = (113, 85), (113, 128), (113, 171), (113, 689), (1129, 96)
+VOICE_SWITCH, SECOND_MICROPHONE, MICROPHONE_LOUD, TEST = (1221, 96), (995, 198), (1180, 257), (1198, 310)
 IN_WINDOW, FPS_30, CLOSE_APP = (1211, 96), (1189, 203), (785, 393)  # skrin mesin GitHub 64 Hz: FPS 30 dan 60 sahaja
 CONTENT = {"hero": {"label": "TEST HOSTING", "title": "YOUR CITY.", "title2": "YOUR STORY.", "text": "This text comes from the fake hosting server."},
            "social": [{"name": "discord", "url": "https://example.com"}], "update": [{"title": "News one", "title2": "", "text": "From launcher.json", "date": "31 DEC"}],
@@ -144,6 +146,12 @@ def first_time(hosting, server, data):
     config = data / "SAMP/sa-mp.cfg"
     check(wait(lambda: config.exists() and re.search(r"fpslimit=30\b", config.read_text()), 5, 0.2), "FPS Limit 30 goes to sa-mp.cfg")
     picture(launcher, "5_settings_graphics")
+    launcher.press_at(TAB_VOICE)
+    time.sleep(2)
+    launcher.press_at(TEST)
+    check(launcher.line("microphone: could not be opened", 10), "a PC without a microphone: TEST says so")
+    time.sleep(0.7)
+    picture(launcher, "5_settings_no_microphone")
     asked = server.asked
     launcher.press_at(BACK)
     check(launcher.home(10), "BACK to the first page")
@@ -181,6 +189,54 @@ def first_time(hosting, server, data):
     launcher.stop()
     check("page error" not in log and "is not known" not in log, "no errors in the page", str(re.findall(r".*page error.*|.*is not known.*", log)[:5]))
     launcher.show_log("first start")  # hujungnya crash sebaik halaman siap: GTA tak tahan data yang tiada (models/coll/peds.col)
+
+
+def voice_tab(hosting, data):
+    """Mesin GitHub tiada kad bunyi: mikrofon dan pembesar suara = fail (SDL_AUDIODRIVER=disk, pemacu ujian SDL sendiri)."""
+    came, went = data.parent / "microphone.raw", data.parent / "speaker.raw"
+    tone = [round(8231 * math.sin(i * 440 * 2 * math.pi / 48000)) for i in range(48000 * 5)]
+    came.write_bytes(struct.pack(f"<{len(tone)}h", *tone))
+    os.environ.update(SDL_AUDIODRIVER="disk", SDL_DISKAUDIOFILEIN=str(came), SDL_DISKAUDIOFILE=str(went))
+    config = data / "SAMP/sa-mp.cfg"
+    launcher = Launcher("--manifest", hosting.url, "--data", str(data), data=data)
+    check(launcher.home(60), "the launcher opens again")
+    launcher.focus()
+    time.sleep(1.5)
+    launcher.press_at(SETTINGS)
+    time.sleep(1.2)
+    launcher.press_at(TAB_VOICE)
+    time.sleep(2)
+    picture(launcher, "8_voice")
+    launcher.press_at(SECOND_MICROPHONE)
+    check(wait(lambda: ini("microphone") == "System audio capture device", 5, 0.2), "a microphone is chosen and kept in malaycity.ini", str(ini("microphone")))
+    launcher.press_at(TEST)
+    check(launcher.line("microphone: open, disk, System audio capture device", 5), "TEST listens to the chosen one")
+    time.sleep(1.5)
+    picture(launcher, "8_voice_speak")
+    loud, quiet = launcher.red(840, 303, 1050, 317), launcher.red(1080, 303, 1136, 317)
+    check(loud > 0.4 and quiet < 0.1, "the bar shows how loud it is (a quarter of the most = 18 of 24)", f"{loud:.2f} {quiet:.2f}")
+    check(launcher.line(r"microphone: closed, 4\.[0-2] s recorded, loudest 25%", 8), "for 4 seconds")
+    time.sleep(6)
+    heard = went.read_bytes() if went.exists() else b""
+    peak = max(map(abs, struct.unpack(f"<{len(heard) // 2}h", heard)), default=0)
+    check(len(heard) > 96000 * 3.9 and abs(peak - 8231) < 50, "then it is played back as it was", f"{len(heard) / 96000:.1f} s, peak {peak}")
+    launcher.press_at(MICROPHONE_LOUD)
+    check(wait(lambda: re.search(r"micvolume=(19\d|200)\b", config.read_text()), 5, 0.2), "Microphone Volume goes to sa-mp.cfg", config.read_text()[-200:])
+    launcher.press_at(VOICE_SWITCH)
+    check(wait(lambda: re.search(r"voicechat=0\b", config.read_text()), 5, 0.2), "Voice Chat off too")
+    time.sleep(0.5)
+    picture(launcher, "8_voice_off")
+    launcher.press_at(VOICE_SWITCH)
+    check(wait(lambda: re.search(r"voicechat=1\b", config.read_text()), 5, 0.2), "and on again")
+    launcher.press_at(TEST)
+    launcher.line("microphone: open", 5, launcher.log().rfind("microphone: closed"))
+    launcher.press_at(BACK)
+    check(launcher.home(10) and launcher.line("microphone: closed, [0-3]", 5, launcher.log().rfind("microphone: open")), "BACK during a test closes the microphone")
+    check("page error" not in launcher.log(), "no errors in the page")
+    launcher.show_log("voice")
+    launcher.stop()
+    for name in ("SDL_AUDIODRIVER", "SDL_DISKAUDIOFILEIN", "SDL_DISKAUDIOFILE"):
+        del os.environ[name]
 
 
 def without_internet(hosting, data):
@@ -244,7 +300,7 @@ def main():
     hosting.pages = {"launcher.json": json.dumps(CONTENT).encode()}
     data = pathlib.Path(tempfile.mkdtemp(prefix="mc_launcher_")) / "game data"
     data.mkdir()
-    for part in (lambda: first_time(hosting, server, data), lambda: without_internet(hosting, data), lambda: without_webview(hosting, data), lambda: secrets(data)):
+    for part in (lambda: first_time(hosting, server, data), lambda: voice_tab(hosting, data), lambda: without_internet(hosting, data), lambda: without_webview(hosting, data), lambda: secrets(data)):
         try:
             part()
         except Exception as e:  # noqa: BLE001  bahagian seterusnya tetap diuji

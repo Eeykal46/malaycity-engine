@@ -19,8 +19,8 @@ var native = window.MCNative = {
 ['setNick', 'play', 'openUrl', 'copyText', 'pickFolder', 'micTest'].forEach(function (fn) { native[fn] = function (v) { post(fn, [text(v)]); }; });
 window.__mcSetCache = function (settings) { cache = settings || {}; };
 
-// Dipanggil selepas skrip index.html, sebelum platform/shared/launcher/samp_settings.js (tab SA-MP). Tab pilihan user 31 Dis 2026
-// (tools/demo/demo_pc.py): baris keluar bila fungsinya dah ada; Anti-Aliasing, Draw Distance dan tab Controls datang dengan fasa P5
+// Dipanggil selepas skrip index.html, setting_rows.js dan voice_settings.js, sebelum samp_settings.js (tab SA-MP). Tab pilihan user 31 Dis
+// 2026 (tools/demo/demo_pc.py, demo_pc_stats.py): baris keluar bila fungsinya dah ada; Anti-Aliasing, Draw Distance dan tab Controls datang dengan fasa P5
 window.mcPcTabs = function () {
   var old = {};
   TABS_PC.forEach(function (t) { old[t.id] = t; });
@@ -31,7 +31,7 @@ window.mcPcTabs = function () {
       {k: 'resolution', n: 'Resolution', d: 'Size of the game window.', t: 'seg', v: cache.resolutions || ['1280x720'],
        show: function () { return S.settings.display === 'Window'; }},
       {k: 'sampFps', n: 'FPS Limit', d: '90 only when the monitor can show it.', t: 'seg', v: [30, 60]}]},
-    old.l, old.f];
+    mcVoiceTab(), old.l, old.f];
 };
 
 // WebView2 yang baru menyeret tetingkap sendiri (CSS app-region), dan acara ni tak sampai ke sini; yang lama perlu dibantu
@@ -42,7 +42,7 @@ document.addEventListener('pointerdown', function (e) {
 document.addEventListener('keydown', function (e) {  // ESC = butang Back telefon
   if (e.key !== 'Escape' || e.repeat) return;
   var on = document.activeElement;
-  if (on && on.tagName === 'INPUT') on.blur();
+  if (on && on.tagName === 'INPUT' && on.type !== 'range') on.blur();
   else if (window.MCL) MCL.on('back');
 });
 document.addEventListener('dragstart', function (e) { e.preventDefault(); });

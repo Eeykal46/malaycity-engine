@@ -103,9 +103,67 @@ MC.recv = function (ev, d) {
   else if (ev === 'kf_on') look.toggle('kf0', !d);     // F9
   else if (ev === 'clean') look.toggle('clean', !!d);  // F10 ditahan
   else if (ev === 'tk') voiceKey = d.v ? d.k : 0;
+  else if (ev === 'stats') statistics(d);              // F5 ditahan
   needPointer();
   if (ev === 'players') document.querySelector('#sb .gat').textContent = P.clean(S.srv) || 'Players';
 };
+
+/* ---------- F5 ditahan: graf 60 saat yang lepas, kiri atas (pilihan user 31 Dis 2026). Nombor: source/samp/core/net_stats.cpp ---------- */
+var POINTS = 120, GRAPH_W = 320, GRAPH_H = 62;
+var net = null;   // kotaknya: {el, set(nama, teks)}, dibuat kali pertama F5 ditekan
+function lineOf(values, top, fill) {   // nilai -1 = belum diukur: garis terputus di situ. Yang terbaru di tepi kanan
+  var parts = [[]];
+  values.forEach(function (v, i) {
+    if (v < 0) { if (parts[parts.length - 1].length) parts.push([]); return; }
+    parts[parts.length - 1].push(((POINTS - values.length + i) * GRAPH_W / (POINTS - 1)).toFixed(1) + ' ' + (GRAPH_H - 4 - (GRAPH_H - 10) * Math.min(1, v / top)).toFixed(1));
+  });
+  return parts.filter(function (p) { return p.length; }).map(function (p) {
+    var line = p.join('L');
+    return fill ? 'M' + parseFloat(p[0]) + ' ' + GRAPH_H + 'L' + line + 'L' + parseFloat(p[p.length - 1]) + ' ' + GRAPH_H + 'Z' : 'M' + line;
+  }).join('');
+}
+function netBox() {
+  var graph = function (key, name, unit) {
+    return '<div class="g"><div class="t"><small>' + name + '</small><b><span data-v="' + key + '"></span><i>' + unit + '</i></b></div>' +
+      '<svg viewBox="0 0 ' + GRAPH_W + ' ' + GRAPH_H + '"><path class="grid" d="M0 15.5H320M0 31.5H320M0 46.5H320"/><path class="area" data-p="' + key + 'Area"/><path data-p="' + key +
+      '"/><path class="two" data-p="' + key + 'Two"/></svg></div>';
+  };
+  var rows = [['loss', 'Loss'], ['near', 'Players'], ['veh', 'Vehicles'], ['obj', 'Objects'], ['lag', 'Lag comp'], ['rate', 'Send'], ['st', 'Stream'], ['mem', 'Game']];
+  var el = document.createElement('div'), at = {};
+  el.id = 'net';
+  el.innerHTML = '<div class="h"><b>NETWORK</b><small>LAST 60 S</small></div>' + graph('fps', 'FPS', '') + graph('ping', 'PING', 'ms') + graph('speed', 'DOWN / UP', 'KB/s') +
+    '<div class="l">' + rows.map(function (r) { return '<div><span>' + r[1] + '</span><em data-v="' + r[0] + '"></em></div>'; }).join('') + '</div>';
+  el.querySelectorAll('[data-v],[data-p]').forEach(function (e) { at[e.dataset.v || 'path_' + e.dataset.p] = e; });
+  document.body.appendChild(el);
+  return {
+    text: function (name, value) { at[name].textContent = value; },
+    draw: function (name, values, least, second) {
+      var top = Math.max.apply(null, [least].concat(values, second || [])) * 1.08;
+      at['path_' + name + 'Area'].setAttribute('d', lineOf(values, top, true));
+      at['path_' + name].setAttribute('d', lineOf(values, top));
+      if (second) at['path_' + name + 'Two'].setAttribute('d', lineOf(second, top));
+    }
+  };
+}
+function statistics(d) {
+  look.toggle('net', !!d);
+  if (!d) return;
+  net = net || netBox();
+  net.text('fps', d.fps);
+  net.text('ping', d.ping < 0 ? '-' : d.ping);
+  net.text('speed', d.down.toFixed(1) + ' / ' + d.up.toFixed(1));
+  net.draw('fps', d.h[0], 60);
+  net.draw('ping', d.h[1], 100);
+  net.draw('speed', d.h[2], 10, d.h[3]);
+  net.text('loss', d.loss.toFixed(1) + ' %');
+  net.text('near', d.near);
+  net.text('veh', d.veh);
+  net.text('obj', d.obj);
+  net.text('lag', d.lag);
+  net.text('rate', d.rate + ' ms');
+  net.text('st', d.st + ' MB');
+  net.text('mem', d.mem + ' MB');
+}
 
 /* ---------- F1: senarai kekunci dalam kotak dialog (pilihan user 31 Dis 2026) ---------- */
 var voiceKey = 0;   // kekunci bercakap yang skrip server daftar (kod Windows), 0 = server tiada voice chat
@@ -123,6 +181,7 @@ function help() {
   if (P.anyModal() && !S.cb) return;
   P.showDlg({tag: 'KEYBOARD', st: 0, t: 'SA-MP Keys', m: '', b1: 'OK', b2: ''});
   var rows = [['T, `, F6', 'Chat'], ['TAB', 'Player list'], ['F1', 'This list'], ['F4', 'Choose another class after the next death'],
+    ['F5', 'Network graphs (hold)'],
     ['F7', 'Chat: normal, no outline, hidden'], ['F8', 'Save a picture'], ['F9', 'Kill feed on or off'], ['F10', 'Hide everything (hold)']];
   if (voiceKey) rows.push([keyName(voiceKey), 'Talk (hold)']);
   rows.push(['PAGE UP / DOWN', 'Older and newer chat lines'], ['G', 'Enter a vehicle as passenger'], ['Y, N, H, 2, ALT', "Keys for the server's own scripts"]);
@@ -151,7 +210,9 @@ function listKey(key) {   // dialog senarai
   return true;
 }
 
-var FKEYS = {F4: 'f4', F7: 'f7', F9: 'f9', F10: 'f10'};
+var FKEYS = {F4: 'f4', F5: 'f5', F7: 'f7', F9: 'f9', F10: 'f10'};
+var held = {};   // F5 dan F10 berkesan selagi ditahan
+function letGo(k) { if (held[k]) { held[k] = false; P.send('hotkey', FKEYS[k], 0); } }
 
 /* Voice chat: skrip server menamakan kekuncinya dengan kod Windows (= keyCode). Bukan semasa menaip. */
 var talking = {};
@@ -160,10 +221,13 @@ function talk(code, on) {
   P.send('vkey', code, on ? 1 : 0);
 }
 addEventListener('keyup', function (e) {
-  if (e.key === 'F10') P.send('hotkey', 'f10', 0);
+  letGo(e.key);
   if (talking[e.keyCode]) talk(e.keyCode, false);
 }, true);
-addEventListener('blur', function () { Object.keys(talking).forEach(function (code) { talk(+code, false); }); });
+addEventListener('blur', function () {
+  Object.keys(talking).forEach(function (code) { talk(+code, false); });
+  Object.keys(held).forEach(letGo);
+});
 
 addEventListener('keydown', function (e) {
   var k = e.key, used = true, focus = document.activeElement;
@@ -171,7 +235,10 @@ addEventListener('keydown', function (e) {
   if (!e.repeat && !(focus && focus.tagName === 'INPUT')) talk(e.keyCode, true);
   if (e.repeat && k.toLowerCase() === opener) used = true;
   else if (k === 'F4' && e.altKey) used = false;   // Windows menutup game
-  else if (FKEYS[k]) { if (!e.repeat) P.send('hotkey', FKEYS[k], 1); }
+  else if (FKEYS[k]) {
+    if (!e.repeat) P.send('hotkey', FKEYS[k], 1);
+    if (k === 'F5' || k === 'F10') held[k] = true;
+  }
   else if (k === 'F8') { if (!e.repeat) P.send('picture'); }
   else if (k === 'F1') { if (!e.repeat) help(); }
   else if (k === 'F6') { if (!e.repeat) { if (S.cb) P.closeChat(); else openKey(k); } }
@@ -195,4 +262,5 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 document.addEventListener('dragstart', function (e) { e.preventDefault(); });
 
 try { window.mcNative.send('ready', '[]'); } catch (e) {}
+P.send('hotkey', 'graph', 1);   // game terus mengukur ping: graf F5 mahu 60 saat yang lepas
 })();

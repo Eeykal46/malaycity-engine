@@ -11,7 +11,7 @@ cuma sediakan bahagian kecil yang memang lain. Peta penuh: `platform/README.md`.
 | `files/` | `mc_files.cpp`: indeks fail data (huruf besar / kecil tak dikira), fail dalam APK |
 | `system/` | `mc_log.c`: `log.txt`, 5 log lama, `crash.txt`. `mc_crash_posix.c`: menangkap crash di iOS + Android (PC: `platform/pc/cpp/mc_pc_crash.c`). Platform sediakan `mc_sys_*` (`include/mc_system.h`) |
 | `ndk/` | header NDK Android yang unit GTA minta (`jni.h`, `android/log.h`, `android/asset_manager.h`) untuk platform yang tiada: iOS dan PC |
-| `launcher/` | `mc_launcher.c`: hasil PLAY dalam memori; `hide_settings.js`, `samp_settings.js`: skrip atas HTML launcher |
+| `launcher/` | `mc_launcher.c`: hasil PLAY dalam memori; `hide_settings.js`, `samp_settings.js`, `setting_rows.js`, `voice_settings.js`: skrip atas HTML launcher |
 | `cache/` | cache muat GTA ikut suis SA-MP |
 | `loading/` | `mc_loading.cpp`: muatan GTA → skrin muat "cip M" (`source/ui/mcui/loading.js`), SA-MP ON dan OFF. Telefon ingat masa setiap tanda GTA (`mc_cache/loading_samp.txt`, `loading_gta.txt`), jadi cahaya ikut masa sebenar, bukan bilangan tanda |
 | `openal/` | bunyi game |
@@ -62,7 +62,8 @@ IDE SA-MP, jadi cache mod OFF salah untuk ON (uji iPhone 9 Dis 16:11: ~1550 DFF 
 
 ## `launcher/`: skrip atas HTML launcher
 
-`source/ui/launcher/index.html` sama untuk semua platform. Native pasang dua skrip ni selepas halaman dimuat, ikut susunan:
+`source/ui/launcher/index.html` sama untuk semua platform. Native pasang dua skrip ni selepas halaman dimuat, ikut susunan (PC: `setting_rows.js` +
+`voice_settings.js` dulu, untuk tab **Voice**; apa yang native perlu ada: kepala fail tu):
 
 1. `hide_settings.js`: `mcHideSettings(["firstPerson", "voice"], noMusic)` sorok tetapan dan butang yang belum berfungsi.
 2. `samp_settings.js`: tab **SA-MP** di depan tetapan: Server Address, SA-MP Client, FPS Limit. Keluar hanya bila native kata enjin ada

@@ -45,13 +45,14 @@ CONTROLS = [("dialog button", "#dl .gabtn"), ("dialog input", "#dl .dinp"), ("sp
             ("chat bar button", "#cb .gasq"), ("chat input", "#cb .cbin"), ("editor button", "#oeB .b .f"), ("TALK button", "#tk")]
 ROUND = ("passenger seat button", "TALK button")
 PANELS = [("dialog", "#dl .panel"), ("player list", "#sb .panel"), ("server menu", "#mn .panel"), ("notice", "#isl"),
-          ("loading chip", "#ld .ldChip"), ("kill row", "#kf .kfp"), ("chat log", "#ch"), ("chat bar", "#cb .cbar"), ("editor bar", "#oeB"), ("editor value", "#oeV")]
+          ("loading chip", "#ld .ldChip"), ("network graphs", "#net"), ("kill row", "#kf .kfp"), ("chat log", "#ch"), ("chat bar", "#cb .cbar"), ("editor bar", "#oeB"), ("editor value", "#oeV")]
 # pasangan yang tak boleh bertindih bila dua-dua nampak
 APART = [("#isl", "#ch .l"), ("#isl", "#kf .kfp"), ("#isl", "#kp .k13"), ("#ch .l", "#kp .k13"), ("#ch .l", "#kf .kfp"), ("#ch .l", "#spw .spb"),
          ("#kf .kfp", "#pb"), ("#kf .kfp", "#mn .panel"), ("#pb", "#ch .l"), ("#pb", "#kp .k13"), ("#pb", "#isl"), ("#pb", "#mn .panel"), ("#mn .panel", "#ch .l"),
          ("#mn .panel", "#isl"), ("#cb .cbar", "#ch .l"), ("#cb .cbar", "#kf .kfp"), ("#oeB", "#ch .l"), ("#oeB", "#kp .k13"), ("#sb .panel", "#isl"), ("#oeV", "#oeB"),
          ("#spw .spb", "#kp .k13"), ("#kf .kfp", "#kp .k13"), ("#kf .kfp", "#kpTip"), ("#pb", "#kpTip"), ("#tk", "#isl"), ("#tk", "#ch .l"),
-         ("#tk", "#kf .kfp"), ("#tk", "#pb"), ("#tk", "#kp .k13"), ("#tk", "#mn .panel"), ("#tk", "#oeB"), ("#tk", "#oeV"), ("#tk", "#spw .spb")]
+         ("#tk", "#kf .kfp"), ("#tk", "#pb"), ("#tk", "#kp .k13"), ("#tk", "#mn .panel"), ("#tk", "#oeB"), ("#tk", "#oeV"), ("#tk", "#spw .spb"),
+         ("#net", "#isl")]
 # /pagesize 20 + tulisan paling besar: pilihan pemain sendiri, log chat boleh lalu di atas baris kill feed (z-index lebih tinggi) dan
 # di bawah butang TALK, dan kill feed yang ditolaknya ke bawah sampai ke butang tu di telefon paling kecil
 ALLOWED = {"chat_20_lines": [("#ch .l", "#kf .kfp"), ("#tk", "#ch .l"), ("#tk", "#kf .kfp")]}
@@ -67,7 +68,7 @@ ALLOWED_GTA = {"near_vehicle": ["SWAP_WEAPONS"], "keys_open": ["VC_SHOOT_ALT", "
 # launcher
 L_CONTROLS = [("top button", "#nav .nb"), ("name box", "#nickPill"), ("PLAY", "#btnPlay"), ("news card", "#cards .card"),
               ("news arrow", ".arrows .nb"), ("social button", "#social .nb"), ("tab", "#tabs .tab"), ("switch", "#setBody .sw"),
-              ("setting button", "#setBody .btn"), ("server address", ".sampaddr"), ("message button", "#modalBtns .btn"), ("retry", "#dlRetry"), ("news row", "#nl .ni"),
+              ("setting button", "#setBody .btn"), ("slider", ".rng input"), ("device", ".devs button"), ("server address", ".sampaddr"), ("message button", "#modalBtns .btn"), ("retry", "#dlRetry"), ("news row", "#nl .ni"),
               ("news filter", "#chips .chip")]
 L_PANELS = [("player panel", ".screen.on .ppanel"), ("download bar", ".screen.on .dlbar"), ("tip", ".screen.on .tipbox"),
             ("news picture", ".screen.on .feat"), ("settings", ".screen.on #setBody"), ("message", "#modal.on .box"), ("notice", "#island"),
@@ -90,7 +91,11 @@ LAUNCHER = {  # keadaan -> skrip (halaman dah siap di skrin utama)
     "download_error": "H.dlerror({message: 'Download failed', detail: 'The connection was lost after 4 tries (texdb/gta3/gta3.pvr.dat).'})",
     "message": "show('sMain'); goMain(); modal(%s)" % ", ".join(json.dumps(x) for x in L_LONG),
 }
-LAUNCHER_PC = {"settings_graphics": "openSettings(); S.settings.display = 'Window'; renderTab('gfx')"}  # selain yang di atas
+LAUNCHER_PC = {  # selain yang di atas
+    "settings_graphics": "openSettings(); S.settings.display = 'Window'; renderTab('gfx')",
+    "settings_voice": "renderTab('v'); MCL.on('microphones', ['Headset (Logitech G435 Gaming Headset)', 'Microphone Array (Intel\u00ae Smart Sound Technology "
+                      "for Digital Microphones)', 'Microphone (Realtek High Definition Audio)', 'Webcam C270', 'Line In (USB Audio Device)'])",
+}
 L_CONTENT = {"hero": {"label": "NEW UPDATE_01 \u00b7 CITY NIGHTS", "title": "YOUR CITY.", "title2": "YOUR STORY.",
                       "text": "Jobs, businesses, gangs and police, all played by real players."},
              "social": [{"name": n, "url": "#"} for n in ("discord", "tiktok", "website")],
@@ -104,11 +109,13 @@ def pc_launcher_script():
     shared, folder = REPO / "platform/shared/launcher", "C:\\Users\\Haikal Zulkifli\\Desktop\\Games\\MALAYCITY\\data"
     settings = {"samp": True, "sampAllowed": True, "sampAddress": "play.uifserver.net:7776", "sampFps": 60, "fpsMost": 90, "screenHz": 144,
                 "display": "Full Screen", "resolution": "1600x900", "resolutions": ["1280x720", "1600x900", "1920x1080", "2560x1440"],
+                "voice": True, "micVolume": 100, "voicesVolume": 80, "microphone": "Headset (Logitech G435 Gaming Headset)",
                 "installPath": folder, "dataDir": folder, "version": "0.1.0 (120)", "deviceId": "3fa9c01b27de", "devMode": False, "devAllowed": True}
-    return ("window.MCPC=%s;window.mcNative={send:()=>{}};\n%s\ndocument.addEventListener('DOMContentLoaded',()=>{mcPcTabs();\n%s\n"
+    rows, voice, hide, samp = ((shared / f"{n}_settings.js" if n != "rows" else shared / "setting_rows.js").read_text(encoding="utf-8")
+                               for n in ("rows", "voice", "hide", "samp"))
+    return ("window.MCPC=%s;window.mcNative={send:()=>{}};\n%s\ndocument.addEventListener('DOMContentLoaded',()=>{%s%s\nmcPcTabs();\n%s\n"
             "mcHideSettings([],true);\n%s\n});" % (json.dumps(settings), (REPO / "platform/pc/launcher/page.js").read_text(encoding="utf-8"),
-                                                   (shared / "hide_settings.js").read_text(encoding="utf-8"),
-                                                   (shared / "samp_settings.js").read_text(encoding="utf-8")))
+                                                   rows, voice, hide, samp))
 
 
 PC_START = """(content) => { MCL.on('state', {version: '0.1.0', abi: 'Windows', nick: 'Haikal_Zulkifli', settings: JSON.parse(MCNative.getSettings())});
@@ -262,7 +269,7 @@ async def main(args):
     page_file.write_text(html.replace("<head>", "<head>\n" + NATIVE, 1).replace("</head>", FREEZE + "</head>", 1), encoding="utf-8")
     path = shutil.which("google-chrome") or shutil.which("chromium")
     font = ImageFont.truetype(str(REPO / "source/ui/mcui/f/LiberationSans-Bold.ttf"), 15)
-    wanted = [(n, v) for n, v in states.STATES.items() if not args.state or args.state == n]
+    wanted = [(n, v) for n, v in {**states.STATES, **states.STATES_PC}.items() if not args.state or args.state == n]
     todo = [s for s in screens.PHONES + screens.LARGE if not args.screen or args.screen.lower() in s[0].lower()]
     shots = {n: {} for n, _ in wanted}
     # launcher: kad + mesej tanpa animasi masuk
@@ -287,6 +294,8 @@ async def main(args):
                 context = await browser.new_context(viewport=view, device_scale_factor=1.5 if args.sheets else 1, is_mobile=not pc,
                                                     has_touch=not pc)
                 for state, (events, script) in wanted:
+                    if state in states.STATES_PC and not pc:
+                        continue
                     page = await context.new_page()
                     errors = []
                     page.on("pageerror", lambda e: errors.append(str(e)))

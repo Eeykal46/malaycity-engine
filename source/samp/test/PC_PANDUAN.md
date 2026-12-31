@@ -10,6 +10,7 @@ Perlu: Windows 10 atau 11 (32-bit atau 64-bit), ruang kosong 3 GB.
    Windows tulis "Windows protected your PC"? Tekan **More info** > **Run anyway** (app kita belum ada tandatangan). Tulis pasal WebView2? Tekan Yes, pasang dari laman Microsoft, buka semula.
 3. Seret bar atas: tetingkap ikut. Butang `-` = kecilkan, `X` = tanya dulu, ESC = balik.
 4. Gear > **SA-MP**: alamat server (contoh `127.0.0.1:7777`; kosong = server ujian dicari sendiri). Gear > **Graphics**: Full Screen / Window, Resolution, FPS Limit.
+   Gear > **Voice**: pilih mikrofon, tekan **TEST** dan bercakap; bar bergerak, selepas 4 saat kau dengar suara sendiri. Seret Microphone Volume kalau perlahan.
 5. Balik ke skrin utama: bilangan pemain server keluar di atas kotak nama. Tulis nama, tekan **PLAY**.
 
 ## Dalam game (P3)
@@ -37,7 +38,8 @@ Server ujian satu klik; skrip `mc_keys.pwn` dah dimuat di situ.
 10. **ESC** > peta: klik kanan di mana-mana = penanda merah, klik kanan lagi = hilang. Server terima `OnPlayerClickMap`.
 11. Voice: tahan **B** (atau kekunci lain yang server daftar) dan bercakap: pulau tulis "Talking".
 12. **F1**: senarai semua kekunci. F1 sekali lagi, ENTER, ESC atau OK menutupnya.
-13. **ALT + TAB** sambil menekan W: pemain berhenti, chat yang terbuka ditutup. Tekan **X** di tetingkap: chat server tulis kau "left the server" terus.
+13. Tahan **F5**: graf FPS, ping dan kelajuan internet di kiri, radar dan chat hilang. Lepas: semua balik.
+14. **ALT + TAB** sambil menekan W: pemain berhenti, chat yang terbuka ditutup. Tekan **X** di tetingkap: chat server tulis kau "left the server" terus.
 
 ## Betul kalau
 - Radar atas kiri macam telefon, chat di sebelah kanannya, HUD atas kanan; tak bertindih pada mana-mana saiz.
@@ -46,7 +48,7 @@ Server ujian satu klik; skrip `mc_keys.pwn` dah dimuat di situ.
 - Bila chat atau dialog terbuka, huruf yang ditaip tak menggerakkan pemain. Bila ditutup, W A S D terus hidup.
 
 ## Belum ada (bukan bug)
-- F5 (statistik), pilih mikrofon (akan ada dalam launcher), ALT + ENTER, tetingkap ditarik besar kecil, tukar kekunci, AA.
+- ALT + ENTER, tetingkap ditarik besar kecil, tukar kekunci, AA.
 
 ## Uji kekunci (P2), dibuat sekali dalam ujian akhir P7
 Perlu server ujian satu klik (`tools/test_server`). Skrip PAWN: `source/samp/test/mc_keys.pwn`, dah dimuat dalam server tu.
