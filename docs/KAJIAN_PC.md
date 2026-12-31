@@ -71,6 +71,15 @@ Rujukan tingkah laku asal: `sa-engine/samp-rs` (`ui-rendering.md`, `ui-chat-audi
 | Pemasang, kemas kini exe, baiki fail | manual | data sahaja (`download.bat`) | P6 |
 | Peranti bunyi ditukar masa main, peranti grafik hilang | ada | belum | P6 |
 
+## Mula P5 (dibaca 31 Dis dari source, belum ada kod)
+
+- **Resolusi / tetingkap ditarik:** dunia dilukis dalam gambar dalaman (`emu_SetAltRenderTarget` dalam `Idle`, dibuat semula sendiri bila saiznya berubah), HUD terus ke tetingkap. Kamera pula ikut `rsCAMERASIZE` (`osw.cpp`), sekali di permulaan:
+  hantar semula bila `windowSize` berubah, dan susun semula widget (`CTouchInterface::m_WidgetPosition` ikut nisbah skrin).
+- **Tepi licin (AA):** gambar dalaman tu tempatnya (`GL_EXT_multisampled_render_to_texture` ANGLE); pasca-kesan membaca gambar yang sama.
+- **FPS lebih 90:** `CTimer::UpdateVariables` membuang pecahan ms setiap frame (`(uint32)millisecondsElapsed`): jam game lambat 4% pada 60 dan 120 FPS, 1% pada 90, **14% pada 144**. Jadi 120 selamat macam 60; 144 perlu simpan baki. Fizik: ujian
+  baru yang mengukur jalan, lompat, kereta, motor, heli, renang pada 30 / 60 / 90 / 120, dan `KAJIAN_BUG.md` D (enjin terbakar habis 2 kali cepat pada 60 FPS, semua platform).
+- **Tukar kekunci:** jadual dalam `source/controls/pc_pad.cpp` + `pc_keys.cpp`, kekunci SA-MP dalam `mc_pc_ui.cpp` (`samp_key`) dan `pc.js` (`FKEYS`).
+
 ## 3. Risiko terbesar: UI di atas game (P3), jadi dibuktikan dulu
 
 Dua cara dengan WebView2:

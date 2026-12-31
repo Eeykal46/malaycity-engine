@@ -3244,3 +3244,23 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Tepi panel yang bergerak (bflow) = halaman dilukis 60 kali sesaat selagi panel terbuka. Di mesin tanpa GPU: 30 jadi 12 FPS. Ukur dengan GPU lemah masa P6.
 - iOS run 52894666412 dibatalkan GitHub (tiada mesin Mac selama 15 minit), run seterusnya dapat mesin.
 - Muat turun data dari hosting untuk ujian hari ni: 1.8 GB (demo pagi) + 2.7 GB (tiga run "PC screens" P3).
+
+=== 31 Dis 2026 16:20 MYT | Eeykal46 (sambung) | SEMUA BEZA DENGAN SA-MP R5 ASAL DIBAIKI, PANEL TEMPAT DUDUK DIBUANG, FASA PC P4 (KECUALI F1, F5, F11) ===
+- User 12:09 (tepat): "jap lagi sambung aku nak tanya dulu di github ni https://github.com/zyqvolt ada source samp r5 dan r3 dan r4 source samp dia lagi bagus atau source samp yang kita buat lagi bagu check balik
+  sebelum sambung". Jawapan: kekal source kita, R5 dia jadi buku jawapan (baca sahaja). docs/KAJIAN_R5.md.
+- User 13:00 "sambung" -> janji: betulkan semua beza dulu untuk Android, iPhone, PC, lepas tu terus P4. Siap 14:11 (75bf913, J44-J56).
+- User 13:10 (gambar IMG_3082): "system driver seat dan  passenger seat aku nak buang aku nak buat macam original samp, tak silap aku pc nak naik passenger seat kena click G kalau android tak ada button G tambah
+  cuba bagi demo". 13:29: "aku nak 2" = satu butang bulat gaya GTA dengan ikon kerusi di kiri butang kereta. Pemandu = butang kereta GTA / F / ENTER.
+- P4 (844c912 sampai 535b769): F4, F6-F10, ` , PAGE UP / DOWN, pilih kelas dengan kekunci, menu server, TextDraw, pilih + edit objek dengan tetikus, klik kanan peta, voice, ALT+TAB, X. Demo F1 / F5 / F11 dihantar ~14:20,
+  belum dijawab. Jangan bina tiga tu sebelum dia pilih.
+- Yang hanya nampak di Windows sebenar:
+  1. Radar + wang hilang bila server bekukan pemain, di SEMUA platform (GTA mudah alih menyorok widget bila kawalan mati). SA-MP PC tidak. Dibaiki satu tempat (keep_hud, player_gta.cpp).
+  2. Gambar F8 kosong HUD: GTA meninggalkan gambar dalamannya terpilih semasa frame dihantar. Sekarang sentiasa dibaca dari tetingkap.
+  3. Ketukan anak panah masa pilih kelas hilang bila satu frame > 120 ms (tekan dan lepas dalam frame yang sama).
+  4. Senarai pemain (TAB): baris chat terkeluar di belakangnya. Sekarang chat, kill feed dan HUD hilang selagi ia terbuka, macam SA-MP PC.
+  5. Ujian tersilap: penunjuk tetikus Windows hanya bertukar rupa bila tetikus bergerak; CAPS LOCK yang ditekan ujian kekal hidup.
+- open.mp 1.6.7: OnRconCommand jalan dalam thread rangkaian (Query::handleRCON -> console->send), bukan thread skrip. Skrip yang ada pemasa + menerima RCON: amx->hea jadi 0 sekali-sekala, NameOf() menulis nama pemain ke
+  permulaan data skrip. Nampak sebagai nama kekunci kosong. Ujian kita guna fail sekarang.
+- SampVoice menulis "Talking" walaupun server bisukan pemain (kekunci papan kekunci): dibaiki, pulau hanya keluar bila server benarkan.
+- Muat turun data dari hosting untuk ujian petang ni: 1.8 GB (dua run "PC screens").
+- Build: PC 25, Android 45, iOS 224. Belum diberi kepada dia.

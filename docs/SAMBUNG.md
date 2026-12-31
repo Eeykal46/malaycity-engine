@@ -1,6 +1,6 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 15:00)
+## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 16:20)
 
 **PC (F6): P1 + P2 + P3 SIAP. P4: kod siap kecuali F1, F5, F11 = tunggu dia pilih demo.** (atau "mula C1" = CEF kalau dia sebut).
 - P1 (30 Dis malam) = `malaycity.exe` buka GTA di Windows 11 sebenar dari source yang sama. P2 (31 Dis) = kawalan macam GTA PC, server nampak setiap kekunci selagi ditahan.
@@ -12,20 +12,26 @@
 
 **P4 = SA-MP cara PC (31 Dis 13:00 "sambung"):**
 - Siap: `` ` `` / F6 chat (teks yang belum dihantar kekal), F4, F7, F8 gambar, F9, F10, PAGE UP / DOWN dengan kotak tertutup, pilih kelas dengan anak panah + SHIFT, menu server dengan papan kekunci (gamepad juga di semua
-  platform), TextDraw + pilih / edit objek dengan tetikus (SPACE = kamera), voice tahan kekunci yang skrip daftar, ALT+TAB melepaskan semua, X memberitahu server. Kod: `source/samp/core/hotkeys.cpp`,
+  platform), TextDraw + pilih / edit objek dengan tetikus (SPACE = kamera), klik kanan di peta menu jeda, voice tahan kekunci yang skrip daftar, ALT+TAB melepaskan semua, X memberitahu server. Kod: `source/samp/core/hotkeys.cpp`,
   `platform/pc/cpp/mc_pc_ui.cpp` + `mc_pc_picture.cpp` (game memegang papan kekunci), `source/ui/mcui/pc.js` (panel terbuka). Senarai kekunci: `source/controls/README.md`.
 - **Tunggu dia pilih (demo `DEMO_PC_F1_F5_F11.jpg` dihantar 31 Dis ~14:20, `python3 tools/demo/demo_pc_keys.py <folder> <data anims.img>`):** F1 = senarai kekunci dalam kotak dialog yang sedia ada; F5 (ditahan) = statistik gaya 1 (teks sahaja macam
   SA-MP asal) atau gaya 2 (kotak MALAYCITY); F11 = pilih mikrofon (senarai peranti, Volume, Level, TEST, CLOSE). Jangan bina sebelum dia jawab. Lepas jawab: baris statistik dari teras setiap saat; mikrofon:
   `platform/shared/microphone/mc_microphone_sdl.c` sekarang buka peranti lalai sahaja.
-- **Lepas tu terus P5.** Sebelum P4 (31 Dis 13:00 - 14:08, `75bf913`) semua beza dengan samp.dll 0.3.7-R5 asal dibaiki untuk iPhone + Android + PC, dan **panel tempat duduk dibuang**: penumpang = satu butang ikon kerusi (pilihan dia
+- **Dibuktikan di Windows 11 sebenar** (run 52926951974 bahagian `pcway`, 55 lulus; sebelum tu 52923145001 bahagian `samp`: semua kekunci kawalan, siren polis pun). Empat yang gagal dalam run akhir tu salah ujian sendiri,
+  satu betul: ketukan anak panah hilang bila satu frame lambat (dibaiki `535b769`, diuji dalam `hotkeys_check`, belum diulang dengan game penuh: ulang `pcway` sekali bersama F1 / F5 / F11).
+- **Lepas tu terus P5.** Semua UI P5 dah dalam gambar yang dia terima 31 Dis 09:15 (tab GRAPHICS: FPS Limit 120, Anti-Aliasing, Draw Distance; tab CONTROLS: Mouse Sensitivity, Fly With Mouse, Steer With Mouse, 15 kekunci), jadi tak perlu
+  tanya lagi. Nota teknikal: `docs/KAJIAN_PC.md` bahagian "Mula P5". Sebelum P4 (31 Dis 13:00 - 14:08, `75bf913`) semua beza dengan samp.dll 0.3.7-R5 asal dibaiki untuk iPhone + Android + PC, dan **panel tempat duduk dibuang**: penumpang = satu butang ikon kerusi (pilihan dia
   nombor 2), PC = G. Kajian: `docs/KAJIAN_R5.md`. Source orang lain itu bacaan sahaja, jangan salin kodnya.
 
 - Baca: `docs/KAJIAN_PC.md`, `docs/PELAN_FASA.md` F6, `source/controls/README.md` (kawalan PC), `platform/pc/README.md` (susunan, cara bina, senarai ujian), `source/samp/test/PC_PANDUAN.md` (langkah P1 - P3;
   panduan akhir ditulis masa P7).
-- App: commit `254caa6`: run PC 52897065905 (build 18), artifact `MALAYCITY-pc` 18302595508 (17 MB, tanpa data), simbol 18302118006. Belum diberi kepada dia: beri pautan hanya bila dia minta.
+- App: commit `535b769`: run PC 52927902548 (build 25), artifact `MALAYCITY-pc` 18315075204 (17 MB, tanpa data), simbol 18313473727. Belum diberi kepada dia: beri pautan hanya bila dia minta.
+- **Build telefon terbaru (31 Dis 16:15, butang penumpang + semua beza R5 + J57-J59):** Android run 52927902559 (**build 45**, `MALAYCITY-android.apk` 18314092631), iOS run 52927902647 (**build 224**, artifact 18314134969, dSYM 18315545034).
+  Pautan hanya bila dia minta. Apa nak cuba: `source/samp/test/UJIAN_AKHIR.md` "Pusingan 6".
 - **Ujian PC yang murah dahulu, yang mahal di hujung:** Chrome (`tools/demo/check_pc.py`, `tools/layout_check`) dan Linux (`tools/gta_harness` `pc_controls_check`) di sini; "PC UI layer" (halaman + papan kekunci di Windows
   sebenar, tanpa data game) dan "PC" (launcher, muat turun palsu) jalan sendiri setiap push; "PC screens" (game penuh, tangan) muat turun 0.9 GB dari hosting dia setiap kali: sekali bila semuanya dah hijau.
-  Run terakhir 52895282761: 144 lulus, 1 gagal = siren polis bila mesin 10 FPS (ketukan H dikira terlalu lama), dibaiki selepas tu dalam `254caa6`, belum dijalankan semula dengan game penuh.
+  Ujian baru dengan server: arahan kepada `mc_keys.pwn` lewat fail `scriptfiles/mc_keys.txt`, **bukan RCON**: open.mp 1.6.7 menjalankan `OnRconCommand` dalam thread rangkaiannya, serentak dengan pemasa skrip, dan memori
+  skrip rosak sekali-sekala (nama kekunci jadi kosong, teks kosong). Skrip lain yang guna pemasa + RCON pun boleh kena.
 - Skrin penuh 1080p, cutscene tanpa anak panah langkau, cerita GTA tanpa server: dah ditengok dalam gambar run tu, betul. **Tak dapat diuji tanpa PC dia:** kad bunyi sebenar, GPU sebenar (FPS), Windows 10, gamepad
   sebenar, skala Windows 125% / 150%.
 - Ujian bunyi dengan kad bunyi maya di mesin GitHub **dihalang semakan keselamatan automatik** (pasang pemacu pihak ketiga VB-CABLE). Jangan dicuba cara lain; hanya kalau dia minta sendiri.
@@ -1032,4 +1038,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 30 Dis 2026 | chat lain (sambung) | 21:10 user tanya cukup ke fasa PC, "aku nak test semua fasa dah siap baru aku test" → kajian sahaja, tiada kod: **`docs/KAJIAN_PC.md`**. 5 fasa jadi 7 (P5 rupa PC, P7 ujian akhir), PC diuji sekali di hujung. Dijumpa: bidik versi telefon ialah togol (bukan tahan klik kanan), 64-bit Windows cuma 3 daripada 1,098 fail kena dibetulkan, UI WebView2 patut dilukis dalam gambar game supaya rakaman dapat UI. Tunggu "ok" / "sambung" = P2 |
 | 31 Dis 2026 | chat lain (sambung) | 21:36 "sambung", 23:00 "sambung balik" → **F6 P2 siap: kawalan PC** (`source/controls`, 121 baris pintu yang hilang di telefon, `pad_keys_gta.cpp`), macam GTA SA PC: tahan klik kanan bidik, ALT / SPACE / SHIFT, F / G, V, numpad, terbang dengan kekunci atau tetikus, gamepad. Ujian baru: `pc_controls_check` (kod GTA sebenar, SDL palsu) + `mc_keys.pwn` + `drive.py` bahagian `samp` (setiap kekunci di Windows sebenar lawan open.mp), 0 gagal. Gambar ujian tu yang tunjuk **CJ (skin 0) halimunan di semua platform**: dibaiki (`cj_gta.cpp`). J38-J41. Seterusnya P3 (demo gambar UI PC dulu) |
 | 31 Dis 2026 | chat lain (sambung) | 08:06 "sambung", 09:15 pilih susun atur 1 + launcher, 09:50 "A" (radar atas kiri) → **F6 P3 siap: launcher + semua UI dalam game di PC** (`platform/pc/webview`, `platform/pc/launcher`, `platform/pc/cpp/mc_pc_ui.cpp`, `source/ui/mcui/pc.css` + `pc.js`). Dibuktikan di Windows 11 sebenar dari launcher sampai `/q`. Dijumpa dan dibaiki semasa ujian: huruf sejurus selepas T sampai ke game, TAB memutuskan KEY_ACTION, klik pada nama pemain hilang (J43, semua platform), tetingkap lebih besar daripada skrin. Workflow baru "PC UI layer". Seterusnya P4 |
-| 31 Dis 2026 | chat lain (sambung) | 12:09 user minta banding dengan source samp R3 / R4 / R5 orang lain, 13:00 "sambung", 13:29 "aku nak 2" → semua beza dengan samp.dll 0.3.7-R5 dibaiki untuk iPhone + Android + PC (`docs/KAJIAN_R5.md`, J44-J56, `75bf913`); panel tempat duduk dibuang, penumpang = satu butang ikon kerusi (PC: G). Kemudian **F6 P4: kekunci SA-MP di PC** (`hotkeys.cpp`, `mc_pc_picture.cpp`, `pc.js`, menu server + TextDraw + edit objek dengan tetikus dan kekunci, voice, ALT+TAB, X). J57 (tab dalam dialog), J58 (menu server dengan gamepad) untuk semua platform. F1, F5, F11 tunggu dia pilih demo |
+| 31 Dis 2026 | chat lain (sambung) | 12:09 user minta banding dengan source samp R3 / R4 / R5 orang lain, 13:00 "sambung", 13:29 "aku nak 2" → semua beza dengan samp.dll 0.3.7-R5 dibaiki untuk iPhone + Android + PC (`docs/KAJIAN_R5.md`, J44-J56, `75bf913`); panel tempat duduk dibuang, penumpang = satu butang ikon kerusi (PC: G). Kemudian **F6 P4: kekunci SA-MP di PC** (`hotkeys.cpp`, `mc_pc_picture.cpp`, `pc.js`, menu server + TextDraw + edit objek dengan tetikus dan kekunci, voice, ALT+TAB, X). J57 (tab dalam dialog), J58 (menu server dengan gamepad), J59 (radar + wang kekal semasa pemain dibekukan) untuk semua platform. Dibuktikan di Windows sebenar dengan server open.mp + SampVoice. F1, F5, F11 tunggu dia pilih demo |
