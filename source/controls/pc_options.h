@@ -9,7 +9,7 @@ struct McPcOptions
 {
     int mouse;             // kelajuan tetikus 1..100, skala GTA sendiri (lalai 40)
     int draw_distance;     // 0..100
-    int picture;           // 0..100: resolusi gambar dunia, "Resolution" dalam menu GTA (0 = lebar 640 piksel, 100 = penuh)
+    int picture;           // 0..100: gambar dunia bila seluruh skrin, "Resolution" dalam menu GTA (0 = lebar 640 piksel, 100 = penuh)
     int antialiasing;      // 0, 2, 4
     int fly_with_mouse, steer_with_mouse;
 };

@@ -90,7 +90,7 @@ fi
 
 if [ -n "$PC" ]; then
   mkdir -p "$OUT/controls"
-  for f in source/controls/*.cpp platform/pc/cpp/key_bindings.cpp; do
+  for f in source/controls/*.cpp source/graphics/window_size.cpp platform/pc/cpp/key_bindings.cpp; do
     o="$OUT/controls/$(basename "$f" .cpp).o"
     compile_ours "$f" "$o"
     EXTRA_OBJECTS+=("$o")

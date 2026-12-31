@@ -10,11 +10,7 @@
 
 namespace mcsamp
 {
-#ifdef _WIN32
-constexpr int MinFps = 20, MaxFps = 90;  // SA-MP PC
-#else
-constexpr int MinFps = 20, MaxFps = 120;  // telefon 120 Hz (iPhone Pro)
-#endif
+constexpr int MinFps = 20, MaxFps = 120;  // SA-MP PC: 90. Fizik 30 / 60 / 90 / 120 FPS diukur: pc_controls_check.cpp frame_rates
 constexpr int MinPage = 5, MaxPage = 20;  // PC 10..20; lalai telefon 9 baris
 
 struct ClientSettings

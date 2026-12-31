@@ -100,6 +100,6 @@ Dengan Wine di Linux: `unset TMPDIR` dulu (Wine 9 Ubuntu crash kalau `TMPDIR` di
 
 ## Belum ada
 Senarai penuh lawan SA-MP PC asal: `docs/KAJIAN_PC.md`.
-- P5: saiz tetingkap boleh ubah, ALT+ENTER, FPS 120. P6 64-bit, peranti grafik hilang, fon kepala dipasang selepas game dibuka tanpa peranti
+- P6 64-bit, peranti grafik hilang, fon kepala dipasang selepas game dibuka tanpa peranti
   bunyi (kekal senyap sampai dibuka semula), pemasang + WebView2 dipasang sendiri. P7 semua fungsi SA-MP diuji di Windows.
 - Laporan game beku hanya di PC; Android dan iPhone belum.

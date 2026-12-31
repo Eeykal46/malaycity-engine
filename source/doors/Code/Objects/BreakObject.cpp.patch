@@ -8,3 +8,19 @@
          if (CWorld::ProcessVerticalLine(objPos, -1000.0f, testColPoint, testEntity, true, false, false, false, false,
                                          false, NULL) == true)
          {
+@@ -722,6 +723,7 @@
+             DoCollision(&m_groups[j], timeStep);
+         }
+ 
++        m_groups[j].m_timer += mc_samp_extra_frame();
+         m_groups[j].m_timer--;
+ 
+         if (m_groups[j].m_timer > 0)
+@@ -739,6 +741,7 @@
+         Exit();
+     }
+ 
++    m_age -= mc_samp_extra_frame();
+     m_age++;
+ }
+ 

@@ -11,11 +11,13 @@
 
 #include "../core/frame_limit.h"
 
+#include "Code/Core/ModelIds.h"
 #include "Code/Core/Timer.h"
 #include "Code/Effects/fxManager.h"
 #include "Code/Effects/fxSystem.h"
 
 #include <cmath>
+#include <cstdint>
 
 namespace
 {
@@ -46,6 +48,35 @@ extern "C" float mc_samp_fps(void)
     if (!std::isfinite(step) || step <= 0.0f)
         return 1.0f;
     return step / Step30;
+}
+
+extern "C" int mc_samp_extra_frame(void)
+{
+    if (!mc_samp_active())
+        return 0;
+    const auto step = [](uint32 ms) { return (uint64_t)ms * 30 / 1000; };
+    return step(CTimer::GetTimeInMilliseconds()) == step(CTimer::GetPreviousTimeInMilliseconds());
+}
+
+// GTA naikkan laju rotor 0.001 setiap frame dan helikopter terbang selepas 150 frame: 5 s pada 30 FPS, 2.5 pada 60, 1.25 pada 120.
+// Dikekalkan masa pada 60 FPS (SA-MP PC lalai 50 FPS = 3 s), bukan 5 s GTA 30 FPS.
+extern "C" float mc_samp_rotor_step(int model)
+{
+    if (!mc_samp_active())
+        return 0.0f;
+    const float each_frame = model == MODEL_RCGOBLIN || model == MODEL_RCRAIDER ? 0.003f : 0.001f;
+    return each_frame * (2.0f * mc_samp_fps() - 1.0f);
+}
+
+// GTA: pow(pow(turn, step) / (1 + speed * w * w), step), jadi redaman setiap saat ikut panjang frame. Kuasa yang dalam ditetapkan pada
+// frame 30 FPS. Paksi tanpa speed guna resistance sekali sahaja setiap frame: dah betul.
+extern "C" void mc_samp_turn_resistance(float *resistance, const float *turn, const float *speed)
+{
+    if (!mc_samp_active())
+        return;
+    for (int i = 0; i < 3; ++i)
+        if (speed[i] > 0.0f)
+            resistance[i] = std::pow(turn[i], Step30);
 }
 
 extern "C" float mc_samp_water_step(float time_step)

@@ -64,10 +64,31 @@ ped, kenderaan, objek dan senjata sahaja; tekstur, bunyi dan model sebenar hanya
 | Skimmer tak boleh terbang | Pintu #88 |
 | Jalan sambil bidik, tayar, burnout, badan kereta, bot, pancutan air, tolakan ped dan awan salah pada 60 FPS (MTA, SilentPatch, JPatch) | Pintu #85 sampai #93, #147, #148 |
 
-## D. Beza kecil pada 60 FPS yang kita tahu, belum disentuh (bukan crash)
+## D. Beza ikut FPS (bukan crash)
 
-Serpihan kaca berputar laju, serpihan barang pecah hilang 2 kali cepat, hujan lebih lebat, enjin yang terbakar habis nyawa 2 kali cepat (GTA tolak 2 setiap frame),
-brek bot lebih mengejut.
+Diukur 31 Dis 2026 pada 30, 60, 90 dan 120 FPS dengan kod GTA sebenar: `tools/gta_harness/pc_controls_check.cpp` `frame_rates`. Di mesin sendiri guna `handling.cfg` sebenar (`GTA_DATA=<folder data>`,
+fail tu tak masuk repo); CI guna angka ujian. Setiap nilai mesti dalam lingkungan 8% daripada 60 FPS, dan tak boleh sifar.
+
+**Memang sama:** jalan, lari, lompat, jatuh dari 20 m (masa, laju, nyawa), Deagle, Uzi, M4, shotgun, kereta, motor dan basikal (0 - 12 saat, luncur, brek, selekoh), masa kereta terbakar sampai meletup.
+
+**Dibaiki** (pintu #186 - #192, semua platform):
+
+| Perkara | Dulu 30 / 60 / 90 / 120 | Sekarang |
+|---|---|---|
+| Helikopter, saat dari enjin hidup sampai naik | 4.33 / 1.88 / 1.06 / 0.64 | 1.83 / 1.88 / 1.89 / 1.90 |
+| Helikopter, darjah pusing dalam 2 s | 148 / 158 / 161 / 164 | 148 / 149 / 148 / 149 |
+| Bot (Speeder), m/s selepas 20 s | 83 / 84 / 40 / 51 | 83 / 78 / 78 / 78 |
+| Bot, darjah pusing dalam 2 s | 122 / 128 / 140 / 163 | 122 / 114 / 109 / 107 |
+| Enjin rosak, nyawa hilang dalam 3 s | 2 setiap frame (dari kod: 180 pada 30 FPS, 360 pada 60) | 180 di semua |
+| Kaca, serpihan, hujan, ribut pasir | ikut bilangan frame (dari kod) | macam 30 FPS |
+
+Angka bot datang dari badan kotak ujian, bukan model sebenar: yang dibandingkan ialah FPS, bukan laju bot dalam game.
+
+**Dibiarkan, dengan sebab:**
+- **Minigun: 90 / 120 / 135 / 144 peluru dalam 6 s.** Satu gelung tembakannya 1/30 s, dan GTA membundarkannya ke frame penuh. SA-MP PC pun ikut FPS, malah lebih (catatan `sa_modern`: 60 sesaat pada 60 FPS, lebih kurang 70 pada 140).
+- Kapal terbang: 0.8 m beza ketinggian antara 60 dan 120 FPS selepas 6 s (sayap dikira selepas graviti satu frame ditambah).
+- Brek bot: pedal bergerak 0.1 setiap frame, dan GTA melepaskan pedal bawah 0.05. Kalau langkahnya dikecilkan, pada 90 dan 120 FPS bot tak boleh brek langsung. Bezanya 6% selepas 3 s.
+- Habuk dan lumpur dari tayar: 3 zarah setiap frame, jadi lebih tebal pada FPS tinggi. Rupa sahaja.
 
 ## E. Belum pasti
 

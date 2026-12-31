@@ -127,6 +127,7 @@ static bool TranslateEvent(const SDL_Event &event, NVEvent *ev)
     case SDL_QUIT:
         ev->m_type = NV_EVENT_QUIT;
         return true;
+#ifndef MC_MOUSE  // PC: SDL_pc.cpp, dan game mengikutnya sendiri antara dua frame (source/graphics/window_size.cpp)
     case SDL_WINDOWEVENT:
         if (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
         {
@@ -136,6 +137,7 @@ static bool TranslateEvent(const SDL_Event &event, NVEvent *ev)
             return true;
         }
         return false;
+#endif
     case SDL_RENDER_DEVICE_RESET:
         McGraphicsLost();
         return false;
@@ -186,6 +188,7 @@ int32_t NVEventGetNextEvent(NVEvent *ev, int waitMSecs)
     ReleaseKeys();
 #ifdef MC_MOUSE
     UpdateInputMode();
+    McWindowFollow();
 #endif
     Uint32 start = SDL_GetTicks();
     for (;;)

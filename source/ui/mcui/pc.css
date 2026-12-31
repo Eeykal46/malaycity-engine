@@ -5,7 +5,7 @@
    Ukuran untuk halaman setinggi 760 piksel: lapisan PC zum halaman ikut tinggi tetingkap (platform/pc/cpp/mc_pc_ui.cpp page_scale). */
 /* GTA letak radar dan HUD ikut skrin 640 x 448 (data/TouchDefaultPhoneWidescreen.cfg: pusat 50,70 dan 555,70, separuh saiz 45 x lebar skrin / 640):
    radar tamat di 14.85 % lebar, HUD mula di 75 % lebar, dan --hud = bawah kedua-duanya */
-html.pc{--chs:13.4px;--chb:16.2px;--chh:calc(var(--chp)*var(--chl));--chx:calc(14.85vw + 23px);--chy:51px;--cbh:32px;--hud:calc(15.63vh + 7.04vw)}
+html.pc{--chs:13.4px;--chb:16.2px;--chh:calc(var(--chp)*var(--chl));--chx:calc(min(14.85vw,29.7vh) + 23px);--chy:51px;--cbh:32px;--hud:calc(15.63vh + min(7.04vw,14.07vh))}
 
 /* log chat: antara radar dan HUD, di bawah notis; baris penuh sahaja, tak bergerak masa menaip */
 html.pc #ch,html.pc body.mno:not(.mdl):not(.cb) #ch{left:var(--chx);top:var(--chy);width:calc(75vw - var(--chx) - 12px)}
@@ -41,9 +41,9 @@ html.pc #sbList::-webkit-scrollbar{width:5px}
 /* notis di tengah atas: antara radar dan HUD */
 html.pc #isl{max-width:calc(50vw - 16px)}
 
-/* kill feed di bawah senjata dan duit GTA; skrin 4:3 dan 5:4: di bawah chat dan kotak taip juga, barisnya sampai ke situ */
+/* kill feed di bawah senjata dan duit GTA; skrin 4:3 dan 5:4, dan tetingkap kecil: di bawah chat dan kotak taip juga, barisnya sampai ke situ */
 html.pc #kf,html.pc body.kpk #kf{right:28px;top:max(calc(var(--hud) + 18px),calc(var(--chy) + min(var(--chh),162px) + 8px));max-height:150px;gap:5px}
-@media (max-aspect-ratio:3/2){html.pc body.cb #kf{top:max(calc(var(--hud) + 18px),calc(var(--chy) + min(var(--chh),162px) + var(--cbh) + 16px))}}
+@media (max-aspect-ratio:3/2),(max-width:1000px){html.pc body.cb #kf{top:max(calc(var(--hud) + 18px),calc(var(--chy) + min(var(--chh),162px) + var(--cbh) + 16px))}}
 
 /* menu server: tepi kiri, di bawah radar, chat dan kotak taip */
 html.pc #mn .panel{--mny:max(calc(var(--hud) + 16px),calc(var(--chy) + var(--chh) + var(--cbh) + 20px));left:29px;top:var(--mny);

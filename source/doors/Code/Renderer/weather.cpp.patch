@@ -8,3 +8,27 @@
      Wind = (1.0f - InterpolationValue) * OldWindyness + InterpolationValue * NewWindyness;
  
      WindClipped = WEATHER_MIN(Wind, 1.0f);
+@@ -604,6 +605,7 @@
+     RoughPos.x += TheCamera.GetMatrix().GetForward().x * 10.0f;
+     RoughPos.y += TheCamera.GetMatrix().GetForward().y * 10.0f;
+ 
++    if (mc_samp_extra_frame()) return;
+     if (MobileSettings::Get(MS_Visuals) == 0)
+     {
+         if (!(CGeneral::GetRandomNumber() & 1))
+@@ -679,6 +681,7 @@
+ 
+         for (i = 0; i < NumOfRainDrop; i++)
+         {
++            if (mc_samp_extra_frame()) break;
+             FxPrtMult_c fxMults(1.0f, 1.0f, 1.0f, 0.25f, 0.02f, 0.0f, 0.03f);
+             RwV3d zeroVec = {0.0f, 0.0f, 0.0f};
+ 
+@@ -729,6 +732,7 @@
+             RoughPos.x += TheCamera.GetMatrix().GetForward().x * 10.0f;
+             RoughPos.y += TheCamera.GetMatrix().GetForward().y * 10.0f;
+ 
++            if (!mc_samp_extra_frame())
+             if (CGeneral::GetRandomNumber() % 3 == 0)
+             {
+                 Pos = RoughPos;

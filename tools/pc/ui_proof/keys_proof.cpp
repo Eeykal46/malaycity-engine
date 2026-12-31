@@ -165,6 +165,11 @@ void mc_pc_step(const char *)
 {
 }
 
+extern "C" void mc_pc_window_switch(void)
+{
+    say("WINDOW SWITCH");
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 4)

@@ -1,14 +1,17 @@
 --- a/src/Code/FrontEnd/TouchInterface.cpp
 +++ b/src/Code/FrontEnd/TouchInterface.cpp
-@@ -435,6 +435,7 @@
+@@ -435,8 +435,10 @@
                                  fFloats[0] += WIDGET_EDGE_OFFSET;
                                  fFloats[1] += WIDGET_EDGE_OFFSET;
                              }
 +                            mc_samp_fit_button(szWidgetname, fFloats);
                          }
  
++                        if (bFullLoad) mc_pc_fit_widget(szWidgetname, fFloats);
                          m_WidgetPosition[ndx] = WidgetPosition(fFloats[0], fFloats[1], fFloats[2], fFloats[3]);
-@@ -1230,6 +1231,7 @@
+                         // dead, but the counter's loop phi makes LoopSimplify split the line loop in two, which keeps
+                         // two copies of the LoadLine latch (as the original has); its exact use is unconfirmed
+@@ -1230,6 +1232,7 @@
  
      for (int ndxTouch = 0; ndxTouch < m_nMaxTouches; ndxTouch++)
      {
@@ -16,7 +19,7 @@
          if (IsTouchDown(ndxTouch) && !m_bTouchDown[ndxTouch])
          {
              CWidget *pTouchedWidget = NULL;
-@@ -1339,6 +1341,7 @@
+@@ -1339,6 +1342,7 @@
                  bReplaces = CHID::Replaces(m_pWidgets[ndx]->GetHIDMapping());
                  CHID::SetInstanceIndex(0);
              }
@@ -24,7 +27,7 @@
              if (!bReplaces || (m_pWidgets[ndx]->m_nFlags & WIDGET_FLAG_RENDER_WHEN_IMPLEMENT_HID))
              {
                  bool bDrawLate = (m_pWidgets[ndx]->m_nFlags & WIDGET_FLAG_DRAW_AFTER_FADE) != 0;
-@@ -1369,6 +1372,7 @@
+@@ -1369,6 +1373,7 @@
  
  bool CTouchInterface::IsTouched(CTouchInterface::WidgetIDs WidgetID, CVector2D *pVecOut, int nFrameCount)
  {
@@ -32,7 +35,7 @@
      if (m_pWidgets[WidgetID])
      {
          if (CPad::GetPad(0)->DisablePlayerControls == 0 ||
-@@ -1389,6 +1393,7 @@
+@@ -1389,6 +1394,7 @@
  
  bool CTouchInterface::IsReleased(CTouchInterface::WidgetIDs WidgetID, CVector2D *pVecOut, int nFrameCount)
  {
@@ -40,7 +43,7 @@
      if (m_pWidgets[WidgetID])
      {
          if (CPad::GetPad(0)->DisablePlayerControls == 0 ||
-@@ -1409,6 +1414,7 @@
+@@ -1409,6 +1415,7 @@
  
  bool CTouchInterface::IsPinchZooming(CTouchInterface::WidgetIDs WidgetID, CVector2D *pVecOut, int nFrameCount)
  {

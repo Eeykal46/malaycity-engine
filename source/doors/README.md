@@ -488,8 +488,20 @@ Lukisan, 31 Dis 2026 (semua platform):
 | 184 | `Code/Weapons/Weapon.cpp` (fail sama dengan pintu #37) | `CWeapon::FireSniper`, `CBulletInfo::AddBullet` | `vecShotVelocity * mc_samp_sniper_speed(pEntity)`, lepas tu `if (mc_samp_sniper_speed(pEntity) > 1.0f) CBulletInfo::Update();` | SA-MP PC mendarab laju peluru sniper dengan 50 dan mengujinya terus: kena serta-merta. GTA asal 400 m sesaat (setengah saat untuk 200 m), jadi sasaran yang berlari terlepas |
 | 185 | sama | `CWeapon::FireSniper`, `CamShakeNoPos` | `if (!mc_samp_on()) CamShakeNoPos(&TheCamera, 0.2f);` | SA-MP PC membuang gegaran kamera sniper. Tanpa server: gegaran GTA kekal |
 
+30 / 60 / 90 / 120 FPS, 31 Dis 2026 (semua platform; `game_mobile/frame_rate_gta.cpp`; ukuran sebelum dan selepas: `docs/KAJIAN_BUG.md` D):
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 186 | `Code/Vehicles/Heli.cpp` | `CHeli::ProcessFlyingCarStuff` | `if (...) m_aWheelAngularVelocity[1] += mc_samp_rotor_step(GetModelIndex());` | Rotor naik 0.001 setiap frame: helikopter terbang selepas 5 s pada 30 FPS, 1.25 s pada 120. Sekarang macam 60 FPS di mana-mana |
+| 187 | `Code/Vehicles/Vehicle.cpp` | `CVehicle::ProcessBoatControl` | `fAquaplaneForce /= mc_samp_fps();` | Daya angkat bot didarab masa frame dua kali: pada 90 dan 120 FPS bot tenggelam ke dalam air dan separuh laju |
+| 188 | sama | `CVehicle::FlyingControl` | `mc_samp_turn_resistance(&vecResistance.x, &pFlyingHandling->vecTurnRes.x, &pFlyingHandling->vecSpeedRes.x);` | Redaman pusingan pesawat dikuasakan masa frame dua kali: makin tinggi FPS makin longgar |
+| 189 | `Code/Vehicles/Automobile.cpp` | `CAutomobile::ProcessCarOnFireAndExplode` | `m_nHealth += 2.0f * (1.0f - mc_samp_fps());` | Enjin rosak teruk menolak 2 nyawa setiap frame |
+| 190 | `Code/Renderer/glass.cpp` | `CFallingGlassPane::Update` | `const CVector Spin = this->Spin * mc_samp_fps();` | Serpihan kaca berpusing ikut frame |
+| 191 | `Code/Objects/BreakObject.cpp` | `BreakObject_c::Update` | `m_groups[j].m_timer += mc_samp_extra_frame();` dan `m_age -= mc_samp_extra_frame();` | Umur serpihan barang pecah dikira dalam frame |
+| 192 | `Code/Renderer/weather.cpp` | `CWeather::AddSandStormParticles`, `CWeather::AddRain` (2 tempat) | `if (mc_samp_extra_frame()) return;`, `break;`, `if (!mc_samp_extra_frame())` | Titik hujan, kabus dan ribut pasir ditambah setiap frame: 4 kali lebat pada 120 FPS, dan lebih berat |
+
 Kawalan PC, 31 Dis 2026 (fasa P2; **PC sahaja, bukan SA-MP**). Setiap baris bermula `if (mc_keyboard_pad())`: di telefon makro tu `0`, jadi baris hilang masa kompil dan kod telefon tak berubah.
-Logik dan sebab penuh: `source/controls/README.md`, `source/graphics/README.md`. 130 baris dalam 21 fail, dikumpul ikut fail:
+Logik dan sebab penuh: `source/controls/README.md`, `source/graphics/README.md`. 133 baris dalam 22 fail, dikumpul ikut fail:
 
 | Fail GTA (patch) | Fungsi | Baris | Sebab |
 |---|---|---|---|
@@ -500,7 +512,8 @@ Logik dan sebab penuh: `source/controls/README.md`, `source/graphics/README.md`.
 | `Code/FrontEnd/HIDKeyboardPC.cpp` | `DoDefaultMappings` | 1 | Jadual kekunci PC untuk menu, cutscene, skrip |
 | `Code/FrontEnd/MobileSettings.cpp` | `IsFreeAimMode`, `IsLockOnMode` | 2 | Tetikus = bidikan bebas |
 | `Code/FrontEnd/MobileMenuMap.cpp` (fail sama dengan pintu #51) | `Menu_MapUpdate` | 1 | Klik kanan pada peta menu jeda = penanda, macam GTA SA PC |
-| `Code/FrontEnd/TouchInterface.cpp` | `DrawAll`, `IsTouched`, `IsReleased`, `IsPinchZooming` | 4 | Butang yang tak dilukis tak boleh ditekan; dalam SA-MP tiada kotak petunjuk kekunci |
+| `Code/FrontEnd/TouchInterface.cpp` | `DrawAll`, `IsTouched`, `IsReleased`, `IsPinchZooming`, `LoadFromFile` | 5 | Butang yang tak dilukis tak boleh ditekan; dalam SA-MP tiada kotak petunjuk kekunci; radar dan HUD muat pada monitor 21:9 dan 32:9 (`mc_pc_fit_widget`) |
+| `Code/Core/Main.cpp` | `Idle`, `FrontendIdle`, baris pertama | 2: `mc_pc_follow_window();` | GTA baca saiz tetingkap sekali sahaja di permulaan: ikut tetingkap yang ditarik dan ALT+ENTER (`source/graphics/window_size.cpp`) |
 | `Code/FrontEnd/hud.cpp`, `Code/Renderer/credits_overlay.cpp` | `CHud::DrawAfterFade`, `CCredits::RenderCredits` | 2: `if (!mc_keyboard_pad())` | Butang sentuh langkau cutscene dilukis terus oleh GTA: tiada di PC (SPACE / ENTER) |
 | `Code/Task/TaskPlayer.cpp` | `ProcessPlayerWeapon`, `PlayerControlZeldaWeapon`, `PlayerControlZelda` | 7 | Tahan = bidik, tembak dari pinggang, tahan = baling jauh, berjalan sambil meneropong, tak memanjat sendiri |
 | `Code/Task/TaskJumpFall.cpp` | `CTaskSimpleJetPack::ProcessControlInput` | 2 | Jetpack: naik, turun, F menanggalkan |

@@ -6,8 +6,8 @@
 //   MC.away()                    tetingkap lain di depan (ALT+TAB)
 //   mcNative.setPointer(sebab)   halaman perlukan penunjuk walaupun tiada panel terbuka (dalam game, tetikus = kamera): lihat needPointer
 //   mcNative.takeKeys(1 | 0)     kotak carian senarai pemain memegang papan kekunci
-//   send('hotkey', nama, 1 | 0), send('vkey', kod, 1 | 0), send('picture')   kekunci F, voice chat dan F8 yang ditekan semasa halaman
-//                                memegang papan kekunci (selain tu mc_pc_ui.cpp sendiri yang membacanya)
+//   send('hotkey', nama, 1 | 0), send('vkey', kod, 1 | 0), send('picture'), send('window')   kekunci F, voice chat, F8 dan ALT+ENTER yang
+//                                ditekan semasa halaman memegang papan kekunci (selain tu mc_pc_ui.cpp sendiri yang membacanya)
 // Panel yang terbuka (setModal) memegang papan kekunci, jadi kekuncinya dibaca di sini. Senarai pemain sahaja yang tidak: pemain masih berjalan.
 (function () {
 'use strict';
@@ -241,6 +241,7 @@ addEventListener('keydown', function (e) {
   if (!e.repeat && !(focus && focus.tagName === 'INPUT')) talk(e.keyCode, true);
   if (e.repeat && k.toLowerCase() === opener) used = true;
   else if (k === 'F4' && e.altKey) used = false;   // Windows menutup game
+  else if (k === 'Enter' && e.altKey) { if (!e.repeat) P.send('window'); }   // seluruh skrin <-> tetingkap
   else if (FKEYS[k]) {
     if (!e.repeat) P.send('hotkey', FKEYS[k], 1);
     if (k === 'F5' || k === 'F10') held[k] = true;

@@ -48,7 +48,23 @@
      switch (GetModelIndex())
      {
      case MODEL_FIRETRUK:
-@@ -3583,6 +3589,7 @@
+@@ -2774,6 +2780,7 @@
+     vecResistance.y = CMaths::Pow(pFlyingHandling->vecTurnRes.y, CTimer::GetTimeStep());
+     vecResistance.z = CMaths::Pow(pFlyingHandling->vecTurnRes.z, CTimer::GetTimeStep());
+ 
++    mc_samp_turn_resistance(&vecResistance.x, &pFlyingHandling->vecTurnRes.x, &pFlyingHandling->vecSpeedRes.x);
+     CVector m_vecTurnSpeedTemp = Multiply3x3(m_vecTurnSpeed, GetMatrix());
+ 
+     float fSpeedDampingScale = 1.0f;
+@@ -3327,6 +3334,7 @@
+             float fAquaplaneForce = pBoatHandling->fAquaplaneForce * BuoyancyForce.z * m_vecMoveSpeed.MagnitudeSqr() *
+                                     CTimer::GetTimeStep() * 0.5f;
+ 
++            fAquaplaneForce /= mc_samp_fps();
+             if (GetModelIndex() == MODEL_SKIMMER)
+                 fAquaplaneForce *= m_fGasPedal + 1.0f;
+             else if (GetGasPedal() > 0.05f)
+@@ -3583,6 +3591,7 @@
  
      if (m_nModelIndex == MODEL_SKIMMER)
          fWaterResistance *= fSeaPlaneWaterResistance;
@@ -56,7 +72,7 @@
  
      float fDragDv = DotProduct(m_vecMoveSpeed, GetMatrix().GetForward());
      fDragDv = fWaterResistance * (fDragDv * fDragDv + 0.05f);
-@@ -4510,6 +4517,7 @@
+@@ -4510,6 +4519,7 @@
  {
      if (m_nFlags.bOffscreen)
          return;
@@ -64,7 +80,7 @@
  
      if (!pPed->IsPlayer())
          return;
-@@ -5924,6 +5932,7 @@
+@@ -5924,6 +5934,7 @@
          iFireOrdnance = ORDNANCE_TYPE_NONE;
          uint32 time_ms = CTimer::GetTimeInMilliseconds();
          CPlane *plane = (CPlane *)this;
@@ -72,7 +88,7 @@
  
          if (pad->FlareJustDown() || m_bFireAutoFlare)
          {
-@@ -6382,6 +6391,7 @@
+@@ -6382,6 +6393,7 @@
  {
      if (UsesSiren())
      {
@@ -80,7 +96,7 @@
          m_cHorn = 0;
          CWidget *pWidgetHorn = CTouchInterface::GetWidget(CTouchInterface::WIDGET_HORN);
          if (pWidgetHorn)
-@@ -6856,6 +6866,7 @@
+@@ -6856,6 +6868,7 @@
      bool bUseRL = (nLightFlags & 1) &&
                    ((nLightFlags & 4) || (pCar && pCar->Damage.GetLightStatus(RIGHT_TAIL_LIGHT) == DT_LIGHT_OK));
  
@@ -88,7 +104,7 @@
      if (nLightFlags & 16)
      {
          bUseFR = false;
-@@ -7199,6 +7210,7 @@
+@@ -7199,6 +7212,7 @@
  
  float CVehicle::GetNewSteeringAmt()
  {

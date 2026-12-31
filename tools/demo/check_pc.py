@@ -117,6 +117,13 @@ async def game(browser, out):
         await p.press(name)
         sent = await p.sent("hotkey")
         check(f"{name} in the chat box goes to the game", sent == [["hotkey", [wanted, 1]]] + ([["hotkey", [wanted, 0]]] if name in ("F5", "F10") else []), sent)
+    await p.page.keyboard.type("not sent")
+    await p.press("Alt+Enter")
+    sent = [s[0] for s in await p.sent() if s[0] in ("window", "chat_send", "chat_close")]
+    now = await p.js(box)
+    check("ALT+ENTER in the chat box: window or full screen, the text stays and is not sent", sent == ["window"] and now == ["not sent", True, 1], [sent, now])
+    await p.page.keyboard.press("Control+A")
+    await p.press("Backspace")
     await p.page.keyboard.down("F5")
     await p.js("window.dispatchEvent(new Event('blur'))")
     sent = await p.sent("hotkey")

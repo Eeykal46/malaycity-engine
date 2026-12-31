@@ -95,6 +95,7 @@ int mc_pc_key(int code);                                     // RsKeyToOSWKey: K
 void mc_pc_mouse_buttons(CMouseControllerState *supported);  // CMousePointerStateHelper::GetMouseSetUp: tetikus ada semua butang
 void mc_pc_use_options(void);                                // Menu_SwitchOffToGame: tetapan launcher ke dalam GTA (pc_options.cpp)
 void mc_pc_keep_options(void);                               // Menu_SaveSettings: dan balik ke launcher
+void mc_pc_window_mode(bool full);                           // window_size.cpp: seluruh skrin atau tetingkap (pc_options.cpp)
 static inline bool mc_pc_camera_follows(void) { return true; }  // CCamera::GetCamDirectlyBehind: telefon mengunci kamera di belakang pesawat
 #else
 static inline bool mc_pc_camera_follows(void) { return false; }

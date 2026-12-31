@@ -8,6 +8,11 @@
 #define protected public
 #define private public
 #include "tools/gta_harness/vehicles.h"
+#include "tools/gta_harness/real_data.h"
+
+#include "Code/Objects/BreakObject.h"
+#include "Code/Renderer/glass.h"
+#include "source/doors/mc_doors.h"
 #include "tools/gta_harness/weapons.h"
 
 #include "source/controls/pc_options.h"
@@ -44,6 +49,7 @@
 #include <chrono>
 #include <cmath>
 #include <set>
+#include <vector>
 
 // ---- pembungkus PC: susunan yang sama dengan os_wrapper.inl
 #define MC_MOUSE
@@ -86,6 +92,12 @@ extern "C" int mc_pc_ui_key(int, int meaning, int down)
 }
 static McPcOptions Chosen = {40, 100, 100, 0, 1, 0};  // launcher
 static int Kept;
+static int WindowNow[3] = {1920, 1080, 1};  // SDL_pc.cpp: lebar, tinggi, seluruh skrin
+extern "C" int mc_pc_window_now(int *width, int *height)
+{
+    *width = WindowNow[0], *height = WindowNow[1];
+    return WindowNow[2];
+}
 extern "C" const McPcOptions *mc_pc_options(void)
 {
     return &Chosen;
@@ -259,9 +271,17 @@ RwBool CCustomBuildingRenderer::IsCBPCPipelineAttached(RpAtomic *)
 {
     return FALSE;
 }
-bool CWaterLevel::GetWaterLevelNoWaves(float, float, float, float *, float *, float *)
+static bool Sea;  // laut di x < 0, aras 0
+bool CWaterLevel::GetWaterLevelNoWaves(float x, float, float, float *level, float *big, float *small)
 {
-    return false;
+    if (!Sea || x > 0.0f)
+        return false;
+    *level = 0.0f;
+    if (big)
+        *big = 0.0f;
+    if (small)
+        *small = 0.0f;
+    return true;
 }
 void CCamera::ImproveNearClip(CVehicle *, CPed *, CVector *, CVector *)  // baca rangka ped
 {
@@ -345,7 +365,7 @@ static CPedIntelligence *mind()
 }
 
 // ---- satu frame: CGame::Process
-static const int FrameMs = 16;
+static float FrameMs = 16.0f;
 static mcsamp::OnFoot Foot;    // sync terakhir
 static game::InCar Driving;
 static game::Passenger Riding;
@@ -364,7 +384,7 @@ static void frame()
     AND_GamepadUpdate();
     LIB_InputUpdate(1);
     CTimer::m_snPreviousTimeInMilliseconds = CTimer::m_snTimeInMilliseconds;
-    CTimer::m_snTimeInMilliseconds += FrameMs;
+    CTimer::m_snTimeInMilliseconds += (uint32)FrameMs;  // jam GTA membuang pecahannya
     CTimer::ms_fTimeStep = 50.0f * FrameMs / 1000.0f;
     CTimer::m_FrameCounter++;
     // mc_samp_every_frame
@@ -394,7 +414,8 @@ static void frame()
     CHID::Update();
     for (int i = 0; i < MAX_PED_NODES; ++i)
         Own->m_aPedFrames[i] = &Bones[i];
-    feet(Own, FrameMs);
+    feet(Own, 1000);
+    Own->m_extractedVelocity *= FrameMs / 1000.0f;
     CWeapon::UpdateWeapons();
     CWorld::Process();
     TheCamera.Process();
@@ -919,6 +940,7 @@ static void server_keys()
 // ---- kenderaan
 static CVehicle *Car;
 static uint16_t NextId = 1;
+static int RealData;  // berapa kenderaan guna angka handling.cfg sebenar (GTA_DATA)
 static void kinds()
 {
     handling(MODEL_INFERNUS, VEHICLE_TYPE_CAR, VT_INFERNUS, 1400.0f, 2725.0f);
@@ -937,6 +959,8 @@ static void kinds()
         const bool bmx = two.second;
         const tVehicleType id = bmx ? VT_BMX : VT_NRG500;
         handling(two.first, bmx ? VEHICLE_TYPE_BMX : VEHICLE_TYPE_BIKE, id, bmx ? 100.0f : 400.0f, bmx ? 39.0f : 200.0f);
+        // badan sebesar motosikal (kotak lalai = kereta 2 x 5 m: hujungnya cecah jalan bila hidung naik)
+        CModelInfo::GetModelInfo(two.first)->SetColModel(box_model(CVector(-0.25f, -1.0f, -0.35f), CVector(0.25f, 1.0f, 0.5f)), false);
         tBikeHandlingData *b = mod_HandlingManager.GetBikePointer(id);
         memset((void *)b, 0, sizeof(*b));
         b->nVehicleID = id;
@@ -946,14 +970,39 @@ static void kinds()
         b->fWheelieSteerMult = -0.01f, b->fRearBalanceMult = 0.7f, b->fFrontBalanceMult = 0.6f;
         mod_HandlingManager.ConvertBikeDataToGameUnits(b);
     }
+    handling(MODEL_SPEEDER, VEHICLE_TYPE_BOAT, VT_SPEEDER, 2200.0f, 20210.0f);
+    CModelInfo::GetModelInfo(MODEL_SPEEDER)->SetColModel(box_model(CVector(-1.6f, -4.5f, -0.7f), CVector(1.6f, 4.5f, 1.1f)), false);  // badan sebesar bot laju
+    // angka buatan (bukan data game) yang cukup untuk terbang dan belayar di CI; GTA_DATA menggantikannya dengan yang sebenar
+    tFlyingHandlingData *heli = mod_HandlingManager.GetFlyingPointer(VT_POLICEMAV), *plane = mod_HandlingManager.GetFlyingPointer(VT_RUSTLER);
+    heli->fYawMult = -0.0006f, heli->fYawStabilise = 0.005f, heli->fSideSlipMult = 0.03f, heli->fRollMult = 0.0011f, heli->fRollStabilise = 1.4f;
+    heli->fPitchMult = 0.0011f, heli->fPitchStabilise = 1.4f, heli->fFormLiftMult = 0.6f, heli->fAttackLiftMult = 0.002f, heli->fWindMult = 0.2f;
+    heli->fMoveRes = 0.998f, heli->vecTurnRes = CVector(0.99f, 0.99f, 0.995f), heli->vecSpeedRes = CVector(2.0f, 2.0f, 8.0f);
+    plane->fThrustFallOff = 0.3f, plane->fYawMult = -0.0001f, plane->fYawStabilise = 0.004f, plane->fSideSlipMult = 0.1f, plane->fRollMult = 0.002f;
+    plane->fRollStabilise = -0.006f, plane->fPitchMult = 0.0002f, plane->fPitchStabilise = 0.002f, plane->fFormLiftMult = 0.008f, plane->fAttackLiftMult = 0.1f;
+    plane->fWindMult = 0.2f, plane->vecTurnRes = CVector(0.997f, 0.997f, 0.99f), plane->vecSpeedRes = CVector(12.0f, 18.0f, 12.0f);
+    tHandlingData *boat = mod_HandlingManager.GetPointer(VT_SPEEDER);
+    boat->fDragCoeff = 1.0f, boat->nPercentSubmerged = 25, boat->fTractionMultiplier = 2.4f, boat->fTractionLoss = 14.0f, boat->fTractionBias = 0.6f;
+    boat->Transmission.m_fMaxVelocity = 180.0f, boat->Transmission.m_fEngineAcceleration = 2.4f, boat->Transmission.m_fEngineInertia = 5.0f;
+    boat->fBrakeDeceleration = 0.05f, boat->fBrakeBias = 0.02f, boat->fSteeringLock = 20.0f, boat->fSuspensionForce = 1.3f, boat->fSuspensionDamping = 3.0f;
+    boat->fSuspensionUpperLimit = 0.1f, boat->fSuspensionLowerLimit = 0.5f, boat->fSuspensionBias = 2.0f;
+    mod_HandlingManager.ConvertDataToGameUnits(boat);
+    tBoatHandlingData *hull = mod_HandlingManager.GetBoatPointer(VT_SPEEDER);
+    hull->fThrustOffsetY = 0.6f, hull->fThrustOffsetZ = 0.5f, hull->fThrustAppOffsetZ = 0.5f, hull->fAquaplaneForce = 7.5f, hull->fAquaplaneLimit = 0.7f;
+    hull->fAquaplaneOffsetY = -0.5f, hull->vecMoveResistance = CVector(0.7f, 0.998f, 0.999f), hull->vecTurnResistance = CVector(0.85f, 0.98f, 0.96f);
+    const std::pair<const char *, tVehicleType> real[] = {{"INFERNUS", VT_INFERNUS}, {"NRG500", VT_NRG500}, {"BMX", VT_BMX}, {"MAVERICK", VT_POLICEMAV},
+                                                          {"RUSTLER", VT_RUSTLER}, {"SPEEDER", VT_SPEEDER}};
+    for (const auto &r : real)
+        RealData += real_handling(r.first, r.second);
     seats({MODEL_INFERNUS, MODEL_COPCARLA, MODEL_FORKLIFT, MODEL_TOWTRUCK, MODEL_DOZER, MODEL_RHINO, MODEL_POLMAV, MODEL_STUNT, MODEL_RUSTLER, MODEL_HYDRA, MODEL_NRG500,
-           MODEL_BMX});
+           MODEL_BMX, MODEL_SPEEDER});
 }
 
-static void board(int model, float z = 21.0f, int seat = 0)
+static void board(int model, float z = 21.0f, int seat = 0, float x = 1004.3f, float y = 1003.7f)
 {
     const uint16_t id = NextId++;
-    Car = spawn(id, model, 1004.3f, 1003.7f, z);
+    if (dist(Own->GetPosition(), CVector(x, y, z)) > 200.0f)  // kenderaan jauh dari pemain dibekukan
+        Own->Teleport(CVector(x + 4.0f, y, z), false), frames(5);
+    Car = spawn(id, model, x, y, z);
     Car->m_nVehicleFlags.bEngineOn = true;
     if (!game::put_in_vehicle(id, (uint8_t)seat))
         check(false, "model %d: could not sit in seat %d", model, seat);
@@ -1670,6 +1719,352 @@ static void options()
     check(MobileSettings::Get(MS_MouseSensitivityX) == 40, "closing the menu later does not bring the old value back");
 }
 
+// Tetingkap ditarik, dan ALT+ENTER (source/graphics/window_size.cpp). Enjin RenderWare dan fail susun atur GTA tiada di sini
+static int CameraTold, LayoutRead;
+RsEventStatus RsEventHandler(RsEvent event, void *param)  // rsCAMERASIZE: RwCam.cpp CameraSize
+{
+    CameraTold += event == rsCAMERASIZE;
+    RsGlobal.screenWidth = ((RwRect *)param)->w, RsGlobal.screenHeight = ((RwRect *)param)->h;
+    return rsEVENTPROCESSED;
+}
+void CTouchInterface::LoadTouchControls()
+{
+    const bool wide = (float)RsGlobal.screenWidth / RsGlobal.screenHeight >= 1.5f;  // tools/layout_check/gta_buttons.py
+    float radar[] = {50.0f, wide ? 70.0f : 60.0f, 45.0f, 45.0f}, hud[] = {555.0f, wide ? 70.0f : 62.0f, 75.0f, 45.0f};
+    mc_pc_fit_widget("WIDGET_POSITION_RADAR", radar), mc_pc_fit_widget("WIDGET_POSITION_PLAYER_INFO", hud);
+    LayoutRead++;
+    m_WidgetPosition[WIDGET_POSITION_RADAR] = WidgetPosition(radar[0], radar[1], radar[2], radar[3]);
+    m_WidgetPosition[WIDGET_POSITION_PLAYER_INFO] = WidgetPosition(hud[0], hud[1], hud[2], hud[3]);
+}
+static void window_size()
+{
+    printf("---- the window changes its size\n");
+    CTouchInterface::LoadTouchControls(), CTouchInterface::CreateAll();
+    CWidget *radar = NULL;
+    const auto follow = [&](int w, int h, bool full) {
+        WindowNow[0] = w, WindowNow[1] = h, WindowNow[2] = full;
+        const int told = CameraTold;
+        const bool changes = w != RsGlobal.screenWidth || h != RsGlobal.screenHeight;
+        mc_pc_follow_window(), mc_pc_follow_window();
+        frames(2);
+        radar = CTouchInterface::GetWidget(CTouchInterface::WIDGET_RADAR);
+        return RsGlobal.screenWidth == w && RsGlobal.screenHeight == h && windowSize[0] == w && windowSize[1] == h && CameraTold == told + changes;
+    };
+    const auto shape = [&](const char *when) {
+        const CRect r = radar->GetScreenRect(), i = CTouchInterface::GetWidget(CTouchInterface::WIDGET_PLAYER_INFO)->GetScreenRect();
+        const float w = std::fabs(r.right - r.left), h = std::fabs(r.top - r.bottom), top = std::fmin(r.top, r.bottom), info = std::fmin(i.top, i.bottom);
+        check(r.left >= 0.0f && top >= 0.0f && std::fabs(w / h - 1.0f) < 0.01f && r.right < 0.25f * RsGlobal.screenWidth, "%s: the radar is round, in its corner (%.0f %.0f, %.0f x %.0f)",
+              when, r.left, top, w, h);
+        check(info >= 0.0f && i.right <= RsGlobal.screenWidth && i.left > 0.7f * RsGlobal.screenWidth, "%s: weapon and money in the other one (%.0f - %.0f, from %.0f)", when, i.left, i.right, info);
+    };
+    Chosen.picture = 60;
+    mc_pc_window_mode(true), MobileSettings::Set(MS_Resolution, 60), mc_pc_keep_options();
+    check(follow(1920, 1080, true) && MobileSettings::Get(MS_Resolution) == 60, "full screen, the size of the picture is his (%d)", MobileSettings::Get(MS_Resolution));
+    shape("1920 x 1080");
+    int read = LayoutRead;
+    check(follow(1280, 720, false) && LayoutRead == read, "a window: the camera is told once");
+    check(MobileSettings::Get(MS_Resolution) == 100, "its picture is as large as the window (%d)", MobileSettings::Get(MS_Resolution));
+    shape("1280 x 720");
+    check(follow(1024, 768, false) && LayoutRead == read + 1, "pulled to 4:3: the places of the other layout are read");
+    shape("1024 x 768");
+    check(follow(2560, 1080, true) && LayoutRead == read + 2 && MobileSettings::Get(MS_Resolution) == 60, "ALT+ENTER on a wide monitor (%d)", MobileSettings::Get(MS_Resolution));
+    shape("2560 x 1080");
+    follow(3840, 1080, true), shape("3840 x 1080");
+    follow(2560, 1080, true);
+    WindowNow[0] = 0;
+    mc_pc_follow_window();
+    check(RsGlobal.screenWidth == 2560, "minimized: nothing changes");
+    check(follow(1920, 1080, true), "and back");
+    seconds(1.0f);
+    check(touch_buttons() == 0, "no touch button came with the new layout (%d)", touch_buttons());
+}
+
+// Perkara yang sama pada 30, 60, 90 dan 120 FPS (had FPS launcher): GTA mudah alih ditulis untuk 30
+struct Value
+{
+    std::string first;  // nama
+    float second;       // nilai
+    float allowed;      // beza yang dibenarkan daripada 60 FPS
+};
+static std::vector<Value> Measured;
+static void measure(const char *what, float value, float allowed = 0.08f)
+{
+    Measured.push_back(Value{what, value, allowed});
+}
+static float flat_speed()
+{
+    return Car->m_vecMoveSpeed.Magnitude2D() * 50.0f;
+}
+static float heading()
+{
+    const CVector f = Car->GetMatrix().GetForward();
+    return std::atan2(f.y, f.x);
+}
+static void measure_ped()
+{
+    game::clear_weapons();
+    Own->SetPosition(CVector(1044.3f, 1003.7f, 21.0f));
+    seconds(1.5f);
+    CVector at = Own->GetPosition();
+    key(SDL_SCANCODE_W, true), seconds(1.0f);
+    at = Own->GetPosition(), seconds(2.0f);
+    measure("running, m in 2 s", dist(at, Own->GetPosition()));
+    key(SDL_SCANCODE_SPACE, true), seconds(1.0f);
+    at = Own->GetPosition(), seconds(2.0f);
+    measure("sprinting, m in 2 s", dist(at, Own->GetPosition()));
+    key(SDL_SCANCODE_SPACE, false), seconds(1.0f);
+    at = Own->GetPosition();
+    float highest = 0.0f, landed = 0.0f;
+    key(SDL_SCANCODE_LSHIFT, true), seconds(0.1f), key(SDL_SCANCODE_LSHIFT, false);
+    for (float t = 0.0f; t < 2.0f; t += FrameMs / 1000.0f)
+    {
+        frame();
+        highest = std::fmax(highest, Own->GetPosition().z - at.z);
+        if (Own->GetPosition().z - at.z > 0.1f)
+            landed = t;
+    }
+    measure("running jump, highest m", highest);
+    measure("running jump, s in the air", landed);
+    key(SDL_SCANCODE_W, false), seconds(1.0f);
+
+    Own->m_nHealth = 100.0f;
+    Own->SetPosition(CVector(1044.3f, 1003.7f, 41.0f));
+    Own->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.0f);
+    float fastest = 0.0f, falling = 0.0f;
+    for (float t = 0.0f; t < 4.0f; t += FrameMs / 1000.0f)
+    {
+        frame();
+        fastest = std::fmin(fastest, Own->m_vecMoveSpeed.z * 50.0f);
+        if (Own->GetPosition().z > 21.5f)
+            falling = t;
+    }
+    measure("20 m fall, s", falling);
+    measure("20 m fall, m/s at the ground", -fastest);
+    measure("20 m fall, health left", Own->m_nHealth);
+    Own->m_nHealth = 100.0f;
+    seconds(4.0f);
+}
+static void measure_guns()
+{
+    const struct
+    {
+        uint8_t id;
+        const char *name;
+    } guns[] = {{24, "Deagle"}, {28, "Uzi"}, {31, "M4"}, {38, "Minigun"}, {25, "Shotgun"}};
+    for (const auto &g : guns)
+    {
+        give(g.id, 5000);
+        mouse_button(SDL_BUTTON_RIGHT, true), seconds(1.0f);
+        const int before = ammo();
+        mouse_button(SDL_BUTTON_LEFT, true), seconds(6.0f), mouse_button(SDL_BUTTON_LEFT, false);
+        // minigun: gelungnya 1/30 s, dibundarkan ke frame penuh oleh GTA (SA-MP PC pun begitu): 20% lebih pada 120 FPS, dibiarkan
+        measure((std::string(g.name) + ", shots in 6 s").c_str(), before - ammo(), g.id == 38 ? 0.21f : 0.08f);
+        mouse_button(SDL_BUTTON_RIGHT, false), seconds(1.5f);
+    }
+    game::clear_weapons();
+}
+static void held(SDL_Scancode k, float s, float &turned_by)  // darjah badan berpusing semasa kekunci ditekan
+{
+    float last = heading();
+    turned_by = 0.0f;
+    key(k, true);
+    for (float t = 0.0f; t < s; t += FrameMs / 1000.0f)
+    {
+        frame();
+        turned_by += std::remainder(heading() - last, 6.2831853f) * 57.29578f, last = heading();
+    }
+    key(k, false);
+}
+static void measure_car(int model, const char *name)
+{
+    char text[100];
+    const auto say = [&](const char *what, float value) { snprintf(text, sizeof(text), "%s, %s", name, what), measure(text, value); };
+    board(model, 21.0f, 0, 1004.3f, -380.0f);
+    seconds(1.0f);
+    CVector at = Car->GetPosition();
+    const float straight = heading();
+    key(SDL_SCANCODE_W, true), seconds(2.0f);
+    say("m/s after 2 s", flat_speed());
+    seconds(3.0f);
+    say("m/s after 5 s", flat_speed());
+    say("m in 5 s", dist(at, Car->GetPosition()));
+    seconds(7.0f);
+    say("m/s after 12 s", flat_speed());
+    key(SDL_SCANCODE_W, false);
+    const float off = std::fabs(std::remainder(heading() - straight, 6.2831853f)) * 57.29578f;
+    check(off < 2.0f, "%s at %.0f FPS drives straight without steering (%.2f degrees off after 12 s)", name, 1000.0f / FrameMs, off);
+    const float rolling = flat_speed();
+    seconds(2.0f);
+    say("% of the speed left, rolling 2 s", 100.0f * flat_speed() / rolling);
+    at = Car->GetPosition();
+    key(SDL_SCANCODE_S, true);
+    for (float t = 0.0f; t < 15.0f && speed() > 0.2f; t += FrameMs / 1000.0f)
+        frame();
+    key(SDL_SCANCODE_S, false);
+    say("m to stop", dist(at, Car->GetPosition()));
+    check(Own->m_nPedFlags.bInVehicle, "%s at %.0f FPS: still sitting on it", name, 1000.0f / FrameMs);
+    leave();
+    board(model, 21.0f, 0, 1004.3f, 900.0f);
+    seconds(1.0f);
+    key(SDL_SCANCODE_W, true), seconds(1.5f);
+    float turned_by;
+    held(SDL_SCANCODE_A, 2.0f, turned_by);
+    key(SDL_SCANCODE_W, false);
+    say("degrees turned in 2 s", turned_by);
+    leave();
+}
+static void measure_aircraft()
+{
+    float turned_by;
+    board(MODEL_POLMAV);
+    const float ground = Car->GetPosition().z;
+    key(SDL_SCANCODE_W, true);
+    float t = 0.0f;
+    for (; t < 12.0f && Car->GetPosition().z < ground + 1.0f; t += FrameMs / 1000.0f)
+        frame();
+    key(SDL_SCANCODE_W, false);
+    measure("helicopter, s from engine start to 1 m up", t);
+    leave();
+    board(MODEL_POLMAV, 120.0f);
+    ((CAutomobile *)Car)->m_aWheelAngularVelocity[1] = 0.22f;  // rotor laju penuh
+    const float z = Car->GetPosition().z;
+    key(SDL_SCANCODE_W, true), seconds(4.0f);
+    measure("helicopter, m up in 4 s", Car->GetPosition().z - z);
+    held(SDL_SCANCODE_Q, 2.0f, turned_by);
+    measure("helicopter, degrees turned in 2 s", turned_by);
+    seconds(1.0f);
+    key(SDL_SCANCODE_UP, true), seconds(1.0f), key(SDL_SCANCODE_UP, false);
+    measure("helicopter, nose up/down after 1 s, degrees", std::asin(Car->GetMatrix().GetForward().z) * 57.29578f);
+    key(SDL_SCANCODE_UP, true), seconds(3.0f), key(SDL_SCANCODE_UP, false);
+    measure("helicopter, m/s forward after 4 s", flat_speed());
+    key(SDL_SCANCODE_W, false);
+    leave();
+    board(MODEL_RUSTLER, 400.0f);
+    Car->m_vecMoveSpeed = CVector(0.0f, 0.8f, 0.0f);  // 40 m/s
+    const float high = Car->GetPosition().z;
+    key(SDL_SCANCODE_W, true), seconds(6.0f);
+    measure("aeroplane, m/s after 6 s", Car->m_vecMoveSpeed.Magnitude() * 50.0f);
+    // sudut sayap GTA dikira selepas graviti satu frame ditambah: 0.8 m beza ketinggian dari 60 ke 120 FPS selepas 6 s terbang, dibiarkan
+    measure("aeroplane, height after 6 s of flight that starts at 100 m", 100.0f + Car->GetPosition().z - high, 0.025f);
+    const float nose = std::asin(Car->GetMatrix().GetForward().z);
+    key(SDL_SCANCODE_DOWN, true), seconds(1.0f), key(SDL_SCANCODE_DOWN, false);
+    measure("aeroplane, degrees pulled up in 1 s", (std::asin(Car->GetMatrix().GetForward().z) - nose) * 57.29578f);
+    key(SDL_SCANCODE_W, false);
+    leave();
+}
+static void measure_boat()
+{
+    float turned_by;
+    Sea = true;
+    board(MODEL_SPEEDER, 0.5f, 0, -1000.0f, -1000.0f);
+    seconds(2.0f);
+    key(SDL_SCANCODE_W, true), seconds(4.0f);
+    measure("boat, m/s after 4 s", flat_speed());
+    seconds(16.0f);
+    measure("boat, m/s after 20 s", flat_speed());
+    held(SDL_SCANCODE_A, 2.0f, turned_by);
+    measure("boat, degrees turned in 2 s", turned_by);
+    key(SDL_SCANCODE_W, false);
+    key(SDL_SCANCODE_S, true), seconds(3.0f);
+    measure("boat, m/s after 3 s of braking", speed());
+    key(SDL_SCANCODE_S, false);
+    leave();
+    Sea = false;
+}
+static void measure_fire()
+{
+    board(MODEL_INFERNUS);
+    Explosions = 0;
+    Car->m_nHealth = 200.0f;
+    float t = 0.0f;
+    for (; t < 20.0f && !Explosions; t += FrameMs / 1000.0f)
+        frame();
+    measure("burning car, s until it explodes", t);
+    Own->m_nHealth = 100.0f;
+    leave();
+}
+static void measure_small()  // kiraan setiap frame dalam GTA: enjin rosak, kaca jatuh, serpihan, hujan
+{
+    board(MODEL_INFERNUS);
+    Car->m_nHealth = 900.0f;
+    ((CAutomobile *)Car)->Damage.SetEngineStatus(ENGINE_STATUS_MAX);
+    seconds(3.0f);
+    measure("broken engine, health lost in 3 s", 900.0f - Car->m_nHealth);
+    leave();
+
+    CFallingGlassPane pane;
+    pane.Matrix.SetUnity();
+    pane.MoveSpeed = CVector(0.0f, 0.0f, 0.0f), pane.Spin = CVector(0.0f, 0.0f, 0.02f);
+    pane.TimeOfActivation = 0, pane.GroundZ = -1000.0f, pane.Active = true, pane.bShattered = pane.bWindScreen = false;
+    for (float t = 0.0f; t < 0.999f; t += FrameMs / 1000.0f)
+        frame(), pane.Update();
+    measure("falling glass, degrees turned in 1 s", std::atan2(pane.Matrix.yx, pane.Matrix.xx) * 57.29578f);
+
+    struct Pieces  // medan BreakObject_c, yang semuanya peribadi
+    {
+        bool8 smashed, active, sparks, last;
+        int32 count;
+        BreakGroup_t *groups;
+        int32 age;
+        float ground;
+        RwV3d normal;
+    };
+    static_assert(sizeof(Pieces) == sizeof(BreakObject_c), "BreakObject_c changed");
+    BreakObject_c object;
+    Pieces &pieces = *(Pieces *)&object;
+    memset((void *)&pieces, 0, sizeof(pieces));
+    pieces.groups = new BreakGroup_t[1];
+    memset((void *)pieces.groups, 0, sizeof(BreakGroup_t));
+    pieces.groups[0].m_atRest = true, pieces.groups[0].m_timer = 90;
+    pieces.count = 1, pieces.active = true;
+    float gone = 0.0f;
+    for (; gone < 9.0f && pieces.active; gone += FrameMs / 1000.0f)
+        frame(), object.Update(CTimer::GetTimeStep());
+    pieces.groups = NULL, pieces.count = 0;
+    measure("broken pieces, s until they are gone", gone);
+
+    int drops = 0;
+    for (float t = 0.0f; t < 2.999f; t += FrameMs / 1000.0f)
+        frame(), drops += !mc_samp_extra_frame();
+    measure("rain, times drops are added in 3 s", drops);
+}
+static void frame_rates()
+{
+    printf("---- the same things at 30, 60, 90 and 120 frames a second (%s)\n", RealData ? "real handling.cfg" : "handling numbers of the test");
+    for (int j = 0; j < 62; ++j)  // jalan lurus 1.2 km ke lapangan ujian
+        for (int i = 0; i < 2; ++i)
+            make_floor(1000.0f + 20.0f * i, -400.0f + 20.0f * j, 20.0f);
+    std::vector<std::vector<Value>> all;
+    for (const int fps : {30, 60, 90, 120})
+    {
+        FrameMs = 1000.0f / fps;
+        Measured.clear();
+        measure_ped();
+        measure_guns();
+        measure_car(MODEL_INFERNUS, "car");
+        measure_car(MODEL_NRG500, "motorbike");
+        measure_car(MODEL_BMX, "bicycle");
+        measure_aircraft();
+        measure_boat();
+        measure_fire();
+        measure_small();
+        all.push_back(Measured);
+    }
+    FrameMs = 16.0f;
+    for (size_t i = 0; i < all[0].size(); ++i)
+    {
+        const float usual = all[1][i].second;  // 60: telefon dan PC biasa
+        bool same = std::fabs(usual) > 0.1f;  // sifar di semua FPS = tiada apa berlaku, bukan sama
+        for (const auto &one : all)
+        {
+            // 30 FPS: setiap tembakan tunggu frame seterusnya (33 ms), jadi boleh kurang, tak boleh lebih
+            const bool waits = &one == &all[0] && one[i].first.find("shots") != std::string::npos && one[i].second < usual;
+            same = same && (waits || std::fabs(one[i].second - usual) <= one[i].allowed * std::fabs(usual));
+        }
+        check(same, "%s: %.2f, %.2f, %.2f, %.2f", all[0][i].first.c_str(), all[0][i].second, usual, all[2][i].second, all[3][i].second);
+    }
+}
+
 int main()
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -1730,6 +2125,8 @@ int main()
     riding();
     changed_keys();
     options();
+    window_size();
+    frame_rates();
     gamepad();
     printf("pc_controls_check: %d failed\n", Failed);
     return Failed != 0;

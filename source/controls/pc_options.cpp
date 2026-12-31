@@ -8,7 +8,7 @@
 namespace
 {
 McPcOptions Used;
-bool Started;
+bool Started, Full;
 
 void set(MobileSetting setting, int value)
 {
@@ -29,9 +29,17 @@ void mc_pc_use_options(void)
         set(MS_MouseSensitivityY, Used.mouse);
     }
     set(MS_DrawDistance, Used.draw_distance);
-    set(MS_Resolution, Used.picture);
+    mc_pc_window_mode(Full);
     mc_pc_fly_with_mouse = Used.fly_with_mouse != 0;
     mc_pc_steer_with_mouse = Used.steer_with_mouse != 0;
+}
+
+// Dalam tetingkap, gambar dunia sentiasa sebesar tetingkapnya
+void mc_pc_window_mode(bool full)
+{
+    Full = full;
+    if (Started)
+        set(MS_Resolution, full ? Used.picture : 100);
 }
 
 // Menu_SaveSettings
@@ -40,7 +48,8 @@ void mc_pc_keep_options(void)
     McPcOptions now = Used;
     now.mouse = MobileSettings::Get(MS_MouseSensitivityX);
     now.draw_distance = MobileSettings::Get(MS_DrawDistance);
-    now.picture = MobileSettings::Get(MS_Resolution);
+    if (Full)
+        now.picture = MobileSettings::Get(MS_Resolution);
     if (!Started || (now.mouse == Used.mouse && now.draw_distance == Used.draw_distance && now.picture == Used.picture))
         return;
     Used = now;

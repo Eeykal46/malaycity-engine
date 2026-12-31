@@ -55,8 +55,11 @@ PC_HUD_3x2 = {"radar": (50, 60, 45, 45), "weapon and money": (555, 62, 75, 45)}
 
 
 def pc_boxes(width, height):
+    """Lebih lebar dari 2:1: dikecilkan ke penjurunya (source/graphics/window_size.cpp mc_pc_fit_widget)."""
     k = width / 640
-    return [(name, x * k - w * k, y * height / 448 - h * k, x * k + w * k, y * height / 448 + h * k)
+    small = min(1, 2 * height / width)
+    return [(name, (x * small if x < 320 else 640 - (640 - x) * small) * k - w * k * small, y * height / 448 - h * k * small,
+             (x * small if x < 320 else 640 - (640 - x) * small) * k + w * k * small, y * height / 448 + h * k * small)
             for name, (x, y, w, h) in (PC_HUD if width / height >= 1.5 else PC_HUD_3x2).items()]
 
 

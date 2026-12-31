@@ -26,7 +26,7 @@ namespace
 {
 const int PageWidth = 1280, PageHeight = 720;  // halaman launcher sentiasa saiz ni; tetingkapnya yang dizum
 const COLORREF Background = RGB(11, 5, 8);
-const int DefaultFps = 60, MostFps = 90;  // had teras SA-MP di PC (client_settings.h)
+const int DefaultFps = 60, MostFps = 120;  // had teras SA-MP di PC (client_settings.h)
 const char *const ContentFile = ".mc_launcher.json";
 
 std::wstring wide(const std::string &text)

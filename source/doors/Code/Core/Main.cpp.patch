@@ -16,3 +16,19 @@
      CFont::RenderFontBuffer();
  
      emu_GammaSet(false);
+@@ -872,6 +874,7 @@
+ 
+ void Idle(void *param, bool firstFrame)
+ {
++    mc_pc_follow_window();
+     if (bPendingPause)
+     {
+         gMobileMenu.InitForPause();
+@@ -1039,6 +1042,7 @@
+ 
+ void FrontendIdle()
+ {
++    mc_pc_follow_window();
+     CDraw::CalculateAspectRatio();
+     CTimer::Update();
+     CSprite2d::SetRecipNearClip();

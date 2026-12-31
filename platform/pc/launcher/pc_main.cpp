@@ -278,13 +278,14 @@ WindowSize picture_size(int percent)
 // Hasil PLAY ke enjin. Alamat dan kata laluan server dari manifest kekal dalam memori, macam di telefon
 void hand_over(const std::string &name, const std::string &address, bool samp, const mcpc::GameServer &server, const WindowSize &window)
 {
-    mc_pc_window_size(window.width, window.height);
+    const WindowSize framed = window.width ? window : Saved->window;
+    mc_pc_window_size(framed.width, framed.height, !window.width);
     mcpc::use_keys(Saved->keys);
     if (Saved->keys != mcpc::usual_keys())
         mc_log("controls: changed keys %s", mcpc::changed_keys_json().c_str());
     Options.mouse = Saved->mouse;
     Options.draw_distance = Saved->draw_distance;
-    Options.picture = window.width ? 100 : picture_percent(Saved->picture);
+    Options.picture = picture_percent(Saved->picture);
     Options.antialiasing = Saved->antialiasing;
     Options.fly_with_mouse = Saved->fly_with_mouse;
     Options.steer_with_mouse = Saved->steer_with_mouse;
@@ -339,10 +340,20 @@ extern "C" void mc_pc_options_changed(const McPcOptions *now)
 {
     Saved->mouse = now->mouse;
     Saved->draw_distance = now->draw_distance;
-    if (now->picture != Options.picture && Saved->full_screen)
+    if (now->picture != Options.picture)
         Saved->picture = picture_size(now->picture);
     Options = *now;
     Saved->save();
+}
+
+extern "C" void mc_pc_window_changed(int w, int h, int full_screen)
+{
+    if (Saved->full_screen == (full_screen != 0) && Saved->window.width == w && Saved->window.height == h)
+        return;
+    Saved->full_screen = full_screen != 0;
+    Saved->window = {w, h};
+    Saved->save();
+    mc_log("window: %s is kept for next time, %dx%d", full_screen ? "full screen" : "in a window", w, h);
 }
 
 extern "C" int mc_pc_launcher(int argc, char **argv)

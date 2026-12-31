@@ -72,6 +72,7 @@ static const char *McBuildInfo(int index);
 #include "os_input.inl"
 #ifdef MC_MOUSE
 #include "os_mouse.inl"  // folder platform (PC): tetikus dan mod papan kekunci PC
+static void McWindowFollow();
 #endif
 #include "os_events.inl"
 #include "os_thread.inl"

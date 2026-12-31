@@ -529,6 +529,21 @@ def samp_keys():
         tap("t")
         time.sleep(1)
 
+        # ALT+ENTER, dengan kotak chat terbuka dan tanpanya
+        def alt_enter():
+            at = len(p.lines)
+            key("lalt", True)
+            press("enter", 0.05)
+            key("lalt", False)
+            return p.answer(r"WINDOW SWITCH", 3, at) and not p.answer(r"WINDOW SWITCH.*WINDOW SWITCH|chat_send|GAME KEY Return", 0.3, at)
+
+        check(alt_enter(), f"{pc}: ALT+ENTER while typing: another window mode, nothing is sent")
+        tap("esc")
+        time.sleep(0.8)
+        check(alt_enter(), f"{pc}: ALT+ENTER while playing")
+        tap("t")
+        time.sleep(1)
+
         # gambar F8, dengan kotak chat terbuka
         for n, where in enumerate(("while typing", "while playing")):
             at = len(p.lines)

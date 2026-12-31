@@ -169,7 +169,7 @@ CEF di PC = C6 (`docs/PELAN_MALAYCITY.md`).
 `KeyboardMappings.cfg` dari folder data (`LoadMappingsFromDisk`), jadi nama kekunci boleh ditukar lewat fail tu. **Tak cukup untuk rasa PC (kajian 21:10):** bidik ialah togol, ALT jalan dan condong motor tiada, jadi perlu
 pintu kecil juga. Butang sentuh yang masih keluar: `>>` langkau cutscene dan
 beberapa butang konteks: ikut `game/gtasa-android-matching/port/linux/patches` (HIDKeyboard `InternalReplaces`, hud, credits_overlay) sebagai pintu yang hidup di PC sahaja.
-**P6:** GPU kuat pada komputer riba dua GPU (`NvOptimusEnablement`, `AmdPowerXpressRequestHighPerformance`), peranti grafik hilang. **P5:** had FPS PC (sekarang 90), saiz tetingkap boleh ubah.
+**P6:** GPU kuat pada komputer riba dua GPU (`NvOptimusEnablement`, `AmdPowerXpressRequestHighPerformance`), peranti grafik hilang.
 Ujian 30 Dis: seluruh enjin (GTA + SA-MP) dibina untuk x86 32-bit dengan clang NDK: hanya 1 fail gagal, `mc_android_crash.c` (khas Android). (Sebelum P1. Sejak P1 dah dipaut dan jalan di Windows.)
 Kod dikongsi ~50,000 baris; khas iPhone ~4,000, khas Android ~4,300. Grafik + data = versi telefon; mod PC (ASI, CLEO, SAMPFUNCS) tak jalan.
 

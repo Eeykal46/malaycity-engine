@@ -416,6 +416,8 @@ void mc_pc_ui_open(void *window, int width, int height)
         int code, down;
         if (event == "picture")
             mc_pc_picture_ask();
+        else if (event == "window")
+            mc_pc_window_switch();
         else if (event == "vkey" && sscanf(json.c_str(), "[%d,%d]", &code, &down) == 2)  // kekunci yang ditekan semasa halaman memegang papan kekunci
             mc_ui_receive("vkey", ("[" + std::to_string(mc_pc_key_meaning_vk(code)) + "," + std::to_string(down) + "]").c_str());
         else
@@ -547,6 +549,11 @@ int mc_pc_ui_key(int input, int meaning, int down)
     {
         if (down)
             mc_pc_picture_ask();
+        return 1;
+    }
+    if (input == SDL_SCANCODE_RETURN && down && (SDL_GetModState() & KMOD_ALT))
+    {
+        mc_pc_window_switch();
         return 1;
     }
     const char *const samp = samp_key(input);

@@ -78,6 +78,13 @@ void mc_samp_frame_wait(int *max_fps);
 // Pembetulan 60 FPS (game_mobile/frame_rate_gta.cpp): sebahagian fizik GTA mudah alih ditulis untuk 30 FPS dan tak didarab
 // masa frame. Pulang masa frame / masa frame 30 FPS (60 FPS = 0.5, 30 FPS = 1); SA-MP OFF: 1.
 float mc_samp_fps(void);
+// 1 = frame ni tak memulakan satu perenggan 1/30 saat yang baru: perkara yang GTA kira ikut frame (umur serpihan, titik hujan) dilangkau, jadi
+// kiraannya 30 sesaat pada semua FPS. SA-MP OFF: 0.
+int mc_samp_extra_frame(void);
+// Tambahan kepada laju rotor helikopter yang GTA naikkan setiap frame, supaya masa untuk terbang sama pada semua FPS (macam 60).
+float mc_samp_rotor_step(int model);
+// Rintangan pusingan pesawat dan helikopter: GTA kuasakan masa frame dua kali. resistance, turn dan speed = tiga paksi x, y, z.
+void mc_samp_turn_resistance(float *resistance, const float *turn, const float *speed);
 // Pancutan air: tambahan langkah masa supaya setiap titik bergerak sejauh 30 FPS (cincin tambah satu titik setiap frame).
 float mc_samp_water_step(float time_step);
 // 1 = kesan FX masih wujud (CAEFireAudioEntity::UpdateParameters pegang penunjuk FX yang mungkin sudah dibuang).
@@ -357,6 +364,7 @@ int mc_keyboard_pad(void);
 
 #include "../controls/pc_controls.h"
 #include "../graphics/smooth_edges.h"
+#include "../graphics/window_size.h"
 
 struct McSampWeatherSound
 {

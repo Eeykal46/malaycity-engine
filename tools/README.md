@@ -58,7 +58,8 @@ Skrip build, semak data, salin upstream.
   `skip.txt` (`<ujian>.real` = baris yang ujian tu guna yang sebenar). CI: workflow "GTA code". Ujian baru = satu fail `.cpp`
   dalam folder ni.
   `pc_controls_check.cpp`: kawalan PC (ujian bernama `pc_*` dibina dengan `MC_PC_CONTROLS` dalam folder `<folder>_pc`): kekunci, tetikus dan gamepad palsu SDL
-  lewat `os_input.inl` + `os_mouse.inl`, `CPad` + pintu sebenar, sampai ped, kamera, kenderaan dan kekunci dalam sync.
+  lewat `os_input.inl` + `os_mouse.inl`, `CPad` + pintu sebenar, sampai ped, kamera, kenderaan dan kekunci dalam sync. `frame_rates`: perkara yang sama pada
+  30 / 60 / 90 / 120 FPS; `GTA_DATA=<folder dengan handling.cfg>` guna angka kendalian sebenar (`real_data.h`; fail data tak masuk repo).
   `entity_check.cpp`: dua crash + skrin hitam uji telefon 1 (model keretapi kekal, objek tulang tak dipadam semasa melukis, skrin tak
   kekal gelap). `touch_check.cpp`: butang sentuh GTA tak masuk takuk pada 11 telefon.
   24 Dis 2026, pemain lain diukur (jarak ped / kenderaan di skrin kita dari tempat dia yang sebenar, paket buatan): `radar_check.cpp` warna + saiz

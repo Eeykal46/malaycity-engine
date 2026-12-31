@@ -24,7 +24,7 @@
  
      if (CHID::GetInputType() == HID_INPUT_TYPE_KEYBOARD)
      {
-@@ -525,6 +528,7 @@
+@@ -525,11 +528,13 @@
  
  void CHeli::ProcessFlyingCarStuff()
  {
@@ -32,7 +32,13 @@
      bool bDoRotorWooop = false;
  
      if (GetStatus() == STATUS_PLAYER || GetStatus() == STATUS_PHYSICS || GetStatus() == STATUS_PLAYER_REMOTE)
-@@ -816,6 +820,7 @@
+     {
+         // m_aWheelAngularVelocity[1] is the rotor's speed: it spins up to 0.22, and the heli flies above 0.15
++        if (m_aWheelAngularVelocity[1] < 0.22f && !m_nPhysicalFlags.bIsInWater) m_aWheelAngularVelocity[1] += mc_samp_rotor_step(GetModelIndex());
+         if (m_aWheelAngularVelocity[1] < 0.22f && !m_nPhysicalFlags.bIsInWater)
+         {
+             if (GetModelIndex() == MODEL_RCGOBLIN || GetModelIndex() == MODEL_RCRAIDER)
+@@ -816,6 +821,7 @@
  
  void CHeli::InitHelis()
  {

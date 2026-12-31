@@ -8,3 +8,11 @@
      Int32 C;
      UInt32 Segment;
      float CenterX, CenterY;
+@@ -109,6 +110,7 @@
+             MoveSpeed.z -= 0.02f * CTimer::GetTimeStep();
+         }
+ 
++        const CVector Spin = this->Spin * mc_samp_fps();
+         CVector vec = CrossProduct(Spin, Matrix.GetRight());
+         Matrix.xx += vec.x;
+         Matrix.yx += vec.y;

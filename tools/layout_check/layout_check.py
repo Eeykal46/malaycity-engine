@@ -206,6 +206,7 @@ def judge_gta(where, boxes, m, w, left, right, state):
     k = w / m["w"]
     for name, x0, y0, x1, y1 in boxes:
         report(x0 >= left - 1 and x1 <= w - right + 1, f"{where}: GTA button {name} behind the edge of the screen ({x0:.0f} - {x1:.0f} of {w})")
+        report(y0 >= 0 or not where.startswith("PC"), f"{where}: GTA {name} cut at the top ({y0:.0f})")
         for e in m["controls"] + m["panels"]:
             ow, oh = min(x1, e["r"] * k) - max(x0, e["l"] * k), min(y1, e["b"] * k) - max(y0, e["t"] * k)
             if e["name"].startswith(ROUND):  # dua bulatan; butang GTA sendiri pun bersentuh 2 piksel di skrin 21:9

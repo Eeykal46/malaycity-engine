@@ -39,8 +39,9 @@ void mc_pc_step(const char *what);
 
 // --- SDL_pc.cpp ---
 
-// Tetingkap game: 0 x 0 = seluruh skrin tanpa bingkai. Sebelum enjin mula.
-void mc_pc_window_size(int w, int h);
+// Tetingkap game, sebelum enjin mula: saiznya, dan sama ada ia bermula sebagai seluruh skrin (tanpa bingkai).
+void mc_pc_window_size(int w, int h, int full_screen);
+void mc_pc_window_switch(void);  // ALT+ENTER: seluruh skrin <-> tetingkap. Thread tetingkap
 
 // --- key_bindings.cpp ---
 
@@ -85,6 +86,8 @@ int mc_pc_launcher(int argc, char **argv);
 int mc_pc_launcher_again(const char *why);
 // Halaman game dah ada: tetingkap launcher, yang masih terbuka sejak PLAY, ditutup.
 void mc_pc_launcher_close(void);
+// Pemain menarik tetingkap atau menekan ALT+ENTER, dan saiznya sudah tetap: simpan untuk kali seterusnya.
+void mc_pc_window_changed(int w, int h, int full_screen);
 // Mesej untuk pemain dalam kotak Windows.
 void mc_pc_message(const char *text);
 
