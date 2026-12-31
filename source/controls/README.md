@@ -63,6 +63,7 @@ Tingkah laku asal: `docs/KAJIAN_R5.md` "Kekunci dan skrin PC yang tepat".
 | Menu server | W / S atau anak panah, SPACE = pilih (dalam kereta W), F / ENTER = keluar. Tetikus bila pemain dibekukan |
 | Pilih / edit objek | tetikus; SPACE ditahan = pusing kamera; ESC = batal |
 | Pilih TextDraw | tetikus; ESC = berhenti memilih |
+| Peta menu jeda | klik kanan (atau klik kiri tanpa menyeret) = letak / buang penanda, `OnPlayerClickMap` |
 
 Gamepad (semua platform): susunan butang GTA mudah alih kekal. Tambahan untuk SA-MP: anak panah kanan = Y, kiri = N, bawah = H, atas = G, R3 = 2, L3 dalam kereta = hon. Menu server: anak panah atau kayu kiri, A = pilih, Y = keluar.
 

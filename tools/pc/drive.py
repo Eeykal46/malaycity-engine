@@ -961,6 +961,26 @@ def pc_way(data):
     time.sleep(1)
     sees(server, "W after the editor", ["w"], ["UP"])
 
+    say("-------- the map of the pause menu")
+    begin = len(game.log())
+    press("esc")
+    if check(game.line("menu open|GTA menu opened", 15, begin), "ESC opens the pause menu"):
+        time.sleep(2)
+        game.click(.35, .3)
+        time.sleep(2)
+        game.picture("105_map", 900)
+        at = len(server.log())
+        game.point_at(.6, .4)
+        press("mouse right")
+        check(server.says("OnPlayerClickMap id 0", 8, at), "a right click on the map is told to the server", server.log()[at:][-300:])
+        time.sleep(0.5)
+        game.picture("106_map_marker", 900)
+        for _ in range(3):
+            if not game.line("menu closed", 2, begin):
+                press("esc")
+        check(game.line("menu closed", 4, begin), "ESC goes back to the game")
+    time.sleep(2)
+
     say("-------- ALT+TAB")
     other = subprocess.Popen(["notepad.exe"])
     time.sleep(3)

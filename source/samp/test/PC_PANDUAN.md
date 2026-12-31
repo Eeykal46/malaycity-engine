@@ -34,8 +34,9 @@ Server ujian satu klik; skrip `mc_keys.pwn` dah dimuat di situ.
 7. `/keys menu`: **W / S** atau anak panah gerakkan baris, **SPACE** pilih, **F** atau **ENTER** keluar; tetikus masih memusing kamera. `/keys menu 1`: pemain beku, klik baris dengan tetikus.
 8. `/keys td`: klik tulisan yang kau nak, **ESC** = berhenti memilih.
 9. `/keys object`: klik kotak di depan, seret garis merah / hijau / biru, tahan **SPACE** untuk pusing kamera, tekan simpan atau **ESC**.
-10. Voice: tahan **B** (atau kekunci lain yang server daftar) dan bercakap: pulau tulis "Talking".
-11. **ALT + TAB** sambil menekan W: pemain berhenti, chat yang terbuka ditutup. Tekan **X** di tetingkap: chat server tulis kau "left the server" terus.
+10. **ESC** > peta: klik kanan di mana-mana = penanda merah, klik kanan lagi = hilang. Server terima `OnPlayerClickMap`.
+11. Voice: tahan **B** (atau kekunci lain yang server daftar) dan bercakap: pulau tulis "Talking".
+12. **ALT + TAB** sambil menekan W: pemain berhenti, chat yang terbuka ditutup. Tekan **X** di tetingkap: chat server tulis kau "left the server" terus.
 
 ## Betul kalau
 - Radar atas kiri macam telefon, chat di sebelah kanannya, HUD atas kanan; tak bertindih pada mana-mana saiz.

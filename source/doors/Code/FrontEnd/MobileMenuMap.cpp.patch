@@ -8,3 +8,11 @@
          }
      }
  }
+@@ -653,6 +654,7 @@
+         nPressedY = 0;
+         fStationaryTime = 0.0f;
+     }
++    if (mc_keyboard_pad() && LIB_PointerGetButton(lastDevice, 1) == OSPS_ButtonReleased) bClicked = true;
+ 
+     float zDirection = 1.0f;
+     static bool bZoomStarted;

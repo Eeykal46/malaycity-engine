@@ -18,7 +18,10 @@
 #include "Code/Core/Pad.h"
 #include "Code/Effects/fxSystem.h"
 #include "Code/FrontEnd/HID.h"
+#include "Code/FrontEnd/MobileMenu.h"
+#include "Code/FrontEnd/MobileMenuMap.h"
 #include "Code/FrontEnd/MobileSettings.h"
+#include "Code/FrontEnd/Radar.h"
 #include "Code/FrontEnd/Widget.h"
 #include "Code/Objects/ObjectData.h"
 #include "Code/Pipes/CustomBuildingRenderer.h"
@@ -147,7 +150,10 @@ extern "C" Sint16 SDL_GameControllerGetAxis(SDL_GameController *, SDL_GameContro
 {
     return (Sint16)(PadAxis[axis] * 32767.0f);
 }
-void CSprite2d::SetTexture(char *)  // tiada gambar di sini
+void CRadar::RequestMapSection(int32, int32)  // tiada gambar di sini
+{
+}
+void CSprite2d::SetTexture(char *)
 {
     mpTexture = NULL;
 }
@@ -621,6 +627,48 @@ static void server_menu()
     menu("frozen", SDL_SCANCODE_SPACE, SDL_SCANCODE_UP, SDL_SCANCODE_DOWN);
     game::set_controllable(true), frames(3);
     PagePointer = 0, seconds(0.5f);
+}
+
+static int MapClicks;
+static float MapAt[2];
+namespace mcsamp
+{
+void map_clicked(float x, float y)  // teras: RPC 119 OnPlayerClickMap
+{
+    MapClicks++;
+    MapAt[0] = x, MapAt[1] = y;
+}
+}  // namespace mcsamp
+
+static void click_map(int which, int x, int y, int drag = 0)
+{
+    SendMouseMove(x, y);
+    const auto map = [] { frame(), CRadar::InitFrontEndMap(), Menu_MapUpdate(FrameMs / 1000.0f); };
+    map(), mouse_button(which, true), map(), map();
+    if (drag)
+        SendMouseMove(x + drag, y), map();
+    mouse_button(which, false), map(), map();
+}
+
+static void pause_map()
+{
+    printf("---- the map of the pause menu\n");
+    gMobileMenu.MAP_OFFSET_X = 320.0f, gMobileMenu.MAP_OFFSET_Y = 224.0f, gMobileMenu.NEW_MAP_SCALE = 300.0f;
+    const auto under_the_pointer = [] { return MapAt[0] == gMobileMenu.MAP_AREA_X && MapAt[1] == gMobileMenu.MAP_AREA_Y; };
+    click_map(SDL_BUTTON_RIGHT, 960, 540);
+    check(MapClicks == 1 && gMobileMenu.waypoint_blip && under_the_pointer(), "a right click puts the marker there, for the server too (%d, %.0f, %.0f)",
+          MapClicks, MapAt[0], MapAt[1]);
+    const float before = MapAt[0];
+    click_map(SDL_BUTTON_RIGHT, 1200, 540);
+    check(MapClicks == 1 && !gMobileMenu.waypoint_blip, "a second one takes it away, the server is not told (%d)", MapClicks);
+    click_map(SDL_BUTTON_LEFT, 1200, 400);
+    check(MapClicks == 2 && MapAt[0] != before && under_the_pointer(), "the left button does it too, somewhere else (%d, %.0f, %.0f)", MapClicks,
+          MapAt[0], MapAt[1]);
+    click_map(SDL_BUTTON_LEFT, 1200, 400, 90);
+    check(MapClicks == 2 && gMobileMenu.waypoint_blip, "dragging the map is no click (%d)", MapClicks);
+    click_map(SDL_BUTTON_RIGHT, 1200, 400);
+    check(!gMobileMenu.waypoint_blip, "gone again");
+    seconds(0.5f);
 }
 
 static float pitch()
@@ -1462,6 +1510,7 @@ int main()
     walking();
     page();
     server_menu();
+    pause_map();
     looking();
     aiming();
     server_keys();

@@ -489,7 +489,7 @@ Lukisan, 31 Dis 2026 (semua platform):
 | 185 | sama | `CWeapon::FireSniper`, `CamShakeNoPos` | `if (!mc_samp_on()) CamShakeNoPos(&TheCamera, 0.2f);` | SA-MP PC membuang gegaran kamera sniper. Tanpa server: gegaran GTA kekal |
 
 Kawalan PC, 31 Dis 2026 (fasa P2; **PC sahaja, bukan SA-MP**). Setiap baris bermula `if (mc_keyboard_pad())`: di telefon makro tu `0`, jadi baris hilang masa kompil dan kod telefon tak berubah.
-Logik dan sebab penuh: `source/controls/README.md`. 121 baris dalam 17 fail, dikumpul ikut fail:
+Logik dan sebab penuh: `source/controls/README.md`. 122 baris dalam 18 fail, dikumpul ikut fail:
 
 | Fail GTA (patch) | Fungsi | Baris | Sebab |
 |---|---|---|---|
@@ -499,6 +499,7 @@ Logik dan sebab penuh: `source/controls/README.md`. 121 baris dalam 17 fail, dik
 | `Code/FrontEnd/HIDKeyboard.cpp` | `InternalReplaces` | 1 | Tiada butang sentuh untuk apa yang papan kekunci buat |
 | `Code/FrontEnd/HIDKeyboardPC.cpp` | `DoDefaultMappings` | 1 | Jadual kekunci PC untuk menu, cutscene, skrip |
 | `Code/FrontEnd/MobileSettings.cpp` | `IsFreeAimMode`, `IsLockOnMode` | 2 | Tetikus = bidikan bebas |
+| `Code/FrontEnd/MobileMenuMap.cpp` (fail sama dengan pintu #51) | `Menu_MapUpdate` | 1 | Klik kanan pada peta menu jeda = penanda, macam GTA SA PC |
 | `Code/FrontEnd/TouchInterface.cpp` | `DrawAll`, `IsTouched`, `IsReleased`, `IsPinchZooming` | 4 | Butang yang tak dilukis tak boleh ditekan; dalam SA-MP tiada kotak petunjuk kekunci |
 | `Code/FrontEnd/hud.cpp`, `Code/Renderer/credits_overlay.cpp` | `CHud::DrawAfterFade`, `CCredits::RenderCredits` | 2: `if (!mc_keyboard_pad())` | Butang sentuh langkau cutscene dilukis terus oleh GTA: tiada di PC (SPACE / ENTER) |
 | `Code/Task/TaskPlayer.cpp` | `ProcessPlayerWeapon`, `PlayerControlZeldaWeapon`, `PlayerControlZelda` | 7 | Tahan = bidik, tembak dari pinggang, tahan = baling jauh, berjalan sambil meneropong, tak memanjat sendiri |

@@ -527,6 +527,7 @@ def samp_keys():
         tap("t")
         time.sleep(1)
         typing("later")
+        time.sleep(0.4)  # pada 8 frame sesaat, huruf yang belum sampai ke halaman semasa ALT ditekan jadi ALT + huruf; tangan orang lebih lambat
         if check(alt_tab(p), f"{pc}: ALT+TAB"):
             check(p.answer(r"FROM PAGE chat_close", 4, at), f"{pc}: it closes the chat box")
             at = len(p.lines)

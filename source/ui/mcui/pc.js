@@ -25,8 +25,7 @@ MC.key = function (what, key) {
   else if (what === 'players' && S.conn && !list) P.openSb();
   return !!S.cb;
 };
-// Huruf terakhir sebelum ALT+TAB datang dari proses pelayar, kadang-kadang selepas panggilan ini: tunggu sekejap supaya ia kekal dalam teks
-MC.away = function () { setTimeout(function () { P.closeChat(); P.closeSb(); }, 150); };
+MC.away = function () { P.closeChat(); P.closeSb(); };
 
 /* \n = ENTER, \b = BACKSPACE, \x1b = ESC. Yang sempat ditaip dalam kotak sendiri datang selepasnya. */
 MC.type = function (early) {

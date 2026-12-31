@@ -52,7 +52,7 @@ Rujukan tingkah laku asal: `sa-engine/samp-rs` (`ui-rendering.md`, `ui-chat-audi
 | F4 pilih kelas, F7 mod chat, F8 gambar, F9 kill feed, F10 sorok semua | ada | sama (P4, `source/samp/core/hotkeys.cpp`, `platform/pc/cpp/mc_pc_picture.cpp`) | siap |
 | F1 bantuan, F5 statistik (ditahan) | ada | **tunggu dia pilih demo** | P4 |
 | Pilih kelas: kiri / kanan + SHIFT; G penumpang | ada | sama (P4; G siap P2) | siap |
-| Klik kanan di peta menu jeda = `OnPlayerClickMap` | ada | peta GTA mudah alih: penanda diletak, RPC 119 dihantar; belum dicuba di Windows | P4 / P7 |
+| Klik kanan di peta menu jeda = `OnPlayerClickMap` | ada | sama (P4); klik kiri tanpa menyeret pun boleh, seret = gerakkan peta | siap |
 | Menu server dengan anak panah / SPACE / ENTER | ada | sama, gamepad juga di semua platform (P4). Tetikus: bila server membekukan pemain; selain tu tetikus kekal kamera | siap |
 | Edit objek dengan tetikus, SPACE pusing kamera | ada | sama (P4) | siap |
 | Kunci tetikus ikut keadaan (chat, dialog = papan kekunci dipotong; TAB = tetikus sahaja) | ada | sama untuk semua, termasuk TextDraw, pilih objek dan editor (P3, P4) | siap |
