@@ -30,6 +30,7 @@ import subprocess
 import sys
 import threading
 import time
+import types
 import urllib.request
 
 from PIL import Image, ImageChops, ImageGrab
@@ -293,6 +294,12 @@ class Game:
     def status(self):
         found = re.findall(r"^.*\] (status: .*)$", self.log(), re.M)
         return found[-1] if found else "no status line"
+
+    def fps(self, seconds):
+        """Baris status keluar setiap 5 saat: selepas 11 saat, yang terakhir diukur sepenuhnya dalam keadaan sekarang."""
+        time.sleep(seconds)
+        found = re.findall(r"status: ([\d.]+) FPS", self.log())
+        return float(found[-1]) if found else 0.0
 
     def close(self, what):
         """Butang X: proses mesti tamat sendiri dengan kod 0."""
@@ -690,10 +697,13 @@ def ui(data):
     time.sleep(1.5)
     listed = game.picture("75_player_list", 900)
     sees(server, "W with the player list open", ["w"], ["UP"])
+    with_list = game.fps(11)
     press("tab")
     time.sleep(1)
     after = game.picture("75_player_list_closed")
     check(changed(listed, after) > 3, "TAB opens and closes the player list", f"{changed(listed, after):.1f}")
+    without = game.fps(11)
+    check(with_list > without * 0.7, f"the open list does not slow the game down ({with_list:.0f} FPS, {without:.0f} without it)")
 
     say("-------- dialogs")
     at, begun = len(server.log()), len(game.log())
@@ -1276,10 +1286,18 @@ def gpu(data):
             check(event and ctypes.windll.kernel32.SetEvent(event), "the graphics driver restarts")
             check(wait(lambda: not game.alive(), 30, 0.2), "the program ends by itself")
             check("the graphics device was lost" in game.log("log_previous.txt") + game.log(), "it knows why")
-            check(server.says("[part] Pc_Test has left the server", 30, at), "the server is told at once", server.log()[at:][-600:])
+            check(server.says("left, reason 1", 5, at), "the server knows it at once", server.log()[at:][-600:])
             again = wait(lambda: "the graphics device was lost" not in game.log() and re.search(r"network: .* -> connected", game.log()), 420, 1)
             check(again, "it starts again and is back on the server")
             check(server.says("OnPlayerRequestClass id 0 class 0", 60, at), "where he can choose a class again")
+            running = subprocess.run(["tasklist", "/fi", "imagename eq malaycity.exe", "/fo", "csv", "/nh"], capture_output=True, text=True).stdout
+            found = re.findall(r'"malaycity.exe","(\d+)"', running)
+            if check(len(found) == 1, "one malaycity.exe is running", running):
+                game.window, game.process = None, types.SimpleNamespace(pid=int(found[0]), poll=lambda: None, returncode=None)
+                time.sleep(10)
+                game.picture("gpu_2_started_again")
+                check(size_of(game) == (1280, 720), "in a window of the same size", str(size_of(game)))
+                return game.report("gpu")
         game.stop()
         game.report("gpu")
     finally:
