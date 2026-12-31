@@ -98,7 +98,6 @@ private:
     bool read_manifest(const Json &manifest, const std::string &base, std::string &error);
     void save_manifest(const std::string &base) const;
     bool fetch(const GameFile &f, Shared &s, std::string &error);
-    bool fetch_once(const GameFile &f, Shared &s, int64_t &counted, std::string &error);
 
     std::string root_, url_, fallback_;
     std::vector<GameFile> files_, need_;

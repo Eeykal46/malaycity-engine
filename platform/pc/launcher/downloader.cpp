@@ -1,14 +1,13 @@
 // C++17, platform/pc/launcher/downloader.cpp, Windows (PC). Lihat downloader.h.
 #include "downloader.h"
 
+#include "file_fetch.h"
 #include "https.h"
 #include "ini_file.h"
 #include "json.h"
 #include "mc_system.h"
 
 #include <windows.h>
-
-#include <bcrypt.h>
 
 #include <algorithm>
 #include <set>
@@ -18,11 +17,10 @@ namespace mcpc
 {
 namespace
 {
-constexpr int Parallel = 3, Retries = 4;
+constexpr int Parallel = 3;
 constexpr int64_t SpaceMargin = 64ll * 1024 * 1024;  // ruang lebihan wajib selepas muat turun
 const char *const IndexFile = ".mc_index.json";
 const char *const ManifestFile = ".mc_manifest.json";
-const char *const PartExt = ".mcpart";
 const char *const Gpu = "dxt";
 
 std::string lower(std::string s)
@@ -47,82 +45,6 @@ bool ends(const std::string &s, const char *with)
 {
     const size_t n = strlen(with);
     return s.size() >= n && !s.compare(s.size() - n, n, with);
-}
-
-int64_t file_size(const std::string &path)  // -1 = bukan fail biasa
-{
-    WIN32_FILE_ATTRIBUTE_DATA a;
-    if (!GetFileAttributesExA(path.c_str(), GetFileExInfoStandard, &a) || (a.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
-        return -1;
-    return (int64_t)a.nFileSizeHigh << 32 | a.nFileSizeLow;
-}
-
-class Md5
-{
-public:
-    Md5() { reset(); }
-    ~Md5()
-    {
-        if (hash_)
-            BCryptDestroyHash(hash_);
-    }
-    Md5(const Md5 &) = delete;
-    Md5 &operator=(const Md5 &) = delete;
-
-    void reset()
-    {
-        if (hash_)
-            BCryptDestroyHash(hash_);
-        hash_ = nullptr;
-        BCryptCreateHash(provider(), &hash_, nullptr, 0, nullptr, 0, 0);
-    }
-    void add(const void *data, size_t size)
-    {
-        if (hash_)
-            BCryptHashData(hash_, (PUCHAR)data, (ULONG)size, 0);
-    }
-    std::string hex()  // sekali sahaja
-    {
-        UCHAR sum[16];
-        if (!hash_ || BCryptFinishHash(hash_, sum, sizeof(sum), 0) != 0)
-            return "?";
-        std::string out;
-        for (const UCHAR b : sum)
-        {
-            out += "0123456789abcdef"[b >> 4];
-            out += "0123456789abcdef"[b & 15];
-        }
-        return out;
-    }
-
-private:
-    static BCRYPT_ALG_HANDLE provider()
-    {
-        static const BCRYPT_ALG_HANDLE p = [] {
-            BCRYPT_ALG_HANDLE h = nullptr;
-            BCryptOpenAlgorithmProvider(&h, BCRYPT_MD5_ALGORITHM, nullptr, 0);
-            return h;
-        }();
-        return p;
-    }
-    BCRYPT_HASH_HANDLE hash_ = nullptr;
-};
-
-std::string encode(const std::string &path)
-{
-    std::string out;
-    for (const unsigned char c : path)
-    {
-        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || strchr("/-_.~", c))
-            out += (char)c;
-        else
-        {
-            char code[4];
-            snprintf(code, sizeof(code), "%%%02X", c);
-            out += code;
-        }
-    }
-    return out;
 }
 
 // Alamat baseUrl manifest (relatif kepada manifest, atau penuh)
@@ -321,7 +243,7 @@ bool Downloader::read_manifest(const Json &m, const std::string &base, std::stri
         g.size = f["size"].number(-1);
         g.md5 = lower(f["md5"].text());
         g.keep = f["keep"].flag();
-        g.url = base + encode(g.path);
+        g.url = base + web_path(g.path);
         if (g.size < 0)
             return error = "the file list is damaged", false;
         files.push_back(g);
@@ -551,138 +473,16 @@ bool Downloader::run(bool verify_all, const std::function<void(const Progress &)
     return true;
 }
 
-// Bait fail ke dalam md; -1 = tak dapat dibaca atau dihentikan
-static int64_t hash_file(const std::string &path, Md5 &md, std::atomic<int64_t> &done, const std::atomic<bool> &cancelled)
-{
-    FILE *f = fopen(path.c_str(), "rb");
-    if (!f)
-        return -1;
-    std::vector<char> block(1 << 16);
-    int64_t n = 0;
-    size_t got;
-    while (!cancelled && (got = fread(block.data(), 1, block.size(), f)) > 0)
-    {
-        md.add(block.data(), got);
-        n += (int64_t)got;
-        done += (int64_t)got;
-    }
-    const bool bad = ferror(f) || cancelled;
-    fclose(f);
-    if (bad)
-    {
-        done -= n;
-        return -1;
-    }
-    return n;
-}
-
 bool Downloader::fetch(const GameFile &f, Shared &s, std::string &error)
 {
-    const std::string target = full(f.path);
-    make_folders(target);
-    // fail penuh yang saiznya betul tapi tiada dalam indeks: sahkan sahaja, jangan muat turun semula
-    if (file_size(target) == f.size && !f.md5.empty())
-    {
-        s.now(f.path, true);
-        Md5 md;
-        const int64_t n = hash_file(target, md, s.done, cancelled_);
-        if (n >= 0 && md.hex() == f.md5)
-            return true;
-        if (n > 0)
-            s.done -= n;
-        if (!cancelled_)
-            mc_log("download: corrupt, downloading again: %s", f.path.c_str());
-    }
-    error = "stopped";
-    for (int attempt = 1; attempt <= Retries && !cancelled_; ++attempt)
-    {
-        int64_t counted = 0;
-        if (fetch_once(f, s, counted, error))
-            return true;
-        s.done -= counted;  // bait kekal dalam .mcpart: cubaan seterusnya sambung dan kira semula
-        if (cancelled_)
-            break;
-        mc_log("download: %s attempt %d: %s", f.path.c_str(), attempt, error.c_str());
-        for (int i = 0; i < attempt * 10 && !cancelled_; ++i)
-            Sleep(100);
-    }
-    return false;
-}
-
-bool Downloader::fetch_once(const GameFile &f, Shared &s, int64_t &counted, std::string &error)
-{
-    const std::string target = full(f.path), part = target + PartExt;
-    Md5 md;
-    int64_t have = std::max<int64_t>(0, file_size(part));
-    if (have > f.size)  // sisa manifest lama
-    {
-        DeleteFileA(part.c_str());
-        have = 0;
-    }
-    if (have > 0)
-    {
-        s.now(f.path, true);
-        const int64_t n = hash_file(part, md, s.done, cancelled_);
-        if (n != have)
-            return error = "cannot read the unfinished file", false;
-        counted += n;
-    }
-    s.now(f.path, false);
-
-    if (have < f.size || file_size(part) < 0)
-    {
-        FILE *out = nullptr;
-        std::string why;
-        HttpRequest r;
-        r.url = f.url;
-        r.from = have;
-        r.head = [&](int code, const std::string &range) {
-            const bool append = have > 0 && code == 206 && (range.empty() || starts(range, ("bytes " + std::to_string(have) + "-").c_str()));
-            if (code == 416 || (code == 206 && have > 0 && !append))
-            {
-                DeleteFileA(part.c_str());  // fail separuh tak sepadan dengan fail hosting: mula semula
-                return why = "HTTP " + std::to_string(code) + ", starting the file again", false;
-            }
-            if (code != 200 && code != 206)
-                return why = "HTTP " + std::to_string(code), false;
-            if (!append && have > 0)  // server abaikan Range: badan ialah fail penuh
-            {
-                s.done -= counted;
-                counted = have = 0;
-                md.reset();
-            }
-            out = fopen(part.c_str(), append ? "ab" : "wb");
-            return out ? true : (why = "cannot write the file", false);
-        };
-        r.body = [&](const char *data, size_t size) {
-            if (cancelled_)
-                return why = "stopped", false;
-            if ((have += (int64_t)size) > f.size)
-                return why = "larger than the list says", false;
-            if (fwrite(data, 1, size, out) != size)
-                return why = "the disk is full or cannot be written", false;
-            md.add(data, size);
-            counted += (int64_t)size;
-            s.done += (int64_t)size;
-            return true;
-        };
-        const bool received = http_get(r, error);
-        if (out && fclose(out) != 0 && why.empty())
-            why = "the disk is full or cannot be written";
-        if (!why.empty())
-            error = why;
-        if (!received || !why.empty())
-            return false;
-    }
-    if (file_size(part) != f.size)
-        return error = "wrong size", false;
-    if (!f.md5.empty() && md.hex() != f.md5)
-    {
-        DeleteFileA(part.c_str());
-        return error = "MD5 mismatch", false;
-    }
-    if (rename(part.c_str(), target.c_str()) != 0)
-        return error = "cannot replace the old file (is the game running?)", false;
-    return true;
+    FileFetch one;
+    one.url = f.url;
+    one.target = full(f.path);
+    one.hash = f.md5;
+    one.size = f.size;
+    one.moved = [&s](int64_t bytes) { s.done += bytes; };
+    one.verifying = [&s, &f](bool yes) { s.now(f.path, yes); };
+    one.stop = &cancelled_;
+    return one.run(error);
 }
 }  // namespace mcpc
