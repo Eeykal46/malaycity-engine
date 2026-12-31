@@ -20,7 +20,7 @@ on:
         description: "Leave out big files with these words in their path (comma separated). Empty = everything, like a player"
         default: ""
       parts:
-        description: "offline, ui, samp, pcway, options, screen, scenes"
+        description: "offline, ui, samp, pcway, options, screen, scenes, gpu"
         default: "offline,ui,samp,screen"
 
 permissions:
@@ -60,6 +60,14 @@ jobs:
           pattern: MALAYCITY-pc-${{ inputs.cpu }}*
           path: app
 
+      - name: Test programs of the same run (kept for 3 days)
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+          name: pc-crash-test-${{ inputs.cpu }}
+          path: tests
+
       - name: Test server (open.mp for Windows, from the last Test server run)
         shell: bash
         run: |
@@ -75,7 +83,7 @@ jobs:
         shell: bash
         run: |
           python -m pip install --quiet --disable-pip-version-check pillow
-          python -I tools/pc/drive.py app/MALAYCITY-pc-${{ inputs.cpu }}/MALAYCITY pictures --skip "$SKIP" --parts "$PARTS" --server server/MALAYCITY_test_server
+          python -I tools/pc/drive.py app/MALAYCITY-pc-${{ inputs.cpu }}/MALAYCITY pictures --skip "$SKIP" --parts "$PARTS" --server server/MALAYCITY_test_server --gpu tests/d3d11.dll
 
       # setiap alamat dalam laporan crash, game beku dan bahagi dengan sifar: fungsi + fail:baris
       - name: Addresses in the logs

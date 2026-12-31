@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Python 3 + Pillow, tools/pc/drive.py, Windows (CI: pc_screens.yml): main malaycity.exe sebenar dengan data game, macam pemain.
 
-    python -I tools/pc/drive.py <folder MALAYCITY> <folder gambar> [--skip SPC_,cuts.img] [--parts offline,ui,samp,pcway,options,screen] [--server <folder MALAYCITY_test_server>]
+    python -I tools/pc/drive.py <folder MALAYCITY> <folder gambar> [--skip SPC_,cuts.img] [--parts offline,ui,samp,pcway,options,screen,gpu] [--server <folder MALAYCITY_test_server>]
+                              [--gpu <d3d11.dll ujian>]
 
 Muat turun data dengan malaycity.exe --download, kemudian tekan papan kekunci dan tetikus sebenar (SendInput) dalam tetingkap game:
   offline  GTA tanpa server: menu utama, Start Game, langkau cutscene, jalan, lompat, pandang dengan tetikus, menu jeda, tutup
@@ -24,6 +25,7 @@ import io
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -1253,6 +1255,40 @@ def options(data):
     server.process.kill()
 
 
+def gpu(data):
+    """Pemacu grafik dimulakan semula semasa bermain (tools/pc/gpu_check/d3d11.c): server diberitahu, program dibuka semula dan masuk balik."""
+    test = pathlib.Path(option("--gpu", "none"))
+    if not check(test.is_file(), "the test d3d11.dll is here", str(test)):
+        return
+    server = Server()
+    if not check(server.says("Legacy Network started", 40), "the open.mp server starts", server.log()[-800:]):
+        return
+    shutil.copyfile(test, APP / "d3d11.dll")
+    try:
+        game = Game("--server", "127.0.0.1:7777", "--name", "Pc_Test", "--window", "1280x720", data=data)
+        joined = game.line(r"network: .* -> connected", 420)
+        if check(joined and "connected" in joined, "joins an open.mp server", str(joined)):
+            game.line("UI: the page is in the game picture", 60)
+            time.sleep(8)
+            game.picture("gpu_1_before")
+            at = len(server.log())
+            event = ctypes.windll.kernel32.OpenEventW(2, False, "MALAYCITY-test-gpu-lost")
+            check(event and ctypes.windll.kernel32.SetEvent(event), "the graphics driver restarts")
+            check(wait(lambda: not game.alive(), 30, 0.2), "the program ends by itself")
+            check("the graphics device was lost" in game.log("log_previous.txt") + game.log(), "it knows why")
+            check(server.says("[part] Pc_Test has left the server", 30, at), "the server is told at once", server.log()[at:][-600:])
+            again = wait(lambda: "the graphics device was lost" not in game.log() and re.search(r"network: .* -> connected", game.log()), 420, 1)
+            check(again, "it starts again and is back on the server")
+            check(server.says("OnPlayerRequestClass id 0 class 0", 60, at), "where he can choose a class again")
+        game.stop()
+        game.report("gpu")
+    finally:
+        subprocess.run(["taskkill", "/f", "/im", "malaycity.exe"], capture_output=True)
+        server.process.kill()
+        time.sleep(1)
+        (APP / "d3d11.dll").unlink(missing_ok=True)
+
+
 def big_screen(width=1920, height=1080):
     """Mesin GitHub mula dengan 1024 x 768. Ambil mod paling besar yang muat dalam width x height."""
     mode, best, n = DisplayMode(size=ctypes.sizeof(DisplayMode)), None, 0
@@ -1584,7 +1620,7 @@ def main():
             say(f"---------------- {part}")
             (APP / "malaycity.ini").unlink(missing_ok=True)
             try:
-                {"offline": offline, "ui": ui, "samp": samp, "screen": screen, "scenes": scenes, "pcway": pc_way, "options": options}[part](data)
+                {"offline": offline, "ui": ui, "samp": samp, "screen": screen, "scenes": scenes, "pcway": pc_way, "options": options, "gpu": gpu}[part](data)
             except Exception as e:  # bahagian seterusnya tetap diuji: data 2 GB dah dimuat turun
                 import traceback
                 traceback.print_exc()
