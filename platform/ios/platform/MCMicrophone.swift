@@ -1,19 +1,60 @@
 // Swift, platform/ios/platform/MCMicrophone.swift, iOS arm64.
 // Mikrofon iPhone untuk voice chat (mc_microphone.h): AudioQueue 48000 Hz mono 16-bit, 20 ms setiap penimbal. Dipanggil dari thread
-// mikrofon (platform/shared/microphone/mc_microphone.cpp), bukan thread game atau thread utama.
+// mikrofon (platform/shared/microphone/mc_microphone.cpp), bukan thread game atau thread utama. Juga senarai mikrofon dan pembesar suara
+// untuk ujian mikrofon launcher (tab Voice). Padanan Microphone.java.
 //
-// Kenapa bukan SDL macam Android: SDL matikan sesi audio dulu (bunyi game terputus) dan benarkan fon kepala Bluetooth jadi mikrofon,
+// Kenapa bukan SDL macam bunyi game: SDL matikan sesi audio dulu (bunyi game terputus) dan benarkan fon kepala Bluetooth jadi mikrofon,
 // yang tukar bunyi game ke kualiti panggilan telefon. Di sini kategori ditukar terus semasa bunyi game jalan, keluaran kekal di tempat
-// yang sama (speaker atau fon kepala stereo), dan suara diambil dari mikrofon iPhone (atau mikrofon fon kepala berwayar).
+// yang sama (speaker atau fon kepala stereo), dan suara diambil dari mikrofon iPhone (atau yang berwayar). Sebab itu juga mikrofon
+// Bluetooth tak masuk senarai.
 import AVFoundation
 import AudioToolbox
+import UIKit
 
 private let sampleRate = 48000.0
 private let samplesPerBuffer: UInt32 = 960
 private let bufferCount = 6
 
-// disentuh thread mikrofon sahaja
-private var queue: AudioQueueRef?
+private let sessionLock = NSLock()  // launcher menyenaraikan mikrofon semasa thread mikrofon membuka satu
+private var queue: AudioQueueRef?   // dalam sessionLock; bukan nil = kategori merakam
+private var speaker: AudioQueueRef?  // thread ujian sahaja
+private var speakerSamples: Int32 = 0
+
+private let voiceFormat = AudioStreamBasicDescription(
+    mSampleRate: sampleRate, mFormatID: kAudioFormatLinearPCM,
+    mFormatFlags: kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked,
+    mBytesPerPacket: 2, mFramesPerPacket: 1, mBytesPerFrame: 2, mChannelsPerFrame: 1, mBitsPerChannel: 16, mReserved: 0)
+
+private func recordingSession(_ session: AVAudioSession) throws {
+    try session.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP, .allowAirPlay])
+}
+
+// MARK: - Pilihan pemain (UserDefaults, tab Voice)
+
+/// Nama mikrofon yang dipilih. Kosong, atau sudah dicabut = yang iOS pilih sendiri.
+var mcMicrophoneChosen: String {
+    get { UserDefaults.standard.string(forKey: "microphone") ?? "" }
+    set { UserDefaults.standard.set(newValue, forKey: "microphone") }
+}
+
+/// Yang ada sekarang. iOS beri senarainya dalam kategori yang merakam sahaja: ditukar sekejap, tanpa menghidupkan sesi. Bukan thread utama.
+func mcMicrophoneNames() -> [String] {
+    sessionLock.lock()
+    defer { sessionLock.unlock() }
+    let session = AVAudioSession.sharedInstance()
+    let before = (session.category, session.mode, session.categoryOptions)
+    var names: [String] = []
+    do {
+        if queue == nil { try recordingSession(session) }
+        for port in session.availableInputs ?? [] where !names.contains(port.portName) {
+            names.append(port.portName)
+        }
+        if queue == nil { try session.setCategory(before.0, mode: before.1, options: before.2) }
+    } catch {
+        mcLog("[MC-IOS] microphone: the list is not available: \(error.localizedDescription)")
+    }
+    return names.isEmpty ? ["\(UIDevice.current.model) Microphone"] : names  // setiap iPhone dan iPad ada satu
+}
 
 private let received: AudioQueueInputCallback = { _, queue, buffer, _, _, _ in
     let bytes = Int(buffer.pointee.mAudioDataByteSize)
@@ -48,8 +89,16 @@ public func mcMicrophonePermission() -> Int32 {
 
 @_cdecl("mc_microphone_ask")
 public func mcMicrophoneAsk() {
-    guard permission() == .undetermined else { return }  // iOS tanya sekali sahaja; lepas tu hanya dalam Settings
-    let answered: (Bool) -> Void = { mcLog("[MC-IOS] microphone: the player \($0 ? "allowed" : "refused") it") }
+    mcMicrophoneAllowed { _ in }
+}
+
+/// Soalan iOS kalau pemain belum ditanya (sekali sahaja; lepas tu hanya dalam Settings), kemudian jawapannya, mana-mana thread.
+func mcMicrophoneAllowed(_ then: @escaping (Bool) -> Void) {
+    guard permission() == .undetermined else { return then(permission() == .granted) }
+    let answered: (Bool) -> Void = {
+        mcLog("[MC-IOS] microphone: the player \($0 ? "allowed" : "refused") it")
+        then($0)
+    }
     DispatchQueue.main.async {
         if #available(iOS 17.0, *) {
             AVAudioApplication.requestRecordPermission(completionHandler: answered)
@@ -59,29 +108,44 @@ public func mcMicrophoneAsk() {
     }
 }
 
+// MARK: - Merakam
+
 private func failed(_ step: String, _ status: OSStatus) -> Int32 {
     mcLog("[MC-IOS] microphone: \(step) failed (\(status))")
-    mcMicrophoneDeviceClose()
+    closeDevice()
     return 0
+}
+
+private func choosePort(_ session: AVAudioSession) {
+    let wanted = mcMicrophoneChosen
+    guard !wanted.isEmpty || session.preferredInput != nil else { return }
+    let port = session.availableInputs?.first { $0.portName == wanted }
+    if port == nil, !wanted.isEmpty {
+        mcLog("[MC-IOS] microphone: \"\(wanted)\" is not connected, using the default one")
+    }
+    do {
+        try session.setPreferredInput(port)  // nil = iOS pilih sendiri
+    } catch {
+        mcLog("[MC-IOS] microphone: \"\(wanted)\" cannot be used: \(error.localizedDescription)")
+    }
 }
 
 @_cdecl("mc_microphone_device_open")
 public func mcMicrophoneDeviceOpen() -> Int32 {
+    sessionLock.lock()
+    defer { sessionLock.unlock() }
     let session = AVAudioSession.sharedInstance()
     do {
-        try session.setCategory(.playAndRecord, mode: .default,
-                                options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP, .allowAirPlay])
+        try recordingSession(session)
         try session.setActive(true)
+        choosePort(session)
     } catch {
         mcLog("[MC-IOS] microphone: the audio session refused to record: \(error.localizedDescription)")
         mcAudioPlaybackSession()
         return 0
     }
 
-    var format = AudioStreamBasicDescription(
-        mSampleRate: sampleRate, mFormatID: kAudioFormatLinearPCM,
-        mFormatFlags: kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked,
-        mBytesPerPacket: 2, mFramesPerPacket: 1, mBytesPerFrame: 2, mChannelsPerFrame: 1, mBitsPerChannel: 16, mReserved: 0)
+    var format = voiceFormat
     var status = AudioQueueNewInput(&format, received, nil, nil, nil, 0, &queue)
     guard status == noErr, let q = queue else { return failed("AudioQueueNewInput", status) }
     for _ in 0..<bufferCount {
@@ -100,12 +164,52 @@ public func mcMicrophoneDeviceOpen() -> Int32 {
     return 1
 }
 
-@_cdecl("mc_microphone_device_close")
-public func mcMicrophoneDeviceClose() {
+private func closeDevice() {
     if let q = queue {
         AudioQueueStop(q, true)
         AudioQueueDispose(q, true)
         queue = nil
     }
     mcAudioPlaybackSession()
+}
+
+@_cdecl("mc_microphone_device_close")
+public func mcMicrophoneDeviceClose() {
+    sessionLock.lock()
+    defer { sessionLock.unlock() }
+    closeDevice()
+}
+
+// MARK: - Memainkan rakaman ujian (thread ujian, selepas mikrofon ditutup: sesi sudah balik ke Playback)
+
+@_cdecl("mc_microphone_playback_start")
+public func mcMicrophonePlaybackStart(_ samples: UnsafePointer<Int16>, _ count: Int32) -> Int32 {
+    var format = voiceFormat, buffer: AudioQueueBufferRef?
+    let bytes = UInt32(count) * 2
+    var status = AudioQueueNewOutput(&format, { _, _, _ in }, nil, nil, nil, 0, &speaker)
+    if status == noErr, let q = speaker { status = AudioQueueAllocateBuffer(q, bytes, &buffer) }
+    if status == noErr, let q = speaker, let b = buffer {
+        memcpy(b.pointee.mAudioData, samples, Int(bytes))
+        b.pointee.mAudioDataByteSize = bytes
+        status = AudioQueueEnqueueBuffer(q, b, 0, nil)
+        if status == noErr { status = AudioQueueStart(q, nil) }
+    }
+    speakerSamples = count
+    if status == noErr { return 1 }
+    mcLog("[MC-IOS] launcher: the recording cannot be played (\(status))")
+    mcMicrophonePlaybackStop()
+    return 0
+}
+
+@_cdecl("mc_microphone_playback_position")
+public func mcMicrophonePlaybackPosition() -> Int32 {
+    var time = AudioTimeStamp()
+    guard let q = speaker, AudioQueueGetCurrentTime(q, nil, &time, nil) == noErr else { return 0 }
+    return Int32(max(0, min(time.mSampleTime, Double(speakerSamples))))
+}
+
+@_cdecl("mc_microphone_playback_stop")
+public func mcMicrophonePlaybackStop() {
+    if let q = speaker { AudioQueueDispose(q, true) }
+    speaker = nil
 }

@@ -15,7 +15,7 @@ cuma sediakan bahagian kecil yang memang lain. Peta penuh: `platform/README.md`.
 | `cache/` | cache muat GTA ikut suis SA-MP |
 | `loading/` | `mc_loading.cpp`: muatan GTA → skrin muat "cip M" (`source/ui/mcui/loading.js`), SA-MP ON dan OFF. Telefon ingat masa setiap tanda GTA (`mc_cache/loading_samp.txt`, `loading_gta.txt`), jadi cahaya ikut masa sebenar, bukan bilangan tanda |
 | `openal/` | bunyi game |
-| `microphone/` | mikrofon voice chat (48000 Hz mono): `mc_microphone.cpp` = thread buka / tutup + simpanan sampel, semua platform; `mc_microphone_sdl.c` = peranti Android + PC lewat SDL2 (iPhone: `platform/ios/platform/MCMicrophone.swift`) |
+| `microphone/` | mikrofon voice chat (48000 Hz mono), semua platform: `mc_microphone.cpp` = thread buka / tutup + simpanan sampel; `mc_microphone_test.cpp` = ujian mikrofon tab Voice launcher (dengar 4 saat, mainkan balik). Peranti: Android `Microphone.java`, iPhone `platform/ios/platform/MCMicrophone.swift`, PC `platform/pc/cpp/mc_pc_microphone.cpp` |
 | `include/` | header C semua di atas |
 | `app_files_unused.txt` | folder fail APK GTA yang tak dibungkus dalam app (Social Club, gambar intro Rockstar, fon app asal): kod game tak pernah membukanya |
 
@@ -62,11 +62,15 @@ IDE SA-MP, jadi cache mod OFF salah untuk ON (uji iPhone 9 Dis 16:11: ~1550 DFF 
 
 ## `launcher/`: skrip atas HTML launcher
 
-`source/ui/launcher/index.html` sama untuk semua platform. Native pasang dua skrip ni selepas halaman dimuat, ikut susunan (PC: `setting_rows.js` +
-`voice_settings.js` dulu, untuk tab **Voice**; apa yang native perlu ada: kepala fail tu):
+`source/ui/launcher/index.html` sama untuk semua platform. Native pasang empat skrip ni selepas halaman dimuat, ikut susunan (ujian guna susunan
+yang sama: `tools/layout_check/launcher_scripts.py`):
 
-1. `hide_settings.js`: `mcHideSettings(["firstPerson", "voice"], noMusic)` sorok tetapan dan butang yang belum berfungsi.
-2. `samp_settings.js`: tab **SA-MP** di depan tetapan: Server Address, SA-MP Client, FPS Limit. Keluar hanya bila native kata enjin ada
+1. `setting_rows.js`: bingkai panel kekal di tempatnya bila barisnya ditatal, dan jenis baris tambahan: slider (jari: tekan atau tarik di
+   mana-mana atas bar) dan baris yang mengisi dirinya sendiri.
+2. `voice_settings.js`: tab **Voice**, sama di PC, Android dan iPhone (user 31 Dis 2026 20:48): Voice Chat, senarai mikrofon, Microphone Volume,
+   Microphone Test, Voices Volume. Telefon: `mcPhoneVoiceTab()` selepas langkah 3; PC: dalam `mcPcTabs()`. Apa yang native perlu ada: kepala fail tu.
+3. `hide_settings.js`: `mcHideSettings(["firstPerson"], noMusic)` sorok tetapan dan butang yang belum berfungsi.
+4. `samp_settings.js`: tab **SA-MP** di depan tetapan: Server Address, SA-MP Client, FPS Limit. Keluar hanya bila native kata enjin ada
    SA-MP. Native perlu:
 
 | `getSettings()` | Maksud | `setSetting(kunci, nilai)` |
@@ -76,7 +80,12 @@ IDE SA-MP, jadi cache mod OFF salah untuk ON (uji iPhone 9 Dis 16:11: ~1550 DFF 
 | `sampAddress` | `host:port`, `""` = cari server ujian dalam WiFi | simpan; masa PLAY hantar ke `mc_samp_server_address` |
 | `sampFps` | `mc_samp_config_get(<data>/SAMP/sa-mp.cfg, "fpslimit", 60)` | `mc_samp_config_set` |
 | `screenHz` | kadar skrin tertinggi (90 / 120 = butang FPS tambahan) | |
+| `voice`, `voicesVolume`, `micVolume` | `sa-mp.cfg`: `voicechat` (1), `voicevolume` (100), `micvolume` (100) | `mc_samp_config_set` |
+| `microphone` | nama mikrofon yang dipilih, `""` = yang lalai dalam telefon / Windows | tetapan launcher |
 
 `query` (kiraan pemain) guna `sampAddress` kalau ada. iOS: `platform/ios/launcher/Bridge/MCBridge.swift`. Android:
-`LauncherActivity.java`. PC F6: skrip yang sama. Semakan rupa +
-tingkah laku: `tools/demo/check_launcher.py`.
+`LauncherActivity.java`. PC: `platform/pc/launcher/launcher.cpp`. Semakan rupa +
+tingkah laku: `tools/demo/check_launcher.py` (telefon), `tools/demo/check_pc.py` (PC).
+
+**Mikrofon Bluetooth** tak ada dalam senarai telefon: bila ia dibuka, telefon tukar semua bunyi game ke kualiti panggilan. Fon telinga Bluetooth
+tetap berbunyi penuh, dan suara diambil dari mikrofon telefon. PC: Windows menyenaraikannya, jadi ia ada.

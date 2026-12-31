@@ -162,7 +162,9 @@ jobs:
           for f in i/seat.png ca/cacert.pem; do
             test -f "$APP/assets/mcui/$f" || { echo "::error::assets/mcui/$f missing from MalayCity.app"; exit 1; }
           done
-          test -f "$APP/assets/shared/samp_settings.js" || { echo "::error::assets/shared/samp_settings.js missing"; exit 1; }
+          for f in setting_rows voice_settings hide_settings samp_settings; do
+            test -f "$APP/assets/shared/$f.js" || { echo "::error::assets/shared/$f.js missing"; exit 1; }
+          done
           # pengesan crash (16 Dis): crash.txt tulis nama fungsi dari jadual simbol binari (dladdr), jadi binari dalam IPA
           # mesti kekal ada simbol tempatan (fungsi static / namespace tanpa nama = " t ")
           locals=$(nm "$APP/MalayCity" | grep -c " t " || true)

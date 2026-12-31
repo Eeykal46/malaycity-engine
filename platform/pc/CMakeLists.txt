@@ -42,9 +42,9 @@ add_library(oswrapper_pc OBJECT cpp/OSWrapperPC.cpp ${SHARED}/oswrapper/os_servi
 mc_wrapper_target(oswrapper_pc)
 target_include_directories(oswrapper_pc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/cpp ${SHARED}/oswrapper)
 
-# Bahagian Windows untuk log + crash, maklumat PC, fail dalam assets/, UI, launcher (dipisah dari header GTA); mikrofon lewat SDL2
+# Bahagian Windows untuk log + crash, maklumat PC, fail dalam assets/, UI, mikrofon, launcher (dipisah dari header GTA)
 file(GLOB MC_PC_LAUNCHER CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/launcher/*.cpp)
-add_library(system_pc OBJECT cpp/mc_pc_system.c cpp/mc_pc_crash.c cpp/mc_pc_ui.cpp cpp/mc_pc_picture.cpp cpp/key_bindings.cpp ${SHARED}/microphone/mc_microphone_sdl.c
+add_library(system_pc OBJECT cpp/mc_pc_system.c cpp/mc_pc_crash.c cpp/mc_pc_ui.cpp cpp/mc_pc_picture.cpp cpp/mc_pc_microphone.cpp cpp/key_bindings.cpp
             ${MC_PC_LAUNCHER})
 target_include_directories(system_pc PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR}/cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/launcher ${CMAKE_CURRENT_SOURCE_DIR}/webview ${SHARED}/include ${MC_SAMP}/include ${MC_CONTROLS})

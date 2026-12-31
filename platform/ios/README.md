@@ -11,7 +11,7 @@ Hanya yang khusus iPhone / iPad. Enjin, fail, bunyi, sentuhan, log dan UI HTML d
 - `platform/OSWrapperIOS.cpp`: unity build `platform/shared/oswrapper` + `SDL_ios.cpp`.
 - `platform/SDL_ios.cpp`: `main` (launcher dulu, kemudian enjin), dan fungsi kecil iOS yang `oswrapper` minta (kadar skrin, konteks GL, latar belakang).
 - `platform/MCUiOverlay.swift`: UI dalam game (mcui) atas paparan GL. `platform/MCAudioSession.swift`: sesi audio iOS (Playback + campur, macam saluran media Android) + log laluan bunyi.
-- `platform/MCMicrophone.swift`: mikrofon voice chat (AudioQueue 48000 Hz; sesi jadi Play and Record selama ia terbuka) + kebenaran telefon.
+- `platform/MCMicrophone.swift`: mikrofon voice chat (AudioQueue 48000 Hz; sesi jadi Play and Record selama ia terbuka) + kebenaran telefon; senarai, pilihan dan rakaman ujian tab Voice launcher.
 - `platform/mc_ios_system.c`: folder rumah/app, maklumat telefon, jejak crash. `platform/mc_ios_symbols.cpp`: label asm CStats untuk Mach-O.
 
 ## Fail di iPhone

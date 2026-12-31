@@ -5,7 +5,6 @@
 // bersaat-saat tanpa menghantar frame, jadi Windows sendiri menindan halaman atas tetingkap dan skrin muat terus bergerak. Sebaik game berjalan
 // macam biasa, halaman masuk ke dalam gambar game (rakaman OBS dan gambar skrin game nampak UI).
 #include "key_bindings.h"
-#include "mc_microphone.h"
 #include "mc_pc.h"
 #include "mc_samp.h"
 #include "mc_system.h"
@@ -643,20 +642,4 @@ extern "C" float mc_samp_platform_side_inset(void)
 extern "C" void mc_audio_device_opened(void)
 {
     mc_log("audio output: %s", SDL_GetCurrentAudioDriver() ? SDL_GetCurrentAudioDriver() : "?");
-}
-
-// Mikrofon (voice chat): Windows tak bertanya kepada app desktop; suisnya dalam Settings > Privacy > Microphone. Peranti dibuka oleh
-// platform/shared/microphone/mc_microphone_sdl.c.
-extern "C" int mc_microphone_present(void)
-{
-    return SDL_WasInit(SDL_INIT_AUDIO) && SDL_GetNumAudioDevices(1) != 0;
-}
-
-extern "C" int mc_microphone_permission(void)
-{
-    return mc_microphone_present() ? MC_MICROPHONE_ALLOWED : MC_MICROPHONE_NONE;
-}
-
-extern "C" void mc_microphone_ask(void)
-{
 }

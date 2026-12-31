@@ -72,12 +72,13 @@ private final class MCLogJS: NSObject, WKScriptMessageHandler {
 }
 
 /// Skrip launcher yang dikongsi semua platform (platform/shared/launcher -> MalayCity.app/assets/shared), dipasang di hujung
-/// dokumen; index.html tak diubah. Susunan: hide_settings.js (sorok tetapan + butang yang belum berfungsi, arahan user 8 Dis 2026:
-/// butang yang tak berfungsi jangan letak), kemudian samp_settings.js (tab SA-MP).
+/// dokumen; index.html tak diubah. Susunan: jenis baris tambahan, tab Voice, hide_settings.js (sorok tetapan + butang yang belum
+/// berfungsi, arahan user 8 Dis 2026: butang yang tak berfungsi jangan letak), kemudian samp_settings.js (tab SA-MP).
 private enum MCSharedScripts {
     static func scripts(hasMusic: Bool) -> [WKUserScript] {
         let hidden = MCBridge.jsonString(Array(MCConfig.settingsNotYetAvailable).sorted()) ?? "[]"
-        return [script("hide_settings", then: "mcHideSettings(\(hidden), \(!hasMusic));"), script("samp_settings")]
+        return [script("setting_rows"), script("voice_settings"),
+                script("hide_settings", then: "mcHideSettings(\(hidden), \(!hasMusic)); mcPhoneVoiceTab();"), script("samp_settings")]
             .compactMap { $0 }
     }
 

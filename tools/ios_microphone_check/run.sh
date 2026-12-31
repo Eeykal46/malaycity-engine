@@ -13,11 +13,13 @@ TARGET=$(uname -m)-apple-ios15.0-simulator
 xcrun --sdk iphonesimulator swiftc -sdk "$SDK" -target "$TARGET" -swift-version 5 -O -whole-module-optimization -parse-as-library \
   -module-name MalayCityLauncher -import-objc-header platform/ios/launcher/mc_launcher_swift.h -emit-object -o "$OUT/swift.o" \
   platform/ios/platform/MCMicrophone.swift platform/ios/platform/MCAudioSession.swift tools/ios_microphone_check/log.swift
-xcrun --sdk iphonesimulator clang++ -target "$TARGET" -isysroot "$SDK" -std=c++17 -O1 -Wall -Iplatform/shared/include \
-  -c platform/shared/microphone/mc_microphone.cpp -o "$OUT/microphone.o"
+for part in mc_microphone mc_microphone_test; do
+  xcrun --sdk iphonesimulator clang++ -target "$TARGET" -isysroot "$SDK" -std=c++17 -O1 -Wall -Iplatform/shared/include \
+    -c "platform/shared/microphone/$part.cpp" -o "$OUT/$part.o"
+done
 xcrun --sdk iphonesimulator clang -target "$TARGET" -isysroot "$SDK" -fobjc-arc -O1 -Wall -Iplatform/shared/include \
   -c tools/ios_microphone_check/app.m -o "$OUT/app.o"
-xcrun --sdk iphonesimulator swiftc -sdk "$SDK" -target "$TARGET" "$OUT/swift.o" "$OUT/microphone.o" "$OUT/app.o" -o "$APP/MicrophoneCheck" \
+xcrun --sdk iphonesimulator swiftc -sdk "$SDK" -target "$TARGET" "$OUT/swift.o" "$OUT/mc_microphone.o" "$OUT/mc_microphone_test.o" "$OUT/app.o" -o "$APP/MicrophoneCheck" \
   -framework UIKit -framework AVFoundation -framework AudioToolbox -framework QuartzCore -lc++
 sed -e "s/@MC_BUNDLE_ID@/$ID/" -e 's/@MC_VERSION@/1.0/' -e 's/@MC_BUILD@/1/' -e "s/@MC_SDK_VERSION@/$(xcrun --sdk iphonesimulator --show-sdk-version)/g" \
   -e 's/@CMAKE_OSX_DEPLOYMENT_TARGET@/15.0/' -e 's/iPhoneOS/iPhoneSimulator/' -e 's/iphoneos/iphonesimulator/g' \

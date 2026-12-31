@@ -1,9 +1,11 @@
 // C++17, tools/voice_check/microphone_check.cpp, Linux (tools/net_test/offline_checks.sh).
 // Ujian platform/shared/microphone/mc_microphone.cpp dengan peranti palsu yang lambat dibuka (macam iPhone tukar sesi audio), gagal, atau
 // berhenti memberi bunyi: pemanggil tak pernah menunggu peranti, sampel sampai ikut turutan, setiap peranti yang dibuka ditutup sekali.
+// Dan mc_microphone_test.cpp (tab Voice launcher) dengan pembesar suara palsu: yang dimainkan ialah yang dirakam.
 #include "mc_microphone.h"
 #include "mc_system.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdarg>
@@ -29,24 +31,73 @@ void check(bool ok, const char *what)
 
 struct Device
 {
-    std::atomic<int> open_ms{0}, opens{0}, closes{0};
-    std::atomic<bool> refuses{false}, silent{false}, running{false};
+    std::atomic<int> open_ms{0}, close_ms{0}, opens{0}, closes{0}, most{0};
+    std::atomic<bool> refuses{false}, silent{false}, running{false}, in_use{false};
     std::thread thread;
 
-    void play()  // 10 ms setiap kali, nombor berturutan 1, 2, 3, ...
+    void play()  // 10 ms setiap kali, nombor berturutan 1, 2, 3, ... (most: balik ke 1 selepasnya)
     {
         short next = 1;
         while (running)
         {
             short part[480];
             for (short &s : part)
+            {
                 s = next++;
+                if (most && next > most)
+                    next = 1;
+            }
             if (!silent)
                 mc_microphone_samples(part, 480);
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
     }
 } D;
+
+struct Speaker
+{
+    std::vector<short> sound;
+    Clock::time_point began;
+    std::atomic<int> starts{0}, stops{0}, too_early{0};
+    std::atomic<bool> refuses{false}, stuck{false};
+} S;
+
+struct Report
+{
+    int state, level;
+    Clock::time_point at;
+};
+std::mutex ReportLock;
+std::vector<Report> Reports;
+
+void report(void *user, int state, int level)
+{
+    std::lock_guard<std::mutex> hold(ReportLock);
+    Reports.push_back({user == &Reports ? state : -1, level, Clock::now()});
+}
+
+std::string states()  // "LPO" = mendengar, memainkan, tamat
+{
+    std::lock_guard<std::mutex> hold(ReportLock);
+    std::string out;
+    for (const Report &r : Reports)
+        if (const char c = "?OLPF"[r.state + 1]; out.empty() || out.back() != c)
+            out += c;
+    return out;
+}
+
+size_t reports()
+{
+    std::lock_guard<std::mutex> hold(ReportLock);
+    return Reports.size();
+}
+
+void test(int volume)
+{
+    std::lock_guard<std::mutex> hold(ReportLock);
+    Reports.clear();
+    mc_microphone_test_start(volume, report, &Reports);
+}
 
 void wait(int ms)
 {
@@ -91,10 +142,14 @@ extern "C" void mc_log(const char *format, ...)
 
 extern "C" int mc_microphone_device_open(void)
 {
+    D.in_use = true;
     wait(D.open_ms);
     ++D.opens;
     if (D.refuses)
+    {
+        D.in_use = false;
         return 0;
+    }
     D.running = true;
     D.thread = std::thread(&Device::play, &D);
     return 1;
@@ -102,9 +157,104 @@ extern "C" int mc_microphone_device_open(void)
 
 extern "C" void mc_microphone_device_close(void)
 {
-    ++D.closes;
     D.running = false;
     D.thread.join();
+    wait(D.close_ms);
+    ++D.closes;
+    D.in_use = false;
+}
+
+extern "C" int mc_microphone_playback_start(const short *samples, int count)
+{
+    if (S.refuses)
+        return 0;
+    S.too_early += D.in_use;
+    S.sound.assign(samples, samples + count);
+    S.began = Clock::now();
+    ++S.starts;
+    return 1;
+}
+
+extern "C" int mc_microphone_playback_position(void)
+{
+    return S.stuck ? 0 : (int)(took(S.began) * 48.0);
+}
+
+extern "C" void mc_microphone_playback_stop(void)
+{
+    ++S.stops;
+}
+
+void voice_tab()
+{
+    D.open_ms = 100;
+    D.close_ms = 300;
+    D.most = 16384;
+    test(100);
+    check(within(12000, [] { return states() == "LPO"; }), "the test listens, plays back, and is over");
+    bool same = S.sound.size() >= 48000 * 4 && S.sound.size() <= 48000 * 9 / 2;
+    for (size_t i = 0; same && i < S.sound.size(); ++i)
+        same = S.sound[i] == (short)(i % 16384 + 1);
+    check(same, "four seconds, played back exactly as they were recorded");
+    check(S.starts == 1 && S.stops == 1 && S.too_early == 0, "the speaker starts after the microphone is closed, and stops once");
+    int low = 100, high = 0, played = 0;
+    double listening = 0.0;
+    {
+        std::lock_guard<std::mutex> hold(ReportLock);
+        for (const Report &r : Reports)
+        {
+            if (r.state != MC_MICROPHONE_TEST_LISTENING && r.state != MC_MICROPHONE_TEST_PLAYING)
+                continue;
+            low = std::min(low, r.level);
+            high = std::max(high, r.level);
+            played += r.state == MC_MICROPHONE_TEST_PLAYING;
+        }
+        listening = std::chrono::duration<double>(Reports.back().at - Reports.front().at).count();
+    }
+    check(high == 87 && low > 20, "the level: half of the loudest is 87 of 100");  // 20 log 0.5 = -6 dB daripada -48
+    check(played > 60 && listening > 7.5 && listening < 9.5, "the bar moves about 20 times a second");
+
+    D.close_ms = 0;
+    test(200);
+    check(within(9000, [] { return S.starts == 2; }), "twice as loud");
+    check(S.sound[100] == 202 && S.sound[16383] == 32767 && *std::min_element(S.sound.begin(), S.sound.end()) >= 0, "without going over the top");
+    auto from = Clock::now();
+    mc_microphone_test_stop(1);
+    const size_t after = reports();
+    check(took(from) < 200.0 && states() == "LPO" && S.stops == 2, "stopped while it plays: at once, and the last report is that it is over");
+    wait(200);
+    check(reports() == after, "nothing is reported after that");
+
+    test(100);
+    check(within(1000, [] { return states() == "L"; }), "and again");
+    wait(300);
+    from = Clock::now();
+    mc_microphone_test_stop(1);
+    check(took(from) < 200.0 && states() == "LO" && S.starts == 2, "stopped while it listens: nothing is played");
+    check(within(1000, [] { return mc_microphone_closed() && !D.in_use; }), "the microphone is closed");
+
+    test(100);
+    mc_microphone_test_stop(0);
+    mc_microphone_test_stop(1);
+    check(reports() == 0 || states() == "O", "stopped before it began");
+    test(100);
+    wait(400);
+    mc_microphone_test_start(100, report, &Reports);
+    check(within(12000, [] { return states().size() >= 4; }) && states() == "LOLP", "started twice: the first one ends, the second one runs");
+    mc_microphone_test_stop(1);
+
+    D.refuses = true;
+    test(100);
+    check(within(2000, [] { return states() == "F"; }), "a microphone that does not open is reported");
+    D.refuses = false;
+    S.refuses = true;
+    test(100);
+    check(within(9000, [] { return states() == "LO"; }), "no speaker: it is over after listening");
+    S.refuses = false;
+    S.stuck = true;
+    test(100);
+    check(within(15000, [] { return states() == "LPO"; }) && S.starts == S.stops, "a speaker that gets stuck does not hold it for ever");
+    S.stuck = false;
 }
 
 int main()
@@ -181,7 +331,8 @@ int main()
     check(!all.empty() && all.size() <= 24000, "a stuck reader finds at most half a second of sound");
     mc_microphone_stop();
     wait(200);
-    check(!D.running, "closed at the end");
+    check(!D.running && mc_microphone_closed(), "closed at the end");
+    voice_tab();
     printf("%s: %d checks passed, %d checks failed\n", Failed ? "FAIL" : "PASS microphone_check", Passed, Failed);
     fflush(stdout);
     _Exit(Failed ? 1 : 0);  // thread mikrofon hidup sampai proses tamat

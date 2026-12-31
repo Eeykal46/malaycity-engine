@@ -6,7 +6,7 @@ SA-MP, UI, bunyi, fail dan log sama dengan iOS (`source/` + `platform/shared`); 
 
 | Folder / fail | Isi |
 |---|---|
-| `app/src/main/java/com/eeykal46/malaycity/` | `Engine` (jambatan ke C++), `Screen` (takuk, Hz), `KeepAliveService`, `FilesProvider`, `RestartActivity` |
+| `app/src/main/java/com/eeykal46/malaycity/` | `Engine` (jambatan ke C++), `Microphone` (AudioRecord: voice chat + tab Voice launcher), `Screen` (takuk, Hz), `KeepAliveService`, `FilesProvider`, `RestartActivity` |
 | `.../launcher/` | launcher: `LauncherActivity` (WebView + `MCNative`), `Downloader`, tetapan, status server |
 | `.../game/` | game: `GameActivity` (SDLActivity), `UiOverlay` (mcui), `TouchRouter` (jari: UI atau game), `KeyboardHeight` |
 | `cpp/` | `libmalaycity.so`: `SDL_android.cpp` (tetingkap, `main`), `mc_android_jni.cpp`, `mc_android_system.c`, `mc_android_crash.c` |
@@ -49,7 +49,7 @@ cd platform/android
 ```
 Pilihan lain (`-Pmc.abis=arm64-v8a`, `mc.nativeLibs`, `mc.build`): kepala `app/build.gradle`.
 
-Uji di PC tanpa telefon: `tools/android_check/run.sh` (muat turun, tetapan, status server), `./gradlew :app:lintRelease`,
+Uji di PC tanpa telefon: `tools/android_check/run.sh` (muat turun, tetapan, status server, mikrofon), `./gradlew :app:lintRelease`,
 `tools/ci/check_apk.py` (APK siap).
 
 ## Tandatangan

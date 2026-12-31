@@ -38,7 +38,7 @@ $CXX -std=gnu++17 -O1 -Wall -DMC_LOADING_CLOCK=test_clock -Isource/samp/include 
 $CXX -std=gnu++17 -O1 -Wall $INC -Isource/samp/vendor/sampvoice/include -Isource/samp/vendor/sampvoice/compat -o offline/voice_check \
   tools/voice_check/voice_check.cpp build/mc_voice_sound.o -lpthread
 $CXX -std=gnu++17 -O1 -Wall -Iplatform/shared/include -o offline/microphone_check \
-  tools/voice_check/microphone_check.cpp platform/shared/microphone/mc_microphone.cpp -lpthread
+  tools/voice_check/microphone_check.cpp platform/shared/microphone/mc_microphone.cpp platform/shared/microphone/mc_microphone_test.cpp -lpthread
 $RUN ./offline/objedit_check test
 failed=0
 for c in files_check loading_check voice_check microphone_check rpc_check marker_check audit_check vehicle_sync_check label_check spectate_check actor_check client_check resume_check pc_rules_check hotkeys_check "stream_check tools/stream_check/data"; do

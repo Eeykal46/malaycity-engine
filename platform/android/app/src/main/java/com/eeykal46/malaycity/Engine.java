@@ -5,7 +5,6 @@
 package com.eeykal46.malaycity;
 
 import android.content.Context;
-import android.content.pm.PackageManager;
 import android.content.res.AssetManager;
 import android.util.Log;
 
@@ -23,6 +22,12 @@ public final class Engine {
     private static volatile GameActivity game;
     /** PLAY ditekan dan data lengkap: GameActivity boleh mulakan enjin. Kosong lepas Android mulakan semula proses. */
     private static volatile boolean ready;
+    private static volatile MicrophoneTest microphoneTest;
+
+    /** Ujian mikrofon launcher (mc_microphone.h): state = MC_MICROPHONE_TEST_*, level 0..100. Thread ujian enjin. */
+    public interface MicrophoneTest {
+        void report(int state, int level);
+    }
 
     private Engine() {}
 
@@ -36,8 +41,8 @@ public final class Engine {
             Log.e(TAG, "libmalaycity.so: " + loadError);
             return false;
         }
-        nativeStart(context.getApplicationContext().getAssets(), utf8(dataFolder(context).getPath()),
-                context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_MICROPHONE));
+        Microphone.start(context.getApplicationContext());
+        nativeStart(context.getApplicationContext().getAssets(), utf8(dataFolder(context).getPath()), Microphone.present());
         catchJavaCrashes();
         started = true;
         return true;
@@ -82,6 +87,18 @@ public final class Engine {
 
     public static boolean configSet(File file, String key, int value) {
         return started && nativeConfigSet(utf8(file.getPath()), utf8(key), value);
+    }
+
+    /** Dengar 4 saat, kemudian mainkan balik. volume = Microphone Volume 0..200 %. Kebenaran mikrofon mesti sudah ada. */
+    public static void testMicrophone(int volume, MicrophoneTest report) {
+        microphoneTest = report;
+        if (started) nativeMicrophoneTest(volume);
+    }
+
+    /** wait = pulang selepas laporan terakhir, dan jangan pegang launcher lagi. */
+    public static void stopMicrophoneTest(boolean wait) {
+        if (started) nativeMicrophoneTestStop(wait);
+        if (wait) microphoneTest = null;
     }
 
     /**
@@ -168,6 +185,31 @@ public final class Engine {
         if (activity != null) activity.runOnUiThread(activity::askMicrophone);
     }
 
+    static boolean microphoneOpen() {
+        return Microphone.open();
+    }
+
+    static void microphoneClose() {
+        Microphone.close();
+    }
+
+    static void microphoneTested(int state, int level) {
+        MicrophoneTest test = microphoneTest;
+        if (test != null) test.report(state, level);
+    }
+
+    static boolean playbackStart(short[] samples) {
+        return Microphone.play(samples);
+    }
+
+    static int playbackPosition() {
+        return Microphone.played();
+    }
+
+    static void playbackStop() {
+        Microphone.stopPlaying();
+    }
+
     static void quit() {
         GameActivity activity = game;
         if (activity != null) activity.runOnUiThread(activity::quit);
@@ -180,6 +222,10 @@ public final class Engine {
     }
 
     // ---- bantu
+
+    static void microphoneSamples(short[] samples, int count) {
+        nativeMicrophoneSamples(samples, count);
+    }
 
     public static byte[] utf8(String text) {
         return (text == null ? "" : text).getBytes(StandardCharsets.UTF_8);
@@ -199,4 +245,7 @@ public final class Engine {
     private static native boolean nativeSampActive();
     private static native void nativeUiReceive(byte[] ev, byte[] args);
     private static native void nativeScreen(int hz, float side);
+    private static native void nativeMicrophoneSamples(short[] samples, int count);
+    private static native void nativeMicrophoneTest(int volume);
+    private static native void nativeMicrophoneTestStop(boolean wait);
 }

@@ -7,7 +7,6 @@
 #include "mc_pc.h"
 #include "mc_samp.h"
 #include "mc_system.h"
-#include "microphone_test.h"
 #include "server_query.h"
 
 #include <bcrypt.h>
@@ -301,7 +300,7 @@ Launcher::~Launcher()
 {
     outbox_->close();
     files_.cancel();
-    test_microphone(false);
+    mc_microphone_test_stop(1);
     page_.stop();
     if (window_)
         DestroyWindow(window_);
@@ -652,8 +651,8 @@ void Launcher::set(const std::string &key, const std::string &value)
     else if (key == "microphone")
     {
         settings_.microphone = value;
-        test_microphone(false);
-        sound_.add([value] { mc_microphone_choose(value.c_str()); });
+        mc_microphone_test_stop(0);
+        mc_pc_microphone_choose(value.c_str());
     }
     else if (key == "devMode")
     {
@@ -720,26 +719,23 @@ void Launcher::list_microphones()
 {
     sound_.add([this] {
         std::string list;
-        for (const std::string &name : microphones())
-            list += (list.empty() ? "" : ",") + Json::quote(name);
+        mc_pc_microphones([](void *names, const char *name) {
+            auto &all = *(std::string *)names;
+            all += (all.empty() ? "" : ",") + Json::quote(name);
+        }, &list);
         later("microphones", "[" + list + "]");
     });
 }
 
 void Launcher::test_microphone(bool on)
 {
-    if (test_stop_)
-        *test_stop_ = true;
-    test_stop_.reset();
     if (!on)
-        return;
-    test_stop_ = std::make_shared<std::atomic<bool>>(false);
-    sound_.add([this, stop = test_stop_, volume = mc_samp_config_get(game_config().c_str(), "micvolume", 100)] {
-        const bool good = mcpc::test_microphone(volume, *stop, [this](bool playing, int level) {
-            later("micTest", "{\"state\":\"" + std::string(playing ? "play" : "listen") + "\",\"level\":" + std::to_string(level) + "}");
-        });
-        later("micTest", good ? "{\"state\":\"off\",\"level\":0}" : "{\"state\":\"failed\",\"level\":0}");
-    });
+        return mc_microphone_test_stop(0);
+    const auto report = [](void *launcher, int state, int level) {
+        static const char *const names[] = {"off", "listen", "play", "failed"};
+        ((Launcher *)launcher)->later("micTest", "{\"state\":\"" + std::string(names[state]) + "\",\"level\":" + std::to_string(level) + "}");
+    };
+    mc_microphone_test_start(mc_samp_config_get(game_config().c_str(), "micvolume", 100), report, this);
 }
 
 void Launcher::play(const std::string &name)
@@ -748,7 +744,7 @@ void Launcher::play(const std::string &name)
         return emit("playError", message_json("Invalid name"));
     settings_.name = name;
     settings_.save();
-    test_microphone(false);
+    mc_microphone_test_stop(1);
     work_.add([this] { outbox_->post([this] { end_ = End::Play; }); });  // selepas semakan yang mungkin masih jalan
 }
 

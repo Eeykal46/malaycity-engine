@@ -26,6 +26,19 @@ bercakap (`SvAddKey`). Ia tekan kekunci **B** (0x42), atau kekunci pertama yang 
 
 Buka menu GTA, putus sambungan atau keluar ke Home = mikrofon dilepaskan sendiri. Mikrofon telefon ditutup 10 saat selepas berhenti bercakap.
 
+**Tab Voice dalam launcher** (gear > Voice), sama di Android, iPhone dan PC sejak 31 Dis:
+
+| Baris | Apa dia buat |
+|---|---|
+| Voice Chat | OFF = tak dengar sesiapa, mikrofon mati |
+| Microphone | mikrofon yang dipakai. Cucuk fon kepala berwayar atau mikrofon USB, ia keluar sendiri dalam 3 saat. Bluetooth tak keluar (nota bawah) |
+| Microphone Volume | 0-200 %, kuat suara kau di telinga orang lain |
+| Microphone Test | tekan TEST, cakap 4 saat, kemudian dengar suara sendiri. Tekan sekali lagi = berhenti. Kali pertama telefon tanya kebenaran |
+| Voices Volume | kuat suara orang lain |
+
+Mikrofon fon telinga Bluetooth sengaja tak disenaraikan di telefon: bila ia dibuka, telefon tukar semua bunyi game ke kualiti panggilan.
+Bunyi game tetap keluar penuh di fon tu, dan suara kau diambil dari mikrofon telefon.
+
 ## Uji dengan dua telefon
 
 1. **Paling mudah (Windows)**: `MALAYCITY_test_server.zip` (`tools/test_server`), extract, buka `START.bat`. Atau **server ujian** sendiri: letak `mc_voice.amx` (artifact "amx" workflow PAWN) dalam `gamemodes/`. `server.cfg`: `gamemode0 mc_voice 1` dan
@@ -112,5 +125,5 @@ Alamat server dan kunci voice tak ditulis dalam log.
 - **Belum**: telefon sebenar, samp-server 0.3.7-R2 sebenar (diuji atas open.mp), suara manusia, data 4G yang tersekat-sekat.
 
 Kod: `source/samp/core/voice.cpp` (sambungan, kedudukan, senarai penutur, TALK), `talk_button.h`, `voice_sound.cpp` (bunyi, ganti BASS), jambatan
-`game_mobile/voice_gta.cpp`, mikrofon `platform/shared/microphone` + `platform/ios/platform/MCMicrophone.swift`, butang `#tk` dalam `source/ui/mcui/index.html`, pustaka
+`game_mobile/voice_gta.cpp`, mikrofon `platform/shared/microphone` + Android `Microphone.java`, iPhone `platform/ios/platform/MCMicrophone.swift`, PC `platform/pc/cpp/mc_pc_microphone.cpp`, butang `#tk` dalam `source/ui/mcui/index.html`, pustaka
 `source/samp/vendor/{sampvoice,opus,rnnoise}`. Kajian + pelan: `docs/KAJIAN_VOICE.md`.

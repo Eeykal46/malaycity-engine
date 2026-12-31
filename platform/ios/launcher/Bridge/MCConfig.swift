@@ -28,10 +28,9 @@ enum MCConfig {
 
     /// Tetapan launcher Android yang BELUM berfungsi di iOS: disorok dari
     /// panel tetapan (arahan user 8 Dis: butang yang tak berfungsi jangan
-    /// letak). firstPerson + voice dibaca oleh client SA-MP (settings.ini);
-    /// buang dari senarai ni bila client SA-MP iOS (source/samp) sokong.
+    /// letak). Buang dari senarai ni bila client SA-MP (source/samp) sokong.
     /// "music" disorok sendiri bila media/music.mp3 tiada dalam bundle.
-    static let settingsNotYetAvailable: Set<String> = ["firstPerson", "voice"]
+    static let settingsNotYetAvailable: Set<String> = ["firstPerson"]
 
     /// Folder data seperti pemain nampak dalam app Files (panel tetapan
     /// "Files Folder"). Nama app = CFBundleDisplayName.

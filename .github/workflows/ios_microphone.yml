@@ -8,7 +8,7 @@ on:
     paths:
       - "platform/ios/platform/MCMicrophone.swift"
       - "platform/ios/platform/MCAudioSession.swift"
-      - "platform/shared/microphone/mc_microphone.cpp"
+      - "platform/shared/microphone/**"
       - "tools/ios_microphone_check/**"
       - ".github/workflows/ios_microphone.yml"
   workflow_dispatch:

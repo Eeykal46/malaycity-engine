@@ -14,13 +14,15 @@
 #include <jni.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <atomic>
 #include <string>
 
 namespace
 {
 jclass Engine;  // rujukan global
-jmethodID UiInstall, UiSend, UiShow, SetFps, AudioOpened, MicrophonePermission, MicrophoneAsk, Quit, Restart;
+jmethodID UiInstall, UiSend, UiShow, SetFps, AudioOpened, MicrophonePermission, MicrophoneAsk, MicrophoneOpen, MicrophoneClose, MicrophoneTested,
+    PlaybackStart, PlaybackPosition, PlaybackStop, Quit, Restart;
 bool HasMicrophone;
 std::atomic<int> MaxHz{60};
 std::atomic<float> SideInset{0.0f};
@@ -147,6 +149,50 @@ extern "C" void mc_microphone_ask(void)
     CallVoid(MicrophoneAsk, "microphoneAsk");
 }
 
+extern "C" int mc_microphone_device_open(void)
+{
+    JNIEnv *env = Env();
+    const bool open = env && env->CallStaticBooleanMethod(Engine, MicrophoneOpen);
+    if (env)
+        CheckException(env, "microphoneOpen");
+    return open;
+}
+
+extern "C" void mc_microphone_device_close(void)
+{
+    CallVoid(MicrophoneClose, "microphoneClose");
+}
+
+extern "C" int mc_microphone_playback_start(const short *samples, int count)
+{
+    JNIEnv *env = Env();
+    if (!env)
+        return 0;
+    bool playing = false;
+    if (jshortArray copy = env->NewShortArray(count))
+    {
+        env->SetShortArrayRegion(copy, 0, count, samples);
+        playing = env->CallStaticBooleanMethod(Engine, PlaybackStart, copy);
+        env->DeleteLocalRef(copy);
+    }
+    CheckException(env, "playbackStart");
+    return playing;
+}
+
+extern "C" int mc_microphone_playback_position(void)
+{
+    JNIEnv *env = Env();
+    const jint played = env ? env->CallStaticIntMethod(Engine, PlaybackPosition) : 0;
+    if (env)
+        CheckException(env, "playbackPosition");
+    return played;
+}
+
+extern "C" void mc_microphone_playback_stop(void)
+{
+    CallVoid(PlaybackStop, "playbackStop");
+}
+
 extern "C" void mc_android_quit(void)
 {
     CallVoid(Quit, "quit");
@@ -185,6 +231,12 @@ MC_JNI(void, nativeStart)(JNIEnv *env, jclass cls, jobject assets, jbyteArray fo
     AudioOpened = env->GetStaticMethodID(cls, "audioOpened", "()V");
     MicrophonePermission = env->GetStaticMethodID(cls, "microphonePermission", "()I");
     MicrophoneAsk = env->GetStaticMethodID(cls, "microphoneAsk", "()V");
+    MicrophoneOpen = env->GetStaticMethodID(cls, "microphoneOpen", "()Z");
+    MicrophoneClose = env->GetStaticMethodID(cls, "microphoneClose", "()V");
+    MicrophoneTested = env->GetStaticMethodID(cls, "microphoneTested", "(II)V");
+    PlaybackStart = env->GetStaticMethodID(cls, "playbackStart", "([S)Z");
+    PlaybackPosition = env->GetStaticMethodID(cls, "playbackPosition", "()I");
+    PlaybackStop = env->GetStaticMethodID(cls, "playbackStop", "()V");
     Quit = env->GetStaticMethodID(cls, "quit", "()V");
     Restart = env->GetStaticMethodID(cls, "restart", "([B)V");
     if (env->ExceptionCheck())
@@ -238,6 +290,34 @@ MC_JNI(jboolean, nativeSampActive)(JNIEnv *, jclass)
 MC_JNI(void, nativeUiReceive)(JNIEnv *env, jclass, jbyteArray ev, jbyteArray args)
 {
     mc_ui_receive(Text(env, ev).c_str(), Text(env, args).c_str());
+}
+
+MC_JNI(void, nativeMicrophoneSamples)(JNIEnv *env, jclass, jshortArray samples, jint count)
+{
+    jshort part[960];
+    for (jint at = 0, n; at < count; at += n)
+    {
+        n = std::min<jint>(count - at, 960);
+        env->GetShortArrayRegion(samples, at, n, part);
+        mc_microphone_samples(part, n);
+    }
+}
+
+MC_JNI(void, nativeMicrophoneTest)(JNIEnv *, jclass, jint volume)
+{
+    const auto report = [](void *, int state, int level) {
+        if (JNIEnv *env = Env())
+        {
+            env->CallStaticVoidMethod(Engine, MicrophoneTested, (jint)state, (jint)level);
+            CheckException(env, "microphoneTested");
+        }
+    };
+    mc_microphone_test_start(volume, report, nullptr);
+}
+
+MC_JNI(void, nativeMicrophoneTestStop)(JNIEnv *, jclass, jboolean wait)
+{
+    mc_microphone_test_stop(wait);
 }
 
 MC_JNI(void, nativeScreen)(JNIEnv *, jclass, jint hz, jfloat side)

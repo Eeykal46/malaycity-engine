@@ -58,7 +58,10 @@ final class MCBridge: NSObject {
         let nc = NotificationCenter.default
         observers = [
             nc.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) {
-                [weak self] _ in self?.emit("pause", [:]) },
+                [weak self] _ in
+                mc_microphone_test_stop(0)
+                self?.emit("pause", [:])
+            },
             nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) {
                 [weak self] _ in self?.emit("resume", [:]) },
         ]
@@ -70,8 +73,9 @@ final class MCBridge: NSObject {
     /// tukar mod pembangun tak boleh semak manifest serentak (manifest, senarai fail dan indeks dikongsi).
     private let bg = DispatchQueue(label: "mc.launcher.bg", qos: .userInitiated)
 
-    /// Launcher ditutup (MAIN): buang pemerhati kitar hayat.
+    /// Launcher ditutup (MAIN): buang pemerhati kitar hayat, dan tunggu laporan terakhir ujian mikrofon.
     func release() {
+        mc_microphone_test_stop(1)
         observers.forEach { NotificationCenter.default.removeObserver($0) }
         observers.removeAll()
     }
@@ -102,9 +106,11 @@ final class MCBridge: NSObject {
         return (s.host, s.port)
     }
 
-    /// Had FPS disimpan dalam SAMP/sa-mp.cfg (kunci fpslimit, source/samp/core/client_settings.cpp), fail yang sama dengan
-    /// arahan /fpslimit dalam game.
-    private static let defaultFps: Int32 = 60
+    /// Yang teras SA-MP baca sendiri dari SAMP/sa-mp.cfg (source/samp/core/client_settings.h): kunci JS, kunci fail, lalai. Sama dengan
+    /// Android dan PC. fpslimit: fail yang sama dengan arahan /fpslimit dalam game.
+    private static let inGame: [(js: String, key: String, def: Int32)] = [
+        ("sampFps", "fpslimit", 60), ("voice", "voicechat", 1), ("voicesVolume", "voicevolume", 100), ("micVolume", "micvolume", 100),
+    ]
     private static func sampConfigPath() -> String {
         let dir = MCConfig.dataDir.appendingPathComponent("SAMP", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -145,7 +151,9 @@ final class MCBridge: NSObject {
         s["devActive"] = downloader.isDevActive
         s["samp"] = sampEnabled
         s["sampAddress"] = serverAddress
-        s["sampFps"] = Int(mc_samp_config_get(sampConfigPath(), "fpslimit", defaultFps))
+        for m in inGame { s[m.js] = Int(mc_samp_config_get(sampConfigPath(), m.key, m.def)) }
+        s["voice"] = s["voice"] as? Int != 0
+        s["microphone"] = mcMicrophoneChosen
         s["screenHz"] = screenHz
         s["sampAllowed"] = true  // enjin ni ada suis SA-MP (app Android lama: tiada, baris disorok)
         return s
@@ -200,6 +208,8 @@ final class MCBridge: NSObject {
                                     : (isNaN(+v) ? v : +v);
                           _post("setSetting", [k, v]);
                         },
+            microphones: function(){ _post("microphones", []); },
+            micTest:    function(on){ _post("micTest", [String(on)]); },
             // SEGERAK dari cache - lihat nota di atas.
             getSettings: function(){ return JSON.stringify(_cache); },
             play:       function(n){ _post("play", [String(n == null ? "" : n)]); },
@@ -303,11 +313,20 @@ final class MCBridge: NSObject {
                 cacheLock.lock(); settingsCache["sampAddress"] = v; cacheLock.unlock()
                 return
             }
-            if k == "sampFps" {
-                let fps = Int32(v) ?? MCBridge.defaultFps
-                let saved = mc_samp_config_set(MCBridge.sampConfigPath(), "fpslimit", fps) != 0
-                mcLog("[MC-IOS] settings: FPS limit \(fps)\(saved ? "" : " NOT saved")")
-                if saved { cacheLock.lock(); settingsCache["sampFps"] = Int(fps); cacheLock.unlock() }
+            if let m = MCBridge.inGame.first(where: { $0.js == k }) {
+                let number = v == "true" ? 1 : v == "false" ? 0 : Int32(v) ?? m.def
+                let saved = mc_samp_config_set(MCBridge.sampConfigPath(), m.key, number) != 0
+                mcLog("[MC-IOS] settings: \(m.key) \(number)\(saved ? "" : " NOT saved")")
+                guard saved else { return }
+                cacheLock.lock()
+                if k == "voice" { settingsCache[k] = number != 0 } else { settingsCache[k] = Int(number) }
+                cacheLock.unlock()
+                return
+            }
+            if k == "microphone" {
+                mcMicrophoneChosen = v
+                mc_microphone_test_stop(0)
+                cacheLock.lock(); settingsCache["microphone"] = v; cacheLock.unlock()
                 return
             }
             if k == "devMode" {
@@ -330,6 +349,14 @@ final class MCBridge: NSObject {
                     self.setCache(self.freshSettings())
                 }
             }
+
+        case "microphones":
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                self?.emit("microphones", mcMicrophoneNames())
+            }
+
+        case "micTest":
+            testMicrophone(args.first == "true")
 
         case "play":
             startGame(args.first ?? "")
@@ -366,7 +393,14 @@ final class MCBridge: NSObject {
 
     /// Padanan LauncherActivity.emit(): `window.MCL&&MCL.on(ev, data)`.
     func emit(_ event: String, _ data: [String: Any]) {
-        let payload = Self.jsonString(data) ?? "{}"
+        send(event, Self.jsonString(data) ?? "{}")
+    }
+
+    func emit(_ event: String, _ list: [String]) {
+        send(event, Self.jsonString(list) ?? "[]")
+    }
+
+    private func send(_ event: String, _ payload: String) {
         let js = "window.MCL&&MCL.on(\(Self.jsonQuote(event)),\(payload))"
         DispatchQueue.main.async { [weak self] in
             self?.webView?.evaluateJavaScript(js, completionHandler: nil)
@@ -406,6 +440,25 @@ final class MCBridge: NSObject {
             r["dataDir"] = MCConfig.dataFolderDisplay
         }
         emit("check", r)
+    }
+
+    /// Tab Voice. Kali pertama iOS tanya pemain, kemudian ujian bermula sendiri.
+    private func testMicrophone(_ on: Bool) {
+        guard on else { return mc_microphone_test_stop(0) }
+        mcMicrophoneAllowed { [weak self] allowed in
+            DispatchQueue.main.async {
+                guard let self, self.webView != nil else { return }
+                guard allowed else { return self.emit("micTest", ["state": "denied", "level": 0]) }
+                let volume = mc_samp_config_get(MCBridge.sampConfigPath(), "micvolume", 100)
+                // self kekal sampai laporan terakhir: release() menunggunya
+                mc_microphone_test_start(volume, { bridge, state, level in
+                    let names = ["off", "listen", "play", "failed"]  // MC_MICROPHONE_TEST_*
+                    guard let bridge else { return }
+                    Unmanaged<MCBridge>.fromOpaque(bridge).takeUnretainedValue()
+                        .emit("micTest", ["state": names[Int(state)], "level": Int(level)])
+                }, Unmanaged.passUnretained(self).toOpaque())
+            }
+        }
     }
 
     private func startGame(_ nickRaw: String) {

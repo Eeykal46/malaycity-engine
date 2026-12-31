@@ -10,4 +10,7 @@ public final class Engine {
     public static void log(String text) {
         LOG.add(text);
     }
+
+    static void microphoneSamples(short[] samples, int count) {
+    }
 }

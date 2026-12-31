@@ -23,9 +23,9 @@ add_library(oswrapper_android OBJECT OSWrapperAndroid.cpp ${SHARED}/oswrapper/os
 mc_wrapper_target(oswrapper_android)
 target_include_directories(oswrapper_android PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${SHARED}/oswrapper)
 
-# Bahagian Android untuk log + crash, maklumat telefon, fail dalam APK, dan jambatan JNI (dipisah dari header GTA); mikrofon lewat SDL2
+# Bahagian Android untuk log + crash, maklumat telefon, fail dalam APK, dan jambatan JNI (dipisah dari header GTA)
 set(MC_BUILD "0" CACHE STRING "Build number (versionCode); CI uses the run number")
-add_library(system_android OBJECT mc_android_system.c mc_android_crash.c mc_android_jni.cpp ${SHARED}/microphone/mc_microphone_sdl.c)
+add_library(system_android OBJECT mc_android_system.c mc_android_crash.c mc_android_jni.cpp)
 target_include_directories(system_android PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${SHARED}/include ${MC_SAMP}/include)
 target_compile_definitions(system_android PRIVATE MC_BUILD="${MC_BUILD}")
 target_link_libraries(system_android PRIVATE SDL2::SDL2-static)

@@ -24,7 +24,6 @@ final class MCSettings {
         ("autoAim",         "client", "autoaim",         "b", "false"),
         ("firstPerson",     "gui",    "firstperson",     "b", "true"),
         ("hpText",          "gui",    "hparmourtext",    "b", "false"),
-        ("voice",           "gui",    "VoiceChatEnable", "b", "true"),
     ]
 
     private let file: URL

@@ -113,11 +113,10 @@ private:
     std::string content_;
     bool loading_content_ = false, asking_server_ = false;
     std::atomic<bool> busy_{false};
-    std::shared_ptr<std::atomic<bool>> test_stop_;  // ujian mikrofon yang terakhir; ditukar jadi true = berhenti
     const std::shared_ptr<Outbox> outbox_ = std::make_shared<Outbox>();
     WebLayer page_;
     Downloader files_;
-    Worker sound_;
-    Worker work_;  // dua Worker di hujung: tamat dahulu, sebelum apa yang dipakainya dimusnahkan
+    Worker sound_;  // menyenaraikan mikrofon
+    Worker work_;   // dua Worker di hujung: tamat dahulu, sebelum apa yang dipakainya dimusnahkan
 };
 }  // namespace mcpc

@@ -365,7 +365,7 @@ def launcher_screens(folder, page):
     time.sleep(1.5)
     picture(folder, "04_settings")
     tabs = page.js("TABS.map(t=>t.opts.map(o=>o.k).join('+')).join(' | ')")
-    check("sampAddress" in str(tabs) and "voice" not in str(tabs) and "firstPerson" not in str(tabs), "SA-MP tab added, unfinished settings hidden", str(tabs))
+    check("sampAddress" in str(tabs) and "micVolume" in str(tabs) and "firstPerson" not in str(tabs), "SA-MP and Voice tabs added, unfinished settings hidden", str(tabs))
     settings = page.js("JSON.stringify(JSON.parse(MCNative.getSettings()))")
     say("settings: " + str(settings))
     # Back: tetapan -> utama
@@ -385,6 +385,67 @@ def launcher_screens(folder, page):
     check(name == "Emu_Test", "typing a name works", str(name))
     shell("input keyevent BACK")
     time.sleep(1)
+
+
+def voice_tab(folder, page, allow):
+    """Tab Voice dengan jari sebenar. allow = False: pemain menolak soalan mikrofon Android di sini (butang TALK dalam game bertanya semula)."""
+    say("---- voice tab")
+    touch(page, "#bSet", "the settings button")
+    wait("settings", lambda: page.js("S.screen==='sSet'"), 10)
+    time.sleep(1.5)
+    touch(page, "#tabs .tab:nth-child(2)", "the Voice tab")
+    names = "[...document.querySelectorAll('.devs button')].map(b=>(b.classList.contains('on')?'*':'')+b.textContent).join(' | ')"
+    wait("the microphones", lambda: "Built-in" in str(page.js(names)), 10)
+    picture(folder, "06a_voice")
+    check(page.js(names) == "*Default device | Built-in Microphone", "the phone's microphone is in the list", str(page.js(names)))
+    touch(page, ".devs button:nth-child(2)", "the phone's microphone")
+    time.sleep(1)
+    check(page.js("JSON.parse(MCNative.getSettings()).microphone") == "Built-in Microphone", "a touch chooses it")
+    page.js("document.getElementById('setBody').scrollTop=9999")
+    time.sleep(.5)
+    bar = page.js("(()=>{const r=document.querySelectorAll('.rng input')[1].getBoundingClientRect(),k=devicePixelRatio*(visualViewport?visualViewport.scale:1);"
+                  "return [(r.left+r.width/4)*k,(r.top+r.height/2)*k]})()")
+    if check(bar, "the last slider is on the screen"):
+        tap(*bar)
+        time.sleep(1)
+        config = log_text("SAMP/sa-mp.cfg")
+        volume = re.search(r"voicevolume=(\d+)", config)
+        check(volume and 15 <= int(volume.group(1)) <= 35, "a tap on the bar sets Voices Volume in sa-mp.cfg", config[-200:])
+        page.js("call('setSetting','voicesVolume','100')")
+    state = "document.querySelector('.lvl .btn').textContent"
+
+    def question(answer, what):
+        touch(page, ".lvl .btn", "TEST")
+        if not check(wait("Android's question", lambda: "GrantPermissions" in top_activity(), 20), f"TEST asks for the microphone ({what})", top_activity()):
+            return False
+        time.sleep(2)
+        button = system_button(answer)
+        if check(button, f"Android's question can be answered ({what})"):
+            tap(*button)
+        wait("the launcher", lambda: "LauncherActivity" in top_activity(), 15)
+        return bool(button)
+
+    if question("permission_deny_button", "no"):
+        shown = wait("the message", lambda: page.js("$('modal').classList.contains('on')&&$('mT').textContent"), 10)
+        picture(folder, "06b_blocked")
+        check(shown == "Microphone Blocked" and page.js(state) == "TEST", "no: the launcher says where to allow it", str(shown))
+        touch(page, "#modalBtns .btn", "OK")
+        time.sleep(.5)
+    if allow and question("permission_allow_foreground_only_button|permission_allow_button", "yes"):
+        check(wait("SPEAK", lambda: page.js(state) == "SPEAK", 15, .2), "yes: the test starts by itself", str(page.js(state)))
+        picture(folder, "06c_speak")
+        check(log_line("microphone: open, Built-in Microphone, 48000 Hz", 5), "with the chosen microphone", str(log_line("microphone", 1)))
+        check(wait("PLAYING", lambda: page.js(state) == "PLAYING", 15, .2), "four seconds later it is played back", str(page.js(state)))
+        check(log_line(r"microphone: closed, 4\.[0-4] s recorded", 3), "after the microphone is closed", str(log_line("microphone", 1)))
+        check(wait("TEST", lambda: page.js(state) == "TEST", 12, .2), "and then it is over", str(page.js(state)))
+        touch(page, ".lvl .btn", "TEST again")
+        wait("SPEAK", lambda: page.js(state) == "SPEAK", 10, .2)
+        shell("input keyevent HOME")
+        check(log_line(r"microphone: closed, [0-3]\.\d s recorded", 8), "leaving the app closes the microphone", str(log_line("microphone", 1)))
+        shell(OPEN)
+        time.sleep(3)
+    touch(page, "#tabs .btn", "BACK")
+    check(wait("home", lambda: page.js("S.screen==='sMain'"), 10), "BACK returns from the Voice tab")
 
 
 def still_lit(image):
@@ -894,6 +955,7 @@ def main():
                     page.js("S.dlActive=false;goMain()")  # skrin utama tanpa menunggu 2 GB
         if page:
             launcher_screens(folder, page)
+            voice_tab(folder, page, allow="--data" not in options)
             if "--data" in options:
                 play(folder, page, options, server_log)
         check("MALAYCITY" in shell("content query --uri content://com.eeykal46.malaycity.files/root"), "the data folder shows in the Files app")

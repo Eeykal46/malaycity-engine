@@ -34,6 +34,7 @@ REPO = HERE.parents[1]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
 import gta_buttons  # noqa: E402
+import launcher_scripts  # noqa: E402
 import screens  # noqa: E402
 import states  # noqa: E402
 
@@ -79,14 +80,19 @@ L_APART = [(".hero h1", ".ppanel"), (".hero", ".nhead"), (".hero", ".cards"), ("
            ("#island", "#nav"), (".tipbox", ".dlbar"), (".feat", ".nlist"), ("#tabs", "#setBody"), (".brand", "#nav")]
 L_LONG = ("Developer Mode On", "Check & repair will REPLACE the files you changed on the phone with the hosting files. Continue?",
           [{"t": "Cancel"}, {"t": "Replace", "red": True}])
-# tab tetapan macam di iPhone: yang belum berfungsi disorok (MCConfig.settingsNotYetAvailable), tab SA-MP dari skrip kongsi
-L_FILTER = """(() => { const hidden = ['firstPerson', 'voice', 'music'];
-  TABS = TABS.map(t => Object.assign({}, t, {opts: t.opts.filter(o => !(o.k && hidden.includes(o.k)))})).filter(t => t.opts.length);
-  Object.assign(S.settings, {samp: true, sampAllowed: true, sampAddress: 'play.uifserver.net:7776', sampFps: 60, screenHz: 120}); })()"""
+# telefon: tetapan dari jambatan palsu (tanpa jawapan getSettings, tab SA-MP tak keluar)
+L_SETTINGS = """Object.assign(S.settings, {samp: true, sampAllowed: true, sampAddress: 'play.uifserver.net:7776', sampFps: 60, screenHz: 120,
+  voice: true, micVolume: 100, voicesVolume: 80, microphone: 'Headset (Logitech G435 Gaming Headset)'});
+  N = {getSettings: () => JSON.stringify(S.settings)}"""
 LAUNCHER = {  # keadaan -> skrip (halaman dah siap di skrin utama)
     "home": "goMain()",
     "news": "openNews(1)",
     "settings_samp": "openSettings()",
+    "settings_voice": "openSettings(); renderTab('v'); MCL.on('microphones', ['Headset (Logitech G435 Gaming Headset)', 'Microphone Array (Intel\u00ae Smart Sound Technology "
+                      "for Digital Microphones)', 'Microphone (Realtek High Definition Audio)', 'Webcam C270', 'Line In (USB Audio Device)'])",
+    "settings_voice_end": "MCL.on('micTest', {state: 'listen', level: 70}); document.getElementById('setBody').scrollTop = 9999",
+    "settings_voice_failed": "MCL.on('micTest', {state: 'failed', level: 0})",
+    "settings_voice_blocked": "MCL.on('micTest', {state: 'denied', level: 0})",
     "settings_launcher": "renderTab('l')",
     "settings_files": "renderTab('f')",
     "download": "S.dlActive = true; H.progress({done: 1.2e9, total: 3.1e9, speed: 6.4e6, file: 'texdb/gta3/gta3.pvr.dat'}); show('sDl')",
@@ -98,8 +104,6 @@ LAUNCHER_PC = {  # selain yang di atas
     "settings_graphics_window": "openSettings(); S.settings.display = 'Window'; renderTab('gfx')",
     "settings_controls": "openSettings(); Object.assign(S.settings.keys, {passenger: 'Backspace', chat: 'BracketLeft', jump: 'ControlRight'}); renderTab('k'); "
                          "document.querySelectorAll('.keys button')[4].click()",
-    "settings_voice": "openSettings(); renderTab('v'); MCL.on('microphones', ['Headset (Logitech G435 Gaming Headset)', 'Microphone Array (Intel\u00ae Smart Sound Technology "
-                      "for Digital Microphones)', 'Microphone (Realtek High Definition Audio)', 'Webcam C270', 'Line In (USB Audio Device)'])",
 }
 L_CONTENT = {"hero": {"label": "NEW UPDATE_01 \u00b7 CITY NIGHTS", "title": "YOUR CITY.", "title2": "YOUR STORY.",
                       "text": "Jobs, businesses, gangs and police, all played by real players."},
@@ -233,7 +237,6 @@ async def picture(page, view_width, safe, label, m, w, gta=()):
 def export(path):
     """Kerja untuk app simulator: setiap halaman, keadaan (skrip) dan skrip ukuran. Tiada Python atau Playwright di sana."""
     freeze = "document.head.insertAdjacentHTML('beforeend', %s);" % json.dumps(FREEZE)
-    shared = (REPO / "platform/shared/launcher/samp_settings.js").read_text(encoding="utf-8")
     close = "document.getElementById('modal').classList.remove('on');"
     measure = "JSON.stringify((%s)(%s))"
     # "play" dulu: dibuka pada muatan pertama halaman, masa iOS baru nak beritahu tepi takuk (yang lain: halaman dimuat semula)
@@ -242,7 +245,7 @@ def export(path):
         "game": {"file": "mcui/index.html", "setup": freeze,
                  "states": [[n, "for (const [e, d] of %s) MC.recv(e, d); %s; 0" % (json.dumps(e), js or "0")] for n, (e, js) in order],
                  "measure": measure % (MEASURE, json.dumps([CONTROLS, PANELS, APART]))},
-        "launcher": {"file": "launcher/index.html", "setup": freeze + L_FILTER + ";" + shared + ";0",
+        "launcher": {"file": "launcher/index.html", "setup": freeze + L_SETTINGS + ";" + launcher_scripts.phone() + ";0",
                      "states": [[n, "%s %s; 0" % (close, js)] for n, js in LAUNCHER.items()],
                      "measure": measure % (MEASURE, json.dumps([L_CONTROLS, L_PANELS, L_APART]))},
     }
@@ -293,7 +296,6 @@ async def main(args):
     l_page = REPO / "source/ui/launcher/index.html"
     launcher_file = work / "launcher/check.html"
     launcher_file.write_text(l_page.read_text(encoding="utf-8").replace("</head>", FREEZE + "</head>", 1), encoding="utf-8")
-    l_shared = (REPO / "platform/shared/launcher/samp_settings.js").read_text(encoding="utf-8")
     l_wanted = [(n, v) for n, v in {**LAUNCHER, **LAUNCHER_PC}.items() if not args.state or args.state == n]
     l_todo = [s for s in todo if not s[0].startswith("PC")]
     if len(l_todo) < len(todo):
@@ -359,8 +361,8 @@ async def main(args):
                 await page.wait_for_function("S.screen === 'sMain'", timeout=30000)
                 await page.wait_for_timeout(900)
                 if not pc:
-                    await page.evaluate(L_FILTER)
-                    await page.add_script_tag(content=l_shared)
+                    await page.evaluate(L_SETTINGS)
+                    await page.add_script_tag(content=launcher_scripts.phone())
                 for state, script in l_wanted:
                     if state in LAUNCHER_PC and not pc:
                         continue

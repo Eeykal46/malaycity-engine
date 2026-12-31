@@ -24,6 +24,7 @@ struct Microphone
     bool thread = false;
     bool wanted = false;  // yang diminta
     bool open = false;    // yang sebenar
+    bool opening = false;
     bool failed = false;  // percubaan sekarang gagal: tunggu start seterusnya
     std::vector<short> waiting;
     Clock::time_point asked, heard;
@@ -56,9 +57,11 @@ void run()
         {
             M.samples = 0;
             M.peak = 0;
+            M.opening = true;
             hold.unlock();
             const bool ok = mc_microphone_device_open() != 0;
             hold.lock();
+            M.opening = false;
             M.open = ok;
             M.failed = !ok;
             M.heard = Clock::now();
@@ -119,6 +122,12 @@ extern "C" void mc_microphone_stop(void)
     M.wanted = false;
     M.waiting.clear();
     M.changed.notify_one();
+}
+
+extern "C" int mc_microphone_closed(void)
+{
+    std::lock_guard<std::mutex> hold(M.lock);
+    return !M.wanted && !M.open && !M.opening;
 }
 
 extern "C" void mc_microphone_samples(const short *samples, int count)

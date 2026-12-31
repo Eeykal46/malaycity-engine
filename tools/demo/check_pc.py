@@ -596,7 +596,7 @@ async def launcher(browser, out):
     await p.js("MCL.on('micTest', {state: 'off', level: 0})")
     check("and waits again", await p.js(level) == ["TEST", 0], await p.js(level))
     await p.js("MCL.on('micTest', {state: 'failed', level: 0})")
-    check("a microphone that cannot be opened: said so", await p.js("document.getElementById('isTxt').textContent") == "Microphone could not be opened")
+    check("a microphone that cannot be opened: said so", await p.js("document.getElementById('isTxt').textContent") == "Microphone did not open")
     await p.js("MCL.on('micTest', {state: 'listen', level: 10})")
     await p.page.click("#setBody .sw")
     check("Voice Chat off", ["setSetting", ["voice", "false"]] in await p.sent("setSetting"))

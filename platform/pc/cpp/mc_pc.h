@@ -72,6 +72,12 @@ int mc_pc_ui_escape(void);                         // 1 sekali = ESC tadi tak di
 // Thread lukisan, sejurus sebelum frame dihantar.
 void mc_pc_ui_draw(int width, int height);
 
+// --- mc_pc_microphone.cpp ---
+
+// Mikrofon yang Windows nampak sekarang, satu nama setiap kali. Boleh ambil masa: bukan thread tetingkap.
+void mc_pc_microphones(void (*found)(void *user, const char *name), void *user);
+void mc_pc_microphone_choose(const char *name);  // tab Voice launcher; kosong, atau sudah dicabut = yang lalai dalam Windows
+
 // --- mc_pc_picture.cpp ---
 
 void mc_pc_picture_ask(void);  // F8: simpan frame seterusnya

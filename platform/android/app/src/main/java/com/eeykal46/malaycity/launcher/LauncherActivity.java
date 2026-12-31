@@ -4,6 +4,7 @@
 // Padanan LauncherViewController.swift + MCBridge.swift; asal: LauncherActivity.java app Android MALAYCITY lama.
 package com.eeykal46.malaycity.launcher;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.ActivityManager;
@@ -17,6 +18,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -39,9 +41,11 @@ import android.widget.TextView;
 import com.eeykal46.malaycity.Engine;
 import com.eeykal46.malaycity.KeepAliveService;
 import com.eeykal46.malaycity.KeyboardHeight;
+import com.eeykal46.malaycity.Microphone;
 import com.eeykal46.malaycity.Screen;
 import com.eeykal46.malaycity.game.GameActivity;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -64,7 +68,10 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
     private static final int WEBVIEW_MIN = 88;
     private static final String WEBVIEW_STORE = "https://play.google.com/store/apps/details?id=com.google.android.webview";
     private static final int BACKGROUND = Color.rgb(11, 5, 8);
-    private static final int DEFAULT_FPS = 60;
+    /** Yang teras SA-MP baca sendiri dari SAMP/sa-mp.cfg (client_settings.h): kunci HTML, kunci fail, lalai. Sama dengan iOS dan PC. */
+    private static final String[][] IN_GAME = {{"sampFps", "fpslimit", "60"}, {"voice", "voicechat", "1"},
+            {"voicesVolume", "voicevolume", "100"}, {"micVolume", "micvolume", "100"}};
+    private static final int MICROPHONE_REQUEST = 4605;
 
     /** Semakan, tetapan dan PLAY satu demi satu (manifest, senarai fail dan indeks dikongsi). */
     private final ExecutorService work = Executors.newSingleThreadExecutor();
@@ -109,6 +116,8 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
         data = Engine.dataFolder(this);
         prefs = getSharedPreferences("launcher", MODE_PRIVATE);
         settings = new SettingsFile(data);
+        Microphone.choose(prefs.getString("microphone", ""));
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         screenHz = Screen.maxHz(this);
         Engine.log("launcher: version " + versionName + " (" + versionCode + "), data " + data + ", screen up to " + screenHz + " Hz");
 
@@ -271,15 +280,15 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
         if (pageReady) emit("edges", Screen.edgesJson(edges));
     }
 
-    /** platform/shared/launcher/*.js (assets/shared), sama dengan iOS: sorok tetapan yang belum berfungsi, kemudian tab SA-MP. */
+    /** platform/shared/launcher/*.js (assets/shared), sama dengan iOS: sorok tetapan yang belum berfungsi, tab Voice, tab SA-MP. */
     private String sharedScripts() {
         boolean music = false;
         try (InputStream in = getAssets().open("launcher/media/music.mp3")) {
             music = true;
         } catch (IOException ignored) {
         }
-        return asset("shared/hide_settings.js") + "\nmcHideSettings([\"firstPerson\", \"voice\"], " + !music + ");\n"
-                + asset("shared/samp_settings.js");
+        return asset("shared/setting_rows.js") + asset("shared/voice_settings.js") + asset("shared/hide_settings.js")
+                + "\nmcHideSettings([\"firstPerson\"], " + !music + ");\nmcPhoneVoiceTab();\n" + asset("shared/samp_settings.js");
     }
 
     private String asset(String path) {
@@ -291,8 +300,8 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
         }
     }
 
-    /** Java -> JS: MCL.on(event, data). Mana-mana thread. */
-    private void emit(String event, JSONObject detail) {
+    /** Java -> JS: MCL.on(event, data), data = JSONObject atau JSONArray. Mana-mana thread. */
+    private void emit(String event, Object detail) {
         final String js = "window.MCL&&MCL.on(" + JSONObject.quote(event) + "," + detail + ")";
         runOnUiThread(() -> {
             if (web != null && !destroyed) web.evaluateJavascript(js, null);
@@ -384,7 +393,9 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
             s.put("devActive", d != null && d.devActive());
             s.put("samp", sampOn());
             s.put("sampAddress", serverAddress());
-            s.put("sampFps", Engine.configGet(sampConfig(), "fpslimit", DEFAULT_FPS));
+            for (String[] m : IN_GAME) s.put(m[0], Engine.configGet(sampConfig(), m[1], Integer.parseInt(m[2])));
+            s.put("voice", s.getInt("voice") != 0);
+            s.put("microphone", prefs.getString("microphone", ""));
             s.put("screenHz", screenHz);
             s.put("sampAllowed", true);  // enjin ni ada suis SA-MP
             return s;
@@ -490,6 +501,35 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
         emit("query", host.isEmpty() ? json("online", false) : ServerQuery.query(host, port, 2500));
     }
 
+    /** Tab Voice. Kali pertama Android tanya pemain, kemudian ujian bermula sendiri. */
+    private void testMicrophone(boolean on) {
+        if (!on) {
+            Engine.stopMicrophoneTest(false);
+        } else if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, MICROPHONE_REQUEST);
+        } else {
+            final String[] names = {"off", "listen", "play", "failed"};  // MC_MICROPHONE_TEST_*
+            Engine.testMicrophone(Engine.configGet(sampConfig(), "micvolume", 100), (state, level) -> microphoneTested(names[state], level));
+        }
+    }
+
+    private void microphoneTested(String state, int level) {
+        try {
+            emit("micTest", new JSONObject().put("state", state).put("level", level));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        if (request != MICROPHONE_REQUEST || results.length == 0) return;  // kosong = soalan ditutup tanpa jawapan
+        boolean allowed = results[0] == PackageManager.PERMISSION_GRANTED;
+        Engine.log("microphone: the player " + (allowed ? "allowed" : "refused") + " it");
+        if (allowed) testMicrophone(true);
+        else microphoneTested("denied", 0);
+    }
+
     private void play(String typed) {
         final String name = typed == null ? "" : typed.trim();
         if (!LauncherConfig.validNick(name)) {
@@ -512,6 +552,7 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
         String version = server.optString("version", "");
         Engine.log("PLAY: name " + name + ", server " + server.optString("name", "MALAYCITY") + ", version " + version + ", SA-MP "
                 + (sampOn() ? "ON" : "OFF"));
+        Engine.stopMicrophoneTest(true);
         final String missing = Engine.play(data, name, server.optString("host", ""), server.optInt("port", 7777),
                 server.optString("password", ""), version, sampOn(), serverAddress());
         runOnUiThread(() -> {
@@ -569,6 +610,18 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
         @JavascriptInterface
         public void setSetting(String key, String value) {
             final boolean on = "true".equals(value);
+            for (String[] m : IN_GAME) {
+                if (!m[0].equals(key)) continue;
+                int number = on ? 1 : 0;
+                try {
+                    if (!key.equals("voice")) number = Integer.parseInt(value.trim());
+                } catch (NumberFormatException e) {
+                    number = Integer.parseInt(m[2]);
+                }
+                sampConfig().getParentFile().mkdirs();
+                Engine.log("settings: " + m[1] + " " + number + (Engine.configSet(sampConfig(), m[1], number) ? "" : " NOT saved"));
+                return;
+            }
             switch (key) {
                 case "samp":
                     prefs.edit().putBoolean("sampMode", on).apply();
@@ -578,14 +631,10 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
                     prefs.edit().putString("sampAddress", value).apply();
                     Engine.log("settings: server address " + (value.isEmpty() ? "empty, test server on this WiFi" : value));
                     break;
-                case "sampFps":
-                    int fps = DEFAULT_FPS;
-                    try {
-                        fps = Integer.parseInt(value.trim());
-                    } catch (NumberFormatException ignored) {
-                    }
-                    sampConfig().getParentFile().mkdirs();
-                    Engine.log("settings: FPS limit " + fps + (Engine.configSet(sampConfig(), "fpslimit", fps) ? "" : " NOT saved"));
+                case "microphone":
+                    prefs.edit().putString("microphone", value).apply();
+                    Engine.stopMicrophoneTest(false);
+                    Microphone.choose(value);
                     break;
                 case "devMode":  // tetapan launcher, bukan settings.ini: semak semula fail ikut mod baru
                     prefs.edit().putBoolean("devMode", on).apply();
@@ -598,6 +647,16 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
                 default:
                     run(work, () -> settings.set(key, value));
             }
+        }
+
+        @JavascriptInterface
+        public void microphones() {
+            emit("microphones", new JSONArray(Microphone.names()));
+        }
+
+        @JavascriptInterface
+        public void micTest(boolean on) {
+            runOnUiThread(() -> testMicrophone(on));
         }
 
         @JavascriptInterface
@@ -635,10 +694,11 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
         if (focus) Screen.hideBars(getWindow());
     }
 
-    // app ke latar belakang: HTML henti muzik + video latar (muat turun terus jalan)
+    // app ke latar belakang: HTML henti muzik + video latar (muat turun terus jalan), mikrofon ditutup
     @Override
     protected void onPause() {
         super.onPause();
+        Engine.stopMicrophoneTest(false);
         emit("pause", new JSONObject());
     }
 
@@ -667,6 +727,7 @@ public final class LauncherActivity extends Activity implements Downloader.Liste
     @Override
     protected void onDestroy() {
         destroyed = true;
+        Engine.stopMicrophoneTest(false);
         if (downloader != null) {
             downloader.cancel();
             if (!Engine.ready()) KeepAliveService.stop(this);
