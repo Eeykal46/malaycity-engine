@@ -18,12 +18,12 @@ Semak sebelum push (Linux, tanpa SDK iOS): tampal semua patch ke salinan, kemudi
 salinan:
 
 ```
-python3 -B platform/shared/cmake/units.py game/gtasa-android-matching /tmp/u source/doors > /tmp/u/units.cmake
+python3 -B platform/shared/cmake/units.py game/gtasa-android-matching game/gtasa-android-matching/src /tmp/u source/doors > /tmp/u/units.cmake
 tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote source/doors -include source/doors/mc_doors.h
 ```
 
-## Senarai pintu (183 pintu + 121 baris kawalan PC, 97 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026, skrin muat 27 Dis 2026, kawalan PC + kilat kereta 31 Dis 2026)
+## Senarai pintu (185 pintu + 121 baris kawalan PC, 99 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026, skrin muat 27 Dis 2026, kawalan PC + kilat kereta + PC 64-bit 31 Dis 2026)
 
 Asas SA-MP:
 
@@ -512,6 +512,13 @@ Lebih laju daripada 60 FPS sahaja (60 dan ke bawah = GTA asal, hampir dengan SA-
 | 198 | `Code/Weapons/ProjectileInfo.cpp` | `CProjectileInfo::Update`, gas pemedih mata | `if (!mc_samp_extra_frame60())` | 10% setiap frame: nyawa hilang dua kali cepat pada 120 |
 | 199 | `Code/Core/Fire.cpp` | `CFire::ProcessFire` (3 tempat) | `if (!mc_samp_extra_frame60())` | Api menyambar kereta (1 dalam 32) dan merebak (1 dalam 128) setiap frame |
 | 200 | `Code/Weapons/Explosion.cpp` | `CExplosion::Update` | `if (mc_samp_on() && pExplosion->m_cExplosionActive == 255) pExplosion->m_cExplosionActive = 254;` | Umur letupan dikira dalam satu bait frame: selepas 255 ia jadi 0 dan molotov padam selepas 2.1 s pada 120 FPS, bukan 3 |
+
+Source GTA yang menganggap mesinnya telefon Android (31 Dis 2026, PC 64-bit). Semua platform:
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditukar | Sebab |
+|---|---|---|---|---|
+| 201 | `RWMBR/SDK/tool/png/rtpng.cpp` | salinan `png_struct` dan `png_longjmp_ptr` | `png_byte pad[sizeof(jmp_buf) + 8 * sizeof(void *)];`, `(*png_longjmp_ptr)(jmp_buf, int)` | Saiz tetap 0x140 / 0x120 betul untuk `jmp_buf` Android sahaja. iPhone dan PC: pembaca PNG mengambil penunjuk fail dari tempat yang salah, jadi memilih bahasa Russia dalam menu GTA (`Textures/fonts/RussianFont.png`) gagal atau crash. Ujian: `tools/png_check` |
+| 202 | `Code/Audio/AEStreamingChannel.cpp` | 7 tempat yang meratakan penimbal bunyi | `(uintptr_t)pBuf` (asal `(unsigned long)pBuf`) | `long` 4 bait di Windows 64-bit: alamat penimbal terpotong dan game crash bila radio berbunyi. Platform lain: sama macam asal |
 
 Kawalan PC, 31 Dis 2026 (fasa P2; **PC sahaja, bukan SA-MP**). Setiap baris bermula `if (mc_keyboard_pad())`: di telefon makro tu `0`, jadi baris hilang masa kompil dan kod telefon tak berubah.
 Logik dan sebab penuh: `source/controls/README.md`, `source/graphics/README.md`. 133 baris dalam 22 fail, dikumpul ikut fail:

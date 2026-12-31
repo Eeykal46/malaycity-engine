@@ -312,11 +312,12 @@ const char *mc_sys_os_version(void)
         const get_version version = (get_version)(void *)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "RtlGetVersion");
         if (version)
             version(&v);
+        const bool app = sizeof(void *) == 8;
         BOOL wow = FALSE;
         IsWow64Process(GetCurrentProcess(), &wow);
-        snprintf(text, sizeof(text), "%s (%lu.%lu.%lu), %s Windows, 32-bit app",
+        snprintf(text, sizeof(text), "%s (%lu.%lu.%lu), %s Windows, %s app",
                  v.dwMajorVersion == 10 ? v.dwBuildNumber >= 22000 ? "11" : "10" : "older than 10", v.dwMajorVersion, v.dwMinorVersion,
-                 v.dwBuildNumber, wow ? "64-bit" : "32-bit");
+                 v.dwBuildNumber, app || wow ? "64-bit" : "32-bit", app ? "64-bit" : "32-bit");
     }
     return text;
 }

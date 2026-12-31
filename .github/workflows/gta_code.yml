@@ -5,7 +5,8 @@
 # memandu) di skrin kita dari tempat dia yang sebenar, crash yang pemain laporkan di luar (docs/KAJIAN_BUG.md), kawalan PC
 # (source/controls) dari kekunci SDL sampai kekunci sync, tembakan macam samp.dll R5 (docs/KAJIAN_R5.md), dan 60 permainan rawak. sync_check + 150 permainan rawak dijalankan
 # dengan matematik telefon (PHONE_MATH=1: -O2, darab-campur bercantum, -ffinite-math-only). Selain tu keluaran audio stream
-# S17b atas OpenAL Soft game yang campur bunyi ke memori (tools/audio_out_check).
+# S17b atas OpenAL Soft game yang campur bunyi ke memori, pembesar suara yang dicucuk dan dicabut (tools/audio_out_check), dan pembaca
+# PNG game (tools/png_check).
 name: GTA code
 
 on:
@@ -26,6 +27,7 @@ on:
       - "game/**"
       - "tools/gta_harness/**"
       - "tools/audio_out_check/**"
+      - "tools/png_check/**"
       - "platform/shared/openal/**"
       - "platform/shared/oswrapper/os_input.inl"
       - "platform/pc/cpp/os_mouse.inl"
@@ -112,5 +114,8 @@ jobs:
       - name: monkey_check with the phone's math (150 random games)
         run: PHONE_MATH=1 MC_GAMES=150 tools/gta_harness/run.sh "$RUNNER_TEMP/gta_phone" monkey_check
 
-      - name: audio_out_check (audio stream through the game's own OpenAL Soft, mixed into memory)
+      - name: audio_out_check (audio stream through the game's own OpenAL Soft; speakers plugged in and out)
         run: tools/audio_out_check/run.sh "$RUNNER_TEMP/audio_out"
+
+      - name: png_check (the game's PNG reader, used by the Russian menu)
+        run: tools/png_check/run.sh "$RUNNER_TEMP/png"

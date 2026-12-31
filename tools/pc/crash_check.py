@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Python 3, tools/pc/crash_check.py (pustaka standard sahaja): setiap cara crash di Windows mesti tinggalkan crash.txt dengan nama fungsi.
 
-    python3 -I tools/pc/crash_check.py build <folder llvm-mingw> <malaycity.exe keluar>       (Linux: bina program ujian)
+    python3 -I tools/pc/crash_check.py build <folder llvm-mingw> <x86 | x64> <malaycity.exe keluar>       (Linux: bina program ujian)
     python3 -I tools/pc/crash_check.py run <malaycity.exe ujian> <folder kerja baru> [wine]   (Windows, atau Wine di Linux)
 """
 import pathlib
 import re
+import struct
 import subprocess
 import sys
 
@@ -31,13 +32,19 @@ CASES = [
 WINDOWS_ONLY = {"integer division by zero": ["smallest number: -2147483648 0"]}
 
 
-def build(mingw, out):
+def is_64bit(exe):
+    data = exe.read_bytes()[:4096]
+    return struct.unpack_from("<H", data, struct.unpack_from("<I", data, 60)[0] + 4)[0] == 0x8664
+
+
+def build(mingw, bits, out):
+    triple = {"x86": "i686", "x64": "x86_64"}[bits] + "-w64-mingw32"
     include = [f"-I{REPO / p}" for p in ("platform/shared/include", "source/samp/include", "platform/pc/cpp", "platform/pc/include")]
     posix = ["-include", str(REPO / "platform/pc/include/mc_pc_posix.h")]
     define = ["-D_WIN32_WINNT=0x0A00", "-DWINVER=0x0A00", "-DWIN32_LEAN_AND_MEAN", "-D_POSIX_THREAD_SAFE_FUNCTIONS=200112L"]
     sources = [REPO / p for p in ("tools/pc/crash_cases.c", "platform/shared/system/mc_log.c", "platform/pc/cpp/mc_pc_crash.c",
                                   "platform/pc/cpp/mc_pc_system.c")]
-    subprocess.run([f"{mingw}/bin/i686-w64-mingw32-clang", "-std=gnu11", "-O2", "-g", "-fno-omit-frame-pointer", "-Wall", *include, *posix,
+    subprocess.run([f"{mingw}/bin/{triple}-clang", "-std=gnu11", "-O2", "-g", "-fno-omit-frame-pointer", "-Wall", *include, *posix,
                     *define, *map(str, sources), "-o", out, "-static", "-lwinpthread", "-lpsapi", "-lwinmm", "-ladvapi32", "-luser32", "-lws2_32"], check=True)
     subprocess.run([f"{mingw}/bin/llvm-objcopy", "--strip-debug", out], check=True)
 
@@ -45,6 +52,9 @@ def build(mingw, out):
 def run(exe, work, prefix):
     failed = 0
     for kind, (name, functions, word) in enumerate(CASES):
+        if prefix and "stack overflow" in name and is_64bit(exe):  # Wine 9 tak menyimpan tindanan untuk pengendali (SetThreadStackGuarantee)
+            print(f"SKIP crash report, {name}: only on Windows")
+            continue
         folder = work / str(kind)
         folder.mkdir(parents=True)
         where = "Z:" + str(folder) if prefix else str(folder)
@@ -83,6 +93,6 @@ def run(exe, work, prefix):
 
 if __name__ == "__main__":
     if sys.argv[1] == "build":
-        build(sys.argv[2], sys.argv[3])
+        build(*sys.argv[2:5])
     else:
         sys.exit(run(pathlib.Path(sys.argv[2]).resolve(), pathlib.Path(sys.argv[3]).resolve(), sys.argv[4:]))

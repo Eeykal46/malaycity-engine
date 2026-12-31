@@ -3,8 +3,8 @@
 
     python3 tools/ci/pc_symbolize.py <crash.txt atau log.txt> [<malaycity.exe penuh> <llvm-symbolizer>] [--frames]
 
-Laporan dah ada nama fungsi (C++ bercampur); tanpa exe penuh skrip ni cuma kemaskan nama tu (c++filt). Dengan artifact MALAYCITY-pc-symbols
-run yang sama (nombor build dalam baris "*** CRASH") setiap alamat dapat fail:baris juga. Faham laporan crash, game beku (*** FROZEN) dan
+Laporan dah ada nama fungsi (C++ bercampur); tanpa exe penuh skrip ni cuma kemaskan nama tu (c++filt). Dengan artifact
+MALAYCITY-pc-<x64|x86>-symbols (laporan menyebut "64-bit app" atau "32-bit app") run yang sama (nombor build dalam baris "*** CRASH") setiap alamat dapat fail:baris juga. Faham laporan crash, game beku (*** FROZEN) dan
 baris lain dalam log. --frames = cetak baris yang ada alamat sahaja, dengan tajuk laporannya. Padanan android_symbolize.py.
 """
 import pathlib
@@ -20,8 +20,10 @@ TITLE = re.compile(r"\*\*\*|thread .*:$|, at:$|, from:$")
 def image_base(exe):
     with open(exe, "rb") as f:
         head = f.read(4096)
-    pe = struct.unpack_from("<I", head, 60)[0]
-    return struct.unpack_from("<I", head, pe + 24 + 28)[0]
+    header = struct.unpack_from("<I", head, 60)[0] + 24
+    if struct.unpack_from("<H", head, header)[0] == 0x20B:  # 64-bit
+        return struct.unpack_from("<Q", head, header + 24)[0]
+    return struct.unpack_from("<I", head, header + 28)[0]
 
 
 def places(exe, tool, frames):

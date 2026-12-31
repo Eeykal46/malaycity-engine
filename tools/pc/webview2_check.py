@@ -3,7 +3,7 @@
 
     python -I tools/pc/webview2_check.py <folder webview2>
 
-Banding dengan pakej NuGet Microsoft.Web.WebView2 versi yang sama, dan semak tandatangan Microsoft pada WebView2Loader.dll.
+Banding dengan pakej NuGet Microsoft.Web.WebView2 versi yang sama, dan semak tandatangan Microsoft pada x86/ dan x64/WebView2Loader.dll.
 """
 import hashlib
 import io
@@ -26,13 +26,14 @@ def check(good, text):
 
 with urllib.request.urlopen(f"https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/{VERSION}", timeout=120) as answer:
     package = zipfile.ZipFile(io.BytesIO(answer.read()))
-loader = (FOLDER / "WebView2Loader.dll").read_bytes()
-names = [n for n in package.namelist() if n.endswith("x86/WebView2Loader.dll") and "native" in n]
-check(names and package.read(names[0]) == loader, f"WebView2Loader.dll is the one in the NuGet package {VERSION}")
-command = f"$s = Get-AuthenticodeSignature '{FOLDER / 'WebView2Loader.dll'}'; $s.Status.ToString() + ' ' + $s.SignerCertificate.Subject"
-answer = subprocess.run(["pwsh", "-NoProfile", "-Command", command], capture_output=True, text=True)
-signature = (answer.stdout + answer.stderr).strip()
-check(signature.startswith("Valid") and "Microsoft Corporation" in signature, f"signed by Microsoft: {signature[:300]}")
+for cpu in ("x86", "x64"):
+    loader = FOLDER / cpu / "WebView2Loader.dll"
+    names = [n for n in package.namelist() if n.endswith(f"{cpu}/WebView2Loader.dll") and "native" in n]
+    check(names and package.read(names[0]) == loader.read_bytes(), f"{cpu}/WebView2Loader.dll is the one in the NuGet package {VERSION}")
+    command = f"$s = Get-AuthenticodeSignature '{loader}'; $s.Status.ToString() + ' ' + $s.SignerCertificate.Subject"
+    answer = subprocess.run(["pwsh", "-NoProfile", "-Command", command], capture_output=True, text=True)
+    signature = (answer.stdout + answer.stderr).strip()
+    check(signature.startswith("Valid") and "Microsoft Corporation" in signature, f"signed by Microsoft: {signature[:300]}")
 # header kita dari SDK yang lebih baru. Antara muka COM tak berubah selepas dikeluarkan: setiap satu yang web_layer.cpp guna mesti sama, dengan
 # IID dan susunan fungsi yang sama dalam pakej
 def interface(text, name):

@@ -41,9 +41,6 @@ foreach(src IN LISTS THIRDPARTY_SOURCES)
   endif()
 endforeach()
 
-set_property(SOURCE ${GAME}/src/RWMBR/SDK/tool/png/rtpng.cpp APPEND PROPERTY COMPILE_OPTIONS
-             -include ${SHARED}/ndk/rtpng_compat.h)
-
 # MalayCity.app
 set(MC_VERSION "0.1.0" CACHE STRING "App version (CFBundleShortVersionString)")
 set(MC_BUILD "1" CACHE STRING "Build number (CFBundleVersion); CI uses the run number")

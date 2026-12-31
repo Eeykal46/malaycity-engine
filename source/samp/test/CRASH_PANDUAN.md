@@ -40,7 +40,7 @@ Log permulaan (`log.txt`) ada baris `crash reports: function names exact` (nama 
 | Crash Java (launcher, WebView) dalam `crash.txt` | tiada Java | siap (`Engine.catchJavaCrashes`) | tiada Java |
 | Game beku 15 saat: apa setiap thread sedang buat, dalam `log.txt` (`*** FROZEN`) | belum | belum | siap |
 
-PC: `python3 tools/ci/pc_symbolize.py <crash.txt atau log.txt> <malaycity.exe dari artifact MALAYCITY-pc-symbols> <llvm-symbolizer> --frames` = fungsi + fail:baris.
+PC: `python3 tools/ci/pc_symbolize.py <crash.txt atau log.txt> <malaycity.exe dari artifact MALAYCITY-pc-x64-symbols atau -x86-symbols> <llvm-symbolizer> --frames` = fungsi + fail:baris.
 Setiap platform (30 Dis 2026): baris `[SAMP] you are at x y z, interior n, health h, on foot / in vehicle model m` setiap 5 saat bila bergerak.
 
 CI (`samp_test`): laporan dijana sekali 2 s lepas tersambung, semakan `crash report: ... RPC 139 InitGame`.

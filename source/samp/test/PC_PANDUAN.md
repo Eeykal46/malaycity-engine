@@ -5,7 +5,7 @@
 Perlu: Windows 10 atau 11 (32-bit atau 64-bit), ruang kosong 3 GB.
 
 ## Launcher (P3), satu-satu
-1. Muat turun artifact `MALAYCITY-pc` (pautan dalam chat), extract. Letak folder `MALAYCITY` di Desktop atau `D:\`, **bukan** dalam Program Files.
+1. Muat turun artifact `MALAYCITY-pc-x64` (PC 32-bit: `-x86`; pautan dalam chat), extract. Letak folder `MALAYCITY` di Desktop atau `D:\`, **bukan** dalam Program Files.
 2. Buka `malaycity.exe`. Tetingkap launcher keluar terus dengan logo M, kemudian halaman yang sama macam telefon. Dia mula muat turun sendiri (~2 GB). Boleh ditutup: buka semula, dia sambung.
    Windows tulis "Windows protected your PC"? Tekan **More info** > **Run anyway** (app kita belum ada tandatangan). Tulis pasal WebView2? Tekan Yes, pasang dari laman Microsoft, buka semula.
 3. Seret bar atas: tetingkap ikut. Butang `-` = kecilkan, `X` = tanya dulu, ESC = balik.

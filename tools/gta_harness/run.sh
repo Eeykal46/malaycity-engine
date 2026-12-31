@@ -27,7 +27,7 @@ OUT=$(cd "$OUT" && pwd)
 
 # salinan bertampal hanya diganti kalau isinya berubah
 rm -rf "$OUT/units" && mkdir -p "$OUT/units"
-python3 -B platform/shared/cmake/units.py $G "$OUT/units" source/doors > "$OUT/units.cmake"
+python3 -B platform/shared/cmake/units.py $G $G/src "$OUT/units" source/doors > "$OUT/units.cmake"
 (cd "$OUT/units/patched" && find . -type f -name "*.cpp") | while read -r f; do
   cmp -s "$OUT/units/patched/$f" "$OUT/patched_same/$f" || { mkdir -p "$OUT/patched_same/$(dirname "$f")"; cp "$OUT/units/patched/$f" "$OUT/patched_same/$f"; }
 done

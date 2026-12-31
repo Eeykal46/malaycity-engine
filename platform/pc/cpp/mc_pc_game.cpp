@@ -1,4 +1,5 @@
-// C++, platform/pc/cpp/mc_pc_game.cpp, Windows (PC). Yang lapisan PC perlukan daripada kelas GTA sendiri.
+// C++, platform/pc/cpp/mc_pc_game.cpp, Windows 32-bit. Nama simbol dan cara panggilan yang hanya berbeza di sana; 64-bit tak perlukannya.
+#ifndef _WIN64
 #include "Code/Core/Stats.h"
 
 #include <GLES2/gl2.h>
@@ -36,3 +37,4 @@ extern "C" void mc_pc_compressed_tex_image(GLenum target, GLint level, GLenum in
 {
     glCompressedTexImage2D(target, level, internalformat, width, height, border, imageSize, data);
 }
+#endif

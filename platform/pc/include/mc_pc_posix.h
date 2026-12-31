@@ -39,10 +39,10 @@ static inline size_t strlcpy(char *out, const char *in, size_t size)
     return n;
 }
 
-// malloc Windows 32-bit dah sejajar 8 bait, dan hasilnya boleh dilepaskan dengan free (_aligned_malloc tidak)
+// malloc Windows dah sejajar 8 bait (64-bit: 16), dan hasilnya boleh dilepaskan dengan free (_aligned_malloc tidak)
 static inline int posix_memalign(void **out, size_t alignment, size_t size)
 {
-    if (alignment > 8)
+    if (alignment > 2 * sizeof(void *))
         return EINVAL;
     *out = malloc(size);
     return *out ? 0 : ENOMEM;

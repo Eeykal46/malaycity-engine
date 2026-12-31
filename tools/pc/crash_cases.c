@@ -19,7 +19,7 @@ void mc_samp_crash_report(int fd) { mc_write_fd(fd, "SA-MP part of the report\n"
 static volatile int zero;  // supaya compiler tak ganti panggilan terakhir dengan lompatan
 
 STEP read_bad(int *p) { return *p + 1; }
-STEP middle_step(int n) { return read_bad((int *)(0x10 + zero)) * n + zero; }
+STEP middle_step(int n) { return read_bad((int *)(intptr_t)(0x10 + zero)) * n + zero; }
 STEP outer_step(int n) { return middle_step(n + 1) + 3 + zero; }
 
 typedef int (*function)(int);
@@ -54,7 +54,11 @@ STEP never_ends(int n)
 // EBP rosak (kod sistem dan pemacu GPU guna EBP untuk benda lain): jejak mesti dicari dalam tindanan
 STEP loses_the_frame(int n)
 {
+#ifdef _WIN64
+    __asm__ volatile("movq $0x44, %%rbp\n movl (%%rbp), %%eax\n" ::: "eax");
+#else
     __asm__ volatile("movl $0x44, %%ebp\n movl (%%ebp), %%eax\n" ::: "eax");
+#endif
     return n + zero;
 }
 STEP before_the_loss(int n) { return loses_the_frame(n + 1) + 5 + zero; }
@@ -64,21 +68,21 @@ STEP copies_from_nothing(int n)  // crash dalam DLL sistem (ucrtbase.dll)
     char room[64];
     void *(*volatile copy)(void *, const void *, size_t) = (void *(*)(void *, const void *, size_t))(void *)GetProcAddress(
         GetModuleHandleA("ucrtbase.dll"), "memcpy");
-    copy(room, (const void *)(0x20 + zero), (size_t)(n + 40));
+    copy(room, (const void *)(intptr_t)(0x20 + zero), (size_t)(n + 40));
     return room[n] + zero;
 }
 
 static void *other_thread(void *p)
 {
     mc_catch_crash_thread();
-    outer_step((int)p);
+    outer_step((int)(intptr_t)p);
     return 0;
 }
 
 static void *thread_out_of_stack(void *p)
 {
     mc_catch_crash_thread();
-    never_ends((int)p);
+    never_ends((int)(intptr_t)p);
     return 0;
 }
 

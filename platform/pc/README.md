@@ -1,6 +1,6 @@
 # platform/pc
 
-App Windows MALAYCITY (F6): `malaycity.exe` 32-bit untuk Windows 10 / 11, 32-bit dan 64-bit. Kod game, SA-MP, bunyi, fail dan log **sama** dengan
+App Windows MALAYCITY (F6) untuk Windows 10 / 11: dua `malaycity.exe` dari source yang sama, 64-bit (`x64`) dan 32-bit (`x86`). Kod game, SA-MP, bunyi, fail dan log **sama** dengan
 iOS dan Android (`source/` + `platform/shared`, padanan fail: `platform/README.md`); di sini hanya yang khusus Windows. Data game = set DXT hosting
 yang sama dengan Android (298 fail, 2.04 GB).
 
@@ -10,14 +10,14 @@ yang sama dengan Android (298 fail, 2.04 GB).
 | `cpp/os_mouse.inl` | tetikus: butang, roda, gerakan setiap frame, penunjuk disorok / dilepas. Apa yang setiap kekunci buat: `source/controls` |
 | `cpp/mc_os_thread.inl` | thread game atas winpthreads: tanpa ikatan CPU, tanpa keutamaan (di telefon semuanya sama) |
 | `cpp/mc_pc_system.c` | masa, tidur tepat, rand 31 bit, nama PC / GPU / memori untuk log, fail dalam `assets/`, pintasan "Sticky Keys" mati selagi game di depan |
-| `cpp/mc_pc_crash.c` | crash (`crash.txt` dengan nama fungsi), game beku (`*** FROZEN` dalam `log.txt`), bahagi dengan sifar macam ARM |
-| `cpp/mc_pc_game.cpp` | jambatan kecil ke kelas GTA yang nama simbolnya lain di Windows |
+| `cpp/mc_pc_crash.c` | crash (`crash.txt` dengan nama fungsi; 32-bit dan 64-bit membaca tindanan dengan cara lain), game beku (`*** FROZEN` dalam `log.txt`), bahagi dengan sifar macam ARM |
+| `cpp/mc_pc_game.cpp` | jambatan kecil ke kelas GTA yang nama simbolnya lain di Windows 32-bit |
 | `cpp/mc_pc_ui.cpp` | UI dalam game (P3): event SA-MP ke halaman mcui, tetikus dan papan kekunci antara game dan halaman, atas tetingkap semasa GTA memuat dan dalam gambar game selepasnya |
 | `cpp/key_bindings.cpp` | kekunci yang pemain tukar dalam launcher: yang ditekan → kekunci asal, sebelum GTA, SA-MP dan voice chat nampak |
 | `cpp/mc_pc_microphone.cpp` | mikrofon voice chat lewat SDL2, senarai dan pilihan mikrofon + pembesar suara untuk ujian dalam tab Voice launcher (`platform/shared/microphone`) |
 | `cpp/mc_pc_picture.cpp` | F8: frame yang dilukis (dengan UI) disimpan sebagai PNG dalam `data/SAMP/screens` |
 | `webview/` | halaman web (WebView2). `web_layer` = halaman, tetikus, papan kekunci, jambatan `mcNative`; `web_picture` = gambarnya dilukis dalam frame game; `winrt_abi.h` = antara muka Windows yang tiada dalam header mingw |
-| `launcher/` | tetingkap launcher (`launcher.cpp`, `page.js`), `malaycity.ini` (`launcher_settings`), muat turun data (HTTPS WinHTTP, MD5, sambung semula, peraturan tekstur sama dengan Android), bilangan pemain server (`server_query`), baris arahan (`pc_main.cpp`) |
+| `launcher/` | tetingkap launcher (`launcher.cpp`, `page.js`), `malaycity.ini` (`launcher_settings`), muat turun data (`downloader`: peraturan tekstur sama dengan Android; `file_fetch`: satu fail, HTTPS WinHTTP, sambung semula, disahkan), bilangan pemain server (`server_query`), baris arahan (`pc_main.cpp`) |
 | `include/mc_pc_posix.h` | fungsi POSIX yang Windows tiada atau buat lain; dipaksa masuk ke kod kita sahaja, bukan unit GTA |
 | `include/mc_pc_random.h` | `rand()` 31 bit; dipaksa masuk ke unit GTA |
 | `angle/` | senarai fungsi `libGLESv2.dll` + `libEGL.dll` (`tools/pc/make_gl_def.py`) untuk pustaka import |
@@ -68,17 +68,22 @@ Kod game mudah alih hanya pernah jalan di telefon. Yang Windows / x86 buat lain,
 - `fopen "r"` menukar CR LF → semua fail dibuka tepat. `rename` gagal bila nama dah wujud → diganti. Sleep 1-16 ms → pemasa 0.5 ms.
 - UCRT menutup app bila fungsi C dipanggil dengan nilai pelik → dicatat, fungsi tu pulangkan ralat macam di telefon.
 - `char` tak bertanda, medan bit susunan GCC, SSE2 (bukan x87): flag dalam `CMakeLists.txt`. Float ke 8 / 16-bit: sama dengan arm64.
-- `gl*` ialah stdcall: pustaka import dibuat dari `angle/*.def`; dua fungsi yang game isytihar sendiri dijambat (`mc_pc_game.cpp`).
+- `gl*` ialah stdcall di Windows 32-bit: pustaka import dibuat dari `angle/*.def`; dua fungsi yang game isytihar sendiri dijambat (`mc_pc_game.cpp`).
+- **64-bit:** source GTA memilih susunan 64-bitnya dengan `__aarch64__` sahaja, jadi `platform/shared/cmake/units.py` menukar syarat tu dalam SALINAN (folder build). `long` 4 bait
+  di Windows: pintu #202. Crash: Windows 64-bit mencari pengendali lewat tindanan, jadi crash dalam kod kita ditulis sebelum pencarian tu (`first_look`).
+- **Pemacu GPU dimulakan semula** (tersekat, dikemas kini): tekstur GTA hilang dan tak boleh dimuat semula. Server diberitahu, program dibuka semula, launcher menerangkannya (`McGraphicsLost`, sama dengan Android).
+- **Komputer riba dua GPU:** exe meminta yang kuat (`NvOptimusEnablement`, `AmdPowerXpressRequestHighPerformance`).
+- **Pembesar suara / fon kepala dicucuk kemudian:** bunyi keluar sendiri (`platform/shared/openal/alc_sdl.c`); tanpa apa-apa peranti game berjalan dalam senyap.
 
 ## Build
-CI: `.github/workflows/pc.yml`, artifact `MALAYCITY-pc` (folder di atas tanpa data) dan `MALAYCITY-pc-symbols`. Di Linux (atau Windows dengan
+CI: `.github/workflows/pc.yml`, artifact `MALAYCITY-pc-x64` + `MALAYCITY-pc-x86` (folder di atas tanpa data) dan `...-symbols`. Di Linux (atau Windows dengan
 llvm-mingw sendiri):
 ```sh
 git submodule update --init
 python3 tools/pc/get_deps.py deps_pc                 # llvm-mingw 20240619 (clang 18, UCRT) + ANGLE + WebView2, SHA-256 dikunci
-cmake -S platform/pc -B build/pc -G Ninja -DCMAKE_TOOLCHAIN_FILE=$PWD/platform/pc/cmake/windows-x86.cmake -DMC_LLVM_MINGW=$PWD/deps_pc/llvm-mingw
+cmake -S platform/pc -B build/pc -G Ninja -DCMAKE_TOOLCHAIN_FILE=$PWD/platform/pc/cmake/windows-x64.cmake -DMC_LLVM_MINGW=$PWD/deps_pc/llvm-mingw   # atau windows-x86.cmake
 ninja -C build/pc malaycity
-python3 platform/pc/package.py build/pc deps_pc/angle <folder assets APK GTA> out/MALAYCITY
+python3 platform/pc/package.py build/pc deps_pc <folder assets APK GTA> out/MALAYCITY
 ```
 
 ## Uji
@@ -90,6 +95,7 @@ python3 platform/pc/package.py build/pc deps_pc/angle <folder assets APK GTA> ou
 | `tools/pc/ui_check.py` + `ui_proof/`, workflow **"PC UI layer"** | `webview/` tanpa game: warna, klik, menaip, saiz, game sibuk, proses Edge mati, ALT+F4, tiada WebView2, laju |
 | `tools/pc/ui_check.py` bahagian `game_keys` + `ui_proof/keys_proof.cpp` | `cpp/mc_pc_ui.cpp` sebenar dengan game palsu, pada 100 dan 8 frame sesaat: siapa dapat huruf bila chat dibuka dan ditutup |
 | `tools/pc/ui_proof/edges_proof.cpp`, workflow "PC UI layer" | Anti-Aliasing (`source/graphics`) dalam Direct3D, piksel dibaca balik |
+| `tools/pc/gpu_check/`, workflow "PC UI layer" | `d3d11.dll` ujian: PC jadi macam ada kad grafik lama (`MC_TEST_LEVEL=10.0`), atau pemacunya dimulakan semula (`lost_check.c`) |
 | `tools/pc/window_check.py` | exe sebenar tanpa data: tetingkap, ANGLE, bunyi, thread, halaman UI terbuka sebelum GTA memuat |
 | `tools/pc/launcher_check.py` | launcher sebenar dengan tetikus dan papan kekunci, hosting + server SA-MP palsu: muat turun, tetapan, tukar kekunci, tab Voice (bunyi dari fail, `SDL_AUDIODRIVER=disk`), seret, PLAY, tanpa internet, tanpa WebView2 |
 | `tools/demo/check_pc.py` | halaman PC (launcher + dalam game) dalam Chrome: setiap kekunci dan butang |
@@ -97,7 +103,7 @@ python3 platform/pc/package.py build/pc deps_pc/angle <folder assets APK GTA> ou
 | `tools/ci/pc_symbolize.py` | `crash.txt` / `log.txt` → fungsi + fail:baris |
 
 Dengan Wine di Linux: `unset TMPDIR` dulu (Wine 9 Ubuntu crash kalau `TMPDIR` ditetapkan), pasang `wine32:i386`, `xvfb`, dan Mesa 32-bit
-(`libgl1-mesa-dri:i386`).
+(`libgl1-mesa-dri:i386`). `d3d11.dll` ujian perlu `WINEDLLOVERRIDES="d3d11=n,b"`.
 
 ## Belum ada
 Senarai penuh lawan SA-MP PC asal: `docs/KAJIAN_PC.md`.

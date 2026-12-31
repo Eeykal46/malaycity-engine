@@ -11,7 +11,7 @@
 #   MC_PC_CONTROLS           ON = papan kekunci + tetikus macam GTA SA PC (source/controls). Telefon: tiada
 #   SDL_*                    pilihan SDL2 platform (contoh SDL_HIDAPI)
 # Fail ni beri:
-#   GAME_INCLUDES GAME_FLAGS GAME_DEFINES, GAME DOORS SHARED MC_SAMP MC_UI OALSOFT
+#   GAME_INCLUDES GAME_FLAGS GAME_DEFINES, GAME GAME_SRC DOORS SHARED MC_SAMP MC_UI OALSOFT
 #   MC_ENGINE_OBJECTS        objek semua bahagian enjin, untuk dipaut
 #   mc_wrapper_target(<t>)   flag + include untuk pustaka objek OS wrapper platform (unity build ANDFile.cpp dan rakan-rakan)
 
@@ -23,6 +23,11 @@ set(MC_SAMP ${REPO}/source/samp)  # client SA-MP
 set(MC_UI ${REPO}/source/ui)  # UI HTML: launcher + mcui
 set(MC_CONTROLS ${REPO}/source/controls)  # kawalan PC
 set(MC_GRAPHICS ${REPO}/source/graphics)  # lukisan PC
+if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+  set(GAME_SRC ${CMAKE_BINARY_DIR}/src)  # salinan yang units.py buat
+else()
+  set(GAME_SRC ${GAME}/src)
+endif()
 if(NOT EXISTS ${GAME}/config/units-arm64.csv)
   message(FATAL_ERROR "GTA source missing at ${GAME}: run git submodule update --init")
 endif()
@@ -40,7 +45,7 @@ set(CMAKE_CXX_EXTENSIONS ON) # -std=gnu++14, macam tools/cc.sh asal
 # Senarai unit dari config upstream; patch source/doors ditampal ke salinan dalam folder build.
 file(GLOB_RECURSE DOOR_PATCHES CONFIGURE_DEPENDS ${DOORS}/*.patch)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
-execute_process(COMMAND ${Python3_EXECUTABLE} -B ${SHARED}/cmake/units.py ${GAME} ${CMAKE_BINARY_DIR} ${DOORS}
+execute_process(COMMAND ${Python3_EXECUTABLE} -B ${SHARED}/cmake/units.py ${GAME} ${GAME_SRC} ${CMAKE_BINARY_DIR} ${DOORS}
                 OUTPUT_FILE ${CMAKE_BINARY_DIR}/units.cmake RESULT_VARIABLE UNITS_RESULT)
 if(UNITS_RESULT)
   message(FATAL_ERROR "units.py failed")
@@ -51,7 +56,7 @@ include(${CMAKE_BINARY_DIR}/units.cmake)
 
 set(GAME_INCLUDES
   ${MC_PLATFORM_INCLUDES}
-  ${GAME}/src ${GAME}/src/OSWrapper ${GAME}/src/OSWrapper/OS_AND/BUILD/jnilibs
+  ${GAME_SRC} ${GAME_SRC}/OSWrapper ${GAME_SRC}/OSWrapper/OS_AND/BUILD/jnilibs
   ${GAME}/thirdparty/nvidia-tegra ${GAME}/thirdparty ${GAME}/thirdparty/jpeg-6b
   ${GAME}/thirdparty/zlib-1.1.3 ${GAME}/thirdparty/libpng-1.6.34 ${GAME}/thirdparty/mpg123-1.13.3/Mobile)
 
@@ -111,7 +116,7 @@ add_library(openal_sdl OBJECT ${SHARED}/openal/openal_sdl.c)
 target_include_directories(openal_sdl PRIVATE
   ${SHARED}/openal ${SHARED}/include
   ${OALSOFT} ${OALSOFT}/OpenAL32/Include ${OALSOFT}/include
-  ${GAME}/src/OSWrapper ${GAME}/src/OSWrapper/OAL/Soft/Include)
+  ${GAME_SRC}/OSWrapper ${GAME_SRC}/OSWrapper/OAL/Soft/Include)
 target_compile_options(openal_sdl PRIVATE ${GAME_FLAGS} -ffinite-math-only -UANDROID
   -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion
   -Wno-error=incompatible-function-pointer-types -Wno-error=incompatible-pointer-types)

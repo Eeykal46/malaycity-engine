@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Tulis senarai unit GTA untuk CMake (iOS, Android armeabi-v7a + arm64-v8a, PC), dari config/units-arm64.csv + config/thirdparty.csv upstream.
 
-    python3 units.py <akar game> <folder build> <folder pintu> > units.cmake
+    python3 units.py <akar game> <folder src> <folder build> <folder pintu> > units.cmake
+
+Folder src = <akar game>/src. Windows 64-bit: salinannya dalam folder build (dibuat di sini), sebab source asal memilih susun atur 64-bit dengan
+__aarch64__ sahaja; dalam salinan, _WIN64 memilih yang sama.
 
 Asal: game/gtasa-android-matching/port/linux/units.py (Almamu, GPL-3), diubah:
 - guna units-arm64.csv untuk semua platform, 32-bit pun (set source sama dengan units.csv; susunan pemula statik jadi sama di mana-mana)
@@ -18,10 +21,40 @@ import shutil
 import subprocess
 import sys
 
-root, build, doors = (os.path.abspath(p) for p in sys.argv[1:4])
+root, src, build, doors = (os.path.abspath(p) for p in sys.argv[1:5])
 doors_h = os.path.join(doors, "mc_doors.h").replace("\\", "/")
+WINDOWS_64BIT = src != os.path.join(root, "src")
 # diganti lapisan SDL kita: platform/shared/oswrapper, dan platform/shared/openal (OpenAL Soft 1.15.1 game + backend SDL)
 SKIP = {"Code/Android/OSWrapperInt.cpp", "Code/Android/OpenALSoftInt.c"}
+
+
+def windows_text(path, data):
+    if path.lower().endswith((".c", ".cpp", ".h", ".hpp", ".inl")):
+        data = data.replace(b"defined(__aarch64__)", b"(defined(__aarch64__) || defined(_WIN64))")
+    return data
+
+
+def windows_64bit():
+    """Salin src; fail yang tak berubah dibiarkan, supaya ninja tak membina semula semuanya."""
+    original, wanted = os.path.join(root, "src"), set()
+    for folder, _, names in os.walk(original):
+        for name in names:
+            path = os.path.join(folder, name)
+            wanted.add(os.path.relpath(path, original))
+            copy = os.path.join(src, os.path.relpath(path, original))
+            with open(path, "rb") as f:
+                data = windows_text(name, f.read())
+            if os.path.exists(copy):
+                with open(copy, "rb") as f:
+                    if f.read() == data:
+                        continue
+            os.makedirs(os.path.dirname(copy), exist_ok=True)
+            with open(copy, "wb") as f:
+                f.write(data)
+    for folder, _, names in os.walk(src):
+        for name in names:
+            if os.path.relpath(os.path.join(folder, name), src) not in wanted:
+                os.remove(os.path.join(folder, name))
 
 
 def resolve(path):
@@ -38,7 +71,7 @@ def resolve(path):
 
 def locate(source, thirdparty):
     """(path, baris thirdparty.csv atau None)"""
-    direct = os.path.join(root, "src", source)
+    direct = os.path.join(src, source)
     if os.path.exists(direct):
         return direct, None
     for row in thirdparty:
@@ -67,9 +100,15 @@ def apply_patch(source, path):
         return path, None
     copy = os.path.join(build, "patched", source)
     os.makedirs(os.path.dirname(copy), exist_ok=True)
-    shutil.copyfile(path, copy)
+    original = os.path.join(root, "src", source)
+    shutil.copyfile(original if os.path.exists(original) else path, copy)
     if subprocess.run(["patch", "-s", "-p1", copy, patch]).returncode:
         sys.exit(f"units.py: {patch} failed to apply")
+    if WINDOWS_64BIT:
+        with open(copy, "rb+") as f:
+            data = windows_text(source, f.read())
+            f.seek(0)
+            f.write(data)
     return copy, os.path.dirname(path)
 
 
@@ -77,6 +116,8 @@ def q(path):
     return '"' + path.replace("\\", "/") + '"'
 
 
+if WINDOWS_64BIT:
+    windows_64bit()
 with open(os.path.join(root, "config/thirdparty.csv")) as f:
     thirdparty = list(csv.DictReader(f))
 with open(os.path.join(root, "config/units-arm64.csv")) as f:
@@ -94,7 +135,7 @@ for unit in units:
         # folder asal dulu (include GTA sama), kemudian source/doors (pintu data, contoh mc_model_limits.h)
         opts = f"-iquote {q(folder)} -iquote {q(doors)}"
         if os.path.exists(doors_h):
-            # sifat SOURCE tak faham "SHELL:" (run CI 48241091404): dua item biasa, macam -include rtpng_compat.h
+            # sifat SOURCE tak faham "SHELL:" (run CI 48241091404): dua item biasa
             opts += f" -include {q(doors_h)}"
         props.append(f"set_property(SOURCE {q(path)} APPEND PROPERTY COMPILE_OPTIONS {opts})")
     if unit["area"] == "thirdparty":

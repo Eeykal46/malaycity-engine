@@ -1,7 +1,8 @@
-# GitHub Actions: build PC (Windows 32-bit, untuk Windows 10 / 11 32-bit dan 64-bit).
+# GitHub Actions: build PC untuk Windows 10 / 11, dua kali: 64-bit (x64) dan 32-bit (x86).
 # Bina malaycity.exe di Linux dengan llvm-mingw (alat sama dengan ruang kerja: tools/pc/get_deps.py), susun folder MALAYCITY, kemudian
 # uji di Windows sebenar: setiap cara crash, muat turun data lawan server palsu, tetingkap + ANGLE + bunyi, dan launcher.
-# Artifact: MALAYCITY-pc (folder app, tanpa data game), MALAYCITY-pc-symbols (baca alamat crash: tools/ci/pc_symbolize.py).
+# Artifact: MALAYCITY-pc-<x64|x86> (folder app, tanpa data game), MALAYCITY-pc-<x64|x86>-symbols (baca alamat crash:
+# tools/ci/pc_symbolize.py).
 name: PC
 
 on:
@@ -39,9 +40,13 @@ permissions:
 
 jobs:
   build:
-    name: malaycity.exe
+    name: malaycity.exe ${{ matrix.cpu }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: [x64, x86]
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -70,8 +75,10 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .ccache
-          key: ccache-pc-${{ github.sha }}
-          restore-keys: ccache-pc-
+          key: ccache-pc-${{ matrix.cpu }}-${{ github.sha }}
+          restore-keys: |
+            ccache-pc-${{ matrix.cpu }}-
+            ccache-pc-
 
       - name: Restore the compiler and ANGLE
         uses: actions/cache@v4
@@ -89,7 +96,7 @@ jobs:
       - name: Configure (CMake, Ninja)
         run: >
           cmake -S platform/pc -B build/pc -G Ninja
-          -DCMAKE_TOOLCHAIN_FILE="$PWD/platform/pc/cmake/windows-x86.cmake" -DMC_LLVM_MINGW="$PWD/deps_pc/llvm-mingw"
+          -DCMAKE_TOOLCHAIN_FILE="$PWD/platform/pc/cmake/windows-${{ matrix.cpu }}.cmake" -DMC_LLVM_MINGW="$PWD/deps_pc/llvm-mingw"
           -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           -DMC_BUILD=${{ github.run_number }}
 
@@ -117,22 +124,22 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .ccache
-          key: ccache-pc-${{ github.sha }}
+          key: ccache-pc-${{ matrix.cpu }}-${{ github.sha }}
 
       - name: Result
         run: test "${{ steps.compile.outputs.rc }}" = "0"
 
       - name: Folder MALAYCITY and the test programs
         run: |
-          python3 -I platform/pc/package.py build/pc deps_pc/angle ext/samp-mobile/app/src/main/assets out/MALAYCITY
-          mkdir -p crash && python3 -I tools/pc/crash_check.py build deps_pc/llvm-mingw crash/malaycity.exe
-          python3 -I tools/pc/lan_check.py build deps_pc/llvm-mingw crash/lan_check.exe
+          python3 -I platform/pc/package.py build/pc deps_pc ext/samp-mobile/app/src/main/assets out/MALAYCITY
+          mkdir -p crash && python3 -I tools/pc/crash_check.py build deps_pc/llvm-mingw ${{ matrix.cpu }} crash/malaycity.exe
+          python3 -I tools/pc/lan_check.py build deps_pc/llvm-mingw ${{ matrix.cpu }} crash/lan_check.exe
           deps_pc/llvm-mingw/bin/llvm-size -A out/MALAYCITY/malaycity.exe | grep -E "^\.(text|rdata|data|bss|rsrc) |Total"
 
       - name: Upload MALAYCITY-pc
         uses: actions/upload-artifact@v4
         with:
-          name: MALAYCITY-pc
+          name: MALAYCITY-pc-${{ matrix.cpu }}
           path: out
           retention-days: 30
           if-no-files-found: error
@@ -140,31 +147,35 @@ jobs:
       - name: Upload the symbols
         uses: actions/upload-artifact@v4
         with:
-          name: MALAYCITY-pc-symbols
+          name: MALAYCITY-pc-${{ matrix.cpu }}-symbols
           path: build/pc/symbols
           retention-days: 30
 
       - name: Upload the test programs
         uses: actions/upload-artifact@v4
         with:
-          name: pc-crash-test
+          name: pc-crash-test-${{ matrix.cpu }}
           path: crash
           retention-days: 3
 
   windows:
-    name: On Windows (crash reports, download, server search, launcher, window)
+    name: On Windows, ${{ matrix.cpu }} (crash reports, download, server search, launcher, window)
     needs: build
     runs-on: windows-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: [x64, x86]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: MALAYCITY-pc
+          name: MALAYCITY-pc-${{ matrix.cpu }}
           path: app
       - uses: actions/download-artifact@v4
         with:
-          name: pc-crash-test
+          name: pc-crash-test-${{ matrix.cpu }}
           path: crash
       - name: Every kind of crash leaves a report
         run: python -I tools/pc/crash_check.py run crash/malaycity.exe work_crash
@@ -190,7 +201,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pc-launcher-pictures
+          name: pc-launcher-pictures-${{ matrix.cpu }}
           path: launcher_pictures
           retention-days: 14
           if-no-files-found: ignore

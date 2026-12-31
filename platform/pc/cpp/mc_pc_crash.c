@@ -1,12 +1,12 @@
 // C, platform/pc/cpp/mc_pc_crash.c, Windows (PC). Pengendali crash Windows. Laporan sendiri ditulis oleh mc_log_crash (platform/shared/
 // system/mc_log.c), sama dengan telefon: log.txt dan crash.txt dengan nama fungsi dan konteks SA-MP.
-//   - crash biasa (alamat rosak, arahan salah, tindanan penuh): SetUnhandledExceptionFilter
+//   - crash biasa (alamat rosak, arahan salah, tindanan penuh): SetUnhandledExceptionFilter; 64-bit, dalam kod kita: terus (first_look)
 //   - abort(), assert, exception C++ yang tiada siapa tangkap: isyarat SIGABRT UCRT (abort Windows tak lalu penapis di atas)
 //   - integer dibahagi dengan sifar: bukan crash di telefon, jadi bukan crash di sini (division_like_arm)
 //   - game beku (tiada frame baru): bukan crash, tapi log.txt dapat jejak setiap thread (watch_frames)
-// Jejak fungsi ikut rantai EBP (seluruh app dibina dengan -fno-omit-frame-pointer), nama dari jadual simbol COFF malaycity.exe sendiri
-// (CMake buang maklumat debug sahaja). Laporan ditulis oleh thread yang menunggu sejak app dibuka, dengan tindanannya sendiri: thread yang
-// crash mungkin kehabisan tindanan. Tiada malloc, fail dibaca dengan ReadFile.
+// Jejak fungsi: 32-bit ikut rantai EBP (seluruh app dibina dengan -fno-omit-frame-pointer), 64-bit ikut jadual .pdata setiap modul. Nama dari
+// jadual simbol COFF malaycity.exe sendiri (CMake buang maklumat debug sahaja). Laporan ditulis oleh thread yang menunggu sejak app dibuka,
+// dengan tindanannya sendiri: thread yang crash mungkin kehabisan tindanan. Tiada malloc, fail dibaca dengan ReadFile.
 #include "mc_pc.h"
 #include "mc_system.h"
 
@@ -19,6 +19,13 @@
 #include <stdlib.h>
 
 #define SYMBOL_BYTES 18  // IMAGE_SYMBOL
+
+// Daftar CPU: REG(ip) = Eip atau Rip
+#ifdef _WIN64
+#define REG(name) R##name
+#else
+#define REG(name) E##name
+#endif
 
 // ---- tindanan
 
@@ -59,6 +66,111 @@ static bool ours(uintptr_t address)
     return address - base < ((const IMAGE_NT_HEADERS *)(base + ((const IMAGE_DOS_HEADER *)base)->e_lfanew))->OptionalHeader.SizeOfImage;
 }
 
+// Rantai putus terus (kod sistem atau pemacu GPU tanpa bingkai, tindanan rosak): cari alamat pulang dalam tindanan. Mungkin ada yang lama
+static int search_stack(uintptr_t sp, void **frames, int n, int max)
+{
+    uintptr_t at = sp & ~(uintptr_t)(sizeof(void *) - 1);
+    for (int i = 0; i < 4096 && n < max && n < 40 && readable(at, sizeof(void *)); i++, at += sizeof(void *))
+    {
+        const uintptr_t value = *(const uintptr_t *)at;
+        if (after_call(value) && (void *)value != frames[n - 1])
+            frames[n++] = (void *)value;
+    }
+    return n;
+}
+
+#ifdef _WIN64
+
+// Tindanan yang rosak boleh membuat RtlVirtualUnwind membaca alamat yang tiada: first_look membawa thread ni balik ke titik yang disimpan
+static volatile DWORD Walker;
+static volatile LONG WalkFailed;
+static CONTEXT WalkStart;
+
+static bool walk_failed(EXCEPTION_POINTERS *info)
+{
+    if (!Walker || GetCurrentThreadId() != Walker || WalkFailed)
+        return false;
+    WalkFailed = 1;
+    *info->ContextRecord = WalkStart;
+    return true;
+}
+
+// Seperti RtlLookupFunctionEntry, tanpa kunci: thread yang dihentikan mungkin memegangnya
+static RUNTIME_FUNCTION *function_at(uintptr_t pc, uintptr_t *base)
+{
+    MEMORY_BASIC_INFORMATION m;
+    if (!VirtualQuery((const void *)pc, &m, sizeof(m)) || m.State != MEM_COMMIT || m.Type != MEM_IMAGE)
+        return NULL;
+    *base = (uintptr_t)m.AllocationBase;
+    const IMAGE_NT_HEADERS *nt = (const IMAGE_NT_HEADERS *)(*base + ((const IMAGE_DOS_HEADER *)*base)->e_lfanew);
+    const IMAGE_DATA_DIRECTORY d = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXCEPTION];
+    RUNTIME_FUNCTION *list = (RUNTIME_FUNCTION *)(*base + d.VirtualAddress);
+    const DWORD at = (DWORD)(pc - *base);
+    DWORD low = 0, high = d.VirtualAddress ? d.Size / sizeof(RUNTIME_FUNCTION) : 0;
+    while (low < high)
+    {
+        const DWORD middle = (low + high) / 2;
+        if (at < list[middle].BeginAddress)
+            high = middle;
+        else if (at >= list[middle].EndAddress)
+            low = middle + 1;
+        else
+            return list[middle].UnwindData & 1 ? (RUNTIME_FUNCTION *)(*base + (list[middle].UnwindData & ~1u)) : &list[middle];
+    }
+    return NULL;
+}
+
+int mc_sys_backtrace(void *context, void **frames, int max)
+{
+    static LONG busy;
+    static CONTEXT c;  // besar; satu jejak pada satu masa
+    volatile int n = 0;
+    if (!context || max < 1)
+        return 0;
+    while (InterlockedExchange(&busy, 1))
+        Sleep(1);
+    c = *(const CONTEXT *)context;
+    const uintptr_t sp = c.Rsp;
+    WalkFailed = 0;
+    Walker = GetCurrentThreadId();
+    RtlCaptureContext(&WalkStart);  // walk_failed: sambung dari sini
+    while (!WalkFailed && n < max)
+    {
+        frames[n] = (void *)c.Rip;
+        n = n + 1;
+        uintptr_t base = 0;
+        RUNTIME_FUNCTION *f = is_code(c.Rip) ? function_at(c.Rip, &base) : NULL;
+        const uintptr_t before = c.Rsp;
+        if (!readable(before, 8))
+            break;
+        if (f)
+        {
+            void *handler_data;
+            DWORD64 frame;
+            RtlVirtualUnwind(UNW_FLAG_NHANDLER, base, c.Rip, f, &c, &handler_data, &frame, NULL);
+        }
+        else  // fungsi tanpa bingkai, atau lompat ke alamat kosong: alamat pulang di atas tindanan
+        {
+            c.Rip = *(const DWORD64 *)before;
+            c.Rsp = before + 8;
+        }
+        if (!is_code(c.Rip) || c.Rsp <= before)
+            break;
+    }
+    Walker = 0;
+    const int found = n < 3 ? search_stack(sp, frames, n, max) : n;
+    InterlockedExchange(&busy, 0);
+    return found;
+}
+
+#else
+
+static bool walk_failed(EXCEPTION_POINTERS *info)
+{
+    (void)info;
+    return false;
+}
+
 int mc_sys_backtrace(void *context, void **frames, int max)
 {
     const CONTEXT *c = (const CONTEXT *)context;
@@ -89,29 +201,26 @@ int mc_sys_backtrace(void *context, void **frames, int max)
         low = frame + 8;
         frame = next;
     }
-    // rantai putus terus (kod sistem atau pemacu GPU tanpa EBP, tindanan rosak): cari alamat pulang dalam tindanan. Mungkin ada yang lama
-    if (n - before < 2)
-    {
-        uintptr_t at = c->Esp & ~(uintptr_t)3;
-        for (int i = 0; i < 4096 && n < max && n < 40 && readable(at, 4); i++, at += 4)
-        {
-            const uintptr_t value = *(const uintptr_t *)at;
-            if (after_call(value) && (void *)value != frames[n - 1])
-                frames[n++] = (void *)value;
-        }
-    }
-    return n;
+    return n - before < 2 ? search_stack(c->Esp, frames, n, max) : n;
 }
+
+#endif
 
 void mc_sys_crash_registers(int fd, void *context)
 {
     const CONTEXT *c = (const CONTEXT *)context;
-    char line[400];
+    char line[600];
     if (!c)
         return;
-    snprintf(line, sizeof(line),
-             "pc %#lx  sp %#lx  (malaycity.exe at %p)\neax=%lx ebx=%lx ecx=%lx edx=%lx esi=%lx edi=%lx ebp=%lx eflags=%lx\n", c->Eip, c->Esp,
-             (void *)GetModuleHandleW(NULL), c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->EFlags);
+    int n = snprintf(line, sizeof(line), "pc %p  sp %p  (malaycity.exe at %p)\nax=%llx bx=%llx cx=%llx dx=%llx si=%llx di=%llx bp=%llx flags=%lx",
+                     (void *)(uintptr_t)c->REG(ip), (void *)(uintptr_t)c->REG(sp), (void *)GetModuleHandleW(NULL), (long long)c->REG(ax),
+                     (long long)c->REG(bx), (long long)c->REG(cx), (long long)c->REG(dx), (long long)c->REG(si), (long long)c->REG(di),
+                     (long long)c->REG(bp), c->EFlags);
+#ifdef _WIN64
+    n += snprintf(line + n, sizeof(line) - (size_t)n, "\nr8=%llx r9=%llx r10=%llx r11=%llx r12=%llx r13=%llx r14=%llx r15=%llx", c->R8, c->R9, c->R10,
+                  c->R11, c->R12, c->R13, c->R14, c->R15);
+#endif
+    snprintf(line + n, sizeof(line) - (size_t)n, "\n");
     mc_write_fd(fd, line);
 }
 
@@ -195,7 +304,7 @@ static uint32_t find_symbols(HANDLE file, lookup *list, int count)
     return table + total * SYMBOL_BYTES;
 }
 
-// Nama C dapat satu garis bawah di depan di Windows 32-bit ("__ZN4CPed..." = "_ZN4CPed..."), dan "@8" di hujung nama stdcall
+// Windows 32-bit: nama C dapat satu garis bawah di depan ("__ZN4CPed..." = "_ZN4CPed..."), dan "@8" di hujung nama stdcall
 static void symbol_name(HANDLE file, uint32_t strings, const lookup *l, char *out, size_t size)
 {
     static char text[512];
@@ -211,7 +320,7 @@ static void symbol_name(HANDLE file, uint32_t strings, const lookup *l, char *ou
         text[done] = 0;
         name = text;
     }
-    snprintf(out, size, "%s", name[0] == '_' ? name + 1 : name);
+    snprintf(out, size, "%s", sizeof(void *) == 4 && name[0] == '_' ? name + 1 : name);
 }
 
 void mc_sys_write_frames(int fd, void *const *frames, int count)
@@ -284,7 +393,7 @@ bool mc_sys_symbols_exact(const void *sample, char *name, size_t size)
 
 // ---- bahagi integer dengan sifar
 
-// Panjang arahan DIV atau IDIV di p, dan bait pendaftarnya (1, 2 atau 4). 0 = arahan lain
+// Panjang arahan DIV atau IDIV di p, dan bait pendaftarnya (1, 2, 4 atau 8). 0 = arahan lain
 static int division_at(const unsigned char *p, int *bytes)
 {
     int n = 0;
@@ -294,6 +403,14 @@ static int division_at(const unsigned char *p, int *bytes)
         *bytes = 2;
         n++;
     }
+#ifdef _WIN64
+    if ((p[n] & 0xF0) == 0x40)  // REX; bit W = 64-bit
+    {
+        if (p[n] & 8)
+            *bytes = 8;
+        n++;
+    }
+#endif
     if (p[n] == 0xF6)
         *bytes = 1;
     else if (p[n] != 0xF7)
@@ -314,49 +431,53 @@ static int division_at(const unsigned char *p, int *bytes)
 
 // Cip telefon (ARM) tak crash bila integer dibahagi dengan sifar: hasil 0, baki = nombor asal. Cip PC beri exception. Kod mudah alih GTA
 // hanya pernah jalan di ARM, jadi hasil yang sama diberi di sini dan game terus. Setiap tempat dicatat sekali dalam log.
-static LONG CALLBACK division_like_arm(EXCEPTION_POINTERS *info)
+static bool division_like_arm(DWORD code, CONTEXT *c)
 {
-    const DWORD code = info->ExceptionRecord->ExceptionCode;
-    CONTEXT *c = info->ContextRecord;
     int bytes;
-    if ((code != EXCEPTION_INT_DIVIDE_BY_ZERO && code != EXCEPTION_INT_OVERFLOW) || !ours(c->Eip) || !readable(c->Eip, 8))
-        return EXCEPTION_CONTINUE_SEARCH;
-    const uintptr_t at = c->Eip;
+    if ((code != EXCEPTION_INT_DIVIDE_BY_ZERO && code != EXCEPTION_INT_OVERFLOW) || !ours(c->REG(ip)) || !readable(c->REG(ip), 12))
+        return false;
+    const uintptr_t at = c->REG(ip);
     const int size = division_at((const unsigned char *)at, &bytes);
     if (!size)
-        return EXCEPTION_CONTINUE_SEARCH;
+        return false;
     // nombor paling kecil / -1 (EXCEPTION_INT_OVERFLOW): ARM beri nombor yang sama, baki 0
-    const DWORD number = c->Eax, result = code == EXCEPTION_INT_OVERFLOW ? number : 0, rest = code == EXCEPTION_INT_OVERFLOW ? 0 : number;
-    if (bytes == 4)
+    const uintptr_t number = c->REG(ax), result = code == EXCEPTION_INT_OVERFLOW ? number : 0, rest = code == EXCEPTION_INT_OVERFLOW ? 0 : number;
+    if (bytes == 8)
     {
-        c->Eax = result;
-        c->Edx = rest;
+        c->REG(ax) = result;
+        c->REG(dx) = rest;
+    }
+    else if (bytes == 4)  // 64-bit: hasil 32-bit mengosongkan separuh atas daftar
+    {
+        c->REG(ax) = (DWORD)result;
+        c->REG(dx) = (DWORD)rest;
     }
     else if (bytes == 2)
     {
-        c->Eax = (c->Eax & 0xFFFF0000u) | (result & 0xFFFF);
-        c->Edx = (c->Edx & 0xFFFF0000u) | (rest & 0xFFFF);
+        c->REG(ax) = (c->REG(ax) & ~(uintptr_t)0xFFFF) | (result & 0xFFFF);
+        c->REG(dx) = (c->REG(dx) & ~(uintptr_t)0xFFFF) | (rest & 0xFFFF);
     }
     else
-        c->Eax = (c->Eax & 0xFFFF0000u) | (rest & 0xFF) << 8 | (result & 0xFF);
-    c->Eip += (DWORD)size;
+        c->REG(ax) = (c->REG(ax) & ~(uintptr_t)0xFFFF) | (rest & 0xFF) << 8 | (result & 0xFF);
+    c->REG(ip) += (DWORD)size;
 
     static volatile LONG seen[16];
+    const LONG place = (LONG)(at - (uintptr_t)GetModuleHandleW(NULL));
     for (int i = 0; i < 16; i++)
     {
-        const LONG before = InterlockedCompareExchange(&seen[i], (LONG)at, 0);
-        if (before == (LONG)at)
+        const LONG before = InterlockedCompareExchange(&seen[i], place, 0);
+        if (before == place)
             break;
         if (before)
             continue;
         void *frames[4];
         CONTEXT where = *c;
-        where.Eip = (DWORD)at;
+        where.REG(ip) = at;
         mc_log("integer division by zero (the game continues with 0, like on phones), at:");
         mc_sys_write_frames(-1, frames, mc_sys_backtrace(&where, frames, 4));
         break;
     }
-    return EXCEPTION_CONTINUE_EXECUTION;
+    return true;
 }
 
 // ---- game beku
@@ -565,6 +686,31 @@ static LONG WINAPI crash_filter(EXCEPTION_POINTERS *info)
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
+// Setiap exception, sebelum sesiapa menangkapnya
+static LONG CALLBACK first_look(EXCEPTION_POINTERS *info)
+{
+    const DWORD code = info->ExceptionRecord->ExceptionCode;
+    if (walk_failed(info) || division_like_arm(code, info->ContextRecord))
+        return EXCEPTION_CONTINUE_EXECUTION;
+#ifdef _WIN64
+    // Windows 64-bit mencari pengendali dengan berjalan atas tindanan. Tindanan atau RBP yang rosak: app hilang tanpa laporan. Crash dalam
+    // panggilan balik tetingkap: ditelan, dan game terus rosak. Kod kita tak pernah menangkap exception ni, jadi ia terus dilaporkan.
+    const uintptr_t at = info->ContextRecord->Rip;
+    switch (code)
+    {
+    case EXCEPTION_ACCESS_VIOLATION:
+    case EXCEPTION_IN_PAGE_ERROR:
+    case EXCEPTION_STACK_OVERFLOW:
+    case EXCEPTION_ILLEGAL_INSTRUCTION:
+    case EXCEPTION_PRIV_INSTRUCTION:
+    case EXCEPTION_INT_DIVIDE_BY_ZERO:
+        if (ours(at) || !is_code(at))
+            return crash_filter(info);
+    }
+#endif
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
 static void abort_handler(int sig)
 {
     (void)sig;
@@ -588,7 +734,7 @@ void mc_crash_install(void)
     CrashStart = CreateEventW(NULL, FALSE, FALSE, NULL);
     CrashDone = CreateEventW(NULL, FALSE, FALSE, NULL);
     CloseHandle(CreateThread(NULL, 256 * 1024, reporter, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, &Reporter));
-    AddVectoredExceptionHandler(1, division_like_arm);
+    AddVectoredExceptionHandler(1, first_look);
     SetUnhandledExceptionFilter(crash_filter);
     signal(SIGABRT, abort_handler);
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);

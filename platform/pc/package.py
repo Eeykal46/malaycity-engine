@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Python 3, platform/pc/package.py (pustaka standard sahaja): susun folder MALAYCITY yang boleh terus dibuka di Windows.
 
-    python3 platform/pc/package.py <folder build> <folder ANGLE> <folder assets APK GTA, "" = tiada> <folder keluar>
+    python3 platform/pc/package.py <folder build> <folder get_deps.py> <folder assets APK GTA, "" = tiada> <folder keluar>
+
+32-bit atau 64-bit: ikut malaycity.exe dalam folder build.
 
     MALAYCITY/
       malaycity.exe, libEGL.dll, libGLESv2.dll (ANGLE), WebView2Loader.dll, lesen, KREDIT.md, download.bat
@@ -13,10 +15,17 @@ buka (platform/shared/app_files_unused.txt), sama dengan Android (build.gradle) 
 """
 import pathlib
 import shutil
+import struct
 import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 HERE = pathlib.Path(__file__).resolve().parent
+
+
+def bits(exe):
+    data = exe.read_bytes()[:4096]
+    machine, = struct.unpack_from("<H", data, struct.unpack_from("<I", data, 60)[0] + 4)
+    return {0x14C: "x86", 0x8664: "x64"}[machine]
 
 
 def copy(source, target):
@@ -53,7 +62,8 @@ def gta_files(assets, target):
 
 
 def main():
-    build, angle, assets, out = (pathlib.Path(p) if p else None for p in sys.argv[1:5])
+    build, deps, assets, out = (pathlib.Path(p) if p else None for p in sys.argv[1:5])
+    kind = bits(build / "malaycity.exe")
     if out.exists() and any(p.name != "data" for p in out.iterdir()):
         for p in out.iterdir():  # susun semula, tapi jangan sentuh data game yang dah dimuat turun
             if p.name in ("data", "malaycity.ini"):
@@ -61,8 +71,8 @@ def main():
             shutil.rmtree(p) if p.is_dir() else p.unlink()
     copy(build / "malaycity.exe", out / "malaycity.exe")
     for name in ("libEGL.dll", "libGLESv2.dll", "ANGLE_LICENSE.txt"):
-        copy(angle / name, out / name)
-    copy(angle.parent / "webview2/WebView2Loader.dll", out / "WebView2Loader.dll")
+        copy(deps / "angle" / kind / name, out / name)
+    copy(deps / "webview2" / kind / "WebView2Loader.dll", out / "WebView2Loader.dll")
     for name in ("KREDIT.md", "LICENSE"):
         copy(REPO / name, out / name)
     for name in ("download.bat", "WEBVIEW2_LICENSE.txt"):
@@ -73,7 +83,7 @@ def main():
     if assets:
         gta_files(assets, out / "assets")
     total = sum(f.stat().st_size for f in out.rglob("*") if f.is_file() and "data" not in f.relative_to(out).parts[:1])
-    print(f"{out}: {total / 1048576:.1f} MB")
+    print(f"{out}: {kind}, {total / 1048576:.1f} MB")
 
 
 if __name__ == "__main__":

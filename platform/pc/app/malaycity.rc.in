@@ -2,7 +2,7 @@
 #include <windows.h>
 
 1 ICON "@MC_PC_APP@/malaycity.ico"
-1 RT_MANIFEST "@MC_PC_APP@/malaycity.manifest"
+1 RT_MANIFEST "@CMAKE_BINARY_DIR@/malaycity.manifest"
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION 0,1,0,@MC_BUILD@

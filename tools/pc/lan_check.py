@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Python 3, tools/pc/lan_check.py (pustaka standard sahaja): malaycity.exe jumpa server ujian di PC yang sama dan dalam rangkaiannya.
 
-    python3 -I tools/pc/lan_check.py build <folder llvm-mingw> <lan_check.exe keluar>     (Linux)
+    python3 -I tools/pc/lan_check.py build <folder llvm-mingw> <x86 | x64> <lan_check.exe keluar>     (Linux)
     python3 -I tools/pc/lan_check.py run <lan_check.exe> [wine]                           (Windows, atau Wine di Linux)
 """
 import pathlib
@@ -14,9 +14,10 @@ import threading
 REPO = pathlib.Path(__file__).resolve().parents[2]
 
 
-def build(mingw, out):
+def build(mingw, bits, out):
     core = REPO / "source/samp/core"
-    subprocess.run([f"{mingw}/bin/i686-w64-mingw32-clang++", "-std=c++17", "-O2", "-Wall", "-D_WIN32_WINNT=0x0A00", "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX",
+    triple = {"x86": "i686", "x64": "x86_64"}[bits] + "-w64-mingw32"
+    subprocess.run([f"{mingw}/bin/{triple}-clang++", "-std=c++17", "-O2", "-Wall", "-D_WIN32_WINNT=0x0A00", "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX",
                     f"-I{core}", f"-I{REPO / 'source/samp/include'}", str(REPO / "tools/pc/lan_check.cpp"), str(core / "lan_search.cpp"), "-o", out,
                     "-static", "-lws2_32", "-liphlpapi"], check=True)
 
@@ -55,6 +56,6 @@ def run(exe, prefix):
 
 if __name__ == "__main__":
     if sys.argv[1] == "build":
-        build(sys.argv[2], sys.argv[3])
+        build(*sys.argv[2:5])
     else:
         sys.exit(run(str(pathlib.Path(sys.argv[2]).resolve()), sys.argv[3:]))

@@ -11,6 +11,11 @@ on:
       run:
         description: "ID of the PC workflow run whose app is tested"
         required: true
+      cpu:
+        description: "Which malaycity.exe"
+        type: choice
+        options: [x64, x86]
+        default: x64
       skip:
         description: "Leave out big files with these words in their path (comma separated). Empty = everything, like a player"
         default: ""
@@ -24,7 +29,7 @@ permissions:
 
 jobs:
   windows:
-    name: Full game on Windows
+    name: Full game on Windows, ${{ inputs.cpu }}
     runs-on: windows-latest
     timeout-minutes: 90
     env:
@@ -52,7 +57,7 @@ jobs:
         with:
           run-id: ${{ inputs.run }}
           github-token: ${{ github.token }}
-          pattern: MALAYCITY-pc*
+          pattern: MALAYCITY-pc-${{ inputs.cpu }}*
           path: app
 
       - name: Test server (open.mp for Windows, from the last Test server run)
@@ -70,7 +75,7 @@ jobs:
         shell: bash
         run: |
           python -m pip install --quiet --disable-pip-version-check pillow
-          python -I tools/pc/drive.py app/MALAYCITY-pc/MALAYCITY pictures --skip "$SKIP" --parts "$PARTS" --server server/MALAYCITY_test_server
+          python -I tools/pc/drive.py app/MALAYCITY-pc-${{ inputs.cpu }}/MALAYCITY pictures --skip "$SKIP" --parts "$PARTS" --server server/MALAYCITY_test_server
 
       # setiap alamat dalam laporan crash, game beku dan bahagi dengan sifar: fungsi + fail:baris
       - name: Addresses in the logs
@@ -80,7 +85,7 @@ jobs:
           for f in pictures/crash_*.txt pictures/log_*.txt; do
             [ -f "$f" ] && grep -q "malaycity.exe + 0x" "$f" || continue
             echo "======== $f"
-            python tools/ci/pc_symbolize.py "$f" app/MALAYCITY-pc-symbols/malaycity.exe "/c/Program Files/LLVM/bin/llvm-symbolizer.exe" --frames
+            python tools/ci/pc_symbolize.py "$f" app/MALAYCITY-pc-${{ inputs.cpu }}-symbols/malaycity.exe "/c/Program Files/LLVM/bin/llvm-symbolizer.exe" --frames
           done
 
       - name: Pictures
