@@ -22,6 +22,7 @@ from fake_hosting import Hosting, make_hosting  # noqa: E402
 SETUP, X64, X86, WORK = (pathlib.Path(p).resolve() for p in sys.argv[1:5])
 WINE = "--wine" in sys.argv
 PREFIX = ["wine"] if WINE else []
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 UNINSTALL = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\MALAYCITY"
 SAMP = r"HKCU\Software\Classes\samp"
 OWN = ("data", "malaycity.ini", "app_files.txt", "uninstall.exe", "my notes.txt")

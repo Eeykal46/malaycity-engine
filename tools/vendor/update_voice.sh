@@ -1,7 +1,8 @@
 #!/bin/bash
 # Bash, tools/vendor/update_voice.sh, Linux x86-64 (git, gcc, clang).
 # Salin pustaka voice chat (M4) dari repo rasminya ke source/samp/vendor, dikunci pada satu commit setiap satu, tanpa ubah kod:
-#   sampvoice/  SampVoice Plus: teras client + SDK mudah alih (MPL-2.0). compat/bass.h = fail kita, tak disentuh skrip ni
+#   sampvoice/  SampVoice Plus: teras client + SDK mudah alih (MPL-2.0). compat/bass.h = fail kita, tak disentuh skrip ni. Satu pembetulan kita:
+#               voice_key_log.patch (dua thread menulis log kekunci yang sama = crash "double free"; lapor / buang bila dibaiki di sana)
 #   opus/       kodek suara (BSD), kod C sahaja: pengekod + penyahkod satu aliran, tanpa DNN, tanpa assembler
 #   rnnoise/    buang bising mikrofon (BSD)
 # Hanya fail .c / .cpp yang dibina dan header yang fail tu perlu di iOS, Android 32 / 64, Linux dan Windows.
@@ -37,6 +38,7 @@ sed -e "s/@PROJECT_VERSION_MAJOR@/$a/g;s/@PROJECT_VERSION_MINOR@/$b/g;s/@PROJECT
   plus/common/include/svplus/common/Version.hpp.in > "$V/sampvoice/include/svplus/common/Version.hpp"
 if grep -q '@' "$V/sampvoice/include/svplus/common/Version.hpp"; then echo "Version.hpp still has a template field"; exit 1; fi
 echo "SampVoice Plus $PLUS_VERSION $(git -C plus rev-parse HEAD) https://github.com/Walter-Correa/SampVoice-Plus" > "$V/sampvoice/UPSTREAM.txt"
+git -C "$REPO" apply tools/vendor/voice_key_log.patch
 
 # header yang fail C perlu, di setiap platform (header sistem tiada = ralat diabaikan, senarai tetap keluar)
 headers() {  # headers <senarai fail> <-I ...>

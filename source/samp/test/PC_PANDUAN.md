@@ -1,13 +1,74 @@
-# Panduan uji PC, fasa P1 - P5 (31 Dis 2026)
+# Ujian PC: satu kali, semua fasa (P1 - P7)
 
-**Dia uji PC sekali sahaja, lepas P7** (keputusan 30 Dis 21:10). Fail ni bahan untuk panduan akhir tu, dan rujukan apa yang dah siap. Belum: `docs/KAJIAN_PC.md` (P6).
+Keputusan dia 30 Dis 2026 21:10: "aku nak test semua fasa dah siap baru aku test". Ini ujian tu. Beri **satu langkah setiap mesej**, tunggu dia jawab.
+Yang mesin boleh buktikan dah dibuktikan di Windows sebenar (senarai di bawah); di sini hanya yang perlu PC, telinga dan tangan orang. Lebih kurang satu jam.
 
-Perlu: Windows 10 atau 11 (32-bit atau 64-bit), ruang kosong 3 GB.
+Perlu: Windows 10 atau 11, ruang kosong 3 GB, internet.
+
+## A. Muat naik ke hosting (sekali sahaja, 10 minit)
+
+| # | Buat | Betul kalau |
+|---|---|---|
+| 1 | Muat turun artifact `MALAYCITY-pc-hosting` (pautan dalam chat, 33 MB), klik kanan > Extract All | Ada folder `pc_app` dan fail `MALAYCITY_Setup.exe` |
+| 2 | Hosting > File Manager > folder yang ada folder `mobile` > muat naik folder `pc_app` di situ (zip dulu, muat naik, Extract di hosting lebih cepat) | `pc_app` duduk **sebelah** `mobile`, bukan di dalamnya |
+| 3 | Buka `https://malaycity.com/pc_app/version.json` dalam Chrome | Keluar tulisan yang bermula `{"build":` |
+
+`MALAYCITY_Setup.exe` disimpan: itulah fail yang diberi kepada pemain (butang Download laman web). Ia tak perlu ditukar bila app ada versi baru.
+
+## B. Pasang (5 minit)
+
+| # | Buat | Betul kalau |
+|---|---|---|
+| 4 | Klik dua kali `MALAYCITY_Setup.exe`. Windows tulis "Windows protected your PC"? **More info** > **Run anyway** (kita belum beli sijil) | Kad MALAYCITY keluar |
+| 5 | Tekan **INSTALL**, tunggu, tekan **PLAY** | Launcher terbuka dan mula muat turun data game sendiri (2 GB). Boleh ditutup: buka semula, ia sambung |
+
+## C. Server ujian di PC yang sama (25 minit)
+
+Buka server ujian satu klik (`START.bat`, zip baru dalam chat). Launcher: gear > SA-MP > Server Address **kosong** = server tu dijumpai sendiri.
+
+| # | Buat | Betul kalau |
+|---|---|---|
+| 6 | Tulis nama, **PLAY**, pilih kelas dengan anak panah kiri / kanan, **SHIFT** = spawn | Kau berdiri di Grove Street, chat server keluar |
+| 7 | **Bunyi**: dengar bandar, jalan, tumbuk. Taip `/keys gun 24`, tembak | Ada bunyi, tak pecah, tak lambat |
+| 8 | Taip `/keys drive 411`. W, H hon, roda tetikus = radio | Bunyi enjin ikut laju, radio main |
+| 9 | Tahan **F5** sambil memandu laju di bandar | FPS 60 (atau had yang kau pilih), graf rata. Tulis nombor yang paling rendah |
+| 10 | **Rasa tetikus**: `/keys gun 31`, tahan klik kanan, bidik kiri kanan | Ikut tangan, tak tersangkut. Laju atau perlahan: gear > Controls > Mouse Sensitivity |
+| 11 | Launcher: gear > **Voice**, pilih mikrofon, **TEST**, bercakap 4 saat | Bar bergerak, kau dengar suara sendiri |
+| 12 | **ALT + ENTER** dua kali, **ALT + TAB** keluar masuk, tarik bucu tetingkap | Seluruh skrin dan tetingkap bertukar tanpa tersangkut |
+| 13 | Laptop: tutup skrin 1 minit, buka. PC: Start > Sleep, bangunkan | Game sambung semula sendiri ke server |
+
+## D. Server awam besar (30 minit)
+
+| # | Buat | Betul kalau |
+|---|---|---|
+| 14 | gear > SA-MP > Server Address: alamat server yang ramai (senarai: open.mp/servers), PLAY | Masuk, dialog daftar / log masuk boleh ditaip |
+| 15 | Main macam biasa: jalan, kereta, penumpang (**G**), tembak orang, mati, menu, TextDraw | Sama macam SA-MP asal. Benda pelik: tekan **F8** (gambar), tulis apa kau buat |
+| 16 | Terus main sampai 30 minit | Tiada crash, FPS tak jatuh perlahan-lahan |
+
+## E. Kalau ada (setiap satu 2 minit)
+- **Gamepad**: cucuk, tekan apa-apa butang, jalan dan memandu.
+- **PC kedua, PC lama, Windows 10, laptop skala 125% / 150%**: ulang 4 - 9 sahaja.
+- **Telefon + PC**: dua-dua masuk server ujian (alamat dalam tingkap hitam). Telefon taip `/voicetest`: telefon mendengar, PC menahan **B** ikut mesej dalam chat.
+
+## Kalau ada masalah, hantar
+Tekan **Windows + R**, tampal `%LOCALAPPDATA%\Programs\MALAYCITY\data`, Enter. Hantar `log.txt`, dan `crash.txt` kalau ada. Tulis apa kau buat sebelum tu.
+Game tersekat? Tunggu 20 saat sebelum tutup: log akan tulis tempat ia tersekat (`*** FROZEN`). Gambar F8: folder `SAMP\screens` di situ juga.
+
+Lepas dia kata OK: `siap` jadi `diuji` dalam lajur PC `docs/SENARAI_SAMP.md`, tick F6 dalam `docs/PELAN_FASA.md`.
+
+## Yang dah dibuktikan tanpa dia
+(diisi selepas run penuh)
+
+---
+
+# Rujukan: setiap kekunci dan tetapan
+
+Bukan sebahagian ujian di atas. Untuk semak satu benda khusus, atau bila sesuatu dalam ujian tu tak jadi.
 
 ## Launcher (P3), satu-satu
-1. Muat turun artifact `MALAYCITY-pc-x64` (PC 32-bit: `-x86`; pautan dalam chat), extract. Letak folder `MALAYCITY` di Desktop atau `D:\`, **bukan** dalam Program Files.
+1. Tanpa pemasang: artifact `MALAYCITY-pc-x64` (PC 32-bit: `-x86`), extract, letak folder `MALAYCITY` di Desktop atau `D:\`, **bukan** dalam Program Files.
 2. Buka `malaycity.exe`. Tetingkap launcher keluar terus dengan logo M, kemudian halaman yang sama macam telefon. Dia mula muat turun sendiri (~2 GB). Boleh ditutup: buka semula, dia sambung.
-   Windows tulis "Windows protected your PC"? Tekan **More info** > **Run anyway** (app kita belum ada tandatangan). Tulis pasal WebView2? Tekan Yes, pasang dari laman Microsoft, buka semula.
+   Tulis pasal WebView2? Tekan Yes, pasang dari laman Microsoft, buka semula (pemasang membuat ini sendiri).
 3. Seret bar atas: tetingkap ikut. Butang `-` = kecilkan, `X` = tanya dulu, ESC = balik.
 4. Gear > **SA-MP**: alamat server (contoh `127.0.0.1:7777`; kosong = server ujian dicari sendiri). Gear > **Graphics**: Full Screen / Window, Resolution, FPS Limit.
    Gear > **Voice**: pilih mikrofon, tekan **TEST** dan bercakap; bar bergerak, selepas 4 saat kau dengar suara sendiri. Seret Microphone Volume kalau perlahan.
@@ -18,7 +79,7 @@ Perlu: Windows 10 atau 11 (32-bit atau 64-bit), ruang kosong 3 GB.
 7. Pilih kelas: klik `<` `>` dan **SPAWN** dengan tetikus.
 8. **T** = chat. Taip, **ENTER** = hantar, **ESC** = batal, anak panah atas = ayat lepas, **PAGE UP / DOWN** = baris lama, **CTRL + V** = tampal.
 9. **TAB** = senarai pemain. Tahan W semasa ia terbuka: kau masih berjalan. Roda tetikus menatal. Klik dua kali pada nama. TAB atau ESC = tutup. Klik kotak carian, taip nama.
-10. Taip `/s10`: enam jenis dialog satu per satu. **ENTER** = butang kiri, **ESC** = butang kanan, anak panah atau klik = pilih baris.
+10. Taip `/s10`: enam jenis dialog satu per satu. **ENTER** = butang kiri, **ESC** = butang kanan, anak panah atau klik = tanda baris, **klik dua kali** = butang kiri.
 11. **ESC** tanpa apa-apa terbuka = menu jeda GTA, ESC lagi = balik.
 12. ALT + TAB keluar masuk. Tutup: **ALT + F4**.
 
@@ -59,7 +120,7 @@ Server ujian satu klik; skrip `mc_keys.pwn` dah dimuat di situ.
 - Jalan licin (nombor FPS dalam `data\log.txt`, baris `status:`).
 - Bila chat atau dialog terbuka, huruf yang ditaip tak menggerakkan pemain. Bila ditutup, W A S D terus hidup.
 
-## Uji kekunci (P2), dibuat sekali dalam ujian akhir P7
+## Kekunci kawalan (P2)
 Perlu server ujian satu klik (`tools/test_server`). Skrip PAWN: `source/samp/test/mc_keys.pwn`, dah dimuat dalam server tu.
 1. Taip `/keys`. Tekan apa-apa kekunci, tahan, lepas: chat tulis nama kekunci SA-MP, kekunci PC, dan berapa lama kau tahan. Masa tu mesti sama dengan tangan kau.
 2. `/keys field` = padang terbang, tangan kosong. Cuba W A S D, SPACE lari, SHIFT lompat, ALT jalan perlahan, C tunduk, klik tengah toleh belakang.
@@ -69,10 +130,3 @@ Perlu server ujian satu klik (`tools/test_server`). Skrip PAWN: `source/samp/tes
    (2 = asap), `520` Hydra (2 = roda, numpad 8 / 2 = muncung).
 6. Gamepad kalau ada: cucuk, tekan apa-apa butang. Anak panah kanan = Y, kiri = N, bawah = H, atas = G, R3 = 2.
 7. Tekan SHIFT lima kali laju-laju: Windows tak patut keluarkan tetingkap "Sticky Keys".
-
-## Kalau ada masalah, hantar
-Dari folder `MALAYCITY\data`: `log.txt`, dan `crash.txt` kalau ada. Tulis apa kau buat sebelum tu, dan jenis PC (GPU). Game tersekat? Tunggu 20 saat dulu sebelum
-tutup: log akan tulis tempat dia tersekat (`*** FROZEN`).
-
-## Yang dah diuji tanpa PC dia
-Windows 11 di mesin GitHub (tiada GPU, dilukis CPU): `tools/pc/drive.py`, workflow "PC screens". Wine di Linux. Butiran `platform/pc/README.md`.

@@ -141,6 +141,7 @@ void CaptureEngine::recordKeyTransitionLog(std::uint8_t vk,
                                            bool pressed,
                                            const char* reason,
                                            std::chrono::steady_clock::time_point now) {
+    std::lock_guard keyLog(keyLogMutex_);
     while (!keyTransitionTimes_.empty() &&
            (now - keyTransitionTimes_.front()) >= std::chrono::seconds(1)) {
         keyTransitionTimes_.pop_front();
@@ -187,6 +188,7 @@ void CaptureEngine::recordKeyTransitionLog(std::uint8_t vk,
 }
 
 void CaptureEngine::flushKeyTransitionBurst(std::chrono::steady_clock::time_point now, bool force) {
+    std::lock_guard keyLog(keyLogMutex_);
     if (!keyBurstCoalescing_) {
         return;
     }
@@ -528,11 +530,14 @@ void CaptureEngine::shutdown() noexcept {
     openFailureErrLogged_ = false;
     pendingRefresh_.store(false, std::memory_order_release);
     sequenceCounter_ = 0;
-    keyTransitionTimes_.clear();
-    keyBurstCoalescing_ = false;
-    coalescedKeyTransitions_ = 0;
-    coalescedKeySummary_.clear();
-    lastKeyBurstLog_ = {};
+    {
+        std::lock_guard keyLog(keyLogMutex_);
+        keyTransitionTimes_.clear();
+        keyBurstCoalescing_ = false;
+        coalescedKeyTransitions_ = 0;
+        coalescedKeySummary_.clear();
+        lastKeyBurstLog_ = {};
+    }
     appliedMonitorBitrate_ = protocol::kDefaultBitrate;
     micMonitorDesired_.store(false, std::memory_order_release);
     micMonitorActive_ = false;

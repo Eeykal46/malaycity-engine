@@ -295,6 +295,7 @@ private:
                                 std::chrono::steady_clock::time_point now);
     void flushKeyTransitionBurst(std::chrono::steady_clock::time_point now, bool force);
 
+    std::recursive_mutex keyLogMutex_{}; // MALAYCITY: the game thread clears keys while the audio thread logs one
     std::deque<std::chrono::steady_clock::time_point> keyTransitionTimes_{};
     bool        keyBurstCoalescing_{false};
     std::size_t coalescedKeyTransitions_{0};

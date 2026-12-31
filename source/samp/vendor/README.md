@@ -70,7 +70,8 @@
 - Asal (commit penuh dalam `UPSTREAM.txt` setiap folder): [SampVoice Plus](https://github.com/Walter-Correa/SampVoice-Plus) 1.8.1 `43f35c8` (teras client
   `client/core` + SDK mudah alih `client/mobile` + `common`; MPL-2.0 tanpa "Incompatible With Secondary Licenses", jadi boleh dengan GPL-3),
   [opus](https://github.com/xiph/opus) 1.5.2 (BSD), [rnnoise](https://github.com/xiph/rnnoise) `6cbfd53` (BSD, commit yang SampVoice Plus guna).
-- Disalin oleh skrip, kod **tak diubah**: `tools/vendor/update_voice.sh <folder kerja kosong>`. Opus: kod C sahaja (tiada DNN, tiada assembler), pengekod
+- Disalin oleh skrip: `tools/vendor/update_voice.sh <folder kerja kosong>`. Kod **tak diubah**, kecuali satu kunci (mutex) yang tertinggal dalam SampVoice Plus:
+  `tools/vendor/voice_key_log.patch` (1 Jan 2027, dijumpai ujian paket rawak "double free": server membuang kekunci bercakap tepat semasa pemain menekannya). Opus: kod C sahaja (tiada DNN, tiada assembler), pengekod
   + penyahkod satu aliran. Versi baru = tukar commit dalam skrip, jalankan, kemudian CI "SA-MP test" (kumpulan M4 voice) + build Android + iOS.
 - Fail kita: `sampvoice/compat/bass.h` (jenis + nombor yang kod SampVoice sebut; bukan fail BASS), `sampvoice/compat/rnnoise_restart.c` (SampVoice Plus
   bocor 0.7 KB setiap kali pembuang bising dimulakan semula; dibaiki dari luar, dijumpai oleh `tools/voice_check/voice_packets.cpp`) dan `opus/config.h`. Fungsi bunyi ditulis dalam
