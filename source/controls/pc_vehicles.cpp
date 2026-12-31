@@ -88,7 +88,8 @@ void mc_pc_siren(CVehicle *vehicle)
     }
     else if (Held)
     {
-        if (Held == vehicle && now - Pressed < SirenTapMs)
+        // PC perlahan: satu frame 100 ms menjadikan ketukan 120 ms nampak lebih 200 ms
+        if (Held == vehicle && now - Pressed < SirenTapMs + (uint32)(CTimer::GetTimeStep() * 20.0f))
             vehicle->m_nVehicleFlags.bSirenOrAlarm = !vehicle->m_nVehicleFlags.bSirenOrAlarm;
         Held = NULL;
     }
