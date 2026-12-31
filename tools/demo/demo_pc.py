@@ -4,7 +4,8 @@
     python3 tools/demo/demo_pc.py <folder gambar game 1920x1080> <folder keluar>
 
 Gambar game datang dari workflow "PC screens" bahagian scenes (nama.jpg = dengan HUD, nama_clean.jpg = tanpa). Tak masuk repo.
-Keluar: PC_1..4.jpg (susun atur dalam game: masa main + senarai pemain) dan PC_launcher.jpg (launcher sebenar mod PC + tab tetapan baru).
+Keluar: PC_1..4.jpg (susun atur dalam game: masa main + senarai pemain), PC_1_radar.jpg (pilihan 1 dengan radar di dua kedudukan asal) dan
+PC_launcher.jpg (launcher sebenar mod PC + tab tetapan baru).
 """
 import asyncio
 import pathlib
@@ -133,19 +134,23 @@ async def main():
         browser = await (p.chromium.launch(executable_path=path) if path else p.chromium.launch())
         page = await browser.new_page(viewport={"width": 1920, "height": 1080})
         page.on("pageerror", lambda e: print("PAGE ERROR", e))
+
+        async def shot(v, state, at=""):
+            name = SCENE[state]
+            query = urllib.parse.urlencode({"v": v, "s": state, "at": at, "bg": (SCENES / f"{name}_clean.jpg").as_uri(), "hud": (SCENES / f"{name}.jpg").as_uri(),
+                                            "radar": (temp / f"radar_{name}.png").as_uri()})
+            await page.goto((HERE / "demo_pc.html").as_uri() + "?" + query)
+            await page.evaluate("document.fonts.ready")
+            await page.wait_for_timeout(400)
+            file = temp / f"{v}_{state}_{at}.png"
+            await page.screenshot(path=str(file))
+            return Image.open(file)
+
         for v, (title, line) in NAMES.items():
-            pictures = []
-            for state, text in (("play", "MASA MAIN (tekan T untuk menaip)"), ("tab", "TEKAN TAB")):
-                name = SCENE[state]
-                query = urllib.parse.urlencode({"v": v, "s": state, "bg": (SCENES / f"{name}_clean.jpg").as_uri(), "hud": (SCENES / f"{name}.jpg").as_uri(),
-                                                "radar": (temp / f"radar_{name}.png").as_uri()})
-                await page.goto((HERE / "demo_pc.html").as_uri() + "?" + query)
-                await page.evaluate("document.fonts.ready")
-                await page.wait_for_timeout(400)
-                file = temp / f"{v}_{state}.png"
-                await page.screenshot(path=str(file))
-                pictures.append((text, Image.open(file)))
-            board(f"{v}  {title}", line, pictures, OUT / f"PC_{v}.jpg")
+            board(f"{v}  {title}", line, [("MASA MAIN (tekan T untuk menaip)", await shot(v, "play")), ("TEKAN TAB", await shot(v, "tab"))], OUT / f"PC_{v}.jpg")
+        board("1  KLASIK: RADAR", "Susun atur 1, radar di dua kedudukan asal.",
+              [("A   MACAM ANDROID: radar atas kiri, chat di sebelahnya", await shot(1, "play", "top")),
+               ("B   MACAM SA-MP PC: radar bawah kiri, chat atas kiri", await shot(1, "play", "bottom"))], OUT / "PC_1_radar.jpg")
         await page.close()
         await launcher(browser, temp)
         await browser.close()

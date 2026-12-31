@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- tools/demo/demo_pc.html: demo susun atur UI dalam game di PC (fasa P3), 1920 x 1080. Bukan UI sebenar: gambar untuk user pilih.
-     ?v=1..4 = pilihan, ?s=play | tab. Gaya (sudut potong, merah, Tektur, Share Tech Mono) sama dengan source/ui/mcui. Latar = gambar sebenar dari
+     ?v=1..4 = pilihan, ?s=play | tab, ?at=top | bottom = kedudukan radar asal Android / SA-MP PC (pilihan 1 sahaja). Gaya (sudut potong, merah, Tektur, Share Tech Mono) sama dengan source/ui/mcui. Latar = gambar sebenar dari
      client PC (tools/pc/drive.py, bahagian scenes), HUD dan radar GTA dipotong dari gambar yang sama. Dibuka oleh demo_pc.py. -->
 <html lang="en">
 <meta charset="utf-8">
@@ -91,7 +91,10 @@ const kills = (cls, css) => add(`<div class="kills ${cls}">
 const island = (text) => add(`<div id="isl" class="cut"><div class="dot"></div>${text}</div>`);
 // HUD GTA (senjata, duit, nyawa) dan radar: dipotong dari gambar sebenar
 add('<div class="hudbit"></div>', `right:0;top:0;width:430px;height:300px;background-image:url(${HUD});background-position:-1490px 0`);
-const radar = () => add('<div class="hudbit"></div>', `left:34px;top:786px;width:248px;height:265px;background-size:100%;background-image:url(${Q.get('radar')})`);
+// Potongan radar 292 x 312, pusat bulatan (148, 169), jejari luar 134.5 px pada 1080
+const AT = {'': 'left:34px;top:786px;width:248px;height:265px', top: 'left:0;top:0;width:292px;height:312px',
+  bottom: 'left:150px;top:794px;width:219px;height:234px'}[Q.get('at') || ''];   // GTA PC: pusat (87, 382) dalam 640 x 448, tinggi bingkai 84
+const radar = () => add('<div class="hudbit"></div>', `${AT};background-size:100%;background-image:url(${Q.get('radar')})`);
 
 const FIRST = 'Haikal Farid Nurul Amir Danish Aiman Syafiq Irfan Hakim Zul Adam Faiz Iman Rayyan Qistina Alya Mira Sofea Izzat Azlan Hafiz Luqman Naim Khai Wan'.split(' ');
 const LAST = 'Zulkifli Aiman Izzah Hakimi Rahman Ismail Roslan Kamal'.split(' ');
@@ -106,7 +109,8 @@ const veil = () => { const v = add('<div id="veil"></div>'); return v; };
 
 if (V === 1) {        // KLASIK SA-MP
   radar();
-  if (!TAB) { chat(10, 'left:42px;top:30px;height:230px'); type('left:36px;top:272px;width:760px'); kills('right', 'right:40px;top:330px'); island('Connected · MALAY CITY RP'); }
+  const up = Q.get('at') === 'top';   // radar atas kiri: chat di sebelahnya, bawah notis
+  if (!TAB) { chat(10, up ? 'left:318px;top:72px;height:230px' : 'left:42px;top:30px;height:230px'); type(up ? 'left:312px;top:314px;width:760px' : 'left:36px;top:272px;width:760px'); kills('right', 'right:40px;top:330px'); island('Connected · MALAY CITY RP'); }
   else {
     veil();
     const P = people(20), g = '70px 1fr 120px 120px';

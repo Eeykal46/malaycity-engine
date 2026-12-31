@@ -1,6 +1,6 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 09:05)
+## BACA DULU: sambung dari akaun / chat lain (31 Dis 2026 09:25)
 
 **PC (F6): P1 + P2 SIAP.** P1 (30 Dis malam) = `malaycity.exe` buka GTA di Windows 11 sebenar dari source yang sama. **P2 (31 Dis) = kawalan macam GTA PC**: papan kekunci, tetikus,
 kenderaan, kapal terbang, gamepad; server nampak setiap kekunci selagi ditahan; tiada butang sentuh. Diuji di Windows sebenar (mesin GitHub) dengan data penuh: 0 gagal.
@@ -10,11 +10,11 @@ tawar ujian atau pautan PC di tengah jalan. Setiap fasa dibuktikan di Windows se
 **P3 (launcher + semua UI dalam game di PC, WebView2) sedang jalan (user 31 Dis 08:06 "sambung"):**
 1. **Bukti SIAP.** Halaman lut dilukis dalam gambar game sendiri di Windows sebenar (2022 dan 2025, run "PC UI layer" 52871725726, 0 gagal). Modul sebenar dah ditulis: `platform/pc/webview/`; hasil dan
    nombor: `docs/KAJIAN_PC.md` bahagian 3. Belum disambung ke `malaycity.exe`.
-2. **Gambar demo DIHANTAR, tunggu dia pilih** (`tools/demo/demo_pc.py`; `PC_1..4.jpg` + `PC_launcher.jpg`): susun atur dalam game **1 KLASIK SA-MP** (chat atas kiri, TAB kotak tengah), **2 CHAT BAWAH**
-   (chat sebelah radar, TAB panel kanan), **3 PAPAN PENUH** (chat dalam kotak, TAB 100 pemain sekali), **4 BERSIH** (chat kecil pudar sendiri, taip bawah tengah, TAB turun dari atas). Boleh campur
-   ("chat 1, TAB 3"). Launcher PC = rupa yang dia dah pilih dulu (mod `?pc=1` dalam `source/ui/launcher`), tambah tab **GRAPHICS** dan **CONTROLS**: kena dia kata ok (tab / butang baru).
-   **Jangan tulis kod UI sebelum dia pilih.**
-3. Lepas dia pilih, ikut susunan: sambung `webview/` ke `malaycity.exe` (`mc_pc_ui.cpp`: `mc_ui_send` → `WebLayer::send`, `receive` → `mc_ui_receive`; `McPresent`: `WebPicture::draw` sebelum
+2. **DIA DAH PILIH (31 Dis 09:15, hantar balik dua gambar: "aku nak yang ni"): susun atur 1 KLASIK SA-MP** (chat atas kiri, kotak taip di bawahnya, TAB kotak tengah) **dan launcher PC dengan tab
+   GRAPHICS + CONTROLS** (`tools/demo/demo_pc.py`: `PC_1.jpg`, `PC_launcher.jpg`). **Belum jawab: kedudukan radar.** Kata dia: "cuba buat demo kalau macam radar duk bawah buat macam android boleh ka?",
+   09:19 "maksud aku radar tu kedudukan dia ori". Demo `PC_1_radar.jpg` dihantar 09:22: **A** = atas kiri macam Android (chat di sebelahnya), **B** = bawah kiri tepat macam GTA PC (cadangan aku: TextDraw
+   server dibuat untuk radar bawah kiri). Rupa radar 3D condong app Android lama (`MALAYCITY_FULL`, `mc_game.cpp` R3) = benda lain, bukan yang dia minta.
+3. Kod, ikut susunan (tak bergantung pada radar): sambung `webview/` ke `malaycity.exe` (`mc_pc_ui.cpp`: `mc_ui_send` → `WebLayer::send`, `receive` → `mc_ui_receive`; `McPresent`: `WebPicture::draw` sebelum
    swap; `os_mouse.inl`: `takes()` dulu, baru game; loading: `on_top(true)` selagi GTA memuat); launcher dalam tetingkap WebView2 (jambatan `MCNative` + `Downloader` + `IniFile`); susun atur PC dalam mcui
    (kelas `body.pc`); `samp=1` asal; `package.py` salin `WebView2Loader.dll` + lesen. Bukti: "PC screens".
 Lepas tu P4 sampai P7. Atau "mula C1" (CEF) kalau dia sebut.

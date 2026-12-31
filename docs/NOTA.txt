@@ -3218,3 +3218,12 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - mc_keys.pwn: /keys go x y z arah, sky cuaca jam, here model, hud 0|1. drive.py bahagian scenes (gambar besar dipecah: PICTURE_PART nama n/jumlah).
 - Demo: dalam client lama dia dah pilih rupa launcher (V2 + tema cyber) dan gaya UI dalam game (A "Glitch Kromatik"), jadi demo P3 hanya bertanya SUSUN ATUR PC dan dua tab baru, bukan gaya baru.
 - Muat turun dari hosting pagi ni: 1.8 GB (dua run scenes, 878 MB setiap satu).
+
+=== 31 Dis 2026 09:25 MYT | Eeykal46 (sambung) | P3: DIA PILIH SUSUN ATUR 1 + LAUNCHER (GRAPHICS, CONTROLS); DEMO KEDUDUKAN RADAR ===
+- User 09:15 (hantar balik PC_launcher.jpg + PC_1.jpg, tepat): "aku nak yang ni , tapi cuba buat demo kalau macam radar duk bawah buat macam android boleh ka?"
+  09:19: "maksud aku radar tu kedudukan dia ori".
+- Demo baru: tools/demo/demo_pc.py -> PC_1_radar.jpg (A atas kiri macam Android = gambar game sebenar tanpa ubah, chat 318 px dari kiri; B bawah kiri = kedudukan asal GTA PC: segi 94 x 76 di
+  (40, 344) dalam 640 x 448, jadi pusat (261, 921) dan bingkai luar 202 px pada 1920 x 1080). Tunggu A / B.
+- Radar app Android lama (3D condong, R3: condong 58 darjah, L 2.2, K0 0.40, pemain 66% tinggi) ada dalam MALAYCITY_FULL mobile/.../malaycity/mc_game.cpp baris 1147-1390 + 1766-2030; contoh rupa =
+  dua gambar skrin telefon dia 18 Nov. Bukan yang diminta kali ni (dia cakap kedudukan), simpan untuk "gaya radar" (M5).
+- Kod P3 mula: sambung lapisan UI ke malaycity.exe, launcher PC.
