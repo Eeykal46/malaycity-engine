@@ -66,6 +66,18 @@ bool SirenCreating;  // masa kenderaan addsiren dibina: audio GTA (CAEVehicleAud
 
 unsigned ScriptEventLogs;
 int DriverLogged = -1;  // keputusan 09D3 terakhir yang dilog (log bila berubah sahaja)
+bool ShopScriptTells;   // skrip bengkel menghantar 09C6 sendiri (script.img SA-MP PC): arahan GTA tak dikira kali kedua
+
+// SCRIPT_NAME 'CARMOD' dalam skrip telefon dan skrip SA-MP PC (GTA simpan huruf kecil)
+bool shop_script(const void *script)
+{
+    return !strncasecmp(((const CRunningScript *)script)->ScriptName, "carmod", 6);
+}
+
+bool local_driver(CPlayerPed *p)
+{
+    return p && p->m_nPedFlags.bInVehicle && p->m_pMyVehicle && p->m_pMyVehicle->pDriver == p;
+}
 
 bool is_car(const CVehicle *v)
 {
@@ -92,6 +104,19 @@ bool component_model(uint16_t component)
 CPlayerPed *local_ped()
 {
     return FindPlayerPed(-1);
+}
+
+// SA-MP: hanya pemandu boleh masuk bengkel mod (GTA: sesiapa dalam kereta)
+bool driver_checked(const void *script)
+{
+    const bool driver = local_driver(local_ped());
+    if (DriverLogged != (driver ? 1 : 0))
+    {
+        DriverLogged = driver ? 1 : 0;
+        mc_samp_log("mod shop check (%.8s): %s", ((const CRunningScript *)script)->ScriptName,
+                    driver ? "we are the driver, the mod shop can start" : "we are not the driver, no mod shop");
+    }
+    return driver;
 }
 }  // namespace
 
@@ -182,7 +207,7 @@ void siren_remove(const CVehicle *v)
 }  // namespace game
 }  // namespace mcsamp
 
-// ---------------------------------------------------------------- pintu (source/doors README #33-#36)
+// ---------------------------------------------------------------- pintu (source/doors README #33-#36, #199-#203)
 
 // #33 CRunningScript::ProcessCommands2500To2599, opcode 09C6 (GTA: SET_ALL_CARS_IN_AREA_VISIBLE, kosong tanpa
 // parameter). Skrip SA-MP (SAMP/main.scm + script.img: carmod1, kasino, payung terjun) guna 09C6 dengan 4 parameter:
@@ -202,6 +227,7 @@ extern "C" void mc_samp_script_event(void *script)
         CVehicle *v = CPools::GetVehiclePool().GetAt(handle);
         if (v)
             id = mcsamp::game::vehicle_id_of(v);
+        ShopScriptTells = true;
     }
     if (id != NoVehicle)
     {
@@ -223,15 +249,40 @@ extern "C" void mc_samp_script_not_driver(void *script)
 {
     if (!script || !mc_samp_active())
         return;
+    ((CRunningScript *)script)->UpdateCompareFlag(!driver_checked(script));
+}
+
+// #199-#203 bengkel mod dengan skrip telefon (mc_doors.h MC_SHOP_*). SA-MP menyisip 09C6 betul-betul sebelum SET_AREA_VISIBLE,
+// selepas GIVE_VEHICLE_PAINTJOB dan BUY_ITEM, dan warna akhir selepas pemain memandu semula: tempat yang sama di sini.
+extern "C" int mc_samp_mod_shop(void *script, int what, int value)
+{
+    if (!mc_samp_active() || !script || ShopScriptTells || !shop_script(script))
+        return 1;
+    if (what == MC_SHOP_DRIVER)
+        return driver_checked(script);
     CPlayerPed *p = local_ped();
-    const bool driver = p && p->m_nPedFlags.bInVehicle && p->m_pMyVehicle && p->m_pMyVehicle->pDriver == p;
-    ((CRunningScript *)script)->UpdateCompareFlag(!driver);
-    if (DriverLogged != (driver ? 1 : 0))
+    const uint16_t id = local_driver(p) ? mcsamp::game::vehicle_id_of(p->m_pMyVehicle) : NoVehicle;
+    if (id == NoVehicle)
+        return 1;
+    uint8_t c1, c2;
+    switch (what)
     {
-        DriverLogged = driver ? 1 : 0;
-        mc_samp_log("mod shop check (script 09D3, %.8s): %s", ((CRunningScript *)script)->ScriptName,
-                    driver ? "we are the driver, the mod shop can start" : "we are not the driver, no mod shop");
+    case MC_SHOP_INSIDE:
+        mcsamp::vehicle_mods_script_event(4, id, value ? 1 : 0, (uint32_t)value);
+        break;
+    case MC_SHOP_PAINTJOB:
+        mcsamp::vehicle_mods_script_event(1, id, (uint32_t)value, 0);
+        break;
+    case MC_SHOP_BOUGHT:
+        if (component_model((uint16_t)value))  // warna dan paintjob dibeli dengan nombor sendiri
+            mcsamp::vehicle_mods_script_event(2, id, (uint32_t)value, 0);
+        break;
+    case MC_SHOP_CONTROL:
+        if (value && mcsamp::game::vehicle_get_colours(id, c1, c2))
+            mcsamp::vehicle_mods_script_event(3, id, c1, c2);
+        break;
     }
+    return 1;
 }
 
 // #35 SetEditableMaterialsCB (VehicleModelInfo.cpp), sebelum warna jadual ditulis ke bahan badan: warna 128-255 dari

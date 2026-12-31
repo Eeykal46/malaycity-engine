@@ -208,6 +208,18 @@ void mc_samp_script_event(void *script);
 // S8a opcode 09D3 (GTA kosong): keputusan syarat = pemain sendiri BUKAN pemandu (carmod1: hanya pemandu mula bengkel).
 void mc_samp_script_not_driver(void *script);
 
+// S8a bengkel mod dengan skrip telefon: SAMP/script.img di hosting ialah skrip GTA telefon (tiada 09C6 / 09D3), jadi arahan GTA
+// yang carmod1 buat di tempat SA-MP menyisip 09C6 memberitahu perkara yang sama. Skrip lain, SA-MP OFF: tiada kesan, pulangkan 1.
+enum
+{
+    MC_SHOP_DRIVER,    // IS_CHAR_IN_ANY_CAR: 0 = pemain bukan pemandu, bengkel tak bermula
+    MC_SHOP_INSIDE,    // SET_AREA_VISIBLE: 1 Transfender, 2 Loco Low Co, 3 Wheel Arch Angels, 0 keluar
+    MC_SHOP_PAINTJOB,  // GIVE_VEHICLE_PAINTJOB
+    MC_SHOP_BOUGHT,    // BUY_ITEM
+    MC_SHOP_CONTROL,   // SET_PLAYER_CONTROL: 1 = pemain memandu semula, warna akhir kereta dihantar
+};
+int mc_samp_mod_shop(void *script, int what, int value);
+
 // S8a SetEditableMaterialsCB: warna kenderaan 128-255 (palet SA-MP) ditulis ke rgba (RwRGBA); 1 = sudah ditulis.
 int mc_samp_vehicle_colour(int index, void *rgba);
 

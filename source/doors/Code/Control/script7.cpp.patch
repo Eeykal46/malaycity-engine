@@ -1,0 +1,10 @@
+--- a/src/Code/Control/script7.cpp
++++ b/src/Code/Control/script7.cpp
+@@ -225,6 +225,7 @@
+         return 0;
+     case 1211:  // COMMAND_SET_AREA_VISIBLE
+         CollectParameters(1);
++        mc_samp_mod_shop(this, MC_SHOP_INSIDE, ScriptParams[0]);
+         CGame::currArea = (eVisibleArea)ScriptParams[0];
+         CStreaming::RemoveBuildingsNotInArea(ScriptParams[0]);
+         return 0;

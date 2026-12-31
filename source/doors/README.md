@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote source/doors -include source/doors/mc_doors.h
 ```
 
-## Senarai pintu (185 pintu + 121 baris kawalan PC, 99 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026, skrin muat 27 Dis 2026, kawalan PC + kilat kereta + PC 64-bit 31 Dis 2026)
+## Senarai pintu (203 pintu + 121 baris kawalan PC, 108 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026, skrin muat 27 Dis 2026, kawalan PC + kilat kereta + PC 64-bit 31 Dis 2026, bengkel mod dengan skrip telefon 1 Jan 2027)
 
 Asas SA-MP:
 
@@ -115,6 +115,19 @@ terus keluar, GTA asal tak berubah.
 | 34 | `Code/Control/script13.cpp` | sama, `case COMMAND_IS_AMBIENT_CRIME_ENABLED` (09D3) | `mc_samp_script_not_driver(this);` | SA-MP `PlayerDriverCustomOpcode` (R5 `GamePlayerDriverOpcode`): keputusan syarat BENAR bila pemain sendiri bukan pemandu. carmod1 "if not 09D3" = hanya pemandu mula bengkel. GTA asal kosong (keputusan syarat sebelum kekal = penumpang pun boleh). |
 | 35 | `Code/ModelInfo/VehicleModelInfo.cpp` | `SetEditableMaterialsCB`, sebelum warna jadual ditulis ke bahan badan | `if (mc_samp_vehicle_colour(index, RpMaterialGetColor(pMat))) return pMat;` | Warna kenderaan 128-255 (palet tambahan SA-MP): jadual GTA `ms_vehicleColourTable[128]` sahaja, indeks 128+ baca memori lain = warna berubah ikut kenderaan lain (client lama 23 Okt). Pintu tulis warna palet SA-MP. SA-MP PC ganti jadual (256 warna); client lama tukar penunjuk GOT jadual. |
 | 36 | `Code/Vehicles/Vehicle.cpp` | `CVehicle::UsesSiren`, baris pertama | `if (mc_samp_vehicle_siren(this)) return true;` | `addsiren` (`CreateVehicle` / `AddStaticVehicleEx`): kenderaan server dengan siren = siren macam kenderaan polis (bunyi audio + butang hon hidup / matikan, sync siren). Juga benar semasa kenderaan addsiren dibina (audio GTA baca `UsesSiren` dalam constructor). R5 hook `UsesSiren` sama; client lama juga. |
+
+Bengkel mod dengan skrip telefon (1 Jan 2027, dijumpai dalam game penuh di Windows; semua platform; `game_mobile/vehicle_mods_gta.cpp`).
+`SAMP/script.img` di hosting berisi skrip GTA **telefon** (tiada 09C6 / 09D3), jadi pintu #33 dan #34 tak pernah dipanggil: penumpang boleh
+membuka bengkel dan server tak tahu apa-apa. Lima arahan ni berada tepat di tempat SA-MP PC menyisip 09C6. Hanya skrip `carmod`; kalau skrip
+tu menghantar 09C6 sendiri (script.img SA-MP PC), lima pintu ni diam.
+
+| # | Fail GTA (patch) | Arahan skrip | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 199 | `Code/Control/script.cpp` | `IS_CHAR_IN_ANY_CAR` (00DF) | `LatestCmpFlagResult &= mc_samp_mod_shop(this, MC_SHOP_DRIVER, 0);` | Hanya pemandu mula bengkel (SA-MP: `if not 09D3`) |
+| 200 | `Code/Control/script7.cpp` | `SET_AREA_VISIBLE` (04BB) | `mc_samp_mod_shop(this, MC_SHOP_INSIDE, ScriptParams[0]);` | Masuk bengkel 1 / 2 / 3, keluar 0: `OnEnterExitModShop` |
+| 201 | `Code/Control/script9.cpp` | `GIVE_VEHICLE_PAINTJOB` (06ED) | `mc_samp_mod_shop(this, MC_SHOP_PAINTJOB, ScriptParams[1]);` | `OnVehiclePaintjob` |
+| 202 | `Code/Control/script10.cpp` | `BUY_ITEM` (0790) | `mc_samp_mod_shop(this, MC_SHOP_BOUGHT, ItemID);` | Komponen 1000-1193 dibeli: `OnVehicleMod` |
+| 203 | `Code/Control/script2.cpp` | `SET_PLAYER_CONTROL` (01B4) | `mc_samp_mod_shop(this, MC_SHOP_CONTROL, ScriptParams[1]);` | Pemain memandu semula: warna akhir, `OnVehicleRespray` |
 
 S9b peluru + rosak (17 Dis 2026; `source/samp/game_mobile/combat_gta.cpp`). SA-MP OFF: setiap fungsi terus keluar, GTA
 asal tak berubah. SA-MP PC dan client lama hook `CWeapon::FireInstantHit` + `CWeapon::ProcessLineOfSight` (peluru, main

@@ -84,6 +84,8 @@ Skrip build, semak data, salin upstream.
   gagal setiap kali (pintu #173 dijumpai macam ni).
   `keyboard_check.cpp` (27 Dis 2026): papan kekunci Bluetooth, iPad dengan papan kekunci dan emulator Android di PC, atas `os_input.inl` kita yang
   sebenar: kamera tak berpusing sendiri, satu jari pulangkan butang sentuh, huruf dalam chat tak menggerakkan pemain, tiada kekunci tersangkut.
+  `modshop_check.cpp` (1 Jan 2027): apa yang server diberitahu tentang bengkel mod. Dengan `MC_SCRIPTS=<scriptv1.img telefon>` (tempatan) skrip `carmod1`
+  telefon yang sebenar dijalankan dari pintu Transfender sampai keluar; `MC_TRACE=1` = setiap arahan skrip dengan nombor tempatnya.
   `parachute_check.cpp`: skrip payung terjun telefon yang sebenar dari jatuh sampai mendarat. Perlu data game, jadi tempatan sahaja (tanpa fail tu: "skipped"):
   `MC_SCRIPTS=<scriptv1.img> tools/gta_harness/run.sh /tmp/gtah parachute_check`.
   `ghost_check.cpp` (26 Dis 2026): siapa boleh ditembusi dan siapa boleh ditembak. Pemain hantu (ghost mode open.mp), `DisableRemoteVehicleCollisions`, dan

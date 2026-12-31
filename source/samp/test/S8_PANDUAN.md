@@ -19,11 +19,11 @@ S8 dibuat separuh-separuh. **S8a (batch ni, 15 Dis 2026)**: mod kenderaan (ikut 
   polis, butang hon hidup / matikan siren).
 - **Warna server dikekalkan** setiap frame (macam R5): Pay 'n' Spray / skrip GTA tak boleh ubah warna kenderaan yang
   ada warna server, kecuali semasa kau dalam bengkel mod.
-- **Bengkel mod** (Transfender, Loco Low Co, Wheel Arch Angels): skrip SA-MP `carmod1` (dalam `SAMP/script.img`) guna
-  opcode 09C6 = telefon hantar RPC 96 ke server: masuk / keluar (`OnEnterExitModShop`), komponen (`OnVehicleMod`),
-  paintjob (`OnVehiclePaintjob`), warna bila keluar (`OnVehicleRespray`). Skrip server boleh tolak komponen (return 0
-  dalam `OnVehicleMod`). Opcode 09D3 = **hanya pemandu mula bengkel** (penumpang tak boleh, dulu boleh). Dulu kedua-dua
-  opcode kosong dalam GTA: parameter 09C6 dibaca sebagai opcode = skrip bengkel / kasino / payung terjun boleh rosak.
+- **Bengkel mod** (Transfender, Loco Low Co, Wheel Arch Angels): client hantar RPC 96 ke server: masuk / keluar
+  (`OnEnterExitModShop`), komponen (`OnVehicleMod`), paintjob (`OnVehiclePaintjob`), warna bila keluar
+  (`OnVehicleRespray`). Skrip server boleh tolak komponen (return 0 dalam `OnVehicleMod`). **Hanya pemandu mula
+  bengkel.** Jalan dengan skrip `carmod1` SA-MP PC (opcode 09C6 + 09D3) dan skrip telefon (arahan GTA biasa, 1 Jan 2027;
+  yang ni yang ada dalam `SAMP/script.img` di hosting).
 - **Pemain lain bawa kau masuk bengkel**: kau penumpang kereta dia = kau ikut interior bengkel tanpa kawalan, keluar =
   interior 0 + kawalan semula (macam R5).
 
@@ -96,8 +96,8 @@ Lepas tu baru `/q` (langkah 7).
 - Langkah 3: `RemoveVehicleComponent: vehicle N component 1087 removed`.
 - Langkah 5: `StreamInVehicle id N mods: 2 components, paintjob 1, body colors 135/240, siren 1` +
   `component 1010 added (StreamIn)`, `component 1079 added (StreamIn)`.
-- Langkah 7: `mod shop check (script 09D3, carmod1): we are not the driver, no mod shop`.
-- Langkah 8: `mod shop check (script 09D3, carmod1): we are the driver, the mod shop can start`, `mod shop event:
+- Langkah 7: `mod shop check (carmod): we are not the driver, no mod shop`.
+- Langkah 8: `mod shop check (carmod): we are the driver, the mod shop can start`, `mod shop event:
   vehicle N enters Loco Low Co (interior 2), RPC 96 sent`, `mod shop event: vehicle N component C, RPC 96 sent`,
   `mod shop event: vehicle N paintjob P, RPC 96 sent`, `mod shop event: vehicle N colors A/B, RPC 96 sent`,
   `mod shop event: vehicle N leaves the mod shop, RPC 96 sent`. Server hantar balik ke semua: `component C added
@@ -116,13 +116,10 @@ Lepas tu baru `/q` (langkah 7).
   addsiren). Hantar rakaman (bunyi).
 - Langkah 7 Savanna jatuh tembus tanah / tenggelam / terapung lama di Loco Low Co (pindah jauh ~400 m, kolisi kawasan
   tu dimuat GTA sendiri): hantar rakaman + log (baris `SetVehiclePos`).
-- Langkah 7 bengkel terbuka walau kau penumpang: cari `mod shop check (script 09D3` dalam log. **Tiada langsung** =
-  `SAMP/script.img` bukan skrip SA-MP: semak saiz fail tu (Files > On My iPhone > MALAYCITY > SAMP > `script.img`):
-  ~190 KB = SA-MP, ~550 KB = skrip GTA asal. Beritahu saiz.
+- Langkah 7 bengkel terbuka walau kau penumpang: cari `mod shop check (carmod)` dalam log. Hantar rakaman + log.
 - Langkah 8 bengkel tak buka: pastikan kereta betul-betul berhenti di pintu Loco Low Co (cuba undur sikit lalu masuk
   perlahan). Cari `we are the driver` dalam log. Hantar rakaman + log.
-- Langkah 8 bengkel buka tapi konsol tiada `OnEnterExitModShop`: cari `mod shop event:` dalam log. Tiada = skrip bengkel
-  tiada 09C6 (semak saiz `SAMP/script.img` macam atas). Ada tapi konsol tiada = hantar log + konsol.
+- Langkah 8 bengkel buka tapi konsol tiada `OnEnterExitModShop`: cari `mod shop event:` dalam log. Hantar log + konsol.
 - Crash bila masuk / keluar bengkel atau bila beli barang: hantar log (baris terakhir) + rakaman.
 - Barang yang dibeli hilang lepas keluar bengkel: hantar rakaman + log (`RemoveVehicleComponent`).
 

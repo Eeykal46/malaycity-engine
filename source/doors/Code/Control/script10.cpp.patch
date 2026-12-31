@@ -1,0 +1,10 @@
+--- a/src/Code/Control/script10.cpp
++++ b/src/Code/Control/script10.cpp
+@@ -1886,6 +1886,7 @@
+         CollectParameters(1);
+         ItemID = ScriptParams[0];
+         CShopping::Buy(ItemID, 0);
++        mc_samp_mod_shop(this, MC_SHOP_BOUGHT, ItemID);
+         return 0;
+     case COMMAND_CLEAR_CHAR_TASKS_IMMEDIATELY:
+         CollectParameters(1);

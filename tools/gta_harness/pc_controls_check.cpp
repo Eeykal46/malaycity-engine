@@ -1534,6 +1534,35 @@ static void jetpack()
     seconds(1.0f);
 }
 
+static void hands_up()
+{
+    printf("---- hands up\n");
+    game::special_start(game::LocalPed, 10);
+    int kept = 0;
+    for (; kept < 400; ++kept)
+    {
+        frame();
+        if (kept < 12 && getenv("MC_TRACE"))
+        {
+            CTaskManager *m = Own->GetPedIntelligence()->GetTaskManager();
+            printf("     frame %d:", kept);
+            for (int i = 0; i < CTaskManager::TASK_PRIORITY_MAX; ++i)
+                printf(" %d", m->m_tasks[i] ? m->m_tasks[i]->GetTaskType() : -1);
+            for (ListLink *l = (*RPANIMBLENDCLUMPDATA(Own->GetRwObject()))->GetList()->pNext; l; l = l->pNext)
+            {
+                CAnimBlendAssociation *a = ANIMBLENDASSOC_FROM_LINK(l);
+                printf("  anim %d amount %.2f delta %.1f", a->GetAnimId(), a->GetBlendAmount(), a->GetBlendDelta());
+            }
+            printf("\n");
+        }
+        if (kept > 1 && !game::special_has(game::LocalPed, 10))
+            break;
+    }
+    check(kept == 400, "SetPlayerSpecialAction: hands up, still up after %d frames", kept);
+    game::special_stop(game::LocalPed, 10);
+    seconds(1.0f);
+}
+
 // PLAYER_PARACHUTE versi telefon membaca butang skrin 0A52 / 0A53 (CTouchInterface), setiap frame
 static void parachute()
 {
@@ -2325,6 +2354,7 @@ int main()
     server_keys();
     fists();
     jetpack();
+    hands_up();
     parachute();
     watching();
     kinds();

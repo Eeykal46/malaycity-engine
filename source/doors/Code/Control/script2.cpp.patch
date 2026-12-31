@@ -1,0 +1,10 @@
+--- a/src/Code/Control/script2.cpp
++++ b/src/Code/Control/script2.cpp
+@@ -572,6 +572,7 @@
+         {
+             pPlayer->MakePlayerSafe(true, 10.0f);
+         }
++        mc_samp_mod_shop(this, MC_SHOP_CONTROL, ScriptParams[1]);
+         return 0;
+     case 437:  // COMMAND_FORCE_WEATHER
+         CollectParameters(1);

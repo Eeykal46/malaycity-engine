@@ -1,0 +1,10 @@
+--- a/src/Code/Control/script.cpp
++++ b/src/Code/Control/script.cpp
+@@ -3699,6 +3699,7 @@
+             LatestCmpFlagResult = TRUE;
+         else
+             LatestCmpFlagResult = FALSE;
++        LatestCmpFlagResult &= mc_samp_mod_shop(this, MC_SHOP_DRIVER, 0);
+         UpdateCompareFlag(LatestCmpFlagResult);
+         return 0;
+     case 225:  // COMMAND_IS_BUTTON_PRESSED

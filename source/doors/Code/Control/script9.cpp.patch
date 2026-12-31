@@ -1,0 +1,10 @@
+--- a/src/Code/Control/script9.cpp
++++ b/src/Code/Control/script9.cpp
+@@ -2980,6 +2980,7 @@
+         pVehicleModelInfo = (CVehicleModelInfo *)CModelInfo::GetModelInfo(pVehicle->GetModelIndex());
+ 
+         pVehicle->SetRemap(ScriptParams[1]);
++        mc_samp_mod_shop(this, MC_SHOP_PAINTJOB, ScriptParams[1]);
+         return 0;
+     case COMMAND_IS_GROUP_MEMBER:
+         CollectParameters(2);
