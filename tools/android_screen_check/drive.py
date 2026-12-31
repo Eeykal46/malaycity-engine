@@ -952,6 +952,9 @@ def main():
                     time.sleep(6)
                     picture(folder, "02_download")
                     say("download: " + str(page.js("$('dlStat').textContent")))
+                    shell("svc wifi disable; svc data disable")  # muat turun berhenti di sini: hosting bukan untuk ujian launcher
+                    wait("the download to stop", lambda: page.js("S.dlActive===false"), 60)
+                    say("download when it was cut: " + str(page.js("$('dlStat').textContent+' | '+$('isTxt').textContent")))
                     page.js("S.dlActive=false;goMain()")  # skrin utama tanpa menunggu 2 GB
         if page:
             launcher_screens(folder, page)
