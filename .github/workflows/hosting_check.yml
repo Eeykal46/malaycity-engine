@@ -5,6 +5,7 @@
 #   + -f 'inputs[shapes]=true' selepas texdb ditukar: baca semua tekstur PVR (muat turun ~190 MB)
 #   + -f 'inputs[textures]=samp voice|mic' tunjuk rupa beberapa tekstur kecil sahaja (texdb + corak nama), tanpa semakan lain:
 #     gambar dicetak dalam log, buka dengan tools/hosting_check/texture_view.py --save <folder> < log
+#   + -f 'inputs[models]=19353 1337' tunjuk isi beberapa model sahaja (bendera geometri, paip, bahan): model_view.py, beberapa KB
 name: Hosting check
 
 on:
@@ -16,6 +17,9 @@ on:
         default: false
       textures:
         description: "Only show some textures: database and name pattern, for example: samp voice|mic"
+        default: ""
+      models:
+        description: "Only show how some models are made, by number, for example: 19353 18762 1337"
         default: ""
 
 permissions:
@@ -33,6 +37,11 @@ jobs:
         env:
           TEXTURES: ${{ inputs.textures }}
         run: python3 -I tools/hosting_check/texture_view.py "${TEXTURES%% *}" "${TEXTURES#* }"
+      - name: Show models
+        if: inputs.models != ''
+        env:
+          MODELS: ${{ inputs.models }}
+        run: python3 -I tools/hosting_check/model_view.py "$MODELS"
       - name: Check the list, the textures, the archives and the sounds
-        if: inputs.textures == ''
+        if: inputs.textures == '' && inputs.models == ''
         run: python3 -I tools/hosting_check/hosting_check.py --list ${{ inputs.shapes && '--shapes' || '' }}
