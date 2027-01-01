@@ -69,6 +69,7 @@ constexpr uint32 EnterStartMs = 1000;  // RPC 26 sampai dulu, aksi "masuk kender
 constexpr uint32 EnterQuitMs = 300;    // aksi "masuk kenderaan" hilang selama ni = dia batal
 constexpr float EnterQuitDistance = 3.0f;  // m: client yang tak pernah hantar aksi tu: batal bila dia sudah di tempat lain
 constexpr float WalkOffSpeed = 1.0f;       // m/s
+constexpr uint32 OutsideMs = 3000;         // dia berdiri di luar, animasi keluar di sini belum habis (biasa 2 s)
 constexpr uint8_t SpecialDuck = 1, SpecialEnterVehicle = 3, SpecialExitVehicle = 4;  // SPECIAL_ACTION_*
 constexpr uint16_t KeyFire = 4, KeySprint = 8, KeyEnterExit = 16, KeyJump = 32, KeyAim = 128;
 constexpr int32 PedBlipSize = 3, MarkerSize = 2;  // PC: 0187 = 3 (dalam strim), 0168 = 2 (luar strim)
@@ -96,6 +97,7 @@ struct RemotePed
     bool seated = false;  // paket terakhir 200 / 211: 207 yang lama ialah tempat dia NAIK, tak dipakai lagi
     uint32 enter_ms = 0;  // task masuk kenderaan mula, 0 = tiada
     uint32 entering_ms = 0;  // kali terakhir 207 dia kata sedang masuk (aksi 3), 0 = belum pernah
+    uint32 outside_ms = 0;  // 207 dia kata sudah di luar sedangkan ped kita masih keluar, 0 = tidak
 };
 RemotePed Remotes[Slots];
 
@@ -337,16 +339,17 @@ bool move_in_water(RemotePed &r, CPed *ped, const CVector &target, float dist, f
     }
     const float speed = std::sqrt(d.vx * d.vx + d.vy * d.vy) * 50.0f;
     CTaskSimpleSwim *swim = (CTaskSimpleSwim *)task;
-    const CVector &fwd = ped->GetMatrix().GetForward();
-    CVector goal = speed > 0.3f ? CVector(target.x + d.vx * 50.0f, target.y + d.vy * 50.0f, target.z + d.vz * 50.0f)
-                                : CVector(target.x + fwd.x * 0.1f, target.y + fwd.y * 0.1f, target.z);
-    swim->SetTargetPos(goal);
-    swim->SetSwimSpeed((d.keys & KeySprint) || speed > 2.5f ? 2.0f : 1.0f);
     // laju renang dikira task dari animasi setiap frame (ProcessSwimmingResistance tulis semula laju ped), jadi beza
-    // kedudukan dibetulkan terus 10% setiap frame
-    const CVector pos = ped->GetPosition();
-    ped->SetPosition(CVector(pos.x + (target.x - pos.x) * 0.1f, pos.y + (target.y - pos.y) * 0.1f,
-                             pos.z + (target.z - pos.z) * 0.1f));
+    // kedudukan dibetulkan terus, 10% setiap frame di 60 FPS
+    const float part = 1.0f - std::pow(0.877f, CTimer::GetTimeStep());
+    const CVector pos = ped->GetPosition() + part * (target - ped->GetPosition());
+    ped->SetPosition(pos);
+    // Task renang memusingkan ped ke arah sasarannya, jadi sasaran = depan arah muka dia. Dulu dia yang terapung di tempat
+    // tak pernah berpusing. Jauh lebih 2 m = boleh renang laju, 0.1 m = terapung
+    const float reach = speed > 0.3f ? 3.0f : 0.1f;
+    CVector ahead(pos.x - std::sin(heading) * reach, pos.y + std::cos(heading) * reach, target.z);
+    swim->SetTargetPos(ahead);
+    swim->SetSwimSpeed((d.keys & KeySprint) || speed > 2.5f ? 2.0f : 1.0f);
     ped->m_fDesiredHeading = heading;
     return true;
 }
@@ -463,12 +466,20 @@ bool gave_up_entering(RemotePed &r, const CPed *ped, uint32 now)
     return (CVector(r.sync.x, r.sync.y, r.sync.z) - ped->GetPosition()).Magnitude2D() > EnterQuitDistance;
 }
 
-// Dia sudah di luar dan berjalan pergi, ped kita masih main animasi keluar / tutup pintu (pemain GTA yang menolak stik pun tak
-// tutup pintu)
-bool walked_off(const RemotePed &r, uint32 now)
+// Dia sudah di luar, ped kita masih main animasi keluar / tutup pintu: dia berjalan pergi (pemain GTA yang menolak stik pun tak
+// tutup pintu), server pindahkan dia, atau ped kita tersekat (terbaring di bawah kenderaan tu, GTA tak bangunkan dia)
+bool out_already(RemotePed &r, const CPed *ped, uint32 now)
 {
-    return r.has_sync && !r.seated && now - r.sync_ms < SilentMs && r.sync.special_action != SpecialExitVehicle &&
-           r.sync.special_action != SpecialEnterVehicle && synced_speed(r.sync) > WalkOffSpeed;
+    if (!r.has_sync || r.seated || now - r.sync_ms >= SilentMs || r.sync.special_action == SpecialExitVehicle ||
+        r.sync.special_action == SpecialEnterVehicle)
+    {
+        r.outside_ms = 0;
+        return false;
+    }
+    if (!r.outside_ms)
+        r.outside_ms = now ? now : 1;
+    return synced_speed(r.sync) > WalkOffSpeed || now - r.outside_ms > OutsideMs ||
+           (CVector(r.sync.x, r.sync.y, r.sync.z) - ped->GetPosition()).Magnitude2D() > TeleportDistance;
 }
 
 // task kenderaan dihentikan serta-merta (pintu dibebaskan, dia dikeluarkan) dan dia berada di tempat sync dia
@@ -480,6 +491,24 @@ void leave_vehicle_now(uint16_t id, CPed *ped, const char *why)
     static unsigned logs = 0;
     if (++logs <= 20 || logs % 50 == 0)
         mc_samp_log("remote player %u: %s", (unsigned)id, why);
+}
+
+// Berjalan ke pintu, atau keluar dari kenderaan yang bergerak (lompat, server keluarkan dia): animasi dari task GTA, tempatnya
+// mengikut dia. Kalau dibiar, ped kita sampai 5 m di hadapan atau di belakang dia sampai dia duduk / bangun
+void follow_beside(const RemotePed &r, CPed *ped, uint32 now, bool entering)
+{
+    if (r.seated || now - r.sync_ms > SilentMs)
+        return;
+    const float frames = std::fmin((float)(now - r.sync_ms) / 20.0f, 10.0f);
+    const CVector pos = ped->GetPosition();
+    const float dx = r.sync.x + r.sync.vx * frames - pos.x, dy = r.sync.y + r.sync.vy * frames - pos.y;
+    const float dist = std::sqrt(dx * dx + dy * dy);
+    if (entering && dist > TeleportDistance)
+        place_at(ped, CVector(r.sync.x, r.sync.y, r.sync.z), heading_of(r.sync));
+    if (dist < 0.3f || dist > TeleportDistance)
+        return;
+    const float part = 1.0f - std::pow(0.9f, CTimer::GetTimeStep());
+    ped->SetPosition(CVector(pos.x + dx * part, pos.y + dy * part, pos.z));
 }
 
 void move_remote(uint16_t id, CPed *ped, uint32 now)
@@ -538,6 +567,7 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
     if (dist > TeleportDistance || std::fabs(dz) > 3.0f)
     {
         ped->Teleport(target, false);  // ped skrip: task (termasuk animasi S5) tak dibuang oleh Teleport
+        mcsamp::game::weapon_remote_moved(ped);
         ped->SetHeading(heading);
         ped->m_fCurrentHeading = heading;
         ped->m_fDesiredHeading = heading;
@@ -622,6 +652,35 @@ void matrix_from_quat(float w, float x, float y, float z, CVector &right, CVecto
     fwd.z = 2.0f * (y * z - x * w);
 }
 
+// KEY_FIRE = jari pada butang serang / tembak, macam butang tetikus di PC. Task senjata GTA sendiri kekal "menembak" sampai
+// animasinya habis (setengah saat selepas jari diangkat), jadi ia bukan ukuran: orang lain nampak api atau tembakan lebihan.
+// Senjata teropong dan roket (yang melepaskan tembakan bila jari DIANGKAT): dari saat tu sampai animasi tembaknya habis.
+static bool fire_key(CPlayerPed *p, int show)
+{
+    const CWeapon *w = p->GetWeapon();
+    static int32 Type = -1, Ammo;
+    static uint32 Frame;
+    static bool Shot;  // peluru berkurang sejak frame lepas: tembakan akhir selepas jari diangkat, butang joypad
+    if (Frame != CTimer::m_FrameCounter)
+    {
+        // bom tangan dan satchel lepas dari tangan lama selepas jari diangkat: kalau dikira, orang lain nampak dua balingan.
+        // Peluru yang habis semasa dalam kenderaan (fungsi ni tak dipanggil) pun bukan tembakan baru
+        Shot = CTimer::m_FrameCounter - Frame == 1 && Type == (int32)w->m_eWeaponType && (int32)w->m_nAmmoTotal < Ammo &&
+               Type >= WEAPONTYPE_PISTOL && Type != WEAPONTYPE_REMOTE_SATCHEL_CHARGE;
+        Type = (int32)w->m_eWeaponType;
+        Ammo = (int32)w->m_nAmmoTotal;
+        Frame = CTimer::m_FrameCounter;
+    }
+    if (Type >= WEAPONTYPE_COUNTRYRIFLE && Type <= WEAPONTYPE_ROCKETLAUNCHER_HS)
+    {
+        const CTaskSimpleUseGun *gun = p->GetPedIntelligence()->GetTaskUseGun();
+        return gun && gun->GetIsFiring();
+    }
+    return CTouchInterface::IsTouched(CTouchInterface::WIDGET_ATTACK, NULL, show) ||
+           CTouchInterface::IsTouched(CTouchInterface::WIDGET_VC_SHOOT, NULL, 0) ||
+           CTouchInterface::IsTouched(CTouchInterface::WIDGET_VC_SHOOT_ALT, NULL, 0) || Shot;
+}
+
 // client lama CLocalPlayer::SendOnFootFullSyncData (CQuaternion::SetFromMatrix, GetKeys, GetCurrentWeapon)
 bool local_onfoot(OnFoot &d)
 {
@@ -677,10 +736,8 @@ bool local_onfoot(OnFoot &d)
     // S5c: bidik (KEY_HANDBRAKE) + tembak / tumbuk (KEY_FIRE) macam pad PC: pemain lain bidik + tembak ikut kekunci ni
     if (TheCamera.IsTargetingActive(p))
         d.keys |= KeyAim;
-    const CTaskSimpleUseGun *gun = p->GetPedIntelligence()->GetTaskUseGun();
     // di luar animasi dibaca tanpa paksa nampak (bingkai 0): butang tumbuk yang disembunyi GTA kekal tersembunyi
-    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_ATTACK, NULL, show) || (gun && gun->GetIsFiring()) ||
-        p->GetWeapon()->m_eState == WEAPONSTATE_FIRING)
+    if (fire_key(p, show))
         d.keys |= KeyFire;
     d.ducking = p->m_nPedFlags.bIsDucking;
     d.entering = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER) ||
@@ -980,8 +1037,10 @@ void remote_process()
         }
         CPedIntelligence *in = ped->GetPedIntelligence();
         const bool leaving = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR) != NULL;
-        if (leaving && walked_off(r, now))
-            leave_vehicle_now((uint16_t)i, ped, "already outside and walking away, exit animation cut");
+        if (!leaving)
+            r.outside_ms = 0;
+        if (leaving && out_already(r, ped, now))
+            leave_vehicle_now((uint16_t)i, ped, "already outside, exit animation cut");
         // S6b: dalam kenderaan = kenderaan ikut sync 200 (pemandu; pemain yang masuk strim sambil memandu tiada sync
         // 207); animasi masuk / keluar (RPC 26 / 154) dibiar jalan
         else if (ped->m_nPedFlags.bInVehicle)
@@ -1000,12 +1059,26 @@ void remote_process()
             in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER))
         {
             if (!gave_up_entering(r, ped, now))
+            {
+                mcsamp::game::RemoteSeat s;
+                if (r.sync.special_action == SpecialEnterVehicle &&
+                    in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GO_TO_POINT) && mcsamp::game::remote_seat((uint16_t)i, s))
+                {
+                    // dia sudah di pintu, ped kita baru sampai: badannya tak boleh menolak kereta tu (GTA sendiri abaikan
+                    // perlanggaran masa membuka pintu)
+                    ped->m_pNOCollisionVehicle = mcsamp::game::vehicle_of(s.enter_vehicle);
+                    follow_beside(r, ped, now, true);
+                }
                 continue;
+            }
             leave_vehicle_now((uint16_t)i, ped, "gave up getting in, enter animation stopped");
         }
         r.enter_ms = 0;
         if (in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR))
+        {
+            follow_beside(r, ped, now, false);
             continue;
+        }
         if (r.seated)
         {
             stop_going(ped);  // baru keluar (atau kenderaan dia tiada di sini): berdiri sampai 207 pertama dia

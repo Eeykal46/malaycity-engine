@@ -11,3 +11,5 @@ enum
 extern CVector2D TouchLook;    // jari seret kawasan pandang (WIDGET_LOOK), 0 = tiada
 extern unsigned TouchButtons;  // butang yang ditekan
 extern bool LogShown;          // cetak log SA-MP (mc_samp_log)
+extern const double *LogClock;  // masa babak dan nama telefon di hadapan setiap baris log (two_phones)
+extern const char *LogName;

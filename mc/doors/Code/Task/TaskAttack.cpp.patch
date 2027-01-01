@@ -28,7 +28,7 @@
      else
          pPed->GetWeapon()->Fire(pPed, &vecShotPos, &vecBarrelPos, m_pTargetEntity, NULL, NULL);
  
-+    if (!mc_samp_on())
++    if (!mc_samp_on() || !pPed->GetPlayerData())
      if (pPed->GetWeapon()->GetWeaponState() != WEAPONSTATE_FIRING)
          return;
      static uint16 nDuration = 250;

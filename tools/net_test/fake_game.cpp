@@ -1893,7 +1893,7 @@ bool remote_put_in_vehicle(uint16_t id, uint16_t vehicle, uint8_t seat)
     return true;
 }
 
-void remote_remove_from_vehicle(uint16_t id)
+void remote_remove_from_vehicle(uint16_t id, const OnFoot *)
 {
     if (id >= 1004 || Remotes[id].vehicle == 0xFFFF)
         return;
@@ -1916,6 +1916,11 @@ bool remote_enter_vehicle(uint16_t id, uint16_t vehicle, bool passenger)
     mc_samp_log("FAKE remote_enter_vehicle id %u vehicle %u as %s (task 1.5 s)", (unsigned)id, (unsigned)vehicle,
                 passenger ? "passenger" : "driver");
     return true;
+}
+
+bool remote_jump_out(uint16_t)
+{
+    return false;  // game palsu: kenderaan sentiasa berhenti bila dia keluar
 }
 
 void remote_exit_vehicle(uint16_t id)
@@ -2017,6 +2022,11 @@ void local_driveby_stop()
     if (FakeDriveBy)
         mc_samp_log("FAKE drive-by stop");
     FakeDriveBy = false;
+}
+
+void local_driveby_ended()
+{
+    mc_samp_log("FAKE drive-by ended: aiming off");
 }
 
 void remote_driveby(uint16_t id, bool want, bool has_point, float x, float y, float z, bool firing)
@@ -3088,6 +3098,12 @@ void vehicle_unoccupied_apply(uint16_t id, const Unoccupied &d)
     if (++v.unoccupied_logs <= 3 || v.unoccupied_logs % 20 == 0)
         mc_samp_log("FAKE vehicle_unoccupied_apply id %u pos %.1f %.1f %.1f speed %.1f km/h angle %.0f", (unsigned)id,
                     d.x, d.y, d.z, std::sqrt(d.vx * d.vx + d.vy * d.vy + d.vz * d.vz) * 180.0f, v.angle);
+}
+
+bool vehicle_settle(uint16_t id, float x, float y, float z, float)
+{
+    mc_samp_log("FAKE vehicle_settle id %u (%.2f, %.2f, %.2f)", (unsigned)id, x, y, z);
+    return true;
 }
 
 float remote_distance(uint16_t player, float x, float y, float z)

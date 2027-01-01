@@ -29,10 +29,12 @@ namespace
 constexpr uint16_t KeyFire = 4, KeySecondary = 16, KeyJump = 32, KeyAim = 128;
 constexpr uint16_t KeyLookRight = 64, KeyLookLeft = 256;  // S9d dalam kenderaan: KEY_LOOK_RIGHT, KEY_LOOK_LEFT
 constexpr uint32_t AimFresh = 1000;            // ms: aim 203 pemain lain dianggap semasa
+constexpr uint32_t AimKeyWait = 250;           // ms: aim 203 selama ni selepas kekunci bidik dilepas masih dari sebelum tu
+constexpr uint32_t ThrowTap = 100;              // ms: ketukan paling singkat; tekan + lepas dalam paket yang sampai serentak
 constexpr float AimDistance = 50.0f;           // titik bidik = kamera + depan x 50 m
 constexpr uint16_t NoTarget = 0xFFFF;
 constexpr uint8_t SpecialNone = 0, SpecialDuck = 1;
-constexpr uint8_t WeaponDetonator = 40, WeaponChainsaw = 9;
+constexpr uint8_t WeaponDetonator = 40, WeaponChainsaw = 9, WeaponRifle = 33, WeaponRocketHs = 36;
 constexpr uint8_t WeaponReloading = 3;  // SA-MP WEAPONSTATE_RELOADING (0 tiada peluru, 1 peluru terakhir, 2 lebih)
 constexpr uint32_t MeleeStance = 2000;  // ms: kuda-kuda tumbuk GTA kekal selepas serangan terakhir (CTaskSimpleFight)
 
@@ -47,6 +49,7 @@ uint32_t now_ms()
 uint8_t LastAimPacket[31];  // bait aim terakhir dihantar (tanpa ID paket) untuk banding
 bool AimSent;
 uint32_t LastAimTime, LastAimKeep;
+bool WasBusy;  // bidik / drive-by dalam frame lepas
 uint8_t LastAimMode = 0xFF;
 unsigned AimSentCount, AimModeLogs;
 uint8_t LastSlotType[13];
@@ -70,6 +73,7 @@ struct RemoteGun
     uint8_t weapon = 0;
     uint16_t skill = 0;
     bool aiming = false, firing = false;
+    uint32_t aim_key_ms = 0;  // kali terakhir KEY_HANDBRAKE nampak ditekan, 0 = belum pernah
     bool driveby = false;  // S8d: penumpang sync 211 bit 6
     unsigned driveby_logs = 0;
     bool fire_down = false;  // S9d: KEY_FIRE dalam sync 207 terakhir (tekan baru = satu serangan jarak dekat)
@@ -105,6 +109,34 @@ bool finite3(float a, float b, float c)
 bool aiming_mode(uint8_t mode)
 {
     return mode == 7 || mode == 8 || mode == 34 || mode == 46 || mode == 51 || mode == 53;
+}
+
+// Titik 50 m di silang bidik dia. Bidik orang ketiga (53 atas kaki, 55 dari kereta, 65 atas benda): silang GTA bukan di tengah
+// skrin (0.53, 0.4), jadi arah senjata = depan kamera + sedikit ke kanan dan ke atas ikut FOV + nisbah skrin dia
+// (CCamera::Find3rdPersonCamTargetVector; client PC pasang dua nilai tu sebelum GTA mengira untuk ped dia). Tanpa ni
+// senjatanya menunjuk kira-kira 4 darjah terlalu rendah.
+void crosshair(const RemoteAim &a, float out[3])
+{
+    float x = a.fx, y = a.fy, z = a.fz;
+    const float flat = std::sqrt(x * x + y * y);
+    if ((a.cam_mode == 53 || a.cam_mode == 55 || a.cam_mode == 65) && flat > 0.01f)
+    {
+        const float fov = 35.0f + 35.0f * (float)(a.zoom_state & 63) / 63.0f;
+        const float ratio = 1.0f + (a.aspect ? (float)a.aspect / 255.0f : 1.0f / 3.0f);  // 0 = tak diisi: 4:3
+        const float half = std::tan(fov * 0.5f * 3.14159265f / 180.0f);
+        const float side = half * 0.06f, up = half * 0.2f / ratio;
+        const float rx = y / flat, ry = -x / flat;  // kanan kamera; atas kamera = kanan x depan
+        x += rx * side + ry * a.fz * up;
+        y += ry * side - rx * a.fz * up;
+        z += flat * up;
+        const float len = std::sqrt(x * x + y * y + z * z);
+        x /= len;
+        y /= len;
+        z /= len;
+    }
+    out[0] = a.px + x * AimDistance;
+    out[1] = a.py + y * AimDistance;
+    out[2] = a.pz + z * AimDistance;
 }
 
 const char *name_of(uint16_t id)
@@ -324,9 +356,12 @@ void weapons_send(uint32_t now)
     const uint32_t idle = vehicles_local_driver() ? 500u : 1000u;
     const uint32_t rate =
         !busy ? idle : t.lag_compensation == 2 ? (uint32_t)(t.weapon_rate > 0 ? t.weapon_rate : 30) : 100u;
-    if (!AimSent || now - LastAimTime > rate)
+    const uint32_t wait = now - LastAimTime;
+    if (!AimSent || busy != WasBusy || wait >= rate)
     {
-        LastAimTime = now;
+        // purata ikut kadar (sync_rate.h); mula + berhenti bidik terus, supaya orang lain nampak pada masa yang sama
+        LastAimTime = AimSent && busy == WasBusy && wait < 2 * rate ? LastAimTime + rate : now;
+        WasBusy = busy;
         send_aim(now);
     }
     send_weapons(now);
@@ -378,8 +413,17 @@ void remote_weapon_process(uint16_t id, const OnFoot &d)
     const bool fresh = a.has && now_ms() - a.time < AimFresh;
     // bidik: senjata api, kekunci AIM (sync 207) atau mod kamera bidik dalam aim 203 baru; tiada special action lain
     const bool free_hands = d.special_action == SpecialNone || d.special_action == SpecialDuck;
-    const bool aiming =
-        free_hands && weapon_is_firearm(weapon) && ((d.keys & KeyAim) || (fresh && aiming_mode(a.cam_mode)));
+    // Kekunci dilepaskan = berhenti bidik (client PC sama). Mod kamera dipakai untuk client yang tak hantar kekunci tu:
+    // aim 203 terakhir sebelum dia lepas masih kata "bidik", dan yang seterusnya mungkin sesaat lagi
+    const uint32_t t = now_ms();
+    if (d.keys & KeyAim)
+        g.aim_key_ms = t ? t : 1;
+    const bool aim_camera = fresh && aiming_mode(a.cam_mode) &&
+                            (!g.aim_key_ms || (int32_t)(a.time - g.aim_key_ms) > (int32_t)AimKeyWait);
+    // PC: butang tembak tanpa butang bidik tetap menembak, lurus ke hadapan badan (pistol, SMG ... bukan yang berteropong)
+    const bool targeting = (d.keys & KeyAim) || aim_camera;
+    const bool hip_fire = !targeting && (d.keys & KeyFire) && !(weapon >= WeaponRifle && weapon <= WeaponRocketHs);
+    const bool aiming = free_hands && weapon_is_firearm(weapon) && (targeting || hip_fire);
     const bool firing = aiming && (d.keys & KeyFire);
     // S9d (A1): tumbukan / senjata jarak dekat = KEY_FIRE baru ditekan (macam CPad::MeleeAttackJustDown pad pemain lain
     // di client SA-MP PC), satu serangan setiap tekan; ped dia serang dengan task tumbuk GTA
@@ -420,10 +464,9 @@ void remote_weapon_process(uint16_t id, const OnFoot &d)
     // S9f (A5): SA-MP tiada sync projektil; client PC baling / letup / sembur untuk pemain lain ikut KEY_FIRE pad dia.
     // Baling: tekan = mula (tangan diangkat), lepas = baling (daya ikut lama tekan). Detonator: tekan baru = satchel dia
     // meletup. Senjata kawasan: tahan = sembur ke arah bidik.
-    const bool throwing = free_hands && fire_down && weapon_is_throwable(weapon);
+    const bool throwing = free_hands && weapon_is_throwable(weapon) && (fire_down || (g.throw_held && t - g.throw_press < ThrowTap));
     if (throwing != g.throw_held)
     {
-        const uint32_t t = now_ms();
         if (throwing)
         {
             g.throw_weapon = weapon;
@@ -467,11 +510,10 @@ void remote_weapon_process(uint16_t id, const OnFoot &d)
     }
     if (spray)
     {
+        float point[3] = {0.0f, 0.0f, 0.0f};
         if (fresh)
-            game::remote_spray(id, weapon, true, true, a.px + a.fx * AimDistance, a.py + a.fy * AimDistance,
-                               a.pz + a.fz * AimDistance);
-        else
-            game::remote_spray(id, weapon, true, false, 0.0f, 0.0f, 0.0f);
+            crosshair(a, point);
+        game::remote_spray(id, weapon, true, fresh, point[0], point[1], point[2]);
     }
     g.fire_down = fire_down;
     remote_vehicle_weapons_reset(id);  // S9g: atas kaki = senjata kenderaan udara berhenti
@@ -490,11 +532,11 @@ void remote_weapon_process(uint16_t id, const OnFoot &d)
         g.aiming = aiming;
         g.firing = firing;
     }
-    if (aiming && fresh)
-        game::remote_aim(id, true, true, a.px + a.fx * AimDistance, a.py + a.fy * AimDistance,
-                         a.pz + a.fz * AimDistance, firing);
-    else
-        game::remote_aim(id, aiming, false, 0.0f, 0.0f, 0.0f, firing);
+    float point[3] = {0.0f, 0.0f, 0.0f};
+    const bool pointed = aiming && fresh && !hip_fire;
+    if (pointed)
+        crosshair(a, point);
+    game::remote_aim(id, aiming, pointed, point[0], point[1], point[2], firing);
 }
 
 // S8d: penumpang (sync 211): senjata di tangan + drive-by (bit 6, bukan bergari; client lama 22 Okt
@@ -525,11 +567,10 @@ void remote_weapon_passenger(uint16_t id, uint8_t weapon, bool driveby, bool fir
     }
     const RemoteAim &a = Aims[id];
     const bool fresh = a.has && now_ms() - a.time < AimFresh;
+    float point[3] = {0.0f, 0.0f, 0.0f};
     if (on && fresh)
-        game::remote_driveby(id, true, true, a.px + a.fx * AimDistance, a.py + a.fy * AimDistance,
-                             a.pz + a.fz * AimDistance, firing);
-    else
-        game::remote_driveby(id, on, false, 0.0f, 0.0f, 0.0f, on && firing);
+        crosshair(a, point);
+    game::remote_driveby(id, on, on && fresh, point[0], point[1], point[2], on && firing);
 }
 
 // S9d (A2): pemandu (sync 200). Client SA-MP PC: kekunci 200 jadi pad ped pemain lain (LOOK_LEFT = LeftShoulder2,
@@ -575,7 +616,7 @@ void remote_weapon_reset(uint16_t id)
 
 void weapons_reset()
 {
-    AimSent = false;
+    AimSent = WasBusy = false;
     LastAimTime = LastAimKeep = LastWeaponsTime = 0;
     LastAimMode = 0xFF;
     memset(LastSlotType, 0xFF, sizeof(LastSlotType));

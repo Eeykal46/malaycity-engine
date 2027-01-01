@@ -170,6 +170,12 @@ extern "C" int mc_samp_active(void)
     return Active.load(std::memory_order_relaxed);
 }
 
+extern "C" void mc_samp_app_left(void)
+{
+    if (mc_samp_active())
+        mcsamp::local_player_app_left();
+}
+
 extern "C" int mc_samp_data_first(void)
 {
     return mc_samp_active();

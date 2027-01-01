@@ -22,6 +22,7 @@
 #include "special_action.h"
 #include "spectate.h"
 #include "surfing.h"
+#include "sync_rate.h"
 #include "vehicle_mods.h"
 #include "vehicle_state.h"
 #include "vehicle_sync.h"
@@ -45,8 +46,13 @@ struct Vehicle
     bool created = false;   // kenderaan GTA wujud
     int32_t model = 0;
     float x = 0.0f, y = 0.0f, z = 0.0f;  // StreamIn (S19b /dl)
+    // SetVehiclePos terakhir: paket orang yang mengawalnya masih dari tempat lama sampai client dia pun dipindahkan
+    uint32_t moved_ms = 0;  // 0 = tiada
+    float moved_from[3] = {}, moved_to[3] = {};
 };
 Vehicle Vehicles[MaxVehicles];
+constexpr uint32_t MovedWait = 2000;  // ms
+constexpr float MovedFar = 3.0f;      // m: pindah dekat tak nampak
 unsigned StreamLogs;
 unsigned TrainLogs;
 
@@ -63,6 +69,8 @@ bool ServerRemovePending;
 bool HasInCar, HasPassenger;
 uint8_t LastInCar[63], LastPassenger[24];  // bait paket terakhir (tanpa ID paket) untuk banding
 uint32_t LastInCarTime, LastPassengerTime;
+SyncClock InCarClock, PassengerClock;
+Repeat InCarRepeat, PassengerRepeat;
 unsigned InCarSent, PassengerSent;
 constexpr uint32_t KeepAlive = 500;  // client lama: hantar juga 500 ms sekali walaupun sama
 uint32_t LastTurretAim = 0;            // S9h: aim 203 terakhir sebagai pemandu kenderaan turret
@@ -89,6 +97,11 @@ bool valid_id(uint16_t id)
 bool finite3(float a, float b, float c)
 {
     return std::isfinite(a) && std::isfinite(b) && std::isfinite(c);
+}
+
+float metres(const float a[3], float x, float y, float z)
+{
+    return std::sqrt((a[0] - x) * (a[0] - x) + (a[1] - y) * (a[1] - y) + (a[2] - z) * (a[2] - z));
 }
 
 // S8e keretapi: lokomotif 537 (Freight) / 538 (Brown Streak) dengan 3 gerabak 569 / 570 (id lokomotif + 1..3, dicipta
@@ -295,7 +308,16 @@ void rpc_position(RPCParameters *r)  // 159: u16 id, vec3
     if (!bs.Read(id) || !bs.Read(x) || !bs.Read(y) || !bs.Read(z) || !valid_id(id) || !world_position(x, y, z))
         return;
     if (Vehicles[id].created)
+    {
+        Vehicle &v = Vehicles[id];
+        const float centre[3] = {0.0f, 0.0f, 0.0f};
+        v.moved_to[0] = x;
+        v.moved_to[1] = y;
+        v.moved_to[2] = z;
+        const bool far = game::vehicle_point(id, centre, v.moved_from) && metres(v.moved_from, x, y, z) > MovedFar;
+        v.moved_ms = far ? (now_ms() | 1u) : 0;
         game::vehicle_position(id, x, y, z);
+    }
     mc_samp_log("SetVehiclePos id %u (%.2f, %.2f, %.2f)%s", (unsigned)id, x, y, z,
                 Vehicles[id].created ? "" : ": not streamed");
 }
@@ -389,6 +411,7 @@ struct RemoteCar
     uint32_t enter_ms = 0;
     bool exit_wait = false;       // RPC 154: animasi keluar bermula
     uint32_t exit_ms = 0;
+    bool jumped = false;          // dia melompat keluar: diberi sekali (beberapa 207 boleh sampai dalam satu frame)
     uint32_t incar_count = 0, passenger_count = 0;
     uint16_t trailer = 0;         // S7b: treler dalam sync 200 terakhir (0 = tiada)
     unsigned logs = 0;
@@ -399,10 +422,14 @@ struct RemoteCar
     // GTA letak penumpang di kerusi kosong pertama bila pintu kerusi tu tiada (bas, kerusi 4+ gerabak keretapi 5
     // kerusi): kerusi lain dalam kenderaan ni diterima, tak dipindah setiap paket
     uint16_t any_seat_vehicle = NoVehicle;
+    uint16_t seated = NoVehicle;  // ped dia duduk dalam kenderaan ni pada paket lepas
+    uint16_t pulled_vehicle = NoVehicle;
+    uint32_t pulled_ms = 0;       // ped dia ditarik keluar oleh orang yang merampas kenderaan tu
 };
 RemoteCar RemoteCars[MaxPlayers];
 constexpr uint32_t EnterWait = 3000;  // ms: animasi masuk (jalan ke pintu + duduk) sebelum sync paksa masuk terus
 constexpr uint32_t ExitWait = 2500;   // ms: animasi keluar habis di sini, sync kenderaan pemain tu masih sampai
+constexpr uint32_t PulledWait = 1500;  // ms: ditarik keluar di sini, client dia sendiri belum sampai situ
 constexpr uint8_t SpecialEnterVehicle = 3, SpecialExitVehicle = 4;
 
 const char *name_of(uint16_t id)
@@ -445,6 +472,7 @@ void carjack_check(uint16_t id, uint16_t vehicle)
 void seat_remote(uint16_t id, RemoteCar &r, uint16_t vehicle, uint8_t seat, uint32_t now)
 {
     game::RemoteSeat s;
+    r.jumped = false;
     if (!game::remote_seat(id, s))
         return;  // ped tiada (paket lewat selepas StreamOut / skin gagal dimuat)
     if (s.in_vehicle && s.vehicle == vehicle &&
@@ -452,12 +480,14 @@ void seat_remote(uint16_t id, RemoteCar &r, uint16_t vehicle, uint8_t seat, uint
     {
         r.enter_wait = false;
         r.put_failed = false;
+        r.seated = vehicle;
         return;
     }
     if (s.in_vehicle)
     {
         if (s.exiting)
             return;  // animasi keluar (RPC 154) masih jalan: biar habis
+        r.seated = NoVehicle;
         // kenderaan / kerusi lain (R5: RemoveFromVehicleAndPutAt, kemudian masuk)
         game::remote_remove_from_vehicle(id);
         if (remote_log_ok(r))
@@ -472,6 +502,17 @@ void seat_remote(uint16_t id, RemoteCar &r, uint16_t vehicle, uint8_t seat, uint
         // animasi keluar (RPC 154) sudah habis di sini tapi client pemain tu belum (sync kenderaan masih sampai)
         if (r.exit_wait && now - r.exit_ms < ExitWait)
             return;
+        // GTA tarik dia keluar (kita atau pemain lain merampas kenderaan ni): 200 dia masih sampai selagi client dia belum
+        // tarik dia juga. Diletak balik sekarang = dia "melompat" masuk semula sekejap
+        if (r.seated == vehicle)
+        {
+            r.seated = NoVehicle;
+            r.pulled_vehicle = vehicle;
+            r.pulled_ms = now;
+        }
+        if (r.pulled_vehicle == vehicle && now - r.pulled_ms < PulledWait)
+            return;
+        r.pulled_vehicle = NoVehicle;
     }
     const bool ok = game::remote_put_in_vehicle(id, vehicle, seat);
     r.any_seat_vehicle = NoVehicle;
@@ -601,6 +642,8 @@ void packet_incar(Packet *p)
     if (from_foot)
         carjack_check(id, vehicle);  // S9k A7
     seat_remote(id, r, vehicle, 0, now_ms());
+    if (vehicle_sync_stale(vehicle, d.x, d.y, d.z))
+        return;  // server baru pindahkan kenderaan ni: paket dari tempat lama
     game::remote_incar(id, vehicle, d);
     remote_weapon_driver(id, d.weapon & 0x3F, d.keys);  // S9d: senjata pemandu + drive-by (LOOK_LEFT / RIGHT + FIRE)
     remote_vehicle_weapons(id, vehicle, Vehicles[vehicle].model, d.keys);  // S9g: senjata kenderaan udara
@@ -677,6 +720,9 @@ void rpc_enter(RPCParameters *r)
     const bool ok = game::remote_enter_vehicle(player_id, id, passenger != 0);
     if (ok)
     {
+        // Jambatan lepaskan senjatanya supaya dia boleh naik. Sync seterusnya beri semula: tanpa ni dia yang memegang SMG tak pernah
+        // nampak menembak lagi, dari kereta atau selepas turun
+        remote_weapon_reset(player_id);
         c.enter_wait = true;
         c.enter_vehicle = id;
         c.enter_ms = now_ms();
@@ -743,10 +789,19 @@ uint32_t send_rate(int32_t rate)  // macam on-foot: kadar server + bilangan pema
     return t.lan_mode ? 15u : (uint32_t)std::max<int32_t>(15, rate) + (uint32_t)remote_streamed_count();
 }
 
+// [u16 lr][u16 ud][u16 kekunci] dalam paket 200 / 211: perlu dihantar terus, bukan tunggu kadar (sync_rate.h)
+bool controls_changed(const uint8_t *data, const uint8_t *last)
+{
+    uint16_t a[3], b[3];
+    memcpy(a, last, sizeof(a));
+    memcpy(b, data, sizeof(b));
+    return a[2] != b[2] || stick_jumped(a[0], a[1], b[0], b[1]);
+}
+
 // 200: [u16 kenderaan][u16 lr][u16 ud][u16 kekunci][f32 w x y z][vec3 kedudukan][vec3 laju][f32 nyawa kenderaan]
 // [u8 nyawa][u8 perisai][u8 senjata | kekunci tambahan << 6][u8 siren][u8 gear][u16 treler][f32 laju keretapi /
 // condong motosikal / u32 tujahan Hydra] (client lama INCAR_SYNC_DATA, 63 bait)
-void send_incar(uint32_t now, uint16_t id)
+void send_incar(uint32_t now, uint16_t id, bool stopped = false)
 {
     game::InCar d;
     if (!game::local_incar(d) || !finite3(d.x, d.y, d.z) || !finite3(d.vx, d.vy, d.vz) ||
@@ -755,6 +810,15 @@ void send_incar(uint32_t now, uint16_t id)
     keys_fill(d.keys, d.weapon);  // panel kekunci S5b
     if (!std::isfinite(d.lean))
         d.lean = 0.0f;
+    if (stopped)
+    {
+        d.lr = d.ud = d.keys = 0;
+        d.weapon &= 0x3F;
+        d.vx = d.vy = d.vz = 0.0f;
+        if (train_model(Vehicles[id].model))
+            d.lean = 0.0f;  // laju landasan
+        HasInCar = false;   // dihantar walaupun belum masanya
+    }
     RakNet::BitStream bs;
     bs.Write((uint8_t)ID_VEHICLE_SYNC);
     bs.Write(id);
@@ -781,15 +845,18 @@ void send_incar(uint32_t now, uint16_t id)
     bs.Write(trailer);
     bs.Write(d.lean);
     const uint8_t *data = bs.GetData() + 1;
-    const bool keys_changed = !HasInCar || memcmp(data + 2, LastInCar + 2, 6) != 0;
-    if (!keys_changed && now - LastInCarTime < send_rate(settings().incar_rate))
+    const bool keys_changed = !HasInCar || controls_changed(data + 2, LastInCar + 2);
+    if (!keys_changed && !InCarClock.due(now))
         return;
-    if (HasInCar && !keys_changed && memcmp(data, LastInCar, sizeof(LastInCar)) == 0 && now - LastInCarTime < KeepAlive)
+    const bool changed = !HasInCar || memcmp(data, LastInCar, sizeof(LastInCar)) != 0;
+    if (!changed && !InCarRepeat.wanted() && now - LastInCarTime < KeepAlive)
         return;
+    InCarRepeat.sent(changed);
     send_packet(bs, UNRELIABLE_SEQUENCED, 0);
     memcpy(LastInCar, data, sizeof(LastInCar));
     HasInCar = true;
     LastInCarTime = now;
+    InCarClock.sent(now, send_rate(settings().incar_rate));
     if (!TrainMovingLogged && std::fabs(d.lean) > 0.001f &&
         (locomotive_model(Vehicles[id].model) || Vehicles[id].model == 449))
     {
@@ -877,16 +944,18 @@ void send_passenger(uint32_t now, uint16_t id, uint8_t seat)
     bs.Write(d.y);
     bs.Write(d.z);
     const uint8_t *data = bs.GetData() + 1;
-    const bool keys_changed = !HasPassenger || memcmp(data + 6, LastPassenger + 6, 6) != 0;
-    if (!keys_changed && now - LastPassengerTime < send_rate(settings().incar_rate))
+    const bool keys_changed = !HasPassenger || controls_changed(data + 6, LastPassenger + 6);
+    if (!keys_changed && !PassengerClock.due(now))
         return;
-    if (HasPassenger && !keys_changed && memcmp(data, LastPassenger, sizeof(LastPassenger)) == 0 &&
-        now - LastPassengerTime < KeepAlive)
+    const bool changed = !HasPassenger || memcmp(data, LastPassenger, sizeof(LastPassenger)) != 0;
+    if (!changed && !PassengerRepeat.wanted() && now - LastPassengerTime < KeepAlive)
         return;
+    PassengerRepeat.sent(changed);
     send_packet(bs, UNRELIABLE_SEQUENCED, 1);
     memcpy(LastPassenger, data, sizeof(LastPassenger));
     HasPassenger = true;
     LastPassengerTime = now;
+    PassengerClock.sent(now, send_rate(settings().incar_rate));
     if (++PassengerSent == 1 || PassengerSent % 500 == 0)
         mc_samp_log("passenger sync sent (packet 211): vehicle %u seat %u at (%.2f, %.2f, %.2f)", (unsigned)id,
                     (unsigned)seat, d.x, d.y, d.z);
@@ -902,6 +971,10 @@ void reset_local()
     ServerRemovePending = false;
     HasInCar = HasPassenger = false;
     LastInCarTime = LastPassengerTime = 0;
+    InCarClock.reset();
+    PassengerClock.reset();
+    InCarRepeat.reset();
+    PassengerRepeat.reset();
     TrainCameraTime = 0;
     CurrentTrain = TrainMovingLogged = false;
 }
@@ -969,6 +1042,17 @@ bool vehicle_created(uint16_t id)
 uint16_t vehicles_local_driven()
 {
     return InVehicle && CurrentDriver && vehicle_created(CurrentId) ? CurrentId : NoVehicle;
+}
+
+bool vehicle_sync_stale(uint16_t id, float x, float y, float z)
+{
+    if (!valid_id(id) || !Vehicles[id].moved_ms)
+        return false;
+    Vehicle &v = Vehicles[id];
+    if (now_ms() - v.moved_ms < MovedWait && metres(v.moved_from, x, y, z) < metres(v.moved_to, x, y, z))
+        return true;
+    v.moved_ms = 0;
+    return false;
 }
 
 int32_t vehicle_model(uint16_t id)
@@ -1042,21 +1126,39 @@ bool vehicles_packet(Packet *p)
     }
 }
 
-void vehicles_remote_onfoot(uint16_t id, uint8_t special_action)
+void vehicles_remote_onfoot(uint16_t id, const OnFoot &d)
 {
     if (id >= MaxPlayers)
         return;
     RemoteCar &r = RemoteCars[id];
     r.state = OnFootState;
-    r.vehicle = NoVehicle;
+    r.vehicle = r.seated = r.pulled_vehicle = NoVehicle;
     r.seat = 0;
     game::RemoteSeat s;
     if (!game::remote_seat(id, s) || !s.in_vehicle)
         return;
-    // R5: sedang masuk / keluar kenderaan (aksi khas) = ped kekal; animasi keluar RPC 154 di sini dibiar habis
-    if (special_action == SpecialEnterVehicle || special_action == SpecialExitVehicle || s.exiting)
+    // R5: sedang masuk / keluar kenderaan (aksi khas) = ped kekal
+    if (d.special_action == SpecialEnterVehicle)
         return;
-    game::remote_remove_from_vehicle(id);
+    const uint32_t now = now_ms();
+    if (d.special_action == SpecialExitVehicle)
+    {
+        // Dia sudah di luar walaupun kenderaan masih laju = dia melompat. Task GTA ped kita tunggu kenderaan perlahan dulu
+        if (!r.jumped && game::remote_jump_out(id))
+        {
+            r.jumped = r.exit_wait = true;
+            r.exit_ms = now;
+            if (remote_log_ok(r))
+                mc_samp_log("%s (id %u) jumps out of vehicle %u while it moves", name_of(id), (unsigned)id,
+                            (unsigned)s.vehicle);
+        }
+        return;
+    }
+    // animasi keluar RPC 154 di sini dibiar habis, tapi ada had: GTA boleh tunggu pintu / kenderaan perlahan selama-lamanya
+    if (s.exiting && r.exit_wait && now - r.exit_ms < ExitWait)
+        return;
+    game::remote_remove_from_vehicle(id, &d);
+    r.exit_wait = false;
     r.enter_wait = false;
     if (remote_log_ok(r))
         mc_samp_log("%s (id %u) on foot again (sync 207): out of vehicle %u", name_of(id), (unsigned)id,
@@ -1093,7 +1195,16 @@ void vehicles_local_last_sync(uint32_t now)
     mc_samp_log("last in-car sync of vehicle %u before death (like SA-MP PC)", (unsigned)CurrentId);
 }
 
-bool vehicles_local_process(uint32_t now)
+bool vehicles_local_app_left(uint32_t now)
+{
+    if (!InVehicle)
+        return false;
+    if (CurrentDriver && CurrentId != NoVehicle && vehicle_streamed(CurrentId))
+        send_incar(now, CurrentId, true);
+    return true;
+}
+
+static bool local_vehicle_frame(uint32_t now)
 {
     // S8d: tekanan H sejak bingkai lepas (dipakai hanya bila penumpang; tekanan atas kaki / pemandu dibuang)
     const unsigned h = key_presses("h");
@@ -1210,5 +1321,14 @@ bool vehicles_local_process(uint32_t now)
         send_passenger(now, v.id, v.seat);
     }
     return true;
+}
+
+bool vehicles_local_process(uint32_t now)
+{
+    const bool driveby = DriveByOn;
+    const bool in_vehicle = local_vehicle_frame(now);
+    if (driveby && !DriveByOn)
+        game::local_driveby_ended();
+    return in_vehicle;
 }
 }  // namespace mcsamp

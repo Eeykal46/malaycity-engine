@@ -22,6 +22,7 @@
 #include "remote_players.h"
 #include "special_action.h"
 #include "surfing.h"
+#include "sync_rate.h"
 #include "vehicles.h"
 #include "weapons.h"
 
@@ -157,7 +158,8 @@ void send_sync(uint32_t now)
     uint8_t extra = 0;
     keys_fill(in.keys, extra);  // panel kekunci: F, ALT, 2 (212 tiada tempat untuk Y / N / H, sama PC)
     const uint32_t rate = local_player_send_rate();
-    const bool changed = !HasSync || in.keys != Sent.keys || in.lr != Sent.lr || in.ud != Sent.ud;
+    const bool changed = !HasSync || in.keys != Sent.keys ||
+                         stick_jumped((uint16_t)Sent.lr, (uint16_t)Sent.ud, (uint16_t)in.lr, (uint16_t)in.ud);
     if (!changed && now - LastSync <= rate)
         return;
     RakNet::BitStream bs;

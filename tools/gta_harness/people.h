@@ -84,12 +84,18 @@ static RpClump *new_clump()
     return &c->clump;
 }
 
-void CPed::SetModelIndex(uint32 index)
+static CPedStats *people_stats()  // data/pedstats.dat tiada: hanya laju berpusing (GTA pulihkan dari sini selepas animasi)
 {
     static CPedStats stats;
+    stats.m_fMaxHeadingChange = 15.0f;
+    return &stats;
+}
+
+void CPed::SetModelIndex(uint32 index)
+{
     SetModelIndexNoCreate(index);
     m_nFlags.bIsVisible = true;
-    m_pPedStats = &stats;
+    m_pPedStats = people_stats();
     SetPedDefaultDecisionMaker();
     m_pRwObject = (RwObject *)new_clump();
     m_motionAnimGroup = ANIM_STD_PED;
@@ -105,6 +111,7 @@ static CAnimBlendHierarchy *hierarchy(const std::string &name)  // setiap nama s
     if (!h)
     {
         h = new CAnimBlendHierarchy();
+        h->SetName(name.c_str());  // GTA mencari animasi yang sedang dimainkan dengan nama
         h->m_fTotalTime = AnimSeconds.count(name) ? AnimSeconds[name] : 1.0f;
         CAnimBlendSequence *track = new CAnimBlendSequence();  // tanpa bingkai kunci
         track->SetBoneTag(1);
@@ -240,7 +247,6 @@ static void start_game()
     static RwMatrix work[2];
     static RwCamera rw_camera;
     static RwFrame rw_frame;
-    static CPedStats stats;
     CPools::Initialise();
     CReferences::Init();  // tanpa ni penunjuk task kepada benda yang dipadam tak dikosongkan
     CPlaceable::InitMatrixArray();
@@ -270,7 +276,7 @@ static void start_game()
     TheCamera.Init();
     TheCamera.m_pRwCamera = &rw_camera;
     Own = new CPed(PEDTYPE_PLAYER1);
-    Own->m_pPedStats = &stats;
+    Own->m_pPedStats = people_stats();
     Own->SetModelIndexNoCreate(0);
     Own->SetPosition(CVector(100.0f, 90.0f, 21.0f));
     Own->SetOrientation(0.0f, 0.0f, 0.0f);
@@ -279,4 +285,5 @@ static void start_game()
     Own->m_pPlayerData->AllocateData();
     CWorld::Players[0].pPed = (CPlayerPed *)Own;
     CWorld::Players[0].MaxHealth = 100;
+    CWorld::Players[0].bCanDoDriveBy = true;  // CPlayerInfo::Clear
 }

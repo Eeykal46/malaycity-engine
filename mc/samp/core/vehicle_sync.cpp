@@ -20,6 +20,7 @@
 #include <chrono>
 #include <cmath>
 #include <initializer_list>
+#include <unordered_map>
 
 namespace mcsamp
 {
@@ -29,11 +30,22 @@ int RPC_DisableRemoteVehicleCollisions = 167;  // tiada dalam SAMPRPC vendor (op
 constexpr uint32_t UnoccupiedEveryMs = 100;    // R5: setiap kenderaan 100 ms sekali
 constexpr int UnoccupiedPerFrame = 3;          // R5: maks 3 kenderaan sebingkai
 constexpr float UnoccupiedRange = 90.0f;       // R5: kenderaan dalam 90 m pemain sendiri sahaja
+constexpr float RestSpeed = 5.0f;              // km/h: 209 terakhir selaju ni = kenderaan tu berhenti di situ
+constexpr uint32_t RestAfter = 200, RestUntil = 1500;  // ms selepas 209 terakhir
 
 uint32_t LastCheck[MaxVehicles];   // semakan 209 terakhir kita untuk kenderaan ni
 uint32_t LastRemote[MaxVehicles];  // sync 209 pemain lain terakhir (R5 MarkRemoteUndriven: jangan berebut)
 unsigned TrailerSent;
 unsigned TrailerLogs[MaxPlayers];
+
+// Penghantar 209 berhenti bila kenderaan tu pegun di telefonnya, sedangkan di sini setiap paket cuma menolaknya 6% ke tempat
+// tu: kereta yang ditinggalkan berbeza sampai 0.7 m antara telefon. Yang ini dibawa ke tempat terakhirnya
+struct Rest
+{
+    float x, y, z, heading;
+    uint32_t ms;
+};
+std::unordered_map<uint16_t, Rest> Resting;
 
 // Log 209 ikut kenderaan: setiap kali sync kenderaan tu bermula semula (senyap lebih 1 s) 3 baris pertama dilog,
 // lepas tu setiap 100. Had seluruh (20 pertama) dulu sorok kenderaan kedua bila kenderaan pertama banyak sync.
@@ -210,8 +222,14 @@ void packet_unoccupied(Packet *p)
     game::UnoccupiedState s;
     if (!game::vehicle_unoccupied(id, s) || s.driver || s.tow_driven)
         return;  // R5: ada pemandu di sini / ditarik kenderaan berpemandu = sync dia yang betul
+    if (vehicle_sync_stale(id, d.x, d.y, d.z))
+        return;
     game::vehicle_unoccupied_apply(id, d);
     LastRemote[id] = now_ms();
+    if (speed_kmh(d.vx, d.vy, d.vz) < RestSpeed)
+        Resting[id] = {d.x, d.y, d.z, std::atan2(-d.fx, d.fy), LastRemote[id]};
+    else
+        Resting.erase(id);
     if (burst_log(ReceivedLog[id], LastRemote[id]))
         mc_samp_log("unoccupied sync from %s (id %u): vehicle %u seat %u at (%.2f, %.2f, %.2f), speed %.1f km/h",
                     name_of(player_id), (unsigned)player_id, (unsigned)id, (unsigned)seat, d.x, d.y, d.z,
@@ -264,7 +282,7 @@ void packet_trailer(Packet *p)
     d.qy /= n;
     d.qz /= n;
     link_trailer(player_id, cab, trailer);
-    if (game::vehicle_trailer(cab) != trailer)
+    if (game::vehicle_trailer(cab) != trailer || vehicle_sync_stale(trailer, d.x, d.y, d.z))
         return;  // GTA tak sambung: treler tak diikut (macam R5)
     game::vehicle_trailer_apply(trailer, d);
     if (log_ok(TrailerLogs[player_id]))
@@ -358,12 +376,24 @@ bool vehicle_sync_packet(Packet *p)
 // sync 209 pemain lain untuk kenderaan tu.
 void vehicle_sync_process(uint32_t now)
 {
+    for (auto it = Resting.begin(); it != Resting.end();)
+    {
+        const uint32_t age = now - it->second.ms;
+        game::UnoccupiedState s;
+        const bool over = age > RestUntil || !vehicle_created(it->first) || !game::vehicle_unoccupied(it->first, s) ||
+                          s.driver || s.towed;
+        const Rest &r = it->second;
+        if (over || (age > RestAfter && game::vehicle_settle(it->first, r.x, r.y, r.z, r.heading)))
+            it = Resting.erase(it);
+        else
+            ++it;
+    }
     int sent = 0;
     for (int i = 1; i < MaxVehicles && sent < UnoccupiedPerFrame; ++i)
     {
         const uint16_t id = (uint16_t)i;
         if (!vehicle_created(id) || now - LastCheck[id] < UnoccupiedEveryMs || now - LastRemote[id] < UnoccupiedEveryMs ||
-            vehicle_train_part(id))
+            vehicle_train_part(id) || Resting.count(id))
             continue;  // S8e: client R5 ProcessUnoccupiedSync langkau bahagian keretapi (IsTrainPart)
         LastCheck[id] = now;
         game::UnoccupiedState s;
@@ -447,12 +477,14 @@ void vehicle_sync_destroyed(uint16_t id)
         return;
     LastCheck[id] = 0;
     LastRemote[id] = 0;
+    Resting.erase(id);
     SentLog[id] = BurstLog();
     ReceivedLog[id] = BurstLog();
 }
 
 void vehicle_sync_disconnected()
 {
+    Resting.clear();
     for (int i = 0; i < MaxVehicles; ++i)
     {
         LastCheck[i] = LastRemote[i] = 0;

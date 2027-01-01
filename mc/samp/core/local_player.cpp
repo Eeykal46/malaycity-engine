@@ -27,6 +27,7 @@
 #include "special_action.h"
 #include "spectate.h"
 #include "surfing.h"
+#include "sync_rate.h"
 #include "crash_trace.h"
 #include "vehicle_mods.h"
 #include "vehicle_state.h"
@@ -542,6 +543,8 @@ void rpc_camera_behind(RPCParameters *r)  // 162
 OnFoot LastSent;
 bool HasSent;
 uint32_t LastSendTime, SyncSent, LastStatsTime, LastStatsSent;
+SyncClock OnFootClock;
+Repeat OnFootRepeat;
 int32_t LastMoney = -1, LastDrunk = -1;
 
 bool close_to(float a, float b)
@@ -559,8 +562,8 @@ bool same_sync(const OnFoot &a, const OnFoot &b)
 }
 
 // client lama CLocalPlayer::SendOnFootFullSyncData + GetOptimumOnFootSendRate: kadar InitGame (LAN 15 ms) + bilangan
-// pemain dalam strim; kekunci berubah = hantar terus. Paket 207 = 68 bait ONFOOT_SYNC_DATA.
-void send_onfoot(uint32_t now)
+// pemain dalam strim; kekunci berubah = hantar terus (sync_rate.h). Paket 207 = 68 bait ONFOOT_SYNC_DATA.
+void send_onfoot(uint32_t now, bool stopped = false)
 {
     OnFoot d;
     if (!game::local_onfoot(d))
@@ -576,14 +579,23 @@ void send_onfoot(uint32_t now)
     surf_local_fill(d);
     special_fill_onfoot(d);  // S5b: bait aksi khas (susunan client R5) + animasi u32 (jadual ID)
     keys_fill_onfoot(d);     // S5b: panel kekunci (ALT F 2 + YES / NO / CTRL_BACK)
+    if (stopped)
+    {
+        d.lr = d.ud = d.keys = 0;
+        d.weapon &= 0x3F;
+        d.vx = d.vy = d.vz = 0.0f;
+        HasSent = false;  // dihantar walaupun belum masanya
+    }
     const uint32_t rate = local_player_send_rate();
     // S5b: kekunci tambahan YES / NO / CTRL_BACK duduk dalam 2 bit atas bait senjata, jadi bait tu dikira sekali
-    const bool keys = !HasSent || d.keys != LastSent.keys || d.lr != LastSent.lr || d.ud != LastSent.ud ||
-                      d.weapon != LastSent.weapon;
-    if (!keys && now - LastSendTime < rate)
+    const bool keys = !HasSent || d.keys != LastSent.keys || d.weapon != LastSent.weapon ||
+                      stick_jumped(LastSent.lr, LastSent.ud, d.lr, d.ud);
+    if (!keys && !OnFootClock.due(now))
         return;
-    if (HasSent && same_sync(d, LastSent) && now - LastSendTime < KeepAlive)
+    const bool changed = !HasSent || !same_sync(d, LastSent);
+    if (!changed && !OnFootRepeat.wanted() && now - LastSendTime < KeepAlive)
         return;
+    OnFootRepeat.sent(changed);
     RakNet::BitStream bs;
     bs.Write((uint8_t)ID_PLAYER_SYNC);
     bs.Write(d.lr);
@@ -615,6 +627,7 @@ void send_onfoot(uint32_t now)
     LastSent = d;
     HasSent = true;
     LastSendTime = now;
+    OnFootClock.sent(now, rate);
 }
 
 // client lama UpdateRemoteInterior -> OnPlayerInteriorChange di server
@@ -834,6 +847,8 @@ void local_player_disconnected()
     HasSent = false;  // S3: sync + stats pertama dilog semula lepas sambung semula
     SyncSent = 0;
     LastSendTime = 0;
+    OnFootClock.reset();
+    OnFootRepeat.reset();
     LastStatsTime = 0;
     LastStatsSent = 0;
     LastMoney = -1;
@@ -891,6 +906,16 @@ void local_player_change_class()
     WantsAnotherClass = true;
     mc_samp_log("F4: class selection after the next death");
     note("info", "Returning to class selection after next death");
+}
+
+void local_player_app_left()
+{
+    if (state() != State::Connected || !Active || spectating() || !game::ped_exists() || game::ped_dead())
+        return;
+    const uint32_t now = now_ms();
+    if (!vehicles_local_app_left(now))
+        send_onfoot(now, true);
+    mc_samp_log("app left: last sync sent, standing still");
 }
 
 uint32_t local_player_send_rate()

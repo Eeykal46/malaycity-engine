@@ -66,7 +66,16 @@ Skrip build, semak data, salin upstream.
   `crash_check.cpp`: setiap crash yang pemain laporkan di luar, diulang dalam proses sendiri (`docs/KAJIAN_BUG.md`; `crash_check <nama>` = tempat crash).
   `monkey_check.cpp`: 60 permainan rawak (52 jenis kejadian server + 21 untuk pemain sendiri), benda yang dipadam diisi sampah, kolam GTA mesti kosong semula bila
   semua orang pergi. `monkey_check <benih> <frame>` = satu permainan dengan 48 kejadian terakhir; `<pusingan>` = ukur kebocoran main lama.
-  `weapons.h` = jadual senjata buatan. `BUILD_ONLY=1` = bina sahaja.
+  `weapons.h` = jadual senjata buatan. `BUILD_ONLY=1` = bina sahaja. `clock.h` = jam sistem palsu dengan angka lain dari jam game.
+  **`two_phones.cpp`**: dua telefon (dua proses, masing-masing client **penuh**: teras SA-MP + jambatan + GTA sebenar) disambung oleh server
+  tiruan (`line.cpp`: lengah, lewat, tersekat, paket hilang). Ali main (jalan, lompat, memandu, menembak, bertumbuk, roket, bom tangan, api, jetpack,
+  basikal, motor, heli, kapal terbang, bot, lori + treler, keretapi, berenang, mati, tinggalkan app ...), Bob menonton; setiap frame kedua-dua
+  telefon difilemkan dan apa yang Bob nampak dibanding dengan apa yang sebenarnya berlaku: jarak, sudut, lompatan, kerusi, senjata, arah
+  senjata, tembakan, letupan, rosak. Babak dalam `two_phones_stories.h`, setiap satu 8 kali (30 / 60 / 120 FPS, server 40 orang, 4G, 4G teruk),
+  ~1 minit semuanya. `two_phones <babak>` = jadual, `two_phones <babak> <ms> [talian]` = garis masa. **Jalankan setiap kali sync disentuh.**
+- `sync_check/`: bila sync pemain sendiri dihantar (kadar di 30 / 60 / 120 FPS, kayu bedik, paket hilang, app ditinggalkan) dan bagaimana sync orang
+  lain ditafsir (silang bidik, lepas bidik, tembak tanpa bidik, tekan singkat, senyap, kenderaan dipindah server, dirampas). Dijalankan oleh
+  `offline_checks.sh`.
 - `resume_check/`: app ditinggalkan dan dibuka semula (jam dilompat): semak server, tahan RPC, sambung semula. Dijalankan oleh `offline_checks.sh`.
 - `layout_check/layout_check.py <folder> [--sheets]`: **layout ikut skrin masing-masing** (arahan user 23 Dis 2026). mcui sebenar (16
   keadaan, `states.py`) + launcher sebenar (8 skrin) dalam Chrome pada 31 saiz (`screens.py`: iPhone SE sampai Pro Max, Android, iPad,

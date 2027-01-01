@@ -108,15 +108,21 @@ uint8_t byte_of(float v)
 }
 
 // pemandu / penumpang dikeluarkan dulu (client lama RemoveEveryoneFromVehicle): arahan skrip
-// WARP_CHAR_FROM_CAR_TO_COORD = FlushImmediately (task dalam kereta dibatal = ped keluar) + Teleport
+// WARP_CHAR_FROM_CAR_TO_COORD = FlushImmediately (task dalam kereta dibatal = ped keluar) + Teleport.
+// Setiap orang di sisi pintunya sendiri: semua di satu tempat = mereka tersekat atas satu sama lain
 void warp_out(CPed *ped, CVehicle *v)
 {
     if (!ped || !ped->m_nPedFlags.bInVehicle || ped->m_pMyVehicle != v)
         return;
+    int seat = 0;  // 0 pemandu, 1 depan kanan, 2 belakang kiri, 3 belakang kanan ...
+    for (int i = 0; i < 8 && v->pDriver != ped; ++i)
+        if (v->pPassengers[i] == ped)
+            seat = i + 1;
     const CVector &pos = v->GetPosition();
-    const CVector &right = v->GetMatrix().GetRight();
+    const CVector &right = v->GetMatrix().GetRight(), &forward = v->GetMatrix().GetForward();
+    const float side = seat % 2 ? 2.0f : -2.0f, along = -1.2f * (float)(seat / 2);
     ped->GetPedIntelligence()->FlushImmediately(true);
-    ped->Teleport(CVector(pos.x - right.x * 2.0f, pos.y - right.y * 2.0f, pos.z + 0.5f), false);
+    ped->Teleport(CVector(pos.x + right.x * side + forward.x * along, pos.y + right.y * side + forward.y * along, pos.z + 0.5f), false);
 }
 
 void warp_everyone_out(CVehicle *v)
@@ -312,6 +318,7 @@ void vehicle_position(uint16_t id, float x, float y, float z)
     // CCarCtrl::SetCoordsOfScriptCar tanpa letak atas jalan: kedudukan tepat macam client lama SetPosn
     v->SetIsStatic(false);
     v->Teleport(CVector(x, y, z), false);
+    vehicle_remote_placed(id);
 }
 
 bool vehicle_point(uint16_t id, const float offset[3], float pos[3])
@@ -376,6 +383,7 @@ void vehicle_zangle(uint16_t id, float angle)
         a += 360.0f;
     v->SetHeading(a * 3.14159265f / 180.0f);
     v->UpdateRwMatrix();
+    vehicle_remote_placed(id);
 }
 
 void vehicle_health(uint16_t id, float health)
@@ -652,6 +660,19 @@ void local_driveby_stop()
         return;
     if (CTask *t = p->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY))
         t->MakeAbortable(p, CTask::ABORT_PRIORITY_IMMEDIATE, NULL);
+}
+
+// CTaskSimpleGangDriveBy tinggalkan pemain dalam bidik bebas (skrip misi GTA yang memadamkannya). Kalau server keluarkan dia dari
+// kenderaan masa tu, dia terus membidik di atas kaki: tak boleh berlari atau naik kenderaan
+void local_driveby_ended()
+{
+    CPlayerPed *p = FindPlayerPed(-1);
+    if (!p || !p->GetPlayerData())
+        return;
+    p->ClearWeaponTarget();
+    p->GetPlayerData()->m_bFreeAiming = false;
+    if (CPlayerInfo *info = p->GetPlayerInfoForThisPlayerPed())
+        info->bCanDoDriveBy = true;
 }
 
 // ---- S8e keretapi

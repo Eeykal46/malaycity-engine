@@ -2,14 +2,18 @@
 // yang perlukan enjin lukisan, log SA-MP dan skrin sentuh (nilai dari ujian: harness.h).
 #include "tools/gta_harness/harness.h"
 
+#include "Code/Audio/AudioEngine.h"
 #include "Code/Core/Camera.h"
 #include "Code/Core/Pad.h"
+#include "Code/Effects/fxSystem.h"
 #include "Code/Peds/Ped.h"
 #include "Code/RwStuff/setup.h"
 
 CVector2D TouchLook;
 unsigned TouchButtons;
 bool LogShown;
+const double *LogClock;  // two_phones: masa babak dan telefon di hadapan setiap baris log
+const char *LogName = "";
 
 RwCamera *RwCameraSetNearClipPlane(RwCamera *c, RwReal n)
 {
@@ -87,6 +91,29 @@ RwBool RwMatrixDestroy(RwMatrix *m)
     return TRUE;
 }
 
+RwReal _rwSqrt(const RwReal n)  // jadual akar tak dimuat
+{
+    return std::sqrt(n);
+}
+
+RwReal _rwInvSqrt(const RwReal n)
+{
+    return 1.0f / std::sqrt(n);
+}
+
+// Kereta yang menyentuh jalan atau kereta lain: tiada bunyi, tiada percikan
+void CAudioEngine::ReportCollision(CEntity *, CEntity *, UInt8, UInt8, CVector &, CVector *, float, float, Bool8, Bool8)
+{
+}
+
+void FxSystem_c::AddParticle(RwV3d *, RwV3d *, float, FxPrtMult_c *, float, float, float, bool8)
+{
+}
+
+void FxSystem_c::AddParticle(RwMatrix *, RwV3d *, float, FxPrtMult_c *, float, float, float, bool8)
+{
+}
+
 // Tiada rangka (model): semua tulang = tengah ped
 void CPed::GetBonePosition(RwV3d &out, uint32, bool)
 {
@@ -117,7 +144,11 @@ extern "C" void mc_samp_log(const char *format, ...)
         return;
     va_list a;
     va_start(a, format);
-    printf("     [SAMP] ");
+    if (LogClock)
+        printf("%8.0f %s", *LogClock, LogName);
+    else
+        printf("    ");
+    printf(" [SAMP] ");
     vprintf(format, a);
     printf("\n");
     va_end(a);

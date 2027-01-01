@@ -45,6 +45,7 @@ void local_player_change_class();
 // S16b: berhenti menonton (RPC 124 mati, atau pemain yang ditonton keluar server) = spawn terus, atau pilih kelas bila
 // ForceClassSelection / belum ada maklumat spawn (PC ToggleSpectating).
 void local_player_after_spectating();
+void local_player_app_left();       // app ditinggalkan (mc_samp_app_left): satu sync terakhir tanpa laju dan tanpa kekunci
 uint32_t local_player_send_rate();  // ms: kadar sync on-foot 207 + penonton 212 (InitGame + bilangan pemain dalam strim)
 
 // Notis pulau sekejap mcui (gaya launcher, English; notis lain, chat lain). kind "err" / "warn" / "info". S9k: carjack.

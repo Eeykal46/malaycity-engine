@@ -10,8 +10,8 @@
 #define protected public
 #define private public
 #define HARNESS_REAL_EXPLOSIONS
-#include "tools/gta_harness/vehicles.h"
-#include "tools/gta_harness/weapons.h"
+#include "tools/gta_harness/clock.h"
+#include "tools/gta_harness/play.h"
 
 #include "mc/samp/core/game.h"
 #include "mc/samp/core/network.h"
@@ -20,27 +20,11 @@
 #include "mc_doors.h"
 #include "mc_samp.h"
 
-#include "Code/Audio/AEExplosionAudioEntity.h"
-#include "Code/Core/Fire.h"
-#include "Code/Core/Pad.h"
-#include "Code/Effects/fxSystem.h"
-#include "Code/Objects/CutsceneObject.h"
-#include "Code/Objects/Object.h"
-#include "Code/Objects/ObjectData.h"
-#include "Code/Peds/copped.h"
-#include "Code/Peds/PedGroup.h"
-#include "Code/Peds/PlayerPed.h"
-#include "Code/Pipes/CustomBuildingRenderer.h"
-#include "Code/RwStuff/VisibilityPlugins.h"
-#include "Code/Vehicles/Floater.h"
-#include "Code/Vehicles/WaterLevel.h"
-#include "Code/Weapons/ProjectileInfo.h"
-#include "Code/Weapons/ShotInfo.h"
-#include "Code/Weapons/Weapon.h"
 #include "Code/Core/EntryInfoNode.h"
-#include "Code/Core/ModelIndices.h"
 #include "Code/Core/Placeable.h"
-#include "Code/Weapons/WeaponInfo.h"
+#include "Code/Objects/CutsceneObject.h"
+#include "Code/Peds/PedGroup.h"
+#include "Code/Peds/copped.h"
 
 #include <chrono>
 #include <csignal>
@@ -51,21 +35,6 @@
 
 using game::InCar;
 using mcsamp::OnFoot;
-
-// jam jambatan = jam game
-namespace std
-{
-namespace chrono
-{
-inline namespace _V2
-{
-steady_clock::time_point steady_clock::now() noexcept
-{
-    return time_point(duration((int64_t)CTimer::m_snTimeInMilliseconds * 1000000));
-}
-}  // namespace _V2
-}  // namespace chrono
-}  // namespace std
 
 static mcsamp::ServerSettings Server;
 namespace mcsamp
@@ -96,100 +65,6 @@ bool ground_ready(CPhysical *)
 extern "C" int mc_samp_active(void)
 {
     return 1;
-}
-
-// ---- tiada bunyi, kesan, tekstur; laut aras 18 untuk y > 1200
-void CAudioEngine::ReportCollision(CEntity *, CEntity *, UInt8, UInt8, CVector &, CVector *, float, float, Bool8, Bool8)
-{
-}
-void CAudioEngine::ReportWaterSplash(CPhysical *, float, bool8)
-{
-}
-void CAEExplosionAudioEntity::AddAudioEvent(int32, CVector &, float)
-{
-}
-void CAudioEngine::ReportWeaponEvent(int32, eWeaponType, CPhysical *)
-{
-}
-void Fx_c::TriggerWaterSplash(CVector &)
-{
-}
-void Fx_c::TriggerTankFire(CVector &, CVector &)
-{
-}
-void FxSystem_c::AddParticle(RwV3d *, RwV3d *, float, FxPrtMult_c *, float, float, float, bool8)
-{
-}
-void FxSystem_c::AddParticle(RwMatrix *, RwV3d *, float, FxPrtMult_c *, float, float, float, bool8)
-{
-}
-void cBuoyancy::AddSplashParticles(CPhysical *, CVector, CVector, CVector, bool8)
-{
-}
-void CTaskSimpleSwim::ProcessEffects(CPed *)
-{
-}
-void CAnimManager::AddAnimBlockRef(int32)
-{
-}
-void CAnimManager::RemoveAnimBlockRef(int32)
-{
-}
-void CBaseModelInfo::AddTexDictionaryRef()
-{
-}
-RpAtomic *CVehicle::CreateUpgradeAtomic(CBaseModelInfo *, const UpgradePosnDesc *, RwFrame *, bool)  // komponen tanpa rupa
-{
-    return NULL;
-}
-RwBool CCustomBuildingRenderer::IsCBPCPipelineAttached(RpAtomic *)
-{
-    return FALSE;
-}
-void CWeapon::CheckForShootingVehicleOccupant(CEntity **, CColPoint *, eWeaponType, const CVector &, const CVector &)  // tiada tulang kepala
-{
-}
-RwReal _rwSqrt(const RwReal n)  // jadual RenderWare tak dimuat
-{
-    return std::sqrt(n);
-}
-RwReal _rwInvSqrt(const RwReal n)
-{
-    return 1.0f / std::sqrt(n);
-}
-bool CWaterLevel::GetWaterLevelNoWaves(float, float y, float, float *level, float *big, float *small)
-{
-    if (y < 1200.0f)
-        return false;
-    *level = 18.0f;
-    if (big)
-        *big = 0.0f;
-    if (small)
-        *small = 0.0f;
-    return true;
-}
-
-// ---- rangka palsu: semua tulang di tengah ped (task baling baca tulang tangan kanan)
-static AnimBlendFrameData Bones[MAX_PED_NODES];
-RpHAnimHierarchy *GetAnimHierarchyFromSkinClump(RpClump *clump)
-{
-    static RwMatrix bone;
-    static RpHAnimHierarchy skeleton;
-    bone.right.x = bone.up.y = bone.at.z = 1.0f;
-    for (uint16_t id = 1; id <= 8; ++id)
-        if (CPed *p = game::remote_ped_of(id))
-            if ((RpClump *)p->m_pRwObject == clump)
-                bone.pos = p->GetPosition();
-    skeleton.pMatrixArray = &bone;
-    return &skeleton;
-}
-RwInt32 RpHAnimIDGetIndex(RpHAnimHierarchy *, RwInt32)
-{
-    return 0;
-}
-RwMatrix *RpHAnimHierarchyGetMatrixArray(RpHAnimHierarchy *h)
-{
-    return h->pMatrixArray;
 }
 
 // ---- benda yang dipadam diisi sampah, kecuali tiga benda yang GTA sendiri baca selepas padam dan memang selamat dalam game:

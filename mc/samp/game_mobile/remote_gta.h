@@ -59,6 +59,7 @@ int32_t remote_id_of(const CPed *ped);
 // S5c (weapon_gta.cpp): selepas gerak ped setiap frame: task bidik + arah + tembakan visual; dibersihkan bila ped dibuang
 void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now);
 void weapon_remote_cleanup(uint16_t id, CPed *ped);
+void weapon_remote_moved(CPed *ped);
 uint8_t weapon_remote_synced(uint16_t id);  // S9i: senjata dalam sync terakhir dia (payung terjun = 46), 0 = tiada
 void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now);  // S8d: drive-by penumpang (ped dalam kenderaan)
 // S5c: dipanggil move_remote sebelum task jalan. true = pemain ni sedang bidik: ped gerak ke goal dengan animasi strafe
@@ -138,6 +139,7 @@ void matrix_from_quat(float w, float x, float y, float z, CVector &right, CVecto
 // ikut sync 200) dan bila ped dibuang
 void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now);
 void vehicle_remote_cleanup(uint16_t id);
+void vehicle_remote_placed(uint16_t vehicle);  // RPC 159 / 160: sync terakhir pemandunya ikut tempat baru
 // S8a (vehicle_mods_gta.cpp): kenderaan addsiren. siren_creating(true) sepanjang kenderaan dibina (audio GTA tanya
 // UsesSiren dalam constructor), siren_add lepas dibina, siren_remove sebelum dibuang.
 void siren_creating(bool on);

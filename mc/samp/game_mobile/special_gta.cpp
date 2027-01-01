@@ -12,6 +12,7 @@
 // 0750 SET_OBJECT_VISIBLE, 08D2 SET_OBJECT_SCALE, 075A PLAY_OBJECT_ANIM (CAnimManager::BlendAnimation pada clump
 // objek), 0682 DETACH_OBJECT + 0108 DELETE_OBJECT.
 #include "../core/game.h"
+#include "private_member.h"
 #include "remote_gta.h"
 
 #include "mc_doors.h"
@@ -165,9 +166,48 @@ void give_task(int32_t who, CPed *ped, CTask *task)
         ped->GetPedIntelligence()->GetTaskManager()->SetTask(task, CTaskManager::TASK_PRIORITY_PRIMARY, false);
 }
 
+// Perintah untuk pemain sendiri (telefon, angkat tangan) menunggu dalam senarai event GTA selagi dia melompat atau jatuh
+struct EventsOf
+{
+    typedef CEventGroup CPedIntelligence::*type;
+    friend type member_of(EventsOf);
+};
+template struct Grant<EventsOf, &CPedIntelligence::m_eventGroup>;
+
+bool waits(CPed *ped, int task)
+{
+    return (ped->GetPedIntelligence()->*member_of(EventsOf())).HasScriptCommandOfTaskType(task);
+}
+
+// Tanpa ni ia tetap bermula selepas server menghentikannya, dan tiada apa lagi yang menghentikannya
+void cancel_waiting(CPed *ped, int task)
+{
+    CEventGroup &g = ped->GetPedIntelligence()->*member_of(EventsOf());
+    for (int i = 0; i < g.GetNumEventsInQueue(); ++i)
+    {
+        CEvent *e = g.GetEvent(i);
+        if (!e || e->GetEventType() != CEventTypes::EVENT_SCRIPT_COMMAND)
+            continue;
+        const CTask *t = ((CEventScriptCommand *)e)->GetTask();
+        if (t && t->GetTaskType() == task)
+            g.Remove(e);
+    }
+    g.Reorganise();  // Remove tinggalkan lubang; GetHighestPriorityEvent tak menyemaknya
+}
+
 CTask *jetpack_task(CPed *ped)
 {
     return ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_JETPACK);
+}
+
+// Task pegang GTA tak tamat sendiri walaupun tangannya sudah kosong: ia dibuang, kalau tidak ped tu dikira masih memegang sesuatu
+// (tak menumbuk, tak membidik)
+void end_hold(CPed *ped)
+{
+    CTaskManager *tm = ped->GetPedIntelligence()->GetTaskManager();
+    CTask *t = tm->GetTaskSecondary(CTaskManager::TASK_SECONDARY_PARTIAL_ANIM);
+    if (t && t->GetTaskType() == CTaskTypes::TASK_SIMPLE_HOLD_ENTITY && !((CTaskSimpleHoldEntity *)t)->GetEntityBeingHeld())
+        tm->SetTaskSecondary(NULL, CTaskManager::TASK_SECONDARY_PARTIAL_ANIM);
 }
 
 void drop_stuff(CPed *ped, SpecialPed &s)
@@ -181,6 +221,7 @@ void drop_stuff(CPed *ped, SpecialPed &s)
     if (hold && hold->GetEntityBeingHeld() == obj)
     {
         hold->DropEntity(ped, false);  // botol jatuh dari tangan (R5 DropStuff)
+        end_hold(ped);
         for (Dropped &d : DroppedList)
             if (d.object < 0)
             {
@@ -190,6 +231,18 @@ void drop_stuff(CPed *ped, SpecialPed &s)
             }
     }
     delete_object(obj);
+    if (ped)
+        end_hold(ped);
+}
+
+// Duduk, sedang naik atau sedang turun. Task baru yang diberi di tengah-tengah bermula selepas dia duduk: dia bertelefon
+// selama-lamanya dalam kereta dan tak boleh keluar
+bool with_vehicle(CPed *ped)
+{
+    CPedIntelligence *in = ped->GetPedIntelligence();
+    return ped->m_nPedFlags.bInVehicle || in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER) ||
+           in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER) ||
+           in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR);
 }
 
 bool give_stuff(int32_t who, CPed *ped, SpecialPed &s, uint8_t action)
@@ -198,7 +251,7 @@ bool give_stuff(int32_t who, CPed *ped, SpecialPed &s, uint8_t action)
     for (const StuffModel &sm : StuffModels)
         if (sm.action == action)
             m = &sm;
-    if (!m || ped->m_nPedFlags.bInVehicle)
+    if (!m || with_vehicle(ped))
         return false;
     if (s.stuff)
         drop_stuff(ped, s);
@@ -221,7 +274,9 @@ bool give_stuff(int32_t who, CPed *ped, SpecialPed &s, uint8_t action)
     obj->UpdateRwFrame();
     CWorld::Add(obj);
     CVector offset(m->x, m->y, m->z);
-    ped->GetPedIntelligence()->AddTaskSecondaryAttack(
+    // 070A = tempat "partial anim", tempat yang GetTaskHold cari. 070B (tempat serangan) = botolnya tak pernah dijumpai: orang
+    // lain membuat botol baru setiap frame dan memegangnya selama-lamanya, dan kita sendiri tak boleh menumbuk lagi
+    ped->GetPedIntelligence()->AddTaskSecondaryPartialAnim(
         new CTaskSimpleHoldEntity(obj, &offset, 6, 16, ANIM_STD_NUM, ANIM_STD_PED, false));
     s.object = CPools::GetObjectPool().GetIndex(obj);
     s.stuff = action;
@@ -582,9 +637,11 @@ bool special_has(int32_t who, uint8_t action)
     case special::Jetpack:
         return !ped->m_nPedFlags.bInVehicle && jetpack_task(ped) != NULL;
     case special::HandsUp:
-        return in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_HANDS_UP) != NULL;
+        return in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_HANDS_UP) != NULL ||
+               waits(ped, CTaskTypes::TASK_SIMPLE_HANDS_UP);
     case special::Cellphone:
-        return in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE) != NULL;
+        return in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE) != NULL ||
+               waits(ped, CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE);
     case special::Pissing:
         return s->piss != NULL;
     case special::Beer:
@@ -612,7 +669,7 @@ bool special_start(int32_t who, uint8_t action)
     SpecialPed *s = state_of(who);
     if (!ped || !s || !ped->GetPedIntelligence())
         return false;
-    const bool in_vehicle = ped->m_nPedFlags.bInVehicle;
+    const bool in_vehicle = with_vehicle(ped);
     switch (action)
     {
     case special::Duck:
@@ -692,17 +749,19 @@ void special_stop(int32_t who, uint8_t action)
             return;
         if (who == LocalPed)
         {
-            if (!ped->m_nPedFlags.bInVehicle)
+            cancel_waiting(ped, CTaskTypes::TASK_SIMPLE_HANDS_UP);
+            if (!ped->m_nPedFlags.bInVehicle && special_has(who, special::HandsUp))
                 ped->Teleport(ped->GetPosition(), false);  // R5 TogglePlayerControllable(1): task dibuang
         }
         else if (CTask *t = ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_HANDS_UP))
             t->MakeAbortable(ped, CTask::ABORT_PRIORITY_URGENT, NULL);
         return;
     case special::Cellphone:
-        if (ped && ped->GetPedIntelligence())
-            if (CTask *t =
-                    ped->GetPedIntelligence()->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE))
-                ((CTaskComplexUseMobilePhone *)t)->Stop(ped);  // 0729 dengan 0: telefon disimpan (animasi keluar)
+        if (!ped || !ped->GetPedIntelligence())
+            return;
+        cancel_waiting(ped, CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE);
+        if (CTask *t = ped->GetPedIntelligence()->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE))
+            ((CTaskComplexUseMobilePhone *)t)->Stop(ped);  // 0729 dengan 0: telefon disimpan (animasi keluar)
         return;
     case special::Pissing:
         stop_piss(*s);

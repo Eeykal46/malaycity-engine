@@ -13,6 +13,7 @@ struct Packet;
 
 namespace mcsamp
 {
+struct OnFoot;
 constexpr int MaxVehicles = 2000;  // MAX_VEHICLES 0.3.7
 constexpr uint16_t NoVehicle = 0xFFFF;
 
@@ -23,6 +24,7 @@ void vehicles_disconnected();  // putus / gmx: semua kenderaan dibuang
 // sini, on-foot 207 berhenti).
 bool vehicles_local_process(uint32_t now);
 void vehicles_local_last_sync(uint32_t now);  // mati sebagai pemandu: satu sync 200 terakhir sebelum RPC 53 (PC)
+bool vehicles_local_app_left(uint32_t now);   // app ditinggalkan: sync 200 terakhir tanpa laju. false = bukan dalam kenderaan
 bool vehicles_local_driver();
 bool vehicles_local_driveby();  // S8d: drive-by penumpang pemain sendiri (aim 203 setiap 100 ms)  // pemain sendiri pemandu kenderaan server (untuk kadar aim 203)
 bool vehicle_streamed(uint16_t id);
@@ -34,6 +36,9 @@ void vehicle_remove_wreck(uint16_t id);  // bangkai dibuang 15 s selepas musnah 
 
 // ---- S7b (vehicle_sync.cpp)
 int32_t vehicle_model(uint16_t id);  // model StreamIn (0 = tiada)
+// Kedudukan dalam paket ni (200, 209, 210) masih tempat lama: server baru sahaja pindahkan kenderaan ni (SetVehiclePos) dan
+// orang yang mengawalnya belum tahu. Diikut = kenderaan melompat balik sekejap.
+bool vehicle_sync_stale(uint16_t id, float x, float y, float z);
 void vehicle_stream_position(uint16_t id, float pos[3]);  // S19b /dl: kedudukan dalam StreamIn (gerabak: lokomotif)
 uint8_t vehicles_local_passenger_seat(uint16_t vehicle);   // kerusi pemain sendiri bila penumpang kenderaan ni, 0 = bukan
 uint8_t vehicles_remote_passenger_seat(uint16_t vehicle);  // kerusi paling kecil penumpang pemain lain (sync 211), 0 = tiada
@@ -44,7 +49,7 @@ uint16_t vehicles_remote_trailer(uint16_t player_id, uint16_t &cab);  // treler 
 bool vehicles_packet(Packet *p);  // 200 + 211 dari server; true = paket diurus di sini
 // Sync on-foot 207 pemain lain sampai (remote_players.cpp): ped dalam kenderaan dikeluarkan (R5
 // StoreOnFootFullSyncData) kecuali sedang masuk / keluar (aksi khas 3 / 4) atau animasi keluar RPC 154 masih jalan.
-void vehicles_remote_onfoot(uint16_t id, uint8_t special_action);
+void vehicles_remote_onfoot(uint16_t id, const OnFoot &d);
 bool vehicles_remote_in_vehicle(uint16_t id);  // sync terakhir pemain ni: pemandu / penumpang (bukan atas kaki)
 void vehicles_remote_reset(uint16_t id);       // StreamOut / keluar server / putus
 

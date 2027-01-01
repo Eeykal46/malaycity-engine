@@ -140,6 +140,26 @@ static void start_vehicles()  // selepas start_game
         new CPool<CVehicleModelInfo::CVehicleStructure, CVehicleModelInfo::CVehicleStructure>(64, "VehicleStruct");
 }
 
+// badan kereta: kotak (dilanggar benda lain) + bebola (yang GTA guna untuk badan ni melanggar jalan, dinding dan kereta lain).
+// Tanpa bebola kereta yang terbalik jatuh tembus lantai
+static CColModel *vehicle_body()
+{
+    const CVector lo(-1.0f, -2.5f, -0.5f), hi(1.0f, 2.5f, 0.8f);
+    CColModel *m = new CColModel();
+    m->SetBoundBoxMin(lo);
+    m->SetBoundBoxMax(hi);
+    m->SetBoundOffset(0.5f * (lo + hi));
+    m->SetBoundRadius(0.5f * (hi - lo).Magnitude());
+    m->AllocateData(12, 1, 0, 0, 0, false);
+    CCollisionData *d = m->GetCollisionData();
+    d->m_nNoOfSpheres = 12;
+    d->m_nNoOfBoxes = 1;
+    d->m_pBoxArray[0].Set(lo, hi, 0, 0, 255);
+    for (int i = 0; i < 12; ++i)
+        d->m_pSphereArray[i].Set(0.5f, CVector(i & 1 ? 0.5f : -0.5f, i < 8 ? -2.0f + 1.333f * (i / 2) : i < 10 ? -0.6f : 0.6f, i < 8 ? 0.0f : 0.3f), 0, 0, 255);
+    return m;
+}
+
 static tHandlingData *handling(int model, VehicleType type, tVehicleType id, float mass, float turn_mass)
 {
     CVehicleModelInfo *mi = CModelInfo::AddVehicleModel(model);
@@ -149,7 +169,7 @@ static tHandlingData *handling(int model, VehicleType type, tVehicleType id, flo
     mi->m_wheelScale = mi->m_wheelScaleRear = 0.7f;
     mi->m_numDoors = 4;
     mi->m_pStructure = new CVehicleModelInfo::CVehicleStructure();  // semua kedudukan 0 = titik lalai GTA
-    mi->SetColModel(box_model(CVector(-1.0f, -2.5f, -0.5f), CVector(1.0f, 2.5f, 0.8f)), false);
+    mi->SetColModel(vehicle_body(), false);
     tHandlingData *h = mod_HandlingManager.GetPointer(id);
     memset((void *)h, 0, sizeof(*h));
     h->nVehicleID = id;
@@ -198,6 +218,33 @@ static tHandlingData *handling(int model, VehicleType type, tVehicleType id, flo
         f->vecSpeedRes = CVector(10.0f, 10.0f, 10.0f);
     }
     return h;
+}
+
+// Infernus dengan angka kendalian macam game (4 roda pacuan, ~230 km/j): memandu laju, brek dan selekoh yang sebenar
+static void fast_infernus()
+{
+    tHandlingData *h = handling(MODEL_INFERNUS, VEHICLE_TYPE_CAR, VT_INFERNUS, 1400.0f, 2725.0f);
+    h->fMass = 1400.0f;
+    h->fTurnMass = 2725.0f;
+    h->fDragCoeff = 1.5f;
+    h->CentreOfMass = CVector(0.0f, 0.0f, -0.25f);
+    h->fTractionMultiplier = 0.7f;
+    h->fTractionLoss = 0.8f;
+    h->fTractionBias = 0.5f;
+    h->Transmission.m_nDriveType = '4';
+    h->Transmission.m_nNumberOfGears = 5;
+    h->Transmission.m_fMaxVelocity = 240.0f;
+    h->Transmission.m_fEngineAcceleration = 12.0f;
+    h->Transmission.m_fEngineInertia = 10.0f;
+    h->fBrakeDeceleration = 11.0f;
+    h->fBrakeBias = 0.51f;
+    h->fSteeringLock = 30.0f;
+    h->fSuspensionForce = 1.2f;
+    h->fSuspensionDamping = 0.19f;
+    h->fSuspensionUpperLimit = 0.25f;
+    h->fSuspensionLowerLimit = -0.1f;
+    h->fCollisionDamageMultiplier = 0.5f;
+    mod_HandlingManager.ConvertDataToGameUnits(h);
 }
 
 // kerusi dan pintu untuk ujian orang masuk / keluar (data/animgrp.dat + titik model tiada): pintu 0.8 m dari kerusi

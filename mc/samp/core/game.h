@@ -309,10 +309,12 @@ bool remote_seat(uint16_t id, RemoteSeat &s);  // false = ped pemain ni tiada
 // Masuk terus tanpa animasi (client lama put_actor_in_car / put_actor_in_car2): keluar kenderaan / kerusi lama dulu.
 // false = tak boleh (kerusi tiada / diduduki orang lain, kenderaan tiada).
 bool remote_put_in_vehicle(uint16_t id, uint16_t vehicle, uint8_t seat);
-void remote_remove_from_vehicle(uint16_t id);  // keluar terus di sebelah kenderaan (R5 RemoveFromVehicleAndPutAt)
+// Keluar terus (R5 RemoveFromVehicleAndPutAt): di tempat dia sekarang (sync 207), nullptr = di sebelah kiri kenderaan
+void remote_remove_from_vehicle(uint16_t id, const OnFoot *at = nullptr);
 // RPC 26: task masuk (jalan ke pintu + animasi buka pintu, duduk). false = tak boleh (dalam kenderaan, tiada)
 bool remote_enter_vehicle(uint16_t id, uint16_t vehicle, bool passenger);
 void remote_exit_vehicle(uint16_t id);  // RPC 154: task keluar dengan animasi (TASK_LEAVE_ANY_CAR)
+bool remote_jump_out(uint16_t id);  // kenderaan masih laju: ped dia melompat keluar sekarang. false = tak perlu / sudah melompat
 // Sync 200 pemain lain (pemandu): kenderaan ikut sync dalam remote_process (client R5: laju + pembetulan kedudukan bila
 // paket sampai, putaran dilicinkan setiap frame, pedal / stereng dari kekunci), nyawa kenderaan + ped, siren, hon.
 void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d);
@@ -323,6 +325,7 @@ void remote_passenger(uint16_t id, const Passenger &d);  // sync 211: nyawa + pe
 bool local_driveby();        // pemain sendiri dalam drive-by (task aktif)
 bool local_driveby_start();  // penumpang: mula drive-by (sasaran ikut kamera + butang tembak GTA)
 void local_driveby_stop();
+void local_driveby_ended();  // task drive-by baru tamat, apa-apa sebab: keluar dari mod bidik
 // pemain lain: drive-by (sync 211 bit 6) ke titik aim 203 (has_point), kesan tembakan bila firing (kekunci FIRE 211)
 void remote_driveby(uint16_t id, bool want, bool has_point, float x, float y, float z, bool firing);
 
@@ -407,6 +410,8 @@ bool vehicle_unoccupied(uint16_t id, UnoccupiedState &s);  // false = kenderaan 
 // Sync 209 pemain lain (client R5 StoreUnoccupiedSyncData): putaran dari paksi, kedudukan lompat bila > 6 m mendatar /
 // 3 m menegak, kalau tak laju sync + tolakan 0.06 ke kedudukan sync, laju pusing sync. Paksi sudah unit + ortogonal.
 void vehicle_unoccupied_apply(uint16_t id, const Unoccupied &d);
+// Setiap frame: kenderaan yang sudah berhenti di telefon penghantarnya dibawa ke tempat tu. true = sudah sampai / tak perlu
+bool vehicle_settle(uint16_t id, float x, float y, float z, float heading);
 float remote_distance(uint16_t player, float x, float y, float z);  // ped pemain lain ke titik, -1 = ped tiada
 
 struct TrailerSync

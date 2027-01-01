@@ -587,6 +587,7 @@ static int SDLCALL AppEvents(void *userdata, SDL_Event *event)
     {
     case SDL_APP_WILLENTERBACKGROUND:
         SDL_AtomicSet(&InBackground, 1);
+        mc_samp_app_left();
         if (!IsAndroidPaused)
         {
             // sebelum game siap dimuat, cuma tanda jeda (ANDMain tunggu NV_EVENT_RESUME)

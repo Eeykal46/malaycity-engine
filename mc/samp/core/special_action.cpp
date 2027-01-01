@@ -147,6 +147,8 @@ bool Phone, Piss, Cuffed, Carry;  // client R5: tanda (bukan keadaan task GTA), 
 uint8_t Stuff;                    // Beer / Cigar / Wine / Sprunk di tangan, 0 = tiada
 bool StuffBusy;
 uint32_t StuffAt;
+uint32_t RestartAt;                  // semakan terakhir: telefon / kencing masih berjalan dalam GTA
+constexpr uint32_t RestartWait = 500;
 bool KeyStop, KeyUse;  // butang mcui, diproses frame seterusnya
 bool WasDead;
 std::string UiLast;
@@ -286,7 +288,7 @@ void apply_local(uint8_t action)
     case 6:
     case 7:
     case 8:
-        ok = !game::ped_in_vehicle(LocalPed);
+        ok = !game::ped_in_vehicle(LocalPed) && !game::special_has(LocalPed, sa::EnterVehicle);
         if (ok)
             start_dance(action - sa::Dance1);
         break;
@@ -322,7 +324,7 @@ void apply_local(uint8_t action)
         return;
     }
     mc_samp_log("SetPlayerSpecialAction %u %s%s", (unsigned)action, action_name(action),
-                ok ? "" : ": not possible now (in a vehicle or no ped)");
+                ok ? "" : ": not possible now (in, entering or leaving a vehicle, or no ped)");
 }
 
 void rpc_special(RPCParameters *r)  // 88: u8
@@ -601,6 +603,22 @@ void panel_update(bool on)
     mc_ui_send("kp", on ? "1" : "0");
 }
 
+// Butang kereta GTA ditekan masa menari / bertelefon / kencing / memegang botol (PC: F menghentikan aksi tu dulu). Task GTA sudah
+// diganti task naik, jadi hanya keadaan kita ditutup; menghentikannya cara biasa membuang task naik tu juga
+void entering_vehicle()
+{
+    const bool any = Phone || Piss || DanceStyle >= 0;
+    if (Phone)
+        game::special_stop(LocalPed, sa::Cellphone);
+    if (Piss)
+        game::special_stop(LocalPed, sa::Pissing);
+    Phone = Piss = false;
+    DanceStyle = DanceMove = -1;
+    if (any)
+        mc_samp_log("special action: ended by entering a vehicle");
+    stop_stuff("entering a vehicle");
+}
+
 void special_action_process()
 {
     game::special_process();
@@ -628,6 +646,8 @@ void special_action_process()
     // butang tumbuk GTA = KEY_FIRE SA-MP PC (minum / hisap); GTA sendiri tak tumbuk bila ped pegang objek
     if (Stuff && game::local_attack_pressed())
         KeyUse = true;
+    if (!in_vehicle && (Phone || Piss || Stuff || DanceStyle >= 0) && game::special_has(LocalPed, sa::EnterVehicle))
+        entering_vehicle();
     if (KeyStop || in_vehicle || jetpack)
         stop_all_local(KeyStop ? "F key" : in_vehicle ? "in a vehicle" : "jetpack", false);
     else if (KeyUse && Stuff)
@@ -636,6 +656,15 @@ void special_action_process()
 
     if (DanceStyle >= 0)
         process_dance(now);
+    // SetPlayerPos membuang semua task GTA. Server dan orang lain masih nampak dia bertelefon / kencing, jadi di skrinnya juga
+    if ((Phone || Piss) && now - RestartAt >= RestartWait && !game::ped_in_vehicle(LocalPed))
+    {
+        RestartAt = now;
+        if (Phone && !game::special_has(LocalPed, sa::Cellphone))
+            game::special_start(LocalPed, sa::Cellphone);
+        if (Piss && !game::animation_playing(LocalPed) && !animation_pending(LocalPed))
+            play_animation(LocalPed, piss_anim(), "piss");
+    }
     if (Carry && !game::animation_held(LocalPed, "crry_prtial") && !animation_pending(LocalPed))
         carry_anim(LocalPed, true);
     ui_update();

@@ -46,6 +46,7 @@ struct Remote
     uint8_t team = 255;
     int32_t skin = 0;
     OnFoot last;
+    uint16_t pressed = 0;   // kekunci dalam mana-mana paket sejak frame lepas
     bool has_sync = false;
     uint32_t sync_count = 0;
     bool marker = false;    // blip luar strim (208) sedang ditunjuk
@@ -61,6 +62,8 @@ uint32_t MarkerLogs = 0;
 uint32_t SurfLogs = 0;
 uint32_t IdleLogs = 0;
 constexpr uint32_t IdleMs = 3000, IdleMovingMs = 1500;  // SA-MP PC
+constexpr uint32_t SilentMs = 1000;
+constexpr uint16_t KeyFire = 4, KeySecondary = 16;
 
 uint32_t now_ms()
 {
@@ -330,10 +333,11 @@ void packet_onfoot(Packet *p)  // 207 server -> client
     if (!finite3(d.x, d.y, d.z) || !finite3(d.vx, d.vy, d.vz) || !std::isfinite(d.qw) || std::fabs(d.x) > 20000.0f ||
         std::fabs(d.y) > 20000.0f || std::fabs(d.z) > 20000.0f)
         return;  // data rosak dibuang (client lama MC_PosOk / MC_VelOk)
-    vehicles_remote_onfoot(id, d.special_action);  // S6b: dalam kenderaan di sini = keluar (R5)
+    vehicles_remote_onfoot(id, d);  // S6b: dalam kenderaan di sini = keluar (R5)
     remote_synced(id, d.vx != 0.0f || d.vy != 0.0f || d.vz != 0.0f);
     Remote &r = Remotes[id];
     r.last = d;
+    r.pressed |= d.keys;
     r.has_sync = true;
     if (++r.sync_count == 1)
     {
@@ -455,17 +459,25 @@ bool remote_players_packet(Packet *p)
 
 void remote_players_process()
 {
-    idle_process(now_ms());
+    const uint32_t now = now_ms();
+    idle_process(now);
     // S5b: special action + animasi dari sync 207 dulu (task GTA), baru gerak ped ikut kedudukan sync
     for (int i = 0; i < MaxPlayers; ++i)
     {
-        const Remote &r = Remotes[i];
+        Remote &r = Remotes[i];
         // S6b: dalam kenderaan = sync 207 terakhir sudah lama; aksi + senjata atas kaki tunggu sync 207 baru
         if (r.streamed && r.has_sync && !vehicles_remote_in_vehicle((uint16_t)i))
         {
-            remote_special_process((uint16_t)i, r.last.special_action, r.last.animation);
-            remote_weapon_process((uint16_t)i, r.last);  // S5c: senjata di tangan, bidik, tembak (visual)
+            OnFoot d = r.last;
+            // Talian tersekat, lalu beberapa paket sampai serentak: butang yang ditekan DAN dilepas antaranya tetap nampak satu
+            // frame. Tiada paket lebih sesaat (yang berdiri pun hantar 500 ms sekali): dia tak lagi menembak
+            d.keys |= r.pressed;
+            if (now - r.synced_at > SilentMs)
+                d.keys &= (uint16_t)~(KeyFire | KeySecondary);
+            remote_special_process((uint16_t)i, d.special_action, d.animation);
+            remote_weapon_process((uint16_t)i, d);  // S5c: senjata di tangan, bidik, tembak (visual)
         }
+        r.pressed = 0;
     }
     game::remote_process();
 }

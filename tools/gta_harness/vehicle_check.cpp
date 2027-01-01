@@ -7,6 +7,7 @@
 // Keluar 1 kalau ada yang gagal.
 #define protected public
 #define private public
+#include "tools/gta_harness/clock.h"
 #include "tools/gta_harness/vehicles.h"
 
 #include "mc/samp/core/game.h"
@@ -26,21 +27,6 @@
 #include <chrono>
 
 using game::InCar;
-
-// jam jambatan = jam game
-namespace std
-{
-namespace chrono
-{
-inline namespace _V2
-{
-steady_clock::time_point steady_clock::now() noexcept
-{
-    return time_point(duration((int64_t)CTimer::m_snTimeInMilliseconds * 1000000));
-}
-}  // namespace _V2
-}  // namespace chrono
-}  // namespace std
 
 static mcsamp::ServerSettings Server;
 static unsigned KeyTwo;     // kali kekunci 2 ditekan

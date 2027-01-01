@@ -14,6 +14,7 @@
 // - senjata kawasan 37 / 41 / 42: CWeapon::FireAreaEffect senjata ped setiap frame ke titik bidik (api, sembur, pemadam
 //   api: kesan + rosak GTA), keadaan senjata FIRING supaya kesan kekal (CWeapon::Update); task senjata = weapon_gta.cpp.
 #include "../core/game.h"
+#include "../core/weapons.h"
 #include "remote_gta.h"
 
 #include "mc_doors.h"
@@ -195,7 +196,10 @@ void projectile_rocket(uint16_t id, CPed *ped, const CVector &point)
     if (a.rocket_last != 0 && t - a.rocket_last < gap)
         return;  // pemain GTA isi semula RPG lepas setiap das: KEY_FIRE ditahan tak bermakna roket setiap animasi
     const CVector muzzle = hand_point(ped, wi);
-    CVector dir = dir_to(ped, muzzle, point);
+    // roket terbang SELARI dengan kamera pemain (AddProjectile: depan kamera), bukan ke satu titik: 50 m ke depan beza tinggi
+    // muncung dan kamera = roket jatuh beberapa meter dari tempat dia nampak
+    float front[3];
+    CVector dir = mcsamp::remote_aim_front(id, front) ? CVector(front[0], front[1], front[2]) : dir_to(ped, muzzle, point);
     const CVector start = muzzle + dir;  // CWeapon::FireProjectile pemain: muncung + hadapan (kamera)
     CEntity *target = NULL;
     eWeaponType rocket = WEAPONTYPE_ROCKET;
