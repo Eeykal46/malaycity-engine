@@ -210,7 +210,7 @@ void ride_process(uint32_t now)
         game::VehicleInfo car;
         game::interior(0);
         if (game::local_place(me) && game::vehicle_info(r.vehicle, car) &&
-            std::hypot(me.x - car.pos[0], me.y - car.pos[1], me.z - car.pos[2]) < StillInside)
+            std::hypot(std::hypot(me.x - car.pos[0], me.y - car.pos[1]), me.z - car.pos[2]) < StillInside)
             game::set_position(r.door[0], r.door[1], r.door[2]);
     }
     if (log_ok(EventLogs))

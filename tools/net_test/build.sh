@@ -14,8 +14,9 @@ JOBS=$(nproc)
 ls source/samp/vendor/raknet/*.cpp source/samp/vendor/raknet/SAMP/*.cpp | xargs -P"$JOBS" -I{} sh -c \
   '$CXX -std=gnu++17 -O1 $SAN -funsigned-char -Wno-psabi -w -DNDEBUG -Isource/samp/vendor/compat -Isource/samp/vendor/raknet \
      -c "{}" -o "build/rk_$(echo "{}" | tr / _).o"'
+# teras: gnu++14, macam app (Android, iOS, PC); yang hanya ada dalam C++17 mesti gagal di sini juga
 ls source/samp/core/*.cpp tools/net_test/*.cpp | xargs -P"$JOBS" -I{} sh -c \
-  '$CXX -std=gnu++17 -O1 $SAN -funsigned-char -Wno-psabi -Wall -Wno-format-truncation -Isource/samp/include -Isource/samp/core \
+  'case "{}" in source/*) std=gnu++14 ;; *) std=gnu++17 ;; esac; $CXX -std=$std -O1 $SAN -funsigned-char -Wno-psabi -Wall -Wno-format-truncation -Isource/samp/include -Isource/samp/core \
      -Isource/samp/vendor/raknet -Isource/samp/vendor/compat -Isource/samp/vendor/sampvoice/include -Isource/samp/vendor/sampvoice/compat \
      -c "{}" -o "build/mc_$(basename "{}" .cpp).o"'
 # penyahkod Ogg Vorbis audio stream (S17b)
