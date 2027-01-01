@@ -297,10 +297,14 @@ enum
     MC_STATUS_HORN,   // ProcessVehicleSirenAlarmHorn: ada pemandu = STATUS_PLAYER, tiada = STATUS_ABANDONED (PC sama)
     MC_STATUS_FIRE,   // CAutomobile::ProcessCarOnFireAndExplode: STATUS_PLAYER, tiada letupan rawak heli yang terbakar
     MC_STATUS_ROTOR,  // CHeli::ProcessFlyingCarStuff: STATUS_PLAYER, kipas + bilah + angin + habuk heli dia
-    MC_STATUS_WATER   // CAutomobile::ProcessBuoyancy: STATUS_PLAYER, Vortex dia terapung (GTA: status pemain sahaja)
+    MC_STATUS_WATER,  // CAutomobile::ProcessBuoyancy: STATUS_PLAYER, Vortex dia terapung (GTA: status pemain sahaja)
+    MC_STATUS_TYRES   // CAutomobile::ProcessCarWheelPair + bahagian tayar CBike::ProcessControl: STATUS_PLAYER, cengkaman tayar dia sama macam di skrinnya
 };
 int mc_samp_status_begin(void *vehicle, int mode, int *set);  // pulang status lama, -1 = tak ditukar
 void mc_samp_status_end(void *vehicle, int set, int old);
+// CAutomobile / CBike::ProcessControl, lepas nBrakesOn dikosongkan: 1 = pemandu lain memecut dan membrek serentak semasa berhenti (butang
+// tayar telefon, W + S di PC), tayar pemacunya berpusing di tempat. Pemain sendiri: ProcessControlInputs GTA menetapkannya selepas ni.
+int mc_samp_burnout(const void *vehicle);
 // Fungsi khas kenderaan (24 Dis 2026; game_mobile/remote_driver_gta.cpp + engine_gta.cpp).
 // CAutomobile::ProcessControl, sebelum "switch (GetModelIndex())": 1 = bahagian bergerak kenderaan pemain lain (rampa
 // Packer, garpu forklift ...) baru digerakkan ikut kekunci sync dia; GTA jangan sentuh, laju sentuhannya kekal.
@@ -317,6 +321,9 @@ int mc_samp_aircraft_crashed(void *vehicle, int in_air);
 // 1 = ped pemain lain (game_mobile/remote_gta.cpp): animasi stereng, dilukis dalam kereta dari jauh, tiada goyang ikut radio.
 int mc_samp_remote_ped(const void *ped);
 int mc_samp_is_player(const void *ped);  // CPed::IsPlayer atau ped pemain lain (CPed::KillPedWithCar)
+// CPed::SetMoveAnim (game_mobile/remote_legs_gta.cpp): 1 = kaki ped pemain lain sudah diuruskan, macam pemain GTA (campuran jalan dan
+// lari, langkah mula, menggelongsor berhenti, pecut); 0 = ped biasa
+int mc_samp_legs(void *ped);
 // CPed::KillPedWithCar, baris pertama: 1 = kenderaan tu perlahan (<= 0.1 ke arah dia): pemain tak terjatuh (GTA pemain).
 int mc_samp_run_over_skip(const void *ped, const void *vehicle);
 // CEventDamage::ComputeDamageAnim: 1 = animasi kena tembak pemain lain masih dalam selang 1.5 s / 2.5 s (GTA pemain).
@@ -423,11 +430,13 @@ struct McSampStatus
     void *vehicle;
     int set, old;
     McSampStatus(void *v, int mode) : vehicle(v), set(0), old(mc_samp_status_begin(v, mode, &set)) {}
-    ~McSampStatus()
+    void end()
     {
         if (old >= 0)
             mc_samp_status_end(vehicle, set, old);
+        old = -1;
     }
+    ~McSampStatus() { end(); }
 };
 #define MC_SAMP_STATUS(vehicle, mode) McSampStatus mc_samp_status_guard(vehicle, mode)
 

@@ -1,6 +1,14 @@
 --- a/src/Code/Vehicles/Bmx.cpp
 +++ b/src/Code/Vehicles/Bmx.cpp
-@@ -240,6 +240,7 @@
+@@ -110,6 +110,7 @@
+ {
+     CBike::ProcessControl();
+ 
++    MC_SAMP_STATUS(this, MC_STATUS_TYRES);
+     if (GetWasPostponed())
+         return;
+ 
+@@ -240,6 +241,7 @@
              bool bSprint = false;
              if (pPlayerPed->GetPadFromPlayer()->GetAccelerate() && m_fSteerAngle == 0.0f)
                  bSprint = true;

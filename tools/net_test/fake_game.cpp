@@ -2952,7 +2952,7 @@ bool vehicle_damage(uint16_t id, VehicleDamage &d)
     return true;
 }
 
-void vehicle_set_damage(uint16_t id, const VehicleDamage &d)
+void vehicle_set_damage(uint16_t id, const VehicleDamage &d, bool)
 {
     if (!vehicle_exists(id))
         return;

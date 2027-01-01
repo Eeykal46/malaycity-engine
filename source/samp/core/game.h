@@ -380,13 +380,14 @@ bool local_enter_as_passenger(uint16_t id);
 // doors = 4 pintu x 8 bit (bonet, but, depan kiri, depan kanan: 0 elok, 1 terbuka berayun, 2 kemek, 3 kemek +
 // berayun, 4 tercabut), lights = 4 lampu x 2 bit, tyres = bit 3 depan kiri, 2 belakang kiri, 1 depan kanan,
 // 0 belakang kanan (motosikal: bit 1 depan, 0 belakang). Panel / pintu / lampu: kereta biasa sahaja (macam SA-MP).
+// Panel 2 dan 3 (belakang kiri / kanan, tak dipakai GTA) membawa status pintu belakang kiri / kanan (0..4 macam doors).
 struct VehicleDamage
 {
     uint32_t panels = 0, doors = 0;
     uint8_t lights = 0, tyres = 0;
 };
 bool vehicle_damage(uint16_t id, VehicleDamage &d);            // false = tiada / bukan kereta atau motosikal
-void vehicle_set_damage(uint16_t id, const VehicleDamage &d);  // kurang rosak = Fix dulu (client lama UpdateDamageStatus)
+void vehicle_set_damage(uint16_t id, const VehicleDamage &d, bool arrives);  // kurang rosak = Fix dulu (client lama UpdateDamageStatus); arrives: baru masuk strim, serpihan tak terbang
 void vehicle_lock(uint16_t id, bool locked);                   // pintu berkunci (CARLOCK_LOCKED) / tak
 // 0 bonet, 1 but, 2 depan kiri, 3 depan kanan, 4 belakang kiri, 5 belakang kanan (OPEN_CAR_DOOR_A_BIT 0 / 100 %)
 void vehicle_door(uint16_t id, uint8_t door, bool open);

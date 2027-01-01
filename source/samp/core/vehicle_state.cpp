@@ -155,7 +155,7 @@ void rpc_damage(RPCParameters *r)
                     created ? "" : ": not streamed");
     if (!created)
         return;
-    game::vehicle_set_damage(id, d);  // client lama DamageVehicle: kerosakan dulu (mungkin Fix), lepas tu tayar
+    game::vehicle_set_damage(id, d, false);  // client lama DamageVehicle: kerosakan dulu (mungkin Fix), lepas tu tayar
     if (id == DamageId)
         game::vehicle_damage(id, DamageLast);  // kenderaan kita: status server jadi garis dasar, tak dipantul balik
 }
@@ -280,7 +280,7 @@ void vehicle_state_created(uint16_t id, const game::VehicleDamage &damage)
     Cars[id] = CarState();
     // client lama CVehiclePool::New: kerosakan + tayar StreamIn dipakai terus
     if (damage.panels || damage.doors || damage.lights || damage.tyres)
-        game::vehicle_set_damage(id, damage);
+        game::vehicle_set_damage(id, damage, true);
 }
 
 void vehicle_state_destroyed(uint16_t id)

@@ -1,6 +1,30 @@
 --- a/src/Code/Vehicles/Bike.cpp
 +++ b/src/Code/Vehicles/Bike.cpp
-@@ -1757,6 +1757,7 @@
+@@ -844,6 +844,7 @@
+ 
+     m_bLeanMatrix = false;
+     nBrakesOn = 0;
++    nBrakesOn = mc_samp_burnout(this);
+     m_nBikeFlags.bPlayerBoost = false;
+     m_nVehicleFlags.bRestingOnPhysical = false;
+ 
+@@ -1220,6 +1221,7 @@
+ 
+         fFriction = m_fBrakePedal * pHandling->fBrakeDeceleration * CTimer::GetTimeStep();
+ 
++        McSampStatus mc_samp_tyres(this, MC_STATUS_TYRES);
+         const bool bNeutralHandling = GetStatus() != STATUS_PLAYER && GetStatus() != STATUS_PLAYER_REMOTE &&
+                                       (pHandling->hFlags & HF_NPC_NEUTRAL_HANDLING);
+         const float FRONT_BIAS = bNeutralHandling ? 1.0f : (2.0f * pHandling->fBrakeBias);
+@@ -1650,6 +1652,7 @@
+         if (m_fGasPedal < 0.0f && m_aWheelState[1] == WS_SPINNING)
+             m_aWheelState[1] = WS_ROLLING;
+ 
++        mc_samp_tyres.end();
+         if (GetStatus() == STATUS_PLAYER)
+             ProcessSirenAndHorn(true);
+         else
+@@ -1757,6 +1760,7 @@
          m_vecTurnFriction = CVector(0.0f, 0.0f, 0.0f);
      }
      else if (!bSkipPhysics && (GetGasPedal() == 0.0f || GetStatus() == STATUS_WRECKED) &&
@@ -8,7 +32,7 @@
               CMaths::Abs(m_vecMoveSpeed.x) < 0.005f && CMaths::Abs(m_vecMoveSpeed.y) < 0.005f &&
               CMaths::Abs(m_vecMoveSpeed.z) < 0.005f &&
               !(GetDamageImpulseMagnitude() > 0.0f && GetDamageEntity() == FindPlayerPed(-1)))
-@@ -2396,6 +2397,7 @@
+@@ -2396,6 +2400,7 @@
  
  int32 CBike::ProcessEntityCollision(CEntity *pEntity, CColPoint *aColPoints)
  {
@@ -16,7 +40,7 @@
      if (GetStatus() != STATUS_SIMPLE)
          m_nVehicleFlags.bVehicleColProcessed = true;
  
-@@ -3141,6 +3143,7 @@
+@@ -3141,6 +3146,7 @@
                                tBikeHandlingData *pBikeHandData, int16 nFlags)
  {
      bool bIsPlayer = pPed->IsPlayer();

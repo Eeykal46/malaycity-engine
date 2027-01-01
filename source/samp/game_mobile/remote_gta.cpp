@@ -1,7 +1,7 @@
 // C++, source/samp/game_mobile/remote_gta.cpp, semua platform mobile (source GTA 2.10)
 // S3 jambatan game: data on-foot pemain sendiri (paket 207 + 205) dan ped pemain lain. Panggil GTA ikut nama, tiada
 // hook. Pemain lain = ped skrip (macam COMMAND_CREATE_CHAR: CCivilianPed MISSION_CHAR, task lalai berdiri) yang
-// digerak dengan task CTaskSimpleGoToPoint ke kedudukan sync (laju sync pilih jalan / lari / pecut),
+// digerak dengan task CTaskSimpleGoToPoint ke arah sync (kakinya: remote_legs_gta.cpp) dan ditarik ke kedudukan sync,
 // teleport bila jauh. Client lama guna CPlayerPed + hook CPad (input pemain lain); di sini tiada CPad, jadi lompat,
 // tunduk, bidik dan tembak pemain lain dibuat dengan task dalam fasa S5 / S9.
 #include "../core/game.h"
@@ -63,7 +63,6 @@ using mcsamp::OnFoot;
 
 constexpr int Slots = 1004;               // MAX_PLAYERS 0.3.7
 constexpr float TeleportDistance = 4.0f;  // m: ped jauh dari kedudukan sync = terus pindah
-constexpr float MoveDistance = 0.6f;      // m: beza kecil = berdiri, pusing ikut sync
 constexpr float GoRadius = 0.5f;          // m: jejari sasaran task jalan
 constexpr float GoAhead = 3.0f;           // m: sasaran task jalan di depan dia, supaya task tak habis di tengah jalan
 constexpr float AirTeleportDistance = 6.0f;  // m: di udara / dalam air ped ikut laju sync; lebih jauh = terus pindah
@@ -116,6 +115,7 @@ struct RemotePed
     uint32 height_ok_ms = 0;
 };
 RemotePed Remotes[Slots];
+uint32 HandleChanges = 1;  // bertambah setiap kali handle mana-mana slot berubah (remote_id_of)
 
 // Aksi khas 3 (masuk kenderaan): orang dan kenderaan lalu menembusinya. Disusun semula setiap frame (remote_process);
 // penunjuk ped dibanding sahaja, tak dibaca
@@ -220,21 +220,6 @@ void set_ped_blip(uint16_t id, CPed *ped)
     dress_blip(r.blip, r.color, PedBlipSize);
 }
 
-eMoveState move_state(float speed, uint16_t keys)
-{
-    // laju m/s (unit GTA = meter setiap frame 50 fps): jalan CJ ~1.5, lari ~4.5, pecut ~6.5
-    if ((keys & KeySprint) || speed > 5.2f)
-        return PEDMOVE_SPRINT;
-    if (speed > 2.2f)
-        return PEDMOVE_RUN;
-    return PEDMOVE_WALK;
-}
-
-eMoveState faster(eMoveState state)
-{
-    return state == PEDMOVE_WALK ? PEDMOVE_RUN : PEDMOVE_SPRINT;
-}
-
 // Task jalan = CTaskSimpleGoToPoint terus sebagai task utama (bukan CTaskComplexGoToPointAndStandStill: task kompleks
 // pilih lari bila sasaran < 10 m walaupun diminta pecut). Sampai sasaran = task habis, task lalai (berdiri) ambil alih.
 void go_to(CPed *ped, CTask *primary, const CVector &goal, eMoveState state)
@@ -330,11 +315,11 @@ void place_at(CPed *ped, const CVector &target, float heading)
 // Di tanah GTA gerakkan ped ikut langkah animasinya, dan laju langkah tu tak pernah tepat sama dengan laju dia: pemain yang
 // berlari nampak sampai 3 m dari tempat dia, kemudian berjalan balik bila dia berhenti. Beza mendatar ditarik 10% setiap frame
 // 50 fps macam SA-MP PC (PC tulis laju ped; di sini GTA kira semula laju tu dari animasi, jadi kedudukan yang ditarik).
-void pull_to(CPed *ped, const CVector &target, float dist)
+void pull_to(CPed *ped, const CVector &target, float dist, float left = 0.9f)
 {
     if (dist < 0.02f || !ped->GetIsStanding())
         return;
-    const float part = 1.0f - std::pow(0.9f, CTimer::GetTimeStep());
+    const float part = 1.0f - std::pow(left, CTimer::GetTimeStep());
     const CVector pos = ped->GetPosition();
     ped->SetPosition(CVector(pos.x + (target.x - pos.x) * part, pos.y + (target.y - pos.y) * part, pos.z));
 }
@@ -543,11 +528,7 @@ bool jump(uint16_t id, CPed *ped)
     r.jump_key = key;
     if (in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_JUMP))
     {
-        // mendarat sambil pecut: CTaskSimpleLand pemain main animasi mendarat dua kali laju
-        if (r.sync.keys & KeySprint)
-            if (CAnimBlendAssociation *land =
-                    RpAnimBlendClumpGetAssociation((RpClump *)ped->GetRwObject(), ANIM_STD_JUMP_LAND))
-                land->SetSpeed(2.0f);
+        mcsamp::game::remote_landing(ped, r.sync.keys);
         return true;  // sedang melompat / memanjat: task jalan tak boleh ganti
     }
     if (!pressed || !ped->GetIsStanding() || ped->m_nPedFlags.bIsDucking)
@@ -633,32 +614,6 @@ void follow_beside(const RemotePed &r, CPed *ped, uint32 now)
     ped->SetPosition(CVector(pos.x + dx * part, pos.y + dy * part, pos.z));
 }
 
-// Kaki ped biasa mula melangkah perlahan (CPed::SetMoveAnim: animasi jalan dan lari masuk dalam 1 saat), jadi setiap kali dia mula
-// berlari badannya meluncur setengah saat. Pemain GTA, dan pemain lain di SA-MP PC: kira-kira 0.2 saat (SetRealMoveAnim).
-void quick_legs(CPed *ped)
-{
-    constexpr float Rate = 5.0f;
-    RpClump *clump = (RpClump *)ped->GetRwObject();
-    if (!clump)
-        return;
-    CAnimBlendAssociation *legs[4], *in = NULL;
-    int n = 0;
-    for (const AnimationId id : {ANIM_STD_WALK, ANIM_STD_RUN, ANIM_STD_RUNFAST, ANIM_STD_IDLE})
-        if (CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation(clump, id))
-        {
-            legs[n++] = a;
-            if (a->GetBlendDelta() > 0.0f)
-                in = a;
-        }
-    if (!in || in->GetBlendDelta() > Rate || in->GetBlendAmount() > 0.99f)
-        return;
-    in->SetBlendDelta(Rate);
-    const float left = (1.0f - in->GetBlendAmount()) / Rate;  // saat: yang lain hilang pada masa yang sama
-    for (int k = 0; k < n; ++k)
-        if (legs[k] != in && legs[k]->GetBlendDelta() < 0.0f)
-            legs[k]->SetBlendDelta(-std::max(legs[k]->GetBlendAmount() / left, 1.0f));
-}
-
 void move_remote(uint16_t id, CPed *ped, uint32 now)
 {
     RemotePed &r = Remotes[id];
@@ -730,6 +685,8 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         ped->m_fCurrentHeading = heading;
         ped->m_fDesiredHeading = heading;
         mcsamp::SyncOnFoot.jump();
+        // Lantainya disemak sekarang juga: satu frame tanpa lantai sudah cukup untuk GTA memulakan jatuh, dan dia mendarat di udara
+        stand_at_his_height(r, ped, target, 0.0f, 0.0f, heading, now);
         return;
     }
     pull_to(ped, target, dist);
@@ -740,15 +697,23 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         return;
     if (in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE))
     {
-        // Pemain GTA boleh berjalan sambil bertelefon dan menyimpan telefonnya (animasi separuh badan sahaja). Ped biasa cuma perlu
-        // diberi keadaan gerak: tanpa ni dia meluncur berdiri
-        const float pace = synced_speed(d);
-        ped->SetMoveState(pace > 0.5f ? move_state(pace, d.keys) : PEDMOVE_STILL);
+        // Pemain GTA boleh berjalan sambil bertelefon dan menyimpan telefonnya (animasi separuh badan sahaja)
+        mcsamp::game::remote_legs(id, ped, d, synced_speed(d));
         ped->m_fDesiredHeading = heading;
         return;
     }
     if (jump(id, ped))
         return;
+    CTaskManager *tasks = in->GetTaskManager();
+    for (const int k : {CTaskManager::TASK_PRIORITY_PHYSICAL_RESPONSE, CTaskManager::TASK_PRIORITY_EVENT_RESPONSE_TEMP,
+                        CTaskManager::TASK_PRIORITY_EVENT_RESPONSE_NONTEMP})
+        if (tasks->GetTask(k))
+        {
+            // jatuh, mendarat, bangun semula: animasi GTA memegang seluruh badannya, kaki di bawahnya kekal (macam pemain GTA)
+            mcsamp::game::remote_landing(ped, d.keys);
+            ped->m_fDesiredHeading = heading;
+            return;
+        }
     const float speed = synced_speed(d);
     const bool moving = speed > 0.5f;
     const float ahead = moving ? GoAhead * 50.0f / speed : 0.0f;
@@ -756,24 +721,33 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
     // S5c bidik: gerak strafe ikut task senjata
     if (mcsamp::game::weapon_remote_strafe(id, ped, goal, heading))
         return;
-    CTask *primary = ped->GetPedIntelligence()->GetTaskManager()->GetTask(CTaskManager::TASK_PRIORITY_PRIMARY);
-    if (moving)
-    {
-        // jauh ketinggalan = laju satu tingkat lagi
-        const eMoveState state = move_state(speed, d.keys);
-        go_to(ped, primary, goal, dist > 2.0f ? faster(state) : state);
-        return;
-    }
-    if (dist > MoveDistance)
-    {
-        // berdiri tapi ped belum sampai: jalan ke kedudukan sebenar
-        go_to(ped, primary, target, dist > 2.0f ? PEDMOVE_RUN : PEDMOVE_WALK);
-        return;
-    }
-    // berdiri dan dekat: task jalan berhenti (task lalai = berdiri), pusing ikut arah sync (CPed::CalculateNewVelocity pusing
-    // ke m_fDesiredHeading)
-    stop_going(ped);
     ped->m_fDesiredHeading = heading;
+    if (ped->m_nPedFlags.bIsDucking)
+    {
+        mcsamp::game::remote_crouch(id, ped, d);
+        stop_going(ped);
+        return;
+    }
+    // Turutan CTaskSimplePlayerOnFoot::ProcessPed: kuda-kuda tumbuk dan senjata dua tangan menggerakkan kakinya sendiri
+    using mcsamp::game::Doing;
+    CTaskSimpleUseGun *gun = in->GetTaskUseGun();
+    const Doing doing = in->GetTaskFighting() ? mcsamp::game::remote_doing(d, ped) : Doing::Steps;
+    if ((doing != Doing::Steps && (doing != Doing::Unknown || !moving)) ||
+        (gun && gun->GetWeaponInfo() && !gun->GetWeaponInfo()->IsWeaponFlagSet(WEAPONINFO_AIMWITHARM)))
+    {
+        stop_going(ped);
+        return;
+    }
+    if (!mcsamp::game::remote_legs(id, ped, d, speed))
+    {
+        stop_going(ped);  // task lalai = berdiri; pusing ikut arah sync (CPed::CalculateNewVelocity pusing ke m_fDesiredHeading)
+        return;
+    }
+    if (speed < 0.5f)
+        pull_to(ped, target, dist, 0.5f);  // kakinya berlari di tempat (dinding, kenderaan): ped ni tak boleh pergi tanpa dia
+    // Task jalan menyimpan keadaan gerak dan arah muka sepanjang frame GTA; kakinya sudah diuruskan (pintu mc_samp_legs)
+    go_to(ped, tasks->GetTask(CTaskManager::TASK_PRIORITY_PRIMARY), CVector(pos.x - std::sin(heading) * GoAhead, pos.y + std::cos(heading) * GoAhead, target.z),
+          std::max(ped->GetMoveState(), PEDMOVE_WALK));
 }
 }  // namespace
 
@@ -1017,6 +991,7 @@ bool remote_create(const RemoteInfo &info)
     RemotePed &r = Remotes[info.id];
     r = RemotePed();
     r.handle = CPools::GetPedPool().GetIndex(ped);
+    ++HandleChanges;
     r.color = info.color;
     set_ped_blip(info.id, ped);
     return true;
@@ -1033,6 +1008,7 @@ void remote_destroy(uint16_t id)
     weapon_remote_cleanup(id, ped);   // S5c: task bidik, model senjata
     head_look_reset(id);
     remote_body_reset(id);
+    remote_legs_reset(id);
     vehicle_remote_cleanup(id);       // S6b: kenderaan yang dipandu kembali ke GTA (RemoveThisPed: STATUS_ABANDONED)
     vehicle_weapon_cleanup(id);       // S9g
     turret_cleanup(id);               // S9h
@@ -1040,6 +1016,7 @@ void remote_destroy(uint16_t id)
         CTheScripts::RemoveThisPed(ped);
     const int32 marker = r.marker;
     r = RemotePed();
+    ++HandleChanges;
     r.marker = marker;  // blip luar strim diurus oleh remote_marker
 }
 
@@ -1267,6 +1244,7 @@ void remote_process()
         {
             mc_samp_log("remote player %d: ped removed by GTA, waiting for next stream in", i);
             r.handle = -1;
+            ++HandleChanges;
             continue;
         }
         landing_done(ped);
@@ -1295,8 +1273,10 @@ void remote_process()
             weapon_remote_driveby((uint16_t)i, ped, now);         // S8d: drive-by penumpang
             vehicle_weapon_remote_apply((uint16_t)i, ped);       // S9g: senjata kenderaan udara
             turret_remote_apply((uint16_t)i, ped);               // S9h: turret Rhino / bomba / SWAT
+            head_look_remote((uint16_t)i, ped, now);
             continue;
         }
+        mcsamp::game::remote_style(ped);
         if (!r.has_sync)
             continue;
         const bool entering = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER) ||
@@ -1343,7 +1323,6 @@ void remote_process()
             stop_going(ped);  // baru keluar (atau kenderaan dia tiada di sini): berdiri sampai 207 pertama dia
             continue;
         }
-        quick_legs(ped);
         move_remote((uint16_t)i, ped, now);
         weapon_remote_apply((uint16_t)i, ped, now);  // S5c: bidik selepas gerak (arah bidik menang)
         head_look_remote((uint16_t)i, ped, now);
@@ -1405,10 +1384,25 @@ int32_t remote_id_of(const CPed *ped)
     if (!CPools::GetPedPool().IsValidPtr((CPed *)ped))
         return -1;
     const int32 handle = CPools::GetPedPool().GetIndex((CPed *)ped);
+    // Ditanya berpuluh kali setiap frame (pintu GTA untuk setiap ped): jawapan terakhir setiap slot kolam diingat
+    struct Answer
+    {
+        int32 handle = -1;
+        int16 id = -1;
+        uint32 change = 0;
+    };
+    static Answer Known[256];
+    Answer &a = Known[(handle >> 8) & 255];
+    if (a.handle == handle && a.change == HandleChanges)
+        return a.id;
+    a = {handle, -1, HandleChanges};
     for (int i = 0; i < Slots; ++i)
         if (Remotes[i].handle == handle)
-            return i;
-    return -1;
+        {
+            a.id = (int16)i;
+            break;
+        }
+    return a.id;
 }
 }  // namespace game
 }  // namespace mcsamp

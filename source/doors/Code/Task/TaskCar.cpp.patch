@@ -8,7 +8,15 @@
      return m_pSubTask;
  }
  
-@@ -3274,6 +3275,7 @@
+@@ -2961,6 +2962,7 @@
+     }
+     else if (m_pTargetVehicle->IsPassenger(pPed) == true)
+     {
++        if (mc_samp_on() && !m_bAddedPassengerAnim) m_bFirstTime = false;
+         if (!m_bFirstTime && !m_bAddedPassengerAnim)
+         {
+             if (m_pTargetVehicle->GetRideAnimData())
+@@ -3274,6 +3276,7 @@
  // Taps an arm out of the window to the beat, for a ped that isn't the player; rain closes the windows
  void CTaskSimpleCarDrive::ProcessArmBopping(CPed *pPed, bool8 active, float distSqr)
  {

@@ -1,10 +1,12 @@
 // C++, source/samp/game_mobile/head_look_gta.cpp, semua platform mobile (source GTA 2.10: iOS, Android armeabi-v7a + arm64-v8a)
-// Kepala pemain ikut arah pandangan (audit S0-S14, 22 Dis 2026; SAMP_TERTINGGAL.md C2). Sama dengan SA-MP PC (R5
-// CLocalPlayer / CRemotePlayer: "FollowPedSA") dan client Android lama (CPlayerPed::ProcessHeadLook): sekali sesaat titik
-// 20 m di hadapan kamera (pemain sendiri: kamera GTA; pemain lain: depan kamera dalam aim 203 terakhir dia), dan setiap
-// 200 ms IKChainManager_c::LookAt ke titik tu. GTA sendiri hadkan: ped hidup, di skrin, dalam 20 m dari kamera, bukan
-// sedang minum / merokok; leher ada had sudut. Pemain sendiri: berjalan kaki, memandu dan penumpang, bukan semasa edit
-// objek; pemain lain: berjalan kaki sahaja (PC). Arahan /headmove matikan / hidupkan (macam PC).
+// Kepala pemain ikut arah pandangan (audit S0-S14, 22 Dis 2026; SAMP_TERTINGGAL.md C2). Cara SA-MP PC (R5 CLocalPlayer / CRemotePlayer:
+// "FollowPedSA") dan client Android lama (CPlayerPed::ProcessHeadLook): titik 20 m di hadapan kamera (pemain sendiri: kamera GTA; pemain
+// lain: depan kamera dalam aim 203 terakhir dia), dan setiap 200 ms IKChainManager_c::LookAt ke titik tu. GTA sendiri hadkan: ped hidup,
+// di skrin, dalam 20 m dari kamera, bukan sedang minum / merokok; leher ada had sudut. Bukan semasa edit objek. /headmove matikan /
+// hidupkan (macam PC).
+// Lain dari PC (1 Jan 2027, video dia atas motosikal): PC memusingkan kepala pemain lain hanya semasa dia berjalan kaki, sedangkan di skrinnya
+// sendiri kepalanya berpusing atas motosikal dan dalam kereta juga. Di sini semua orang nampak yang sama. Client PC tak menghantar 203
+// semasa memandu: aim yang lama (dari masa dia berjalan kaki) tak dipakai dalam kenderaan.
 #include "../core/client_settings.h"
 #include "../core/local_player.h"
 #include "../core/network.h"
@@ -23,7 +25,8 @@
 namespace
 {
 constexpr int Slots = 1004;  // MAX_PLAYERS 0.3.7
-constexpr uint32_t AimMs = 1000, LookMs = 200;
+constexpr uint32_t AimMs = 300, LookMs = 200;  // PC: 1000, kepala tersentak-sentak sekali sesaat
+constexpr uint32_t SeatedFresh = 2500;        // pemandu dan penumpang menghantar 203 setiap 0.3 - 1 s
 constexpr float Ahead = 20.0f;
 
 struct Look
@@ -69,7 +72,8 @@ void head_look_local(uint32_t now)
 void head_look_remote(uint16_t id, CPed *ped, uint32_t now)
 {
     float front[3];
-    if (id >= Slots || !client_settings().head_move || player(id).npc || !ped->GetRwObject() || !remote_aim_front(id, front))
+    if (id >= Slots || !client_settings().head_move || player(id).npc || !ped->GetRwObject() ||
+        !remote_aim_front(id, front, ped->m_nPedFlags.bInVehicle ? SeatedFresh : 0))
         return;
     look(Looks[id], ped, CVector(front[0], front[1], front[2]), now, 1000);
 }

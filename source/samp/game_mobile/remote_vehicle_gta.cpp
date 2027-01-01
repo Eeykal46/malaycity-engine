@@ -41,6 +41,7 @@
 #include "Code/Task/TaskManager.h"
 #include "Code/Task/TaskTypes.h"
 #include "Code/Vehicles/Automobile.h"
+#include "Code/Vehicles/Bike.h"
 #include "Code/Vehicles/Boat.h"
 #include "Code/Vehicles/Vehicle.h"
 #include "Code/Vehicles/train.h"
@@ -67,11 +68,30 @@ constexpr uint32 GroundCheckMs = 200;
 constexpr float FarOff = 30.0f;  // m: kenderaan yang dipegang setiap frame (udara, air, kawasan belum dimuat)
 constexpr float RotorFlies = 0.15f, RotorFull = 0.22f;  // CHeli::ProcessFlyingCarStuff
 
+// Pedal separuh (gamepad): kekunci SA-MP hanya "ditekan". Dalam mana pedalnya dikira dari laju dia: laju yang dia dapat dan yang kereta
+// kita dapat di sini antara dua paket, berbanding tenaga penuh enjin / brek. Skrin sentuh dan papan kekunci = penuh. Tanpa ni kereta
+// yang dipandu perlahan nampak (dan berbunyi) macam tayarnya berpusing di tempat
+constexpr float PedalWindow = 12.5f;  // frame 50 fps (0.25 s)
+struct PedalDepth
+{
+    float depth = 1.0f, guess = 1.0f, before = 1.0f;
+    float his = 0.0f, ours = 0.0f, full = 0.0f, frames = 0.0f;  // jumlah dalam tetingkap: laju yang didapat, tenaga penuh, masa
+    bool spins = false;                                       // tayar kereta di sini hilang cengkaman: lajunya bukan ukuran pedal lagi
+    CVector set = CVector(0.0f, 0.0f, 0.0f);                  // laju yang kita beri pada paket terakhir
+    void window()
+    {
+        his = ours = full = frames = 0.0f;
+        spins = false;
+    }
+};
+
 struct RemoteDrive
 {
     bool active = false;  // sync 200 sudah sampai, pemain ni pemandu
     uint16_t vehicle = NoVehicle;
-    InCar d;
+    InCar d, last;  // paket terakhir dan yang sebelumnya
+    PedalDepth pedal;
+    mcsamp::game::BikeSprint bike;
     uint32 sync_ms = 0;
     uint32 gap_ms = 0;            // antara dua paket terakhir
     uint32 seq = 0, applied = 0;  // paket ke berapa / paket terakhir yang pembetulannya sudah dibuat
@@ -161,6 +181,77 @@ bool flies_or_floats(CVehicle *v)
     return t == VEHICLE_TYPE_HELI || t == VEHICLE_TYPE_PLANE || t == VEHICLE_TYPE_BOAT;
 }
 
+float forward_speed(const CVehicle *v)
+{
+    return DotProduct(v->m_vecMoveSpeed, v->GetMatrix().GetForward());
+}
+
+// Laju yang pedal penuh beri setiap 20 ms (CAutomobile / CBike::ProcessControl): enjin pada setiap roda pemacu, brek pada setiap roda
+float full_pedal(CVehicle *v, uint16_t pedal, float speed)
+{
+    const bool bike = v->GetBaseVehicleType() == VEHICLE_TYPE_BIKE;
+    tHandlingData *h = v->pHandling;
+    if (speed > 0.0f ? pedal == KeyBrake : pedal == KeyAccelerate)
+        return (pedal == KeyBrake ? -1.0f : 1.0f) * h->fBrakeDeceleration * (bike ? 2.0f : 4.0f);
+    const float throttle = pedal == KeyAccelerate ? 1.0f : -1.0f;
+    uint8 gear = v->m_nCurrentGear;
+    float change = v->m_fGearChangeCount;
+    const float wheels = bike ? 1.0f : h->Transmission.m_nDriveType == '4' ? 4.0f : 2.0f;
+    return h->Transmission.CalculateDriveAcceleration(throttle, gear, change, speed, NULL, NULL, 0, 0) * wheels /
+           (v->m_fMassMultiplier * CTimer::GetTimeStep());
+}
+
+bool wheels_slip(const CVehicle *v)
+{
+    const int32 t = v->GetBaseVehicleType();
+    const tWheelState *state = t == VEHICLE_TYPE_CAR ? ((const CAutomobile *)v)->m_aWheelState : t == VEHICLE_TYPE_BIKE ? ((const CBike *)v)->m_aWheelState : NULL;
+    for (int i = 0; state && i < (t == VEHICLE_TYPE_CAR ? 4 : 2); ++i)
+        if (state[i] != WS_ROLLING)
+            return true;
+    return false;
+}
+
+// bila paket baru sampai, sebelum laju dia dipakai
+void measure_pedal(CVehicle *v, RemoteDrive &r)
+{
+    PedalDepth &p = r.pedal;
+    const uint16_t held = KeyAccelerate | KeyBrake | KeyHandbrake, pedal = r.d.keys & held;
+    if (!r.gap_ms || r.gap_ms > StaleMs || pedal != (r.last.keys & held))
+    {
+        p = PedalDepth();
+        return;
+    }
+    const float speed = forward_speed(v), frames = (float)r.gap_ms / 20.0f;
+    if ((pedal != KeyAccelerate && pedal != KeyBrake) || std::fabs(speed) < 0.02f || !v->m_nVehicleFlags.bEngineOn || CTimer::GetTimeStep() <= 0.0f)
+        return;
+    const CVector &way = v->GetMatrix().GetForward();
+    const float his = DotProduct(CVector(r.d.vx - r.last.vx, r.d.vy - r.last.vy, r.d.vz - r.last.vz), way);
+    const float ours = DotProduct(v->m_vecMoveSpeed - p.set, way);
+    if (v->GetVehicleType() == VEHICLE_TYPE_BMX)
+    {
+        mcsamp::game::bmx_remote_measure(v, r.bike, his, ours, frames);
+        return;
+    }
+    p.his += his;
+    p.ours += ours;
+    p.full += full_pedal(v, pedal, speed) * frames;
+    p.spins = p.spins || wheels_slip(v);
+    p.frames += frames;
+    if (p.frames < PedalWindow)
+        return;
+    if (std::fabs(p.full) > 0.01f)
+    {
+        // Tayar di sini berpusing atau terkunci: laju yang sama = tayar dia pun begitu (penuh); lain = tayarnya bergolek, dan pecutannya
+        // terus dari pedal. Satu tetingkap yang pelik (langgar sesuatu, paket berkumpul) tak dikira
+        const float off = (p.ours - p.his) / p.full;
+        const float now = std::fmin(std::fmax(!p.spins ? p.depth - off : std::fabs(off) < 0.05f ? 1.0f : p.his / p.full, 0.0f), 1.0f);
+        p.guess += (std::fmax(now, p.before) - p.guess) * 0.5f;
+        p.before = now;
+        p.depth = p.guess > 0.8f ? 1.0f : std::fmax(p.guess, 0.15f);
+    }
+    p.window();
+}
+
 // CAutomobile::ProcessControlInputs dengan kekunci sync sebagai pad (client R5: CPad tiruan pemain lain)
 void apply_inputs(CVehicle *v, RemoteDrive &r, bool stale)
 {
@@ -173,21 +264,20 @@ void apply_inputs(CVehicle *v, RemoteDrive &r, bool stale)
     r.steer = clamp_abs(r.steer, 1.0f);
     const float accelerate = (keys & KeyAccelerate) ? 1.0f : 0.0f;
     const float brake = (keys & KeyBrake) ? 1.0f : 0.0f;
-    const float forwardness = accelerate - brake;
-    const float speed = DotProduct(v->m_vecMoveSpeed, v->GetMatrix().GetForward());
-    v->SetIsHandbrakeOn((keys & KeyHandbrake) != 0);
-    if (std::fabs(speed) < 0.01f)
+    const float forwardness = (accelerate - brake) * r.pedal.depth;
+    const float speed = forward_speed(v);
+    // Tayar berpusing di tempat: brek tangan mengunci roda belakang, dan client telefon kita menghantarnya sekali dengan kedua-dua pedal
+    const bool burnout = !stale && mcsamp::game::remote_burnout(v, keys);
+    v->SetIsHandbrakeOn((keys & KeyHandbrake) != 0 && !burnout);
+    if (burnout)
     {
-        if (accelerate > 0.0f && brake > 0.0f)
-        {
-            v->SetGasPedal(1.0f);  // pusing tayar di tempat (burnout)
-            v->SetBrakePedal(1.0f);
-        }
-        else
-        {
-            v->SetGasPedal(forwardness);
-            v->SetBrakePedal(0.0f);
-        }
+        v->SetGasPedal(1.0f);
+        v->SetBrakePedal(1.0f);
+    }
+    else if (std::fabs(speed) < 0.01f)
+    {
+        v->SetGasPedal(forwardness);
+        v->SetBrakePedal(0.0f);
     }
     else if (speed >= 0.0f)
     {
@@ -250,8 +340,10 @@ void correct_position(uint16_t id, CVehicle *v, RemoteDrive &r)
 {
     const InCar &d = r.d;
     const CVector target(d.x, d.y, d.z), speed(d.vx, d.vy, d.vz);
+    measure_pedal(v, r);
     v->SetIsStatic(false);
     v->SetMoveSpeed(speed);
+    r.pedal.set = speed;
     r.pull = CVector(0.0f, 0.0f, 0.0f);
     const CVector &pos = v->GetPosition();
     const float ex = std::fabs(target.x - pos.x), ey = std::fabs(target.y - pos.y), ez = std::fabs(target.z - pos.z);
@@ -267,7 +359,7 @@ void correct_position(uint16_t id, CVehicle *v, RemoteDrive &r)
                      ez > 0.05f ? (target.z - pos.z) * 0.06f : 0.0f);
     const CVector s = speed + r.pull;
     if (std::fabs(s.x) > 0.01f || std::fabs(s.y) > 0.01f || std::fabs(s.z) > 0.01f)
-        v->SetMoveSpeed(s);
+        v->SetMoveSpeed(s), r.pedal.set = s;
     else
         r.pull = CVector(0.0f, 0.0f, 0.0f);
 }
@@ -283,7 +375,10 @@ void end_pull(CVehicle *v, RemoteDrive &r, uint32 now)
     const CVector way = r.pull * (1.0f / size);
     const float left = std::fmin(DotProduct(v->m_vecMoveSpeed - CVector(r.d.vx, r.d.vy, r.d.vz), way), size);
     if (left > 0.0f)
+    {
         v->SetMoveSpeed(v->m_vecMoveSpeed - way * left);
+        r.pedal.set -= way * left;
+    }
     r.pull = CVector(0.0f, 0.0f, 0.0f);
 }
 
@@ -566,6 +661,7 @@ void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d)
     }
     if (r.seq && vehicle_of(vehicle))
         engine_remote_keys(vehicle_of(vehicle), r.d.keys, d.keys);
+    r.last = r.d;
     r.d = d;
     r.gap_ms = r.seq ? now_ms() - r.sync_ms : 0;
     r.sync_ms = now_ms();
@@ -690,7 +786,7 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
     // DesiredLeanAngle -> LeanAngle dalam CBike::ProcessControl; badan penunggang ikut sendiri. 0 = client telefon lama
     // yang tak hantar condong: biar GTA kira.
     if (v->GetVehicleType() == VEHICLE_TYPE_BMX)
-        bmx_remote_frame(v, ped, stale ? 0 : r.d.keys);
+        bmx_remote_frame(v, ped, stale ? 0 : r.d.keys, r.bike);
     if (v->GetBaseVehicleType() == VEHICLE_TYPE_BIKE && std::fabs(r.d.lean) > 0.0001f && !stale)
     {
         CRideAnimData *ride = v->GetRideAnimData();

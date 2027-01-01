@@ -12,6 +12,8 @@
 #define protected public
 #define private public
 #define HARNESS_REAL_EXPLOSIONS
+#define HARNESS_REAL_NAMES
+#define HARNESS_REAL_DAMAGE
 #include "tools/gta_harness/clock.h"
 #include "tools/gta_harness/line.h"
 #include "tools/gta_harness/play.h"
@@ -51,12 +53,6 @@ namespace mcsamp
 {
 namespace game
 {
-void head_look_local(uint32)  // ped ujian tiada tulang
-{
-}
-void head_look_remote(uint16_t, CPed *, uint32)
-{
-}
 bool ground_ready(CPhysical *)
 {
     return true;
@@ -110,6 +106,8 @@ struct Hands
     int lr = 0, ud = 0, gas = 0, brake = 0, hand = 0;
     bool jump = false, enter = false, horn = false, sprint = false, aim = false, fire = false, crouch = false;
     bool shoot_left = false, shoot_right = false;  // butang tembak ke sisi masa memandu
+    bool brake_button = false;                     // butang tayar (brek tangan) telefon
+    bool swim = false, dive = false, climb_out = false;  // butang renang, selam dan lompat keluar air
 };
 static Hands Hand, LastHand;
 static CVector2D Finger(0.0f, 0.0f);  // jari di kawasan pandang
@@ -129,17 +127,33 @@ int16 CPad::GetPedWalkUpDown()
 {
     return (int16)Hand.ud;
 }
+// Butang tayar telefon ikut CPad::GetHandBrake GTA: kenderaan yang berhenti = pecut + brek serentak (tayar berpusing di tempat), yang
+// bergerak = brek tangan
+static bool BothPedals;
 int16 CPad::GetAccelerate()
 {
-    return (int16)Hand.gas;
+    return BothPedals ? 255 : (int16)Hand.gas;
 }
 int16 CPad::GetBrake()
 {
-    return (int16)Hand.brake;
+    return BothPedals ? 255 : (int16)Hand.brake;
 }
 int16 CPad::GetHandBrake()
 {
-    return (int16)Hand.hand;
+    BothPedals = false;
+    CVehicle *v = Hand.brake_button ? FindPlayerVehicle(-1, false) : NULL;
+    if (!v)
+        return (int16)Hand.hand;
+    BothPedals = v->GetVehicleType() != VEHICLE_TYPE_BMX && std::fabs(DotProduct(v->m_vecMoveSpeed, v->GetMatrix().GetForward())) < 0.42f * GAME_VELOCITY_CONST;
+    return BothPedals ? 0 : 255;
+}
+bool CPad::DiveJustDown()
+{
+    return Hand.dive;
+}
+bool CPad::SwimJumpJustDown()
+{
+    return Hand.climb_out;
 }
 bool CPad::GetExitVehicle()
 {
@@ -181,6 +195,10 @@ bool CTouchInterface::IsTouched(CTouchInterface::WidgetIDs id, CVector2D *out, i
     case WIDGET_SPRINT:
     case WIDGET_BUTTON_SPRINT:
         return Hand.sprint;
+    case WIDGET_BUTTON_SWIM:
+        return Hand.swim;
+    case WIDGET_HANDBRAKE:
+        return Hand.brake_button;
     case WIDGET_ATTACK:
     case WIDGET_VC_SHOOT:
         return on_screen(id, frames) && Hand.fire;
@@ -224,6 +242,8 @@ bool CTouchInterface::IsDoubleTapped(CTouchInterface::WidgetIDs id, bool, int)
 
 static int Shots[2];  // kilat muncung: setiap tembakan yang nampak
 
+#include "tools/gta_harness/two_phones_looks.h"
+
 // ---- apa yang satu telefon nampak pada satu saat
 struct Body
 {
@@ -242,6 +262,7 @@ struct Body
     uint32_t special;  // aksi khas GTA yang sedang berlaku (bit ikut Specials)
     uint32_t anim;     // animasi bernama (ApplyAnimation, tari), 0 = tiada
     int16_t holds;     // model benda di tangan (botol, rokok), 0 = tiada
+    BodyLooks looks;
 };
 struct Car
 {
@@ -252,6 +273,7 @@ struct Car
     int16_t driver;
     bool horn, siren;
     uint32_t damage;  // panel, pintu, lampu, tayar
+    CarLooks looks;
 };
 constexpr int Cars = 4;  // id 1..4
 struct View
@@ -362,6 +384,7 @@ static void film()
         CVehicle *c = p->m_nPedFlags.bInVehicle ? p->m_pMyVehicle : NULL;
         const CVector at = c ? c->GetPosition() : p->GetPosition();
         b.there = true;
+        film_body(i, p, b.looks);
         b.x = at.x;
         b.y = at.y;
         b.z = at.z;
@@ -386,6 +409,21 @@ static void film()
         for (const AnimationId id : {ANIM_STD_WALK, ANIM_STD_RUN, ANIM_STD_RUNFAST, ANIM_STD_STARTWALK, ANIM_STD_WEAPON_FWD, ANIM_STD_WEAPON_BACK, ANIM_STD_WEAPON_LEFT, ANIM_STD_WEAPON_RIGHT})
             if (CAnimBlendAssociation *a = p->GetRwObject() ? RpAnimBlendClumpGetAssociation((RpClump *)p->GetRwObject(), id) : NULL)
                 b.steps = b.steps || (a->IsFlagSet(ABA_FLAG_ISPLAYING) && a->GetBlendAmount() > 0.3f);
+        if (getenv("LOOKS_TASKS") && std::fmod(line::Now, 1000.0) < 16.0)
+        {
+            printf("TASKS phone %d ped %d at %.0f moving list %d static %d:", line::Me, i, line::Now, p->m_pMovingListNode != NULL, (int)p->GetIsStatic());
+            for (int k = 0; k < CTaskManager::TASK_PRIORITY_MAX; ++k)
+                for (CTask *t = in->GetTaskManager()->GetTask(k); t; t = t->GetSubTask())
+                {
+                    printf(" %d/%d", k, t->GetTaskType());
+                    if (t->GetTaskType() == CTaskTypes::TASK_SIMPLE_CAR_DRIVE)
+                    {
+                        CTaskSimpleCarDrive *drive = (CTaskSimpleCarDrive *)t;
+                        printf("(first %d added %d passenger %d state %d)", drive->m_bFirstTime, drive->m_bAddedPassengerAnim, drive->m_pTargetVehicle ? (int)drive->m_pTargetVehicle->IsPassenger(p) : -1, (int)p->GetPedState());
+                    }
+                }
+            printf("\n");
+        }
         b.life = p->m_nHealth;
         b.health = std::min((float)p->m_nHealth, 100.0f);  // sync bawa paling banyak 100
         b.armour = p->m_nArmour;
@@ -432,6 +470,7 @@ static void film()
         if (!g)
             continue;
         c.there = true;
+        film_car(g, c.looks);
         c.x = g->GetPosition().x;
         c.y = g->GetPosition().y;
         c.z = g->GetPosition().z;
@@ -815,6 +854,7 @@ static bool play(const Story &s, const line::Net &net, int ali_ms, int bob_ms)
         line::Now = 0.0;
         LogClock = &line::Now;
         LogName = who ? "Bob" : "Ali";
+        line::CjWalk = strstr(s.name, "like CJ") != NULL;
         line::start(who, who ? "Bob" : "Ali", true);
         const int ms = who ? bob_ms : ali_ms;
         Before = -1.0;
@@ -1185,6 +1225,123 @@ static void aim_report(int who, int eye, float lag, float limit)
     problem(!sprays && std::abs(real_shots - seen_shots) > 4 + real_shots / 5, "%s fired %d shots, %s saw %d", Names[who], real_shots, Names[eye], seen_shots);
 }
 
+// Badan di skrin orang lain: setiap frame dibanding dengan yang paling serupa di telefonnya sendiri dalam suku saat yang lepas
+static void body_report(int who, int eye, float lag)
+{
+    const Film &f = Shared->film[eye], &g = Shared->film[who];
+    std::map<std::string, float> wrong;
+    float total = 0.0f, pace = 0.0f, head = 0.0f, head_most = 0.0f, no_head = 0.0f, dive = 0.0f;
+    double first = -1.0;
+    int paces = 0, heads = 0, dives = 0;
+    for (int i = 1; i < f.count.load(); ++i)
+    {
+        const View &v = f.views[i];
+        const Body &seen = v.body[who], &real = view_at(who, v.t - lag).body[who];
+        if (v.t < 1500.0 || skipped(v.t) || !seen.there || !real.there)
+            continue;
+        const float ms = (float)(v.t - f.views[i - 1].t);
+        if (getenv("LOOKS_TIMES"))  // apa yang main, setiap kali berubah
+        {
+            static std::string last;
+            const std::string now = plays_text(real.looks) + "  |  " + plays_text(seen.looks);
+            if (now != last)
+                printf("       %6.0f  %s\n", v.t, now.c_str());
+            last = now;
+        }
+        int k = 0;
+        view_at(who, v.t - lag + 60.0, &k);
+        float best = 2.0f;
+        for (; k >= 0 && g.views[k].t >= v.t - lag - 260.0 - Told->slack - Stalled; --k)
+            best = std::min(best, unlike(g.views[k].body[who].looks, seen.looks));
+        if (best > 0.3f)
+        {
+            total += ms;
+            first = first < 0.0 ? v.t : first;
+            wrong[plays_text(real.looks) + "  |  " + plays_text(seen.looks)] += ms;
+        }
+        else if (real.looks.pace > 0.0f && seen.looks.pace > 0.0f && !seen.looks.swim)
+            pace += std::fabs(real.looks.pace - seen.looks.pace), ++paces;
+        if (real.looks.head)
+        {
+            if (seen.looks.head)
+            {
+                const float off = between(real.looks.head_way, seen.looks.head_way);
+                head += off, head_most = std::max(head_most, off), ++heads;
+            }
+            else
+                no_head += ms;
+        }
+        if (real.looks.swim >= 0 && seen.looks.swim >= 0)
+            dive += std::fabs(real.looks.dive - seen.looks.dive) * 57.29578f, ++dives;
+    }
+    if (!Table)
+        return;
+    printf("     %34s   body: another animation for %.0f ms, first at %.0f; head %.1f degrees off (most %.1f), not turned for %.0f ms; dive %.1f degrees, pace %.2f\n", "", total, first,
+           heads ? head / heads : 0.0f, head_most, no_head, dives ? dive / dives : 0.0f, paces ? pace / paces : 0.0f);
+    std::vector<std::pair<float, std::string>> list;
+    for (const auto &w : wrong)
+        list.push_back({w.second, w.first});
+    std::sort(list.rbegin(), list.rend());
+    for (size_t i = 0; i < list.size() && i < 12 && list[i].first > 60.0f; ++i)
+        printf("     %34s     %5.0f ms  %s\n", "", list[i].first, list[i].second.c_str());
+}
+
+// Kereta di skrin orang lain: roda yang berpusing di tempat atau terkunci, hendal, condong, badan penunggang
+static void car_report(int car, int who, int eye, float lag)
+{
+    const Film &f = Shared->film[eye];
+    float steer = 0.0f, lean = 0.0f, left = 0.0f, fwd = 0.0f, spin = 0.0f, state_ms = 0.0f, pedals = 0.0f;
+    std::map<std::string, float> wrong;
+    int n = 0, flown[2] = {0, 0};
+    for (int i = 1; i < f.count.load(); ++i)
+    {
+        const View &v = f.views[i];
+        const Car &seen = v.car[car], &real = view_at(who, v.t - lag).car[car];
+        if (v.t < 1500.0 || skipped(v.t) || !seen.there || !real.there || real.driver != who || !seen.looks.wheels)
+            continue;
+        const float ms = (float)(v.t - f.views[i - 1].t);
+        const CarLooks &a = real.looks, &b = seen.looks;
+        ++n;
+        steer += std::fabs(a.steer - b.steer) * 57.29578f;
+        lean += std::fabs(a.lean - b.lean) * 57.29578f;
+        left += std::fabs(a.rider_left - b.rider_left);
+        fwd += std::fabs(a.rider_fwd - b.rider_fwd);
+        for (int w = 0; w < a.wheels; ++w)
+            spin += std::fabs(a.spin[w] - b.spin[w]) / a.wheels;
+        if (std::fabs(a.gas - b.gas) + std::fabs(a.brake - b.brake) > 0.3f || a.hand != b.hand)
+        {
+            pedals += ms;
+            char text[120];
+            snprintf(text, sizeof(text), "gas %.1f brake %.1f%s | gas %.1f brake %.1f%s", a.gas, a.brake, a.hand ? " hand" : "", b.gas, b.brake, b.hand ? " hand" : "");
+            wrong[text] += ms;
+        }
+        std::string real_text, seen_text;
+        for (int w = 0; w < a.wheels; ++w)
+            real_text += "RSKL"[a.state[w] & 3], seen_text += "RSKL"[b.state[w] & 3];
+        int k = 0;
+        view_at(who, v.t - lag + 60.0, &k);
+        bool same = false, same_parts = false;
+        for (int j = k; j >= 0 && !same_parts && Shared->film[who].views[j].t >= v.t - lag - 1000.0 - Stalled; --j)
+            same_parts = !memcmp(Shared->film[who].views[j].car[car].looks.part, b.part, sizeof(b.part));
+        if (!same_parts)
+            for (int p = 0; p < MAX_CAR_NODES; ++p)
+                if (a.part[p] != b.part[p])
+                    wrong[std::string(part_name(p)) + " " + part_state(a.part[p]) + " | " + part_state(b.part[p])] += ms;
+        flown[0] = a.flown, flown[1] = b.flown;
+        for (; k >= 0 && !same && Shared->film[who].views[k].t >= v.t - lag - 200.0 - Stalled; --k)
+            same = !memcmp(Shared->film[who].views[k].car[car].looks.state, b.state, sizeof(b.state));
+        if (!same)
+            state_ms += ms, wrong[real_text + " | " + seen_text] += ms;
+    }
+    if (!n || !Table)
+        return;
+    printf("     %34s   looks: steering %.1f, lean %.1f degrees off, rider %.2f left %.2f fwd, wheel turning %.3f, pedals wrong %.0f ms, wheels in another state %.0f ms, parts that flew off %d / %d\n", "", steer / n, lean / n, left / n,
+           fwd / n, spin / n, pedals, state_ms, flown[0], flown[1]);
+    for (const auto &w : wrong)
+        if (w.second > 60.0f)
+            printf("     %34s     %5.0f ms  %s\n", "", w.second, w.first.c_str());
+}
+
 // Setiap orang di skrin orang lain, setiap kereta (pihak yang mengawalnya bertukar, jadi dua-dua arah), keadaan (kerusi, senjata,
 // bidik ...) dan keadaan akhir yang mesti sama di dua-dua telefon
 static void tell(const Story &s, const Run &run)
@@ -1239,6 +1396,7 @@ static void tell(const Story &s, const Run &run)
             printf("     %34s   slides without moving his legs for %.0f ms, first at %.0f\n", "", slid, when);
         problem(slid > 250.0f * run.allow, "%s slides without moving his legs on %s's phone for %.0f ms, first at %.0f", Names[who], Names[eye], slid, when);
         aim_report(who, eye, net.lag, Told->limits.aim * (net.stall >= 500 ? 2.0f : 1.0f));
+        body_report(who, eye, net.lag);
     }
     const View &a = Shared->film[Ali].views[Shared->film[Ali].count - 1], &b = Shared->film[Bob].views[Shared->film[Bob].count - 1];
     const auto still = [](const Car &c, const Car &before) { return (CVector(c.x, c.y, c.z) - CVector(before.x, before.y, before.z)).Magnitude() < 0.1f; };
@@ -1273,6 +1431,7 @@ static void tell(const Story &s, const Run &run)
                     printf("     %34s   %s wrong for %.0f ms, first at %.0f\n", "", name, wrong, when);
                 problem(wrong > allowed, "%s: %s wrong for %.0f ms, first at %.0f", what, name, wrong, when);
             };
+            car_report(i, who, eye, net.lag);
             state("horn", 200.0f, [](const Car &c) { return (int)c.horn; });
             state("siren", 400.0f, [](const Car &c) { return (int)c.siren; });
             state("damage", 1000.0f, [](const Car &c) { return (int)(c.damage & 0xFFFFFF); });
@@ -1486,6 +1645,7 @@ int main(int argc, char **argv)
     CStreaming::ms_aInfoForModel[MODEL_JETPACK].SetStatus(STRINFO_LOADED);
     CObjectData::ms_aObjectInfo[0].m_fMass = 99999.0f;
     fast_infernus();
+    ((CVehicleModelInfo *)CModelInfo::GetModelInfo(MODEL_INFERNUS))->m_pStructure->m_nFlagDamageModelsAvailable = ~0u;
     game_bike(false);
     game_bike(true);
     handling(MODEL_POLMAV, VEHICLE_TYPE_HELI, VT_POLICEMAV, 4500.0f, 26343.0f)->mFlags = MF_IS_HELI;

@@ -478,7 +478,7 @@ static void server_event()
             d.lights = (uint8_t)roll();
             d.tyres = (uint8_t)any(16);
             note("vehicle %u damage", car);
-            game::vehicle_set_damage(car, d);
+            game::vehicle_set_damage(car, d, false);
         }
         break;
     case 33:

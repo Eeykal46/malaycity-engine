@@ -28,6 +28,8 @@ namespace
 // atas kaki: KEY_FIRE, KEY_SECONDARY_ATTACK (gaya khas tumbukan), KEY_JUMP, KEY_HANDBRAKE (bidik)
 constexpr uint16_t KeyFire = 4, KeySecondary = 16, KeyJump = 32, KeyAim = 128;
 constexpr uint16_t KeyLookRight = 64, KeyLookLeft = 256;  // S9d dalam kenderaan: KEY_LOOK_RIGHT, KEY_LOOK_LEFT
+constexpr uint32_t ViewRate = 300;             // ms: 203 paling cepat bila hanya memandang ke arah lain
+constexpr float ViewSame = 0.985f;             // cos 10 darjah
 constexpr uint32_t AimFresh = 1000;            // ms: aim 203 pemain lain dianggap semasa
 constexpr uint32_t AimKeyWait = 250;           // ms: aim 203 selama ni selepas kekunci bidik dilepas masih dari sebelum tu
 constexpr uint32_t ThrowTap = 100;              // ms: ketukan paling singkat; tekan + lepas dalam paket yang sampai serentak
@@ -46,7 +48,8 @@ uint32_t now_ms()
 }
 
 // ---- pemain sendiri: paket 203 + 204
-uint8_t LastAimPacket[31];  // bait aim terakhir dihantar (tanpa ID paket) untuk banding
+uint8_t LastAimPacket[31];
+float SentFront[3];  // bait aim terakhir dihantar (tanpa ID paket) untuk banding
 bool AimSent;
 uint32_t LastAimTime, LastAimKeep;
 bool WasBusy;  // bidik / drive-by dalam frame lepas
@@ -228,6 +231,9 @@ void send_aim(uint32_t now)
     if (!changed && now - LastAimKeep < 500)
         return;
     send_packet(bs, UNRELIABLE_SEQUENCED, 1);
+    SentFront[0] = a.fx / len;
+    SentFront[1] = a.fy / len;
+    SentFront[2] = a.fz / len;
     memcpy(LastAimPacket, data, sizeof(LastAimPacket));
     AimSent = true;
     LastAimKeep = now;
@@ -238,6 +244,17 @@ void send_aim(uint32_t now)
                     (unsigned)a.cam_mode, aiming_mode(a.cam_mode) ? " (aiming)" : "", a.fx / len, a.fy / len,
                     a.fz / len, (unsigned)a.weapon_state);
     LastAimMode = a.cam_mode;
+}
+
+// Kepala kita di skrin orang lain (berjalan kaki, memandu, penumpang) ikut depan kamera dalam 203. Sekali sesaat = ia tertinggal sampai separuh
+// pusingan bila kita memandang ke sisi
+bool view_turned()
+{
+    game::Aim a;
+    if (!game::local_aim(a) || !finite3(a.fx, a.fy, a.fz))
+        return false;
+    const float len = std::sqrt(a.fx * a.fx + a.fy * a.fy + a.fz * a.fz);
+    return len > 0.01f && (a.fx * SentFront[0] + a.fy * SentFront[1] + a.fz * SentFront[2]) / len < ViewSame;
 }
 
 // ---------------------------------------------------------------- 204 pemain sendiri
@@ -356,9 +373,9 @@ void weapons_send(uint32_t now)
     const bool busy = game::local_aiming() || vehicles_local_driveby();  // S8d: drive-by = 100 ms (R5 SendPassengerData)
     const ServerSettings &t = settings();
     const uint32_t idle = vehicles_local_driver() ? 500u : 1000u;
-    const uint32_t rate =
-        !busy ? idle : t.lag_compensation == 1 || t.lag_compensation == 2 ? 100u : (uint32_t)(t.weapon_rate > 0 ? t.weapon_rate : 30);
     const uint32_t wait = now - LastAimTime;
+    const uint32_t rate =
+        !busy ? (wait >= ViewRate && wait < idle && view_turned() ? ViewRate : idle) : t.lag_compensation == 1 || t.lag_compensation == 2 ? 100u : (uint32_t)(t.weapon_rate > 0 ? t.weapon_rate : 30);
     if (!AimSent || busy != WasBusy || wait >= rate)
     {
         // purata ikut kadar (sync_rate.h); mula + berhenti bidik terus, supaya orang lain nampak pada masa yang sama
@@ -375,9 +392,9 @@ void weapons_send_aim_now(uint32_t now)
     send_aim(now);  // hantar bila berubah (atau 500 ms sekali, client lama)
 }
 
-bool remote_aim_front(uint16_t id, float front[3])
+bool remote_aim_front(uint16_t id, float front[3], uint32_t fresh_ms)
 {
-    if (id >= MaxPlayers || !Aims[id].has)
+    if (id >= MaxPlayers || !Aims[id].has || (fresh_ms && now_ms() - Aims[id].time > fresh_ms))
         return false;
     front[0] = Aims[id].fx;
     front[1] = Aims[id].fy;

@@ -133,6 +133,7 @@ bool CExplosion::AddExplosion(CEntity *, CEntity *, eExplosionType, CVector, uin
     return true;
 }
 #endif
+#ifndef HARNESS_REAL_DAMAGE  // two_phones: bampar, pintu dan panel GTA sebenar, yang nampak dicatat (two_phones_looks.h)
 CPhysical *CAutomobile::SpawnFlyingComponent(int32, uint32)
 {
     return NULL;
@@ -143,6 +144,7 @@ void CAutomobile::SetBumperDamage(ePanels, bool)  // tiada model rosak
 void CAutomobile::SetDoorDamage(eDoors, bool)
 {
 }
+#endif
 
 float SurfaceInfos_c::GetAdhesiveLimit(CColPoint &)  // data/surface.dat tiada: jalan tar kering
 {

@@ -1,0 +1,552 @@
+// C++, source/samp/game_mobile/remote_legs_gta.cpp, semua platform (source GTA 2.10: iOS, Android, PC)
+// Kaki pemain lain sama dengan di telefonnya sendiri (1 Jan 2027, video dia: jalan perlahan, sederhana, laju dan pecut).
+// Ped biasa GTA ada tiga gaya sahaja (CPed::SetMoveAnim: jalan, lari atau pecut, bertukar perlahan). Pemain GTA (CPlayerPed::
+// SetRealMoveAnim) mencampur jalan dan lari ikut berapa jauh kayu bedik ditolak, ada langkah mula, menggelongsor bila berhenti dari
+// pecut, mempercepat animasi pecut ikut ketukan butang, dan tercungap-cungap bila tenaganya habis. Kayu bedik dan kekunci dia ada dalam
+// paket 207, jadi peraturan yang sama dijalankan di sini untuk ped dia.
+// Paket tu juga membawa nama animasi utama yang sedang main di skrinnya (medan animasi, bit asli). Itulah kebenarannya bila kekunci
+// sahaja tak cukup: kayu ditolak tetapi dia dibekukan server, pecut ditekan tetapi dia tak boleh pecut lagi.
+#include "../core/anim_names.h"
+#include "../core/game.h"
+#include "../core/network.h"
+#include "mc_doors.h"
+#include "private_member.h"
+#include "remote_gta.h"
+
+#include "Code/Animation/AnimBlendAssociation.h"
+#include "Code/Animation/AnimBlendHierarchy.h"
+#include "Code/Animation/AnimBlendSequence.h"
+#include "Code/Animation/AnimManager.h"
+#include "Code/Animation/AnimManagerData.h"
+#include "Code/Animation/RpAnimBlend.h"
+#include "Code/Core/KeyGen.h"
+#include "Code/Core/Stats.h"
+#include "Code/Core/Timer.h"
+#include "Code/Core/World.h"
+#include "Code/ModelInfo/ModelInfo.h"
+#include "Code/ModelInfo/PedModelInfo.h"
+#include "Code/ModelInfo/WeaponModelInfo.h"
+#include "Code/Peds/Ped.h"
+#include "Code/Peds/PedIntelligence.h"
+#include "Code/RwStuff/VisibilityPlugins.h"
+#include "Code/Task/TaskGoTo.h"
+#include "Code/Task/TaskSecondary.h"
+#include "Code/Task/TaskTypes.h"
+#include "Code/Weapons/Weapon.h"
+#include "Code/Weapons/WeaponInfo.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+
+namespace
+{
+using mcsamp::OnFoot;
+
+constexpr int Slots = 1004;  // MAX_PLAYERS 0.3.7
+constexpr uint16_t KeySprint = 8, KeyAim = 128, KeyWalk = 1024;
+constexpr float Moves = 0.5f, Runs = 2.2f, Sprints = 5.2f;  // m/s
+constexpr float Change = 0.07f;          // PlayerControlZelda: m_moveBlendRatio paling banyak berubah setiap 20 ms
+constexpr uint32 SprintShows = 1200;     // ms: dari berdiri sampai animasi pecut jadi yang utama
+constexpr float FastestSprint = 1.3f;    // CPlayerPed::GetButtonSprintResults, ketukan paling laju
+constexpr float Exhausted = -150.0f;     // CPlayerPed::HandleSprintEnergy
+
+struct DuckMoveOf
+{
+    typedef CVector2D CTaskSimpleDuck::*type;
+    friend type member_of(DuckMoveOf);
+};
+template struct Grant<DuckMoveOf, &CTaskSimpleDuck::m_vecMoveCommand>;
+
+struct Legs
+{
+    uint32 frame = 0;       // frame terakhir kakinya dikawal di sini (remote_legs)
+    uint32 task_frame = 0;  // ... oleh task GTA yang menyuruhnya berjalan (ke pintu kenderaan)
+    float blend = 0.0f;     // m_moveBlendRatio pemain GTA: 0 berdiri, 1 jalan, 2 lari, di antaranya campuran
+    float crouch = 0.0f;    // sama, semasa duduk
+    float pace = 1.0f;      // kelajuan animasi pecut
+    float energy = 0.0f;    // m_fSprintEnergy
+    uint32 sprint_ms = 0;   // KEY_SPRINT ditekan sejak bila, 0 = tidak
+    bool tired = false;     // dia menekan pecut, tetapi di skrinnya dia berlari sahaja
+    bool rolled = false;    // kayu masih di sisi sejak gulingan terakhir
+};
+Legs All[Slots];
+
+uint32 key_of(AssocGroupId group, AnimationId id)
+{
+    CAnimBlendStaticAssociation *a = CAnimManager::GetAnimAssociation(group, id);
+    return a && a->GetAnimHierarchy() ? a->GetAnimHashKey() : 0;
+}
+
+bool has_sprint(AssocGroupId group)
+{
+    return key_of(group, ANIM_STD_RUN) != key_of(group, ANIM_STD_RUNFAST);
+}
+
+// animasi utama di skrinnya sekarang (kunci nama), 0 = tak tahu
+uint32 his_animation(const OnFoot &d)
+{
+    static uint32 keys[mcsamp::AnimCount + 1];
+    const uint16_t id = (uint16_t)(d.animation & 0xFFFF);
+    if (d.animation == 0xFFFFFFFFu || !((d.animation >> 16) & mcsamp::AnimNativeFlag) || !id || id > mcsamp::AnimCount)
+        return 0;
+    if (!keys[id])
+        if (const char *name = strchr(mcsamp::AnimNames[id], ':'))
+            keys[id] = CKeyGen::GetUppercaseKey(name + 1);
+    return keys[id];
+}
+
+bool steps(uint32 his, AssocGroupId group)
+{
+    for (const AnimationId id : {ANIM_STD_WALK, ANIM_STD_RUN, ANIM_STD_RUNFAST, ANIM_STD_STARTWALK})
+        if (his == key_of(group, id))
+            return true;
+    return his == key_of(ANIM_STD_PED, ANIM_STD_RUNSTOP1) || his == key_of(ANIM_STD_PED, ANIM_STD_RUNSTOP2);
+}
+
+// kuda-kuda tumbuk mana-mana senjata: nama dari jadual GTA, sebab blok animasinya mungkin belum dimuat di sini
+bool stance(uint32 his)
+{
+    static uint32 keys[ANIM_MELEE_CHAINSAW - ANIM_MELEE_UNARMED_1 + 1];
+    for (int i = 0; i <= ANIM_MELEE_CHAINSAW - ANIM_MELEE_UNARMED_1; ++i)
+    {
+        const CAnimManager::AnimAssocDefinition &a = CAnimManager::ms_aAnimAssocDefinitions[ANIM_MELEE_UNARMED_1 + i];
+        for (int k = 0; !keys[i] && k < a.numReqAnims; ++k)
+            if (a.aAnimDesc[k].id == ANIM_MELEE_IDLE)
+                keys[i] = CKeyGen::GetUppercaseKey(a.aReqAnims[k]);
+        if (his == keys[i])
+            return true;
+    }
+    return false;
+}
+
+// laju yang satu animasi beri (m/s), 0 = tiada langkah dalam datanya (cara CPed::GetWalkAnimSpeed)
+float ground_speed(CAnimBlendHierarchy *h)
+{
+    if (!h || h->GetNumSequences() < 1 || h->GetTotalTime() <= 0.0f)
+        return 0.0f;
+    CAnimManager::UncompressAnimation(h);
+    CAnimBlendSequence *root = h->GetAnimSequence(0);
+    const int n = root->GetNumKeyFrames();
+    if (n < 2 || !root->IsFlagSet(ABS_FLAG_HASTRANSLATION))
+        return 0.0f;
+    return (root->GetKeyFrame(n - 1).m_vecTranslation.y - root->GetKeyFrame(0).m_vecTranslation.y) / h->GetTotalTime();
+}
+
+// Berapa jauh kayunya ditolak (panjang / 60: 1 = jalan, 2 = lari), 0 = dia berdiri
+float push_of(const OnFoot &d, float speed, uint32 his, AssocGroupId group)
+{
+    float push = std::hypot((float)(int16_t)d.lr, (float)(int16_t)d.ud) / 60.0f;
+    if ((d.keys & KeyWalk) && speed < Runs)
+        push = std::min(push, 1.0f);
+    if (speed < Moves)  // ditolak tetapi dia tak bergerak: berlari ke dinding, atau dibekukan server (kekunci tetap dihantar)
+        return his && steps(his, group) ? push : 0.0f;
+    if (push <= 0.0f && !his)
+        push = speed > Runs ? 2.0f : 1.0f;  // bot dan client yang tak menghantar kayu: lajunya sahaja yang ada
+    return push;
+}
+
+bool heavy(CPed *ped)
+{
+    const CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, WEAPONSKILL_STD);
+    return wi && (wi->m_nFlags & WEAPONINFO_HEAVY);
+}
+
+bool sprints(Legs &l, CPed *ped, const OnFoot &d, float push, float speed, uint32 his, uint32 now)
+{
+    const AssocGroupId group = ped->m_motionAnimGroup;
+    const bool pressed = (d.keys & KeySprint) || (!his && speed > Sprints);
+    if (!pressed || push <= 0.0f || !has_sprint(group) || heavy(ped))
+    {
+        l.sprint_ms = 0;
+        l.tired = false;
+        return false;
+    }
+    if (!l.sprint_ms)
+        l.sprint_ms = now ? now : 1;
+    if (!his || his == key_of(group, ANIM_STD_RUNFAST))
+        l.tired = false;
+    else if (now - l.sprint_ms > SprintShows && (his == key_of(group, ANIM_STD_RUN) || his == key_of(group, ANIM_STD_WALK)))
+        l.tired = true;
+    return !l.tired;
+}
+
+void still(CAnimBlendAssociation *a, float amount)
+{
+    a->SetBlendAmount(amount);
+    a->SetBlendDelta(0.0f);
+}
+
+// animasi seluruh badan lain (bukan berdiri) sedang mengambil alih
+bool other_body(RpClump *clump, CAnimBlendAssociation *idle)
+{
+    for (CAnimBlendAssociation *a = RpAnimBlendClumpGetFirstAssociation(clump); a; a = RpAnimBlendGetNextAssociation(a))
+        if (a != idle && !a->IsFlagSet(ABA_FLAG_ISPARTIAL) && a->GetBlendAmount() > 0.0f && a->GetBlendDelta() >= 0.0f)
+            return true;
+    return false;
+}
+
+// berdiri: tercungap-cungap bila tenaga pecutnya habis
+void stand(CPed *ped, const Legs &l, CAnimBlendAssociation *idle)
+{
+    RpClump *clump = (RpClump *)ped->GetRwObject();
+    CPedIntelligence *in = ped->GetPedIntelligence();
+    if (!idle || (idle->GetBlendDelta() < 0.0f && !other_body(clump, idle)))
+        CAnimManager::BlendAnimation(clump, ped->m_motionAnimGroup, ANIM_STD_IDLE, 4.0f);
+    CAnimBlendAssociation *tired = RpAnimBlendClumpGetAssociation(clump, ANIM_STD_IDLE_TIRED);
+    if (l.energy < 0.0f && !in->GetTaskFighting() && !in->GetTaskUseGun() && !in->GetTaskThrow() && !ped->m_nPedFlags.bIsDucking &&
+        !CWorld::TestSphereAgainstWorld(ped->GetPosition(), 0.5f, NULL, true, false, false, false, false, false))
+    {
+        if (!tired)
+            CAnimManager::BlendAnimation(clump, ANIM_STD_PED, ANIM_STD_IDLE_TIRED, 4.0f)->SetFlag(ABA_FLAG_ISPLAYING);
+    }
+    else if (tired && tired->GetBlendAmount() > 0.0f && tired->GetBlendDelta() >= 0.0f)
+    {
+        tired->ClearFlag(ABA_FLAG_ISPLAYING);
+        tired->SetBlendDelta(-2.0f);
+    }
+}
+
+// CPlayerPed::SetRealMoveAnim. Keadaan gerak GTA ditulis sekali supaya CPed::SetMoveAnim tak memulakan semula apa-apa bila kawalan
+// kembali kepadanya
+void step(CPed *ped, Legs &l, bool sprint)
+{
+    RpClump *clump = (RpClump *)ped->GetRwObject();
+    const AssocGroupId group = ped->m_motionAnimGroup;
+    const auto find = [clump](AnimationId id) { return RpAnimBlendClumpGetAssociation(clump, id); };
+    CAnimBlendAssociation *walk = find(ANIM_STD_WALK), *run = find(ANIM_STD_RUN), *fast = find(ANIM_STD_RUNFAST);
+    CAnimBlendAssociation *start = find(ANIM_STD_STARTWALK), *idle = find(ANIM_STD_IDLE), *stop = find(ANIM_STD_RUNSTOP1);
+    if (!stop)
+        stop = find(ANIM_STD_RUNSTOP2);
+    const auto done = [ped](eMoveState state) {
+        ped->SetMoveState(state);
+        ped->m_eMoveStateAnim = state;
+    };
+
+    if (stop && stop->GetBlendDelta() >= 0.0f)
+    {
+        if (stop->IsFlagSet(ABA_FLAG_ISPLAYING))
+            return done(PEDMOVE_RUN);  // menggelongsor berhenti: habis dulu
+        stop->SetFlag(ABA_FLAG_ISBLENDAUTOREMOVE);
+        stop->SetBlendAmount(1.0f);
+        stop->SetBlendDelta(-8.0f);
+        if (!idle)
+            idle = CAnimManager::BlendAnimation(clump, group, ANIM_STD_IDLE, 8.0f);
+        idle->SetBlendAmount(0.0f);
+        idle->SetBlendDelta(8.0f);
+        return done(PEDMOVE_STILL);
+    }
+    if (l.blend <= 0.0f && !fast)
+    {
+        stand(ped, l, idle);
+        return done(PEDMOVE_STILL);
+    }
+
+    eMoveState state = sprint ? PEDMOVE_SPRINT : PEDMOVE_STILL;
+    if (idle)
+    {
+        if (!start)
+            start = CAnimManager::AddAnimation(clump, group, ANIM_STD_STARTWALK);
+        still(start, 1.0f);
+        if (walk)
+            walk->SetCurrentTime(0.0f);
+        if (run)
+            run->SetCurrentTime(0.0f);
+        delete idle;
+        if (CAnimBlendAssociation *tired = find(ANIM_STD_IDLE_TIRED))
+            tired->SetBlendDelta(-4.0f);
+        delete fast;
+        fast = NULL;
+        state = PEDMOVE_WALK;
+    }
+    delete stop;
+    delete find(ANIM_STD_TURN_L);
+    delete find(ANIM_STD_TURN_R);
+    if (!walk)
+    {
+        walk = CAnimManager::AddAnimation(clump, group, ANIM_STD_WALK);
+        walk->SetBlendAmount(0.0f);
+    }
+    if (!run)
+    {
+        run = CAnimManager::AddAnimation(clump, group, ANIM_STD_RUN);
+        run->SetBlendAmount(0.0f);
+    }
+    if (start && (!start->IsFlagSet(ABA_FLAG_ISPLAYING) || start->GetCurrentTime() + start->GetTimeStep() >= start->GetTotalTime()))
+    {
+        delete start;
+        start = NULL;
+        walk->SetFlag(ABA_FLAG_ISPLAYING);
+        run->SetFlag(ABA_FLAG_ISPLAYING);
+    }
+    if (state == PEDMOVE_SPRINT && start)
+        state = PEDMOVE_STILL;
+
+    if (fast && (state != PEDMOVE_SPRINT || l.blend < 0.4f))
+    {
+        if (fast->GetBlendAmount() == 0.0f)
+        {
+            fast->SetBlendDelta(-1000.0f);
+            fast->SetFlag(ABA_FLAG_ISBLENDAUTOREMOVE);
+        }
+        else if (fast->GetBlendDelta() < 0.0f && fast->GetBlendAmount() < 0.8f)
+        {
+            if (l.blend < 1.0f)
+            {
+                fast->SetBlendDelta(-8.0f);
+                run->SetBlendDelta(8.0f);
+            }
+        }
+        else if (l.blend < 0.4f)
+        {
+            const bool left = fast->GetCurrentTime() / fast->GetTotalTime() < 0.5f;
+            CAnimManager::AddAnimation(clump, ANIM_STD_PED, left ? ANIM_STD_RUNSTOP1 : ANIM_STD_RUNSTOP2)->SetBlendAmount(1.0f);
+            fast->SetFlag(ABA_FLAG_ISBLENDAUTOREMOVE);
+            fast->SetBlendDelta(-1000.0f);
+            walk->ClearFlag(ABA_FLAG_ISPLAYING);
+            run->ClearFlag(ABA_FLAG_ISPLAYING);
+            still(walk, 0.0f);
+            still(run, 0.0f);
+        }
+        else if (fast->GetBlendDelta() >= 0.0f)
+        {
+            fast->SetFlag(ABA_FLAG_ISBLENDAUTOREMOVE);
+            fast->SetBlendDelta(-1.0f);
+            run->SetBlendDelta(1.0f);
+        }
+        state = l.blend > 1.0f ? PEDMOVE_RUN : PEDMOVE_WALK;
+    }
+    else if (start)
+    {
+        walk->ClearFlag(ABA_FLAG_ISPLAYING);
+        run->ClearFlag(ABA_FLAG_ISPLAYING);
+        walk->SetBlendAmount(0.0f);
+        run->SetBlendAmount(0.0f);
+    }
+    else if (state == PEDMOVE_SPRINT)
+    {
+        if (!fast)
+        {
+            if (run->GetBlendAmount() < 1.0f)
+            {
+                if (walk->GetBlendAmount() == 0.0f && run->GetBlendAmount() == 0.0f)
+                    walk->SetBlendAmount(1.0f);
+                if (run->GetBlendDelta() <= 0.0f)
+                    run = CAnimManager::BlendAnimation(clump, group, ANIM_STD_RUN, 4.0f);
+                l.blend = 1.0f + run->GetBlendDelta();
+            }
+            else
+                fast = CAnimManager::BlendAnimation(clump, group, ANIM_STD_RUNFAST, 2.0f);
+        }
+        else if (fast->GetBlendDelta() < 0.0f)
+        {
+            fast->SetBlendDelta(2.0f);
+            run->SetBlendDelta(-2.0f);
+        }
+    }
+    else
+    {
+        const float part = std::min(std::max(l.blend - 1.0f, 0.0f), 1.0f);
+        still(walk, 1.0f - part);
+        still(run, part);
+        state = part > 0.0f ? PEDMOVE_RUN : PEDMOVE_WALK;
+    }
+    if (CAnimBlendAssociation *a = find(ANIM_STD_RUNFAST))
+        a->SetSpeed(l.pace);
+    done(state);
+}
+
+// ketukan butang pecut mempercepat animasinya (dan dia): lajunya dibanding dengan laju animasi tu sendiri
+void sprint_pace(CPed *ped, Legs &l, float speed)
+{
+    CAnimBlendAssociation *fast = RpAnimBlendClumpGetAssociation((RpClump *)ped->GetRwObject(), ANIM_STD_RUNFAST);
+    if (!fast || fast->GetBlendAmount() < 0.9f || fast->GetBlendDelta() < 0.0f)
+    {
+        l.pace = 1.0f;
+        return;
+    }
+    const float own = ground_speed(fast->GetAnimHierarchy());
+    const float want = own > 1.0f ? std::min(std::max(speed / own, 1.0f), FastestSprint) : 1.0f;
+    l.pace += (want - l.pace) * std::min(0.1f * CTimer::GetTimeStep(), 1.0f);
+}
+
+float towards(float from, float to)
+{
+    const float most = Change * CTimer::GetTimeStep();
+    return from + std::min(std::max(to - from, -most), most);
+}
+
+// CPlayerPed::ReApplyMoveAnims
+void restyle(CPed *ped)
+{
+    RpClump *clump = (RpClump *)ped->GetRwObject();
+    for (const AnimationId id : {ANIM_STD_WALK, ANIM_STD_RUN, ANIM_STD_RUNFAST, ANIM_STD_IDLE, ANIM_STD_STARTWALK})
+        if (CAnimBlendAssociation *old = RpAnimBlendClumpGetAssociation(clump, id))
+            if (old->GetAnimHashKey() != key_of(ped->m_motionAnimGroup, id))
+            {
+                CAnimBlendAssociation *a = CAnimManager::AddAnimation(clump, ped->m_motionAnimGroup, id);
+                a->SetBlendDelta(old->GetBlendDelta());
+                a->SetBlendAmount(old->GetBlendAmount());
+                old->SetBlendDelta(-1000.0f);
+                old->SetFlag(ABA_FLAG_ISBLENDAUTOREMOVE);
+            }
+}
+
+// gaya jalan CJ (UsePlayerPedAnims) ikut senjata yang nampak di tangan, CPlayerPed::ProcessAnimGroups
+AssocGroupId armed_style(const CPed *ped)
+{
+    CClumpModelInfo *mi = ped->m_pWeaponClump ? CVisibilityPlugins::GetClumpModelInfo(ped->m_pWeaponClump) : NULL;
+    switch (mi && mi->GetModelType() == MI_TYPE_WEAPON ? ((CWeaponModelInfo *)mi)->GetWeaponInfo() : WEAPONTYPE_UNARMED)
+    {
+    case WEAPONTYPE_ROCKETLAUNCHER:
+    case WEAPONTYPE_ROCKETLAUNCHER_HS:
+        return ANIM_PLAYER_ROCKET_PED;
+    case WEAPONTYPE_BASEBALLBAT:
+    case WEAPONTYPE_SHOVEL:
+    case WEAPONTYPE_POOL_CUE:
+        return ANIM_PLAYER_BBBAT_PED;
+    case WEAPONTYPE_SHOTGUN:
+    case WEAPONTYPE_SPAS12_SHOTGUN:
+    case WEAPONTYPE_AK47:
+    case WEAPONTYPE_M4:
+    case WEAPONTYPE_COUNTRYRIFLE:
+    case WEAPONTYPE_SNIPERRIFLE:
+        return ANIM_PLAYER_2ARMED_PED;
+    case WEAPONTYPE_CHAINSAW:
+    case WEAPONTYPE_FLAMETHROWER:
+    case WEAPONTYPE_MINIGUN:
+        return ANIM_PLAYER_CHAINSAW_PED;
+    default:
+        return ANIM_PLAYER_PED;
+    }
+}
+}  // namespace
+
+namespace mcsamp
+{
+namespace game
+{
+void remote_legs_reset(uint16_t id)
+{
+    if (id < Slots)
+        All[id] = Legs();
+}
+
+void remote_style(CPed *ped)
+{
+    CBaseModelInfo *mi = CModelInfo::GetModelInfo(ped->GetModelIndex());
+    const AssocGroupId style = ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_JETPACK) ? ANIM_PLAYER_JETPACK_PED
+                               : settings().cj_walk ? armed_style(ped)
+                               : mi && mi->GetModelType() == MI_TYPE_PED ? ((CPedModelInfo *)mi)->GetMotionAnimGroup()
+                                                                        : ped->m_motionAnimGroup;
+    if (style == ped->m_motionAnimGroup)
+        return;
+    ped->m_motionAnimGroup = style;
+    if (ped->GetRwObject())
+        restyle(ped);
+}
+
+Doing remote_doing(const OnFoot &d, const CPed *ped)
+{
+    const uint32 his = his_animation(d);
+    return !his ? Doing::Unknown : steps(his, ped->m_motionAnimGroup) ? Doing::Steps : stance(his) ? Doing::Fights : Doing::Other;
+}
+
+// Setiap frame selagi dia sendiri yang mengawal kakinya (bukan animasi server, lompat, bidik ...). true = kakinya melangkah
+bool remote_legs(uint16_t id, CPed *ped, const OnFoot &d, float speed)
+{
+    if (id >= Slots || !ped->GetRwObject())
+        return false;
+    Legs &l = All[id];
+    const uint32 now = CTimer::GetTimeInMilliseconds();
+    const uint32 his = his_animation(d);
+    const float push = push_of(d, speed, his, ped->m_motionAnimGroup);
+    const bool again = CTimer::m_FrameCounter - l.frame > 2;
+    if (!l.frame)
+        l.energy = CStats::GetFatAndMuscleModifier(STAT_MODIFIER_SPRINT_ENERGY);  // stat semua pemain ditahan sama (hold_stats)
+    l.frame = CTimer::m_FrameCounter;
+    l.crouch = 0.0f;
+    // baru mendarat, baru habis membidik: dia sudah berlari
+    l.blend = push <= 0.0f ? 0.0f : again && speed > Moves ? push : towards(l.blend, push);
+    const bool sprint = sprints(l, ped, d, push, speed, his, now);
+    sprint_pace(ped, l, speed);
+    step(ped, l, sprint);
+    const eMoveState state = ped->GetMoveState();
+    const float most = CStats::GetFatAndMuscleModifier(STAT_MODIFIER_SPRINT_ENERGY);
+    if (state == PEDMOVE_SPRINT)
+        l.energy = std::max(l.energy - CTimer::GetTimeStep(), Exhausted);
+    else
+        l.energy = std::min(l.energy + CTimer::GetTimeStep() * (state == PEDMOVE_RUN ? 0.15f : 0.5f), most);
+    if (l.tired)
+        l.energy = std::min(l.energy, 0.0f);
+    ped->m_ik.SetFlag(PEDIK_SLOPE_PITCH);
+    return push > 0.0f;
+}
+
+float remote_blend(uint16_t id)
+{
+    return id < Slots ? All[id].blend : 0.0f;
+}
+
+// CTaskSimpleLand::ProcessPed pemain: animasi mendarat dua kali laju kalau dia pecut terus, dan ikut stat badan
+void remote_landing(CPed *ped, uint16_t keys)
+{
+    const bool on = ped->GetMoveState() == PEDMOVE_SPRINT && (keys & KeySprint);
+    for (const AnimationId id : {ANIM_STD_JUMP_LAND, ANIM_STD_FALL_LAND, ANIM_STD_FALL_COLLAPSE})
+        if (CAnimBlendAssociation *a = ped->GetRwObject() ? RpAnimBlendClumpGetAssociation((RpClump *)ped->GetRwObject(), id) : NULL)
+            if (a->GetCurrentTime() < 0.05f)
+                a->SetSpeed((on ? 2.0f : 1.0f) * CStats::GetFatAndMuscleModifier(STAT_MODIFIER_JUMP_SPEED));
+}
+
+// Duduk (cangkung): CTaskSimplePlayerOnFoot::PlayerControlDucked. Laju animasinya ikut kayu; bidik atau pecut + kayu ke sisi = berguling
+bool remote_crouch(uint16_t id, CPed *ped, const OnFoot &d)
+{
+    CTaskSimpleDuck *duck = id < Slots ? ped->GetPedIntelligence()->GetTaskDuck(true) : NULL;
+    if (!duck)
+        return false;
+    Legs &l = All[id];
+    const float x = (float)(int16_t)d.lr / 128.0f, y = (float)(int16_t)d.ud / 128.0f, push = std::min(std::hypot(x, y), 1.0f);
+    const bool melee = ped->GetWeapon()->m_eWeaponType < WEAPONTYPE_PISTOL;
+    const bool side = (d.keys & (KeyAim | KeySprint)) && !melee && std::fabs(y) < 0.1f && std::fabs(x) > 0.9f;
+    l.crouch = side ? 0.0f : towards(l.crouch, push);
+    l.blend = 0.0f;
+    CVector2D &move = duck->*member_of(DuckMoveOf());
+    if (side && !l.rolled)
+        duck->ControlDuckMove(CVector2D(x > 0.0f ? 1.0f : -1.0f, 0.0f));
+    else if (move.x == 0.0f)
+        move.y = -l.crouch;  // task berdiri GTA menariknya ke 0 setiap frame
+    l.rolled = side;
+    return push > 0.0f;
+}
+}  // namespace game
+}  // namespace mcsamp
+
+// Pintu CPed::SetMoveAnim. 1 = kaki ped ni sudah diuruskan
+extern "C" int mc_samp_legs(void *ped)
+{
+    CPed *p = (CPed *)ped;
+    if (p->IsPlayer() || !p->GetRwObject() || !mc_samp_on())
+        return 0;
+    const int32_t id = mcsamp::game::remote_id_of(p);
+    if (id < 0)
+        return 0;
+    Legs &l = All[id];
+    if (CTimer::m_FrameCounter - l.frame <= 1)
+        return 1;
+    const eMoveState state = p->GetMoveState();
+    if (state < PEDMOVE_WALK)
+        return 0;
+    if (l.task_frame != CTimer::m_FrameCounter)
+    {
+        // task GTA menyuruhnya berjalan (ke pintu kenderaan): CPlayerPed::SetPlayerMoveBlendRatio
+        l.task_frame = CTimer::m_FrameCounter;
+        l.blend = state == PEDMOVE_WALK ? 1.0f : state == PEDMOVE_RUN ? 1.8f : 2.5f;
+        CTask *task = p->GetPedIntelligence()->GetTaskActiveSimplest();
+        if (task && task->GetTaskType() == CTaskTypes::TASK_SIMPLE_GO_TO_POINT && task->GetParent() &&
+            task->GetParent()->GetTaskType() == CTaskTypes::TASK_COMPLEX_GO_TO_CAR_DOOR_AND_STAND_STILL)
+            l.blend = std::min((((CTaskSimpleGoToPoint *)task)->GetTarget() - p->GetPosition()).Magnitude2D() * 2.0f, 2.0f);  // perlahan di pintu
+        l.pace = 1.0f;
+        step(p, l, state == PEDMOVE_SPRINT && has_sprint(p->m_motionAnimGroup) && !heavy(p));
+    }
+    return 1;
+}

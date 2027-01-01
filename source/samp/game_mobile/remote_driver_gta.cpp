@@ -9,14 +9,16 @@
 // 3. heli / kapal terbang yang terbakar: letupan roket rawak di tempat dia (boleh bunuh kita), dan tak meletup masa
 //    terhempas;
 // 4. kipas heli: tiada pusingan mula, bilah yang mencederakan, angin dan habuk;
-// 5. roda depan masa laju: GTA kecilkan sudutnya supaya tayar tak gelincir, untuk pemain sahaja (steer_limit);
+// 5. roda depan masa laju: GTA kecilkan sudutnya supaya tayar tak gelincir, untuk pemain sahaja (steer_limit); cengkaman tayar pun lain
+//    (MC_STATUS_TYRES): tayar dia berpusing dan berasap di sini sedangkan di skrinnya bergolek biasa;
 // 6. bahagian bergerak (forklift, jentolak, dumper, Packer, lori tunda, traktor, Andromada, lori simen): PC gerakkan
 //    ikut KEY_ANALOG_UP / DOWN dalam sync 200 dia, dalam ProcessControl supaya kereta / orang di atasnya ikut naik.
 //    Pemain sendiri: butang GTA mudah alih gerakkan sampai habis, jadi kekunci dikira dari arah gerakan sebenar.
 //    Andromada + lori simen tiada butang dalam GTA mudah alih: diberi butang yang sama (WIDGET_AUTO_HYDRAULICS);
 // 7. lampu suluh Police Maverick: hidup / mati dengan KEY_CROUCH dia (PC: HornJustDown);
 // 8. Vortex di atas air: GTA apungkan untuk pemain sahaja, kalau tidak dia dikira tenggelam.
-// 1-4, 8: status ditukar sekejap oleh pintu MC_SAMP_STATUS (source/doors/mc_doors.h), dipulihkan bila fungsi GTA tu pulang.
+// 9. pecut + brek serentak semasa berhenti = tayar pemacu berpusing di tempat (mc_samp_burnout).
+// 1-5, 8: status ditukar sekejap oleh pintu MC_SAMP_STATUS (source/doors/mc_doors.h), dipulihkan bila fungsi GTA tu pulang.
 #include "../core/game.h"
 #include "mc_doors.h"
 #include "remote_gta.h"
@@ -44,7 +46,8 @@ constexpr float OnFireHealth = 250.0f;  // VEHICLE_HEALTH_ON_FIRE
 constexpr int BlownInTheAir = 2;        // CAutomobile::m_statusWhenEngineBlown
 constexpr float Radian = 3.14159265f / 180.0f;
 constexpr float Wheels = 4.0f;
-constexpr uint16_t KeyHorn = 2, KeyAnalogUp = 2048, KeyAnalogDown = 4096;
+constexpr uint16_t KeyHorn = 2, KeyAccelerate = 8, KeyBrake = 32, KeyAnalogUp = 2048, KeyAnalogDown = 4096;
+constexpr float BurnoutSpeed = 0.03f;  // 1.5 m/s; di telefonnya 0.01
 constexpr float StickMax = 128.0f;  // PAD_STICK_MAX
 constexpr int VehicleSlots = 2000;  // MAX_VEHICLES 0.3.7
 
@@ -178,6 +181,12 @@ extern "C" void mc_samp_status_end(void *vehicle, int set, int old)
         v->SetStatus(old);
 }
 
+extern "C" int mc_samp_burnout(const void *vehicle)
+{
+    const CVehicle *v = (const CVehicle *)vehicle;
+    return mc_samp_on() && remote_driven(v) && mcsamp::game::remote_burnout(v, mcsamp::game::remote_drive_keys((uint16_t)mcsamp::game::remote_id_of(v->pDriver))) ? 1 : 0;
+}
+
 // Syarat sama dengan CAutomobile::ProcessControl (STATUS_PLAYER): enjin meletup di udara, lepas tu sentuh sesuatu
 extern "C" int mc_samp_aircraft_crashed(void *vehicle, int in_air)
 {
@@ -195,13 +204,20 @@ namespace mcsamp
 {
 namespace game
 {
+// Syarat CAutomobile / CBike::ProcessControlInputs, longgar sikit: pembetulan kedudukan menggerakkan kenderaan dia sedikit di sini
+bool remote_burnout(const CVehicle *v, uint16_t keys)
+{
+    return (keys & KeyAccelerate) && (keys & KeyBrake) && v->m_nVehicleFlags.bEngineOn && v->GetVehicleType() != VEHICLE_TYPE_BMX &&
+           std::fabs(DotProduct(v->m_vecMoveSpeed, v->GetMatrix().GetForward())) < BurnoutSpeed;
+}
+
 // sudut roda depan paling besar sebelum tayar gelincir. SetGravity negatif: cengkaman negatif, asin(< -1) = bukan nombor
 static float grip_angle(float grip, float speed)
 {
     return std::asin(std::max(std::min(grip / (speed * speed), 1.0f), 0.0f));
 }
 
-// CAutomobile / CBike::ProcessControl fSteerLimitNotSkid: 0..1, didarab dengan sudut roda depan
+// CAutomobile::ProcessControl fSteerLimitNotSkid: 0..1, didarab dengan sudut roda depan (motosikal: GTA sendiri, pintu MC_STATUS_TYRES)
 float steer_limit(CVehicle *v, float angle)
 {
     const CVector &fwd = v->GetMatrix().GetForward();
@@ -212,18 +228,6 @@ float steer_limit(CVehicle *v, float angle)
     contact.SetSurfaceTypeA(SURFACE_TYPE_WHEELBASE);
     contact.SetSurfaceTypeB(SURFACE_TYPE_TARMAC);
     float grip = G_fGravity * v->pHandling->fTractionMultiplier / Wheels * g_surfaceInfos.GetAdhesiveLimit(contact);
-    if (v->GetBaseVehicleType() == VEHICLE_TYPE_BIKE)
-    {
-        CBike *b = (CBike *)v;
-        if (b->m_aWheelCounts[0] <= 0.0f && b->m_aWheelCounts[1] <= 0.0f)
-            return 1.0f;
-        grip *= b->m_fExtraTractionMult * b->pBikeHandling->fSpeedSteerFrac * Wheels;
-        float limit = grip_angle(grip, speed) / lock;
-        const float lean = b->RideAnimData.m_fLeanAngle;
-        if ((angle < 0.0f && lean < 0.0f) || (angle > 0.0f && lean > 0.0f))
-            limit *= 2.0f;
-        return std::min(limit, 1.0f);
-    }
     if (v->GetBaseVehicleType() != VEHICLE_TYPE_CAR)
         return 1.0f;
     CAutomobile *a = (CAutomobile *)v;

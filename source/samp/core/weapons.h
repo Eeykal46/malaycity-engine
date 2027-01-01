@@ -21,7 +21,7 @@ void weapons_send(uint32_t now);
 // S9h: pemandu kenderaan turret (R5 SendInCarFullSyncData: HasTurret = aim setiap kitaran sync 200): aim 203 sekarang
 void weapons_send_aim_now(uint32_t now);
 bool weapons_packet(Packet *p);  // 203 dari server (aim pemain lain); true = diurus di sini
-bool remote_aim_front(uint16_t id, float front[3]);  // arah kamera pemain lain dari 203 terakhir (unit); false = belum ada
+bool remote_aim_front(uint16_t id, float front[3], uint32_t fresh_ms = 0);  // arah kamera pemain lain dari 203 terakhir (unit); false = belum ada; fresh_ms: 203 mesti sebaru ni (0 = umur tak kira)
 // Setiap frame untuk pemain lain dalam strim yang ada sync: senjata di tangan ikut bait senjata 207, bidik bila
 // kekunci AIM / mod kamera bidik dalam aim 203, tembak (visual) bila kekunci FIRE.
 void remote_weapon_process(uint16_t id, const OnFoot &d);

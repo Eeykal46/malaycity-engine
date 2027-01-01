@@ -25,6 +25,30 @@ static std::vector<Story> stories()
         Hand.gas = between_ms(4000, 20000) ? 255 : 0;
         Hand.brake = between_ms(23000, 38000) && t && std::fabs(t->LinearSpeed) > 0.001f ? 255 : 0;
     };
+    const auto burn = [=](int model) {
+        if (at(0))
+        {
+            meet(CVector(1138.0f, 1013.0f, ground), CVector(1134.0f, 1020.0f, ground));
+            line::stream_vehicle(car, model, 1142.0f, 1016.0f, FloorTop + 1.0f, 0.0f);
+        }
+        if (line::Me != Ali)
+            return;
+        if (at(1500))
+            line::server(70, line::Bytes() << car << (uint8_t)0);  // PutPlayerInVehicle
+        Hand.brake_button = between_ms(4000, 10000);
+        if (between_ms(5500, 7000))
+            Hand.lr = -110;
+        else if (between_ms(7500, 9000))
+            Hand.lr = 110;
+        if (between_ms(13000, 16000))  // kedua-dua pedal
+            Hand.gas = Hand.brake = 255;
+        if (between_ms(18000, 20000))
+            Hand.gas = 255;
+        if (line::Now > 20000)
+            Hand.brake_button = true;  // brek tangan sambil bergerak, kemudian berhenti
+        if (line::Now > 23000)
+            Hand.brake_button = false;
+    };
     return {
         {"on foot", 20.0f, [=] {
              if (at(0))
@@ -42,6 +66,51 @@ static std::vector<Story> stories()
              else if (between_ms(15000, 18000))
                  walk((float)(line::Now - 15000.0) / 600.0f);  // bulatan
          }},
+        // kayu bedik ditolak sikit, separuh, hampir penuh, penuh, butang lari ditahan, butang lari diketuk laju; berhenti selepas setiap satu
+        {"walks slowly, then faster and faster", 34.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1114.0f, 1053.0f, ground));
+             if (line::Me != Ali)
+                 return;
+             const double t = line::Now;
+             if (t < 1000 || t > 30000)
+                 return;
+             const float push = t < 4000 ? 0.3f : t < 7000 ? 0.6f : t < 10000 ? 0.72f : t < 13000 ? 0.85f : t < 16000 ? 1.0f : t < 17500 ? 0.0f : t < 21000 ? 1.0f : t < 23500 ? 0.0f : t < 28000 ? 1.0f : 0.0f;
+             if (push > 0.0f)
+                 walk(t < 16000 ? 0.0f : 3.1416f, push);
+             Hand.sprint = between_ms(18000, 21000) || (between_ms(24000, 28000) && std::fmod(t, 160.0) < 80.0);
+         }},
+        {"walks crouched", 26.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1114.0f, 1023.0f, ground));
+             if (line::Me != Ali)
+                 return;
+             if (at(300))
+                 line::server(22, line::Bytes() << (uint32_t)24 << (uint32_t)100);
+             Hand.crouch = at(2000) || at(18000);
+             if (between_ms(4000, 7000))
+                 walk(0.0f, 0.5f);
+             else if (between_ms(8000, 11000))
+                 walk(1.57f);
+             else if (between_ms(12000, 14000))
+                 walk(3.1f, 0.5f);
+             else if (between_ms(20000, 23000))
+                 walk(0.5f);
+         }},
+        {"carries guns like CJ", 40.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1114.0f, 1023.0f, ground));
+             if (line::Me != Ali)
+                 return;
+             const uint32_t guns[] = {30, 25, 35, 38, 5, 9, 24};
+             const int k = (int)((line::Now - 2000.0) / 5000.0);
+             if (line::Now < 2000.0 || k > 6)
+                 return;
+             if (at(2000.0 + 5000.0 * k))
+                 line::server(22, line::Bytes() << guns[k] << (uint32_t)100);
+             if (between_ms(3500.0 + 5000.0 * k, 5500.0 + 5000.0 * k))
+                 walk(k & 1 ? 1.57f : -1.57f, k & 1 ? 0.45f : 1.0f);
+         }, {}, 400.0f},
         {"jumps", 12.0f, [=] {
              if (at(0))
                  meet(CVector(1104.0f, 1013.0f, ground), CVector(1114.0f, 1013.0f, ground));
@@ -581,6 +650,39 @@ static std::vector<Story> stories()
              else
                  stop_car();
          }},
+        // motosikal atau kereta yang berhenti, butang tayar ditekan: tayar berpusing di tempat, stereng memusingkan kenderaan
+        {"burns the tyre of his motorbike", 26.0f, [=] { burn(MODEL_NRG500); }},
+        {"burns the tyres of his car", 26.0f, [=] { burn(MODEL_INFERNUS); }},
+        {"looks around while he rides", 22.0f, [=] {
+             if (at(0))
+             {
+                 meet(CVector(1142.0f, 1010.0f, ground), CVector(1134.0f, 1016.0f, ground));
+                 line::stream_vehicle(car, MODEL_NRG500, 1142.0f, 1016.0f, FloorTop + 1.0f, 0.0f);
+             }
+             if (line::Me == Ali && at(1500))
+                 line::server(70, line::Bytes() << car << (uint8_t)0);
+             if (line::Me == Bob && at(1500))
+                 line::server(70, line::Bytes() << car << (uint8_t)1);
+             if (between_ms(4000, 6000) || between_ms(10000, 12000))
+                 Finger = CVector2D(line::Me == Ali ? 25.0f : -25.0f, 0.0f);
+             if (line::Me == Ali && between_ms(8000, 14000))
+                 Hand.gas = 120;
+         }},
+        {"falls off his motorbike", 22.0f, [=] {
+             if (at(0))
+             {
+                 meet(CVector(1138.0f, 1013.0f, ground), CVector(1124.0f, 1040.0f, ground));
+                 make_wall(1142.0f, 1075.0f, FloorTop);
+                 line::stream_vehicle(car, MODEL_NRG500, 1142.0f, 1016.0f, FloorTop + 1.0f, 0.0f);
+             }
+             if (line::Me != Ali)
+                 return;
+             if (at(1500))
+                 line::server(70, line::Bytes() << car << (uint8_t)0);
+             const CPed *me = FindPlayerPed(-1);
+             if (between_ms(4000, 12000) && me->m_nPedFlags.bInVehicle)
+                 Hand.gas = 255;
+         }, {}, 400.0f, {1.5f, 6.0f, 1.0f, 4.0f, 20.0f, 3.0f}},
         {"flies a helicopter", 26.0f, [=] {
              if (at(0))
              {
@@ -700,6 +802,25 @@ static std::vector<Story> stories()
                  walk(line::Now < 9000 ? 0.0f : 1.57f);
              if (between_ms(16000, 22000))
                  walk((float)(line::Now - 16000.0) / 1500.0f);
+         }},
+        // berenang, selam, kayuh di dalam air, meluncur tanpa butang, naik ke permukaan, pecut di permukaan
+        {"dives", 44.0f, [=] {
+             if (at(0))
+                 meet(CVector(1500.0f, 1300.0f, 18.5f), CVector(1510.0f, 1310.0f, 18.5f));
+             if (line::Me != Ali)
+                 return;
+             if (between_ms(4000, 7000))
+                 walk(0.0f, 0.7f);
+             Hand.dive = at(8000) || at(34000);
+             Hand.swim = between_ms(10500, 14000) || between_ms(20000, 24000) || between_ms(27000, 31000);
+             if (between_ms(11000, 11800))
+                 Hand.ud = -128;  // muka ke bawah
+             else if (between_ms(12500, 14500))
+                 Hand.lr = 110;
+             else if (between_ms(20000, 24000))
+                 Hand.ud = 128;  // muka ke atas: naik ke permukaan
+             else if (between_ms(27000, 31000))
+                 walk(1.0f);
          }},
         {"gives up getting in", 16.0f, [=] {
              if (at(0))
@@ -868,6 +989,24 @@ static std::vector<Story> stories()
                  Hand.gas = 100;
              if (line::Now > 9000)
                  stop_car();
+         }},
+        // setiap bahagian kereta dilanggar empat kali lewat kod rosak GTA sebenar: penyok, longgar, tercabut; kemudian server baiki
+        {"wrecks his car bit by bit", 44.0f, [=] {
+             if (at(0))
+                 beside_car(CVector(1124.0f, 1033.0f, ground));
+             if (line::Me != Ali)
+                 return;
+             if (at(1500))
+                 Hand.enter = true;
+             CAutomobile *c = (CAutomobile *)game::vehicle_of(car);
+             const tComponent parts[] = {CT_PANEL_FRONT_BUMPER, CT_PANEL_WINDSCREEN, CT_DOOR_BONNET, CT_DOOR_BOOT, CT_DOOR_FRONT_LEFT, CT_DOOR_FRONT_RIGHT,
+                                         CT_DOOR_REAR_LEFT, CT_DOOR_REAR_RIGHT, CT_PANEL_FRONT_LEFT, CT_PANEL_FRONT_RIGHT, CT_PANEL_REAR_BUMPER};
+             const int step = (int)((line::Now - 7000.0) / 600.0), part = step / 4;
+             if (c && step >= 0 && part < (int)(sizeof(parts) / sizeof(*parts)) && at(7000.0 + 600.0 * step))
+                 for (int tries = 0; tries < (step % 4 == 3 ? 60 : 1); ++tries)  // langkah terakhir GTA rawak (1 dalam 8)
+                     c->Damage.ApplyDamage(c, parts[part], 1000.0f, 1.0f);
+             if (at(40000))
+                 line::server(147, line::Bytes() << car << 1000.0f);
          }},
         {"falls from a height", 16.0f, [=] {
              if (at(0))

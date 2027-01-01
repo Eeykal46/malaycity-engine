@@ -1,0 +1,245 @@
+// C++, tools/gta_harness/two_phones_looks.h (disertakan oleh two_phones.cpp). Linux x86_64.
+// Apa yang NAMPAK, bukan tempat sahaja: animasi yang dimainkan badan (jalan, lari, pecut, renang, duduk ...), arah kepala, gaya dan
+// condong renang, roda (bergolek, berpusing di tempat, terkunci), hendal dan condong. Dirakam setiap frame di telefon sendiri dan di
+// telefon orang lain, kemudian dibanding dengan kelonggaran masa.
+#pragma once
+
+#include "Code/Ragdoll/IKChain.h"
+#include "Code/Renderer/HierarchyIds.h"
+#include "Code/Renderer/glass.h"
+#include "Code/Vehicles/Automobile.h"
+#include "Code/Vehicles/Bike.h"
+#include "Code/Vehicles/Bmx.h"
+
+#include <map>
+
+struct Play  // satu animasi yang sedang main
+{
+    int16_t id;
+    int8_t group;
+    uint8_t blend;  // 255 = penuh
+    uint32_t key;   // nama animasinya: kumpulan gaya yang lain boleh memakai animasi yang sama
+};
+struct BodyLooks
+{
+    Play plays[14];
+    uint8_t count;
+    float pace;  // laju animasi kaki yang paling kuat
+    bool head;   // kepala sedang mengikut pandangan
+    CVector head_way;
+    int8_t swim;  // eSwimStates, -1 = tak berenang
+    float dive, roll;
+};
+struct CarLooks
+{
+    uint8_t wheels;  // bilangan roda
+    uint8_t state[4];  // tWheelState
+    float spin[4];     // pusingan roda setiap frame GTA
+    float steer, lean, rider_left, rider_fwd;
+    float gas, brake;
+    bool hand;
+    uint8_t part[MAX_CAR_NODES];  // VEHICLE_ATOMIC_*: 0 tiada, 1 elok, 2 rosak
+    int flown;                    // bahagian yang terbang dari kereta ni
+};
+
+// ---- arah kepala: GTA sebenar memutar leher, di sini hanya sasarannya dicatat
+static CVector HeadWay[2];
+static double HeadUntil[2];
+static CPed *body_of(int id);
+void IKChainManager_c::LookAt(char *, CPed *ped, CEntity *, int32 time, int32, RwV3d *at, bool8, float, int32, int32, bool8)
+{
+    for (int i = 0; i < 2; ++i)
+        if (at && ped == body_of(i))
+        {
+            HeadWay[i] = CVector(at->x, at->y, at->z) - ped->GetPosition();
+            HeadWay[i].Normalise();
+            HeadUntil[i] = line::Now + time;
+        }
+}
+
+// ---- bahagian kereta: model ujian tiada atomik, jadi apa yang GTA sorok, tukar jadi rosak atau terbangkan dicatat di sini
+static std::map<const RwFrame *, uint8_t> Parts;
+static std::map<const CVehicle *, int> Flown;
+void CVehicle::SetComponentVisibility(RwFrame *frame, uint32 flag)
+{
+    if (flag == VEHICLE_ATOMIC_DAMAGED)
+        m_nVehicleFlags.bIsDamaged = true;
+    Parts[frame] = (uint8_t)flag;
+}
+CPhysical *CAutomobile::SpawnFlyingComponent(int32, uint32)
+{
+    ++Flown[this];
+    return NULL;
+}
+void CAutomobile::Fix()  // badan asal tanpa klump
+{
+    Damage.ResetDamageStatus();
+    m_nVehicleFlags.bIsDamaged = false;
+    for (RwFrame *f : m_aCarNodes)
+        Parts.erase(f);
+    for (int i = 0; i < 4; ++i)
+        Damage.SetWheelStatus(i, DT_WHEEL_INTACT);
+    for (int i = 0; i < 3; ++i)
+        BouncingPanels[i].m_nComponentIndex = -1;
+}
+void CGlass::CarWindscreenShatters(CVehicle *v, bool)
+{
+    ++Flown[v];
+}
+static const char *part_name(int node)
+{
+    switch (node)
+    {
+    case CAR_BUMPFRONT: return "front bumper";
+    case CAR_BUMPREAR: return "rear bumper";
+    case CAR_WING_LF: return "left wing";
+    case CAR_WING_RF: return "right wing";
+    case CAR_BONNET: return "bonnet";
+    case CAR_BOOT: return "boot";
+    case CAR_WINDSCREEN: return "windscreen";
+    case CAR_DOOR_LF: return "front left door";
+    case CAR_DOOR_RF: return "front right door";
+    case CAR_DOOR_LR: return "rear left door";
+    case CAR_DOOR_RR: return "rear right door";
+    default: return "part";
+    }
+}
+static const char *part_state(int state)
+{
+    return state == VEHICLE_ATOMIC_NONE ? "gone" : state == VEHICLE_ATOMIC_DAMAGED ? "dented" : "fine";
+}
+
+static bool whole_body(int id)
+{
+    return (id >= ANIM_STD_KO_FRONT && id <= ANIM_STD_HIGHIMPACT_RIGHT && id != ANIM_STD_CHOKING_GAS) || (id >= ANIM_STD_HIT_FRONT && id <= ANIM_STD_HIT_BEHIND) ||
+           (id >= ANIM_STD_CRAWLOUT_LHS && id <= ANIM_STD_CLIMB_VAULTFINISH) || id == ANIM_STD_BIKE_FALLOFF || id == ANIM_STD_BIKE_FALLBACK;
+}
+
+static void film_body(int who, CPed *p, BodyLooks &l)
+{
+    memset((void *)&l, 0, sizeof(l));
+    l.swim = -1;
+    if (!p->GetRwObject())
+        return;
+    float best = 0.0f;
+    int fallen = 0;
+    for (CAnimBlendAssociation *a = RpAnimBlendClumpGetFirstAssociation((RpClump *)p->GetRwObject()); a; a = RpAnimBlendGetNextAssociation(a))
+    {
+        const float blend = a->GetBlendAmount();
+        if (blend < 0.04f || l.count >= sizeof(l.plays) / sizeof(*l.plays) || a->IsFlagSet(ABA_FLAG_FACIAL) ||
+            (a->GetAnimId() >= ANIM_STD_FACIAL_SURPRISEPANIC && a->GetAnimId() <= ANIM_STD_FACIAL_CHEWING))  // muka sahaja
+            continue;
+        l.plays[l.count++] = {(int16_t)a->GetAnimId(), (int8_t)a->GetAnimGrp(), (uint8_t)(std::min(blend, 1.0f) * 255.0f), a->GetAnimHashKey()};
+        if (whole_body(a->GetAnimId()) && a->GetAnimGrp() == ANIM_STD_PED)
+            fallen = std::max(fallen, (int)l.plays[l.count - 1].blend);
+        if (blend > best && a->GetAnimId() <= ANIM_STD_RUNFAST)
+            best = blend, l.pace = a->IsFlagSet(ABA_FLAG_ISPLAYING) ? a->GetSpeed() : 0.0f;
+    }
+    // jatuh, mendarat, bangun: animasi separa yang menggerakkan seluruh badan, yang di bawahnya tak nampak
+    for (int i = 0; i < l.count; ++i)
+        if (!(l.plays[i].group == ANIM_STD_PED && whole_body(l.plays[i].id)))
+            l.plays[i].blend = (uint8_t)(l.plays[i].blend * (255 - fallen) / 255);
+    // animasi naik / turun kenderaan menggerakkan seluruh badan: kaki di bawahnya tak nampak
+    int whole = 0;
+    for (int i = 0; i < l.count; ++i)
+        if (l.plays[i].group >= ANIM_VEH_STD)
+            whole = std::max(whole, (int)l.plays[i].blend);
+    for (int i = 0; i < l.count; ++i)
+        if (l.plays[i].group < ANIM_VEH_STD)
+            l.plays[i].blend = (uint8_t)(l.plays[i].blend * (255 - whole) / 255);
+    l.head = line::Now < HeadUntil[who];
+    l.head_way = HeadWay[who];
+    if (const CTaskSimpleSwim *swim = p->GetPedIntelligence()->GetTaskSwim())
+    {
+        l.swim = (int8_t)swim->m_nSwimState;
+        l.dive = swim->m_fDiveAngle;
+        l.roll = swim->m_fRollAngle;
+    }
+}
+
+static void film_car(CVehicle *v, CarLooks &l)
+{
+    memset((void *)&l, 0, sizeof(l));
+    l.gas = v->GetGasPedal();
+    l.brake = v->GetBrakePedal();
+    l.hand = v->GetIsHandbrakeOn();
+    l.steer = v->GetSteerAngle();
+    if (v->GetBaseVehicleType() == VEHICLE_TYPE_BIKE)
+    {
+        CBike *b = (CBike *)v;
+        l.wheels = 2;
+        for (int i = 0; i < 2; ++i)
+            l.state[i] = (uint8_t)b->m_aWheelState[i], l.spin[i] = b->m_aWheelAngularVelocity[i];
+        l.steer = b->RideAnimData.m_fBarSteerAngle;
+        l.lean = b->RideAnimData.m_fLeanAngle + (v->GetVehicleType() == VEHICLE_TYPE_BMX ? ((CBmx *)v)->m_fSprintLeanAngle : 0.0f);
+        l.rider_left = b->RideAnimData.m_fAnimLeanLeft;
+        l.rider_fwd = b->RideAnimData.m_fAnimLeanFwd;
+    }
+    else if (v->GetBaseVehicleType() == VEHICLE_TYPE_CAR)
+    {
+        CAutomobile *a = (CAutomobile *)v;
+        l.wheels = 4;
+        for (int i = 0; i < 4; ++i)
+            l.state[i] = (uint8_t)a->m_aWheelState[i], l.spin[i] = a->m_aWheelAngularVelocity[i];
+        for (int i = 0; i < MAX_CAR_NODES; ++i)
+            l.part[i] = Parts.count(a->m_aCarNodes[i]) ? Parts[a->m_aCarNodes[i]] : (uint8_t)VEHICLE_ATOMIC_OK;
+        l.flown = Flown[v];
+    }
+}
+
+// ---- nama untuk laporan
+static std::string play_name(const Play &p)
+{
+    static const std::map<int, const char *> names = {
+        {ANIM_STD_WALK, "walk"}, {ANIM_STD_RUN, "run"}, {ANIM_STD_RUNFAST, "sprint"}, {ANIM_STD_IDLE, "stand"}, {ANIM_STD_STARTWALK, "start"}, {ANIM_STD_RUNSTOP1, "stop1"},
+        {ANIM_STD_RUNSTOP2, "stop2"}, {ANIM_STD_IDLE_TIRED, "tired"}, {ANIM_STD_IDLE_BIGGUN, "stand-big-gun"}, {ANIM_STD_IDLE_SWIM, "tread-water"}, {ANIM_STD_WEAPON_FWD, "aim-fwd"},
+        {ANIM_STD_WEAPON_BACK, "aim-back"}, {ANIM_STD_WEAPON_LEFT, "aim-left"}, {ANIM_STD_WEAPON_RIGHT, "aim-right"}, {ANIM_STD_WEAPON_2IDLE, "aim-2idle"}, {ANIM_STD_WEAPON_CROUCH, "crouch"},
+        {ANIM_STD_WEAPON_CROUCH_FWD, "crouch-fwd"}, {ANIM_STD_WEAPON_CROUCH_BACK, "crouch-back"}, {ANIM_STD_WEAPON_CROUCH_LEFT, "roll-left"}, {ANIM_STD_WEAPON_CROUCH_RIGHT, "roll-right"},
+        {ANIM_STD_CAR_SIT, "sit"}, {ANIM_STD_CAR_DRIVE_LEFT, "steer-left"}, {ANIM_STD_CAR_DRIVE_RIGHT, "steer-right"}, {ANIM_STD_JUMP_LAUNCH, "launch"}, {ANIM_STD_JUMP_LAUNCH_R, "launch-run"},
+        {ANIM_STD_JUMP_GLIDE, "glide"}, {ANIM_STD_JUMP_LAND, "land"}, {ANIM_STD_FALL, "fall"}, {ANIM_STD_FALL_GLIDE, "fall-glide"}, {ANIM_STD_FALL_LAND, "fall-land"}, {ANIM_STD_TURN_L, "turn-left"},
+        {ANIM_STD_TURN_R, "turn-right"}, {ANIM_BIKE_RIDE, "ride"}, {ANIM_BIKE_READY, "foot-down"}, {ANIM_BIKE_LEFT, "lean-left"}, {ANIM_BIKE_RIGHT, "lean-right"}, {ANIM_BIKE_LEANB, "lean-back"},
+        {ANIM_BIKE_LEANF, "lean-fwd"}, {ANIM_BIKE_WALKBACK, "walk-back"}, {ANIM_BIKE_PEDAL, "pedal"}, {ANIM_BIKE_SPRINT, "pedal-fast"}, {ANIM_SWIM_BREAST, "breast"}, {ANIM_SWIM_CRAWL, "crawl"},
+        {ANIM_GANGDB_WINDOW_LHS, "window-left"}, {ANIM_GANGDB_FWD_LHS, "driveby-fwd-left"}, {ANIM_GANGDB_BAK_LHS, "driveby-back-left"}, {ANIM_GANGDB_WINDOW_RHS, "window-right"},
+        {ANIM_GANGDB_FWD_RHS, "driveby-fwd-right"}, {ANIM_GANGDB_BAK_RHS, "driveby-back-right"}, {ANIM_STD_CAR_SIT_P, "sit-passenger"}, {ANIM_STD_PHONE_IN, "phone-in"}, {ANIM_STD_PHONE_OUT, "phone-out"},
+        {ANIM_STD_PHONE_TALK, "phone-talk"}, {ANIM_STD_FALL_COLLAPSE, "fall-collapse"}, {ANIM_STD_FALL_ONBACK, "fall-on-back"}, {ANIM_STD_FALL_ONFRONT, "fall-on-front"}, {ANIM_WEAPON_ATTACK, "shoot"},
+        {ANIM_WEAPON_ATTACK_CROUCH, "shoot-crouch"}, {ANIM_WEAPON_RELOAD, "reload"}, {ANIM_STD_HIT_FRONT, "hit-front"}, {ANIM_STD_HIT_BACK, "hit-back"}, {ANIM_STD_HITBYGUN_FRONT, "shot-front"},
+        {ANIM_STD_HITBYGUN_BACK, "shot-back"}, {ANIM_STD_HITBYGUN_LEFT, "shot-left"}, {ANIM_STD_HITBYGUN_RIGHT, "shot-right"},
+        {ANIM_SWIM_DIVE, "dive"}, {ANIM_SWIM_UWATER, "under"}, {ANIM_SWIM_UWATER_IDLE, "under-glide"}, {ANIM_SWIM_JUMP, "swim-jump"}, {ANIM_STD_CLIMB_GRAB, "grab"}};
+    const auto n = names.find(p.id);
+    char text[48];
+    if (n != names.end())
+        snprintf(text, sizeof(text), "%s%s", n->second, p.group && p.id < ANIM_STD_NUM ? (":" + std::to_string(p.group)).c_str() : "");
+    else
+        snprintf(text, sizeof(text), "%d:%d", p.group, p.id);
+    return text;
+}
+static std::string plays_text(const BodyLooks &l)
+{
+    std::string text;
+    for (int i = 0; i < l.count; ++i)
+        if (l.plays[i].blend > 25)
+            text += (text.empty() ? "" : "+") + play_name(l.plays[i]) + (l.plays[i].blend > 217 ? "" : "." + std::to_string((l.plays[i].blend * 5 + 127) / 255 * 2));
+    return text.empty() ? "nothing" : text;
+}
+
+// 0 = sama, 1 = animasi yang lain sama sekali
+static float unlike(const BodyLooks &a, const BodyLooks &b)
+{
+    int sum = 0;
+    const auto blend_in = [](const BodyLooks &l, const Play &p) {
+        for (int i = 0; i < l.count; ++i)
+            if (l.plays[i].id == p.id && l.plays[i].key == p.key)
+                return (int)l.plays[i].blend;
+        return -1;
+    };
+    for (int i = 0; i < a.count; ++i)
+        sum += std::abs((int)a.plays[i].blend - std::max(blend_in(b, a.plays[i]), 0));
+    for (int i = 0; i < b.count; ++i)
+        if (blend_in(a, b.plays[i]) < 0)
+            sum += b.plays[i].blend;
+    return sum / 510.0f;
+}
+static float between(const CVector &a, const CVector &b)
+{
+    return std::acos(std::min(std::max(DotProduct(a, b) / std::max(a.Magnitude() * b.Magnitude(), 0.0001f), -1.0f), 1.0f)) * 57.29578f;
+}

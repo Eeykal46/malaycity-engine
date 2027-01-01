@@ -43,6 +43,7 @@
 #include "Code/Weapons/Weapon.h"
 #include "Code/Weapons/WeaponInfo.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace
@@ -70,6 +71,36 @@ struct DriveByCoords
     friend type member_of(DriveByCoords);
 };
 template struct Grant<DriveByCoords, &CTaskSimpleGangDriveBy::m_vecCoords>;
+struct DriveByBlocked
+{
+    typedef bool CTaskSimpleGangDriveBy::*type;
+    friend type member_of(DriveByBlocked);
+};
+template struct Grant<DriveByBlocked, &CTaskSimpleGangDriveBy::m_nLOSBlocked>;
+struct DriveByChecked
+{
+    typedef uint32 CTaskSimpleGangDriveBy::*type;
+    friend type member_of(DriveByChecked);
+};
+template struct Grant<DriveByChecked, &CTaskSimpleGangDriveBy::m_nLOSCheckTime>;
+struct DriveByWait
+{
+    typedef int16 CTaskSimpleGangDriveBy::*type;
+    friend type member_of(DriveByWait);
+};
+template struct Grant<DriveByWait, &CTaskSimpleGangDriveBy::m_nAttackTimer>;
+struct DriveByAnim
+{
+    typedef CAnimBlendAssociation *CTaskSimpleGangDriveBy::*type;
+    friend type member_of(DriveByAnim);
+};
+template struct Grant<DriveByAnim, &CTaskSimpleGangDriveBy::m_pAnim>;
+struct DriveByLoop
+{
+    typedef float *type;
+    friend type member_of(DriveByLoop);
+};
+template struct Grant<DriveByLoop, &CTaskSimpleGangDriveBy::ANIM_LOOP_START>;
 
 struct Gun
 {
@@ -457,6 +488,34 @@ CVector driveby_point(const Gun &g, CPed *ped)
     return CVector(p.x + side.x * 20.0f, p.y + side.y * 20.0f, p.z + 0.3f);
 }
 
+// Orang jalanan GTA keluar dari tingkap hanya bila sasarannya dalam jarak senjata, selepas semakan pandangan dan masa menunggu yang rawak
+// (sampai 10 s). Pemain keluar sebaik sahaja dia membidik, ke mana-mana arah: titik yang jauh didekatkan di sepanjang arah yang sama
+CVector lean_point(CPed *ped, const CVector &point)
+{
+    constexpr float Near = 10.0f;
+    const CVector from = ped->GetPosition() + CVector(0.0f, 0.0f, 0.7f), way = point - from;
+    const float far = way.Magnitude();
+    return far > Near ? from + way * (Near / far) : point;
+}
+
+void lean_out(CTaskSimpleGangDriveBy *db, CPed *ped, const CVector &point)
+{
+    db->*member_of(DriveByCoords()) = lean_point(ped, point);
+    db->*member_of(DriveByBlocked()) = false;
+    db->*member_of(DriveByChecked()) = 0xFFFFFFFFu;
+    db->*member_of(DriveByWait()) = 0;
+}
+
+// hentakan senjata: animasi yang sama yang GTA ulang setiap tembakan pemain (task orang jalanan membekukannya semasa membidik)
+void lean_recoil(CTaskSimpleGangDriveBy *db)
+{
+    CAnimBlendAssociation *a = db->*member_of(DriveByAnim());
+    if (!a || a->IsFlagSet(ABA_FLAG_ISPLAYING) || a->GetBlendAmount() < 0.9f)
+        return;
+    a->SetCurrentTime(*member_of(DriveByLoop()) + CTimer::GetTimeStep() * 0.021f);  // lebih satu frame: kalau tidak ia dibekukan semula
+    a->SetFlag(ABA_FLAG_ISPLAYING);
+}
+
 bool melee_weapon(CPed *ped)
 {
     CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, WEAPONSKILL_STD);
@@ -468,6 +527,28 @@ bool melee_weapon(CPed *ped)
 // ATTACK_2 (senjata berat tiada gaya khas), gergaji / tangkis setiap frame selagi ditahan, tiada = IDLE; tamat bila senjata
 // bukan jarak dekat / ped bergerak (sync) / 2 s tanpa serangan. Gerak dan kekuatan = peraturan pemain (pintu
 // MC_SAMP_AS_PLAYER dalam CTaskSimpleFight::ProcessPed).
+// Dia melangkah dalam kuda-kuda (mengelilingi lawannya): arah dari laju dia, kekuatan dari kayunya. CTaskSimplePlayerOnFoot::
+// PlayerControlFighter
+int8 stance_step(uint16_t id, CPed *ped)
+{
+    const mcsamp::OnFoot *d = mcsamp::game::remote_sync(id);
+    float right = 0.0f, back = 0.0f;
+    if (d)
+    {
+        const CVector v(d->vx, d->vy, 0.0f);
+        const float speed = v.Magnitude(), push = std::min(std::hypot((float)(int16_t)d->lr, (float)(int16_t)d->ud) / 128.0f, 1.0f);
+        if (speed > 0.002f && push > 0.0f)
+        {
+            right = push * DotProduct(v, ped->GetMatrix().GetRight()) / speed;
+            back = -push * DotProduct(v, ped->GetMatrix().GetForward()) / speed;
+        }
+    }
+    mcsamp::game::remote_fight_step(id, right, back);
+    if (std::hypot(right, back) < 0.1f)
+        return MCOMMAND_IDLE;
+    return std::fabs(back) > std::fabs(right) ? (back < 0.0f ? MCOMMAND_MOVE_FWD : MCOMMAND_MOVE_BACK) : right > 0.0f ? MCOMMAND_MOVE_RIGHT : MCOMMAND_MOVE_LEFT;
+}
+
 void melee_control(uint16_t id, Gun &g, CPed *ped, uint32 t)
 {
     CPedIntelligence *in = ped->GetPedIntelligence();
@@ -522,14 +603,27 @@ void melee_control(uint16_t id, Gun &g, CPed *ped, uint32 t)
                         (unsigned)g.weapon);
         return;
     }
+    const mcsamp::OnFoot *sync = mcsamp::game::remote_sync(id);
+    using mcsamp::game::Doing;
+    const Doing doing = sync ? mcsamp::game::remote_doing(*sync, ped) : Doing::Unknown;
     if (!fight)
+    {
+        // kuda-kuda tanpa serangan (mengunci lawan dengan tangan kosong)
+        if (doing == Doing::Fights && ready && !in->GetTaskSecondaryAttack() && !ped->m_nPedFlags.bIsDucking)
+        {
+            in->AddTaskSecondaryAttack(new CTaskSimpleFight(NULL, MCOMMAND_IDLE, MeleeIdle));
+            g.melee_last = t;
+        }
         return;
+    }
     int8 command = MCOMMAND_IDLE;
     if (!ready)
         command = MCOMMAND_END_QUICK;
     else if (g.melee_duck)
         command = MCOMMAND_END_DUCK;
-    else if (mcsamp::game::remote_sync_speed(id) > 0.5f && t - g.melee_last > 600)
+    else if (doing == Doing::Fights)
+        command = stance_step(id, ped);
+    else if ((doing == Doing::Unknown ? mcsamp::game::remote_sync_speed(id) > 0.5f : doing == Doing::Steps) && t - g.melee_last > 600)
         command = MCOMMAND_END_QUICK;  // jalan / lari: kuda-kuda tumbuk dilepas supaya ped boleh bergerak
     else if (t - g.melee_last > MeleeLimit)
         command = MCOMMAND_END_SLOW;  // biasanya GTA sendiri menamatkan kuda-kuda: 2 s selepas animasi serangan akhir habis
@@ -883,6 +977,7 @@ void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now)
             return;
         g.driveby_try = t;
         CTaskSimpleGangDriveBy *task = new CTaskSimpleGangDriveBy(NULL, &point, 300.0f, 0, 8, true);
+        lean_out(task, ped, point);
         task->SetFromScriptCommand(true);
         CEventScriptCommand e(CTaskManager::TASK_PRIORITY_PRIMARY, task, false);
         in->AddEvent(e, false);
@@ -891,7 +986,7 @@ void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now)
                         g.driveby_tasks);
         return;
     }
-    db->*member_of(DriveByCoords()) = point;
+    lean_out(db, ped, point);
     if (!g.firing)
         return;
     CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, ped->GetWeaponSkill());
@@ -900,6 +995,7 @@ void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now)
     const int32 rate = wi->GetWeaponFiringRate();
     if ((g.last_shot != 0 && t - g.last_shot < (uint32)(rate > 40 ? rate : 40)) || !can_shoot(g, ped))
         return;
+    lean_recoil(db);
     shot_fx(ped, wi, false, point);
     remote_free_shot(id, ped, false, point);
     shot_used(id, g, ped);

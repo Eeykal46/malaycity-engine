@@ -136,9 +136,15 @@ CAnimBlendStaticAssociation *CAnimBlendAssocGroup::GetAnimation(uint32 id)
         a->SetAnimGrp(m_grpId);
         a->SetAnimId(id);
         const CAnimManager::AnimAssocDefinition &d = CAnimManager::ms_aAnimAssocDefinitions[m_grpId];
-        for (int i = 0; i < d.numReqAnims; ++i)  // bendera dari jadual GTA sebenar
+        for (int i = 0; i < d.numReqAnims; ++i)  // bendera dan nama dari jadual GTA sebenar
             if (d.aAnimDesc[i].id == (int)id)
+            {
                 a->SetFlag(d.aAnimDesc[i].defaultFlags);
+#ifdef HARNESS_REAL_NAMES
+                if (d.aReqAnims && d.aReqAnims[i])
+                    a->GetAnimHierarchy()->m_hashKey = CKeyGen::GetUppercaseKey(d.aReqAnims[i]);
+#endif
+            }
     }
     return a;
 }

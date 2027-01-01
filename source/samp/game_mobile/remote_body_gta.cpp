@@ -50,7 +50,6 @@ using mcsamp::OnFoot;
 constexpr int Slots = 1004;                 // MAX_PLAYERS 0.3.7
 constexpr uint8 PlayerAccuracy = 100;       // CPlayerPed::SetupPlayerPed; ped biasa 60 = peluru terpesong rawak
 constexpr uint16_t KeySprint = 8, KeyJump = 32;
-constexpr float Running = 2.2f;             // m/s: m_moveBlendRatio pemain > 1.5
 constexpr float UnderWater = 0.95f, BackToSurface = 0.75f;  // m: permukaan air ke tengah badan (terapung = 0.2 - 0.55)
 constexpr float DiveLimit = 80.0f * 3.14159265f / 180.0f;   // SWIM_MAX_DIVE_ANGLE_DEG
 constexpr uint32 StrokeMs = 700;            // satu ketikan KEY_SPRINT = satu kayuhan di dalam air
@@ -69,6 +68,12 @@ struct ForceClimbOf
     friend type member_of(ForceClimbOf);
 };
 template struct Grant<ForceClimbOf, &CTaskSimpleClimb::m_bForceClimb>;
+
+struct FightStep
+{
+    float right = 0.0f, back = 0.0f;
+};
+FightStep FightSteps[Slots];
 
 struct Swimmer
 {
@@ -109,8 +114,21 @@ void remote_player_rules(CPed *ped, bool npc)
 
 void remote_body_reset(uint16_t id)
 {
-    if (id < Slots)
-        Swimmers[id] = Swimmer();
+    if (id >= Slots)
+        return;
+    Swimmers[id] = Swimmer();
+    FightSteps[id] = FightStep();
+}
+
+// CTaskSimplePlayerOnFoot::PlayerControlFighter: langkah dalam kuda-kuda berubah perlahan, macam kayu yang ditolak
+void remote_fight_step(uint16_t id, float right, float back)
+{
+    if (id >= Slots)
+        return;
+    const float most = 0.07f * CTimer::GetTimeStep();
+    FightStep &s = FightSteps[id];
+    s.right += std::min(std::max(right - s.right, -most), most);
+    s.back += std::min(std::max(back - s.back, -most), most);
 }
 
 // KEY_JUMP baru ditekan di permukaan air: CTaskSimpleSwim lompat dan cari tepi (dermaga, bot) untuk dipanjat
@@ -181,13 +199,12 @@ extern "C" int mc_samp_as_player_begin(void *ped)
     if (p->IsPlayer() || p->GetPlayerData() || !me || !me->GetPlayerData())
         return -1;
     const int32_t id = mcsamp::game::remote_id_of(p);
-    const float speed = mcsamp::game::remote_sync_speed((uint16_t)id);
     CPlayerPedData &d = borrowed_data();
     d.m_Wanted = me->GetPlayerData()->m_Wanted;
     d.m_pClothes = me->GetPlayerData()->m_pClothes;
-    d.m_vecFightMovement = CVector2D(0.0f, 0.0f);
+    d.m_vecFightMovement = CVector2D(FightSteps[id].right, FightSteps[id].back);
     d.m_bAdrenaline = false;
-    d.m_moveBlendRatio = speed > Running ? 2.0f : speed > 0.3f ? 1.0f : 0.0f;
+    d.m_moveBlendRatio = mcsamp::game::remote_blend((uint16_t)id);
     // di dalam air: kayuhan (GetButtonSprintResults), gelembung dan paras air untuk kesan
     d.m_fSprintControlCounter = CTimer::GetTimeInMilliseconds() < Swimmers[id].stroke_until ? 1.0f : 0.0f;
     d.m_fBreath = 0.0f;
@@ -207,11 +224,14 @@ extern "C" void mc_samp_as_player_end(void *ped, int old_type)
     borrowed_data().m_pClothes = NULL;
 }
 
+// Syarat CTaskComplexInAirAndLand pemain: dia berlari semasa melompat, dan kayunya masih ditolak
 extern "C" int mc_samp_remote_running(const void *ped)
 {
     if (!mc_samp_remote_ped(ped))
         return 0;
-    return mcsamp::game::remote_sync_speed((uint16_t)mcsamp::game::remote_id_of((const CPed *)ped)) > Running ? 1 : 0;
+    const uint16_t id = (uint16_t)mcsamp::game::remote_id_of((const CPed *)ped);
+    const OnFoot *d = mcsamp::game::remote_sync(id);
+    return d && (d->lr || d->ud) && mcsamp::game::remote_blend(id) > 1.5f ? 1 : 0;
 }
 
 // Selepas CTaskSimpleSwim::ProcessControlAI (yang set semula gaya renang setiap frame). 1 = dia di dalam air

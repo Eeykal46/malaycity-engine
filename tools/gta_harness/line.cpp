@@ -31,6 +31,7 @@ double Now;
 int Sent[256];
 int Unknown;
 bool HipFire;
+bool CjWalk;
 Damage Given, Taken;
 }  // namespace line
 
@@ -414,7 +415,7 @@ void start(int me, const char *name, bool lag_compensation)
     mc_samp_setup(1, name);
     mc_samp_server("127.0.0.1", 7777, "", "0.3.7");
     RakNet::BitStream bs;  // InitGame: nilai lalai server SA-MP
-    for (bool b : {true, false, false, false})
+    for (bool b : {true, CjWalk, false, false})
         bs.WriteCompressed(b);
     bs.Write(200.0f);
     bs.WriteCompressed(false);

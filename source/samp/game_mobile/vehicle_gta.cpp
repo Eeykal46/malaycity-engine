@@ -539,6 +539,24 @@ static bool shoots_sideways()
                                                             CTouchInterface::IsTouched(CTouchInterface::WIDGET_VEHICLE_SHOOT_RIGHT, NULL, 0));
 }
 
+// Butang tayar telefon. Kenderaan bergerak: brek tangan. Berhenti: GTA mudah alih pecut + brek serentak (tayar berpusing di tempat) TANPA
+// brek tangan. Kalau kekunci brek tangan terus dihantar, tayar tu terkunci di skrin semua orang, client PC pun; jadi ia dihantar sekejap
+// sahaja, supaya skrip server tetap nampak butang tu ditekan
+static bool tyre_button_key(bool both_pedals)
+{
+    constexpr uint32 PressShown = 150;
+    static uint32 Since;
+    if (!CTouchInterface::IsTouched(CTouchInterface::WIDGET_HANDBRAKE, NULL, 0))
+    {
+        Since = 0;
+        return false;
+    }
+    const uint32 now = CTimer::GetTimeInMilliseconds();
+    if (!Since)
+        Since = now ? now : 1;
+    return !both_pedals || now - Since < PressShown;
+}
+
 // Telefon dan gamepad: kekunci pemandu dikira dari butang GTA dan apa yang kenderaan sedang buat
 static void touch_keys(CVehicle *v, CPad *pad, InCar &d)
 {
@@ -548,9 +566,8 @@ static void touch_keys(CVehicle *v, CPad *pad, InCar &d)
         d.keys |= KeyAccelerate;
     if (pad->GetBrake() > PedalPressed)
         d.keys |= KeyBrake;
-    // GTA tarik brek tangan sendiri masa butang keluar ditekan: itu bukan kekunci pemain. Butang brek tangan pada kereta yang berhenti:
-    // GTA mudah alih pecut + brek serentak (tayar berpusing) tanpa brek tangan, tapi server mesti nampak kekuncinya
-    if (CTouchInterface::IsTouched(CTouchInterface::WIDGET_HANDBRAKE, NULL, 0) ||
+    // GTA tarik brek tangan sendiri masa butang keluar ditekan: itu bukan kekunci pemain
+    if (tyre_button_key((d.keys & KeyAccelerate) && (d.keys & KeyBrake)) ||
         (v->m_nVehicleFlags.bIsHandbrakeOn && !CTouchInterface::IsTouched(CTouchInterface::WIDGET_ENTER_CAR, NULL, 0)))
         d.keys |= KeyHandbrake;
     // butang dibaca tanpa paksa nampak (bingkai 0)

@@ -124,6 +124,24 @@ void remote_body_reset(uint16_t id);
 bool remote_climb(CPed *ped, uint16_t keys, float dist, float dz);
 void remote_swim_jump(uint16_t id);
 bool remote_stealth_kill(uint16_t id, CPed *ped);
+// remote_legs_gta.cpp: kaki pemain lain macam pemain GTA (jalan, lari, campuran, pecut, mula, henti, duduk), gaya memegang senjata dan
+// jetpack. legs / crouch: setiap frame selagi dia mengawal kakinya sendiri; true = dia menolak kayu bediknya
+bool remote_legs(uint16_t id, CPed *ped, const OnFoot &d, float speed);
+bool remote_crouch(uint16_t id, CPed *ped, const OnFoot &d);
+void remote_style(CPed *ped);
+float remote_blend(uint16_t id);                 // m_moveBlendRatio terakhir (0 berdiri, 1 jalan, 2 lari)
+void remote_landing(CPed *ped, uint16_t keys);  // setiap frame semasa dia mendarat
+// animasi utama di skrinnya sendiri (paket 207): melangkah, kuda-kuda tumbuk, lain (berdiri, membidik ...)
+enum class Doing
+{
+    Unknown,
+    Steps,
+    Fights,
+    Other
+};
+Doing remote_doing(const OnFoot &d, const CPed *ped);
+void remote_fight_step(uint16_t id, float right, float back);  // remote_body_gta.cpp: langkah dalam kuda-kuda (m_vecFightMovement)
+void remote_legs_reset(uint16_t id);
 // S9e (combat_gta.cpp): server lag compensation mati (InitGame) = tembakan pemain lain (kesan S5c / S8d ikut animasi +
 // kekunci) juga peluru GTA sebenar dari muncung ped ke titik bidik dia; mangsa kira kena macam SA-MP PC
 bool remote_free_shots();
@@ -162,11 +180,21 @@ bool rc_driver(const CPed *ped);  // memandu kenderaan RC: ped tak dilukis (mod 
 // Audit pusingan kedua (remote_driver_gta.cpp): had sudut roda depan masa laju (0..1), bahagian bergerak (garpu forklift,
 // bilah jentolak ...) ikut KEY_ANALOG_UP / DOWN (pintu mc_samp_moving_part) dan kekunci yang sama untuk pemain sendiri
 float steer_limit(CVehicle *v, float angle);
+bool remote_burnout(const CVehicle *v, uint16_t keys);  // dia memecut dan membrek serentak semasa berhenti: tayar berpusing di tempat
 uint16_t moving_part_local_keys(CVehicle *v);
 void searchlight_remote_keys(const CVehicle *v, uint16_t before, uint16_t now);  // Police Maverick: KEY_CROUCH baru
 uint16_t remote_drive_keys(uint16_t id);  // remote_vehicle_gta.cpp: kekunci 200 terakhir pemandu, 0 = senyap
 // Lompat BMX / basikal (bmx_gta.cpp): KEY_ACTION, macam butang L1 PC
-void bmx_remote_frame(CVehicle *v, CPed *ped, uint16_t keys);
+// kayuh laju: telefon = butang kayuh ditahan semasa lurus, PC = W diketuk berulang kali
+struct BikeSprint
+{
+    bool held = false, no_sprint = false;  // gas ditekan; dia menahannya tetapi lajunya bukan laju kayuhan kuat (PC)
+    uint8_t taps = 0;
+    uint32_t tap_ms = 0;
+    float his = 0.0f, ours = 0.0f, push = 0.0f, frames = 0.0f;
+};
+void bmx_remote_frame(CVehicle *v, CPed *ped, uint16_t keys, BikeSprint &s);
+void bmx_remote_measure(const CVehicle *v, BikeSprint &s, float his, float ours, float frames);  // laju yang didapat antara dua paket
 uint16_t bmx_local_keys(CVehicle *v);
 bool npc_driven(const CVehicle *v);  // seat_gta.cpp: pemandu = bot server (ConnectNPC): tak boleh dirampas (SA-MP PC)
 // Audit S0-S14 (ground_gta.cpp): entiti ni dalam 200 m dan kolisi + bangunan di kedudukannya sudah dimuat. Ped = kawasan

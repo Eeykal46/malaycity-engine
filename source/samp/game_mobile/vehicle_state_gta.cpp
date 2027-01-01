@@ -5,8 +5,9 @@
 // / SetDoorState / ApplyEngineState / ApplyLightState / SetInvulnerable / SetPlateText / ProcessMarkers,
 // net/vehiclepool.cpp CVehiclePool::Process) tetapi GTA dipanggil terus ikut nama, macam badan arahan skrip GTA:
 // OPEN_CAR_DOOR_A_BIT, LOCK_CAR_DOORS, SET_CAR_PROOFS, SET_CAN_BURST_CAR_TYRES, FORCE_CAR_LIGHTS, IS_CAR_IN_WATER,
-// SET_VEHICLE_AREA_VISIBLE, ADD_BLIP_FOR_CAR. Kerosakan terus pada CDamageManager (client lama: alamat memori) lalu
-// CAutomobile::SetupDamageAfterLoad macam muat simpanan. Tiada hook.
+// SET_VEHICLE_AREA_VISIBLE, ADD_BLIP_FOR_CAR. Kerosakan: CAutomobile::SetBumperDamage / SetPanelDamage / SetDoorDamage bagi bahagian yang
+// berubah sahaja. (Dulu SetupDamageAfterLoad macam muat simpanan: cermin depan tak disentuh, dan setiap bahagian yang sudah tercabut terbang
+// semula pada setiap perubahan.) Tiada hook.
 #include "../core/game.h"
 #include "remote_gta.h"
 
@@ -24,6 +25,7 @@
 #include "Code/Vehicles/Planes.h"
 #include "Code/Vehicles/Vehicle.h"
 
+#include <algorithm>
 #include <cstdint>
 
 using mcsamp::game::VehicleDamage;
@@ -71,6 +73,51 @@ struct PlateAccess : CVehicle
         mi->SetCustomCarPlateText(NULL);
     }
 };
+
+// Pintu belakang: SA-MP hanya ada tempat untuk empat pintu (bonet, but, dua depan), jadi pemain lain tak pernah nampak pintu belakang yang
+// kemek atau tercabut. Petak "panel belakang kiri / kanan" dalam panels tak pernah dipakai GTA (tiada bahagian kereta di situ), PC pun
+// mengabaikannya, dan server menyimpan serta meneruskannya: status pintu belakang duduk di situ
+constexpr uint32_t RearPanels = 15u << (4 * REAR_LEFT_PANEL) | 15u << (4 * REAR_RIGHT_PANEL);
+uint32_t rear_doors(const CDamageManager &m)
+{
+    return (uint32_t)(m.m_Door[REAR_LEFT_DOOR] & 7) << (4 * REAR_LEFT_PANEL) | (uint32_t)(m.m_Door[REAR_RIGHT_DOOR] & 7) << (4 * REAR_RIGHT_PANEL);
+}
+
+uint32_t panel_of(uint32_t panels, int panel)
+{
+    return (panels >> (4 * panel)) & 15;
+}
+
+// Satu panel atau pintu sampai ke status dia, langkah demi langkah macam di telefon pemandu (CDamageManager::ProgressPanelDamage /
+// ProgressDoorDamage): dua langgaran dalam satu paket pun nampak penyok dahulu, kemudian longgar. Bahagian yang tercabut terbang sekali
+// sahaja, dan tak terbang langsung kalau ia memang sudah tiada (kenderaan baru masuk strim, atau dibaiki separuh)
+void damage_panel(CAutomobile *a, ePanels panel, uint32_t to, bool quiet)
+{
+    CDamageManager &m = a->Damage;
+    to = std::min(to, (uint32_t)DT_PANEL_MISSING);
+    for (uint32_t s = m.GetPanelStatus(panel) + 1; s <= to; ++s)
+    {
+        m.SetPanelStatus(panel, s);
+        if (panel == FRONT_BUMPER || panel == REAR_BUMPER)
+            a->SetBumperDamage(panel, quiet);
+        else
+            a->SetPanelDamage(panel, quiet);
+    }
+}
+
+void damage_door(CAutomobile *a, eDoors door, uint32_t to, bool quiet)
+{
+    CDamageManager &m = a->Damage;
+    to = std::min(to, (uint32_t)DT_DOOR_MISSING);
+    const uint32_t first = to == DT_DOOR_SWINGING_FREE ? DT_DOOR_SWINGING_FREE : DT_DOOR_BASHED;
+    for (uint32_t s = std::max(m.GetDoorStatus(door) + 1, first); s <= to; ++s)
+    {
+        if (s == DT_DOOR_BASHED)
+            a->Door[door].Open(0.0f);
+        m.SetDoorStatus(door, s);
+        a->SetDoorDamage(door, quiet);  // model tanpa pintu berayun menukar statusnya sendiri
+    }
+}
 }  // namespace
 
 namespace mcsamp
@@ -84,7 +131,7 @@ bool vehicle_damage(uint16_t id, VehicleDamage &d)
     if (CAutomobile *a = car_of(v))
     {
         const CDamageManager &m = a->Damage;
-        d.panels = m.m_Panels;
+        d.panels = (m.m_Panels & ~RearPanels) | rear_doors(m);
         d.doors = (uint32_t)m.m_Door[BONNET] | (uint32_t)m.m_Door[BOOT] << 8 | (uint32_t)m.m_Door[FRONT_LEFT_DOOR] << 16 |
                   (uint32_t)m.m_Door[FRONT_RIGHT_DOOR] << 24;
         d.lights = (uint8_t)(m.m_Lights & 0xFF);
@@ -103,20 +150,25 @@ bool vehicle_damage(uint16_t id, VehicleDamage &d)
     return false;
 }
 
-void vehicle_set_damage(uint16_t id, const VehicleDamage &d)
+void vehicle_set_damage(uint16_t id, const VehicleDamage &wanted, bool arrives)
 {
     CVehicle *v = vehicle_of(id);
     if (CAutomobile *a = car_of(v))
     {
         CDamageManager &m = a->Damage;
-        VehicleDamage now;
+        VehicleDamage now, d = wanted;
         vehicle_damage(id, now);
+        // Pemandu dengan client PC tak menghantar pintu belakang (0): yang sudah rosak di sini kekal sehingga kereta dibaiki
+        const bool repaired = !(d.panels & ~RearPanels) && !d.doors && !d.lights;
+        for (const ePanels p : {REAR_LEFT_PANEL, REAR_RIGHT_PANEL})
+            if (!repaired && (panel_of(d.panels, p) > DT_DOOR_MISSING || panel_of(d.panels, p) < panel_of(now.panels, p)))
+                d.panels = (d.panels & ~(15u << (4 * p))) | (now.panels & (15u << (4 * p)));
         if (now.panels != d.panels || now.doors != d.doors || now.lights != d.lights)
         {
             // client lama UpdateDamageStatus: ada bahagian kurang rosak (baiki) = Fix dulu, tayar dikekalkan
             bool less = false;
             for (int i = 0; i < 7 && !less; ++i)
-                less = ((d.panels >> (i * 4)) & 15) < ((now.panels >> (i * 4)) & 15);
+                less = panel_of(d.panels, i) < panel_of(now.panels, i);
             for (int i = 0; i < 4 && !less; ++i)
                 less = ((d.doors >> (i * 8)) & 7) < ((now.doors >> (i * 8)) & 7);
             for (int i = 0; i < 4 && !less; ++i)
@@ -130,14 +182,14 @@ void vehicle_set_damage(uint16_t id, const VehicleDamage &d)
                 for (int i = 0; i < 4; ++i)
                     m.m_Wheel[i] = wheels[i];
             }
+            const bool quiet = arrives || less;
+            for (const ePanels p : {FRONT_LEFT_PANEL, FRONT_RIGHT_PANEL, WINDSCREEN_PANEL, FRONT_BUMPER, REAR_BUMPER})
+                damage_panel(a, p, panel_of(d.panels, p), quiet);
             for (int i = 0; i < 4; ++i)
-            {
-                uint32 status = (d.doors >> (i * 8)) & 7;
-                m.SetDoorStatus((eDoors)i, status > DT_DOOR_MISSING ? (uint32)DT_DOOR_MISSING : status);
-            }
-            m.m_Panels = d.panels;
+                damage_door(a, (eDoors)i, (d.doors >> (i * 8)) & 7, quiet);
+            damage_door(a, REAR_LEFT_DOOR, panel_of(d.panels, REAR_LEFT_PANEL), quiet);
+            damage_door(a, REAR_RIGHT_DOOR, panel_of(d.panels, REAR_RIGHT_PANEL), quiet);
             m.m_Lights = d.lights;
-            a->SetupDamageAfterLoad();  // macam muat simpanan: bampar, bonet, but, pintu, sayap ikut status
         }
         for (int i = 0; i < 4; ++i)
         {
@@ -150,7 +202,7 @@ void vehicle_set_damage(uint16_t id, const VehicleDamage &d)
     if (CBike *b = bike_of(v))
         for (int i = 0; i < 2; ++i)
         {
-            const bool burst = (d.tyres >> (1 - i)) & 1;
+            const bool burst = (wanted.tyres >> (1 - i)) & 1;
             if (burst != (b->m_nWheelStatus[i] != DT_WHEEL_INTACT))
                 b->m_nWheelStatus[i] = burst ? DT_WHEEL_BURST : DT_WHEEL_INTACT;
         }
