@@ -150,6 +150,12 @@ void mc_samp_after_physics(void);
 // ni sahaja lalu dipulihkan (geometri dikongsi model). object = CObject * (this).
 void mc_samp_object_render_begin(void *object);
 void mc_samp_object_render_end(void *object);
+// Warna bahan objek server, semua jenis objek (material_gta.cpp). _rwOpenGLLightsSetMaterialProperties: cahaya bahan yang baru dikira (diffuse,
+// ambient: RGBA). EmuShader: warna untuk shader tanpa cahaya berarah, geometri tanpa cahaya, lut sinar shader "camnormals".
+void mc_samp_material_light(const void *material, unsigned flags, float *diffuse, float *ambient);
+const float *mc_samp_material_tint(void);
+int mc_samp_material_unlit(void);
+void mc_samp_material_opacity(float *opacity, const float *ambient);
 
 // S5 CWidgetPlayerInfo::DrawWanted, lepas baca tahap wanted GTA: SA-MP ON = bintang ikut SetPlayerWantedLevel server
 // (paparan sahaja, polis GTA tak dipanggil, macam SA-MP PC), tiada bintang parol.

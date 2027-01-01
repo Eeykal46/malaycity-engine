@@ -202,7 +202,7 @@ hantar ke pemain dalam strim). Server: `slots used: 0 1 2 3`.
 | Indeks bahan | bahan ke-n geometri setiap atomik | sama (maks 16) | sama (atomik + klump) |
 | Tekstur | TXD PC | TXD dalam IMG + pangkalan tekstur | pangkalan tekstur mudah alih ikut txd + nama (carian sprite S11b); tiada = tekstur asal kekal (log) |
 | `"none"` / kosong | tekstur asal, warna sahaja | sama (UJI42) | sama |
-| Warna | ARGB skrip, ABGR dalam RPC; modulasi warna bahan | sama | sama (rpGEOMETRYMODULATEMATERIALCOLOR semasa dilukis sahaja) |
+| Warna | ARGB skrip, ABGR dalam RPC; modulasi warna bahan | sama | sejak 1 Jan 2027 betul pada setiap jenis model (pintu #205 - #207, `draw_check`). Sebelum tu dinding dan lantai (`19353`, `18762` ...) tak pernah berwarna, dan tekstur "camnormals" yang diberi warna jadi hitam bersama objek di sebelahnya |
 | Nama txd / tekstur >= 32 aksara | abai | sama | sama |
 | Teks bahan (84 jenis 2) | tekstur teks dijana | penjana teks bahan (had 2 sebingkai) | sejak **S12e** dilukis (bahagian S12e) |
 | Warna objek tulang (S12c) | SetMaterial(-1, 0 / 1, warna) | sama (19 Nov) | sama (bahan 0 + 1) |

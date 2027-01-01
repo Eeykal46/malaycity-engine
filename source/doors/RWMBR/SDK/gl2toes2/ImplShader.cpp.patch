@@ -1,0 +1,27 @@
+--- a/src/RWMBR/SDK/gl2toes2/ImplShader.cpp
++++ b/src/RWMBR/SDK/gl2toes2/ImplShader.cpp
+@@ -84,6 +84,7 @@
+     unsigned int origRenderFlags = curShaderStateFlags;
+     EvaluateRenderFlags();
+     unsigned int newRenderFlags = curShaderStateFlags;
++    if (mc_samp_material_unlit()) newRenderFlags &= ~(SHADERFLAG_CAMERANORMALS | SHADERFLAG_DIRLIGHTS);
+     curShaderStateFlags = origRenderFlags;
+ 
+     if (RQHasCap(RQC_AlphaTest))
+@@ -428,6 +429,8 @@
+             shader->SetVectorConstant(SCV_MaterialAmbient, GetMaterialParameter(GL_AMBIENT).arr, 4);
+             if (programFlags & SHADERFLAG_DIRLIGHTS)
+                 shader->SetVectorConstant(SCV_MaterialDiffuse, GetMaterialParameter(GL_DIFFUSE).arr, 4);
++            else if (mc_samp_on()) shader->SetVectorConstant(SCV_MaterialDiffuse, mc_samp_material_tint(), 4);
++            if (mc_samp_on() && (programFlags & SHADERFLAG_CAMERANORMALS)) isNewSelection = true;
+             SetMaterialDirty(false);
+         }
+     }
+@@ -435,6 +438,7 @@
+     if (isNewSelection && (programFlags & SHADERFLAG_CAMERANORMALS))
+     {
+         float ambient[4] = {1.0f, 1.0f, 1.0f, (programFlags & SHADERFLAG_ALPHAMODULATE) ? GetAlphaModulate() : 1.0f};
++        mc_samp_material_opacity(&ambient[3], GetMaterialParameter(GL_AMBIENT).arr);
+         shader->SetVectorConstant(SCV_AmbientLightColor, (const float *)&DirectionalLightColourFromDay, 3);
+         shader->SetVectorConstant(SCV_MaterialAmbient, ambient, 4);
+     }

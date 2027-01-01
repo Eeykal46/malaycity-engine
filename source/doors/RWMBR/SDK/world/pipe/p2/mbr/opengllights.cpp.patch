@@ -1,0 +1,10 @@
+--- a/src/RWMBR/SDK/world/pipe/p2/mbr/opengllights.cpp
++++ b/src/RWMBR/SDK/world/pipe/p2/mbr/opengllights.cpp
+@@ -463,6 +463,7 @@
+         ambient[3] = 1.0f;
+     }
+ 
++    mc_samp_material_light(material, flags, diffuse, ambient);
+     emu_glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, diffuse);
+     emu_glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, ambient);
+ 

@@ -12,6 +12,21 @@ import pathlib
 import threading
 
 
+def as_sdl(path, data):
+    """Tulis macam pemacu "disk" SDL membuka dan menulis failnya (SDL_rwops.c, windows_file_open mod "wb")."""
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateFileW.restype = ctypes.c_void_p
+    kernel.CreateFileW.argtypes = [ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p]
+    handle = kernel.CreateFileW(path, 0x40000000, 0, None, 2, 0x80, None)  # GENERIC_WRITE, tanpa berkongsi, CREATE_ALWAYS
+    if handle in (None, ctypes.c_void_p(-1).value):
+        raise ctypes.WinError(ctypes.get_last_error())
+    done = ctypes.c_uint32()
+    good = kernel.WriteFile(ctypes.c_void_p(handle), data, len(data), ctypes.byref(done), None)
+    kernel.FlushFileBuffers(ctypes.c_void_p(handle))
+    kernel.CloseHandle(ctypes.c_void_p(handle))
+    return bool(good) and done.value == len(data)
+
+
 class Ears:
     RATE = 44100
 

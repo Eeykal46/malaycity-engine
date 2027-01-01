@@ -240,6 +240,34 @@ PC; log tu tak cukup untuk tahu paket siapa yang tersekat, log baru cukup.
 | J58 | Menu server (`ShowMenuForPlayer`) dengan gamepad | sentuhan sahaja | anak panah / kayu kiri, A = pilih, Y = keluar, dengan bunyi menu GTA; PC: W S / anak panah, SPACE, F / ENTER |
 | J59 | **`TogglePlayerControllable(playerid, 0)`** (semua platform) | radar, wang dan nyawa hilang selagi pemain dibekukan | kekal nampak, macam PC. Mengetik radar masih membuka menu; pilih TextDraw masih menyorok semuanya, macam PC |
 
+Kenderaan dan pemain sesama sync (24 Dis 2026 + 1 Jan 2027, dia minta 24 Dis 12:04 "cuba check balik pasal kenderaan sync pastu pemain"). Dua client penuh disambung dengan server palsu (`tools/gta_harness/two_phones`): apa yang
+seorang buat dibanding setiap frame dengan apa yang seorang lagi nampak, babak yang ditulis + 2,400 permainan rawak. Semua kod kongsi: iPhone, Android 32 + 64-bit dan PC sekali.
+
+| # | Perkara | Dulu | Sekarang |
+|---|---|---|---|
+| J60 | **Pemain lain membidik** | terus membidik 1.0 - 1.2 s selepas dia lepas | berhenti dalam 0.05 s |
+| J61 | **Senjata panjang di tangan pemain lain** | rifle, sniper, pelancar roket, pelontar api dan minigun tak pernah diangkat; semua senjata ~4.5 darjah terlalu rendah; kilat muncung dua kali | diangkat, arah tepat, kilat sekali |
+| J62 | Pemain PC yang tembak tanpa membidik; penumpang dengan bidikan bebas | tak nampak menembak | nampak |
+| J63 | Satu paket hilang | satu balingan atau tekanan kekunci hilang; kekunci tembak kekal terlalu lama | tak hilang; masa yang sama dengan dia |
+| J64 | **Keluar masuk kenderaan pemain lain** | lompat keluar dari kereta bergerak tak nampak; pemandu yang dirampas keretanya diletak balik; pemandu dan penumpang bertindih; orang yang turun diseret menembusi kereta; animasi turun tersangkut; ditolak masuk menolak kereta; 4 - 5 m dari tempat sebenar | macam di skrin dia |
+| J65 | **Kereta orang yang keluar dari app** | berjalan sendiri sampai 77 m | berhenti |
+| J66 | Keretapi; kereta di rangkaian yang tersekat | keretapi 1 - 10 m dari tempat sebenar; kereta 8.3 m | 0.4 m; 2.9 m |
+| J67 | Kereta yang diletak; kereta di tanah tinggi | rupa berbeza di dua telefon; orang lain 1 - 3 m terlalu tinggi / rendah sampai bila-bila | sama |
+| J68 | Tersilap pintu kereta yang bergerak | sampai 20 m dari tempat sebenar | betul |
+| J69 | **Telefon, angkat tangan, tarian, botol, rokok** | hilang bila naik kenderaan, melompat, `SetPlayerPos`, dilanggar orang, atau bila bidikan bebas hidup di skrin sentuh; botol dan rokok tersangkut; berjalan sambil menelefon menggelongsor | ikut server dan pemainnya |
+| J70 | **Angkat tangan di sebelah kereta** (telefon pemain sendiri) | turun selepas satu frame (pintu #204) | kekal sampai server hentikan |
+| J71 | Animasi server pada orang yang sedang membidik | hilang | dimainkan |
+| J72 | Kaki pemain lain | mula berjalan sampai 0.5 s lewat; gaya bergaduh tersangkut; arah orang berenang salah 69 darjah | serta-merta; betul; 1 darjah |
+| J73 | App lama di belakang, kemudian dibuka | animasi naik / turun yang lama dimainkan semula | terus ke keadaan sekarang |
+| J74 | Berdiri atas bumbung kenderaan | tenggelam ke dalam bumbung, atau pada paras yang salah | di atas bumbung |
+| J75 | **Server mengeluarkan pemain dari kereta dalam bengkel mod** | skrin hitam, tiada kawalan sampai mati, dan kereta seterusnya membuka bengkel di jalan; penumpang beku | semuanya pulih (`modshop_check`) |
+| J76 | Jari yang digerakkan di kayu jalan | satu paket setiap frame | kadar yang server minta |
+| J77 | Hon, tembak atau nitro ditekan serentak dengan naik kenderaan | tak dikira | dikira |
+| J78 | **Warna objek server** (`SetObjectMaterial` dengan warna, warna objek tulang) | dinding dan lantai (`19353`, `18762` ...) tak pernah berwarna; tekstur bertanda "camnormals" (banyak tekstur SA-MP) jadi **hitam**, dan objek di sebelahnya pun ikut hitam, selepas beberapa saat | warna betul pada setiap jenis model, lut sinar betul, objek sebelah tak berubah (pintu #205 - #207, `draw_check`) |
+| J79 | Objek bertekstur server yang sedang pudar masuk / keluar | rupa asal modelnya nampak sekejap | rupa servernya dari awal |
+
+Sengaja dibiar: dua orang yang menjadi pemandu kereta yang sama pada saat yang sama (permainan rawak 985): server tak memberitahu siapa yang menang.
+
 Disemak dan **betul**: 48 fungsi server yang `mc_test.pwn` tak panggil, dijalankan atas server open.mp sebenar (RPC sampai + kesan betul dalam log);
 `DisableRemoteVehicleCollisions` atas fizik kereta GTA sebenar.
 

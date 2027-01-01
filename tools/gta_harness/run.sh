@@ -31,6 +31,10 @@ python3 -B platform/shared/cmake/units.py $G $G/src "$OUT/units" source/doors > 
 (cd "$OUT/units/patched" && find . -type f -name "*.cpp") | while read -r f; do
   cmp -s "$OUT/units/patched/$f" "$OUT/patched_same/$f" || { mkdir -p "$OUT/patched_same/$(dirname "$f")"; cp "$OUT/units/patched/$f" "$OUT/patched_same/$f"; }
 done
+# pintu yang dah dibuang: unit tu dikompil semula daripada source asalnya
+(cd "$OUT/patched_same" && find . -type f -name "*.cpp") | while read -r f; do
+  [ -f "$OUT/units/patched/$f" ] || rm -f "$OUT/patched_same/$f" "$OUT/game/$(echo "${f#./}" | tr / _).o"
+done
 
 export OUT G HERE
 OPT="-O0"
@@ -77,9 +81,11 @@ if grep -v "^RWMBR_" "$OUT/not_built.txt"; then echo "a unit outside the rendere
 # start_check: enjin lukisan sebenar pun (OpenGL ES ikut header Khronos, fungsinya "return 0"). Ujian lain kekal tanpa lukisan
 EXTRA_OBJECTS=() TEST_FLAGS=
 [ "$TEST" != keyboard_check ] || TEST_FLAGS=-Ideps/SDL2/include
-if [ "$TEST" = start_check ]; then
+LIBS=
+if [ "$TEST" = start_check ] || [ "$TEST" = draw_check ]; then
   mkdir -p "$OUT/gl"
   TEST_FLAGS=-Itools/gta_harness/gles
+  [ "$TEST" = start_check ] || LIBS="-lGLESv2 -lEGL"  # draw_check: OpenGL ES sebenar (Mesa), lukisannya dibaca balik
   for unit in plugin/skin2/mbr/skinmbr rq/es2/RQES2Buffer rq/es2/RQES2Debug rq/es2/RQES2Misc rq/es2/RQES2Shader \
       rq/es2/RQES2ShaderBuilder rq/es2/RQES2State rq/es2/RQES2Texture src/texdb/batexdb; do
     o="$OUT/gl/$(basename $unit).o" f=$G/src/RWMBR/SDK/$unit.cpp
@@ -120,12 +126,12 @@ fi
 
 # <ujian>.real: baris skip.txt yang ujian ni guna yang sebenar atau takrif sendiri
 grep -vxFf <(cat "$HERE/$TEST.real" 2>/dev/null) $HERE/skip.txt > "$OUT/skip.txt"
-python3 -I $HERE/stubs.py "$OUT" "$OUT/skip.txt" "$OUT/$TEST.o" "$OUT/stand_ins.o" "$OUT"/bridge/*.o "${CORE[@]}" "$OUT"/game/*.o "${EXTRA_OBJECTS[@]}"
+LIBS="$LIBS" python3 -I $HERE/stubs.py "$OUT" "$OUT/skip.txt" "$OUT/$TEST.o" "$OUT/stand_ins.o" "$OUT"/bridge/*.o "${CORE[@]}" "$OUT"/game/*.o "${EXTRA_OBJECTS[@]}"
 gcc -c "$OUT/skip.s" -o "$OUT/skip.o"
 gcc -c "$OUT/missing.s" -o "$OUT/missing.o"
 # urutan penting: yang pertama menang (fungsi ujian, pengganti, kemudian yang sebenar)
 clang++ -no-pie -o "$OUT/$TEST" "$OUT/skip.o" "$OUT/$TEST.o" "$OUT/stand_ins.o" "$OUT"/bridge/*.o "${CORE[@]}" "$OUT"/game/*.o "${EXTRA_OBJECTS[@]}" "$OUT/missing.o" \
-  -lpthread -lm -Wl,--unresolved-symbols=ignore-all -Wl,--allow-multiple-definition 2> "$OUT/link.log" ||
+  $LIBS -lpthread -lm -Wl,--unresolved-symbols=ignore-all -Wl,--allow-multiple-definition 2> "$OUT/link.log" ||
   { tail -20 "$OUT/link.log"; exit 1; }
 gcc -O2 -shared -fPIC -o "$OUT/far_heap.so" $HERE/far_heap.c
 [ -z "$BUILD_ONLY" ] || exit 0

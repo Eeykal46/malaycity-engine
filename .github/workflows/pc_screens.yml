@@ -25,7 +25,7 @@ on:
         description: "Leave out big files with these words in their path (comma separated). Empty = everything, like a player"
         default: ""
       parts:
-        description: "offline, ui, samp, pcway, options, screen, scenes, gpu; the final test: speed, scaled, phases, connect, two, voice, tour"
+        description: "offline, ui, samp, pcway, options, screen, scenes, gpu; the final test: speed, scaled, materials, phases, connect, two, voice, tour"
         default: "offline,ui,samp,screen"
       installed:
         description: "Install the app with MALAYCITY_Setup.exe from the hosting folder of that run, like a player (x64 only)"

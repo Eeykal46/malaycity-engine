@@ -55,11 +55,24 @@ check("without game data: a clear message", code == 2 and "game data is not comp
 marked = work / "marked"
 (marked / "texdb/menu").mkdir(parents=True)
 (marked / "texdb/menu/menu.pvr.dat").write_bytes(b"x")
-sound = None
-if not PREFIX:  # cara "PC screens" mendengar game: semak di sini, di situ datanya 0.9 GB
-    from ears import Ears
-    sound = Ears(work / "sound.raw")
-    os.environ.update(sound.env())
+if not PREFIX:  # cara "PC screens" mendengar game: semak paipnya di sini, di situ datanya 0.9 GB
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from ears import Ears, as_sdl
+    ears = Ears(work / "sound.raw")
+    for start in (0, 1):  # game dibuka dua kali
+        end = time.time() + 5
+        while time.time() < end:
+            try:
+                as_sdl(ears.pipe, bytes(range(100)) * 441)
+                break
+            except OSError as e:  # 231: paip belum sempat disambung semula selepas game pertama
+                print("the pipe:", e)
+                time.sleep(0.1)
+        while ears.now() < 11025 * (start + 1) and time.time() < end:
+            time.sleep(0.05)
+    left, right = ears.samples(0, 4)
+    check("sound through a pipe arrives while the other side is still writing", ears.now() == 22050 and [*left, *right] == [256, 1284, 2312, 3340, 770, 1798, 2826, 3854],
+          f"{ears.now()} samples, {[*left, *right]}")
 code, out, log = run(marked, "--offline", "--window", "800x450", until=r"new thread: RenderQueue")
 print(log[:6000])
 check("the window opens at the size asked", "screen 800x450 pixels" in log)
@@ -67,8 +80,6 @@ found = re.search(r"GL: (Google Inc\..*ANGLE.*Direct3D.*)", log)
 check("OpenGL ES runs on Direct3D (ANGLE)", bool(found))
 check("DXT textures can be read by this GPU", "GL texture format of the game: dxt" in log)
 check("SDL audio starts", "SDL audio ready" in log)
-if sound:
-    check("its sound can be read while it runs", sound.now() > 2000 and not any(any(side) for side in sound.samples(0, 1000)), f"{sound.now()} samples")
 check("the game's own threads start", "new thread: CdStream" in log and "new thread: RenderQueue" in log)
 if not PREFIX:  # Wine tiada WebView2
     check("the page of the interface is open before the game loads", "UI: the page is ready" in log, str(re.findall(r".*(?:UI:|page layer).*", log)))

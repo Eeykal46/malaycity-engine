@@ -1,9 +1,14 @@
-// C++, source/samp/game_mobile/material_gta.cpp, semua platform mobile (source GTA 2.10)
-// S12d bahan objek server (SetObjectMaterial jenis 1 + warna objek tulang S12c). Ikut client Android lama
-// (game/hooks.cpp CObject_Render_hook + MC_ObjMatApplyCB: sebelum objek dilukis, bahan ke-i setiap atomik ditukar
-// tekstur / warna, rpGEOMETRYMODULATEMATERIALCOLOR dihidupkan bila warna dipakai, lepas dilukis semua dipulihkan;
-// geometri model dikongsi semua salinan) tetapi dari pintu #45 dalam CObject::Render (sebelum + selepas
-// CEntity::Render), tiada hook. Tekstur dicari ikut txd + nama dalam pangkalan tekstur mudah alih (find_texture).
+// C++, source/samp/game_mobile/material_gta.cpp, semua platform (source GTA mudah alih 2.10)
+// S12d bahan objek server (SetObjectMaterial jenis 1 + warna objek tulang S12c). Sebelum objek dilukis (pintu #45 dalam CObject::Render, #207
+// dalam CVisibilityPlugins::RenderEntity untuk yang sedang pudar), bahan ke-i setiap atomik ditukar tekstur / warna; lepas dilukis semua
+// dipulihkan (geometri model dikongsi semua salinan). Tekstur dicari ikut txd + nama dalam pangkalan tekstur mudah alih (find_texture).
+//
+// Warna (1 Jan 2027). Pelukis GTA mudah alih hanya mengira warna bahan untuk objek yang disinari matahari (verteks bernormal). Dinding dan
+// lantai peta tiada normal: cahayanya sudah siap dalam verteks, dan warna bahannya tak pernah sampai ke kad grafik. Lebih teruk, tekstur
+// bertanda "camnormals" (pokok; banyak tekstur SA-MP juga) dilukis HITAM bila warna bahannya berbeza daripada objek sebelumnya. Jadi warna
+// server didarab di hujung sekali dengan apa-apa cahaya objek tu (MaterialDiffuse shader), pintu #205 dan #206. Ujian:
+// tools/gta_harness/draw_check.cpp (pelukis dan shader GTA yang sebenar).
+//
 // S12e teks bahan: gambar RGBA dari teras (material_text.cpp) jadi tekstur macam plat nombor GTA (CCustomCarPlateMgr:
 // RwRasterCreate 8888, lock tulis, RwTextureCreate; bait R, G, B, A = TF_RGBA_8888 / GL_RGBA RQES2Texture). Raster
 // tanpa pangkalan tekstur + 8888 = campuran alfa + ujian alfa hidup (_rwGLHandleBlend): latar telus nampak telus.
@@ -23,6 +28,9 @@
 
 #include <cstring>
 #include <unordered_map>
+
+extern RwRGBAReal openglAmbientLight;   // opengllights.cpp: cahaya sekeliling frame ni
+void SetMaterialDirty(bool withValue);  // EmuLighting.cpp
 
 namespace
 {
@@ -48,6 +56,8 @@ struct SavedMaterial
     RpMaterial *material;
     RwTexture *texture;
     RwRGBA color;
+    uint32_t tint;  // ABGR warna server, 0 = tiada
+    bool unlit;     // geometrinya tak disinari langsung: hanya warna verteksnya
 };
 struct SavedGeometry
 {
@@ -59,6 +69,7 @@ int SavedCount;
 SavedGeometry SavedGeometries[16];
 int SavedGeometryCount;
 const Entry *Applying;
+const SavedMaterial *Drawing;  // bahan yang sedang dilukis, kalau cahayanya dikira di sini; NULL = cara GTA
 
 void release(Slot &s)
 {
@@ -103,30 +114,32 @@ RwTexture *rgba_texture(int width, int height, const uint8_t *rgba)
     return t;
 }
 
+SavedMaterial *save(RpMaterial *m)
+{
+    for (int k = 0; k < SavedCount; k++)
+        if (Saved[k].material == m)
+            return &Saved[k];
+    if (SavedCount >= 64)
+        return NULL;
+    SavedMaterial *saved = &Saved[SavedCount++];
+    *saved = {m, m->texture, m->color, 0, false};
+    return saved;
+}
+
 RpAtomic *apply_atomic(RpAtomic *atomic, void *)
 {
     RpGeometry *g = atomic ? RpAtomicGetGeometry(atomic) : NULL;
     if (!g || !g->matList.materials)
         return atomic;
-    int n = g->matList.numMaterials;
-    if (n > Slots)
-        n = Slots;
+    const int n = g->matList.numMaterials;
     bool colour = false;
-    for (int i = 0; i < n; i++)
+    for (int i = 0; i < n && i < Slots; i++)
     {
         RpMaterial *m = g->matList.materials[i];
         const Slot &s = Applying->slots[i];
-        if (!m || (!s.texture && !s.abgr))
+        SavedMaterial *saved = m && (s.texture || s.abgr) ? save(m) : NULL;
+        if (!saved)
             continue;
-        bool seen = false;
-        for (int k = 0; k < SavedCount; k++)
-            seen = seen || Saved[k].material == m;
-        if (!seen)
-        {
-            if (SavedCount >= 64)
-                continue;
-            Saved[SavedCount++] = {m, m->texture, m->color};
-        }
         if (s.texture && s.texture->raster)
             m->texture = s.texture;
         if (s.abgr)
@@ -135,13 +148,19 @@ RpAtomic *apply_atomic(RpAtomic *atomic, void *)
             m->color.green = (RwUInt8)((s.abgr >> 8) & 0xFF);
             m->color.blue = (RwUInt8)((s.abgr >> 16) & 0xFF);
             m->color.alpha = (RwUInt8)((s.abgr >> 24) & 0xFF);
+            saved->tint = s.abgr;
             colour = true;
         }
     }
-    if (colour && !(g->flags & rpGEOMETRYMODULATEMATERIALCOLOR) && SavedGeometryCount < 16)
+    // Tanpa bendera cahaya GTA tak mengira bahan langsung. Cahaya dihidupkan untuk semua bahannya, tapi kosong: tinggal warna verteks.
+    if (colour && !(g->flags & rpGEOMETRYLIGHT) && SavedGeometryCount < 16)
     {
         SavedGeometries[SavedGeometryCount++] = {g, g->flags};
-        g->flags |= rpGEOMETRYMODULATEMATERIALCOLOR;
+        g->flags |= rpGEOMETRYLIGHT;
+        for (int i = 0; i < n; i++)
+            if (RpMaterial *m = g->matList.materials[i])
+                if (SavedMaterial *saved = save(m))
+                    saved->unlit = true;
     }
     return atomic;
 }
@@ -224,17 +243,19 @@ void materials_clear(const CEntity *e)
 }  // namespace game
 }  // namespace mcsamp
 
-// Pintu #45 (S12d). CObject::Render, sebelum CEntity::Render: bahan objek server ditukar (tekstur / warna).
+// Pintu #45 (CObject::Render) dan #207 (CVisibilityPlugins::RenderEntity, objek yang sedang pudar masuk / keluar). Sebelum dilukis: bahan objek
+// server ditukar (tekstur / warna).
 extern "C" void mc_samp_object_render_begin(void *object)
 {
-    CObject *o = (CObject *)object;
+    CEntity *e = (CEntity *)object;
     SavedCount = 0;
     SavedGeometryCount = 0;
     Applying = NULL;
-    if (Registry.empty() || !o || !mc_samp_active())
+    Drawing = NULL;
+    if (Registry.empty() || !e || !mc_samp_active())
         return;
-    auto it = Registry.find(o);
-    RwObject *rw = it != Registry.end() ? o->GetRwObject() : NULL;
+    auto it = Registry.find(e);
+    RwObject *rw = it != Registry.end() ? e->GetRwObject() : NULL;
     if (!rw)
         return;
     Applying = &it->second;
@@ -244,7 +265,7 @@ extern "C" void mc_samp_object_render_begin(void *object)
         RpClumpForAllAtomics((RpClump *)rw, apply_atomic, NULL);
 }
 
-// Pintu #45 (S12d). CObject::Render, selepas CEntity::Render: bahan asal dipulihkan (geometri dikongsi model).
+// Selepas dilukis: bahan asal dipulihkan (geometri dikongsi model).
 extern "C" void mc_samp_object_render_end(void *object)
 {
     (void)object;
@@ -255,7 +276,60 @@ extern "C" void mc_samp_object_render_end(void *object)
     }
     for (int k = SavedGeometryCount - 1; k >= 0; k--)
         SavedGeometries[k].geometry->flags = SavedGeometries[k].flags;
+    if (Drawing)
+        SetMaterialDirty(true);  // objek seterusnya menghantar cahayanya sendiri, walaupun nilainya kebetulan sama
     SavedCount = 0;
     SavedGeometryCount = 0;
     Applying = NULL;
+    Drawing = NULL;
+}
+
+// Pintu #206, EmuShader (ImplShader.cpp). Warna server untuk shader tanpa cahaya berarah: GTA tak pernah menghantar diffuse untuknya, jadi
+// nilainya sentiasa putih.
+extern "C" const float *mc_samp_material_tint(void)
+{
+    static float color[4];
+    const uint32_t tint = Drawing && Drawing->tint ? Drawing->tint : 0xFFFFFFFF;
+    for (int i = 0; i < 4; i++)
+        color[i] = (float)((tint >> (8 * i)) & 0xFF) / 255.0f;
+    return color;
+}
+
+// Pintu #205. _rwOpenGLLightsSetMaterialProperties, selepas GTA mengira: bahan berwarna server mendapat cahaya penuh (tanpa warnanya), dan
+// warnanya dalam diffuse, yang shader darab di hujung sekali.
+extern "C" void mc_samp_material_light(const void *material, unsigned flags, float *diffuse, float *ambient)
+{
+    const SavedMaterial *before = Drawing;
+    Drawing = NULL;
+    for (int k = 0; k < SavedCount; k++)
+        if (Saved[k].material == material && (Saved[k].tint || Saved[k].unlit))
+            Drawing = &Saved[k];
+    if (Drawing != before)
+        SetMaterialDirty(true);  // dihantar walaupun cahayanya sama dengan bahan sebelumnya
+    if (!Drawing)
+        return;
+    const RwSurfaceProperties &p = Drawing->material->surfaceProps;
+    const float light[3] = {openglAmbientLight.red, openglAmbientLight.green, openglAmbientLight.blue};
+    const float *tint = mc_samp_material_tint();
+    for (int i = 0; i < 3; i++)
+    {
+        diffuse[i] = p.diffuse * tint[i];
+        ambient[i] = Drawing->unlit ? 0.0f : p.ambient * light[i];
+    }
+    diffuse[3] = tint[3];
+    // geometri dengan warna verteks: lut sinarnya dikira sekali di hujung shader (AlphaModulate)
+    ambient[3] = flags & rpGEOMETRYPRELIT ? 1.0f : tint[3];
+}
+
+// Pintu #206. Geometri tanpa cahaya: shader biasa, tanpa matahari dan tanpa cahaya pokok (kedua-duanya membuang warna verteksnya).
+extern "C" int mc_samp_material_unlit(void)
+{
+    return Drawing && Drawing->unlit ? 1 : 0;
+}
+
+// Pintu #206. Shader "camnormals": GTA mendarab lut sinar dua kali (geometri dengan warna verteks) atau tak langsung (tanpa).
+extern "C" void mc_samp_material_opacity(float *opacity, const float *ambient)
+{
+    if (Drawing)
+        *opacity = ambient[3];
 }

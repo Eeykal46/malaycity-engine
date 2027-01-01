@@ -82,6 +82,9 @@ Skrip build, semak data, salin upstream.
   dalam setiap paip lukisan mesti menunjuk ke bloknya sendiri. Semua ujian dijalankan dengan `far_heap.so` (`far_heap.c`): setiap blok memori jauh
   berpuluh-puluh GB dari yang lain dan diisi sampah tetap, macam malloc Android 11+ pada hari yang malang. Kod yang mampatkan alamat 64-bit jadi 32 bit
   gagal setiap kali (pintu #173 dijumpai macam ni).
+  `draw_check.cpp` (1 Jan 2027): pelukis, paip bangunan dan shader GTA **sebenar** melukis atas OpenGL ES sebenar (Mesa, tanpa kad grafik; apt `libgles-dev libegl-dev
+  libgl1-mesa-dri`), dan warna di skrin dibaca balik: 4 jenis model x tekstur biasa / "camnormals" x setiap benda yang `SetObjectMaterial(Text)` boleh buat, dalam
+  turutan rawak dan semasa pudar. Dinding hitam dan dinding yang tak pernah berwarna dijumpai macam ni (pintu #205 - #207).
   `keyboard_check.cpp` (27 Dis 2026): papan kekunci Bluetooth, iPad dengan papan kekunci dan emulator Android di PC, atas `os_input.inl` kita yang
   sebenar: kamera tak berpusing sendiri, satu jari pulangkan butang sentuh, huruf dalam chat tak menggerakkan pemain, tiada kekunci tersangkut.
   `modshop_check.cpp` (1 Jan 2027): apa yang server diberitahu tentang bengkel mod. Dengan `MC_SCRIPTS=<scriptv1.img telefon>` (tempatan) skrip `carmod1`
@@ -150,7 +153,7 @@ Skrip build, semak data, salin upstream.
 - `hosting_check/` (workflow **"Hosting check"**, tangan sahaja, selepas data di hosting ditukar): senarai JSON lawan fail sebenar, texdb setiap jenis GPU, `.img`,
   bunyi, dan fail yang game perlukan (`needed.txt`). `inputs[shapes]=true` baca semua tekstur PVR (~190 MB): GPU Apple hanya terima PVRTC petak. Alamat dan
   kata laluan server dalam JSON tak pernah dicetak. `inputs[textures]=samp voice|mic` (`texture_view.py`): tunjuk rupa beberapa tekstur kecil sahaja,
-  gambar dicetak dalam log.
+  gambar dicetak dalam log. `inputs[models]=19353 1271 ...` (`model_view.py`): geometri, cahaya, warna dan tekstur beberapa model di hosting (bendera RenderWare).
 - `pc_rules_check/pc_rules_check.cpp`: peraturan kecil SA-MP PC R5 dalam teras (dialog kosong, siren + penggera, `SetWorldTime`, spawn semula, kadar bidikan, peluru negatif, drive-by). Dalam
   `net_test/offline_checks.sh`.
 - `hotkeys_check/hotkeys_check.cpp`: kekunci SA-MP PC (P4) dalam teras: F4, F7, F9, F10, anak panah + SHIFT pilih kelas, menu server dengan papan kekunci, kekunci voice. Dalam `net_test/offline_checks.sh`.

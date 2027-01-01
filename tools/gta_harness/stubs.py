@@ -7,6 +7,7 @@
 - missing.s: semua simbol yang tiada sesiapa beri (teras SA-MP, OpenGL, lapisan telefon, zlib / png / mp3): lemah, "return 0".
 """
 import glob
+import os
 import subprocess
 import sys
 
@@ -31,7 +32,8 @@ for i in range(0, len(objects), 100):
                 functions.add(part[2])
 
 library = set()
-for name in ("libc.so.6", "libm.so.6", "libstdc++.so.6", "libgcc_s.so.1"):
+linked = tuple(f"lib{l[2:]}.so" for l in os.environ.get("LIBS", "").split())  # -lGLESv2 -lEGL (draw_check)
+for name in ("libc.so.6", "libm.so.6", "libstdc++.so.6", "libgcc_s.so.1") + linked:
     for path in glob.glob("/lib/x86_64-linux-gnu/" + name) or glob.glob("/usr/lib/x86_64-linux-gnu/" + name):
         library.update(line.split()[-1].split("@")[0] for line in nm("-D", "--defined-only", path))
 

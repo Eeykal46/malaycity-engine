@@ -15,6 +15,8 @@ import subprocess
 import sys
 import time
 
+from PIL import Image
+
 import phases as tests
 from ears import Ears
 
@@ -670,4 +672,57 @@ def scaled(d, data):
         d.say(f"Windows scale back to {windows_scale(d, 0)}%")
 
 
-PARTS = {"speed": speed, "scaled": scaled, "phases": phases, "connect": connect, "two": two, "voice": voice, "tour": tour}
+# ---- bahan objek server
+
+# Tempat di tetingkap 16:9 selepas "go 380 2488 16.6 0" dan "walls" (mc_keys.pwn): pusat x, y (bahagian tetingkap) dan separuh lebar petak
+SURFACES = {"wall": (0.026, 0.39, 0.01), "red wall": (0.135, 0.39, 0.03), "white pattern": (0.281, 0.43, 0.05), "pattern": (0.417, 0.43, 0.05),
+            "green": (0.594, 0.39, 0.03), "text": (0.719, 0.36, 0.015), "dark wall": (0.865, 0.39, 0.03), "red dark wall": (0.97, 0.39, 0.01),
+            "crate": (0.333, 0.585, 0.012), "red crate": (0.433, 0.585, 0.006), "bin": (0.558, 0.56, 0.008), "red bin": (0.667, 0.56, 0.008)}
+
+
+def surfaces(image):
+    """Warna purata setiap dinding, kotak dan tong: {nama: (r, g, b)}."""
+    seen = {}
+    for name, (x, y, half) in SURFACES.items():
+        box = [round(v * image.width) for v in (x - half, 0, x + half)]
+        y = round(y * image.height)
+        part = image.convert("RGB").crop((box[0], y - max(2, (box[2] - box[0]) // 2), box[2], y + max(2, (box[2] - box[0]) // 2)))
+        seen[name] = part.resize((1, 1), Image.BOX).getpixel((0, 0))
+    return seen
+
+
+def materials(d, data):
+    """Dinding dan kotak dengan setiap jenis SetObjectMaterial: di skrin mesti ada warna yang server beri, dan kekal begitu."""
+    server = start_server(d, "Test_M")
+    game = d.Game("--server", "127.0.0.1:7777", "--window", "1280x720", "--name", "Test_M", data=data)
+    if join(d, game, server, "Test_M"):
+        server.order("go 380 2488 16.6 0", "moved")
+        time.sleep(10)
+        for number in range(2):  # kali kedua semua objek dibina semula
+            server.order("walls", "the walls are here")
+            time.sleep(5)
+            game.picture(f"p7_materials_{number}", 960)
+            shots = []
+            for _ in range(20):
+                shots.append(surfaces(game.grab()))
+                time.sleep(0.7)
+            seen = shots[-1]
+            d.say(f"{seen}")
+            moved = {name: max(abs(a - b) for shot in shots for a, b in zip(shot[name], seen[name])) for name in SURFACES}
+            d.check(max(moved.values()) <= 25, "the objects keep their look for 14 seconds", f"{moved}")
+            for name in ("wall", "dark wall", "crate", "bin"):
+                plain, red = seen[name], seen["red " + name]
+                d.check(min(plain) >= 8 and 0.6 * plain[0] <= red[0] <= 1.6 * plain[0] + 8 and max(red[1:]) <= 0.35 * max(plain[1:]) + 6,
+                        f"{name}: red is the same surface without green and blue", f"{plain} and {red}")
+            d.check(max(abs(a - b) for a, b in zip(seen["white pattern"], seen["pattern"])) <= 20 and max(seen["pattern"]) >= 60,
+                    "another texture looks the same with and without the colour white", f"{seen['white pattern']} and {seen['pattern']}")
+            d.check(seen["green"][1] >= 60 and seen["green"][0] + seen["green"][2] <= 30, "a white texture coloured green", f"{seen['green']}")
+            d.check(seen["text"][2] >= 60 and seen["text"][0] + seen["text"][1] <= 30, "a text on blue", f"{seen['text']}")
+        game.close("after the walls")
+    game.stop()
+    game.report("materials")
+    tail(server, 200)
+    server.process.kill()
+
+
+PARTS = {"materials": materials, "speed": speed, "scaled": scaled, "phases": phases, "connect": connect, "two": two, "voice": voice, "tour": tour}

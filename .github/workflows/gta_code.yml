@@ -59,6 +59,11 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq libgles-dev
           tools/gta_harness/run.sh "$RUNNER_TEMP/gta" start_check
 
+      - name: draw_check (the real renderer and shaders on a real OpenGL ES - every surface has the texture and colour the server gave it)
+        run: |
+          sudo apt-get install -y -qq libegl-dev libgl1-mesa-dri
+          tools/gta_harness/run.sh "$RUNNER_TEMP/gta" draw_check
+
       - name: sound_check (GTA sounds, music tracks, vehicle radio, police radio, wind, shop name)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" sound_check
 

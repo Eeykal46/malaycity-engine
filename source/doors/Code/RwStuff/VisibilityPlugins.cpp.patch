@@ -16,3 +16,16 @@
  
      if (!pEntity->GetRwObject())
          return;
+@@ -1131,10 +1133,12 @@
+ 
+         bResetColours = pEntity->SetupLighting();
+ 
++        mc_samp_object_render_begin(pEntity);
+         if (RwObjectGetType(pEntity->GetRwObject()) == rpATOMIC)
+             RenderFadingAtomic(pModelInfo, (RpAtomic *)pEntity->GetRwObject(), alpha);
+         else
+             RenderFadingClump(pModelInfo, (RpClump *)pEntity->GetRwObject(), alpha);
++        mc_samp_object_render_end(pEntity);
+ 
+         pEntity->RemoveLighting(bResetColours);
+ 
