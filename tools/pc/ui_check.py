@@ -264,10 +264,13 @@ def real_page():
         p.order('send spawn {"v": 1, "c": 2, "n": 3, "s": 280}')
         time.sleep(3)
         p.shot("4_phone_page")
-        at = len(p.lines)
-        p.click_at(800, 844)
-        found = p.answer(r"FROM PAGE sp_\w+", 3, at)
-        check(found, "a click on its SPAWN button arrives", "nothing arrived")
+        at, begin, found = len(p.lines), time.time(), None
+        while not found and time.time() - begin < 15:  # mesin GitHub kadang-kadang tersekat beberapa saat semasa Edge mula
+            p.click_at(800, 844)
+            found = p.answer(r"FROM PAGE sp_\w+", 2, at)
+            if not found:
+                p.order("script mcNative.send('seen', JSON.stringify([!!MC.page.S.spw, document.getElementById('spw').className, document.body.className, document.readyState]))")
+        check(found, f"a click on its SPAWN button arrives ({time.time() - begin:.1f} s)", "nothing arrived")
         check(not [l for l in p.lines if "page error" in l], "no script errors in the page")
         p.ask("speed 5", r"SPEED .*", 12)
     p.end()

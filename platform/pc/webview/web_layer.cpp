@@ -223,7 +223,7 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
 {
     Setup setup;
     bool loaded = false, shown = false, modal = false, top = false, focused = false, wants_keyboard = false, hidden = false, stopped = false;
-    int restarts = 0;
+    int restarts = 0, lost = 0;
     std::vector<Area> hot;
     std::vector<std::string> waiting;
 
@@ -599,10 +599,22 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
 
     void run(const std::string &js)
     {
-        if (loaded && view)
-            view->ExecuteScript(wide(js).c_str(), nullptr);
-        else if (waiting.size() < 256)
-            waiting.push_back(js);
+        if (!loaded || !view)
+        {
+            if (waiting.size() < 256)
+                waiting.push_back(js);
+            return;
+        }
+        // Event yang hilang tak nampak dari mana-mana pun: butang yang tak keluar hanya dapat diterangkan oleh baris ni
+        const auto result = [weak = weak_from_this(), what = js.substr(0, 48)](HRESULT code, LPCWSTR) {
+            const auto self = weak.lock();
+            if (self && FAILED(code) && self->lost++ < 20)
+                self->log("page layer: the page did not take %s, 0x%08lX", what.c_str(), (unsigned long)code);
+        };
+        const HRESULT sent = view->ExecuteScript(
+            wide(js).c_str(), On<ICoreWebView2ExecuteScriptCompletedHandler, HRESULT, LPCWSTR>(IID_ICoreWebView2ExecuteScriptCompletedHandler, result));
+        if (FAILED(sent))
+            result(sent, nullptr);
     }
 
     void message(const std::string &text)
