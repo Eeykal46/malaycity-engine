@@ -15,17 +15,39 @@
 
 #include "Code/Objects/CutsceneObject.h"
 #include "Code/Objects/Object.h"
+#include "RWMBR/SDK/driver/mbr/baintogl.h"
+#include "RWMBR/SDK/gl2toes2/emuinternal.h"
+#include "RWMBR/SDK/gl2toes2/emushader.h"
+#include "RWMBR/SDK/rq/RQTexture.h"
+#include "RWMBR/SDK/rq/RQVector.h"
+#include "RWMBR/SDK/src/texdb/batexdb.h"
 #include "RWMBR/SDK/src/baraster.h"
 #include "RWMBR/SDK/src/batextur.h"
 #include "RWMBR/SDK/world/baclump.h"
 #include "RWMBR/SDK/world/bageomet.h"
 #include "RWMBR/SDK/world/bamateri.h"
 
+#include "Code/Core/Timer.h"
+
+#include <cstdlib>
 #include <cstring>
 #include <unordered_map>
 
+RQVector &GetMaterialParameter(unsigned value);
+const RQVector &GetAmbientLightColor();
+extern EmuShader *curAssignedShader;
+extern float colorInterp;
+RwRGBA *GetExtraColorPtr(RpGeometry *pGeom);
+const uint32 GetPipelineID(RpAtomic *pAtomic);
 namespace
 {
+int TestMode;       // 0 = seperti biasa, 1 tanpa MODULATE, 2 tanpa warna, 3 tanpa tekstur
+int TestOrder;
+bool test_on()
+{
+    static const bool on = getenv("MC_TEST_MATERIALS") != NULL;
+    return on;
+}
 constexpr int Slots = 16;  // MAX_OBJECT_MATERIAL_SLOTS
 
 struct Slot
@@ -118,6 +140,8 @@ RpAtomic *apply_atomic(RpAtomic *atomic, void *)
         const Slot &s = Applying->slots[i];
         if (!m || (!s.texture && !s.abgr))
             continue;
+        if (test_on() && ((TestMode == 2 && !s.texture) || (TestMode == 3 && !s.abgr)))
+            continue;
         bool seen = false;
         for (int k = 0; k < SavedCount; k++)
             seen = seen || Saved[k].material == m;
@@ -127,9 +151,9 @@ RpAtomic *apply_atomic(RpAtomic *atomic, void *)
                 continue;
             Saved[SavedCount++] = {m, m->texture, m->color};
         }
-        if (s.texture && s.texture->raster)
+        if (s.texture && s.texture->raster && !(test_on() && TestMode == 3))
             m->texture = s.texture;
-        if (s.abgr)
+        if (s.abgr && !(test_on() && TestMode == 2))
         {
             m->color.red = (RwUInt8)(s.abgr & 0xFF);
             m->color.green = (RwUInt8)((s.abgr >> 8) & 0xFF);
@@ -138,7 +162,7 @@ RpAtomic *apply_atomic(RpAtomic *atomic, void *)
             colour = true;
         }
     }
-    if (colour && !(g->flags & rpGEOMETRYMODULATEMATERIALCOLOR) && SavedGeometryCount < 16)
+    if (colour && !(test_on() && TestMode == 1) && !(g->flags & rpGEOMETRYMODULATEMATERIALCOLOR) && SavedGeometryCount < 16)
     {
         SavedGeometries[SavedGeometryCount++] = {g, g->flags};
         g->flags |= rpGEOMETRYMODULATEMATERIALCOLOR;
@@ -245,9 +269,51 @@ extern "C" void mc_samp_object_render_begin(void *object)
 }
 
 // Pintu #45 (S12d). CObject::Render, selepas CEntity::Render: bahan asal dipulihkan (geometri dikongsi model).
+static void tell(const char *when, CObject *o, bool swapped)
+{
+    RwObject *rw = o->GetRwObject();
+    if (!rw || RwObjectGetType(rw) != rpATOMIC)
+        return;
+    RpAtomic *a = (RpAtomic *)rw;
+    RpGeometry *g = RpAtomicGetGeometry(a);
+    RpMaterial *m = g->matList.materials[0];
+    const RwRaster *r = m->texture ? m->texture->raster : NULL;
+    const _rwGlRasterExt *x = r ? RASTEREXTFROMRASTER(r) : NULL;
+    const TextureDatabaseEntry *e = r ? r->dbEntry : NULL;
+    const RQVector &amb = GetMaterialParameter(0x1200), &dif = GetMaterialParameter(0x1201), &emi = GetMaterialParameter(0x1600), &light = GetAmbientLightColor();
+    mc_samp_log("TEST %s mode %d order %d object %u model %d %s pipe %08X flags %X night %d light object %d | material %d %d %d %d \"%s\" refs %d raster %p private %X "
+                "%dx%d format %d entry status %d flags %X | shader %X material ambient %.2f %.2f %.2f diffuse %.2f %.2f %.2f emission %.2f light %.2f dn %.2f | rep %p",
+                when, TestMode, TestOrder, (unsigned)mcsamp::game::object_id_of(o), o->GetModelIndex(), swapped ? "swapped" : "plain", (unsigned)GetPipelineID(a), (unsigned)g->flags,
+                GetExtraColorPtr(g) != NULL, (int)o->m_nFlags.bLightObject, m->color.red, m->color.green, m->color.blue, m->color.alpha, m->texture ? m->texture->name : "none",
+                m->texture ? (int)m->texture->refCount : 0, (void *)r, r ? (unsigned)r->privateFlags : 0, x && x->tex ? (int)x->tex->GetWidth() : 0, x && x->tex ? (int)x->tex->GetHeight() : 0,
+                x && x->tex ? (int)x->tex->GetFormat() : -1, e ? (int)e->status : -1, e ? (unsigned)e->flags : 0, curAssignedShader ? curAssignedShader->GetFlags() : 0,
+                amb.x, amb.y, amb.z, dif.x, dif.y, dif.z, emi.x, light.x, colorInterp, (void *)g->repEntry);
+}
+
 extern "C" void mc_samp_object_render_end(void *object)
 {
     (void)object;
+    if (test_on() && object && mc_samp_active())
+    {
+        static uint32 second;
+        static bool talk;
+        const uint32 now = CTimer::GetTimeInMilliseconds();
+        static uint32 last;
+        if (now != last)  // frame baru
+        {
+            last = now;
+            TestOrder = 0;
+            talk = now / 1000 != second;
+            second = now / 1000;
+            const int mode = (int)(now / 4000 % 4);
+            if (mode != TestMode)
+                mc_samp_log("TEST mode %d", mode);
+            TestMode = mode;
+        }
+        ++TestOrder;
+        if (talk && mcsamp::game::object_id_of((CObject *)object) != 0xFFFF)
+            tell("drawn", (CObject *)object, SavedCount > 0);
+    }
     for (int k = SavedCount - 1; k >= 0; k--)
     {
         Saved[k].material->texture = Saved[k].texture;

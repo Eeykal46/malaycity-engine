@@ -670,4 +670,26 @@ def scaled(d, data):
         d.say(f"Windows scale back to {windows_scale(d, 0)}%")
 
 
-PARTS = {"speed": speed, "scaled": scaled, "phases": phases, "connect": connect, "two": two, "voice": voice, "tour": tour}
+# ---- bahan objek server
+
+def materials(d, data):
+    """Dinding dan kotak dengan setiap jenis SetObjectMaterial (mc_keys.pwn, arahan "walls"): rupanya, dari dekat."""
+    server = start_server(d, "Test_M")
+    game = d.Game("--server", "127.0.0.1:7777", "--window", "1280x720", "--name", "Test_M", data=data, env={"MC_TEST_MATERIALS": "1"})
+    if join(d, game, server, "Test_M"):
+        server.order("go 380 2488 16.6 0", "moved")
+        time.sleep(10)
+        for number in range(2):
+            server.order("walls", "the walls are here")
+            for i in range(20):
+                game.picture(f"p7_materials_{number}_{i:02}", 960)
+                time.sleep(1)
+        game.close("after the walls")
+    game.stop()
+    print("\n".join("T| " + l for l in game.log().splitlines() if "TEST " in l and "[SAMP]" in l or "material" in l)[:900000], flush=True)
+    game.report("materials")
+    tail(server, 200)
+    server.process.kill()
+
+
+PARTS = {"materials": materials, "speed": speed, "scaled": scaled, "phases": phases, "connect": connect, "two": two, "voice": voice, "tour": tour}

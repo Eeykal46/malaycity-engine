@@ -22,6 +22,7 @@
 //                    penunjuk tetikus keluar
 //   /keys td         dua TextDraw untuk diklik; ESC = berhenti memilih
 //   /keys object     kotak di depan: klik memilihnya, seret pemegang mengalihnya (SPACE ditahan = pusing kamera), simpan atau ESC = batal
+//   /keys walls      dinding, kotak dan tong di utara dengan setiap jenis SetObjectMaterial: asal, berwarna, bertekstur, teks
 // Tanpa chat (tools/pc/drive.py di Windows CI): fail scriptfiles/mc_keys.txt, satu baris "<nama pemain> <arahan sama>", dipadam selepas dibaca.
 // Juga "start" = spawn dari pilih kelas, "lines 12" = baris chat, "eye" = kamera dan sasaran yang server nampak, "say ..." =
 // mesej kepada pemain tu sahaja, "manual" = mc_test tak memulakan ujian sendiri selepas spawn, "restart" = gmx. Bukan RCON: open.mp menjalankan
@@ -216,6 +217,32 @@ stock ShowBox(playerid)
     Tell(playerid, "click the box");
 }
 
+// Dinding dan kotak dengan setiap jenis bahan, 11 m di utara pemain (muka ke utara): kiri ke kanan asal, merah, tekstur lain + putih, tekstur lain
+// tanpa warna, tekstur putih + hijau, teks, kemudian model lain (dinding dengan normal) asal dan merah. Di depannya kotak dan tong, asal dan merah.
+#define WALLS 12
+stock Walls(playerid)
+{
+    static made[WALLS] = {INVALID_OBJECT_ID, ...};
+    static const models[WALLS] = {19353, 19353, 19353, 19353, 19353, 19353, 19354, 19354, 1271, 1271, 1337, 1337};
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(playerid, x, y, z);
+    for (new i = 0; i < WALLS; i++)
+    {
+        if (made[i] != INVALID_OBJECT_ID) DestroyObject(made[i]);
+        made[i] = i < 8 ? CreateObject(models[i], x + 3.6 * (float(i) - 3.5), y + 11.0, z + 0.8, 0.0, 0.0, 90.0)
+                        : CreateObject(models[i], x + 2.0 * (float(i) - 9.5), y + 7.0, z - 0.6, 0.0, 0.0, 0.0);
+    }
+    SetObjectMaterial(made[1], 0, -1, "none", "none", 0xFFFF0000);
+    SetObjectMaterial(made[2], 0, 19341, "egg_texts", "easter_egg01", 0xFFFFFFFF);
+    SetObjectMaterial(made[3], 0, 19341, "egg_texts", "easter_egg01");
+    SetObjectMaterial(made[4], 0, 10765, "airportgnd_sfse", "white", 0xFF00FF00);
+    SetObjectMaterialText(made[5], "MALAYCITY", 0, OBJECT_MATERIAL_SIZE_256x128, "Arial", 40, 1, 0xFFFFFFFF, 0xFF0000FF, OBJECT_MATERIAL_TEXT_ALIGN_CENTER);
+    SetObjectMaterial(made[7], 0, -1, "none", "none", 0xFFFF0000);
+    SetObjectMaterial(made[9], 0, -1, "none", "none", 0xFFFF0000);
+    for (new m = 0; m < 2; m++) SetObjectMaterial(made[11], m, -1, "none", "none", 0xFFFF0000);
+    Tell(playerid, "the walls are here");
+}
+
 stock HideBox(playerid)
 {
     if (Box[playerid] != INVALID_OBJECT_ID) DestroyPlayerObject(playerid, Box[playerid]);
@@ -361,6 +388,7 @@ stock bool:Order(playerid, const order[])
     else if (!strcmp(order, "menu", false, 4)) ShowShop(playerid, number != 0);
     else if (!strcmp(order, "td")) ShowWords(playerid);
     else if (!strcmp(order, "object")) ShowBox(playerid);
+    else if (!strcmp(order, "walls")) Walls(playerid);
     else if (!strcmp(order, "lines ", false, 6))
     {
         for (new i = 0; i < number; i++) SendClientMessage(playerid, COLOR_HELP, "line for the chat");
