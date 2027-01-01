@@ -41,6 +41,7 @@ extern int Me;        // telefon ni: 0 atau 1 = id pemain
 extern Net net;
 extern double Now;    // ms sejak babak bermula, telefon ni
 extern int Sent[256];  // paket yang telefon ni hantar, ikut nombor
+extern bool WalkKey;   // telefon lain bertukar jadi pemain PC yang menahan kekunci jalan: kayu penuh + KEY_WALK
 extern bool HipFire;   // telefon lain bertukar jadi pemain PC yang menembak tanpa butang bidik: 207 tanpa KEY_AIM, 203 kamera biasa
 extern uint32_t PcAnimation;  // bukan 0: telefon ni menyebut animasinya dalam 207 macam SA-MP PC (animasi terakhir yang dimulakan)
 extern bool CjWalk;    // UsePlayerPedAnims: semua orang berjalan macam CJ, senjata dipegang ikut jenisnya

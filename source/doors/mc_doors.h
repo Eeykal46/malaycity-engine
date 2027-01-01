@@ -118,7 +118,7 @@ void mc_samp_crosshair(float *x, float *y);
 // CEventGroup::Add, baris pertama: 1 = ped pemain lain tak ambil event AI ni (langgar, tembakan, bidik, api: gerak dia
 // ikut sync client dia sahaja). Rosak, udara, air, skrip dibiar (game_mobile/remote_gta.cpp). Pemain sendiri: hanya "dilanggar orang"
 // (dia tak tersadung bila pemain lain melanggarnya, macam SA-MP PC).
-int mc_samp_block_event(const void *ped, int type);
+int mc_samp_block_event(const void *ped, int type, const void *event);
 
 // Baris pertama fungsi single player (enum McSampSp): 1 = pulang terus (SA-MP ON).
 int mc_samp_sp_disabled(int func_id);
@@ -294,7 +294,8 @@ enum
     MC_STATUS_FIRE,   // CAutomobile::ProcessCarOnFireAndExplode: STATUS_PLAYER, tiada letupan rawak heli yang terbakar
     MC_STATUS_ROTOR,  // CHeli::ProcessFlyingCarStuff: STATUS_PLAYER, kipas + bilah + angin + habuk heli dia
     MC_STATUS_WATER,  // CAutomobile::ProcessBuoyancy: STATUS_PLAYER, Vortex dia terapung (GTA: status pemain sahaja)
-    MC_STATUS_TYRES   // CAutomobile::ProcessCarWheelPair + bahagian tayar CBike::ProcessControl: STATUS_PLAYER, cengkaman tayar dia sama macam di skrinnya
+    MC_STATUS_TYRES,  // CAutomobile::ProcessCarWheelPair + bahagian tayar CBike::ProcessControl: STATUS_PLAYER, cengkaman tayar dia sama macam di skrinnya
+    MC_STATUS_WAKE    // CBoat::AddWakePoint: STATUS_PLAYER, buih di belakang bot dia sepanjang di skrinnya (31 titik; bot lain 15)
 };
 int mc_samp_status_begin(void *vehicle, int mode, int *set);  // pulang status lama, -1 = tak ditukar
 void mc_samp_status_end(void *vehicle, int set, int old);
@@ -323,8 +324,12 @@ int mc_samp_legs(void *ped);
 // CPed::KillPedWithCar, baris pertama: 1 = kenderaan tu perlahan (<= 0.1 ke arah dia): pemain tak terjatuh (GTA pemain).
 int mc_samp_run_over_skip(const void *ped, const void *vehicle);
 // CTaskComplexEnterCar: laju kereta yang masih boleh dirampas. Ped biasa 18 km/h, pemain GTA 36 km/h: pemain lain = pemain. Dulu ped dia
-// terlepas pintu dan jatuh di sini sedangkan dia menarik pemandunya keluar di telefon dia.
-static inline float mc_samp_drag_speed(const void *ped, float anybody, float player) { return mc_samp_remote_ped(ped) ? player : anybody; }
+// terlepas pintu dan jatuh di sini sedangkan dia menarik pemandunya keluar di telefon dia. Selagi paketnya berkata dia memegang pintu tu:
+// tiada had (ped di sini lewat sesaat, dan kereta tu sudah lebih laju; remote_door_gta.cpp).
+float mc_samp_drag_speed(const void *ped, float anybody, float player);
+// CVehicle::CanPedOpenLocks, baris pertama: pemain lain di pintu kereta. Kunci di telefon dia yang menentukan, bukan di sini: server boleh
+// mengunci kereta bagi sesetengah pemain sahaja (SetVehicleParamsForPlayer, remote_door_gta.cpp).
+int mc_samp_door_opens(const void *ped, const void *vehicle);
 // CTaskSimpleCarDrive::ProcessPed: 1 = pemain lain memandu dengan pintunya terbuka: tangannya tak di stereng (pemain GTA; remote_door_gta.cpp).
 int mc_samp_open_door_driver(const void *ped);
 // CEventDamage::ComputeDamageAnim: 1 = animasi kena tembak pemain lain masih dalam selang 1.5 s / 2.5 s (GTA pemain).

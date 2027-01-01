@@ -219,6 +219,7 @@ AnimResult animation(int32_t who, const Animation &a)
     {
         // pemain: lewat event skrip macam GivePedScriptedTask (task kawalan pemain digantung semasa animasi)
         local_animation_started(a.name, a.lib);
+        weapon_end_fight(p);  // kalau tidak arahan ni menunggu sampai kuda-kuda tumbuknya habis
         CEventScriptCommand e(CTaskManager::TASK_PRIORITY_PRIMARY, task, false);
         p->GetPedIntelligence()->AddEvent(e, false);
     }

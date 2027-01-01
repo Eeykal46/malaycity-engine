@@ -1491,7 +1491,7 @@ def menu_row(image, number, rows=4):
         if top - y > 14 * unit:
             break
         top = y
-    return .142, ((top + found[-1]) / 2 - (26 + 21 * (rows - number)) * unit) / image.height
+    return .142, ((top + found[-1]) / 2 - (26 + 21 * (rows - 1 - number)) * unit) / image.height
 
 
 def sees(server, name, keys, expected, seconds=1.3):

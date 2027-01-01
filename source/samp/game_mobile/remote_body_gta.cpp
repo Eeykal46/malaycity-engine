@@ -72,7 +72,62 @@ struct FightStep
 FightStep FightSteps[Slots];
 
 constexpr int NotHeard = -2, NoHit = -1;
+constexpr float HeTells = 0.2f;  // saat
 int ToldHit[Slots];  // animasi terkena dalam paket terakhirnya
+constexpr uint32 LandsLonger = 200;  // ms
+uint32 LandsAlone[Slots];            // ped kita masih mendarat sejak bila, dan dia kata tidak
+constexpr uint32 LeftLonger = 100;   // ms
+uint32 LeftSince[Slots + 1];         // animasi tanpa task, sejak bila; yang terakhir = pemain sendiri
+
+// spawn sedikit di atas lantai: dia mendarat di telefonnya, dan ped kita sudah berdiri
+bool landing(int id)
+{
+    return id == ANIM_STD_FALL_LAND || id == ANIM_STD_FALL_COLLAPSE;
+}
+
+// CTaskComplexInAirAndLand memilih cara mendarat daripada laju jatuh dan kayu yang ditolak. Pilihan telefonnya yang dipakai, dari saat yang sama.
+// Pulang benar = ped kita masih dalam lompatan atau jatuhnya sendiri
+bool follow_landing(CPed *ped, int told)
+{
+    CPedIntelligence *in = ped->GetPedIntelligence();
+    CTaskComplex *air = (CTaskComplex *)in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_IN_AIR_AND_LAND);
+    if (!air)
+        return in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_JUMP) != NULL;
+    CTask *down = air->GetSubTask();
+    const int step = down ? down->GetTaskType() : CTaskTypes::TASK_NONE;
+    RpClump *clump = (RpClump *)ped->GetRwObject();
+    if ((step != CTaskTypes::TASK_SIMPLE_LAND && step != CTaskTypes::TASK_SIMPLE_FALL) || RpAnimBlendClumpGetAssociation(clump, (AnimationId)told))
+        return true;
+    float played = 0.0f;
+    for (int id : {ANIM_STD_JUMP_LAND, ANIM_STD_FALL_LAND, ANIM_STD_FALL_COLLAPSE, ANIM_STD_HIGHIMPACT_BACK})
+        if (CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation(clump, (AnimationId)id))
+            played = std::max(played, a->GetCurrentTime());
+    if (!down->MakeAbortable(ped, CTask::ABORT_PRIORITY_IMMEDIATE, NULL))
+        return true;
+    CTaskSimpleLand *his = new CTaskSimpleLand((AnimationId)told);
+    air->SetSubTask(his);
+    his->ProcessPed(ped);
+    if (CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation(clump, (AnimationId)told))
+        a->SetCurrentTime(std::min(played, a->GetTotalTime() - 0.01f));
+    return true;
+}
+
+// Dia sudah berdiri atau berlari di telefonnya, dan ped kita masih mendarat: objek yang tiada di sini, tempat yang tak rata, berita yang lewat
+void stop_landing(CPed *ped)
+{
+    CTaskManager *tasks = ped->GetPedIntelligence()->GetTaskManager();
+    for (int slot : {CTaskManager::TASK_PRIORITY_EVENT_RESPONSE_TEMP, CTaskManager::TASK_PRIORITY_EVENT_RESPONSE_NONTEMP, CTaskManager::TASK_PRIORITY_PRIMARY})
+        if (CTask *task = tasks->GetTask(slot))
+            if (task->GetTaskType() == CTaskTypes::TASK_COMPLEX_IN_AIR_AND_LAND || task->GetTaskType() == CTaskTypes::TASK_COMPLEX_JUMP)
+                tasks->SetTask(NULL, slot, false);
+    for (int id : {ANIM_STD_JUMP_LAND, ANIM_STD_FALL_LAND, ANIM_STD_FALL_COLLAPSE})
+        if (CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation((RpClump *)ped->GetRwObject(), (AnimationId)id))
+        {
+            a->SetFlag(ABA_FLAG_ISBLENDAUTOREMOVE);
+            a->SetBlendDelta(-8.0f);
+        }
+    ped->m_nPedFlags.bIsLanding = false;
+}
 
 bool hit_animation(int id)
 {
@@ -117,6 +172,45 @@ void remote_body_reset(uint16_t id)
     remote_swim_reset(id);
     FightSteps[id] = FightStep();
     ToldHit[id] = NotHeard;
+    LandsAlone[id] = LeftSince[id] = 0;
+    remote_hurt_reset(id);
+    remote_goggles_reset(id);
+}
+
+// Animasi yang kekal selepas tasknya tiada: badannya tersangkut dalam rupa tu sampai sesuatu yang lain bermula.
+// - langkah dalam kuda-kuda tumbuk: GTA membuangnya untuk pemain sahaja (CTaskSimpleFight::MakeAbortable, SetPlayerMoveAnim)
+// - bersandar di tingkap (drive-by) selepas tasknya diganti
+// - naik dan turun kenderaan: tasknya dihentikan (dia sudah di tempat lain) tepat dalam frame GTA memulakan animasi seterusnya. Pemain
+//   sendiri pun begitu, bila server memindahkannya semasa dia melompat keluar
+void body_leftovers(int32_t player, CPed *ped)
+{
+    const bool me = player == LocalPed;
+    const int id = me ? Slots : player;
+    if (id > Slots || !ped || !ped->GetRwObject())
+        return;
+    CPedIntelligence *in = ped->GetPedIntelligence();
+    bool at_car = ped->m_nPedFlags.bInVehicle;
+    for (int slot = 0; slot < CTaskManager::TASK_PRIORITY_MAX && !at_car; ++slot)
+        for (CTask *t = in->GetTaskManager()->GetTask(slot); t && !at_car; t = t->GetSubTask())
+            at_car = t->GetTaskType() >= CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER && t->GetTaskType() <= CTaskTypes::TASK_SIMPLE_CAR_FALL_OUT;
+    const bool fights = in->GetTaskFighting() != NULL, leans = in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY) != NULL;
+    const uint32 now = CTimer::GetTimeInMilliseconds();
+    bool found = false;
+    for (CAnimBlendAssociation *a = RpAnimBlendClumpGetFirstAssociation((RpClump *)ped->GetRwObject()); a; a = RpAnimBlendGetNextAssociation(a))
+    {
+        const bool step = a->GetAnimGrp() == ANIM_STD_PED && a->GetAnimId() >= ANIM_STD_MELEE_FWD && a->GetAnimId() <= ANIM_STD_MELEE_RIGHT && !fights && !me;
+        const bool door = a->GetAnimGrp() >= ANIM_VEH_STD && a->GetAnimGrp() < ANIM_NUM_ASSOCGROUPS && !at_car;
+        const bool window = a->GetAnimGrp() >= ANIM_GANG_DRIVEBY && a->GetAnimGrp() <= ANIM_QUAD_DRIVEBY && !leans;
+        if ((!step && !door && !window) || a->GetBlendDelta() < 0.0f)
+            continue;
+        found = true;
+        if (LeftSince[id] && now - LeftSince[id] > LeftLonger)
+        {
+            a->SetFlag(ABA_FLAG_ISBLENDAUTOREMOVE);
+            a->SetBlendDelta(-8.0f);
+        }
+    }
+    LeftSince[id] = !found ? 0 : LeftSince[id] ? LeftSince[id] : now ? now : 1;
 }
 
 // Animasi terkena tembakan atau tumbukan. GTA memilihnya sendiri di telefon penembak dan di telefon mangsa: ikut tempat kena, kadang-kadang
@@ -125,9 +219,24 @@ void remote_hit_animation(uint16_t id, CPed *ped, const OnFoot &d)
 {
     if (id >= Slots)
         return;
-    const int partial = his_animation(d).partial, before = ToldHit[id];
-    const int told = ToldHit[id] = hit_animation(partial) ? partial : NoHit;
-    if (told == NoHit || told == before || before == NotHeard || ped->m_nPedFlags.bInVehicle || ped->m_nPedFlags.bFallenDown ||
+    const HisAnimation his = his_animation(d);
+    const int partial = his.partial, before = ToldHit[id];
+    const bool names = remote_names_partial(id, his);
+    CTask *simplest = partial < 0 && names ? ped->GetPedIntelligence()->GetTaskActiveSimplest() : NULL;
+    const uint32 now = CTimer::GetTimeInMilliseconds();
+    if (!simplest || simplest->GetTaskType() != CTaskTypes::TASK_SIMPLE_LAND)
+        LandsAlone[id] = 0;
+    else if (!LandsAlone[id])
+        LandsAlone[id] = now ? now : 1;
+    else if (now - LandsAlone[id] > LandsLonger)
+        stop_landing(ped);
+    if ((landing(partial) || partial == ANIM_STD_JUMP_LAND) && !ped->m_nPedFlags.bInVehicle && follow_landing(ped, partial))
+    {
+        ToldHit[id] = partial;
+        return;
+    }
+    const int told = ToldHit[id] = hit_animation(partial) || landing(partial) ? partial : NoHit;
+    if (told == NoHit || before == NotHeard || ped->m_nPedFlags.bInVehicle || ped->m_nPedFlags.bFallenDown ||
         ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_FALL_AND_GET_UP))
         return;
     RpClump *clump = (RpClump *)ped->GetRwObject();
@@ -135,12 +244,16 @@ void remote_hit_animation(uint16_t id, CPed *ped, const OnFoot &d)
     for (CAnimBlendAssociation *a = RpAnimBlendClumpGetFirstAssociation(clump, ABA_FLAG_ISPARTIAL); a && !ours; a = RpAnimBlendGetNextAssociation(a, ABA_FLAG_ISPARTIAL))
         if (a->GetAnimGrp() == ANIM_STD_PED && hit_animation(a->GetAnimId()) && a->GetBlendDelta() >= 0.0f)
             ours = a;
-    if (ours && ours->GetAnimId() == told)
+    // terkena lagi: telefon ni sudah memilih animasi lain, dan dia sempat menyebut miliknya
+    const bool again = ours && ours->GetCurrentTime() > HeTells;
+    if ((ours && ours->GetAnimId() == told) || (told == before && !again))
+        return;
+    if (landing(told) && RpAnimBlendClumpGetAssociation(clump, (AnimationId)told))
         return;
     const float played = ours ? ours->GetCurrentTime() : 0.0f;
-    CAnimBlendAssociation *his = CAnimManager::BlendAnimation(clump, ANIM_STD_PED, (AnimationId)told, 16.0f);
-    if (played < his->GetTotalTime())
-        his->SetCurrentTime(played);
+    CAnimBlendAssociation *shown = CAnimManager::BlendAnimation(clump, ANIM_STD_PED, (AnimationId)told, 16.0f);
+    if (played < shown->GetTotalTime())
+        shown->SetCurrentTime(played);
 }
 
 // CTaskSimplePlayerOnFoot::PlayerControlFighter: langkah dalam kuda-kuda berubah perlahan, macam kayu yang ditolak

@@ -36,7 +36,7 @@ constexpr uint32_t ThrowTap = 100;              // ms: ketukan paling singkat; t
 constexpr float AimDistance = 50.0f;           // titik bidik = kamera + depan x 50 m
 constexpr uint16_t NoTarget = 0xFFFF;
 constexpr uint8_t SpecialNone = 0, SpecialDuck = 1, SpecialEnterVehicle = 3;
-constexpr uint8_t WeaponDetonator = 40, WeaponChainsaw = 9, WeaponRifle = 33, WeaponRocketHs = 36;
+constexpr uint8_t WeaponDetonator = 40, WeaponChainsaw = 9, WeaponRifle = 33, WeaponRocketHs = 36, WeaponCamera = 43;
 constexpr uint8_t WeaponReloading = 3;  // SA-MP WEAPONSTATE_RELOADING (0 tiada peluru, 1 peluru terakhir, 2 lebih)
 constexpr uint32_t MeleeStance = 2000;  // ms: kuda-kuda tumbuk GTA kekal selepas serangan terakhir (CTaskSimpleFight)
 
@@ -450,9 +450,10 @@ void remote_weapon_process(uint16_t id, const OnFoot &d)
                             (!g.aim_key_ms || (int32_t)(a.time - g.aim_key_ms) > (int32_t)AimKeyWait);
     // PC: butang tembak tanpa butang bidik tetap menembak, lurus ke hadapan badan (pistol, SMG ... bukan yang berteropong)
     const bool targeting = (d.keys & KeyAim) || aim_camera;
-    const bool hip_fire = !targeting && (d.keys & KeyFire) && !(weapon >= WeaponRifle && weapon <= WeaponRocketHs);
+    const bool camera = weapon == WeaponCamera;  // dia mengangkatnya ke muka, macam senjata berteropong
+    const bool hip_fire = !targeting && (d.keys & KeyFire) && !(weapon >= WeaponRifle && weapon <= WeaponRocketHs) && !camera;
     // dengan jetpack dia masih menembak (senjata sebelah tangan sahaja, jambatan yang memilihnya)
-    const bool aiming = (free_hands || d.special_action == game::special::Jetpack) && weapon_is_firearm(weapon) && (targeting || hip_fire);
+    const bool aiming = (free_hands || d.special_action == game::special::Jetpack) && (weapon_is_firearm(weapon) || camera) && (targeting || hip_fire);
     const bool firing = aiming && (d.keys & KeyFire);
     // S9d (A1): tumbukan / senjata jarak dekat = KEY_FIRE baru ditekan (macam CPad::MeleeAttackJustDown pad pemain lain
     // di client SA-MP PC), satu serangan setiap tekan; ped dia serang dengan task tumbuk GTA

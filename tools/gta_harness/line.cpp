@@ -31,6 +31,7 @@ double Now;
 int Sent[256];
 int Unknown;
 bool HipFire;
+bool WalkKey;
 uint32_t PcAnimation;
 bool CjWalk;
 Damage Given, Taken;
@@ -129,11 +130,13 @@ bool send_rpc(void *, int *id, RakNet::BitStream *bs)
         bool taking = false;
         uint16_t other = 0;
         float amount = 0.0f;
+        uint32_t weapon = 0;
         in.Read(taking);
         in.Read(other);
         in.Read(amount);
+        in.Read(weapon);
         Damage &d = taking ? Taken : Given;
-        if (other != 0xFFFF)
+        if (other != 0xFFFF && weapon != 37 && weapon != 17 && weapon != 49)  // api, gas, dilanggar: mangsa sahaja yang melapor (macam PC)
             ++d.count, d.total += amount;
     }
     post(*id, true, bs ? bs->GetData() : nullptr, bs ? bs->GetNumberOfBytesUsed() : 0, false);
@@ -205,6 +208,13 @@ void relay_onfoot(uint16_t from, RakNet::BitStream &in)
         return;
     if (HipFire)
         keys &= (uint16_t)~128;
+    const float push = std::hypot((float)(int16_t)lr, (float)(int16_t)ud);
+    if (WalkKey && push > 0.0f)
+    {
+        keys |= 1024;
+        lr = (uint16_t)(int16_t)((int16_t)lr * 128.0f / push);
+        ud = (uint16_t)(int16_t)((int16_t)ud * 128.0f / push);
+    }
     RakNet::BitStream bs;
     bs.Write((uint8_t)ID_PLAYER_SYNC);
     bs.Write(from);

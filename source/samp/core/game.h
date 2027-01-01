@@ -175,6 +175,7 @@ bool special_has(int32_t who, uint8_t action);
 // tiada, dalam kenderaan, model belum dimuat).
 bool special_start(int32_t who, uint8_t action);
 void special_stop(int32_t who, uint8_t action);
+bool special_waits(uint16_t id);  // telefonnya sendiri menangguhkan angkat tangan dan telefon: dia di udara, mendarat, memanjat atau terbaring
 // Setiap frame bila tersambung: had pemain sendiri bila bergari / angkat barang (tak boleh pecut, lompat, tumbuk,
 // pegang senjata), objek yang dibuang dipadam selepas 3 s.
 void special_process();
@@ -333,6 +334,7 @@ struct RemoteSeat
     uint8_t seat = 0;              // 0 pemandu, 1.. penumpang
     bool entering = false;         // task masuk kenderaan aktif (RPC 26)
     uint16_t enter_vehicle = 0xFFFF;
+    bool far_away = false;         // masih berjalan ke pintunya, beberapa meter lagi
     bool exiting = false;          // task keluar kenderaan aktif (RPC 154)
 };
 bool remote_seat(uint16_t id, RemoteSeat &s);  // false = ped pemain ni tiada

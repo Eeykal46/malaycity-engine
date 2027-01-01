@@ -375,16 +375,32 @@ bool vehicle_sync_packet(Packet *p)
 // ditarik, sedang bergerak (laju bukan sifar); penumpang pemain pertama (kerusi paling kecil) yang hantar, kalau tiada
 // penumpang pemain = pemain paling dekat. Setiap kenderaan 100 ms sekali, maks 3 sebingkai, langkau 100 ms selepas
 // sync 209 pemain lain untuk kenderaan tu.
+// Selagi penumpang pemain lain duduk di dalam kenderaan tanpa pemandu, telefon dialah yang menghantar 209, dan hanya bila kenderaan itu
+// bergerak di situ. Kalau kita menolaknya dengan badan, ia bergerak di skrin kita sahaja (6 cm sesaat): ia dipegang di tempatnya
+bool passenger_holds(uint16_t id)
+{
+    const uint8_t local = vehicles_local_passenger_seat(id), remote = vehicles_remote_passenger_seat(id);
+    return remote && (!local || remote < local);
+}
+
+bool stands_there(const Rest &r, const game::Unoccupied &d)
+{
+    constexpr float Near = 0.05f, Turned = 0.03f;
+    return std::hypot(r.x - d.x, r.y - d.y) < Near && std::fabs(std::remainder(r.heading - std::atan2(-d.fx, d.fy), 6.2831853f)) < Turned;
+}
+
 void vehicle_sync_process(uint32_t now)
 {
     for (auto it = Resting.begin(); it != Resting.end();)
     {
         const uint32_t age = now - it->second.ms;
         game::UnoccupiedState s;
-        const bool over = age > RestUntil || !vehicle_created(it->first) || !game::vehicle_unoccupied(it->first, s) ||
-                          s.driver || s.towed;
         const Rest &r = it->second;
-        if (over || (age > RestAfter && game::vehicle_settle(it->first, r.x, r.y, r.z, r.heading)))
+        const bool there = vehicle_created(it->first) && game::vehicle_unoccupied(it->first, s) && !s.driver && !s.towed;
+        const bool held = there && passenger_holds(it->first);
+        const bool settled = there && age > RestAfter && !(held && stands_there(r, s.d)) &&
+                             game::vehicle_settle(it->first, r.x, r.y, r.z, r.heading);
+        if (!there || (!held && (age > RestUntil || settled)))
             it = Resting.erase(it);
         else
             ++it;
@@ -398,8 +414,14 @@ void vehicle_sync_process(uint32_t now)
             continue;  // S8e: client R5 ProcessUnoccupiedSync langkau bahagian keretapi (IsTrainPart)
         LastCheck[id] = now;
         game::UnoccupiedState s;
-        if (!game::vehicle_unoccupied(id, s) || s.driver || s.towed || !s.moving || s.distance < 0.0f ||
-            s.distance >= UnoccupiedRange)
+        if (!game::vehicle_unoccupied(id, s) || s.driver || s.towed || s.distance < 0.0f || s.distance >= UnoccupiedRange)
+            continue;
+        if (now - LastRemote[id] > RestUntil && speed_kmh(s.d.vx, s.d.vy, s.d.vz) < RestSpeed && passenger_holds(id))
+        {
+            Resting[id] = {s.d.x, s.d.y, s.d.z, std::atan2(-s.d.fx, s.d.fy), now - RestAfter};
+            continue;
+        }
+        if (!s.moving)
             continue;
         const uint8_t local_seat = vehicles_local_passenger_seat(id);
         const uint8_t remote_seat = vehicles_remote_passenger_seat(id);

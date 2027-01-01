@@ -193,6 +193,9 @@ void Fx_c::AddBulletImpact(CVector &, CVector &, int32, int32, float)  // tiada 
 {
 }
 
+void Fx_c::AddDebris(CVector &, RwRGBA &, float, int32)
+{
+}
 void Fx_c::AddBlood(CVector &, CVector &, int32, float)
 {
 }

@@ -22,24 +22,29 @@
 #include "Code/Renderer/HierarchyIds.h"
 #include "Code/Task/TaskCar.h"
 #include "Code/Task/TaskCarAccessories.h"
+#include "Code/Task/TaskCarUtils.h"
 #include "Code/Task/TaskTypes.h"
 #include "Code/Vehicles/Automobile.h"
 #include "Code/Vehicles/Heli.h"  // kolam kenderaan: slot = CHeli pada 32-bit, CPlane pada 64-bit (Pools.h)
 #include "Code/Vehicles/Planes.h"
 #include "Code/Vehicles/VehicleAnimGroupData.h"
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 
 namespace
 {
 struct EnterCar { typedef CVehicle *CTaskComplexEnterCar::*type; friend type member_of(EnterCar); };
 struct EnterDoor { typedef int CTaskComplexEnterCar::*type; friend type member_of(EnterDoor); };
+struct EnterStep { typedef CTask *(CTaskComplexEnterCar::*type)(const int, CPed *); friend type member_of(EnterStep); };
 struct LeaveCar { typedef CVehicle *CTaskComplexLeaveCar::*type; friend type member_of(LeaveCar); };
 struct LeaveDoor { typedef int CTaskComplexLeaveCar::*type; friend type member_of(LeaveDoor); };
 struct CloseRolling { typedef void (CTaskSimpleCarDrive::*type)(const CPed *); friend type member_of(CloseRolling); };
 template struct Grant<CloseRolling, &CTaskSimpleCarDrive::StartAnimDoorCloseRolling>;
 template struct Grant<EnterCar, &CTaskComplexEnterCar::m_pTargetVehicle>;
 template struct Grant<EnterDoor, &CTaskComplexEnterCar::m_iTargetDoor>;
+template struct Grant<EnterStep, &CTaskComplexEnterCar::CreateSubTask>;
 template struct Grant<LeaveCar, &CTaskComplexLeaveCar::m_pTargetVehicle>;
 template struct Grant<LeaveDoor, &CTaskComplexLeaveCar::m_iTargetDoor>;
 
@@ -62,8 +67,12 @@ struct AtDoor
     bool sits = false;     // habis kerana dia sudah duduk, pintu masih terbuka masa itu
     bool swings = false;   // RPC 106 yang berkata pintu itu terbuka sampai sebelum dia duduk di sini
     bool pc_opened = false, pc_named = false;
+    uint32 another_ms = 0;  // dia di pintu yang lain, sejak bila
+    int lock = -1;         // jawapan yang task naiknya dapat di sini: 1 = pintu boleh dibuka, 0 = terkunci, -1 = belum bertanya
 };
 AtDoor Mine, Hands[Slots];
+uint32 ChangedDoor[Slots];  // kali terakhir ped ni dipindahkan ke pintu yang lain
+uint8 DoorChanges[Slots];   // berapa kali berturut-turut: orang lain memegang pintu tu di sini, jadi GTA tetap memilih pintu sebelah
 bool PcClient[Slots];  // bait delta yang hanya PC tulis pernah sampai (client telefon lama: sentiasa 4)
 
 uint32_t now_ms()
@@ -85,13 +94,17 @@ CAutomobile *car_at(int32 index)
     return v && v->GetBaseVehicleType() == VEHICLE_TYPE_CAR ? (CAutomobile *)v : NULL;
 }
 
-// task naik / turun yang sedang jalan; false = tiada, atau bukan kereta
-bool read_task(CPed *ped, AtDoor &now)
+CTaskComplexEnterCar *enter_task(CPed *ped)
 {
     CPedIntelligence *in = ped->GetPedIntelligence();
     CTask *t = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER);
-    if (!t)
-        t = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER);
+    return (CTaskComplexEnterCar *)(t ? t : in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER));
+}
+
+// task naik / turun yang sedang jalan; false = tiada, atau bukan kereta
+bool read_task(CPed *ped, AtDoor &now)
+{
+    CTask *t = enter_task(ped);
     CVehicle *v = NULL;
     const CTask *sub = NULL;
     if (t)
@@ -106,7 +119,7 @@ bool read_task(CPed *ped, AtDoor &now)
                       step == CTaskTypes::TASK_SIMPLE_CAR_GET_IN || step == CTaskTypes::TASK_SIMPLE_CAR_CLOSE_DOOR_FROM_INSIDE ||
                       step == CTaskTypes::TASK_SIMPLE_CAR_SHUFFLE;
     }
-    else if ((t = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR)) != NULL)
+    else if ((t = ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR)) != NULL)
     {
         v = ((CTaskComplexLeaveCar *)t)->*member_of(LeaveCar());
         now.part = ((CTaskComplexLeaveCar *)t)->*member_of(LeaveDoor());
@@ -186,6 +199,192 @@ bool named(uint32_t key, const CVehicle *v, int from, int to)
     }
     return false;
 }
+
+// Server boleh mengunci kereta bagi sesetengah pemain sahaja (SetVehicleParamsForPlayer): yang menentukan pintu itu terbuka ialah kuncinya di
+// telefon dia, dan animasinya yang memberitahu. 1 = dia membukanya, 0 = terkunci baginya, -1 = tangannya belum sampai
+int lock_he_found(const mcsamp::OnFoot &d, const CVehicle *v)
+{
+    const uint32_t key = mcsamp::game::his_animation(d).key;
+    if (!key)
+        return -1;
+    if (named(key, v, ANIM_VEH_OPEN_OUTSIDE_LOCKED_LHS, ANIM_VEH_OPEN_OUTSIDE_LOCKED_RHS))
+        return 0;
+    return named(key, v, ANIM_VEH_OPEN_OUTSIDE_FRONT_LHS, ANIM_VEH_CLOSE_INSIDE_REAR_RHS) ? 1 : -1;
+}
+
+// Langkah naik kenderaan: di telefonnya dan di sini
+enum class Step
+{
+    Unknown = -1,
+    Walks,
+    Aligns,
+    Opens,
+    PullsOut,
+    GetsIn,
+    Closes,
+    Shuffles
+};
+
+Step step_told(const mcsamp::OnFoot &d, const CPed *ped, const CVehicle *v)
+{
+    static const struct
+    {
+        int from, to;
+        Step step;
+    } steps[] = {{ANIM_VEH_ALIGN_LHS, ANIM_VEH_ALIGNHI_RHS, Step::Aligns},
+                 {ANIM_VEH_OPEN_OUTSIDE_FRONT_LHS, ANIM_VEH_OPEN_OUTSIDE_REAR_RHS, Step::Opens},
+                 {ANIM_VEH_GETIN_FRONT_LHS, ANIM_VEH_GETIN_WINDOW, Step::GetsIn},
+                 {ANIM_VEH_PULLOUT_LHS, ANIM_VEH_PULLOUT_WINDOW, Step::PullsOut},
+                 {ANIM_VEH_CLOSE_INSIDE_FRONT_LHS, ANIM_VEH_CLOSE_INSIDE_REAR_RHS, Step::Closes},
+                 {ANIM_VEH_SHUFFLE_LHS, ANIM_VEH_SHUFFLE_RHS, Step::Shuffles}};
+    const uint32_t key = mcsamp::game::his_animation(d).key;
+    for (const auto &s : steps)
+        if (key && named(key, v, s.from, s.to))
+            return s.step;
+    return mcsamp::game::remote_doing(d, ped) == mcsamp::game::Doing::Steps ? Step::Walks : Step::Unknown;
+}
+
+Step step_here(const CTaskComplexEnterCar *enter)
+{
+    const CTask *sub = enter->GetSubTask();
+    switch (sub ? sub->GetTaskType() : (int)CTaskTypes::TASK_NONE)
+    {
+    case CTaskTypes::TASK_COMPLEX_GO_TO_CAR_DOOR_AND_STAND_STILL: return Step::Walks;
+    case CTaskTypes::TASK_SIMPLE_CAR_ALIGN: return Step::Aligns;
+    case CTaskTypes::TASK_SIMPLE_CAR_OPEN_DOOR_FROM_OUTSIDE: return Step::Opens;
+    case CTaskTypes::TASK_SIMPLE_CAR_SLOW_DRAG_PED_OUT: return Step::PullsOut;
+    case CTaskTypes::TASK_SIMPLE_CAR_GET_IN: return Step::GetsIn;
+    case CTaskTypes::TASK_SIMPLE_CAR_CLOSE_DOOR_FROM_INSIDE: return Step::Closes;
+    case CTaskTypes::TASK_SIMPLE_CAR_SHUFFLE: return Step::Shuffles;
+    default: return Step::Unknown;
+    }
+}
+
+// Jalannya ke pintu dikira sendiri oleh setiap telefon (orang yang berdiri di tengah jalan, laju, FPS), jadi ped di sini boleh sampai sesaat
+// lebih awal atau lewat, dan semua langkah selepasnya ikut teranjak. Awal = tangannya menunggu; lewat = langkahnya dipercepat
+struct Pace
+{
+    uint32 ahead_ms = 0, behind_ms = 0, held_ms = 0, last_ms = 0;
+    int anim = -1;
+    float speed = 1.0f;
+};
+Pace Paces[Slots];
+
+// animasi langkah naik yang sedang main
+CAnimBlendAssociation *step_animation(CPed *ped)
+{
+    CAnimBlendAssociation *a = RpAnimBlendClumpGetFirstAssociation((RpClump *)ped->GetRwObject());
+    while (a && (a->GetAnimGrp() < ANIM_VEH_STD || a->GetAnimGrp() >= ANIM_NUM_ASSOCGROUPS || a->GetBlendDelta() < 0.0f))
+        a = RpAnimBlendGetNextAssociation(a);
+    return a;
+}
+
+// tiada berita daripadanya lagi (app ditinggalkan, sudah duduk): animasi yang ditahan disambung
+void own_pace(Pace &p, CPed *ped)
+{
+    CAnimBlendAssociation *a = ped && p.anim >= 0 ? step_animation(ped) : NULL;
+    if (a && a->GetAnimId() == p.anim)
+        a->SetSpeed(p.speed);
+    p = Pace();
+}
+
+void keep_step(Pace &p, CPed *ped, const mcsamp::OnFoot &d, uint32 now)
+{
+    constexpr uint32 Ahead = 80, Behind = 250, LongestWait = 4000, WalksLate = 600;
+    constexpr float Hurry = 2.5f;
+    CTaskComplexEnterCar *enter = enter_task(ped);
+    CVehicle *v = enter ? enter->*member_of(EnterCar()) : NULL;
+    const Step here = v ? step_here(enter) : Step::Unknown, there = v ? step_told(d, ped, v) : Step::Unknown;
+    CAnimBlendAssociation *a = here > Step::Walks ? step_animation(ped) : NULL;
+    if (!enter)
+        return own_pace(p, ped);
+    const bool knows = here != Step::Unknown && there != Step::Unknown;
+    const uint32 passed = p.last_ms ? now - p.last_ms : 0;
+    p.last_ms = now ? now : 1;
+    p.ahead_ms = knows && here > there ? p.ahead_ms + passed : 0;
+    p.behind_ms = knows && here < there ? p.behind_ms + passed : 0;
+    if (here == Step::Walks && p.behind_ms > WalksLate)
+    {
+        p.behind_ms = 0;
+        const int door = ((const CTaskComplexGoToCarDoorAndStandStill *)enter->GetSubTask())->GetTargetDoor();
+        if (door)
+        {
+            const CVector at = CCarEnterExit::GetPositionToOpenCarDoor(*v, door);
+            ped->SetPosition(CVector(at.x, at.y, ped->GetPosition().z));
+        }
+    }
+    if (!a)
+        return;
+    if (p.anim != a->GetAnimId())
+    {
+        p.anim = a->GetAnimId();
+        p.speed = a->GetSpeed();
+    }
+    const bool waits = p.ahead_ms > Ahead && p.held_ms < LongestWait;
+    p.held_ms += waits ? passed : 0;
+    a->SetSpeed(waits ? 0.0f : p.behind_ms > Behind ? p.speed * Hurry : p.speed);
+}
+
+// Setiap telefon memilih pintu yang paling dekat daripada tempat pednya sendiri. Kalau dia di belakang atau di hadapan kereta, dua telefon
+// boleh memilih sebelah yang berlainan: dia naik dari kiri di skrinnya, dan dari kanan di skrin lain. benar = pintu ped ni bukan pintunya
+bool right_side(int32 part)
+{
+    return part == CAR_DOOR_RF || part == CAR_DOOR_RR;
+}
+
+bool uses_another_door(const CPed *ped, CAutomobile *a, int32 part, const mcsamp::OnFoot &d)
+{
+    const uint32_t key = mcsamp::game::his_animation(d).key;
+    for (int id = ANIM_VEH_ALIGN_LHS; key && id <= ANIM_VEH_CLOSE_INSIDE_REAR_RHS; ++id)
+    {
+        if (id == ANIM_VEH_GETIN_WINDOW || id == ANIM_VEH_PULLOUT_WINDOW)
+            continue;
+        if (named(key, a, id, id))
+        {
+            const bool even = id < ANIM_VEH_PULLOUT_LHS || id >= ANIM_VEH_CLOSE_INSIDE_FRONT_LHS;  // dua tingkap mengganjak turutan kiri, kanan
+            const int from = id < ANIM_VEH_GETIN_WINDOW ? ANIM_VEH_ALIGN_LHS : even ? ANIM_VEH_CLOSE_INSIDE_FRONT_LHS : ANIM_VEH_PULLOUT_LHS;
+            return (((id - from) & 1) != 0) != right_side(part);
+        }
+    }
+    // dia masih berjalan: pintu lain yang lebih dekat dengannya
+    const CTaskComplexEnterCar *enter = enter_task(const_cast<CPed *>(ped));
+    if (!enter || step_here(enter) != Step::Walks || mcsamp::game::remote_doing(d, ped) != mcsamp::game::Doing::Steps)
+        return false;
+    const bool driver = enter->GetTaskType() == CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER;
+    const CVector his(d.x, d.y, d.z);
+    const float mine = (CCarEnterExit::GetPositionToOpenCarDoor(*a, part) - his).Magnitude2D();
+    for (const int32 other : {CAR_DOOR_LF, CAR_DOOR_RF, CAR_DOOR_LR, CAR_DOOR_RR})
+        if (other != part && a->m_aCarNodes[other] && (driver ? other == CAR_DOOR_LF || other == CAR_DOOR_RF : other != CAR_DOOR_LF) &&
+            (CCarEnterExit::GetPositionToOpenCarDoor(*a, other) - his).Magnitude2D() + 1.0f < mine)
+            return true;
+    return false;
+}
+
+// Ped kita sampai ke pintu lebih dahulu daripada beritanya, jadi ia memakai kunci di sini. Kuncinya lain: tangannya terus ditukar kepada
+// apa yang dia sendiri buat. false = langkah tu sudah lepas
+bool change_hand(CPed *ped, CAutomobile *a, AtDoor &h, bool opens)
+{
+    CTaskComplexEnterCar *enter = enter_task(ped);
+    const CTask *step = enter ? enter->GetSubTask() : NULL;
+    const int wrong = opens ? CTaskTypes::TASK_SIMPLE_CAR_OPEN_LOCKED_DOOR_FROM_OUTSIDE : CTaskTypes::TASK_SIMPLE_CAR_OPEN_DOOR_FROM_OUTSIDE;
+    if (!step || step->GetTaskType() != wrong)
+        return false;
+    const int from = opens ? ANIM_VEH_OPEN_OUTSIDE_LOCKED_LHS : ANIM_VEH_OPEN_OUTSIDE_FRONT_LHS, to = opens ? ANIM_VEH_OPEN_OUTSIDE_LOCKED_RHS : ANIM_VEH_OPEN_OUTSIDE_REAR_RHS;
+    for (int id = from; id <= to; ++id)
+        if (CAnimBlendAssociation *hand = RpAnimBlendClumpGetAssociation((RpClump *)ped->GetRwObject(), id))
+        {
+            hand->SetFlag(ABA_FLAG_ISBLENDAUTOREMOVE);
+            hand->SetBlendDelta(-8.0f);
+        }
+    enter->SetSubTask((enter->*member_of(EnterStep()))(opens ? CTaskTypes::TASK_SIMPLE_CAR_OPEN_DOOR_FROM_OUTSIDE : CTaskTypes::TASK_SIMPLE_CAR_OPEN_LOCKED_DOOR_FROM_OUTSIDE, ped));
+    h.lock = opens;
+    if (!opens && has_door(a, h.part))
+    {
+        a->OpenDoor(NULL, h.part, door_of(h.part), h.ratio, false);
+        a->Damage.SetDoorStatus(h.part, h.status);
+    }
+    return true;
+}
 }  // namespace
 
 namespace mcsamp
@@ -214,6 +413,10 @@ void remote_door_watch(uint16_t id, CPed *ped, const OnFoot *d, uint32_t now)
     if (id >= Slots)
         return;
     AtDoor &h = Hands[id];
+    if (!d || !ped || !remote_names_partial(id, his_animation(*d)))
+        own_pace(Paces[id], ped);
+    else
+        keep_step(Paces[id], ped, *d, now);
     watch(ped, h, now);
     if (h.car < 0)
         return;
@@ -228,9 +431,37 @@ void remote_door_watch(uint16_t id, CPed *ped, const OnFoot *d, uint32_t now)
     const HisAnimation his = his_animation(*d);
     if (!his.ours)
     {
-        PcClient[id] = PcClient[id] || his.extra == 2 || his.extra == 8 || his.extra == 100 || his.extra == 232;  // (uint8) kelajuan campuran
+        remote_names_partial(id, his);
         h.pc_named = h.pc_named || (his.key && named(his.key, a, ANIM_VEH_ALIGN_LHS, ANIM_VEH_ALIGNHI_RHS));
         h.pc_opened = h.pc_opened || (his.key && named(his.key, a, ANIM_VEH_OPEN_OUTSIDE_FRONT_LHS, ANIM_VEH_CLOSE_INSIDE_REAR_RHS));
+    }
+    constexpr uint32_t WrongDoorFor = 150, TryAgain = 1200, Forget = 6000;
+    if (now - ChangedDoor[id] > Forget)
+        DoorChanges[id] = 0;
+    const bool another = !h.leaving && !h.ended_ms && h.part && remote_names_partial(id, his) && uses_another_door(ped, a, h.part, *d);
+    h.another_ms = !another ? 0 : h.another_ms ? h.another_ms : now ? now : 1;
+    if (another && now - h.another_ms > WrongDoorFor && now - ChangedDoor[id] > TryAgain && DoorChanges[id] < 2)
+    {
+        ChangedDoor[id] = now;
+        ++DoorChanges[id];
+        const bool passenger = ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER) != NULL;
+        const uint16_t vehicle = vehicle_id_of(a);
+        remote_cut_vehicle_task(id, ped, true, d);
+        h = AtDoor();
+        ped->SetPosition(CVector(d->x, d->y, d->z));
+        remote_enter_vehicle(id, vehicle, passenger);
+        return;
+    }
+    const int found = h.lock >= 0 && !h.leaving && !h.ended_ms ? lock_he_found(*d, a) : -1;
+    if (found >= 0 && found != h.lock && !change_hand(ped, a, h, found == 1))
+    {
+        // beritanya sangat lewat: task tu sudah berhenti di pintu. Cuba sekali lagi dari mula
+        const bool passenger = ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER) != NULL;
+        const uint16_t vehicle = vehicle_id_of(a);
+        remote_cut_vehicle_task(id, ped, true, d);
+        h = AtDoor();
+        remote_enter_vehicle(id, vehicle, passenger);
+        return;
     }
     // Task kita habis lebih dahulu daripada beritanya (paket tertangguh): pintu itu dibuka semula
     if (h.ended_ms && his.left_open && !h.jumps && has_door(a, h.part))
@@ -238,6 +469,72 @@ void remote_door_watch(uint16_t id, CPed *ped, const OnFoot *d, uint32_t now)
         leave_open(a, h.part);
         h = AtDoor();
     }
+}
+
+bool remote_names_partial(uint16_t id, const HisAnimation &his)
+{
+    if (id >= Slots || his.ours)
+        return his.ours;
+    PcClient[id] = PcClient[id] || his.extra == 2 || his.extra == 8 || his.extra == 100 || his.extra == 232;  // (uint8) kelajuan campuran
+    return PcClient[id];
+}
+
+bool remote_at_door(const OnFoot &d, const CVehicle *v)
+{
+    const uint32_t key = his_animation(d).key;
+    return key && named(key, v, ANIM_VEH_ALIGN_LHS, ANIM_VEH_OPEN_OUTSIDE_LOCKED_RHS);
+}
+
+bool remote_lies_outside(const OnFoot &d)
+{
+    constexpr int Most = 160;
+    static uint32 keys[Most];
+    static int count = 0;
+    if (!count)
+        for (int group = ANIM_VEH_STD; group < ANIM_NUM_ASSOCGROUPS; ++group)
+        {
+            const CAnimManager::AnimAssocDefinition &a = CAnimManager::ms_aAnimAssocDefinitions[group];
+            for (int i = 0; i < a.numReqAnims && count < Most; ++i)
+            {
+                const int id = a.aAnimDesc[i].id;
+                if ((id == ANIM_VEH_JUMPOUT_LHS || id == ANIM_VEH_JUMPOUT_RHS || id == ANIM_VEH_FALL_OUT_LHS || id == ANIM_VEH_FALL_OUT_RHS) && a.aReqAnims[i][0])
+                    keys[count++] = CKeyGen::GetUppercaseKey(a.aReqAnims[i]);
+            }
+        }
+    const uint32_t key = his_animation(d).key;
+    return key && std::find(keys, keys + count, key) != keys + count;
+}
+
+// pintu yang sedang ditujunya; NULL = tak berjalan ke mana-mana pintu
+static CVehicle *walks_to(CPed *ped, CVector &door_at)
+{
+    const CTaskComplexEnterCar *enter = enter_task(ped);
+    CVehicle *v = enter && step_here(enter) == Step::Walks ? enter->*member_of(EnterCar()) : NULL;
+    const int door = v ? ((const CTaskComplexGoToCarDoorAndStandStill *)enter->GetSubTask())->GetTargetDoor() : 0;
+    if (!door)
+        return NULL;
+    door_at = CCarEnterExit::GetPositionToOpenCarDoor(*v, door);
+    return v;
+}
+
+bool remote_near_door(CPed *ped, float metres)
+{
+    CVector at;
+    return walks_to(ped, at) && (at - ped->GetPosition()).Magnitude2D() < metres;
+}
+
+// GTA mula membuka pintu setengah meter daripadanya. Orang yang berdiri di situ menghalang dia di telefonnya sendiri, tetapi bukan ped ni
+void remote_waits_at_door(CPed *ped, const OnFoot &d)
+{
+    constexpr float Reached = 0.5f, Waits = 0.6f;
+    CVector at;
+    CVehicle *v = walks_to(ped, at);
+    if (!v || step_told(d, ped, v) != Step::Walks || std::hypot(d.x - at.x, d.y - at.y) <= Reached)
+        return;
+    const CVector pos = ped->GetPosition();
+    const float dx = pos.x - at.x, dy = pos.y - at.y, dist = std::hypot(dx, dy);
+    if (dist < Waits && dist > 0.01f)
+        ped->SetPosition(CVector(at.x + dx / dist * Waits, at.y + dy / dist * Waits, pos.z));
 }
 
 bool remote_left_door_open(uint16_t id, const OnFoot &d)
@@ -331,10 +628,36 @@ void remote_door_reset(uint16_t id)
     if (id >= Slots)
         return;
     Hands[id] = AtDoor();
+    Paces[id] = Pace();
     PcClient[id] = false;
 }
 }  // namespace game
 }  // namespace mcsamp
+
+extern "C" float mc_samp_drag_speed(const void *ped, float anybody, float player)
+{
+    const int32_t id = mc_samp_remote_ped(ped) ? mcsamp::game::remote_id_of((const CPed *)ped) : -1;
+    if (id < 0 || id >= Slots)
+        return anybody;
+    const mcsamp::OnFoot *d = mcsamp::game::remote_sync((uint16_t)id);
+    const CTaskComplexEnterCar *enter = enter_task((CPed *)ped);
+    const CVehicle *v = enter ? enter->*member_of(EnterCar()) : NULL;
+    return d && v && mcsamp::game::remote_names_partial((uint16_t)id, mcsamp::game::his_animation(*d)) && mcsamp::game::remote_at_door(*d, v) ? 10.0f : player;
+}
+
+extern "C" int mc_samp_door_opens(const void *ped, const void *vehicle)
+{
+    const CVehicle *v = (const CVehicle *)vehicle;
+    const int32_t id = mcsamp::game::remote_id_of((const CPed *)ped);
+    const mcsamp::OnFoot *d = id >= 0 && id < Slots ? mcsamp::game::remote_sync((uint16_t)id) : NULL;
+    const int found = d ? lock_he_found(*d, v) : -1;
+    const bool shut_here = v->m_eDoorLockState == CARLOCK_LOCKED || v->m_eDoorLockState == CARLOCK_LOCKED_PLAYER_INSIDE ||
+                           v->m_eDoorLockState == CARLOCK_LOCKED_INITIALLY || v->m_eDoorLockState == CARLOCK_LOCKED_BUT_CAN_BE_DAMAGED;
+    const int opens = found >= 0 ? found : shut_here ? 0 : 1;
+    if (d && Hands[id].car == CPools::GetVehiclePool().GetIndex((CVehicle *)v))
+        Hands[id].lock = opens;
+    return opens;
+}
 
 extern "C" int mc_samp_open_door_driver(const void *ped)
 {

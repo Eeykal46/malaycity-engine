@@ -321,13 +321,18 @@ static int judge(const Run &run)
         };
         state("seat", 1700.0f, [](const Body &b) { return b.vehicle * 16 + b.seat; }, false);
         state("weapon", 1700.0f, [](const Body &b) { return b.vehicle >= 0 || b.exits ? 0 : (int)b.weapon; }, false);  // tak nampak dari luar kereta
-        state("aiming", 1200.0f, [](const Body &b) { return (int)b.aims; });
+        state("aiming", 1200.0f, [](const Body &b) { return b.enters || b.exits ? 0 : (int)b.aims; });  // task senjatanya masih ada semasa dia naik, tetapi tangannya di pintu
         state("crouching", 1200.0f, [](const Body &b) { return (int)b.ducks; });
         state("bottle", 1500.0f, [](const Body &b) { return hidden(b) ? 0 : (int)b.holds; });
         state("fighting", 4000.0f, [](const Body &b) { return busy(b) || b.vehicle >= 0 || b.enters || b.exits ? 0 : (int)b.fights; }, true, 5000.0);  // tumbukan semasa latar dimain sekarang
         for (size_t k = 0; k < sizeof(Specials) / sizeof(*Specials); ++k)
             // telefon: animasi mengangkat mesti habis dulu, kemudian animasi menyimpan; SetPlayerPos di telefonnya sendiri memotong semuanya
             state(Specials[k].name, Specials[k].action == 11 ? 3700.0f : 1500.0f, [k](const Body &b) { return hidden(b) ? 0 : (int)(b.special >> k & 1); });
+        double wrong_at = 0.0;
+        std::string plays;
+        const float wrong = looks_stuck(who, eye, lag, run.net.stall, wrong_at, plays);
+        if (wrong > 4000.0f + 2.0f * run.net.stall)
+            tell(wrong_at, "%s plays another animation on %s's phone for %.0f ms from %.0f: %s", Names[who], Names[eye], wrong, wrong_at, plays.c_str());
         const Stretch apart = longest(eye, [&](const View &v) {
             const Body &real = view_at(who, v.t - lag).body[who], &seen = v.body[who];
             if (seen.seat > 0)
@@ -349,6 +354,14 @@ static int judge(const Run &run)
     }
     own_orders(run, [&](double when, const std::string &text) { tell(when, "%s", text.c_str()); });
     const View &a = Shared->film[Ali].views[Shared->film[Ali].count - 1], &b = Shared->film[Bob].views[Shared->film[Bob].count - 1];
+    if (const char *wish = getenv("LOOKS_CARS"))  // "<dari ms> <sampai ms>": di mana kereta di kedua-dua telefon
+        for (double t = atof(wish), to = strchr(wish, ' ') ? atof(strchr(wish, ' ')) : 1e9; t < std::min(to, std::min(a.t, b.t)); t += 200.0)
+            for (int i = 0; i < 2; ++i)
+            {
+                const Car &p = view_at(Ali, t).car[i], &q = view_at(Bob, t).car[i];
+                printf("CAR %d at %.0f: Ali %.2f %.2f %.2f driver %d | Bob %.2f %.2f %.2f driver %d | %.2f m, %.0f degrees\n", i + 1, t, p.x, p.y, p.z, p.driver, q.x, q.y, q.z, q.driver,
+                       (CVector(p.x, p.y, p.z) - CVector(q.x, q.y, q.z)).Magnitude(), degrees_between(p.at, q.at));
+            }
     bool getting_in = false;
     for (int who = 0; who < 2; ++who)
     {

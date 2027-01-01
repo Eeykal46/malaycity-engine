@@ -8,3 +8,11 @@
              m_fBuoyancyConstant += m_fMass * -0.001f * 0.008f;
      }
  
+@@ -939,6 +940,7 @@
+ 
+ void CBoat::AddWakePoint(CVector pos)
+ {
++    MC_SAMP_STATUS(this, MC_STATUS_WAKE);
+     uint8 boatSpeed = m_vecMoveSpeed.Magnitude() * 100.0f;
+ 
+     if (m_fWakePtCounters[0] <= 0.0f)

@@ -684,6 +684,14 @@ bool special_has(int32_t who, uint8_t action)
     }
 }
 
+bool special_waits(uint16_t id)
+{
+    const OnFoot *d = remote_sync(id);
+    const HisAnimation his = d ? his_animation(*d) : HisAnimation();
+    return his.ours && ((his.partial >= ANIM_STD_GET_UP && his.partial <= ANIM_STD_CLIMB_VAULTFINISH) ||
+                        (his.partial >= ANIM_STD_KO_FRONT && his.partial <= ANIM_STD_HIGHIMPACT_RIGHT));
+}
+
 bool special_start(int32_t who, uint8_t action)
 {
     CPed *ped = ped_of(who);
@@ -691,6 +699,9 @@ bool special_start(int32_t who, uint8_t action)
     if (!ped || !s || !ped->GetPedIntelligence())
         return false;
     const bool in_vehicle = with_vehicle(ped);
+    // Arahan GTA menunggu sampai kuda-kuda tumbuknya habis (3 saat), sedangkan orang lain sudah nampak tangannya di atas atau botolnya
+    if (who == LocalPed && !in_vehicle && action != special::Duck)
+        weapon_end_fight(ped);
     switch (action)
     {
     case special::Duck:
@@ -708,13 +719,15 @@ bool special_start(int32_t who, uint8_t action)
     case special::HandsUp:
         if (in_vehicle)
             return false;
+        if (who != LocalPed)
+            weapon_remote_hands_free(ped);
         give_task(who, ped, new CTaskSimpleHandsUp(999999));  // 05C4 masa -2 (R5)
         return true;
     case special::Cellphone:
         if (in_vehicle)
             return false;
         if (who != LocalPed)
-            weapon_remote_hands_free(ped);  // senjata yang diturunkan selepas ini melunturkan animasi mengeluarkan telefon
+            weapon_remote_hands_free(ped);
         give_task(who, ped, new CTaskComplexUseMobilePhone(-1));
         return true;
     case special::Pissing:

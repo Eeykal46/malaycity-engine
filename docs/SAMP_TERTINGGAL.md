@@ -275,6 +275,59 @@ seorang buat dibanding setiap frame dengan apa yang seorang lagi nampak, babak y
 | J87 | **Telefon: butang server di belakang tulisan chat** | ketikan membuka kotak chat | butang server menang; latar yang lebih besar daripada suku skrin tak dikira, jadi chat masih boleh dibuka (event `td_boxes`) |
 | J88 | TALK ketik dua kali di telefon perlahan | tak terkunci: masa diukur bila gelung game sempat membacanya, dan membuka mikrofon sahaja boleh lebih lama daripada satu ketikan | masa jari itu sendiri |
 
+Semua orang nampak yang sama (1 Jan 2027, pesanan dia 17:44, 17:57, 18:01 dan 20:31: "kau check semua pasal sync yang other player tak nampak"). `two_phones`, 116 babak atas 9 jenis talian: animasi, kaki, kepala,
+tangan, tayar, pedal, pintu dan bahagian kereta dibanding setiap frame. Senarai penuh apa yang boleh dibuat seorang pemain: **`docs/SYNC_SENARAI.md`**. Semua kod kongsi: iPhone, Android 32 + 64-bit dan PC sekali.
+
+| # | Perkara | Dulu (di skrin orang lain) | Sekarang |
+|---|---|---|---|
+| J89 | **Cara berjalan** | kayu ditolak separuh = lari penuh; tiada langkah mula, gelongsor berhenti selepas pecut, tercungap-cungap; melangkah di tempat bila berpusing; laju ketukan pecut tak nampak | macam di skrin dia: jalan, campuran jalan dan lari, lari, pecut |
+| J90 | **Duduk** (crouch) | jalan sambil duduk = lari biasa; guling ke sisi dan merangkak ke belakang sambil membidik tiada | nampak |
+| J91 | **Jatuh, mendarat, memanjat** | cara mendarat dipilih telefon penonton: terbaring 3 saat sedangkan dia berdiri, mendarat dua kali selepas bangun, lambat berdiri selepas spawn | cara yang telefonnya pilih |
+| J92 | Gaya berjalan dengan AK, shotgun, minigun, bazuka, bat, gergaji | gaya biasa di server yang memakai gaya jalan CJ | ikut senjata (belum boleh dibuktikan dalam ujian: model senjata tiada di situ) |
+| J93 | **Berenang dan menyelam** | terjun selam, meluncur, condong badan, sudut kepala salah | sama, sudut dalam 1 - 3 darjah |
+| J94 | **Jetpack** | berdiri biasa dengan jetpack di belakang, tiada api | terbang, terapung, api, muncung, kaki, tembak dari udara |
+| J95 | **Tayar** | butang brek tayar pusing nampak terkunci; pandu biasa nampak tayar berpusing laju; tayar kapal terbang terseret | bergolek, berpusing, tergelincir, terkunci macam di skrin dia; kereta, motosikal, basikal |
+| J96 | **Kepala** | kepala pemandu, penumpang dan penunggang motosikal tak ikut kamera; juga semasa naik dan turun kereta | ikut, 1 darjah |
+| J97 | Basikal | kayuh tetap | kayuh ikut laju, berdiri bila mengayuh kuat |
+| J98 | **Tembak dari tingkap** | badan duduk biasa | keluar tingkap, arah betul, kembali duduk |
+| J99 | **Kerosakan kereta** | cermin depan tak pecah; pintu belakang tak penyok; bumper, bonet dan pintu yang tercabut terbang berulang kali; pintu yang terhayun tertutup "membaiki" kereta; kereta yang rosak dipandu orang baru nampak elok | sama di kedua-dua telefon |
+| J100 | **Batal di tengah jalan** (contoh dia: buka pintu kereta kemudian tak jadi) | pintu kekal terbuka di satu skrin dan tertutup di skrin lain; badan masih memegang pintu | pintu dan badan sama: batal sebelum sampai, semasa membuka, selepas terbuka, semasa masuk, semasa menutup, semasa dan selepas menarik pemandu, sebagai penumpang, lori, helikopter, kapal terbang, motosikal |
+| J101 | **Kereta yang terkunci untuk sesetengah orang** (`SetVehicleParamsForPlayer`) | pintu tuan kereta nampak tak boleh dibuka di telefon lain, dan sebaliknya | ikut telefon orang yang membuka |
+| J102 | **Kereta terbakar** | meletup pada masa lain, roda lain yang tercabut; pintunya tertutup selepas dia lari keluar | masa dan roda yang sama; pintu kekal terbuka |
+| J103 | Kereta dipandu pergi semasa pintunya dipegang | dia berlari di belakang | terseret di pintu, macam di skrin dia |
+| J104 | **Senjata** | bidik sekejap tak nampak; senjata tak diturunkan; telefon 30 FPS: tembakan sniper dan rifle tak nampak, peluru terakhir magazin hilang; country rifle telefon tak mengenai sesiapa | nampak, dan kena |
+| J105 | Animasi terkena tembakan dan tumbukan | setiap telefon memilih sendiri | yang main di telefon mangsa |
+| J106 | **Dilanggar kereta, batuk dalam gas, badan terbakar** | terbaring di satu skrin, berdiri di skrin lain; batuk hanya di satu skrin; badan terbakar sampai 9 saat terlalu lama atau terlalu singkat | ikut orangnya sendiri |
+| J107 | Kaca mata malam / haba; kamera | tiada di muka; kamera tak diangkat ke mata | nampak (warna skrin penonton tak berubah) |
+| J108 | Bot | buih separuh panjang | sama panjang |
+| J109 | **Angkat tangan atau telefon dari server semasa membidik** | tangan turun sekejap, kemudian naik semula; telefon 30 FPS: telefon tak nampak dikeluarkan | terus |
+| J110 | Tangan pemandu selepas 72 km/j (pepijat GTA sendiri, di telefon pemandu juga) | tangan kekal terpusing walaupun stereng lurus | kembali lurus |
+| J111 | Pemain SA-MP PC asal | pintu, jatuh dan kereta terbakar dikira macam telefon | ikut peraturan GTA PC |
+| J112 | Motosikal yang tumbang | dia sampai ke motosikal 0.7 saat lewat | masa yang sama |
+| J113 | Berdiri atas objek yang telefon lain tak terima, atau atas bumbung | separuh tenggelam, mendarat berulang kali | berdiri dan berjalan pada tinggi yang sama |
+| J114 | **Selepas bertumbuk** (dijumpai oleh permainan rawak) | kaki pemain lain terus melangkah di tempat selama-lamanya, juga semasa dia berlari atau duduk; kuda-kudanya hilang pada tumbukan pertama; tumbukan tambahan yang tak pernah dia buat | kaki berhenti bersama tumbukannya; tumbukan hanya bila telefonnya sendiri menumbuk |
+| J115 | **Ditarik keluar dari kereta, atau melompat keluar, kemudian dipindahkan server** | badannya tersangkut: terbaring atau membongkok di skrin orang lain, dan di **skrinnya sendiri** juga, sampai dia buat sesuatu yang lain | dilepaskan dalam 0.1 saat |
+| J116 | Duduk (crouch) terus selepas melangkah | separuh berdiri separuh duduk | duduk |
+| J117 | **Arahan server semasa bertumbuk** (angkat tangan, telefon, botol, animasi) | orang lain nampak serta-merta, tetapi di telefonnya sendiri arahan itu menunggu sampai 3 saat | serta-merta di semua skrin |
+| J118 | Angkat tangan semasa berlari | dia terus bergerak (GTA memang begitu), tetapi kakinya lain | kaki yang sama |
+| J119 | **Pintu kereta yang bergerak** terlepas dari tangannya | dia menggelongsor sambil berdiri tegak, kemudian tiba-tiba duduk dalam kereta | dia berlari mengejar, kemudian naik macam di skrinnya |
+| J120 | Naik kereta dari atas bumbungnya | berjalan di tempat di atas bumbung | turun dan naik |
+| J121 | Dia sudah duduk, ped di sini masih jauh dari pintu (app penonton baru dibuka semula) | terus berjalan sampai 3 saat | terus duduk; kalau dia baru sampai di pintu, ped di sini dipindahkan ke situ |
+| J122 | Kepala semasa naik dan turun kereta | tak ikut kamera | ikut |
+| J123 | **Dikeluarkan dari kereta oleh server** (`RemovePlayerFromVehicle`) | di skrin orang lain dia duduk 2 saat lagi, kemudian tiba-tiba berdiri di luar (SA-MP PC pun begitu) | animasi turun dan pintunya nampak di semua skrin. Client kita memberitahunya dalam 200 / 211 (kekunci bit 15, tiada butang SA-MP yang memakainya); `OnPlayerExitVehicle` tetap tak dipanggil, macam SA-MP PC |
+| J124 | **Turun, kemudian terus naik semula** | arahan naik sampai semasa dia masih duduk di skrin orang lain, lalu hilang: dia berdiri di tepi kereta, kemudian tiba-tiba duduk | naik macam di skrinnya |
+| J125 | **Langkah naik kereta** | setiap telefon mengira jalannya ke pintu sendiri: di satu skrin dia sudah membuka pintu, di skrin lain masih berjalan di tempat, kadang-kadang di pintu sebelah lain | langkah demi langkah ikut telefonnya: yang awal menunggu, yang lewat mempercepat, pintu yang sama |
+| J126 | **Kereta tanpa pemandu yang ada penumpang** ditolak dengan badan | bergerak 6 cm sesaat di skrin orang yang menolak sahaja | tak bergerak, macam di skrin penumpangnya |
+| J127 | Dikeluarkan server sebaik drive-by dimulakan | senjatanya kekal terangkat di semua skrin, juga di skrinnya sendiri, sampai dia buat sesuatu yang lain | diturunkan |
+| J128 | **Turun semasa masih bersandar di tingkap** (penumpang, mod drive-by) | animasi turunnya hilang di skrin orang lain, dan badannya kekal bersandar semasa dia berdiri dan berlari | turun macam biasa |
+| J129 | **Tumbukan, tendangan dan tetakan** | setiap telefon memilih sendiri: tangan lain, kadang-kadang sekali lebih, dan kombonya teranjak sesaat | pukulan yang sama pada masa yang sama, termasuk tendangan sambil berlari |
+| J130 | **Turun dan terus naik semula**, kemudian batal | dia dikira "hantu": di skrin orang lain dia tetap masuk ke dalam kereta | batal macam di skrinnya |
+| J131 | Orang berdiri menghalang pintu | dia berjalan di tempat di skrinnya; di skrin orang lain dia sudah di pintu, kadang-kadang di atas kepala orang yang menghalang | berjalan di tempat |
+| J132 | Pecut, kemudian terus menekan butang naik | menggelongsor sesaat di skrin orang lain | terus berlari |
+| J133 | Angkat tangan atau telefon dari server semasa melompat atau terjatuh | orang lain nampak serta-merta; di skrinnya sendiri selepas dia mendarat | masa yang sama |
+| J134 | Melompat semasa membidik bebas (telefon) | tak nampak melompat | melompat |
+| J135 | Senjata hilang bila naik kereta disambung semula dari pintu lain | dia duduk di tingkap tanpa menembak, sampai dia menukar senjata | menembak |
+
 Sengaja dibiar: dua orang yang menjadi pemandu kereta yang sama pada saat yang sama (permainan rawak 985): server tak memberitahu siapa yang menang.
 
 Nama tekstur dalam data telefon lawan dua senarai awam yang mapper guna (1 Jan 2027, carian `texture_gta.cpp` atas senarai nama di hosting):

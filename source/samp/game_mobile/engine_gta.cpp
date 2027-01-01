@@ -126,6 +126,20 @@ void heli_controls(CHeli *h, const InCar &d)
         h->m_fThrottleControl = -0.1f;
         h->m_fYawControl += 0.5f;
     }
+    h->SetIsHandbrakeOn(false);
+    h->SetGasPedal(0.0f);
+    h->SetBrakePedal(1.0f);  // macam CHeli::ProcessControlInputs
+}
+
+// CPlane::ProcessControlInputs: di landasan rodanya bergolek selagi dia tak membrek. Tanpa ini brek dari masa pesawat tu kosong kekal
+// (CAutomobile::ProcessControl, STATUS_ABANDONED), dan rodanya terseret
+void plane_pedals(CPlane *p, uint16_t keys)
+{
+    const float speed = DotProduct(p->m_vecMoveSpeed, p->GetMatrix().GetForward());
+    const bool idle = !(keys & (KeyAccelerate | KeyBrake)) && p->m_vecMoveSpeed.Magnitude() < 0.1f;
+    p->SetIsHandbrakeOn(false);
+    p->SetGasPedal(0.0f);
+    p->SetBrakePedal(speed > 0.0f && (keys & KeyBrake) ? (speed > 0.35f ? 0.5f : 1.0f) : idle ? 0.5f : 0.0f);
 }
 }  // namespace
 
@@ -249,7 +263,10 @@ void engine_remote(uint16_t id, CVehicle *v, const InCar &d, float &speed, bool 
     if (!plane && v->GetVehicleType() != VEHICLE_TYPE_BOAT)
         return;
     if (plane)
+    {
         gear_follow((CPlane *)v, d.landing_gear != 0);
+        plane_pedals((CPlane *)v, stale ? 0 : d.keys);
+    }
     float &fan = plane ? ((CPlane *)v)->m_fEngineSpeed : ((CBoat *)v)->m_fEngineSpeed;
     if (engine_off(id))
     {

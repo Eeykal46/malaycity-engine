@@ -102,10 +102,12 @@ int32_t remote_id_of(const CPed *ped);
 // S5c (weapon_gta.cpp): selepas gerak ped setiap frame: task bidik + arah + tembakan visual; dibersihkan bila ped dibuang
 void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now);
 void weapon_remote_cleanup(uint16_t id, CPed *ped);
-void weapon_remote_moved(CPed *ped);
+bool weapon_fight_new(uint16_t id);  // kuda-kuda tumbuknya baru bermula di sini
+void weapon_end_fight(CPed *ped);
 void weapon_remote_hands_free(CPed *ped);  // sebelum animasi server mengambil alih badannya
 uint8_t weapon_remote_synced(uint16_t id);  // S9i: senjata dalam sync terakhir dia (payung terjun = 46), 0 = tiada
 void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now);  // S8d: drive-by penumpang (ped dalam kenderaan)
+void weapon_lean_in(CPed *ped);  // dia turun: badannya masuk semula dari tingkap dulu
 // S5c: dipanggil move_remote sebelum task jalan. true = pemain ni sedang bidik: ped gerak ke goal dengan animasi strafe
 // senjata (task jalan dibuang), muka ikut heading sync; move_remote berhenti di situ.
 bool weapon_remote_strafe(uint16_t id, CPed *ped, const CVector &goal, float heading);
@@ -124,6 +126,17 @@ constexpr float PlayerHeadingRate = 15.0f;  // darjah setiap frame (pedstats PLA
 void remote_player_rules(CPed *ped, bool npc);
 void remote_body_reset(uint16_t id);
 void remote_hit_animation(uint16_t id, CPed *ped, const OnFoot &d);  // setiap frame di atas kaki
+void body_leftovers(int32_t id, CPed *ped);                          // setiap frame; LocalPed = pemain sendiri
+// remote_hurt_gta.cpp: terjatuh, terbaring, bangun, batuk, terbakar ikut apa yang dia sebut; setiap frame di atas kaki selagi paketnya baru
+void remote_hurt(uint16_t id, CPed *ped, const OnFoot &d, uint32_t now);
+bool remote_at_door(const OnFoot &d, const CVehicle *v);  // remote_door_gta.cpp: dia sudah memegang pintu atau pelana kenderaan ni
+bool remote_lies_outside(const OnFoot &d);  // dia melompat atau jatuh keluar, dan masih terbaring
+bool remote_near_door(CPed *ped, float metres);  // sedang berjalan ke pintu kenderaan, dan hampir sampai
+void remote_waits_at_door(CPed *ped, const OnFoot &d);  // tak sampai ke pintu sebelum dia sendiri sampai
+void remote_hurt_reset(uint16_t id);
+void remote_goggles(uint16_t id, CPed *ped, const OnFoot &d);  // remote_goggles_gta.cpp, setiap frame di atas kaki
+void remote_goggles_reset(uint16_t id);
+bool remote_tells_cough(const CPed *ped);  // batuknya datang dari paketnya, bukan dari gas di sini
 bool remote_climb(CPed *ped, uint16_t keys, float dist, float dz);
 // remote_swim_gta.cpp: gaya renang, selam dan condong badan ikut skrin dia sendiri
 void remote_swim_reset(uint16_t id);
@@ -149,9 +162,16 @@ struct HisAnimation
     float angle = 0.0f;  // client kita di dalam air: sudut badan
     int jetpack = -1;    // client kita: jetpack_state dia
     bool left_open = false;  // client kita: pintu kereta yang baru dipegangnya terbuka di skrinnya
+    bool burns = false;      // client kita: badannya terbakar di skrinnya
+    bool goggles = false;    // client kita: kaca mata malam / haba di mukanya
+    bool attacks = false;    // tumbukan, tendangan atau tetakan
+    bool kicks = false;      // serangan sambil berlari
 };
 HisAnimation his_animation(const OnFoot &d);
+// client kita dan SA-MP PC menyebut animasi separa (jatuh, mendarat, terkena); client telefon lama menyebut animasi utamanya sahaja
+bool remote_names_partial(uint16_t id, const HisAnimation &his);
 CAnimBlendAssociation *telling_animation(CPed *ped);  // pemain sendiri: animasi separa yang patut disebut, NULL = sebut yang utama
+void steering_arms(CPed *ped, const CVehicle *v);  // setiap frame seseorang memandu, di setiap telefon
 float extra_byte(CPed *ped);  // pemain sendiri: bait delta, lihat body_animation_gta.cpp
 // remote_door_gta.cpp: pintu kereta yang ditinggalkan terbuka. Pemain sendiri: watch setiap frame, left_open = patut diberitahu.
 // Pemain lain: watch setiap frame (d = 207 terakhirnya, NULL = lama atau dia duduk); cut = task naik / turun ped ni dihentikan dan

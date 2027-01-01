@@ -5,8 +5,10 @@
 // nampak dia terapung atau berdiri. Sekarang animasi separa yang menggerakkan seluruh badan disebut selagi ia main, kalau tidak
 // animasi utamanya (jalan, lari, kuda-kuda ...).
 // Bait delta pada nama asli tak dibaca sesiapa (PC menulis kelajuan campurannya: 2, 4, 8, 100, 232; client mobile lama: 4). Kita letak di
-// situ apa yang paket tu tak ada tempat lain untuknya: di dalam air sudut badan (112 + darjah, antara 32 dan 192), dengan jetpack
-// tolakannya (64 - 69), 71 = pintu kereta yang baru dipegangnya ditinggalkan terbuka, selain tu 70. Jadi penerima tahu nama tu dari client kita: animasi yang sedang main, bukan yang terakhir dimulakan.
+// situ apa yang paket tu tak ada tempat lain untuknya: di dalam air sudut badan (112 + darjah, antara 32 dan 192), selain tu
+// 128 + 1 pintu kereta yang baru dipegangnya ditinggalkan terbuka + 2 terbakar + 4 memakai kaca mata malam, dengan jetpack
+// 192 + tolakannya (0 - 5) + 8 terbakar + 16 kaca mata. Jadi penerima tahu nama tu dari client kita: animasi yang sedang main, bukan
+// yang terakhir dimulakan.
 #include "../core/anim_names.h"
 #include "../core/game.h"
 #include "../core/network.h"
@@ -18,6 +20,7 @@
 #include "Code/Animation/RpAnimBlend.h"
 #include "Code/Core/KeyGen.h"
 #include "Code/Peds/Ped.h"
+#include "Code/Vehicles/Vehicle.h"
 #include "Code/Peds/PedIntelligence.h"
 #include "Code/Task/TaskPlayer.h"
 
@@ -28,12 +31,53 @@
 namespace
 {
 constexpr float Degrees = 57.29578f, Level = 112.0f, Steepest = 80.0f;  // SWIM_MAX_DIVE_ANGLE_DEG
-constexpr int JetpackByte = 64, JetpackStates = 6, OursByte = JetpackByte + JetpackStates, OpenDoorByte = OursByte + 1;
+constexpr int OursByte = 128, OpenDoorBit = 1, BurnsBit = 2, GogglesBit = 4, OursBits = 7;
+constexpr int JetpackByte = 192, JetpackStates = 6, JetpackBurns = 8, JetpackGoggles = 16;
 constexpr uint8_t SpecialJetpack = 2;
 
 // animasi separa yang memegang seluruh badan, atau memberitahu keadaannya
+// Tumbukan, tendangan, tetakan, tahan: bukan kuda-kudanya (itu animasi utama) dan bukan rasa terkena
+enum class Blow
+{
+    None,
+    Attack,
+    Running  // sambil berlari: dia terus bergerak
+};
+
+Blow blow(int group, int id)
+{
+    if (group < ANIM_MELEE_UNARMED_1 || group > ANIM_MELEE_CHAINSAW)
+        return Blow::None;
+    return (id >= ANIM_MELEE_ATTACK_1 && id <= ANIM_MELEE_GROUND) || id == ANIM_MELEE_BLOCK ? Blow::Attack : id == ANIM_MELEE_RUNNING ? Blow::Running : Blow::None;
+}
+
+Blow blow_key(uint32 key)
+{
+    constexpr int Most = 120;
+    static uint32 keys[Most];
+    static Blow blows[Most];
+    static int count = 0;
+    if (!count)
+        for (int group = ANIM_MELEE_UNARMED_1; group <= ANIM_MELEE_CHAINSAW; ++group)
+        {
+            const CAnimManager::AnimAssocDefinition &a = CAnimManager::ms_aAnimAssocDefinitions[group];
+            for (int i = 0; i < a.numReqAnims && count < Most; ++i)
+                if (blow(group, a.aAnimDesc[i].id) != Blow::None)
+                {
+                    keys[count] = CKeyGen::GetUppercaseKey(a.aReqAnims[i]);
+                    blows[count++] = blow(group, a.aAnimDesc[i].id);
+                }
+        }
+    for (int i = 0; i < count; ++i)
+        if (keys[i] == key)
+            return blows[i];
+    return Blow::None;
+}
+
 bool tells(int group, int id)
 {
+    if (blow(group, id) != Blow::None)
+        return true;
     if (group == ANIM_SWIM_PED || (group >= ANIM_VEH_STD && group <= ANIM_VEH_NEVADA))  // pintu kereta: dibuka, masuk, ditutup
         return true;
     return group == ANIM_STD_PED &&
@@ -79,12 +123,26 @@ CAnimBlendAssociation *telling_animation(CPed *ped)
     return NULL;
 }
 
+// CVehicle::ProcessDrivingAnims menukar set animasi stereng pada 72 km/j dan melupakan set yang satu lagi: tangan pemandu kekal terpusing
+void steering_arms(CPed *ped, const CVehicle *v)
+{
+    static const AnimationId slow[] = {ANIM_STD_CAR_DRIVE_LEFT_SLOW, ANIM_STD_CAR_DRIVE_RIGHT_SLOW, ANIM_STD_CAR_DRIVE_LEFT_PRO_SLOW, ANIM_STD_CAR_DRIVE_RIGHT_PRO_SLOW};
+    static const AnimationId fast[] = {ANIM_STD_CAR_DRIVE_LEFT, ANIM_STD_CAR_DRIVE_RIGHT, ANIM_STD_CAR_DRIVE_LEFT_PRO, ANIM_STD_CAR_DRIVE_RIGHT_PRO};
+    for (AnimationId id : v->m_vecMoveSpeed.Magnitude() > 0.4f ? slow : fast)
+        if (CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation((RpClump *)ped->GetRwObject(), id))
+            if (a->GetBlendAmount() > 0.0f && a->GetBlendDelta() == 0.0f)
+                a->SetBlendDelta(-4.0f);
+}
+
 float extra_byte(CPed *ped)
 {
     if (const CTaskSimpleSwim *swim = ped->GetPedIntelligence()->GetTaskSwim())
         return Level + std::round(std::fmin(std::fmax(swim->m_fDiveAngle * Degrees, -Steepest), Steepest));
     const int jetpack = jetpack_state(ped);
-    return (float)(jetpack >= 0 ? JetpackByte + jetpack : own_door_left_open() ? OpenDoorByte : OursByte);
+    const bool burns = ped->m_pFire != NULL, goggles = ped->m_pGogglesClump != NULL;
+    if (jetpack >= 0)
+        return (float)(JetpackByte + jetpack + (burns ? JetpackBurns : 0) + (goggles ? JetpackGoggles : 0));
+    return (float)(OursByte + (own_door_left_open() ? OpenDoorBit : 0) + (burns ? BurnsBit : 0) + (goggles ? GogglesBit : 0));
 }
 
 HisAnimation his_animation(const OnFoot &d)
@@ -100,6 +158,9 @@ HisAnimation his_animation(const OnFoot &d)
     static const uint32 tread = CKeyGen::GetUppercaseKey("swim_tread");
     his.key = keys[id];
     his.partial = telling_id(his.key);
+    const Blow hits = his.partial < 0 ? blow_key(his.key) : Blow::None;
+    his.attacks = hits == Blow::Attack;
+    his.kicks = hits == Blow::Running;
     his.swims = his.key == tread || (his.partial >= ANIM_SWIM_BREAST && his.partial <= ANIM_SWIM_JUMP);
     his.extra = (uint8_t)((d.animation >> 16) & 0xFF);
     if (his.swims && his.extra >= Level - Steepest && his.extra <= Level + Steepest)
@@ -107,15 +168,19 @@ HisAnimation his_animation(const OnFoot &d)
         his.ours = true;
         his.angle = (his.extra - Level) / Degrees;
     }
-    else if (his.extra == OursByte || his.extra == OpenDoorByte)
+    else if ((his.extra & ~OursBits) == OursByte)
     {
         his.ours = true;
-        his.left_open = his.extra == OpenDoorByte;
+        his.left_open = his.extra & OpenDoorBit;
+        his.burns = his.extra & BurnsBit;
+        his.goggles = his.extra & GogglesBit;
     }
-    else if (d.special_action == SpecialJetpack && his.extra >= JetpackByte && his.extra < JetpackByte + JetpackStates)
+    else if (d.special_action == SpecialJetpack && his.extra >= JetpackByte && his.extra < JetpackByte + 2 * JetpackGoggles && (his.extra & 7) < JetpackStates)
     {
         his.ours = true;
-        his.jetpack = his.extra - JetpackByte;
+        his.jetpack = his.extra & 7;
+        his.burns = his.extra & JetpackBurns;
+        his.goggles = his.extra & JetpackGoggles;
     }
     return his;
 }

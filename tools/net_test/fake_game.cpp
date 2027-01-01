@@ -1321,6 +1321,11 @@ bool special_has(int32_t who, uint8_t action)
     }
 }
 
+bool special_waits(uint16_t)
+{
+    return false;
+}
+
 bool special_start(int32_t who, uint8_t action)
 {
     FakeSpecial &s = special_of(who);

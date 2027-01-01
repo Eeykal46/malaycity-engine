@@ -77,6 +77,7 @@ constexpr float WalkOffSpeed = 1.0f;       // m/s
 constexpr uint32 OutsideMs = 3000;         // dia berdiri di luar, animasi keluar di sini belum habis (biasa 2 s)
 constexpr float HeightSame = 0.35f, HeightMost = 1.0f;  // m: beza tinggi kaki yang biasa (cerun, tangga); SA-MP PC: lebih 1 m terus diletak
 constexpr uint32 HeightMs = 300;           // beza tu mesti kekal selama ni
+constexpr uint32 ChasesDoor = 15000;  // ms
 constexpr uint8_t SpecialDuck = 1, SpecialEnterVehicle = 3, SpecialExitVehicle = 4, SpecialCellphone = 11;  // SPECIAL_ACTION_*
 constexpr uint16_t KeyFire = 4, KeySprint = 8, KeyEnterExit = 16, KeyJump = 32, KeyAim = 128;
 constexpr int32 PedBlipSize = 3, MarkerSize = 2;  // PC: 0187 = 3 (dalam strim), 0168 = 2 (luar strim)
@@ -94,6 +95,7 @@ struct RemotePed
     uint32 sync_ms = 0;
     bool surfing = false;  // S8c: ped diletak atas kenderaan ikut offset sync, kolisi ped dimatikan
     bool jump_key = false;  // KEY_JUMP dalam sync frame lepas (lompat bila baru ditekan)
+    bool leaps = false;     // paketnya menyebut animasi melompat
     unsigned jumps = 0, air_frames = 0, water_frames = 0;
     bool rc_hidden = false;  // memandu kenderaan RC: tak dilukis
     bool ground = true;  // tanah di tempat dia sudah dimuat (disemak setiap GroundCheckMs)
@@ -104,6 +106,7 @@ struct RemotePed
     uint32 enter_ms = 0;  // task masuk kenderaan mula, 0 = tiada
     uint32 entering_ms = 0;  // kali terakhir 207 dia kata sedang masuk (aksi 3), 0 = belum pernah
     bool ghost = false;  // aksi 3 dia bukan animasi masuk: TogglePlayerGhostMode open.mp (server tulis 3 dalam setiap 207)
+    bool ghost_sure = false;  // sesaat penuh begitu tanpa RPC 26. Baru turun dan aksi 3 = mungkin hantu, mungkin terus naik semula
     uint32 action3_ms = 0;  // aksi 3 tanpa animasi masuk di sini sejak bila, 0 = tiada
     uint32 outside_ms = 0;  // 207 dia kata sudah di luar sedangkan ped kita masih keluar, 0 = tidak
     uint8 held_back = 0;  // berapa paket berturut dia "berlari" di tempat yang sama: ditahan dinding, kenderaan atau orang
@@ -114,6 +117,9 @@ struct RemotePed
     uint32 floor_ms = 0;     // kali terakhir lantainya dicari
     uint32 height_ok_ms = 0;
     uint32 settled_ms = 0;  // kali terakhir lantainya disemak semula semasa dia berdiri diam
+    uint16_t lost_door = 0xFFFF;  // kenderaan yang pintunya terlepas di sini (ia bergerak); di telefonnya dia masih mengejarnya
+    bool lost_passenger = false;
+    uint32 lost_ms = 0;
 };
 RemotePed Remotes[Slots];
 uint32 HandleChanges = 1;  // bertambah setiap kali handle mana-mana slot berubah (remote_id_of)
@@ -537,8 +543,12 @@ bool jump(uint16_t id, CPed *ped)
     RemotePed &r = Remotes[id];
     CPedIntelligence *in = ped->GetPedIntelligence();
     const bool key = (r.sync.keys & KeyJump) != 0;
-    const bool pressed = key && !r.jump_key;
+    // di telefon, orang yang membidik bebas boleh melompat juga: paketnya menyebut lompatan tu
+    const mcsamp::game::HisAnimation his = mcsamp::game::his_animation(r.sync);
+    const bool leaps = his.ours && his.partial >= ANIM_STD_JUMP_LAUNCH && his.partial <= ANIM_STD_JUMP_GLIDE;
+    const bool pressed = (key && !r.jump_key) || (leaps && !r.leaps);
     r.jump_key = key;
+    r.leaps = leaps;
     if (in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_JUMP))
     {
         mcsamp::game::remote_landing(ped, r.sync.keys);
@@ -549,7 +559,7 @@ bool jump(uint16_t id, CPed *ped)
     // CTaskSimplePlayerOnFoot::PlayerControlZelda: tiada lompat masa bidik (bidik + lompat = tangkis tumbukan) atau
     // pegang senjata berat (minigun, pelancar roket, flamethrower)
     const CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, WEAPONSKILL_STD);
-    if ((r.sync.keys & KeyAim) || (wi && (wi->m_nFlags & WEAPONINFO_HEAVY)))
+    if (((r.sync.keys & KeyAim) && !leaps) || (wi && (wi->m_nFlags & WEAPONINFO_HEAVY)))
         return false;
     CTaskComplexJump *task = new CTaskComplexJump(0);
     task->SetUsePlayerLaunchForce(true);
@@ -586,7 +596,9 @@ bool gave_up_entering(RemotePed &r, const CPed *ped, uint32 now)
 // tutup pintu), server pindahkan dia, atau ped kita tersekat (terbaring di bawah kenderaan tu, GTA tak bangunkan dia)
 bool out_already(uint16_t id, RemotePed &r, const CPed *ped, uint32 now)
 {
-    if (!r.has_sync || r.seated || now - r.sync_ms >= SilentMs || r.sync.special_action == SpecialExitVehicle ||
+    const bool lies = r.has_sync && mcsamp::game::remote_names_partial(id, mcsamp::game::his_animation(r.sync)) && mcsamp::game::remote_lies_outside(r.sync) &&
+                      (CVector(r.sync.x, r.sync.y, r.sync.z) - ped->GetPosition()).Magnitude2D() < TeleportDistance;
+    if (!r.has_sync || r.seated || lies || now - r.sync_ms >= SilentMs || r.sync.special_action == SpecialExitVehicle ||
         (r.sync.special_action == SpecialEnterVehicle && !r.ghost))
     {
         r.outside_ms = 0;
@@ -610,8 +622,10 @@ void leave_vehicle_now(uint16_t id, CPed *ped, const char *why)
 }
 
 // Berjalan ke pintu, atau keluar dari kenderaan yang bergerak (lompat, server keluarkan dia): animasi dari task GTA, tempatnya
-// mengikut dia. Kalau dibiar, ped kita sampai 5 m di hadapan atau di belakang dia sampai dia duduk / bangun
-void follow_beside(const RemotePed &r, CPed *ped, uint32 now)
+// mengikut dia. Kalau dibiar, ped kita sampai 5 m di hadapan atau di belakang dia sampai dia duduk / bangun.
+// close: tepat di tempatnya. Dekat dengan pintu, 0.3 m ke hadapan sudah cukup untuk ped ni mula membuka pintu, sedangkan dia mungkin masih
+// dihalang orang
+void follow_beside(const RemotePed &r, CPed *ped, uint32 now, bool close = false)
 {
     if (r.seated || now - r.sync_ms > SilentMs)
         return;
@@ -621,9 +635,9 @@ void follow_beside(const RemotePed &r, CPed *ped, uint32 now)
     const float dist = std::sqrt(dx * dx + dy * dy);
     if (dist > TeleportDistance)
         place_at(ped, CVector(r.sync.x, r.sync.y, r.sync.z), heading_of(r.sync));
-    if (dist < 0.3f || dist > TeleportDistance)
+    if (dist < (close ? 0.02f : 0.3f) || dist > TeleportDistance)
         return;
-    const float part = 1.0f - std::pow(0.9f, CTimer::GetTimeStep());
+    const float part = 1.0f - std::pow(close ? 0.7f : 0.9f, CTimer::GetTimeStep());
     ped->SetPosition(CVector(pos.x + dx * part, pos.y + dy * part, pos.z));
 }
 
@@ -696,7 +710,7 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
     {
         ped->Teleport(target, false);  // ped skrip: task (termasuk animasi S5) tak dibuang oleh Teleport
         r.look_down = true;
-        mcsamp::game::weapon_remote_moved(ped);
+        mcsamp::game::weapon_end_fight(ped);
         // SetPlayerPos di telefonnya membuang task telefon juga (kalau dia masih bercakap, ia dimulakan semula)
         if (CTask *phone = d.special_action == SpecialCellphone ? NULL : in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE))
             if (phone->MakeAbortable(ped, CTask::ABORT_PRIORITY_IMMEDIATE, NULL))
@@ -711,13 +725,12 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
     }
     pull_to(ped, target, dist);
     // S5 ApplyAnimation pada pemain ni: animasi dibiar habis / ClearAnimations; tiada task jalan yang menggantinya.
-    // S5b angkat tangan / telefon sama (pemain lain R5 pun berdiri: task utama ganti kawalan)
-    if (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM) ||
-        in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_HANDS_UP))
+    if (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM))
         return;
-    if (in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE))
+    if (in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE) || in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_HANDS_UP))
     {
-        // Pemain GTA boleh berjalan sambil bertelefon dan menyimpan telefonnya (animasi separuh badan sahaja)
+        // Pemain GTA boleh berjalan sambil bertelefon dan menyimpan telefonnya (animasi separuh badan sahaja). Yang diangkat tangannya semasa
+        // berjalan pun terus bergerak
         mcsamp::game::remote_legs(id, ped, d, synced_speed(d));
         ped->m_fDesiredHeading = heading;
         return;
@@ -740,7 +753,11 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
     const CVector goal(target.x + d.vx * ahead, target.y + d.vy * ahead, target.z);
     // S5c bidik: gerak strafe ikut task senjata
     if (mcsamp::game::weapon_remote_strafe(id, ped, goal, heading))
+    {
+        if (ped->m_nPedFlags.bIsDucking)
+            mcsamp::game::remote_crouch(id, ped, d);  // membidik sambil mencangkung: berguling ke sisi, merangkak ke depan dan ke belakang
         return;
+    }
     ped->m_fDesiredHeading = heading;
     if (ped->m_nPedFlags.bIsDucking)
     {
@@ -751,7 +768,10 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
     // Turutan CTaskSimplePlayerOnFoot::ProcessPed: kuda-kuda tumbuk dan senjata dua tangan menggerakkan kakinya sendiri
     using mcsamp::game::Doing;
     CTaskSimpleUseGun *gun = in->GetTaskUseGun();
-    const Doing doing = in->GetTaskFighting() ? mcsamp::game::remote_doing(d, ped) : Doing::Steps;
+    // Kuda-kuda yang baru bermula tak disentuh kakinya: kaki yang berdiri semula memadam kuda-kuda tu, dan GTA hanya menyambungnya selepas
+    // semua tumbukannya habis
+    const bool stands = !d.lr && !d.ud;
+    const Doing doing = !in->GetTaskFighting() ? Doing::Steps : stands && mcsamp::game::weapon_fight_new(id) ? Doing::Fights : mcsamp::game::remote_doing(d, ped);
     if ((doing != Doing::Steps && (doing != Doing::Unknown || !moving)) ||
         (gun && gun->GetWeaponInfo() && !gun->GetWeaponInfo()->IsWeaponFlagSet(WEAPONINFO_AIMWITHARM)))
     {
@@ -1258,6 +1278,10 @@ void remote_process()
     blip_sizes_after_map();
     head_look_local(now);
     own_door_watch(now);
+    body_leftovers(LocalPed, FindPlayerPed(-1));
+    if (CPed *me = FindPlayerPed(-1))
+        if (me->m_nPedFlags.bInVehicle && me->m_pMyVehicle && me->m_pMyVehicle->pDriver == me && me->GetRwObject())
+            steering_arms(me, me->m_pMyVehicle);
     landing_done(FindPlayerPed(-1));
     touch_vehicles_again(FindPlayerPed(-1));
     seen_on_foot(FindPlayerPed(-1));
@@ -1279,6 +1303,7 @@ void remote_process()
         const CVector feet(r.sync.x, r.sync.y, r.sync.z - 1.0f);
         touch_vehicles_again(ped, r.has_sync && std::fabs(r.sync.vz) < 0.01f ? &feet : NULL);
         seen_on_foot(ped);
+        mcsamp::game::body_leftovers(i, ped);
         if (r.dead)  // S9a: mayat: tiada gerak / task sampai strim semula (remote_create)
             continue;
         if (rc_driver(ped) != r.rc_hidden)
@@ -1311,17 +1336,25 @@ void remote_process()
         const bool entering = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER) ||
                               in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER);
         if (r.sync.special_action != SpecialEnterVehicle)
-            r.ghost = false;
-        if (r.sync.special_action != SpecialEnterVehicle || entering || r.seated)
+            r.ghost = r.ghost_sure = false;
+        // 207 yang lama (dia memandu selepas itu) masih menyebut aksi 3 dari kali terakhir dia naik: bukan hantu
+        if (r.sync.special_action != SpecialEnterVehicle || entering || leaving || r.seated || now - r.sync_ms > SilentMs)
             r.action3_ms = 0;
         else if (!r.action3_ms)
             r.action3_ms = now ? now : 1;
         else if (now - r.action3_ms > EnterStartMs)
-            r.ghost = true;
+            r.ghost = r.ghost_sure = true;
+        if (entering && !r.enter_ms && !r.ghost_sure)
+            r.ghost = false;
         if (!r.seated && r.sync.special_action == SpecialEnterVehicle)
             Ghosts.push_back({ped, CVector(r.sync.x, r.sync.y, r.sync.z - 1.0f)});
         if (entering)
         {
+            if (r.surfing)  // dia naik dari bumbungnya: tanpa kolisi dia berjalan di tempat, di atas kereta
+            {
+                ped->SetUsesCollision(true);
+                r.surfing = false;
+            }
             const bool quits = gave_up_entering(r, ped, now), says_entering = r.sync.special_action == SpecialEnterVehicle && !r.ghost;
             const bool walks = in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GO_TO_POINT) != NULL;
             // Kereta yang cuba dirampasnya terus berjalan: di telefon dia, dia melekat di pintunya, dan di sini juga. Tempat yang dia sebut
@@ -1337,27 +1370,62 @@ void remote_process()
                 {
                     // dia sudah di pintu, ped kita baru sampai: badannya tak boleh menolak kereta tu (GTA sendiri abaikan
                     // perlanggaran masa membuka pintu)
-                    ped->m_pNOCollisionVehicle = mcsamp::game::vehicle_of(s.enter_vehicle);
-                    follow_beside(r, ped, now);
+                    CVehicle *v = mcsamp::game::vehicle_of(s.enter_vehicle);
+                    ped->m_pNOCollisionVehicle = v;
+                    // GTA memindahkannya ke tepi pelana sebaik sahaja dia sampai (hampir semeter dari tempat dia berhenti berjalan): ditarik
+                    // ke situ, ped ni tak pernah sampai ke tempat berhentinya sendiri. Jauh lagi = app kita baru dibuka semula
+                    const bool behind = (CVector(r.sync.x, r.sync.y, r.sync.z) - ped->GetPosition()).Magnitude2D() > 2.0f;
+                    const bool names = mcsamp::game::remote_names_partial((uint16_t)i, mcsamp::game::his_animation(r.sync));
+                    if (!v || behind || !mcsamp::game::remote_at_door(r.sync, v))
+                        follow_beside(r, ped, now, names && mcsamp::game::remote_near_door(ped, 1.5f));
+                    if (names && now - r.sync_ms < SilentMs)
+                        mcsamp::game::remote_waits_at_door(ped, r.sync);
                 }
+                head_look_remote((uint16_t)i, ped, now);
                 continue;
             }
+            mcsamp::game::RemoteSeat s;
+            if (lost && !fell && mcsamp::game::remote_seat((uint16_t)i, s))
+            {
+                r.lost_door = s.enter_vehicle;
+                r.lost_passenger = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER) != NULL;
+                r.lost_ms = now;
+            }
             leave_vehicle_now((uint16_t)i, ped, lost ? "lost the door of a moving vehicle, enter animation stopped" : "gave up getting in, enter animation stopped");
+        }
+        else if (r.lost_door != 0xFFFF)
+        {
+            // dia sudah sampai ke pintunya di telefonnya sendiri
+            CVehicle *v = mcsamp::game::vehicle_of(r.lost_door);
+            const uint16_t door = r.lost_door;
+            if (!v || r.seated || r.sync.special_action != SpecialEnterVehicle || now - r.lost_ms > ChasesDoor)
+                r.lost_door = 0xFFFF;
+            else if (mcsamp::game::remote_at_door(r.sync, v) && now - r.sync_ms < SilentMs)
+            {
+                r.lost_door = 0xFFFF;
+                if (mcsamp::game::remote_enter_vehicle((uint16_t)i, door, r.lost_passenger))
+                    continue;
+            }
         }
         r.enter_ms = 0;
         if (in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR))
         {
             follow_beside(r, ped, now);
+            head_look_remote((uint16_t)i, ped, now);
             continue;
         }
         if (r.seated)
         {
+            head_look_remote((uint16_t)i, ped, now);
             stop_going(ped);  // baru keluar (atau kenderaan dia tiada di sini): berdiri sampai 207 pertama dia
             continue;
         }
         remote_hit_animation((uint16_t)i, ped, r.sync);
+        if (now - r.sync_ms < SilentMs)
+            remote_hurt((uint16_t)i, ped, r.sync, now);
         move_remote((uint16_t)i, ped, now);
         weapon_remote_apply((uint16_t)i, ped, now);  // S5c: bidik selepas gerak (arah bidik menang)
+        remote_goggles((uint16_t)i, ped, r.sync);
         head_look_remote((uint16_t)i, ped, now);
     }
 }
@@ -1495,7 +1563,7 @@ extern "C" int mc_samp_hit_anim_wait(const void *ped, int weapon)
 // lain ialah CPlayerPed, jadi GTA memang tak beri event tu kepada mereka.
 // Pemain sendiri: ped pemain lain di sini berlari dengan task "pergi ke", dan GTA membuat sesiapa yang dilanggar orang berlari
 // terhoyong-hayang; angkat tangan, telefon dan animasi server terputus. SA-MP PC: ped pemain lain tiada task tu, jadi tiada kesan.
-extern "C" int mc_samp_block_event(const void *ped, int type)
+extern "C" int mc_samp_block_event(const void *ped, int type, const void *event)
 {
     if (!ped || !mc_samp_active())
         return 0;
@@ -1511,7 +1579,11 @@ extern "C" int mc_samp_block_event(const void *ped, int type)
     case CEventTypes::EVENT_IN_WATER:
         return 0;
     case CEventTypes::EVENT_DAMAGE:
-        return ((const CPed *)ped)->m_nPedFlags.bInVehicle ? 1 : 0;
+    {
+        const eWeaponType by = ((const CEventDamage *)event)->GetWeaponUsed();
+        const bool gas = by == WEAPONTYPE_TEARGAS || by == WEAPONTYPE_SPRAYCAN || by == WEAPONTYPE_EXTINGUISHER;
+        return ((const CPed *)ped)->m_nPedFlags.bInVehicle || (gas && mcsamp::game::remote_tells_cough((const CPed *)ped)) ? 1 : 0;
+    }
     default:
         return 1;
     }

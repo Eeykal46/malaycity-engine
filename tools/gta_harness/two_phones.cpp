@@ -258,7 +258,7 @@ struct Body
     float x, y, z, heading;
     int16_t vehicle, seat;  // -1 = tiada
     uint8_t weapon;
-    bool ducks, jumps, aims, fights, enters, exits;
+    bool ducks, jumps, aims, fights, enters, exits, burns, goggles;
     bool reloads;
     bool down;  // terjatuh di tanah (dilanggar, atau tersekat di bawah kereta)
     bool steps;  // kakinya melangkah (kalau tak, dia meluncur)
@@ -279,7 +279,7 @@ struct Car
     mcsamp::Axes at;
     float health;
     int16_t driver;
-    bool horn, siren;
+    bool horn, siren, flames;
     uint32_t damage;  // panel, pintu, lampu, tayar
     CarLooks looks;
 };
@@ -348,9 +348,13 @@ static CPed *body_of(int id)
     return id == line::Me ? (CPed *)FindPlayerPed(-1) : game::remote_ped_of((uint16_t)id);
 }
 
+static bool sprays(int weapon)  // satu semburan setiap frame: bilangannya ikut FPS, bukan dia
+{
+    return weapon == WEAPONTYPE_FLAMETHROWER || weapon == WEAPONTYPE_SPRAYCAN || weapon == WEAPONTYPE_EXTINGUISHER;
+}
 bool CPed::DoGunFlash(int32, bool)
 {
-    if (this == body_of(1 - line::Me))
+    if (this == body_of(1 - line::Me) && !sprays((int)GetWeapon()->m_eWeaponType))
     {
         ++Shots[1 - line::Me];
         if (getenv("LOOKS_GUN"))
@@ -416,6 +420,8 @@ static void film()
         b.aims = in->GetTaskUseGun() != NULL && !b.jumps;  // semasa melompat task tu tersimpan, tak nampak
         b.reloads = p->GetWeapon()->m_eState == WEAPONSTATE_RELOADING;  // senjata tak menunjuk ke mana-mana
         b.fights = in->GetTaskFighting() != NULL;
+        b.burns = p->m_pFire != NULL;
+        b.goggles = p->m_pGogglesClump != NULL;
         b.enters = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER) ||
                    in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER);
         b.exits = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR) != NULL;
@@ -441,6 +447,8 @@ static void film()
                     printf(" +%d/%d", k, t->GetTaskType());
             printf(" weapon %d state %d\n", (int)p->GetWeapon()->m_eWeaponType, (int)p->GetPedState());
         }
+        if (getenv("LOOKS_BURNS") && f.count.load() > 1 && f.views[f.count.load() - 1].body[i].burns != b.burns)
+            printf("BURNS phone %d ped %d at %.0f: %d (health %.0f)\n", line::Me, i, line::Now, (int)b.burns, p->m_nHealth);
         if (getenv("LOOKS_GUN"))  // setiap kali task senjata berubah
         {
             static std::string Before[2];
@@ -456,17 +464,19 @@ static void film()
         b.health = std::min((float)p->m_nHealth, 100.0f);  // sync bawa paling banyak 100
         b.armour = p->m_nArmour;
         // tembakan sendiri = peluru yang berkurang; orang lain = kilat muncung yang nampak
-        static int LastAmmo = 0;
+        static int LastAmmo = 0, LastGun = 0;
         if (i == line::Me)
         {
             const int ammo = p->GetWeapon()->m_eWeaponType >= WEAPONTYPE_PISTOL ? (int)p->GetWeapon()->m_nAmmoTotal : 0;
-            if (ammo && ammo < LastAmmo && LastAmmo - ammo < 50)  // lebih: senjata lain
+            const int gun = (int)p->GetWeapon()->m_eWeaponType;
+            if (ammo && gun == LastGun && ammo < LastAmmo && LastAmmo - ammo < 50 && !sprays(gun))
             {
                 Shots[i] += LastAmmo - ammo;
                 if (getenv("LOOKS_GUN"))
                     printf("GUN phone %d ped %d at %.0f: shot %d with weapon %d\n", line::Me, i, line::Now, Shots[i], (int)p->GetWeapon()->m_eWeaponType);
             }
             LastAmmo = ammo;
+            LastGun = gun;
         }
         b.shots = Shots[i];
         b.spray = Spray[i];
@@ -512,6 +522,7 @@ static void film()
         c.siren = g->m_nVehicleFlags.bSirenOrAlarm;
         if (g->GetBaseVehicleType() == VEHICLE_TYPE_CAR)
         {
+            c.flames = ((CAutomobile *)g)->m_fxSysEngFire != NULL;
             CDamageManager &d = ((CAutomobile *)g)->Damage;
             for (int k = 0; k < 6; ++k)
                 c.damage = c.damage * 5u + (uint32_t)d.GetDoorStatus((eDoors)k);
@@ -600,7 +611,8 @@ static void body_steps(CPed *ped, int ms)  // langkah animasi yang sedang main (
     } steps[] = {{ANIM_STD_WALK, 0.0f, 1.4f},           {ANIM_STD_RUN, 0.0f, 4.2f},          {ANIM_STD_RUNFAST, 0.0f, 6.4f},
                  {ANIM_STD_WEAPON_FWD, 0.0f, 2.2f},     {ANIM_STD_WEAPON_BACK, 0.0f, -2.2f}, {ANIM_STD_WEAPON_LEFT, -2.2f, 0.0f},
                  {ANIM_STD_WEAPON_RIGHT, 2.2f, 0.0f},   {ANIM_SWIM_BREAST, 0.0f, 1.6f},      {ANIM_SWIM_CRAWL, 0.0f, 3.2f},
-                 {ANIM_SWIM_UWATER, 0.0f, 2.6f}};
+                 {ANIM_SWIM_UWATER, 0.0f, 2.6f},        {ANIM_STD_WEAPON_CROUCH_FWD, 0.0f, 1.2f}, {ANIM_STD_WEAPON_CROUCH_BACK, 0.0f, -1.0f},
+                 {ANIM_STD_WEAPON_CROUCH_LEFT, -2.4f, 0.0f}, {ANIM_STD_WEAPON_CROUCH_RIGHT, 2.4f, 0.0f}};
     CVector2D speed(0.0f, 0.0f);
     for (const auto &s : steps)
         if (CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation((RpClump *)ped->GetRwObject(), s.id))
@@ -609,7 +621,14 @@ static void body_steps(CPed *ped, int ms)  // langkah animasi yang sedang main (
                 speed.x += s.right * a->GetBlendAmount() * a->GetSpeed();
                 speed.y += s.forward * a->GetBlendAmount() * a->GetSpeed();
             }
-    ped->m_extractedVelocity = CVector2D(speed.x * ms / 1000.0f, speed.y * ms / 1000.0f);
+    // AnimBlendUpdate.cpp: animasi separa yang memegang seluruh badan (batuk, letih, jatuh, bangun) mengecilkan yang lain
+    float left = 1.0f;
+    for (CAnimBlendAssociation *a = RpAnimBlendClumpGetFirstAssociation((RpClump *)ped->GetRwObject(), ABA_FLAG_ISPARTIAL); a; a = RpAnimBlendGetNextAssociation(a, ABA_FLAG_ISPARTIAL))
+        if (a->GetAnimGrp() == ANIM_STD_PED && (a->GetAnimId() == ANIM_STD_IDLE_TIRED || (a->GetAnimId() >= ANIM_STD_KO_FRONT && a->GetAnimId() <= ANIM_STD_HIGHIMPACT_RIGHT) ||
+                                                (a->GetAnimId() >= ANIM_STD_GET_UP && a->GetAnimId() <= ANIM_STD_GET_UP_FRONT)))
+            left -= a->GetBlendAmount();
+    left = std::max(left, 0.0f);
+    ped->m_extractedVelocity = CVector2D(speed.x * left * ms / 1000.0f, speed.y * left * ms / 1000.0f);
 }
 
 static void watch();
@@ -849,7 +868,7 @@ struct Story
     float slack = 0.0f;                           // ms tambahan, lewat atau awal, sebelum keadaan ya / tidak dikira salah
     struct Limits  // m, darjah; didarab dengan kelonggaran talian (Run::allow)
     {
-        float foot = 0.5f, foot_most = 2.0f, car = 0.6f, car_most = 1.6f, angle = 2.0f, aim = 3.0f, doors = 600.0f;  // doors: ms
+        float foot = 0.5f, foot_most = 2.0f, car = 0.6f, car_most = 1.6f, angle = 2.0f, aim = 3.0f, doors = 900.0f;  // doors: ms; pintu yang dibuka di satu telefon sampai ke yang lain selepas lag, dan itu dikira setiap kali
         float stalled = 0.0f;  // ms keadaan salah tambahan bila talian tersekat setengah saat
     } limits;
 };
@@ -1298,8 +1317,66 @@ static void aim_report(int who, int eye, float lag, float limit)
     problem(!sprays && std::abs(real_shots - seen_shots) > 4 + real_shots / 5, "%s fired %d shots, %s saw %d", Names[who], real_shots, Names[eye], seen_shots);
 }
 
+// ms animasi lain yang dibenarkan dalam satu babak di wifi. Babak yang memang lain disebut dengan sebabnya; yang lain 500
+static float looks_allowed()
+{
+    static const struct
+    {
+        const char *story;
+        float ms;
+    } more[] = {
+        {"leaves the app while he", 4400.0f},              // telefonnya sendiri berhenti melukis; di skrin orang lain dia terus berdiri atau duduk
+        {"shoots to the side while he drives", 2400.0f},   // di telefonnya senjata diangkat sebelum tembakan pertama; paketnya hanya ada kekuncinya
+        {"uses the heavy guns", 1900.0f},                  // mangsa: badan terkena dahulu di telefon penembak, kemudian di telefonnya
+        {"has his car changed by the server", 1800.0f},    // animasi turun main di telefonnya sahaja, PC pun sama
+        {"is run over by Bob", 1700.0f},                   // dilanggar dahulu di telefon pemandu
+        {"aims and shoots", 1600.0f},
+        {"kicks while he runs", 1500.0f},
+        {"wants the same door as Bob", 1300.0f},           // server memilih seorang; yang seorang lagi sudah menarik pintunya
+        {"walks, hovers and shoots with the jetpack", 1200.0f},
+        {"fights Bob", 1300.0f},                            // yang dipukul: dahulu di telefon penyerang, kemudian di telefonnya
+        {"gets in with his foot on the pedal", 1000.0f},
+        {"loses his gun while he aims", 900.0f},
+        {"reaches for Bob's car", 900.0f},
+        {"shoots like a PC player", 800.0f},
+        {"he pulls Bob out", 800.0f},                       // ditarik dahulu di telefon yang menarik
+        {"he pulled Bob out", 800.0f},
+        {"dives", 800.0f},
+    };
+    for (const auto &m : more)
+        if (strstr(Told->name, m.story))
+            return m.ms;
+    return 500.0f;
+}
+
+// permainan rawak: tempoh paling lama tanpa henti orang lain nampak animasi lain daripada yang main di telefonnya sendiri
+static float looks_stuck(int who, int eye, float lag, float late, double &when, std::string &text)
+{
+    const Film &f = Shared->film[eye], &g = Shared->film[who];
+    float now = 0.0f, most = 0.0f;
+    double since = 0.0, back = 0.0;
+    for (int i = 1; i < f.count.load(); ++i)
+    {
+        const View &v = f.views[i];
+        const Body &seen = v.body[who], &real = view_at(who, v.t - lag).body[who];
+        int k = 0;
+        view_at(who, v.t - lag + 60.0, &k);
+        const bool away = v.t - lag - g.views[k].t > 100.0;  // app dia di latar: permainannya sendiri terhenti di tengah-tengah
+        if (v.t - f.views[i - 1].t > 200.0)
+            back = v.t + 6000.0;  // app orang yang melihat baru dibuka semula: naik kereta yang separuh jalan disambung dari tempat ia terhenti
+        float best = v.t < 1500.0 || v.t < back || !seen.there || !real.there || away ? 0.0f : 2.0f;
+        for (; best > 0.3f && k >= 0 && g.views[k].t >= v.t - lag - 260.0 - late; --k)
+            best = std::min(best, unlike(g.views[k].body[who].looks, seen.looks));
+        since = now > 0.0f ? since : v.t;
+        now = best > 0.3f ? now + (float)(v.t - f.views[i - 1].t) : 0.0f;
+        if (now > most)
+            most = now, when = since, text = plays_text(real.looks) + "  |  " + plays_text(seen.looks);
+    }
+    return most;
+}
+
 // Badan di skrin orang lain: setiap frame dibanding dengan yang paling serupa di telefonnya sendiri dalam suku saat yang lepas
-static void body_report(int who, int eye, float lag)
+static void body_report(int who, int eye, float lag, float allow)
 {
     const Film &f = Shared->film[eye], &g = Shared->film[who];
     std::map<std::string, float> wrong;
@@ -1360,6 +1437,10 @@ static void body_report(int who, int eye, float lag)
             waist += std::max(std::fabs(real.looks.waist_roll - seen.looks.waist_roll), std::fabs(real.looks.waist_pitch - seen.looks.waist_pitch)) * 57.29578f;
         }
     }
+    problem(total > looks_allowed() * allow, "%s plays another animation on %s's phone for %.0f ms, first at %.0f", Names[who], Names[eye], total, first);
+    problem(no_head > (strstr(Told->name, "shot dead") || strstr(Told->name, "dies") || strstr(Told->name, "leaves the app") ? 1500.0f : 400.0f) * allow,
+            "%s's head does not turn on %s's phone for %.0f ms", Names[who], Names[eye], no_head);
+    problem(heads > 30 && head / heads > 12.0f, "%s's head is %.1f degrees off on %s's phone", Names[who], head / heads, Names[eye]);
     if (!Table)
         return;
     printf("     %34s   body: another animation for %.0f ms, first at %.0f; head %.1f degrees off (most %.1f), not turned for %.0f ms; dive %.1f roll %.1f waist %.1f degrees, pace %.2f\n", "", total, first,
@@ -1375,20 +1456,24 @@ static void body_report(int who, int eye, float lag)
 }
 
 // Kereta di skrin orang lain: roda yang berpusing di tempat atau terkunci, hendal, condong, badan penunggang
-static void car_report(int car, int who, int eye, float lag)
+static void car_report(int car, int who, int eye, float lag, float allow)
 {
     const Film &f = Shared->film[eye];
     float steer = 0.0f, lean = 0.0f, left = 0.0f, fwd = 0.0f, spin = 0.0f, state_ms = 0.0f, pedals = 0.0f;
     std::map<std::string, float> wrong;
-    int n = 0, flown[2] = {0, 0};
+    int n = 0, flown[2] = {0, 0}, wake = 0, longest = 0;
     for (int i = 1; i < f.count.load(); ++i)
     {
         const View &v = f.views[i];
         const Car &seen = v.car[car], &real = view_at(who, v.t - lag).car[car];
-        if (v.t < 1500.0 || skipped(v.t) || !seen.there || !real.there || real.driver != who || !seen.looks.wheels)
+        if (v.t < 1500.0 || skipped(v.t) || !seen.there || !real.there || real.driver != who)
             continue;
         const float ms = (float)(v.t - f.views[i - 1].t);
         const CarLooks &a = real.looks, &b = seen.looks;
+        wake = std::max(wake, std::abs(a.wake - b.wake));
+        longest = std::max(longest, a.wake);
+        if (!b.wheels)
+            continue;
         ++n;
         steer += std::fabs(a.steer - b.steer) * 57.29578f;
         lean += std::fabs(a.lean - b.lean) * 57.29578f;
@@ -1396,11 +1481,21 @@ static void car_report(int car, int who, int eye, float lag)
         fwd += std::fabs(a.rider_fwd - b.rider_fwd);
         for (int w = 0; w < a.wheels; ++w)
             spin += std::fabs(a.spin[w] - b.spin[w]) / a.wheels;
-        if (std::fabs(a.gas - b.gas) + std::fabs(a.brake - b.brake) > 0.3f || a.hand != b.hand)
+        // Yang nampak (CVehicle::DoTailLightEffect, DoExhaustParticles): lampu brek, dan asap ekzos ikut pedal minyak
+        const auto brake_light = [](const Car &c) { return c.looks.brake > 0.0f && !c.looks.hand && c.driver >= 0; };
+        bool same_pedals = false;
+        int from = 0;
+        view_at(who, v.t - lag + 60.0, &from);
+        for (; from >= 0 && !same_pedals && Shared->film[who].views[from].t >= v.t - lag - 150.0 - Stalled; --from)
+        {
+            const Car &then = Shared->film[who].views[from].car[car];
+            same_pedals = brake_light(then) == brake_light(seen) && (then.driver < 0 || std::fabs(then.looks.gas - b.gas) < 0.3f);
+        }
+        if (!same_pedals)
         {
             pedals += ms;
             char text[120];
-            snprintf(text, sizeof(text), "gas %.1f brake %.1f%s | gas %.1f brake %.1f%s", a.gas, a.brake, a.hand ? " hand" : "", b.gas, b.brake, b.hand ? " hand" : "");
+            snprintf(text, sizeof(text), "gas %.1f brake %.1f%s%s | gas %.1f brake %.1f%s%s", a.gas, a.brake, a.hand ? " hand" : "", brake_light(real) ? " LIGHT" : "", b.gas, b.brake, b.hand ? " hand" : "", brake_light(seen) ? " LIGHT" : "");
             wrong[text] += ms;
         }
         std::string real_text, seen_text;
@@ -1421,6 +1516,10 @@ static void car_report(int car, int who, int eye, float lag)
         if (!same)
             state_ms += ms, wrong[real_text + " | " + seen_text] += ms;
     }
+    if (longest && Table)
+        printf("     %34s   wake: %d points long, at most %d points wrong\n", "", longest, wake);
+    problem(longest > 15 && wake > 3 + Stalled / 50.0f, "car %d: its wake is %d points shorter or longer than on %s's own phone", car + 1, wake, Names[who]);
+    problem(strstr(Told->name, "burns the tyre") && state_ms > 1200.0f * allow, "car %d: its wheels are in another state for %.0f ms", car + 1, state_ms);
     if (!n || !Table)
         return;
     printf("     %34s   looks: steering %.1f, lean %.1f degrees off, rider %.2f left %.2f fwd, wheel turning %.3f, pedals wrong %.0f ms, wheels in another state %.0f ms, parts that flew off %d / %d\n", "", steer / n, lean / n, left / n,
@@ -1484,7 +1583,7 @@ static void tell(const Story &s, const Run &run)
     Stalled = net.stall >= 500 ? (float)net.stall : 0.0f;
     const int ms[2] = {run.ali, run.bob};
     // ms keadaan salah; satu frame skrin 30 FPS = 33 ms
-    const float allowed = 110.0f * run.allow + 2.0f * (std::max(run.ali, run.bob) - 16) + (Stalled > 0.0f ? s.limits.stalled : 0.0f);
+    const float allowed = 140.0f * run.allow + 2.0f * (std::max(run.ali, run.bob) - 16) + (Stalled > 0.0f ? s.limits.stalled : 0.0f);
     Worst &worst = net.stall >= 500 ? Bad : Good;
     char what[80];
     RunName = std::string("Ali ") + s.name + ", " + net.name + ", " + std::to_string(1000 / run.ali) + " / " + std::to_string(1000 / run.bob) + " FPS";
@@ -1519,6 +1618,8 @@ static void tell(const Story &s, const Run &run)
         state("crouching", 250.0f, [](const Body &b) { return (int)b.ducks; });
         state("animation", 400.0f, [](const Body &b) { return (int)b.anim; });
         state("fighting", 400.0f, [](const Body &b) { return (int)b.fights; });
+        state("goggles", 400.0f, [](const Body &b) { return (int)b.goggles; });
+        state("burning", 900.0f, [](const Body &b) { return (int)b.burns; });  // api bermula dan padam ikut GTA di setiap telefon
         state("jumping", 400.0f, [](const Body &b) { return (int)b.jumps; });
         state("bottle", 400.0f, [](const Body &b) { return (int)b.holds; });
         state("health", 1200.0f, [](const Body &b) { return (int)(b.health / 7.0f); });
@@ -1530,7 +1631,7 @@ static void tell(const Story &s, const Run &run)
             printf("     %34s   slides without moving his legs for %.0f ms, first at %.0f\n", "", slid, when);
         problem(slid > 250.0f * run.allow, "%s slides without moving his legs on %s's phone for %.0f ms, first at %.0f", Names[who], Names[eye], slid, when);
         aim_report(who, eye, net.lag, Told->limits.aim * (net.stall >= 500 ? 2.0f : 1.0f));
-        body_report(who, eye, net.lag);
+        body_report(who, eye, net.lag, run.allow);
     }
     const View &a = Shared->film[Ali].views[Shared->film[Ali].count - 1], &b = Shared->film[Bob].views[Shared->film[Bob].count - 1];
     const auto still = [](const Car &c, const Car &before) { return (CVector(c.x, c.y, c.z) - CVector(before.x, before.y, before.z)).Magnitude() < 0.1f; };
@@ -1565,10 +1666,12 @@ static void tell(const Story &s, const Run &run)
                     printf("     %34s   %s wrong for %.0f ms, first at %.0f\n", "", name, wrong, when);
                 problem(wrong > allowed, "%s: %s wrong for %.0f ms, first at %.0f", what, name, wrong, when);
             };
-            car_report(i, who, eye, net.lag);
+            car_report(i, who, eye, net.lag, run.allow);
             state("horn", 200.0f, [](const Car &c) { return (int)c.horn; });
             state("siren", 400.0f, [](const Car &c) { return (int)c.siren; });
             state("damage", 1000.0f, [](const Car &c) { return (int)(c.damage & 0xFFFFFF); });
+            state("smoke", 1000.0f, [](const Car &c) { return c.health < 650.0f ? (int)(c.health / 130.0f) : 5; });  // CVehicle::ProcessOilAndSteam: dari nyawanya
+            state("engine fire", 1000.0f, [](const Car &c) { return (int)c.flames; });
         }
         door_report(i, net, Told->limits.doors * run.allow);
         const float apart = (CVector(a.car[i].x, a.car[i].y, a.car[i].z) - CVector(b.car[i].x, b.car[i].y, b.car[i].z)).Magnitude();

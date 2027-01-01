@@ -24,10 +24,13 @@
 
 #include "Code/Animation/AnimBlendAssociation.h"
 #include "Code/Animation/AnimManager.h"
+#include "Code/Animation/AnimManagerData.h"
 #include "Code/Animation/RpAnimBlend.h"
 #include "Code/Audio/PC/GameAudioEvents.h"
 #include "Code/Core/General.h"
+#include "Code/Core/KeyGen.h"
 #include "Code/Core/ModelIds.h"
+#include "Code/Core/Stats.h"
 #include "Code/Core/Timer.h"
 #include "Code/Effects/fx.h"
 #include "Code/Event/Events.h"
@@ -53,7 +56,9 @@ namespace
 constexpr int Slots = 1004;  // MAX_PLAYERS 0.3.7
 constexpr uint32 MeleeLimit = 8000;  // kuda-kuda tak boleh tersekat
 constexpr uint32 MeleeIdle = 2000;   // S9d: task tumbuk tamat 2 s tanpa serangan (pemain GTA: CTaskSimpleFight 2000)
+constexpr uint32 StanceTold = 400;   // ms: paketnya menyebut kaki yang sedang luntur sebelum menyebut kuda-kudanya
 constexpr uint32 MeleeWait = 500;    // serangan menunggu senjata / ped sedia paling lama 0.5 s
+constexpr uint32 StrikeAgain = 80;   // ms: pukulan yang sama sudah habis di sini, dan telefonnya masih menyebutnya = pukulan baru
 constexpr uint32 DriverShotMs = 70;  // CVehicle::DoDriveByShootings: m_nTimer = masa + 70 ms
 constexpr uint32 ReloadLimit = 4000;  // isi semula paling lama (pistol berkembar 2 s): keadaan tak boleh tersekat
 constexpr uint8_t StateReloading = 3, StateMore = 2, StateEmpty = 0;  // SA-MP WEAPONSTATE dalam aim 203
@@ -111,6 +116,31 @@ struct DriveByLoopEnd
 };
 template struct Grant<DriveByLoopEnd, &CTaskSimpleGangDriveBy::ANIM_LOOP_END>;
 
+struct FightAnim
+{
+    typedef CAnimBlendAssociation *CTaskSimpleFight::*type;
+    friend type member_of(FightAnim);
+};
+template struct Grant<FightAnim, &CTaskSimpleFight::m_pAnim>;
+struct FightStance
+{
+    typedef CAnimBlendAssociation *CTaskSimpleFight::*type;
+    friend type member_of(FightStance);
+};
+template struct Grant<FightStance, &CTaskSimpleFight::m_pIdleAnim>;
+struct FightStart
+{
+    typedef void (CTaskSimpleFight::*type)(CPed *, int);
+    friend type member_of(FightStart);
+};
+template struct Grant<FightStart, &CTaskSimpleFight::StartAnim>;
+struct FightSet
+{
+    typedef int8 (CTaskSimpleFight::*type)(CPed *, int8);
+    friend type member_of(FightSet);
+};
+template struct Grant<FightSet, &CTaskSimpleFight::GetAvailableComboSet>;
+
 struct Gun
 {
     bool set = false;      // teras sudah hantar senjata pemain ni
@@ -133,7 +163,8 @@ struct Gun
     bool melee_style = false, melee_aim = false;    // serangan tu: gaya khas, sambil bidik (pisau dari belakang)
     bool melee_cutting = false, melee_block = false;  // ditahan: gergaji memotong, tangkis
     bool was_ducking = false, melee_duck = false;   // dia tunduk semasa bertumbuk
-    uint32_t melee_asked = 0, melee_last = 0;
+    uint32_t melee_asked = 0, melee_last = 0, melee_began = 0;
+    uint32_t strike_told = 0, strike_over = 0;  // pukulan terakhir yang disebut paketnya (hash nama), dan bila ia habis di sini
     unsigned melee_tasks = 0, melee_attacks = 0;
     bool dleft = false, dright = false, dfire = false;  // S9d: drive-by pemandu dari sync 200
     bool ddriveby = false;                              // animasi drive-by pemandu sedang dimain
@@ -329,12 +360,13 @@ bool throw_weapon(CPed *ped)
     return wi && wi->IsWeaponFlagSet(WEAPONINFO_THROW);
 }
 
-// senjata yang boleh dibidik ped (pistol .. minigun). Bendera CANAIM weapon.dat tak dipakai: ia bermaksud "boleh kunci sasaran",
-// dan senapang patah, sniper, pelancar roket, penyembur api dan minigun tiada bendera tu walaupun pemain membidiknya
+// senjata yang boleh dibidik ped (pistol .. minigun, dan kamera: dia mengangkatnya ke muka). Bendera CANAIM weapon.dat tak dipakai: ia
+// bermaksud "boleh kunci sasaran", dan senapang patah, sniper, pelancar roket, penyembur api dan minigun tiada bendera tu walaupun
+// pemain membidiknya
 bool aim_weapon(CPed *ped)
 {
     const eWeaponType type = ped->GetWeapon()->m_eWeaponType;
-    return type >= WEAPONTYPE_PISTOL && type <= WEAPONTYPE_MINIGUN && CWeaponInfo::GetWeaponInfo(type, ped->GetWeaponSkill());
+    return ((type >= WEAPONTYPE_PISTOL && type <= WEAPONTYPE_MINIGUN) || type == WEAPONTYPE_CAMERA) && CWeaponInfo::GetWeaponInfo(type, ped->GetWeaponSkill());
 }
 
 // CTaskSimpleJetPack::ProcessControlInput: dengan jetpack dia menembak pistol, Uzi, Tec-9 dan sawn-off sahaja
@@ -586,6 +618,70 @@ int8 stance_step(uint16_t id, CPed *ped)
     return std::fabs(back) > std::fabs(right) ? (back < 0.0f ? MCOMMAND_MOVE_FWD : MCOMMAND_MOVE_BACK) : right > 0.0f ? MCOMMAND_MOVE_RIGHT : MCOMMAND_MOVE_LEFT;
 }
 
+// Pukulan yang disebut telefonnya: kombo dan gerakannya. GTA memilihnya di telefonnya sendiri (masa butang ditekan, lawan yang
+// terbaring, berlari), jadi ped yang memilih sendiri menumbuk dengan tangan lain, dan kadang-kadang sekali lebih
+struct Strike
+{
+    int combo = -1, move = 0;
+};
+
+Strike strike_named(const CPed *ped, uint32 key)
+{
+    const CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(const_cast<CPed *>(ped)->GetWeapon()->m_eWeaponType, WEAPONSKILL_STD);
+    Strike s;
+    const auto in_combo = [&s, key](int combo) {
+        if (combo < MCOMBO_UNARMED_1 || combo >= MCOMBO_NUM)
+            return false;
+        const CAnimManager::AnimAssocDefinition &a = CAnimManager::ms_aAnimAssocDefinitions[CTaskSimpleFight::m_aComboData[combo - MCOMBO_UNARMED_1].nAnimGroup];
+        for (int i = 0; i < a.numReqAnims; ++i)
+            if (a.aAnimDesc[i].id >= ANIM_MELEE_ATTACK_1 && a.aAnimDesc[i].id <= ANIM_MELEE_RUNNING && CKeyGen::GetUppercaseKey(a.aReqAnims[i]) == key)
+            {
+                s.combo = combo;
+                s.move = a.aAnimDesc[i].id - ANIM_MELEE_ATTACK_1;
+                return true;
+            }
+        return false;
+    };
+    if (in_combo(const_cast<CWeaponInfo *>(wi)->GetMeleeCombo()) || in_combo(ped->m_nExtraMeleeCombo))
+        return s;
+    for (int combo = MCOMBO_UNARMED_1; combo < MCOMBO_NUM; ++combo)
+        if (in_combo(combo))
+            break;
+    return s;
+}
+
+void start_strike(CPed *ped, CTaskSimpleFight *fight, int combo, int move)
+{
+    CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, WEAPONSKILL_STD);
+    // Dia melangkah sekejap dan menumbuk lagi: kuda-kuda di bawah pukulannya sedang luntur di sini, jadi ia dikembalikan
+    CAnimBlendAssociation *&stance = fight->*member_of(FightStance());
+    if (move <= MATTACK_GROUND && (!stance || stance->GetBlendDelta() < 0.0f || !stance->IsFlagSet(ABA_FLAG_ISPLAYING)))
+    {
+        const int8 set = (fight->*member_of(FightSet()))(ped, MCOMMAND_IDLE);
+        stance = CAnimManager::BlendAnimation((RpClump *)ped->GetRwObject(), CTaskSimpleFight::m_aComboData[set - MCOMBO_UNARMED_1].nAnimGroup, ANIM_MELEE_IDLE, 8.0f);
+        stance->SetFlag(ABA_FLAG_ISPLAYING);
+        stance->SetDeleteCallback(CTaskSimpleFight::FinishMeleeAnimCB, fight);
+    }
+    const int8 command = combo != wi->GetMeleeCombo() && combo == ped->m_nExtraMeleeCombo ? MCOMMAND_ATTACK_2 : MCOMMAND_ATTACK_1;
+    fight->m_nNextCommand = command;
+    const int8 ready = (fight->*member_of(FightSet()))(ped, command);  // pustaka animasinya dimuat dan dipegang
+    const CAnimBlock *block = CAnimManager::GetAnimBlendAssoc(CTaskSimpleFight::m_aComboData[combo - MCOMBO_UNARMED_1].nAnimGroup)->GetAnimBlock();
+    fight->m_nComboSet = ready == combo || (block && block->m_loaded) ? (int8)combo : ready;
+    if (move == MATTACK_MOVING && !(CTaskSimpleFight::m_aComboData[fight->m_nComboSet - MCOMBO_UNARMED_1].nFlags & MCOMBO_FLAG_MOVING_ATTACK))
+        fight->m_nComboSet = MCOMBO_UNARMED_1;
+    (fight->*member_of(FightStart()))(ped, move);
+    if (CAnimBlendAssociation *a = fight->*member_of(FightAnim()))  // macam pemain GTA (StartAnim sendiri hanya untuk CPlayerPed)
+        a->SetSpeed(CStats::GetFatAndMuscleModifier(STAT_MODIFIER_FIGHT_SPEED));
+    if (move <= MATTACK_GROUND)
+        ped->SetMoveState(PEDMOVE_STILL);
+}
+
+bool strikes_now(CTaskSimpleFight *fight)
+{
+    CAnimBlendAssociation *a = fight ? fight->*member_of(FightAnim()) : NULL;
+    return a && a->GetAnimId() >= ANIM_MELEE_ATTACK_1 && a->GetAnimId() <= ANIM_MELEE_RUNNING && a->GetAnimGrp() >= ANIM_MELEE_UNARMED_1;
+}
+
 void melee_control(uint16_t id, Gun &g, CPed *ped, uint32 t)
 {
     CPedIntelligence *in = ped->GetPedIntelligence();
@@ -602,19 +698,68 @@ void melee_control(uint16_t id, Gun &g, CPed *ped, uint32 t)
     g.melee_duck = (fight || g.melee_pending) && (g.melee_duck || (ducks && !g.was_ducking));
     g.was_ducking = ducks;
     const bool held = g.melee_block || (g.melee_cutting && fight);
-    if ((g.melee_pending || held) && ready)
+    // Butang tembak ditekan, tetapi tiada tumbukan di telefonnya: senjatanya sedang ditukar, dia dibekukan, atau kuda-kudanya sedang habis
+    const mcsamp::OnFoot *told = mcsamp::game::remote_sync(id);
+    const mcsamp::game::HisAnimation his = told ? mcsamp::game::his_animation(*told) : mcsamp::game::HisAnimation();
+    const mcsamp::game::Doing doing = told ? mcsamp::game::remote_doing(*told, ped) : mcsamp::game::Doing::Unknown;
+    if (g.melee_pending && ready && g.melee_aim && !g.melee_style && mcsamp::game::remote_stealth_kill(id, ped))
+    {
+        g.melee_pending = 0;
+        return;
+    }
+    const bool names = told && mcsamp::game::remote_names_partial(id, his);
+    if (names && ready && !held)
+    {
+        const Strike s = his.attacks || his.kicks ? strike_named(ped, his.key) : Strike();
+        if (s.combo < 0)
+            g.strike_told = 0;
+        if (strikes_now(fight))
+            g.strike_over = 0;
+        else if (!g.strike_over)
+            g.strike_over = t ? t : 1;
+        const bool begins = s.combo >= 0 && (his.key != g.strike_told || (g.melee_pending && g.strike_over && t - g.strike_over > (his.ours ? StrikeAgain : 0u)));
+        if (begins)
+        {
+            CTask *attack = in->GetTaskSecondaryAttack();
+            if (attack && !fight)
+            {
+                attack->MakeAbortable(ped, CTask::ABORT_PRIORITY_URGENT, NULL);
+                return;
+            }
+            if (!fight)
+            {
+                // kuda-kudanya bermula dulu dalam frame ni (ia di bawah pukulannya), pukulannya dalam frame berikutnya
+                in->AddTaskSecondaryAttack(fight = new CTaskSimpleFight(NULL, MCOMMAND_IDLE, MeleeIdle));
+                fight->ControlFight(NULL, MCOMMAND_IDLE);
+                g.melee_began = g.melee_last = t ? t : 1;
+                if (++g.melee_tasks <= 3 || g.melee_tasks % 50 == 0)
+                    mc_samp_log("remote player %u: melee with weapon %u (fight task #%u)", (unsigned)id, (unsigned)g.weapon, g.melee_tasks);
+                return;
+            }
+            start_strike(ped, fight, s.combo, s.move);
+            g.strike_told = his.key;
+            g.strike_over = 0;
+            g.melee_pending = 0;
+            if (++g.melee_attacks == 1 || g.melee_attacks % 100 == 0)
+                mc_samp_log("remote player %u: melee attack #%u (weapon %u)", (unsigned)id, g.melee_attacks, (unsigned)g.weapon);
+        }
+        if (begins || strikes_now(fight))
+        {
+            g.melee_last = t;
+            if (fight)
+                fight->ControlFight(NULL, g.melee_duck ? MCOMMAND_END_DUCK : MCOMMAND_IDLE);
+            return;
+        }
+    }
+    const bool strikes = g.melee_pending && !names;
+    if ((strikes || held) && ready)
     {
         int8 command = MCOMMAND_BLOCK;
-        if (g.melee_pending || g.melee_cutting)
+        if (strikes || g.melee_cutting)
         {
             const CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, WEAPONSKILL_STD);
-            const bool style = g.melee_pending && g.melee_style && !(wi->m_nFlags & WEAPONINFO_HEAVY);
+            const bool style = strikes && g.melee_style && !(wi->m_nFlags & WEAPONINFO_HEAVY);
             command = style ? MCOMMAND_ATTACK_2 : MCOMMAND_ATTACK_1;
-        }
-        if (g.melee_pending && g.melee_aim && !g.melee_style && mcsamp::game::remote_stealth_kill(id, ped))
-        {
-            g.melee_pending = 0;
-            return;
         }
         if (!fight)
         {
@@ -626,23 +771,22 @@ void melee_control(uint16_t id, Gun &g, CPed *ped, uint32 t)
                 return;
             }
             in->AddTaskSecondaryAttack(new CTaskSimpleFight(NULL, command, MeleeIdle));
+            g.melee_began = t ? t : 1;
             if (++g.melee_tasks <= 3 || g.melee_tasks % 50 == 0)
                 mc_samp_log("remote player %u: melee with weapon %u (fight task #%u)", (unsigned)id,
                             (unsigned)g.weapon, g.melee_tasks);
         }
         else
             fight->ControlFight(NULL, command);
-        const bool attack = g.melee_pending != 0;
-        g.melee_pending = 0;
+        if (strikes)
+            g.melee_pending = 0;
         g.melee_last = t;
-        if (attack && (++g.melee_attacks == 1 || g.melee_attacks % 100 == 0))
+        if (strikes && (++g.melee_attacks == 1 || g.melee_attacks % 100 == 0))
             mc_samp_log("remote player %u: melee attack #%u (weapon %u)", (unsigned)id, g.melee_attacks,
                         (unsigned)g.weapon);
         return;
     }
-    const mcsamp::OnFoot *sync = mcsamp::game::remote_sync(id);
     using mcsamp::game::Doing;
-    const Doing doing = sync ? mcsamp::game::remote_doing(*sync, ped) : Doing::Unknown;
     if (!fight)
     {
         // kuda-kuda tanpa serangan (mengunci lawan dengan tangan kosong)
@@ -660,8 +804,10 @@ void melee_control(uint16_t id, Gun &g, CPed *ped, uint32 t)
         command = MCOMMAND_END_DUCK;
     else if (doing == Doing::Fights)
         command = stance_step(id, ped);
-    else if ((doing == Doing::Unknown ? mcsamp::game::remote_sync_speed(id) > 0.5f : doing == Doing::Steps) && t - g.melee_last > 600)
+    else if ((doing == Doing::Unknown ? mcsamp::game::remote_sync_speed(id) > 0.5f : doing == Doing::Steps) && (his.ours || t - g.melee_last > 600))
         command = MCOMMAND_END_QUICK;  // jalan / lari: kuda-kuda tumbuk dilepas supaya ped boleh bergerak
+    else if (his.ours && doing == Doing::Other && t - g.melee_last > StanceTold)
+        command = MCOMMAND_END_SLOW;  // dia sudah berdiri biasa
     else if (t - g.melee_last > MeleeLimit)
         command = MCOMMAND_END_SLOW;  // biasanya GTA sendiri menamatkan kuda-kuda: 2 s selepas animasi serangan akhir habis
     fight->ControlFight(NULL, command);
@@ -1065,7 +1211,10 @@ void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now)
         driver_driveby(id, g, ped, v, CTimer::GetTimeInMilliseconds());  // S9d: pemandu
         return;
     }
-    const bool want = g.set && g.driveby && g.weapon != 0 && v && v->pDriver != ped;
+    // Dia turun semasa masih bersandar di tingkap: RPC 154 sampai sebelum paket yang memadamkan drive-by, dan task baru di sini akan
+    // menggantikan task turunnya
+    const bool leaving = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_ANY_CAR) || in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR);
+    const bool want = g.set && g.driveby && g.weapon != 0 && v && v->pDriver != ped && !leaving;
     if (!want)
     {
         if (db)
@@ -1115,6 +1264,12 @@ void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now)
                     remote_free_shots() ? "fired here: lag compensation off" : "from packet 206");
 }
 
+void weapon_lean_in(CPed *ped)
+{
+    if (CTask *t = ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GANG_DRIVEBY))
+        t->MakeAbortable(ped, CTask::ABORT_PRIORITY_IMMEDIATE, NULL);
+}
+
 void remote_melee(uint16_t id, uint8_t weapon, bool style, bool aim)
 {
     (void)weapon;  // senjata di tangan ped ikut remote_weapon (sync 207 sama)
@@ -1128,17 +1283,26 @@ void remote_melee(uint16_t id, uint8_t weapon, bool style, bool aim)
     g.melee_asked = CTimer::GetTimeInMilliseconds();
 }
 
-// Dia dipindahkan (server, atau jauh ketinggalan): di telefonnya semua task berhenti, kuda-kuda tumbuknya di sini juga
-void weapon_remote_moved(CPed *ped)
+bool weapon_fight_new(uint16_t id)
+{
+    return id < Slots && Guns[id].melee_began && CTimer::GetTimeInMilliseconds() - Guns[id].melee_began < StanceTold;
+}
+
+// Kuda-kuda tumbuk dihentikan: pemain lain dipindahkan (di telefonnya semua task berhenti), pemain sendiri diarahkan server buat sesuatu
+void weapon_end_fight(CPed *ped)
 {
     end_fight(ped);
 }
 
-// Kalau dia sedang membidik atau bertumbuk, hujung task tu melunturkan animasi server setengah saat selepas ia bermula
+// Kalau dia sedang membidik atau bertumbuk, hujung task tu melunturkan animasi server setengah saat selepas ia bermula. Task senjata yang
+// sudah tamat menurunkan senjata sekali lagi dalam frame berikutnya (RemoveStanceAnims), jadi ia dibuang terus
 void weapon_remote_hands_free(CPed *ped)
 {
     end_gun(ped);
     end_fight(ped);
+    CPedIntelligence *in = ped->GetPedIntelligence();
+    if (in->GetTaskUseGun())
+        in->GetTaskManager()->SetTaskSecondary(NULL, CTaskManager::TASK_SECONDARY_ATTACK);
 }
 
 void remote_melee_hold(uint16_t id, bool cutting, bool block)

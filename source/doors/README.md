@@ -91,7 +91,7 @@ S5b special action (13 Dis 2026), kedua-dua dalam `Code/Peds/Ped.cpp` (`source/s
 | # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
 |---|---|---|---|---|
 | 27 | `Code/Peds/Ped.cpp` | `CPed::PreRenderAfterTest`, sebelum `UpdateRpHAnim()` | `mc_samp_ped_bones(this);` | Gari (`SPECIAL_ACTION_CUFFED`): tangan ke belakang. Putaran tulang bahu / lengan / tangan (nilai x / z client SA-MP 0.3.7-R5) ditulis ke keyframe tulang sebelum GTA kira matriks tulang, jadi pose kekal walau ped berjalan. Hanya ped dalam senarai gari (maks 16); lain-lain terus keluar. Client Android lama ada kod yang sama dalam `ProcessCuffAndCarry` tapi dikomen (offset RW), jadi dulu tangan tak ke belakang. SA-MP OFF: tiada ubah. |
-| 28 | `Code/Peds/Ped.cpp` | `CPed::Render`, lepas jetpack pemain dilukis | `mc_samp_ped_render(this);` | Jetpack pemain lain: GTA cuma lukis jetpack bila `GetTaskJetPack()` (khas `CPlayerPed`); pemain lain ialah ped skrip, jadi jetpack task mereka dilukis di sini (`RenderJetPack`). Terus keluar bila tiada pemain lain berjetpack. SA-MP OFF: tiada ubah. |
+| 28 | `Code/Peds/Ped.cpp` | `CPed::Render` | (dibuang 1 Jan 2027: diganti pintu #216) | Jetpack pemain lain dulu dilukis di sini tanpa badan GTA sendiri: kaki dan muncungnya tak bergerak |
 
 S7b DisableRemoteVehicleCollisions (RPC 167, 14 Dis 2026; `source/samp/game_mobile/vehicle_sync_gta.cpp`). Baris sama
 dalam 4 fungsi: `if (mc_samp_no_collision(this, pEntity)) return 0;` (baris pertama). SA-MP PC (samp.dll R5) dan
@@ -273,7 +273,7 @@ Pemain dan ped:
 | 79 | `Code/Core/Camera.cpp` | `CCamera::Fade` | `if (mc_samp_no_fade(OutOrIn)) return;` | Tiada pudar **keluar** (gelap) lepas spawn pertama (PC tampal RET). Pudar masuk sentiasa jalan, supaya skrin tak boleh kekal hitam (23 Dis 2026) |
 | 80 | `Code/Core/player.cpp` | `CPlayerInfo::Process`, lepas nyawa penuh dikira | `mc_samp_max_health(&pPed->m_nMaxHealth, &MaxHealth);` | Nyawa penuh 100, bukan 125 |
 | 81 | `Code/Peds/PlayerPed.cpp` | `CPlayerPed::ProcessAnimGroups` | `mc_samp_move_group(this, &requiredMotionGroup);` | Tanpa `UsePlayerPedAnims`: gaya jalan ikut skin |
-| 82 | `Code/Event/EventGroup.cpp` | `CEventGroup::Add` | `if (mc_samp_block_event(m_pPed, rEvent.GetEventType())) return NULL;` | Ped pemain lain tak ada akal GTA (lari dari tembakan, elak kereta). Pemain sendiri: hanya "dilanggar orang" (`EVENT_PLAYER_COLLISION_WITH_PED`) yang dibuang, macam SA-MP PC: dulu dia tersadung, dan angkat tangan / telefon / animasi server hilang |
+| 82 | `Code/Event/EventGroup.cpp` | `CEventGroup::Add` | `if (mc_samp_block_event(m_pPed, rEvent.GetEventType(), &rEvent)) return NULL;` | Ped pemain lain tak ada akal GTA (lari dari tembakan, elak kereta). Pemain sendiri: hanya "dilanggar orang" (`EVENT_PLAYER_COLLISION_WITH_PED`) yang dibuang, macam SA-MP PC: dulu dia tersadung, dan angkat tangan / telefon / animasi server hilang. 1 Jan 2027: gas dan semburan di sini tak membuat pemain lain batuk kalau telefonnya sendiri sudah menyebut batuknya (`remote_tells_cough`) |
 | 83 | `Code/FrontEnd/hud.cpp` | `CHud::DrawCrossHairs` | `mc_samp_crosshair(&f3rdPersonAimX, &f3rdPersonAimY);` | Crosshair skrin lebar tepat di tempat peluru kena |
 | 84 | `Code/Task/TaskAttack.cpp` | `CTaskSimpleUseGun::FireGun` | `if (!mc_samp_on() \|\| !pPed->GetPlayerData())` sebelum semakan `WEAPONSTATE_FIRING` | Api muncung untuk peluru terakhir klip pemain sendiri. Pemain lain ikut semakan GTA: jambatan sudah menunjuk api setiap tembakannya, tanpa syarat ni nampak dua |
 | 85 | `Code/Task/TaskAttack.cpp` | `CTaskSimpleUseGun::SetMoveAnim` | `if (mc_samp_on() && fMoveLength > 0.01f && fMoveLength < 0.1f) fMoveLength = 0.1f;` | Berjalan sambil bidik di 60 FPS (dulu tak bergerak langsung) |
@@ -357,7 +357,7 @@ Badan pemain lain:
 | 132 | `Code/Task/TaskPlayer.cpp` | `CTaskSimpleSwim::ProcessPed`, lepas kawalan AI | `McSampAsPlayer mc_samp_diver(mc_samp_swim(pPed, this) ? pPed : NULL);` | Menyelam (condong badan), lompat keluar dari air |
 | 133 | `Code/Task/TaskJumpFall.cpp` | `CTaskSimpleInAir::ProcessPed` | `MC_SAMP_AS_PLAYER(pPed);` | Cari tepi dinding / pagar masa di udara |
 | 134 | `Code/Task/TaskJumpFall.cpp` | `CTaskSimpleJump::ProcessPed` | `MC_SAMP_AS_PLAYER(pPed);` | Lompat terus panjat kalau ada tepi |
-| 135 | `Code/Task/TaskJumpFall.cpp` | `CTaskComplexInAirAndLand::CreateNextSubTask` | `if (mc_samp_remote_running(pPed)) { ...ANIM_STD_JUMP_LAND... }` | Mendarat sambil lari, bukan jatuh berat |
+| 135 | `Code/Task/TaskJumpFall.cpp` | `CTaskComplexInAirAndLand::CreateNextSubTask` | `if (mc_samp_remote_running(pPed)) { ...ANIM_STD_JUMP_LAND... }` | Mendarat sambil lari, bukan jatuh berat. Pilihan di sini sementara sahaja: sebaik paketnya menyebut cara dia mendarat, yang itu dipakai (`follow_landing`, `remote_body_gta.cpp`) |
 | 136 | `Code/Core/Physical.cpp` | `CPhysical::CheckCollision` | `if (...GetTaskClimb()... && mc_samp_remote_ped(this)) m_nPhysicalFlags.bSkipLineCol = true;` | Kaki tak tolak dia dari dinding yang dipanjat |
 | 137 | `Code/Core/Fire.cpp` | `CFireManager::StartFire` | `if (... mc_samp_remote_ped(pBurningEntity)) pNewFire->m_nTimeToBurn = ... + FIRE_PLAYER_BURN_TIME;` | Terbakar 2.3 saat macam pemain, bukan 7–8 saat |
 
@@ -553,6 +553,24 @@ Tekstur ikut nama (1 Jan 2027). Semua platform. Logik: `source/samp/game_mobile/
 |---|---|---|---|---|
 | 208 | `Code/RwStuff/TxdStore.cpp` | `CTxdStore::SetCurrentTxd`, selepas pangkalan dipilih | `if (mc_samp_on() && db) TextureDatabaseRuntime::Unregister(db), TextureDatabaseRuntime::Register(db);` | GTA mencari tekstur dalam semua pangkalan yang hidup dan mengambil yang terakhir. Ikon senjata dan petak radar menghidupkan `gta3` tanpa mematikannya, jadi model interior dan SA-MP yang dimuat selepas tu mengambil tekstur `gta3` yang sama nama (ujian: 1 dalam 6 model yang nama teksturnya ada dalam beberapa arkib). Sekarang pangkalan model itu sendiri sentiasa yang terakhir |
 | 209 | `RWMBR/SDK/src/texdb/batexdb_runtime.cpp` | `TextureDatabaseRuntime::GetRWTexture`, `S_LoadedCanDelete` | `CancelDeletion(entryNum), entry.status = mc_samp_on() ? S_FullyLoaded : S_LoadedCanDelete;` | Tekstur yang dipakai semula sementara menunggu dipadam tak pernah boleh dipadam lagi: memori bertambah selagi bermain |
+
+Semua orang nampak yang sama (1 Jan 2027, video dan pesanan dia 17:44 - 20:31). Semua platform. Logik: fail yang disebut, ujian: `tools/gta_harness/two_phones.cpp` (dua client penuh, setiap frame dibanding):
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 210 | `Code/Vehicles/Automobile.cpp` | `CAutomobile::ProcessControl`, `nBrakesOn = 0` | `nBrakesOn = mc_samp_burnout(this);` | Butang gas + brek: tayar belakang berpusing di tempat untuk `STATUS_PLAYER` sahaja; di telefon lain ia nampak terkunci (`remote_tyres_gta.cpp`) |
+| 211 | `Code/Vehicles/Automobile.cpp` | `CAutomobile::ProcessCarWheelPair` | `MC_SAMP_STATUS(this, MC_STATUS_TYRES);` | Kenderaan pemain lain dikira sebagai kenderaan pemain semasa GTA memilih keadaan tayar (bergolek, berpusing, tergelincir, terkunci) |
+| 212 | `Code/Vehicles/Bike.cpp` | `CBike::ProcessControl` (2 tempat) | `nBrakesOn = mc_samp_burnout(this);`, `McSampStatus mc_samp_tyres(this, MC_STATUS_TYRES);` ... `mc_samp_tyres.end();` | Sama untuk motosikal |
+| 213 | `Code/Vehicles/Bmx.cpp` | `CBmx::ProcessControl` | `MC_SAMP_STATUS(this, MC_STATUS_TYRES);` | Sama untuk basikal |
+| 214 | `Code/Peds/Ped.cpp` | `CPed::SetMoveAnim` | `if (mc_samp_legs(this)) return;` | Kaki pemain lain: GTA hanya ada jalan / lari / pecut untuk ped biasa. Campuran jalan dan lari (kayu ditolak separuh), langkah mula, gelongsor berhenti, penat, duduk: `remote_legs_gta.cpp` |
+| 215 | `Code/Peds/Ped.cpp` | `CPed::CalculateNewVelocity`, pusing di tempat | `!(bTurningAFAP && mc_samp_remote_ped(this)) &&` | Langkah pusing GTA untuk ped biasa main pada pemain lain, sedangkan di telefonnya dia tak melangkah |
+| 216 | `Code/Peds/PedIntelligence.cpp` | `CPedIntelligence::GetTaskJetPack` | `if (mc_samp_remote_ped(m_pPed)) return (CTaskSimpleJetPack *)FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_JETPACK);` | Task jetpack hanya dijumpai untuk `CPlayerPed`: pemain lain berdiri biasa dengan jetpack di belakang (ganti #28) |
+| 217 | `Code/Task/TaskCar.cpp` | `CTaskComplexEnterCar::CreateNextSubTask`, `CreateNextSubTask_AfterSimpleCarAlign` | `mc_samp_drag_speed(pPed, had ped, had pemain)` menggantikan had laju ped biasa | Ped biasa melepaskan pintu kereta yang bergolek lebih awal daripada pemain: dia nampak berlari sahaja, dan di telefonnya dia menarik pemandu keluar. Selagi paketnya menyebut dia di pintu: tiada had, sebab ped di sini lewat sesaat dan kereta tu sudah lebih laju |
+| 218 | `Code/Task/TaskCar.cpp` | `CTaskSimpleCarDrive::ProcessPed`, sebelum `ProcessDrivingAnims` | `if (!mc_samp_open_door_driver(pPed))` | Tangan yang sedang menutup pintu sambil memandu ditimpa animasi stereng |
+| 219 | `Code/Task/TaskCar.cpp` | `CTaskSimpleCarDrive::ProcessPed`, penumpang | `if (mc_samp_on() && !m_bAddedPassengerAnim) m_bFirstTime = false;` | Penumpang motosikal yang diletak server tak mendapat gaya duduknya |
+| 220 | `Code/Vehicles/Vehicle.cpp` | `CVehicle::CanPedOpenLocks` | `if (mc_samp_remote_ped(pEnteringPed)) return mc_samp_door_opens(pEnteringPed, this);` | Kunci kereta boleh lain bagi setiap pemain: pintu tuan kereta terbuka di telefonnya sahaja. Paketnya sendiri menyebut pintu tu terbuka atau terkunci (`remote_door_gta.cpp`) |
+| 221 | `Code/Vehicles/boat.cpp` | `CBoat::AddWakePoint` | `MC_SAMP_STATUS(this, MC_STATUS_WAKE);` | Buih di belakang bot pemain lain separuh panjangnya |
+| 222 | `Code/Weapons/Weapon.cpp` | `CWeapon::FireM16_1stPerson` | `mc_samp_shot_line(pEntity, &vecShotOrigin, &vecShotTarget, &colPoint, &pHitEntity);` | Country rifle dan sniper di telefon: GTA tak memeriksa peluru dari kamera ke muncung sekali lagi, jadi tembakan yang kena di skrin sendiri tak sampai kepada orang lain |
 
 Kawalan PC, 31 Dis 2026 (fasa P2; **PC sahaja, bukan SA-MP**). Setiap baris bermula `if (mc_keyboard_pad())`: di telefon makro tu `0`, jadi baris hilang masa kompil dan kod telefon tak berubah.
 Logik dan sebab penuh: `source/controls/README.md`, `source/graphics/README.md`. 133 baris dalam 22 fail, dikumpul ikut fail:

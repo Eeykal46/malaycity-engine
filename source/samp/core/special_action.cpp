@@ -788,7 +788,7 @@ void remote_special_process(uint16_t id, uint8_t action, uint32_t animation)
         }
         else if ((action == sa::Duck || action == sa::Cellphone || action == sa::Jetpack || action == sa::HandsUp ||
                   action == sa::Cuffed || action == sa::Carry || is_stuff(action)) &&
-                 !game::special_has(who, action))
+                 !game::special_has(who, action) && !((action == sa::Cellphone || action == sa::HandsUp) && game::special_waits(id)))
             ok = game::special_start(who, action);  // angkat barang: animasi ditahan di bawah
         if (!ok)
             r.next_try = now + RemoteRetry;

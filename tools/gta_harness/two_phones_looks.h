@@ -45,6 +45,7 @@ struct CarLooks
     uint8_t part[MAX_CAR_NODES];  // VEHICLE_ATOMIC_*: 0 tiada, 1 elok, 2 rosak
     int flown;                    // bahagian yang terbang dari kereta ni
     float door[6];                // 0 tertutup, 1 terbuka penuh (bonet, but, depan kiri, depan kanan, belakang kiri, belakang kanan)
+    int wake;                     // bot: titik buih di belakangnya
 };
 
 // ---- arah kepala: GTA sebenar memutar leher, di sini hanya sasarannya dicatat
@@ -136,7 +137,8 @@ REACH(JetLegSide, float, m_fLegSwingSide)
 static bool whole_body(int id)
 {
     return (id >= ANIM_STD_KO_FRONT && id <= ANIM_STD_HIGHIMPACT_RIGHT && id != ANIM_STD_CHOKING_GAS) || (id >= ANIM_STD_HIT_FRONT && id <= ANIM_STD_HIT_BEHIND) ||
-           (id >= ANIM_STD_CRAWLOUT_LHS && id <= ANIM_STD_CLIMB_VAULTFINISH) || id == ANIM_STD_BIKE_FALLOFF || id == ANIM_STD_BIKE_FALLBACK;
+           (id >= ANIM_STD_CRAWLOUT_LHS && id <= ANIM_STD_CLIMB_VAULTFINISH) || id == ANIM_STD_BIKE_FALLOFF || id == ANIM_STD_BIKE_FALLBACK ||
+           id == ANIM_STD_IDLE_TIRED;
 }
 
 static void film_body(int who, CPed *p, BodyLooks &l)
@@ -154,7 +156,13 @@ static void film_body(int who, CPed *p, BodyLooks &l)
             (a->GetAnimId() >= ANIM_STD_FACIAL_SURPRISEPANIC && a->GetAnimId() <= ANIM_STD_FACIAL_CHEWING))  // muka sahaja
             continue;
         l.plays[l.count++] = {(int16_t)a->GetAnimId(), (int8_t)a->GetAnimGrp(), (uint8_t)(std::min(blend, 1.0f) * 255.0f), a->GetAnimHashKey()};
-        if (whole_body(a->GetAnimId()) && a->GetAnimGrp() == ANIM_STD_PED)
+        // habis melompat keluar dari kereta dan masih terbaring: sama dengan orang yang terbaring meniarap
+        if (a->GetAnimGrp() >= ANIM_VEH_STD && (a->GetAnimId() == ANIM_VEH_JUMPOUT_LHS || a->GetAnimId() == ANIM_VEH_JUMPOUT_RHS) && a->GetCurrentTime() >= 0.95f * a->GetTotalTime())
+        {
+            Play &p = l.plays[l.count - 1];
+            p.id = ANIM_STD_FALL_ONFRONT, p.group = ANIM_STD_PED, p.key = CAnimManager::GetAnimAssociation(ANIM_STD_PED, ANIM_STD_FALL_ONFRONT)->GetAnimHashKey();
+        }
+        if (whole_body(l.plays[l.count - 1].id) && l.plays[l.count - 1].group == ANIM_STD_PED)
             fallen = std::max(fallen, (int)l.plays[l.count - 1].blend);
         if (blend > best && a->GetAnimId() <= ANIM_STD_RUNFAST)
             best = blend, l.pace = a->IsFlagSet(ABA_FLAG_ISPLAYING) ? a->GetSpeed() : 0.0f;
@@ -200,6 +208,12 @@ static void film_car(CVehicle *v, CarLooks &l)
     l.brake = v->GetBrakePedal();
     l.hand = v->GetIsHandbrakeOn();
     l.steer = v->GetSteerAngle();
+    if (v->GetBaseVehicleType() == VEHICLE_TYPE_BOAT)
+    {
+        l.wake = ((CBoat *)v)->m_nNumWakeCoords;
+        if (getenv("LOOKS_WAKE") && (int)(line::Now / 1000.0) != (int)((line::Now - 16.0) / 1000.0))
+            printf("WAKE %6.0f %s: %d points at (%.1f, %.1f), speed %.1f, newest %.0f left\n", line::Now, line::Me ? "Bob" : "Ali", l.wake, v->GetPosition().x, v->GetPosition().y, v->m_vecMoveSpeed.Magnitude() * 50.0f, ((CBoat *)v)->m_fWakePtCounters[0]);
+    }
     if (v->GetBaseVehicleType() == VEHICLE_TYPE_BIKE)
     {
         CBike *b = (CBike *)v;
@@ -215,8 +229,9 @@ static void film_car(CVehicle *v, CarLooks &l)
     {
         CAutomobile *a = (CAutomobile *)v;
         l.wheels = 4;
+        const bool flies = v->GetVehicleType() == VEHICLE_TYPE_PLANE || v->GetVehicleType() == VEHICLE_TYPE_HELI;  // keadaan rodanya tak didengar atau dilukis
         for (int i = 0; i < 4; ++i)
-            l.state[i] = (uint8_t)a->m_aWheelState[i], l.spin[i] = a->m_aWheelAngularVelocity[i];
+            l.state[i] = flies ? 0 : (uint8_t)a->m_aWheelState[i], l.spin[i] = a->m_aWheelAngularVelocity[i];
         for (int i = 0; i < MAX_CAR_NODES; ++i)
             l.part[i] = Parts.count(a->m_aCarNodes[i]) ? Parts[a->m_aCarNodes[i]] : (uint8_t)VEHICLE_ATOMIC_OK;
         l.flown = Flown[v];

@@ -54,7 +54,7 @@ server + gambar skrin. Untuk asingkan punca: benda yang sama pada server ujian k
 
 Nombor app seterusnya dan jawapan user: tambah baris di sini.
 
-## Pusingan 7: apa yang patut dicuba dalam build 1 Jan 2027 petang (Android + iPhone + PC)
+## Pusingan 7: apa yang patut dicuba dalam build 1 Jan 2027 malam (Android + iPhone + PC)
 
 Kebanyakannya perlu **dua telefon** (atau telefon + PC) di server yang sama. Yang di bawah (pusingan 6) ada juga dalam build ni.
 
@@ -68,6 +68,19 @@ Kebanyakannya perlu **dua telefon** (atau telefon + PC) di server yang sama. Yan
 | 6 | Telefon di telinga (arahan server), berjalan, kemudian naik kereta | Berjalan macam biasa sambil menelefon; hilang bila naik, di dua-dua skrin |
 | 7 | Bengkel mod (Transfender) di server yang ada sistem kereta sendiri | Kalau server menarik kau keluar: gambar dan kawalan kekal, dan bengkel boleh dimasuki lagi |
 | 8 | Main sejam, kemudian baca `status:` yang akhir dalam log | `memory` tak terus naik |
+
+**Semua orang nampak yang sama** (pesanan dia 1 Jan 17:44 - 20:31). Kawan buat, kau tengok; kemudian tukar. Kalau ada yang lain: rakam **dua-dua** skrin serentak, dan sebut peranti masing-masing. Senarai penuh: `docs/SYNC_SENARAI.md`.
+
+| # | Kawan buat | Di skrin kau |
+|---|---|---|
+| 9 | Jalan perlahan, tolak kayu separuh, lari, pecut, kemudian lepas tiba-tiba | Lima cara yang sama; dia menggelongsor sedikit bila berhenti dari pecut |
+| 10 | Duduk dan jalan; duduk, bidik dan tolak kayu ke sisi | Jalan sambil duduk; berguling ke sisi |
+| 11 | Buka pintu kereta, kemudian lari balik; cuba juga masa dia tengah duduk, dan dari sebelah penumpang | Pintu dan badannya sama macam di skrin dia. Tiada pintu yang terbuka di satu skrin sahaja |
+| 12 | Kereta berhenti, tekan butang tayar berpusing; kemudian pandu biasa | Tayar belakang berpusing di tempat; masa pandu biasa tayar bergolek biasa |
+| 13 | Naik motosikal, pusing-pusing kamera; sebagai penumpang juga | Kepala dia ikut |
+| 14 | Langgar sampai bumper, bonet dan pintu tercabut; tembak kereta sampai berasap, terbakar dan meletup | Bahagian yang sama tercabut sekali sahaja, asap dan api sama, letupan pada masa yang sama |
+| 15 | Berenang, menyelam, naik semula; kemudian jetpack (`/keys action 2` dalam server ujian) | Gaya renang dan arah badan sama; jetpack ada api dan badannya condong |
+| 16 | Tembak dari tingkap, ke depan dan ke belakang | Badannya keluar tingkap dan menghala ke arah yang betul |
 
 ## Pusingan 6: apa yang patut dicuba dalam build 31 Dis (Android + iPhone)
 

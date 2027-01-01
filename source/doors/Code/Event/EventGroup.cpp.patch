@@ -4,7 +4,7 @@
  // Without a ped (the global group) the event is always stored
  CEvent *CEventGroup::Add(CEvent &rEvent, const bool bForcePersistence)
  {
-+    if (mc_samp_block_event(m_pPed, rEvent.GetEventType())) return NULL;
++    if (mc_samp_block_event(m_pPed, rEvent.GetEventType(), &rEvent)) return NULL;
      if (m_pPed)
      {
          bool bAcceptEvent = true;

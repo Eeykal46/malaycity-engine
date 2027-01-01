@@ -693,7 +693,8 @@ bool local_driveby_start()
 {
     CPlayerPed *p = FindPlayerPed(-1);
     CVehicle *v = p && p->m_nPedFlags.bInVehicle ? p->m_pMyVehicle : NULL;
-    if (!v || v->pDriver == p || !v->CanPedLeanOut(p))
+    // sedang turun: task itu dihentikan sebaik dia di luar, dan senjatanya kekal terangkat
+    if (!v || v->pDriver == p || !v->CanPedLeanOut(p) || p->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR))
         return false;
     if (local_driveby())
         return true;

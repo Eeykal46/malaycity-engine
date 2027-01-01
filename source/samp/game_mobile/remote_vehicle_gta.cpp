@@ -22,6 +22,7 @@
 #include "../core/network.h"
 #include "../core/rotation.h"
 #include "../core/sync_report.h"
+#include "../core/weapons.h"
 #include "remote_gta.h"
 
 #include "mc_doors.h"
@@ -65,6 +66,7 @@ constexpr uint16_t KeyHorn = 2, KeyAccelerate = 8, KeyBrake = 32, KeyHandbrake =
 constexpr uint32 StaleMs = 1000;  // tiada sync selama ni = pemain tu AFK / lambat: pedal dilepas
 constexpr uint32 PullMs = 100;    // laju tambahan pembetulan tamat kalau paket seterusnya tak sampai dalam masa ni
 constexpr uint32 GroundCheckMs = 200;
+constexpr float DoorNear = 1.5f;  // m dari badan kenderaan
 constexpr float FarOff = 30.0f;  // m: kenderaan yang dipegang setiap frame (udara, air, kawasan belum dimuat)
 constexpr float RotorFlies = 0.15f, RotorFull = 0.22f;  // CHeli::ProcessFlyingCarStuff
 
@@ -529,8 +531,11 @@ bool remote_seat(uint16_t id, RemoteSeat &s)
         enter = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER);
     if (enter)
     {
+        CVehicle *target = ((CTaskComplexEnterCar *)enter)->GetTargetVehicle();
         s.entering = true;
-        s.enter_vehicle = vehicle_id_of(((CTaskComplexEnterCar *)enter)->GetTargetVehicle());
+        s.enter_vehicle = vehicle_id_of(target);
+        s.far_away = target && in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GO_TO_POINT) &&
+                     (target->GetPosition() - ped->GetPosition()).Magnitude2D() > target->GetColModel().GetBoundRadius() + DoorNear;
     }
     s.exiting = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR) != NULL;
     CVehicle *v = ped->m_nPedFlags.bInVehicle ? ped->m_pMyVehicle : NULL;
@@ -613,6 +618,7 @@ bool remote_enter_vehicle(uint16_t id, uint16_t vehicle, bool passenger)
         return false;
     special_remote_cleanup(id, ped);
     weapon_remote_cleanup(id, ped);
+    remote_weapon_reset(id);  // teras memberinya semula; jambatan sendiri pun menyambung naik yang terputus (pintu lain, kereta yang bergerak)
     Drives[id] = RemoteDrive();  // paket 200 kali terakhir dia memandu (arah kenderaan masa tu) tak dipakai lagi
     // TASK_ENTER_CAR_AS_DRIVER / TASK_ENTER_CAR_AS_PASSENGER (kerusi -1 = pintu terdekat): lari ke pintu, buka, duduk
     CTaskComplexEnterCar *task =
@@ -629,6 +635,7 @@ void remote_exit_vehicle(uint16_t id)
     if (!ped || !ped->m_nPedFlags.bInVehicle)
         return;
     // TASK_LEAVE_ANY_CAR (client lama ExitCurrentVehicle): buka pintu, keluar, tutup
+    weapon_lean_in(ped);
     ped->GetPedIntelligence()->GetTaskManager()->SetTask(new CTaskComplexLeaveAnyCar(0, true, false),
                                                          CTaskManager::TASK_PRIORITY_PRIMARY, false);
 }
@@ -643,6 +650,7 @@ bool remote_jump_out(uint16_t id)
     if (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_CAR_JUMP_OUT))
         return false;
     // bSensibleLeaveCar false = tak tunggu kenderaan perlahan: CTaskComplexLeaveCar pilih TASK_SIMPLE_CAR_JUMP_OUT (berguling)
+    weapon_lean_in(ped);
     in->GetTaskManager()->SetTask(new CTaskComplexLeaveAnyCar(0, false, false), CTaskManager::TASK_PRIORITY_PRIMARY, false);
     return true;
 }
@@ -749,6 +757,7 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
         v->SetStatus(STATUS_PLAYER_PLAYBACKFROMBUFFER);  // tiada AI pandu / pedal ikut kita
     if (!stale)
         remote_drives_off(id, v, r.d.keys, r.d.lr);
+    steering_arms(ped, v);
     if (!stale)
         mcsamp::SyncDriving.add(id, (r.expected(now, false) - v->GetPosition()).Magnitude());
     if (r.applied != r.seq)

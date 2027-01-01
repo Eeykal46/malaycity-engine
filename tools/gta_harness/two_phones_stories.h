@@ -294,6 +294,152 @@ static std::vector<Story> stories()
              if (line::Me == Ali)
                  Hand.fire = between_ms(2000, 2100) || between_ms(2600, 2700) || between_ms(3200, 3300) || between_ms(6000, 6100) || between_ms(6600, 6700);
          }},
+        {"rolls and crawls while he aims crouched", 24.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1114.0f, 1023.0f, ground));
+             if (line::Me != Ali)
+                 return;
+             if (at(300))
+                 line::server(22, line::Bytes() << (uint32_t)31 << (uint32_t)500);
+             Hand.crouch = at(1500);
+             Hand.aim = between_ms(2500, 18000);
+             if (between_ms(5000, 7000))
+                 walk(FindPlayerPed(-1)->m_fCurrentHeading + 1.57f);  // kiri
+             else if (between_ms(8000, 10000))
+                 walk(FindPlayerPed(-1)->m_fCurrentHeading - 1.57f);  // kanan
+             else if (between_ms(11000, 13000))
+                 walk(FindPlayerPed(-1)->m_fCurrentHeading);
+             else if (between_ms(14000, 16000))
+                 walk(FindPlayerPed(-1)->m_fCurrentHeading + 3.14f);
+         }},
+        {"stands in tear gas", 24.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1116.0f, 1013.0f, ground));
+             if (line::Me == Bob && at(500))
+                 line::server(22, line::Bytes() << (uint32_t)17 << (uint32_t)5);
+             if (line::Me == Ali && at(600))
+                 line::server(14, line::Bytes() << 1000.0f);
+             if (line::Me == Bob)
+             {
+                 if (between_ms(900, 1200))
+                     walk(1.57f, 0.3f);
+                 Hand.fire = between_ms(2500, 2900);
+             }
+             if (line::Me == Ali && between_ms(12000, 14000))
+                 walk(1.57f);  // dia cuba lari keluar dari asap
+         }, {}, 400.0f},
+        {"is sprayed by Bob", 24.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1106.5f, 1013.0f, ground));
+             if (line::Me == Ali && at(600))
+                 line::server(14, line::Bytes() << 1000.0f);
+             if (line::Me != Bob)
+                 return;
+             if (at(500))
+                 line::server(22, line::Bytes() << (uint32_t)42 << (uint32_t)3000);  // pemadam api
+             if (at(12000))
+                 line::server(22, line::Bytes() << (uint32_t)41 << (uint32_t)3000);  // tin cat
+             if (between_ms(900, 1200))
+                 walk(1.57f, 0.3f);
+             Hand.fire = between_ms(3000, 6000) || between_ms(14000, 17000);
+         }, {}, 400.0f, {0.5f, 2.0f, 0.6f, 1.6f, 2.0f, 7.0f}},
+        {"is thrown by an explosion", 20.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1124.0f, 1033.0f, ground));
+             if (line::Me == Ali && at(600))
+                 line::server(14, line::Bytes() << 1000.0f);
+             if (at(3000))
+                 line::server(79, line::Bytes() << 1106.0f << 1013.0f << ground << (uint32_t)0 << 5.0f);  // CreateExplosion
+             if (at(10000))
+                 line::server(79, line::Bytes() << 1104.0f << 1016.0f << ground << (uint32_t)6 << 5.0f);
+         }, {}, 400.0f, {0.5f, 2.6f}},
+        {"is run over by Bob", 24.0f, [=] {
+             if (at(0))
+             {
+                 meet(CVector(1104.0f, 1043.0f, ground), CVector(1096.0f, 1013.0f, ground));
+                 line::stream_vehicle(car, MODEL_INFERNUS, 1104.0f, 1016.0f, FloorTop + 1.0f, 0.0f);
+             }
+             if (at(600) && line::Me == Ali)
+                 line::server(14, line::Bytes() << 1000.0f);
+             if (at(1000 + (line::Me == Bob ? 0.0 : (double)line::net.lag)) && line::Me == Bob)
+                 line::server(70, line::Bytes() << car << (uint8_t)0);
+             if (line::Me == Bob && between_ms(3000, 6300))
+                 Hand.gas = 255;
+             if (line::Me == Bob && line::Now > 6300)
+                 stop_car();
+         }, {}, 400.0f},
+        {"is shot dead by Bob", 20.0f, [=] {
+             if (at(0))
+                 meet(CVector(1108.0f, 1028.0f, ground), CVector(1104.0f, 1013.0f, ground));
+             if (line::Me != Bob)
+                 return;
+             if (at(500))
+                 line::server(22, line::Bytes() << (uint32_t)31 << (uint32_t)500);
+             Hand.aim = between_ms(1500, 9000);
+             if (Hand.aim)
+                 aim_at(CVector(1108.0f, 1028.0f, ground + 0.2f));
+             Hand.fire = between_ms(4000, 7000);
+         }, {}, 400.0f},
+        {"kicks while he runs, and kicks Bob on the ground", 20.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1104.0f, 1023.0f, ground));
+             if (line::Me == Bob && at(600))
+                 line::server(14, line::Bytes() << 1000.0f);
+             if (line::Me != Ali)
+                 return;
+             if (between_ms(1000, 2400))
+                 walk(0.0f), Hand.sprint = std::fmod(line::Now, 300.0) < 150.0;
+             Hand.fire = between_ms(2000, 2100) || between_ms(4500, 4600) || between_ms(5500, 5600) || between_ms(6500, 6600) || between_ms(7500, 7600);
+         }, {}, 400.0f},
+        {"puts on the goggles and takes a photo", 26.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1108.0f, 1028.0f, ground));
+             if (line::Me != Ali)
+                 return;
+             if (at(500))
+                 line::server(22, line::Bytes() << (uint32_t)44 << (uint32_t)1);
+             if (at(12000))
+                 line::server(22, line::Bytes() << (uint32_t)43 << (uint32_t)20);
+             Hand.fire = between_ms(2500, 2600) || between_ms(7000, 7100) || between_ms(16000, 16100);
+             if (between_ms(4500, 6000) || between_ms(20000, 22000))
+                 walk(0.5f);
+             Hand.aim = between_ms(14000, 18000);
+         }, {}, 400.0f},
+        {"lays a satchel and blows it up", 24.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1124.0f, 1033.0f, ground));
+             if (line::Me != Ali)
+                 return;
+             if (at(500))
+                 line::server(22, line::Bytes() << (uint32_t)39 << (uint32_t)3);
+             Hand.fire = between_ms(2500, 2800) || between_ms(9000, 9200);
+             if (between_ms(4500, 7500))
+                 walk(3.1f);
+         }, {}, 400.0f},
+        {"stabs Bob", 20.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1104.0f, 1013.9f, ground));
+             if (line::Me != Ali)
+                 return;
+             if (at(500))
+                 line::server(22, line::Bytes() << (uint32_t)4 << (uint32_t)1);
+             Hand.aim = between_ms(2000, 6000);
+             Hand.fire = between_ms(3000, 3100);
+         }, {}, 400.0f},
+        {"stands in the fire of a molotov", 22.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1116.0f, 1013.0f, ground));
+             if (line::Me == Bob && at(500))
+                 line::server(22, line::Bytes() << (uint32_t)18 << (uint32_t)5);  // koktel molotov
+             if (line::Me == Ali && at(600))
+                 line::server(14, line::Bytes() << 1000.0f);  // dia mesti hidup sampai habis
+             if (line::Me == Bob)
+             {
+                 if (between_ms(900, 1200))
+                     walk(1.57f, 0.3f);  // muka ke arah Ali
+                 Hand.fire = between_ms(2500, 2900);
+             }
+         }, {}, 400.0f},
         {"throws grenades", 20.0f, [=] {
              if (at(0))
                  meet(CVector(1104.0f, 1013.0f, ground), CVector(1116.0f, 1013.0f, ground));
@@ -388,6 +534,13 @@ static std::vector<Story> stories()
              Hand.aim = between_ms(3000, 3100) || between_ms(4000, 5000) || between_ms(8000, 9000);  // permainan telefon perlu bidik; Bob tak nampak kekuncinya
              Hand.fire = between_ms(4000, 5000) || between_ms(8000, 9000);
          }, {}, 400.0f, {0.5f, 2.0f, 0.6f, 1.6f, 2.0f, 7.0f}},  // muncung lurus ke depan badan, bukan ke tanda sasaran
+        {"walks like a PC player who holds the walk key", 14.0f, [=] {
+             line::WalkKey = line::Me == Bob;
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1116.0f, 1023.0f, ground));
+             if (line::Me == Ali && (between_ms(2000, 6000) || between_ms(8000, 11000)))
+                 walk(line::Now < 7000.0 ? 0.0f : 1.57f, 0.46f);
+         }},
         {"flies with the jetpack", 24.0f, [=] {
              if (at(0))
                  meet(CVector(1104.0f, 1013.0f, ground), CVector(1124.0f, 1033.0f, ground));
@@ -648,6 +801,23 @@ static std::vector<Story> stories()
              if (between_ms(11500, 13000))  // selepas kuda-kuda tumbuk tamat (langkah bertumbuk tiada gerak dalam ujian ni)
                  walk(0.0f);
          }},
+        {"gets orders while he punches", 34.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1114.0f, 1023.0f, ground));
+             const double later = line::Me == Ali ? 100.0 : 100.0 + line::net.lag;  // RPC ni sampai kepada semua orang; Bob melihat Ali lewat
+             if (at(21300 + later))
+                 line::apply_animation(Ali, "PED", "IDLE_chat", 4.0f, true, false, false, false, 0);
+             if (at(26000 + later))
+                 line::server(87, line::Bytes() << (uint16_t)Ali);  // ClearAnimations
+             if (line::Me != Ali)
+                 return;
+             for (const double t : {2000.0, 11000.0, 20000.0})
+                 Hand.fire = Hand.fire || between_ms(t, t + 100) || between_ms(t + 500, t + 600) || between_ms(t + 1000, t + 1100);
+             if (at(3300) || at(12300))
+                 line::server(88, line::Bytes() << (uint8_t)(line::Now < 9000.0 ? 10 : 11));  // angkat tangan, telefon
+             if (at(8000) || at(16000))
+                 line::server(88, line::Bytes() << (uint8_t)0);
+         }},
         {"rides a motorbike", 26.0f, [=] {
              if (at(0))
              {
@@ -741,6 +911,28 @@ static std::vector<Story> stories()
                  return w;
              }, 3000.0);
          }, {{1000.0, 4000.0}}, 0.0f, {0.5f, 2.0f, 2.6f, 3.6f, 8.0f}},  // 250 km/j: satu frame = 1-2 m
+        {"taxis a plane", 24.0f, [=] {
+             if (at(0))
+             {
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1124.0f, 1033.0f, ground));
+                 line::stream_vehicle(car, MODEL_STUNT, 1150.0f, 1016.0f, FloorTop + 1.0f, 0.0f);
+             }
+             if (line::Me != Ali)
+                 return;
+             if (at(1500))
+                 line::server(70, line::Bytes() << car << (uint8_t)0);
+             Hand.gas = between_ms(4000, 14000) ? 255 : 0;
+             Hand.brake = between_ms(14000, 17000) ? 255 : 0;  // brek di landasan: rodanya berhenti berpusing
+             const float height = at(3900) ? game::vehicle_of(car)->GetPosition().z : 0.0f;
+             static float Stands;
+             if (height > 0.0f)
+                 Stands = height;
+             const float from = Stands;
+             guide(car, [=](float t) {  // 12 m/s di atas tanah, kemudian perlahan dan berhenti
+                 const float s = t < 10.0f ? 12.0f * t : t < 13.0f ? 120.0f + 12.0f * (t - 10.0f) - 2.0f * (t - 10.0f) * (t - 10.0f) : 138.0f;
+                 return Way{CVector(1150.0f, 1016.0f + s, from), 0.0f, 0.0f, 0.0f};
+             }, 4000.0);
+         }, {{1000.0, 4300.0}}, 0.0f, {0.5f, 2.0f, 1.0f, 2.0f, 3.0f}},
         {"sails a boat", 26.0f, [=] {
              if (at(0))
              {
@@ -758,6 +950,17 @@ static std::vector<Story> stories()
                  return w;
              }, 3000.0);
          }, {{1000.0, 4000.0}}},
+        {"sails a boat over open water", 14.0f, [=] {  // fizik GTA sendiri: bot tu berada dalam air, jadi buihnya dikira
+             if (at(0))
+             {
+                 meet(CVector(1104.0f, 1213.0f, ground), CVector(1124.0f, 1233.0f, ground));
+                 line::stream_vehicle(car, MODEL_PREDATOR, 1500.0f, 1300.0f, 18.4f, 0.0f);
+             }
+             if (line::Me == Ali && at(1000))
+                 line::server(70, line::Bytes() << car << (uint8_t)0);
+             if (line::Me == Ali && line::Now > 1500)
+                 Hand.gas = 255;
+         }, {}, 0.0f, {0.5f, 2.0f, 1.2f, 2.4f, 4.0f}},
         {"drives a truck with a trailer", 30.0f, [=] {
              if (at(0))
              {
@@ -951,7 +1154,23 @@ static std::vector<Story> stories()
                  stop_car();
              Hand.shoot_left = between_ms(21000, 23000);
              Hand.shoot_right = between_ms(24000, 26000) || between_ms(31000, 31600);
-         }, {}, 0.0f, {0.5f, 2.0f, 0.6f, 1.6f, 2.0f, 3.0f, 900.0f}},  // RemovePlayerFromVehicle: animasi keluar di telefon dia sahaja, macam SA-MP PC
+         }, {}, 0.0f, {0.5f, 2.0f, 0.6f, 1.6f, 2.0f, 3.0f, 900.0f}},
+        {"is taken out of the car by the server", 34.0f, [=] {
+             if (at(0))
+                 beside_car(CVector(1126.0f, 1050.0f, ground));
+             if (line::Me != Ali)
+                 return;
+             if (at(1000) || at(16000))
+                 Hand.enter = true;  // pemandu: dikeluarkan, kemudian terus menekan butang naik
+             if (at(8000) || at(28000))
+                 line::server(71, line::Bytes());  // RemovePlayerFromVehicle
+             if (at(10500))
+                 Hand.enter = true;
+             if (at(15000))
+                 line::server(71, line::Bytes());
+             if (at(18500))
+                 game::local_enter_as_passenger(car);
+         }},
         {"gets out of the car and shoots", 30.0f, [=] {
              if (at(0))
                  beside_car(CVector(1126.0f, 1050.0f, ground));
@@ -1131,6 +1350,9 @@ static std::vector<Story> stories()
         {"walks away while he pulls Bob out", MODEL_INFERNUS, 2700, false, true},
         {"walks away after he pulled Bob out", MODEL_INFERNUS, 3700, false, true},
         {"walks away from a motorbike", MODEL_NRG500, 2000, false, false},
+        {"walks away from the open door of a truck", MODEL_LINERUN, 2700, false, false},
+        {"walks away from the open door of a helicopter", MODEL_POLMAV, 2700, false, false},
+        {"walks away from the open door of a plane", MODEL_STUNT, 2700, false, false},
     };
     for (const Regret &r : regrets)
         all.push_back({r.name, 18.0f, [=] {
@@ -1239,7 +1461,40 @@ static std::vector<Story> stories()
                            stop_car();
                        // ditarik keluar, Bob berdiri di bumbung kereta yang masih bergerak (1.1 m = lewat talian pada 19 km/h). Talian yang
                        // tersekat: di skrin Ali kereta tu belum pergi, jadi dia sempat menarik Bob
-                   }, {}, 200.0f, {1.1f, 2.0f, 0.6f, 1.6f, 2.0f, 3.0f, 600.0f, 2000.0f}});
+                   }, {}, 300.0f, {1.1f, 2.0f, 0.6f, 1.6f, 2.0f, 3.0f, 900.0f, 2000.0f}});
+    // Naik, duduk sekejap dan turun: setiap jenis kenderaan ada pintu, tangga atau pelana sendiri
+    struct Kind
+    {
+        const char *name;
+        int vehicle;
+    };
+    static const Kind kinds[] = {
+        {"gets in and out of a truck", MODEL_LINERUN}, {"gets in and out of a helicopter", MODEL_POLMAV}, {"gets in and out of a plane", MODEL_STUNT},
+        {"gets on and off a motorbike", MODEL_NRG500}, {"gets on and off a bicycle", MODEL_BMX},
+    };
+    for (const Kind &k : kinds)
+        all.push_back({k.name, 22.0f, [=] {
+                           if (at(0))
+                           {
+                               meet(CVector(1104.0f, 1013.0f, ground), CVector(1124.0f, 1033.0f, ground));
+                               line::stream_vehicle(car, k.vehicle, 1110.0f, 1016.0f, FloorTop + 1.0f, 0.0f);
+                           }
+                           if (line::Me == Ali && (at(2000) || at(11000)))
+                               Hand.enter = true;
+                       }, {}, 60.0f});
+    // Dikunci bagi seorang sahaja (SetVehicleParamsForPlayer, RPC 161: id, objektif, kunci): yang menentukan ialah kuncinya di telefon dia
+    for (const int shut : {Bob, Ali})
+        all.push_back({shut == Bob ? "opens a car that is locked for Bob" : "tries a car that is locked for him only", 14.0f, [=] {
+                           if (at(0))
+                           {
+                               meet(CVector(1104.0f, 1013.0f, ground), CVector(1104.0f, 1020.0f, ground));
+                               line::stream_vehicle(car, MODEL_INFERNUS, 1108.0f, 1016.0f, FloorTop + 1.0f, 0.0f);
+                           }
+                           if (at(500) && line::Me == shut)
+                               line::server(161, line::Bytes() << car << (uint8_t)0 << (uint8_t)1);
+                           if (line::Me == Ali && at(2000))
+                               Hand.enter = true;
+                       }, {}, 60.0f});
     all.push_back({"wants the same door as Bob", 20.0f, [=] {
                        if (at(0))
                        {

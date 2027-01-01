@@ -257,15 +257,16 @@ class Player:
     def look_at(self, target, crosshair=False, tries=6, rate=None, good=None):
         """Pusing kamera sampai target di tengah gambar (atau di bawah penyasar). good(eye) = sudah cukup."""
         eye = None
-        for _ in range(tries):
+        for attempt in range(tries):
             time.sleep(0.25)
             eye = self.eye()
             if not eye:
                 continue
-            if good and good(eye):
-                return eye
             point = target() if callable(target) else target
             right, below = eye.error(point, crosshair)
+            # di tepi badannya server sudah mengenalnya, tetapi peluru yang tersasar sedikit melepasinya: dekat ke tengah dahulu
+            if good and good(eye) and (attempt > 3 or max(abs(right), abs(below)) < 0.015):
+                return eye
             if abs(right) < 0.006 and abs(below) < 0.006:
                 break
             self.turn(right, below, rate)
@@ -451,19 +452,26 @@ def s8c_drive(p):
 
 
 def s8e_brake(p):
-    """Ditahan terlalu lama = keretapi berundur, dan GTA tak membenarkan keluar selagi ia bergerak."""
+    """Ditahan terlalu lama = keretapi berundur, dan GTA tak membenarkan keluar selagi ia bergerak (0.5 m/s)."""
     p.down("s")
     end = time.time() + 4
-    while time.time() < end and (p.where() or {}).get("speed", 0) > 2:
+    while time.time() < end and (p.where() or {}).get("speed", 0) > 0.9:
         time.sleep(0.03)
     p.up("s")
 
 
 def s8e_out(p):
-    at = p.mark()
-    for _ in range(5):
+    at, pedal, before = p.mark(), "s", 99.0
+    for _ in range(8):
+        speed = (p.where() or {}).get("speed", 0)
+        if speed > 0.4:  # masih bergolek: ketuk brek; kalau ketukan tadi melajukannya, ia sudah berundur
+            if speed > before:
+                pedal = "w" if pedal == "s" else "s"
+            before = speed
+            p.press(pedal, 0.1)
+            time.sleep(0.2)
         p.press("f", 0.25)
-        if p.saw("exit train", 0.6, at):
+        if p.saw("exit train", 0.5, at):
             return
 
 
