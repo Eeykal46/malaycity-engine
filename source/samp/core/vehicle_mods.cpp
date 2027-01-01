@@ -44,6 +44,17 @@ struct ShopRide
     uint32_t lost = 0;  // pemandunya tiada sejak
 } Ride;
 constexpr uint32_t RideLost = 1000;  // ms
+
+// Dia baru duduk di stereng di pintu bengkel: event masuk sampai sebelum sync pertamanya sebagai pemandu. Disimpan sampai sync tu datang
+struct ShopNews
+{
+    uint16_t vehicle = 0;  // 0 = tiada
+    uint16_t driver = 0;
+    uint32_t shop = 0;
+    float door[3] = {};  // sync pertama pemandu tu sudah dari dalam bengkel
+    uint32_t since = 0;
+} News;
+constexpr uint32_t NewsLimit = 2000;  // ms
 constexpr float StillInside = 15.0f;  // m dari kereta: server tak memindahkan kita
 unsigned ModLogs, EventLogs, SentLogs;
 
@@ -109,8 +120,18 @@ void set_paintjob(uint16_t id, uint32_t paintjob, const char *from)
 // penumpang kenderaan yang sama = kita ikut masuk interior bengkel tanpa kawalan, keluar = interior 0 + kawalan semula
 void mod_shop_of_driver(uint16_t player_id, uint16_t id, bool enter, uint32_t shop)
 {
-    const bool passenger = player_id < MaxPlayers && vehicle_created(id) && vehicles_remote_drives(player_id, id) &&
-                           vehicles_local_passenger_seat(id) != 0;
+    const bool seated = player_id < MaxPlayers && vehicle_created(id) && vehicles_local_passenger_seat(id) != 0;
+    const bool passenger = seated && vehicles_remote_drives(player_id, id);
+    News = ShopNews();
+    if (enter && seated && !passenger)
+    {
+        News.vehicle = id;
+        News.driver = player_id;
+        News.shop = shop;
+        game::VehicleInfo car;
+        if (game::vehicle_info(id, car))
+            std::copy(car.pos, car.pos + 3, News.door);
+    }
     if (passenger)
     {
         const uint8_t interior = enter ? (uint8_t)shop : 0;
@@ -217,6 +238,23 @@ void ride_process(uint32_t now)
         mc_samp_log("mod shop: %s, controls on", seated ? "the driver is gone" : "the server took us out of the vehicle");
 }
 
+void news_process(uint32_t now)
+{
+    if (!News.vehicle)
+        return;
+    if (!News.since)
+        News.since = now ? now : 1;
+    const ShopNews n = News;
+    if (vehicles_remote_drives(n.driver, n.vehicle))
+    {
+        mod_shop_of_driver(n.driver, n.vehicle, true, n.shop);
+        if (Ride.vehicle)
+            std::copy(n.door, n.door + 3, Ride.door);
+    }
+    else if (now - n.since > NewsLimit)
+        News = ShopNews();
+}
+
 // 57: u16 kenderaan, u16 komponen (open.mp RemoveVehicleComponent; R5 ScrMoveVehicleComponent -> RemoveComponent)
 void rpc_remove_component(RPCParameters *r)
 {
@@ -276,6 +314,7 @@ void vehicle_mods_destroyed(uint16_t id)
 void vehicle_mods_process(uint32_t now)
 {
     ride_process(now);
+    news_process(now);
     const uint16_t ended = game::mod_shop_process(local_player_frozen());
     if (valid_id(ended))
     {
@@ -296,6 +335,7 @@ void vehicle_mods_disconnected()
     for (CarMods &m : Cars)
         m = CarMods();
     Ride = ShopRide();
+    News = ShopNews();
     ModLogs = EventLogs = SentLogs = 0;
 }
 

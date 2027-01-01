@@ -4,7 +4,7 @@
          TextureDatabaseRuntime::Register(db);
          ms_curDB = db;
      }
-+    if (mc_samp_on()) TextureDatabaseRuntime::Unregister(db), TextureDatabaseRuntime::Register(db);
++    if (mc_samp_on() && db) TextureDatabaseRuntime::Unregister(db), TextureDatabaseRuntime::Register(db);
  
      TextureDatabaseRuntime::SetParentName(pTxdDef->name);
  

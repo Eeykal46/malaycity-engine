@@ -240,6 +240,8 @@ stock Walls(playerid)
     SetObjectMaterial(made[7], 0, -1, "none", "none", 0xFFFF0000);
     SetObjectMaterial(made[9], 0, -1, "none", "none", 0xFFFF0000);
     for (new m = 0; m < 2; m++) SetObjectMaterial(made[11], m, -1, "none", "none", 0xFFFF0000);
+    SetPlayerFacingAngle(playerid, 0.0);
+    SetCameraBehindPlayer(playerid);
     Tell(playerid, "the walls are here");
 }
 
@@ -416,7 +418,7 @@ public OnPlayerCommandText(playerid, cmdtext[])
 {
     if (strcmp(cmdtext, "/keys", true, 5) || (cmdtext[5] && cmdtext[5] != ' ')) return 0;
     new const word = cmdtext[5] ? 6 : 5;  // selepas ruang, atau hujung teks
-    if (!Order(playerid, cmdtext[word])) SendClientMessage(playerid, COLOR_HELP, "/keys [field | gun 24 | car 411 | drive 522 | ride 411 | jetpack | fall | skin 0 | menu | td | object | where | remove]");
+    if (!Order(playerid, cmdtext[word])) SendClientMessage(playerid, COLOR_HELP, "/keys [field | gun 24 | car 411 | drive 522 | ride 411 | jetpack | fall | skin 0 | menu | td | object | walls | where | remove]");
     return 1;
 }
 

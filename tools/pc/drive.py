@@ -1013,10 +1013,11 @@ def pc_way(data):
     check(difference(normal, frozen, radar) < difference(normal, hidden, radar) / 2, "radar and money stay while frozen, like SA-MP PC",
           f"{difference(normal, frozen, radar):.1f}")
     at = len(server.log())
-    game.click(.1421, .4698)
+    row = menu_row(frozen, 1)
+    game.click(*row)
     time.sleep(0.5)
     game.picture("99_menu_mouse", 900)
-    game.click(.1421, .4698)
+    game.click(*row)
     check(server.says("menu row 1", 6, at), "a click marks a row, a second one picks it")
     time.sleep(1)
     sees(server, "W after the menu", ["w"], ["UP"])
@@ -1467,6 +1468,30 @@ def scenes(data):
         game.close("scenes")
     game.stop()
     server.process.kill()
+
+
+def menu_row(image, number, rows=4):
+    """Baris menu server (bahagian tetingkap 0-1), dikira dari butang SELECT: panel duduk di bawah log chat, jadi tingginya ikut /pagesize dan /fontsize."""
+    unit, found = image.width / 900, []
+    part = image.crop((0, 0, round(image.width * .3), image.height)).convert("RGB")
+    dots, width = part.tobytes(), part.width
+    for y in range(part.height):
+        run = longest = 0
+        for x in range(width):
+            r, g, b = dots[3 * (y * width + x):3 * (y * width + x) + 3]
+            run = run + 1 if r > 225 and g < 90 and b < 125 else 0
+            longest = max(longest, run)
+        if longest > 30 * unit:
+            found.append(y)
+    if not found:
+        say("no SELECT button in the picture")
+        return .142, .5
+    top = found[-1]
+    for y in reversed(found):  # perkataan SELECT memotong warna merah di tengah butang
+        if top - y > 14 * unit:
+            break
+        top = y
+    return .142, ((top + found[-1]) / 2 - (26 + 21 * (rows - number)) * unit) / image.height
 
 
 def sees(server, name, keys, expected, seconds=1.3):

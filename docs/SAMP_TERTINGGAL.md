@@ -268,8 +268,20 @@ seorang buat dibanding setiap frame dengan apa yang seorang lagi nampak, babak y
 | J80 | **Gambar TextDraw dan tekstur objek** (`LD_SPAC:white`, `SetObjectMaterial`) | nama yang sama ada dalam beberapa arkib; yang diambil bergantung kepada model apa yang GTA muat sesaat sebelum tu: kotak putih server dan dinding berwarna **hilang**, atau dapat gambar lain | TXD dan model yang server sebut, huruf besar / kecil tak dikira, macam PC (`texture_gta.cpp`, `texture_check`) |
 | J81 | Tekstur model interior dan SA-MP | sekali-sekala tekstur `gta3` yang sama nama (ikon senjata dan radar menghidupkan arkib tu) | arkib model itu sendiri (pintu #208) |
 | J82 | Memori bertambah selagi bermain | tekstur yang dipakai semula sebelum dipadam kekal sampai app ditutup | boleh dipadam (pintu #209) |
+| J83 | **Bengkel mod di PC**: kekunci | selepas barang dicuba, F dan ENTER tak buat apa-apa (hanya ESC kembali), dan ENTER pula membeli: tersangkut dalam bengkel | macam GTA SA PC: SPACE memilih, mencuba dan membeli; F atau ENTER kembali, kemudian keluar (`pc_keys.cpp`) |
+| J84 | **Bengkel mod selepas server menarik dia keluar** dari dalam (sambungan J75) | nombor langkah skrip GTA tertinggal: lawatan seterusnya bermula di tengah (kawalan tak dimatikan), dan dari 3 langkah tertentu bengkel **tak terbuka langsung** sampai game dibuka semula | langkahnya kembali ke 0 (`modshop_check` dengan skrip telefon sebenar: 9 tempat, kod lama 28 gagal) |
+| J85 | Penumpang bila pemandunya baru duduk di pintu bengkel | tertinggal di luar, skrin kosong: event masuk sampai sebelum sync pertama pemandu | disimpan sampai 2 saat dan dipakai bila sync tu datang |
+| J86 | **PC: butang server (TextDraw) di belakang baris chat** | klik membuka kotak chat, bukan butang tu; klik seterusnya melepaskan papan kekunci, jadi T, ENTER dan huruf tak buat apa-apa sampai ESC | tetikus menembusi baris chat; kotak taip (dan kotak kata laluan dialog) memegang papan kekunci selagi ia terbuka |
+| J87 | **Telefon: butang server di belakang tulisan chat** | ketikan membuka kotak chat | butang server menang; latar yang lebih besar daripada suku skrin tak dikira, jadi chat masih boleh dibuka (event `td_boxes`) |
+| J88 | TALK ketik dua kali di telefon perlahan | tak terkunci: masa diukur bila gelung game sempat membacanya, dan membuka mikrofon sahaja boleh lebih lama daripada satu ketikan | masa jari itu sendiri |
 
 Sengaja dibiar: dua orang yang menjadi pemandu kereta yang sama pada saat yang sama (permainan rawak 985): server tak memberitahu siapa yang menang.
+
+Nama tekstur dalam data telefon lawan dua senarai awam yang mapper guna (1 Jan 2027, carian `texture_gta.cpp` atas senarai nama di hosting):
+- **`SetObjectMaterial`**: 9,061 daripada 9,064 (model, TXD, tekstur) dalam senarai Texture Studio dijumpai. 692 ada dalam lebih satu arkib: dulu gambarnya ikut nasib. 6 hanya dijumpai
+  sebab huruf besar / kecil tak dikira lagi. Tiada: `Bow_dlct_plstr_cnrb` (comedhos1_la), `sw_metalgate1` (des_stownstrip1), `goldplate` (xmastree1).
+- **Sprite TextDraw**: 417 daripada 449 dalam senarai open.mp. Tiada dalam data telefon: `LOADSCS` (19 gambar loading GTA), `intro1` - `intro4`, `outro`, `LD_OTB2:Ric1` - `Ric5`,
+  `LD_DUAL:DUALITY` / `Health` / `thrustG`. Server yang guna gambar tu: kosong. Ubatnya data (tambah dalam texdb `samp`), bukan kod.
 
 Disemak dan **betul**: 48 fungsi server yang `mc_test.pwn` tak panggil, dijalankan atas server open.mp sebenar (RPC sampai + kesan betul dalam log);
 `DisableRemoteVehicleCollisions` atas fizik kereta GTA sebenar.

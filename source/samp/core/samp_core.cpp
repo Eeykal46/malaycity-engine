@@ -22,6 +22,7 @@
 #include "voice.h"
 
 #include <atomic>
+#include <chrono>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -38,6 +39,7 @@ char PlayerName[32];
 struct UiMessage
 {
     std::string ev, args;
+    std::chrono::steady_clock::time_point at = std::chrono::steady_clock::now();
 };
 
 void put_utf8(std::string &s, uint32_t c)
@@ -338,7 +340,9 @@ void process_ui()
                 mc_samp_voice_key(code, down);  // P4 PC: kekunci voice semasa panel memegang papan kekunci
         }
         else if (m.ev == "talk")
-            voice_talk(m.args.find('1') != std::string::npos);  // M4b: jari pada butang TALK [1] / diangkat [0]
+            // M4b: jari pada butang TALK [1] / diangkat [0], dan berapa lama dulu
+            voice_talk(m.args.find('1') != std::string::npos,
+                       (uint32_t)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - m.at).count());
         else if (m.ev == "kp_open" || m.ev == "kp_close")
             continue;  // panel kekunci dibuka / ditutup (UI sahaja)
         else if (m.ev == "pseat")

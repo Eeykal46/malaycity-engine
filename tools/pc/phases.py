@@ -394,7 +394,7 @@ def s7_crash(p):
 
 
 def s8_shop(p):
-    """Bengkel mod GTA dengan papan kekunci macam GTA SA PC: anak panah, SPACE = pilih / beli, F = keluar."""
+    """Bengkel mod GTA dengan papan kekunci macam GTA SA PC: anak panah, SPACE = pilih / cuba / beli, F = kembali / keluar."""
     at = p.mark()
     if not p.saw("enters ", 25, at):
         return
@@ -407,9 +407,11 @@ def s8_shop(p):
     p.press("space")  # jenis pertama
     time.sleep(2)
     p.game.picture("p7_s8_shop_list")
-    p.press("space")  # barang pertama
-    p.saw("component .*RPC 96|paintjob .*RPC 96|colors .*RPC 96", 8, at)
+    p.press("space")  # barang pertama: dicuba pada kereta
     time.sleep(2)
+    p.game.picture("p7_s8_shop_try")
+    p.press("space")  # dibeli
+    time.sleep(2.5)
     p.game.picture("p7_s8_shop_bought")
     for _ in range(6):
         if p.saw("leaves the mod shop", 3, at):
@@ -418,29 +420,51 @@ def s8_shop(p):
 
 
 def s8_taken_out(p):
-    """Server mengeluarkan kita dari kereta di dalam bengkel: dulu skrin hitam tanpa kawalan sampai mati."""
-    p.go(1042.0, -1019.9, 32.0, 0)
-    time.sleep(8)
-    at = p.mark()
-    p.order("here 560", "is here")
-    if not p.d.check(bool(p.saw("enters Transfender", 25, at)), "S8: our own car opens the Transfender"):
-        return
-    time.sleep(4)
-    p.game.picture("p7_s8_transfender")
-    p.go(2495.0, -1687.0, 13.5, 0)
-    p.d.check(bool(p.saw("the shop is closed", 6, at)), "S8: the server takes us out of the mod shop, and the shop ends")
-    time.sleep(6)
-    a = p.where()
-    p.hold(["w"], 1.5)
-    b = p.where()
-    p.game.picture("p7_s8_taken_out")
-    moved = math.dist((a["x"], a["y"]), (b["x"], b["y"])) if a and b else 0
-    p.d.check(moved > 1, "S8: outside we can walk again", f"{moved:.1f} m")
+    """Server mengeluarkan kita dari kereta di dalam bengkel: dulu skrin hitam tanpa kawalan sampai mati. Transfender menolak lowrider dan kereta
+    lumba jalanan (Savanna, Sultan), jadi Premier. Kali kedua: bengkel mesti bermula dari langkah pertamanya semula."""
+    for turn, tries in (("first", ("space",)), ("again", ("space", "space"))):
+        p.go(1042.0, -1019.9, 32.0, 0)
+        time.sleep(8)
+        at = p.mark()
+        p.order("here 426", "is here")
+        if not p.d.check(bool(p.saw("enters Transfender", 25, at)), f"S8: our own car opens the Transfender ({turn})"):
+            return
+        time.sleep(4)
+        for name in tries:
+            p.press(name)
+            time.sleep(1.5)
+        p.game.picture(f"p7_s8_transfender_{turn}")
+        p.go(2495.0, -1687.0, 13.5, 0)
+        p.d.check(bool(p.saw("the shop is closed", 6, at)), f"S8: the server takes us out of the mod shop, and the shop ends ({turn})")
+        time.sleep(6)
+        a = p.where()
+        p.hold(["w"], 1.5)
+        b = p.where()
+        p.game.picture(f"p7_s8_taken_out_{turn}")
+        moved = math.dist((a["x"], a["y"]), (b["x"], b["y"])) if a and b else 0
+        p.d.check(moved > 1, f"S8: outside we can walk again ({turn})", f"{moved:.1f} m")
 
 
 def s8c_drive(p):
     for keys, seconds in ((["w"], 1.6), (["s"], 0.9), ([], 5), (["w"], 1.2), (["s"], 0.8)):
         p.hold(keys, seconds) if keys else time.sleep(seconds)
+
+
+def s8e_brake(p):
+    """Ditahan terlalu lama = keretapi berundur, dan GTA tak membenarkan keluar selagi ia bergerak."""
+    p.down("s")
+    end = time.time() + 4
+    while time.time() < end and (p.where() or {}).get("speed", 0) > 2:
+        time.sleep(0.03)
+    p.up("s")
+
+
+def s8e_out(p):
+    at = p.mark()
+    for _ in range(5):
+        p.press("f", 0.25)
+        if p.saw("exit train", 0.6, at):
+            return
 
 
 def s9a_shot(p):
@@ -465,6 +489,15 @@ def s9b_friend(p):
     p.shoot()
     p.lower()
     p.go(2501.1, -1682.0, 13.6, 90, OTHER)  # sebelah kita, muka ke barat
+
+
+def s9b_punch(p):
+    """Tumbukan yang kena menolak kita ke belakang, jadi dia didekatkan semula dulu, macam pemain yang melangkah."""
+    w = p.where()
+    if w:
+        p.go(w["x"] + 1.0, w["y"], w["z"], 90, OTHER)
+        time.sleep(0.4)
+    p.walker.do("swing")
 
 
 def s9d_punch(p):
@@ -826,7 +859,7 @@ PC = {
     "s8e": Pc(swap={"moving: train speed 0.100 sent": "line:train|moving: train speed|sent in the in-car sync (packet 200)"},
               walker_swap={"in-car sync from Test_D": "line:in-car sync from Test_D (id|: train|moving, train speed",
                            "FAKE remote_train": "line:FAKE remote_train id|train speed"},
-              play={2: [(2, keys(["w"], 4.5))], 3: [(0.3, keys(["s"], 2.5))], 4: [(1, key("f", 0.25))]}),
+              play={2: [(2, keys(["w"], 4.5))], 3: [(0.3, s8e_brake)], 4: [(0.6, s8e_out)]}),
     "s9a": Pc(play={1: [(0.5, s9a_shot)]}, after=empty_hands),
     "s9b": Pc(swap={"GiveDamage to MC_Walker": "line:GiveDamage to MC_Walker (id|weapon 24, body part|(RPC 115 sent)",
                     "TakeDamage from MC_Walker": "line:TakeDamage from MC_Walker (id|weapon 0, body part|(RPC 115 sent)"},
@@ -835,7 +868,7 @@ PC = {
                            "OnPlayerTakeDamage: Test_D": rf"1+ \[TEST S9B\] OnPlayerTakeDamage: Test_D from MC_Walker {ANY} weapon 0 body part"},
               setup=other_stands, after=other_walks,
               play={1: [(0.4, s9b_ready)], 2: [(0.3, Player.shoot)], 3: [(0.2, s9b_wall)], 4: [(0.5, s9b_friend), (3.6, lambda p: p.walker.do("swing"))],
-                    5: [(1.0, lambda p: p.walker.do("swing")), (2.4, lambda p: p.walker.do("swing"))]}),
+                    5: [(0.5, s9b_punch), (2.2, s9b_punch)]}),
     "s9c": Pc(swap={"weapon font SAMP": "line:kill feed: weapon font|gtaweap3.ttf|sent to mcui", "mcui: weapon font loaded": "line:mcui: weapon font loaded ["}),
     "s9d": Pc(swap={"TakeDamage from MC_Walker": "line:TakeDamage from MC_Walker (id|weapon 5, body part|(RPC 115 sent)",
                     "3.30, weapon 0": "line:GiveDamage to MC_Walker (id|weapon 0, body part|(RPC 115 sent)",
@@ -921,7 +954,8 @@ PC = {
                     15: [(1, hears(880, "the song behind the playlist is heard", 7))], 17: [(1, hears(440, "the radio is heard")), (9, hears(440, "and again after the connection broke", 2))],
                     18: [(1.5, lambda p: silent(p, 440, "the stream is stopped"))]}, late=("audio stream stopped: disconnected",)),
     "s18": Pc(setup=at_spawn, drop=("row 5 ignored", "row 0 ignored"), limit=150,
-              swap={"25.00, weapon 22": "line:GiveDamage to actor|weapon 22, body part|(RPC 177 sent)", "|health 75.0": "count:2:SetActorHealth: id"},
+              swap={'row 2 "Sultan" picked': 'line:menu|: row 2 "Sultan" picked with the keyboard or gamepad, RPC 132 sent',
+                    "25.00, weapon 22": "line:GiveDamage to actor|weapon 22, body part|(RPC 177 sent)", "|health 75.0": "count:2:SetActorHealth: id"},
               server_swap={"health now 75.0": r"3+ \[TEST S18\] OnPlayerGiveDamageActor: target ", "health now 50.0": r"3+ \[TEST S18\] OnPlayerGiveDamageActor: target ",
                            "health now 25.0": r"3+ \[TEST S18\] OnPlayerGiveDamageActor: target ", "has 25.0 health": r"1 \[TEST S18\] the target has [0-9.]* health after the shooting$"},
               play={3: [(0.5, s18_shoot)], 8: [(1, s18_menu)], 9: [(1, s18_leave)]}),
@@ -951,6 +985,16 @@ class Walker:
         self.process.stdin.write((action + "\n").encode())
         self.process.stdin.flush()
 
+    def size(self):
+        return self.file.stat().st_size
+
+    def show(self, name, begin):
+        with self.file.open("rb") as f:
+            f.seek(begin)
+            part = [l for l in f.read().decode("utf-8", "replace").splitlines() if "] UI players" not in l and "] UI cmsg" not in l]
+        print(f"-------- {name}, second player")
+        print("\n".join("| " + l[:220] for l in part[:160]), flush=True)
+
     def results(self):
         """[(semakan, lulus)]"""
         try:
@@ -973,7 +1017,7 @@ def run(d, game, server, walker, names, sheet=None, ears=None):
         d.say(f"-------- {name}")
         p.tag, p.solid, p.moved = name.upper(), 0.0, 0.0
         p.phase_start = client_from = len(game.log())
-        server_from = len(server.log())
+        server_from, other_from = len(server.log()), walker.size() if walker else 0
         game.focus()
         p.order("respawn", "every empty vehicle")  # fasa lepas mungkin memandu keretanya: setiap fasa bermula macam server yang baru dibuka
         if plan.pc.setup not in (open_field, at_spawn):
@@ -1020,7 +1064,8 @@ def run(d, game, server, walker, names, sheet=None, ears=None):
         d.check(finished is not None and game.alive(), f"{name}: the whole test ran", f"last step {seen}, game {'runs' if game.alive() else 'ended'}")
         if sheet:
             sheet(name, [i for i in pictures if i[1] is not None])
-        judge(d, plan, game.log(), client_from, server.log(), server_from, game.data)
+        if not judge(d, plan, game.log(), client_from, server.log(), server_from, game.data) and walker:
+            walker.show(name, other_from)
         late += [(name, c) for c in plan.late]
         if not game.alive():
             break
@@ -1052,6 +1097,7 @@ def judge(d, plan, client, client_from, server, server_from, folder):
         for what, part in (("client", [l for l in client[client_from:].splitlines() if "] file read " not in l]), ("server", server[server_from:].splitlines())):
             print(f"-------- {plan.name}, {what} log")
             print("\n".join("| " + l[:260] for l in (part if len(part) <= 260 else part[:200] + ["..."] + part[-60:])), flush=True)
+    return passed == total
 
 
 def walker_checks(names):

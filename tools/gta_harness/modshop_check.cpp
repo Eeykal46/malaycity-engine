@@ -218,7 +218,20 @@ static bool let_go(const char *when, bool server_freeze = false)
 static const CVector ShopPlace(617.5f, -74.9f, 998.0f);  // di dalam, interior 2
 static std::vector<UInt8> Small(64, 0);
 
-static void visit()  // pemandu, di dalam, sedang mencuba nitro yang belum dibeli
+static int &global(int index)
+{
+    return *(int *)&CTheScripts::ScriptSpace[index * 4];
+}
+
+// IF langkah == 0, GOTO_IF_FALSE, SET_PLAYER_CONTROL 0: susunan skrip carmod di setiap pintu
+static const int Step = 9000;
+static std::vector<UInt8> at_the_door()
+{
+    const UInt8 lo = (UInt8)(Step * 4), hi = (UInt8)(Step * 4 >> 8);
+    return {0x38, 0, 2, lo, hi, 4, 0, 0x4D, 0, 1, 0, 0, 0, 0, 0xB4, 1, 2, 8, 0, 4, 0};
+}
+
+static void visit(bool door = false)  // pemandu, di dalam, sedang mencuba nitro yang belum dibeli
 {
     const int car = CPools::GetVehiclePool().GetIndex(game::vehicle_of(Car));
     game::interior(0);
@@ -231,7 +244,16 @@ static void visit()  // pemandu, di dalam, sedang mencuba nitro yang belum dibel
     running(Small);
     strcpy(Script.ScriptName, "carmod");
     const CRunningScript kept = Script;
-    run(Writer().op(0x01B4).value(0).value(0).op(0x09BD).value(1).op(0x020A).value(car).value(4).op(0x0581).value(0).op(0x057E).value(1).op(0x04BB).value(2));
+    Writer control;
+    if (door)
+    {
+        global(2) = global(Step) = 0;
+        control.code = at_the_door();
+    }
+    else
+        control.op(0x01B4).value(0).value(0);
+    run(control);
+    run(Writer().op(0x09BD).value(1).op(0x020A).value(car).value(4).op(0x0581).value(0).op(0x057E).value(1).op(0x04BB).value(2));
     Script.PCPointer = kept.PCPointer;
     Script.BaseAddressOfThisScript = kept.BaseAddressOfThisScript;
     game::vehicle_of(Car)->SetAreaCode(2);
@@ -301,6 +323,14 @@ static void taken_out()
     check(game::vehicle_of(Car)->m_upgrades[0] == Nitro, "a part he paid for stays on the car");
     game::vehicle_remove_component(Car, Nitro);
 
+    visit(true);
+    global(Step) = 3;
+    global(Step + 1) = 7;
+    game::set_position(500.0f, 500.0f, 20.0f);
+    game::mod_shop_process(false);
+    check(global(Step) == 0 && global(Step + 1) == 7, "the next visit starts at its first step (%d)", global(Step));
+    game::vehicle_remove_component(Car, Nitro);
+
     visit();
     run(Writer().op(0x04BB).value(0).op(0x01B4).value(0).value(1));
     game::set_position(500.0f, 500.0f, 20.0f);
@@ -353,11 +383,6 @@ static std::vector<UInt8> entry(const std::vector<UInt8> &img, const char *name)
     }
     return {};
 }
-static int &global(int index)
-{
-    return *(int *)&CTheScripts::ScriptSpace[index * 4];
-}
-
 static void frame()
 {
     CTimer::m_snPreviousTimeInMilliseconds = CTimer::m_snTimeInMilliseconds;
@@ -427,7 +452,11 @@ static void real_script(std::vector<UInt8> code)
 static void real_script_taken_out(std::vector<UInt8> code)
 {
     const CVector door(1042.01f, -1019.93f, 31.127f);
-    for (const int state : {2, 3})
+    struct
+    {
+        int state, step;
+    } const places[] = {{2, -1}, {3, -1}, {3, 2}, {3, 5}, {4, 1}, {5, 1}, {5, 2}, {5, 3}, {5, 4}};  // -1 = langkah yang ada
+    for (const auto &place : places)
     {
         game::interior(0);
         game::set_controllable(true);
@@ -436,29 +465,38 @@ static void real_script_taken_out(std::vector<UInt8> code)
         game::put_in_vehicle(Car, 0);
         global(11435) = global(11436) = 0;
         running(code);
+        const int reach = place.state < 3 ? place.state : 3;
         int n = 0;
-        while (global(11435) != state && ++n < 2000)
+        while (global(11435) != reach && ++n < 2000)
             frame(), game::mod_shop_process(false);
-        check(global(11435) == state && CGame::currArea == 1 && (CPad::GetPad(0)->DisablePlayerControls & 0x20), "real script, state %d after %.1f s: in the shop, no controls", state, n * FrameMs / 1000.0f);
+        check(global(11435) == reach && CGame::currArea == 1 && (CPad::GetPad(0)->DisablePlayerControls & 0x20), "real script, state %d after %.1f s: in the shop, no controls", reach, n * FrameMs / 1000.0f);
+        global(11435) = place.state;
+        if (place.step >= 0)
+            global(11436) = place.step;
+        const int step = global(11436);
         game::set_position(500.0f, 500.0f, 20.0f);
         for (int i = 0; i < 100; ++i)
             frame(), game::mod_shop_process(false);
         let_go("real script, SetPlayerPos inside");
-        check(CGame::currArea == 0, "  outside");
+        check(CGame::currArea == 0 && global(11436) == 0, "  outside (state %d, step %d -> %d)", place.state, step, global(11436));
         // kereta lain di jalan: bengkel tak terbuka di situ
         game::put_in_vehicle(Car, 0);
         game::vehicle_position(Car, 500.0f, 500.0f, 20.0f);
         for (int i = 0; i < 300; ++i)
             frame(), game::mod_shop_process(false);
         check(CGame::currArea == 0 && !(CPad::GetPad(0)->DisablePlayerControls & 0x20), "  driving again in the street: no shop there");
-        // dan bengkel masih boleh dipakai
+        // dan bengkel masih boleh dipakai, dari langkah pertamanya: kawalan diambil dulu, skrin gelap, baru masuk
         game::vehicle_position(Car, door.x, door.y, door.z);
         running(code);
-        for (n = 0; n < 2000 && !(global(11435) == 3 && CGame::currArea == 1); ++n)
+        bool dark = false;
+        for (n = 0; n < 2000 && CGame::currArea == 0; ++n)
+            frame(), game::mod_shop_process(false), dark = dark || (!CGame::currArea && TheCamera.GetFading());
+        check(CGame::currArea == 1 && dark && (CPad::GetPad(0)->DisablePlayerControls & 0x20), "  the shop opens again after %.1f s, without controls, after a fade (%d)", n * FrameMs / 1000.0f, dark);
+        for (; n < 2000 && global(11435) != 3; ++n)
             frame(), game::mod_shop_process(false);
-        check(global(11435) == 3 && CGame::currArea == 1, "  the shop opens again after %.1f s", n * FrameMs / 1000.0f);
+        check(global(11435) == 3, "  and its menu after %.1f s", n * FrameMs / 1000.0f);
         game::set_position(500.0f, 500.0f, 20.0f);
-        game::mod_shop_process(false);
+        check(game::mod_shop_process(false) == Car, "  and it can be ended again");
     }
     Events.clear();
 }

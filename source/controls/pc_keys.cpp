@@ -93,9 +93,11 @@ const McPcKey Keys[] = {
     {KK_SPACE, HID_MAPPING_SKIP_CUTSCENE, 0, NoButton},
     {KK_ENTER, HID_MAPPING_SKIP_CUTSCENE, 0, NoButton},
     {NumpadEnter, HID_MAPPING_SKIP_CUTSCENE, 0, NoButton},
+    // Kedai, bengkel mod, kasino: SPACE memilih dan membeli, kekunci keluar kenderaan kembali dan keluar (GTA SA PC)
     {KK_SPACE, HID_MAPPING_ACCEPT, 0, NoButton},
-    {KK_ENTER, HID_MAPPING_ACCEPT, 0, NoButton},
     {NumpadEnter, HID_MAPPING_ACCEPT, 0, NoButton},
+    {KK_F, HID_MAPPING_CANCEL, 0, NoButton},
+    {KK_ENTER, HID_MAPPING_CANCEL, 0, NoButton},
     {KK_ESCAPE, HID_MAPPING_CANCEL, 0, NoButton},
     {KK_W, HID_MAPPING_MENU_UP, 0, NoButton},
     {KK_ARROWUP, HID_MAPPING_MENU_UP, 0, NoButton},

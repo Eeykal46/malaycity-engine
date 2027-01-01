@@ -18,6 +18,7 @@ on:[TEST_S11C]_step_7:=esc@1
 on:[TEST_S11C]_step_10:=tdtap:320:210@1
 line:TextDraw select: on (server SelectTextDraw), hover colour 3EE6FFFF
 count:2:UI tds 1
+line:UI td_boxes [[0.3125,0.4014,0.6875,0.7347],[|,[0.8750,0.2222,0.9375,0.2778],[
 line:FAKE textdraw select mode on: HUD + GTA controls hidden
 line:FAKE textdraw|selectable rect 1280x720: (400, 289)-(880, 529)
 line:FAKE textdraw|selectable rect 1280x720: (520, 321)-(760, 361)

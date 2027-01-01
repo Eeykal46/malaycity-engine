@@ -232,7 +232,7 @@ def connect(d, data):
                 time.sleep(1.5)
                 pictures.append((f"s2 {step}", game.grab()))
             time.sleep(0.2)
-        opened = game.line(r"respawn: class selection \(ForceClassSelection\)", 40, client)
+        opened = game.line(r"class selection screen opened #2", 40, client)
         d.check(bool(opened), "ForceClassSelection: the class selection opens after the next death")
         time.sleep(3)
         pictures.append(("s2 classes again", game.grab()))
@@ -347,11 +347,12 @@ def two(d, data):
 
         d.say("-------- walking")
         a.focus()
-        before = b.grab()
+        before, here = b.grab(), server.where(a_name)
         d.hold(["a"], 2)
         time.sleep(0.6)
-        after = b.picture("p7_two_a_walked")
-        d.check(d.changed(before, after) > 1, "B sees A walk away", f"{d.changed(before, after):.1f}")
+        after, there = b.picture("p7_two_a_walked"), server.where(a_name)
+        walked = math.dist((here["x"], here["y"]), (there["x"], there["y"])) if here and there else 0
+        d.check(walked > 2 and d.changed(before, after) > 0.5, "B sees A walk away", f"{walked:.1f} m, picture {d.changed(before, after):.1f}")
 
         d.say("-------- one car")  # di landasan: di jalan Grove ada kereta lain yang G boleh pilih
         pa.go(380.0, 2502.0, 16.6, 90, a_name)
@@ -376,12 +377,13 @@ def two(d, data):
         moved = ((start["x"] - end["x"]) ** 2 + (start["y"] - end["y"]) ** 2) ** 0.5 if start and end else 0
         d.check(moved > 10, f"A drives and B comes along ({moved:.0f} m)", f"{start} {end}")
         a.picture("p7_two_driver_view")
-        a.focus()
-        d.press("f", 0.25)
-        time.sleep(4)
-        b.focus()
-        d.press("f", 0.25)
-        time.sleep(4)
+        for game, name in ((a, a_name), (b, b_name)):  # kereta yang masih bergolek: GTA tak membuka pintunya
+            for _ in range(6):
+                game.focus()
+                d.press("f", 0.25)
+                if d.wait(lambda: server.where(name).get("state") == 1, 4):
+                    break
+            d.check(server.where(name).get("state") == 1, f"{name} gets out with F", str(server.where(name)))
 
         d.say("-------- hands up beside the car, and somebody who runs into him")
         w = server.where(a_name)
@@ -570,8 +572,11 @@ def tour(d, data):
                 d.say(f"round {number + 1}, {name}: {used} MB, {rate} FPS")
             d.sheet(f"tour_{number + 1}", [p for p in pictures if p[1] is not None], 320, 5)
         if d.check(game.alive(), f"{rounds} rounds of San Andreas"):
-            first, last = (sum(memory[n]) / len(memory[n]) for n in (0, rounds - 1))
-            d.check(last < first + 250, f"memory does not keep growing ({first:.0f} MB in the first round, {last:.0f} MB in the last, highest {max(max(m) for m in memory.values())} MB)")
+            # pusingan pertama mengisi simpanan (had streaming 512 MB); selepas tu tempat yang sama tak boleh menambah apa-apa
+            last = memory[rounds - 1]
+            part = max(1, len(last) // 4)
+            first, end = sum(last[:part]) / part, sum(last[-part:]) / part
+            d.check(rounds < 2 or end < first + 60, f"memory does not keep growing ({first:.0f} MB at the start of the last round, {end:.0f} MB at its end, highest {max(max(m) for m in memory.values())} MB)")
             d.check(min(loud) > 0.1, "every engine is heard", " ".join(f"{v:.2f}%" for v in loud))
             game.close("after the tour")
     game.stop()

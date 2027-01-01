@@ -56,6 +56,8 @@ std::array<bool, MaxTextDraws> Hovered{};
 bool AnyHovered;
 int TouchTop = -1;  // textdraw atas (id terbesar) di bawah jari sekarang, -1 = tiada (log gerak bila bertukar)
 bool EditorTouch;   // S13: sentuhan ni diserahkan kepada editor objek (tiada textdraw di bawah jari)
+bool BoxesOld;      // senarai kotak mcui (send_boxes) perlu dikira semula
+std::string SentBoxes;
 unsigned SelectLogs, TouchLogs;
 
 bool log_ok(unsigned &count, const char *what)
@@ -138,6 +140,7 @@ void rpc_show(RPCParameters *r)
     t.text = shown_text(t, raw);
     Pool[id] = t;
     Shown[id] = true;
+    BoxesOld = true;
     Hovered[id] = false;  // R5: papar semula = CTextDraw baru (hover dikira semula bila jari bergerak)
     game::textdraw_changed(id);
     if (!log_ok(ShowLogs, "TextDraw show"))
@@ -185,6 +188,7 @@ void rpc_hide(RPCParameters *r)
     }
     const bool was = Shown[id];
     Shown[id] = false;
+    BoxesOld = true;
     Pool[id] = TextDraw();
     Hovered[id] = false;
     if (was)
@@ -220,6 +224,7 @@ void rpc_set_string(RPCParameters *r)
     }
     TextDraw &t = Pool[id];
     t.text = shown_text(t, raw);
+    BoxesOld = BoxesOld || t.selectable;
     // R5 CTextDraw::SetText: hanya fon 4 muat semula tekstur; fon 5 kekal gambar model yang sama (teks tak dilukis)
     if (t.style != 5)
         game::textdraw_changed(id);
@@ -261,6 +266,38 @@ int hover_at(int px, int py)
     }
     TouchTop = top;
     return top;
+}
+
+// mcui "td_boxes": tempat setiap textdraw boleh pilih, [[kiri, atas, kanan, bawah], ...] pecahan skrin. Di telefon baris chat pun tempat mengetik
+// (buka bar chat), dan butang server di belakangnya mesti menang
+void send_boxes()
+{
+    static float width, height;
+    float sw = 0.0f, sh = 0.0f;
+    game::screen_size(sw, sh);
+    if ((!BoxesOld && sw == width && sh == height) || sw < 1.0f || sh < 1.0f)
+        return;
+    BoxesOld = false;
+    width = sw;
+    height = sh;
+    std::string json = "[";
+    for (int i = 0; i < MaxTextDraws; ++i)
+    {
+        if (!Shown[(size_t)i] || !Pool[(size_t)i].selectable)
+            continue;
+        const TextDrawHitRect r = textdraw_hit_rect(Pool[(size_t)i], sw, sh);
+        if (!r.valid || r.right <= r.left || r.bottom <= r.top)
+            continue;
+        char one[96];
+        snprintf(one, sizeof(one), "%s[%.4f,%.4f,%.4f,%.4f]", json.size() > 1 ? "," : "", (float)r.left / sw, (float)r.top / sh,
+                 (float)r.right / sw, (float)r.bottom / sh);
+        json += one;
+    }
+    json += ']';
+    if (json == SentBoxes)
+        return;
+    SentBoxes = json;
+    mc_ui_send("td_boxes", json.c_str());
 }
 
 // RPC 83 client -> server: u16 id (65535 = batal), macam R5 SendNotification
@@ -410,6 +447,7 @@ void textdraws_reset()
         if (!Shown[(size_t)i])
             continue;
         Shown[(size_t)i] = false;
+        BoxesOld = true;
         Pool[(size_t)i] = TextDraw();
         game::textdraw_changed((uint16_t)i);
         count++;
@@ -579,11 +617,15 @@ void textdraws_cancel()
 void textdraws_resend_ui()
 {
     mc_ui_send("tds", Selecting ? "1" : "0");
+    SentBoxes.clear();
+    BoxesOld = true;
 }
 
 void textdraws_process()
 {
     game::textdraw_select_frame(Selecting);
+    if (Selecting)
+        send_boxes();
     game::textdraw_render_previews();  // S11d: luar kemas kini kamera utama (pintu #1, awal CGame::Process)
 }
 

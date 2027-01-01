@@ -1142,9 +1142,10 @@ function hot(list){
   if(NAT.setHots)NAT.setHots(t);
   else if(a.length)NAT.setHot(a[0][0],a[0][1],a[0][2],a[0][3]);else NAT.setHot(0,0,0,0);
 }
-/* kotak teks baris chat yang nampak (Range ikut teks, bukan lebar zon penuh) + 6px: ketik = buka bar chat */
+/* kotak teks baris chat yang nampak (Range ikut teks, bukan lebar zon penuh) + 6px: ketik = buka bar chat. PC: T membukanya, dan klik
+   pada baris chat milik apa yang di belakangnya (TextDraw server) */
 function chHot(){
-  var ch=$('ch');if(!ch||!ch.children.length)return null;
+  var ch=$('ch');if(PC||!ch||!ch.children.length)return null;
   var box=ch.getBoundingClientRect(),l=1e9,t=1e9,r=-1,b=-1,rg=document.createRange();
   for(var k=ch.children.length-1;k>=0;k--){
     rg.selectNodeContents(ch.children[k]);var q=rg.getBoundingClientRect();
@@ -1227,7 +1228,13 @@ $('kp').addEventListener('pointerdown',function(e){var b=e.target.closest('.k13'
 // send('td_touch', fasa 0 tekan / 1 gerak / 2 angkat / 3 batal, x, y pecahan skrin); C++ uji kotak boleh pilih R5,
 // warna hover, angkat = klik (RPC 83). Gerak dihantar paling kerap sekali setiap frame. Ketik teks log chat = buka bar
 // chat (kawasan chHot, sama macam di luar mod pilih). ESC panel kekunci = td_cancel.
-var TD={id:null,chat:false,mx:0,my:0,raf:0};
+// "td_boxes" [[kiri, atas, kanan, bawah], ...] pecahan skrin: textdraw boleh pilih. Ketikan di situ milik textdraw walaupun baris chat
+// menutupnya; yang lebih besar daripada suku skrin (latar) tak dikira, supaya chat masih boleh dibuka.
+var TD={id:null,chat:false,mx:0,my:0,raf:0,box:[]};
+function tdsBox(e){
+  var x=e.clientX/innerWidth,y=e.clientY/innerHeight;
+  return TD.box.some(function(b){return x>=b[0]&&x<b[2]&&y>=b[1]&&y<b[3]&&(b[2]-b[0])*(b[3]-b[1])<.25});
+}
 function tdsSet(on){
   on=!!on;if(S.tds===on)return;S.tds=on;
   document.body.classList.toggle('tds',on);$('tds').classList.toggle('hide',!on);
@@ -1238,7 +1245,7 @@ function tdsIn(e,r){return !!r&&e.clientX>=r.left&&e.clientX<r.left+r.width&&e.c
 $('tds').addEventListener('pointerdown',function(e){
   e.preventDefault();
   if(TD.id!==null)return;   // jari kedua diabaikan
-  TD.id=e.pointerId;TD.chat=tdsIn(e,chHot());
+  TD.id=e.pointerId;TD.chat=tdsIn(e,chHot())&&!tdsBox(e);
   try{this.setPointerCapture(e.pointerId)}catch(x){}
   if(!TD.chat)send('td_touch',0,e.clientX/innerWidth,e.clientY/innerHeight);
 });
@@ -2512,6 +2519,7 @@ recv:function(ev,d){
     case 'spawn':spwShow(d);break;
     case 'kp':edges();KP.on=+d===1;kpRender();break;   // S5b panel kekunci: pemain spawn + hidup
     case 'tds':tdsSet(+d===1);break;   // S11c mod pilih TextDraw (SelectTextDraw) 1 / 0
+    case 'td_boxes':TD.box=Array.isArray(d)?d:[];break;
     case 'sa':KP.sa=d||null;if(KP.sa&&KP.sa.f)KP.open=true;kpRender();break;   // S5b: special action aktif, F buat apa
     case 'pb':pbState(d);break;   // S6c butang penumpang [x, y, jejari] / null
     case 'hud':var h=+d||0;document.body.classList.toggle('kb',!!(h&1));document.body.classList.toggle('sp',!!(h&2));document.body.classList.toggle('pn',!!(h&4));updHot();break;

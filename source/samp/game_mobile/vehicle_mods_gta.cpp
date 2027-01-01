@@ -135,7 +135,18 @@ struct ShopVisit
     uint8_t c1 = 0, c2 = 0;
     int area = 0;
     unsigned interior_orders = 0, camera_orders = 0;
+    int32 *step = NULL;  // langkah skrip: permulaannya sendiri tak menetapkannya semula
 } Visit;
+
+// Di pintu: IF langkah == 0 (7 bait), GOTO_IF_FALSE (7), SET_PLAYER_CONTROL yang baru dibaca (7). Nombor pemboleh ubahnya milik data game,
+// jadi ia dibaca dari arahan tu sendiri
+int32 *door_step(const CRunningScript *s)
+{
+    const UInt8 *at = s->PCPointer - 21;
+    const bool same = at >= s->BaseAddressOfThisScript && at[0] == 0x38 && !at[1] && at[2] == 2 && at[5] == 4 && !at[6] && at[7] == 0x4D &&
+                      !at[8] && at[9] == 1 && at[14] == 0xB4 && at[15] == 1;
+    return same ? (int32 *)&CTheScripts::ScriptSpace[at[3] | at[4] << 8] : NULL;
+}
 
 void visit_part(uint16_t id, uint16_t component, bool added)  // server memasang / membuang komponen semasa lawatan
 {
@@ -146,7 +157,7 @@ void visit_part(uint16_t id, uint16_t component, bool added)  // server memasang
         *at = added ? (int16)component : (int16)-1;
 }
 
-void visit_step(int what, int value)
+void visit_step(const CRunningScript *script, int what, int value)
 {
     CPlayerPed *p = local_ped();
     CVehicle *v = local_driver(p) ? p->m_pMyVehicle : NULL;
@@ -163,6 +174,7 @@ void visit_step(int what, int value)
         Visit.c1 = v->m_colour1;
         Visit.c2 = v->m_colour2;
         Visit.area = 0;
+        Visit.step = door_step(script);
     }
     else if (what == MC_SHOP_INSIDE)
     {
@@ -267,6 +279,8 @@ uint16_t mod_shop_process(bool frozen)
         s->AddScriptToList(&CTheScripts::pIdleScripts);
         s->ShutdownThisScript();
     }
+    if (Visit.step)
+        *Visit.step = 0;  // kalau tidak lawatan seterusnya bermula di tengah: tanpa fade dan dengan kawalan, atau tak bermula langsung
     // selebihnya jalan keluar skrip tu sendiri
     CTouchInterface::DeleteWidget(CTouchInterface::WIDGET_SHOP);
     CMenuSystem::SwitchOffMenu(0);
@@ -407,7 +421,7 @@ extern "C" int mc_samp_mod_shop(void *script, int what, int value)
 {
     if (!mc_samp_active() || !script || !shop_script(script))
         return 1;
-    visit_step(what, value);
+    visit_step((const CRunningScript *)script, what, value);
     if (ShopScriptTells)
         return 1;
     if (what == MC_SHOP_DRIVER)

@@ -74,6 +74,7 @@ Tingkah laku asal: `docs/KAJIAN_R5.md` "Kekunci dan skrin PC yang tepat".
 | Kekunci yang skrip daftar dengan `SvAddKey` (contoh B, Z) | bercakap selagi ditahan |
 | Pilih kelas | anak panah kiri / kanan, SHIFT = spawn |
 | Menu server | W / S atau anak panah, SPACE = pilih (dalam kereta W), F / ENTER = keluar. Tetikus bila pemain dibekukan |
+| Bengkel mod, kedai dan kasino GTA | anak panah, SPACE = pilih, cuba, beli; F / ENTER = kembali, kemudian keluar |
 | Pilih / edit objek | tetikus; SPACE ditahan = pusing kamera; ESC = batal |
 | Pilih TextDraw | tetikus; ESC = berhenti memilih |
 | ALT+ENTER | seluruh skrin <-> tetingkap (semasa menaip pun) |

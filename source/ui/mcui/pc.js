@@ -64,6 +64,12 @@ function takeKeys(on) {
 }
 $('sb').addEventListener('pointerdown', function (e) { takeKeys(!!e.target.closest('#sbSearch')); });
 
+/* ---------- kotak taip memegang papan kekunci: klik di sebelahnya (SAY, bilangan huruf, teks dialog) tak melepaskannya ---------- */
+addEventListener('mousedown', function (e) {
+  var box = e.target.closest('#cb .cbar, #dl .panel'), input = box && box.querySelector('input');
+  if (input && e.target !== input) e.preventDefault();
+}, true);
+
 /* ---------- senarai pemain: klik menandakan nama, klik dua kali memilihnya (OnPlayerClickPlayer) ---------- */
 $('sbList').addEventListener('click', function (e) {
   if (e.detail > 1) return;

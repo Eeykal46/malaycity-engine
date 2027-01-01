@@ -54,6 +54,21 @@ server + gambar skrin. Untuk asingkan punca: benda yang sama pada server ujian k
 
 Nombor app seterusnya dan jawapan user: tambah baris di sini.
 
+## Pusingan 7: apa yang patut dicuba dalam build 1 Jan 2027 petang (Android + iPhone + PC)
+
+Kebanyakannya perlu **dua telefon** (atau telefon + PC) di server yang sama. Yang di bawah (pusingan 6) ada juga dalam build ni.
+
+| # | Buat | Patut nampak |
+|---|---|---|
+| 1 | Kawan pegang M4, sniper atau minigun: bidik ke kau, pusing, lepas | Senjata diangkat dan menghala ke kau; berhenti membidik sebaik dia lepas. Dulu kekal membidik sesaat, sniper dan minigun tak pernah diangkat |
+| 2 | Kawan lompat keluar dari kereta laju; kau rampas kereta dia; kawan tutup app semasa memandu | Lompatan nampak, dia tak "melekat" dalam kereta, dan keretanya berhenti. Dulu berjalan sendiri |
+| 3 | Server ujian satu klik (zip baru): `/keys field`, kemudian `/keys walls` | Kiri ke kanan: dinding asal, merah, dua corak yang sama, hijau, biru bertulis MALAYCITY, dinding gelap asal dan merah. Tiada yang hitam, tiada yang hilang |
+| 4 | Server dengan kotak TextDraw (log masuk, meter kereta, inventori): main 20 minit, keluar masuk interior | Kotak dan gambarnya kekal. Dulu kadang-kadang hilang. Butang yang tertutup oleh tulisan chat pun boleh ditekan (dulu kotak chat yang terbuka) |
+| 5 | Arahan angkat tangan server (atau `/keys action 10` dalam server ujian) di sebelah kereta; minta orang langgar kau | Tangan kekal di atas di dua-dua skrin |
+| 6 | Telefon di telinga (arahan server), berjalan, kemudian naik kereta | Berjalan macam biasa sambil menelefon; hilang bila naik, di dua-dua skrin |
+| 7 | Bengkel mod (Transfender) di server yang ada sistem kereta sendiri | Kalau server menarik kau keluar: gambar dan kawalan kekal, dan bengkel boleh dimasuki lagi |
+| 8 | Main sejam, kemudian baca `status:` yang akhir dalam log | `memory` tak terus naik |
+
 ## Pusingan 6: apa yang patut dicuba dalam build 31 Dis (Android + iPhone)
 
 | # | Buat | Patut nampak |

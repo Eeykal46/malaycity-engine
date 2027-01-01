@@ -513,6 +513,7 @@ struct TalkTouch
     bool down;
 };
 std::vector<TalkTouch> TalkTouches;
+bool TalkSlow;  // frame selepas tekanan pertama tersekat, macam telefon perlahan yang sedang membuka mikrofon
 
 void touch_talk_button(const std::string &spec)
 {
@@ -522,18 +523,32 @@ void touch_talk_button(const std::string &spec)
     {
         const double end = now + std::atof(spec.c_str() + 5);
         TalkTouches = {{now, true}, {now + 0.1, false}, {now + 0.25, true}, {now + 0.35, false}, {end, true}, {end + 0.1, false}};
+        TalkSlow = true;
     }
     else
         TalkTouches = {{now, true}, {now + std::atof(spec.c_str()), false}};
 }
 
+void send_talk_touch()
+{
+    mc_ui_receive("talk", TalkTouches.front().down ? "[1]" : "[0]");
+    TalkTouches.erase(TalkTouches.begin());
+}
+
 void move_talk_finger()
 {
-    while (!TalkTouches.empty() && seconds() >= TalkTouches.front().at)
+    if (TalkSlow && TalkTouches.size() == 5)  // jari terus mengetik semasa gelung game tersekat 0.6 saat
     {
-        mc_ui_receive("talk", TalkTouches.front().down ? "[1]" : "[0]");
-        TalkTouches.erase(TalkTouches.begin());
+        TalkSlow = false;
+        while (TalkTouches.size() > 2)
+        {
+            std::this_thread::sleep_for(std::chrono::duration<double>(TalkTouches.front().at - seconds()));
+            send_talk_touch();
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
     }
+    while (!TalkTouches.empty() && seconds() >= TalkTouches.front().at)
+        send_talk_touch();
 }
 
 void release_voice_keys()

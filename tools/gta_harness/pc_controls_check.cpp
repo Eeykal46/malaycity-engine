@@ -672,6 +672,32 @@ static void server_menu()
     PagePointer = 0, seconds(0.5f);
 }
 
+// Kedai dan bengkel mod: skrip GTA telefon menunggu butang skrin STORE_*, dan kekunci PC menggantikannya macam GTA SA PC
+static void shop_keys()
+{
+    printf("---- shops\n");
+    const struct
+    {
+        SDL_Scancode code;
+        bool accept, cancel;
+        const char *what;
+    } all[] = {{SDL_SCANCODE_SPACE, true, false, "SPACE picks and buys"},
+               {SDL_SCANCODE_KP_ENTER, true, false, "ENTER of the number pad too"},
+               {SDL_SCANCODE_F, false, true, "F goes back and leaves"},
+               {SDL_SCANCODE_RETURN, false, true, "ENTER too"}};
+    for (const auto &k : all)
+    {
+        key(k.code, true), frames(2);
+        const bool accept = CHID::IsPressed(HID_MAPPING_ACCEPT, NULL), cancel = CHID::IsPressed(HID_MAPPING_CANCEL, NULL);
+        key(k.code, false);
+        bool accepted = false, cancelled = false;
+        for (int i = 0; i < 3; ++i)
+            frame(), accepted = accepted || CHID::IsReleased(HID_MAPPING_ACCEPT), cancelled = cancelled || CHID::IsReleased(HID_MAPPING_CANCEL);
+        check(accept == k.accept && cancel == k.cancel && accepted == k.accept && cancelled == k.cancel, "%s", k.what);
+    }
+    seconds(0.5f);
+}
+
 static int MapClicks;
 static float MapAt[2];
 namespace mcsamp
@@ -2348,6 +2374,7 @@ int main()
     walking();
     page();
     server_menu();
+    shop_keys();
     pause_map();
     looking();
     aiming();

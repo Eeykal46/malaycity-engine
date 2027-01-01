@@ -7,7 +7,9 @@
    radar tamat di 14.85 % lebar, HUD mula di 75 % lebar, dan --hud = bawah kedua-duanya */
 html.pc{--chs:13.4px;--chb:16.2px;--chh:calc(var(--chp)*var(--chl));--chx:calc(min(14.85vw,29.7vh) + 23px);--chy:51px;--cbh:32px;--hud:calc(15.63vh + min(7.04vw,14.07vh))}
 
-/* log chat: antara radar dan HUD, di bawah notis; baris penuh sahaja, tak bergerak masa menaip */
+/* log chat: antara radar dan HUD, di bawah notis; baris penuh sahaja, tak bergerak masa menaip. Tetikus menembusinya: TextDraw server di
+   belakang baris chat boleh diklik macam SA-MP PC */
+html.pc #ch{pointer-events:none}
 html.pc #ch,html.pc body.mno:not(.mdl):not(.cb) #ch{left:var(--chx);top:var(--chy);width:calc(75vw - var(--chx) - 12px)}
 html.pc body.mno.mnn:not(.mdl):not(.cb) #ch{display:flex}
 

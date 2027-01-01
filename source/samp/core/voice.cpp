@@ -482,11 +482,12 @@ void voice_keyboard_key(uint8_t key, bool down)
         note("warn", "Microphone off", "the server muted you");
 }
 
-void voice_talk(bool down)
+void voice_talk(bool down, uint32_t ago)
 {
+    const uint32_t when = (uint32_t)clock_ms() - ago;
     if (!down)
     {
-        Talk.up((uint32_t)clock_ms());
+        Talk.up(when);
         return;
     }
     if (!Joined || !talk_key())
@@ -494,7 +495,7 @@ void voice_talk(bool down)
     const game::MicrophonePermission permission = game::microphone_permission();
     if (permission == game::MicrophonePermission::Allowed)
     {
-        Talk.down((uint32_t)clock_ms());
+        Talk.down(when);
         return;
     }
     // Android tanya sekali lagi kalau pemain tolak sekali sahaja; selepas tu, dan di iPhone, hanya dalam tetapan telefon

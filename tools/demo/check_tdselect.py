@@ -122,6 +122,20 @@ async def behaviour(browser, url):
     await h.wait_for_timeout(100)
     check("chat bar closed again, key panel back", not await visible(h, "#cb") and await visible(h, "#kp"))
     await calls(h)
+    # butang server di belakang baris chat: ketikan milik butang; latar sebesar skrin tak menutup chat
+    for boxes, button, name in (([[0, .25, .9, .45]], True, "a TextDraw behind the chat text gets the tap"),
+                                ([[0, 0, 1, 1]], False, "a background as big as the screen does not: the chat can still be opened"),
+                                ([[.9, .9, 1, 1]], False, "a TextDraw somewhere else neither")):
+        await h.evaluate("b => MC.recv('td_boxes', b)", boxes)
+        await calls(h)
+        await h.mouse.click(box[0], box[1])
+        c = [x[2][0] for x in await calls(h, "send") if x[1] == "td_touch"]
+        check(name, (c == [0, 2] and not await visible(h, "#cb")) if button else (not c and await visible(h, "#cb")), json.dumps(c))
+        await h.evaluate("() => { document.getElementById('cbIn').blur(); MC.back() }")
+        await h.wait_for_timeout(100)
+        await calls(h)
+    await h.evaluate("() => MC.recv('tds', 1)")
+    await calls(h)
     # dialog semasa mod pilih: panel tersorok (body.mdl), modal kekal; tutup = panel kembali
     await h.evaluate("() => MC.recv('dlg', {id: 7, st: 0, t: 'Info', m: 'Hello', b1: 'OK', b2: ''})")
     check("dialog during select: key panel hidden", not await visible(h, "#kp"))

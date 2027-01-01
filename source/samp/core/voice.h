@@ -26,7 +26,8 @@ void voice_process(uint32_t now);  // setiap frame, bersambung atau tidak
 // Kekunci bercakap yang server daftar (SvAddKey, contoh 0x42 = B): down = sedang ditekan. Mikrofon hidup selama ada kekunci ditekan.
 void voice_key(uint8_t key, bool down);
 void voice_keyboard_key(uint8_t key, bool down);  // papan kekunci PC: yang server tak daftar diabaikan
-// Jari pada butang TALK (talk_button.h): tekan kekunci B, atau kekunci pertama yang server daftar kalau B tiada.
-void voice_talk(bool down);
+// Jari pada butang TALK (talk_button.h): tekan kekunci B, atau kekunci pertama yang server daftar kalau B tiada. ago = berapa ms dulu jari itu
+// bergerak: dalam telefon perlahan satu frame (mikrofon dibuka) lebih lama daripada satu ketikan, dan ketikan dua kali hilang
+void voice_talk(bool down, uint32_t ago);
 void voice_resend_ui();            // mcui baru sedia
 }  // namespace mcsamp
