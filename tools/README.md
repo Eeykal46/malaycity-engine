@@ -85,7 +85,9 @@ Skrip build, semak data, salin upstream.
   `keyboard_check.cpp` (27 Dis 2026): papan kekunci Bluetooth, iPad dengan papan kekunci dan emulator Android di PC, atas `os_input.inl` kita yang
   sebenar: kamera tak berpusing sendiri, satu jari pulangkan butang sentuh, huruf dalam chat tak menggerakkan pemain, tiada kekunci tersangkut.
   `modshop_check.cpp` (1 Jan 2027): apa yang server diberitahu tentang bengkel mod. Dengan `MC_SCRIPTS=<scriptv1.img telefon>` (tempatan) skrip `carmod1`
-  telefon yang sebenar dijalankan dari pintu Transfender sampai keluar; `MC_TRACE=1` = setiap arahan skrip dengan nombor tempatnya.
+  telefon yang sebenar dijalankan dari pintu Transfender sampai keluar; `MC_TRACE=1` = setiap arahan skrip dengan nombor tempatnya. Server yang tarik
+  pemandu keluar di tengah-tengah bengkel juga diuji: kawalan, kamera, peta dan interior mesti pulih, dan kereta seterusnya tak membuka bengkel di jalan.
+  `special_check.cpp`: angkat tangan (`SetPlayerSpecialAction` 10) kekal sampai server hentikan. Di sebelah kereta dan dilanggar orang: babak "hands up" `two_phones`.
   `parachute_check.cpp`: skrip payung terjun telefon yang sebenar dari jatuh sampai mendarat. Perlu data game, jadi tempatan sahaja (tanpa fail tu: "skipped"):
   `MC_SCRIPTS=<scriptv1.img> tools/gta_harness/run.sh /tmp/gtah parachute_check`.
   `ghost_check.cpp` (26 Dis 2026): siapa boleh ditembusi dan siapa boleh ditembak. Pemain hantu (ghost mode open.mp), `DisableRemoteVehicleCollisions`, dan
@@ -99,7 +101,8 @@ Skrip build, semak data, salin upstream.
   senjata, tembakan, letupan, rosak. Babak dalam `two_phones_stories.h`, setiap satu 8 kali (30 / 60 / 120 FPS, server 40 orang, 4G, 4G teruk),
   ~1 minit semuanya. `two_phones <babak>` = jadual, `two_phones <babak> <ms> [talian]` = garis masa. `two_phones random <benih> <bilangan>` =
   kedua-dua orang main rawak 47 saat kemudian tenang 13 saat (`two_phones_random.h`): apa-apa yang kekal salah di telefon seorang lagi = gagal;
-  `random <benih> 1 <ms>` = garis masa. **Jalankan setiap kali sync disentuh.** `clock.h` = jam sistem palsu dengan angka lain dari jam game.
+  `random <benih> 1 <ms>` = garis masa; `MC_LOG=1` = log SA-MP kedua-dua telefon; `MC_WATCH="Ali Bob 57000 57600"` = di telefon Ali, badan Bob setiap
+  frame antara dua masa tu (tugas, animasi, apa yang dia pijak). **Jalankan setiap kali sync disentuh.** `clock.h` = jam sistem palsu dengan angka lain dari jam game.
   `weapons.h` = jadual senjata buatan. `BUILD_ONLY=1` = bina sahaja.
   **`PHONE_MATH=1` (folder build lain): matematik telefon.** `-O2`, darab-campur bercantum dan `-ffinite-math-only` untuk kod GTA macam build iOS: pembundaran dan
   cara "bukan nombor" merebak sama macam di telefon, `-O0` sorokkan. `MC_TRAP=1 monkey_check <benih>` senaraikan setiap kiraan GTA yang hasilnya bukan
@@ -158,7 +161,7 @@ Skrip build, semak data, salin upstream.
   sebelum setiap keluaran app; cara dalam `source/samp/vendor/README.md`.
 - `pc/`: app Windows (F6). `get_deps.py` = pengkompil llvm-mingw + ANGLE (versi dan SHA-256 dikunci), `make_gl_def.py` = senarai fungsi GL untuk pustaka import. Ujian, di Windows atau dengan Wine:
   `crash_check.py` + `crash_cases.c` (12 cara crash, beku, bahagi dengan sifar), `download_check.py` (hosting palsu yang rosak), `lan_check.py` + `lan_check.cpp` (server di PC yang sama),
-  `window_check.py` (tetingkap + ANGLE + bunyi tanpa data). `drive.py` (workflow **"PC screens"**, tangan sahaja: muat turun data dari hosting) main game sebenar dengan papan kekunci dan tetikus;
+  `window_check.py` (tetingkap + ANGLE + bunyi tanpa data, dan bunyinya boleh dibaca sewaktu ia jalan: `ears.py`, paip bernama, sebab Windows mengunci fail yang masih ditulis). `drive.py` (workflow **"PC screens"**, tangan sahaja: muat turun data dari hosting) main game sebenar dengan papan kekunci dan tetikus;
   bahagian `samp` tekan setiap kekunci kawalan dan semak apa yang server open.mp nampak (`source/samp/test/mc_keys.pwn`, arahan lewat fail `scriptfiles/mc_keys.txt`); bahagian `pcway` = kekunci SA-MP (F4 - F10, menu server,
   TextDraw, edit objek, ALT+TAB, X); bahagian `options` = tetapan P5; bahagian `gpu` = pemacu
   grafik dimulakan semula semasa bermain; **ujian akhir P7** = bahagian `phases` (`phases.py`: /s3 sampai /s20 dengan kekunci dan tetikus sebenar, semakan yang sama dengan `net_test/phase/`), `connect`, `two` (dua game), `voice`

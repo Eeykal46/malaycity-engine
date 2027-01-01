@@ -94,6 +94,8 @@ void hud(bool show)
     apply_hud();
 }
 
+unsigned InteriorOrders, CameraOrders;
+
 // S11c: bit kawalan sendiri dalam CPad::DisablePlayerControls (GTA guna 0x1-0x100: kamera, kren, garaj, ped, fade,
 // skrip 0x20, telefon, cutscene, shortcut). Bukan 0 = kawalan pemain mati + CTouchInterface::Update matikan widget
 // (butang sentuh pudar), tanpa sentuh bit skrip 0x20 TogglePlayerControllable server. Dipasang / dibuang setiap frame:
@@ -225,6 +227,21 @@ float ped_health()
 uint8_t interior()
 {
     return (uint8_t)CGame::currArea;
+}
+
+unsigned interior_orders()
+{
+    return InteriorOrders;
+}
+
+unsigned camera_orders()
+{
+    return CameraOrders;
+}
+
+void camera_ordered()
+{
+    ++CameraOrders;
 }
 
 // S9a: client lama FindDeathReasonAndResponsiblePlayer penuh: senjata (< 43, 50 bilah, 51 letupan) oleh ped pemain lain
@@ -435,6 +452,7 @@ void skin(int32_t model)
 void interior(uint8_t id)
 {
     // client lama CPlayerPed::SetInterior: 04BB SET_AREA_VISIBLE + 0860 SET_CHAR_AREA_VISIBLE + 04E4 REQUEST_COLLISION
+    ++InteriorOrders;
     CGame::currArea = (eVisibleArea)id;
     CStreaming::RemoveBuildingsNotInArea(id);
     CPlayerPed *p = ped();
@@ -472,6 +490,11 @@ void textdraw_select_frame(bool selecting)
 void local_hud(bool show)
 {
     hud(show);
+}
+
+void hud_again()
+{
+    apply_hud();
 }
 
 void drunk_hud(bool hidden)
@@ -547,6 +570,7 @@ void play_sound(int id)
 void camera_position(float x, float y, float z)
 {
     // client lama CCamera::SetPosition: 0925 (InitialiseScriptableComponents) + 015F
+    camera_ordered();
     TheCamera.InitialiseScriptableComponents();
     TheCamera.SetCamPositionForFixedMode(CVector(x, y, z), CVector(0.0f, 0.0f, 0.0f));
 }
@@ -554,6 +578,7 @@ void camera_position(float x, float y, float z)
 void camera_look_at(float x, float y, float z, uint8_t type)
 {
     // client lama CCamera::LookAtPoint: 0925 + 0160 (jenis 1 CAMERA_MOVE = TRANS_INTERPOLATION, 2 CAMERA_CUT = TRANS_JUMP_CUT)
+    camera_ordered();
     TheCamera.InitialiseScriptableComponents();
     TheCamera.TakeControlNoEntity(CVector(x, y, z), (Int16)type, SCRIPT_CAM_CONTROL);
 }
@@ -561,6 +586,7 @@ void camera_look_at(float x, float y, float z, uint8_t type)
 void camera_behind()
 {
     // client lama CCamera::SetBehindPlayer: 0930 0, 0925, 0373, 02EB
+    camera_ordered();
     TheCamera.PersistPosition(false);
     TheCamera.InitialiseScriptableComponents();
     TheCamera.SetCameraDirectlyBehindForFollowPed_CamOnAString();

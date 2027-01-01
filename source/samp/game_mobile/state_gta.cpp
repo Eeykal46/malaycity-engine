@@ -226,6 +226,7 @@ AnimResult animation(int32_t who, const Animation &a)
     {
         // ped pemain lain / aktor: task utama terus (sama macam task jalan remote_gta.cpp; jalan disambung bila animasi
         // habis)
+        weapon_remote_hands_free(p);
         p->GetPedIntelligence()->GetTaskManager()->SetTask(task, CTaskManager::TASK_PRIORITY_PRIMARY, false);
     }
     return AnimResult::Played;

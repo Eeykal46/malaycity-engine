@@ -55,6 +55,9 @@ bool vehicles_packet(Packet *p);  // 200 + 211 dari server; true = paket diurus 
 // StoreOnFootFullSyncData) kecuali sedang masuk / keluar (aksi khas 3 / 4) atau animasi keluar RPC 154 masih jalan.
 void vehicles_remote_onfoot(uint16_t id, const OnFoot &d);
 bool vehicles_remote_in_vehicle(uint16_t id);  // sync terakhir pemain ni: pemandu / penumpang (bukan atas kaki)
+// Setiap frame: dia sudah duduk di telefonnya, dan tiada paket lagi sejak itu (app di latar). Kerusinya dipakai bila masa animasi
+// masuk habis, macam kalau paket seterusnya sampai; tanpa ni dia terus berjalan ke kereta
+void vehicles_remote_seat_due(uint16_t id);
 void vehicles_remote_reset(uint16_t id);       // StreamOut / keluar server / putus
 
 // ---- S8e keretapi

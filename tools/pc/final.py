@@ -1,7 +1,7 @@
 """Python 3, tools/pc/final.py: ujian akhir PC (fasa P7), dipanggil oleh tools/pc/drive.py --parts phases,connect,two,voice,tour (Windows CI: pc_screens.yml).
 
 Setiap bahagian: server open.mp di mesin yang sama dengan mc_test.pwn (--scripts: mc_test.amx + mc_keys.amx dari tools/test_server/make_zip.sh), dan
-malaycity.exe sebenar yang dimainkan dengan kekunci dan tetikus. Bunyinya ke fail (phases.Ears): mesin GitHub tiada kad bunyi. d = tools/pc/drive.py.
+malaycity.exe sebenar yang dimainkan dengan kekunci dan tetikus. Bunyinya didengar lewat paip (ears.py): mesin GitHub tiada kad bunyi. d = tools/pc/drive.py.
 """
 import array
 import ctypes
@@ -16,6 +16,7 @@ import sys
 import time
 
 import phases as tests
+from ears import Ears
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 MINE = tests.PLAYER
@@ -46,8 +47,8 @@ def start_server(d, player, scripts=("mc_keys",)):
 
 
 def ears(d, name, microphone=None):
-    """Bunyi satu game ke fail. Bukan dalam folder gambar: bunyi GTA tak masuk artifact."""
-    return tests.Ears(d.PICTURES.parent / f"sound_{name}.raw", microphone)
+    """Bunyi satu game. Bukan dalam folder gambar: bunyi GTA tak masuk artifact."""
+    return Ears(d.PICTURES.parent / f"sound_{name}.raw", microphone)
 
 
 def bot(d):
@@ -114,11 +115,10 @@ def phases(d, data):
     walker = tests.Walker(bot(d), d.PICTURES / "walker.log", tests.walker_checks(names))
     d.check(server.says(f"walker {tests.OTHER} joined", 20), "the second player joins")
     config = data / "SAMP" / "sa-mp.cfg"
-    late, left = [], list(names)
+    late, left, sound = [], list(names), ears(d, "phases")
     for attempt in range(6):
         config.parent.mkdir(exist_ok=True)
         config.write_bytes(b"".join(l.encode("cp1252") + b"\r\n" for l in tests.Plan("s20").config))  # lalai yang /s20 jangka
-        sound = ears(d, "phases")
         game = d.Game("--server", "127.0.0.1:7777", "--window", "960x540", "--name", MINE, data=data, env=sound.env())
         if not join(d, game, server, MINE):
             game.picture("p7_not_joined")
@@ -185,6 +185,12 @@ def connect(d, data):
         other = subprocess.run([*bot(d), "127.0.0.1", "7777", "Test_B", "10", "bot_spawn", "connected", "join:Test_A", "client_check",
                                 "log:class selection button ignored: the server has not allowed class 0"], cwd=REPO, capture_output=True, timeout=60)
         d.check(other.returncode == 0, "another player comes, sees us and leaves", other.stdout.decode("utf-8", "replace")[-600:])
+        game.focus()
+        d.press("tab")  # senarai pemain meminta markah dari server
+        time.sleep(1.5)
+        d.press("tab")
+        server.order("cash 500", "money")  # mula semula server mesti mengosongkannya
+        game.line("GivePlayerMoney 500", 5)
         at = len(game.log())
         server.order("restart", "the server restarts")
         d.check(bool(game.line(r"server restarting \(gmx\)", 20, at)), "the server restarts")
@@ -228,6 +234,7 @@ def connect(d, data):
         d.check(bool(opened), "ForceClassSelection: the class selection opens after the next death")
         time.sleep(3)
         pictures.append(("s2 classes again", game.grab()))
+        game.focus()
         d.press("lshift", 0.2)
         d.check(server.says("[TEST S2] done", 25, started), "the whole /s2 list ran")
         d.sheet("s2", [p for p in pictures if p[1]])
@@ -344,8 +351,10 @@ def two(d, data):
         after = b.picture("p7_two_a_walked")
         d.check(d.changed(before, after) > 1, "B sees A walk away", f"{d.changed(before, after):.1f}")
 
-        d.say("-------- one car")
-        pa.go(2490.0, -1674.0, 13.5, 90, a_name)
+        d.say("-------- one car")  # di landasan: di jalan Grove ada kereta lain yang G boleh pilih
+        pa.go(380.0, 2502.0, 16.6, 90, a_name)
+        pb.go(380.0, 2508.0, 16.6, 180, b_name)
+        time.sleep(8)
         server.order("here 560", "is here", name=a_name)
         time.sleep(3)
         w = server.where(a_name)
@@ -372,8 +381,36 @@ def two(d, data):
         d.press("f", 0.25)
         time.sleep(4)
 
-        d.say("-------- shooting")
+        d.say("-------- hands up beside the car, and somebody who runs into him")
+        w = server.where(a_name)
+        server.order("action 10", "a special action", name=a_name)
+        time.sleep(3)
+        d.check(server.where(a_name).get("action") == 10, "the server sees his hands up beside a car", str(server.where(a_name)))
+        pb.go(w["x"], w["y"] + 8.0, w["z"], 180, b_name)
+        time.sleep(1.5)
+        b.focus()
+        d.hold(["w", "space"], 1.6)
+        b.picture("p7_two_hands_up")
+        time.sleep(1)
+        d.check(server.where(a_name).get("action") == 10, "and still when B runs into him", str(server.where(a_name)))
+        server.order("action 0", "a special action", name=a_name)
+
+        d.say("-------- fists")
         server.order("remove", "", name=a_name)
+        pa.go(2490.0, -1682.0, 13.5, 270, a_name)
+        pb.go(2491.0, -1682.0, 13.5, 90, b_name)
+        time.sleep(8)
+        b.focus()
+        health = server.where(a_name).get("health")
+        for _ in range(4):
+            pb.shoot(3, 0.1, 0.35)
+            if server.where(a_name).get("health", health) < health:
+                break
+            d.hold(["w"], 0.15)
+        b.picture("p7_two_fists")
+        d.check(server.where(a_name).get("health", health) < health, "B's fists hurt A", f"{health} {server.where(a_name)}")
+
+        d.say("-------- shooting")
         pa.go(2490.0, -1682.0, 13.5, 270, a_name)
         pb.go(2495.0, -1682.0, 13.5, 90, b_name)
         server.order("gun 24", "a weapon", name=b_name)
@@ -402,8 +439,7 @@ def two(d, data):
         at = len(server.log())
         d.press("tab")
         time.sleep(1.2)
-        width, _ = pb.size()
-        b.double_click_at(width / 2, 185)
+        b.double_click_at(*tests.second_row(pb))
         d.check(server.says(f"OnPlayerClickPlayer: {b_name}", 6, at), "a double click on the other one", server.log()[at:][-300:])
         d.press("tab")
         d.say(a.status())

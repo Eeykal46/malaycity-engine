@@ -477,6 +477,8 @@ void remote_players_process()
             remote_special_process((uint16_t)i, d.special_action, d.animation);
             remote_weapon_process((uint16_t)i, d);  // S5c: senjata di tangan, bidik, tembak (visual)
         }
+        else if (r.streamed)
+            vehicles_remote_seat_due((uint16_t)i);
         r.pressed = 0;
     }
     game::remote_process();

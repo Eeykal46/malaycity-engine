@@ -90,6 +90,7 @@ void set_position_find_z(float x, float y, float z);  // RPC 13: tanah di bawah 
 void angle(float degrees);                       // RPC 19
 void skin(int32_t model);                       // RPC 153 + kelas + spawn (ditangguh bila dalam kenderaan / mati)
 void interior(uint8_t id);                      // RPC 156
+unsigned interior_orders();                     // berapa kali interior() di atas dipanggil
 void set_controllable(bool enabled);                         // RPC 15
 void health(float h);                           // RPC 14
 void armour(float a);                           // RPC 66
@@ -465,6 +466,10 @@ void vehicle_remove_component(uint16_t id, uint16_t component);
 void vehicle_paintjob(uint16_t id, uint8_t paintjob);          // 0..2 paintjob, 3 = buang (kereta sahaja)
 void vehicle_colours(uint16_t id, uint8_t c1, uint8_t c2);     // warna utama + kedua (ditulis bila lain sahaja)
 bool vehicle_get_colours(uint16_t id, uint8_t &c1, uint8_t &c2);
+// Setiap frame: kalau server mengeluarkan dia dari kereta semasa di dalam bengkel mod, skrip bengkel ditamatkan dan kawalan,
+// kamera, peta, kereta dipulangkan. frozen = TogglePlayerControllable(0) sedang berkuat kuasa. Kembali: kenderaan lawatan yang
+// baru ditamatkan, 0xFFFF = tiada.
+uint16_t mod_shop_process(bool frozen);
 
 // ---- S8c surfing: pemain sendiri berdiri atas kenderaan SA-MP yang bergerak (client lama CLocalPlayer::ProcessSurfing +
 // UpdateSurfing, client R5 ProcessSurfing / ApplySurfingPhysics). Logik (bila mula / henti, syarat pemandu, offset

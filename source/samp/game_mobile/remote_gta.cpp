@@ -52,6 +52,7 @@
 #include "Code/Weapons/Weapon.h"
 #include "Code/Weapons/WeaponInfo.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <vector>
@@ -75,7 +76,9 @@ constexpr uint32 EnterQuitMs = 300;    // aksi "masuk kenderaan" hilang selama n
 constexpr float EnterQuitDistance = 3.0f;  // m: client yang tak pernah hantar aksi tu: batal bila dia sudah di tempat lain
 constexpr float WalkOffSpeed = 1.0f;       // m/s
 constexpr uint32 OutsideMs = 3000;         // dia berdiri di luar, animasi keluar di sini belum habis (biasa 2 s)
-constexpr uint8_t SpecialDuck = 1, SpecialEnterVehicle = 3, SpecialExitVehicle = 4;  // SPECIAL_ACTION_*
+constexpr float HeightSame = 0.35f, HeightMost = 1.0f;  // m: beza tinggi kaki yang biasa (cerun, tangga); SA-MP PC: lebih 1 m terus diletak
+constexpr uint32 HeightMs = 300;           // beza tu mesti kekal selama ni
+constexpr uint8_t SpecialDuck = 1, SpecialEnterVehicle = 3, SpecialExitVehicle = 4, SpecialCellphone = 11;  // SPECIAL_ACTION_*
 constexpr uint16_t KeyFire = 4, KeySprint = 8, KeyEnterExit = 16, KeyJump = 32, KeyAim = 128;
 constexpr int32 PedBlipSize = 3, MarkerSize = 2;  // PC: 0187 = 3 (dalam strim), 0168 = 2 (luar strim)
 char BlipOwner[] = "samp";
@@ -105,6 +108,12 @@ struct RemotePed
     uint32 action3_ms = 0;  // aksi 3 tanpa animasi masuk di sini sejak bila, 0 = tiada
     uint32 outside_ms = 0;  // 207 dia kata sudah di luar sedangkan ped kita masih keluar, 0 = tidak
     uint8 held_back = 0;  // berapa paket berturut dia "berlari" di tempat yang sama: ditahan dinding, kenderaan atau orang
+    bool lifted = false;  // berdiri atas benda yang tiada di sini: ped kita ditahan setinggi dia
+    bool look_down = true;  // baru dicipta / dipindahkan: semak lantainya dulu sebelum dia sempat jatuh
+    uint8 height_tries = 0;  // berapa kali diletak semula dan ditolak lagi
+    uint32 height_ms = 0;    // kakinya lain tinggi sejak bila, 0 = sama
+    uint32 floor_ms = 0;     // kali terakhir lantainya dicari
+    uint32 height_ok_ms = 0;
 };
 RemotePed Remotes[Slots];
 
@@ -296,6 +305,11 @@ bool surf_remote(uint16_t id, CPed *ped)
     return true;
 }
 
+float synced_speed(const OnFoot &d)
+{
+    return std::sqrt(d.vx * d.vx + d.vy * d.vy) * 50.0f;
+}
+
 // Laju ped pemain lain di udara / dalam air = laju sync + 10% beza kedudukan setiap frame (SA-MP PC UpdateOnFootPosition;
 // graviti GTA kemudian tolak 0.008, jadi beza tetap < 10 cm).
 void follow_speed(CPed *ped, const OnFoot &d, const CVector &target)
@@ -439,6 +453,84 @@ bool hold_over_missing_ground(RemotePed &r, CPed *ped, const CVector &target, fl
     return true;
 }
 
+// peta, objek atau kenderaan di bawah kaki dia?
+bool floor_under(const CVector &body)
+{
+    CColPoint point;
+    CEntity *hit = NULL;
+    return CWorld::ProcessVerticalLine(body, body.z - 1.0f - HeightSame, point, hit, true, true, false, true, false, false, NULL);
+}
+
+void lift(RemotePed &r, CPed *ped, bool on)
+{
+    if (r.lifted == on)
+        return;
+    r.lifted = on;
+    ped->m_nPhysicalFlags.bDoGravity = !on;
+    if (!on)
+        ped->SetIsStanding(false);  // kalau tidak GTA membiarkan dia berdiri sampai 0.25 m di atas tanah
+    static unsigned logs = 0;
+    if (on && ++logs <= 20)
+        mc_samp_log("remote player %d: nothing under his feet here at (%.1f, %.1f, %.1f), held at his height", (int)(&r - Remotes), r.sync.x, r.sync.y,
+                    r.sync.z);
+}
+
+// Dia berdiri, tetapi kakinya lebih tinggi atau lebih rendah daripada ped kita: objek di bawahnya lambat sampai atau tiada di sini,
+// SetPlayerPos menaikkan dia kurang daripada had pindah, atau ped kita terperangkap di bawah / di atas sesuatu. Dulu beza sampai 3 m
+// kekal selamanya. SA-MP PC: lebih 1 m = terus diletak, kurang = ditarik setiap frame (terapung tepat di atas objek yang belum ada).
+// Benar = dia ditahan di udara sekarang; baki gerakan (kaki, pusing) tetap macam di tanah.
+bool stand_at_his_height(RemotePed &r, CPed *ped, const CVector &target, float dist, float dz, float heading, uint32 now)
+{
+    const bool stands = std::fabs(r.sync.vz) < 0.01f && dist < TeleportDistance && !ped->m_nPhysicalFlags.bIsInWater;
+    if (!stands || (!r.lifted && !r.look_down && std::fabs(dz) < HeightSame))
+    {
+        lift(r, ped, false);
+        r.height_ms = 0;
+        if (!r.height_ok_ms)
+            r.height_ok_ms = now ? now : 1;
+        if (now - r.height_ok_ms > 2000)
+            r.height_tries = 0;
+        return false;
+    }
+    r.height_ok_ms = 0;
+    if (r.lifted || r.look_down)
+    {
+        if (r.look_down || now - r.floor_ms > GroundCheckMs)
+        {
+            r.floor_ms = now;
+            lift(r, ped, !floor_under(target));
+        }
+        r.look_down = false;
+        if (!r.lifted)
+            return false;
+        const CVector pos = ped->GetPosition(), speed = ped->GetMoveSpeed();
+        ped->SetMoveSpeed(speed.x, speed.y, 0.0f);
+        ped->SetPosition(CVector(pos.x, pos.y, pos.z + dz * (1.0f - std::pow(0.8f, CTimer::GetTimeStep()))));
+        ped->SetIsStanding(true);
+        return true;
+    }
+    if (!r.height_ms)
+        r.height_ms = now ? now : 1;
+    // kedua-duanya berdiri, lebih 1 m bezanya: bukan cerun yang lewat sikit. Menunggu = ped kita merempuh apa yang dia pijak
+    const bool other_level = std::fabs(dz) > HeightMost && ped->GetIsStanding() && !r.height_tries;
+    if (!other_level && now - r.height_ms < HeightMs << (2 * r.height_tries))
+        return false;
+    if (dz > 0.0f && !floor_under(target))
+    {
+        r.look_down = true;
+        return stand_at_his_height(r, ped, target, dist, dz, heading, now);
+    }
+    if (std::fabs(dz) > HeightMost || (synced_speed(r.sync) < 0.5f && dist < 0.5f))
+    {
+        // ada lantai, tapi ped kita di tingkat lain. Kalau sesuatu di sini terus menolaknya, cubaan seterusnya makin jarang
+        place_at(ped, target, heading);
+        mcsamp::SyncOnFoot.jump();
+        r.height_ms = 0;
+        r.height_tries = (uint8)std::min(r.height_tries + 1, 3);
+    }
+    return false;
+}
+
 // Audit R1 + R2: KEY_JUMP baru ditekan = lompat GTA sebenar (CTaskComplexJump: lompat, panjat dinding / pagar kalau ada
 // tepi, mendarat), daya lompat pemain. Dulu ped pemain lain meluncur atas tanah masa dia melompat. Tepi dicari macam
 // pemain lewat pintu MC_SAMP_AS_PLAYER (remote_body_gta.cpp), panjat = remote_climb.
@@ -471,11 +563,6 @@ bool jump(uint16_t id, CPed *ped)
     if (++r.jumps <= 3)
         mc_samp_log("remote player %u: jump #%u", (unsigned)id, r.jumps);
     return true;
-}
-
-float synced_speed(const OnFoot &d)
-{
-    return std::sqrt(d.vx * d.vx + d.vy * d.vy) * 50.0f;
 }
 
 // Dia batal naik kenderaan (stik ditolak ke tempat lain, kenderaan dipandu orang). SA-MP PC: stik dia ada dalam ped tu, jadi
@@ -546,6 +633,32 @@ void follow_beside(const RemotePed &r, CPed *ped, uint32 now)
     ped->SetPosition(CVector(pos.x + dx * part, pos.y + dy * part, pos.z));
 }
 
+// Kaki ped biasa mula melangkah perlahan (CPed::SetMoveAnim: animasi jalan dan lari masuk dalam 1 saat), jadi setiap kali dia mula
+// berlari badannya meluncur setengah saat. Pemain GTA, dan pemain lain di SA-MP PC: kira-kira 0.2 saat (SetRealMoveAnim).
+void quick_legs(CPed *ped)
+{
+    constexpr float Rate = 5.0f;
+    RpClump *clump = (RpClump *)ped->GetRwObject();
+    if (!clump)
+        return;
+    CAnimBlendAssociation *legs[4], *in = NULL;
+    int n = 0;
+    for (const AnimationId id : {ANIM_STD_WALK, ANIM_STD_RUN, ANIM_STD_RUNFAST, ANIM_STD_IDLE})
+        if (CAnimBlendAssociation *a = RpAnimBlendClumpGetAssociation(clump, id))
+        {
+            legs[n++] = a;
+            if (a->GetBlendDelta() > 0.0f)
+                in = a;
+        }
+    if (!in || in->GetBlendDelta() > Rate || in->GetBlendAmount() > 0.99f)
+        return;
+    in->SetBlendDelta(Rate);
+    const float left = (1.0f - in->GetBlendAmount()) / Rate;  // saat: yang lain hilang pada masa yang sama
+    for (int k = 0; k < n; ++k)
+        if (legs[k] != in && legs[k]->GetBlendDelta() < 0.0f)
+            legs[k]->SetBlendDelta(-std::max(legs[k]->GetBlendAmount() / left, 1.0f));
+}
+
 void move_remote(uint16_t id, CPed *ped, uint32 now)
 {
     RemotePed &r = Remotes[id];
@@ -600,12 +713,19 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         return;
     if (hold_over_missing_ground(r, ped, target, dist, dz, heading, now))
         return;
-    if (move_in_water(r, ped, target, dist, dz, heading, now) || move_in_air(r, ped, target, dist, dz, heading))
+    if (move_in_water(r, ped, target, dist, dz, heading, now))
+        return;
+    if (!stand_at_his_height(r, ped, target, dist, dz, heading, now) && move_in_air(r, ped, target, dist, dz, heading))
         return;
     if (dist > TeleportDistance || std::fabs(dz) > 3.0f)
     {
         ped->Teleport(target, false);  // ped skrip: task (termasuk animasi S5) tak dibuang oleh Teleport
+        r.look_down = true;
         mcsamp::game::weapon_remote_moved(ped);
+        // SetPlayerPos di telefonnya membuang task telefon juga (kalau dia masih bercakap, ia dimulakan semula)
+        if (CTask *phone = d.special_action == SpecialCellphone ? NULL : in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE))
+            if (phone->MakeAbortable(ped, CTask::ABORT_PRIORITY_IMMEDIATE, NULL))
+                in->GetTaskManager()->SetTask(NULL, CTaskManager::TASK_PRIORITY_PRIMARY, false);
         ped->SetHeading(heading);
         ped->m_fCurrentHeading = heading;
         ped->m_fDesiredHeading = heading;
@@ -616,9 +736,17 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
     // S5 ApplyAnimation pada pemain ni: animasi dibiar habis / ClearAnimations; tiada task jalan yang menggantinya.
     // S5b angkat tangan / telefon sama (pemain lain R5 pun berdiri: task utama ganti kawalan)
     if (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM) ||
-        in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_HANDS_UP) ||
-        in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE))
+        in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_HANDS_UP))
         return;
+    if (in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE))
+    {
+        // Pemain GTA boleh berjalan sambil bertelefon dan menyimpan telefonnya (animasi separuh badan sahaja). Ped biasa cuma perlu
+        // diberi keadaan gerak: tanpa ni dia meluncur berdiri
+        const float pace = synced_speed(d);
+        ped->SetMoveState(pace > 0.5f ? move_state(pace, d.keys) : PEDMOVE_STILL);
+        ped->m_fDesiredHeading = heading;
+        return;
+    }
     if (jump(id, ped))
         return;
     const float speed = synced_speed(d);
@@ -1078,13 +1206,20 @@ static void landing_done(CPed *ped)
 // Ped yang dilanggar atau melompat keluar tak dilanggar oleh kenderaan tu (m_pNOCollisionVehicle) sampai task bangun GTA
 // habis. Task yang diganti di tengah jalan (animasi server, naik kenderaan lain, sync dia sudah berlari) tinggalkannya: ped
 // tembus kenderaan tu selama-lamanya. Dia sudah berdiri dan tak menyentuhnya lagi = kolisi biasa semula.
-static void touch_vehicles_again(CPed *ped)
+// feet: tempat dia berdiri ikut sync (pemain lain). Dia di atas kenderaan tu (dikeluarkan ke bumbung sebab pintu dihalang, atau terus
+// naik ke bumbung selepas turun): tanpa kolisi ped kita tenggelam ke dalamnya dan melantun di situ.
+static void touch_vehicles_again(CPed *ped, const CVector *feet = NULL)
 {
     CEntity *e = ped ? ped->m_pNOCollisionVehicle : NULL;
     if (!e)
         return;
     const bool vehicle = CPools::GetVehiclePool().IsValidPtr((CVehicle *)e);
-    if (vehicle || CPools::GetObjectPool().IsValidPtr((CObject *)e))
+    CColPoint top;
+    CEntity *under = NULL;
+    const bool stands_on_it = feet && !ped->m_nPedFlags.bInVehicle &&
+                              CWorld::ProcessVerticalLine(CVector(feet->x, feet->y, feet->z + 1.0f), feet->z - HeightSame, top, under, false, true, false, true, false, false, NULL) &&
+                              under == e && std::fabs(top.GetPosition().z - feet->z) < HeightSame;
+    if (!stands_on_it && (vehicle || CPools::GetObjectPool().IsValidPtr((CObject *)e)))
     {
         CPedIntelligence *in = ped->GetPedIntelligence();
         if (ped->m_nPedFlags.bInVehicle || !ped->GetIsStanding() || ped->m_nPedFlags.bFallenDown || in->GetTaskClimb() ||
@@ -1135,7 +1270,8 @@ void remote_process()
             continue;
         }
         landing_done(ped);
-        touch_vehicles_again(ped);
+        const CVector feet(r.sync.x, r.sync.y, r.sync.z - 1.0f);
+        touch_vehicles_again(ped, r.has_sync && std::fabs(r.sync.vz) < 0.01f ? &feet : NULL);
         seen_on_foot(ped);
         if (r.dead)  // S9a: mayat: tiada gerak / task sampai strim semula (remote_create)
             continue;
@@ -1177,11 +1313,15 @@ void remote_process()
             Ghosts.push_back({ped, CVector(r.sync.x, r.sync.y, r.sync.z - 1.0f)});
         if (entering)
         {
-            if (!gave_up_entering(r, ped, now))
+            const bool quits = gave_up_entering(r, ped, now), says_entering = r.sync.special_action == SpecialEnterVehicle && !r.ghost;
+            const bool walks = in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GO_TO_POINT) != NULL;
+            // Kereta yang cuba dirampasnya terus berjalan: ped kita terlepas pintu dan jatuh, sedangkan dia masih di pintu
+            const bool lost = says_entering && !walks && !r.seated && now - r.sync_ms < SilentMs &&
+                              (CVector(r.sync.x, r.sync.y, r.sync.z) - ped->GetPosition()).Magnitude2D() > TeleportDistance;
+            if (!quits && !lost)
             {
                 mcsamp::game::RemoteSeat s;
-                if (r.sync.special_action == SpecialEnterVehicle && !r.ghost &&
-                    in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GO_TO_POINT) && mcsamp::game::remote_seat((uint16_t)i, s))
+                if (says_entering && walks && mcsamp::game::remote_seat((uint16_t)i, s))
                 {
                     // dia sudah di pintu, ped kita baru sampai: badannya tak boleh menolak kereta tu (GTA sendiri abaikan
                     // perlanggaran masa membuka pintu)
@@ -1190,7 +1330,7 @@ void remote_process()
                 }
                 continue;
             }
-            leave_vehicle_now((uint16_t)i, ped, "gave up getting in, enter animation stopped");
+            leave_vehicle_now((uint16_t)i, ped, lost ? "lost the door of a moving vehicle, enter animation stopped" : "gave up getting in, enter animation stopped");
         }
         r.enter_ms = 0;
         if (in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR))
@@ -1203,6 +1343,7 @@ void remote_process()
             stop_going(ped);  // baru keluar (atau kenderaan dia tiada di sini): berdiri sampai 207 pertama dia
             continue;
         }
+        quick_legs(ped);
         move_remote((uint16_t)i, ped, now);
         weapon_remote_apply((uint16_t)i, ped, now);  // S5c: bidik selepas gerak (arah bidik menang)
         head_look_remote((uint16_t)i, ped, now);
@@ -1325,10 +1466,14 @@ extern "C" int mc_samp_hit_anim_wait(const void *ped, int weapon)
 // kaki sahaja), udara (jatuh + mendarat), air (berenang), arahan skrip (task kita) dan mati. Yang lain ialah akal GTA
 // (elak kereta, lari dari tembakan, padam api, jalan keliling dinding) yang melawan kedudukan sync dia. SA-MP PC: pemain
 // lain ialah CPlayerPed, jadi GTA memang tak beri event tu kepada mereka.
+// Pemain sendiri: ped pemain lain di sini berlari dengan task "pergi ke", dan GTA membuat sesiapa yang dilanggar orang berlari
+// terhoyong-hayang; angkat tangan, telefon dan animasi server terputus. SA-MP PC: ped pemain lain tiada task tu, jadi tiada kesan.
 extern "C" int mc_samp_block_event(const void *ped, int type)
 {
-    if (!ped || !mc_samp_active() || ((const CPed *)ped)->IsPlayer())
+    if (!ped || !mc_samp_active())
         return 0;
+    if (((const CPed *)ped)->IsPlayer())
+        return type == CEventTypes::EVENT_PLAYER_COLLISION_WITH_PED;
     if (mcsamp::game::remote_id_of((const CPed *)ped) < 0)
         return 0;
     switch (type)

@@ -10,7 +10,6 @@ Dijalankan oleh tools/pc/drive.py --parts phases. Sendiri:
     python3 -I tools/pc/phases.py check <folder kerja phase_test.sh> <fasa ...>    penilai ni lawan keputusan bot dan check_server_log.sh
     python3 -I tools/pc/phases.py list [fasa ...]                                  apa yang disemak di PC
 """
-import array
 import math
 import pathlib
 import re
@@ -202,55 +201,6 @@ class Eye:
         return width * (0.5 + x / z / half / 2), height * (0.5 - y / z / half * self.aspect / 2)
 
 
-class Ears:
-    """Pembesar suara = fail (SDL_AUDIODRIVER=disk, pemacu ujian SDL sendiri): 44100 Hz, dua saluran, 16 bit (platform/shared/openal). Apa yang pemain
-    dengar boleh diukur di mesin tanpa kad bunyi."""
-    RATE = 44100
-
-    def __init__(self, file, microphone=None):
-        self.file, self.microphone = file, microphone
-
-    def env(self):
-        came = {"SDL_DISKAUDIOFILEIN": str(self.microphone)} if self.microphone else {}
-        return {"SDL_AUDIODRIVER": "disk", "SDL_DISKAUDIOFILE": str(self.file), **came}
-
-    def now(self):
-        """Tempat dalam bunyi setakat ni (sampel). Fail dibuka: saiz dalam folder Windows ketinggalan selagi penulisnya belum menutup fail tu."""
-        try:
-            with open(self.file, "rb") as f:
-                return f.seek(0, 2) // 4
-        except OSError:
-            return 0
-
-    def samples(self, start, end):
-        with open(self.file, "rb") as f:
-            f.seek(max(0, start) * 4)
-            data = array.array("h", f.read(max(0, end - max(0, start)) * 4))
-        return data[0::2], data[1::2]
-
-    def tone(self, frequency, seconds=0.5, start=None, end=None):
-        """Kuat satu nada, peratus kuat penuh: (kiri, kanan). Lalai: bunyi yang terakhir."""
-        end = self.now() if end is None else end
-        start = end - round(seconds * self.RATE) if start is None else start
-        out = []
-        for side in self.samples(start, end):
-            n = len(side)
-            if n < 1000:
-                return 0.0, 0.0
-            step, turn, a, b = 2 * math.pi * frequency / self.RATE, 2 * math.pi / n, 0.0, 0.0
-            for i, v in enumerate(side):
-                w = v * (1 - math.cos(turn * i))  # tingkap Hann: bunyi lain tak bocor ke frekuensi ni
-                a += w * math.cos(step * i)
-                b += w * math.sin(step * i)
-            out.append(math.hypot(a, b) * 2 / n / 327.68)
-        return tuple(out)
-
-    def level(self, seconds=2.0):
-        """Kuat semua bunyi (RMS), peratus kuat penuh."""
-        sides = self.samples(self.now() - round(seconds * self.RATE), self.now())
-        return max(math.sqrt(sum(v * v for v in s) / len(s)) if len(s) else 0.0 for s in sides) / 327.68
-
-
 class Player:
     """Tangan pemain di atas malaycity.exe. d = tools/pc/drive.py (kekunci, tetikus, gambar). ears = Ears, None = game tanpa bunyi."""
 
@@ -386,6 +336,18 @@ def other_walks(p):
     p.walker.do("walk:1")
 
 
+def near_spawn(p):
+    """Dari jauh (landasan) balik ke jalan Grove: kebanyakan fasa bermula di situ, dan petanya mesti dimuat dahulu."""
+    w = p.where()
+    if w and math.dist((w["x"], w["y"]), (2495.0, -1687.0)) > 300:
+        at_spawn(p)
+
+
+def empty_hands(p):
+    """Pemain kedua tanpa senjata: dalam fasa seterusnya ia menumbuk."""
+    p.order("gun 0", "empty hands", OTHER)
+
+
 def watch_other(p):
     """Pemain kedua berdiri diam, kita 6 m di selatannya memandang dia."""
     other_stands(p)
@@ -455,6 +417,27 @@ def s8_shop(p):
         p.press("f")
 
 
+def s8_taken_out(p):
+    """Server mengeluarkan kita dari kereta di dalam bengkel: dulu skrin hitam tanpa kawalan sampai mati."""
+    p.go(1042.0, -1019.9, 32.0, 0)
+    time.sleep(8)
+    at = p.mark()
+    p.order("here 560", "is here")
+    if not p.d.check(bool(p.saw("enters Transfender", 25, at)), "S8: our own car opens the Transfender"):
+        return
+    time.sleep(4)
+    p.game.picture("p7_s8_transfender")
+    p.go(2495.0, -1687.0, 13.5, 0)
+    p.d.check(bool(p.saw("the shop is closed", 6, at)), "S8: the server takes us out of the mod shop, and the shop ends")
+    time.sleep(6)
+    a = p.where()
+    p.hold(["w"], 1.5)
+    b = p.where()
+    p.game.picture("p7_s8_taken_out")
+    moved = math.dist((a["x"], a["y"]), (b["x"], b["y"])) if a and b else 0
+    p.d.check(moved > 1, "S8: outside we can walk again", f"{moved:.1f} m")
+
+
 def s8c_drive(p):
     for keys, seconds in ((["w"], 1.6), (["s"], 0.9), ([], 5), (["w"], 1.2), (["s"], 0.8)):
         p.hold(keys, seconds) if keys else time.sleep(seconds)
@@ -489,7 +472,20 @@ def s9d_punch(p):
     p.shoot(3, 0.1, 0.35)
 
 
+def s9d_bat(p):
+    """Kayu besbol sampai 1 m; skrip meletaknya 1.5 m di depan kita, cukup untuk game palsu sahaja."""
+    w = p.where()
+    if w:
+        p.go(w["x"] + 1.0, w["y"], w["z"], 90, OTHER)
+
+
 def s9d_driveby(p):
+    """Lima meter di kiri kereta yang sebenar: kereta boleh bergerak sedikit selepas dicipta."""
+    w = p.where()
+    if w:
+        a = math.radians(w["angle"])
+        p.go(w["x"] - 5.0 * math.cos(a), w["y"] - 5.0 * math.sin(a), w["z"] + 0.4, 0, OTHER)
+        time.sleep(0.6)
     p.down("q")
     time.sleep(0.5)
     p.hold(["mouse left"], 2.2)
@@ -514,6 +510,8 @@ def s9l_through(p):
 
 
 def s9l_solid(p):
+    p.go(2470.0, -1680.0, 13.5, 0)
+    time.sleep(1)
     s9l_through(p)
     p.solid = p.moved
     p.go(2470.0, -1680.0, 13.5, 0)
@@ -524,11 +522,22 @@ def s9l_ghost(p):
     p.d.check(p.solid < p.moved - 1.0, f"S9L: he stops us, as a ghost he does not ({p.solid:.1f} m, then {p.moved:.1f} m)")
 
 
+def page(p):
+    """Berapa besar halaman mcui dilukis di tetingkap ni (source/ui/mcui: zoom), 1 = 900 x 760 ke atas."""
+    w, h = p.size()
+    return max(0.9, min(h / 760, w / 900))
+
+
+def second_row(p):
+    """Baris kedua senarai pemain; pemain sendiri yang pertama (diukur dalam Chrome)."""
+    return p.size()[0] / 2, 185 * page(p)
+
+
 def s10_players(p):
     p.press("tab")
     time.sleep(1.2)
-    w, _ = p.size()
-    p.game.double_click_at(w / 2, 185)  # baris kedua; pemain sendiri yang pertama
+    p.game.picture("p7_s10_players")
+    p.game.double_click_at(*second_row(p))
     time.sleep(0.6)
     p.press("tab")
 
@@ -597,7 +606,7 @@ def bar(p, button, attached=False):
     """Butang bar editor: 60 piksel setiap satu, 46 piksel dari bawah (source/ui/mcui, diukur dalam Chrome)."""
     names = ["cancel", "move", "rotate", "scale", "save"] if attached else ["cancel", "move", "rotate", "save"]
     w, h = p.size()
-    p.game.click_at(w / 2 + 60 * (names.index(button) - (len(names) - 1) / 2), h - 46)
+    p.game.click_at(w / 2 + 60 * page(p) * (names.index(button) - (len(names) - 1) / 2), h - 46 * page(p))
     time.sleep(0.4)
 
 
@@ -759,10 +768,12 @@ def s17_menu(p):
     p.press("esc")
     p.saw("menu open|GTA menu opened", 8, at)
     time.sleep(1.6)
-    silent(p, 440, "no radio inside the GTA menu")
-    for _ in range(3):
-        if not p.saw("menu closed", 1.5, at):
-            p.press("esc")
+    try:
+        silent(p, 440, "no radio inside the GTA menu")
+    finally:  # menu yang tertinggal terbuka menahan semua fasa selepas ni
+        for _ in range(3):
+            if not p.saw("menu closed", 1.5, at):
+                p.press("esc")
     hears(440, "the radio again after the menu", 3)(p)
 
 
@@ -780,8 +791,13 @@ def s17_distance(step):
 
 ANY = "[0-9.]*"
 PC = {
-    "s3": Pc(limit=110, server_drop=("test sequence started",)),
-    "s5b": Pc(play={1: [(1, keys(["space"], 0.6)), (2, keys(["w"], 2))], 3: [(2, key("f"))], 6: [(1.5, keys(["w"], 2))], 7: [(1, key("f"))],
+    # wang mula 0 dalam GTA, 500 dalam game palsu
+    "s3": Pc(limit=110, server_drop=("test sequence started",), swap={"stats: money 500": "log:stats: money 0"},
+             server_swap={"money 500,": r"1+ \[TEST S3\] step 10: your sync: id [0-9]* at .*, money 0,"}),
+    "s5": Pc(swap={"GivePlayerMoney 1000: money 500": "log:GivePlayerMoney 1000: money 0 -> 1000", "ResetPlayerMoney: money 1500": "log:ResetPlayerMoney: money 1000 -> 0"},
+             server_swap={"server money 1500": r"1+ \[TEST S5\] step 13: .*server money 1000"}),
+    # F dekat kereta membawa dia masuk, macam SA-MP PC: fasa ni jauh dari semua kereta
+    "s5b": Pc(setup=open_field, play={1: [(1, keys(["space"], 0.6)), (2, keys(["w"], 2))], 3: [(2, key("f"))], 6: [(1.5, keys(["w"], 2))], 7: [(1, key("f"))],
                     8: [(1.5, key("mouse left"))], 11: [(2, key("f"))], 13: [(2, keys(["w"], 1)), (4, key("lshift")), (5, key("mouse left"))],
                     15: [(1, key("lalt"))], 16: [(1, key("y"))]}),
     "s5c": Pc(setup=watch_other, after=other_walks, play={1: [(0.8, s5c_first)], 2: [(0.0, Player.lower), (1.2, keys(["mouse right"], 4))]}),
@@ -804,14 +820,14 @@ PC = {
              server_drop=("OnVehicleMod id [0-9]* vehicle", "OnVehiclePaintjob id [0-9]* vehicle", "OnVehicleRespray id [0-9]* vehicle"),
              server_swap={"step 9: mod shop": r"1+ \[TEST S8\] step 9: mod shop enter 1 / exit 1, "},
              server_more=(r"1+ \[TEST S8\] OnVehicleMod id\|\[TEST S8\] OnVehiclePaintjob id\|\[TEST S8\] OnVehicleRespray id",),
-             walker_drop=("paintjob 2 set", "colors 3/1"), play={6: [(1, key("h"))], 8: [(0.0, s8_shop)]}, limit=220),
+             walker_drop=("paintjob 2 set", "colors 3/1"), play={6: [(1, key("h"))], 8: [(0.0, s8_shop)]}, after=s8_taken_out, limit=220),
     "s8c": Pc(play={6: [(2, s8c_drive)]}),
     "s8d": Pc(play={2: [(2, key("h", 0.2))], 3: [(0.5, lambda p: p.turn(0.3, 0.05)), (1.5, keys(["mouse left"], 1.5))], 4: [(1, key("h", 0.2))]}),
     "s8e": Pc(swap={"moving: train speed 0.100 sent": "line:train|moving: train speed|sent in the in-car sync (packet 200)"},
               walker_swap={"in-car sync from Test_D": "line:in-car sync from Test_D (id|: train|moving, train speed",
                            "FAKE remote_train": "line:FAKE remote_train id|train speed"},
               play={2: [(2, keys(["w"], 4.5))], 3: [(0.3, keys(["s"], 2.5))], 4: [(1, key("f", 0.25))]}),
-    "s9a": Pc(play={1: [(0.5, s9a_shot)]}),
+    "s9a": Pc(play={1: [(0.5, s9a_shot)]}, after=empty_hands),
     "s9b": Pc(swap={"GiveDamage to MC_Walker": "line:GiveDamage to MC_Walker (id|weapon 24, body part|(RPC 115 sent)",
                     "TakeDamage from MC_Walker": "line:TakeDamage from MC_Walker (id|weapon 0, body part|(RPC 115 sent)"},
               server_swap={"OnPlayerGiveDamage: Test_D": rf"2+ \[TEST S9B\] OnPlayerGiveDamage: Test_D -> MC_Walker {ANY} weapon 24 body part",
@@ -829,7 +845,7 @@ PC = {
                            "TakeDamage: MC_Walker from Test_D 3.3": r"1+ \[TEST S9B\] OnPlayerTakeDamage: MC_Walker from Test_D 3.3 weapon 0 body part 3",
                            "GiveDamage: Test_D -> MC_Walker 9.9": rf"1+ \[TEST S9B\] OnPlayerGiveDamage: Test_D -> MC_Walker {ANY} weapon 28 body part",
                            "TakeDamage: MC_Walker from Test_D 9.9": r"1+ \[TEST S9B\] OnPlayerTakeDamage: MC_Walker from Test_D 9.9 weapon 28 body part 3"},
-              setup=other_stands, after=other_walks, play={3: [(0.4, s9d_punch)], 5: [(0.4, s9d_driveby)]}),
+              setup=other_stands, after=other_walks, play={1: [(0.8, s9d_bat)], 3: [(0.4, s9d_punch)], 5: [(0.2, s9d_driveby)]}),
     "s9e": Pc(swap={"TakeDamage from MC_Walker": "line:TakeDamage from MC_Walker (id|weapon 24, body part|(RPC 115 sent)"},
               server_swap={"TakeDamage: Test_D from MC_Walker": rf"1+ \[TEST S9B\] OnPlayerTakeDamage: Test_D from MC_Walker {ANY} weapon 24 body part"},
               setup=other_stands, after=other_walks),
@@ -847,11 +863,12 @@ PC = {
     "s9j": Pc(drop=("up / down toggle",), play={6: [(1.5, key("h", 0.3)), (3, keys(["num2"], 1.2))]}),
     "s9k": Pc(swap={"DisableInteriorEnterExits": "line:InitGame DisableInteriorEnterExits:|entry / exit markers disabled"},
               play={2: [(1, s9k_wheelie)], 3: [(1, s9k_wheelie)]}),
-    "s9l": Pc(setup=other_stands, after=other_walks, play={1: [(1, s9l_solid)], 2: [(1, s9l_ghost)]}),
+    "s9l": Pc(swap={"aiming 1 firing 1": "between:[TEST S9L] step 3|aims weapon 24 and fires|[TEST S9L] step 4"}, setup=other_stands, after=other_walks,
+              play={1: [(0.3, s9l_solid)], 2: [(1, s9l_ghost)]}),
     "s10": Pc(drop=("dialog 1007 ignored",), limit=120,
               play={1: [(1.2, key("enter"))], 2: [(1.2, lambda p: (p.d.typing("hello MALAYCITY"), p.press("enter")))], 3: [(1.2, s10_table)],
                     4: [(1.2, lambda p: (p.d.typing("secret12"), p.press("esc")))], 5: [(1.2, s10_table)], 6: [(1.2, s10_table)], 9: [(1, s10_players)]}),
-    "s11a": Pc(swap={"Press (FIRE) to shoot": 'line:GameText: style 3, 2000 ms: "Press MOUSE L to shoot" (cleaned like the old client)'}),
+    "s11a": Pc(swap={"time held at 22:30": "line:TogglePlayerClock: off (HUD clock hidden, time held at 22:", "Press (FIRE) to shoot": 'line:GameText: style 3, 2000 ms: "Press MOUSE L to shoot" (cleaned like the old client)'}),
     "s11b": Pc(swap={"Press (FIRE) to fire": 'line:TextDraw set string: player textdraw 0 (id 2048): "Press MOUSE L to fire" (cleaned like the old client)'}),
     "s11c": Pc(drop=("TextDraw tap ignored",), limit=120,
                swap={"touch down at": "line:TextDraw touch down at (|: global textdraw|(hover colour)", "touch moved at": "line:TextDraw touch moved at (|: global textdraw|(hover colour)",
@@ -893,9 +910,13 @@ PC = {
                     5: [(1.5, s13_helmet)], 8: [(1, lambda p: p.game.click(0.5, 0.08)), (3, key("esc"))]}),
     "s14": Pc(setup=open_field, swap={"placed at (2400.00": "line:ClickMap: waypoint placed at (|: RPC 119 sent", "placed at (0.00": "line:ClickMap: waypoint placed at (|: RPC 119 sent"},
               server_swap={"OnPlayerClickMap id": r"1+ \[TEST S14\] OnPlayerClickMap id [0-9]*: "}, play={24: [(1.5, s14_map)]}, limit=140),
-    "s15": Pc(setup=open_field, server_swap={"without bounds": r"1 \[TEST S15\] player 1[45]\.[0-9] m east of the start without bounds$"},
+    # Y dalam teks label = kekunci sebenar di PC. "behind the wall" dilukis satu frame sebelum temboknya dimuat
+    "s15": Pc(setup=open_field, drop=('"behind the wall" drawn',), swap={'"Press (YES) here" drawn': 'line:3D text label|"Press Y here" drawn'}, server_swap={"without bounds": r"1 \[TEST S15\] player 1[45]\.[0-9] m east of the start without bounds$"},
               play={12: [(1, keys(["w"], 3))], 15: [(1, keys(["w"], 4))]}),
-    "s16": Pc(setup=open_field, server_swap={"behind the Sultan": r"1 \[TEST S16\] behind the Sultan: camera "}, play={5: [(1, s16_target)], 7: [(1.5, s16_keys)], 13: [(3, keys(["w"], 5))]}),
+    # kotak dan Sultan: kamera lalu kedua-duanya, saat server bertanya tak sama setiap kali; apa yang dihantar disemak di client
+    "s16": Pc(setup=open_field, more=("line:camera target: object 1, vehicle|RPC 168 sent",),
+              server_swap={"behind the Sultan": r"1 \[TEST S16\] behind the Sultan: camera ", "after the glide": r"1 \[TEST S16\] after the glide: camera 2[4-6] m east, 2[4-6] m south of the start$",
+                           "camera target: vehicle Sultan": r"1 \[TEST S16\] camera target: vehicle Sultan, object "}, play={5: [(1, s16_target)], 7: [(1.5, s16_keys)], 13: [(3, keys(["w"], 5))]}),
     "s17": Pc(setup=at_spawn, play={11: [(1.5, hears(440, "the internet radio is heard")), (5, s17_menu)], 12: [(3.2, s17_distance(12))], 13: [(2.2, s17_distance(13))], 14: [(1.8, s17_distance(14))],
                     15: [(1, hears(880, "the song behind the playlist is heard", 7))], 17: [(1, hears(440, "the radio is heard")), (9, hears(440, "and again after the connection broke", 2))],
                     18: [(1.5, lambda p: silent(p, 440, "the stream is stopped"))]}, late=("audio stream stopped: disconnected",)),
@@ -911,7 +932,7 @@ PC = {
               play={1: [(0.6, s19_shoot)], 4: [(0.5, typed("/dl", "/ctd"))], 5: [(0.5, typed("/dl", "/ctd"))],
                     6: [(0.2, hears(440, "the https radio is heard", 8)), (0.3, typed("/timestamp", "/fontsize 3", "/fontsize 9", "/nametagstatus", "/audiomsg", "/mem"))]},
               after=typed("/testdw", "/hudscalefix"), late=("audio stream stopped: disconnected",)),
-    "s20": Pc(more=("log:pagesize [5-20] (lines)", "log:-> Frame Limiter: 48", "log:-> Frame Limiter: valid amounts are 20-120"), limit=110,
+    "s20": Pc(swap={"Returning to class selection": "order:F4: class selection after the next death|[TEST S20] the class list is open"}, more=("log:pagesize [5-20] (lines)", "log:-> Frame Limiter: 48", "log:-> Frame Limiter: valid amounts are 20-120"), limit=110,
               play={1: [(0.6, typed("/pagesize 15", "/pagesize 50", "/fpslimit 48", "/fpslimit 500", "/headmove"))], 2: [(0.6, s20_f4)], 3: [(1, spawn_again)]}),
 }
 
@@ -954,6 +975,9 @@ def run(d, game, server, walker, names, sheet=None, ears=None):
         p.phase_start = client_from = len(game.log())
         server_from = len(server.log())
         game.focus()
+        p.order("respawn", "every empty vehicle")  # fasa lepas mungkin memandu keretanya: setiap fasa bermula macam server yang baru dibuka
+        if plan.pc.setup not in (open_field, at_spawn):
+            near_spawn(p)
         if plan.pc.setup:
             plan.pc.setup(p)
         here = p.where()

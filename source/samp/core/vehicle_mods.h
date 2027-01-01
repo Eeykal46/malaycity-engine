@@ -31,7 +31,7 @@ struct VehicleModsSpawn
 void register_vehicle_mods_rpcs(RakClientInterface *client);
 void vehicle_mods_created(uint16_t id, const VehicleModsSpawn &m);  // vehicles.cpp lepas vehicle_create (StreamIn)
 void vehicle_mods_destroyed(uint16_t id);  // vehicles.cpp sebelum kenderaan GTA dibuang (StreamOut / ganti / putus)
-void vehicle_mods_process();               // setiap frame bila disambung: warna server dikekalkan
+void vehicle_mods_process(uint32_t now);   // setiap frame bila disambung: warna server dikekalkan, bengkel mod yang ditinggalkan
 void vehicle_mods_disconnected();
 
 // Pintu skrip SA-MP 09C6 (game_mobile/vehicle_mods_gta.cpp): event bengkel mod kenderaan yang kita pandu. type 1

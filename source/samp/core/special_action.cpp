@@ -665,7 +665,7 @@ void special_action_process()
         if (Piss && !game::animation_playing(LocalPed) && !animation_pending(LocalPed))
             play_animation(LocalPed, piss_anim(), "piss");
     }
-    if (Carry && !game::animation_held(LocalPed, "crry_prtial") && !animation_pending(LocalPed))
+    if (Carry && !in_vehicle && !game::animation_held(LocalPed, "crry_prtial") && !animation_pending(LocalPed))  // dalam kenderaan: selepas dia turun
         carry_anim(LocalPed, true);
     ui_update();
 }
@@ -792,7 +792,7 @@ void remote_special_process(uint16_t id, uint8_t action, uint32_t animation)
         if (!ok)
             r.next_try = now + RemoteRetry;
     }
-    if (action == sa::Carry && !game::animation_held(who, "crry_prtial") && !animation_pending(who))
+    if (action == sa::Carry && !game::ped_in_vehicle(who) && !game::animation_held(who, "crry_prtial") && !animation_pending(who))
         carry_anim(who, true);
     remote_anim(id, r, animation, action, now);
 }

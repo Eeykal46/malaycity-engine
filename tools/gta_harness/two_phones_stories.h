@@ -335,6 +335,61 @@ static std::vector<Story> stories()
              else if (between_ms(10000, 12000))
                  Hand.lr = -120;  // ke sisi
          }, {}, 0.0f, {0.6f, 2.0f}},
+        {"hands up after the jetpack", 26.0f, [=] {  // urutan /s5b: jetpack dibuang di udara, 4 saat kemudian angkat tangan, telefon
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1124.0f, 1033.0f, ground));
+             const double later = line::Me == Ali ? 7000.0 : 7000.0 + line::net.lag;
+             if (at(later))
+                 line::server(87, line::Bytes() << (uint16_t)Ali);  // ClearAnimations
+             if (line::Me != Ali)
+                 return;
+             if (at(1000))
+                 line::server(88, line::Bytes() << (uint8_t)2);
+             Hand.gas = between_ms(3000, 5500) ? 255 : 0;
+             if (between_ms(4000, 6000))
+                 Hand.ud = -110;
+             if (at(7000) || at(20000))
+                 line::server(88, line::Bytes() << (uint8_t)0);
+             if (at(13000))
+                 line::server(88, line::Bytes() << (uint8_t)10);
+             if (at(21000))
+                 line::server(88, line::Bytes() << (uint8_t)11);
+         }, {}, 0.0f, {0.6f, 2.0f}},
+        {"hands up beside a car while somebody runs into him", 22.0f, [=] {
+             if (at(0))
+             {
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1104.0f, 1023.0f, ground));
+                 line::stream_vehicle(car, MODEL_INFERNUS, 1108.0f, 1013.0f, FloorTop + 1.0f, 0.0f);
+             }
+             if (line::Me == Ali)
+             {
+                 for (const auto &order : {std::make_pair(1500.0, 10), std::make_pair(11000.0, 0), std::make_pair(12000.0, 11), std::make_pair(20000.0, 13)})
+                     if (at(order.first))
+                     {
+                         line::server(88, line::Bytes() << (uint8_t)order.second);
+                         note(order.second == 10 ? "hands up" : order.second == 11 ? "phone" : "nothing");
+                     }
+                 return;
+             }
+             // Bob berlari ke arahnya, undur, berlari lagi
+             for (const double t : {3000.0, 7000.0, 14000.0})
+             {
+                 if (between_ms(t, t + 2200.0))
+                     walk_to(CVector(1104.0f, 1012.0f, ground));
+                 else if (between_ms(t + 2200.0, t + 3800.0))
+                     walk_to(CVector(1104.0f, 1023.0f, ground));
+             }
+         }, {}, 0.0f, {1.5f, 3.5f}},
+        {"ends up on the roof of his car", 20.0f, [=] {  // pintu dihalang semasa turun, atau dia terus naik ke bumbung
+             if (at(0))
+                 beside_car(CVector(1114.0f, 1013.0f, ground));
+             if (line::Me != Ali)
+                 return;
+             if (at(1500) || at(7000))
+                 Hand.enter = true;
+             if (at(9500))
+                 line::server(12, line::Bytes() << 1107.8f << 1016.2f << FloorTop + 2.5f);  // SetPlayerPos
+         }, {{9500, 9900}}},
         {"rides a bicycle", 24.0f, [=] {
              if (at(0))
              {
@@ -435,6 +490,22 @@ static std::vector<Story> stories()
              if (at(16500))
                  line::server(21, line::Bytes());  // ResetPlayerWeapons
          }},
+        {"walks while he is on the phone", 24.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1114.0f, 1023.0f, ground));
+             if (line::Me != Ali)
+                 return;
+             if (at(500))
+                 line::server(22, line::Bytes() << (uint32_t)24 << (uint32_t)100);
+             if (at(1000) || at(14000))
+                 line::server(88, line::Bytes() << (uint8_t)11);
+             if (at(9000) || at(20000))
+                 line::server(88, line::Bytes() << (uint8_t)13);
+             if (between_ms(3500, 6000) || between_ms(7000, 8500))
+                 walk(0.5f, 0.45f);
+             if (between_ms(9300, 12000))  // meletak telefon dan terus berlari
+                 walk(1.5f);
+         }},
         {"loses his gun while he aims", 17.0f, [=] {
              if (at(0))
                  meet(CVector(1104.0f, 1013.0f, ground), CVector(1114.0f, 1023.0f, ground));
@@ -458,6 +529,11 @@ static std::vector<Story> stories()
         {"gets orders while he aims", 22.0f, [=] {
              if (at(0))
                  meet(CVector(1104.0f, 1013.0f, ground), CVector(1114.0f, 1023.0f, ground));
+             const double later = line::Me == Ali ? 100.0 : 100.0 + line::net.lag;  // RPC ni sampai kepada semua orang; Bob melihat Ali lewat
+             if (at(16500 + later))
+                 line::apply_animation(Ali, "PED", "IDLE_chat", 4.0f, true, false, false, false, 0);
+             if (at(20000 + later))
+                 line::server(87, line::Bytes() << (uint16_t)Ali);  // ClearAnimations
              if (line::Me != Ali)
                  return;
              if (at(500))
@@ -471,10 +547,6 @@ static std::vector<Story> stories()
                  line::server(88, line::Bytes() << (uint8_t)0);
              if (at(9500))
                  line::server(88, line::Bytes() << (uint8_t)11);  // telefon
-             if (at(16500))
-                 line::apply_animation(Ali, "PED", "IDLE_chat", 4.0f, true, false, false, false, 0);
-             if (at(20000))
-                 line::server(87, line::Bytes() << (uint16_t)Ali);  // ClearAnimations
          }, {}, 0.0f, {0.5f, 2.0f, 0.6f, 1.6f, 2.0f, 6.5f}},
         {"punches", 14.0f, [=] {
              if (at(0))
@@ -828,6 +900,35 @@ static std::vector<Story> stories()
              if (line::Me == Ali && between_ms(20000, 21000))
                  walk(0.0f, 0.5f);
          }, {{2990.0, 3400.0}}},
+        {"is put on a platform", 14.0f, [=] {  // 1.6 m lebih tinggi, tepat di atas tempat dia berdiri, kemudian turun semula
+             if (at(0))
+                 meet(CVector(1120.0f, 1030.0f, ground), CVector(1114.0f, 1023.0f, ground));
+             if (at(3000))
+                 line::server(44, line::Bytes() << (uint16_t)5 << (int32_t)3003 << 1120.0f << 1030.0f << FloorTop + 1.2f << 0.0f << 0.0f << 0.0f << 300.0f << (uint8_t)0 << (uint16_t)0xFFFF
+                                                << (uint16_t)0xFFFF << (uint8_t)0);
+             if (line::Me != Ali)
+                 return;
+             if (at(3000))
+                 line::server(12, line::Bytes() << 1120.0f << 1030.0f << FloorTop + 2.6f);
+             if (between_ms(9000, 10500))
+                 walk(0.0f);
+         }, {{2990.0, 3600.0}}},
+        {"stands on an object that is missing here", 16.0f, [=] {  // objek yang Bob tak terima: dia tetap berdiri dan berjalan setinggi tu
+             if (at(0))
+                 meet(CVector(1120.0f, 1030.0f, ground), CVector(1114.0f, 1023.0f, ground));
+             if (line::Me != Ali)
+                 return;
+             if (at(3000))
+             {
+                 line::server(44, line::Bytes() << (uint16_t)5 << (int32_t)3003 << 1120.0f << 1030.0f << FloorTop + 1.2f << 0.0f << 0.0f << 0.0f << 300.0f << (uint8_t)0
+                                                << (uint16_t)0xFFFF << (uint16_t)0xFFFF << (uint8_t)0);
+                 line::server(12, line::Bytes() << 1120.0f << 1030.0f << FloorTop + 2.6f);
+             }
+             if (between_ms(7000, 7600) || between_ms(9000, 9600))
+                 walk(line::Now < 8000 ? 0.0f : 3.1f, 0.45f);
+             if (between_ms(11000, 12500))
+                 walk(0.0f);
+         }, {{2990.0, 3900.0}}},
         {"is moved by the server", 24.0f, [=] {
              if (at(0))
                  beside_car(CVector(1124.0f, 1033.0f, ground));

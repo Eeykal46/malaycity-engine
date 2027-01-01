@@ -98,8 +98,11 @@ jobs:
       - name: shot_check (what the server is told about every shot, like SA-MP PC 0.3.7-R5 - hit point, sniper, drive-by, ammo)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" shot_check
 
-      - name: modshop_check (what the server is told about the mod shops)
+      - name: modshop_check (what the server is told about the mod shops, and a server that takes the player out of one)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" modshop_check
+
+      - name: special_check (hands up stays up until the server ends it)
+        run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" special_check
 
       - name: surf_check (standing and walking on moving server objects)
         run: tools/gta_harness/run.sh "$RUNNER_TEMP/gta" surf_check

@@ -75,6 +75,7 @@ uint32_t ClassTime;         // pilih kelas bermula
 constexpr uint32_t ClassKeyWait = 2000;  // ms: kekunci yang masih ditekan sejak bermain bukan pilihan
 bool Active;            // m_bIsActive: dah spawn dan hidup
 bool Wasted;             // m_bIsWasted
+bool Frozen;             // TogglePlayerControllable(0) sejak spawn
 bool WantsAnotherClass;    // m_bWantsAnotherClass (ForceClassSelection)
 bool FirstSpawn = true;   // bFirstSpawn: spawn pertama tak panggil SetInitialState (client lama: sekali setiap app)
 bool LoadingScreenReady;        // skrin muat (kamera atas LS) sudah disedia untuk tempoh tak tersambung ni
@@ -259,6 +260,7 @@ bool spawn()
     spectate_view_lost();  // S16b: spawn tak hentikan mod tonton (PC); kamera dia dipasang semula
     Wasted = false;
     Active = true;
+    Frozen = false;
     SpawnTime = now_ms();
     WaitingSpawnReply = false;
     ForcedRevive = false;
@@ -476,6 +478,7 @@ void rpc_controllable(RPCParameters *r)  // 15
         return;
     if (log_script())
         mc_samp_log("TogglePlayerControllable %u", (unsigned)allowed);
+    Frozen = !allowed;
     game::set_controllable(allowed != 0);
 }
 
@@ -719,7 +722,7 @@ void local_player_process()
     trace_stage("vehicle state (S7a)");
     vehicle_state_process(now_ms());  // S7a: kebal, mati, enjin / lampu, objektif, kerosakan pemandu (R5 setiap frame)
     trace_stage("vehicle mods colours (S8a)");
-    vehicle_mods_process();           // S8a: warna server dikekalkan (R5 UpdateColor setiap frame)
+    vehicle_mods_process(now_ms());   // S8a: warna server dikekalkan (R5 UpdateColor setiap frame)
     trace_stage("local player: spawn / death / sync");
     if (!game::ped_exists())
     {
@@ -954,6 +957,11 @@ void local_player_after_spectating()
     WantsAnotherClass = false;
     Active = Wasted = false;
     class_selection();
+}
+
+bool local_player_frozen()
+{
+    return Frozen;
 }
 
 bool local_player_ever_spawned()

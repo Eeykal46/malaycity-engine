@@ -8,10 +8,14 @@
 #include "vehicle_mods.h"
 
 #include "game.h"
+#include "local_player.h"
 #include "mc_samp.h"
 #include "network.h"
 #include "network_internal.h"
 #include "vehicles.h"
+
+#include <algorithm>
+#include <cmath>
 
 namespace mcsamp
 {
@@ -27,6 +31,20 @@ struct CarMods
     bool in_mod_shop = false;  // R5 m_bInModShop: pemandu kita dalam bengkel mod, warna tak dikekalkan
 };
 CarMods Cars[MaxVehicles];
+
+// Kita penumpang yang dibawa masuk ke bengkel mod (mod_shop_of_driver): kawalan mati sampai pemandu keluar. Server boleh
+// mengeluarkan dia atau kita dari kereta di dalam: event keluar tak pernah sampai.
+struct ShopRide
+{
+    uint16_t vehicle = 0;  // 0 = tiada
+    uint16_t driver = 0;
+    uint8_t interior = 0;
+    unsigned interior_orders = 0;
+    float door[3] = {};
+    uint32_t lost = 0;  // pemandunya tiada sejak
+} Ride;
+constexpr uint32_t RideLost = 1000;  // ms
+constexpr float StillInside = 15.0f;  // m dari kereta: server tak memindahkan kita
 unsigned ModLogs, EventLogs, SentLogs;
 
 bool valid_id(uint16_t id)
@@ -96,9 +114,20 @@ void mod_shop_of_driver(uint16_t player_id, uint16_t id, bool enter, uint32_t sh
     if (passenger)
     {
         const uint8_t interior = enter ? (uint8_t)shop : 0;
+        Ride = ShopRide();
+        game::VehicleInfo car;
+        if (enter && game::vehicle_info(id, car))
+            std::copy(car.pos, car.pos + 3, Ride.door);
         game::vehicle_interior(id, interior);
         game::interior(interior);
         game::set_controllable(!enter);
+        if (enter)
+        {
+            Ride.vehicle = id;
+            Ride.driver = player_id;
+            Ride.interior = interior;
+            Ride.interior_orders = game::interior_orders();
+        }
     }
     if (log_ok(EventLogs))
         mc_samp_log("mod shop: %s (id %u) %s %s with vehicle %u%s", name_of(player_id), (unsigned)player_id,
@@ -154,6 +183,38 @@ void rpc_scm_event(RPCParameters *r)
     }
     if (!created && log_ok(EventLogs))
         mc_samp_log("ScmEvent type %u: vehicle %u not streamed, ignored", (unsigned)type, (unsigned)id);
+}
+
+void ride_process(uint32_t now)
+{
+    if (!Ride.vehicle)
+        return;
+    const bool seated = vehicles_local_passenger_seat(Ride.vehicle) != 0;
+    if (seated && vehicles_remote_drives(Ride.driver, Ride.vehicle))
+    {
+        Ride.lost = 0;
+        return;
+    }
+    if (!Ride.lost)
+        Ride.lost = now ? now : 1;
+    if (game::ped_dead() || (seated && (uint32_t)(now - Ride.lost) < RideLost))
+        return;
+    const ShopRide r = Ride;
+    Ride = ShopRide();
+    if (!local_player_frozen())
+        game::set_controllable(true);
+    if (!seated && vehicles_local_driven() != r.vehicle && game::interior() == r.interior &&
+        game::interior_orders() == r.interior_orders)
+    {
+        game::Place me;
+        game::VehicleInfo car;
+        game::interior(0);
+        if (game::local_place(me) && game::vehicle_info(r.vehicle, car) &&
+            std::hypot(me.x - car.pos[0], me.y - car.pos[1], me.z - car.pos[2]) < StillInside)
+            game::set_position(r.door[0], r.door[1], r.door[2]);
+    }
+    if (log_ok(EventLogs))
+        mc_samp_log("mod shop: %s, controls on", seated ? "the driver is gone" : "the server took us out of the vehicle");
 }
 
 // 57: u16 kenderaan, u16 komponen (open.mp RemoveVehicleComponent; R5 ScrMoveVehicleComponent -> RemoveComponent)
@@ -212,8 +273,16 @@ void vehicle_mods_destroyed(uint16_t id)
 
 // R5 CVehiclePool::Process -> CVehicle::UpdateColor setiap frame: warna server ditulis semula bila GTA ubah (Pay 'n'
 // Spray, skrip), kecuali kenderaan yang kita pandu dalam bengkel mod (pemain boleh cuba warna)
-void vehicle_mods_process()
+void vehicle_mods_process(uint32_t now)
 {
+    ride_process(now);
+    const uint16_t ended = game::mod_shop_process(local_player_frozen());
+    if (valid_id(ended))
+    {
+        Cars[ended].in_mod_shop = false;
+        if (log_ok(EventLogs))
+            mc_samp_log("mod shop: we are no longer the driver of vehicle %u, the shop is closed", (unsigned)ended);
+    }
     for (int i = 1; i < MaxVehicles; ++i)
     {
         const CarMods &m = Cars[i];
@@ -226,6 +295,7 @@ void vehicle_mods_disconnected()
 {
     for (CarMods &m : Cars)
         m = CarMods();
+    Ride = ShopRide();
     ModLogs = EventLogs = SentLogs = 0;
 }
 

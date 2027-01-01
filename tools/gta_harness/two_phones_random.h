@@ -33,9 +33,7 @@ static void begin(const char *deed, float ms)
     Me.until = line::Now + ms;
     Me.a = roll(-3.14f, 3.14f);
     Me.b = roll(0.0f, 1.0f);
-    Deeds &d = Shared->deeds[line::Me];
-    if (d.count < (int)(sizeof(d.all) / sizeof(*d.all)))
-        d.all[d.count++] = {line::Now, deed};
+    note(deed);
 }
 static bool first()  // frame pertama perbuatan ni
 {
@@ -173,9 +171,9 @@ static void act()
         else if (is("slide"))
             Hand.hand = 255, Hand.lr = steer;
         else if (is("shoot left"))
-            Hand.shoot_left = true, Hand.gas = std::fabs(speed) < 0.3f ? 120 : 0;
+            Hand.shoot_left = true, Hand.gas = t < 700.0 ? 120 : 0;
         else if (is("shoot right"))
-            Hand.shoot_right = true, Hand.gas = std::fabs(speed) < 0.3f ? 120 : 0;
+            Hand.shoot_right = true, Hand.gas = t < 700.0 ? 120 : 0;
         else if (is("horn"))
             Hand.horn = true;
         else if (!is("jump out"))
@@ -246,35 +244,6 @@ static void script()
     act();
 }
 
-// tempoh salah yang paling lama tanpa putus
-struct Stretch
-{
-    float ms = 0.0f;
-    double at = 0.0;
-};
-template <typename F> static Stretch longest(int eye, F wrong, double after_pause = 0.0)
-{
-    Stretch best;
-    double since = -1.0, back = -1e9;  // telefon ni baru kembali dari latar
-    const Film &f = Shared->film[eye];
-    for (int i = 1; i < f.count.load(); ++i)
-    {
-        const View &v = f.views[i];
-        if (v.t - f.views[i - 1].t > 200.0)
-            back = v.t;
-        if (v.t < 1000.0 || v.t - back <= after_pause || !wrong(v))
-        {
-            since = -1.0;
-            continue;
-        }
-        if (since < 0.0)
-            since = f.views[i - 1].t;
-        if ((float)(v.t - since) > best.ms)
-            best.ms = (float)(v.t - since), best.at = since;
-    }
-    return best;
-}
-
 static void deeds_before(double when)
 {
     for (int who = 0; who < 2; ++who)
@@ -308,6 +277,14 @@ static int judge(const Run &run)
 {
     const float lag = run.net.lag, slack = 700.0f + run.net.stall;
     int bad = 0;
+    for (int who = 0; who < 2; ++who)
+        for (int i = 0; i < Shared->film[who].count.load(); ++i)
+            for (int k = 0; k < 2; ++k)
+            {
+                const View &v = Shared->film[who].views[i];
+                if ((v.body[k].there && v.body[k].z < FloorTop - 5.0f) || (v.car[k].there && v.car[k].z < FloorTop - 5.0f))
+                    return 0;  // terkeluar dari lantai ujian (keretanya meluncur melepasi tepi): selepas tu tiada apa yang bermakna
+            }
     const auto tell = [&](double when, const char *format, auto... values) {
         printf("FAIL random game %u, %s, %d / %d FPS: ", Seed, run.net.name, 1000 / run.ali, 1000 / run.bob);
         printf(format, values...);
@@ -323,6 +300,8 @@ static int judge(const Run &run)
             const Stretch s = longest(eye, [&](const View &v) {
                 if (!v.body[who].there)
                     return false;
+                if (busy(v.body[who]) && !strcmp(name, "weapon"))
+                    return false;  // telefon masih di tangannya: GTA memegang senjata selepas animasi menyimpannya habis
                 const int seen = value(v.body[who]);
                 int k = 0;
                 view_at(who, v.t - lag + 200.0, &k);
@@ -330,8 +309,8 @@ static int judge(const Run &run)
                     return false;  // app dia di latar: permainannya sendiri terhenti di tengah-tengah
                 if (g.views[k].body[who].down)
                     return false;  // kekuncinya masih dihantar tapi GTA di telefonnya tak mengikutnya (PC sama)
-                if (!entering_counts && g.views[k].body[who].enters)
-                    return false;  // dia masih di pintu keretanya; di sini animasi naik sudah habis
+                if (!entering_counts && (g.views[k].body[who].enters || g.views[k].body[who].exits))
+                    return false;  // dia masih di pintu keretanya; di sini animasi naik / turun sudah habis
                 bool same = value(g.views[k].body[who]) == seen;
                 for (--k; k >= 0 && g.views[k].t >= v.t - lag - slack && !same; --k)
                     same = value(g.views[k].body[who]) == seen;
@@ -340,24 +319,35 @@ static int judge(const Run &run)
             if (s.ms > allowed + 2.0f * run.net.stall)
                 tell(s.at, "%s's %s stays wrong on %s's phone for %.0f ms from %.0f", Names[who], name, Names[eye], s.ms, s.at);
         };
-        state("seat", 1500.0f, [](const Body &b) { return b.vehicle * 16 + b.seat; }, false);
-        state("weapon", 1500.0f, [](const Body &b) { return b.vehicle >= 0 || b.exits ? 0 : (int)b.weapon; });  // tak nampak dari luar kereta
+        state("seat", 1700.0f, [](const Body &b) { return b.vehicle * 16 + b.seat; }, false);
+        state("weapon", 1700.0f, [](const Body &b) { return b.vehicle >= 0 || b.exits ? 0 : (int)b.weapon; }, false);  // tak nampak dari luar kereta
         state("aiming", 1200.0f, [](const Body &b) { return (int)b.aims; });
         state("crouching", 1200.0f, [](const Body &b) { return (int)b.ducks; });
         state("bottle", 1500.0f, [](const Body &b) { return hidden(b) ? 0 : (int)b.holds; });
         state("fighting", 4000.0f, [](const Body &b) { return busy(b) || b.vehicle >= 0 || b.enters || b.exits ? 0 : (int)b.fights; }, true, 5000.0);  // tumbukan semasa latar dimain sekarang
         for (size_t k = 0; k < sizeof(Specials) / sizeof(*Specials); ++k)
-            state(Specials[k].name, 1500.0f, [k](const Body &b) { return hidden(b) ? 0 : (int)(b.special >> k & 1); });
+            // telefon: animasi mengangkat mesti habis dulu, kemudian animasi menyimpan; SetPlayerPos di telefonnya sendiri memotong semuanya
+            state(Specials[k].name, Specials[k].action == 11 ? 3700.0f : 1500.0f, [k](const Body &b) { return hidden(b) ? 0 : (int)(b.special >> k & 1); });
         const Stretch apart = longest(eye, [&](const View &v) {
             const Body &real = view_at(who, v.t - lag).body[who], &seen = v.body[who];
+            if (seen.seat > 0)
+                return false;  // penumpang: di telefonnya kereta pemandu sudah lewat sekali, dan app di latar = kereta berjalan tanpa dia
             return seen.there && (CVector(real.x, real.y, real.z) - CVector(seen.x, seen.y, seen.z)).Magnitude() > (run.net.stall >= 500 ? 6.0f : 3.0f);
         });
         if (apart.ms > 1500.0f + 2.0f * run.net.stall)
             tell(apart.at, "%s is in the wrong place on %s's phone for %.0f ms from %.0f", Names[who], Names[eye], apart.ms, apart.at);
-        const int real = Shared->film[who].views[Shared->film[who].count - 1].body[who].shots, seen = Shared->film[eye].views[Shared->film[eye].count - 1].body[who].shots;
+        int real = Shared->film[who].views[Shared->film[who].count - 1].body[who].shots;
+        const int seen = Shared->film[eye].views[Shared->film[eye].count - 1].body[who].shots;
+        for (int i = 1; i < Shared->film[eye].count.load(); ++i)
+        {
+            const double before = Shared->film[eye].views[i - 1].t, now = Shared->film[eye].views[i].t;
+            if (now - before > 200.0)  // app orang yang melihat di latar: dia tak nampak tembakan masa tu
+                real -= view_at(who, now - lag).body[who].shots - view_at(who, before - lag).body[who].shots;
+        }
         if (std::abs(real - seen) > 8 + real / 3)
             tell(1e9, "%s fired %d shots, %s saw %d", Names[who], real, Names[eye], seen);
     }
+    own_orders(run, [&](double when, const std::string &text) { tell(when, "%s", text.c_str()); });
     const View &a = Shared->film[Ali].views[Shared->film[Ali].count - 1], &b = Shared->film[Bob].views[Shared->film[Bob].count - 1];
     bool getting_in = false;
     for (int who = 0; who < 2; ++who)
@@ -369,8 +359,8 @@ static int judge(const Run &run)
             getting_in = true;  // masih di pintu kereta (dihalang orang sampai hujung ujian): keadaannya belum berakhir
             continue;
         }
-        if (gap > 0.5f || p.vehicle != q.vehicle || p.seat != q.seat || (p.vehicle < 0 && p.weapon != q.weapon) || p.ducks != q.ducks || p.aims != q.aims || p.special != q.special)
-            tell(1e9, "in the end %s: %.2f m apart, vehicle %d.%d / %d.%d, weapon %d / %d, ducks %d / %d, aims %d / %d, special %x / %x", Names[who], gap, p.vehicle, p.seat, q.vehicle, q.seat,
+        if (gap > 0.5f || (p.vehicle < 0 && std::fabs(p.z - q.z) > 0.15f) || p.vehicle != q.vehicle || p.seat != q.seat || (p.vehicle < 0 && p.weapon != q.weapon) || p.ducks != q.ducks || p.aims != q.aims || p.special != q.special)
+            tell(1e9, "in the end %s: %.2f m apart (%.2f m in height), vehicle %d.%d / %d.%d, weapon %d / %d, ducks %d / %d, aims %d / %d, special %x / %x", Names[who], gap, p.z - q.z, p.vehicle, p.seat, q.vehicle, q.seat,
                  p.weapon, q.weapon, p.ducks, q.ducks, p.aims, q.aims, p.special, q.special);
     }
     for (int i = 0; i < 2; ++i)

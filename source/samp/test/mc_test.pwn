@@ -3180,10 +3180,11 @@ public TestS9aStep(playerid)
 // MC_Walker / telefon kedua) nampak senapang, roket, flare, peluru berpandu kau dan kena kalau dalam laluan. NPC laptop
 // tak boleh terbang: uji pemain lain tembak kau = peranti kedua / server awam.
 
-#define S9G_X 2520.0       // tempat kereta ujian lain (jalan y -1674), arah barat
-#define S9G_Y -1674.0
-#define S9G_Z 14.0
-#define S9G_WALKER_X 2490.0
+// Landasan Verdant Meadows, arah barat. Dulu di jalan Grove (2520, -1674): tembok di situ menolak dan meletupkan Hydra.
+#define S9G_X 380.0
+#define S9G_Y 2502.0
+#define S9G_Z 17.6
+#define S9G_WALKER_X 350.0
 
 forward TestS9gStep(playerid);
 
@@ -3198,17 +3199,26 @@ public TestS9gStep(playerid)
     {
         case 1:
         {
-            SetPlayerVirtualWorld(playerid, 0);
-            SetPlayerInterior(playerid, 0);
-            ResetPlayerWeapons(playerid);
-            SetPlayerHealth(playerid, 100.0);
-            if (WalkerId != INVALID_PLAYER_ID && IsPlayerConnected(WalkerId) && !IsPlayerNPC(WalkerId))
+            if (!GetPVarInt(playerid, "s9gthere"))
             {
-                SetPlayerVirtualWorld(WalkerId, 0);
-                SetPlayerInterior(WalkerId, 0);
-                SetPlayerPos(WalkerId, S9G_WALKER_X, S9G_Y, 13.5);
-                SetPlayerHealth(WalkerId, 100.0);
+                SetPVarInt(playerid, "s9gthere", 1);
+                SetPlayerVirtualWorld(playerid, 0);
+                SetPlayerInterior(playerid, 0);
+                SetPlayerPos(playerid, S9G_X, S9G_Y - 8.0, S9G_Z - 1.0);
+                ResetPlayerWeapons(playerid);
+                SetPlayerHealth(playerid, 100.0);
+                if (WalkerId != INVALID_PLAYER_ID && IsPlayerConnected(WalkerId) && !IsPlayerNPC(WalkerId))
+                {
+                    SetPlayerVirtualWorld(WalkerId, 0);
+                    SetPlayerInterior(WalkerId, 0);
+                    SetPlayerPos(WalkerId, S9G_WALKER_X, S9G_Y, S9G_Z - 1.0);
+                    SetPlayerHealth(WalkerId, 100.0);
+                }
+                SendClientMessage(playerid, COLOR_TEST, "[TEST S9G] to the airfield first");
+                SetTimerEx("TestS9gStep", 6000, false, "i", playerid);  // peta di situ dimuat dulu
+                return 1;
             }
+            DeletePVar(playerid, "s9gthere");
             car = CreateVehicle(425, S9G_X, S9G_Y, S9G_Z, 90.0, -1, -1, -1);
             SetPVarInt(playerid, "s9gcar", car);
             PutPlayerInVehicle(playerid, car, 0);
@@ -3262,6 +3272,11 @@ public TestS9gStep(playerid)
                 DestroyVehicle(car);
             }
             SetPVarInt(playerid, "s9gcar", 0);
+            SetPlayerPos(playerid, SPAWN_X, SPAWN_Y, SPAWN_Z);
+            if (WalkerId != INVALID_PLAYER_ID && IsPlayerConnected(WalkerId) && !IsPlayerNPC(WalkerId))
+            {
+                SetPlayerPos(WalkerId, SPAWN_X + 10.0, SPAWN_Y, SPAWN_Z);
+            }
             delay = 1000;
         }
         default:
@@ -7474,7 +7489,7 @@ public TestS9eStep(playerid)
 #define S9D_X 2500.0
 #define S9D_Y -1682.0
 #define S9D_Z 13.5
-#define S9D_CAR_X 2520.0   // tempat kereta ujian lain (S7 / S8 / S8d), arah barat: kiri = selatan
+#define S9D_CAR_X 2507.5   // tempat kereta S6c di jalan, arah barat: kiri = selatan (di 2520 tembok menolak Greenwood 5 m)
 #define S9D_CAR_Y -1674.0
 #define S9D_CAR_Z 13.4
 

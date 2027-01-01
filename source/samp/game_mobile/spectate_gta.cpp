@@ -106,6 +106,7 @@ void park(CPlayerPed *p)
 void take_control(CEntity *target, Int16 mode)
 {
     // gerakan skrip lama (InterpolateCameraPos kekal di hujung) mesti dilepas, kalau tak kamera tak ikut sasaran
+    mcsamp::game::camera_ordered();
     TheCamera.InitialiseScriptableComponents();
     TheCamera.TakeControl(target, mode, CCamera::TRANS_JUMP_CUT, SCRIPT_CAM_CONTROL);
 }

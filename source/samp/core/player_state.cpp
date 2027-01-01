@@ -62,10 +62,17 @@ PendingAnim Pending[MaxPending];
 
 // had log: sesetengah gamemode panggil ApplyAnimation / GivePlayerMoney kerap
 unsigned LogCount;
+// Had seminit, bukan seumur hidup: dulu selepas 120 baris, arahan yang jarang (kedai, graviti) hilang dari log bila server sudah lama dimain
 bool log_ok()
 {
-    ++LogCount;
-    return LogCount <= 120 || LogCount % 100 == 0;
+    static uint32_t minute = 0;
+    const uint32_t now = now_ms() / 60000;
+    if (now != minute)
+    {
+        minute = now;
+        LogCount = 0;
+    }
+    return ++LogCount <= 60;
 }
 
 const char *name_of(uint16_t id)

@@ -41,6 +41,7 @@ const char *local_player_status();
 // S5b: pemain sudah spawn, hidup dan mengawal badan sendiri (client lama m_bIsActive): butang penumpang, rosak, sempadan
 // dunia. S16b: false semasa menonton (TogglePlayerSpectating).
 bool local_player_spawned();
+bool local_player_frozen();        // TogglePlayerControllable(0) server sedang berkuat kuasa
 bool local_player_ever_spawned();  // pernah spawn sejak app dibuka (pintu CCamera::Fade)
 
 // S20: kekunci F4 SA-MP PC (arahan /f4): lepas mati seterusnya, pilih kelas ganti spawn semula. Belum spawn, atau sudah

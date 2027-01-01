@@ -421,14 +421,14 @@ starts`. Mesej biru:
 
 | Langkah | Telefon patut nampak |
 |---|---|
-| 1 | kau dalam Hunter (arah barat, jalan depan rumah CJ) |
+| 1 | dipindah ke padang terbang Verdant Meadows, 6 s kemudian kau dalam Hunter (arah barat, atas landasan) |
 | 2 | tahan butang AIR GUN 1.5 s: minigun menembak; konsol `[TEST S9G] keys: NAMA driver of model 425 pressed KEY_ACTION` |
 | 3 | tekan ROCKET sekali: roket; konsol `... model 425 pressed KEY_FIRE` |
 | 4 | Hunter dibuang, kau dalam Hydra |
 | 5 | tekan butang flare (kalau ada; GTA mobile: alat kawalan / auto): konsol `... model 520 pressed KEY_FIRE` |
 | 6 | tahan butang sasaran ke MC_Walker 2 s (bulatan jadi merah) kemudian ROCKET: peluru berpandu; konsol `... pressed KEY_HANDBRAKE` + `... pressed KEY_ACTION` |
 | 7 | ROCKET tanpa kunci: roket biasa; konsol `... model 520 pressed KEY_ACTION` |
-| 8-9 | kau keluar, Hydra dibuang |
+| 8-9 | kau keluar, Hydra dibuang, balik ke tempat spawn |
 
 Akhir: hijau `[TEST S9G] done`.
 

@@ -255,8 +255,12 @@ class Game:
         if not self.window and not self.find_window():
             return False
         for _ in range(3):
-            if user32.GetForegroundWindow() == self.window:
+            there = user32.GetForegroundWindow()
+            if there == self.window:
                 return True
+            title = ctypes.create_unicode_buffer(80)
+            user32.GetWindowTextW(there, title, 80)
+            say(f"the keyboard was with another window: {title.value!r}")
             user32.ShowWindow(self.window, 9)
             user32.SetForegroundWindow(self.window)
             time.sleep(0.5)
@@ -1737,7 +1741,8 @@ def main():
                 import traceback
                 traceback.print_exc()
                 check(False, f"the test of the part {part} itself", str(e))
-                subprocess.run(["taskkill", "/f", "/im", "malaycity.exe"], capture_output=True)
+                for program in ("malaycity.exe", "omp-server.exe", "samp_bot.exe"):  # port dan paip mesti kosong untuk bahagian seterusnya
+                    subprocess.run(["taskkill", "/f", "/im", program], capture_output=True)
     print(f"\n{len(failed)} failed" + "".join(f"\n  {f}" for f in failed))
     return 1 if failed else 0
 

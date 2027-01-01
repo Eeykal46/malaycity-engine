@@ -929,6 +929,13 @@ void weapon_remote_moved(CPed *ped)
     end_fight(ped);
 }
 
+// Kalau dia sedang membidik atau bertumbuk, hujung task tu melunturkan animasi server setengah saat selepas ia bermula
+void weapon_remote_hands_free(CPed *ped)
+{
+    end_gun(ped);
+    end_fight(ped);
+}
+
 void remote_melee_hold(uint16_t id, bool cutting, bool block)
 {
     if (id >= Slots)

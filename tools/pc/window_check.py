@@ -7,6 +7,7 @@
 2. Dengan satu fail penanda palsu: enjin mula, tetingkap + konteks OpenGL ES (ANGLE), bunyi, thread game. GTA kemudian berhenti sendiri
    sebab fail pertamanya tiada (models/coll/peds.col), jadi semakan ni berakhir di situ; game penuh = workflow "PC screens".
 """
+import os
 import pathlib
 import re
 import shutil
@@ -15,6 +16,7 @@ import sys
 import tempfile
 import time
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 APP, PREFIX = pathlib.Path(sys.argv[1]).resolve(), sys.argv[2:]
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 failed = 0
@@ -53,6 +55,11 @@ check("without game data: a clear message", code == 2 and "game data is not comp
 marked = work / "marked"
 (marked / "texdb/menu").mkdir(parents=True)
 (marked / "texdb/menu/menu.pvr.dat").write_bytes(b"x")
+sound = None
+if not PREFIX:  # cara "PC screens" mendengar game: semak di sini, di situ datanya 0.9 GB
+    from ears import Ears
+    sound = Ears(work / "sound.raw")
+    os.environ.update(sound.env())
 code, out, log = run(marked, "--offline", "--window", "800x450", until=r"new thread: RenderQueue")
 print(log[:6000])
 check("the window opens at the size asked", "screen 800x450 pixels" in log)
@@ -60,6 +67,8 @@ found = re.search(r"GL: (Google Inc\..*ANGLE.*Direct3D.*)", log)
 check("OpenGL ES runs on Direct3D (ANGLE)", bool(found))
 check("DXT textures can be read by this GPU", "GL texture format of the game: dxt" in log)
 check("SDL audio starts", "SDL audio ready" in log)
+if sound:
+    check("its sound can be read while it runs", sound.now() > 2000 and not any(any(side) for side in sound.samples(0, 1000)), f"{sound.now()} samples")
 check("the game's own threads start", "new thread: CdStream" in log and "new thread: RenderQueue" in log)
 if not PREFIX:  # Wine tiada WebView2
     check("the page of the interface is open before the game loads", "UI: the page is ready" in log, str(re.findall(r".*(?:UI:|page layer).*", log)))

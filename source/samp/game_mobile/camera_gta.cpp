@@ -54,6 +54,7 @@ namespace game
 void camera_move(const float from[3], const float to[3], uint32_t ms)
 {
     CVector a = vec(from), b = vec(to);
+    camera_ordered();
     TheCamera.InitialiseScriptableComponents();
     TheCamera.PersistPosition(true);
     TheCamera.VectorMoveLinear(&b, &a, move_time(ms), true);
@@ -62,6 +63,7 @@ void camera_move(const float from[3], const float to[3], uint32_t ms)
 void camera_track(const float from[3], const float to[3], uint32_t ms)
 {
     CVector a = vec(from), b = vec(to);
+    camera_ordered();
     TheCamera.PersistLookAt(true);
     TheCamera.VectorTrackLinear(&b, &a, move_time(ms), true);
 }

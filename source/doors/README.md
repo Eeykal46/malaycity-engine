@@ -127,7 +127,7 @@ tu menghantar 09C6 sendiri (script.img SA-MP PC), lima pintu ni diam.
 | 200 | `Code/Control/script7.cpp` | `SET_AREA_VISIBLE` (04BB) | `mc_samp_mod_shop(this, MC_SHOP_INSIDE, ScriptParams[0]);` | Masuk bengkel 1 / 2 / 3, keluar 0: `OnEnterExitModShop` |
 | 201 | `Code/Control/script9.cpp` | `GIVE_VEHICLE_PAINTJOB` (06ED) | `mc_samp_mod_shop(this, MC_SHOP_PAINTJOB, ScriptParams[1]);` | `OnVehiclePaintjob` |
 | 202 | `Code/Control/script10.cpp` | `BUY_ITEM` (0790) | `mc_samp_mod_shop(this, MC_SHOP_BOUGHT, ItemID);` | Komponen 1000-1193 dibeli: `OnVehicleMod` |
-| 203 | `Code/Control/script2.cpp` | `SET_PLAYER_CONTROL` (01B4) | `mc_samp_mod_shop(this, MC_SHOP_CONTROL, ScriptParams[1]);` | Pemain memandu semula: warna akhir, `OnVehicleRespray` |
+| 203 | `Code/Control/script2.cpp` | `SET_PLAYER_CONTROL` (01B4) | `mc_samp_mod_shop(this, MC_SHOP_CONTROL, ScriptParams[1]);` | 0 dari `carmod*` = lawatan bengkel bermula (dari saat tu bengkel boleh ditutup kalau server tarik dia keluar), 1 = pemain memandu semula: warna akhir, `OnVehicleRespray` |
 
 S9b peluru + rosak (17 Dis 2026; `source/samp/game_mobile/combat_gta.cpp`). SA-MP OFF: setiap fungsi terus keluar, GTA
 asal tak berubah. SA-MP PC dan client lama hook `CWeapon::FireInstantHit` + `CWeapon::ProcessLineOfSight` (peluru, main
@@ -273,7 +273,7 @@ Pemain dan ped:
 | 79 | `Code/Core/Camera.cpp` | `CCamera::Fade` | `if (mc_samp_no_fade(OutOrIn)) return;` | Tiada pudar **keluar** (gelap) lepas spawn pertama (PC tampal RET). Pudar masuk sentiasa jalan, supaya skrin tak boleh kekal hitam (23 Dis 2026) |
 | 80 | `Code/Core/player.cpp` | `CPlayerInfo::Process`, lepas nyawa penuh dikira | `mc_samp_max_health(&pPed->m_nMaxHealth, &MaxHealth);` | Nyawa penuh 100, bukan 125 |
 | 81 | `Code/Peds/PlayerPed.cpp` | `CPlayerPed::ProcessAnimGroups` | `mc_samp_move_group(this, &requiredMotionGroup);` | Tanpa `UsePlayerPedAnims`: gaya jalan ikut skin |
-| 82 | `Code/Event/EventGroup.cpp` | `CEventGroup::Add` | `if (mc_samp_block_event(m_pPed, rEvent.GetEventType())) return NULL;` | Ped pemain lain tak ada akal GTA (lari dari tembakan, elak kereta) |
+| 82 | `Code/Event/EventGroup.cpp` | `CEventGroup::Add` | `if (mc_samp_block_event(m_pPed, rEvent.GetEventType())) return NULL;` | Ped pemain lain tak ada akal GTA (lari dari tembakan, elak kereta). Pemain sendiri: hanya "dilanggar orang" (`EVENT_PLAYER_COLLISION_WITH_PED`) yang dibuang, macam SA-MP PC: dulu dia tersadung, dan angkat tangan / telefon / animasi server hilang |
 | 83 | `Code/FrontEnd/hud.cpp` | `CHud::DrawCrossHairs` | `mc_samp_crosshair(&f3rdPersonAimX, &f3rdPersonAimY);` | Crosshair skrin lebar tepat di tempat peluru kena |
 | 84 | `Code/Task/TaskAttack.cpp` | `CTaskSimpleUseGun::FireGun` | `if (!mc_samp_on() \|\| !pPed->GetPlayerData())` sebelum semakan `WEAPONSTATE_FIRING` | Api muncung untuk peluru terakhir klip pemain sendiri. Pemain lain ikut semakan GTA: jambatan sudah menunjuk api setiap tembakannya, tanpa syarat ni nampak dua |
 | 85 | `Code/Task/TaskAttack.cpp` | `CTaskSimpleUseGun::SetMoveAnim` | `if (mc_samp_on() && fMoveLength > 0.01f && fMoveLength < 0.1f) fMoveLength = 0.1f;` | Berjalan sambil bidik di 60 FPS (dulu tak bergerak langsung) |
@@ -532,6 +532,12 @@ Source GTA yang menganggap mesinnya telefon Android (31 Dis 2026, PC 64-bit). Se
 |---|---|---|---|---|
 | 201 | `RWMBR/SDK/tool/png/rtpng.cpp` | salinan `png_struct` dan `png_longjmp_ptr` | `png_byte pad[sizeof(jmp_buf) + 8 * sizeof(void *)];`, `(*png_longjmp_ptr)(jmp_buf, int)` | Saiz tetap 0x140 / 0x120 betul untuk `jmp_buf` Android sahaja. iPhone dan PC: pembaca PNG mengambil penunjuk fail dari tempat yang salah, jadi memilih bahasa Russia dalam menu GTA (`Textures/fonts/RussianFont.png`) gagal atau crash. Ujian: `tools/png_check` |
 | 202 | `Code/Audio/AEStreamingChannel.cpp` | 7 tempat yang meratakan penimbal bunyi | `(uintptr_t)pBuf` (asal `(unsigned long)pBuf`) | `long` 4 bait di Windows 64-bit: alamat penimbal terpotong dan game crash bila radio berbunyi. Platform lain: sama macam asal |
+
+Angkat tangan (1 Jan 2027). Semua platform:
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 204 | `Code/Core/player.cpp` | `CPlayerInfo::Process`, kenderaan yang boleh dinaiki dalam 10 m | `MC_SAMP_MAY_LOWER_HANDS(pTaskActive, pPad->ExitVehicleJustDown(...)) &&` sebelum `MakeAbortable` | GTA mudah alih menghentikan tugas pemain setiap frame berdekatan kereta, sebelum membaca butangnya: `SetPlayerSpecialAction` 10 turun semula selepas satu frame |
 
 Kawalan PC, 31 Dis 2026 (fasa P2; **PC sahaja, bukan SA-MP**). Setiap baris bermula `if (mc_keyboard_pad())`: di telefon makro tu `0`, jadi baris hilang masa kompil dan kod telefon tak berubah.
 Logik dan sebab penuh: `source/controls/README.md`, `source/graphics/README.md`. 133 baris dalam 22 fail, dikumpul ikut fail:

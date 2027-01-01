@@ -803,8 +803,15 @@ void skin(int32_t model)
     mc_samp_log("FAKE skin %d", (int)model);
 }
 
+static unsigned InteriorOrders;
+unsigned interior_orders()
+{
+    return InteriorOrders;
+}
+
 void interior(uint8_t id)
 {
+    ++InteriorOrders;
     P.interior = id;
     mc_samp_log("FAKE interior %u", (unsigned)id);
 }
@@ -3283,6 +3290,16 @@ bool vehicle_get_colours(uint16_t id, uint8_t &c1, uint8_t &c2)
     c1 = (uint8_t)Vehicles[id].c1;
     c2 = (uint8_t)Vehicles[id].c2;
     return true;
+}
+
+// Bengkel mod palsu: server mengeluarkan dia dari kereta di antara event masuk dan keluar
+uint16_t mod_shop_process(bool frozen)
+{
+    if (ModshopStep < 1 || (InVehicle == ModshopCar && Seat == 0))
+        return 0xFFFF;
+    ModshopStep = -1;
+    mc_samp_log("FAKE mod shop ended, controls %s", frozen ? "stay off (server)" : "on");
+    return ModshopCar;
 }
 
 // ---- S8c surfing palsu (jambatan GTA: surf_gta.cpp)

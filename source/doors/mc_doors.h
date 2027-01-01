@@ -116,7 +116,8 @@ void mc_samp_object_light(const void *object, float *light);
 // kiraan 4:3 (crosshair lebih tinggi dari tempat peluru kena). game_mobile/combat_gta.cpp.
 void mc_samp_crosshair(float *x, float *y);
 // CEventGroup::Add, baris pertama: 1 = ped pemain lain tak ambil event AI ni (langgar, tembakan, bidik, api: gerak dia
-// ikut sync client dia sahaja). Rosak, udara, air, skrip dibiar (game_mobile/remote_gta.cpp).
+// ikut sync client dia sahaja). Rosak, udara, air, skrip dibiar (game_mobile/remote_gta.cpp). Pemain sendiri: hanya "dilanggar orang"
+// (dia tak tersadung bila pemain lain melanggarnya, macam SA-MP PC).
 int mc_samp_block_event(const void *ped, int type);
 
 // Baris pertama fungsi single player (enum McSampSp): 1 = pulang terus (SA-MP ON).
@@ -216,7 +217,7 @@ enum
     MC_SHOP_INSIDE,    // SET_AREA_VISIBLE: 1 Transfender, 2 Loco Low Co, 3 Wheel Arch Angels, 0 keluar
     MC_SHOP_PAINTJOB,  // GIVE_VEHICLE_PAINTJOB
     MC_SHOP_BOUGHT,    // BUY_ITEM
-    MC_SHOP_CONTROL,   // SET_PLAYER_CONTROL: 1 = pemain memandu semula, warna akhir kereta dihantar
+    MC_SHOP_CONTROL,   // SET_PLAYER_CONTROL: 0 = lawatan bermula, 1 = pemain memandu semula, warna akhir kereta dihantar
 };
 int mc_samp_mod_shop(void *script, int what, int value);
 
@@ -452,4 +453,9 @@ struct McSampAsPlayer
 };
 #define MC_SAMP_AS_PLAYER(ped) McSampAsPlayer mc_samp_as_player_guard(ped)
 #define MC_SAMP_AS_PLAYER_END() mc_samp_as_player_guard.end()
+
+// CPlayerInfo::Process, ada kenderaan yang boleh dinaiki dalam 10 m: GTA mudah alih menghentikan tugas pemain SETIAP frame, sebelum membaca
+// butang naiknya (GTA PC membaca kekuncinya dahulu). Jadi tangan yang server angkat (SetPlayerSpecialAction 10) turun semula selepas satu frame
+// berdekatan kereta. Sekarang ia turun hanya bila butang naik betul-betul ditekan.
+#define MC_SAMP_MAY_LOWER_HANDS(task, pressed) (!mc_samp_on() || (task)->GetTaskType() != CTaskTypes::TASK_SIMPLE_HANDS_UP || (pressed))
 #endif

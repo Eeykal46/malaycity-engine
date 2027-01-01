@@ -2,7 +2,7 @@
 // Pengkompil pawn-lang 3.10.10, include samp-stdlib. Dalam server ujian satu klik (tools/test_server) ia dah dimuat; server lain: /rcon loadfs mc_keys.
 //   /keys            hidup / mati: setiap kekunci yang server nampak ditulis dalam chat: nama, dan berapa lama ia ditahan
 //   /keys field      padang terbang Verdant Meadows, berjalan kaki, tangan kosong
-//   /keys gun 24     satu senjata (nombor senjata SA-MP), 500 peluru
+//   /keys gun 24     satu senjata (nombor senjata SA-MP), 500 peluru; gun 0 = tangan kosong
 //   /keys car 411    kenderaan di sebelah kiri: naik sendiri (F / ENTER pemandu, G penumpang)
 //   /keys drive 522  terus di tempat duduk pemandu
 //   /keys ride 411   terus di tempat duduk penumpang dengan Micro Uzi (H = mula menembak dari tingkap)
@@ -13,6 +13,9 @@
 //   /keys hud 0      sorok HUD GTA (mod pilih TextDraw), 1 = tunjuk balik
 //   /keys skin 0     tukar skin (0 = CJ)
 //   /keys where      tempat, laju, nyawa, senjata, kenderaan
+//   /keys action 10  special action (10 = angkat tangan, 0 = tiada)
+//   /keys cash 500   wang
+//   /keys respawn    semua kenderaan tanpa orang balik ke tempat asal, macam server yang baru dibuka
 //   /keys remove     buang kenderaan ujian
 // Fasa PC P4 (papan kekunci + tetikus dalam UI server):
 //   /keys menu       menu server, pemain masih boleh berjalan: anak panah, SPACE = pilih, F / ENTER = keluar. /keys menu 1 = pemain dibekukan,
@@ -274,12 +277,34 @@ stock bool:Order(playerid, const order[])
         Field(playerid);
         Tell(playerid, "on the field, empty hands");
     }
-    else if (!strcmp(order, "gun", false, 3) && number)
+    else if (!strcmp(order, "gun ", false, 4))
     {
         ResetPlayerWeapons(playerid);
-        GivePlayerWeapon(playerid, number, 500);
-        SetPlayerArmedWeapon(playerid, number);
-        Tell(playerid, "a weapon");
+        if (number)
+        {
+            GivePlayerWeapon(playerid, number, 500);
+            SetPlayerArmedWeapon(playerid, number);
+        }
+        Tell(playerid, number ? ("a weapon") : ("empty hands"));
+    }
+    else if (!strcmp(order, "action ", false, 7))
+    {
+        SetPlayerSpecialAction(playerid, number);
+        Tell(playerid, "a special action");
+    }
+    else if (!strcmp(order, "cash ", false, 5))
+    {
+        GivePlayerMoney(playerid, number);
+        Tell(playerid, "money");
+    }
+    else if (!strcmp(order, "respawn"))
+    {
+        new bool:taken[MAX_VEHICLES];
+        for (new p = 0; p < MAX_PLAYERS; p++)
+            if (IsPlayerConnected(p) && IsPlayerInAnyVehicle(p)) taken[GetPlayerVehicleID(p)] = true;
+        for (new v = 1; v < MAX_VEHICLES; v++)
+            if (!taken[v] && GetVehicleModel(v)) SetVehicleToRespawn(v);
+        Tell(playerid, "every empty vehicle is back in its place");
     }
     else if (!strcmp(order, "car", false, 3)) Vehicle(playerid, number, -1);
     else if (!strcmp(order, "drive", false, 5)) Vehicle(playerid, number, 0);
@@ -458,7 +483,7 @@ public OnPlayerClickTextDraw(playerid, Text:clickedid)
 
 public OnPlayerSelectObject(playerid, type, objectid, modelid, Float:fX, Float:fY, Float:fZ)
 {
-    if (type != SELECT_OBJECT_PLAYER_OBJECT || objectid != Box[playerid]) return 1;
+    if (type != SELECT_OBJECT_PLAYER_OBJECT || objectid != Box[playerid]) return 0;  // 1 di sini = gamemode tak mendapatnya
     Tell(playerid, "chose the box: drag a handle");
     EditPlayerObject(playerid, objectid);
     return 1;
@@ -466,7 +491,7 @@ public OnPlayerSelectObject(playerid, type, objectid, modelid, Float:fX, Float:f
 
 public OnPlayerEditObject(playerid, playerobject, objectid, response, Float:fX, Float:fY, Float:fZ, Float:fRotX, Float:fRotY, Float:fRotZ)
 {
-    if (!playerobject || objectid != Box[playerid]) return 1;
+    if (!playerobject || objectid != Box[playerid]) return 0;
     new text[96], Float:x, Float:y, Float:z;
     GetPlayerObjectPos(playerid, objectid, x, y, z);
     if (response == EDIT_RESPONSE_UPDATE)

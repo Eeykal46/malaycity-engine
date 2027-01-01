@@ -207,7 +207,7 @@ void turret_stop(uint16_t id)
 }
 
 // sync 200 pemandu kenderaan turret: CarGunJustDown / GetCarGunFired PC = Circle (KEY_FIRE) atau L1 (KEY_ACTION)
-void turret_keys(uint16_t id, uint16_t vehicle, int model, uint16_t keys)
+void turret_keys(uint16_t id, uint16_t vehicle, int model, uint16_t keys, uint16_t before)
 {
     const Turret kind = turret_of(model);
     if (kind == Turret::None)
@@ -222,7 +222,7 @@ void turret_keys(uint16_t id, uint16_t vehicle, int model, uint16_t keys)
         turret_stop(id);
         t.vehicle = vehicle;
         t.model = model;
-        t.keys = keys;  // kenderaan baru: kekunci yang sudah ditekan bukan tekanan baru
+        t.keys = before;  // kenderaan baru: kekunci yang sudah ditekan bukan tekanan baru
         if (kind == Turret::AimOnly && t.logs < 40)
         {
             ++t.logs;
@@ -303,11 +303,11 @@ bool vehicle_air_weapons(int model)
     return air_of(model) != Air::None;
 }
 
-void remote_vehicle_weapons(uint16_t id, uint16_t vehicle, int model, uint16_t keys)
+void remote_vehicle_weapons(uint16_t id, uint16_t vehicle, int model, uint16_t keys, uint16_t before)
 {
     if (id >= MaxPlayers)
         return;
-    turret_keys(id, vehicle, model, keys);  // S9h (model lain = turret berhenti)
+    turret_keys(id, vehicle, model, keys, before);  // S9h (model lain = turret berhenti)
     // S9i: nitro (butang dipegang, macam pad dia); jambatan pasang nitro GTA kalau kereta tu ada
     // komponen nitro dan tabung penuh (pegang terus = nitro lagi bila penuh semula, macam GTA)
     NitroState &n = Nitros[id];
@@ -315,7 +315,7 @@ void remote_vehicle_weapons(uint16_t id, uint16_t vehicle, int model, uint16_t k
     {
         n = NitroState();
         n.vehicle = vehicle;
-        n.keys = keys;  // kenderaan baru: kekunci yang sudah ditekan bukan tekanan baru
+        n.keys = before;  // kenderaan baru: kekunci yang sudah ditekan bukan tekanan baru
     }
     const bool held = (keys & KeyNitro) && !(keys & (KeyLookLeft | KeyLookRight | KeyLookBehind)) &&
                       air_of(model) == Air::None && !vehicle_has_turret(model);
@@ -341,7 +341,7 @@ void remote_vehicle_weapons(uint16_t id, uint16_t vehicle, int model, uint16_t k
     {
         h = HydraulicState();
         h.vehicle = vehicle;
-        h.keys = keys;  // kenderaan baru: hon yang sudah ditekan bukan tekanan baru
+        h.keys = before;  // kenderaan baru: hon yang sudah ditekan bukan tekanan baru
     }
     const bool toggle = (keys & KeyHorn) && !(h.keys & KeyHorn);
     const bool moved = (keys & KeyAnalog) != (h.keys & KeyAnalog);
@@ -378,7 +378,7 @@ void remote_vehicle_weapons(uint16_t id, uint16_t vehicle, int model, uint16_t k
         // kenderaan baru: kekunci yang sudah ditekan bukan tekanan baru
         s = AirState();
         s.vehicle = vehicle;
-        s.keys = keys;
+        s.keys = before;
     }
     const uint16_t pressed = keys & (uint16_t)~s.keys;
     if (keys & KeyTarget)

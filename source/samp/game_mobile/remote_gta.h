@@ -44,6 +44,10 @@ void swap_ped_model(CPed *ped, int model);
 void own_weapon_remember();
 void own_weapon_check();
 void own_aim_end(CPlayerPed *p);
+void hud_again();                  // player_gta.cpp: HUD + radar semula ikut keadaan SA-MP (skrip GTA menyoroknya)
+// player_gta.cpp: berapa kali server menyuruh kamera; bengkel mod yang ditamatkan tak menyentuh kamera server
+unsigned camera_orders();
+void camera_ordered();
 void hold_stats();                 // state_gta.cpp: stat GTA pemain ditahan setiap frame (skil, stamina, nyawa penuh 100)
 void reset_weapon_skills();        // state_gta.cpp: skil senjata balik ke lalai SA-MP (belum / tak tersambung)
 // Audit S0-S14 (head_look_gta.cpp): kepala ikut arah kamera, berjalan kaki, setiap frame (kerja sebenar 200 ms sekali)
@@ -97,6 +101,7 @@ int32_t remote_id_of(const CPed *ped);
 void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now);
 void weapon_remote_cleanup(uint16_t id, CPed *ped);
 void weapon_remote_moved(CPed *ped);
+void weapon_remote_hands_free(CPed *ped);  // sebelum animasi server mengambil alih badannya
 uint8_t weapon_remote_synced(uint16_t id);  // S9i: senjata dalam sync terakhir dia (payung terjun = 46), 0 = tiada
 void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now);  // S8d: drive-by penumpang (ped dalam kenderaan)
 // S5c: dipanggil move_remote sebelum task jalan. true = pemain ni sedang bidik: ped gerak ke goal dengan animasi strafe

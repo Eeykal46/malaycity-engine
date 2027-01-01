@@ -425,9 +425,12 @@ struct RemoteCar
     bool enter_wait = false;      // RPC 26: animasi masuk bermula
     uint16_t enter_vehicle = NoVehicle;
     uint32_t enter_ms = 0;
+    uint32_t sat_ms = 0;          // sync kenderaan pertama selepas RPC 26: dia sudah duduk di telefonnya, 0 = belum
     bool exit_wait = false;       // RPC 154: animasi keluar bermula
     uint32_t exit_ms = 0;
     bool rode = false;            // 200 / 211 sudah sampai sejak kali terakhir dia masuk
+    bool has_keys = false;        // kekunci paket terakhir dia (207, 200 atau 211), walaupun kenderaannya belum distrim di sini
+    uint16_t keys = 0;
     bool jumped = false;          // dia melompat keluar: diberi sekali (beberapa 207 boleh sampai dalam satu frame)
     uint32_t early_ms = 0;        // dia duduk di sini, tapi 207 dia masih berkata "sedang masuk": sejak bila
     uint32_t incar_count = 0, passenger_count = 0;
@@ -446,7 +449,9 @@ struct RemoteCar
 };
 RemoteCar RemoteCars[MaxPlayers];
 constexpr uint32_t EnterWait = 3000;  // ms: animasi masuk (jalan ke pintu + duduk) sebelum sync paksa masuk terus
+constexpr uint32_t EnterLate = 400;   // ms: sync kenderaan secepat ni selepas RPC 26 = kedua-duanya lama tertangguh (app di latar)
 constexpr uint32_t ExitWait = 2500;   // ms: animasi keluar habis di sini, sync kenderaan pemain tu masih sampai
+constexpr uint32_t ExitLate = 400;    // ms: 207 "sudah di luar" secepat ni selepas RPC 154 = kedua-duanya lama tertangguh (app di latar)
 constexpr uint32_t EarlySeat = 2500;  // ms: dia duduk di sini lebih awal (di telefon dia pintu dihalang orang)
 constexpr uint32_t PulledWait = 1500;  // ms: ditarik keluar di sini, client dia sendiri belum sampai situ
 constexpr uint8_t SpecialEnterVehicle = 3, SpecialExitVehicle = 4;
@@ -525,8 +530,13 @@ void seat_remote(uint16_t id, RemoteCar &r, uint16_t vehicle, uint8_t seat, uint
     else
     {
         // animasi masuk (RPC 26) ke kenderaan ni masih jalan: tunggu sekejap
-        if (r.enter_wait && s.entering && s.enter_vehicle == vehicle && now - r.enter_ms < EnterWait)
-            return;
+        if (r.enter_wait && s.entering && s.enter_vehicle == vehicle)
+        {
+            if (!r.sat_ms)
+                r.sat_ms = now ? now : 1;
+            if (r.sat_ms - r.enter_ms > EnterLate && now - r.enter_ms < EnterWait)
+                return;
+        }
         // animasi keluar (RPC 154) sudah habis di sini tapi client pemain tu belum (sync kenderaan masih sampai)
         if (r.exit_wait && now - r.exit_ms < ExitWait)
             return;
@@ -631,6 +641,9 @@ void packet_incar(Packet *p)
         return;  // client lama MC_QuatOk / MC_PosOk / MC_VelOk: data rosak dibuang
     speed_value(d.vx, d.vy, d.vz);
     RemoteCar &r = RemoteCars[id];
+    const uint16_t keys_before = r.has_keys ? r.keys : d.keys;
+    r.keys = d.keys;
+    r.has_keys = true;
     r.incar_ms = now_ms();
     const bool fresh = r.state != DriverState || r.vehicle != vehicle;
     const bool from_foot = r.state == OnFootState;  // S9k A7: R5 StateChange ONFOOT -> DRIVER
@@ -676,7 +689,7 @@ void packet_incar(Packet *p)
     if (!vehicle_sync_outdated(vehicle, d.x, d.y, d.z))
         game::remote_incar(id, vehicle, d);
     remote_weapon_driver(id, d.weapon & 0x3F, d.keys);  // S9d: senjata pemandu + drive-by (LOOK_LEFT / RIGHT + FIRE)
-    remote_vehicle_weapons(id, vehicle, Vehicles[vehicle].model, d.keys);  // S9g: senjata kenderaan udara
+    remote_vehicle_weapons(id, vehicle, Vehicles[vehicle].model, d.keys, keys_before);  // S9g: senjata kenderaan udara
     vehicle_sync_remote_trailer(id, vehicle, trailer);  // S7b: sambung / lepas treler ikut sync
 }
 
@@ -699,6 +712,8 @@ void packet_passenger(Packet *p)
         return;
     RemoteCar &r = RemoteCars[id];
     const bool fresh = r.state != PassengerState || r.vehicle != vehicle || r.seat != seat;
+    r.keys = d.keys;
+    r.has_keys = true;
     r.state = PassengerState;
     r.rode = true;
     r.vehicle = vehicle;
@@ -758,6 +773,7 @@ void rpc_enter(RPCParameters *r)
         c.rode = false;
         c.enter_vehicle = id;
         c.enter_ms = now_ms();
+        c.sat_ms = 0;
     }
     if (remote_log_ok(c))
         mc_samp_log("%s (id %u) enters vehicle %u (model %d) as %s: %s", name_of(player_id), (unsigned)player_id,
@@ -1205,6 +1221,8 @@ void vehicles_remote_onfoot(uint16_t id, const OnFoot &d)
     if (id >= MaxPlayers)
         return;
     RemoteCar &r = RemoteCars[id];
+    r.keys = d.keys;
+    r.has_keys = true;
     r.state = OnFootState;
     r.vehicle = r.seated = r.pulled_vehicle = NoVehicle;
     r.seat = 0;
@@ -1239,8 +1257,9 @@ void vehicles_remote_onfoot(uint16_t id, const OnFoot &d)
         }
         return;
     }
-    // animasi keluar RPC 154 di sini dibiar habis, tapi ada had: GTA boleh tunggu pintu / kenderaan perlahan selama-lamanya
-    if (s.exiting && r.exit_wait && now - r.exit_ms < ExitWait)
+    // animasi keluar RPC 154 di sini dibiar habis, tapi ada had: GTA boleh tunggu pintu / kenderaan perlahan selama-lamanya. Turun
+    // dari kenderaan makan masa sesaat lebih di telefon dia juga, jadi kalau 207 pertamanya sampai serentak, dia sudah lama di luar
+    if (s.exiting && r.exit_wait && now - r.exit_ms < ExitWait && now - r.exit_ms > ExitLate)
         return;
     game::remote_remove_from_vehicle(id, &d);
     r.exit_wait = false;
@@ -1253,6 +1272,14 @@ void vehicles_remote_onfoot(uint16_t id, const OnFoot &d)
 bool vehicles_remote_in_vehicle(uint16_t id)
 {
     return id < MaxPlayers && RemoteCars[id].state != OnFootState;
+}
+
+void vehicles_remote_seat_due(uint16_t id)
+{
+    RemoteCar &r = RemoteCars[id];
+    const uint32_t now = now_ms();
+    if (r.enter_wait && r.sat_ms && r.state != OnFootState && !r.put_failed && now - r.enter_ms >= EnterWait)
+        seat_remote(id, r, r.vehicle, r.seat, now);
 }
 
 void vehicles_remote_reset(uint16_t id)

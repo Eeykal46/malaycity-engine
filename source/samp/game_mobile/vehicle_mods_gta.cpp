@@ -15,9 +15,16 @@
 #include "mc_samp.h"
 
 #include "Code/Control/script.h"
+#include "Code/Control/shopping.h"
+#include "Code/Core/Camera.h"
+#include "Code/Core/Game.h"
 #include "Code/Core/Pools.h"
 #include "Code/Core/Timer.h"
+#include "Code/Core/World.h"
 #include "Code/Core/player.h"
+#include "Code/FrontEnd/TouchInterface.h"
+#include "Code/FrontEnd/hud.h"
+#include "Code/FrontEnd/menusystem.h"
 #include "Code/ModelInfo/AtomicModelInfo.h"
 #include "Code/ModelInfo/ModelInfo.h"
 #include "Code/Peds/PlayerPed.h"
@@ -25,6 +32,10 @@
 #include "Code/Vehicles/Heli.h"    // kolam kenderaan: slot = CHeli pada 32-bit, CPlane pada 64-bit (Pools.h)
 #include "Code/Vehicles/Planes.h"
 #include "Code/Vehicles/Vehicle.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
 
 namespace
 {
@@ -106,6 +117,81 @@ CPlayerPed *local_ped()
     return FindPlayerPed(-1);
 }
 
+// Satu lawatan bengkel: dari skrip mengambil kawalan pemain di pintu (SET_PLAYER_CONTROL 0) sampai memulangkannya di luar (1).
+// Skrip tu tahu satu jalan keluar sahaja, iaitu dia memandu keluar. Kalau server mengeluarkan dia dari kereta di dalam (SetPlayerPos,
+// RemovePlayerFromVehicle, kenderaan dibuang, spawn semula), skrip berpusing selama-lamanya: kawalan mati, kamera tetap pada bengkel
+// yang sudah tiada (skrin hitam), dan kereta seterusnya yang dia pandu membuka menu bengkel di tengah jalan.
+constexpr float StillInside = 15.0f;  // m dari tempat kereta: server tak memindahkan dia
+constexpr int Upgrades = 15;          // CVehicle::m_upgrades
+struct ShopVisit
+{
+    bool on = false;
+    int32 car = -1;  // handle pool
+    uint16_t id = NoVehicle;
+    eCarLockState lock = CARLOCK_UNLOCKED;  // sebelum skrip mengunci pintunya
+    CVector door, seen;                     // tempat kereta di pintu bengkel; tempat terakhir dengan dia di stereng
+    float heading = 0.0f;
+    int16 parts[Upgrades] = {};  // yang betul-betul dipasang, tanpa yang sedang dicuba
+    uint8_t c1 = 0, c2 = 0;
+    int area = 0;
+    unsigned interior_orders = 0, camera_orders = 0;
+} Visit;
+
+void visit_part(uint16_t id, uint16_t component, bool added)  // server memasang / membuang komponen semasa lawatan
+{
+    if (!Visit.on || id != Visit.id)
+        return;
+    int16 *at = std::find(Visit.parts, Visit.parts + Upgrades, added ? (int16)-1 : (int16)component);
+    if (at != Visit.parts + Upgrades)
+        *at = added ? (int16)component : (int16)-1;
+}
+
+void visit_step(int what, int value)
+{
+    CPlayerPed *p = local_ped();
+    CVehicle *v = local_driver(p) ? p->m_pMyVehicle : NULL;
+    if (what == MC_SHOP_CONTROL)
+    {
+        Visit.on = !value && v;
+        if (!Visit.on)
+            return;
+        Visit.car = CPools::GetVehiclePool().GetIndex(v);
+        Visit.id = mcsamp::game::vehicle_id_of(v);
+        Visit.lock = v->m_eDoorLockState;
+        Visit.door = Visit.seen = v->GetPosition();
+        Visit.heading = v->GetHeading();
+        Visit.c1 = v->m_colour1;
+        Visit.c2 = v->m_colour2;
+        Visit.area = 0;
+    }
+    else if (what == MC_SHOP_INSIDE)
+    {
+        Visit.area = value;
+        Visit.interior_orders = mcsamp::game::interior_orders();
+        Visit.camera_orders = mcsamp::game::camera_orders();
+    }
+    if (v && (what == MC_SHOP_CONTROL || what == MC_SHOP_BOUGHT))
+        memcpy(Visit.parts, v->m_upgrades, sizeof(Visit.parts));
+}
+
+// Kereta macam sebelum skrip memegangnya: kunci pintu, warna dan komponen yang cuma dicuba (RESTORE_CAR_MOD_STATE perlukan pemain
+// di dalam kereta)
+void release_car(CVehicle *v)
+{
+    v->SetCarDoorLocks(Visit.lock);
+    v->m_colour1 = Visit.c1;
+    v->m_colour2 = Visit.c2;
+    for (int i = 0; i < Upgrades; ++i)
+    {
+        const int16 now = v->m_upgrades[i];
+        if (now >= 0 && std::find(Visit.parts, Visit.parts + Upgrades, now) == Visit.parts + Upgrades)
+            v->RemoveVehicleUpgrade(now);
+    }
+    for (const int16 want : Visit.parts)
+        if (want >= 0 && std::find(v->m_upgrades, v->m_upgrades + Upgrades, want) == v->m_upgrades + Upgrades)
+            mcsamp::game::vehicle_add_component(Visit.id, (uint16_t)want);
+}
+
 // SA-MP: hanya pemandu boleh masuk bengkel mod (GTA: sesiapa dalam kereta)
 bool driver_checked(const void *script)
 {
@@ -135,7 +221,10 @@ bool vehicle_add_component(uint16_t id, uint16_t component)
     const int other = member_of(LinkedUpgrades())->FindOtherUpgrade(component);
     const bool loaded = require_model(component) && (other < 0 || require_model(other));
     if (loaded)
+    {
         v->AddVehicleUpgrade(component);
+        visit_part(id, component, true);
+    }
     release_model(component);
     if (other >= 0)
         release_model(other);
@@ -146,8 +235,68 @@ bool vehicle_add_component(uint16_t id, uint16_t component)
 void vehicle_remove_component(uint16_t id, uint16_t component)
 {
     CVehicle *v = vehicle_of(id);
-    if (is_car(v) && component_model(component))
-        v->RemoveVehicleUpgrade(component);
+    if (!is_car(v) || !component_model(component))
+        return;
+    v->RemoveVehicleUpgrade(component);
+    visit_part(id, component, false);
+}
+
+// Setiap frame. frozen: server yang membekukan dia (TogglePlayerControllable 0). Kembali: kenderaan lawatan yang baru ditamatkan di
+// sini, 0xFFFF = tiada.
+uint16_t mod_shop_process(bool frozen)
+{
+    CPlayerPed *p = local_ped();
+    if (!Visit.on || !p)
+        return NoVehicle;
+    CVehicle *car = CPools::GetVehiclePool().GetAt(Visit.car);
+    if (car && local_driver(p) && p->m_pMyVehicle == car)
+    {
+        Visit.seen = car->GetPosition();
+        return NoVehicle;
+    }
+    if (ped_dead() || ped_dying())
+        return NoVehicle;  // spawn memindahkan dia dulu
+    Visit.on = false;
+
+    for (CRunningScript *s = CTheScripts::pActiveScripts, *next; s; s = next)  // TERMINATE_ALL_SCRIPTS_WITH_THIS_NAME
+    {
+        next = s->pNext;
+        if (!shop_script(s))
+            continue;
+        s->RemoveScriptFromList(&CTheScripts::pActiveScripts);
+        s->AddScriptToList(&CTheScripts::pIdleScripts);
+        s->ShutdownThisScript();
+    }
+    // selebihnya jalan keluar skrip tu sendiri
+    CTouchInterface::DeleteWidget(CTouchInterface::WIDGET_SHOP);
+    CMenuSystem::SwitchOffMenu(0);
+    CMenuSystem::SwitchOffMenu(1);
+    CHud::SetHelpMessage(NULL, NULL, true, false, false, 0);
+    CShopping::RemoveLoadedShop();
+    CTheScripts::bPlayerIsOffTheMap = FALSE;
+    CTheScripts::bMiniGameInProgress = FALSE;
+    CTheScripts::bDisplayNonMiniGameHelpMessages = TRUE;
+    hud_again();
+    if (!frozen)
+        CWorld::Players[0].MakePlayerSafe(false, 10.0f);
+    if (camera_orders() == Visit.camera_orders)
+        camera_behind();
+    if (car)
+        release_car(car);
+    if (Visit.area && CGame::currArea == Visit.area && interior_orders() == Visit.interior_orders)
+    {
+        interior(0);
+        if (car && (car->GetPosition() - Visit.seen).Magnitude() < StillInside)
+        {
+            car->SetAreaCode(0);
+            vehicle_position(Visit.id, Visit.door.x, Visit.door.y, Visit.door.z);
+            car->SetHeading(Visit.heading);
+        }
+        // dikeluarkan dari kereta tanpa dipindahkan: bengkel tiada pintu untuk orang berjalan kaki
+        if ((p->GetPosition() - Visit.seen).Magnitude() < StillInside)
+            set_position(Visit.door.x - 2.0f * cosf(Visit.heading), Visit.door.y - 2.0f * sinf(Visit.heading), Visit.door.z);
+    }
+    return Visit.id;
 }
 
 // R5 CVehicle::SetPaintjob: arahan skrip GIVE_VEHICLE_PAINTJOB (CVehicle::SetRemap; nombor tanpa paintjob = buang)
@@ -256,7 +405,10 @@ extern "C" void mc_samp_script_not_driver(void *script)
 // selepas GIVE_VEHICLE_PAINTJOB dan BUY_ITEM, dan warna akhir selepas pemain memandu semula: tempat yang sama di sini.
 extern "C" int mc_samp_mod_shop(void *script, int what, int value)
 {
-    if (!mc_samp_active() || !script || ShopScriptTells || !shop_script(script))
+    if (!mc_samp_active() || !script || !shop_script(script))
+        return 1;
+    visit_step(what, value);
+    if (ShopScriptTells)
         return 1;
     if (what == MC_SHOP_DRIVER)
         return driver_checked(script);

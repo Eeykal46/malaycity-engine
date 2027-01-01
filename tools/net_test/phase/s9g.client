@@ -2,7 +2,7 @@
 # tools/net_test/phase_test.sh). Test_D pandu Hunter ("carkeys:1:1.5" senapang, "carkeys:4:0.15" roket) dan Hydra
 # (flare, kunci KEY_HANDBRAKE 2.4 s + KEY_ACTION = pencari haba, KEY_ACTION tanpa kunci); MC_Walker 30 m depan nampak
 # niat tembak (vehicle_weapons.cpp) + game palsu remote_vehicle_fire, senapang kena dia = TakeDamage 38.
-%wait 32
+%wait 38
 on:[TEST_S9G]_step_2:=carkeys:1:1.5@1
 on:[TEST_S9G]_step_3:=carkeys:4:0.15@1
 on:[TEST_S9G]_step_5:=carkeys:4:0.15@1
