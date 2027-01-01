@@ -4,12 +4,14 @@
 
 #include <cstdint>
 
+class CAnimBlendAssociation;
 class CEntity;
 class CMatrix;
 class CObject;
 class CPed;
 class CPhysical;
 class CPlayerPed;
+class CPlayerPedData;
 class CVector;
 class CVehicle;
 struct RwTexture;
@@ -122,7 +124,10 @@ constexpr float PlayerHeadingRate = 15.0f;  // darjah setiap frame (pedstats PLA
 void remote_player_rules(CPed *ped, bool npc);
 void remote_body_reset(uint16_t id);
 bool remote_climb(CPed *ped, uint16_t keys, float dist, float dz);
+// remote_swim_gta.cpp: gaya renang, selam dan condong badan ikut skrin dia sendiri
+void remote_swim_reset(uint16_t id);
 void remote_swim_jump(uint16_t id);
+void remote_swim_data(uint16_t id, CPlayerPedData &data);
 bool remote_stealth_kill(uint16_t id, CPed *ped);
 // remote_legs_gta.cpp: kaki pemain lain macam pemain GTA (jalan, lari, campuran, pecut, mula, henti, duduk), gaya memegang senjata dan
 // jetpack. legs / crouch: setiap frame selagi dia mengawal kakinya sendiri; true = dia menolak kayu bediknya
@@ -131,7 +136,25 @@ bool remote_crouch(uint16_t id, CPed *ped, const OnFoot &d);
 void remote_style(CPed *ped);
 float remote_blend(uint16_t id);                 // m_moveBlendRatio terakhir (0 berdiri, 1 jalan, 2 lari)
 void remote_landing(CPed *ped, uint16_t keys);  // setiap frame semasa dia mendarat
-// animasi utama di skrinnya sendiri (paket 207): melangkah, kuda-kuda tumbuk, lain (berdiri, membidik ...)
+float ground_speed(CAnimBlendAssociation *a);  // laju yang animasi tu beri (m/s), 0 = tiada langkah dalam datanya
+// body_animation_gta.cpp: animasi di skrinnya sendiri (paket 207). Kunci 0 = client dia tak menyebutnya
+struct HisAnimation
+{
+    uint32_t key = 0;
+    int partial = -1;    // AnimationId animasi separa seluruh badan (renang, jatuh, terkena ...), -1 = animasi utama
+    bool swims = false;  // salah satu animasi renang, atau terapung
+    bool ours = false;   // client kita: animasi yang sedang main sekarang. SA-MP PC: yang terakhir dimulakan, mungkin sudah habis
+    uint8_t extra = 0;   // bait delta
+    float angle = 0.0f;  // client kita di dalam air: sudut badan
+    int jetpack = -1;    // client kita: jetpack_state dia
+};
+HisAnimation his_animation(const OnFoot &d);
+CAnimBlendAssociation *telling_animation(CPed *ped);  // pemain sendiri: animasi separa yang patut disebut, NULL = sebut yang utama
+float extra_byte(CPed *ped);  // pemain sendiri: bait delta, lihat body_animation_gta.cpp
+// remote_jetpack_gta.cpp: jetpack_state = tolakan (0 turun, 1 tiada, 2 naik) + 3 bila terapung di tempat, -1 tiada jetpack
+int jetpack_state(CPed *ped);
+void remote_jetpack(CPed *ped, const OnFoot &d, bool walks);
+// animasi utama di skrinnya: melangkah, kuda-kuda tumbuk, lain (berdiri, membidik ...)
 enum class Doing
 {
     Unknown,

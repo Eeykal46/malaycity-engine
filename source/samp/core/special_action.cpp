@@ -465,7 +465,8 @@ uint16_t native_id(uint32_t key)
 }
 
 // client lama CPlayerPed::GetNetworkAnimation (ikut R5): task animasi bernama = ID jadual + bendera; animasi asli GTA
-// = ID nama itu + delta 4 + bit asli; tiada dalam jadual = 0xFFFFFFFF (pemain lain tak main semula)
+// = ID nama itu + delta 4 (di dalam air: sudut badan, body_animation_gta.cpp) + bit asli; tiada dalam jadual = 0xFFFFFFFF
+// (pemain lain tak main semula)
 uint32_t local_anim_value()
 {
     game::NetAnim a;
@@ -498,7 +499,7 @@ uint32_t local_anim_value()
     if (!id)
         return 0xFFFFFFFFu;
     AnimFlags f;
-    f.delta = 4.0f;
+    f.delta = a.delta;
     f.native = true;
     return (uint32_t)id | (uint32_t)anim_flags_encode(f) << 16;
 }

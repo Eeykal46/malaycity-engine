@@ -127,11 +127,13 @@ fi
 # <ujian>.real: baris skip.txt yang ujian ni guna yang sebenar atau takrif sendiri
 grep -vxFf <(cat "$HERE/$TEST.real" 2>/dev/null) $HERE/skip.txt > "$OUT/skip.txt"
 LIBS="$LIBS" python3 -I $HERE/stubs.py "$OUT" "$OUT/skip.txt" "$OUT/$TEST.o" "$OUT/stand_ins.o" "$OUT"/bridge/*.o "${CORE[@]}" "$OUT"/game/*.o "${EXTRA_OBJECTS[@]}"
+# <ujian>.wrap: fungsi GTA yang ujian ni dengar dahulu (ld --wrap: __wrap_<nama> ujian, __real_<nama> GTA)
+WRAP=$([ ! -f "$HERE/$TEST.wrap" ] || sed "s/^/-Wl,--wrap=/" "$HERE/$TEST.wrap")
 gcc -c "$OUT/skip.s" -o "$OUT/skip.o"
 gcc -c "$OUT/missing.s" -o "$OUT/missing.o"
 # urutan penting: yang pertama menang (fungsi ujian, pengganti, kemudian yang sebenar)
 clang++ -no-pie -o "$OUT/$TEST" "$OUT/skip.o" "$OUT/$TEST.o" "$OUT/stand_ins.o" "$OUT"/bridge/*.o "${CORE[@]}" "$OUT"/game/*.o "${EXTRA_OBJECTS[@]}" "$OUT/missing.o" \
-  $LIBS -lpthread -lm -Wl,--unresolved-symbols=ignore-all -Wl,--allow-multiple-definition 2> "$OUT/link.log" ||
+  $LIBS -lpthread -lm $WRAP -Wl,--unresolved-symbols=ignore-all -Wl,--allow-multiple-definition 2> "$OUT/link.log" ||
   { tail -20 "$OUT/link.log"; exit 1; }
 gcc -O2 -shared -fPIC -o "$OUT/far_heap.so" $HERE/far_heap.c
 [ -z "$BUILD_ONLY" ] || exit 0

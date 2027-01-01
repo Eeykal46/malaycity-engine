@@ -614,6 +614,27 @@ void follow_beside(const RemotePed &r, CPed *ped, uint32 now)
     ped->SetPosition(CVector(pos.x + dx * part, pos.y + dy * part, pos.z));
 }
 
+// S5b jetpack. Di udara laju diberi terus: laju sync + pembetulan ke kedudukan sync (macam client R5 lerp laju pemain lain). Di tanah dia
+// berjalan dan berlari macam biasa (CTaskSimpleJetPack::ProcessAnims: SetRealMoveAnim)
+void move_with_jetpack(uint16_t id, CPed *ped, const CVector &target, float dist, float dz, float heading)
+{
+    const OnFoot &d = Remotes[id].sync;
+    const bool walks = mcsamp::game::remote_doing(d, ped) == mcsamp::game::Doing::Steps && std::fabs(dz) < 1.0f;
+    mcsamp::game::remote_jetpack(ped, d, walks);
+    ped->m_fDesiredHeading = heading;
+    if (dist > AirTeleportDistance || std::fabs(dz) > AirTeleportDistance)
+    {
+        ped->Teleport(target, false);
+        mcsamp::SyncOnFoot.jump();
+        return;
+    }
+    ped->SetIsStanding(walks);
+    if (!walks)
+        return follow_speed(ped, d, target);
+    mcsamp::game::remote_legs(id, ped, d, synced_speed(d));
+    pull_to(ped, target, dist);
+}
+
 void move_remote(uint16_t id, CPed *ped, uint32 now)
 {
     RemotePed &r = Remotes[id];
@@ -642,24 +663,9 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
     const float dist = std::sqrt(dx * dx + dy * dy);
     const float heading = heading_of(d);
     mcsamp::SyncOnFoot.add(id, std::sqrt(dist * dist + dz * dz));
-    // S5b jetpack: ped skrip terapung (task jetpack AI tolak graviti sahaja), jadi laju diberi terus: laju sync +
-    // pembetulan ke kedudukan sync (macam client R5 lerp laju pemain lain)
-    if (ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_JETPACK))
-    {
-        if (dist > 10.0f || std::fabs(dz) > 10.0f)
-        {
-            ped->Teleport(target, false);
-            mcsamp::SyncOnFoot.jump();
-        }
-        else
-        {
-            ped->SetIsStanding(false);
-            ped->SetMoveSpeed(d.vx + dx * 0.1f, d.vy + dy * 0.1f, d.vz + dz * 0.1f);
-        }
-        ped->m_fDesiredHeading = heading;
-        return;
-    }
     CPedIntelligence *in = ped->GetPedIntelligence();
+    if (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_JETPACK))
+        return move_with_jetpack(id, ped, target, dist, dz, heading);
     if (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_STEALTH_KILL))
         return;  // pisau dari belakang (penyerang / mangsa): GTA gerakkan kedua-dua ped
     if (ped->GetPedState() == PED_DIE_BY_STEALTH)
@@ -854,6 +860,12 @@ static void touch_keys(CPlayerPed *p, CPedIntelligence *in, OnFoot &d)
             d.keys |= KeyFire;
         if (swim->m_nSwimState == SWIM_JUMP)
             d.keys |= KeyJump;
+    }
+    if (in->GetTaskJetPack())
+    {
+        // pad PC: pecut = naik, lompat = turun
+        CPad *pad = CPad::GetPad(0);
+        d.keys |= (uint16_t)((pad->GetAccelerate() ? KeySprint : 0) | (pad->GetBrake() ? KeyJump : 0));
     }
     const CTaskSimpleFight *fight = in->GetTaskFighting();
     if (fight && fight->GetCurrentCommand() == MCOMMAND_BLOCK)

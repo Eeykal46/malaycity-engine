@@ -18,6 +18,7 @@
 #include "tools/gta_harness/line.h"
 #include "tools/gta_harness/play.h"
 
+#include "source/samp/core/anim_names.h"
 #include "source/samp/core/game.h"
 #include "source/samp/core/keys.h"
 #include "source/samp/core/network.h"
@@ -30,6 +31,7 @@
 #include "Code/FrontEnd/MobileSettings.h"
 #include "Code/FrontEnd/TouchInterface.h"
 #include "Code/Peds/CivilianPed.h"
+#include "Code/Core/KeyGen.h"
 #include "Code/Core/fileMgr.h"
 #include "Code/Peds/population.h"
 #include "Code/Task/TaskAttack.h"
@@ -108,6 +110,7 @@ struct Hands
     bool shoot_left = false, shoot_right = false;  // butang tembak ke sisi masa memandu
     bool brake_button = false;                     // butang tayar (brek tangan) telefon
     bool swim = false, dive = false, climb_out = false;  // butang renang, selam dan lompat keluar air
+    bool hover = false;  // jetpack: pecut + brek
 };
 static Hands Hand, LastHand;
 static CVector2D Finger(0.0f, 0.0f);  // jari di kawasan pandang
@@ -192,11 +195,15 @@ bool CTouchInterface::IsTouched(CTouchInterface::WidgetIDs id, CVector2D *out, i
         return Hand.enter;
     case WIDGET_HORN:
         return Hand.horn;
-    case WIDGET_SPRINT:
+    case WIDGET_SPRINT:  // tiada susunan butang di sini (GetWidget kosong): GTA bertanya butang ni untuk berenang juga
+        return Hand.sprint || (Hand.swim && Own->GetPedIntelligence()->GetTaskSwim());
     case WIDGET_BUTTON_SPRINT:
         return Hand.sprint;
     case WIDGET_BUTTON_SWIM:
         return Hand.swim;
+    case WIDGET_ACCELERATE:
+    case WIDGET_BRAKE:
+        return Hand.hover;
     case WIDGET_HANDBRAKE:
         return Hand.brake_button;
     case WIDGET_ATTACK:
@@ -252,6 +259,7 @@ struct Body
     int16_t vehicle, seat;  // -1 = tiada
     uint8_t weapon;
     bool ducks, jumps, aims, fights, enters, exits;
+    bool reloads;
     bool down;  // terjatuh di tanah (dilanggar, atau tersekat di bawah kereta)
     bool steps;  // kakinya melangkah (kalau tak, dia meluncur)
     float health, armour;
@@ -388,7 +396,8 @@ static void film()
         b.x = at.x;
         b.y = at.y;
         b.z = at.z;
-        b.heading = p->m_fCurrentHeading;
+        const CVector &way = p->GetMatrix().GetForward();
+        b.heading = std::atan2(-way.x, way.y);  // arah badan yang dilukis, bukan m_fCurrentHeading
         if (c)
         {
             b.vehicle = (int16_t)game::vehicle_id_of(c);
@@ -401,6 +410,7 @@ static void film()
         b.ducks = p->m_nPedFlags.bIsDucking;
         b.jumps = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_JUMP) != NULL;
         b.aims = in->GetTaskUseGun() != NULL && !b.jumps;  // semasa melompat task tu tersimpan, tak nampak
+        b.reloads = p->GetWeapon()->m_eState == WEAPONSTATE_RELOADING;  // senjata tak menunjuk ke mana-mana
         b.fights = in->GetTaskFighting() != NULL;
         b.enters = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_DRIVER) ||
                    in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_ENTER_CAR_AS_PASSENGER);
@@ -422,7 +432,10 @@ static void film()
                         printf("(first %d added %d passenger %d state %d)", drive->m_bFirstTime, drive->m_bAddedPassengerAnim, drive->m_pTargetVehicle ? (int)drive->m_pTargetVehicle->IsPassenger(p) : -1, (int)p->GetPedState());
                     }
                 }
-            printf("\n");
+            for (int k = 0; k < CTaskManager::TASK_SECONDARY_MAX; ++k)
+                if (CTask *t = in->GetTaskManager()->GetTaskSecondary(k))
+                    printf(" +%d/%d", k, t->GetTaskType());
+            printf(" weapon %d state %d\n", (int)p->GetWeapon()->m_eWeaponType, (int)p->GetPedState());
         }
         b.life = p->m_nHealth;
         b.health = std::min((float)p->m_nHealth, 100.0f);  // sync bawa paling banyak 100
@@ -517,6 +530,41 @@ static void film_blasts()  // letupan baru sejak frame lepas
         Before[i] = now;
         Where[i] = at;
     }
+}
+
+// SA-MP PC: medan animasi 207 = animasi terakhir yang GTA mulakan pada pemainnya (CAnimManager::AddAnimation / BlendAnimation),
+// walaupun ia sudah habis. Bait delta = kelajuan campurannya (two_phones.wrap)
+static bool PcNames;
+static void started(const RpClump *clump, int group, int id, float delta)
+{
+    if (!PcNames || !Own || clump != (RpClump *)Own->GetRwObject() || (!group && id == ANIM_STD_FACIAL_TALKING))
+        return;
+    static std::map<uint32, uint16_t> ids;
+    if (ids.empty())
+        for (uint16_t i = 1; i <= mcsamp::AnimCount; ++i)
+            ids.emplace(CKeyGen::GetUppercaseKey(strchr(mcsamp::AnimNames[i], ':') + 1), i);
+    CAnimBlendStaticAssociation *a = CAnimManager::GetAnimAssociation((AssocGroupId)group, (AnimationId)id);
+    const auto known = a && a->GetAnimHierarchy() ? ids.find(a->GetAnimHashKey()) : ids.end();
+    if (known == ids.end())
+        return;
+    const uint32_t value = known->second | (0x8000u | (uint8_t)(int)delta) << 16;
+    if (getenv("LOOKS_NAMES") && value != line::PcAnimation)
+        printf("NAME %.0f %s: %s %.0f\n", line::Now, line::Me ? "Bob" : "Ali", mcsamp::AnimNames[known->second], delta);
+    line::PcAnimation = value;
+}
+extern "C" {
+CAnimBlendAssociation *__real__ZN12CAnimManager14BlendAnimationEP7RpClump12AssocGroupId11AnimationIdf(RpClump *, AssocGroupId, AnimationId, float);
+CAnimBlendAssociation *__wrap__ZN12CAnimManager14BlendAnimationEP7RpClump12AssocGroupId11AnimationIdf(RpClump *clump, AssocGroupId group, AnimationId id, float delta)
+{
+    started(clump, group, id, delta);
+    return __real__ZN12CAnimManager14BlendAnimationEP7RpClump12AssocGroupId11AnimationIdf(clump, group, id, delta);
+}
+CAnimBlendAssociation *__real__ZN12CAnimManager12AddAnimationEP7RpClump12AssocGroupId11AnimationId(RpClump *, AssocGroupId, AnimationId);
+CAnimBlendAssociation *__wrap__ZN12CAnimManager12AddAnimationEP7RpClump12AssocGroupId11AnimationId(RpClump *clump, AssocGroupId group, AnimationId id)
+{
+    started(clump, group, id, (float)((line::PcAnimation >> 16) & 0xFF));
+    return __real__ZN12CAnimManager12AddAnimationEP7RpClump12AssocGroupId11AnimationId(clump, group, id);
+}
 }
 
 static std::function<void(int)> AfterPhysics;
@@ -855,6 +903,7 @@ static bool play(const Story &s, const line::Net &net, int ali_ms, int bob_ms)
         LogClock = &line::Now;
         LogName = who ? "Bob" : "Ali";
         line::CjWalk = strstr(s.name, "like CJ") != NULL;
+        PcNames = strstr(net.name, "PC") != NULL;
         line::start(who, who ? "Bob" : "Ali", true);
         const int ms = who ? bob_ms : ali_ms;
         Before = -1.0;
@@ -1202,7 +1251,7 @@ static void aim_report(int who, int eye, float lag, float limit)
     {
         const View &v = f.views[i];
         const Body &seen = v.body[who], &real = view_at(who, v.t - lag).body[who], &soon = view_at(who, v.t - lag - 300.0).body[who];
-        if (!seen.aims || !real.aims || !soon.aims)
+        if (!seen.aims || !real.aims || !soon.aims || seen.reloads || real.reloads)
             continue;
         const float dot = seen.aim_x * real.aim_x + seen.aim_y * real.aim_y + seen.aim_z * real.aim_z;
         const float off = std::acos(std::min(std::max(dot, -1.0f), 1.0f)) * 57.29578f;
@@ -1230,9 +1279,10 @@ static void body_report(int who, int eye, float lag)
 {
     const Film &f = Shared->film[eye], &g = Shared->film[who];
     std::map<std::string, float> wrong;
-    float total = 0.0f, pace = 0.0f, head = 0.0f, head_most = 0.0f, no_head = 0.0f, dive = 0.0f;
+    float total = 0.0f, pace = 0.0f, head = 0.0f, head_most = 0.0f, no_head = 0.0f, dive = 0.0f, roll = 0.0f, waist = 0.0f;
     double first = -1.0;
-    int paces = 0, heads = 0, dives = 0;
+    float flame = 0.0f, hover = 0.0f, nozzle = 0.0f, legs = 0.0f;
+    int paces = 0, heads = 0, dives = 0, jets = 0;
     for (int i = 1; i < f.count.load(); ++i)
     {
         const View &v = f.views[i];
@@ -1271,13 +1321,27 @@ static void body_report(int who, int eye, float lag)
             else
                 no_head += ms;
         }
+        if (real.looks.jet && seen.looks.jet)
+        {
+            ++jets;
+            flame += (real.looks.thrust != 0 || real.looks.strafe != 0.0f) != (seen.looks.thrust != 0 || seen.looks.strafe != 0.0f) ? ms : 0.0f;
+            hover += real.looks.hover != seen.looks.hover || real.looks.thrust != seen.looks.thrust ? ms : 0.0f;
+            nozzle += std::fabs(real.looks.nozzle - seen.looks.nozzle) * 57.29578f + 45.0f * std::fabs(real.looks.strafe - seen.looks.strafe);
+            legs += std::max(std::fabs(real.looks.leg_fwd - seen.looks.leg_fwd), std::fabs(real.looks.leg_side - seen.looks.leg_side)) * 57.29578f;
+        }
         if (real.looks.swim >= 0 && seen.looks.swim >= 0)
+        {
             dive += std::fabs(real.looks.dive - seen.looks.dive) * 57.29578f, ++dives;
+            roll += std::fabs(real.looks.roll - seen.looks.roll) * 57.29578f;
+            waist += std::max(std::fabs(real.looks.waist_roll - seen.looks.waist_roll), std::fabs(real.looks.waist_pitch - seen.looks.waist_pitch)) * 57.29578f;
+        }
     }
     if (!Table)
         return;
-    printf("     %34s   body: another animation for %.0f ms, first at %.0f; head %.1f degrees off (most %.1f), not turned for %.0f ms; dive %.1f degrees, pace %.2f\n", "", total, first,
-           heads ? head / heads : 0.0f, head_most, no_head, dives ? dive / dives : 0.0f, paces ? pace / paces : 0.0f);
+    printf("     %34s   body: another animation for %.0f ms, first at %.0f; head %.1f degrees off (most %.1f), not turned for %.0f ms; dive %.1f roll %.1f waist %.1f degrees, pace %.2f\n", "", total, first,
+           heads ? head / heads : 0.0f, head_most, no_head, dives ? dive / dives : 0.0f, dives ? roll / dives : 0.0f, dives ? waist / dives : 0.0f, paces ? pace / paces : 0.0f);
+    if (jets)
+        printf("     %34s   jetpack: flame wrong for %.0f ms, thrust for %.0f ms, nozzles %.1f degrees off, legs %.1f\n", "", flame, hover, nozzle / jets, legs / jets);
     std::vector<std::pair<float, std::string>> list;
     for (const auto &w : wrong)
         list.push_back({w.second, w.first});
@@ -1675,8 +1739,9 @@ int main(int argc, char **argv)
     Own->m_nHealth = 100.0f;
 
     const line::Net wifi = {"wifi", 50.0f, 4.0f, 0, 0, 0.0f, 1}, busy = {"40 players", 90.0f, 6.0f, 0, 0, 0.0f, 40},
-                    mobile = {"4G", 90.0f, 15.0f, 2500, 150, 0.02f, 5}, bad = {"bad 4G", 150.0f, 40.0f, 5000, 900, 0.08f, 5};
-    Run runs[] = {{wifi, 16, 16, 1.0f}, {wifi, 33, 16, 1.0f}, {wifi, 16, 33, 1.0f}, {wifi, 16, 8, 1.0f}, {wifi, 8, 16, 1.0f}, {busy, 16, 16, 1.4f}, {mobile, 16, 16, 1.4f}, {bad, 16, 16, 5.0f}};
+                    mobile = {"4G", 90.0f, 15.0f, 2500, 150, 0.02f, 5}, bad = {"bad 4G", 150.0f, 40.0f, 5000, 900, 0.08f, 5},
+                    pc = {"SA-MP PC", 50.0f, 4.0f, 0, 0, 0.0f, 1};  // wifi, tetapi animasi disebut cara client PC asal
+    Run runs[] = {{wifi, 16, 16, 1.0f}, {wifi, 33, 16, 1.0f}, {wifi, 16, 33, 1.0f}, {wifi, 16, 8, 1.0f}, {wifi, 8, 16, 1.0f}, {busy, 16, 16, 1.4f}, {mobile, 16, 16, 1.4f}, {bad, 16, 16, 5.0f}, {pc, 16, 16, 1.0f}};
     if (getenv("MC_MS"))  // mesin perlahan: ms setiap frame di kedua-dua telefon
         for (Run &r : runs)
             r.ali = r.bob = atoi(getenv("MC_MS"));

@@ -174,10 +174,6 @@ extern float mc_door_gravity;
 // pemain lain) = tulang lengan diputar ke belakang sebelum matriks tulang dikira (game_mobile/special_gta.cpp).
 void mc_samp_ped_bones(void *ped);
 
-// S5b CPed::Render, lepas jetpack pemain dilukis: GTA cuma lukis jetpack CPlayerPed; ped pemain lain (ped skrip) yang
-// pakai jetpack dilukis di sini (game_mobile/special_gta.cpp).
-void mc_samp_ped_render(void *ped);
-
 // CWorld::ProcessVerticalLine, baris pertama: 1 = semakan tanah yang kira bangunan kira objek juga (SA-MP PC, hook
 // 0x5674E0): turun kenderaan, jatuh, bayang, lampu dan SetPlayerPosFindZ betul atas peta objek server. Kecuali panggilan
 // BreakObject_c::Init (cari tanah di bawah objek pecah: akan jumpa objek tu sendiri) = mc_samp_ground_buildings_once

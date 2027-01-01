@@ -49,15 +49,7 @@
          if (m_pMyVehicle->GetBaseVehicleType() != VEHICLE_TYPE_BIKE &&
              m_pMyVehicle->GetVehicleType() != VEHICLE_TYPE_QUADBIKE && !IsPlayer())
          {
-@@ -4014,6 +4019,7 @@
- 
-     if (GetPedIntelligence()->GetTaskJetPack())
-         GetPedIntelligence()->GetTaskJetPack()->RenderJetPack(this);
-+    mc_samp_ped_render(this);
- 
-     m_nPedFlags.bHasBeenRendered = true;
- 
-@@ -4285,6 +4291,7 @@
+@@ -4285,6 +4290,7 @@
      // GetIndex gives the handle (slot << 8 | reference); 140: the ped pool's size (no name in the DWARF)
      Index = CPools::GetPedPool().GetIndex(this) >> 8;
  

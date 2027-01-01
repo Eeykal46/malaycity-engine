@@ -451,7 +451,8 @@ void remote_weapon_process(uint16_t id, const OnFoot &d)
     // PC: butang tembak tanpa butang bidik tetap menembak, lurus ke hadapan badan (pistol, SMG ... bukan yang berteropong)
     const bool targeting = (d.keys & KeyAim) || aim_camera;
     const bool hip_fire = !targeting && (d.keys & KeyFire) && !(weapon >= WeaponRifle && weapon <= WeaponRocketHs);
-    const bool aiming = free_hands && weapon_is_firearm(weapon) && (targeting || hip_fire);
+    // dengan jetpack dia masih menembak (senjata sebelah tangan sahaja, jambatan yang memilihnya)
+    const bool aiming = (free_hands || d.special_action == game::special::Jetpack) && weapon_is_firearm(weapon) && (targeting || hip_fire);
     const bool firing = aiming && (d.keys & KeyFire);
     // S9d (A1): tumbukan / senjata jarak dekat = KEY_FIRE baru ditekan (macam CPad::MeleeAttackJustDown pad pemain lain
     // di client SA-MP PC), satu serangan setiap tekan; ped dia serang dengan task tumbuk GTA

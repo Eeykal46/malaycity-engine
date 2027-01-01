@@ -6,7 +6,7 @@
 // 1. masuk air dalam = mati lemas (bDrownsInWater); tanpa bendera tu pun dia cuma terapung, kecuali tengah berjalan;
 // 2. lompat ke tembok / pagar: tepi tak dicari langsung, jadi dia terapung naik sambil main animasi jatuh; mendarat
 //    sambil lari = animasi jatuh berat;
-// 3. menyelam: animasi gaya dada di dalam air, tiada condong badan; tak boleh panjat keluar dari air;
+// 3. menyelam: animasi gaya dada di dalam air, tiada condong badan; tak boleh panjat keluar dari air (remote_swim_gta.cpp);
 // 4. bertumbuk: gerak + kekuatan ikut AI rawak, tak tendang orang yang terbaring, tiada tumbukan sambil lari;
 // 5. pisau dari belakang (stealth kill) pada kita tak pernah jadi;
 // 6. tembakan kita dari jarak < 1 m = 150 rosak mentah (49.5 HP), letupan jatuhkan dia, tembakan dia terpesong rawak.
@@ -34,9 +34,7 @@
 #include "Code/Peds/PlayerPed.h"
 #include "Code/Task/TaskAttack.h"
 #include "Code/Task/TaskJumpFall.h"
-#include "Code/Task/TaskPlayer.h"
 #include "Code/Task/TaskTypes.h"
-#include "Code/Vehicles/WaterLevel.h"
 #include "Code/Weapons/Weapon.h"
 #include "Code/Weapons/WeaponInfo.h"
 
@@ -49,10 +47,7 @@ using mcsamp::OnFoot;
 
 constexpr int Slots = 1004;                 // MAX_PLAYERS 0.3.7
 constexpr uint8 PlayerAccuracy = 100;       // CPlayerPed::SetupPlayerPed; ped biasa 60 = peluru terpesong rawak
-constexpr uint16_t KeySprint = 8, KeyJump = 32;
-constexpr float UnderWater = 0.95f, BackToSurface = 0.75f;  // m: permukaan air ke tengah badan (terapung = 0.2 - 0.55)
-constexpr float DiveLimit = 80.0f * 3.14159265f / 180.0f;   // SWIM_MAX_DIVE_ANGLE_DEG
-constexpr uint32 StrokeMs = 700;            // satu ketikan KEY_SPRINT = satu kayuhan di dalam air
+constexpr uint16_t KeyJump = 32;
 constexpr float ClimbLost = 4.0f, ClimbFell = -1.5f;  // m: kedudukan sync jauh / di bawah = dia tak panjat
 constexpr float KnifeFacing = 0.7f;         // cos sudut hadapan penyerang ke arah mangsa
 
@@ -75,13 +70,6 @@ struct FightStep
 };
 FightStep FightSteps[Slots];
 
-struct Swimmer
-{
-    bool under = false, jump = false;
-    float angle = 0.0f;
-    uint32 stroke_until = 0;
-};
-Swimmer Swimmers[Slots];
 unsigned KnifeLogs = 0;
 
 // Tak pernah dibuang: destructor CPlayerPedData memadam m_Wanted + m_pClothes, yang dipinjam dari pemain sendiri
@@ -116,7 +104,7 @@ void remote_body_reset(uint16_t id)
 {
     if (id >= Slots)
         return;
-    Swimmers[id] = Swimmer();
+    remote_swim_reset(id);
     FightSteps[id] = FightStep();
 }
 
@@ -129,13 +117,6 @@ void remote_fight_step(uint16_t id, float right, float back)
     FightStep &s = FightSteps[id];
     s.right += std::min(std::max(right - s.right, -most), most);
     s.back += std::min(std::max(back - s.back, -most), most);
-}
-
-// KEY_JUMP baru ditekan di permukaan air: CTaskSimpleSwim lompat dan cari tepi (dermaga, bot) untuk dipanjat
-void remote_swim_jump(uint16_t id)
-{
-    if (id < Slots)
-        Swimmers[id].jump = true;
 }
 
 // Sedang memanjat: GTA letak ped di tepi, jadi kedudukan sync ditunggu. GTA pemain: dia bergantung sampai butang lompat
@@ -205,9 +186,7 @@ extern "C" int mc_samp_as_player_begin(void *ped)
     d.m_vecFightMovement = CVector2D(FightSteps[id].right, FightSteps[id].back);
     d.m_bAdrenaline = false;
     d.m_moveBlendRatio = mcsamp::game::remote_blend((uint16_t)id);
-    // di dalam air: kayuhan (GetButtonSprintResults), gelembung dan paras air untuk kesan
-    d.m_fSprintControlCounter = CTimer::GetTimeInMilliseconds() < Swimmers[id].stroke_until ? 1.0f : 0.0f;
-    d.m_fBreath = 0.0f;
+    mcsamp::game::remote_swim_data((uint16_t)id, d);
     d.m_waterHeight = p->GetPosition().z + 0.5f;
     p->*member_of(PlayerDataOf()) = &d;
     const int old = p->GetPedType();
@@ -232,45 +211,4 @@ extern "C" int mc_samp_remote_running(const void *ped)
     const uint16_t id = (uint16_t)mcsamp::game::remote_id_of((const CPed *)ped);
     const OnFoot *d = mcsamp::game::remote_sync(id);
     return d && (d->lr || d->ud) && mcsamp::game::remote_blend(id) > 1.5f ? 1 : 0;
-}
-
-// Selepas CTaskSimpleSwim::ProcessControlAI (yang set semula gaya renang setiap frame). 1 = dia di dalam air
-extern "C" int mc_samp_swim(void *ped, void *task)
-{
-    if (!task || !mc_samp_remote_ped(ped))
-        return 0;
-    const int32_t id = mcsamp::game::remote_id_of((const CPed *)ped);
-    const OnFoot *d = mcsamp::game::remote_sync((uint16_t)id);
-    if (!d)
-        return 0;
-    CTaskSimpleSwim *swim = (CTaskSimpleSwim *)task;
-    Swimmer &s = Swimmers[id];
-    float surface = 0.0f;
-    s.under = CWaterLevel::GetWaterLevel(d->x, d->y, d->z, &surface, true, NULL) &&
-              d->z < surface - (s.under ? BackToSurface : UnderWater);
-    const uint32 now = CTimer::GetTimeInMilliseconds();
-    if (d->keys & KeySprint)
-        s.stroke_until = now + StrokeMs;
-    // condong badan ikut arah gerak dia; di permukaan kembali rata
-    const float flat = std::sqrt(d->vx * d->vx + d->vy * d->vy);
-    float angle = 0.0f;
-    if (s.under && (flat > 0.01f || std::fabs(d->vz) > 0.01f))
-        angle = std::min(std::max(std::atan2(d->vz, flat), -DiveLimit), DiveLimit);
-    s.angle += (angle - s.angle) * std::min(0.1f * CTimer::GetTimeStep(), 1.0f);
-    swim->m_fDiveAngle = std::fabs(s.angle) > 0.01f ? s.angle : 0.0f;
-    if (s.under)
-    {
-        // GTA tunggu animasi masuk air habis, lalu paksa sudut -35 / 80 darjah: sudut kita sudah ada
-        if (swim->m_nSwimAnim == ANIM_SWIM_UWATER && swim->m_fDiveSurfaceSpeed < 0.0f)
-            swim->m_fDiveSurfaceSpeed = 0.0f;
-        swim->m_nSwimState = SWIM_UNDERWATER;
-        s.jump = false;
-        return 1;
-    }
-    if (s.jump)
-    {
-        s.jump = false;
-        swim->m_nSwimState = SWIM_JUMP;
-    }
-    return 0;
 }

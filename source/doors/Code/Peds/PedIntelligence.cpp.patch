@@ -1,0 +1,10 @@
+--- a/src/Code/Peds/PedIntelligence.cpp
++++ b/src/Code/Peds/PedIntelligence.cpp
+@@ -2827,6 +2827,7 @@
+ 
+ CTaskSimpleJetPack *CPedIntelligence::GetTaskJetPack() const
+ {
++    if (mc_samp_remote_ped(m_pPed)) return (CTaskSimpleJetPack *)FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_JETPACK);
+     if (m_pPed->IsPlayer() == true)
+     {
+         CTask *pTask = m_taskManager.GetSimplestActiveTask();

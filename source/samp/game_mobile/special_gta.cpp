@@ -6,7 +6,7 @@
 // (botol / rokok di tangan: CTaskSimpleHoldEntity tulang 6, orientasi 16), 0669 CREATE_FX_SYSTEM_ON_CHAR_WITH_DIRECTION
 // "PETROLCAN" + 064C PLAY_FX_SYSTEM / 0650 KILL_FX_SYSTEM (kencing), 0108 DELETE_OBJECT. Gari: tangan ke belakang dengan
 // putaran tulang lengan (nilai client R5, disimpan dalam client Android lama) lewat pintu #27; jetpack pemain lain
-// dilukis lewat pintu #28 (GTA cuma lukis jetpack CPlayerPed).
+// = jetpack pemain (pintu CPedIntelligence::GetTaskJetPack, kawalan remote_jetpack_gta.cpp).
 // S9i payung terjun pemain lain: port R5 CPed::OpenParachute / ProcessParachuteEvent / CheckParachuteWeapon (client lama
 // 25 Nov). Badan opcode yang R5 guna dipanggil terus: 0107 CREATE_OBJECT 3131, 069B ATTACH_OBJECT_TO_CHAR (0, 0, 0),
 // 0750 SET_OBJECT_VISIBLE, 08D2 SET_OBJECT_SCALE, 075A PLAY_OBJECT_ANIM (CAnimManager::BlendAnimation pada clump
@@ -89,7 +89,6 @@ struct SpecialPed
     uint8_t stuff = 0;
     FxSystem_c *piss = NULL;
     bool cuffed = false, carry = false;
-    bool jetpack = false;  // pemain lain: dikira dalam RemoteJetpacks (pintu #28)
 };
 SpecialPed Local;
 SpecialPed Remote[Slots];
@@ -101,9 +100,8 @@ struct Dropped
 };
 Dropped DroppedList[16];
 
-// pintu #27 / #28: senarai ped bergari dan bilangan jetpack pemain lain (pintu pulang terus bila kosong)
+// pintu #27: senarai ped bergari (pintu pulang terus bila kosong)
 CPed *CuffedPeds[16];
-int RemoteJetpacks;
 bool Restricted;  // had pemain sendiri (pecut / lompat) sedang dipakai
 
 uint32 now_ms()
@@ -706,11 +704,6 @@ bool special_start(int32_t who, uint8_t action)
         if (who == LocalPed)
             ped->Teleport(ped->GetPosition(), false);  // R5 StartJetpack: buang task dulu supaya jetpack diutamakan
         give_task(who, ped, new CTaskSimpleJetPack(NULL, 10.0f, 0, NULL));
-        if (who != LocalPed && !s->jetpack)
-        {
-            s->jetpack = true;
-            ++RemoteJetpacks;
-        }
         return true;
     case special::HandsUp:
         if (in_vehicle)
@@ -759,13 +752,6 @@ void special_stop(int32_t who, uint8_t action)
         if (ped && ped->GetPedIntelligence())
             if (CTask *t = jetpack_task(ped))
                 t->MakeAbortable(ped, CTask::ABORT_PRIORITY_URGENT, NULL);  // tanpa pickup di tanah (R5 musnah task)
-        if (s->jetpack)
-        {
-            // task mungkin kekal satu frame lagi: kiraan turun sekali sahaja
-            s->jetpack = false;
-            if (RemoteJetpacks > 0)
-                --RemoteJetpacks;
-        }
         return;
     case special::HandsUp:
         if (!ped || !ped->GetPedIntelligence())
@@ -993,10 +979,13 @@ bool local_animation(NetAnim &a)
             return true;
         }
     }
-    // animasi asli GTA (jalan / lari / berdiri): animasi utama clump
-    CAnimBlendAssociation *main = RpAnimBlendClumpGetMainAssociation((RpClump *)p->m_pRwObject, NULL, NULL);
-    if (main && main->GetAnimHierarchy())
-        a.native_key = main->GetAnimHashKey();
+    // animasi asli GTA: renang, jatuh, terkena ... kalau ada, kalau tidak animasi utama clump (jalan / lari / berdiri)
+    CAnimBlendAssociation *shown = telling_animation(p);
+    if (!shown)
+        shown = RpAnimBlendClumpGetMainAssociation((RpClump *)p->m_pRwObject, NULL, NULL);
+    if (shown && shown->GetAnimHierarchy())
+        a.native_key = shown->GetAnimHashKey();
+    a.delta = extra_byte(p);
     return a.native_key != 0;
 }
 
@@ -1019,8 +1008,6 @@ void special_remote_cleanup(uint16_t id, CPed *ped)
     stop_piss(s);
     if (CObject *obj = object_at(s.object))
         delete_object(obj);
-    if (s.jetpack && RemoteJetpacks > 0)
-        --RemoteJetpacks;
     s = SpecialPed();
     cuffed_list(ped, false);
     para_remove(id, NULL);  // S9i
@@ -1041,15 +1028,4 @@ extern "C" void mc_samp_ped_bones(void *ped)
             cuff_bones((CPed *)ped);
             return;
         }
-}
-
-extern "C" void mc_samp_ped_render(void *ped)
-{
-    if (!ped || RemoteJetpacks <= 0 || !mc_samp_active())
-        return;
-    CPed *p = (CPed *)ped;
-    if (p->IsPlayer() || !p->GetPedIntelligence())
-        return;
-    if (CTask *t = jetpack_task(p))
-        ((CTaskSimpleJetPack *)t)->RenderJetPack(p);
 }

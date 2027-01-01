@@ -101,6 +101,12 @@ struct DriveByLoop
     friend type member_of(DriveByLoop);
 };
 template struct Grant<DriveByLoop, &CTaskSimpleGangDriveBy::ANIM_LOOP_START>;
+struct DriveByLoopEnd
+{
+    typedef float *type;
+    friend type member_of(DriveByLoopEnd);
+};
+template struct Grant<DriveByLoopEnd, &CTaskSimpleGangDriveBy::ANIM_LOOP_END>;
 
 struct Gun
 {
@@ -307,6 +313,13 @@ bool aim_weapon(CPed *ped)
     return type >= WEAPONTYPE_PISTOL && type <= WEAPONTYPE_MINIGUN && CWeaponInfo::GetWeaponInfo(type, ped->GetWeaponSkill());
 }
 
+// CTaskSimpleJetPack::ProcessControlInput: dengan jetpack dia menembak pistol, Uzi, Tec-9 dan sawn-off sahaja
+bool one_hand_gun(CPed *ped)
+{
+    const CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, ped->GetWeaponSkill());
+    return wi && wi->m_eFireType == FIRETYPE_INSTANT_HIT && (wi->m_nFlags & WEAPONINFO_AIMWITHARM);
+}
+
 // ped tengah buat benda lain yang tak boleh bidik (animasi server S5, special action S5b, kenderaan S6) atau tumbuk: pemain
 // GTA yang berenang / melompat / memanjat tak menyerang (KEY_FIRE di air = menyelam)
 bool aim_blocked(CPed *ped)
@@ -317,7 +330,7 @@ bool aim_blocked(CPed *ped)
            in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_STEALTH_KILL) ||
            in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM) ||
            in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_HANDS_UP) ||
-           in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_JETPACK) ||
+           (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_JETPACK) && !one_hand_gun(ped)) ||
            in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE) || in->GetTaskHold(false);
 }
 
@@ -861,8 +874,9 @@ void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now)
         g.was_firing = g.shot_owed = false;
         // berhenti bidik macam pemain GTA (PlayerPassiveControlGun): task tamat lembut (animasi isi semula dihabiskan),
         // animasi diam
+        const bool still_reloads = gun && reloading(ped) && !aim_blocked(ped) && gun->GetWeaponInfo() && gun->GetWeaponInfo()->IsWeaponFlagSet(WEAPONINFO_RELOAD);
         if (gun && !gun->GetIsFinished())
-            gun->ControlGun(ped, NULL, GCOMMAND_END_LEISURE);
+            gun->ControlGun(ped, NULL, still_reloads ? GCOMMAND_RELOAD : GCOMMAND_END_LEISURE);
         else if (reloading(ped) && !aim_blocked(ped))
             reload_anim(ped);
         return;
@@ -992,8 +1006,9 @@ void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now)
     CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, ped->GetWeaponSkill());
     if (!wi || wi->GetWeaponFireType() != FIRETYPE_INSTANT_HIT)
         return;
-    const int32 rate = wi->GetWeaponFiringRate();
-    if ((g.last_shot != 0 && t - g.last_shot < (uint32)(rate > 40 ? rate : 40)) || !can_shoot(g, ped))
+    // dari tingkap semua senjata menembak ikut gelung animasi yang sama (CTaskSimpleGangDriveBy::ProcessPed), bukan kadar senjata tu
+    const uint32 gap = (uint32)((*member_of(DriveByLoopEnd()) - *member_of(DriveByLoop())) * 1000.0f);
+    if ((g.last_shot != 0 && t - g.last_shot < gap) || !can_shoot(g, ped))
         return;
     lean_recoil(db);
     shot_fx(ped, wi, false, point);

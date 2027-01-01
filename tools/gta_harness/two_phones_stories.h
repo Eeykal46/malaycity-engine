@@ -404,6 +404,28 @@ static std::vector<Story> stories()
              else if (between_ms(10000, 12000))
                  Hand.lr = -120;  // ke sisi
          }, {}, 0.0f, {0.6f, 2.0f}},
+        // berjalan dan berlari di tanah dengan jetpack, naik, terapung di tempat, menembak dari udara, mendarat
+        {"walks, hovers and shoots with the jetpack", 32.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1124.0f, 1033.0f, ground));
+             if (line::Me != Ali)
+                 return;
+             if (at(500))
+                 line::server(22, line::Bytes() << (uint32_t)28 << (uint32_t)500);  // Uzi
+             if (at(1000))
+                 line::server(88, line::Bytes() << (uint8_t)2);
+             if (between_ms(3000, 5500))
+                 walk(0.0f, 0.4f);
+             else if (between_ms(5500, 8000))
+                 walk(1.57f);
+             Hand.gas = between_ms(9000, 10500) ? 255 : 0;
+             Hand.hover = between_ms(10500, 20000);
+             Hand.aim = between_ms(13000, 19000);
+             Hand.fire = between_ms(14000, 18000);
+             if (between_ms(15500, 17000))
+                 Finger = CVector2D(12.0f, 0.0f);
+             Hand.brake = between_ms(21000, 26000) ? 255 : 0;
+         }, {}, 0.0f, {0.6f, 2.0f}},
         {"hands up after the jetpack", 26.0f, [=] {  // urutan /s5b: jetpack dibuang di udara, 4 saat kemudian angkat tangan, telefon
              if (at(0))
                  meet(CVector(1104.0f, 1013.0f, ground), CVector(1124.0f, 1033.0f, ground));

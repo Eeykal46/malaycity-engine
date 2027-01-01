@@ -7,6 +7,7 @@
 #include "Code/Ragdoll/IKChain.h"
 #include "Code/Renderer/HierarchyIds.h"
 #include "Code/Renderer/glass.h"
+#include "Code/Task/TaskJumpFall.h"
 #include "Code/Vehicles/Automobile.h"
 #include "Code/Vehicles/Bike.h"
 #include "Code/Vehicles/Bmx.h"
@@ -28,7 +29,10 @@ struct BodyLooks
     bool head;   // kepala sedang mengikut pandangan
     CVector head_way;
     int8_t swim;  // eSwimStates, -1 = tak berenang
-    float dive, roll;
+    float dive, roll, waist_roll, waist_pitch;
+    bool jet;  // jetpack: api, muncung dan ayunan kaki
+    int8_t thrust, hover;
+    float strafe, nozzle, leg_fwd, leg_side;
 };
 struct CarLooks
 {
@@ -109,6 +113,25 @@ static const char *part_state(int state)
     return state == VEHICLE_ATOMIC_NONE ? "gone" : state == VEHICLE_ATOMIC_DAMAGED ? "dented" : "fine";
 }
 
+template <typename Tag, typename Tag::type Member>
+struct Reach  // medan peribadi GTA (cara source/samp/game_mobile/private_member.h)
+{
+    friend typename Tag::type reach(Tag) { return Member; }
+};
+#define REACH(tag, kind, field)                    \
+    struct tag                                     \
+    {                                              \
+        typedef kind CTaskSimpleJetPack::*type;    \
+        friend type reach(tag);                    \
+    };                                             \
+    template struct Reach<tag, &CTaskSimpleJetPack::field>;
+REACH(JetThrust, int8, m_nThrustFwd)
+REACH(JetHover, int8, m_nThrustStop)
+REACH(JetStrafe, float, m_fThrustStrafe)
+REACH(JetAngle, float, m_fThrustAngle)
+REACH(JetLegFwd, float, m_fLegSwingFwd)
+REACH(JetLegSide, float, m_fLegSwingSide)
+
 static bool whole_body(int id)
 {
     return (id >= ANIM_STD_KO_FRONT && id <= ANIM_STD_HIGHIMPACT_RIGHT && id != ANIM_STD_CHOKING_GAS) || (id >= ANIM_STD_HIT_FRONT && id <= ANIM_STD_HIT_BEHIND) ||
@@ -149,11 +172,23 @@ static void film_body(int who, CPed *p, BodyLooks &l)
             l.plays[i].blend = (uint8_t)(l.plays[i].blend * (255 - whole) / 255);
     l.head = line::Now < HeadUntil[who];
     l.head_way = HeadWay[who];
+    if (const CTaskSimpleJetPack *jet = (CTaskSimpleJetPack *)p->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_JETPACK))
+    {
+        l.jet = true;
+        l.thrust = jet->*reach(JetThrust());
+        l.hover = jet->*reach(JetHover());
+        l.strafe = jet->*reach(JetStrafe());
+        l.nozzle = jet->*reach(JetAngle());
+        l.leg_fwd = jet->*reach(JetLegFwd());
+        l.leg_side = jet->*reach(JetLegSide());
+    }
     if (const CTaskSimpleSwim *swim = p->GetPedIntelligence()->GetTaskSwim())
     {
         l.swim = (int8_t)swim->m_nSwimState;
         l.dive = swim->m_fDiveAngle;
         l.roll = swim->m_fRollAngle;
+        l.waist_roll = swim->m_fRollTorso;
+        l.waist_pitch = swim->m_fPitchTorso;
     }
 }
 

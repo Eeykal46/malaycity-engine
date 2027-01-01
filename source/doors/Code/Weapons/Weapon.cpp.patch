@@ -27,7 +27,15 @@
      }
  
      if (pEntity->GetIsTypePed())
-@@ -3044,9 +3046,11 @@
+@@ -1962,6 +1964,7 @@
+         }
+     }
+ 
++    mc_samp_shot_line(pEntity, &vecShotOrigin, &vecShotTarget, &colPoint, &pHitEntity);
+     DoBulletImpact(pEntity, pHitEntity, &vecShotOrigin, &vecShotTarget, &colPoint, 0);
+ 
+     int32 nHeliDamage = 4;  // unused: the value is the DWARF's; where the original used it isn't known
+@@ -3044,9 +3047,11 @@
      CBirds::HandleGunShot(&vecShotOrigin, &vecShotVector);
      CShadows::GunShotSetsOilOnFire(&vecShotOrigin, &vecShotVector);
  

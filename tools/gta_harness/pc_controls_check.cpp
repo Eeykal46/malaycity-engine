@@ -1695,9 +1695,10 @@ static void gamepad()
         int button, axis;
         uint16_t keys;
         const char *name;
+        uint16_t first = 0;  // juga, tetapi hanya sekejap selepas ditekan
     } drive[] = {
         {SDL_CONTROLLER_BUTTON_A, -1, 8, "A accelerates"},          {SDL_CONTROLLER_BUTTON_X, -1, 32, "X brakes"},
-        {SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, -1, 128 | 32 | 8, "R1 is the handbrake (standing: the wheels spin)"}, {SDL_CONTROLLER_BUTTON_LEFTSTICK, -1, 2, "L3 is the horn"},
+        {SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, -1, 32 | 8, "R1 is the handbrake (standing: the wheels spin)", 128}, {SDL_CONTROLLER_BUTTON_LEFTSTICK, -1, 2, "L3 is the horn"},
         {SDL_CONTROLLER_BUTTON_B, -1, 4, "B fires"},                {-1, SDL_CONTROLLER_AXIS_TRIGGERLEFT, 256, "L2 looks left"},
         {-1, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, 64, "R2 looks right"}, {SDL_CONTROLLER_BUTTON_RIGHTSTICK, -1, 512, "R3 is KEY_SUBMISSION"},
     };
@@ -1707,14 +1708,16 @@ static void gamepad()
             PadAxis[d.axis] = 1.0f;
         else
             PadButton[d.button] = true;
-        seconds(0.5f);
+        seconds(0.1f);
+        const uint16_t first = Keys;
+        seconds(0.4f);
         const uint16_t keys = Keys;
         if (d.axis >= 0)
             PadAxis[d.axis] = 0.0f;
         else
             PadButton[d.button] = false;
         seconds(0.3f);
-        check(keys == d.keys && Keys == 0, "%s as long as it is held (%u, then %u)", d.name, keys, Keys);
+        check((d.first ? (first & d.first) != 0 : first == d.keys) && keys == d.keys && Keys == 0, "%s as long as it is held (%u, %u, then %u)", d.name, first, keys, Keys);
     }
     leave();
     tap(SDL_SCANCODE_W);

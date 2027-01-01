@@ -31,6 +31,7 @@ double Now;
 int Sent[256];
 int Unknown;
 bool HipFire;
+uint32_t PcAnimation;
 bool CjWalk;
 Damage Given, Taken;
 }  // namespace line
@@ -109,6 +110,14 @@ bool send_packet(void *, RakNet::BitStream *bs, PacketPriority, PacketReliabilit
     if (size < 1)
         return false;
     ++Sent[d[0]];
+    uint8_t copy[68];  // 207: bait 64 - 67 = animasi, bit 31 = animasi asli GTA
+    if (d[0] == ID_PLAYER_SYNC && size == 69 && PcAnimation && (d[68] & 0x80))
+    {
+        memcpy(copy, d + 1, 64);
+        memcpy(copy + 64, &PcAnimation, 4);
+        post(d[0], false, copy, 68, true);
+        return true;
+    }
     post(d[0], false, d + 1, size - 1, reliability == UNRELIABLE || reliability == UNRELIABLE_SEQUENCED);
     return true;
 }

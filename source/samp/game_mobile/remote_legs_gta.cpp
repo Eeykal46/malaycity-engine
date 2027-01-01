@@ -4,9 +4,9 @@
 // SetRealMoveAnim) mencampur jalan dan lari ikut berapa jauh kayu bedik ditolak, ada langkah mula, menggelongsor bila berhenti dari
 // pecut, mempercepat animasi pecut ikut ketukan butang, dan tercungap-cungap bila tenaganya habis. Kayu bedik dan kekunci dia ada dalam
 // paket 207, jadi peraturan yang sama dijalankan di sini untuk ped dia.
-// Paket tu juga membawa nama animasi utama yang sedang main di skrinnya (medan animasi, bit asli). Itulah kebenarannya bila kekunci
-// sahaja tak cukup: kayu ditolak tetapi dia dibekukan server, pecut ditekan tetapi dia tak boleh pecut lagi.
-#include "../core/anim_names.h"
+// Paket tu juga membawa nama animasi yang sedang main di skrinnya (body_animation_gta.cpp). Itulah kebenarannya bila kekunci sahaja
+// tak cukup: kayu ditolak tetapi dia dibekukan server, pecut ditekan tetapi dia tak boleh pecut lagi. SA-MP PC menyebut animasi yang
+// terakhir dimulakan, dan semasa pecut GTA memulakan semula "lari" di bawahnya: untuk mereka lajunya yang menjawab.
 #include "../core/game.h"
 #include "../core/network.h"
 #include "mc_doors.h"
@@ -37,7 +37,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstring>
 
 namespace
 {
@@ -68,6 +67,7 @@ struct Legs
     float energy = 0.0f;    // m_fSprintEnergy
     uint32 sprint_ms = 0;   // KEY_SPRINT ditekan sejak bila, 0 = tidak
     bool tired = false;     // dia menekan pecut, tetapi di skrinnya dia berlari sahaja
+    bool panting = false;   // tercungap-cungap semasa berdiri
     bool rolled = false;    // kayu masih di sisi sejak gulingan terakhir
 };
 Legs All[Slots];
@@ -83,17 +83,17 @@ bool has_sprint(AssocGroupId group)
     return key_of(group, ANIM_STD_RUN) != key_of(group, ANIM_STD_RUNFAST);
 }
 
-// animasi utama di skrinnya sekarang (kunci nama), 0 = tak tahu
-uint32 his_animation(const OnFoot &d)
+// nama animasi kakinya: 0 = tak tahu, termasuk bila animasi separa (terkena, mendarat) yang disebut
+struct Told
 {
-    static uint32 keys[mcsamp::AnimCount + 1];
-    const uint16_t id = (uint16_t)(d.animation & 0xFFFF);
-    if (d.animation == 0xFFFFFFFFu || !((d.animation >> 16) & mcsamp::AnimNativeFlag) || !id || id > mcsamp::AnimCount)
-        return 0;
-    if (!keys[id])
-        if (const char *name = strchr(mcsamp::AnimNames[id], ':'))
-            keys[id] = CKeyGen::GetUppercaseKey(name + 1);
-    return keys[id];
+    uint32 key;
+    bool any, ours;  // client dia menyebut animasi; client kita
+    int partial;
+};
+Told told(const OnFoot &d)
+{
+    const mcsamp::game::HisAnimation his = mcsamp::game::his_animation(d);
+    return {his.partial < 0 ? his.key : 0, his.key != 0, his.ours, his.partial};
 }
 
 bool steps(uint32 his, AssocGroupId group)
@@ -120,8 +120,8 @@ bool stance(uint32 his)
     return false;
 }
 
-// laju yang satu animasi beri (m/s), 0 = tiada langkah dalam datanya (cara CPed::GetWalkAnimSpeed)
-float ground_speed(CAnimBlendHierarchy *h)
+// cara CPed::GetWalkAnimSpeed
+float root_speed(CAnimBlendHierarchy *h)
 {
     if (!h || h->GetNumSequences() < 1 || h->GetTotalTime() <= 0.0f)
         return 0.0f;
@@ -133,15 +133,21 @@ float ground_speed(CAnimBlendHierarchy *h)
     return (root->GetKeyFrame(n - 1).m_vecTranslation.y - root->GetKeyFrame(0).m_vecTranslation.y) / h->GetTotalTime();
 }
 
+float style_speed(AssocGroupId group, AnimationId id)
+{
+    CAnimBlendStaticAssociation *a = CAnimManager::GetAnimAssociation(group, id);
+    return a ? root_speed(a->GetAnimHierarchy()) : 0.0f;
+}
+
 // Berapa jauh kayunya ditolak (panjang / 60: 1 = jalan, 2 = lari), 0 = dia berdiri
-float push_of(const OnFoot &d, float speed, uint32 his, AssocGroupId group)
+float push_of(const OnFoot &d, float speed, const Told &his, AssocGroupId group)
 {
     float push = std::hypot((float)(int16_t)d.lr, (float)(int16_t)d.ud) / 60.0f;
     if ((d.keys & KeyWalk) && speed < Runs)
         push = std::min(push, 1.0f);
     if (speed < Moves)  // ditolak tetapi dia tak bergerak: berlari ke dinding, atau dibekukan server (kekunci tetap dihantar)
-        return his && steps(his, group) ? push : 0.0f;
-    if (push <= 0.0f && !his)
+        return his.key && steps(his.key, group) ? push : 0.0f;
+    if (push <= 0.0f && !his.any)
         push = speed > Runs ? 2.0f : 1.0f;  // bot dan client yang tak menghantar kayu: lajunya sahaja yang ada
     return push;
 }
@@ -152,10 +158,10 @@ bool heavy(CPed *ped)
     return wi && (wi->m_nFlags & WEAPONINFO_HEAVY);
 }
 
-bool sprints(Legs &l, CPed *ped, const OnFoot &d, float push, float speed, uint32 his, uint32 now)
+bool sprints(Legs &l, CPed *ped, const OnFoot &d, float push, float speed, const Told &his, uint32 now)
 {
     const AssocGroupId group = ped->m_motionAnimGroup;
-    const bool pressed = (d.keys & KeySprint) || (!his && speed > Sprints);
+    const bool pressed = (d.keys & KeySprint) || (!his.any && speed > Sprints);
     if (!pressed || push <= 0.0f || !has_sprint(group) || heavy(ped))
     {
         l.sprint_ms = 0;
@@ -164,10 +170,15 @@ bool sprints(Legs &l, CPed *ped, const OnFoot &d, float push, float speed, uint3
     }
     if (!l.sprint_ms)
         l.sprint_ms = now ? now : 1;
-    if (!his || his == key_of(group, ANIM_STD_RUNFAST))
+    if (!his.any || his.key == key_of(group, ANIM_STD_RUNFAST))
         l.tired = false;
-    else if (now - l.sprint_ms > SprintShows && (his == key_of(group, ANIM_STD_RUN) || his == key_of(group, ANIM_STD_WALK)))
-        l.tired = true;
+    else if (now - l.sprint_ms > SprintShows)
+    {
+        if (!his.ours)
+            l.tired = speed < 0.5f * (style_speed(group, ANIM_STD_RUN) + style_speed(group, ANIM_STD_RUNFAST));
+        else if (his.key && (his.key == key_of(group, ANIM_STD_RUN) || his.key == key_of(group, ANIM_STD_WALK)))
+            l.tired = true;
+    }
     return !l.tired;
 }
 
@@ -194,7 +205,7 @@ void stand(CPed *ped, const Legs &l, CAnimBlendAssociation *idle)
     if (!idle || (idle->GetBlendDelta() < 0.0f && !other_body(clump, idle)))
         CAnimManager::BlendAnimation(clump, ped->m_motionAnimGroup, ANIM_STD_IDLE, 4.0f);
     CAnimBlendAssociation *tired = RpAnimBlendClumpGetAssociation(clump, ANIM_STD_IDLE_TIRED);
-    if (l.energy < 0.0f && !in->GetTaskFighting() && !in->GetTaskUseGun() && !in->GetTaskThrow() && !ped->m_nPedFlags.bIsDucking &&
+    if (l.panting && !in->GetTaskFighting() && !in->GetTaskUseGun() && !in->GetTaskThrow() && !ped->m_nPedFlags.bIsDucking &&
         !CWorld::TestSphereAgainstWorld(ped->GetPosition(), 0.5f, NULL, true, false, false, false, false, false))
     {
         if (!tired)
@@ -208,8 +219,8 @@ void stand(CPed *ped, const Legs &l, CAnimBlendAssociation *idle)
 }
 
 // CPlayerPed::SetRealMoveAnim. Keadaan gerak GTA ditulis sekali supaya CPed::SetMoveAnim tak memulakan semula apa-apa bila kawalan
-// kembali kepadanya
-void step(CPed *ped, Legs &l, bool sprint)
+// kembali kepadanya. started = dia sudah melepasi langkah mula
+void step(CPed *ped, Legs &l, bool sprint, bool started = false)
 {
     RpClump *clump = (RpClump *)ped->GetRwObject();
     const AssocGroupId group = ped->m_motionAnimGroup;
@@ -245,9 +256,10 @@ void step(CPed *ped, Legs &l, bool sprint)
     eMoveState state = sprint ? PEDMOVE_SPRINT : PEDMOVE_STILL;
     if (idle)
     {
-        if (!start)
+        if (!start && !started)
             start = CAnimManager::AddAnimation(clump, group, ANIM_STD_STARTWALK);
-        still(start, 1.0f);
+        if (start)
+            still(start, 1.0f);
         if (walk)
             walk->SetCurrentTime(0.0f);
         if (run)
@@ -365,7 +377,7 @@ void sprint_pace(CPed *ped, Legs &l, float speed)
         l.pace = 1.0f;
         return;
     }
-    const float own = ground_speed(fast->GetAnimHierarchy());
+    const float own = mcsamp::game::ground_speed(fast);
     const float want = own > 1.0f ? std::min(std::max(speed / own, 1.0f), FastestSprint) : 1.0f;
     l.pace += (want - l.pace) * std::min(0.1f * CTimer::GetTimeStep(), 1.0f);
 }
@@ -448,8 +460,13 @@ void remote_style(CPed *ped)
 
 Doing remote_doing(const OnFoot &d, const CPed *ped)
 {
-    const uint32 his = his_animation(d);
+    const uint32 his = his_animation(d).key;
     return !his ? Doing::Unknown : steps(his, ped->m_motionAnimGroup) ? Doing::Steps : stance(his) ? Doing::Fights : Doing::Other;
+}
+
+float ground_speed(CAnimBlendAssociation *a)
+{
+    return root_speed(a->GetAnimHierarchy());
 }
 
 // Setiap frame selagi dia sendiri yang mengawal kakinya (bukan animasi server, lompat, bidik ...). true = kakinya melangkah
@@ -459,18 +476,20 @@ bool remote_legs(uint16_t id, CPed *ped, const OnFoot &d, float speed)
         return false;
     Legs &l = All[id];
     const uint32 now = CTimer::GetTimeInMilliseconds();
-    const uint32 his = his_animation(d);
+    const Told his = told(d);
     const float push = push_of(d, speed, his, ped->m_motionAnimGroup);
     const bool again = CTimer::m_FrameCounter - l.frame > 2;
     if (!l.frame)
         l.energy = CStats::GetFatAndMuscleModifier(STAT_MODIFIER_SPRINT_ENERGY);  // stat semua pemain ditahan sama (hold_stats)
     l.frame = CTimer::m_FrameCounter;
     l.crouch = 0.0f;
-    // baru mendarat, baru habis membidik: dia sudah berlari
-    l.blend = push <= 0.0f ? 0.0f : again && speed > Moves ? push : towards(l.blend, push);
+    // baru mendarat, baru habis membidik: dia sudah berlari. Kaki yang masih berdiri sedangkan dia sudah laju (bot, paket yang hilang)
+    // tak memulakan langkah dulu: dia akan tertinggal lebih semeter
+    const bool started = speed > Runs && (l.blend < 0.5f || again);
+    l.blend = push <= 0.0f ? 0.0f : (again && speed > Moves) || started ? push : towards(l.blend, push);
     const bool sprint = sprints(l, ped, d, push, speed, his, now);
     sprint_pace(ped, l, speed);
-    step(ped, l, sprint);
+    step(ped, l, sprint, started);
     const eMoveState state = ped->GetMoveState();
     const float most = CStats::GetFatAndMuscleModifier(STAT_MODIFIER_SPRINT_ENERGY);
     if (state == PEDMOVE_SPRINT)
@@ -479,6 +498,7 @@ bool remote_legs(uint16_t id, CPed *ped, const OnFoot &d, float speed)
         l.energy = std::min(l.energy + CTimer::GetTimeStep() * (state == PEDMOVE_RUN ? 0.15f : 0.5f), most);
     if (l.tired)
         l.energy = std::min(l.energy, 0.0f);
+    l.panting = his.ours ? his.partial == ANIM_STD_IDLE_TIRED : l.energy < 0.0f;
     ped->m_ik.SetFlag(PEDIK_SLOPE_PITCH);
     return push > 0.0f;
 }
