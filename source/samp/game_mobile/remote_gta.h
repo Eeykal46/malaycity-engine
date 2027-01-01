@@ -123,6 +123,7 @@ void remote_seated(uint16_t id);  // paket 200 / 211 dia sampai: 207 yang lama (
 constexpr float PlayerHeadingRate = 15.0f;  // darjah setiap frame (pedstats PLAYER); ped biasa lebih perlahan
 void remote_player_rules(CPed *ped, bool npc);
 void remote_body_reset(uint16_t id);
+void remote_hit_animation(uint16_t id, CPed *ped, const OnFoot &d);  // setiap frame di atas kaki
 bool remote_climb(CPed *ped, uint16_t keys, float dist, float dz);
 // remote_swim_gta.cpp: gaya renang, selam dan condong badan ikut skrin dia sendiri
 void remote_swim_reset(uint16_t id);

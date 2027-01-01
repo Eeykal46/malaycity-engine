@@ -351,7 +351,11 @@ static CPed *body_of(int id)
 bool CPed::DoGunFlash(int32, bool)
 {
     if (this == body_of(1 - line::Me))
+    {
         ++Shots[1 - line::Me];
+        if (getenv("LOOKS_GUN"))
+            printf("GUN phone %d ped %d at %.0f: shot %d with weapon %d\n", line::Me, 1 - line::Me, line::Now, Shots[1 - line::Me], (int)GetWeapon()->m_eWeaponType);
+    }
     return true;
 }
 
@@ -437,6 +441,17 @@ static void film()
                     printf(" +%d/%d", k, t->GetTaskType());
             printf(" weapon %d state %d\n", (int)p->GetWeapon()->m_eWeaponType, (int)p->GetPedState());
         }
+        if (getenv("LOOKS_GUN"))  // setiap kali task senjata berubah
+        {
+            static std::string Before[2];
+            char now[120] = "no gun task";
+            if (const CTaskSimpleUseGun *gun = in->GetTaskUseGun())
+                snprintf(now, sizeof(now), "last %d next %d anim %d%s%s finished %d", gun->m_nLastCommand, gun->m_nNextCommand, gun->m_pAnim ? gun->m_pAnim->GetAnimId() : -1,
+                         gun->m_pAnim && gun->m_pAnim->IsFlagSet(ABA_FLAG_ISPLAYING) ? " plays" : "", gun->m_pAnim && gun->m_pAnim->GetBlendDelta() < 0.0f ? " fades" : "", (int)gun->m_bIsFinished);
+            if (Before[i] != now)
+                printf("GUN phone %d ped %d at %.0f: %s\n", line::Me, i, line::Now, now);
+            Before[i] = now;
+        }
         b.life = p->m_nHealth;
         b.health = std::min((float)p->m_nHealth, 100.0f);  // sync bawa paling banyak 100
         b.armour = p->m_nArmour;
@@ -446,7 +461,11 @@ static void film()
         {
             const int ammo = p->GetWeapon()->m_eWeaponType >= WEAPONTYPE_PISTOL ? (int)p->GetWeapon()->m_nAmmoTotal : 0;
             if (ammo && ammo < LastAmmo && LastAmmo - ammo < 50)  // lebih: senjata lain
+            {
                 Shots[i] += LastAmmo - ammo;
+                if (getenv("LOOKS_GUN"))
+                    printf("GUN phone %d ped %d at %.0f: shot %d with weapon %d\n", line::Me, i, line::Now, Shots[i], (int)p->GetWeapon()->m_eWeaponType);
+            }
             LastAmmo = ammo;
         }
         b.shots = Shots[i];
@@ -830,7 +849,8 @@ struct Story
     float slack = 0.0f;                           // ms tambahan, lewat atau awal, sebelum keadaan ya / tidak dikira salah
     struct Limits  // m, darjah; didarab dengan kelonggaran talian (Run::allow)
     {
-        float foot = 0.5f, foot_most = 2.0f, car = 0.6f, car_most = 1.6f, angle = 2.0f, aim = 3.0f;
+        float foot = 0.5f, foot_most = 2.0f, car = 0.6f, car_most = 1.6f, angle = 2.0f, aim = 3.0f, doors = 600.0f;  // doors: ms
+        float stalled = 0.0f;  // ms keadaan salah tambahan bila talian tersekat setengah saat
     } limits;
 };
 struct Run
@@ -1077,6 +1097,7 @@ static Result compare(int real, int eye, float lag, const Look &look, double fro
 
 static float Stalled;  // ms: talian teruk tersekat selama ni, jadi setiap perubahan boleh lewat selama tu
 static const int Absent = -1000000;  // orang / kereta tu tiada di telefon ni
+static const int Either = -1000001;  // belum boleh dibanding di telefon ni
 // keadaan ya / tidak atau nombor (senjata, kerusi ...): berapa ms telefon `eye` tunjuk nilai yang tak pernah berlaku di
 // telefon `real` dalam tempoh slack yang lepas
 static float disagree(int real, int eye, float lag, float slack, const std::function<int(const View &)> &value, double from, double to, double *first = NULL)
@@ -1091,13 +1112,14 @@ static float disagree(int real, int eye, float lag, float slack, const std::func
         if (v.t < from || v.t > to)
             continue;
         const int seen = value(v);
-        if (seen == Absent || skipped(v.t))
+        if (seen == Absent || seen == Either || skipped(v.t))
             continue;
         int k = 0;
         view_at(real, v.t - lag + Told->slack, &k);
-        bool same = value(g.views[k]) == seen;  // app dijeda: yang terakhir sebelum jeda
+        const auto like = [&value, seen](const View &then) { return value(then) == seen || value(then) == Either; };
+        bool same = like(g.views[k]);  // app dijeda: yang terakhir sebelum jeda
         for (--k; k >= 0 && g.views[k].t >= v.t - lag - slack - Told->slack - Stalled - 40.0 && !same; --k)
-            same = value(g.views[k]) == seen;
+            same = like(g.views[k]);
         if (same)
             continue;
         wrong += (float)(v.t - f.views[i - 1].t);
@@ -1461,7 +1483,8 @@ static void tell(const Story &s, const Run &run)
     Told = &s;
     Stalled = net.stall >= 500 ? (float)net.stall : 0.0f;
     const int ms[2] = {run.ali, run.bob};
-    const float allowed = 110.0f * run.allow;  // ms keadaan salah
+    // ms keadaan salah; satu frame skrin 30 FPS = 33 ms
+    const float allowed = 110.0f * run.allow + 2.0f * (std::max(run.ali, run.bob) - 16) + (Stalled > 0.0f ? s.limits.stalled : 0.0f);
     Worst &worst = net.stall >= 500 ? Bad : Good;
     char what[80];
     RunName = std::string("Ali ") + s.name + ", " + net.name + ", " + std::to_string(1000 / run.ali) + " / " + std::to_string(1000 / run.bob) + " FPS";
@@ -1491,7 +1514,8 @@ static void tell(const Story &s, const Run &run)
         problem(r.level_ms > 2500.0f * run.allow, "%s: stands %.2f m too %s for %.0f ms until %.0f ms", what, std::fabs(r.level), r.level > 0.0f ? "high" : "low", r.level_ms, r.level_at);
         state("seat", 400.0f, [](const Body &b) { return b.vehicle * 16 + b.seat; });
         state("weapon", 400.0f, [](const Body &b) { return (int)b.weapon; });
-        state("aiming", 250.0f, [](const Body &b) { return (int)b.aims; });
+        // GTA menghabiskan animasi menembak dulu sebelum mengisi semula: sampai 0.7 s lewat di skrin 30 FPS, dan senjatanya turun selepas itu
+        state("aiming", 250.0f, [](const Body &b) { return b.reloads ? Either : (int)b.aims; });
         state("crouching", 250.0f, [](const Body &b) { return (int)b.ducks; });
         state("animation", 400.0f, [](const Body &b) { return (int)b.anim; });
         state("fighting", 400.0f, [](const Body &b) { return (int)b.fights; });
@@ -1546,7 +1570,7 @@ static void tell(const Story &s, const Run &run)
             state("siren", 400.0f, [](const Car &c) { return (int)c.siren; });
             state("damage", 1000.0f, [](const Car &c) { return (int)(c.damage & 0xFFFFFF); });
         }
-        door_report(i, net, 600.0f * run.allow);
+        door_report(i, net, Told->limits.doors * run.allow);
         const float apart = (CVector(a.car[i].x, a.car[i].y, a.car[i].z) - CVector(b.car[i].x, b.car[i].y, b.car[i].z)).Magnitude();
         const float turned = degrees_between(a.car[i].at, b.car[i].at);
         const bool stopped = still(a.car[i], view_at(Ali, a.t - 700.0).car[i]) && still(b.car[i], view_at(Bob, b.t - 700.0).car[i]);

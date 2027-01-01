@@ -56,7 +56,8 @@ constexpr uint32 MeleeIdle = 2000;   // S9d: task tumbuk tamat 2 s tanpa seranga
 constexpr uint32 MeleeWait = 500;    // serangan menunggu senjata / ped sedia paling lama 0.5 s
 constexpr uint32 DriverShotMs = 70;  // CVehicle::DoDriveByShootings: m_nTimer = masa + 70 ms
 constexpr uint32 ReloadLimit = 4000;  // isi semula paling lama (pistol berkembar 2 s): keadaan tak boleh tersekat
-constexpr uint8_t StateReloading = 3, StateMore = 2;  // SA-MP WEAPONSTATE dalam aim 203
+constexpr uint8_t StateReloading = 3, StateMore = 2, StateEmpty = 0;  // SA-MP WEAPONSTATE dalam aim 203
+constexpr uint32 OwedShotWait = 400;  // ms: animasi dari picu ke masa tembak yang paling lama (sniper, 30 FPS)
 
 // Titik bidik task senjata (CTaskSimpleUseGun::m_vecCoords) ialah medan peribadi (private_member.h); GTA tiada setter
 // selain Reset, dan Reset batalkan IK lengan setiap kali (lengan tersentak bila titik dikemas kini setiap frame).
@@ -142,6 +143,8 @@ struct Gun
     bool reloading = false;
     uint32_t reload_time = 0;
     unsigned reloads = 0;
+    uint32_t reload_by = 0;     // klipnya kosong di telefonnya, tembakan terakhir belum keluar di sini: isi semula selepas tu
+    bool empty_after = false;   // tembakan tu peluru dia yang terakhir
 };
 Gun Guns[Slots];
 
@@ -247,8 +250,10 @@ bool can_shoot(const Gun &g, CPed *ped)
 
 void shot_used(uint16_t id, Gun &g, CPed *ped)
 {
-    if (--g.clip <= 0)
+    if (--g.clip <= 0 && !g.empty_after)
         start_reload(id, g, ped);
+    g.reload_by = 0;
+    g.empty_after = false;
 }
 
 // animasi isi semula tanpa task senjata (berjalan / duduk tanpa bidik), macam CTaskSimplePlayerOnFoot
@@ -806,6 +811,14 @@ void remote_weapon_state(uint16_t id, uint8_t state)
     CPed *ped = remote_ped_of(id);
     if (!ped || (uint8_t)ped->GetWeapon()->m_eWeaponType != g.weapon)
         return;
+    // Senjata satu peluru (rifle, sniper): "klip kosong" sampai sebelum animasi di sini tiba ke masa tembak, dan tembakan tu tak pernah nampak
+    if (g.shot_owed && g.clip > 0 && !reloading(ped) && (state == StateReloading || state == StateEmpty))
+    {
+        g.clip = 1;
+        g.empty_after = state == StateEmpty;
+        g.reload_by = CTimer::GetTimeInMilliseconds() + OwedShotWait;
+        return;
+    }
     if (state == StateReloading)
         start_reload(id, g, ped);
     else if (state != StateMore)
@@ -921,6 +934,15 @@ void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now)
     if (wrong && !aim_blocked(ped) && (g.retry == 0 || CTimer::GetTimeInMilliseconds() - g.retry > 1000))
         apply_weapon(id, g, ped);
     g.ddriveby = false;  // atas kaki: animasi drive-by pemandu sudah tiada
+    if (g.reload_by && (!g.shot_owed || CTimer::GetTimeInMilliseconds() > g.reload_by))  // tembakan tu tak jadi keluar
+    {
+        if (g.empty_after)
+            g.clip = 0;
+        else
+            start_reload(id, g, ped);
+        g.reload_by = 0;
+        g.empty_after = false;
+    }
     reload_process(g, ped);
     melee_control(id, g, ped, CTimer::GetTimeInMilliseconds());  // S9d: tumbukan / senjata jarak dekat
     // S9f: baling (task baling GTA ikut KEY_FIRE, projektil pada masa lepas)

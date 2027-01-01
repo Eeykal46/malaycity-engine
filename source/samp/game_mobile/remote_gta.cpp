@@ -1355,6 +1355,7 @@ void remote_process()
             stop_going(ped);  // baru keluar (atau kenderaan dia tiada di sini): berdiri sampai 207 pertama dia
             continue;
         }
+        remote_hit_animation((uint16_t)i, ped, r.sync);
         move_remote((uint16_t)i, ped, now);
         weapon_remote_apply((uint16_t)i, ped, now);  // S5c: bidik selepas gerak (arah bidik menang)
         head_look_remote((uint16_t)i, ped, now);

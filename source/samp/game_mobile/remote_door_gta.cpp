@@ -2,7 +2,8 @@
 // Pintu kereta di tangan pemain lain. Di telefon dia sendiri GTA meninggalkan pintu itu terbuka bila dia tak jadi naik, turun sambil
 // berjalan pergi (PC dan gamepad), atau turun dari kereta yang terbakar. Di sini ped dia bukan pemain GTA: task yang dihentikan
 // menutup pintu, dan task yang dibiar habis menutupnya juga, jadi pintu yang sama terbuka di satu skrin dan tertutup di skrin lain.
-// Client kita memberitahunya (bait delta 207, body_animation_gta.cpp), SA-MP PC menyebut animasi pintu yang terakhir dimulakannya.
+// Client kita memberitahunya (bait delta 207, body_animation_gta.cpp). SA-MP PC tidak: animasi pintu yang terakhir dimulakannya ada dalam
+// paketnya semasa dia naik, dan bila dia turun syarat GTA sendiri dikira di sini (kayu ditolak, kereta terbakar).
 #include "../../doors/mc_doors.h"
 #include "../core/game.h"
 #include "private_member.h"
@@ -59,9 +60,11 @@ struct AtDoor
     uint32 status = 0;
     uint32 ended_ms = 0;   // task sudah habis
     bool sits = false;     // habis kerana dia sudah duduk, pintu masih terbuka masa itu
+    bool swings = false;   // RPC 106 yang berkata pintu itu terbuka sampai sebelum dia duduk di sini
     bool pc_opened = false, pc_named = false;
 };
 AtDoor Mine, Hands[Slots];
+bool PcClient[Slots];  // bait delta yang hanya PC tulis pernah sampai (client telefon lama: sentiasa 4)
 
 uint32_t now_ms()
 {
@@ -165,14 +168,13 @@ void leave_open(CAutomobile *a, int32 part)
         a->Damage.SetDoorStatus(part, status + 1);
 }
 
-// SA-MP PC: apa yang tangannya buat, dari nama animasi kenderaan tu
-enum class PcHand
+// CTaskSimpleCarCloseDoorFromOutside::StartAnim: pemain tak menutup pintu kereta yang terbakar, atau kalau dia menolak kayunya (PC dan
+// gamepad; skrin sentuh tidak)
+bool leaves_it_open(const CAutomobile *a, const mcsamp::OnFoot &d, bool pc)
 {
-    Nothing,
-    Opens,  // membuka, menarik orang, masuk, menutup dari dalam
-    GetsOut,
-    Closes  // dari luar
-};
+    constexpr uint16_t Aim = 128;
+    return a->m_pFire || a->Damage.GetEngineStatus() >= ENGINE_STATUS_ON_FIRE || (pc && (d.lr || d.ud || (d.keys & Aim)));
+}
 bool named(uint32_t key, const CVehicle *v, int from, int to)
 {
     for (int id = from; id <= to; ++id)
@@ -183,16 +185,6 @@ bool named(uint32_t key, const CVehicle *v, int from, int to)
                 return true;
     }
     return false;
-}
-PcHand pc_hand(uint32_t key, const CVehicle *v)
-{
-    if (!key)
-        return PcHand::Nothing;
-    if (named(key, v, ANIM_VEH_OPEN_OUTSIDE_FRONT_LHS, ANIM_VEH_CLOSE_INSIDE_REAR_RHS))
-        return PcHand::Opens;
-    if (named(key, v, ANIM_VEH_GETOUT_FRONT_LHS, ANIM_VEH_GETOUT_REAR_RHS))
-        return PcHand::GetsOut;
-    return named(key, v, ANIM_VEH_CLOSE_OUTSIDE_FRONT_LHS, ANIM_VEH_CLOSE_OUTSIDE_REAR_RHS) ? PcHand::Closes : PcHand::Nothing;
 }
 }  // namespace
 
@@ -236,9 +228,9 @@ void remote_door_watch(uint16_t id, CPed *ped, const OnFoot *d, uint32_t now)
     const HisAnimation his = his_animation(*d);
     if (!his.ours)
     {
-        const PcHand hand = pc_hand(his.key, a);
-        h.pc_named = h.pc_named || hand != PcHand::Nothing;
-        h.pc_opened = h.pc_opened || hand == PcHand::Opens;
+        PcClient[id] = PcClient[id] || his.extra == 2 || his.extra == 8 || his.extra == 100 || his.extra == 232;  // (uint8) kelajuan campuran
+        h.pc_named = h.pc_named || (his.key && named(his.key, a, ANIM_VEH_ALIGN_LHS, ANIM_VEH_ALIGNHI_RHS));
+        h.pc_opened = h.pc_opened || (his.key && named(his.key, a, ANIM_VEH_OPEN_OUTSIDE_FRONT_LHS, ANIM_VEH_CLOSE_INSIDE_REAR_RHS));
     }
     // Task kita habis lebih dahulu daripada beritanya (paket tertangguh): pintu itu dibuka semula
     if (h.ended_ms && his.left_open && !h.jumps && has_door(a, h.part))
@@ -254,7 +246,7 @@ bool remote_left_door_open(uint16_t id, const OnFoot &d)
         return false;
     const HisAnimation his = his_animation(d);
     CAutomobile *a = car_at(Hands[id].car);
-    return his.left_open || (!his.ours && Hands[id].leaving && a && pc_hand(his.key, a) == PcHand::GetsOut);
+    return his.left_open || (!his.ours && Hands[id].leaving && a && leaves_it_open(a, d, PcClient[id]));
 }
 
 void remote_cut_vehicle_task(uint16_t id, CPed *ped, bool default_task, const OnFoot *d)
@@ -262,6 +254,7 @@ void remote_cut_vehicle_task(uint16_t id, CPed *ped, bool default_task, const On
     AtDoor h = id < Slots ? Hands[id] : AtDoor();
     CAutomobile *a = h.ended_ms ? NULL : car_at(h.car);
     const bool open_now = has_door(a, h.part) && a->GetDooorAngleOpenRatio((uint32)h.part) > StandsOpen;
+    const uint32 status = has_door(a, h.part) ? a->Damage.GetDoorStatus(h.part) : (uint32)DT_DOOR_INTACT;
     const bool open = d ? remote_left_door_open(id, *d) : false;
     const bool ours = d && his_animation(*d).ours;
     ped->GetPedIntelligence()->FlushImmediately(default_task);
@@ -269,9 +262,12 @@ void remote_cut_vehicle_task(uint16_t id, CPed *ped, bool default_task, const On
         return;
     Hands[id].ended_ms = now_ms() ? now_ms() : 1;
     Hands[id].sits = !d && open_now;
+    Hands[id].swings = Hands[id].sits && (status == DT_DOOR_SWINGING_FREE || status == DT_DOOR_BASHED_AND_SWINGING_FREE);
     if (!d || !has_door(a, h.part))
         return;
-    if (open || (!h.leaving && !ours && (h.pc_opened || (!h.pc_named && h.touched))))
+    // Server memindahkannya di tengah jalan: task dia dihentikan, dan GTA menutup pintunya
+    const bool beside = (CVector(d->x, d->y, d->z) - a->GetPosition()).Magnitude2D() < 5.0f;
+    if (open || (!h.leaving && !ours && beside && (h.pc_opened || (!h.pc_named && h.touched))))
         leave_open(a, h.part);
     else if (!h.leaving)  // dia tak pernah menyentuhnya: GTA menutupnya bila task dihentikan
     {
@@ -322,16 +318,20 @@ void remote_drives_off(uint16_t id, CVehicle *v, uint16_t keys, uint16_t steerin
     CAutomobile *a = car_at(h.car);
     // Client kita menghantar status pintunya sendiri (RPC 106). PC tidak: pedal penuh semasa duduk = pintu tak ditutup
     const OnFoot *d = remote_sync(id);
-    if ((keys & (Gas | Brake)) && a == v && !h.leaving && has_door(a, h.part) && !(d && his_animation(*d).ours))
+    const bool ours = d && his_animation(*d).ours;
+    if (a == v && !h.leaving && has_door(a, h.part) && (h.swings || (!ours && (keys & (Gas | Brake)))))
         left_open_by_driver(a, h.part);
-    if (!(d && his_animation(*d).ours))
+    h.swings = false;
+    if (!ours)
         h.sits = false;
 }
 
 void remote_door_reset(uint16_t id)
 {
-    if (id < Slots)
-        Hands[id] = AtDoor();
+    if (id >= Slots)
+        return;
+    Hands[id] = AtDoor();
+    PcClient[id] = false;
 }
 }  // namespace game
 }  // namespace mcsamp

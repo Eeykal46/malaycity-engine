@@ -23,6 +23,7 @@
 #include "Code/Animation/AnimBlendAssociation.h"
 #include "Code/Animation/AnimManager.h"
 #include "Code/Animation/AnimManagerData.h"
+#include "Code/Animation/RpAnimBlend.h"
 #include "Code/Audio/PC/GameAudioEvents.h"
 #include "Code/Core/Timer.h"
 #include "Code/Core/World.h"
@@ -70,6 +71,15 @@ struct FightStep
 };
 FightStep FightSteps[Slots];
 
+constexpr int NotHeard = -2, NoHit = -1;
+int ToldHit[Slots];  // animasi terkena dalam paket terakhirnya
+
+bool hit_animation(int id)
+{
+    return (id >= ANIM_STD_HITBYGUN_FRONT && id <= ANIM_STD_HIT_RIGHT) || id == ANIM_STD_HIT_WALK || id == ANIM_STD_HIT_BEHIND ||
+           (id >= ANIM_STD_DAM_ARML_B && id <= ANIM_STD_DAM_STOMACH_R);
+}
+
 unsigned KnifeLogs = 0;
 
 // Tak pernah dibuang: destructor CPlayerPedData memadam m_Wanted + m_pClothes, yang dipinjam dari pemain sendiri
@@ -106,6 +116,31 @@ void remote_body_reset(uint16_t id)
         return;
     remote_swim_reset(id);
     FightSteps[id] = FightStep();
+    ToldHit[id] = NotHeard;
+}
+
+// Animasi terkena tembakan atau tumbukan. GTA memilihnya sendiri di telefon penembak dan di telefon mangsa: ikut tempat kena, kadang-kadang
+// rawak, dan dengan peraturan lain untuk pemain. Yang disebut dalam paketnya ialah yang main di skrinnya, jadi yang itu dipakai
+void remote_hit_animation(uint16_t id, CPed *ped, const OnFoot &d)
+{
+    if (id >= Slots)
+        return;
+    const int partial = his_animation(d).partial, before = ToldHit[id];
+    const int told = ToldHit[id] = hit_animation(partial) ? partial : NoHit;
+    if (told == NoHit || told == before || before == NotHeard || ped->m_nPedFlags.bInVehicle || ped->m_nPedFlags.bFallenDown ||
+        ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_FALL_AND_GET_UP))
+        return;
+    RpClump *clump = (RpClump *)ped->GetRwObject();
+    CAnimBlendAssociation *ours = NULL;
+    for (CAnimBlendAssociation *a = RpAnimBlendClumpGetFirstAssociation(clump, ABA_FLAG_ISPARTIAL); a && !ours; a = RpAnimBlendGetNextAssociation(a, ABA_FLAG_ISPARTIAL))
+        if (a->GetAnimGrp() == ANIM_STD_PED && hit_animation(a->GetAnimId()) && a->GetBlendDelta() >= 0.0f)
+            ours = a;
+    if (ours && ours->GetAnimId() == told)
+        return;
+    const float played = ours ? ours->GetCurrentTime() : 0.0f;
+    CAnimBlendAssociation *his = CAnimManager::BlendAnimation(clump, ANIM_STD_PED, (AnimationId)told, 16.0f);
+    if (played < his->GetTotalTime())
+        his->SetCurrentTime(played);
 }
 
 // CTaskSimplePlayerOnFoot::PlayerControlFighter: langkah dalam kuda-kuda berubah perlahan, macam kayu yang ditolak

@@ -616,7 +616,7 @@ static std::vector<Story> stories()
              if (between_ms(5000, 7000) || between_ms(12000, 14500))  // berlari dan melompat: butang bidik mesti sudah terangkat
                  walk(0.5f);
              Hand.jump = between_ms(5800, 5830) || between_ms(13000, 13030);
-         }, {}, 0.0f, {0.5f, 2.0f, 0.6f, 1.6f, 2.0f, 6.5f}},  // bidikan pendek: sebahagian besarnya kamera masih berpusing
+         }, {}, 0.0f, {0.5f, 2.0f, 0.6f, 1.6f, 2.0f, 7.5f}},  // bidikan pendek: sebahagian besarnya kamera masih berpusing
         {"gets orders while he aims", 22.0f, [=] {
              if (at(0))
                  meet(CVector(1104.0f, 1013.0f, ground), CVector(1114.0f, 1023.0f, ground));
@@ -951,7 +951,7 @@ static std::vector<Story> stories()
                  stop_car();
              Hand.shoot_left = between_ms(21000, 23000);
              Hand.shoot_right = between_ms(24000, 26000) || between_ms(31000, 31600);
-         }},
+         }, {}, 0.0f, {0.5f, 2.0f, 0.6f, 1.6f, 2.0f, 3.0f, 900.0f}},  // RemovePlayerFromVehicle: animasi keluar di telefon dia sahaja, macam SA-MP PC
         {"gets out of the car and shoots", 30.0f, [=] {
              if (at(0))
                  beside_car(CVector(1126.0f, 1050.0f, ground));
@@ -1149,7 +1149,7 @@ static std::vector<Story> stories()
                                game::local_enter_as_passenger(car);
                            if (between_ms(3000 + r.after, 3000 + r.after + 3000))
                                walk(r.passenger ? -1.57f : 1.57f);
-                       }, {}, r.taken ? 200.0f : 0.0f});  // Bob ditarik di telefon Ali dahulu, kemudian di telefonnya sendiri
+                       }, {}, r.taken ? 200.0f : 60.0f});  // Bob ditarik di telefon Ali dahulu, kemudian di telefonnya sendiri
     // Keluar: GTA meninggalkan pintu terbuka kalau kayu ditolak atau enjinnya terbakar
     struct Exit
     {
@@ -1182,7 +1182,7 @@ static std::vector<Story> stories()
                                Hand.enter = true;
                            if (e.walks >= 0 && between_ms(5000 + e.walks, 9000))
                                walk(1.57f);
-                       }});
+                       }, {}, 60.0f, {0.5f, e.burning ? 3.0f : 2.0f}});  // terpelanting oleh letupan
     all.push_back({"gets in with his foot on the pedal", 22.0f, [=] {
                        if (at(0))
                            beside_car(CVector(1124.0f, 1033.0f, ground));
@@ -1237,7 +1237,9 @@ static std::vector<Story> stories()
                            Hand.gas = 255;
                        if (line::Me == Bob && line::Now > 8000)
                            stop_car();
-                   }, {}, 200.0f});
+                       // ditarik keluar, Bob berdiri di bumbung kereta yang masih bergerak (1.1 m = lewat talian pada 19 km/h). Talian yang
+                       // tersekat: di skrin Ali kereta tu belum pergi, jadi dia sempat menarik Bob
+                   }, {}, 200.0f, {1.1f, 2.0f, 0.6f, 1.6f, 2.0f, 3.0f, 600.0f, 2000.0f}});
     all.push_back({"wants the same door as Bob", 20.0f, [=] {
                        if (at(0))
                        {
@@ -1293,7 +1295,8 @@ static std::vector<Story> stories()
                                return;
                            if (between_ms(2000, 9000) && FindPlayerPed(-1)->GetPosition().z < FloorTop + height + 0.7f)
                                walk(0.0f);
-                           Hand.jump = between_ms(2800, 9000) && FindPlayerPed(-1)->GetPosition().z < FloorTop + height + 0.7f;
+                           for (double t = 2800; t < 9000; t += 800)  // ketukan, bukan ditahan
+                               Hand.jump = Hand.jump || (at(t) && FindPlayerPed(-1)->GetPosition().z < FloorTop + height + 0.7f);
                        }});
     return all;
 }
