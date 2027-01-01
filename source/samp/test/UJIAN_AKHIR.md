@@ -54,7 +54,7 @@ server + gambar skrin. Untuk asingkan punca: benda yang sama pada server ujian k
 
 Nombor app seterusnya dan jawapan user: tambah baris di sini.
 
-## Pusingan 7: apa yang patut dicuba dalam build 1 Jan 2027 malam (Android + iPhone + PC)
+## Pusingan 7: apa yang patut dicuba dalam build 2 Jan 2027 (Android + iPhone + PC)
 
 Kebanyakannya perlu **dua telefon** (atau telefon + PC) di server yang sama. Yang di bawah (pusingan 6) ada juga dalam build ni.
 

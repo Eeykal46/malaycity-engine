@@ -4,11 +4,11 @@ Dibuat 1 Jan 2027 atas pesanan dia (17:44, 17:57, 18:01, 20:31): "apa saja buat 
 tak nampak", "pemain A buka pintu kereta pastu tak jadi buka pintu ... check yang lain sama".
 
 **Cara diuji.** `tools/gta_harness/two_phones`: dua client penuh atas kod GTA sebenar, disambung dengan server palsu. Ali membuat sesuatu, dan setiap frame skrin Bob
-dibanding dengan skrin Ali sendiri: tempat, arah, animasi, kaki, kepala, tangan, senjata, tembakan, tayar, pedal, pintu, bahagian kereta, api, asap. 116 babak atas
+dibanding dengan skrin Ali sendiri: tempat, arah, animasi, kaki, kepala, tangan, senjata, tembakan, tayar, pedal, pintu, bahagian kereta, api, asap. 118 babak atas
 9 talian: wifi 62 / 30 / 125 FPS, 40 pemain, 4G, 4G teruk, dan pemain SA-MP PC asal. Kod yang sama dibina untuk iPhone, Android 32-bit, Android 64-bit dan PC.
 
 Tanda: **S** = sama di skrin orang lain (babak `two_phones`); **U** = ada ujian lain yang disebut; **T** = ditulis, belum boleh dibuktikan dalam ujian ni; **P** = macam SA-MP PC asal:
-setiap telefon mengiranya sendiri. Apa yang dulu salah: `docs/SAMP_TERTINGGAL.md` J1-J113.
+setiap telefon mengiranya sendiri. Apa yang dulu salah: `docs/SAMP_TERTINGGAL.md` J1-J135.
 
 ## Atas kaki
 
@@ -20,7 +20,7 @@ setiap telefon mengiranya sendiri. Apa yang dulu salah: `docs/SAMP_TERTINGGAL.md
 | Lompat, lompat pagar, panjat tembok rendah dan tinggi, batal panjat | S |
 | Jatuh dari tinggi, mendarat, terbaring, bangun | S |
 | Kepala ikut kamera; juga dalam kereta, atas motosikal, semasa naik dan turun | S |
-| Tumbuk, tendang, tahan, pijak orang yang terbaring, tumbuk sambil lari, tikam dari belakang | S |
+| Tumbuk, tendang, tahan, pijak orang yang terbaring, tendang sambil lari, tikam dari belakang: pukulan yang sama pada masa yang sama | S |
 | Angkat tangan, telefon, tarian, botol, rokok, air, gari, mengusung, kencing | S |
 | Animasi server, dan bila server membatalkannya (`ClearAnimations`) | S |
 | Terkena tembakan, tumbukan, letupan; dilanggar kereta; mati dan spawn semula | S |
@@ -55,6 +55,7 @@ setiap telefon mengiranya sendiri. Apa yang dulu salah: `docs/SAMP_TERTINGGAL.md
 |---|---|
 | Berjalan ke pintu, buka, duduk, tutup; sebagai pemandu dan penumpang; kereta, lori, helikopter, kapal terbang, motosikal, basikal | S |
 | **Batal**: sebelum sampai, semasa membuka, selepas terbuka, semasa masuk, semasa menutup, sebagai penumpang; dibekukan, dipindahkan, atau dihentikan server di tengah jalan | S |
+| Dikeluarkan server (`RemovePlayerFromVehicle`), turun dan terus naik semula, naik dari pintu yang dihalang orang | S |
 | Tarik pemandu keluar, kemudian pergi begitu sahaja; rebut pintu yang sama; kereta dipandu pergi semasa pintunya dipegang | S |
 | Kereta terkunci, juga yang terkunci untuk sesetengah orang sahaja | S |
 | Turun, turun dan terus lari (pintu terbuka), lompat keluar semasa bergerak, lari dari kereta terbakar | S |
@@ -67,7 +68,7 @@ setiap telefon mengiranya sendiri. Apa yang dulu salah: `docs/SAMP_TERTINGGAL.md
 | Rampa Packer dan Andromada, garpu forklift, jentolak, dumper, cangkuk lori tunda, treler | S treler, U `vehicle_check` |
 | Keretapi, helikopter, kapal terbang (gear, muncung Hydra, asap), bot dan buihnya | S, U `vehicle_check` |
 | Senjata Hunter, Hydra, Seasparrow, Rustler, Rhino, semburan lori bomba dan SWAT | U `shot_check` |
-| Kereta kosong ditolak, kereta yang ditinggalkan | S |
+| Kereta kosong ditolak, kereta yang ditinggalkan, kereta yang ada penumpang tanpa pemandu | S |
 | Kotor dan calar | GTA tiada calar; kotoran dimatikan di semua platform (macam SA-MP PC), jadi kereta sentiasa sama bersih |
 
 ## Tak disync oleh SA-MP (asal pun begitu)
