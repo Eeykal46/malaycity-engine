@@ -26,6 +26,8 @@
 
 #include <malloc.h>
 #include <initializer_list>
+#include <utility>
+#include <vector>
 
 namespace game = mcsamp::game;
 
@@ -154,6 +156,33 @@ static void start_vehicles()  // selepas start_game
         new CPool<CVehicleModelInfo::CVehicleStructure, CVehicleModelInfo::CVehicleStructure>(64, "VehicleStruct");
 }
 
+static bool RoundBodies;  // ujian yang memandu laju atau terbalik: badan dengan bebola juga (di bawah)
+// badan kereta: kotak (dilanggar benda lain) + bebola (yang GTA guna untuk badan ni melanggar jalan, dinding dan kereta lain).
+// Tanpa bebola kereta yang terbalik jatuh tembus lantai
+static CColModel *body_model(const CVector &lo, const CVector &hi, const std::vector<std::pair<CVector, float>> &balls)
+{
+    CColModel *m = new CColModel();
+    m->SetBoundBoxMin(lo);
+    m->SetBoundBoxMax(hi);
+    m->SetBoundOffset(0.5f * (lo + hi));
+    m->SetBoundRadius(0.5f * (hi - lo).Magnitude());
+    m->AllocateData((int)balls.size(), 1, 0, 0, 0, false);
+    CCollisionData *d = m->GetCollisionData();
+    d->m_nNoOfSpheres = (int)balls.size();
+    d->m_nNoOfBoxes = 1;
+    d->m_pBoxArray[0].Set(lo, hi, 0, 0, 255);
+    for (size_t i = 0; i < balls.size(); ++i)
+        d->m_pSphereArray[i].Set(balls[i].second, balls[i].first, 0, 0, 255);
+    return m;
+}
+static CColModel *vehicle_body()
+{
+    std::vector<std::pair<CVector, float>> balls;
+    for (int i = 0; i < 12; ++i)
+        balls.push_back({CVector(i & 1 ? 0.5f : -0.5f, i < 8 ? -2.0f + 1.333f * (i / 2) : i < 10 ? -0.6f : 0.6f, i < 8 ? 0.0f : 0.3f), 0.5f});
+    return body_model(CVector(-1.0f, -2.5f, -0.5f), CVector(1.0f, 2.5f, 0.8f), balls);
+}
+
 static tHandlingData *handling(int model, VehicleType type, tVehicleType id, float mass, float turn_mass)
 {
     CVehicleModelInfo *mi = CModelInfo::AddVehicleModel(model);
@@ -163,7 +192,7 @@ static tHandlingData *handling(int model, VehicleType type, tVehicleType id, flo
     mi->m_wheelScale = mi->m_wheelScaleRear = 0.7f;
     mi->m_numDoors = 4;
     mi->m_pStructure = new CVehicleModelInfo::CVehicleStructure();  // semua kedudukan 0 = titik lalai GTA
-    mi->SetColModel(box_model(CVector(-1.0f, -2.5f, -0.5f), CVector(1.0f, 2.5f, 0.8f)), false);
+    mi->SetColModel(RoundBodies ? vehicle_body() : box_model(CVector(-1.0f, -2.5f, -0.5f), CVector(1.0f, 2.5f, 0.8f)), false);
     tHandlingData *h = mod_HandlingManager.GetPointer(id);
     memset((void *)h, 0, sizeof(*h));
     h->nVehicleID = id;
@@ -212,6 +241,78 @@ static tHandlingData *handling(int model, VehicleType type, tVehicleType id, flo
         f->vecSpeedRes = CVector(10.0f, 10.0f, 10.0f);
     }
     return h;
+}
+
+// Infernus dengan angka kendalian macam game (4 roda pacuan, ~230 km/j): memandu laju, brek dan selekoh yang sebenar
+static void fast_infernus()
+{
+    tHandlingData *h = handling(MODEL_INFERNUS, VEHICLE_TYPE_CAR, VT_INFERNUS, 1400.0f, 2725.0f);
+    h->fMass = 1400.0f;
+    h->fTurnMass = 2725.0f;
+    h->fDragCoeff = 1.5f;
+    h->CentreOfMass = CVector(0.0f, 0.0f, -0.25f);
+    h->fTractionMultiplier = 0.7f;
+    h->fTractionLoss = 0.8f;
+    h->fTractionBias = 0.5f;
+    h->Transmission.m_nDriveType = '4';
+    h->Transmission.m_nNumberOfGears = 5;
+    h->Transmission.m_fMaxVelocity = 240.0f;
+    h->Transmission.m_fEngineAcceleration = 12.0f;
+    h->Transmission.m_fEngineInertia = 10.0f;
+    h->fBrakeDeceleration = 11.0f;
+    h->fBrakeBias = 0.51f;
+    h->fSteeringLock = 30.0f;
+    h->fSuspensionForce = 1.2f;
+    h->fSuspensionDamping = 0.19f;
+    h->fSuspensionUpperLimit = 0.25f;
+    h->fSuspensionLowerLimit = -0.1f;
+    h->fCollisionDamageMultiplier = 0.5f;
+    mod_HandlingManager.ConvertDataToGameUnits(h);
+}
+
+// NRG-500 atau BMX dengan angka kendalian macam game (sama dengan sync_check.cpp) dan badan selebar motosikal: rebah, membelok, mengayuh
+static void game_bike(bool bmx)
+{
+    const int model = bmx ? MODEL_BMX : MODEL_NRG500;
+    const tVehicleType id = bmx ? VT_BMX : VT_NRG500;
+    tHandlingData *h = handling(model, bmx ? VEHICLE_TYPE_BMX : VEHICLE_TYPE_BIKE, id, bmx ? 100.0f : 400.0f, bmx ? 39.0f : 200.0f);
+    h->fMass = bmx ? 100.0f : 400.0f;
+    h->fTurnMass = bmx ? 39.0f : 200.0f;
+    h->fDragCoeff = bmx ? 7.0f : 4.0f;
+    h->CentreOfMass = CVector(0.0f, bmx ? 0.05f : 0.08f, -0.09f);
+    h->fTractionMultiplier = bmx ? 1.6f : 1.8f;
+    h->fTractionLoss = 0.9f;
+    h->fTractionBias = 0.48f;
+    h->Transmission.m_nDriveType = 'R';
+    h->Transmission.m_nNumberOfGears = 5;
+    h->Transmission.m_fMaxVelocity = bmx ? 120.0f : 190.0f;
+    h->Transmission.m_fEngineAcceleration = bmx ? 7.2f : 24.0f;
+    h->Transmission.m_fEngineInertia = 5.0f;
+    h->fBrakeDeceleration = bmx ? 19.0f : 15.0f;
+    h->fBrakeBias = 0.5f;
+    h->fSteeringLock = 35.0f;
+    h->fSuspensionForce = bmx ? 0.80f : 0.85f;
+    h->fSuspensionDamping = 0.15f;
+    h->fSuspensionUpperLimit = bmx ? 0.20f : 0.15f;
+    h->fSuspensionLowerLimit = bmx ? -0.10f : -0.16f;
+    h->fSuspensionBias = 0.5f;
+    h->fSuspensionAntiDive = 0.0f;
+    h->fCollisionDamageMultiplier = 0.5f;
+    mod_HandlingManager.ConvertDataToGameUnits(h);
+    CModelInfo::GetModelInfo(model)->SetColModel(
+        body_model(CVector(-0.25f, -1.0f, -0.35f), CVector(0.25f, 1.0f, 0.5f),
+                   {{CVector(0.0f, 0.7f, -0.05f), 0.25f}, {CVector(0.0f, 0.0f, -0.05f), 0.25f}, {CVector(0.0f, -0.7f, -0.05f), 0.25f}, {CVector(0.0f, 0.0f, 0.25f), 0.25f}}),
+        false);
+    tBikeHandlingData *b = mod_HandlingManager.GetBikePointer(id);
+    memset((void *)b, 0, sizeof(*b));
+    b->nVehicleID = id;
+    b->fLeanFwdCOMMult = bmx ? 0.35f : 0.25f, b->fLeanFwdForceMult = bmx ? 0.50f : 0.10f;
+    b->fLeanBakCOMMult = 0.30f, b->fLeanBakForceMult = bmx ? 0.09f : 0.10f;
+    b->fMaxBankAngle = bmx ? 48.0f : 55.0f, b->fFullAnimAngle = bmx ? 43.0f : 38.0f;
+    b->fDesLeanReturnFrac = bmx ? 0.92f : 0.95f, b->fSpeedSteerFrac = 0.60f, b->fSlippySpeedSteerMult = bmx ? 1.0f : 0.5f;
+    b->fNoRiderCOMz = 0.1f, b->fWheelieBalancePoint = bmx ? 45.0f : 30.0f, b->fStoppieBalancePoint = -35.0f;
+    b->fWheelieSteerMult = bmx ? -0.007f : -0.012f, b->fRearBalanceMult = bmx ? 1.0f : 0.7f, b->fFrontBalanceMult = bmx ? 0.5f : 0.6f;
+    mod_HandlingManager.ConvertBikeDataToGameUnits(b);
 }
 
 // kerusi dan pintu untuk ujian orang masuk / keluar (data/animgrp.dat + titik model tiada): pintu 0.8 m dari kerusi

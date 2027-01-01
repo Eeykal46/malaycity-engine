@@ -13,6 +13,7 @@
 #include "mc_samp.h"
 
 #include "Code/Core/Entity.h"
+#include "Code/Core/General.h"
 #include "Code/Core/Pools.h"
 #include "Code/Peds/PlayerPed.h"
 #include "Code/Vehicles/Automobile.h"
@@ -163,6 +164,24 @@ void vehicle_unoccupied_apply(uint16_t id, const Unoccupied &d)
     v->UpdateRwMatrix();
     const CVector speed(d.vx, d.vy, d.vz);
     follow(v, CVector(d.x, d.y, d.z), speed, speed, CVector(d.tx, d.ty, d.tz), 0.06f);
+}
+
+bool vehicle_settle(uint16_t id, float x, float y, float z, float heading)
+{
+    CVehicle *v = vehicle_of(id);
+    if (!v || v->m_nFlags.bIsStaticWaitingForCollision)
+        return true;
+    const CVector off = CVector(x, y, z) - v->GetPosition();
+    const float dist = off.Magnitude2D();
+    if (dist > 3.0f || std::fabs(off.z) > 1.0f || v->m_vecMoveSpeed.Magnitude() * 50.0f > 3.0f)
+        return true;  // sesuatu menolaknya di sini
+    const float turn = CGeneral::LimitRadianAngle(heading - v->GetHeading());
+    const bool there = dist < 0.04f && std::fabs(turn) < 0.02f;
+    const float pull = there ? 0.0f : 0.15f;  // ketinggian ikut spring roda
+    v->SetIsStatic(false);
+    v->SetMoveSpeed(off.x * pull, off.y * pull, v->m_vecMoveSpeed.z);
+    v->SetTurnSpeed(0.0f, 0.0f, turn * pull);
+    return there;
 }
 
 float remote_distance(uint16_t player, float x, float y, float z)

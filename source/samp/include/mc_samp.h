@@ -57,6 +57,11 @@ void mc_samp_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 void mc_samp_trace_rpc(int id);
 void mc_samp_crash_report(int fd);
 
+// App akan berhenti menjalankan frame (butang rumah, panggilan telefon, tukar app): dipanggil platform sekali, dalam thread
+// game, selepas frame terakhir. Satu sync terakhir "berhenti" dihantar ke server: tanpanya, di skrin orang lain dia terus
+// berlari dan keretanya terus meluncur sampai dia kembali.
+void mc_samp_app_left(void);
+
 // UI mcui (HTML, source/ui/mcui) -> SA-MP: window.mcNative.send(ev, json). Platform panggil dari thread UI; diproses
 // dalam thread game (frame seterusnya). args = tatasusunan JSON ("[]", "[1,\"a\"]").
 void mc_ui_receive(const char *ev, const char *args);

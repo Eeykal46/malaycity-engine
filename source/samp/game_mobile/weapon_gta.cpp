@@ -48,6 +48,7 @@
 namespace
 {
 constexpr int Slots = 1004;  // MAX_PLAYERS 0.3.7
+constexpr uint32 MeleeLimit = 8000;  // kuda-kuda tak boleh tersekat
 constexpr uint32 MeleeIdle = 2000;   // S9d: task tumbuk tamat 2 s tanpa serangan (pemain GTA: CTaskSimpleFight 2000)
 constexpr uint32 MeleeWait = 500;    // serangan menunggu senjata / ped sedia paling lama 0.5 s
 constexpr uint32 DriverShotMs = 70;  // CVehicle::DoDriveByShootings: m_nTimer = masa + 70 ms
@@ -82,6 +83,7 @@ struct Gun
     bool strafe = false;   // gerak semasa bidik (weapon_remote_strafe dari move_remote)
     float move_x = 0.0f, move_y = 0.0f;
     uint32_t last_shot = 0;
+    bool was_firing = false, shot_owed = false;  // KEY_FIRE baru ditekan, animasi belum sampai ke masa tembak
     unsigned shots = 0, tasks = 0;
     bool driveby = false;      // S8d: sync 211 bit 6 (penumpang)
     uint32_t driveby_try = 0;  // masa GTA cubaan task drive-by terakhir (cuba semula 1 s, macam client lama)
@@ -89,6 +91,7 @@ struct Gun
     unsigned melee_pending = 0;  // S9d: serangan jarak dekat dari teras belum dibuat
     bool melee_style = false, melee_aim = false;    // serangan tu: gaya khas, sambil bidik (pisau dari belakang)
     bool melee_cutting = false, melee_block = false;  // ditahan: gergaji memotong, tangkis
+    bool was_ducking = false, melee_duck = false;   // dia tunduk semasa bertumbuk
     uint32_t melee_asked = 0, melee_last = 0;
     unsigned melee_tasks = 0, melee_attacks = 0;
     bool dleft = false, dright = false, dfire = false;  // S9d: drive-by pemandu dari sync 200
@@ -130,6 +133,12 @@ void end_gun(CPed *ped)
     CTaskSimpleUseGun *gun = ped->GetPedIntelligence()->GetTaskUseGun();
     if (gun)
         gun->MakeAbortable(ped, CTask::ABORT_PRIORITY_URGENT, NULL);
+}
+
+void end_fight(CPed *ped)
+{
+    if (CTaskSimpleFight *fight = ped->GetPedIntelligence()->GetTaskFighting())
+        fight->MakeAbortable(ped, CTask::ABORT_PRIORITY_URGENT, NULL);
 }
 
 // Klip + isi semula. Ped pemain lain tiada peluru (lihat atas), jadi klip dikira di sini macam ped pemain lain di client
@@ -259,15 +268,12 @@ bool throw_weapon(CPed *ped)
     return wi && wi->IsWeaponFlagSet(WEAPONINFO_THROW);
 }
 
-// senjata yang boleh dibidik ped (pistol .. minigun): CANAIM, bukan baling, bukan jarak dekat
+// senjata yang boleh dibidik ped (pistol .. minigun). Bendera CANAIM weapon.dat tak dipakai: ia bermaksud "boleh kunci sasaran",
+// dan senapang patah, sniper, pelancar roket, penyembur api dan minigun tiada bendera tu walaupun pemain membidiknya
 bool aim_weapon(CPed *ped)
 {
     const eWeaponType type = ped->GetWeapon()->m_eWeaponType;
-    if (type < WEAPONTYPE_PISTOL || type > WEAPONTYPE_MINIGUN)
-        return false;
-    CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(type, ped->GetWeaponSkill());
-    return wi && wi->IsWeaponFlagSet(WEAPONINFO_CANAIM) && !wi->IsWeaponFlagSet(WEAPONINFO_THROW) &&
-           wi->GetWeaponFireType() != FIRETYPE_MELEE;
+    return type >= WEAPONTYPE_PISTOL && type <= WEAPONTYPE_MINIGUN && CWeaponInfo::GetWeaponInfo(type, ped->GetWeaponSkill());
 }
 
 // ped tengah buat benda lain yang tak boleh bidik (animasi server S5, special action S5b, kenderaan S6) atau tumbuk: pemain
@@ -302,12 +308,13 @@ bool spray_ready(uint16_t id, const Gun &g, CPed *ped, CVector &point)
     bool has = false;
     if (!held_ready(g, ped) || !area_weapon(ped) || !mcsamp::game::projectile_spraying(id, has, point))
         return false;
-    if (!has)
-    {
-        const CVector &f = ped->GetMatrix().GetForward();
-        const CVector &p = ped->GetPosition();
+    // api keluar ke arah muka ped (CWeapon::FireAreaEffect). Kamera yang memandang ke sisi / belakang (telefon: sembur tanpa
+    // membidik) bukan arah semburan
+    const CVector &f = ped->GetMatrix().GetForward();
+    const CVector &p = ped->GetPosition();
+    const CVector to = point - p;
+    if (!has || to.x * f.x + to.y * f.y < 0.9f * to.Magnitude2D())
         point = CVector(p.x + f.x * 6.0f, p.y + f.y * 6.0f, p.z + 0.3f);
-    }
     return true;
 }
 
@@ -407,6 +414,8 @@ void shots(uint16_t id, Gun &g, CPed *ped, CTaskSimpleUseGun *gun, const CVector
         left = wi->IsWeaponFlagSet(WEAPONINFO_TWIN_PISTOL) && !ped->m_nPedFlags.bLeftArmBlocked && t > fire2 &&
                prev <= fire2;
     }
+    if (right || left)
+        g.shot_owed = false;
     if (rocket)
     {
         if (right)
@@ -467,6 +476,13 @@ void melee_control(uint16_t id, Gun &g, CPed *ped, uint32 t)
                        !aim_blocked(ped);
     if (g.melee_pending && t - g.melee_asked > MeleeWait)
         g.melee_pending = 0;  // senjata / ped tak sedia setengah saat: serangan ni dilangkau
+    // ENTER tanpa bidik = gaya khas hanya semasa dia bertumbuk; di luar tu butang naik kereta (dia menekannya sambil bertelefon)
+    if (g.melee_style && !g.melee_aim && !fight)
+        g.melee_pending = 0;
+    // Dia tunduk semasa bertumbuk: GTA di telefonnya menamatkan kuda-kuda selepas tumbukan tu (MCOMMAND_END_DUCK), tak tunggu 2 s
+    const bool ducks = ped->m_nPedFlags.bIsDucking;
+    g.melee_duck = (fight || g.melee_pending) && (g.melee_duck || (ducks && !g.was_ducking));
+    g.was_ducking = ducks;
     const bool held = g.melee_block || (g.melee_cutting && fight);
     if ((g.melee_pending || held) && ready)
     {
@@ -511,10 +527,12 @@ void melee_control(uint16_t id, Gun &g, CPed *ped, uint32 t)
     int8 command = MCOMMAND_IDLE;
     if (!ready)
         command = MCOMMAND_END_QUICK;
+    else if (g.melee_duck)
+        command = MCOMMAND_END_DUCK;
     else if (mcsamp::game::remote_sync_speed(id) > 0.5f && t - g.melee_last > 600)
         command = MCOMMAND_END_QUICK;  // jalan / lari: kuda-kuda tumbuk dilepas supaya ped boleh bergerak
-    else if (t - g.melee_last > MeleeIdle)
-        command = MCOMMAND_END_SLOW;
+    else if (t - g.melee_last > MeleeLimit)
+        command = MCOMMAND_END_SLOW;  // biasanya GTA sendiri menamatkan kuda-kuda: 2 s selepas animasi serangan akhir habis
     fight->ControlFight(NULL, command);
 }
 
@@ -746,6 +764,7 @@ void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now)
     if (!aim && !spraying)
     {
         g.strafe = false;
+        g.was_firing = g.shot_owed = false;
         // berhenti bidik macam pemain GTA (PlayerPassiveControlGun): task tamat lembut (animasi isi semula dihabiskan),
         // animasi diam
         if (gun && !gun->GetIsFinished())
@@ -778,10 +797,18 @@ void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now)
         gun->ControlGun(ped, NULL, GCOMMAND_RELOAD);
     CVector2D move(g.strafe ? g.move_x : 0.0f, g.strafe ? g.move_y : 0.0f);
     gun->ControlGunMove(&move);
-    if (g.firing)
+    // Ketukan singkat (roket, sniper) habis sebelum animasi sampai ke masa tembak, dan GTA tetap menembak pada masa tu: setiap
+    // tekan memberi sekurang-kurangnya satu tembakan
+    if (g.firing && !g.was_firing)
+        g.shot_owed = true;
+    g.was_firing = g.firing;
+    if (aim && (g.firing || g.shot_owed))
         shots(id, g, ped, gun, point);
-    if (spraying && gun->GetIsFiring())
-        mcsamp::game::projectile_area(id, ped, point);  // S9f: api / sembur GTA setiap frame
+    // S9f: api / sembur GTA setiap frame, bila senjata sudah diangkat (macam di skrin dia sendiri)
+    CAnimBlendAssociation *anim = gun->GetAnim();
+    CWeaponInfo *wi = gun->GetWeaponInfo();
+    if (spraying && gun->GetIsFiring() && anim && wi && anim->GetCurrentTime() >= wi->GetAnimLoopStart(ped->m_nPedFlags.bIsDucking))
+        mcsamp::game::projectile_area(id, ped, point);
 }
 
 uint8_t weapon_remote_synced(uint16_t id)
@@ -794,7 +821,10 @@ void weapon_remote_cleanup(uint16_t id, CPed *ped)
     if (id >= Slots)
         return;
     if (ped)
+    {
         end_gun(ped);
+        end_fight(ped);  // tiada siapa mengawalnya semasa dia naik kenderaan: dia duduk dengan kuda-kuda tumbuk sampai turun
+    }
     Guns[id] = Gun();
     projectile_cleanup(id, ped);  // S9f
 }
@@ -889,7 +919,14 @@ void remote_melee(uint16_t id, uint8_t weapon, bool style, bool aim)
     g.melee_pending++;
     g.melee_style = style;
     g.melee_aim = aim;
+    g.melee_duck = false;
     g.melee_asked = CTimer::GetTimeInMilliseconds();
+}
+
+// Dia dipindahkan (server, atau jauh ketinggalan): di telefonnya semua task berhenti, kuda-kuda tumbuknya di sini juga
+void weapon_remote_moved(CPed *ped)
+{
+    end_fight(ped);
 }
 
 void remote_melee_hold(uint16_t id, bool cutting, bool block)

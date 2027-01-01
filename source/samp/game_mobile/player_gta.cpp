@@ -569,6 +569,38 @@ void camera_behind()
 
 // ---- S5c senjata pemain sendiri (RPC 22 / 67 / 145) + aim untuk paket 203 / 204
 
+// Server menukar senjata di tangan terus (beri, ambil semua, minuman, gari). Bila pemain sendiri menukarnya, GTA juga menamatkan
+// bidikan senjata lama (CPlayerPed::MakeChangesForNewWeapon); di skrin sentuh bidik bebas melekat sampai diketuk lagi. Tanpa ni dia
+// terus "membidik" dengan tangan kosong, dan server serta pemain lain nampak butang bidik ditekan sepanjang masa.
+namespace
+{
+int32 WeaponInHand = -1;  // hujung frame GTA yang lepas
+}
+
+void own_weapon_remember()
+{
+    const CPlayerPed *p = ped();
+    WeaponInHand = p ? (int32)p->m_WeaponSlots[p->m_nCurrentWeapon].m_eWeaponType : -1;
+}
+
+void own_aim_end(CPlayerPed *p)
+{
+    p->ClearWeaponTarget();  // sasaran, teropong dan silang
+    p->GetPlayerData()->m_bFreeAiming = false;
+}
+
+void own_weapon_check()
+{
+    CPlayerPed *p = ped();
+    if (!p || !p->GetPlayerData() || p->m_nPedFlags.bInVehicle || WeaponInHand < 0 ||
+        WeaponInHand == (int32)p->GetWeapon()->m_eWeaponType || !TheCamera.IsTargetingActive(p))
+        return;
+    own_aim_end(p);
+    if (log_ok())
+        mc_samp_log("the server changed the weapon in hand (%d -> %d) while aiming: aiming ended", (int)WeaponInHand,
+                    (int)p->GetWeapon()->m_eWeaponType);
+}
+
 void give_weapon(int32_t type, int32_t ammo)
 {
     CPlayerPed *p = ped();

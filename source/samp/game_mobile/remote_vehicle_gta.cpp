@@ -62,6 +62,7 @@ constexpr uint16_t NoVehicle = 0xFFFF;
 // kekunci SA-MP dalam kenderaan (a_samp): KEY_CROUCH hon, KEY_SPRINT pecut, KEY_JUMP brek / undur, KEY_HANDBRAKE
 constexpr uint16_t KeyHorn = 2, KeyAccelerate = 8, KeyBrake = 32, KeyHandbrake = 128;
 constexpr uint32 StaleMs = 1000;  // tiada sync selama ni = pemain tu AFK / lambat: pedal dilepas
+constexpr uint32 PullMs = 100;    // laju tambahan pembetulan tamat kalau paket seterusnya tak sampai dalam masa ni
 constexpr uint32 GroundCheckMs = 200;
 constexpr float FarOff = 30.0f;  // m: kenderaan yang dipegang setiap frame (udara, air, kawasan belum dimuat)
 constexpr float RotorFlies = 0.15f, RotorFull = 0.22f;  // CHeli::ProcessFlyingCarStuff
@@ -76,6 +77,7 @@ struct RemoteDrive
     uint32 seq = 0, applied = 0;  // paket ke berapa / paket terakhir yang pembetulannya sudah dibuat
     float steer = 0.0f;           // stereng licin (CAutomobile::ProcessControlInputs fSteer)
     unsigned snaps = 0;
+    CVector pull = CVector(0.0f, 0.0f, 0.0f);  // laju tambahan pembetulan paket terakhir (correct_position), ditarik balik lepas PullMs
     float fan = 0.0f;    // kelajuan kipas kapal terbang / enjin bot (engine_gta.cpp)
     bool ground = true;  // tanah di bawah kenderaan sudah dimuat (disemak setiap GroundCheckMs)
     uint32 ground_ms = 0;
@@ -211,8 +213,14 @@ void apply_inputs(CVehicle *v, RemoteDrive &r, bool stale)
         v->SetGasPedal(forwardness);
         v->SetBrakePedal(0.0f);
     }
-    if (stale && std::fabs(speed) < 0.05f)
-        v->SetIsHandbrakeOn(true);  // pemain tu senyap + kenderaan hampir berhenti: kekal di tempat
+    if (stale)
+    {
+        // Dia senyap (app ditinggalkan, talian putus): kereta di telefon dia pun berhenti. Tanpa brek ia meluncur puluhan meter di
+        // sini, kemudian melompat balik bila dia kembali
+        v->SetGasPedal(0.0f);
+        v->SetBrakePedal(1.0f);
+        v->SetIsHandbrakeOn(std::fabs(speed) < 0.05f);
+    }
     if (CRideAnimData *ride = v->GetRideAnimData())
     {
         // motosikal, basikal, quad: badan penunggang ke depan / belakang (CBike::ProcessControlInputs)
@@ -244,6 +252,7 @@ void correct_position(uint16_t id, CVehicle *v, RemoteDrive &r)
     const CVector target(d.x, d.y, d.z), speed(d.vx, d.vy, d.vz);
     v->SetIsStatic(false);
     v->SetMoveSpeed(speed);
+    r.pull = CVector(0.0f, 0.0f, 0.0f);
     const CVector &pos = v->GetPosition();
     const float ex = std::fabs(target.x - pos.x), ey = std::fabs(target.y - pos.y), ez = std::fabs(target.z - pos.z);
     if (ex <= 0.05f && ey <= 0.05f && ez <= 0.05f)
@@ -254,15 +263,28 @@ void correct_position(uint16_t id, CVehicle *v, RemoteDrive &r)
         put_there(id, v, r, target);
         return;
     }
-    CVector s = v->m_vecMoveSpeed;
-    if (ex > 0.05f)
-        s.x += (target.x - pos.x) * 0.06f;
-    if (ey > 0.05f)
-        s.y += (target.y - pos.y) * 0.06f;
-    if (ez > 0.05f)
-        s.z += (target.z - pos.z) * 0.06f;
+    r.pull = CVector(ex > 0.05f ? (target.x - pos.x) * 0.06f : 0.0f, ey > 0.05f ? (target.y - pos.y) * 0.06f : 0.0f,
+                     ez > 0.05f ? (target.z - pos.z) * 0.06f : 0.0f);
+    const CVector s = speed + r.pull;
     if (std::fabs(s.x) > 0.01f || std::fabs(s.y) > 0.01f || std::fabs(s.z) > 0.01f)
         v->SetMoveSpeed(s);
+    else
+        r.pull = CVector(0.0f, 0.0f, 0.0f);
+}
+
+// Pembetulan tu hanya untuk masa antara dua paket. Paket yang lewat menarik kereta ke belakang; kalau talian terus tersekat, ia tak
+// boleh kekal 10 m/s lebih perlahan dari pemandu sebenar (diukur: 8 m ketinggalan selepas 0.9 s tanpa paket). Hanya bahagian yang
+// masih ada dibuang: kereta yang ditolak ke dinding sudah hilang laju tu, dia tak boleh melantun
+void end_pull(CVehicle *v, RemoteDrive &r, uint32 now)
+{
+    const float size = r.pull.Magnitude();
+    if (now - r.sync_ms <= PullMs || size < 0.0001f)
+        return;
+    const CVector way = r.pull * (1.0f / size);
+    const float left = std::fmin(DotProduct(v->m_vecMoveSpeed - CVector(r.d.vx, r.d.vy, r.d.vz), way), size);
+    if (left > 0.0f)
+        v->SetMoveSpeed(v->m_vecMoveSpeed - way * left);
+    r.pull = CVector(0.0f, 0.0f, 0.0f);
 }
 
 // client R5 UpdateVehicleRotation: laju pusing dihad 0.02, putaran 25% ke kuaternion sync setiap frame
@@ -291,14 +313,19 @@ mcsamp::Vec vec_of(const CVector &v)
     return {v.x, v.y, v.z};
 }
 
+mcsamp::Axes axes_of(const CMatrix &m)
+{
+    mcsamp::Axes a;
+    a.right = vec_of(m.GetRight());
+    a.forward = vec_of(m.GetForward());
+    a.up = vec_of(m.GetUp());
+    return a;
+}
+
 void follow_from(RemoteDrive &r, const CMatrix &m)  // pusingan sebelum ni dilupakan
 {
-    mcsamp::Axes at;
-    at.right = vec_of(m.GetRight());
-    at.forward = vec_of(m.GetForward());
-    at.up = vec_of(m.GetUp());
     r.spin.reset();
-    r.spin.packet(at, r.sync_ms);
+    r.spin.packet(axes_of(m), r.sync_ms);
 }
 
 // Pesawat, heli, bot, dan kenderaan darat di kawasan yang petanya belum dimuat (tiada tayar atas tanah yang memusingnya):
@@ -309,11 +336,7 @@ void follow_spin(CVehicle *v, const RemoteDrive &r, uint32 now, bool stale)
     const mcsamp::Vec rate = stale ? mcsamp::Vec() : r.spin.rate(now);
     v->SetTurnSpeed(rate.x * 20.0f, rate.y * 20.0f, rate.z * 20.0f);  // radian setiap 20 ms
     CMatrix &m = v->GetMatrix();
-    mcsamp::Axes at;
-    at.right = vec_of(m.GetRight());
-    at.forward = vec_of(m.GetForward());
-    at.up = vec_of(m.GetUp());
-    const mcsamp::Axes want = r.spin.target(now);
+    const mcsamp::Axes at = axes_of(m), want = r.spin.target(now);
     mcsamp::Vec turn;
     const mcsamp::Axes next = mcsamp::turn_between(at, want, turn)
                                   ? mcsamp::turned(at, turn * (1.0f - std::pow(0.75f, CTimer::GetTimeStep())))
@@ -365,7 +388,7 @@ void hold_course(uint16_t id, CVehicle *v, RemoteDrive &r, uint32 now, bool stal
 // pembetulan matriks / pedal. Ped pemain lain bukan CPlayerPed (status STATUS_PLAYER = keretapi baca pad KITA), jadi
 // keretapi kekal status AI GTA (STATUS_TRAIN_NOT_MOVING) yang brek ke kelajuan jelajah 0: laju landasan sync ditulis
 // semula setiap frame sampai pemain tu senyap (R5: pad tiruan pemain lain pandu keretapi antara paket).
-void train_follow(uint16_t id, CTrain *t, RemoteDrive &r, bool fresh, bool stale)
+void train_follow(uint16_t id, CTrain *t, RemoteDrive &r, uint32 now, bool fresh, bool stale)
 {
     const InCar &d = r.d;
     if (fresh)
@@ -382,7 +405,16 @@ void train_follow(uint16_t id, CTrain *t, RemoteDrive &r, bool fresh, bool stale
         t->SetMoveSpeed(d.vx, d.vy, d.vz);
     }
     if (!stale && d.lean >= -100.0f && d.lean <= 100.0f)
+    {
         t->LinearSpeed = clamp_abs(d.lean, 1.0f);  // had sama dengan pintu mc_samp_train_speed (PC: status pemain)
+        // Laju sahaja tak cukup: beza kecil setiap paket terkumpul sampai 10 m sebelum ia diletak semula, jadi keretapi berhenti di
+        // tempat lain dalam stesen. Beza sepanjang landasan ditarik 10% setiap frame 50 fps, macam kereta
+        const float frames = std::fmin((float)(now - r.sync_ms) / 20.0f, 25.0f);
+        const CVector ahead = t->GetMatrix().GetForward() * (t->m_nTrainFlags.bDirection ? 1.0f : -1.0f);
+        const float off = DotProduct(CVector(d.x, d.y, d.z) - t->GetPosition(), ahead) + t->LinearSpeed * frames;
+        if (std::fabs(off) < 15.0f)
+            t->PositionOnTrack += off * (1.0f - std::pow(0.9f, CTimer::GetTimeStep()));
+    }
 }
 }  // namespace
 
@@ -457,7 +489,7 @@ bool remote_put_in_vehicle(uint16_t id, uint16_t vehicle, uint8_t seat)
     return ped->m_nPedFlags.bInVehicle && ped->m_pMyVehicle == v;
 }
 
-void remote_remove_from_vehicle(uint16_t id)
+void remote_remove_from_vehicle(uint16_t id, const OnFoot *at)
 {
     CPed *ped = remote_ped_of(id);
     if (!ped || !ped->m_nPedFlags.bInVehicle || !ped->m_pMyVehicle)
@@ -467,8 +499,12 @@ void remote_remove_from_vehicle(uint16_t id)
     CVehicle *v = ped->m_pMyVehicle;
     const CVector pos = v->GetPosition();
     const CVector right = v->GetMatrix().GetRight();
+    CVector out(pos.x - right.x * 2.0f, pos.y - right.y * 2.0f, pos.z + 0.5f);
+    // Dia keluar di pintunya sendiri. Diletak di sebelah kiri dahulu = ped dia ditarik menembusi kenderaan tu dan menolaknya 2 m
+    if (at && (CVector(at->x, at->y, at->z) - pos).MagnitudeSqr() < 15.0f * 15.0f)
+        out = CVector(at->x, at->y, at->z);
     ped->GetPedIntelligence()->FlushImmediately(true);
-    ped->Teleport(CVector(pos.x - right.x * 2.0f, pos.y - right.y * 2.0f, pos.z + 0.5f), false);
+    ped->Teleport(out, false);
     Drives[id] = RemoteDrive();
 }
 
@@ -500,6 +536,20 @@ void remote_exit_vehicle(uint16_t id)
     // TASK_LEAVE_ANY_CAR (client lama ExitCurrentVehicle): buka pintu, keluar, tutup
     ped->GetPedIntelligence()->GetTaskManager()->SetTask(new CTaskComplexLeaveAnyCar(0, true, false),
                                                          CTaskManager::TASK_PRIORITY_PRIMARY, false);
+}
+
+bool remote_jump_out(uint16_t id)
+{
+    CPed *ped = remote_ped_of(id);
+    CVehicle *v = ped && ped->m_nPedFlags.bInVehicle ? ped->m_pMyVehicle : NULL;
+    if (!v || v->CanPedStepOutCar(false) || v->GetBaseVehicleType() == VEHICLE_TYPE_TRAIN)
+        return false;
+    CPedIntelligence *in = ped->GetPedIntelligence();
+    if (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_CAR_JUMP_OUT))
+        return false;
+    // bSensibleLeaveCar false = tak tunggu kenderaan perlahan: CTaskComplexLeaveCar pilih TASK_SIMPLE_CAR_JUMP_OUT (berguling)
+    in->GetTaskManager()->SetTask(new CTaskComplexLeaveAnyCar(0, false, false), CTaskManager::TASK_PRIORITY_PRIMARY, false);
+    return true;
 }
 
 void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d)
@@ -584,7 +634,7 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
         const bool fresh = r.applied != r.seq;
         r.applied = r.seq;
         if (m == 537 || m == 538 || m == 449)
-            train_follow(id, (CTrain *)v, r, fresh, stale);
+            train_follow(id, (CTrain *)v, r, now, fresh, stale);
         v->m_cHorn = (!stale && (r.d.keys & KeyHorn)) ? 1 : 0;  // hon keretapi (KEY_CROUCH)
         return;
     }
@@ -609,6 +659,7 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
         if (!flies_or_floats(v))
             correct_position(id, v, r);
     }
+    end_pull(v, r, now);
     if (now - r.ground_ms > GroundCheckMs)
     {
         r.ground_ms = now;

@@ -1951,7 +1951,8 @@ static void measure_guns()
         const int before = ammo();
         mouse_button(SDL_BUTTON_LEFT, true), seconds(6.0f), mouse_button(SDL_BUTTON_LEFT, false);
         // minigun: gelungnya 1/30 s, dibundarkan ke frame penuh oleh GTA (SA-MP PC pun begitu): 20% lebih pada 120 FPS, dibiarkan
-        measure((std::string(g.name) + ", shots in 6 s").c_str(), before - ammo(), g.id == 38 ? 0.21f : 0.08f);
+        // shotgun: isi semula setiap tembakan (weapon.dat: klip 1), jadi 11 tembakan sahaja; satu lebih atau kurang = hujung tetingkap 6 s
+        measure((std::string(g.name) + ", shots in 6 s").c_str(), before - ammo(), g.id == 38 ? 0.21f : g.id == 25 ? 0.10f : 0.08f);
         mouse_button(SDL_BUTTON_RIGHT, false), seconds(1.5f);
     }
     game::clear_weapons();

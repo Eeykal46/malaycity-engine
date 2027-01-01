@@ -275,7 +275,7 @@ Pemain dan ped:
 | 81 | `Code/Peds/PlayerPed.cpp` | `CPlayerPed::ProcessAnimGroups` | `mc_samp_move_group(this, &requiredMotionGroup);` | Tanpa `UsePlayerPedAnims`: gaya jalan ikut skin |
 | 82 | `Code/Event/EventGroup.cpp` | `CEventGroup::Add` | `if (mc_samp_block_event(m_pPed, rEvent.GetEventType())) return NULL;` | Ped pemain lain tak ada akal GTA (lari dari tembakan, elak kereta) |
 | 83 | `Code/FrontEnd/hud.cpp` | `CHud::DrawCrossHairs` | `mc_samp_crosshair(&f3rdPersonAimX, &f3rdPersonAimY);` | Crosshair skrin lebar tepat di tempat peluru kena |
-| 84 | `Code/Task/TaskAttack.cpp` | `CTaskSimpleUseGun::FireGun` | `if (!mc_samp_on())` sebelum semakan `WEAPONSTATE_FIRING` | Api muncung untuk peluru terakhir klip |
+| 84 | `Code/Task/TaskAttack.cpp` | `CTaskSimpleUseGun::FireGun` | `if (!mc_samp_on() \|\| !pPed->GetPlayerData())` sebelum semakan `WEAPONSTATE_FIRING` | Api muncung untuk peluru terakhir klip pemain sendiri. Pemain lain ikut semakan GTA: jambatan sudah menunjuk api setiap tembakannya, tanpa syarat ni nampak dua |
 | 85 | `Code/Task/TaskAttack.cpp` | `CTaskSimpleUseGun::SetMoveAnim` | `if (mc_samp_on() && fMoveLength > 0.01f && fMoveLength < 0.1f) fMoveLength = 0.1f;` | Berjalan sambil bidik di 60 FPS (dulu tak bergerak langsung) |
 
 Fizik 60 FPS (`source/samp/game_mobile/frame_rate_gta.cpp`; kod GTA mudah alih yang anggap 30 FPS):

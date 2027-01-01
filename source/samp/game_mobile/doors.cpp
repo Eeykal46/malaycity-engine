@@ -226,6 +226,7 @@ extern "C" void mc_samp_every_frame(void)
     mcsamp::pickups_process();       // S14a: masa sentuhan pickup, jenis 14 (kenderaan)
     mcsamp::map_markers_process();   // S14b: silinder checkpoint (sebelum C3dMarkers::Update frame ni)
     mcsamp::world_bounds_process();  // S15c: pemain di luar sempadan ditolak balik (sebelum fizik GTA frame ni)
+    mcsamp::game::own_weapon_check();  // selepas semua RPC frame ni
     mcsamp::trace_stage("SA-MP frame: server world (time, weather)");
     apply_server_world();
     // pengesan crash: crash lepas ni = dalam GTA (dunia, fizik, render), backtrace tunjuk fungsi GTA
@@ -252,6 +253,7 @@ extern "C" void mc_samp_after_game_process(void)
     mcsamp::game::player_objects_after_process();  // S12c: objek tulang (buang dulu, baru GTA susun senarai lukisan)
     mcsamp::game::actors_after_process();       // S18a: aktor kebal yang ditolak
     mcsamp::game::spectate_after_process();     // S16b: badan penonton disorok, pad hidup semula
+    mcsamp::game::own_weapon_remember();
     mcsamp::game::buttons_after_process();      // butang lari + tumbuk yang kita minta kekal nampak
     mcsamp::game::object_edit_after_process();  // S13: butang tindakan GTA disorok semasa edit / pilih objek
     mcsamp::trace_stage("GTA render (after the SA-MP after game process)");

@@ -92,6 +92,14 @@ Skrip build, semak data, salin upstream.
   tembakan + tumbukan GTA **sebenar** ke pemain yang berdiri, menumpang, dan naik kereta / motosikal (tembakan setiap 0.16 saat sampai dia duduk).
   `shot_check.cpp` (31 Dis 2026): apa yang server diberitahu tentang setiap tembakan, dibanding dengan `samp.dll` R5 (`docs/KAJIAN_R5.md`): titik kena ikut lag compensation,
   tembakan rapat, penunggang motosikal, orang dalam kereta, sniper, senapang patah, drive-by dengan semua senjata, peluru negatif.
+  **`two_phones.cpp`** (1 Jan 2027): dua telefon (dua proses, masing-masing client **penuh**: teras SA-MP + jambatan + GTA sebenar) disambung oleh server
+  tiruan (`line.cpp`: lengah, lewat, tersekat, paket hilang). Ali main (jalan, lompat, memandu, menembak, bertumbuk, roket, bom tangan, api, jetpack,
+  basikal, motor, heli, kapal terbang, bot, lori + treler, keretapi, berenang, mati, tinggalkan app ...), Bob menonton; setiap frame kedua-dua
+  telefon difilemkan dan apa yang Bob nampak dibanding dengan apa yang sebenarnya berlaku: jarak, sudut, lompatan, kerusi, senjata, arah
+  senjata, tembakan, letupan, rosak. Babak dalam `two_phones_stories.h`, setiap satu 8 kali (30 / 60 / 120 FPS, server 40 orang, 4G, 4G teruk),
+  ~1 minit semuanya. `two_phones <babak>` = jadual, `two_phones <babak> <ms> [talian]` = garis masa. `two_phones random <benih> <bilangan>` =
+  kedua-dua orang main rawak 47 saat kemudian tenang 13 saat (`two_phones_random.h`): apa-apa yang kekal salah di telefon seorang lagi = gagal;
+  `random <benih> 1 <ms>` = garis masa. **Jalankan setiap kali sync disentuh.** `clock.h` = jam sistem palsu dengan angka lain dari jam game.
   `weapons.h` = jadual senjata buatan. `BUILD_ONLY=1` = bina sahaja.
   **`PHONE_MATH=1` (folder build lain): matematik telefon.** `-O2`, darab-campur bercantum dan `-ffinite-math-only` untuk kod GTA macam build iOS: pembundaran dan
   cara "bukan nombor" merebak sama macam di telefon, `-O0` sorokkan. `MC_TRAP=1 monkey_check <benih>` senaraikan setiap kiraan GTA yang hasilnya bukan
@@ -100,6 +108,9 @@ Skrip build, semak data, salin upstream.
   dan perangai butang TALK (`talk_button.h`). `microphone_check.cpp`: `platform/shared/microphone` dengan peranti palsu (lambat, gagal, senyap). Dijalankan oleh `offline_checks.sh`.
   `voice_check/packets.sh <folder> <saat>` = server voice jahat atas teras SampVoice Plus sebenar (paket 222 + datagram suara rosak, AddressSanitizer; `SANITIZE=thread` = pengesan thread). CI kerja "fuzz".
 - `net_test/voice_test.sh`: voice chat hujung ke hujung, plugin SampVoice sebenar + dua client (satu bercakap ke mikrofon palsu, satu mendengar lewat peranti bunyi palsu yang mengukur). CI kumpulan "M4 voice".
+- `sync_rate_check/`: bila sync pemain sendiri dihantar (kadar di 30 / 60 / 120 FPS, kayu bedik, paket hilang, app ditinggalkan) dan bagaimana sync orang
+  lain ditafsir (silang bidik, lepas bidik, tembak tanpa bidik, tekan singkat, senyap, kenderaan dipindah server, dirampas). Dijalankan oleh
+  `offline_checks.sh`.
 - `resume_check/`: app ditinggalkan dan dibuka semula (jam dilompat): semak server, tahan RPC, sambung semula. Dijalankan oleh `offline_checks.sh`.
 - `layout_check/layout_check.py <folder> [--sheets]`: **layout ikut skrin masing-masing** (arahan user 23 Dis 2026). mcui sebenar (16
   keadaan, `states.py`) + launcher sebenar (8 skrin) dalam Chrome pada 31 saiz (`screens.py`: iPhone SE sampai Pro Max, Android, iPad,

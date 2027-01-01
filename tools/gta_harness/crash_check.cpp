@@ -7,6 +7,7 @@
 // Keluar 1 kalau ada yang gagal.
 #define protected public
 #define private public
+#include "tools/gta_harness/clock.h"
 #include "tools/gta_harness/vehicles.h"
 #include "tools/gta_harness/weapons.h"
 
@@ -38,21 +39,6 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-// jam jambatan = jam game
-namespace std
-{
-namespace chrono
-{
-inline namespace _V2
-{
-steady_clock::time_point steady_clock::now() noexcept
-{
-    return time_point(duration((int64_t)CTimer::m_snTimeInMilliseconds * 1000000));
-}
-}  // namespace _V2
-}  // namespace chrono
-}  // namespace std
-
 static mcsamp::ServerSettings Server;
 namespace mcsamp
 {
@@ -82,10 +68,6 @@ bool ground_ready(CPhysical *)
 extern "C" int mc_samp_active(void)
 {
     return 1;
-}
-
-void CAudioEngine::ReportCollision(CEntity *, CEntity *, UInt8, UInt8, CVector &, CVector *, float, float, Bool8, Bool8)
-{
 }
 
 void CBaseModelInfo::AddTexDictionaryRef()  // tiada kamus tekstur di sini

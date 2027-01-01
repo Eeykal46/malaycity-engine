@@ -9,6 +9,7 @@ class CMatrix;
 class CObject;
 class CPed;
 class CPhysical;
+class CPlayerPed;
 class CVector;
 class CVehicle;
 struct RwTexture;
@@ -38,6 +39,11 @@ void player_objects_after_process();   // S12c (player_object_gta.cpp): objek tu
 // Tukar model ped (skin) dengan animasi dipindah ke klump baru, cara GTA CClothes::RebuildPlayer: task yang sedang
 // main animasi (tari, tumbuk, bidik) kekal pegang animasi yang sah. remote_gta.cpp.
 void swap_ped_model(CPed *ped, int model);
+// player_gta.cpp: senjata di tangan pemain sendiri diingat di hujung frame GTA; kalau server menukarnya sebelum frame GTA seterusnya,
+// bidikan senjata lama ditamatkan
+void own_weapon_remember();
+void own_weapon_check();
+void own_aim_end(CPlayerPed *p);
 void hold_stats();                 // state_gta.cpp: stat GTA pemain ditahan setiap frame (skil, stamina, nyawa penuh 100)
 void reset_weapon_skills();        // state_gta.cpp: skil senjata balik ke lalai SA-MP (belum / tak tersambung)
 // Audit S0-S14 (head_look_gta.cpp): kepala ikut arah kamera, berjalan kaki, setiap frame (kerja sebenar 200 ms sekali)
@@ -56,6 +62,8 @@ bool special_local_restricted();  // special_gta.cpp: pemain sendiri bergari / a
 // memang yang tu, bukan animasi skrip GTA (payung terjun, kedai)
 void local_animation_started(const char *name, const char *lib);
 bool local_animation_ours();
+// remote_gta.cpp: jari pada butang tembak GTA yang sedang nampak. Kunci sasaran: butang serang; bidik bebas: butang tembak sendiri
+bool shoot_button();
 // pad_keys_gta.cpp: kekunci SA-MP terus dari pad, macam client PC
 struct PadKeys
 {
@@ -88,6 +96,7 @@ int32_t remote_id_of(const CPed *ped);
 // S5c (weapon_gta.cpp): selepas gerak ped setiap frame: task bidik + arah + tembakan visual; dibersihkan bila ped dibuang
 void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now);
 void weapon_remote_cleanup(uint16_t id, CPed *ped);
+void weapon_remote_moved(CPed *ped);
 uint8_t weapon_remote_synced(uint16_t id);  // S9i: senjata dalam sync terakhir dia (payung terjun = 46), 0 = tiada
 void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now);  // S8d: drive-by penumpang (ped dalam kenderaan)
 // S5c: dipanggil move_remote sebelum task jalan. true = pemain ni sedang bidik: ped gerak ke goal dengan animasi strafe

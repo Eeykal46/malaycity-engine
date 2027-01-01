@@ -2,8 +2,8 @@
 # Bash, tools/gta_harness/run.sh, Linux x86_64 (clang 14+, python3, binutils).
 # Jalankan kod GTA SEBENAR di mesin pembangun / CI tanpa telefon dan tanpa fail data game: semua unit source GTA dengan pintu
 # source/doors ditampal + jambatan sebenar source/samp/game_mobile, dikompil untuk x86_64 (LP64 macam iOS arm64), dipaut dengan satu
-# fail ujian. Teras SA-MP, bunyi dan lukisan tiada (fungsi mereka pulangkan 0); ped, kenderaan, bangunan dan objek dibina oleh
-# ujian dengan kotak kolisi buatan sendiri.
+# fail ujian. Teras SA-MP (kecuali two_phones, client penuh), bunyi dan lukisan tiada (fungsi mereka pulangkan 0); ped, kenderaan,
+# bangunan dan objek dibina oleh ujian dengan kotak kolisi buatan sendiri.
 #
 #   tools/gta_harness/run.sh <folder build> [ujian]      ujian lalai: camera_check
 #
@@ -100,13 +100,31 @@ ls source/samp/game_mobile/*.cpp | xargs -P "$JOBS" -I{} bash -c 'compile_ours "
 compile_ours $HERE/stand_ins.cpp "$OUT/stand_ins.o"
 FLAGS="$FLAGS $TEST_FLAGS" compile_ours "$HERE/$TEST.cpp" "$OUT/$TEST.o"
 
+# <ujian>.with: ujian client penuh. Teras SA-MP + RakNet dipaut juga (tanpa audio stream), dan fail dalam senarai tu
+CORE=()
+if [ -f "$HERE/$TEST.with" ]; then
+  compile_core() {
+    o=$OUT/core/$(echo "$1" | tr / _).o
+    [ "$o" -nt "$1" ] && [ -z "$(find source/samp/core source/samp/include "$HERE" -name "*.h" -newer "$o" -print -quit)" ] && return
+    clang++ -std=gnu++17 -O1 -g1 -funsigned-char -fno-rtti -w -DNDEBUG -I. -Isource/samp/include -Isource/samp/core -Isource/samp/vendor/raknet \
+      -Isource/samp/vendor/compat -Isource/samp/vendor/sampvoice/include -Isource/samp/vendor/sampvoice/compat -c "$1" -o "$o" ||
+      { echo "FAIL $1"; exit 255; }
+  }
+  export -f compile_core
+  mkdir -p "$OUT/core"
+  ls source/samp/core/*.cpp source/samp/vendor/raknet/*.cpp source/samp/vendor/raknet/SAMP/*.cpp $(cat "$HERE/$TEST.with") |
+    grep -v "/audio_stream\|/http_stream\|/audio_decoder" | xargs -P "$JOBS" -I{} bash -c 'compile_core "$1"' _ {}
+  CORE=($(sed "s#/#_#g; s#^#$OUT/core/#; s#\$#.o#" "$HERE/$TEST.with"))  # yang ni dulu: ganti fungsi teras dengan nama sama
+  CORE+=($(ls "$OUT"/core/source_samp_*.o))
+fi
+
 # <ujian>.real: baris skip.txt yang ujian ni guna yang sebenar atau takrif sendiri
 grep -vxFf <(cat "$HERE/$TEST.real" 2>/dev/null) $HERE/skip.txt > "$OUT/skip.txt"
-python3 -I $HERE/stubs.py "$OUT" "$OUT/skip.txt" "$OUT/$TEST.o" "$OUT/stand_ins.o" "$OUT"/bridge/*.o "$OUT"/game/*.o "${EXTRA_OBJECTS[@]}"
+python3 -I $HERE/stubs.py "$OUT" "$OUT/skip.txt" "$OUT/$TEST.o" "$OUT/stand_ins.o" "$OUT"/bridge/*.o "${CORE[@]}" "$OUT"/game/*.o "${EXTRA_OBJECTS[@]}"
 gcc -c "$OUT/skip.s" -o "$OUT/skip.o"
 gcc -c "$OUT/missing.s" -o "$OUT/missing.o"
 # urutan penting: yang pertama menang (fungsi ujian, pengganti, kemudian yang sebenar)
-clang++ -no-pie -o "$OUT/$TEST" "$OUT/skip.o" "$OUT/$TEST.o" "$OUT/stand_ins.o" "$OUT"/bridge/*.o "$OUT"/game/*.o "${EXTRA_OBJECTS[@]}" "$OUT/missing.o" \
+clang++ -no-pie -o "$OUT/$TEST" "$OUT/skip.o" "$OUT/$TEST.o" "$OUT/stand_ins.o" "$OUT"/bridge/*.o "${CORE[@]}" "$OUT"/game/*.o "${EXTRA_OBJECTS[@]}" "$OUT/missing.o" \
   -lpthread -lm -Wl,--unresolved-symbols=ignore-all -Wl,--allow-multiple-definition 2> "$OUT/link.log" ||
   { tail -20 "$OUT/link.log"; exit 1; }
 gcc -O2 -shared -fPIC -o "$OUT/far_heap.so" $HERE/far_heap.c

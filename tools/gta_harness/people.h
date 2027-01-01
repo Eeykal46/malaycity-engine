@@ -85,7 +85,8 @@ static RpClump *new_clump()
     return &c->clump;
 }
 
-// data/pedstats.dat tiada: kadar pusing asal CPed (15 darjah), bukan 0 (0 / 0 dalam CPed::CalculateNewVelocity)
+// data/pedstats.dat tiada: kadar pusing asal CPed (15 darjah), bukan 0 (0 / 0 dalam CPed::CalculateNewVelocity). GTA pulihkan dari
+// sini juga selepas animasi
 static CPedStats *ped_stats()
 {
     static CPedStats stats;
@@ -113,6 +114,7 @@ static CAnimBlendHierarchy *hierarchy(const std::string &name)  // setiap nama s
     if (!h)
     {
         h = new CAnimBlendHierarchy();
+        h->SetName(name.c_str());  // GTA mencari animasi yang sedang dimainkan dengan nama
         h->m_fTotalTime = AnimSeconds.count(name) ? AnimSeconds[name] : 1.0f;
         h->m_hashKey = CKeyGen::GetUppercaseKey(name.c_str());  // skrip GTA cari animasi ikut nama
         CAnimBlendSequence *track = new CAnimBlendSequence();  // tanpa bingkai kunci
@@ -301,4 +303,5 @@ static void start_game()
     Own->m_pPlayerData->AllocateData();
     CWorld::Players[0].pPed = (CPlayerPed *)Own;
     CWorld::Players[0].MaxHealth = 100;
+    CWorld::Players[0].bCanDoDriveBy = true;  // CPlayerInfo::Clear
 }

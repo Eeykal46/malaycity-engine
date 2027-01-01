@@ -647,7 +647,7 @@ void player_action(unsigned choice)
     }
 }
 
-void init_game()
+void init_game(int32_t rate = 30)  // ms antara dua sync: jalan kaki, kenderaan, senjata
 {
     RakNet::BitStream bs;
     for (bool b : {true, false, false, false})
@@ -667,7 +667,7 @@ void init_game()
     bs.WriteCompressed(false);
     bs.Write((int32_t)0);
     bs.WriteCompressed(false);
-    for (int32_t v : {30, 30, 30, 10, 1})
+    for (int32_t v : {rate, rate, rate, 10, 1})
         bs.Write(v);
     bs.Write((uint8_t)4);
     bs.Write("Test", 4);
@@ -700,14 +700,14 @@ void spawn_info(RakNet::BitStream &bs)
 }
 
 // Setiap input mula dari keadaan sama: sambungan lama putus (semua reset jalan), kemudian InitGame + spawn.
-void start()
+void start(int32_t rate = 30)
 {
     packet(33 /* ID_CONNECTION_LOST */, nullptr, 0);
     frame(16);
     for (Packet *p : Incoming)
         free_packet(nullptr, p);
     Incoming.clear();
-    init_game();
+    init_game(rate);
     server_join(1, "Remote_A");
     server_join(2, "Remote_B");
     RakNet::BitStream bs;
