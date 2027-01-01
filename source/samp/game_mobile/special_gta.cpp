@@ -713,6 +713,8 @@ bool special_start(int32_t who, uint8_t action)
     case special::Cellphone:
         if (in_vehicle)
             return false;
+        if (who != LocalPed)
+            weapon_remote_hands_free(ped);  // senjata yang diturunkan selepas ini melunturkan animasi mengeluarkan telefon
         give_task(who, ped, new CTaskComplexUseMobilePhone(-1));
         return true;
     case special::Pissing:

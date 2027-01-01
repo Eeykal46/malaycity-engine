@@ -567,7 +567,7 @@ bool remote_put_in_vehicle(uint16_t id, uint16_t vehicle, uint8_t seat)
     weapon_remote_cleanup(id, ped);   // S5c: task bidik
     Drives[id] = RemoteDrive();
     // WARP_CHAR_INTO_CAR / WARP_CHAR_INTO_CAR_AS_PASSENGER: task lama dibatal dulu (dalam kenderaan lain = keluar)
-    ped->GetPedIntelligence()->FlushImmediately(false);
+    remote_cut_vehicle_task(id, ped, false, NULL);
     if (seat == 0)
     {
         CTaskSimpleCarSetPedInAsDriver task(v, NULL);
@@ -598,7 +598,7 @@ void remote_remove_from_vehicle(uint16_t id, const OnFoot *at)
     // Dia keluar di pintunya sendiri. Diletak di sebelah kiri dahulu = ped dia ditarik menembusi kenderaan tu dan menolaknya 2 m
     if (at && (CVector(at->x, at->y, at->z) - pos).MagnitudeSqr() < 15.0f * 15.0f)
         out = CVector(at->x, at->y, at->z);
-    ped->GetPedIntelligence()->FlushImmediately(true);
+    remote_cut_vehicle_task(id, ped, true, at);
     ped->Teleport(out, false);
     Drives[id] = RemoteDrive();
 }
@@ -685,7 +685,7 @@ void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d)
         // client R5 StoreInCarFullSyncData: nyawa kenderaan terus dari sync
         if (ped->m_nPedFlags.bInVehicle && ped->m_pMyVehicle && ped->m_pMyVehicle->pDriver == ped &&
             vehicle_of(vehicle) == ped->m_pMyVehicle)
-            ped->m_pMyVehicle->m_nHealth = d.car_health;
+            vehicle_told_health(ped->m_pMyVehicle, d.car_health);
     }
 }
 
@@ -747,6 +747,8 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
     }
     if (v->GetStatus() != STATUS_PLAYER_PLAYBACKFROMBUFFER)
         v->SetStatus(STATUS_PLAYER_PLAYBACKFROMBUFFER);  // tiada AI pandu / pedal ikut kita
+    if (!stale)
+        remote_drives_off(id, v, r.d.keys, r.d.lr);
     if (!stale)
         mcsamp::SyncDriving.add(id, (r.expected(now, false) - v->GetPosition()).Magnitude());
     if (r.applied != r.seq)

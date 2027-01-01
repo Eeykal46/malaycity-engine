@@ -147,10 +147,25 @@ struct HisAnimation
     uint8_t extra = 0;   // bait delta
     float angle = 0.0f;  // client kita di dalam air: sudut badan
     int jetpack = -1;    // client kita: jetpack_state dia
+    bool left_open = false;  // client kita: pintu kereta yang baru dipegangnya terbuka di skrinnya
 };
 HisAnimation his_animation(const OnFoot &d);
 CAnimBlendAssociation *telling_animation(CPed *ped);  // pemain sendiri: animasi separa yang patut disebut, NULL = sebut yang utama
 float extra_byte(CPed *ped);  // pemain sendiri: bait delta, lihat body_animation_gta.cpp
+// remote_door_gta.cpp: pintu kereta yang ditinggalkan terbuka. Pemain sendiri: watch setiap frame, left_open = patut diberitahu.
+// Pemain lain: watch setiap frame (d = 207 terakhirnya, NULL = lama atau dia duduk); cut = task naik / turun ped ni dihentikan dan
+// pintunya jadi macam di skrinnya (d NULL = dia sudah duduk); drives_off = setiap frame dia memandu
+void own_door_watch(uint32_t now);
+bool own_door_left_open();
+void remote_door_watch(uint16_t id, CPed *ped, const OnFoot *d, uint32_t now);
+bool remote_left_door_open(uint16_t id, const OnFoot &d);
+void remote_cut_vehicle_task(uint16_t id, CPed *ped, bool default_task, const OnFoot *d);
+void remote_drives_off(uint16_t id, CVehicle *v, uint16_t keys, uint16_t steering);
+void door_swings(CVehicle *v, int32_t part);
+void remote_door_reset(uint16_t id);
+// vehicle_state_gta.cpp: nyawa kenderaan dari paket (server, pemandu, penjaga kenderaan kosong). Api dan letupan bermula serentak di
+// semua skrin
+void vehicle_told_health(CVehicle *v, float health);
 // remote_jetpack_gta.cpp: jetpack_state = tolakan (0 turun, 1 tiada, 2 naik) + 3 bila terapung di tempat, -1 tiada jetpack
 int jetpack_state(CPed *ped);
 void remote_jetpack(CPed *ped, const OnFoot &d, bool walks);

@@ -6,7 +6,7 @@
 // animasi utamanya (jalan, lari, kuda-kuda ...).
 // Bait delta pada nama asli tak dibaca sesiapa (PC menulis kelajuan campurannya: 2, 4, 8, 100, 232; client mobile lama: 4). Kita letak di
 // situ apa yang paket tu tak ada tempat lain untuknya: di dalam air sudut badan (112 + darjah, antara 32 dan 192), dengan jetpack
-// tolakannya (64 - 69), selain tu 70. Jadi penerima tahu nama tu dari client kita: animasi yang sedang main, bukan yang terakhir dimulakan.
+// tolakannya (64 - 69), 71 = pintu kereta yang baru dipegangnya ditinggalkan terbuka, selain tu 70. Jadi penerima tahu nama tu dari client kita: animasi yang sedang main, bukan yang terakhir dimulakan.
 #include "../core/anim_names.h"
 #include "../core/game.h"
 #include "../core/network.h"
@@ -28,13 +28,13 @@
 namespace
 {
 constexpr float Degrees = 57.29578f, Level = 112.0f, Steepest = 80.0f;  // SWIM_MAX_DIVE_ANGLE_DEG
-constexpr int JetpackByte = 64, JetpackStates = 6, OursByte = JetpackByte + JetpackStates;
+constexpr int JetpackByte = 64, JetpackStates = 6, OursByte = JetpackByte + JetpackStates, OpenDoorByte = OursByte + 1;
 constexpr uint8_t SpecialJetpack = 2;
 
 // animasi separa yang memegang seluruh badan, atau memberitahu keadaannya
 bool tells(int group, int id)
 {
-    if (group == ANIM_SWIM_PED)
+    if (group == ANIM_SWIM_PED || (group >= ANIM_VEH_STD && group <= ANIM_VEH_NEVADA))  // pintu kereta: dibuka, masuk, ditutup
         return true;
     return group == ANIM_STD_PED &&
            (id == ANIM_STD_IDLE_TIRED || (id >= ANIM_STD_KO_FRONT && id <= ANIM_STD_HIT_BEHIND) || id == ANIM_STD_BIKE_FALLOFF ||
@@ -84,7 +84,7 @@ float extra_byte(CPed *ped)
     if (const CTaskSimpleSwim *swim = ped->GetPedIntelligence()->GetTaskSwim())
         return Level + std::round(std::fmin(std::fmax(swim->m_fDiveAngle * Degrees, -Steepest), Steepest));
     const int jetpack = jetpack_state(ped);
-    return (float)(jetpack >= 0 ? JetpackByte + jetpack : OursByte);
+    return (float)(jetpack >= 0 ? JetpackByte + jetpack : own_door_left_open() ? OpenDoorByte : OursByte);
 }
 
 HisAnimation his_animation(const OnFoot &d)
@@ -107,8 +107,11 @@ HisAnimation his_animation(const OnFoot &d)
         his.ours = true;
         his.angle = (his.extra - Level) / Degrees;
     }
-    else if (his.extra == OursByte)
+    else if (his.extra == OursByte || his.extra == OpenDoorByte)
+    {
         his.ours = true;
+        his.left_open = his.extra == OpenDoorByte;
+    }
     else if (d.special_action == SpecialJetpack && his.extra >= JetpackByte && his.extra < JetpackByte + JetpackStates)
     {
         his.ours = true;

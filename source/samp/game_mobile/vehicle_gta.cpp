@@ -262,7 +262,7 @@ bool vehicle_create(const VehicleSpawn &s)
         for (CColPoint &wheel : ((CAutomobile *)v)->m_aWheelColPoints)
             wheel.SetNormal(0.0f, 0.0f, 1.0f);
     // warna: teras pasang selepas dicipta (S8a vehicle_mods.cpp, R5 CVehiclePool::Create SetColor 0-255)
-    v->m_nHealth = s.health;
+    vehicle_told_health(v, s.health);
     v->SetAreaCode(s.interior);
     v->m_nFlags.bIsStaticWaitingForCollision = !ground_ready(v);  // beku sampai tanah dimuat (vehicle_ground)
     CWorld::Add(v);
@@ -398,7 +398,7 @@ void vehicle_zangle(uint16_t id, float angle)
 void vehicle_health(uint16_t id, float health)
 {
     if (CVehicle *v = vehicle_of(id))
-        v->m_nHealth = health;
+        vehicle_told_health(v, health);
 }
 
 void local_vehicle_velocity(uint8_t type, float x, float y, float z)

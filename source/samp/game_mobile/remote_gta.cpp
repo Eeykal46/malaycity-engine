@@ -113,6 +113,7 @@ struct RemotePed
     uint32 height_ms = 0;    // kakinya lain tinggi sejak bila, 0 = sama
     uint32 floor_ms = 0;     // kali terakhir lantainya dicari
     uint32 height_ok_ms = 0;
+    uint32 settled_ms = 0;  // kali terakhir lantainya disemak semula semasa dia berdiri diam
 };
 RemotePed Remotes[Slots];
 uint32 HandleChanges = 1;  // bertambah setiap kali handle mana-mana slot berubah (remote_id_of)
@@ -516,6 +517,18 @@ bool stand_at_his_height(RemotePed &r, CPed *ped, const CVector &target, float d
     return false;
 }
 
+// GTA tak menyemak lantai orang yang berdiri diam (CPhysical::ProcessCollision, pemain sahaja disemak): yang diletak separuh tenggelam dalam
+// bumbung kereta atau sejengkal di atas tanah kekal begitu. Disemak semula selagi kakinya tak sama tinggi dengan dia
+void settle(RemotePed &r, CPed *ped, float dz, uint32 now)
+{
+    if (r.lifted || !ped->GetIsStanding() || std::fabs(dz) < 0.06f || std::fabs(r.sync.vz) > 0.01f || ped->m_vecMoveSpeed.Magnitude() > 0.001f ||
+        now - r.settled_ms < 500)
+        return;
+    r.settled_ms = now;
+    ped->SetIsStanding(false);
+    ped->SetWasStanding(true);
+}
+
 // Audit R1 + R2: KEY_JUMP baru ditekan = lompat GTA sebenar (CTaskComplexJump: lompat, panjat dinding / pagar kalau ada
 // tepi, mendarat), daya lompat pemain. Dulu ped pemain lain meluncur atas tanah masa dia melompat. Tepi dicari macam
 // pemain lewat pintu MC_SAMP_AS_PLAYER (remote_body_gta.cpp), panjat = remote_climb.
@@ -562,16 +575,16 @@ bool gave_up_entering(RemotePed &r, const CPed *ped, uint32 now)
         r.entering_ms = now ? now : 1;
         return false;
     }
+    if (r.entering_ms)
+        return mcsamp::game::his_animation(r.sync).ours || now - r.entering_ms > EnterQuitMs;
     if (now - r.enter_ms < EnterStartMs)
         return false;
-    if (r.entering_ms)
-        return now - r.entering_ms > EnterQuitMs;
     return (CVector(r.sync.x, r.sync.y, r.sync.z) - ped->GetPosition()).Magnitude2D() > EnterQuitDistance;
 }
 
 // Dia sudah di luar, ped kita masih main animasi keluar / tutup pintu: dia berjalan pergi (pemain GTA yang menolak stik pun tak
 // tutup pintu), server pindahkan dia, atau ped kita tersekat (terbaring di bawah kenderaan tu, GTA tak bangunkan dia)
-bool out_already(RemotePed &r, const CPed *ped, uint32 now)
+bool out_already(uint16_t id, RemotePed &r, const CPed *ped, uint32 now)
 {
     if (!r.has_sync || r.seated || now - r.sync_ms >= SilentMs || r.sync.special_action == SpecialExitVehicle ||
         (r.sync.special_action == SpecialEnterVehicle && !r.ghost))
@@ -581,7 +594,7 @@ bool out_already(RemotePed &r, const CPed *ped, uint32 now)
     }
     if (!r.outside_ms)
         r.outside_ms = now ? now : 1;
-    return synced_speed(r.sync) > WalkOffSpeed || now - r.outside_ms > OutsideMs ||
+    return synced_speed(r.sync) > WalkOffSpeed || now - r.outside_ms > OutsideMs || mcsamp::game::remote_left_door_open(id, r.sync) ||
            (CVector(r.sync.x, r.sync.y, r.sync.z) - ped->GetPosition()).Magnitude2D() > TeleportDistance;
 }
 
@@ -589,7 +602,7 @@ bool out_already(RemotePed &r, const CPed *ped, uint32 now)
 void leave_vehicle_now(uint16_t id, CPed *ped, const char *why)
 {
     const RemotePed &r = Remotes[id];
-    ped->GetPedIntelligence()->FlushImmediately(true);
+    mcsamp::game::remote_cut_vehicle_task(id, ped, true, &r.sync);
     place_at(ped, CVector(r.sync.x, r.sync.y, r.sync.z), heading_of(r.sync));
     static unsigned logs = 0;
     if (++logs <= 20 || logs % 50 == 0)
@@ -678,6 +691,7 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         return;
     if (!stand_at_his_height(r, ped, target, dist, dz, heading, now) && move_in_air(r, ped, target, dist, dz, heading))
         return;
+    settle(r, ped, dz, now);
     if (dist > TeleportDistance || std::fabs(dz) > 3.0f)
     {
         ped->Teleport(target, false);  // ped skrip: task (termasuk animasi S5) tak dibuang oleh Teleport
@@ -1021,6 +1035,7 @@ void remote_destroy(uint16_t id)
     head_look_reset(id);
     remote_body_reset(id);
     remote_legs_reset(id);
+    remote_door_reset(id);
     vehicle_remote_cleanup(id);       // S6b: kenderaan yang dipandu kembali ke GTA (RemoveThisPed: STATUS_ABANDONED)
     vehicle_weapon_cleanup(id);       // S9g
     turret_cleanup(id);               // S9h
@@ -1242,6 +1257,7 @@ void remote_process()
     number_guard();
     blip_sizes_after_map();
     head_look_local(now);
+    own_door_watch(now);
     landing_done(FindPlayerPed(-1));
     touch_vehicles_again(FindPlayerPed(-1));
     seen_on_foot(FindPlayerPed(-1));
@@ -1274,7 +1290,8 @@ void remote_process()
         const bool leaving = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR) != NULL;
         if (!leaving)
             r.outside_ms = 0;
-        if (leaving && out_already(r, ped, now))
+        remote_door_watch((uint16_t)i, ped, r.has_sync && !r.seated && now - r.sync_ms < SilentMs ? &r.sync : NULL, now);
+        if (leaving && out_already((uint16_t)i, r, ped, now))
             leave_vehicle_now((uint16_t)i, ped, "already outside, exit animation cut");
         // S6b: dalam kenderaan = kenderaan ikut sync 200 (pemandu; pemain yang masuk strim sambil memandu tiada sync
         // 207); animasi masuk / keluar (RPC 26 / 154) dibiar jalan
@@ -1307,9 +1324,12 @@ void remote_process()
         {
             const bool quits = gave_up_entering(r, ped, now), says_entering = r.sync.special_action == SpecialEnterVehicle && !r.ghost;
             const bool walks = in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_GO_TO_POINT) != NULL;
-            // Kereta yang cuba dirampasnya terus berjalan: ped kita terlepas pintu dan jatuh, sedangkan dia masih di pintu
-            const bool lost = says_entering && !walks && !r.seated && now - r.sync_ms < SilentMs &&
-                              (CVector(r.sync.x, r.sync.y, r.sync.z) - ped->GetPosition()).Magnitude2D() > TeleportDistance;
+            // Kereta yang cuba dirampasnya terus berjalan: di telefon dia, dia melekat di pintunya, dan di sini juga. Tempat yang dia sebut
+            // ialah tempat kereta tu sekejap tadi (lag), jadi bezanya ikut laju. Lebih daripada itu, atau ped kita jatuh = terlepas pintu
+            const CTask *sub = in->GetTaskManager()->GetActiveTask() ? in->GetTaskManager()->GetActiveTask()->GetSubTask() : NULL;
+            const bool fell = sub && sub->GetTaskType() == CTaskTypes::TASK_COMPLEX_FALL_AND_GET_UP;
+            const bool lost = fell || (says_entering && !walks && !r.seated && now - r.sync_ms < SilentMs &&
+                                       (CVector(r.sync.x, r.sync.y, r.sync.z) - ped->GetPosition()).Magnitude2D() > TeleportDistance + synced_speed(r.sync) * 0.6f);
             if (!quits && !lost)
             {
                 mcsamp::game::RemoteSeat s;

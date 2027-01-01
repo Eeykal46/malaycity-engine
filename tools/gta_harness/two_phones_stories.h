@@ -49,7 +49,7 @@ static std::vector<Story> stories()
         if (line::Now > 23000)
             Hand.brake_button = false;
     };
-    return {
+    std::vector<Story> all = {
         {"on foot", 20.0f, [=] {
              if (at(0))
                  meet(CVector(1104.0f, 1013.0f, ground), CVector(1114.0f, 1013.0f, ground));
@@ -1111,4 +1111,189 @@ static std::vector<Story> stories()
                  line::server(12, line::Bytes() << 1130.0f << 1120.0f << ground);
          }, {{9990.0, 10200.0}}},
     };
+    // Menekan butang naik, kemudian menolak kayu ke arah lain: sebelum sampai, semasa pintu dibuka, semasa pemandunya ditarik, sebelum duduk.
+    // GTA: pintu yang sudah dibuka ditinggalkan terbuka
+    struct Regret
+    {
+        const char *name;
+        int vehicle, after;  // ms selepas butang ditekan
+        bool passenger, taken;  // sebagai penumpang; Bob yang memandu
+    };
+    static const Regret regrets[] = {
+        {"walks away before he reaches the car", MODEL_INFERNUS, 500, false, false},
+        {"walks away when he reaches the car", MODEL_INFERNUS, 1300, false, false},
+        {"walks away while he opens the door", MODEL_INFERNUS, 2000, false, false},
+        {"walks away from the open door", MODEL_INFERNUS, 2700, false, false},
+        {"walks away while he gets in", MODEL_INFERNUS, 3400, false, false},
+        {"walks away while he closes the door", MODEL_INFERNUS, 4400, false, false},
+        {"walks away as a passenger while he opens the door", MODEL_INFERNUS, 2000, true, false},
+        {"walks away as a passenger from the open door", MODEL_INFERNUS, 2700, true, false},
+        {"walks away while he pulls Bob out", MODEL_INFERNUS, 2700, false, true},
+        {"walks away after he pulled Bob out", MODEL_INFERNUS, 3700, false, true},
+        {"walks away from a motorbike", MODEL_NRG500, 2000, false, false},
+    };
+    for (const Regret &r : regrets)
+        all.push_back({r.name, 18.0f, [=] {
+                           if (at(0))
+                           {
+                               meet(CVector(r.passenger ? 1112.0f : 1104.0f, 1013.0f, ground), r.taken ? CVector(1104.0f, 1018.0f, ground) : CVector(1124.0f, 1033.0f, ground));
+                               line::stream_vehicle(car, r.vehicle, 1108.0f, 1016.0f, FloorTop + 1.0f, 0.0f);
+                           }
+                           if (r.taken && at(1000 + (line::Me == Bob ? 0.0 : (double)line::net.lag)) && line::Me == Bob)
+                               line::server(70, line::Bytes() << car << (uint8_t)0);  // PutPlayerInVehicle
+                           if (line::Me != Ali)
+                               return;
+                           if (at(3000) && !r.passenger)
+                               Hand.enter = true;
+                           if (at(3000) && r.passenger)
+                               game::local_enter_as_passenger(car);
+                           if (between_ms(3000 + r.after, 3000 + r.after + 3000))
+                               walk(r.passenger ? -1.57f : 1.57f);
+                       }, {}, r.taken ? 200.0f : 0.0f});  // Bob ditarik di telefon Ali dahulu, kemudian di telefonnya sendiri
+    // Keluar: GTA meninggalkan pintu terbuka kalau kayu ditolak atau enjinnya terbakar
+    struct Exit
+    {
+        const char *name;
+        int walks;  // ms selepas butang ditekan, -1 = berdiri sahaja
+        bool passenger, burning;
+        int again;  // ms selepas butang ditekan: butang naik ditekan lagi, 0 = tidak
+    };
+    static const Exit exits[] = {
+        {"gets out and walks away at once", 0, false, false, 0},
+        {"gets out and walks away while he closes the door", 1700, false, false, 0},
+        {"gets out as a passenger and walks away at once", 0, true, false, 0},
+        {"gets out of a burning car", -1, false, true, 0},
+        {"gets out and in again", -1, false, false, 3200},
+    };
+    for (const Exit &e : exits)
+        all.push_back({e.name, 18.0f, [=] {
+                           if (at(0))
+                               beside_car(CVector(1124.0f, 1033.0f, ground));
+                           const bool sits = line::Me == (e.passenger ? Bob : Ali);
+                           if (at(1000 + (sits ? 0.0 : (double)line::net.lag)) && sits)
+                               line::server(70, line::Bytes() << car << (uint8_t)0);  // PutPlayerInVehicle
+                           if (at(1300) && e.passenger && line::Me == Ali)
+                               line::server(70, line::Bytes() << car << (uint8_t)1);
+                           if (at(3000) && e.burning && line::Me == Ali)
+                               line::server(147, line::Bytes() << car << 240.0f);  // SetVehicleHealth
+                           if (line::Me != Ali)
+                               return;
+                           if (at(5000) || (e.again && at(5000 + e.again)))
+                               Hand.enter = true;
+                           if (e.walks >= 0 && between_ms(5000 + e.walks, 9000))
+                               walk(1.57f);
+                       }});
+    all.push_back({"gets in with his foot on the pedal", 22.0f, [=] {
+                       if (at(0))
+                           beside_car(CVector(1124.0f, 1033.0f, ground));
+                       if (line::Me != Ali)
+                           return;
+                       if (at(1500))
+                           Hand.enter = true;
+                       if (between_ms(2500, 11000))
+                           Hand.gas = 255;
+                       if (line::Now > 11000)
+                           stop_car();
+                   }});
+    // Dimulakan, kemudian sesuatu menghentikannya di tengah jalan
+    const auto opens_then = [=](float seconds, const std::function<void()> &then) {
+        return [=] {
+            if (at(0))
+                beside_car(CVector(1124.0f, 1033.0f, ground));
+            if (at(1500) && line::Me == Ali)
+                Hand.enter = true;
+            then();
+        };
+    };
+    all.push_back({"opens the door, the server freezes him", 16.0f, opens_then(16.0f, [=] {
+                       if (line::Me == Ali && (at(4300) || at(9000)))
+                           line::server(15, line::Bytes() << (uint8_t)(line::Now > 8000 ? 1 : 0));  // TogglePlayerControllable
+                       if (line::Me == Ali && between_ms(9500, 12000))
+                           walk(1.57f);
+                   })});
+    all.push_back({"opens the door, the server clears his animations", 16.0f, opens_then(16.0f, [=] {
+                       if (at(4300))
+                           line::server(87, line::Bytes() << (uint16_t)Ali);
+                       if (line::Me == Ali && between_ms(6500, 9000))
+                           walk(1.57f);
+                   })});
+    all.push_back({"opens the door, the server moves him", 16.0f, opens_then(16.0f, [=] {
+                       if (line::Me == Ali && at(4300))
+                           line::server(12, line::Bytes() << 1120.0f << 1020.0f << ground);
+                       if (line::Me == Ali && between_ms(6500, 9000))
+                           walk(1.57f);
+                   }), {{4290.0, 5000.0}}});
+    all.push_back({"reaches for Bob's car and Bob drives off", 20.0f, [=] {
+                       if (at(0))
+                       {
+                           meet(CVector(1104.0f, 1013.0f, ground), CVector(1104.0f, 1018.0f, ground));
+                           line::stream_vehicle(car, MODEL_INFERNUS, 1108.0f, 1016.0f, FloorTop + 1.0f, 0.0f);
+                       }
+                       if (at(1000 + (line::Me == Bob ? 0.0 : (double)line::net.lag)) && line::Me == Bob)
+                           line::server(70, line::Bytes() << car << (uint8_t)0);
+                       if (line::Me == Ali && at(3000))
+                           Hand.enter = true;
+                       if (line::Me == Bob && between_ms(4300, 8000))
+                           Hand.gas = 255;
+                       if (line::Me == Bob && line::Now > 8000)
+                           stop_car();
+                   }, {}, 200.0f});
+    all.push_back({"wants the same door as Bob", 20.0f, [=] {
+                       if (at(0))
+                       {
+                           meet(CVector(1104.0f, 1012.0f, ground), CVector(1104.0f, 1020.0f, ground));
+                           line::stream_vehicle(car, MODEL_INFERNUS, 1108.0f, 1016.0f, FloorTop + 1.0f, 0.0f);
+                       }
+                       if (at(2000 + (line::Me == Bob ? 300.0 : 0.0)))
+                           Hand.enter = true;
+                   }, {}, 200.0f});
+    all.push_back({"picks up a fallen motorbike", 20.0f, [=] {
+                       if (at(0))
+                       {
+                           meet(CVector(1104.0f, 1013.0f, ground), CVector(1124.0f, 1033.0f, ground));
+                           line::stream_vehicle(car, MODEL_NRG500, 1108.0f, 1016.0f, FloorTop + 1.0f, 0.0f);
+                       }
+                       if (at(500))  // terbaring di sisi kirinya
+                           if (CVehicle *v = game::vehicle_of(car))
+                           {
+                               ((CBike *)v)->m_nBikeFlags.bOnSideStand = false;
+                               v->SetPosition(CVector(1108.0f, 1016.0f, FloorTop + 0.35f));
+                               v->SetOrientation(0.0f, -1.45f, 0.0f);
+                               v->SetMoveSpeed(0.0f, 0.0f, 0.0f), v->SetTurnSpeed(0.0f, 0.0f, 0.0f), v->SetIsStatic(false);
+                           }
+                       if (line::Me == Ali && at(4000))
+                           Hand.enter = true;
+                       if (line::Me == Ali && between_ms(12000, 15000))
+                           Hand.gas = 120;
+                   }});
+    all.push_back({"taps the aim button", 14.0f, [=] {
+                       if (at(0))
+                           meet(CVector(1100.0f, 1016.0f, ground), CVector(1112.0f, 1026.0f, ground));
+                       if (line::Me != Ali)
+                           return;
+                       if (at(500))
+                           line::server(22, line::Bytes() << (uint32_t)31 << (uint32_t)500);  // M4
+                       for (const double t : {2000.0, 3000.0, 3600.0, 5000.0, 7000.0, 9000.0})
+                           if (between_ms(t, t + 250))
+                               Hand.aim = true;
+                       if (between_ms(6000, 9500))
+                           walk(1.57f);
+                   }, {}, 0.0f, {0.5f, 2.0f, 0.6f, 1.6f, 2.0f, 7.0f}});  // kamera belum sempat ke bahunya: arah kamera bukan arah laras
+    for (const float height : {1.1f, 1.9f, 2.5f})
+        all.push_back({height < 1.5f ? "vaults a low wall" : height < 2.2f ? "climbs a wall" : "climbs a high wall", 16.0f, [=] {
+                           if (at(0))
+                           {
+                               meet(CVector(1104.0f, 1020.0f, ground), CVector(1112.0f, 1020.0f, ground));
+                               CBuilding *b = new CBuilding();  // kotak 20 x 20 x 1 m
+                               b->SetModelIndexNoCreate(3001);
+                               b->SetPosition(CVector(1104.0f, 1036.0f, FloorTop + height - 0.5f));
+                               CWorld::Add(b);
+                           }
+                           if (line::Me != Ali)
+                               return;
+                           if (between_ms(2000, 9000) && FindPlayerPed(-1)->GetPosition().z < FloorTop + height + 0.7f)
+                               walk(0.0f);
+                           Hand.jump = between_ms(2800, 9000) && FindPlayerPed(-1)->GetPosition().z < FloorTop + height + 0.7f;
+                       }});
+    return all;
 }

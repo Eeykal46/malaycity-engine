@@ -657,6 +657,8 @@ static void watch()  // MC_WATCH
         (int)p->GetUsesCollision(), (int)p->m_nPhysicalFlags.bDoGravity, (int)p->m_nPhysicalFlags.bSkipLineCol, (int)p->m_nPhysicalFlags.bHalfSpeedCollision, p->m_pAttachToEntity != NULL,
         (int)p->m_nPedFlags.bHeadStuckInCollision);
     CTaskManager *m = p->GetPedIntelligence()->GetTaskManager();
+    add(" passes through %p static %d waits for ground %d in vehicle %d of %p", (void *)p->m_pNOCollisionVehicle, (int)p->GetIsStatic(), (int)p->m_nFlags.bIsStaticWaitingForCollision,
+        (int)p->m_nPedFlags.bInVehicle, (void *)p->m_pMyVehicle);
     add(" | tasks");
     for (int i = 0; i < CTaskManager::TASK_PRIORITY_MAX; ++i)
         for (CTask *t = m->GetTask(i); t; t = t->GetSubTask())
@@ -1406,6 +1408,50 @@ static void car_report(int car, int who, int eye, float lag)
             printf("     %34s     %5.0f ms  %s\n", "", w.second, w.first.c_str());
 }
 
+// Pintu kereta yang sama di kedua-dua skrin, ada pemandu atau tidak. Yang benar = telefon orang yang membukanya: yang lebih dekat dipakai
+static void door_report(int car, const line::Net &net, float allowed)
+{
+    static const char *const names[] = {"bonnet", "boot", "front left door", "front right door", "rear left door", "rear right door"};
+    std::map<std::string, float> wrong[2];
+    float total[2] = {0.0f, 0.0f}, first[2] = {0.0f, 0.0f};
+    for (int who = 0; who < 2; ++who)
+    {
+        const Film &f = Shared->film[1 - who], &g = Shared->film[who];
+        for (int i = 1; i < f.count.load(); ++i)
+        {
+            const View &v = f.views[i];
+            const Car &seen = v.car[car], &real = view_at(who, v.t - net.lag).car[car];
+            if (v.t < 1500.0 || skipped(v.t) || !seen.there || !real.there || seen.looks.wheels != 4)
+                continue;
+            const float ms = (float)(v.t - f.views[i - 1].t);
+            bool once = false;
+            for (int d = 0; d < 6; ++d)
+            {
+                int k = 0;
+                view_at(who, v.t - net.lag + 100.0, &k);
+                bool same = false;
+                for (; k >= 0 && !same && g.views[k].t >= v.t - net.lag - 350.0 - Told->slack - Stalled; --k)
+                    same = std::fabs(g.views[k].car[car].looks.door[d] - seen.looks.door[d]) < 0.2f;
+                if (same)
+                    continue;
+                char text[80];
+                snprintf(text, sizeof(text), "%s %.0f%% open | %.0f%%", names[d], std::round(real.looks.door[d] * 5.0f) * 20.0f, std::round(seen.looks.door[d] * 5.0f) * 20.0f);
+                wrong[who][text] += ms;
+                if (!once)
+                    total[who] += ms, first[who] = first[who] > 0.0f ? first[who] : (float)v.t;
+                once = true;
+            }
+        }
+    }
+    const int who = total[0] <= total[1] ? 0 : 1;
+    if (Table && total[who] > 0.0f)
+        printf("     %34s   doors: not the same for %.0f ms, first at %.0f\n", "", total[who], first[who]);
+    for (const auto &w : wrong[who])
+        if (Table && w.second > 60.0f)
+            printf("     %34s     %5.0f ms  %s\n", "", w.second, w.first.c_str());
+    problem(total[who] > allowed, "car %d: its doors are not the same on both phones for %.0f ms", car + 1, total[who]);
+}
+
 // Setiap orang di skrin orang lain, setiap kereta (pihak yang mengawalnya bertukar, jadi dua-dua arah), keadaan (kerusi, senjata,
 // bidik ...) dan keadaan akhir yang mesti sama di dua-dua telefon
 static void tell(const Story &s, const Run &run)
@@ -1500,6 +1546,7 @@ static void tell(const Story &s, const Run &run)
             state("siren", 400.0f, [](const Car &c) { return (int)c.siren; });
             state("damage", 1000.0f, [](const Car &c) { return (int)(c.damage & 0xFFFFFF); });
         }
+        door_report(i, net, 600.0f * run.allow);
         const float apart = (CVector(a.car[i].x, a.car[i].y, a.car[i].z) - CVector(b.car[i].x, b.car[i].y, b.car[i].z)).Magnitude();
         const float turned = degrees_between(a.car[i].at, b.car[i].at);
         const bool stopped = still(a.car[i], view_at(Ali, a.t - 700.0).car[i]) && still(b.car[i], view_at(Bob, b.t - 700.0).car[i]);

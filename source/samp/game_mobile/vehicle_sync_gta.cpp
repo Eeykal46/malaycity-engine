@@ -153,7 +153,10 @@ bool vehicle_unoccupied(uint16_t id, UnoccupiedState &s)
 void vehicle_unoccupied_apply(uint16_t id, const Unoccupied &d)
 {
     CVehicle *v = vehicle_of(id);
-    if (!v || close_enough(v, d.x, d.y, d.z, 0.1f))
+    if (!v)
+        return;
+    vehicle_told_health(v, d.health);
+    if (v->GetStatus() == STATUS_WRECKED || close_enough(v, d.x, d.y, d.z, 0.1f))
         return;
     // client lama StoreUnoccupiedSyncData: atas = kanan x hadapan (paksi dah unit + ortogonal dari teras)
     const CVector right(d.rx, d.ry, d.rz), fwd(d.fx, d.fy, d.fz);

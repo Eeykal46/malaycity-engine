@@ -26,6 +26,7 @@
 #include "Code/Vehicles/Vehicle.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 
 using mcsamp::game::VehicleDamage;
@@ -157,6 +158,16 @@ void vehicle_set_damage(uint16_t id, const VehicleDamage &wanted, bool arrives)
     {
         CDamageManager &m = a->Damage;
         VehicleDamage now, d = wanted;
+        for (int i = 0; i < 6; ++i)
+        {
+            // Pintu yang berayun tertutup sendiri di telefon pemandu (1 ke 0, 3 ke 2): ditutup sahaja, kereta tu tak dibaiki
+            const uint32_t to = i < 4 ? (d.doors >> (i * 8)) & 7 : panel_of(d.panels, i == 4 ? REAR_LEFT_PANEL : REAR_RIGHT_PANEL);
+            const uint32_t from = m.GetDoorStatus((eDoors)i);
+            if ((from != DT_DOOR_SWINGING_FREE && from != DT_DOOR_BASHED_AND_SWINGING_FREE) || to + 1 != from || !a->m_aCarNodes[DoorNodes[i]])
+                continue;
+            a->OpenDoor(NULL, DoorNodes[i], (eDoors)i, 0.0f, !arrives);
+            m.SetDoorStatus((eDoors)i, to);
+        }
         vehicle_damage(id, now);
         // Pemandu dengan client PC tak menghantar pintu belakang (0): yang sudah rosak di sini kekal sehingga kereta dibaiki
         const bool repaired = !(d.panels & ~RearPanels) && !d.doors && !d.lights;
@@ -189,6 +200,9 @@ void vehicle_set_damage(uint16_t id, const VehicleDamage &wanted, bool arrives)
                 damage_door(a, (eDoors)i, (d.doors >> (i * 8)) & 7, quiet);
             damage_door(a, REAR_LEFT_DOOR, panel_of(d.panels, REAR_LEFT_PANEL), quiet);
             damage_door(a, REAR_RIGHT_DOOR, panel_of(d.panels, REAR_RIGHT_PANEL), quiet);
+            for (int i = FRONT_LEFT_DOOR; i <= FRONT_RIGHT_DOOR; ++i)
+                if (!arrives && ((d.doors >> (i * 8)) & 1) && !((now.doors >> (i * 8)) & 1))
+                    door_swings(v, DoorNodes[i]);
             m.m_Lights = d.lights;
         }
         for (int i = 0; i < 4; ++i)
@@ -345,13 +359,54 @@ void vehicle_proofs(uint16_t id, bool on)
     v->m_nVehicleFlags.bTyresDontBurst = on;
 }
 
+// GTA menyalakan enjin dan memulakan kiraan 5 saat bila ia mengira kerosakan. Nyawa dari paket melangkauinya: kiraan bermula semula pada
+// langgaran seterusnya, di satu telefon sahaja, dan kereta yang sama meletup beberapa saat lebih awal di telefon lain
+void vehicle_told_health(CVehicle *v, float health)
+{
+    constexpr float OnFire = 250.0f;     // VEHICLE_HEALTH_ON_FIRE
+    constexpr float NearlyDone = 3000.0f;  // ms: kiraan di sini sudah selama ni dan dia kata kereta tu sudah tiada nyawa = sudah meletup
+    if (!std::isfinite(health))
+        return;
+    CAutomobile *car = v->GetBaseVehicleType() == VEHICLE_TYPE_CAR ? (CAutomobile *)v : NULL;
+    CBike *bike = v->GetBaseVehicleType() == VEHICLE_TYPE_BIKE ? (CBike *)v : NULL;
+    const float counted = car ? car->m_BlowUpTimer : bike ? bike->m_BlowUpTimer : 0.0f;
+    if (health <= 0.0f && v->GetStatus() != STATUS_WRECKED && counted > NearlyDone)
+        v->BlowUpCar(v->pLastDamageEntity, false);
+    if (v->GetStatus() == STATUS_WRECKED)
+        return;
+    v->m_nHealth = health;
+    if (car && health < OnFire && car->Damage.GetEngineStatus() < ENGINE_STATUS_ON_FIRE)
+    {
+        car->Damage.SetEngineStatus(ENGINE_STATUS_ON_FIRE);
+        car->m_BlowUpTimer = 0.0f;
+    }
+    else if (car && health >= OnFire && car->Damage.GetEngineStatus() >= ENGINE_STATUS_ON_FIRE)
+        car->Damage.SetEngineStatus(0);  // dibaiki: bukan lagi kereta yang terbakar (GTA meninggalkan pintunya terbuka)
+    if (bike && health < OnFire && !bike->m_nBikeFlags.bEngineOnFire)
+    {
+        bike->m_nBikeFlags.bEngineOnFire = true;
+        bike->m_BlowUpTimer = 0.0f;
+    }
+    else if (bike && health >= OnFire)
+        bike->m_nBikeFlags.bEngineOnFire = false;
+}
+
 int vehicle_dead(uint16_t id)
 {
     CVehicle *v = vehicle_of(id);
     if (!v)
         return 0;
     if (v->GetStatus() == STATUS_WRECKED || v->m_nHealth <= 0.0f)
+    {
+        // roda yang tercabut dalam letupan dipilih GTA secara rawak: roda yang sama di semua skrin
+        if (CAutomobile *a = v->GetStatus() == STATUS_WRECKED ? car_of(v) : NULL)
+            for (int i = 0; i < 4; ++i)
+                if (i == id % 4)
+                    a->Damage.SetWheelStatus(i, DT_WHEEL_MISSING);
+                else if (a->Damage.GetWheelStatus(i) == DT_WHEEL_MISSING)
+                    a->Damage.SetWheelStatus(i, DT_WHEEL_INTACT);
         return 1;
+    }
     // R5 HasSunk (IS_CAR_IN_WATER) bukan bot, dalam 200 m: guna bIsDrowning (CAutomobile / CBike set bersama
     // bIsInWater bila tenggelam) supaya kapal terbang / heli terapung tak dikira mati
     CPlayerPed *p = FindPlayerPed(-1);

@@ -37,6 +37,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <initializer_list>
 
 namespace
 {
@@ -556,6 +557,10 @@ extern "C" int mc_samp_legs(void *ped)
     const eMoveState state = p->GetMoveState();
     if (state < PEDMOVE_WALK)
         return 0;
+    const CTask *simplest = p->GetPedIntelligence()->GetTaskActiveSimplest();
+    for (const int airborne : {CTaskTypes::TASK_SIMPLE_JUMP, CTaskTypes::TASK_SIMPLE_IN_AIR, CTaskTypes::TASK_SIMPLE_CLIMB, CTaskTypes::TASK_SIMPLE_LAND})
+        if (simplest && simplest->GetTaskType() == airborne)
+            return 1;  // animasi kaki pemain GTA kekal macam saat dia melompat
     if (l.task_frame != CTimer::m_FrameCounter)
     {
         // task GTA menyuruhnya berjalan (ke pintu kenderaan): CPlayerPed::SetPlayerMoveBlendRatio

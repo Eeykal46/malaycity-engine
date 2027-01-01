@@ -45,6 +45,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <initializer_list>
 
 namespace
 {
@@ -118,6 +120,7 @@ struct Gun
     bool aiming = false, firing = false, has_point = false;
     float px = 0.0f, py = 0.0f, pz = 0.0f;
     bool strafe = false;   // gerak semasa bidik (weapon_remote_strafe dari move_remote)
+    bool had_gun = false;  // task senjata masih ada frame lepas
     float move_x = 0.0f, move_y = 0.0f;
     uint32_t last_shot = 0;
     bool was_firing = false, shot_owed = false;  // KEY_FIRE baru ditekan, animasi belum sampai ke masa tembak
@@ -170,6 +173,22 @@ void end_gun(CPed *ped)
     CTaskSimpleUseGun *gun = ped->GetPedIntelligence()->GetTaskUseGun();
     if (gun)
         gun->MakeAbortable(ped, CTask::ABORT_PRIORITY_URGENT, NULL);
+}
+
+// Senjatanya bertukar atau diambil semasa dia membidik: di telefonnya senjata diturunkan dan animasi menembaknya luntur dalam 1/8 saat
+void lower_gun(CPed *ped)
+{
+    CTaskSimpleUseGun *gun = ped->GetPedIntelligence()->GetTaskUseGun();
+    if (!gun)
+        return;
+    CAnimBlendAssociation *shoots = gun->GetAnim();
+    gun->MakeAbortable(ped, CTask::ABORT_PRIORITY_LEISURE, NULL);  // arahan seterusnya = GCOMMAND_END_LEISURE
+    gun->MakeAbortable(ped, CTask::ABORT_PRIORITY_URGENT, NULL);
+    if (shoots)
+    {
+        shoots->SetFlag(ABA_FLAG_ISBLENDAUTOREMOVE);
+        shoots->SetBlendDelta(-8.0f);
+    }
 }
 
 void end_fight(CPed *ped)
@@ -258,7 +277,7 @@ void apply_weapon(uint16_t id, Gun &g, CPed *ped, bool in_vehicle = false)
     g.retry = CTimer::GetTimeInMilliseconds();
     if (ped->m_nPedFlags.bInVehicle && !in_vehicle)
         return;
-    end_gun(ped);
+    lower_gun(ped);
     const eWeaponType type = (eWeaponType)g.weapon;
     if (type == WEAPONTYPE_UNARMED)
     {
@@ -808,13 +827,57 @@ void remote_aim(uint16_t id, bool aiming, bool has_point, float x, float y, floa
     g.pz = z;
 }
 
+// Senjata dua tangan menggerakkan kakinya sendiri (CTaskSimpleUseGun::SetMoveAnim). Ped kita kembali kepada task berdiri bila task jalannya
+// dibuang, dan "berdiri" itu bercampur dengan kaki yang sedang melangkah; pemain GTA tidak
+static void gun_legs_only(CPed *ped)
+{
+    RpClump *clump = (RpClump *)ped->GetRwObject();
+    bool legs = false;
+    for (const AnimationId a : {ANIM_STD_WEAPON_STANCE, ANIM_STD_WEAPON_FWD, ANIM_STD_WEAPON_LEFT, ANIM_STD_WEAPON_BACK, ANIM_STD_WEAPON_RIGHT})
+        legs = legs || RpAnimBlendClumpGetAssociation(clump, a);
+    CAnimBlendAssociation *idle = RpAnimBlendClumpGetAssociation(clump, ANIM_STD_IDLE);
+    if (!legs || !idle || idle->GetBlendDelta() <= 0.0f)
+        return;
+    delete idle;
+    for (const AnimationId a : {ANIM_STD_WALK, ANIM_STD_RUN, ANIM_STD_RUNFAST})
+        if (CAnimBlendAssociation *other = RpAnimBlendClumpGetAssociation(clump, a))
+        {
+            other->SetFlag(ABA_FLAG_ISBLENDAUTOREMOVE);
+            other->SetBlendDelta(std::min(other->GetBlendDelta(), -8.0f * other->GetBlendAmount()));
+        }
+}
+
+// kayu bedik dia ditolak (PAD_WALK_STICK_THRESHOLD)
+static bool pushes_stick(uint16_t id)
+{
+    constexpr int Threshold = 50;
+    const OnFoot *d = remote_sync(id);
+    return d && (std::abs((int16_t)d->lr) > Threshold || std::abs((int16_t)d->ud) > Threshold);
+}
+
+// CTaskSimpleUseGun::RemoveStanceAnims membaca pad pemain: kalau kayunya ditolak masa senjata turun, dia terus berjalan, tanpa animasi
+// menurunkan senjata dan tanpa langkah mula. Ped kita sentiasa dianggap berhenti
+static void walks_on_after_aiming(CPed *ped)
+{
+    RpClump *clump = (RpClump *)ped->GetRwObject();
+    CAnimBlendAssociation *lowers = RpAnimBlendClumpGetAssociation(clump, ANIM_STD_WEAPON_2IDLE), *idle = RpAnimBlendClumpGetAssociation(clump, ANIM_STD_IDLE);
+    CAnimManager::BlendAnimation(clump, (AssocGroupId)ped->m_motionAnimGroup, ANIM_STD_WALK, 8.0f)->SetFlag(ABA_FLAG_ISPLAYING);
+    delete lowers;
+    delete idle;
+}
+
 bool weapon_remote_strafe(uint16_t id, CPed *ped, const CVector &goal, float heading)
 {
     if (id >= Slots)
         return false;
     Gun &g = Guns[id];
     CVector spray;
-    if (!aim_ready(g, ped) && !spray_ready(id, g, ped, spray))
+    CTaskSimpleUseGun *gun = ped->GetPedIntelligence()->GetTaskUseGun();
+    if (g.had_gun && !gun && pushes_stick(id) && !aim_blocked(ped))
+        walks_on_after_aiming(ped);
+    g.had_gun = gun && gun->GetWeaponInfo() && !gun->GetWeaponInfo()->IsWeaponFlagSet(WEAPONINFO_AIMWITHARM);
+    const bool lowers = g.strafe && g.had_gun && !gun->GetIsFinished();  // butang bidik sudah dilepas, senjatanya belum turun
+    if (!aim_ready(g, ped) && !spray_ready(id, g, ped, spray) && !lowers)
     {
         g.strafe = false;
         return false;
@@ -868,16 +931,25 @@ void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now)
     CVector spray_point;
     const bool spraying = spray_ready(id, g, ped, spray_point);  // S9f: senjata kawasan
     mcsamp::game::projectile_aim(id, ped, aim_point(g, ped), aim);  // S9f: kunci roket pencari haba
+    if (gun && !gun->GetIsFinished() && g.strafe)
+        gun_legs_only(ped);
     if (!aim && !spraying)
     {
-        g.strafe = false;
         g.was_firing = g.shot_owed = false;
         // berhenti bidik macam pemain GTA (PlayerPassiveControlGun): task tamat lembut (animasi isi semula dihabiskan),
         // animasi diam
         const bool still_reloads = gun && reloading(ped) && !aim_blocked(ped) && gun->GetWeaponInfo() && gun->GetWeaponInfo()->IsWeaponFlagSet(WEAPONINFO_RELOAD);
         if (gun && !gun->GetIsFinished())
-            gun->ControlGun(ped, NULL, still_reloads ? GCOMMAND_RELOAD : GCOMMAND_END_LEISURE);
-        else if (reloading(ped) && !aim_blocked(ped))
+        {
+            // CTaskSimplePlayerOnFoot::ProcessPlayerWeapon: kayunya ditolak = turunkan senjata sekarang juga
+            gun->ControlGun(ped, NULL, still_reloads ? GCOMMAND_RELOAD : pushes_stick(id) ? GCOMMAND_END_NOW : GCOMMAND_END_LEISURE);
+            CVector2D move(g.move_x, g.move_y);
+            if (g.strafe)
+                gun->ControlGunMove(&move);
+            return;
+        }
+        g.strafe = false;
+        if (reloading(ped) && !aim_blocked(ped))
             reload_anim(ped);
         return;
     }

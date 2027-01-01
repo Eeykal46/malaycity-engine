@@ -322,6 +322,11 @@ int mc_samp_is_player(const void *ped);  // CPed::IsPlayer atau ped pemain lain 
 int mc_samp_legs(void *ped);
 // CPed::KillPedWithCar, baris pertama: 1 = kenderaan tu perlahan (<= 0.1 ke arah dia): pemain tak terjatuh (GTA pemain).
 int mc_samp_run_over_skip(const void *ped, const void *vehicle);
+// CTaskComplexEnterCar: laju kereta yang masih boleh dirampas. Ped biasa 18 km/h, pemain GTA 36 km/h: pemain lain = pemain. Dulu ped dia
+// terlepas pintu dan jatuh di sini sedangkan dia menarik pemandunya keluar di telefon dia.
+static inline float mc_samp_drag_speed(const void *ped, float anybody, float player) { return mc_samp_remote_ped(ped) ? player : anybody; }
+// CTaskSimpleCarDrive::ProcessPed: 1 = pemain lain memandu dengan pintunya terbuka: tangannya tak di stereng (pemain GTA; remote_door_gta.cpp).
+int mc_samp_open_door_driver(const void *ped);
 // CEventDamage::ComputeDamageAnim: 1 = animasi kena tembak pemain lain masih dalam selang 1.5 s / 2.5 s (GTA pemain).
 int mc_samp_hit_anim_wait(const void *ped, int weapon);
 

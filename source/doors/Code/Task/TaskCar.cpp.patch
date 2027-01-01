@@ -1,5 +1,23 @@
 --- a/src/Code/Task/TaskCar.cpp
 +++ b/src/Code/Task/TaskCar.cpp
+@@ -644,7 +644,7 @@
+         case CTaskTypes::TASK_SIMPLE_CAR_OPEN_DOOR_FROM_OUTSIDE:
+         case CTaskTypes::TASK_SIMPLE_BIKE_PICK_UP:
+             if ((!pPed->IsPlayer() &&
+-                 m_pTargetVehicle->GetMoveSpeed().Magnitude2D() > CCarEnterExit::ms_fMaxSpeed_CanDragPedOut) ||
++                 m_pTargetVehicle->GetMoveSpeed().Magnitude2D() > mc_samp_drag_speed(pPed, CCarEnterExit::ms_fMaxSpeed_CanDragPedOut, CCarEnterExit::ms_fMaxSpeed_PlayerCanDragPedOut)) ||
+                 (pPed->IsPlayer() == true &&
+                  m_pTargetVehicle->GetMoveSpeed().Magnitude2D() > CCarEnterExit::ms_fMaxSpeed_PlayerCanDragPedOut))
+             {
+@@ -961,7 +961,7 @@
+     CTask *pNextSubTask = NULL;
+ 
+     if ((!pPed->IsPlayer() &&
+-         m_pTargetVehicle->GetMoveSpeed().Magnitude2D() > CCarEnterExit::ms_fMaxSpeed_CanDragPedOut) ||
++         m_pTargetVehicle->GetMoveSpeed().Magnitude2D() > mc_samp_drag_speed(pPed, CCarEnterExit::ms_fMaxSpeed_CanDragPedOut, CCarEnterExit::ms_fMaxSpeed_PlayerCanDragPedOut)) ||
+         (pPed->IsPlayer() == true &&
+          m_pTargetVehicle->GetMoveSpeed().Magnitude2D() > CCarEnterExit::ms_fMaxSpeed_PlayerCanDragPedOut))
+     {
 @@ -1836,6 +1836,7 @@
  
  CTask *CTaskComplexEnterBoatAsDriver::ControlSubTask(CPed *pPed)
@@ -8,7 +26,13 @@
      return m_pSubTask;
  }
  
-@@ -2961,6 +2962,7 @@
+@@ -2956,11 +2957,13 @@
+     }
+     else if (m_pTargetVehicle->pDriver == pPed)
+     {
++        if (!mc_samp_open_door_driver(pPed))
+         m_pTargetVehicle->ProcessDrivingAnims(pPed, playRadioAnim);
+         ProcessBopping(pPed, true);
      }
      else if (m_pTargetVehicle->IsPassenger(pPed) == true)
      {
@@ -16,7 +40,7 @@
          if (!m_bFirstTime && !m_bAddedPassengerAnim)
          {
              if (m_pTargetVehicle->GetRideAnimData())
-@@ -3274,6 +3276,7 @@
+@@ -3274,6 +3277,7 @@
  // Taps an arm out of the window to the beat, for a ped that isn't the player; rain closes the windows
  void CTaskSimpleCarDrive::ProcessArmBopping(CPed *pPed, bool8 active, float distSqr)
  {

@@ -44,6 +44,7 @@ struct CarLooks
     bool hand;
     uint8_t part[MAX_CAR_NODES];  // VEHICLE_ATOMIC_*: 0 tiada, 1 elok, 2 rosak
     int flown;                    // bahagian yang terbang dari kereta ni
+    float door[6];                // 0 tertutup, 1 terbuka penuh (bonet, but, depan kiri, depan kanan, belakang kiri, belakang kanan)
 };
 
 // ---- arah kepala: GTA sebenar memutar leher, di sini hanya sasarannya dicatat
@@ -219,6 +220,25 @@ static void film_car(CVehicle *v, CarLooks &l)
         for (int i = 0; i < MAX_CAR_NODES; ++i)
             l.part[i] = Parts.count(a->m_aCarNodes[i]) ? Parts[a->m_aCarNodes[i]] : (uint8_t)VEHICLE_ATOMIC_OK;
         l.flown = Flown[v];
+        for (int i = 0; i < 6; ++i)
+            l.door[i] = a->Door[i].GetAngleOpenRatio();
+        if (getenv("LOOKS_FIRE") && (int)(line::Now / 500.0) != (int)((line::Now - 16.0) / 500.0))
+            printf("FIRE %6.0f %s: health %.0f, countdown %.0f, engine %d, status %d, fire %d, panels %08X, lights %08X, wheels %d%d%d%d\n", line::Now, line::Me ? "Bob" : "Ali", v->m_nHealth, a->m_BlowUpTimer, (int)a->Damage.GetEngineStatus(),
+                   (int)v->GetStatus(), (int)(a->m_fxSysEngFire != NULL), (unsigned)a->Damage.m_Panels, (unsigned)a->Damage.m_Lights, (int)a->Damage.m_Wheel[0], (int)a->Damage.m_Wheel[1],
+                   (int)a->Damage.m_Wheel[2], (int)a->Damage.m_Wheel[3]);
+        if (getenv("LOOKS_DOORS"))  // setiap kali satu pintu bergerak atau keadaannya berubah
+        {
+            static std::map<std::pair<CVehicle *, int>, std::string> last;
+            for (int i = 0; i < 6; ++i)
+            {
+                char text[100];
+                snprintf(text, sizeof(text), "%.1f open, GTA state %d, damage %d, missing %d", std::round(l.door[i] * 10.0f) / 10.0f, (int)a->Door[i].m_nDoorState, (int)a->Damage.GetDoorStatus((eDoors)i),
+                         (int)a->IsDoorMissing(i));
+                if (last[{v, i}] != text && (!last[{v, i}].empty() || l.door[i] != 0.0f))
+                    printf("DOOR %6.0f %s: door %d %s\n", line::Now, line::Me ? "Bob" : "Ali", i, text);
+                last[{v, i}] = text;
+            }
+        }
     }
 }
 

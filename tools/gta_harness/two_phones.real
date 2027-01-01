@@ -4,3 +4,4 @@ RpAnimBlendClumpRemoveAllAssociations(
 CColStore::HasCollisionLoaded(
 CPlayerPed::SetRealMoveAnim(
 CPed::ClearWeapons(
+CCarEnterExit::RemoveCarSitAnim(

@@ -42,6 +42,14 @@ CarState Cars[MaxVehicles];
 // RPC 106 keluar: kenderaan yang kita pandu + kerosakan terakhir (client lama m_DamageVehicleUpdating)
 uint16_t DamageId = NoVehicle;
 game::VehicleDamage DamageLast;
+// Kerosakan yang server tahu: dari server, atau yang kita hantar. Kereta yang rosak (atau pintunya terbuka) semasa tiada pemandu di sini
+// diberitahu sebaik sahaja kita memandunya
+struct KnownDamage
+{
+    bool set = false;
+    game::VehicleDamage d;
+};
+KnownDamage Known[MaxVehicles];
 uint32_t DamageCheckTime;
 unsigned DamageSent, DeathLogs;
 uint16_t LastDriven = NoVehicle;  // kenderaan terakhir kita pandu: hanya itu yang kita lapor mati
@@ -51,6 +59,11 @@ uint16_t ProofsLogId = NoVehicle;  // log kebal pemandu kita (sekali setiap tuka
 bool valid_id(uint16_t id)
 {
     return id > 0 && id < MaxVehicles;
+}
+
+void known_damage(uint16_t id)
+{
+    Known[id].set = game::vehicle_damage(id, Known[id].d);
 }
 
 bool same_damage(const game::VehicleDamage &a, const game::VehicleDamage &b)
@@ -156,6 +169,7 @@ void rpc_damage(RPCParameters *r)
     if (!created)
         return;
     game::vehicle_set_damage(id, d, false);  // client lama DamageVehicle: kerosakan dulu (mungkin Fix), lepas tu tayar
+    known_damage(id);
     if (id == DamageId)
         game::vehicle_damage(id, DamageLast);  // kenderaan kita: status server jadi garis dasar, tak dipantul balik
 }
@@ -244,13 +258,13 @@ void damage_out(uint32_t now, uint16_t driving)
     }
     if (driving != DamageId)
     {
-        DamageId = driving;  // kenderaan baru: status sekarang jadi garis dasar, tak dihantar
-        DamageLast = d;
-        return;
+        DamageId = driving;
+        DamageLast = Known[driving].set ? Known[driving].d : d;
     }
     if (same_damage(d, DamageLast))
         return;
     DamageLast = d;
+    known_damage(driving);
     RakNet::BitStream bs;
     bs.Write(driving);
     bs.Write(d.panels);
@@ -281,6 +295,7 @@ void vehicle_state_created(uint16_t id, const game::VehicleDamage &damage)
     // client lama CVehiclePool::New: kerosakan + tayar StreamIn dipakai terus
     if (damage.panels || damage.doors || damage.lights || damage.tyres)
         game::vehicle_set_damage(id, damage, true);
+    known_damage(id);
 }
 
 void vehicle_state_destroyed(uint16_t id)
