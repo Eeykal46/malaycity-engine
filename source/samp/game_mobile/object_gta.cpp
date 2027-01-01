@@ -261,7 +261,7 @@ void object_material(uint16_t id, int index, int32_t model, const char *txd, con
     }
     const bool keep = model < 0 || !texture || !texture[0] || !strcasecmp(texture, "none");
     const char *from = "";
-    RwTexture *t = keep ? NULL : find_texture(txd, texture, &from);
+    RwTexture *t = keep ? NULL : find_texture(model, txd ? txd : "", texture, &from);
     static unsigned logs;
     if (!keep && ++logs <= 40)
     {

@@ -265,6 +265,9 @@ seorang buat dibanding setiap frame dengan apa yang seorang lagi nampak, babak y
 | J77 | Hon, tembak atau nitro ditekan serentak dengan naik kenderaan | tak dikira | dikira |
 | J78 | **Warna objek server** (`SetObjectMaterial` dengan warna, warna objek tulang) | dinding dan lantai (`19353`, `18762` ...) tak pernah berwarna; tekstur bertanda "camnormals" (banyak tekstur SA-MP) jadi **hitam**, dan objek di sebelahnya pun ikut hitam, selepas beberapa saat | warna betul pada setiap jenis model, lut sinar betul, objek sebelah tak berubah (pintu #205 - #207, `draw_check`) |
 | J79 | Objek bertekstur server yang sedang pudar masuk / keluar | rupa asal modelnya nampak sekejap | rupa servernya dari awal |
+| J80 | **Gambar TextDraw dan tekstur objek** (`LD_SPAC:white`, `SetObjectMaterial`) | nama yang sama ada dalam beberapa arkib; yang diambil bergantung kepada model apa yang GTA muat sesaat sebelum tu: kotak putih server dan dinding berwarna **hilang**, atau dapat gambar lain | TXD dan model yang server sebut, huruf besar / kecil tak dikira, macam PC (`texture_gta.cpp`, `texture_check`) |
+| J81 | Tekstur model interior dan SA-MP | sekali-sekala tekstur `gta3` yang sama nama (ikon senjata dan radar menghidupkan arkib tu) | arkib model itu sendiri (pintu #208) |
+| J82 | Memori bertambah selagi bermain | tekstur yang dipakai semula sebelum dipadam kekal sampai app ditutup | boleh dipadam (pintu #209) |
 
 Sengaja dibiar: dua orang yang menjadi pemandu kereta yang sama pada saat yang sama (permainan rawak 985): server tak memberitahu siapa yang menang.
 

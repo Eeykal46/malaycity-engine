@@ -82,10 +82,10 @@ if grep -v "^RWMBR_" "$OUT/not_built.txt"; then echo "a unit outside the rendere
 EXTRA_OBJECTS=() TEST_FLAGS=
 [ "$TEST" != keyboard_check ] || TEST_FLAGS=-Ideps/SDL2/include
 LIBS=
-if [ "$TEST" = start_check ] || [ "$TEST" = draw_check ]; then
+if [ "$TEST" = start_check ] || [ "$TEST" = draw_check ] || [ "$TEST" = texture_check ]; then
   mkdir -p "$OUT/gl"
   TEST_FLAGS=-Itools/gta_harness/gles
-  [ "$TEST" = start_check ] || LIBS="-lGLESv2 -lEGL"  # draw_check: OpenGL ES sebenar (Mesa), lukisannya dibaca balik
+  [ "$TEST" = start_check ] || LIBS="-lGLESv2 -lEGL"  # yang lain: OpenGL ES sebenar (Mesa), screen.h
   for unit in plugin/skin2/mbr/skinmbr rq/es2/RQES2Buffer rq/es2/RQES2Debug rq/es2/RQES2Misc rq/es2/RQES2Shader \
       rq/es2/RQES2ShaderBuilder rq/es2/RQES2State rq/es2/RQES2Texture src/texdb/batexdb; do
     o="$OUT/gl/$(basename $unit).o" f=$G/src/RWMBR/SDK/$unit.cpp

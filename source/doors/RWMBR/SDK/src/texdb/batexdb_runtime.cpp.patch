@@ -1,0 +1,11 @@
+--- a/src/RWMBR/SDK/src/texdb/batexdb_runtime.cpp
++++ b/src/RWMBR/SDK/src/texdb/batexdb_runtime.cpp
+@@ -256,7 +256,7 @@
+         else if (entry.status == S_Stopped)
+             StreamFullTexture(entryNum);
+         else if (entry.status == S_LoadedCanDelete)
+-            CancelDeletion(entryNum);
++            CancelDeletion(entryNum), entry.status = mc_samp_on() ? S_FullyLoaded : S_LoadedCanDelete;
+ 
+         return entry.GetInstance();
+     }

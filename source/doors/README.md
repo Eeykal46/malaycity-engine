@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote source/doors -include source/doors/mc_doors.h
 ```
 
-## Senarai pintu (207 pintu + 133 baris kawalan PC, 110 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026, skrin muat 27 Dis 2026, kawalan PC + kilat kereta + PC 64-bit 31 Dis 2026, bengkel mod dengan skrip telefon + angkat tangan + warna objek server 1 Jan 2027)
+## Senarai pintu (209 pintu + 133 baris kawalan PC, 112 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026, skrin muat 27 Dis 2026, kawalan PC + kilat kereta + PC 64-bit 31 Dis 2026, bengkel mod dengan skrip telefon + angkat tangan + warna dan tekstur server 1 Jan 2027)
 
 Asas SA-MP:
 
@@ -546,6 +546,13 @@ Warna objek server (1 Jan 2027). Semua platform. Logik: `source/samp/game_mobile
 | 205 | `RWMBR/SDK/world/pipe/p2/mbr/opengllights.cpp` | `_rwOpenGLLightsSetMaterialProperties`, sebelum `GL_DIFFUSE` dihantar | `mc_samp_material_light(material, flags, diffuse, ambient);` | Bahan berwarna server: cahaya penuh objek tu tanpa warnanya, dan warnanya sendiri dalam diffuse. Bahan lain: nilai GTA tak disentuh |
 | 206 | `RWMBR/SDK/gl2toes2/ImplShader.cpp` | `EmuShader::AssignShader`, `EmuShader::Select` (4 baris) | `if (mc_samp_material_unlit()) ...`, `else if (mc_samp_on()) ...mc_samp_material_tint()...`, `if (mc_samp_on() && ...CAMERANORMALS) isNewSelection = true;`, `mc_samp_material_opacity(...)` | 1) GTA menghantar warna bahan hanya untuk objek yang disinari matahari: dinding dan lantai (cahaya dalam verteks) tak pernah berwarna. 2) Tekstur bertanda "camnormals" (pokok; banyak tekstur SA-MP) mendapat cahayanya hanya bila shader baru dipilih: sebaik sahaja bahan berubah, objek tu dan semua selepasnya jadi hitam. 3) Objek tanpa cahaya kekal dengan warna verteksnya. 4) Lut sinar shader tu didarab dua kali atau tak langsung |
 | 207 | `Code/RwStuff/VisibilityPlugins.cpp` (fail sama dengan #48 dan #70) | `CVisibilityPlugins::RenderEntity`, sebelum + selepas `RenderFadingAtomic` / `RenderFadingClump` | `mc_samp_object_render_begin(pEntity);` + `mc_samp_object_render_end(pEntity);` | Objek yang sedang pudar masuk / keluar tak lalu `CObject::Render` (#45): rupa asal modelnya nampak sekejap |
+
+Tekstur ikut nama (1 Jan 2027). Semua platform. Logik: `source/samp/game_mobile/texture_gta.cpp`, ujian: `tools/gta_harness/texture_check.cpp` (pangkalan tekstur GTA yang sebenar):
+
+| # | Fail GTA (patch) | Fungsi / tempat | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 208 | `Code/RwStuff/TxdStore.cpp` | `CTxdStore::SetCurrentTxd`, selepas pangkalan dipilih | `if (mc_samp_on()) TextureDatabaseRuntime::Unregister(db), TextureDatabaseRuntime::Register(db);` | GTA mencari tekstur dalam semua pangkalan yang hidup dan mengambil yang terakhir. Ikon senjata dan petak radar menghidupkan `gta3` tanpa mematikannya, jadi model interior dan SA-MP yang dimuat selepas tu mengambil tekstur `gta3` yang sama nama (ujian: 1 dalam 6 model yang nama teksturnya ada dalam beberapa arkib). Sekarang pangkalan model itu sendiri sentiasa yang terakhir |
+| 209 | `RWMBR/SDK/src/texdb/batexdb_runtime.cpp` | `TextureDatabaseRuntime::GetRWTexture`, `S_LoadedCanDelete` | `CancelDeletion(entryNum), entry.status = mc_samp_on() ? S_FullyLoaded : S_LoadedCanDelete;` | Tekstur yang dipakai semula sementara menunggu dipadam tak pernah boleh dipadam lagi: memori bertambah selagi bermain |
 
 Kawalan PC, 31 Dis 2026 (fasa P2; **PC sahaja, bukan SA-MP**). Setiap baris bermula `if (mc_keyboard_pad())`: di telefon makro tu `0`, jadi baris hilang masa kompil dan kod telefon tak berubah.
 Logik dan sebab penuh: `source/controls/README.md`, `source/graphics/README.md`. 133 baris dalam 22 fail, dikumpul ikut fail:

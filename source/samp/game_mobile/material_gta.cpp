@@ -1,7 +1,7 @@
 // C++, source/samp/game_mobile/material_gta.cpp, semua platform (source GTA mudah alih 2.10)
 // S12d bahan objek server (SetObjectMaterial jenis 1 + warna objek tulang S12c). Sebelum objek dilukis (pintu #45 dalam CObject::Render, #207
 // dalam CVisibilityPlugins::RenderEntity untuk yang sedang pudar), bahan ke-i setiap atomik ditukar tekstur / warna; lepas dilukis semua
-// dipulihkan (geometri model dikongsi semua salinan). Tekstur dicari ikut txd + nama dalam pangkalan tekstur mudah alih (find_texture).
+// dipulihkan (geometri model dikongsi semua salinan). Tekstur dicari ikut txd + nama (texture_gta.cpp).
 //
 // Warna (1 Jan 2027). Pelukis GTA mudah alih hanya mengira warna bahan untuk objek yang disinari matahari (verteks bernormal). Dinding dan
 // lantai peta tiada normal: cahayanya sudah siap dalam verteks, dan warna bahannya tak pernah sampai ke kad grafik. Lebih teruk, tekstur

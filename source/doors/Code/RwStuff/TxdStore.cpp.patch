@@ -1,0 +1,10 @@
+--- a/src/Code/RwStuff/TxdStore.cpp
++++ b/src/Code/RwStuff/TxdStore.cpp
+@@ -227,6 +227,7 @@
+         TextureDatabaseRuntime::Register(db);
+         ms_curDB = db;
+     }
++    if (mc_samp_on()) TextureDatabaseRuntime::Unregister(db), TextureDatabaseRuntime::Register(db);
+ 
+     TextureDatabaseRuntime::SetParentName(pTxdDef->name);
+ 

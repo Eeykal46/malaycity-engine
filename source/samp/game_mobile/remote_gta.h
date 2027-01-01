@@ -201,9 +201,10 @@ uint16_t object_id_of(const CEntity *e);
 // = bahan asal), dipakai dalam pintu render #45. Dibuang sebelum objek dipadam.
 void materials_set(const CEntity *e, int index, RwTexture *texture, uint32_t abgr);
 void materials_clear(const CEntity *e);
-// S12d (textdraw_gta.cpp): tekstur txd + nama dari pangkalan tekstur mudah alih (sprite S11b); refCount + 1 (lepas =
-// RwTextureDestroy), NULL = tiada. from = nama pangkalan.
-RwTexture *find_texture(const char *txd, const char *texture, const char **from);
+// texture_gta.cpp: tekstur ikut nama TXD + nama tekstur macam PC; refCount + 1 (lepas = RwTextureDestroy), NULL = tiada, from = nama
+// pangkalan. find_sprite = sprite TextDraw (models/txd), find_texture = bahan objek (TXD model yang server sebut).
+RwTexture *find_sprite(const char *txd, const char *texture, const char **from);
+RwTexture *find_texture(int model, const char *txd, const char *texture, const char **from);
 // S12e (material_gta.cpp): tekstur teks bahan dikongsi ikut kunci teras. find: refCount + 1, NULL = belum ada.
 // create: gambar RGBA (baris 0 atas) jadi tekstur 8888, disimpan dalam cache, refCount + 1 untuk pemanggil; NULL =
 // gagal. Lepas = materials_set / materials_clear (cache dibuang bila slot terakhir dilepas).

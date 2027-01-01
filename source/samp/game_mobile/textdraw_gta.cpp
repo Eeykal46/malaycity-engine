@@ -5,7 +5,7 @@
 // CTextDrawPool::Draw:
 //   fon 0-3: CFont ikut R5 CTextDraw::Draw (skala lebar / tinggi berasingan, warna, orientasi, wrap = saiz teks x,
 //   centre = saiz teks y, kotak = latar CFont, proporsional, garis atau bayang, gaya fon) lalu PrintString
-//   fon 4: sprite "txd:tekstur" dari pangkalan tekstur GTA mudah alih (nama induk = txd, macam CTxdStore::SetCurrentTxd),
+//   fon 4: sprite "txd:tekstur" dari pangkalan tekstur GTA mudah alih (texture_gta.cpp),
 //   CSprite2d::Draw (x, y)..(x + saiz x, y + saiz y) warna huruf, tapis linear
 //   fon 5 (model, S11d): model_preview_gta.cpp lukis ke tekstur dalam pintu #1 (textdraw_render_previews, 4 setiap
 //   frame, had 100, gagal sementara dicuba lagi setiap ~2 s), dilukis di sini macam sprite dengan v terbalik (tekstur
@@ -23,9 +23,8 @@
 #include "Code/Renderer/font.h"
 #include "Code/Renderer/sprite2d.h"
 #include "Code/skeleton/skeleton.h"
-#include "RWMBR/SDK/src/texdb/batexdb.h"
+#include "RWMBR/SDK/src/batextur.h"
 
-#include <cctype>
 #include <cstring>
 #include <string>
 
@@ -84,52 +83,6 @@ CRGBA color_of(uint32_t abgr)  // ABGR: bait memori R, G, B, A (warna R5 dipakai
     return CRGBA((uint8)(abgr & 0xFF), (uint8)((abgr >> 8) & 0xFF), (uint8)((abgr >> 16) & 0xFF), (uint8)(abgr >> 24));
 }
 
-std::string lower(const std::string &s)
-{
-    std::string out = s;
-    for (char &c : out)
-        c = (char)std::tolower((unsigned char)c);
-    return out;
-}
-
-// Pangkalan tekstur GTA mudah alih: TXD PC models/txd (LD_SPAC, LD_BEAT ...) dalam "txd", SA-MP dalam "samp" (pintu
-// mc_samp_load_texdb), HUD dalam "mobile". Tekstur bernama sama dalam beberapa TXD disimpan "tekstur_txd": nama induk
-// = txd (TextureDatabaseRuntime::GetTexture guna curParentName, macam CTxdStore::SetCurrentTxd), dipulihkan selepas.
-RwTexture *find_sprite(const std::string &txd, const std::string &texture, const char **from)
-{
-    static const char *const Databases[] = {"txd", "samp", "mobile", "gta3", "gta_int", "menu", "player", "cutscene"};
-    char saved[sizeof(TextureDatabaseRuntime::curParentName)];
-    memcpy(saved, TextureDatabaseRuntime::curParentName, sizeof(saved));
-    RwTexture *found = NULL;
-    for (const char *name : Databases)
-    {
-        TextureDatabaseRuntime *db = TextureDatabaseRuntime::GetDatabase(name);
-        if (!db)
-            continue;
-        const bool was = TextureDatabaseRuntime::IsRegistered(db);
-        if (!was)
-            TextureDatabaseRuntime::Register(db);
-        TextureDatabaseRuntime::SetParentName(txd.c_str());  // < 64 aksara (teras semak)
-        found = TextureDatabaseRuntime::GetTexture(texture.c_str());
-        if (!found)
-        {
-            TextureDatabaseRuntime::SetParentName(lower(txd).c_str());
-            found = TextureDatabaseRuntime::GetTexture(lower(texture).c_str());
-        }
-        if (!was)
-            TextureDatabaseRuntime::Unregister(db);
-        if (found)
-        {
-            *from = name;
-            break;
-        }
-    }
-    memcpy(TextureDatabaseRuntime::curParentName, saved, sizeof(saved));
-    if (found)
-        found->refCount++;  // macam MobileMenu GetTexture: kita pegang sampai RwTextureDestroy
-    return found;
-}
-
 void release_sprite(int index)
 {
     if (Sprites[index])
@@ -147,8 +100,8 @@ void load_sprite(int index, const TextDraw &t)
     std::string txd, texture;
     if (!mcsamp::textdraw_sprite_name(t.text, txd, texture))
         return;  // teras dah log nama tak sah; R5: tiada tekstur = tiada lukisan
-    const char *from = NULL;
-    Sprites[index] = find_sprite(txd, texture, &from);
+    const char *from = "";
+    Sprites[index] = mcsamp::game::find_sprite(txd.c_str(), texture.c_str(), &from);
     if (++SpriteLogs <= 40)
     {
         if (Sprites[index])
@@ -317,22 +270,6 @@ void draw_textdraws()
     }
     if (any)
         FontState::restore(saved);
-}
-}  // namespace game
-}  // namespace mcsamp
-
-namespace mcsamp
-{
-namespace game
-{
-// S12d bahan objek: carian sama dengan sprite fon 4 (txd = nama induk, semua pangkalan tekstur)
-RwTexture *find_texture(const char *txd, const char *texture, const char **from)
-{
-    const char *where = "";
-    RwTexture *t = find_sprite(txd ? txd : "", texture ? texture : "", &where);
-    if (from)
-        *from = where;
-    return t;
 }
 }  // namespace game
 }  // namespace mcsamp

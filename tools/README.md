@@ -85,6 +85,8 @@ Skrip build, semak data, salin upstream.
   `draw_check.cpp` (1 Jan 2027): pelukis, paip bangunan dan shader GTA **sebenar** melukis atas OpenGL ES sebenar (Mesa, tanpa kad grafik; apt `libgles-dev libegl-dev
   libgl1-mesa-dri`), dan warna di skrin dibaca balik: 4 jenis model x tekstur biasa / "camnormals" x setiap benda yang `SetObjectMaterial(Text)` boleh buat, dalam
   turutan rawak dan semasa pudar. Dinding hitam dan dinding yang tak pernah berwarna dijumpai macam ni (pintu #205 - #207).
+  `texture_check.cpp` (1 Jan 2027): tekstur yang server sebut ikut TXD + nama (TextDraw, `SetObjectMaterial`), atas pangkalan tekstur GTA yang sebenar dengan nama yang
+  bertembung di hosting ("white" ada dalam lima pangkalan), walau apa pun model yang GTA baru muat; tekstur yang dipakai semula boleh dipadam kemudian. Skrin: `screen.h`.
   `keyboard_check.cpp` (27 Dis 2026): papan kekunci Bluetooth, iPad dengan papan kekunci dan emulator Android di PC, atas `os_input.inl` kita yang
   sebenar: kamera tak berpusing sendiri, satu jari pulangkan butang sentuh, huruf dalam chat tak menggerakkan pemain, tiada kekunci tersangkut.
   `modshop_check.cpp` (1 Jan 2027): apa yang server diberitahu tentang bengkel mod. Dengan `MC_SCRIPTS=<scriptv1.img telefon>` (tempatan) skrip `carmod1`
