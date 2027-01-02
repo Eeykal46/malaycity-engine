@@ -3347,3 +3347,35 @@ Hasil:
 - 2 Jan 10:45 user: "banyak lagi ? berapa fasa lagi nak siap?" Jawapan: SA-MP asli 0 fasa lagi, tinggal ujian dia; kemudian M1 - M5 MALAYCITY.
 - Muat turun data dari hosting: 1 Jan tiga run PC kecil (~0.9 GB), satu penuh (2.1 GB), satu kecil lagi, satu Android (2 GB); 2 Jan satu run PC (~0.9 GB) dan tiga run Android (2 GB setiap satu).
 - Build: iPhone 248, Android 71, PC 56 (kod app c19da67).
+
+[2 Jan 2027 18:19] CEF FASA C1 (sesi yang sama, mula 15:29)
+Kata user, tepat:
+- 15:29: "nanti aku test untuk semu platform, sekarang aku nak tambah system cef cuba check berapa fasa semua kaji lebih dalam aku dan inc dan plugin tiru macam cef original tapi guna plugin kita sendiri macam dulu 1 plugin ada
+  banyak system cef dan cinema dan clothes contoh"
+- 15:49: "cef.inc tu ambik semua text letak dalam malaycity.inc so nanti project malaycity semua duduk dalam ni cinema ka atau clothes dan lain2"
+- 15:55: "tak pa malaycity.inc tu dia paggil cef.inc original la" (keputusan akhir: cef.inc = fail asal samp-cef tak diubah, malaycity.inc memanggilnya, sistem lain ditulis dalam malaycity.inc)
+- 15:59: "cadagan kau nak tambah apa lagi atau dah cukup macam fasa kau bagi tu cuba kaji lebih dalam aku nak samp cef original tapi support dia android kita dan ios dan pc kita"
+Jawapan: 9 fasa semua (CEF + cinema C1 - C6, baju B1 - B3), tak perlu fasa tambahan; 6 benda kecil ditambah ke C2 dan C3 (docs/PELAN_MALAYCITY.md bahagian 10). Cadangan yang dia belum jawab: app masuk server ORANG LAIN yang
+guna plugin samp-cef asal (lepas C6).
+Hasil C1:
+- Plugin server kita sendiri untuk open.mp (server/plugin: malaycity.dll + malaycity.so), include asal samp-cef, 16 fungsi + 2 callback. App: source/malaycity (sama di semua platform), halaman = WebView Android, WKWebView iPhone,
+  WebView2 PC. Satu RPC (250) dalam sambungan SA-MP yang sama, tiada port lain.
+- Contoh asal samp-cef (pwd-prompt) jalan tanpa diubah satu huruf pun.
+Yang dijumpa oleh ujian pada WebView sebenar, semua dibaiki:
+- Android: halaman yang disorok sejak dibuka bersaiz 0 x 0 (View.GONE). Sekarang INVISIBLE, dan saiznya diberi sebelum halaman dimuat.
+- Android 11: dua WebView yang sama aras (setZ) dilukis ikut susunan frame lama. Setiap halaman kini satu aras sendiri.
+- Android 14: kotak teks yang papan kekuncinya sudah ditutup membuka papan kekunci semula sendiri bila halaman difokus lagi. Kotak itu kini dilepaskan, macam iPhone.
+- WebView lama (tiada skrip awal): halaman dalam alamat sendiri (data:text/html,...) tiada objek cef. Skrip kini dimasukkan ke dalam alamatnya.
+- iPhone: port yang WebKit larang (contoh :1) "siap dimuat" tanpa ralat dan tanpa jawapan server. Kini status 0, macam platform lain.
+- PC: cef.js yang hilang membuat halaman tak pernah menjawab. Kini status 0 dan satu baris log.
+- PC, dijumpa hanya oleh game PENUH (run 53275516111): halaman ditolak Windows (0x802A000C). Logik GTA + SA-MP jalan dalam thread "MainThread", bukan thread tetingkap; WebView2 hanya menerima thread tetingkap. Arahan kini beratur
+  (mc_pc_web.cpp). Ujian kecilnya lulus sebelum tu kerana ia satu thread sahaja: keys_proof.exe kini ada thread game sendiri.
+Pengajaran ujian:
+- Android 13 ke atas menolak sentuhan palsu dari app sendiri: app ujian dibuka dengan "am instrument".
+- keys_proof.exe memberi folder halaman tanpa "/" di hujung, app sebenar sentiasa ada.
+- Dijumpa oleh run yang sama, bukan bug CEF: menutup tetingkap PC semasa game membaca mesej server boleh crash (docs/SAMP_TERTINGGAL.md J176, J177). Kekunci SA-MP dan tetikus editor objek di PC kini beratur ke thread game.
+- Aku tersilap sekali: offline_checks.sh dibaca dengan grep sahaja, kod keluarnya tak dilihat, jadi satu ujian yang crash sampai ke CI. Selepas ni lihat kod keluar.
+- Dalam emulator sentuhan sampai lewat: langkah seterusnya mesti menunggu kesan yang sebelumnya, kalau tak ketikan jatuh pada butang lain (run 53275374671: 4 gagal, semuanya ini).
+- GitHub menyenaraikan artifact ikut nombor, bukan masa: ambil yang terbaru dengan sort_by(.created_at).
+- Muat turun data dari hosting dia untuk C1: Android penuh dua kali (2 GB setiap satu), PC ~0.9 GB tiga kali.
+- Build dengan CEF C1 (kod app 6e7824d): iPhone 252, Android 77, PC 64. Belum diberi kepada dia ("nanti aku test").

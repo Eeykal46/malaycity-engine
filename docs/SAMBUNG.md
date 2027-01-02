@@ -1,8 +1,24 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (2 Jan 2027 12:02)
+## BACA DULU: sambung dari akaun / chat lain (2 Jan 2027 18:19)
 
-**Semua siap dalam kod: telefon (S0 - S20) dan PC (P1 - P7). "sambung" = baiki bug yang dia jumpa masa uji, atau "mula C1" = CEF kalau dia sebut.** Dia belum uji build ni di mana-mana peranti.
+**Telefon (S0 - S20) dan PC (P1 - P7) siap dalam kod. Sekarang sistem CEF: fasa C1 siap. "sambung" = C2** (`docs/PELAN_MALAYCITY.md` bahagian 10: C1 - C6, kemudian baju B1 - B3; 9 fasa, diberitahu kepadanya 2 Jan 15:40, dia tanya lagi 15:59 dan jawapannya: cukup).
+Dia belum uji apa-apa build baru di mana-mana peranti: "nanti aku test untuk semu platform" (15:29). Jangan tawar ujian atau pautan di tengah jalan.
+
+**CEF C1 (kod app `6e7824d`), sama di Android, iPhone dan PC:**
+- **Server:** `server/` (README: pasang + contoh). Satu plugin `malaycity.dll` / `malaycity.so` untuk **open.mp** sahaja, satu folder setiap sistem. `include/cef.inc` = fail **asal** samp-cef tak diubah; `include/malaycity.inc` memanggilnya, dan semua sistem
+  lain nanti (cinema, clothes ...) ditulis dalam `malaycity.inc` (keputusan dia 15:55). Skrip dia: `#include <malaycity>` sahaja. Artifact siap pasang: `MALAYCITY_server_plugin` (workflow CEF).
+- **App:** `source/malaycity/` (README; teras + `cef/cef.cpp` + `cef/page/cef.js`), disambung ke SA-MP lewat satu pintu `source/samp/core/extension.h`. Halaman: `platform/android/.../web/`, `platform/ios/web/`, `platform/pc/webview/web_pages.cpp`.
+- **Siap:** page dari hosting keluar atas game, lutsinar, beberapa serentak; satu memegang sentuhan / tetikus / papan kekunci, yang lain beratur; `cef.on` / `emit` / `hide` / `set_focus` dua hala dengan PAWN; `OnCefInitialize`, `OnCefBrowserCreated` (kod HTTP);
+  page hilang dalam menu GTA dan bila server mati; proses pelayar yang mati dibuka semula; contoh asal samp-cef jalan tanpa diubah.
+- **Diuji tanpa dia:** PAWN + open.mp + plugin + app + Chromium (`tools/cef_check/server_check.py`), WebView sebenar Android 11 / 14 / 15 dengan jari dan papan kekunci (`tools/cef_check/android`), WebKit iPhone + iPad (simulator, `tools/cef_check/ios`),
+  WebView2 di Windows Server 2022 + 2025, 64 / 32-bit (`tools/pc/ui_check.py` `server_pages`), dan **game penuh dengan plugin sebenar**: Windows 11 (run 53279377532, build 64: 25 lulus, 0 gagal), Android 14 64-bit (run 53275374671) dan Android 11 32-bit
+  (run 53276665604): page, butang, menaip, page kedua, 404, menu GTA, SPAWN di belakang page, app ditinggalkan dan dibuka semula. Yang "gagal" dalam dua run Android itu = langkah ujian yang terlalu cepat untuk emulator; dibetulkan
+  dalam `drive.py --only-cef`, **belum diulang** (ulang bersama C2: `android_screens.yml` input `cef`, `pc_screens.yml` `parts=cef`).
+  Belum: iPhone sebenar, telefon Android sebenar.
+- **Sengaja lain dari asal:** sijil `https` yang rosak ditolak; page yang tersorok atau gagal dimuat tak memegang input; event sebelum page siap dimuat disimpan (64), bukan dibuang; paling banyak 32 page.
+- **Panduan uji:** `server/test/C1_PANDUAN.md`, gamemode `server/test/cef_test.pwn`, halaman `server/web/`.
+- **C2 (seterusnya):** senarai dalam `docs/PELAN_MALAYCITY.md` bahagian 10. Kekunci dan dev tools sudah ada nombor mesej (`cef/messages.h`: `CefKeys`, `CefTools`), app hanya mencatatnya dalam log. UI baru atau butang (contoh butang keluar C3): tanya dia dulu.
 
 **1 Jan, dua akaun digabung (dia, 09:32: "gabung pastu sambung").** Kerja sync 24 Dis yang tersekat di akaun lain kini dalam repo ni.
 
@@ -17,12 +33,12 @@
 **PC P7 (ujian akhir) siap 2 Jan 10:16:** semua S1 - S20, dua game serentak, voice, main lama, skala, warna objek dalam game penuh di Windows 11 sebenar. Hasil + run: `source/samp/test/PC_PANDUAN.md` "Yang dah dibuktikan tanpa dia".
 Lajur PC dalam `docs/SENARAI_SAMP.md` kini `siap`. **Android:** sentuhan sebenar di emulator (armeabi-v7a, API 30), run penuh 53234766811 (pasang, launcher, muat turun 2 GB, masuk server, spawn, chat, dialog, peta, home / kunci / balik, app dimatikan, GTA offline, laporan crash) dan run pendek 53243467966 (butang TALK ditahan, dikunci, dibuka; mikrofon sampai ke server).
 
-**Build untuk dia (kod app `c19da67`):** 
-- **iPhone build 248**: iOS run 53244197872, `MalayCity-ipa` 18443442567 (12 MB), dSYM 18442679321.
-- **Android build 71**: run 53244197856, `MALAYCITY-android.apk` 18444510244 (22 MB, 32-bit + 64-bit), simbol 18443967592 (v7a) + 18442709311 (arm64).
-- **PC build 56**: run 53244198042, `MALAYCITY-pc-hosting` 18443911607 (35 MB; dia muat naik `pc_app/`), `MALAYCITY-setup` 18444071002 (0.6 MB), simbol 18443786784 (x64) + 18443297973 (x86).
-- Server ujian satu klik: run 53119912871. Semua artifact tamat kira-kira 1 Feb 2027.
-Yang sebelum ni (telefon 38, 56, 217, 233, PC 35, 37) tak payah diberi lagi.
+**Build untuk dia (kod app `6e7824d`, dengan CEF C1):**
+- **iPhone build 252**: iOS run 53278393074, `MalayCity-ipa` 18457089120 (12 MB), dSYM 18457449376.
+- **Android build 77**: run 53278393106, `MALAYCITY-android.apk` 18456899267 (23 MB, 32-bit + 64-bit), simbol 18457846443 (v7a) + 18456579797 (arm64).
+- **PC build 64**: run 53278393066, `MALAYCITY-pc-hosting` 18457956300 (35 MB; dia muat naik `pc_app/`), `MALAYCITY-setup` 18458405063 (0.6 MB), simbol 18457363271 (x64) + 18457413033 (x86).
+- **Plugin server:** CEF run 53283052163, `MALAYCITY_server_plugin` 18459298027 (0.3 MB). Server ujian satu klik (tanpa CEF): run 53119912871. Semua artifact tamat kira-kira 1 Feb 2027.
+Yang sebelum ni (telefon 38, 56, 71, 217, 233, 248, PC 35, 37, 56) tak payah diberi lagi.
 
 **Langkah dia:** telefon `source/samp/test/UJIAN_AKHIR.md` "Pusingan 7" (sync: dengan seorang kawan), PC `source/samp/test/PC_PANDUAN.md` (A: muat naik `pc_app/` dulu). Satu langkah setiap mesej.
 
@@ -30,7 +46,7 @@ Yang sebelum ni (telefon 38, 56, 217, 233, PC 35, 37) tak payah diberi lagi.
 
 ## PC (F6): P1 - P6, keputusan dan cara (1 Jan 2027 01:20)
 
-**PC (F6): P1 - P6 SIAP (kod + diuji di Windows CI; dia belum uji). "sambung" = P7, ujian akhir** (`docs/KAJIAN_PC.md` bahagian 5), atau "mula C1" = CEF kalau dia sebut.
+**PC (F6): P1 - P7 SIAP (kod + diuji di Windows CI; dia belum uji).** P7: `docs/KAJIAN_PC.md` bahagian 5.
 
 **Pemasang siap (dia pilih rupa 1 SATU KAD, 1 Jan 00:33 "aku nak yang ni"):** `MALAYCITY_Setup.exe`, 1 MB, satu fail untuk semua PC (`platform/pc/setup`, `platform/pc/README.md` "Pemasang"). Diuji di Windows sebenar (PC run 53005322093, build 37,
 job "The installer on Windows", 0 gagal): sama dengan reka bentuk pada setiap skala Windows, pasang / baiki / buang / folder pilihan / tanpa internet / putus, tetikus dan papan kekunci sebenar, WebView2 dibuang dahulu lalu dipasang
@@ -486,6 +502,7 @@ SampVoice Plus bermula). 31 Dis: kekunci + tetikus kawalan (P2), launcher + semu
 | Voice Chat ON / OFF, volume suara, volume mikrofon (`sa-mp.cfg`, `source/samp/core/client_settings.h`) | teras siap, tab launcher belum | teras siap, tab launcher belum | siap (tab Voice) |
 | Ketikan pada nama dalam senarai pemain tak hilang bila senarai dikemas kini (J43) | siap | siap | siap |
 | Apa yang seorang buat nampak sama di skrin orang lain: jalan, renang, jetpack, senjata, naik / turun, rosak, mati (J60 - J175, `docs/SYNC_SENARAI.md`, 2 Jan) | siap | siap | siap |
+| CEF C1: page web dari server atas game, `cef.on` / `emit` dua hala, fokus, sorok, plugin `malaycity` (2 Jan) | siap (simulator) | siap (emulator 11, 14, 15) | siap (Windows CI) |
 | Warna dan tekstur objek server, gambar TextDraw, memori tekstur (J78 - J82, 1 Jan) | siap | siap | siap |
 | Bengkel mod dengan server yang menarik pemain keluar (J75, J84, J85, 1 Jan) | siap | siap | siap |
 | Tepi panel tak bergerak bila telefon / Windows ditetapkan "kurang gerakan" | siap | siap | siap |
@@ -551,7 +568,9 @@ SampVoice Plus bermula). 31 Dis: kekunci + tetikus kawalan (P2), launcher + semu
   HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
-**2 Jan 2027: dia uji build iPhone 248, Android 71, PC 56.** Mula dengan dua telefon (dia + kawan) di server yang sama: `UJIAN_AKHIR.md` "Pusingan 7" langkah 11 (buka pintu kereta, kemudian lari balik). Kemudian PC: `PC_PANDUAN.md` A.
+**2 Jan 2027 18:19: C2** (CEF sama macam asal: baki fungsi, event HUD, bunyi ikut GTA, copy / paste + dropdown + alert, mikrofon dalam page, nama lama dia, server ujian satu klik dengan plugin). Terus buat bila dia kata "sambung".
+
+**Bila dia mula uji (dia yang sebut): build di atas.** Mula dengan dua telefon (dia + kawan) di server yang sama: `UJIAN_AKHIR.md` "Pusingan 7" langkah 11 (buka pintu kereta, kemudian lari balik). Kemudian PC: `PC_PANDUAN.md` A.
 Bug yang dia jumpa: tulis situasinya dalam `tools/gta_harness/two_phones_more.h` dulu (supaya gagal), kemudian baiki, kemudian semua talian + 2,000 permainan rawak + `monkey_check`.
 
 **Keputusan user 16 Dis 22:48-23:00 (juga dalam `CLAUDE.md`): buat SEMUA fasa SA-MP asli ikut susunan dulu (S8d, S8e,
@@ -1111,3 +1130,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 1 Jan 2027 | chat lain (sambung) | 31 Dis 20:48 user "sambung, tab Voice android dan ios sama nak macam pc", 23:23 "sambung balik" → **tab Voice di telefon siap** (emulator Android 14 + 11), **P6 siap kecuali pemasang**: `malaycity.exe` 64-bit + 32-bit, bunyi dicucuk kemudian, pemacu grafik dimulakan semula, kad grafik lama, dua GPU, app mengemas kini dirinya (`pc_app/`), pautan `samp://`. Game penuh 64-bit di Windows 11: 233 lulus, 20 gagal = silap ujian. 4 demo pemasang dihantar 23:53. Juga 23:26 - 23:44: gambar + ayat Tahun Baru 2027 untuk Discord (18 gambar). Seterusnya: dia pilih rupa pemasang + sijil, kemudian P7. |
 | 1 Jan 2027 | chat lain (sambung) | 00:33 user pilih pemasang 1 SATU KAD + "ada ka sijil free atau ada yang murah" → **pemasang siap, F6 P6 habis** (`platform/pc/setup`, `setup_check.py`, `setup_look.py`; WebView2 dipasang sendiri, Defender bersih, 0 gagal di Windows). Sijil dikaji: SignPath percuma tapi dijangka ditolak, Certum Open Source dari EUR 49 dengan syarat; cadangan jangan beli dulu, dia belum putus. Seterusnya: P7. |
 | 2 Jan 2027 | chat lain (sambung) | 1 Jan 09:32 user "gabung pastu sambung", 17:44 - 20:31 tiga rakaman + "aku nak semua sama nampak", "bagi list", "pemain A buka pintu kereta pastu tak jadi", 2 Jan 00:50 + 09:10 "sambung" → **kerja dua akaun digabung; sync dua skrin siap** (`docs/SYNC_SENARAI.md`, J60 - J175, pintu #205 - #226, `two_phones`: 177 situasi x 9 talian, 0 beza); **F6 P7 siap** di Windows CI. Build iPhone 248, Android 71, PC 56. Seterusnya: dia uji (telefon dengan kawan, kemudian PC), baiki apa yang dia jumpa di semua platform sekali. |
+| 2 Jan 2027 | chat lain (sambung) | 15:29 user "nanti aku test untuk semu platform, sekarang aku nak tambah system cef ..." → kajian samp-cef asal, **9 fasa** (C1 - C6, B1 - B3), 15:55 `cef.inc` asal dipanggil oleh `malaycity.inc`, 15:59 "nak samp cef original tapi support dia android kita dan ios dan pc kita" → **C1 siap**: plugin open.mp `server/`, `source/malaycity`, halaman di tiga platform, contoh asal jalan tanpa ubah. Build iPhone 252, Android 77, PC 64. Seterusnya: C2. |
