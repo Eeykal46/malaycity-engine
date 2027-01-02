@@ -1,7 +1,8 @@
 # Pelan sistem MALAYCITY (folder + suis + baju)
 
-**Status 30 Dis 2026 12:22: DISIMPAN, BELUM MULA.** Kata user: "tapi kau simpan memori ni dulu nanti kita sambung sebab sekarang ni voice tak setel lagi".
-Kemas kini 18:13: ujian voice ditangguh; CEF C1 (bahagian 9) boleh mula bila dia kata mula. Jangan tulis kod sebelum tu. Bahagian 5 + 6 sudah diganti oleh 7-9.
+**Status 2 Jan 2027 15:29: MULA.** Kata user, tepat: "nanti aku test untuk semu platform, sekarang aku nak tambah system cef cuba check berapa fasa semua kaji lebih dalam aku dan inc dan plugin tiru
+macam cef original tapi guna plugin kita sendiri macam dulu 1 plugin ada banyak system cef dan cinema dan clothes contoh". **Pelan yang dipakai = bahagian 10** (kajian + fasa); bahagian 5 - 9 = sejarah keputusan.
+Ujian build sync (telefon + PC) dia buat kemudian. Voice: ujian dua telefon masih ditangguh.
 
 ## 1. Folder berasingan (keputusan user 30 Dis 12:13)
 "system yang samp original kita jangan campur dengan system malaycity, kita buat folder lain ... aku takut bercampur nanti bug susah cari pastu kalau project tak
@@ -127,3 +128,65 @@ malaycity-engine/
 | C5 | page + video atas objek (Cinema) | Android + iPhone |
 | C6 | PC | sekali dengan F6 |
 Tab suis perlu gambar demo dulu (bahagian 2). Belum mula: tunggu dia kata mula.
+
+## 10. Kajian dalam + fasa yang dipakai (2 Jan 2027)
+Dibaca: **samp-cef asal** (ZOTTCE, f14fe4f, client + plugin + komponen open.mp), **omp-cef** (aurora-mp, 94f50e6), **samp-cef-android-port** (weikton17, 8c1467b), omp-cef-android, prestige-mobile-cef,
+sampcef-crossplatform, plugin lama dia (`MALAYCITY_FULL/plugin/cefsrc`, `eeykal46.inc`), source open.mp. Tiada satu pun ada iPhone.
+
+### Yang ditiru dari asal (kelakuan, bukan kod)
+| Perkara | Asal buat macam ni | Fasa |
+|---|---|---|
+| `cef_create_browser(player, id, url, hidden, focused)` | id apa-apa nombor 32-bit; id yang sama = yang lama ditutup dulu | C1 |
+| `cef_destroy_browser`, `cef_hide_browser` (sorok + senyap), `cef_load_url`, `cef_player_has_plugin` | semua pulangkan 1; page disorok terus jalan | C1 |
+| `cef_focus_browser` | satu page sahaja dapat input; yang minta kemudian **beratur**, naik bila yang di depan lepas. Dilukis paling atas | C1 |
+| `cef_emit_event(player, nama, CEFSTR / CEFINT / CEFFLOAT ...)` | sampai ke **semua** page pemain tu, jenis hujah kekal | C1 |
+| `cef_subscribe(nama, callback)` | satu callback setiap nama, yang terakhir menang; `Callback(player, hujah[])`, hujah dipisah ruang: teks apa adanya, `true` = 1, nombor macam JS, lain = `CEF_NULL` | C1 |
+| `OnCefInitialize(player, success)` | 1 bila app dia menjawab; 0 selepas 5 saat (sekali), dan masih boleh jadi 1 kalau dia lewat | C1 |
+| `OnCefBrowserCreated(player, id, status)` | setiap kali page siap dimuat (juga selepas `cef_load_url`): kod HTTP, 0 = gagal | C1 |
+| `cef_on_player_connect / disconnect` | dipanggil oleh include asal; kita terima, tiada kerja (plugin nampak sendiri) | C1 |
+| JS `cef.on`, `off`, `emit`, `hide`, `set_focus`, `version` | ada sebelum skrip page yang pertama, juga dalam iframe | C1 |
+| `cef_always_listen_keys`, `cef_toggle_dev_tools` | kekunci juga ke page yang tak difokus; dev tools PC sahaja | C2 |
+| `game:hud:setComponentVisible`, `game:data:pollPlayerStats` -> `playerStats`, `game:hud:newVisibleState` | dijawab client sendiri, tak sampai ke server (12 bahagian HUD + `interface`) | C2 |
+| `cef_create_ext_browser`, `cef_append_to_object`, `cef_remove_from_object`, `cef_set_audio_settings` | tekstur yang namanya **mengandungi** teks tu diganti; `scale` x saiz tekstur; append boleh datang sebelum page wujud; bunyi penuh sampai jarak rujukan, hilang di jarak maksimum | C4 |
+| Nama lama dia (`CefCreateBrowser` ..., `OnCefEvent`, `Cinema_*`) | dalam `malaycity.inc`, jadi `mc_gamemode`, `mc_baju` jalan tanpa ubah | C2, C4 |
+
+Nama native sama, jadi `.amx` yang sudah dikompil dengan `cef.inc` asal pun jalan.
+
+### Yang asal buat tak elok, kita elakkan
+- Port UDP kedua (server + 2): hosting yang menutupnya = `OnCefInitialize` 0. Kita lewat sambungan SA-MP sendiri.
+- Pemain dikenal ikut IP: dua orang satu WiFi boleh tertukar page. Kita tahu pemain yang tepat.
+- Teks PAWN dianggap Rusia (Windows-1251). Kita: UTF-8 kalau sah, kalau tak `cef.codepage` dalam `config.json` (lalai 1252).
+- Event yang dihantar sebelum page siap dimuat hilang. Kita simpan dan hantar bila siap.
+- H.264 / AAC tiada dalam CEF rasmi; WebView Android, iPhone dan WebView2 ada.
+
+### Cara setiap platform
+| | Android | iPhone | PC |
+|---|---|---|---|
+| Page atas skrin | satu `WebView` setiap page | satu `WKWebView` setiap page | satu WebView2 setiap page, dalam pokok visual yang sama dengan mcui (masuk rakaman + F8) |
+| `cef` sebelum skrip page | `addDocumentStartJavaScript` (androidx.webkit) | `WKUserScript` atDocumentStart | `AddScriptToExecuteOnDocumentCreated` |
+| Kod HTTP | `onReceivedHttpError` | `decidePolicyFor navigationResponse` | `NavigationCompleted` |
+| `http://` biasa | `usesCleartextTraffic` (belum ada) | `NSAllowsArbitraryLoadsInWebContent` (belum ada) | terus boleh |
+| Page atas objek (C4) | `VirtualDisplay` + `Presentation` -> `SurfaceTexture` -> tekstur (cara rasmi Chromium; video pun masuk) | HTML: `takeSnapshot` beberapa kali sesaat. **Video jadi hitam dalam gambar tu** (pepijat WebKit 280824), jadi `<video>` dimainkan `AVPlayer` kita; YouTube atas objek belum ada jalan | gambar visual page (Windows.Graphics.Capture), macam mcui |
+| Ingatan | semua WebView kongsi satu proses | satu proses setiap page, di luar had app; mati = dimuat semula | satu proses setiap laman |
+
+### Rangkaian
+Satu nombor RPC untuk semua sistem kita: **250**, kedua-dua arah: `u8 sistem` (0 teras, 1 cef, 2 cinema, 3 clothes, ...), `u8 mesej`, kemudian isi. **Server yang menyapa dulu**: client tak pernah menghantar
+RPC 250 ke server yang tiada plugin. open.mp memberi RPC 0 - 253 kepada komponen lewat API rasmi (`getPerRPCInEventDispatcher`), tiada hook. Client PC SA-MP asal mengabaikan RPC yang tak dikenali.
+
+### Plugin
+Satu fail `malaycity.dll` / `malaycity.so` (32-bit, folder `components/`), **untuk open.mp sahaja**: `samp-server.exe` 0.3.7 perlukan alamat memori. Gamemode `.amx` SA-MP yang sama jalan di open.mp. Satu folder setiap sistem:
+`server/plugin/core`, `cef`, kemudian `cinema`, `clothes`, `nametag` ... Suis dalam `config.json`: `"malaycity": {"cef": true}`.
+
+### Fasa
+Setiap fasa untuk Android, iPhone dan PC sekali (C6 lama = PC; PC sudah siap, jadi ia masuk setiap fasa).
+
+| Fasa | Isi | Siap bila |
+|---|---|---|
+| **C1 asas** | `server/` + `source/malaycity/`, plugin, `cef.inc`, RPC 250, page atas game, `cef.on` / `emit` dua hala, 10 fungsi + 2 callback + 6 JS | page dari server keluar; butangnya sampai ke PAWN; jawapan PAWN nampak di page; contoh asal `pwd-prompt` jalan tanpa ubah |
+| **C2 sama macam asal** | baki fungsi bukan objek, event HUD, page banyak serentak, sambung semula, nama lama dia, server ujian satu klik | contoh asal + skrip orang luar + `mc_gamemode` (log masuk) + `mc_baju` jalan |
+| **C3 telefon** | page saiz PC muat di semua skrin, papan kekunci, butang keluar (**tanya dia dulu**), page disimpan dalam telefon (`cef/assets`, laluan relatif), telefon RAM rendah | `layout_check` semua saiz, telefon 2 GB |
+| **C4 cinema** | 4 fungsi objek, video, bunyi ikut jarak, `Cinema_*` serentak untuk semua orang | TV dalam game di tiga platform |
+| **C5 UI dia** | log masuk, HUD, inventori ... (gambar demo dulu), penyesuai page FiveM | dia pilih rupa, kemudian dibuat |
+| **C6 ujian akhir** | keselamatan (had saiz + kadar, domain, page nakal), ramai pemain, main lama, panduan | CI penuh, kemudian dia uji |
+
+Kemudian **baju, 3 fasa**: B1 pakai / tanggal + orang lain nampak (`AddPedClothes` ...), B2 model dia (`MC_BAJU_PENUH_v5.zip`, ID ped baru), B3 almari (page CEF) + simpan. Nametag dan animasi = M2.
