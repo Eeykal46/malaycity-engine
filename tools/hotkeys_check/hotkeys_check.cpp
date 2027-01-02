@@ -5,6 +5,7 @@
 #include "../fuzz_check/scenario.h"
 
 #include "../../source/samp/core/dialogs.h"
+#include "../../source/samp/core/hotkeys.h"
 #include "../../source/samp/core/local_player.h"
 
 #include <algorithm>
@@ -143,27 +144,34 @@ void class_selection()
     mc_samp_key("right", 0);
 }
 
+// Ditekan, dan thread game membaca baris gilirnya
+void key(const char *name, int down)
+{
+    mc_samp_key(name, down);
+    mcsamp::hotkeys_process();
+}
+
 void f_keys()
 {
     printf("---- F4, F7, F9, F10\n");
     start();
     frames(5);
     clear();
-    mc_samp_key("f4", 1);
-    mc_samp_key("f4", 0);
-    mc_samp_key("f4", 1);
+    key("f4", 1);
+    key("f4", 0);
+    key("f4", 1);
     check("F4: told once", logged("Returning to class selection after next death") == 1);
-    mc_samp_key("f7", 1);
-    mc_samp_key("f7", 0);
+    key("f7", 1);
+    key("f7", 0);
     check("F7: chat without outline, HUD stays", logged("UI chat_mode 1") == 1 && logged("FAKE hud_off 0") == 1);
     clear();
-    mc_samp_key("f7", 1);
+    key("f7", 1);
     check("F7 again: chat and HUD hidden", logged("UI chat_mode 0") == 1 && logged("FAKE hud_off 1") == 1);
     clear();
-    mc_samp_key("f10", 1);
-    mc_samp_key("f10", 1);
+    key("f10", 1);
+    key("f10", 1);
     check("F10 held: everything hidden", logged("UI clean 1") == 1);
-    mc_samp_key("f10", 0);
+    key("f10", 0);
     check("released: back, but the HUD stays hidden by F7", logged("UI clean 0") == 1 && logged("FAKE hud_off 1") == 2 && logged("FAKE hud_off 0") == 0);
     clear();
     mc_ui_receive("ready", "[]");
@@ -187,12 +195,12 @@ void f_keys()
     mc_ui_receive("ready", "[]");
     frame(16);
     check("the page was loaded again with the list open: back too", logged("FAKE hud_off 0") == 2);
-    mc_samp_key("f9", 1);
-    mc_samp_key("f9", 0);
+    key("f9", 1);
+    key("f9", 0);
     check("F9: kill feed off", logged("UI kf_on 0") == 1);
-    mc_samp_key("f9", 1);
+    key("f9", 1);
     check("F9: on", logged("UI kf_on 1") == 1);
-    mc_samp_key("f3", 1);
+    key("f3", 1);
 }
 
 // ---- F5
@@ -260,7 +268,7 @@ void statistics()
     traffic(130, 320, 96, 0);
     check("nobody asked: nothing is sent to the page, the server is not pinged", !logged("UI stats") && !Pings);
     clear();
-    mc_samp_key("f5", 1);
+    key("f5", 1);
     check("F5: the numbers are there at once", logged("UI stats {") == 1);
     check("and the HUD of GTA is hidden", logged("FAKE hud_off 1") == 1);
     check("62 frames a second", near_to(stat("fps"), 62.5, 1.1));
@@ -276,7 +284,7 @@ void statistics()
     LastPing = 38;
     clear();
     mc_ui_receive("hotkey", "[\"graph\",1]");
-    mc_samp_key("f5", 1);
+    key("f5", 1);
     traffic(96, 640, 96, 0);
     check("held: every 0.5 s", logged("UI stats {") == 3);
     check("a page with the graph: the server is asked once a second", Pings == 1 || Pings == 2);
@@ -290,7 +298,7 @@ void statistics()
     traffic(35, 320, 96, 0);
     check("a new connection counts from zero: no false peak", stat("down") >= 0 && stat("down") < 21 && stat("up") >= 0 && stat("up") < 7);
     clear();
-    mc_samp_key("f5", 0);
+    key("f5", 0);
     check("released: gone, the HUD is back", logged("UI stats null") == 1 && logged("FAKE hud_off 0") == 1);
     Pings = 0;
     traffic(3750 - 63, 320, 96, 0);
@@ -302,12 +310,12 @@ void statistics()
     for (int i = 0; i < 12; i++)
         frame(100);  // 10 FPS selama 1.2 saat
     clear();
-    mc_samp_key("f5", 1);
+    key("f5", 1);
     const std::vector<double> fps = graph(0), ping = graph(1);
     check("pressed after 60 s: 120 points of each", fps.size() == 120 && ping.size() == 120 && graph(2).size() == 120 && graph(3).size() == 120);
     check("the slow second is at its end", near_to(fps[119], 10, 1) && near_to(fps[100], 62.5, .6));
     check("the ping peak shortly before", *std::max_element(ping.begin(), ping.end()) == 250 && ping[119] == 38 && ping[110] == 38);
-    mc_samp_key("f5", 0);
+    key("f5", 0);
     clear();
     mc_ui_receive("hotkey", "[\"f5\",1]");
     frame(16);
