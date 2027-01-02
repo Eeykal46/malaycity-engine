@@ -16,7 +16,7 @@ python3 tools/cef_check/site.py 8377 http://10.0.2.2:8378/ &
 trap 'kill %1' EXIT
 "$adb" install -r "$apk" > /dev/null
 "$adb" logcat -c
-"$adb" shell am start -W -n com.eeykal46.pagecheck/com.eeykal46.malaycity.game.GameActivity --es site http://10.0.2.2:8377/ > /dev/null
+"$adb" shell am instrument -e site http://10.0.2.2:8377/ com.eeykal46.pagecheck/com.eeykal46.malaycity.game.PageTest
 for i in $(seq 200); do
   "$adb" logcat -d -v raw -s PAGECHECK > "$out/log.txt"
   grep -q "checks failed$" "$out/log.txt" && break

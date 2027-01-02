@@ -43,6 +43,7 @@ final class WebPage {
     private final WebPages all;
     private final int number;
     private WebView web;
+    private PageWithScript old;  // WebView lama sahaja
     private String address;
     private boolean shown, closed;
     private float depth;
@@ -86,7 +87,11 @@ final class WebPage {
         this.address = address;
         left = waiting ? running : null;
         begin();
-        if (web != null) web.loadUrl(address);
+        if (web != null) go();
+    }
+
+    private void go() {
+        web.loadUrl(old == null ? address : old.address(address));
     }
 
     void show(boolean on) {
@@ -126,7 +131,7 @@ final class WebPage {
 
     void apply() {
         if (web == null) return;
-        web.setVisibility(shown && !broken && !all.covered() ? View.VISIBLE : View.GONE);
+        web.setVisibility(shown && !broken && !all.covered() ? View.VISIBLE : View.INVISIBLE);  // GONE: halaman tersorok bersaiz 0 x 0
         final boolean silent = !shown || all.covered();
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MUTE_AUDIO)) WebViewCompat.setAudioMuted(web, silent);
         else web.evaluateJavascript("window.__mcCef&&__mcCef.silence(" + silent + ")", null);
@@ -191,8 +196,9 @@ final class WebPage {
         view.setFocusableInTouchMode(false);
         view.setZ(depth);
         view.addJavascriptInterface(new Bridge(), "mcWeb");
-        final boolean early = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);
-        if (early) WebViewCompat.addDocumentStartJavaScript(view, all.script, Collections.singleton("*"));
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT))
+            WebViewCompat.addDocumentStartJavaScript(view, all.script, Collections.singleton("*"));
+        else old = new PageWithScript(all.script);
         view.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onConsoleMessage(ConsoleMessage m) {
@@ -200,10 +206,10 @@ final class WebPage {
                 return true;
             }
         });
-        view.setWebViewClient(new Client(early));
+        view.setWebViewClient(new Client());
         apply();
         all.place(view);
-        view.loadUrl(address);
+        go();
     }
 
     private void destroy() {
@@ -259,12 +265,6 @@ final class WebPage {
     }
 
     private final class Client extends WebViewClient {
-        private final PageWithScript old;
-
-        Client(boolean early) {
-            old = early ? null : new PageWithScript(all.script);
-        }
-
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             return other(request.getUrl().getScheme());

@@ -179,6 +179,15 @@ void on_screen(const char *what, double x, double y, const Colour &c, const char
     check(good, what, text(last));
 }
 
+// "size <halaman> <lebar> <tinggi>"; -1 = tak dikatakan
+void said_size(int page, int &width, int &height)
+{
+    const std::lock_guard<std::mutex> k(Lock);
+    width = height = -1;
+    for (const std::string &t : Told)
+        sscanf(t.c_str(), ("size " + std::to_string(page) + " %d %d").c_str(), &width, &height);
+}
+
 void touches()
 {
     int taps = game_taps();
@@ -232,8 +241,11 @@ void test()
     event("size");
     int width, height;
     screen_points(width, height);
-    const std::string phone = "size 1 " + std::to_string(width) + " " + std::to_string(height);
-    check(wait_for([&] { return told(phone); }), ("a page made for phones has the size of the phone: " + phone).c_str(), all_told());
+    check(wait_for([&] {
+        int w, h;
+        said_size(1, w, h);
+        return abs(w - width) <= 1 && abs(h - height) <= 1;  // 411.4 titik: dibundarkan ke atas atau ke bawah
+    }), ("a page made for phones has the size of the phone, " + std::to_string(width) + " " + std::to_string(height)).c_str(), all_told());
     check(wait_for([] { return told("inner 1 yes"); }), "an iframe of another site has cef too", all_told());
     if (can_touch())
         touches();
@@ -248,11 +260,11 @@ void test()
     // dua halaman
     open_page(2, Site + "second", false, false);
     check(wait_for([] { return told("loaded 2 200"); }, 20), "a second page", all_told());
-    on_screen("the one that holds the input is on top", .45, .6, Pink, "page");
+    on_screen("the one that holds the input is on top", .5, .6, Pink, "page");
     on_screen("the other one is seen beside it", .6, .75, Blue, "page");
     event("loose");
     check(wait_for([] { return !InputHeld; }), "cef.set_focus(false)");
-    on_screen("nobody holds it: the last page is on top, the touches go to the game", .45, .6, Blue, "game");
+    on_screen("nobody holds it: the last page is on top, the touches go to the game", .5, .6, Blue, "game");
     flag(CefHide, 2, true);
     on_screen("hidden", .6, .75, Game, "game");
     flag(CefFocus, 1, true);
@@ -290,16 +302,11 @@ void test()
     check(wait_for([] { return told("data 6 1") && told("loaded 6 200"); }), "a page inside the address itself", all_told());
     check(wait_for([] { return told("loaded 8 200"); }, 25), "http:// with a name, not a number", all_told());
     check(wait_for([] { return told("loaded 9 200") && told("inner 9 yes"); }, 15), "an address that leads to another one", all_told());
-    check(wait_for([&] {
-        const std::lock_guard<std::mutex> k(Lock);
-        for (const std::string &t : Told)
-        {
-            int w = 0, h = 0;
-            if (sscanf(t.c_str(), "size 7 %d %d", &w, &h) == 2)
-                return w >= 1280 && h >= 715;
-        }
-        return false;
-    }), "a page made for the PC gets at least 1280 x 720", all_told());
+    check(wait_for([] {
+        int w, h;
+        said_size(7, w, h);
+        return w >= 1280 && h >= 715;
+    }), "a page made for the PC gets at least 1280 x 720, hidden or not", all_told());
     for (uint32_t page = 3; page <= 9; ++page)
         close_page(page);
     Writer load = to_page(CefLoad, 2);

@@ -166,6 +166,10 @@ public final class WebPages {
 
     void place(View view) {
         screen.addView(view, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // saiznya sebelum skrip halaman yang pertama, tak tunggu pusingan layout yang berikut
+        view.measure(View.MeasureSpec.makeMeasureSpec(screen.getWidth(), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(screen.getHeight(), View.MeasureSpec.EXACTLY));
+        view.layout(0, 0, screen.getWidth(), screen.getHeight());
     }
 
     void remove(View view) {

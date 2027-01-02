@@ -3,11 +3,13 @@
 // <!doctype>, jadi ia tetap jalan sebelum skrip halaman yang pertama. Gambar, skrip dan yang lain tetap diambil oleh WebView.
 package com.eeykal46.malaycity.web;
 
+import android.util.Base64;
 import android.webkit.CookieManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.SequenceInputStream;
@@ -30,6 +32,37 @@ final class PageWithScript {
 
     PageWithScript(String script) {
         this.script = ("<script>" + script + "</script>").getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** Halaman dalam alamat sendiri (data:text/html,...) tak lalu answer(): skrip masuk ke dalam alamatnya. Alamat lain pulang sama. */
+    String address(String url) {
+        final int comma = url.indexOf(',');
+        if (comma < 0 || !url.regionMatches(true, 0, "data:", 0, 5)) return url;
+        final String head = url.substring(5, comma).toLowerCase(Locale.ROOT).replace(" ", "");
+        if (!head.startsWith("text/html")) return url;
+        try {
+            byte[] page = plain(url.substring(comma + 1));
+            if (head.endsWith(";base64")) page = Base64.decode(page, Base64.DEFAULT);
+            final ByteArrayOutputStream out = new ByteArrayOutputStream();
+            final InputStream in = withScript(new ByteArrayInputStream(page));
+            final byte[] part = new byte[8192];
+            for (int n; (n = in.read(part)) > 0; ) out.write(part, 0, n);
+            return "data:" + head.replaceAll(";base64$", "") + ";base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+        } catch (IOException | IllegalArgumentException e) {
+            return url;
+        }
+    }
+
+    // %XX jadi bait, yang lain tetap (+ ialah tanda tambah, bukan ruang)
+    private static byte[] plain(String text) {
+        final byte[] in = text.getBytes(StandardCharsets.UTF_8);
+        final ByteArrayOutputStream out = new ByteArrayOutputStream(in.length);
+        for (int i = 0; i < in.length; i++) {
+            final int a = i + 2 < in.length && in[i] == '%' ? Character.digit(in[i + 1], 16) : -1, b = a < 0 ? -1 : Character.digit(in[i + 2], 16);
+            out.write(b < 0 ? in[i] : a << 4 | b);
+            if (b >= 0) i += 2;
+        }
+        return out.toByteArray();
     }
 
     /** null = WebView mengambilnya sendiri. Thread rangkaian WebView. */

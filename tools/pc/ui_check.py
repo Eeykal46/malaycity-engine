@@ -879,7 +879,12 @@ def server_pages():
     p.open(4, "http://127.0.0.1:1/", focused=1)
     p.open(5, "index.html", focused=0)
     check(p.tells(("loaded", 3, 404), 10, at) and p.tells(("loaded", 4, 0), 30, at) and p.tells(("loaded", 5, 0), 10, at), "404, no server, not an address", str(p.told(at)))
-    for page in (3, 4, 5):
+    at = len(p.lines)
+    p.open(6, at_site + "first?hidden", hidden=1, focused=0)
+    p.tells(("loaded", 6, 200), 10, at)
+    p.event("size")
+    check(p.tells(("size", 6, "1280 720 1 hidden"), 4, at), "a page that was never shown has the size of the window too", str(p.told(at)))
+    for page in (3, 4, 5, 6):
         p.cef(2, page)
 
     # proses Edge mati

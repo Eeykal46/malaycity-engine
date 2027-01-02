@@ -240,7 +240,7 @@ int main(int argc, char **argv)
 {
     if (argc < 4)
         return 2;
-    Pages = argv[1];
+    Pages = std::string(argv[1]) + "/";  // macam app sebenar
     Browser = argv[2];
     const int frame = atoi(argv[3]), width = argc > 5 ? atoi(argv[4]) : 1280, height = argc > 5 ? atoi(argv[5]) : 720;
     SDL_SetHint(SDL_HINT_OPENGL_ES_DRIVER, "1");

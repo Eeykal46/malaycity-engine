@@ -32,8 +32,8 @@ import java.util.concurrent.FutureTask;
 
 @TargetApi(26)
 public final class GameActivity extends Activity {
+    static Instrumentation finger;
     private static GameActivity now;
-    private static final Instrumentation FINGER = new Instrumentation();
 
     private RelativeLayout layout;
     private UiOverlay ui;
@@ -161,17 +161,17 @@ public final class GameActivity extends Activity {
         for (int action : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
             final MotionEvent e = MotionEvent.obtain(at, SystemClock.uptimeMillis(), action, x * now.layout.getWidth(), y * now.layout.getHeight(), 0);
             e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-            FINGER.sendPointerSync(e);
+            finger.sendPointerSync(e);
             SystemClock.sleep(60);
         }
     }
 
     static void type(String text) {
-        FINGER.sendStringSync(text);
+        finger.sendStringSync(text);
     }
 
     static void back() {
-        FINGER.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        finger.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
     }
 
     static float keyboardHeight() {

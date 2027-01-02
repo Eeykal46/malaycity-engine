@@ -67,6 +67,11 @@ public final class PageTest {
         return new String(out.toByteArray(), StandardCharsets.UTF_8);
     }
 
+    private static String inside(String address) {
+        final String made = PAGES.address(address);
+        return new String(java.util.Base64.getDecoder().decode(made.substring(made.indexOf(',') + 1)), StandardCharsets.UTF_8);
+    }
+
     public static void main(String[] args) throws IOException {
         final String filler = new String(new char[5000]).replace('\0', 'x'), end = "<html><head><script>cef.on()</script></head>" + filler + "</html>";
         final HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -101,6 +106,12 @@ public final class PageTest {
         check("an iframe gets the script, the number of the page stays", body(open("/old", false, "GET", "text/html")).equals(SCRIPT + end) && status == 0);
         check("forms that are sent are not ours", open("/page", true, "POST", "text/html") == null);
         check("other addresses are not ours", open("data:text/html,hi") == null);
+        check("a page inside the address", inside("data:text/html,<p>100% + caf%C3%A9</p>").equals(SCRIPT + "<p>100% + café</p>"));
+        check("with its doctype and character set", inside("data:Text/HTML; charset=UTF-8,%3C!DOCTYPE html>x").equals("<!DOCTYPE html>" + SCRIPT + "x")
+                && PAGES.address("data:Text/HTML; charset=UTF-8,x").startsWith("data:text/html;charset=utf-8;base64,"));
+        check("in base64", inside("data:text/html;base64,PHA%2BaGk8L3A%2B").equals(SCRIPT + "<p>hi</p>"));
+        for (String same : new String[] {"about:blank", "http://127.0.0.1/data:text/html,x", "data:text/plain,hi", "data:text/html", "data:text/html;base64,A"})
+            check("left alone: " + same, PAGES.address(same).equals(same));
         server.stop(0);
         check("no server: the WebView reports it", open("/page") == null && status == 0);
         System.out.println(failed + " checks failed");

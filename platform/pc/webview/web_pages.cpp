@@ -103,14 +103,16 @@ struct Page : std::enable_shared_from_this<Page>
         page_rules(view.get(), controller.get());
         listen();
         const std::weak_ptr<Page> weak = weak_from_this();
-        good(view->AddScriptToExecuteOnDocumentCreated(wide(setup.script).c_str(),
-                                                       On<ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler, HRESULT, LPCWSTR>(
-                                                           IID_ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler, [weak](HRESULT, LPCWSTR) {
-                                                               const auto self = weak.lock();
-                                                               if (self && !self->stopped)
-                                                                   self->go();
-                                                           })),
-             "cef.js");
+        if (!good(view->AddScriptToExecuteOnDocumentCreated(
+                      wide(setup.script).c_str(), On<ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler, HRESULT, LPCWSTR>(
+                                                      IID_ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler,
+                                                      [weak](HRESULT, LPCWSTR) {
+                                                          const auto self = weak.lock();
+                                                          if (self && !self->stopped)
+                                                              self->go();
+                                                      })),
+                  "cef.js"))
+            give_up();
     }
 
     void place()
