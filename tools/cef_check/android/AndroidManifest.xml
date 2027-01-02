@@ -2,6 +2,8 @@
 <!-- App ujian halaman CEF: atribut yang penting untuk WebView sama dengan platform/android/app/src/main/AndroidManifest.xml -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <instrumentation
         android:name="com.eeykal46.malaycity.game.PageTest"
         android:targetPackage="com.eeykal46.pagecheck" />

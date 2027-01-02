@@ -112,6 +112,49 @@ int game_taps()
     return env()->CallStaticIntMethod(App, method("gameTaps", "()I"));
 }
 
+bool sound_through_web_audio()
+{
+    return false;
+}
+
+void interface_script(const char *javascript)
+{
+    env()->CallStaticVoidMethod(App, method("interfaceScript", "(Ljava/lang/String;)V"), env()->NewStringUTF(javascript));
+    finish();
+}
+
+std::string box()
+{
+    const auto text = (jstring)env()->CallStaticObjectMethod(App, method("box", "()Ljava/lang/String;"));
+    finish();
+    if (!text)
+        return {};
+    const char *const letters = env()->GetStringUTFChars(text, nullptr);
+    const std::string out = letters;
+    env()->ReleaseStringUTFChars(text, letters);
+    env()->DeleteLocalRef(text);
+    return out;
+}
+
+void answer_box(bool yes, const char *text)
+{
+    env()->CallStaticVoidMethod(App, method("answerBox", "(ZLjava/lang/String;)V"), (jboolean)yes, text ? env()->NewStringUTF(text) : nullptr);
+    finish();
+}
+
+bool pick(const char *option)
+{
+    const bool good = env()->CallStaticBooleanMethod(App, method("pick", "(Ljava/lang/String;)Z"), env()->NewStringUTF(option));
+    finish();
+    return good;
+}
+
+void control(char key)
+{
+    env()->CallStaticVoidMethod(App, method("control", "(C)V"), (jchar)key);
+    finish();
+}
+
 bool page_is_muted_inside()
 {
     return env()->CallStaticBooleanMethod(App, method("mutedInside", "()Z"));
@@ -126,13 +169,27 @@ void screen_points(int &width, int &height)
     height = v[1];
 }
 
-extern "C" JNIEXPORT void JNICALL Java_com_eeykal46_malaycity_game_GameActivity_nativeTest(JNIEnv *e, jclass app, jstring site)
+static std::string words(JNIEnv *e, jstring text)
+{
+    const char *const letters = e->GetStringUTFChars(text, nullptr);
+    const std::string out = letters;
+    e->ReleaseStringUTFChars(text, letters);
+    return out;
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_eeykal46_malaycity_Engine_uiReceive(JNIEnv *e, jclass, jstring event, jstring args)
+{
+    mc_ui_receive(words(e, event).c_str(), words(e, args).c_str());
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_eeykal46_malaycity_game_GameActivity_nativeTest(JNIEnv *e, jclass app, jstring site, jstring safe, jboolean again)
 {
     e->GetJavaVM(&Vm);
     App = (jclass)e->NewGlobalRef(app);
-    const char *text_ = e->GetStringUTFChars(site, nullptr);
-    Site = text_;
-    e->ReleaseStringUTFChars(site, text_);
+    Site = words(e, site);
+    SafeSite = OtherSafeSite = words(e, safe);
+    OtherSafeSite.replace(OtherSafeSite.find("127.0.0.1"), 9, "localhost");
+    Again = again;
     mc_malaycity_start(MC_PLATFORM_ANDROID, 1);
     std::thread([] {
         rest(5);

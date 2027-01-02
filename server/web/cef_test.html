@@ -6,21 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CEF test</title>
-<style>
-* { box-sizing: border-box; }
-body { margin: 0; font: 15px/1.35 system-ui, sans-serif; color: #f3eef2; }
-#panel { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 8px; bottom: 8px; width: min(440px, 62vw); overflow: auto; padding: 12px 14px;
-  background: rgba(20, 10, 18, .86); border: 1px solid rgba(255, 46, 120, .45); border-radius: 14px; }
-h1 { margin: 0 0 8px; font-size: 17px; }
-.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
-button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: #ff2e78; color: #fff; font: inherit; font-weight: 600; }
-button.quiet { background: #3a2433; }
-button:active { transform: scale(.96); }
-input { flex: 1; min-width: 120px; min-height: 40px; padding: 0 12px; border: 1px solid #6b4a60; border-radius: 10px; background: #1d1119; color: #fff; font: inherit; font-size: 16px; }
-output { flex-basis: 100%; min-height: 1.35em; color: #b9a7b3; overflow-wrap: anywhere; }
-output.good { color: #3ee6a8; }
-output.bad { color: #ff6b6b; }
-</style>
+<link rel="stylesheet" href="cef_test.css">
 </head>
 <body>
 <div id="panel">
@@ -33,7 +19,7 @@ output.bad { color: #ff6b6b; }
   <div class="row"><button id="walk">Walk for 6 seconds</button><output id="walk-out"></output></div>
   <div class="row"><button id="missing">Page that does not exist</button><output id="missing-out"></output></div>
   <div class="row"><button id="nowhere">Server that does not exist</button><output id="nowhere-out"></output></div>
-  <div class="row"><button class="quiet" id="end">Close this page</button></div>
+  <div class="row"><button id="more">More tests</button><button class="quiet" id="end">Close this page</button></div>
 </div>
 <script>
 const at = id => document.getElementById(id);
@@ -58,6 +44,7 @@ press('show', 'hide', 2, 0);
 press('close', 'destroy', 2);
 press('missing', 'create', 3, 1, 0, 'missing.html');
 press('nowhere', 'create', 4, 1, 0, 'http://127.0.0.1:1/');
+press('more', 'more');
 press('end', 'destroy', 1);
 at('walk').addEventListener('click', () => { show('walk-out', null, 'The game has the controls now'); cef.emit('do', 'walk'); });
 window.addEventListener('focus', () => at('walk-out').textContent && show('walk-out', null, 'The page has the controls again'));

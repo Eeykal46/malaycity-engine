@@ -5,6 +5,7 @@
 #include "../fuzz_check/scenario.h"
 
 #include "../../source/samp/core/dialogs.h"
+#include "../../source/samp/core/extension.h"
 #include "../../source/samp/core/hotkeys.h"
 #include "../../source/samp/core/local_player.h"
 
@@ -444,6 +445,47 @@ void voice()
     mc_samp_voice_key('W', 0);
 }
 
+std::vector<mcsamp::ExtensionKey> Keys;
+
+void other_systems()
+{
+    printf("---- keys and interface events for the systems above SA-MP\n");
+    start();
+    frames(5);
+    mcsamp::Extension system = {};
+    system.key = [](const mcsamp::ExtensionKey &k) { Keys.push_back(k); };
+    system.ui = [](const char *event, const std::string &args) { return std::string(event) == "mine" && args == "[1]"; };
+    mcsamp::extension_set(system);
+    clear();
+    mc_samp_keyboard(4, 'a', MC_HELD_SHIFT, 1, 0);
+    mc_samp_keyboard(4, 'a', 0, 1, 1);
+    mc_samp_keyboard(4, 'a', 0, 0, 0);
+    check("not before the next frame", Keys.empty());
+    frames(1);
+    check("every key with what is held, repeats too", Keys.size() == 3 && Keys[0].scancode == 4 && Keys[0].symbol == 'a' && Keys[0].held == MC_HELD_SHIFT && Keys[0].down &&
+                                                          !Keys[0].repeat && Keys[1].repeat && !Keys[2].down);
+    Keys.clear();
+    for (const char *name : {"alt", "f", "h", "y", "n", "2", "x"})
+        mc_ui_receive("key", ("[\"" + std::string(name) + "\"]").c_str());
+    frames(2);
+    const int expected[] = {226, 9, 11, 28, 17, 31};
+    bool good = Keys.size() == 12;
+    for (size_t i = 0; good && i < 12; i++)
+        good = Keys[i].scancode == expected[i / 2] && Keys[i].down == (i % 2 == 0) && Keys[i].symbol == (i < 2 ? 0u : (uint32_t)"fhyn2"[i / 2 - 1]);
+    check("the key buttons of the phone are keys too", good);
+    Keys.clear();
+    for (int i = 0; i < 5000; i++)
+        mc_samp_keyboard(5, 'b', 0, i % 2 == 0, 0);
+    frames(1);
+    check("the game stood still: the queue has a limit", Keys.size() == 1024);
+    clear();
+    mc_ui_receive("mine", "[1]");
+    mc_ui_receive("nobodys", "[1]");
+    frames(1);
+    check("an event of the interface that only such a system knows", logged("mcui: mine") == 0 && logged("mcui: nobodys") == 1);
+    mcsamp::extension_set({});
+}
+
 void leaving()
 {
     printf("---- the window is closed\n");
@@ -485,6 +527,7 @@ int main()
     statistics();
     server_menus();
     voice();
+    other_systems();
     leaving();
     printf("%d checks failed\n", Failed);
     return Failed != 0;

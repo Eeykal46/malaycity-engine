@@ -1,37 +1,74 @@
 #!/usr/bin/env python3
-"""Python 3, tools/cef_check/site.py <port> <alamat lain>: laman untuk ujian telefon (phone_steps.h), pada port dan port + 1. <alamat lain> = mesin ni pada
+"""Python 3, tools/cef_check/site.py <port> <alamat lain>: laman untuk ujian telefon (phone_steps.h) dan Windows (tools/pc/ui_check.py), pada port dan port + 1. <alamat lain> = mesin ni pada
 port + 1 seperti yang telefon nampak (http://10.0.2.2:8378/): laman lain untuk iframe."""
 import http.server
 import sys
 import threading
 
 PORT, OTHER = int(sys.argv[1]), sys.argv[2]
-FIRST = f"""<!doctype html><html><head><meta name=viewport content="width=device-width, initial-scale=1"><style>body{{margin:0}}
-#box{{position:fixed;left:10vw;top:20vh;width:45vw;height:50vh;background:#ff2e78}}
-#b{{position:absolute;left:5vw;top:5vh;width:12vw;height:8vh}}
-#i{{position:absolute;left:5vw;top:36vh;width:30vw;height:8vh;border:0;padding:0;background:#fff;font-size:16px}}</style></head>
-<body><div id=box><button id=b>Click</button><input id=i></div>
+FIRST = """<!doctype html><html><head><meta name=viewport content="width=device-width, initial-scale=1"><style>body{margin:0}
+#box{position:fixed;left:10vw;top:20vh;width:45vw;height:50vh;background:#ff2e78}
+#b{position:absolute;left:5vw;top:5vh;width:12vw;height:8vh}
+#i{position:absolute;left:5vw;top:36vh;width:30vw;height:8vh;border:0;padding:0;background:#fff;font-size:16px}
+#s{position:absolute;left:5vw;top:20vh;width:30vw;height:8vh;font-size:16px}</style></head>
+<body><div id=box><button id=b>Click</button><select id=s><option>One<option>Two<option>Three</select><input id=i></div>
 <iframe src="{OTHER}inner" style="position:fixed;left:0;top:0;width:1px;height:1px;border:0"></iframe><script>
-let n = 0; b.onclick = () => cef.emit('click', ++n); i.oninput = () => cef.emit('typed', i.value); i.onblur = () => cef.emit('left'); addEventListener('keydown', e => cef.emit('key', e.key));
+let n = 0; b.onclick = () => cef.emit('click', ++n); i.oninput = () => cef.emit('typed', i.value); i.onblur = () => cef.emit('left');
+addEventListener('keydown', e => { cef.emit('key', e.key); if (e.key === 'F2') clip(); });
+const clip = () => navigator.clipboard ? navigator.clipboard.readText().then(t => cef.emit('clip', t), e => cef.emit('clip', e.name)) : cef.emit('clip', 'none');
+cef.on('clip', clip);
+s.onchange = () => cef.emit('chosen', s.value);
 cef.on('say', (...a) => cef.emit('heard', ...a)); cef.on('loose', () => cef.set_focus(false));
-cef.on('size', () => cef.emit('size', innerWidth, innerHeight));
-let sound; cef.on('sound', async () => {{
-  if (!sound) {{
-    const n = 8000, b = new DataView(new ArrayBuffer(44 + n)), t = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
-    t(0, 'RIFF'); b.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
-    b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); t(36, 'data'); b.setUint32(40, n, true);
-    for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
-    sound = new Audio(URL.createObjectURL(new Blob([b.buffer], {{type: 'audio/wav'}}))); sound.loop = true;
-    try {{ await sound.play(); }} catch (e) {{ cef.emit('sound', String(e)); return; }}
-  }}
-  cef.emit('sound', sound.paused ? 'paused' : sound.muted ? 'muted' : 'playing');
-}});</script></body></html>"""
+cef.on('size', () => cef.emit('size', innerWidth, innerHeight)); cef.on('seen', () => cef.emit('seen', document.visibilityState));
+const gains = [], make = BaseAudioContext.prototype.createGain;  // yang cef.js buat di depan pembesar suara
+BaseAudioContext.prototype.createGain = function () { const g = make.call(this); gains.push(g); return g; };
+const rest = ms => new Promise(r => setTimeout(r, ms));
+const wave = loud => {
+  const n = 8000, b = new DataView(new ArrayBuffer(44 + n)), t = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  t(0, 'RIFF'); b.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); t(36, 'data'); b.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) b.setUint8(44 + i, 128 + loud * Math.sin(i * Math.PI / 8));
+  return URL.createObjectURL(new Blob([b.buffer], {type: 'audio/wav'}));
+};
+let sound, context; cef.on('sound', async () => {  // sound <paused | playing> <kuat Web Audio, peratus>
+  if (!sound) {
+    sound = new Audio(wave(0)); sound.loop = true;
+    context = new AudioContext(); context.createOscillator().connect(context.destination);
+    try { await sound.play(); } catch (e) { cef.emit('sound', String(e)); return; }
+  }
+  cef.emit('sound', sound.paused ? 'paused' : 'playing', Math.round(gains[0].gain.value * 100));
+});
+cef.on('tone', async () => {  // kuat elemen <audio> yang halaman mahu separuh: tone <volume> <yang benar-benar keluar, peratus; -1 = tak lalu Web Audio>
+  const before = gains.length, t = new Audio(wave(127)); t.loop = true; t.volume = .5;
+  try { await t.play(); } catch (e) { cef.emit('tone', String(e)); return; }
+  await rest(1500);
+  let loud = -1;
+  if (gains.length > before) {
+    const g = gains[gains.length - 1], a = g.context.createAnalyser(), d = new Uint8Array(a.fftSize);
+    g.connect(a); await rest(500); a.getByteTimeDomainData(d);
+    loud = Math.round((Math.max(...d) - 128) / 1.28);
+  }
+  cef.emit('tone', t.volume, loud); t.pause();
+});
+cef.on('alert', () => { alert('Hello'); cef.emit('alert', 'closed'); });
+cef.on('confirm', () => cef.emit('confirm', confirm('Sure?')));
+cef.on('prompt', () => cef.emit('prompt', String(prompt('Your name?', 'Ali'))));
+cef.on('microphone', async () => {
+  if (!navigator.mediaDevices) return cef.emit('microphone', 'none');
+  try { const m = await navigator.mediaDevices.getUserMedia({audio: true}); cef.emit('microphone', m.getAudioTracks()[0].readyState); m.getTracks().forEach(t => t.stop()); }
+  catch (e) { cef.emit('microphone', e.name); }
+});
+cef.on('camera', () => navigator.mediaDevices && navigator.mediaDevices.getUserMedia({audio: true, video: true}).then(() => 'live', e => e.name).then(x => cef.emit('camera', x)));
+</script></body></html>""".replace("{OTHER}", OTHER)
 INNER = "<!doctype html><script>cef.emit('inner', 'yes')</script>"
 PAGES = {
+    "/memory": """<!doctype html><script>cef.emit('kept', localStorage.getItem('a') || 'nothing', document.cookie || 'nothing');
+localStorage.setItem('a', 'yes'); document.cookie = 'a=yes; max-age=9999999; path=/'</script>""",
     "/first": FIRST,
     "/inner": INNER,
     "/second": """<!doctype html><html><head><meta name=viewport content="width=device-width, initial-scale=1"></head><body style="margin:0">
-<div style="position:fixed;left:40vw;top:45vh;width:30vw;height:45vh;background:#145adc"></div></body></html>""",
+<div style="position:fixed;left:40vw;top:45vh;width:30vw;height:45vh;background:#145adc"></div>
+<script>addEventListener('keydown', e => cef.emit('key', e.key, e.keyCode))</script></body></html>""",
     "/plain": "<!doctype html><html><head><title>PC</title></head><body><script>onload = () => setTimeout(() => cef.emit('size', innerWidth, innerHeight), 300)</script></body></html>",
 }
 

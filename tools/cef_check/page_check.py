@@ -21,6 +21,22 @@ BRIDGES = {
     "iPhone": "window.webkit = {messageHandlers: {mcWeb: {postMessage: t => window.appSaid(t)}}}",
     "PC": "window.chrome = Object.assign(window.chrome || {}, {webview: {postMessage: t => window.appSaid(t)}})",
 }
+# Nilai sebenar di belakang cef.js, untuk semakan
+BEFORE = """(() => {
+    const real = {}; for (const name of ['volume', 'muted']) real[name] = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, name).get;
+    window.real = e => [Math.round(real.volume.call(e) * 1000) / 1000, real.muted.call(e)];
+    window.gains = []; const gain = BaseAudioContext.prototype.createGain;
+    BaseAudioContext.prototype.createGain = function () { const made = gain.call(this); gains.push(made); return made; };
+    window.level = i => Math.round(gains[i].gain.value * 1000) / 1000;
+    window.tone = seconds => {  // gelombang segi empat penuh
+        const size = 8000 * seconds, b = new DataView(new ArrayBuffer(44 + size)), t = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+        t(0, 'RIFF'); b.setUint32(4, 36 + size, true); t(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+        b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); t(36, 'data'); b.setUint32(40, size, true);
+        for (let i = 0; i < size; i++) b.setUint8(44 + i, i & 8 ? 255 : 0);
+        return URL.createObjectURL(new Blob([b.buffer], {type: 'audio/wav'}));
+    };
+    window.rest = ms => new Promise(r => setTimeout(r, ms));
+})()"""
 PAGES = {
     "/plain.html": "<!doctype html><html><head><title>plain</title></head><body><script>window.early = typeof cef</script></body></html>",
     "/phone.html": "<!doctype html><html><head><meta name=viewport content='width=device-width, initial-scale=1'></head><body></body></html>",
@@ -72,6 +88,7 @@ class App:
         self.page = self.context.new_page()
         self.page.expose_function("appSaid", lambda text: self.said.append(text))
         self.page.add_init_script(f"if (window === window.top) {{ {BRIDGES[bridge]} }}")
+        self.page.add_init_script(BEFORE)
         self.page.add_init_script(path=str(SCRIPT))
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
 
@@ -149,29 +166,103 @@ def screens(browser, site):
 def sound(browser, site):
     app = App(browser)
     page = app.open(site + "/plain.html")
+    check("the page tells the app that it starts", app.waits("start\n\n"), app.said)
     result = page.evaluate("""async () => {
-        const wav = () => {  // satu saat senyap
-            const b = new DataView(new ArrayBuffer(44 + 8000)); const t = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
-            t(0, 'RIFF'); b.setUint32(4, 8036, true); t(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
-            b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); t(36, 'data'); b.setUint32(40, 8000, true);
-            return URL.createObjectURL(new Blob([b.buffer], {type: 'audio/wav'}));
-        };
-        const out = {}, loose = new Audio(wav()), inPage = document.body.appendChild(new Audio(wav())), quiet = document.body.appendChild(new Audio(wav()));
-        loose.loop = inPage.loop = quiet.loop = quiet.muted = true;
-        await Promise.all([loose.play(), inPage.play(), quiet.play()]);
-        const context = new AudioContext(); await context.resume();
-        out.before = [loose.muted, inPage.muted, quiet.muted, context.state];
-        __mcCef.silence(true); await new Promise(r => setTimeout(r, 200));
-        const late = new Audio(wav()); await late.play();
-        out.hidden = [loose.muted, inPage.muted, quiet.muted, context.state, late.muted, loose.paused];
-        __mcCef.silence(false); await new Promise(r => setTimeout(r, 200));
-        out.after = [loose.muted, inPage.muted, quiet.muted, context.state, late.muted];
-        out.kind = context instanceof AudioContext;
+        const out = {}, loose = new Audio(tone(1)), inPage = document.body.appendChild(new Audio(tone(1))), quiet = document.body.appendChild(new Audio(tone(1)));
+        const all = [loose, inPage, quiet], seen = () => all.map(e => [e.volume, e.muted]), truth = () => all.map(real);
+        all.forEach(e => e.loop = true); quiet.muted = true; inPage.volume = 0.5;
+        await Promise.all(all.map(e => e.play()));
+        const context = new AudioContext(), source = new ConstantSourceNode(context); await context.resume();
+        out.passes = source.connect(context.destination) === context.destination; source.start();
+        out.before = [truth(), level(0)];
+        __mcCef.volume(0.4); out.lower = [truth(), seen(), level(0)];
+        inPage.volume = 1; quiet.muted = false; out.changed = [truth(), seen()];
+        try { inPage.volume = 2; } catch (e) { out.wrong = [e.name, inPage.volume]; }
+        __mcCef.silence(true); await rest(100);
+        const late = new Audio(tone(1)); await late.play(); quiet.muted = true;
+        out.hidden = [truth(), seen(), level(0), real(late), late.muted, loose.paused, context.state];
+        __mcCef.silence(false); await rest(100);
+        out.after = [truth(), level(0), real(late)];
+        __mcCef.volume(0); out.none = [truth(), seen(), level(0)];
+        __mcCef.volume(1); out.full = [truth(), seen(), level(0)];
+        for (let i = 0; i < 50; i++) { loose.pause(); await rest(1); await loose.play(); }
+        __mcCef.volume(0.5); out.again = real(loose);
+        source.disconnect(context.destination);
+        const offline = new OfflineAudioContext(1, 128, 8000), one = new ConstantSourceNode(offline), made = gains.length;
+        one.connect(offline.destination); one.start();
+        out.offline = [gains.length - made, (await offline.startRendering()).getChannelData(0)[64]];
         return out;
     }""")
-    check("sound before", result["before"] == [False, False, True, "running"], result)
-    check("hidden: everything is silent and keeps running", result["hidden"] == [True, True, True, "suspended", True, False], result)
-    check("shown again: as it was", result["after"] == [False, False, True, "running", False] and result["kind"], result)
+    check("full sound in GTA: nothing in the page is touched", result["before"] == [[[1, False], [0.5, False], [1, True]], 1] and result["passes"], result["before"])
+    check("GTA at 40%: every sound is 40% of what the page wants, and the page does not notice",
+          result["lower"] == [[[0.4, False], [0.2, False], [0.4, True]], [[1, False], [0.5, False], [1, True]], 0.4], result["lower"])
+    check("the page changes its own volume", result["changed"] == [[[0.4, False], [0.4, False], [0.4, False]], [[1, False], [1, False], [1, False]]], result["changed"])
+    check("a wrong volume is the usual error", result["wrong"] == ["IndexSizeError", 1], result["wrong"])
+    check("hidden: everything is silent and keeps running", [m for _, m in result["hidden"][0]] == [True] * 3 and result["hidden"][1:3] == [[[1, False], [1, False], [1, True]], 0]
+          and result["hidden"][3][1] and result["hidden"][4:] == [False, False, "running"], result["hidden"])
+    check("shown again: as it was", result["after"] == [[[0.4, False], [0.4, False], [0.4, True]], 0.4, [0.4, False]], result["after"])
+    check("no sound in GTA: none in the page", [m for _, m in result["none"][0]] == [True] * 3 and result["none"][2] == 0, result["none"])
+    check("full again", result["full"] == [[[1, False], [1, False], [1, True]], [[1, False], [1, False], [1, True]], 1], result["full"])
+    check("a sound that was stopped and started many times", result["again"] == [0.5, False], result["again"])
+    check("sound that is only calculated is left alone", result["offline"] == [0, 1], result["offline"])
+
+    app = App(browser)
+    page = app.open(site + "/outer.html")
+    page.wait_for_function("heard.length === 1")
+    page.evaluate("__mcCef.volume(0.25)")
+    inner = next(f for f in page.frames if "inner" in f.url)
+    volume = inner.evaluate("async () => { const a = new Audio(tone(1)); await a.play(); return real(a); }")
+    check("an iframe has the same volume", volume == [0.25, False], volume)
+    page.evaluate("src => document.body.appendChild(Object.assign(document.createElement('iframe'), {src}))", site + "/inner.html?late")
+    page.wait_for_function("heard.length === 2")
+    page.wait_for_timeout(100)
+    late = next(f for f in page.frames if "late" in f.url)
+    volume = late.evaluate("async () => { const a = new Audio(tone(1)); await a.play(); return real(a); }")
+    check("an iframe that comes later too", volume == [0.25, False], volume)
+
+    app = App(browser, "iPhone")
+    page = app.open(site + "/plain.html")
+    result = page.evaluate("""async other => {
+        const out = {}, a = new Audio(tone(1)); a.loop = true; await a.play(); await rest(50);
+        out.plain = [real(a), gains.length];
+        a.volume = 0.3; await rest(200); out.lower = [a.volume, gains.length, level(0)];
+        __mcCef.volume(0.5); out.both = level(0);
+        a.muted = true; out.muted = level(0); a.muted = false;
+        __mcCef.silence(true); out.hidden = level(0); __mcCef.silence(false); out.after = level(0);
+        const far = new Audio(other); await far.play().catch(() => 0); await rest(50); out.far = [gains.length, real(far)];
+        far.volume = 0; out.farNone = real(far); far.volume = 0.2; out.farSome = real(far);
+        return out;
+    }""", "http://localhost:1/tone.wav")
+    check("iPhone: a sound at full volume plays the usual way", result["plain"] == [[1, False], 0], result)
+    check("iPhone: lower volumes go through Web Audio", result["lower"] == [0.3, 1, 0.3] and result["both"] == 0.15 and [result["muted"], result["hidden"], result["after"]] == [0, 0, 0.15], result)
+    check("iPhone: a sound of another site stays as it is, only 0 is silent", result["far"][0] == 1 and result["farNone"][1] and not result["farSome"][1], result)
+
+
+def keys(browser, site):
+    app = App(browser)
+    page = app.open(site + "/plain.html")
+    page.evaluate("""() => {
+        window.got = [];
+        for (const type of ['keydown', 'keypress', 'keyup'])
+            addEventListener(type, e => { got.push([type, e.key, e.code, e.keyCode, e.which, e.charCode, e.location, e.shiftKey, e.repeat, e.target.tagName]); if (e.key === 'x') e.preventDefault(); });
+    }""")
+    page.evaluate("""() => {
+        __mcCef.key(1, 'A', 'KeyA', 65, 1, 0); __mcCef.key(0, 'A', 'KeyA', 65, 1, 0);
+        __mcCef.key(1, 'ArrowLeft', 'ArrowLeft', 37, 0, 1); __mcCef.key(1, 'Shift', 'ShiftRight', 16, 1, 0); __mcCef.key(1, 'x', 'KeyX', 88, 0, 0); __mcCef.key(1, '5', 'Numpad5', 101, 32, 0);
+    }""")
+    got = page.evaluate("got")
+    check("keys for a page without the controls", got == [
+        ["keydown", "A", "KeyA", 65, 65, 0, 0, True, False, "BODY"], ["keypress", "A", "KeyA", 65, 65, 65, 0, True, False, "BODY"], ["keyup", "A", "KeyA", 65, 65, 0, 0, True, False, "BODY"],
+        ["keydown", "ArrowLeft", "ArrowLeft", 37, 37, 0, 0, False, True, "BODY"], ["keydown", "Shift", "ShiftRight", 16, 16, 0, 2, True, False, "BODY"],
+        ["keydown", "x", "KeyX", 88, 88, 0, 0, False, False, "BODY"],
+        ["keydown", "5", "Numpad5", 101, 101, 0, 3, False, False, "BODY"], ["keypress", "5", "Numpad5", 53, 53, 53, 3, False, False, "BODY"]], got)
+    app = App(browser)
+    page = app.open(site + "/outer.html")
+    page.wait_for_function("heard.length === 1")
+    inner = next(f for f in page.frames if "inner" in f.url)
+    inner.evaluate("addEventListener('keydown', e => cef.emit('pressed', e.key))")
+    page.evaluate("document.querySelector('iframe').focus(); __mcCef.key(1, 'y', 'KeyY', 89, 0, 0)")
+    check("keys go to the iframe that is in use", app.waits("emit\npressed\ny"), app.said)
 
 
 def original(browser, folder):
@@ -201,7 +292,7 @@ def main():
     first.other, second.other = other.replace("127.0.0.1", "localhost"), ""  # laman lain
     with sync_playwright() as p:
         browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
-        for test in (values, frames, screens, sound):
+        for test in (values, frames, screens, sound, keys):
             print("----", test.__name__)
             test(browser, site)
         if len(sys.argv) > 1:

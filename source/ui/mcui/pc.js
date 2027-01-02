@@ -261,6 +261,7 @@ addEventListener('keydown', function (e) {
   else if (k === 'F1') { if (!e.repeat) help(); }
   else if (k === 'F6') { if (!e.repeat) { if (S.cb) P.closeChat(); else openKey(k); } }
   else if (k === 'Escape') { if (!e.repeat) MC.back(); }
+  else if (S.wa) used = false;   // soalan mikrofon dijawab dengan tetikus: ENTER jangan menjawab dialog di bawahnya
   else if (S.cb) {
     if (k === 'ArrowUp' || k === 'ArrowDown') P.hist(k === 'ArrowUp' ? 1 : -1);
     else if (k === 'PageUp' || k === 'PageDown') scrollLog(k === 'PageUp' ? -1 : 1);

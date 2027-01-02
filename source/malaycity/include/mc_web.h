@@ -18,7 +18,9 @@ enum McWebCommand
     MC_WEB_SHOW = 4,      // value 1 = nampak, 0 = tersorok
     MC_WEB_FOCUS = 5,     // value 1 = di atas sekali, dan semua sentuhan, tetikus dan kekunci masuk ke halaman ni; 0 = sentuhan tembus ke game
     MC_WEB_SCRIPT = 6,    // text = JavaScript untuk halaman tu
-    MC_WEB_SHOW_ALL = 7   // page 0. value 0 = sorok semua halaman (menu GTA terbuka), 1 = seperti biasa
+    MC_WEB_SHOW_ALL = 7,  // page 0. value 0 = sorok semua halaman (menu GTA terbuka), 1 = seperti biasa
+    MC_WEB_TOOLS = 8,     // value 1 = alat pembangun halaman tu: tetingkap sendiri di PC; di telefon, komputer yang disambung boleh membukanya
+    MC_WEB_ANSWER = 9     // value 1 = halaman boleh menggunakan apa yang dimintanya ("ask"), 0 = tidak
 };
 
 // Disediakan platform. Thread game; text UTF-8. page = nombor kita (1, 2, ...), tak pernah dipakai semula dalam satu run.
@@ -28,7 +30,7 @@ void mc_web_command(int command, int page, int value, const char *text);
 // Halaman siap dimuat: kod HTTP (200, 404, ...), 0 = tak dapat dimuat. Juga selepas MC_WEB_LOAD, dan selepas platform membukanya semula sendiri
 // kerana proses web mati.
 void mc_web_loaded(int page, int status);
-// Mesej dari cef.js: "jenis\nnama\nteks"
+// Mesej dari cef.js: "jenis\nnama\nteks". Dari platform sendiri: "ask\nmicrophone\nhttps://laman", jawapannya MC_WEB_ANSWER
 void mc_web_said(int page, const char *message);
 
 #ifdef __cplusplus

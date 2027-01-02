@@ -145,8 +145,8 @@ public:
     // Gamemode dimulakan semula: app membuang semuanya sendiri bila server memberitahunya, dan onPlayerClientInit datang lagi selepas ini
     void reset() override
     {
-        for (App &app : apps_)
-            app = App();
+        for (size_t i = 0; i < apps_.size(); ++i)
+            forget((int)i);
     }
 
     void onTick(Microseconds, TimePoint now) override
@@ -189,9 +189,7 @@ public:
 
     void onPlayerDisconnect(IPlayer &player, PeerDisconnectReason) override
     {
-        for (const auto &system : systems_)
-            system->player_left(player.getID());
-        apps_[(size_t)player.getID()] = App();
+        forget(player.getID());
     }
 
     bool onReceive(IPlayer &peer, NetworkBitStream &stream) override
@@ -274,6 +272,14 @@ public:
 
 private:
     static std::string key(const System &system) { return std::string("malaycity.") + system.name(); }
+
+    void forget(int player)
+    {
+        if (apps_[(size_t)player].state != App::Nobody)
+            for (const auto &system : systems_)
+                system->player_left(player);
+        apps_[(size_t)player] = App();
+    }
 
     uint32_t running() const
     {

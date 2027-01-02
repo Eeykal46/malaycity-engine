@@ -101,6 +101,8 @@ STATES = {
     "shop_list": (CONNECTED + [["dlg", SHOP]], ""),
     "long_message": (CONNECTED + [["dlg", RULES]], ""),
     "input": (CONNECTED + [["dlg", NAME]], ""),
+    "microphone": (CONNECTED + chat(3) + [["web_ask", {"site": "malaycity.com"}]], ""),
+    "microphone_over_dialog": (CONNECTED + [["dlg", LOGIN], ["web_ask", {"site": "a-very-long-name-of-a-web-site.example.com:8443"}]], ""),
     "play": (PLAY, ""),
     "play_notice": (PLAY + NOTE, ""),
     "voice": (PLAY + VOICE + [["mic", {"st": 1, "t": 0}]], ""),

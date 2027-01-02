@@ -4,6 +4,7 @@
 #include "cef.h"
 
 #include "messages.h"
+#include "old_names.h"
 
 #include <unordered_map>
 
@@ -27,15 +28,24 @@ public:
     SystemNumber number() const override { return CefSystem; }
     const char *name() const override { return "cef"; }
     const AMX_NATIVE_INFO *natives() const override;
-    void start(Host &host) override { host_ = &host; }
+    void start(Host &host) override
+    {
+        host_ = &host;
+        old_names_start(host);
+    }
 
     void player_answered(int player, bool has_app) override
     {
         for (IPawnScript *script : host_->scripts())
-            script->Call("OnCefInitialize", DefaultReturnValue_True, player, (int)has_app);
+            if (!has_app || !old_player_answered(*script, player))
+                script->Call("OnCefInitialize", DefaultReturnValue_True, player, (int)has_app);
     }
 
-    void player_left(int player) override { rates_.erase(player); }
+    void player_left(int player) override
+    {
+        rates_.erase(player);
+        old_player_left(player);
+    }
 
     void script_gone(AMX *amx) override
     {
@@ -58,7 +68,7 @@ public:
         else if (message == CefSaid)
         {
             const std::string event = reader.text8(), arguments = reader.text16();
-            if (reader.ok() && event.size() <= LongestName && arguments.size() <= LongestArguments)
+            if (reader.ok() && event.size() <= LongestName && arguments.size() <= LongestArguments && !old_event(player, event, arguments))
                 said(player, event, arguments);
         }
     }
@@ -265,26 +275,30 @@ cell AMX_NATIVE_CALL nothing_to_do(AMX *, const cell *)
 
 const AMX_NATIVE_INFO *Cef::natives() const
 {
-    static const AMX_NATIVE_INFO list[] = {
-        {"cef_create_browser", pawn::create_browser},
-        {"cef_destroy_browser", pawn::destroy_browser},
-        {"cef_hide_browser", pawn::set_switch<CefHide>},
-        {"cef_focus_browser", pawn::set_switch<CefFocus>},
-        {"cef_load_url", pawn::load_url},
-        {"cef_emit_event", pawn::emit_event},
-        {"cef_subscribe", pawn::subscribe},
-        {"cef_player_has_plugin", pawn::player_has_plugin},
-        {"cef_always_listen_keys", pawn::set_switch<CefKeys>},
-        {"cef_toggle_dev_tools", pawn::set_switch<CefTools>},
-        {"cef_create_ext_browser", pawn::create_ext_browser},
-        {"cef_append_to_object", pawn::set_object<CefAttach>},
-        {"cef_remove_from_object", pawn::set_object<CefDetach>},
-        {"cef_set_audio_settings", pawn::set_audio_settings},
-        {"cef_on_player_connect", pawn::nothing_to_do},
-        {"cef_on_player_disconnect", pawn::nothing_to_do},
-        {nullptr, nullptr},
-    };
-    return list;
+    static const std::vector<AMX_NATIVE_INFO> list = [] {
+        std::vector<AMX_NATIVE_INFO> all = {
+            {"cef_create_browser", pawn::create_browser},
+            {"cef_destroy_browser", pawn::destroy_browser},
+            {"cef_hide_browser", pawn::set_switch<CefHide>},
+            {"cef_focus_browser", pawn::set_switch<CefFocus>},
+            {"cef_load_url", pawn::load_url},
+            {"cef_emit_event", pawn::emit_event},
+            {"cef_subscribe", pawn::subscribe},
+            {"cef_player_has_plugin", pawn::player_has_plugin},
+            {"cef_always_listen_keys", pawn::set_switch<CefKeys>},
+            {"cef_toggle_dev_tools", pawn::set_switch<CefTools>},
+            {"cef_create_ext_browser", pawn::create_ext_browser},
+            {"cef_append_to_object", pawn::set_object<CefAttach>},
+            {"cef_remove_from_object", pawn::set_object<CefDetach>},
+            {"cef_set_audio_settings", pawn::set_audio_settings},
+            {"cef_on_player_connect", pawn::nothing_to_do},
+            {"cef_on_player_disconnect", pawn::nothing_to_do},
+        };
+        all.insert(all.end(), old_natives().begin(), old_natives().end());
+        all.push_back({nullptr, nullptr});
+        return all;
+    }();
+    return list.data();
 }
 }  // namespace
 

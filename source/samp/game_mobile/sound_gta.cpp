@@ -156,6 +156,11 @@ float radio_volume()
     return AEAudioHardware.GetMusicMasterScalingFactor();
 }
 
+float effects_volume()
+{
+    return AEAudioHardware.GetEffectsMasterScalingFactor();
+}
+
 bool menu_open()
 {
     return gMobileMenu.IsActive();

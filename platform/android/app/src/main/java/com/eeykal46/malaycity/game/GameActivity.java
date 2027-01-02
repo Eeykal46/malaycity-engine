@@ -33,7 +33,9 @@ import com.eeykal46.malaycity.web.WebPages;
 import org.libsdl.app.SDLActivity;
 import org.libsdl.app.SDLSurface;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 public final class GameActivity extends SDLActivity {
     private static final int MICROPHONE_REQUEST = 4604;
@@ -46,6 +48,7 @@ public final class GameActivity extends SDLActivity {
     private boolean backInGame;  // Back dihantar ke game, tunggu lepas
     private boolean enginePrepared;
     private volatile boolean microphoneRefused;  // jawapan pemain dalam run ni
+    private final List<WebPages.Answer> microphoneWaiting = new ArrayList<>();
 
     @Override
     protected String[] getLibraries() {
@@ -197,12 +200,26 @@ public final class GameActivity extends SDLActivity {
         if (Build.VERSION.SDK_INT >= 23) requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, MICROPHONE_REQUEST);
     }
 
+    /** Untuk halaman web: kebenaran Android, ditanya kalau belum ada. */
+    public void microphone(WebPages.Answer then) {
+        if (microphonePermission() == 3) {
+            then.is(true);
+            return;
+        }
+        microphoneWaiting.add(then);
+        if (microphoneWaiting.size() == 1) askMicrophone();
+    }
+
     @Override
     public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request, permissions, results);
-        if (request != MICROPHONE_REQUEST || results.length == 0) return;  // kosong = soalan ditutup tanpa jawapan
-        microphoneRefused = results[0] != PackageManager.PERMISSION_GRANTED;
-        Engine.log("microphone: the player " + (microphoneRefused ? "refused" : "allowed") + " it");
+        if (request != MICROPHONE_REQUEST) return;
+        if (results.length > 0) {  // kosong = soalan ditutup tanpa jawapan
+            microphoneRefused = results[0] != PackageManager.PERMISSION_GRANTED;
+            Engine.log("microphone: the player " + (microphoneRefused ? "refused" : "allowed") + " it");
+        }
+        for (WebPages.Answer waiting : new ArrayList<>(microphoneWaiting)) waiting.is(microphonePermission() == 3);
+        microphoneWaiting.clear();
     }
 
     /** /quit: app hilang dari senarai terbaru, kemudian proses tamat (onDestroy). */
@@ -258,6 +275,13 @@ public final class GameActivity extends SDLActivity {
     protected void onStart() {
         super.onStart();
         if (enginePrepared) KeepAliveService.start(this);
+        if (pages != null) pages.away(false);
+    }
+
+    @Override
+    protected void onStop() {
+        if (pages != null) pages.away(true);
+        super.onStop();
     }
 
     @Override

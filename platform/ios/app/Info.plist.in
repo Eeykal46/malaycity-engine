@@ -68,7 +68,7 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Talk to other players in the voice chat of the server. The microphone is on only while you use the TALK button.</string>
+	<string>Talk to other players: while you use the TALK button, or in a page of the server after you allow it.</string>
 	<!-- halaman CEF server SA-MP selalunya http:// biasa -->
 	<key>NSAppTransportSecurity</key>
 	<dict>

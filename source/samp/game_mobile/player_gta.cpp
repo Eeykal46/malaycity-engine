@@ -81,9 +81,14 @@ bool is_dying(CPlayerPed *p)
 bool HudWanted = true;
 bool SelectMode, DrunkHud, HudOff;
 
+bool hud_wanted_now()
+{
+    return HudWanted && !SelectMode && !DrunkHud && !HudOff;
+}
+
 void apply_hud()
 {
-    const bool show = HudWanted && !SelectMode && !DrunkHud && !HudOff;
+    const bool show = hud_wanted_now();
     CTheScripts::bDisplayHud = show;
     CHud::bScriptDontDisplayRadar = !show;
 }
@@ -507,6 +512,11 @@ void hud_off(bool off)
 {
     HudOff = off;
     apply_hud();
+}
+
+bool hud_shown()
+{
+    return hud_wanted_now();
 }
 
 void set_controllable(bool enabled)

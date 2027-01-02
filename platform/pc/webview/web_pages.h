@@ -45,10 +45,13 @@ public:
     void focus(int page, bool on);
     void script(int page, const std::string &javascript);
     void show_all(bool on);
+    void tools(int page, bool on);    // tetingkap alat pembangun halaman tu
+    void answer(int page, bool yes);  // jawapan kepada "ask" (said): mikrofon
 
     void frame();         // setiap pusingan gelung acara
     void resize(int width, int height);
     void panel(bool open);  // panel mcui
+    void away(bool on);     // tetingkap lain di depan: senyap, macam samp-cef
 
     bool holds() const;   // satu halaman memegang tetikus dan papan kekunci sekarang
     void mouse(UINT message, unsigned keys, unsigned data, int x, int y);  // macam WebLayer::mouse

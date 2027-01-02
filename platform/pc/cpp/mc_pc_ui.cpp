@@ -529,6 +529,7 @@ WebPages *mc_pc_ui_pages(WebPages::Setup setup)
         setup.log = log_line;
         Pages.reset(new WebPages(setup));
         Pages->panel(Page->panel());
+        Pages->away(GetForegroundWindow() != GameWindow);
     }
     return Pages.get();
 }
@@ -548,6 +549,8 @@ void mc_pc_ui_frame(void)
     front = GetForegroundWindow() == GameWindow;  // tetingkap dalam milik halaman tak pernah di depan sendiri
     if (was_front && !front)
         window_left();
+    if (was_front != front && Pages)
+        Pages->away(!front);
     mc_pc_web_frame();
     if (State == PageState::None)
         return;
@@ -687,6 +690,11 @@ void mc_pc_ui_text(const char *utf8)
 {
     if (Early.on && !Early.own_letter && Early.text.size() < MostLetters)
         Early.text += utf8;
+}
+
+int mc_pc_ui_typing(void)
+{
+    return Early.on;
 }
 
 int mc_pc_ui_escape(void)

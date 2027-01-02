@@ -4,9 +4,11 @@
 // Buang satu sistem = padam dua folder tu dan satu baris dalam systems.cpp + component.cpp.
 #pragma once
 
+#include "extension.h"
 #include "message.h"
 
 #include <cstdint>
+#include <string>
 
 namespace malaycity
 {
@@ -25,6 +27,8 @@ struct System
     void (*frame)();
     void (*server_gone)();     // sambungan putus atau gamemode dimulakan semula: semuanya dibuang
     void (*menu)(bool open);   // menu GTA
+    void (*key)(const mcsamp::ExtensionKey &key);                    // papan kekunci, panel kekunci telefon
+    bool (*ui)(const std::string &event, const std::string &args);  // dari mcui; false = bukan untuk sistem ni
 };
 
 const System &cef_system();

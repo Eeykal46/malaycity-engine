@@ -1,0 +1,10 @@
+--- a/src/Code/Audio/AERadioTrackManager.cpp
++++ b/src/Code/Audio/AERadioTrackManager.cpp
+@@ -898,6 +898,7 @@
+ 
+ void CAERadioTrackManager::DisplayRadioStationName()
+ {
++    if (mc_samp_hud_hidden(MC_HUD_RADIO)) return;
+     int CurrentStationID;
+     GxtChar *pStationName;
+ 

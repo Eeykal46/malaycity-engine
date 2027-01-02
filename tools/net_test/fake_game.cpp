@@ -1184,9 +1184,27 @@ void drunk_hud(bool hidden)
     mc_samp_log("FAKE drunk_hud: GTA HUD + radar %s", hidden ? "hidden" : "back");
 }
 
+bool HudOff;
 void hud_off(bool off)
 {
+    HudOff = off;
     mc_samp_log("FAKE hud_off %d", off);
+}
+
+bool hud_shown()
+{
+    return !HudOff;
+}
+
+void hud_hide_parts(uint32_t parts)
+{
+    mc_samp_log("FAKE hud_hide_parts %#x", (unsigned)parts);
+}
+
+bool hud_numbers(HudNumbers &n)
+{
+    n = {100.0f, 100.0f, 50.0f, 1.0f, 2, 24, 7, 63, 1500, 0.25f};
+    return true;
 }
 
 void gravity(float g)

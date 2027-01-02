@@ -1,7 +1,6 @@
 // C++17, source/malaycity/core/systems.cpp, semua platform. Lihat systems.h.
 #include "systems.h"
 
-#include "extension.h"
 #include "mc_malaycity.h"
 #include "mc_samp.h"
 
@@ -71,6 +70,20 @@ void menu(bool open)
     for (const System *s : Systems)
         s->menu(open);
 }
+
+void key(const mcsamp::ExtensionKey &k)
+{
+    for (const System *s : Systems)
+        s->key(k);
+}
+
+bool ui(const char *event, const std::string &args)
+{
+    bool used = false;
+    for (const System *s : Systems)
+        used = s->ui(event, args) || used;
+    return used;
+}
 }  // namespace
 
 namespace malaycity
@@ -86,5 +99,5 @@ extern "C" void mc_malaycity_start(int platform, int build)
     Platform = platform;
     Build = build;
     if (mc_samp_active())
-        mcsamp::extension_set(mcsamp::Extension{message, frame, server_gone, menu});
+        mcsamp::extension_set(mcsamp::Extension{message, frame, server_gone, menu, key, ui});
 }

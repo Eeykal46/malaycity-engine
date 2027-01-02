@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote source/doors -include source/doors/mc_doors.h
 ```
 
-## Senarai pintu (226 pintu + 133 baris kawalan PC, 113 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026, skrin muat 27 Dis 2026, kawalan PC + kilat kereta + PC 64-bit 31 Dis 2026, bengkel mod dengan skrip telefon + angkat tangan + warna dan tekstur server 1 Jan 2027, sync dua skrin 1 + 2 Jan 2027)
+## Senarai pintu (236 pintu + 133 baris kawalan PC, 114 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026, skrin muat 27 Dis 2026, kawalan PC + kilat kereta + PC 64-bit 31 Dis 2026, bengkel mod dengan skrip telefon + angkat tangan + warna dan tekstur server 1 Jan 2027, sync dua skrin 1 + 2 Jan 2027, bahagian HUD untuk halaman web server 2 Jan 2027)
 
 Asas SA-MP:
 
@@ -575,6 +575,23 @@ Semua orang nampak yang sama (1 Jan 2027, video dan pesanan dia 17:44 - 20:31). 
 | 224 | `Code/Task/TaskAttack.cpp` | `CTaskSimpleChoking::ProcessPed` | `if (!mc_samp_remote_ped(pPed))` | Sama semasa batuk kena semburan cat atau pemadam api |
 | 225 | `Code/Core/Pad.cpp` | `CPad::GetCarGunFired` | `if (bCanShootFwd && !bAir && mc_samp_swat_water()) return 1;` | Air SWAT di telefon perlukan senjata berpeluru di tangan (lori bomba tidak): pemain tanpa senjata tak dapat memancut, orang lain nampak dia memancut. SA-MP PC: sentiasa boleh |
 | 226 | `Code/Task/TaskJumpFall.cpp` | `CTaskSimpleGetUp::StartAnim` | `if (mc_samp_remote_ped(pPed)) bStuckUnderCar = false;` | Orang yang dilanggar menunggu kereta beredar sebelum bangun. Di telefonnya sendiri kereta itu sudah tiada di atasnya, jadi dia bangun; di skrin pemandu dia terus terbaring. Bila dia bangun, ped di sini bangun |
+
+Bahagian HUD yang halaman web server sorok (sistem CEF, `source/malaycity/cef/client_events.cpp`, event samp-cef `game:hud:setComponentVisible`). Setiap satu
+satu soalan, `mc_samp_hud_hidden(bahagian)` (`hud_parts_gta.cpp`), sentiasa 0 tanpa halaman yang memintanya. Jam, bintang dan nama kawasan disorok lewat
+pintu dan pembolehubah SA-MP yang sudah ada:
+
+| # | Fail GTA (patch) | Fungsi | Baris ditambah | Sebab |
+|---|---|---|---|---|
+| 227 | `Code/FrontEnd/hud.cpp` | `CHud::DrawCrossHairs` | `if (mc_samp_hud_hidden(MC_HUD_CROSSHAIR)) return;` | `crosshair` |
+| 228 | `Code/FrontEnd/hud.cpp` | `CHud::DrawVitalStats` | `if (mc_samp_hud_hidden(MC_HUD_VITAL_STATS)) return;` | `vital_stats` |
+| 229 | `Code/FrontEnd/hud.cpp` | `CHud::DrawRadar` | `if (mc_samp_hud_hidden(MC_HUD_RADAR)) return;` | `radar` |
+| 230 | `Code/FrontEnd/WidgetPlayerInfo.cpp` | wang, selepas `sprintf(TempString, "$%d", ...)` | `if (mc_samp_hud_hidden(MC_HUD_MONEY)) TempString[0] = 0;` | `money` |
+| 231 | `Code/FrontEnd/WidgetPlayerInfo.cpp` | `DrawWeaponIcon` | `if (mc_samp_hud_hidden(MC_HUD_WEAPON)) return;` | `weapon` |
+| 232 | `Code/FrontEnd/WidgetPlayerInfo.cpp` | `DrawAmmo` | `if (mc_samp_hud_hidden(MC_HUD_AMMO)) return;` | `ammo` |
+| 233 | `Code/FrontEnd/WidgetPlayerInfo.cpp` | `RenderHealthBar` | `if (mc_samp_hud_hidden(MC_HUD_HEALTH)) return;` | `health` |
+| 234 | `Code/FrontEnd/WidgetPlayerInfo.cpp` | `RenderBreathBar` | `if (mc_samp_hud_hidden(MC_HUD_BREATH)) return;` | `breath` |
+| 235 | `Code/FrontEnd/WidgetPlayerInfo.cpp` | `RenderArmorBar` | `if (mc_samp_hud_hidden(MC_HUD_ARMOUR)) return;` | `armour` |
+| 236 | `Code/Audio/AERadioTrackManager.cpp` | `CAERadioTrackManager::DisplayRadioStationName` | `if (mc_samp_hud_hidden(MC_HUD_RADIO)) return;` | `radio`, nama stesen |
 
 Kawalan PC, 31 Dis 2026 (fasa P2; **PC sahaja, bukan SA-MP**). Setiap baris bermula `if (mc_keyboard_pad())`: di telefon makro tu `0`, jadi baris hilang masa kompil dan kod telefon tak berubah.
 Logik dan sebab penuh: `source/controls/README.md`, `source/graphics/README.md`. 133 baris dalam 22 fail, dikumpul ikut fail:

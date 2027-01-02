@@ -87,6 +87,51 @@ void press_back() {}
 double keyboard_height() { return 0; }
 int game_taps() { return 0; }
 bool page_is_muted_inside() { return true; }
+bool sound_through_web_audio() { return true; }
+bool pick(const char *) { return false; }
+void control(char) {}
+
+void interface_script(const char *javascript)
+{
+    NSString *script = @(javascript);
+    dispatch_sync(dispatch_get_main_queue(), ^{
+        for (UIView *v in root().subviews)
+            if ([v isKindOfClass:[WKWebView class]] && is_interface(v))
+                [(WKWebView *)v evaluateJavaScript:script completionHandler:nil];
+    });
+}
+
+static UIAlertController *open_box(void)
+{
+    UIViewController *above = Window.rootViewController.presentedViewController;
+    return [above isKindOfClass:[UIAlertController class]] && !above.isBeingDismissed && !above.isBeingPresented ? (UIAlertController *)above : nil;
+}
+
+std::string box()
+{
+    __block std::string out;
+    dispatch_sync(dispatch_get_main_queue(), ^{
+        out = open_box().message.UTF8String ?: "";
+    });
+    return out;
+}
+
+// Simulator tiada jari: butang yang sama dijalankan terus
+void answer_box(bool yes, const char *text)
+{
+    NSString *words = text ? @(text) : nil;
+    dispatch_sync(dispatch_get_main_queue(), ^{
+        UIAlertController *open = open_box();
+        if (words)
+            open.textFields.firstObject.text = words;
+        for (UIAlertAction *action in open.actions)
+            if ((action.style == UIAlertActionStyleCancel) != yes)
+            {
+                void (^handler)(UIAlertAction *) = [action valueForKey:@"handler"];
+                [open dismissViewControllerAnimated:NO completion:^{ handler(action); }];
+            }
+    });
+}
 
 extern "C" {
 // ---- fungsi enjin yang Swift launcher + mcui panggil
@@ -104,7 +149,6 @@ void mc_launcher_save(const char *, const char *, const char *, int, const char 
 void mc_launcher_save_address(const char *) {}
 int mc_samp_config_get(const char *, const char *, int missing) { return missing; }
 int mc_samp_config_set(const char *, const char *, int) { return 1; }
-void mc_ui_receive(const char *, const char *) {}
 }
 
 @interface GameController : UIViewController
@@ -129,7 +173,10 @@ void mc_ui_receive(const char *, const char *) {}
     Window.rootViewController = [GameController new];
     root().backgroundColor = [UIColor colorWithRed:Game.r / 255. green:Game.g / 255. blue:Game.b / 255. alpha:1];
     [Window makeKeyAndVisible];
-    Site = [[NSUserDefaults standardUserDefaults] stringForKey:@"site"].UTF8String ?: "";
+    Site = SafeSite = [[NSUserDefaults standardUserDefaults] stringForKey:@"site"].UTF8String ?: "";
+    OtherSafeSite = Site;
+    OtherSafeSite.replace(OtherSafeSite.find("127.0.0.1"), 9, "localhost");
+    Again = [[NSUserDefaults standardUserDefaults] boolForKey:@"again"];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{
         say("%s iOS %s, %.0f x %.0f points, pages from %s", UIDevice.currentDevice.name.UTF8String, UIDevice.currentDevice.systemVersion.UTF8String,
             root().bounds.size.width, root().bounds.size.height, Site.c_str());

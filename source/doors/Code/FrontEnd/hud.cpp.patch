@@ -16,7 +16,15 @@
      CWidgetHelpText *pWidgetHelpText = (CWidgetHelpText *)CTouchInterface::GetWidget(CTouchInterface::WIDGET_HELP_TEXT);
  
      if (pWidgetHelpText)
-@@ -388,6 +390,7 @@
+@@ -326,6 +328,7 @@
+ 
+ void CHud::DrawCrossHairs()
+ {
++    if (mc_samp_hud_hidden(MC_HUD_CROSSHAIR)) return;
+     CPlayerPed *pPlayerPed = CWorld::Players[CWorld::PlayerInFocus].pPed;
+ 
+     if (!pPlayerPed)
+@@ -388,6 +391,7 @@
          {
              float f3rdPersonAimX = RsGlobal.screenWidth * CCamera::m_f3rdPersonCHairMultX;
              float f3rdPersonAimY = RsGlobal.screenHeight * CCamera::m_f3rdPersonCHairMultY;
@@ -24,7 +32,23 @@
              float fScopeSizeMult = pPlayerPed->GetWeaponRadiusOnScreen();
  
              if (fScopeSizeMult == 0.2f)
-@@ -1501,6 +1504,7 @@
+@@ -537,6 +541,7 @@
+ 
+ void CHud::DrawVitalStats()
+ {
++    if (mc_samp_hud_hidden(MC_HUD_VITAL_STATS)) return;
+     if (TheCamera.m_WideScreenOn)
+         return;
+ 
+@@ -545,6 +550,7 @@
+ 
+ void CHud::DrawRadar()
+ {
++    if (mc_samp_hud_hidden(MC_HUD_RADAR)) return;
+     if (CEntryExitManager::GetEnterState() == EE_ENTERING || CEntryExitManager::GetEnterState() == EE_CAMERA_FADE)
+         return;
+ 
+@@ -1501,6 +1507,7 @@
      if (CWidgetButtonSkipCutscene *pWidgetButtonSkipCutscene =
              (CWidgetButtonSkipCutscene *)CTouchInterface::GetWidget(CTouchInterface::WIDGET_SKIP_CUTSCENE))
      {

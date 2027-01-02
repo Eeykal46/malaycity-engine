@@ -74,8 +74,29 @@ static void SendGameKey(SDL_Scancode code, SDL_Keycode letter, bool down)
     LIB_InputEvent(down ? OSET_KeyboardDown : OSET_KeyboardUp, &info);
 }
 
+// Untuk sistem di atas SA-MP: halaman web server yang mendengar kekunci
+static void ReportKey(const SDL_KeyboardEvent &key)
+{
+    static const struct
+    {
+        int mod, held;
+    } all[] = {{KMOD_SHIFT, MC_HELD_SHIFT}, {KMOD_CTRL, MC_HELD_CONTROL}, {KMOD_ALT, MC_HELD_ALT},
+               {KMOD_GUI, MC_HELD_META},    {KMOD_CAPS, MC_HELD_CAPS},    {KMOD_NUM, MC_HELD_NUM}};
+#ifdef MC_PC_CONTROLS
+    if (key.state == SDL_PRESSED && mc_pc_ui_typing())
+        return;
+#endif
+    int held = 0;
+    for (const auto &m : all)
+        if (key.keysym.mod & m.mod)
+            held |= m.held;
+    const SDL_Keycode letter = key.keysym.sym & SDLK_SCANCODE_MASK ? 0 : key.keysym.sym;
+    mc_samp_keyboard(key.keysym.scancode, letter, held, key.state == SDL_PRESSED, key.repeat);
+}
+
 static void SendKey(const SDL_KeyboardEvent &key)
 {
+    ReportKey(key);
     if (key.repeat)
         return;
 #ifdef MC_PC_CONTROLS

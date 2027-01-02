@@ -1,11 +1,12 @@
 // JavaScript, source/malaycity/cef/page/cef.js, semua platform (WebView Android, WKWebView iOS, WebView2 PC). Dijalankan sebelum skrip
 // pertama setiap halaman CEF, dan setiap iframe di dalamnya. Memberi halaman objek `cef` yang sama dengan samp-cef.
 //   halaman -> app: satu teks "jenis\nnama\nteks"
-//   app -> halaman: __mcCef(nama, [hujah]), __mcCef.silence(senyap), __mcCef.typing(), __mcCef.leave()
+//   app -> halaman: __mcCef(nama, [hujah]), __mcCef.silence(senyap), __mcCef.volume(0..1), __mcCef.key(...), __mcCef.typing(), __mcCef.leave()
 (function () {
   'use strict';
   if (window.__mcCef) return;
   var inside = window !== window.top;  // dalam iframe: lewat halaman utama, hanya ia yang bercakap dengan app
+  var iphone = !!(window.webkit && webkit.messageHandlers);
   var app = function () {};
   if (!inside) {
     if (window.mcWeb) {
@@ -87,52 +88,159 @@
     frames({mcCefEvent: [name, values]});
   }
 
-  // ---- halaman yang disorok terus jalan tanpa bunyi. Hanya untuk WebView yang tiada suis bunyi sendiri
+  // ---- bunyi: kuatnya ikut bunyi GTA, dan halaman yang disorok terus jalan dalam senyap
 
-  var silent = false, playing = [], contexts = [];
+  var silent = false, level = 1;
+  var playing = [], contexts = [];  // elemen yang sedang dimainkan (new Audio() tak masuk document), AudioContext yang ada bunyi
+  var wishes = new WeakMap();       // elemen -> {volume, muted} yang halaman minta; yang sebenar = itu x loud()
+  var gates = new WeakMap();        // AudioContext -> GainNode di depan pembesar suara
 
-  function hush(element) {
-    if (silent && !element.muted) element.mcLoud = element.muted = true;
-    else if (!silent && element.mcLoud) element.mcLoud = element.muted = false;
+  function loud() { return silent ? 0 : level; }
+
+  var media = window.HTMLMediaElement && HTMLMediaElement.prototype;
+  var real = {};
+  if (media) ['volume', 'muted'].forEach(function (name) { real[name] = Object.getOwnPropertyDescriptor(media, name); });
+  function read(element, name) { return real[name] ? real[name].get.call(element) : element[name]; }
+  function write(element, name, value) {
+    if (read(element, name) === value) return;
+    if (real[name]) real[name].set.call(element, value);
+    else element[name] = value;
   }
 
-  function silence(on) {
-    silent = on;
-    playing.concat(Array.prototype.slice.call(document.querySelectorAll('audio,video'))).forEach(hush);
+  function wish(element) {
+    var w = wishes.get(element);
+    if (!w) wishes.set(element, w = {volume: read(element, 'volume'), muted: read(element, 'muted')});
+    return w;
+  }
+
+  function tune(element) {
+    var w = wish(element), now = loud();
+    write(element, 'muted', w.quiet = w.muted || now === 0 || iphone && w.volume === 0);
+    if (iphone) {
+      write(element, 'volume', 1);
+      through(element, w, now);
+    } else if (now) write(element, 'volume', w.set = w.volume * now);
+  }
+
+  // iPhone: skrip tak boleh mengubah kuat elemen, hanya GainNode boleh. Bunyi dari laman lain tanpa CORS jadi senyap lewat jalan tu: ia kekal penuh
+  var mixer;
+  function through(element, w, now) {
+    if (w.gain) {
+      w.gain.gain.value = w.muted ? 0 : w.volume * now;
+      mixer.resume();
+      return;
+    }
+    if (!now || w.volume * now === 1 || !window.AudioContext || !reachable(element)) return;
+    if (!mixer) {
+      mixer = new AudioContext();
+      mixer.addEventListener('statechange', function () { if (mixer.state === 'running') playing.forEach(tune); });
+    }
+    if (mixer.state !== 'running') return void mixer.resume();
+    w.gain = mixer.createGain();
+    connect.call(mixer.createMediaElementSource(element), w.gain);
+    connect.call(w.gain, mixer.destination);
+    through(element, w, now);
+  }
+
+  // Bunyi yang Web Audio boleh baca
+  function reachable(element) {
+    var from = element.currentSrc;
+    if (!from || element.srcObject || /\.m3u8?([?#]|$)/i.test(from)) return false;
+    return /^(blob|data):/.test(from) || element.crossOrigin !== null || new URL(from).origin === location.origin;
+  }
+
+  function sound() {
+    playing.concat(Array.prototype.slice.call(document.querySelectorAll('audio,video'))).forEach(tune);
     contexts = contexts.filter(function (c) { return c.state !== 'closed'; });
-    contexts.forEach(function (c) {
-      if (on && c.state === 'running') c.mcLoud = !!c.suspend();
-      else if (!on && c.mcLoud) c.mcLoud = !c.resume();
-    });
-    frames({mcCefSilence: on});
+    contexts.forEach(function (c) { gates.get(c).gain.value = loud(); });
+    frames({mcCefSound: [silent, level]});
   }
 
-  if (window.HTMLMediaElement) {
-    var play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function () {  // new Audio() tak pernah masuk document
-      var element = this;
-      if (playing.indexOf(element) < 0) {
-        playing.push(element);
-        ['pause', 'ended'].forEach(function (end) {
-          element.addEventListener(end, function () { playing = playing.filter(function (e) { return e !== element; }); });
-        });
-      }
-      hush(element);
-      return play.apply(element, arguments);
+  if (media) {
+    if (real.volume && real.muted) {
+      Object.defineProperty(media, 'volume', {
+        configurable: true, enumerable: true,
+        get: function () { return wishes.has(this) ? wishes.get(this).volume : read(this, 'volume'); },
+        set: function (value) {
+          var w = wish(this);
+          real.volume.set.call(this, value);  // nilai yang salah: ralat yang sama macam biasa
+          w.volume = Number(value);
+          tune(this);
+        }
+      });
+      Object.defineProperty(media, 'muted', {
+        configurable: true, enumerable: true,
+        get: function () { return wishes.has(this) ? wishes.get(this).muted : read(this, 'muted'); },
+        set: function (on) { wish(this).muted = !!on; tune(this); }
+      });
+    }
+    var start = function (element) {
+      if (playing.indexOf(element) < 0) playing.push(element);
+      tune(element);
+      if (wish(element).watched) return;
+      wish(element).watched = true;
+      ['pause', 'ended'].forEach(function (end) {
+        element.addEventListener(end, function () { playing = playing.filter(function (e) { return e !== element; }); });
+      });
+      if (iphone) element.addEventListener('loadedmetadata', function () { tune(element); });  // baru sekarang alamatnya diketahui
     };
-    document.addEventListener('play', function (e) { hush(e.target); }, true);
+    var play = media.play;
+    media.play = function () {
+      start(this);
+      return play.apply(this, arguments);
+    };
+    document.addEventListener('play', function (e) { start(e.target); }, true);  // autoplay, butang <video controls>
+    document.addEventListener('volumechange', function (e) {                     // pemain menukarnya dengan <video controls>
+      var w = wishes.get(e.target), now = loud();
+      if (!w || !now) return;
+      if (read(e.target, 'muted') !== w.quiet) w.muted = w.quiet = !w.quiet;
+      if (!iphone && read(e.target, 'volume') !== w.set) w.volume = Math.min(1, (w.set = read(e.target, 'volume')) / now);
+    }, true);
   }
-  ['AudioContext', 'webkitAudioContext'].forEach(function (name) {
-    if (!window[name] || !window.Proxy) return;
-    window[name] = new Proxy(window[name], {
-      construct: function (original, values, self) {
-        var made = Reflect.construct(original, values, self);
-        contexts.push(made);
-        if (silent) silence(true);
-        return made;
-      }
-    });
+
+  // Yang disambung terus ke pembesar suara lalu satu GainNode dulu. OfflineAudioContext tak berbunyi: dibiarkan
+  var connect = window.AudioNode && AudioNode.prototype.connect;
+  function speaker(node) {
+    var context = node && window.AudioDestinationNode && node instanceof AudioDestinationNode && node.context;
+    if (!context || context.startRendering) return null;
+    var gate = gates.get(context);
+    if (!gate) {
+      gates.set(context, gate = context.createGain());
+      gate.gain.value = loud();
+      connect.call(gate, node);
+      contexts.push(context);
+    }
+    return gate;
+  }
+  if (connect) ['connect', 'disconnect'].forEach(function (name) {
+    var original = AudioNode.prototype[name];
+    AudioNode.prototype[name] = function (to) {
+      var gate = speaker(to), values = Array.prototype.slice.call(arguments);
+      if (gate) values[0] = gate;
+      var made = original.apply(this, values);
+      return gate && made ? to : made;
+    };
   });
+
+  // ---- kekunci untuk halaman yang mendengar tanpa memegang fokus (cef_always_listen_keys). held = McKeyHeld
+
+  function key(down, name, code, number, held, repeat) {
+    var target = document.activeElement || document.body || document.documentElement || document;
+    if (target.contentWindow) return void target.contentWindow.postMessage({mcCefKey: Array.prototype.slice.call(arguments)}, '*');
+    var place = /^(Shift|Control|Alt|Meta)(Left|Right)|^(Numpad)/.exec(code);
+    var side = !place ? 0 : place[3] ? 3 : place[2] === 'Left' ? 1 : 2;  // KeyboardEvent.location
+    var send = function (type, letter) {
+      var event = new KeyboardEvent(type, {
+        key: name, code: code, location: side, repeat: !!repeat, bubbles: true, cancelable: true, composed: true, view: window,
+        shiftKey: !!(held & 1), ctrlKey: !!(held & 2), altKey: !!(held & 4), metaKey: !!(held & 8)
+      });
+      var all = {keyCode: letter || number, which: letter || number, charCode: letter};
+      Object.keys(all).forEach(function (one) { Object.defineProperty(event, one, {value: all[one]}); });
+      return target.dispatchEvent(event);
+    };
+    var letter = name === 'Enter' ? 13 : name.length === 1 && !(held & 14) ? name.charCodeAt(0) : 0;
+    if (send(down ? 'keydown' : 'keyup', 0) && down && letter) send('keypress', letter);
+  }
 
   // ---- telefon
 
@@ -170,7 +278,9 @@
 
   document.addEventListener('focusin', function () { say('typing', '', ''); });  // Android: kotak lain, mungkin lebih rendah
 
-  deliver.silence = silence;
+  deliver.silence = function (on) { silent = on; sound(); };
+  deliver.volume = function (to) { level = to; sound(); };
+  deliver.key = key;
   deliver.typing = typing;
   deliver.leave = leave;
   Object.defineProperty(window, '__mcCef', {value: deliver});
@@ -179,12 +289,19 @@
     var data = e.data;
     if (!data || typeof data !== 'object') return;
     var ours = true;
-    if (!inside && typeof data.mcCefSay === 'string') app(data.mcCefSay);
-    else if (inside && e.source === window.parent && Array.isArray(data.mcCefEvent)) deliver(data.mcCefEvent[0], data.mcCefEvent[1]);
-    else if (inside && e.source === window.parent && typeof data.mcCefSilence === 'boolean') silence(data.mcCefSilence);
-    else ours = false;
+    var above = inside && e.source === window.parent;
+    if (!inside && data.mcCefSay === 'start\n\n') e.source.postMessage({mcCefSound: [silent, level]}, '*');
+    else if (!inside && typeof data.mcCefSay === 'string') app(data.mcCefSay);
+    else if (above && Array.isArray(data.mcCefEvent)) deliver(data.mcCefEvent[0], data.mcCefEvent[1]);
+    else if (above && Array.isArray(data.mcCefKey)) key.apply(null, data.mcCefKey);
+    else if (inside && Array.isArray(data.mcCefSound) && (above || e.source === window.top)) {
+      silent = data.mcCefSound[0];
+      level = data.mcCefSound[1];
+      sound();
+    } else ours = false;
     if (ours) e.stopImmediatePropagation();
   }, true);
+  say('start', '', '');  // app memberitahu kuat bunyi sekarang
   if (inside) return;
 
   window.addEventListener('error', function (e) {

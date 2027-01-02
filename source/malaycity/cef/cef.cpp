@@ -2,13 +2,20 @@
 // Halaman web dari server. Kelakuan = samp-cef (docs/PELAN_MALAYCITY.md bahagian 10): nombor halaman dipilih oleh skrip, satu halaman
 // memegang input dan yang lain beratur, event server sampai ke semua halaman. Platform yang memapar halaman: mc_web.h.
 #include "../core/systems.h"
+#include "client_events.h"
+#include "keyboard.h"
 #include "messages.h"
+#include "pages.h"
+#include "questions.h"
+#include "script.h"
 
-#include "extension.h"
+#include "game.h"
 #include "mc_samp.h"
 #include "mc_web.h"
 
 #include <algorithm>
+#include <bitset>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <deque>
@@ -26,6 +33,7 @@ struct Page
     int number;     // nombor kita untuk platform: halaman lama yang lambat ditutup tak tersilap jadi halaman baru dengan id yang sama
     bool hidden = false, loaded = false, failed = false;
     bool refused = false;              // alamat yang tak boleh dibuka: platform memuat halaman kosong
+    bool hears_keys = false;           // cef_always_listen_keys
     std::vector<std::string> waiting;  // event yang sampai sebelum halaman siap (samp-cef membuangnya)
 };
 
@@ -36,6 +44,9 @@ std::vector<Page> Pages;
 std::deque<uint32_t> Focus;  // yang mahu memegang input, ikut giliran
 int Holder;                  // nombor halaman yang platform tahu memegang input, 0 = tiada
 int LastNumber;
+bool Covered;                 // menu GTA terbuka
+int Volume = 100;             // kuat bunyi kesan GTA yang halaman sudah ikut, peratus
+std::bitset<512> Pressed;     // kekunci yang tekannya halaman sudah nampak
 
 struct Report
 {
@@ -83,6 +94,7 @@ std::string going_to(Page &page, const std::string &address)
 {
     page.loaded = page.failed = false;
     page.waiting.clear();
+    page_asks_no_more(page.number);
     page.refused = !can_open(address);
     if (!page.refused)
         return address;
@@ -140,6 +152,7 @@ bool take_away(uint32_t id)
         return false;
     const int number = page->number;
     Pages.erase(Pages.begin() + (page - Pages.data()));
+    page_asks_no_more(number);
     mc_web_command(MC_WEB_CLOSE, number, 0, nullptr);
     return true;
 }
@@ -182,68 +195,31 @@ void load(uint32_t id, const std::string &address)
     update_focus();
 }
 
-// Rentetan JavaScript. U+2028 dan U+2029 ialah akhir baris bagi WebView lama
-std::string quoted(const std::string &text)
+std::string call(const std::string &name, const std::string &values)
 {
-    std::string out = "\"";
-    for (size_t i = 0; i < text.size(); ++i)
-    {
-        const unsigned char c = (unsigned char)text[i];
-        if (c == '"' || c == '\\')
-            (out += '\\') += (char)c;
-        else if (c < 0x20 || c == '<')
-        {
-            char code[8];
-            snprintf(code, sizeof(code), "\\u%04x", c);
-            out += code;
-        }
-        else if (text.compare(i, 3, "\xE2\x80\xA8") == 0 || text.compare(i, 3, "\xE2\x80\xA9") == 0)
-        {
-            out += (unsigned char)text[i + 2] == 0xA8 ? "\\u2028" : "\\u2029";
-            i += 2;
-        }
-        else
-            out += (char)c;
-    }
-    return out + '"';
-}
-
-// Nombor perpuluhan paling pendek yang balik kepada float yang sama: 0.1, bukan 0.100000001
-std::string real(float value)
-{
-    if (value != value)
-        return "NaN";
-    if (value - value != 0.0f)
-        return value > 0 ? "Infinity" : "-Infinity";
-    char text[32];
-    for (int digits = 6; digits <= 9; ++digits)
-    {
-        snprintf(text, sizeof(text), "%.*g", digits, (double)value);
-        if (strtof(text, nullptr) == value)
-            break;
-    }
-    return text;
+    return "window.__mcCef&&__mcCef(" + script_text(name) + ",[" + values + "])";
 }
 
 void event(Reader &reader)
 {
-    std::string script = "window.__mcCef&&__mcCef(" + quoted(reader.text8()) + ",[";
+    const std::string name = reader.text8();
+    std::string values;
     const int count = reader.u8();
     for (int i = 0; i < count; ++i)
     {
         if (i)
-            script += ',';
+            values += ',';
         switch (reader.u8())
         {
-        case CefText: script += quoted(reader.text16()); break;
-        case CefInteger: script += std::to_string(reader.i32()); break;
-        case CefReal: script += real(reader.f32()); break;
+        case CefText: values += script_text(reader.text16()); break;
+        case CefInteger: values += std::to_string(reader.i32()); break;
+        case CefReal: values += script_number(reader.f32()); break;
         default: return;
         }
     }
-    script += "])";
     if (!reader.ok())
         return;
+    const std::string script = call(name, values);
     for (Page &page : Pages)
     {
         if (page.loaded)
@@ -281,16 +257,67 @@ void message(uint8_t what, Reader &reader)
     }
     case CefHide:
     case CefFocus:
+    case CefKeys:
+    case CefTools:
     {
         const bool on = reader.u8() != 0;
-        if (reader.ok())
-            what == CefHide ? hide(id, on) : focus(id, on);
+        Page *page = find(id);
+        if (!reader.ok() || !page)
+            break;
+        if (what == CefHide)
+            hide(id, on);
+        else if (what == CefFocus)
+            focus(id, on);
+        else if (what == CefKeys)
+            page->hears_keys = on;
+        else
+            mc_web_command(MC_WEB_TOOLS, page->number, on, nullptr);
         break;
     }
     default:
-        mc_samp_log("cef: message %u for page %u is not ready yet", (unsigned)what, (unsigned)id);  // C2: kekunci, dev tools. C4: objek
+        mc_samp_log("cef: message %u for page %u is not ready yet", (unsigned)what, (unsigned)id);  // C4: objek
         break;
     }
+}
+
+// Kekunci untuk halaman yang mendengar tanpa memegang input. Yang memegangnya menerima papan kekunci sebenar; semasa chat, dialog atau menu GTA
+// tiada halaman yang mendengar. Lepas sentiasa menyusul tekannya
+void key(const mcsamp::ExtensionKey &k)
+{
+    if (k.scancode >= Pressed.size() || (k.down ? Covered || mc_samp_panel_open() : !Pressed[k.scancode]))
+        return;
+    Pressed[k.scancode] = k.down;
+    const PageKey named = page_key(k);
+    if (!named.number)
+        return;
+    std::string script;
+    for (const Page &page : Pages)
+    {
+        if (!page.hears_keys || !page.loaded)
+            continue;
+        if (script.empty())
+            script = "window.__mcCef&&__mcCef.key(" + std::to_string(k.down) + ',' + script_text(named.key) + ',' + script_text(named.code) + ',' +
+                     std::to_string(named.number) + ',' + std::to_string(k.held) + ',' + std::to_string(k.repeat) + ')';
+        mc_web_command(MC_WEB_SCRIPT, page.number, 0, script.c_str());
+    }
+}
+
+void tell_volume(const Page &page)
+{
+    char script[64];
+    snprintf(script, sizeof(script), "window.__mcCef&&__mcCef.volume(%d/100)", Volume);
+    mc_web_command(MC_WEB_SCRIPT, page.number, 0, script);
+}
+
+// samp-cef: kuat bunyi halaman = kuat bunyi kesan dalam menu GTA
+void follow_volume()
+{
+    const int now = (int)std::lround(std::min(std::max(mcsamp::game::effects_volume(), 0.0f), 1.0f) * 100.0f);
+    if (now == Volume)
+        return;
+    Volume = now;
+    for (const Page &page : Pages)
+        tell_volume(page);
 }
 
 void page_loaded(Page &page, int status)
@@ -320,6 +347,8 @@ void page_said(Page &page, const std::string &text)
     const uint32_t id = page.id;
     if (kind == "emit")
     {
+        if (client_event(name, rest))
+            return;
         if (name.size() > LongestName || rest.size() > LongestArguments)
         {
             mc_samp_log("cef: page %u sent an event that is too long (%u + %u bytes), thrown away", (unsigned)id, (unsigned)name.size(),
@@ -338,6 +367,14 @@ void page_said(Page &page, const std::string &text)
         focus(id, name == "1");
     else if (kind == "error")
         mc_samp_log("cef: page %u: %.300s", (unsigned)id, rest.c_str());
+    else if (kind == "ask")
+        page_asks(page.number, name, rest);
+    else if (kind == "start")  // cef.js baru: muatan pertama, atau halaman sendiri membuka alamat lain
+    {
+        page_asks_no_more(page.number);
+        if (Volume != 100)
+            tell_volume(page);
+    }
 }
 
 void frame()
@@ -350,6 +387,10 @@ void frame()
     for (const Report &r : now)
         if (Page *page = find_number(r.page))
             r.loaded ? page_loaded(*page, r.status) : page_said(*page, r.message);
+    if (Pages.empty())
+        return;
+    follow_volume();
+    client_events_frame();
 }
 
 void server_gone()
@@ -360,10 +401,12 @@ void server_gone()
     update_focus();
     while (!Pages.empty())
         take_away(Pages.back().id);
+    client_events_stop();
 }
 
 void menu(bool open)
 {
+    Covered = open;
     mc_web_command(MC_WEB_SHOW_ALL, 0, !open, nullptr);
 }
 
@@ -388,9 +431,17 @@ extern "C" void mc_web_said(int page, const char *message)
 
 namespace malaycity
 {
+void event_to_pages(const char *name, const std::string &values)
+{
+    const std::string script = call(name, values);
+    for (const Page &page : Pages)
+        if (page.loaded)
+            mc_web_command(MC_WEB_SCRIPT, page.number, 0, script.c_str());
+}
+
 const System &cef_system()
 {
-    static const System system = {CefSystem, "cef", message, frame, server_gone, menu};
+    static const System system = {CefSystem, "cef", message, frame, server_gone, menu, key, questions_ui};
     return system;
 }
 }  // namespace malaycity

@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- butang TALK voice chat; pemain ditanya kali pertama ia ditekan -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- mikrofon dalam halaman web server: WebView tak membukanya tanpa ni -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <!-- usesCleartextTraffic: halaman CEF server SA-MP selalunya http:// biasa.
          allowNativeHeapPointerTagging: Android 11+ 64-bit letak tag dalam bait teratas setiap alamat malloc; kod GTA lama kira dengan

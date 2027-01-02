@@ -166,6 +166,26 @@ void mc_samp_wanted_display(int *level, int *parole);
 // game_mobile/world_gta.cpp.
 void mc_samp_clock_text(char *text);
 
+// Bahagian HUD yang halaman web server sorok (source/malaycity/cef, setComponentVisible samp-cef). 1 = jangan lukis. Susunan sama dengan
+// mcsamp::game::HudPart. Jam, bintang dan nama kawasan disorok lewat pintu dan pembolehubah yang sudah ada. Definisi: game_mobile/hud_parts_gta.cpp.
+enum McHudPart
+{
+    MC_HUD_AMMO,
+    MC_HUD_WEAPON,
+    MC_HUD_HEALTH,
+    MC_HUD_BREATH,
+    MC_HUD_ARMOUR,
+    MC_HUD_MONEY,
+    MC_HUD_CLOCK,
+    MC_HUD_WANTED,
+    MC_HUD_VITAL_STATS,
+    MC_HUD_RADAR,
+    MC_HUD_RADIO,
+    MC_HUD_CROSSHAIR,
+    MC_HUD_AREA_NAME
+};
+int mc_samp_hud_hidden(int part);
+
 // S5 pintu data graviti (mc_gravity.h): GRAVITY GTA dalam Physical.cpp + World.cpp. 0.008 = GTA asal; SA-MP ON tukar
 // ikut InitGame / SetPlayerGravity (game_mobile/state_gta.cpp). Definisi: game_mobile/doors.cpp.
 extern float mc_door_gravity;

@@ -344,6 +344,7 @@ void process_ui()
             client_settings_send_ui();  // S19b + S20: rupa log chat
             voice_resend_ui();          // M4: siapa sedang bercakap, butang TALK
             hotkeys_resend_ui();        // P4: mod chat, kill feed
+            extension_ui("ready", {});
         }
         else if (m.ev == "sb_open" || m.ev == "sb_close")
             scoreboard(m.ev == "sb_open");  // senarai pemain + skor/ping (RPC 155) bila papan skor terbuka
@@ -395,7 +396,7 @@ void process_ui()
             menu_ui_exit(m.args.c_str());  // S18b: RPC 140
         else if (m.ev == "wfont_ok" || m.ev == "wfont_err")
             kill_feed_ui_event(m.ev, m.args);  // S9c: fon ikon senjata dimuat / gagal dalam mcui (log)
-        else
+        else if (!extension_ui(m.ev.c_str(), m.args))
             mc_samp_log("mcui: %s %s (no handler yet in phase %s)", m.ev.c_str(), m.args.c_str(), MC_SAMP_PHASE);
     }
 }

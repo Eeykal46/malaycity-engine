@@ -6,6 +6,7 @@
 // macam dalam app: GTA dan SA-MP bukan dalam thread tetingkap.
 //   keys_proof.exe <folder halaman> <folder tulis WebView2> <ms setiap frame> [lebar tinggi]
 #include "../../../source/samp/core/extension.h"
+#include "../../../source/samp/core/game.h"
 #include "key_bindings.h"
 #include "mc_malaycity.h"
 #include "mc_microphone.h"
@@ -36,6 +37,8 @@ using Clock = std::chrono::steady_clock;
 const Clock::time_point Start = Clock::now();
 std::mutex Lock;
 std::deque<std::string> Orders, GameOrders;
+std::deque<mcsamp::ExtensionKey> GameKeys;
+std::atomic<int> Effects{100};        // kuat bunyi kesan GTA, peratus
 std::string Pages, Browser;
 std::atomic<bool> PanelOpen{false}, PageHolds{false};
 bool Held[SDL_NUM_SCANCODES];
@@ -65,6 +68,12 @@ void key(const SDL_KeyboardEvent &e)
 {
     const int code = mc_pc_key_meaning(e.keysym.scancode);
     const bool down = e.state == SDL_PRESSED;
+    if (!down || !mc_pc_ui_typing())
+    {
+        const std::lock_guard<std::mutex> hold(Lock);
+        GameKeys.push_back({(uint16_t)e.keysym.scancode, e.keysym.sym & SDLK_SCANCODE_MASK ? 0u : (uint32_t)e.keysym.sym,
+                            (uint8_t)(e.keysym.mod & KMOD_SHIFT ? MC_HELD_SHIFT : 0), down, e.repeat != 0});
+    }
     if (e.repeat || mc_pc_ui_key(e.keysym.scancode, code, down) || code >= SDL_NUM_SCANCODES)
         return;
     if (down ? mc_samp_panel_open() : !Held[code])
@@ -86,10 +95,14 @@ void play()
     for (;; SDL_Delay(16))
     {
         std::deque<std::string> now;
+        std::deque<mcsamp::ExtensionKey> keys;
         {
             const std::lock_guard<std::mutex> hold(Lock);
             now.swap(GameOrders);
+            keys.swap(GameKeys);
         }
+        for (const mcsamp::ExtensionKey &k : keys)
+            Systems.key(k);
         for (const std::string &order : now)
         {
             std::istringstream in(order);
@@ -105,6 +118,12 @@ void play()
             {
                 mc_ui_show(hex != "1");
                 Systems.menu(hex == "1");
+            }
+            else if (what == "ui")  // ui <event> <json>: dari halaman mcui
+            {
+                std::string json;
+                std::getline(in >> std::ws, json);
+                Systems.ui(hex.c_str(), json);
             }
             else  // gone
                 Systems.server_gone(false);
@@ -138,6 +157,12 @@ bool obey(const std::string &order)
         const std::lock_guard<std::mutex> hold(Lock);
         GameOrders.push_back(order);
     }
+    else if (what == "volume")  // volume 50: slider bunyi kesan dalam menu GTA
+    {
+        int percent = 100;
+        in >> percent;
+        Effects = percent;
+    }
     else if (what == "look")  // look 1: tetikus = kamera, macam os_mouse.inl semasa bermain; look 0: penunjuk
     {
         int on = 0;
@@ -166,6 +191,8 @@ extern "C" void mc_ui_receive(const char *event, const char *json)
     if (!strcmp(event, "panel"))
         PanelOpen = strchr(json, '1') != nullptr;
     say("FROM PAGE %s %.300s", event, json);
+    const std::lock_guard<std::mutex> hold(Lock);
+    GameOrders.push_back(std::string("ui ") + event + " " + json);
 }
 
 extern "C" int mc_samp_active(void)
@@ -239,6 +266,30 @@ void extension_holds_input(bool held)
     PageHolds = held;
     say("PAGE HOLDS %d", held);
 }
+
+namespace game
+{
+void hud_hide_parts(uint32_t parts)
+{
+    say("HUD HIDDEN %#x", (unsigned)parts);
+}
+
+bool hud_shown()
+{
+    return true;
+}
+
+bool hud_numbers(HudNumbers &n)
+{
+    n = {100.0f, 100.0f, 50.0f, 1.0f, 2, 24, 7, 63, 1500, 0.25f};
+    return true;
+}
+
+float effects_volume()
+{
+    return (float)Effects / 100.0f;
+}
+}  // namespace game
 }  // namespace mcsamp
 
 const char *mc_pc_assets_folder(void)

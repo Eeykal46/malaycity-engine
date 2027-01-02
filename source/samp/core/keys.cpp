@@ -5,6 +5,7 @@
 // dengan open.mp (Shared/NetCode/core.hpp PlayerFootSync: AdditionalKey 2 bit atas bait senjata).
 #include "keys.h"
 
+#include "extension.h"
 #include "game.h"
 #include "mc_samp.h"
 #include "passenger_button.h"
@@ -31,13 +32,14 @@ struct Key
     const char *name;
     uint16_t bits;  // kekunci biasa
     uint8_t extra;  // kekunci tambahan 1..3 (0 = tiada)
+    uint16_t scancode;  // kekunci papan kekunci yang sama (ExtensionKey)
     uint32_t until = 0;
     bool down = false;
     unsigned presses = 0;  // S8d: kiraan tekanan (H penumpang = drive-by), tak dikosongkan
 };
 constexpr uint8_t KeyH = 3;
 Key Keys[] = {
-    {"alt", 1024, 0}, {"f", 16, 0}, {"2", 512, 0}, {"y", 0, 1}, {"n", 0, 2}, {"h", 0, KeyH},
+    {"alt", 1024, 0, 226}, {"f", 16, 0, 9}, {"2", 512, 0, 31}, {"y", 0, 1, 28}, {"n", 0, 2, 17}, {"h", 0, KeyH, 11},
 };
 
 uint32_t now_ms()
@@ -61,6 +63,8 @@ void key_press(const char *name)
             mc_samp_log("key panel: %s pressed", name);
             if (k.bits == 16)
                 special_ui_key(SpecialKey::Stop);  // F: berhenti tari / telefon / kencing / angkat tangan, buang botol
+            for (const bool down : {true, false})
+                extension_key({k.scancode, name[1] ? 0u : (uint32_t)name[0], 0, down, false});
             return;
         }
     mc_samp_log("key panel: unknown key \"%s\", ignored", name);

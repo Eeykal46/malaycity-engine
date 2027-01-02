@@ -32,9 +32,15 @@ struct App
         Ready,
         Missing   // tiada jawapan: SA-MP PC asal, atau app lama. Masih boleh jadi Ready
     };
+    enum Platform : uint8_t
+    {
+        Android = 1,
+        IPhone = 2,
+        Pc = 3
+    };
     State state = Nobody;
     TimePoint greeted{};
-    uint8_t platform = 0;  // 1 Android, 2 iPhone, 3 PC
+    uint8_t platform = 0;
     uint16_t build = 0;
     uint32_t systems = 0;  // bit nombor sistem yang app tu ada
 };

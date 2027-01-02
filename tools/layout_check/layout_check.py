@@ -43,11 +43,11 @@ NATIVE = ("<script>window.mcNative={send:function(){},setModal:function(){},setH
 FREEZE = ("<style>*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;"
           "transition:none!important}</style>\n")
 # yang ditekan jari: (nama, pemilih)
-CONTROLS = [("dialog button", "#dl .gabtn"), ("dialog input", "#dl .dinp"), ("spawn button", "#spw .spb"), ("key", "#kp .k13"),
+CONTROLS = [("dialog button", "#dl .gabtn"), ("question button", "#wa .gabtn"), ("dialog input", "#dl .dinp"), ("spawn button", "#spw .spb"), ("key", "#kp .k13"),
             ("passenger seat button", "#pb"), ("menu button", "#mn .gabtn"), ("player search", "#sbSearch"), ("close player list", "#sb .gahd .gasq"),
             ("chat bar button", "#cb .gasq"), ("chat input", "#cb .cbin"), ("editor button", "#oeB .b .f"), ("TALK button", "#tk")]
 ROUND = ("passenger seat button", "TALK button")
-PANELS = [("dialog", "#dl .panel"), ("player list", "#sb .panel"), ("server menu", "#mn .panel"), ("notice", "#isl"),
+PANELS = [("dialog", "#dl .panel"), ("question", "#wa .panel"), ("player list", "#sb .panel"), ("server menu", "#mn .panel"), ("notice", "#isl"),
           ("loading chip", "#ld .ldChip"), ("network graphs", "#net"), ("kill row", "#kf .kfp"), ("chat log", "#ch"), ("chat bar", "#cb .cbar"), ("editor bar", "#oeB"), ("editor value", "#oeV")]
 # pasangan yang tak boleh bertindih bila dua-dua nampak
 APART = [("#isl", "#ch .l"), ("#isl", "#kf .kfp"), ("#isl", "#kp .k13"), ("#ch .l", "#kp .k13"), ("#ch .l", "#kf .kfp"), ("#ch .l", "#spw .spb"),
@@ -55,7 +55,7 @@ APART = [("#isl", "#ch .l"), ("#isl", "#kf .kfp"), ("#isl", "#kp .k13"), ("#ch .
          ("#mn .panel", "#isl"), ("#cb .cbar", "#ch .l"), ("#cb .cbar", "#kf .kfp"), ("#oeB", "#ch .l"), ("#oeB", "#kp .k13"), ("#sb .panel", "#isl"), ("#oeV", "#oeB"),
          ("#spw .spb", "#kp .k13"), ("#kf .kfp", "#kp .k13"), ("#kf .kfp", "#kpTip"), ("#pb", "#kpTip"), ("#tk", "#isl"), ("#tk", "#ch .l"),
          ("#tk", "#kf .kfp"), ("#tk", "#pb"), ("#tk", "#kp .k13"), ("#tk", "#mn .panel"), ("#tk", "#oeB"), ("#tk", "#oeV"), ("#tk", "#spw .spb"),
-         ("#net", "#isl")]
+         ("#net", "#isl"), ("#wa .panel", "#isl")]
 # /pagesize 20 + tulisan paling besar: pilihan pemain sendiri, log chat boleh lalu di atas baris kill feed (z-index lebih tinggi) dan
 # di bawah butang TALK, dan kill feed yang ditolaknya ke bawah sampai ke butang tu di telefon paling kecil
 ALLOWED = {"chat_20_lines": [("#ch .l", "#kf .kfp"), ("#tk", "#ch .l"), ("#tk", "#kf .kfp")]}

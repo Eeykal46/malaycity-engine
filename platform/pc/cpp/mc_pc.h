@@ -69,6 +69,7 @@ int mc_pc_ui_pointer(int game_looks);              // 1 = halaman perlukan penun
 // 1 = bukan untuk GTA (chat, ESC, F8, pilih kelas, huruf sejurus selepas T). input = yang ditekan, meaning = kerjanya (mc_pc_key_meaning)
 int mc_pc_ui_key(int input, int meaning, int down);
 void mc_pc_ui_text(const char *utf8);              // aksara yang ditaip pada tetingkap game
+int mc_pc_ui_typing(void);                         // 1 = T baru ditekan: huruf yang menyusul milik chat yang sedang dibuka
 int mc_pc_ui_escape(void);                         // 1 sekali = ESC tadi tak dipakai halaman: milik GTA
 // Thread lukisan, sejurus sebelum frame dihantar.
 void mc_pc_ui_draw(int width, int height);

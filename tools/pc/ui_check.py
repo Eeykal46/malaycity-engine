@@ -24,7 +24,8 @@ from drive import APP, PICTURES, check, key, press, say, typing, wait, wheel  # 
 from PIL import Image, ImageGrab  # noqa: E402
 
 UI = pathlib.Path(sys.argv[3]).resolve()
-CEF_SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "source/malaycity/cef/page/cef.js"
+REPO = pathlib.Path(__file__).resolve().parents[2]
+CEF_SCRIPT = REPO / "source/malaycity/cef/page/cef.js"
 WORLD, RED, GREEN = (40, 120, 200), (255, 46, 77), (0, 200, 120)
 # mesin GitHub yang sibuk: Edge kadang-kadang siap selepas game berhenti menunggunya (15 s)
 GAME_PAGE = r"UI: the page is ready|mcui/index\.html is open"
@@ -351,11 +352,12 @@ def player_list():
 class GameKeys(Proof):
     """keys_proof.exe: lapisan UI game yang sebenar (mc_pc_ui.cpp) dengan game palsu yang menulis kekunci yang sampai kepadanya."""
 
-    def __init__(self, frame, pages=UI):
+    def __init__(self, frame, pages=UI, browser=None, **environment):
         self.window, self.lines, self.size = None, [], (1280, 720)
-        self.files = tempfile.mkdtemp(prefix="mc_ui_").replace("\\", "/")
+        self.files = browser or tempfile.mkdtemp(prefix="mc_ui_").replace("\\", "/")
         self.process = subprocess.Popen([str(APP / "keys_proof.exe"), str(pages).replace("\\", "/"), self.files, str(frame)],
-                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=APP)
+                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=APP,
+                                        env={**os.environ, **environment})
         threading.Thread(target=self.read, daemon=True).start()
 
     def game(self, after):
@@ -743,23 +745,31 @@ class ServerPages(GameKeys):
         return wait(lambda: near(self.screen().getpixel((x, y)), wanted, 6), seconds, 0.1)
 
 
-def server_pages():
-    site = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
-    threading.Thread(target=site.serve_forever, daemon=True).start()
-    at_site = f"http://127.0.0.1:{site.server_port}/"
+def ready(**more):
+    """Game palsu dengan fail halaman macam dalam app; None = halaman mcui tak terbuka."""
     pages = pathlib.Path(tempfile.mkdtemp(prefix="mc_pages_"))
     shutil.copytree(UI, pages, dirs_exist_ok=True)
     (pages / "cef").mkdir()
     shutil.copy(CEF_SCRIPT, pages / "cef/cef.js")
-    p = ServerPages(8, pages)
+    p = ServerPages(8, pages, **more)
     if not check(p.answer(GAME_PAGE, 60), "the game's page opens"):
-        return p.end()
+        p.end()
+        return None
     p.focus()
     p.order("send conn 1")
     time.sleep(3)
     p.order("server 0001010002000000")
     check(p.answer(r"TO SERVER 000101000301000200000", 3), "the app answers the plugin: PC, build 1, CEF")
+    return p
 
+
+def server_pages():
+    site = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
+    threading.Thread(target=site.serve_forever, daemon=True).start()
+    at_site = f"http://127.0.0.1:{site.server_port}/"
+    p = ready()
+    if not p:
+        return
     at = len(p.lines)
     p.open(1, at_site + "first")
     check(p.tells(("loaded", 1, 200), 20, at), "a page from a web server opens", str(p.told(at)))
@@ -911,6 +921,167 @@ def server_pages():
     p.end()
 
 
+def titles():
+    """Tajuk setiap tetingkap yang nampak."""
+    found = []
+
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    def each(handle, _):
+        title = ctypes.create_unicode_buffer(300)
+        if drive.user32.IsWindowVisible(ctypes.c_void_p(handle)) and drive.user32.GetWindowTextW(ctypes.c_void_p(handle), title, 300):
+            found.append(title.value)
+        return True
+    drive.user32.EnumWindows(each, None)
+    return found
+
+
+def page_functions():
+    """CEF C2 pada halaman yang sama dengan ujian telefon (tools/cef_check/site.py): kuat bunyi, senarai <select>, salin + tampal, alert, kekunci tanpa
+    fokus, mikrofon, alat pembangun, cookie dan localStorage."""
+    site = subprocess.Popen([sys.executable, "-I", str(REPO / "tools/cef_check/site.py"), "8377", "http://localhost:8378/"])
+    browser = tempfile.mkdtemp(prefix="mc_ui_").replace("\\", "/")
+    first, page_one = "http://127.0.0.1:8377/", 1
+    p = ready(browser=browser, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--use-fake-device-for-media-stream")
+    if not p:
+        return site.terminate()
+
+    def asks(event, answer, seconds=5):
+        at = len(p.lines)
+        p.event(event)
+        check(p.tells((event, page_one, answer), seconds, at), f"{event}: {answer}", str(p.told(at)))
+
+    at = len(p.lines)
+    p.open(20, first + "memory", hidden=1, focused=0)
+    check(p.tells(("kept", 20, "nothing nothing"), 20, at), "nothing is kept yet", str(p.told(at)))
+    p.open(page_one, first + "first")
+    check(p.tells(("loaded", page_one, 200), 20, at) and p.colour(160, 490, PINK), "the page opens", str(p.told(at)))
+    asks("sound", "playing 100")
+    p.order("volume 50")
+    time.sleep(0.5)
+    asks("sound", "playing 50")
+    p.order("volume 125")
+    time.sleep(0.5)
+    asks("sound", "playing 100")
+    asks("tone", "0.5 -1")
+
+    # senarai <select> ialah tetingkap Edge sendiri
+    at = len(p.lines)
+    p.click_at(384, 317)
+    time.sleep(0.8)
+    drive.show("7_select", p.screen(), 70)
+    press("down")
+    press("enter")
+    check(p.tells(("chosen", page_one, "Two"), 4, at), "a list to choose from, with the keys", str(p.told(at)))
+    at = len(p.lines)
+    p.click_at(384, 317)
+    time.sleep(0.8)
+    p.click_at(250, 356)  # baris pertama
+    check(wait(lambda: any(t[0] == "chosen" for t in p.told(at)), 4, 0.05), "and with the mouse", str(p.told(at)))
+
+    at = len(p.lines)
+    p.click_at(384, 432)
+    time.sleep(0.4)
+    typing("abc")
+    for letter in "aca":
+        key("lctrl", True)
+        press(letter, 0.05)
+        key("lctrl", False)
+    typing("x")
+    key("lctrl", True)
+    press("v", 0.05)
+    key("lctrl", False)
+    check(p.tells(("typed", page_one, "xabc"), 4, at), "copy and paste", str(p.told(at)))
+    at = len(p.lines)
+    tap("f2")
+    check(p.tells(("clip", page_one, "abc"), 4, at), "a page reads the clipboard when the player presses something", str(p.told(at)))
+    time.sleep(7)  # izin yang datang dengan satu tekanan habis selepas 5 saat
+    asks("clip", "NotAllowedError")
+
+    # alert, confirm, prompt: tetingkap Edge
+    for event, keys, answer in (("alert", ["enter"], "closed"), ("confirm", ["enter"], "1"), ("confirm", ["esc"], "0"), ("prompt", ["a", "b", "u", "enter"], "abu")):
+        at = len(p.lines)
+        p.event(event)
+        time.sleep(1.2)
+        if keys[0] != "esc":
+            drive.show(f"8_{event}", ImageGrab.grab(p.area(), all_screens=True).convert("RGB"), 60)
+        check(not any(t[0] == event for t in p.told(at)), f"{event}: the page waits for the answer", str(p.told(at)))
+        for name in keys:
+            press(name) if name in drive.KEYS else typing(name)
+        check(p.tells((event, page_one, answer), 4, at), f"{event}: {answer}", str(p.told(at)))
+    time.sleep(0.5)
+    at = len(p.lines)
+    press("b")
+    check(p.tells(("key", page_one, "b"), 3, at), "the keyboard is back with the page", str(p.told(at)))
+
+    # halaman yang mendengar kekunci tanpa memegang input
+    at = len(p.lines)
+    p.open(2, first + "second", focused=0)
+    p.tells(("loaded", 2, 200), 15, at)
+    p.cef(7, 2, 1)
+    press("y")
+    time.sleep(0.5)
+    check(("key", 2, "y 89") not in p.told(at), "a page holds the input: the others do not hear the keys", str(p.told(at)))
+    p.event("loose")
+    p.answer(r"PAGE HOLDS 0", 3, at)
+    time.sleep(0.3)
+    at = len(p.lines)
+    press("y")
+    check(p.tells(("key", 2, "y 89"), 3, at) and p.answer(r"GAME KEY Y down", 2, at), "a page that listens, and the game too", str(p.told(at)))
+    tap("t")
+    typing("hello")
+    tap("enter")
+    check(p.chat(at) == '["hello"]' and not any(t[2].startswith(("h ", "e ", "l ", "o ")) for t in p.told(at)), "what is typed in the chat is not for the page", str(p.told(at)))
+    time.sleep(0.6)
+    p.cef(2, 2)
+    p.cef(5, page_one, 1)
+    time.sleep(0.4)
+
+    # mikrofon (palsu): pemain ditanya dalam kotak mcui
+    at = len(p.lines)
+    p.event("microphone")
+    check(p.answer(r"FROM PAGE panel \[1\]", 6, at), "the player is asked about the microphone", str(p.told(at)))
+    time.sleep(0.8)
+    drive.show("9_microphone", p.screen(), 75)
+    tap("enter")
+    time.sleep(0.4)
+    check(not any(t[0] == "microphone" for t in p.told(at)), "ENTER is not an answer", str(p.told(at)))
+    p.click_at(777, 408)
+    check(p.tells(("microphone", page_one, "live"), 8, at), "Allow", str(p.told(at)))
+    at = len(p.lines)
+    p.event("microphone")
+    check(p.tells(("microphone", page_one, "live"), 8, at) and not p.answer(r"FROM PAGE panel", 0.2, at), "the answer is remembered", str(p.told(at)))
+    asks("camera", "NotAllowedError")
+    p.open(3, "http://localhost:8377/first")
+    p.tells(("loaded", 3, 200), 15, at)
+    at = len(p.lines)
+    p.event("microphone")
+    p.answer(r"FROM PAGE panel \[1\]", 6, at)
+    time.sleep(0.6)
+    tap("esc")
+    check(p.tells(("microphone", 3, "NotAllowedError"), 5, at), "another site, and ESC is no", str(p.told(at)))
+    p.cef(2, 3)
+
+    # alat pembangun
+    p.cef(8, page_one, 1)
+    mine = lambda: [t for t in titles() if t.startswith("DevTools") and "127.0.0.1:8377/first" in t]  # noqa: E731
+    check(wait(mine, 15, 0.3), "the developer tools open", str(titles()))
+    time.sleep(1)
+    p.cef(8, page_one, 0)
+    check(wait(lambda: not mine(), 8, 0.3), "and close", str(titles()))
+    p.focus()
+    check(not [l for l in p.lines if "page error" in l], "no script errors")
+    p.end()
+    time.sleep(2)
+
+    p = ready(browser=browser)
+    if p:
+        at = len(p.lines)
+        p.open(20, first + "memory", hidden=1, focused=0)
+        check(p.tells(("kept", 20, "yes a=yes"), 20, at), "cookies and localStorage are still there in the next game", str(p.told(at)))
+        p.end()
+    site.terminate()
+
+
 def no_browser():
     p = Proof(APP / "page", "index.html", WEBVIEW2_BROWSER_EXECUTABLE_FOLDER="C:\\there\\is\\nothing\\here")
     check(p.answer(r"NO PAGE|START FAILED", 20), "a PC without WebView2: a clear answer")
@@ -923,7 +1094,7 @@ def main():
     PICTURES.mkdir(parents=True, exist_ok=True)
     ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
     drive.big_screen()
-    parts = (opening, page_layer, real_page, player_list, game_keys, samp_keys, changed_keys, server_pages, no_browser)
+    parts = (opening, page_layer, real_page, player_list, game_keys, samp_keys, changed_keys, server_pages, page_functions, no_browser)
     only = os.environ.get("MC_ONLY", "").split()
     for part in parts:
         if only and part.__name__ not in only:

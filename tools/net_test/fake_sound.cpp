@@ -348,6 +348,11 @@ float radio_volume()
     return Radio;
 }
 
+float effects_volume()
+{
+    return 1.25f;
+}
+
 bool menu_open()
 {
     return Menu;

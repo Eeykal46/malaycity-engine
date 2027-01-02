@@ -8,14 +8,17 @@
 #include "../../source/malaycity/core/message.h"
 
 #include "extension.h"
+#include "game.h"
 #include "mc_malaycity.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
+#include <deque>
 #include <functional>
 #include <mutex>
 #include <string>
@@ -42,6 +45,12 @@ double keyboard_height();                         // pecahan skrin
 int game_taps();                                  // sentuhan yang sampai ke game
 void screen_points(int &width, int &height);      // saiz skrin dalam piksel CSS
 bool page_is_muted_inside();                      // cef.js yang menyenyapkan halaman (iPhone, WebView Android lama), bukan WebView sendiri
+bool sound_through_web_audio();                   // iPhone: kuat <audio> hanya boleh diubah lewat Web Audio
+void interface_script(const char *javascript);    // dalam mcui
+std::string box();                                // mesej alert, confirm atau prompt yang terbuka, "" = tiada
+void answer_box(bool yes, const char *text);
+bool pick(const char *option);                    // dalam senarai <select> yang terbuka (jari sahaja)
+void control(char key);                           // Ctrl + huruf (jari sahaja)
 
 namespace
 {
@@ -50,9 +59,12 @@ using namespace malaycity;
 mcsamp::Extension Systems;
 std::mutex Lock;
 std::vector<std::string> Told;  // "loaded 1 200", "click 1 1"
-bool InputHeld;
+std::deque<std::pair<std::string, std::string>> FromInterface;  // mcui -> app
+std::atomic<bool> InputHeld{false}, PanelOpen{false};
+std::atomic<float> Effects{1.25f};  // kuat bunyi kesan GTA
 int Failed;
-std::string Site;  // http://.../
+std::string Site, SafeSite, OtherSafeSite;  // http://.../; dua yang terakhir dikira selamat oleh pelayar (127.0.0.1, localhost): mikrofon
+bool Again;  // app dijalankan kali kedua: yang disimpan halaman mesti masih ada
 
 void say(const char *format, ...) __attribute__((format(printf, 1, 2)));
 void say(const char *format, ...)
@@ -78,6 +90,13 @@ bool wait_for(const std::function<bool()> &what, double seconds = 8)
     const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds((int)(seconds * 1000));
     do
     {
+        std::deque<std::pair<std::string, std::string>> ui;
+        {
+            const std::lock_guard<std::mutex> k(Lock);
+            ui.swap(FromInterface);
+        }
+        for (const auto &event : ui)
+            Systems.ui(event.first.c_str(), event.second);
         Systems.frame();
         if (what())
             return true;
@@ -193,6 +212,31 @@ void said_size(int page, int &width, int &height)
         sscanf(t.c_str(), ("size " + std::to_string(page) + " %d %d").c_str(), &width, &height);
 }
 
+// Senarai <select>, dan salin + tampal dengan papan kekunci Bluetooth
+void boxes_by_finger()
+{
+    rest(.5);
+    forget();
+    tap(.3, .44);
+    bool picked = false;
+    wait_for([&] { return picked = picked || pick("Two"); }, 8);
+    check(picked && wait_for([] { return told("chosen 1 Two"); }, 5), "a list to choose from", all_told());
+    rest(.5);
+    forget();
+    tap(.3, .6);
+    wait_for([] { return keyboard_height() > .2; }, 8);
+    rest(1);
+    control('a');
+    control('c');
+    control('a');
+    type_text("x");
+    control('v');
+    check(wait_for([] { return told("typed 1 xHello 12"); }, 6), "copy and paste", all_told());
+    press_back();
+    wait_for([] { return keyboard_height() < .05; }, 5);
+    rest(.5);
+}
+
 void touches()
 {
     int taps = game_taps();
@@ -220,6 +264,7 @@ void touches()
     forget();
     press_back();
     check(wait_for([] { return told("key 1 Escape"); }, 5), "Back is Escape for the page", all_told());
+    boxes_by_finger();
     event("loose");
     check(wait_for([] { return !InputHeld; }), "the page gives the input back");
     rest(.3);
@@ -230,6 +275,16 @@ void touches()
     rest(.5);
 }
 
+void memory()
+{
+    forget();
+    open_page(20, Site + "memory", true, false);
+    const char *const kept = Again ? "kept 20 yes a=yes" : "kept 20 nothing nothing";
+    check(wait_for([&] { return told(kept); }, 40), Again ? "cookies and localStorage are still there" : "nothing is kept yet", all_told());
+    rest(1);
+    close_page(20);
+}
+
 void test()
 {
     Writer hello(0, 1);
@@ -237,6 +292,9 @@ void test()
     hello.u32(2);
     server(hello);
     check(told("answer 1") || told("answer 2"), "the app answers the plugin", all_told());
+    memory();
+    if (Again)
+        return say("%d checks failed", Failed);
 
     open_page(1, Site + "first", false, true);
     check(wait_for([] { return told("loaded 1 200"); }, 40), "a page from a web server opens over http", all_told());
@@ -277,18 +335,114 @@ void test()
     flag(CefFocus, 1, true);
     forget();
     event("sound");
-    check(wait_for([] { return told("sound 1 playing"); }, 5), "sound", all_told());
+    event("seen");
+    check(wait_for([] { return told("sound 1 playing 100") && told("seen 1 visible"); }, 8), "sound", all_told());
     forget();
     flag(CefHide, 1, true);
     rest(.5);
     event("sound");
-    const std::string silent = page_is_muted_inside() ? "sound 1 muted" : "sound 1 playing";
+    const std::string silent = page_is_muted_inside() ? "sound 1 playing 0" : "sound 1 playing 100";
     check(wait_for([&] { return told(silent); }, 5), "a hidden page still runs, silently", all_told());
+    event("seen");
+    check(wait_for([] { return told("seen 1 hidden"); }, 5), "and knows that it is hidden", all_told());
     forget();
+    event("confirm");
+    check(wait_for([] { return told("confirm 1 0"); }, 5) && box().empty(), "a hidden page cannot ask the player", all_told());
     flag(CefHide, 1, false);
     on_screen("shown again", .3, .5, Pink, "page");
+    forget();
     event("sound");
-    check(wait_for([] { return told("sound 1 playing"); }, 5), "with its sound", all_told());
+    event("seen");
+    check(wait_for([] { return told("sound 1 playing 100") && told("seen 1 visible"); }, 5), "with its sound", all_told());
+    Effects = .5f;
+    rest(.3);
+    forget();
+    event("sound");
+    check(wait_for([] { return told("sound 1 playing 50"); }, 5), "the sound of GTA at 50%: the page too", all_told());
+    Effects = 1.25f;
+    rest(.3);
+    forget();
+    event("tone");
+    int loud = -2;
+    wait_for([&] {
+        const std::lock_guard<std::mutex> k(Lock);
+        for (const std::string &t : Told)
+            sscanf(t.c_str(), "tone 1 0.5 %d", &loud);
+        return loud != -2;
+    }, 10);
+    check(sound_through_web_audio() ? loud > 35 && loud < 65 : loud == -1, "a page that plays at half volume is half as loud", all_told());
+
+    // kotak alert, confirm, prompt
+    const auto asked = [](const char *message) { return wait_for([&] { return box() == message; }, 8); };
+    forget();
+    event("alert");
+    check(asked("Hello"), "alert", box());
+    check(!told("alert 1 closed"), "the page waits for the answer");
+    answer_box(true, nullptr);
+    check(wait_for([] { return told("alert 1 closed"); }, 5), "and goes on", all_told());
+    event("confirm");
+    check(asked("Sure?"), "confirm", box());
+    answer_box(true, nullptr);
+    check(wait_for([] { return told("confirm 1 1"); }, 5), "OK", all_told());
+    forget();
+    event("confirm");
+    asked("Sure?");
+    answer_box(false, nullptr);
+    check(wait_for([] { return told("confirm 1 0"); }, 5), "Cancel", all_told());
+    event("prompt");
+    check(asked("Your name?"), "prompt", box());
+    answer_box(true, "Abu");
+    check(wait_for([] { return told("prompt 1 Abu"); }, 5), "what is typed in it", all_told());
+    on_screen("the page is in front again", .3, .5, Pink, "page");
+
+    // kekunci untuk halaman yang tak memegang input
+    flag(CefKeys, 2, true);
+    forget();
+    const auto press = [](uint16_t scancode, uint32_t symbol) {
+        for (const bool down : {true, false})
+            Systems.key({scancode, symbol, 0, down, false});
+    };
+    press(28, 'y');
+    rest(.5);
+    check(!told("key 2 y 89"), "a page holds the input: the others do not hear the keys", all_told());
+    event("loose");
+    wait_for([] { return !InputHeld; });
+    press(28, 'y');
+    check(wait_for([] { return told("key 2 y 89"); }, 5), "a page that listens to the keys without the input", all_told());
+    check(!told("key 1 y"), "only the page that asked for it", all_told());
+    flag(CefKeys, 2, false);
+    flag(CefFocus, 1, true);
+    on_screen("the first page again", .3, .5, Pink, "page");
+
+    // mikrofon
+    forget();
+    open_page(11, SafeSite + "first", false, true);
+    check(wait_for([] { return told("loaded 11 200"); }, 30), "a page that may ask for the microphone", all_told());
+    event("camera");
+    check(wait_for([] { return told("camera 11 NotAllowedError"); }, 10), "the camera is refused", all_told());
+    event("microphone");
+    check(wait_for([] { return look(.5, .5).owner == "interface"; }, 10), "the player is asked first", all_told());
+    rest(1);
+    check(!told("microphone 11 live"), "the page waits");
+    flag(CefFocus, 1, false);
+    flag(CefFocus, 11, true);
+    interface_script("document.getElementById('waYes').click()");
+    check(wait_for([] { return told("microphone 11 live"); }, 15), "Allow", all_told());
+    check(wait_for([] { return look(.3, .5).owner == "page"; }, 5), "the page has the input again");
+    forget();
+    event("microphone");
+    check(wait_for([] { return told("microphone 11 live"); }, 15), "the answer is remembered", all_told());
+    open_page(12, OtherSafeSite + "first", false, true);
+    wait_for([] { return told("loaded 12 200"); }, 30);
+    forget();
+    event("microphone");
+    check(wait_for([] { return look(.5, .5).owner == "interface"; }, 10), "another site is another question", all_told());
+    interface_script("document.getElementById('waNo').click()");
+    check(wait_for([] { return told("microphone 12 NotAllowedError"); }, 10), "Block", all_told());
+    close_page(11);
+    close_page(12);
+    flag(CefFocus, 1, true);
+    on_screen("both closed", .3, .5, Pink, "page");
     Systems.menu(true);
     on_screen("the GTA menu is open: no page over it", .3, .5, Game, "game");
     Systems.menu(false);
@@ -378,11 +532,33 @@ bool extension_send(const unsigned char *data, size_t size)
     say("     app: %s", line.c_str());
     return true;
 }
+
+namespace game
+{
+void hud_hide_parts(uint32_t) {}
+bool hud_shown() { return true; }
+bool hud_numbers(HudNumbers &) { return false; }
+float effects_volume() { return Effects; }
+}  // namespace game
 }  // namespace mcsamp
 
 extern "C" int mc_samp_active(void)
 {
     return 1;
+}
+
+extern "C" int mc_samp_panel_open(void)
+{
+    return PanelOpen || InputHeld;
+}
+
+extern "C" void mc_ui_receive(const char *event, const char *args)
+{
+    const std::lock_guard<std::mutex> k(Lock);
+    if (std::string(event) == "panel")
+        PanelOpen = std::string(args).find('1') != std::string::npos;
+    else
+        FromInterface.emplace_back(event, args);
 }
 
 extern "C" void mc_samp_log(const char *format, ...)

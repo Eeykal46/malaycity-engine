@@ -11,6 +11,8 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
+import android.webkit.CookieManager;
+import android.webkit.WebView;
 
 import com.eeykal46.malaycity.Engine;
 import com.eeykal46.malaycity.game.GameActivity;
@@ -20,7 +22,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class WebPages {
-    private static final int OPEN = 1, CLOSE = 2, LOAD = 3, SHOW = 4, FOCUS = 5, SCRIPT = 6, SHOW_ALL = 7;  // McWebCommand
+    public interface Answer {
+        void is(boolean yes);
+    }
+
+    private static final int OPEN = 1, CLOSE = 2, LOAD = 3, SHOW = 4, FOCUS = 5, SCRIPT = 6, SHOW_ALL = 7, TOOLS = 8, ANSWER = 9;  // McWebCommand
     private static final float BEHIND = 1, NEXT = .01f, FOCUSED = 3;  // susunan dalam skrin; mcui = INTERFACE
     public static final float INTERFACE = 2;
 
@@ -34,6 +40,7 @@ public final class WebPages {
     private WebPage focused;
     private boolean covered;  // menu GTA terbuka
     private boolean panel;    // panel mcui terbuka
+    private boolean away;     // app ditinggalkan
     private float keyboard;   // pecahan tinggi skrin
 
     private WebPages(GameActivity activity, ViewGroup screen) {
@@ -94,6 +101,12 @@ public final class WebPages {
             case SCRIPT:
                 page.script(text);
                 break;
+            case TOOLS:
+                WebView.setWebContentsDebuggingEnabled(value != 0);  // chrome://inspect di komputer, lewat kabel USB
+                break;
+            case ANSWER:
+                page.answer(value != 0);
+                break;
             default:
                 break;
         }
@@ -134,8 +147,16 @@ public final class WebPages {
 
     /** Panel mcui dibuka / ditutup: ia sentiasa di atas halaman. */
     public void panel(boolean open) {
+        if (open && holder() != null) hideKeyboard();  // kotak dalam halaman; mcui membukanya semula untuk kotaknya sendiri
         panel = open;
         arrange();
+    }
+
+    /** App ditinggalkan / dibuka semula: halaman berhenti melukis dan berbunyi, dan log masuk yang baru disimpan ke telefon. */
+    public void away(boolean on) {
+        away = on;
+        for (WebPage page : pages.values()) page.apply();
+        if (on) CookieManager.getInstance().flush();
     }
 
     /** Butang Back: kekunci Escape untuk halaman. false = tiada halaman yang difokus. */
@@ -163,6 +184,10 @@ public final class WebPages {
 
     boolean covered() {
         return covered;
+    }
+
+    boolean away() {
+        return away;
     }
 
     boolean focused(WebPage page) {

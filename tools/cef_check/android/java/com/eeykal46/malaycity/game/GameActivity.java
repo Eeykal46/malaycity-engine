@@ -3,6 +3,7 @@
 // kaedah statik di bawah dari thread ujian.
 package com.eeykal46.malaycity.game;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.Instrumentation;
@@ -19,6 +20,7 @@ import android.view.MotionEvent;
 import android.view.PixelCopy;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.webkit.WebView;
 import android.widget.RelativeLayout;
 
@@ -27,6 +29,7 @@ import androidx.webkit.WebViewFeature;
 import com.eeykal46.malaycity.Screen;
 import com.eeykal46.malaycity.web.WebPages;
 
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 
@@ -69,7 +72,8 @@ public final class GameActivity extends Activity {
         pages = WebPages.start(this, layout);
         touch.setUi(ui, pages);
         ui.load();
-        nativeTest(getIntent().getStringExtra("site"));
+        final Bundle from = getIntent().getExtras();
+        nativeTest(from.getString("site"), from.getString("safe"), from.getString("again") != null);
     }
 
     private static RelativeLayout.LayoutParams full() {
@@ -87,6 +91,10 @@ public final class GameActivity extends Activity {
     public void focusGame() {
         if (pages != null && pages.takeKeys()) return;
         layout.getChildAt(0).requestFocus();
+    }
+
+    public void microphone(WebPages.Answer then) {
+        then.is(true);  // adb shell pm grant
     }
 
     void panelChanged(boolean open) {
@@ -191,5 +199,66 @@ public final class GameActivity extends Activity {
         now.runOnUiThread(() -> ((WebView) now.ui.view()).loadUrl("chrome://crash"));
     }
 
-    private static native void nativeTest(String site);
+    static void interfaceScript(String javascript) {
+        now.runOnUiThread(() -> ((WebView) now.ui.view()).evaluateJavascript(javascript, null));
+    }
+
+    // ---- kotak Android di atas app: alert, confirm, prompt, senarai <select>
+
+    private static AccessibilityNodeInfo find(String id, String text) {
+        final android.app.UiAutomation eyes = finger.getUiAutomation();
+        final AccessibilityServiceInfo info = eyes.getServiceInfo();
+        if (info != null && (info.flags & AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS) == 0) {
+            info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
+            eyes.setServiceInfo(info);
+        }
+        final AccessibilityNodeInfo top = eyes.getRootInActiveWindow();
+        if (top == null) return null;
+        if (id == null) {
+            for (AccessibilityNodeInfo node : top.findAccessibilityNodeInfosByText(text)) if (text.contentEquals(node.getText() == null ? "" : node.getText())) return node;
+            return null;
+        }
+        final List<AccessibilityNodeInfo> found = top.findAccessibilityNodeInfosByViewId("android:id/" + id);
+        return found.isEmpty() ? null : found.get(0);
+    }
+
+    private static boolean press(AccessibilityNodeInfo node) {
+        if (node == null) return false;
+        final Rect at = new Rect();
+        node.getBoundsInScreen(at);
+        tap(at.exactCenterX() / now.layout.getWidth(), at.exactCenterY() / now.layout.getHeight());
+        return true;
+    }
+
+    static String box() {
+        final AccessibilityNodeInfo message = find("message", null);
+        return message == null || message.getText() == null ? "" : message.getText().toString();
+    }
+
+    static void answerBox(boolean yes, String text) {
+        if (text != null) {
+            final AccessibilityNodeInfo input = finger.getUiAutomation().findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+            final Bundle words = new Bundle();
+            words.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
+            if (input != null) input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, words);
+            SystemClock.sleep(500);
+        }
+        press(find(yes ? "button1" : "button2", null));
+    }
+
+    static boolean pick(String option) {
+        return press(find(null, option));
+    }
+
+    /** Ctrl + huruf, macam papan kekunci Bluetooth. */
+    static void control(char letter) {
+        final int held = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
+        for (int action : new int[] {KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
+            final long at = SystemClock.uptimeMillis();
+            finger.sendKeySync(new KeyEvent(at, at, action, KeyEvent.KEYCODE_A + letter - 'a', 0, held));
+            SystemClock.sleep(150);
+        }
+    }
+
+    private static native void nativeTest(String site, String safe, boolean again);
 }

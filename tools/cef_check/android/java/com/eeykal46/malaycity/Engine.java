@@ -12,8 +12,7 @@ public final class Engine {
         Log.i("PAGECHECK", "     " + text);
     }
 
-    public static void uiReceive(String event, String args) {
-    }
+    public static native void uiReceive(String event, String args);
 
     public static byte[] utf8(String text) {
         return (text == null ? "" : text).getBytes(StandardCharsets.UTF_8);

@@ -908,5 +908,35 @@ void actor_angle(uint16_t id, float degrees);  // pusing sendiri ke arah ni
 void actor_health(uint16_t id, float health);
 void actors_frame();                           // setiap frame: tanah di bawah setiap aktor
 int32_t local_target_actor();                  // aktor yang dikunci sasaran (paket 204), -1 = tiada
+
+// ---- HUD GTA untuk halaman web server (source/malaycity/cef; jambatan hud_parts_gta.cpp)
+// Bahagian yang boleh disorok satu-satu, susunan sama dengan McHudPart (source/doors/mc_doors.h)
+enum class HudPart : uint8_t
+{
+    Ammo,
+    Weapon,
+    Health,
+    Breath,
+    Armour,
+    Money,
+    Clock,
+    Wanted,
+    VitalStats,
+    Radar,
+    Radio,  // nama stesen
+    Crosshair,
+    AreaName
+};
+void hud_hide_parts(uint32_t parts);  // bit 1 << HudPart, menggantikan yang sebelumnya; 0 = semua nampak
+bool hud_shown();                     // false = HUD dan radar tersorok semuanya: pilih kelas, F7, F10, pilih TextDraw ...
+struct HudNumbers
+{
+    float health, max_health, armour;
+    float breath;  // 0..1
+    int32_t wanted, weapon, clip, ammo, money;
+    float speed;   // dia, atau kenderaan yang dia naiki; unit velocity()
+};
+bool hud_numbers(HudNumbers &n);  // false = ped tiada
+float effects_volume();           // faktor kuat bunyi kesan dalam tetapan GTA, macam radio_volume
 }  // namespace game
 }  // namespace mcsamp

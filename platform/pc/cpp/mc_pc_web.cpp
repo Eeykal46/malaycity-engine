@@ -67,6 +67,8 @@ void obey(const Order &o)
     case MC_WEB_FOCUS: all->focus(o.page, o.value != 0); break;
     case MC_WEB_SCRIPT: all->script(o.page, o.text); break;
     case MC_WEB_SHOW_ALL: all->show_all(o.value != 0); break;
+    case MC_WEB_TOOLS: all->tools(o.page, o.value != 0); break;
+    case MC_WEB_ANSWER: all->answer(o.page, o.value != 0); break;
     }
 }
 }  // namespace

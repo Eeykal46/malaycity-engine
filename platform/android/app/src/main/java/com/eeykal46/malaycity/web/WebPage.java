@@ -3,9 +3,11 @@
 package com.eeykal46.malaycity.web;
 
 import android.annotation.SuppressLint;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Build;
 import android.os.SystemClock;
@@ -13,6 +15,9 @@ import android.view.View;
 import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
@@ -22,6 +27,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.EditText;
 
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
@@ -35,13 +41,17 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 final class WebPage {
     private static final int MOST_RESTARTS = 5;
 
     private final WebPages all;
     private final int number;
+    private final List<PermissionRequest> asking = new ArrayList<>();  // mikrofon: menunggu jawapan pemain
+    private AlertDialog box;  // alert, confirm atau prompt yang sedang terbuka
     private WebView web;
     private PageWithScript old;  // WebView lama sahaja
     private String address;
@@ -85,6 +95,7 @@ final class WebPage {
 
     void load(String address) {
         this.address = address;
+        closeBox();
         left = waiting ? running : null;
         begin();
         if (web != null) go();
@@ -131,8 +142,10 @@ final class WebPage {
 
     void apply() {
         if (web == null) return;
-        web.setVisibility(shown && !broken && !all.covered() ? View.VISIBLE : View.INVISIBLE);  // GONE: halaman tersorok bersaiz 0 x 0
-        final boolean silent = !shown || all.covered();
+        final boolean seen = shown && !broken && !all.covered(), silent = !shown || all.covered() || all.away();
+        web.setVisibility(seen ? View.VISIBLE : View.INVISIBLE);  // GONE: halaman tersorok bersaiz 0 x 0
+        if (seen && !all.away()) web.onResume();
+        else web.onPause();  // document.hidden: tiada lukisan, pemasa perlahan. Skripnya terus jalan
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MUTE_AUDIO)) WebViewCompat.setAudioMuted(web, silent);
         else web.evaluateJavascript("window.__mcCef&&__mcCef.silence(" + silent + ")", null);
     }
@@ -140,6 +153,48 @@ final class WebPage {
     /** Pemain menutup papan kekunci: kotak itu dilepaskan (macam iPhone), kalau tak ia terbuka semula sendiri bila halaman difokus lagi. */
     void leaveBox() {
         script("window.__mcCef&&__mcCef.leave()");
+    }
+
+    /** Jawapan pemain kepada soalan mikrofon. Kebenaran Android untuk app menyusul kalau belum ada. */
+    void answer(boolean yes) {
+        if (yes) all.activity.microphone(this::allow);
+        else allow(false);
+    }
+
+    private void allow(boolean yes) {
+        for (PermissionRequest request : asking) {
+            if (yes) request.grant(new String[] {PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            else request.deny();
+        }
+        asking.clear();
+    }
+
+    /** alert, confirm, prompt. Skrip halaman menunggu sampai dijawab; menutup kotaknya dengan cara lain = Cancel. Halaman tersorok tak bertanya. */
+    private boolean ask(String url, String message, boolean cancel, String text, JsResult answer) {
+        closeBox();
+        if (web == null || web.getVisibility() != View.VISIBLE || all.activity.isFinishing()) {
+            answer.cancel();
+            return true;
+        }
+        final EditText input = text == null ? null : new EditText(all.activity);
+        if (input != null) {
+            input.setSingleLine();
+            input.setText(text);
+        }
+        final AlertDialog.Builder b = new AlertDialog.Builder(all.activity).setTitle(Uri.parse(url).getHost()).setMessage(message).setView(input)
+                .setOnCancelListener(d -> answer.cancel()).setPositiveButton("OK", (d, w) -> {
+                    if (input != null) ((JsPromptResult) answer).confirm(input.getText().toString());
+                    else answer.confirm();
+                });
+        if (cancel) b.setNegativeButton("Cancel", (d, w) -> answer.cancel());
+        box = b.create();
+        box.show();
+        return true;
+    }
+
+    private void closeBox() {
+        if (box != null && box.isShowing()) box.cancel();
+        box = null;
     }
 
     void lift(float keyboard) {
@@ -210,6 +265,44 @@ final class WebPage {
                 if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) Engine.log("cef: page error: " + m.message() + " (" + m.sourceId() + ":" + m.lineNumber() + ")");
                 return true;
             }
+
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                final String[] wanted = request.getResources();
+                if (wanted.length != 1 || !wanted[0].equals(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {  // kamera, DRM, MIDI
+                    request.deny();
+                    return;
+                }
+                asking.add(request);
+                WebPages.said(number, "ask\nmicrophone\n" + request.getOrigin());
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                asking.remove(request);
+            }
+
+            @Override
+            public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+                return ask(url, message, false, null, result);
+            }
+
+            @Override
+            public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
+                return ask(url, message, true, null, result);
+            }
+
+            @Override
+            public boolean onJsPrompt(WebView view, String url, String message, String text, JsPromptResult result) {
+                return ask(url, message, true, text == null ? "" : text, result);
+            }
+
+            // server yang menutup atau menukar halaman, bukan pemain: tiada "Leave this page?"
+            @Override
+            public boolean onJsBeforeUnload(WebView view, String url, String message, JsResult result) {
+                result.confirm();
+                return true;
+            }
         });
         view.setWebViewClient(new Client());
         apply();
@@ -220,6 +313,8 @@ final class WebPage {
     private void destroy() {
         final WebView view = web;
         web = null;
+        asking.clear();
+        closeBox();
         if (view == null) return;
         all.remove(view);
         view.destroy();

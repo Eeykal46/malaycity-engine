@@ -14,6 +14,7 @@
 #include "../core/game.h"
 #include "remote_gta.h"
 
+#include "mc_doors.h"
 #include "mc_samp.h"
 
 #include "Code/Control/entryexits.h"
@@ -34,7 +35,7 @@ namespace game
 {
 void zone_names(bool show)
 {
-    CHud::bScriptDontDisplayAreaName = !show;  // 09BA DISPLAY_ZONE_NAMES (ScriptParams[0] == 0)
+    CHud::bScriptDontDisplayAreaName = !show || mc_samp_hud_hidden(MC_HUD_AREA_NAME);  // 09BA DISPLAY_ZONE_NAMES (ScriptParams[0] == 0)
 }
 
 int disable_enter_exits()

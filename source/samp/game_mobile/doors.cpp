@@ -430,7 +430,7 @@ extern "C" void mc_samp_wanted_display(int *level, int *parole)
 {
     if (!mc_samp_active() || !level || !parole)
         return;
-    *level = mcsamp::wanted_level();
+    *level = mc_samp_hud_hidden(MC_HUD_WANTED) ? 0 : mcsamp::wanted_level();
     *parole = 0;
 }
 

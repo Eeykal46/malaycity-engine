@@ -1,24 +1,45 @@
-// PAWN, server/test/cef_test.pwn, gamemode for open.mp + components/malaycity. Tests the CEF functions of phase C1 (docs: server/test/C1_PANDUAN.md).
-// The page server/web/cef_test.html says what to do with cef.emit("do", ...), this script does it and prints every callback.
+// PAWN, server/test/cef_test.pwn, for open.mp + components/malaycity. Tests the CEF functions (docs: server/test/C1_PANDUAN.md, C2_PANDUAN.md).
+// The pages server/web/cef_test.html and cef_test_more.html say what to do with cef.emit("do", ...), this script does it and prints every callback.
+// A gamemode: the page opens as soon as the player is in the server. With MC_SIDE_SCRIPT=1 a filterscript: /cef and /cef2 open the pages.
 // scriptfiles/cef_site.txt: where server/web is hosted, for example http://192.168.0.10:8080/ (no file: http://127.0.0.1:8080/)
 #include <a_samp>
 #include <malaycity>
 
 #define MENU_PAGE 1
+#define MORE_PAGE 6
 
 forward OnDo(playerid, const arguments[]);
 forward OnType(playerid, const arguments[]);
 forward OnNobody(playerid, const arguments[]);
-forward FocusAgain(playerid);
+forward FocusAgain(playerid, page);
 
 new Site[96] = "http://127.0.0.1:8080/";
 
+#if defined MC_SIDE_SCRIPT
+public OnFilterScriptInit()
+{
+	return Start();
+}
+
+public OnPlayerCommandText(playerid, cmdtext[])
+{
+	if (!strcmp(cmdtext, "/cef", true)) return OpenPage(playerid, MENU_PAGE, "cef_test.html");
+	if (!strcmp(cmdtext, "/cef2", true)) return OpenPage(playerid, MORE_PAGE, "cef_test_more.html");
+	return 0;
+}
+#else
 main() {}
 
 public OnGameModeInit()
 {
 	SetGameModeText("CEF test");
 	AddPlayerClass(0, 1958.3783, 1343.1572, 15.3746, 269.1425, 0, 0, 0, 0, 0, 0);
+	return Start();
+}
+#endif
+
+Start()
+{
 	new File:file = fopen("cef_site.txt", io_read);
 	if (file)
 	{
@@ -42,12 +63,19 @@ public OnPlayerSpawn(playerid)
 public OnCefInitialize(player_id, success)
 {
 	printf("[test] OnCefInitialize %d %d, has %d", player_id, success, cef_player_has_plugin(player_id));
+#if !defined MC_SIDE_SCRIPT
 	if (!success)
 		return SendClientMessage(player_id, -1, "No MALAYCITY app: you cannot see the pages of this server.");
-	new url[128];
-	format(url, sizeof(url), "%scef_test.html", Site);
-	cef_create_browser(player_id, MENU_PAGE, url, false, true);
+	OpenPage(player_id, MENU_PAGE, "cef_test.html");
+#endif
 	return 1;
+}
+
+OpenPage(playerid, page, const file[])
+{
+	new url[128];
+	format(url, sizeof(url), "%s%s", Site, file);
+	return cef_create_browser(playerid, page, url, false, true);
 }
 
 public OnCefBrowserCreated(player_id, browser_id, status_code)
@@ -96,7 +124,12 @@ public OnDo(playerid, const arguments[])
 	if (!strcmp(what, "walk")) // the controls go back to the game for 6 seconds
 	{
 		cef_focus_browser(playerid, MENU_PAGE, false);
-		return SetTimerEx("FocusAgain", 6000, false, "i", playerid);
+		return SetTimerEx("FocusAgain", 6000, false, "ii", playerid, MENU_PAGE);
+	}
+	if (!strcmp(what, "more"))
+	{
+		cef_destroy_browser(playerid, MENU_PAGE);
+		return OpenPage(playerid, MORE_PAGE, "cef_test_more.html");
 	}
 	if (!strcmp(what, "nobody"))
 	{
@@ -121,11 +154,22 @@ public OnDo(playerid, const arguments[])
 	if (!strcmp(what, "destroy")) return cef_destroy_browser(playerid, id);
 	if (!strcmp(what, "hide")) return cef_hide_browser(playerid, id, !!Number(arguments, at));
 	if (!strcmp(what, "focus")) return cef_focus_browser(playerid, id, !!Number(arguments, at));
+	if (!strcmp(what, "tools")) return cef_toggle_dev_tools(playerid, id, !!Number(arguments, at));
+	if (!strcmp(what, "keys")) // the page hears the keys while the game has the controls
+	{
+		cef_always_listen_keys(playerid, id, true);
+		cef_focus_browser(playerid, id, false);
+		return SetTimerEx("FocusAgain", 10000, false, "ii", playerid, id);
+	}
 	printf("[test] unknown: %s", what);
 	return 1;
 }
 
-public FocusAgain(playerid) return cef_focus_browser(playerid, MENU_PAGE, true);
+public FocusAgain(playerid, page)
+{
+	cef_always_listen_keys(playerid, page, false);
+	return cef_focus_browser(playerid, page, true);
+}
 
 // What the player types comes back with its length
 public OnType(playerid, const arguments[])

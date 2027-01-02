@@ -41,7 +41,7 @@ void read_answers()
 extern "C" void mc_web_command(int command, int page, int value, const char *text)
 {
     static std::thread reader(read_answers);
-    static const char *const names[] = {"?", "open", "close", "load", "show", "focus", "script", "show_all"};
+    static const char *const names[] = {"?", "open", "close", "load", "show", "focus", "script", "show_all", "tools", "answer"};
     std::string hex;
     for (const char *c = text ? text : ""; *c; ++c)
     {

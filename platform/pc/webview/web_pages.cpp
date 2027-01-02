@@ -17,10 +17,16 @@ const DWORD RestartWait = 500;  // ms
 
 struct Page : std::enable_shared_from_this<Page>
 {
+    struct Asking  // mikrofon: halaman menunggu jawapan pemain
+    {
+        Com<ICoreWebView2PermissionRequestedEventArgs> request;
+        Com<ICoreWebView2Deferral> wait;
+    };
+
     const WebPages::Setup &setup;
     const int number;
     std::string address;
-    bool shown = false, covered = false, broken = false, making = false, stopped = false, focused = false, given_up = false;
+    bool shown = false, covered = false, away = false, broken = false, making = false, stopped = false, focused = false, given_up = false;
     int browser = 0;       // WebHost::browser yang membuatnya
     int restarts = 0;
     DWORD again = 0;       // proses halaman mati: bila ia dibuka semula
@@ -29,6 +35,7 @@ struct Page : std::enable_shared_from_this<Page>
     Com<ICoreWebView2CompositionController> composition;
     Com<ICoreWebView2Controller> controller;
     Com<ICoreWebView2> view;
+    std::vector<std::unique_ptr<Asking>> asking;
 
     Page(const WebPages::Setup &s, int n, std::string a) : setup(s), number(n), address(std::move(a)) {}
 
@@ -142,7 +149,74 @@ struct Page : std::enable_shared_from_this<Page>
         controller->put_IsVisible(seen);
         Com<ICoreWebView2_8> sound;
         if (SUCCEEDED(view.as(IID_ICoreWebView2_8, sound)))
-            sound->put_IsMuted(!shown || covered);
+            sound->put_IsMuted(!shown || covered || away);
+    }
+
+    // ---- kebenaran
+
+    // Papan keratan selepas klik atau kekunci pemain (butang "Paste" halaman) dibenarkan, mikrofon ditanya, yang lain tidak. Jawapannya tak disimpan
+    // dalam profil Edge: app yang mengingatnya
+    void wants(ICoreWebView2PermissionRequestedEventArgs *args)
+    {
+        COREWEBVIEW2_PERMISSION_KIND kind = COREWEBVIEW2_PERMISSION_KIND_UNKNOWN_PERMISSION;
+        BOOL pressed = FALSE;
+        args->get_PermissionKind(&kind);
+        args->get_IsUserInitiated(&pressed);
+        Com<ICoreWebView2PermissionRequestedEventArgs3> memory;
+        if (SUCCEEDED(args->QueryInterface(IID_ICoreWebView2PermissionRequestedEventArgs3, memory.put_void())))
+            memory->put_SavesInProfile(FALSE);
+        std::unique_ptr<Asking> question(new Asking);
+        LPWSTR site = nullptr;
+        if (kind == COREWEBVIEW2_PERMISSION_KIND_MICROPHONE && SUCCEEDED(args->GetDeferral(question->wait.put())) && SUCCEEDED(args->get_Uri(&site)))
+        {
+            question->request.keep(args);
+            asking.push_back(std::move(question));
+            setup.said(number, "ask\nmicrophone\n" + take(site));
+            return;
+        }
+        const bool yes = kind == COREWEBVIEW2_PERMISSION_KIND_AUTOPLAY || (kind == COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ && pressed);
+        args->put_State(yes ? COREWEBVIEW2_PERMISSION_STATE_ALLOW : COREWEBVIEW2_PERMISSION_STATE_DENY);
+    }
+
+    void answer(bool yes)
+    {
+        for (const auto &question : asking)
+        {
+            question->request->put_State(yes ? COREWEBVIEW2_PERMISSION_STATE_ALLOW : COREWEBVIEW2_PERMISSION_STATE_DENY);
+            question->wait->Complete();
+        }
+        asking.clear();
+    }
+
+    // WebView2 membuka tetingkap alat pembangun tapi tak memberi cara menutupnya: dicari di antara tetingkap proses pelayarnya
+    void tools(bool on) const
+    {
+        if (!view)
+            return;
+        if (on)
+        {
+            good(view->OpenDevToolsWindow(), "the developer tools");
+            return;
+        }
+        struct Search
+        {
+            DWORD process;
+            std::wstring page;
+        } search = {0, wide(address.substr(address.find("://") == std::string::npos ? 0 : address.find("://") + 3))};
+        UINT32 process = 0;
+        view->get_BrowserProcessId(&process);
+        search.process = process;
+        EnumWindows(
+            [](HWND window, LPARAM data) -> BOOL {
+                const Search &s = *reinterpret_cast<const Search *>(data);
+                DWORD owner = 0;
+                wchar_t title[600] = L"";
+                GetWindowThreadProcessId(window, &owner);
+                if (owner == s.process && GetWindowTextW(window, title, 600) && wcsncmp(title, L"DevTools", 8) == 0 && wcsstr(title, s.page.c_str()))
+                    PostMessageW(window, WM_CLOSE, 0, 0);
+                return TRUE;
+            },
+            reinterpret_cast<LPARAM>(&search));
     }
 
     // ---- muatan
@@ -188,6 +262,10 @@ struct Page : std::enable_shared_from_this<Page>
                                          IID_ICoreWebView2NewWindowRequestedEventHandler,
                                          with([](Page &, ICoreWebView2NewWindowRequestedEventArgs *args) { args->put_Handled(TRUE); })),
                                      &token);
+        view->add_PermissionRequested(On<ICoreWebView2PermissionRequestedEventHandler, ICoreWebView2 *, ICoreWebView2PermissionRequestedEventArgs *>(
+                                          IID_ICoreWebView2PermissionRequestedEventHandler,
+                                          with([](Page &self, ICoreWebView2PermissionRequestedEventArgs *args) { self.wants(args); })),
+                                      &token);
         view->add_ProcessFailed(On<ICoreWebView2ProcessFailedEventHandler, ICoreWebView2 *, ICoreWebView2ProcessFailedEventArgs *>(
                                     IID_ICoreWebView2ProcessFailedEventHandler,
                                     with([](Page &self, ICoreWebView2ProcessFailedEventArgs *args) {
@@ -262,6 +340,7 @@ struct Page : std::enable_shared_from_this<Page>
 
     void lost_browser()
     {
+        asking.clear();
         view.reset();
         controller.reset();
         composition.reset();
@@ -283,6 +362,7 @@ struct Page : std::enable_shared_from_this<Page>
 
     void stop(const WebHost &host)
     {
+        answer(false);
         stopped = true;
         if (controller)
             controller->Close();
@@ -299,7 +379,9 @@ struct WebPages::Parts
     Page *holder = nullptr;
     bool covered = false;  // menu GTA terbuka
     bool panel = false;    // panel mcui terbuka
+    bool away = false;     // tetingkap lain di depan
     bool had_keyboard = false;
+    POINT corner = {0, 0};  // tetingkap game di skrin
 
     Page *find(int number) const
     {
@@ -377,6 +459,7 @@ void WebPages::open(int number, const std::string &address)
 {
     p_->pages.push_back(std::make_shared<Page>(p_->setup, number, address));
     p_->pages.back()->covered = p_->covered;
+    p_->pages.back()->away = p_->away;
     frame();
 }
 
@@ -446,10 +529,31 @@ void WebPages::show_all(bool on)
         p_->give_keyboard();
 }
 
+void WebPages::tools(int number, bool on)
+{
+    if (const Page *page = p_->find(number))
+        page->tools(on);
+}
+
+void WebPages::answer(int number, bool yes)
+{
+    if (Page *page = p_->find(number))
+        page->answer(yes);
+}
+
 void WebPages::frame()
 {
     if (p_->pages.empty())
         return;
+    POINT corner = {0, 0};
+    ClientToScreen(p_->setup.window, &corner);
+    if (corner.x != p_->corner.x || corner.y != p_->corner.y)
+    {
+        p_->corner = corner;
+        for (const auto &page : p_->pages)
+            if (page->controller)
+                page->controller->NotifyParentWindowPositionChanged();  // senarai <select> ialah tetingkap sendiri
+    }
     const WebHost host = p_->setup.layer->host();
     const DWORD now = GetTickCount();
     for (size_t i = 0; i < p_->pages.size(); ++i)  // open() dan panggilan balik boleh menambah halaman
@@ -495,6 +599,16 @@ void WebPages::panel(bool open)
     p_->arrange();
     if (!open)
         p_->take_keyboard();
+}
+
+void WebPages::away(bool on)
+{
+    p_->away = on;
+    for (const auto &page : p_->pages)
+    {
+        page->away = on;
+        page->apply();
+    }
 }
 
 bool WebPages::holds() const

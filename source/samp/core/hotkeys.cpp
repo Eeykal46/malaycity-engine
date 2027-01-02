@@ -1,6 +1,7 @@
 // C++, source/samp/core/hotkeys.cpp, semua platform
 #include "hotkeys.h"
 
+#include "extension.h"
 #include "game.h"
 #include "local_player.h"
 #include "mc_samp.h"
@@ -27,20 +28,24 @@ struct Input
     {
         Hotkey,
         VoiceKey,
-        Pointer
+        Pointer,
+        Keyboard
     } kind;
     std::string name;
     int code;
     bool down;
     float x, y;
+    ExtensionKey key;
 };
+constexpr size_t MostInputs = 1024;  // GTA yang sedang memuat tak menjalankan frame
 std::mutex InputLock;
 std::vector<Input> Inputs;
 
 void later(Input input)
 {
     const std::lock_guard<std::mutex> hold(InputLock);
-    Inputs.push_back(std::move(input));
+    if (Inputs.size() < MostInputs)
+        Inputs.push_back(std::move(input));
 }
 
 constexpr uint32_t StepEvery = 250;  // ms: anak panah yang ditahan menukar kelas (R5)
@@ -162,6 +167,8 @@ void hotkeys_process()
             hotkey(i.name.c_str(), i.down);
         else if (i.kind == Input::VoiceKey)
             voice_keyboard_key((uint8_t)i.code, i.down);
+        else if (i.kind == Input::Keyboard)
+            extension_key(i.key);
         else
             object_edit_pointer(i.x, i.y, i.down);
     }
@@ -202,18 +209,24 @@ extern "C" int mc_samp_key(const char *name, int down)
 {
     if (!mc_samp_active())
         return 0;
-    mcsamp::later({mcsamp::Input::Hotkey, name, 0, down != 0, 0, 0});
+    mcsamp::later({mcsamp::Input::Hotkey, name, 0, down != 0, 0, 0, {}});
     return down && mcsamp::class_key(name) && mcsamp::local_player_class_screen();
 }
 
 extern "C" void mc_samp_pointer(float x, float y, int held)
 {
     if (mc_samp_active())
-        mcsamp::later({mcsamp::Input::Pointer, {}, 0, held != 0, x, y});
+        mcsamp::later({mcsamp::Input::Pointer, {}, 0, held != 0, x, y, {}});
+}
+
+extern "C" void mc_samp_keyboard(int scancode, int symbol, int held, int down, int repeat)
+{
+    if (mc_samp_active())
+        mcsamp::later({mcsamp::Input::Keyboard, {}, 0, false, 0, 0, {(uint16_t)scancode, (uint32_t)symbol, (uint8_t)held, down != 0, repeat != 0}});
 }
 
 extern "C" void mc_samp_voice_key(int code, int down)
 {
     if (mc_samp_active() && code > 0 && code < 256)
-        mcsamp::later({mcsamp::Input::VoiceKey, {}, code, down != 0, 0, 0});
+        mcsamp::later({mcsamp::Input::VoiceKey, {}, code, down != 0, 0, 0, {}});
 }

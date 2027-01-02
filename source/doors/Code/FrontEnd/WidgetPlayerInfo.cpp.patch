@@ -8,7 +8,55 @@
          AsciiToGxtChar(TempString, GxtTempString);
  
          float fTextX = m_bAltDrawingMode ? m_RectScreen.right : m_RectScreen.left + m_RectScreen.Width() * 0.55f;
-@@ -431,6 +432,7 @@
+@@ -208,6 +209,7 @@
+         }
+ 
+         sprintf(TempString, "$%d", CWorld::Players[CWorld::PlayerInFocus].DisplayScore);
++        if (mc_samp_hud_hidden(MC_HUD_MONEY)) TempString[0] = 0;
+         AsciiToGxtChar(TempString, GxtTempString);
+ 
+         if (CWorld::Players[CWorld::PlayerInFocus].DisplayScore >= MONEY_SMALL_TEXT_MIN)
+@@ -268,6 +270,7 @@
+ 
+ void CWidgetPlayerInfo::DrawWeaponIcon(CPed *pPlayerPed, CRect RectWeapon, float fWeaponAlpha)
+ {
++    if (mc_samp_hud_hidden(MC_HUD_WEAPON)) return;
+     RwRenderStateSet(rwRENDERSTATETEXTUREFILTER, (void *)rwFILTERLINEAR);
+ 
+     CWeaponInfo *pWeaponInfo = CWeaponInfo::GetWeaponInfo(pPlayerPed->GetWeapon()->GetWeaponType(), WEAPONSKILL_STD);
+@@ -311,6 +314,7 @@
+ 
+ void CWidgetPlayerInfo::DrawAmmo(CPed *pPlayerPed, CRect RectWeapon, float fWeaponAlpha)
+ {
++    if (mc_samp_hud_hidden(MC_HUD_AMMO)) return;
+     Int32 nAmmo = pPlayerPed->GetWeapon()->m_nAmmoTotal;
+ 
+     // no count for infinite ammo (9999 or more), in a frenzy, or for weapons without ammo
+@@ -374,6 +378,7 @@
+ 
+ void CWidgetPlayerInfo::RenderHealthBar(Int32 Player, float fTop)
+ {
++    if (mc_samp_hud_hidden(MC_HUD_HEALTH)) return;
+     if (CHud::m_ItemToFlash == HUD_FLASH_HEALTH && !SHOULD_FLASH(200, 150))
+         return;
+ 
+@@ -394,6 +399,7 @@
+ 
+ void CWidgetPlayerInfo::RenderBreathBar(Int32 Player, float fTop)
+ {
++    if (mc_samp_hud_hidden(MC_HUD_BREATH)) return;
+     if (CHud::m_ItemToFlash == HUD_FLASH_BREATH && !SHOULD_FLASH(200, 150))
+         return;
+ 
+@@ -410,6 +416,7 @@
+ 
+ void CWidgetPlayerInfo::RenderArmorBar(Int32 Player, float fTop)
+ {
++    if (mc_samp_hud_hidden(MC_HUD_ARMOUR)) return;
+     // shown while the player has armour, or while the script flashes it
+     if ((CHud::m_ItemToFlash != HUD_FLASH_ARMOUR || SHOULD_FLASH(200, 150)) &&
+         (CHud::m_ItemToFlash == HUD_FLASH_ARMOUR || CWorld::Players[Player].pPed->m_nArmour > 1.0f))
+@@ -431,6 +438,7 @@
  
      int nWantedLevel = FindPlayerWanted(-1)->m_WantedLevel;
      int nWantedParole = FindPlayerWanted(-1)->m_WantedLevelBeforeParole;

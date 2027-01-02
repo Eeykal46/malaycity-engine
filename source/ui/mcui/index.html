@@ -233,26 +233,26 @@ body.gl2 .gat.gx{text-shadow:2px 0 rgba(255,46,77,.6),-2px 0 rgba(62,230,255,.45
    (#dl) + senarai pemain (#sb). Sama kotak .cb launcher: sudut potong 14px (atas kiri + bawah kanan), garis 1px merah
    mengalir (macam .cb.flow), isi kaca gelap kabur, tajuk Tektur + plat merah serong (wordmark launcher), teks Inter,
    tag mono, butang launcher (sudut potong 8px, OK merah). Baris dipilih / baris kau: bingkai merah 1px + bar kiri. */
-#dl .panel,#sb .panel,#mn .panel{--k:14px;padding:0;gap:0;border:0;border-radius:0;box-shadow:none;background:none;isolation:isolate;
+#dl .panel,#sb .panel,#mn .panel,#wa .panel{--k:14px;padding:0;gap:0;border:0;border-radius:0;box-shadow:none;background:none;isolation:isolate;
   clip-path:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k))}
-#dl .panel::before,#sb .panel::before,#mn .panel::before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
+#dl .panel::before,#sb .panel::before,#mn .panel::before,#wa .panel::before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
   background:linear-gradient(110deg,rgba(255,46,77,.55) 0 38%,#ff6a80 47%,#fff 50%,#ff6a80 53%,rgba(255,46,77,.55) 62% 100%) 0 0/320% 100%;
   animation:bflow 5s linear infinite;clip-path:polygon(evenodd,var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k),
     var(--k) 0,calc(var(--k) + .41px) 1px,1px calc(var(--k) + .41px),1px calc(100% - 1px),calc(100% - var(--k) - .41px) calc(100% - 1px),
     calc(100% - 1px) calc(100% - var(--k) - .41px),calc(100% - 1px) 1px,calc(var(--k) + .41px) 1px,var(--k) 0)}
 @keyframes bflow{from{background-position:130% 0}to{background-position:-30% 0}}
-@media (prefers-reduced-motion:reduce){#dl .panel::before,#sb .panel::before,#mn .panel::before{animation:none}}   /* tetapan telefon / Windows sendiri */
-#dl .panel::after,#sb .panel::after,#mn .panel::after{content:"";position:absolute;inset:0;z-index:-2;background:rgba(8,6,10,.86);
+@media (prefers-reduced-motion:reduce){#dl .panel::before,#sb .panel::before,#mn .panel::before,#wa .panel::before{animation:none}}   /* tetapan telefon / Windows sendiri */
+#dl .panel::after,#sb .panel::after,#mn .panel::after,#wa .panel::after{content:"";position:absolute;inset:0;z-index:-2;background:rgba(8,6,10,.86);
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-#dl .gahd,#sb .gahd,#mn .gahd{height:46px;padding:0 18px;gap:10px;border-bottom:0;
+#dl .gahd,#sb .gahd,#mn .gahd,#wa .gahd{height:46px;padding:0 18px;gap:10px;border-bottom:0;
   background:linear-gradient(90deg,rgba(255,46,77,.8),rgba(255,46,77,.15) 55%,rgba(255,46,77,0)) left bottom/100% 1px no-repeat}
-#dl .gat,#sb .gat,#mn .gat{font:900 16px McTek,Impact,sans-serif;letter-spacing:.05em;padding:2px 0;text-shadow:none;animation:none}
-#dl .gat::before,#sb .gat::before,#mn .gat::before{content:"";display:inline-block;width:9px;height:14px;margin-right:10px;vertical-align:-1px;
+#dl .gat,#sb .gat,#mn .gat,#wa .gat{font:900 16px McTek,Impact,sans-serif;letter-spacing:.05em;padding:2px 0;text-shadow:none;animation:none}
+#dl .gat::before,#sb .gat::before,#mn .gat::before,#wa .gat::before{content:"";display:inline-block;width:9px;height:14px;margin-right:10px;vertical-align:-1px;
   background:var(--red);clip-path:polygon(35% 0,100% 0,65% 100%,0 100%)}
 #dl #dlT{font-size:18px;padding:2px 4px 4px}   /* tajuk dialog 18px (macam demo B) */
 #dl .gatag{font:11px McMono,monospace;letter-spacing:.14em;color:rgba(255,255,255,.45)}
 #dl #dlBody{padding:14px 18px 2px;gap:12px!important}
-#dl .dtext{font:400 13.5px/1.6 LInter,Inter,sans-serif;color:#E4E4EA;padding:0}
+#dl .dtext,#wa .dtext{font:400 13.5px/1.6 LInter,Inter,sans-serif;color:#E4E4EA;padding:0}
 #dl .dinp{--k:9px;position:relative;height:42px;border:0;border-radius:0;background:rgba(0,0,0,.5);padding:0 14px;gap:10px;
   clip-path:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k))}
 #dl .dinp::before{content:"";position:absolute;inset:0;pointer-events:none;background:var(--red);clip-path:polygon(evenodd,var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k),
@@ -276,7 +276,7 @@ body.gl2 .gat.gx{text-shadow:2px 0 rgba(255,46,77,.6),-2px 0 rgba(62,230,255,.45
   inset 0 -1px 0 rgba(255,46,77,.9)}
 #dl .dlist::-webkit-scrollbar,#dl .dtext::-webkit-scrollbar{width:3px}
 #dl .dlist::-webkit-scrollbar-thumb,#dl .dtext::-webkit-scrollbar-thumb{background:var(--red)}
-#dl .gaft{padding:12px 18px 16px;gap:10px}
+#dl .gaft,#wa .gaft{padding:12px 18px 16px;gap:10px}
 /* papan kekunci terbuka (#dl.top, maks 47vh): kepala, jarak dan butang dipadatkan supaya baris pertama teks dialog
    masih nampak (dulu teks mengecut habis, tinggal input + butang) */
 #dl.top .gahd{height:36px}
@@ -285,13 +285,19 @@ body.gl2 .gat.gx{text-shadow:2px 0 rgba(255,46,77,.6),-2px 0 rgba(62,230,255,.45
 #dl.top .dinp{height:38px}
 #dl.top .gaft{padding:8px 18px 10px}
 #dl.top .gabtn{height:32px}
-#dl .gabtn,#mn .gabtn{--k:8px;position:relative;width:auto;height:36px;min-width:104px;padding:0 22px;font:700 12px LInter,Inter,sans-serif;
+/* CEF C2: halaman server mahu mikrofon (pilihan user A, 2 Jan 2027, demo tools/demo/demo_web_ask.py). Di atas dialog server yang sedang terbuka */
+#wa{position:fixed;inset:0;z-index:47}
+#wa .panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,78vw);display:flex;flex-direction:column}
+#wa .gat{font-size:18px}
+#wa .dtext{padding:14px 18px 2px;color:#C8C8D0;white-space:normal}
+#wa .dtext b{font-weight:400;color:#fff;overflow-wrap:anywhere}
+#dl .gabtn,#mn .gabtn,#wa .gabtn{--k:8px;position:relative;width:auto;height:36px;min-width:104px;padding:0 22px;font:700 12px LInter,Inter,sans-serif;
   letter-spacing:.1em;text-transform:uppercase;background:rgba(255,255,255,.06);color:#fff;clip-path:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k))}
-#dl .gabtn::before,#mn .gabtn::before{content:"";position:absolute;inset:0;pointer-events:none;background:rgba(255,255,255,.24);clip-path:polygon(evenodd,var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k),
+#dl .gabtn::before,#mn .gabtn::before,#wa .gabtn::before{content:"";position:absolute;inset:0;pointer-events:none;background:rgba(255,255,255,.24);clip-path:polygon(evenodd,var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k),
     var(--k) 0,calc(var(--k) + .41px) 1px,1px calc(var(--k) + .41px),1px calc(100% - 1px),calc(100% - var(--k) - .41px) calc(100% - 1px),
     calc(100% - 1px) calc(100% - var(--k) - .41px),calc(100% - 1px) 1px,calc(var(--k) + .41px) 1px,var(--k) 0)}
-#dl .gabtn.p,#mn .gabtn.p{background:var(--red);color:#fff}
-#dl .gabtn.p::before,#mn .gabtn.p::before{background:#ff8a9a}
+#dl .gabtn.p,#mn .gabtn.p,#wa .gabtn.p{background:var(--red);color:#fff}
+#dl .gabtn.p::before,#mn .gabtn.p::before,#wa .gabtn.p::before{background:#ff8a9a}
 /* S18 GAYA B: menu server SA-MP (CreateMenu, pilihan user 23 Dis 2026, demo tools/demo/demo_menu.html ?v=B): bingkai
    dialog S10 di sebelah kiri supaya barang yang dipilih nampak. Bukan modal: sentuhan luar panel = kawalan GTA, macam
    SA-MP PC. Lebar 326px, lebar lagi hanya bila teks server panjang; > 6 baris = boleh tatal + bar tatal merah. Dialog,
@@ -968,6 +974,16 @@ body.pm .pill:active,body.pm .round:active{transform:none}
   </div>
 </div>
 
+<!-- CEF C2: halaman server mahu mikrofon (source/malaycity/cef/questions.cpp) -->
+<div id="wa" class="hide">
+  <div class="dim"></div>
+  <div class="panel glass">
+    <div class="gahd"><div class="gat">Microphone</div></div>
+    <div class="dtext"><b id="waSite"></b> wants to use your microphone.<br>Your answer is kept until you close the game.</div>
+    <div class="gaft"><div class="gabtn" id="waNo">Block</div><div class="gaglow"><div class="gabtn p" id="waYes">Allow</div></div></div>
+  </div>
+</div>
+
 <!-- 1. dialog SA-MP (S10 gaya B bingkai launcher) -->
 <div id="dl" class="hide">
   <div class="dim"></div>
@@ -1127,9 +1143,9 @@ var S={conn:false,count:0,sb:false,mn:false,oe:false,so:false,vc:false,me:-1,pla
 
 /* ---------- modal & kawasan panas ---------- */
 function loading(){return !!window.McLoading&&McLoading.on()}   // skrin muat (loading.js) menutup skrin: sentuhan dan Back ditahan
-function anyModal(){return S.sb||S.vc||S.dl||S.cb||S.he||S.gs||S.mp||loading()}
+function anyModal(){return S.sb||S.vc||S.dl||S.cb||S.he||S.gs||S.mp||S.wa||loading()}
 /* PC: senarai pemain (TAB) sahaja yang terbuka = halaman ambil tetikus, papan kekunci kekal milik game (pemain masih boleh berjalan, macam SA-MP PC) */
-function listOnly(){return PC&&S.sb&&!(S.vc||S.dl||S.cb||S.he||S.gs||S.mp||loading())}
+function listOnly(){return PC&&S.sb&&!(S.vc||S.dl||S.cb||S.he||S.gs||S.mp||S.wa||loading())}
 var lastModal=null;
 // S11c: mod pilih TextDraw = native modal juga (WebView ambil semua sentuhan, lapisan #tds) tanpa body.mdl (panel kekunci kekal)
 function syncModal(){var m=anyModal();document.body.classList.toggle('mdl',!!m);var n=!!(m&&!listOnly()||S.tds);if(n!==lastModal){lastModal=n;try{NAT&&NAT.setModal(n)}catch(e){}send('panel',n?1:0)}if(m)tkUp();updHot();island();if(window.MC&&MC.changed)MC.changed()}
@@ -1666,6 +1682,17 @@ $('dlBody').addEventListener('click',function(e){
   DL.sel=k;var all=document.querySelectorAll('#dlList tr[data-i]');for(var j=0;j<all.length;j++)all[j].classList.toggle('on',j===k);
 });
 $('dlBody').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='dlIn'){e.preventDefault();dlgResp(1)}});
+
+/* ---------- CEF C2: halaman server mahu mikrofon ---------- */
+// C++ "web_ask" {site} / null (tiada soalan lagi); jawapan send('web_ask', 1 | 0)
+function webAsk(d){
+  S.wa=!!d;$('wa').classList.toggle('hide',!d);
+  if(d){$('waSite').textContent=String(d.site);try{document.activeElement.blur()}catch(e){}}   // papan kekunci telefon tak menutup kotaknya
+  syncModal();
+}
+function webAnswer(yes){webAsk(null);send('web_ask',yes?1:0)}
+$('waYes').addEventListener('click',function(){webAnswer(true)});
+$('waNo').addEventListener('click',function(){webAnswer(false)});
 
 /* ---------- 16. LOG CHAT (S4 gaya A) ---------- */
 /* native "cmsg" {n?: nama, nc?: warna nama, c: warna teks, t: teks dengan kod {RRGGBB} SA-MP} (source/samp/core/chat.cpp) */
@@ -2465,6 +2492,7 @@ window.MC={
 back:function(){   // butang Kembali Android: true = panel ditutup di sini, false = tiada panel, tekan milik game (menu jeda GTA)
   if(loading())return true;   // masih memuat: menu jeda GTA belum ada
   if(!$('pmQuit').classList.contains('hide')){pmQuit(false);return true}
+  if(S.wa){webAnswer(false);return true}
   if(S.he){send('hud_cancel');send('ghud_cancel');closeHud()}else if(S.cb)closeChat();else if(S.dl)dlgResp(0);
   else if(S.mp)closeMap();else if(S.gs)closeGs();
   else if(S.vc)closeVc();else if(S.sb)closeSb();else if(S.mn)send('menu_exit',MN.id);
@@ -2484,6 +2512,7 @@ recv:function(ev,d){
     case 'dlg':showDlg(d);break;
     case 'glitch':setGlitch(d);break;   /* 4 Dis: Glitch Effect global (mc_ui.cpp EmitHudCfg / MC_Ui_EmitGlitch) */
     case 'dlg_hide':closeDlg();break;
+    case 'web_ask':webAsk(d);break;
     case 'chat':openChat('',false);break;
     case 'cmsg':chatMsg(d);break;   // S4: satu baris log chat (gaya A)
     case 'chat_opts':chatOpts(d);break;   // S19b: /timestamp + /fontsize

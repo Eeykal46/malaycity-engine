@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<!-- HTML, server/web/cef_test_more.html: second test page of server/test/cef_test.pwn, for what a page can do without the script: parts of the HUD,
+     numbers of the player, keys, sound, text, lists, questions, microphone, things it keeps. Android, iPhone and PC. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CEF test, more</title>
+<link rel="stylesheet" href="cef_test.css">
+</head>
+<body>
+<div id="panel">
+  <h1>CEF test, more</h1>
+  <output id="kept"></output>
+  <div class="row" id="parts"></div>
+  <div class="row"><button id="stats">Numbers of the player</button><output id="stats-out"></output></div>
+  <div class="row"><button id="keys">Walk for 10 seconds and press keys</button><output id="keys-out"></output></div>
+  <div class="row"><button id="tone">Tone</button><label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" value="100">
+    <output id="tone-out">The sound slider of the GTA menu changes it too</output></div>
+  <div class="row"><input id="text" value="Copy this text" autocomplete="off"><button id="paste">Paste</button><output id="text-out"></output></div>
+  <div class="row"><select id="list"><option>Infernus</option><option>Sultan</option><option>NRG-500</option></select><output id="list-out"></output></div>
+  <div class="row"><button id="alert">Alert</button><button id="confirm">Confirm</button><button id="prompt">Prompt</button><output id="asked"></output></div>
+  <div class="row"><button id="microphone">Microphone for 5 seconds</button><div id="level"><i></i></div><output id="microphone-out"></output></div>
+  <div class="row"><button class="quiet" id="tools">Developer tools</button><button class="quiet" id="end">Close this page</button></div>
+</div>
+<script>
+const at = id => document.getElementById(id);
+const show = (id, good, text) => { const o = at(id); o.textContent = text; o.className = good === null ? '' : good ? 'good' : 'bad'; };
+const click = (id, run) => at(id).addEventListener('click', run);
+
+const times = Number(localStorage.getItem('times') || 0) + 1, cookie = Number((document.cookie.match(/times=(\d+)/) || [0, 0])[1]) + 1;
+localStorage.setItem('times', times);
+document.cookie = 'times=' + times + '; max-age=31536000';
+show('kept', times === cookie, 'Opened ' + times + (times === 1 ? ' time' : ' times') + (times === cookie ? '' : ', but the cookie says ' + cookie));
+
+for (const part of ['radar', 'interface', 'health', 'money', 'weapon', 'crosshair']) {
+  const button = document.createElement('button');
+  let seen = true;
+  button.textContent = part;
+  button.className = 'on';
+  button.addEventListener('click', () => {
+    seen = !seen;
+    button.className = seen ? 'on' : 'quiet';
+    cef.emit('game:hud:setComponentVisible', part, seen);
+  });
+  at('parts').append(button);
+}
+
+let polling = false;
+click('stats', () => cef.emit('game:data:pollPlayerStats', polling = !polling, 200));
+cef.on('game:data:playerStats', (health, most, armour, breath, wanted, weapon, clip, ammo, money, speed) => show('stats-out', null,
+  `health ${Math.round(health)} / ${most}, armour ${Math.round(armour)}, breath ${Math.round(breath * 100)}%, wanted ${wanted}, weapon ${weapon}, ammo ${clip} + ${ammo - clip}, $${money}, speed ${Math.round(speed)}`));
+cef.on('game:hud:newVisibleState', seen => { if (!seen) show('stats-out', null, 'The HUD of the game is hidden'); });
+
+const pressed = [];
+click('keys', () => { pressed.length = 0; show('keys-out', null, 'Press ALT, Y, N, H or F'); cef.emit('do', 'keys', 6); });
+addEventListener('keydown', e => {
+  if (document.activeElement === at('text') || e.repeat) return;
+  pressed.push(e.key === ' ' ? 'SPACE' : e.key);
+  show('keys-out', true, pressed.slice(-8).join('  '));
+});
+
+function wave() {  // two seconds of 440 Hz that repeat
+  const rate = 8000, n = rate * 2, b = new DataView(new ArrayBuffer(44 + n)), word = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  word(0, 'RIFF'); b.setUint32(4, 36 + n, true); word(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, rate, true); b.setUint32(28, rate, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); word(36, 'data'); b.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) b.setUint8(44 + i, 128 + Math.round(40 * Math.sin(2 * Math.PI * 440 * i / rate)));
+  return URL.createObjectURL(new Blob([b.buffer], {type: 'audio/wav'}));
+}
+const sound = new Audio(wave());
+sound.loop = true;
+click('tone', () => { sound.paused ? sound.play() : sound.pause(); at('tone').className = sound.paused ? '' : 'on'; });
+at('volume').addEventListener('input', () => { sound.volume = at('volume').value / 100; });
+
+click('paste', async () => {
+  try { at('text').value = await navigator.clipboard.readText(); show('text-out', true, 'Pasted'); }
+  catch (e) { show('text-out', null, 'This phone pastes with a long press in the box'); }
+});
+at('list').addEventListener('change', () => show('list-out', true, 'You chose ' + at('list').value));
+click('alert', () => { alert('This page waits until you press OK.'); show('asked', true, 'OK'); });
+click('confirm', () => show('asked', true, confirm('Buy this car?') ? 'You pressed OK' : 'You pressed Cancel'));
+click('prompt', () => { const name = prompt('What is your name?', 'CJ'); show('asked', true, name === null ? 'You pressed Cancel' : 'Hello ' + name); });
+
+click('microphone', async () => {
+  if (!navigator.mediaDevices) return show('microphone-out', false, 'The microphone needs an address with https');
+  show('microphone-out', null, 'Waiting for your answer');
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); } catch (e) { return show('microphone-out', false, 'No microphone: ' + e.name); }
+  const context = new AudioContext(), ear = context.createAnalyser(), data = new Uint8Array(ear.fftSize), end = Date.now() + 5000;
+  context.createMediaStreamSource(stream).connect(ear);
+  show('microphone-out', true, 'Speak now');
+  const look = setInterval(() => {
+    ear.getByteTimeDomainData(data);
+    at('level').firstElementChild.style.width = Math.min(100, Math.max(...data.map(v => Math.abs(v - 128))) * 2) + '%';
+    if (Date.now() < end) return;
+    clearInterval(look);
+    at('level').firstElementChild.style.width = 0;
+    stream.getTracks().forEach(t => t.stop());
+    context.close();
+    show('microphone-out', true, 'The microphone is off again');
+  }, 50);
+});
+
+let tools = false;
+click('tools', () => { tools = !tools; cef.emit('do', 'tools', 6, tools); });
+click('end', () => cef.emit('do', 'destroy', 6));
+</script>
+</body>
+</html>

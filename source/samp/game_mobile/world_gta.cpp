@@ -82,6 +82,6 @@ extern "C" unsigned int mc_samp_traffic_time(unsigned int cycle_time)
 
 extern "C" void mc_samp_clock_text(char *text)
 {
-    if (mc_samp_active() && text && !mcsamp::clock_shown())
+    if (mc_samp_active() && text && (!mcsamp::clock_shown() || mc_samp_hud_hidden(MC_HUD_CLOCK)))
         text[0] = 0;  // PrintString teks kosong = tiada apa dilukis
 }

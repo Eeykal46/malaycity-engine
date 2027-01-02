@@ -77,6 +77,20 @@ int mc_samp_key(const char *name, int down);
 // daftar diabaikan. Dari mana-mana thread.
 void mc_samp_voice_key(int code, int down);
 
+// Setiap kekunci papan kekunci yang sampai ke game (PC, Bluetooth), termasuk ulangan kekunci yang ditahan: untuk sistem di atas client ni
+// (source/samp/core/extension.h). scancode = kod kekunci USB HID (sama dengan SDL_Scancode), symbol = huruf pada kekunci tu tanpa SHIFT
+// (SDL_Keycode), held = McKeyHeld. Dari mana-mana thread.
+enum McKeyHeld
+{
+    MC_HELD_SHIFT = 1,
+    MC_HELD_CONTROL = 2,
+    MC_HELD_ALT = 4,
+    MC_HELD_META = 8,
+    MC_HELD_CAPS = 16,  // CAPS LOCK menyala
+    MC_HELD_NUM = 32    // NUM LOCK menyala
+};
+void mc_samp_keyboard(int scancode, int symbol, int held, int down, int repeat);
+
 // Tetikus PC dengan penunjuk nampak, di luar halaman UI: memilih dan menyeret objek (editor objek S13). Piksel; x < 0 = penunjuk tiada di
 // situ; held = butang kiri ditekan. Dari mana-mana thread.
 void mc_samp_pointer(float x, float y, int held);

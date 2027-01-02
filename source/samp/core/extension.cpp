@@ -60,6 +60,17 @@ void extension_menu(bool open)
         Now.menu(open);
 }
 
+void extension_key(const ExtensionKey &key)
+{
+    if (Now.key)
+        Now.key(key);
+}
+
+bool extension_ui(const char *event, const std::string &args)
+{
+    return Now.ui && Now.ui(event, args);
+}
+
 bool extension_input_held()
 {
     return InputHeld;

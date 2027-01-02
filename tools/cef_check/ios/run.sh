@@ -52,15 +52,20 @@ print(m[-1]["identifier"] if m else "")' "$name")
   xcrun simctl boot "$id"
   xcrun simctl bootstatus "$id" > /dev/null
   xcrun simctl install "$id" "$APP"
+  xcrun simctl privacy "$id" grant microphone com.eeykal46.pagecheck || true
   log=$(xcrun simctl get_app_container "$id" com.eeykal46.pagecheck data)/Documents/log.txt
-  xcrun simctl launch "$id" com.eeykal46.pagecheck -site "http://127.0.0.1:$PORT/" > /dev/null
-  for i in $(seq 240); do
-    if [ $((i % 20)) = 0 ] && ! grep -q "a dialog of the server opens" "$log" 2>/dev/null; then xcrun simctl io "$id" screenshot "$OUT/page.png" > /dev/null 2>&1 || true; fi
-    grep -q "checks failed$" "$log" 2>/dev/null && break
-    sleep 1
+  for again in 0 1; do  # kali kedua: yang disimpan halaman masih ada
+    rm -f "$log"
+    xcrun simctl launch "$id" com.eeykal46.pagecheck -site "http://127.0.0.1:$PORT/" -again $again > /dev/null
+    for i in $(seq 300); do
+      if [ $((i % 20)) = 0 ] && ! grep -q "a dialog of the server opens" "$log" 2>/dev/null; then xcrun simctl io "$id" screenshot "$OUT/page.png" > /dev/null 2>&1 || true; fi
+      grep -q "checks failed$" "$log" 2>/dev/null && break
+      sleep 1
+    done
+    cat "$log" || true
+    grep -q "^0 checks failed$" "$log" || status=1
+    xcrun simctl terminate "$id" com.eeykal46.pagecheck || true
   done
-  cat "$log" || true
-  grep -q "^0 checks failed$" "$log" || status=1
   xcrun simctl shutdown "$id"
   xcrun simctl delete "$id"
 done

@@ -13,7 +13,7 @@ private final class MCPageView: WKWebView {
     }
 }
 
-private final class MCWebPage: NSObject, WKNavigationDelegate, UIScrollViewDelegate {
+private final class MCWebPage: NSObject, WKNavigationDelegate, WKUIDelegate, UIScrollViewDelegate {
     private static let mostRestarts = 5
 
     let number: Int32
@@ -26,6 +26,9 @@ private final class MCWebPage: NSObject, WKNavigationDelegate, UIScrollViewDeleg
     private var status: Int32 = 200  // 0 = halaman http yang server belum menjawab
     private var back = false         // history.back(): dari ingatan, tanpa jawapan server
     private var restarts = 0
+    private var asking: [(Bool) -> Void] = []     // mikrofon: menunggu jawapan pemain
+    private var box: UIAlertController?           // alert, confirm atau prompt yang sedang terbuka
+    private var boxClosed: (() -> Void)?
 
     init(number: Int32, address: String, covered: Bool, settings: WKWebViewConfiguration) {
         self.number = number
@@ -44,14 +47,13 @@ private final class MCWebPage: NSObject, WKNavigationDelegate, UIScrollViewDeleg
         view.scrollView.delegate = self
         view.allowsLinkPreview = false
         view.navigationDelegate = self
-        if #available(iOS 16.4, *) {
-            view.isInspectable = true
-        }
+        view.uiDelegate = self
         apply()
     }
 
     func load(_ address: String) {
         self.address = address
+        closeBox()
         // ruang dan huruf bukan Latin: pelayar menukarnya sendiri, URL iOS lama menolak
         var good = CharacterSet.urlQueryAllowed
         good.insert(charactersIn: "%#[]")
@@ -82,7 +84,23 @@ private final class MCWebPage: NSObject, WKNavigationDelegate, UIScrollViewDeleg
         view.evaluateJavaScript(text, completionHandler: nil)
     }
 
+    // Web Inspector Safari di Mac, lewat kabel
+    func tools(_ on: Bool) {
+        if #available(iOS 16.4, *) {
+            view.isInspectable = on
+        }
+    }
+
+    // Jawapan pemain kepada soalan mikrofon. Kebenaran iOS untuk app ditanya oleh iOS sendiri
+    func answer(_ yes: Bool) {
+        asking.forEach { $0(yes) }
+        asking = []
+    }
+
     func close() {
+        answer(false)
+        closeBox()
+        view.uiDelegate = nil
         view.navigationDelegate = nil
         view.scrollView.delegate = nil
         view.stopLoading()
@@ -99,6 +117,61 @@ private final class MCWebPage: NSObject, WKNavigationDelegate, UIScrollViewDeleg
 
     func scrollViewWillBeginZooming(_ scrollView: UIScrollView, with view: UIView?) {
         scrollView.pinchGestureRecognizer?.isEnabled = false
+    }
+
+    // ---- alert, confirm, prompt, mikrofon. Skrip halaman menunggu jawapannya, dan WebKit menghentikan app kalau ia tak pernah sampai
+
+    private func ask(_ message: String, text: String? = nil, cancel: Bool, answer: @escaping (Bool, String?) -> Void) {
+        closeBox()
+        guard !view.isHidden, var screen = view.window?.rootViewController else { return answer(false, nil) }
+        while let above = screen.presentedViewController, !above.isBeingDismissed {
+            screen = above
+        }
+        let new = UIAlertController(title: view.url?.host, message: message, preferredStyle: .alert)
+        let done = { [weak self, weak new] (yes: Bool) -> Void in
+            self?.box = nil
+            self?.boxClosed = nil
+            answer(yes, yes ? new?.textFields?.first?.text : nil)
+        }
+        if let text = text {
+            new.addTextField { $0.text = text }
+        }
+        if cancel {
+            new.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in done(false) })
+        }
+        new.addAction(UIAlertAction(title: "OK", style: .default) { _ in done(true) })
+        box = new
+        boxClosed = { done(false) }
+        screen.present(new, animated: true)
+        if new.presentingViewController == nil {
+            done(false)
+        }
+    }
+
+    private func closeBox() {
+        box?.dismiss(animated: false)
+        boxClosed?()
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        ask(message, cancel: false) { _, _ in completionHandler() }
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        ask(message, cancel: true) { yes, _ in completionHandler(yes) }
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+        ask(prompt, text: defaultText ?? "", cancel: true) { _, text in completionHandler(text) }
+    }
+
+    @available(iOS 15.0, *)
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+                 decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        guard type == .microphone else { return decisionHandler(.deny) }
+        asking.append { decisionHandler($0 ? .grant : .deny) }
+        let port = origin.port == 0 ? "" : ":\(origin.port)"
+        mc_web_said(number, "ask\nmicrophone\n\(origin.`protocol`)://\(origin.host)\(port)")
     }
 
     // ---- muatan
@@ -172,6 +245,7 @@ private final class MCWebPage: NSObject, WKNavigationDelegate, UIScrollViewDeleg
             return fail()
         }
         mcLog("[MC-IOS] cef: WebView process ended, page opened again")
+        answer(false)
         load(webView.url?.absoluteString ?? address)
     }
 }
@@ -180,7 +254,7 @@ private final class MCWebPages: NSObject, WKScriptMessageHandler {
     static let shared = MCWebPages()
 
     private enum Command: Int32 {  // McWebCommand
-        case open = 1, close, load, show, focus, script, showAll
+        case open = 1, close, load, show, focus, script, showAll, tools, answer
     }
 
     private var pages: [MCWebPage] = []  // ikut susunan dibuka
@@ -196,7 +270,7 @@ private final class MCWebPages: NSObject, WKScriptMessageHandler {
             mcLog("[MC-IOS] cef: assets/cef/cef.js missing from the bundle")
         }
         let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(arrange), name: mcUiPanelChanged, object: nil)
+        center.addObserver(self, selector: #selector(panelChanged), name: mcUiPanelChanged, object: nil)
         center.addObserver(self, selector: #selector(keyboardGone), name: UIResponder.keyboardDidHideNotification, object: nil)
     }
 
@@ -230,6 +304,10 @@ private final class MCWebPages: NSObject, WKScriptMessageHandler {
             }
         case .script:
             page.script(text)
+        case .tools:
+            page.tools(value != 0)
+        case .answer:
+            page.answer(value != 0)
         case .open, .showAll:
             break
         }
@@ -264,8 +342,15 @@ private final class MCWebPages: NSObject, WKScriptMessageHandler {
         }
     }
 
+    @objc private func panelChanged() {
+        if mcUiPanelOpen {
+            focused?.view.endEditing(true)  // papan kekunci untuk kotak dalam halaman; mcui membukanya semula untuk kotaknya sendiri
+        }
+        arrange()
+    }
+
     // Halaman di bawah mcui ikut susunan dibuka; yang difokus paling atas
-    @objc private func arrange() {
+    private func arrange() {
         guard let ui = mcUiView, let parent = ui.superview else { return }
         for page in pages {
             let front = page === focused && !mcUiPanelOpen
