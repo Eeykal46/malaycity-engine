@@ -17,6 +17,7 @@ on:
       - "source/samp/test/**"
       - "tools/net_test/**"
       - "tools/*_check/**"
+      - "!tools/cef_check/**"  # cef.yml
       - ".github/workflows/samp_test.yml"
   workflow_dispatch:
     inputs:
