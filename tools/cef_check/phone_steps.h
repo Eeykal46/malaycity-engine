@@ -208,8 +208,10 @@ void touches()
                 return true;
         return false;
     }, 6), "the box being typed in stands above the keyboard");
+    forget();
     press_back();  // menutup papan kekunci dahulu
     wait_for([] { return keyboard_height() < .05; }, 5);
+    check(wait_for([] { return told("left 1 "); }, 5), "the keyboard is closed: the box is left, so it does not open again by itself", all_told());
     forget();
     press_back();
     check(wait_for([] { return told("key 1 Escape"); }, 5), "Back is Escape for the page", all_told());

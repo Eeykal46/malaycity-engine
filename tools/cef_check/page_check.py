@@ -142,6 +142,8 @@ def screens(browser, site):
     page.focus("#low")
     low = page.evaluate("__mcCef.typing()")
     check("where the box is that is being typed in", abs(low[0] - 0.8) < 0.01 and low[1] > 0.89, low)
+    page.evaluate("__mcCef.leave(); __mcCef.leave()")
+    check("the keyboard of the phone is closed: nobody is typing", page.evaluate("__mcCef.typing()") is None)
 
 
 def sound(browser, site):

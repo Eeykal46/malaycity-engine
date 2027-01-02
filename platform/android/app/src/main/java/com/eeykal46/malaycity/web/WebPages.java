@@ -7,7 +7,6 @@ package com.eeykal46.malaycity.web;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.SparseArray;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,10 +16,12 @@ import com.eeykal46.malaycity.Engine;
 import com.eeykal46.malaycity.game.GameActivity;
 
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public final class WebPages {
     private static final int OPEN = 1, CLOSE = 2, LOAD = 3, SHOW = 4, FOCUS = 5, SCRIPT = 6, SHOW_ALL = 7;  // McWebCommand
-    private static final float BEHIND = 1, FOCUSED = 3;  // susunan dalam skrin; mcui = INTERFACE
+    private static final float BEHIND = 1, NEXT = .01f, FOCUSED = 3;  // susunan dalam skrin; mcui = INTERFACE
     public static final float INTERFACE = 2;
 
     private static volatile WebPages running;
@@ -29,7 +30,7 @@ public final class WebPages {
     final Handler main = new Handler(Looper.getMainLooper());
     final String script;
     private final ViewGroup screen;
-    private final SparseArray<WebPage> pages = new SparseArray<>();
+    private final Map<Integer, WebPage> pages = new LinkedHashMap<>();  // ikut susunan dibuka
     private WebPage focused;
     private boolean covered;  // menu GTA terbuka
     private boolean panel;    // panel mcui terbuka
@@ -63,11 +64,12 @@ public final class WebPages {
         if (activity.isFinishing()) return;
         if (command == OPEN) {
             pages.put(number, new WebPage(this, number, text));
+            arrange();
             return;
         }
         if (command == SHOW_ALL) {
             covered = value == 0;
-            for (int i = 0; i < pages.size(); i++) pages.valueAt(i).apply();
+            for (WebPage page : pages.values()) page.apply();
             if (covered) hideKeyboard();
             return;
         }
@@ -110,11 +112,10 @@ public final class WebPages {
         }
     }
 
+    // Setiap halaman satu aras sendiri: dua yang sama aras dilukis ikut susunan frame yang lama (Android 11)
     private void arrange() {
-        for (int i = 0; i < pages.size(); i++) {
-            final WebPage page = pages.valueAt(i);
-            page.depth(page == focused && !panel ? FOCUSED : BEHIND);
-        }
+        float z = BEHIND;
+        for (WebPage page : pages.values()) page.depth(page == focused && !panel ? FOCUSED : (z += NEXT));
     }
 
     // ---- dari GameActivity, thread UI
@@ -148,8 +149,12 @@ public final class WebPages {
 
     /** Papan kekunci skrin berubah tinggi: kotak yang ditaip dinaikkan ke atasnya. */
     public void keyboard(float height) {
+        final boolean closed = keyboard > 0 && height <= 0;
         keyboard = height;
-        for (int i = 0; i < pages.size(); i++) pages.valueAt(i).lift(height);
+        for (WebPage page : pages.values()) page.lift(height);
+        if (closed) main.postDelayed(() -> {
+            if (keyboard <= 0 && holder() != null) focused.leaveBox();
+        }, 300);  // antara dua kotak ada papan kekunci yang tertutup sekejap
     }
 
     float keyboard() {

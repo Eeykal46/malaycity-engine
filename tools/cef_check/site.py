@@ -12,7 +12,7 @@ FIRST = f"""<!doctype html><html><head><meta name=viewport content="width=device
 #i{{position:absolute;left:5vw;top:36vh;width:30vw;height:8vh;border:0;padding:0;background:#fff;font-size:16px}}</style></head>
 <body><div id=box><button id=b>Click</button><input id=i></div>
 <iframe src="{OTHER}inner" style="position:fixed;left:0;top:0;width:1px;height:1px;border:0"></iframe><script>
-let n = 0; b.onclick = () => cef.emit('click', ++n); i.oninput = () => cef.emit('typed', i.value); addEventListener('keydown', e => cef.emit('key', e.key));
+let n = 0; b.onclick = () => cef.emit('click', ++n); i.oninput = () => cef.emit('typed', i.value); i.onblur = () => cef.emit('left'); addEventListener('keydown', e => cef.emit('key', e.key));
 cef.on('say', (...a) => cef.emit('heard', ...a)); cef.on('loose', () => cef.set_focus(false));
 cef.on('size', () => cef.emit('size', innerWidth, innerHeight));
 let sound; cef.on('sound', async () => {{

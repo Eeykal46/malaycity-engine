@@ -137,6 +137,11 @@ final class WebPage {
         else web.evaluateJavascript("window.__mcCef&&__mcCef.silence(" + silent + ")", null);
     }
 
+    /** Pemain menutup papan kekunci: kotak itu dilepaskan (macam iPhone), kalau tak ia terbuka semula sendiri bila halaman difokus lagi. */
+    void leaveBox() {
+        script("window.__mcCef&&__mcCef.leave()");
+    }
+
     void lift(float keyboard) {
         final WebView view = web;
         if (view == null) return;

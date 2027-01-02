@@ -1,7 +1,7 @@
 // JavaScript, source/malaycity/cef/page/cef.js, semua platform (WebView Android, WKWebView iOS, WebView2 PC). Dijalankan sebelum skrip
 // pertama setiap halaman CEF, dan setiap iframe di dalamnya. Memberi halaman objek `cef` yang sama dengan samp-cef.
 //   halaman -> app: satu teks "jenis\nnama\nteks"
-//   app -> halaman: __mcCef(nama, [hujah]), __mcCef.silence(senyap), __mcCef.typing()
+//   app -> halaman: __mcCef(nama, [hujah]), __mcCef.silence(senyap), __mcCef.typing(), __mcCef.leave()
 (function () {
   'use strict';
   if (window.__mcCef) return;
@@ -144,6 +144,12 @@
     return [box.top / window.innerHeight, box.bottom / window.innerHeight];
   }
 
+  // Papan kekunci telefon ditutup: kotak yang ditaip dilepaskan
+  function leave() {
+    var e = document.activeElement;
+    if (e && e !== document.body && e.blur) e.blur();
+  }
+
   // Sebaik <head> habis dibaca. Halaman yang tak menyebut skrin telefon direka untuk PC: disusun pada 1280 x 720 atau lebih, kemudian
   // dikecilkan. Dua ketikan pantas pada butang bukan zum
   function prepare() {
@@ -166,6 +172,7 @@
 
   deliver.silence = silence;
   deliver.typing = typing;
+  deliver.leave = leave;
   Object.defineProperty(window, '__mcCef', {value: deliver});
 
   window.addEventListener('message', function (e) {
