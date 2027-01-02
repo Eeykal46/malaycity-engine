@@ -13,7 +13,7 @@ if(MSVC)
 else()
   # server open.mp ialah program 32-bit
   add_compile_options(-m32 -msse2 -mfpmath=sse -fno-sized-deallocation)
-  add_link_options(-m32 -static-libgcc -static-libstdc++)
+  add_link_options(-m32 -static-libgcc -static-libstdc++ -Wl,--no-undefined)  # nama yang tiada: gagal di sini, bukan semasa server dibuka
 endif()
 
 set(DEPS ${CMAKE_CURRENT_SOURCE_DIR}/deps)
@@ -23,7 +23,7 @@ endif()
 add_subdirectory(${DEPS}/sdk sdk EXCLUDE_FROM_ALL)
 
 file(GLOB SOURCES CONFIGURE_DEPENDS core/*.cpp cef/*.cpp)
-add_library(malaycity SHARED ${SOURCES} ${DEPS}/network/bitstream.cpp)
+add_library(malaycity SHARED ${SOURCES})
 target_include_directories(malaycity SYSTEM PRIVATE ${DEPS}/network ${DEPS}/pawn/source ${DEPS}/pawn/source/linux
   $<TARGET_PROPERTY:OMP-SDK,INTERFACE_INCLUDE_DIRECTORIES>)
 target_compile_definitions(malaycity PRIVATE HAVE_STDINT_H=1 PAWN_CELL_SIZE=32)

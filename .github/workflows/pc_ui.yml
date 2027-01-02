@@ -9,6 +9,8 @@ on:
     paths:
       - "platform/pc/webview/**"
       - "platform/pc/cpp/mc_pc_ui.cpp"
+      - "platform/pc/cpp/mc_pc_web.cpp"
+      - "source/malaycity/**"
       - "platform/pc/cpp/mc_pc_picture.cpp"
       - "platform/pc/cpp/key_bindings.cpp"
       - "source/graphics/**"
@@ -23,6 +25,10 @@ on:
       - "tools/pc/webview2_install.ps1"
       - ".github/workflows/pc_ui.yml"
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Parts of tools/pc/ui_check.py with spaces between them, for example: server_pages. Empty = all"
+        default: ""
 
 concurrency:
   group: pc-ui-${{ github.ref }}
@@ -86,6 +92,7 @@ jobs:
     timeout-minutes: 25
     env:
       MC_TEST_LEVEL: ${{ matrix.level }}
+      MC_ONLY: ${{ inputs.only }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

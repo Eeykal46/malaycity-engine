@@ -108,10 +108,10 @@ set_target_properties(ui_proof PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED 
 target_link_libraries(ui_proof PRIVATE SDL2::SDL2main SDL2::SDL2-static ${MC_ANGLE_LIBS} ${MC_WEBVIEW_LIBS} ole32 user32)
 target_link_options(ui_proof PRIVATE -static)
 # Lapisan yang sama dengan bahagian papan kekuncinya dalam game (cpp/mc_pc_ui.cpp), game palsu
-add_executable(keys_proof EXCLUDE_FROM_ALL ${MC_REPO}/tools/pc/ui_proof/keys_proof.cpp cpp/mc_pc_ui.cpp cpp/mc_pc_picture.cpp cpp/key_bindings.cpp
-               $<TARGET_OBJECTS:webview_pc>)
+add_executable(keys_proof EXCLUDE_FROM_ALL ${MC_REPO}/tools/pc/ui_proof/keys_proof.cpp cpp/mc_pc_ui.cpp cpp/mc_pc_web.cpp cpp/mc_pc_picture.cpp
+               cpp/key_bindings.cpp $<TARGET_OBJECTS:webview_pc> $<TARGET_OBJECTS:mc_malaycity>)
 add_dependencies(keys_proof angle_import)
-target_include_directories(keys_proof PRIVATE webview cpp ${MC_REPO}/platform/shared/include ${MC_REPO}/source/samp/include)
+target_include_directories(keys_proof PRIVATE webview cpp ${MC_REPO}/platform/shared/include ${MC_REPO}/source/samp/include ${MC_MALAYCITY}/include)
 target_include_directories(keys_proof SYSTEM PRIVATE ${MC_REPO}/deps/SDL2/src/video/khronos)
 target_compile_definitions(keys_proof PRIVATE ${MC_PLATFORM_DEFINES})
 target_compile_options(keys_proof PRIVATE -msse2 -Wall -Wextra)

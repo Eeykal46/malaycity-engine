@@ -1,8 +1,12 @@
 // C++17, tools/pc/ui_proof/keys_proof.cpp, Windows (CI: pc_ui.yml). Bukan sebahagian daripada malaycity.exe.
 // Lapisan UI game yang SEBENAR (platform/pc/cpp/mc_pc_ui.cpp) dengan game palsu yang hanya menulis kekunci yang sampai kepadanya. Dipandu oleh
 // tools/pc/ui_check.py (bahagian game_page): siapa dapat huruf bila chat dibuka, ditutup, dan bila game berjalan perlahan.
+// Dengan sistem MALAYCITY yang sebenar juga (source/malaycity): mesej plugin server diberi sebagai heksadesimal (server ...), dan yang app
+// hantar balik dicetak (TO SERVER ...), jadi halaman CEF di Windows diuji tanpa server (bahagian server_pages).
 //   keys_proof.exe <folder halaman> <folder tulis WebView2> <ms setiap frame> [lebar tinggi]
+#include "../../../source/samp/core/extension.h"
 #include "key_bindings.h"
+#include "mc_malaycity.h"
 #include "mc_microphone.h"
 #include "mc_pc.h"
 #include "mc_samp.h"
@@ -31,7 +35,8 @@ const Clock::time_point Start = Clock::now();
 std::mutex Lock;
 std::deque<std::string> Orders;
 std::string Pages, Browser;
-bool PanelOpen, Held[SDL_NUM_SCANCODES];
+bool PanelOpen, PageHolds, Held[SDL_NUM_SCANCODES];
+mcsamp::Extension Systems;
 SDL_Window *Window;
 
 void line(const char *format, va_list args)
@@ -59,7 +64,7 @@ void key(const SDL_KeyboardEvent &e)
     const bool down = e.state == SDL_PRESSED;
     if (e.repeat || mc_pc_ui_key(e.keysym.scancode, code, down) || code >= SDL_NUM_SCANCODES)
         return;
-    if (down ? PanelOpen : !Held[code])
+    if (down ? mc_samp_panel_open() : !Held[code])
         return;
     Held[code] = down;
     say("GAME KEY %s %s", SDL_GetScancodeName((SDL_Scancode)code), down ? "down" : "up");
@@ -68,7 +73,7 @@ void key(const SDL_KeyboardEvent &e)
 void release_keys()
 {
     for (const bool held : Held)
-        if (held && PanelOpen)
+        if (held && mc_samp_panel_open())
             return SDL_ResetKeyboard();
 }
 
@@ -92,6 +97,23 @@ bool obey(const std::string &order)
         mc_ui_send("keys", mcpc::changed_keys_json().c_str());
         say("KEYS %s", mcpc::valid_keys(keys) ? mcpc::changed_keys_json().c_str() : "not valid");
     }
+    else if (what == "server")  // satu mesej plugin
+    {
+        std::string bytes;
+        in >> event;
+        for (size_t i = 0; i + 1 < event.size(); i += 2)
+            bytes += (char)strtol(event.substr(i, 2).c_str(), nullptr, 16);
+        Systems.message((const unsigned char *)bytes.data(), bytes.size());
+    }
+    else if (what == "gta")  // gta 1: menu GTA terbuka (source/samp/game_mobile/doors.cpp, check_menu)
+    {
+        int open = 0;
+        in >> open;
+        mc_ui_show(!open);
+        Systems.menu(open != 0);
+    }
+    else if (what == "gone")
+        Systems.server_gone(false);
     else if (what == "look")  // look 1: tetikus = kamera, macam os_mouse.inl semasa bermain; look 0: penunjuk
     {
         int on = 0;
@@ -155,8 +177,45 @@ extern "C" int mc_samp_platform_data_path(const char *relative, char *out, size_
 
 extern "C" int mc_samp_panel_open(void)
 {
-    return PanelOpen;
+    return PanelOpen || PageHolds;
 }
+
+extern "C" void mc_samp_log(const char *format, ...)
+{
+    va_list args;
+    va_start(args, format);
+    line(format, args);
+    va_end(args);
+}
+
+// ---- client SA-MP palsu untuk source/malaycity
+
+namespace mcsamp
+{
+void extension_set(const Extension &extension)
+{
+    Systems = extension;
+}
+
+bool extension_send(const unsigned char *data, size_t size)
+{
+    std::string hex;
+    for (size_t i = 0; i < size; ++i)
+    {
+        char part[3];
+        snprintf(part, sizeof(part), "%02x", data[i]);
+        hex += part;
+    }
+    say("TO SERVER %s", hex.c_str());
+    return true;
+}
+
+void extension_holds_input(bool held)
+{
+    PageHolds = held;
+    say("PAGE HOLDS %d", held);
+}
+}  // namespace mcsamp
 
 const char *mc_pc_assets_folder(void)
 {
@@ -201,6 +260,7 @@ int main(int argc, char **argv)
     SDL_SysWMinfo info;
     SDL_VERSION(&info.version);
     SDL_GetWindowWMInfo(Window, &info);
+    mc_malaycity_start(MC_PLATFORM_PC, 1);
     mc_pc_ui_open(info.info.win.window, width, height);
     // gambar dalaman macam yang GTA ada: tak pernah patut masuk ke gambar F8
     GLuint inner = 0, texture = 0;
@@ -236,6 +296,7 @@ int main(int argc, char **argv)
         for (const std::string &order : now)
             running = obey(order) && running;
         release_keys();
+        Systems.frame();
         mc_pc_ui_frame();
         if (mc_pc_ui_escape())
             say("GAME ESCAPE");

@@ -5,9 +5,11 @@
 
 Papan kekunci dan tetikus sebenar (SendInput, dari tools/pc/drive.py). Setiap langkah: baris PASS / FAIL. Tak perlu data game.
 """
+import http.server
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -22,6 +24,7 @@ from drive import APP, PICTURES, check, key, press, say, typing, wait, wheel  # 
 from PIL import Image, ImageGrab  # noqa: E402
 
 UI = pathlib.Path(sys.argv[3]).resolve()
+CEF_SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "source/malaycity/cef/page/cef.js"
 WORLD, RED, GREEN = (40, 120, 200), (255, 46, 77), (0, 200, 120)
 
 
@@ -346,10 +349,10 @@ def player_list():
 class GameKeys(Proof):
     """keys_proof.exe: lapisan UI game yang sebenar (mc_pc_ui.cpp) dengan game palsu yang menulis kekunci yang sampai kepadanya."""
 
-    def __init__(self, frame):
+    def __init__(self, frame, pages=UI):
         self.window, self.lines, self.size = None, [], (1280, 720)
         self.files = tempfile.mkdtemp(prefix="mc_ui_").replace("\\", "/")
-        self.process = subprocess.Popen([str(APP / "keys_proof.exe"), str(UI).replace("\\", "/"), self.files, str(frame)],
+        self.process = subprocess.Popen([str(APP / "keys_proof.exe"), str(pages).replace("\\", "/"), self.files, str(frame)],
                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=APP)
         threading.Thread(target=self.read, daemon=True).start()
 
@@ -673,6 +676,232 @@ def changed_keys():
     p.end()
 
 
+# ---- halaman dari server (CEF): mesej plugin yang sebenar, Edge, tetikus dan papan kekunci yang sebenar
+
+GAME, PINK, BLUE = (51, 89, 77), (255, 46, 120), (20, 90, 220)
+FIRST = """<!doctype html><html><head><title>first</title><style>body{margin:0;height:3000px}
+#box{position:fixed;left:100px;top:100px;width:420px;height:300px;background:#ff2e78}
+#b{position:absolute;left:20px;top:20px;width:140px;height:50px}#i{position:absolute;left:20px;top:100px;width:300px;height:40px}</style></head><body>
+<div id=box><button id=b>Click</button><input id=i></div><script>
+let n = 0; b.onclick = () => cef.emit('click', ++n); i.oninput = () => cef.emit('typed', i.value);
+addEventListener('keydown', e => cef.emit('key', e.key)); addEventListener('scroll', () => cef.emit('scrolled', scrollY > 0));
+addEventListener('dblclick', () => cef.emit('double')); addEventListener('contextmenu', () => cef.emit('right'));
+cef.on('say', (...a) => cef.emit('heard', ...a)); cef.on('loose', () => cef.set_focus(false));
+cef.on('size', () => cef.emit('size', innerWidth, innerHeight, devicePixelRatio, document.visibilityState));</script></body></html>"""
+SECOND = """<!doctype html><html><body style="margin:0"><div style="position:fixed;left:300px;top:200px;width:420px;height:300px;background:#145adc">
+</div><script>addEventListener('click', () => cef.emit('second'))</script></body></html>"""
+
+
+class Site(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        page = {"/first": FIRST, "/second": SECOND}.get(self.path.split("?")[0])
+        body = (page or "<!doctype html>nothing here").encode()
+        self.send_response(200 if page else 404)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_):
+        pass
+
+
+class ServerPages(GameKeys):
+    def cef(self, number, page, *more):
+        body = bytes([1, number]) + page.to_bytes(4, "little") + b"".join(m if isinstance(m, bytes) else bytes([m]) for m in more)
+        self.order("server " + body.hex())
+
+    def open(self, page, address, hidden=0, focused=1):
+        text = address.encode()
+        self.cef(1, page, hidden | focused << 1, len(text).to_bytes(2, "little") + text)
+
+    def event(self, name, *words):
+        values = b"".join(b"\0" + len(w.encode()).to_bytes(2, "little") + w.encode() for w in words)
+        self.order("server " + (b"\1\6" + bytes([len(name)]) + name.encode() + bytes([len(words)]) + values).hex())
+
+    def told(self, after):
+        """Yang app hantar kepada plugin: ("loaded", halaman, status) atau (event, halaman, hujah)."""
+        out = []
+        for line in self.lines[after:]:
+            found = re.search(r"TO SERVER 01(0[12])([0-9a-f]{8})([0-9a-f]*)", line)
+            if not found:
+                continue
+            kind, page, rest = found.group(1), int.from_bytes(bytes.fromhex(found.group(2)), "little"), bytes.fromhex(found.group(3))
+            if kind == "01":
+                out.append(("loaded", page, int.from_bytes(rest[:4], "little", signed=True)))
+            else:
+                name, rest = rest[1:1 + rest[0]].decode(), rest[1 + rest[0]:]
+                out.append((name, page, rest[2:].decode()))
+        return out
+
+    def tells(self, what, seconds=6, after=0):
+        return wait(lambda: what in self.told(after), seconds, 0.05)
+
+    def colour(self, x, y, wanted, seconds=5):
+        return wait(lambda: near(self.screen().getpixel((x, y)), wanted, 6), seconds, 0.1)
+
+
+def server_pages():
+    site = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
+    threading.Thread(target=site.serve_forever, daemon=True).start()
+    at_site = f"http://127.0.0.1:{site.server_port}/"
+    pages = pathlib.Path(tempfile.mkdtemp(prefix="mc_pages_"))
+    shutil.copytree(UI, pages, dirs_exist_ok=True)
+    (pages / "cef").mkdir()
+    shutil.copy(CEF_SCRIPT, pages / "cef/cef.js")
+    p = ServerPages(8, pages)
+    if not check(p.answer(r"UI: the page is ready", 60), "the game's page opens"):
+        return p.end()
+    p.focus()
+    p.order("send conn 1")
+    time.sleep(3)
+    p.order("server 0001010002000000")
+    check(p.answer(r"TO SERVER 000101000301000200000", 3), "the app answers the plugin: PC, build 1, CEF")
+
+    at = len(p.lines)
+    p.open(1, at_site + "first")
+    check(p.tells(("loaded", 1, 200), 20, at), "a page from a web server opens", str(p.told(at)))
+    check(p.answer(r"PAGE HOLDS 1", 2, at), "it holds the mouse and the keyboard")
+    check(p.colour(450, 350, PINK), "it is on the screen", str(p.screen().getpixel((450, 350))))
+    check(p.colour(900, 600, GAME), "and the game behind its empty parts", str(p.screen().getpixel((900, 600))))
+    p.event("size")
+    check(p.tells(("size", 1, "1280 720 1 visible"), 3, at), "one pixel of the page is one pixel of the window", str(p.told(at)))
+    p.event("say", "hello", 'a "b" <c>')
+    check(p.tells(("heard", 1, 'hello a "b" <c>'), 3, at), "an event of the script comes back from the page", str(p.told(at)))
+
+    at = len(p.lines)
+    p.click_at(190, 145)
+    check(p.tells(("click", 1, "1"), 3, at), "a click on its button", str(p.told(at)))
+    p.double_click_at(450, 350)
+    check(p.tells(("double", 1, ""), 3, at), "a double click", str(p.told(at)))
+    drive.press("mouse right")
+    check(p.tells(("right", 1, ""), 3, at), "the right button", str(p.told(at)))
+    p.point(900, 600)
+    wheel(-3)
+    check(p.tells(("scrolled", 1, "1"), 3, at), "the wheel", str(p.told(at)))
+    p.click_at(900, 600)
+    time.sleep(0.5)
+    check(not p.game(at), "the game sees none of it", str(p.game(at)))
+
+    at = len(p.lines)
+    p.click_at(250, 220)
+    time.sleep(0.4)
+    typing("Two Words")
+    check(p.tells(("typed", 1, "Two Words"), 4, at), "typing, with the T that opens the chat in the game", str(p.told(at)))
+    tap("esc")
+    check(p.tells(("key", 1, "Escape"), 3, at), "ESC is a key of the page")
+    time.sleep(0.5)
+    check(not p.game(at) and not p.answer(r"FROM PAGE panel", 0.2, at), "no chat, no pause menu, no key for the game", str(p.game(at)))
+    at = len(p.lines)
+    tap("f7")
+    check(p.answer(r"SA-MP KEY f7 down", 3, at), "F7 still reaches SA-MP")
+    tap("f8")
+    saved = p.answer(r"NOTE Screenshot saved \| (\S+)", 6, at)
+    file = pathlib.Path(p.files) / (saved.group(1) if saved else "none")
+    if check(saved and file.is_file(), "F8 saves a picture", saved.group(0) if saved else "no answer"):
+        image = Image.open(file).convert("RGB")
+        image.save(PICTURES / "6_server_page.png")
+        check(near(image.getpixel((450, 350)), PINK, 6) and near(image.getpixel((900, 600)), GAME, 6), "with the page in it", f"{image.getpixel((450, 350))} {image.getpixel((900, 600))}")
+    key("lalt", True)
+    press("enter", 0.05)
+    key("lalt", False)
+    check(p.answer(r"WINDOW SWITCH", 3, at), "ALT+ENTER changes the window")
+
+    # dialog SA-MP di atas halaman
+    at = len(p.lines)
+    p.order('send dlg {"id": 7, "st": 1, "t": "Password", "m": "Type it:", "b1": "OK", "b2": "Cancel"}')
+    check(p.answer(r"FROM PAGE panel \[1\]", 5, at), "a dialog of the server opens over the page")
+    time.sleep(0.8)
+    typing("secret")
+    tap("enter")
+    answer = p.answer(r"FROM PAGE dlg\S* (.*)", 4, at)
+    check(answer and "secret" in answer.group(1), "what is typed goes to the dialog", answer.group(0) if answer else str(p.told(at)))
+    check(not any(t[0] in ("typed", "key") for t in p.told(at)), "not to the page", str(p.told(at)))
+    time.sleep(0.8)
+    at = len(p.lines)
+    p.click_at(250, 220)
+    time.sleep(0.3)
+    typing("x")
+    check(p.tells(("typed", 1, "Two Wordsx"), 4, at), "when it is closed the page has the keys again", str(p.told(at)))
+
+    # dua halaman
+    at = len(p.lines)
+    p.open(2, at_site + "second", focused=0)
+    check(p.tells(("loaded", 2, 200), 15, at), "a second page")
+    check(p.colour(600, 450, BLUE) and p.colour(450, 350, PINK), "the one that holds the input is on top", str(p.screen().getpixel((450, 350))))
+    p.cef(5, 2, 1)  # mahu fokus: beratur
+    p.event("loose")
+    check(p.colour(450, 350, BLUE), "it gives the input back: the next page comes to the front", str(p.screen().getpixel((450, 350))))
+    at = len(p.lines)
+    p.click_at(450, 350)
+    check(p.tells(("second", 2, ""), 3, at), "and gets the click", str(p.told(at)))
+    p.cef(4, 2, 1)
+    check(p.answer(r"PAGE HOLDS 0", 3, at) and p.colour(600, 450, GAME), "hidden: it is gone and the game has its input back")
+    at = len(p.lines)
+    press("w")
+    check(p.answer(r"GAME KEY W down", 2, at) and p.answer(r"GAME KEY W up", 2, at), "the player walks")
+    p.click_at(450, 350)
+    check(p.answer(r"GAME MOUSE 1", 2, at) and not p.told(at), "and clicks, through the first page that is still shown", str(p.told(at)))
+    at = len(p.lines)
+    tap("t")
+    typing("chat works")
+    tap("enter")
+    check(p.chat(at) == '["chat works"]', "and chats")
+    time.sleep(0.6)
+
+    # halaman menutup dirinya semasa W ditahan, menu GTA
+    p.cef(5, 1, 1)
+    p.answer(r"PAGE HOLDS 1", 3, at)
+    time.sleep(0.4)
+    at = len(p.lines)
+    key("w", True)
+    p.tells(("key", 1, "w"), 2, at)
+    p.event("loose")
+    check(p.answer(r"GAME KEY W down", 3, at), "W held while the page goes away: he walks at once", str(p.game(at)))
+    key("w", False)
+    p.cef(5, 1, 1)
+    time.sleep(0.4)
+    p.order("gta 1")
+    check(p.colour(450, 350, GAME), "the GTA menu is open: no page over it")
+    p.order("gta 0")
+    check(p.colour(450, 350, PINK), "closed: the page is back")
+    at = len(p.lines)
+    p.click_at(250, 220)
+    time.sleep(0.3)
+    typing("y")
+    check(wait(lambda: any(t[0] == "typed" for t in p.told(at)), 4, 0.05), "with the keyboard", str(p.told(at)))
+
+    # alamat yang tak boleh dibuka
+    at = len(p.lines)
+    p.open(3, at_site + "missing", focused=0)
+    p.open(4, "http://127.0.0.1:1/", focused=1)
+    p.open(5, "index.html", focused=0)
+    check(p.tells(("loaded", 3, 404), 10, at) and p.tells(("loaded", 4, 0), 30, at) and p.tells(("loaded", 5, 0), 10, at), "404, no server, not an address", str(p.told(at)))
+    for page in (3, 4, 5):
+        p.cef(2, page)
+
+    # proses Edge mati
+    for kind in ("renderer", "browser"):
+        at = len(p.lines)
+        found = edge(kind)
+        for pid in found:
+            subprocess.run(["taskkill", "/f", "/pid", str(pid)], capture_output=True)
+        check(found and p.tells(("loaded", 1, 200), 40, at), f"the {kind} process of Edge dies: the page opens again", f"{found} {p.told(at)}")
+        check(p.colour(450, 350, PINK, 10), f"and is on the screen ({kind})", str(p.screen().getpixel((450, 350))))
+        time.sleep(1.5)
+        at = len(p.lines)
+        p.click_at(190, 145)
+        check(p.tells(("click", 1, "1"), 4, at), f"and takes clicks ({kind})", str(p.told(at)))
+
+    at = len(p.lines)
+    p.order("gone")
+    check(p.colour(450, 350, GAME) and p.answer(r"PAGE HOLDS 0", 2, at), "the server is gone: the pages too")
+    press("w")
+    check(p.answer(r"GAME KEY W down", 2, at), "and the keys are the game's")
+    check(not [l for l in p.lines if "page error" in l], "no script errors")
+    p.end()
+
+
 def no_browser():
     p = Proof(APP / "page", "index.html", WEBVIEW2_BROWSER_EXECUTABLE_FOLDER="C:\\there\\is\\nothing\\here")
     check(p.answer(r"NO PAGE|START FAILED", 20), "a PC without WebView2: a clear answer")
@@ -685,7 +914,11 @@ def main():
     PICTURES.mkdir(parents=True, exist_ok=True)
     ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
     drive.big_screen()
-    for part in (opening, page_layer, real_page, player_list, game_keys, samp_keys, changed_keys, no_browser):
+    parts = (opening, page_layer, real_page, player_list, game_keys, samp_keys, changed_keys, server_pages, no_browser)
+    only = os.environ.get("MC_ONLY", "").split()
+    for part in parts:
+        if only and part.__name__ not in only:
+            continue
         say(f"---------------- {part.__name__}")
         try:
             part()
@@ -693,7 +926,8 @@ def main():
             import traceback
             traceback.print_exc()
             check(False, f"the test {part.__name__} itself", str(e))
-        subprocess.run(["taskkill", "/f", "/im", "ui_proof.exe"], capture_output=True)
+        for name in ("ui_proof.exe", "keys_proof.exe"):
+            subprocess.run(["taskkill", "/f", "/im", name], capture_output=True)
     print(f"\n{len(drive.failed)} failed" + "".join(f"\n  {f}" for f in drive.failed))
     return 1 if drive.failed else 0
 
