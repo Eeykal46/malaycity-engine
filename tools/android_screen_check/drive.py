@@ -924,6 +924,19 @@ def cef_pages(folder, ui, spawn, server_log):
             good = wait(what, lambda: page.js(f"document.getElementById('{answer}').className") == "good", seconds, .5)
             check(good, f"{what}: the answer", str(text(answer)))
 
+    def second_shown(name):
+        """Bingkai kotak halaman kedua (#2bd4c4) ada dalam gambar skrin. document.visibilityState WebView Android kekal "visible" bila ia disorok."""
+        image = picture(folder, name)
+        if not image:
+            return None
+        part = image.crop((image.width * 3 // 4, image.height // 2, image.width, image.height))
+        return sum(abs(r - 43) < 14 and abs(g - 212) < 14 and abs(b - 196) < 14 for r, g, b in part.getdata()) > 200
+
+    def walk():
+        """Kawalan kepada game selama 6 saat. Sentuhan sampai lewat dalam emulator: tunggu halaman betul-betul melepaskannya."""
+        press("walk", "Walk for 6 seconds")
+        return wait("the game to have the controls", lambda: page.js("document.hasFocus()") is False, 15, .1)
+
     opened = wait("the page of the server", lambda: page.js("document.getElementById('opened').className") == "good", 90)
     picture(folder, "30_page", 1170)
     if not check(opened, "the page of the server opens, and the script heard HTTP 200", str(text("opened"))):
@@ -945,21 +958,21 @@ def cef_pages(folder, ui, spawn, server_log):
     clock = float(text("clock", second) or 0)
     press("tone", "Tone")
     check(wait("the tone", lambda: second.js("!!sound&&!sound.paused"), 15, .5), "the second page plays")
-    picture(folder, "32_second", 1170)
+    check(second_shown("32_second"), "it is on the screen beside the first one")
     press("hide", "Hide")
-    check(wait("it to go", lambda: second.js("document.visibilityState") == "hidden", 15, .5), "Hide")
-    time.sleep(3)
+    time.sleep(4)
+    check(second_shown("33_hidden") is False, "Hide")
     check(float(text("clock", second) or 0) > clock, "a hidden page still runs", f"{clock} {text('clock', second)}")
-    picture(folder, "33_hidden")
     press("show", "Show")
-    check(wait("it to come back", lambda: second.js("document.visibilityState") == "visible", 15, .5), "Show")
+    time.sleep(3)
+    check(second_shown("33b_shown"), "Show")
     press("tone", "Tone off")
+    check(wait("silence", lambda: second.js("sound.paused"), 15, .5), "the second page stops playing")
     press("missing", "Page that does not exist", "missing-out", 30)
     press("nowhere", "Server that does not exist", "nowhere-out", 30)
 
     # enam saat tanpa fokus: SPAWN di bawah halaman, kemudian kayu bedik di bawah panelnya
-    press("walk", "Walk for 6 seconds")
-    time.sleep(.7)
+    check(walk(), "the page gives the touches back")
     tap(*spawn)
     check(wait("the spawn", lambda: ui.js("document.getElementById('spw').classList.contains('hide')"), 30), "without the focus the touches reach SPAWN behind the page")
     check(wait("the page to take them back", lambda: text("walk-out") == "The page has the controls again", 30), "six seconds later the page has them again", str(text("walk-out")))
@@ -973,8 +986,7 @@ def cef_pages(folder, ui, spawn, server_log):
     FINGERS.send(("down", 0, *stick), *slide, ("wait", 4), ("up", 0))
     time.sleep(6)
     check(places()[-1:] == still[-1:], "a finger on the panel does not walk", f"{still[-1:]} {places()[-1:]}")
-    press("walk", "Walk for 6 seconds, again")
-    time.sleep(.7)
+    walk()
     FINGERS.send(("down", 0, *stick), *slide, ("wait", 3.5), ("up", 0))
     time.sleep(7)
     moved = places()
@@ -988,14 +1000,13 @@ def cef_pages(folder, ui, spawn, server_log):
     shell("input keyevent BACK")
     check(wait("the pause menu", menu_open, 20, 1), "Back belongs to the game again")
     time.sleep(3)
-    picture(folder, "35_pause_menu")
-    check(second.js("document.visibilityState") == "hidden", "no page over the GTA menu")
+    check(second_shown("35_pause_menu") is False, "no page over the GTA menu")
     shell("input keyevent BACK")
     wait("the pause menu to close", lambda: not menu_open(), 20, 1)
-    check(wait("the page", lambda: second.js("document.visibilityState") == "visible", 15, .5), "the page is back after the menu")
+    time.sleep(2)
+    check(second_shown("35b_after_menu"), "the page is back after the menu")
     leave_and_return(folder, ui, server_log)
-    check(second.js("document.visibilityState") == "visible", "the page is still there after leaving the app")
-    picture(folder, "36_after_leaving", 1170)
+    check(second_shown("36_after_leaving"), "the page is still there after leaving the app")
     say("memory: " + " | ".join(l.strip() for l in shell("dumpsys meminfo", timeout=90).splitlines() if re.search(r"^\s*[\d,]+K: .*(malaycity|webview)", l))[:900])
     say("pages in the log: " + " | ".join(re.findall(r"\] (?:\[SAMP\] )?(cef: .*)", log_text()))[:3000])
     say("typing /q")

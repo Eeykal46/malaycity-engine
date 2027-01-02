@@ -150,6 +150,7 @@ sampcef-crossplatform, plugin lama dia (`MALAYCITY_FULL/plugin/cefsrc`, `eeykal4
 | `cef_create_ext_browser`, `cef_append_to_object`, `cef_remove_from_object`, `cef_set_audio_settings` | tekstur yang namanya **mengandungi** teks tu diganti; `scale` x saiz tekstur; append boleh datang sebelum page wujud; bunyi penuh sampai jarak rujukan, hilang di jarak maksimum | C4 |
 | Bunyi page: diam bila menu GTA terbuka atau tetingkap tak aktif, kuatnya ikut volume SFX GTA | semak kedua 2 Jan 16:00 | C2 |
 | Copy / paste dalam page, `<select>`, `alert` / `confirm`, tiada menu klik kanan | semak kedua | C2 |
+| Page yang disorok: `document.hidden` = benar dan pemasanya diperlahankan. iPhone + PC sudah; **Android belum** (WebView yang disorok masih menyangka ia nampak; `onPause()` memberitahunya tapi mungkin menghentikan video) | dijumpa 2 Jan, run emulator | C2 |
 | Mikrofon / kamera dalam page (`enable-media-stream`; asal tak bertanya, kita **tanya pemain**) | semak kedua | C2 |
 | Cookie + `localStorage` kekal lepas game ditutup (`cef/user_data`) | semak kedua | C2 (uji) |
 | Alamat fail dalam app: `index.html`, `cef/assets/index.html`, laluan penuh dalam `cef/assets`, `sampcef://assets/...` (laman selamat, `fetch` boleh); `..` dan `file://` ditolak | semak kedua | C3 |
