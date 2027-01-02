@@ -799,6 +799,10 @@ static void watch()  // MC_WATCH
     add(" | animations");
     for (CAnimBlendAssociation *a = RpAnimBlendClumpGetFirstAssociation((RpClump *)p->m_pRwObject); a; a = RpAnimBlendGetNextAssociation(a))
         add(" %d %.2f %+.1f t%.2f", (int)a->GetAnimId(), a->GetBlendAmount(), a->GetBlendDelta(), a->GetCurrentTime());
+    for (uint16_t car = 1; car <= 2; ++car)  // pintu yang GTA kira sedang dipakai orang
+        if (const CVehicle *v = mcsamp::game::vehicle_of(car))
+            if (v->m_nGettingInFlags || v->m_nGettingOutFlags || v->m_nNumGettingIn)
+                add(" | car %u: getting in %d through %d, out through %d", (unsigned)car, (int)v->m_nNumGettingIn, (int)v->m_nGettingInFlags, (int)v->m_nGettingOutFlags);
     printf("%s\n", text.c_str());
 }
 

@@ -355,6 +355,16 @@ def download(folder, page):
     return check(page.js("S.screen") == "sMain", "every game file is downloaded and checked", str(page.js("$('isTxt').textContent+' '+$('dlHint').textContent")))
 
 
+def type_name(folder, page):
+    """Nama: papan kekunci tak boleh tutup kotak yang sedang ditaip. Tanpa nama PLAY tak membuka game."""
+    touch(page, "#nick", "the name box")
+    time.sleep(3)
+    picture(folder, "05_keyboard")
+    shell("input keyevent KEYCODE_MOVE_END " + " ".join(["67"] * 24))
+    name = type_text(lambda: page.js("$('nick').value"), "Emu_Test")
+    check(name == "Emu_Test", "typing a name works", str(name))
+
+
 def launcher_screens(folder, page):
     time.sleep(3)
     picture(folder, "03_main")
@@ -376,13 +386,7 @@ def launcher_screens(folder, page):
     check(page.js("$('modal').classList.contains('on')") and alive(), "Back on the main screen asks before closing")
     shell("input keyevent BACK")
     time.sleep(1)
-    # nama: papan kekunci tak boleh tutup kotak yang sedang ditaip
-    touch(page, "#nick", "the name box")
-    time.sleep(3)
-    picture(folder, "05_keyboard")
-    shell("input keyevent KEYCODE_MOVE_END " + " ".join(["67"] * 24))
-    name = type_text(lambda: page.js("$('nick').value"), "Emu_Test")
-    check(name == "Emu_Test", "typing a name works", str(name))
+    type_name(folder, page)
     shell("input keyevent BACK")
     time.sleep(1)
 
@@ -967,7 +971,11 @@ def main():
                     say("download when it was cut: " + str(page.js("$('dlStat').textContent+' | '+$('isTxt').textContent")))
                     page.js("S.dlActive=false;goMain()")  # skrin utama tanpa menunggu 2 GB
         if page:
-            if "--only-voice" not in options:
+            if "--only-voice" in options:
+                type_name(folder, page)
+                shell("input keyevent BACK")
+                time.sleep(2)
+            else:
                 launcher_screens(folder, page)
                 voice_tab(folder, page, allow="--data" not in options)
             if "--data" in options:

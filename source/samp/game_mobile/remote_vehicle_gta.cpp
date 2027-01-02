@@ -642,6 +642,17 @@ void remote_exit_vehicle(uint16_t id)
                                                          CTaskManager::TASK_PRIORITY_PRIMARY, false);
 }
 
+// Laju kereta ni di telefon pemandunya, kuasa dua; -1 = tak diketahui. Kereta di sini mungkin masih mengejar tempatnya (talian tersekat, app
+// ditinggalkan), sedangkan di sana ia sudah berhenti dan dia turun macam biasa
+static float told_speed_sqr(const CVehicle *v)
+{
+    const int32_t driver = v->pDriver ? remote_id_of(v->pDriver) : -1;
+    if (driver < 0 || driver >= Slots || !Drives[driver].active || Drives[driver].vehicle != vehicle_id_of(v))
+        return -1.0f;
+    const InCar &d = Drives[driver].d;
+    return d.vx * d.vx + d.vy * d.vy;
+}
+
 bool remote_jump_out(uint16_t id, bool fast)
 {
     constexpr float Jumps = 0.05f;  // CVehicle::CanPedJumpOutCar: 0.07 motosikal, 0.1 kereta; kenderaan di sini sedikit berbeza lajunya
@@ -649,8 +660,9 @@ bool remote_jump_out(uint16_t id, bool fast)
     CVehicle *v = ped && ped->m_nPedFlags.bInVehicle ? ped->m_pMyVehicle : NULL;
     if (!v || remote_has_died(id) || v->CanPedStepOutCar(false) || v->GetBaseVehicleType() == VEHICLE_TYPE_TRAIN || (fast && v->m_vecMoveSpeed.MagnitudeSqr() < Jumps))
         return false;
+    const float told = told_speed_sqr(v);
     CPedIntelligence *in = ped->GetPedIntelligence();
-    if (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_CAR_JUMP_OUT))
+    if (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_CAR_JUMP_OUT) || (fast && told >= 0.0f && told < Jumps))
         return false;
     // bSensibleLeaveCar false = tak tunggu kenderaan perlahan: CTaskComplexLeaveCar pilih TASK_SIMPLE_CAR_JUMP_OUT (berguling)
     weapon_lean_in(ped);

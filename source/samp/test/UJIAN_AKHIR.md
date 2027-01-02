@@ -88,6 +88,7 @@ Kebanyakannya perlu **dua telefon** (atau telefon + PC) di server yang sama. Yan
 | 21 | Terjun dengan payung | Gaya jatuh bebas, payung terbuka, mendarat |
 | 22 | Pandu Rhino, lori bomba atau SWAT: pusing meriam, tembak | Meriam menghala ke tempat yang sama, peluru dan air sampai ke tempat yang sama |
 | 23 | Panggil kenderaan yang rupanya dipilih secara rawak: lori 455 dan 578, motosikal 521 dan 581, kereta 439 dan 567 | Muatan, badan dan bumbungnya sama di dua-dua skrin |
+| 24 | Kau berdiri di sebelah kereta kosong, kawan tembak kereta itu dengan shotgun dari jauh | Selepas dia berhenti menembak, kereta berdiri di tempat yang sama di dua-dua skrin |
 
 ## Pusingan 6: apa yang patut dicuba dalam build 31 Dis (Android + iPhone)
 

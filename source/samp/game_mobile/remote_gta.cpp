@@ -80,6 +80,7 @@ constexpr uint32 OutsideMs = 3000;         // dia berdiri di luar, animasi kelua
 constexpr float HeightSame = 0.35f, HeightMost = 1.0f;  // m: beza tinggi kaki yang biasa (cerun, tangga); SA-MP PC: lebih 1 m terus diletak
 constexpr uint32 HeightMs = 300;           // beza tu mesti kekal selama ni
 constexpr uint32 ChasesDoor = 15000;  // ms
+constexpr float OtherDoor = 1.0f;     // m, ditambah lag
 constexpr uint8_t SpecialDuck = 1, SpecialEnterVehicle = 3, SpecialExitVehicle = 4, SpecialCellphone = 11;  // SPECIAL_ACTION_*
 constexpr uint16_t KeyFire = 4, KeySprint = 8, KeyEnterExit = 16, KeyJump = 32, KeyAim = 128;
 constexpr int32 PedBlipSize = 3, MarkerSize = 2;  // PC: 0187 = 3 (dalam strim), 0168 = 2 (luar strim)
@@ -1562,8 +1563,11 @@ void remote_process()
             // ialah tempat kereta tu sekejap tadi (lag), jadi bezanya ikut laju. Lebih daripada itu, atau ped kita jatuh = terlepas pintu
             const CTask *sub = in->GetTaskManager()->GetActiveTask() ? in->GetTaskManager()->GetActiveTask()->GetSubTask() : NULL;
             const bool fell = sub && sub->GetTaskType() == CTaskTypes::TASK_COMPLEX_FALL_AND_GET_UP;
+            // Ped kita sudah memegang satu pintu, dan dia masih berjalan: dia menuju ke pintu yang lain (GTA di telefonnya kata yang ini terhalang)
+            const bool goes_on = says_entering && !walks && mcsamp::game::remote_names_partial((uint16_t)i, mcsamp::game::his_animation(r.sync)) &&
+                                 mcsamp::game::remote_doing(r.sync, ped) == mcsamp::game::Doing::Steps;
             const bool lost = fell || (says_entering && !walks && !r.seated && now - r.sync_ms < SilentMs &&
-                                       (CVector(r.sync.x, r.sync.y, r.sync.z) - ped->GetPosition()).Magnitude2D() > TeleportDistance + synced_speed(r.sync) * 0.6f);
+                                       (CVector(r.sync.x, r.sync.y, r.sync.z) - ped->GetPosition()).Magnitude2D() > (goes_on ? OtherDoor : TeleportDistance) + synced_speed(r.sync) * 0.6f);
             if (!quits && !lost)
             {
                 mcsamp::game::RemoteSeat s;
