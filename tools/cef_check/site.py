@@ -55,7 +55,8 @@ const play = async seconds => {
   t.pause(); return [t.volume, Math.round(loud * 100), 'first', Math.round(first), 'gap', Math.round(gap * 1000 / g.context.sampleRate)];
 };
 cef.on('tone', async () => {  // yang terpantas daripada tiga: simulator kadang-kadang tersekat
-  const all = [await play(1), await play(1), await play(1)]; cef.emit('tone', ...all.sort((x, y) => x[3] - y[3])[0], 'session', navigator.audioSession ? navigator.audioSession.type : 'none');
+  const one = await play(1); if (one.length < 3) return cef.emit('tone', ...one);
+  const all = [one, await play(1), await play(1)]; cef.emit('tone', ...all.sort((x, y) => x[3] - y[3])[0], 'session', navigator.audioSession ? navigator.audioSession.type : 'none');
 });
 cef.on('music', async () => cef.emit('music', ...await play(31)));
 cef.on('alert', () => { alert('Hello'); cef.emit('alert', 'closed'); });
