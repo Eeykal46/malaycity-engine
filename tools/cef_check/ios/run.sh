@@ -16,12 +16,12 @@ TARGET=$(uname -m)-apple-ios15.0-simulator
 rm -rf "$APP" && mkdir -p "$APP/assets/cef"
 xcrun --sdk iphonesimulator swiftc -sdk "$SDK" -target $TARGET -swift-version 5 -O -whole-module-optimization -parse-as-library \
   -module-name MalayCityLauncher -import-objc-header platform/ios/launcher/mc_launcher_swift.h -emit-object -o "$OUT/ui.o" \
-  platform/ios/launcher/*.swift platform/ios/launcher/Bridge/*.swift platform/ios/platform/MCUiOverlay.swift platform/ios/web/MCWebPages.swift
+  platform/ios/launcher/*.swift platform/ios/launcher/Bridge/*.swift platform/ios/platform/*.swift platform/ios/web/MCWebPages.swift
 n=0 objects=()
-for f in tools/cef_check/ios/page_app.mm source/malaycity/*/*.cpp; do
+for f in tools/cef_check/ios/page_app.mm source/malaycity/*/*.cpp platform/shared/microphone/*.cpp; do
   n=$((n + 1)) objects+=("$OUT/part$n.o")
   xcrun --sdk iphonesimulator clang++ -std=c++17 -target $TARGET -isysroot "$SDK" -fobjc-arc -O1 -Wall -Wextra -Isource/malaycity/include -Isource/samp/include \
-    -Isource/samp/core -c "$f" -o "$OUT/part$n.o"
+    -Isource/samp/core -Iplatform/shared/include -c "$f" -o "$OUT/part$n.o"
 done
 xcrun --sdk iphonesimulator swiftc -sdk "$SDK" -target $TARGET "$OUT/ui.o" "${objects[@]}" -o "$APP/PageCheck" -lc++ -framework UIKit -framework WebKit
 cp -R source/ui/launcher "$APP/assets/launcher"

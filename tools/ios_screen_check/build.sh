@@ -1,6 +1,6 @@
 #!/bin/bash
 # Bash, tools/ios_screen_check/build.sh, macOS (Xcode). Bina ScreenCheck.app untuk simulator iPhone: screen_app.m + fail Swift
-# SEBENAR app (lapisan mcui, launcher) + halaman sebenar. Tiada enjin GTA, tiada data game. Dipanggil oleh run.sh.
+# SEBENAR app (lapisan mcui, launcher, mikrofon) + halaman sebenar. Tiada enjin GTA, tiada data game. Dipanggil oleh run.sh.
 #
 #   tools/ios_screen_check/build.sh <folder hasil> <job.json>
 set -e
@@ -14,10 +14,13 @@ TARGET=$(uname -m)-apple-ios15.0-simulator  # simulator jalan pada CPU Mac sendi
 rm -rf "$APP" && mkdir -p "$APP/assets"
 xcrun --sdk iphonesimulator swiftc -sdk "$SDK" -target $TARGET -swift-version 5 -O -whole-module-optimization -parse-as-library \
   -module-name MalayCityLauncher -import-objc-header platform/ios/launcher/mc_launcher_swift.h -emit-object -o "$OUT/ui.o" \
-  platform/ios/launcher/*.swift platform/ios/launcher/Bridge/*.swift platform/ios/platform/MCUiOverlay.swift
+  platform/ios/launcher/*.swift platform/ios/launcher/Bridge/*.swift platform/ios/platform/*.swift
+for f in platform/shared/microphone/*.cpp; do  # tab Voice launcher
+  xcrun --sdk iphonesimulator clang++ -std=c++17 -target $TARGET -isysroot "$SDK" -O1 -Iplatform/shared/include -c "$f" -o "$OUT/$(basename "$f" .cpp).o"
+done
 xcrun --sdk iphonesimulator clang -target $TARGET -isysroot "$SDK" -fobjc-arc -O1 -Wno-deprecated-declarations \
   -DGLES_SILENCE_DEPRECATION -c tools/ios_screen_check/screen_app.m -o "$OUT/screen_app.o"
-xcrun --sdk iphonesimulator swiftc -sdk "$SDK" -target $TARGET "$OUT/ui.o" "$OUT/screen_app.o" -o "$APP/ScreenCheck" \
+xcrun --sdk iphonesimulator swiftc -sdk "$SDK" -target $TARGET "$OUT"/*.o -o "$APP/ScreenCheck" -lc++ \
   -framework UIKit -framework WebKit -framework OpenGLES -framework QuartzCore
 cp -R source/ui/launcher "$APP/assets/launcher"
 cp -R source/ui/mcui "$APP/assets/mcui"

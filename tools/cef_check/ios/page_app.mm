@@ -91,6 +91,15 @@ bool page_is_muted_inside() { return true; }
 extern "C" {
 // ---- fungsi enjin yang Swift launcher + mcui panggil
 void mc_log_text(const char *line) { write_line((std::string("     ") + line).c_str()); }
+void mc_log(const char *format, ...)
+{
+    char line[700];
+    va_list a;
+    va_start(a, format);
+    vsnprintf(line, sizeof(line), format, a);
+    va_end(a);
+    mc_log_text(line);
+}
 void mc_launcher_save(const char *, const char *, const char *, int, const char *, const char *, int) {}
 void mc_launcher_save_address(const char *) {}
 int mc_samp_config_get(const char *, const char *, int missing) { return missing; }

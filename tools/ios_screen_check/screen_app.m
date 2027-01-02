@@ -321,6 +321,15 @@ void mc_log_text(const char *text)
 {
     say(@"app: %s", text);
 }
+void mc_log(const char *format, ...)
+{
+    char text[700];
+    va_list a;
+    va_start(a, format);
+    vsnprintf(text, sizeof(text), format, a);
+    va_end(a);
+    mc_log_text(text);
+}
 void mc_launcher_save(const char *data_folder, const char *name, const char *host, int port, const char *password,
                       const char *server_version, int samp)
 {

@@ -144,10 +144,17 @@
     return [box.top / window.innerHeight, box.bottom / window.innerHeight];
   }
 
-  // Halaman yang tak menyebut skrin telefon direka untuk PC: disusun pada 1280 x 720 atau lebih, kemudian dikecilkan
-  function viewport() {
+  // Sebaik <head> habis dibaca. Halaman yang tak menyebut skrin telefon direka untuk PC: disusun pada 1280 x 720 atau lebih, kemudian
+  // dikecilkan. Dua ketikan pantas pada butang bukan zum
+  function prepare() {
     if (!document.head || (!document.body && document.readyState === 'loading')) return;
     watch.disconnect();
+    document.removeEventListener('DOMContentLoaded', prepare);
+    if (navigator.maxTouchPoints > 0) {
+      var style = document.createElement('style');
+      style.textContent = 'html{touch-action:pan-x pan-y}';
+      document.head.insertBefore(style, document.head.firstChild);
+    }
     if (document.querySelector('meta[name="viewport"]')) return;
     var w = Math.max(screen.width, screen.height), h = Math.min(screen.width, screen.height), meta = document.createElement('meta');
     meta.name = 'viewport';
@@ -176,7 +183,7 @@
   window.addEventListener('error', function (e) {
     if (e.message) say('error', '', e.message + ' (' + (e.filename || '') + ':' + (e.lineno || 0) + ')');
   });
-  var watch = new MutationObserver(viewport);
+  var watch = new MutationObserver(prepare);
   watch.observe(document, {childList: true, subtree: true});
-  document.addEventListener('DOMContentLoaded', viewport);
+  document.addEventListener('DOMContentLoaded', prepare);
 })();

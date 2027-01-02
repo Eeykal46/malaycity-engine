@@ -107,7 +107,10 @@ class Player:
         elif command == "focus":
             self.focused = number if value else 0 if self.focused == number else self.focused
         elif command == "script":
-            self.pages[number].evaluate("text => { window.eval(text) }", text)
+            try:
+                self.pages[number].evaluate("text => { window.eval(text) }", text)
+            except PageError as e:
+                print(f"     a script did not reach page {number}: {str(e).splitlines()[0]}", flush=True)
 
     def said(self, number, text):
         self.client.say(f"said {number} {text.encode().hex()}")
@@ -152,7 +155,10 @@ class Player:
         return self.pages.get(self.opened[which]) if self.opened else None
 
     def text(self, page, where):
-        return page.text_content(where) if page and not page.is_closed() else ""
+        try:
+            return page.text_content(where, timeout=2000) if page and not page.is_closed() else ""
+        except PageError:
+            return ""  # sedang bertukar alamat
 
     def end(self):
         self.client.end()
