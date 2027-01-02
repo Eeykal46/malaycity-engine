@@ -97,6 +97,7 @@ void keep_sprint_button();
 void buttons_after_process();
 // S5b (special_gta.cpp): objek di tangan, kesan kencing, gari, jetpack ped ni dibersihkan sebelum ped dibuang
 void special_remote_cleanup(uint16_t id, CPed *ped);
+bool special_keeps_in_air(const CPed *ped);  // telefon atau angkat tangan yang diperintah semasa dia di udara
 // S5c: id pemain lain untuk ped ni (sasaran kunci paket 204), -1 = bukan ped pemain lain
 int32_t remote_id_of(const CPed *ped);
 // S5c (weapon_gta.cpp): selepas gerak ped setiap frame: task bidik + arah + tembakan visual; dibersihkan bila ped dibuang

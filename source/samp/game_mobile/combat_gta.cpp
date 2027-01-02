@@ -502,6 +502,11 @@ extern "C" void mc_samp_shot_line(void *shooter, void *origin, void *end, void *
         CWeapon::CheckForShootingVehicleOccupant(&h, &cp, Line.weapon, o, stop);
     CEntity *car = me && me->m_nPedFlags.bInVehicle ? (CEntity *)me->m_pMyVehicle : NULL;
     const bool no_entity = Line.forced && !Line.target;  // SA-MP: 206 tanpa entiti tak boleh kena kita
+    // Di telefon penembak peluru itu melepasi semua orang dan kenderaan. Garis dari muncung di sini lain beberapa sentimeter: kereta yang
+    // disentuhnya teranjak di skrin ini sahaja
+    if (no_entity && h && h != (CEntity *)me && h != car && (h->GetIsTypeVehicle() || h->GetIsTypePed()) &&
+        !CWorld::ProcessLineOfSight(o, stop, cp, h, true, false, false, true, true, false, false, true))
+        h = NULL;
     if (h && me && h == (CEntity *)me && (!Line.allow_me || no_entity))
     {
         h = NULL;

@@ -327,6 +327,7 @@ void rpc_position(RPCParameters *r)  // 159: u16 id, vec3
         std::copy(to, to + 3, v.moved_to);
         std::copy(now.pos, now.pos + 3, v.moved_from);
     }
+    vehicle_sync_moved(id);
     if (v.created)
         game::vehicle_position(id, x, y, z);
     if (vehicle_log_ok(id))
@@ -344,6 +345,7 @@ void rpc_zangle(RPCParameters *r)  // 160: u16 id, f32 darjah
     // dipusing balik oleh paket lamanya, kemudian berpusing sekali lagi (log telefon 24 Dis 2026: kereta terbang UIF, RPC ni 20
     // kali sesaat). Baru dipindah server (mula lumba): paket lamanya memang diabaikan, jadi sudutnya terus dipakai
     const bool driven = !Vehicles[id].moved && driver_sends(id);
+    vehicle_sync_moved(id);
     if (Vehicles[id].created && !driven)
         game::vehicle_zangle(id, angle);
     if (vehicle_log_ok(id))
@@ -1430,8 +1432,15 @@ bool vehicles_local_app_left(uint32_t now)
 {
     if (!InVehicle)
         return false;
-    if (CurrentDriver && CurrentId != NoVehicle && vehicle_streamed(CurrentId))
+    if (CurrentId == NoVehicle || !vehicle_streamed(CurrentId))
+        return true;
+    if (CurrentDriver)
         send_incar(now, CurrentId, true);
+    else
+    {
+        HasPassenger = false;  // dihantar walaupun sama / belum masanya
+        send_passenger(now, CurrentId, CurrentSeat);
+    }
     return true;
 }
 

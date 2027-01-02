@@ -172,13 +172,19 @@ bool heavy(CPed *ped)
     return wi && (wi->m_nFlags & WEAPONINFO_HEAVY);
 }
 
+// CTaskSimplePlayerOnFoot: selagi telefon di tangan (juga semasa menyimpannya) butang pecut tak dibaca
+bool holds_phone(CPed *ped)
+{
+    return ped->GetPedIntelligence()->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE) != NULL;
+}
+
 bool sprints(Legs &l, CPed *ped, const OnFoot &d, float push, float speed, const Told &his, uint32 now)
 {
     const AssocGroupId group = ped->m_motionAnimGroup;
     // tangan diangkat oleh server semasa berlari: kayunya dan butang pecutnya tak dibaca lagi, kakinya kekal
     const bool held = d.special_action == SpecialHandsUp;
     const bool pressed = held ? speed > 0.5f * (style_speed(group, ANIM_STD_RUN) + style_speed(group, ANIM_STD_RUNFAST)) : (d.keys & KeySprint) || (!his.any && speed > Sprints);
-    if (!pressed || push <= 0.0f || !has_sprint(group) || heavy(ped))
+    if (!pressed || push <= 0.0f || !has_sprint(group) || heavy(ped) || holds_phone(ped))
     {
         l.sprint_ms = 0;
         l.tired = false;

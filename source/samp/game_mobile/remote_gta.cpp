@@ -45,6 +45,7 @@
 #include "Code/Task/TaskJumpFall.h"
 #include "Code/Task/TaskManager.h"
 #include "Code/Task/TaskPlayer.h"
+#include "Code/Task/TaskSecondary.h"
 #include "Code/Task/TaskTypes.h"
 #include "Code/Vehicles/Heli.h"    // kolam kenderaan: slot = CHeli pada 32-bit, CPlane pada 64-bit (Pools.h)
 #include "Code/Vehicles/Planes.h"
@@ -791,6 +792,9 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         {
             // jatuh, mendarat, bangun semula: animasi GTA memegang seluruh badannya, kaki di bawahnya kekal (macam pemain GTA)
             mcsamp::game::remote_landing(ped, d.keys);
+            // Dipukul sambil duduk: GTA menamatkan duduk yang tak dipegang selama 5 frame, dan di sini ia bermula semula setiap kali
+            if (CTaskSimpleDuck *duck = in->GetTaskDuck(true))
+                duck->ForceStopMove();
             ped->m_fDesiredHeading = heading;
             return;
         }
@@ -1767,7 +1771,7 @@ extern "C" int mc_samp_block_event(const void *ped, int type, const void *event)
     if (!ped || !mc_samp_active())
         return 0;
     if (((const CPed *)ped)->IsPlayer())
-        return type == CEventTypes::EVENT_PLAYER_COLLISION_WITH_PED;
+        return type == CEventTypes::EVENT_PLAYER_COLLISION_WITH_PED || (type == CEventTypes::EVENT_IN_AIR && mcsamp::game::special_keeps_in_air((const CPed *)ped));
     if (mcsamp::game::remote_id_of((const CPed *)ped) < 0)
         return 0;
     const CTask *does = ((const CPed *)ped)->GetPedIntelligence()->GetTaskManager()->GetTask(CTaskManager::TASK_PRIORITY_PRIMARY);
@@ -1778,6 +1782,7 @@ extern "C" int mc_samp_block_event(const void *ped, int type, const void *event)
     case CEventTypes::EVENT_DEATH:
         return 0;
     case CEventTypes::EVENT_IN_AIR:
+        return busy || mcsamp::game::special_keeps_in_air((const CPed *)ped);
     case CEventTypes::EVENT_IN_WATER:
         return busy;
     case CEventTypes::EVENT_DAMAGE:

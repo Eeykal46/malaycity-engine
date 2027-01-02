@@ -25,6 +25,7 @@ uint16_t vehicle_sync_local_trailer(uint16_t cab);
 void vehicle_sync_send_trailer(uint16_t cab, uint16_t trailer);
 // Sync 200 pemain lain (vehicles.cpp): treler dalam paket (0 = tiada) = sambung / lepas treler kenderaan dia.
 void vehicle_sync_remote_trailer(uint16_t player, uint16_t cab, uint16_t trailer);
+void vehicle_sync_moved(uint16_t id);      // server memindahkannya: tempat lamanya dilupakan
 void vehicle_sync_destroyed(uint16_t id);  // kenderaan GTA dibuang (StreamOut / bangkai / putus)
 void vehicle_sync_disconnected();
 }  // namespace mcsamp

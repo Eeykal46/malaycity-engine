@@ -31,6 +31,10 @@ on:
         description: "Download the game data (2 GB from the hosting) and play"
         type: boolean
         default: false
+      voice:
+        description: "With the game data: only the TALK button (short run)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -88,12 +92,14 @@ jobs:
           API: ${{ inputs.api }}
           DATA: ${{ inputs.data }}
           CUTOUT: ${{ inputs.cutout }}
+          VOICE: ${{ inputs.voice }}
         run: |
           python3 -m venv "$RUNNER_TEMP/py" && "$RUNNER_TEMP/py/bin/pip" install --quiet websocket-client pillow
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           options=()
           if [ "$DATA" = true ]; then options+=(--data --server "$RUNNER_TEMP/server/server.log"); fi
           if [ "$CUTOUT" = true ]; then options+=(--cutout); fi
+          if [ "$VOICE" = true ]; then options+=(--only-voice); fi
           if [ "$API" -lt 31 ]; then options+=(--old-webview); fi
           "$RUNNER_TEMP/py/bin/python" tools/android_screen_check/drive.py app.apk "$ABI" "$RUNNER_TEMP/pictures" "${options[@]}"
 

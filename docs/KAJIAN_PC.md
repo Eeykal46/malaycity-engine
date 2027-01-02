@@ -18,7 +18,7 @@ jalan. "sambung" = terus fasa PC seterusnya. Setiap fasa dibuktikan di Windows s
 | P4 | **SA-MP cara PC**: T, TAB, F1-F10, tetikus dalam dialog / TextDraw / edit objek, kekunci ditahan, voice B, ALT+TAB | kod siap 31 Dis, F1, F5 dan tab Voice launcher pun |
 | P5 | **Rupa PC + tetapan (baru)**: HUD, resolusi, tetingkap, FPS, kelicinan tepi, tukar kekunci. Radar **kekal atas kiri** (dia pilih A, 31 Dis 09:50) | kod siap 31 Dis |
 | P6 | **Semua PC** (dulu P5): 32 + 64-bit, PC lemah, pemasang, kemas kini sendiri, laporan crash | kod siap 1 Jan 2027 (pemasang: rupa 1 SATU KAD) |
-| P7 | **Ujian akhir (baru)**: semua S0-S20 dijalankan di Windows + main lama + dua client; kemudian satu panduan untuk dia, dia uji sekali | |
+| P7 | **Ujian akhir (baru)**: semua S0-S20 dijalankan di Windows + main lama + dua client; kemudian satu panduan untuk dia, dia uji sekali | **siap 2 Jan 2027** di Windows CI (bahagian 5). Dia belum uji |
 
 Bukan sebahagian: CEF (C1-C6), baju (M3), voice MALAYCITY (M4c, M4d). Sama macam telefon: SA-MP asli dulu. Lepas P3, C6 (CEF di PC) jadi ringan sebab enjin halaman yang sama.
 
@@ -184,4 +184,7 @@ Aku (CI, Windows 11 + `windows-2022`): S0-S20 dengan skrip PAWN yang sama macam 
 
 Dia (PC sebenar, sekali): bunyi, FPS dengan GPU sebenar, Windows 10 kalau ada, rasa tetikus, voice dengan mikrofon, server awam. Panduan satu fail, langkah demi langkah.
 
-Idea, belum ditanya: buka dua client di satu PC (senang dia uji sync seorang diri).
+**Hasil (1 + 2 Jan 2027):** semua bahagian "Aku" dijalankan dan lulus: `source/samp/test/PC_PANDUAN.md` "Yang dah dibuktikan tanpa dia" (run, bilangan, apa yang gagal dan dibaiki). Bug yang dijumpa dan
+dibaiki untuk semua platform: `docs/SAMP_TERTINGGAL.md` J78 - J88. Ujiannya: `tools/pc/final.py` + `phases.py`; satu bahagian sahaja: `gh workflow run pc_screens.yml -f run=<run PC> -f parts=phases -f phases="s8e s9b" -f skip=...`.
+
+Dua client di satu PC: boleh (bahagian `two` membukanya dengan `--name` lain), tetapi launcher tiada suis untuknya; belum ditanya sama ada dia nak.

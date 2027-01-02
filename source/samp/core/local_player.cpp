@@ -942,8 +942,11 @@ void local_player_app_left()
     if (state() != State::Connected || !Active || spectating() || !game::ped_exists() || game::ped_dead())
         return;
     const uint32_t now = now_ms();
-    if (!vehicles_local_app_left(now))
-        send_onfoot(now, true);
+    // Paket sync tak dijamin sampai, dan selepas ni tiada lagi: kalau yang akhir hilang, dia terus berlari di skrin orang lain
+    constexpr int Copies = 3;
+    for (int i = 0; i < Copies; ++i)
+        if (!vehicles_local_app_left(now))
+            send_onfoot(now, true);
     mc_samp_log("app left: last sync sent, standing still");
 }
 

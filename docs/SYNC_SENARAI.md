@@ -4,11 +4,11 @@ Dibuat 1 Jan 2027 atas pesanan dia (17:44, 17:57, 18:01, 20:31): "apa saja buat 
 tak nampak", "pemain A buka pintu kereta pastu tak jadi buka pintu ... check yang lain sama".
 
 **Cara diuji.** `tools/gta_harness/two_phones`: dua client penuh atas kod GTA sebenar, disambung dengan server palsu. Ali membuat sesuatu, dan setiap frame skrin Bob
-dibanding dengan skrin Ali sendiri: tempat, arah, animasi, kaki, kepala, tangan, senjata, tembakan, tayar, pedal, pintu, bahagian kereta, api, asap. 172 babak atas
+dibanding dengan skrin Ali sendiri: tempat, arah, animasi, kaki, kepala, tangan, senjata, tembakan, tayar, pedal, pintu, bahagian kereta, api, asap. 175 babak atas
 9 talian: wifi 62 / 30 / 125 FPS, 40 pemain, 4G, 4G teruk, dan pemain SA-MP PC asal. Kod yang sama dibina untuk iPhone, Android 32-bit, Android 64-bit dan PC.
 
 Tanda: **S** = sama di skrin orang lain (babak `two_phones`); **U** = ada ujian lain yang disebut; **T** = ditulis, belum boleh dibuktikan dalam ujian ni; **P** = macam SA-MP PC asal:
-setiap telefon mengiranya sendiri. Apa yang dulu salah: `docs/SAMP_TERTINGGAL.md` J1-J166.
+setiap telefon mengiranya sendiri. Apa yang dulu salah: `docs/SAMP_TERTINGGAL.md` J1-J172.
 
 ## Atas kaki
 
@@ -59,8 +59,9 @@ setiap telefon mengiranya sendiri. Apa yang dulu salah: `docs/SAMP_TERTINGGAL.md
 | Perbuatan | Keadaan |
 |---|---|
 | Berjalan ke pintu, buka, duduk, tutup; sebagai pemandu dan penumpang; kereta, lori, helikopter, kapal terbang, motosikal, basikal | S |
-| **Batal**: sebelum sampai, semasa membuka, selepas terbuka, semasa masuk, semasa menutup, sebagai penumpang; dibekukan, dipindahkan, atau dihentikan server di tengah jalan | S |
+| **Batal**: sebelum sampai, semasa membuka, selepas terbuka, semasa masuk, semasa menutup, sebagai penumpang; dibekukan, dipindahkan, dipukul atau dihentikan server di tengah jalan; bertukar fikiran antara tempat pemandu dan penumpang | S |
 | Dikeluarkan server (`RemovePlayerFromVehicle`), turun dan terus naik semula, naik dari pintu yang dihalang orang | S |
+| Dua orang naik ke kerusi yang sama serentak | S: seorang mengalah (bawah) |
 | Tarik pemandu keluar, kemudian pergi begitu sahaja; rebut pintu yang sama; kereta dipandu pergi semasa pintunya dipegang | S |
 | Kereta terkunci, juga yang terkunci untuk sesetengah orang sahaja | S |
 | Naik dari sebelah lain bila pintu pemandu terhalang; naik di sebelah Bob kemudian memandu | S |
@@ -77,7 +78,7 @@ setiap telefon mengiranya sendiri. Apa yang dulu salah: `docs/SAMP_TERTINGGAL.md
 | Keretapi, helikopter, kapal terbang (gear, muncung Hydra, asap), bot dan buihnya, kereta mainan RC | S, U `vehicle_check` |
 | Helikopter terhempas; melompat atau turun dari helikopter yang terapung | S; bangkainya boleh bergolek sampai 3 m lain selepas meletup (tiada siapa menghantar bangkai, PC pun begitu) |
 | Meriam Rhino, air lori bomba dan SWAT, roket dan peluru Hunter, roket Hydra | S; Seasparrow, Rustler: U `shot_check` |
-| Kereta kosong ditolak, kereta yang ditinggalkan, kereta yang ada penumpang tanpa pemandu | S |
+| Kereta kosong ditolak atau ditembak, kereta yang ditinggalkan, kereta yang ada penumpang tanpa pemandu | S; kalau ia bergerak di satu skrin sahaja, ia kembali ke tempatnya selepas setengah saat |
 | Kotor dan calar | GTA tiada calar; kotoran dimatikan di semua platform (macam SA-MP PC), jadi kereta sentiasa sama bersih |
 
 ## Tak disync oleh SA-MP (asal pun begitu)
@@ -91,3 +92,18 @@ setiap telefon mengiranya sendiri. Apa yang dulu salah: `docs/SAMP_TERTINGGAL.md
 | Radio | P |
 | Gas dan brek separuh (gamepad) | paket SA-MP hanya ada ditekan atau tidak; lajunya tetap betul |
 | Dua orang menekan butang naik pada pintu yang sama dalam saat yang sama | setiap telefon menunjukkan orangnya sendiri masuk dahulu. Setengah saat selepas duduk: yang nombornya lebih kecil kekal, yang lain beralih ke kerusi kosong atau turun |
+
+## Isyarat antara client kita
+
+Paket SA-MP tiada tempat untuk sebahagian perkara di atas. Client kita menaruhnya dalam medan yang client SA-MP PC tak baca, atau nilai yang PC tak pernah hantar.
+Medan kosong = pemain PC, cara lama dipakai. Yang skrip server boleh nampak: bit 15 (32768) dalam `GetPlayerKeys` semasa pemain turun atas perintah server, dan
+nyawa kenderaan 1 selama 1 sampai 3 saat sebelum ia meletup.
+
+| Paket | Medan | Isi |
+|---|---|---|
+| 207 (jalan kaki) | bait "delta" animasi | di air 112 + arah badan; di darat 128 + 1 pintu dibiarkan terbuka + 2 badan terbakar + 4 kaca mata malam; jetpack 192 + keadaan enjin |
+| 207 | nombor animasi | animasi badan penuh yang sedang dimainkan (naik kereta, jatuh, bangun, berpusing) |
+| 200, 211 (dalam kenderaan) | bit 15 kekunci | dia turun atas perintah server |
+| 200 | nombor condong / laju keretapi | 200000 + arah meriam (Rhino, bomba, SWAT); 150000 + keadaan (hidraulik, lampu cari, asap, bahagian bergerak) |
+| 200, 209 | nyawa kenderaan | 1 = dihabiskan oleh letupan, sumbunya sedang berjalan; 0 = sudah meletup |
+| 207 semasa mati | tempat dan laju | badannya terpelanting ke tempat yang sama |

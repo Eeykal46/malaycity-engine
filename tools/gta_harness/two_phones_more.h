@@ -16,6 +16,52 @@ static void more_stories(std::vector<Story> &all)
             line::server(14, line::Bytes() << amount);
     };
 
+    // Perintah server yang sampai semasa dia di udara: GTA membuatnya menyimpan telefon itu, dan mengeluarkannya semula
+    all.push_back({"takes out his phone in the air", 34.0f, [=] {
+                       if (at(0))
+                           meet(CVector(1104.0f, 1013.0f, ground), CVector(1114.0f, 1013.0f, ground));
+                       if (line::Me != Ali)
+                           return;
+                       if (between_ms(1000, 4400) || between_ms(18000, 21400))
+                           walk(line::Now < 9000 ? 0.0f : 1.57f);
+                       Hand.jump = at(3000) || at(20000);
+                       if (at(4450) || at(21300))
+                           line::server(88, line::Bytes() << (uint8_t)11);
+                       if (at(11000) || at(28000))
+                           line::server(88, line::Bytes() << (uint8_t)13);
+                   }});
+    // Senapang patah: peletnya lain di setiap telefon, dan setiap satu menolak kereta kosong itu. Bob yang paling dekat dengannya
+    all.push_back({"shoots the parked car beside Bob", 22.0f, [=] {
+                       if (at(0))
+                       {
+                           meet(CVector(1104.0f, 1013.0f, ground), CVector(1104.0f, 1025.0f, ground));
+                           line::stream_vehicle(car, MODEL_INFERNUS, 1104.5f, 1028.0f, FloorTop + 1.0f, 90.0f);
+                       }
+                       health(Ali, 1000.0f), health(Bob, 1000.0f);
+                       if (line::Me != Ali)
+                           return;
+                       if (at(500))
+                           line::server(22, line::Bytes() << (uint32_t)25 << (uint32_t)100);
+                       Hand.aim = between_ms(2500, 14000);
+                       if (line::Now < 14000.0)
+                           aim_at(CVector(1106.3f, 1027.0f, ground - 0.3f));
+                       Hand.fire = between_ms(4000, 13000);
+                   }, {}, 400.0f});
+    all.push_back({"is punched while he crouches", 16.0f, [=] {
+                       if (at(0))
+                           meet(CVector(1104.0f, 1013.0f, ground), CVector(1104.0f, 1016.0f, ground));
+                       health(Ali, 1000.0f);
+                       if (line::Me == Ali)
+                       {
+                           Hand.crouch = at(5000) || at(12000);
+                           return;
+                       }
+                       const CVector goal(1104.0f, 1013.0f, ground);
+                       if (between_ms(1500, 6000) && (goal - FindPlayerPed(-1)->GetPosition()).Magnitude2D() > 1.0f)
+                           walk_to(goal, 0.45f);
+                       for (const double t : {7000.0, 7800.0, 8600.0, 9400.0})
+                           Hand.fire = Hand.fire || between_ms(t, t + 100);
+                   }});
     all.push_back({"falls off his motorbike with Bob on the back", 24.0f, [=] {
                        if (at(0))
                        {

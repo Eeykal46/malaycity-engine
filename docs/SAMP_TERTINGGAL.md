@@ -358,6 +358,12 @@ tangan, tayar, pedal, pintu dan bahagian kereta dibanding setiap frame. Senarai 
 | J164 | Server menyuruhnya menelefon semula sebaik sahaja telefon disimpan | menyimpan telefon di skrin orang lain semasa dia bercakap | sama |
 | J165 | Mati di atas bumbung kereta orang, dan kereta itu terus berjalan | mayatnya tergantung di udara | jatuh ke tanah |
 | J166 | Dalam perjalanan ke kerusi penumpang dia menekan butang memandu | server tak diberitahu; orang lain nampak dia membuka pintu belakang, kemudian tiba-tiba di tempat pemandu | RPC 26 yang baru, macam SA-MP PC |
+| J167 | Keluar app semasa berlari atau memandu, dan paket terakhir hilang (4G) | dia terus bergerak sampai 2 saat di skrin orang lain; penumpang tak menghantar apa-apa | paket terakhir dihantar tiga kali, penumpang pun |
+| J168 | Telefon dalam game di tangan sambil menolak kayu dan menekan pecut | kakinya memecut di skrin orang lain; dia sendiri hanya berlari | berlari |
+| J169 | Server menyuruhnya bertelefon atau angkat tangan semasa dia melompat | telefon dikeluarkan, disimpan, kemudian dikeluarkan semula, lain di setiap skrin | dikeluarkan sekali, sama |
+| J170 | Duduk, dan dipukul di skrin orang lain sahaja | badannya berkedip antara duduk dan berdiri setiap 0.1 saat | tetap duduk |
+| J171 | Peluru yang tak mengenai sesiapa di telefon penembak, tetapi lalu dekat kereta | kereta itu ditolak di skrin orang lain sahaja | melepasi kereta itu |
+| J172 | **Kereta kosong yang ditolak di satu skrin sahaja** (pelet senapang patah, badan, kereta lain; kereta yang pemandunya melompat keluar semasa talian tersekat) | berdiri 0.4 sampai 1.8 m dan 20 darjah lain, sampai seseorang memandunya | dibawa balik ke tempat yang semua telefon tahu selepas setengah saat |
 
 Dua orang yang menjadi pemandu kereta yang sama pada saat yang sama (permainan rawak 985): server tak memberitahu siapa yang menang; sejak 2 Jan 2027 yang nombornya lebih kecil kekal.
 

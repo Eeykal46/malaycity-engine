@@ -89,6 +89,7 @@ struct SpecialPed
     uint8_t stuff = 0;
     FxSystem_c *piss = NULL;
     bool cuffed = false, carry = false;
+    uint32 air_ms = 0;  // bila dia diperintah bertelefon atau angkat tangan semasa di udara, 0 = tidak
 };
 SpecialPed Local;
 SpecialPed Remote[Slots];
@@ -207,6 +208,21 @@ void cancel_waiting(CPed *ped, int task)
             g.Remove(e);
     }
     g.Reorganise();  // Remove tinggalkan lubang; GetHighestPriorityEvent tak menyemaknya
+}
+
+// Diperintah server semasa dia melompat: event "di udara" GTA (setiap frame, sampai dia mendarat) membuatnya menyimpan telefon yang baru
+// dikeluarkan, dan mengeluarkannya semula dua saat kemudian. Bila ia berlaku bergantung pada frame, jadi setiap skrin berbeza
+void ordered_in_air(CPed *ped, SpecialPed &s)
+{
+    s.air_ms = ped->GetIsStanding() ? 0 : now_ms();
+    if (!s.air_ms)
+        return;
+    CEventGroup &g = ped->GetPedIntelligence()->*member_of(EventsOf());
+    for (int i = 0; i < g.GetNumEventsInQueue(); ++i)
+        if (CEvent *e = g.GetEvent(i))
+            if (e->GetEventType() == CEventTypes::EVENT_IN_AIR)
+                g.Remove(e);
+    g.Reorganise();
 }
 
 CTask *jetpack_task(CPed *ped)
@@ -697,6 +713,13 @@ bool special_has(int32_t who, uint8_t action)
     }
 }
 
+bool special_keeps_in_air(const CPed *ped)
+{
+    constexpr uint32 Jump = 1000;  // masih di udara selepas ini = dia jatuh dari tempat tinggi
+    const SpecialPed *s = state_of(ped->IsPlayer() ? LocalPed : remote_id_of(ped));
+    return s && s->air_ms && now_ms() - s->air_ms < Jump;
+}
+
 bool special_waits(uint16_t id)
 {
     const OnFoot *d = remote_sync(id);
@@ -734,6 +757,7 @@ bool special_start(int32_t who, uint8_t action)
             return false;
         if (who != LocalPed)
             weapon_remote_hands_free(ped);
+        ordered_in_air(ped, *s);
         give_task(who, ped, new CTaskSimpleHandsUp(999999));  // 05C4 masa -2 (R5)
         return true;
     case special::Cellphone:
@@ -741,6 +765,7 @@ bool special_start(int32_t who, uint8_t action)
             return false;
         if (who != LocalPed)
             weapon_remote_hands_free(ped);
+        ordered_in_air(ped, *s);
         give_task(who, ped, new CTaskComplexUseMobilePhone(-1));
         return true;
     case special::Pissing:

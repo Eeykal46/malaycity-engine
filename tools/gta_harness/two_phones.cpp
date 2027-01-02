@@ -1496,6 +1496,7 @@ static float looks_allowed()
         {"walks, hovers and shoots with the jetpack", 1200.0f},
         {"fights Bob", 1300.0f},                            // yang dipukul: dahulu di telefon penyerang, kemudian di telefonnya
         {"boxes", 1300.0f},
+        {"is punched while he crouches", 1300.0f},
         {"fights with", 1300.0f},
         {"grabs and kicks", 1300.0f},
         {"gets in with his foot on the pedal", 1000.0f},

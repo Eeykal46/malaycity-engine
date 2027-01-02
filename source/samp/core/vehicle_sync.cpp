@@ -18,6 +18,7 @@
 
 #include "PacketEnumerations.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <initializer_list>
@@ -33,6 +34,8 @@ constexpr int UnoccupiedPerFrame = 3;          // R5: maks 3 kenderaan sebingkai
 constexpr float UnoccupiedRange = 90.0f;       // R5: kenderaan dalam 90 m pemain sendiri sahaja
 constexpr float RestSpeed = 5.0f;              // km/h: 209 terakhir selaju ni = kenderaan tu berhenti di situ
 constexpr uint32_t RestAfter = 200, RestUntil = 1500;  // ms selepas 209 terakhir
+constexpr float RestNear = 3.0f, RestSlow = 10.0f;     // m, km/h: dari sini ia ditarik ke tempat tu
+constexpr uint32_t LeavesUntil = 3000;                 // ms: animasi turun pemandunya di skrin kita
 
 uint32_t LastCheck[MaxVehicles];   // semakan 209 terakhir kita untuk kenderaan ni
 uint32_t LastRemote[MaxVehicles];  // sync 209 pemain lain terakhir (R5 MarkRemoteUndriven: jangan berebut)
@@ -45,8 +48,34 @@ struct Rest
 {
     float x, y, z, heading;
     uint32_t ms;
+    bool near = false;  // sudah perlahan dan dekat; sebelum itu ia masih mengejar tempat tu (lag, atau app ditinggalkan sekejap)
 };
 std::unordered_map<uint16_t, Rest> Resting;
+
+// Tempat sebuah kenderaan kosong yang semua telefon tahu: yang terakhir disebut dalam 209, atau tempat ia berdiri kalau tiada berita. Peluru yang
+// terlepas, badan dan kereta boleh menolaknya di satu skrin sahaja, dan telefon yang menyebut tempatnya ialah yang paling dekat dengannya
+struct Place
+{
+    bool known = false;
+    float x = 0.0f, y = 0.0f, heading = 0.0f;
+    uint32_t still_ms = 0;  // berdiri diam sejak bila, 0 = bergerak
+    uint8_t returned = 0;   // berapa kali sudah dibawa balik sejak 209 terakhir
+};
+Place Places[MaxVehicles];
+
+float heading_of(const game::Unoccupied &d)
+{
+    return std::atan2(-d.fx, d.fy);
+}
+
+void place_told(uint16_t id, const game::Unoccupied &d)
+{
+    Places[id] = Place();
+    Places[id].known = true;
+    Places[id].x = d.x;
+    Places[id].y = d.y;
+    Places[id].heading = heading_of(d);
+}
 
 // Log 209 ikut kenderaan: setiap kali sync kenderaan tu bermula semula (senyap lebih 1 s) 3 baris pertama dilog,
 // lepas tu setiap 100. Had seluruh (20 pertama) dulu sorok kenderaan kedua bila kenderaan pertama banyak sync.
@@ -198,6 +227,7 @@ void send_unoccupied(uint16_t id, uint8_t seat, game::Unoccupied d)
     bs.Write(d.tz);
     bs.Write(d.health);
     send_packet(bs, UNRELIABLE_SEQUENCED, 1);  // saluran sync SA-MP PC
+    place_told(id, d);
     if (burst_log(SentLog[id], now_ms()))
         mc_samp_log("unoccupied sync sent (packet 209): vehicle %u seat %u at (%.2f, %.2f, %.2f), speed %.1f km/h",
                     (unsigned)id, (unsigned)seat, d.x, d.y, d.z, speed_kmh(d.vx, d.vy, d.vz));
@@ -221,14 +251,15 @@ void packet_unoccupied(Packet *p)
     if (!position_ok(d.x, d.y, d.z) || !speed_value(d.vx, d.vy, d.vz) || !turn_value(d.tx, d.ty, d.tz) || !orthonormal(d))
         return;  // client lama MC_PosOk / MC_VelOk / MC_VecOk
     game::UnoccupiedState s;
-    if (!game::vehicle_unoccupied(id, s) || s.driver || s.tow_driven)
-        return;  // R5: ada pemandu di sini / ditarik kenderaan berpemandu = sync dia yang betul
-    if (vehicle_sync_outdated(id, d.x, d.y, d.z))
-        return;
-    game::vehicle_unoccupied_apply(id, d);
+    if (!game::vehicle_unoccupied(id, s) || s.tow_driven || vehicle_sync_outdated(id, d.x, d.y, d.z))
+        return;  // R5: ditarik kenderaan berpemandu = sync dia yang betul
+    place_told(id, d);
     LastRemote[id] = now_ms();
+    if (s.driver)
+        return;  // R5. Pemandunya sudah turun di telefonnya, di sini belum habis: tempat kereta tu dipakai selepas itu
+    game::vehicle_unoccupied_apply(id, d);
     if (speed_kmh(d.vx, d.vy, d.vz) < RestSpeed)
-        Resting[id] = {d.x, d.y, d.z, std::atan2(-d.fx, d.fy), LastRemote[id]};
+        Resting[id] = {d.x, d.y, d.z, heading_of(d), LastRemote[id]};
     else
         Resting.erase(id);
     if (burst_log(ReceivedLog[id], LastRemote[id]))
@@ -386,19 +417,72 @@ bool passenger_holds(uint16_t id)
 bool stands_there(const Rest &r, const game::Unoccupied &d)
 {
     constexpr float Near = 0.05f, Turned = 0.03f;
-    return std::hypot(r.x - d.x, r.y - d.y) < Near && std::fabs(std::remainder(r.heading - std::atan2(-d.fx, d.fy), 6.2831853f)) < Turned;
+    return std::hypot(r.x - d.x, r.y - d.y) < Near && std::fabs(std::remainder(r.heading - heading_of(d), 6.2831853f)) < Turned;
+}
+
+// Telefon inikah yang menyebut tempat kenderaan kosong ni? seat = kerusi kita di dalamnya, 0 = kita orang yang paling dekat
+bool ours_to_tell(uint16_t id, const game::UnoccupiedState &s, uint8_t &seat)
+{
+    const uint8_t local = vehicles_local_passenger_seat(id), remote = vehicles_remote_passenger_seat(id);
+    seat = local && (!remote || local < remote) ? local : 0;
+    return seat || (!remote && nearest(s));
+}
+
+// Kenderaan kosong yang berdiri di tempat lain daripada yang semua orang tahu: kita yang paling dekat = tempat barunya disebut, kalau tidak ia
+// dibawa balik
+void check_place(uint16_t id, const game::UnoccupiedState &s, uint32_t now)
+{
+    constexpr float Still = 3.0f, Moved = 0.1f, Turned = 0.06f, Most = 3.0f;  // km/h, m, rad, m
+    constexpr uint32_t StillFor = 500, Forgets = 5000;
+    constexpr uint8_t Tries = 2;  // ditolak keluar lagi setiap kali (orang terbaring di bawahnya): dibiarkan
+    Place &p = Places[id];
+    if (speed_kmh(s.d.vx, s.d.vy, s.d.vz) > Still)
+    {
+        p.still_ms = 0;
+        return;
+    }
+    if (!p.still_ms)
+        p.still_ms = now ? now : 1;
+    if (now - p.still_ms < StillFor)
+        return;
+    const float away = std::hypot(p.x - s.d.x, p.y - s.d.y), turned = std::fabs(std::remainder(p.heading - heading_of(s.d), 6.2831853f));
+    if (p.known && away < Moved && turned < Turned)
+    {
+        if (now - p.still_ms > Forgets)
+            p.returned = 0;
+        return;
+    }
+    const Place told = p;
+    place_told(id, s.d);
+    uint8_t seat = 0;
+    if (!told.known || away > Most)
+        return;
+    if (ours_to_tell(id, s, seat))
+        send_unoccupied(id, seat, s.d);
+    else if (told.returned < Tries)
+    {
+        Resting[id] = {told.x, told.y, s.d.z, told.heading, now - RestAfter, true};
+        Places[id] = told;
+        Places[id].still_ms = 0;
+        ++Places[id].returned;
+    }
 }
 
 void vehicle_sync_process(uint32_t now)
 {
     for (auto it = Resting.begin(); it != Resting.end();)
     {
-        const uint32_t age = now - it->second.ms;
         game::UnoccupiedState s;
-        const Rest &r = it->second;
+        Rest &r = it->second;
         const bool there = vehicle_created(it->first) && game::vehicle_unoccupied(it->first, s) && !s.driver && !s.towed;
         const bool held = there && passenger_holds(it->first);
-        const bool settled = there && age > RestAfter && !(held && stands_there(r, s.d)) &&
+        if (there && !r.near && speed_kmh(s.d.vx, s.d.vy, s.d.vz) < RestSlow && std::hypot(r.x - s.d.x, r.y - s.d.y) < RestNear)
+        {
+            r.near = true;
+            r.ms = std::max(r.ms, now - RestAfter);
+        }
+        const uint32_t age = now - r.ms;
+        const bool settled = there && r.near && age > RestAfter && !(held && stands_there(r, s.d)) &&
                              game::vehicle_settle(it->first, r.x, r.y, r.z, r.heading);
         if (!there || (!held && (age > RestUntil || settled)))
             it = Resting.erase(it);
@@ -415,20 +499,19 @@ void vehicle_sync_process(uint32_t now)
         LastCheck[id] = now;
         game::UnoccupiedState s;
         if (!game::vehicle_unoccupied(id, s) || s.driver || s.towed || s.distance < 0.0f || s.distance >= UnoccupiedRange)
-            continue;
-        if (now - LastRemote[id] > RestUntil && speed_kmh(s.d.vx, s.d.vy, s.d.vz) < RestSpeed && passenger_holds(id))
         {
-            Resting[id] = {s.d.x, s.d.y, s.d.z, std::atan2(-s.d.fx, s.d.fy), now - RestAfter};
+            if (!s.driver || now - LastRemote[id] > LeavesUntil)
+                Places[id] = Place();
             continue;
         }
-        if (!s.moving)
+        if (now - LastRemote[id] > RestUntil && speed_kmh(s.d.vx, s.d.vy, s.d.vz) < RestSpeed && passenger_holds(id))
+        {
+            Resting[id] = {s.d.x, s.d.y, s.d.z, heading_of(s.d), now - RestAfter, true};
             continue;
-        const uint8_t local_seat = vehicles_local_passenger_seat(id);
-        const uint8_t remote_seat = vehicles_remote_passenger_seat(id);
+        }
+        check_place(id, s, now);
         uint8_t seat = 0;
-        if (local_seat && (!remote_seat || local_seat < remote_seat))
-            seat = local_seat;
-        else if (remote_seat || !nearest(s))
+        if (!s.moving || Resting.count(id) || !ours_to_tell(id, s, seat))
             continue;  // penumpang pemain lain atau pemain lain lebih dekat yang sync
         send_unoccupied(id, seat, s.d);
         ++sent;
@@ -500,9 +583,17 @@ void vehicle_sync_destroyed(uint16_t id)
         return;
     LastCheck[id] = 0;
     LastRemote[id] = 0;
-    Resting.erase(id);
+    vehicle_sync_moved(id);
     SentLog[id] = BurstLog();
     ReceivedLog[id] = BurstLog();
+}
+
+void vehicle_sync_moved(uint16_t id)
+{
+    if (!valid_id(id))
+        return;
+    Resting.erase(id);
+    Places[id] = Place();
 }
 
 void vehicle_sync_disconnected()
@@ -511,6 +602,7 @@ void vehicle_sync_disconnected()
     for (int i = 0; i < MaxVehicles; ++i)
     {
         LastCheck[i] = LastRemote[i] = 0;
+        Places[i] = Place();
         SentLog[i] = ReceivedLog[i] = BurstLog();
     }
     for (int i = 0; i < MaxPlayers; ++i)

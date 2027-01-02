@@ -57,7 +57,16 @@ Game tersekat? Tunggu 20 saat sebelum tutup: log akan tulis tempat ia tersekat (
 Lepas dia kata OK: `siap` jadi `diuji` dalam lajur PC `docs/SENARAI_SAMP.md`, tick F6 dalam `docs/PELAN_FASA.md`.
 
 ## Yang dah dibuktikan tanpa dia
-(diisi selepas run penuh)
+Di Windows 11 sebenar (mesin GitHub, game penuh, kekunci dan tetikus sebenar, server open.mp di mesin yang sama):
+- **Semua 46 ujian SA-MP S3 - S20** dengan skrip PAWN yang sama macam telefon, dan S1 + S2: server dimulakan semula, sambung semula sendiri selepas talian putus, kelas yang ditolak server.
+- **Dua game serentak**: nampak satu sama lain, chat, satu memandu dan satu penumpang, angkat tangan, tumbuk, tembak, mati.
+- **Voice** dengan dua game: kiri, kanan, jauh, dekat, 12 langkah.
+- **Main lama**: 24 tempat di seluruh San Andreas, dua pusingan. Memori berhenti naik selepas pusingan pertama (1.27 GB ke 1.28 GB), tiada crash.
+- Kekunci F1 - F10, chat, menu server, TextDraw dan edit objek dengan tetikus, ALT + TAB, tutup tetingkap; warna dan tekstur objek; skala Windows; pemasang.
+- Run: 1 Jan 53108924206 (381 lulus, 25 gagal), 53120914496 (210 lulus, 10 gagal), 2 Jan 53231788830 dengan app yang dia terima (127 lulus, 1 gagal). Setiap yang gagal dibaiki dan lulus dalam run selepasnya;
+  yang akhir = tumbukan bot ujian tak sampai pada 25 FPS (ujiannya dibetulkan).
+
+Mesin itu tiada kad grafik: game hanya 10 sampai 35 FPS di sana. FPS sebenar, kad bunyi, Windows 10 dan tangan orang = ujian di atas.
 
 ---
 

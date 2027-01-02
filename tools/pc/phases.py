@@ -875,7 +875,7 @@ PC = {
                            "OnPlayerTakeDamage: MC_Walker": rf"2+ \[TEST S9B\] OnPlayerTakeDamage: MC_Walker from Test_D {ANY} weapon 24 body part",
                            "OnPlayerTakeDamage: Test_D": rf"1+ \[TEST S9B\] OnPlayerTakeDamage: Test_D from MC_Walker {ANY} weapon 0 body part"},
               setup=other_stands, after=other_walks,
-              play={1: [(0.4, s9b_ready)], 2: [(0.3, Player.shoot)], 3: [(0.2, s9b_wall)], 4: [(0.5, s9b_friend), (3.6, lambda p: p.walker.do("swing"))],
+              play={1: [(0.4, s9b_ready)], 2: [(0.3, Player.shoot)], 3: [(0.2, s9b_wall)], 4: [(0.5, s9b_friend), (3.2, s9b_punch)],
                     5: [(0.5, s9b_punch), (2.2, s9b_punch)]}),
     "s9c": Pc(swap={"weapon font SAMP": "line:kill feed: weapon font|gtaweap3.ttf|sent to mcui", "mcui: weapon font loaded": "line:mcui: weapon font loaded ["}),
     "s9d": Pc(swap={"TakeDamage from MC_Walker": "line:TakeDamage from MC_Walker (id|weapon 5, body part|(RPC 115 sent)",

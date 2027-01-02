@@ -201,7 +201,7 @@ void app_left()
     clear();
     mc_samp_app_left();
     const std::string *d = last(207);
-    check("running: one last packet, standing still", sent(207) == 1 && d && field<uint32_t>(*d, 0) == 0 && field<uint16_t>(*d, 4) == 0 &&
+    check("running: a last packet in three copies, standing still", sent(207) == 3 && d && field<uint32_t>(*d, 0) == 0 && field<uint16_t>(*d, 4) == 0 &&
                                                            field<float>(*d, 38) == 0.0f && field<float>(*d, 6) == Walker.x);
     begin();
     sit(0);
@@ -211,8 +211,14 @@ void app_left()
     clear();
     mc_samp_app_left();
     d = last(200);
-    check("driving: one last packet, the car stands still", sent(200) == 1 && sent(207) == 0 && d && field<uint16_t>(*d, 6) == 0 &&
+    check("driving: a last packet in three copies, the car stands still", sent(200) == 3 && sent(207) == 0 && d && field<uint16_t>(*d, 6) == 0 &&
                                                                  field<float>(*d, 36) == 0.0f && field<float>(*d, 24) == Driver.x);
+    begin();
+    sit(1);
+    frames(10);
+    clear();
+    mc_samp_app_left();
+    check("as a passenger: his seat in three copies", sent(211) == 3 && sent(207) == 0);
     packet(33, nullptr, 0);
     frame(16);
     clear();

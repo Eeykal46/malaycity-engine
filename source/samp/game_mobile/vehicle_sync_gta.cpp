@@ -21,6 +21,7 @@
 #include "Code/Vehicles/Planes.h"
 #include "Code/Vehicles/Vehicle.h"
 
+#include <algorithm>
 #include <cmath>
 
 using mcsamp::game::TrailerSync;
@@ -181,10 +182,10 @@ bool vehicle_settle(uint16_t id, float x, float y, float z, float heading)
         return true;  // sesuatu menolaknya di sini
     const float turn = CGeneral::LimitRadianAngle(heading - v->GetHeading());
     const bool there = dist < 0.04f && std::fabs(turn) < 0.02f;
-    const float pull = there ? 0.0f : 0.15f;  // ketinggian ikut spring roda
+    const float pull = there ? 0.0f : std::min(0.15f, 0.055f / std::max(dist, 0.01f));  // ketinggian ikut spring roda; paling laju 2.7 m/s
     v->SetIsStatic(false);
     v->SetMoveSpeed(off.x * pull, off.y * pull, v->m_vecMoveSpeed.z);
-    v->SetTurnSpeed(0.0f, 0.0f, turn * pull);
+    v->SetTurnSpeed(0.0f, 0.0f, there ? 0.0f : turn * 0.15f);
     return there;
 }
 

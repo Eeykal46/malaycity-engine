@@ -525,6 +525,9 @@ def play(folder, page, options, server_log):
     say(str(log_line("status:", 30)))
     size = image.size
 
+    if "--only-voice" in options:  # sebutan pendek: butang TALK sahaja
+        voice_chat(folder, ui, size, server_log)
+        return
     in_game(folder, ui, size, server_log)
     voice_chat(folder, ui, size, server_log)
     turned_over(folder, ui, options)
@@ -853,10 +856,17 @@ def voice_chat(folder, ui, size, server_log):
     picture(folder, "18c_allowed")
     before, stick = position(ui), (w * .14, h * .72)
     slide = [step for n in range(1, 5) for step in (("wait", .3), ("move", 1, stick[0], stick[1] - h * .06 * n))]
-    hands = threading.Thread(target=FINGERS.send, args=(("down", 0, *talk), ("wait", 1), ("down", 1, *stick), *slide, ("wait", 5), ("up", 1),
-                                                        ("wait", .5), ("up", 0)))
+    # kalau sentuhan tak sampai ke butang: apa yang halaman nampak, supaya sebabnya dapat dicari tanpa ulang
+    ui.js("window.seen=[];['pointerdown','pointerup','pointercancel','touchstart','touchend','touchcancel'].forEach(t=>addEventListener(t,e=>"
+          "window.seen.push(t+' '+((e.target.closest&&e.target.closest('[id]')||{}).id||e.target.nodeName)+' '+Math.round(performance.now())),true))")
+    hands = threading.Thread(target=lambda: say("fingers of the long press: " + str(FINGERS.send(
+        ("down", 0, *talk), ("wait", 1), ("down", 1, *stick), *slide, ("wait", 5), ("up", 1), ("wait", .5), ("up", 0)))))
     hands.start()
     held = wait("TALK to light up", lambda: "on" in str(ui.js("document.getElementById('tk').className")).split(), 5, .2)
+    if not held:
+        say("TALK: " + str(ui.js("JSON.stringify({now:Math.round(performance.now()),seen:window.seen,tk:document.getElementById('tk').className,body:document.body.className,"
+                                 "at:document.elementsFromPoint(%f/devicePixelRatio,%f/devicePixelRatio).slice(0,4).map(e=>e.id||e.nodeName),"
+                                 "box:document.getElementById('tk').getBoundingClientRect(),w:innerWidth,h:innerHeight,focus:document.hasFocus()})" % tuple(talk))))
     time.sleep(2)
     picture(folder, "18d_talking")
     hands.join()
@@ -957,8 +967,9 @@ def main():
                     say("download when it was cut: " + str(page.js("$('dlStat').textContent+' | '+$('isTxt').textContent")))
                     page.js("S.dlActive=false;goMain()")  # skrin utama tanpa menunggu 2 GB
         if page:
-            launcher_screens(folder, page)
-            voice_tab(folder, page, allow="--data" not in options)
+            if "--only-voice" not in options:
+                launcher_screens(folder, page)
+                voice_tab(folder, page, allow="--data" not in options)
             if "--data" in options:
                 play(folder, page, options, server_log)
         check("MALAYCITY" in shell("content query --uri content://com.eeykal46.malaycity.files/root"), "the data folder shows in the Files app")
