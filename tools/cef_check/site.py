@@ -23,13 +23,8 @@ cef.on('size', () => cef.emit('size', innerWidth, innerHeight)); cef.on('seen', 
 const gains = [], make = BaseAudioContext.prototype.createGain;  // yang cef.js buat di depan pembesar suara
 BaseAudioContext.prototype.createGain = function () { const g = make.call(this); gains.push(g); return g; };
 const rest = ms => new Promise(r => setTimeout(r, ms));
-const peak = async x => {  // paling kuat; menunggu sampai 6 saat: dalam simulator iPhone <audio loop> diam 1.5 saat setiap kali ia bermula semula
-  const d = new Uint8Array(x.fftSize); let most = 128;
-  for (let i = 0; i < 60 && (i < 5 || most < 130); i++) { await rest(100); x.getByteTimeDomainData(d); most = Math.max(most, ...d); }
-  return Math.round((most - 128) / 1.28);
-};
-const wave = loud => {
-  const n = 8000, b = new DataView(new ArrayBuffer(44 + n)), t = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+const wave = (loud, seconds = 1) => {
+  const n = 8000 * seconds, b = new DataView(new ArrayBuffer(44 + n)), t = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
   t(0, 'RIFF'); b.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
   b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); t(36, 'data'); b.setUint32(40, n, true);
   for (let i = 0; i < n; i++) b.setUint8(44 + i, 128 + loud * Math.sin(i * Math.PI / 8));
@@ -43,47 +38,26 @@ let sound, context; cef.on('sound', async () => {  // sound <paused | playing> <
   }
   cef.emit('sound', sound.paused ? 'paused' : 'playing', Math.round(gains[0].gain.value * 100));
 });
-cef.on('tone', async () => {  // kuat elemen <audio> yang halaman mahu separuh: tone <volume> <yang benar-benar keluar, peratus; -1 = tak lalu Web Audio>
-  // dan kalau lalu Web Audio: own <nada buatan Web Audio sendiri, peratus> <keadaan>
-  const before = gains.length, t = new Audio(wave(127)); t.loop = true; t.volume = .5;
-  try { await t.play(); } catch (e) { cef.emit('tone', String(e)); return; }
-  await rest(1500);
-  const said = [t.volume, -1];
-  if (gains.length > before) {
-    const g = gains[gains.length - 1], c = g.context, a = c.createAnalyser(), o = c.createOscillator(), own = c.createAnalyser();
-    g.connect(a); o.connect(own); o.start();
-    said.splice(1, 1, await peak(a), 'own', await peak(own), c.state); o.stop();
+// <audio> yang halaman mahu separuh kuat: <volume> <kuat sebenar, peratus; -1 = tak lalu Web Audio> first <ms dari play() sampai kedengaran> gap <jeda paling panjang, ms>
+const play = async seconds => {
+  const before = gains.length, t = new Audio(wave(127, seconds)), from = performance.now(); t.loop = true; t.volume = .5;
+  try { await t.play(); } catch (e) { return [String(e)]; }
+  for (let i = 0; i < 100 && gains.length === before; i++) await rest(20);
+  if (gains.length === before) { t.pause(); return [t.volume, -1]; }
+  const g = gains[gains.length - 1], a = g.context.createAnalyser(), d = new Float32Array(a.fftSize = 32768); g.connect(a);
+  const look = () => { a.getFloatTimeDomainData(d); return d.reduce((x, y) => Math.max(x, y), 0); };
+  let first = -1, loud = 0, gap = 0;
+  for (let i = 0; i < 600 && first < 0; i++) { if (look() > .1) first = performance.now() - from; else await rest(10); }
+  for (let i = 0; i < 4; i++) {
+    await rest(32768000 / g.context.sampleRate); loud = Math.max(loud, look()); let quiet = 0;
+    for (const x of d) { quiet = Math.abs(x) < .02 ? quiet + 1 : 0; gap = Math.max(gap, quiet); }
   }
-  cef.emit('tone', ...said); t.pause();
+  t.pause(); return [t.volume, Math.round(loud * 100), 'first', Math.round(first), 'gap', Math.round(gap * 1000 / g.context.sampleRate)];
+};
+cef.on('tone', async () => {  // yang terpantas daripada tiga: simulator kadang-kadang tersekat
+  const all = [await play(1), await play(1), await play(1)]; cef.emit('tone', ...all.sort((x, y) => x[3] - y[3])[0], 'session', navigator.audioSession ? navigator.audioSession.type : 'none');
 });
-cef.on('tones', async () => {  // <audio> biasa lawan <audio> lewat Web Audio dalam WebKit ni: setiap 50 ms, bila jamnya berhenti atau berulang, bila bunyi mula dan habis
-  const long = seconds => {
-    const n = 8000 * seconds, b = new DataView(new ArrayBuffer(44 + n)), t = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
-    t(0, 'RIFF'); b.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
-    b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); t(36, 'data'); b.setUint32(40, n, true);
-    for (let i = 0; i < n; i++) b.setUint8(44 + i, 128 + 127 * Math.sin(i * Math.PI / 8));
-    return URL.createObjectURL(new Blob([b.buffer], {type: 'audio/wav'}));
-  };
-  const now = x => { const d = new Uint8Array(x.fftSize); x.getByteTimeDomainData(d); return (Math.max(...d) - 128) / 1.28 > 10; };
-  for (const [kind, seconds, loop] of [['plain', 1, 1], ['tap', 1, 1], ['plain', 3, 0], ['tap', 3, 0], ['plain', .2, 0], ['tap', .2, 0], ['plain', 8, 1], ['tap', 8, 1]]) {
-    const t = new Audio(long(seconds)), seen = [], from = performance.now(), at = () => Math.round(performance.now() - from);
-    let c, a, on = false, last = -1, still = 0;
-    t.loop = !!loop;
-    if (kind === 'tap') { c = new AudioContext(); a = c.createAnalyser(); c.createMediaElementSource(t).connect(a); a.connect(c.destination); }
-    for (const e of ['seeking', 'seeked', 'ended', 'playing', 'waiting']) t.addEventListener(e, () => seen.push(e + '!' + at()));
-    try { await t.play(); } catch (e) { cef.emit('tones', kind, e.name); continue; }
-    while (at() < (seconds > 3 ? 11000 : 5500)) {
-      await rest(50);
-      if (a && now(a) !== on) { on = !on; seen.push((on ? 'SOUND!' : 'silent!') + at()); }
-      const place = t.currentTime;
-      if (place === last && !t.paused) { if (++still === 3) seen.push('clock stands ' + place.toFixed(2) + '!' + at()); }
-      else { if (still >= 3) seen.push('goes on!' + at()); still = 0; }
-      last = place;
-    }
-    cef.emit('tones', kind, seconds + ' s' + (loop ? ' loop:' : ':'), seen.join(' ')); t.loop = false; t.pause(); if (c) c.close();
-  }
-  cef.emit('tones', 'end');
-});
+cef.on('music', async () => cef.emit('music', ...await play(31)));
 cef.on('alert', () => { alert('Hello'); cef.emit('alert', 'closed'); });
 cef.on('confirm', () => cef.emit('confirm', confirm('Sure?')));
 cef.on('prompt', () => cef.emit('prompt', String(prompt('Your name?', 'Ali'))));

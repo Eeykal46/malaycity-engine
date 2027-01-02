@@ -36,7 +36,19 @@ BEFORE = """(() => {
         return URL.createObjectURL(new Blob([b.buffer], {type: 'audio/wav'}));
     };
     window.rest = ms => new Promise(r => setTimeout(r, ms));
+    window.until = async (what, ms) => { const end = performance.now() + ms; while (performance.now() < end && !what()) await rest(5); return what(); };
+    window.hear = async (node, ms) => {  // [paling kuat (peratus), jeda senyap paling panjang (ms)] dalam tempoh ms yang akan datang
+        const a = node.context.createAnalyser(); a.fftSize = 32768; node.connect(a); await rest(ms);
+        const d = new Float32Array(Math.min(a.fftSize, Math.round(node.context.sampleRate * ms / 1000))), all = new Float32Array(a.fftSize);
+        a.getFloatTimeDomainData(all); d.set(all.subarray(all.length - d.length)); node.disconnect(a);
+        let most = 0, quiet = 0, longest = 0;
+        for (const x of d) { most = Math.max(most, Math.abs(x)); quiet = Math.abs(x) < .02 ? quiet + 1 : 0; longest = Math.max(longest, quiet); }
+        return [Math.round(most * 100), Math.round(longest / node.context.sampleRate * 1000)];
+    };
 })()"""
+SESSION = """Object.defineProperty(navigator, 'audioSession', {value: {type: 'auto'}}); window.starts = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (when, at) { starts.push([performance.now(), Math.round(at * 100) / 100, this.loop]); return start.apply(this, arguments); }"""  # iOS 16.4+
 PAGES = {
     "/plain.html": "<!doctype html><html><head><title>plain</title></head><body><script>window.early = typeof cef</script></body></html>",
     "/phone.html": "<!doctype html><html><head><meta name=viewport content='width=device-width, initial-scale=1'></head><body></body></html>",
@@ -238,6 +250,87 @@ def sound(browser, site):
     check("iPhone: a sound of another site stays as it is, only 0 is silent", result["far"][0] == 1 and result["farNone"][1] and not result["farSome"][1], result)
 
 
+def copies(browser, site):
+    """iPhone: bunyi pendek dimainkan dari salinannya (elemen yang disambung ke Web Audio berbunyi sesaat lewat di WebKit). Chromium di sini, jadi
+    yang diperiksa ialah cef.js; WebKit sebenar: phone_steps.h dalam simulator."""
+    app = App(browser, "iPhone")
+    app.page.add_init_script(SESSION)
+    page = app.open(site + "/plain.html")
+    got = page.evaluate("""async () => {
+        const out = {}, a = new Audio(tone(.5)); a.loop = true; a.volume = .5; await a.play();
+        await until(() => starts.length, 3000); await rest(50);
+        out.loop = [a.volume, a.muted, real(a), gains.length, await hear(gains[0], 650), navigator.audioSession.type];
+        await rest(1200); out.wraps = starts.length;
+        __mcCef.volume(.4); await rest(50); out.lower = [(await hear(gains[0], 300))[0], real(a)];
+        __mcCef.silence(true); await rest(50); out.hidden = (await hear(gains[0], 300))[0]; __mcCef.silence(false); __mcCef.volume(1);
+        a.pause(); await rest(80); out.paused = (await hear(gains[0], 300))[0]; const place = a.currentTime;
+        await a.play(); await rest(50); out.again = [(await hear(gains[0], 300))[0], Math.abs(starts[starts.length - 1][1] - place) < .02, starts.length];
+        a.loop = false; await until(() => a.ended, 2000); await rest(100); out.ended = (await hear(gains[0], 300))[0];
+        return out;
+    }""")
+    check("iPhone: a short sound at half volume, while the page sees its own values", got["loop"][:4] == [0.5, False, [1, True], 1] and 45 <= got["loop"][4][0] <= 68, got)
+    check("it repeats without a gap, from one start", got["loop"][4][1] < 5 and got["wraps"] == 1, got)
+    check("the silent switch of the phone does not silence it", got["loop"][5] == "playback", got)
+    check("the volume of GTA, a hidden page", 17 <= got["lower"][0] <= 28 and got["hidden"] == 0, got)
+    check("pause and play from the same place", got["paused"] == 0 and got["again"][0] >= 45 and got["again"][1:] == [True, 2], got)
+    check("a page that stops the repeating", got["ended"] == 0, got)
+    got = page.evaluate("""async () => {
+        const out = {}, a = new Audio(tone(.12)); a.volume = .3; starts.length = 0;
+        let t = performance.now(); await a.play(); await until(() => starts.length, 3000); out.first = [starts[0][0] - t, starts[0][1]];
+        await until(() => a.ended, 2000); await rest(150); out.once = starts.length;
+        t = performance.now(); a.play(); out.second = [starts.length, starts[1][0] - t < 5, starts[1][1]];
+        await until(() => a.ended, 2000); a.dispatchEvent(new Event('playing')); await rest(200);
+        const before = starts.length; a.currentTime = 0; a.play(); a.dispatchEvent(new Event('playing')); a.dispatchEvent(new Event('seeking'));  // urutan WebKit
+        await rest(250); out.webkit = starts.length - before;
+        const same = new Audio(a.src); same.volume = .3; await same.play(); await until(() => starts.length > before + 1, 1000); out.cloned = starts.length - before;
+        return out;
+    }""")
+    check("a click is heard from its beginning", got["first"][1] == 0 and got["once"] == 1, got)
+    check("the second click at once, and once", got["second"] == [2, True, 0] and got["webkit"] == 1 and got["cloned"] == 2, got)
+    got = page.evaluate("""async () => {
+        const out = {}, a = new Audio(tone(3)); a.volume = .5; starts.length = 0; const first = gains.length;
+        await a.play(); await until(() => starts.length, 3000); await rest(300);
+        a.currentTime = 2; await until(() => starts.length > 1, 1000); out.jump = starts.map(x => x[1]);
+        a.pause(); a.currentTime = 1; await rest(100); out.still = starts.length; await a.play(); out.from = starts[starts.length - 1][1];
+        a.playbackRate = 2; await rest(50); out.before = gains.length - first;
+        a.src = tone(.4); a.play(); await until(() => starts.length > 3, 2000); out.other = [starts.length, gains.length - first, real(a)];
+        const long = new Audio(tone(31)); long.volume = .5; await long.play(); await rest(500);
+        out.long = [real(long), starts.length, (await hear(gains[gains.length - 1], 300))[0]]; long.pause();
+        const closed = new Audio(tone(1)); closed.loop = true; closed.addEventListener('loadedmetadata', () => URL.revokeObjectURL(closed.src));
+        await closed.play(); closed.volume = .5; await rest(700);
+        out.closed = [real(closed), starts.length, (await hear(gains[gains.length - 1], 300))[0]]; closed.pause();
+        const ready = new Audio(tone(.1)); ready.volume = .3; await rest(300); const t = performance.now(); ready.play(); out.ready = [starts.length, starts[4] && starts[4][0] - t < 5];
+        return out;
+    }""")
+    check("a page that jumps within a sound", got["jump"] == [0, 2] and got["still"] == 2 and got["from"] == 1, got)
+    check("another file in the same element", got["other"] == [4, 2, [1, True]], got)
+    check("long music goes through Web Audio itself", got["long"][:2] == [[1, False], 4] and 45 <= got["long"][2] <= 68, got)
+    check("the first click at once too, when the page made its sound earlier", got["ready"] == [5, True], got)
+    check("a file that the page may not read: the same", got["closed"][:2] == [[1, False], 4] and 45 <= got["closed"][2] <= 68, got)
+    got = page.evaluate("""async () => {
+        const seen = [], ask = navigator.mediaDevices.getUserMedia({audio: true}).then(s => s.getTracks().length, e => e.name); seen.push(navigator.audioSession.type);
+        await ask; const a = new Audio(tone(.3)); a.volume = .2; await a.play(); await rest(300); seen.push(navigator.audioSession.type); return seen;
+    }""")
+    check("the microphone: iOS chooses the kind of sound again", got[0] == "auto", got)
+    check("nothing goes wrong inside", app.errors == [], app.errors)
+
+
+def joined(browser, site):
+    """Halaman yang menyambung elemennya sendiri ke Web Audio (visualizer): kuat GTA sekali sahaja, bukan dua kali."""
+    for kind in BRIDGES:
+        app = App(browser, kind)
+        app.page.add_init_script(SESSION)
+        got = app.open(site + "/plain.html").evaluate("""async () => {
+            __mcCef.volume(.5); const a = new Audio(tone(1)), c = new AudioContext(), out = []; a.loop = true; a.volume = .8;
+            const middle = c.createAnalyser(); c.createMediaElementSource(a).connect(middle); middle.connect(c.destination);
+            await a.play(); await rest(300); out.push(real(a), (await hear(middle, 300))[0], level(0), a.volume);
+            const other = new Audio(tone(40)); new MediaElementAudioSourceNode(c, {mediaElement: other}).connect(middle); other.volume = .8;
+            out.push(await other.play().then(() => 'plays', e => String(e))); return out;
+        }""")
+        wanted = [1, False] if kind == "iPhone" else [0.8, False]
+        check(f"{kind}: a page with its own Web Audio hears the volume of GTA once", got[0] == wanted and got[1] >= 70 and got[2] == 0.5 and got[3:] == [0.8, "plays"], got)
+
+
 def hidden(browser, site):
     """iPhone: WebKit tak tahu halaman disorok, cef.js memberitahunya. Platform lain: WebView sendiri."""
     for kind, wanted in (("iPhone", [[True, "hidden"], [False, "visible"], ["hidden", "visible"]]), ("Android", [[False, "visible"], [False, "visible"], ["visible"]])):
@@ -316,7 +409,7 @@ def main():
     first.other, second.other = other.replace("127.0.0.1", "localhost"), ""  # laman lain
     with sync_playwright() as p:
         browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
-        for test in (values, frames, screens, sound, hidden, camera, keys):
+        for test in (values, frames, screens, sound, copies, joined, hidden, camera, keys):
             print("----", test.__name__)
             test(browser, site)
         if len(sys.argv) > 1:

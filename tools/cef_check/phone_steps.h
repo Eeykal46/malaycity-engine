@@ -367,24 +367,30 @@ void test()
     check(wait_for([] { return told("sound 1 playing 50"); }, 5), "the sound of GTA at 50%: the page too", all_told());
     Effects = 1.25f;
     rest(.3);
-    forget();
-    event("tone");
-    int loud = -2, own = -1;  // own: nada yang Web Audio buat sendiri di mesin ni, tanpa <audio>
-    wait_for([&] {
-        const std::lock_guard<std::mutex> k(Lock);
-        for (const std::string &t : Told)
-            sscanf(t.c_str(), "tone 1 0.5 %d own %d", &loud, &own);
-        return loud != -2;
-    }, 15);
+    const auto tone = [](const char *name, int *loud, int *first, int *gap) {
+        forget();
+        event(name);
+        return wait_for([&] {
+            const std::lock_guard<std::mutex> k(Lock);
+            for (const std::string &t : Told)
+                if (sscanf(t.c_str(), (std::string(name) + " 1 0.5 %d first %d gap %d").c_str(), loud, first, gap) > 0)
+                    return true;
+            return false;
+        }, 20);
+    };
+    int loud = -2, first = -1, gap = -1;
+    tone("tone", &loud, &first, &gap);
     if (sound_through_web_audio())
     {
-        event("tones");
-        wait_for([] { return told("tones 1 end"); }, 20);
+        check(loud > 35 && loud < 65, "a page that plays at half volume is half as loud", all_told());
+        check(first >= 0 && first < 500, "a short sound is heard at once", all_told());
+        check(gap >= 0 && gap < 60, "and repeats without a gap", all_told());
+        loud = -2;
+        tone("music", &loud, &first, &gap);
+        check(loud > 35 && loud < 65, "long music at half volume", all_told());
     }
-    if (sound_through_web_audio() && loud == 0 && own == 0)
-        say("SKIP a page that plays at half volume: this simulator has no sound at all (%s)", all_told().c_str());
     else
-        check(sound_through_web_audio() ? loud > 35 && loud < 65 : loud == -1, "a page that plays at half volume is half as loud", all_told());
+        check(loud == -1, "a page that plays at half volume: the phone does it", all_told());
 
     // kotak alert, confirm, prompt
     const auto asked = [](const char *message) { return wait_for([&] { return box() == message; }, 8); };

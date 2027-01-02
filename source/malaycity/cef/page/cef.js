@@ -109,34 +109,162 @@
 
   function wish(element) {
     var w = wishes.get(element);
-    if (!w) wishes.set(element, w = {volume: read(element, 'volume'), muted: read(element, 'muted')});
+    if (w) return w;
+    wishes.set(element, w = {volume: read(element, 'volume'), muted: read(element, 'muted')});
+    if (iphone) element.addEventListener('loadedmetadata', function () { tune(element); });  // baru sekarang alamat dan panjangnya diketahui
     return w;
   }
 
   function tune(element) {
     var w = wish(element), now = loud();
-    write(element, 'muted', w.quiet = w.muted || now === 0 || iphone && w.volume === 0);
-    if (iphone) {
-      write(element, 'volume', 1);
-      through(element, w, now);
-    } else if (now) write(element, 'volume', w.set = w.volume * now);
+    var other = iphone && !w.taken && route(element, w, now);  // Web Audio yang memainkannya
+    write(element, 'muted', w.quiet = w.muted || now === 0 || iphone && w.volume === 0 || other);
+    if (iphone) write(element, 'volume', 1);
+    else if (now) write(element, 'volume', w.set = w.volume * (w.taken ? 1 : now));
   }
 
-  // iPhone: skrip tak boleh mengubah kuat elemen, hanya GainNode boleh. Bunyi dari laman lain tanpa CORS jadi senyap lewat jalan tu: ia kekal penuh
+  // iPhone: skrip tak boleh mengubah kuat elemen, hanya GainNode boleh. Elemen yang disambung ke Web Audio (createMediaElementSource) berbunyi
+  // kira-kira sesaat lewat di WebKit, dan diam 1.5 saat setiap kali ia berulang. Jadi bunyi pendek (klik, notifikasi, gelung) dimainkan dari
+  // salinannya, dan elemennya sendiri senyap: ia hanya memberi jam dan peristiwa. Muzik panjang dan video: elemennya yang disambung.
+  // Bunyi dari laman lain tanpa CORS tak boleh dibaca: ia kekal penuh. Hasil: elemennya perlu senyap
   var mixer;
-  function through(element, w, now) {
-    if (w.gain) {
-      w.gain.gain.value = w.muted ? 0 : w.volume * now;
-      mixer.resume();
-      return;
+  function route(element, w, now) {
+    if (w.copy && !element.readyState) drop(w);  // halaman baru menukar failnya, peristiwa emptied belum tiba
+    if (!w.gain) {
+      if (!now || w.volume * now === 1 || !window.AudioContext || !reachable(element)) return false;
+      var small = element instanceof HTMLAudioElement && navigator.audioSession && !w.unread;
+      if (small && !element.readyState) return true;  // panjangnya belum diketahui: loadedmetadata memanggil lagi
+      mixer = mixer || new AudioContext();
+      w.gain = mixer.createGain();
+      connect.call(w.gain, mixer.destination);
+      if (small && element.duration <= 30) copy(element, w);
+      else try {
+        connect.call(join.call(mixer, element), w.gain);
+      } catch (error) {  // halaman sudah menyambungnya dengan new MediaElementAudioSourceNode
+        w.taken = true;
+        w.gain = null;
+        return false;
+      }
     }
-    if (!now || w.volume * now === 1 || !window.AudioContext || !reachable(element)) return;
-    mixer = mixer || new AudioContext();
-    w.gain = mixer.createGain();
-    connect.call(mixer.createMediaElementSource(element), w.gain);
-    connect.call(w.gain, mixer.destination);
-    through(element, w, now);
+    w.gain.gain.value = w.muted ? 0 : w.volume * now;
+    mixer.resume();
+    return !!w.copy;
   }
+
+  // Salinan: want = tempat mula yang masih menunggu fail dibaca (-1 = tiada), zero = bila saat 0 berbunyi pada jam mixer,
+  // fresh = baru dimulakan oleh play(), jadi peristiwa elemen yang menyusul bukan perkara baru
+  function copy(element, w) {
+    var c = w.copy = {want: element.paused ? -1 : element.currentTime};
+    aloud();
+    follow(element, w);
+    decoded(element).then(function (buffer) {
+      if (w.copy !== c) return;
+      c.buffer = buffer;
+      if (c.want >= 0) begin(element, w, c.want);
+    }, function () {
+      if (w.copy !== c) return;
+      drop(w);
+      w.unread = true;
+      tune(element);
+    });
+  }
+
+  function begin(element, w, at) {
+    var c = w.copy;
+    halt(c);
+    if (!c.buffer) return void (c.want = at);
+    var node = c.node = mixer.createBufferSource();
+    node.buffer = c.buffer;
+    node.loop = element.loop;
+    node.playbackRate.value = element.playbackRate;
+    node.onended = function () { if (c.node === node) c.node = null; };
+    connect.call(node, w.gain);
+    node.start(0, at);
+    c.zero = mixer.currentTime - at / element.playbackRate;
+  }
+
+  // Berapa jauh salinan daripada tempat elemennya, saat
+  function apart(element, c) {
+    var far = Math.abs((mixer.currentTime - c.zero) * element.playbackRate - element.currentTime), whole = c.buffer.duration;
+    return element.loop ? Math.min(far % whole, whole - far % whole) : far;
+  }
+
+  function halt(c) {
+    c.want = -1;
+    if (!c.node) return;
+    c.node.onended = null;
+    c.node.stop();
+    c.node = null;
+  }
+
+  function drop(w) {
+    if (w.copy) halt(w.copy);
+    w.gain.disconnect();
+    w.copy = w.gain = null;
+  }
+
+  function follow(element, w) {
+    if (w.followed) return;
+    w.followed = true;
+    var on = function (name, then) { element.addEventListener(name, function () { if (w.copy) then(w.copy, element.currentTime); }); };
+    on('play', function (c, at) {  // autoplay, <audio controls>
+      if (!c.fresh && !c.node && c.want < 0) begin(element, w, at);
+    });
+    on('playing', function (c, at) {
+      c.fresh = false;
+      if (c.want < 0 && c.buffer && apart(element, c) > .3) begin(element, w, at);
+    });
+    on('seeking', function (c, at) {
+      if (c.fresh || element.paused || element.loop && c.node && c.node.loop && at < .1) return;  // gelung: salinan berulang sendiri, tanpa jeda
+      if (c.want >= 0 || !c.buffer || apart(element, c) > .15) begin(element, w, at);              // bukan lompatan play() sendiri
+    });
+    on('pause', function (c) { if (element.paused && !element.ended) halt(c); });
+    on('ended', function (c) { if (c.node && c.node.loop) halt(c); });
+    on('ratechange', function (c) { if (c.node) c.node.playbackRate.value = element.playbackRate; });
+    element.addEventListener('emptied', function () {  // fail lain
+      if (w.copy) drop(w);
+      w.unread = false;
+    });
+  }
+
+  // Fail yang sudah dibaca: alamat -> Promise<AudioBuffer>. Paling banyak 60 saat bunyi disimpan (kira-kira 23 MB)
+  var files = {}, kept = [], get = window.fetch;
+  function decoded(element) {
+    var address = element.currentSrc || element.src;
+    if (files[address]) return files[address];
+    var how = {credentials: element.crossOrigin === 'use-credentials' ? 'include' : 'same-origin'};
+    var reading = files[address] = get.call(window, address, how).then(function (answer) {
+      if (!answer.ok) throw new Error(address + ': ' + answer.status);
+      return answer.arrayBuffer();
+    }).then(function (data) { return mixer.decodeAudioData(data); });
+    reading.then(function (buffer) {
+      var total = 0;
+      kept.unshift({address: address, seconds: buffer.duration});
+      kept = kept.filter(function (file) {
+        total += file.seconds;
+        if (total > 60) delete files[file.address];
+        return total <= 60;
+      });
+    }, function () { delete files[address]; });
+    return reading;
+  }
+
+  // Suis senyap iPhone mematikan Web Audio tetapi bukan <audio>, dan bukan bunyi GTA. Bila mikrofon dipakai, iOS yang memilih
+  var microphone;
+  function aloud() {
+    var session = navigator.audioSession, used = microphone && microphone.getTracks().some(function (track) { return track.readyState === 'live'; });
+    if (iphone && session && session.type === 'auto' && !used) session.type = 'playback';
+  }
+
+  // Halaman sendiri yang menyambung elemennya ke Web Audio: kuat GTA dikenakan sekali, di depan pembesar suara konteks tu
+  var join = window.AudioContext && AudioContext.prototype.createMediaElementSource;
+  if (join) AudioContext.prototype.createMediaElementSource = function (element) {
+    var node = join.apply(this, arguments), w = wish(element);
+    if (w.copy) drop(w);
+    w.taken = true;
+    tune(element);
+    return node;
+  };
 
   // Bunyi yang Web Audio boleh baca
   function reachable(element) {
@@ -178,11 +306,15 @@
       ['pause', 'ended'].forEach(function (end) {
         element.addEventListener(end, function () { playing = playing.filter(function (e) { return e !== element; }); });
       });
-      if (iphone) element.addEventListener('loadedmetadata', function () { tune(element); });  // baru sekarang alamatnya diketahui
     };
     var play = media.play;
     media.play = function () {
       start(this);
+      var copied = wish(this).copy;
+      if (copied && this.paused) {
+        begin(this, wish(this), this.ended ? 0 : this.currentTime);
+        copied.fresh = true;
+      }
       return play.apply(this, arguments);
     };
     document.addEventListener('play', function (e) { start(e.target); }, true);  // autoplay, butang <video controls>
@@ -190,7 +322,8 @@
       var w = wishes.get(e.target), now = loud();
       if (!w || !now) return;
       if (read(e.target, 'muted') !== w.quiet) w.muted = w.quiet = !w.quiet;
-      if (!iphone && read(e.target, 'volume') !== w.set) w.volume = Math.min(1, (w.set = read(e.target, 'volume')) / now);
+      if (w.copy) tune(e.target);
+      if (!iphone && read(e.target, 'volume') !== w.set) w.volume = Math.min(1, (w.set = read(e.target, 'volume')) / (w.taken ? 1 : now));
     }, true);
   }
 
@@ -205,6 +338,7 @@
       gate.gain.value = loud();
       connect.call(gate, node);
       contexts.push(context);
+      aloud();
     }
     return gate;
   }
@@ -223,7 +357,8 @@
   var devices = window.MediaDevices && MediaDevices.prototype, capture = devices && devices.getUserMedia;
   if (capture) devices.getUserMedia = function (wanted) {
     if (wanted && wanted.video) return Promise.reject(new DOMException('Pages in the game have no camera', 'NotAllowedError'));
-    return capture.apply(this, arguments);
+    if (navigator.audioSession && navigator.audioSession.type === 'playback') navigator.audioSession.type = 'auto';
+    return capture.apply(this, arguments).then(function (stream) { return microphone = stream; });
   };
 
   // ---- iPhone: WKWebView yang app sorok masih dikira nampak. document.hidden dan visibilitychange jadi macam di platform lain
