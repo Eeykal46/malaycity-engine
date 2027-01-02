@@ -38,7 +38,7 @@ namespace mcsamp
 {
 namespace game
 {
-bool local_onfoot(OnFoot &d)
+bool local_onfoot(OnFoot &d, bool)
 {
     LocalVehicle v;
     if (ped_dead() || (local_vehicle(v) && v.in_vehicle))
@@ -60,7 +60,7 @@ void remote_throw(uint16_t, uint8_t, bool)
 {
     Throws.push_back(FakeNow / 1000000);
 }
-bool remote_jump_out(uint16_t)
+bool remote_jump_out(uint16_t, bool)
 {
     ++JumpedOut;
     return true;
