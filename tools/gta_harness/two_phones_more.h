@@ -30,6 +30,23 @@ static void more_stories(std::vector<Story> &all)
                        if (at(11000) || at(28000))
                            line::server(88, line::Bytes() << (uint8_t)13);
                    }});
+    // Penumpang dengan senjata satu peluru: GTA memulakan animasinya semula dari awal selepas setiap tembakan
+    for (const int gun : {25, 33})
+        all.push_back({gun == 25 ? "shoots a shotgun from the window" : "shoots a country rifle from the window", 20.0f, [=] {
+                           if (at(0))
+                           {
+                               meet(CVector(1104.0f, 1013.0f, ground), CVector(1124.0f, 1033.0f, ground));
+                               line::stream_vehicle(car, MODEL_INFERNUS, 1108.0f, 1016.0f, FloorTop + 1.0f, 0.0f);
+                           }
+                           put(Ali, 1500, 1);
+                           if (line::Me != Ali)
+                               return;
+                           if (at(500))
+                               line::server(22, line::Bytes() << (uint32_t)gun << (uint32_t)100);
+                           if (at(3000) || at(17000))
+                               mcsamp::key_press("h");
+                           Hand.fire = between_ms(5000, 15000);
+                       }, {}, 400.0f});
     // Senapang patah: peletnya lain di setiap telefon, dan setiap satu menolak kereta kosong itu. Bob yang paling dekat dengannya
     all.push_back({"shoots the parked car beside Bob", 22.0f, [=] {
                        if (at(0))

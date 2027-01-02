@@ -15,7 +15,7 @@ PAWN bila ada server.
 
 ## SAMBUNG DI SINI
 
-- **Sync dua skrin (2 Jan 2027)**: apa yang seorang buat dan orang lain nampak ada senarainya sendiri: `docs/SYNC_SENARAI.md` (175 situasi, `tools/gta_harness/two_phones`).
+- **Sync dua skrin (2 Jan 2027)**: apa yang seorang buat dan orang lain nampak ada senarainya sendiri: `docs/SYNC_SENARAI.md` (177 situasi, `tools/gta_harness/two_phones`).
 - **PC (F6 P7, 2 Jan 2027)**: lajur PC ditukar `belum` -> `siap` untuk setiap baris yang Android dah `siap`: kod yang sama, dan S3 - S20 dijalankan dengan skrip PAWN yang sama dalam
   game penuh di Windows 11 sebenar (`tools/pc/final.py`). Butang sentuh di PC = kekunci (`source/controls/README.md`). `diuji` hanya bila dia uji di PC sebenar.
 - **PC (F6 P2, 31 Dis 2026)**: kekunci dan tetikus macam SA-MP PC, disemak lawan server open.mp di Windows sebenar (`mc_keys.pwn`): semua kekunci `GetPlayerKeys` dan

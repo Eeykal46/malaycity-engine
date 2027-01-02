@@ -97,6 +97,18 @@ struct DriveByWait
     friend type member_of(DriveByWait);
 };
 template struct Grant<DriveByWait, &CTaskSimpleGangDriveBy::m_nAttackTimer>;
+struct DriveByNext
+{
+    typedef int8 CTaskSimpleGangDriveBy::*type;
+    friend type member_of(DriveByNext);
+};
+template struct Grant<DriveByNext, &CTaskSimpleGangDriveBy::m_nNextCommand>;
+struct DriveByDoes
+{
+    typedef int8 CTaskSimpleGangDriveBy::*type;
+    friend type member_of(DriveByDoes);
+};
+template struct Grant<DriveByDoes, &CTaskSimpleGangDriveBy::m_nLastCommand>;
 struct DriveByAnim
 {
     typedef CAnimBlendAssociation *CTaskSimpleGangDriveBy::*type;
@@ -173,6 +185,7 @@ struct Gun
     int clip = 0;  // peluru dalam klip dia (aim 203 + tembakan di sini)
     uint8_t told = 0;      // keadaan senjata dalam paket 203 terakhirnya, dan bila ia tiba
     uint32_t told_ms = 0;
+    uint32_t bullet_ms = 0;  // pelurunya (206) yang terakhir sampai, 0 = sudah ditunjukkan
     bool reloading = false;
     uint32_t reload_time = 0;
     unsigned reloads = 0;
@@ -1260,14 +1273,22 @@ void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now)
         return;
     }
     lean_out(db, ped, point);
-    if (!g.firing)
+    // Selepas mengisi semula GTA menyuruh orang jalanan menembak sendiri: kilat dan bunyi kedua di belakang setiap tembakannya
+    for (int8 *command : {&(db->*member_of(DriveByNext())), &(db->*member_of(DriveByDoes()))})
+        if (*command == GCOMMAND_FIRE || *command == GCOMMAND_FIREBURST)
+            *command = GCOMMAND_AIM;
+    // Senjata satu peluru (senapang patah, rifle): selepas setiap tembakan GTA di telefonnya memulakan animasi itu semula dari awal, dan rifle
+    // menembak bila butangnya dilepaskan. Pelurunya sendiri yang memberitahu bila; kekunci dan kadar senjata memberi 4 kali lebih banyak
+    const bool single = clip_size(ped) == 1 && !remote_free_shots();
+    if (single ? !g.bullet_ms || t - g.bullet_ms > 300 : !g.firing)
         return;
+    g.bullet_ms = 0;
     CWeaponInfo *wi = CWeaponInfo::GetWeaponInfo(ped->GetWeapon()->m_eWeaponType, ped->GetWeaponSkill());
     if (!wi || wi->GetWeaponFireType() != FIRETYPE_INSTANT_HIT)
         return;
     // dari tingkap semua senjata menembak ikut gelung animasi yang sama (CTaskSimpleGangDriveBy::ProcessPed), bukan kadar senjata tu
     const uint32 gap = (uint32)((*member_of(DriveByLoopEnd()) - *member_of(DriveByLoop())) * 1000.0f);
-    if ((g.last_shot != 0 && t - g.last_shot < gap) || !can_shoot(g, ped))
+    if (!single && ((g.last_shot != 0 && t - g.last_shot < gap) || !can_shoot(g, ped)))
         return;
     lean_recoil(db);
     shot_fx(ped, wi, false, point);
@@ -1278,6 +1299,12 @@ void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now)
         mc_samp_log("remote player %u: drive-by shot effect #%u (weapon %u, bullet %s)", (unsigned)id,
                     g.driveby_shots, (unsigned)g.weapon,
                     remote_free_shots() ? "fired here: lag compensation off" : "from packet 206");
+}
+
+void weapon_remote_bullet(uint16_t id)
+{
+    if (id < Slots)
+        Guns[id].bullet_ms = CTimer::GetTimeInMilliseconds();
 }
 
 void weapon_lean_in(CPed *ped)

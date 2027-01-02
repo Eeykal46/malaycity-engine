@@ -366,6 +366,7 @@ tangan, tayar, pedal, pintu dan bahagian kereta dibanding setiap frame. Senarai 
 | J172 | **Kereta kosong yang ditolak di satu skrin sahaja** (pelet senapang patah, badan, kereta lain; kereta yang pemandunya melompat keluar semasa talian tersekat) | berdiri 0.4 sampai 1.8 m dan 20 darjah lain, sampai seseorang memandunya | dibawa balik ke tempat yang semua telefon tahu selepas setengah saat |
 | J173 | Naik kereta: GTA di telefonnya memilih pintu sebelah sana, di skrin lain pintu yang dekat | dia berlari mengelilingi kereta, sedangkan orang lain nampak tangannya melekat di pintu yang salah 6 saat | ikut dia ke pintu yang lain |
 | J174 | Turun dari kereta yang sudah berhenti, semasa talian orang lain tersekat | di skrin mereka dia melompat dan berguling keluar | turun macam biasa |
+| J175 | **Penumpang menembak dari tingkap dengan shotgun atau rifle** | 9 tembakan nampak dan bunyi macam 33; rifle 1 jadi 18 | bilangan yang sama |
 
 Dua orang yang menjadi pemandu kereta yang sama pada saat yang sama (permainan rawak 985): server tak memberitahu siapa yang menang; sejak 2 Jan 2027 yang nombornya lebih kecil kekal.
 

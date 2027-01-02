@@ -4,11 +4,11 @@ Dibuat 1 Jan 2027 atas pesanan dia (17:44, 17:57, 18:01, 20:31): "apa saja buat 
 tak nampak", "pemain A buka pintu kereta pastu tak jadi buka pintu ... check yang lain sama".
 
 **Cara diuji.** `tools/gta_harness/two_phones`: dua client penuh atas kod GTA sebenar, disambung dengan server palsu. Ali membuat sesuatu, dan setiap frame skrin Bob
-dibanding dengan skrin Ali sendiri: tempat, arah, animasi, kaki, kepala, tangan, senjata, tembakan, tayar, pedal, pintu, bahagian kereta, api, asap. 175 babak atas
+dibanding dengan skrin Ali sendiri: tempat, arah, animasi, kaki, kepala, tangan, senjata, tembakan, tayar, pedal, pintu, bahagian kereta, api, asap. 177 babak atas
 9 talian: wifi 62 / 30 / 125 FPS, 40 pemain, 4G, 4G teruk, dan pemain SA-MP PC asal. Kod yang sama dibina untuk iPhone, Android 32-bit, Android 64-bit dan PC.
 
 Tanda: **S** = sama di skrin orang lain (babak `two_phones`); **U** = ada ujian lain yang disebut; **T** = ditulis, belum boleh dibuktikan dalam ujian ni; **P** = macam SA-MP PC asal:
-setiap telefon mengiranya sendiri. Apa yang dulu salah: `docs/SAMP_TERTINGGAL.md` J1-J174.
+setiap telefon mengiranya sendiri. Apa yang dulu salah: `docs/SAMP_TERTINGGAL.md` J1-J175.
 
 ## Atas kaki
 

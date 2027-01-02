@@ -293,6 +293,7 @@ bool remote_bullet(uint16_t shooter, const Bullet &b, bool allow_me, bool allow_
     Line.range = wi->GetWeaponRange();
     const CVector aim = target ? hit_point(target, Line.offset) : Line.point;
     fire(ped, muzzle(ped, wi, false), aim);
+    weapon_remote_bullet(shooter);
     ++Replays;
     const bool on_me = me && Line.hit == (CEntity *)me;
     if (on_me ? ++ReplayLogs <= 200 : (++ReplayLogs <= 30 || Replays % 100 == 0))

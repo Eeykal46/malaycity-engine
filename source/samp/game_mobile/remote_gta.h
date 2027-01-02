@@ -108,6 +108,7 @@ void weapon_end_fight(CPed *ped);
 void weapon_remote_hands_free(CPed *ped);  // sebelum animasi server mengambil alih badannya
 uint8_t weapon_remote_synced(uint16_t id);  // S9i: senjata dalam sync terakhir dia (payung terjun = 46), 0 = tiada
 void weapon_remote_driveby(uint16_t id, CPed *ped, uint32_t now);  // S8d: drive-by penumpang (ped dalam kenderaan)
+void weapon_remote_bullet(uint16_t id);  // pelurunya (206) baru sampai
 void weapon_lean_in(CPed *ped);  // dia turun: badannya masuk semula dari tingkap dulu
 // S5c: dipanggil move_remote sebelum task jalan. true = pemain ni sedang bidik: ped gerak ke goal dengan animasi strafe
 // senjata (task jalan dibuang), muka ikut heading sync; move_remote berhenti di situ.
