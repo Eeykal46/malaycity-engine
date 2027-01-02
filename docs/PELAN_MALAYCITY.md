@@ -145,17 +145,18 @@ sampcef-crossplatform, plugin lama dia (`MALAYCITY_FULL/plugin/cefsrc`, `eeykal4
 | `OnCefBrowserCreated(player, id, status)` | setiap kali page siap dimuat (juga selepas `cef_load_url`): kod HTTP, 0 = gagal | C1 |
 | `cef_on_player_connect / disconnect` | dipanggil oleh include asal; kita terima, tiada kerja (plugin nampak sendiri) | C1 |
 | JS `cef.on`, `off`, `emit`, `hide`, `set_focus`, `version` | ada sebelum skrip page yang pertama, juga dalam iframe | C1 |
-| `cef_always_listen_keys`, `cef_toggle_dev_tools` | kekunci juga ke page yang tak difokus; dev tools PC sahaja | C2 |
+| `cef_always_listen_keys`, `cef_toggle_dev_tools` | kekunci juga ke page yang tak difokus; dev tools: tetingkap Edge di PC, di telefon komputer yang disambung dengan kabel boleh membukanya | C2 |
 | `game:hud:setComponentVisible`, `game:data:pollPlayerStats` -> `playerStats`, `game:hud:newVisibleState` | dijawab client sendiri, tak sampai ke server (15 bahagian HUD + kumpulan `interface`) | C2 |
 | `cef_create_ext_browser`, `cef_append_to_object`, `cef_remove_from_object`, `cef_set_audio_settings` | tekstur yang namanya **mengandungi** teks tu diganti; `scale` x saiz tekstur; append boleh datang sebelum page wujud; bunyi penuh sampai jarak rujukan, hilang di jarak maksimum | C4 |
 | Bunyi page: diam bila menu GTA terbuka atau tetingkap tak aktif, kuatnya ikut volume SFX GTA | semak kedua 2 Jan 16:00 | C2 |
 | Copy / paste dalam page, `<select>`, `alert` / `confirm`, tiada menu klik kanan | semak kedua | C2 |
-| Page yang disorok: `document.hidden` = benar dan pemasanya diperlahankan. iPhone + PC sudah; **Android belum** (WebView yang disorok masih menyangka ia nampak; `onPause()` memberitahunya tapi mungkin menghentikan video) | dijumpa 2 Jan, run emulator | C2 |
-| Mikrofon / kamera dalam page (`enable-media-stream`; asal tak bertanya, kita **tanya pemain**) | semak kedua | C2 |
+| Page yang disorok: `document.hidden` = benar dan `visibilitychange` di tiga platform (Android `onPause()`, iPhone lewat `cef.js`), skripnya terus jalan | dijumpa 2 Jan, run emulator | C2 |
+| Mikrofon dalam page (`enable-media-stream`; asal tak bertanya, kita **tanya pemain** sekali untuk setiap laman, kotak di tengah: rupa A, dipilih dia 2 Jan 18:55). Kamera ditolak. `https` sahaja | semak kedua | C2 |
 | Cookie + `localStorage` kekal lepas game ditutup (`cef/user_data`) | semak kedua | C2 (uji) |
 | Alamat fail dalam app: `index.html`, `cef/assets/index.html`, laluan penuh dalam `cef/assets`, `sampcef://assets/...` (laman selamat, `fetch` boleh); `..` dan `file://` ditolak | semak kedua | C3 |
 | F7 + F8 tetap sampai ke SA-MP semasa page memegang papan kekunci (PC) | semak kedua | C1 |
-| Nama lama dia (`CefCreateBrowser` ..., `OnCefEvent`, `Cinema_*`) | dalam `malaycity.inc`, jadi `mc_gamemode`, `mc_baju` jalan tanpa ubah | C2, C4 |
+| Nama lama dia (`CefCreateBrowser` ..., `OnCefEvent`, `OnCefPlatformDetected`) | plugin dan `malaycity.inc` mengenalnya: `.amx` lama, `eeykal46.inc` lama dan page dengan `eeykal46_cef_unified.js` jalan tanpa ubah. `eeykal46.inc` satu baris (bahagian 9) menunggu B1: skrip baju perlukan fungsi baju dalam fail yang sama | C2 |
+| `CefAttachToObject`, `Cinema_*` | sekarang pulangkan 0 | C4 |
 
 Nama native sama, jadi `.amx` yang sudah dikompil dengan `cef.inc` asal pun jalan. **Keputusan dia 2 Jan 15:55:** `server/include/cef.inc` = fail **asal** samp-cef, tak diubah; `malaycity.inc` yang
 memanggilnya, dan semua sistem lain (cinema, clothes ...) ditulis dalam `malaycity.inc`. Skrip dia: `#include <malaycity>` sahaja.
@@ -189,13 +190,19 @@ RPC 250 ke server yang tiada plugin. open.mp memberi RPC 0 - 253 kepada komponen
 Satu fail `malaycity.dll` / `malaycity.so` (32-bit, folder `components/`), **untuk open.mp sahaja**: `samp-server.exe` 0.3.7 perlukan alamat memori. Gamemode `.amx` SA-MP yang sama jalan di open.mp. Satu folder setiap sistem:
 `server/plugin/core`, `cef`, kemudian `cinema`, `clothes`, `nametag` ... Suis dalam `config.json`: `"malaycity": {"cef": true}`.
 
+### UI duduk di hosting (keputusan dia 2 Jan 2027 18:53)
+Kata user, tepat: "ui apa semua tu aku nak guna dalam hosting, tapi aku nak project ni kemas dan lebih maju ,". Jadi:
+- Semua page di hosting dia, satu folder setiap UI (`cef/login/`, `cef/baju/` ...), alamat hosting ditulis sekali di atas gamemode. Tukar UI = tukar fail di hosting sahaja. Contoh: `server/README.md`.
+- Page dalam app (C3: `cef/assets`, `sampcef://assets/`) hanya supaya skrip orang lain yang memakainya jalan. Jangan pindahkan UI dia ke situ, dan jangan cadangkan lagi cara tanpa hosting.
+- `cef` sudah ada dalam setiap page: tiada fail JS perlu dimuat.
+
 ### Fasa
 Setiap fasa untuk Android, iPhone dan PC sekali (C6 lama = PC; PC sudah siap, jadi ia masuk setiap fasa).
 
 | Fasa | Isi | Siap bila |
 |---|---|---|
 | **C1 asas** (siap 2 Jan 2027) | `server/` + `source/malaycity/`, plugin, `malaycity.inc`, RPC 250, page atas game, `cef.on` / `emit` dua hala, 10 fungsi + 2 callback + 6 JS | page dari server keluar; butangnya sampai ke PAWN; jawapan PAWN nampak di page; contoh asal `pwd-prompt` jalan tanpa ubah |
-| **C2 sama macam asal** | baki fungsi bukan objek, event HUD, bunyi ikut GTA, copy / paste + dropdown + alert, mikrofon dalam page, page banyak serentak, sambung semula, nama lama dia, server ujian satu klik | contoh asal + skrip orang luar + `mc_gamemode` (log masuk) + `mc_baju` jalan |
+| **C2 sama macam asal** (siap 2 Jan 2027) | baki fungsi bukan objek, event HUD, bunyi ikut GTA, copy / paste + dropdown + alert, mikrofon dalam page, page banyak serentak, sambung semula, nama lama dia, server ujian satu klik | contoh asal + skrip orang luar + `mc_gamemode` (log masuk) + `mc_baju` jalan |
 | **C3 telefon** | page saiz PC muat di semua skrin, papan kekunci, butang keluar (**tanya dia dulu**), page disimpan dalam telefon (`cef/assets`, laluan relatif), app ke belakang dan balik, telefon RAM rendah (juga: animasi mcui di belakang page yang memegang skrin dihentikan, kelas `still` yang sudah ada; emulator Android 11 tersekat 5 saat semasa menaip atas skrin pilih kelas) | `layout_check` semua saiz, telefon 2 GB |
 | **C4 cinema** | 4 fungsi objek, video, bunyi ikut jarak, `Cinema_*` serentak untuk semua orang | TV dalam game di tiga platform |
 | **C5 UI dia** | log masuk, HUD, inventori ... (gambar demo dulu), penyesuai page FiveM | dia pilih rupa, kemudian dibuat |

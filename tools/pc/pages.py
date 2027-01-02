@@ -236,12 +236,12 @@ def more_tests(d, game, server):
     time.sleep(1)
     still = game.place()
     d.press("y")
-    d.hold(["w"], 3)
-    d.check(note("keys-out y  w"), "the page hears the keys while the game has the controls", server.log()[at:][-300:])
+    d.hold(["s"], 3)  # ke belakang: di depannya ada pagar (run 53304743208)
+    d.check(note("keys-out y  s"), "the page hears the keys while the game has the controls", server.log()[at:][-300:])
     time.sleep(8)
     now = game.place()
     far = sum((a - b) ** 2 for a, b in zip(now, still)) ** .5 if now and still else 0
-    d.check(far > 1.5, "and the same W walks", f"{still} {now}")
+    d.check(far > 1.5, "and the same S walks", f"{still} {now}")
 
     go("text")
     for letter in "ac":

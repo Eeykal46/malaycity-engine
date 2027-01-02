@@ -369,6 +369,7 @@ tangan, tayar, pedal, pintu dan bahagian kereta dibanding setiap frame. Senarai 
 | J175 | **Penumpang menembak dari tingkap dengan shotgun atau rifle** | 9 tembakan nampak dan bunyi macam 33; rifle 1 jadi 18 | bilangan yang sama |
 | J176 | **PC: butang X ditekan semasa game membaca mesej server** | kadang-kadang app crash semasa ditutup (`RakPeer::Disconnect`, dua thread pada sambungan yang sama) | thread game yang berpamitan; tetingkap menunggu paling lama 1.3 saat |
 | J177 | PC: kekunci F4 - F10, kekunci bercakap dan tetikus editor objek dibaca dalam thread tetingkap | data SA-MP diubah semasa game membacanya: boleh crash | beratur, dikira dalam frame berikutnya (`hotkeys.cpp`) |
+| J178 | Android 8+: papan kekunci Bluetooth atau gamepad dipakai | selaput putih 6 - 12% atas seluruh gambar: Android menandakan view yang memegang fokus. Dilihat dalam app ujian halaman, bukan dalam game sebenar | tiada selaput, tema app mematikannya (`values/styles.xml`) |
 
 Dua orang yang menjadi pemandu kereta yang sama pada saat yang sama (permainan rawak 985): server tak memberitahu siapa yang menang; sejak 2 Jan 2027 yang nombornya lebih kecil kekal.
 

@@ -87,6 +87,8 @@ public final class WebPages {
                 if (focused == page) focus(null);
                 pages.remove(number);
                 page.close();
+                // log masuk yang baru: Android menulisnya ke storan setiap 30 saat sahaja, dan app boleh dimatikan sebelum tu
+                new Thread(() -> CookieManager.getInstance().flush(), "cookies").start();
                 break;
             case LOAD:
                 page.load(text);

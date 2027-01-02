@@ -71,6 +71,9 @@ Dalam game (`cpp/mc_pc_ui.cpp`): halaman `source/ui/mcui` + `pc.css` + `pc.js`, 
   bila pemain dibekukan (`mcNative.setPointer` 1, 3, 2). Penunjuk di luar halaman tak pernah menembak: ia pergi ke editor objek (`mc_samp_pointer`). Selain tu = kamera.
 - **Tiga thread:** tetingkap (`main`: acara Windows, WebView2), game (`MainThread`: logik GTA, SA-MP, sistem MALAYCITY) dan lukisan (`RenderQueue`). WebView2 hanya boleh disentuh dalam thread tetingkap (`mc_pc_web.cpp` beratur), SA-MP hanya
   dalam thread game (`hotkeys.cpp`, `mc_samp_leave` beratur). Log menulis nama thread setiap baris.
+- **Halaman server (CEF,** `webview/web_pages.cpp`, arahan dari `cpp/mc_pc_web.cpp`**):** satu WebView2 setiap halaman dalam pokok visual yang sama dengan halaman mcui, di bawahnya; yang memegang input naik ke atas. Hanya thread
+  tetingkap boleh menyentuhnya, jadi arahan thread game beratur. Senyap bila tetingkap lain di depan. Papan klip dibaca hanya selepas pemain menekan sesuatu; mikrofon ditanya dalam kotak mcui; `alert`, `confirm`, `prompt` dan senarai
+  `<select>` ialah tetingkap Edge sendiri. F8 dan ALT+ENTER tetap milik game.
 - **Semasa memuat** GTA menyekat thread tetingkap, jadi Windows sendiri menindan halaman atas tetingkap dan skrin muat terus bergerak; selepas 20 pusingan lancar halaman masuk ke dalam gambar game.
 - Tiada WebView2 di PC tu (pemasang biasanya dah memasangnya): launcher beri mesej + laman muat turun Microsoft.
 - Kali pertama selepas PC dibuka, Windows perlu 7 - 15 saat untuk memuat WebView2 (diukur di mesin GitHub); launcher dah tunjuk tetingkap + logo sejak awal, dan halaman dalam game selepas tu siap dalam ~0.2 saat.

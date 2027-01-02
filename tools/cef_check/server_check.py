@@ -370,8 +370,8 @@ def tutorial(browser):
     check(got == dict(hp="100", max_hp="100", arm="50", breath="1", wanted="2", weapon="24", ammo="7", max_ammo="63", money="1500", speed="25"), "all ten", got)
     check(p.hud() == 0x1FF, "the HUD of the game is hidden", p.hud())
     check(p.focused == 0, "the player plays on")
-    server.end()
-    check(p.wait(lambda: not p.pages and p.hud() == 0, 40), "the server is gone: the HUD of the game is back", p.hud())
+    server.process.kill()  # mati tanpa berpamitan: app menunggu, kemudian menyambung semula sendiri
+    check(p.wait(lambda: not p.pages and p.hud() == 0, 60), "the server is gone: the HUD of the game is back", p.hud())
     show(server)
     server = start_server("wiki_hud")
     check(p.wait(lambda: p.page() and p.text(p.page(), "#hp") == "100" and p.hud() == 0x1FF, 60), "it starts again: he is back by himself, and so is the page", p.hud())
