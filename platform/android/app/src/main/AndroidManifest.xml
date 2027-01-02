@@ -17,7 +17,8 @@
     <!-- butang TALK voice chat; pemain ditanya kali pertama ia ditekan -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- allowNativeHeapPointerTagging: Android 11+ 64-bit letak tag dalam bait teratas setiap alamat malloc; kod GTA lama kira dengan
+    <!-- usesCleartextTraffic: halaman CEF server SA-MP selalunya http:// biasa.
+         allowNativeHeapPointerTagging: Android 11+ 64-bit letak tag dalam bait teratas setiap alamat malloc; kod GTA lama kira dengan
          alamat, jadi tanpa tag macam telefon yang ia dibuat untuknya -->
     <application
         android:allowBackup="false"
@@ -31,9 +32,10 @@
         android:resizeableActivity="false"
         android:supportsRtl="false"
         android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="true"
         tools:targetApi="33">
 
-        <!-- WebView hanya muat HTML dalam app: tiada semakan laman, tiada statistik penggunaan -->
+        <!-- HTML dalam app dan halaman server yang pemain pilih: tiada semakan laman, tiada statistik penggunaan -->
         <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
         <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
 

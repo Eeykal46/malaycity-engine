@@ -26,3 +26,5 @@ gamedata/
 ext/
 # alat build PC yang dimuat turun (tools/pc/get_deps.py)
 deps_pc/
+# source luar plugin server (server/plugin/get_deps.sh)
+server/plugin/deps/

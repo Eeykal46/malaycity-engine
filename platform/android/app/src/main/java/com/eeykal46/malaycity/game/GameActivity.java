@@ -28,6 +28,7 @@ import com.eeykal46.malaycity.KeepAliveService;
 import com.eeykal46.malaycity.RestartActivity;
 import com.eeykal46.malaycity.Screen;
 import com.eeykal46.malaycity.launcher.LauncherActivity;
+import com.eeykal46.malaycity.web.WebPages;
 
 import org.libsdl.app.SDLActivity;
 import org.libsdl.app.SDLSurface;
@@ -38,6 +39,7 @@ public final class GameActivity extends SDLActivity {
     private static final int MICROPHONE_REQUEST = 4604;
 
     private UiOverlay ui;
+    private WebPages pages;  // halaman dari server (CEF), di antara game dan mcui
     private TouchRouter touch;
     private float[] edges = {0, 0, 0, 0};
     private int fps = 60;
@@ -121,7 +123,8 @@ public final class GameActivity extends SDLActivity {
         ui = new UiOverlay(this, edges);
         mLayout.addView(ui.view(), new RelativeLayout.LayoutParams(RelativeLayout.LayoutParams.MATCH_PARENT,
                 RelativeLayout.LayoutParams.MATCH_PARENT));
-        touch.setUi(ui);
+        pages = WebPages.start(this, mLayout);
+        touch.setUi(ui, pages);
         ui.load();
     }
 
@@ -142,9 +145,18 @@ public final class GameActivity extends SDLActivity {
         if (ui != null) ui.show(visible);
     }
 
-    /** Papan kekunci dan fokus balik ke game bila panel mcui ditutup. */
-    void focusGame() {
+    /** Papan kekunci dan fokus balik ke halaman yang difokus, atau ke game, bila panel mcui ditutup. */
+    public void focusGame() {
+        if (pages != null && pages.takeKeys()) return;
         if (mSurface != null) mSurface.requestFocus();
+    }
+
+    void panelChanged(boolean open) {
+        if (pages != null) pages.panel(open);
+    }
+
+    void keyboardChanged(float height) {
+        if (pages != null) pages.keyboard(height);
     }
 
     public void setFps(int limit) {
@@ -217,11 +229,12 @@ public final class GameActivity extends SDLActivity {
         return touch != null ? touch.dispatch(event) : super.dispatchTouchEvent(event);
     }
 
-    /** Back: tutup panel mcui yang terbuka dulu; tiada panel = ESC game (menu jeda, balik dalam menu), macam game Android asal. */
+    /** Back: tutup panel mcui yang terbuka dulu, kemudian Escape untuk halaman yang difokus; selain tu ESC game (menu jeda), macam game Android asal. */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (event.getKeyCode() != KeyEvent.KEYCODE_BACK || !enginePrepared) return super.dispatchKeyEvent(event);
         if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+            if (pages != null && pages.back()) return true;
             if (ui != null) ui.back(this::gameBack);
             else gameBack();
         }

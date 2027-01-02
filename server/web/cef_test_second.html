@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!-- HTML, server/web/cef_test_second.html: the second page of cef_test.html. It never has the controls; it shows that it runs and plays a tone. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CEF test, second page</title>
+<style>
+body { margin: 0; font: 15px/1.35 system-ui, sans-serif; color: #f3eef2; }
+#box { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: 12px; padding: 12px 16px; border-radius: 14px; background: rgba(10, 30, 32, .86); border: 1px solid #2bd4c4; }
+#clock { font-size: 22px; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div id="box"><div>Second page</div><div id="clock">0.0</div><div id="tone">no tone</div></div>
+<script>
+const start = performance.now();
+setInterval(() => { document.getElementById('clock').textContent = ((performance.now() - start) / 1000).toFixed(1); }, 100);
+
+// Two seconds of 440 Hz as a WAV file that repeats
+function tone() {
+  const rate = 8000, n = rate * 2, b = new DataView(new ArrayBuffer(44 + n)), word = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  word(0, 'RIFF'); b.setUint32(4, 36 + n, true); word(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, rate, true); b.setUint32(28, rate, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); word(36, 'data'); b.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) b.setUint8(44 + i, 128 + Math.round(40 * Math.sin(2 * Math.PI * 440 * i / rate)));
+  return URL.createObjectURL(new Blob([b.buffer], {type: 'audio/wav'}));
+}
+let sound;
+cef.on('tone', () => {
+  if (!sound) { sound = new Audio(tone()); sound.loop = true; }
+  sound.paused ? sound.play() : sound.pause();
+  document.getElementById('tone').textContent = sound.paused ? 'no tone' : 'tone';
+});
+</script>
+</body>
+</html>

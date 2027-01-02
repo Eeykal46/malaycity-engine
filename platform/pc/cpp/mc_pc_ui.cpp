@@ -1,11 +1,14 @@
 // C++17, platform/pc/cpp/mc_pc_ui.cpp, Windows (PC). Lapisan UI dalam game: halaman mcui (source/ui/mcui, fail yang sama dengan telefon) lewat
 // WebView2 (platform/pc/webview). Padanan UiOverlay.java dan MCUiOverlay.swift.
 //
+// Halaman dari server (CEF, mc_pc_web.cpp) digantung pada lapisan yang sama; yang difokus memegang tetikus dan papan kekunci, macam panel mcui.
+//
 // Dua thread: tetingkap (acara Windows, logik GTA, memuat; halaman miliknya) dan lukisan (OpenGL). Semasa memuat, GTA menyekat thread tetingkap
 // bersaat-saat tanpa menghantar frame, jadi Windows sendiri menindan halaman atas tetingkap dan skrin muat terus bergerak. Sebaik game berjalan
 // macam biasa, halaman masuk ke dalam gambar game (rakaman OBS dan gambar skrin game nampak UI).
 #include "key_bindings.h"
 #include "mc_pc.h"
+#include "mc_pc_web.h"
 #include "mc_samp.h"
 #include "mc_system.h"
 #include "web_layer.h"
@@ -28,6 +31,7 @@
 namespace
 {
 using mcpc::WebLayer;
+using mcpc::WebPages;
 
 const DWORD WaitForPage = 15000;  // ms, sebelum GTA mula memuat
 const size_t MostWaiting = 1024;
@@ -50,9 +54,11 @@ enum Pointer
 
 std::atomic<DWORD> WindowThread{0};
 std::unique_ptr<WebLayer> Page;
+std::unique_ptr<WebPages> Pages;  // dari server; null = server belum membuka satu pun
 PageState State = PageState::None;
+int Width, Height;
 int WantsPointer;
-bool OnTop, PageHasMouse, EscapeForGame;
+bool OnTop, PageHasMouse, ServerPageHasMouse, EscapeForGame;
 Uint32 HeldOnPage;            // butang tetikus yang ditekan atas halaman: lepasnya milik halaman juga
 std::bitset<256> VoiceKeys;   // kekunci yang voice chat tahu sedang ditekan
 
@@ -299,10 +305,28 @@ void page_cursor(unsigned id)
     SDL_SetCursor(made[kind]);
 }
 
+bool server_page_holds()
+{
+    return Pages && Pages->holds();
+}
+
 unsigned mouse_keys()
 {
     const Uint32 b = SDL_GetMouseState(nullptr, nullptr);
     return (b & SDL_BUTTON_LMASK ? MK_LBUTTON : 0u) | (b & SDL_BUTTON_RMASK ? MK_RBUTTON : 0u) | (b & SDL_BUTTON_MMASK ? MK_MBUTTON : 0u);
+}
+
+bool page_takes(int x, int y)
+{
+    return server_page_holds() || Page->takes(x, y);
+}
+
+void page_mouse(UINT message, unsigned data, int x, int y)
+{
+    if (server_page_holds())
+        Pages->mouse(message, mouse_keys(), data, x, y);
+    else
+        Page->mouse(message, mouse_keys(), data, x, y);
 }
 
 void mouse_left_page()
@@ -312,6 +336,26 @@ void mouse_left_page()
     PageHasMouse = false;
     Page->mouse(WM_MOUSELEAVE, 0, 0, 0, 0);
     page_cursor(0);
+}
+
+// Kekunci pintasan semasa halaman dari server memegang papan kekunci: yang ni tetap sampai, macam samp-cef (F7, F8) dan macam mcui
+bool server_page_key(unsigned key)
+{
+    const bool alt = GetKeyState(VK_MENU) < 0;
+    if (key == VK_F7)
+    {
+        mc_samp_key("f7", 1);
+        mc_samp_key("f7", 0);
+    }
+    else if (key == VK_F8)
+        mc_pc_picture_ask();
+    else if (key == VK_RETURN && alt)
+        mc_pc_window_switch();
+    else if (key == VK_F4 && alt)
+        PostMessageW(GameWindow, WM_SYSCOMMAND, SC_CLOSE, 0);
+    else
+        return false;
+    return true;
 }
 
 // Butang sisi tetikus dengan penunjuk nampak: halaman tak menerimanya, tapi ia boleh jadi kekunci chat, senarai pemain atau bercakap
@@ -328,8 +372,8 @@ bool mouse_button(const SDL_MouseButtonEvent &e)
 {
     const bool down = e.state == SDL_PRESSED;
     if (e.button > SDL_BUTTON_RIGHT)
-        return side_button(e.button, down);
-    if (down ? !Page->takes(e.x, e.y) : !(HeldOnPage & SDL_BUTTON(e.button)))
+        return server_page_holds() || side_button(e.button, down);
+    if (down ? !page_takes(e.x, e.y) : !(HeldOnPage & SDL_BUTTON(e.button)))
         return false;
     if (down)
         HeldOnPage |= SDL_BUTTON(e.button);
@@ -339,13 +383,13 @@ bool mouse_button(const SDL_MouseButtonEvent &e)
     switch (e.button)
     {
     case SDL_BUTTON_LEFT:
-        Page->mouse(twice ? WM_LBUTTONDBLCLK : down ? WM_LBUTTONDOWN : WM_LBUTTONUP, mouse_keys(), 0, e.x, e.y);
+        page_mouse(twice ? WM_LBUTTONDBLCLK : down ? WM_LBUTTONDOWN : WM_LBUTTONUP, 0, e.x, e.y);
         break;
     case SDL_BUTTON_RIGHT:
-        Page->mouse(twice ? WM_RBUTTONDBLCLK : down ? WM_RBUTTONDOWN : WM_RBUTTONUP, mouse_keys(), 0, e.x, e.y);
+        page_mouse(twice ? WM_RBUTTONDBLCLK : down ? WM_RBUTTONDOWN : WM_RBUTTONUP, 0, e.x, e.y);
         break;
     case SDL_BUTTON_MIDDLE:
-        Page->mouse(twice ? WM_MBUTTONDBLCLK : down ? WM_MBUTTONDOWN : WM_MBUTTONUP, mouse_keys(), 0, e.x, e.y);
+        page_mouse(twice ? WM_MBUTTONDBLCLK : down ? WM_MBUTTONDOWN : WM_MBUTTONUP, 0, e.x, e.y);
         break;
     }
     return true;
@@ -410,8 +454,8 @@ void mc_pc_ui_open(void *window, int width, int height)
     }
     WebLayer::Setup setup;
     setup.window = GameWindow;
-    setup.width = width;
-    setup.height = height;
+    setup.width = Width = width;
+    setup.height = Height = height;
     setup.scale = page_scale(width, height);
     setup.browser_files = mc_pc_browser_folder();
     setup.pages = mc_pc_assets_folder();
@@ -428,7 +472,11 @@ void mc_pc_ui_open(void *window, int width, int height)
             mc_ui_receive(event.c_str(), json.c_str());
     };
     setup.pointer = [](int why) { WantsPointer = why; };
-    setup.modal = [](bool on) { Early.asked = on ? GetTickCount() : 0; };
+    setup.modal = [](bool on) {
+        Early.asked = on ? GetTickCount() : 0;
+        if (Pages)
+            Pages->panel(on);
+    };
     setup.keyboard = [](bool page) { page ? page_has_keyboard() : game_has_keyboard(); };
     setup.cursor = page_cursor;
     setup.ready = page_ready;
@@ -461,13 +509,35 @@ void mc_pc_ui_size(int width, int height)
 {
     if (!Page || width <= 0 || height <= 0)
         return;
-    Page->resize(width, height, page_scale(width, height));
+    Page->resize(Width = width, Height = height, page_scale(width, height));
+    if (Pages)
+        Pages->resize(width, height);
     Item = Page->capture_item();
+}
+
+WebPages *mc_pc_ui_pages(WebPages::Setup setup)
+{
+    if (!Pages && State != PageState::None)
+    {
+        setup.layer = Page.get();
+        setup.window = GameWindow;
+        setup.width = Width;
+        setup.height = Height;
+        setup.keyboard = [](bool page) { page ? page_has_keyboard() : game_has_keyboard(); };
+        setup.cursor = page_cursor;
+        setup.key = server_page_key;
+        setup.log = log_line;
+        Pages.reset(new WebPages(setup));
+        Pages->panel(Page->panel());
+    }
+    return Pages.get();
 }
 
 void mc_pc_ui_focus(void)  // kembali dari tetingkap lain: Windows beri papan kekunci kepada tetingkap game, bukan kepada kotak teks
 {
-    if (State == PageState::Open && mc_samp_panel_open())
+    if (server_page_holds())
+        Pages->take_keyboard();
+    else if (State == PageState::Open && mc_samp_panel_open())
         Page->keyboard(true);
 }
 
@@ -485,6 +555,8 @@ void mc_pc_ui_frame(void)
         visible = Shown;
         Page->visible(visible);
     }
+    if (Pages)
+        Pages->frame();
     send_waiting();
     choose_way();
     const DWORD now = GetTickCount();
@@ -516,14 +588,19 @@ int mc_pc_ui_mouse(const SDL_Event *event)
     switch (event->type)
     {
     case SDL_MOUSEMOTION:
+        if (ServerPageHasMouse != server_page_holds())
+        {
+            mouse_left_page();
+            ServerPageHasMouse = !ServerPageHasMouse;
+        }
         // butang yang ditekan di luar halaman (menyeret objek) memegang tetikus sampai dilepaskan
-        if (!HeldOnPage && (SDL_GetMouseState(nullptr, nullptr) || !Page->takes(event->motion.x, event->motion.y)))
+        if (!HeldOnPage && !ServerPageHasMouse && (SDL_GetMouseState(nullptr, nullptr) || !Page->takes(event->motion.x, event->motion.y)))
         {
             mouse_left_page();
             return 0;
         }
-        PageHasMouse = true;
-        Page->mouse(WM_MOUSEMOVE, mouse_keys(), 0, event->motion.x, event->motion.y);
+        PageHasMouse = !ServerPageHasMouse;
+        page_mouse(WM_MOUSEMOVE, 0, event->motion.x, event->motion.y);
         return 1;
     case SDL_MOUSEBUTTONDOWN:
     case SDL_MOUSEBUTTONUP:
@@ -532,9 +609,9 @@ int mc_pc_ui_mouse(const SDL_Event *event)
     {
         int x, y;
         SDL_GetMouseState(&x, &y);
-        if (!Page->takes(x, y))
+        if (!page_takes(x, y))
             return 0;
-        Page->mouse(WM_MOUSEWHEEL, mouse_keys(), (unsigned)(int)(event->wheel.preciseY * WHEEL_DELTA), x, y);
+        page_mouse(WM_MOUSEWHEEL, (unsigned)(int)(event->wheel.preciseY * WHEEL_DELTA), x, y);
         return 1;
     }
     default:

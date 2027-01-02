@@ -3,9 +3,8 @@
 // sendiri yang hantar, jadi klik di tempat kosong tak pernah sampai ke halaman.
 #include "web_layer.h"
 
-#include "winrt_abi.h"
+#include "webview2_parts.h"
 
-#include <WebView2.h>
 #include <dispatcherqueue.h>
 #include <roapi.h>
 #include <winstring.h>
@@ -15,24 +14,10 @@
 #include <cstdlib>
 #include <cstring>
 
-// Header mingw-w64 (widl) menyebut jenis ni dalam ruang nama Composition tanpa takrifnya
-namespace ABI::Windows::UI::Composition
-{
-struct Vector2
-{
-    FLOAT x, y;
-};
-enum DirectXAlphaMode : int;
-enum DirectXPixelFormat : int;
-}  // namespace ABI::Windows::UI::Composition
-#include <windows.ui.composition.h>
-
 namespace mcpc
 {
 namespace
 {
-namespace wuc = ABI::Windows::UI::Composition;
-
 // WebView2 yang paling lama diterima. Runtime mengemas kini dirinya sendiri, jadi PC pemain hampir sentiasa jauh lebih baru
 const wchar_t *const OldestRuntime = L"94.0.992.31";
 // Halaman ialah UI game: bunyi tanpa klik dulu, dan jangan berhenti melukis bila Windows sangka tetingkap terlindung
@@ -49,32 +34,6 @@ const wchar_t *const Bridge =
     L"setHot:function(x,y,w,h){p('h',w>0&&h>0?JSON.stringify([[x,y,w,h]]):'[]')},setHots:function(t){p('h',t)},"
     L"showIme:function(){p('k',1)},takeKeys:function(on){p('k',on)},setPointer:function(n){p('p',+n||0)}};"
     L"window.addEventListener('error',function(e){p('e',e.message+' ('+e.filename+':'+e.lineno+')')})})();";
-
-std::wstring wide(const std::string &text)
-{
-    const int n = MultiByteToWideChar(CP_UTF8, 0, text.data(), (int)text.size(), nullptr, 0);
-    std::wstring out((size_t)n, L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, text.data(), (int)text.size(), &out[0], n);
-    return out;
-}
-
-std::string narrow(const wchar_t *text)
-{
-    if (!text)
-        return {};
-    const int n = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
-    std::string out((size_t)(n > 0 ? n : 1), '\0');
-    WideCharToMultiByte(CP_UTF8, 0, text, -1, &out[0], n, nullptr, nullptr);
-    out.pop_back();
-    return out;
-}
-
-std::string take(LPWSTR text)  // teks yang WebView2 suruh kita lepaskan
-{
-    std::string out = narrow(text);
-    CoTaskMemFree(text);
-    return out;
-}
 
 std::wstring folder_path(std::string path)  // '/' -> '\', tanpa garis miring di hujung
 {
@@ -97,56 +56,6 @@ std::string quoted(const std::string &text)
     }
     return out + "\"";
 }
-
-// Penerima panggilan balik WebView2: semuanya ada dua nilai
-template <class Interface, class A, class B>
-class Receiver final : public Interface
-{
-public:
-    Receiver(REFIID iid, std::function<void(A, B)> call) : iid_(iid), call_(std::move(call)) {}
-    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void **object) override
-    {
-        if (!object)
-            return E_POINTER;
-        if (!IsEqualIID(iid, iid_) && !IsEqualIID(iid, IID_IUnknown))
-        {
-            *object = nullptr;
-            return E_NOINTERFACE;
-        }
-        *object = static_cast<Interface *>(this);
-        AddRef();
-        return S_OK;
-    }
-    ULONG STDMETHODCALLTYPE AddRef() override { return (ULONG)InterlockedIncrement(&count_); }
-    ULONG STDMETHODCALLTYPE Release() override
-    {
-        const LONG left = InterlockedDecrement(&count_);
-        if (!left)
-            delete this;
-        return (ULONG)left;
-    }
-    HRESULT STDMETHODCALLTYPE Invoke(A a, B b) override
-    {
-        call_(a, b);
-        return S_OK;
-    }
-
-private:
-    const IID iid_;
-    const std::function<void(A, B)> call_;
-    LONG count_ = 1;
-};
-
-template <class Interface, class A, class B>
-class On  // hidup sepanjang satu panggilan; WebView2 pegang rujukannya sendiri
-{
-public:
-    On(REFIID iid, std::function<void(A, B)> call) { *object_.put() = new Receiver<Interface, A, B>(iid, std::move(call)); }
-    operator Interface *() const { return object_.get(); }
-
-private:
-    Com<Interface> object_;
-};
 
 class Options final : public ICoreWebView2EnvironmentOptions
 {
@@ -223,7 +132,7 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
 {
     Setup setup;
     bool loaded = false, shown = false, modal = false, top = false, focused = false, wants_keyboard = false, hidden = false, stopped = false;
-    int restarts = 0, lost = 0;
+    int restarts = 0, lost = 0, browsers = 0;
     std::vector<Area> hot;
     std::vector<std::string> waiting;
 
@@ -231,6 +140,7 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
     Com<wuc::ICompositor> compositor;
     Com<wuc::ICompositionTarget> target;
     Com<wuc::IVisual> root, page;
+    Com<wuc::IVisualCollection> tree;
     std::vector<std::unique_ptr<Com<IInspectable>>> items;  // yang terakhir dipakai; yang lama disimpan, thread lukisan mungkin masih memegangnya
     Com<ICoreWebView2Environment3> environment;
     Com<ICoreWebView2CompositionController> composition;
@@ -286,9 +196,8 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
             !good(made.as(__uuidof(wuc::ICompositor), compositor), "the compositor interface"))
             return false;
         Com<wuc::IContainerVisual> root_box, page_box;
-        Com<wuc::IVisualCollection> children;
-        if (!new_box(root_box, root) || !new_box(page_box, page) || !good(root_box->get_Children(children.put()), "the visual tree") ||
-            !good(children->InsertAtTop(page.get()), "the page visual"))
+        if (!new_box(root_box, root) || !new_box(page_box, page) || !good(root_box->get_Children(tree.put()), "the visual tree") ||
+            !good(tree->InsertAtTop(page.get()), "the page visual"))
             return false;
         set_sizes();
         make_item();
@@ -363,6 +272,7 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
         if (!good(error, "WebView2") || !made ||
             !good(made->QueryInterface(IID_ICoreWebView2Environment3, environment.put_void()), "this version of WebView2"))
             return give_up();
+        ++browsers;
         made->get_BrowserVersionString(&version);
         log("page layer: WebView2 %s", take(version).c_str());
         const std::weak_ptr<Parts> weak = weak_from_this();
@@ -438,40 +348,13 @@ struct WebLayer::Parts : std::enable_shared_from_this<WebLayer::Parts>
         controller->put_IsVisible(!hidden);
     }
 
-    void set_rules()  // halaman UI, bukan pelayar: tiada menu klik kanan, pintasan, zum, simpan kata laluan atau SmartScreen
+    void set_rules()
     {
+        page_rules(view.get(), controller.get());
         Com<ICoreWebView2Settings> all;
-        if (FAILED(view->get_Settings(all.put())))
-            return;
-        all->put_AreDefaultContextMenusEnabled(FALSE);
-        all->put_AreDevToolsEnabled(FALSE);
-        all->put_IsStatusBarEnabled(FALSE);
-        all->put_IsZoomControlEnabled(FALSE);
-        all->put_IsBuiltInErrorPageEnabled(FALSE);
-        Com<ICoreWebView2Settings3> keys;
-        if (SUCCEEDED(all.as(IID_ICoreWebView2Settings3, keys)))
-            keys->put_AreBrowserAcceleratorKeysEnabled(FALSE);
-        Com<ICoreWebView2Settings4> forms;
-        if (SUCCEEDED(all.as(IID_ICoreWebView2Settings4, forms)))
-        {
-            forms->put_IsPasswordAutosaveEnabled(FALSE);
-            forms->put_IsGeneralAutofillEnabled(FALSE);
-        }
-        Com<ICoreWebView2Settings5> pinch;
-        if (SUCCEEDED(all.as(IID_ICoreWebView2Settings5, pinch)))
-            pinch->put_IsPinchZoomEnabled(FALSE);
-        Com<ICoreWebView2Settings6> swipe;
-        if (SUCCEEDED(all.as(IID_ICoreWebView2Settings6, swipe)))
-            swipe->put_IsSwipeNavigationEnabled(FALSE);
-        Com<ICoreWebView2Settings8> reputation;
-        if (SUCCEEDED(all.as(IID_ICoreWebView2Settings8, reputation)))
-            reputation->put_IsReputationCheckingRequired(FALSE);
         Com<ICoreWebView2Settings9> regions;
-        if (setup.whole_window && SUCCEEDED(all.as(IID_ICoreWebView2Settings9, regions)))
+        if (setup.whole_window && SUCCEEDED(view->get_Settings(all.put())) && SUCCEEDED(all.as(IID_ICoreWebView2Settings9, regions)))
             regions->put_IsNonClientRegionSupportEnabled(TRUE);  // CSS app-region: bar atas halaman menyeret tetingkap
-        Com<ICoreWebView2Controller4> drops;
-        if (SUCCEEDED(controller.as(IID_ICoreWebView2Controller4, drops)))
-            drops->put_AllowExternalDrop(FALSE);
         Com<ICoreWebView2_3> files;
         if (good(view.as(IID_ICoreWebView2_3, files), "the page folder"))
             good(files->SetVirtualHostNameToFolderMapping(Host, folder_path(setup.pages).c_str(), COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW),
@@ -883,6 +766,16 @@ void WebLayer::keyboard(bool page)
 bool WebLayer::has_keyboard() const
 {
     return p_->focused;
+}
+
+bool WebLayer::panel() const
+{
+    return p_->loaded && p_->modal;
+}
+
+WebHost WebLayer::host() const
+{
+    return WebHost{p_->browsers, p_->environment.get(), p_->compositor.get(), p_->tree.get(), p_->page.get()};
 }
 
 IInspectable *WebLayer::capture_item() const

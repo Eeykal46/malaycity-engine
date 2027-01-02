@@ -1063,6 +1063,9 @@ void crash_report_selftest()
     }
 }
 
+// Ada hanya bila source/malaycity dipaut sekali (tools/cef_check/build.sh): platform 3 = PC, build 1
+extern "C" void mc_malaycity_start(int platform, int build) __attribute__((weak));
+
 int main(int argc, char **argv)
 {
     if (argc < 5)
@@ -1088,6 +1091,8 @@ int main(int argc, char **argv)
         else if (!strncmp(argv[i], "micask:", 7))
             fake_microphone_question(!strcmp(argv[i] + 7, "yes"));
     mc_samp_setup(1, argv[3]);
+    if (mc_malaycity_start)
+        mc_malaycity_start(3, 1);
     if (!strcmp(argv[1], "lan"))
         mc_samp_server_lan(atoi(argv[2]), "0.3.7");
     else

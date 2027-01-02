@@ -61,6 +61,15 @@ static int RunEngine(char *argv[])
 {
     // SA-MP (source/samp): suis launcher. ON = terus masuk dunia SA-MP, OFF = GTA asal tanpa SA-MP (asingkan bug)
     mc_samp_setup(mc_launcher_samp(), mc_launcher_name());
+#ifdef MC_MALAYCITY
+#if defined(_WIN32)
+    mc_malaycity_start(MC_PLATFORM_PC, atoi(mc_sys_build()));
+#elif defined(__APPLE__)
+    mc_malaycity_start(MC_PLATFORM_IPHONE, atoi(mc_sys_build()));
+#else
+    mc_malaycity_start(MC_PLATFORM_ANDROID, atoi(mc_sys_build()));
+#endif
+#endif
     // S20: alamat server awam dari launcher (tab SA-MP), versi client biasa 0.3.7. Kosong = S1 (uji): cari server SA-MP dalam WiFi
     // yang sama (server ujian di laptop user, port 7777). Server MALAYCITY sebenar (host manifest) belum disambung sampai user setuju.
     if (mc_launcher_samp() && !mc_samp_server_address(mc_launcher_address(), NULL))

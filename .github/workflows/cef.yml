@@ -1,0 +1,151 @@
+# Plugin server malaycity (server/plugin) dan CEF dari hujung ke hujung.
+#   Linux     dibina atas Ubuntu 18.04 dengan pengkompil yang sama dengan open.mp, jadi ia dimuat di mana-mana server tu boleh jalan
+#   Windows   malaycity.dll, dimuat oleh omp-server.exe sebenar
+#   Check     cef.js dalam Chromium, teras app luar talian, kemudian PAWN <-> plugin <-> app <-> halaman (tools/cef_check/server_check.py),
+#             termasuk contoh asal samp-cef yang tak diubah
+# Artifact MALAYCITY_server_plugin: components/malaycity.dll + malaycity.so, include/, test/, web/.
+name: CEF
+
+on:
+  push:
+    paths:
+      - "server/**"
+      - "source/malaycity/**"
+      - "source/samp/core/extension.*"
+      - "tools/cef_check/**"
+      - ".github/workflows/cef.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: cef-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SAMP_CEF: f14fe4fa7f0d036edf445ba02b4bddd4cccac377  # contoh asal
+
+jobs:
+  linux:
+    name: malaycity.so
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sources of the server SDK
+        run: server/plugin/get_deps.sh
+      - name: Build on Ubuntu 18.04 (clang 10, 32-bit)
+        run: |
+          curl -fsSL https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz | tar xz
+          docker run --rm -v "$PWD:/work" -w /work ubuntu:18.04 bash -ec '
+            export DEBIAN_FRONTEND=noninteractive
+            dpkg --add-architecture i386
+            apt-get update -qq
+            apt-get install -y -qq ninja-build clang-10 g++-8-multilib > /dev/null
+            cmake=cmake-3.31.6-linux-x86_64/bin/cmake
+            $cmake -S server/plugin -B build/plugin -G Ninja -DCMAKE_CXX_COMPILER=clang++-10 -DCMAKE_BUILD_TYPE=Release
+            $cmake --build build/plugin'
+          file build/plugin/malaycity.so
+          echo "needs: $(objdump -T build/plugin/malaycity.so | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1), $(objdump -p build/plugin/malaycity.so | awk '/NEEDED/ {print $2}' | xargs)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: malaycity-so
+          path: build/plugin/malaycity.so
+          retention-days: 30
+
+  windows:
+    name: malaycity.dll
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sources of the server SDK
+        shell: bash
+        run: server/plugin/get_deps.sh
+      - name: Build (Win32, ClangCL)
+        run: |
+          cmake -S server/plugin -B build/plugin -A Win32 -T ClangCL
+          cmake --build build/plugin --config Release
+      - name: The Windows server loads it
+        shell: bash
+        run: |
+          gh release download --repo openmultiplayer/open.mp --pattern "open.mp-win-x86.zip" --output omp.zip
+          7z x -y omp.zip > /dev/null
+          cp build/plugin/Release/malaycity.dll Server/components/
+          cd Server
+          (timeout 12 ./omp-server.exe || true) < /dev/null | tee server.log
+          grep -q "\[malaycity\] cef: on" server.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: malaycity-dll
+          path: build/plugin/Release/malaycity.dll
+          retention-days: 30
+
+  check:
+    name: CEF end to end
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Plugin and app agree on the messages
+        run: cmp server/plugin/cef/messages.h source/malaycity/cef/messages.h
+      - name: Chromium and the original samp-cef
+        run: |
+          python3 -m venv venv && venv/bin/pip install -q playwright
+          venv/bin/python -m playwright install --with-deps chromium > /dev/null
+          git init -q original && git -C original fetch -q --depth 1 https://github.com/ZOTTCE/samp-cef.git "$SAMP_CEF" && git -C original checkout -q FETCH_HEAD
+          cmp original/server/cef.inc server/include/cef.inc
+      - name: cef.js in Chromium
+        run: venv/bin/python -I tools/cef_check/page_check.py original
+      - name: The app without a server (AddressSanitizer)
+        run: |
+          g++ -std=c++17 -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Isource/malaycity/include -Isource/samp/core -Isource/samp/include \
+            -o core_check tools/cef_check/core_check.cpp source/malaycity/core/*.cpp source/malaycity/cef/*.cpp
+          ./core_check
+      - name: Test client with and without the systems
+        run: tools/net_test/build.sh > /dev/null && tools/cef_check/build.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: malaycity-so
+          path: plugin
+      - name: open.mp server, plugin, scripts
+        run: |
+          sudo dpkg --add-architecture i386 && sudo apt-get update -qq
+          sudo apt-get install -y -qq libc6:i386 libstdc++6:i386 libgcc-s1:i386 libatomic1:i386 > /dev/null
+          gh release download --repo openmultiplayer/open.mp --pattern "open.mp-linux-x86.tar.gz" --output omp.tar.gz
+          tar xzf omp.tar.gz
+          cp plugin/malaycity.so Server/components/
+          curl -fsSL https://github.com/pawn-lang/compiler/releases/download/v3.10.10/pawnc-3.10.10-linux.tar.gz | tar xz
+          git clone -q --depth 1 https://github.com/pawn-lang/samp-stdlib.git
+          git clone -q --depth 1 https://github.com/pawn-lang/pawn-stdlib.git
+          export LD_LIBRARY_PATH=$PWD/pawnc-3.10.10-linux/lib
+          pawn() { pawnc-3.10.10-linux/bin/pawncc "$1" -i"$2" -isamp-stdlib -ipawn-stdlib -o"Server/gamemodes/$3.amx" '-;+' '-(+' && test -f "Server/gamemodes/$3.amx"; }
+          pawn server/test/cef_test.pwn server/include cef_test
+          pawn original/examples/pwd-prompt/mode.pwn original/server pwd_prompt
+      - name: Script, plugin, app and page together
+        run: venv/bin/python -I tools/cef_check/server_check.py Server original
+
+  package:
+    name: Plugin package
+    needs: [linux, windows, check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: malaycity-*
+          merge-multiple: true
+          path: package/components
+      - run: cp -r server/include server/test server/web package/ && find package -type f
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MALAYCITY_server_plugin
+          path: package
+          retention-days: 30

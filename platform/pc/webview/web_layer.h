@@ -22,6 +22,8 @@ struct IInspectable;
 
 namespace mcpc
 {
+struct WebHost;  // webview2_parts.h
+
 struct Area  // pecahan tetingkap, 0 - 1
 {
     float x, y, w, h;
@@ -71,6 +73,7 @@ public:
 
     // Milik halaman? Panel terbuka (setModal), atau titik dalam kawasan panas (setHot / setHots)
     bool takes(int x, int y) const;
+    bool panel() const;  // setModal(true)
     // Tetikus ke halaman. message = WM_MOUSEMOVE, WM_LBUTTONDOWN, ..., keys = MK_*, data = roda atau butang X
     void mouse(UINT message, unsigned keys, unsigned data, int x, int y);
     // Papan kekunci ke halaman (kotak teks) atau balik ke tetingkap game. Halaman hanya memegangnya bila diberi di sini, lewat setModal(true)
@@ -81,6 +84,9 @@ public:
     // Untuk WebPicture: Windows.Graphics.Capture.GraphicsCaptureItem, null = halaman belum siap dimuat atau tak boleh di PC ni. Bertukar bila
     // saiz tetingkap bertukar. Penunjuknya sah sampai WebLayer dimusnahkan, jadi thread lukisan boleh memakainya terus
     IInspectable *capture_item() const;
+
+    // Untuk WebPages (web_pages.h). environment null = pelayar belum ada, atau baru mati dan sedang dibuka semula
+    WebHost host() const;
 
 private:
     struct Parts;

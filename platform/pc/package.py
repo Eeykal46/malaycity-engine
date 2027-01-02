@@ -7,7 +7,7 @@
 
     MALAYCITY/
       malaycity.exe, libEGL.dll, libGLESv2.dll (ANGLE), WebView2Loader.dll, lesen, KREDIT.md, download.bat
-      assets/     launcher + mcui (source/ui), shared (platform/shared/launcher + page.js PC), fail APK GTA: susunan sama dengan APK Android dan iOS
+      assets/     launcher + mcui (source/ui), shared (platform/shared/launcher + page.js PC), cef (source/malaycity), fail APK GTA: susunan sama dengan APK Android dan iOS
       data/       dicipta masa pertama dibuka: data game, simpanan, log.txt, crash.txt
 
 Fail APK GTA (hak cipta Rockstar) tak pernah masuk repo; yang disalin HANYA fail dalam assetfile.txt, tanpa folder yang game tak pernah
@@ -79,6 +79,7 @@ def main():
         copy(HERE / "app" / name, out / name)
     count = tree(REPO / "source/ui/launcher", out / "assets/launcher") + tree(REPO / "source/ui/mcui", out / "assets/mcui")
     count += tree(REPO / "platform/shared/launcher", out / "assets/shared", "*.js") + tree(HERE / "launcher", out / "assets/shared", "*.js")
+    count += tree(REPO / "source/malaycity/cef/page", out / "assets/cef")
     print(f"launcher + game UI: {count} files")
     if assets:
         gta_files(assets, out / "assets")

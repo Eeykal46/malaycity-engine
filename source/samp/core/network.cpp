@@ -23,6 +23,7 @@
 #include "vehicles.h"
 #include "combat.h"
 #include "dialogs.h"
+#include "extension.h"
 #include "kill_feed.h"
 #include "weapons.h"
 #include "world.h"
@@ -303,6 +304,7 @@ void set_state(State new_state, const char *reason)
     {
         probe_end();
         voice_disconnected();  // M4: aliran suara dibuang; server hantar semula selepas sambung
+        extension_server_gone(false);
     }
     if (was_connected == connected_now)
         return;
@@ -798,6 +800,7 @@ void rpc_game_mode_restart(RPCParameters *r)
     (void)r;
     // client lama ShutdownForGameModeRestart: sambungan kekal, server hantar InitGame baru selepas gamemode dimuat
     world_restart();  // S11a: jam 12:00 ditahan, skrin lebar dimatikan
+    extension_server_gone(true);
     set_state(State::Restarting, "GameModeRestart (gmx), waiting for new InitGame");
     notice("spin", "Server restarting\u2026");
 }
@@ -903,6 +906,7 @@ void register_rpcs()
     register_vehicle_state_rpcs(Client);  // S7a (vehicle_state.cpp)
     register_vehicle_sync_rpcs(Client);   // S7b (vehicle_sync.cpp)
     register_vehicle_mods_rpcs(Client);   // S8a (vehicle_mods.cpp)
+    register_extension_rpcs(Client);      // sistem di luar SA-MP asal (extension.cpp)
 }
 
 void try_connect(uint32_t now)
@@ -1053,6 +1057,8 @@ void network_process()
     probe_process(now);
     trace_stage("voice chat (M4)");
     voice_process(now);
+    trace_stage("extension");
+    extension_frame();
     trace_stage("network: after receive");
     if (Current == State::LanSearch)
     {

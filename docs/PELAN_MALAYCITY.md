@@ -146,16 +146,27 @@ sampcef-crossplatform, plugin lama dia (`MALAYCITY_FULL/plugin/cefsrc`, `eeykal4
 | `cef_on_player_connect / disconnect` | dipanggil oleh include asal; kita terima, tiada kerja (plugin nampak sendiri) | C1 |
 | JS `cef.on`, `off`, `emit`, `hide`, `set_focus`, `version` | ada sebelum skrip page yang pertama, juga dalam iframe | C1 |
 | `cef_always_listen_keys`, `cef_toggle_dev_tools` | kekunci juga ke page yang tak difokus; dev tools PC sahaja | C2 |
-| `game:hud:setComponentVisible`, `game:data:pollPlayerStats` -> `playerStats`, `game:hud:newVisibleState` | dijawab client sendiri, tak sampai ke server (12 bahagian HUD + `interface`) | C2 |
+| `game:hud:setComponentVisible`, `game:data:pollPlayerStats` -> `playerStats`, `game:hud:newVisibleState` | dijawab client sendiri, tak sampai ke server (15 bahagian HUD + kumpulan `interface`) | C2 |
 | `cef_create_ext_browser`, `cef_append_to_object`, `cef_remove_from_object`, `cef_set_audio_settings` | tekstur yang namanya **mengandungi** teks tu diganti; `scale` x saiz tekstur; append boleh datang sebelum page wujud; bunyi penuh sampai jarak rujukan, hilang di jarak maksimum | C4 |
+| Bunyi page: diam bila menu GTA terbuka atau tetingkap tak aktif, kuatnya ikut volume SFX GTA | semak kedua 2 Jan 16:00 | C2 |
+| Copy / paste dalam page, `<select>`, `alert` / `confirm`, tiada menu klik kanan | semak kedua | C2 |
+| Mikrofon / kamera dalam page (`enable-media-stream`; asal tak bertanya, kita **tanya pemain**) | semak kedua | C2 |
+| Cookie + `localStorage` kekal lepas game ditutup (`cef/user_data`) | semak kedua | C2 (uji) |
+| Alamat fail dalam app: `index.html`, `cef/assets/index.html`, laluan penuh dalam `cef/assets`, `sampcef://assets/...` (laman selamat, `fetch` boleh); `..` dan `file://` ditolak | semak kedua | C3 |
+| F7 + F8 tetap sampai ke SA-MP semasa page memegang papan kekunci (PC) | semak kedua | C1 |
 | Nama lama dia (`CefCreateBrowser` ..., `OnCefEvent`, `Cinema_*`) | dalam `malaycity.inc`, jadi `mc_gamemode`, `mc_baju` jalan tanpa ubah | C2, C4 |
 
-Nama native sama, jadi `.amx` yang sudah dikompil dengan `cef.inc` asal pun jalan.
+Nama native sama, jadi `.amx` yang sudah dikompil dengan `cef.inc` asal pun jalan. **Keputusan dia 2 Jan 15:55:** `server/include/cef.inc` = fail **asal** samp-cef, tak diubah; `malaycity.inc` yang
+memanggilnya, dan semua sistem lain (cinema, clothes ...) ditulis dalam `malaycity.inc`. Skrip dia: `#include <malaycity>` sahaja.
+
+**Tak boleh:** add-on client `cef/plugins/*.dll` (API C samp-cef, Windows sahaja; dokumen asal sendiri kata tak jalan lagi). **Beza yang disengajakan:** sijil `https` yang rosak ditolak (asal
+terima semua), page yang tersorok atau gagal dimuat tak memegang input. **Cadangan tak wajib, lepas C6 (dia belum kata nak):** app masuk server orang lain yang guna plugin samp-cef asal: QUIC + TLS 1.3
+di port server + 2 (`quinn`), mesej protobuf (`proto/packets.proto`), perlu pustaka QUIC C.
 
 ### Yang asal buat tak elok, kita elakkan
 - Port UDP kedua (server + 2): hosting yang menutupnya = `OnCefInitialize` 0. Kita lewat sambungan SA-MP sendiri.
 - Pemain dikenal ikut IP: dua orang satu WiFi boleh tertukar page. Kita tahu pemain yang tepat.
-- Teks PAWN dianggap Rusia (Windows-1251). Kita: UTF-8 kalau sah, kalau tak `cef.codepage` dalam `config.json` (lalai 1252).
+- Teks PAWN dianggap Rusia (Windows-1251). Kita: UTF-8 kalau sah, kalau tak `malaycity.code_page` dalam `config.json` (lalai 1252).
 - Event yang dihantar sebelum page siap dimuat hilang. Kita simpan dan hantar bila siap.
 - H.264 / AAC tiada dalam CEF rasmi; WebView Android, iPhone dan WebView2 ada.
 
@@ -182,9 +193,9 @@ Setiap fasa untuk Android, iPhone dan PC sekali (C6 lama = PC; PC sudah siap, ja
 
 | Fasa | Isi | Siap bila |
 |---|---|---|
-| **C1 asas** | `server/` + `source/malaycity/`, plugin, `cef.inc`, RPC 250, page atas game, `cef.on` / `emit` dua hala, 10 fungsi + 2 callback + 6 JS | page dari server keluar; butangnya sampai ke PAWN; jawapan PAWN nampak di page; contoh asal `pwd-prompt` jalan tanpa ubah |
-| **C2 sama macam asal** | baki fungsi bukan objek, event HUD, page banyak serentak, sambung semula, nama lama dia, server ujian satu klik | contoh asal + skrip orang luar + `mc_gamemode` (log masuk) + `mc_baju` jalan |
-| **C3 telefon** | page saiz PC muat di semua skrin, papan kekunci, butang keluar (**tanya dia dulu**), page disimpan dalam telefon (`cef/assets`, laluan relatif), telefon RAM rendah | `layout_check` semua saiz, telefon 2 GB |
+| **C1 asas** | `server/` + `source/malaycity/`, plugin, `malaycity.inc`, RPC 250, page atas game, `cef.on` / `emit` dua hala, 10 fungsi + 2 callback + 6 JS | page dari server keluar; butangnya sampai ke PAWN; jawapan PAWN nampak di page; contoh asal `pwd-prompt` jalan tanpa ubah |
+| **C2 sama macam asal** | baki fungsi bukan objek, event HUD, bunyi ikut GTA, copy / paste + dropdown + alert, mikrofon dalam page, page banyak serentak, sambung semula, nama lama dia, server ujian satu klik | contoh asal + skrip orang luar + `mc_gamemode` (log masuk) + `mc_baju` jalan |
+| **C3 telefon** | page saiz PC muat di semua skrin, papan kekunci, butang keluar (**tanya dia dulu**), page disimpan dalam telefon (`cef/assets`, laluan relatif), app ke belakang dan balik, telefon RAM rendah | `layout_check` semua saiz, telefon 2 GB |
 | **C4 cinema** | 4 fungsi objek, video, bunyi ikut jarak, `Cinema_*` serentak untuk semua orang | TV dalam game di tiga platform |
 | **C5 UI dia** | log masuk, HUD, inventori ... (gambar demo dulu), penyesuai page FiveM | dia pilih rupa, kemudian dibuat |
 | **C6 ujian akhir** | keselamatan (had saiz + kadar, domain, page nakal), ramai pemain, main lama, panduan | CI penuh, kemudian dia uji |

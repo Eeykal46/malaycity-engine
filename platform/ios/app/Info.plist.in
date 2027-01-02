@@ -69,6 +69,12 @@
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Talk to other players in the voice chat of the server. The microphone is on only while you use the TALK button.</string>
+	<!-- halaman CEF server SA-MP selalunya http:// biasa -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
+	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>MalayCity finds and connects to SA-MP servers on the same WiFi (for example a test server on a laptop).</string>
 </dict>

@@ -56,6 +56,9 @@ configure_file(app/Info.plist.in ${CMAKE_BINARY_DIR}/Info.plist @ONLY)
 file(GLOB MC_LAUNCHER_SWIFT CONFIGURE_DEPENDS
      ${CMAKE_CURRENT_SOURCE_DIR}/launcher/*.swift ${CMAKE_CURRENT_SOURCE_DIR}/launcher/Bridge/*.swift
      ${CMAKE_CURRENT_SOURCE_DIR}/platform/*.swift)  # platform: sesi audio + mikrofon iOS, lapisan UI mcui (WKWebView)
+if(TARGET mc_malaycity)
+  list(APPEND MC_LAUNCHER_SWIFT ${CMAKE_CURRENT_SOURCE_DIR}/web/MCWebPages.swift)  # halaman CEF
+endif()
 execute_process(COMMAND xcrun --sdk iphoneos --show-sdk-path OUTPUT_VARIABLE MC_SDK_PATH
                 OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 execute_process(COMMAND xcrun --sdk iphoneos --find swiftc OUTPUT_VARIABLE MC_SWIFTC
@@ -80,8 +83,8 @@ add_custom_command(OUTPUT ${MC_LAUNCHER_OBJ}
 set_source_files_properties(${MC_LAUNCHER_OBJ} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
 
 # Fail dalam bundle, susunan sama dengan APK Android: MalayCity.app/assets/launcher + assets/mcui (HTML source/ui: mcui guna fon
-# ../launcher/media), assets/shared (skrip launcher yang dikongsi semua platform), dan fail APK GTA (pilihan, MC_APK_ASSETS: hak cipta
-# Rockstar, tak pernah masuk repo ni).
+# ../launcher/media), assets/shared (skrip launcher yang dikongsi semua platform), assets/cef (source/malaycity), dan fail APK GTA (pilihan,
+# MC_APK_ASSETS: hak cipta Rockstar, tak pernah masuk repo ni).
 set(MC_BUNDLE_FILES "")
 file(GLOB_RECURSE MC_UI_ASSETS CONFIGURE_DEPENDS ${MC_UI}/launcher/* ${MC_UI}/mcui/*)
 foreach(f IN LISTS MC_UI_ASSETS)
@@ -95,6 +98,10 @@ foreach(f IN LISTS MC_SHARED_LAUNCHER)
   set_source_files_properties(${f} PROPERTIES MACOSX_PACKAGE_LOCATION assets/shared HEADER_FILE_ONLY TRUE)
   list(APPEND MC_BUNDLE_FILES ${f})
 endforeach()
+if(TARGET mc_malaycity)
+  set_source_files_properties(${MC_MALAYCITY}/cef/page/cef.js PROPERTIES MACOSX_PACKAGE_LOCATION assets/cef HEADER_FILE_ONLY TRUE)
+  list(APPEND MC_BUNDLE_FILES ${MC_MALAYCITY}/cef/page/cef.js)
+endif()
 
 # MC_APK_ASSETS: folder assets APK MALAYCITY (mobile/app/src/main/assets). Yang dibundle HANYA fail yang tersenarai
 # dalam assetfile.txt (fail GTA: Text, Textures, data, audio, scache*) + assetfile.txt sendiri; launcher/, cef/, mcui/ dan

@@ -45,6 +45,9 @@
 #include "mc_launcher.h"
 #include "mc_loading.h"
 #include "mc_samp.h"
+#ifdef MC_MALAYCITY
+#include "mc_malaycity.h"
+#endif
 
 #include "Code/skeleton/skeleton.h"
 

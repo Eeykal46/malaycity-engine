@@ -1,6 +1,7 @@
 // Gradle, platform/android/app/build.gradle: MALAYCITY.apk (Android 5.0+, armeabi-v7a + arm64-v8a dalam satu APK).
 // C++ dibina oleh ../cpp/CMakeLists.txt, Java di src/main/java + SDL2 (deps/SDL2, tak diubah). Fail dalam APK, susunan sama dengan
-// MalayCity.app iOS: assets/launcher + assets/mcui (source/ui), assets/shared (platform/shared/launcher), dan fail APK GTA.
+// MalayCity.app iOS: assets/launcher + assets/mcui (source/ui), assets/shared (platform/shared/launcher), assets/cef (source/malaycity), dan
+// fail APK GTA.
 //
 //   ./gradlew :app:assembleRelease -Pmc.apkAssets=<folder assets APK GTA>
 //
@@ -48,6 +49,9 @@ def gameAssets = tasks.register('gameAssets', Sync) {
     from("$repo/platform/shared/launcher") {
         include '*.js'
         into 'shared'
+    }
+    from("$repo/source/malaycity/cef/page") {
+        into 'cef'
     }
     if (gameFiles) {
         from(apkAssets) {
@@ -141,6 +145,10 @@ android {
         checkReleaseBuilds = false  // dijalankan sendiri: ./gradlew :app:lintRelease
         lintConfig = file('lint.xml')
     }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'  // skrip sebelum halaman dimuat, senyapkan satu halaman (web/WebPage.java)
 }
 
 tasks.named('preBuild') {

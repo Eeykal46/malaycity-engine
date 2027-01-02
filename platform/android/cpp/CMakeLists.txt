@@ -30,6 +30,10 @@ target_include_directories(system_android PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${
 target_compile_definitions(system_android PRIVATE MC_BUILD="${MC_BUILD}")
 target_link_libraries(system_android PRIVATE SDL2::SDL2-static)
 set_target_properties(system_android PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS ON C_STANDARD 11)
+if(TARGET mc_malaycity)
+  target_sources(system_android PRIVATE mc_android_web.cpp)  # halaman CEF: Java web/WebPages.java
+  target_include_directories(system_android PRIVATE ${MC_MALAYCITY}/include)
+endif()
 
 add_library(malaycity SHARED ${MC_ENGINE_OBJECTS} $<TARGET_OBJECTS:oswrapper_android> $<TARGET_OBJECTS:system_android>)
 set_target_properties(malaycity PROPERTIES LINKER_LANGUAGE CXX)

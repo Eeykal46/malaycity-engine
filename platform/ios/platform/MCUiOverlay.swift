@@ -14,7 +14,9 @@ import UIKit
 import WebKit
 
 private final class MCUiWebView: WKWebView {
-    var modal = false
+    var modal = false {
+        didSet { NotificationCenter.default.post(name: mcUiPanelChanged, object: nil) }
+    }
     var hotRects: [CGRect] = []  // pecahan skrin 0-1 (mcui updHot)
 
     // takuk / pulau dinamik diketahui atau berubah (tetingkap baru, telefon dipusing)
@@ -48,7 +50,7 @@ private final class MCUiOverlay: NSObject, WKScriptMessageHandler, WKNavigationD
     static let shared = MCUiOverlay()
     static let handlerName = "mcui"
 
-    private var webView: MCUiWebView?
+    private(set) var webView: MCUiWebView?
     private var loaded = false
     private var queued: [String] = []
     private var hidden = false  // mc_ui_show(0): menu GTA terbuka
@@ -235,9 +237,15 @@ private final class MCUiOverlay: NSObject, WKScriptMessageHandler, WKNavigationD
         // proses WebContent dibunuh iOS (memori): muat semula; mcui hantar "ready" dan SA-MP hantar keadaan semula
         mcLog("[MC-IOS] mcui: WebView process ended, reloading")
         loaded = false
+        self.webView?.modal = false
         webView.reload()
     }
 }
+
+// Untuk halaman dari server (web/MCWebPages.swift): mereka di bawah lapisan ni, kecuali yang difokus semasa tiada panel terbuka
+var mcUiView: UIView? { MCUiOverlay.shared.webView }
+var mcUiPanelOpen: Bool { MCUiOverlay.shared.webView?.modal ?? false }
+let mcUiPanelChanged = Notification.Name("MCUiPanelChanged")
 
 @_cdecl("mc_ui_install")
 public func mcUiInstall(_ window: UnsafeMutableRawPointer?) {

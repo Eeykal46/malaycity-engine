@@ -7,6 +7,7 @@
 #include "chat.h"
 #include "client_settings.h"
 #include "dialogs.h"
+#include "extension.h"
 #include "hotkeys.h"
 #include "keys.h"
 #include "kill_feed.h"
@@ -243,7 +244,7 @@ extern "C" void mc_ui_receive(const char *ev, const char *args)
 
 extern "C" int mc_samp_panel_open(void)
 {
-    return PanelOpen && !MenuOpen;
+    return (PanelOpen || mcsamp::extension_input_held()) && !MenuOpen;
 }
 
 extern "C" void mc_samp_leave(void)
@@ -263,6 +264,7 @@ namespace mcsamp
 void gta_menu(bool open)
 {
     MenuOpen = open;
+    extension_menu(open);
 }
 
 const char *player_name()

@@ -60,6 +60,10 @@ target_compile_definitions(system_pc PRIVATE MC_BUILD="${MC_BUILD}" MC_VERSION="
 target_compile_options(system_pc PRIVATE ${MC_PLATFORM_OWN_FLAGS})
 target_link_libraries(system_pc PRIVATE SDL2::SDL2-static)
 set_target_properties(system_pc PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS ON C_STANDARD 11)
+if(TARGET mc_malaycity)
+  target_sources(system_pc PRIVATE cpp/mc_pc_web.cpp)  # halaman CEF
+  target_include_directories(system_pc PRIVATE ${MC_MALAYCITY}/include)
+endif()
 
 # Pustaka import ANGLE daripada fail .def (tools/pc/make_gl_def.py). "@8" di hujung nama (stdcall) hanya wujud dalam Windows 32-bit
 set(MC_ANGLE_LIBS "")
@@ -85,7 +89,7 @@ set(MC_WEBVIEW2 ${MC_DEPS}/webview2 CACHE PATH "Folder with WebView2.h and WebVi
 if(NOT EXISTS ${MC_WEBVIEW2}/WebView2.h)
   message(FATAL_ERROR "No ${MC_WEBVIEW2}/WebView2.h: run python3 tools/pc/get_deps.py <folder>, or set -DMC_WEBVIEW2")
 endif()
-add_library(webview_pc OBJECT webview/web_layer.cpp webview/web_picture.cpp)
+add_library(webview_pc OBJECT webview/web_layer.cpp webview/web_pages.cpp webview/web_picture.cpp)
 target_include_directories(webview_pc PUBLIC webview)
 target_include_directories(webview_pc SYSTEM PRIVATE ${MC_WEBVIEW2} ${MC_REPO}/deps/SDL2/src/video/khronos)
 target_compile_definitions(webview_pc PRIVATE ${MC_PLATFORM_DEFINES})

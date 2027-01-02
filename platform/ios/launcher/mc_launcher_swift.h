@@ -24,3 +24,7 @@ int mc_samp_config_set(const char *path, const char *key, int value);
 
 // UI mcui (platform/MCUiOverlay.swift) -> SA-MP: window.mcNative.send(ev, json). args = tatasusunan JSON.
 void mc_ui_receive(const char *ev, const char *args);
+
+// Halaman dari server (web/MCWebPages.swift) -> sistem cef: source/malaycity/include/mc_web.h
+void mc_web_loaded(int page, int status);
+void mc_web_said(int page, const char *message);

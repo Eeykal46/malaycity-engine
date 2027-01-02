@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!-- HTML, server/web/cef_test.html: test page of server/test/cef_test.pwn. Android, iPhone and PC. Every button asks the script for one thing
+     and shows what came back. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CEF test</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.35 system-ui, sans-serif; color: #f3eef2; }
+#panel { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 8px; bottom: 8px; width: min(440px, 62vw); overflow: auto; padding: 12px 14px;
+  background: rgba(20, 10, 18, .86); border: 1px solid rgba(255, 46, 120, .45); border-radius: 14px; }
+h1 { margin: 0 0 8px; font-size: 17px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: #ff2e78; color: #fff; font: inherit; font-weight: 600; }
+button.quiet { background: #3a2433; }
+button:active { transform: scale(.96); }
+input { flex: 1; min-width: 120px; min-height: 40px; padding: 0 12px; border: 1px solid #6b4a60; border-radius: 10px; background: #1d1119; color: #fff; font: inherit; font-size: 16px; }
+output { flex-basis: 100%; min-height: 1.35em; color: #b9a7b3; overflow-wrap: anywhere; }
+output.good { color: #3ee6a8; }
+output.bad { color: #ff6b6b; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>CEF test</h1>
+  <output id="opened">Waiting for the server</output>
+  <div class="row"><button id="values">Ask the server</button><output id="values-out"></output></div>
+  <div class="row"><input id="text" placeholder="Type here" autocomplete="off"><button id="send">Send</button><output id="text-out"></output></div>
+  <div class="row"><button id="second">Second page</button><button class="quiet" id="tone">Tone</button><button class="quiet" id="hide">Hide</button>
+    <button class="quiet" id="show">Show</button><button class="quiet" id="close">Close</button><output id="second-out"></output></div>
+  <div class="row"><button id="walk">Walk for 6 seconds</button><output id="walk-out"></output></div>
+  <div class="row"><button id="missing">Page that does not exist</button><output id="missing-out"></output></div>
+  <div class="row"><button id="nowhere">Server that does not exist</button><output id="nowhere-out"></output></div>
+  <div class="row"><button class="quiet" id="end">Close this page</button></div>
+</div>
+<script>
+const at = id => document.getElementById(id);
+const show = (id, good, text) => { const o = at(id); o.textContent = text; o.className = good === null ? '' : good ? 'good' : 'bad'; };
+const press = (id, ...what) => at(id).addEventListener('click', () => cef.emit('do', ...what));
+
+const WANTED = ['a b "c" <d> \\ \u00e9', -5, 1.5, '', 2147483647, 0.1];
+press('values', 'values');
+cef.on('values', (...got) => {
+  const good = got.length === WANTED.length && got.every((v, i) => v === WANTED[i]);
+  show('values-out', good, good ? 'PASS: text, numbers and decimals arrived' : 'FAIL: ' + JSON.stringify(got));
+});
+
+at('send').addEventListener('click', () => cef.emit('type', at('text').value));
+at('text').addEventListener('keydown', e => { if (e.key === 'Enter') at('send').click(); });
+cef.on('typed', (text, length) => show('text-out', text === at('text').value, 'The server got "' + text + '", ' + length + ' letters'));
+
+press('second', 'create', 2, 0, 0, 'cef_test_second.html');
+press('tone', 'tone');
+press('hide', 'hide', 2, 1);
+press('show', 'hide', 2, 0);
+press('close', 'destroy', 2);
+press('missing', 'create', 3, 1, 0, 'missing.html');
+press('nowhere', 'create', 4, 1, 0, 'http://127.0.0.1:1/');
+press('end', 'destroy', 1);
+at('walk').addEventListener('click', () => { show('walk-out', null, 'The game has the controls now'); cef.emit('do', 'walk'); });
+window.addEventListener('focus', () => at('walk-out').textContent && show('walk-out', null, 'The page has the controls again'));
+
+cef.on('created', (page, status) => {
+  if (page === 1) show('opened', status === 200, 'This page: HTTP ' + status);
+  if (page === 2) show('second-out', status === 200, 'Second page: HTTP ' + status);
+  if (page === 3) show('missing-out', status === 404, (status === 404 ? 'PASS' : 'FAIL') + ': HTTP ' + status);
+  if (page === 4) show('nowhere-out', status === 0, (status === 0 ? 'PASS' : 'FAIL') + ': status ' + status);
+});
+</script>
+</body>
+</html>

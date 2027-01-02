@@ -26,6 +26,7 @@ import android.webkit.WebViewClient;
 import com.eeykal46.malaycity.Engine;
 import com.eeykal46.malaycity.KeyboardHeight;
 import com.eeykal46.malaycity.Screen;
+import com.eeykal46.malaycity.web.WebPages;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -55,6 +56,7 @@ final class UiOverlay {
         keyboard = new KeyboardHeight(activity, height -> {
             Engine.log("mcui: keyboard " + Math.round(height * 100) + "% of the screen");
             send("kbh", String.format(Locale.ROOT, "%.3f", height));
+            activity.keyboardChanged(height);
         });
         web = create();
     }
@@ -95,6 +97,8 @@ final class UiOverlay {
         view.setOnApplyWindowInsetsListener((v, insets) -> insets);
         view.setFocusable(false);
         view.setFocusableInTouchMode(false);
+        view.setOutlineProvider(null);  // setZ tanpa bayang
+        view.setZ(WebPages.INTERFACE);
         view.setVisibility(hidden ? View.GONE : View.VISIBLE);
         view.addJavascriptInterface(new Bridge(), "mcNative");
         view.setWebChromeClient(new WebChromeClient() {
@@ -128,6 +132,7 @@ final class UiOverlay {
                 if (v != web) return true;
                 loaded = false;
                 modal = false;
+                activity.panelChanged(false);
                 hot = new ArrayList<>();
                 web = null;
                 activity.replaceUiView(v, null);
@@ -205,6 +210,7 @@ final class UiOverlay {
 
     private void applyModal(boolean on) {
         modal = on;
+        activity.panelChanged(on);
         if (web == null) return;
         // fokus hanya bila panel terbuka: papan kekunci Bluetooth dan gamepad milik game selain masa tu
         web.setFocusable(on);

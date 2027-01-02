@@ -23,6 +23,7 @@ set(MC_SAMP ${REPO}/source/samp)  # client SA-MP
 set(MC_UI ${REPO}/source/ui)  # UI HTML: launcher + mcui
 set(MC_CONTROLS ${REPO}/source/controls)  # kawalan PC
 set(MC_GRAPHICS ${REPO}/source/graphics)  # lukisan PC
+set(MC_MALAYCITY ${REPO}/source/malaycity)  # sistem MALAYCITY: CEF, ...
 if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
   set(GAME_SRC ${CMAKE_BINARY_DIR}/src)  # salinan yang units.py buat
 else()
@@ -104,6 +105,10 @@ function(mc_wrapper_target t)
   target_compile_options(${t} PRIVATE ${GAME_FLAGS} ${MC_PLATFORM_OWN_FLAGS} -ffinite-math-only)
   target_compile_definitions(${t} PRIVATE ${GAME_DEFINES} NDEBUG)
   target_link_libraries(${t} PRIVATE SDL2::SDL2-static)
+  if(TARGET mc_malaycity)
+    target_include_directories(${t} PRIVATE ${MC_MALAYCITY}/include)
+    target_compile_definitions(${t} PRIVATE MC_MALAYCITY)  # oswrapper/os_run.inl menghidupkannya
+  endif()
 endfunction()
 
 # Bunyi: OpenAL Soft 1.15.1 GAME (game/.../thirdparty, sama dengan libGTASA Android: pencampur, HRTF, tetapan War
@@ -159,6 +164,16 @@ target_include_directories(mc_samp PRIVATE ${GAME_INCLUDES} ${MC_SAMP}/include $
   ${MC_SAMP}/vendor/raknet ${MC_SAMP}/vendor/compat ${MC_SAMP}/vendor/sampvoice/include ${MC_SAMP}/vendor/sampvoice/compat)
 target_compile_definitions(mc_samp PRIVATE ${GAME_DEFINES})
 target_compile_options(mc_samp PRIVATE ${GAME_FLAGS} ${MC_PLATFORM_OWN_FLAGS})
+
+# Sistem MALAYCITY (source/malaycity) di atas client SA-MP, tanpa header GTA. Tanpa folder tu app ialah SA-MP asal sahaja. Platform menyediakan
+# mc_web_command (source/malaycity/include/mc_web.h)
+if(EXISTS ${MC_MALAYCITY})
+  file(GLOB MC_MALAYCITY_SOURCES CONFIGURE_DEPENDS ${MC_MALAYCITY}/*/*.cpp)
+  add_library(mc_malaycity OBJECT ${MC_MALAYCITY_SOURCES})
+  target_include_directories(mc_malaycity PRIVATE ${MC_MALAYCITY}/include ${MC_SAMP}/include ${MC_SAMP}/core)
+  target_compile_options(mc_malaycity PRIVATE -Wall -Wextra ${MC_PLATFORM_OWN_FLAGS})
+  set_target_properties(mc_malaycity PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+endif()
 
 # Kawalan PC (source/controls): dipanggil oleh pintu CPad, kamera, senjata dan kenderaan. Header GTA dipakai, flag sama dengan game.
 # Lukisan PC (source/graphics): dipanggil oleh pintu gambar dalaman GTA
@@ -216,4 +231,7 @@ set(MC_ENGINE_OBJECTS
   $<TARGET_OBJECTS:mc_voice> $<TARGET_OBJECTS:mc_opus> $<TARGET_OBJECTS:mc_rnnoise>)
 if(MC_PC_CONTROLS)
   list(APPEND MC_ENGINE_OBJECTS $<TARGET_OBJECTS:mc_controls>)
+endif()
+if(TARGET mc_malaycity)
+  list(APPEND MC_ENGINE_OBJECTS $<TARGET_OBJECTS:mc_malaycity>)
 endif()

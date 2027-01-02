@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# bash, tools/android_check/run.sh: uji kelas launcher Android (muat turun, tetapan, pertanyaan server) dan mikrofon di PC dengan JVM biasa.
+# bash, tools/android_check/run.sh: uji kelas launcher Android (muat turun, tetapan, pertanyaan server), mikrofon dan halaman CEF untuk WebView
+# lama di PC dengan JVM biasa.
 #   tools/android_check/run.sh <folder kerja baru>
 # Perlu JDK 17+ dan ANDROID_HOME (android.jar, untuk compile sahaja). org.json diambil dari Maven Central ke folder kerja.
 set -euo pipefail
@@ -19,7 +20,10 @@ find "$here/stubs" -name '*.java' > "$out/sources.txt"
 for c in LauncherConfig ServerQuery IniFile SettingsFile TextFiles GameFile Downloader; do echo "$src/$c.java"; done >> "$out/sources.txt"
 echo "$src/../Microphone.java" >> "$out/sources.txt"
 echo "$here/MicrophoneTest.java" >> "$out/sources.txt"
+echo "$src/../web/PageWithScript.java" >> "$out/sources.txt"
+echo "$here/PageTest.java" >> "$out/sources.txt"
 echo "$here/LauncherTest.java" >> "$out/sources.txt"
 javac -nowarn -d "$out/classes" -cp "$out/json.jar:$android" @"$out/sources.txt"
 java -cp "$out/classes:$out/json.jar" com.eeykal46.malaycity.MicrophoneTest
+java -cp "$out/classes:$out/json.jar" com.eeykal46.malaycity.web.PageTest
 java -cp "$out/classes:$out/json.jar" com.eeykal46.malaycity.launcher.LauncherTest
