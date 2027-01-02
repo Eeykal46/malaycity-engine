@@ -1072,6 +1072,7 @@ def more_tests(folder, ui, server_log):
     wait("the page to have them again", lambda: page.js("document.hasFocus()"), 20, .5)
     time.sleep(1)
 
+    page.js("cef.emit('do', 'hide', 2, 1)")  # jamnya berubah sepuluh kali sesaat: uiautomator menunggu skrin yang diam
     for name, what, answer, out, wanted in (("list", "the list", "Sultan", "list-out", "You chose Sultan"), ("alert", "Alert", "android:id/button1", "asked", "OK"),
                                             ("confirm", "Confirm", "android:id/button2", "asked", "You pressed Cancel")):
         press(name, what)
@@ -1099,6 +1100,7 @@ def more_tests(folder, ui, server_log):
         press("microphone", "Microphone, again")
         check(wait("the microphone", lambda: text("microphone-out") == "Speak now", 10, .2), "the answer is remembered", text("microphone-out"))
         time.sleep(6)
+    page.js("cef.emit('do', 'hide', 2, 0)")
 
     def gone():
         page.close()

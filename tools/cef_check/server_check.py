@@ -363,7 +363,7 @@ def original_example(browser):
 def tutorial(browser):
     print("---- the HUD example of the samp-cef wiki, unchanged", flush=True)
     server = start_server("wiki_hud")
-    p = Player(browser, "Test_Hud", 60)
+    p = Player(browser, "Test_Hud", 180)
     check(p.wait(lambda: p.page() and p.text(p.page(), "#hp") == "100", 30), "the page hears the numbers", p.text(p.page(), ".box"))
     page = p.page()
     got = {name: p.text(page, "#" + name) for name in ("hp", "max_hp", "arm", "breath", "wanted", "weapon", "ammo", "max_ammo", "money", "speed")}
@@ -372,6 +372,9 @@ def tutorial(browser):
     check(p.focused == 0, "the player plays on")
     server.end()
     check(p.wait(lambda: not p.pages and p.hud() == 0, 40), "the server is gone: the HUD of the game is back", p.hud())
+    show(server)
+    server = start_server("wiki_hud")
+    check(p.wait(lambda: p.page() and p.text(p.page(), "#hp") == "100" and p.hud() == 0x1FF, 60), "it starts again: he is back by himself, and so is the page", p.hud())
     finish(server, p)
 
 

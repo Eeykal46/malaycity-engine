@@ -55,17 +55,19 @@ cef.on('tone', async () => {  // kuat elemen <audio> yang halaman mahu separuh: 
   cef.emit('tone', ...said); t.pause();
 });
 cef.on('tones', async () => {  // jalan mana bunyi <audio> sampai ke Web Audio di WebKit mesin ni (dicetak sahaja)
-  const text = new Uint8Array(await (await fetch(wave(127))).arrayBuffer()).reduce((s, c) => s + String.fromCharCode(c), ''), out = [];
-  for (const [name, address] of [['blob', wave(127)], ['http', '/tone.wav'], ['data', 'data:audio/wav;base64,' + btoa(text)]]) for (const late of [false, true]) {
+  const out = [];
+  for (const [name, address] of [['blob', wave(127)], ['http', '/tone.wav']]) for (const when of ['early', 'loadedmetadata', 'loaded', 'playing', 'late']) {
     const c = new AudioContext(), t = new Audio(address), a = c.createAnalyser();
     const join = () => { c.createMediaElementSource(t).connect(a); a.connect(c.destination); };
     t.loop = true;
-    if (!late) join();
-    try { await t.play(); await c.resume(); } catch (e) { out.push(name + ' ' + e.name); continue; }
-    if (late) { await rest(800); join(); }
+    if (when === 'early') join();
+    if (when === 'loadedmetadata' || when === 'playing') t.addEventListener(when, join, {once: true});
+    if (when === 'loaded') { await new Promise(r => { t.oncanplaythrough = r; t.load(); setTimeout(r, 3000); }); join(); }
+    try { await t.play(); await c.resume(); } catch (e) { out.push(`${name} ${when} ${e.name}`); continue; }
+    if (when === 'late') { await rest(800); join(); }
     let most = 0;
-    for (let i = 0; i < 20; i++) { await rest(100); most = Math.max(most, peak(a)); }
-    out.push(`${name} ${late ? 'late' : 'early'}: ${most} (${c.state}, at ${t.currentTime.toFixed(1)} s)`);
+    for (let i = 0; i < 12; i++) { await rest(100); most = Math.max(most, peak(a)); }
+    out.push(`${name} ${when} ${most}`);
     t.pause(); c.close();
   }
   cef.emit('tones', out.join(', '));

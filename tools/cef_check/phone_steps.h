@@ -85,7 +85,7 @@ void check(bool good, const char *what, const std::string &seen = "")
 
 // ---- thread game: satu pusingan setiap 16 ms, macam GTA
 
-bool wait_for(const std::function<bool()> &what, double seconds = 8)
+bool play(const std::function<bool()> &what, double seconds)
 {
     const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds((int)(seconds * 1000));
     do
@@ -105,9 +105,15 @@ bool wait_for(const std::function<bool()> &what, double seconds = 8)
     return false;
 }
 
+// Simulator iPhone di GitHub kadang-kadang sepuluh kali lebih perlahan: kesabaran lebih, hanya bila sesuatu belum terjadi
+bool wait_for(const std::function<bool()> &what, double seconds = 8)
+{
+    return play(what, seconds * (sound_through_web_audio() ? 6 : 1));
+}
+
 void rest(double seconds)
 {
-    wait_for([] { return false; }, seconds);
+    play([] { return false; }, seconds);
 }
 
 bool told(const std::string &what)
@@ -196,7 +202,7 @@ void on_screen(const char *what, double x, double y, const Colour &c, const char
     const bool good = wait_for([&] {
         last = look(x, y);
         return abs(last.r - c.r) < 12 && abs(last.g - c.g) < 12 && abs(last.b - c.b) < 12 && last.owner == owner;
-    }, 40);
+    }, 30);
     check(good, what, text(last));
     const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     if (good && seconds > 2)
@@ -280,7 +286,7 @@ void memory()
     forget();
     open_page(20, Site + "memory", true, false);
     const char *const kept = Again ? "kept 20 yes a=yes" : "kept 20 nothing nothing";
-    check(wait_for([&] { return told(kept); }, 90), Again ? "cookies and localStorage are still there" : "nothing is kept yet", all_told());
+    check(wait_for([&] { return told(kept); }, 30), Again ? "cookies and localStorage are still there" : "nothing is kept yet", all_told());
     rest(1);
     close_page(20);
 }
@@ -373,7 +379,7 @@ void test()
     if (sound_through_web_audio())
     {
         event("tones");
-        wait_for([] { return all_told().find("tones 1") != std::string::npos; }, 30);
+        wait_for([] { return all_told().find("tones 1") != std::string::npos; }, 20);
     }
     if (sound_through_web_audio() && loud == 0 && own == 0)
         say("SKIP a page that plays at half volume: this simulator has no sound at all (%s)", all_told().c_str());

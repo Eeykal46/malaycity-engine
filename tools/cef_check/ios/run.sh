@@ -57,7 +57,7 @@ print(m[-1]["identifier"] if m else "")' "$name")
   for again in 0 1; do  # kali kedua: yang disimpan halaman masih ada
     rm -f "$log"
     xcrun simctl launch "$id" com.eeykal46.pagecheck -site "http://127.0.0.1:$PORT/" -again $again > /dev/null
-    for i in $(seq 300); do
+    for i in $(seq 700); do
       if [ $((i % 20)) = 0 ] && ! grep -q "a dialog of the server opens" "$log" 2>/dev/null; then xcrun simctl io "$id" screenshot "$OUT/page.png" > /dev/null 2>&1 || true; fi
       grep -q "checks failed$" "$log" 2>/dev/null && break
       sleep 1

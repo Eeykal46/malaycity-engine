@@ -54,7 +54,7 @@ public final class GameActivity extends Activity {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         Screen.fill(getWindow());
         layout = new RelativeLayout(this);
-        final View game = new View(this) {
+        final View game = new View(this, null) {  // null: tema app dibaca, macam SDLSurface sebenar
             @Override
             public boolean onTouchEvent(MotionEvent event) {
                 if (event.getActionMasked() == MotionEvent.ACTION_DOWN) taps++;
