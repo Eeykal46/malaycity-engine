@@ -12,11 +12,37 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <mutex>
+#include <string>
+#include <vector>
 
 namespace mcsamp
 {
 namespace
 {
+// Kekunci dan tetikus PC datang dari thread tetingkap, sedangkan SA-MP jalan dalam thread game: ia beratur di sini sampai frame berikutnya
+struct Input
+{
+    enum Kind
+    {
+        Hotkey,
+        VoiceKey,
+        Pointer
+    } kind;
+    std::string name;
+    int code;
+    bool down;
+    float x, y;
+};
+std::mutex InputLock;
+std::vector<Input> Inputs;
+
+void later(Input input)
+{
+    const std::lock_guard<std::mutex> hold(InputLock);
+    Inputs.push_back(std::move(input));
+}
+
 constexpr uint32_t StepEvery = 250;  // ms: anak panah yang ditahan menukar kelas (R5)
 
 enum Chat  // susunan F7 R5: biasa, tanpa garis tepi, tersembunyi (HUD GTA pun hilang), biasa ...
@@ -79,23 +105,20 @@ void clean_screen(bool on)
     show();
 }
 
-bool class_key(ClassKey &k, bool down)
+bool class_key(const char *name)
 {
-    k.waiting = k.waiting || (down && !k.held);
-    k.held = down;
-    return down && local_player_class_screen();
+    return !strcmp(name, "left") || !strcmp(name, "right") || !strcmp(name, "shift");
 }
-}  // namespace
 
-bool hotkey(const char *name, bool down)
+void hotkey(const char *name, bool down)
 {
-    if (!strcmp(name, "left"))
-        return class_key(Left, down);
-    if (!strcmp(name, "right"))
-        return class_key(Right, down);
-    if (!strcmp(name, "shift"))
-        return class_key(Spawn, down);
-    if (!strcmp(name, "f10"))
+    if (class_key(name))
+    {
+        ClassKey &k = *name == 'l' ? Left : *name == 'r' ? Right : Spawn;
+        k.waiting = k.waiting || (down && !k.held);
+        k.held = down;
+    }
+    else if (!strcmp(name, "f10"))
         clean_screen(down);
     else if (!strcmp(name, "f5"))
     {
@@ -111,15 +134,15 @@ bool hotkey(const char *name, bool down)
         show();
     }
     else if (!down)
-        return false;
+        return;
     else if (!strcmp(name, "f4"))
         local_player_change_class();
     else if (!strcmp(name, "f7"))
         next_chat_mode();
     else if (!strcmp(name, "f9"))
         toggle_kill_feed();
-    return false;
 }
+}  // namespace
 
 void hotkey_ui(const char *args, const std::string &name)
 {
@@ -128,6 +151,21 @@ void hotkey_ui(const char *args, const std::string &name)
 
 void hotkeys_process()
 {
+    std::vector<Input> inputs;
+    {
+        const std::lock_guard<std::mutex> hold(InputLock);
+        inputs.swap(Inputs);
+    }
+    for (const Input &i : inputs)
+    {
+        if (i.kind == Input::Hotkey)
+            hotkey(i.name.c_str(), i.down);
+        else if (i.kind == Input::VoiceKey)
+            voice_keyboard_key((uint8_t)i.code, i.down);
+        else
+            object_edit_pointer(i.x, i.y, i.down);
+    }
+
     if (!local_player_class_keys())
     {
         for (ClassKey &k : Keys)
@@ -162,17 +200,20 @@ void hotkeys_resend_ui()
 
 extern "C" int mc_samp_key(const char *name, int down)
 {
-    return mc_samp_active() && mcsamp::hotkey(name, down != 0);
+    if (!mc_samp_active())
+        return 0;
+    mcsamp::later({mcsamp::Input::Hotkey, name, 0, down != 0, 0, 0});
+    return down && mcsamp::class_key(name) && mcsamp::local_player_class_screen();
 }
 
 extern "C" void mc_samp_pointer(float x, float y, int held)
 {
     if (mc_samp_active())
-        mcsamp::object_edit_pointer(x, y, held != 0);
+        mcsamp::later({mcsamp::Input::Pointer, {}, 0, held != 0, x, y});
 }
 
 extern "C" void mc_samp_voice_key(int code, int down)
 {
     if (mc_samp_active() && code > 0 && code < 256)
-        mcsamp::voice_keyboard_key((uint8_t)code, down != 0);
+        mcsamp::later({mcsamp::Input::VoiceKey, {}, code, down != 0, 0, 0});
 }

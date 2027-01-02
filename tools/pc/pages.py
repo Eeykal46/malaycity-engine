@@ -1,7 +1,7 @@
 """Python 3, tools/pc/pages.py: halaman CEF (fasa C1) dalam game penuh di Windows, dipanggil oleh tools/pc/drive.py --parts cef (CI: pc_screens.yml).
 
 Server open.mp dengan plugin sebenar (--plugin: artifact MALAYCITY_server_plugin), gamemode server/test/cef_test.pwn, halaman server/web dari port
-sendiri, malaycity.exe dengan tetikus dan papan kekunci sebenar. Tempat butang = piksel halaman 1280 x 720 (atas kiri butang + sedikit), sama di
+sendiri, malaycity.exe dengan tetikus dan papan kekunci sebenar. Tempat butang = piksel halaman dengan fon Windows (gambar 91_second_page), sama di
 setiap saiz tetingkap kerana panelnya melekat di kiri atas. d = tools/pc/drive.py.
 """
 import functools
@@ -13,8 +13,8 @@ import shutil
 import threading
 import time
 
-PLACES = {"values": (60, 100), "text": (80, 176), "second": (60, 253), "tone": (180, 253), "hide": (250, 253), "show": (320, 253), "close": (50, 300),
-          "walk": (60, 377), "missing": (60, 453), "nowhere": (60, 529), "end": (60, 606)}
+PLACES = {"values": (60, 100), "text": (80, 176), "second": (60, 253), "tone": (180, 253), "hide": (250, 253), "show": (320, 253),
+          "walk": (60, 329), "missing": (60, 405), "nowhere": (60, 481), "end": (60, 558)}
 GREEN = (62, 230, 168)  # output.good
 
 
@@ -103,7 +103,7 @@ def play(d, game, server):
     d.check(hears("OnCefBrowserCreated 0 4 0", 30), "a server that is not there")
     time.sleep(1)
     image = game.picture("92_answers", 900)
-    d.check(green(image, 479, 503) and green(image, 555, 580), "and the page shows both")
+    d.check(green(image, 431, 455) and green(image, 507, 532), "and the page shows both")
 
     # enam saat tanpa fokus: SPAWN, kemudian W
     at = len(server.log())

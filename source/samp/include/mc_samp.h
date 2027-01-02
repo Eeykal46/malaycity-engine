@@ -71,17 +71,17 @@ void mc_ui_receive(const char *ev, const char *args);
 int mc_samp_panel_open(void);
 
 // Papan kekunci PC, semasa game memegangnya (panel terbuka: mcui sendiri hantar "hotkey"). name: "f4", "f5", "f7", "f9", "f10",
-// "left", "right", "shift". 1 = pilih kelas sedang memakainya, jangan beri kepada game. Thread game.
+// "left", "right", "shift". 1 = pilih kelas sedang memakainya, jangan beri kepada game. Dari mana-mana thread; dikira dalam frame berikutnya.
 int mc_samp_key(const char *name, int down);
 // Setiap kekunci lain: code = kod kekunci maya Windows (0x42 = B), nombor yang skrip server beri kepada SvAddKey. Yang server tak
-// daftar diabaikan. Thread game.
+// daftar diabaikan. Dari mana-mana thread.
 void mc_samp_voice_key(int code, int down);
 
 // Tetikus PC dengan penunjuk nampak, di luar halaman UI: memilih dan menyeret objek (editor objek S13). Piksel; x < 0 = penunjuk tiada di
-// situ; held = butang kiri ditekan. Thread game.
+// situ; held = butang kiri ditekan. Dari mana-mana thread.
 void mc_samp_pointer(float x, float y, int held);
 
-// App sedang ditutup oleh pemain (butang X): server diberitahu dulu, macam /q. Paling lama 0.3 saat. Thread game.
+// App sedang ditutup oleh pemain (butang X): server diberitahu dulu, macam /q. Biasanya 0.3 saat, paling lama 1.3. Dari mana-mana thread.
 void mc_samp_leave(void);
 
 // Notis pulau mcui dari lapisan platform (English; more = teks kecil, boleh NULL). Dari mana-mana thread.

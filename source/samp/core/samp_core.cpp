@@ -30,10 +30,22 @@
 #include <deque>
 #include <mutex>
 #include <string>
+#include <thread>
 
 namespace
 {
 std::atomic<int> Active{0};
+
+// Keluar dari server diminta oleh thread lain (mc_samp_leave)
+enum Leaving
+{
+    LeaveNothing,
+    LeaveAsked,
+    LeaveTaken,
+    LeaveDone
+};
+std::atomic<int> Leave{LeaveNothing};
+std::atomic<std::thread::id> GameThread;  // yang menjalankan frame SA-MP
 std::atomic<bool> PanelOpen{false}, MenuOpen{false};
 char PlayerName[32];
 
@@ -247,9 +259,20 @@ extern "C" int mc_samp_panel_open(void)
     return (PanelOpen || mcsamp::extension_input_held()) && !MenuOpen;
 }
 
+// Mesej server dibaca dalam thread game pada masa yang sama: sambungan hanya ditutup di situ. Selepas sesaat tanpa frame (GTA sedang memuat), tiada
+// siapa lagi memakainya
 extern "C" void mc_samp_leave(void)
 {
-    if (mc_samp_active())
+    if (!mc_samp_active())
+        return;
+    const std::thread::id game = GameThread;
+    if (game == std::thread::id() || game == std::this_thread::get_id())
+        return mcsamp::quit_server();
+    Leave = LeaveAsked;
+    for (int wait = 0; wait < 200 && Leave != LeaveDone; ++wait)
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    int still = LeaveAsked;
+    if (Leave.compare_exchange_strong(still, LeaveDone))
         mcsamp::quit_server();
 }
 
@@ -288,6 +311,13 @@ void send_ui_state()
 
 void process_ui()
 {
+    GameThread = std::this_thread::get_id();
+    int asked = LeaveAsked;
+    if (Leave.compare_exchange_strong(asked, LeaveTaken))
+    {
+        quit_server();
+        Leave = LeaveDone;
+    }
     hotkeys_process();
     net_stats_process();
     menus_process();
@@ -338,8 +368,8 @@ void process_ui()
         else if (m.ev == "vkey")
         {
             int code = 0, down = 0;
-            if (sscanf(m.args.c_str(), "[%d,%d", &code, &down) == 2)
-                mc_samp_voice_key(code, down);  // P4 PC: kekunci voice semasa panel memegang papan kekunci
+            if (sscanf(m.args.c_str(), "[%d,%d", &code, &down) == 2 && code > 0 && code < 256)
+                voice_keyboard_key((uint8_t)code, down != 0);  // P4 PC: kekunci voice semasa panel memegang papan kekunci
         }
         else if (m.ev == "talk")
             // M4b: jari pada butang TALK [1] / diangkat [0], dan berapa lama dulu

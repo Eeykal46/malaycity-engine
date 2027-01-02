@@ -46,6 +46,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <thread>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
@@ -358,6 +359,7 @@ intptr_t ignore_call(void *)
 RakNetStatisticsStruct Stats;
 bool ServerAnswers = true;
 unsigned Pings, Connects, Disconnects;
+std::thread::id DisconnectedBy;
 int LastPing = 65535;
 
 RakNetStatisticsStruct *stats_call(void *)
@@ -385,6 +387,7 @@ bool connect_call(void *, const char *, unsigned short, unsigned short, unsigned
 void disconnect_call(void *, unsigned, unsigned char)
 {
     ++Disconnects;
+    DisconnectedBy = std::this_thread::get_id();
 }
 
 // Paket sync yang dihantar: saiz tepat (server buang / tendang paket pelik) dan semua float mesti nombor sebenar.

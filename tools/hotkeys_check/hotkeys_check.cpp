@@ -8,6 +8,9 @@
 #include "../../source/samp/core/local_player.h"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <thread>
 
 void fake_press(char key);  // fake_game.cpp
 
@@ -441,6 +444,28 @@ void leaving()
     const unsigned before = Disconnects;
     mc_samp_leave();
     check("the server is told", Disconnects == before + 1 && mcsamp::state() == mcsamp::State::Disconnected);
+
+    // PC: thread tetingkap yang meminta, semasa thread game membaca mesej server
+    for (const bool playing : {true, false})
+    {
+        start();
+        frames(5);
+        const unsigned told = Disconnects;
+        std::atomic<bool> gone{false};
+        std::thread window([&] {
+            mc_samp_leave();
+            gone = true;
+        });
+        for (int ms = 0; ms < 3000 && !gone; ++ms)
+        {
+            if (playing)
+                frames(1);
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        window.join();
+        check(playing ? "by the game itself when another thread asks" : "without it when the game stands still",
+              Disconnects == told + 1 && (DisconnectedBy == std::this_thread::get_id()) == playing && mcsamp::state() == mcsamp::State::Disconnected);
+    }
 }
 }  // namespace
 
