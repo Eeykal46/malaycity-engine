@@ -164,7 +164,7 @@ fasa dibuktikan di Windows sebenar dalam CI ("PC screens").
   **Kod siap 31 Dis**, diuji dalam game penuh di Windows CI (run 52963082911). Isi: `docs/KAJIAN_PC.md` "P5 dalam source", panduan: `source/samp/test/PC_PANDUAN.md`
 - [ ] P6 semua PC (dulu P5): 32 + 64-bit, PC lemah, pemasang + kemas kini exe, WebView2 dipasang bila tiada, laporan crash, peranti bunyi / grafik bertukar, dua GPU.
   **Kod siap 1 Jan 2027**, dengan pemasang `MALAYCITY_Setup.exe` (dia pilih rupa 1 SATU KAD, 00:33). Isi: `docs/KAJIAN_PC.md` "P6 dalam source", `platform/pc/README.md` "Pemasang"
-- [ ] P7 ujian akhir (**baru**): S0-S20 dengan skrip PAWN + dua client + main lama di Windows CI, lajur PC `SENARAI_SAMP.md` (312 item) diisi, kemudian satu panduan; **dia uji sekali**
+- [ ] P7 ujian akhir (**baru**): S0-S20 dengan skrip PAWN + dua client + main lama di Windows CI, lajur PC `SENARAI_SAMP.md` (312 item) diisi, kemudian satu panduan; **dia uji sekali** *(2 Jan 2027: lulus di Windows 11 CI dengan build PC 53, lajur PC penuh; belum dia uji)*
 CEF di PC = C6 (`docs/PELAN_MALAYCITY.md`).
 
 **Nota untuk P2 (dari kerja P1; dah dibuat 31 Dis, disimpan sebagai rujukan):** susun atur sekarang = `CHIDKeyboardPC::DoDefaultMappings` game mudah alih (TAB naik kereta, klik kanan tukar senjata, Q bidik). Game sendiri baca

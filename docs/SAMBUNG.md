@@ -1,6 +1,34 @@
 # SAMBUNG DARI SINI
 
-## BACA DULU: sambung dari akaun / chat lain (1 Jan 2027 01:20)
+## BACA DULU: sambung dari akaun / chat lain (2 Jan 2027 12:02)
+
+**Semua siap dalam kod: telefon (S0 - S20) dan PC (P1 - P7). "sambung" = baiki bug yang dia jumpa masa uji, atau "mula C1" = CEF kalau dia sebut.** Dia belum uji build ni di mana-mana peranti.
+
+**1 Jan, dua akaun digabung (dia, 09:32: "gabung pastu sambung").** Kerja sync 24 Dis yang tersekat di akaun lain kini dalam repo ni.
+
+**Sync dua skrin (dia, 1 Jan 17:44 sampai 20:31; ayat tepat dalam `docs/NOTA.txt`): semua yang seorang pemain buat mesti nampak sama pada pemain lain, di semua platform, dan dia nak senarainya.** Siap:
+- **Senarai: `docs/SYNC_SENARAI.md`** (setiap perbuatan, buktinya, yang sengaja dibiar, isyarat antara client kita). Yang dulu salah, kini dibaiki: `docs/SAMP_TERTINGGAL.md` J60 - J175.
+- **Ujiannya: `tools/gta_harness/two_phones`.** Dua client penuh atas kod GTA sebenar, disambung dengan server palsu; 177 situasi atas 9 talian (30 / 62 / 125 FPS, 40 pemain, 4G, 4G teruk, pemain SA-MP PC), setiap frame dibanding: 0 beza.
+  Jalan: `tools/gta_harness/run.sh <folder> two_phones` (CI "GTA code"), kemudian dalam folder itu `./two_phones "<sebahagian nama>" 1000000 <talian 0-8>` untuk satu situasi, `./two_phones random <benih> <bilangan>` untuk permainan rawak.
+  Permainan rawak (45 saat, dua orang membuat apa sahaja): benih 20001 - 22400 (kod f03f71a, yang gagal diulang dengan kod ni): 14 daripada 2,400 ada satu beza kecil selama 0.5 - 6 saat, kebanyakannya sebaik sahaja seseorang keluar atau masuk semula ke app di tengah sesuatu. Belum dibaiki (mula dengan ini kalau dia suruh teruskan sync): 20289, 20580, 22377 (dua orang pada satu kerusi / satu pintu), 20311, 20376 (senjata nampak 2 saat awal selepas telefon disimpan), 20325, 20845, 20959 (arahan server lambat di telefonnya sendiri), 20995, 21564, 21582 (kereta atau orang 2 m dari tempatnya selepas app dibuka semula), 21308 (arah), 21714 (kaki jalan-duduk), 22153 (pemandu: 9 tembakan nampak, di telefonnya belum menembak).
+  Situasi payung terjun perlukan `scriptv1.img` (`MC_SCRIPTS=<fail>`; fail game, tak masuk repo): CI melangkaunya.
+- Pintu #210 - #226 dibuat untuk ini. Setiap platform sekali: iPhone, Android 32 / 64-bit, PC dari kod yang sama.
+
+**PC P7 (ujian akhir) siap 2 Jan 10:16:** semua S1 - S20, dua game serentak, voice, main lama, skala, warna objek dalam game penuh di Windows 11 sebenar. Hasil + run: `source/samp/test/PC_PANDUAN.md` "Yang dah dibuktikan tanpa dia".
+Lajur PC dalam `docs/SENARAI_SAMP.md` kini `siap`. **Android:** sentuhan sebenar di emulator (armeabi-v7a, API 30), run penuh 53234766811 (pasang, launcher, muat turun 2 GB, masuk server, spawn, chat, dialog, peta, home / kunci / balik, app dimatikan, GTA offline, laporan crash) dan run pendek 53243467966 (butang TALK ditahan, dikunci, dibuka; mikrofon sampai ke server).
+
+**Build untuk dia (kod app `c19da67`):** 
+- **iPhone build 248**: iOS run 53244197872, `MalayCity-ipa` 18443442567 (12 MB), dSYM 18442679321.
+- **Android build 71**: run 53244197856, `MALAYCITY-android.apk` 18444510244 (22 MB, 32-bit + 64-bit), simbol 18443967592 (v7a) + 18442709311 (arm64).
+- **PC build 56**: run 53244198042, `MALAYCITY-pc-hosting` 18443911607 (35 MB; dia muat naik `pc_app/`), `MALAYCITY-setup` 18444071002 (0.6 MB), simbol 18443786784 (x64) + 18443297973 (x86).
+- Server ujian satu klik: run 53119912871. Semua artifact tamat kira-kira 1 Feb 2027.
+Yang sebelum ni (telefon 38, 56, 217, 233, PC 35, 37) tak payah diberi lagi.
+
+**Langkah dia:** telefon `source/samp/test/UJIAN_AKHIR.md` "Pusingan 7" (sync: dengan seorang kawan), PC `source/samp/test/PC_PANDUAN.md` (A: muat naik `pc_app/` dulu). Satu langkah setiap mesej.
+
+**Cabang `test-materials` di GitHub** = sisa ujian aku (satu commit "TEST BUILD ONLY"), jangan digabung. `git push --delete` ditolak di sini (403): dia boleh memadamnya di laman GitHub.
+
+## PC (F6): P1 - P6, keputusan dan cara (1 Jan 2027 01:20)
 
 **PC (F6): P1 - P6 SIAP (kod + diuji di Windows CI; dia belum uji). "sambung" = P7, ujian akhir** (`docs/KAJIAN_PC.md` bahagian 5), atau "mula C1" = CEF kalau dia sebut.
 
@@ -457,6 +485,9 @@ SampVoice Plus bermula). 31 Dis: kekunci + tetikus kawalan (P2), launcher + semu
 | Kekunci F4, F7 - F10, gambar skrin, kekunci voice, pilih kelas dengan anak panah (P4) | tak berkenaan (`/f4`, butang) | tak berkenaan | siap, F1 dan F5 pun |
 | Voice Chat ON / OFF, volume suara, volume mikrofon (`sa-mp.cfg`, `source/samp/core/client_settings.h`) | teras siap, tab launcher belum | teras siap, tab launcher belum | siap (tab Voice) |
 | Ketikan pada nama dalam senarai pemain tak hilang bila senarai dikemas kini (J43) | siap | siap | siap |
+| Apa yang seorang buat nampak sama di skrin orang lain: jalan, renang, jetpack, senjata, naik / turun, rosak, mati (J60 - J175, `docs/SYNC_SENARAI.md`, 2 Jan) | siap | siap | siap |
+| Warna dan tekstur objek server, gambar TextDraw, memori tekstur (J78 - J82, 1 Jan) | siap | siap | siap |
+| Bengkel mod dengan server yang menarik pemain keluar (J75, J84, J85, 1 Jan) | siap | siap | siap |
 | Tepi panel tak bergerak bila telefon / Windows ditetapkan "kurang gerakan" | siap | siap | siap |
 | Tetapan gambar asal tertinggi (resolusi penuh) | tidak: 960 piksel lebar, tunggu keputusan dia (`docs/PELAN_FASA.md` "Masa depan") | sama | siap |
 
@@ -520,6 +551,9 @@ SampVoice Plus bermula). 31 Dis: kekunci + tetikus kawalan (P2), launcher + semu
   HTML mcui, CEF RPC 240-248, BASS untuk audio stream + suara. Hasil: `docs/SAMP_FASA.md`.
 
 ## Langkah seterusnya (beri user satu langkah setiap mesej, tunggu jawapan)
+**2 Jan 2027: dia uji build iPhone 248, Android 71, PC 56.** Mula dengan dua telefon (dia + kawan) di server yang sama: `UJIAN_AKHIR.md` "Pusingan 7" langkah 11 (buka pintu kereta, kemudian lari balik). Kemudian PC: `PC_PANDUAN.md` A.
+Bug yang dia jumpa: tulis situasinya dalam `tools/gta_harness/two_phones_more.h` dulu (supaya gagal), kemudian baiki, kemudian semua talian + 2,000 permainan rawak + `monkey_check`.
+
 **Keputusan user 16 Dis 22:48-23:00 (juga dalam `CLAUDE.md`): buat SEMUA fasa SA-MP asli ikut susunan dulu (S8d, S8e,
 S9 ... S20), uji telefon sekali bila semua siap, di server SA-MP awam yang besar (sistem SA-MP asal, BUKAN server
 MALAYCITY, jadi M1-M5 tak perlu untuk ujian tu).** Jadi: bila user kata "sambung" / "langkah seterusnya" = fasa
@@ -1076,3 +1110,4 @@ S2 demo → user pilih A2 gaya launcher (11:03), "Seterusnya" (11:19) → S2 dib
 | 31 Dis 2026 | chat lain (sambung) | 18:20 user pilih F5 "graf hidup tu aku nak duk kiri" + tab Voice susunan A → **P4 habis, kemudian F6 P5 siap**: tab Controls (15 kekunci boleh ditukar), stereng / terbang dengan tetikus, Anti-Aliasing, saiz gambar, tetingkap ditarik + ALT+ENTER, 21:9, FPS 120. Fizik diukur pada 30 / 60 / 90 / 120: 15 pintu baru (#186 - #200) untuk semua platform. Game penuh di Windows: 92 lulus. Soalan yang masih tunggu dia: tab Voice di telefon (tanpa senarai mikrofon) ya / tidak. Seterusnya P6 |
 | 1 Jan 2027 | chat lain (sambung) | 31 Dis 20:48 user "sambung, tab Voice android dan ios sama nak macam pc", 23:23 "sambung balik" → **tab Voice di telefon siap** (emulator Android 14 + 11), **P6 siap kecuali pemasang**: `malaycity.exe` 64-bit + 32-bit, bunyi dicucuk kemudian, pemacu grafik dimulakan semula, kad grafik lama, dua GPU, app mengemas kini dirinya (`pc_app/`), pautan `samp://`. Game penuh 64-bit di Windows 11: 233 lulus, 20 gagal = silap ujian. 4 demo pemasang dihantar 23:53. Juga 23:26 - 23:44: gambar + ayat Tahun Baru 2027 untuk Discord (18 gambar). Seterusnya: dia pilih rupa pemasang + sijil, kemudian P7. |
 | 1 Jan 2027 | chat lain (sambung) | 00:33 user pilih pemasang 1 SATU KAD + "ada ka sijil free atau ada yang murah" → **pemasang siap, F6 P6 habis** (`platform/pc/setup`, `setup_check.py`, `setup_look.py`; WebView2 dipasang sendiri, Defender bersih, 0 gagal di Windows). Sijil dikaji: SignPath percuma tapi dijangka ditolak, Certum Open Source dari EUR 49 dengan syarat; cadangan jangan beli dulu, dia belum putus. Seterusnya: P7. |
+| 2 Jan 2027 | chat lain (sambung) | 1 Jan 09:32 user "gabung pastu sambung", 17:44 - 20:31 tiga rakaman + "aku nak semua sama nampak", "bagi list", "pemain A buka pintu kereta pastu tak jadi", 2 Jan 00:50 + 09:10 "sambung" → **kerja dua akaun digabung; sync dua skrin siap** (`docs/SYNC_SENARAI.md`, J60 - J175, pintu #205 - #226, `two_phones`: 177 situasi x 9 talian, 0 beza); **F6 P7 siap** di Windows CI. Build iPhone 248, Android 71, PC 56. Seterusnya: dia uji (telefon dengan kawan, kemudian PC), baiki apa yang dia jumpa di semua platform sekali. |

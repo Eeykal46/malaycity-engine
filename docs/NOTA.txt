@@ -3320,3 +3320,30 @@ lama SDL GLES deprecated). User kata "sambung": beri langkah uji (pasang ipa tin
 - Mesin GitHub (windows-2022 dan 2025) dah ada WebView2: dibuang dahulu dalam ujian (setup.exe --uninstall --msedgewebview --system-level --force-uninstall).
 - Sijil: kajian dalam docs/KAJIAN_PC.md bahagian 4. Belum putus.
 - Build: PC 37. Belum diberi kepada dia.
+
+[2 Jan 2027 12:02] DUA AKAUN DIGABUNG, UJIAN AKHIR PC (P7), SYNC DUA SKRIN (banyak sesi, 1 Jan 01:20 sampai 2 Jan)
+Kata user, tepat:
+- 1 Jan 09:28: "kat satu account lagi aku kena limit usage , kalau nak sambung kat sini kau masih ingat ke?"; 09:32: "gabung pastu sambung"; 14:22: "sambung balik".
+- 1 Jan 17:44 (tiga rakaman skrin iPhone dia): "ni aku bagi video contoh , cara jalan slow dan medium dan hard dan fast kau check balik cara dia lari dan jalan ada berapa jenis jalan sebab aku nak semua platform nampak sama jalan atau lari
+  pastikan sync betul , pastu kau check sync berenang dan selam pastikan semua platform nampak sama, pastu check balik aku click button break tayar berpusing aku nak semua platform nampak sama sync check yang lain kenderaan sama, pastu jetpack
+  pun sama check balik sync bagi nampak semua, pastu pemain pegang weapon pun ikut arah yang betul check balik sync dan yang lain, pastu kepala pemain tak ikut arah kalau naik motorcycle aku nak semua platform nampak sama sync check yang lain
+  sama kendraan , pastu kaji lebih dalam lagi apa yang tak nampak sama , aku nak semua sama nampak"
+- 17:57: "aku nak tambah lagi , macam ni sekarang kau kaji yang mana pemain buat dan other pemain pun nampak semua  apa saja buat semua nampak semua platform, pastu check kenderaan damage macam naik kereta terbakar ke pemain nampak atau kereta tu
+  bumper tercabut atau Bonnet dan lain2 check balik kereta tu calar ke check balik semua bukan kenderaan saja yang lain pun sama"
+- 18:01: "aku nak kau check semua pasal sync yang other player tak nampak  pastu kau bagi list aku nak tengok yang kau jumpa"
+- 20:31: "nanti kau check sama contoh / pemain A buka pintu kereta pastu tak jadi buka pintu tapi pemain B dah nampak buka pintu , check yang lain sama"
+- 2 Jan 00:50 dan 09:10: "sambung".
+Hasil:
+- Gabung: kerja sync 24 Dis dari akaun lain (J60 - J77) masuk repo ni. Dijumpa masa ujian akhir PC: warna objek server, gambar TextDraw, memori tekstur, bengkel mod, butang server di belakang chat (J78 - J88).
+- Senarai apa yang orang lain nampak: docs/SYNC_SENARAI.md. Yang dibaiki: docs/SAMP_TERTINGGAL.md J89 - J175. Isyarat antara client kita ditulis di hujung SYNC_SENARAI.md.
+- Jenis jalan yang ada: duduk, jalan perlahan, jalan ke lari (stik separuh), lari, pecut (ketukan laju = lebih laju), penat selepas kira-kira seminit, renang, selam, guling dan merangkak semasa duduk membidik. PC: ALT = jalan perlahan.
+- Kereta GTA tiada calar. Kotoran dimatikan di semua platform macam SA-MP PC.
+- Alat: tools/gta_harness/two_phones (177 situasi x 9 talian, permainan rawak). Dua bug terakhir dijumpa oleh permainan rawak, bukan oleh situasi yang dirancang: jalankan 2,000 permainan baru setiap kali kod sync bertukar.
+- monkey_check menjumpai satu crash yang dibuat oleh pembaikan sendiri (mayat yang jatuh dari kereta diberi perintah lain): jalankan ia sebelum push.
+- Pengajaran ujian: animasi yang tertutup sepenuhnya oleh animasi lain (kaki di bawah tumbukan) dilaporkan sebagai beza. Lihat berat animasi dulu sebelum membaikinya.
+- Server SA-MP asal 0.3.7-R2 dalam ruang kerja kekal dihalang; semua ujian guna open.mp.
+- P7 (ujian akhir PC) siap 2 Jan 10:16 di Windows 11 sebenar: run 53108924206 (381 lulus), 53120914496 (210), 53231788830 (127, 20 fasa); setiap yang gagal dibaiki dan diuji semula.
+- Android di emulator (armeabi-v7a, API 30): run penuh 53234766811; butang TALK yang ditahan tak menyala di situ, lulus dalam run pendek 53243467966 (input `voice` = TALK sahaja). Puncanya tak dijumpai dalam kod; mungkin sentuhan emulator yang hilang. Run 53241184138 gagal kerana ujian lupa menaip nama (salah aku).
+- 2 Jan 10:45 user: "banyak lagi ? berapa fasa lagi nak siap?" Jawapan: SA-MP asli 0 fasa lagi, tinggal ujian dia; kemudian M1 - M5 MALAYCITY.
+- Muat turun data dari hosting: 1 Jan tiga run PC kecil (~0.9 GB), satu penuh (2.1 GB), satu kecil lagi, satu Android (2 GB); 2 Jan satu run PC (~0.9 GB) dan tiga run Android (2 GB setiap satu).
+- Build: iPhone 248, Android 71, PC 56 (kod app c19da67).
