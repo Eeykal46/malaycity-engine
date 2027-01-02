@@ -22,6 +22,11 @@ on:
       - "platform/android/cpp/mc_android_web.cpp"
       - ".github/workflows/cef.yml"
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Only the pages on iPhone and iPad"
+        type: boolean
+        default: false
 
 concurrency:
   group: cef-${{ github.ref }}
@@ -37,6 +42,7 @@ env:
 jobs:
   linux:
     name: malaycity.so
+    if: inputs.only != true
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -64,6 +70,7 @@ jobs:
 
   windows:
     name: malaycity.dll
+    if: inputs.only != true
     runs-on: windows-2022
     timeout-minutes: 20
     env:
@@ -169,6 +176,7 @@ jobs:
 
   android-app:
     name: Page test app for Android
+    if: inputs.only != true
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

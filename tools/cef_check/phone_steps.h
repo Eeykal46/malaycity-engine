@@ -376,6 +376,11 @@ void test()
             sscanf(t.c_str(), "tone 1 0.5 %d own %d", &loud, &own);
         return loud != -2;
     }, 10);
+    if (sound_through_web_audio() && loud == 0)
+    {
+        event("tones");
+        wait_for([] { return told("tones 1 end"); }, 20);
+    }
     if (sound_through_web_audio() && loud == 0 && own == 0)
         say("SKIP a page that plays at half volume: this simulator has no sound at all (%s)", all_told().c_str());
     else

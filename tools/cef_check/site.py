@@ -56,6 +56,52 @@ cef.on('tone', async () => {  // kuat elemen <audio> yang halaman mahu separuh: 
   }
   cef.emit('tone', ...said); t.pause();
 });
+cef.on('tones', async () => {  // bila bunyi <audio> sampai ke Web Audio dalam WebKit ni: satu nombor setiap 250 ms, jam elemennya dan peristiwanya
+  const long = seconds => {
+    const n = 8000 * seconds, b = new DataView(new ArrayBuffer(44 + n)), t = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+    t(0, 'RIFF'); b.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+    b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); t(36, 'data'); b.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) b.setUint8(44 + i, 128 + 127 * Math.sin(i * Math.PI / 8));
+    return URL.createObjectURL(new Blob([b.buffer], {type: 'audio/wav'}));
+  };
+  const now = x => { const d = new Uint8Array(x.fftSize); x.getByteTimeDomainData(d); return Math.round((Math.max(...d) - 128) / 1.28); };
+  const again = (t, ms) => t.addEventListener('seeked', () => { t.pause(); ms ? setTimeout(() => t.play(), ms) : t.play(); });
+  const ways = {
+    'loop': t => { t.loop = true; },
+    'loop 3': t => { t.loop = true; },
+    'ended play': t => { t.onended = () => t.play(); },
+    'ended 0 play': t => { t.onended = () => { t.currentTime = 0; t.play(); }; },
+    'ended 0 seeked play': t => { t.onended = () => { t.onseeked = () => t.play(); t.currentTime = 0; }; },
+    'ended load play': t => { t.onended = () => { t.load(); t.play(); }; },
+    'loop, pause play': t => { t.loop = true; again(t, 0); },
+    'loop, pause 60 ms play': t => { t.loop = true; again(t, 60); },
+    'loop 3, pause play': t => { t.loop = true; again(t, 0); },
+    'seek 3': t => { setTimeout(() => { t.currentTime = .2; }, 1000); },
+    'seek 3, pause play': t => { again(t, 0); setTimeout(() => { t.currentTime = .2; }, 1000); },
+    'pause 3': t => { setTimeout(() => { t.pause(); setTimeout(() => t.play(), 300); }, 1000); },
+    'cef.js loop': t => { t.loop = true; t.volume = .5; },
+    'cef.js 3': t => { t.volume = .5; },
+  };
+  for (const way of Object.keys(ways)) {
+    const before = gains.length, t = new Audio(long(/3/.test(way) ? 3 : 1)), seen = [], from = Date.now();
+    let c, a;
+    if (/cef.js/.test(way)) ways[way](t);
+    else {
+      c = new AudioContext(); a = c.createAnalyser();
+      c.createMediaElementSource(t).connect(a); a.connect(c.destination);
+      ways[way](t);
+    }
+    for (const e of ['seeking', 'seeked', 'ended', 'pause', 'playing', 'waiting', 'emptied']) t.addEventListener(e, () => seen.push(e + '!' + (Date.now() - from)));
+    try { await t.play(); } catch (e) { cef.emit('tones', way, e.name); continue; }
+    if (!c) {
+      if (gains.length === before) { cef.emit('tones', way, 'no Web Audio'); t.pause(); continue; }
+      const g = gains[gains.length - 1]; a = g.context.createAnalyser(); g.connect(a);
+    }
+    for (let i = 0; i < 16; i++) { await rest(250); seen.push(now(a) + '@' + t.currentTime.toFixed(2)); }
+    cef.emit('tones', way + ':', seen.join(' ')); t.onended = null; t.loop = false; t.pause(); if (c) c.close();
+  }
+  cef.emit('tones', 'end');
+});
 cef.on('alert', () => { alert('Hello'); cef.emit('alert', 'closed'); });
 cef.on('confirm', () => cef.emit('confirm', confirm('Sure?')));
 cef.on('prompt', () => cef.emit('prompt', String(prompt('Your name?', 'Ali'))));
