@@ -375,8 +375,8 @@ void test()
         for (const std::string &t : Told)
             sscanf(t.c_str(), "tone 1 0.5 %d own %d", &loud, &own);
         return loud != -2;
-    }, 10);
-    if (sound_through_web_audio() && loud == 0)
+    }, 15);
+    if (sound_through_web_audio())
     {
         event("tones");
         wait_for([] { return told("tones 1 end"); }, 20);
