@@ -7,7 +7,7 @@ Kod server sahaja. Kod app (Android, iPhone, PC) untuk sistem yang sama: `source
 |---|---|
 | `plugin/` | Satu plugin untuk semua sistem: `components/malaycity.dll` (Windows) atau `malaycity.so` (Linux), untuk **open.mp** |
 | `plugin/core/` | Teras: kenal app setiap pemain, hantar / terima mesej, skrip, teks. Tiada kod sistem |
-| `plugin/cef/` | Sistem CEF: 16 fungsi dan 2 callback samp-cef. Cinema, clothes ... nanti: folder sendiri di sebelahnya |
+| `plugin/cef/` | Sistem CEF: 16 fungsi dan 2 callback samp-cef, dan nama fungsi CEF lama (`old_names.cpp`: `CefCreateBrowser`, `OnCefEvent` ...). Cinema, clothes ... nanti: folder sendiri di sebelahnya |
 | `include/` | `malaycity.inc` (yang skrip kau panggil) dan `cef.inc` (fail asal samp-cef, tak diubah) |
 | `test/`, `web/` | Gamemode ujian dan halamannya |
 
@@ -46,6 +46,39 @@ public OnHello(playerid, const arguments[])
 <p id="p"></p>
 <script>cef.on('answer', (name, money) => { p.textContent = name + ': $' + money; });</script>
 ```
+
+## Susunan UI di hosting (keputusan user 2 Jan 2027: semua UI duduk di hosting dia)
+Satu folder setiap UI, semua failnya di dalam. Tukar UI = tukar fail dalam folder tu sahaja, tak perlu bina app atau plugin.
+```
+public_html/cef/
+   login/index.html     + gambar, css dan js log masuk
+   baju/index.html      + gambar, css dan js almari
+   hud/index.html       ...
+```
+Alamat hosting ditulis **sekali** di atas gamemode:
+```pawn
+#define UI "https://malaycity.com/cef/"
+
+cef_create_browser(player_id, 2, UI"login/", false, true);
+cef_create_browser(player_id, 4, UI"hud/", false, false);
+```
+Page tak perlu memuat apa-apa fail JS untuk `cef`: objek tu sudah ada sebelum skrip page yang pertama. Dalam page, panggil fail sendiri dengan nama pendek
+(`src="bg.jpg"`), bukan alamat penuh, supaya folder tu boleh dipindah.
+
+## Skrip lama (eeykal46)
+`.amx` lama, `eeykal46.inc` lama dan page yang memakai `eeykal46_cef_unified.js` jalan tanpa diubah. Yang tak perlu lagi: plugin `eeykal46` dan `server.dll` samp-cef.
+Skrip baru dengan `#include <malaycity>` boleh memakai kedua-dua cara.
+
+| Lama | Baru |
+|---|---|
+| `CefCreateBrowser(playerid, id, url, lutsinar)` | `cef_create_browser(playerid, id, url, false, !lutsinar)` |
+| `CefSetBrowserTouchable`, `CefBringToFront` | `cef_focus_browser` |
+| `CefNavigate` | `cef_load_url` |
+| `CefEmitEvent(playerid, id, event, json)` | `cef_emit_event(playerid, event, CEFSTR(json))` |
+| `OnCefEvent(playerid, id, event, json)` | `cef_subscribe(event, callback)` |
+| `OnCefPlatformDetected(playerid, platform)` | `OnCefInitialize(playerid, success)` |
+
+Event yang dijawab app sendiri (sorok bahagian HUD, nombor pemain): senarainya di atas `include/malaycity.inc`.
 
 ## Bina sendiri
 `plugin/get_deps.sh`, kemudian arahan di atas `plugin/CMakeLists.txt`. Sistem baru = satu folder dengan kelas `System` (`core/plugin.h`), satu baris dalam

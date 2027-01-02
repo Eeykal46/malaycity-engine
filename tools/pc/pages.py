@@ -1,4 +1,4 @@
-"""Python 3, tools/pc/pages.py: halaman CEF (fasa C1) dalam game penuh di Windows, dipanggil oleh tools/pc/drive.py --parts cef (CI: pc_screens.yml).
+"""Python 3, tools/pc/pages.py: halaman CEF (fasa C1 + C2) dalam game penuh di Windows, dipanggil oleh tools/pc/drive.py --parts cef (CI: pc_screens.yml).
 
 Server open.mp dengan plugin sebenar (--plugin: artifact MALAYCITY_server_plugin), gamemode server/test/cef_test.pwn, halaman server/web dari port
 sendiri, malaycity.exe dengan tetikus dan papan kekunci sebenar. Tempat butang = piksel halaman dengan fon Windows (gambar 91_second_page), sama di
@@ -14,7 +14,10 @@ import threading
 import time
 
 PLACES = {"values": (60, 100), "text": (80, 176), "second": (60, 253), "tone": (180, 253), "hide": (250, 253), "show": (320, 253),
-          "walk": (60, 329), "missing": (60, 405), "nowhere": (60, 481), "end": (60, 558)}
+          "walk": (60, 329), "missing": (60, 405), "nowhere": (60, 481), "more": (60, 558)}
+# cef_test_more.html dimainkan dengan papan kekunci sahaja: TAB ikut susunan ni
+MORE = ["radar", "interface", "health", "money", "weapon", "crosshair", "stats", "keys", "tone", "volume", "text", "paste", "list", "alert", "confirm", "prompt",
+        "microphone", "tools", "end"]
 GREEN = (62, 230, 168)  # output.good
 
 
@@ -144,9 +147,10 @@ def play(d, game, server):
     d.key("lalt", False)
     time.sleep(5)
 
-    at, begun = len(server.log()), len(game.log())
-    press("end")
-    d.check(hears("do 0 destroy 1", 8, at), "the page closes itself")
+    begun = len(game.log())
+    press("more")
+    more_tests(d, game, server)
+    at = len(server.log())
     time.sleep(2)
     d.press("t")
     time.sleep(0.8)
@@ -165,3 +169,104 @@ def play(d, game, server):
     game.picture("96_second_page_only", 900)
     d.say("pages in the log: " + " | ".join(re.findall(r"\] (?:\[SAMP\] )?(cef: .*)", game.log()))[:3000])
     game.close("with a page")
+
+
+def changed(before, after):
+    """Purata beza dua gambar, 0 - 255."""
+    if not before or not after:
+        return 0
+    a, b = (i.convert("L").resize((160, 90)).tobytes() for i in (before, after))
+    return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+
+
+def more_tests(d, game, server):
+    """C2: bahagian HUD GTA, nombor pemain, kekunci, senarai, kotak Edge, papan klip. Halamannya menulis setiap jawapan ke log server."""
+    here = -1
+
+    def go(name):
+        nonlocal here
+        steps, here = MORE.index(name) - here, MORE.index(name)
+        for _ in range(abs(steps)):
+            if steps < 0:
+                d.key("lshift", True)
+            d.press("tab", 0.05)
+            if steps < 0:
+                d.key("lshift", False)
+
+    def press(name):
+        go(name)
+        d.press("space")
+
+    def note(text, seconds=8):
+        return server.says("[test] do 0 note " + text, seconds, at)
+
+    def view(name):
+        """Panel ujian lutsinar 2.5 saat selepas bahagian HUD ditekan: (kiri dengan radar, kanan atas dengan nombor)."""
+        time.sleep(1.2)
+        image = game.picture(name, 900)
+        time.sleep(2)
+        box = lambda left, top, right, bottom: image.crop([int(v * k) for v, k in zip((left, top, right, bottom), image.size * 2)]) if image else None
+        return box(0, 0, .3, 1), box(.7, 0, 1, .36)
+
+    at = len(server.log())
+    if not d.check(server.says("[test] OnCefBrowserCreated 0 6 200", 20), "the second test page opens", server.log()[-400:]):
+        return
+    d.check(note("kept Opened 1 time") or note("kept Opened 2 time", 1), "cookie and localStorage agree", server.log()[at:][-300:])
+    press("stats")
+    d.check(note("stats-out health 100 / 100, armour"), "the numbers of the player", server.log()[at:][-300:])
+    press("crosshair")
+    full = view("97_hud")
+    press("crosshair")
+    time.sleep(3)
+    press("interface")
+    without = view("97b_no_numbers")
+    press("interface")
+    time.sleep(3)
+    press("radar")
+    no_radar = view("97c_no_radar")
+    press("radar")
+    again = view("97d_hud_back")
+    radar, numbers = [[round(changed(full[i], v[i]), 1) for v in (without, no_radar, again)] for i in (0, 1)]
+    d.say(f"radar changed {radar}, numbers changed {numbers} (without numbers, without radar, all back)")
+    d.check(numbers[0] > numbers[1] + 1 and numbers[0] > numbers[2] + 1, "the numbers of GTA go and come back", str(numbers))
+    d.check(radar[1] > radar[0] + 1 and radar[1] > radar[2] + 1, "the radar goes and comes back", str(radar))
+
+    at = len(server.log())
+    press("keys")
+    time.sleep(1)
+    still = game.place()
+    d.press("y")
+    d.hold(["w"], 3)
+    d.check(note("keys-out y  w"), "the page hears the keys while the game has the controls", server.log()[at:][-300:])
+    time.sleep(8)
+    now = game.place()
+    far = sum((a - b) ** 2 for a, b in zip(now, still)) ** .5 if now and still else 0
+    d.check(far > 1.5, "and the same W walks", f"{still} {now}")
+
+    go("text")
+    for letter in "ac":
+        d.key("lctrl", True)
+        d.press(letter, 0.05)
+        d.key("lctrl", False)
+    press("paste")
+    d.check(note("text-out Pasted"), "a page reads the clipboard after a press", server.log()[at:][-300:])
+    go("list")
+    d.press("down")
+    d.check(note("list-out You chose Sultan"), "the list", server.log()[at:][-300:])
+    for name, keys, wanted in (("alert", ["enter"], "OK"), ("confirm", ["esc"], "You pressed Cancel"), ("prompt", ["a", "l", "i", "enter"], "Hello ali")):
+        at = len(server.log())
+        press(name)
+        time.sleep(1.5)
+        game.picture("98_" + name, 700)
+        for k in keys:
+            d.press(k) if k in d.KEYS else d.typing(k)
+        d.check(note("asked " + wanted), f"{name}: {wanted}", server.log()[at:][-300:])
+        time.sleep(0.5)
+    d.check("menu open" not in game.log()[-3000:], "ESC in a box of the page is not for the game")
+    at = len(server.log())
+    press("microphone")
+    d.check(note("microphone-out Waiting for your answer"), "the page asks for the microphone")
+    time.sleep(4)
+    d.say("microphone: " + " | ".join(re.findall(r"note microphone-out (.*)", server.log()[at:])))  # mesin GitHub tiada mikrofon
+    press("end")
+    d.check(server.says("[test] do 0 destroy 6", 8, at), "the page closes itself", server.log()[at:][-300:])

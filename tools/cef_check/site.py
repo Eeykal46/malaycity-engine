@@ -2,6 +2,8 @@
 """Python 3, tools/cef_check/site.py <port> <alamat lain>: laman untuk ujian telefon (phone_steps.h) dan Windows (tools/pc/ui_check.py), pada port dan port + 1. <alamat lain> = mesin ni pada
 port + 1 seperti yang telefon nampak (http://10.0.2.2:8378/): laman lain untuk iframe."""
 import http.server
+import math
+import struct
 import sys
 import threading
 
@@ -23,6 +25,7 @@ cef.on('size', () => cef.emit('size', innerWidth, innerHeight)); cef.on('seen', 
 const gains = [], make = BaseAudioContext.prototype.createGain;  // yang cef.js buat di depan pembesar suara
 BaseAudioContext.prototype.createGain = function () { const g = make.call(this); gains.push(g); return g; };
 const rest = ms => new Promise(r => setTimeout(r, ms));
+const peak = x => { const d = new Uint8Array(x.fftSize); x.getByteTimeDomainData(d); return Math.round((Math.max(...d) - 128) / 1.28); };
 const wave = loud => {
   const n = 8000, b = new DataView(new ArrayBuffer(44 + n)), t = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
   t(0, 'RIFF'); b.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
@@ -46,11 +49,26 @@ cef.on('tone', async () => {  // kuat elemen <audio> yang halaman mahu separuh: 
   const said = [t.volume, -1];
   if (gains.length > before) {
     const g = gains[gains.length - 1], c = g.context, a = c.createAnalyser(), o = c.createOscillator(), own = c.createAnalyser(), from = c.currentTime;
-    const peak = x => { const d = new Uint8Array(x.fftSize); x.getByteTimeDomainData(d); return Math.round((Math.max(...d) - 128) / 1.28); };
     g.connect(a); o.connect(own); o.start(); await rest(500);
     said.splice(1, 1, peak(a), 'own', peak(own), c.state, (c.currentTime - from).toFixed(1)); o.stop();
   }
   cef.emit('tone', ...said); t.pause();
+});
+cef.on('tones', async () => {  // jalan mana bunyi <audio> sampai ke Web Audio di WebKit mesin ni (dicetak sahaja)
+  const text = new Uint8Array(await (await fetch(wave(127))).arrayBuffer()).reduce((s, c) => s + String.fromCharCode(c), ''), out = [];
+  for (const [name, address] of [['blob', wave(127)], ['http', '/tone.wav'], ['data', 'data:audio/wav;base64,' + btoa(text)]]) for (const late of [false, true]) {
+    const c = new AudioContext(), t = new Audio(address), a = c.createAnalyser();
+    const join = () => { c.createMediaElementSource(t).connect(a); a.connect(c.destination); };
+    t.loop = true;
+    if (!late) join();
+    try { await t.play(); await c.resume(); } catch (e) { out.push(name + ' ' + e.name); continue; }
+    if (late) { await rest(800); join(); }
+    let most = 0;
+    for (let i = 0; i < 20; i++) { await rest(100); most = Math.max(most, peak(a)); }
+    out.push(`${name} ${late ? 'late' : 'early'}: ${most} (${c.state}, at ${t.currentTime.toFixed(1)} s)`);
+    t.pause(); c.close();
+  }
+  cef.emit('tones', out.join(', '));
 });
 cef.on('alert', () => { alert('Hello'); cef.emit('alert', 'closed'); });
 cef.on('confirm', () => cef.emit('confirm', confirm('Sure?')));
@@ -75,6 +93,10 @@ localStorage.setItem('a', 'yes'); document.cookie = 'a=yes; max-age=9999999; pat
 }
 
 
+TONE = struct.pack("<4sI8sIHHIIHH4sI", b"RIFF", 36 + 8000, b"WAVEfmt ", 16, 1, 1, 8000, 8000, 1, 8, b"data", 8000) + bytes(
+    128 + round(127 * math.sin(i * math.pi / 8)) for i in range(8000))
+
+
 class Site(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
@@ -85,9 +107,9 @@ class Site(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             return
         page = PAGES.get(path)
-        body = (page or "nothing here").encode()
-        self.send_response(200 if page else 404)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
+        body = TONE if path == "/tone.wav" else (page or "nothing here").encode()
+        self.send_response(200 if page or body is TONE else 404)
+        self.send_header("Content-Type", "audio/wav" if body is TONE else "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)

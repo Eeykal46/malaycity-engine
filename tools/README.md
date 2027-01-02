@@ -180,5 +180,5 @@ Skrip build, semak data, salin upstream.
   `demo/demo_pc_stats.py` = demo kedua (31 Dis petang): F5 gaya 3 - 6, dan tab Voice dalam Settings launcher (ganti F11), susunan A / B.
   `ci/pc_symbolize.py` = alamat dalam `crash.txt` / `log.txt` jadi fungsi + fail:baris.
   **Wine di ruang kerja Claude jalan** (dulu disangka rosak): `unset TMPDIR` dulu, sebab Wine 9 Ubuntu crash `free(): invalid pointer` kalau `TMPDIR` ditetapkan.
-- `test_server/`: server ujian Windows satu klik. `make_zip.sh <folder baru>` bina zip (open.mp + SampVoice Plus rasmi + skrip ujian), `START.bat` + `BACA_DULU.txt`
+- `test_server/`: server ujian Windows satu klik. `make_zip.sh <folder baru> <malaycity.dll>` bina zip (open.mp + SampVoice Plus rasmi + plugin kita + skrip ujian + halaman ujian CEF untuk hosting), `START.bat` + `BACA_DULU.txt`
   masuk dalam zip, `windows_check.py` = ujian CI di Windows ("Test server").

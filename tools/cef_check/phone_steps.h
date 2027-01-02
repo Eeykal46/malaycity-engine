@@ -370,6 +370,11 @@ void test()
             sscanf(t.c_str(), "tone 1 0.5 %d own %d", &loud, &own);
         return loud != -2;
     }, 10);
+    if (sound_through_web_audio())
+    {
+        event("tones");
+        wait_for([] { return all_told().find("tones 1") != std::string::npos; }, 30);
+    }
     if (sound_through_web_audio() && loud == 0 && own == 0)
         say("SKIP a page that plays at half volume: this simulator has no sound at all (%s)", all_told().c_str());
     else
@@ -422,7 +427,7 @@ void test()
     open_page(11, SafeSite + "first", false, true);
     check(wait_for([] { return told("loaded 11 200"); }, 30), "a page that may ask for the microphone", all_told());
     event("camera");
-    check(wait_for([] { return told("camera 11 NotAllowedError") || told("camera 11 NotFoundError"); }, 10), "the camera is refused, or there is none", all_told());
+    check(wait_for([] { return told("camera 11 NotAllowedError"); }, 10), "the camera is refused", all_told());
     event("microphone");
     check(wait_for([] { return look(.5, .5).owner == "interface"; }, 10), "the player is asked first", all_told());
     rest(1);

@@ -54,6 +54,7 @@ android {
         manifest.srcFile 'AndroidManifest.xml'
         java.srcDirs = ['java', realJava]
         assets.srcDirs = [realAssets]
+        res.srcDirs = ["$repo/platform/android/app/src/main/res"]
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

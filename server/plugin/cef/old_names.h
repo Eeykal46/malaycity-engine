@@ -1,6 +1,7 @@
 // C++17, server/plugin/cef/old_names.h, plugin server open.mp.
 // Nama CEF lama MALAYCITY (eeykal46.inc dan plugin Android lama) di atas halaman yang sama dengan cef_...: skrip lama, .amx pun, jalan tanpa diubah.
-//   CefCreateBrowser, CefEmitEvent, CefDestroyBrowser, CefDestroyAllBrowsers, CefSetBrowserTouchable, CefNavigate, CefBringToFront
+//   CefCreateBrowser, CefEmitEvent, CefDestroyBrowser, CefDestroyAllBrowsers, CefSetBrowserTouchable, CefNavigate, CefBringToFront,
+//   CEF_GetPlatform
 //   OnCefEvent(playerid, browserid, event[], args[])      OnCefPlatformDetected(playerid, platform): 1 telefon, 2 PC
 // Halamannya memakai eeykal46_cef_unified.js, yang membungkus cef.js: event "__cef_<event>" membawa "<halaman>|<json>", dan "__cef_in" membawa
 // "<halaman>|<event>|<json>" balik.

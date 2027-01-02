@@ -25,7 +25,9 @@
 </div>
 <script>
 const at = id => document.getElementById(id);
-const show = (id, good, text) => { const o = at(id); o.textContent = text; o.className = good === null ? '' : good ? 'good' : 'bad'; };
+const show = (id, good, text) => { const o = at(id); o.textContent = text; o.className = good === null ? '' : good ? 'good' : 'bad'; note(id, text); };
+const note = (id, text) => { if (id !== 'stats-out' || polling) cef.emit('do', 'note', id, text); if (id === 'stats-out') polling = 0; };  // for the log of the server
+let polling = 0;  // 1 = the first numbers are still to come
 const click = (id, run) => at(id).addEventListener('click', run);
 
 const times = Number(localStorage.getItem('times') || 0) + 1, cookie = Number((document.cookie.match(/times=(\d+)/) || [0, 0])[1]) + 1;
@@ -33,7 +35,14 @@ localStorage.setItem('times', times);
 document.cookie = 'times=' + times + '; max-age=31536000';
 show('kept', times === cookie, 'Opened ' + times + (times === 1 ? ' time' : ' times') + (times === cookie ? '' : ', but the cookie says ' + cookie));
 
-for (const part of ['radar', 'interface', 'health', 'money', 'weapon', 'crosshair']) {
+let looking;
+function look() {  // the radar is behind the panel: let the player see it
+  clearTimeout(looking);
+  at('panel').classList.add('look');
+  looking = setTimeout(() => at('panel').classList.remove('look'), 2500);
+}
+const parts = ['radar', 'interface', 'health', 'money', 'weapon', 'crosshair'];
+for (const part of parts) {
   const button = document.createElement('button');
   let seen = true;
   button.textContent = part;
@@ -42,20 +51,28 @@ for (const part of ['radar', 'interface', 'health', 'money', 'weapon', 'crosshai
     seen = !seen;
     button.className = seen ? 'on' : 'quiet';
     cef.emit('game:hud:setComponentVisible', part, seen);
+    look();
   });
   at('parts').append(button);
 }
 
-let polling = false;
-click('stats', () => cef.emit('game:data:pollPlayerStats', polling = !polling, 200));
+let counting = false;
+click('stats', () => { counting = !counting; polling = 1; cef.emit('game:data:pollPlayerStats', counting, 200); });
 cef.on('game:data:playerStats', (health, most, armour, breath, wanted, weapon, clip, ammo, money, speed) => show('stats-out', null,
   `health ${Math.round(health)} / ${most}, armour ${Math.round(armour)}, breath ${Math.round(breath * 100)}%, wanted ${wanted}, weapon ${weapon}, ammo ${clip} + ${ammo - clip}, $${money}, speed ${Math.round(speed)}`));
 cef.on('game:hud:newVisibleState', seen => { if (!seen) show('stats-out', null, 'The HUD of the game is hidden'); });
 
 const pressed = [];
-click('keys', () => { pressed.length = 0; show('keys-out', null, 'Press ALT, Y, N, H or F'); cef.emit('do', 'keys', 6); });
+let listening = false;
+click('keys', () => {
+  pressed.length = 0;
+  listening = true;
+  setTimeout(() => { listening = false; }, 10500);
+  show('keys-out', null, 'Press ALT, Y, N, H or F');
+  cef.emit('do', 'keys', 6);
+});
 addEventListener('keydown', e => {
-  if (document.activeElement === at('text') || e.repeat) return;
+  if (!listening || e.repeat) return;
   pressed.push(e.key === ' ' ? 'SPACE' : e.key);
   show('keys-out', true, pressed.slice(-8).join('  '));
 });
@@ -103,7 +120,10 @@ click('microphone', async () => {
 
 let tools = false;
 click('tools', () => { tools = !tools; cef.emit('do', 'tools', 6, tools); });
-click('end', () => cef.emit('do', 'destroy', 6));
+click('end', () => {
+  parts.forEach(part => cef.emit('game:hud:setComponentVisible', part, true));  // a hidden part stays hidden when the page is gone, like in samp-cef
+  cef.emit('do', 'destroy', 6);
+});
 </script>
 </body>
 </html>

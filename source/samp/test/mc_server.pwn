@@ -84,7 +84,9 @@ new const Tests[][][] = {
     {"/s17", "S17 Sounds and internet radio"},
     {"/s18", "S18 Actors and server menus"},
     {"/s19", "S19 Client commands, AFK icon"},
-    {"/s20", "S20 Settings and /f4"}
+    {"/s20", "S20 Settings and /f4"},
+    {"/cef", "CEF: a page of the server"},
+    {"/cef2", "CEF: HUD, keys, sound, lists, microphone"}
 };
 
 ShowMenu(playerid)

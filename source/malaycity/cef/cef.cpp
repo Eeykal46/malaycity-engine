@@ -316,6 +316,7 @@ void follow_volume()
     if (now == Volume)
         return;
     Volume = now;
+    mc_samp_log("cef: the pages play at %d%%, like the effects of GTA", now);
     for (const Page &page : Pages)
         tell_volume(page);
 }

@@ -222,6 +222,14 @@
     };
   });
 
+  // ---- kamera tiada. Ditolak di sini: kalau tak, permintaan kamera + mikrofon bertanya pemain tentang mikrofon dahulu, kemudian gagal juga
+
+  var devices = window.MediaDevices && MediaDevices.prototype, capture = devices && devices.getUserMedia;
+  if (capture) devices.getUserMedia = function (wanted) {
+    if (wanted && wanted.video) return Promise.reject(new DOMException('Pages in the game have no camera', 'NotAllowedError'));
+    return capture.apply(this, arguments);
+  };
+
   // ---- iPhone: WKWebView yang app sorok masih dikira nampak. document.hidden dan visibilitychange jadi macam di platform lain
 
   var seen = function () {};

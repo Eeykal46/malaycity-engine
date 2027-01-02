@@ -3,6 +3,7 @@
 body { margin: 0; font: 15px/1.35 system-ui, sans-serif; color: #f3eef2; }
 #panel { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 8px; bottom: 8px; width: min(440px, 62vw); overflow: auto; padding: 12px 14px;
   background: rgba(20, 10, 18, .86); border: 1px solid rgba(255, 46, 120, .45); border-radius: 14px; }
+#panel.look { opacity: .12; }
 h1 { margin: 0 0 8px; font-size: 17px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: #ff2e78; color: #fff; font: inherit; font-weight: 600; }

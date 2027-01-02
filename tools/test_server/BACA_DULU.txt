@@ -14,6 +14,13 @@ UJI VOICE (dua telefon, nama lain-lain)
 - Jauhkan dua telefon atau guna fon telinga, kalau tak bunyi berpusing (echo).
 - Ujian penuh 12 langkah: telefon yang MENDENGAR taip /voicetest dan ikut mesej dalam chat.
 
+UJI PAGE WEB (CEF)
+- Sekali sahaja: naikkan folder upload_to_hosting\ceftest ke public_html hosting malaycity.com. Semak dalam pelayar biasa:
+  https://malaycity.com/ceftest/cef_test.html mesti terbuka (butangnya belum jalan di situ, itu betul).
+- Dalam game taip /cef (butang, kotak taip, dua page) atau /cef2 (HUD, kekunci, bunyi, senarai, alert, mikrofon).
+- Apa patut nampak: panduan C1 dan C2 (server/test dalam repo).
+- Hosting lain: tukar alamat dalam Server\scriptfiles\cef_site.txt, mesti ada / di hujung.
+
 UJI YANG LAIN
 - Taip /menu dalam chat, pilih satu ujian, tekan START. Mesej dalam chat cakap apa patut nampak.
 - Tunggu satu ujian habis ("done") sebelum mula yang lain.
@@ -30,5 +37,6 @@ Password RCON: mcrcon4 (/rcon login mcrcon4). Server ni untuk WiFi rumah saja, j
 Buang kebenaran firewall (Command Prompt, Run as administrator):
   netsh advfirewall firewall delete rule name="MALAYCITY test server"
 
-KREDIT: open.mp (MPL-2.0) github.com/openmultiplayer/open.mp , SampVoice Plus (lesen dalam folder licenses)
+KREDIT: open.mp (MPL-2.0) github.com/openmultiplayer/open.mp , samp-cef (nama fungsi CEF, GPL-3.0) github.com/ZOTTCE/samp-cef ,
+SampVoice Plus (lesen dalam folder licenses)
 github.com/Walter-Correa/SampVoice-Plus , SampVoice asal oleh CyberMor (MIT). Skrip ujian: github.com/Eeykal46/malaycity-engine

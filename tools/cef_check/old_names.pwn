@@ -1,22 +1,37 @@
 // PAWN, tools/cef_check/old_names.pwn, CI only (server_check.py): a gamemode with the CEF names of the old MALAYCITY plugin. It talks to a login page
 // and a wardrobe page like his scripts do, without a database. scriptfiles/old_pages.txt: the addresses of the two pages, one on each line.
-//   KIND=0  the old names as they are
+//   KIND=0  malaycity.inc: the old names as they are
 //   KIND=1  behind an include that knows the old Android app only: a player has a platform when "__cef_ready" comes from page 255
 //   KIND=2  behind an include that has cef.inc too: PC players go through cef_..., phones as in KIND=1
 #include <a_samp>
+#if KIND == 0
+	#include <malaycity>
+#endif
+#if KIND == 1
+	forward OnCefBrowserCreated(player_id, browser_id, status_code);
+#endif
 #if KIND == 2
 	#include <cef>
-#else
-	forward OnCefBrowserCreated(player_id, browser_id, status_code);
 #endif
 
 #define LOGIN_PAGE    2
 #define WARDROBE_PAGE 3
 #define MORE_PAGE     5
+#define NEW_PAGE      6
 #define PHONE         1
 #define COMPUTER      2
 #define PASSWORD      "4b657265746131" // "Kereta1", the pages send it like this
 
+#if KIND == 0
+#define Old_Create CefCreateBrowser
+#define Old_Emit CefEmitEvent
+#define Old_Destroy CefDestroyBrowser
+#define Old_DestroyAll CefDestroyAllBrowsers
+#define Old_Touchable CefSetBrowserTouchable
+#define Old_Navigate CefNavigate
+#define Old_ToFront CefBringToFront
+#define Old_Attach CefAttachToObject
+#else
 native Old_Create(playerid, browserid, const url[], bool:transparent) = CefCreateBrowser;
 native Old_Emit(playerid, browserid, const event[], const args[]) = CefEmitEvent;
 native Old_Destroy(playerid, browserid) = CefDestroyBrowser;
@@ -28,6 +43,7 @@ native Old_Attach(playerid, browserid, const texture[]) = CefAttachToObject;
 
 forward OnCefEvent(playerid, browserid, const event[], const args[]);
 forward OnCefPlatformDetected(playerid, platform);
+#endif
 forward CloseLogin(playerid);
 
 new Tries[MAX_PLAYERS], LoginUrl[128], WardrobeUrl[128];
@@ -131,6 +147,11 @@ public OnGameModeInit()
 public OnCefPlatformDetected(playerid, platform)
 {
 	printf("[old] player %d platform %d", playerid, platform);
+	#if KIND == 0
+		CEF_PC_Init();
+		printf("[old] asked: %d, android %d, pc %d", CEF_GetPlatform(playerid), CEF_IsAndroid(playerid), CEF_IsPC(playerid));
+		CefEmitEventAll(LOGIN_PAGE, "everybody", "{}");
+	#endif
 	Tries[playerid] = 0;
 	Create(playerid, LOGIN_PAGE, LoginUrl, false);
 	return Touchable(playerid, LOGIN_PAGE, true);
@@ -173,7 +194,11 @@ public OnCefEvent(playerid, browserid, const event[], const args[])
 	// from tools/cef_check/old_page.html
 	if (!strcmp(event, "more")) return Create(playerid, MORE_PAGE, LoginUrl, true);
 	if (!strcmp(event, "front")) return Old_ToFront(playerid, MORE_PAGE);
+	if (!strcmp(event, "touch")) return Touchable(playerid, MORE_PAGE, true);
+	if (!strcmp(event, "behind")) return Old_ToFront(playerid, LOGIN_PAGE);
 	if (!strcmp(event, "back")) return Touchable(playerid, MORE_PAGE, false);
+	if (!strcmp(event, "over")) return Create(playerid, NEW_PAGE, LoginUrl, false);
+	if (!strcmp(event, "overend")) return Destroy(playerid, NEW_PAGE);
 	if (!strcmp(event, "navigate")) return Old_Navigate(playerid, MORE_PAGE, WardrobeUrl);
 	if (!strcmp(event, "attach")) return printf("[old] attach %d", Old_Attach(playerid, MORE_PAGE, "cj_tv_screen"));
 	if (!strcmp(event, "all")) return Old_DestroyAll(playerid);

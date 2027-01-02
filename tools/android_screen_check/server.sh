@@ -2,7 +2,8 @@
 # bash, tools/android_screen_check/server.sh: server open.mp sebenar + gamemode ujian mc_test, untuk emulator Android di mesin yang sama
 # (dari dalam emulator alamatnya 10.0.2.2:7777). Voice chat (M4): plugin SampVoice Plus + mc_voice.pwn sebagai skrip sampingan.
 #   tools/android_screen_check/server.sh <folder kerja baru> [folder plugin]      (Ubuntu, perlu sudo untuk pustaka 32-bit)
-# [folder plugin] = artifact MALAYCITY_server_plugin: gamemode server/test/cef_test.pwn ganti mc_test, halamannya di http://10.0.2.2:8080/
+# [folder plugin] = artifact MALAYCITY_server_plugin: gamemode server/test/cef_test.pwn ganti mc_test, halamannya di http://127.0.0.1:8080/ telefon
+# (adb reverse, drive.py): laman selamat, boleh meminta mikrofon
 # Selepas ni: <folder>/Server/omp-server jalan di latar, log <folder>/server.log.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -34,7 +35,7 @@ if [ -n "$plugin" ]; then
   cp "$plugin/components/malaycity.so" Server/components/
   "$pawncc" "$repo/server/test/cef_test.pwn" -i"$plugin/include" -isamp-stdlib -ipawn-stdlib -oServer/gamemodes/cef_test.amx '-;+' '-(+' | tail -2
   mkdir -p Server/scriptfiles
-  echo http://10.0.2.2:8080/ > Server/scriptfiles/cef_site.txt
+  echo http://127.0.0.1:8080/ > Server/scriptfiles/cef_site.txt
   nohup python3 -m http.server 8080 --directory "$repo/server/web" > site.log 2>&1 &
 fi
 unset LD_LIBRARY_PATH

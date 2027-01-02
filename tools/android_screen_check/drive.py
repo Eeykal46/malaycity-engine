@@ -915,7 +915,8 @@ def places():
 
 
 def cef_pages(folder, ui, spawn, server_log):
-    """C1: server/web/cef_test.html dengan plugin server yang sebenar. Ia terbuka sebaik sahaja app masuk, dan memegang setiap sentuhan."""
+    """C1 + C2: server/web/cef_test.html dan cef_test_more.html dengan plugin server yang sebenar. Yang pertama terbuka sebaik sahaja app masuk, dan
+    memegang setiap sentuhan."""
     page, second = Page("cef_test.html"), Page("cef_test_second.html")
 
     def text(name, of=page):
@@ -1006,8 +1007,9 @@ def cef_pages(folder, ui, spawn, server_log):
         page.close()
         return not page.connect()
 
-    press("end", "Close this page")
-    check(wait("the page to close", gone, 30), "the page is closed")
+    press("more", "More tests")
+    check(wait("the page to close", gone, 30), "the first page is closed")
+    more_tests(folder, ui, server_log)
     shell("input keyevent BACK")
     check(wait("the pause menu", menu_open, 20, 1), "Back belongs to the game again")
     second_becomes(False, "35_pause_menu", "no page over the GTA menu")
@@ -1022,6 +1024,89 @@ def cef_pages(folder, ui, spawn, server_log):
     chat(ui, "/q")
     check(wait("the app to close", lambda: not alive(), 30), "/q closes the app")
     check("no such file" in shell(f"ls {FILES}/crash.txt").lower(), "no crash report was written")
+
+
+def more_tests(folder, ui, server_log):
+    """C2: bahagian HUD GTA, nombor pemain, kekunci, kotak Android di atas game, mikrofon dengan dua soalannya (kita, kemudian Android)."""
+    page = Page("cef_test_more.html")
+    text = lambda name: str(page.js(f"document.getElementById('{name}').textContent"))
+
+    def press(name, what):
+        page.js(f"document.getElementById('{name}').scrollIntoView({{block: 'center'}})")
+        time.sleep(.3)
+        touch(page, "#" + name, what)
+
+    def part(name, seen):
+        page.js(f"cef.emit('game:hud:setComponentVisible', '{name}', {'true' if seen else 'false'})")
+
+    def view(name):
+        """Game tanpa panel ujian: (radar di kiri, nombor di kanan)."""
+        time.sleep(1.5)
+        image = picture(folder, name, 1000)
+        box = lambda left, right, bottom: image.crop((int(image.width * left), 0, int(image.width * right), int(image.height * bottom))) if image else None
+        return box(0, .24, .42), box(.7, 1, .36)
+
+    if not check(wait("the second test page", lambda: page.js("document.getElementById('kept').className") == "good", 40), "More tests opens", text("kept")):
+        return
+    press("stats", "Numbers of the player")
+    check(wait("the numbers", lambda: re.match(r"health 100 / 100, armour \d+, breath 100%, wanted 0, weapon \d+, ammo ", text("stats-out")), 15, .5), "the numbers of the player", text("stats-out"))
+    page.js("document.getElementById('panel').style.visibility = 'hidden'")
+    full = view("37_hud")
+    part("interface", False)
+    without = view("37b_no_numbers")
+    part("interface", True)
+    part("radar", False)
+    no_radar = view("37c_no_radar")
+    part("radar", True)
+    again = view("37d_hud_back")
+    page.js("document.getElementById('panel').style.visibility = ''")
+    radar, numbers = [[round(changed(full[i], v[i]), 1) for v in (without, no_radar, again)] for i in (0, 1)]
+    say(f"radar changed {radar}, numbers changed {numbers} (without numbers, without radar, all back)")
+    check(numbers[0] > numbers[1] + 1.5 and numbers[0] > numbers[2] + 1.5, "the numbers of GTA go and come back", str(numbers))
+    check(radar[1] > radar[0] + 1.5 and radar[1] > radar[2] + 1.5, "the radar goes and comes back", str(radar))
+
+    press("keys", "Walk for 10 seconds and press keys")
+    wait("the game to have the controls", lambda: page.js("document.hasFocus()") is False, 15, .1)
+    shell("input keyevent 53 42")  # Y, N
+    check(wait("the keys", lambda: re.search(r"y +n", text("keys-out")), 10, .3), "the page hears the keys while the game has the controls", text("keys-out"))
+    wait("the page to have them again", lambda: page.js("document.hasFocus()"), 20, .5)
+    time.sleep(1)
+
+    for name, what, answer, out, wanted in (("list", "the list", "Sultan", "list-out", "You chose Sultan"), ("alert", "Alert", "android:id/button1", "asked", "OK"),
+                                            ("confirm", "Confirm", "android:id/button2", "asked", "You pressed Cancel")):
+        press(name, what)
+        button = wait(what, lambda: system_button(answer), 20, 1)
+        picture(folder, "38_" + name)
+        if button:
+            tap(*button)
+        check(button and wait(what, lambda: text(out) == wanted, 10, .5), f"{what}: {wanted}", text(out))
+    time.sleep(1)
+    picture(folder, "38_z_after")
+
+    press("microphone", "Microphone")
+    box = wait("the question of the game", lambda: ui.spot("#waYes"), 20, .5)
+    time.sleep(1)
+    picture(folder, "39_question", 1000)
+    if check(box, "the player is asked about the microphone", text("microphone-out")):
+        tap(*box)
+        allow = wait("Android's question", lambda: system_button("permission_allow_foreground_only_button|permission_allow_button"), 20, 1)
+        picture(folder, "39b_android")
+        if check(allow, "then by Android, the first time"):
+            tap(*allow)
+        check(wait("the microphone", lambda: text("microphone-out") in ("Speak now", "The microphone is off again"), 20, .2), "the page has the microphone", text("microphone-out"))
+        check(wait("the microphone to close", lambda: text("microphone-out") == "The microphone is off again", 20, .5), "and lets it go", text("microphone-out"))
+        check("GameActivity" in top_activity(), "the game is in front again", top_activity())
+        press("microphone", "Microphone, again")
+        check(wait("the microphone", lambda: text("microphone-out") == "Speak now", 10, .2), "the answer is remembered", text("microphone-out"))
+        time.sleep(6)
+
+    def gone():
+        page.close()
+        return not page.connect()
+
+    press("end", "Close this page")
+    check(wait("the page to close", gone, 30), "the page is closed")
+    say("the script heard: " + " | ".join(re.findall(r"\[test\] do 0 note (.*)", server_text(server_log)))[:1500])
 
 
 def turned_over(folder, ui, options):
@@ -1094,6 +1179,8 @@ def main():
                     say("download when it was cut: " + str(page.js("$('dlStat').textContent+' | '+$('isTxt').textContent")))
                     page.js("S.dlActive=false;goMain()")  # skrin utama tanpa menunggu 2 GB
         if page:
+            if "--only-cef" in options:
+                adb("reverse", "tcp:8080", "tcp:8080")  # halaman ujian: server.sh
             if "--only-voice" in options or "--only-cef" in options:
                 type_name(folder, page)
                 shell("input keyevent BACK")

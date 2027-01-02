@@ -252,6 +252,16 @@ def hidden(browser, site):
         check(f"{kind}: what a page knows while it is hidden", got == wanted, got)
 
 
+def camera(browser, site):
+    page = App(browser).open(site + "/plain.html")
+    got = page.evaluate("""async () => {
+        const ask = wanted => navigator.mediaDevices.getUserMedia(wanted).then(() => 'live', e => e.message), out = [];
+        for (const wanted of [{video: true}, {audio: true, video: {width: 640}}, {audio: true, video: false}]) out.push(await ask(wanted));
+        return out;
+    }""")
+    check("no camera, and the player is not asked about the microphone for it", got[:2] == ["Pages in the game have no camera"] * 2 and got[2] != got[0], got)
+
+
 def keys(browser, site):
     app = App(browser)
     page = app.open(site + "/plain.html")
@@ -306,7 +316,7 @@ def main():
     first.other, second.other = other.replace("127.0.0.1", "localhost"), ""  # laman lain
     with sync_playwright() as p:
         browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
-        for test in (values, frames, screens, sound, hidden, keys):
+        for test in (values, frames, screens, sound, hidden, camera, keys):
             print("----", test.__name__)
             test(browser, site)
         if len(sys.argv) > 1:

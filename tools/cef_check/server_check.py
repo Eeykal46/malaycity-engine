@@ -302,7 +302,7 @@ def own_script(browser):
     p.turn(0.5)
     check(p.text(more, "#keys-out") == "y  n  Alt", "not twice while it has the controls", p.text(more, "#keys-out"))
     more.click("#end")
-    check(wait(lambda: not p.pages), "closed")
+    check(wait(lambda: p.opened[-1] not in p.pages) and p.hud() == 0, "closed, the HUD is back", p.hud())
 
     print("---- gmx", flush=True)
     at = len(server.lines)
@@ -388,6 +388,8 @@ def old_names(browser):
         check(wait(lambda: has("[old] event 0 2 loginReady {}")), "OnCefEvent from the page")
         check(wait(lambda: p.text(login, "#heard") == 'form {"mode":"login","name":"Test_Old"}'), "CefEmitEvent to the page", p.text(login, "#heard"))
         check(sum("platform" in line and "[old]" in line for line in server.lines) == 1, "one platform, one page", p.opened)
+        if kind == 0:
+            check(has(f"[old] asked: {platform}, android {int(phone)}, pc {int(not phone)}"), "CEF_GetPlatform, CEF_IsAndroid, CEF_IsPC")
         login.evaluate("cef.emit('login', '77726f6e67')")
         check(wait(lambda: '"ok":0,"left":2' in p.text(login, "#heard")), "a wrong password", p.text(login, "#heard"))
         if kind < 2:
@@ -395,13 +397,15 @@ def old_names(browser):
             check(wait(lambda: len(p.text(login, "#heard")) == 1407), "1400 letters in one event", len(p.text(login, "#heard")))
             login.evaluate("cef.emit('more')")
             check(wait(lambda: has("[old] page 5 status 200")) and p.shown[p.opened[1]] and p.focused == p.opened[0], "CefCreateBrowser, see-through: shown, without the controls")
-            login.evaluate("cef.emit('front')")
-            check(wait(lambda: p.focused == p.opened[1]), "CefBringToFront")
-            login.evaluate("cef.emit('back')")
-            check(wait(lambda: p.focused == p.opened[0]), "CefSetBrowserTouchable")
+            for order, holder, what in (("front", 0, "CefBringToFront of a page that takes no touches"), ("touch", 1, "CefSetBrowserTouchable: the page in front has them"),
+                                        ("behind", 0, "CefBringToFront"), ("front", 1, "and the other way round"), ("back", 0, "CefSetBrowserTouchable false"),
+                                        ("over", 2, "a new page that is not see-through is in front of the login page"), ("overend", 0, "closed: the login page again")):
+                login.evaluate("name => cef.emit(name)", order)
+                p.turn(0.4)
+                check(wait(lambda: len(p.opened) > holder and p.focused == p.opened[holder]), what, (p.focused, p.opened))
             at = len(server.lines)
             login.evaluate("cef.emit('navigate')")
-            check(wait(lambda: has("[old] page 5 status 200", at)) and p.page().url.endswith("&second"), "CefNavigate", p.page().url)
+            check(wait(lambda: has("[old] page 5 status 200", at)) and p.page(1).url.endswith("&second"), "CefNavigate", p.page(1).url)
             login.evaluate("cef.emit('attach')")
             check(wait(lambda: has("[old] attach 0")) and has("pages on objects are not ready yet"), "CefAttachToObject says that it cannot yet")
             login.evaluate("cef.emit('all')")

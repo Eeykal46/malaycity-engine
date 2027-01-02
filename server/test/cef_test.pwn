@@ -81,6 +81,12 @@ OpenPage(playerid, page, const file[])
 public OnCefBrowserCreated(player_id, browser_id, status_code)
 {
 	printf("[test] OnCefBrowserCreated %d %d %d", player_id, browser_id, status_code);
+	if (status_code != 200 && (browser_id == MENU_PAGE || browser_id == MORE_PAGE))
+	{
+		new text[144];
+		format(text, sizeof(text), "The test pages are not at %s (HTTP %d). Upload the folder ceftest to your hosting.", Site, status_code);
+		SendClientMessage(player_id, -1, text);
+	}
 	cef_emit_event(player_id, "created", CEFINT(browser_id), CEFINT(status_code));
 	return 1;
 }
@@ -107,6 +113,8 @@ public OnDo(playerid, const arguments[])
 	new at, what[16], url[256];
 	printf("[test] do %d %s", playerid, arguments);
 	Word(arguments, at, what);
+	if (!strcmp(what, "note")) // what the page shows the player, for the log
+		return 1;
 	if (!strcmp(what, "values"))
 	{
 		new Float:tenth = 0.1;

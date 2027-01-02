@@ -938,7 +938,11 @@ def titles():
 def microphone(p, page):
     at = len(p.lines)
     p.event("microphone")
-    check(p.answer(r"FROM PAGE panel \[1\]", 6, at), "the player is asked about the microphone", str(p.told(at)))
+    asked = p.answer(r"FROM PAGE panel \[1\]", 6, at)
+    if ("microphone", page, "NotFoundError") in p.told(at):
+        print("SKIP the microphone: this Edge does not see a fake one", flush=True)
+        return
+    check(asked, "the player is asked about the microphone", str(p.told(at)))
     time.sleep(0.8)
     drive.show("9_microphone", p.screen(), 75)
     tap("enter")
@@ -1065,14 +1069,8 @@ def page_functions():
     time.sleep(0.4)
 
     # mikrofon: pemain ditanya dalam kotak mcui. Mesin GitHub tiada mikrofon; yang palsu hanya ada dalam Edge lama (131 ya, 158 tidak)
-    at = len(p.lines)
-    p.event("camera")
-    told = wait(lambda: [t[2] for t in p.told(at) if t[0] == "camera"], 8, 0.05)
-    check(told in (["NotAllowedError"], ["NotFoundError"]), "the camera is refused, or there is none", str(p.told(at)))
-    if told == ["NotFoundError"]:
-        print("SKIP the microphone: this Edge does not see a fake one", flush=True)
-    else:
-        microphone(p, page_one)
+    asks("camera", "NotAllowedError")
+    microphone(p, page_one)
 
     # alat pembangun
     p.cef(8, page_one, 1)

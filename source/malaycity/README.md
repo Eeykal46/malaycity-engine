@@ -6,7 +6,10 @@ tanpa folder ni app dibina sebagai SA-MP asal sahaja (`platform/shared/cmake/eng
 | Folder | Isi |
 |---|---|
 | `core/` | Sapaan plugin server (`server/plugin/core`), mesej bernombor, senarai sistem. Server tanpa plugin tak pernah menerima apa-apa dari sini |
-| `cef/` | Halaman web dari server: siapa memegang input, event dua hala. `messages.h` = salinan `server/plugin/cef/messages.h` |
+| `cef/cef.cpp` | Halaman web dari server: siapa memegang input, event dua hala, kuat bunyi ikut GTA. `messages.h` = salinan `server/plugin/cef/messages.h` |
+| `cef/client_events.cpp` | Event yang app jawab sendiri, nama samp-cef: sorok bahagian HUD GTA, nombor pemain. Tak sampai ke server |
+| `cef/keyboard.cpp` | Kekunci untuk page yang mendengar tanpa memegang input (`cef_always_listen_keys`) |
+| `cef/questions.cpp` | Page minta mikrofon: pemain ditanya sekali untuk setiap laman, dalam kotak mcui |
 | `cef/page/cef.js` | Objek `cef` yang setiap halaman dapat sebelum skripnya sendiri (Chromium, WebKit dan WebView2: fail yang sama) |
 | `include/` | `mc_malaycity.h` (hidupkan), `mc_web.h` (halaman: disediakan setiap platform) |
 
