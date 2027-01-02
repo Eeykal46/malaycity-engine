@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App ujian halaman CEF: atribut yang penting untuk WebView sama dengan platform/android/app/src/main/AndroidManifest.xml -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application
+        android:enableOnBackInvokedCallback="false"
+        android:hardwareAccelerated="true"
+        android:label="PageCheck"
+        android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
+        android:usesCleartextTraffic="true">
+        <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
+        <activity
+            android:name="com.eeykal46.malaycity.game.GameActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|screenLayout|uiMode|orientation|density|screenSize|smallestScreenSize"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:windowSoftInputMode="stateHidden|adjustNothing" />
+    </application>
+</manifest>

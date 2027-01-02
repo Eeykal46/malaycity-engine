@@ -246,8 +246,10 @@ final class WebPage {
     private void finished(String url) {
         if (closed || (!waiting && url.equals(left))) return;
         if (!waiting && running != null) return;  // sudah dilaporkan
-        WebPages.loaded(number, broken ? 0 : wrong != 0 ? wrong : 200);
+        final int status = broken ? 0 : wrong != 0 ? wrong : 200;
         wrong = 0;
+        if (status >= 300 && status < 400) return;  // PageWithScript: halaman yang hanya membawa ke alamat lain
+        WebPages.loaded(number, status);
         waiting = false;
         left = null;
         running = url;

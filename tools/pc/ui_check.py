@@ -26,6 +26,8 @@ from PIL import Image, ImageGrab  # noqa: E402
 UI = pathlib.Path(sys.argv[3]).resolve()
 CEF_SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "source/malaycity/cef/page/cef.js"
 WORLD, RED, GREEN = (40, 120, 200), (255, 46, 77), (0, 200, 120)
+# mesin GitHub yang sibuk: Edge kadang-kadang siap selepas game berhenti menunggunya (15 s)
+GAME_PAGE = r"UI: the page is ready|mcui/index\.html is open"
 
 
 def near(a, b, most=3):
@@ -374,7 +376,7 @@ def game_keys():
     """Siapa dapat papan kekunci bila chat dibuka dan ditutup. T membuka kotak dalam proses lain, jadi pada PC perlahan ia lewat."""
     for frame, pc in ((8, "a fast PC"), (110, "8 frames a second")):
         p = GameKeys(frame)
-        if not check(p.answer(r"UI: the page is ready", 60), f"{pc}: the game's page opens"):
+        if not check(p.answer(GAME_PAGE, 60), f"{pc}: the game's page opens"):
             p.end()
             continue
         p.focus()
@@ -463,7 +465,7 @@ def samp_keys():
     other = another_window()
     for frame, pc in ((8, "a fast PC"), (110, "8 frames a second")):
         p = GameKeys(frame)
-        if not check(p.answer(r"UI: the page is ready", 60), f"{pc}: the game's page opens"):
+        if not check(p.answer(GAME_PAGE, 60), f"{pc}: the game's page opens"):
             p.end()
             continue
         p.focus()
@@ -628,7 +630,7 @@ def samp_keys():
 def changed_keys():
     """Kekunci yang dipilih dalam launcher (P5): chat = Y, senarai = T, voice = butang sisi tetikus."""
     p = GameKeys(8)
-    if not check(p.answer(r"UI: the page is ready", 60), "changed keys: the game's page opens"):
+    if not check(p.answer(GAME_PAGE, 60), "changed keys: the game's page opens"):
         return p.end()
     p.focus()
     p.order("send conn 1")
@@ -750,7 +752,7 @@ def server_pages():
     (pages / "cef").mkdir()
     shutil.copy(CEF_SCRIPT, pages / "cef/cef.js")
     p = ServerPages(8, pages)
-    if not check(p.answer(r"UI: the page is ready", 60), "the game's page opens"):
+    if not check(p.answer(GAME_PAGE, 60), "the game's page opens"):
         return p.end()
     p.focus()
     p.order("send conn 1")

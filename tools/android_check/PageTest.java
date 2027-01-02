@@ -94,7 +94,7 @@ public final class PageTest {
         r = open("/missing");
         check("404 keeps its page and its number", r.code == 404 && status == 404 && body(r).equals("<!doctype html>" + SCRIPT + "no such page"));
         r = open("/move");
-        check("a redirect is a new navigation", status == 0 && body(r).equals("<script>location.replace('" + site + "/page?a=%27%3C')</script>"));
+        check("a redirect is a new navigation", status == 302 && body(r).equals("<script>location.replace('" + site + "/page?a=%27%3C')</script>"));
         r = open("/picture");
         check("other things are passed on as they are", r.type.equals("image/png") && body(r).equals("png"));
         check("a picture in a page is not ours", open("/picture", false, "GET", "image/*") == null);

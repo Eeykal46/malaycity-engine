@@ -51,6 +51,7 @@ final class PageWithScript {
                 if ("set-cookie".equalsIgnoreCase(h.getKey())) for (String one : h.getValue()) CookieManager.getInstance().setCookie(url, one);
             final String next = c.getHeaderField("Location");
             if (code >= 300 && code < 400 && next != null) {
+                if (request.isForMainFrame()) status.is(code);
                 final String to = new URL(new URL(url), next).toString().replace("\\", "%5C").replace("'", "%27").replace("<", "%3C");
                 return page(200, "OK", new HashMap<>(), new ByteArrayInputStream(("<script>location.replace('" + to + "')</script>").getBytes(StandardCharsets.UTF_8)), "utf-8");
             }

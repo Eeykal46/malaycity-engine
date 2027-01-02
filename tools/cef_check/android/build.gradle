@@ -1,0 +1,70 @@
+// Gradle, tools/cef_check/android/build.gradle: app kecil untuk halaman CEF tanpa enjin GTA. Kelas SEBENAR app (web/, UiOverlay, TouchRouter,
+// KeyboardHeight, Screen), mc_android_web.cpp dan source/malaycity yang sebenar; GameActivity dan Engine di sini ganti yang asal.
+plugins {
+    id 'com.android.application' version '8.13.0'
+}
+
+def repo = file('../../..')
+def realJava = layout.buildDirectory.dir('generated/realJava')
+def realAssets = layout.buildDirectory.dir('generated/realAssets')
+
+def copyJava = tasks.register('copyJava', Sync) {
+    from("$repo/platform/android/app/src/main/java") {
+        include '**/web/*.java', '**/game/UiOverlay.java', '**/game/TouchRouter.java', '**/KeyboardHeight.java', '**/Screen.java'
+    }
+    into realJava
+}
+def copyAssets = tasks.register('copyAssets', Sync) {
+    from("$repo/source/ui") {
+        include 'launcher/media/**', 'mcui/**'
+    }
+    from("$repo/source/malaycity/cef/page") {
+        into 'cef'
+    }
+    into realAssets
+}
+
+android {
+    namespace = 'com.eeykal46.pagecheck'
+    compileSdk = 35
+    buildToolsVersion = '35.0.1'
+    ndkVersion = '27.3.13750724'
+    defaultConfig {
+        applicationId = 'com.eeykal46.pagecheck'
+        minSdk = 21
+        targetSdk = 34
+        versionCode = 1
+        versionName = '1'
+        ndk {
+            abiFilters 'x86_64'
+        }
+        externalNativeBuild {
+            cmake {
+                arguments '-DANDROID_STL=c++_static'
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path = file('cpp/CMakeLists.txt')
+            version = '3.22.1+'
+        }
+    }
+    sourceSets.main {
+        manifest.srcFile 'AndroidManifest.xml'
+        java.srcDirs = ['java', realJava]
+        assets.srcDirs = [realAssets]
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'  // sama dengan platform/android/app/build.gradle
+}
+
+tasks.named('preBuild') {
+    dependsOn copyJava, copyAssets
+}

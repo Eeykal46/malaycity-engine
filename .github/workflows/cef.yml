@@ -1,6 +1,8 @@
 # Plugin server malaycity (server/plugin) dan CEF dari hujung ke hujung.
 #   Linux     dibina atas Ubuntu 18.04 dengan pengkompil yang sama dengan open.mp, jadi ia dimuat di mana-mana server tu boleh jalan
 #   Windows   malaycity.dll, dimuat oleh omp-server.exe sebenar
+#   iPhone    lapisan halaman app pada WebKit iOS sebenar (simulator), plugin dipalsukan (tools/cef_check/ios)
+#   Android   sama, pada WebView tiga versi Android (emulator), dengan jari dan papan kekunci (tools/cef_check/android)
 #   Check     cef.js dalam Chromium, teras app luar talian, kemudian PAWN <-> plugin <-> app <-> halaman (tools/cef_check/server_check.py),
 #             termasuk contoh asal samp-cef yang tak diubah
 # Artifact MALAYCITY_server_plugin: components/malaycity.dll + malaycity.so, include/, test/, web/.
@@ -13,6 +15,11 @@ on:
       - "source/malaycity/**"
       - "source/samp/core/extension.*"
       - "tools/cef_check/**"
+      - "platform/ios/web/**"
+      - "platform/ios/platform/MCUiOverlay.swift"
+      - "platform/android/app/src/main/java/com/eeykal46/malaycity/web/**"
+      - "platform/android/app/src/main/java/com/eeykal46/malaycity/game/**"
+      - "platform/android/cpp/mc_android_web.cpp"
       - ".github/workflows/cef.yml"
   workflow_dispatch:
 
@@ -130,6 +137,75 @@ jobs:
           pawn original/examples/pwd-prompt/mode.pwn original/server pwd_prompt
       - name: Script, plugin, app and page together
         run: venv/bin/python -I tools/cef_check/server_check.py Server original
+
+  iphone:
+    name: Pages on iPhone and iPad (simulator)
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: The layer of the app, WebKit of iOS, a server that is played
+        run: tools/cef_check/ios/run.sh "$RUNNER_TEMP/pages" "iPhone 17 Pro" "iPad mini (A17 Pro)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cef-iphone
+          path: ${{ runner.temp }}/pages/page.png
+          retention-days: 14
+          if-no-files-found: ignore
+
+  android-app:
+    name: Page test app for Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build
+        run: |
+          for package in "platforms;android-35" "build-tools;35.0.1" "ndk;27.3.13750724" "cmake;3.22.1"; do
+            [ -d "$ANDROID_HOME/${package//;//}" ] || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "$package" > /dev/null
+          done
+          tools/cef_check/android/run.sh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cef-pagecheck
+          path: out/pagecheck.apk
+          retention-days: 7
+
+  android:
+    name: Pages on Android (API ${{ matrix.api }})
+    needs: android-app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: cef-pagecheck
+          path: app
+      - name: Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost
+          tools/android_screen_check/emulator.sh ${{ matrix.api }} 720x1600 280
+      - name: The layer of the app, the WebView of Android, a server that is played
+        run: tools/cef_check/android/run.sh out app/pagecheck.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cef-android-${{ matrix.api }}
+          path: out
+          retention-days: 14
+          if-no-files-found: ignore
 
   package:
     name: Plugin package
