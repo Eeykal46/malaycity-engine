@@ -13,9 +13,9 @@ Ikut client lama:
   oleh pemain lain (ped dia, atau pemandu kenderaan server dia), dilanggar kenderaan yang dipandu pemain lain (49), jatuh /
   langgar (54, pemandu kalau ada), lemas (53), lain 255. Log `death #N: RPC 53 sent (reason R, killer NAMA (id N))`.
   Pemain lain tembak kau betul-betul (peluru) = S9b; sekarang pembunuh dikesan bila kenderaan dia langgar kau.
-- **Pemain lain mati** (RPC 166): ped dia jatuh mati (TASK_DIE, tanpa kepala pecah: ped kita bukan CPlayerPed), keluar
-  kenderaan dulu kalau dalam kenderaan, mayat kekal sampai dia spawn semula (server strim semula). Log
-  `WorldPlayerDeath: NAMA (id N) died, death animation`.
+- **Pemain lain mati** (RPC 166): ped dia jatuh mati (TASK_DIE, tanpa kepala pecah: ped kita bukan CPlayerPed). Dalam kenderaan
+  (sejak 2 Jan 2027): terkulai di kerusinya atau jatuh keluar, macam di skrinnya sendiri. Mayat kekal sampai dia spawn semula
+  (server strim semula). Log `WorldPlayerDeath: NAMA (id N) died, death animation`.
 - **CreateExplosion** (RPC 79): letupan GTA (jenis 0..13, tanpa pemilik, bunyi), goncang kamera ikut R5 (jejari biasa =
   tiada goncang). Log `CreateExplosion type T at (...), radius R (camera shake S)`.
 - **EnableStuntBonusForPlayer** (RPC 104): dicatat sahaja, tiada kesan di mobile (sama client lama: kosong).
@@ -481,8 +481,8 @@ dalam `vehicles.cpp`.
   R5).
 - Turret hanya ikut kamera bila mod kamera dia 18 (kamera belakang kenderaan). Mod lain (contoh orang pertama): turret
   diam di skrin orang lain (PC pun sama: pad turret tak disync).
-- GTA mobile: `GetCarGunFired` semak peluru senjata di tangan untuk SWAT van (bomba dikecualikan), jadi air SWAT mungkin
-  tak keluar dengan tangan kosong. Kod GTA, tak diubah; ujian `/s9h` beri Micro Uzi dulu supaya pasti.
+- GTA mobile: `GetCarGunFired` semak peluru senjata di tangan untuk SWAT van (bomba dikecualikan): air SWAT tak keluar dengan tangan
+  kosong, sedangkan orang lain nampak air. Dibetulkan 2 Jan 2027 (pintu #225): air keluar juga tanpa senjata.
 - Berubah dari S9g: senapang kenderaan udara pemain lain tak lagi berhenti lepas 1 s tanpa sync (R5 tiada had masa;
   client PC hantar 200 hanya bila data berubah). Kekunci kekal sampai paket seterusnya, sama untuk air bomba / SWAT.
 - Masih belum disahkan (dari S9g): status kenderaan pemain lain di client PC masa tembak (auto-aim + sebaran peluru
@@ -749,7 +749,7 @@ bergerak. Darah / animasi kena mesti nampak, dan log tulis `bullet sync sent ...
 ### CI
 
 Fasa `s9l` (kumpulan S9g-S12) dengan server open.mp sebenar: `special action of MC_Walker ... NONE -> ENTER_VEHICLE`, `aiming 1 firing 1` antara
-langkah 3 dan 4, `on foot again (sync 207)` antara langkah 5 dan 6 (client build 173 gagal dua-dua). Kod GTA sebenar: `ghost_check` (tembus, bumbung,
+langkah 3 dan 4, `is taken out of vehicle` antara langkah 5 dan 6 (client build 173 gagal dua-dua). Kod GTA sebenar: `ghost_check` (tembus, bumbung,
 penumbuk, 47 tembakan semasa dia naik kereta / motosikal, menumpang, mati, RPC 167) dan `enter_check` (batal naik, terus berlari). Luar talian:
 `vehicle_sync_check`.
 

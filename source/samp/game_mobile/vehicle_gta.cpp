@@ -129,6 +129,14 @@ void warp_out(CPed *ped, CVehicle *v)
     ped->Teleport(CVector(pos.x + right.x * side + forward.x * along, pos.y + right.y * side + forward.y * along, pos.z + 0.5f), false);
 }
 
+bool body_taken_out(CPed *ped, CVehicle *v)  // kerusi yang diduduki mayat boleh dipakai: ia dikeluarkan dahulu
+{
+    if (ped->IsAlive())
+        return false;
+    warp_out(ped, v);
+    return true;
+}
+
 void warp_everyone_out(CVehicle *v)
 {
     warp_out(FindPlayerPed(-1), v);
@@ -214,7 +222,10 @@ bool vehicle_create(const VehicleSpawn &s)
     vehicle_destroy(s.id);
     if (train_engine_model(s.model))
     {
+        if (s.model == 449)
+            vehicle_looks_begin(s.id, s.model);  // trem seorang diri; lokomotif ada gerabak yang akan mengambilnya
         CTrain *engine = train_create(s);  // S8e: lokomotif / trem + gerabak dalam satu keretapi GTA
+        vehicle_looks_end(s.id, engine);
         if (engine)
             Handles[s.id] = CPools::GetVehiclePool().GetIndex(engine);
         return engine != NULL;
@@ -227,9 +238,11 @@ bool vehicle_create(const VehicleSpawn &s)
     // S8a addsiren: audio GTA (CAEVehicleAudioEntity::Initialise) tanya UsesSiren masa kenderaan dibina (R5
     // g_hookSirenOnce, client lama g_bMcSirenCreating)
     siren_creating(s.siren);
+    vehicle_looks_begin(s.id, s.model);
     CVehicle *v = CModelInfo::IsBoatModel(s.model) ? (CVehicle *)new CBoat(s.model, MISSION_VEHICLE)
                                                    : CCarCtrl::GetNewVehicleDependingOnCarModel(s.model, MISSION_VEHICLE);
     siren_creating(false);
+    vehicle_looks_end(s.id, v);
     if (!v)
         return false;
     if (s.siren)
@@ -458,10 +471,10 @@ bool put_in_vehicle(uint16_t id, uint8_t seat)
         default:
             break;
         }
-        if (v->pDriver && v->pDriver != p && v->pDriver->m_nPedFlags.bInVehicle)
+        if (v->pDriver && v->pDriver != p && v->pDriver->m_nPedFlags.bInVehicle && !body_taken_out(v->pDriver, v))
             return false;
     }
-    else if (v->pPassengers[seat - 1] && v->pPassengers[seat - 1] != p)
+    else if (v->pPassengers[seat - 1] && v->pPassengers[seat - 1] != p && !body_taken_out(v->pPassengers[seat - 1], v))
         return false;
     if (p->m_nPedFlags.bInVehicle && p->m_pMyVehicle == v &&
         (seat == 0 ? v->pDriver == p : v->pPassengers[seat - 1] == p))
@@ -613,7 +626,7 @@ bool local_incar(InCar &d)
     d.vx = v->m_vecMoveSpeed.x;
     d.vy = v->m_vecMoveSpeed.y;
     d.vz = v->m_vecMoveSpeed.z;
-    d.car_health = v->m_nHealth;
+    d.car_health = vehicle_reported_health(v);
     d.health = byte_of(p->m_nHealth);
     d.armour = byte_of(p->m_nArmour);
     d.weapon = (uint8_t)(p->GetWeapon()->m_eWeaponType & 0x3F);
@@ -642,6 +655,8 @@ bool local_incar(InCar &d)
         const uint32 raw = (uint32)a->m_nSuspensionHydraulics | ((uint32)a->m_nOldSuspensionHydraulics << 16);
         memcpy(&d.lean, &raw, sizeof(d.lean));
     }
+    else
+        d.lean = turret_lean(v) + vehicle_state_lean(v);
     return true;
 }
 

@@ -21,6 +21,8 @@
 #include "Code/Task/TaskManager.h"
 #include "Code/Task/TaskTypes.h"
 
+#include <cmath>
+
 namespace
 {
 constexpr int Slots = 1004;
@@ -28,6 +30,7 @@ constexpr int Slots = 1004;
 constexpr uint32_t Untold = 600, Flicker = 150, Ahead = 1000;
 constexpr int StayDown = 2000;       // ms: dipanjangkan setiap frame selagi dia terbaring
 constexpr uint32_t RisesIn = 1500;  // ms: animasi bangun yang paling lama
+constexpr uint32_t FallsFor = 2500;  // ms: jatuh, terbaring dan bangun
 
 enum class Body : uint8_t
 {
@@ -43,6 +46,8 @@ struct Hurt
     int partial = -1;
     uint32_t since_ms = 0;  // animasi tu mula disebut
     uint32_t alone_ms = 0;  // ped ni terbaring atau batuk, dan dia kata tidak
+    uint32_t down_ms = 0;   // kali terakhir dia menyebut animasi jatuh
+    bool rose = false;      // dan selepas itu animasi bangun
     bool agreed = false;    // dia pernah kata ya
     uint32_t left_ms = 0;   // animasi terbaring tanpa task, sejak bila
     uint32_t outside_ms = 0;  // dia melompat keluar dan masih terbaring (keretanya di atasnya), sedangkan ped ni sudah habis melompat
@@ -90,10 +95,13 @@ void forget_the_air(CTaskManager *tasks)
         tasks->SetTask(NULL, CTaskManager::TASK_PRIORITY_EVENT_RESPONSE_TEMP, false);
 }
 
-void follow_body(Hurt &h, CPed *ped, int partial, bool ours, uint32_t now)
+void follow_body(Hurt &h, CPed *ped, int partial, bool ours, bool moves, uint32_t now)
 {
     if (partial != h.partial)
         h.since_ms = now;
+    if (body_in(partial) == Body::Down)
+        h.down_ms = now;
+    h.rose = body_in(partial) == Body::Rising || (h.rose && body_in(partial) != Body::Down);
     CPedIntelligence *in = ped->GetPedIntelligence();
     CTask *response = in->GetTaskManager()->GetTask(CTaskManager::TASK_PRIORITY_PHYSICAL_RESPONSE);
     const int type = response ? response->GetTaskType() : (int)CTaskTypes::TASK_NONE;
@@ -115,6 +123,16 @@ void follow_body(Hurt &h, CPed *ped, int partial, bool ours, uint32_t now)
     {
         h.left_ms = 0;
         respond(ped, new CTaskSimpleGetUp());
+        return;
+    }
+    // Pemain PC yang ditarik dari motosikalnya: paketnya menyebut "berdiri", dan ped ni dikeluarkan sebelum GTA memberinya task jatuh
+    CAnimBlendAssociation *off_bike = !response && !ours && told == Body::Free && !moves ? RpAnimBlendClumpGetAssociation((RpClump *)ped->GetRwObject(), ANIM_STD_BIKE_FALLOFF) : NULL;
+    if (off_bike && off_bike->GetBlendDelta() >= 0.0f)
+    {
+        h.left_ms = h.alone_ms = 0;
+        h.agreed = true;
+        h.down_ms = now;
+        respond(ped, new CTaskComplexFallAndGetUp(ANIM_STD_NUM, ANIM_STD_PED, 0));  // ANIM_STD_NUM = animasi itu diteruskan
         return;
     }
     if (response || told != Body::Free || !fade(ped, true))
@@ -145,7 +163,10 @@ void follow_body(Hurt &h, CPed *ped, int partial, bool ours, uint32_t now)
         h.agreed = h.agreed || !fall;
     }
     const bool agrees = fall ? told == Body::Down || told == Body::Rising : !choke || told == Body::Chokes;
-    if (agrees || (!ours && !h.agreed))  // client lain belum pernah menyebutnya: GTA di sini yang menentukan
+    // Client lain belum pernah menyebutnya, atau dia ditarik keluar dari motosikal: PC menyebut "berdiri", yang bermula serentak dengan
+    // jatuhnya. Selagi dia tak bergerak, GTA di sini yang menentukan
+    const bool unsure = !ours && (!h.agreed || (fall && !moves && !h.rose && now - h.down_ms < FallsFor));
+    if (agrees || unsure)
     {
         h.alone_ms = 0;
         h.agreed = h.agreed || (fall && told != Body::Free);
@@ -209,9 +230,10 @@ void remote_hurt(uint16_t id, CPed *ped, const OnFoot &d, uint32_t now)
         return;
     }
     Hurt &h = Hurts[id];
-    const bool outside = his.ours && remote_lies_outside(d) && !ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR);
+    // jatuh dari motosikal: animasi keluar motosikal dan animasi jatuhnya satu nama
+    const bool outside = his.ours && body_in(his.partial) != Body::Down && remote_lies_outside(d) && !ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_LEAVE_CAR);
     h.outside_ms = !outside ? 0 : h.outside_ms ? h.outside_ms : now ? now : 1;
-    follow_body(h, ped, h.outside_ms && now - h.outside_ms > 2 * Flicker ? (int)ANIM_STD_FALL_ONFRONT : his.partial, his.ours, now);
+    follow_body(h, ped, h.outside_ms && now - h.outside_ms > 2 * Flicker ? (int)ANIM_STD_FALL_ONFRONT : his.partial, his.ours, d.lr || d.ud || std::hypot(d.vx, d.vy) > 0.02f, now);
     if (his.ours)
         follow_flames(Hurts[id], ped, his.burns, now);
 }

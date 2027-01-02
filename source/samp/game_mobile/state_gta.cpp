@@ -29,6 +29,7 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <initializer_list>
 
 extern float fPlayerAimRotRate;  // Weapon.cpp: arah serakan peluru pemain
 
@@ -55,6 +56,19 @@ CPed *ped_of(int32_t who)
     if (who >= mcsamp::game::ActorPeds)
         return mcsamp::game::actor_ped_of((uint16_t)(who - mcsamp::game::ActorPeds));
     return who >= 0 ? mcsamp::game::remote_ped_of((uint16_t)who) : NULL;
+}
+
+// Animasi arahan skrip mengatasi jatuh, terkena dan berenang di telefon pemain itu sendiri (E_PRIORITY_SCRIPT_COMMAND_SP)
+void end_responses(CPed *p)
+{
+    CTaskManager *tasks = p->GetPedIntelligence()->GetTaskManager();
+    for (const int slot : {CTaskManager::TASK_PRIORITY_PHYSICAL_RESPONSE, CTaskManager::TASK_PRIORITY_EVENT_RESPONSE_TEMP,
+                           CTaskManager::TASK_PRIORITY_EVENT_RESPONSE_NONTEMP})
+    {
+        CTask *t = tasks->GetTask(slot);
+        if (t && p->IsAlive() && t->MakeAbortable(p, CTask::ABORT_PRIORITY_IMMEDIATE, NULL))
+            tasks->SetTask(NULL, slot, false);
+    }
 }
 }  // namespace
 
@@ -228,6 +242,7 @@ AnimResult animation(int32_t who, const Animation &a)
         // ped pemain lain / aktor: task utama terus (sama macam task jalan remote_gta.cpp; jalan disambung bila animasi
         // habis)
         weapon_remote_hands_free(p);
+        end_responses(p);
         p->GetPedIntelligence()->GetTaskManager()->SetTask(task, CTaskManager::TASK_PRIORITY_PRIMARY, false);
     }
     return AnimResult::Played;

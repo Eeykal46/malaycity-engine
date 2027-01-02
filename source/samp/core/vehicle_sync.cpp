@@ -93,9 +93,9 @@ const char *name_of(uint16_t id)
     return n[0] ? n : "?";
 }
 
-bool remote_ok(uint16_t id)
+bool remote_ok(uint16_t id)  // yang mati tak menghantar apa-apa: kenderaan di sebelah mayatnya dihantar oleh orang hidup yang paling dekat
 {
-    return id < MaxPlayers && id != settings().my_id && remote_streamed(id);
+    return id < MaxPlayers && id != settings().my_id && remote_streamed(id) && !remote_dead(id);
 }
 
 bool log_ok(unsigned &count)

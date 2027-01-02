@@ -2,6 +2,8 @@
 // sebelum setiap frame di kedua-dua telefon; ia menekan butang GTA (Hand), memandu kenderaan ikut laluan (guide) atau jadi server.
 #pragma once
 
+#include "tools/gta_harness/two_phones_more.h"
+
 static std::vector<Story> stories()
 {
     const float ground = FloorTop + 1.0f;
@@ -717,6 +719,36 @@ static std::vector<Story> stories()
                  line::apply_animation(Ali, "PED", "WALK_civi", 4.0f, true, false, false, false, 0);
              }
              if (at(41000))
+                 line::server(87, line::Bytes() << (uint16_t)Ali);
+         }},
+        {"is shot and falls while he dances", 20.0f, [=] {
+             if (at(0))
+                 meet(CVector(1104.0f, 1013.0f, ground), CVector(1104.0f, 1027.0f, ground));
+             if (line::Me == Ali)
+             {
+                 if (at(1000))
+                     line::apply_animation(Ali, "DANCING", "dnce_M_a", 4.0f, true, false, false, false, 0);
+                 if (at(9000))
+                     line::server(12, line::Bytes() << 1104.0f << 1016.0f << ground + 7.0f);
+                 if (at(14000))
+                     line::server(87, line::Bytes() << (uint16_t)Ali);  // ClearAnimations
+                 return;
+             }
+             if (at(600))
+                 line::server(22, line::Bytes() << (uint32_t)25 << (uint32_t)100);
+             Hand.aim = between_ms(2000, 7000);
+             if (Hand.aim)
+                 aim_at(CVector(1104.0f, 1013.0f, ground + 0.2f));
+             Hand.fire = between_ms(4000, 4100) || between_ms(6000, 6100);
+         }, {{8990.0, 9400.0}}, 400.0f, {0.5f, 2.0f, 0.6f, 1.6f, 2.0f, 5.0f}},
+        {"dances in the water", 18.0f, [=] {
+             if (at(0))
+                 meet(CVector(1500.0f, 1300.0f, 18.5f), CVector(1510.0f, 1300.0f, 18.5f));
+             if (line::Me != Ali)
+                 return;
+             if (at(4000))
+                 line::apply_animation(Ali, "DANCING", "dnce_M_a", 4.0f, true, false, false, false, 0);
+             if (at(12000))
                  line::server(87, line::Bytes() << (uint16_t)Ali);
          }},
         {"changes weapons", 20.0f, [=] {
@@ -1536,6 +1568,121 @@ static std::vector<Story> stories()
                        if (between_ms(6000, 9500))
                            walk(1.57f);
                    }, {}, 0.0f, {0.5f, 2.0f, 0.6f, 1.6f, 2.0f, 7.0f}});  // kamera belum sempat ke bahunya: arah kamera bukan arah laras
+    for (const int model : {MODEL_RHINO, MODEL_FIRETRUK, MODEL_SWATVAN})
+        all.push_back({model == MODEL_RHINO ? "drives a tank and fires" : model == MODEL_FIRETRUK ? "shoots water from a fire truck" : "shoots water from a SWAT tank", 24.0f, [=] {
+                           if (at(0))
+                           {
+                               meet(CVector(1124.0f, 1033.0f, ground), CVector(1154.0f, 1073.0f, ground));
+                               line::stream_vehicle(car, model, 1120.0f, 1026.0f, FloorTop + 1.5f, 0.0f);
+                           }
+                           if (line::Me != Ali)
+                               return;
+                           if (at(1500))
+                               line::server(70, line::Bytes() << car << (uint8_t)0);
+                           if (between_ms(4000, 6000))  // kamera (dan meriam) ke kanan, kemudian ke kiri dan ke atas
+                               Finger = CVector2D(40.0f, 0.0f);
+                           else if (between_ms(9000, 13000))
+                               Finger = CVector2D(-40.0f, 6.0f);
+                           Hand.gas = between_ms(13000, 16000) ? 200 : 0;
+                           if (line::Now > 16000.0)
+                               stop_car();
+                           Hand.gun = model == MODEL_RHINO ? between_ms(7000, 7100) || between_ms(8500, 8600) || between_ms(18000, 18100) : between_ms(7000, 12000) || between_ms(18000, 20000);
+                       }, {{1000.0, 3000.0}}});
+    for (const int model : {MODEL_HUNTER, MODEL_HYDRA})
+        all.push_back({model == MODEL_HUNTER ? "fires rockets and the gun of a Hunter" : "fires rockets and turns the jets of a Hydra", 26.0f, [=] {
+                           if (at(0))
+                           {
+                               meet(CVector(1124.0f, 1033.0f, ground), CVector(1150.0f, 1030.0f, ground));
+                               line::stream_vehicle(car, model, 1130.0f, 1016.0f, FloorTop + 2.0f, 0.0f);
+                           }
+                           if (line::Me != Ali)
+                               return;
+                           if (at(1500))
+                               line::server(70, line::Bytes() << car << (uint8_t)0);
+                           guide(car, [=](float t) { return Way{CVector(1130.0f, 1016.0f + std::max(t - 3.0f, 0.0f) * 2.0f, FloorTop + 2.0f + std::min(t * 5.0f, 12.0f)), 0.0f, t > 3.0f ? -0.25f : 0.0f, 0.0f}; }, 3000.0);
+                           Hand.rocket = between_ms(8000, 8100) || between_ms(11000, 11100) || between_ms(14000, 14100);
+                           if (model == MODEL_HUNTER)
+                               Hand.gun = between_ms(17000, 19000);
+                       }, {{1000.0, 4000.0}}});
+    all.push_back({"lowers and lifts the ramp of a Packer", 30.0f, [=] {
+                       if (at(0))
+                       {
+                           meet(CVector(1104.0f, 1013.0f, ground), CVector(1124.0f, 1053.0f, ground));
+                           line::stream_vehicle(car, MODEL_PACKER, 1108.0f, 1016.0f, FloorTop + 1.5f, 0.0f);
+                       }
+                       if (line::Me != Ali)
+                           return;
+                       if (at(1500))
+                           line::server(70, line::Bytes() << car << (uint8_t)0);
+                       // sikit demi sikit, kemudian sampai habis
+                       const double t = line::Now;
+                       Hand.arm = (t > 4000 && t < 8000 && std::fmod(t, 700.0) < 300.0) ? -128 : t > 10000 && t < 11000 ? 128 : t > 13000 && t < 20000 ? -128 : t > 22000 && t < 23500 ? 128 : 0;
+                   }, {{1000.0, 3000.0}}});
+    all.push_back({"flies with smoke, Bob comes back while it is on", 30.0f, [=] {
+                       if (at(0))
+                       {
+                           meet(CVector(1104.0f, 1013.0f, ground), CVector(1124.0f, 1033.0f, ground));
+                           line::stream_vehicle(car, MODEL_STUNT, 1150.0f, 1016.0f, FloorTop + 1.5f, 0.0f);
+                       }
+                       if (line::Me == Bob)
+                       {
+                           if (at(10000))  // kapal terbangnya keluar dari strim Bob, dan masuk semula selepas 3 saat
+                               line::server(165, line::Bytes() << car);
+                           if (at(13000))
+                               line::stream_vehicle(car, MODEL_STUNT, 1150.0f, 1300.0f, FloorTop + 60.0f, 0.0f);
+                           return;
+                       }
+                       if (at(1500))
+                           line::server(70, line::Bytes() << car << (uint8_t)0);
+                       Hand.gas = 255;
+                       guide(car, [=](float t) { return Way{CVector(1150.0f, 1016.0f + t * 30.0f, FloorTop + 30.0f + std::min(t, 6.0f) * 5.0f), 0.0f, 0.0f, 0.0f}; }, 3000.0);
+                       CVehicle *v = game::vehicle_of(car);
+                       if (v && v->pDriver && (at(5000) || at(8000) || at(9000) || at(18000) || at(21000)))  // suis asap
+                           ((CPlane *)v)->m_fxActive = !((CPlane *)v)->m_fxActive;
+                   }, {{1000.0, 4000.0}, {9900.0, 14500.0}}, 0.0f, {0.5f, 2.0f, 1.0f, 2.4f}});  // 30 m/s: satu frame 30 FPS = 1 m
+    for (const bool nitro : {true, false})
+        all.push_back({nitro ? "uses nitro" : "plays with hydraulics", 26.0f, [=] {
+                           if (at(0))
+                               beside_car(CVector(1124.0f, 1053.0f, ground));
+                           if (CVehicle *v = at(1000) ? game::vehicle_of(car) : NULL)  // macam AddVehicleComponent 1010 dan 1087
+                           {
+                               CAutomobile *a = (CAutomobile *)v;
+                               a->hFlagsLocal |= nitro ? HF_NOS_INSTALLED : HF_HYDRAULICS_INSTALLED;
+                               if (nitro)
+                                   a->m_nNitroBoosts = 10, a->m_fTyreTemp = 1.0f;
+                           }
+                           if (line::Me != Ali)
+                               return;
+                           if (at(1500))
+                               line::server(70, line::Bytes() << car << (uint8_t)0);
+                           if (nitro)
+                           {
+                               Hand.gas = between_ms(3000, 9000) ? 255 : 0;
+                               Hand.gun = between_ms(4000, 4200) || between_ms(16000, 16200);
+                               if (line::Now > 9000.0)
+                                   stop_car();
+                               return;
+                           }
+                           for (double t = 4000.0; t < 24000.0; t += 2500.0)
+                               Hand.horn = Hand.horn || between_ms(t, t + 60.0);
+                       }, {{1000.0, 3000.0}}});
+    for (const float speed : {0.0f, 20.0f})
+        all.push_back({speed > 0.0f ? "jumps out of a flying helicopter" : "steps out of a hovering helicopter", 22.0f, [=] {
+                           if (at(0))
+                           {
+                               meet(CVector(1124.0f, 1033.0f, ground), CVector(1134.0f, 1053.0f, ground));
+                               line::stream_vehicle(car, MODEL_POLMAV, 1120.0f, 1016.0f, FloorTop + 1.5f, 0.0f);
+                           }
+                           if (line::Me != Ali)
+                               return;
+                           if (at(600))
+                               line::server(14, line::Bytes() << 1000.0f);
+                           if (at(1500))
+                               line::server(70, line::Bytes() << car << (uint8_t)0);
+                           if (line::Now < 9000.0)
+                               guide(car, [=](float t) { return Way{CVector(1120.0f, 1016.0f + std::max(t - 4.0f, 0.0f) * speed, FloorTop + 1.5f + std::min(t * 7.0f, 25.0f)), 0.0f, 0.0f, 0.0f}; }, 3000.0);
+                           Hand.enter = at(8800);
+                       }, {{1000.0, 4000.0}}, 0.0f, {0.5f, 3.0f}});
     for (const float height : {1.1f, 1.9f, 2.5f})
         all.push_back({height < 1.5f ? "vaults a low wall" : height < 2.2f ? "climbs a wall" : "climbs a high wall", 16.0f, [=] {
                            if (at(0))
@@ -1553,5 +1700,28 @@ static std::vector<Story> stories()
                            for (double t = 2800; t < 9000; t += 800)  // ketukan, bukan ditahan
                                Hand.jump = Hand.jump || (at(t) && FindPlayerPed(-1)->GetPosition().z < FloorTop + height + 0.7f);
                        }});
+    if (Chutes)
+        all.push_back({"jumps with a parachute", 46.0f, [=] {
+                           if (at(0))
+                               meet(CVector(1160.0f, 1040.0f, ground), CVector(1180.0f, 1100.0f, ground));
+                           if (line::Me != Ali)
+                               return;
+                           const float height = FindPlayerPed(-1)->GetPosition().z - ground;
+                           if (at(500))
+                           {
+                               line::server(22, line::Bytes() << (uint32_t)46 << (uint32_t)1);
+                               start_parachute_script(FindPlayerPed(-1));
+                           }
+                           if (at(5000))
+                               line::server(12, line::Bytes() << 1160.0f << 1040.0f << ground + 330.0f);
+                           if (line::Now < 5500.0)
+                               return;
+                           // jatuh bebas: menyelam ke depan, condong ke kanan, ke kiri; payung: kanan, kiri, brek
+                           Hand.chute = height < 125.0f && height > 112.0f;
+                           const auto above = [height](float low, float high) { return height > low && height < high; };
+                           Hand.ud = above(200.0f, 240.0f) ? -128 : above(25.0f, 40.0f) ? 128 : 0;
+                           Hand.lr = above(165.0f, 195.0f) || above(75.0f, 92.0f) ? 128 : above(130.0f, 160.0f) || above(50.0f, 70.0f) ? -128 : 0;
+                       }, {{4990.0, 7000.0}}, 0.0f, {0.5f, 5.0f}});
+    more_stories(all);
     return all;
 }

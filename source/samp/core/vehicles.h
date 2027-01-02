@@ -59,6 +59,7 @@ bool vehicles_remote_in_vehicle(uint16_t id);  // sync terakhir pemain ni: peman
 // masuk habis, macam kalau paket seterusnya sampai; tanpa ni dia terus berjalan ke kereta
 void vehicles_remote_seat_due(uint16_t id);
 void vehicles_remote_reset(uint16_t id);       // StreamOut / keluar server / putus
+void vehicles_remote_died(uint16_t id);        // RPC 166: dia tak memandu atau menumpang apa-apa lagi
 
 // ---- S8e keretapi
 // Pemain sendiri mula naik: RPC 26 ke server; bahagian keretapi = kamera belakang keretapi (client R5

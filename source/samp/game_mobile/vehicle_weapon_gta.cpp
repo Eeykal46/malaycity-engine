@@ -278,8 +278,10 @@ uint16_t vehicle_weapon_local_keys(CVehicle *v)
         keys |= KeyAction;
     if (t < Mine.fire_until)
         keys |= KeyFire;
-    if (m == MODEL_HYDRA && ((CPlane *)v)->m_FireMissilePressedTime)
-        keys |= KeyHandbrake;  // bidik kunci (GetTarget = R1)
+    // bidik kunci (R1 PC). Telefon mengunci sendiri: tanpa sasaran, CPad::GetTarget berselang benar dan palsu setiap frame, jadi masa kuncinya
+    // bukan keadaan butang. Dulu itu yang dibaca: satu paket dan satu OnPlayerKeyStateChange setiap frame sepanjang dia memandu Hydra
+    if (m == MODEL_HYDRA && ((CPlane *)v)->m_pLastMissileTarget)
+        keys |= KeyHandbrake;
     return keys;
 }
 }  // namespace game

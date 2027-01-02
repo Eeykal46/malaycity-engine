@@ -119,9 +119,10 @@ bool vehicle_unoccupied(uint16_t id, UnoccupiedState &s)
     if (!v)
         return false;
     s = UnoccupiedState();
-    s.driver = v->pDriver != NULL;
+    const auto alive = [](const CPed *driver) { return driver && driver->IsAlive(); };  // mayat di kerusi pemandu tak memandu
+    s.driver = alive(v->pDriver);
     s.towed = v->m_pTowingVehicle != NULL;
-    s.tow_driven = s.towed && v->m_pTowingVehicle->pDriver;
+    s.tow_driven = s.towed && alive(v->m_pTowingVehicle->pDriver);
     const CVector &speed = v->m_vecMoveSpeed, &turn = v->m_vecTurnSpeed;
     // R5: kenderaan pegun dilangkau; yang dibekukan sebab tanah belum dimuat (vehicle_ground) pun tak dilaporkan
     s.moving = !v->m_nFlags.bIsStaticWaitingForCollision && (speed.x != 0.0f || speed.y != 0.0f || speed.z != 0.0f);
@@ -146,7 +147,7 @@ bool vehicle_unoccupied(uint16_t id, UnoccupiedState &s)
     d.tx = turn.x;
     d.ty = turn.y;
     d.tz = turn.z;
-    d.health = v->m_nHealth;
+    d.health = vehicle_reported_health(v);
     return true;
 }
 
@@ -155,7 +156,7 @@ void vehicle_unoccupied_apply(uint16_t id, const Unoccupied &d)
     CVehicle *v = vehicle_of(id);
     if (!v)
         return;
-    vehicle_told_health(v, d.health);
+    vehicle_told_by_driver(id, v, d.health);  // telefon yang menjaga kereta kosong ni
     if (v->GetStatus() == STATUS_WRECKED || close_enough(v, d.x, d.y, d.z, 0.1f))
         return;
     // client lama StoreUnoccupiedSyncData: atas = kanan x hadapan (paksi dah unit + ortogonal dari teras)

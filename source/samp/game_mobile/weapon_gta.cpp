@@ -171,6 +171,8 @@ struct Gun
     uint32_t dshot = 0;
     unsigned dshots = 0, druns = 0;
     int clip = 0;  // peluru dalam klip dia (aim 203 + tembakan di sini)
+    uint8_t told = 0;      // keadaan senjata dalam paket 203 terakhirnya, dan bila ia tiba
+    uint32_t told_ms = 0;
     bool reloading = false;
     uint32_t reload_time = 0;
     unsigned reloads = 0;
@@ -281,7 +283,11 @@ bool can_shoot(const Gun &g, CPed *ped)
 
 void shot_used(uint16_t id, Gun &g, CPed *ped)
 {
-    if (--g.clip <= 0 && !g.empty_after)
+    // Telefonnya yang 30 FPS menembak lebih perlahan daripada ped di sini: selagi dia berkata masih ada lebih satu peluru, klip di sini tak habis
+    constexpr uint32_t MoreFor = 500;
+    if (--g.clip <= 0 && g.told == StateMore && CTimer::GetTimeInMilliseconds() - g.told_ms < MoreFor)
+        g.clip = 1;
+    if (g.clip <= 0 && !g.empty_after)
         start_reload(id, g, ped);
     g.reload_by = 0;
     g.empty_after = false;
@@ -957,6 +963,8 @@ void remote_weapon_state(uint16_t id, uint8_t state)
     CPed *ped = remote_ped_of(id);
     if (!ped || (uint8_t)ped->GetWeapon()->m_eWeaponType != g.weapon)
         return;
+    g.told = state;
+    g.told_ms = CTimer::GetTimeInMilliseconds();
     // Senjata satu peluru (rifle, sniper): "klip kosong" sampai sebelum animasi di sini tiba ke masa tembak, dan tembakan tu tak pernah nampak
     if (g.shot_owed && g.clip > 0 && !reloading(ped) && (state == StateReloading || state == StateEmpty))
     {
@@ -1025,6 +1033,13 @@ static void walks_on_after_aiming(CPed *ped)
     delete idle;
 }
 
+// Pistol, Uzi, Tec-9 dan sawn-off dibidik dengan tangan sahaja: dia berjalan dan berlari macam biasa di bawahnya
+// (CTaskSimplePlayerOnFoot::ProcessPed), bukan melangkah ke sisi macam dengan senapang
+static bool own_legs(CPed *ped)
+{
+    return !ped->m_nPedFlags.bIsDucking && one_hand_gun(ped);
+}
+
 bool weapon_remote_strafe(uint16_t id, CPed *ped, const CVector &goal, float heading)
 {
     if (id >= Slots)
@@ -1036,7 +1051,7 @@ bool weapon_remote_strafe(uint16_t id, CPed *ped, const CVector &goal, float hea
         walks_on_after_aiming(ped);
     g.had_gun = gun && gun->GetWeaponInfo() && !gun->GetWeaponInfo()->IsWeaponFlagSet(WEAPONINFO_AIMWITHARM);
     const bool lowers = g.strafe && g.had_gun && !gun->GetIsFinished();  // butang bidik sudah dilepas, senjatanya belum turun
-    if (!aim_ready(g, ped) && !spray_ready(id, g, ped, spray) && !lowers)
+    if (own_legs(ped) || (!aim_ready(g, ped) && !spray_ready(id, g, ped, spray) && !lowers))
     {
         g.strafe = false;
         return false;
@@ -1144,7 +1159,8 @@ void weapon_remote_apply(uint16_t id, CPed *ped, uint32_t now)
     if (reloading(ped) && gun->GetWeaponInfo() && gun->GetWeaponInfo()->IsWeaponFlagSet(WEAPONINFO_RELOAD))
         gun->ControlGun(ped, NULL, GCOMMAND_RELOAD);
     CVector2D move(g.strafe ? g.move_x : 0.0f, g.strafe ? g.move_y : 0.0f);
-    gun->ControlGunMove(&move);
+    if (!own_legs(ped))
+        gun->ControlGunMove(&move);
     // Ketukan singkat (roket, sniper) habis sebelum animasi sampai ke masa tembak, dan GTA tetap menembak pada masa tu: setiap
     // tekan memberi sekurang-kurangnya satu tembakan
     if (g.firing && !g.was_firing)

@@ -190,6 +190,7 @@ void rpc_player_death(RPCParameters *r)  // 166
     remote_vehicle_weapons_reset(id);  // S9g
     Remotes[id].dead = Remotes[id].streamed;
     const bool shown = game::remote_die(id);
+    vehicles_remote_died(id);
     mc_samp_log("WorldPlayerDeath: %s (id %u) died%s", name, (unsigned)id,
                 shown ? ", death animation" : " (no ped: not streamed)");
 }
@@ -333,6 +334,11 @@ void packet_onfoot(Packet *p)  // 207 server -> client
     if (!finite3(d.x, d.y, d.z) || !speed_value(d.vx, d.vy, d.vz) || !std::isfinite(d.qw) || std::fabs(d.x) > 20000.0f ||
         std::fabs(d.y) > 20000.0f || std::fabs(d.z) > 20000.0f)
         return;  // data rosak dibuang (client lama MC_PosOk / MC_VelOk)
+    if (Remotes[id].dead)
+    {
+        game::remote_body(id, d);
+        return;
+    }
     vehicles_remote_onfoot(id, d);  // S6b: dalam kenderaan di sini = keluar (R5)
     remote_synced(id, d.vx != 0.0f || d.vy != 0.0f || d.vz != 0.0f);
     Remote &r = Remotes[id];

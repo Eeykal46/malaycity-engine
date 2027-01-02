@@ -11,11 +11,15 @@
 //   dia, macam R5: FindPlayerPed dalam hook = ped pemain tu; rosak kita lewat pintu #38 = TakeDamage id dia) + kesan
 //   TriggerTankFire + hentakan ApplyForce, 800 ms sekali (LastTimeBigGunFired setiap pemain)
 //   bomba / SWAT: CWaterCannons::UpdateOne setiap frame selagi kekunci ditahan (air tolak ped, padam api: kod GTA)
+// Meriam mengejar kamera pada 43 darjah sesaat. Bila kamera hampir bertentangan dengannya, dua telefon boleh memusingnya ke arah yang berlainan:
+// meriam dia nampak menghala ke tempat lain sampai 7 saat, dan pelurunya meletup di tempat lain. Jadi client kita menulis sudut meriamnya
+// yang sebenar dalam medan lean paket 200 (SA-MP PC memakai medan tu untuk motosikal, keretapi dan Hydra sahaja); 0 = pemain PC: kamera.
 // Pemain sendiri: kekunci pad PC dalam sync 200 dari keadaan GTA: Rhino = LastTimeBigGunFired naik (KEY_FIRE 150 ms),
 // bomba / SWAT = CPad::GetCarGunFired(true, false) yang sama dipanggil FireTruckControl (KEY_FIRE ditahan).
 #include "../core/game.h"
 #include "remote_gta.h"
 
+#include "mc_doors.h"
 #include "mc_samp.h"
 
 #include "Code/Collision/ColPoint.h"
@@ -27,6 +31,7 @@
 #include "Code/Core/World.h"
 #include "Code/Core/player.h"
 #include "Code/Effects/fx.h"
+#include "Code/FrontEnd/TouchInterface.h"
 #include "Code/Maths/Maths.h"
 #include "Code/Peds/Ped.h"
 #include "Code/Peds/PlayerPed.h"
@@ -64,6 +69,9 @@ constexpr float TruckRotateRate = 0.05f, TruckElevateRate = 0.02f;  // PLAYER_FI
 constexpr float TruckNozzleLength = 1.2f, SwatNozzleLength = 2.0f;
 constexpr float TruckJetSpeed = 0.5f, SwatJetSpeed = 0.4f;
 
+constexpr float ToldBase = 200000.0f;       // lean: 200000 + langkah pusing x 512 + langkah angkat
+constexpr int TurnSteps = 1440, UpSteps = 512;  // 0.25 dan 0.35 darjah
+
 struct Turret
 {
     uint16_t vehicle = NoVehicle;
@@ -72,6 +80,8 @@ struct Turret
     CVector front = CVector(0.0f, 1.0f, 0.0f);
     bool shoot = false;  // satu tembakan menunggu frame GTA berikut
     bool water = false;
+    bool told = false;     // sudut meriam di telefonnya sendiri
+    float turn = 0.0f, up = 0.0f;
     uint32 last_shot = 0;  // LastTimeBigGunFired pemain ni
     bool spraying = false;
     unsigned shots = 0, sprays = 0, aims = 0;
@@ -257,6 +267,27 @@ void remote_vehicle_turret(uint16_t id, uint16_t vehicle, const VehicleTurret &t
     s.water = t.water;
 }
 
+float turret_lean(const CVehicle *v)
+{
+    if (!turret_model(v->GetModelIndex()) || v->GetVehicleType() != VEHICLE_TYPE_CAR)
+        return 0.0f;
+    const CAutomobile *car = (const CAutomobile *)v;
+    const int turn = (int)std::lround((CGeneral::LimitRadianAngle(car->GunOrientation) + PI) / TWOPI * TurnSteps) % TurnSteps;
+    const int up = (int)std::lround((car->GunElevation + HALFPI) / PI * UpSteps);
+    return ToldBase + (float)(turn * UpSteps + (up < 0 ? 0 : up >= UpSteps ? UpSteps - 1 : up));
+}
+
+void turret_told(uint16_t id, float lean)
+{
+    Turret &s = Turrets[id];
+    s.told = lean >= ToldBase && lean < ToldBase + (float)(TurnSteps * UpSteps);
+    if (!s.told)
+        return;
+    const int all = (int)(lean - ToldBase);
+    s.turn = (float)(all / UpSteps) / TurnSteps * TWOPI - PI;
+    s.up = (float)(all % UpSteps) / UpSteps * PI - HALFPI;
+}
+
 // setiap frame dari remote_process (ped pemain lain dalam kenderaan)
 void turret_remote_apply(uint16_t id, CPed *ped)
 {
@@ -276,7 +307,13 @@ void turret_remote_apply(uint16_t id, CPed *ped)
     }
     CAutomobile *car = (CAutomobile *)v;
     const bool tank = m == MODEL_RHINO, swat = m == MODEL_SWATVAN;
-    if (s.aim && s.cam_mode == CCam::MODE_CAM_ON_A_STRING)
+    if (s.told)
+    {
+        const float part = s.shoot ? 1.0f : 1.0f - std::pow(0.7f, CTimer::GetTimeStep());  // peluru keluar tepat ke arah meriamnya
+        car->GunOrientation += CGeneral::LimitRadianAngle(s.turn - car->GunOrientation) * part;
+        car->GunElevation += (s.up - car->GunElevation) * part;
+    }
+    else if (s.aim && s.cam_mode == CCam::MODE_CAM_ON_A_STRING)
     {
         aim_turret(car, tank, swat, s.front);
         if (++s.aims == 1)
@@ -360,3 +397,11 @@ uint16_t turret_local_keys(CVehicle *v)
 }
 }  // namespace game
 }  // namespace mcsamp
+
+// Pintu CPad::GetCarGunFired. GTA telefon memancutkan air SWAT hanya bila senjata di tangan ada peluru (lori bomba dikecualikan): pemain
+// tanpa senjata menekan butang tembak dan tiada apa berlaku di telefonnya, sedangkan orang lain nampak airnya. SA-MP PC: sentiasa memancut
+extern "C" int mc_samp_swat_water(void)
+{
+    const CVehicle *v = mc_samp_active() ? FindPlayerVehicle(-1, false) : NULL;
+    return v && v->GetModelIndex() == MODEL_SWATVAN && v->pDriver == FindPlayerPed(-1) && CTouchInterface::IsTouched(CTouchInterface::WIDGET_CAR_SHOOT, NULL, 1) ? 1 : 0;
+}

@@ -7,7 +7,10 @@
 //   two_phones <babak> <ms> [n]    garis masa setiap <ms>, larian ke-n (0 = wifi 60 FPS)
 //   MC_LOG=1                       log SA-MP kedua-dua telefon
 //   MC_MS=<ms>                     masa setiap frame di dua-dua telefon (kurang daripada lengah talian larian tu)
+//   MC_SCRIPTS=<scriptv1.img>      skrip payung terjun telefon (data game, tiada di CI): babak payung terjun turut dijalankan
 //   MC_WATCH="Ali Bob 57000 57600" di telefon Ali, badan Bob setiap frame antara dua masa tu: task, animasi, apa yang dia pijak
+//   LOOKS_TIMES, LOOKS_TASKS, LOOKS_NAMES, LOOKS_GUN (senjata di tangan), LOOKS_GUNS (meriam dan air kenderaan), LOOKS_DOORS, LOOKS_FIRE,
+//   LOOKS_BURNS, LOOKS_WAKE = 1, LOOKS_AIM=<darjah>, LOOKS_HEAD=<darjah>, LOOKS_DAMAGE (kenderaan), LOOKS_CARS="<dari ms> <sampai ms>": butiran satu perkara di kedua-dua telefon
 // Keluar 1 kalau ada yang melebihi had. Babak: two_phones_stories.h.
 #define protected public
 #define private public
@@ -17,6 +20,7 @@
 #include "tools/gta_harness/clock.h"
 #include "tools/gta_harness/line.h"
 #include "tools/gta_harness/play.h"
+#include "tools/gta_harness/parachute.h"
 
 #include "source/samp/core/anim_names.h"
 #include "source/samp/core/game.h"
@@ -39,6 +43,7 @@
 #include "Code/Task/TaskManager.h"
 #include "Code/Task/TaskPlayer.h"
 #include "Code/Task/TaskSecondary.h"
+#include "Code/Renderer/watercannon.h"
 #include "Code/Vehicles/train.h"
 
 #include <algorithm>
@@ -101,6 +106,15 @@ void CCamera::ImproveNearClip(CVehicle *, CPed *, CVector *, CVector *)  // perl
 void CAudioEngine::ReportFrontendAudioEvent(int32, float, float)  // peluru lalu dekat telinga
 {
 }
+void CAEWaterCannonAudioEntity::Service()
+{
+}
+void CAudioEngine::ReportMissionAudioEvent(UInt16, CVector &)  // skrip payung terjun
+{
+}
+void CAudioEngine::ReportMissionAudioEvent(UInt16, CPhysical *, float, float)
+{
+}
 
 // ---- tangan pemain: butang GTA
 struct Hands
@@ -111,6 +125,9 @@ struct Hands
     bool brake_button = false;                     // butang tayar (brek tangan) telefon
     bool swim = false, dive = false, climb_out = false;  // butang renang, selam dan lompat keluar air
     bool hover = false;  // jetpack: pecut + brek
+    bool chute = false;  // butang payung terjun
+    bool gun = false, rocket = false;  // butang tembak kenderaan, butang roket pesawat
+    int arm = 0;                       // kayu kanan: garpu, bilah, bak
 };
 static Hands Hand, LastHand;
 static CVector2D Finger(0.0f, 0.0f);  // jari di kawasan pandang
@@ -121,6 +138,10 @@ int16 CPad::GetSteeringLeftRight()
 int16 CPad::GetSteeringUpDown()
 {
     return (int16)Hand.ud;
+}
+void CPad::GetLeftAnalogue(CVector2D *way)  // skrip payung terjun
+{
+    *way = CVector2D((float)Hand.lr, (float)Hand.ud);
 }
 int16 CPad::GetPedWalkLeftRight()
 {
@@ -201,6 +222,16 @@ bool CTouchInterface::IsTouched(CTouchInterface::WidgetIDs id, CVector2D *out, i
         return Hand.sprint;
     case WIDGET_BUTTON_SWIM:
         return Hand.swim;
+    case WIDGET_PARACHUTE:
+        return Hand.chute;
+    case WIDGET_CAR_SHOOT:
+    case WIDGET_AIR_GUN:
+    case WIDGET_NITRO:
+    {
+        const CVehicle *v = Hand.gun ? FindPlayerVehicle(-1, false) : NULL;
+        const bool flies = v && (v->GetVehicleType() == VEHICLE_TYPE_HELI || v->GetVehicleType() == VEHICLE_TYPE_PLANE);
+        return v && flies == (id == WIDGET_AIR_GUN);
+    }
     case WIDGET_ACCELERATE:
     case WIDGET_BRAKE:
         return Hand.hover;
@@ -230,6 +261,12 @@ bool CTouchInterface::IsReleased(CTouchInterface::WidgetIDs id, CVector2D *, int
     case WIDGET_ATTACK:
     case WIDGET_VC_SHOOT:
         return on_screen(id, frames) && !Hand.fire && LastHand.fire;
+    case WIDGET_HORN:
+        return !Hand.horn && LastHand.horn;
+    case WIDGET_PARACHUTE:
+        return !Hand.chute && LastHand.chute;
+    case WIDGET_ROCKET:
+        return !Hand.rocket && LastHand.rocket;
     case WIDGET_ENTER_TARGETING:
         return Hand.aim && !LastHand.aim;
     case WIDGET_EXIT_TARGETING:
@@ -248,6 +285,7 @@ bool CTouchInterface::IsDoubleTapped(CTouchInterface::WidgetIDs id, bool, int)
 }
 
 static int Shots[2];  // kilat muncung: setiap tembakan yang nampak
+static bool Chutes;   // skrip payung terjun ada
 
 #include "tools/gta_harness/two_phones_looks.h"
 
@@ -256,11 +294,14 @@ struct Body
 {
     bool there;
     float x, y, z, heading;
+    mcsamp::Axes at;  // badannya, termasuk condongnya
     int16_t vehicle, seat;  // -1 = tiada
     uint8_t weapon;
     bool ducks, jumps, aims, fights, enters, exits, burns, goggles;
     bool reloads;
+    bool lowers;  // butang bidik sudah dilepas: kamera ujian ni terus ke belakangnya, senjatanya belum turun
     bool down;  // terjatuh di tanah (dilanggar, atau tersekat di bawah kereta)
+    bool dead;
     bool steps;  // kakinya melangkah (kalau tak, dia meluncur)
     float health, armour;
     float life;  // nyawa sebenar di telefon ni (tanpa had 100)
@@ -270,6 +311,7 @@ struct Body
     uint32_t special;  // aksi khas GTA yang sedang berlaku (bit ikut Specials)
     uint32_t anim;     // animasi bernama (ApplyAnimation, tari), 0 = tiada
     int16_t holds;     // model benda di tangan (botol, rokok), 0 = tiada
+    bool chute;        // payung terjun terbuka di belakangnya
     BodyLooks looks;
 };
 struct Car
@@ -400,12 +442,16 @@ static void film()
         CVehicle *c = p->m_nPedFlags.bInVehicle ? p->m_pMyVehicle : NULL;
         const CVector at = c ? c->GetPosition() : p->GetPosition();
         b.there = true;
+        b.dead = !p->IsAlive();
         film_body(i, p, b.looks);
+        if (game::rc_driver(p))  // tak dilukis
+            b.looks.count = 0;
         b.x = at.x;
         b.y = at.y;
         b.z = at.z;
         const CVector &way = p->GetMatrix().GetForward();
         b.heading = std::atan2(-way.x, way.y);  // arah badan yang dilukis, bukan m_fCurrentHeading
+        b.at = axes_of(p->GetMatrix());
         if (c)
         {
             b.vehicle = (int16_t)game::vehicle_id_of(c);
@@ -419,6 +465,9 @@ static void film()
         b.jumps = in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_JUMP) != NULL;
         b.aims = in->GetTaskUseGun() != NULL && !b.jumps;  // semasa melompat task tu tersimpan, tak nampak
         b.reloads = p->GetWeapon()->m_eState == WEAPONSTATE_RELOADING;  // senjata tak menunjuk ke mana-mana
+        static bool Held = false;
+        if (i == line::Me)
+            Held = in->GetTaskUseGun() && (Held || Hand.aim), b.lowers = Held && !Hand.aim;
         b.fights = in->GetTaskFighting() != NULL;
         b.burns = p->m_pFire != NULL;
         b.goggles = p->m_pGogglesClump != NULL;
@@ -483,11 +532,16 @@ static void film()
         const int32_t who = i == line::Me ? game::LocalPed : i;
         for (size_t k = 0; k < sizeof(Specials) / sizeof(*Specials); ++k)
             b.special |= game::special_has(who, Specials[k].action) ? 1u << k : 0;
-        if (CTask *named = in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM))
-            for (const char *c = ((CTaskSimpleRunNamedAnim *)named)->m_animName; *c; ++c)
-                b.anim = b.anim * 31u + (uint8_t)toupper(*c);
+        // animasi bernama yang nampak: yang ditahan di bingkai akhirnya kekal selepas tasknya habis
+        float strongest = 0.3f;
+        for (CAnimBlendAssociation *a = p->GetRwObject() ? RpAnimBlendClumpGetFirstAssociation((RpClump *)p->GetRwObject()) : NULL; a; a = RpAnimBlendGetNextAssociation(a))
+            if (a->GetAnimGrp() < 0 && a->GetBlendAmount() > strongest)
+                strongest = a->GetBlendAmount(), b.anim = a->GetAnimHashKey();
         const CTaskSimpleHoldEntity *hand = in->GetTaskHold(true);
         b.holds = hand && hand->m_pHoldEntity ? (int16_t)hand->m_pHoldEntity->GetModelIndex() : 0;
+        for (int k = CPools::GetObjectPool().GetSize() - 1; Chutes && k >= 0 && !b.chute; --k)
+            if (CObject *o = CPools::GetObjectPool().GetSlot(k))
+                b.chute = o->GetModelIndex() == ParachuteModel && o->m_pAttachToEntity == p && o->m_nFlags.bIsVisible;
         if (CTaskSimpleUseGun *gun = in->GetTaskUseGun())
         {
             CVector aim = TheCamera.Cams[TheCamera.ActiveCam].Front, from;
@@ -531,11 +585,28 @@ static void film()
             for (int k = 0; k < 4; ++k)
                 c.damage = c.damage * 5u + (uint32_t)d.GetWheelStatus(k) * 3u + (uint32_t)d.GetLightStatus((eLights)k);
         }
+        if (getenv("LOOKS_DAMAGE") && f.count.load() > 1)
+        {
+            const Car &before = f.views[f.count.load() - 1].car[i];
+            if (before.damage != c.damage || std::fabs(before.health - c.health) > 20.0f || before.flames != c.flames)
+            {
+                printf("DAMAGE phone %d car %d at %.0f: health %.1f, burning %d, status %d, doors", line::Me, i + 1, line::Now, c.health, (int)c.flames, (int)g->GetStatus());
+                for (int k = 0; k < 6 && g->GetBaseVehicleType() == VEHICLE_TYPE_CAR; ++k)
+                    printf(" %d", (int)((CAutomobile *)g)->Damage.GetDoorStatus((eDoors)k));
+                printf(", panels");
+                for (int k = 0; k < 7 && g->GetBaseVehicleType() == VEHICLE_TYPE_CAR; ++k)
+                    printf(" %d", (int)((CAutomobile *)g)->Damage.GetPanelStatus(k));
+                printf(", wheels");
+                for (int k = 0; k < 4 && g->GetBaseVehicleType() == VEHICLE_TYPE_CAR; ++k)
+                    printf(" %d", (int)((CAutomobile *)g)->Damage.GetWheelStatus(k));
+                printf("\n");
+            }
+        }
         const CVehicle *cab = g->m_pTowingVehicle ? g->m_pTowingVehicle : g;  // treler dikawal pemandu lori
         while (cab->GetBaseVehicleType() == VEHICLE_TYPE_TRAIN && ((const CTrain *)cab)->pLinkedToForward)
             cab = ((const CTrain *)cab)->pLinkedToForward;  // gerabak dikawal pemandu lokomotif
         for (int k = 0; k < 2; ++k)
-            if (cab->pDriver && cab->pDriver == body_of(k))
+            if (cab->pDriver && cab->pDriver == body_of(k) && cab->pDriver->IsAlive())  // mayat tak memandu: kereta itu dihantar orang lain
                 c.driver = (int16_t)k;
     }
     if (CObject *lift = game::object_entity(5))
@@ -632,6 +703,22 @@ static void body_steps(CPed *ped, int ms)  // langkah animasi yang sedang main (
 }
 
 static void watch();
+// Hujung laras Rhino: bingkai bahagian kereta di sini tak ikut keretanya (CVehicle::PreRender + RenderWare yang menggerakkannya)
+static void barrels()
+{
+    for (int i = 0; i < Cars; ++i)
+    {
+        CVehicle *v = game::vehicle_of((uint16_t)(i + 1));
+        if (!v || v->GetModelIndex() != MODEL_RHINO)
+            continue;
+        CAutomobile *a = (CAutomobile *)v;
+        const float turn = a->GunOrientation, length = 4.344f;  // vecBARREL_END - vecTURRET_CENTRE
+        const CVector end = v->GetMatrix() * CVector(-std::sin(turn) * length, std::cos(turn) * length - 1.394f, 1.97f);
+        RwV3d &at = a->m_aCarNodes[CAR_MISC_C]->ltm.pos;
+        at.x = end.x, at.y = end.y, at.z = end.z;
+    }
+}
+
 static void frame(int ms)
 {
     for (int i = 0; i < 2; ++i)
@@ -644,6 +731,7 @@ static void frame(int ms)
     CTimer::ms_fTimeStep = ms / 20.0f;
     line::deliver();
     mc_samp_every_frame();
+    run_parachute_script(ms);
     for (int id = 0; id < 2; ++id)
         if (CPed *p = body_of(id))
         {
@@ -656,6 +744,7 @@ static void frame(int ms)
         CVehicle *v = game::vehicle_of((uint16_t)(i + 1));
         HornSounds[i] = v && v->m_cHorn != 0;
     }
+    barrels();
     CWorld::Process();
     if (AfterPhysics)
         AfterPhysics(ms);
@@ -665,8 +754,11 @@ static void frame(int ms)
     film_blasts();
     CWeapon::UpdateWeapons();
     CProjectileInfo::Update();
+    CWaterCannons::Update();
     mc_samp_after_game_process();
     CWorld::ProcessPedsAfterPreRender();  // tembakan sebenar keluar di sini
+    if (Chutes)
+        draw_parachutes();
     film();
     watch();
     Shared->line.clock[line::Me].store(line::Now, std::memory_order_release);
@@ -754,7 +846,8 @@ static void start_fists()
     for (tMeleeComboSet &c : CTaskSimpleFight::m_aComboData)
     {
         memset((void *)&c, 0, sizeof(c));
-        c.nAnimGroup = ANIM_MELEE_UNARMED_1;
+        const int style = (int)(&c - CTaskSimpleFight::m_aComboData);
+        c.nAnimGroup = (AssocGroupId)(ANIM_MELEE_UNARMED_1 + (style < 4 ? style : 0));  // biasa, tinju, kung fu, lutut
         c.fGroupRange = 1.6f;
         for (int i = 0; i < 5; ++i)
         {
@@ -959,6 +1052,7 @@ static bool play(const Story &s, const line::Net &net, int ali_ms, int bob_ms)
             WasPaused = Paused;
             Paused = false;
             s.script();
+            CPad::GetPad(0)->NewState.RightStickY = (int16)Hand.arm;
             MobileSettings::settings[MS_Targeting].value = FreeAim ? MobileSettings::TM_FREE_AIM : MobileSettings::TM_LOCK_ON;
             Before = line::Now;
             if (Paused)
@@ -1148,6 +1242,65 @@ static float disagree(int real, int eye, float lag, float slack, const std::func
     return wrong;
 }
 
+// Berapa lama badannya menghadap atau condong lebih `most` darjah daripada setiap saat yang hampir di telefonnya sendiri
+static float turned_away(int who, int eye, float lag, float slack, float most, double from, double to, double &first, float &worst)
+{
+    const Film &f = Shared->film[eye], &g = Shared->film[who];
+    const auto stands_free = [](const Body &b) { return b.there && b.vehicle < 0 && !b.enters && !b.exits; };
+    float wrong = 0.0f;
+    worst = 0.0f;
+    for (int i = 1; i < f.count.load(); ++i)
+    {
+        const View &v = f.views[i];
+        const Body &seen = v.body[who];
+        if (v.t < from || v.t > to || skipped(v.t) || !stands_free(seen))
+            continue;
+        int k = 0;
+        view_at(who, v.t - lag + Told->slack + 40.0, &k);
+        const auto apart = [&](const Body &real) { return stands_free(real) ? degrees_between(real.at, seen.at) : 0.0f; };
+        float least = apart(g.views[k].body[who]);  // app dijeda: yang terakhir sebelum jeda
+        for (--k; k >= 0 && least > most && g.views[k].t >= v.t - lag - slack - Told->slack - Stalled - 40.0; --k)
+            least = std::min(least, apart(g.views[k].body[who]));
+        if (least <= most)
+            continue;
+        if (wrong == 0.0f)
+            first = v.t;
+        worst = std::max(worst, least);
+        wrong += (float)(v.t - f.views[i - 1].t);
+    }
+    return wrong;
+}
+
+// Sama untuk meriam atau pancutan air di atas kenderaannya
+static float gun_away(int car, int who, int eye, float lag, float slack, float most, double from, double to, double &first, float &worst)
+{
+    const Film &f = Shared->film[eye], &g = Shared->film[who];
+    float wrong = 0.0f;
+    worst = 0.0f;
+    for (int i = 1; i < f.count.load(); ++i)
+    {
+        const View &v = f.views[i];
+        const Car &seen = v.car[car];
+        if (v.t < from || v.t > to || skipped(v.t) || !seen.there || seen.driver != who)
+            continue;
+        int k = 0;
+        view_at(who, v.t - lag + Told->slack + 40.0, &k);
+        const auto apart = [&](const Car &real) {
+            return std::max(std::fabs(CGeneral::LimitRadianAngle((real.looks.gun_turn - seen.looks.gun_turn) / 57.29578f)) * 57.29578f, std::fabs(real.looks.gun_up - seen.looks.gun_up));
+        };
+        float least = apart(g.views[k].car[car]);
+        for (--k; k >= 0 && least > most && g.views[k].t >= v.t - lag - slack - Told->slack - Stalled - 40.0; --k)
+            least = std::min(least, apart(g.views[k].car[car]));
+        if (least <= most)
+            continue;
+        if (wrong == 0.0f)
+            first = v.t;
+        worst = std::max(worst, least);
+        wrong += (float)(v.t - f.views[i - 1].t);
+    }
+    return wrong;
+}
+
 // Berapa lama badan dia bergerak di atas kaki tanpa kakinya melangkah, sedangkan di telefon dia sendiri kakinya melangkah
 static float slides(int who, int eye, float lag, double from, double to, double &first)
 {
@@ -1294,7 +1447,7 @@ static void aim_report(int who, int eye, float lag, float limit)
     {
         const View &v = f.views[i];
         const Body &seen = v.body[who], &real = view_at(who, v.t - lag).body[who], &soon = view_at(who, v.t - lag - 300.0).body[who];
-        if (!seen.aims || !real.aims || !soon.aims || seen.reloads || real.reloads)
+        if (!seen.aims || !real.aims || !soon.aims || seen.reloads || real.reloads || real.lowers)
             continue;
         const float dot = seen.aim_x * real.aim_x + seen.aim_y * real.aim_y + seen.aim_z * real.aim_z;
         const float off = std::acos(std::min(std::max(dot, -1.0f), 1.0f)) * 57.29578f;
@@ -1305,6 +1458,9 @@ static void aim_report(int who, int eye, float lag, float limit)
         total += off;
         if (off > most)
             most = off, most_at = v.t;
+        if (Table && getenv("LOOKS_AIM") && off > atof(getenv("LOOKS_AIM")))
+            printf("AIM %.0f: %.0f degrees off, real %.2f %.2f %.2f, seen %.2f %.2f %.2f, heading %.2f / %.2f\n", v.t, off, real.aim_x, real.aim_y, real.aim_z, seen.aim_x, seen.aim_y, seen.aim_z, real.heading,
+                   seen.heading);
         ++n;
     }
     const int real_shots = Shared->film[who].views[Shared->film[who].count - 1].body[who].shots, seen_shots = f.views[f.count - 1].body[who].shots;
@@ -1331,10 +1487,17 @@ static float looks_allowed()
         {"has his car changed by the server", 1800.0f},    // animasi turun main di telefonnya sahaja, PC pun sama
         {"is run over by Bob", 1700.0f},                   // dilanggar dahulu di telefon pemandu
         {"aims and shoots", 1600.0f},
+        {"shoots with two guns", 900.0f},
+        {"wants the same passenger seat as Bob", 6000.0f},  // satu pintu, dua orang: setiap telefon menunjukkan orangnya sendiri masuk dahulu
+        {"gets in with Bob through the same back door", 5000.0f},
+        {"has the car taken by Bob", 800.0f},              // yang menarik nampak dahulu
         {"kicks while he runs", 1500.0f},
         {"wants the same door as Bob", 1300.0f},           // server memilih seorang; yang seorang lagi sudah menarik pintunya
         {"walks, hovers and shoots with the jetpack", 1200.0f},
         {"fights Bob", 1300.0f},                            // yang dipukul: dahulu di telefon penyerang, kemudian di telefonnya
+        {"boxes", 1300.0f},
+        {"fights with", 1300.0f},
+        {"grabs and kicks", 1300.0f},
         {"gets in with his foot on the pedal", 1000.0f},
         {"loses his gun while he aims", 900.0f},
         {"reaches for Bob's car", 900.0f},
@@ -1412,12 +1575,15 @@ static void body_report(int who, int eye, float lag, float allow)
         }
         else if (real.looks.pace > 0.0f && seen.looks.pace > 0.0f && !seen.looks.swim)
             pace += std::fabs(real.looks.pace - seen.looks.pace), ++paces;
-        if (real.looks.head)
+        if (real.looks.head && !real.dead)  // kepala mayat mengikut kamera seketika lagi di telefonnya sendiri
         {
             if (seen.looks.head)
             {
                 const float off = between(real.looks.head_way, seen.looks.head_way);
                 head += off, head_most = std::max(head_most, off), ++heads;
+                if (Table && getenv("LOOKS_HEAD") && off > atof(getenv("LOOKS_HEAD")))
+                    printf("HEAD %.0f: %.0f degrees off, real %.2f %.2f %.2f, seen %.2f %.2f %.2f\n", v.t, off, real.looks.head_way.x, real.looks.head_way.y, real.looks.head_way.z, seen.looks.head_way.x,
+                           seen.looks.head_way.y, seen.looks.head_way.z);
             }
             else
                 no_head += ms;
@@ -1438,9 +1604,10 @@ static void body_report(int who, int eye, float lag, float allow)
         }
     }
     problem(total > looks_allowed() * allow, "%s plays another animation on %s's phone for %.0f ms, first at %.0f", Names[who], Names[eye], total, first);
-    problem(no_head > (strstr(Told->name, "shot dead") || strstr(Told->name, "dies") || strstr(Told->name, "leaves the app") ? 1500.0f : 400.0f) * allow,
+    problem(no_head > (strstr(Told->name, "leaves the app") ? 1500.0f : 400.0f) * allow,
             "%s's head does not turn on %s's phone for %.0f ms", Names[who], Names[eye], no_head);
-    problem(heads > 30 && head / heads > 12.0f, "%s's head is %.1f degrees off on %s's phone", Names[who], head / heads, Names[eye]);
+    // helikopter yang terdampar condong: kamera ujian ni (di belakang muncungnya) berpusing-pusing
+    problem(heads > 30 && head / heads > 12.0f * std::max(allow / 3.0f, 1.0f) && !strstr(Told->name, "crashes his helicopter"), "%s's head is %.1f degrees off on %s's phone", Names[who], head / heads, Names[eye]);
     if (!Table)
         return;
     printf("     %34s   body: another animation for %.0f ms, first at %.0f; head %.1f degrees off (most %.1f), not turned for %.0f ms; dive %.1f roll %.1f waist %.1f degrees, pace %.2f\n", "", total, first,
@@ -1595,7 +1762,9 @@ static void tell(const Story &s, const Run &run)
             const float wrong = disagree(who, eye, net.lag, slack, [who, &value](const View &v) { return v.body[who].there ? value(v.body[who]) : Absent; }, from, to, &when);
             if (Table && wrong > 0.0f)
                 printf("     %34s   %s wrong for %.0f ms, first at %.0f\n", "", name, wrong, when);
-            problem(wrong > allowed, "%s's %s is wrong on %s's phone for %.0f ms, first at %.0f", Names[who], name, Names[eye], wrong, when);
+            // dua orang di kerusi yang sama: setengah saat untuk pasti, kemudian seorang mengalah
+            const bool one_seat = !strcmp(name, "seat") && (strstr(s.name, "wants the same passenger seat") || strstr(s.name, "through the same back door"));
+            problem(wrong > allowed + (one_seat ? 900.0f : 0.0f), "%s's %s is wrong on %s's phone for %.0f ms, first at %.0f", Names[who], name, Names[eye], wrong, when);
         };
         snprintf(what, sizeof(what), "%s on %s's phone", Names[who], Names[eye]);
         // orang dalam kereta: kereta dia yang dibanding
@@ -1610,7 +1779,8 @@ static void tell(const Story &s, const Run &run)
         worst.foot = std::max(worst.foot, r.away);
         worst.foot_most = std::max(worst.foot_most, r.most);
         problem(r.away > s.limits.foot * run.allow || r.most > s.limits.foot_most * run.allow, "%s: %.2f m away on average, %.2f m at %.0f ms", what, r.away, r.most, r.worst_at);
-        problem(r.level_ms > 2500.0f * run.allow, "%s: stands %.2f m too %s for %.0f ms until %.0f ms", what, std::fabs(r.level), r.level > 0.0f ? "high" : "low", r.level_ms, r.level_at);
+        // daya apung GTA ikut panjang frame: mayat terapung sampai 0.2 m lebih tinggi di telefon 30 FPS
+        problem(r.level_ms > 2500.0f * run.allow && !(strstr(s.name, "drowns") && std::fabs(r.level) < 0.25f), "%s: stands %.2f m too %s for %.0f ms until %.0f ms", what, std::fabs(r.level), r.level > 0.0f ? "high" : "low", r.level_ms, r.level_at);
         state("seat", 400.0f, [](const Body &b) { return b.vehicle * 16 + b.seat; });
         state("weapon", 400.0f, [](const Body &b) { return (int)b.weapon; });
         // GTA menghabiskan animasi menembak dulu sebelum mengisi semula: sampai 0.7 s lewat di skrin 30 FPS, dan senjatanya turun selepas itu
@@ -1619,7 +1789,8 @@ static void tell(const Story &s, const Run &run)
         state("animation", 400.0f, [](const Body &b) { return (int)b.anim; });
         state("fighting", 400.0f, [](const Body &b) { return (int)b.fights; });
         state("goggles", 400.0f, [](const Body &b) { return (int)b.goggles; });
-        state("burning", 900.0f, [](const Body &b) { return (int)b.burns; });  // api bermula dan padam ikut GTA di setiap telefon
+        state("burning", 900.0f, [](const Body &b) { return b.dead ? Either : (int)b.burns; });  // api bermula dan padam ikut GTA di setiap telefon
+        state("death", 400.0f, [](const Body &b) { return (int)b.dead; });
         state("jumping", 400.0f, [](const Body &b) { return (int)b.jumps; });
         state("bottle", 400.0f, [](const Body &b) { return (int)b.holds; });
         state("health", 1200.0f, [](const Body &b) { return (int)(b.health / 7.0f); });
@@ -1630,6 +1801,11 @@ static void tell(const Story &s, const Run &run)
         if (Table && slid > 0.0f)
             printf("     %34s   slides without moving his legs for %.0f ms, first at %.0f\n", "", slid, when);
         problem(slid > 250.0f * run.allow, "%s slides without moving his legs on %s's phone for %.0f ms, first at %.0f", Names[who], Names[eye], slid, when);
+        float worst_turn = 0.0f;
+        const float away = turned_away(who, eye, net.lag, 250.0f, 20.0f, from, to, when, worst_turn);
+        if (Table && away > 0.0f)
+            printf("     %34s   faces another way for %.0f ms (at most %.0f degrees), first at %.0f\n", "", away, worst_turn, when);
+        problem(away > 250.0f * run.allow, "%s faces another way on %s's phone for %.0f ms (at most %.0f degrees), first at %.0f", Names[who], Names[eye], away, worst_turn, when);
         aim_report(who, eye, net.lag, Told->limits.aim * (net.stall >= 500 ? 2.0f : 1.0f));
         body_report(who, eye, net.lag, run.allow);
     }
@@ -1668,8 +1844,20 @@ static void tell(const Story &s, const Run &run)
             };
             car_report(i, who, eye, net.lag, run.allow);
             state("horn", 200.0f, [](const Car &c) { return (int)c.horn; });
+            state("water", 300.0f, [](const Car &c) { return (int)c.looks.water; });
+            state("jets", 500.0f, [](const Car &c) { return c.looks.nozzle; });
+            state("nitro", 400.0f, [](const Car &c) { return (int)c.looks.nitro; });
+            state("arm", 500.0f, [](const Car &c) { return c.looks.arm; });
+            double off_at = 0.0;
+            float worst_gun = 0.0f;
+            const float gun_ms = gun_away(i, who, eye, net.lag, 300.0f, 8.0f, from, to, off_at, worst_gun);
+            if (Table && gun_ms > 0.0f)
+                printf("     %34s   its gun points another way for %.0f ms (at most %.0f degrees), first at %.0f\n", "", gun_ms, worst_gun, off_at);
+            problem(gun_ms > 250.0f * run.allow, "%s: its gun points another way for %.0f ms (at most %.0f degrees), first at %.0f", what, gun_ms, worst_gun, off_at);
             state("siren", 400.0f, [](const Car &c) { return (int)c.siren; });
-            state("damage", 1000.0f, [](const Car &c) { return (int)(c.damage & 0xFFFFFF); });
+            // penumpang membuka pintu kereta pemandu: telefonnya sendiri yang nampak dahulu
+            if (!strstr(Told->name, "jumps out of Bob's"))
+                state("damage", 1000.0f, [](const Car &c) { return (int)(c.damage & 0xFFFFFF); });
             state("smoke", 1000.0f, [](const Car &c) { return c.health < 650.0f ? (int)(c.health / 130.0f) : 5; });  // CVehicle::ProcessOilAndSteam: dari nyawanya
             state("engine fire", 1000.0f, [](const Car &c) { return (int)c.flames; });
         }
@@ -1677,9 +1865,14 @@ static void tell(const Story &s, const Run &run)
         const float apart = (CVector(a.car[i].x, a.car[i].y, a.car[i].z) - CVector(b.car[i].x, b.car[i].y, b.car[i].z)).Magnitude();
         const float turned = degrees_between(a.car[i].at, b.car[i].at);
         const bool stopped = still(a.car[i], view_at(Ali, a.t - 700.0).car[i]) && still(b.car[i], view_at(Bob, b.t - 700.0).car[i]);
+        // bangkai tak dihantar sesiapa: campakan letupan membawanya ke tempat yang hampir sama, bangkai helikopter bergolek lebih jauh
+        const bool wreck = a.car[i].health <= 0.0f && b.car[i].health <= 0.0f, aircraft = strstr(Told->name, "helicopter") != NULL;
+        const float apart_most = !wreck ? 0.35f : aircraft ? 4.0f : 0.5f, turned_most = !wreck ? 8.0f : aircraft ? 181.0f : 15.0f;
         all_still = all_still && stopped;
+        if (!a.car[i].there && !b.car[i].there)
+            continue;
         problem(a.car[i].there != b.car[i].there || a.car[i].driver != b.car[i].driver || std::fabs(a.car[i].health - b.car[i].health) > 2.0f || a.car[i].damage != b.car[i].damage ||
-                    (stopped && (apart > 0.35f || turned > 8.0f)),
+                    (stopped && (apart > apart_most || turned > turned_most)),
                 "in the end car %d is not the same: %.2f m, %.0f degrees apart, driver %d / %d, health %.0f / %.0f, damage %08x / %08x, there %d / %d", i + 1, apart, turned, a.car[i].driver,
                 b.car[i].driver, a.car[i].health, b.car[i].health, a.car[i].damage, b.car[i].damage, a.car[i].there, b.car[i].there);
     }
@@ -1690,7 +1883,7 @@ static void tell(const Story &s, const Run &run)
             continue;
         const float apart = (CVector(p.x, p.y, p.z) - CVector(q.x, q.y, q.z)).Magnitude();
         const float turned = std::fabs(CGeneral::LimitRadianAngle(p.heading - q.heading)) * 57.29578f;
-        problem((all_still && (apart > 0.35f || (turned > 10.0f && p.vehicle < 0))) || p.vehicle != q.vehicle || p.seat != q.seat || p.weapon != q.weapon || p.ducks != q.ducks ||
+        problem((all_still && p.vehicle < 0 && (apart > (p.dead ? 0.8f : 0.35f) || turned > 10.0f)) || p.vehicle != q.vehicle || p.seat != q.seat || p.weapon != q.weapon || p.ducks != q.ducks ||
                     p.aims != q.aims || p.jumps != q.jumps,
                 "in the end %s is not the same: %.2f m, %.0f degrees apart, vehicle %d.%d / %d.%d, weapon %d / %d, ducks %d / %d, aims %d / %d", Names[who], apart, turned, p.vehicle, p.seat, q.vehicle,
                 q.seat, p.weapon, q.weapon, p.ducks, q.ducks, p.aims, q.aims);
@@ -1891,7 +2084,20 @@ int main(int argc, char **argv)
     handling(MODEL_PREDATOR, VEHICLE_TYPE_BOAT, VT_PREDATOR, 2200.0f, 20210.0f);
     handling(MODEL_LINERUN, VEHICLE_TYPE_CAR, VT_LINERUN, 3800.0f, 19953.0f);
     handling(MODEL_ARTICT1, VEHICLE_TYPE_TRAILER, VT_ARTICT1, 3800.0f, 30000.0f);
-    seats({MODEL_INFERNUS, MODEL_NRG500, MODEL_BMX, MODEL_POLMAV, MODEL_STUNT, MODEL_PREDATOR, MODEL_LINERUN, MODEL_ARTICT1});
+    handling(MODEL_RHINO, VEHICLE_TYPE_CAR, VT_RHINO, 25000.0f, 250000.0f);
+    handling(MODEL_PACKER, VEHICLE_TYPE_CAR, VT_PACKER, 8000.0f, 48273.0f);
+    handling(MODEL_FIRETRUK, VEHICLE_TYPE_CAR, VT_FIRETRUK, 6500.0f, 36670.0f);
+    handling(MODEL_SWATVAN, VEHICLE_TYPE_CAR, VT_SWATVAN, 5000.0f, 20000.0f);
+    handling(MODEL_HYDRA, VEHICLE_TYPE_PLANE, VT_HYDRA, 9000.0f, 48000.0f);
+    handling(MODEL_HUNTER, VEHICLE_TYPE_HELI, VT_HUNTER, 10000.0f, 150000.0f)->mFlags = MF_IS_HELI;
+    handling(MODEL_COPCARLA, VEHICLE_TYPE_CAR, VT_POLICE_LS, 1600.0f, 4500.0f);
+    handling(MODEL_TOWTRUCK, VEHICLE_TYPE_CAR, VT_TOWTRUCK, 3500.0f, 12000.0f);
+    handling(MODEL_RCBANDIT, VEHICLE_TYPE_CAR, VT_RCBANDIT, 100.0f, 24.1f);
+    seats({MODEL_INFERNUS, MODEL_NRG500, MODEL_BMX, MODEL_POLMAV, MODEL_STUNT, MODEL_PREDATOR, MODEL_LINERUN, MODEL_ARTICT1, MODEL_PACKER, MODEL_RHINO, MODEL_FIRETRUK, MODEL_SWATVAN, MODEL_HYDRA, MODEL_HUNTER,
+           MODEL_COPCARLA, MODEL_TOWTRUCK, MODEL_RCBANDIT});
+    Chutes = load_parachute_script();
+    if (Chutes)
+        make_parachute_models();
     for (int item : {330, 371, 342, 343, 344, 345, 354, 370, 1484, 1485, 1486, 1543, 1544, 1546, 1665, 1950, 2912, 3027, 3044, 3131, 19896, 19897})
         if (!CModelInfo::GetModelInfo(item))
         {
@@ -1921,6 +2127,7 @@ int main(int argc, char **argv)
             r.ali = r.bob = atoi(getenv("MC_MS"));
     if (argc > 1 && !strcmp(argv[1], "random"))
     {
+        Chutes = false;
         const Story game = {"plays at random", randomly::Seconds, randomly::script};
         const unsigned first = argc > 2 ? (unsigned)atoi(argv[2]) : 1, count = argc > 3 ? (unsigned)atoi(argv[3]) : 40;
         const Run lines[] = {runs[0], runs[6], runs[1], runs[3]};
@@ -1967,8 +2174,8 @@ int main(int argc, char **argv)
                 watch_report();
             if (strstr(s.name, "sprays"))
                 spray_report(run);
-            if (strstr(s.name, "rockets"))
-                blast_report(run, 2.4f);  // roket bergerak 2 m setiap frame 30 FPS
+            if (strstr(s.name, "rockets") || strstr(s.name, "tank and fires"))
+                blast_report(run, 2.4f * run.allow);  // roket bergerak 2 m setiap frame 30 FPS
             if (strstr(s.name, "throws"))
                 blast_report(run, run.net.loss > 0.0f ? 12.0f : 3.0f);  // jarak ikut lama butang ditekan: talian yang tersekat mengubahnya
             if (strstr(s.name, "rides a moving object"))

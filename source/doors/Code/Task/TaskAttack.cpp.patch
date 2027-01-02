@@ -40,3 +40,19 @@
      if (pPed->GetWeapon()->GetWeaponState() != WEAPONSTATE_FIRING)
          return;
      static uint16 nDuration = 250;
+@@ -3644,6 +3649,7 @@
+ {
+     if (m_bIsFinished)
+         return true;
++    if (!mc_samp_remote_ped(pPed))
+     if (m_pAttacker && !pPed->IsPlayer() && !m_bIsTeargas)
+     {
+         CVector vecDir = m_pAttacker->GetPosition() - pPed->GetPosition();
+@@ -3810,6 +3816,7 @@
+ {
+     if (m_bIsFinished)
+         return true;
++    if (!mc_samp_remote_ped(pPed))
+     if (m_nDirn == 0 && m_pAttacker && !pPed->IsPlayer())
+     {
+         CVector vecDir = m_pAttacker->GetPosition() - pPed->GetPosition();

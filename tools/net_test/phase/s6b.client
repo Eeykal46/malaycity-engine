@@ -17,7 +17,7 @@ line:passenger sync from MC_Walker (id|vehicle 2 seat 1
 line:MC_Walker (id|put in vehicle 2 (model 560) as passenger, seat 1 (sync 211)
 line:FAKE remote_put_in_vehicle id|vehicle 2 seat 1
 line:FAKE remote_passenger id
-line:MC_Walker (id|on foot again (sync 207): out of vehicle 2
+line:MC_Walker (id|is taken out of vehicle 2 by the server: exit animation
 line:FAKE remote_remove_from_vehicle id|vehicle 2
 line:special action of MC_Walker|-> ENTER_VEHICLE
 line:MC_Walker (id|enters vehicle 2 (model 560) as driver: enter animation

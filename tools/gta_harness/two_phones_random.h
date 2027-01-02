@@ -341,6 +341,21 @@ static int judge(const Run &run)
         });
         if (apart.ms > 1500.0f + 2.0f * run.net.stall)
             tell(apart.at, "%s is in the wrong place on %s's phone for %.0f ms from %.0f", Names[who], Names[eye], apart.ms, apart.at);
+        const Stretch turned = longest(eye, [&](const View &v) {
+            const auto free = [](const Body &b) { return b.there && b.vehicle < 0 && !b.enters && !b.exits; };
+            const Film &g = Shared->film[who];
+            const Body &seen = v.body[who];
+            int k = 0;
+            view_at(who, v.t - lag + 100.0, &k);
+            if (!free(seen) || v.t - lag - g.views[k].t > 100.0)  // app dia di latar
+                return false;
+            for (; k >= 0 && g.views[k].t >= v.t - lag - slack; --k)
+                if (!free(g.views[k].body[who]) || degrees_between(g.views[k].body[who].at, seen.at) < 30.0f)
+                    return false;
+            return true;
+        });
+        if (turned.ms > 900.0f + 2.0f * run.net.stall)
+            tell(turned.at, "%s faces another way on %s's phone for %.0f ms from %.0f", Names[who], Names[eye], turned.ms, turned.at);
         int real = Shared->film[who].views[Shared->film[who].count - 1].body[who].shots;
         const int seen = Shared->film[eye].views[Shared->film[eye].count - 1].body[who].shots;
         for (int i = 1; i < Shared->film[eye].count.load(); ++i)

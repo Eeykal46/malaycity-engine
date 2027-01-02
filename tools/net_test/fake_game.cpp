@@ -501,6 +501,10 @@ bool remote_die(uint16_t id)
     return present;
 }
 
+void remote_body(uint16_t, const OnFoot &)
+{
+}
+
 void explosion(float x, float y, float z, uint32_t type, float camera_shake)
 {
     fake_numbers("explosion", {x, y, z}, {camera_shake});
@@ -995,10 +999,10 @@ bool camera_on_vehicle(uint16_t id, uint8_t mode)
     return true;
 }
 
-bool local_onfoot(OnFoot &d)
+bool local_onfoot(OnFoot &d, bool dying)
 {
     vehicle_tick();
-    if (P.dead || P.health <= 0.0f || InVehicle != 0xFFFF)
+    if (((P.dead || P.health <= 0.0f) && !dying) || InVehicle != 0xFFFF)
         return false;
     d = OnFoot();
     d.x = P.x;
@@ -1964,7 +1968,7 @@ bool remote_enter_vehicle(uint16_t id, uint16_t vehicle, bool passenger)
     return true;
 }
 
-bool remote_jump_out(uint16_t)
+bool remote_jump_out(uint16_t, bool)
 {
     return false;  // game palsu: kenderaan sentiasa berhenti bila dia keluar
 }

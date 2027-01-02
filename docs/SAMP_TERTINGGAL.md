@@ -327,8 +327,39 @@ tangan, tayar, pedal, pintu dan bahagian kereta dibanding setiap frame. Senarai 
 | J133 | Angkat tangan atau telefon dari server semasa melompat atau terjatuh | orang lain nampak serta-merta; di skrinnya sendiri selepas dia mendarat | masa yang sama |
 | J134 | Melompat semasa membidik bebas (telefon) | tak nampak melompat | melompat |
 | J135 | Senjata hilang bila naik kereta disambung semula dari pintu lain | dia duduk di tingkap tanpa menembak, sampai dia menukar senjata | menembak |
+| J136 | **Payung terjun dan jatuh bebas** | orang lain nampak dia jatuh macam jatuh dari bangunan; payungnya tak ada gaya | gaya jatuh bebas, buka, terbang, mendarat macam di skrinnya |
+| J137 | Arah badan di udara (payung, berpusing semasa melompat, tanah belum dimuat) | beku, sampai 180 darjah salah | ikut |
+| J138 | **Animasi server** (tarian dan lain-lain) bila dia dipukul, jatuh atau kena air | terputus di skrin orang lain sahaja | sama |
+| J139 | Orang yang terkena tembakan | berpusing sampai 132 darjah sekejap di skrin orang lain | tak berpusing |
+| J140 | **Meriam Rhino, air lori bomba dan SWAT** | menghala ke arah lain sampai 7 saat; pelurunya meletup di tempat lain | arah yang sama di semua skrin (medan simpanan paket 200, client kita sahaja) |
+| J141 | Air SWAT di telefon | tak keluar kalau tiada senjata di tangan; orang lain pula nampak air | keluar |
+| J142 | Hydra di telefon | satu paket dan satu `OnPlayerKeyStateChange` setiap frame | sekali sahaja |
+| J143 | Hidraulik, lampu cari Maverick, asap kapal terbang; garpu, rampa, bilah | terbalik untuk orang yang baru sampai atau bila satu paket hilang; bahagian bergerak hanyut | keadaannya dihantar, bukan butangnya |
+| J144 | **Rupa kenderaan yang GTA pilih secara rawak**: kotak lori, bumbung, rak, papan teksi, badan motosikal, warna ketiga / keempat, lampu depan masa hujan, kabus, senja | setiap telefon memilih sendiri; satu daripada empat lowrider ada hidraulik di satu telefon sahaja | ikut nombor kenderaan |
+| J145 | Terbaring di bawah keretanya sendiri selepas melompat; memegang pintu kereta yang lebih laju | berdiri di skrin orang lain | sama |
+| J146 | **Mati dalam kereta, atas motosikal, sebagai penumpang** | dia muncul di luar dan mati di sebelah kereta | terkulai di kerusi atau jatuh keluar macam di skrinnya |
+| J147 | **Kereta meletup dengan pemandunya di dalam**, dan kereta yang nyawanya dihabiskan oleh bom atau roket | meletup 3 sampai 6 saat lewat di skrin orang lain; pemandunya terbaring di luar | meletup pada masa yang sama |
+| J148 | Mati oleh letupan | badannya terpelanting 2.9 m di skrinnya sahaja | terpelanting di semua skrin |
+| J149 | Dilanggar sampai mati | badannya bangun dan jatuh sekali lagi di skrin pemandu | jatuh sekali |
+| J150 | Badan yang jatuh dari kereta | 0.22 m dalam tanah | atas tanah |
+| J151 | Menembak mayat | dilaporkan kepada server sebagai rosak | tidak |
+| J152 | Kereta yang bergolek dengan mayat di dalam atau di sebelahnya | tiada siapa menghantarnya; server tak boleh letak orang di kerusi itu | dihantar oleh orang hidup yang paling dekat |
+| J153 | **Jalan dan lari sambil membidik pistol, Uzi, Tec-9, sawn-off** | melangkah mengiring | berjalan dan berlari macam di skrinnya (M4, rifle: mengiring di kedua-dua skrin) |
+| J154 | Ditarik dari motosikal | bangun dengan cara lain, 2.4 saat (pemain SA-MP PC: 2 saat) | sama |
+| J155 | **Melompat dari motosikal, basikal atau kereta yang bergerak** | 0.37 saat lewat, sampai 3.7 m lebih jauh, kadang-kadang tanpa berguling | sama |
+| J156 | Buka siren kereta polis / ambulans | orang lain dengar hon juga | siren sahaja |
+| J157 | **Kereta di atas bumbungnya** | nyawanya turun naik di skrin orang lain; selepas meletup, roda yang tercabut berlainan | sama |
+| J158 | Telefon 30 FPS menembak lebih perlahan daripada ped di skrin lain | klip di skrin lain habis dahulu: dia mengisi peluru 0.4 saat awal | klipnya ikut telefonnya |
+| J159 | Dilanggar, dan kereta masih di atasnya di skrin pemandu | terus terbaring di skrin pemandu selepas dia bangun | bangun (pintu #226) |
+| J160 | Lama sumbu kereta yang dihabiskan bom ikut kadar skrin; mayat keluar dari bangkai | 120 FPS meletup 0.3 saat lewat; bangkai meletup sekali lagi 5 saat kemudian di satu skrin | masa yang sama, sekali sahaja |
+| J161 | Mati semasa masih jatuh (skrin 30 FPS) | badannya tergantung 0.9 m di udara | jatuh ke tanah |
+| J162 | **Dua orang naik ke kerusi penumpang yang sama serentak** | di setiap telefon orang yang lain itu berdiri di luar, sampai salah seorang turun | yang nombornya lebih besar beralih ke kerusi kosong, atau turun kalau kereta penuh |
+| J163 | Dipukul atau ditembak semasa membuka pintu, kemudian terus naik | berdiri di sebelah kereta di skrin orang lain sampai dia duduk | terus naik |
+| J164 | Server menyuruhnya menelefon semula sebaik sahaja telefon disimpan | menyimpan telefon di skrin orang lain semasa dia bercakap | sama |
+| J165 | Mati di atas bumbung kereta orang, dan kereta itu terus berjalan | mayatnya tergantung di udara | jatuh ke tanah |
+| J166 | Dalam perjalanan ke kerusi penumpang dia menekan butang memandu | server tak diberitahu; orang lain nampak dia membuka pintu belakang, kemudian tiba-tiba di tempat pemandu | RPC 26 yang baru, macam SA-MP PC |
 
-Sengaja dibiar: dua orang yang menjadi pemandu kereta yang sama pada saat yang sama (permainan rawak 985): server tak memberitahu siapa yang menang.
+Dua orang yang menjadi pemandu kereta yang sama pada saat yang sama (permainan rawak 985): server tak memberitahu siapa yang menang; sejak 2 Jan 2027 yang nombornya lebih kecil kekal.
 
 Nama tekstur dalam data telefon lawan dua senarai awam yang mapper guna (1 Jan 2027, carian `texture_gta.cpp` atas senarai nama di hosting):
 - **`SetObjectMaterial`**: 9,061 daripada 9,064 (model, TXD, tekstur) dalam senarai Texture Studio dijumpai. 692 ada dalam lebih satu arkib: dulu gambarnya ikut nasib. 6 hanya dijumpai

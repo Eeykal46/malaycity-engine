@@ -104,6 +104,7 @@ struct RemoteDrive
     bool ground = true;  // tanah di bawah kenderaan sudah dimuat (disemak setiap GroundCheckMs)
     uint32 ground_ms = 0;
     mcsamp::SpinFollow spin;  // pesawat, heli, bot: pusingan antara paket
+    uint32 horn_ms = 0;  // butang hon ditekan, 0 = tidak
 
     // tempat dia sekarang: paket terakhir + lajunya (unit setiap 20 ms) sejak itu
     CVector expected(uint32 now, bool stale) const
@@ -612,7 +613,7 @@ bool remote_enter_vehicle(uint16_t id, uint16_t vehicle, bool passenger)
 {
     CPed *ped = remote_ped_of(id);
     CVehicle *v = vehicle_of(vehicle);
-    if (!ped || !v || ped->m_nPedFlags.bInVehicle)
+    if (!ped || !v || ped->m_nPedFlags.bInVehicle || remote_has_died(id))
         return false;
     if (!passenger && no_driver_seat(v->GetModelIndex()))
         return false;
@@ -620,6 +621,7 @@ bool remote_enter_vehicle(uint16_t id, uint16_t vehicle, bool passenger)
     weapon_remote_cleanup(id, ped);
     remote_weapon_reset(id);  // teras memberinya semula; jambatan sendiri pun menyambung naik yang terputus (pintu lain, kereta yang bergerak)
     Drives[id] = RemoteDrive();  // paket 200 kali terakhir dia memandu (arah kenderaan masa tu) tak dipakai lagi
+    remote_enters(id);
     // TASK_ENTER_CAR_AS_DRIVER / TASK_ENTER_CAR_AS_PASSENGER (kerusi -1 = pintu terdekat): lari ke pintu, buka, duduk
     CTaskComplexEnterCar *task =
         passenger ? (CTaskComplexEnterCar *)new CTaskComplexEnterCarAsPassenger(v, 0, false)
@@ -632,7 +634,7 @@ bool remote_enter_vehicle(uint16_t id, uint16_t vehicle, bool passenger)
 void remote_exit_vehicle(uint16_t id)
 {
     CPed *ped = remote_ped_of(id);
-    if (!ped || !ped->m_nPedFlags.bInVehicle)
+    if (!ped || !ped->m_nPedFlags.bInVehicle || remote_has_died(id))
         return;
     // TASK_LEAVE_ANY_CAR (client lama ExitCurrentVehicle): buka pintu, keluar, tutup
     weapon_lean_in(ped);
@@ -640,11 +642,12 @@ void remote_exit_vehicle(uint16_t id)
                                                          CTaskManager::TASK_PRIORITY_PRIMARY, false);
 }
 
-bool remote_jump_out(uint16_t id)
+bool remote_jump_out(uint16_t id, bool fast)
 {
+    constexpr float Jumps = 0.05f;  // CVehicle::CanPedJumpOutCar: 0.07 motosikal, 0.1 kereta; kenderaan di sini sedikit berbeza lajunya
     CPed *ped = remote_ped_of(id);
     CVehicle *v = ped && ped->m_nPedFlags.bInVehicle ? ped->m_pMyVehicle : NULL;
-    if (!v || v->CanPedStepOutCar(false) || v->GetBaseVehicleType() == VEHICLE_TYPE_TRAIN)
+    if (!v || remote_has_died(id) || v->CanPedStepOutCar(false) || v->GetBaseVehicleType() == VEHICLE_TYPE_TRAIN || (fast && v->m_vecMoveSpeed.MagnitudeSqr() < Jumps))
         return false;
     CPedIntelligence *in = ped->GetPedIntelligence();
     if (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_CAR_JUMP_OUT))
@@ -674,6 +677,8 @@ void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d)
     r.gap_ms = r.seq ? now_ms() - r.sync_ms : 0;
     r.sync_ms = now_ms();
     ++r.seq;
+    turret_told(id, d.lean);
+    vehicle_state_told(id, vehicle_of(vehicle), d.lean);
     const float n = std::sqrt(d.qw * d.qw + d.qx * d.qx + d.qy * d.qy + d.qz * d.qz);
     if (n > 0.0001f)
     {
@@ -693,7 +698,7 @@ void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d)
         // client R5 StoreInCarFullSyncData: nyawa kenderaan terus dari sync
         if (ped->m_nPedFlags.bInVehicle && ped->m_pMyVehicle && ped->m_pMyVehicle->pDriver == ped &&
             vehicle_of(vehicle) == ped->m_pMyVehicle)
-            vehicle_told_health(ped->m_pMyVehicle, d.car_health);
+            vehicle_told_by_driver(vehicle, ped->m_pMyVehicle, d.car_health);
     }
 }
 
@@ -792,7 +797,11 @@ void vehicle_remote_apply(uint16_t id, CPed *ped, uint32_t now)
     // siren (bait sync), hon (KEY_CROUCH dalam kenderaan) macam CVehicle::ProcessSirenAndHorn pemain sendiri: kereta
     // berhidraulik tiada hon (GTA ProcessSirenAndHorn(!HF_HYDRAULICS_INSTALLED ...): hon = hidraulik naik / turun)
     v->m_nVehicleFlags.bSirenOrAlarm = r.d.siren != 0 && !stale;
-    v->m_cHorn = (!stale && (r.d.keys & KeyHorn) && !(v->hFlagsLocal & HF_HYDRAULICS_INSTALLED)) ? 1 : 0;
+    // Kereta bersiren: ketukan menukar sirennya tanpa hon; hon bila butang ditahan 0.2 s dan siren mati
+    const bool honks = !stale && (r.d.keys & KeyHorn);
+    r.horn_ms = !honks ? 0 : r.horn_ms ? r.horn_ms : std::max<uint32>(now, 1);
+    const bool held = now - r.horn_ms > 200 && !r.d.siren;
+    v->m_cHorn = honks && (held || !v->UsesSiren()) && !(v->hFlagsLocal & HF_HYDRAULICS_INSTALLED) ? 1 : 0;
     // condong motosikal / basikal ikut sync (SA-MP PC: separuh beza setiap frame, bukan kiraan fizik kita). GTA salin
     // DesiredLeanAngle -> LeanAngle dalam CBike::ProcessControl; badan penunggang ikut sendiri. 0 = client telefon lama
     // yang tak hantar condong: biar GTA kira.

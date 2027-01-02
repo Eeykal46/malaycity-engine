@@ -43,11 +43,21 @@ struct Hydraulic
 {
     uint16_t vehicle = NoVehicle;
     bool toggle = false;  // hon baru ditekan, belum dipakai
+    bool told = false, high = false;  // keadaannya di telefon dia (vehicle_state_told), bukan kiraan hon
     int8_t lr = 0, ud = 0;
     bool no_slot_logged = false;
 };
 Hydraulic Hyds[Slots];
 unsigned Logs;
+
+void new_car(Hydraulic &h, uint16_t vehicle)
+{
+    const Hydraulic old = h;
+    h = Hydraulic();
+    h.vehicle = vehicle;
+    h.told = old.told;  // paket yang sama sudah menyebutnya
+    h.high = old.high;
+}
 
 bool log_ok()
 {
@@ -93,13 +103,24 @@ void remote_hydraulics(uint16_t id, uint16_t vehicle, bool toggle, int8_t lr, in
     Hydraulic &h = Hyds[id];
     if (h.vehicle != vehicle)
     {
-        h = Hydraulic();
-        h.vehicle = vehicle;
+        new_car(h, vehicle);
     }
-    if (toggle)
+    if (toggle && !h.told)
         h.toggle = true;
     h.lr = lr;
     h.ud = ud;
+}
+
+int hydraulics_high(CVehicle *v)
+{
+    const CAutomobile *a = hydraulic_car(v);
+    return !a ? -1 : a->m_nSuspensionHydraulics >= CAutomobile::GetJackedCounter() ? 1 : 0;
+}
+
+void hydraulics_told(uint16_t id, int high)
+{
+    Hyds[id].told = high >= 0;
+    Hyds[id].high = high > 0;
 }
 
 // vehicle_remote_apply (remote_vehicle_gta.cpp) setiap frame untuk pemandu pemain lain, selepas pedal
@@ -113,8 +134,7 @@ void hydraulics_remote_frame(uint16_t id, CVehicle *v, uint16_t vehicle, bool st
     Hydraulic &h = Hyds[id];
     if (h.vehicle != vehicle)
     {
-        h = Hydraulic();  // belum ada sync kekunci untuk kereta ni: kayu kosong (GTA tetap urus rendah / naik)
-        h.vehicle = vehicle;
+        new_car(h, vehicle);  // belum ada sync kekunci untuk kereta ni: kayu kosong (GTA tetap urus rendah / naik)
     }
     // GTA ada 4 model perlanggaran khas (hidraulik, lori sampah, forklift ...): penuh = kereta ni tanpa hidraulik
     if (!a->GetSpecialColModel())
@@ -127,6 +147,8 @@ void hydraulics_remote_frame(uint16_t id, CVehicle *v, uint16_t vehicle, bool st
         return;
     }
     h.no_slot_logged = false;
+    if (h.told)
+        h.toggle = h.high != (a->m_nSuspensionHydraulics >= CAutomobile::GetJackedCounter());
     if (h.toggle && !stale)
     {
         // cabang pad HornJustDown: rendah / naik biasa -> jacked, jacked -> aktif

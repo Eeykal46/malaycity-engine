@@ -13,6 +13,7 @@
 #include "Code/Animation/AnimManager.h"
 #include "Code/Animation/AnimManagerData.h"
 #include "Code/Animation/RpAnimBlend.h"
+#include "Code/Control/script.h"
 #include "Code/Core/KeyGen.h"
 #include "Code/Core/Pools.h"
 #include "Code/Core/player.h"
@@ -182,10 +183,13 @@ void leave_open(CAutomobile *a, int32 part)
 }
 
 // CTaskSimpleCarCloseDoorFromOutside::StartAnim: pemain tak menutup pintu kereta yang terbakar, atau kalau dia menolak kayunya (PC dan
-// gamepad; skrin sentuh tidak)
+// gamepad; skrin sentuh tidak). Dari kereta di atas bumbungnya dia merangkak keluar tanpa membuka pintu
 bool leaves_it_open(const CAutomobile *a, const mcsamp::OnFoot &d, bool pc)
 {
     constexpr uint16_t Aim = 128;
+    CUpsideDownCarCheck roof;
+    if (roof.IsCarUpsideDown(a))
+        return false;
     return a->m_pFire || a->Damage.GetEngineStatus() >= ENGINE_STATUS_ON_FIRE || (pc && (d.lr || d.ud || (d.keys & Aim)));
 }
 bool named(uint32_t key, const CVehicle *v, int from, int to)

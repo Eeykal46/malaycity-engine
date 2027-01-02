@@ -23,7 +23,7 @@ tools/compile_check/check_a64.sh /tmp/u/patched/Code/Core/Game.cpp \
   -iquote game/gtasa-android-matching/src/Code/Core -iquote source/doors -include source/doors/mc_doors.h
 ```
 
-## Senarai pintu (209 pintu + 133 baris kawalan PC, 112 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026, skrin muat 27 Dis 2026, kawalan PC + kilat kereta + PC 64-bit 31 Dis 2026, bengkel mod dengan skrip telefon + angkat tangan + warna dan tekstur server 1 Jan 2027)
+## Senarai pintu (226 pintu + 133 baris kawalan PC, 113 fail; S0–S1 9 Dis 2026, S5a + S5b 13 Dis 2026, S7b 14 Dis 2026, S8a 15 Dis 2026, S9b + S9e + S9f 17 Dis 2026, S11a + S12a + S12c + S12d 18 Dis 2026, S12f 19 Dis 2026, S13 + S14 + semakan semula S0–S14 22 + 23 Dis 2026, S15 sampai S20 + uji telefon 1 23 Dis 2026, layout ikut skrin + fungsi khas kenderaan + crash yang pemain lapor 24 Dis 2026, bulatan peta 25 Dis 2026, ghost mode + peluru kena pemain tanpa kolisi 26 Dis 2026, skrin muat 27 Dis 2026, kawalan PC + kilat kereta + PC 64-bit 31 Dis 2026, bengkel mod dengan skrip telefon + angkat tangan + warna dan tekstur server 1 Jan 2027, sync dua skrin 1 + 2 Jan 2027)
 
 Asas SA-MP:
 
@@ -571,6 +571,10 @@ Semua orang nampak yang sama (1 Jan 2027, video dan pesanan dia 17:44 - 20:31). 
 | 220 | `Code/Vehicles/Vehicle.cpp` | `CVehicle::CanPedOpenLocks` | `if (mc_samp_remote_ped(pEnteringPed)) return mc_samp_door_opens(pEnteringPed, this);` | Kunci kereta boleh lain bagi setiap pemain: pintu tuan kereta terbuka di telefonnya sahaja. Paketnya sendiri menyebut pintu tu terbuka atau terkunci (`remote_door_gta.cpp`) |
 | 221 | `Code/Vehicles/boat.cpp` | `CBoat::AddWakePoint` | `MC_SAMP_STATUS(this, MC_STATUS_WAKE);` | Buih di belakang bot pemain lain separuh panjangnya |
 | 222 | `Code/Weapons/Weapon.cpp` | `CWeapon::FireM16_1stPerson` | `mc_samp_shot_line(pEntity, &vecShotOrigin, &vecShotTarget, &colPoint, &pHitEntity);` | Country rifle dan sniper di telefon: GTA tak memeriksa peluru dari kamera ke muncung sekali lagi, jadi tembakan yang kena di skrin sendiri tak sampai kepada orang lain |
+| 223 | `Code/Task/TaskAttack.cpp` | `CTaskSimpleBeHit::ProcessPed` | `if (!mc_samp_remote_ped(pPed))` | Orang jalanan yang dipukul atau ditembak dari depan berpusing menghadap penyerangnya, pemain tidak: di skrin lain badannya berpusing sampai 130 darjah sekejap, kemudian balik. Paketnya sendiri membawa arahnya |
+| 224 | `Code/Task/TaskAttack.cpp` | `CTaskSimpleChoking::ProcessPed` | `if (!mc_samp_remote_ped(pPed))` | Sama semasa batuk kena semburan cat atau pemadam api |
+| 225 | `Code/Core/Pad.cpp` | `CPad::GetCarGunFired` | `if (bCanShootFwd && !bAir && mc_samp_swat_water()) return 1;` | Air SWAT di telefon perlukan senjata berpeluru di tangan (lori bomba tidak): pemain tanpa senjata tak dapat memancut, orang lain nampak dia memancut. SA-MP PC: sentiasa boleh |
+| 226 | `Code/Task/TaskJumpFall.cpp` | `CTaskSimpleGetUp::StartAnim` | `if (mc_samp_remote_ped(pPed)) bStuckUnderCar = false;` | Orang yang dilanggar menunggu kereta beredar sebelum bangun. Di telefonnya sendiri kereta itu sudah tiada di atasnya, jadi dia bangun; di skrin pemandu dia terus terbaring. Bila dia bangun, ped di sini bangun |
 
 Kawalan PC, 31 Dis 2026 (fasa P2; **PC sahaja, bukan SA-MP**). Setiap baris bermula `if (mc_keyboard_pad())`: di telefon makro tu `0`, jadi baris hilang masa kompil dan kod telefon tak berubah.
 Logik dan sebab penuh: `source/controls/README.md`, `source/graphics/README.md`. 133 baris dalam 22 fail, dikumpul ikut fail:

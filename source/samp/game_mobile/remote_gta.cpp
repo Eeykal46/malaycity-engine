@@ -11,6 +11,7 @@
 #include "mc_samp.h"
 #include "../core/network.h"
 #include "../core/object_edit.h"
+#include "../core/rotation.h"
 #include "../core/sync_report.h"
 
 #include "Code/Animation/AnimBlendAssociation.h"
@@ -91,6 +92,12 @@ struct RemotePed
     uint32 color = 0;
     bool has_sync = false;
     bool dead = false;      // S9a: RPC 166 (mati sampai strim semula)
+    bool thrown = false;    // tempat dan laju badannya semasa dia mati sudah dipakai
+    uint32 died_ms = 0;
+    uint32 seat_ms = 0;     // mati di tempat duduknya: bila, 0 = cara matinya sudah dipilih
+    bool lies = false;      // badannya di atas tanah, bukan lagi di kerusi
+    uint32 under_ms = 0;    // tanah di bawah mayatnya terakhir diperiksa
+    float fall_time = 0.0f;  // dia mati semasa sudah jatuh: animasi itu disambung dari sini
     OnFoot sync;
     uint32 sync_ms = 0;
     bool surfing = false;  // S8c: ped diletak atas kenderaan ikut offset sync, kolisi ped dimatikan
@@ -311,6 +318,32 @@ void follow_speed(CPed *ped, const OnFoot &d, const CVector &target)
                       d.vz + (target.z - pos.z) * 0.1f);
 }
 
+// Di udara GTA tak menulis arah ke badan ped (CPed::UpdatePosition): dia kekal menghadap ke mana dia menghadap semasa kakinya terangkat, dan
+// skrip payung terjun memusing serta mencondongkan badannya terus. Paketnya membawa putaran badannya yang penuh: 25% setiap 20 ms
+void turn_in_air(CPed *ped, const OnFoot &d)
+{
+    if (ped->GetIsStanding() || d.qw * d.qw + d.qx * d.qx + d.qy * d.qy + d.qz * d.qz < 0.5f)
+        return;
+    const auto axes = [](const CVector &right, const CVector &forward, const CVector &up) {
+        mcsamp::Axes a;
+        a.right = {right.x, right.y, right.z};
+        a.forward = {forward.x, forward.y, forward.z};
+        a.up = {up.x, up.y, up.z};
+        return a;
+    };
+    const auto write = [](CVector &to, const mcsamp::Vec &v) { to = CVector(v.x, v.y, v.z); };
+    CVector right, forward, up;
+    mcsamp::game::matrix_from_quat(d.qw, d.qx, d.qy, d.qz, right, forward, up);
+    CMatrix &m = ped->GetMatrix();
+    const mcsamp::Axes at = axes(m.GetRight(), m.GetForward(), m.GetUp()), want = axes(right, forward, up);
+    mcsamp::Vec turn;
+    const mcsamp::Axes next = mcsamp::turn_between(at, want, turn) ? mcsamp::turned(at, turn * (1.0f - std::pow(0.75f, CTimer::GetTimeStep()))) : want;
+    write(m.GetRight(), next.right);
+    write(m.GetForward(), next.forward);
+    write(m.GetUp(), next.up);
+    ped->m_fCurrentHeading = std::atan2(-next.forward.x, next.forward.y);  // mendarat: GTA menulisnya semula ke badan
+}
+
 void place_at(CPed *ped, const CVector &target, float heading)
 {
     ped->Teleport(target, false);  // ped skrip: task (termasuk animasi S5) tak dibuang oleh Teleport
@@ -420,6 +453,7 @@ bool move_in_air(RemotePed &r, CPed *ped, const CVector &target, float dist, flo
     }
     follow_speed(ped, d, target);
     ped->m_fDesiredHeading = heading;
+    turn_in_air(ped, d);
     return true;
 }
 
@@ -442,6 +476,7 @@ bool hold_over_missing_ground(RemotePed &r, CPed *ped, const CVector &target, fl
     }
     follow_speed(ped, r.sync, target);
     ped->m_fDesiredHeading = heading;
+    turn_in_air(ped, r.sync);
     return true;
 }
 
@@ -634,7 +669,13 @@ void follow_beside(const RemotePed &r, CPed *ped, uint32 now, bool close = false
     const float dx = r.sync.x + r.sync.vx * frames - pos.x, dy = r.sync.y + r.sync.vy * frames - pos.y;
     const float dist = std::sqrt(dx * dx + dy * dy);
     if (dist > TeleportDistance)
-        place_at(ped, CVector(r.sync.x, r.sync.y, r.sync.z), heading_of(r.sync));
+    {
+        // Dia melompat dari kereta KITA, yang di skrin ni sudah beberapa meter lebih jauh. Teleport GTA membuang animasi keluarnya
+        if (!ped->m_nPedFlags.bInVehicle && ped->GetPedIntelligence()->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_CAR_JUMP_OUT))
+            ped->SetPosition(CVector(pos.x + dx, pos.y + dy, pos.z));
+        else
+            place_at(ped, CVector(r.sync.x, r.sync.y, r.sync.z), heading_of(r.sync));
+    }
     if (dist < (close ? 0.02f : 0.3f) || dist > TeleportDistance)
         return;
     const float part = 1.0f - std::pow(close ? 0.7f : 0.9f, CTimer::GetTimeStep());
@@ -726,7 +767,10 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
     pull_to(ped, target, dist);
     // S5 ApplyAnimation pada pemain ni: animasi dibiar habis / ClearAnimations; tiada task jalan yang menggantinya.
     if (in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_NAMED_ANIM))
+    {
+        ped->m_fDesiredHeading = heading;  // SetPlayerFacingAngle
         return;
+    }
     if (in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE) || in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_HANDS_UP))
     {
         // Pemain GTA boleh berjalan sambil bertelefon dan menyimpan telefonnya (animasi separuh badan sahaja). Yang diangkat tangannya semasa
@@ -736,7 +780,10 @@ void move_remote(uint16_t id, CPed *ped, uint32 now)
         return;
     }
     if (jump(id, ped))
+    {
+        ped->m_fDesiredHeading = heading;
         return;
+    }
     CTaskManager *tasks = in->GetTaskManager();
     for (const int k : {CTaskManager::TASK_PRIORITY_PHYSICAL_RESPONSE, CTaskManager::TASK_PRIORITY_EVENT_RESPONSE_TEMP,
                         CTaskManager::TASK_PRIORITY_EVENT_RESPONSE_NONTEMP})
@@ -914,10 +961,10 @@ static void touch_keys(CPlayerPed *p, CPedIntelligence *in, OnFoot &d)
 }
 
 // client lama CLocalPlayer::SendOnFootFullSyncData (CQuaternion::SetFromMatrix, GetKeys, GetCurrentWeapon)
-bool local_onfoot(OnFoot &d)
+bool local_onfoot(OnFoot &d, bool dying)
 {
     CPlayerPed *p = FindPlayerPed(-1);
-    if (!p || p->m_nPedFlags.bInVehicle || p->m_nHealth <= 0.0f)
+    if (!p || p->m_nPedFlags.bInVehicle || (p->m_nHealth <= 0.0f && !dying))
         return false;
     d = OnFoot();
     const CMatrix &m = p->GetMatrix();
@@ -930,7 +977,7 @@ bool local_onfoot(OnFoot &d)
     d.vy = p->m_vecMoveSpeed.y;
     d.vz = p->m_vecMoveSpeed.z;
     const float h = p->m_nHealth, a = p->m_nArmour;
-    d.health = h >= 255.0f ? 255 : (uint8_t)h;
+    d.health = h <= 0.0f ? 0 : h >= 255.0f ? 255 : (uint8_t)h;
     d.armour = a <= 0.0f ? 0 : a >= 255.0f ? 255 : (uint8_t)a;
     d.weapon = (uint8_t)(p->GetWeapon()->m_eWeaponType & 0x3F);
     CPad *pad = CPad::GetPad(0);
@@ -1098,6 +1145,17 @@ void remote_seated(uint16_t id)
         Remotes[id].seated = true;
 }
 
+bool remote_has_died(uint16_t id)
+{
+    return id < Slots && Remotes[id].died_ms;
+}
+
+void remote_enters(uint16_t id)
+{
+    if (id < Slots)
+        Remotes[id].enter_ms = Remotes[id].entering_ms = 0;
+}
+
 void remote_skin(uint16_t id, int32_t skin)
 {
     CPed *ped = remote_ped(id);
@@ -1185,8 +1243,127 @@ void swap_ped_model(CPed *ped, int model)
 // S9a: RPC 166 pemain lain mati (client lama CRemotePlayer::HandleDeath -> SetDead: Teleport ke tempat sendiri = task
 // dibuang, nyawa 0, ScriptCommand kill_actor 0x321). 0x321 dalam source ni = EXPLODE_CHAR_HEAD (tembakan kepala
 // sniper): PC / R5 guna CPlayerPed (kepala pemain tak pecah) tapi ped kita CCivilianPed kalis rosak, jadi guna TASK_DIE
-// (1470: CTaskComplexDie KO depan lewat GivePedScriptedTask) = jatuh mati tanpa kepala pecah. Dalam kenderaan: keluar
-// dulu di sebelah (R5 RemoveFromVehicleAndPutAt). Mayat kekal sampai strim semula masa dia spawn (open.mp / 0.3.7).
+// (1470: CTaskComplexDie KO depan lewat GivePedScriptedTask) = jatuh mati tanpa kepala pecah. Mayat kekal sampai strim semula
+// masa dia spawn (open.mp / 0.3.7).
+// Dalam kenderaan: badannya kekal di situ. Task GTA yang sama berjalan di telefonnya sendiri: terkulai di kerusi, jatuh keluar bila
+// kenderaan itu perlahan, hangus bersama kenderaan yang meletup (R5 menariknya keluar dahulu, jadi orang lain nampak dia mati di
+// sebelah kereta). Kenderaan itu sendiri kosong bagi sync: lihat vehicle_unoccupied
+// WEAPONTYPE_EXPLOSION = terus terkulai di kerusinya
+static void fall_dead(CPed *ped, eWeaponType cause, AnimationId falls = ANIM_STD_KO_FRONT)
+{
+    CTaskComplexDie *task = new CTaskComplexDie(cause, ANIM_STD_PED, falls, falls == ANIM_STD_KO_FRONT ? 4.0f : 1000.0f, 0.0f, false, false, 0, false);
+    CEventScriptCommand e(CTaskManager::TASK_PRIORITY_PRIMARY, task, true);
+    ped->GetPedIntelligence()->AddEvent(e, false);
+}
+
+// Animasi jatuh yang sedang main (dilanggar): dia mati terbaring, tak bangun dahulu untuk jatuh sekali lagi
+static CAnimBlendAssociation *falling(CPed *ped)
+{
+    for (CAnimBlendAssociation *a = RpAnimBlendClumpGetFirstAssociation((RpClump *)ped->GetRwObject()); a; a = RpAnimBlendGetNextAssociation(a))
+        if (a->GetAnimGrp() == ANIM_STD_PED && a->GetAnimId() >= ANIM_STD_KO_FRONT && a->GetAnimId() <= ANIM_STD_HIGHIMPACT_RIGHT && a->GetAnimId() != ANIM_STD_CHOKING_GAS &&
+            a->GetBlendAmount() > 0.5f)
+            return a;
+    return NULL;
+}
+
+// Letupan dan langgaran mencampaknya di telefonnya sendiri: dari tempat dan laju yang sama, fizik GTA membawa badannya ke tempat yang sama
+static void throw_body(CPed *ped, const OnFoot &d)
+{
+    const CVector at(d.x, d.y, d.z);
+    if ((at - ped->GetPosition()).MagnitudeSqr() < 10.0f * 10.0f)
+        ped->SetPosition(at);
+    ped->SetMoveSpeed(d.vx, d.vy, d.vz);
+    if (std::fabs(d.vz) > 0.01f)  // ped yang "berdiri" tak dikira jatuhnya: dia tergantung di udara
+        ped->SetIsStanding(false);
+}
+
+// Cara dia mati di tempat duduknya, sama dengan pilihan GTA untuk pemain (CTaskComplexDieInCar). false = tunggu dahulu:
+// - sekejap, sebab berita keretanya meletup boleh tiba selepas berita matinya
+// - 2 s untuk pemandu kereta yang laju: kereta itu mungkin sempat berhenti. GTA mengira 2 s itu sendiri, tetapi ped skrip (semua ped
+//   kita) dijatuhkannya dari kereta yang masih laju
+static bool dies_in_seat(CPed *ped, uint32 waited)
+{
+    constexpr uint32 NewsMs = 100, FuseMs = 500, SlumpMs = 2000;
+    CVehicle *v = ped->m_nPedFlags.bInVehicle ? ped->m_pMyVehicle : NULL;
+    if (!v)
+        return true;
+    if (waited < (v->DelayedExplosion ? FuseMs : NewsMs))
+        return false;
+    if (v->GetStatus() != STATUS_WRECKED && v->m_nHealth <= 0.0f && !v->DelayedExplosion)
+        v->BlowUpCar(v->pLastDamageEntity, false);  // di telefonnya ia sudah meletup, dan itu yang membunuhnya
+    const bool burnt = v->GetStatus() == STATUS_WRECKED;
+    const bool rolls = !burnt && !v->CanPedStepOutCar(false) && v->pDriver == ped && v->GetVehicleAppearance() == APR_CAR;
+    if (rolls && waited < SlumpMs)
+        return false;
+    fall_dead(ped, burnt || rolls ? WEAPONTYPE_EXPLOSION : WEAPONTYPE_UNARMED);
+    return true;
+}
+
+static bool ground_below(const CPed *ped, float &height)
+{
+    const CVector at = ped->GetPosition();
+    CColPoint ground;
+    CEntity *hit = NULL;
+    if (!CWorld::ProcessVerticalLine(at, at.z - 1.0f - HeightSame, ground, hit, true, true, false, true, false, false, NULL))
+        return false;
+    height = ground.GetPosition().z;
+    return true;
+}
+
+// Setiap frame selepas dia mati. Yang ditarik keluar dari kerusinya (orang lain mengambil kereta itu) "hidup" semula bagi GTA: dia
+// terbaring lagi
+static void stays_dead(RemotePed &r, CPed *ped, uint32 now)
+{
+    constexpr uint32 DyingMs = 500;   // task matinya baru dihantar
+    constexpr uint32 GroundMs = 100;  // berapa kerap tanah di bawah mayat diperiksa
+    CPedIntelligence *in = ped->GetPedIntelligence();
+    if (r.seat_ms)
+    {
+        if (!dies_in_seat(ped, now - r.seat_ms))
+            return;
+        r.seat_ms = 0;
+    }
+    if (ped->m_nPedFlags.bInVehicle)
+        return;
+    if (!r.lies)  // keluar dari kerusinya: GTA tak mengira tanah untuk ped biasa yang "berdiri" diam, jadi badannya separuh tenggelam
+    {
+        r.lies = true;
+        const CVector at = ped->GetPosition();
+        float height;
+        if (ground_below(ped, height))
+            ped->SetPosition(CVector(at.x, at.y, height + 1.0f));
+        else
+            ped->SetIsStanding(false);
+    }
+    else if (ped->GetIsStanding() && now - r.under_ms > GroundMs)  // kereta atau objek di bawah mayatnya sudah pergi: ia tergantung di udara
+    {
+        float height;
+        r.under_ms = now;
+        if (!ground_below(ped, height))
+            ped->SetIsStanding(false);
+    }
+    if (r.fall_time > 0.0f)
+        if (CAnimBlendAssociation *a = falling(ped))
+        {
+            a->SetCurrentTime(r.fall_time);
+            r.fall_time = 0.0f;
+        }
+    if (now - r.died_ms < DyingMs || !ped->IsAlive() || in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_DIE) ||
+        in->FindTaskActiveByType(CTaskTypes::TASK_COMPLEX_CAR_SLOW_BE_DRAGGED_OUT_AND_STAND_UP) || in->GetCurrentEvent())
+        return;
+    in->FlushImmediately(false);
+    fall_dead(ped, WEAPONTYPE_UNARMED);
+}
+
+void remote_body(uint16_t id, const OnFoot &d)
+{
+    CPed *ped = remote_ped(id);
+    if (ped && Remotes[id].dead && !Remotes[id].thrown && !ped->m_nPedFlags.bInVehicle)
+        throw_body(ped, d);
+    if (id < Slots)
+        Remotes[id].thrown = true;
+}
+
 bool remote_die(uint16_t id)
 {
     if (id >= Slots)
@@ -1197,21 +1374,38 @@ bool remote_die(uint16_t id)
         return false;
     if (r.dead)
         return true;
-    if (ped->m_nPedFlags.bInVehicle)
-        remote_remove_from_vehicle(id);
     if (r.surfing)  // tanpa kolisi mayat dia tergantung di udara bila kenderaan tu pergi
     {
         r.surfing = false;
         ped->SetUsesCollision(true);
     }
-    ped->GetPedIntelligence()->FlushImmediately(false);
-    ped->m_nPhysicalFlags.bDoGravity = true;
+    if (CVehicle *v = ped->m_nPedFlags.bInVehicle ? ped->m_pMyVehicle : NULL)
+    {
+        weapon_lean_in(ped);
+        vehicle_remote_cleanup(id);
+        if (v->pDriver == ped && v->GetStatus() == STATUS_PLAYER_PLAYBACKFROMBUFFER)
+            v->SetStatus(STATUS_ABANDONED);
+        r.seat_ms = std::max<uint32>(now_ms(), 1);
+        ped->SetPedState(PED_DIE);
+    }
+    AnimationId falls = ANIM_STD_KO_FRONT;
+    if (!r.seat_ms)
+    {
+        if (CAnimBlendAssociation *a = falling(ped))
+            falls = (AnimationId)a->GetAnimId(), r.fall_time = a->GetCurrentTime();
+        if (!ped->GetPedIntelligence()->GetTaskSwim())
+            ped->GetPedIntelligence()->FlushImmediately(false);
+        r.lies = true;
+        ped->m_nPhysicalFlags.bDoGravity = true;
+        r.thrown = r.has_sync && now_ms() - r.sync_ms < 100;
+        if (r.thrown)
+            throw_body(ped, r.sync);
+    }
     ped->m_nHealth = 0.0f;
-    CTaskComplexDie *task =
-        new CTaskComplexDie(WEAPONTYPE_UNARMED, ANIM_STD_PED, ANIM_STD_KO_FRONT, 4.0f, 0.0f, false, false, 0, false);
-    CEventScriptCommand e(CTaskManager::TASK_PRIORITY_PRIMARY, task, false);
-    ped->GetPedIntelligence()->AddEvent(e, false);
+    if (!r.seat_ms)
+        fall_dead(ped, WEAPONTYPE_UNARMED, falls);
     r.dead = true;
+    r.died_ms = now_ms();
     return true;
 }
 
@@ -1304,8 +1498,11 @@ void remote_process()
         touch_vehicles_again(ped, r.has_sync && std::fabs(r.sync.vz) < 0.01f ? &feet : NULL);
         seen_on_foot(ped);
         mcsamp::game::body_leftovers(i, ped);
-        if (r.dead)  // S9a: mayat: tiada gerak / task sampai strim semula (remote_create)
+        if (r.dead)  // S9a: mayat: tiada gerak sampai strim semula (remote_create)
+        {
+            stays_dead(r, ped, now);
             continue;
+        }
         if (rc_driver(ped) != r.rc_hidden)
         {
             r.rc_hidden = !r.rc_hidden;
@@ -1561,6 +1758,8 @@ extern "C" int mc_samp_hit_anim_wait(const void *ped, int weapon)
 // kaki sahaja), udara (jatuh + mendarat), air (berenang), arahan skrip (task kita) dan mati. Yang lain ialah akal GTA
 // (elak kereta, lari dari tembakan, padam api, jalan keliling dinding) yang melawan kedudukan sync dia. SA-MP PC: pemain
 // lain ialah CPlayerPed, jadi GTA memang tak beri event tu kepada mereka.
+// Animasi bernama (ApplyAnimation, tari, payung terjun): di telefonnya sendiri jatuh, air dan pukulan tak memutuskannya
+// (CTaskSimpleRunNamedAnim::MakeAbortable), jadi di sini pun begitu.
 // Pemain sendiri: ped pemain lain di sini berlari dengan task "pergi ke", dan GTA membuat sesiapa yang dilanggar orang berlari
 // terhoyong-hayang; angkat tangan, telefon dan animasi server terputus. SA-MP PC: ped pemain lain tiada task tu, jadi tiada kesan.
 extern "C" int mc_samp_block_event(const void *ped, int type, const void *event)
@@ -1571,15 +1770,20 @@ extern "C" int mc_samp_block_event(const void *ped, int type, const void *event)
         return type == CEventTypes::EVENT_PLAYER_COLLISION_WITH_PED;
     if (mcsamp::game::remote_id_of((const CPed *)ped) < 0)
         return 0;
+    const CTask *does = ((const CPed *)ped)->GetPedIntelligence()->GetTaskManager()->GetTask(CTaskManager::TASK_PRIORITY_PRIMARY);
+    const bool busy = does && does->GetTaskType() == CTaskTypes::TASK_SIMPLE_NAMED_ANIM;
     switch (type)
     {
     case CEventTypes::EVENT_SCRIPT_COMMAND:
     case CEventTypes::EVENT_DEATH:
+        return 0;
     case CEventTypes::EVENT_IN_AIR:
     case CEventTypes::EVENT_IN_WATER:
-        return 0;
+        return busy;
     case CEventTypes::EVENT_DAMAGE:
     {
+        if (busy)
+            return 1;
         const eWeaponType by = ((const CEventDamage *)event)->GetWeaponUsed();
         const bool gas = by == WEAPONTYPE_TEARGAS || by == WEAPONTYPE_SPRAYCAN || by == WEAPONTYPE_EXTINGUISHER;
         return ((const CPed *)ped)->m_nPedFlags.bInVehicle || (gas && mcsamp::game::remote_tells_cough((const CPed *)ped)) ? 1 : 0;

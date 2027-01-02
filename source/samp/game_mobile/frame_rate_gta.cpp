@@ -15,6 +15,8 @@
 #include "Code/Core/Timer.h"
 #include "Code/Effects/fxManager.h"
 #include "Code/Effects/fxSystem.h"
+#include "Code/Peds/PlayerPed.h"
+#include "Code/Vehicles/Vehicle.h"
 
 #include <cmath>
 #include <cstdint>
@@ -74,6 +76,9 @@ extern "C" int mc_samp_upside_down_long(float up)
 {
     if (!mc_samp_active())
         return 1;
+    const CVehicle *car = FindPlayerVehicle(-1, false);
+    if (car && car->pDriver && car->pDriver != FindPlayerPed(-1))
+        return 0;  // kita penumpang: telefon pemandu yang memutuskan bila kereta tu terbakar
     static uint32 Since, Last;
     const uint32 now = CTimer::GetTimeInMilliseconds();
     if (now - Last > 1500)  // pemeriksaan lepas bukan sebahagian daripada yang ni (30 FPS: 1.1 s antara dua pemeriksaan)

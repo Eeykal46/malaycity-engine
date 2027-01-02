@@ -46,6 +46,11 @@ struct CarLooks
     int flown;                    // bahagian yang terbang dari kereta ni
     float door[6];                // 0 tertutup, 1 terbuka penuh (bonet, but, depan kiri, depan kanan, belakang kiri, belakang kanan)
     int wake;                     // bot: titik buih di belakangnya
+    float gun_turn, gun_up;       // meriam Rhino, pancutan lori bomba dan SWAT: darjah
+    bool water;                   // air sedang memancut
+    int nozzle;                   // Hydra: muncung jet; kereta berhidraulik: 1 rendah, 2 terangkat; kapal terbang berasap: 1 ada asap
+    int arm;                      // garpu forklift, bilah jentolak, bak dumper ...: 0 - 20
+    bool nitro;
 };
 
 // ---- arah kepala: GTA sebenar memutar leher, di sini hanya sasarannya dicatat
@@ -171,13 +176,14 @@ static void film_body(int who, CPed *p, BodyLooks &l)
     for (int i = 0; i < l.count; ++i)
         if (!(l.plays[i].group == ANIM_STD_PED && whole_body(l.plays[i].id)))
             l.plays[i].blend = (uint8_t)(l.plays[i].blend * (255 - fallen) / 255);
-    // animasi naik / turun kenderaan menggerakkan seluruh badan: kaki di bawahnya tak nampak
+    // animasi naik / turun kenderaan, dan animasi bernama (tari, payung terjun), menggerakkan seluruh badan: kaki di bawahnya tak nampak
     int whole = 0;
+    const auto covers = [](const Play &p) { return p.group >= ANIM_VEH_STD || p.group < 0; };
     for (int i = 0; i < l.count; ++i)
-        if (l.plays[i].group >= ANIM_VEH_STD)
+        if (covers(l.plays[i]))
             whole = std::max(whole, (int)l.plays[i].blend);
     for (int i = 0; i < l.count; ++i)
-        if (l.plays[i].group < ANIM_VEH_STD)
+        if (!covers(l.plays[i]))
             l.plays[i].blend = (uint8_t)(l.plays[i].blend * (255 - whole) / 255);
     l.head = line::Now < HeadUntil[who];
     l.head_way = HeadWay[who];
@@ -235,6 +241,19 @@ static void film_car(CVehicle *v, CarLooks &l)
         for (int i = 0; i < MAX_CAR_NODES; ++i)
             l.part[i] = Parts.count(a->m_aCarNodes[i]) ? Parts[a->m_aCarNodes[i]] : (uint8_t)VEHICLE_ATOMIC_OK;
         l.flown = Flown[v];
+        l.gun_turn = a->GunOrientation * 57.29578f;
+        l.gun_up = a->GunElevation * 57.29578f;
+        for (const CWaterCannon &w : CWaterCannons::aCannons)
+            l.water = l.water || (w.ID == (UInt32)(uintptr_t)v && w.aPointsUsed[(w.PointClosestToOrigin + NUM_WATERCANNON_POINTS - 1) % NUM_WATERCANNON_POINTS]);
+        l.nozzle = v->GetModelIndex() == MODEL_HYDRA ? a->m_nSuspensionHydraulics / 500 : !(a->hFlagsLocal & HF_HYDRAULICS_INSTALLED) ? 0 : a->m_nSuspensionHydraulics >= CAutomobile::GetJackedCounter() ? 2 : 1;
+        if (v->GetModelIndex() == MODEL_STUNT)
+            l.nozzle = ((CPlane *)v)->m_fxActive ? 1 : 0;
+        if (v->GetModelIndex() == MODEL_FORKLIFT || v->GetModelIndex() == MODEL_PACKER)
+            l.arm = a->m_nSuspensionHydraulics / 125;
+        l.nitro = (a->hFlagsLocal & HF_NOS_INSTALLED) && a->m_fTyreTemp < 0.0f;
+        if (getenv("LOOKS_GUNS") && (int)(line::Now / 250.0) != (int)((line::Now - 16.0) / 250.0))  // meriam, pancutan air dan muncung
+            printf("GUNS %6.0f %s: gun %.1f turn %.1f up, water %d, jets %d, nitro %d, arm %d, car heading %.1f, camera mode %d %.2f %.2f %.2f\n", line::Now, line::Me ? "Bob" : "Ali", l.gun_turn, l.gun_up, (int)l.water, l.nozzle, (int)l.nitro, (int)a->m_nSuspensionHydraulics, v->GetHeading() * 57.29578f,
+                   (int)TheCamera.Cams[TheCamera.ActiveCam].Mode, TheCamera.Cams[TheCamera.ActiveCam].Front.x, TheCamera.Cams[TheCamera.ActiveCam].Front.y, TheCamera.Cams[TheCamera.ActiveCam].Front.z);
         for (int i = 0; i < 6; ++i)
             l.door[i] = a->Door[i].GetAngleOpenRatio();
         if (getenv("LOOKS_FIRE") && (int)(line::Now / 500.0) != (int)((line::Now - 16.0) / 500.0))

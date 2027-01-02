@@ -19,12 +19,14 @@
 #include "mc_doors.h"
 #include "mc_samp.h"
 
+#include "Code/Core/ModelIndices.h"
 #include "Code/Core/Pad.h"
 #include "Code/FrontEnd/Widget.h"
 #include "Code/Peds/CivilianPed.h"
 #include "Code/Vehicles/WaterLevel.h"
 
 #include <chrono>
+#include <set>
 
 using game::InCar;
 
@@ -800,6 +802,57 @@ static void trailer(const Path &p)
     game::vehicle_destroy(101);
 }
 
+// Bahagian tambahan yang GTA pilih secara rawak: sama untuk kenderaan server yang sama, dan tiada yang GTA sendiri takkan pilih
+static void random_parts()
+{
+    printf("---- parts of server vehicles that GTA picks at random\n");
+    const uint32 rules[] = {0, 0x1012, 0x1f10, 0x1f341210, 0x23, 0x2ff0, 0x3012, 0x30123345, 0x3210, 0x3f01, 0x3f341210, 0x4fff, 0xffffffff};  // data/vehicles.ide
+    CVehicleModelInfo *info = (CVehicleModelInfo *)CModelInfo::GetModelInfo(MODEL_INFERNUS);
+    const auto picked = [&](bool ours, int id) {
+        if (ours)
+            game::vehicle_looks_begin((uint16_t)id, MODEL_INFERNUS);
+        else
+            CVehicleModelInfo::SetComponentsToUse(-2, -2);
+        const int first = info->ChooseComponent(), second = info->ChooseSecondComponent();
+        return std::make_pair(first, second);
+    };
+    int wrong = 0, cases = 0, changed = 0;
+    for (const uint32 rule : rules)
+        for (int extras = 1; extras <= 6; ++extras)
+        {
+            info->m_compRules = rule;
+            info->m_pStructure->m_numXtraAtomics = (int8)extras;
+            std::set<std::pair<int, int>> gta, mine;
+            for (int i = 1; i <= 2000; ++i)
+            {
+                gta.insert(picked(false, 0));
+                gta.insert(picked(false, 0));
+                const auto one = picked(true, i);
+                changed += picked(true, i) != one;
+                mine.insert(one);
+            }
+            ++cases;
+            wrong += gta != mine;
+            if (gta != mine)
+                printf("     rule %x, %d parts: GTA picks %zu pairs, we pick %zu\n", rule, extras, gta.size(), mine.size());
+        }
+    info->m_compRules = 0;
+    info->m_pStructure->m_numXtraAtomics = 0;
+    CVehicleModelInfo::SetComponentsToUse(-2, -2);
+    check(wrong == 0 && changed == 0, "the same vehicle always gets the same parts, and every choice of GTA still appears (%d of %d rules differ, %d picks changed)", wrong, cases, changed);
+
+    CAutomobile *a = (CAutomobile *)spawn(99, MODEL_INFERNUS, 900.0f, 900.0f, 40.0f);
+    MI_HYDRAULICS = 1087;
+    CModelInfo::AddAtomicModel(1087)->SetupVehicleUpgradeFlags("hydralics");
+    a->hFlagsLocal |= HF_HYDRAULICS_INSTALLED;
+    game::vehicle_looks_end(99, a);
+    const uint16 seed = a->RandomSeed;
+    a->RandomSeed = 1;
+    game::vehicle_looks_end(99, a);
+    check(!(a->hFlagsLocal & HF_HYDRAULICS_INSTALLED) && a->RandomSeed == seed, "no hydraulics that only this phone has, and lights that come on at the same time everywhere");
+    game::vehicle_destroy(99);
+}
+
 int main()
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
@@ -826,6 +879,7 @@ int main()
     handling(MODEL_ARTICT1, VEHICLE_TYPE_TRAILER, VT_ARTICT1, 3800.0f, 30000.0f);
     if (!getenv("MC_GROUND_ONLY"))
     {
+        random_parts();
         moving_parts();
         own_parts();
         handbrake();

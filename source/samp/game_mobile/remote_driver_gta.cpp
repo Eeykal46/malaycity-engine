@@ -18,6 +18,10 @@
 // 7. lampu suluh Police Maverick: hidup / mati dengan KEY_CROUCH dia (PC: HornJustDown);
 // 8. Vortex di atas air: GTA apungkan untuk pemain sahaja, kalau tidak dia dikira tenggelam.
 // 9. pecut + brek serentak semasa berhenti = tayar pemacu berpusing di tempat (mc_samp_burnout).
+// 10. keadaan yang ditukar dengan satu tekanan (hidraulik, lampu suluh, asap Stuntplane dan Cropduster) atau digerakkan sedikit demi
+//    sedikit (6). SA-MP membawa kekuncinya sahaja: satu paket yang hilang, atau orang yang baru sampai ke sini, dan keadaannya terbalik
+//    atau tersasar sampai bila-bila. Client kita menulis keadaannya sendiri dalam medan lean paket 200 (SA-MP PC memakai medan tu untuk
+//    motosikal, keretapi dan Hydra sahaja); 0 = pemain PC: kekuncinya dipakai macam dulu.
 // 1-5, 8: status ditukar sekejap oleh pintu MC_SAMP_STATUS (source/doors/mc_doors.h), dipulihkan bila fungsi GTA tu pulang.
 #include "../core/game.h"
 #include "mc_doors.h"
@@ -31,11 +35,14 @@
 #include "Code/Peds/Ped.h"
 #include "Code/Vehicles/Automobile.h"
 #include "Code/Vehicles/Bike.h"
+#include "Code/Vehicles/Heli.h"
+#include "Code/Vehicles/Planes.h"
 #include "Code/Vehicles/Vehicle.h"
 #include "Code/Vehicles/handlingMgr.h"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 extern uint16 TOWTRUCK_HOIST_DOWN_LIMIT, TOWTRUCK_HOIST_UP_LIMIT;  // Automobile.cpp
 extern int16 DEFAULT_COLLISION_EXTENDLIMIT;
@@ -51,7 +58,10 @@ constexpr float BurnoutSpeed = 0.03f;  // 1.5 m/s; di telefonnya 0.01
 constexpr float StickMax = 128.0f;  // PAD_STICK_MAX
 constexpr int VehicleSlots = 2000;  // MAX_VEHICLES 0.3.7
 
+constexpr float StateBase = 150000.0f;  // lean: + 0 .. 65535
+
 bool SearchLight[VehicleSlots];
+int32 PartTold[VehicleSlots];  // kedudukan bahagian bergeraknya di telefon dia + 1, 0 = tak diberitahu
 bool CementOn;  // lori simen kita: tong berpusing laju
 
 bool remote_driven(const CVehicle *v)
@@ -88,7 +98,7 @@ bool up_extends(int32 model)
 
 // Kadar sama dengan CAutomobile::UpdateMovingCollision / TowTruckControl (positif = ke hujung); lori tunda tak sambung kereta di
 // sini (treler ikut sync dia). true = bergerak
-bool move_part(CAutomobile *a, uint16_t keys)
+bool move_part(CAutomobile *a, uint16_t keys, int32 told)
 {
     const int32 model = a->GetModelIndex();
     float stick = (keys & KeyAnalogDown) ? StickMax : (keys & KeyAnalogUp) ? -StickMax : 0.0f;
@@ -97,6 +107,18 @@ bool move_part(CAutomobile *a, uint16_t keys)
     const float step = CTimer::GetTimeStep();
     const int32 now = a->m_nSuspensionHydraulics, limit = DEFAULT_COLLISION_EXTENDLIMIT;
     int32 next = now;
+    if (told >= 0)
+    {
+        const int32 most = (int32)(30.0f * step) + std::abs(told - now) / 4 + 1;  // laju GTA dan sedikit lagi, supaya ia mengejar
+        next = std::min(std::max(told, now - most), now + most);
+        if (next == now)
+            return false;
+        if (model == MODEL_TOWTRUCK || model == MODEL_TRACTOR)
+            a->m_nSuspensionHydraulics = (UInt16)next;
+        else
+            a->UpdateMovingCollision(((float)next + 0.5f) / (float)limit);
+        return true;
+    }
     if (model == MODEL_TOWTRUCK || model == MODEL_TRACTOR)
     {
         next += (int32)((stick > 0.0f ? 6.0f : 2.0f) * stick * step);
@@ -126,7 +148,8 @@ extern "C" int mc_samp_moving_part(void *vehicle)
     if (!moving_part_model(v->GetModelIndex()) || !mc_samp_on() || !remote_driven(v))
         return 0;
     const int32_t driver = mcsamp::game::remote_id_of(v->pDriver);
-    return move_part((CAutomobile *)v, mcsamp::game::remote_drive_keys((uint16_t)driver)) ? 1 : 0;
+    const uint16_t id = mcsamp::game::vehicle_id_of(v);
+    return move_part((CAutomobile *)v, mcsamp::game::remote_drive_keys((uint16_t)driver), id < VehicleSlots ? PartTold[id] - 1 : -1) ? 1 : 0;
 }
 
 extern "C" unsigned int mc_samp_part_button(unsigned int model)
@@ -245,6 +268,36 @@ void searchlight_remote_keys(const CVehicle *v, uint16_t before, uint16_t now)
     const uint16_t id = vehicle_id_of(v);
     if (v->GetModelIndex() == MODEL_POLMAV && id < VehicleSlots && (now & KeyHorn) && !(before & KeyHorn))
         SearchLight[id] = !SearchLight[id];
+}
+
+float vehicle_state_lean(CVehicle *v)
+{
+    const int32 model = v->GetModelIndex();
+    int32 state = hydraulics_high(v);
+    if (model == MODEL_POLMAV)
+        state = ((const CHeli *)v)->m_bSearchLightOn ? 1 : 0;
+    else if (model == MODEL_CROPDUST || model == MODEL_STUNT)
+        state = ((const CPlane *)v)->m_fxActive ? 1 : 0;
+    else if (moving_part_model(model))
+        state = ((const CAutomobile *)v)->m_nSuspensionHydraulics;
+    return state < 0 ? 0.0f : StateBase + (float)state;
+}
+
+void vehicle_state_told(uint16_t id, CVehicle *v, float lean)
+{
+    const int32 state = lean >= StateBase && lean < StateBase + 65536.0f ? (int32)(lean - StateBase) : -1;
+    const int32 model = v ? v->GetModelIndex() : -1;
+    const uint16_t vehicle = v ? vehicle_id_of(v) : (uint16_t)VehicleSlots;
+    hydraulics_told(id, state);
+    if (vehicle >= VehicleSlots)
+        return;
+    PartTold[vehicle] = moving_part_model(model) ? state + 1 : 0;
+    if (state < 0)
+        return;
+    if (model == MODEL_POLMAV)
+        SearchLight[vehicle] = state != 0;
+    else if (model == MODEL_CROPDUST || model == MODEL_STUNT)
+        ((CPlane *)v)->m_fxActive = state != 0;
 }
 
 // local_incar: sekali setiap frame GTA (dipanggil lebih dari sekali = nilai sama)

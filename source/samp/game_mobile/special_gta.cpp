@@ -174,6 +174,20 @@ struct EventsOf
 };
 template struct Grant<EventsOf, &CPedIntelligence::m_eventGroup>;
 
+struct PhoneQuits
+{
+    typedef bool CTaskComplexUseMobilePhone::*type;
+    friend type member_of(PhoneQuits);
+};
+template struct Grant<PhoneQuits, &CTaskComplexUseMobilePhone::m_bQuit>;
+
+// Telefon yang sedang disimpan tak dikira: server yang menyuruhnya menelefon semula sebelum itu habis memulakannya semula
+bool on_the_phone(CPedIntelligence *in)
+{
+    const CTask *t = in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE);
+    return t && !(((const CTaskComplexUseMobilePhone *)t)->*member_of(PhoneQuits()));
+}
+
 bool waits(CPed *ped, int task)
 {
     return (ped->GetPedIntelligence()->*member_of(EventsOf())).HasScriptCommandOfTaskType(task);
@@ -661,8 +675,7 @@ bool special_has(int32_t who, uint8_t action)
         return in->FindTaskActiveByType(CTaskTypes::TASK_SIMPLE_HANDS_UP) != NULL ||
                waits(ped, CTaskTypes::TASK_SIMPLE_HANDS_UP);
     case special::Cellphone:
-        return in->FindTaskPrimaryByType(CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE) != NULL ||
-               waits(ped, CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE);
+        return on_the_phone(in) || waits(ped, CTaskTypes::TASK_COMPLEX_USE_MOBILE_PHONE);
     case special::Pissing:
         return s->piss != NULL;
     case special::Beer:

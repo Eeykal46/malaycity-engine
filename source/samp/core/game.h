@@ -107,7 +107,7 @@ void camera_behind();
 void process();
 
 // ---- S3 jalan kaki + pemain lain
-bool local_onfoot(OnFoot &d);  // false = pemain tak berjalan kaki (dalam kenderaan, mati, belum ada)
+bool local_onfoot(OnFoot &d, bool dying = false);  // false = pemain tak berjalan kaki (dalam kenderaan, mati, belum ada). dying: juga semasa dia baru mati
 // S4 /save /rs: kedudukan pemain sendiri atau kenderaan yang dinaiki, sudut darjah GTA (0 = utara, lawan jam)
 struct Place
 {
@@ -312,7 +312,8 @@ struct InCar
     uint8_t health = 0, armour = 0, weapon = 0;
     uint8_t siren = 0, landing_gear = 0;   // gear: 1 = naik (pesawat)
     float lean = 0.0f;  // condong motosikal / basikal, laju landasan keretapi S8e (medan "train speed" R5), atau
-                        // S9i Hydra: bit u32 sudut muncung (bukan nombor float; disalin dengan memcpy)
+                        // S9i Hydra: bit u32 sudut muncung (bukan nombor float; disalin dengan memcpy), atau sudut meriam Rhino,
+                        // lori bomba dan SWAT (turret_gta.cpp; client kita sahaja)
 };
 bool local_incar(InCar &d);
 
@@ -346,7 +347,7 @@ void remote_remove_from_vehicle(uint16_t id, const OnFoot *at = nullptr);
 // RPC 26: task masuk (jalan ke pintu + animasi buka pintu, duduk). false = tak boleh (dalam kenderaan, tiada)
 bool remote_enter_vehicle(uint16_t id, uint16_t vehicle, bool passenger);
 void remote_exit_vehicle(uint16_t id);  // RPC 154: task keluar dengan animasi (TASK_LEAVE_ANY_CAR)
-bool remote_jump_out(uint16_t id);  // kenderaan masih laju: ped dia melompat keluar sekarang. false = tak perlu / sudah melompat
+bool remote_jump_out(uint16_t id, bool fast = false);  // kenderaan masih bergerak: ped dia melompat keluar sekarang. false = tak perlu / sudah melompat. fast: hanya bila lajunya membuat GTA melompat (bukan membrek dahulu)
 // Sync 200 pemain lain (pemandu): kenderaan ikut sync dalam remote_process (client R5: laju + pembetulan kedudukan bila
 // paket sampai, putaran dilicinkan setiap frame, pedal / stereng dari kekunci), nyawa kenderaan + ped, siren, hon.
 void remote_incar(uint16_t id, uint16_t vehicle, const InCar &d);
@@ -518,7 +519,8 @@ void train_camera(uint16_t id);
 // WARP_CHAR_FROM_CAR_TO_COORD, tiada animasi). false = ped bukan dalam keretapi.
 bool local_train_exit();
 // ---- S9a mati + letupan
-bool remote_die(uint16_t id);  // RPC 166: ped pemain lain mati (TASK_DIE); false = tiada ped (luar strim)
+bool remote_die(uint16_t id);  // RPC 166: ped pemain lain mati (TASK_DIE), di tempat duduknya kalau dia dalam kenderaan; false = tiada ped (luar strim)
+void remote_body(uint16_t id, const OnFoot &d);  // sync 207 terakhirnya tiba selepas RPC 166: tempat dan laju badannya semasa dia mati
 // RPC 79: CExplosion::AddExplosion (skrip ADD_EXPLOSION_VARIABLE_SHAKE), goncang kamera ikut client lama
 void explosion(float x, float y, float z, uint32_t type, float camera_shake);
 // ---- S9b peluru + rosak. Tembakan + rosak pemain sendiri lalu pintu GTA (source/doors #37 CWeapon::ProcessLineOfSight + #40

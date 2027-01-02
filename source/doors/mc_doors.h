@@ -317,6 +317,8 @@ int mc_samp_landing_gear(void *plane, int automatic);
 int mc_samp_aircraft_crashed(void *vehicle, int in_air);
 // 1 = ped pemain lain (game_mobile/remote_gta.cpp): animasi stereng, dilukis dalam kereta dari jauh, tiada goyang ikut radio.
 int mc_samp_remote_ped(const void *ped);
+// S9h (turret_gta.cpp): butang tembak SWAT ditekan, dengan atau tanpa senjata di tangan
+int mc_samp_swat_water(void);
 int mc_samp_is_player(const void *ped);  // CPed::IsPlayer atau ped pemain lain (CPed::KillPedWithCar)
 // CPed::SetMoveAnim (game_mobile/remote_legs_gta.cpp): 1 = kaki ped pemain lain sudah diuruskan, macam pemain GTA (campuran jalan dan
 // lari, langkah mula, menggelongsor berhenti, pecut); 0 = ped biasa

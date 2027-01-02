@@ -304,7 +304,7 @@ bool combat_local_damage(bool taking, uint16_t other, float amount, uint32_t wea
         return false;
     if (other >= MaxPlayers || other == settings().my_id)
         other = NoPlayer;  // rosak sendiri (letupan sendiri, jatuh, lemas): tiada penyerang
-    if (!taking && other == NoPlayer)
+    if (!taking && (other == NoPlayer || remote_dead(other)))  // menembak mayat bukan rosak
         return false;
     char name[64] = "no player";
     if (other != NoPlayer)

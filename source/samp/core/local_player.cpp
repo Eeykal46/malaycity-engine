@@ -274,6 +274,8 @@ bool spawn()
     return true;
 }
 
+void send_onfoot(uint32_t now, bool stopped = false, bool dying = false);
+
 // client lama: kesan mati dalam CLocalPlayer::Process + SendWastedNotification
 void on_death(uint32_t now)
 {
@@ -286,6 +288,7 @@ void on_death(uint32_t now)
     uint16_t killer = InvalidPlayer;
     const uint8_t reason = game::death_cause(killer);  // S9a: pembunuh pemain lain (client lama penuh)
     vehicles_local_last_sync(now);
+    send_onfoot(now, false, true);  // tempat dan laju badannya: di skrin orang lain ia terpelanting ke tempat yang sama
     RakNet::BitStream bs;
     bs.Write(reason);
     bs.Write(killer);
@@ -569,10 +572,10 @@ bool same_sync(const OnFoot &a, const OnFoot &b)
 
 // client lama CLocalPlayer::SendOnFootFullSyncData + GetOptimumOnFootSendRate: kadar InitGame (LAN 15 ms) + bilangan
 // pemain dalam strim; kekunci berubah = hantar terus (sync_rate.h). Paket 207 = 68 bait ONFOOT_SYNC_DATA.
-void send_onfoot(uint32_t now, bool stopped = false)
+void send_onfoot(uint32_t now, bool stopped, bool dying)
 {
     OnFoot d;
-    if (!game::local_onfoot(d))
+    if (!game::local_onfoot(d, dying))
     {
         surf_local_reset("not on foot");  // S8c
         keys_not_on_foot();
@@ -580,18 +583,22 @@ void send_onfoot(uint32_t now, bool stopped = false)
     }
     // S8c surfing: kunci ped pada kenderaan yang ditumpang dulu (client lama UpdateSurfing), lepas tu sync dibaca semula
     // dan kenderaan di bawah + offset diisi (ProcessSurfing)
-    if (surf_local_lock(d) && !game::local_onfoot(d))
+    if (!dying && surf_local_lock(d) && !game::local_onfoot(d))
         return;
-    surf_local_fill(d);
+    if (!dying)
+        surf_local_fill(d);
     special_fill_onfoot(d);  // S5b: bait aksi khas (susunan client R5) + animasi u32 (jadual ID)
     keys_fill_onfoot(d);     // S5b: panel kekunci (ALT F 2 + YES / NO / CTRL_BACK)
-    if (stopped)
+    if (stopped || dying)
     {
         d.lr = d.ud = d.keys = 0;
         d.weapon &= 0x3F;
-        d.vx = d.vy = d.vz = 0.0f;
         HasSent = false;  // dihantar walaupun belum masanya
     }
+    if (stopped)
+        d.vx = d.vy = d.vz = 0.0f;
+    if (dying && !d.health)
+        d.health = 1;  // SA-MP PC tak pernah menghantar 0: matinya diberitahu oleh RPC 53
     const uint32_t rate = local_player_send_rate();
     // S5b: kekunci tambahan YES / NO / CTRL_BACK duduk dalam 2 bit atas bait senjata, jadi bait tu dikira sekali
     const bool keys = !HasSent || d.keys != LastSent.keys || d.weapon != LastSent.weapon ||

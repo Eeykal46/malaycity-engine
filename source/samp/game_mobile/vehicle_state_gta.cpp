@@ -12,6 +12,7 @@
 #include "remote_gta.h"
 
 #include "Code/Core/Pools.h"
+#include "Code/Core/Timer.h"
 #include "Code/Core/World.h"
 #include "Code/FrontEnd/Radar.h"
 #include "Code/ModelInfo/ModelInfo.h"
@@ -28,6 +29,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <unordered_map>
 
 using mcsamp::game::VehicleDamage;
 
@@ -318,6 +320,10 @@ void vehicle_engine_lights(uint16_t id, int8_t engine, int8_t lights, bool manua
         return;
     v->SetBodyDirtLevel(0.0f);  // SA-MP PC tak pasang tekstur kotor langsung; GTA kotorkan sikit-sikit masa dipandu
     v->m_nVehicleFlags.bConsideredByPlayer = !npc_driven(v);  // butang kereta GTA langkau kenderaan bot server
+    // Kereta di atas bumbungnya: GTA mengurangkan nyawa setiap kereta kecuali kereta pemain sendiri. Kereta orang lain: telefon pemandunya
+    // yang mengira; kalau tidak, nyawanya turun sendiri di antara dua paket
+    if (v->GetBaseVehicleType() == VEHICLE_TYPE_CAR)
+        ((CAutomobile *)v)->m_nAutomobileFlags.bDoesNotGetDamagedUpsideDown = v->pDriver && v->pDriver != FindPlayerPed(-1);
     if (manual)
     {
         // ManualVehicleEngineAndLights: hanya params server (client lama: belum ditetap = mati)
@@ -370,7 +376,7 @@ void vehicle_told_health(CVehicle *v, float health)
     CAutomobile *car = v->GetBaseVehicleType() == VEHICLE_TYPE_CAR ? (CAutomobile *)v : NULL;
     CBike *bike = v->GetBaseVehicleType() == VEHICLE_TYPE_BIKE ? (CBike *)v : NULL;
     const float counted = car ? car->m_BlowUpTimer : bike ? bike->m_BlowUpTimer : 0.0f;
-    if (health <= 0.0f && v->GetStatus() != STATUS_WRECKED && counted > NearlyDone)
+    if (health <= 0.0f && v->GetStatus() != STATUS_WRECKED && (counted > NearlyDone || v->DelayedExplosion))  // sumbunya: lihat FuseHealth
         v->BlowUpCar(v->pLastDamageEntity, false);
     if (v->GetStatus() == STATUS_WRECKED)
         return;
@@ -391,15 +397,57 @@ void vehicle_told_health(CVehicle *v, float health)
         bike->m_nBikeFlags.bEngineOnFire = false;
 }
 
+// Kereta yang nyawanya dihabiskan oleh letupan (bom tangan, roket) hanya meletup 1 hingga 3 s kemudian, dan GTA memilih lamanya secara
+// rawak di telefon pemandunya. Di sini lamanya ikut nombor kenderaan, jadi semua telefon sama. Sementara menunggu, pemandunya berkata
+// nyawa keretanya 1; 0 = sudah meletup
+constexpr float FuseHealth = 1.0f;
+static uint16 fuse_ms(uint16_t id)
+{
+    return (uint16)(1000u + id * 997u % 2000u);
+}
+
+float vehicle_reported_health(const CVehicle *v)
+{
+    return v->m_nHealth <= 0.0f && v->DelayedExplosion && v->GetStatus() != STATUS_WRECKED ? FuseHealth : v->m_nHealth;
+}
+
+void vehicle_told_by_driver(uint16_t id, CVehicle *v, float health)
+{
+    vehicle_told_health(v, health);
+    if (health > 0.0f && health <= FuseHealth && v->GetStatus() != STATUS_WRECKED && !v->DelayedExplosion)
+        v->DelayedExplosion = fuse_ms(id);
+}
+
+// GTA membundarkan masa setiap frame ke bawah (sumbu 2.4 s menjadi 3 s pada 60 FPS dan 3.2 s pada 120 FPS), jadi masa tamatnya dikira di sini
+static void keep_fuse(uint16_t id, CVehicle *v)
+{
+    static std::unordered_map<uint16_t, uint32> Ends;
+    if (!v->DelayedExplosion)
+    {
+        Ends.erase(id);
+        return;
+    }
+    constexpr int32 LongEnough = 500;  // ms: GTA tak menghabiskannya dalam satu frame
+    const uint32 now = CTimer::GetTimeInMilliseconds();
+    const auto end = Ends.emplace(id, now + fuse_ms(id)).first;
+    const int32 left = (int32)(end->second - now);
+    v->DelayedExplosion = (uint16)(left > 0 ? std::max(left, LongEnough) : 1);
+}
+
 int vehicle_dead(uint16_t id)
 {
     CVehicle *v = vehicle_of(id);
     if (!v)
         return 0;
-    if (v->GetStatus() == STATUS_WRECKED || v->m_nHealth <= 0.0f)
+    keep_fuse(id, v);
+    CAutomobile *a = v->GetBaseVehicleType() == VEHICLE_TYPE_CAR ? (CAutomobile *)v : NULL;
+    // Bila seseorang keluar dari bangkai, GTA menjadikannya "kereta yang ditinggalkan", dan ia meletup sekali lagi 5 saat kemudian
+    if (a && v->GetStatus() != STATUS_WRECKED && v->m_nHealth <= 0.0f && a->Damage.GetEngineStatus() >= ENGINE_STATUS_MAX)
+        v->SetStatus(STATUS_WRECKED);
+    if (v->GetStatus() == STATUS_WRECKED || (v->m_nHealth <= 0.0f && !v->DelayedExplosion))
     {
         // roda yang tercabut dalam letupan dipilih GTA secara rawak: roda yang sama di semua skrin
-        if (CAutomobile *a = v->GetStatus() == STATUS_WRECKED ? car_of(v) : NULL)
+        if (a && v->GetStatus() == STATUS_WRECKED)
             for (int i = 0; i < 4; ++i)
                 if (i == id % 4)
                     a->Damage.SetWheelStatus(i, DT_WHEEL_MISSING);

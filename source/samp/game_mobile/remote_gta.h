@@ -120,6 +120,8 @@ void remote_surf_after_physics();  // remote_gta.cpp: hujung fizik GTA, semua pe
 bool passes_through(const CEntity *a, const CEntity *b);  // salah satu pemain hantu (ghost mode open.mp / sedang naik kenderaan)
 bool passes_through(const void *ped);                     // ped ni pemain hantu
 void remote_seated(uint16_t id);  // paket 200 / 211 dia sampai: 207 yang lama (tempat dia naik) tak dipakai lagi
+bool remote_has_died(uint16_t id);  // sejak RPC 166 sampai dia spawn semula: task matinya (jatuh dari kerusi) tak boleh diganti di tengah jalan
+void remote_enters(uint16_t id);  // RPC 26 yang baru: paket 207 dari sebelum itu ("tak naik") bukan tanda dia batal
 // Audit bahagian 11 (remote_body_gta.cpp): ped pemain lain ikut peraturan GTA pemain. rules: bendera + statistik ped,
 // selepas dicipta dan setiap kali skin ditukar; climb / swim_jump / stealth_kill: lihat fail tu
 constexpr float PlayerHeadingRate = 15.0f;  // darjah setiap frame (pedstats PLAYER); ped biasa lebih perlahan
@@ -187,6 +189,8 @@ void remote_door_reset(uint16_t id);
 // vehicle_state_gta.cpp: nyawa kenderaan dari paket (server, pemandu, penjaga kenderaan kosong). Api dan letupan bermula serentak di
 // semua skrin
 void vehicle_told_health(CVehicle *v, float health);
+void vehicle_told_by_driver(uint16_t id, CVehicle *v, float health);  // juga: keretanya akan meletup sekejap lagi
+float vehicle_reported_health(const CVehicle *v);
 // remote_jetpack_gta.cpp: jetpack_state = tolakan (0 turun, 1 tiada, 2 naik) + 3 bila terapung di tempat, -1 tiada jetpack
 int jetpack_state(CPed *ped);
 void remote_jetpack(CPed *ped, const OnFoot &d, bool walks);
@@ -221,12 +225,16 @@ void vehicle_weapon_cleanup(uint16_t id);
 void turret_remote_apply(uint16_t id, CPed *ped);
 void turret_cleanup(uint16_t id);
 uint16_t turret_local_keys(CVehicle *v);
+float turret_lean(const CVehicle *v);          // sudut meriam kita untuk medan lean paket 200, 0 = kenderaan tanpa meriam
+void turret_told(uint16_t id, float lean);     // medan lean paket 200 pemandu kenderaan bermeriam
 uint16_t vehicle_weapon_local_keys(CVehicle *v);
 // S9j (hydraulics_gta.cpp): hidraulik kereta pemain lain setiap frame (HydraulicControl GTA dengan kayu dari sync 200)
 // + buang; pemain sendiri: KEY_ANALOG_* dari butang hidraulik GTA / kayu kanan joypad
 void hydraulics_remote_frame(uint16_t id, CVehicle *v, uint16_t vehicle, bool stale);
 void hydraulics_remote_cleanup(uint16_t id);
 uint16_t hydraulics_local_keys(CVehicle *v);
+int hydraulics_high(CVehicle *v);              // 1 = terangkat, 0 = rendah, -1 = kereta tanpa hidraulik
+void hydraulics_told(uint16_t id, int high);
 // Audit S0-S14 (engine_gta.cpp): enjin mati ikut server (setiap frame dari vehicle_engine_lights), kekunci sebenar masa
 // enjin mati + suis asap, kipas / enjin / kemudi kapal terbang + bot pemain lain (speed = kelajuan kipas yang disimpan
 // pemanggil), kekunci sync baru pemain lain
@@ -241,6 +249,12 @@ bool rc_driver(const CPed *ped);  // memandu kenderaan RC: ped tak dilukis (mod 
 float steer_limit(CVehicle *v, float angle);
 bool remote_burnout(const CVehicle *v, uint16_t keys);  // dia memecut dan membrek serentak semasa berhenti: tayar berpusing di tempat
 uint16_t moving_part_local_keys(CVehicle *v);
+// Keadaan yang kekal selepas kekuncinya dilepas (hidraulik, lampu suluh, asap, garpu, bilah ...) dalam medan lean paket 200, 0 = tiada
+float vehicle_state_lean(CVehicle *v);
+// Rupa yang GTA pilih secara rawak semasa kenderaan dicipta, sama di semua telefon (vehicle_looks_gta.cpp)
+void vehicle_looks_begin(uint16_t id, int32_t model);
+void vehicle_looks_end(uint16_t id, CVehicle *v);
+void vehicle_state_told(uint16_t id, CVehicle *v, float lean);
 void searchlight_remote_keys(const CVehicle *v, uint16_t before, uint16_t now);  // Police Maverick: KEY_CROUCH baru
 uint16_t remote_drive_keys(uint16_t id);  // remote_vehicle_gta.cpp: kekunci 200 terakhir pemandu, 0 = senyap
 // Lompat BMX / basikal (bmx_gta.cpp): KEY_ACTION, macam butang L1 PC

@@ -339,6 +339,8 @@ void vehicle_state_process(uint32_t now)
         {
             if (now - s.wrecked_at >= WreckRemoveMs)
                 vehicle_remove_wreck(id);  // Cars[id] direset (vehicle_state_destroyed)
+            else
+                game::vehicle_dead(id);  // kereta yang kehabisan nyawa di atas bumbungnya baru meletup sekarang: bangkai yang sama di semua skrin
             continue;
         }
         const int8_t proofs = id == driving ? 0 : 1;

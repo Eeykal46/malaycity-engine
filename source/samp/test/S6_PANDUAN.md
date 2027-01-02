@@ -190,7 +190,7 @@ Ikut `S5_PANDUAN.md` "Uji S1 + S2 + S3 + S4 + S5a + S5b + S5c sekali", lepas tu 
 - S6b: `SetVehiclePos id 2 (2507.50, -1674.00, 13.40)`,
   `in-car sync from MC_Walker (id 0): vehicle 2 at (2507.50, -1674.00, 13.20), speed 0.0 km/h, health 1000`,
   `MC_Walker (id 0) put in vehicle 2 (model 560) as driver (sync 200)`,
-  `MC_Walker (id 0) on foot again (sync 207): out of vehicle 2`. Kalau Sultan sempat jauh dari sync:
+  `MC_Walker (id 0) is taken out of vehicle 2 by the server: exit animation` (pemain SA-MP PC: `on foot again (sync 207): out of vehicle 2`). Kalau Sultan sempat jauh dari sync:
   `remote vehicle 2 of player 0: moved to the sync position (X m away)` (sekali-sekala OK; banyak = hantar log).
 - S6b dengan peranti kedua: `passenger sync from MC_Walker (id 0): vehicle 2 seat 1`,
   `MC_Walker (id 0) put in vehicle 2 (model 560) as passenger, seat 1 (sync 211)`,
@@ -224,7 +224,7 @@ Ikut `S5_PANDUAN.md` "Uji S1 + S2 + S3 + S4 + S5a + S5b + S5c sekali", lepas tu 
   Tiada = server tak hantar (hantar konsol). Ada tapi kereta kaku = hantar rakaman + log.
 - S6b Sultan bergegar / melompat-lompat / tenggelam: hantar rakaman + log (cari `moved to the sync position`; ketinggian
   z rakaman 13.2 ialah anggaran, mungkin perlu dibetulkan).
-- S6b MC_Walker kekal dalam kereta lepas langkah 5: cari `on foot again (sync 207)` dalam log.
+- S6b MC_Walker kekal dalam kereta lepas langkah 5: cari `is taken out of vehicle` / `on foot again (sync 207)` dalam log.
 - S6c butang kerusi tak muncul dekat kereta: cari `passenger seat button` dalam log. Tiada = kenderaan tak dikira boleh dinaiki, penuh, atau
   gamepad / papan kekunci sedang dipakai (hantar log + gambar skrin). Ada dalam log tapi skrin kosong: hantar gambar skrin + log (cari
   `mcui JS` / `MC.recv(pb) failed`).

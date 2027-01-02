@@ -81,6 +81,13 @@ Kebanyakannya perlu **dua telefon** (atau telefon + PC) di server yang sama. Yan
 | 14 | Langgar sampai bumper, bonet dan pintu tercabut; tembak kereta sampai berasap, terbakar dan meletup | Bahagian yang sama tercabut sekali sahaja, asap dan api sama, letupan pada masa yang sama |
 | 15 | Berenang, menyelam, naik semula; kemudian jetpack (`/keys action 2` dalam server ujian) | Gaya renang dan arah badan sama; jetpack ada api dan badannya condong |
 | 16 | Tembak dari tingkap, ke depan dan ke belakang | Badannya keluar tingkap dan menghala ke arah yang betul |
+| 17 | Mati dalam kereta (kau tembak dia semasa dia duduk), mati atas motosikal | Terkulai di kerusi, atau jatuh keluar kalau kereta perlahan: sama macam di skrinnya. Dulu dia muncul di luar |
+| 18 | Baling grenade ke kereta dia | Kereta berasap, kemudian meletup pada masa yang sama di dua-dua skrin |
+| 19 | Bidik dengan pistol atau Uzi sambil berjalan dan berlari | Dia berjalan dan berlari biasa. Dengan M4 atau AK: melangkah mengiring, di dua-dua skrin |
+| 20 | Lompat keluar dari motosikal dan kereta yang bergerak; tarik dia dari motosikalnya | Terguling di tempat yang sama dan bangun pada masa yang sama |
+| 21 | Terjun dengan payung | Gaya jatuh bebas, payung terbuka, mendarat |
+| 22 | Pandu Rhino, lori bomba atau SWAT: pusing meriam, tembak | Meriam menghala ke tempat yang sama, peluru dan air sampai ke tempat yang sama |
+| 23 | Panggil kenderaan yang rupanya dipilih secara rawak: lori 455 dan 578, motosikal 521 dan 581, kereta 439 dan 567 | Muatan, badan dan bumbungnya sama di dua-dua skrin |
 
 ## Pusingan 6: apa yang patut dicuba dalam build 31 Dis (Android + iPhone)
 
