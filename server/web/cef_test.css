@@ -10,6 +10,7 @@ button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; back
 button.quiet { background: #3a2433; }
 button:active { transform: scale(.96); }
 input { flex: 1; min-width: 120px; min-height: 40px; padding: 0 12px; border: 1px solid #6b4a60; border-radius: 10px; background: #1d1119; color: #fff; font: inherit; font-size: 16px; }
+:focus-visible { outline: 2px solid #ffb3cd; outline-offset: 1px; }
 output { flex-basis: 100%; min-height: 1.35em; color: #b9a7b3; overflow-wrap: anywhere; }
 output.good { color: #3ee6a8; }
 output.bad { color: #ff6b6b; }

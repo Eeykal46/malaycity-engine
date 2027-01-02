@@ -131,22 +131,11 @@
       return;
     }
     if (!now || w.volume * now === 1 || !window.AudioContext || !reachable(element)) return;
-    // WebKit: yang disambung semasa ia baru hendak berbunyi kekal senyap. Sebelum tu atau selepas tu baik
-    if (element.readyState > 0 && !element.paused && !element.currentTime) return void later(element, w);
     mixer = mixer || new AudioContext();
     w.gain = mixer.createGain();
     connect.call(mixer.createMediaElementSource(element), w.gain);
     connect.call(w.gain, mixer.destination);
     through(element, w, now);
-  }
-
-  function later(element, w) {
-    if (w.waiting) return;
-    w.waiting = true;
-    element.addEventListener('timeupdate', function () {
-      w.waiting = false;
-      tune(element);
-    }, {once: true});
   }
 
   // Bunyi yang Web Audio boleh baca
