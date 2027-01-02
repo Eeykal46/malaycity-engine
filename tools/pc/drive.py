@@ -3,6 +3,7 @@
 
     python -I tools/pc/drive.py <folder MALAYCITY> <folder gambar> [--skip SPC_,cuts.img] [--parts offline,ui,samp,pcway,options,screen,gpu] [--server <folder MALAYCITY_test_server>]
                               [--gpu <d3d11.dll ujian>] [--scripts <mc_test.amx, mc_keys.amx>] [--bot <samp_bot.exe>] [--phases "s6 s9b"] [--hosting <folder>]
+                              [--plugin <folder MALAYCITY_server_plugin>]
 
 Muat turun data dengan malaycity.exe --download, kemudian tekan papan kekunci dan tetikus sebenar (SendInput) dalam tetingkap game:
   offline  GTA tanpa server: menu utama, Start Game, langkau cutscene, jalan, lompat, pandang dengan tetikus, menu jeda, tutup
@@ -12,6 +13,7 @@ Muat turun data dengan malaycity.exe --download, kemudian tekan papan kekunci da
   options  tetapan launcher dalam game sebenar (fasa P5, perlu --server): kekunci ditukar, stereng tetikus, Anti-Aliasing, ALT+ENTER,
            tetingkap ditarik, saiz paling kecil, monitor lebar
   screen   seluruh skrin (tanpa --window)
+  cef      halaman dari server dengan plugin sebenar (fasa C1, tools/pc/pages.py; perlu --server dan --plugin)
   scenes   gambar 1920 x 1080 tanpa UI di beberapa tempat (perlu --server): latar untuk demo UI, bukan ujian
 Ujian akhir (fasa P7, tools/pc/final.py; perlu --server, --scripts dan --bot):
   scaled   bahagian ui sekali lagi dengan skala Windows 150%
@@ -1753,8 +1755,10 @@ def main():
         APP = install(pathlib.Path(option("--hosting")).resolve())
     data = APP / "data"
     import final
+    import pages
     here = sys.modules[__name__]
-    parts = {"offline": offline, "ui": ui, "samp": samp, "screen": screen, "scenes": scenes, "pcway": pc_way, "options": options, "gpu": gpu}
+    parts = {"offline": offline, "ui": ui, "samp": samp, "screen": screen, "scenes": scenes, "pcway": pc_way, "options": options, "gpu": gpu,
+             "cef": lambda data: pages.run(here, data)}
     parts.update({name: (lambda data, run=run: run(here, data)) for name, run in final.PARTS.items()})
     if download(data):
         for part in option("--parts", "offline,ui,samp,screen").split(","):

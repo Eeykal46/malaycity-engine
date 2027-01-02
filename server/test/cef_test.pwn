@@ -33,6 +33,12 @@ public OnGameModeInit()
 	return 1;
 }
 
+public OnPlayerSpawn(playerid)
+{
+	printf("[test] spawned %d", playerid);
+	return 1;
+}
+
 public OnCefInitialize(player_id, success)
 {
 	printf("[test] OnCefInitialize %d %d, has %d", player_id, success, cef_player_has_plugin(player_id));

@@ -137,6 +137,11 @@ jobs:
           pawn original/examples/pwd-prompt/mode.pwn original/server pwd_prompt
       - name: Script, plugin, app and page together
         run: venv/bin/python -I tools/cef_check/server_check.py Server original
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cef-test-script
+          path: Server/gamemodes/cef_test.amx
+          retention-days: 30
 
   iphone:
     name: Pages on iPhone and iPad (simulator)
@@ -219,7 +224,12 @@ jobs:
           pattern: malaycity-*
           merge-multiple: true
           path: package/components
-      - run: cp -r server/include server/test server/web package/ && find package -type f
+      - run: cp -r server/include server/test server/web package/
+      - uses: actions/download-artifact@v4
+        with:
+          name: cef-test-script
+          path: package/test
+      - run: find package -type f
       - uses: actions/upload-artifact@v4
         with:
           name: MALAYCITY_server_plugin

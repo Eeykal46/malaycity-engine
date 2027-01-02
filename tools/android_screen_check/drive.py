@@ -2,6 +2,7 @@
 """Python 3, tools/android_screen_check/drive.py: main app Android sebenar dalam emulator, langkah demi langkah macam pemain.
 
     python3 tools/android_screen_check/drive.py <MALAYCITY.apk> <abi> <folder gambar> [--data] [--server <server.log>] [--cutout] [--old-webview]
+                                                [--only-voice | --only-cef]
 
 Tanpa --data: pasang app, buka launcher, semak halaman + tetapan + papan kekunci + butang Back. Dengan --data: launcher muat turun
 semua fail (2 GB dari hosting, jadi jangan selalu), kemudian PLAY ke server ujian di mesin ni (10.0.2.2:7777), pilih kelas, jalan,
@@ -518,6 +519,8 @@ def play(folder, page, options, server_log):
         edge = ui.js("[getComputedStyle(document.documentElement).getPropertyValue('--el'),getComputedStyle(document.documentElement).getPropertyValue('--er')].join()")
         check(any(float(p.replace("px", "") or 0) > 1 for p in str(edge).split(",")), "the in-game interface keeps out of the cutout", str(edge))
     spawn = ui.js(SPAWN_SPOT)
+    if "--only-cef" in options:  # halaman server menutup pilihan kelas: cef_pages menekan SPAWN sendiri
+        return cef_pages(folder, ui, spawn, server_log)
     if check(spawn, "SPAWN button found"):
         tap(*spawn)
     spawned = wait("the spawn", lambda: ui.js("document.getElementById('spw').classList.contains('hide')"), 60)
@@ -901,6 +904,104 @@ def rotation():
     return found.group(1) if found else "?"
 
 
+def places():
+    """Tempat pemain dari log app, satu baris setiap 5 saat bila ia bergerak."""
+    return [tuple(map(float, p)) for p in re.findall(r"you are at (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)", log_text())]
+
+
+def cef_pages(folder, ui, spawn, server_log):
+    """C1: server/web/cef_test.html dengan plugin server yang sebenar. Ia terbuka sebaik sahaja app masuk, dan memegang setiap sentuhan."""
+    page, second = Page("cef_test.html"), Page("cef_test_second.html")
+
+    def text(name, of=page):
+        return of.js(f"document.getElementById('{name}').textContent")
+
+    def press(name, what, answer=None, seconds=20):
+        touch(page, "#" + name, what)
+        if answer:
+            good = wait(what, lambda: page.js(f"document.getElementById('{answer}').className") == "good", seconds, .5)
+            check(good, f"{what}: the answer", str(text(answer)))
+
+    opened = wait("the page of the server", lambda: page.js("document.getElementById('opened').className") == "good", 90)
+    picture(folder, "30_page", 1170)
+    if not check(opened, "the page of the server opens, and the script heard HTTP 200", str(text("opened"))):
+        return
+    say("the page: " + str(page.js("JSON.stringify({w:innerWidth,h:innerHeight,ratio:devicePixelRatio,screen:[screen.width,screen.height],scale:visualViewport.scale})")))
+    press("values", "Ask the server", "values-out")
+    touch(page, "#text", "the text box")
+    height = lambda: int((re.findall(r"mcui: keyboard (\d+)%", log_text()) or ["0"])[-1])
+    check(wait("the keyboard", lambda: height() > 20, 20), "a touch on the box opens the keyboard")
+    time.sleep(2)
+    picture(folder, "31_keyboard", 1170)
+    check(type_text(lambda: page.js("document.getElementById('text').value"), "Ali 123") == "Ali 123", "typing in the page", str(page.js("document.getElementById('text').value")))
+    shell("input keyevent ENTER")
+    check(wait("the answer", lambda: page.js("document.getElementById('text-out').className") == "good", 20, .5), "the text went to the script and back", str(text("text-out")))
+    check("[test] type 0 Ali 123" in server_text(server_log), "the script got it", server_text(server_log)[-400:])
+    shell("input keyevent BACK")
+    wait("the keyboard to close", lambda: height() == 0, 20)
+    press("second", "Second page", "second-out")
+    clock = float(text("clock", second) or 0)
+    press("tone", "Tone")
+    check(wait("the tone", lambda: second.js("!!sound&&!sound.paused"), 15, .5), "the second page plays")
+    picture(folder, "32_second", 1170)
+    press("hide", "Hide")
+    check(wait("it to go", lambda: second.js("document.visibilityState") == "hidden", 15, .5), "Hide")
+    time.sleep(3)
+    check(float(text("clock", second) or 0) > clock, "a hidden page still runs", f"{clock} {text('clock', second)}")
+    picture(folder, "33_hidden")
+    press("show", "Show")
+    check(wait("it to come back", lambda: second.js("document.visibilityState") == "visible", 15, .5), "Show")
+    press("tone", "Tone off")
+    press("missing", "Page that does not exist", "missing-out", 30)
+    press("nowhere", "Server that does not exist", "nowhere-out", 30)
+
+    # enam saat tanpa fokus: SPAWN di bawah halaman, kemudian kayu bedik di bawah panelnya
+    touch(page, "#walk", "Walk for 6 seconds")
+    time.sleep(.7)
+    tap(*spawn)
+    check(wait("the spawn", lambda: ui.js("document.getElementById('spw').classList.contains('hide')"), 30), "without the focus the touches reach SPAWN behind the page")
+    check(wait("the page to take them back", lambda: text("walk-out") == "The page has the controls again", 30), "six seconds later the page has them again", str(text("walk-out")))
+    time.sleep(8)
+    picture(folder, "34_in_the_world", 1170)
+    say(str(log_line("status:", 30)))
+    w, h = screen_size()
+    stick = (w * .14, h * .72)
+    slide = [step for n in range(1, 5) for step in (("wait", .3), ("move", 0, stick[0], stick[1] - h * .06 * n))]
+    still = places()
+    FINGERS.send(("down", 0, *stick), *slide, ("wait", 4), ("up", 0))
+    time.sleep(6)
+    check(places()[-1:] == still[-1:], "a finger on the panel does not walk", f"{still[-1:]} {places()[-1:]}")
+    touch(page, "#walk", "Walk for 6 seconds, again")
+    time.sleep(.7)
+    FINGERS.send(("down", 0, *stick), *slide, ("wait", 3.5), ("up", 0))
+    time.sleep(7)
+    moved = places()
+    far = sum((a - b) ** 2 for a, b in zip(moved[-1], still[-1])) ** .5 if moved and still else 0
+    check(far > 1.5, "the left stick walks under the page", f"{still[-1:]} {moved[-1:]}")
+
+    press("end", "Close this page")
+    time.sleep(2)
+    page.close()
+    check(not page.connect(), "the page is closed")
+    shell("input keyevent BACK")
+    check(wait("the pause menu", menu_open, 20, 1), "Back belongs to the game again")
+    time.sleep(3)
+    picture(folder, "35_pause_menu")
+    check(second.js("document.visibilityState") == "hidden", "no page over the GTA menu")
+    shell("input keyevent BACK")
+    wait("the pause menu to close", lambda: not menu_open(), 20, 1)
+    check(wait("the page", lambda: second.js("document.visibilityState") == "visible", 15, .5), "the page is back after the menu")
+    leave_and_return(folder, ui, server_log)
+    check(second.js("document.visibilityState") == "visible", "the page is still there after leaving the app")
+    picture(folder, "36_after_leaving", 1170)
+    say("memory: " + " | ".join(l.strip() for l in shell("dumpsys meminfo", timeout=90).splitlines() if re.search(r"^\s*[\d,]+K: .*(malaycity|webview)", l))[:900])
+    say("pages in the log: " + " | ".join(re.findall(r"\] (?:\[SAMP\] )?(cef: .*)", log_text()))[:3000])
+    say("typing /q")
+    chat(ui, "/q")
+    check(wait("the app to close", lambda: not alive(), 30), "/q closes the app")
+    check("no such file" in shell(f"ls {FILES}/crash.txt").lower(), "no crash report was written")
+
+
 def turned_over(folder, ui, options):
     """Telefon dipusing 180 darjah: gambar ikut, takuk bertukar sisi, game terus jalan."""
     edges = "[getComputedStyle(document.documentElement).getPropertyValue('--el'),getComputedStyle(document.documentElement).getPropertyValue('--er')].join(' ')"
@@ -971,7 +1072,7 @@ def main():
                     say("download when it was cut: " + str(page.js("$('dlStat').textContent+' | '+$('isTxt').textContent")))
                     page.js("S.dlActive=false;goMain()")  # skrin utama tanpa menunggu 2 GB
         if page:
-            if "--only-voice" in options:
+            if "--only-voice" in options or "--only-cef" in options:
                 type_name(folder, page)
                 shell("input keyevent BACK")
                 time.sleep(2)
