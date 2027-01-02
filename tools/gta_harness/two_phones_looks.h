@@ -154,12 +154,15 @@ static void film_body(int who, CPed *p, BodyLooks &l)
         return;
     float best = 0.0f;
     int fallen = 0;
+    bool moves_all[14] = {};
     for (CAnimBlendAssociation *a = RpAnimBlendClumpGetFirstAssociation((RpClump *)p->GetRwObject()); a; a = RpAnimBlendGetNextAssociation(a))
     {
         const float blend = a->GetBlendAmount();
         if (blend < 0.04f || l.count >= sizeof(l.plays) / sizeof(*l.plays) || a->IsFlagSet(ABA_FLAG_FACIAL) ||
             (a->GetAnimId() >= ANIM_STD_FACIAL_SURPRISEPANIC && a->GetAnimId() <= ANIM_STD_FACIAL_CHEWING))  // muka sahaja
             continue;
+        // separa yang menggerakkan punca badan (tumbukan, angkat tangan): seluruh badan, kaki di bawahnya tak nampak
+        moves_all[l.count] = a->IsFlagSet(ABA_FLAG_ISPARTIAL) && a->IsFlagSet(ABA_FLAG_CANEXTRACTVELOCITY);
         l.plays[l.count++] = {(int16_t)a->GetAnimId(), (int8_t)a->GetAnimGrp(), (uint8_t)(std::min(blend, 1.0f) * 255.0f), a->GetAnimHashKey()};
         // habis melompat keluar dari kereta dan masih terbaring: sama dengan orang yang terbaring meniarap
         if (a->GetAnimGrp() >= ANIM_VEH_STD && (a->GetAnimId() == ANIM_VEH_JUMPOUT_LHS || a->GetAnimId() == ANIM_VEH_JUMPOUT_RHS) && a->GetCurrentTime() >= 0.95f * a->GetTotalTime())
@@ -178,12 +181,12 @@ static void film_body(int who, CPed *p, BodyLooks &l)
             l.plays[i].blend = (uint8_t)(l.plays[i].blend * (255 - fallen) / 255);
     // animasi naik / turun kenderaan, dan animasi bernama (tari, payung terjun), menggerakkan seluruh badan: kaki di bawahnya tak nampak
     int whole = 0;
-    const auto covers = [](const Play &p) { return p.group >= ANIM_VEH_STD || p.group < 0; };
+    const auto covers = [&](int i) { return l.plays[i].group >= ANIM_VEH_STD || l.plays[i].group < 0 || moves_all[i]; };
     for (int i = 0; i < l.count; ++i)
-        if (covers(l.plays[i]))
+        if (covers(i))
             whole = std::max(whole, (int)l.plays[i].blend);
     for (int i = 0; i < l.count; ++i)
-        if (!covers(l.plays[i]))
+        if (!covers(i))
             l.plays[i].blend = (uint8_t)(l.plays[i].blend * (255 - whole) / 255);
     l.head = line::Now < HeadUntil[who];
     l.head_way = HeadWay[who];
