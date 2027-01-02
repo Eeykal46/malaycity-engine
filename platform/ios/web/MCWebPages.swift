@@ -23,7 +23,8 @@ private final class MCWebPage: NSObject, WKNavigationDelegate, UIScrollViewDeleg
     private var covered: Bool
     private var broken = false     // tak dapat dimuat: halaman lama jangan terus nampak
     private var opened = false     // sesuatu pernah siap dimuat
-    private var status: Int32 = 200
+    private var status: Int32 = 200  // 0 = halaman http yang server belum menjawab
+    private var back = false         // history.back(): dari ingatan, tanpa jawapan server
     private var restarts = 0
 
     init(number: Int32, address: String, covered: Bool, settings: WKWebViewConfiguration) {
@@ -111,11 +112,14 @@ private final class MCWebPage: NSObject, WKNavigationDelegate, UIScrollViewDeleg
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         // pautan ke app lain (tel:, itms-apps:) tak dibuka dari halaman server
         let good = ["http", "https", "data", "about", "blob"].contains(action.request.url?.scheme?.lowercased() ?? "")
+        if good && action.targetFrame?.isMainFrame == true {
+            back = action.navigationType == .backForward
+        }
         decisionHandler(good ? .allow : .cancel)
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        status = 200
+        status = !back && ["http", "https"].contains(webView.url?.scheme?.lowercased() ?? "http") ? 0 : 200
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
@@ -131,6 +135,10 @@ private final class MCWebPage: NSObject, WKNavigationDelegate, UIScrollViewDeleg
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if status == 0 {  // port yang WebKit larang: halaman kosong, tanpa ralat
+            mcLog("[MC-IOS] cef: cannot load \(address): no answer from a server")
+            return fail()
+        }
         opened = true
         restarts = 0
         apply()
