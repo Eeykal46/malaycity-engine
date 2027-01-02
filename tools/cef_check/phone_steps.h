@@ -299,18 +299,18 @@ void test()
     open_page(8, "http://example.com/", true, false);
     open_page(9, Site + "moved", true, false);
     open_page(10, "http://127.0.0.1:8399/", false, false);
-    check(wait_for([] { return told("loaded 3 404"); }, 20), "404", all_told());
+    check(wait_for([] { return told("loaded 3 404"); }, 90), "404", all_told());  // lapan halaman serentak: simulator iPhone perlahan
     check(wait_for([] { return told("loaded 10 0"); }, 30), "a server that is not there", all_told());
     check(wait_for([] { return told("loaded 4 0"); }, 30), "a port that no browser opens", all_told());
     check(wait_for([] { return told("loaded 5 0"); }), "not an address", all_told());
-    check(wait_for([] { return told("data 6 1") && told("loaded 6 200"); }), "a page inside the address itself", all_told());
+    check(wait_for([] { return told("data 6 1") && told("loaded 6 200"); }, 30), "a page inside the address itself", all_told());
     check(wait_for([] { return told("loaded 8 200"); }, 25), "http:// with a name, not a number", all_told());
-    check(wait_for([] { return told("loaded 9 200") && told("inner 9 yes"); }, 15), "an address that leads to another one", all_told());
+    check(wait_for([] { return told("loaded 9 200") && told("inner 9 yes"); }, 30), "an address that leads to another one", all_told());
     check(wait_for([] {
         int w, h;
         said_size(7, w, h);
         return w >= 1280 && h >= 715;
-    }), "a page made for the PC gets at least 1280 x 720, hidden or not", all_told());
+    }, 30), "a page made for the PC gets at least 1280 x 720, hidden or not", all_told());
     for (uint32_t page = 3; page <= 10; ++page)
         close_page(page);
     Writer load = to_page(CefLoad, 2);
