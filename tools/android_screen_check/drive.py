@@ -917,6 +917,8 @@ def cef_pages(folder, ui, spawn, server_log):
         return of.js(f"document.getElementById('{name}').textContent")
 
     def press(name, what, answer=None, seconds=20):
+        page.js(f"document.getElementById('{name}').scrollIntoView({{block: 'center'}})")
+        time.sleep(.3)
         touch(page, "#" + name, what)
         if answer:
             good = wait(what, lambda: page.js(f"document.getElementById('{answer}').className") == "good", seconds, .5)
@@ -928,7 +930,7 @@ def cef_pages(folder, ui, spawn, server_log):
         return
     say("the page: " + str(page.js("JSON.stringify({w:innerWidth,h:innerHeight,ratio:devicePixelRatio,screen:[screen.width,screen.height],scale:visualViewport.scale})")))
     press("values", "Ask the server", "values-out")
-    touch(page, "#text", "the text box")
+    press("text", "the text box")
     height = lambda: int((re.findall(r"mcui: keyboard (\d+)%", log_text()) or ["0"])[-1])
     check(wait("the keyboard", lambda: height() > 20, 20), "a touch on the box opens the keyboard")
     time.sleep(2)
@@ -956,7 +958,7 @@ def cef_pages(folder, ui, spawn, server_log):
     press("nowhere", "Server that does not exist", "nowhere-out", 30)
 
     # enam saat tanpa fokus: SPAWN di bawah halaman, kemudian kayu bedik di bawah panelnya
-    touch(page, "#walk", "Walk for 6 seconds")
+    press("walk", "Walk for 6 seconds")
     time.sleep(.7)
     tap(*spawn)
     check(wait("the spawn", lambda: ui.js("document.getElementById('spw').classList.contains('hide')"), 30), "without the focus the touches reach SPAWN behind the page")
@@ -971,7 +973,7 @@ def cef_pages(folder, ui, spawn, server_log):
     FINGERS.send(("down", 0, *stick), *slide, ("wait", 4), ("up", 0))
     time.sleep(6)
     check(places()[-1:] == still[-1:], "a finger on the panel does not walk", f"{still[-1:]} {places()[-1:]}")
-    touch(page, "#walk", "Walk for 6 seconds, again")
+    press("walk", "Walk for 6 seconds, again")
     time.sleep(.7)
     FINGERS.send(("down", 0, *stick), *slide, ("wait", 3.5), ("up", 0))
     time.sleep(7)
