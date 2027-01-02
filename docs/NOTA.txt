@@ -3379,3 +3379,38 @@ Pengajaran ujian:
 - GitHub menyenaraikan artifact ikut nombor, bukan masa: ambil yang terbaru dengan sort_by(.created_at).
 - Muat turun data dari hosting dia untuk C1: Android penuh dua kali (2 GB setiap satu), PC ~0.9 GB tiga kali.
 - Build dengan CEF C1 (kod app 6e7824d): iPhone 252, Android 77, PC 64. Belum diberi kepada dia ("nanti aku test").
+
+[3 Jan 2027 00:34] CEF FASA C2 (mula 2 Jan 18:39)
+Kata user, tepat:
+- 18:39: "sambung"
+- 18:44: "aku nak tanya kau tiru cef lama balik atau kau buat lagi lebih baik" (jawapan: ditulis baru dan lebih baik, nama fungsi dan event sahaja yang sama)
+- 18:47: "sebab yang lama banyak kerja kena lalu dari js dari hosting apa semua tu kena lagi ka?" (jawapan: tiada fail JS perlu dimuat lagi, cef sudah ada dalam setiap page; hosting hanya simpan HTML)
+- 18:53: "ui apa semua tu aku nak guna dalam hosting, tapi aku nak project ni kemas dan lebih maju ," KEPUTUSAN: semua UI di hosting dia, satu folder setiap UI, alamat ditulis sekali di atas gamemode (server/README.md)
+- 18:55: "A" (kotak soalan mikrofon di tengah, gaya dialog server; gambar tools/demo/demo_web_ask.py)
+- 20:45: "sambung"
+Hasil C2:
+- Sama macam samp-cef asal kecuali empat fungsi objek (C4). Senarai: docs/SAMBUNG.md BACA DULU.
+- Nama fungsi CEF lama dia di atas halaman yang sama (server/plugin/cef/old_names.cpp). Tiga cara skrip lama boleh dikompil, telefon dan PC, semuanya diuji. Page log masuk dan almari sebenar dia (https://malaycity.com/cef/) dibuka dalam CI
+  dengan plugin kita: daftar, kata laluan salah, betul, almari, butang Siap. mc_baju penuh menunggu B1 (fungsi baju).
+- Dalam app lama yang paling depan mendapat sentuhan; dalam samp-cef yang meminta dahulu. Nama lama ikut app lama, nama baru ikut samp-cef.
+Yang dijumpa oleh ujian pada pelayar sebenar, semua dibaiki:
+- iPhone: skrip tak boleh mengubah kuat <audio>. Elemen yang disambung ke Web Audio (createMediaElementSource) memang ikut kuatnya, tetapi WebKit memainkannya 0.8 - 0.9 saat lewat, diam 1.5 saat setiap kali ia
+  berulang dan jamnya berhenti sesaat (diukur dalam simulator setiap 50 ms, elemen biasa lawan elemen yang disambung; laporan 221334 dan 230553 di bugs.webkit.org sama untuk iPhone sebenar). Jadi bunyi sampai 30 saat kini
+  dimainkan dari salinannya (fetch + decodeAudioData), elemennya senyap dan hanya memberi jam + peristiwa: kedengaran selepas 0.06 - 0.14 saat, berulang tanpa jeda. Muzik panjang + video masih lewat Web Audio (C4 cinema: cari jalan lain).
+- iPhone: suis senyap mematikan Web Audio tetapi bukan <audio> dan bukan bunyi GTA: navigator.audioSession.type = 'playback' (iOS 16.4+; 'auto' semula bila page memakai mikrofon).
+- Semua platform: page yang menyambung <audio> sendiri ke Web Audio (visualizer) kena kuat GTA dua kali; kini sekali.
+- iPhone: WebKit tak tahu halaman disorok (document.hidden kekal palsu). cef.js yang memberitahunya.
+- Android: prompt() tak membuka papan kekunci; teks asalnya kini terpilih, Done = OK. WebView perlukan izin MODIFY_AUDIO_SETTINGS untuk mikrofon.
+- Android 8+: papan kekunci / gamepad melukis selaput putih atas view yang memegang fokus (J178).
+- PC 32-bit: lambda dengan CALLBACK tak dikompil oleh clang x86: guna fungsi biasa.
+- Page yang minta kamera + mikrofon: pemain ditanya tentang mikrofon dahulu, kemudian gagal juga. Kini ditolak terus.
+Pengajaran ujian:
+- Edge (WebView2) 158 mengabaikan --use-fake-device-for-media-stream: mikrofon palsu hanya di Windows Server 2022 (131).
+- Emulator Android tiada kamera: NotFoundError, bukan NotAllowedError.
+- Aku tersilap dua kali tentang bunyi iPhone: 294ad17 menuduh WebKit menyenyapkan <audio> yang disambung pada saat yang salah, 7904aa6 pula menuduh ujian sahaja. Sebab sebenar baru nampak bila diukur sebagai garis masa.
+  Satu nombor pada satu saat tak cukup untuk bunyi.
+- Kerja iPhone di GitHub kadang-kadang dibatalkan selepas 15 minit dalam barisan ("not acquired by Runner", kekurangan mesin Mac): jalankan semula. Workflow CEF ada pilihan only = halaman iPhone sahaja (4 - 12 minit).
+- Simulator iPhone di GitHub kadang-kadang sepuluh kali lebih perlahan: phone_steps.h menunggu 6 kali lebih lama di situ.
+- WebFetch tak menunjukkan HTML page (hanya teksnya): bentuk page dia dibaca dalam CI dengan Chromium.
+- Data dari hosting dia untuk ujian C2: Android 2 GB sekali, PC 0.9 GB sekali.
+- Build: iPhone 258, Android 84, PC 73 (kod app 9efec16); plugin 18475093918; server ujian 18475885907.
