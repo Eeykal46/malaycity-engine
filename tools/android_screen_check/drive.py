@@ -238,11 +238,16 @@ class Fingers:
         return [float(t) for t in re.findall(r"^\d+\.\d+$", shell("\n".join([*lines, "exec 3>&-"]), timeout=120), re.M)]
 
 
-def picture(folder, name, width=720):
-    raw = adb("exec-out", "screencap", "-p", binary=True, timeout=90)
+def grab():
     try:
-        image = Image.open(io.BytesIO(raw)).convert("RGB")
+        return Image.open(io.BytesIO(adb("exec-out", "screencap", "-p", binary=True, timeout=90))).convert("RGB")
     except Exception:
+        return None
+
+
+def picture(folder, name, width=720):
+    image = grab()
+    if not image:
         say(f"no screenshot for {name}")
         return None
     image.save(folder / f"{name}.png")
@@ -924,13 +929,19 @@ def cef_pages(folder, ui, spawn, server_log):
             good = wait(what, lambda: page.js(f"document.getElementById('{answer}').className") == "good", seconds, .5)
             check(good, f"{what}: the answer", str(text(answer)))
 
-    def second_shown(name):
+    def second_shown():
         """Bingkai kotak halaman kedua (#2bd4c4) ada dalam gambar skrin. document.visibilityState WebView Android kekal "visible" bila ia disorok."""
-        image = picture(folder, name)
+        image = grab()
         if not image:
             return None
-        part = image.crop((image.width * 3 // 4, image.height // 2, image.width, image.height))
-        return sum(abs(r - 43) < 14 and abs(g - 212) < 14 and abs(b - 196) < 14 for r, g, b in part.getdata()) > 200
+        part = image.crop((image.width * 3 // 4, image.height // 2, image.width, image.height)).tobytes()
+        return sum(abs(part[i] - 43) < 14 and abs(part[i + 1] - 212) < 14 and abs(part[i + 2] - 196) < 14 for i in range(0, len(part), 3)) > 200
+
+    def second_becomes(shown, name, what):
+        """Emulator 32-bit mengambil beberapa saat dari ketikan sampai ke skrin."""
+        good = wait(what, lambda: second_shown() is shown, 30, .5)
+        picture(folder, name)
+        check(good, what)
 
     def walk():
         """Kawalan kepada game selama 6 saat. Sentuhan sampai lewat dalam emulator: tunggu halaman betul-betul melepaskannya."""
@@ -958,14 +969,12 @@ def cef_pages(folder, ui, spawn, server_log):
     clock = float(text("clock", second) or 0)
     press("tone", "Tone")
     check(wait("the tone", lambda: second.js("!!sound&&!sound.paused"), 15, .5), "the second page plays")
-    check(second_shown("32_second"), "it is on the screen beside the first one")
+    second_becomes(True, "32_second", "it is on the screen beside the first one")
     press("hide", "Hide")
-    time.sleep(4)
-    check(second_shown("33_hidden") is False, "Hide")
+    second_becomes(False, "33_hidden", "Hide")
     check(float(text("clock", second) or 0) > clock, "a hidden page still runs", f"{clock} {text('clock', second)}")
     press("show", "Show")
-    time.sleep(3)
-    check(second_shown("33b_shown"), "Show")
+    second_becomes(True, "33b_shown", "Show")
     press("tone", "Tone off")
     check(wait("silence", lambda: second.js("sound.paused"), 15, .5), "the second page stops playing")
     press("missing", "Page that does not exist", "missing-out", 30)
@@ -993,20 +1002,20 @@ def cef_pages(folder, ui, spawn, server_log):
     far = sum((a - b) ** 2 for a, b in zip(moved[-1], still[-1])) ** .5 if moved and still else 0
     check(far > 1.5, "the left stick walks under the page", f"{still[-1:]} {moved[-1:]}")
 
+    def gone():
+        page.close()
+        return not page.connect()
+
     press("end", "Close this page")
-    time.sleep(2)
-    page.close()
-    check(not page.connect(), "the page is closed")
+    check(wait("the page to close", gone, 30), "the page is closed")
     shell("input keyevent BACK")
     check(wait("the pause menu", menu_open, 20, 1), "Back belongs to the game again")
-    time.sleep(3)
-    check(second_shown("35_pause_menu") is False, "no page over the GTA menu")
+    second_becomes(False, "35_pause_menu", "no page over the GTA menu")
     shell("input keyevent BACK")
     wait("the pause menu to close", lambda: not menu_open(), 20, 1)
-    time.sleep(2)
-    check(second_shown("35b_after_menu"), "the page is back after the menu")
+    second_becomes(True, "35b_after_menu", "the page is back after the menu")
     leave_and_return(folder, ui, server_log)
-    check(second_shown("36_after_leaving"), "the page is still there after leaving the app")
+    second_becomes(True, "36_after_leaving", "the page is still there after leaving the app")
     say("memory: " + " | ".join(l.strip() for l in shell("dumpsys meminfo", timeout=90).splitlines() if re.search(r"^\s*[\d,]+K: .*(malaycity|webview)", l))[:900])
     say("pages in the log: " + " | ".join(re.findall(r"\] (?:\[SAMP\] )?(cef: .*)", log_text()))[:3000])
     say("typing /q")

@@ -69,6 +69,8 @@ Dalam game (`cpp/mc_pc_ui.cpp`): halaman `source/ui/mcui` + `pc.css` + `pc.js`, 
   ditahan, macam SA-MP PC; kotak cariannya baru memegang papan kekunci bila diklik (`mcNative.takeKeys`).
 - **Tetikus:** milik halaman bila panel terbuka atau penunjuk atas butangnya; penunjuk dilepaskan juga untuk pilih kelas, senarai pemain, pilih / edit objek (SPACE ditahan = kamera), dan menu server
   bila pemain dibekukan (`mcNative.setPointer` 1, 3, 2). Penunjuk di luar halaman tak pernah menembak: ia pergi ke editor objek (`mc_samp_pointer`). Selain tu = kamera.
+- **Tiga thread:** tetingkap (`main`: acara Windows, WebView2), game (`MainThread`: logik GTA, SA-MP, sistem MALAYCITY) dan lukisan (`RenderQueue`). WebView2 hanya boleh disentuh dalam thread tetingkap (`mc_pc_web.cpp` beratur), SA-MP hanya
+  dalam thread game (`hotkeys.cpp`, `mc_samp_leave` beratur). Log menulis nama thread setiap baris.
 - **Semasa memuat** GTA menyekat thread tetingkap, jadi Windows sendiri menindan halaman atas tetingkap dan skrin muat terus bergerak; selepas 20 pusingan lancar halaman masuk ke dalam gambar game.
 - Tiada WebView2 di PC tu (pemasang biasanya dah memasangnya): launcher beri mesej + laman muat turun Microsoft.
 - Kali pertama selepas PC dibuka, Windows perlu 7 - 15 saat untuk memuat WebView2 (diukur di mesin GitHub); launcher dah tunjuk tetingkap + logo sejak awal, dan halaman dalam game selepas tu siap dalam ~0.2 saat.

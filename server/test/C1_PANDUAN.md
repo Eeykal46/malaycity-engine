@@ -14,7 +14,7 @@ Uji sekali bila semua fasa CEF siap (C6), atau bila-bila kau nak cuba. Yang sama
    - `[test] pages come from https://malaycity.com/ceftest/`
 
 ## Uji dalam game
-Masuk server macam biasa. Panel **CEF test** terus keluar di kiri skrin.
+Masuk server macam biasa. Panel **CEF test** terus keluar di kiri skrin. Telefon: tarik panel tu ke atas untuk butang yang di bawah.
 
 | Buat | Patut nampak |
 |---|---|

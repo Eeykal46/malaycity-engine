@@ -194,9 +194,9 @@ Setiap fasa untuk Android, iPhone dan PC sekali (C6 lama = PC; PC sudah siap, ja
 
 | Fasa | Isi | Siap bila |
 |---|---|---|
-| **C1 asas** | `server/` + `source/malaycity/`, plugin, `malaycity.inc`, RPC 250, page atas game, `cef.on` / `emit` dua hala, 10 fungsi + 2 callback + 6 JS | page dari server keluar; butangnya sampai ke PAWN; jawapan PAWN nampak di page; contoh asal `pwd-prompt` jalan tanpa ubah |
+| **C1 asas** (siap 2 Jan 2027) | `server/` + `source/malaycity/`, plugin, `malaycity.inc`, RPC 250, page atas game, `cef.on` / `emit` dua hala, 10 fungsi + 2 callback + 6 JS | page dari server keluar; butangnya sampai ke PAWN; jawapan PAWN nampak di page; contoh asal `pwd-prompt` jalan tanpa ubah |
 | **C2 sama macam asal** | baki fungsi bukan objek, event HUD, bunyi ikut GTA, copy / paste + dropdown + alert, mikrofon dalam page, page banyak serentak, sambung semula, nama lama dia, server ujian satu klik | contoh asal + skrip orang luar + `mc_gamemode` (log masuk) + `mc_baju` jalan |
-| **C3 telefon** | page saiz PC muat di semua skrin, papan kekunci, butang keluar (**tanya dia dulu**), page disimpan dalam telefon (`cef/assets`, laluan relatif), app ke belakang dan balik, telefon RAM rendah | `layout_check` semua saiz, telefon 2 GB |
+| **C3 telefon** | page saiz PC muat di semua skrin, papan kekunci, butang keluar (**tanya dia dulu**), page disimpan dalam telefon (`cef/assets`, laluan relatif), app ke belakang dan balik, telefon RAM rendah (juga: animasi mcui di belakang page yang memegang skrin dihentikan, kelas `still` yang sudah ada; emulator Android 11 tersekat 5 saat semasa menaip atas skrin pilih kelas) | `layout_check` semua saiz, telefon 2 GB |
 | **C4 cinema** | 4 fungsi objek, video, bunyi ikut jarak, `Cinema_*` serentak untuk semua orang | TV dalam game di tiga platform |
 | **C5 UI dia** | log masuk, HUD, inventori ... (gambar demo dulu), penyesuai page FiveM | dia pilih rupa, kemudian dibuat |
 | **C6 ujian akhir** | keselamatan (had saiz + kadar, domain, page nakal), ramai pemain, main lama, panduan | CI penuh, kemudian dia uji |
