@@ -15,6 +15,24 @@ namespace
 const int MostRestarts = 5;
 const DWORD RestartWait = 500;  // ms
 
+// WebView2 membuka tetingkap alat pembangun tapi tak memberi cara menutupnya: dicari di antara tetingkap proses pelayarnya
+struct ToolsWindow
+{
+    UINT32 process;
+    std::wstring page;
+};
+
+BOOL CALLBACK close_tools(HWND window, LPARAM data)
+{
+    const ToolsWindow &tools = *reinterpret_cast<const ToolsWindow *>(data);
+    DWORD owner = 0;
+    wchar_t title[600] = L"";
+    GetWindowThreadProcessId(window, &owner);
+    if (owner == tools.process && GetWindowTextW(window, title, 600) && wcsncmp(title, L"DevTools", 8) == 0 && wcsstr(title, tools.page.c_str()))
+        PostMessageW(window, WM_CLOSE, 0, 0);
+    return TRUE;
+}
+
 struct Page : std::enable_shared_from_this<Page>
 {
     struct Asking  // mikrofon: halaman menunggu jawapan pemain
@@ -188,7 +206,6 @@ struct Page : std::enable_shared_from_this<Page>
         asking.clear();
     }
 
-    // WebView2 membuka tetingkap alat pembangun tapi tak memberi cara menutupnya: dicari di antara tetingkap proses pelayarnya
     void tools(bool on) const
     {
         if (!view)
@@ -198,25 +215,10 @@ struct Page : std::enable_shared_from_this<Page>
             good(view->OpenDevToolsWindow(), "the developer tools");
             return;
         }
-        struct Search
-        {
-            DWORD process;
-            std::wstring page;
-        } search = {0, wide(address.substr(address.find("://") == std::string::npos ? 0 : address.find("://") + 3))};
-        UINT32 process = 0;
-        view->get_BrowserProcessId(&process);
-        search.process = process;
-        EnumWindows(
-            [](HWND window, LPARAM data) -> BOOL {
-                const Search &s = *reinterpret_cast<const Search *>(data);
-                DWORD owner = 0;
-                wchar_t title[600] = L"";
-                GetWindowThreadProcessId(window, &owner);
-                if (owner == s.process && GetWindowTextW(window, title, 600) && wcsncmp(title, L"DevTools", 8) == 0 && wcsstr(title, s.page.c_str()))
-                    PostMessageW(window, WM_CLOSE, 0, 0);
-                return TRUE;
-            },
-            reinterpret_cast<LPARAM>(&search));
+        const size_t scheme = address.find("://");
+        ToolsWindow tools = {0, wide(address.substr(scheme == std::string::npos ? 0 : scheme + 3))};
+        view->get_BrowserProcessId(&tools.process);
+        EnumWindows(close_tools, reinterpret_cast<LPARAM>(&tools));
     }
 
     // ---- muatan
