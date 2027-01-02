@@ -13,8 +13,8 @@
       var android = window.mcWeb;
       app = function (text) { android.said(text); };
     } else if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.mcWeb) {
-      var iphone = webkit.messageHandlers.mcWeb;
-      app = function (text) { iphone.postMessage(text); };
+      var handler = webkit.messageHandlers.mcWeb;
+      app = function (text) { handler.postMessage(text); };
     } else if (window.chrome && chrome.webview) {
       var pc = chrome.webview;
       app = function (text) { pc.postMessage(text); };
@@ -222,6 +222,21 @@
     };
   });
 
+  // ---- iPhone: WKWebView yang app sorok masih dikira nampak. document.hidden dan visibilitychange jadi macam di platform lain
+
+  var seen = function () {};
+  var covered = iphone && Object.getOwnPropertyDescriptor(Document.prototype, 'hidden');
+  if (covered && covered.get) (function () {
+    var hidden = function () { return silent || covered.get.call(document); }, last = hidden();
+    Object.defineProperty(document, 'hidden', {configurable: true, get: hidden});
+    Object.defineProperty(document, 'visibilityState', {configurable: true, get: function () { return hidden() ? 'hidden' : 'visible'; }});
+    document.addEventListener('visibilitychange', function (e) {
+      if (hidden() === last) e.stopImmediatePropagation();  // app ke latar sedangkan halaman memang sudah tersorok
+      last = hidden();
+    }, true);
+    seen = function () { if (hidden() !== last) document.dispatchEvent(new Event('visibilitychange', {bubbles: true})); };
+  })();
+
   // ---- kekunci untuk halaman yang mendengar tanpa memegang fokus (cef_always_listen_keys). held = McKeyHeld
 
   function key(down, name, code, number, held, repeat) {
@@ -278,7 +293,7 @@
 
   document.addEventListener('focusin', function () { say('typing', '', ''); });  // Android: kotak lain, mungkin lebih rendah
 
-  deliver.silence = function (on) { silent = on; sound(); };
+  deliver.silence = function (on) { silent = on; sound(); seen(); };
   deliver.volume = function (to) { level = to; sound(); };
   deliver.key = key;
   deliver.typing = typing;
@@ -298,6 +313,7 @@
       silent = data.mcCefSound[0];
       level = data.mcCefSound[1];
       sound();
+      seen();
     } else ours = false;
     if (ours) e.stopImmediatePropagation();
   }, true);

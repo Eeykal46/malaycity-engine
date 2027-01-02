@@ -1,7 +1,8 @@
 // C++17, tools/cef_check/pipe_web.cpp, Linux. Platform palsu untuk halaman (source/malaycity/include/mc_web.h): setiap arahan ditulis ke stdout
 // dan jawapan dibaca dari stdin, jadi server_check.py boleh memapar halaman dalam Chromium sebenar.
 //   ke server_check.py:  WEB <arahan> <halaman> <nilai> <teks heksadesimal>
-//   dari server_check.py: loaded <halaman> <status>      said <halaman> <teks heksadesimal>
+//   dari server_check.py: loaded <halaman> <status>      said <halaman> <teks heksadesimal>      key <kod kekunci> <huruf> <turun>
+#include "mc_samp.h"
 #include "mc_web.h"
 
 #include <cstdio>
@@ -33,6 +34,12 @@ void read_answers()
             mc_web_loaded(page, atoi(rest.c_str()));
         else if (what == "said")
             mc_web_said(page, from_hex(rest).c_str());
+        else if (what == "key")
+        {
+            int down = 0;
+            in >> down;
+            mc_samp_keyboard(page, atoi(rest.c_str()), 0, down, 0);
+        }
     }
     std::_Exit(3);  // server_check.py sudah tamat
 }

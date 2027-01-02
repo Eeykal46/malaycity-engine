@@ -32,6 +32,7 @@ permissions:
 
 env:
   SAMP_CEF: f14fe4fa7f0d036edf445ba02b4bddd4cccac377  # contoh asal
+  SAMP_CEF_WIKI: 90d2b5b880c99650d53de9abd8daf275509df7d2
 
 jobs:
   linux:
@@ -132,9 +133,16 @@ jobs:
           git clone -q --depth 1 https://github.com/pawn-lang/samp-stdlib.git
           git clone -q --depth 1 https://github.com/pawn-lang/pawn-stdlib.git
           export LD_LIBRARY_PATH=$PWD/pawnc-3.10.10-linux/lib
-          pawn() { pawnc-3.10.10-linux/bin/pawncc "$1" -i"$2" -isamp-stdlib -ipawn-stdlib -o"Server/gamemodes/$3.amx" '-;+' '-(+' && test -f "Server/gamemodes/$3.amx"; }
+          git init -q wiki && git -C wiki fetch -q --depth 1 https://github.com/ZOTTCE/samp-cef.wiki.git "$SAMP_CEF_WIKI" && git -C wiki checkout -q FETCH_HEAD
+          python3 -I tools/cef_check/wiki_example.py wiki build/wiki
+          pawn() {  # <skrip> <folder include> <nama .amx> [takrif ...]
+            local script=$1 include=$2 out=Server/gamemodes/$3.amx; shift 3
+            pawnc-3.10.10-linux/bin/pawncc "$script" -i"$include" -isamp-stdlib -ipawn-stdlib -o"$out" '-;+' '-(+' "$@" && test -f "$out"
+          }
           pawn server/test/cef_test.pwn server/include cef_test
           pawn original/examples/pwd-prompt/mode.pwn original/server pwd_prompt
+          pawn build/wiki/wiki_hud.pwn original/server wiki_hud
+          for kind in 0 1 2; do pawn tools/cef_check/old_names.pwn server/include old_names_$kind KIND=$kind; done
       - name: Script, plugin, app and page together
         run: venv/bin/python -I tools/cef_check/server_check.py Server original
       - uses: actions/upload-artifact@v4

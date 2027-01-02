@@ -236,14 +236,12 @@ public final class GameActivity extends Activity {
     }
 
     static void answerBox(boolean yes, String text) {
-        if (text != null) {
-            final AccessibilityNodeInfo input = finger.getUiAutomation().findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
-            final Bundle words = new Bundle();
-            words.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
-            if (input != null) input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, words);
-            SystemClock.sleep(500);
+        if (text == null) {
+            press(find(yes ? "button1" : "button2", null));
+            return;
         }
-        press(find(yes ? "button1" : "button2", null));
+        type(text);  // menggantikan teks asal, yang sudah dipilih
+        finger.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER);
     }
 
     static boolean pick(String option) {

@@ -12,6 +12,7 @@ import android.net.http.SslError;
 import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
+import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -180,6 +181,8 @@ final class WebPage {
         if (input != null) {
             input.setSingleLine();
             input.setText(text);
+            input.selectAll();
+            input.setOnEditorActionListener((view, action, key) -> box.getButton(AlertDialog.BUTTON_POSITIVE).performClick());  // Done, Enter
         }
         final AlertDialog.Builder b = new AlertDialog.Builder(all.activity).setTitle(Uri.parse(url).getHost()).setMessage(message).setView(input)
                 .setOnCancelListener(d -> answer.cancel()).setPositiveButton("OK", (d, w) -> {
@@ -188,7 +191,9 @@ final class WebPage {
                 });
         if (cancel) b.setNegativeButton("Cancel", (d, w) -> answer.cancel());
         box = b.create();
+        if (input != null) box.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         box.show();
+        if (input != null) input.requestFocus();
         return true;
     }
 

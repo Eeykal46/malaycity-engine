@@ -39,16 +39,18 @@ let sound, context; cef.on('sound', async () => {  // sound <paused | playing> <
   cef.emit('sound', sound.paused ? 'paused' : 'playing', Math.round(gains[0].gain.value * 100));
 });
 cef.on('tone', async () => {  // kuat elemen <audio> yang halaman mahu separuh: tone <volume> <yang benar-benar keluar, peratus; -1 = tak lalu Web Audio>
+  // dan kalau lalu Web Audio: own <nada buatan Web Audio sendiri, peratus> <keadaan> <jamnya dalam separuh saat>
   const before = gains.length, t = new Audio(wave(127)); t.loop = true; t.volume = .5;
   try { await t.play(); } catch (e) { cef.emit('tone', String(e)); return; }
   await rest(1500);
-  let loud = -1;
+  const said = [t.volume, -1];
   if (gains.length > before) {
-    const g = gains[gains.length - 1], a = g.context.createAnalyser(), d = new Uint8Array(a.fftSize);
-    g.connect(a); await rest(500); a.getByteTimeDomainData(d);
-    loud = Math.round((Math.max(...d) - 128) / 1.28);
+    const g = gains[gains.length - 1], c = g.context, a = c.createAnalyser(), o = c.createOscillator(), own = c.createAnalyser(), from = c.currentTime;
+    const peak = x => { const d = new Uint8Array(x.fftSize); x.getByteTimeDomainData(d); return Math.round((Math.max(...d) - 128) / 1.28); };
+    g.connect(a); o.connect(own); o.start(); await rest(500);
+    said.splice(1, 1, peak(a), 'own', peak(own), c.state, (c.currentTime - from).toFixed(1)); o.stop();
   }
-  cef.emit('tone', t.volume, loud); t.pause();
+  cef.emit('tone', ...said); t.pause();
 });
 cef.on('alert', () => { alert('Hello'); cef.emit('alert', 'closed'); });
 cef.on('confirm', () => cef.emit('confirm', confirm('Sure?')));

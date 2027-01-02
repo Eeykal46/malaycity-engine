@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- HTML, tools/cef_check/old_page.html, CI only (server_check.py): a page of the old MALAYCITY scripts. Its first script stands for
+     eeykal46_cef_unified.js: the same names and the same packing over window.cef. -->
+<html lang="en">
+<head><meta charset="utf-8"><title>Old page</title></head>
+<body>
+<p id="heard"></p>
+<script>
+window.CEF_BROWSER_ID = Number(new URLSearchParams(location.search).get('id') || 2);
+const native = window.cef;
+window.cef = {
+  on: (event, run) => native.on('__cef_' + event, text => {
+    const at = text.indexOf('|');
+    if (Number(text.slice(0, at)) === window.CEF_BROWSER_ID) run(JSON.parse(text.slice(at + 1)));
+  }),
+  emit: (event, data) => native.emit('__cef_in', window.CEF_BROWSER_ID + '|' + event + '|' + JSON.stringify(data || {})),
+};
+</script>
+<script>
+const heard = document.getElementById('heard');
+for (const event of ['form', 'loginResult', 'long']) cef.on(event, data => { heard.textContent = event + ' ' + JSON.stringify(data); });
+cef.emit('loginReady');
+</script>
+</body>
+</html>

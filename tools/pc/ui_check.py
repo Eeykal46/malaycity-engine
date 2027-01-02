@@ -935,6 +935,31 @@ def titles():
     return found
 
 
+def microphone(p, page):
+    at = len(p.lines)
+    p.event("microphone")
+    check(p.answer(r"FROM PAGE panel \[1\]", 6, at), "the player is asked about the microphone", str(p.told(at)))
+    time.sleep(0.8)
+    drive.show("9_microphone", p.screen(), 75)
+    tap("enter")
+    time.sleep(0.4)
+    check(not any(t[0] == "microphone" for t in p.told(at)), "ENTER is not an answer", str(p.told(at)))
+    p.click_at(777, 408)
+    check(p.tells(("microphone", page, "live"), 8, at), "Allow", str(p.told(at)))
+    at = len(p.lines)
+    p.event("microphone")
+    check(p.tells(("microphone", page, "live"), 8, at) and not p.answer(r"FROM PAGE panel", 0.2, at), "the answer is remembered", str(p.told(at)))
+    p.open(3, "http://localhost:8377/first")
+    p.tells(("loaded", 3, 200), 15, at)
+    at = len(p.lines)
+    p.event("microphone")
+    p.answer(r"FROM PAGE panel \[1\]", 6, at)
+    time.sleep(0.6)
+    tap("esc")
+    check(p.tells(("microphone", 3, "NotAllowedError"), 5, at), "another site, and ESC is no", str(p.told(at)))
+    p.cef(2, 3)
+
+
 def page_functions():
     """CEF C2 pada halaman yang sama dengan ujian telefon (tools/cef_check/site.py): kuat bunyi, senarai <select>, salin + tampal, alert, kekunci tanpa
     fokus, mikrofon, alat pembangun, cookie dan localStorage."""
@@ -995,7 +1020,10 @@ def page_functions():
     tap("f2")
     check(p.tells(("clip", page_one, "abc"), 4, at), "a page reads the clipboard when the player presses something", str(p.told(at)))
     time.sleep(7)  # izin yang datang dengan satu tekanan habis selepas 5 saat
-    asks("clip", "NotAllowedError")
+    at = len(p.lines)
+    p.event("clip")
+    got = wait(lambda: [t[2] for t in p.told(at) if t[0] == "clip"], 5, 0.05)
+    check(got in ([""], ["NotAllowedError"]), "and cannot read it by itself", str(p.told(at)))  # Edge: kosong, atau ditolak
 
     # alert, confirm, prompt: tetingkap Edge
     for event, keys, answer in (("alert", ["enter"], "closed"), ("confirm", ["enter"], "1"), ("confirm", ["esc"], "0"), ("prompt", ["a", "b", "u", "enter"], "abu")):
@@ -1036,30 +1064,15 @@ def page_functions():
     p.cef(5, page_one, 1)
     time.sleep(0.4)
 
-    # mikrofon (palsu): pemain ditanya dalam kotak mcui
+    # mikrofon: pemain ditanya dalam kotak mcui. Mesin GitHub tiada mikrofon; yang palsu hanya ada dalam Edge lama (131 ya, 158 tidak)
     at = len(p.lines)
-    p.event("microphone")
-    check(p.answer(r"FROM PAGE panel \[1\]", 6, at), "the player is asked about the microphone", str(p.told(at)))
-    time.sleep(0.8)
-    drive.show("9_microphone", p.screen(), 75)
-    tap("enter")
-    time.sleep(0.4)
-    check(not any(t[0] == "microphone" for t in p.told(at)), "ENTER is not an answer", str(p.told(at)))
-    p.click_at(777, 408)
-    check(p.tells(("microphone", page_one, "live"), 8, at), "Allow", str(p.told(at)))
-    at = len(p.lines)
-    p.event("microphone")
-    check(p.tells(("microphone", page_one, "live"), 8, at) and not p.answer(r"FROM PAGE panel", 0.2, at), "the answer is remembered", str(p.told(at)))
-    asks("camera", "NotAllowedError")
-    p.open(3, "http://localhost:8377/first")
-    p.tells(("loaded", 3, 200), 15, at)
-    at = len(p.lines)
-    p.event("microphone")
-    p.answer(r"FROM PAGE panel \[1\]", 6, at)
-    time.sleep(0.6)
-    tap("esc")
-    check(p.tells(("microphone", 3, "NotAllowedError"), 5, at), "another site, and ESC is no", str(p.told(at)))
-    p.cef(2, 3)
+    p.event("camera")
+    told = wait(lambda: [t[2] for t in p.told(at) if t[0] == "camera"], 8, 0.05)
+    check(told in (["NotAllowedError"], ["NotFoundError"]), "the camera is refused, or there is none", str(p.told(at)))
+    if told == ["NotFoundError"]:
+        print("SKIP the microphone: this Edge does not see a fake one", flush=True)
+    else:
+        microphone(p, page_one)
 
     # alat pembangun
     p.cef(8, page_one, 1)

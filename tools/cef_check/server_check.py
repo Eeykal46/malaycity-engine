@@ -5,8 +5,11 @@
 
 skrip PAWN <-> open.mp + plugin malaycity.so <-> sambungan SA-MP <-> teras app (build/cef_test) <-> cef.js dalam Chromium sebenar. Yang dipalsukan
 hanya lapisan WebView platform (pipe_web.cpp): program ni memainkan peranannya.
-  server/test/cef_test.pwn      setiap fungsi C1, dipandu oleh halaman ujiannya sendiri
+  server/test/cef_test.pwn      setiap fungsi, dipandu oleh dua halaman ujiannya sendiri
   examples/pwd-prompt asal      .amx yang dikompil dengan cef.inc asal, halaman asal, tanpa diubah
+  wiki samp-cef                 contoh HUD yang kebanyakan server bermula darinya (wiki_example.py)
+  old_names.pwn                 nama fungsi CEF lama MALAYCITY, tiga cara ia dikompil, telefon dan PC; kemudian halaman log masuk dan almari sebenar
+                                di hosting user
 """
 import functools
 import http.server
@@ -25,6 +28,8 @@ from playwright.sync_api import Error as PageError, sync_playwright
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 SERVER, ORIGINAL = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve()
+SITE = "http://127.0.0.1:8080/"
+HOSTING = "https://malaycity.com/cef/"
 CEF = (REPO / "source/malaycity/cef/page/cef.js").read_text()
 failed = 0
 
@@ -41,7 +46,9 @@ class Files(http.server.SimpleHTTPRequestHandler):
 
     def translate_path(self, path):
         name = path.split("?")[0].lstrip("/")
-        return str(ORIGINAL / "examples/pwd-prompt/index.html" if name == "cef2.html" else REPO / "server/web" / name)
+        elsewhere = {"cef2.html": ORIGINAL / "examples/pwd-prompt/index.html", "wiki_hud.html": REPO / "build/wiki/wiki_hud.html",
+                     "old_page.html": REPO / "tools/cef_check/old_page.html"}
+        return str(elsewhere.get(name, REPO / "server/web" / name))
 
     def log_message(self, *_):
         pass
@@ -117,7 +124,7 @@ class Player:
 
     def go(self, number, address):
         try:
-            answer = self.pages[number].goto(address, wait_until="load", timeout=5000)
+            answer = self.pages[number].goto(address, wait_until="load", timeout=5000 if address.startswith("http://") else 25000)
             status = answer.status if answer else 200
         except PageError:
             status = 0
@@ -151,6 +158,11 @@ class Player:
                 return found
         return what()
 
+    def hud(self):
+        """Bahagian HUD GTA yang disorok sekarang (fake_game.cpp)."""
+        said = [line.split("hud_hide_parts ")[1] for line in self.client.lines if "hud_hide_parts " in line]
+        return int(said[-1], 0) if said else 0
+
     def page(self, which=-1):
         return self.pages.get(self.opened[which]) if self.opened else None
 
@@ -166,7 +178,9 @@ class Player:
             page.context.close()
 
 
-def start_server(script):
+def start_server(script, *pages):
+    (SERVER / "scriptfiles").mkdir(exist_ok=True)
+    (SERVER / "scriptfiles/old_pages.txt").write_text("".join(f"{p}\r\n" for p in pages))
     config = SERVER / "config.json"
     c = json.loads(config.read_text()) if config.exists() else {}
     c.setdefault("pawn", {}).update({"main_scripts": [script + " 1"], "side_scripts": []})
@@ -263,6 +277,33 @@ def own_script(browser):
     say("load", 1, "cef_test.html")
     check(wait(lambda: has("OnCefBrowserCreated 0 1 200", at)), "and back")
 
+    print("---- the second test page: what a page can do without the script", flush=True)
+    menu.click("#more")
+    check(wait(lambda: has("OnCefBrowserCreated 0 6 200")), "the page opens")
+    more = p.page()
+    check(more.text_content("#kept") == "Opened 1 time", "cookie and localStorage agree", more.text_content("#kept"))
+    more.click("#stats")
+    wanted = "health 100 / 100, armour 50, breath 100%, wanted 2, weapon 24, ammo 7 + 56, $1500, speed 25"
+    check(wait(lambda: p.text(more, "#stats-out") == wanted), "game:data:playerStats", p.text(more, "#stats-out"))
+    more.click("text=radar")
+    check(wait(lambda: p.hud() == 0x200), "game:hud:setComponentVisible radar", p.hud())
+    more.click("text=money")
+    check(wait(lambda: p.hud() == 0x220), "and the money too", p.hud())
+    more.click("text=radar")
+    check(wait(lambda: p.hud() == 0x20), "the radar is back", p.hud())
+    more.click("#keys")
+    check(wait(lambda: p.focused == 0), "the game has the controls")
+    for code, letter in ((28, "y"), (17, "n"), (226, "")):
+        for down in (1, 0):
+            p.client.say(f"key {code} {ord(letter) if letter else 0} {down}")
+    check(wait(lambda: p.text(more, "#keys-out") == "y  n  Alt"), "cef_always_listen_keys: the page hears them anyway", p.text(more, "#keys-out"))
+    check(wait(lambda: p.focused == p.opened[-1], 14), "the controls are back")
+    p.client.say("key 28 121 1")
+    p.turn(0.5)
+    check(p.text(more, "#keys-out") == "y  n  Alt", "not twice while it has the controls", p.text(more, "#keys-out"))
+    more.click("#end")
+    check(wait(lambda: not p.pages), "closed")
+
     print("---- gmx", flush=True)
     at = len(server.lines)
     server.say("gmx")
@@ -319,6 +360,99 @@ def original_example(browser):
     finish(server, p)
 
 
+def tutorial(browser):
+    print("---- the HUD example of the samp-cef wiki, unchanged", flush=True)
+    server = start_server("wiki_hud")
+    p = Player(browser, "Test_Hud", 60)
+    check(p.wait(lambda: p.page() and p.text(p.page(), "#hp") == "100", 30), "the page hears the numbers", p.text(p.page(), ".box"))
+    page = p.page()
+    got = {name: p.text(page, "#" + name) for name in ("hp", "max_hp", "arm", "breath", "wanted", "weapon", "ammo", "max_ammo", "money", "speed")}
+    check(got == dict(hp="100", max_hp="100", arm="50", breath="1", wanted="2", weapon="24", ammo="7", max_ammo="63", money="1500", speed="25"), "all ten", got)
+    check(p.hud() == 0x1FF, "the HUD of the game is hidden", p.hud())
+    check(p.focused == 0, "the player plays on")
+    server.end()
+    check(p.wait(lambda: not p.pages and p.hud() == 0, 40), "the server is gone: the HUD of the game is back", p.hud())
+    finish(server, p)
+
+
+def old_names(browser):
+    """Skrip lama MALAYCITY: nama fungsinya, dan bagaimana ia mengenal pemain."""
+    for kind, phone, platform in ((0, False, 2), (0, True, 1), (1, False, 1), (1, True, 1), (2, False, 2), (2, True, 1)):
+        print(f"---- old names, kind {kind}, {'phone' if phone else 'PC'}", flush=True)
+        server = start_server(f"old_names_{kind}", SITE + "old_page.html", SITE + "old_page.html?id=5&second")
+        p = Player(browser, "Test_Old", 120, ("bot_spawn", "phone") if phone else ("bot_spawn",))
+        wait, has = p.wait, server.has
+        check(wait(lambda: has(f"[old] player 0 platform {platform}"), 30), f"OnCefPlatformDetected {platform}")
+        check(wait(lambda: has("[old] page 2 status 200")) and p.focused == p.opened[0], "the login page is open and has the controls")
+        login = p.page()
+        check(wait(lambda: has("[old] event 0 2 loginReady {}")), "OnCefEvent from the page")
+        check(wait(lambda: p.text(login, "#heard") == 'form {"mode":"login","name":"Test_Old"}'), "CefEmitEvent to the page", p.text(login, "#heard"))
+        check(sum("platform" in line and "[old]" in line for line in server.lines) == 1, "one platform, one page", p.opened)
+        login.evaluate("cef.emit('login', '77726f6e67')")
+        check(wait(lambda: '"ok":0,"left":2' in p.text(login, "#heard")), "a wrong password", p.text(login, "#heard"))
+        if kind < 2:
+            login.evaluate("cef.emit('long')")
+            check(wait(lambda: len(p.text(login, "#heard")) == 1407), "1400 letters in one event", len(p.text(login, "#heard")))
+            login.evaluate("cef.emit('more')")
+            check(wait(lambda: has("[old] page 5 status 200")) and p.shown[p.opened[1]] and p.focused == p.opened[0], "CefCreateBrowser, see-through: shown, without the controls")
+            login.evaluate("cef.emit('front')")
+            check(wait(lambda: p.focused == p.opened[1]), "CefBringToFront")
+            login.evaluate("cef.emit('back')")
+            check(wait(lambda: p.focused == p.opened[0]), "CefSetBrowserTouchable")
+            at = len(server.lines)
+            login.evaluate("cef.emit('navigate')")
+            check(wait(lambda: has("[old] page 5 status 200", at)) and p.page().url.endswith("&second"), "CefNavigate", p.page().url)
+            login.evaluate("cef.emit('attach')")
+            check(wait(lambda: has("[old] attach 0")) and has("pages on objects are not ready yet"), "CefAttachToObject says that it cannot yet")
+            login.evaluate("cef.emit('all')")
+            check(wait(lambda: not p.pages), "CefDestroyAllBrowsers")
+        else:
+            login.evaluate("cef.emit('login', '4b657265746131')")
+            check(wait(lambda: '"ok":1' in p.text(login, "#heard")), "the right password", p.text(login, "#heard"))
+            check(wait(lambda: p.opened[0] not in p.pages), "the login page is closed")
+        check(not has("FAIL") and not has("rror"), "nothing wrong in the script")
+        finish(server, p)
+
+
+def his_pages(browser):
+    """Halaman sebenar di hosting user, dengan eeykal46_cef_unified.js yang sebenar. Hosting tak menjawab = dilangkau, bukan gagal."""
+    for name, phone in (("Test_Login", True), ("New_Login", False)):
+        print(f"---- his own pages, {name}, {'phone' if phone else 'PC'}", flush=True)
+        server = start_server("old_names_2", HOSTING + "login.html", HOSTING + "almari.html")
+        p = Player(browser, name, 180, ("bot_spawn", "phone") if phone else ("bot_spawn",))
+        wait, has = p.wait, server.has
+        wait(lambda: has("[old] page 2 status"), 60)
+        if not has("[old] page 2 status 200"):
+            print("SKIP the hosting did not answer: " + str([line for line in server.lines if "[old]" in line]), flush=True)
+            finish(server, p)
+            continue
+        login = p.page()
+        boxes = login.locator("input:visible")
+        check(wait(lambda: has("loginReady")), "his login page says loginReady")
+        check(wait(lambda: boxes.count() >= 1), "and shows its form", login.inner_text("body")[:200])
+        print("     " + " | ".join(login.inner_text("body").split("\n"))[:300], flush=True)
+        passwords = [box for box in boxes.all() if box.is_enabled() and box.is_editable()]
+        for word, good in (("salah1", False), ("Kereta1", True)):
+            for box in passwords:
+                box.fill(word)
+            passwords[-1].press("Enter")
+            check(wait(lambda: has('login "4b657265746131"' if good else 'login "73616c616831"') or has('register "4b657265746131"' if good else 'register "73616c616831"')),
+                  f"{'the right' if good else 'a wrong'} password reaches the script", [line for line in server.lines if "[old] event" in line][-1])
+            p.turn(1.2)
+            print("     " + " | ".join(login.inner_text("body").split("\n"))[:300] if not login.is_closed() else "     closed", flush=True)
+        check(wait(lambda: p.opened[0] not in p.pages), "and the script closes the page")
+        check(wait(lambda: has("[old] page 3 status 200"), 30), "his wardrobe page")
+        wardrobe = p.page()
+        check(wait(lambda: has("[old] event 0 3 almari")), "it asks for the clothes", [line for line in server.lines if "[old] event" in line][-1])
+        p.turn(1)
+        print("     " + " | ".join(wardrobe.inner_text("body").split("\n"))[:300], flush=True)
+        done = wardrobe.get_by_text("Siap", exact=True)
+        if check(done.count() >= 1, "the button Siap"):
+            done.first.click()
+            check(wait(lambda: not p.pages), "closes it")
+        finish(server, p)
+
+
 def show(program):
     print(f"::group::{program.name}")
     for line in program.lines:
@@ -340,6 +474,9 @@ def main():
         browser = chromium.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
         own_script(browser)
         original_example(browser)
+        tutorial(browser)
+        old_names(browser)
+        his_pages(browser)
         browser.close()
     plain_client()
     print(f"{failed} checks failed", flush=True)

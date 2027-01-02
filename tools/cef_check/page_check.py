@@ -238,6 +238,20 @@ def sound(browser, site):
     check("iPhone: a sound of another site stays as it is, only 0 is silent", result["far"][0] == 1 and result["farNone"][1] and not result["farSome"][1], result)
 
 
+def hidden(browser, site):
+    """iPhone: WebKit tak tahu halaman disorok, cef.js memberitahunya. Platform lain: WebView sendiri."""
+    for kind, wanted in (("iPhone", [[True, "hidden"], [False, "visible"], ["hidden", "visible"]]), ("Android", [[False, "visible"], [False, "visible"], ["visible"]])):
+        page = App(browser, kind).open(site + "/plain.html")
+        got = page.evaluate("""() => {
+            const heard = [], now = () => [document.hidden, document.visibilityState];
+            addEventListener('visibilitychange', () => heard.push(document.visibilityState));
+            __mcCef.silence(true); const during = now(); __mcCef.silence(true);
+            document.dispatchEvent(new Event('visibilitychange', {bubbles: true}));  // sistem memberitahu perkara yang sama
+            __mcCef.silence(false); return [during, now(), heard];
+        }""")
+        check(f"{kind}: what a page knows while it is hidden", got == wanted, got)
+
+
 def keys(browser, site):
     app = App(browser)
     page = app.open(site + "/plain.html")
@@ -292,7 +306,7 @@ def main():
     first.other, second.other = other.replace("127.0.0.1", "localhost"), ""  # laman lain
     with sync_playwright() as p:
         browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
-        for test in (values, frames, screens, sound, keys):
+        for test in (values, frames, screens, sound, hidden, keys):
             print("----", test.__name__)
             test(browser, site)
         if len(sys.argv) > 1:

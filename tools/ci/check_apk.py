@@ -17,7 +17,8 @@ import zipfile
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ABIS = {"arm64-v8a": 64, "armeabi-v7a": 32}
 PERMISSIONS = {"android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.VIBRATE",
-               "android.permission.RECORD_AUDIO"}  # butang TALK voice chat
+               "android.permission.RECORD_AUDIO",  # butang TALK voice chat
+               "android.permission.MODIFY_AUDIO_SETTINGS"}  # mikrofon dalam halaman web server: WebView memintanya sekali
 NEEDED = ["launcher/index.html", "launcher/media/logo.png", "mcui/index.html", "mcui/i/seat.png",
           "mcui/ca/cacert.pem", "mcui/f/LiberationSans-Bold.ttf", "shared/setting_rows.js", "shared/voice_settings.js", "shared/hide_settings.js",
           "shared/samp_settings.js"]
