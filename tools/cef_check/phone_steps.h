@@ -169,14 +169,19 @@ struct Colour
 };
 const Colour Game = {51, 89, 77}, Pink = {255, 46, 120}, Blue = {20, 90, 220};
 
+// Gambar pertama satu WebView boleh ambil belasan saat di simulator iPhone GitHub: yang lambat ditulis, bukan dikira salah
 void on_screen(const char *what, double x, double y, const Colour &c, const char *owner)
 {
     Look last;
+    const auto start = std::chrono::steady_clock::now();
     const bool good = wait_for([&] {
         last = look(x, y);
         return abs(last.r - c.r) < 12 && abs(last.g - c.g) < 12 && abs(last.b - c.b) < 12 && last.owner == owner;
-    }, 8);
+    }, 40);
     check(good, what, text(last));
+    const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    if (good && seconds > 2)
+        say("     after %.1f s", seconds);
 }
 
 // "size <halaman> <lebar> <tinggi>"; -1 = tak dikatakan
